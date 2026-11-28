@@ -109,7 +109,7 @@ instance _root_.New.neZero_towerDeg : NeZero (towerDeg s) :=
 abbrev q₁ : ℕ := P.q₀ * towerDeg s
 
 private lemma toTauCeti_q₁ : P.toTauCeti.q₁ s = P.q₁ s := by
-  rw [TauCeti.OneSidedBound.Parameters.q₁_def]
+  rw [TauCeti.OneSidedBound.Parameters.q₁_def]; rfl
 
 lemma two_dvd_q₀ : 2 ∣ P.q₀ := P.toTauCeti.two_dvd_q₀
 
