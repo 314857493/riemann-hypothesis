@@ -538,11 +538,7 @@ private lemma span_phi_pow_smul_n_eq_valueFieldPoints (F : Frame L) (l : ℕ) :
     refine F.sum_map_smul_eq_zero_of_sum_smul_eq_zero k.coord₀ w _ hw_frac ?_
     simp [w, ← frobGroup_smul_smul, ← smul_sum, ht]
   refine (mem_span_range_iff_exists_fun k.S).mpr ⟨fun i ↦ k.coord₀ (φ ^ l • t i), ?_⟩
-  rw [Fintype.sum_option] at h_rel
-  have h_none : k.coord₀ (φ ^ l • (-1 : Ainf)) = -1 := by
-    rw [smul_neg, map_neg, MulDistribMulAction.smul_one, k.coord₀_one]
-  simp only [Option.elim_none, Option.elim_some, h_none, neg_smul, one_smul, w] at h_rel
-  exact (neg_add_eq_zero.mp h_rel).symm
+  simpa [-map_smul, -LinearMap.map_smul_of_tower, w, add_eq_zero_iff_eq_neg'] using h_rel
 
 /-- The vectors `F.n i` are linearly independent over `Ainf`: crystalline forms detect the
 coefficients. -/
