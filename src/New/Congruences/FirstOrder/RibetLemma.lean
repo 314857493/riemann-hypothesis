@@ -459,8 +459,8 @@ lemma length_torsionBy_ribetCocyclesVanishingOn [DVR O] {r : Type} [Fintype r] [
     have h_zero (g : G) : (fun i ↦ divQuot a (c g i)) = 0 ↔ c g = 0 := by
       simp [funext_iff, map_eq_zero_iff _ (divQuot_injective ha)]
     change (fun g i ↦ divQuot a (c g i)) ∈ ribetCocyclesVanishingOn u ρ _ T γ ↔ _
-    simp only [W, mem_ribetCocyclesVanishingOn, comp_mem_ribetCocyclesIn_iff u (divQuot_injective ha),
-      h_zero]
+    simp only [W, mem_ribetCocyclesVanishingOn,
+      comp_mem_ribetCocyclesIn_iff u (divQuot_injective ha), h_zero]
   have h_image : (torsionBy O V a).map V.subtype = W.map E := by
     ext y
     constructor
@@ -479,7 +479,7 @@ lemma length_torsionBy_ribetCocyclesVanishingOn [DVR O] {r : Type} [Fintype r] [
 
 /-- Let `u` be a finite family of representations over a discrete valuation ring `O`. If the
 length of the Ribet cocycles vanishing on `T` and at `γ` modulo `a ≠ 0` is strictly below
-`addVal O a`, division by `a` already captures their full length in `Frac(O) / O`. -/
+`addVal O a`, the module modulo `a` and the module in `Frac(O) / O` have equal lengths. -/
 lemma length_ribetCocyclesVanishingOn_divisibleQuot_eq_of_lt [DVR O] [Fintype Y] {r : Type}
     [Fintype r] [DecidableEq r] (ρ : G →* Matrix r r O) (T : Set G) (γ : G) {a : O} (ha : a ≠ 0)
     (h_lt : length O (ribetCocyclesVanishingOn u ρ (QuotSpan a) T γ) < addVal O a) :

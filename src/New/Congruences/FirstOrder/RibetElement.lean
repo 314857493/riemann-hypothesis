@@ -262,7 +262,8 @@ lemma exists_length_le_loss_add_crystallineSelmerLength {ν : ℕ} {w : K → Fi
   obtain ⟨b₀, hb₀⟩ : ∃ b₀ : ℕ, b₀ = lossT + crystallineSelmerLength T Q γ :=
     ENat.ne_top_iff_exists.1 <| WithTop.add_ne_top.2
       ⟨h_ne (by finiteness) (le_self_add.trans h_loc), h_ne h_fin h_selT⟩
-  -- In this ring one power of ℓ has normalised length one. Take the first power above the bound.
+  -- If O is ramified, each factor of ℓ accounts for several uniformizer steps. Normalising b₀
+  -- first gives the least power of ℓ whose valuation exceeds the length bound.
   let m := ⌊(O.normLength b₀).toReal⌋₊ + 1
   have h_prec : (b₀ : ℕ∞) < addVal O (ℓ ^ m : ↑O) := by
     apply O.normLength_mono.reflect_lt
