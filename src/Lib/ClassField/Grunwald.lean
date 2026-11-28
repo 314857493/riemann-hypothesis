@@ -276,7 +276,7 @@ lemma grunwald [IsTotallyComplex E] {p : ℕ} {S : Set (FinPlace E)} (hp : p.Pri
     let q : Q := ⟨xT, hq_ne⟩
     have h_loc_pow : principalIdele q.val.out ∈ R q := by
       rw [show (q.val.out : Eˣ) = x * y ^ p from congrArg Subtype.val h_out, map_mul]
-      exact mul_mem (mem_iInf.mp hx_R q) (by simp [R])
+      exact mul_mem (Subgroup.mem_iInf.mp hx_R q) (by simp [R])
     obtain ⟨hσ_H : σ q ∈ H, hσ_moves : σ q • ρ q ≠ ρ q⟩ := hσ q
     obtain ⟨⟨hσ_decomp : σ q ∈ decompGroup Gal(Ω/E) (A q), -⟩, -⟩ := h_frob q
     exact hσ_moves
