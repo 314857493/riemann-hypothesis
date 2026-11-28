@@ -204,9 +204,9 @@ lemma bijective_cmType_restrict :
     Bijective fun w : InfinitePlace L ↦ (Φ w).comp (maximalRealSubfield L).subtype := by
   -- Followed by `mk`, this is the bijection from the infinite places of `L` to those of `L⁺`; and
   -- `mk` is injective on the embeddings of `L⁺`, which are all real.
-  have h_inj : Injective fun φ : maximalRealSubfield L →+* ℂ ↦ mk φ :=
+  have h_inj : Injective fun φ : maximalRealSubfield L →+* ℂ ↦ InfinitePlace.mk φ :=
     LeftInverse.injective fun φ ↦ embedding_mk_eq_of_isReal (complexEmbedding_isReal φ)
-  have h_comp : (fun φ : maximalRealSubfield L →+* ℂ ↦ mk φ) ∘
+  have h_comp : (fun φ : maximalRealSubfield L →+* ℂ ↦ InfinitePlace.mk φ) ∘
       (fun w : InfinitePlace L ↦ (Φ w).comp (maximalRealSubfield L).subtype) =
         ⇑(equivInfinitePlace L) := by
     funext w
@@ -248,7 +248,7 @@ lemma exists_sign_eq_principalIdele_mul_adeleNorm {χ : QZChar Gal(Ω/maximalRea
     (hs : abelianLift χ (artinMap Gal(Ω/maximalRealSubfield L) b) = 1 ↔
       ∏ w : InfinitePlace L, s w = 1) :
     ∃ (x : (maximalRealSubfield L)ˣ) (y : (𝔸f L)ˣ),
-      (∀ φ : L →+* ℂ, 0 < s (mk φ) * φ x.val) ∧
+      (∀ φ : L →+* ℂ, 0 < s (InfinitePlace.mk φ) * φ x.val) ∧
         b = principalIdele x * y.map (adeleNorm (maximalRealSubfield L) L) := by
   -- The kernel of `f = χ ∘ artinMap` has index two and consists of the totally positive elements
   -- times norms.
@@ -306,7 +306,8 @@ lemma exists_eq_principalIdele_mul_mul_star_of_star_eq {t : (𝔸f L)ˣ} (ht : s
 lemma exists_sign_principalIdele_mul_norm_eq_one {s : InfinitePlace L → ℤˣ}
     (hs : ∏ w : InfinitePlace L, s w = 1) :
     ∃ (x : Lˣ) (z : (𝔸f L)ˣ),
-      (∀ φ : L →+* ℂ, 0 < s (mk φ) * φ x.val) ∧ principalIdele x * (z * star z) = 1 := by
+      (∀ φ : L →+* ℂ, 0 < s (InfinitePlace.mk φ) * φ x.val) ∧
+        principalIdele x * (z * star z) = 1 := by
   algebraize [Ω.fieldEmb L]
   obtain ⟨χ, hχ⟩ := exists_char_isProGalois_ker (L := L)
   -- `χ` kills the Artin symbol of the idele `1` of `L⁺`
