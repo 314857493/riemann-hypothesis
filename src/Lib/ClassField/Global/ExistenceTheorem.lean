@@ -1014,11 +1014,12 @@ lemma OddPart.exists_detecting_points_hom [IsTotallyComplex K] (m : ℕ)
   refine ⟨fun i ↦ eq_zero_of_forall_hom_eq_zero fun f ↦ ?_,
     fun h_zero ↦ funext fun g ↦ eq_zero_of_forall_hom_eq_zero fun f ↦ ?_⟩
   · -- `p i ^ n i` lies in `H`
-    have h_pow : ε (mk (mk (p i) ^ n i)) = 1 := by
+    have h_pow : ε (QuotientGroup.mk (mk (p i) ^ n i)) = 1 := by
       simp [p, ← mulSingle_pow, ← ofAdd_nsmul, ZMod.natCast_self]
     simpa [χ, ← ofAdd_nsmul, ← map_nsmul] using h_ker f h_pow
   · -- modulo `H`, `g` is a product of powers of the `p i`
-    have h_prod : ε (mk (mk g / ∏ i, mk (p i) ^ (ε (mk g) i).toAdd.valMinAbs)) = 1 := by
+    have h_prod :
+        ε (QuotientGroup.mk (mk g / ∏ i, mk (p i) ^ (ε (mk g) i).toAdd.valMinAbs)) = 1 := by
       ext
       simp [p, mulSingle, update]
     simpa [χ, h_zero] using h_ker f h_prod
