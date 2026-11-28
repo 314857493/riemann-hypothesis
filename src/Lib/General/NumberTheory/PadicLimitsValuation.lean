@@ -9,8 +9,9 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.RingTheory.Huber.Normed
-public import Lib.GaloisRep.Main.SelmerModules
+public import Lib.ClassField.Places.ValuationSubrings
 public import Lib.General.NumberTheory.CoefficientRings
+public import Lib.PadicHodge.PeriodRings.AxTheorem
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 import Lib.General.Algebra.ComplexEmbeddings
@@ -300,9 +301,6 @@ lemma ellVal_ell : ellVal (ℓ : PadicAlgCl ℓ) = 1 := by
 namespace CoeffRing
 
 /-! ### Coefficient rings: units, lengths, roots of unity and finite quotients -/
-
-lemma isUnit_iff_norm_eq_one (x : ↑O) : IsUnit x ↔ ‖x.val‖ = 1 := by
-  simp [isUnit_iff_dvd_one, dvd_iff_norm_le, le_antisymm_iff]
 
 variable (O) in
 /-- A chosen uniformiser of the discrete valuation ring `O`. -/
