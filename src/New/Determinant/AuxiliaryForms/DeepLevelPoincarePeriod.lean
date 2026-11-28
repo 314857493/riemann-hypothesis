@@ -637,6 +637,106 @@ lemma New.Exchange.tsum_div_norm_pow_le_of_separated {ι X : Type*} [NormedAddCo
       field
     _ ≤ 10 / d := pow_le_of_le_one (by positivity) ((div_le_one d_pos).2 hd_ten_le) (by omega)
 
+/-- Decay bound for one coset term of a Poincaré series of deep level against a bounded measurable
+function `F`: if `y` is the last column of `γ` with nonzero Euclidean norm at `x ⊕ 1` and some
+translate of `γ` meets the principal level `a ≠ 0`, then the `L¹` norm of the `γ`-term is at most
+the volume of `principalLevel n a` times `sliceConst A α ω * S * (d / ‖col‖) ^ A`. -/
+private lemma New.Exchange.integral_norm_poincareKernel_mul_le {E n : Type} {s : n → ℤˣ} [Field E]
+    [CMType E] [Fintype n] [DecidableEq n] {V : Space E n s} [HasPrimitiveRoot5040 E]
+    {F : G E s → ℂ} {S : ℝ} {a : NumberField.RingOfIntegers E} {A : ℕ} {d : ℝ}
+    (hF_meas : AEStronglyMeasurable F) (hS : ∀ g : G E s, ‖F g‖ ≤ S) (ha : a ≠ 0)
+    {l : NumberField.InfinitePlace E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
+    (hA_sq : 8 * (card n + 1) ^ 2 < A)
+    (h_gap : ∀ w : NumberField.InfinitePlace E, (l w).HasLargeGap (2 * A))
+    (hd : Core.numInfPlaces E ≤ d) (hd_pos : 0 < d) (ω α : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ)))
+    (x : G E s) {γ : (V.sum (signedSpace (n := Unit) E 1)).Γ} {y : n ⊕ Unit → E}
+    (hy : V.IsLastColumn γ y) {k : G E s}
+    (hk : ((inlLine E s x)⁻¹ * γ.val * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a)
+    (hcol_pos :
+      0 < ‖((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords y‖) :
+    ∫ h : G E s,
+        ‖poincareKernel (translatedCoeff l α ω) (principalLevel (n ⊕ Unit) a)
+            ((inlLine E s x)⁻¹ * γ.val * inlLine E s h) * F h‖ ≤
+      volume.real (principalLevel n a : Set (Gf E n)) * sliceConst A α ω * S *
+        (d / ‖((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords y‖) ^ A := by
+  let col := ((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords y
+  let kernel (h : G E s) : ℂ :=
+    poincareKernel (translatedCoeff l α ω) (principalLevel (n ⊕ Unit) a)
+      ((inlLine E s x)⁻¹ * γ.val * inlLine E s h)
+  have norm_transl_ge (h : G E s) :
+      ‖col‖ / d ≤
+        ∏ w, ‖(((inlLine E s x)⁻¹ * γ.val * inlLine E s h).1 w :
+          Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ := by
+    have column_le : ‖col‖ ≤
+        (∏ w, ‖(((inlLine E s x)⁻¹ * γ.val * inlLine E s h).1 w :
+          Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) * Core.numInfPlaces E :=
+      hy.norm_archCoords_le x h
+    grw [div_le_iff₀ hd_pos, column_le, hd]
+  obtain ⟨kernel_int, kernel_le⟩ :=
+    integral_norm_poincareKernel_le ha hA_sq h_gap ω α hk (div_pos hcol_pos hd_pos) norm_transl_ge
+  have S_nonneg : 0 ≤ S := (norm_nonneg _).trans (hS x)
+  have term_int : Integrable fun h : G E s ↦ kernel h * F h :=
+    kernel_int.mul_bdd hF_meas (.of_forall hS)
+  calc
+    ∫ h, ‖kernel h * F h‖ ≤ ∫ h, ‖kernel h‖ * S :=
+      integral_mono term_int.norm (kernel_int.norm.mul_const S) fun h ↦ by
+        grw [norm_mul, hS]
+    _ ≤ volume.real (principalLevel n a : Set (Gf E n)) * sliceConst A α ω * S *
+        (d / ‖col‖) ^ A := by
+      grw [integral_mul_const, kernel_le, inv_div, mul_right_comm]
+
+/-- Coset decomposition of a Poincaré series summand: for a left complement `reps` of `V.Γ` in
+`(V ⊕ ⟨1⟩).Γ` and an automorphic function `F` on `V`, the sum over `(V ⊕ ⟨1⟩).Γ` unfolds over pairs
+`(γ, δ)` with `γ` in the support of the level condition and `δ ∈ V.Γ`. -/
+private lemma New.Exchange.tsum_poincareKernel_mul_eq_cosets {E n : Type} {s : n → ℤˣ} [Field E]
+    [CMType E] [Fintype n] [DecidableEq n] {V : Space E n s} [HasPrimitiveRoot5040 E]
+    {F : G E s → ℂ} (hF : V.IsAutomorphic F) (φ : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ)) → ℂ)
+    (a : NumberField.RingOfIntegers E) (x : G E s)
+    {reps : Set (V.sum (signedSpace (n := Unit) E 1)).Γ}
+    (hC : Subgroup.IsComplement reps
+      ((inlLine E s).range.subgroupOf (V.sum (signedSpace (n := Unit) E 1)).Γ))
+    (h : G E s) :
+    let supp : Set reps :=
+      {γ : reps | ∃ k : G E s,
+        ((inlLine E s x)⁻¹ * (γ : G E (s ⊕ᵥ 1)) * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a}
+    ∑' γ : (V.sum (signedSpace (n := Unit) E 1)).Γ,
+        poincareKernel φ (principalLevel (n ⊕ Unit) a)
+          ((inlLine E s x)⁻¹ * γ.val * inlLine E s h) * F h =
+      ∑' q : supp × V.Γ,
+        poincareKernel φ (principalLevel (n ⊕ Unit) a)
+          ((inlLine E s x)⁻¹ * (q.1 : G E (s ⊕ᵥ 1)) * inlLine E s (q.2 * h)) * F (q.2 * h) := by
+  intro supp
+  let p (g : G E (s ⊕ᵥ 1)) : ℂ :=
+    poincareKernel φ (principalLevel (n ⊕ Unit) a) ((inlLine E s x)⁻¹ * g * inlLine E s h) * F h
+  have p_supp (σ : reps) (δ : G E s) (h_ne : p (σ * inlLine E s δ) ≠ 0) : σ ∈ supp := by
+    have level : ((inlLine E s x)⁻¹ * (σ * inlLine E s δ) * inlLine E s h).2 ∈
+        principalLevel (n ⊕ Unit) a :=
+      mem_of_indicator_ne_zero (right_ne_zero_of_mul (left_ne_zero_of_mul h_ne))
+    exact ⟨δ * h, by simpa [mul_assoc] using level⟩
+  have cosets : ∑' γ : (V.sum (signedSpace (n := Unit) E 1)).Γ, p γ =
+      ∑' q : supp × V.Γ, p (q.1 * inlLine E s q.2) :=
+    V.tsum_eq_tsum_cosets hC p_supp
+  simpa [hF.rat_mul, p, mul_assoc] using cosets
+
+/-- Main term of the Poincaré series period: for `F` of principal level `a ≠ 0`, the integral of the
+identity-coset term equals the volume of `principalLevel n a` times the right convolution of `F`
+with the slice `r ↦ φ (r ⊕ 1)` at `x`. -/
+private lemma New.Exchange.integral_poincareKernel_inlLine_mul_eq_smul_realConv {E n : Type}
+    {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n] {F : G E s → ℂ}
+    {a : NumberField.RingOfIntegers E} (ha : a ≠ 0) (hF_level : HasLevel F (principalLevel n a))
+    (φ : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ)) → ℂ) (x : G E s) :
+    ∫ h : G E s,
+        poincareKernel φ (principalLevel (n ⊕ Unit) a) ((inlLine E s x)⁻¹ * inlLine E s h) * F h =
+      volume.real (principalLevel n a : Set (Gf E n)) •
+        realConv (fun r : GInf E s ↦ φ (inl s 1 ∘ r)) F x := by
+  have kernel_base (h : G E s) :
+      poincareKernel φ (principalLevel (n ⊕ Unit) a) ((inlLine E s x)⁻¹ * inlLine E s (x * h)) =
+        φ (inl s 1 ∘ h.1) * indicator (principalLevel n a) 1 h.2 := by
+    simpa [map_mul, ← mul_assoc] using
+      poincareKernel_mul_inlLine φ (g := 1) (Subgroup.one_mem _) h
+  rw [← integral_mul_left_eq_self _ x, ← integral_mul_indicator_mul_eq_smul_realConv ha hF_level]
+  simp only [kernel_base]
+
 /-- The period of a Poincaré series of deep level is its main term, up to a small error. Let `E`
 have a primitive root of unity of order `5040` and let `F` be automorphic on `V` of level `a ≠ 0`
 and bounded by `S`. Let the parameters `l w` for `V ⊕ ⟨1⟩` have a large gap for `2 A`, and let
@@ -711,42 +811,20 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
       ∑' γ : Elem {base}ᶜ, (d / ‖col γ‖) ^ A ≤ 10 / d :=
     tsum_div_norm_pow_le_of_separated hd_ten_le separated norm_base_le
       (by simpa [← mul_assoc, finrank_real_of_complex])
-  have kernel_int (γ : supp) : Integrable fun h : G E s ↦ kernel (transl γ h) :=
-    (integral_norm_poincareKernel_le ha hA_sq h_gap ω α (hk γ) one_pos fun h ↦
-      (le_prod_opNorm (transl γ h).1).1).1
   have term_int (γ : supp) : Integrable (term γ) :=
-    (kernel_int γ).mul_bdd hF.continuous.aestronglyMeasurable (.of_forall hS)
+    (integral_norm_poincareKernel_le ha hA_sq h_gap ω α (hk γ) one_pos fun h ↦
+      (le_prod_opNorm (transl γ h).1).1).1.mul_bdd
+      hF.continuous.aestronglyMeasurable (.of_forall hS)
   -- the decay: the product of the local operator norms of `transl γ h` is at least `‖col γ‖ / d`
   have term_le (γ : Elem {base}ᶜ) :
-      ∫ h, ‖term γ h‖ ≤ vol * sliceConst A α ω * S * (d / ‖col γ‖) ^ A := by
-    have col_pos : 0 < ‖col γ‖ := by
-      nlinarith only [separated γ.property, norm_sub_le (col γ) (col base), norm_base_le, hd_ten_le]
-    have norm_transl_ge (h : G E s) :
-        ‖col γ‖ / d ≤ ∏ w, ‖((transl γ h).1 w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ := by
-      have column_le : ‖col γ‖ ≤
-          (∏ w, ‖((transl γ h).1 w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) * Core.numInfPlaces E :=
-        (hy γ).norm_archCoords_le x h
-      grw [div_le_iff₀ d_pos, column_le, hd]
-    have kernel_le : ∫ h, ‖kernel (transl γ h)‖ ≤ vol * sliceConst A α ω * (‖col γ‖ / d)⁻¹ ^ A :=
-      (integral_norm_poincareKernel_le ha hA_sq h_gap ω α (hk γ) (div_pos col_pos d_pos)
-        norm_transl_ge).2
-    calc
-      ∫ h, ‖term γ h‖ ≤ ∫ h, ‖kernel (transl γ h)‖ * S :=
-        integral_mono (term_int γ).norm ((kernel_int γ).norm.mul_const S) fun h ↦ by
-          grw [norm_mul, hS]
-      _ ≤ vol * sliceConst A α ω * S * (d / ‖col γ‖) ^ A := by
-        grw [integral_mul_const, kernel_le, inv_div, mul_right_comm]
+      ∫ h, ‖term γ h‖ ≤ vol * sliceConst A α ω * S * (d / ‖col γ‖) ^ A :=
+    integral_norm_poincareKernel_mul_le hF.continuous.aestronglyMeasurable hS ha hA_sq h_gap hd
+      d_pos ω α x (hy γ) (hk γ) (by
+        nlinarith only [separated γ.property, norm_sub_le (col γ) (col base), norm_base_le,
+          hd_ten_le])
   -- the sum over `Z.Γ` is a sum over cosets in `supp` and elements of `V.Γ`
-  have tsum_eq (h : G E s) : ∑' γ : Z.Γ, term γ h = ∑' q : supp × V.Γ, term q.1 (q.2 * h) := by
-    let p (g : G E (s ⊕ᵥ 1)) : ℂ := kernel ((inlLine E s x)⁻¹ * g * inlLine E s h) * F h
-    have p_supp (σ : reps) (δ : G E s) (h_ne : p (σ * inlLine E s δ) ≠ 0) : σ ∈ supp := by
-      have level : ((inlLine E s x)⁻¹ * (σ * inlLine E s δ) * inlLine E s h).2 ∈
-          principalLevel (n ⊕ Unit) a :=
-        mem_of_indicator_ne_zero (right_ne_zero_of_mul (left_ne_zero_of_mul h_ne))
-      exact ⟨δ * h, by simpa [transl, mul_assoc] using level⟩
-    have cosets : ∑' γ : Z.Γ, p γ = ∑' q : supp × V.Γ, p (q.1 * inlLine E s q.2) :=
-      V.tsum_eq_tsum_cosets hC p_supp
-    simpa [hF.rat_mul, p, term, transl, mul_assoc] using cosets
+  have tsum_eq (h : G E s) : ∑' γ : Z.Γ, term γ h = ∑' q : supp × V.Γ, term q.1 (q.2 * h) :=
+    tsum_poincareKernel_mul_eq_cosets hF (translatedCoeff l α ω) a x hC h
   -- unfolding over `V.Γ` turns the period into the sum of the integrals of `term γ` over the group
   have summable_norm : Summable fun γ : supp ↦ ∫ h, ‖term γ h‖ :=
     .compl_add (s := {base}) (.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _)
@@ -758,12 +836,8 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
   -- at `base`, translate by `x`: as `F` has level `a`, the integral is `vol` times the convolution
   have main_term : ∫ h, term base h =
       vol • realConv (fun r : GInf E s ↦ translatedCoeff l α ω (inl s 1 ∘ r)) F x := by
-    have kernel_base (h : G E s) : kernel (transl base (x * h)) =
-        translatedCoeff l α ω (inl s 1 ∘ h.1) * indicator (principalLevel n a) 1 h.2 := by
-      simpa [kernel, transl, base] using
-        poincareKernel_mul_inlLine (translatedCoeff l α ω) (g := 1) (Subgroup.one_mem _) h
-    rw [← integral_mul_left_eq_self _ x, ← integral_mul_indicator_mul_eq_smul_realConv ha hF_level]
-    simp only [term, kernel_base]
+    simpa only [term, kernel, transl, base, OneMemClass.coe_one, mul_one] using
+      integral_poincareKernel_inlLine_mul_eq_smul_realConv ha hF_level (translatedCoeff l α ω) x
   have rest : HasSum (fun γ : Elem {base}ᶜ ↦ ∫ h, term γ h)
       (∫ h, ∑' γ : Z.Γ, term γ h ∂V.quotMeasure - ∫ h, term base h) :=
     (hasSum_singleton ..).hasSum_iff_compl.1 period
