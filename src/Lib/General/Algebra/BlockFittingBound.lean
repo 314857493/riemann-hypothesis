@@ -61,7 +61,7 @@ private lemma exists_divQuot_torsionEquiv {a : O} (ha : a ≠ 0) :
   simp_rw [(Ideal.Quotient.mk_surjective (I := Ideal.span {a})).forall, divQuot_mk]
   unfold DivisibleQuot
   rw [Submodule.one_eq_range, ← torsionBySet_span_singleton_eq]
-  exact ⟨quotientEquivTorsionBySet ha, coe_quotientEquivTorsionBySet_apply_mk ha⟩
+  exact ⟨TauCeti.quotientEquivTorsionBySet ha, TauCeti.coe_quotientEquivTorsionBySet_apply_mk ha⟩
 
 lemma divQuot_injective {a : O} (ha : a ≠ 0) : Function.Injective (divQuot a) := by
   obtain ⟨e, he⟩ := exists_divQuot_torsionEquiv ha

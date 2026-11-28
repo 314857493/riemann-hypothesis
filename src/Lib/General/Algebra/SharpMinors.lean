@@ -129,7 +129,7 @@ lemma length_linearMap_quotSpan {Q : Type*} [AddCommGroup Q] [Module O Q] [Modul
     length O (Q →ₗ[O] QuotSpan a) = length O Q := by
   let E := FractionRing O ⧸ LinearMap.range (Algebra.linearMap O (FractionRing O))
   let S := torsionBySet O E (Ideal.span {a})
-  let e : QuotSpan a ≃ₗ[O] S := quotientEquivTorsionBySet (K := FractionRing O) ha
+  let e : QuotSpan a ≃ₗ[O] S := TauCeti.quotientEquivTorsionBySet (K := FractionRing O) ha
   let incl : (Q →ₗ[O] S) →ₗ[O] (Q →ₗ[O] E) := LinearMap.llcomp O Q S E S.subtype
   have hi : Function.Injective incl := fun f g h ↦
     LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun h x)
@@ -142,7 +142,8 @@ lemma length_linearMap_quotSpan {Q : Type*} [AddCommGroup Q] [Module O Q] [Modul
   calc length O (Q →ₗ[O] QuotSpan a) = length O (Q →ₗ[O] S) :=
         (LinearEquiv.congrRight (M := Q) e).length_eq
     _ = length O (Q →ₗ[O] E) := (LinearEquiv.ofBijective incl ⟨hi, hs⟩).length_eq
-    _ = length O Q := length_linearMap_fractionRing_quotient (K := FractionRing O) Q
+    _ = length O Q :=
+      TauCeti.length_linearMap_fractionRing_quotient (K := FractionRing O) (not_isField O) Q
 
 /-- Over a discrete valuation ring and for `a ≠ 0` the lattice `rowLattice A a` of the rows of
 `A` and `a • 1` is free of full rank, so it is spanned by the rows of a square matrix. -/
