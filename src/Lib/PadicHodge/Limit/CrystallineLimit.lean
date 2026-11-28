@@ -575,7 +575,8 @@ lemma mem_span_of_forall_mem_span_preimage {Λ : Type} [CommRing Λ] [Algebra Λ
       ∑ i, b m i ⊗ₜ[Λ] (⟨_, hanti k m _ hkm (y m i).prop⟩ : D' k)
     have hv : v k le_rfl = v m hkm := hinj k (by simpa [v, ← hy m] using congrArg (Q' k) (hy k))
     -- Apply the `s`-th coordinate to both sides of `hv`.
-    have h_eq := congrArg (fun t : Amax ⊗[Λ] D' k ↦ (lift (lsmul Λ (D' k) ∘ₗ c.coord s) t).val) hv
+    have h_eq := congrArg
+      (fun t : Amax ⊗[Λ] D' k ↦ (TensorProduct.lift (lsmul Λ (D' k) ∘ₗ c.coord s) t).val) hv
     simpa only [U, v, sub_eq_zero, map_sub, map_sum, LinearMap.map_smul_of_tower, lift.tmul,
       LinearMap.comp_apply, LinearMap.lsmul_apply, Submodule.coe_sum,
       Submodule.coe_smul_of_tower] using h_eq
