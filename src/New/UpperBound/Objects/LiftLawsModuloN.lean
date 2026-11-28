@@ -133,10 +133,12 @@ lemma reduction_surjective : Surjective Λ.reduction := by
 
 /-- The inclusion of the integral invertible matrices into all invertible matrices at `P`. -/
 abbrev inclGL {E : Type} [Field E] [NumberField E] {P : Finset (FinPlace E)} :
-    GL n (O (F := LocProd P)) →* GL n (LocProd P) := map (O (F := LocProd P)).subtype
+    GL n (O (F := LocProd P)) →* GL n (LocProd P) :=
+  GeneralLinearGroup.map (O (F := LocProd P)).subtype
 
 /-- Reduction modulo `N` of integral invertible matrices. -/
-abbrev reductionGL : GL n (O (F := LocProd P)) →* GL n (P → ZMod N) := map Λ.reduction
+abbrev reductionGL : GL n (O (F := LocProd P)) →* GL n (P → ZMod N) :=
+  GeneralLinearGroup.map Λ.reduction
 
 /-- A section of `reductionGL`. -/
 abbrev liftGL : GL n (P → ZMod N) → GL n (O (F := LocProd P)) :=
