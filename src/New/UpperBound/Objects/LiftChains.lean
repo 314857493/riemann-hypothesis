@@ -157,7 +157,7 @@ def doubleLiftChain (Φ : (j : ℕ) → S (2 * j) ⊗[ℂ] S (2 * j + 1)) :
 S_{2i} ⊗ S_{2i+1}. -/
 def twoKernelAction (a : ∀ j : ℕ, Gf E (n j)) (i : ℕ) :
     S (2 * i) ⊗[ℂ] S (2 * i + 1) →ₗ[ℂ] S (2 * i) ⊗[ℂ] S (2 * i + 1) :=
-  map ((k (2 * i)).ω (a (2 * i), a (2 * i + 1)))
+  TensorProduct.map ((k (2 * i)).ω (a (2 * i), a (2 * i + 1)))
     ((k (2 * i + 1)).ω (a (2 * i + 1), a (2 * i + 1 + 1)))
 
 /-- Fix `φ` and `g`. The value at `g` of the chain applied to `φ` is a linear function
