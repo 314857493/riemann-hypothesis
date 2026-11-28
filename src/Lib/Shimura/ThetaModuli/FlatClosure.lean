@@ -430,13 +430,13 @@ lemma eq_map_and_flat_of_isCutOut [Finite J]
     exact ⟨MonomialOrder.lex⟩
   let T₀ : Ideal (MvPolynomial J A) := T ⊓ I₀.comap (map φ)
   have hT₀_le : T₀ ≤ T := inf_le_left
-  have h_reduce₀ (f : MvPolynomial J A) (hf : f ∈ T₀) : map φ f ∈ I₀ :=
+  have h_reduce₀ (f : MvPolynomial J A) (hf : f ∈ T₀) : MvPolynomial.map φ f ∈ I₀ :=
     Ideal.mem_comap.mp (Ideal.mem_inf.mp hf).2
   let lead : AddSemigroupIdeal (J →₀ ℕ) := leadingExponents φ T₀ o
   let std (d : ℕ) : Set (J →₀ ℕ) := degree ⁻¹' {d} \ lead.carrier
   have h_fin (d : ℕ) : Finite (std d) := (finite_of_degree_eq d).sdiff
   have h_div {d : ℕ} {R : Type} [CommRing R] (ρ : A →+* R) {N : Ideal (MvPolynomial J R)}
-      (hN : ∀ f ∈ T₀, map ρ f ∈ N) :
+      (hN : ∀ f ∈ T₀, MvPolynomial.map ρ f ∈ N) :
       imageMod N (homogeneousSubmodule J R d) = imageMod N (restrictSupport R (std d)) :=
     imageMod_homogeneousSubmodule_eq φ T₀ o (fun _ hm ↦ hm) ρ hN
   have h_rank₀ (j : ℕ) : σ j = finrank k (imageMod I₀ (restrictSupport k (std (r ^ j)))) := by
@@ -454,7 +454,7 @@ lemma eq_map_and_flat_of_isCutOut [Finite J]
   -- Spanning: along any `ρ : A →+* R` and modulo any `N` containing the image of `T₀`, a
   -- polynomial is homogenised by `X c`, which is `1` modulo `N`, and then divided.
   have h_span {R : Type} [CommRing R] {ρ : A →+* R} {N : Ideal (MvPolynomial J R)} {j : ℕ}
-      {x : MvPolynomial J R} (hN : ∀ f ∈ T₀, map ρ f ∈ N) (hx : x.totalDegree ≤ j) :
+      {x : MvPolynomial J R} (hN : ∀ f ∈ T₀, MvPolynomial.map ρ f ∈ N) (hx : x.totalDegree ≤ j) :
       ∃ s ∈ restrictSupport R (std (r ^ j)), mkₐ R N s = mkₐ R N x := by
     have h_one : mkₐ R N (X c) = 1 := Ideal.Quotient.eq.mpr (by simpa using hN _ h_chart)
     obtain ⟨G, hG, hGx⟩ :=
@@ -465,8 +465,9 @@ lemma eq_map_and_flat_of_isCutOut [Finite J]
   have h_free {j : ℕ} {s : MvPolynomial J A} (hs : s ∈ restrictSupport A (std (r ^ j)))
       (hsT : s ∈ T) : s = 0 := by
     refine s.ext 0 fun m ↦ hψ (s.coeff m) fun n ↦ ?_
-    have h_map : map (ψ n) s = 0 := eq_zero_of_ncard_le_finrank ((h_card j).trans_eq (h_rank n j))
-      (fun _ h ↦ hs (support_map_subset _ _ h)) ((hT s).mp hsT n)
+    have h_map : MvPolynomial.map (ψ n) s = 0 :=
+      eq_zero_of_ncard_le_finrank ((h_card j).trans_eq (h_rank n j))
+        (fun _ h ↦ hs (support_map_subset _ _ h)) ((hT s).mp hsT n)
     simp [← coeff_map, h_map]
   -- An `f ∈ T` has remainder `0` modulo `T₀`, so lies in `T₀`, and its reduction lies in `I₀`.
   have h_le : T.map (map φ) ≤ I₀ := by
