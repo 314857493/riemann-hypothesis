@@ -161,7 +161,7 @@ instance : IsTotallyComplex (QuadField d) := by
   simpa [← map_pow, NeZero.ne] using sq_nonneg (embedding_of_isReal hw (sqrtNegD d))
 
 instance : Unique (InfinitePlace (QuadField d)) where
-  default := mk (val (QuadField d)).toRingHom
+  default := InfinitePlace.mk (val (QuadField d)).toRingHom
   -- `K` is totally complex of degree `2`, so it has one infinite place
   uniq w := Fintype.card_le_one_iff.mp
     (by grind [finrank_eq_two_mul_card_infinitePlace, finrank_eq_two]) w _
