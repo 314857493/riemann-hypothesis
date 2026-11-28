@@ -125,9 +125,10 @@ lemma mapRel_crysRelations_subset [DecidableEq n] {O' : CoeffRing ℓ} (hO : O �
     _ = 0 := congrFun (hf lz h_mem) i
 
 /-- Let `Q` be auxiliary for a finite set `S₀` of places of `E`, and let `ψ` satisfy
-`IsSmallTwist T Y ε Q ψ`. At every place in `Q` the character is ramified, whereas it is trivial
-on the decomposition groups above `ℓ`. Thus `Q` is prime to `ℓ`. Restricting the tame-generator
-sum from `Q ∪ Q̄` to `Q` gives the bound required by `IsAuxTwist S₀ Q ψ ε`. -/
+`IsSmallTwist T Y ε Q ψ`. The character is ramified at every place in `Q` and trivial on the
+decomposition groups above `ℓ`, so `Q` is prime to `ℓ`. The conclusion `IsAuxTwist S₀ Q ψ ε`
+records this auxiliary set, the same idele description of `ψ`, and a tame-generator sum over
+`Q` of at most `ε`, obtained by restricting the sum over `Q ∪ Q̄`. -/
 lemma IsSmallTwist.isAuxTwist {S₀ Q : Finset (FinPlace E)} {g₀ : Gal(Ω/E)} {ι κ : Type}
     {r : ι → Type} [∀ i : ι, Fintype (r i)] [∀ i : ι, DecidableEq (r i)]
     {T : ∀ i : ι, SelmerDatum ℓ S₀ g₀ O (r i)} {Y : κ → StickelbergerSystem ℓ S₀ g₀} {ε : ℝ≥0}
