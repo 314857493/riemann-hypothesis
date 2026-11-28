@@ -815,7 +815,8 @@ variable (T) in
 /-- The map `A_inf ⊗ O → Bmax ⊗ T` induced by `A_inf → Bmax` and `O ⊆ ℚ̄_p → T`. -/
 private noncomputable def toBmaxTensor (O : CoeffRing p) :
     Ainf ⊗[ℤ_[p]] O.val →ₐ[ℤ_[p]] Bmax ⊗[ℤ_[p]] T :=
-  map (toAlgHom ℤ_[p] Ainf Bmax) ((toAlgHom ℤ_[p] (PadicAlgCl p) T).comp O.val.val)
+  Algebra.TensorProduct.map (toAlgHom ℤ_[p] Ainf Bmax)
+    ((toAlgHom ℤ_[p] (PadicAlgCl p) T).comp O.val.val)
 
 omit [OverGp Γ p] in
 /-- Let `ρ` act on `T` by the scalars `ν g`. Then `m ⊗ ρ g` sends `(1 ⊗ x) * z` to `ν h` times
