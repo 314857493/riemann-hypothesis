@@ -1,7 +1,7 @@
 module
 
 import TauCeti.Analysis.Matrix.Accretive
-import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.Analysis.CStarAlgebra.Matrix

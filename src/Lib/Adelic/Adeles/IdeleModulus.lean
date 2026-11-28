@@ -1,8 +1,8 @@
 module
 
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
 import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.NumberTheory.NumberField.Global.Places.HaarCharacter
 import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 import Mathlib.Algebra.Module.StablyFree.Basic
@@ -269,14 +269,15 @@ lemma genIndex_eq_inv_finIdeleAbs (a : (𝔸f E)ˣ) : genIndex a.val = (finIdele
   -- so the finite product is `finIdeleAbs a`.
   refine (NNReal.toRealHom.toMonoidHom.map_finprod_of_injective NNReal.coe_injective _).trans ?_
   exact finprod_congr fun w ↦ by
-    simpa using w.coe_normalizedAbsoluteValue_adicCompletion (a.val w)
+    simpa using congrArg NNReal.toReal
+      (w.normalizedAbsoluteValue_adicCompletion_eq_nnnorm (a.val w))
 
 /-- The generalised index `genIndex` of an element of `E_wˣ`, the inverse of the factor by which it
 scales Haar measure on `E_w`, is the inverse of its absolute value. -/
 lemma genIndex_eq_inv_norm (a : (LocField w)ˣ) : genIndex a.val = ‖a.val‖⁻¹ := by
   -- `genIndex` is the inverse of `distribHaarChar` on `E_w`, which Tau Ceti identifies with
   -- Mathlib's norm `‖a‖₊` on the completion `E_w`.
-  rw [genIndex_eq_inv_distribHaarChar, w.distribHaarChar_adicCompletion, coe_nnNorm]
+  rw [genIndex_eq_inv_distribHaarChar, w.distribHaarChar_adicCompletion_eq_nnnorm, coe_nnNorm]
 
 /-! ### Linear maps and Haar measure -/
 
