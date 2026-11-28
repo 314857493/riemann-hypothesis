@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
 import Lib.ClassField.Places.DecompositionCyclotomic
 import Lib.ClassField.Places.ProfiniteGalois
@@ -271,7 +272,7 @@ lemma Cohomology.exists_val_eq_pow_index [h_galois : IsProGalois Γ k Ω]
     (h_decomp : ∀ g : Γ, g ∈ decompGroup Γ A) (x : Ω) :
     ∃ c : k, valuationVia k A c = A.valuation x ^ (stabilizer Γ x).index := by
   -- The product of the finitely many conjugates of `x` is fixed by `Γ`, so it comes from `k`.
-  have fintype_orbit : Fintype (orbit Γ x) := (isLocallyConstant_smul x).range_finite.fintype
+  let fintype_orbit : Fintype (orbit Γ x) := (isLocallyConstant_smul x).range_finite.fintype
   have h_fixed (g : Γ) : g • ∏ y : orbit Γ x, (y : Ω) = ∏ y : orbit Γ x, (y : Ω) :=
     smul_prod'.trans (Equiv.prod_comp (toPerm g) fun y : orbit Γ x ↦ (y : Ω))
   obtain ⟨c, hc⟩ : ∃ c : k, algebraMap k Ω c = ∏ y : orbit Γ x, (y : Ω) :=
@@ -301,13 +302,8 @@ lemma IsUniformizer.card_quotient_span_eq_pow (L : IsLocalGalois Γ k A) {π : k
       simp [hx, valuationVia]
     · rw [span_singleton_le_span_singleton, dvd_iff_valuationVia_le]
       simp [hx, valuationVia]
-  have h_card : Submodule.cardQuot (IsLocalRing.maximalIdeal (valRingBelow k A) ^ a) =
-      Submodule.cardQuot (IsLocalRing.maximalIdeal (valRingBelow k A)) ^ a :=
-    cardQuot_pow_of_prime h_dvr.not_a_field'
-  -- the residue field is the quotient by the maximal ideal
-  change Nat.card (valRingBelow k A ⧸ span {x}) =
-    Nat.card (valRingBelow k A ⧸ IsLocalRing.maximalIdeal (valRingBelow k A)) ^ a
-  rw [h_span, ← Submodule.cardQuot_apply, h_card, Submodule.cardQuot_apply]
+  rw [h_span]
+  exact TauCeti.IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow a
 
 /-- A non-zero element of the local field k has the valuation of an integral power of the
 uniformiser π. -/
@@ -606,7 +602,7 @@ lemma IsLocalGalois.exists_ordRat_eq_intCast {x : DiscreteUnits Ω}
   obtain ⟨π, hπ⟩ := h_ext.isLocalGalois.exists_isUniformizer
   -- In that field `x` has the valuation of an integral power `π ^ n`.
   obtain ⟨n, hn⟩ := hπ.exists_valuationVia_eq_zpow h_ext.isLocalGalois
-    ⟨x.toMul, fun g ↦ g.2⟩ (fun h ↦ x.toMul.ne_zero (congrArg Subtype.val h))
+    ⟨x.toMul, fun g ↦ g.property⟩ (fun h ↦ x.toMul.ne_zero (congrArg Subtype.val h))
   have h_eq := (hπ.valuation_pow_eq_zpow_iff_mul_ordRat_eq h_ext.isLocalGalois 1 n).mp
     ((pow_one _).trans hn)
   exact ⟨n, by simpa [h_data.ordRat_eq] using h_eq⟩
