@@ -645,7 +645,7 @@ lemma aeval_smul_X_stackedDetProdCoords (j : D.LiftIndex) (i : D.RowChoice)
   have h_exp : ∑ τ, ∑ h ∈ range N, N * κ τ h =
       (∑ τ, ∑ h ∈ range N, h * κ τ h) + ∑ τ, ∑ h ∈ range N, (N - h) * κ τ h := by
     simp_rw [← sum_add_distrib, ← add_mul]
-    exact sum_congr rfl fun τ _ ↦ sum_congr rfl fun h hh ↦ by grind
+    exact Finset.sum_congr rfl fun τ _ ↦ Finset.sum_congr rfl fun h hh ↦ by grind
   rw [h_exp, pow_add, mul_smul] at h_subst
   exact smul_right_injective _ (pow_ne_zero _ hc) h_subst
 
