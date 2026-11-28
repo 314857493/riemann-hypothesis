@@ -418,7 +418,8 @@ lemma sum_leadingMinor_eq_zero_le {V : Type*} [NormedAddCommGroup V]
   rw [le_div_iff₀' (by positivity)]
   calc _ ≤ card (ResField w.val) * ∑ s with ((J * e)ᵀ * (π s).val * e).det = 0, β s.val := by
         simp only [h_det, h_card]
-        exact mul_le_mul_of_nonneg_right (S.le_levelPrime 0) (sum_nonneg fun s _ ↦ h_nonneg s)
+        exact mul_le_mul_of_nonneg_right (S.le_levelPrime 0)
+          (Finset.sum_nonneg fun s _ ↦ h_nonneg s)
     _ ≤ 2 * total + card (ResField w.val) ^ card (Fin l.castSucc) *
         √(card (ResField w.val) ^ card 𝔰.BesselIndex) * (total / stabFactor) :=
       card_mul_sum_det_eq_zero_le π e (J * e) (fun s ↦ h_nonneg s) (fun a b ↦ h_posType a b) _
