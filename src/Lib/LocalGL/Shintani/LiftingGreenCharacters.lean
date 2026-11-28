@@ -253,6 +253,7 @@ lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomia
   · rw [pow_add, map_mul, labelChar_eq_greenTau T hS hS_monic,
       rankInner_mul_eq_rankInner_skew greenTau_eq_zero_of_dim_ne, degree_eq, h_skew, mul_assoc,
       h_avg]
+  -- Compare the two double means over `z` and `u` term by term.
   have mean_comm (F : (Fin b → k'⟮x⟯ˣ) → k'⟮x⟯ˣ → ℂ) :
       (finMean fun u ↦ finMean (F u)) = finMean fun z ↦ finMean fun u ↦ F u z := by
     rw [← finMean_prod (fun p : (Fin b → k'⟮x⟯ˣ) × k'⟮x⟯ˣ ↦ F p.1 p.2),
@@ -261,10 +262,7 @@ lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomia
   rw [finMean_equiv (consEquiv _) (fun _ ↦ rfl), finMean_prod]
   simp only [B', ← finMean_const_mul]
   refine (mean_comm _).trans ?_
-  congr 1
-  funext z
-  congr 1
-  funext u
+  congr! 4 with z u
   simp only [consEquiv_apply, prod_univ_succ, cons_zero, cons_succ]
   rw [block z u]
   -- The sign in `B'` cancels the one split off by `pow_add`.
