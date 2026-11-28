@@ -72,7 +72,7 @@ namespace New.Variety
 /-!
 ## Tilts of tests and the kernel of Fontaine's map
 
-* `New.Variety.PadicTest.exists_isQuotientByElem`: the quotient of S by an idempotent e ≠ 1 is again
+* `New.Variety.PadicTest.exists_quotient`: the quotient of S by an idempotent e ≠ 1 is again
   a test, as `CategoryTheory.HasPartitions` asks.
 -/
 
@@ -177,7 +177,7 @@ lemma ker_theta :
 variable {c} in
 /-- For an idempotent e ≠ 1 in the ring of a p-adic test c, there is a map of tests f: c → d
 that kills e, is the quotient by the ideal (e) and is universal among maps killing e. -/
-lemma exists_isQuotientByElem {e : c.ProdRing} (he : IsIdempotentElem e) (he_ne : e ≠ 1) :
+lemma exists_quotient {e : c.ProdRing} (he : IsIdempotentElem e) (he_ne : e ≠ 1) :
     ∃ (d : PadicTest) (f : c ⟶ d), ringFunctor.map f e = 0 ∧ Surjective (ringFunctor.map f) ∧
       RingHom.ker (ringFunctor.map f).hom ≤ span {e} ∧
       ∀ ⦃d' : PadicTest⦄ (g : c ⟶ d'), ringFunctor.map g e = 0 → ∃! h : d ⟶ d', f ≫ h = g := by
