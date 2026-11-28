@@ -413,7 +413,7 @@ lemma theta_zeroTerm_stdColDatum_eq_zero (U : Space E b u) {μ : NumberField.Inf
         (vecToMatrix w * (1 : Matrix n n (𝔸 E)).map (RingHom.snd _ _)) ≠ 0 := by
     obtain ⟨-, -, h_subset⟩ := h_mem
     have h_ne : X.k ≠ 0 := fun h_zero ↦ by simpa [h_zero] using X.gram_lk
-    exact U.coordMatrix_mul_ne_zero (by simpa using h_ne) 1 (h_subset hw)
+    exact U.coordMatrix_mul_ne_zero h_ne 1 (h_subset hw)
   have h_kill (f : 𝒮 (W.hom U)) :
       ℓ (Space.schrodingerOp (W.hom U) (star ⁻¹' 𝔠.ramifiedPlaces) Ψ f) = 0 :=
     map_schrodingerOp_eq_zero_of_invariant hπ.disjoint_star (hΨ := hπ.isSchwartzBruhat h_mem) x 1

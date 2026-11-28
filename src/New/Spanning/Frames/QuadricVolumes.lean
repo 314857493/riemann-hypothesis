@@ -433,7 +433,7 @@ lemma congrBelow_sectionPoint_orbitPoint {n ν : T.G} (hn : n ∈ floorGroup a)
   rw [h_lift]
   have h_orth (b : Fin 𝔰.ϱ) (hb : b.val < a.val) :
       sectionPoint a (star (p a).val) n (eStar b) = 0 :=
-    sectionPoint_apply_eq_zero_of_floorOf_lt hn (by simpa using hb)
+    sectionPoint_apply_eq_zero_of_floorOf_lt hn hb
   exact IsOrthogonalBelow.congrBelow_mulVec h_orth (inv_mem hν)
 
 end

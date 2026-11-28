@@ -536,7 +536,7 @@ lemma exists_thetaBdR_sub_sum_smul_eq_zero {N r : ℕ} (t : Fin N → Fin r → 
     exists_auerbach (finBasis ℂ_[p] U) entry (fun _ hv ↦ Subtype.ext (funext hv)) (RingHom.id ℂ_[p])
       fun _ ↦ continuous_of_discreteTopology
   have h_lift (j : Fin N) (i : Fin d) : ∃ a : Ainf, (theta a : ℂ_[p]) = (z i).val j :=
-    (theta_surjective ⟨(z i).val j, by simpa using h_int j i⟩).imp fun a ha ↦ by rw [ha]
+    (theta_surjective ⟨(z i).val j, h_int j i⟩).imp fun a ha ↦ by rw [ha]
   choose A hA using h_lift
   have h_rank : finrank ℂ_[p] U ≤ r := by grw [LinearMap.finrank_range_le, finrank_fin_fun]
   refine ⟨d, h_rank, s, A, fun j m ↦ ?_⟩
