@@ -252,7 +252,7 @@ lemma IntegralPlace.exists_isIntMatrix_hyperbolicBasis {N : A} (hN : N ∈ P.int
     ∃ B : HyperbolicBasis ι (latticeMiddleGram 𝔰 N) m,
       IsIntMatrix P.integers B.basisMatrix ∧ B.basisMatrix (inr ()) = Pi.single (inl 1) 1 := by
   -- Split the distinguished plane separately from the orthonormal complement.
-  have f : SplitIndex m ι ≃ {i : 𝔰.κ // 𝔰.k₀ ≠ i} := equivOfCardEq (by simp +arith [hm])
+  let f : SplitIndex m ι ≃ {i : 𝔰.κ // 𝔰.k₀ ≠ i} := equivOfCardEq (by simp +arith [hm])
   obtain ⟨C, hC, hC_int⟩ := P.exists_integral_hyperbolicBlock (Fin m) ι
   let coords : Fin 2 ⊕ SplitIndex m ι → 𝔰.MiddleIndex :=
     ![inl 𝔰.k₀, inr ()] ⊕ᵥ fun i ↦ inl (f i)
@@ -669,7 +669,7 @@ lemma exists_isCommonBound {α : Aˣ} (hα : α.val ∈ integers) {S : Size T}
   obtain ⟨-, hm, h_card⟩ := h.zeta_le_and_le_card
   simp only [h.volume_le_and_boxSet_closePairs_positions_eq] at hx hz
   obtain ⟨_, ⟨y, n, hn, rfl⟩, k, hk, rfl⟩ := Set.mem_mul.1 hz
-  have σ : SplitIndex 𝔰.ϱ (Fin 𝔰.ϱ) ⊕ Fin (F.volumeExponent + (m + 5)) ≃ F.FreeIndex :=
+  let σ : SplitIndex 𝔰.ϱ (Fin 𝔰.ϱ) ⊕ Fin (F.volumeExponent + (m + 5)) ≃ F.FreeIndex :=
     equivOfCardEq <| by
       simp only [volumeExponent, Fintype.card_sum, Fintype.card_fin]
       lia
