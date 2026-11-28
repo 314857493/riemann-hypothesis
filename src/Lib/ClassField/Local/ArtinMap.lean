@@ -330,8 +330,7 @@ lemma isLocalArtin_localArtin {p : ℕ} [Fact p.Prime] [Algebra (LocField w) (Pa
     -- (b)
     IsLocalArtin (decompGroup Γ A) (fixedFieldOf (decompGroup Γ A)) A
       (f.comp (Units.map (algebraMap K (LocField w)).toMonoidHom)) := by
-  obtain ⟨L, -, -⟩ := h.isLocalGalois_and_residueCard_eq_and_isUniformizer Γ
-  obtain ⟨h_inj, -⟩ := L.isClassOfInvariant_classOfInvariant
+  have h_inj := (h.isLocalGalois_decompGroup Γ).isClassOfInvariant_classOfInvariant.left
   let D := decompGroup Γ A
   -- Pontryagin duality gives `f` on `K_wˣ` with `χ (f x) = -inv (χ, x)`, the invariant of `K_w`.
   let inv := (AddEquiv.ofBijective _ emb.classOfInvariant_bijective).symm
@@ -688,9 +687,8 @@ lemma exists_localArtin_eq_of_isFrob_pow {g : Γ} {n : ℕ} (hg : IsFrob A (w.q 
   -- `uniformizer w` and of all units, hence on the dense range of `localArtin`; so `χ s = ψ s = 0`.
   have hφ_residue : IsFrob A (residueCard (fixedFieldOf (K := K) (decompGroup Γ A)) A) φ := by
     rwa [q_eq]
-  obtain ⟨ψ, ⟨ψ_unr, ψ_frob⟩, -⟩ : ∃! ψ : QZChar (decompGroup Γ A),
-      (∀ t ∈ inertiaGroup (decompGroup Γ A) A, ψ.val t = 0) ∧ ψ.val φ = χ.val φ :=
-    existsUnique_unramified_char hφ_residue (χ.val φ)
+  let ψ := unramifiedCharOfFrobValue hφ_residue (χ.val φ)
+  obtain ⟨ψ_unr, ψ_frob⟩ := unramifiedCharOfFrobValue_spec hφ_residue (χ.val φ)
   let E : Subgroup (LocField w)ˣ :=
     ((abelianLift ψ).eqLocus (abelianLift χ)).comap (localArtin Γ A w)
   have unif_mem : uniformizer w ∈ E := by simpa [E, φ_art]
