@@ -483,10 +483,13 @@ def locConstToTilt : genericTest ⋙ testIncl ⋙ locConstAlg ⟶ tilt ⋙ restr
         c.bijective_locConstAlg_map_algebraMap))
       fun _ ↦ ?restrict).inv ≫
     { app c := ConcreteCategory.ofHom (.mk'
-        (.codRestrict (.pi fun _ ↦ (φ c).comp (locConstAlg.map (ofHom (mk _))).1.1) (subring ..)
-          fun x n ↦ ?root) (map_smul _))
+        (.codRestrict
+          (.pi fun _ ↦ (φ c).comp (locConstAlg.map (ofHom (Ideal.Quotient.mk _))).1.1)
+          (subring ..) fun x n ↦ ?root) (map_smul _))
       naturality c d f := ?natural }
-  case restrict => exact (locConstAlg.map_commSq ⟨hom_ext (ext (mapGeneric_algebraMap _))⟩).w.symm
+  case restrict =>
+    exact (locConstAlg.map_commSq
+      ⟨CommRingCat.hom_ext (RingHom.ext (mapGeneric_algebraMap _))⟩).w.symm
   -- The constant sequence lies in the tilt, because `t ^ p = t` in `ZMod p`.
   case root => exact (map_pow (φ c) ..).symm.trans (congrArg _ (ext fun _ ↦ ZMod.pow_card _))
   case natural =>
