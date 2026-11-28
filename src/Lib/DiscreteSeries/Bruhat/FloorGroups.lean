@@ -663,6 +663,19 @@ lemma weylOn_apply_of_not_swapped {p : ℕ → A} (i : 𝔰.BesselIndex) {k : �
   simp only [weylOn, Pi.star_apply, isUnit_star, star_star, of_apply, hk, ↓reduceIte,
     Matrix.one_apply]
 
+open scoped Classical in
+/-- Right multiplication by a Weyl element exchanges and scales the selected columns of `M`
+and leaves every other column in place. -/
+lemma mul_weylOn_apply {ι : Type*} (M : Matrix ι 𝔰.BesselIndex A)
+    (P : ℕ → Prop) (p : ℕ → A) (i : ι) (k : 𝔰.BesselIndex) :
+    (M * (weylOn P p : T.G).val.val) i k =
+      if P (floorOf k) ∧ floorOf k < 𝔰.ϱ ∧ IsUnit (p (floorOf k)) then
+        M i (oppositeIndex k) * (if level k < 𝔰.ϱ then p (floorOf k) else (star (p (floorOf k)))⁻¹ʳ)
+      else M i k := by
+  by_cases hk : P (floorOf k) ∧ floorOf k < 𝔰.ϱ ∧ IsUnit (p (floorOf k))
+  · simp [hk, Matrix.mul_apply, weylOn_apply_of_swapped _ hk, mul_ite]
+  · simp [hk, Matrix.mul_apply, weylOn_apply_of_not_swapped _ hk, Matrix.one_apply, mul_ite]
+
 /-- The Weyl element of floor `l` fixes the basis vectors of floor below `l`. -/
 @[simp]
 lemma floorWeyl_mem_floorGroup {c : A} : floorWeyl l c ∈ T.floorGroup l :=
@@ -837,12 +850,8 @@ lemma frameGram_eq_form_orbitPoint :
 is `c`. -/
 lemma frameGram_floorWeyl (c : Aˣ) :
     T.frameGram (floorWeyl a c : T.G).val a.castSucc a.castSucc = c := by
-  simp only [frameGram, floorWeyl, weylOn, Units.isUnit, and_true, level,
-    ↓inverse_star_unit, Pi.star_apply, isUnit_star, star_star, inverse_invertible,
-    invOf_units, submatrix_apply, besselFrame_castSucc, Matrix.mul_apply, of_apply,
-    floorOf, Fin.is_lt, true_or, splitGram_eq_ite_oppositeIndex, oppositeIndex, and_self,
-    ↓reduceIte, elim_inl, mul_ite, one_mul, mul_zero, Finset.sum_ite_eq',
-    Finset.mem_univ]
+  simp only [frameGram, floorWeyl, submatrix_apply, besselFrame_castSucc, mul_weylOn_apply]
+  simp [level, splitGram_eq_ite_oppositeIndex]
 
 /-! ### Leading minors of the products of the frame vectors -/
 
@@ -1202,13 +1211,6 @@ lemma simpleRootSum_mul (hh : h ∈ besselS) (hu : u ∈ besselS) :
 
 /-! ### Principal congruence subgroups and the factor `H` -/
 
-/-- An isometry lies in the congruence subgroup of level `g` over `Q` exactly when it lies in
-`GL(Q)` and `g⁻¹ (u - 1)` has entries in `Q`. -/
-lemma mem_unitaryLevel_splitGram_iff :
-    u ∈ unitaryLevel Q g T.splitGram ↔
-      u.val ∈ intGL 𝔰.BesselIndex Q ∧ IsIntMatrix Q (g⁻¹ • (u.val.val - 1)) :=
-  Iff.rfl
-
 /-- If `u` is integral over `Q` and congruent to `1` modulo `g` (`New.unitaryLevel`), the sum of
 its entries just above the diagonal on the frame is divisible by `g` in `Q`. -/
 lemma inv_mul_simpleRootSum_mem (hu : u ∈ unitaryLevel Q g T.splitGram) :
@@ -1217,7 +1219,7 @@ lemma inv_mul_simpleRootSum_mem (hu : u ∈ unitaryLevel Q g T.splitGram) :
   refine sum_mem fun a _ ↦ ?_
   have h_entry :
       (g⁻¹ • (u.val.val - 1)) (𝔰.besselFrame a.castSucc) (𝔰.besselFrame a.succ) ∈ Q :=
-    (mem_unitaryLevel_splitGram_iff.1 hu).right _ _
+    (mem_unitaryLevel_def.1 hu).right _ _
   have h_ne : 𝔰.besselFrame a.castSucc ≠ 𝔰.besselFrame a.succ :=
     besselFrame_injective.ne castSucc_lt_succ.ne
   rwa [Matrix.smul_apply, Matrix.sub_apply, one_apply_ne h_ne, sub_zero, Units.smul_def,
@@ -1269,11 +1271,11 @@ lemma mem_unitaryLevel_of_besselU_mul (hu : u ∈ besselU) (hh : h ∈ besselH)
     exact besselH_apply_eq_or h_conj (inv_mem hh) i j
   have h_one (i j : 𝔰.BesselIndex) : (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R) i j ∈ Q := by
     simp only [Matrix.one_apply, apply_ite (· ∈ Q), one_mem, zero_mem, ite_self]
-  obtain ⟨h_intGL, h_congr⟩ := mem_unitaryLevel_splitGram_iff.1 h_level
+  obtain ⟨h_intGL, h_congr⟩ := mem_unitaryLevel_def.1 h_level
   obtain ⟨h_int, h_inv_int⟩ : (∀ i j : 𝔰.BesselIndex, (u * h).val i j ∈ Q) ∧
       ∀ i j : 𝔰.BesselIndex, (u * h)⁻¹.val i j ∈ Q := mem_intGL.1 h_intGL
   -- So integrality and the congruence modulo `g` pass from `u * h` to `h`, entry by entry.
-  refine mem_unitaryLevel_splitGram_iff.2 ⟨mem_intGL.2 ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩, fun i j ↦ ?_⟩
+  refine mem_unitaryLevel_def.2 ⟨mem_intGL.2 ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩, fun i j ↦ ?_⟩
   · obtain h_eq | h_eq := besselH_apply_eq_or hu hh i j <;> rw [h_eq]
     exacts [h_int i j, h_one i j]
   · rw [← Subgroup.coe_inv]
