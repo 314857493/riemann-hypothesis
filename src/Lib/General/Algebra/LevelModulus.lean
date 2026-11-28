@@ -379,12 +379,14 @@ lemma New.GaloisRep.aeval_prod_eq_zero_of_mul_pow {K Z : Type*} {n : ℕ} [CommR
     simp [L, hev, sub_eq_add_neg]
   -- The product of the `L i` sends `y ^ k` to `∏ (S * T ^ k - α i * a i ^ k)`, which is zero for
   -- `k > 0`; in the image of `p(y) = 0` only `p(0) • ∏ (S - α i)` is left.
-  have h_image (k : ℕ) : lift (MultilinearMap.mkPiAlgebraFin K n Z) (map L (y ^ k)) =
+  have h_image (k : ℕ) :
+      PiTensorProduct.lift (MultilinearMap.mkPiAlgebraFin K n Z) (PiTensorProduct.map L (y ^ k)) =
       aeval (S * T ^ k) (∏ i : Fin n, (X - C (α i * a i ^ k))) := by
     simp_rw [y, ← map_pow]
     simp [hL, ← List.prod_ofFn, map_list_prod, Function.comp_def]
   have h_smul : p.coeff 0 • aeval S (∏ i : Fin n, (X - C (α i))) = 0 := calc
-    _ = lift (MultilinearMap.mkPiAlgebraFin K n Z) (map L (aeval y p)) := by
+    _ = PiTensorProduct.lift (MultilinearMap.mkPiAlgebraFin K n Z)
+          (PiTensorProduct.map L (aeval y p)) := by
       rw [aeval_eq_sum_range (p := p) y, sum_range_succ']
       simp only [map_add, map_sum, map_smul, h_image, hST _ (Nat.succ_pos _)]
       simp
