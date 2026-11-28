@@ -892,6 +892,14 @@ lemma IsFromU1.eq_one_of_mem_decompGroup (h : IsFromU1 S I χ) (hv : v ∈ S)
   · intro w hw
     simp [h_at_one _ _ w (Set.notMem_of_mem_sdiff hw)]
 
+/-- If `IsFromU1 S I χ`, then `χ` is trivial on decomposition groups over `S`. A place at which
+`χ` is ramified therefore lies outside `S`. -/
+lemma IsFromU1.notMem_of_ramified (h : IsFromU1 S I χ)
+    (h_ram : ∃ g ∈ inertiaAbove {v}, χ g ≠ 1) : v ∉ S := by
+  intro hv
+  obtain ⟨g, ⟨w, rfl, B, hB, hg⟩, h_ne⟩ := h_ram
+  exact h_ne (h.eq_one_of_mem_decompGroup hv hB hg.1)
+
 /-- Let `S` and `I` be sets of finite places of the CM field `E`, and let `χ` be a character of
 `Gal(Ω/E)` with `IsFromU1 S I χ`. This means `χ(Art x) = η(x / x̄)` for an idele class character `η`
 of modulus `I` that is trivial on the local components at `S ∪ S̄`. Then `χ` kills inertia outside
