@@ -214,7 +214,8 @@ def β : ℕ∞ := T.globalTerm + T.localTerms
 
 lemma β_ne_top : T.β ≠ ⊤ := WithTop.add_ne_top.2 ⟨T.congruenceTerm_ne_top, T.localTerms_ne_top⟩
 
-/-- Invertibility of `T.ζ - 1` in the coefficient ring: since `T.ζ^2 - 1` is a unit, `T.ζ - 1` is invertible. -/
+/-- Invertibility of `T.ζ - 1` in the coefficient ring: since `T.ζ^2 - 1` is a unit,
+`T.ζ - 1` is invertible. -/
 lemma isUnit_ζ_sub_one : IsUnit (T.ζ - 1) :=
   isUnit_of_mul_isUnit_right (x := T.ζ + 1)
     (by simpa [sq, mul_self_sub_one] using T.isUnit_sq_sub_one)
@@ -308,7 +309,7 @@ def evalConjPair (g : Gal(Ω/E)) : (Gal(Ω/E) → n → B) →ₗ[O] Bool × n �
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-/-- Coordinate evaluation law for the Galois conjugation pairing operator. -/
+/-- The coordinate `p = (b, i)` of `evalConjPair g z` is `z (idOrConjInv b g) i`. -/
 lemma evalConjPair_apply (g : Gal(Ω/E)) (z : Gal(Ω/E) → n → B) (p : Bool × n) :
     evalConjPair (O := O) g z p = z (idOrConjInv p.1 g) p.2 := rfl
 
