@@ -18,6 +18,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Lib.General.Groups.BesselGroups
 public import Lib.General.Groups.CharacterTheory
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 
 /-!
 # Hall algebra of class functions: induction product, Mackey formula, Frobenius reciprocity
@@ -827,16 +828,17 @@ private lemma smul_eq_of_forall_mem {K : Type*} [Field K] {m : ℕ} (g : (End K 
   eq_of_le_of_finrank_eq (map_le_iff_le_comap.2 h)
     (((toLinearEquiv g).finrank_map_eq U).trans hd.symm)
 
-/-- Two subspaces of `K ^ m` have the same dimension if and only if they lie in one orbit of the
-automorphisms of `K ^ m`. -/
-private lemma finrank_eq_iff_mem_orbit {K : Type*} [Field K] {m : ℕ}
-    (U Y : Submodule K (Fin m → K)) :
-    finrank K Y = finrank K U ↔ Y ∈ orbit (End K (Fin m → K))ˣ U := by
-  refine ⟨fun hY ↦ ?_, ?_⟩
-  · obtain ⟨g, hg⟩ := exists_linearEquiv_restrict_eq (.ofFinrankEq U Y hY.symm)
-    exact ⟨ofLinearEquiv g, smul_eq_of_forall_mem _ (fun x hx ↦ by simp [← hg ⟨x, hx⟩]) hY⟩
-  · rintro ⟨g, rfl⟩
-    exact (toLinearEquiv g).finrank_map_eq U
+/-- The index of the stabiliser of `U` in the automorphism group of `k ^ n` is the number of
+subspaces of dimension `dim U`. -/
+private lemma index_stabilizer_eq_card (U : Submodule k (Fin n → k)) :
+    (stabilizer (End k (Fin n → k))ˣ U).index =
+      #{Y : Submodule k (Fin n → k) | finrank k Y = finrank k U} := by
+  let eGL := Matrix.GeneralLinearGroup.toLin (n := Fin n) (R := k)
+  rw [← (stabilizer (End k (Fin n → k))ˣ U).index_comap_of_surjective eGL.surjective]
+  change (stabilizer (GL (Fin n) k) U).index = _
+  rw [Matrix.GeneralLinearGroup.index_stabilizer_submodule_eq_natCard, Nat.card_eq_fintype_card]
+  exact Fintype.card_of_subtype {Y : Submodule k (Fin n → k) | finrank k Y = finrank k U}
+    fun Y ↦ mem_filter_univ Y
 
 /-- A sum over the dimensions `p ≤ n` is a sum over the subspaces `U` of `k ^ n`, where the term of
 `U` is the term of its dimension divided by the number of subspaces of that dimension. -/
@@ -909,10 +911,9 @@ lemma rankInner_mul_eq_sum_skew :
         grind [projection_add_projection_eq_self] }
   -- Orbit-stabiliser: the order of the group is `#{dim = d U}` times that of the stabiliser, so
   -- the term of `U` is the weight times an average over the stabiliser.
-  rw [← card_orbit_mul_card_stabilizer_eq_card_group _ U,
-    Fintype.card_of_subtype {Y | d Y = d U} fun Y ↦
-      (mem_filter_univ Y).trans (finrank_eq_iff_mem_orbit U Y),
-    Nat.cast_mul, div_mul_eq_div_div_swap, ← finMean_eq, finMean_equiv blocks fun _ ↦ rfl]
+  rw [← Nat.card_eq_fintype_card, ← (stabilizer (End k (Fin n → k))ˣ U).index_mul_card,
+    index_stabilizer_eq_card n U, Nat.card_eq_fintype_card, Nat.cast_mul, div_mul_eq_div_div_swap,
+    ← finMean_eq, finMean_equiv blocks fun _ ↦ rfl]
   -- For the element with blocks `a`, `b`, `x`, the restriction to `U` is `a`, the map on the
   -- quotient is similar to `b`, and the whole map to `blockTriangularEnd a b x`.
   have h_sub (a : (End k U)ˣ) (b : (End k Z)ˣ) (x : Z →ₗ[k] U) :
