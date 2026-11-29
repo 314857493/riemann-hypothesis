@@ -769,7 +769,7 @@ lemma New.mul_sum_exponentOf {N k : ℕ} [NeZero N] (n : ℕ) (x : Fin k × ZMod
 
 /-- If every nonzero vector of a subspace `S` of functions on `ι` is nonzero at some point of a
 finite set `s`, then `dim S ≤ #s`. -/
-lemma New.finrank_le_card_of_forall_exists_ne_zero {K ι : Type*} [Field K]
+lemma New.finrank_le_card_of_forall_exists_ne_zero {K ι : Type*} [DivisionRing K]
     {S : Submodule K (ι → K)} {s : Finset ι} (hS : ∀ F ∈ S, F ≠ 0 → ∃ β ∈ s, F β ≠ 0) :
     finrank K S ≤ #s := by
   rw [← Fintype.card_coe, ← finrank_fintype_fun_eq_card K]
