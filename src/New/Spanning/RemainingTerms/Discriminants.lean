@@ -443,7 +443,7 @@ lemma IsLatticeOfRank.exists_eq_colLattice_sublatticeBasis_mul {L : Submodule (�
   obtain ⟨x, a, hx, rfl⟩ := hL
   obtain ⟨W, hW⟩ : ∃ W : Submodule E (κ → E), colSpan x = W := ⟨colSpan x, rfl⟩
   obtain rfl : finrank E W = r := by
-    rw [← hW, LinearMap.finrank_range_of_inj hx.injective_mulVec, Module.finrank_fin_fun]
+    rw [← hW, ← card_eq_finrank_colSpan hx, Fintype.card_fin]
   obtain ⟨A, hA_int, hA⟩ := exists_integral_sublatticeBasis_factor h_left_inv hW.le
     (det_gram_ne_zero hx) a (colLattice_le_preimageLattice_iff.1 h_le)
   refine ⟨W, A, rfl, hA_int, by rw [← hA], ?_⟩
