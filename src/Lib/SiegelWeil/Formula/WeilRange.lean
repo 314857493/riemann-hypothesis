@@ -296,8 +296,9 @@ lemma lagrangian_isometrySplitting_comp_eq (L : Lagrangian S) {γ δ : U S.J} {y
   rintro _ ⟨v, rfl⟩
   have h_zero : L.chosenSplitting.kᴴ * S.J * (δ.val.val * P.k) = 0 := by
     -- Cancel the invertible `y` in `γ k = δ k y`.
-    rw [← Matrix.mul_one (_ * (δ.val.val * P.k)), ← y.mul_inv, ← Matrix.mul_assoc,
-      Matrix.mul_assoc _ _ y.val, Matrix.mul_assoc δ.val.val, ← h_frame, h_orth, Matrix.zero_mul]
+    apply Matrix.mul_left_injective_of_inv y.val y⁻¹.val y.mul_inv
+    change _ * y.val = 0 * y.val
+    rw [Matrix.zero_mul, Matrix.mul_assoc, Matrix.mul_assoc δ.val.val, ← h_frame, h_orth]
   have h_dot : L.chosenSplitting.kᴴ *ᵥ S.J *ᵥ
       ((isometrySplitting δ).comp P).k.mulVecLin v = 0 := by
     simpa [Splitting.comp, isometrySplitting, Matrix.mul_assoc]
