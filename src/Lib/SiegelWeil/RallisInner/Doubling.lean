@@ -499,9 +499,8 @@ lemma measurePreserving_quotMeasure_unfold (S : Space E n s) :
     MeasurePreserving (fun p : (G E s × G E s) × S.Γ ↦ (p.1.1, p.1.1⁻¹ * (p.2 * p.1.2)))
       ((S.quotMeasure.prod S.quotMeasure).prod .count) (S.quotMeasure.prod volume) :=
   -- Reassociate, map `(g, γ)` to `γ * g`, then translate the second component by `g'⁻¹`.
-  (measurePreserving_prod_inv_mul S.quotMeasure volume).comp <|
-    ((MeasurePreserving.id S.quotMeasure).prod measurePreserving_orbitMeasure).comp
-      (measurePreserving_prodAssoc S.quotMeasure S.quotMeasure Measure.count)
+  (measurePreserving_prod_inv_mul S.quotMeasure volume).comp
+    (measurePreserving_prod_orbitMeasure (ν := Measure.count (α := S.Γ)) S.quotMeasure)
 
 omit [WeilData E] in
 /-- If `‖y g‖ * height g ^ l ≤ B` and `‖y' g‖ * height g ^ l ≤ B'` for all `g`, then a constant `C`
@@ -606,7 +605,7 @@ lemma weilMatrixCoeff_mul {A : Set (FinPlace E)} (b : AutChar E) {f : 𝒮 (S.ho
   -- a multiple of `u`.
   set u : 𝒮 (S.hom T) := pairWeil S T 1 b (g, 1) f with hu
   have hu_vac : projOn (S.hom T) A u = u :=
-    projOn_pairWeil hf (g, 1) fun w hw ↦ onHom_atPlace_mem (hg w hw) (by simp)
+    projOn_pairWeil hf (g, 1) (onHom_mem_localLevel hg (one_mem _))
   have h_char : pairChar (s' := t) 1 b ((γ : G E s), 1) = (b.val (detFin 1 γ) : ℂ)⁻¹ := by
     -- The determinant of a finite point does not depend on the signs.
     have h_det : detFin 1 γ = detFin s γ := by ext <;> simp

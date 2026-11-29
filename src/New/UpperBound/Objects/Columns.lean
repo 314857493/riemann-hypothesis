@@ -182,6 +182,7 @@ lemma atPlace_embedGL_diagN (w : P) : (embedGL (diagN (P := P) (N := N) n S)).at
   (atPlace_ofSplitPlaces star_notMem _ w).trans (by simp [diagN, Units.ext_iff])
 
 omit [WeilData E] [Fact N.Prime] in
+/-- Embedding `g : GL n (LocProd P)` via `embedGL` lies in `supportedOn n P`. -/
 lemma embedGL_mem_supportedOn (g : GL n (LocProd P)) : embedGL g ∈ supportedOn n P :=
   ofSplitPlaces_mem_supportedOn star_notMem _
 
@@ -191,8 +192,10 @@ section
 
 omit [WeilData E] [Fact N.Prime]
 
+/-- The place set `P` is conjugate-disjoint (`Set.IsConjDisjoint`). -/
 lemma isConjDisjoint : Set.IsConjDisjoint (E := E) P := by grind [star_notMem]
 
+/-- For every place `w ∈ P`, the integer `↑N` lies in `w.asIdeal`. -/
 lemma natCast_level_mem : ∀ w ∈ P, ↑N ∈ w.asIdeal := fun w hw ↦ (h.natCast_mem_iff w).2 (.inl hw)
 
 /-- Let `P` hold one place of each conjugate pair above the prime `N` (`IsSplitLevel P N`). An
@@ -510,7 +513,7 @@ lemma sum_translate_eq_gluedDatum [hP : IsSplitLevel P N] (hS : IsSplitLevel S N
     generalize hc : hP.reduction _ = c
     have h_prod : ∑ i, j * (T (i, .inr ()) - residueOverN (b i)) *
         (j * (R (.inr (), i) - star (residueOverN (b i)))) ∈ Ô E :=
-      sum_mem fun i _ ↦ ((hb i).2 (by grind)).elim mul_mem
+      sum_mem fun i _ ↦ ((hb i).2 (by aesop)).elim mul_mem
     have h_red : j * (∑ i, R (.inr (), i) * T (i, .inr ()) - residueOverN c) ∈ Ô E := by
       refine (reduction_eq_iff_idem_mul_mem ?_).1 hc
       simp [-map_mul, mul_sum]

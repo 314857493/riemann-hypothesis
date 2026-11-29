@@ -71,10 +71,13 @@ variable {Y Z : Type} [TopologicalSpace Y] [TopologicalSpace Z]
 def TestFunction.eval (x : Y) : TestFunction Y →ₗ[ℂ] ℂ :=
   (LinearMap.proj x).comp (TestFunction Y).subtype
 
+/-- `TestFunction.eval x f` is the value `f.val x`. -/
 lemma TestFunction.eval_apply (x : Y) (f : TestFunction Y) : eval x f = f.val x := rfl
+/-- A test function is locally constant. -/
 lemma TestFunction.isLocallyConstant (f : TestFunction Y) : IsLocallyConstant f.val :=
   f.property.1
 
+/-- A test function has compact support. -/
 lemma TestFunction.hasCompactSupport (f : TestFunction Y) : HasCompactSupport f.val :=
   f.property.2.1
 
@@ -347,9 +350,7 @@ lemma isLocallyConstant_fiberIntegral [IsTopologicalGroup G] [IsTopologicalGroup
 lemma mem_image_tsupport_of_fiberIntegral_ne_zero {g : Γ} {y : G}
     (h_ne : fiberIntegral j ν Ψ g y ≠ 0) :
     j g * y * (j g)⁻¹ ∈ (fun p : Γ × G ↦ j p.1 * p.2 * (j p.1)⁻¹) '' tsupport Ψ.val := by
-  obtain ⟨h, hΨ⟩ : ∃ h : H, Ψ.val (g * h, (j h)⁻¹ * y * j h) ≠ 0 := by
-    by_contra! h_all
-    exact h_ne (by simp only [fiberIntegral, h_all, integral_zero])
+  obtain ⟨h, hΨ⟩ := exists_ne_zero_of_integral_ne_zero h_ne
   exact ⟨(g * h, (j h)⁻¹ * y * j h), subset_tsupport _ hΨ, by simp [mul_assoc]⟩
 
 lemma IsImage.smul (hf : IsImage j ν X Ψ f) (c : ℂ) : IsImage j ν X (c • Ψ) (c • f) :=

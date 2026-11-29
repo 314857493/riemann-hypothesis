@@ -202,12 +202,15 @@ lemma coe_lineElement_inv :
 
 variable {w : FinPlace E} {i : n} {g h : GL n (LocField w)} {k l : localIntGL n w}
 
+/-- Every entry of a matrix in `localIntGL n w` has valuation at most `1`. -/
 lemma v_le_one_of_mem_localIntGL (hg : g ∈ localIntGL n w) (a b : n) : v (g a b) ≤ 1 :=
   (mem_intGL.1 hg).1 a b
 
+/-- The reduction `reduceGL` takes a product in `GL_n(𝒪)` to the product of the reductions. -/
 lemma reduceGL_mul (k l : localIntGL n w) :
     reduceGL (k * l : localIntGL n w) = reduceGL k * reduceGL l := reduceGL.map_mul k l
 
+/-- The reduction `reduceGL` takes an inverse in `GL_n(𝒪)` to the inverse of the reduction. -/
 lemma reduceGL_inv (k : localIntGL n w) : reduceGL (k⁻¹ : localIntGL n w) = (reduceGL k)⁻¹ :=
   reduceGL.map_inv k
 
@@ -272,6 +275,7 @@ lemma mul_inv_mem_hyperplaneStabilizer : l.val * k.val⁻¹ ∈ hyperplaneStabil
 lemma v_mul_uniformizer_lt_one_iff {x : LocField w} : v (x * (uniformizer w).1) < 1 ↔ v x ≤ 1 := by
   rw [← v_uniformizer_inv_mul_le_one_iff, mul_comm x, inv_mul_cancel_left₀ (uniformizer w).ne_zero]
 
+/-- The uniformiser of `w` has valuation less than `1`. -/
 lemma v_uniformizer_lt_one : v (uniformizer w).val < 1 := by
   rw [← one_mul (uniformizer w).val, v_mul_uniformizer_lt_one_iff, map_one]
 
@@ -329,6 +333,7 @@ lemma reduceGL_liftMatrix {M : Matrix n n (ResField w)} (hM_det : M.det ≠ 0) :
   obtain ⟨k, hk⟩ := reduceGL_surjective (GeneralLinearGroup.mkOfDetNeZero M hM_det)
   exact Function.invFun_eq (f := fun k : localIntGL n w ↦ (reduceGL k).1) ⟨k, congrArg Units.val hk⟩
 
+/-- The reduction of `liftMatrix g.val` is `g`, for `g` in `GL_n` of the residue field. -/
 lemma reduceGL_liftMatrix_val (g : GL n (ResField w)) : reduceGL (liftMatrix g.val) = g :=
   Units.ext (reduceGL_liftMatrix g.det_ne_zero)
 
@@ -356,6 +361,7 @@ lemma reduceGL_liftMatrix_updateCol (hz : z i = 1) :
     (reduceGL (liftMatrix (updateCol 1 i z))).val = updateCol 1 i z :=
   reduceGL_liftMatrix (by simp [det_updateCol_one, hz])
 
+/-- If `z i = 1`, the column `i` of the reduction of the lift of `updateCol 1 i z` is `z`. -/
 lemma col_reduceGL_liftMatrix_updateCol (hz : z i = 1) :
     (reduceGL (liftMatrix (updateCol 1 i z))).val.col i = z :=
   funext fun _ ↦ by simp [reduceGL_liftMatrix_updateCol hz]
@@ -452,12 +458,16 @@ def sphericalMean : Module.End ℂ W := ρ.asAlgebraHom (sphericalMeanElement n 
 def lineTranslate (y : W) (z : n → ResField w) : W :=
   ρ (Function.invFun (fun k : localIntGL n w ↦ (reduceGL k).val.col i) z).val y
 
+/-- The element `lineHecke w i` of the group algebra acts on `ρ` as `lineRaise i ρ`. -/
 lemma asAlgebraHom_lineHecke : ρ.asAlgebraHom (lineHecke w i) = lineRaise i ρ :=
   asAlgebraHom_doubleCosetSum (isHeckeFunction_indicator_doubleCoset w i (lineElement w i)).1
 
+/-- The element `lineHeckeLower w i` of the group algebra acts on `ρ` as `lineLower i ρ`. -/
 lemma asAlgebraHom_lineHeckeLower : ρ.asAlgebraHom (lineHeckeLower w i) = lineLower i ρ :=
   asAlgebraHom_doubleCosetSum (isHeckeFunction_indicator_doubleCoset w i (lineElement w i)⁻¹).1
 
+/-- The element `sphericalMeanElement n w` of the group algebra acts on `ρ` as
+`sphericalMean ρ`. -/
 lemma asAlgebraHom_sphericalMeanElement :
   ρ.asAlgebraHom (sphericalMeanElement n w) = sphericalMean ρ := rfl
 
@@ -471,10 +481,14 @@ variable {E n : Type} [Field E] [NumberField E] [Fintype n] [DecidableEq n] {w :
 variable {W : Type} [AddCommGroup W] [Module ℂ W] {ρ : Representation ℂ (GL n (LocField w)) W}
   {y : W}
 
+/-- The operator `lineRaise i ρ` takes a vector fixed by `lineStabilizer w i` to one fixed by
+`lineStabilizer w i`. -/
 lemma lineRaise_mem (hy : y ∈ levelSpace ρ (lineStabilizer w i)) :
     lineRaise i ρ y ∈ levelSpace ρ (lineStabilizer w i) :=
   (isHeckeFunction_indicator_doubleCoset w i (lineElement w i)).heckeFun_mem hy
 
+/-- The operator `lineLower i ρ` takes a vector fixed by `lineStabilizer w i` to one fixed by
+`lineStabilizer w i`. -/
 lemma lineLower_mem (hy : y ∈ levelSpace ρ (lineStabilizer w i)) :
     lineLower i ρ y ∈ levelSpace ρ (lineStabilizer w i) :=
   (isHeckeFunction_indicator_doubleCoset w i (lineElement w i)⁻¹).heckeFun_mem hy
@@ -552,36 +566,43 @@ lemma sphericalMean_eq_self (hy_Kw : y ∈ levelSpace ρ (localIntGL n w)) :
   let : Fintype (GL n (ResField w)) := Fintype.ofFinite _
   simp [sphericalMean_apply, apply_of_mem_levelSpace hy_Kw, ← Nat.cast_smul_eq_nsmul ℂ]
 
+/-- For `y` fixed by `J_line` and `k₁`, `k₂` in `GL_n(𝒪)`, translating `y` by `k₂` before taking
+`e_sph = sphericalMean ρ` and by `k₁` afterwards leaves `e_sph y` unchanged. -/
+lemma apply_sphericalMean_apply (hy : y ∈ levelSpace ρ (lineStabilizer w i))
+    (k₁ k₂ : localIntGL n w) :
+    ρ k₁.val (sphericalMean ρ (ρ k₂.val y)) = sphericalMean ρ y := by
+  let : Fintype (GL n (ResField w)) := Fintype.ofFinite _
+  have h_term (g : GL n (ResField w)) :
+      ρ k₁.val (ρ (liftMatrix g.val).val (ρ k₂.val y)) =
+        ρ (liftMatrix (reduceGL k₁ * g * reduceGL k₂).val).val y := by
+    rw [apply_liftMatrix_eq hy (k := k₁ * liftMatrix g.val * k₂)
+      (by rw [reduceGL_mul, reduceGL_mul, reduceGL_liftMatrix_val])]
+    simp [mul_apply_eq_comp]
+  -- Left and right multiplication by the reductions permutes the terms of the mean.
+  rw [sphericalMean_apply, sphericalMean_apply, map_smul, map_sum,
+    Fintype.sum_equiv ((Equiv.mulLeft (reduceGL k₁)).trans (Equiv.mulRight (reduceGL k₂))) _
+      (fun g ↦ ρ (liftMatrix g.val).val y) h_term]
+
 /-- The operator `e_sph = sphericalMean ρ` takes a vector fixed by `J_line` to one fixed by
 `GL_n(𝒪) = localIntGL n w`. -/
 lemma sphericalMean_mem (hy : y ∈ levelSpace ρ (lineStabilizer w i)) :
-    sphericalMean ρ y ∈ levelSpace ρ (localIntGL n w) := by
-  let : Fintype (GL n (ResField w)) := Fintype.ofFinite _
-  refine mem_levelSpace.2 fun k ↦ ?_
-  have h_term (g : GL n (ResField w)) :
-      ρ k.val (ρ (liftMatrix g.val).val y) = ρ (liftMatrix (reduceGL k * g).val).val y := by
-    have h_reduce : reduceGL (k * liftMatrix g.val) = reduceGL k * g := by
-      rw [reduceGL_mul, reduceGL_liftMatrix_val]
-    rw [apply_liftMatrix_eq hy h_reduce, Subgroup.coe_mul, map_mul, mul_apply_eq_comp]
-  -- Left multiplication by the reduction of `k` permutes the terms of the mean.
-  rw [sphericalMean_apply, map_smul, map_sum, MonoidHom.one_apply, one_smul,
-    Fintype.sum_equiv (Equiv.mulLeft (reduceGL k)) _
-      (fun g ↦ ρ (liftMatrix g.val).val y) h_term]
+    sphericalMean ρ y ∈ levelSpace ρ (localIntGL n w) :=
+  mem_levelSpace.2 fun k ↦ by simpa using apply_sphericalMean_apply hy k 1
 
-/-- A vector fixed by `J_line` and its translates by `GL_n(𝒪)` have the same image under
-`e_sph = sphericalMean ρ`. -/
-lemma sphericalMean_apply_translate (hy : y ∈ levelSpace ρ (lineStabilizer w i))
-    (k : localIntGL n w) : sphericalMean ρ (ρ k.val y) = sphericalMean ρ y := by
-  let : Fintype (GL n (ResField w)) := Fintype.ofFinite _
-  have h_term (g : GL n (ResField w)) :
-      ρ (liftMatrix g.val).val (ρ k.val y) = ρ (liftMatrix (g * reduceGL k).val).val y := by
-    have h_reduce : reduceGL (liftMatrix g.val * k) = g * reduceGL k := by
-      rw [reduceGL_mul, reduceGL_liftMatrix_val]
-    rw [apply_liftMatrix_eq hy h_reduce, Subgroup.coe_mul, map_mul, mul_apply_eq_comp]
-  -- Right multiplication by the reduction of `k` permutes the terms of the mean.
-  rw [sphericalMean_apply, sphericalMean_apply,
-    Fintype.sum_equiv (Equiv.mulRight (reduceGL k)) _
-      (fun g ↦ ρ (liftMatrix g.val).val y) h_term]
+/-- For `j` in the stabiliser `J_line` of the line of `e_i` modulo `w`, the element
+`j diag (ϖ, 1, …, 1)` lies in the coset `raiseCosetRep i ξ J_line` of some form `ξ` with
+`ξ e_i = 1`; so these cosets cover `J_line diag (ϖ, 1, …, 1) J_line`. -/
+private lemma exists_raiseCosetRep_inv_mul_mem {j : GL n (LocField w)}
+    (hj : j ∈ lineStabilizer w i) : ∃ ξ : n → ResField w,
+      ξ i = 1 ∧ (raiseCosetRep i ξ)⁻¹ * (j * lineElement w i) ∈ lineStabilizer w i := by
+  obtain ⟨k, hk, rfl⟩ : ∃ k : localIntGL n w, k.val ∈ lineStabilizer w i ∧ j = k.val⁻¹ :=
+    ⟨⟨j⁻¹, lineStabilizer_le_localIntGL w i (inv_mem hj)⟩, inv_mem hj, (inv_inv j).symm⟩
+  have h_corner : (reduceGL k).val i i ≠ 0 :=
+    diag_ne_zero_of_col (mem_parabolic_ne.1 (coe_mem_lineStabilizer.1 hk))
+  -- The hyperplane is given by the `i`-th row of `k`, scaled to take the value `1` at `e_i`.
+  let ξ : n → ResField w := ((reduceGL k).val i i)⁻¹ • (reduceGL k).val.row i
+  have hξ : ξ i = 1 := by simp [ξ, h_corner]
+  exact ⟨ξ, hξ, (raiseCosetRep_inv_mul_mem_lineStabilizer_iff hξ).2 ⟨_, rfl⟩⟩
 
 /-- Let `y` be fixed by the stabiliser `J_line` of the line of `e_i` modulo `w`. Then
 `T⁺ y = lineRaise i ρ y` is the sum of its translates by the coset representatives
@@ -599,17 +620,30 @@ lemma lineRaise_eq_sum [Fintype (ResField w)] [DecidableEq (ResField w)]
     rw [reduceGL_liftMatrix_updateRow hη, h_row] at hc
     exact (eq_of_eq_smul_of_apply_eq_one hη hξ hc).symm
   have h_cover (j : GL n (LocField w)) (hj : j ∈ lineStabilizer w i) : ∃ ξ : n → ResField w,
-      ξ i = 1 ∧ (raiseCosetRep i ξ)⁻¹ * (j * lineElement w i) ∈ lineStabilizer w i := by
-    obtain ⟨k, hk, rfl⟩ : ∃ k : localIntGL n w, k.val ∈ lineStabilizer w i ∧ j = k.val⁻¹ :=
-      ⟨⟨j⁻¹, lineStabilizer_le_localIntGL w i (inv_mem hj)⟩, inv_mem hj, (inv_inv j).symm⟩
-    have h_corner : (reduceGL k).val i i ≠ 0 :=
-      diag_ne_zero_of_col (mem_parabolic_ne.1 (coe_mem_lineStabilizer.1 hk))
-    -- The hyperplane is given by the `i`-th row of `k`, scaled to take the value `1` at `e_i`.
-    let ξ : n → ResField w := ((reduceGL k).val i i)⁻¹ • (reduceGL k).val.row i
-    have hξ : ξ i = 1 := by simp [ξ, h_corner]
-    exact ⟨ξ, hξ, (raiseCosetRep_inv_mul_mem_lineStabilizer_iff hξ).2 ⟨_, rfl⟩⟩
+      ξ i = 1 ∧ (raiseCosetRep i ξ)⁻¹ * (j * lineElement w i) ∈ lineStabilizer w i :=
+    exists_raiseCosetRep_inv_mul_mem hj
   exact heckeCoset_eq_sum hy (fun ξ hξ ↦ raiseCosetRep_mem_doubleCoset (mem_filter.1 hξ).2)
     (by simpa using fun ξ hξ η ↦ h_inj ξ η hξ) (by simpa using h_cover)
+
+/-- For `j` in the stabiliser `J_line` of the line of `e_i` modulo `w`, the element
+`j diag (ϖ, 1, …, 1)⁻¹` lies in the coset `lowerCosetRep i z J_line` of some vector `z` with
+`z i = 1`; so these cosets cover `J_line diag (ϖ, 1, …, 1)⁻¹ J_line`. -/
+private lemma exists_lowerCosetRep_inv_mul_mem {j : GL n (LocField w)}
+    (hj : j ∈ lineStabilizer w i) : ∃ z : n → ResField w,
+      z i = 1 ∧ (lowerCosetRep i z)⁻¹ * (j * (lineElement w i)⁻¹) ∈ lineStabilizer w i := by
+  have h_conj : lineElement w i * j * (lineElement w i)⁻¹ ∈ hyperplaneStabilizer w i := by
+    simpa [← conj_lineElement_mem_lineStabilizer_iff, mul_assoc] using hj
+  obtain ⟨k, hk, h_eq⟩ : ∃ k : localIntGL n w, k.val ∈ hyperplaneStabilizer w i ∧
+      j * (lineElement w i)⁻¹ = (lineElement w i)⁻¹ * k.val :=
+    ⟨⟨_, (mem_hyperplaneStabilizer.1 h_conj).1⟩, h_conj, by simp [mul_assoc]⟩
+  have h_corner : (reduceGL k).val i i ≠ 0 :=
+    diag_ne_zero_of_row (mem_parabolic_eq.1 (coe_mem_hyperplaneStabilizer.1 hk))
+  -- The line is spanned by the `i`-th column of `k`, scaled to have the entry `1` at `i`.
+  let z : n → ResField w := ((reduceGL k).val i i)⁻¹ • (reduceGL k).val.col i
+  have hz : z i = 1 := by simp [z, h_corner]
+  rw [h_eq]
+  exact ⟨z, hz, (lowerCosetRep_inv_mul_mem_lineStabilizer_iff hz).2
+    ⟨(reduceGL k).val i i, (smul_inv_smul₀ h_corner _).symm⟩⟩
 
 /-- Let `y` be fixed by the stabiliser `J_line` of the line of `e_i` modulo `w`. Then
 `T⁻ y = lineLower i ρ y` is the sum of its translates by the coset representatives
@@ -626,20 +660,8 @@ lemma lineLower_eq_sum [Fintype (ResField w)] [DecidableEq (ResField w)]
     rw [col_reduceGL_liftMatrix_updateCol hz'] at hc
     exact eq_of_eq_smul_of_apply_eq_one hz hz' hc
   have h_cover (j : GL n (LocField w)) (hj : j ∈ lineStabilizer w i) : ∃ z : n → ResField w,
-      z i = 1 ∧ (lowerCosetRep i z)⁻¹ * (j * (lineElement w i)⁻¹) ∈ lineStabilizer w i := by
-    have h_conj : lineElement w i * j * (lineElement w i)⁻¹ ∈ hyperplaneStabilizer w i := by
-      simpa [← conj_lineElement_mem_lineStabilizer_iff, mul_assoc] using hj
-    obtain ⟨k, hk, h_eq⟩ : ∃ k : localIntGL n w, k.val ∈ hyperplaneStabilizer w i ∧
-        j * (lineElement w i)⁻¹ = (lineElement w i)⁻¹ * k.val :=
-      ⟨⟨_, (mem_hyperplaneStabilizer.1 h_conj).1⟩, h_conj, by simp [mul_assoc]⟩
-    have h_corner : (reduceGL k).val i i ≠ 0 :=
-      diag_ne_zero_of_row (mem_parabolic_eq.1 (coe_mem_hyperplaneStabilizer.1 hk))
-    -- The line is spanned by the `i`-th column of `k`, scaled to have the entry `1` at `i`.
-    let z : n → ResField w := ((reduceGL k).val i i)⁻¹ • (reduceGL k).val.col i
-    have hz : z i = 1 := by simp [z, h_corner]
-    rw [h_eq]
-    exact ⟨z, hz, (lowerCosetRep_inv_mul_mem_lineStabilizer_iff hz).2
-      ⟨(reduceGL k).val i i, (smul_inv_smul₀ h_corner _).symm⟩⟩
+      z i = 1 ∧ (lowerCosetRep i z)⁻¹ * (j * (lineElement w i)⁻¹) ∈ lineStabilizer w i :=
+    exists_lowerCosetRep_inv_mul_mem hj
   exact heckeCoset_eq_sum hy (fun z hz ↦ lowerCosetRep_mem_doubleCoset (mem_filter.1 hz).2)
     (by simpa using fun z hz z' ↦ h_inj z z' hz) (by simpa using h_cover)
 
@@ -693,8 +715,8 @@ lemma sum_lineTranslate [Fintype (ResField w)] [DecidableEq (ResField w)]
       mulVec_injective_iff_isUnit.2 (reduceGL k).isUnit
     simpa only [mem_filter_univ, mulVec_zero] using (h_inj.ne_iff (x := z) (y := 0)).symm
   have h_term (z : n → ResField w) :
-      sphericalMean ρ (lineTranslate i ρ y z) = sphericalMean ρ y :=
-    sphericalMean_apply_translate hy _
+      sphericalMean ρ (lineTranslate i ρ y z) = sphericalMean ρ y := by
+    simpa [lineTranslate] using apply_sphericalMean_apply hy 1 _
   have h_card : (#{z : n → ResField w | z ≠ 0} : ℂ) = (w.q : ℂ) ^ Fintype.card n - 1 := by
     rw [filter_ne', card_erase_of_mem (mem_univ _), card_univ, Nat.cast_pred Fintype.card_pos,
       Fintype.card_fun, ← Nat.card_eq_fintype_card, card_ResField, Nat.cast_pow]
@@ -768,6 +790,7 @@ structure KeepsLineMod (i : n) (g : GL n (LocField w)) : Prop where
   /-- The reduction has the block shape `(∗ ∗; 0 g')` with `g'` invertible. -/
   keepsLine : KeepsLine i (g.val.map residueOrZero)
 
+/-- If `g` and `h` are integral and keep the line of `e_i` modulo `w`, then so does `g * h`. -/
 lemma KeepsLineMod.mul (hg : KeepsLineMod i g) (hh : KeepsLineMod i h) :
     KeepsLineMod i (g * h) where
   v_le_one a b := (v_matrix_mul_le hg.v_le_one hh.v_le_one a b).trans_eq (one_mul 1)
@@ -812,6 +835,8 @@ lemma keepsLineMod_lineElement : KeepsLineMod i (lineElement w i) where
       simp [toSquareBlockProp_def, diagonal_apply, Matrix.one_apply, ha, h_one]
     simp [h_block]
 
+/-- If `g` and `h` keep the line of `e_i` modulo `w` and one of them has a vanishing residue in the
+`(i, i)` entry, then their product keeps the line and has a vanishing residue there too. -/
 private lemma KeepsLineMod.mul_residue_eq_zero {g h : GL n (LocField w)}
     (hg : KeepsLineMod i g) (hh : KeepsLineMod i h)
     (h_zero : residueOrZero (g i i) = 0 ∨ residueOrZero (h i i) = 0) :

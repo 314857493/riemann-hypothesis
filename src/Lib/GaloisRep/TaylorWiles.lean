@@ -136,15 +136,11 @@ lemma localGroupAlgebra_le_endPreserving [ThePrime ℓ] [PadicIso ℓ] {w : FinP
   have h_ne (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : v ≠ w := by
     rintro rfl
     exact hw hv
-  -- `a` has component `1` at the places above `ℓ`, which differ from `w` and `star w`.
-  have h_a_one (v : FinPlace E) (hv : ↑ℓ ∈ v.asIdeal) : a.atPlace v = 1 := by
-    have hv_star : ↑ℓ ∈ (star v).asIdeal := by rwa [mem_star_place, star_natCast]
-    exact mem_supportedOn.mp ha v (h_ne v hv) (h_ne (star v) hv_star)
-  have h_mul : g * a ∈ integralAbove n ℓ := by
-    refine mem_localLevel.mpr fun v hv ↦ ?_
-    rw [map_mul, h_a_one v hv, mul_one]
-    exact mem_localLevel.mp hg v hv
-  exact hf (g * a) h_mul i
+  -- The support of `a` misses the places above `ℓ`, so it is trivial there.
+  have h_away : a ∈ trivialOn n {v : FinPlace E | ↑ℓ ∈ v.asIdeal} :=
+    supportedOn_le_trivialOn (fun v hv ↦
+      ⟨h_ne v hv, h_ne (star v) (by rwa [mem_star_place, star_natCast])⟩) ha
+  exact hf (g * a) ((integralAbove n ℓ).mul_mem hg (trivialOn_le_localLevel h_away)) i
 
 /-- The action of G_f on forms of weight κ on V by right translation through the components at the
 places outside `D.places` and its conjugates. -/
@@ -205,6 +201,7 @@ variable {L}
 /-- View a `ℂ`-linear endomorphism of `D.formsOfLevel L` as an element of `D.FormEnd L`. -/
 def ofEnd (T : End ℂ (D.formsOfLevel L)) : D.FormEnd L := T
 
+/-- Two endomorphisms in `D.FormEnd L` are equal if they agree on every form. -/
 @[ext]
 lemma ext {a b : D.FormEnd L} (h : ∀ y, a y = b y) : a = b :=
   DFunLike.ext a b h
@@ -221,41 +218,52 @@ lemma zero_apply (y : D.formsOfLevel L) : (0 : D.FormEnd L) y = 0 := rfl
 @[simp]
 lemma one_apply (y : D.formsOfLevel L) : (1 : D.FormEnd L) y = y := rfl
 
+/-- Evaluation of a sum of endomorphisms on automorphic forms. -/
 @[simp]
 lemma add_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a + b) y = a y + b y := rfl
 
+/-- Evaluation of a difference of endomorphisms on automorphic forms. -/
 @[simp]
 lemma sub_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a - b) y = a y - b y := rfl
 
+/-- Evaluation of a product of endomorphisms on automorphic forms: the composite. -/
 @[simp]
 lemma mul_apply (a b : D.FormEnd L) (y : D.formsOfLevel L) : (a * b) y = a (b y) := rfl
 
+/-- Evaluation of a natural-number multiple of an endomorphism on automorphic forms. -/
 @[simp]
 lemma nsmul_apply (k : ℕ) (a : D.FormEnd L) (y : D.formsOfLevel L) : (k • a) y = k • a y := rfl
 
-
+/-- Evaluation of an `New.Patching.EllAdicIntegers`-multiple of an endomorphism on automorphic
+forms. -/
 @[simp]
 lemma smul_apply [ThePrime ℓ] [PadicIso ℓ] (r : EllAdicIntegers) (a : D.FormEnd L)
     (y : D.formsOfLevel L) :
     (r • a) y = r • a y := rfl
 
+/-- Evaluation of the endomorphism given by a natural number `k` on automorphic forms:
+`y ↦ k • y`. -/
 @[simp]
 lemma natCast_apply (k : ℕ) (y : D.formsOfLevel L) : (k : D.FormEnd L) y = k • y :=
   natCast_apply_eq_smul (F := Module.End ℂ ↥(D.formsOfLevel L)) k y
 
+/-- Evaluation of the endomorphism given by an integer `k` on automorphic forms: `y ↦ k • y`. -/
 @[simp]
 lemma intCast_apply (k : ℤ) (y : D.formsOfLevel L) : (k : D.FormEnd L) y = k • y :=
   intCast_apply_eq_smul (F := Module.End ℂ ↥(D.formsOfLevel L)) k y
 
+/-- Evaluation of the image of `r` in `D.FormEnd L` on automorphic forms: `y ↦ r • y`. -/
 @[simp]
 lemma algebraMap_apply [ThePrime ℓ] [PadicIso ℓ] (r : EllAdicIntegers) (y : D.formsOfLevel L) :
     algebraMap EllAdicIntegers (D.FormEnd L) r y = r • y := rfl
 
+/-- Evaluation of a finite sum of endomorphisms on automorphic forms. -/
 @[simp]
 lemma sum_apply {ι : Type*} (s : Finset ι) (f : ι → D.FormEnd L) (y : D.formsOfLevel L) :
     (∑ i ∈ s, f i) y = ∑ i ∈ s, f i y :=
   LinearMap.sum_apply s f y
 
+/-- An endomorphism in `D.FormEnd L` commutes with scalars `r` that act compatibly with `ℂ`. -/
 lemma map_smul_of_tower {R : Type*} [SMul R ↥(D.formsOfLevel L)]
     [LinearMap.CompatibleSMul ↥(D.formsOfLevel L) ↥(D.formsOfLevel L) R ℂ]
     (a : D.FormEnd L) (r : R) (y : D.formsOfLevel L) : a (r • y) = r • a y :=
@@ -363,17 +371,11 @@ eigenforms at `w` with the eigenvalues of `x`. -/
 lemma _root_.New.Patching.Isotypic.eventually_le_eigenformsAt_of_fg (x : Isotypic V κ)
     (U : Submodule ℂ (V.forms κ)) (hU : U.FG) :
     U ≤ x.val → ∀ᶠ w : FinPlace E in cofinite, U ≤ eigenformsAt V κ w (x.heckeEigenvalues w) := by
-  -- Each generator is such an eigenform at almost every place, and so is a finite sum.
-  refine fg_induction
-    (motive := fun U _ ↦
-      U ≤ x.val → ∀ᶠ w : FinPlace E in cofinite, U ≤ eigenformsAt V κ w (x.heckeEigenvalues w))
-    ?_ ?_ U hU
-  · intro f h_le
-    filter_upwards [Isotypic.mem_iff_eventually.mp (h_le (mem_span_singleton_self f))] with w hw
-    exact (span_singleton_le_iff_mem f _).mpr hw
-  · intro U₁ U₂ hU₁ hU₂ ih₁ ih₂ h_le
-    filter_upwards [ih₁ (le_sup_left.trans h_le), ih₂ (le_sup_right.trans h_le)] with w h₁ h₂
-    exact sup_le h₁ h₂
+  -- At almost every place, all the finitely many generators are eigenforms simultaneously.
+  obtain ⟨s, rfl⟩ := hU
+  intro h_le
+  simp only [span_le] at h_le ⊢
+  exact s.eventually_all.mpr fun f hf ↦ Isotypic.mem_iff_eventually.mp (h_le hf)
 
 omit [PadicIso ℓ] in
 /-- Almost every finite place is off the level `L`: it avoids `D.places`, its conjugates and the

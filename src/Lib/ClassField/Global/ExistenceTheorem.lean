@@ -15,6 +15,7 @@ import Lib.ClassField.Global.ArtinReciprocity
 import Lib.ClassField.Global.NormTheorems
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
+import Lib.General.Groups.IndexOfProduct
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import TauCeti.RingTheory.DedekindDomain.SInteger.Power
 
@@ -31,6 +32,7 @@ unity; otherwise it passes to a cyclic extension of `K` inside `K(μ_n)` and com
 
 * `New.exists_comp_artinMap`: the existence theorem.
 * `New.exists_kummer_chars`: Kummer characters, and the ideles killed by those of the `S`-units.
+* `New.index_idelesPowAt_eq_prod`: the index factors into the indices at the prescribed places.
 * `New.index_pow_local_le`, `New.index_idelesPowAt_ne_zero_and_le`: bounds on the index of local
   `n`-th powers.
 * `New.QZChar.eq_zero_of_unramified_off`, `New.sum_ord_smul_frob_eq_zero`: consequences of the
@@ -141,16 +143,35 @@ lemma index_pow_local_le (v : FinPlace K) :
   rw [h_index_eq, sq]
   gcongr
 
+omit [NeZero n] in
+/-- At finitely many places, local power conditions are independent: the index of their
+intersection is the product of the local power indices. -/
+lemma index_idelesPowAt_eq_prod [Fintype S] :
+    (idelesPowAt S n).index = ∏ v : S, (powMonoidHom n : (LocField v.val)ˣ →* _).range.index := by
+  classical
+  let eval : (𝔸f K)ˣ →* ∀ v : S, (LocField v.val)ˣ :=
+    MonoidHom.pi fun v ↦ ideleAt v.val
+  have h_surj : Function.Surjective eval := by
+    intro x
+    -- Extend the prescribed components by one outside `S` and take their finite product.
+    let component (v : FinPlace K) : (LocField v)ˣ := if hv : v ∈ S then x ⟨v, hv⟩ else 1
+    refine ⟨∏ v ∈ S.toFinset, locIdele v (component v), funext fun v ↦ ?_⟩
+    change ideleAt v.val _ = x v
+    rw [ideleAt_prod_locIdele]
+    simp [component, v.property]
+  let H (v : S) : Subgroup (LocField v.val)ˣ := (powMonoidHom n).range
+  have h_pow : idelesPowAt S n = (Subgroup.pi Set.univ H).comap eval := by
+    ext x
+    simp [idelesPowAt, Subgroup.mem_pi, eval, H]
+  rw [h_pow, index_comap_of_surjective _ h_surj, Seesaw.index_pi_univ]
+
 /-- For `n ≠ 0` and a finite set `S` of finite places of `K`, the ideles that are `n`-th powers at
 the places of `S` have finite index, at most `n ^ (2 |S| + [K : ℚ])`. -/
 lemma index_idelesPowAt_ne_zero_and_le [Fintype S] :
     (idelesPowAt S n).index ≠ 0 ∧
       (idelesPowAt S n).index ≤ n ^ (2 * S.ncard + finrank ℚ K) := by
-  have h_index_comap (v : FinPlace K) (H : Subgroup (LocField v)ˣ) :
-      (H.comap (ideleAt v)).index = H.index :=
-    index_comap_of_surjective _ fun x ↦ ⟨locIdele v x, ideleAt_locIdele v x⟩
-  refine ⟨index_iInf_ne_zero fun v ↦
-    (h_index_comap v.val _).trans_ne (index_pow_local_le n v.val).left, ?_⟩
+  rw [index_idelesPowAt_eq_prod]
+  refine ⟨Finset.prod_ne_zero_iff.mpr fun v _ ↦ (index_pow_local_le n v.val).left, ?_⟩
   -- Multiply the bounds `n ^ 2 * N(v-part of (n))` of `index_pow_local_le`. The `v`-parts of
   -- `(n)` are coprime, so their product divides `(n)`, of norm `n ^ [K : ℚ]`.
   have h_dvd : ∏ v : S, v.val.asIdeal ^ multiplicity v.val.asIdeal (Ideal.span {(n : 𝓞 K)}) ∣
@@ -160,10 +181,10 @@ lemma index_idelesPowAt_ne_zero_and_le [Fintype S] :
       fun v ↦ pow_multiplicity_dvd v.val.asIdeal _
   have h_norm : (Ideal.span {(n : 𝓞 K)}).absNorm = n ^ finrank ℚ K := by
     rw [Ideal.absNorm_span_natCast, RingOfIntegers.rank]
-  calc (idelesPowAt S n).index
+  calc (∏ v : S, (powMonoidHom n : (LocField v.val)ˣ →* _).range.index)
       ≤ ∏ v : S, n ^ 2 *
-          (v.val.asIdeal ^ multiplicity v.val.asIdeal (Ideal.span {(n : 𝓞 K)})).absNorm := by
-        grw [index_iInf_le, (h_index_comap _ _).le, (index_pow_local_le n _).right]
+          (v.val.asIdeal ^ multiplicity v.val.asIdeal (Ideal.span {(n : 𝓞 K)})).absNorm :=
+        Finset.prod_le_prod fun v _ ↦ (index_pow_local_le n v.val).right
     _ = (n ^ 2) ^ S.ncard * (∏ v : S,
           v.val.asIdeal ^ multiplicity v.val.asIdeal (Ideal.span {(n : 𝓞 K)})).absNorm := by
         simp [Finset.prod_mul_distrib]
@@ -237,6 +258,34 @@ lemma QZChar.eq_zero_of_unramified_off (h_gen : principalIdele.range ⊔ idelesU
   rw [idelesPowAt_one, top_inf_eq, h_gen] at h_le
   simpa [ha, hχ_apply] using h_le (mem_top a)
 
+/-- Let `χ` be killed by `n` and unramified at the finite place `v`, and let `x / r ^ n` be a unit
+at `placeOver v` for some `r ∈ Ωˣ` fixed by inertia there. Then the local symbol of `x ∈ Kˣ` at `v`
+is trivial, as `ord_v x` is a multiple of `n`. -/
+private lemma abelianLift_artinAt_principalIdele_eq_one {n : ℕ} {χ : QZChar Γ}
+    (hχ_tors : n • χ = 0) {x : Kˣ} {v : FinPlace K} {r : DiscreteUnits Ω}
+    (h_unit : placeOver v ((ofBase Γ Ω (Additive.ofMul x)).val - n • r).toMul.val = 1)
+    (hr_fixed : ∀ g ∈ inertiaGroup Γ (placeOver v), unitsRep g r = r)
+    (h_unram : inertiaGroup Γ (placeOver v) ≤ ker χ) :
+    abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x))) = 1 := by
+  have h_nχ (g : Γ) : n • χ.val g = 0 := by
+    simpa using congr_arg (fun ψ : QZChar Γ ↦ ψ.val g) hχ_tors
+  -- `r` has an integer order `k`, so `ord_v x = n * k`, and `n • χ = 0`.
+  have hP : IsPlaceOver (placeOver v) v := v.isPlaceOver_placeOver
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, ordRat K (placeOver v) r = k :=
+    hP.exists_ordRat_eq_intCast hr_fixed
+  obtain ⟨F, hF⟩ : ∃ F : Γ, IsFrob (placeOver v) v.q F := hP.exists_isFrob Γ
+  have h_ord : -(v.valuation K x).log = n * k := by
+    have h_ord_zero :
+        ordRat K (placeOver v) ((ofBase Γ Ω (Additive.ofMul x)).val - n • r) = 0 :=
+      hP.ordRat_eq_zero_iff.2 h_unit
+    rw [map_sub, map_nsmul, hP.ordRat_ofBase, hk, sub_eq_zero, nsmul_eq_mul] at h_ord_zero
+    exact_mod_cast h_ord_zero
+  calc abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x)))
+      = Multiplicative.ofAdd (-((n * k : ℤ) • χ.val F)) := by
+        rw [hP.abelianLift_artinAt_of_inertiaGroup_le_ker χ h_unram hF, ← h_ord, neg_smul,
+          neg_neg]
+    _ = 1 := by simp [mul_zsmul', h_nχ F]
+
 /-- Artin's law for the symbol `(χ, x)`, read on valuations. Let `χ` be killed by `n` and kill the
 Artin symbol of `x ∈ Kˣ`; let the `w j` be distinct, and `s j` a Frobenius at a place `A j` over
 `w j` where `χ` is unramified. If at every other finite place `v` either (a) the local symbol of `x`
@@ -256,29 +305,12 @@ lemma sum_ord_smul_frob_eq_zero {n : ℕ} {χ : QZChar Γ} (hχ_tors : n • χ 
           ∀ g ∈ inertiaGroup Γ (placeOver v), unitsRep g r = r) ∧
         inertiaGroup Γ (placeOver v) ≤ ker χ) :
     ∑ j : J, -((w j).valuation K x).log • χ.val (s j) = 0 := by
-  have h_nχ (g : Γ) : n • χ.val g = 0 := by
-    simpa using congr_arg (fun ψ : QZChar Γ ↦ ψ.val g) hχ_tors
   -- In the product formula for `χ (artinMap x)` the factors off the `w j` are trivial.
   have h_off (v : FinPlace K) (hv : v ∉ range w) :
       abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x))) = 1 := by
     rcases h_rest v hv with h_triv | ⟨⟨r, h_unit, hr_fixed⟩, h_unram⟩
     · exact h_triv
-    · -- `r` has an integer order `k`, so `ord_v x = n * k`, and `n • χ = 0`.
-      have hP : IsPlaceOver (placeOver v) v := v.isPlaceOver_placeOver
-      obtain ⟨k, hk⟩ : ∃ k : ℤ, ordRat K (placeOver v) r = k :=
-        hP.exists_ordRat_eq_intCast hr_fixed
-      obtain ⟨F, hF⟩ : ∃ F : Γ, IsFrob (placeOver v) v.q F := hP.exists_isFrob Γ
-      have h_ord : -(v.valuation K x).log = n * k := by
-        have h_ord_zero :
-            ordRat K (placeOver v) ((ofBase Γ Ω (Additive.ofMul x)).val - n • r) = 0 :=
-          hP.ordRat_eq_zero_iff.2 h_unit
-        rw [map_sub, map_nsmul, hP.ordRat_ofBase, hk, sub_eq_zero, nsmul_eq_mul] at h_ord_zero
-        exact_mod_cast h_ord_zero
-      calc abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x)))
-          = Multiplicative.ofAdd (-((n * k : ℤ) • χ.val F)) := by
-            rw [hP.abelianLift_artinAt_of_inertiaGroup_le_ker χ h_unram hF, ← h_ord, neg_smul,
-              neg_neg]
-        _ = 1 := by simp [mul_zsmul', h_nχ F]
+    · exact abelianLift_artinAt_principalIdele_eq_one hχ_tors h_unit hr_fixed h_unram
   have h_support : mulSupport (fun v ↦ abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x))))
       ⊆ ↑(Finset.univ.map ⟨w, hw⟩) :=
     mulSupport_subset_iff'.2 fun v hv ↦ h_off v (by simpa using hv)
@@ -443,12 +475,6 @@ lemma kummerChar_apply_eq_zero_iff (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g
     (ha : n • a = ↑x) (g : Γ) : (kummerChar K h_fix x).val g = 0 ↔ unitsRep g a = a := by
   rw [← (rootPowHom_injective (n := n)).eq_iff, rootPowHom_kummerChar h_fix x a ha, map_zero,
     sub_eq_zero]
-
-/-- A point lies in the kernel of a continuous character `χ` with values in `ℚ/ℤ` exactly when `χ`
-vanishes there. -/
-private lemma QZChar.mem_ker_iff_val_eq_zero {G : Type*} [Group G] [TopologicalSpace G]
-    (χ : QZChar G) (g : G) : g ∈ ker χ ↔ χ.val g = 0 :=
-  ofAdd_eq_one
 
 omit [NumberField K] [NeZero n] in
 /-- Let `x ∈ Kˣ` and let `r` be an `n`-th root of `x` in `Ωˣ` (both written additively). Then
@@ -775,21 +801,18 @@ private lemma map_conjNormal_eq_of_forall_artinMap_eq (χ : QZChar Γ)
     μ (MulAut.conjNormal g k) = μ k := by
   let L : IntermediateField K Ω := fixedFieldOf (ker χ)
   obtain ⟨z, hz⟩ : ∃ z : (𝔸f L)ˣ, artinMap (ker χ) z = k := artinMap_surjective (ker χ) k
-  -- Make `L` an `L`-algebra through `σ = g⁻¹` rather than the identity. This extension has degree
-  -- one, so its norm `adeleNorm L L` is the inverse of `σ` on ideles, that is, the action of `g`.
-  -- All uses of `adeleNorm L L` below refer to this algebra structure.
-  let σ : Ω →ₐ[K] Ω := MulSemiringAction.toAlgHom K Ω g⁻¹
-  let algebraViaσ : Algebra L L := (σ.restrictNormal L).toAlgebra
-  have hσ_conj (t : Ω) : σ (MulAut.conjNormal g k • t) = k • σ t := by
-    simp [σ, (ker χ).smul_def, mul_smul]
-  have h_art : artinMap (ker χ) (z.map (adeleNorm L L)) = MulAut.conjNormal g k :=
-    artinMap_map_adeleNorm hz σ (fun t ↦ (σ.restrictNormal_commutes L t).symm) hσ_conj
-  have h_norm : (z.map (adeleNorm L L)).map (adeleNorm K L) = z.map (adeleNorm K L) :=
-    Units.ext (by simp)
-  calc μ (MulAut.conjNormal g k) = toHom ψ ((z.map (adeleNorm L L)).map (adeleNorm K L)) :=
-        hμ _ _ h_art
-    _ = toHom ψ (z.map (adeleNorm K L)) := by rw [h_norm]
-    _ = μ k := (hμ _ _ hz).symm
+  -- Act on ideles by g. Its inverse σ intertwines the two actions on the algebraic closure.
+  let σ := MulSemiringAction.toAlgEquiv K Ω g⁻¹
+  let τ := (σ.restrictNormal L).symm
+  let z' := z.map (adeleMap τ.toRingHom).toMonoidHom
+  have h_art : artinMap (ker χ) z' = MulAut.conjNormal g k :=
+    artinMap_map_equiv τ.toRingEquiv hz σ (fun a ↦ (σ.restrictNormal_commutes L a).symm)
+      (fun t ↦ by simp [σ, (ker χ).smul_def, mul_smul])
+  -- The norm is invariant under τ on L, hence on the finite adeles by density.
+  have norm_invariant : ∀ y : 𝔸f L, adeleNorm K L (adeleMap τ.toRingHom y) = adeleNorm K L y :=
+    denseRange_algebraMap_finAdele.eq fun a : L ↦ by simp [Algebra.norm_eq_of_algEquiv τ]
+  rw [hμ z' _ h_art, hμ z k hz, show z'.map (adeleNorm K L) = z.map (adeleNorm K L) from
+    Units.ext (norm_invariant z.val)]
 
 /-- Let `K` be totally complex and `Γ` the Galois group of `Ω/K`, and let `ψ` be a continuous
 character of the finite ideles with values in `ℚ/ℤ` that vanishes on `Kˣ` and is killed by `n`.

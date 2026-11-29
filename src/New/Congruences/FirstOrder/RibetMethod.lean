@@ -39,13 +39,6 @@ variable {O Y σ G L R N Λ : Type*} [CommRing O] [Fintype σ] [DecidableEq σ] 
   [Algebra O L] [CommRing R] [Algebra R L]
   {S : Subalgebra R (Y → L)} [Fintype N] [DecidableEq N] [Ring Λ] [Algebra R Λ]
 
-/-- The `R`-algebra isomorphism from `N × N` matrices whose entries are `σ × σ` matrices over `L`
-onto `(N × σ) × (N × σ)` matrices over `L`, flattening blocks. -/
-def blockFlattenAlgEquiv (N : Type*) [Fintype N] [DecidableEq N] :
-    Matrix N N (Matrix σ σ L) ≃ₐ[R] Matrix (N × σ) (N × σ) L :=
-  { compRingEquiv N σ L with
-    commutes' _ := comp_diagonal_diagonal _ }
-
 /-- Amitsur's formula for block matrices. Let `ρ` be an `R`-algebra map from `Λ` to square matrices
 over `L` such that all characteristic polynomials of the `ρ w` have their coefficients in the image
 of `R`. The same then holds for every square matrix `P` over `Λ`, read as the block matrix with
@@ -60,7 +53,7 @@ lemma amitsur_charpoly_comp_coeff_mem_range (ρ : Λ →ₐ[R] Matrix σ σ L)
   -- The matrices with a single nonzero row span. Under `φ`, the one with row `q` of `Q` is (block
   -- column `q` of `1`) times (block row `q` of `Q`); the product in the other order is `ρ (Q q q)`.
   let φ : Matrix N N Λ →ₐ[R] Matrix (N × σ) (N × σ) L :=
-    (blockFlattenAlgEquiv N).toAlgHom.comp ρ.mapMatrix
+    (compAlgEquiv N σ L R).toAlgHom.comp ρ.mapMatrix
   suffices h_row : ∀ (Q : Matrix N N Λ) (q : N) (m : ℕ),
       (φ (∑ j, single q j (Q q j))).charpoly.coeff m ∈ (algebraMap R L).range by
     refine amitsur_charpoly_mem_of_span φ (top_unique fun Q _ ↦ ?_) P k
@@ -112,17 +105,12 @@ lemma Selmer.exists_adjugate_polynomial (ρ : Λ →ₐ[R] Matrix σ σ L)
   let ρX : Λ[X] →ₐ[R[X]] Matrix σ σ L[X] :=
     { matPolyEquiv.symm.toRingEquiv.toRingHom.comp (mapRingHom ρ.toRingHom) with
       commutes' p := by
-        ext i j m
-        change (matPolyEquiv.symm ((p.map (algebraMap R Λ)).map ρ.toRingHom) i j).coeff m =
-          (algebraMap R[X] (Matrix σ σ L[X]) p i j).coeff m
-        rw [matPolyEquiv_symm_apply_coeff, Polynomial.coeff_map, Polynomial.coeff_map]
-        change ρ (algebraMap R Λ (p.coeff m)) i j =
-          (algebraMap R[X] (Matrix σ σ L[X]) p i j).coeff m
-        rw [AlgHom.commutes, algebraMap_matrix_apply, algebraMap_matrix_apply,
-          apply_ite (fun q : L[X] ↦ q.coeff m), Polynomial.coeff_zero]
-        change (if i = j then algebraMap R L (p.coeff m) else 0) =
-          if i = j then (p.map (algebraMap R L)).coeff m else 0
-        rw [Polynomial.coeff_map] }
+        change matPolyEquiv.symm ((p.map (algebraMap R Λ)).map ρ.toRingHom) =
+          algebraMap L[X] _ (p.map (algebraMap R L))
+        apply matPolyEquiv.injective
+        rw [AlgEquiv.apply_symm_apply, Algebra.algebraMap_eq_smul_one, matPolyEquiv_smul_one,
+          Polynomial.map_map, Polynomial.map_map]
+        exact congrArg (fun f ↦ p.map f) (RingHom.ext fun r ↦ ρ.commutes r) }
   have hρX (p : Λ[X]) (i j : σ) (m : ℕ) : (ρX p i j).coeff m = ρ (p.coeff m) i j := by
     change (matPolyEquiv.symm (p.map ρ.toRingHom) i j).coeff m = ρ (p.coeff m) i j
     rw [matPolyEquiv_symm_apply_coeff, Polynomial.coeff_map]
@@ -148,7 +136,7 @@ lemma Selmer.exists_adjugate_polynomial (ρ : Λ →ₐ[R] Matrix σ σ L)
     exact map_C (algebraMap R L)
   -- Cayley–Hamilton for the block matrix `φX B` gives `B'` and the determinant `P`.
   let φX : Matrix N N Λ[X] →ₐ[R[X]] Matrix (N × σ) (N × σ) L[X] :=
-    (blockFlattenAlgEquiv N).toAlgHom.comp ρX.mapMatrix
+    (compAlgEquiv N σ L[X] R[X]).toAlgHom.comp ρX.mapMatrix
   obtain ⟨B', P, hP, hB', -⟩ :=
     exists_adjugate_of_charpoly_mem φX (amitsur_charpoly_comp_coeff_mem_range ρX h_coeffX) B
   have h_mul : φX (B' * B) = φX (diagonal fun _ : N ↦ P.map (algebraMap R Λ)) := by

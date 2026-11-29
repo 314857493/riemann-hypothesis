@@ -152,14 +152,11 @@ lemma lintegral_unfold_besselGraphMeasure {x : 𝔰.G₁} (f : 𝔰.G₁ → ENN
   -- Write `s = k * u` with `k` in `H` and `u` in `𝖴`. The integrals over `u` and `y` unfold to one
   -- over the whole group, where left invariance removes `x * k`; and `H` has total mass `1`.
   have : ContinuousMul 𝔰.G₁ := continuousMul_G₁
-  have : MeasurableSMul₂ (𝔰.middleGram (1 : ℂ)).besselU 𝔰.G₁ :=
-    ⟨((continuous_subtypeVal.comp continuous_fst).fun_mul continuous_snd).measurable⟩
+  have : MeasurableSMul₂ (𝔰.middleGram (1 : ℂ)).besselU 𝔰.G₁ := ⟨by fun_prop⟩
   have : SMulInvariantMeasure (𝔰.middleGram (1 : ℂ)).besselU 𝔰.G₁ volume :=
     ⟨fun c s _ ↦ measure_preimage_mul volume c.val s⟩
   have hf_kg : Measurable fun p : 𝔰.G₁ × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) ↦
-      f (x * (embedH p.2 * p.1)) :=
-    hf.comp (continuous_const.fun_mul
-      ((continuous_embedH.comp continuous_snd).fun_mul continuous_fst)).measurable
+      f (x * (embedH p.2 * p.1)) := by fun_prop
   have h_orbit :
       ∫⁻ y : 𝔰.G₁, ∫⁻ u : (𝔰.middleGram (1 : ℂ)).besselU, ∫⁻ k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
           f (x * (embedH k * (u.val * y))) ∂volume ∂𝔰.besselHaar ∂besselQuotMeasure =
@@ -169,9 +166,7 @@ lemma lintegral_unfold_besselGraphMeasure {x : 𝔰.G₁} (f : 𝔰.G₁ → ENN
   have h_inner (y : 𝔰.G₁) : ∫⁻ s : 𝔰.besselGraph, f (x * (s.val.fst * y)) ∂𝔰.besselGraphMeasure =
       ∫⁻ u : (𝔰.middleGram (1 : ℂ)).besselU, ∫⁻ k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
         f (x * (embedH k * (u.val * y))) ∂volume ∂𝔰.besselHaar := by
-    have hf_s : Measurable fun s : 𝔰.besselGraph ↦ f (x * (s.val.fst * y)) :=
-      hf.comp (continuous_const.fun_mul
-        ((continuous_fst.comp continuous_subtypeVal).fun_mul continuous_const)).measurable
+    have hf_s : Measurable fun s : 𝔰.besselGraph ↦ f (x * (s.val.fst * y)) := by fun_prop
     rw [Shape.besselGraphMeasure, lintegral_map hf_s 𝔰.besselGraphChart.measurable]
     simp only [Shape.besselGraphChart_apply_coe]
     rw [lintegral_prod
@@ -315,6 +310,39 @@ lemma norm_frame_mulVec_le {M : ℝ} (hM : 0 ≤ M) {w : 𝔰.BesselIndex → �
       ≤ √(𝔰.r * M ^ 2) := Real.sqrt_le_sqrt h_sum
     _ = √𝔰.r * M := by rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq hM]
 
+/-- Bound `besselLength x ≤ 8 * 𝔰.n * (√𝔰.r * M)` once `(x.val * p.matrix).val * v =`
+`𝔰.frameCols` and `w a` are columns of `v` of norm at most `M` with dual pairings `-1` or `0`
+along `signMatrix ε`. -/
+private lemma besselLength_le_of_mul_eq_frameCols {𝔰 : Shape} {ε : 𝔰.BesselIndex → ℤˣ}
+    (p : UnitarySignFrame 𝔰 ε) {v : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ}
+    {M : ℝ} (hM : 1 ≤ M) {w : ℕ → 𝔰.BesselIndex → ℂ}
+    (hw : ∀ a : Fin (𝔰.ϱ + 1), w a = v.col a)
+    (hw_le : ∀ a ≤ 2 * 𝔰.ϱ, ∀ i : 𝔰.BesselIndex, ‖w a i‖ ≤ M)
+    (hw_dual : ∀ a b : ℕ, a + b ≤ 2 * 𝔰.ϱ →
+      star (w a) ⬝ᵥ signMatrix ε *ᵥ w b = if a + b = 2 * 𝔰.ϱ then -1 else 0)
+    {x : 𝔰.G₁} (hx_frame : (x.val * p.matrix).val * v = 𝔰.frameCols) :
+    besselLength x ≤ 8 * 𝔰.n * (√𝔰.r * M) := by
+  -- For `a ≤ 2 n - 2` the vectors `p (w a)` have length at most `√r M`, and their products for
+  -- `J₁` are those of the `w a` for `signMatrix ε`.
+  have h_vec (a : Fin (𝔰.ϱ + 1)) : frameVector x a = WithLp.toLp 2 (p.matrix.val *ᵥ w a) := by
+    have h_inv : x⁻¹.val.val * 𝔰.frameCols = p.matrix.val * v := by
+      rw [← hx_frame, Units.val_mul, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+        show x⁻¹.val.val * x.val.val = 1 from x.val.inv_mul, Matrix.one_mul]
+    ext i
+    rw [hw]
+    exact (congrFun₂ (mul_inclMatrix x⁻¹.val.val 𝔰.besselFrame) i a).symm.trans
+      (congrFun₂ h_inv i a)
+  have h_form (a b : ℕ) (hab : a + b ≤ 2 * 𝔰.ϱ) :
+      star (p.matrix.val *ᵥ w a) ⬝ᵥ 𝔰.J₁ *ᵥ (p.matrix.val *ᵥ w b) =
+        if a + b = 2 * 𝔰.ϱ then -1 else 0 := by
+    rw [← hw_dual a b hab, ← p.gram_eq, ← mulVec_mulVec, ← mulVec_mulVec,
+      dotProduct_mulVec (star (w a)), ← star_mulVec]
+  have h_rank : 1 ≤ √(𝔰.r : ℝ) := Real.one_le_sqrt.2 (Nat.one_le_cast.2 Fintype.card_pos)
+  exact_mod_cast besselLength_le_of_dual x (one_le_mul_of_one_le_of_one_le h_rank hM)
+    (fun a : ℕ ↦ WithLp.toLp 2 (p.matrix.val *ᵥ w a)) h_vec
+    (fun a ha ↦ norm_frame_mulVec_le (zero_le_one.trans hM) (hw_le a ha))
+    fun a b hab ↦ (dotProduct_comm _ _).trans (h_form a b hab)
+
 /-- Take a position (`IsPosition`) of `H = U(X₀)` in `U(ε)`: independent vectors `v₁, …, v_n` (the
 columns of `v`) whose products for the form `signMatrix ε` vanish except that of `v_n` with itself,
 and an isometry `i₀` of `X₀` into their orthogonal complement. Let `v_n` have norm `-1`. Let
@@ -376,27 +404,8 @@ lemma IsPosition.exists_mul_eq_frameCols_and_besselLength_le (hP : IsPosition ε
     witt ⟨Complex.I, by simp⟩ isHermitian.eq IsHermitianInvolution.isUnit h_indep h_indep' h_gram
   rw [← Matrix.mul_assoc, ← Units.val_mul, mul_fromCols, fromCols_ext_iff] at hx
   obtain ⟨hx_isometry, hx_frame⟩ := hx
-  refine ⟨x, hx_isometry, hx_frame, ?_⟩
-  -- For `a ≤ 2 n - 2` the vectors `p (w a)` have length at most `√r M`, and their products for
-  -- `J₁` are those of the `w a` for `signMatrix ε`.
-  have h_vec (a : Fin (𝔰.ϱ + 1)) : frameVector x a = WithLp.toLp 2 (p.matrix.val *ᵥ w a) := by
-    have h_inv : x⁻¹.val.val * 𝔰.frameCols = p.matrix.val * v := by
-      rw [← hx_frame, Units.val_mul, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-        show x⁻¹.val.val * x.val.val = 1 from x.val.inv_mul, Matrix.one_mul]
-    ext i
-    rw [hw]
-    exact (congrFun₂ (mul_inclMatrix x⁻¹.val.val 𝔰.besselFrame) i a).symm.trans
-      (congrFun₂ h_inv i a)
-  have h_form (a b : ℕ) (hab : a + b ≤ 2 * 𝔰.ϱ) :
-      star (p.matrix.val *ᵥ w a) ⬝ᵥ 𝔰.J₁ *ᵥ (p.matrix.val *ᵥ w b) =
-        if a + b = 2 * 𝔰.ϱ then -1 else 0 := by
-    rw [← hw_dual a b hab, ← p.gram_eq, ← mulVec_mulVec, ← mulVec_mulVec,
-      dotProduct_mulVec (star (w a)), ← star_mulVec]
-  have h_rank : 1 ≤ √(𝔰.r : ℝ) := Real.one_le_sqrt.2 (Nat.one_le_cast.2 Fintype.card_pos)
-  exact_mod_cast besselLength_le_of_dual x (one_le_mul_of_one_le_of_one_le h_rank hM)
-    (fun a : ℕ ↦ WithLp.toLp 2 (p.matrix.val *ᵥ w a)) h_vec
-    (fun a ha ↦ norm_frame_mulVec_le (zero_le_one.trans hM) (hw_le a ha))
-    fun a b hab ↦ (dotProduct_comm _ _).trans (h_form a b hab)
+  exact ⟨x, hx_isometry, hx_frame,
+    besselLength_le_of_mul_eq_frameCols p hM hw hw_le hw_dual hx_frame⟩
 
 section Point
 
@@ -753,13 +762,11 @@ private lemma besselValueRep_mul_val (k₁ k₂ : U (1 : Matrix 𝔰.κ 𝔰.κ 
       (besselValueRep rep k₁).val ((besselValueRep rep k₂).val w) := by
   rw [(besselValueRep rep).map_mul k₁ k₂, Submonoid.coe_mul, mul_apply_eq_comp]
 
-private lemma besselValueRep_inv_val (k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
-    (besselValueRep rep k⁻¹).val = ContinuousLinearMap.adjoint (besselValueRep rep k).val := by
-  have hBA : (besselValueRep rep k⁻¹).val * (besselValueRep rep k).val = 1 := by
-    have h : besselValueRep rep k⁻¹ * besselValueRep rep k = 1 := by
-      rw [← (besselValueRep rep).map_mul, inv_mul_cancel, (besselValueRep rep).map_one]
-    exact congrArg Subtype.val h
-  exact left_inv_eq_right_inv hBA (besselValueRep rep k).property.2
+/-- Conjugating a matrix coefficient exchanges its vectors and inverts the group element. -/
+private lemma conj_inner_besselValueRep (k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (u w : EuclideanSpace ℂ I) :
+    conj ⟪u, (besselValueRep rep k).val w⟫_ℂ = ⟪w, (besselValueRep rep k⁻¹).val u⟫_ℂ := by
+  rw [inner_conj_symm, map_inv]
+  exact (ContinuousLinearMap.adjoint_inner_right (besselValueRep rep k).val w u).symm
 
 /-- Let `rep` be a continuous unitary representation of `H` on `ℂ^I`, `v` a unit vector of `ℂ^I`,
 `x` a point of `G₁`, and `l = 2λ` a parameter with coefficient `c_λ = l.dsCoeffInFrame` and large
@@ -825,6 +832,35 @@ lemma isBesselFunction_besselAverage (h_cont : Continuous rep) (hv_norm : ‖v�
       Complex.exp_zero, one_smul] at h
     exact h
 
+/-- The reproducing identity of the coefficient `c_λ = l.dsCoeffInFrame` of a parameter `l` with
+large gap and formal degree `deg`: `∫ deg c_λ(a⁻¹) c_λ(g a) da = c_λ(g)` for all `g` in `G₁`. -/
+lemma integral_formalDegree_mul_dsCoeffInFrame_mul (h_gap : l.HasLargeGap excess) (g : 𝔰.G₁) :
+    ∫ a : 𝔰.G₁, l.formalDegree * l.dsCoeffInFrame a⁻¹ * l.dsCoeffInFrame (g * a) =
+      l.dsCoeffInFrame g := by
+  have h := dsCoeff_schur_orthogonality h_gap (frameEquiv g) 1
+  rw [← integral_comp_frameEquiv (J := 𝔰.J₁)] at h
+  simp_rw [mul_comm _ (conj _), ← dsCoeff_inv h_gap] at h
+  simpa [dsCoeffInFrame, mul_assoc, integral_const_mul] using h
+
+/-- For a parameter `l` with large gap, convolution with the kernel `deg c_λ` (formal degree times
+coefficient `c_λ = l.dsCoeffInFrame`) reproduces the integrand of `besselAverage` at each `s` in
+`R`: `∫ deg c_λ(a⁻¹) besselIntegrand(y a, s) da = besselIntegrand(y, s)`. -/
+lemma integral_formalDegree_smul_besselIntegrand_mul (h_gap : l.HasLargeGap excess) (y : 𝔰.G₁)
+    (s : 𝔰.besselGraph) :
+    ∫ a : 𝔰.G₁, (l.formalDegree * l.dsCoeffInFrame a⁻¹) • besselIntegrand l rep x v (y * a) s =
+      besselIntegrand l rep x v y s := by
+  have h_eq (a : 𝔰.G₁) :
+      (l.formalDegree * l.dsCoeffInFrame a⁻¹) • besselIntegrand l rep x v (y * a) s =
+        (l.formalDegree * l.dsCoeffInFrame a⁻¹ *
+          l.dsCoeffInFrame (x⁻¹ * (s.val.fst * y) * a)) •
+          (wave (-simpleRootSum s.val.fst) • (besselValueRep rep s.val.snd⁻¹).val v) := by
+    dsimp only [besselIntegrand]
+    rw [smul_smul, ← mul_assoc s.val.fst y a, ← mul_assoc x⁻¹]
+  simp_rw [h_eq]
+  rw [integral_smul_const,
+    integral_formalDegree_mul_dsCoeffInFrame_mul h_gap (x⁻¹ * (s.val.fst * y))]
+  rfl
+
 /-- Let `rep` be a continuous unitary representation of `H` on `ℂ^I`, `v` a unit vector of `ℂ^I`,
 `x` a point of `G₁`, and `l = 2λ` a parameter with coefficient `c_λ = l.dsCoeffInFrame`, formal
 degree `deg` and large gap. Let `W = besselAverage l rep x v`. Then convolution with the idempotent
@@ -835,35 +871,10 @@ lemma convolve_besselAverage (h_cont : Continuous rep) (hv_norm : ‖v‖ = 1)
       besselAverage l rep x v := by
   have : ContinuousMul 𝔰.G₁ := continuousMul_G₁
   have : ContinuousInv 𝔰.G₁ := continuousInv_G₁
-  -- Exchange the two integrals and use the product formula of the kernel `deg * c_λ`.
+  funext y
+  -- The double integral converges, by the covering bound and the integrability of the kernel.
   have h_kernel : IsIdempotentKernel fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g :=
     isIdempotentKernel_dsCoeffInFrame h_gap
-  have h_reprod (g : 𝔰.G₁) :
-      ∫ a : 𝔰.G₁, l.formalDegree * l.dsCoeffInFrame a⁻¹ * l.dsCoeffInFrame (g * a) =
-        l.dsCoeffInFrame g := by
-    have h_deg : (l.formalDegree : ℂ) ≠ 0 := ofReal_ne_zero.2 (formalDegree_pos h_gap).ne'
-    have h_one : l.dsCoeffInFrame (1 : 𝔰.G₁) = 1 := by
-      rw [dsCoeffInFrame, show frameEquiv (ε := ε) 1 = 1 from frameEquiv.map_one]
-      exact dsCoeff_one
-    have h_product := h_kernel.integral_inv_mul_translate g 1
-    simp only [mul_one, h_one, div_mul_cancel₀ _ h_deg] at h_product
-    rw [← mul_right_inj' h_deg, ← h_product, ← integral_const_mul]
-    exact integral_congr_ae (.of_forall fun a ↦ mul_left_comm ..)
-  funext y
-  have h_reprod_integrand (s : 𝔰.besselGraph) :
-      ∫ a : 𝔰.G₁, (l.formalDegree * l.dsCoeffInFrame a⁻¹) • besselIntegrand l rep x v (y * a) s =
-        besselIntegrand l rep x v y s := by
-    have h_eq (a : 𝔰.G₁) :
-        (l.formalDegree * l.dsCoeffInFrame a⁻¹) • besselIntegrand l rep x v (y * a) s =
-          (l.formalDegree * l.dsCoeffInFrame a⁻¹ *
-            l.dsCoeffInFrame (x⁻¹ * (s.val.fst * y) * a)) •
-            (wave (-simpleRootSum s.val.fst) • (besselValueRep rep s.val.snd⁻¹).val v) := by
-      dsimp only [besselIntegrand]
-      rw [smul_smul, ← mul_assoc s.val.fst y a, ← mul_assoc x⁻¹]
-    simp_rw [h_eq]
-    rw [integral_smul_const, h_reprod (x⁻¹ * (s.val.fst * y))]
-    rfl
-  -- The double integral converges, by the covering bound and the integrability of the kernel.
   have h_ker_cont : Continuous fun a : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame a⁻¹ :=
     continuous_const.fun_mul (continuous_dsCoeffInFrame.comp continuous_inv)
   have h_int : Integrable (Function.uncurry fun (a : 𝔰.G₁) (s : 𝔰.besselGraph) ↦
@@ -887,8 +898,9 @@ lemma convolve_besselAverage (h_cont : Continuous rep) (hv_norm : ‖v‖ = 1)
             (continuous_eNorm.comp h_ker_cont).measurable)]
         exact mul_lt_top h_kernel.integrable.comp_inv.hasFiniteIntegral
           (mul_lt_top ofReal_lt_top (besselBallVolume_ne_top x).lt_top)
+  -- Exchange the two integrals and use the product formula of the kernel `deg * c_λ`.
   simp only [besselAverage, convolve, ← integral_smul, integral_integral_swap h_int,
-    h_reprod_integrand]
+    integral_formalDegree_smul_besselIntegrand_mul x h_gap y]
 
 /-- For a unit vector `v`, the norm of `besselAverage l rep x v y` is at most the integral of
 `|c_λ(x⁻¹ s y)|` over `s` in `R`, where `c_λ = l.dsCoeffInFrame`. -/
@@ -953,14 +965,10 @@ lemma formalDegree_mul_integral_norm_sq_besselAverage (h_cont : Continuous rep) 
         congr 1
         simp only [map_sub, map_neg, RingHomCompTriple.comp_apply, RingHom.id_apply]
         ring
-      have h_adj : ⟪v, (besselValueRep rep s.val.snd).val (W y)⟫_ℂ =
-          conj ⟪W y, (besselValueRep rep s.val.snd⁻¹).val v⟫_ℂ := by
-        rw [inner_conj_symm, besselValueRep_inv_val]
-        exact (ContinuousLinearMap.adjoint_inner_left
-          (besselValueRep rep s.val.snd).val (W y) v).symm
       dsimp only [Φ, W, besselIntegrand]
       rw [besselAverage_mul x h_cont hv_norm h_gap s y, inner_smul_right, inner_smul_right,
-        inner_smul_right, map_mul, map_mul, map_mul, Complex.conj_ofReal, h_wave_conj, h_adj]
+        inner_smul_right, map_mul, map_mul, map_mul, Complex.conj_ofReal, h_wave_conj,
+        conj_inner_besselValueRep, inv_inv]
       ring
     simp_rw [h_point, integral_const_mul, integral_conj,
       integral_inner (integrable_besselIntegrand x h_cont hv_norm h_gap y), inner_conj_symm]
@@ -977,6 +985,19 @@ lemma formalDegree_mul_integral_norm_sq_besselAverage (h_cont : Continuous rep) 
     _ = ⟪v, convolve W (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) x⟫_ℂ :=
       integral_inner (hW.integrable_smul h_kernel.integrable.comp_inv x) v
     _ = ⟪v, W x⟫_ℂ := by rw [convolve_besselAverage x h_cont hv_norm h_gap]
+
+/-- If the matrix coefficients `⟪v, rep k v⟫` are the discrete series coefficients of `u`, then `v`
+is a unit vector. -/
+lemma norm_eq_one_of_inner_eq_dsCoeff {u : HCParam (1 : 𝔰.κ → ℤˣ)}
+    (hv : ∀ k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), ⟪v, (besselValueRep rep k).val v⟫_ℂ = u.dsCoeff k) :
+    ‖v‖ = 1 := by
+  have h_sq : ‖v‖ ^ 2 = 1 := by
+    have h1 := hv 1
+    rw [(besselValueRep rep).map_one, OneMemClass.coe_one, one_apply_eq_self,
+      inner_self_eq_norm_sq_to_K] at h1
+    have h2 : (‖v‖ : ℂ) ^ 2 = 1 := h1.trans dsCoeff_one
+    exact_mod_cast h2
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg v) two_ne_zero).1 h_sq
 
 /-- Let `rep` be a continuous unitary representation of `H` on `ℂ^I`, `v` a vector of `ℂ^I` such
 that `⟪v, rep k v⟫` is the coefficient of the parameter `u` at each `k` in `H`, and `l = 2λ` a
@@ -997,13 +1018,7 @@ lemma besselBallVolume_le_of_period (h_cont : Continuous rep) (h_gap : l.HasLarg
     besselBallVolume (ε := ε) x ≤ .ofReal P *
       (.ofReal l.formalDegree *
         ∫⁻ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure) := by
-  have h_sq : ‖v‖ ^ 2 = 1 := by
-    have h1 := hv 1
-    rw [(besselValueRep rep).map_one, OneMemClass.coe_one, one_apply_eq_self,
-      inner_self_eq_norm_sq_to_K] at h1
-    have h2 : (‖v‖ : ℂ) ^ 2 = 1 := h1.trans dsCoeff_one
-    exact_mod_cast h2
-  have hv_norm : ‖v‖ = 1 := (pow_eq_one_iff_of_nonneg (norm_nonneg v) two_ne_zero).1 h_sq
+  have hv_norm : ‖v‖ = 1 := norm_eq_one_of_inner_eq_dsCoeff hv
   have h_deg : 0 ≤ l.formalDegree := (formalDegree_pos h_gap).le
   -- The period is `⟪v, W x⟫`, as `conj c_u(h) = conj ⟪v, π(h) v⟫ = ⟪v, π(h)⁻¹ v⟫`.
   have h_inner : ∫ s : 𝔰.besselGraph, l.laplaceIntegrand u (besselPairHom x)
@@ -1016,11 +1031,6 @@ lemma besselBallVolume_le_of_period (h_cont : Continuous rep) (h_gap : l.HasLarg
       rw [mul_assoc]
     have h_snd : u.dsCoeff (besselPairHom (ε := ε) x s).snd =
         ⟪v, (besselValueRep rep s.val.snd).val v⟫_ℂ := (hv s.val.snd).symm
-    have h_adj : conj ⟪v, (besselValueRep rep s.val.snd).val v⟫_ℂ =
-        ⟪v, (besselValueRep rep s.val.snd⁻¹).val v⟫_ℂ := by
-      rw [inner_conj_symm, besselValueRep_inv_val]
-      exact (ContinuousLinearMap.adjoint_inner_right
-        (besselValueRep rep s.val.snd).val v v).symm
     have h_exp : cexp (-(simpleRootSum s.val.fst - conj (simpleRootSum s.val.fst))) =
         wave (-simpleRootSum s.val.fst) := by
       rw [wave]
@@ -1028,7 +1038,8 @@ lemma besselBallVolume_le_of_period (h_cont : Continuous rep) (h_gap : l.HasLarg
       rw [map_neg]
       ring
     dsimp only [laplaceIntegrand, besselIntegrand]
-    rw [h_fst, ← dsCoeffInFrame, h_snd, h_adj, h_exp, inner_smul_right, inner_smul_right]
+    rw [h_fst, ← dsCoeffInFrame, h_snd, conj_inner_besselValueRep, h_exp, inner_smul_right,
+      inner_smul_right]
     ring
   have h_nonneg :
       0 ≤ l.formalDegree * ∫ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ ^ 2 ∂besselQuotMeasure :=

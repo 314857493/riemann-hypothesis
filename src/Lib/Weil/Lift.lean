@@ -258,6 +258,8 @@ variable {E n n' ι : Type} [Field E] [CMType E] [WeilData E]
   (e : GInf E s → ℂ) (e' : GInf E t → ℂ) (Φ : fockSpace (realSigns E η))
 
 omit [WeilData E] in
+/-- The conjugate `star (typeKernel μ σ)` equals `typeKernel (-μ) σ` when each
+`μ w` satisfies `(μ w).HasGap (h w)`. -/
 private lemma star_typeKernel_of_hasGap {a : Type} [Fintype a] [DecidableEq a]
     {σ : a → ℤˣ} {μ : InfinitePlace E → HCParam σ} {h : InfinitePlace E → ℕ}
     (hg : ∀ w, (μ w).HasGap (h w)) :
@@ -784,6 +786,18 @@ def conjForm {e' : GInf E s → ℂ} (h : e' = star e) : S.Form e →ₗ⋆[ℂ]
 @[simp]
 lemma coe_conjForm {e' : GInf E s → ℂ} (he' : e' = star e) (y : S.Form e) :
     (conjForm he' y : S.Form e') = fun g : G E s ↦ conj (y g) := rfl
+
+/-- Right translation by a finite adelic point commutes with complex conjugation of forms. -/
+lemma formRep_conjForm {e' : GInf E s → ℂ} (h : e' = star e) (k : Gf E n) (y : S.Form e) :
+    S.formRep e' k (conjForm h y) = conjForm h (S.formRep e k y) := rfl
+
+/-- Complex conjugation preserves membership in the forms of a given level `K`. -/
+lemma conjForm_mem_levelSpace_iff {e' : GInf E s → ℂ} (h : e' = star e) {K : Subgroup (Gf E n)}
+    {y : S.Form e} :
+    conjForm h y ∈ levelSpace (S.formRep e') K ↔ y ∈ levelSpace (S.formRep e) K := by
+  have h_inj : Function.Injective (conjForm (S := S) h) := fun x y hxy ↦
+    Subtype.ext <| funext fun g ↦ star_injective (congrFun (congrArg Subtype.val hxy) g)
+  simp [formRep_conjForm, h_inj.eq_iff]
 
 /-- Let Φ be an edge e → e' for the real Weil representation `realPairWeil γ γ'`. This means Φ is a
 half edge from e to e', and also, with the two groups exchanged, from ē' to ē. A half edge requires

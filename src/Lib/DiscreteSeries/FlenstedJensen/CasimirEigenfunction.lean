@@ -542,15 +542,6 @@ theorem splitCoeff_mul_mul_conjTranspose {h : ℕ} (hl : l.HasGap h) {p q z : Ma
   rw [splitCoeff_eq_flenstedJensen hl ha ha_acc]
   exact flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose hl ha ha_acc hp hq hz rfl
 
-/-- Let `l = 2λ` be a parameter of gap `h`: its entries are distinct and congruent to `card n - 1`
-mod 2, and `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`. Then for every `g` in `U(diag ε)`,
-`l.splitCoeff g = l.dsCoeff g`. Here `splitCoeff` is Flensted-Jensen's integral at `(a, a⁻¹ g)` for
-a block diagonal `a` with `a⁻¹ g` accretive (and `0` if there is none), and `dsCoeff` is
-`c_λ(g) = Ξ(a, a⁻¹ g)` with `a` the block diagonal part of `g`. -/
-theorem splitCoeff_eq_dsCoeff {h : ℕ} (hl : l.HasGap h) (g : USign ε) :
-    l.splitCoeff g = l.dsCoeff g :=
-  splitCoeff_eq_flenstedJensen hl (blockDiagPart_mem _) (isAccretive_blockDiagPart_inv_mul g).2
-
 /-- The coefficient in any splitting. Let `l = 2λ` be a parameter of gap `m`: its entries are
 distinct and congruent to `card n - 1` mod 2, and `|λ i - λ j| ≥ m` whenever `ε i ≠ ε j`. Let `g` in
 `U(diag ε)` be a product `p z qᴴ` with `p`, `q` block diagonal (commuting with `diag ε`) and `z`
@@ -566,11 +557,9 @@ theorem dsCoeff_eq_integral_of_eq_mul_mul_conjTranspose {m : ℕ} (hl : l.HasGap
       (∫ k : maxCompactU ε, weightMinors l.lowestKType (p * k) *
           conj (weightMinors l.lowestKType (q * k)) /
           weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * z * k) ∂haarK ε) /
-        l.lowestKType.kTypeNormSq := by
-  obtain ⟨hp_det, hq_det⟩ : p.det ≠ 0 ∧ q.det ≠ 0 := by
-    simpa [h_split, hz.det_ne_zero] using GeneralLinearGroup.det_ne_zero (g : GL n ℂ)
-  rw [← splitCoeff_eq_dsCoeff hl, h_split]
-  exact splitCoeff_mul_mul_conjTranspose hl hp hq hp_det hq_det hz
+        l.lowestKType.kTypeNormSq :=
+  flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose hl (blockDiagPart_mem _) (by simp)
+    hp hq hz h_split
 
 end New
 

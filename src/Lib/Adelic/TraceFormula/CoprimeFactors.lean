@@ -7,6 +7,7 @@ import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.Algebra.Ring.Idempotent.Pair
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.TraceFormula.FibreIntegral
@@ -227,12 +228,13 @@ section Projector
 
 variable {n F : Type} [Fintype n] [DecidableEq n] [Field F]
 
-/-- In characteristic zero an element of the radical of `ε` is conjugate to its square, by the
-matrix `1 + ε`, which is `2` on the image of `ε` and `1` on its kernel. -/
-lemma isConj_mul_self_of_mem_range_radicalHom [CharZero F] {ε : Matrix n n F}
+/-- Over a field where `2 ≠ 0`, an element of the radical of `ε` is conjugate to its square by
+`1 + ε`, which is `2` on the image of `ε` and `1` on its kernel. -/
+lemma isConj_mul_self_of_mem_range_radicalHom [NeZero (2 : F)] {ε : Matrix n n F}
     (hε : IsIdempotentElem ε) {m : GL n F} (hm : m ∈ (radicalHom hε).range) : IsConj m (m * m) := by
   have h_inv : (1 + ε) * (1 - (2⁻¹ : F) • ε) = 1 := by
-    simp [mul_sub, add_mul, hε.eq, ← two_smul F, smul_smul]
+    simp [mul_sub, add_mul, hε.eq, ← two_smul F, smul_smul,
+      inv_mul_cancel₀ (NeZero.ne (2 : F))]
   have h_mem : m.val - 1 ∈ upperBlocks ε := (mem_range_radicalHom hε).1 hm
   obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp h_mem
   have h_sq : (m.1 - 1) * (m.1 - 1) = 0 := mul_eq_zero_of_mem_upperBlocks h_mem h_left
@@ -416,16 +418,17 @@ lemma eventually_exists_semiconjBy_of_isIdempotentElem [CompleteSpace F] {Y : Ty
     (h_idem₀ : IsIdempotentElem e₀) (h_idem : ∀ᶠ y : Y in l, IsIdempotentElem (e y))
     {O : Set (GL n F)} (hO : O ∈ 𝓝 (1 : GL n F)) :
     ∀ᶠ y : Y in l, ∃ g ∈ O, SemiconjBy g.val e₀ (e y) := by
-  -- The matrix `e e₀ + (1 - e) (1 - e₀)` intertwines `e₀` and `e`, and tends to `1` as `e → e₀`.
-  have h_tendsto : Tendsto (fun y : Y ↦ e y * e₀ + (1 - e y) * (1 - e₀)) l (𝓝 (1 : GL n F).1) := by
-    simpa [h_idem₀.eq, h_idem₀.one_sub.eq] using
-      (h_lim.mul_const e₀).add ((h_lim.const_sub 1).mul_const (1 - e₀))
+  -- The intertwiner tends to `1`, so it eventually belongs to the prescribed neighbourhood.
+  have h_cont : Continuous (fun q ↦ TauCeti.intertwiner e₀ q) := by
+    simp only [TauCeti.intertwiner_def]
+    fun_prop
+  have h_tendsto : Tendsto (fun y : Y ↦ TauCeti.intertwiner e₀ (e y)) l (𝓝 (1 : GL n F).1) := by
+    simpa only [Function.comp_def, h_idem₀.intertwiner_self, Units.val_one] using
+      (h_cont.tendsto e₀).comp h_lim
   filter_upwards [h_idem, h_tendsto.eventually
     (isOpenEmbedding_coe_generalLinearGroup.image_mem_nhds.2 hO)] with y hy ⟨g, hg, hg_val⟩
   refine ⟨g, hg, ?_⟩
-  calc g.val * e₀ = e y * e₀ := by
-        simp [hg_val, add_mul, mul_assoc, h_idem₀.eq, h_idem₀.one_sub_mul_self]
-    _ = e y * g.val := by simp [hg_val, mul_add, ← mul_assoc, hy.eq, hy.mul_one_sub_self]
+  simpa only [SemiconjBy, hg_val] using h_idem₀.intertwiner_mul hy
 
 end Topology
 
@@ -441,6 +444,7 @@ homomorphism. -/
 noncomputable def atSplitContinuous : GL n (LocField w) →ₜ* Gf E n :=
   ⟨ofSplitPlace hw, continuous_ofSplitPlace hw⟩
 
+/-- Evaluates `atSplitContinuous hw g` as `ofSplitPlace hw g` by definition. -/
 lemma atSplitContinuous_apply (g : GL n (LocField w)) :
   atSplitContinuous hw g = ofSplitPlace hw g := rfl
 
@@ -497,6 +501,8 @@ lemma conj_mem_blockLocus_iff {P p : (LocField w)[X]} {ε : Matrix n n (LocField
   · simp [mem_charpolyLocus, atPlace_ofSplitPlace, charpoly_units_conj']
   · rw [SemiconjBy, ← (semiconjBy_aeval_atPlace_conj hw g x p).eq, Units.mul_right_inj, eq_comm]
 
+/-- Shows that evaluating a polynomial `p` at `(y.atPlace w).val` is continuous
+in `y : Gf E n`. -/
 lemma continuous_aeval_atPlace (p : (LocField w)[X]) :
     Continuous fun y : Gf E n ↦ aeval (y.atPlace w).val p :=
   p.continuous_aeval.comp (Units.continuous_val.comp (Gf.continuous_atPlace w))

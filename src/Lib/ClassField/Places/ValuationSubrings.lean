@@ -90,6 +90,8 @@ def centerPrime (K : Type*) [Field K] [Algebra K Ω] (A : ValuationSubring Ω) :
   (maximalIdeal A).comap
     (((algebraMap K Ω).comp (algebraMap (𝓞 K) K)).codRestrict A (algebraMap_ringOfIntegers_mem A))
 
+/-- An element `x : 𝓞 K` lies in `centerPrime K A` if and only if
+`valuationVia K A x < 1`. -/
 lemma mem_centerPrime {x : 𝓞 K} : x ∈ centerPrime K A ↔ valuationVia K A x < 1 :=
   A.valuation_lt_one_iff _
 
@@ -172,6 +174,8 @@ lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
   simp [isEquiv_iff_valuationSubring, ← v.valuationSubringAtPrime_eq_valuationSubring,
     SetLike.ext_iff, h_eq]
 
+/-- When `A` lies over `v`, `valuationVia K A x = 1` holds if and only if
+`v.valuation K x = 1`. -/
 lemma valuationVia_eq_one_iff [NumberField K] (h : IsPlaceOver A v) {x : K} :
     valuationVia K A x = 1 ↔ v.valuation K x = 1 :=
   h.isEquiv.eq_one_iff_eq_one
@@ -195,12 +199,18 @@ lemma exists_above :
     (mem_centerPrime (x := algebraMap (𝓞 L) (𝓞 Ω) x)).symm
   exact ⟨u, hu, hu.isPlaceOver_below.unique h⟩
 
+/-- When `A` lies over `v`, `A n < 1` holds for a natural number `n` if and
+only if `(n : 𝓞 K) ∈ v.asIdeal`. -/
 lemma valuation_natCast_lt_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n < 1 ↔ ↑n ∈ v.asIdeal :=
   mod_cast h n
 
+/-- When `A` lies over `v`, `A n = 1` holds for a natural number `n` if and
+only if `(n : 𝓞 K) ∉ v.asIdeal`. -/
 lemma valuation_natCast_eq_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n = 1 ↔ ↑n ∉ v.asIdeal := by
   simp [← h n, le_antisymm_iff]
 
+/-- When `A` lies over `v`, the valuation of `v.q` in `A` is strictly less
+than `1`. -/
 lemma valuation_q_lt_one [NumberField K] (h : IsPlaceOver A v) : A v.q < 1 :=
   h.valuation_natCast_lt_one_iff.mpr (absNorm_mem _)
 
@@ -237,6 +247,7 @@ def ratPlace {p : ℕ} (hp : p.Prime) : FinPlace ℚ :=
     apply (irreducible_of_irreducible_absNorm ?_).prime
     rwa [RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ)])
 
+/-- For a prime `p`, the residue cardinality of `ratPlace hp` equals `p`. -/
 lemma q_ratPlace {p : ℕ} (hp : p.Prime) : (ratPlace hp).q = p :=
   RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ) p
 
@@ -398,6 +409,8 @@ variable {E : Type*} [Field E] [NumberField E] {p : ℕ} [Fact p.Prime]
   {F : Type*} [NormedField F] [IsUltrametricDist F] [CharZero F] [PadicField F p] (σ : E →+* F)
 
 omit [Fact p.Prime] [CharZero F] [PadicField F p] in
+/-- The image under `ι : R →+* F` of an integral element `x : R` over `ℤ`
+has norm at most `1`. -/
 lemma norm_le_one_of_isIntegral {R : Type*} [CommRing R] (ι : R →+* F) {x : R}
     (hx : IsIntegral ℤ x) : ‖ι x‖ ≤ 1 :=
   -- The valuation ring of `‖ι ·‖` is integrally closed in `R`.
@@ -604,10 +617,22 @@ section EfgFormula
 open NumberField IsDedekindDomain HeightOneSpectrum Ideal New
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [NumberField K] [NumberField L]
-  [IsGalois K L] (w : FinPlace L)
 
 /-- The place `w` of `L` lies over the place of `K` below it. -/
-instance : w.asIdeal.LiesOver (w.below K).asIdeal := ⟨rfl⟩
+instance (w : FinPlace L) : w.asIdeal.LiesOver (w.below K).asIdeal := ⟨rfl⟩
+
+/-- The finite places of `L` above `v` count the prime ideals of `𝓞 L` over the ideal of `v`. -/
+lemma New.FinPlace.ncard_above_eq_ncard_primesOver (v : FinPlace K) :
+    {u : FinPlace L | u.below K = v}.ncard = (v.asIdeal.primesOver (𝓞 L)).ncard := by
+  have h_iff (u : FinPlace L) :
+      u.below K = v ↔ u.asIdeal ∣ v.asIdeal.map (algebraMap (𝓞 K) (𝓞 L)) := by
+    rw [← liesOver_iff_dvd_map u.isPrime.ne_top]
+    refine ⟨fun hu ↦ ?_, fun hu ↦ asIdeal_injective hu.over.symm⟩
+    rw [← hu]
+    infer_instance
+  exact Set.ncard_congr' ((Equiv.subtypeEquivRight h_iff).trans (equivPrimesOver _ (ne_bot _)))
+
+variable [IsGalois K L] (w : FinPlace L)
 
 /-- For a Galois extension `L / K` of number fields and a finite place `w` of `L`: the number of
 places of `L` over the place of `K` below `w`, times the ramification index and the inertia
@@ -616,18 +641,8 @@ lemma New.FinPlace.ncard_mul_ramificationIdx_mul_inertiaDeg :
     {u : FinPlace L | u.below K = w.below K}.ncard *
         (w.asIdeal.ramificationIdx (𝓞 K) * w.asIdeal.inertiaDeg (𝓞 K)) =
       Module.finrank K L := by
-  -- This is Mathlib's formula for the prime ideals over `w.below K`: the places over it correspond
-  -- to these ideals, and all of them have the ramification index and inertia degree of `w`.
-  have h_iff (u : FinPlace L) :
-      u.below K = w.below K ↔ u.asIdeal ∣ (w.below K).asIdeal.map (algebraMap (𝓞 K) (𝓞 L)) := by
-    rw [← liesOver_iff_dvd_map u.isPrime.ne_top]
-    refine ⟨fun hu ↦ ?_, fun hu ↦ asIdeal_injective hu.over.symm⟩
-    rw [← hu]
-    infer_instance
-  have h_card : {u : FinPlace L | u.below K = w.below K}.ncard =
-      ((w.below K).asIdeal.primesOver (𝓞 L)).ncard :=
-    Set.ncard_congr' ((Equiv.subtypeEquivRight h_iff).trans (equivPrimesOver _ (ne_bot _)))
-  rw [h_card, ← IsGalois.card_aut_eq_finrank,
+  -- The primes over `w.below K` all have the ramification index and inertia degree of `w`.
+  rw [ncard_above_eq_ncard_primesOver, ← IsGalois.card_aut_eq_finrank,
     ← (w.below K).asIdeal.ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn (𝓞 L),
     ramificationIdxIn_eq_ramificationIdx _ w Gal(L/K), inertiaDegIn_eq_inertiaDeg _ w Gal(L/K)]
 

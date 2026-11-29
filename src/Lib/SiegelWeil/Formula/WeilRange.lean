@@ -138,6 +138,39 @@ lemma exists_compact_parabolic_normal_form :
     simp [hδ, ← (adeleMatrix _).mul_assoc, Matrix.mul_assoc, actsOnFrame_levi,
       actsOnFrame_radicalElement]
 
+include P in
+/-- Let the columns of the rational basis `Y` indexed by `I` span an isotropic subspace for `S.J`,
+let `W` be the basis dual to `Y` for `S.J` (`formDual`) and `D = projectionOff E I`. Then some
+`n × p` matrix `R` has `D R` left invertible and is isotropic for the Gram matrix of `W D`:
+`Rᴴ (W D)ᴴ J (W D) R = 0`. -/
+private lemma exists_hasLeftInv_projectionOff_mul_isotropic {Y : GL n E} {I : Finset n}
+    (h_isotropic : ∀ i ∈ I, ∀ j ∈ I, (Y.valᴴ * S.isUnit_J.unit.val * Y.val) i j = 0) :
+    ∃ R : Matrix n p E, HasLeftInv (projectionOff E I * R) ∧
+      Rᴴ * (((formDual S.isUnit_J.unit Y).val * projectionOff E I)ᴴ * S.J *
+        ((formDual S.isUnit_J.unit Y).val * projectionOff E I)) * R = 0 := by
+  let W : GL n E := formDual S.isUnit_J.unit Y
+  let D : Matrix n n E := projectionOff E I
+  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so are orthogonal to a Lagrangian
+  -- `γ k`, which is then fixed by `W D W⁻¹`.
+  let A : Matrix n I E := Y.val.submatrix id ((↑) : I → n)
+  have hA_inv : HasLeftInv A :=
+    ⟨_, (congrArg (submatrix · _ _) Y.inv_val).trans (submatrix_one _ (by simp))⟩
+  have hA_isotropic : Aᴴ * S.J * A = 0 := funext₂ fun i j ↦ h_isotropic i i.property j j.property
+  obtain ⟨γ, hγ⟩ := exists_isometry_orthogonal P hA_inv hA_isotropic
+  let γk : Matrix n p E := γ.val.val * P.k
+  have fix : W.val * (D * (⅟W.val * γk)) = γk := by
+    suffices h : D * (⅟W.val * γk) = ⅟W.val * γk by rw [h, Matrix.mul_invOf_cancel_left]
+    ext i j
+    simp only [D, projectionOff, diagonal_mul, ite_mul, zero_mul, one_mul, ite_eq_right_iff]
+    exact fun hi ↦ (congrFun₂ hγ ⟨i, hi⟩ j).symm
+  -- So `R = W⁻¹ γ k` serves.
+  have left_inv : HasLeftInv (D * (⅟W.val * γk)) :=
+    ⟨(γ.val.val * P.l)ᴴ * S.J * W.val, by
+      rw [Matrix.mul_assoc, fix, U.gram_invariant, P.gram_lk]⟩
+  have isotropic : γkᴴ * S.J * γk = 0 := by rw [U.gram_invariant, P.gram_kk]
+  rw [← fix, ← W.val.mul_assoc, gram_mul] at isotropic
+  exact ⟨_, left_inv, isotropic⟩
+
 /-- Siegel sets for a hermitian space `S` with complete splitting `P`: there is a compact `Ω` such
 that every adelic point `g` of the unitary group is a rational point (embedded by `S.ratEmbed`)
 times the Levi element of `dyadicDiag x`, the diagonal matrix with entries `2 ^ x i` at infinity and
@@ -173,27 +206,11 @@ lemma exists_siegel_set :
   let D : Matrix n n E := projectionOff E I
   have mem_F : (W.val * D)ᴴ * S.J * (W.val * D) ∈ F := hY.gram_mem
   have mem_C : (S.move g).x⁻¹.val * (W.val * D).map toAdele ∈ C := hY.frame_mem
-  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so are orthogonal to a Lagrangian
-  -- `γ k`, which is then fixed by `W D W⁻¹`.
-  let A : Matrix n I E := Y.val.submatrix id ((↑) : I → n)
-  have hA_inv : HasLeftInv A :=
-    ⟨_, (congrArg (submatrix · _ _) Y.inv_val).trans (submatrix_one _ (by simp))⟩
-  have hA_isotropic : Aᴴ * S.J * A = 0 := funext₂ fun i j ↦ hY.isotropic i i.property j j.property
-  obtain ⟨γ, hγ⟩ := exists_isometry_orthogonal P hA_inv hA_isotropic
-  let γk : Matrix n p E := γ.val.val * P.k
-  have fix : W.val * (D * (⅟W.val * γk)) = γk := by
-    suffices h : D * (⅟W.val * γk) = ⅟W.val * γk by rw [h, Matrix.mul_invOf_cancel_left]
-    ext i j
-    simp only [D, projectionOff, diagonal_mul, ite_mul, zero_mul, one_mul, ite_eq_right_iff]
-    exact fun hi ↦ (congrFun₂ hγ ⟨i, hi⟩ j).symm
-  -- So `W⁻¹ γ k` has the property asked of `r`; hence so does the value `R` of `r`, and by Witt's
-  -- theorem `W D R = a k` for a rational isometry `a`.
-  have left_inv : HasLeftInv (D * (⅟W.val * γk)) :=
-    ⟨(γ.val.val * P.l)ᴴ * S.J * W.val, by
-      rw [Matrix.mul_assoc, fix, U.gram_invariant, P.gram_lk]⟩
-  have isotropic : γkᴴ * S.J * γk = 0 := by rw [U.gram_invariant, P.gram_kk]
-  rw [← fix, ← W.val.mul_assoc, gram_mul] at isotropic
-  obtain ⟨⟨L, hL⟩, R_iso⟩ := hr I _ ⟨_, left_inv, isotropic⟩
+  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so `W⁻¹ γ k` has the property asked
+  -- of `r` for a rational isometry `γ` (`exists_hasLeftInv_projectionOff_mul_isotropic`); hence so
+  -- does the value `R` of `r`, and by Witt's theorem `W D R = a k` for a rational isometry `a`.
+  obtain ⟨⟨L, hL⟩, R_iso⟩ :=
+    hr I _ (exists_hasLeftInv_projectionOff_mul_isotropic P hY.isotropic)
   let R : Matrix n p E := r I ((W.val * D)ᴴ * S.J * (W.val * D))
   have frame_left_inv : L * W.val⁻¹ * (W.val * D * R) = 1 := by
     simpa [R, D, Matrix.mul_assoc] using hL
@@ -537,6 +554,19 @@ lemma New.SiegelWeil.tendsto_integral_theta_zeroTerm_sub
     _ ≤ B h * ‖translate h y f - f‖ₑ := h_theta h x _
     _ ≤ B h * modulus (Prod.swap (M * 1, z (x ι)), h) := mul_right_mono h_mem
 
+omit [WeilData E] in
+/-- Extend the coordinate map of the Lagrangian to a left inverse of its frame `P.k` that
+annihilates a given vector outside the Lagrangian. -/
+private lemma exists_leftInv_k_mulVec_eq_zero {v : n → E} (hv : v ∉ P.lagrangian.val) :
+    ∃ Y : Matrix p n E, Y * P.k = 1 ∧ Y *ᵥ v = 0 := by
+  obtain ⟨φ, hφ, hvφ⟩ :=
+    ((P.lᴴ * S.J).toLin'.domRestrict P.lagrangian.val).exists_extend_of_notMem hv 0
+  have hY (w : n → E) (hw : w ∈ P.lagrangian.val) :
+      φ.toMatrix' *ᵥ w = (P.lᴴ * S.J) *ᵥ w := by
+    simpa using LinearMap.congr_fun hφ ⟨w, hw⟩
+  refine ⟨φ.toMatrix', ext_iff_mulVec.mpr fun u ↦ ?_, by simpa using hvφ⟩
+  simpa [← Matrix.mul_assoc] using hY _ ⟨u, rfl⟩
+
 /-- Let `T` have nonzero rank, and let the Lagrangian `L` of `S` not contain the column `ι` of
 `P.k`, where `P` is a complete splitting `S = l E ^ p ⊕ k E ^ p` with isotropic frame `P.k`. Then
 the zero term along `L` of `normalisedTorus T P x f` tends to `0` as `x ι → ∞`, uniformly for `f` in
@@ -548,16 +578,9 @@ lemma New.SiegelWeil.tendsto_zeroTerm_of_notMem (hm : card m ≠ 0) {L : Lagrang
     (h_norm_le : ∀ f ∈ C, ‖f‖ ≤ R) :
     Tendsto (fun z : (p → ℕ) × C ↦ Lagrangian.zeroTerm T L (normalisedTorus T P z.1 z.2))
       (atTop.comap fun z : (p → ℕ) × C ↦ z.1 ι) (nhds 0) := by
-  -- Write `L = k' E^r` and extend `l'* J` from `L` to a rational `Y` that kills column `ι` of `k`.
+  -- Take a left inverse of the frame of `L` that kills column `ι` of `P.k`.
   obtain ⟨⟨r, P'⟩, rfl⟩ := L.completeSplitting
-  obtain ⟨Y, hY, hYι⟩ : ∃ Y : Matrix (Fin r) n E,
-      (∀ v ∈ P'.lagrangian.val, Y *ᵥ v = (P'.lᴴ * S.J) *ᵥ v) ∧ Y *ᵥ P.k.col ι = 0 := by
-    obtain ⟨φ, hφ, hφι⟩ :=
-      ((P'.lᴴ * S.J).toLin'.domRestrict P'.lagrangian.val).exists_extend_of_notMem hL_notMem 0
-    exact ⟨LinearMap.toMatrix' φ, fun v hv ↦ by simpa using LinearMap.congr_fun hφ ⟨v, hv⟩,
-      by simpa using hφι⟩
-  have hYk : Y * P'.k = 1 :=
-    ext_iff_mulVec.mpr fun v ↦ by simpa [← Matrix.mul_assoc] using hY _ ⟨v, rfl⟩
+  obtain ⟨Y, hYk, hYι⟩ := exists_leftInv_k_mulVec_eq_zero P' hL_notMem
   have h_left_inv : Y.map (toAdele : E → 𝔸 E) * (S.x : Matrix n n (𝔸 E)) * kAdelic P' = 1 := by
     simp [kAdelic, ← Matrix.mul_assoc, ← Matrix.map_mul, hYk]
   obtain ⟨c, hc⟩ := exists_zeroTerm_normalisedTorus_le T P P' (Y.map toAdele * S.x.val) h_left_inv
