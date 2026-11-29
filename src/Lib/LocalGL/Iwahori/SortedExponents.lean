@@ -494,6 +494,11 @@ private lemma exists_mul_powers_eq_of_strictMono {s : Fin N → Fˣ}
   obtain ⟨k, hk⟩ := (eventually_pow_mul_mem_dominantTorus hs t).exists
   exact ⟨(⟨s ^ k * t, hk⟩, ⟨⟨s, hs.monotone⟩ ^ k, k, rfl⟩), mul_comm t (s ^ k)⟩
 
+/-- The Hecke operators of the dominant torus commute because the torus is commutative. -/
+private lemma iwahoriHeckeHom_commute (s t : dominantTorus) :
+    Function.Commute (iwahoriHeckeHom ρ s) (iwahoriHeckeHom ρ t) :=
+  LinearMap.congr_fun ((Commute.all s t).map (iwahoriHeckeHom ρ)).eq
+
 /-- An eigenvector gives an exponent. Let `ρ` be a smooth representation of `GL_N(F)` with a
 positive definite invariant form `B` (`hB`), and suppose the I₁-invariants (`New.proIwahori`) in the
 span of the translates of `x` are finite-dimensional. If this span contains a non-zero I₁-fixed `y`
@@ -528,14 +533,9 @@ lemma IsIwahoriEigen.exists_isExponent {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ
     change φ (iwahoriHeckeHom ρ t ⟨y, hy_fix⟩) = ξ t * φ ⟨y, hy_fix⟩
     rw [h_U, map_smul, _root_.smul_eq_mul]
   -- the operators `iwahoriHeckeHom ρ t` commute, and so do their duals
-  have h_comm (s t : dominantTorus) (φ : Dual ℂ W) (_ : φ ∈ S) :
-      (iwahoriHeckeHom ρ s).dualMap ((iwahoriHeckeHom ρ t).dualMap φ) =
-        (iwahoriHeckeHom ρ t).dualMap ((iwahoriHeckeHom ρ s).dualMap φ) := by
-    ext z
-    simp only [LinearMap.dualMap_apply]
-    simp only [← mul_apply_eq_comp, ← map_mul, mul_comm]
   obtain ⟨_, ⟨w, hw, rfl⟩, hw₀, hw_eig⟩ :=
-    exists_eigenvector_of_functional _ h_stable h_comm ev ev_ne ev_eig
+    exists_eigenvector_of_functional _ h_stable (fun s t φ _ ↦ LinearMap.ext fun z ↦
+      congrArg φ (iwahoriHeckeHom_commute (ρ := ρ) t s z)) ev ev_ne ev_eig
   have hw_ne : (w : ρ) ≠ 0 := fun h ↦ by simp_all
   refine ⟨w, hw, (hB_pos w hw_ne).ne', fun t ht z ↦ ?_⟩
   simpa [← hB.compactMean_adjoint, iwahoriHeckeHom, LinearMap.domRestrict₁₂_apply] using
@@ -641,12 +641,9 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
   have l'_eig (t : dominantTorus) (z : levelSpace ρ.ρ proIwahori) :
       l' (iwahoriHeckeHom ρ t z) = torusChar (θ ∘ σ) t * l' z := by
     simpa [l', iwahoriHeckeHom, exp_l.apply_compactMean] using exp_l t.prop z
-  have h_comm (s t : dominantTorus) (z : levelSpace ρ.ρ proIwahori) (_ : z ∈ C) :
-      iwahoriHeckeHom ρ s (iwahoriHeckeHom ρ t z) =
-        iwahoriHeckeHom ρ t (iwahoriHeckeHom ρ s z) := by
-    simp only [← mul_apply_eq_comp, ← map_mul, mul_comm]
   obtain ⟨y', hy', y'_ne, hy'_eigen⟩ :=
-    exists_eigenvector_of_functional (iwahoriHeckeHom ρ) stable h_comm l' l'_ne l'_eig
+    exists_eigenvector_of_functional (iwahoriHeckeHom ρ) stable (fun s t z _ ↦
+      iwahoriHeckeHom_commute (ρ := ρ) s t z) l' l'_ne l'_eig
   exact ⟨θ, ⟨_, hl, hwx⟩, hθτ, σ, anti, y', hy', by simpa, y'.prop,
     fun t ht ↦ congrArg Subtype.val (hy'_eigen ⟨t, ht⟩)⟩
 
