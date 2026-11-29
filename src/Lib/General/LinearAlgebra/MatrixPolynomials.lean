@@ -122,7 +122,7 @@ variable {R S n m : Type*} [CommRing R] [CommRing S] [Fintype n] [DecidableEq n]
 
 /-- For an `R`-algebra `A` with compatible star structures, the star of `q(x)` is the value at
 `star x` of the polynomial obtained from `q` by applying the star of `R` to its coefficients. -/
-lemma star_aeval {A : Type*} [StarRing R] [Ring A] [StarRing A] [Algebra R A] [StarModule R A]
+lemma star_aeval {A : Type*} [StarRing R] [Semiring A] [StarRing A] [Algebra R A] [StarModule R A]
     (x : A) (q : R[X]) : star (aeval x q) = aeval (star x) (q.map (starRingEnd R)) := by
   induction q using Polynomial.induction_on' with
   | add p q hp hq => simp [hp, hq]
