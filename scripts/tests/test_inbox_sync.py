@@ -42,9 +42,10 @@ def node(number, *, author="alice", draft=False, ref=None, home="o/r", labels=()
          reviews=(), events=(), state="OPEN", base="main"):
     """A pull request as GraphQL describes it. `home` is the repository its branch is in.
 
-    `comments` and `reviews` hold (login, minutes). `events` holds ("on" or "off", label,
-    minutes, actor) for label changes, where actor is a login or BOT, and ("ready", minutes) or
-    ("reopened", minutes) for the pull request entering review again.
+    `comments` holds (login, minutes), and `reviews` (login, minutes), optionally followed by the
+    review's text and then its state. `events` holds ("on" or "off", label, minutes, actor) for
+    label changes, where actor is a login or BOT, and ("ready", minutes) or ("reopened", minutes)
+    for the pull request entering review again.
     """
     timeline = []
     for event in events:
@@ -62,8 +63,9 @@ def node(number, *, author="alice", draft=False, ref=None, home="o/r", labels=()
         "labels": {"nodes": [{"name": name} for name in labels]},
         "comments": {"nodes": [{"createdAt": at(minutes), "author": actor(who)}
                                for who, minutes in comments]},
-        "reviews": {"nodes": [{"state": "COMMENTED", "submittedAt": at(minutes), "author": actor(who)}
-                              for who, minutes in reviews]},
+        "reviews": {"nodes": [{"state": (review[3:] or ("COMMENTED",))[0], "submittedAt": at(review[1]),
+                               "body": (review[2:] or ("",))[0], "author": actor(review[0])}
+                              for review in reviews]},
         "timelineItems": {"nodes": timeline},
     }
 
@@ -510,6 +512,233 @@ class OnePullRequest(unittest.TestCase):
         inbox.sync(gh, 1)
         inbox.sync(gh, 2)
         self.assertEqual(gh.writes, [("remove", 1)])
+
+
+NEED = inbox.NEED
+ASK = "**Review of `0123abcd4567`: needs maintainer decision**\n\n**Reasons**\n1. A judgement call."
+READY = "**Follow-up on `89ab0123cdef`: ready**\n\nThe fix is in."
+
+
+def asked(number, minutes=5, **more):
+    """A pull request a maintainer's review at `minutes` asked a decision about, and that left the
+    inbox with that review."""
+    reviews = [("maint", minutes, ASK)] + list(more.pop("reviews", ()))
+    return node(number, reviews=reviews, **more)
+
+
+def flagged(number, minutes=5, **more):
+    """As `asked`, and the workflow put `need human` on a minute after the review."""
+    events = [("on", NEED, minutes + 1, BOT)] + list(more.pop("events", ()))
+    return asked(number, minutes, labels=[NEED] + list(more.pop("labels", ())), events=events, **more)
+
+
+class Verdicts(unittest.TestCase):
+    def test_reads_the_verdict_line(self):
+        for body, said in [
+                (ASK, "needs maintainer decision"),
+                (READY, "ready"),
+                ("\n  **Review of 0123abc: ready after small fix**  \nMore.", "ready after small fix"),
+                ("**review of `0123abcd`: Needs Maintainer Decision.**", "needs maintainer decision")]:
+            with self.subTest(body=body):
+                self.assertEqual(inbox.verdict({"state": "COMMENTED", "body": body}), said)
+
+    def test_text_elsewhere_or_without_a_commit_is_no_verdict(self):
+        for body in ["Looks fine.\n**Review of `0123abcd`: needs maintainer decision**",
+                     "**Review of the proof: needs maintainer decision**",
+                     "This needs maintainer decision.", "", None]:
+            with self.subTest(body=body):
+                self.assertIsNone(inbox.verdict({"state": "COMMENTED", "body": body}))
+
+    def test_approving_and_requesting_changes_are_verdicts_without_the_line(self):
+        self.assertEqual(inbox.verdict({"state": "APPROVED", "body": ""}), "approved")
+        self.assertEqual(inbox.verdict({"state": "CHANGES_REQUESTED", "body": "Two fixes."}),
+                         "changes requested")
+        # The line wins when there is one.
+        self.assertEqual(inbox.verdict({"state": "APPROVED", "body": READY}), "ready")
+
+    def test_the_authors_own_reviews_and_bots_give_no_verdict(self):
+        found = asked(1, reviews=[("alice", 6, READY), (BOT, 7, READY)])
+        pr = inbox.pull(found, "o/r")
+        self.assertEqual([(v["login"], v["said"]) for v in pr["verdicts"]],
+                         [("maint", "needs maintainer decision")])
+
+
+class NeedHuman(unittest.TestCase):
+    def test_a_review_that_asks_for_a_decision_puts_it_on(self):
+        gh = Fake([asked(1)], roles=MAINT)
+        log = inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [("add", 1, NEED)])
+        self.assertIn("#1: labelled `need human`, because the latest verdict, maint's, asks for a "
+                      "maintainer's decision", log)
+
+    def test_the_same_review_also_takes_it_out_of_the_inbox(self):
+        gh = Fake([waiting(1, reviews=[("maint", 5, ASK)])], roles=MAINT)
+        sweep(gh)
+        self.assertEqual(gh.writes, [("remove", 1), ("add", 1, NEED)])
+
+    def test_a_verdict_by_someone_without_triage_access_or_by_the_author_does_not(self):
+        gh = Fake([asked(1), node(2, reviews=[("alice", 5, ASK)])], roles={"alice": "triage"})
+        sweep(gh)
+        self.assertNotIn(("add", 1, NEED), gh.writes)
+        self.assertNotIn(("add", 2, NEED), gh.writes)
+
+    def test_a_later_verdict_takes_it_off(self):
+        gh = Fake([flagged(1, reviews=[("maint", 20, READY)]),
+                   flagged(2, reviews=[("other", 20, "", "APPROVED")]),
+                   flagged(3, reviews=[("maint", 20, "", "CHANGES_REQUESTED")])],
+                  roles={"maint": "triage", "other": "maintain"})
+        log = sweep(gh)
+        self.assertEqual(gh.writes, [("remove", 1, NEED), ("remove", 2, NEED), ("remove", 3, NEED)])
+        self.assertIn('#1: no longer labelled `need human`, because the latest verdict, maint\'s, is "ready"',
+                      log)
+
+    def test_a_review_or_comment_without_a_verdict_leaves_it(self):
+        gh = Fake([flagged(1, reviews=[("maint", 20, "One more thought.")], comments=[("maint", 21)])],
+                  roles=MAINT)
+        sweep(gh)
+        self.assertEqual(gh.writes, [])
+
+    def test_a_later_verdict_that_asks_again_keeps_it(self):
+        gh = Fake([flagged(1, reviews=[("maint", 20, READY), ("maint", 30, ASK)])], roles=MAINT)
+        sweep(gh)
+        self.assertEqual(gh.writes, [])
+
+    def test_a_verdict_by_someone_who_lost_access_does_not_count(self):
+        gh = Fake([flagged(1, reviews=[("left", 20, READY)])], roles=MAINT)
+        sweep(gh)
+        self.assertEqual(gh.writes, [])
+
+    def test_labels_that_set_it_aside_take_it_off_while_they_are_on(self):
+        answered = ["approved", "deferred", "awaiting-author", "batch queue", "building", "batch-building"]
+        gh = Fake([flagged(i, labels=[name]) for i, name in enumerate(answered, 1)]
+                  + [asked(9, labels=["approved"])], roles=MAINT)
+        log = sweep(gh)
+        self.assertEqual(gh.writes, [("remove", i, NEED) for i in range(1, 7)])
+        self.assertIn("#1: no longer labelled `need human`, because it is labelled `approved`", log)
+
+    def test_it_comes_back_when_such_a_label_comes_off_whoever_put_it_on(self):
+        # `building` goes on at 20, the workflow takes `need human` off at 21, and `building` comes
+        # off at 40. As on the 347 labelled by hand on 29 Nov, a person may have put it on.
+        for by in (BOT, "maint"):
+            for name in ("building", "approved", "deferred", "batch queue"):
+                with self.subTest(by=by, label=name):
+                    events = [("on", NEED, 6, by), ("on", name, 20, "maint"), ("off", NEED, 21, BOT),
+                              ("off", name, 40, "maint")]
+                    gh = Fake([asked(1, events=events)], roles=MAINT)
+                    inbox.sync(gh, 1)
+                    self.assertEqual(gh.writes, [("add", 1, NEED)])
+
+    def test_entering_review_again_takes_it_off_until_the_next_verdict(self):
+        # `aa` at 20, the author's `ready` at 40: the pull request is back in the inbox.
+        for by in (BOT, "maint"):
+            with self.subTest(by=by):
+                events = [("on", NEED, 6, by), ("on", "awaiting-author", 20, BOT), ("off", NEED, 21, BOT),
+                          ("off", "awaiting-author", 40, BOT)]
+                gh = Fake([asked(1, events=events)], roles=MAINT)
+                log = inbox.sync(gh, 1)
+                self.assertEqual(gh.writes, [("add", 1)])
+                # Had the label stayed on, it would come off.
+                stayed = asked(1, labels=[NEED], events=[("on", NEED, 6, by), ("ready", 40)])
+                gh = Fake([stayed], roles=MAINT)
+                log = inbox.sync(gh, 1)
+                self.assertIn(("remove", 1, NEED), gh.writes)
+                self.assertIn("#1: no longer labelled `need human`, because it entered review again, so it "
+                              "is in the inbox", log)
+                again = asked(1, events=[("on", NEED, 6, by), ("ready", 40)], reviews=[("maint", 50, ASK)])
+                gh = Fake([again], roles=MAINT)
+                inbox.sync(gh, 1)
+                self.assertIn(("add", 1, NEED), gh.writes)
+
+    def test_a_hand_removal_outlasts_such_a_label(self):
+        events = [("on", NEED, 6, BOT), ("off", NEED, 10, "maint"), ("on", "approved", 20, "maint"),
+                  ("off", "approved", 40, "maint")]
+        gh = Fake([asked(1, events=events)], roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [])
+
+    def test_such_a_label_takes_off_one_put_on_by_hand_while_it_is_on(self):
+        gh = Fake([asked(1, labels=[NEED, "approved"], events=[("on", "approved", 3, "maint"),
+                                                               ("on", NEED, 8, "maint")])], roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [("remove", 1, NEED)])
+
+    def test_a_hand_change_wins_a_tie_with_a_verdict(self):
+        gh = Fake([asked(1, events=[("on", NEED, 6, BOT), ("off", NEED, 5, "maint")])], roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [])
+
+    def test_drafts_batches_and_closed_pull_requests_lose_it(self):
+        gh = Fake([flagged(1, draft=True), flagged(2, ref="batch/m1"), flagged(3, state="MERGED")],
+                  roles=MAINT)
+        log = sweep(gh)
+        self.assertEqual(gh.writes, [("remove", 1, NEED), ("remove", 2, NEED), ("remove", 3, NEED)])
+        self.assertIn("#3: no longer labelled `need human`, because it is closed", log)
+
+    def test_a_closed_pull_request_loses_it_in_its_own_run(self):
+        gh = Fake([flagged(1, state="CLOSED")], roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [("remove", 1, NEED)])
+
+    def test_taken_off_by_hand_it_stays_off_until_the_next_verdict(self):
+        took_off = asked(1, events=[("on", NEED, 6, BOT), ("off", NEED, 30, "maint")])
+        gh = Fake([took_off], roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [])
+        self.assertEqual(inbox.need(gh, inbox.pull(took_off, "o/r")),
+                         (None, "maint took it off by hand"))
+        again = asked(1, events=[("on", NEED, 6, BOT), ("off", NEED, 30, "maint")],
+                      reviews=[("maint", 40, ASK)])
+        gh = Fake([again], roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [("add", 1, NEED)])
+
+    def test_put_on_by_hand_it_stays_until_the_next_verdict(self):
+        put_on = node(1, labels=[NEED], events=[("on", NEED, 3, "maint")])
+        gh = Fake([put_on], roles=MAINT)
+        sweep(gh)
+        # It still goes in the inbox: putting the label on is not a response.
+        self.assertEqual(gh.writes, [("add", 1)])
+        self.assertEqual(inbox.need(gh, inbox.pull(put_on, "o/r")), (None, "maint put it on by hand"))
+        later = node(1, labels=[NEED], events=[("on", NEED, 3, "maint")], reviews=[("maint", 9, READY)])
+        gh = Fake([later], roles=MAINT)
+        sweep(gh)
+        self.assertIn(("remove", 1, NEED), gh.writes)
+
+    def test_without_any_verdict_the_label_comes_off(self):
+        gh = Fake([node(1, labels=[NEED], events=[("on", NEED, 3, BOT)])], roles=MAINT)
+        log = sweep(gh)
+        self.assertIn(("remove", 1, NEED), gh.writes)
+        self.assertIn("#1: no longer labelled `need human`, because no review gives a verdict", log)
+
+    def test_putting_it_on_or_taking_it_off_is_not_a_response_for_the_inbox(self):
+        pr = inbox.pull(waiting(1, events=[("on", NEED, 3, "maint"), ("off", NEED, 4, "maint")]), "o/r")
+        self.assertEqual(pr["responses"], [])
+        self.assertEqual(pr["marked"]["on"], False)
+
+    def test_a_verdict_that_lands_during_the_sweep_is_read_again(self):
+        gh = Fake([asked(1)], roles=MAINT)
+        gh.later[1] = asked(1, reviews=[("maint", 20, READY)])
+        sweep(gh)
+        self.assertEqual(gh.writes, [])
+
+    def test_closed_pull_requests_that_kept_it_lose_it(self):
+        gh = Fake([flagged(1, state="CLOSED"), flagged(2)], roles=MAINT)
+        log = sweep(gh)
+        self.assertEqual(gh.writes, [("remove", 1, NEED)])
+        self.assertIn("1 open pull requests are labelled `need human`", log)
+
+    def test_changes_count_towards_the_limit_of_a_sweep(self):
+        gh = Fake([asked(i, labels=[]) for i in range(1, 6)], roles=MAINT)
+        with mock.patch.object(inbox, "CHANGES", 2):
+            log = sweep(gh)
+        self.assertEqual(gh.writes, [("add", 1, NEED), ("add", 2, NEED)])
+        self.assertIn("3 more pull requests need their labels changed: the next sweep carries on", log)
+
+    def test_the_label_is_looked_up_before_it_is_first_put_on(self):
+        gh = Fake([asked(1)], roles=MAINT, label=False)
+        with self.assertRaises(inbox.Refused):
+            inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [])
 
 
 class Failures(unittest.TestCase):
