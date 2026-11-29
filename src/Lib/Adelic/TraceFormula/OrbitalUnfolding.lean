@@ -235,11 +235,11 @@ lemma inner_kernel_form {K : Subgroup (Gf E n)} [hK : IsLevel K] (he : IsCuspKer
     _ = volume.real (K : Set (Gf E n)) * v.val.val g := by
         rw [v.val.property.realConv_eq he.integrable, hχ, mul_comm]
 
-/-- The kernel for the characteristic function of the level: if `e` is a cusp kernel of order
-`B ≥ 13 n ^ 3`, `K` a level and `b` an orthonormal basis of the forms of type `e` and level `K`,
-then `∑_γ (e ⊗ 1_K)(g⁻¹ γ g') = vol K ∑_i b_i(g) conj(b_i(g'))`. -/
+/-- The kernel for the characteristic function of the level: if `e` is a cusp kernel, `K` a level
+and `b` an orthonormal basis of the forms of type `e` and level `K`, then
+`∑_γ (e ⊗ 1_K)(g⁻¹ γ g') = vol K ∑_i b_i(g) conj(b_i(g'))`. -/
 theorem tsum_kernel_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n]
-    (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
+    (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℂ (levelSpace (V.formRep e) K)) (g g' : G E s) :
     ∑' γ : V.Γ, e (g⁻¹ * γ * g').1 * Set.indicator K 1 (g⁻¹ * γ * g').2 =
       volume.real (K : Set (Gf E n)) *
@@ -247,7 +247,7 @@ theorem tsum_kernel_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n]
   -- The conjugate of the left side is a form `F` in `g'`; expand it in the basis.
   obtain ⟨F, hF⟩ : ∃ F : levelSpace (V.formRep e) K, ∀ g' : G E s, starRingEnd ℂ (F.val.val g') =
       ∑' γ : V.Γ, e (g⁻¹ * γ * g').1 * Set.indicator K 1 (g⁻¹ * γ * g').2 :=
-    V.exists_kernel_form (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) he g⁻¹ K
+    V.exists_kernel_form he g⁻¹ K
   let ev : levelSpace (V.formRep e) K →ₗ[ℂ] ℂ :=
     { toFun v := v.val.val g', map_add' _ _ := rfl, map_smul' _ _ := rfl }
   have h_expand : ev F = ∑ i : ι, ⟪b i, F⟫_ℂ * ev (b i) := by
@@ -271,7 +271,8 @@ theorem partialKernel_convIndicator_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel
         ((V.formRep e).asAlgebraHom a (b i)).val g * starRingEnd ℂ ((b i : V.Form e).val g') := by
   classical
   -- Both sides are linear in `a`, and for a group element `h` this is the case of `1_K` at `g h`.
-  let kernel := V.partialKernelLinear hB he.decay .univ g g'
+  let kernel :=
+    V.partialKernelLinear (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) he.decay .univ g g'
   change kernel (convIndicator hK.isOpen hK.isCompact a) = _
   have h_add (y y' : V.Form e) : (y + y').val g = y.val g + y'.val g := rfl
   have h_smul (c : ℂ) (y : V.Form e) : (c • y).val g = c * y.val g := rfl
@@ -279,7 +280,7 @@ theorem partialKernel_convIndicator_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel
   | of h =>
     change V.partialKernel e (convIndicator hK.isOpen hK.isCompact _) .univ g g' = _
     simp only [MonoidAlgebra.of_apply, Representation.asAlgebraHom_single_one, formRep_apply]
-    rw [← V.tsum_kernel_eq_sum hB he b (g * (1, h)) g']
+    rw [← V.tsum_kernel_eq_sum he b (g * (1, h)) g']
     let i : U V.J ≃ V.Γ := (MonoidHom.ofInjective V.ratEmbed_injective).toEquiv
     have hi (γ : U V.J) : (i γ : G E s) = V.ratEmbed γ := rfl
     rw [← i.tsum_eq]
@@ -419,8 +420,8 @@ lemma abs_log_norm_mul_sub_le {Q : Matrix n n ℂ} (hQ : Q ≠ 0) (w : InfiniteP
   let N (z : GInf E s) : ℝ := ‖Q * (z w : Matrix n n ℂ)‖
   have N_pos (z : GInf E s) : 0 < N z :=
     norm_pos_iff.2 ((z w).val.isUnit.mul_left_eq_zero.ne.2 hQ)
-  refine abs_log_sub_le_of_mul_le N_pos (C := fun z : GInf E s ↦ ‖(z w : Matrix n n ℂ)‖) ?_
-    (fun z ↦ U.norm_inv (z w)) a b
+  refine (abs_log_sub_le_of_mul_le N_pos (C := fun z : GInf E s ↦ ‖(z w : Matrix n n ℂ)‖) ?_
+    (fun z ↦ U.norm_inv (z w)) a b).trans (Real.log_le_self (norm_nonneg _))
   intro x y
   simpa [N, mul_assoc] using norm_mul_le (Q * (x w).val.val) (y w).val.val
 

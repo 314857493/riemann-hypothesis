@@ -474,7 +474,7 @@ lemma isStep_stepField [HasPrimitiveRoot5040 E] {p : ℕ} (hp : Nat.Prime p) (h�
       intro h_one
       refine hχ_sym_ne (Subtype.ext (funext fun g ↦ ?_))
       have hg_ker : g ∈ (toHom (symmetrize χ)).ker := (index_eq_one.mp h_one).ge (mem_top g)
-      exact ofAdd_eq_one.mp (MonoidHom.mem_ker.mp hg_ker)
+      exact (QZChar.mem_ker_iff_val_eq_zero (symmetrize χ) g).mp hg_ker
     rw [finrank_fixedFieldOf, (hp.dvd_iff_eq h_ne_one).mp h_dvd]
   -- The trace on integers is onto, since the places above `p` are unramified.
   have h_trace : (intTrace (𝓞 E) (𝓞 (stepField χ))).range = ⊤ :=
@@ -633,6 +633,29 @@ lemma New.WeilData.log_valuation_j_of_star_eq {E : Type} [Field E] [CMType E] [W
     simpa [j_ne_zero, log_mul, hα, hα_ne] using h_log
   linarith
 
+/-- Let `L / E` be an extension of CM fields with compatible CM types, where `E` carries Weil data,
+and let the finite place `u` of `L` be fixed by complex conjugation and not divide the relative
+different ideal of `𝓞 L` over `𝓞 E`. Then the log of the valuation of `j` at `u` minus the
+multiplicity of `u` in the different of `L` is even: by the tower formula for differents it is the
+ramification index times the same difference at the place `w` below `u`, which is `-2` times the
+log of the valuation of `α` at `w` (`New.WeilData.log_valuation_j_of_star_eq`). -/
+lemma New.WeilData.two_dvd_log_valuation_j_sub_multiplicity {E L : Type} [Field E] [CMType E]
+    [Field L] [Algebra E L] [CMTypeOver E L] [WeilData E] (u : FinPlace L) (hu_fix : star u = u)
+    (hu : ¬u.asIdeal ∣ differentIdeal (𝓞 E) (𝓞 L)) :
+    2 ∣ (u.valuation L (algebraMap E L j)).log -
+      multiplicity u.asIdeal (differentIdeal ℤ (𝓞 L)) := by
+  let w : FinPlace E := u.below E
+  have hw_fix : star w = w := by rw [← below_star, hu_fix]
+  have hj : (w.valuation E j).log =
+      multiplicity w.asIdeal (differentIdeal ℤ (𝓞 E)) - 2 * (v (α.val w)).log :=
+    WeilData.log_valuation_j_of_star_eq w hw_fix
+  have h_tower := TauCeti.multiplicity_differentIdeal_tower ℤ w u
+  rw [multiplicity_eq_zero_of_not_dvd hu, zero_add] at h_tower
+  refine ⟨-(u.asIdeal.ramificationIdx (𝓞 E) * (v (α.val w)).log), ?_⟩
+  rw [h_tower, ← w.valuation_liesOver L, log_pow, hj]
+  push_cast
+  ring
+
 /-- Let `L / E` be an extension of CM fields with compatible CM types, where `E` carries Weil data
 and `L` contains a primitive 5040th root of unity. Weil data consist of such a root of unity, an
 element `ȷ = −ȷ̄` with `Im τȷ > 0` and `(1 − ȷ⁻¹)/2` integral, a finite idele making the integers
@@ -661,17 +684,8 @@ lemma New.nonempty_weilData_of_not_dvd_differentIdeal {E L : Type} [Field E] [CM
       simpa [← map_star_CM] using valuation_star u (algebraMap E L j)
     rw [hs_ord, hs_ord, hj, multiplicity_star_differentIdeal u]
   have hs_even (u : FinPlace L) (hu_fix : star u = u) : 2 ∣ (v (s.val u)).log := by
-    let w : FinPlace E := u.below E
-    have hw_fix : star w = w := by rw [← below_star, hu_fix]
-    have hj : (w.valuation E j).log =
-        multiplicity w.asIdeal (differentIdeal ℤ (𝓞 E)) - 2 * (v (α.val w)).log :=
-      WeilData.log_valuation_j_of_star_eq w hw_fix
-    have h_tower := TauCeti.multiplicity_differentIdeal_tower ℤ w u
-    rw [multiplicity_eq_zero_of_not_dvd (h_unram u hu_fix), zero_add] at h_tower
-    refine ⟨-(u.asIdeal.ramificationIdx (𝓞 E) * (v (α.val w)).log), ?_⟩
-    rw [hs_ord, h_tower, ← w.valuation_liesOver L, log_pow, hj]
-    push_cast
-    ring
+    rw [hs_ord]
+    exact WeilData.two_dvd_log_valuation_j_sub_multiplicity u hu_fix (h_unram u hu_fix)
   -- an auxiliary order decides which of `u`, `star u` gets the larger half
   obtain ⟨h_linearOrder, -⟩ : ∃ _ : LinearOrder (FinPlace L), WellFoundedLT (FinPlace L) :=
     exists_wellFoundedLT (FinPlace L)
@@ -836,6 +850,25 @@ private lemma New.GaloisRep.exists_isGrunwaldChar {E : Type} [Field E] [Embedded
     · rw [ideleAt_locIdele_of_ne hwu, map_one]
   exact ⟨ν, hν, hν_w, h_sym_w, hν_unit⟩
 
+/-- Let the Galois character `ν` of `E` have the local behaviour of
+`New.GaloisRep.IsGrunwaldChar`, and let the place `B` of `Ω` lie above a finite place `u` of `E`
+that is fixed by complex conjugation or lies above `p`. Then `symmetrize ν` is unramified at `B`:
+it kills the inertia group. The set of these places `u` is stable under `star`, and `ν` kills the
+local units at `u` and at `star u`. -/
+private lemma New.GaloisRep.IsGrunwaldChar.inertiaGroup_le_ker_symmetrize {E : Type} [Field E]
+    [EmbeddedNumberField E] [CMType E] {w : FinPlace E} {χ : (LocField w)ˣ →* Multiplicative QZ}
+    {p : ℕ} {ν : QZChar Gal(Ω/E)} (hν : IsGrunwaldChar w χ p ν) {B : ClosurePlace}
+    {u : FinPlace E} (hB : IsPlaceOver B u) (hu : star u = u ∨ (p : 𝓞 E) ∈ u.asIdeal) :
+    inertiaGroup Gal(Ω/E) B ≤ ker (symmetrize ν) := by
+  have hu_star : star (star u) = star u ∨ (p : 𝓞 E) ∈ (star u).asIdeal :=
+    hu.imp (fun h_fixed ↦ by rw [h_fixed, h_fixed]) fun h_above ↦ by simpa using h_above
+  refine (hB.artinAt_units_trivial_iff_inertiaGroup_le (symmetrize ν)).mp fun x hx ↦ ?_
+  have hx_star : v (x.map (conjLoc (rfl : star u = star u)).toMonoidHom).val = 1 := by
+    simpa using hx
+  rw [← artinMap_locIdele, abelianLift_symmetrize, star_locIdele,
+    hν.abelianLift_artinMap_locIdele u x hu hx,
+    hν.abelianLift_artinMap_locIdele (star u) _ hu_star hx_star, one_mul]
+
 /-- Grunwald's theorem for CM extensions of prime degree. Let `E` be a CM field with Weil data. Let
 `w` be a split finite place of `E` (one that differs from its conjugate) lying below the place `A`
 of `Ω`. Let `χ ≠ 1` be a character of `E_wˣ` that is killed by the prime `p` and kills the
@@ -858,15 +891,8 @@ lemma New.GaloisRep.exists_isStepOfLocalChar {E : Type} [Field E] [EmbeddedNumbe
   -- hence `symmetrize ν` is unramified at these places, a set that is stable under `star`
   have h_unram {B : ClosurePlace} {u : FinPlace E} (hB : IsPlaceOver B u)
       (hu : star u = u ∨ (p : 𝓞 E) ∈ u.asIdeal) :
-      inertiaGroup Gal(Ω/E) B ≤ ker (symmetrize ν) := by
-    have hu_star : star (star u) = star u ∨ (p : 𝓞 E) ∈ (star u).asIdeal :=
-      hu.imp (fun h_fixed ↦ by rw [h_fixed, h_fixed]) fun h_above ↦ by simpa using h_above
-    refine (hB.artinAt_units_trivial_iff_inertiaGroup_le (symmetrize ν)).mp fun x hx ↦ ?_
-    have hx_star : v (x.map (conjLoc (rfl : star u = star u)).toMonoidHom).val = 1 := by
-      simpa using hx
-    rw [← artinMap_locIdele, abelianLift_symmetrize, star_locIdele,
-      hν.abelianLift_artinMap_locIdele u x hu hx,
-      hν.abelianLift_artinMap_locIdele (star u) _ hu_star hx_star, one_mul]
+      inertiaGroup Gal(Ω/E) B ≤ ker (symmetrize ν) :=
+    hν.inertiaGroup_le_ker_symmetrize hB hu
   -- some `g₀` in the decomposition group of `A` has `symmetrize ν g₀ = χ x₀ ≠ 1`
   obtain ⟨x₀, hx₀⟩ : ∃ x₀ : (LocField w)ˣ, χ x₀ ≠ 1 := DFunLike.ne_iff.mp hχ_ne
   obtain ⟨g₀, hg₀, hg₀_eq⟩ : ∃ g₀ ∈ decompGroup Gal(Ω/E) A, toHom (symmetrize ν) g₀ = χ x₀ :=

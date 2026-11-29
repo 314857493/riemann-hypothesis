@@ -3,9 +3,11 @@ module
 public import TauCeti.AlgebraicGeometry.RationalPoint.Image
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.Topology.DiscreteSubset
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.Geometry.DenseComplexPoints
@@ -137,13 +139,6 @@ lemma AddObj.property_of_isOpenImmersion {k : Type} {X : Scheme} [Field k] [IsAl
   change P ((i ≫ (translation z).left) ≫ (Over.mk s).hom)
   rwa [Category.assoc, (translation z).w]
 
-/-- A standard smooth ring map is standard smooth of some relative dimension. -/
-lemma exists_isStandardSmoothOfRelativeDimension {R T : Type} [CommRing R] [CommRing T]
-    {φ : R →+* T} (hφ : φ.IsStandardSmooth) : ∃ n : ℕ, φ.IsStandardSmoothOfRelativeDimension n := by
-  algebraize [φ]
-  obtain ⟨ι, σ, hσ, hι, ⟨P⟩⟩ := hφ
-  exact ⟨P.dimension, ι, σ, hσ, hι, P, rfl⟩
-
 /-- Let `f : X ⟶ S` map the affine open `V` into the affine open `U`. If the ring map
 `Γ(S, U) ⟶ Γ(X, V)` is standard smooth of relative dimension `n`, then `Spec Γ(X, V) ⟶ S` is smooth
 of relative dimension `n`. -/
@@ -170,8 +165,8 @@ lemma AddObj.smoothOfRelativeDimension_of_fibres {S : Scheme} {κ : Type} {g : �
   -- dimension `n`; by `property_of_isOpenImmersion` the whole fibre has dimension `n`, and `n = g`
   -- by `h_dim`.
   refine ⟨fun x ↦ ?_⟩
-  obtain ⟨U, hU, V, hV, hxV, hVU, h_std⟩ := Smooth.exists_isStandardSmooth A.hom x
-  obtain ⟨n, hn⟩ := exists_isStandardSmoothOfRelativeDimension h_std
+  obtain ⟨n, U, hU, V, hV, hxV, hVU, hn⟩ :=
+    A.hom.exists_isStandardSmoothOfRelativeDimension_of_smooth x
   let c : Spec (.of ℂ) := IsLocalRing.closedPoint ℂ
   obtain ⟨i, hi⟩ : ∃ i : κ, (y i).left c ∈ V := hy.exists_mem_open V.isOpen ⟨x, hxV⟩
   suffices h_fibre : SmoothOfRelativeDimension n (snd A.hom (η i)) by
@@ -331,9 +326,9 @@ lemma Variety.isReduced_pullback_of_flat {X Y T : Scheme} (f : X ⟶ T) (g : Y �
 /-- The points of a finite set `C` that lie near `s` specialise to `s`. -/
 lemma eventually_specializes_of_finite {T : Type*} [TopologicalSpace T] {C : Set T}
     (hC : C.Finite) (s : T) : ∀ᶠ t in nhds s, t ∈ C → t ⤳ s := by
-  suffices h : ∀ᶠ t in nhds s, ∀ c ∈ C, t = c → c ⤳ s from h.mono fun t ht htC ↦ ht t htC rfl
-  refine hC.eventually_all.2 fun c _ ↦ eventually_imp_distrib_right.2 fun h_freq ↦ ?_
-  exact specializes_iff_mem_closure.2 h_freq.mem_closure
+  have h_disjoint : Disjoint (nhdsWithin s C) cofinite :=
+    disjoint_cofinite_right.mpr ⟨C, self_mem_nhdsWithin, hC⟩
+  exact eventually_nhdsWithin_iff.mp h_disjoint.eventually_nhdsWithin_specializes
 
 /-- Let `S` and `A` be reduced, `z : A ⟶ S`, `s` a point of `S`, and `x w` complex points of `A`
 with dense images and with finitely many composites `x w ≫ z`. Consider the pairs of an index `w`
@@ -367,9 +362,8 @@ lemma isSeparatingFamily_stalk {S : Scheme} {W : Type} {A : Scheme} {z : A ⟶ S
   have hw_spec : (x w ≫ z) c ⤳ s := hw ⟨w, rfl⟩
   let ψ : S.presheaf.stalk s ⟶ .of ℂ :=
     S.presheaf.stalkSpecializes hw_spec ≫ stalkClosedPointTo (x w ≫ z)
-  have hψ : Spec.map ψ ≫ S.fromSpecStalk s = x w ≫ z := by
-    rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk]
-    exact Spec_stalkClosedPointTo_fromSpecStalk _
+  have hψ : Spec.map ψ ≫ S.fromSpecStalk s = x w ≫ z :=
+    comp_fromSpecStalk_of_specializes (x w ≫ z) hw_spec
   exact ⟨pullback.lift (x w) (Spec.map ψ) hψ.symm c, ⟨⟨w, ψ, hψ⟩, rfl⟩,
     by rw [← Hom.comp_apply, pullback.lift_fst]⟩
 

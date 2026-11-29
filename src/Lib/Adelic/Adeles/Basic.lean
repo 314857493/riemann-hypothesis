@@ -191,6 +191,7 @@ def singleAdele : LocField w →ₙ+* 𝔸f E where
 
 @[simp] lemma singleAdele_same (x : LocField w) : singleAdele w x w = x := dite_eq_left rfl
 
+/-- Evaluating a single-place finite adele at a distinct place gives zero. -/
 @[simp]
 lemma singleAdele_of_ne {v w : FinPlace E} (hv : v ≠ w) (x : LocField w) : singleAdele w x v = 0 :=
   dite_eq_right hv
@@ -203,6 +204,14 @@ def Ô : Subring (𝔸f E) := (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubr
 /-- A finite adele x is integral if and only if each of its components has valuation at most 1. -/
 lemma mem_Ô {x : 𝔸f E} : x ∈ Ô E ↔ ∀ w : HeightOneSpectrum (𝓞 E), v (x w) ≤ 1 :=
   FiniteAdeleRing.mem_integralAdeles.trans (forall_congr' fun _ ↦ mem_adicCompletionIntegers ..)
+
+/-- A finite adele multiplied by an adele supported at `w` is integral exactly when its
+component at `w` is integral. -/
+lemma mul_singleAdele_mem_Ô (z : 𝔸f E) (x : LocField w) :
+    z * singleAdele w x ∈ Ô E ↔ v (x * z w) ≤ 1 := by
+  rw [mem_Ô, ← and_forall_ne w]
+  -- `map_mul` would split `v (x * z w)`, so it is left out.
+  simp +contextual [mul_comm x, -map_mul]
 
 /-- Reduction modulo w: the ring homomorphism from the integral finite adeles to the residue
 field at w. -/
@@ -246,16 +255,19 @@ lemma v_algebraMap_eq_valuation {w : FinPlace K} (x : K) :
     v (algebraMap K (LocField w) x) = w.valuation K x :=
   valued_coe ..
 
+/-- An element of the completion lies in `LocInt w` if and only if its valuation is at most `1`. -/
 lemma mem_LocInt {w : FinPlace K} {x : adicCompletion K w} : x ∈ LocInt w ↔ v x ≤ 1 := .rfl
 
 /-- On the ring of integers of K, the valuation of the completion at w is the w-adic valuation. -/
 lemma v_algebraMap_eq_intValuation : v (algebraMap K (LocField w) x) = w.intValuation x := by
   simp [valuation_of_algebraMap]
 
+/-- If an integer `x` of `K` does not lie in `w.asIdeal`, its completion valuation at `w` is `1`. -/
 lemma v_algebraMap_eq_one {w : FinPlace K} {x : 𝓞 K} (hx : x ∉ w.asIdeal) :
     v (algebraMap K (LocField w) x) = 1 :=
   (v_algebraMap_eq_intValuation x).trans (intValuation_eq_one_iff.2 hx)
 
+/-- The valuation on the completion `LocField w` is continuous. -/
 @[local fun_prop] lemma continuous_v {w : FinPlace K} : Continuous (v : LocField w → ℤᵐ⁰) :=
   continuous_valuation_of_surjective (w.valuedAdicCompletion_surjective K)
 
@@ -572,10 +584,8 @@ lemma algebraMap_ResField_surjective : Function.Surjective (algebraMap (𝓞 E) 
 
 /-- The residue field at w has `w.q` elements, the absolute norm of w. -/
 lemma card_ResField : Nat.card (ResField w) = w.q := by
-  have h_ker : w.asIdeal = RingHom.ker (algebraMap (𝓞 E) (ResField w)) := Ideal.ext (by simp)
-  rw [FinPlace.q, Ideal.absNorm_eq_natCard, h_ker]
-  exact (card_congr
-    (RingHom.quotientKerEquivOfSurjective (algebraMap_ResField_surjective w)).toEquiv).symm
+  rw [FinPlace.q, Ideal.absNorm_eq_natCard]
+  exact (Nat.card_congr (w.residueFieldEquivAdicCompletionIntegers (K := E)).toEquiv).symm
 
 /-- The residue field at a finite place is finite. -/
 instance instFiniteResField : Finite (ResField w) :=
