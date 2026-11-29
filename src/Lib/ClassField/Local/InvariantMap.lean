@@ -79,7 +79,8 @@ lemma mem_zmultiples_of_index_prime [V.Normal] {β x : (unitsModule Γ).H2} (h_p
   obtain ⟨y, rfl⟩ := ((cyclicClass_spec ψ).1 β).mp hβ
   obtain ⟨z, rfl⟩ := ((cyclicClass_spec ψ).1 x).mp hx
   -- The symbol map kills the group `N` of norms.
-  let N : Subgroup kˣ := map (Units.map (Algebra.norm k : fixedFieldOf (ker ψ) →* k)) ⊤
+  let N : Subgroup kˣ :=
+    Subgroup.map (Units.map (Algebra.norm k : fixedFieldOf (QZChar.ker ψ) →* k)) ⊤
   let f : kˣ ⧸ N →* Multiplicative (unitsModule Γ).H2 :=
     lift N ((cyclicClass unitsRep ψ).comp (ofBase Γ Ω)).toMultiplicativeRight fun _ ⟨b, _, hb⟩ ↦
       (cyclicClass_eq_zero_iff_norm _).mpr ⟨b, hb⟩
@@ -89,7 +90,7 @@ lemma mem_zmultiples_of_index_prime [V.Normal] {β x : (unitsModule Γ).H2} (h_p
     have : NeZero l := ⟨h_prime.ne_zero⟩
     obtain ⟨qk_ne, qk_eq⟩ := cokerKerIndex_local_units L l (topEquiv (G := kˣ)).toAdditive
     have qK_eq := (cokerKerIndex_local_units h_ext.isLocalGalois l
-      (topEquiv (G := (fixedFieldOf (ker ψ))ˣ)).toAdditive).2
+      (topEquiv (G := (fixedFieldOf (QZChar.ker ψ))ˣ)).toAdditive).2
     rw [h_ext.card_quotient, Nat.cast_pow] at qK_eq
     have tate := tate_index_formula_norm l (finrank_fixedFieldOf (QZChar.ker ψ)) ⊤ ⊤
       (comap_top _).symm (fun _ _ _ ↦ mem_top _) (fun _ _ ↦ ⟨1, mem_top _⟩) qk_ne
@@ -154,7 +155,7 @@ norm is a sum of `[Γ : ker χ]` equal integers. -/
 private lemma index_ker_dvd_of_cyclicClass_eq_zero {χ : QZChar Γ}
     (hχ : inertiaGroup Γ A ≤ QZChar.ker χ) (w : (unitsModule Γ).H0) (n : ℤ)
     (hn : ordRat k A w.val = n) (h : cyclicClass _ χ w = 0) :
-    ↑(ker χ).index ∣ n := by
+    ↑(QZChar.ker χ).index ∣ n := by
   obtain ⟨y, hy⟩ := ((cyclicClass_spec χ).right w).mp h
   -- `y` is fixed by inertia, so its order is an integer.
   obtain ⟨j, hj⟩ : ∃ j : ℤ, ordRat k A y.val = j :=
@@ -188,13 +189,14 @@ lemma exists_isClassOfInvariant :
     (injective_iff_map_eq_zero _).mpr fun r h ↦ ?_, fun χ hχ φ hφ w n hn ↦ ?_⟩
   · -- If `(c r, π) = 0`, the kernel of `c r` has index one, so `r = c r φ₀ = 0`.
     obtain ⟨hc_inertia, hc_frob⟩ := unramifiedCharOfFrobValue_spec hφ₀ r
-    have h_index : (ker (c r)).index ∣ 1 :=
+    have h_index : (QZChar.ker (c r)).index ∣ 1 :=
       Int.ofNat_dvd.mp (index_ker_dvd_of_cyclicClass_eq_zero hc_inertia π 1 hπ h)
-    have h_frob : φ₀ ∈ ker (c r) := (index_eq_one.mp (Nat.dvd_one.mp h_index)).ge (mem_top φ₀)
+    have h_frob : φ₀ ∈ QZChar.ker (c r) :=
+      (index_eq_one.mp (Nat.dvd_one.mp h_index)).ge (mem_top φ₀)
     exact hc_frob.symm.trans h_frob
   -- All classes `(χ, w)` are split by `ker χ`, and `(χ, π)` generates the split classes.
   have h_split (w : (unitsModule Γ).H0) :
-      (unitsModule Γ).resH2 (ker χ) (cyclicClass _ χ w) = 0 := by
+      (unitsModule Γ).resH2 (QZChar.ker χ) (cyclicClass _ χ w) = 0 := by
     obtain ⟨y, rfl⟩ := (ofBase_bijective Γ).surjective w
     exact ((cyclicClass_spec χ).left _).mpr ⟨y.toMul, rfl⟩
   obtain ⟨j, hj⟩ : ∃ j : ℤ, j • cyclicClass _ χ π = cyclicClass _ χ w :=
@@ -210,7 +212,7 @@ lemma exists_isClassOfInvariant :
       zsmul_eq_mul, mul_one, Int.cast_sub]
   have h_class_diff : cyclicClass _ χ (j • π - w) = 0 := by
     rw [map_sub, map_zsmul, hj, sub_self]
-  obtain ⟨i, hi⟩ : ↑(ker χ).index ∣ j - n :=
+  obtain ⟨i, hi⟩ : ↑(QZChar.ker χ).index ∣ j - n :=
     index_ker_dvd_of_cyclicClass_eq_zero hχ (j • π - w) _ h_ord_diff h_class_diff
   have χ_eq : c (χ.val φ) = χ := unramifiedCharOfFrobValue_eq hφ₀ hφ hχ
   rw [← hj]
