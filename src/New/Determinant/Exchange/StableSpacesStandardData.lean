@@ -106,8 +106,9 @@ lemma exists_pow_smul_add_eq (hΨ : IsLocallyConstant Ψ) (hΦΨ : AreMatched V.
     isLocallyConstant_curry hΨ_mem (· + ·) (-· + ·) neg_add_cancel_left
   have h_maps : ∀ᶠ c : ℕ in .atTop, Set.MapsTo (V.ϖ.val ^ c • ContinuousMap.id (Matrix n b F))
       (SetLike.coe V.O).matrix {t | (fun y ↦ Ψ (t + y)) = Ψ} :=
-    (V.isTopologicallyNilpotent_ϖ.smul_const (.id _)).eventually <| ContinuousMap.eventually_mapsTo
-      isCompact_O.matrix (h_translate.isOpen_fiber Ψ) (by simp_intro _ _)
+    (V.isTopologicallyNilpotent_ϖ.smul_const (ContinuousMap.id _)).eventually <|
+      ContinuousMap.eventually_mapsTo isCompact_O.matrix (h_translate.isOpen_fiber Ψ)
+        (by simp_intro _ _)
   exact h_maps.exists.imp fun c hc t ht ↦ congrFun (hc ht)
 
 /-- Let χ be tame (χ⁻¹ on the units of O is a primitive character of the finite ring O/ϖO), let Φ be
