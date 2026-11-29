@@ -308,11 +308,8 @@ lemma Size.mem_vecsOfSize_of_congrBelow_heisenbergElem {S : Size T} {u : Aˣ}
   set ω : 𝔰.BesselIndex → A := inclMatrix A Subtype.val *ᵥ t.1 with hω
   have hω_low (k : 𝔰.BesselIndex) (hk : floorOf k ≤ a) : ω k = 0 := by
     simp [hω, inclMatrix_val_mulVec, hk.not_gt]
-  have h_column : ((heisenbergElem (T := T) a t).val.val - 1) *ᵥ Pi.single (eStar a) 1 =
-      ω + (t.2.val - element * star ω ⬝ᵥ T.splitGram *ᵥ ω) • Pi.single (inl a) 1 := by
-    rw [sub_mulVec, one_mulVec, heisenbergElem_mulVec, ← hω]
-    simp [splitGram_col, hω_low, add_assoc]
-  rw [h_column] at h_congr
+  rw [sub_mulVec, one_mulVec, heisenbergElem_mulVec_single_eStar, ← hω, add_assoc,
+    add_sub_cancel_left] at h_congr
   have h_inl : v (inl a) = t.2.val - element * star ω ⬝ᵥ T.splitGram *ᵥ ω := by
     simp [h_congr (inl a) le_rfl, hω_low]
   refine ⟨fun k ↦ ?_, by simpa [h_inl] using h_short (inl a)⟩
