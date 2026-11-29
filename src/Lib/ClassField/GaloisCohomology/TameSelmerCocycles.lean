@@ -216,8 +216,9 @@ lemma length_localCocycles_le (hB : ∀ b : B, ℓ ^ M • b = 0) (hA : IsPlaceO
   have h_fixed : ∀ x ∈ Z₀, evalFrob x ∈ ker ((ρ γ - 1) • 1 : End O (n → B)) := by
     rintro _ ⟨⟨y, hy, rfl⟩, h_tame : y hA.tameGenerator = 0⟩
     obtain ⟨h_cocycle, -, -, -⟩ := mem_selmerModule_iff.1 hy
-    have h_conj_mem : φ⁻¹ * (γ * φ) ∈ inertiaGroup Gal(Ω/E) A :=
-      .inv_mul_mem_inertiaGroup (by simpa) (γ.property.mul_iff.2 hφ : IsFrob A (1 * P.q) (γ * φ))
+    have h_conj_mem : φ⁻¹ * (γ * φ) ∈ inertiaGroup Gal(Ω/E) A := by
+      simpa only [inv_inv, mul_assoc] using
+        conj_mem_inertiaGroup_of_mem_decompGroup (inv_mem hφ.1) γ.property
     have h_fix : ρ γ • y φ = y φ := by
       simpa [h_cocycle γ, h_unram hy h_tame _ h_conj_mem, h_unram hy h_tame γ γ.property]
         using h_cocycle φ (φ⁻¹ * (γ * φ))
