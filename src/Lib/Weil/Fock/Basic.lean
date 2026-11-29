@@ -179,21 +179,16 @@ namespace New.Fock
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} (u : USign ε)
 
+@[simp]
 lemma posProj_mul_posProj : posProj ε * posProj ε = posProj ε := by
   simp [posProj]
 
 omit [Fintype ι] in
+@[simp]
 lemma conjTranspose_posProj : (posProj ε)ᴴ = posProj ε := by
   simp [posProj]
 
-/-- The projection P₊ is idempotent and Hermitian, and the matrix of signs is Hermitian: the three
-facts `posProj_mul_posProj`, `conjTranspose_posProj` and `conjTranspose_signMatrix` together. -/
-@[simp]
-lemma posProj_mul_self :
-    posProj ε * posProj ε = posProj ε ∧
-    (posProj ε)ᴴ = posProj ε ∧
-    (signMatrix ε)ᴴ = signMatrix ε :=
-  ⟨posProj_mul_posProj, conjTranspose_posProj, conjTranspose_signMatrix⟩
+attribute [simp] conjTranspose_signMatrix
 
 omit [Fintype ι] in
 theorem signMatrix_eq_posProj_sub : signMatrix ε = posProj ε - (1 - posProj ε) := by
@@ -616,7 +611,7 @@ lemma differentiableAt_integral_smul_realHeisenbergOp (ε : ι → ℤˣ) {E : T
         (Real.exp (2 * k * ‖(1 / 2 : ℝ) • x‖) * ‖realVac ((1 / 2 : ℝ) • x)‖))
       (normalizedVolume ι) :=
     ((integrable_exp_mul_realVac (2 * k)).comp_smul one_half_pos.ne').const_mul _
-  refine (eventually_differentiableAt_integral h_major_int (by fun_prop) ?_).self_of_nhds
+  refine (analyticAt_integral h_major_int (by fun_prop) ?_).differentiableAt
   filter_upwards [h_small_near_a] with z hz_small x
   refine ⟨by fun_prop, ?_⟩
   -- Scale `(1, x)` into the unit ball; both terms of `hz_small` are homogeneous of degree two.

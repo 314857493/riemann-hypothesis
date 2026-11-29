@@ -5,7 +5,8 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | file | declaration | Mathlib declaration | Mathlib file |
 |---|---|---|---|
 | `src/Lib/Adelic/Adeles/Basic.lean` | `DenseRange.eq` | `DenseRange.equalizer` | `Mathlib/Topology/DenseEmbedding.lean` |
-| `src/Lib/Adelic/Adeles/IdeleModulus.lean` | `New.adeleNorm_algebraMap` | `Subalgebra.LinearDisjoint.norm_algebraMap`, `Subalgebra.LinearDisjoint.leftMulMatrix_basisOfBasisRight_algebraMap` | `Mathlib/RingTheory/LinearDisjoint.lean` |
+| `src/Lib/Adelic/Adeles/IdeleModulus.lean` | `New.adeleBasis_repr_algebraMap` | `Subalgebra.LinearDisjoint.algebraMap_basisOfBasisRight_repr_apply` (statement) | `Mathlib/RingTheory/LinearDisjoint.lean` |
+| `src/Lib/Adelic/Adeles/IdeleModulus.lean` | `New.adeleNorm_algebraMap` | `Subalgebra.LinearDisjoint.norm_algebraMap` (statement) | `Mathlib/RingTheory/LinearDisjoint.lean` |
 | `src/Lib/Adelic/Adeles/StrongApproximation.lean` | `New.one_le_prod_norm_Φ` | `NumberField.InfinitePlace.one_le_of_lt_one` | `Mathlib/NumberTheory/NumberField/InfinitePlace/Basic.lean` |
 | `src/Lib/Adelic/Hecke/Basic.lean` | `New.levelSpace` | `Representation.invariants` | `Mathlib/RepresentationTheory/Invariants.lean` |
 | `src/Lib/Adelic/QuotientMeasure/MovingTheQuotient.lean` | `New.integrable_mul_comp_inv_mul` | `MeasureTheory.measurePreserving_prod_mul` | `Mathlib/MeasureTheory/Group/Prod.lean` |
@@ -54,7 +55,7 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/General/Algebra/SharpMinors.lean` | `New.Selmer.exists_span_row_eq_rowLattice` | `Submodule.finiteQuotient_iff` | `Mathlib/LinearAlgebra/FreeModule/Finite/Quotient.lean` |
 | `src/Lib/General/Algebra/ValuativeIntegrality.lean` | `RingHom.isIntegralElem_iff_forall_valuationSubring` | `Subring.eq_iInf_of_isIntegrallyClosedIn`, `iInf_valuationSubring_superset` | `Mathlib/RingTheory/Valuation/LocalSubring.lean` |
 | `src/Lib/General/Analysis/FourierTransforms.lean` | `New.IsDualFamily.fourier_inversion` | `UnitAddTorus.hasSum_mFourier_series_of_summable` | `Mathlib/Analysis/Fourier/AddCircleMulti.lean` |
-| `src/Lib/General/Analysis/HolomorphicIntegrals.lean` | `New.eventually_differentiableAt_integral` | `hasFDerivAt_integral_of_dominated_loc_of_lip` | `Mathlib/Analysis/Calculus/ParametricIntegral.lean` |
+| `src/Lib/General/Analysis/HolomorphicIntegrals.lean` | `New.analyticAt_integral` | `hasFDerivAt_integral_of_dominated_loc_of_lip` | `Mathlib/Analysis/Calculus/ParametricIntegral.lean` |
 | `src/Lib/General/Analysis/MeanValueAndTaylor.lean` | `New.exists_contDiff_eventuallyEq` | `SmoothBumpFunction.contMDiff_smul`, `SmoothPartitionOfUnity.contMDiff_smul` | `Mathlib/Geometry/Manifold/BumpFunction.lean`, `Mathlib/Geometry/Manifold/PartitionOfUnity.lean` |
 | `src/Lib/General/Analysis/PackingAndSobolev.lean` | `New.encard_le_of_separated` | `Besicovitch.card_le_of_separated` | `Mathlib/MeasureTheory/Covering/BesicovitchVectorSpace.lean` |
 | `src/Lib/General/Combinatorics.lean` | `rootCoeffEval_map` | `WittVector.IsPoly.map` | `Mathlib/RingTheory/WittVector/IsPoly.lean` |

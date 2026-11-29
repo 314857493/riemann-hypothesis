@@ -141,7 +141,8 @@ def adelicEquiv : New.G E ε ≃* S.G (𝔸 E) :=
 group. -/
 theorem adelicEquiv_ratEquiv (γ : S.G E) : X.adelicEquiv (X.ratEquiv γ) = S.ratToAdelic γ := by
   -- The conjugations by the point of `V` in `X.adelicEquiv` and in `X.ratEquiv` cancel.
-  exact X.adelicEquiv.apply_symm_apply (S.ratToAdelic γ)
+  rw [adelicEquiv, MulEquiv.trans_apply]
+  exact congrArg _ (V.toRatCoords.apply_symm_apply _)
 
 /-- Let the hermitian space V fit the filling data S, and let x_v be the component of the point
 `V.x` at an infinite place v. Then x_vᴴ J x_v is the diagonal matrix of the signs ε, where J is the
@@ -149,12 +150,7 @@ Gram matrix of S over ℂ: ϱ hyperbolic pairs around the middle block `S.ratMid
 theorem gram_map_evalInf_point (X : S.Fits V l kw Y η) (v : NumberField.InfinitePlace E) :
     (GeneralLinearGroup.map (evalInf v) V.x).valᴴ * (S.ratMiddle ℂ).splitGram *
       (GeneralLinearGroup.map (evalInf v) V.x).val = signMatrix ε := by
-  have h_map : (V.x.valᴴ * V.J.map toAdele * V.x.val).map (evalInf v) =
-      (stdForm E ε).map (evalInf v) := by rw [V.gram_point]
-  have h_star : V.x.valᴴ.map (evalInf v) = (V.x.val.map (evalInf v))ᴴ :=
-    conjTranspose_map _ (by simp [Function.Semiconj])
-  simpa [X.J_eq_ratGram, stdForm, signMatrix, mul_assoc, map_splitGram_ratMiddle, h_star]
-    using h_map
+  simpa [X.J_eq_ratGram, map_splitGram_ratMiddle] using V.gram_map_evalInf v
 
 /-- The homeomorphism from G_∞ onto ∏_v G₁, g_v ↦ d_v⁻¹x_v g_v p⁻¹, with x the point of V,
 d_v = `New.Filling.basisScaleGL` and p the chosen unitary sign frame. -/
@@ -180,10 +176,12 @@ theorem realHomeomorph_mul (g' : New.G E ε) :
   refine Subtype.ext ?_
   have h_comp : (g.1 v).val = GeneralLinearGroup.map (evalInf v) (G.toUnitary g).val := rfl
   -- `X.adelicEquiv` is conjugation by the point of `V`, and `X.realHomeomorph` multiplies by `x`.
+  -- (By `rfl`: unfolding `adelicEquiv` in the `simp` below is slow to check in a kernel replay.)
+  have h_conj : (X.adelicEquiv g).val = V.x * (G.toUnitary g).val * V.x⁻¹ := rfl
   let x : GL 𝔰.BesselIndex ℂ := (S.basisScaleGL v)⁻¹ * GeneralLinearGroup.map (evalInf v) V.x
   change x * p.matrix⁻¹ * (p.matrix * (g * g').1 v * p.matrix⁻¹) =
     S.adelicToInf (X.adelicEquiv g) v * (x * p.matrix⁻¹ * (p.matrix * g'.1 v * p.matrix⁻¹))
-  simp [x, adelicToInf, adelicEquiv, U.map, Space.toRatCoords, mul_assoc, h_comp]
+  simp [x, adelicToInf, U.map, h_conj, mul_assoc, h_comp]
 
 /-- The isomorphism from the standard finite adelic unitary group onto that of S in the lattice
 basis: conjugate by the finite point of V, change to the lattice basis, then conjugate by the

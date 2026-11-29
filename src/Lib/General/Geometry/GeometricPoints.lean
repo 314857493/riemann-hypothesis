@@ -131,7 +131,7 @@ lemma AddObj.property_of_isOpenImmersion {k : Type} {X : Scheme} [Field k] [IsAl
     obtain ⟨z, hz⟩ : ∃ z : Pt, z.left c ∈ (U : Set X)ᶜ :=
       exists_point_mem (Over.mk s) U.isOpen.isClosed_compl.isLocallyClosed ⟨x, hx⟩
     refine hz (TopologicalSpace.Opens.mem_iSup.2 ⟨z - y, a, ?_⟩)
-    have h_yz : y ≫ translation (z - y) = z := by simp [Pt, comp_add]
+    have h_yz : y ≫ translation (z - y) = z := by simp [Pt, comp_translation]
     change (translation (z - y)).left (i a) = z.left c
     rw [ha, ← Hom.comp_apply, ← comp_left, h_yz]
   refine IsZariskiLocalAtSource.of_openCover (.mkOfCovers _ _ t h_cover) fun z ↦ ?_
@@ -234,7 +234,7 @@ instance {k : Type} [Field k] [IsAlgClosed k] (A : Over (Spec ⟨k⟩)) [hA : Is
         (translation g).left.isOpenEmbedding (by simp [C.prop.1.nonempty, Set.inter_univ])⟩
       zero_vadd := by simp [HVAdd.hVAdd, preimage]
       add_vadd := by simp [P, HVAdd.hVAdd, preimage, ← Scheme.Hom.comp_apply, ← Over.comp_left,
-        add_assoc, comp_add] }
+        translation_add] }
   let G : AddSubgroup P := (AddAction.toPermHom P (irreducibleComponents A.left)).ker
   let pt : Spec ⟨k⟩ := default
   let C : irreducibleComponents A.left :=
@@ -472,7 +472,8 @@ lemma IsSeparatingFamily.prod {S : Scheme} {A B : Over S} {V W J : Type}
   obtain ⟨u, rfl⟩ : t ∈ range (A ◁ y w).left := by simpa [range_map, whiskerLeft_left] using ht
   refine map_mem_closure (by fun_prop) (he w u) (forall_mem_range.2 fun v ↦ ⟨(w, v), ?_⟩)
   -- The map `A ◁ y w` from the fibre sends `(e w v, 𝟙)` to `(e w v, y w)`.
-  have h_lift : lift (e w v) (𝟙 _) ≫ A ◁ y w = lift (e w v) (y w) := by simp
+  have h_lift : CartesianMonoidalCategory.lift (e w v) (𝟙 _) ≫ A ◁ y w =
+      CartesianMonoidalCategory.lift (e w v) (y w) := by simp
   exact congrArg (fun m : Over.mk (η w) ⟶ A ⊗ B ↦ m.left (IsLocalRing.closedPoint ℂ)) h_lift.symm
 
 end New
