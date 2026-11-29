@@ -1167,13 +1167,17 @@ section Depth
 
 variable {a : Fin 𝔰.ϱ} {g g' : 𝔰.G₁} {l : ℕ} {y : 𝔰.BesselIndex → ℂ} {t : ℝ}
 
+/-- Non-negativity of gauge length at group element `g`. -/
 lemma lengthAt_nonneg : 0 ≤ lengthAt g y := norm_nonneg _
 
+/-- Homogeneity of gauge length under complex scalar multiplication. -/
 lemma lengthAt_smul (c : ℂ) : lengthAt g (c • y) = ‖c‖ * lengthAt g y := by
   simp [lengthAt, norm_smul, mulVec_smul]
 
+/-- Non-negativity of the induced quotient length on lattice cosets. -/
 lemma inducedLength_nonneg : 0 ≤ inducedLength g l y := Real.iInf_nonneg fun _ ↦ lengthAt_nonneg
 
+/-- Non-negativity of real depth distances between group elements in the gauge metric. -/
 lemma realDepth_nonneg : 0 ≤ realDepth a g g' := Real.iInf_nonneg fun _ ↦ by positivity
 
 /-- The squared induced length of y at g is below t exactly if some lift y' of its class modulo the
