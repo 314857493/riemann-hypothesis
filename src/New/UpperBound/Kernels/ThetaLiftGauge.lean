@@ -309,7 +309,7 @@ lemma mem_raises_of_standardData
   -- Apply `omega_mem_raises_of_schurJet_le` with `x = d = y = 1`; the entrywise bound is
   -- `norm_jet_jetSeries_le_pow`.
   have h_one : (thetaKernel hκ (c * P.jetScale s) ha hb K).ω (1, 1 * 1 * 1) Φ = Φ := by
-    simp only [one_mul, Prod.mk_one_one, map_one, one_apply_eq_self]
+    simp [Prod.mk_one_one]
   rw [← h_one]
   refine omega_mem_raises_of_schurJet_le hΦ (x := 1) (d := 1) (y := 1)
     (one_mem _) (one_mem _) (u := 1) (by simp) fun f hf i' i ↦ ?_
@@ -346,7 +346,7 @@ lemma mem_raises_predictedDivisibility
   -- minors have the predicted divisibility.
   intro N
   have h_one : (thetaKernel hκ (c * P.jetScale s) ha hb K).ω (1, 1 * 1 * 1) Φ = Φ := by
-    simp only [one_mul, Prod.mk_one_one, map_one, one_apply_eq_self]
+    simp [Prod.mk_one_one]
   rw [← h_one]
   refine omega_mem_raises_of_jet_minorProd_le hΦ (x := 1) (d := 1) (y := 1)
     (one_mem _) (one_mem _) (u := 1) (by simp) fun f hf i' w ↦ ?_
