@@ -118,25 +118,10 @@ lemma New.lintegral_besselU_le_of_frameMatrix_le {𝔰 : Shape} {φ : 𝔰.G₁ 
     simpa [h_frame, unitriangularMatrix, hab] using h_entry
   calc
     _ = ∫⁻ x, ∫⁻ u, φ (u.val * (liftUnitriangular x * (u₀.val * y))) ∂𝔰.besselHaar₀ := by
-      have h_map : Continuous fun p : UpperEntries 𝔰.n × (𝔰.middleGram (1 : ℂ)).besselU0 ↦
-          (⟨p.2.val * liftUnitriangular p.1,
-            mul_mem (mem_besselU0_iff.1 p.2.prop).1 (liftUnitriangular_mem_besselU p.1)⟩ :
-            (𝔰.middleGram (1 : ℂ)).besselU) :=
-        ((continuous_subtypeVal.comp continuous_snd).mul
-          (continuous_liftUnitriangular.comp continuous_fst)).subtype_mk _
-      have h_fn : Measurable fun u : (𝔰.middleGram (1 : ℂ)).besselU ↦
-          φ ((u * u₀ : (𝔰.middleGram (1 : ℂ)).besselU).val * y) :=
-        hφ.comp ((continuous_subtypeVal.mul continuous_const).mul continuous_const).measurable
-      have h_comp : AEMeasurable
-          (fun a : UpperEntries 𝔰.n × (𝔰.middleGram (1 : ℂ)).besselU0 ↦
-            φ ((⟨a.2.val * liftUnitriangular a.1,
-              mul_mem (mem_besselU0_iff.1 a.2.prop).1 (liftUnitriangular_mem_besselU a.1)⟩ *
-              u₀ : (𝔰.middleGram (1 : ℂ)).besselU).val * y))
-          (volume.prod 𝔰.besselHaar₀) :=
-        (h_fn.comp h_map.measurable).aemeasurable
+      -- Translate by u₀, then integrate in the two coordinates defining the Haar measure.
       rw [← lintegral_mul_right_eq_self _ u₀, Shape.besselHaar,
-        lintegral_map h_fn h_map.measurable, lintegral_prod _ h_comp]
-      refine lintegral_congr fun x ↦ lintegral_congr fun u ↦ congrArg φ ?_
+        lintegral_map (by fun_prop) (by fun_prop)]
+      rw [lintegral_prod _ (by fun_prop)]
       simp only [Subgroup.coe_mul, mul_assoc]
     _ = ∫⁻ x in box, ∫⁻ u, φ (u.val * (liftUnitriangular x * (u₀.val * y))) ∂𝔰.besselHaar₀ :=
       (setLIntegral_eq_of_support_subset <|
