@@ -198,15 +198,21 @@ def closurePart {E : Type} [Field E] [NumberField E] [IsCMField E] (S : Set (Fin
     G E s →* G E s :=
   MonoidHom.prodMap 1 (componentOn n S)
 
+/-- Membership criterion for the closure of integers under adelic projections. An adele `x`
+belongs to `closureIntegers S` if and only if its finite component under the idempotent
+`idemAdele S.conjClosure` lies in the maximal compact subring `Ô E`. -/
 lemma mem_closureIntegers_iff {x : 𝔸 E} :
     x ∈ closureIntegers S ↔ (idemAdele S.conjClosure * x).2 ∈ Ô E :=
   Iff.rfl
 
+/-- Idempotency of the conjugate closure adelic projector. Multiplying `idemAdele S.conjClosure`
+by itself reproduces the projector. -/
 @[simp high]
 lemma idemAdele_conjClosure_mul_self :
     idemAdele S.conjClosure * idemAdele S.conjClosure = idemAdele S.conjClosure := by
   simp [idem_mul_self]
 
+/-- Self-adjointness of the conjugate closure adelic idempotent under the canonical involution. -/
 @[simp]
 lemma star_idemAdele_conjClosure : star (idemAdele S.conjClosure) = idemAdele S.conjClosure :=
   Prod.ext (star_zero _) star_idem_conjClosure
@@ -236,6 +242,8 @@ variable [WeilData E]
 def invDifferentIdele (E : Type) [Field E] [CMType E] [WeilData E] : (𝔸 E)ˣ :=
   Units.map (toAdele (E := E)) (Units.mk0 (j : E) j_ne_zero) * scaleIdele E * star (scaleIdele E)
 
+/-- Finite component formula for the inverse different idele. The second component evaluates to
+the product of the element `j` with the idele `α` and its involution conjugate. -/
 lemma snd_invDifferentIdele :
     (invDifferentIdele E).val.2 = algebraMap E (𝔸f E) j * α.val * star α.val :=
   rfl
@@ -245,6 +253,7 @@ by the idele δ = ȷκκ̄ (`New.Exchange.invDifferentIdele`). -/
 def siegelBracket (T : Matrix p p E) (γ : Matrix p p (𝔸 E)) : Matrix p p (𝔸 E) :=
   (invDifferentIdele E)⁻¹.val • (γᴴ * T.map toAdele * γ)
 
+/-- Anti-self-adjointness of the inverse of the inverse different idele under involution. -/
 lemma star_invDifferentIdele_inv :
     star (invDifferentIdele E)⁻¹.val = -(invDifferentIdele E)⁻¹.val := by
   simp [invDifferentIdele, mul_left_comm]
@@ -272,11 +281,12 @@ lemma closurePart_radicalCentre (M : Matrix p p (𝔸 E)) :
 
 /-! ### Fourier coefficients -/
 
-/-- On the adeles supported on S ∪ S̄, the standard character at δx is the character
-`selfDualAddChar E : z ↦ ψ_f(ȷαᾱz)` of the finite adeles at x, for the idele δ = ȷκκ̄. -/
-lemma stdAddChar_idemAdele_mul (x : 𝔸 E) :
-    (stdAddChar E (idemAdele S.conjClosure * (invDifferentIdele E * x)) : ℂ) =
-      selfDualAddChar E (idemAdele S.conjClosure * x).2 := by
+/-- On the adeles supported at the finite places `places`, the standard character at `δ x` equals
+`selfDualAddChar E : z ↦ ψ_f(ȷαᾱz)` on the corresponding finite part of `x`, for the idele
+`δ = ȷκκ̄` (`invDifferentIdele E`). -/
+lemma stdAddChar_idemAdele_mul (places : Set (FinPlace E)) (x : 𝔸 E) :
+    (stdAddChar E (idemAdele places * (invDifferentIdele E * x)) : ℂ) =
+      selfDualAddChar E (idemAdele places * x).2 := by
   rw [selfDualAddChar_apply, ← snd_invDifferentIdele, ← snd_mul, mul_left_comm]
   simp [stdAddChar]
 
@@ -298,17 +308,14 @@ lemma centreCoeff_mul_radicalCentre (hf : IsAutFunction W f) {T : Matrix p p E} 
     rw [hX, ← map_mul, D.mul_radicalCenter hg M, map_mul]
   -- Off `S ∪ S̄` both sides below are `X`; on `S ∪ S̄` they are the two sides of `h_part`.
   have h_comm : X * closurePart S (D.radicalCenter M) =
-      closurePart S (D.radicalCenter (c * M * cᴴ)) * X := ext_adeleMatrix <| by
-    have h_mat := congrArg adeleMatrix h_part
-    simp only [adeleMatrix_mul, closurePart_radicalCentre, adeleMatrix_closurePart,
-      adeleMatrix_radicalCenter, conjTranspose_smul, star_idemAdele_conjClosure, Matrix.mul_sub,
-      Matrix.sub_mul, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, smul_add, smul_sub,
-      sub_smul, smul_smul, Matrix.mul_smul, smul_mul, Matrix.mul_one, Matrix.one_mul, one_smul,
-      idemAdele_conjClosure_mul_self, sub_self, add_zero] at h_mat ⊢
-    exact sub_eq_zero.1 ((by abel : _ = _).trans (sub_eq_zero.2 h_mat))
+      closurePart S (D.radicalCenter (c * M * cᴴ)) * X := by
+    refine Prod.ext (by simp [closurePart, Prod.map]) (Gf.ext fun w ↦ ?_)
+    by_cases hw : w ∈ S.conjClosure
+    · simpa [closurePart, Prod.map, hw] using congrArg (fun a : G E s ↦ Gf.atPlace w a.2) h_part
+    · simp [closurePart, Prod.map, hw]
   have h_char : selfDualAddChar E (idemAdele S.conjClosure * (M * siegelBracket T c).trace).2 =
       stdAddChar E (T.map toAdele * idemAdele S.conjClosure • (c * M * cᴴ)).trace := by
-    rw [← stdAddChar_idemAdele_mul]
+    rw [← stdAddChar_idemAdele_mul S.conjClosure]
     simp [M.trace_mul_cycle', siegelBracket, Matrix.mul_assoc]
   rw [h_comm, h_char, closurePart_radicalCentre]
   exact D.centreCoeff_radicalCentre_mul hf _ X
@@ -652,6 +659,8 @@ lemma actsOnFrame (hD : D.kAdelic = A.iAdelic * B.kAdelic) : D.ActsOnFrame P.blo
   exact h_blocks.2
 
 omit [WeilData E] in
+/-- Invertibility of the frame transformation determinant. Under the adelic factorisation
+`hD : D.kAdelic = A.iAdelic * B.kAdelic`, the determinant of the transformation `P.γ` is a unit. -/
 lemma isUnit_det (hD : D.kAdelic = A.iAdelic * B.kAdelic) : IsUnit P.γ.det :=
   P.γ.isUnit_iff_isUnit_det.1 (P.actsOnFrame hD).isUnit
 
@@ -798,7 +807,7 @@ lemma shiftedMean_add_of_isIntMatrix {S : Set (FinPlace E)} {W : Space E n s} {W
         idemAdele S.conjClosure * (invDifferentIdele E * -c) := by
       rw [mul_neg _ c, invDifferentIdele_mul_siegelBracket_apply (P.isUnit_det hD)]
       simp [ha]
-    rw [h_trace, stdAddChar_idemAdele_mul,
+    rw [h_trace, stdAddChar_idemAdele_mul S.conjClosure,
       selfDualAddChar_eq_one_of_mem (mem_closureIntegers_iff.1 hc)]
   have h_minus : A.symm.shiftedMean B D T f (A.lineShift B a * P.point) =
       (1 : ℂ) • A.symm.shiftedMean B D T f P.point := by

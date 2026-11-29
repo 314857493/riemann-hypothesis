@@ -195,6 +195,7 @@ theorem isCuspKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlace E �
   rw [h_prod, norm_prod, ← prod_pow, ← prod_mul_distrib]
   exact prod_le_prod₀ (fun _ _ ↦ by positivity) fun w _ ↦ h_place w (g w)
 
+/-- Evaluates `V.formRep α k y` at `g` as `y (g * (1, k))` by definition. -/
 @[simp]
 theorem Space.formRep_apply (k : Gf E n) (y : V.Form α) (g : G E s) :
     V.formRep α k y g = y (g * (1, k)) :=
@@ -435,6 +436,8 @@ lemma integral_comp_mul_right (x : G E s) (h_rat : V.Γ.FixesLeft F)
     identDistrib_orbitMeasure_mul_right x fun γ ↦ h_rat γ γ.property
   exact ⟨h.integral_eq, h.integrable_iff⟩
 
+/-- Identifies the inner product `⟪y, y'⟫_ℂ` on `V.Form e` with the Petersson
+pairing `V.petersson y y'`. -/
 theorem inner_eq_petersson (y y' : V.Form e) : ⟪y, y'⟫_ℂ = V.petersson y y' := rfl
 
 /-- For automorphic functions `F`, `F'` and the Petersson product, right translation by `x⁻¹` is
@@ -457,6 +460,8 @@ theorem inner_formRep (k : Gf E n) (y y' : V.Form e) :
   simpa [-Prod.inv_mk] using
     y.prop.petersson_comp_mul_right (y'.prop.comp_mul_right k).toIsAutomorphic (1, k)
 
+/-- Conjugating the Petersson pairing `V.petersson F F'` swaps its arguments
+`F` and `F'`. -/
 @[simp]
 theorem conj_petersson : conj (V.petersson F F') = V.petersson F' F := by
   simp [petersson, mul_comm, ← integral_conj]
@@ -707,12 +712,12 @@ theorem exists_kernel_form_of_bump {E n : Type} [Field E] [CMType E] [Fintype n]
 
 end New.Space
 
-/-- Let `e` be a cusp kernel of order `B > 8 n ^ 2` on the real group of a space `V` and `K` a
-level, that is, an open subgroup of the standard compact subgroup of `G_f`. For fixed `x` there is a
-form of type `e` (a bounded automorphic function fixed by `e`) of level `K` whose conjugate is the
-kernel `g ↦ ∑_γ (e ⊗ 1_K)(x γ g)`, the sum over the rational points. -/
+/-- Let `e` be a cusp kernel on the real group of a space `V` and `K` a level, that is, an open
+subgroup of the standard compact subgroup of `G_f`. For fixed `x` there is a form of type `e` (a
+bounded automorphic function fixed by `e`) of level `K` whose conjugate is the kernel
+`g ↦ ∑_γ (e ⊗ 1_K)(x γ g)`, the sum over the rational points. -/
 theorem New.Space.exists_kernel_form {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
-    [Nonempty n] {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ} {B : ℕ} (hB : 8 * card n ^ 2 < B)
+    [Nonempty n] {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ} {B : ℕ}
     (he : IsCuspKernel B e) (x : G E s) (K : Subgroup (Gf E n)) [hK : IsLevel K] :
     ∃ k : levelSpace (V.formRep e) K, ∀ g : G E s, starRingEnd ℂ (k.val g) =
       ∑' γ : V.Γ, e (x * γ * g).1 * Set.indicator K 1 (x * γ * g).2 :=

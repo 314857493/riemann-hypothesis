@@ -52,46 +52,37 @@ variable {ℓ : ℕ} [ThePrime ℓ] {ι : Type*} {ρ ρ' : ℚ≥0}
 
 /-! ### The valuation on integral elements -/
 
+/-- An element of `ℤ̄_ℓ = intQpBar ℓ`, viewed in `ℚ̄_ℓ`, has norm at most `1`. -/
 lemma norm_coe_le_one (x : intQpBar ℓ) : ‖x.val‖ ≤ 1 := x.property
 
+/-- The valuation `v = ellVal` of an element of `ℚ̄_ℓ` is `⊤` if and only if the element is `0`. -/
 lemma ellVal_eq_top_iff {x : PadicAlgCl ℓ} : ellVal x = ⊤ ↔ x = 0 := by
   simp [ellVal]
 
+/-- The valuation `v = ellVal` of `0 ∈ ℚ̄_ℓ` is `⊤`. -/
 lemma ellVal_zero : ellVal (0 : PadicAlgCl ℓ) = ⊤ := ellVal_eq_top_iff.2 rfl
 
+/-- Elements of `ℚ̄_ℓ` of the same norm have the same valuation `v = ellVal`. -/
 lemma ellVal_congr_norm {x y : PadicAlgCl ℓ} (h_norm : ‖x‖ = ‖y‖) : ellVal x = ellVal y :=
   le_antisymm (ellVal_le_ellVal h_norm.ge) (ellVal_le_ellVal h_norm.le)
-
-/-- The truncated valuation is additive on products when both factors have norm at most one. -/
-lemma ellVal_mul_eq_add_of_norm_le_one {x y : PadicAlgCl ℓ} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) :
-    ellVal (x * y) = ellVal x + ellVal y := by
-  obtain rfl | hx_ne := eq_or_ne x 0
-  · simp [ellVal]
-  obtain rfl | hy_ne := eq_or_ne y 0
-  · simp [ellVal]
-  have hx_norm : ‖x‖ ≠ 0 := (norm_pos_iff.2 hx_ne).ne'
-  have hy_norm : ‖y‖ ≠ 0 := (norm_pos_iff.2 hy_ne).ne'
-  have hℓ : (1 : ℝ) < ℓ := mod_cast (Fact.out : ℓ.Prime).one_lt
-  have h_nonneg (z : PadicAlgCl ℓ) (hz : ‖z‖ ≤ 1) : 0 ≤ -Real.logb ℓ ‖z‖ :=
-    neg_nonneg.2 (Real.logb_nonpos hℓ (norm_nonneg z) hz)
-  rw [ellVal, ellVal, ellVal, norm_mul, ite_eq_right (mul_ne_zero hx_norm hy_norm),
-    ite_eq_right hx_norm, ite_eq_right hy_norm, Real.logb_mul hx_norm hy_norm, neg_add]
-  exact ENNReal.ofReal_add (h_nonneg x hx) (h_nonneg y hy)
 
 /-- The valuation `v = ellVal` is additive on products of elements of `ℤ̄_ℓ = intQpBar ℓ`. (Outside
 this ring it is cut off at `0` and is not additive.) -/
 lemma ellVal_val_mul (x y : intQpBar ℓ) : ellVal (x * y).val = ellVal x.val + ellVal y.val :=
   ellVal_mul_eq_add_of_norm_le_one (norm_coe_le_one x) (norm_coe_le_one y)
 
+/-- If two elements of `ℚ̄_ℓ` have truncated valuation at least `M`, so does their sum. -/
+lemma le_ellVal_add {a b : PadicAlgCl ℓ} {M : ℝ≥0∞} (ha : M ≤ ellVal a) (hb : M ≤ ellVal b) :
+    M ≤ ellVal (a + b) := by
+  obtain h | h := le_max_iff.1 (IsUltrametricDist.norm_add_le_max a b)
+  · exact ha.trans (ellVal_le_ellVal h)
+  · exact hb.trans (ellVal_le_ellVal h)
+
 /-- The ultrametric inequality for `v = ellVal` on the integral elements `ℤ̄_ℓ = intQpBar ℓ`:
 `min(v(x), v(y)) ≤ v(x + y)`. -/
 lemma min_ellVal_le_ellVal_add (x y : intQpBar ℓ) :
-    min (ellVal x.val) (ellVal y.val) ≤ ellVal (x + y).val := by
-  obtain h | h := le_total (ellVal x.val) (ellVal y.val)
-  · have h_dvd : x ∣ x + y := dvd_add dvd_rfl (dvd_iff_ellVal_le.2 h)
-    exact min_le_of_left_le (dvd_iff_ellVal_le.1 h_dvd)
-  · have h_dvd : y ∣ x + y := dvd_add (dvd_iff_ellVal_le.2 h) dvd_rfl
-    exact min_le_of_right_le (dvd_iff_ellVal_le.1 h_dvd)
+    min (ellVal x.val) (ellVal y.val) ≤ ellVal (x + y).val :=
+  le_ellVal_add (min_le_left _ _) (min_le_right _ _)
 
 /-- The valuation `v = ellVal`, with `v(ℓ) = 1`, as an additive valuation on `ℤ̄_ℓ = intQpBar ℓ`,
 the ring of integral elements of `ℚ̄_ℓ`. -/
@@ -99,10 +90,15 @@ def ellAddVal : AddValuation (intQpBar ℓ) ℝ≥0∞ :=
   .of (fun x : intQpBar ℓ ↦ ellVal x.val) ellVal_zero (by simp [ellVal]) min_ellVal_le_ellVal_add
     ellVal_val_mul
 
+/-- The additive valuation `ellAddVal` of `x : ℤ̄_ℓ` is the valuation `ellVal` of its image in
+`ℚ̄_ℓ`. -/
 lemma ellAddVal_apply (x : intQpBar ℓ) : ellAddVal x = ellVal x.val := rfl
 
+/-- The valuation `v = ellVal` of an element of `ℤ̄_ℓ = intQpBar ℓ` equals that of its negative. -/
 lemma ellVal_neg (x : intQpBar ℓ) : ellVal (-x).1 = ellVal x.1 := ellVal_congr_norm (norm_neg x.1)
 
+/-- The ultrametric inequality for differences of elements of `ℤ̄_ℓ = intQpBar ℓ`:
+`min(v(x), v(y)) ≤ v(x - y)`, where `v = ellVal`. -/
 lemma min_ellVal_le_ellVal_sub (x y : intQpBar ℓ) :
     min (ellVal x.val) (ellVal y.val) ≤ ellVal (x - y).val := by
   simpa only [ellAddVal_apply] using ellAddVal.map_sub x y
@@ -124,6 +120,8 @@ lemma le_ellVal_sum {s : Finset ι} {f : ι → intQpBar ℓ} {c : ℝ≥0∞}
     (h_le : ∀ i ∈ s, c ≤ ellVal (f i).val) : c ≤ ellVal (∑ i ∈ s, f i).val := by
   simpa only [ellAddVal_apply] using ellAddVal.map_le_sum (f := f) h_le
 
+/-- An element of `ℤ̄_ℓ = intQpBar ℓ` has valuation `v = ellVal` equal to `0` if and only if it is a
+unit of `ℤ̄_ℓ`. -/
 lemma ellVal_eq_zero_iff_isUnit {x : intQpBar ℓ} : ellVal x.val = 0 ↔ IsUnit x := by
   rw [isUnit_iff_dvd_one, dvd_iff_ellVal_le, ← ellAddVal_apply 1, AddValuation.map_one,
     nonpos_iff_eq_zero]
@@ -131,12 +129,11 @@ lemma ellVal_eq_zero_iff_isUnit {x : intQpBar ℓ} : ellVal x.val = 0 ↔ IsUnit
 /-- The valuation `ellVal` of a product of integral elements of `ℚ̄_ℓ` is the sum of their
 valuations. -/
 lemma ellVal_multiset_prod (s : Multiset (intQpBar ℓ)) :
-    ellVal s.prod.val = (s.map fun x : intQpBar ℓ ↦ ellVal x.val).sum := by
-  induction s using Multiset.induction_on with
-  | empty => exact ellVal_eq_zero_iff_isUnit.2 isUnit_one
-  | cons x s ih =>
-    rw [Multiset.prod_cons, ellVal_val_mul, ih, Multiset.map_cons, Multiset.sum_cons]
+    ellVal s.prod.val = (s.map fun x : intQpBar ℓ ↦ ellVal x.val).sum :=
+  map_multiset_prod (AddValuation.toValuation (ellAddVal (ℓ := ℓ))) s
 
+/-- The valuation `v = ellVal` of a finite product of elements of `ℤ̄_ℓ = intQpBar ℓ` is the sum of
+their valuations. -/
 lemma ellVal_prod (s : Finset ι) (f : ι → intQpBar ℓ) :
     ellVal (∏ i ∈ s, f i).val = ∑ i ∈ s, ellVal (f i).val := by
   simpa using ellVal_multiset_prod (s.val.map f)
@@ -180,6 +177,8 @@ lemma gaussVal_le_coeff (g : (intQpBar ℓ)[X]) (i : ℕ) :
     gaussVal ρ g ≤ ellVal (g.coeff i).val + (ρ : ℝ≥0) * (i : ℝ≥0∞) :=
   iInf_le _ i
 
+/-- The Gauss valuation `v_ρ(g)` of a polynomial `g` over `ℤ̄_ℓ = intQpBar ℓ` is monotone in the
+radius `ρ`. -/
 lemma gaussVal_mono (h_le : ρ ≤ ρ') (g : (intQpBar ℓ)[X]) : gaussVal ρ g ≤ gaussVal ρ' g :=
   iInf_mono fun i ↦ by gcongr
 
@@ -269,6 +268,7 @@ lemma exists_forall_ellVal_eval_eq_gaussVal [Finite ι] (ρ : ℚ≥0) (g : ι �
   rw [h_eval, ellVal_val_mul, ellVal_eq_zero_iff_isUnit.2 (hy' i), add_zero, hc,
     gaussVal_zero_comp_C_mul_X hπ]
 
+/-- The Gauss valuation `v_ρ(1)` of the constant polynomial `1` is `0`. -/
 lemma gaussVal_one : gaussVal ρ (1 : (intQpBar ℓ)[X]) = 0 := by
   simpa using gaussVal_le_of_isUnit_coeff (ρ := ρ) (g := (1 : (intQpBar ℓ)[X])) (d := 0) (by simp)
 
@@ -281,6 +281,7 @@ lemma gaussVal_mul (f g : (intQpBar ℓ)[X]) :
     _ = ellVal (f.eval y).val + ellVal (g.eval y).val := by rw [eval_mul, ellVal_val_mul]
     _ = gaussVal ρ f + gaussVal ρ g := congrArg₂ (· + ·) (hy 0) (hy 1)
 
+/-- The Gauss valuation of a finite product of polynomials is the sum of their Gauss valuations. -/
 lemma gaussVal_prod (s : Finset ι) (g : ι → (intQpBar ℓ)[X]) :
     gaussVal ρ (∏ i ∈ s, g i) = ∑ i ∈ s, gaussVal ρ (g i) := by
   induction s using Finset.cons_induction <;> simp [gaussVal_one, gaussVal_mul, *]
@@ -342,10 +343,10 @@ lemma ellVal_eval_eq_of_roots_eq_zero {q : (intQpBar ℓ)[X]} (hq : q.roots = 0)
     rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h_lt.ne,
       max_eq_right h_lt.le, norm_neg]
   have h_norm (z : intQpBar ℓ) : ‖(q.eval z).val‖ = ‖Q.leadingCoeff‖ * (Q.roots.map norm).prod :=
-    calc ‖(q.eval z).val‖ = ‖Q.leadingCoeff * (Q.roots.map fun β ↦ z.val - β).prod‖ := by
-          rw [h_eval, (IsAlgClosed.splits Q).eval_eq_prod_roots]
-      _ = ‖Q.leadingCoeff‖ * (Q.roots.map fun β ↦ ‖z.val - β‖).prod := by
-          simp [← normHom_apply (Multiset.prod _), map_multiset_prod]
+    calc ‖(q.eval z).val‖ =
+        ‖Q.leadingCoeff‖ * (Q.roots.map fun β ↦ ‖z.val - β‖).prod := by
+          simpa [h_eval, aeval_def] using
+            Period.norm_aeval_eq_mul_prod_norm_sub (IsAlgClosed.splits Q) z.val
       _ = ‖Q.leadingCoeff‖ * (Q.roots.map norm).prod := by rw [Multiset.map_congr rfl (h_sub z)]
   exact ellVal_congr_norm ((h_norm y).trans (h_norm y').symm)
 

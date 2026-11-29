@@ -440,6 +440,32 @@ private lemma range_intTrace_stepField_eq_top {p : ℕ} (h_rank : Module.finrank
   exact not_dvd_differentIdeal_stepField χ (fun h_place ↦ h_unram h_place hp_mem)
     (h_prime_dvd.trans h_map_dvd)
 
+/-- Suppose that `p` is prime, `p • χ = 0` and `New.QZChar.symmetrize χ ≠ 0`. Then
+`New.QZChar.stepField χ` has degree `p` over `E`: the degree is the order of the image of
+`New.QZChar.symmetrize χ`, a nontrivial subgroup of the `p`-torsion of `ℚ/ℤ` (the image of
+`ZMod p`). -/
+private lemma finrank_stepField {p : ℕ} (hp : Nat.Prime p) (hχ : p • χ = 0)
+    (hχ_sym_ne : symmetrize χ ≠ 0) : Module.finrank E (stepField χ) = p := by
+  have h_fact : Fact p.Prime := ⟨hp⟩
+  have hχ_apply (g : Gal(Ω/E)) : p • χ.val g = 0 := by
+    simpa using congrFun (congrArg Subtype.val hχ) g
+  have h_range : (toHom (symmetrize χ)).range ≤ (ofZMod p).toMultiplicative.range := by
+    rintro _ ⟨g, rfl⟩
+    exact exists_ofZMod (a := χ.val g + χ.val (conjGal g)) (by simp [hχ_apply])
+  have h_dvd : (toHom (symmetrize χ)).ker.index ∣ p :=
+    calc (toHom (symmetrize χ)).ker.index
+      _ = Nat.card (toHom (symmetrize χ)).range := index_ker _
+      _ ∣ Nat.card (ofZMod p).toMultiplicative.range := card_dvd_of_le h_range
+      _ ∣ Nat.card (Multiplicative (ZMod p)) := card_range_dvd _
+      _ = p := Nat.card_zmod p
+  have h_ne_one : (toHom (symmetrize χ)).ker.index ≠ 1 := by
+    -- otherwise the kernel is everything, and `symmetrize χ` vanishes
+    intro h_one
+    refine hχ_sym_ne (Subtype.ext (funext fun g ↦ ?_))
+    have hg_ker : g ∈ (toHom (symmetrize χ)).ker := (index_eq_one.mp h_one).ge (mem_top g)
+    exact (QZChar.mem_ker_iff_val_eq_zero (symmetrize χ) g).mp hg_ker
+  rw [finrank_fixedFieldOf, (hp.dvd_iff_eq h_ne_one).mp h_dvd]
+
 /-- Let `E` be a CM field containing a primitive 5040th root of unity (`New.HasPrimitiveRoot5040`),
 and let `p` be prime. Write `New.QZChar.symmetrize χ` for the character `g ↦ χ g + χ gᶜ`, where `gᶜ`
 is the conjugate of `g` by complex conjugation. Suppose that (a) `p • χ = 0`, (b)
@@ -455,27 +481,7 @@ lemma isStep_stepField [HasPrimitiveRoot5040 E] {p : ℕ} (hp : Nat.Prime p) (h�
       inertiaGroup Gal(Ω/E) A ≤ ker (symmetrize χ)) :
     IsStep (stepField χ) (ideleChar χ) ∧ Module.finrank E (stepField χ) = p := by
   have h_fact : Fact p.Prime := ⟨hp⟩
-  -- The degree is the order of the image of `symmetrize χ`, a nontrivial group inside the
-  -- `p`-torsion of `ℚ/ℤ`, which is the image of `ZMod p`.
-  have h_rank : Module.finrank E (stepField χ) = p := by
-    have hχ_apply (g : Gal(Ω/E)) : p • χ.val g = 0 := by
-      simpa using congrFun (congrArg Subtype.val hχ) g
-    have h_range : (toHom (symmetrize χ)).range ≤ (ofZMod p).toMultiplicative.range := by
-      rintro _ ⟨g, rfl⟩
-      exact exists_ofZMod (a := χ.val g + χ.val (conjGal g)) (by simp [hχ_apply])
-    have h_dvd : (toHom (symmetrize χ)).ker.index ∣ p :=
-      calc (toHom (symmetrize χ)).ker.index
-        _ = Nat.card (toHom (symmetrize χ)).range := index_ker _
-        _ ∣ Nat.card (ofZMod p).toMultiplicative.range := card_dvd_of_le h_range
-        _ ∣ Nat.card (Multiplicative (ZMod p)) := card_range_dvd _
-        _ = p := Nat.card_zmod p
-    have h_ne_one : (toHom (symmetrize χ)).ker.index ≠ 1 := by
-      -- otherwise the kernel is everything, and `symmetrize χ` vanishes
-      intro h_one
-      refine hχ_sym_ne (Subtype.ext (funext fun g ↦ ?_))
-      have hg_ker : g ∈ (toHom (symmetrize χ)).ker := (index_eq_one.mp h_one).ge (mem_top g)
-      exact ofAdd_eq_one.mp (MonoidHom.mem_ker.mp hg_ker)
-    rw [finrank_fixedFieldOf, (hp.dvd_iff_eq h_ne_one).mp h_dvd]
+  have h_rank : Module.finrank E (stepField χ) = p := finrank_stepField χ hp hχ hχ_sym_ne
   -- The trace on integers is onto, since the places above `p` are unramified.
   have h_trace : (intTrace (𝓞 E) (𝓞 (stepField χ))).range = ⊤ :=
     range_intTrace_stepField_eq_top χ h_rank h_unram
@@ -588,28 +594,30 @@ lemma New.nonempty_splittingChar_of_cmTypeOver {E L : Type} [Field E] [CMType E]
       ext <;> simp [Nm, adeleNorm_star]
     exact (congrArg υ.val h_star).trans (υ_star _)
 
+open IsCMField in
 /-- The different of a CM field `L` is invariant under complex conjugation: a finite place `u`
 and its conjugate `star u` have the same multiplicity in it. -/
 lemma New.multiplicity_star_differentIdeal {L : Type} [Field L] [CMType L] (u : FinPlace L) :
     multiplicity (star u).asIdeal (differentIdeal ℤ (𝓞 L)) =
       multiplicity u.asIdeal (differentIdeal ℤ (𝓞 L)) := by
-  -- Take an idele `g` with the order of the different at every place; `g y` is integral exactly
-  -- when the different times `y` is, that is (`forall_ψf_mul_eq_one_iff`), when `ψf` is trivial on
-  -- `Ô L * y`. As `ψf` is invariant under conjugation, `g * star g⁻¹` is integral, which bounds
-  -- the multiplicity at `star u` by the one at `u`; the other bound is this one at `star u`.
-  obtain ⟨g, hg_val, hg_dual⟩ := exists_idele_generator_traceDual L
-  have hg_star : g.val * star g⁻¹.val ∈ Ô L := by
-    -- `ψf (a * g⁻¹) = 1` for integral `a`, as `g * g⁻¹ = 1` is integral
-    have h_inv_dual : ∀ a ∈ Ô L, ψf L (a * g⁻¹.val) = 1 :=
-      (hg_dual g⁻¹.val).mpr (by simp)
-    refine (hg_dual _).mp fun a ha ↦ ?_
-    -- conjugation: `ψf (a * star g⁻¹) = ψf (g⁻¹ * star a)`, and `star a` is integral
-    rw [← ψf_star, star_mul', star_star]
-    exact h_inv_dual (star a) (star_mem_Ô ha)
-  have h_star_le (u' : FinPlace L) : multiplicity (star u').asIdeal (differentIdeal ℤ (𝓞 L)) ≤
-      multiplicity u'.asIdeal (differentIdeal ℤ (𝓞 L)) := by
-    simpa [hg_val, ← evalAt_apply _ g⁻¹.val, ← log_le_log] using mem_Ô.mp hg_star u'
-  exact (h_star_le u).antisymm (by simpa only [star_star] using h_star_le (star u))
+  -- Conjugation preserves the different, and transporting ideals preserves multiplicities.
+  let e := (ringOfIntegersComplexConj L).toRingEquiv
+  let σ := (complexConj L).toRingEquiv
+  let eI : Ideal (𝓞 L) ≃* Ideal (𝓞 L) :=
+    { e.idealComapOrderIso.symm.toEquiv with
+      map_mul' := Ideal.map_mul (e : 𝓞 L →+* 𝓞 L) }
+  have hD : eI (differentIdeal ℤ (𝓞 L)) = differentIdeal ℤ (𝓞 L) :=
+    (RingEquiv.refl ℤ).map_differentIdeal_of_equiv
+      (RingEquiv.refl ℚ) e σ (fun _ ↦ rfl) (fun x ↦ (coe_ringOfIntegersComplexConj L x).symm)
+      (Subsingleton.elim _ _)
+  have hu : eI u.asIdeal = (star u).asIdeal := by
+    change Ideal.map (e : 𝓞 L →+* 𝓞 L) u.asIdeal = _
+    rw [Ideal.map_comap_of_equiv]
+    ext x
+    have hx : e.symm x = star x := e.symm_apply_eq.mpr (by change x = star (star x); simp)
+    change e.symm x ∈ u.asIdeal ↔ star x ∈ u.asIdeal
+    rw [hx]
+  simpa [hu, hD] using (multiplicity_map_eq eI (a := u.asIdeal) (b := differentIdeal ℤ (𝓞 L)))
 
 /-- Let `E` carry Weil data and let the finite place `w` be fixed by complex conjugation. Then the
 log of the valuation of `j` at `w` is the multiplicity of `w` in the different of `E` minus twice
@@ -632,6 +640,29 @@ lemma New.WeilData.log_valuation_j_of_star_eq {E : Type} [Field E] [CMType E] [W
     have hα_ne : v (α.val w) ≠ 0 := by simp_all
     simpa [j_ne_zero, log_mul, hα, hα_ne] using h_log
   linarith
+
+/-- Let `L / E` be an extension of CM fields with compatible CM types, where `E` carries Weil data,
+and let the finite place `u` of `L` be fixed by complex conjugation and not divide the relative
+different ideal of `𝓞 L` over `𝓞 E`. Then the log of the valuation of `j` at `u` minus the
+multiplicity of `u` in the different of `L` is even: by the tower formula for differents it is the
+ramification index times the same difference at the place `w` below `u`, which is `-2` times the
+log of the valuation of `α` at `w` (`New.WeilData.log_valuation_j_of_star_eq`). -/
+lemma New.WeilData.two_dvd_log_valuation_j_sub_multiplicity {E L : Type} [Field E] [CMType E]
+    [Field L] [Algebra E L] [CMTypeOver E L] [WeilData E] (u : FinPlace L) (hu_fix : star u = u)
+    (hu : ¬u.asIdeal ∣ differentIdeal (𝓞 E) (𝓞 L)) :
+    2 ∣ (u.valuation L (algebraMap E L j)).log -
+      multiplicity u.asIdeal (differentIdeal ℤ (𝓞 L)) := by
+  let w : FinPlace E := u.below E
+  have hw_fix : star w = w := by rw [← below_star, hu_fix]
+  have hj : (w.valuation E j).log =
+      multiplicity w.asIdeal (differentIdeal ℤ (𝓞 E)) - 2 * (v (α.val w)).log :=
+    WeilData.log_valuation_j_of_star_eq w hw_fix
+  have h_tower := TauCeti.multiplicity_differentIdeal_tower ℤ w u
+  rw [multiplicity_eq_zero_of_not_dvd hu, zero_add] at h_tower
+  refine ⟨-(u.asIdeal.ramificationIdx (𝓞 E) * (v (α.val w)).log), ?_⟩
+  rw [h_tower, ← w.valuation_liesOver L, log_pow, hj]
+  push_cast
+  ring
 
 /-- Let `L / E` be an extension of CM fields with compatible CM types, where `E` carries Weil data
 and `L` contains a primitive 5040th root of unity. Weil data consist of such a root of unity, an
@@ -661,17 +692,8 @@ lemma New.nonempty_weilData_of_not_dvd_differentIdeal {E L : Type} [Field E] [CM
       simpa [← map_star_CM] using valuation_star u (algebraMap E L j)
     rw [hs_ord, hs_ord, hj, multiplicity_star_differentIdeal u]
   have hs_even (u : FinPlace L) (hu_fix : star u = u) : 2 ∣ (v (s.val u)).log := by
-    let w : FinPlace E := u.below E
-    have hw_fix : star w = w := by rw [← below_star, hu_fix]
-    have hj : (w.valuation E j).log =
-        multiplicity w.asIdeal (differentIdeal ℤ (𝓞 E)) - 2 * (v (α.val w)).log :=
-      WeilData.log_valuation_j_of_star_eq w hw_fix
-    have h_tower := TauCeti.multiplicity_differentIdeal_tower ℤ w u
-    rw [multiplicity_eq_zero_of_not_dvd (h_unram u hu_fix), zero_add] at h_tower
-    refine ⟨-(u.asIdeal.ramificationIdx (𝓞 E) * (v (α.val w)).log), ?_⟩
-    rw [hs_ord, h_tower, ← w.valuation_liesOver L, log_pow, hj]
-    push_cast
-    ring
+    rw [hs_ord]
+    exact WeilData.two_dvd_log_valuation_j_sub_multiplicity u hu_fix (h_unram u hu_fix)
   -- an auxiliary order decides which of `u`, `star u` gets the larger half
   obtain ⟨h_linearOrder, -⟩ : ∃ _ : LinearOrder (FinPlace L), WellFoundedLT (FinPlace L) :=
     exists_wellFoundedLT (FinPlace L)
@@ -836,6 +858,25 @@ private lemma New.GaloisRep.exists_isGrunwaldChar {E : Type} [Field E] [Embedded
     · rw [ideleAt_locIdele_of_ne hwu, map_one]
   exact ⟨ν, hν, hν_w, h_sym_w, hν_unit⟩
 
+/-- Let the Galois character `ν` of `E` have the local behaviour of
+`New.GaloisRep.IsGrunwaldChar`, and let the place `B` of `Ω` lie above a finite place `u` of `E`
+that is fixed by complex conjugation or lies above `p`. Then `symmetrize ν` is unramified at `B`:
+it kills the inertia group. The set of these places `u` is stable under `star`, and `ν` kills the
+local units at `u` and at `star u`. -/
+private lemma New.GaloisRep.IsGrunwaldChar.inertiaGroup_le_ker_symmetrize {E : Type} [Field E]
+    [EmbeddedNumberField E] [CMType E] {w : FinPlace E} {χ : (LocField w)ˣ →* Multiplicative QZ}
+    {p : ℕ} {ν : QZChar Gal(Ω/E)} (hν : IsGrunwaldChar w χ p ν) {B : ClosurePlace}
+    {u : FinPlace E} (hB : IsPlaceOver B u) (hu : star u = u ∨ (p : 𝓞 E) ∈ u.asIdeal) :
+    inertiaGroup Gal(Ω/E) B ≤ ker (symmetrize ν) := by
+  have hu_star : star (star u) = star u ∨ (p : 𝓞 E) ∈ (star u).asIdeal :=
+    hu.imp (fun h_fixed ↦ by rw [h_fixed, h_fixed]) fun h_above ↦ by simpa using h_above
+  refine (hB.artinAt_units_trivial_iff_inertiaGroup_le (symmetrize ν)).mp fun x hx ↦ ?_
+  have hx_star : v (x.map (conjLoc (rfl : star u = star u)).toMonoidHom).val = 1 := by
+    simpa using hx
+  rw [← artinMap_locIdele, abelianLift_symmetrize, star_locIdele,
+    hν.abelianLift_artinMap_locIdele u x hu hx,
+    hν.abelianLift_artinMap_locIdele (star u) _ hu_star hx_star, one_mul]
+
 /-- Grunwald's theorem for CM extensions of prime degree. Let `E` be a CM field with Weil data. Let
 `w` be a split finite place of `E` (one that differs from its conjugate) lying below the place `A`
 of `Ω`. Let `χ ≠ 1` be a character of `E_wˣ` that is killed by the prime `p` and kills the
@@ -858,15 +899,8 @@ lemma New.GaloisRep.exists_isStepOfLocalChar {E : Type} [Field E] [EmbeddedNumbe
   -- hence `symmetrize ν` is unramified at these places, a set that is stable under `star`
   have h_unram {B : ClosurePlace} {u : FinPlace E} (hB : IsPlaceOver B u)
       (hu : star u = u ∨ (p : 𝓞 E) ∈ u.asIdeal) :
-      inertiaGroup Gal(Ω/E) B ≤ ker (symmetrize ν) := by
-    have hu_star : star (star u) = star u ∨ (p : 𝓞 E) ∈ (star u).asIdeal :=
-      hu.imp (fun h_fixed ↦ by rw [h_fixed, h_fixed]) fun h_above ↦ by simpa using h_above
-    refine (hB.artinAt_units_trivial_iff_inertiaGroup_le (symmetrize ν)).mp fun x hx ↦ ?_
-    have hx_star : v (x.map (conjLoc (rfl : star u = star u)).toMonoidHom).val = 1 := by
-      simpa using hx
-    rw [← artinMap_locIdele, abelianLift_symmetrize, star_locIdele,
-      hν.abelianLift_artinMap_locIdele u x hu hx,
-      hν.abelianLift_artinMap_locIdele (star u) _ hu_star hx_star, one_mul]
+      inertiaGroup Gal(Ω/E) B ≤ ker (symmetrize ν) :=
+    hν.inertiaGroup_le_ker_symmetrize hB hu
   -- some `g₀` in the decomposition group of `A` has `symmetrize ν g₀ = χ x₀ ≠ 1`
   obtain ⟨x₀, hx₀⟩ : ∃ x₀ : (LocField w)ˣ, χ x₀ ≠ 1 := DFunLike.ne_iff.mp hχ_ne
   obtain ⟨g₀, hg₀, hg₀_eq⟩ : ∃ g₀ ∈ decompGroup Gal(Ω/E) A, toHom (symmetrize ν) g₀ = χ x₀ :=

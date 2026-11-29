@@ -232,18 +232,6 @@ theorem leadingMinor_weylElem_mul_of_last_entry (hσ : σ ∈ floorGroup 𝔰.ϱ
   rw [h_diag, leadingMinor, submatrix_diagonal _ _ (castLE_injective l.is_le), det_diagonal]
   rfl
 
-/-- The Weyl element `w_p` on all `ϱ` hyperbolic pairs depends only on the scalars `p a` for
-`a < ϱ`. -/
-lemma weylElem_congr (h_agree : ∀ a : ℕ, a < 𝔰.ϱ → p a = q a) :
-    (weylElem 𝔰.ϱ p : T.G) = weylElem 𝔰.ϱ q := by
-  refine Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_))
-  change (weylOn (T := T) (· < 𝔰.ϱ) (fun a ↦ (p a).val) : Matrix _ _ A) i j =
-    (weylOn (T := T) (· < 𝔰.ϱ) (fun a ↦ (q a).val) : Matrix _ _ A) i j
-  dsimp only [weylOn, of_apply]
-  by_cases hj : floorOf j < 𝔰.ϱ
-  · simp only [hj, Units.isUnit, and_self, ↓reduceIte, h_agree (floorOf j) hj]
-  · simp only [hj, false_and, ↓reduceIte]
-
 /-- If the Gram matrix of the form is unimodular over the subring `R` (hermitian and in `GL(R)`),
 then an isometry whose matrix has its entries in `R` lies in `GL(R)`. -/
 lemma mem_intGL_of_isIntMatrix {R : Subring A} [IsStarStable R] (hT : IsUnimodular R T.splitGram)
@@ -270,11 +258,8 @@ lemma heisenbergElem_mem_intGL [IsHermitianUnit T.splitGram]
     simp only [w, inclMatrix_val_mulVec, floorOf.eq_1, Nat.not_le.2 (Nat.lt_succ_self j.val),
       ↓reduceDIte]
   have h_perp : star w ⬝ᵥ T.splitGram *ᵥ Pi.single (eStar j) 1 = 0 := by
-    rw [dotProduct, mulVec_single_one, Fintype.sum_sum_type, Fintype.sum_sum_type]
-    simp only [col_apply, Shape.Form.splitGram, hyperbolicGram, eStar, fromBlocks_apply₁₂,
-      fromBlocks_apply₂₂, fromCols_apply_inr, Matrix.zero_apply, Matrix.one_apply, mul_zero,
-      Finset.sum_const_zero, add_zero, mul_ite, mul_one, Finset.sum_ite_eq', Finset.mem_univ,
-      ↓reduceIte, Pi.star_apply, hw_zero, star_zero]
+    rw [mulVec_single_one, splitGram_col (T := T) (eStar j) j.isLt]
+    simpa [oppositeIndex, eStar] using congrArg star hw_zero
   rw [heisenbergElem_mulVec, h_perp] at hv
   replace hv : Pi.single (eStar j) 1 + w + μ • Pi.single (inl j) 1 ∈
       intVectors R 𝔰.BesselIndex := by
@@ -459,15 +444,7 @@ theorem exists_integral_big_cell_decomp [IsHermitianUnit T.splitGram]
     · -- `weylElem j p` commutes with `a` and `w_j(x)`
       have h_w : (weylElem (j.succ : ℕ) (update p j x) : T.G) =
           floorWeyl j x.val * weylElem j p := by
-        rw [Fin.val_succ, weylElem_succ, update_self]
-        refine congrArg (floorWeyl j x.val * ·) (Subtype.ext (Units.ext (Matrix.ext fun i k ↦ ?_)))
-        change (weylOn (T := T) (· < j.val) (fun c ↦ (update p j x c).val) : Matrix _ _ A) i k =
-          (weylOn (T := T) (· < j.val) (fun c ↦ (p c).val) : Matrix _ _ A) i k
-        dsimp only [weylOn, of_apply]
-        by_cases hk : floorOf k < j.val
-        · simp only [hk, lt_trans hk j.is_lt, Units.isUnit, and_self, ↓reduceIte,
-            update_of_ne hk.ne]
-        · simp only [hk, false_and, ↓reduceIte]
+        rw [Fin.val_succ, weylElem_succ, update_self, weylElem_update]
       rw [h_split, Fin.val_castSucc]
       exact group_step_eq (commute_weylElem ha_floor).eq
         (commute_weylElem (floorWeyl_mem_floorGroup (l := j) (c := x.val))).eq h_w
@@ -501,6 +478,29 @@ theorem exists_big_cell_decomp {A : Type} [Field A] [StarRing A] [TraceOne A] {T
     exists_integral_big_cell_decomp h_unimodular (h_all γ.val) h_inv (last 𝔰.ϱ)
   exact ⟨u, hu, u', hu', p, σ, hσ, h_eq⟩
 
+/-- Let `y'` be in the unipotent group `𝖴`, let `σ`, `τ` fix all hyperbolic pairs, and let
+`w_p σ y' = y w_q τ`, where `w_p` sends `e_a` to `p a • e*_a`. Then the column of `y` at `e*_b`,
+times `q b`, has the entry `p a * y' (e_a, e_b)` at `e*_a` and `0` at the other indices (compare
+both sides at `e_b`). -/
+private lemma big_cell_column_entry {τ y y' : T.G} (hσ : σ ∈ floorGroup 𝔰.ϱ)
+    (hτ : τ ∈ floorGroup 𝔰.ϱ) (hy' : y' ∈ T.besselU)
+    (h_eq : weylElem 𝔰.ϱ p * (σ * y') = y * (weylElem 𝔰.ϱ q * τ)) (b : Fin 𝔰.ϱ)
+    (i : 𝔰.BesselIndex) :
+    y.val i (eStar b) * q b =
+      (Sum.elim 0 (Sum.elim 0 fun a : Fin 𝔰.ϱ ↦ p a * y'.val (inl a) (inl b)) :
+        𝔰.BesselIndex → A) i := by
+  trans (weylElem 𝔰.ϱ p * (σ * y')).val i (inl b)
+  · rw [h_eq, (commute_weylElem hτ).eq, ← mul_assoc, Subgroup.coe_mul, Units.val_mul,
+      weylElem, mul_weylOn_apply]
+    simp [Subgroup.coe_mul, Matrix.mul_apply, Units.val_mul,
+      mem_floorGroup.1 hτ _ (eStar b) b.is_lt, Matrix.one_apply, mul_ite, BesselIndex.level]
+  · rw [← mul_assoc, Subgroup.coe_mul, Units.val_mul, coe_weylElem_mul hσ, Matrix.mul_apply]
+    have below (k : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) : y'.val (inr k) (inl b) = 0 := by
+      rw [mem_besselU.1 hy' (inr k) (inl b) (b.is_lt.le.trans (le_level_inr k)),
+        Matrix.one_apply_ne Sum.inr_ne_inl]
+    obtain a | m | a := i <;>
+      simp [Fintype.sum_sum_type, diagonal_apply, below, ite_mul]
+
 /-- Let `y`, `y'` be in the unipotent group `𝖴`, let `σ`, `τ` fix all hyperbolic pairs, and let
 `w_p σ y' = y w_q τ`, where `w_p` sends `e_a` to `p a • e*_a`. Comparing the columns at `e_b` of
 both sides gives that `y` fixes `e*_b` and that `p b = q b`, for `b < ϱ`. -/
@@ -512,18 +512,8 @@ lemma big_cell_column_eq {τ y y' : T.G} (hσ : σ ∈ floorGroup 𝔰.ϱ) (hτ 
   -- `p b` at `e*_b`; the right side `q b • y e*_b` has `0` at `e*_a` for `a < b`, `q b` at `e*_b`.
   let z : 𝔰.BesselIndex → A :=
     Sum.elim 0 (Sum.elim 0 fun a : Fin 𝔰.ϱ ↦ p a * y'.val (inl a) (inl b))
-  have h_entry (i : 𝔰.BesselIndex) : y.val i (eStar b) * q b = z i := by
-    trans (weylElem 𝔰.ϱ p * (σ * y')).val i (inl b)
-    · rw [h_eq, (commute_weylElem hτ).eq, ← mul_assoc, Subgroup.coe_mul, Units.val_mul,
-        weylElem, mul_weylOn_apply]
-      simp [Subgroup.coe_mul, Matrix.mul_apply, Units.val_mul,
-        mem_floorGroup.1 hτ _ (eStar b) b.is_lt, Matrix.one_apply, mul_ite, BesselIndex.level]
-    · rw [← mul_assoc, Subgroup.coe_mul, Units.val_mul, coe_weylElem_mul hσ, Matrix.mul_apply]
-      have below (k : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) : y'.val (inr k) (inl b) = 0 := by
-        rw [mem_besselU.1 hy' (inr k) (inl b) (b.is_lt.le.trans (le_level_inr k)),
-          Matrix.one_apply_ne Sum.inr_ne_inl]
-      obtain a | m | a := i <;>
-        simp [z, Fintype.sum_sum_type, diagonal_apply, below, ite_mul]
+  have h_entry (i : 𝔰.BesselIndex) : y.val i (eStar b) * q b = z i :=
+    big_cell_column_entry hσ hτ hy' h_eq b i
   have h_pq : p b = q b := by
     have h1 := h_entry (eStar b)
     dsimp only [z, eStar] at h1
@@ -585,7 +575,7 @@ theorem big_cell_factors_unique {τ : T.G} (hσ : σ ∈ floorGroup 𝔰.ϱ) (h�
   obtain rfl : y = 1 := eq_one_of_mem_besselU_of_fix hu h_fix rfl
   -- then `w_p = w_q`, and `y' = σ⁻¹ τ` is unipotent and fixes the hyperbolic planes, so `y' = 1`
   have h_weyl : (weylElem 𝔰.ϱ p : T.G) = weylElem 𝔰.ϱ q :=
-    weylElem_congr fun a ha ↦ (h_col ⟨a, ha⟩).2
+    weylElem_eq_of_agree fun a ha ↦ (h_col ⟨a, ha⟩).2
   have h_rest : y' = σ⁻¹ * τ := group_eq_inv_mul_of_one_mul h_weyl h_eq
   have h_floor : y' ∈ T.floorGroup 𝔰.ϱ := Set.mem_of_eq_of_mem h_rest (mul_mem (inv_mem hσ) hτ)
   obtain rfl : y' = 1 := eq_one_of_mem_floorGroup_inf (l := 𝔰.ϱ)

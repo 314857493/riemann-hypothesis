@@ -2,7 +2,6 @@ module
 
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Sheaves.Presheaf
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 public import Lib.ClassField.Local.ArtinMap
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.ArtinMap
@@ -118,20 +117,15 @@ a continuous character χ : Gal(Ω/K) → ℚ/ℤ whose kernel acts on Ω as the
 lemma exists_isProGalois_ker_of_isCyclic (h_cyc : IsCyclic Gal(L/K)) :
     ∃ χ : QZChar Gal(Ω/K), IsProGalois (ker χ) L Ω := by
   -- Pull back a faithful character `ψ` of the cyclic group `Gal(L/K)` along restriction `φ`.
-  obtain ⟨φ, hφ⟩ : ∃ φ : Gal(Ω/K) →ₜ* Gal(L/K),
-      ∀ (g : Gal(Ω/K)) (x : L), algebraMap L Ω (φ g • x) = g • algebraMap L Ω x :=
-    exists_galois_restrict _ _ (algebraMap L Ω) (by simp [← algebraMap_apply])
+  let φ : Gal(Ω/K) →ₜ* Gal(L/K) :=
+    ⟨AlgEquiv.restrictNormalHom L, continuous_of_equivariant_emb (algebraMap L Ω)
+      fun g x ↦ g.restrictNormal_commutes L x⟩
   obtain ⟨ψ, hψ⟩ : ∃ ψ : QZChar Gal(L/K), ker ψ = ⊥ :=
     exists_ker_eq_of_isCyclic ⟨⊥, by simp⟩ (quotientBot.isCyclic.mpr h_cyc)
   refine ⟨comap φ ψ, .of_fixingSubgroup_eq (K := K) ?_⟩
-  -- `g` fixes `L` pointwise iff `φ g = 1` iff `ψ (φ g)` is trivial.
-  ext g
-  have h_fix_iff : g ∈ fixingSubgroup Gal(Ω/K) (Set.range (algebraMap L Ω)) ↔ φ g = 1 := by
-    simp only [mem_fixingSubgroup_iff, forall_mem_range, AlgEquiv.ext_iff, AlgEquiv.one_apply]
-    refine forall_congr' fun x ↦ ?_
-    rw [← hφ, (algebraMap L Ω).injective.eq_iff, AlgEquiv.smul_def]
-  rw [h_fix_iff, ← Subgroup.mem_bot, ← hψ]
-  rfl
+  change _ = (ker ψ).comap φ.toMonoidHom
+  rw [hψ, MonoidHom.comap_bot]
+  exact (AlgEquiv.ker_restrictNormalHom (F := K) (K₁ := Ω) L).symm
 
 omit [EmbeddedNumberField K] [EmbeddedNumberField L] in
 variable [NumberField K] [NumberField L] in
@@ -178,29 +172,6 @@ lemma index_ker_abelianLift_comp_artinMap :
     _ = (abelianLift χ).ker.index := index_comap_of_surjective _ (artinMap_surjective _)
     _ = (ker χ).index := (index_comap_of_surjective _ (mk'_surjective _)).symm
     _ = finrank K L := (eq_fixingSubgroup_of_isProGalois (Γ := Γ) (L := L)).right
-
-open scoped NumberField in
-/-- The norm group in the finite ideles of a number field is open. -/
-private lemma isOpen_range_finite_idele_norm (K L : Type*) [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L] :
-    IsOpen ((Units.map (adeleNorm K L)).range : Set (𝔸f K)ˣ) := by
-  -- The two finite adele norms are continuous and agree with the field norm on diagonal elements.
-  have h_norm : (adeleNorm K L : 𝔸f L → 𝔸f K) = TauCeti.GlobalNumberFields.finiteAdeleNorm K L :=
-    denseRange_algebraMap_finAdele.equalizer (continuous_adeleNorm K L)
-      (TauCeti.GlobalNumberFields.continuous_finiteAdeleNorm K L) (funext fun x ↦ by simp)
-  -- The pullback of the full norm group along the inclusion of finite ideles is open.
-  let U := (TauCeti.GlobalNumberFields.ideleNormMap K L).toMonoidHom.range.comap
-    (NumberField.IdeleGroup.ofFiniteIdele (𝓞 K) K)
-  have hU : IsOpen (U : Set (𝔸f K)ˣ) :=
-    (TauCeti.GlobalNumberFields.isOpen_range_ideleNormMap K L).preimage
-      (NumberField.IdeleGroup.continuous_ofFiniteIdele (𝓞 K) K)
-  -- The finite part of a full norm is the norm of the finite part.
-  refine isOpen_mono ?_ hU
-  rintro x ⟨z, hz⟩
-  refine ⟨NumberField.IdeleGroup.toFiniteIdele (𝓞 L) L z, Units.ext ?_⟩
-  change adeleNorm K L _ = x.val
-  rw [h_norm]
-  simpa using congrArg (fun a : NumberField.IdeleGroup (𝓞 K) K ↦ a.val.2) hz
 
 /-- The norm group of the extension `L / K` cut out by `χ`: a finite idele `a` of `K` is killed by
 `χ ∘ artinMap` exactly when it is a totally positive element of `Kˣ` times the norm of a finite
