@@ -308,23 +308,23 @@ lemma mem_raises_of_standardData
         ((‖ιₚ c‖ / ‖ιₚ (star (δ : ℂ) * P.d)‖) ^ boxes κ (card n')) := by
   -- Apply `omega_mem_raises_of_schurJet_le` with `x = d = y = 1`; the entrywise bound is
   -- `norm_jet_jetSeries_le_pow`.
-  simpa only [one_mul, Prod.mk_one_one, map_one, one_apply_eq_self] using
-    omega_mem_raises_of_schurJet_le hΦ (x := 1) (d := 1) (y := 1)
-      (one_mem _) (one_mem _) (u := 1) (by simp) (fun f hf i' i ↦ by
-        -- The entries of the Schur matrix are homogeneous polynomials with integral coefficients.
-        let Q : MvPolynomial (P.Φ s × n' × n) embValRing :=
-          schur κ (fun τ ↦ of fun (row : n') (col : n) ↦ MvPolynomial.X (τ, row, col)) i' i
-        have h_map : Q.map embValRing.subtype =
-            schur κ (fun τ ↦ of fun (row : n') (col : n) ↦ MvPolynomial.X (τ, row, col)) i' i := by
-          simp [Q, map_schur hκ.1]
-        have hQ : Q.IsHomogeneous (boxes κ (card n')) :=
-          .of_map embValRing.subtype_injective (by
-            simpa only [h_map] using isHomogeneous_schur hκ.1 i' i)
-        have h_entry (F : MvPowerSeries (P.Φ s × n' × n) ℂ) :
-            schurJet κ F i' i = jetPairing (Q.map embValRing.subtype) F := by
-          simp [h_map, schurJet]
-        rw [h_entry, diagonalWeight_one, one_mul]
-        simpa only [map_div₀, norm_div] using norm_jet_jetSeries_le_pow hδ hf c hQ)
+  have h_one : (thetaKernel hκ (c * P.jetScale s) ha hb K).ω (1, 1 * 1 * 1) Φ = Φ := by
+    simp only [one_mul, Prod.mk_one_one, map_one, one_apply_eq_self]
+  rw [← h_one]
+  refine omega_mem_raises_of_schurJet_le hΦ (x := 1) (d := 1) (y := 1)
+    (one_mem _) (one_mem _) (u := 1) (by simp) fun f hf i' i ↦ ?_
+  -- The entries of the Schur matrix are homogeneous polynomials with integral coefficients.
+  let Q : MvPolynomial (P.Φ s × n' × n) embValRing :=
+    schur κ (fun τ ↦ of fun (row : n') (col : n) ↦ MvPolynomial.X (τ, row, col)) i' i
+  have h_map : Q.map embValRing.subtype =
+      schur κ (fun τ ↦ of fun (row : n') (col : n) ↦ MvPolynomial.X (τ, row, col)) i' i := by
+    simp [Q, map_schur hκ.1]
+  have hQ : Q.IsHomogeneous (boxes κ (card n')) :=
+    .of_map embValRing.subtype_injective (by simpa only [h_map] using isHomogeneous_schur hκ.1 i' i)
+  have h_entry (F : MvPowerSeries (P.Φ s × n' × n) ℂ) :
+      schurJet κ F i' i = jetPairing (Q.map embValRing.subtype) F := by simp [h_map, schurJet]
+  rw [h_entry, diagonalWeight_one, one_mul]
+  simpa only [map_div₀, norm_div] using norm_jet_jetSeries_le_pow hδ hf c hQ
 
 /-- One lift at a prime `p` that is not split in `P.K = ℚ(√(-P.d))`. Take the theta kernel
 (`New.thetaKernel`) of weight `(κ, e)` and scale `c * P.jetScale s`, with `c` integral at `p`, at
@@ -345,10 +345,12 @@ lemma mem_raises_predictedDivisibility
   -- Apply `omega_mem_raises_of_jet_minorProd_le` with `x = d = y = 1`: jets along products of
   -- minors have the predicted divisibility.
   intro N
-  simpa only [one_mul, Prod.mk_one_one, map_one, one_apply_eq_self] using
-    omega_mem_raises_of_jet_minorProd_le hΦ (x := 1) (d := 1) (y := 1)
-      (one_mem _) (one_mem _) (u := 1) (by simp) (fun f hf i' w ↦ by
-        simpa [diagonalWeight_one] using norm_jet_minorProd_jetSeries_le hp hf hc i' w)
+  have h_one : (thetaKernel hκ (c * P.jetScale s) ha hb K).ω (1, 1 * 1 * 1) Φ = Φ := by
+    simp only [one_mul, Prod.mk_one_one, map_one, one_apply_eq_self]
+  rw [← h_one]
+  refine omega_mem_raises_of_jet_minorProd_le hΦ (x := 1) (d := 1) (y := 1)
+    (one_mem _) (one_mem _) (u := 1) (by simp) fun f hf i' w ↦ ?_
+  simpa [diagonalWeight_one] using norm_jet_minorProd_jetSeries_le hp hf hc i' w
 
 /-- Take the theta kernel (`New.thetaKernel`) of weight `(κ, e)`, with `κ` giving the column numbers
 of the diagrams, and of scale `c * P.jetScale s`, where `P.jetScale s` is the scale of Taylor series
