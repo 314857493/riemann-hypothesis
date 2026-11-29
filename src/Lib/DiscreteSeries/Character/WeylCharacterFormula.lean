@@ -518,6 +518,17 @@ lemma exists_eq_const_add_partition (hν : IsKDominant ε (-l) ν)
       simp [h_succ, κ, h_antitone]
     linarith [ih hk']
 
+/-- A matrix in the block diagonal algebra is recovered from its diagonal blocks. -/
+private lemma blockDiagonal_toSquareBlock_eq_submatrix {A : Matrix n n ℂ}
+    (hA : A ∈ blockDiagAlg ε) :
+    blockDiagonal' (A.toSquareBlock ε) = A.submatrix (sigmaFiberEquiv ε) (sigmaFiberEquiv ε) := by
+  ext ⟨s, i, hi⟩ ⟨t, j, hj⟩
+  by_cases hst : s = t
+  · subst hst
+    simp [sigmaFiberEquiv, toSquareBlock_def]
+  · have h_off := mem_blockDiagAlg.1 hA i j (by rwa [hi, hj])
+    simp [sigmaFiberEquiv, blockDiagonal'_apply_ne, hst, h_off]
+
 /-- On an element `k` of `K`, which is block diagonal for `ε`, the function `New.weightMinors ν`
 (the product of determinant powers and principal minors with highest weight `ν`) is the product of
 the same functions on the diagonal blocks of `k`. -/
@@ -525,21 +536,16 @@ lemma prod_weightMinors_toSquareBlock (k : maxCompactU ε) :
     ∏ τ : ℤˣ, weightMinors (fun i : {i : n // ε i = τ} ↦ ν i)
         ((k : Matrix n n ℂ).toSquareBlock ε τ) = weightMinors ν (k : Matrix n n ℂ) := by
   set A : Matrix n n ℂ := (k : Matrix n n ℂ)
-  have h_tri : A.BlockTriangular ε :=
-    fun i j hij ↦ mem_blockDiagAlg.1 (mem_maxCompactU.1 k.property) i j hij.ne'
-  have h_det : A.det = ∏ τ : ℤˣ, (A.toSquareBlock ε τ).det := h_tri.det_fintype
+  have hA : A ∈ blockDiagAlg ε := mem_maxCompactU.1 k.property
+  have h_det : A.det = ∏ τ : ℤˣ, (A.toSquareBlock ε τ).det :=
+    (show A.BlockTriangular ε from fun i j hij ↦ mem_blockDiagAlg.1 hA i j hij.ne').det_fintype
   have h_ne (τ : ℤˣ) : (A.toSquareBlock ε τ).det ≠ 0 :=
     prod_ne_zero_iff.1 (h_det.symm.trans_ne k.val.val.det_ne_zero) τ (mem_univ τ)
-  -- each minor of `A` is the product of the corresponding minors of the blocks
   have h_minor (t : ℤ) : principalMinor A (t ≤ ν ·) =
       ∏ τ : ℤˣ, principalMinor (A.toSquareBlock ε τ) (fun i ↦ t ≤ ν i.val) := by
-    have h_minor_tri :
-        (1 - diagonal (fun i : n ↦ if t ≤ ν i then (1 : ℂ) else 0) * (1 - A)).BlockTriangular ε :=
-      blockTriangular_one.sub ((blockTriangular_diagonal _).mul (blockTriangular_one.sub h_tri))
-    simp only [principalMinor_eq_det, h_minor_tri.det_fintype]
-    congr! 2 with τ
-    ext i j
-    simp [toSquareBlock_def, Matrix.one_apply, Subtype.ext_iff]
+    let e := sigmaFiberEquiv ε
+    rw [← principalMinor_submatrix e, ← blockDiagonal_toSquareBlock_eq_submatrix hA]
+    exact principalMinor_blockDiagonal' _ (fun i ↦ t ≤ ν (e i))
   let N : ℤ := ∑ j : n, |ν j|
   have h_bounds : ∀ i : n, -N ≤ ν i ∧ ν i ≤ N := neg_sum_abs_le_and_le_sum_abs ν
   calc ∏ τ : ℤˣ, weightMinors (fun i : {i : n // ε i = τ} ↦ ν i) (A.toSquareBlock ε τ)
@@ -793,13 +799,9 @@ lemma exists_conj_diagTorusK (k : maxCompactU ε) :
       fun t ↦ U t * diagonal (fun i ↦ ((h_herm t).eigenvalues i : ℂ)) * star (U t) :=
     funext fun t ↦ (h_herm t).spectral_theorem
   -- `H` is block diagonal, as `X` is, so it is recovered from its blocks
-  have h_recover : e (blockDiagonal' (H.toSquareBlock ε)) = H := by
-    refine e.eq_symm_apply.1 (ext fun ⟨s, i, hi⟩ ⟨t, j, hj⟩ ↦ ?_)
-    by_cases hst : s = t
-    · subst hst
-      simp [e, sigmaFiberEquiv, toSquareBlock_def]
-    · have h_off : X.val i j = 0 := mem_blockDiagAlg.1 hX i j (by rwa [hi, hj])
-      simp [e, hH, sigmaFiberEquiv, blockDiagonal'_apply_ne, hst, h_off]
+  have h_recover : e (blockDiagonal' (H.toSquareBlock ε)) = H :=
+    e.eq_symm_apply.1
+      (blockDiagonal_toSquareBlock_eq_submatrix ((blockDiagAlg ε).smul_mem hX (-Complex.I)))
   have h_eigenvalues : e (blockDiagonal' fun t ↦ diagonal fun i ↦ ((h_herm t).eigenvalues i : ℂ)) =
       diagonal fun i ↦ (θ i : ℂ) := by
     simp [e, θ, submatrix_diagonal_equiv, blockDiagonal'_diagonal]
