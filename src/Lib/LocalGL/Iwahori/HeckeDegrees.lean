@@ -10,7 +10,6 @@ public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.Adelic.Adeles.IdeleModulus
 import Lib.General.LinearAlgebra.HermiteForm
 import Lib.LocalGL.Iwahori.QuadraticRelation
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # Iwahori degrees, partial Hecke sums and Satake's formula
@@ -297,6 +296,28 @@ lattice. -/
 def partialHecke (ρ : Representation ℂ (GL (Fin N) (LocField w)) V) (r j : ℕ) : End ℂ V :=
   heckeFun ρ (localIntGL (Fin N) w) ((partialCosets r j).indicator 1)
 
+/-- `partialCosets m j` is stable under left multiplication by the parahoric subgroup
+`blockParahoric (fun i ↦ i + 1 - m)` and under right multiplication by `GL N (𝒪)`
+(`localIntGL`). -/
+private lemma mul_mul_mem_partialCosets {l : GL (Fin N) (LocField w)}
+    (hl : l ∈ localIntGL (Fin N) w) (hk : k ∈ blockParahoric fun i ↦ i + 1 - m)
+    (hg : g ∈ partialCosets m j) : k * g * l ∈ partialCosets m j := by
+  obtain ⟨hg_basic, hg_cols⟩ := hg
+  obtain ⟨hk_int, -⟩ := mem_blockParahoric.mp hk
+  refine ⟨mul_mul_mem_basicDoubleCoset hg_basic hk_int hl, fun b a hb ↦ ?_⟩
+  -- Every term of the entry `(i, b)` of `g⁻¹ * k⁻¹` is integral, for a column `b < m`.
+  have h_term (i c : Fin N) : v (g⁻¹ i c) * v (k⁻¹ c b) ≤ 1 := by
+    by_cases hc : c.val < m
+    · exact mul_le_one' (hg_cols c i hc) (hk_int.isIntMatrix_inv c b)
+    · -- Here `v (g⁻¹ i c) ≤ exp 1` only, but `k⁻¹ c b` lies in the maximal ideal as `b < m ≤ c`.
+      have h_small : v (k⁻¹ c b) < 1 := (mem_blockParahoric.mp (inv_mem hk)).2 c b (by lia)
+      obtain ⟨-, hg_inv_le, -⟩ := hg_basic
+      grw [hg_inv_le]
+      simpa [← lt_mul_exp_iff_le] using h_small
+  -- `(k * g * l)⁻¹ = l⁻¹ * (g⁻¹ * k⁻¹)` and `l⁻¹` is integral.
+  exact 𝒪[LocField w].sum_mem fun i _ ↦ mul_mem (hl.isIntMatrix_inv a i)
+    (v.map_sum_le fun c _ ↦ (map_mul v _ _).trans_le (h_term i c))
+
 /-- `partialCosets m j` is the set of `g` in the basic double coset of colength `j` whose lattice
 `g 𝒪^N` contains the first `m` standard basis vectors. This set is (a) invariant under left
 multiplication by the parahoric subgroup `blockParahoric (fun i ↦ i + 1 - m)`, whose first block has
@@ -312,22 +333,8 @@ lemma mul_mem_partialCosets_iff :
   -- Prove stability; for `k` and for `k⁻¹` it gives both directions of each equivalence.
   have h_mul_mul_mem (g k l : GL (Fin N) (LocField w)) (hl : l ∈ localIntGL (Fin N) w)
       (hk : k ∈ blockParahoric fun i ↦ i + 1 - m) (hg : g ∈ partialCosets m j) :
-      k * g * l ∈ partialCosets m j := by
-    obtain ⟨hg_basic, hg_cols⟩ := hg
-    obtain ⟨hk_int, -⟩ := mem_blockParahoric.mp hk
-    refine ⟨mul_mul_mem_basicDoubleCoset hg_basic hk_int hl, fun b a hb ↦ ?_⟩
-    -- Every term of the entry `(i, b)` of `g⁻¹ * k⁻¹` is integral, for a column `b < m`.
-    have h_term (i c : Fin N) : v (g⁻¹ i c) * v (k⁻¹ c b) ≤ 1 := by
-      by_cases hc : c.val < m
-      · exact mul_le_one' (hg_cols c i hc) (hk_int.isIntMatrix_inv c b)
-      · -- Here `v (g⁻¹ i c) ≤ exp 1` only, but `k⁻¹ c b` lies in the maximal ideal as `b < m ≤ c`.
-        have h_small : v (k⁻¹ c b) < 1 := (mem_blockParahoric.mp (inv_mem hk)).2 c b (by lia)
-        obtain ⟨-, hg_inv_le, -⟩ := hg_basic
-        grw [hg_inv_le]
-        simpa [← lt_mul_exp_iff_le] using h_small
-    -- `(k * g * l)⁻¹ = l⁻¹ * (g⁻¹ * k⁻¹)` and `l⁻¹` is integral.
-    exact 𝒪[LocField w].sum_mem fun i _ ↦ mul_mem (hl.isIntMatrix_inv a i)
-      (v.map_sum_le fun c _ ↦ (map_mul v _ _).trans_le (h_term i c))
+      k * g * l ∈ partialCosets m j :=
+    mul_mul_mem_partialCosets hl hk hg
   refine ⟨fun hk ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩, fun hk ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
   · simpa using h_mul_mul_mem (k * g) k⁻¹ 1 (one_mem _) (inv_mem hk) h
   · simpa using h_mul_mul_mem g k 1 (one_mem _) hk h
@@ -798,6 +805,88 @@ lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1)) {x : V}
     simp [esymm, sum_map_mul_left, Nat.choose, ← cons_coe, pow_add, div_eq_mul_inv]
     ring
 
+/-- For a uniformiser `ϖ` and `m + (i + j) = N`, the duality involution `g ↦ c⁻¹ * (gᵀ)⁻¹`,
+where `c = diag (1, …, 1, ϖ⁻¹, …, ϖ⁻¹)` has `m` entries `1`, sends `partialCosets m j` into
+`partialCosets m i`. -/
+private lemma inv_mul_invTransposeGL_mem_partialCosets (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
+    (h_sum : m + (i + j) = N) :
+    g ∈ partialCosets m j →
+      (diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ * invTransposeGL g ∈
+        partialCosets m i := by
+  set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹) with hc
+  have h_inv_val : v ϖ⁻¹.val = exp 1 := by
+    rw [Units.val_inv_eq_inv_val, map_inv₀, hϖ, WithZero.exp_neg, inv_inv]
+  have h_mul (a b : Fin N) :
+      (c⁻¹ * invTransposeGL g).val a b = (if a.val < m then 1 else ϖ.val) * g⁻¹.val b a := by
+    rw [Units.val_mul, hc, ← map_inv, coe_diagGL, diagonal_mul, Pi.inv_apply,
+      invTransposeGL_apply]
+    dsimp only [transposeGL]
+    rw [transpose_apply]
+    split_ifs <;> simp
+  have h_im (a b : Fin N) :
+      ((c⁻¹ * invTransposeGL g)⁻¹).val a b =
+        g.val b a * (if b.val < m then 1 else ϖ⁻¹.val) := by
+    rw [_root_.mul_inv_rev, inv_inv, ← map_inv, Units.val_mul, hc, coe_diagGL, mul_diagonal,
+      invTransposeGL_apply, inv_inv]
+    dsimp only [transposeGL]
+    rw [transpose_apply]
+    split_ifs <;> simp
+  have h_prod_c :
+      ∏ a : Fin N, v (if a.val < m then (1 : (LocField w)ˣ) else ϖ⁻¹)⁻¹.val =
+        exp (-((i + j : ℕ) : ℤ)) := by
+    subst h_sum
+    -- The first m diagonal factors are 1; each of the remaining i + j has valuation exp (-1).
+    have tail (a : Fin (i + j)) : ¬ m + a.val < m := by omega
+    simp [Fin.prod_univ_add, tail, hϖ, ← WithZero.exp_nsmul]
+  have h_det_inv : g⁻¹.val.det = (g.val.det)⁻¹ := by
+    simpa only [Matrix.GeneralLinearGroup.val_det_apply, Units.val_inv_eq_inv_val] using
+      congrArg Units.val (map_inv Matrix.GeneralLinearGroup.det g)
+  have h_det :
+      v (c⁻¹ * invTransposeGL g).val.det = exp (-((i + j : ℕ) : ℤ)) * (v g.val.det)⁻¹ := by
+    rw [Units.val_mul, Matrix.det_mul, map_mul, hc, ← map_inv, coe_diagGL, Matrix.det_diagonal,
+      map_prod, invTransposeGL_apply]
+    dsimp only [transposeGL]
+    rw [Matrix.det_transpose, h_det_inv, map_inv₀]
+    simp only [Pi.inv_apply, h_prod_c]
+  have h_exp1 : (exp (-1) : ℤᵐ⁰) * exp 1 = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
+  have h_le1 : (1 : ℤᵐ⁰) ≤ exp 1 := by rw [← exp_zero]; exact exp_le_exp.mpr (by decide)
+  have h_inv_exp (n : ℤ) : (exp (-n) : ℤᵐ⁰)⁻¹ = exp n := by rw [WithZero.exp_neg, inv_inv]
+  rintro ⟨⟨hg1, hg2, hg3⟩, hg4⟩
+  refine ⟨⟨fun a b ↦ ?_, fun a b ↦ ?_, ?_⟩, fun b a hb ↦ ?_⟩
+  · rw [h_mul, map_mul]
+    by_cases ha : a.val < m
+    · simpa [ha] using hg4 a b ha
+    · simp only [ha, ↓reduceIte, hϖ]
+      exact (mul_le_mul' le_rfl (hg2 b a)).trans_eq h_exp1
+  · rw [h_im, map_mul]
+    by_cases hb : b.val < m
+    · simp only [hb, ↓reduceIte, map_one, mul_one]
+      exact (hg1 b a).trans h_le1
+    · simp only [hb, ↓reduceIte, h_inv_val]
+      exact (mul_le_mul' (hg1 b a) le_rfl).trans_eq (one_mul _)
+  · rw [h_det, hg3, h_inv_exp, ← exp_add]
+    congr 1; push_cast; ring
+  · simp only [h_im, hb, ↓reduceIte, mul_one]; exact hg1 b a
+
+/-- Duality on `partialCosets`: for a uniformiser `ϖ`, `m + (i + j) = N`, and the diagonal matrix
+`c = diag (1, …, 1, ϖ⁻¹, …, ϖ⁻¹)` with `m` entries equal to `1`, the involution
+`g ↦ c⁻¹ * (gᵀ)⁻¹` maps `partialCosets m j` into `partialCosets m i` and back. -/
+lemma mem_partialCosets_invTransposeGL_iff (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
+    (h_sum : m + (i + j) = N) :
+    g ∈ partialCosets m j ↔
+      (diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ * invTransposeGL g ∈
+        partialCosets m i := by
+  set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)
+  -- `g ↦ c⁻¹ * invTransposeGL g` matches the cosets of `partialCosets m j` with those of
+  -- `partialCosets m i`: both conditions unfold to the same bounds on the entries of `g`, `g⁻¹` and
+  -- the same valuation of `det g`.
+  -- Dualizing twice recovers the original lattice. For the converse, exchange the two indices.
+  refine ⟨inv_mul_invTransposeGL_mem_partialCosets hϖ h_sum, fun h ↦ ?_⟩
+  have hc_inv : invTransposeGL c = c⁻¹ := Units.ext (Matrix.diagonal_transpose _)
+  have h_back := inv_mul_invTransposeGL_mem_partialCosets hϖ (i := j) (by rwa [Nat.add_comm j i]) h
+  rwa [map_mul, map_inv, hc_inv, inv_inv, ← mul_assoc, inv_mul_cancel, one_mul,
+    show invTransposeGL (invTransposeGL g) = g from invTransposeGL.symm_apply_apply g] at h_back
+
 /-- Duality of lattices. Let `ϖ` be a uniformiser, `x` a vector fixed by `GL N (𝒪)`, and
 `m + i + j = N`. The operator `partialHecke _ m j` of the representation `g ↦ ρ (gᵀ)⁻¹` sends `x`
 to `partialHecke ρ m i x` followed by the diagonal matrix with `m` entries `1` and then `ϖ⁻¹`. -/
@@ -806,80 +895,16 @@ lemma partialHecke_dual (hϖ : v ϖ.val = exp (-1)) {m : ℕ} {x : V}
     partialHecke (ρ.comp invTransposeGL.toMonoidHom) m j x =
       ρ (diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹) (partialHecke ρ m i x) := by
   classical
-  set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹) with hc
-  -- `g ↦ c⁻¹ * invTransposeGL g` matches the cosets of `partialCosets m j` with those of
-  -- `partialCosets m i`: both conditions unfold to the same bounds on the entries of `g`, `g⁻¹` and
-  -- the same valuation of `det g`.
-  have forward (i j : ℕ) (h_sum : m + (i + j) = N) (g : GL (Fin N) (LocField w)) :
-      g ∈ partialCosets m j → c⁻¹ * invTransposeGL g ∈ partialCosets m i := by
-    have h_inv_val : v ϖ⁻¹.val = exp 1 := by
-      rw [Units.val_inv_eq_inv_val, map_inv₀, hϖ, WithZero.exp_neg, inv_inv]
-    have h_mul (a b : Fin N) :
-        (c⁻¹ * invTransposeGL g).val a b = (if a.val < m then 1 else ϖ.val) * g⁻¹.val b a := by
-      rw [Units.val_mul, hc, ← map_inv, coe_diagGL, diagonal_mul, Pi.inv_apply,
-        invTransposeGL_apply]
-      dsimp only [transposeGL]
-      rw [transpose_apply]
-      split_ifs <;> simp
-    have h_im (a b : Fin N) :
-        ((c⁻¹ * invTransposeGL g)⁻¹).val a b =
-          g.val b a * (if b.val < m then 1 else ϖ⁻¹.val) := by
-      rw [_root_.mul_inv_rev, inv_inv, ← map_inv, Units.val_mul, hc, coe_diagGL, mul_diagonal,
-        invTransposeGL_apply, inv_inv]
-      dsimp only [transposeGL]
-      rw [transpose_apply]
-      split_ifs <;> simp
-    have h_prod_c :
-        ∏ a : Fin N, v (if a.val < m then (1 : (LocField w)ˣ) else ϖ⁻¹)⁻¹.val =
-          exp (-((i + j : ℕ) : ℤ)) := by
-      subst h_sum
-      -- The first m diagonal factors are 1; each of the remaining i + j has valuation exp (-1).
-      have tail (a : Fin (i + j)) : ¬ m + a.val < m := by omega
-      simp [Fin.prod_univ_add, tail, hϖ, ← WithZero.exp_nsmul]
-    have h_det_inv : g⁻¹.val.det = (g.val.det)⁻¹ := by
-      simpa only [Matrix.GeneralLinearGroup.val_det_apply, Units.val_inv_eq_inv_val] using
-        congrArg Units.val (map_inv Matrix.GeneralLinearGroup.det g)
-    have h_det :
-        v (c⁻¹ * invTransposeGL g).val.det = exp (-((i + j : ℕ) : ℤ)) * (v g.val.det)⁻¹ := by
-      rw [Units.val_mul, Matrix.det_mul, map_mul, hc, ← map_inv, coe_diagGL, Matrix.det_diagonal,
-        map_prod, invTransposeGL_apply]
-      dsimp only [transposeGL]
-      rw [Matrix.det_transpose, h_det_inv, map_inv₀]
-      simp only [Pi.inv_apply, h_prod_c]
-    have h_exp1 : (exp (-1) : ℤᵐ⁰) * exp 1 = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
-    have h_le1 : (1 : ℤᵐ⁰) ≤ exp 1 := by rw [← exp_zero]; exact exp_le_exp.mpr (by decide)
-    have h_inv_exp (n : ℤ) : (exp (-n) : ℤᵐ⁰)⁻¹ = exp n := by rw [WithZero.exp_neg, inv_inv]
-    rintro ⟨⟨hg1, hg2, hg3⟩, hg4⟩
-    refine ⟨⟨fun a b ↦ ?_, fun a b ↦ ?_, ?_⟩, fun b a hb ↦ ?_⟩
-    · rw [h_mul, map_mul]
-      by_cases ha : a.val < m
-      · simpa [ha] using hg4 a b ha
-      · simp only [ha, ↓reduceIte, hϖ]
-        exact (mul_le_mul' le_rfl (hg2 b a)).trans_eq h_exp1
-    · rw [h_im, map_mul]
-      by_cases hb : b.val < m
-      · simp only [hb, ↓reduceIte, map_one, mul_one]
-        exact (hg1 b a).trans h_le1
-      · simp only [hb, ↓reduceIte, h_inv_val]
-        exact (mul_le_mul' (hg1 b a) le_rfl).trans_eq (one_mul _)
-    · rw [h_det, hg3, h_inv_exp, ← exp_add]
-      congr 1; push_cast; ring
-    · simp only [h_im, hb, ↓reduceIte, mul_one]; exact hg1 b a
-  -- Dualizing twice recovers the original lattice. For the converse, exchange the two indices.
-  have dual (g : GL (Fin N) (LocField w)) :
-      g ∈ partialCosets m j ↔ c⁻¹ * invTransposeGL g ∈ partialCosets m i := by
-    refine ⟨forward i j h_sum g, fun h ↦ ?_⟩
-    have hc_inv : invTransposeGL c = c⁻¹ := Units.ext (Matrix.diagonal_transpose _)
-    have h_back := forward j i (by rwa [Nat.add_comm j i]) _ h
-    rwa [map_mul, map_inv, hc_inv, inv_inv, ← mul_assoc, inv_mul_cancel, one_mul,
-      show invTransposeGL (invTransposeGL g) = g from invTransposeGL.symm_apply_apply g] at h_back
+  set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)
   -- The two side conditions of `heckeFun_comp` are the right invariance of the translated
-  -- indicator and `dual` read on indicators.
+  -- indicator and `mem_partialCosets_invTransposeGL_iff` read on indicators.
   calc
     _ = heckeFun ρ (localIntGL (Fin N) w) (fun g ↦ (partialCosets m i).indicator 1 (c⁻¹ * g)) x :=
       heckeFun_comp _ (by simp [← mul_assoc, Set.indicator]) hx hasFiniteCosets_partialCosets
         invTransposeGL.surjective invTransposeGL_mem_intGL (fun _ ↦ rfl)
-        (fun g ↦ by simp only [Set.indicator_apply, MulEquiv.coe_toMonoidHom, dual, Pi.one_apply])
+        (fun g ↦ by
+          simp only [Set.indicator_apply, MulEquiv.coe_toMonoidHom,
+            mem_partialCosets_invTransposeGL_iff hϖ h_sum, c, Pi.one_apply])
     _ = _ := heckeFun_comp_inv_mul hasFiniteCosets_partialCosets (by simp [Set.indicator]) hx c
 
 end New

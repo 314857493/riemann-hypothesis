@@ -13,7 +13,6 @@ import Lib.DiscreteSeries.Bessel.SchurBound
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.General.Analysis.GaussianIntegral
-import Lib.Shimura.ComplexTheta.AppellHumbertData
 import New.Spanning.Frames.Gains
 
 /-!
@@ -137,8 +136,6 @@ lemma IsCutBessel.inner_embedH_mul (hF : IsCutBessel F rep ρ s b W f)
   simp [(hF.isBesselFunction .cut).map_unitary_mul, Unitary.map_mem,
     ContinuousLinearMap.inner_map_map_of_mem_unitary, -Matrix.toEuclideanCLM_apply]
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- Let `F` be a cut Bessel function and let `p`, `q` have the same entry at index `ϱ`, `q ϱ = p ϱ`.
 Let `σ` fix the hyperbolic basis vectors of floor below `ϱ`, with h(z, σ
 z) = `realFrameGram σ 𝔰.top 𝔰.top` equal to `p ϱ`. Then the inner product of
@@ -259,7 +256,7 @@ lemma IsCutBessel.descent_last_entry_of_norm_le_one [Nonempty I] (hF : IsCutBess
   simp [normalizedCellIntegral, inner_besselOrbitalIntegral _ hF.isCut_complexData
     F.continuous_toFun head_p
       head_q, prod_smul_left, prod_smul_right,
-    realFrameGram_cellChart norm_z, mul_left_comm _ (φ _), ← mul_assoc _ _ (integral ..),
+    realFrameGram_cellChart norm_z.le, mul_left_comm _ (φ _), ← mul_assoc _ _ (integral ..),
     normalizedOrbitalIntegral, cellChart_mem_floorGroup, weylRatio]
   rw [integral_eq]
   congr 2
@@ -294,13 +291,11 @@ lemma sq_lintegral_enorm_inner_le {A B : 𝔰.G₁ → EuclideanSpace ℂ I} (hA
     (∫⁻ y, ‖⟪A y, B (y * x)⟫_ℂ‖ₑ ∂besselQuotMeasure) ^ 2 ≤
       (∫⁻ y, ‖A y‖ₑ ^ 2 ∂besselQuotMeasure) * ∫⁻ y, ‖B y‖ₑ ^ 2 ∂besselQuotMeasure := by
   have hB_meas : StronglyMeasurable B := hB.stronglyMeasurable
-  have h_inv (u : (𝔰.middleGram (1 : ℂ)).besselU) (y : 𝔰.G₁) :
-      ‖B (u • y)‖ₑ ^ 2 = ‖B y‖ₑ ^ 2 := by
-    rw [Subgroup.smul_def, smul_eq_mul,
-      hB.enorm_besselS_mul (mem_partialUnitriangularGroup_of_mem_besselU u.property)]
   have h_translate : ∫⁻ y, ‖B (y * x)‖ₑ ^ 2 ∂besselQuotMeasure =
-      ∫⁻ y, ‖B y‖ₑ ^ 2 ∂besselQuotMeasure :=
-    (identDistrib_orbitMeasure_mul_right (F := fun y ↦ ‖B y‖ₑ ^ 2) x h_inv).lintegral_eq
+      ∫⁻ y, ‖B y‖ₑ ^ 2 ∂besselQuotMeasure := by
+    simpa only [Function.comp_apply, ofReal_norm] using
+      ((hB.identDistrib_norm_translate rfl (by simp) hB.map_unipotent_mul x).comp
+        (u := fun r : ℝ ↦ ENNReal.ofReal r ^ 2) (by fun_prop)).lintegral_eq
   rw [← h_translate]
   refine sq_lintegral_le (by fun_prop) (by fun_prop) fun y ↦ ?_
   rw [← mul_pow]
@@ -568,11 +563,8 @@ lemma one_add_inv_pow_twelve_sq_add_le (hb : 2 ≤ b) :
 measures is at most `1`. -/
 lemma IsCutBessel.enorm_formConst_mul_le_one (hF : IsCutBessel F rep ρ s b W f) :
     ‖(hF.formConst : ℂ)‖ₑ * hF.haarRatio * (hF.haarRatio * card I) ^ 2 ≤ 1 := by
-  obtain ⟨⟨ratio_ne_zero : hF.haarRatio ≠ 0, ratio_ne_top : hF.haarRatio ≠ ∞⟩, -, -,
-    ratio_le : .ofReal (volU 𝔰.k / volU 𝔰.r) * hF.haarRatio ≤ 1⟩ :=
-      hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
-  simpa [← toReal_le_toReal, field, formConst, mul_eq_top, le_of_lt, ratio_ne_zero,
-    ratio_ne_top, abs_of_pos] using ratio_le
+  obtain ⟨-, -, -, ratio_le⟩ := hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
+  simpa only [mul_right_comm _ hF.haarRatio _, hF.enorm_formConst_mul_sq] using ratio_le
 
 /-- The mass at a real place. Let `F` be the cut of `W` in degree `f ≥ 4000 n`, and `deg > 0`.
 Suppose that the matrix coefficient `quotientPairing W W` has squared `L²` norm at most
