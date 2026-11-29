@@ -158,7 +158,7 @@ lemma AgreeModEps.ringChar_smul_and_smul_eq_zero (hq : IsPullbackAlong (sqZeroRe
     let τ : mk (t ≫ T.hom) ⟶ T := homMk t
     have h_tiny : IsInfinitesimal ψ (τ ≫ y) := by
       simpa [IsInfinitesimal, eq_zero_iff_factors_zero_section] using
-        h_agree B b (homMk _ h_over ≫ τ)
+        h_agree B b (homMk (V := mk (t ≫ T.hom)) _ h_over ≫ τ)
     change (τ ≫ y').left = (τ ≫ 0).left
     rw [hy' _ ψ τ h_tiny, AddMonObj.comp_zero]
   constructor
