@@ -128,11 +128,10 @@ lemma New.lintegral_besselU_le_of_frameMatrix_le {𝔰 : Shape} {φ : 𝔰.G₁ 
       have h_fn : Measurable fun u : (𝔰.middleGram (1 : ℂ)).besselU ↦
           φ ((u * u₀ : (𝔰.middleGram (1 : ℂ)).besselU).val * y) :=
         hφ.comp ((continuous_subtypeVal.mul continuous_const).mul continuous_const).measurable
-      have h_comp := (h_fn.comp h_map.measurable).aemeasurable (μ := volume.prod 𝔰.besselHaar₀)
-      simp only [Function.comp_def] at h_comp
-      rw [← lintegral_mul_right_eq_self _ u₀, Shape.besselHaar,
-        lintegral_map h_fn h_map.measurable, lintegral_prod _ h_comp]
-      simp only [Subgroup.coe_mul, mul_assoc]
+      rw [← lintegral_mul_right_eq_self _ u₀, Shape.besselHaar, lintegral_map h_fn h_map.measurable,
+        lintegral_prod]
+      · simp only [Subgroup.coe_mul, mul_assoc]
+      · exact (h_fn.comp h_map.measurable).aemeasurable
     _ = ∫⁻ x in box, ∫⁻ u, φ (u.val * (liftUnitriangular x * (u₀.val * y))) ∂𝔰.besselHaar₀ :=
       (setLIntegral_eq_of_support_subset <|
         Function.support_subset_iff'.2 fun x hx ↦
