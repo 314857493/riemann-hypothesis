@@ -11,6 +11,7 @@ import Mathlib.CategoryTheory.EffectiveEpi.Comp
 import Mathlib.CategoryTheory.ExtremalEpi
 import Mathlib.RingTheory.FreeCommRing
 import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 public import Lib.Speed
 
 /-!
@@ -242,6 +243,7 @@ variable {X Y : Scheme} {κ : Type}
 
 /-! ### Points that land in an open -/
 
+/-- If a morphism `t` lands in `U` and `U ≤ V`, then `t` lands in `V`. -/
 lemma LandsIn.mono {t : Y ⟶ X} {V : X.Opens} (ht : LandsIn t U) (h_le : U ≤ V) : LandsIn t V :=
   ht.trans (t.preimage_mono h_le)
 
@@ -256,6 +258,7 @@ lemma exists_landsIn_of_isOpenCover {V : κ → Y.Opens} (hV : IsOpenCover V) [I
     (t : Spec B ⟶ Y) : ∃ i : κ, LandsIn t (V i) := by
   simpa only [landsIn_iff_mem] using hV.exists_mem (t (closedPoint B))
 
+/-- The opens `M.opens` of a line bundle `M` on `Y` form an open cover of `Y`. -/
 lemma LineBundle.isOpenCover (M : LineBundle Y κ) : IsOpenCover M.opens := M.cover
 
 /-- For a local ring `B`, a point `t : Spec B ⟶ Y` lands in some member of the open cover
@@ -320,33 +323,41 @@ lemma exists_hom_of_cover {V : κ → Y.Opens} (hV : IsOpenCover V)
       F j B (Spec.map φ ≫ t) hj = Spec.map φ ≫ F i A t hi) :
     ∃ f : Y ⟶ X, ∀ (i : κ) (A : CommRingCat) (t : Spec A ⟶ Y) (hi : LandsIn t (V i)),
       t ≫ f = F i A t hi := by
+  -- On each member of the cover the rule on affine points induces a morphism.
+  let F₀ (i : κ) {A : CommRingCat} (t : Spec A ⟶ (V i).toScheme) : Spec A ⟶ X :=
+    F i A (t ≫ (V i).ι) landsIn_comp_incl
   -- Every morphism of affine schemes comes from a ring map, so `h` applies to it.
-  have h_hom (i j : κ) {A B : CommRingCat} (x : Spec B ⟶ Spec A) {t : Spec A ⟶ Y}
-      (hi : LandsIn t (V i)) (hj : LandsIn (x ≫ t) (V j)) :
-      x ≫ F i A t hi = F j B (x ≫ t) hj := by
-    obtain ⟨φ, rfl⟩ := Spec.map_surjective x
-    exact (h i j A B φ t hi hj).symm
-  -- Two points `t`, `s` give morphisms that agree on the fibre product of `t` and `s`: test on
-  -- ring-valued points `r` of it, where both are `F j` of the common point.
-  have agree {i j : κ} {A B : CommRingCat} {t : Spec A ⟶ Y} {s : Spec B ⟶ Y}
-      (hi : LandsIn t (V i)) (hj : LandsIn s (V j)) :
-      fst t s ≫ F i A t hi = snd t s ≫ F j B s hj := by
-    refine Scheme.hom_ext_of_forall_spec fun C r ↦ ?_
-    have hj_fst : LandsIn ((r ≫ fst t s) ≫ t) (V j) := by
-      simpa [condition] using hj.comp (r ≫ snd t s)
-    rw [← assoc, ← assoc, h_hom i j _ hi hj_fst, h_hom j j _ hj (hj.comp _)]
-    simp only [assoc, condition]
-  -- Glue along an affine refinement of the cover.
-  let 𝒰 : Y.OpenCover := (Y.openCoverOfIsOpenCover V hV).affineRefinement.openCover
-  let G (k : 𝒰.I₀) : 𝒰.X k ⟶ X := F k.1 _ (𝒰.f k) landsIn_comp_incl
-  have hG (k l : 𝒰.I₀) : fst (𝒰.f k) (𝒰.f l) ≫ G k = snd (𝒰.f k) (𝒰.f l) ≫ G l :=
-    agree landsIn_comp_incl landsIn_comp_incl
+  have h_nat (i : κ) {A B : CommRingCat} (φ : Spec B ⟶ Spec A) (t : Spec A ⟶ (V i).toScheme) :
+      F₀ i (φ ≫ t) = φ ≫ F₀ i t := by
+    obtain ⟨ψ, rfl⟩ := Spec.map_surjective φ
+    simpa only [F₀, assoc] using
+      h i i A B ψ (t ≫ (V i).ι) landsIn_comp_incl (landsIn_comp_incl.comp _)
+  let G (i : κ) : (V i).toScheme ⟶ X := Scheme.homOfAffinePoints (F₀ i) (h_nat i)
+  have h_eval (i : κ) {A : CommRingCat} (t : Spec A ⟶ (V i).toScheme) :
+      t ≫ G i = F₀ i t := Scheme.comp_homOfAffinePoints (F₀ i) (h_nat i) t
+  have h_same (i j : κ) {A : CommRingCat} (x : Spec A ⟶ (V i).toScheme)
+      (y : Spec A ⟶ (V j).toScheme) (h_point : x ≫ (V i).ι = y ≫ (V j).ι) : F₀ i x = F₀ j y := by
+    have hj : LandsIn (Spec.map (𝟙 A) ≫ (x ≫ (V i).ι)) (V j) := by
+      simpa [h_point] using (landsIn_comp_incl (t := y))
+    simpa [F₀, h_point] using (h i j A A (𝟙 A) (x ≫ (V i).ι) landsIn_comp_incl hj).symm
+  -- The two local maps agree on the overlap because its points have the same image in `Y`.
+  have hG (i j : κ) : fst (V i).ι (V j).ι ≫ G i = snd (V i).ι (V j).ι ≫ G j := by
+    refine Scheme.hom_ext_of_forall_spec fun A t ↦ ?_
+    rw [← assoc, ← assoc, h_eval, h_eval]
+    exact h_same i j _ _ (by simp only [assoc, condition])
+  let 𝒰 : Y.OpenCover := Y.openCoverOfIsOpenCover V hV
+  have h_glue (i : κ) : (V i).ι ≫ 𝒰.glueMorphisms G hG = G i :=
+    𝒰.ι_glueMorphisms G hG i
   refine ⟨𝒰.glueMorphisms G hG, fun i A t hi ↦ ?_⟩
-  -- Compare the glued morphism with `F i A t hi` on the pull-back of the cover along `t`.
-  refine Cover.hom_ext (𝒰.pullback₁ t) _ _ fun k : 𝒰.I₀ ↦ ?_
-  change fst t (𝒰.f k) ≫ t ≫ 𝒰.glueMorphisms G hG = fst t (𝒰.f k) ≫ F i A t hi
-  rw [condition_assoc, 𝒰.ι_glueMorphisms]
-  exact (agree hi landsIn_comp_incl).symm
+  -- A point landing in `V i` factors through this member of the cover.
+  have ht : Set.range t ⊆ Set.range (V i).ι :=
+    Set.range_subset_iff.2 fun x ↦ ⟨⟨t x, hi (mem_top x)⟩, rfl⟩
+  let t' := IsOpenImmersion.lift (V i).ι t ht
+  have h_fac : t' ≫ (V i).ι = t := IsOpenImmersion.lift_fac _ _ _
+  calc
+    t ≫ 𝒰.glueMorphisms G hG = t' ≫ G i := by rw [← h_fac, assoc, h_glue]
+    _ = F₀ i t' := h_eval i t'
+    _ = F i A t hi := by simp [F₀, h_fac]
 
 /-- `U ≤ W` holds if every ring-valued point that lands in `U` and in a member of an open cover
 `V` of `Y` lands in `W`. -/
@@ -375,6 +386,7 @@ namespace PointFn
 lemma ofSection_eq (h : LandsIn t U) (s : Γ(X, U)) : ofSection s A t = evalSection t h s :=
   dite_eq_left h
 
+/-- At a point `t` that does not land in `U`, the function of a section over `U` is `0`. -/
 lemma ofSection_eq_zero (h : ¬LandsIn t U) (s : Γ(X, U)) : ofSection s A t = 0 := dite_eq_right h
 
 /-- Let `W ≤ p ⁻¹ᵁ U`, let `s` be a section over `U`, and let the point `x` land in `W`. The value
@@ -387,6 +399,7 @@ lemma ofSection_appLE {x : Spec A ⟶ Y} (p : Y ⟶ X) {W : Y.Opens} (h_le : W �
     (appLE_comp_appLE_assoc x p U W ⊤ h_le h (ΓSpecIso A).hom).symm
   simp [ofSection_eq h, ofSection_eq h_comp, h_eval]
 
+/-- The function of a section `s` over `U` is regular on `U`. -/
 lemma isRegularOn_ofSection : (ofSection s).IsRegularOn U := by
   intro A B φ t ht
   have h_eval : evalSection (Spec.map φ ≫ t) (ht.comp _) = evalSection t ht ≫ φ := by
@@ -452,10 +465,8 @@ lemma landsIn_basicOpen (h : LandsIn t U) (s : Γ(X, U)) :
   have h_preimage : t ⁻¹ᵁ X.basicOpen s = PrimeSpectrum.basicOpen (evalSection t h s) := by
     rw [← top_inf_eq (t ⁻¹ᵁ X.basicOpen s), ← basicOpen_appLE t ⊤ U h s]
     exact basicOpen_eq_of_affine' (t.appLE U ⊤ h s)
-  have h_unit (a : A) : PrimeSpectrum.basicOpen a = ⊤ ↔ IsUnit a := by
-    simpa using PrimeSpectrum.iSup_basicOpen_eq_top_iff (f := ![a])
   rw [LandsIn, top_le_iff, h_preimage, ofSection_eq h]
-  exact h_unit _
+  exact PrimeSpectrum.basicOpen_eq_top_iff _
 
 /-- The value at `t` of the pull-back of a global section `c` along `p : Y ⟶ X` is the value of `c`
 at `t ≫ p`. -/
@@ -545,9 +556,11 @@ lemma exists_ofSection (hf : f.IsRegularOn U) :
 /-- If `f` is regular on `U`, its pull-back along `p : Y ⟶ X` is regular on the preimage of `U`. -/
 lemma pull (hf : f.IsRegularOn U) : (f.pull p).IsRegularOn (p ⁻¹ᵁ U) := by aesop_cat
 
+/-- A function that is regular on `U` is regular on every smaller open `V ≤ U`. -/
 lemma mono (hf : f.IsRegularOn U) {V : X.Opens} (h_le : V ≤ U) : f.IsRegularOn V :=
   fun _ _ φ t ht ↦ hf φ t (ht.mono h_le)
 
+/-- The product of a function regular on `U` and one regular on `V` is regular on `U ⊓ V`. -/
 lemma mul (hf : f.IsRegularOn U) {V : X.Opens} (hg : g.IsRegularOn V) :
     (f * g).IsRegularOn (U ⊓ V) := by
   intro A B φ t ht
@@ -949,11 +962,14 @@ instance : AddCommGroup (Pic X) where
     (Quotient.ind fun _ ↦ picClass_mul_one) (Quotient.ind fun _ ↦ picClass_mul_inv)
   add_comm a b := Quotient.inductionOn₂ a b fun _ _ ↦ picClass_mul_comm
 
+/-- The class of the tensor product `L.mul M` is the sum of the classes of `L` and `M`. -/
 @[simp]
 lemma LineBundle.picClass_mul : (L.mul M).picClass = L.picClass + M.picClass := rfl
 
+/-- The class of the trivial line bundle `one` is `0` in the Picard group. -/
 lemma LineBundle.picClass_one : (one : LineBundle X Unit).picClass = 0 := rfl
 
+/-- Every element of the Picard group is the class of some line bundle. -/
 lemma Pic.exists_picClass_eq (c : Pic X) : ∃ (ι : Type) (L : LineBundle X ι), L.picClass = c := by
   obtain ⟨ι, L⟩ := c
   exact ⟨ι, L, rfl⟩
@@ -973,6 +989,7 @@ def pull : Pic X →+ Pic Y :=
     rintro ⟨L⟩ ⟨M⟩
     rfl
 
+/-- Pull-back along `p` sends the class of a line bundle `K` to the class of its pull-back. -/
 @[simp]
 lemma pull_picClass : pull p K.picClass = (K.pull p).picClass := rfl
 
@@ -981,6 +998,7 @@ lemma pull_comp (c : Pic X) : pull (q ≫ p) c = pull q (pull p c) := by
   obtain ⟨L⟩ := c
   rfl
 
+/-- Pull-back along the identity of `X` is the identity on the Picard group. -/
 @[simp]
 lemma pull_id (c : Pic X) : pull (𝟙 X) c = c := by
   obtain ⟨L⟩ := c

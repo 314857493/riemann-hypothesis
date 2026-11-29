@@ -111,8 +111,10 @@ abbrev q₁ : ℕ := P.q₀ * towerDeg s
 private lemma toTauCeti_q₁ : P.toTauCeti.q₁ s = P.q₁ s := by
   rw [TauCeti.OneSidedBound.Parameters.q₁_def]; rfl
 
+/-- The modulus `P.q₀` is even. -/
 lemma two_dvd_q₀ : 2 ∣ P.q₀ := P.toTauCeti.two_dvd_q₀
 
+/-- The modulus `P.q₀` is divisible by `3`. -/
 lemma three_dvd_q₀ : 3 ∣ P.q₀ := P.toTauCeti.three_dvd_q₀
 
 /-- Let `P : Parameters` consist of the modulus `q₀` and the prime `d ≡ q₀/2 - 1 mod q₀`. Every
@@ -153,6 +155,7 @@ lemma q₁_mul_d_dvd_q₂ {P : Parameters} {s : ℕ} : q₁ P s * P.d ∣ P.q₂
   have h := P.toTauCeti.q₁_mul_d_dvd_q₂ s
   rwa [P.toTauCeti_q₁, TauCeti.OneSidedBound.Parameters.q₂_def] at h
 
+/-- The order `P.q₁ s` and the prime `P.d` are coprime. -/
 lemma coprime_q₁_d : (P.q₁ s).Coprime P.d :=
   P.toTauCeti_q₁ s ▸ P.toTauCeti.coprime_q₁_d s
 

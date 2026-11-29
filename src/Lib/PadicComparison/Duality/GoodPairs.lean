@@ -274,8 +274,6 @@ lemma isFiniteLerayHirsch_iff_of_locally_bijective (u : E ⟶ Y)
           (fun ⟨x, hx⟩ ↦ ⟨relFreeAb.mk (U.preimage u) x, congrArg (relFreeAb.mk U) hx⟩)
           fun hU ↦ ⟨0, (relFreeAb.mk_eq_zero hU).symm⟩⟩
 
--- Unsealed, `Ext` is unfolded when the two forms of the restricted Tate module are compared.
-seal Abelian.Ext in
 /-- For a flat functor `N`, a class `ξ` in the total Ext from `P` to the Tate module, a map
 `p : N' ⟶ N ⊗ P` and a map `π : N ⟶ K`: the operation `y ↦ p^*((π^* y) · ξ)` from the total Ext of
 `K ∘ g` to that of `N' ∘ g`, with coefficients in a theory `Θ` along `g`, natural in `Θ`. -/
@@ -285,7 +283,10 @@ def mulClassOp {N N' K P : AbFunctor (TestOver A)} [HasFlatValues N]
   -- pull back along `π`, multiply by `ξ`, pull back along `p`
   app t :=
     (pullbackAlong (t.toTestOver.whiskerLeft p)).comp
-      ((t.theory.mulClass (TotalH.map (restrictAlong t.toTestOver) ξ)).comp
+      -- `S` is named: the product is composed with the pull-back along `π` before it is applied,
+      -- and only that pull-back determines `S`.
+      ((t.theory.mulClass (S := t.toTestOver ⋙ N)
+          (TotalH.map (restrictAlong t.toTestOver) ξ)).comp
         (pullbackAlong (t.toTestOver.whiskerLeft π)))
   naturality := by
     intro C _ t φ Θ l b x

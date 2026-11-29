@@ -60,6 +60,20 @@ section CMCriterion
 
 open NumberField InfinitePlace Module Fintype
 
+/-- For a number field `L` with a global conjugation witness `h_conj`, two infinite places of
+`L` that agree on `maximalRealSubfield L` are equal. -/
+private lemma infinitePlace_eq_of_comap_eq {L : Type*} [Field L] [NumberField L]
+    (h_conj : ∀ x : L, ∃ y : L, ∀ φ : L →+* ℂ, φ y = star (φ x))
+    {v w : InfinitePlace L}
+    (hvw : v.comap (maximalRealSubfield L).subtype =
+      w.comap (maximalRealSubfield L).subtype) :
+    v = w := by
+  ext x
+  obtain ⟨y, hy⟩ := h_conj x
+  have h_eq : v (x * y) = w (x * y) :=
+    DFunLike.congr_fun hvw ⟨x * y, fun φ ↦ by simp [hy φ, mul_comm]⟩
+  simpa [← norm_embedding_eq, hy, ← sq] using h_eq
+
 /-- Let L be a number field extending a totally complex field E. If every x ∈ L has a y ∈ L with
 φ(y) equal to the complex conjugate of φ(x) for all embeddings φ : L → ℂ, then L is a CM
 field. -/
@@ -70,11 +84,7 @@ lemma New.isCMField_of_forall_exists_conj (E : Type*) {L : Type*} [Field E] [IsT
   have : IsTotallyComplex L := isTotallyComplex_of_algebra E L
   -- Places of `L` are determined by their restriction to `maximalRealSubfield L`.
   have h_card : card (InfinitePlace L) = card (InfinitePlace (maximalRealSubfield L)) :=
-    card_of_bijective ⟨fun v w hvw ↦ ext v w fun x ↦ by
-      obtain ⟨y, hy⟩ := h_conj x
-      have h_eq : v (x * y) = w (x * y) :=
-        DFunLike.congr_fun hvw ⟨x * y, fun φ ↦ by simp [hy φ, mul_comm]⟩
-      simpa [← norm_embedding_eq, hy, ← sq] using h_eq, comap_surjective⟩
+    card_of_bijective ⟨fun v w hvw ↦ infinitePlace_eq_of_comap_eq h_conj hvw, comap_surjective⟩
   exact { is_quadratic := ⟨by
     simpa [← sum_mult_eq, h_card] using finrank_mul_finrank ℚ (maximalRealSubfield L) L⟩ }
 
@@ -105,8 +115,22 @@ lemma adjoinRoot_embedding_root_mul_star {ν : ℚ}
   hν (φ.comp (of P)) (φ (root P))
     (by simp [← map_map, (Fact.out : Irreducible P).ne_zero, eval_map])
 
+omit [NumberField E] in
+/-- If every complex root `r` of `P` under every embedding of `E` has
+`r * star r = ν`, then `ν / φ (root P) = conj (φ (root P))` for every
+embedding `φ` of `E[X]/(P)`. -/
+private lemma div_embedding_root_eq_conj {ν : ℚ}
+    (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ))
+    (φ : AdjoinRoot P →+* ℂ) :
+    (ν : ℂ) / φ (root P) = conj (φ (root P)) := by
+  have h_mul : φ (root P) * conj (φ (root P)) = ν :=
+    adjoinRoot_embedding_root_mul_star hν φ
+  rcases eq_or_ne (φ (root P)) 0 with h_zero | h_ne
+  · simp [h_zero]
+  · rw [← h_mul, mul_div_cancel_left₀ _ h_ne]
+
 /-- If all complex roots of the irreducible polynomial `P` over the CM field `E` have the same
-rational square absolute value `ν`, then `E[X]/(P)` is a CM field. -/
+ rational square absolute value `ν`, then `E[X]/(P)` is a CM field. -/
 lemma isCMField_adjoinRoot_of_forall_root_mul_star_eq [IsCMField E] {ν : ℚ}
     (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ)) :
     IsCMField (AdjoinRoot P) := by
@@ -116,13 +140,9 @@ lemma isCMField_adjoinRoot_of_forall_root_mul_star_eq [IsCMField E] {ν : ℚ}
   refine ⟨(q.map conj).aeval (ν / root P), fun φ ↦ ?_⟩
   have h_coeff (a : E) : φ (of P (conj a)) = conj (φ (of P a)) :=
     map_star_complex (φ.comp (of P)) a
-  have h_mul : φ (root P) * conj (φ (root P)) = ν := adjoinRoot_embedding_root_mul_star hν φ
-  have h_root : ν / φ (root P) = conj (φ (root P)) := by
-    rcases eq_or_ne (φ (root P)) 0 with h_zero | h_ne
-    · simp [h_zero]
-    · rw [← h_mul, mul_div_cancel_left₀ _ h_ne]
   -- Both sides are sums over the coefficients of `q` times powers of the root.
-  simp [← aeval_eq, aeval_eq_sum_range, smul_def, h_coeff, h_root]
+  simp [← aeval_eq, aeval_eq_sum_range, smul_def, h_coeff,
+    div_embedding_root_eq_conj hν φ]
 
 /-- If all complex roots of the irreducible polynomial `P` have the rational square absolute value
 `ν`, then the root of `P` in the CM field `E[X]/(P)` times its conjugate is `ν`. -/
