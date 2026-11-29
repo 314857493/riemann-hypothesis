@@ -253,9 +253,8 @@ with grade `-d`; this is stated for its image in the finite adeles. -/
 lemma map_gradedGram_apply_eq_zero [Fintype X]
     (M : E) {i k : ι} (h_ne : -Y.gradeOf i ≠ Y.gradeOf k) :
     (gradedGram Y.indexEquiv M).map (algebraMap E (𝔸f E)) i k = 0 := by
-  -- Row `i` of a graded Gram matrix vanishes outside column `Y.stringReversal i`.
-  simpa [show Y.stringReversal i ≠ k by grind [Y.gradeOf_stringReversal i]] using
-    Y.map_gradedGram_mul_apply (M := M) (algebraMap E (𝔸f E)) 1 i k
+  have hik : Y.stringReversal i ≠ k := by grind [Y.gradeOf_stringReversal i]
+  rw [Matrix.map_apply, Y.gradedGram_apply_eq_zero M hik, map_zero]
 
 /-- The part of degree `0` of a matrix `A`, for the grades of `Y`, commutes with the projection to
 each grade. -/
@@ -349,10 +348,8 @@ lemma exists_isGraded [Fintype X] [HasEnoughRootsOfUnity E 5040] (x : Gf E ι) :
     refine ⟨U.of isUnit_one (V.xFin⁻¹.val * v * V.xFin.val) ?_, ?_⟩
     · rw [gram_mul, gram_mul, gram_inv_of_gram_eq V.gram_xFin, hv_gram, V.gram_xFin]
     · simp [Space.ratCoordMatrixFin, mul_assoc]
-  have hg_mem : ((1, g) : G E ε) ∈ Y.unipotent := Y.mem_unipotent.2 fun i k h_lt ↦ by
-    -- The matrix of `(1, g)` is `1` at the infinite places and `v` at the finite places.
-    simpa [V.ratCoordMatrix_inr, hg, Prod.ext_iff, Matrix.one_apply, apply_ite Prod.fst,
-      apply_ite Prod.snd] using (hv_deg i k h_lt : (v - 1) i k = 0)
+  have hg_mem : ((1, g) : G E ε) ∈ Y.unipotent :=
+    Y.mem_unipotent_one_snd_iff.2 (hg ▸ hv_deg)
   have h_lattice (y : ι → 𝔸f E) : y ∈ V.lattice (g⁻¹ * x) ↔ d' *ᵥ y ∈ intVectors (Ô E) ι := by
     rw [← Space.mulVec_mem_lattice_mul (g := g), mul_inv_cancel_left, hg,
       ← mulVec_mem_intVectors_iff (mul_mem hb_int hn_int)]
