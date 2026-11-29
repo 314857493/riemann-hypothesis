@@ -615,7 +615,6 @@ def IsFiniteLerayHirsch (N : AbFunctor (TestOver A)) : Prop :=
 a short exact sequence `0 → X₁ → X₂ → X₃ → 0` with `D.IsFiniteLerayHirsch X₁` it holds for `X₂` if
 and only if for `X₃`. -/
 lemma isClosedClass_isFiniteLerayHirsch : IsClosedClass D.IsFiniteLerayHirsch := by
-  classical
   -- The bijectivity half of `IsFiniteLerayHirsch` is `isClosedClass_isLerayHirschBasis`; it remains
   -- to treat finiteness.
   let L : AbFunctor (TestOver A) := locConstAlong (𝟭 (TestOver A))
@@ -671,7 +670,6 @@ lemma isFiniteLerayHirsch_iff_of_isCohomEquiv (α : N ⟶ N')
     (h : ∀ {C : Type 1} [Category C] {F : AbFunctor C} (g : C ⥤ TestOver A),
       HasZariskiDescent (ringOf g) F → IsCohomEquiv F (g.whiskerLeft α)) :
     D.IsFiniteLerayHirsch N ↔ D.IsFiniteLerayHirsch N' := by
-  classical
   -- Pull-back along `α` is bijective in the constant theory and in `D`.
   have h_const : Bijective (pullbackAlong (G := locConstAlong (𝟭 (TestOver A))) α) :=
     (h (𝟭 (TestOver A)) Theory.locallyConstant.zariski_descent).bijective_pullbackAlong
