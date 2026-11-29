@@ -262,9 +262,9 @@ lemma scaledSiegelConst_mul_decayConst_le [S.IsAdmissible] :
   rw [h_left, h_right, pow_mul, mul_left_comm, ← mul_pow, h_place, mul_comm B]
   gcongr
 
-/-- Reserve `6 k a` powers of `b` for the sieve denominator at `a` places. Any exponent `e`
-within the remaining admissibility budget gives a scaled identity second moment at most the main
-second moment divided by the reserved power of `b`. -/
+/-- Reserve `6 * 𝔰.k * places` powers of `b` for the sieve denominator at `places` places. Any
+exponent `e` within the remaining admissibility budget gives a scaled identity second moment at
+most the main second moment divided by the reserved power of `b`. -/
 lemma pow_mul_identitySecondMoment_le_of_add_le [S.IsAdmissible] {e places : ℕ}
     (h_budget : e + 6 * 𝔰.k * places ≤ 11 * (𝔰.k * Core.numInfPlaces E)) :
     S.b ^ e * S.identitySecondMoment ≤
