@@ -2,7 +2,6 @@ module
 
 import TauCeti.LinearAlgebra.Determinant.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-import TauCeti.RingTheory.DiscreteValuationRing.MatlisDual
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Etale.Weakly
@@ -73,29 +72,6 @@ lemma mem_matrixKernel {A : Matrix r k O} {B : Type*} [AddCommGroup B] [Module O
   simp [matrixKernel]
 
 variable [DVR O]
-
-/-- Over a discrete valuation ring `O`, a finitely generated module `Q` that `a ≠ 0` annihilates
-has the same length as the module of its linear maps to `O / a`. Its Matlis dual consists of maps
-with values in the `a`-torsion of `Frac(O) / O`, which is isomorphic to `O / a`. -/
-lemma length_linearMap_quotSpan {Q : Type*} [AddCommGroup Q] [Module O Q] [Module.Finite O Q]
-    {a : O} (ha : a ≠ 0) (h_kill : ∀ x : Q, a • x = 0) :
-    length O (Q →ₗ[O] QuotSpan a) = length O Q := by
-  let E := FractionRing O ⧸ LinearMap.range (Algebra.linearMap O (FractionRing O))
-  let S := torsionBySet O E (Ideal.span {a})
-  let e : QuotSpan a ≃ₗ[O] S := quotientEquivTorsionBySet (K := FractionRing O) ha
-  let incl : (Q →ₗ[O] S) →ₗ[O] (Q →ₗ[O] E) := LinearMap.llcomp O Q S E S.subtype
-  have hi : Function.Injective incl := fun f g h ↦
-    LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun h x)
-  have hs : Function.Surjective incl := by
-    intro f
-    have hf (x : Q) : f x ∈ S := by
-      change f x ∈ torsionBySet O E (Ideal.span {a})
-      rw [torsionBySet_span_singleton_eq, mem_torsionBy_iff, ← map_smul, h_kill x, map_zero]
-    exact ⟨f.codRestrict S hf, LinearMap.ext fun _ ↦ rfl⟩
-  calc length O (Q →ₗ[O] QuotSpan a) = length O (Q →ₗ[O] S) :=
-        (LinearEquiv.congrRight (M := Q) e).length_eq
-    _ = length O (Q →ₗ[O] E) := (LinearEquiv.ofBijective incl ⟨hi, hs⟩).length_eq
-    _ = length O Q := length_linearMap_fractionRing_quotient (K := FractionRing O) Q
 
 private lemma isLeast_length_matrixKernel_dvr (A : Matrix r k O) {a : O} (ha : a ≠ 0) :
     IsLeast (addVal O '' maximalMinors A a) (length O (matrixKernel A (QuotSpan a))) := by
