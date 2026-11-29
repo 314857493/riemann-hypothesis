@@ -53,7 +53,7 @@ namespace New
 /-- For an injection `e`, a vector `v` is a combination of the columns of `P` with indices in the
 range of `e` if and only if it is a combination of all columns of `P` whose coefficients vanish
 outside that range. -/
-lemma mem_colSpan_submatrix {F m n n' : Type} [Field F] [Fintype n] [Fintype n']
+lemma mem_colSpan_submatrix {F m n n' : Type} [CommRing F] [Fintype n] [Fintype n']
     {P : Matrix m n F} {e : n' → n} (he : Injective e) {v : m → F} :
     v ∈ colSpan (P.submatrix id e) ↔
       ∃ x : n → F, (∀ a : n, a ∉ Set.range e → x a = 0) ∧ P *ᵥ x = v := by
