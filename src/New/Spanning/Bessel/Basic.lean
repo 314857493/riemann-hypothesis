@@ -315,7 +315,7 @@ lemma norm_realFrameGram_le_mul :
 /-- Gram–Schmidt gives the same vectors for `v` and `w` if each `v a - w a` is a combination of the
 `w b` with `b < a`. -/
 lemma gramSchmidt_eq_of_sub_mem_span {ι V : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
-    [WellFoundedLT ι] [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
     (h_sub : ∀ a : ι, v a - w a ∈ Submodule.span ℂ (w '' Set.Iio a)) :
     gramSchmidt ℂ v = gramSchmidt ℂ w := by
   funext a
