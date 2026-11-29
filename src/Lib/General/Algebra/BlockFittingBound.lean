@@ -38,6 +38,28 @@ namespace New.Selmer
 
 variable {O : Type} [CommRing O] [DVR O]
 
+/-- Pointwise application of a coefficient map onto the elements killed by `a` identifies the
+image of a submodule of functions with the `a`-torsion of the corresponding submodule. -/
+lemma range_restrict_compLeft_eq_torsionBy {O B G I : Type*} [CommRing O] [AddCommGroup B]
+    [Module O B] {a : O} (f : QuotSpan a →ₗ[O] B)
+    (onto : ∀ y : B, a • y = 0 → ∃ x, f x = y)
+    {W : Submodule O (G → I → QuotSpan a)} {V : Submodule O (G → I → B)}
+    (mem : ∀ z, ((f.compLeft I).compLeft G) z ∈ V ↔ z ∈ W) :
+    (((f.compLeft I).compLeft G).restrict (fun z hz ↦ (mem z).2 hz)).range = torsionBy O V a := by
+  ext ⟨y, hy⟩
+  constructor
+  · rintro ⟨z, hz⟩
+    rw [← hz]
+    apply (mem_torsionBy_iff _ _).2
+    ext g i
+    change a • f (z.val g i) = 0
+    rw [← map_smul, smul_quot_eq_zero_of_dvd dvd_rfl, map_zero]
+  · intro h
+    have hz : a • y = 0 := congrArg Subtype.val ((mem_torsionBy_iff _ _).1 h)
+    choose z he using fun g i ↦ onto (y g i) (congrFun₂ hz g i)
+    have e : ((f.compLeft I).compLeft G) z = y := funext₂ he
+    exact ⟨⟨z, (mem z).1 (e ▸ hy)⟩, Subtype.ext e⟩
+
 variable (O) in
 /-- The divisible module K/O, where K = Frac(O). -/
 abbrev DivisibleQuot : Type := FractionRing O ⧸ (1 : Submodule O (FractionRing O))
