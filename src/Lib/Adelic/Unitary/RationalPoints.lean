@@ -146,11 +146,7 @@ embedding `toAdele` of `E` in its adeles. -/
 @[local simp]
 lemma mem_Gamma_iff_range {g : G E s} :
     g ∈ V.Γ ↔ ∀ i j : n, (V.x * g.adeleMatrix * V.x⁻¹) i j ∈ toAdele.range := by
-  refine ⟨?_, fun h_rat ↦ ?_⟩
-  · rintro ⟨γ, rfl⟩ i j
-    have h_conj : V.x * (V.ratEmbed γ).adeleMatrix * V.x⁻¹ = γ.val.val.map toAdele := by
-      simp [adeleMatrix_ratEmbed, mul_assoc]
-    exact ⟨γ.val.val i j, by rw [h_conj, map_apply]⟩
+  refine ⟨fun hg ↦ mem_ratMatrices.1 (ratCoordMatrix_mem_ratMatrices hg), fun h_rat ↦ ?_⟩
   obtain ⟨γ, hγ⟩ := U.exists_map_eq_of_entries (by simp) (toAdele (E := E)).injective
     V.isUnit_J rfl (V.toRatCoords g) h_rat
   exact ⟨γ, V.toRatCoords.symm_apply_eq.2 hγ⟩
