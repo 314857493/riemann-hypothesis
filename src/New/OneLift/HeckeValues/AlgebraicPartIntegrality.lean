@@ -19,10 +19,8 @@ multiple of its normalised squared norm `New.Data.CriticalPair.algPart`.
 * `New.Data.CriticalPair.weylGauge_denomBound_smul_pointKernel_le_one`:
   `New.Data.CriticalPair.denomBound` times each kernel value is integral at primes prime to the norm
   of `Q`, in terms of the gauge `New.weylGauge`.
-* `New.Data.CriticalPair.denomBound_smul_trivialLift_mem_integralForms`,
-  `New.Data.CriticalPair.integralAlgebraicPart_mem_integralAway`: so
-  `New.Data.CriticalPair.denomBound` times the lift is an integral form away from `Q`, and
-  `New.Data.CriticalPair.integralAlgebraicPart` is an integral number away from `Q`.
+* `New.Data.CriticalPair.denomBound_smul_trivialLift_mem_integralForms` shows that
+  `New.Data.CriticalPair.denomBound` times the lift is an integral form away from `Q`.
 * `New.Data.CriticalPair.norm_sq_trivialLift_eq_sum`: the squared norm of the lift as a double sum
   of values of the tame character times pairings `New.Data.CriticalPair.kernelPairing` that depend
   on `Q` only.
@@ -30,6 +28,8 @@ multiple of its normalised squared norm `New.Data.CriticalPair.algPart`.
   `Q`, by one element of the group ring of `U(1)(𝔸)` that is integral away from `Q`.
 * `New.Data.CriticalPair.isIntegralMeasure_integralAlgebraicPart`: the multiple
   `New.Data.CriticalPair.integralAlgebraicPart` is such a function.
+* `New.Data.CriticalPair.integralAlgebraicPart_mem_integralAway` follows by evaluating that
+  measure. Its coefficients are integral away from `Q`, and the character values are roots of unity.
 
 Notions from other files:
 * `New.Data.TameChar`: a character of `U(1)(𝔸)` of weight 0 with tame part supported on a finite set
