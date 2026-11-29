@@ -101,6 +101,7 @@ def saturateBy (M : Submonoid R) (P : Submodule R X) : Submodule R X :=
   ((torsion' R (X ⧸ P) M).comap P.mkQ).copy {x : X | ∃ r ∈ M, r • x ∈ P}
     (by simp [← Quotient.mk_smul])
 
+/-- Any element of `Q` belongs to its saturation `saturateBy M Q`. -/
 lemma mem_saturateBy_of_mem {M : Submonoid R} {x : X} (hx : x ∈ Q) : x ∈ saturateBy M Q :=
   ⟨1, one_mem M, by simpa using hx⟩
 
@@ -521,8 +522,10 @@ lemma finrank_wittFq {f : ℕ+} : Module.finrank ℤ_[p] (WittFq f) = f := by
     (congrArg AddSubgroup.index h_ideal).trans (Nat.card_congr quotientPEquiv.toEquiv)
   simpa [Nat.pow_right_inj Fact.out] using h_index
 
+/-- Scalar action of the unit `zTauUnit` agrees with scalar action by `zTau`. -/
 lemma zTauUnit_smul : k.zTauUnit • x = k.zTau • x := (rfl)
 
+/-- Scalar action by `frobEUnit a` coincides with action by `(k.frobE a).val`. -/
 @[simp]
 lemma frobEUnit_smul : k.frobEUnit a • x = (k.frobE a).val • x := (rfl)
 
@@ -734,7 +737,7 @@ private lemma sub_sum_mem_formsOfType_pred {r : ℕ} (i : Letter) (u : ℤ)
   · -- The leading coefficient of the difference vanishes, so its pole has order at most `u - 1`.
     have lead :
         thetaBdR (L.formsOfTypeCoeff i u μ t - ∑ m, c' m • L.formsOfTypeCoeff i u (ν m) t) = 0 := by
-      simpa [leadingSymbol, smul_def', sub_eq_zero, -toRingHom_ofId] using!
+      simpa [leadingSymbol, smul_def' (R := PadicAlgCl p), sub_eq_zero, -toRingHom_ofId] using!
         LinearMap.congr_fun h_sym.symm t
     simpa [← L.formsOfTypeCoeff_smul i u, ↓← smul_def', sub_smul, sum_smul] using!
       mul_mem_hodgeFil (n := -u) (algebraMap_mem_hodgeFil_one_iff.2 lead) (subset_span rfl)

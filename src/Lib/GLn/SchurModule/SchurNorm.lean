@@ -214,11 +214,13 @@ lemma prod_pow_diagramWeight_eq (hF : FitsRanks n n' κ) (ρ : Φ → ℕ → NN
     simp only [P, Finsupp.add_apply, pow_add, prod_mul_distrib]
   have hP_sum {α : Type} (s : Finset α) (g : α → Φ × ℕ →₀ ℕ) :
       P (∑ a ∈ s, g a) = ∏ a ∈ s, P (g a) := by
-    induction s using Finset.cons_induction with
-    | empty =>
-      simp only [sum_empty, prod_empty, P, Finsupp.coe_zero, Pi.zero_apply, pow_zero,
-        prod_const_one]
-    | cons a s ha ih => rw [sum_cons, prod_cons, hP_add, ih]
+    -- Move the product over `s` through the place and row products, then combine the powers.
+    unfold P
+    rw [prod_comm (s := s)]
+    refine prod_congr rfl fun τ _ ↦ ?_
+    rw [prod_comm (s := s)]
+    exact prod_congr rfl fun i _ ↦ by
+      rw [Finsupp.finsetSum_apply, prod_pow_eq_pow_sum]
   have hP_smul (c : ℕ) (w) : P (c • w) = P w ^ c := by
     simp only [P, Finsupp.smul_apply, smul_eq_mul, mul_comm c, pow_mul, prod_pow]
   have hP_single (τ : Φ) {i : ℕ} (hi : i < rankAt n τ) :
@@ -367,11 +369,9 @@ the embedding Φ_w chosen by the CM type applied to its entries. -/
 lemma stdSpace_ratEmbed_apply (w : NumberField.InfinitePlace E) :
     (((stdSpace E n).ratEmbed γ).1 w).val.val = (Φ w).mapMatrix γ := by
   ext i j
-  dsimp only [Space.ratEmbed, Space.toRatCoords, stdSpace, G.toUnitary,
-    MonoidHom.comp_apply, MulEquiv.symm_trans_apply, MulEquiv.coe_toMonoidHom,
-    MulEquiv.coe_mk, Equiv.coe_fn_symm_mk]
-  simp only [U.map, U.conj, RingHom.mapMatrix_apply, Matrix.map_apply, inv_one, one_mul, mul_one]
-  rfl
+  rw [← G.adeleMatrix_fst]
+  change ((1 * (γ.val.val.map toAdele) * 1 : Matrix n n (𝔸 E)) i j).1 w = _
+  simp
 
 /-- On the definite space `New.stdSpace`, γ acts by `New.weylRep` at the family of matrices
 Φ_τ(γ̄). -/

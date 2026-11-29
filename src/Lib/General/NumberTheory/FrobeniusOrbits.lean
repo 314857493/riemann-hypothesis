@@ -3,7 +3,6 @@ module
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.FieldTheory.Finite.Extension
-import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Adeles.Basic
 
@@ -14,7 +13,7 @@ This file collects arithmetic lemmas on finite fields and on finite places of a 
 `P` irreducible over a finite field with `q` elements and a root `x` of `P` in an extension `K`, the
 roots of `P` in `K` are the Frobenius conjugates `x^(q^i)`, `i < deg P`. For a CM field `E` with a
 primitive root of unity of order `5040`, a place fixed by conjugation has a norm that is a square,
-so places of prime norm are split. The file also contains two summation lemmas.
+so places of prime norm are split. The file also contains a summation lemma.
 
 * `New.FinPlace E`: the finite places `w` of `E`, that is, the nonzero primes of `𝓞 E`; `star w` is
   the complex conjugate of `w`.
@@ -46,14 +45,6 @@ Known: standard facts on finite fields and on residue fields of CM fields.
 
 @[expose] public section
 
-/-! ## Integer powers with a sum as exponent -/
-
-/-- For a nonzero element `s` of a field, a power of `s` whose integer exponent is a finite sum is
-the product of the powers of `s`. -/
-theorem New.DiscreteSeries.zpow_sum_of_ne_zero {ι K : Type*} [Field K] {s : K} (hs : s ≠ 0)
-    (t : Finset ι) (f : ι → ℤ) : s ^ ∑ i ∈ t, f i = ∏ i ∈ t, s ^ f i :=
-  (Finset.prod_zpow_eq_zpow_sum_of_isUnit t hs.isUnit f).symm
-
 /-!
 ## Residue fields at self-conjugate places of a CM field
 
@@ -67,22 +58,28 @@ section InertResidue
 
 open Nat NumberField New HasPrimitiveRoot5040 FiniteField Ideal Quotient selfAdjoint
 
+/-- Given a square root `i` of `-1` in a finite field `k` with `star i ≠ i`, pairs of
+elements of `selfAdjoint k` are in bijection with `k` via `(x, y) ↦ (x - i * y) / 2`. -/
+private lemma card_pairs_selfAdjoint_eq {k : Type*} [Field k] [StarRing k] [Finite k]
+    {i : k} (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :
+    Nat.card (selfAdjoint k × selfAdjoint k) = Nat.card k := by
+  -- `star i` is a square root of `-1` other than `i`, so it is `-i`, and `-i ≠ i` gives `2 ≠ 0`.
+  have h_star : star i = -i := by grind [star_mul, star_neg, star_one, mul_self_eq_mul_self_iff]
+  refine card_congr ⟨fun (x, y) ↦ (x - i * y) / 2,
+    fun z ↦ (⟨z + star z, .add_star_self z⟩, ⟨i * z + star (i * z), .add_star_self _⟩),
+    fun ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ ↦ by
+      simp [mem_iff.1 hx, mem_iff.1 hy, h_star]
+      grind,
+    fun z ↦ by grind [star_mul']⟩
+
 /-- A finite field with an involution that moves a square root of `-1` has `r ^ 2` elements,
 where `r`, the number of fixed points, is `3` modulo `4`. -/
 lemma New.card_selfAdjoint {k : Type*} [Field k] [StarRing k] [Finite k] {i : k}
     (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :
     Nat.card (selfAdjoint k) ^ 2 = Nat.card k ∧ Nat.card (selfAdjoint k) % 4 = 3 := by
-  -- `star i` is a square root of `-1` other than `i`, so it is `-i`, and `-i ≠ i` gives `2 ≠ 0`.
-  have h_star : star i = -i := by grind [star_mul, star_neg, star_one, mul_self_eq_mul_self_iff]
   refine ⟨?_, ?_⟩
-  -- `(x, y) ↦ (x - i * y) / 2` is a bijection from pairs of fixed points onto `k`.
   · rw [sq, ← card_prod]
-    refine card_congr ⟨fun (x, y) ↦ (x - i * y) / 2,
-      fun z ↦ (⟨z + star z, .add_star_self z⟩, ⟨i * z + star (i * z), .add_star_self _⟩),
-      fun ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ ↦ by
-        simp [mem_iff.1 hx, mem_iff.1 hy, h_star]
-        grind,
-      fun z ↦ by grind [star_mul']⟩
+    exact card_pairs_selfAdjoint_eq hi_sq hi_moved
   -- `-1` is not a square in the field of fixed points: its square roots `±i` are moved.
   · cases nonempty_fintype (selfAdjoint k)
     by_contra h

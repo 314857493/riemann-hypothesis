@@ -3,8 +3,9 @@ module
 import Mathlib.Topology.Algebra.Group.Units
 public import Lib.Adelic.Adeles.LocalFactors
 public import Lib.General.LinearAlgebra.PartnerAlgebra
+import Lib.Adelic.Unitary.ComponentsAndBlockSums
 import Lib.General.LinearAlgebra.HermiteForm
-import Lib.SiegelWeil.Tower.LineGaussSums
+import Lib.Weil.TameGaussSum
 
 /-!
 # Matched functions, sections over GL cosets and same-section pairs of matrix functions
@@ -370,9 +371,9 @@ lemma isOpen_setOf_isIntegralUnit : IsOpen {x : F | IsIntegralUnit x} := by
   have hτ : τ ⁻¹' (O : Subring F) ∈ nhds x :=
     (isOpen_O.preimage (by fun_prop)).mem_nhds (by simp [τ, hs])
   filter_upwards [isOpen_O.mem_nhds x_int, hτ] with z z_int hz
-  obtain ⟨-, w, w_int, hw⟩ : IsIntegralUnit (s * z) := by
+  have h_unit : IsIntegralUnit (s * z) := by
     simpa [τ] using isIntegralUnit_one_sub_uniformizer_mul hz
-  exact ⟨z_int, w * s, mul_mem w_int s_int, by rwa [mul_assoc]⟩
+  exact ((isIntegralUnit_mul_iff s_int z_int).1 h_unit).2
 
 omit [DecidableEq n] in
 /-- The primitive `n × a` matrices over a semilocal field (entries in the ring of integers `O`, with

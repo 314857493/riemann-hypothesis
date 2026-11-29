@@ -24,9 +24,12 @@ Notions from other files:
 
 Known result: Kronecker's first limit formula. Here the real limit from the right is stated for any
 lattice with the discriminant. In Tau Ceti's proof rows are compared with integrals by the mean
-value theorem. Source: C. L. Siegel, Lectures on Advanced Analytic Number Theory (1961), Chapter I,
-Theorem 1; for a proof of this shape, F. Chamizo, A simple evaluation of a theta value, the
-Kronecker limit formula and a formula of Ramanujan, Ramanujan J. (2022), Prop. 3.1.
+value theorem. See C. L. Siegel, On Advanced Analytic Number Theory, TIFR reprint, Chapter I, §1,
+Theorem 1, p. 13. For a proof of this shape, see F. Chamizo, A simple evaluation of a theta value,
+the Kronecker limit formula and a formula of Ramanujan, Ramanujan J. 59 (2022),
+[§3, Proposition 1, p. 949](https://doi.org/10.1007/s11139-022-00586-0).
+For the area-normalized sum (`k = 1`), take `Q(u,v) = |u − vτ|² / Im τ`. Then Chamizo's
+`D = 4` and `z_Q = τ`, and reindexing by `(m,n) = (−v,u)` gives `UpperHalfPlane.epsteinZeta`.
 -/
 
 @[expose] public section
@@ -66,6 +69,28 @@ private lemma New.norm_sq_div_area_eq_inv {L : PeriodPair} {a : ℂ} {τ : Upper
   · simp [hw]
   field_simp
 
+/-- Let `0 < k`, and let `F s = k ^ s * ((s - 1) * E s)` for `1 < s` and `F 1 = π * k`. If
+`E s - π / (s - 1)` tends to `c` as `s` decreases to `1`, then `F` has the right derivative
+`k * c + π * (Real.log k * k)` at `1`. -/
+private lemma New.hasDerivWithinAt_of_tendsto_sub_pi_div {F E : ℝ → ℝ} {k c : ℝ} (hk : 0 < k)
+    (hF : ∀ s : ℝ, 1 < s → F s = k ^ s * ((s - 1) * E s)) (hF_one : F 1 = π * k)
+    (hE : Tendsto (fun s ↦ E s - π / (s - 1)) (𝓝[>] 1) (𝓝 c)) :
+    HasDerivWithinAt F (k * c + π * (Real.log k * k)) (Ioi 1) 1 := by
+  -- the slope of `F` at `1` is `k ^ s (E s - π / (s - 1)) + π (k ^ s - k) / (s - 1)`
+  have hk_deriv : HasDerivAt (fun s : ℝ ↦ k ^ s) (Real.log k * 1 * k ^ (1 : ℝ)) 1 :=
+    (hasDerivAt_id (1 : ℝ)).const_rpow hk
+  have h_lim := ((hk_deriv.continuousAt.continuousWithinAt (s := Ioi 1)).tendsto.mul hE).add
+    (((hasDerivWithinAt_iff_tendsto_slope' (by simp)).1 hk_deriv.hasDerivWithinAt).const_mul π)
+  have h_eq : (fun s ↦ k ^ s * (E s - π / (s - 1)) + π * slope (fun s : ℝ ↦ k ^ s) 1 s)
+      =ᶠ[𝓝[>] 1] slope F 1 := by
+    filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
+    simp only [slope_def_field, hF s hs, hF_one, rpow_one]
+    field [sub_ne_zero.2 hs.ne']
+  rw [hasDerivWithinAt_iff_tendsto_slope' (by simp)]
+  convert h_lim.congr' h_eq using 2
+  rw [rpow_one]
+  ring
+
 /-- **Kronecker's first limit formula.** Let `L` be a lattice of area `A` and discriminant
 `Δ = g₂³ - 27 g₃²`, and let `k > 0`. There is a real function `F` with (a) `F 1 = π k`, (b) right
 derivative `F 1 * (2 γ - log (A / (k π²)) - (log |Δ|) / 6)` at `1`, `γ` being Euler's constant, and
@@ -95,21 +120,11 @@ lemma New.kronecker_limit (L : PeriodPair) (k : ℝ) (hk : 0 < k) :
     Function.update_of_ne hs.ne' _ _
   have hF_one : F 1 = π * k := Function.update_self _ _ _
   refine ⟨F, hF_one, ?_, fun s hs ↦ e.hasSum_iff.1 ?_⟩
-  · -- the slope of `F` at `1` is `k ^ s (E s - π / (s - 1)) + π (k ^ s - k) / (s - 1)`
-    have hk_deriv : HasDerivAt (fun s : ℝ ↦ k ^ s) (Real.log k * 1 * k ^ (1 : ℝ)) 1 :=
-      (hasDerivAt_id (1 : ℝ)).const_rpow hk
-    have h_lim := ((hk_deriv.continuousAt.continuousWithinAt (s := Ioi 1)).tendsto.mul
-      (UpperHalfPlane.tendsto_epsteinZeta_sub τ)).add
-      (((hasDerivWithinAt_iff_tendsto_slope' (by simp)).1 hk_deriv.hasDerivWithinAt).const_mul π)
-    have h_eq : (fun s ↦ k ^ s * (E s - π / (s - 1)) + π * slope (fun s : ℝ ↦ k ^ s) 1 s)
-        =ᶠ[𝓝[>] 1] slope F 1 := by
-      filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
-      simp only [slope_def_field, hF s hs, hF_one, rpow_one]
-      field [sub_ne_zero.2 hs.ne']
-    rw [hasDerivWithinAt_iff_tendsto_slope' (by simp)]
-    convert h_lim.congr' h_eq using 2
+  · -- the constant of `UpperHalfPlane.tendsto_epsteinZeta_sub` gives the right derivative
+    convert hasDerivWithinAt_of_tendsto_sub_pi_div hk hF hF_one
+      (UpperHalfPlane.tendsto_epsteinZeta_sub τ) using 1
     rw [hF_one, h_period, Real.log_div (by positivity) (by positivity),
-      Real.log_div hA.ne' hk.ne', Real.log_pow, rpow_one]
+      Real.log_div hA.ne' hk.ne', Real.log_pow]
     ring
   · -- the factor `‖a‖ ^ 2` cancels between `‖l‖ ^ 2` and the area
     rw [hF s hs.1, show k ^ s * ((s - 1) * E s) = (s - 1) * k ^ s * E s by ring]

@@ -7,6 +7,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.RingTheory.MvPolynomial.Homogeneous
 public import Lib.Shimura.ThetaGroup
 public import Lib.Shimura.ThetaNormality.NormalGeneration
@@ -84,18 +85,18 @@ lemma comp_absFrobenius {B : CommRingCat} (t : Spec B ⟶ X.left) :
     simpa using congr((Scheme.ΓSpecIso B).inv $hB)
   rw [absFrobenius, ← Scheme.iterateFrobenius_naturality hSpecB _]
   congr 1
-  -- Compare on global sections, which also works for the zero ring.
-  refine AlgebraicGeometry.ext_of_isAffine (CommRingCat.hom_ext <| RingHom.ext fun s ↦ ?_)
-  let φ := CommRingCat.ofHom (frobPow hB f)
-  have h := congr($(Scheme.ΓSpecIso_naturality φ).hom s)
-  apply (Scheme.ΓSpecIso B).commRingCatIsoToRingEquiv.injective
-  rw [Scheme.iterateFrobenius_appTop_apply]
-  simp only [φ, CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
-    frobPow_apply] at h
-  change (Scheme.ΓSpecIso B).hom.hom (s ^ l ^ f) =
-    (Scheme.ΓSpecIso B).hom.hom ((Spec.map φ).appTop.hom s)
-  rw [map_pow]
-  exact h.symm
+  -- On an affine spectrum, each Frobenius step comes from the p-th power map on its ring.
+  induction f with
+  | zero =>
+    rw [Scheme.iterateFrobenius_zero, ← Spec.map_id]
+    congr 1
+    ext x
+    simp [frobPow_apply]
+  | succ f ih =>
+    rw [Scheme.iterateFrobenius_succ, ih, ← Scheme.Spec_map_powRingHom B hB, ← Spec.map_comp]
+    congr 1
+    ext x
+    simp [frobPow_apply, TauCeti.powRingHom_apply, Nat.pow_succ', pow_mul]
 
 lemma absFrobenius_comm (g : X.left ⟶ Y.left) : absFrobenius f X ≫ g = g ≫ absFrobenius f Y :=
   Scheme.iterateFrobenius_naturality _ _ g f
@@ -378,14 +379,10 @@ open CategoryTheory AlgebraicGeometry Limits MorphismProperty
 /-- A finite product of proper schemes over `S` is proper over `S`. -/
 instance New.isProper_pi {S : Scheme} {J : Type*} [Finite J] {A : J → Over S}
     [h : ∀ l : J, IsProper (A l).hom] : IsProper (∏ᶜ A).hom := by
-  -- Form the product in the category of proper schemes over `S`; the forgetful functor to
-  -- `Over S` preserves it.
-  let P : MorphismProperty Scheme := @IsProper
-  have : P.HasOfPostcompProperty @IsProper :=
-    HasOfPostcompProperty.of_le P @IsSeparated @IsProper.toIsSeparated
-  let A' (l : J) : P.Over ⊤ S := ⟨A l, h l⟩
-  let e := PreservesProduct.iso (Over.forget P ⊤ S) A'
-  exact (P.over_iso_iff e).mp (∏ᶜ A').prop
+  -- Proper morphisms are stable under composition and base change, so proper objects over
+  -- `S` are closed under finite products.
+  have := Over.isClosedUnderFiniteProducts @IsProper (X := S)
+  exact (MorphismProperty.overObj @IsProper).prop_product h
 
 end ProperProduct
 

@@ -77,12 +77,11 @@ lemma isAddHaarMeasure_map_log_norm [Fintype ι] (μ : Measure (ι → ℂ)ˣ) [
     change Real.log ‖(polar p).val x‖ = p.1 x
     simp [polar]
   have h_proper : IsProperMap L := by
-    refine isProperMap_iff_isCompact_preimage.2 ⟨hL, fun K hK ↦ ?_⟩
-    refine ((hK.prod (isCompact_univ (X := ι → Circle))).image h_polar).of_isClosed_subset
-      (hK.isClosed.preimage hL) fun a ha ↦ ?_
-    refine ⟨(L a, fun x ↦ Circle.exp (arg (a.val x))), ⟨ha, trivial⟩, ?_⟩
-    ext x
-    simp [polar, h_apply, exp_log, ofReal_log]
+    apply isProperMap_of_comp_of_surj h_polar hL
+    · exact (funext h_section : L ∘ polar = Prod.fst).symm ▸ isProperMap_fst_of_compactSpace
+    · refine fun a ↦ ⟨(L a, fun x ↦ Circle.exp (arg (a.val x))), ?_⟩
+      ext x
+      simp [polar, h_apply, exp_log, ofReal_log]
   let μAdd : Measure (Additive (ι → ℂ)ˣ) := μ
   let _ : IsAddHaarMeasure μAdd :=
     { map_add_left_eq_self := fun a ↦ map_mul_left_eq_self μ a.toMul
@@ -91,16 +90,33 @@ lemma isAddHaarMeasure_map_log_norm [Fintype ι] (μ : Measure (ι → ℂ)ˣ) [
   exact isAddHaarMeasure_map μAdd L hL (fun t ↦ ⟨polar (t, 1), h_section _⟩)
     (isProperMap_iff_tendsto_cocompact.1 h_proper).2
 
+/-- An almost everywhere strongly measurable function on the real logarithmic coordinates is
+Lebesgue integrable if and only if its pullback by the coordinatewise logarithmic modulus is
+integrable for Haar measure on the complex torus. -/
+lemma integrable_comp_log_norm_iff [Fintype ι] {B : Type*} [NormedAddCommGroup B]
+    (μ : Measure (ι → ℂ)ˣ) [IsHaarMeasure μ] {F : (ι → ℝ) → B}
+    (hF : AEStronglyMeasurable F volume) :
+    Integrable (fun a : (ι → ℂ)ˣ ↦ F (fun x ↦ Real.log ‖a.val x‖)) μ ↔
+      Integrable F volume := by
+  let L (a : (ι → ℂ)ˣ) (x : ι) : ℝ := Real.log ‖a.val x‖
+  have hL : Measurable L := measurable_pi_iff.2 fun _ ↦ .log (.norm (.eval (by fun_prop)))
+  let _ : IsAddHaarMeasure (μ.map L) := isAddHaarMeasure_map_log_norm μ
+  let c := addHaarScalarFactor (μ.map L) volume
+  have h_scale : μ.map L = c • volume := (μ.map L).isAddLeftInvariant_eq_smul volume
+  have hc : 0 < c := addHaarScalarFactor_pos_of_isAddHaarMeasure (μ.map L) volume
+  have hF_map : AEStronglyMeasurable F (μ.map L) := by
+    rw [h_scale]
+    exact hF.smul_measure c
+  change Integrable (F ∘ L) μ ↔ Integrable F volume
+  rw [← integrable_map_measure hF_map hL.aemeasurable, h_scale]
+  exact integrable_smul_measure (ENNReal.coe_ne_zero.2 hc.ne') ENNReal.coe_ne_top
+
 /-- For a finite index type `ι`, the function `a ↦ ∏ x, (1 + (log |a x|) ^ 2)⁻¹` on the group
 `(ι → ℂ)ˣ` is integrable for Haar measure. -/
 lemma integrable_prod_inv_one_add_log_sq [Fintype ι] :
     Integrable (fun a : (ι → ℂ)ˣ ↦ ∏ x : ι, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹) haar := by
-  let L (a : (ι → ℂ)ˣ) (x : ι) : ℝ := Real.log ‖a.val x‖
-  have hL : Measurable L := measurable_pi_iff.2 fun _ ↦ .log (.norm (.eval (by fun_prop)))
-  let _ : IsAddHaarMeasure (haar.map L) := isAddHaarMeasure_map_log_norm haar
-  refine (?_ : Integrable (fun t : ι → ℝ ↦ ∏ x, (1 + t x ^ 2)⁻¹)
-    (haar.map L)).comp_measurable hL
-  rw [(haar.map L).isAddLeftInvariant_eq_smul volume]
-  exact (Integrable.fintype_prod fun _ ↦ integrable_inv_one_add_sq).smul_measure_nnreal
+  have hF : Integrable (fun t : ι → ℝ ↦ ∏ x, (1 + t x ^ 2)⁻¹) volume :=
+    Integrable.fintype_prod fun _ ↦ integrable_inv_one_add_sq
+  exact (integrable_comp_log_norm_iff haar hF.aestronglyMeasurable).2 hF
 
 end New

@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.TraceFormula.OrbitalUnfolding
@@ -355,13 +356,6 @@ lemma map_embFin_centralizer_eq {s' : n → ℤˣ} (W : Space E n s') {y : GL n 
   (V.map_embFin_centralizer_le W hy hy' h_conj).antisymm
     (W.map_embFin_centralizer_le V hy' hy fun a ha ↦ (h_conj a ha).symm)
 
-/-- The inverse of a group isomorphism `f` maps the centraliser of `f a` onto that of `a`. -/
-lemma map_symm_centralizer_singleton {M N : Type*} [Group M] [Group N] (f : M ≃* N) (a : M) :
-    (centralizer {f a}).map f.symm.toMonoidHom = centralizer {a} := by
-  ext b
-  rw [Subgroup.mem_map_equiv, mem_centralizer_singleton_iff, mem_centralizer_singleton_iff,
-    MulEquiv.symm_symm, commute_map_iff f.injective]
-
 /-- Let `E` contain the 5040th roots of unity. Let `y` be an elliptic isometry of a positive form
 with orthonormal finite frame `u` (`HasSignType 1 1 y {1} u`), and let `z w` list the roots of its
 characteristic polynomial at the place `w`. There is a number `c`, the finite orbital integral of
@@ -406,8 +400,8 @@ theorem exists_classIntegral_eq [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
   have centralizer_eq : W₀.Γf ⊓ (centralizer {⟨y, hy₀⟩}).map W₀.embFin =
       (centralizer {γ}).map (W.embFin.comp conj.symm) := by
     rw [inf_eq_right.2 (map_le_range _ _), W₀.map_embFin_centralizer_eq W hy₀ hy same_conj,
-      ← map_symm_centralizer_singleton conj, Subgroup.map_map]
-    rfl
+      ← Subgroup.map_map, MulEquiv.map_centralizer, Set.image_singleton]
+    simp [γ]
   -- So `β` of the finite part of `g⁻¹ x` is a cutoff for the centraliser of `γ` in `V`.
   have cutoff : IsCutoff (Measure.count : Measure ((centralizer {γ}).map V.ratEmbed))
       fun x : G E s ↦ β (g⁻¹ * x).2 := by
@@ -537,14 +531,6 @@ lemma frameClass_mem_signedClasses_iff {γ : U V.J} (hγ : IsEllipticSimilitude 
   rw [← (g.map (Φ w)).isUnit.posDef_star_left_conjugate_iff, mul_assoc, mul_assoc,
     ← aeval_semiconj h_conj, ← h_poly, ← mul_assoc, ← mul_assoc, ← h_form]
   exact h_pos w
-
-/-- At the infinite place `w` the frame `V.x` carries the form `V.J` to the diagonal matrix of the
-signs `s`. -/
-lemma gram_map_evalInf (w : InfinitePlace E) :
-    (V.x.map (evalInf w)).valᴴ * V.J.map (Φ w) * (V.x.map (evalInf w)).val = signMatrix s := by
-  have h_map : (V.x.valᴴ * V.J.map toAdele * V.x.val).map (evalInf w) = signMatrix s := by
-    simp [V.gram_point, stdForm, signMatrix]
-  rwa [map_conjTranspose_mul_mul (evalInf w) fun _ ↦ rfl, Matrix.map_map] at h_map
 
 /-- Let `γ` be an elliptic rational point of `V`. For a permutation `σ` take the polynomial with
 value `s (σ⁻¹ i)` at the `i`-th eigenvalue of `γ` at `w`. The `σ` for which `V.J` times this

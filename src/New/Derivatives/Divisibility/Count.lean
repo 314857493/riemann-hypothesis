@@ -165,6 +165,7 @@ noncomputable def columnDetProd (i' : WeylIndex n' κ) :
   ∏ τ : Φ, ∏ h : Fin (card n'), ∏ j : Fin (κ τ h),
     (of fun b k : Fin h ↦ X (⟨h, k⟩, τ, (i' τ).val h j b)).det
 
+omit [DecidableEq n'] in
 /-- The polynomial `columnDetProd R i'` is compatible with change of the coefficient ring. -/
 lemma map_columnDetProd {R' : Type} [CommRing R'] (φ : R →+* R') (i' : WeylIndex n' κ) :
     (columnDetProd R i').map φ = columnDetProd R' i' := by
@@ -185,6 +186,7 @@ lemma isHomogeneous_det_directionVar {N : ℕ} (τ : Φ) (h : Fin N) (I : Fin h 
   refine IsHomogeneous.sum univ _ h fun σ _ ↦ ?_
   simpa only [map_intCast, of_apply] using (h_term σ).C_mul ((Equiv.Perm.sign σ : ℤ) : R)
 
+omit [DecidableEq n'] in
 /-- The product `columnDetProd R i'` of the determinants of the columns of `κ` is homogeneous. Its
 degree `boxes κ (card n')` is the number of boxes in the columns of height below `card n'`. -/
 lemma isHomogeneous_columnDetProd (i' : WeylIndex n' κ) :
@@ -760,6 +762,7 @@ lemma exists_norm_le_norm_sum_mul_eval {ι σ : Type} [Fintype ι]
   refine ⟨y, (h_max t₁).trans_eq ?_⟩
   rw [h_eq, norm_mul, isUnit_integer_iff_norm_eq_one.1 h_unit, mul_one]
 
+omit [DecidableEq n'] in
 /-- Expansion of the product of minors `P_y(z) = minorProd i' y`: the entries of row `i'` of the
 Schur matrix of the variables `z_τ` are its coefficients in the family `nablaBasis i * detPow`
 evaluated at `y`. Here `nablaBasis i` is the product of minors for the filling `i`, and `detPow` is
@@ -789,6 +792,7 @@ lemma minorProd_eq_sum (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') �
       rw [smul_eval, ← map_nablaBasis C, ← map_detPow C, ← map_mul, ← map_eval, smul_eq_C_mul,
         mul_comm]
 
+omit [DecidableEq n'] in
 /-- An entry of the Schur matrix `schur κ z` may be replaced by a product of minors. Suppose
 `card n ≤ card n'` and that `κ` has no column of height strictly between the two (`FitsRanks`). Take
 a power series `F` and standard fillings `i'`, `i`. Let `P` be the polynomial entry of `schur κ z`

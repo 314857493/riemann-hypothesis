@@ -216,6 +216,8 @@ lemma omega_finHeisenbergOp (g : G E s) (x : n → 𝔸f E) (f : 𝒮 V) :
   rfl
 
 omit [WeilData E] in
+/-- Universal idempotent evaluation. The adelic idempotent associated with the universal set of
+places equals the identity element `1` in `𝔸f E`. -/
 @[simp]
 lemma idem_univ : idem univ = (1 : 𝔸f E) := by
   ext w
@@ -287,6 +289,7 @@ lemma map_projOn {f : 𝒮 V} {F : (n → 𝔸f E) → Y}
       stdAddChar, stdForm, mulVec_diagonal, fst_sum, snd_sum, finVec]
   rw [projOn_eq_integral, V.map_projOn _ fun x _ ↦ h_comm x]
 
+/-- Commutation of the projection operator `projOn S` with vector integration in the Weil model. -/
 @[simp]
 lemma projOn_integrated : V.projOn S (V.integrated v f) = V.integrated v (V.projOn S f) := by
   apply map_integrated
@@ -468,11 +471,14 @@ lemma dataInner_finHeisenbergOp_vacElem_vacElem (y : n → 𝔸f E) :
   refine sub_eq_zero.mp (V.eq_zero_of_dataInner_self ?_)
   simp [h_left, h_right, h_self]
 
+/-- Stability of the vacuum element under local projection operators. The vacuum vector `vacElem`
+is invariant under `projOn S` for any set of finite places `S`. -/
 @[simp]
 lemma projOn_vacElem : V.projOn S V.vacElem = V.vacElem :=
   V.map_projOn_eq_const 1 fun _ hy ↦
     finHeisenbergOp_vacElem (smul_mem_stdLattice (idem_mem_Ô S.conjClosure) hy)
 
+/-- Invariance of the vacuum element under real Archimedean projection. -/
 lemma projReal_vacElem : V.projReal V.vacElem = V.vacElem := by
   simpa using (V.dataInner_vacElem_smul_vacElem V.vacElem).symm
 
@@ -527,6 +533,8 @@ lemma projOn_val (f : 𝒮 V) (y : n → 𝔸 E) :
   by_cases h_int : finCoord y ∈ integralBox n S.conjClosure <;>
     simp [projOn_finHeisenbergOp, h_int]
 
+/-- Triviality of projection on the empty set of places. Projecting onto the empty set `∅` acts
+as the identity operator on Schwartz test vectors. -/
 lemma projOn_empty (f : 𝒮 V) : V.projOn ∅ f = f := by
   refine IsVacuum.ext ?_
   simp [projOn_val, mem_integralBox, idem_mul_mem_Ô]
@@ -557,16 +565,13 @@ lemma omega_projOn {g : G E s} (hg : ∀ w ∈ S, g.snd.atPlace w ∈ localIntGL
   -- `k` there, which keeps the lattice and its measure.
   let k : Gf E n := componentOn n S g.snd
   let F (y : n → 𝔸f E) : 𝒮 V := V.finHeisenbergOp (idem S.conjClosure • y) (V.ω g f)
-  have hk_int (w : FinPlace E) (_ : w ∈ (univ : Set (FinPlace E))) :
-      k.atPlace w ∈ localIntGL n w := by
-    rw [atPlace_componentOn]
-    split_ifs with hw
-    · -- A place of `S.conjClosure` lies in `S` or is conjugate to a place of `S`.
-      exact hw.elim (hg w) fun hw_star ↦ atPlace_star_mem_iff.mp (hg (star w) hw_star)
-    · exact one_mem _
+  have hk_int : k ∈ stdLevel E n :=
+    (mem_stdLevel_iff_of_supportedOn componentOn_mem_supportedOn).2 fun w hw ↦ by
+      simpa [k, atPlace_componentOn, show w ∈ S.conjClosure from Or.inl hw] using hg w hw
   have h_lattice : (k : Matrix n n (𝔸f E)).mulVec ⁻¹' stdLattice E n = stdLattice E n := by
     ext y
-    simpa [mem_integralBox, mem_stdLattice] using k.mulVec_mem_integralBox hk_int (x := y)
+    simpa [mem_integralBox, mem_stdLattice] using
+      k.mulVec_mem_integralBox (S := univ) (fun w _ ↦ mem_stdLevel_iff.1 hk_int w) (x := y)
   have h_measure : MeasurePreserving (k : Matrix n n (𝔸f E)).mulVec (latticeMeasure E n)
       (latticeMeasure E n) := finAction.measurePreserving k
   have hk_val : (k : Matrix n n (𝔸f E)) =
@@ -771,6 +776,7 @@ finite Heisenberg operators `New.Space.finHeisenbergOp`. -/
 noncomputable def finitePart (V : Space E n s) : Submodule ℂ (𝒮 V) :=
   span ℂ (range fun z ↦ V.finHeisenbergOp z V.vacElem)
 
+/-- The canonical vacuum element belongs to the finite part subspace of the Schwartz space. -/
 @[simp]
 lemma vacElem_mem_finitePart : V.vacElem ∈ V.finitePart := subset_span ⟨0, by simp⟩
 

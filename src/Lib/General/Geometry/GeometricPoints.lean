@@ -3,9 +3,11 @@ module
 public import TauCeti.AlgebraicGeometry.RationalPoint.Image
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.Topology.DiscreteSubset
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.Geometry.DenseComplexPoints
@@ -34,9 +36,9 @@ separating over a stalk of the base and on a product of flat schemes.
   open part to the whole scheme, by translation.
 * `New.AddObj.smoothOfRelativeDimension_of_fibres`: the relative dimension of an abelian scheme can
   be read off the fibres through a dense family of points.
-* `New.isSeparatingFamily_stalk`: for `A` and `S` reduced and dense points of `A` with finitely many
-  images in `S`, the lifts of those that factor through a stalk of `S` separate the base change of
-  `A` to that stalk.
+* `New.isSeparatingFamily_stalk`: for reduced `A` and dense points of `A` with finitely many images
+  in `S`, the lifts of those that factor through a stalk of `S` separate the base change of `A` to
+  that stalk.
 * `New.IsSeparatingFamily.prod`: separating points of `B`, paired with dense points of the fibres of
   `A` over their images in `S`, separate `A ×_S B`, for `A`, `B` flat and locally of finite type,
   `A` reduced, and `S` locally noetherian with dense complex points.
@@ -129,20 +131,13 @@ lemma AddObj.property_of_isOpenImmersion {k : Type} {X : Scheme} [Field k] [IsAl
     obtain ⟨z, hz⟩ : ∃ z : Pt, z.left c ∈ (U : Set X)ᶜ :=
       exists_point_mem (Over.mk s) U.isOpen.isClosed_compl.isLocallyClosed ⟨x, hx⟩
     refine hz (TopologicalSpace.Opens.mem_iSup.2 ⟨z - y, a, ?_⟩)
-    have h_yz : y ≫ translation (z - y) = z := by simp [Pt, comp_add]
+    have h_yz : y ≫ translation (z - y) = z := by simp [Pt, comp_translation]
     change (translation (z - y)).left (i a) = z.left c
     rw [ha, ← Hom.comp_apply, ← comp_left, h_yz]
   refine IsZariskiLocalAtSource.of_openCover (.mkOfCovers _ _ t h_cover) fun z ↦ ?_
   -- Translations are morphisms over `k`.
   change P ((i ≫ (translation z).left) ≫ (Over.mk s).hom)
   rwa [Category.assoc, (translation z).w]
-
-/-- A standard smooth ring map is standard smooth of some relative dimension. -/
-lemma exists_isStandardSmoothOfRelativeDimension {R T : Type} [CommRing R] [CommRing T]
-    {φ : R →+* T} (hφ : φ.IsStandardSmooth) : ∃ n : ℕ, φ.IsStandardSmoothOfRelativeDimension n := by
-  algebraize [φ]
-  obtain ⟨ι, σ, hσ, hι, ⟨P⟩⟩ := hφ
-  exact ⟨P.dimension, ι, σ, hσ, hι, P, rfl⟩
 
 /-- Let `f : X ⟶ S` map the affine open `V` into the affine open `U`. If the ring map
 `Γ(S, U) ⟶ Γ(X, V)` is standard smooth of relative dimension `n`, then `Spec Γ(X, V) ⟶ S` is smooth
@@ -170,8 +165,8 @@ lemma AddObj.smoothOfRelativeDimension_of_fibres {S : Scheme} {κ : Type} {g : �
   -- dimension `n`; by `property_of_isOpenImmersion` the whole fibre has dimension `n`, and `n = g`
   -- by `h_dim`.
   refine ⟨fun x ↦ ?_⟩
-  obtain ⟨U, hU, V, hV, hxV, hVU, h_std⟩ := Smooth.exists_isStandardSmooth A.hom x
-  obtain ⟨n, hn⟩ := exists_isStandardSmoothOfRelativeDimension h_std
+  obtain ⟨n, U, hU, V, hV, hxV, hVU, hn⟩ :=
+    A.hom.exists_isStandardSmoothOfRelativeDimension_of_smooth x
   let c : Spec (.of ℂ) := IsLocalRing.closedPoint ℂ
   obtain ⟨i, hi⟩ : ∃ i : κ, (y i).left c ∈ V := hy.exists_mem_open V.isOpen ⟨x, hxV⟩
   suffices h_fibre : SmoothOfRelativeDimension n (snd A.hom (η i)) by
@@ -239,7 +234,7 @@ instance {k : Type} [Field k] [IsAlgClosed k] (A : Over (Spec ⟨k⟩)) [hA : Is
         (translation g).left.isOpenEmbedding (by simp [C.prop.1.nonempty, Set.inter_univ])⟩
       zero_vadd := by simp [HVAdd.hVAdd, preimage]
       add_vadd := by simp [P, HVAdd.hVAdd, preimage, ← Scheme.Hom.comp_apply, ← Over.comp_left,
-        add_assoc, comp_add] }
+        translation_add] }
   let G : AddSubgroup P := (AddAction.toPermHom P (irreducibleComponents A.left)).ker
   let pt : Spec ⟨k⟩ := default
   let C : irreducibleComponents A.left :=
@@ -331,11 +326,11 @@ lemma Variety.isReduced_pullback_of_flat {X Y T : Scheme} (f : X ⟶ T) (g : Y �
 /-- The points of a finite set `C` that lie near `s` specialise to `s`. -/
 lemma eventually_specializes_of_finite {T : Type*} [TopologicalSpace T] {C : Set T}
     (hC : C.Finite) (s : T) : ∀ᶠ t in nhds s, t ∈ C → t ⤳ s := by
-  suffices h : ∀ᶠ t in nhds s, ∀ c ∈ C, t = c → c ⤳ s from h.mono fun t ht htC ↦ ht t htC rfl
-  refine hC.eventually_all.2 fun c _ ↦ eventually_imp_distrib_right.2 fun h_freq ↦ ?_
-  exact specializes_iff_mem_closure.2 h_freq.mem_closure
+  have h_disjoint : Disjoint (nhdsWithin s C) cofinite :=
+    disjoint_cofinite_right.mpr ⟨C, self_mem_nhdsWithin, hC⟩
+  exact eventually_nhdsWithin_iff.mp h_disjoint.eventually_nhdsWithin_specializes
 
-/-- Let `S` and `A` be reduced, `z : A ⟶ S`, `s` a point of `S`, and `x w` complex points of `A`
+/-- Let `A` be reduced, `z : A ⟶ S`, `s` a point of `S`, and `x w` complex points of `A`
 with dense images and with finitely many composites `x w ≫ z`. Consider the pairs of an index `w`
 and a map `ψ` from the stalk `𝒪_{S,s}` to `ℂ` such that `x w ≫ z` factors through `Spec 𝒪_{S,s}`
 via `Spec.map ψ`. The points `(x w, Spec.map ψ)` of `A ×_S Spec 𝒪_{S,s}` form a separating family:
@@ -367,9 +362,8 @@ lemma isSeparatingFamily_stalk {S : Scheme} {W : Type} {A : Scheme} {z : A ⟶ S
   have hw_spec : (x w ≫ z) c ⤳ s := hw ⟨w, rfl⟩
   let ψ : S.presheaf.stalk s ⟶ .of ℂ :=
     S.presheaf.stalkSpecializes hw_spec ≫ stalkClosedPointTo (x w ≫ z)
-  have hψ : Spec.map ψ ≫ S.fromSpecStalk s = x w ≫ z := by
-    rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk]
-    exact Spec_stalkClosedPointTo_fromSpecStalk _
+  have hψ : Spec.map ψ ≫ S.fromSpecStalk s = x w ≫ z :=
+    comp_fromSpecStalk_of_specializes (x w ≫ z) hw_spec
   exact ⟨pullback.lift (x w) (Spec.map ψ) hψ.symm c, ⟨⟨w, ψ, hψ⟩, rfl⟩,
     by rw [← Hom.comp_apply, pullback.lift_fst]⟩
 
@@ -478,7 +472,8 @@ lemma IsSeparatingFamily.prod {S : Scheme} {A B : Over S} {V W J : Type}
   obtain ⟨u, rfl⟩ : t ∈ range (A ◁ y w).left := by simpa [range_map, whiskerLeft_left] using ht
   refine map_mem_closure (by fun_prop) (he w u) (forall_mem_range.2 fun v ↦ ⟨(w, v), ?_⟩)
   -- The map `A ◁ y w` from the fibre sends `(e w v, 𝟙)` to `(e w v, y w)`.
-  have h_lift : lift (e w v) (𝟙 _) ≫ A ◁ y w = lift (e w v) (y w) := by simp
+  have h_lift : CartesianMonoidalCategory.lift (e w v) (𝟙 _) ≫ A ◁ y w =
+      CartesianMonoidalCategory.lift (e w v) (y w) := by simp
   exact congrArg (fun m : Over.mk (η w) ⟶ A ⊗ B ↦ m.left (IsLocalRing.closedPoint ℂ)) h_lift.symm
 
 end New

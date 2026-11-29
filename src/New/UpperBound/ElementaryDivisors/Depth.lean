@@ -64,17 +64,6 @@ section DeepForms
 
 variable {N k : ℕ} {W K : Type} [CommRing W] [IsLocalRing W] [Field K] (T : FrobeniusCycle N W K)
 
-private lemma ringHom_map_sum {ι R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
-    (f : R →+* S) (s : Finset ι) (g : ι → R) : f (∑ i ∈ s, g i) = ∑ i ∈ s, f (g i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact RingHom.map_zero f
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, RingHom.map_add, ih]
-
-private lemma ringHom_ne_zero {R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
-    {f : R →+* S} (hf : Function.Injective f) {a : R} (ha : a ≠ 0) : f a ≠ 0 :=
-  fun h ↦ ha (hf (h.trans (RingHom.map_zero f).symm))
-
 theorem deepIndicator_eq_zero_or_eq_one (r : ℕ) (v : Fin k × ZMod N) :
     T.deepIndicator r v = 0 ∨ T.deepIndicator r v = 1 :=
   (ite_eq_or_eq _ 1 0).symm
@@ -152,6 +141,16 @@ theorem letterRep_mulVec_eq_zero_of_mem_deepForms {n r τ : ℕ} {F : Exponents 
   -- With a single block, the Levi subgroup is all of `GL_k(W)`.
   exact Ideal.mem_bot.1 (hF g (fun i j hij ↦ absurd rfl hij) β hβ)
 
+/-- Apply a ring map to a form by evaluating each monomial at the images of its variables. -/
+private lemma map_polyOfCoeffs_sum {L : Type} [CommRing L] {n : ℕ}
+    (φ : MvPolynomial (Fin k × ZMod N) K →+* L) (F : Exponents N k n → K) :
+    φ (polyOfCoeffs F) = ∑ β, φ (C (F β)) * ∏ v, φ (X v) ^ exponentOf β v := by
+  rw [polyOfCoeffs, LinearMap.sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun β _ ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.proj_apply, monomial_eq,
+    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), map_mul, map_prod]
+  simp only [map_pow]
+
 /-- Let `F` lie in `T.deepForms k n r τ`. If a ring map `ψ` sends the translates by `g⁻¹` of the
 deep variables into an ideal `𝔪`, then it sends the form with coefficients `F` into `𝔪 ^ τ`. -/
 theorem map_polyOfCoeffs_mem_pow_of_mem_deepForms {n r τ : ℕ} {F : Exponents N k n → K}
@@ -164,16 +163,9 @@ theorem map_polyOfCoeffs_mem_pow_of_mem_deepForms {n r τ : ℕ} {F : Exponents 
   have hF_eq : F = T.letterRep n g⁻¹ *ᵥ G := by simp [G, ← map_mul]
   have h_expand : ψ (polyOfCoeffs F) = ∑ β : Exponents N k n,
       ψ (C (G β)) * ∏ v : Fin k × ZMod N, ψ (T.polyAction g⁻¹ (X v)) ^ exponentOf β v := by
-    rw [hF_eq, ← polyAction_polyOfCoeffs, polyOfCoeffs, LinearMap.sum_apply, ← AlgHom.coe_toRingHom,
-      ringHom_map_sum, ringHom_map_sum]
-    refine Finset.sum_congr rfl fun β _ ↦ ?_
-    rw [LinearMap.comp_apply, LinearMap.proj_apply, monomial_eq,
-      Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), AlgHom.coe_toRingHom, map_mul,
-      RingHom.map_mul, show (T.polyAction g⁻¹) (C (G β)) = C (G β) from
-        (T.polyAction g⁻¹).commutes (G β), map_prod, map_prod]
-    congr 1
-    refine Finset.prod_congr rfl fun v _ ↦ ?_
-    rw [map_pow, map_pow]
+    rw [hF_eq, ← polyAction_polyOfCoeffs]
+    simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply,
+      algHom_C, algebraMap_eq] using map_polyOfCoeffs_sum (ψ.comp (T.polyAction g⁻¹).toRingHom) G
   rw [h_expand]
   refine sum_mem fun β _ ↦ ?_
   obtain h_deep | h_shallow := le_or_gt τ (T.depth k n r β)
@@ -214,7 +206,7 @@ theorem specializeShallow_polyOfCoeffs_ne_zero {L : Type} [CommRing L] {n : ℕ}
     {F : Exponents N k n → K} (hF_ne : F ≠ 0) : T.specializeShallow r x (polyOfCoeffs F) ≠ 0 := by
   obtain ⟨β, hβ⟩ : ∃ β : Exponents N k n, F β ≠ 0 := Function.ne_iff.1 hF_ne
   have h_coeff : (polyOfCoeffs F).coeff (exponentOf β) = F β := by simp [polyOfCoeffs]
-  exact ringHom_ne_zero (T.specializeShallow_injective r hx)
+  exact (map_ne_zero_iff _ (T.specializeShallow_injective r hx)).mpr
     (MvPolynomial.ne_zero_iff.2 ⟨exponentOf β, h_coeff.trans_ne hβ⟩)
 
 /-- The ring map `T.specializeShallow r x` keeps the deep variables and reads the others in `L`
@@ -233,26 +225,16 @@ theorem exists_eq_of_mem_support_specializeShallow {L : Type} [CommRing L] {n r 
     x (C (F β)) * x (∏ v with T.deepIndicator r v = 0, X v ^ exponentOf β v)
   have h_expand : T.specializeShallow r x (polyOfCoeffs F) =
       ∑ β : Exponents N k n, C (c β) * ∏ v ∈ deep, X v ^ exponentOf β v := by
-    rw [polyOfCoeffs, LinearMap.sum_apply, ringHom_map_sum]
+    rw [map_polyOfCoeffs_sum]
     refine Finset.sum_congr rfl fun β _ ↦ ?_
-    rw [LinearMap.comp_apply, LinearMap.proj_apply, monomial_eq,
-      Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), RingHom.map_mul, map_prod]
-    have h_C : T.specializeShallow r x (C (F β)) = C (x (C (F β))) := by
-      simp only [specializeShallow, eval₂Hom_C, RingHom.comp_apply]
     have h_prod :
-        (∏ v : Fin k × ZMod N, T.specializeShallow r x (X v ^ exponentOf β v)) =
+        (∏ v : Fin k × ZMod N, T.specializeShallow r x (X v) ^ exponentOf β v) =
           C (x (∏ v with T.deepIndicator r v = 0, X v ^ exponentOf β v)) *
             ∏ v ∈ deep, X v ^ exponentOf β v := by
-      have h_term (v : Fin k × ZMod N) :
-          T.specializeShallow r x (X v ^ exponentOf β v) =
-            if T.deepIndicator r v = 0 then C (x (X v ^ exponentOf β v))
-            else X v ^ exponentOf β v := by
-        rw [map_pow]
-        simp only [specializeShallow, eval₂Hom_X']
-        split_ifs <;> simp only [map_pow]
-      simp only [h_term, Finset.prod_ite, ← map_prod]
-      rfl
-    rw [h_C, h_prod, ← mul_assoc, ← RingHom.map_mul C]
+      simp only [specializeShallow, eval₂Hom_X', ite_pow, Finset.prod_ite, map_prod, map_pow, deep]
+    rw [h_prod]
+    simp only [specializeShallow, eval₂Hom_C, RingHom.coe_comp, Function.comp_apply, map_prod,
+      map_pow, C_mul, mul_assoc, c]
   have h_coeff : ∑ β : Exponents N k n, (if α = deepPart β then c β else 0) ≠ 0 := by
     simpa [h_expand, coeff_sum, coeff_prod_X_pow] using hα
   obtain ⟨β, h_eq, hc⟩ : ∃ β : Exponents N k n, α = deepPart β ∧ c β ≠ 0 := by
@@ -342,7 +324,7 @@ lemma single_mem_lowPowerForms_of_ne_zero {r m : ℕ} (hm : 2 * r + m = k) {L : 
     simpa [entryRow, Fin.ext_iff] using congrArg Prod.fst h_var
   have h_unit : IsUnit (x.mapMatrix M) := by
     rw [isUnit_iff_isUnit_det, ← x.map_det]
-    exact (ringHom_ne_zero hx h_det).isUnit
+    exact ((map_ne_zero_iff x hx).mpr h_det).isUnit
   obtain ⟨μ, hμ⟩ : ∃ μ : Fin r → L, μ ᵥ* x.mapMatrix M = Pi.single b 1 :=
     vecMul_surjective_iff_isUnit.2 h_unit _
   let row (u : Fin r) : Fin r × Fin (m + 1) → L :=
@@ -394,9 +376,9 @@ lemma single_zero_mem_lowPowerForms {r m : ℕ} (hm : 2 * r + m = k) {L : Type} 
     dsimp only [row, Function.comp_apply, entryCoeff]
     cases h_even : T.isEven i
     · simp only [v, rootVar, h_even, Bool.false_eq_true, ↓reduceIte, mul_neg, mul_one]
-      exact ringHom_ne_zero hx (neg_ne_zero.mpr (X_ne_zero _))
+      exact (map_ne_zero_iff x hx).mpr (neg_ne_zero.mpr (X_ne_zero _))
     · simp only [v, rootVar, h_even, ↓reduceIte, mul_one]
-      exact ringHom_ne_zero hx (X_ne_zero _)
+      exact (map_ne_zero_iff x hx).mpr (X_ne_zero _)
   have h_other (b' : Fin r) (hb' : b' ≠ b) : row (b', 0) = 0 := by
     suffices h_var : T.rootVar (entryRow hm (b', 0)) (entryCol hm (b', 0)) v.2 ≠ v by
       dsimp only [row, Function.comp_apply, entryCoeff]
@@ -498,7 +480,7 @@ lemma exists_specializeShallow_polyAction_X_eq_sub [NeZero N]
         if T.isEven v.2 then ∑ b : Fin k, C (T.embedding v.2 (A b v.1)) * X (b, v.2)
           else -∑ b : Fin k, C (T.embedding v.2 (A v.1 b)) * X (b, v.2) := by
       cases h_even : T.isEven v.2 <;>
-        simp only [Bool.false_eq_true, ↓reduceIte, A_apply, ringHom_map_sum, Finset.sum_mul,
+        simp only [Bool.false_eq_true, ↓reduceIte, A_apply, map_sum, Finset.sum_mul,
           ← Finset.sum_neg_distrib] <;> rw [Finset.sum_comm]
       all_goals
         refine Finset.sum_congr rfl fun t _ ↦ ?_
@@ -519,7 +501,7 @@ lemma exists_specializeShallow_polyAction_X_eq_sub [NeZero N]
     split_ifs <;> simp [specializeShallow, h_zero]
   have h_X : T.specializeShallow r x (X v) = X v := by simp [specializeShallow, hv]
   have h_C (a : K) : T.specializeShallow r x (C a) = C (x (C a)) := by simp [specializeShallow]
-  rw [h_image, RingHom.map_sub, h_X, ringHom_map_sum, entryFormValue, dotProduct, ringHom_map_sum]
+  rw [h_image, RingHom.map_sub, h_X, map_sum, entryFormValue, dotProduct, map_sum]
   congr 1
   refine Finset.sum_congr rfl fun t _ ↦ ?_
   rw [RingHom.map_mul, h_C, h_coeff, ← RingHom.map_mul C]

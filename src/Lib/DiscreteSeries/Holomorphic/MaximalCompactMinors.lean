@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -50,10 +51,12 @@ open Matrix MeasureTheory Measure DiscreteSeries NormedSpace Norms.L2Operator
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
 
+/-- A matrix lies in `blockDiagAlg ε` iff it commutes with the signature matrix. -/
 theorem DiscreteSeries.mem_blockDiagAlg_iff_commute {x : Matrix n n ℂ} :
     x ∈ blockDiagAlg ε ↔ Commute (signMatrix ε) x := by
   simp [blockDiagAlg, Subalgebra.mem_centralizer_iff, commute_iff_eq]
 
+/-- Every diagonal matrix with entries in `ℂ` belongs to the block diagonal algebra. -/
 theorem DiscreteSeries.diagonal_mem_blockDiagAlg (d : n → ℂ) : diagonal d ∈ blockDiagAlg ε :=
   mem_blockDiagAlg_iff_commute.mpr (commute_diagonal _ d)
 
@@ -81,6 +84,7 @@ theorem mem_blockDiagAlg {x : Matrix n n ℂ} :
 @[simp]
 theorem mem_blockDiagAlg_one {x : Matrix n n ℂ} : x ∈ blockDiagAlg 1 := by simp
 
+/-- The block diagonal projection `blockDiagPart ε x` lies in `blockDiagAlg ε`. -/
 theorem blockDiagPart_mem (x : Matrix n n ℂ) : blockDiagPart ε x ∈ blockDiagAlg ε :=
   mem_blockDiagAlg.mpr fun i j h_sign ↦ by simp [blockDiagPart, h_sign]
 
@@ -219,9 +223,7 @@ theorem blockDiagPart_mul_right {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε
 
 @[simp]
 theorem blockDiagAlg.inv_mem {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) :
-    x⁻¹ ∈ blockDiagAlg ε := by
-  rw [mem_blockDiagAlg_iff_commute, ← x.zpow_neg_one]
-  exact Matrix.Commute.zpow_right (mem_blockDiagAlg_iff_commute.mp hx) (-1)
+    x⁻¹ ∈ blockDiagAlg ε := Matrix.nonsing_inv_mem hx
 
 end MaximalCompact
 

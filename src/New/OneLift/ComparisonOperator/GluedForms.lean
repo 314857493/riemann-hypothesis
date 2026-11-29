@@ -147,6 +147,17 @@ lemma fockPoly_cartanProduct [DecidableEq m] (h_plus : HasColumnsBelow n N O.col
 private def DividedLattice.integralInverse (L : DividedLattice O) : Matrix n n (Ô E) :=
   of fun i j ↦ ⟨O.genIdele * L.point⁻¹.val.val i j, L.mul_inv_mem i j⟩
 
+omit [DecidableEq n] in
+/-- An integral adele `x = ϖ z`, with `ϖ = O.genIdele`, satisfies `ϖ x ≡ 0` modulo `ϖ²` exactly when
+`z` is integral. -/
+private lemma reduction_genIntAdele_mul_eq_zero_iff {x : Ô E} {z : 𝔸f E}
+    (hx : (x : 𝔸f E) = O.genIdele.val * z) :
+    O.chosenModulusSq.reduction (O.genIntAdele * x) = 0 ↔ z ∈ Ô E := by
+  rw [reduction_levelModulus_eq_zero_iff]
+  change O.genIdele⁻¹.val ^ 2 * (O.genIdele.val * (x : 𝔸f E)) ∈ Ô E ↔ _
+  rw [hx, sq, mul_assoc O.genIdele⁻¹.val, ← mul_assoc O.genIdele⁻¹.val O.genIdele.val,
+    Units.inv_mul, one_mul, ← mul_assoc, Units.inv_mul, one_mul]
+
 namespace DividedSplitting
 
 /-- Let `ϖ` generate the product of the chosen places of `O`, let `Q` be the product of its twist
@@ -171,6 +182,86 @@ lemma idem_mul_mem_of_inv_mul_mem (x : Matrix n r (𝔸f E))
     sum_mem fun k _ ↦ mul_mem (h_int k) (hx k j)
   simpa [mul_assoc, mul_left_comm _ (idem _), ← mul_sum, ← Matrix.mul_apply,
     ← Matrix.mul_assoc, hw, hπ] using mem_Ô.1 h_sum w
+
+/-- The matrix over `Ô E` whose entries agree with `x` at the places of `O.levelModulus 2`
+and vanish at all other places. -/
+private def levelIntMatrix (x : n × r → 𝔸f E)
+    (hx : ∀ (i : n) (j : r), idem (O.levelModulus 2).places * x (i, j) ∈ Ô E) :
+    Matrix n r (Ô E) :=
+  of fun i j ↦ ⟨_, hx i j⟩
+
+/-- For an integral matrix `X`, reducing `L.integralInverse * X` modulo `ϖ²` gives the product
+of `L.reducedInverse` with the image modulo `ϖ²` of the full level reduction of `X`. -/
+private lemma reducedInverse_mul_reduction_eq (X : Matrix n r (Ô E)) (i : n) (j : r) :
+    (L.reducedInverse * (X.map (O.levelModulus 2).reduction).map reduceToChosenModulusSq) i j =
+      O.chosenModulusSq.reduction ((L.integralInverse * X) i j) := by
+  change _ = ((L.integralInverse * X).map O.chosenModulusSq.reduction) i j
+  have hX : (X.map (O.levelModulus 2).reduction).map reduceToChosenModulusSq =
+      X.map O.chosenModulusSq.reduction :=
+    Matrix.ext fun i j ↦ factor_reduction _ _ levelModulus_ideal_le
+  rw [hX, Matrix.map_mul]
+  rfl
+
+/-- Entrywise in `𝔸f E`, `L.integralInverse * levelIntMatrix x hx` equals
+`O.genIdele * (idem * (L.point⁻¹ * x))`. -/
+private lemma coe_integralInverse_mul_eq (x : n × r → 𝔸f E)
+    (hx : ∀ (i : n) (j : r), idem (O.levelModulus 2).places * x (i, j) ∈ Ô E) (i : n) (j : r) :
+    (((L.integralInverse * levelIntMatrix x hx) i j : Ô E) : 𝔸f E) =
+      O.genIdele.val *
+        (idem (O.levelModulus 2).places * (L.point⁻¹.val.val * vecToMatrix x) i j) := by
+  change ((L.integralInverse * levelIntMatrix x hx).map (Ô E).subtype) i j = _
+  rw [Matrix.map_mul]
+  change ((O.genIdele.val • L.point⁻¹.val.val) *
+    (idem (O.levelModulus 2).places • vecToMatrix x)) i j = _
+  rw [Matrix.smul_mul, Matrix.mul_smul]
+  rfl
+
+/-- Because `L.point` is `1` at every twist place `l`, the residue of `L.point⁻¹ * x` at `inr l`
+agrees with the residue of `x` at `inr l`. -/
+private lemma levelResidueAt_twistPlace_inv_mul (x : n × r → 𝔸f E)
+    (h_inv_mul : ∀ (i : n) (j : r),
+      idem (O.levelModulus 2).places *
+        matrixToVec (L.point⁻¹.val.val * vecToMatrix x) (i, j) ∈ Ô E)
+    (hx : ∀ (i : n) (j : r), idem (O.levelModulus 2).places * x (i, j) ∈ Ô E)
+    (l : O.TwistIndex) (i : n) (j : r) :
+    levelResidueAt (inr l) ((O.levelModulus 2).reduction
+        ⟨idem (O.levelModulus 2).places *
+          matrixToVec (L.point⁻¹.val.val * vecToMatrix x) (i, j), h_inv_mul i j⟩) =
+      levelResidueAt (inr l) ((O.levelModulus 2).reduction
+        ⟨idem (O.levelModulus 2).places * x (i, j), hx i j⟩) := by
+  simp only [modulusResidue_reduction, matrixToVec]
+  congrm ⟦⟨_ * ?_, _⟩⟧
+  have h_one : L.point⁻¹.val.val.map (evalAt (O.twistPlace l)) = 1 :=
+    congrArg Units.val (atPlace_twistPlace_eq_one (inv_mem L.mem_supportedOn) l)
+  have h_comp : (L.point⁻¹.val.val * vecToMatrix x).map (evalAt (O.twistPlace l)) =
+      (vecToMatrix x).map (evalAt (O.twistPlace l)) := by
+    rw [Matrix.map_mul, h_one, Matrix.one_mul]
+  exact congrFun₂ h_comp i j
+
+/-- If `idem * x` is integral and its reduction `T` satisfies
+`L.reducedInverse * T = ϖ • inclMatrix _ O.incl` modulo `ϖ²`, then `idem * (L.point⁻¹ * x)` is also
+integral. -/
+private lemma idem_mul_inv_mul_mem_of_reducedInverse_mul_eq (x : n × r → 𝔸f E)
+    (hx : ∀ (i : n) (j : r), idem (O.levelModulus 2).places * x (i, j) ∈ Ô E)
+    (h_cond : L.reducedInverse *
+        ((levelIntMatrix x hx).map (O.levelModulus 2).reduction).map reduceToChosenModulusSq =
+        O.chosenModulusSq.reduction O.genIntAdele •
+          inclMatrix O.chosenModulusSq.ResidueRing O.incl)
+    (i : n) (j : r) :
+    idem (O.levelModulus 2).places *
+      matrixToVec (L.point⁻¹.val.val * vecToMatrix x) (i, j) ∈ Ô E := by
+  -- Multiplying `h_cond` by `ϖ` kills it modulo `ϖ²`, so `ϖ (ϖ γ⁻¹ x) ≡ 0` modulo `ϖ²`.
+  have h_gen_sq : O.chosenModulusSq.reduction O.genIntAdele *
+      O.chosenModulusSq.reduction O.genIntAdele = 0 := by
+    rw [← RingHom.map_mul, reduction_levelModulus_eq_zero_iff]
+    change O.genIdele⁻¹.val ^ 2 * (O.genIdele.val * O.genIdele.val) ∈ Ô E
+    rw [sq, mul_mul_mul_comm, Units.inv_mul, mul_one]
+    exact one_mem _
+  have h_mul : O.chosenModulusSq.reduction (O.genIntAdele *
+      (L.integralInverse * levelIntMatrix x hx) i j) = 0 := by
+    rw [RingHom.map_mul, ← reducedInverse_mul_reduction_eq (L := L) (levelIntMatrix x hx) i j,
+      congrFun₂ h_cond i j, Matrix.smul_apply, smul_eq_mul, ← mul_assoc, h_gen_sq, zero_mul]
+  exact (reduction_genIntAdele_mul_eq_zero_iff (coe_integralInverse_mul_eq x hx i j)).1 h_mul
 
 omit [DecidableEq N] in
 /-- Let `ϖ` generate the product of the chosen places, with class `V.genResidue` modulo `ϖ²`, let
@@ -200,31 +291,6 @@ lemma liftFn_datum_point_inv_mul (x : n × r → 𝔸f E) :
   classical
   -- Each side is `0` unless its vector, `γ⁻¹ x` or `x`, is integral on the level.
   simp only [liftFn_apply, Function.comp_apply, Prod.forall]
-  let X (hx : ∀ (i : n) (j : r), idem (O.levelModulus 2).places * x (i, j) ∈ Ô E) :
-      Matrix n r (Ô E) := of fun i j ↦ ⟨_, hx i j⟩
-  have h_entry (hx) (i : n) (j : r) :
-      (L.reducedInverse *
-          (vecToMatrix fun p ↦ (O.levelModulus 2).reduction
-            ⟨idem (O.levelModulus 2).places * x p, hx p.1 p.2⟩).map reduceToChosenModulusSq) i j =
-        O.chosenModulusSq.reduction ((L.integralInverse * X hx) i j) := by
-    conv_rhs => change ((L.integralInverse * X hx).map O.chosenModulusSq.reduction) i j
-    rw [Matrix.map_mul]
-    have hX : (vecToMatrix fun p ↦ (O.levelModulus 2).reduction
-        ⟨idem (O.levelModulus 2).places * x p, hx p.1 p.2⟩).map reduceToChosenModulusSq =
-        (X hx).map O.chosenModulusSq.reduction :=
-      Matrix.ext fun a b ↦ factor_reduction _ _ levelModulus_ideal_le
-    rw [hX]
-    rfl
-  have h_sum_val (hx) (i : n) (j : r) :
-      (((L.integralInverse * X hx) i j : Ô E) : 𝔸f E) =
-        O.genIdele.val *
-          (idem (O.levelModulus 2).places * (L.point⁻¹.val.val * vecToMatrix x) i j) := by
-    change ((L.integralInverse * X hx).map (Ô E).subtype) i j = _
-    rw [Matrix.map_mul]
-    change ((O.genIdele.val • L.point⁻¹.val.val) *
-      (idem (O.levelModulus 2).places • vecToMatrix x)) i j = _
-    rw [Matrix.smul_mul, Matrix.mul_smul]
-    rfl
   split
   next h_inv_mul =>
     have hx : ∀ (i : n) (j : r), idem (O.levelModulus 2).places * x (i, j) ∈ Ô E :=
@@ -235,43 +301,21 @@ lemma liftFn_datum_point_inv_mul (x : n × r → 𝔸f E) :
       rw [← ext_iff, ← ext_iff]
       refine forall₂_congr fun i j ↦ ?_
       rw [Matrix.smul_apply, Matrix.map_apply, vecToMatrix, of_apply, factor_reduction,
-        smul_eq_mul, ← RingHom.map_mul, h_entry hx i j]
+        smul_eq_mul, ← RingHom.map_mul]
       have h_eq : (O.genIntAdele * ⟨idem (O.levelModulus 2).places *
           matrixToVec (L.point⁻¹.val.val * vecToMatrix x) (i, j), h_inv_mul i j⟩ : Ô E) =
-          (L.integralInverse * X hx) i j :=
-        Subtype.ext (h_sum_val hx i j).symm
-      rw [h_eq]
+          (L.integralInverse * levelIntMatrix x hx) i j :=
+        Subtype.ext (coe_integralInverse_mul_eq x hx i j).symm
+      rw [h_eq, ← reducedInverse_mul_reduction_eq (L := L) (levelIntMatrix x hx) i j]
+      rfl
     · -- At a place of `Q` the matrix `γ⁻¹` is `1`, so `γ⁻¹ x` and `x` have the same component.
       congr 3 with i j
-      simp only [Matrix.map_apply, vecToMatrix, of_apply, modulusResidue_reduction, matrixToVec]
-      congrm ⟦⟨_ * ?_, _⟩⟧
-      have h_one : L.point⁻¹.val.val.map (evalAt (O.twistPlace l)) = 1 :=
-        congrArg Units.val (atPlace_twistPlace_eq_one (inv_mem L.mem_supportedOn) l)
-      have h_comp : (L.point⁻¹.val.val * vecToMatrix x).map (evalAt (O.twistPlace l)) =
-          (vecToMatrix x).map (evalAt (O.twistPlace l)) := by
-        rw [Matrix.map_mul, h_one, Matrix.one_mul]
-      exact congrFun₂ h_comp i j
+      exact levelResidueAt_twistPlace_inv_mul x h_inv_mul hx l i j
   next h_inv_mul =>
+    -- When `x` is integral on the level, its residue condition forces `γ⁻¹ x` to be integral
+    -- there as well, contrary to `h_inv_mul`.
     split_ifs with hx h_cond
-    · -- If `x` is integral and satisfies the condition, multiply the condition by `genResidue`:
-      -- as `genResidue ^ 2 = 0`, the entries of `genIdele ^ 2 γ⁻¹ x` vanish modulo `ϖ²`, so
-      -- `γ⁻¹ x` is integral (`reduction_levelModulus_eq_zero_iff`), against `h_inv_mul`.
-      have h_gen_sq : V.genResidue * V.genResidue = 0 := by
-        rw [← RingHom.map_mul, reduction_levelModulus_eq_zero_iff]
-        change O.genIdele⁻¹.val ^ 2 * (O.genIdele.val * O.genIdele.val) ∈ Ô E
-        rw [sq, mul_mul_mul_comm, Units.inv_mul, mul_one]
-        exact one_mem _
-      refine (h_inv_mul fun i j ↦ ?_).elim
-      have h_mul : O.chosenModulusSq.reduction (O.genIntAdele *
-          (L.integralInverse * X hx) i j) = 0 := by
-        rw [RingHom.map_mul, ← h_entry hx i j, congrFun₂ h_cond i j, Matrix.smul_apply, smul_eq_mul,
-          ← mul_assoc, h_gen_sq, zero_mul]
-      have h_mem := reduction_levelModulus_eq_zero_iff.1 h_mul
-      change O.genIdele⁻¹.val ^ 2 * (O.genIdele.val * _) ∈ Ô E at h_mem
-      rw [h_sum_val hx i j, sq, mul_assoc O.genIdele⁻¹.val,
-        ← mul_assoc O.genIdele⁻¹.val O.genIdele.val, Units.inv_mul, one_mul,
-        ← mul_assoc, Units.inv_mul, one_mul] at h_mem
-      exact h_mem
+    · exact (h_inv_mul (idem_mul_inv_mul_mem_of_reducedInverse_mul_eq x hx h_cond)).elim
     all_goals rfl
 
 omit [DecidableEq N] in
@@ -648,11 +692,8 @@ lemma norm_schur_inv_cols_le_weylGauge [DecidableEq l]
       have h_red : O.chosenModulusSq.reduction (O.genIntAdele * X) = 0 := by
         rw [RingHom.map_mul, hX_red]
         exact hk i j hj
-      have h_mem := reduction_levelModulus_eq_zero_iff.1 h_red
-      change O.genIdele⁻¹.val ^ 2 * (O.genIdele.val * (X : 𝔸f E)) ∈ Ô E at h_mem
-      rw [hX_val, sq, mul_assoc O.genIdele⁻¹.val, ← mul_assoc O.genIdele⁻¹.val O.genIdele.val,
-        Units.inv_mul, one_mul, ← mul_assoc, Units.inv_mul, one_mul] at h_mem
-      simpa only [A, of_apply, hj, ↓reduceIte, mul_one] using h_mem
+      simpa only [A, of_apply, hj, ↓reduceIte, mul_one] using
+        (reduction_genIntAdele_mul_eq_zero_iff hX_val).1 h_red
   let φ (τ : NumberField.InfinitePlace E) := adeleExtension (E := E) (weightEmbedding ιₚ τ)
   have h_inv : (g * L.point)⁻¹.val.val.submatrix id f =
       L.point⁻¹.val.val.submatrix id f * k.val.val.val * h⁻¹.val.val := by
@@ -698,8 +739,13 @@ private lemma block_inv_columns [DecidableEq N] [DecidableEq m]
     obtain ⟨i | i, rfl⟩ := e.surjective i <;>
       simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.univ in
+/-- The sup norm of `(vecMulVec x y)ᵀ.vec`, the products `x i * y j` indexed by the pairs `(i, j)`,
+is at most `‖x‖ * ‖y‖`. -/
+private lemma norm_vec_transpose_vecMulVec_le {α β K : Type*} [Fintype α] [Fintype β]
+    [NormedRing K] {x : α → K} {y : β → K} {r s : ℝ} (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ s) :
+    ‖(vecMulVec x y)ᵀ.vec‖ ≤ r * s :=
+  norm_mul_le_of_le ((pi_norm_comp_le x Prod.fst).trans hx) ((pi_norm_comp_le y Prod.snd).trans hy)
+
 /-- Let `V.ε : N ⊕ m ≃ n` split the indices, let `ι` be a p-adic place, and let `M ≠ 0` lie in the
 ideal of `O.levelModulus 1 false`, the product of the chosen places of `O`. Let the lattice `L` with
 point `γ = L.point` be glued for `s`. The diagrams `O.colsPlus` and `O.colsMinus` count the columns
@@ -748,7 +794,7 @@ lemma weylGauge_cartanProduct_le [DecidableEq m] [DecidableEq N]
     funext fun x ↦ congrArg ιₚ (star_star (η x)).symm
   rw [weylGauge, map_cartanProduct V.hasColumnsBelow.1 V.hasColumnsBelow.2 (f := ιₚ), hη,
     weylRep_mulVec_cartanProduct V.hasColumnsBelow.1 V.hasColumnsBelow.2]
-  rw [denominatorExponent, sum_add_distrib, pow_add, mul_mul_mul_comm]
+  rw [denominatorExponent, sum_add_distrib, pow_add, mul_mul_mul_comm, cartanProduct_apply]
   refine (norm_mulVec_le (c := 1) (by simp [norm_intCast_le_one]) _).trans
     ((one_mul _).trans_le ?_)
   -- `g` is unitary, so the transpose of `g` is the conjugate of `g⁻¹`, and conjugation on `E`
@@ -764,8 +810,7 @@ lemma weylGauge_cartanProduct_le [DecidableEq m] [DecidableEq N]
     rw [U.inv_val_eq_conjTranspose]
     ext i j
     exact ((adeleExtension_star ..).trans (by rw [h_conj]; rfl)).symm
-  exact norm_mul_le_of_le ((pi_norm_comp_le (_ *ᵥ _) _).trans h_big)
-    ((pi_norm_comp_le (_ *ᵥ _) _).trans (by simpa only [h_transpose] using h_small))
+  exact norm_vec_transpose_vecMulVec_le h_big (by simpa only [h_transpose] using h_small)
 
 end New.Rows.DividedSplitting
 
