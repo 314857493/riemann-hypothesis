@@ -548,9 +548,9 @@ open NumberField Pointwise Rat Units DiscreteUnits Ideal WithZero Cohomology IsL
 open FiniteField in
 /-- A Frobenius power fixing the extension field acts above with its exponent
 divided by the residue degree. -/
-lemma exists_isFrob_pow_above {K L Γ Ω : Type*} [Field K] [Field L] [Algebra K L]
-    [NumberField K] [NumberField L] [Group Γ] [Field Ω] [Algebra L Ω]
-    [MulSemiringAction Γ Ω] [SMulCommClass Γ L Ω] {A : ValuationSubring Ω} {u : FinPlace L}
+lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K L]
+    [NumberField K] [NumberField L] [Group Γ] [Field F] [Algebra L F]
+    [MulSemiringAction Γ F] [SMulCommClass Γ L F] {A : ValuationSubring F} {u : FinPlace L}
     (hu : IsPlaceOver A u) {k : ℕ} {g : Γ} (hg : IsFrob A ((u.below K).q ^ k) g) :
     ∃ m, k = u.asIdeal.inertiaDeg (𝓞 K) * m ∧ IsFrob A (u.q ^ m) g := by
   classical
@@ -567,13 +567,13 @@ lemma exists_isFrob_pow_above {K L Γ Ω : Type*} [Field K] [Field L] [Algebra K
     obtain ⟨a, rfl⟩ := (Ideal.Quotient.mk_surjective :
       Function.Surjective (Ideal.Quotient.mk u.asIdeal)) x
     have integral := hu.isEquiv.le_one_iff_le_one.2 (u.valuation_le_one a)
-    have near := hg.2 (algebraMap L Ω a.val) integral
+    have near := hg.2 (algebraMap L F a.val) integral
     rw [smul_algebraMap] at near
     simp only [AlgHom.coe_pow, coe_frobeniusAlgHom, pow_iterate, card, AlgHom.one_apply]
     rw [← map_pow]
     apply Eq.symm
     exact Ideal.Quotient.eq.2 <| (hu (a - a ^ ((u.below K).q ^ k))).1 (by
-      change A.valuation (algebraMap L Ω ((a : L) - (a : L) ^ ((u.below K).q ^ k))) < 1
+      change A.valuation (algebraMap L F ((a : L) - (a : L) ^ ((u.below K).q ^ k))) < 1
       simpa only [_root_.map_sub, map_pow] using near)
   -- Relative Frobenius has order [k₁ : k₀].
   obtain ⟨m, rfl⟩ : u.asIdeal.inertiaDeg (𝓞 K) ∣ k := by
