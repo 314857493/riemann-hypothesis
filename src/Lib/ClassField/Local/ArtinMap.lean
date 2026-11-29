@@ -1113,8 +1113,8 @@ structure IsTameUnit (u : (LocField w)ˣ) : Prop where
 
 omit h in
 /-- A tame unit has valuation one because it is a unit of the valuation ring. -/
-lemma IsTameUnit.valuation_eq_one {hw : IsPlaceOver A w} {u : (LocField w)ˣ} (hu : hw.IsTameUnit u) :
-    Valued.v u.val = 1 :=
+lemma IsTameUnit.valuation_eq_one {hw : IsPlaceOver A w} {u : (LocField w)ˣ}
+    (hu : hw.IsTameUnit u) : Valued.v u.val = 1 :=
   (mem_unitGroup_iff ..).mp hu.mem_unitGroup
 
 /-- Let the valuation subring `A` of `Ω` lie over the finite place `w` of the number field `K`, with
