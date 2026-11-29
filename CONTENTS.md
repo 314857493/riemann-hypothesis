@@ -863,6 +863,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Algebra/SharpMinors` (181): Maximal minors and lengths
 - `Lib/General/Algebra/LevelModulus` (229): Level moduli, residue data as Schwartz–Bruhat functions, and descent in positive degree
 - `Lib/General/Algebra/ValuativeIntegrality` (18): The valuative criterion for integrality
+- `Lib/General/Algebra/IntegerPowerProducts` (20): Products of integer powers of a nonzero field element
 
 **Analysis**: Real and complex analysis
 
