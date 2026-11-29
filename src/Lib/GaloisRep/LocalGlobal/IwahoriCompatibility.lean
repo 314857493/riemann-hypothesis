@@ -7,8 +7,10 @@ public import Lib.GaloisRep.Main.AllRanks
 public import Lib.LocalGL.Iwahori.SphericalExponents
 public import Lib.GaloisRep.LocalGlobal.LocalFormTypes
 public import Lib.Weil.Unramified.HeckeGL
+import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.ExistenceTheorem
+import Lib.ClassField.Places.DecompositionCompletion
 import Lib.ClassField.Places.TameInertia
 import Lib.GaloisRep.BaseChange.IwahoriEigenforms
 import Lib.GaloisRep.Main.OddRank
@@ -440,10 +442,9 @@ lemma GaloisRep.Attached.local_global_of_eigencharacter_of_pos
   -- `χ` kills norms and `D` but not `x₀`.
   have hpull : normAbsChar.prod (.pi fun i ↦ (ξ i).comp N) = (normAbsChar.prod (.pi ξ)).comp N :=
     MonoidHom.ext fun z ↦ Prod.ext (by ext; simp [N, coe_normAbsChar_locField, norm_localNorm]) rfl
-  have hχN (z : (LocField u)ˣ) : χ (N z) = 1 := by
-    refine (hμχ _).symm.trans ?_
-    simpa only [adeleNorm_locIdele, artinMap_locIdele] using
-      abelianLift_artinMap_adeleNorm (χ := symmetrize μ) (locIdele u z)
+  have hχN (z : (LocField u)ˣ) : χ (N z) = 1 :=
+    (hμχ _).symm.trans
+      (abelianLift_artinAt_eq_one_of_mem_closure (L := stepField μ) adeleNorm_mem_closure)
   have hlt : (D.comap N).index < idx := (index_comap_lt_of_char_ne_one hχ₀ hχD hχN).trans_eq hidx
   obtain ⟨hfin, hjump, hpoly⟩ :
       IsFiniteTypeAt r' A ∧ HasJumpsAt r' A (jumps κ.baseChange (card n)) ∧

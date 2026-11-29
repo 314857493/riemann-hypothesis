@@ -605,9 +605,8 @@ end New
 end PadicEmbedding
 
 /-!
-## Residue degrees and the formula efg = n
+## The formula efg = n for Galois extensions of number fields
 
-A Frobenius power fixing the extension field has exponent divisible by the residue degree.
 `New.FinPlace.ncard_mul_ramificationIdx_mul_inertiaDeg` restates Mathlib's formula
 `g * (e * f) = [L : K]` for a finite place `w` of a Galois extension `L / K` of number fields,
 counting places (`New.FinPlace`) over `w.below K` instead of prime ideals.
@@ -618,36 +617,10 @@ section EfgFormula
 open NumberField IsDedekindDomain HeightOneSpectrum Ideal New
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [NumberField K] [NumberField L]
-  (w : FinPlace L)
+  [IsGalois K L] (w : FinPlace L)
 
 /-- The place `w` of `L` lies over the place of `K` below it. -/
 instance : w.asIdeal.LiesOver (w.below K).asIdeal := ⟨rfl⟩
-
-/-- Suppose `g` fixes `L` and acts on residues as the `k`-th power of Frobenius at
-the place of `K` below `w`. If `f` is the residue degree of `w` over `K`, then
-`k = f * m` and the same element acts as the `m`-th power of Frobenius at `w`. -/
-lemma New.IsPlaceOver.exists_isFrob_pow_above {Γ Ω : Type*} [Group Γ] [Field Ω] [Algebra L Ω]
-    [MulSemiringAction Γ Ω] [SMulCommClass Γ L Ω] {A : ValuationSubring Ω} {u : FinPlace L}
-    (hu : IsPlaceOver A u) {k : ℕ} {g : Γ}
-    (hg : IsFrob A ((u.below K).q ^ k) g) :
-    ∃ m, k = u.asIdeal.inertiaDeg (𝓞 K) * m ∧ IsFrob A (u.q ^ m) g := by
-  -- The action fixes each base integer, and the Frobenius law describes its residue.
-  have size : (u.below K).q ^ u.asIdeal.inertiaDeg (𝓞 K) = u.q := Ideal.absNorm_pow_inertiaDeg ..
-  obtain ⟨m, rfl⟩ : u.asIdeal.inertiaDeg (𝓞 K) ∣ k := by
-    apply (u.dvd_iff_forall_residue_pow_eq size k).2
-    intro a
-    have hin : A.valuation (algebraMap L Ω a.val) ≤ 1 :=
-      hu.isEquiv.le_one_iff_le_one.2 (u.valuation_le_one a)
-    have near := hg.2 (algebraMap L Ω a.val) hin
-    rw [smul_algebraMap] at near
-    rw [← map_pow]
-    apply Eq.symm
-    exact Ideal.Quotient.eq.2 <| (hu (a - a ^ ((u.below K).q ^ k))).1 (by
-      change A.valuation (algebraMap L Ω ((a : L) - (a : L) ^ ((u.below K).q ^ k))) < 1
-      simpa only [_root_.map_sub, map_pow] using near)
-  exact ⟨m, rfl, by rwa [pow_mul, size] at hg⟩
-
-variable [IsGalois K L]
 
 /-- For a Galois extension `L / K` of number fields and a finite place `w` of `L`: the number of
 places of `L` over the place of `K` below `w`, times the ramification index and the inertia

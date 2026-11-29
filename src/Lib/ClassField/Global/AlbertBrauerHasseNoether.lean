@@ -428,6 +428,14 @@ lemma abelianLift_artinAt_eq_one_of_mem_closure {v : FinPlace K} {u : (v.adicCom
   rw [← hw, Set.mem_ofPred, v.isPlaceOver_placeOver.abelianLift_artinAt_eq_one_iff,
     (cyclicClass_eq_zero_iff_norm (L := L) x).mpr ⟨.mk0 z hz_ne, rfl⟩, map_zero]
 
+/-- The character χ kills the Artin symbol of the norm of every finite idele of the field L that it
+cuts out. -/
+@[simp]
+lemma abelianLift_artinMap_adeleNorm (y : (𝔸f L)ˣ) :
+    abelianLift χ (artinMap Γ (Units.map (adeleNorm K L) y)) = 1 := by
+  rw [abelianLift_artinMap_eq_finprod, finprod_eq_one_of_forall_eq_one fun _ ↦
+    abelianLift_artinAt_eq_one_of_mem_closure adeleNorm_mem_closure]
+
 /-- The kernel of the local symbol consists of local norms. Let L be the field cut out by χ, let w
 be a finite place of L over the place v = `w.below K` of K, and let x be a unit of the completion
 K_v of K at v with `χ (artinAt Γ v x)` trivial. Then there is a unit y of the completion
