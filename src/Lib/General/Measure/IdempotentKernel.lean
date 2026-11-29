@@ -155,7 +155,7 @@ lemma integrable_mul_smul_comp_mul {𝕜 : Type*} [NormedRing 𝕜] [Mul Z] [Mea
 type with measurable multiplication, the iterated integral of `k x • α g • F (j x * g)` does not
 depend on the order of integration. The scalar field can be `ℝ` or `ℂ`. -/
 lemma integral_smul_integral_swap {𝕜 : Type*} [RCLike 𝕜] [Mul Z] [MeasurableMul₂ Z]
-    [NormedSpace ℝ X] [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X]
+    [NormedSpace ℝ X] [NormedSpace 𝕜 X]
     (j : W → Z) {k : W → 𝕜} {α : Z → 𝕜} (hk : Integrable k ν)
     (hα : Integrable α μ) (hF : IsBoundedMeasurable F) (hj : Measurable j := by fun_prop) :
     ∫ x : W, k x • ∫ g : Z, α g • F (j x * g) ∂μ ∂ν =
@@ -172,7 +172,7 @@ lemma integral_smul_integral_swap {𝕜 : Type*} [RCLike 𝕜] [Mul Z] [Measurab
 along `j`, and `α`. -/
 lemma integral_smul_integral_eq_integral_conv_smul {𝕜 : Type*} [RCLike 𝕜] [Group Z]
     [MeasurableMul₂ Z] [MeasurableInv Z] [μ.IsMulLeftInvariant] [NormedSpace ℝ X]
-    [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X] [CompleteSpace X] (j : W → Z)
+    [NormedSpace 𝕜 X] [CompleteSpace X] (j : W → Z)
     {k : W → 𝕜} {α : Z → 𝕜} (hk : Integrable k ν) (hα : Integrable α μ)
     (hF : IsBoundedMeasurable F) (hj : Measurable j := by fun_prop) :
     ∫ x : W, k x • ∫ g : Z, α g • F (j x * g) ∂μ ∂ν =
@@ -189,7 +189,7 @@ lemma integral_smul_integral_eq_integral_conv_smul {𝕜 : Type*} [RCLike 𝕜] 
 the integral in the opposite order and the integral of `F` against the convolution of `k`, carried
 along `j`, and `α`. -/
 lemma integral_conv {𝕜 : Type*} [RCLike 𝕜] [Group Z] [MeasurableMul₂ Z] [MeasurableInv Z]
-    [μ.IsMulLeftInvariant] [NormedSpace ℝ X] [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X]
+    [μ.IsMulLeftInvariant] [NormedSpace ℝ X] [NormedSpace 𝕜 X]
     [CompleteSpace X] (j : W → Z) {k : W → 𝕜} {α : Z → 𝕜} (hk : Integrable k ν)
     (hα : Integrable α μ) (hF : IsBoundedMeasurable F) (hj : Measurable j := by fun_prop) :
     ∫ x : W, k x • ∫ g : Z, α g • F (j x * g) ∂μ ∂ν =
