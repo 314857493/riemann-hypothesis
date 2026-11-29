@@ -769,7 +769,7 @@ lemma flat_stalkMap_of_flat_snd {A S : Scheme} {z : A ⟶ S} {p : S}
     infer_instance
   -- `a` comes from a point `y` of the base change, and `fst z s` is bijective on stalks.
   obtain ⟨y, rfl⟩ : a ∈ Set.range (fst z s) :=
-    (Pullback.range_fst z s).ge (range_fromSpecStalk.ge ha)
+    (Pullback.range_fst z s).ge ((range_fromSpecStalk (x := p)).ge ha)
   have h_stalk : ((fst z s ≫ z).stalkMap y).hom.Flat := stalkMap _ y
   rw [Hom.stalkMap_comp] at h_stalk
   exact (comp_iff_of_bijective_left (stalkMap_bijective_of_flat (fst z s) y)).1 h_stalk
