@@ -364,7 +364,7 @@ lemma Size.mem_vecsOfSize_and_mem_ofSize_of_heisenbergElem {S : Size T} {u : Aˣ
 namespace Gauge
 
 /-- The set of vectors all of whose entries have size `j` for the gauge `Γ` is measurable. -/
-lemma measurableSet_vecsOfSize {n : Type} [Fintype n] : MeasurableSet (Γ.vecsOfSize (n := n) j) :=
+lemma measurableSet_vecsOfSize {n : Type} [Finite n] : MeasurableSet (Γ.vecsOfSize (n := n) j) :=
   .univ_pi' fun _ ↦ (Γ.isCompact_ofSize j).measurableSet
 
 /-- If the isometry g is near at j for the place datum `F`, each vector e_a (`a : Fin 𝔰.ϱ`) with
