@@ -106,7 +106,7 @@ lemma map_mem_levelSpace_of_commute {χ : K →* A} {v : W} {a : W →ₗ[A] W}
   intro k
   rw [show π k (a v) = a (π k v) from LinearMap.congr_fun (h_comm k).eq v, hv k, map_smul]
 
-/-- An element `γ` lies in the class automorphism set `classAut Γ K g` iff `γ ∈ Γ` and
+/-- `γ` lies in the subgroup `classAut Γ K g` (that is, Γ ∩ gKg⁻¹) iff `γ ∈ Γ` and
 `g⁻¹ * γ * g ∈ K`. -/
 @[simp]
 lemma mem_classAut {g γ : G} : γ ∈ classAut Γ K g ↔ γ ∈ Γ ∧ g⁻¹ * γ * g ∈ K := by simp [classAut]
