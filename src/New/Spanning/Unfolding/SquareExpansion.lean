@@ -419,6 +419,32 @@ lemma exists_unitary_besselFn_mul {side : FullOrCut} {γ : S.G E} (hγ : γ ∈ 
     Complex.star_def, mul_conj', norm_inv, h_norm]
   simp [kroneckerPi_one]
 
+/-- If `σ` and `τ` act on the Bessel function by `M` and `N`, their translations on the two
+arguments of the Bessel kernel act by the Kronecker product of `M` and the conjugate of `N`. -/
+lemma besselKernel_mul_mul_inv {side : FullOrCut} {σ τ : S.G E}
+    {M N : Matrix S.BesselCoord S.BesselCoord ℂ}
+    (hM : ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
+      S.besselFn side (S.ratToInf σ * y) = M *ᵥ S.besselFn side y)
+    (hN : ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
+      S.besselFn side (S.ratToInf τ * y) = N *ᵥ S.besselFn side y)
+    (γ : S.G E) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
+    S.besselKernel side (σ * γ * τ⁻¹) (S.ratToInf σ * y) =
+      toEuclideanCLM (𝕜 := ℂ) (n := S.BesselCoord × S.BesselCoord)
+        (kronecker M (N.map star)) (S.besselKernel side γ y) := by
+  let u := S.besselFn side y
+  let v := S.besselFn side ((S.ratToInf γ)⁻¹ * y)
+  have h_arg : (S.ratToInf (σ * γ * τ⁻¹))⁻¹ * (S.ratToInf σ * y) =
+      S.ratToInf τ * ((S.ratToInf γ)⁻¹ * y) := by
+    simp only [map_mul, map_inv]
+    group
+  ext p
+  simp only [besselKernel]
+  rw [h_arg, hM, hN]
+  refine (congrArg ((M *ᵥ u) p.1 * ·) ((starRingEnd ℂ).map_mulVec N v p.2)).trans ?_
+  -- The kernel is the Kronecker product of the two columns `u` and `star v`.
+  exact congrArg (fun A ↦ A p ((), ())) (mul_kronecker_mul M (replicateCol Unit u)
+    (N.map star) (replicateCol Unit (star v)))
+
 open scoped Classical in
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
 (`IsAdmissible`). The classes `c` index the double cosets of the unitary group of `X₀`, with
@@ -439,20 +465,13 @@ lemma amplitudeSum_besselS_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {γ :
     S.amplitudeSum .full (S.ratMiddle E).besselS c s d (i, j) =
       if c' = d then S.unipotentCovolume * M i j else 0 := by
   -- Translation by `γ` moves the block `(c', 1, d)` to `(c, s, d)` and acts by `M ⊗ 1`.
-  let L := toEuclideanCLM (n := S.BesselCoord × S.BesselCoord) (𝕜 := ℂ) (kronecker M 1)
-  have hL (x : EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord)) (a b : S.BesselCoord) :
-      L x (a, b) = ∑ k : S.BesselCoord, M a k * x (k, b) := by
-    simp [L, mulVec, dotProduct, Matrix.one_apply, sum_prod_type]
-  have h_kernel (δ : S.G E) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
-      S.besselKernel .full (γ * δ * 1⁻¹) (S.ratToInf γ * y) = L (S.besselKernel .full δ y) := by
-    ext ⟨a, b⟩
-    simp [hL, besselKernel, mul_assoc, hM, mulVec, dotProduct, sum_mul]
-  have h_move : S.amplitudeSum .full (S.ratMiddle E).besselS c s d =
-      L (S.amplitudeSum .full (S.ratMiddle E).besselS c' 1 d) := by
-    simpa using amplitudeSum_mul_mul_inv isStable_besselS hγ hγ_over (one_mem _)
-      (S.classUnipotent d).one_mem.2 (by simp [hγ, mul_mem_cancel_left]) L h_kernel 1
-  rw [h_move, hL]
-  split_ifs with h <;> simp [h, amplitudeSum_besselS_one_eq_ite, apply_ite, mul_comm]
+  have h_move := amplitudeSum_mul_mul_inv isStable_besselS hγ hγ_over (one_mem _)
+    (S.classUnipotent d).one_mem.2 (by simp [hγ, mul_mem_cancel_left]) _
+    (besselKernel_mul_mul_inv (τ := 1) hM (N := 1) (by simp)) 1
+  simp only [mul_one, inv_one] at h_move
+  rw [h_move]
+  split_ifs with h <;> simp [h, amplitudeSum_besselS_one_eq_ite, apply_ite,
+    mulVec, dotProduct, Matrix.one_apply, sum_prod_type, mul_comm]
 
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
 (`IsAdmissible`). For classes `c`, `d` and `s` in `ResidueGL`, a term lies over the block
@@ -495,19 +514,11 @@ lemma amplitudeSum_mul_inv_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {T : 
     S.amplitudeSum .full T c (s * t⁻¹) d (i, j) =
       ∑ k : S.BesselCoord, star (N j k) * S.amplitudeSum .full T c s d' (i, k) := by
   -- Translation by `δ⁻¹` on the right acts on the kernel by `1 ⊗ conj N`.
-  let L := toEuclideanCLM (n := S.BesselCoord × S.BesselCoord) (𝕜 := ℂ) (kronecker 1 (N.map star))
-  have hL (x : EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord)) (a b : S.BesselCoord) :
-      L x (a, b) = ∑ k : S.BesselCoord, star (N b k) * x (a, k) := by
-    simp [L, mulVec, dotProduct, Matrix.one_apply, sum_prod_type]
-  have h_kernel (γ : S.G E) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
-      S.besselKernel .full (1 * γ * δ⁻¹) (S.ratToInf 1 * y) = L (S.besselKernel .full γ y) := by
-    ext ⟨a, b⟩
-    simpa [hL, besselKernel, mul_assoc, hN, mulVec, dotProduct, mul_sum] using
-      Finset.sum_congr rfl fun _ _ ↦ mul_left_comm ..
-  have h_move : S.amplitudeSum .full T c (s * t⁻¹) d = L (S.amplitudeSum .full T c s d') := by
-    simpa using amplitudeSum_mul_mul_inv hT (one_mem _) (S.classUnipotent c).one_mem.2 hδ hδ_over
-      (by simpa using hT_mul_inv) L h_kernel s
-  rw [h_move, hL]
+  have h_move := amplitudeSum_mul_mul_inv hT (one_mem _) (S.classUnipotent c).one_mem.2 hδ hδ_over
+    (by simpa using hT_mul_inv) _ (besselKernel_mul_mul_inv (σ := 1) (M := 1) (by simp) hN) s
+  simp only [one_mul] at h_move
+  rw [h_move]
+  simp [mulVec, dotProduct, Matrix.one_apply, sum_prod_type]
 
 /-! ### The expansion of the squares and the second moment near `R̄₀` -/
 
