@@ -247,9 +247,9 @@ lemma sublatticeDiscriminant_sq_mul_genIndex_sq (hLH : L * H = 1) {V : Submodule
   rw [sublatticeDiscriminant, Real.sq_sqrt h_nonneg, ← genIndex_det_conj, ← genIndex_det_conj,
     h_gram]
 
-/-- Choose a rational basis and a finite adelic change of basis giving a primitive frame.
-The Gram determinant of the rational basis and the index of the change of basis compute
-the squared discriminant of the saturated lattice. -/
+/-- `V` has a basis given by the columns of a matrix `y` over `E` with a left inverse. For some
+`a ∈ GL_s(𝔸f E)`, the matrix `H * (finAdeleMatrix y * a)` is primitive over `Ô E` and
+`sublatticeDiscriminant hLH V ^ 2 = genIndex (det a) ^ 2 * |N_{E/ℚ}(det (yᴴ * y))|`. -/
 lemma exists_basis_sublatticeDiscriminant (hLH : L * H = 1) (V : Submodule E (σ → E))
     {s : ℕ} (hs : finrank E V = s) :
     ∃ (y : Matrix σ (Fin s) E) (a : GL (Fin s) (𝔸f E)), HasLeftInv y ∧ colSpan y = V ∧
@@ -263,6 +263,7 @@ lemma exists_basis_sublatticeDiscriminant (hLH : L * H = 1) (V : Submodule E (σ
     exact isPrimitiveMatrix_mul_sublatticeBasis hLH V
   · have h := sublatticeDiscriminant_sq_mul_genIndex_sq hLH (V := V) (w := a.val) (A := 1)
       (by simpa using hm.symm)
+    -- The generalised index of an element of `E` is the absolute value of its norm.
     simpa [← genIndex_algebraMap, RingHom.map_det, mul_comm] using h
 
 /-- Let `E` be a CM field containing a primitive `5040`-th root of unity, and let the finite adelic
