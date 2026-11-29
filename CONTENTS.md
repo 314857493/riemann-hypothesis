@@ -917,6 +917,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Measure/IdempotentKernel` (121): Fubini and convolution lemmas; idempotent kernels
 - `Lib/General/Measure/HaarNormalisation` (126): Uniqueness of Haar measure, integrals over subgroups and Gaussian normalisation of volumes
 - `Lib/General/Measure/IntegralOperators` (293): Product measures, layer cake bounds, cocompact subgroups and L² bounds of integral operators
+- `Lib/General/Measure/Group` (18): Right invariance of pushforward measures
 - `Lib/General/Measure/HaarModulus` (275): Pushforward of Haar measures, the modulus of GL_n and the generalised index
 - `Lib/General/Measure/QuadricDisintegration` (408): Measures on hermitian quadrics: existence and uniqueness of disintegrations
 
