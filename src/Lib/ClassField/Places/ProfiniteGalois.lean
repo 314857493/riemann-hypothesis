@@ -3,6 +3,7 @@ module
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.Topology.Algebra.Group.Subgroup
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Connected.Separation
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
@@ -65,9 +66,6 @@ instance [IsGalois K Ω] : IsProGalois Gal(Ω/K) K Ω := ⟨stabilizer_isOpen_of
 
 /-- An open subgroup `U` of a topological group is closed. -/
 instance [ContinuousMul Γ] : IsClosed (X := Γ) U := U.isClosed_of_isOpen out
-
-/-- A closed subgroup `H` of a compact group is compact. -/
-instance [CompactSpace Γ] : CompactSpace H := isCompact_iff_compactSpace.mp h.isCompact
 
 end
 
