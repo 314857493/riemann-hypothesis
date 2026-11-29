@@ -71,7 +71,6 @@ def selmerModuleMapOfInjective {f : B →ₗ[O] B'} (hf : Function.Injective f) 
   ((f.compLeft n).compLeft Gal(Ω/E)).restrict fun (_ : Gal(Ω/E) → n → B) hz ↦
     (comp_mem_selmerModule_iff ρ S L hf).2 hz
 
-
 /-- An injective map of coefficient modules induces an injective map of Selmer modules. -/
 lemma selmerModuleMapOfInjective_injective {f : B →ₗ[O] B'} (hf : Function.Injective f) :
     Function.Injective (selmerModuleMapOfInjective ρ S L hf) :=
