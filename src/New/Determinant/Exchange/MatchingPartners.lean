@@ -349,15 +349,18 @@ lemma isIntegralUnit_one_sub_uniformizer_mul {t : F} (ht : t ∈ O) :
     IsIntegralUnit (1 - (ϖ : Fˣ) * t) := by
   let x : F := (ϖ : Fˣ) * t
   have hx : x ∈ O := mul_mem ϖ_mem ht
-  -- Along a convergent subsequence of the powers of `t`, the powers of `x` tend to zero.
+  -- The multiples of 1 - x by elements of O form a closed set.
+  have h_closed : IsClosed ((fun s : F ↦ s * (1 - x)) '' (O : Subring F)) :=
+    (isCompact_O.image (continuous_mul_const (1 - x))).isClosed
+  -- The finite geometric sum exhibits 1 - x ^ k as such a multiple.
+  have h_geom (k : ℕ) : 1 - x ^ k ∈ (fun s : F ↦ s * (1 - x)) '' (O : Subring F) :=
+    ⟨∑ i ∈ Finset.range k, x ^ i, sum_mem fun i _ ↦ pow_mem hx i, geom_sum_mul_neg x k⟩
+  -- Along a convergent subsequence of the powers of t, the powers of x tend to zero.
   obtain ⟨b, -, φ, hφ, hb⟩ := isCompact_O.tendsto_subseq (fun n : ℕ ↦ pow_mem ht n)
-  have hlim := ((isTopologicallyNilpotent_ϖ.comp hφ.tendsto_atTop).mul hb).const_sub 1
-  simp only [Function.comp_def, ← mul_pow, zero_mul, sub_zero] at hlim
-  -- The multiples of `1 - x` form a closed set containing the geometric-sum products.
-  refine ⟨sub_mem (one_mem _) hx, ?_⟩
-  apply (isCompact_O.image (continuous_mul_const (1 - x))).isClosed.mem_of_tendsto hlim
-  exact .of_forall fun n ↦ ⟨∑ i ∈ Finset.range (φ n), x ^ i, sum_mem fun i _ ↦ pow_mem hx i,
-    geom_sum_mul_neg x _⟩
+  have h_lim : Filter.Tendsto (fun n ↦ 1 - x ^ φ n) Filter.atTop (nhds 1) := by
+    simpa [x, Function.comp_def, mul_pow] using
+      ((isTopologicallyNilpotent_ϖ.comp hφ.tendsto_atTop).mul hb).const_sub 1
+  exact ⟨sub_mem (one_mem _) hx, h_closed.mem_of_tendsto h_lim (.of_forall fun n ↦ h_geom (φ n))⟩
 
 /-- The units of the ring of integers `O` of a semilocal field `F` form an open subset of `F`. -/
 lemma isOpen_setOf_isIntegralUnit : IsOpen {x : F | IsIntegralUnit x} := by
