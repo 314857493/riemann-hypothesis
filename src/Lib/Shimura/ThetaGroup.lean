@@ -103,9 +103,6 @@ def coordSection (j : ι) : L.H0 R :=
 lemma coordSection_val (i j : ι) : (coordSection h j).val i = L.transition i j :=
   rfl
 
-lemma isSection_val (s : L.H0 R) : L.IsSection s.val :=
-  s.prop.1
-
 /-- Two sections of `L` are equal if they agree on each chart `L.opens i`. Only charts on which both
 `i`-th components are regular need to be checked, and there they must agree at all points that land
 in the chart. -/
@@ -141,7 +138,7 @@ noncomputable def pullSections : L.H0 R →ₛₗ[φ] M.H0 R' where
   toFun s :=
     ⟨fun i ↦ PointFn.pull f (s.val i), by
       subst e
-      exact ⟨s.property.1.pull f, fun i A t ht ↦ s.property.2 i A (t ≫ f) ht⟩⟩
+      exact ⟨(H0.isSection_val s).pull f, fun i A t ht ↦ s.property.2 i A (t ≫ f) ht⟩⟩
   map_add' s s' := by
     ext
     simp
@@ -160,7 +157,8 @@ lemma exists_isPullbackVia (u : κ × ι → PointFn Y.left)
   obtain ⟨hu_sec, hu_unit⟩ := hu
   -- for each `s`: a section `r s` of `N` (`hr`) with `r s = u * F^* s` locally (`h_eq`)
   choose r hr h_eq _ using fun s : L.H0 R ↦
-    exists_section_mul (𝟙 Y.left) hu_sec ((isSection_val s).pull F.left) (h_fibre := by simp)
+    exists_section_mul (𝟙 Y.left) hu_sec ((H0.isSection_val s).pull F.left)
+      (h_fibre := by simp)
   simp only [Category.comp_id] at h_eq
   -- it is additive and `R`-linear in `s`, as the local formula `h_eq` is
   refine ⟨⟨⟨fun s ↦ ⟨r s, hr s⟩, fun s s' ↦ ?_⟩, fun c s ↦ ?_⟩, ⟨hu_sec, hu_unit⟩, h_eq⟩
@@ -212,7 +210,7 @@ lemma exists_isSectionLift_coordSection {s : ι → N.H0 R}
   -- the components `(s a).val i` form a frame of `N ⊗ (F^* L)⁻¹`: by `hs` they transform
   -- correctly, and `(s a).val i` divides the unit `(s j).val i`
   have h_frame : (N.mul (L.pull F.left).inv).IsFrame fun (i, a) ↦ (s a).val i := by
-    have h_sec (j : ι) : N.IsSection (s j).val := isSection_val (s j)
+    have h_sec (j : ι) : N.IsSection (s j).val := H0.isSection_val (s j)
     simp_all [IsSection, IsRegularOn, IsFrame]
     grind
   obtain ⟨Φ, hΦ_frame, hΦ_eq⟩ := exists_isPullbackVia F (fun (i, a) ↦ (s a).val i) h_frame
@@ -359,6 +357,13 @@ lemma IsTranslationLift.pow (hΦ : IsTranslationLift L z Φ) (k : ℕ) :
       isSectionLift_pullSections (f := 𝟙 A.left) (RingHom.id R) (by simp) (.refl L)
   | succ k ih => simpa [succ_nsmul, pow_succ] using ih.mul hΦ
 
+/-- Relate existence of a translation lift on `L` along `z` to equality of `L.picClass`
+with its pullback along `(translation z).left`. -/
+private lemma exists_translationLift_iff_picClass_eq_pull :
+    (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔
+      L.picClass = L.picClass.pull (translation z).left :=
+  ⟨fun ⟨_, hΦ⟩ ↦ hΦ.picClass_eq, exists_isSectionLift (translation z)⟩
+
 /-- The translation by `z` lifts to `L` if and only if `z ∈ K([L])`, that is, the class
 `⟨z, 𝟙 A⟩ = t_z^*[L] - [L]` vanishes in `Pic A`; the terms pulled back from the base are trivial
 over the local ring `R`. -/
@@ -366,9 +371,7 @@ lemma exists_isTranslationLift_iff [IsLocalRing R] :
     (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔
       L.picClass.pairing (toUnit A ≫ z) (𝟙 A) = 0 := by
   -- both sides say that the translation by `z` keeps the class of `L`
-  have h_cls : (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔
-      L.picClass = L.picClass.pull (translation z).left :=
-    ⟨fun ⟨_, hΦ⟩ ↦ hΦ.picClass_eq, exists_isSectionLift (translation z)⟩
+  have h_cls := exists_translationLift_iff_picClass_eq_pull (L := L) (z := z)
   -- the pairing is `t_z^*[L] - [L]`: the terms at the section `z` and at `0` vanish
   have h_pair : L.picClass.pairing (toUnit A ≫ z) (𝟙 A) =
       L.picClass.atPoint (translation z) - L.picClass.atPoint (𝟙 A) := by
@@ -402,6 +405,18 @@ structure IsThetaStructure (Lg : AddSubgroup H)
 variable {Lg : AddSubgroup H} {η : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A)}
   {N : LineBundle A.left H} {hN : N.IsLinearSystem} {c : H → AddChar H R}
 
+/-- For `l ∈ Lg`, the coordinate `coordSection hN (t + l)` equals
+`c t (-l) • coordSection hN t`. -/
+private lemma IsThetaStructure.coordSection_add_of_mem
+    (h : IsThetaStructure Lg η hN c) {U : H → Module.End R (N.H0 R)}
+    (hU : ∀ s t : H, U s (coordSection hN t) = c s t • coordSection hN (s + t))
+    {l : H} (hl : l ∈ Lg) (t : H) :
+    coordSection hN (t + l) = c t (-l) • coordSection hN t := by
+  -- `U t` sends `X l = X 0` to `c t l • X (t + l)` and to `c t 0 • X t = X t`.
+  have h_Ut : c t (-l) • U t (coordSection hN l) = c t (-l) • U t (coordSection hN 0) := by
+    rw [h.coordSection_eq_of_mem l hl]
+  simpa [hU, ← map_add_eq_mul, smul_smul] using h_Ut
+
 /-- Write `X t` and `X' t` for the coordinates `coordSection hN t` and `coordSection hN' t` of the
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
@@ -421,11 +436,8 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
   -- sends `X' s` to `a • X s`. To find `a`, apply the sum `P` of the `U (-l)`, `l ∈ Lg`, to
   -- `T (X' 0)`. First apply `U t` to `X l = X 0`.
   have h_shift (l : H) (hl : l ∈ Lg) (t : H) :
-      coordSection hN (t + l) = c t (-l) • coordSection hN t := by
-    -- `U t` sends `X l = X 0` to `c t l • X (t + l)` and to `c t 0 • X t = X t`
-    have h_Ut : c t (-l) • U t (coordSection hN l) = c t (-l) • U t (coordSection hN 0) := by
-      rw [h.coordSection_eq_of_mem l hl]
-    simpa [hU, ← map_add_eq_mul, smul_smul] using h_Ut
+      coordSection hN (t + l) = c t (-l) • coordSection hN t :=
+    h.coordSection_add_of_mem hU hl t
   let P : End R (N.H0 R) := ∑ l : Lg, U (-l)
   -- by `h_shift`, `P` multiplies `X t` by `∑ l, c t l ^ 2`, which is `0` for `t ∉ Lg`
   -- (`h.sum_sq_eq_zero`); for `t ∈ Lg` the coordinate `X t` is `X 0`
@@ -450,6 +462,45 @@ lemma IsThetaStructure.pull_eq_of_intertwines (h : IsThetaStructure Lg η hN c) 
     simpa [← ha, hU] using h_intertwine s
   exact hT.pull_eq_of_coordSection hN' hN h_coord
 
+/-- Let `f : A ⟶ A'` be an additive homomorphism that sends a section `z` of `A` to `z'` of `A'`,
+and let `m : ℤ`. If global functions on `A` are constant on fibers over `R`, `T` lifts `f` from `L'`
+to `L`, `Ψ` lifts `y ↦ m • y + z` on `L`, and `Ψ'` lifts `y ↦ m • y + z'` on `L'`, then there exists
+`b : R` such that `T (Ψ' v) = b • Ψ (T v)` for all `v : L'.H0 R`. -/
+private lemma IsSectionLift.exists_comp_eq_smul_comp {κ : Type}
+    {A' : Over (Spec (CommRingCat.of R))} [AddObj A'] {L' : LineBundle A'.left κ}
+    {f : A ⟶ A'} [IsAdditive f] {z' : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A'} {m : ℤ}
+    {T : ↥(L'.H0 R) → ↥(L.H0 R)} {Ψ : ↥(L.H0 R) → ↥(L.H0 R)} {Ψ' : ↥(L'.H0 R) → ↥(L'.H0 R)}
+    (hT : IsSectionLift L L' f.left T) (h_const : HasConstFunctions A.hom) (hz : z ≫ f = z')
+    (hΨ : IsSectionLift L L ((m • 𝟙 A) ≫ translation z).left Ψ)
+    (hΨ' : IsSectionLift L' L' ((m • 𝟙 A') ≫ translation z').left Ψ') :
+    ∃ b : R, ∀ v, T (Ψ' v) = b • Ψ (T v) := by
+  -- `f` is additive and carries `z` to `z'`, so it intertwines `y ↦ m y + z` on `A` and
+  -- `y ↦ m y + z'` on `A'`.
+  have h_map : ((m • 𝟙 A) ≫ translation z).left ≫ f.left =
+      f.left ≫ ((m • 𝟙 A') ≫ translation z').left := by
+    simp [← comp_left, hz, AddGrpObj.zsmul_comp, comp_add, add_comp]
+  have h_lift : IsSectionLift L L' (f.left ≫ ((m • 𝟙 A') ≫ translation z').left) (Ψ ∘ T) := by
+    simpa only [h_map] using hΨ.comp hT
+  exact (hT.comp hΨ').exists_eq_smul h_const h_lift
+
+/-- Let `U : ℤˣ → H → Module.End R (N.H0 R)` satisfy the theta-law coordinate formula
+`U m s (coordSection hN t) = c s t • coordSection hN ((m : ℤ) • (s + t))` for a theta structure
+`h : IsThetaStructure Lg η hN c`. If the coordinate sections `coordSection hN` span `N.H0 R`, then
+`U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0` for all `s : H`. -/
+private lemma IsThetaStructure.mul_neg_one_zero_mul (h : IsThetaStructure Lg η hN c)
+    (h_span : span R (range (coordSection hN)) = ⊤) {U : ℤˣ → H → Module.End R (N.H0 R)}
+    (hU_coord : ∀ (m : ℤˣ) (s t : H),
+      U m s (coordSection hN t) = c s t • coordSection hN ((m : ℤ) • (s + t)))
+    (s : H) :
+    U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0 := by
+  -- Both sides send the coordinate `coordSection hN t` to a multiple of `coordSection hN (s - t)`.
+  refine LinearMap.ext_on_range h_span ?_
+  -- The scalars agree, since each `c s` is a character of `H` and `c s (-t) = c t s`.
+  have h_coeff (t : H) :
+      c s t * (c 0 (s + t) * c (s + s) (-s + -t)) = c 0 t * c s (-t) := by
+    grind only [IsThetaStructure, map_add_eq_mul, add_neg_cancel]
+  simp [hU_coord, smul_smul, h_coeff]
+
 /-- Rigidity. Let `N` on `A` and `N'` on `A'` be theta structures over the ring `R` for the same
 finite group `H` of odd order and the same subgroup `Lg`. Assume that global functions on `A` are
 constant on the fibres over `R` (`h_const`) and that the coordinates of `N` span `H⁰(N)` (`h_span`).
@@ -464,41 +515,26 @@ lemma IsThetaStructure.pull_eq_of_picClass_eq (h : IsThetaStructure Lg η hN c) 
     (hη : ∀ s : H, η s ≫ f = η' s) (h_cls : N.picClass = N'.picClass.pull f.left) :
     N'.pull f.left = N := by
   -- Take a lift `T` of `f`. It intertwines the lifts `U' m s` and `U m s` up to scalars, which
-  -- cancel in the relation `h_rel` between `U 1 (s + s)`, `U 1 s` and `U (-1) 0`. As `card H` is
-  -- odd, every element of `H` is some `s + s`, and `pull_eq_of_intertwines` applies.
+  -- cancel in the relation `mul_neg_one_zero_mul` between `U 1 (s + s)`, `U 1 s`, and `U (-1) 0`.
+  -- As `card H` is odd, every element of `H` is some `s + s`, and `pull_eq_of_intertwines`
+  -- applies.
   obtain ⟨T, hT⟩ := exists_isSectionLift f h_cls
   choose U hU U_coord using h.theta_law
   choose U' hU' U'_coord using h'.theta_law
   -- By `hη`, `T ∘ U' m s` and `U m s ∘ T` lift the same map `A ⟶ A'`, so they are proportional.
-  have h_scalar (m : ℤˣ) (s : H) : ∃ b : R, ∀ v, T (U' m s v) = b • U m s (T v) := by
-    -- `f` is additive and carries `η s` to `η' s`, so it intertwines `y ↦ m y + η s` on `A` and
-    -- `y ↦ m y + η' s` on `A'`
-    have h_map : (((m : ℤ) • 𝟙 A) ≫ translation (η s)).left ≫ f.left =
-        f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left := by
-      simp [← comp_left, hη, AddGrpObj.zsmul_comp, comp_add, add_comp]
-    have h_lift : IsSectionLift N N' (f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left)
-        (U m s ∘ T) := by simpa only [h_map] using (hU m s).comp hT
-    exact (hT.comp (hU' m s)).exists_eq_smul h_const h_lift
-  choose b hb using h_scalar
-  -- Both sides send the coordinate `coordSection hN t` to a multiple of `coordSection hN (s - t)`.
-  have h_rel (s : H) : U 1 (s + s) * U (-1) 0 * U 1 s = U 1 s * U (-1) 0 := by
-    refine LinearMap.ext_on_range h_span ?_
-    -- The scalars agree, since each `c s` is a character of `H` and `c s (-t) = c t s`.
-    have h_coeff (t : H) :
-        c s t * (c 0 (s + t) * c (s + s) (-s + -t)) = c 0 t * c s (-t) := by
-      grind only [IsThetaStructure, map_add_eq_mul, add_neg_cancel]
-    simp [U_coord, smul_smul, h_coeff]
+  choose b hb using fun m s ↦
+    hT.exists_comp_eq_smul_comp h_const (hη s) (hU m s) (hU' m s)
   -- Moving `T` to the right gives the scalar `b 1 s * b (-1) 0` on both sides.
   have h_transfer (s : H) (v : N'.H0 R) :
       T (U' 1 s (U' (-1) 0 v)) = U 1 (s + s) (T (U' (-1) 0 (U' 1 s v))) := by
     have h_rel_T : (b 1 s * b (-1) 0) • U 1 s (U (-1) 0 (T v)) =
         (b 1 s * b (-1) 0) • U 1 (s + s) (U (-1) 0 (U 1 s (T v))) := by
-      rw [← mul_apply_eq_comp, ← h_rel s]
+      rw [← mul_apply_eq_comp, ← h.mul_neg_one_zero_mul h_span U_coord s]
       rfl
     simpa only [hb, map_smul, smul_smul, mul_comm] using h_rel_T
   have hU_one (s t : H) : U 1 s (coordSection hN t) = c s t • coordSection hN (s + t) := by
     simpa using U_coord 1 s t
-  -- as `card H` is odd, every element of `H` is `s + s` for some `s`
+  -- As `card H` is odd, every element of `H` is `s + s` for some `s`.
   have h_two : Function.Surjective fun s : H ↦ 2 • s :=
     h_odd.coprime_two_right.nsmul_right_bijective.surjective
   refine h.pull_eq_of_intertwines h_span h' hU_one hT (h_two.forall.mpr fun s ↦ ?_)
