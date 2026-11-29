@@ -235,11 +235,17 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
     simpa only [h_factor] using (TauCeti.LSeries.re_gaussian_eq hz_scaled U).ge
   have h_unit : U * U⁻¹ = 1 := mul_inv_cancel₀ hU_pos.ne'
   have h_shift : t * U⁻¹ ≤ 1 := (div_le_one hU_pos).2 (ht_le.trans hU)
-  have h_term_le_sum {n : ℕ} (h : Real.log n * (U⁻¹ - z.re) ≤ E) :
+  -- On either side of the shifted cutoff, the same sign condition gives the Gaussian majorant.
+  have h_term_le_sum {n : ℕ} (hcut : (Real.log n - (U + t)) * (U⁻¹ - z.re) ≤ 0) :
       ‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n‖ ≤ rexp E *
-        (‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + (U⁻¹ : ℝ)) n‖ + ‖term b (1 + -4⁻¹) n‖) :=
-    (TauCeti.LSeries.norm_term_le_exp_mul _ (s := 1 + z) (w := 1 + (U⁻¹ : ℝ))
-      (by simpa [Complex.add_re] using h)).trans (by gcongr; simp)
+        (‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + (U⁻¹ : ℝ)) n‖ + ‖term b (1 + -4⁻¹) n‖) := by
+    have h_cutoff : (U + t) * U⁻¹ ≤ 2 := by
+      rw [add_mul, h_unit]
+      linarith
+    have h_exp : Real.log n * (U⁻¹ - z.re) ≤ E := by
+      linarith only [hcut, h_cutoff, hE]
+    exact (TauCeti.LSeries.norm_term_le_exp_mul _ (s := 1 + z) (w := 1 + (U⁻¹ : ℝ))
+      (by simpa [Complex.add_re] using h_exp)).trans (by gcongr; simp)
   rcases le_total z.re U⁻¹ with h_left | h_right
   · -- If `re z ≤ 1 / U`, then `E ≥ 0`, and we bound `F` and the finite sum `P` separately.
     have hU_re : U * z.re ≤ 1 := (mul_le_mul_of_nonneg_left h_left hU_pos.le).trans_eq h_unit
@@ -253,9 +259,8 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
         obtain rfl | hn_pos := n.eq_zero_or_pos
         · simpa using hU_pos.le
         · exact ((log_lt_iff_lt_exp (mod_cast hn_pos)).2 hn_lt).le
-      have h_exponent : Real.log n * (U⁻¹ - z.re) ≤ U * (U⁻¹ - z.re) :=
-        mul_le_mul_of_nonneg_right h_log (sub_nonneg.2 h_left)
-      linarith
+      exact mul_nonpos_of_nonpos_of_nonneg
+        (sub_nonpos.2 (h_log.trans (le_add_of_nonneg_right ht_nonneg))) (sub_nonneg.2 h_left)
     calc
       ‖F z - z * P‖ ≤ ‖F z‖ + ‖z‖ * ‖P‖ := by grw [norm_sub_le, norm_mul]
       _ ≤ 2 + 200⁻¹ * (rexp E * (3 * U)) := by grw [hF z hz.le, hz_small, hP]
@@ -281,10 +286,8 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
             (by simpa [Complex.add_re] using h_exponent_le)]
         simp [exp_pos]
       · -- Beyond the window we have `log n ≥ U + X² ≥ U + t`.
-        refine h_term_le_sum ?_
-        have h_move : Real.log n * (U⁻¹ - z.re) ≤ (U + t) * (U⁻¹ - z.re) :=
-          mul_le_mul_of_nonpos_right (by linarith) (sub_nonpos.2 h_right)
-        linarith
+        exact h_term_le_sum
+          (mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 (by linarith)) (sub_nonpos.2 h_right))
     calc
       ‖F z - z * P‖ = ‖z * (F z / z - P)‖ := by
         rw [mul_sub, mul_div_cancel₀ _ (ne_zero_of_re_pos h_pos)]
