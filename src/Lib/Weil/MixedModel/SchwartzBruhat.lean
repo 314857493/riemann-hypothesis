@@ -47,10 +47,9 @@ open NumberField Filter MeasureTheory Matrix ComplexConjugate AddSubgroup Quotie
 
 section
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-  (n : Type*) [Fintype n] [DecidableEq n] (S : Set (FinPlace E))
+variable {E : Type*} [Field E] [NumberField E] (n : Type*) (S : Set (FinPlace E))
 
-/-! ### The box, coset functions and the partial determinant -/
+/-! ### The box and coset functions -/
 
 /-- The additive group of finite adelic n-vectors that are integral at every place of S. -/
 def integralBox : AddSubgroup (n → 𝔸f E) :=
@@ -74,108 +73,33 @@ class IsSchwartzBruhat (Ψ : (n → 𝔸f E) → ℂ) where
   /-- On the support of `Ψ`, the part of `x` at the places of `S` stays in a compact set. -/
   compact_support : ∃ C : Set (n → 𝔸f E), IsCompact C ∧ ∀ x : n → 𝔸f E, Ψ x ≠ 0 → idem S • x ∈ C
 
-/-- The homomorphism sending g in GL_n of the finite adeles to the idele equal to det g at the
-places of S and 1 elsewhere. -/
-@[simps! apply_val_fst]
-def detOn : GL n (𝔸f E) →* (𝔸 E)ˣ :=
-  finIdeleIncl.comp (GeneralLinearGroup.det.comp (cutGL (idem_mul_self S)))
-
 /-- The indicator function of the finite adelic vectors x such that t⁻¹(x − z) is integral at
 every place of S. -/
 abbrev cosetIndicator (t : (𝔸f E)ˣ) (z x : n → 𝔸f E) : ℂ := boxIndicator n S (t⁻¹.val • (x - z))
 
-variable {S} (g : Gf E n) (hS : S.IsConjDisjoint) {Φ Ψ : (n → 𝔸f E) → ℂ} [hΨ : IsSchwartzBruhat S Ψ]
+variable {S} {Ψ : (n → 𝔸f E) → ℂ} [hΨ : IsSchwartzBruhat S Ψ]
 
 open scoped Classical in
-omit [IsCMField E] [Fintype n] [DecidableEq n] in
 /-- The indicator function of the integral box evaluates to 1 on `integralBox` and 0 outside. -/
 @[simp]
 lemma boxIndicator_apply (x : n → 𝔸f E) :
     boxIndicator n S x = (if x ∈ integralBox n S then 1 else 0) :=
   rfl
 
-omit [IsCMField E] [Fintype n] [DecidableEq n] in
 /-- Membership in the integral box is equivalent to component integrality after scaling. -/
 lemma mem_integralBox {x : n → 𝔸f E} : x ∈ integralBox n S ↔ ∀ i : n, idem S * x i ∈ Ô E := .rfl
 
-omit [IsCMField E] [DecidableEq n] in
-/-- The integral box `integralBox n S` is an open subset in the adelic topology. -/
-lemma isOpen_integralBox : (integralBox n S).IsOpen := isOpen_stdLattice.preimage (by continuity)
-
-open scoped Classical in
-/-- The component of the idele `detOn S g` (`g` a finite adelic unitary point) at a finite place
-`w`: `det g_w` if `w ∈ S`, and `1` otherwise. -/
-@[simp]
-lemma detOn_apply (w : IsDedekindDomain.HeightOneSpectrum (𝓞 E)) :
-    (detOn S g.val).val.2 w = (if w ∈ S then (g.atPlace w).val.det else 1) := by
-  -- The simp writes the component as the determinant of the cut matrix at `w` (`↓` so that
-  -- `RingHom.map_det` applies before the matrix is expanded); at `w ∈ S` it is `g_w`, else `1`.
-  simp [detOn, ← evalAt_apply, map_add, Matrix.map_smul', cutGL, ↓ RingHom.map_det]
-  by_cases hw : w ∈ S
-  · simp [hw, evalAt_apply, Gf.atPlace]
-  · simp [hw, evalAt_apply]
-
-/-- For a finite adelic unitary point g (`g : Gf E n`) and a finite set T of finite places, the
-idele det g_T is the product over w ∈ T of the ideles with component det g_w at w and 1
-elsewhere. -/
-lemma detOn_eq_prod (T : Finset (FinPlace E)) :
-    detOn T g.val = ∏ w ∈ T, locFullIdele w (g.atPlace w).det := by
-  classical
-  ext v
-  · -- At infinity both sides are `1`.
-    simp [locFullIdele, fst_prod]
-  · -- At the finite place `v` only the factor `w = v` differs from `1`.
-    -- The first call evaluates both sides at `v`; the second evaluates the product over `T`.
-    simp [locFullIdele, snd_prod, ← evalAt_apply]
-    simp_all [T.prod_eq_ite v, eq_comm]
-
-end
-
-attribute [local grind] IsSchwartzBruhat
-
-variable {E : Type*} [Field E] [CMType E] {n : Type*} [Fintype n] [DecidableEq n]
-  (S : Set (FinPlace E)) (g : Gf E n) (hS : S.IsConjDisjoint) {Ψ : (n → 𝔸f E) → ℂ}
-  [hΨ : IsSchwartzBruhat S Ψ]
-
-/-! ### The Schrödinger model -/
-
-/-- The Schrödinger model at the places of `S`: the vector `y` acts on functions by
-`Ψ ↦ (x ↦ selfDualAddChar E (½ y* (2 x + y)_S) * Ψ (x + y))`, where `z_S = idem S • z` is the part
-of `z` at `S`. -/
-def schrodingerAct [WeilData E] (y : n → 𝔸f E) : Module.End ℂ ((n → 𝔸f E) → ℂ) :=
-  LinearMap.pi fun x ↦ selfDualAddChar E (half * star y ⬝ᵥ idem S • (x + (x + y))) • LinearMap.proj
-    (x + y)
-
-omit [DecidableEq n] in
-/-- The value of the Schrödinger operator of `y` on `f` at `x`. -/
-lemma schrodingerAct_apply [WeilData E] (y x : n → 𝔸f E) (f : (n → 𝔸f E) → ℂ) :
-    schrodingerAct S y f x = selfDualAddChar E (half * star y ⬝ᵥ idem S • (x + (x + y))) * f
-      (x + y) :=
-  rfl
-
-/-- The linear map sending finitely supported coefficients c_y to the function ∑ c_y
-`New.schrodingerAct` S y applied to the indicator of vectors integral on S. -/
-abbrev schrodingerCombination [WeilData E] : ((n → 𝔸f E) →₀ ℂ) →ₗ[ℂ] (n → 𝔸f E) → ℂ :=
-  Finsupp.lift ((n → 𝔸f E) → ℂ) ℂ (n → 𝔸f E) (schrodingerAct S · (boxIndicator n S))
-
-/-- The inner product ∫ conj(Ψ) Ψ′ over the finite adelic vectors integral off S, for the Haar
-measure giving Ô^n mass one. -/
-def localInner (Ψ Ψ' : (n → 𝔸f E) → ℂ) : ℂ :=
-  ∫ x : n → 𝔸f E in integralBox n Sᶜ, conj (Ψ x) * Ψ' x ∂latticeMeasure E n
-
-variable {S}
-
-omit [Fintype n] [DecidableEq n] in
 /-- A vector integral off `S` and integral on `S` is integral everywhere. -/
 lemma integralBox_compl_inter :
     SetLike.coe (integralBox n Sᶜ) ∩ integralBox n S = stdLattice E n := by
   grind [mem_integralBox, mem_stdLattice, mem_Ô, SetLike.mem_coe, idem_mul_mem_Ô]
 
-lemma isLocallyConstant_selfDualAddChar [WeilData E] : IsLocallyConstant (selfDualAddChar E) := by
-  -- `selfDualAddChar E` is invariant under translation by the elements of `Ô E`, a neighbourhood of
-  -- `0`.
-  refine isLocallyConstant_of_eventually_add ((isOpen_Ô.eventually_mem (zero_mem _)).mono ?_)
-  simp_all [map_add_eq_mul, selfDualAddChar_eq_one_of_mem]
+variable [Fintype n]
+
+/-- The integral box `integralBox n S` is an open subset in the adelic topology. -/
+lemma isOpen_integralBox : (integralBox n S).IsOpen := isOpen_stdLattice.preimage (by continuity)
+
+/-! ### Schwartz–Bruhat functions -/
 
 open scoped Classical in
 /-- The indicator of the vectors integral at every place of `S` is Schwartz–Bruhat above `S`. -/
@@ -189,10 +113,6 @@ instance isSchwartzBruhat_boxIndicator : IsSchwartzBruhat S (boxIndicator n S) w
 
 namespace IsSchwartzBruhat
 
-section
-
-omit [DecidableEq n]
-
 /-- Let `Ψ` be Schwartz–Bruhat above `S` (instance `hΨ`), `A` a matrix with a left inverse `B`
 (`B A y = y` for all `y`), and `y` a vector. Then `x ↦ Ψ (A x + y)` is
 Schwartz–Bruhat above `S`. -/
@@ -205,16 +125,6 @@ lemma comp {m : Type*} [Fintype m] {A : Matrix n m (𝔸f E)} (B : Matrix m n (�
       ⟨idem S • (A *ᵥ x + y), h_supp _ hx, by simp [smul_add, ← mulVec_smul, h_left_inv]⟩⟩
   rw [← hΨ.idem_smul (A *ᵥ (idem S • x) + y), ← hΨ.idem_smul (A *ᵥ x + y)]
   simp [smul_add, mulVec_smul, smul_smul, idem_mul_self]
-
-/-- A translate of a Schwartz–Bruhat function above `S` is Schwartz–Bruhat above `S`. -/
-instance comp_add (y : n → 𝔸f E) : IsSchwartzBruhat S fun x : n → 𝔸f E ↦ Ψ (x + y) := by
-  simpa using comp (A := diagonal 1) 1 (by simp) y
-
-/-- The composite of a Schwartz–Bruhat function above `S` with an invertible matrix over the finite
-adeles is Schwartz–Bruhat above `S`. -/
-instance comp_mulVec (g : GL n (𝔸f E)) :
-    IsSchwartzBruhat S fun x : n → 𝔸f E ↦ Ψ (g.val *ᵥ x) := by
-  simpa using comp g.inv (by simp) 0
 
 /-- Let Ψ be Schwartz–Bruhat above S (instance `hΨ`) and t a finite idele, with Ψ(y) = Ψ(x) when
 Ψ(x) ≠ 0 and t⁻¹(y − x) is integral on S. Then there is a finite set A of vectors q with Ψ(q) ≠ 0
@@ -324,7 +234,21 @@ lemma mem_of_cosets (P : Submodule ℂ ((n → 𝔸f E) → ℂ))
     fun x hx ↦ (hy x hx).right hy_ne
   exact h_coset_mem y hy_ne t q ht_int h_coset
 
-end
+end IsSchwartzBruhat
+
+variable [DecidableEq n]
+
+namespace IsSchwartzBruhat
+
+/-- A translate of a Schwartz–Bruhat function above `S` is Schwartz–Bruhat above `S`. -/
+instance comp_add (y : n → 𝔸f E) : IsSchwartzBruhat S fun x : n → 𝔸f E ↦ Ψ (x + y) := by
+  simpa using comp (A := diagonal 1) 1 (by simp) y
+
+/-- The composite of a Schwartz–Bruhat function above `S` with an invertible matrix over the finite
+adeles is Schwartz–Bruhat above `S`. -/
+instance comp_mulVec (g : GL n (𝔸f E)) :
+    IsSchwartzBruhat S fun x : n → 𝔸f E ↦ Ψ (g.val *ᵥ x) := by
+  simpa using comp g.inv (by simp) 0
 
 end IsSchwartzBruhat
 
@@ -334,6 +258,84 @@ instance (t : (𝔸f E)ˣ) (z : n → 𝔸f E) :
     IsSchwartzBruhat S fun x : n → 𝔸f E ↦ cosetIndicator S t z x := by
   -- `using!`: simp unfolds `boxIndicator` only in the goal, and unfolding it in the term times out.
   simpa [sub_eq_add_neg] using! (isSchwartzBruhat_boxIndicator.comp_add _).comp_mulVec (.scalar _ _)
+
+/-! ### The partial determinant -/
+
+variable (S) in
+/-- The homomorphism sending g in GL_n of the finite adeles to the idele equal to det g at the
+places of S and 1 elsewhere. -/
+@[simps! apply_val_fst]
+def detOn : GL n (𝔸f E) →* (𝔸 E)ˣ :=
+  finIdeleIncl.comp (GeneralLinearGroup.det.comp (cutGL (idem_mul_self S)))
+
+variable [IsCMField E] (g : Gf E n)
+
+open scoped Classical in
+/-- The component of the idele `detOn S g` (`g` a finite adelic unitary point) at a finite place
+`w`: `det g_w` if `w ∈ S`, and `1` otherwise. -/
+@[simp]
+lemma detOn_apply (w : IsDedekindDomain.HeightOneSpectrum (𝓞 E)) :
+    (detOn S g.val).val.2 w = (if w ∈ S then (g.atPlace w).val.det else 1) := by
+  -- The simp writes the component as the determinant of the cut matrix at `w` (`↓` so that
+  -- `RingHom.map_det` applies before the matrix is expanded); at `w ∈ S` it is `g_w`, else `1`.
+  simp [detOn, ← evalAt_apply, map_add, Matrix.map_smul', cutGL, ↓ RingHom.map_det]
+  by_cases hw : w ∈ S
+  · simp [hw, evalAt_apply, Gf.atPlace]
+  · simp [hw, evalAt_apply]
+
+/-- For a finite adelic unitary point g (`g : Gf E n`) and a finite set T of finite places, the
+idele det g_T is the product over w ∈ T of the ideles with component det g_w at w and 1
+elsewhere. -/
+lemma detOn_eq_prod (T : Finset (FinPlace E)) :
+    detOn T g.val = ∏ w ∈ T, locFullIdele w (g.atPlace w).det := by
+  classical
+  ext v
+  · -- At infinity both sides are `1`.
+    simp [locFullIdele, fst_prod]
+  · -- At the finite place `v` only the factor `w = v` differs from `1`.
+    -- The first call evaluates both sides at `v`; the second evaluates the product over `T`.
+    simp [locFullIdele, snd_prod, ← evalAt_apply]
+    simp_all [T.prod_eq_ite v, eq_comm]
+
+end
+
+attribute [local grind] IsSchwartzBruhat
+
+variable {E : Type*} [Field E] [CMType E] {n : Type*} [Fintype n] (S : Set (FinPlace E))
+  (hS : S.IsConjDisjoint) {Ψ : (n → 𝔸f E) → ℂ} [hΨ : IsSchwartzBruhat S Ψ]
+
+/-! ### The Schrödinger model -/
+
+/-- The Schrödinger model at the places of `S`: the vector `y` acts on functions by
+`Ψ ↦ (x ↦ selfDualAddChar E (½ y* (2 x + y)_S) * Ψ (x + y))`, where `z_S = idem S • z` is the part
+of `z` at `S`. -/
+def schrodingerAct [WeilData E] (y : n → 𝔸f E) : Module.End ℂ ((n → 𝔸f E) → ℂ) :=
+  LinearMap.pi fun x ↦ selfDualAddChar E (half * star y ⬝ᵥ idem S • (x + (x + y))) • LinearMap.proj
+    (x + y)
+
+/-- The value of the Schrödinger operator of `y` on `f` at `x`. -/
+lemma schrodingerAct_apply [WeilData E] (y x : n → 𝔸f E) (f : (n → 𝔸f E) → ℂ) :
+    schrodingerAct S y f x = selfDualAddChar E (half * star y ⬝ᵥ idem S • (x + (x + y))) * f
+      (x + y) :=
+  rfl
+
+/-- The linear map sending finitely supported coefficients c_y to the function ∑ c_y
+`New.schrodingerAct` S y applied to the indicator of vectors integral on S. -/
+abbrev schrodingerCombination [WeilData E] : ((n → 𝔸f E) →₀ ℂ) →ₗ[ℂ] (n → 𝔸f E) → ℂ :=
+  Finsupp.lift ((n → 𝔸f E) → ℂ) ℂ (n → 𝔸f E) (schrodingerAct S · (boxIndicator n S))
+
+/-- The inner product ∫ conj(Ψ) Ψ′ over the finite adelic vectors integral off S, for the Haar
+measure giving Ô^n mass one. -/
+def localInner (Ψ Ψ' : (n → 𝔸f E) → ℂ) : ℂ :=
+  ∫ x : n → 𝔸f E in integralBox n Sᶜ, conj (Ψ x) * Ψ' x ∂latticeMeasure E n
+
+variable {S}
+
+lemma isLocallyConstant_selfDualAddChar [WeilData E] : IsLocallyConstant (selfDualAddChar E) := by
+  -- `selfDualAddChar E` is invariant under translation by the elements of `Ô E`, a neighbourhood of
+  -- `0`.
+  refine isLocallyConstant_of_eventually_add ((isOpen_Ô.eventually_mem (zero_mem _)).mono ?_)
+  simp_all [map_add_eq_mul, selfDualAddChar_eq_one_of_mem]
 
 include hS in
 /-- For `S` disjoint from its conjugate (hypothesis `hS`), the idempotents of `S` and of `S̄` have
@@ -347,10 +349,6 @@ lemma idem_conjClosure_eq_add_star : idem S.conjClosure = idem S + star (idem S)
   aesop (add simp [disjoint_left, idem_apply])
 
 variable [WeilData E]
-
-section
-
-omit [DecidableEq n]
 
 include hS in
 /-- The Heisenberg law, for `S` disjoint from its conjugate (hypothesis `hS`): the operators compose
@@ -442,12 +440,9 @@ lemma schrodingerAct_boxIndicator {y : n → 𝔸f E} (hy : y ∈ integralBox n 
   · simp only [boxIndicator_apply, h_box, hx, ↓reduceIte, mul_one, h_phase x hx]
   · simp [h_box, hx]
 
-end
-
 namespace IsSchwartzBruhat
 
 include hS in
-omit [DecidableEq n] in
 /-- For `S` disjoint from its conjugate (hypothesis `hS`) and `Ψ` Schwartz–Bruhat above `S`
 (instance `hΨ`), a vector supported on `S` acts on `Ψ` by translation. -/
 lemma schrodingerAct_idem (y : n → 𝔸f E) :
@@ -465,7 +460,6 @@ lemma schrodingerAct_idem (y : n → 𝔸f E) :
   rw [schrodingerAct_apply, h_exp x, map_zero_eq_one, one_mul, h_part x]
 
 include hS in
-omit [DecidableEq n] in
 /-- Let `E` be a CM number field with Weil data (instances `CMType E`, `WeilData E`; they fix the
 character `selfDualAddChar E`), `n` a finite index type and `S` a set of finite places disjoint
 from its conjugate (hypothesis `hS`), and let `Ψ` be Schwartz–Bruhat above `S` (instance `hΨ`).
@@ -487,6 +481,8 @@ lemma schrodingerAct_star_idem_smul (y : n → 𝔸f E) :
       idem_mul_star hS, zero_smul, add_zero]
   funext x
   rw [schrodingerAct_apply, h_exp x, h_part x]
+
+variable [DecidableEq n]
 
 include hS in
 /-- The Schrödinger operators keep the Schwartz–Bruhat functions above `S`. -/
