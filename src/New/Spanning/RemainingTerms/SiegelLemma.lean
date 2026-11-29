@@ -386,6 +386,7 @@ lemma sublatticeDiscriminant_eq_of_orthogonal [HasPrimitiveRoot5040 E] (u : Gf E
   have h_gram {i j : ℕ} (A : Matrix κ (Fin i) (𝔸f E)) (B : Matrix κ (Fin j) (𝔸f E)) :
       (u.val.inv * A)ᴴ * (u.val.inv * B) = Aᴴ * B := by
     simpa using U.gram_invariant u⁻¹ A B
+  -- As `xᴴ y = 0`, also `(u⁻¹ m)ᴴ (u⁻¹ w) = 0`.
   have h_perp : (u.val.inv * m)ᴴ * (u.val.inv * w) = 0 := by
     obtain ⟨x, b, -, hx, hm⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul u.val.val_inv V
     obtain ⟨y, a, -, hy, hw⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul u.val.val_inv W
@@ -400,6 +401,8 @@ lemma sublatticeDiscriminant_eq_of_orthogonal [HasPrimitiveRoot5040 E] (u : Gf E
     relIndex_eq_one.2 fun v hv ↦ by
       have hv_int : p *ᵥ (u.val.inv * m) *ᵥ v ∈ intVectors (Ô E) _ := hp_int.mulVec hv
       rwa [mulVec_mulVec, hp, one_mulVec] at hv_int
+  -- In Jacobi's identity the lattice index is `1` since `u⁻¹ m` is primitive, and the unitary
+  -- `u⁻¹` drops out of the Gram matrices.
   have h_disc : genIndex ((u.val.inv * w)ᴴ * (u.val.inv * w)).det =
       genIndex ((u.val.inv * m)ᴴ * (u.val.inv * m)).det := by
     set F : Matrix κ (Fin (finrank E V)) (𝔸f E) := u.val.inv * m
