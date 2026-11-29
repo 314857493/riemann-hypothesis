@@ -59,8 +59,7 @@ lemma New.exists_orthonormal_mul {n k α 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
   -- Refine `wt` to a linear order on `k` and normalise the positive-definite Gram matrix `Xᴴ * X`
   -- by an upper-triangular change of basis.
   let _ : LinearOrder k :=
-    .lift' (fun i : k ↦ toLex (wt i, embeddingToCardinal i)) fun _ _ h ↦
-      embeddingToCardinal.injective (congrArg (fun p ↦ (ofLex p).2) h)
+    .lift' (fun i : k ↦ toLex (wt i, embeddingToCardinal i)) (fun _ _ _ ↦ by simp_all)
   have hS : (Xᴴ * X).PosDef := PosDef.conjTranspose_mul_self X hX.injective_mulVec
   obtain ⟨G, hG_tri, hG_orth⟩ := hS.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one
   have h_orth : (X * G)ᴴ * (X * G) = 1 := by
