@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle
+public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle.Basic
 public import New.UpperBound.Objects.RowChain
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block

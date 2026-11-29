@@ -274,9 +274,7 @@ lemma genIndex_eq_inv_finIdeleAbs (a : (𝔸f E)ˣ) : genIndex a.val = (finIdele
   -- Each local normalised absolute value agrees with Mathlib's norm `‖a_w‖` on `E_w`,
   -- so the finite product is `finIdeleAbs a`.
   refine (NNReal.toRealHom.toMonoidHom.map_finprod_of_injective NNReal.coe_injective _).trans ?_
-  exact finprod_congr fun w ↦ by
-    simpa using congrArg NNReal.toReal
-      (w.normalizedAbsoluteValue_adicCompletion_eq_nnnorm (a.val w))
+  exact finprod_congr fun w ↦ by simp
 
 /-- The generalised index `genIndex` of an element of `E_wˣ`, the inverse of the factor by which it
 scales Haar measure on `E_w`, is the inverse of its absolute value. -/
@@ -466,7 +464,6 @@ private lemma finIdeleAbs_eq_ideleNorm {F : Type*} [Field F] [NumberField F] (x 
       (IdeleGroup.ofFiniteIdele (𝓞 F) F x) : NNReal) : ℝ) := by
   rw [TauCeti.GlobalNumberFields.coe_ideleNorm, finIdeleAbs_apply]
   simp
-  rfl
 
 /-- For `a` a finite adele of `K`, the norm to `K` of its image in the adeles of `L` is
 `a ^ [L : K]`. -/
