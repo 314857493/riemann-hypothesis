@@ -135,17 +135,14 @@ lemma genIndex_det_gram_eq_of_colLattice_eq {B C : Matrix κ (Fin r) (𝔸f E)} 
     (h_eq : colLattice (Ô E) B = colLattice (Ô E) C) :
     genIndex (Bᴴ * B).det = genIndex (Cᴴ * C).det := by
   -- The bases differ by an integral matrix with integral inverse.
-  obtain ⟨l, hl⟩ : ∃ l : Matrix (Fin r) κ (𝔸f E), l * B = 1 := hB
   obtain ⟨U, hU_int, rfl⟩ : ∃ U : Matrix (Fin r) (Fin r) (𝔸f E),
       IsIntMatrix (Ô E) U ∧ B * U = C :=
     exists_isIntMatrix_mul_eq h_eq.ge
   obtain ⟨V, hV_int, hV⟩ : ∃ V : Matrix (Fin r) (Fin r) (𝔸f E),
       IsIntMatrix (Ô E) V ∧ B * U * V = B :=
     exists_isIntMatrix_mul_eq h_eq.le
-  have hUV : U * V = 1 :=
-    calc U * V = l * B * (U * V) := by rw [hl, Matrix.one_mul]
-      _ = l * (B * U * V) := by rw [Matrix.mul_assoc l, Matrix.mul_assoc B]
-      _ = 1 := by rw [hV, hl]
+  have hUV : U * V = 1 := Matrix.mul_left_cancel_of_mulVec_injective hB.injective_mulVec
+    (by simpa only [← Matrix.mul_assoc, Matrix.mul_one] using hV)
   have h_gram : (B * U)ᴴ * (B * U) = Uᴴ * (Bᴴ * B) * U := by
     simp only [conjTranspose_mul, Matrix.mul_assoc]
   rw [h_gram]
