@@ -855,17 +855,11 @@ lemma coe_mem_levelSpace_sup_zpowers {P : Parameters} (D : Data P) {z : unitary 
   let F : Gf D.E (D.X 0) → WeylIndex (D.X 0) D.columnCount → ℂ := φ.val
   have h_level : D.levelX 0 ≤ rightStabilizer F := fun k hk g ↦ by
     simpa using levelSpace_smoothFormRep_apply φ.property 1 g ⟨k, hk⟩
-  have h_fixed : algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) z) φ.val = φ.val := by
-    rw [← coe_centralRep_apply, hφ]
-  have h_scalar : scalarFin (D.X 0) z ∈ rightStabilizer F := fun g ↦ by
-    have h_apply :
-        (algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) z) φ.val).val g = F g := by
-      rw [h_fixed]
-    exact h_apply
-  refine mem_levelSpace.2 fun k ↦ ?_
-  ext g a
-  have h_eq : F (g * k) = F g := sup_le h_level (zpowers_le.2 h_scalar) k.property g
-  simpa using congrFun h_eq a
+  have h_scalar : scalarFin (D.X 0) z ∈ rightStabilizer F := fun g ↦
+    congrArg (fun ψ : D.SourceForm ↦ ψ.val.val g) hφ
+  exact mem_levelSpace.mpr fun k ↦ by
+    ext g a
+    simpa using congrFun (sup_le h_level (zpowers_le.2 h_scalar) k.property g) a
 
 /-- For admissible data `D`, let `w` be a prime of `E` dividing `π = D.piN`, where `π π̄ = N` is the
 prime `D.N`. The chosen scaling `z_w = D.scalingGenerator w` acts on the space `D.SourceForm` of
