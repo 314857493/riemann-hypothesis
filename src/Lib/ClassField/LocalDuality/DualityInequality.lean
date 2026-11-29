@@ -272,16 +272,18 @@ private lemma card_mul_card_le_of_isShortExact {M' M M'' : DiscreteModule R Γ}
   obtain ⟨π'_inj, dual_exact⟩ := cartierDual_injective_and_exact (Ω := Ω) s
   -- The part of `X` from `M''` is orthogonal to the image of `W`, and symmetrically, by
   -- adjointness of `π`, `ι` and their Cartier duals for `evalCup`.
-  have orth'' : comap π'.mapZ1 X ≤ pairingAnnihilator M''.evalCup.flip (map π.mapZ1 W) := by
+  have orth'' :
+      AddSubgroup.comap π'.mapZ1 X ≤ pairingAnnihilator M''.evalCup.flip (map π.mapZ1 W) := by
     rintro x hx _ ⟨w, hw, rfl⟩
     exact (evalCup_cartierDual_mapZ1 π x w).symm.trans (h hx w hw)
-  have orth' : map ι'.mapZ1 X ≤ pairingAnnihilator M'.evalCup.flip (comap ι.mapZ1 W) := by
+  have orth' :
+      map ι'.mapZ1 X ≤ pairingAnnihilator M'.evalCup.flip (AddSubgroup.comap ι.mapZ1 W) := by
     rintro _ ⟨x, hx, rfl⟩ w hw
     exact (evalCup_cartierDual_mapZ1 ι x w).trans (h hx (ι.mapZ1 w) hw)
   -- Count `X` and `W` by their two parts, pair the parts crosswise, and multiply the bounds.
   calc Nat.card X * Nat.card W
-      = (Nat.card (comap π'.mapZ1 X) * Nat.card (map π.mapZ1 W)) *
-          (Nat.card (map ι'.mapZ1 X) * Nat.card (comap ι.mapZ1 W)) := by
+      = (Nat.card (AddSubgroup.comap π'.mapZ1 X) * Nat.card (map π.mapZ1 W)) *
+          (Nat.card (map ι'.mapZ1 X) * Nat.card (AddSubgroup.comap ι.mapZ1 W)) := by
         rw [π'.card_eq_card_comap_mul_card_map π'_inj dual_exact X,
           ι.card_eq_card_comap_mul_card_map s.1 s.2.1 W]
         ring
