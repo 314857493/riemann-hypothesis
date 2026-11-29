@@ -847,7 +847,8 @@ finite data given by functions on matrices over `O_E / 𝔪`. It is deduced from
 
 section ExchangeTheorem
 
-open RingHom Fintype Rows Modulus IsLinearMap
+open RingHom Fintype Rows Modulus
+open IsLinearMap hiding map_zero
 
 /-- The space character `α.spaceChar p` is the Hecke character `x ↦ α (x / x̄) υ x ^ (-p)`. In even
 rank `card N = p + q` those of `α` in rank `p` and of `α'` in rank `q` multiply to the inverse of
