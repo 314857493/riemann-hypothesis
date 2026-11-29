@@ -605,13 +605,6 @@ attribute [local simp] inclMatrix star_mulVec Size.vecsOfSize MeasureTheory.volu
 
 open Fock Set ComplexOrder ProbabilityTheory Complex EuclideanSpace Size
 
-/-- The polydisc of radius `r` in `ι → ℂ` has volume `(π r²) ^ card ι`. -/
-lemma volume_closedBall_pi_complex {ι : Type} [Fintype ι] {r : ℝ} (hr : 0 ≤ r) :
-    volume (closedBall (0 : ι → ℂ) r) = ENNReal.ofReal ((π * r ^ 2) ^ card ι) := by
-  rw [MeasureTheory.volume_pi_closedBall _ hr, ofReal_pow (by positivity), ofReal_mul pi_pos.le,
-    ofReal_pow hr, ← NNReal.coe_real_pi, ofReal_coe_nnreal, mul_comm]
-  simp only [Complex.volume_closedBall, Finset.prod_const, Finset.card_univ]
-
 /-- If the rank of `C` plus `d` is at most the number of columns of `C`, then some `d` columns of a
 unitary matrix `Q` lie in the kernel of `C`. -/
 lemma exists_unitary_mul_submatrix_eq_zero {m ι : Type} [Fintype m] [Fintype ι] [DecidableEq ι]
@@ -869,12 +862,6 @@ lemma RealPlaceSizes.closedBall_subset_image_commonVectors (hF : RealPlaceSizes 
   rw [hF.norm_sq_mulVec_of_fixed _ w (h_fix _ (.inl rfl) _),
     hF.norm_sq_mulVec_of_fixed _ w (h_fix _ (.inr rfl) _)]
   linarith
-
-/-- A closed disc of radius `R ≥ 0` in `ℂ` has area `π R²`. -/
-lemma volume_closedBall_eq_ofReal_pi_mul_sq {R : ℝ} (hR : 0 ≤ R) :
-    volume (closedBall (0 : ℂ) R) = ENNReal.ofReal (π * R ^ 2) := by
-  rw [Complex.volume_closedBall, ← ENNReal.ofReal_pow hR, ← ofReal_coe_nnreal, NNReal.coe_real_pi,
-    ← ENNReal.ofReal_mul (by positivity), mul_comm]
 
 /-- For `t > 0`, a set `W ⊆ ℂ` that contains the closed disc of radius `√t / 2` about `0` has
 `(volume W)⁻¹` at most `36 / t`. -/
