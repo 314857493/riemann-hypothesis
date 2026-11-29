@@ -645,7 +645,7 @@ private lemma New.DiscreteModule.trivializedCocycles.map_range_eq_top_of_restric
   -- Lift the restriction of `(f, x)` to a trivialised cocycle `(q, c)` of `W` for `B`.
   have h_res : (f, x ∘ (↑)) ∈ (W₂.restrictTo B).trivializedCocycles X ((↑) ⁻¹' I) :=
     ⟨by fun_prop, fun g ↦ hfx g, fun g ↦ hxI g⟩
-  obtain ⟨⟨⟨q, c⟩, hq⟩, hπq⟩ := (map X ((↑) ⁻¹' I) πB).range_eq_top.mp h_lift ⟨_, h_res⟩
+  obtain ⟨⟨⟨q, c⟩, hq⟩, hπq⟩ := (map X (Subtype.val ⁻¹' I) πB).range_eq_top.mp h_lift ⟨_, h_res⟩
   have hπq_apply (y : X) : π (q y) = f y :=
     (hπB (q y)).symm.trans (congrFun (congrArg Prod.fst (Subtype.ext_iff.mp hπq)) y)
   -- The corestriction of `(q, c)` maps to `i • f + ∑ x δ`, with `i` the index of `B`; remove the
