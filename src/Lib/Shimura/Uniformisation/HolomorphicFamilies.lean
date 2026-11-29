@@ -9,6 +9,7 @@ import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.DualNumber
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Lib.General.Geometry.ProjectiveSpace
 public import Lib.Shimura.AbelianScheme.TangentCoordinates
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
@@ -107,13 +108,8 @@ open ValuativeArc Over OverMorphism UniversallyClosed CartesianMonoidalCategory
 variable {O : Type} [CommRing O] [ValuativeArc O] {A : Over (Spec ⟨O⟩)}
 
 instance : IsSchemeTheoreticallyDominant ‹ValuativeArc O›.genericPt := by
-  -- `O → ℂ` is injective, so the generic point has dense range; and `Spec O` is reduced.
-  have h_ker : RingHom.ker (algebraMap O ℂ) ≤ nilradical O := by
-    simp [(RingHom.injective_iff_ker_eq_bot _).mp (IsFractionRing.injective O ℂ)]
-  have h_dom : IsDominant (specMap (algebraMap O ℂ)) :=
-    ⟨(PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical _).mpr h_ker⟩
   rw [ValuativeArc.genericPt_eq]
-  exact .of_isDominant _
+  exact (isSchemeTheoreticallyDominant_SpecMap_iff _).2 (IsFractionRing.injective O ℂ)
 
 /-- Valuative criterion of properness: for A proper over a valuation ring O with fraction field ℂ,
 restriction to the generic point of Spec O is a bijection from the sections of A over O to the
@@ -129,18 +125,13 @@ lemma bijective_restrict_genericPt [IsProper A.hom] :
     exact ext (ext_of_isDominant_of_isSeparated (X := Spec (CommRingCat.of O)) A.hom h_over
       genericPt h_generic)
   · -- Existence half of the valuative criterion for the universally closed morphism `A.hom`.
-    have h_closed : (ValuativeCriterion.Existence ⊓ @QuasiCompact) A.hom := by
-      rw [← UniversallyClosed.eq_valuativeCriterion]
-      infer_instance
-    obtain ⟨h_exists, -⟩ : ValuativeCriterion.Existence A.hom ∧ QuasiCompact A.hom := h_closed
     let sq : ValuativeCommSq A.hom :=
       { R := O, K := ℂ, i₁ := t.left, i₂ := 𝟙 _, commSq := ⟨t.w.trans genericPt_eq⟩ }
     -- `l.l : Spec O ⟶ A.left` is the lift in the square formed by `t` and the identity of `Spec O`.
-    obtain ⟨l⟩ : Nonempty sq.commSq.LiftStruct := (h_exists sq).exists_lift
-    have h_fac : genericPt ≫ l.l = t.left :=
-      calc genericPt ≫ l.l = specMap (algebraMap O ℂ) ≫ l.l := by rw [genericPt_eq]
-        _ = t.left := l.fac_left
-    exact ⟨homMk l.l l.fac_right, ext h_fac⟩
+    obtain ⟨⟨l⟩⟩ : sq.commSq.HasLift :=
+      (UniversallyClosed.eq_valuativeCriterion.le _ _ _ inferInstance).1 sq
+    refine ⟨homMk l.l l.fac_right, ext ?_⟩
+    exact (congrArg (fun f ↦ f ≫ l.l) genericPt_eq).trans l.fac_left
 
 /-- For a family s of sections of A over Spec O, O a valuation ring of ℂ, the complex point of A
 given by s(z) at the generic point. -/
