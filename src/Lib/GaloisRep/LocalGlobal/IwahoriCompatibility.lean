@@ -416,7 +416,8 @@ lemma GaloisRep.Attached.local_global_of_eigencharacter_of_pos
     exists_baseChange_isIwahoriEigen hu hbelow (by simp [*]) hf_iwahori
   obtain ⟨r', hr'⟩ := (sphericalCompat_std u f'.property he').1
   have h_down : DescendsAt μ r' r A := hsame.descendsAt hr' he' he hr A
-  -- As `χ x = 1`, `x` is a norm: the residue degree `e` divides `k`, and `s` fixes the step.
+  -- The Artin symbol of `x` is the class of `s`. Since `χ x = 1`, `s` lies in the kernel of
+  -- `symmetrize μ` and fixes the step field.
   have hx_ker : abelianLift (symmetrize μ) (artinAt Gal(Ω/E) (u.below E) x) = 1 :=
     (hμχ x).trans (hχD x (mem_zpowers _))
   have h_artin : artinAt Gal(Ω/E) (u.below E) x = s.val :=
