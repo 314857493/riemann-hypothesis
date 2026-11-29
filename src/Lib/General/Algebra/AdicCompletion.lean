@@ -2,9 +2,11 @@ module
 
 import TauCeti.RingTheory.AdicCompletion.Pi
 public import Mathlib.RingTheory.SimpleRing.Principal
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 import Mathlib.RingTheory.AdicCompletion.LocalRing
+import TauCeti.RingTheory.Jacobson.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -14,6 +16,7 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.AdicCompletion.Finite
 public import Lib.Speed
 
 /-!
@@ -176,10 +179,10 @@ lemma eq_of_forall_pow_dvd_sub (π : R) [IsHausdorff (span {π}) R]
 @[stacks 05GI "(1), for a ring complete for a principal ideal"]
 lemma isUnit_of_dvd_sub [IsAdicComplete (span {π}) R] (hy : IsUnit y) (h_dvd : π ∣ x - y) :
     IsUnit x := by
-  -- `x - y` lies in the Jacobson radical, so `(x - y) * y⁻¹ + 1 = x * y⁻¹` is a unit
-  have h_jac : x - y ∈ Ring.jacobson _ :=
+  -- The difference lies in the Jacobson radical, and adding such an element preserves units.
+  have h_jac : x - y ∈ Ring.jacobson R :=
     IsAdicComplete.le_jacobson (span {π}) (mem_span_singleton.2 h_dvd)
-  simpa [sub_mul] using Ring.mem_jacobson_iff.1 h_jac ↑hy.unit⁻¹
+  simpa using (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson h_jac).2 hy
 
 omit [Fact p.Prime] in
 /-- An `S`-algebra that is `p`-adically complete as a ring is `p`-adically complete as an
@@ -226,6 +229,10 @@ lemma isPrecomplete_of_shiftDiff_surjective (hx : (shiftDiff R x).Surjective)
   have h_mem {a b : R} (ha : a ∈ ({x, y} : Set R)) : b * a ^ n ∈ span {x, y} ^ n :=
     mul_mem_left _ _ (pow_mem_pow (subset_span ha) n)
   exact add_mem (add_mem (hf (by simp)) (h_mem (by simp))) (h_mem (by simp))
+
+/-- The valuation −log_ℓ|x| in [0, ∞], normalised by v(ℓ) = 1; it is ∞ at 0, and 0 for |x| ≥ 1. -/
+def ellVal {ℓ : ℕ} [Fact ℓ.Prime] (x : PadicAlgCl ℓ) : ENNReal :=
+  if ‖x‖ = 0 then ⊤ else ENNReal.ofReal (-Real.logb ℓ ‖x‖)
 
 end New
 
@@ -429,11 +436,7 @@ open Quot Ideal Submodule Finsupp AdicCompletion SModEq Function Module
 
 variable {S F M : Type*} [CommRing S] [AddCommGroup F] [Module S F] [AddCommGroup M] [Module S M]
   {C : Type*} [AddCommGroup C] [Module S C] (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S] M)
-instance [IsPrecomplete I S] [Module.Finite S M] : IsPrecomplete I M := by
-  -- `M → Ŝ ⊗ M` is onto since `S → Ŝ` is, and `Ŝ ⊗ M` maps onto the completion of the finite `M`.
-  refine of_surjective_iff.mp fun x ↦ ?_
-  simpa using (ofTensorProduct_surjective_of_finite I M).comp
-    (TensorProduct.mk_surjective S M _ (of_surjective I S)) x
+instance [IsPrecomplete I S] [Module.Finite S M] : IsPrecomplete I M := IsPrecomplete.of_finite I M
 
 /-- A module that embeds linearly in a product of copies of an `I`-adically separated module is
 `I`-adically separated. -/

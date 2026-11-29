@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.LocalRing.ResidueField.RootCount
 public import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
@@ -18,7 +19,6 @@ and w in R with w² = p. The indices s ∈ ℤ/N are called letters and are alte
 This file shows which monomials can carry the least w-adic order plus weight among all translates
 of a polynomial.
 
-* `New.stepanov_count`: Stepanov's count of zeros at the residue classes of a local ring.
 * `New.IsRealFiltration`, `New.adicFiltration`, `New.gaussFiltration`: multiplicative filtrations
   indexed by ℝ, the w-adic one, and the Gauss filtration on polynomials with weighted variables.
 * `New.FrobeniusCycle.RootAt`: a root and a letter, with the variables X_s, Y_s, the substitution
@@ -65,35 +65,6 @@ G-zips, 2021; Bombieri, Counting points on curves over finite fields, Sém. Bour
 
 namespace New
 
-open Polynomial IsLocalRing Function in
-/-- Stepanov's count. Let `W` be a local ring with `q` residue classes and `ι : W → R` a ring map.
-If a non-zero polynomial `Φ` over `R` is divisible by `(X - ι x) ^ E` for every `x` in `W` (that
-is, `X ^ E` divides `Φ(X + ι x)`), then `E * q ≤ deg Φ`. -/
-lemma stepanov_count {R W : Type} [CommRing R] [CommRing W] [IsLocalRing W] (ι : W →+* R)
-    {Φ : R[X]} (E : ℕ) (hΦ : Φ ≠ 0) (h_zero : ∀ x : W, X ^ E ∣ taylor (ι x) Φ) :
-    E * Nat.card (ResidueField W) ≤ Φ.natDegree := by
-  -- Lift the residue classes to points `a x` of `R` with unit differences. The coprime polynomials
-  -- `(X - a x) ^ E` all divide `Φ`, hence so does their product, monic of degree `E q`.
-  cases fintypeOrInfinite (ResidueField W) with
-  | inr _ => simp only [Nat.card_eq_zero_of_infinite (α := ResidueField W), mul_zero,
-      zero_le]
-  | inl _ =>
-  have : Nontrivial R := Nontrivial.of_polynomial_ne hΦ
-  let a (x : ResidueField W) : R := ι (surjInv residue_surjective x)
-  have h_unit (x y : ResidueField W) (hxy : x ≠ y) : IsUnit (a x - a y) := by
-    rw [← map_sub]
-    exact .map ι (by simpa only [← residue_ne_zero_iff_isUnit, map_sub, surjInv_eq, ne_eq,
-      sub_eq_zero] using hxy)
-  have h_dvd : ∏ x : ResidueField W, (X - C (a x)) ^ E ∣ Φ := Fintype.prod_dvd_of_coprime
-    (fun x y hxy ↦ (isCoprime_X_sub_C_of_isUnit_sub (h_unit x y hxy)).pow)
-    fun x ↦ X_sub_C_pow_dvd_iff.2 (h_zero _)
-  have h_monic : (∏ x : ResidueField W, (X - C (a x))).Monic := monic_prod_X_sub_C a _
-  by_contra! h_lt
-  exact (h_monic.pow E).not_dvd_of_natDegree_lt hΦ
-    (by simpa only [h_monic.natDegree_pow, natDegree_finsetProd_X_sub_C_eq_card,
-      Finset.card_univ, Nat.card_eq_fintype_card] using h_lt)
-    (by rwa [← Finset.prod_pow])
-
 /-! ### Filtrations and Gauss weights -/
 
 /-- A decreasing multiplicative filtration of a commutative ring by additive subgroups F_t, t
@@ -117,6 +88,7 @@ power `max(⌈t⌉, 0)`. -/
   zero_mem' := by simp only [Set.mem_ofPred_eq, dvd_zero]
   neg_mem' := by simp only [Set.mem_ofPred_eq, dvd_neg, imp_self, implies_true]
 
+/-- Membership in the adic filtration: `x ∈ adicFiltration w t` if and only if `w ^ ⌈t⌉₊ ∣ x`. -/
 lemma mem_adicFiltration_iff {w : R} {t : ℝ} {x : R} : x ∈ adicFiltration w t ↔ w ^ ⌈t⌉₊ ∣ x :=
   Iff.rfl
 
@@ -146,6 +118,7 @@ def gaussFiltration (F : ℝ → AddSubgroup R) (c : σ → ℝ) (t : ℝ) :
 
 variable {F : ℝ → AddSubgroup R} {c : σ → ℝ} {w : R} {t : ℝ}
 
+/-- Membership criterion for the Gauss filtration on multivariate polynomials. -/
 lemma mem_gaussFiltration_iff {f : MvPolynomial σ R} :
     f ∈ gaussFiltration F c t ↔ ∀ α : σ →₀ ℕ, f.coeff α ∈ F (t - weight c α) := Iff.rfl
 
@@ -324,11 +297,7 @@ lemma cast_card_pos [NeZero N] : (0 : ℝ) < D.card :=
 @[simp] lemma varX_ne_varY (s t : ZMod N) : D.varX s ≠ D.varY t := by
   intro h
   obtain rfl : s = t := congrArg Prod.snd h
-  have h1 := congrArg Prod.fst h
-  simp only [varX, varY, rootVar] at h1
-  split_ifs at h1
-  · exact D.ne h1
-  · exact D.ne h1.symm
+  by_cases hs : T.isEven s <;> simp [varX, varY, rootVar, hs, D.ne, D.ne.symm] at h
 
 @[simp] lemma varY_ne_varX (s t : ZMod N) : D.varY s ≠ D.varX t := (D.varX_ne_varY t s).symm
 
@@ -337,36 +306,34 @@ lemma cast_card_pos [NeZero N] : (0 : ℝ) < D.card :=
 
 @[simp] lemma swapVar_snd : (D.swapVar z).2 = z.2 := rfl
 
+/-- Swapping the two root variables is an involution. -/
+@[simp] lemma swapVar_swapVar : D.swapVar (D.swapVar z) = z :=
+  Prod.ext (Equiv.swap_apply_self ..) rfl
+
 @[simp] lemma swapVar_varX : D.swapVar (D.varX s) = D.varY s := by
-  simp only [swapVar, varX, varY, rootVar]
-  split_ifs
-  · exact Prod.ext (Equiv.swap_apply_left _ _) rfl
-  · exact Prod.ext (Equiv.swap_apply_right _ _) rfl
+  by_cases hs : T.isEven s <;> simp [swapVar, varX, varY, rootVar, hs]
 
 @[simp] lemma swapVar_varY : D.swapVar (D.varY s) = D.varX s := by
-  simp only [swapVar, varX, varY, rootVar]
-  split_ifs
-  · exact Prod.ext (Equiv.swap_apply_right _ _) rfl
-  · exact Prod.ext (Equiv.swap_apply_left _ _) rfl
+  rw [← D.swapVar_varX (s := s), swapVar_swapVar]
 
 /-- Every variable is `Y_i`, `X_i`, some `Y_s` or `X_s` with `s ≠ i`, or lies off the root. -/
 lemma var_cases (z : Fin k × ZMod N) : z = D.varY D.letter ∨ z = D.varX D.letter ∨
     (∃ s : ZMod N, s ≠ D.letter ∧ (z = D.varY s ∨ z = D.varX s)) ∨ D.IsFixed z := by
   by_cases hz : D.IsFixed z
   · exact .inr (.inr (.inr hz))
-  · have h_fst : z.1 = D.fst ∨ z.1 = D.snd := by
-      by_contra h
-      exact hz ⟨fun h1 ↦ h (.inl h1), fun h2 ↦ h (.inr h2)⟩
-    have h_letter : z = D.varY z.2 ∨ z = D.varX z.2 := by
-      simp only [varX, varY, rootVar, Prod.ext_iff, and_true]
-      split_ifs
-      · exact h_fst.symm
-      · exact h_fst
-    by_cases hs : z.2 = D.letter
-    · rcases h_letter with h | h
-      · exact .inl (by rwa [← hs])
-      · exact .inr (.inl (by rwa [← hs]))
-    · exact .inr (.inr (.inl ⟨z.2, hs, h_letter⟩))
+  have h_fst : z.1 = D.fst ∨ z.1 = D.snd := by
+    by_contra h
+    exact hz ⟨fun h1 ↦ h (.inl h1), fun h2 ↦ h (.inr h2)⟩
+  have h_letter : z = D.varY z.2 ∨ z = D.varX z.2 := by
+    -- The parity of this letter determines which of the two root coordinates is `varX`.
+    simp only [varX, varY, rootVar, Prod.ext_iff, and_true]
+    split_ifs
+    · exact h_fst.symm
+    · exact h_fst
+  by_cases hs : z.2 = D.letter
+  · rw [hs] at h_letter
+    tauto
+  · exact .inr (.inr (.inl ⟨z.2, hs, h_letter⟩))
 
 @[simp] lemma sign_varX : D.sign (D.varX s) = 0 := by
   simp only [sign, varX_snd, varX_ne_varY, ↓reduceIte]
@@ -415,16 +382,17 @@ namespace IsFixed
 
 variable {D}
 
-lemma ne_varX (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varX s := by
-  intro h; have h1 := congrArg Prod.fst h
-  simp only [varX, rootVar] at h1; split_ifs at h1; exact hz.1 h1; exact hz.2 h1
-
-lemma ne_varY (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varY s := by
-  intro h; have h1 := congrArg Prod.fst h
-  simp only [varY, rootVar] at h1; split_ifs at h1; exact hz.2 h1; exact hz.1 h1
-
 lemma swapVar_eq (hz : D.IsFixed z) : D.swapVar z = z := by
   rw [swapVar, Equiv.swap_apply_of_ne_of_ne hz.1 hz.2]
+
+lemma ne_varX (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varX s := by
+  rintro rfl
+  exact D.varY_ne_varX s s (D.swapVar_varX.symm.trans hz.swapVar_eq)
+
+lemma ne_varY (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varY s := by
+  intro h
+  apply hz.ne_varX s
+  simpa only [hz.swapVar_eq, swapVar_varY] using congrArg D.swapVar h
 
 lemma merge_eq (hz : D.IsFixed z) : D.merge z = z := ite_eq_right (hz.ne_varY D.letter)
 
@@ -473,17 +441,7 @@ lemma defectWeight_eq [NeZero N] {T : FrobeniusCycle N W R} (D : T.RootAt k) (z 
     if z = D.varX z.2 then (T.P : ℝ) ^ (z.2 - D.letter).val else 0) / (D.card - 1) = _
   rw [one_add_val_sub_one_sub, zeroOrder, poleOrder]
   congr 1
-  split_ifs
-  · simp only [cast_pow, card, frobPower, cast_mul, ne_eq, pow_eq_zero_iff', cast_eq_zero,
-      T.prime.ne_zero, false_and, not_false_eq_true, mul_div_cancel_left₀]
-  · simp only [cast_pow, sub_zero, card, cast_zero, zero_div]
-  · simp only [cast_pow, sub_self, frobPower, card, cast_mul, ne_eq, pow_eq_zero_iff',
-      cast_eq_zero, T.prime.ne_zero, false_and, not_false_eq_true, mul_div_cancel_left₀]
-  · simp only [cast_pow, sub_zero, frobPower, cast_zero, zero_div]
-  · simp only [cast_pow, zero_sub, cast_zero, card, frobPower, cast_mul, ne_eq,
-      pow_eq_zero_iff', cast_eq_zero, T.prime.ne_zero, false_and, not_false_eq_true,
-      mul_div_cancel_left₀]
-  · simp only [sub_self, cast_zero, card, cast_pow, zero_div]
+  split_ifs <;> simp [card, frobPower, T.prime.ne_zero]
 
 /-- The matrix `!![0, 1; -1, x]` in the rows and columns `a`, `a'`, with `x = -r` if `i` is even and
 `x = r` otherwise, written as a transposition times a transvection times the diagonal matrix with
@@ -573,25 +531,9 @@ lemma polyAction_swapTransvection_X [NeZero N] {T : FrobeniusCycle N W R} (D : T
   -- Off the diagonal, the column of `z` has only the entry `D.sign z * r`, in the row of `X_s`.
   have h_entry (b : Fin k) : M b z.1 =
       (if b = z.1 then 1 else 0) + if (b, z.2) = D.varX z.2 then D.sign z * r else 0 := by
-    cases h_letter : T.isEven D.letter <;> cases h_z : T.isEven z.2
-    · simp only [h_z, Bool.false_eq_true, ↓reduceIte, transvection, Matrix.single, eq_comm,
-        hx, h_letter, transpose_add, transpose_one, transpose_of, Matrix.add_apply,
-        Matrix.one_apply, of_apply, Function.swap, and_comm, varX, rootVar, Prod.ext_iff,
-        true_and, sign, varY, Int.reduceNeg, Int.cast_ite, Int.cast_neg, Int.cast_one,
-        Int.cast_zero, ite_mul, neg_mul, one_mul, zero_mul, ← ite_and, M]
-    · simp only [h_z, ↓reduceIte, transvection, Matrix.single, eq_comm, hx, h_letter,
-        Bool.false_eq_true, Matrix.add_apply, Matrix.one_apply, of_apply, varX, rootVar,
-        Prod.ext_iff, and_comm, true_and, sign, varY, Int.cast_ite, Int.cast_one,
-        Int.cast_zero, ite_mul, one_mul, zero_mul, ← ite_and, M]
-    · simp only [h_z, Bool.false_eq_true, ↓reduceIte, transvection, Matrix.single, eq_comm,
-        hx, h_letter, neg_neg, transpose_add, transpose_one, transpose_of, Matrix.add_apply,
-        Matrix.one_apply, of_apply, Function.swap, and_comm, varX, rootVar, Prod.ext_iff,
-        true_and, sign, varY, Int.cast_ite, Int.cast_one, Int.cast_zero, ite_mul, one_mul,
-        zero_mul, ← ite_and, M]
-    · simp only [h_z, ↓reduceIte, transvection, Matrix.single, eq_comm, hx, h_letter,
-        Matrix.add_apply, Matrix.one_apply, of_apply, varX, rootVar, Prod.ext_iff, and_comm,
-        true_and, sign, varY, Int.reduceNeg, Int.cast_ite, Int.cast_neg, Int.cast_one,
-        Int.cast_zero, ite_mul, neg_mul, one_mul, zero_mul, ← ite_and, M]
+    cases h_letter : T.isEven D.letter <;> cases h_z : T.isEven z.2 <;>
+      simp [M, transvection, Matrix.single, Matrix.one_apply, hx, h_letter, h_z, varX, varY,
+        rootVar, sign, Function.swap, Prod.ext_iff, eq_comm, and_comm, ← ite_and, ite_mul]
   rw [swapTransvection, map_mul, AlgHom.mul_apply, h_diag, map_zsmul, h_column,
     ← swapVar_varX, swapVar, swapVar]
   simp only [h_entry, Prod.ext_iff, varX_snd, and_true, map_add, apply_ite (T.embedding _),
@@ -801,58 +743,21 @@ lemma shiftCoeff_aeval_swapTransvection_X [NeZero N]
   congr 1
   rcases D.var_cases z with rfl | rfl | ⟨s, hs, rfl | rfl⟩ | hz
   · -- `z = Y_i`
-    simp only [AlgEquiv.arrowCongr_symm, AlgEquiv.arrowCongr_apply, AlgEquiv.symm_symm,
-      monomial_eq, C_1, pow_zero, prod_single_index, one_mul, swapVar_varY,
-      sign_varY_letter, Int.reduceNeg, Int.cast_neg, Int.cast_one, varY_snd, neg_mul,
-      map_add, aeval_X, Pi.sub_apply, poleOrder_varX, card, frobPower_letter,
-      mul_one, merge_varX, crossSign_varX, ↓reduceIte, C_0, swapVar_varX, zeroOrder_varY,
-      zero_mul, sub_zero, map_neg, map_mul, algHom_C, MvPolynomial.algebraMap_apply,
-      MvPolynomial.algebraMap_eq, poleOrder_varY, merge_varY, crossSign_varY,
-      zeroOrder_varX, mapAlgHom_apply, map_pow, map_C, RingHom.coe_coe, AlgHom.coe_comp,
-      AlgEquiv.coe_toAlgHom, Function.comp_apply, MvPolynomial.uniqueAlgEquiv_apply,
-      eval₂_X, Polynomial.taylorAlgHom_apply, Polynomial.taylor_X,
-      MvPolynomial.uniqueAlgEquiv_symm_apply, PUnit.default_eq_unit,
-      Polynomial.eval₂_X, Polynomial.eval₂_C, map_X, abs_neg, abs_one, sub_self,
-      ZMod.val_zero, add_zero, ZMod.natCast_self, C_sub, pow_one, add_sub_cancel_left,
-      cast_zero, smul_zero]
+    simp [monomial_eq, card, ZMod.natCast_self,
+      MvPolynomial.uniqueAlgEquiv_apply, Polynomial.taylorAlgHom_apply,
+      MvPolynomial.uniqueAlgEquiv_symm_apply]
     ring
   · -- `z = X_i`
-    simp only [AlgEquiv.arrowCongr_symm, AlgEquiv.arrowCongr_apply, AlgEquiv.symm_symm,
-      monomial_eq, C_1, pow_zero, prod_single_index, one_mul, C_pow, C_mul, swapVar_varX,
-      sign_varX, Int.cast_zero, varX_snd, zero_mul, add_zero, aeval_X, Pi.sub_apply,
-      poleOrder_varY, merge_varY, ↓reduceIte, crossSign_varY, swapVar_varY,
-      zeroOrder_varX, mul_one, sub_zero, mapAlgHom_apply, map_X, sub_self, abs_zero,
-      map_zero, ZMod.val_zero, pow_one, add_sub_cancel_left, cast_zero, smul_zero]
+    simp [monomial_eq]
   · -- `z = Y_s` with `s ≠ i`, for both signs
     rcases D.sign_varY_eq_one_or_neg_one s with h_sign | h_sign <;>
-      simp only [AlgEquiv.arrowCongr_symm, AlgEquiv.arrowCongr_apply, AlgEquiv.symm_symm,
-        monomial_eq, C_1, pow_zero, prod_single_index, one_mul, swapVar_varY, h_sign, Int.cast_one,
-        varY_snd, map_add, aeval_X, Pi.sub_apply, poleOrder_varX, card, frobPower, merge_varX,
-        crossSign_varX, hs, ↓reduceIte, swapVar_varX, zeroOrder_varY, map_mul, algHom_C,
-        MvPolynomial.algebraMap_apply, MvPolynomial.algebraMap_eq, poleOrder_varY, merge_varY,
-        crossSign_varY, zeroOrder_varX, mul_one, mapAlgHom_apply, map_sub, map_pow, map_C,
-        RingHom.coe_coe, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, Function.comp_apply,
-        MvPolynomial.uniqueAlgEquiv_apply, eval₂_X, Polynomial.taylorAlgHom_apply,
-        Polynomial.taylor_X, MvPolynomial.uniqueAlgEquiv_symm_apply, PUnit.default_eq_unit,
-        Polynomial.eval₂_X, Polynomial.eval₂_C, map_X, abs_one, pow_add, cast_add,
-        ZMod.natCast_self, ZMod.natCast_val, dvd_refl, ZMod.cast_sub, ZMod.cast_id', id_eq,
-        zero_add, add_sub_cancel, one_smul, Int.reduceNeg, Int.cast_neg, neg_mul, sub_neg_eq_add,
-        map_neg, abs_neg, neg_smul] <;> ring
+      simp [h_sign, hs, monomial_eq, card, frobPower, pow_add, ZMod.natCast_self,
+        MvPolynomial.uniqueAlgEquiv_apply, Polynomial.taylorAlgHom_apply,
+        MvPolynomial.uniqueAlgEquiv_symm_apply] <;> ring
   · -- `z = X_s` with `s ≠ i`
-    simp only [AlgEquiv.arrowCongr_symm, AlgEquiv.arrowCongr_apply, AlgEquiv.symm_symm,
-      monomial_eq, C_1, pow_zero, prod_single_index, one_mul, C_pow, swapVar_varX,
-      sign_varX, Int.cast_zero, varX_snd, zero_mul, add_zero, aeval_X, Pi.sub_apply,
-      poleOrder_varY, merge_varY, hs, ↓reduceIte, crossSign_varY, map_intCast,
-      swapVar_varY, zeroOrder_varX, mul_one, mapAlgHom_apply, map_sub, map_X, map_mul,
-      sub_self, abs_zero, map_zero, cast_add, ZMod.natCast_val, dvd_refl, ZMod.cast_sub,
-      ZMod.cast_id', id_eq, add_sub_cancel, C_add, zero_smul]
+    simp [hs, monomial_eq, pow_add]
   · -- `z` lies off the root
-    simp only [AlgEquiv.arrowCongr_symm, AlgEquiv.arrowCongr_apply, AlgEquiv.symm_symm,
-      monomial_eq, C_1, pow_zero, prod_single_index, one_mul, C_pow, C_mul, hz.swapVar_eq,
-      hz.sign_eq_zero, Int.cast_zero, zero_mul, add_zero, aeval_X, Pi.sub_apply,
-      hz.poleOrder_eq_zero, hz.crossSign_eq_zero, sub_zero, mapAlgHom_apply, map_X,
-      sub_self, abs_zero, map_zero, cast_add, ZMod.natCast_val, dvd_refl, ZMod.cast_sub,
-      ZMod.cast_id', id_eq, add_sub_cancel, C_sub, C_add, zero_smul]
+    simp [hz.swapVar_eq, hz.sign_eq_zero, hz.poleOrder_eq_zero, hz.crossSign_eq_zero, monomial_eq]
 
 /-- In each letter `s`, `X_s = D.varX s` and `Y_s = D.varY s` are the variables with the two indices
 of the root, and `D.swapVar` swaps them and fixes the others. Let the weights `c` rise from `X_s` to
@@ -871,8 +776,7 @@ lemma HasBoundedIncrements.subst_swapVar_mem_iteratedGaussFiltration [NeZero N]
       T.iteratedGaussFiltration c (D.slope c) D.zeroOrder (c z) := by
   refine sub_mem (C_monomial_mul_X_mem_iteratedGaussFiltration fun _ ↦ ?_)
     (C_monomial_mul_X_mem_iteratedGaussFiltration
-      (by simp only [swapVar, ne_eq, Equiv.swap_apply_self, Prod.mk.eta, sub_add_cancel,
-        Std.le_refl, implies_true]))
+      (by simp only [swapVar_swapVar, ne_eq, sub_add_cancel, Std.le_refl, implies_true]))
   rcases D.var_cases z with rfl | rfl | ⟨s, hs, rfl | rfl⟩ | hz
   · simp only [swapVar_varY, merge_varX, zeroOrder_varX, cast_zero, zero_mul, sub_zero,
       poleOrder_varX, frobPower_letter, mul_one, card_mul_slope, add_sub_cancel, Std.le_refl]
@@ -1167,7 +1071,7 @@ lemma HasBoundedIncrements.weight_zeroOrder_mul_card_le [NeZero N]
   calc weight D.zeroOrder α * D.card
       = weight D.zeroOrder α * Nat.card (IsLocalRing.ResidueField W) := by
         rw [T.card_residueField, card]
-    _ ≤ Φ.natDegree := stepanov_count _ _ Φ_ne Φ_zero
+    _ ≤ Φ.natDegree := Polynomial.mul_natCard_residueField_le_natDegree Φ_ne Φ_zero
     _ ≤ weight D.poleOrder α := Φ_deg
 
 end FrobeniusCycle.RootAt

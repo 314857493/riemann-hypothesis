@@ -8,6 +8,7 @@ import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
 import Mathlib.Topology.Separation.Connected
+import TauCeti.Algebra.Module.ZLattice.Covolume
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.General.NumberTheory.EmbeddingsAndDifferent
 import Lib.Adelic.Adeles.StrongApproximation
@@ -86,36 +87,48 @@ namespace New
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Minkowski's bound. If the nonzero vectors of the lattice spanned by a basis `b` of a Euclidean
-space of dimension `m ≥ 1` have length at least `ρ > 0`, then its covolume `|det b|`, in the
-coordinates of an orthonormal basis `o`, is at least `(ρ / √m) ^ m`. -/
-lemma minkowski_pow_le_abs_det {ρ : ℝ} (hρ : 0 < ρ) {m : ℕ} (hm : 0 < m)
-    {o : OrthonormalBasis (Fin m) ℝ E} {b : Basis (Fin m) ℝ E}
-    (h_long : ∀ y ∈ span ℤ (Set.range b), y ≠ 0 → ρ ≤ ‖y‖) :
-    (ρ / √m) ^ m ≤ |det (of fun i : Fin m ↦ o.repr (b i))| := by
-  -- In the coordinates of `o`, the open cube of half-side `ρ / √m` (a ball for the sup norm) has no
-  -- nonzero lattice point.
-  let c : Basis (Fin m) ℝ (Fin m → ℝ) := b.map o.toBasis.equivFun
-  have sup_norm_ge (x : E) (hx : x ∈ span ℤ (Set.range b)) (hx_ne : x ≠ 0) :
-      ρ / √m ≤ ‖(o.repr x).ofLp‖ := by
-    grw [h_long x hx hx_ne, ← o.repr.norm_map, PiLp.norm_eq_of_L2, norm_le_pi_norm]
-    simp [field]
-  have no_point : ¬∃ x : (span ℤ (Set.range c)).toAddSubgroup,
-      x ≠ 0 ∧ (x : Fin m → ℝ) ∈ Metric.ball 0 (ρ / √m) := by
-    simpa [c, ← ZSpan.map] using fun x hx_ne hx ↦ sup_norm_ge x hx hx_ne
-  -- So by Minkowski's theorem its volume `(2 * ρ / √m) ^ m` is at most `2 ^ m` times the covolume.
-  have : Countable (span ℤ (Set.range c)).toAddSubgroup := countable_of_Lindelof_of_discrete
-  have vol_le : volume (Metric.ball (0 : Fin m → ℝ) (ρ / √m)) ≤
-      volume (ZSpan.fundamentalDomain c) * 2 ^ finrank ℝ (Fin m → ℝ) :=
-    not_lt.1 fun h_lt ↦ no_point <| exists_ne_zero_mem_lattice_of_measure_mul_two_pow_lt_measure
-      (ZSpan.isAddFundamentalDomain' c volume) (by simp) (convex_ball 0 _) h_lt
-  have vol_cube : volume (Metric.ball (0 : Fin m → ℝ) (ρ / √m)) =
-      ENNReal.ofReal ((ρ / √m) ^ m) * 2 ^ m := by
-    simp [Real.volume_pi_ball, hρ, hm, mul_pow, mul_comm]
-  have covolume : volume (ZSpan.fundamentalDomain c) =
-      ENNReal.ofReal |det (of fun i : Fin m ↦ o.repr (b i))| :=
-    ZSpan.volume_fundamentalDomain c
-  simpa [vol_cube, covolume, ENNReal.mul_le_mul_iff_left] using vol_le
+/-- Minkowski's bound. If the nonzero vectors of a lattice in a Euclidean space of
+dimension `m ≥ 1` have length at least `ρ > 0`, its covolume is at least `(ρ / √m) ^ m`. -/
+lemma minkowski_pow_le_covolume [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (Λ : Submodule ℤ E) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
+    {ρ : ℝ} (hρ : 0 < ρ) (hm : 0 < finrank ℝ E)
+    (h_long : ∀ y ∈ Λ, y ≠ 0 → ρ ≤ ‖y‖) :
+    (ρ / √(finrank ℝ E)) ^ finrank ℝ E ≤ ZLattice.covolume Λ := by
+  -- In orthonormal coordinates the open cube of half-side `ρ / √m` contains no nonzero point.
+  let m := finrank ℝ E
+  let o := stdOrthonormalBasis ℝ E
+  let B : Set (Fin m → ℝ) := Metric.ball 0 (ρ / √m)
+  let C : Set E := o.toBasis.equivFun ⁻¹' B
+  have h_symm (x : E) (hx : x ∈ C) : -x ∈ C := by
+    simpa [C, B] using hx
+  have h_conv : Convex ℝ C := (convex_ball 0 _).linear_preimage o.toBasis.equivFun.toLinearMap
+  have h_no_point (x : Λ) (hx : x ≠ 0) : (x : E) ∉ C := by
+    have h_bound : ρ / √m ≤ ‖(o.repr x).ofLp‖ := by
+      grw [h_long x x.property (by simpa using hx), ← o.repr.norm_map, PiLp.norm_eq_of_L2,
+        norm_le_pi_norm]
+      simp [m, field]
+    simpa [C, B, Metric.mem_ball, dist_zero_right] using not_lt.2 h_bound
+  let b := Free.chooseBasis ℤ Λ
+  let D := ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ Λ)
+  have hD : IsAddFundamentalDomain Λ.toAddSubgroup D volume :=
+    ZLattice.isAddFundamentalDomain b (volume : Measure E)
+  have : Countable Λ.toAddSubgroup := inferInstanceAs (Countable Λ)
+  -- Compare the volume of the cube to that of the fundamental domain.
+  have h_vol : volume C ≤ volume D * 2 ^ m := not_lt.1 fun h ↦ by
+    obtain ⟨x, hx, hxC⟩ := exists_ne_zero_mem_lattice_of_measure_mul_two_pow_lt_measure
+      (L := Λ.toAddSubgroup) hD h_symm h_conv h
+    exact h_no_point x hx hxC
+  have hC : volume C = ENNReal.ofReal ((ρ / √m) ^ m) * 2 ^ m := by
+    have h_pres := (PiLp.volume_preserving_ofLp (Fin m)).comp o.measurePreserving_repr
+    change volume ((WithLp.ofLp ∘ o.repr) ⁻¹' B) = _
+    rw [h_pres.measure_preimage (Metric.isOpen_ball.measurableSet.nullMeasurableSet)]
+    change volume (Metric.ball (0 : Fin m → ℝ) (ρ / √m)) = _
+    simp [Real.volume_pi_ball, m, hρ, hm, mul_pow, mul_comm]
+  have h_covol : ENNReal.ofReal (ZLattice.covolume Λ) = volume D := by
+    rw [ZLattice.covolume_eq_measure_fundamentalDomain Λ volume hD, measureReal_def,
+      ENNReal.ofReal_toReal (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne]
+  rw [hC, ← h_covol, ENNReal.mul_le_mul_iff_left (by positivity) (by finiteness)] at h_vol
+  exact (ENNReal.ofReal_le_ofReal_iff (ZLattice.covolume_nonneg Λ)).1 h_vol
 
 /-- A subgroup `Λ` of a Euclidean space spans the space if the nonzero vectors of its dual (the `y`
 with `⟪y, x⟫ ∈ ℤ` for all `x ∈ Λ`) have length at least `ρ > 0`. -/
@@ -142,30 +155,18 @@ lemma weak_transference (Λ : Submodule ℤ E) [Module.Finite ℝ E] {ρ : ℝ} 
   have h_pos : 0 < 2 * finrank ℝ E / ρ := by positivity
   have : DiscreteTopology Λ := .of_forall_le_norm h_pos fun u hu ↦ h_long u u.2 (by simpa using hu)
   have : IsZLattice ℝ Λ := ⟨span_eq_top_of_le_norm_dual Λ hρ h_dual⟩
-  obtain ⟨b, rfl⟩ : ∃ b : Basis (Fin (finrank ℝ E)) ℝ E, span ℤ (Set.range b) = Λ :=
-    ⟨_, (finBasisOfFinrankEq ℤ Λ (ZLattice.rank ℝ Λ)).ofZLatticeBasis_span ℝ⟩
-  have h_nondeg : LinearMap.BilinForm.Nondegenerate (innerₗ E) := by
-    simp +contextual [nondegenerate_iff', isSymm_inner]
-  -- The dual basis `b'` spans the dual lattice.
-  let b' : Basis (Fin (finrank ℝ E)) ℝ E := dualBasis (innerₗ E) h_nondeg b
-  rw [dualSubmodule_span_of_basis _ h_nondeg] at h_dual
-  -- The covolumes of the lattice and of its dual have product 1, while the product of the two
-  -- lower bounds `minkowski_pow_le_abs_det` is `2 ^ m`, `m` the dimension.
-  let o : OrthonormalBasis (Fin (finrank ℝ E)) ℝ E := stdOrthonormalBasis ℝ E
-  let A : Matrix _ _ ℝ := of fun i j ↦ o.repr (b i) j
-  let A' : Matrix _ _ ℝ := of fun i j ↦ o.repr (b' i) j
-  have h_inverse : A * A'ᵀ = 1 := by
-    ext i j
-    calc (A * A'ᵀ) i j = innerₗ E (b' j) (b i) := by
-          simp [A, A', Matrix.mul_apply, ← o.repr.inner_map_map (b' j), PiLp.inner_apply,
-            -LinearIsometryEquiv.inner_map_map]
-      _ = (1 : Matrix _ _ ℝ) i j := by rw [apply_dualBasis_left h_nondeg b j i, Matrix.one_apply]
-  have det_mul_det : |det A'| * |det A| = 1 := by
-    rw [← det_transpose, ← abs_mul, mul_comm, ← det_mul, h_inverse, det_one, abs_one]
+  borelize E
+  -- The covolumes of the lattice and its dual are reciprocal.
+  have h_dual' : ∀ y ∈ ZLattice.dual Λ, y ≠ 0 → ρ ≤ ‖y‖ := by
+    simpa only [ZLattice.dual_def] using h_dual
+  have h_mul : ZLattice.covolume (ZLattice.dual Λ) * ZLattice.covolume Λ = 1 := by
+    rw [ZLattice.covolume_dual, inv_mul_cancel₀ (ZLattice.covolume_ne_zero Λ volume)]
   have two_pow_le : (ρ / √(finrank ℝ E) * (2 * finrank ℝ E / ρ / √(finrank ℝ E))) ^ finrank ℝ E
       ≤ 1 := by
-    grw [mul_pow, minkowski_pow_le_abs_det hρ hm (o := o) (b := b') h_dual,
-      minkowski_pow_le_abs_det h_pos hm (o := o) h_long, det_mul_det]
+    rw [mul_pow, ← h_mul]
+    exact mul_le_mul (minkowski_pow_le_covolume (ZLattice.dual Λ) hρ hm h_dual')
+      (minkowski_pow_le_covolume Λ h_pos hm h_long)
+      (by positivity) (ZLattice.covolume_nonneg (ZLattice.dual Λ) volume)
   have h_two : ρ / √(finrank ℝ E) * (2 * finrank ℝ E / ρ / √(finrank ℝ E)) = 2 := by simp [field]
   rw [h_two] at two_pow_le
   exact two_pow_le.not_gt (one_lt_pow₀ one_lt_two hm.ne')
@@ -430,10 +431,12 @@ lemma le_firstMinimum_iff {l : ℝ} :
   rw [firstMinimum, le_csInf_iff h_bdd (Set.insert_nonempty _ _)]
   simp only [Set.forall_mem_insert, Set.forall_mem_image, Set.mem_ofPred_eq, and_imp]
 
+/-- For nonzero `y` in `V.baseLattice`, `V.firstMinimum ≤ ‖V.archCoords y‖`. -/
 lemma firstMinimum_le {y : n → E} (hy : y ∈ V.baseLattice) (hy_ne : y ≠ 0) :
     V.firstMinimum ≤ ‖V.archCoords y‖ :=
   (le_firstMinimum_iff.mp le_rfl).2 y hy hy_ne
 
+/-- `V.firstMinimum` is at most `1`. -/
 @[simp]
 lemma firstMinimum_le_one : V.firstMinimum ≤ 1 := (le_firstMinimum_iff.mp le_rfl).1
 
@@ -630,6 +633,12 @@ space `V.move g`, with point `xg`, has `firstMinimum` equal to `1`. Here `firstM
 lemma firstMinimum_move_eq_one (h_definite : ∀ i j : n, s i = s j) (g : G E s) :
     (V.move g).firstMinimum = 1 :=
   le_antisymm firstMinimum_le_one (one_le_firstMinimum h_definite)
+
+variable (V) in
+/-- The height of every adelic point of a definite hermitian space is one. -/
+lemma height_eq_one_of_definite (h_definite : ∀ i j : n, s i = s j) (g : G E s) :
+    V.height g = 1 := by
+  rw [height, firstMinimum_move_eq_one h_definite, inv_one]
 
 variable (V) in
 /-- The lattice of `V` is discrete: only finitely many of its vectors have length at most `r`. -/
@@ -939,30 +948,48 @@ section FirstMinimumSum
 
 open Function New Space EuclideanSpace
 
-/-- The shortest vector length, cut off at 1 (`New.Space.firstMinimum`), of the lattice of V ⊕ W
-(`New.Space.sum`) moved by the block sum `G.sum (g, h)` is at least the minimum of those of V moved
-by g and W moved by h. -/
-lemma New.Rows.inf_le_firstMinimum_sum {E n n' : Type*} [Field E] [CMType E] [Fintype n]
+/-- The first minimum, cut off at 1, of an orthogonal sum is the smaller first minimum of its
+two summands. A nonzero lattice vector in either summand can be padded with zeros without
+changing its length. -/
+lemma New.Rows.firstMinimum_sum {E n n' : Type*} [Field E] [CMType E] [Fintype n]
     [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ} {g : G E s}
     {h : G E s'} {V : Space E n s} {W : Space E n' s'} :
-    (V.move g).firstMinimum ⊓ (W.move h).firstMinimum ≤
-      ((V.sum W).move (G.sum (g, h))).firstMinimum := by
-  refine le_firstMinimum_iff.2 ⟨by simp [firstMinimum_le_one], fun y hy hy₀ ↦ ?_⟩
-  -- both components of `y` are lattice vectors, and their squared lengths add up
-  obtain ⟨h_inl, h_inr⟩ :
-      y ∘ .inl ∈ (V.move g).baseLattice ∧ y ∘ .inr ∈ (W.move h).baseLattice := by
-    simpa [baseLattice, ↓vecAtPoint_move, vecAtPoint, sum, comp_def, ← map_inv,
-      Matrix.fromBlocks_mulVec] using hy
-  have h_sq : ‖((V.sum W).move (.sum (g, h))).archCoords y‖ ^ 2 =
-      ‖(V.move g).archCoords (y ∘ .inl)‖ ^ 2 + ‖(W.move h).archCoords (y ∘ .inr)‖ ^ 2 := by
+    ((V.sum W).move (G.sum (g, h))).firstMinimum =
+      (V.move g).firstMinimum ⊓ (W.move h).firstMinimum := by
+  have h_lattice (y : n ⊕ n' → E) :
+      y ∈ ((V.sum W).move (G.sum (g, h))).baseLattice ↔
+        y ∘ .inl ∈ (V.move g).baseLattice ∧ y ∘ .inr ∈ (W.move h).baseLattice := by
+    simp [baseLattice, ↓vecAtPoint_move, vecAtPoint, sum, comp_def, ← map_inv,
+      Matrix.fromBlocks_mulVec]
+  have h_sq (y : n ⊕ n' → E) :
+      ‖((V.sum W).move (.sum (g, h))).archCoords y‖ ^ 2 =
+        ‖(V.move g).archCoords (y ∘ .inl)‖ ^ 2 + ‖(W.move h).archCoords (y ∘ .inr)‖ ^ 2 := by
     simp [norm_sq_eq, archCoords, ↓vecAtPoint_move, vecAtPoint, sum, comp_def, ← map_inv,
       Fintype.sum_prod_type, Matrix.fromBlocks_mulVec, Finset.sum_add_distrib]
-  -- one of the components is nonzero, and it is not longer than `y`
-  obtain h_left | h_right := Sum.exists.1 (ne_iff.1 hy₀)
-  · exact inf_le_left.trans <| (firstMinimum_le h_inl (ne_iff.2 h_left)).trans <|
-      le_of_sq_le_sq (by simp [h_sq]) (norm_nonneg _)
-  · exact inf_le_right.trans <| (firstMinimum_le h_inr (ne_iff.2 h_right)).trans <|
-      le_of_sq_le_sq (by simp [h_sq]) (norm_nonneg _)
+  apply le_antisymm
+  · apply le_inf
+    · refine le_firstMinimum_iff.2 ⟨firstMinimum_le_one, fun y hy hy₀ ↦ ?_⟩
+      let y' : n ⊕ n' → E := Sum.elim y 0
+      have h_ne : y' ≠ 0 := fun h_eq ↦ hy₀ (congrArg (fun f ↦ f ∘ Sum.inl) h_eq)
+      refine (firstMinimum_le ((h_lattice y').2 ⟨hy, zero_mem _⟩) h_ne).trans ?_
+      refine le_of_sq_le_sq ?_ (norm_nonneg _)
+      rw [h_sq]
+      simp [show y' ∘ Sum.inr = 0 from rfl, show y' ∘ Sum.inl = y from rfl]
+    · refine le_firstMinimum_iff.2 ⟨firstMinimum_le_one, fun y hy hy₀ ↦ ?_⟩
+      let y' : n ⊕ n' → E := Sum.elim 0 y
+      have h_ne : y' ≠ 0 := fun h_eq ↦ hy₀ (congrArg (fun f ↦ f ∘ Sum.inr) h_eq)
+      refine (firstMinimum_le ((h_lattice y').2 ⟨zero_mem _, hy⟩) h_ne).trans ?_
+      refine le_of_sq_le_sq ?_ (norm_nonneg _)
+      rw [h_sq]
+      simp [show y' ∘ Sum.inl = 0 from rfl, show y' ∘ Sum.inr = y from rfl]
+  · refine le_firstMinimum_iff.2 ⟨by simp [firstMinimum_le_one], fun y hy hy₀ ↦ ?_⟩
+    obtain ⟨h_inl, h_inr⟩ := (h_lattice y).1 hy
+    -- One of the components is nonzero, and it is no longer than the original vector.
+    obtain h_left | h_right := Sum.exists.1 (ne_iff.1 hy₀)
+    · exact inf_le_left.trans <| (firstMinimum_le h_inl (ne_iff.2 h_left)).trans <|
+        le_of_sq_le_sq (by simp [h_sq]) (norm_nonneg _)
+    · exact inf_le_right.trans <| (firstMinimum_le h_inr (ne_iff.2 h_right)).trans <|
+        le_of_sq_le_sq (by simp [h_sq]) (norm_nonneg _)
 
 end FirstMinimumSum
 

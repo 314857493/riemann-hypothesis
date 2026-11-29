@@ -199,10 +199,9 @@ lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomia
       finsum_eq_sum_of_fintype, mulMoebius, finrank_pi_fintype]
   -- The new factor `S` has a root `x ^ |k| ^ e`, and its degree is `[k'(x) : k']`.
   have hzP : Polynomial.aeval z P = 0 := by simpa [hzS] using map_dvd (aeval z) h_dvd
-  have h_dvd_iff (d : ℕ) : S.natDegree ∣ d ↔ finrank k' k'⟮x⟯ ∣ d := by
-    rw [adjoin.finrank hx_int, natDegree_dvd_iff_of_common_root k' hP hS hzS hzP,
-      natDegree_dvd_iff_of_common_root k' hP (irreducible hx_int) (minpoly.aeval k' x) hx]
-  have degree_eq : S.natDegree = finrank k' k'⟮x⟯ := Nat.dvd_right_iff_eq.mp h_dvd_iff
+  have degree_eq : S.natDegree = finrank k' k'⟮x⟯ := by
+    rw [adjoin.finrank hx_int, natDegree_eq_div_gcd_of_common_root k' hP hS hzP hzS,
+      natDegree_eq_div_gcd_of_common_root k' hP (irreducible hx_int) hx (minpoly.aeval k' x)]
   obtain ⟨e, he, rfl⟩ : ∃ e < P.natDegree, x ^ Nat.card k ^ e = z :=
     exists_pow_card_pow_eq_of_root hP hx hzP
   -- the statement for `c`, by induction
@@ -253,13 +252,17 @@ lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomia
   · rw [pow_add, map_mul, labelChar_eq_greenTau T hS hS_monic,
       rankInner_mul_eq_rankInner_skew greenTau_eq_zero_of_dim_ne, degree_eq, h_skew, mul_assoc,
       h_avg]
-  -- Both sides are double sums, over `z` and over the other coordinates `u`; compare the terms.
-  rw [finMean_equiv (consEquiv _) fun _ ↦ rfl]
-  simp only [finMean_prod]
-  simp only [finMean, card_eq_fintype_card, coe_val, finsum_eq_sum_of_fintype, sum_div, mul_sum,
-    sum_comm (α := _ˣ), Fintype.card_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    cast_pow, consEquiv_apply, prod_univ_succ, cons_zero, cons_succ, B']
-  congr! 2 with z _ u
+  -- Compare the two double means over `z` and `u` term by term.
+  have mean_comm (F : (Fin b → k'⟮x⟯ˣ) → k'⟮x⟯ˣ → ℂ) :
+      (finMean fun u ↦ finMean (F u)) = finMean fun z ↦ finMean fun u ↦ F u z := by
+    rw [← finMean_prod (fun p : (Fin b → k'⟮x⟯ˣ) × k'⟮x⟯ˣ ↦ F p.1 p.2),
+      ← finMean_prod (fun p : k'⟮x⟯ˣ × (Fin b → k'⟮x⟯ˣ) ↦ F p.2 p.1)]
+    exact finMean_equiv (Equiv.prodComm _ _) fun _ ↦ rfl
+  rw [finMean_equiv (consEquiv _) (fun _ ↦ rfl), finMean_prod]
+  simp only [B', ← finMean_const_mul]
+  refine (mean_comm _).trans ?_
+  congr! 4 with z u
+  simp only [consEquiv_apply, prod_univ_succ, cons_zero, cons_succ]
   rw [block z u]
   -- The sign in `B'` cancels the one split off by `pow_add`.
   simp [θ, field, ← pow_mul]
@@ -558,8 +561,8 @@ private lemma rankInner_greenCuspidal_mulMoebius_brauerLift {P : k[X]} {m : ℕ}
   -- multiplying with `constOne`, and use that `Ξ_P` has norm `1`.
   calc rankInner m (greenCuspidal k θ).mulMoebius (brauerLift k θ)
     _ = (-1) ^ m * rankInner m (labelChar T P) (brauerLift k θ).mulMoebius := by
-      simp [h_labelChar_eq, rankInner, rankPart, ← finMean_const_mul, ← mul_assoc, ← mul_pow,
-        mul_right_comm _ (moebius _)]
+      rw [rankInner_mulMoebius_left]
+      simp [h_labelChar_eq, rankInner, rankPart, ← finMean_const_mul, ← mul_assoc, ← mul_pow]
     _ = (-1) ^ m * rankInner m (labelChar T P) (greenCuspidal k θ) := by
       rw [greenCuspidal, rankInner_labelChar_mul_constOne T hL h_not_root_one]
     _ = rankInner m (labelChar T P) ((-1 : ℂ) ^ m • rankPart m (greenCuspidal k θ)) := by
@@ -577,6 +580,7 @@ private lemma rankInner_neg_one_pow_smul_mulMoebius_labelChar {c : k'[X]} {m : �
       rankInner m (labelChar T c) ((-1 : ℂ) ^ m • rankPart m (B.mulMoebius * constOne)) :=
   calc rankInner m ((-1 : ℂ) ^ m • (labelChar T c).mulMoebius) B
     _ = (-1) ^ m * rankInner m (labelChar T c) B.mulMoebius := by
+      rw [← rankInner_mulMoebius_left]
       simp [rankInner, ← finMean_const_mul, mul_comm, mul_left_comm]
     _ = (-1) ^ m * rankInner m (labelChar T c) (B.mulMoebius * constOne) := by
       rw [rankInner_labelChar_mul_constOne T hc hc_one]

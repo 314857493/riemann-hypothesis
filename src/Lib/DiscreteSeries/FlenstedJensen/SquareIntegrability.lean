@@ -672,10 +672,11 @@ theorem rightRegularL2_toL2_eq_smear (hg : l.HasLargeGap A) {y : l.DsModule} {α
         ∫ u : USign ε, α.val.val u⁻¹ * l.dsCoeff (x * g * u :) =
       ∫ u : USign ε, α.val.val u⁻¹ *
         ∫ x : USign ε, conj (toSimpleFunc w x) * l.dsCoeff (x * g * u :) := by
-    simpa using (integral_conv (· * g) (hw.inner_const 1) (integrable_bump_inv_smul 1 α)
+    simpa using (integral_conv (· * g) (hw.inner_const 1) (integrable_bump_inv_smul (E := ℂ) 1 α)
       (.of_continuous ⟨1, norm_dsCoeff_le_one hg⟩)).1
   rw [hg.inner_smear_rightRegularL2_toL2_dsGenerator, ← toLp_toSimpleFunc w]
-  simpa [toL2, inner_toLp_rightRegularL2_toLp, -map_mul, ← hα, mul_left_comm, mul_comm,
+  simpa [toL2, inner_toLp_rightRegularL2_toLp, -map_mul, ← hα,
+    mul_left_comm (α.val.val _) (↑√l.formalDegree), mul_comm (conj (toSimpleFunc w _)),
     inner_smul_right_eq_smul, mul_assoc, integral_const_mul, ne_of_gt] using h_swap
 
 /-- The action `dsAction` of `gl n` on `U(𝔤) c_λ` is the derivative, along `toL2`, of right

@@ -105,6 +105,8 @@ def mainPairPoint : ℕ := 7 * (D.m / 2) + D.k / 2
 lemma k_add_six_le_t : D.k + 6 ≤ D.t :=
   (Nat.add_le_add_right D.k_le_r 6).trans D.r_add_six_le_t
 
+/-- For any sign `s : ℤˣ`, `D.signPoint s` lies in the closed interval from `1`
+to `D.t`. -/
 lemma signPoint_mem_Icc (s : ℤˣ) : D.signPoint s ∈ Set.Icc 1 D.t := by
   grind [signPoint, D.ten_thousand_le_m, D.hundred_mul_m_le_k, D.k_add_six_le_t]
 
@@ -137,6 +139,8 @@ lemma exponent_add_mainPairPoint_le_liftWeight (v : D.Φ) :
   have h_w : D.k + D.t + 1 ≤ D.liftWeight j v := D.k_add_t_add_one_le_liftWeight j v
   grind [mainPairPoint]
 
+/-- If `w` is not a chosen place, raising `D.chiMLocal` to any integer power `n`
+evaluates to `1` at `w`. -/
 lemma chiMLocal_zpow_eq_one_of_not_isChosen (n : ℤ) (w : New.FinPlace D.E) (hw : ¬D.IsChosen w) :
     (D.chiMLocal ^ n) w = 1 := by
   rw [Pi.pow_apply, D.chiMLocal_eq_one_of_not_isChosen hw, one_zpow]
@@ -618,16 +622,23 @@ abbrev enlargedPoint (i : ChoiceIndex j) (g : New.G D.E (D.signsW j)) :
     New.G D.E (n := FirstFactorIndex j) (padSigns j ⊕ᵥ 1) :=
   .sum (.sum (g, 1), (1, i.rowChoice.classRep))
 
+/-- The map placing the positive, then negative basis vectors of `W = E^{3m} ⊕ W'` is
+bijective. -/
+lemma bijective_signOrder : Bijective (regroupEquiv j ∘
+    Sum.map (D.rowIndexOfNumber ∘ (Fin.val : Fin (D.posRank j) → ℕ)) inr ⊕ᵥ
+      inr ∘ inl ∘ negIndex j) := by
+  refine (bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩
+  · simp [Injective, rowIndexOfNumber, negIndex, regroupEquiv]
+    -- different basis numbers give different vectors
+    grind [Equiv.injective]
+  · -- `↓` counts the indices before they are unfolded
+    simp [↓card_rowIndex]
+    grind
+
 /-- The list of the positive, then the negative basis vectors of `W = E^{3m} ⊕ W'`. -/
 def signOrder : (Fin (D.posRank j) ⊕ AddedIndex j) ⊕ Fin D.m ≃ D.CarrierIndex ⊕ FirstFactorIndex
   j :=
-  .ofBijective
-    (regroupEquiv j ∘ Sum.map (D.rowIndexOfNumber ∘ Fin.val) inr ⊕ᵥ inr ∘ inl ∘ negIndex j) <| by
-    -- an injection between sets of equal size; `↓` counts the indices before they are unfolded
-    simp [↓card_rowIndex, ↓bijective_iff_injective_and_card, Injective, rowIndexOfNumber, negIndex,
-      regroupEquiv]
-    -- different basis numbers give different vectors
-    grind [Equiv.injective]
+  .ofBijective _ (bijective_signOrder j)
 
 /-- The left side lists the signs of `W = E^{3m} ⊕ W'` with `W' = W_j ⊕ (E^j)⁻ ⊕ E^{3m-j} ⊕ W♭`:
 sign `1` on the `3m` indices `D.CarrierIndex` of `E^{3m}`, the signs `padSigns j` on the first three
@@ -917,7 +928,7 @@ lemma stdClassSum_thirdExchangeKernel_productDatum {a : Type}
     simp only [← modKernelBilin_apply]
     rw [← map_sum, modKernelBilin_apply]
   -- compare the two kernels argument by argument
-  congr! 1
+  congr 1
   · -- the first spaces
     ext1
     simp [GeneralLinearGroup.ext_iff, Space.reindex, Space.sum, regroupEquiv, Matrix.one_apply]
@@ -1017,8 +1028,8 @@ lemma stdClassSum_thirdExchangeKernel_productDatum {a : Type}
           (1 : Matrix (Fin (2 * D.m + (D.m - j))) (Fin (2 * D.m + (D.m - j))) (𝔸 D.E)) a b
          simp only [Matrix.one_apply, inr.injEq])
 
--- Keeps definitional checks from unfolding `Finset.prod`.
-seal Finset.prod in
+-- Keeps definitional checks from unfolding `Finset.prod` and `Finset.univ`.
+seal Finset.prod Finset.univ in
 /-- Let `D` be admissible data, `ϑ` a twist, `j` a lift index, `W_j = D.spaceW j`, and `V″` the
 standard definite space on `FirstFactorIndex j`, which contains the indices of `W_j`. Let `i` be a
 choice with matrix `Λ = i.matrix` modulo `ϖ²` (`ϖ` the product of the chosen places), and `w` rows
@@ -1054,6 +1065,8 @@ lemma stdClassSum_thirdExchangeKernel_eq_productDatum {a : Type} [Fintype a]
   -- the real group of `V″` fixes the polynomial of the kernel
   simpa using! realPairWeil_stackedDetProd (signOrder j) _ rfl (constantRows j i.rowChoice _) 1
 
+-- Keeps definitional checks from unfolding `Finset.prod` and `Finset.univ`.
+seal Finset.prod Finset.univ in
 /-- If `u * w` is the matrix `Λ` of `i`, the left side of the third exchange is the theta
 series `kernelClassSum` on `U(W_j)`: the class sum, at the level cut out by the rows `w`, of kernels
 with the vectors `leftSideSeries ϑ j i h`. -/

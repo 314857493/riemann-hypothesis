@@ -180,6 +180,20 @@ private lemma IsExponent.apply_permGL_swap_compactMean_of_forall_transvectionGL
     simp [hz _ c.prop, Representation.inv_apply_eq_iff]
   exact ⟨_, hc, h_fix⟩
 
+/-- Let `ϖ` be a uniformiser, `j = i + 1` and `w = stepTorus ϖ j`. The transvections `1 + c E_ji`
+with `c` integral fix `U_w z`, the mean of `z` over `New.proIwahori` followed by `ρ (diagGL w)`. -/
+private lemma transvectionGL_apply_diagGL_stepTorus_compactMean (hϖ : v ϖ.val = exp (-1))
+    {i j : Fin N} (hcov : i ⋖ j) (z : ρ) {c : F} (hc : v c ≤ 1) :
+    ρ (transvectionGL hcov.ne' c) (ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z)) =
+      ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z) := by
+  -- the rescaled entry is `ϖ c`, of valuation less than `1`
+  have h_small : v ((stepTorus ϖ j i).val / (stepTorus ϖ j j).val * c) < 1 := by
+    have h_lt : exp (-1 : ℤ) * v c < 1 :=
+      (mul_le_of_le_one_right' hc).trans_lt (exp_lt_exp.2 neg_one_lt_zero)
+    simpa [stepTorus, hcov.lt, hϖ] using h_lt
+  exact transvectionGL_apply_diagGL_compactMean
+    (transvectionGL_mem_proIwahori hcov.ne' (.inl h_small))
+
 /-- The quadratic relation at the vector `U_w z`, for `w = stepTorus ϖ j` and `j = i + 1`. Here
 `U_w` is the mean over `New.proIwahori` followed by `ρ (diagGL w)`, and `q` is the order of the
 residue field. Let `l` be an exponent for `ξ` that takes the value `κ` at the translates of `U_w z`
@@ -206,14 +220,8 @@ private lemma IsExponent.quadratic_relation_stepTorus {ξ : (Fin N → Fˣ) →*
   -- The transvections `1 + c E_ji` with `c` integral fix `U_w z`.
   have h_fix (c : F) (hc : v c ≤ 1) :
       ρ (transvectionGL hcov.ne' c) (ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z)) =
-        ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z) := by
-    -- the rescaled entry is `ϖ c`, of valuation less than `1`
-    have h_small : v ((stepTorus ϖ j i).val / (stepTorus ϖ j j).val * c) < 1 := by
-      have h_lt : exp (-1 : ℤ) * v c < 1 :=
-        (mul_le_of_le_one_right' hc).trans_lt (exp_lt_exp.2 neg_one_lt_zero)
-      simpa [stepTorus, hij, hϖ] using h_lt
-    exact transvectionGL_apply_diagGL_compactMean
-      (transvectionGL_mem_proIwahori hcov.ne' (.inl h_small))
+        ρ (diagGL (stepTorus ϖ j)) (compactMean ρ.ρ proIwahori z) :=
+    transvectionGL_apply_diagGL_stepTorus_compactMean hϖ hcov z hc
   exact quadratic_relation hcov κ hl.apply_proIwahori h_fix fun u hu ↦
     hκ u hu (v_mulSingle_neg_inv_mul_mulSingle_eq_one hu)
 
@@ -318,6 +326,24 @@ private lemma IsExponent.apply_permGL_swap_compactMean_ne_zero {ξ : (Fin N → 
 attribute [-simp] WithZero.inv_exp
 attribute [local simp] WithZero.exp_neg
 
+omit [IsSmoothRep ρ.ρ] [CompactSpace 𝒪[F]] in
+/-- Let `x` be fixed by `New.proIwahori`, let `i ≠ j`, and suppose that swapping the values `σ i`
+and `σ j` acts on `x` by a scalar. Then `ρ (permGL (σ * swap i j)⁻¹) x` is fixed by every
+transvection `ρ (transvectionGL h c)` at a pair `(a, b)` which is ordered by `σ` or by
+`σ * swap i j`. -/
+private lemma transvectionGL_apply_permGL_swap_inv_eq {a b : Fin N} (h : a ≠ b)
+    (hx : x ∈ levelSpace ρ.ρ proIwahori) {σ : Perm (Fin N)} {i j : Fin N} {c : ℂ}
+    (hc : ρ (permGL (Equiv.swap (σ i) (σ j))) x = c • x)
+    (hσ : σ a < σ b ∨ (σ * Equiv.swap i j) a < (σ * Equiv.swap i j) b) (d : F) (hd : v d ≤ 1) :
+    ρ (transvectionGL h d) (ρ (permGL (σ * Equiv.swap i j)⁻¹) x) =
+      ρ (permGL (σ * Equiv.swap i j)⁻¹) x := by
+  -- `swap (σ i) (σ j) = σ * swap i j * σ⁻¹`, so `ρ (permGL (σ * swap i j)⁻¹) x` is a scalar
+  -- multiple of `ρ (permGL σ⁻¹) x`, which is fixed by `hx`
+  obtain h₁ | h₂ := hσ
+  · -- (`map_inv` is kept out so that `ρ (permGL σ⁻¹)` stays in the form of the lemma)
+    simp [mul_swap_eq_swap_mul σ, -map_inv, transvectionGL_apply_permGL_inv hx h₁, hc, hd]
+  · exact transvectionGL_apply_permGL_inv hx h₂ d hd
+
 /-- Sorting an exponent. Let `ϖ` be a uniformiser, let `x` be fixed by `New.proIwahori` (`hx`), let
 the integral torus act on `x` by `τ` (`hτ`), and let every permutation matrix whose permutation
 preserves `τ` on units act on `x` by a scalar (`hP`). Let `l` be an exponent for `torusChar θ` with
@@ -400,11 +426,8 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
     simp [h_eq] at hf
   -- Hence `y` is also a multiple of `ρ (permGL σ⁻¹) x`, so both transvections at `i`, `j` fix it.
   have tv_y {a b : Fin N} (hab : σ a < σ b ∨ π a < π b) (h : a ≠ b) (d : F) (hd : v d ≤ 1) :
-      ρ (transvectionGL h d) y = y := by
-    obtain hab | hab := hab
-    · -- (`map_inv` is kept out so that `ρ (permGL σ⁻¹)` stays in the form of the lemma)
-      simp [y, π, mul_swap_eq_swap_mul σ, -map_inv, transvectionGL_apply_permGL_inv hx hab, hc, hd]
-    · exact transvectionGL_apply_permGL_inv hx hab d hd
+      ρ (transvectionGL h d) y = y :=
+    transvectionGL_apply_permGL_swap_inv_eq (h := h) hx hc hab d hd
   -- By `swap_mul_transvectionGL`, `l (ρ d (U w y)) = ξ w * s y` for the torus elements `d` of the
   -- quadratic relation.
   have hκ : ∀ u : Fˣ, v u.val = 1 → letI d := mulSingle i (-u⁻¹) * mulSingle j u
