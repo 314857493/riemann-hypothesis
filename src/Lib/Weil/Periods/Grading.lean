@@ -460,9 +460,7 @@ lemma map_gradedGram_mul_apply {R κ : Type} {M : E} [CommRing R] (f : E →+* R
 
 /-- Row `i` of a graded Gram matrix vanishes outside the column of the dual index
 `Y.stringReversal i`. -/
-lemma gradedGram_apply_eq_zero {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι]
-    [Fintype X] [DecidableEq X] {s : ℕ} {N : E} {ε : ι → ℤˣ} {V : Space E ι ε}
-    (Y : Grading V N X s) (M : E) {i k : ι}
+lemma gradedGram_apply_eq_zero (M : E) {i k : ι}
     (hik : Y.stringReversal i ≠ k) : gradedGram Y.indexEquiv M i k = 0 := by
   simpa [hik] using Y.map_gradedGram_mul_apply (M := M) (RingHom.id E) 1 i k
 
