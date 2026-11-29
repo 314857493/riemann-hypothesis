@@ -6,6 +6,7 @@ public import Lib.Weil.Construction.FiniteMultiplier
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Unitary.CongruenceLevels
 import Lib.Cohomology.Etale.Basic
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 
 /-!
 # Values of algebraic Hecke characters
@@ -112,8 +113,7 @@ theorem norm_map_eq_sqrt_finIdeleAbs_zpow [IsCMField K] {j : ℤ}
       (θ.val.fst y : ℂ) ^ N = ∏ τ : K →+* ℂ, τ γ ^ (-θ.val.snd.toAdd τ) :=
     θ.exists_pow_eq_prod y
   have h_conj (τ : K →+* ℂ) : ‖σ (star τ γ)‖ = ‖σ (τ γ)‖ := by
-    rw [show star τ γ = τ (star γ.val) from (map_star_complex τ γ).symm, ← σ.comp_apply,
-      map_star_complex, norm_star, σ.comp_apply]
+    simpa using congrArg (fun φ : K →+* ℂ ↦ ‖φ γ‖) (RingHom.star_comp σ τ).symm
   have h_norm : ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ = (finIdeleAbs y ^ N)⁻¹ :=
     prod_norm_map_embeddings_eq_inv_finIdeleAbs_pow y h_unit σ
   have h_value : ‖σ (θ.val.fst y)‖ ^ N = ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-θ.val.snd.toAdd τ) := by
