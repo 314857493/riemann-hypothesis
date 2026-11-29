@@ -735,6 +735,9 @@ zero. -/
   intro h
   exact constantCoeff_mu_ne_zero (p_dvd_iff.mp (by simpa [← xi_mul_tau] using h.mul_right tau))
 
+/-- The zeroth Witt coefficient of `ξ`, its reduction modulo `p`, is nonzero. -/
+lemma constantCoeff_xi_ne_zero : constantCoeff xi ≠ 0 := not_p_dvd_xi ∘ Witt.p_dvd_iff.mpr
+
 /-- In `O^♭` every non-zero element divides a power of any given non-unit. -/
 lemma OFlat.exists_dvd_pow {u : OFlat} (hu : ¬IsUnit u) (ht : t ≠ 0) : ∃ n : ℕ, t ∣ u ^ n := by
   -- Units, zero and divisibility in `OFlat` can be read on the untilts in `OC`.
