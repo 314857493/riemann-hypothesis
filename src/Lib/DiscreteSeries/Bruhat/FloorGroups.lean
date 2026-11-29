@@ -722,7 +722,8 @@ lemma commute_weylOn {p : ℕ → A} (hP : ∀ a : ℕ, P a → a < l) (hs : s �
   have row (k j : 𝔰.BesselIndex) (hk : ¬active k) : W k j = (1 : Matrix _ _ A) k j := by
     have h := weylOn_mulVec_apply (T := T) P p (Pi.single j 1) k
     rw [ite_eq_right hk] at h
-    simpa [W, mulVec_single, Matrix.one_apply, Pi.single_apply, eq_comm] using h
+    simpa only [Matrix.one_apply, eq_comm, mulVec_single, MulOpposite.op_one, Pi.smul_apply,
+      col_apply, one_smul, Pi.single_apply] using h
   -- The differences from the identity act on complementary coordinates.
   have h : (W - 1) * (S - 1) = (S - 1) * (W - 1) := by
     ext i j
@@ -730,9 +731,9 @@ lemma commute_weylOn {p : ℕ → A} (hP : ∀ a : ℕ, P a → a < l) (hs : s �
     change (W i k - (1 : Matrix _ _ A) i k) * (s.val k j - (1 : Matrix _ _ A) k j) =
       (s.val i k - (1 : Matrix _ _ A) i k) * (W k j - (1 : Matrix _ _ A) k j)
     by_cases hk : active k
-    · simp [floorGroup_apply_row hs k j (hP _ hk.1) hk.2.1,
-        mem_floorGroup.1 hs i k (hP _ hk.1)]
-    · simp [row k j hk, col i k hk]
+    · simp only [floorGroup_apply_row hs k j (hP _ hk.1) hk.2.1, sub_self, mul_zero,
+        mem_floorGroup.1 hs i k (hP _ hk.1), zero_mul]
+    · simp only [col i k hk, sub_self, zero_mul, row k j hk, mul_zero]
   have comm : W * S = S * W := by
     simp only [sub_mul, mul_sub, one_mul, mul_one] at h
     linear_combination (norm := abel) h
