@@ -353,14 +353,11 @@ lemma scaleModule_comp_contractionPow (t : k) (h : ℕ) :
         fun (c d : HodgeTatePair) (f : c ⟶ d) ↦ ext fun x ↦ ?_
       have h_smul (v : Fin c.rank → c.GenericRing) : f.snd (t • v) = t • f.snd v := by
         simpa using f.snd.map_smulₛₗ (t • 1) v
-      -- `exteriorMapSnd` keeps the form degree, so it commutes with the scaling. In both inductions
-      -- `LinearMap.map_smul_of_tower` is left out: it would pull `t` out of `ι (t • v)`, so that
-      -- `h_smul` and the induction hypothesis no longer match.
+      -- Scaling is natural for the map on exterior forms.
       have h_snd_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
           exteriorMapSnd f.snd (exteriorMap (t • LinearMap.id) y) =
-            exteriorMap (t • LinearMap.id) (exteriorMapSnd f.snd y) := by
-        induction y using left_induction <;>
-          simp [*, Algebra.algebraMap_eq_smul_one, -LinearMap.map_smul_of_tower]
+            exteriorMap (t • LinearMap.id) (exteriorMapSnd f.snd y) :=
+        congrArg ULift.down (s.naturality_apply f (ULift.up y)).symm
       -- contraction lowers the form degree by one, which costs one factor `t`
       have h_contraction_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
           contraction f.snd (exteriorMap (t • LinearMap.id) y) =
@@ -369,6 +366,7 @@ lemma scaleModule_comp_contractionPow (t : k) (h : ℕ) :
         | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
         | add y y' hy hy' => simp [hy, hy']
         | ι_mul y v hy =>
+          -- Keep `ι (t • v)` intact so that the scaling hypotheses apply.
           simp [hy, h_snd_scale, h_smul, -LinearMap.map_smul_of_tower]
           module
       exact congrArg ULift.up (h_contraction_scale x.down)
@@ -684,17 +682,16 @@ lemma hodgeTateMap_cup {n a b : ℕ} [HasFlatValues N] (x : HodgeH N a) (y : Hod
           (hodgeTateMap h x) := by
   -- The restriction to `HodgeTatePair` respects products (`Comparison.pull_cup`), so this is
   -- `contractionPow_cup`.
-  -- `erw`: the product is a Hodge class of `abTensor N N'` only after unfolding `HodgeH`
-  erw [← contractionPow_cup, comp_assoc_of_eq (cup_of _ _ _ e)]
+  let x' := (Comparison.restrict toHodgeTest hodgeCoeff).pull (Functor.whiskerRight toSqZero N) a x
+  let y' := (Comparison.restrict toHodgeTest hodgeCoeff).pull (Functor.whiskerRight toSqZero N') b y
   have h_pull :
       (Comparison.restrict toHodgeTest hodgeCoeff).pull
           (Functor.whiskerRight toSqZero (abTensor N N')) n (cup exteriorAlg.mulPairing x y e) =
-        cup wedgePairing
-          ((Comparison.restrict toHodgeTest hodgeCoeff).pull (Functor.whiskerRight toSqZero N) a x)
-          ((Comparison.restrict toHodgeTest hodgeCoeff).pull (Functor.whiskerRight toSqZero N') b y)
-          e :=
+        cup wedgePairing x' y' e :=
     Comparison.pull_cup (by simp) x y e
-  exact congrArg (fun z ↦ comp (Ext.toTotalH z) (contractionPow l)) h_pull
+  exact (congrArg (fun z ↦ comp (Ext.toTotalH z) (contractionPow l)) h_pull).trans
+    ((comp_assoc_of_eq (cup_of wedgePairing x' y' e) (contractionPow l)).symm.trans
+      (contractionPow_cup l x' y'.toTotalH))
 
 end HodgeTateMap
 

@@ -506,6 +506,43 @@ end RelativeLength
 
 namespace New.Selmer
 
+/-! ## Ribet cocycles satisfying matrix relations -/
+
+section RibetCocycles
+
+open Matrix LinearMap Module Submodule Finsupp Ideal
+
+open scoped Pointwise
+
+variable {O X G σ d : Type*} [CommRing O] [Group G] [Fintype σ] [DecidableEq σ] [Fintype d]
+  [DecidableEq d] (u : X → G →* Matrix σ σ O) (ρ : G →* Matrix d d O)
+
+/-- The cocycles `c : G → B ^ d` for `ρ`, with values in any `O`-module `B`, that obey the linear
+relations among the families `(u x g - 1)_x`: for finitely supported `θ : G → O`, if
+`∑ θ g • (u x g - 1) = 0` for all `x`, then `∑ θ g • c g = 0`. -/
+def ribetCocyclesIn (B : Type*) [AddCommGroup B] [Module O B] : Submodule O (G → d → B) :=
+  let relations := LinearMap.ker (linearCombination O (fun (g : G) (x : X) ↦ u x g - 1))
+  let Z := obeying (cocycleRelations ρ) B ⊓
+    ⨅ θ ∈ relations, LinearMap.ker ((bilinearCombination O O).flip θ)
+  -- Keep membership definitionally equal to the cocycle and relation conditions.
+  Z.copy {c | c ∈ obeying (cocycleRelations ρ) B ∧
+    ∀ θ ∈ relations, linearCombination O c θ = 0} (by ext c; simp [Z, LinearMap.mem_ker])
+
+/-- The cocycles `c : G → (O / a) ^ d` for `ρ` that obey the linear relations among the families
+`(u x g - 1)_x`: the case `B = O / a` of `ribetCocyclesIn`. -/
+abbrev ribetCocycles (a : O) : Submodule O (G → d → QuotSpan a) :=
+  ribetCocyclesIn u ρ (QuotSpan a)
+
+variable {u ρ} in
+lemma mem_ribetCocycles {a : O} {c : G → d → QuotSpan a} :
+    c ∈ ribetCocycles u ρ a ↔
+      (∀ g h : G, c (g * h) = c g + ρ g • c h) ∧
+      ∀ θ : G →₀ O,
+        linearCombination O (fun (g : G) (x : X) ↦ u x g - 1) θ = 0 → linearCombination O c θ = 0 :=
+  and_congr_left' mem_obeying_cocycleRelations
+
+end RibetCocycles
+
 /-!
 ## The Fitting ideal of a quotient under added relations
 

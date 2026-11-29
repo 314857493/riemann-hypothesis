@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.NumberTheory.NumberField.Units.Signature.Integer
 public import Lib.GaloisRep.Main.SelmerModules
 public import Lib.Weil.Construction.WeilData
 import Lib.Adelic.Adeles.LocalFactors
@@ -118,23 +119,16 @@ lemma map_finAdeleIncl_principalIdele_mul_adeleNorm (x : (maximalRealSubfield L)
 lemma exists_map_finAdeleIncl_eq_of_star_eq {t : (𝔸f L)ˣ} (ht : star t.val = t.val) :
     ∃ b : (𝔸f (maximalRealSubfield L))ˣ,
       Units.map (finAdeleIncl (maximalRealSubfield L) L).toMonoidHom b = t := by
-  have h_one : ((1 : Gal(L/maximalRealSubfield L)) : L →+* L) = RingHom.id L :=
-    RingHom.ext fun _ ↦ rfl
-  have h_conj : (complexConj L : L →+* L) = starRingEnd L := RingHom.ext fun _ ↦ rfl
-  have h_fixed (σ : Gal(L/maximalRealSubfield L)) : adeleMap (σ : L →+* L) t.val = t.val := by
+  have lift (u : (𝔸f L)ˣ) (hu : star u = u) :
+      u.val ∈ (finAdeleIncl (maximalRealSubfield L) L).range := by
+    apply mem_range_finAdeleIncl_iff.mpr
+    intro σ
     induction σ using gal_maximalReal_induction
-    · rw [h_one, adeleMap_id]
-    · rw [h_conj, ← star_eq_adeleMap, ht]
-  -- the inverse of `t` is fixed by the Galois group too, so both come from adeles of `L⁺`
-  have h_fixed_inv (σ : Gal(L/maximalRealSubfield L)) :
-      adeleMap (σ : L →+* L) t⁻¹.val = t⁻¹.val := by
-    apply t.mul_right_inj.mp
-    rw [t.mul_inv, ← h_fixed σ, ← map_mul, t.mul_inv, map_one]
-  obtain ⟨b, hb⟩ := mem_range_finAdeleIncl_iff.mpr h_fixed
-  obtain ⟨c, hc⟩ := mem_range_finAdeleIncl_iff.mpr h_fixed_inv
-  have hbc : b * c = 1 := adeleMap_injective (algebraMap (maximalRealSubfield L) L)
-    (by rw [map_mul, hb, hc, t.mul_inv, map_one])
-  exact ⟨mkOfMulEqOne b c hbc, ext hb⟩
+    · exact adeleMap_id _
+    · exact (star_eq_adeleMap _).symm.trans (congrArg Units.val hu)
+  have ht' : star t = t := Units.ext ht
+  exact exists_units_map_eq (finAdeleIncl (maximalRealSubfield L) L).toMonoidHom
+    (adeleMap_injective _) (lift t ht') (lift t⁻¹ (by simp [ht']))
 
 /-- For an embedding of `L` in `Ω`, some character `χ` of `Gal(Ω/L⁺)` cuts out `L`: its kernel is
 `Gal(Ω/L)`. -/
@@ -162,6 +156,37 @@ lemma exists_abelianLift_artinAt_ne_one [Algebra L Ω] {χ : QZChar Gal(Ω/maxim
 
 end CMField
 
+open TauCeti.GlobalNumberFields in
+/-- Every prescribed pattern of signs at the infinite places of a CM number field `L` is attained
+by a nonzero element of its maximal real subfield. At each complex embedding `φ` of `L`, the
+element `a` is chosen so that `r (mk φ) * φ a` is a positive real number. -/
+lemma exists_maximalRealSubfield_sign_eq {L : Type*} [Field L] [NumberField L] [IsCMField L]
+    (r : InfinitePlace L → ℤˣ) :
+    ∃ a : (maximalRealSubfield L)ˣ, ∀ φ : L →+* ℂ, 0 < r (InfinitePlace.mk φ) * φ a.val := by
+  -- Prescribe the signs at the real places of the maximal real subfield.
+  let K := maximalRealSubfield L
+  let s (v : {v : InfinitePlace K // v.IsReal}) := r ((equivInfinitePlace L).symm v.val)
+  obtain ⟨a, ha⟩ := signHom_surjective s
+  refine ⟨a, fun φ ↦ ?_⟩
+  let ψ : K →+* ℂ := φ.comp K.subtype
+  have h_real : ComplexEmbedding.IsReal ψ := complexEmbedding_isReal ψ
+  let v : {v : InfinitePlace K // v.IsReal} :=
+    ⟨InfinitePlace.mk ψ, InfinitePlace.isReal_mk_iff.mpr h_real⟩
+  have h_place : v.val = equivInfinitePlace L (InfinitePlace.mk φ) := by
+    rw [equivInfinitePlace_apply, comap_mk]
+    rfl
+  have h_sign : signHom a v = r (InfinitePlace.mk φ) := by
+    simpa only [s, h_place, Equiv.symm_apply_apply] using congrFun ha v
+  have h_eval : ((embedding_of_isReal v.property a.val : ℝ) : ℂ) = φ a.val := by
+    rw [embedding_of_isReal_apply]
+    exact RingHom.congr_fun (embedding_mk_eq_of_isReal h_real) a.val
+  rw [← h_eval]
+  rcases Int.units_eq_one_or (r (InfinitePlace.mk φ)) with hr | hr <;> rw [hr] at h_sign ⊢
+  · simpa [Complex.lt_def, -embedding_of_isReal_apply] using
+      (signHom_apply_eq_one_iff a v).mp h_sign
+  · simpa [Complex.lt_def, -embedding_of_isReal_apply] using
+      (signHom_apply_eq_neg_one_iff a v).mp h_sign
+
 section CMTypeField
 
 variable {L : Type} [Field L] [CMType L]
@@ -183,31 +208,6 @@ lemma bijective_cmType_restrict :
   refine .of_comp_left ?_ h_inj
   rw [h_comp]
   exact (equivInfinitePlace L).bijective
-
-/-- For any signs `r w = ±1` at the infinite places `w` of `L`, there is a nonzero `a ∈ L⁺` such
-that `r (mk φ) * φ a` is a positive real number for every complex embedding `φ` of `L` (weak
-approximation for the signs of `L⁺`). -/
-lemma exists_maximalRealSubfield_sign_eq (r : InfinitePlace L → ℤˣ) :
-    ∃ a : (maximalRealSubfield L)ˣ, ∀ φ : L →+* ℂ, 0 < r (InfinitePlace.mk φ) * φ a.val := by
-  -- Take the trace of a `y ∈ L` whose real parts have these signs.
-  obtain ⟨y, hy⟩ : ∃ y : L, ∀ w : InfinitePlace L, 0 < r w * (Φ w y).re := by
-    let V : Set (InfinitePlace L → ℂ) := Set.univ.pi fun w ↦ {c : ℂ | 0 < r w * c.re}
-    have h_open : IsOpen V := isOpen_set_pi Set.finite_univ fun w _ ↦
-      isOpen_lt continuous_zero (continuous_re.const_mul (r w))
-    have h_mem : (fun w ↦ (r w : ℂ)) ∈ V := by simp [V]
-    obtain ⟨y, hy⟩ : ∃ y : L, RingHom.pi Φ y ∈ V := denseRange_Φ.exists_mem_open h_open ⟨_, h_mem⟩
-    exact ⟨y, fun w ↦ hy w (Set.mem_univ w)⟩
-  have h_sign (φ : L →+* ℂ) :
-      0 < r (InfinitePlace.mk φ) * φ (trace (maximalRealSubfield L) L y) := by
-    -- `φ` is `Φ (mk φ)` or its conjugate, and the trace is `y + ȳ`
-    have h_re : (φ y).re = (Φ (InfinitePlace.mk φ) y).re := by
-      rcases Φ_mk_eq_or_star_eq φ with h_eq | h_eq <;> simp [← RingHom.congr_fun h_eq y]
-    have h_pos : 0 < r (InfinitePlace.mk φ) * (φ y).re := by
-      simpa [h_re] using hy (InfinitePlace.mk φ)
-    simpa [trace_maximalRealSubfield_eq_add_star, lt_def, field] using h_pos
-  have h_trace_ne : trace (maximalRealSubfield L) L y ≠ 0 := fun h_zero ↦ by
-    simp [h_zero] at h_sign
-  exact ⟨.mk0 _ h_trace_ne, h_sign⟩
 
 section Character
 
@@ -869,6 +869,14 @@ lemma IsFromU1.eq_one_of_mem_decompGroup (h : IsFromU1 S I χ) (hv : v ∈ S)
   · simp +contextual [idelesUnitOff, h_at_one]
   · intro w hw
     simp [h_at_one _ _ w (Set.notMem_of_mem_sdiff hw)]
+
+/-- If `IsFromU1 S I χ`, then `χ` is trivial on decomposition groups over `S`. A place at which
+`χ` is ramified therefore lies outside `S`. -/
+lemma IsFromU1.notMem_of_ramified (h : IsFromU1 S I χ)
+    (h_ram : ∃ g ∈ inertiaAbove {v}, χ g ≠ 1) : v ∉ S := by
+  intro hv
+  obtain ⟨g, ⟨w, rfl, B, hB, hg⟩, h_ne⟩ := h_ram
+  exact h_ne (h.eq_one_of_mem_decompGroup hv hB hg.1)
 
 /-- Let `S` and `I` be sets of finite places of the CM field `E`, and let `χ` be a character of
 `Gal(Ω/E)` with `IsFromU1 S I χ`. This means `χ(Art x) = η(x / x̄)` for an idele class character `η`

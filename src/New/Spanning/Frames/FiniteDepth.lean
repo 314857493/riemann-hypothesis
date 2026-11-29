@@ -303,6 +303,45 @@ theorem two_div_modulus_pow_le_mul_sqrt_genIndex_pow {α g β γ : Aˣ} (hg : g.
         (pow_le_pow_right₀ (one_le_mul hb_base hc_base) hE)
     _ = _ := by simp [b, c, mul_pow]
 
+/-- Let `g`, `β`, `γ` be units of `A` lying in `integers`, with `g` fixed by the involution. Then
+there is a unit `α` of `A` lying in `integers` and fixed by the involution, with
+`modulus α = modulus g * (modulus β * modulus γ) ^ 2`, such that `α * u⁻¹ ∈ integers` whenever
+`u = g` or `u` divides `β` or `γ` in `integers` (meaning `β / u ∈ integers` or
+`γ / u ∈ integers`). -/
+private lemma exists_star_eq_scale {g β γ : Aˣ} (hg : g.val ∈ integers)
+    (hg_star : star g.val = g.val) (hβ : β.val ∈ integers) (hγ : γ.val ∈ integers) :
+    ∃ α : Aˣ, α.val ∈ integers ∧ star α.val = α.val ∧
+      (∀ u : Aˣ, (β / u).val ∈ integers → α.val * u⁻¹.val ∈ integers) ∧
+      (∀ u : Aˣ, (γ / u).val ∈ integers → α.val * u⁻¹.val ∈ integers) ∧
+      α.val * g⁻¹.val ∈ integers ∧
+      P.modulus α = P.modulus g * (P.modulus β * P.modulus γ) ^ 2 := by
+  have h_star : (star (β * γ)).val ∈ integers := isAdelic.toIsStarStable.star_mem (mul_mem hβ hγ)
+  let α : Aˣ := g * star (β * γ) * β * γ
+  have hα_mem : α.val ∈ integers := mul_mem (mul_mem (mul_mem hg h_star) hβ) hγ
+  have hα_star : star α.val = α.val := by
+    simp [α, hg_star, mul_comm, mul_left_comm, mul_assoc]
+  -- A unit that divides `β` or `γ` divides `α`, and so does `g`.
+  have h_dvd (v w u : Aˣ) (hvw : β * γ = v * w)
+      (hw : w.val ∈ integers) (hu : (v / u).val ∈ integers) :
+      α.val * u⁻¹.val ∈ integers := by
+    have h_quot : α * u⁻¹ = g * star (β * γ) * w * (v / u) := by
+      rw [show α = g * star (β * γ) * (β * γ) by simp [α, mul_assoc], hvw]
+      simp [div_eq_mul_inv, mul_assoc, mul_left_comm]
+    rw [← Units.val_mul, h_quot]
+    exact mul_mem (mul_mem (mul_mem hg h_star) hw) hu
+  have h_dvd_left (u : Aˣ) := h_dvd β γ u rfl hγ
+  have h_dvd_right (u : Aˣ) := h_dvd γ β u (mul_comm β γ) hβ
+  have h_dvd_g : α.val * g⁻¹.val ∈ integers := by
+    have h_quot : α * g⁻¹ = star (β * γ) * β * γ := by
+      rw [mul_comm]
+      simp only [α, mul_assoc, inv_mul_cancel_left]
+    rw [← Units.val_mul, h_quot]
+    exact mul_mem (mul_mem h_star hβ) hγ
+  -- The involution keeps the modulus.
+  have h_modulus : P.modulus α = P.modulus g * (P.modulus β * P.modulus γ) ^ 2 := by
+    simp only [α, Units.val_mul, Units.coe_star, map_mul, modulus_star, sq, mul_assoc]
+  exact ⟨α, hα_mem, hα_star, h_dvd_left, h_dvd_right, h_dvd_g, h_modulus⟩
+
 /-- Let `F` be a large lattice datum with level unit `g = F.levelUnit`, let `Z` be a group between
 the congruence subgroup of level `g` and the group of integral points, let `j ≤ 𝔰.ϱ`, and let `p`,
 `q` be sequences of units of `A`. Suppose that the majorant `F.formMajorant` of their form of floor
@@ -344,36 +383,14 @@ theorem exists_gauge_of_formMajorant_ne_zero {F : PlaceData ι T (m + 1)} [h : I
         (∀ i < j, (γ / q i).val ∈ integers) ∧
       finHeadWeight K j q = √(genIndex γ.val) ^ K :=
     exists_unit_multiple_of_prod_mem j K q fun l hl ↦ (h_minors l hl).right
-  have h_star : (star (β * γ)).val ∈ integers := isAdelic.toIsStarStable.star_mem (mul_mem hβ hγ)
-  let α : Aˣ := F.levelUnit * star (β * γ) * β * γ
-  have hα_mem : α.val ∈ integers := mul_mem (mul_mem (mul_mem hg h_star) hβ) hγ
-  have hα_star : star α.val = α.val := by
-    simp [α, star_levelUnit, mul_comm, mul_left_comm, mul_assoc]
+  -- Form the scale `α` from `g = F.levelUnit` and the common multiples `β` and `γ`.
+  obtain ⟨α, hα_mem, hα_star, h_dvd_left, h_dvd_right, h_dvd_g, h_modulus⟩ :=
+    exists_star_eq_scale hg F.star_levelUnit hβ hγ
   let Γ : Gauge F := h.gauge α hα_mem hα_star
   have h_size (z : A) : z ∈ Γ.ofSize 1 ↔ α.val * z ∈ integers := by simp [Γ]
-  -- A unit that divides `β` or `γ` divides `α`, and so does `g`.
-  have h_dvd (v w u : Aˣ) (hvw : β * γ = v * w)
-      (hw : w.val ∈ integers) (hu : (v / u).val ∈ integers) :
-      α.val * u⁻¹.val ∈ integers := by
-    have h_quot : α * u⁻¹ = F.levelUnit * star (β * γ) * w * (v / u) := by
-      rw [show α = F.levelUnit * star (β * γ) * (β * γ) by simp [α, mul_assoc], hvw]
-      simp [div_eq_mul_inv, mul_assoc, mul_left_comm]
-    rw [← Units.val_mul, h_quot]
-    exact mul_mem (mul_mem (mul_mem hg h_star) hw) hu
-  have h_dvd_left (u : Aˣ) := h_dvd β γ u rfl hγ
-  have h_dvd_right (u : Aˣ) := h_dvd γ β u (mul_comm β γ) hβ
-  have h_dvd_g : α.val * F.levelUnit⁻¹.val ∈ integers := by
-    have h_quot : α * F.levelUnit⁻¹ = star (β * γ) * β * γ := by
-      rw [mul_comm]
-      simp only [α, mul_assoc, inv_mul_cancel_left]
-    rw [← Units.val_mul, h_quot]
-    exact mul_mem (mul_mem h_star hβ) hγ
   have h_close (i : ℕ) (hi : i < j) : α.val * ((p i)⁻¹.val - (q i)⁻¹.val) ∈ integers := by
     rw [mul_sub]
     exact sub_mem (h_dvd_left (p i) (hβ_entry i hi)) (h_dvd_right (q i) (hγ_entry i hi))
-  -- The involution keeps the modulus.
-  have h_modulus : P.modulus α = P.modulus F.levelUnit * (P.modulus β * P.modulus γ) ^ 2 := by
-    simp only [α, Units.val_mul, Units.coe_star, map_mul, modulus_star, sq, mul_assoc]
   have hp_head : Γ.IsHead j p := fun l hl ↦ (h_size _).2 (h_dvd_left _ (hβ_minor l hl))
   have hq_head : Γ.IsHead j q := fun l hl ↦ (h_size _).2 (h_dvd_right _ (hγ_minor l hl))
   refine ⟨α, hα_mem, hα_star, hp_head, hq_head, fun _ ↦ (h_size _).2 h_dvd_g,
@@ -449,13 +466,13 @@ subgroup of level `g` and the group of integral points, let `n = 𝔰.n`, and le
 scale `α`, in which size 1 means that `α` times the element lies in `integers` and
 `Γ.loss = 2 / modulus α`. Let `c` divide every common denominator in `integers` of the entries of
 `(x - 1) / g`, let `σ < 1` satisfy `modulus c * Γ.loss ^ (10 n · 99 n) ≤ σ ^ (400 n²)`, let `p`, `q`
-be heads of length `j ≤ ϱ` for `Γ`, and let `g⁻¹` have size 1 if `j ≠ 0`. Suppose that the Bessel
+be heads of length `j` for `Γ`, and let `g⁻¹` have size 1 if `j ≠ 0`. Suppose that the Bessel
 vectors of `Z` at `y` and `y * x` are not orthogonal and that these two points, moved back by the
 Weyl elements `weylElem j p` and `weylElem j q`, are near at `j`. Then for some `i ≥ j` the set
 `F.stableProducts i y x`, the coordinates at the dual of e_i of the vectors that are stable at `y`
 and `y * x`, has volume at most `σ ^ 2`. -/
 theorem exists_volume_stableProducts_le {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData F]
-    {x y : T.G} (Z : F.IntermediateGroup) {j : ℕ} {p q : ℕ → Aˣ} {Γ : Gauge F} (hj : j ≤ 𝔰.ϱ)
+    {x y : T.G} (Z : F.IntermediateGroup) {j : ℕ} {p q : ℕ → Aˣ} {Γ : Gauge F}
     {α : Aˣ} {hα_mem : α.val ∈ integers} {hα_star : star α.val = α.val}
     (hΓ : Γ = h.gauge α hα_mem hα_star) (hp_head : Γ.IsHead j p) (hq_head : Γ.IsHead j q)
     (hg_size : j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1) {c : Aˣ} {σ : ℝ≥0∞} (hσ_lt : σ < 1)
@@ -489,7 +506,7 @@ theorem exists_volume_stableProducts_le {F : PlaceData ι T (m + 1)} [h : IsLarg
   have hd_inv (i : Fin 𝔰.ϱ) (hi : j ≤ i) : (d i)⁻¹.val ∈ Γ'.ofSize 1 := by
     simpa [Γ', mul_assoc, div_eq_mul_inv] using mul_mem (pow_mem hα_mem _) (hC_div i hi)
   have h_size : Γ'.HasMatrixSize (99 * 𝔰.n) (F.levelUnit⁻¹.val • (x.val.val - 1)) :=
-    Γ'.hasMatrixSize_sub_one_of_stableProducts Γ hj hp_head hq_head hg_size (fun _ ↦ h_subset)
+    Γ'.hasMatrixSize_sub_one_of_stableProducts Γ hp_head hq_head hg_size (fun _ ↦ h_subset)
       (exists_mem_boxSet_hasMatrixSize_of_inner_ne_zero Z h_pair) hp_near hq_near
       fun i hi ↦ ⟨d i, hd_mem i, hd_inv i hi⟩
   -- That power of the scale is then a common denominator, so `c` divides it.
