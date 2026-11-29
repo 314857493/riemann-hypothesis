@@ -522,7 +522,7 @@ lemma hasLeftInv_map_iff_of_surjective {S : Type*} [CommRing S] [Fintype k]
 abbrev colSpan [Fintype k] : Submodule R (n → R) := X.mulVecLin.range
 
 /-- If `v` has a left inverse, the number of its columns is the dimension of their span. -/
-lemma Filling.card_eq_finrank_colSpan {E : Type} [Field E] {σ τ : Type} [Fintype τ]
+lemma HasLeftInv.card_eq_finrank_colSpan {E : Type} [Field E] {σ τ : Type} [Fintype τ]
     [DecidableEq τ] [Fintype σ] {v : Matrix σ τ E} (h : HasLeftInv v) :
     Fintype.card τ = Module.finrank E (colSpan v) := by
   simp [v.mulVecLin.finrank_range_of_inj h.injective_mulVec]
