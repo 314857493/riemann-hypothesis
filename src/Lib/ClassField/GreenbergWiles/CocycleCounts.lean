@@ -324,8 +324,8 @@ end SymbolMaps
 
 /-- Counting along `r : T → J` and a surjection `p` from `ker r` onto `D`:
 `#T = #(ker p) * #D * #(range r)`. -/
-lemma AddMonoidHom.card_eq_card_ker_mul_card_mul_card_range {T J D : Type} [AddCommGroup T]
-    [AddCommGroup J] [AddCommGroup D] (r : T →+ J) (p : r.ker →+ D) (hp : p.range = ⊤) :
+lemma AddMonoidHom.card_eq_card_ker_mul_card_mul_card_range {T J D : Type} [AddGroup T]
+    [AddGroup J] [AddGroup D] (r : T →+ J) (p : r.ker →+ D) (hp : p.range = ⊤) :
     Nat.card T = Nat.card p.ker * Nat.card D * Nat.card r.range := by
   rw [← AddSubgroup.card_ker_mul_card_range r,
     ← AddSubgroup.card_ker_mul_card_of_surjective (p.range_eq_top.mp hp)]
@@ -333,7 +333,7 @@ lemma AddMonoidHom.card_eq_card_ker_mul_card_mul_card_range {T J D : Type} [AddC
 /-- Counting along `d : A → B` and a surjection `j` from `(ι → A) × ker d` onto `H`:
 `#A ^ (#ι + 1) = #H * #(range d) * #(ker j)`. -/
 lemma AddMonoidHom.card_pow_succ_eq_card_mul_card_range_mul_card_ker {ι A B H : Type} [Fintype ι]
-    [AddCommGroup A] [AddCommGroup B] [AddCommGroup H] (d : A →+ B) (j : (ι → A) × d.ker →+ H)
+    [AddGroup A] [AddGroup B] [AddGroup H] (d : A →+ B) (j : (ι → A) × d.ker →+ H)
     (hj : Function.Surjective j) :
     Nat.card A ^ (Fintype.card ι + 1) = Nat.card H * Nat.card d.range * Nat.card j.ker := by
   rw [pow_succ, ← card_eq_fintype_card, ← Nat.card_fun,
