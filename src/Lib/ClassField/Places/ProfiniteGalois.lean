@@ -56,7 +56,7 @@ noncomputable def Ω.fieldEmb (K : Type*) [Field K] [NumberField K] : K →+* Ω
 section
 
 variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
-  (H U : Subgroup Γ) [h : IsClosed (X := Γ) H] [Fact (IsOpen (X := Γ) U)]
+  (U : Subgroup Γ) [Fact (IsOpen (X := Γ) U)]
 
 instance (U : OpenSubgroup Γ) : Fact (IsOpen (X := Γ) U.toSubgroup) := ⟨U.isOpen⟩
 
