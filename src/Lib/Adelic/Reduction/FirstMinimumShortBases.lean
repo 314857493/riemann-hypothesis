@@ -128,7 +128,7 @@ lemma minkowski_pow_le_covolume [FiniteDimensional ℝ E] [MeasurableSpace E] [B
     rw [ZLattice.covolume_eq_measure_fundamentalDomain Λ volume hD, measureReal_def,
       ENNReal.ofReal_toReal (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne]
   rw [hC, ← h_covol, ENNReal.mul_le_mul_iff_left (by positivity) (by finiteness)] at h_vol
-  exact (ENNReal.ofReal_le_ofReal_iff (ZLattice.covolume_nonneg Λ)).1 h_vol
+  exact (ENNReal.ofReal_le_ofReal_iff (ZLattice.covolume_nonneg Λ volume)).1 h_vol
 
 /-- A subgroup `Λ` of a Euclidean space spans the space if the nonzero vectors of its dual (the `y`
 with `⟪y, x⟫ ∈ ℤ` for all `x ∈ Λ`) have length at least `ρ > 0`. -/
