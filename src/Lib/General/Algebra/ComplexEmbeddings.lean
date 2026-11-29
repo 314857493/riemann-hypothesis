@@ -51,6 +51,7 @@ lemma New.exists_ringEquiv_extend {L : Type} {K : Type*} [Field L] [IsAlgClosed 
     [Countable K] (h_mk : #ℂ = #L) (f : K →+* ℂ) (g : K →+* L)
     (hf : Function.Injective f) (hg : Function.Injective g) :
     ∃ σ : ℂ ≃+* L, ∀ a : K, σ (f a) = g a := by
+  -- Use the two embeddings to regard the ambient fields as faithful `K`-algebras.
   algebraize [f, g]
   have : FaithfulSMul K ℂ := (faithfulSMul_iff_algebraMap_injective K ℂ).2 hf
   have : FaithfulSMul K L := (faithfulSMul_iff_algebraMap_injective K L).2 hg
@@ -76,6 +77,7 @@ lemma New.exists_ringHom_complex_extend {D : Type*} {K : Type} [CommRing D] [Cou
     {f : D →+* K} {φ : D →+* ℂ} (hf : Function.Injective f) (hφ : Function.Injective φ)
     (h_le : #K ≤ #ℂ) :
     ∃ ψ : K →+* ℂ, ψ.comp f = φ := by
+  -- Use the two embeddings to regard the ambient fields as faithful `D`-algebras.
   algebraize [f, φ]
   have : FaithfulSMul D K := (faithfulSMul_iff_algebraMap_injective D K).2 hf
   have : FaithfulSMul D ℂ := (faithfulSMul_iff_algebraMap_injective D ℂ).2 hφ
