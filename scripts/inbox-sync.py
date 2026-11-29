@@ -47,7 +47,8 @@ does not: the question usually stands until a reviewer looks again. Nor does a c
 decides cannot be read from it, so a maintainer who answers the question in a comment takes the
 label off by hand. A person who puts the label on or takes it off by hand is followed until the next
 verdict or until the pull request enters review again, apart from the states above, which take it
-off while they last. Putting it on or taking it off is not a response for the inbox.
+off while they last. Putting it on or taking it off is not a response for the inbox. Only the latest
+100 label changes are read too, and a hand change older than those is forgotten.
 
 The list of open pull requests can show a timeline as it was days before, while its labels and
 reviews are current. So the sweep decides `need human` from that list only to see whether a change
