@@ -334,7 +334,7 @@ variable {p : ℕ} [Fact p.Prime] {m r n : ℕ} {f T : ℂ_[p]⟦X⟧}
 /-- The embedding `seriesToCp` of series over the valuation ring of `ℂ_[p]` into `ℂ_[p]⟦X⟧` is
 injective. -/
 lemma seriesToCp_injective : Function.Injective (seriesToCp : (valRingCp p)⟦X⟧ → ℂ_[p]⟦X⟧) :=
-  map_injective (valRingCp p).subtype Subtype.coe_injective
+  PowerSeries.map_injective (valRingCp p).subtype Subtype.coe_injective
 
 /-- The part of `f` in degrees `≡ r` mod `m`. -/
 noncomputable def congruencePart (m r : ℕ) (f : ℂ_[p]⟦X⟧) : ℂ_[p]⟦X⟧ :=
