@@ -223,7 +223,7 @@ lemma exists_isNewAuxiliaryPrime (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
 
 /-- Let `T` be a Selmer datum: a lattice `O ^ n` over an `ℓ`-adic ring, with action `T.ρ` of
 `Gal(Ω/E)` that is unramified outside a subset of the finite set `S₀` of primes, which contains
-those above `ℓ`. Let `a ∣ ℓ ^ M` and `M < N`, let the place `B` lie over a prime `P` with
+those above `ℓ`. Let the place `B` lie over a prime `P` with
 `P, P̄` outside `T.places`, let `τ` be inertial at `B`, and let `δ` be a normalised tame generator
 at `B` for `ℓ ^ N`. If `a ∣ ℓ ^ N`, the values of a locally constant cocycle `z` with coefficients
 in `T / a` at `τ, τ^{-c}` are the same multiple of its values at `δ, δ^{-c}`. -/
