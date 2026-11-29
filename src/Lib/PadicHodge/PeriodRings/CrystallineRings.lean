@@ -211,8 +211,8 @@ instance actAmax : MulSemiringAction FrobGal Amax := by
   -- `m` on `Ainf` and sends `X = ξ / p` to `(m • ξ) / p`. The quotient exists since `m • ξ` lies in
   -- the ideal `(p, ξ)`.
   refine extendAction FrobGal (algebraMap Ainf Amax) _
-    (fun _ ↦
-      (exists_lift ((algebraMap Ainf Amax).comp (toRingHom FrobGal Ainf _)) _
+    (fun m ↦
+      (exists_lift ((algebraMap Ainf Amax).comp (toRingHom FrobGal Ainf m)) _
         (pow_one (p : Amax) ▸ p_pow_dvd_of_mem_pow (by simp
           [smul_xi_mem_span])).choose_spec).choose_spec.1)
     fun {F G} h ↦ ringHom_ext_of_approx (p := p) fun y n ↦ ?_
