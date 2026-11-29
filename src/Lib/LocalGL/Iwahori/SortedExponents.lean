@@ -582,7 +582,7 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
       iwahoriHeckeHom ρ t y ∈ E := by
     simp only [E, Submodule.mem_iInf, End.mem_eigenspace_iff] at hy ⊢
     intro i ε hε
-    rw [← mul_apply_eq_comp, ← map_mul, mul_comm, map_mul, mul_apply_eq_comp, hy i ε hε, map_smul]
+    rw [iwahoriHeckeHom_commute (ρ := ρ) _ t y, hy i ε hε, map_smul]
   have hx_mem : (⟨x, hx⟩ : levelSpace ρ.ρ proIwahori) ∈ C ⊓ E := ⟨self_mem_cyclicSpan, hxE⟩
   obtain ⟨χ, y, ⟨hy, hyE⟩, y_ne, hy_eigen⟩ := exists_eigencharacter (S := C ⊓ E) (iwahoriHeckeHom ρ)
     (fun t y ⟨hy_C, hy_E⟩ ↦ ⟨stable t hy_C, stable_E t y hy_E⟩)
