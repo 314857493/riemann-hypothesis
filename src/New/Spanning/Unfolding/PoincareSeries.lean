@@ -5,8 +5,9 @@ public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Integral.Pi
+public import Lib.Adelic.AutomorphicForms.HeckeEigenforms
+public import Lib.Adelic.AutomorphicForms.RealConvolution
 public import New.Spanning.Bessel.LargeFunction
-public import New.UpperBound.Objects.Rows
 public import New.Spanning.Unfolding.Terms
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import New.Spanning.Unfolding.AmplitudeSums
