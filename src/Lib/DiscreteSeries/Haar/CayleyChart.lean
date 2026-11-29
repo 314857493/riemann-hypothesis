@@ -398,7 +398,7 @@ def haarU : Measure (U J) :=
 /-- The measure space structure on U(J) whose `volume` is `New.haarU` J. -/
 instance measureSpaceU : MeasureSpace (U J) := ⟨haarU J⟩
 
-/-- The unit volume factor `volU j` is strictly positive for every index `j`. -/
+/-- The volume `volU j` of the unitary group `U(j)` is positive. -/
 @[simp]
 lemma volU_pos (j : ℕ) : 0 < volU j := by
   unfold volU
