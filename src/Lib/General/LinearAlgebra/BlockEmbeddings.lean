@@ -46,7 +46,7 @@ namespace New
 
 variable {r n : Type*} [Fintype r] [Fintype n] [DecidableEq n] (ι : r ↪ n)
 
-lemma inclMatrix_mulVecLin_injective (k : Type*) [Field k] :
+lemma inclMatrix_mulVecLin_injective (k : Type*) [CommSemiring k] :
     Function.Injective (inclMatrix k ι).mulVecLin :=
   mulVec_injective_iff.2 ((linearIndependent_cols_of_isUnit isUnit_one).comp ι ι.injective)
 
