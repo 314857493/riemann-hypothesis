@@ -243,10 +243,9 @@ lemma entry_mem_entrySet [WeilData E]
 
 /-- For a star-stable set of places `T`, `integralOff T` is closed under `star`. -/
 instance isStarStable_integralOff : IsStarStable (integralOff T) where
-  star_mem {a} ha := by
-    rw [← sub_adeleOfLocal_mem_iff T] at ha ⊢
-    rw [← star_evalPlaces, adeleOfLocal_star, ← star_sub]
-    exact star_mem_Ô ha
+  star_mem {a} ha := (mem_integralOff T).2 fun w hw ↦ by
+    rw [v_star_apply]
+    exact (mem_integralOff T).1 ha (star w) (mt star_mem_iff_of_starStable.1 hw)
 
 section
 
