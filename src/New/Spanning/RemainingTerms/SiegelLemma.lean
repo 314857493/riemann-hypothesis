@@ -44,10 +44,10 @@ Notions from other files:
 
 Known result: Siegel's lemma over number fields (Bombieri–Vaaler). It is stated for lattices in the
 genus of the standard hermitian lattice over a stably unramified CM field
-(`New.HasPrimitiveRoot5040`: `E` contains a primitive `5040`-th root of unity). A subspace is cut
-out by lattice vectors; a power of the product of their norms is bounded by an explicit constant,
-depending on the degree, the codimension and the root discriminant, times its discriminant. Source:
-E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983).
+(`HasEnoughRootsOfUnity E 5040`: `E` contains a primitive `5040`-th root of unity). A subspace is
+cut out by lattice vectors; a power of the product of their norms is bounded by an explicit
+constant, depending on the degree, the codimension and the root discriminant, times its
+discriminant. Source: E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983).
 -/
 
 @[expose] public section
@@ -140,9 +140,9 @@ lemma exists_isKernelExtension {A : Matrix σ P k} {x : Matrix P σ k} (h_det : 
 
 /-! ### The discriminant of the integral points of a subspace -/
 
-variable [HasPrimitiveRoot5040 E] {L : Matrix σ P (𝔸f E)} {H : Matrix P σ (𝔸f E)}
+variable [HasEnoughRootsOfUnity E 5040] {L : Matrix σ P (𝔸f E)} {H : Matrix P σ (𝔸f E)}
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- Let `E` be a number field and let the finite adelic matrix `H` have a left inverse `L`.
 A subspace `V` of `E^σ` of dimension `s` has a basis `y` (the
 columns of a left invertible matrix over `E`) and an `a ∈ GL_s(𝔸_f)` such that `H y a` is
@@ -166,7 +166,7 @@ basis of `V` over `E`, `a` invertible over `𝔸_f` and `H m` primitive over `Ô
 integral left inverse); it exists by `exists_isPrimitiveMatrix_mul_finAdeleMatrix`. -/
 @[irreducible]
 def sublatticeBasis {E P σ : Type} [Field E] [NumberField E] [IsCMField E] [Fintype P]
-    [Fintype σ] [DecidableEq σ] [HasPrimitiveRoot5040 E] {L : Matrix σ P (𝔸f E)}
+    [Fintype σ] [DecidableEq σ] [HasEnoughRootsOfUnity E 5040] {L : Matrix σ P (𝔸f E)}
     {H : Matrix P σ (𝔸f E)} (hLH : L * H = 1) (V : Submodule E (σ → E)) :
     {m : Matrix σ (Fin (finrank E V)) (𝔸f E) //
       IsPrimitiveMatrix (Ô E) (H * m) ∧
@@ -386,7 +386,7 @@ lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y :
 
 /-- In a finite adelic unitary translate of the standard lattice, complementary orthogonal
 subspaces cut out saturated lattices of equal discriminant. -/
-lemma sublatticeDiscriminant_eq_of_orthogonal [HasPrimitiveRoot5040 E] (u : Gf E κ)
+lemma sublatticeDiscriminant_eq_of_orthogonal [HasEnoughRootsOfUnity E 5040] (u : Gf E κ)
     {V W : Submodule E (κ → E)} (hdim : finrank E V + finrank E W = card κ)
     (hVW : ∀ v ∈ V, ∀ w ∈ W, star v ⬝ᵥ w = 0) :
     sublatticeDiscriminant u.val.val_inv V = sublatticeDiscriminant u.val.val_inv W := by
@@ -540,7 +540,7 @@ lemma exists_det_ne_zero_prod_frameLength_le {s : ℕ} (r : InfinitePlace E → 
 
 end Steps
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {κ : Type} [Fintype κ]
+variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {κ : Type} [Fintype κ]
   [DecidableEq κ]
 
 /-- A form of Siegel's lemma (compare Bombieri–Vaaler). A subspace `T` of `E^κ` of codimension `s`

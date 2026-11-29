@@ -708,9 +708,9 @@ lemma Isotypic.map_mem (ha : a ∈ localGroupAlgebra v) (hf : f ∈ x.val) : a f
   · rw [← map_heckeSplit _ _ a h_comm, hf_eig j, map_smul]
 
 /-- A nonzero form `f` in the isotypic space `x` is an eigenform for the Hecke polynomials
-`x.heckePolyAt`. The hypothesis `HasPrimitiveRoot5040 E` (`E` contains a primitive 5040th root of
-unity) makes every place of prime norm split. -/
-lemma Isotypic.isEigenform [HasPrimitiveRoot5040 E] (hf : f ∈ x.val) (hf_ne : f ≠ 0) :
+`x.heckePolyAt`. The hypothesis `HasEnoughRootsOfUnity E 5040` (`E` contains a primitive 5040th root
+of unity) makes every place of prime norm split. -/
+lemma Isotypic.isEigenform [HasEnoughRootsOfUnity E 5040] (hf : f ∈ x.val) (hf_ne : f ≠ 0) :
     IsEigenform f.val x.heckePolyAt := by
   exact ⟨by simpa using hf_ne, (mem_iff_eventually.mp hf).mono fun w hf_w hq_prime ↦
     ⟨isSplit_of_q_prime hq_prime, hasHeckePolyAt_of_mem_eigenformsAt hf_w _⟩⟩

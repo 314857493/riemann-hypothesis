@@ -266,7 +266,7 @@ lemma inf_supportedOn_le_inf_localLevel {Z : Set (FinPlace E)} {M : Subgroup (Gf
 /-- A non-zero function `f` is an eigenform (`New.IsEigenform`) as soon as it has a Hecke polynomial
 at every split place `w` outside `S` at which the open subgroup `H` contains the maximal compact
 subgroup, provided almost all places are outside `S`. -/
-lemma exists_isEigenform_of_hasHeckePolyAt [HasPrimitiveRoot5040 E] {n M : Type} [Fintype n]
+lemma exists_isEigenform_of_hasHeckePolyAt [HasEnoughRootsOfUnity E 5040] {n M : Type} [Fintype n]
     [DecidableEq n] {f : Gf E n → M → ℂ} (hf : f ≠ 0) {H : Subgroup (Gf E n)} (hH : H.IsOpen)
     {S : Set (FinPlace E)} (hS : ∀ᶠ w : FinPlace E in cofinite, w ∉ S)
     (h_poly : ∀ (w : FinPlace E) (hw : w.IsSplit), w ∉ S → maxCompactAt n w ≤ H →
@@ -835,7 +835,7 @@ at almost all places `u` of prime norm, `u` is split and `H u` is a Hecke polyno
 a weak base change of `f` off `Z` (`New.IsWeakBaseChange`), fixed by `L'` with eigenvalue `θ i` for
 `F' (o i)`, and the image under the operator of `F' j₀` of a vector fixed by `L'`. -/
 lemma exists_isWeakBaseChange_of_matching {μ : (𝔸f E)ˣ →* ℂˣ} [hμ : IsStep (E := E) E' μ]
-    [HasPrimitiveRoot5040 E'] {κ : Weight E}
+    [HasEnoughRootsOfUnity E' 5040] {κ : Weight E}
     (f : (stdSpace E n).forms κ) {Z : Set (FinPlace E)} {G G' : Type*} [Group G] [Group G']
     {a : G →* Gf E n} {a' : G' →* Gf E' n} {L : Subgroup G} {L' : Subgroup G'} {ι J : Type}
     {P : Set J} {F : J → G → ℂ} {F' : J → G' → ℂ}

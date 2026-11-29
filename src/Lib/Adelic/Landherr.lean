@@ -20,7 +20,7 @@ import Lib.General.LinearAlgebra.MatrixPolynomials
 /-!
 # Sums of two squares, Landherr's theorem and the Hasse principle for unitary cocycles
 
-Let `E` be a CM field with `New.HasPrimitiveRoot5040 E`, and let `F` be its maximal real subfield.
+Let `E` be a CM field with `HasEnoughRootsOfUnity E 5040`, and let `F` be its maximal real subfield.
 The file starts with a result on sums of two squares in quadratic algebras over `F`. It then proves
 Landherr's theorem: a hermitian space that has an orthonormal frame at the finite places is
 determined up to rational isometry by its signs at the infinite places. Finally it proves the Hasse
@@ -102,11 +102,11 @@ lemma New.exists_norm_eq_of_forall_mem_closure {M : Type} [Field M] [NumberField
 /-- Let `E` be a CM field with a primitive root of unity of order `5040` and maximal real subfield
 `F`. The norm to `F` of an element of `E` is a sum of two squares in `F`. -/
 lemma New.exists_norm_eq_sq_add_sq {E : Type} [Field E] [NumberField E] [IsCMField E]
-    [HasPrimitiveRoot5040 E] (x : E) :
+    [HasEnoughRootsOfUnity E 5040] (x : E) :
     ∃ a b : maximalRealSubfield E, norm (maximalRealSubfield E) x = a ^ 2 + b ^ 2 := by
   -- As `E = F(I)` with `I² = -1`, the norm of `x = a + b I` is `a² + b²`, with `a = T x` and
   -- `-b = T (x * I)`.
-  obtain ⟨I, hI, hI_star⟩ := HasPrimitiveRoot5040.exists_mul_self_eq_neg_one (E := E)
+  obtain ⟨I, hI, hI_star⟩ := HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one (E := E)
   have hI_sq : (I : E) * I = -1 := by simpa using congrArg (algebraMap (𝓞 E) E) hI
   have hI_conj : star (I : E) = -I := by simpa using congrArg (algebraMap (𝓞 E) E) hI_star
   let T (y : E) : maximalRealSubfield E := trace (maximalRealSubfield E) E (y / 2)
@@ -122,7 +122,7 @@ lemma New.exists_norm_eq_sq_add_sq {E : Type} [Field E] [NumberField E] [IsCMFie
 `E` that is fixed by conjugation and is a unit at every place. If the component of `a` at `u` is an
 element `s` of `F`, then `s` is a limit of norms from `E` in the completion of `F` at `v`. -/
 lemma New.mem_closure_range_norm_of_apply_eq {E : Type} [Field E] [NumberField E] [IsCMField E]
-    [HasPrimitiveRoot5040 E] {a : 𝔸f E} (ha_real : star a = a)
+    [HasEnoughRootsOfUnity E 5040] {a : 𝔸f E} (ha_real : star a = a)
     (ha_unit : ∀ w : FinPlace E, Valued.v (a w) = 1) {u : FinPlace E}
     {v : FinPlace (maximalRealSubfield E)}
     (hu : u.comap (algebraMap (maximalRealSubfield E) E) = v) {s : maximalRealSubfield E}
@@ -144,7 +144,8 @@ valuation `1` at every finite place of `E` outside `S`. Suppose also that `q` ha
 every place of `S` and at its complex conjugate. Then `p` is a sum of two squares in
 `F[X] / (X² - (q p - B²))`: it is the norm of an element of the extension of this algebra by a
 square root of `-1`. -/
-lemma New.exists_sq_add_sq_quadraticAlgebra {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E]
+lemma New.exists_sq_add_sq_quadraticAlgebra {E : Type} [Field E] [CMType E]
+    [HasEnoughRootsOfUnity E 5040]
     (p q B : maximalRealSubfield E) {S : Set (FinPlace E)} (hp_pos : IsTotallyPositive p)
     (hp_unit : ∀ w ∉ S, w.valuation E p = 1) (hq_unit : ∀ w ∈ S.conjClosure, w.valuation E q = 1) :
     ∃ z : QuadraticAlgebra (QuadraticAlgebra (maximalRealSubfield E) (q * p - B ^ 2) 0) (-1) 0,
@@ -288,10 +289,10 @@ lemma Core.exists_form_pos_and_unit {K : Matrix n n E} (z : Matrix n Unit (𝔸 
     simpa [U, hw, hw_conj, idem_apply, -compl_sup, -mem_union, ← Matrix.map_mul,
       Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul] using mem_iInter₂.1 h_mem.2 w hw
 
-/-- Hasse principle for representing `1`: let `E` satisfy `New.HasPrimitiveRoot5040` and let `K` be
-a hermitian matrix over `E`, possibly degenerate. If `zᴴ K z = 1` for an adelic vector `z`, then
+/-- Hasse principle for representing `1`: let `E` satisfy `HasEnoughRootsOfUnity E 5040` and let `K`
+be a hermitian matrix over `E`, possibly degenerate. If `zᴴ K z = 1` for an adelic vector `z`, then
 `wᴴ K w = 1` for a vector `w` over `E`. -/
-lemma Core.exists_form_eq_one [HasPrimitiveRoot5040 E]
+lemma Core.exists_form_eq_one [HasEnoughRootsOfUnity E 5040]
     (K : Matrix n n E) (hK : Kᴴ = K) (z : Matrix n Unit (𝔸 E))
     (hz : zᴴ * K.map toAdele * z = 1) : ∃ w : Matrix n Unit E, wᴴ * K * w = 1 := by
   let N (u : Matrix n Unit E) : maximalRealSubfield E :=
@@ -322,7 +323,7 @@ lemma Core.exists_form_eq_one [HasPrimitiveRoot5040 E]
         x.re * x.im + x.im * x.re + (y.re * y.im + y.im * y.re) = 0 := by
       simpa [QuadraticAlgebra.norm_def, QuadraticAlgebra.ext_iff] using hxy
     exact ⟨x.re, y.re, x.im, y.im, by linear_combination h_re, by linear_combination h_im / 2⟩
-  obtain ⟨i, hi_sq, hi_star⟩ := HasPrimitiveRoot5040.exists_mul_self_eq_neg_one (E := E)
+  obtain ⟨i, hi_sq, hi_star⟩ := HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one (E := E)
   -- Let `α = p + i q` and `β = i (r + i s)`. The vector `(α / N u) u + β (v - (B / N u) u)` has
   -- norm `(ᾱ α + μ β̄ β) / N u = 1`. The cross terms cancel because `ᾱ β` is real (as
   -- `p r + q s = 0`) and `uᴴ K (v - (B / N u) u)` is skew.
@@ -390,9 +391,9 @@ private lemma Core.exists_gram_eq_gram_compl_add_single {J : Matrix n n E} (hJ :
         simp [h_pair, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc, hJ'_w, hw_J', hc, hc_star,
           ← Matrix.mul_assoc J' w]
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
-/-- Hasse principle for partial frames: let `E` satisfy `New.HasPrimitiveRoot5040`, let `J` be
+/-- Hasse principle for partial frames: let `E` satisfy `HasEnoughRootsOfUnity E 5040`, let `J` be
 hermitian over `E`, possibly degenerate, let `s` be a family of signs indexed by `n`, and let `D` be
 the diagonal matrix with the sign `s i` at `i ∈ t` and `0` elsewhere. If `Xᴴ J X = D` for a square
 matrix `X` over the adeles `𝔸 E`, into which `toAdele` embeds `E`, then `Aᴴ J A = D` for a square
@@ -476,8 +477,8 @@ lemma Space.landherr (V W : Space E n s) : ∃ a : GL n E, a.valᴴ * V.J * a = 
   exact ⟨a * b⁻¹, gram_mul_of_gram_eq ha (gram_inv_of_gram_eq hb)⟩
 
 /-- Landherr's theorem for spaces with a point, for a CM field `E` satisfying
-`New.HasPrimitiveRoot5040`. A space `Space E n s` is a Hermitian matrix `J` over `E` with a point
-`x : GL n (𝔸 E)` such that `xᴴ J x` is `diag(s)` at the infinite places and `1` at the finite
+`HasEnoughRootsOfUnity E 5040`. A space `Space E n s` is a Hermitian matrix `J` over `E` with a
+point `x : GL n (𝔸 E)` such that `xᴴ J x` is `diag(s)` at the infinite places and `1` at the finite
 places. Two spaces `V`, `W` with the same signs `s` differ by a rational change of basis `a` and by
 moving the point by some `g` in the adelic unitary group `G E s`: `aᴴ V.J a = W.J`,
 `W.x = a⁻¹ V.x g`, and under the embeddings `New.Space.ratEmbed` into `G E s` (sending `γ` to
@@ -557,11 +558,11 @@ norm `s σ(s) ⋯ σ^(p-1)(s)` is `1`. Then `s = g σ(g)⁻¹` for a point `g` o
 `σ(g) = s⁻¹ g`. Here `Gf E' n` is the unitary group over the finite adeles, `map` takes `s` into it,
 and `U.mapEnd` and `galoisGf` apply `σ` to each entry, `map_star_CM` saying that `σ` commutes with
 complex conjugation. Landherr's theorem needs that `E` has a CM type and a primitive root of unity
-of order `5040` (`CMType`, `New.HasPrimitiveRoot5040`). -/
+of order `5040` (`CMType`, `HasEnoughRootsOfUnity E 5040`). -/
 lemma U.hasse_principle_coboundary [IsCMField E']
     {E : Type} [Field E] [CMType E] [Algebra E E'] [IsGalois E E']
     {σ : Gal(E'/E)} (hσ : σ ≠ 1) [Fact (finrank E E').Prime]
-    [HasPrimitiveRoot5040 E] {s : U (1 : Matrix n n E')} (u : Gf E' n)
+    [HasEnoughRootsOfUnity E 5040] {s : U (1 : Matrix n n E')} (u : Gf E' n)
     (hs : map (algebraMap E' (𝔸f E')) (fun x : E' ↦ (star_algebraMap_finAdele x).symm)
       (one_map_ringHom (algebraMap E' (𝔸f E'))) s = u * (galoisGf σ u)⁻¹)
     (hs_norm : twistedNorm (mapEnd (map_star_CM σ)) (finrank E E') s = 1) :

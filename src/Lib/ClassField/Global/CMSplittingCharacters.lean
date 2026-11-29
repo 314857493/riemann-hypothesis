@@ -609,8 +609,8 @@ end New.Cohomology
 ## Existence of a splitting character
 
 `New.nonempty_splittingChar` constructs a splitting character `New.SplittingChar E` of a CM field
-`E` that contains a primitive 5040-th root of unity (`New.HasPrimitiveRoot5040`) and in which every
-root of unity is `δ / δ̄` for a unit `δ` of `𝓞 E` with `∏ w, Φ w δ = 1`.
+`E` that contains a primitive 5040-th root of unity (`HasEnoughRootsOfUnity E 5040`) and in which
+every root of unity is `δ / δ̄` for a unit `δ` of `𝓞 E` with `∏ w, Φ w δ = 1`.
 
 The adeles `New.𝔸 E` have one factor `ℂ` for each infinite place, in which `E` is embedded by the
 chosen embedding `Φ w` of `New.CMType`.
@@ -625,7 +625,7 @@ open NumberField Units Finset Complex ComplexOrder Embeddings New.Cohomology Cir
 `∏ w, Φ w δ = 1`. Let `x = y b b̄` for `y ∈ E^×` and an idele `b` of `E`, where the finite part
 of `x` is a unit at every finite place. Then `∏_w x_w / |x_w| = 1`, over the infinite places `w`. -/
 private lemma New.prod_div_norm_eq_one_of_mem_idelesUnitOff {E : Type} [Field E] [CMType E]
-    [HasPrimitiveRoot5040 E]
+    [HasEnoughRootsOfUnity E 5040]
     (hE : ∀ y : E, IsOfFinOrder y → ∃ δ : (𝓞 E)ˣ,
       ∏ w : InfinitePlace E, Φ w (δ : E) = 1 ∧ y * star (δ : E) = δ)
     {y : Eˣ} {b x : (𝔸 E)ˣ} (hx_eq : Units.map toAdele.toMonoidHom y * (b * star b) = x)
@@ -681,12 +681,12 @@ private lemma New.prod_div_norm_eq_one_of_mem_idelesUnitOff {E : Type} [Field E]
     _ = 1 := by rw [norm_of_nonneg' h_pos.le, div_self h_pos.ne']
 
 /-- Let `E` be a CM field with a CM type `Φ` (a complex embedding `Φ w` inducing each infinite place
-`w`) that contains a primitive 5040-th root of unity (`New.HasPrimitiveRoot5040`). Suppose every
+`w`) that contains a primitive 5040-th root of unity (`HasEnoughRootsOfUnity E 5040`). Suppose every
 root of unity `y` of `E` (written `IsOfFinOrder y`) equals `δ / δ̄` for some unit `δ` of `𝓞 E` with
 `∏ w, Φ w δ = 1`. Then `E` has a splitting character (`New.SplittingChar`), that is, a unitary Hecke
 character `υ` of `E` with `υ x̄ = (υ x)⁻¹` that equals `∏ x_τ / |x_τ|` (over the infinite places) on
 ideles whose finite part is a unit of `Ô`. -/
-lemma New.nonempty_splittingChar {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E]
+lemma New.nonempty_splittingChar {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040]
     (hE : ∀ y : E, IsOfFinOrder y → ∃ δ : (𝓞 E)ˣ,
       ∏ w : InfinitePlace E, Φ w (δ : E) = 1 ∧ y * star (δ : E) = δ) :
     Nonempty (SplittingChar E) := by

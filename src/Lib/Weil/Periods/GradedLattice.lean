@@ -139,7 +139,7 @@ on `ι`, let `k` lie in `intGL ι (Ô E)`, and let `G₀` be a unimodular hermit
 If `G₀` equals `k.valᴴ * k.val` on all pairs `(i, j)` with `P i` and `P j`, then there is an
 `n ∈ intGL ι (Ô E)` such that `n.valᴴ * (k.valᴴ * k.val) * n.val = G₀` and
 `n.val i j = (1 : Matrix ι ι (𝔸f E)) i j` for every `i` and every `j` with `P j`. -/
-private lemma exists_intGL_gram_eq_of_isUnimodular [HasPrimitiveRoot5040 E]
+private lemma exists_intGL_gram_eq_of_isUnimodular [HasEnoughRootsOfUnity E 5040]
     {P : ι → Prop} {k : GL ι (𝔸f E)} {G₀ : Matrix ι ι (𝔸f E)}
     (hk : k ∈ intGL ι (Ô E)) (hG₀_unim : IsUnimodular (Ô E) G₀)
     (h_agree : ∀ {i j : ι}, P i → P j → G₀ i j = (k.valᴴ * k.val) i j) :
@@ -201,7 +201,7 @@ private lemma hasDegreeGe_sub_one_of_gram_eq {w : ι → ℤ} {G G' G₀ n : Mat
 `G i j = 0` for `w i + w j > 0` and `G⁻¹ i j = 0` for `w i + w j < 0`. Then a change of basis `n` in
 `GL(Ô)`, with `n - 1` raising the weights `w`, carries `G` to its part on the entries with
 `w i + w j = 0`. -/
-lemma exists_gram_eq_degreeZeroPart [HasPrimitiveRoot5040 E] {w : ι → ℤ} {k : GL ι (𝔸f E)}
+lemma exists_gram_eq_degreeZeroPart [HasEnoughRootsOfUnity E 5040] {w : ι → ℤ} {k : GL ι (𝔸f E)}
     (hk : k ∈ intGL ι (Ô E)) (hG_deg : HasDegreeGe (-w) w 0 (k.valᴴ * k.val))
     (hG'_deg : HasDegreeGe w (-w) 0 (k⁻¹.val * k⁻¹.valᴴ)) :
     ∃ n ∈ intGL ι (Ô E),
@@ -273,7 +273,7 @@ of the grading `Y`. Then for some `n` in `GL(Ô)`, with `n - 1` raising grades, 
 the same Gram matrix for the form `V.J` as the part of degree `0` of `b`. Here `E` is a CM field
 containing a primitive root of unity of order `5040`. -/
 lemma exists_gram_mul_eq_gram_degreeZeroPart [Fintype X]
-    [HasPrimitiveRoot5040 E] {x : Gf E ι} {b : GL ι (𝔸f E)}
+    [HasEnoughRootsOfUnity E 5040] {x : Gf E ι} {b : GL ι (𝔸f E)}
     (hb_int : (V.xFin * x.val)⁻¹ * b ∈ intGL ι (Ô E))
     (hb_deg : HasDegreeGe Y.gradeOf Y.gradeOf 0 b.val)
     (hb_inv_deg : HasDegreeGe Y.gradeOf Y.gradeOf 0 b⁻¹.val) :
@@ -319,7 +319,7 @@ there is a `u` such that `(1, u)`, the adelic element that is `1` at the infinit
 `Y.unipotent` (its matrix in rational coordinates, minus `1`, raises grades) and the lattice
 `V.lattice (u * x)` of the point `u * x` is graded, that is, contains the part in each grade of each
 of its vectors. -/
-lemma exists_isGraded [Fintype X] [HasPrimitiveRoot5040 E] (x : Gf E ι) :
+lemma exists_isGraded [Fintype X] [HasEnoughRootsOfUnity E 5040] (x : Gf E ι) :
     ∃ u : Gf E ι, ((1, u) : G E ε) ∈ Y.unipotent ∧ Y.IsGraded (V.lattice (u * x)) := by
   -- The lattice has a basis `b * n` with the Gram matrix of the part `d` of degree `0` of `b`. So
   -- `v = b * n * d⁻¹` is a unipotent isometry, and `v⁻¹` carries the lattice to the span of `d`.

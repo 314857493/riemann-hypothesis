@@ -71,7 +71,7 @@ open MeasureTheory Matrix Complex Subgroup Finset PiLp
 namespace New.Filling
 
 variable {E : Type} {𝔰 : Shape} {ε : 𝔰.BesselIndex → ℤˣ}
-  [Field E] [CMType E] [HasPrimitiveRoot5040 E] [p : DiscreteSeries.UnitarySignFrame 𝔰 ε]
+  [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] [p : DiscreteSeries.UnitarySignFrame 𝔰 ε]
 
 /-- The hermitian space V, with grading Y, fits the filling data S: the Bessel system of S at each
 infinite place v has type (l v, kw v), Y is standardly indexed, and `typeKernel l ε` is an
@@ -117,7 +117,7 @@ variable (X : S.Fits V l kw Y η) (a : S.Classes × S.BesselCoord)
 
 section
 
-omit [HasPrimitiveRoot5040 E]
+omit [HasEnoughRootsOfUnity E 5040]
 
 /-- If V fits S, the Gram matrix of V is the rational Gram matrix of S. -/
 theorem J_eq_ratGram (X : S.Fits V l kw Y η) : V.J = S.ratGram := by
@@ -404,7 +404,7 @@ theorem integrable_cutBessel : Integrable (X.cutBessel a) := by
       exact IsFiniteMeasure.lintegral_lt_top_of_bounded_to_ennreal _
         (X.exists_tsum_enorm_cutBessel_le a)
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- A function y invariant under Γ = `V.Γ` moves into the sum over Γ of the translates of
 `X.cutBessel a`. -/
 private theorem mul_tsum_cutBessel {y : New.G E ε → ℂ}
@@ -447,7 +447,7 @@ theorem integral_mul_poincareSeries {e : GInf E ε → ℂ} {y : New.G E ε → 
   rw [integral_finsetSum _ fun a _ ↦ (integrable_mul_tsum_cutBessel a hy).const_mul (φ a)]
   simp only [integral_const_mul, integral_mul_tsum_cutBessel _ hy]
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- Right convolution over the real points with `typeKernel l ε` fixes each coordinate of the full
 Bessel function, read on G_∞ through `X.realHomeomorph`. -/
 theorem integral_typeKernel_mul_besselFn (x : GInf E ε) (i : S.BesselCoord) :
@@ -557,7 +557,7 @@ theorem coe_poincareMap (X : S.Fits V l kw Y η) [S.IsAdmissible]
   exact sum_congr rfl fun a _ ↦
     congrArg (φ a * ·) ((X.exists_levelSpace_tsum_cutBessel_eq a).choose_spec g).symm
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- The homeomorphism `X.realHomeomorph` from G_∞ onto ∏_v `𝔰.G₁` preserves the volumes. -/
 theorem measurePreserving_realHomeomorph : MeasurePreserving X.realHomeomorph.toMeasurableEquiv :=
   .symm X.realHomeomorph.symm.toMeasurableEquiv <| volume_preserving_pi fun _ ↦
@@ -571,7 +571,7 @@ def classPoint (c : S.Classes) : Gf E 𝔰.BesselIndex :=
   X.finiteEquiv.symm ((S.inclHFin η)⁻¹ * S.classRep c)
 
 open scoped Classical in
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- The function `X.cutBessel a g` equals `S.classCutoff a.1` times the `a.2`-th coordinate of
 `S.besselFn .full`, both evaluated at `X.realHomeomorph g.1`, times the indicator of
 `S.stdPrincipalLevel` evaluated at `(X.classPoint a.1)⁻¹ * g.2`. -/
@@ -627,7 +627,7 @@ theorem integral_mul_poincareSeries_eq_sum_classes {e : GInf E ε → ℂ} {z : 
 
 end Series
 
-omit [HasPrimitiveRoot5040 E] p in
+omit [HasEnoughRootsOfUnity E 5040] p in
 /-- The principal level `S.stdPrincipalLevel` is normalised by the integral group `New.stdLevel`, so
 the translate by an integral k of a function of principal level has principal level. -/
 theorem hasLevel_mul_right {S : Filling E 𝔰} {z : New.G E ε → ℂ}
@@ -641,7 +641,7 @@ theorem hasLevel_mul_right {S : Filling E 𝔰} {z : New.G E ε → ℂ}
     simp [mul_assoc]
   exact (congrArg z h_swap).trans (hz _ h_conj (g * (1, k.val)))
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let S be filling data, K = `S.latticeStabilizer` the integral points of its finite adelic
 unitary group, and K(M) = `S.principalLevel` the elements of K whose reduction at the chosen places
 is 1. Let c, c' be classes with representatives h_c = `S.classRep c` and h_c', let x be a finite

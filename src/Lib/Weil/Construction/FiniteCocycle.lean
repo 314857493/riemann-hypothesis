@@ -391,7 +391,7 @@ lemma eq_one_of_gauss_sum_of_inert {w : FinPlace E} (hw : star w = w) {Q : Type*
   -- Multiplication by `i` has square `-1` and norm `1`, so it preserves the terms of the sum. Its
   -- orbits off `0` have four points, so `eq_one_of_apply_apply_eq_neg` applies.
   obtain ⟨i, -, hi_sq, hi_star, -⟩ :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
   let rot (q : Q) : Q := algebraMap (𝓞 E) (Ô E) i • q
   have h_rot_term (q : Q) : selfDualAddChar E (γ (rot q)) = selfDualAddChar E (γ q) := by
     simp [rot, h_smul, ← map_mul, ← coe_star_ringOfIntegers, hi_sq, hi_star]
@@ -462,7 +462,7 @@ lemma mem_cocycleRadical ⦃s : Gf E ι⦄ :
         h_quot.symm
     exact (eq_coe_norm_of_nonneg h_nonneg).trans (mod_cast norm_cocycle_eq_one (a * b) s)
   -- Inert place: `w.q = r ^ 2` with `-r ≡ 1` modulo `4`, and the multipliers are powers of `-r`.
-  obtain ⟨r, hr_sq, hr_mod⟩ := HasPrimitiveRoot5040.exists_sq_eq_q_of_inert (w := w) hw
+  obtain ⟨r, hr_sq, hr_mod⟩ := HasEnoughRootsOfUnity.exists_sq_eq_q_of_inert (w := w) hw
   obtain ⟨k₁, hk₁⟩ := exists_finMultiplier_eq_neg_pow hw hr_sq (inv_mem hs)
   obtain ⟨k₂, hk₂⟩ := exists_finMultiplier_eq_neg_pow hw hr_sq (mul_mem ha hs)
   obtain ⟨m, hm⟩ := exists_finMultiplier_eq_neg_pow hw hr_sq ha

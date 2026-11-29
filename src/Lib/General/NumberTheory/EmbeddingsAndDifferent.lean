@@ -30,7 +30,7 @@ trace, the norm, the different and the discriminant.
   `New.norm_maximalRealSubfield_eq_mul_star`: E⁺ is the fixed field of conjugation, and the trace
   and norm from `E` to E⁺ are `x + x̄` and `x x̄`.
 * `New.differentIdeal_eq_top`, `New.abs_discr_eq_discr_maximalRealSubfield_sq`: under
-  `New.HasPrimitiveRoot5040` the relative different is trivial and |disc E| = (disc E⁺)².
+  `HasEnoughRootsOfUnity E 5040` the relative different is trivial and |disc E| = (disc E⁺)².
 * `New.volÔ_eq`: the mass `New.volÔ` of the integral finite adeles in terms of the root
   discriminant.
 * `New.exists_mixedEquiv_maximalRealSubfield`: the Minkowski space of E⁺ as real functions on the
@@ -172,16 +172,16 @@ lemma differentIdeal_eq_top_of_add_star_eq_one {i β : 𝓞 E} (hi_sq : i * i = 
 /-- A CM field that contains a primitive root of unity of order `5040` has trivial different over
 its maximal real subfield. -/
 @[simp]
-lemma differentIdeal_eq_top [HasPrimitiveRoot5040 E] :
+lemma differentIdeal_eq_top [HasEnoughRootsOfUnity E 5040] :
     differentIdeal (𝓞 (maximalRealSubfield E)) (𝓞 E) = ⊤ := by
   -- the field contains `i` with `i² = -1`, `ī = -i` and `ω` of trace `1` over the real subfield
   obtain ⟨i, ω, hi_sq, hi_star, hω, -⟩ :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
   exact differentIdeal_eq_top_of_add_star_eq_one hi_sq hi_star hω
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, its discriminant is, up
 to sign, the square of that of its maximal real subfield. -/
-lemma abs_discr_eq_discr_maximalRealSubfield_sq [HasPrimitiveRoot5040 E] :
+lemma abs_discr_eq_discr_maximalRealSubfield_sq [HasEnoughRootsOfUnity E 5040] :
     |NumberField.discr E| = NumberField.discr (maximalRealSubfield E) ^ 2 := by
   -- the tower formula for discriminants, with trivial relative different and degree two
   rw [Int.abs_eq_natAbs, natAbs_discr_eq_absNorm_differentIdeal_mul_natAbs_discr_pow

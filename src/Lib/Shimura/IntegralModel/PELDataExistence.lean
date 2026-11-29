@@ -24,7 +24,7 @@ CM type picks at `v`, `ψf` the standard character of the finite adeles, `xiForm
 `AdelicTorsion E (Fin n)`, whose kernel is the vectors with entries in `Ô E`.
 
 Notions from other files:
-* `New.HasPrimitiveRoot5040`: `E` contains a primitive root of unity of order `7! = 5040`.
+* `HasEnoughRootsOfUnity E 5040`: `E` contains a primitive root of unity of order `7! = 5040`.
 * `New.Variety.IsSafe 𝔑 w` (for `ℚ(√−d)` in `E`): the place u of ℚ(√−d) below w contains some
   (1 + √−d)/2 − b, b ∈ ℤ, that is coprime to its conjugate, and 𝔑 lies neither in w nor in any place
   above ū.
@@ -118,7 +118,7 @@ lemma eventually_hasPadding {E : Type} [Field E] [NumberField E] [IsCMField E] (
 /-- For `s ≠ 0` there is a purely imaginary `ξ` in the inverse different of `E`, with positive
 imaginary parts under the CM type, that generates the inverse different at the primes of `s`. -/
 lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
-    [HasPrimitiveRoot5040 E] {s : ℕ} (hs : s ≠ 0) :
+    [HasEnoughRootsOfUnity E 5040] {s : ℕ} (hs : s ≠ 0) :
     ∃ (ξ : E) (c : 𝓞 E),
       -- (a) `ξ` is purely imaginary, in the upper half plane under the CM type
       star ξ = -ξ ∧ (∀ v : InfinitePlace E, 0 < (Φ v ξ).im) ∧
@@ -131,7 +131,7 @@ lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
   -- imaginary part positive.
   let F : Subfield E := maximalRealSubfield E
   obtain ⟨γ, -, hγ_sq, hγ_star, -⟩ :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
   let codiffF : FractionalIdeal (nonZeroDivisors (𝓞 F)) F := dual ℤ ℚ 1
   let codiffE : FractionalIdeal (nonZeroDivisors (𝓞 E)) E := dual ℤ ℚ 1
   -- The ideal `(s)` and a principal multiple of the inverse different of `F` add up to `𝓞 F`.
@@ -227,7 +227,7 @@ lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
 /-- For an embedding `σ` of `E ⊇ QuadField d`, some CM type picks `σ` at its base place and, at
 every other place, an embedding whose restriction to `QuadField d` differs from that of `σ`. -/
 lemma exists_cmBase_restrict_ne {d : ℕ} {E : Type} [Field E] [NumberField E] [IsCMField E]
-    [HasQuadSubfield d E] [HasPrimitiveRoot5040 E] (σ : E →+* ℂ) :
+    [HasQuadSubfield d E] [HasEnoughRootsOfUnity E 5040] (σ : E →+* ℂ) :
     ∃ Ψ : CMBase E,
       Ψ.Φ Ψ.v₀ = σ ∧
       ∀ v : InfinitePlace E, v ≠ Ψ.v₀ →
@@ -273,7 +273,7 @@ private lemma mapRingHom_algebraMap_eq {d : ℕ} {E : Type} [Field E]
 /-- PEL data with `β = (1 + √-d) / 2` are good at a place `w` that is safe for their level
 (`New.Variety.IsSafe`) and contains neither `D.paddedNorm` nor the order of `D.dualTorsion`. -/
 lemma pel_good_of_safe {d : ℕ} {E : Type} [Field E] [CMBase E]
-    [HasQuadSubfield d E] [HasPrimitiveRoot5040 E] (D : PEL E)
+    [HasQuadSubfield d E] [HasEnoughRootsOfUnity E 5040] (D : PEL E)
     (hβ : D.β = algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)) {w : FinPlace E}
       (hw : IsSafe D.level w)
     (hr_notMem : ↑D.paddedNorm ∉ w.asIdeal) (hT_notMem : ↑(Nat.card D.dualTorsion) ∉ w.asIdeal) :
@@ -457,7 +457,7 @@ structure IsSafeGoodPEL (d n : ℕ) {E : Type} [Field E] [CMBase E]
 no place of `B`, and every nonzero level `𝔑` divisible by `N` carries PEL data of rank `n` that are
 good at every place safe for `𝔑` (`IsSafeGoodPEL`). -/
 private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Type} [Field E] [CMBase E]
-    [HasQuadSubfield d E] [NeZero n] [HasPrimitiveRoot5040 E]
+    [HasQuadSubfield d E] [NeZero n] [HasEnoughRootsOfUnity E 5040]
     (h_restrict : ∀ v : InfinitePlace E, v ≠ v₀ →
       (Φ v).comp (algebraMap (QuadField d) E) ≠ (Φ v₀).comp (algebraMap (QuadField d) E))
     (B : Finset (FinPlace E)) :
@@ -575,12 +575,12 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
   exact pel_good_of_safe D rfl hw h_units.left h_units.right
 
 /-- Existence of PEL data. Let `d % 4 = 3`, let the CM field `E ⊇ QuadField d = ℚ(√-d)` satisfy
-`HasPrimitiveRoot5040 E`, let `n ≠ 0`, `σ` an embedding `E →+* ℂ`, `B` a finite set of places. Some
-CM type `Ψ` has `Ψ.Φ Ψ.v₀ = σ` and `Ψ.Φ v ≠ Ψ.Φ Ψ.v₀` on `QuadField d` for `v ≠ Ψ.v₀`, and some
+`HasEnoughRootsOfUnity E 5040`, let `n ≠ 0`, `σ` an embedding `E →+* ℂ`, `B` a finite set of places.
+Some CM type `Ψ` has `Ψ.Φ Ψ.v₀ = σ` and `Ψ.Φ v ≠ Ψ.Φ Ψ.v₀` on `QuadField d` for `v ≠ Ψ.v₀`, and some
 `N ≠ 0` in no place of `B` is such that every nonzero level `𝔑` divisible by `N` carries PEL data as
 in `IsSafeGoodPEL`: rank `n`, `β = (1 + √-d) / 2`, good at every place safe for `𝔑`. -/
 lemma exists_pel (n : ℕ) {d : ℕ} {E : Type} [Field E] [NumberField E] [IsCMField E]
-    [HasQuadSubfield d E] [NeZero n] [HasPrimitiveRoot5040 E] (σ : E →+* ℂ)
+    [HasQuadSubfield d E] [NeZero n] [HasEnoughRootsOfUnity E 5040] (σ : E →+* ℂ)
     (B : Finset (FinPlace E)) :
     ∃ Ψ : CMBase E,
       (Ψ.Φ Ψ.v₀ = σ ∧

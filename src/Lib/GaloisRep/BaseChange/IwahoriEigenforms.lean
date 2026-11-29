@@ -753,17 +753,17 @@ private lemma heckeFun_iwahoriDoubleCoset_mul {F : Type} [Field F] [NumberField 
     compactMean_mem_levelSpace, compactMean_diagGL_compactMean_diagGL, smul_smul, h_deg]
 
 /-- Base change keeps an Iwahori eigencharacter. Let `E'/E` be a step with `E'` containing a
-primitive `5040`-th root of unity (`HasPrimitiveRoot5040`). Let `w = u.below E` be split (`hw`) with
-`μ` trivial at `w` (`hμ_loc`), and let `u` be the only place above `w` (`h_unique`), split (`hu`).
-If `f`, an element of `localFormRep (stdSpace E m) κ hw` (the forms of weight `κ`, as a
-representation of `GL` at `w`), is an Iwahori eigenvector at `w` (`New.IsIwahoriEigen`) with
+primitive `5040`-th root of unity (`HasEnoughRootsOfUnity E' 5040`). Let `w = u.below E` be split
+(`hw`) with `μ` trivial at `w` (`hμ_loc`), and let `u` be the only place above `w` (`h_unique`),
+split (`hu`). If `f`, an element of `localFormRep (stdSpace E m) κ hw` (the forms of weight `κ`, as
+a representation of `GL` at `w`), is an Iwahori eigenvector at `w` (`New.IsIwahoriEigen`) with
 character `torusChar θ`, some form `f'` over `E'` is (a) an eigenform, (b) a weak base change of `f`
 off `w` and its conjugate, and (c) an Iwahori eigenvector at `u` with character
 `torusChar (θ i ∘ N)`, `N = localNorm E u`. -/
 lemma exists_baseChange_isIwahoriEigen
     (h_unique : ∀ u' : FinPlace E', FinPlace.below E u' = u.below E ↔ u' = u)
     (hμ_loc : ∀ x : (LocField (FinPlace.below E u))ˣ, μ (locIdele (u.below E) x) = 1)
-    [HasPrimitiveRoot5040 E'] {κ : Weight E} {f : localFormRep (stdSpace E m) κ hw}
+    [HasEnoughRootsOfUnity E' 5040] {κ : Weight E} {f : localFormRep (stdSpace E m) κ hw}
     {θ : Fin (Fintype.card m) → (LocField (u.below E))ˣ →* ℂˣ}
     (hf : IsIwahoriEigen (localFormRep (stdSpace E m) κ hw) (torusChar θ) f) :
     ∃ f' : (stdSpace E' m).forms κ.baseChange, ∃ P : FinPlace E' → ℂ[X],

@@ -170,15 +170,15 @@ private lemma varrho_add_two_le_b_pow : ((𝔰.ϱ + 2 : ℕ) : ℝ) ≤ S.b ^ (2
 
 end FrameSets
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {𝔰 : Shape} {S : Filling E 𝔰}
-  [S.IsAdmissible]
+variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape}
+  {S : Filling E 𝔰} [S.IsAdmissible]
 
 section Rounds
 
 variable {j : Fin (𝔰.ϱ + 2)} {c : S.Classes} {B : Set (S.Classes × S.G E)}
   {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E} {r l : ℕ} {y : Matrix 𝔰.κ (Fin r) E}
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] in
 /-- Let `γ` be a term over the block `(c, s, c')`: a rational element such that `h_c⁻¹ γ h_c'`, for
 the representatives of the classes `c` and `c'`, is integral with reduction `s`. The entries of its
 matrix of shared vectors for the index `j` are algebraic integers. -/
@@ -200,7 +200,7 @@ lemma isIntegral_sharedVectors {γ : S.G E} {s : S.ResidueGL} {c' : S.Classes}
   · exact algebraMap_mem_Ô.1 (h_frame.mul hY.adjugate a k)
   · exact isIntegral_zero
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `B` be a frame set whose terms all have cell rank `j`: from the index `j` on, the flags of
 the standard frame `f` and of the frame `γ f` share vectors, and the leading minor of order `j` of
 their matrix of products is nonzero. Then there are at most `b ^ (366 n⁴ f')` matrices

@@ -142,11 +142,11 @@ lemma col_frameMiddle_sub_mem {δ : S.G E}
   rw [h_diff]
   simp [row, g, mulVec_eq_sum, h_star, ← Units.smul_def, mul_comm]
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 section
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
 /-- Two elements `δ`, `γ` of `S.G E` with the same matrix `frameProducts` have, at every infinite
 place `v`, images `S.ratToInf δ v` and `S.ratToInf γ v` in `G₁` with the same matrix
 `realFrameGram`. -/
@@ -189,7 +189,7 @@ lemma HasCellRank.norm_det_subframeBlock (h_rank : S.HasCellRank j γ) (v : Infi
   exact RealPlace.norm_det_subframeBlock (min_le_left 𝔰.ϱ j) (hZ := rfl) h_pair j.is_le
     (hij := rfl)
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- A matrix product `P * M` with `P` integral has the conjugates of its rows in every `Ô`-module
 that contains the conjugates of the rows of `M`. -/
 lemma col_conjTranspose_mul_mem {m m' n : Type} [Fintype m]
@@ -339,7 +339,7 @@ lemma frameMiddle_translateByClassReps_sub {p p' : S.G E}
 
 end
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- If `γ` has cell rank `j`, the products of `e₁, …, e_i, z` (`i = min ϱ j`) with their images
 form an invertible matrix at every infinite place. -/
 lemma HasCellRank.det_subframeBlock_ne_zero (h_rank : S.HasCellRank j γ) (v : InfinitePlace E) :
@@ -351,7 +351,7 @@ lemma HasCellRank.det_subframeBlock_ne_zero (h_rank : S.HasCellRank j γ) (v : I
   rw [← norm_pos_iff, h_rank.norm_det_subframeBlock]
   positivity
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- Let `γ` have cell rank `j` (`HasCellRank`), let `ξ` be the first `min ϱ j` isotropic rows of
 `frameProducts γ`, and let `p₀`, `p` have the same matrix of products as `γ`. Suppose the middle
 parts (`frameMiddle`) of the frames moved by `translateByClassReps c c' p` and
@@ -530,7 +530,7 @@ lemma tsum_schurWeight_fibre_le {B : Set (S.G E)}
     h_differ).trans ?_
   grw [one_pow, mul_one, ← pow_mul, pow_le_tailScale h_dim]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- **The kernel at one place.** Let `γ` have cell rank `j`, let `i = min ϱ j`, let `y` be boxed,
 and let `Z` be the matrix of products of `γ` in the unit frame at `v`. Let `g₀` have the products
 `Z`, with a norm-one pair from `j`. There is a measurable `φ` on `X₀ ^ i` with integral at most
@@ -631,7 +631,7 @@ lemma exists_tsum_schurWeight_le {B : Set (S.G E)}
   subst hq
   exact Finset.prod_le_prod fun v _ ↦ h_ratio hp v
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- The matrix `shiftScaling j v` is diagonal with entries `M / basisScale v (e_l)` for `l < i`. The
 absolute value of its determinant is `(M √N) ^ i / |realM v| ^ ∑_{a < j} (ϱ - a)`, where
 `i = min ϱ j`, `M = S.M` is the level, `N = S.N` is the number with `h(z, z) = -N`, and `S.realM v`
@@ -654,7 +654,7 @@ lemma norm_det_shiftScaling (v : NumberField.InfinitePlace E) :
   simp only [h_entry]
   simp [prod_pow_eq_pow_sum, -Nat.cast_mul]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `γ` have cell rank `j ≥ 1`, let `i = min ϱ j`, and let `δ` be the image of the leading minor
 of order `j` of `S.frameProducts γ` under the chosen embedding `Φ v` at the place `v`. The number
 `kernelBound j γ v`, which bounds the integral over `X₀ ^ i` of the kernel of Schur's test at `v`,
@@ -714,13 +714,13 @@ lemma kernelBound_le (h_rank : S.HasCellRank j γ) (hj : j ≠ 0) (v : NumberFie
         ((S.b ^ 13) ^ i * S.N ^ (j - 𝔰.ϱ) / ((S.M ^ 2) ^ i * δ)) ^ 𝔰.k := by gcongr
     _ = _ := by ring
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 lemma kernelBound_nonneg (hb : 0 ≤ S.b) (v : NumberField.InfinitePlace E) :
     0 ≤ S.kernelBound j γ v := by
   unfold kernelBound
   positivity
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `γ` be a term of cell rank `j ≥ 1` over the block `(c, s, c')` and let `i = min ϱ j`. The
 number `kernelBound j γ v` bounds the integral over `X₀ ^ i` of the kernel of Schur's test at the
 place `v`. Its product over the `f` infinite places is at most
@@ -777,7 +777,7 @@ lemma prod_kernelBound_le (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCe
         rw [h_sqrt, inv_div]
         ring
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- The sum of the weights `schurWeight` over the orbit of `γ` is left invariant under the
 subgroup `classUnipotent₀ c`, which permutes the orbit and fixes the frame. -/
 lemma tsum_schurWeight_ratToInf_mul {i : ℕ} {u : S.G E} (hu : u ∈ S.classUnipotent₀ c)
@@ -912,7 +912,7 @@ theorem sq_tsum_amplitudeMajorant_doubleCoset_le (h_over : γ ∈ S.termsOver c 
     ← ofReal_mul (by positivity), h_ratio, mul_pow _ _ 𝔰.k]
   exact ofReal_le_ofReal (le_of_eq (by ring))
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- At cell rank `j ≥ 1`, the second moment `cellRankSecondMoment j` is at least `α ^ (8 - 32 i)`
 times `identitySecondMoment`. Here `identitySecondMoment` is the order of the reduced image of the
 Bessel subgroup `besselS` times the dimension `sourceDim` of the space of source forms, and
@@ -936,7 +936,7 @@ lemma div_tailScale_pow_mul_identitySecondMoment_le_cellRankSecondMoment (hj : j
     gcongr
     lia
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] in
 /-- The field `le_M` of `S` gives `S.b ^ 19 ≤ S.M`, so the factor `S.b ^ 13 / S.M²` is at most
 `1 / (S.b ^ 4 S.M)`. -/
 lemma b_pow_div_M_sq_le : S.b ^ 13 / (S.M : ℝ) ^ 2 ≤ (S.b ^ 4 * S.M)⁻¹ := by

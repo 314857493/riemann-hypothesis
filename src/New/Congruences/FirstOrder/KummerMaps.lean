@@ -210,7 +210,7 @@ lemma inertiaGroup_le_range_toGalPlus (A : ClosurePlace) {v : FinPlace (maximalR
   -- Otherwise `g` acts on `E` as complex conjugation. There is an integer `y` of `E` such that
   -- `y - star y` is a unit, and this unit would lie in the prime below `A`.
   obtain ⟨w, hw, -⟩ := hA.exists_above (L := E)
-  obtain ⟨y, hy⟩ : ∃ y : 𝓞 E, IsUnit (y - star y) := HasPrimitiveRoot5040.exists_isUnit_sub_star
+  obtain ⟨y, hy⟩ : ∃ y : 𝓞 E, IsUnit (y - star y) := HasEnoughRootsOfUnity.exists_isUnit_sub_star
   have g_star : g (algebraMap E Ω (star (y : E))) = algebraMap E Ω y := by
     have h_fix : toGalPlus E (ofGalPlus g) (algebraMap E Ω y) = algebraMap E Ω y :=
       (ofGalPlus g).commutes y

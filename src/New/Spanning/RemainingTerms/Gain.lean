@@ -204,7 +204,7 @@ columns and adelic bases. Suppose that `S.linkForm`, the difference of the forms
 vectors of a pair, pairs `y` with `y'` nondegenerately and the lattices with values in `M Ô`, for
 the level `M = S.M`. Then the product of their squared discriminants `S.linkDiscSq` is at least
 `(M / 2) ^ (4 i f)`, where `f` is the number of infinite places. -/
-lemma one_le_mul_linkDiscSq [HasPrimitiveRoot5040 E] {i : ℕ}
+lemma one_le_mul_linkDiscSq [HasEnoughRootsOfUnity E 5040] {i : ℕ}
     {y y' : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin i) E}
     (hy : colSpan y ≤ link γ) (hy' : colSpan y' ≤ link γ') {v v' : GL (Fin i) (𝔸f E)}
     (h_det : (yᴴ * S.linkForm * y').det ≠ 0)
@@ -307,7 +307,7 @@ two lattices are paired nondegenerately by `S.linkForm`, the difference of the f
 middle vectors of a pair, with values in `M Ô` for `M = S.M`. So the product of their squared
 discriminants `S.linkDiscSq` is at least `(M / 2) ^ (4 i f)`, where `f = numInfPlaces E` is the
 number of infinite places. -/
-lemma LinkSplitting.one_le_mul_linkDiscSq [HasPrimitiveRoot5040 E] {x' i : ℕ}
+lemma LinkSplitting.one_le_mul_linkDiscSq [HasEnoughRootsOfUnity E 5040] {x' i : ℕ}
     (D : S.LinkSplitting c c' j x γ γ' i)
     (D' : S.LinkSplitting c c' j' x' γ' γ i) (h_over : γ ∈ S.termsOver c s c')
     (h_over' : γ' ∈ S.termsOver c s c') :
@@ -342,7 +342,7 @@ lemma LinkSplitting.one_le_mul_linkDiscSq [HasPrimitiveRoot5040 E] {x' i : ℕ}
 
 /-- If `γ` is a term over `(c, s, c')` (it lies in `S.termsOver c s c'`) and has cell rank `j`, then
 its gauge `S.levelGauge j c c' γ` is positive. -/
-lemma levelGauge_pos [HasPrimitiveRoot5040 E] (h_over : γ ∈ S.termsOver c s c')
+lemma levelGauge_pos [HasEnoughRootsOfUnity E 5040] (h_over : γ ∈ S.termsOver c s c')
     (h_cell : S.HasCellRank j γ) : 0 < S.levelGauge j c c' γ := by
   have h_gauge : 0 < S.maxGauge j c c' γ := maxGauge_pos h_over h_cell
   have hM : 0 < S.M := Nat.pos_of_ne_zero (by simp [Nat.Prime.ne_zero])
@@ -363,8 +363,8 @@ isotropic row indices, times `M ^ (2 min(ϱ, j) f)`, `j'` for `γ'`. Here `M = S
 `c⁺ = S.linkCorank γ γ'` is the codimension of the intersection of the links in each and `f` is the
 number of infinite places. The bound may be divided by `x ^ 2` if `c⁺ = 0` and `γ` has the top rank
 `𝔰.ϱ < j`. -/
-lemma torsionIndex_mul_discriminant_commonPart_le [HasPrimitiveRoot5040 E] (h_agrees : S.Agrees s)
-    (h_meet : x ≤ S.meetNorm s) (h_over : γ ∈ S.termsOver c s c')
+lemma torsionIndex_mul_discriminant_commonPart_le [HasEnoughRootsOfUnity E 5040]
+    (h_agrees : S.Agrees s) (h_meet : x ≤ S.meetNorm s) (h_over : γ ∈ S.termsOver c s c')
     (h_over' : γ' ∈ S.termsOver c s c')
     (h_cell : S.HasCellRank j γ) (h_cell' : S.HasCellRank j' γ') :
     S.torsionIndex (S.translateByClassReps c c' γ) *
@@ -556,7 +556,7 @@ lemma translateByClassReps_mul_classCoord (δ : S.G E) :
     Units.mul_inv, Matrix.mul_one]
   rfl
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- The adelic form of `mulVec_sub_mem_colSpan_isotropicFramePair`, in the coordinates of the
 lattice of `c`. Let `y` be a vector of `A ⊕ X₀` whose part in `X₀` is an adelic vector `v` of the

@@ -367,7 +367,7 @@ does. Then on a space `V` of signs `s`, `V.classIntegral` of the class of `(x, y
 product over `w` of the integrals over `U(diag s)` of `dsKernel` at conjugates of
 `diag(z w ∘ σ w)`. -/
 theorem exists_classIntegral_eq [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
-    (φ : TestFunction (Gf E n)) [HasPrimitiveRoot5040 E] {u : GL n (𝔸f E)} {y : GL n E}
+    (φ : TestFunction (Gf E n)) [HasEnoughRootsOfUnity E 5040] {u : GL n (𝔸f E)} {y : GL n E}
     (hu : HasSignType 1 1 y {1} u) {z : InfinitePlace E → n ↪ Circle}
     (hz : ∀ (w : InfinitePlace E) (i : n), (z w i : ℂ) = numberedRoots (Φ w) y.val.charpoly i) :
     ∃ c : ℂ, ∀ {s : n → ℤˣ} (V : Space E n s) {l : InfinitePlace E → n → ℤ}
@@ -484,7 +484,7 @@ signs `s` in the order `σ` of the roots add up to the product of the real orbit
 characteristic polynomial `R`, with those signs on its eigenlines, of a form for which `x` is an
 orthonormal frame. -/
 theorem exists_tsum_signedClasses_eq [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
-    (φ : TestFunction (Gf E n)) [HasPrimitiveRoot5040 E] (hE : Even (Core.numInfPlaces E))
+    (φ : TestFunction (Gf E n)) [HasEnoughRootsOfUnity E 5040] (hE : Even (Core.numInfPlaces E))
     {R : E[X]} {z : InfinitePlace E → n ↪ Circle}
     (hz : ∀ (w : InfinitePlace E) (i : n), (z w i : ℂ) = numberedRoots (Φ w) R i) :
     ∃ c : ℂ, ∀ {s : n → ℤˣ} (V : Space E n s) {l : InfinitePlace E → n → ℤ},
@@ -614,7 +614,7 @@ independent of the space, its signs and `l`, such that for all parameters `l` wi
 the terms with characteristic polynomial `R` is `c` times the product of the conjugate characters
 of the compact group `U(n)`. -/
 theorem exists_geometricSide_singleton_eq [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
-    (φ : TestFunction (Gf E n)) [HasPrimitiveRoot5040 E] (hE : Even (Core.numInfPlaces E))
+    (φ : TestFunction (Gf E n)) [HasEnoughRootsOfUnity E 5040] (hE : Even (Core.numInfPlaces E))
     {R : E[X]} (hR : Irreducible R) {z : InfinitePlace E → n ↪ Circle}
     (hz : ∀ (w : InfinitePlace E) (i : n), (z w i : ℂ) = numberedRoots (Φ w) R i) :
     ∃ c : ℂ, ∀ {s : n → ℤˣ} (V : Space E n s) {l : InfinitePlace E → n → ℤ}
@@ -668,7 +668,8 @@ element of the group algebra of the finite adelic group. Suppose that the test f
 is cuspidal at a split place `w`, and that the elements of its support are integral at `w'` with
 `0` a simple root of the characteristic polynomial modulo `w'`. Then operators that act as `a` on
 the forms of parameter `l` and level `K` on `V` and on `V'` have the same trace. -/
-theorem trace_comparison [Nonempty n] [HasPrimitiveRoot5040 E] (hE : Even (Core.numInfPlaces E))
+theorem trace_comparison [Nonempty n] [HasEnoughRootsOfUnity E 5040]
+    (hE : Even (Core.numInfPlaces E))
     (hn : 2 ≤ card n) {s s' : n → ℤˣ} (V : Space E n s) (V' : Space E n s')
     {l : InfinitePlace E → n → ℤ}
     (h_gap : ∀ v : InfinitePlace E, (toHCParam s (l v)).HasLargeGap (10 * card n ^ 5))

@@ -520,7 +520,7 @@ agreeing characters: for each `γ` in `T` the character `S.unipotentChar` takes 
 some rational `u`, `u'` in `besselU` with `u γ = γ u'`. Then `S.amplitudeSum side T c s c' = 0`.
 This is the sum of the amplitudes of the `γ` in `T` such that `h_c⁻¹ γ h_c'` is integral with
 reduction `s`, where `h_c`, `h_c'` represent the classes `c`, `c'`. -/
-lemma amplitudeSum_eq_zero_of_not_charsAgree [HasPrimitiveRoot5040 E]
+lemma amplitudeSum_eq_zero_of_not_charsAgree [HasEnoughRootsOfUnity E 5040]
     [S.IsAdmissible] {side : FullOrCut} {T : Set (S.G E)}
     (hT : S.IsStable T) (h_not_agree : ∀ γ ∈ T, ¬S.CharsAgree γ) (c : S.Classes) (s : S.ResidueGL)
     (c' : S.Classes) : S.amplitudeSum side T c s c' = 0 := by
@@ -804,7 +804,8 @@ lemma exists_lift_reduceAboveM_eq (w : (Σ i : Fin 2, S.chosenPlaces i) × Bool)
 
 end
 
-variable {E W : Type} {𝔰 : Shape} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {S : Filling E 𝔰}
+variable {E W : Type} {𝔰 : Shape} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040]
+  {S : Filling E 𝔰}
 
 /-- Let the coordinates `x` in the frame vanish from `a` on, and let the linear form `m` kill the
 frame vectors below `a`; both are integral, and so is `r`. Then some `u` in the stabilizer of the

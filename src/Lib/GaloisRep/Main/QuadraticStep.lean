@@ -17,17 +17,17 @@ Let `K = ℚ(√-d)` (`New.QuadField` d, d ≡ 3 mod 4). For a CM field `E` cont
 places of `E` above split places of `K` prime to `d` (`New.GaloisRep.IsSplitPrimeToDisc`). For
 stably unramified `E`, above each such place of `K` one can be chosen so that neither it nor its
 conjugate equals one of two given places. We also construct a quadratic step `E'` over any stably
-unramified CM field `E` (`New.HasPrimitiveRoot5040`: `E` contains a primitive 5040th root of unity).
-The field `E'` contains `ℚ(√-D)` and has prescribed behaviour at the places over a given integer
-`n`.
+unramified CM field `E` (`HasEnoughRootsOfUnity E 5040`: `E` contains a primitive 5040th root of
+unity). The field `E'` contains `ℚ(√-D)` and has prescribed behaviour at the places over a given
+integer `n`.
 
 ## Main definitions and results
 
 * `New.GaloisRep.IsSplitPrimeToDisc.isSplit_of_below`: such a place differs from its complex
   conjugate.
 * `New.GaloisRep.IsSplitPrimeToDisc.exists_place_above_ne`: if `E` satisfies
-  `New.HasPrimitiveRoot5040`, each such place of `K` has a place of `E` above it such that neither
-  it nor its conjugate equals one of two given places.
+  `HasEnoughRootsOfUnity E 5040`, each such place of `K` has a place of `E` above it such that
+  neither it nor its conjugate equals one of two given places.
 * `New.GaloisRep.IsQuadraticStep`, `New.GaloisRep.exists_isQuadraticStep`: the step
   `E' = stepField χ`, for a character `χ` of `Gal(Ω/E)`, with the idele character of `χ`.
 
@@ -66,7 +66,7 @@ lemma eventually_notMem_star_notMem (ℓ : ℕ) [NeZero ℓ] (S : Finset (FinPla
 place of `K` prime to `d` (`New.GaloisRep.IsSplitPrimeToDisc`), and let `a`, `b` be places of `E`.
 Then some place `v` of `E` lies above `u` such that neither `v` nor its conjugate equals `a` or
 `b`. -/
-lemma IsSplitPrimeToDisc.exists_place_above_ne [U : HasPrimitiveRoot5040 E]
+lemma IsSplitPrimeToDisc.exists_place_above_ne [HasEnoughRootsOfUnity E 5040]
     {u : FinPlace (QuadField d)} (hu : IsSplitPrimeToDisc u) (a b : FinPlace E) :
     ∃ v : FinPlace E, v.below (QuadField d) = u ∧ v ≠ a ∧ star v ≠ a ∧ v ≠ b ∧ star v ≠ b := by
   classical
@@ -74,7 +74,7 @@ lemma IsSplitPrimeToDisc.exists_place_above_ne [U : HasPrimitiveRoot5040 E]
   -- Carmichael exponent λ(m). At most four such primes would give φ(m) ≤ 4λ(m).
   -- Both 80 and 63 violate this bound and they are coprime.
   by_contra h_none
-  obtain ⟨ζ, hζ⟩ := U.exists_primitive_root
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
   obtain ⟨-, hp, h_over⟩ := hu.isSplit_and_prime_q
   have : Fact u.q.Prime := ⟨hp⟩
   have h_dvd (m e : ℕ) [NeZero m] (hm : 5040 = e * m)
@@ -122,12 +122,12 @@ open NumberField IsDedekindDomain HeightOneSpectrum Ideal Nat ZMod decompGroup Q
 /-- For `R ≠ 0` divisible by `4` and `n ≠ 0` there is `D ≡ -1 (mod R)` that is a norm `α * star α`
 from `𝓞 E` and such that `-D` is a uniformiser at some place `P` prime to `n`. -/
 lemma exists_norm_uniformiser (E : Type*) [Field E] [NumberField E] [IsCMField E]
-    [HasPrimitiveRoot5040 E] {R n : ℕ} (hR : R ≠ 0) (h4 : 4 ∣ R) (hn : n ≠ 0) :
+    [HasEnoughRootsOfUnity E 5040] {R n : ℕ} (hR : R ≠ 0) (h4 : 4 ∣ R) (hn : n ≠ 0) :
     ∃ (D : ℕ) (α : 𝓞 E) (P : FinPlace E),
       R ∣ D + 1 ∧ α * star α = D ∧ ↑n ∉ P.asIdeal ∧
       P.valuation E ↑(-D : 𝓞 E) = WithZero.exp (-1) := by
   obtain ⟨i, ω, hi_sq, hi_star, hω_trace, hω_norm⟩ :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
   obtain ⟨j, b, hb_odd, hRb⟩ := exists_eq_two_pow_mul_odd hR
   let C : ℕ := 1 + b * (2 + 8 * b)
   have hC_mod_four : C % 4 = 3 := by obtain ⟨t, rfl⟩ := hb_odd; dsimp [C]; ring_nf; omega
@@ -327,14 +327,15 @@ lemma apply_sqrt_eq_self_of_mem_pow {E : Type*} [Field E] [EmbeddedNumberField E
 /-- Gluing at the places over `n`: let `α * star α = D` with `D ≡ -1 (mod w ^ k)` for all `w ∣ n`.
 Then there is a nonzero real `t` such that at every `w ∣ n` either `α * t` is the inverse of a
 square modulo `w ^ k`, or `star w = w` and `w` is prime to `2 * α * t`. -/
-lemma exists_real_twist {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E]
+lemma exists_real_twist {E : Type*} [Field E] [NumberField E] [IsCMField E]
+    [HasEnoughRootsOfUnity E 5040]
     {n k D : ℕ} (hn : n ≠ 0) (hk : k ≠ 0) {α : 𝓞 E} (hα : α * star α = D)
     (hD : ∀ w : FinPlace E, ↑n ∈ w.asIdeal → ↑(D + 1) ∈ w.asIdeal ^ k) :
     ∃ t : 𝓞 E, t ≠ 0 ∧ star t = t ∧ ∀ w : FinPlace E, ↑n ∈ w.asIdeal →
       (∃ u : 𝓞 E, 1 - α * t * u ^ 2 ∈ w.asIdeal ^ k) ∨
       star w = w ∧ α * t ∉ w.asIdeal ∧ 2 ∉ w.asIdeal := by
   obtain ⟨i, hi, -⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one
   obtain ⟨_, -⟩ := exists_wellFoundedLT (FinPlace E)
   have : NeZero n := ⟨hn⟩
   obtain ⟨s, h_mod⟩ : ∃ s : 𝓞 E, ∀ w : FinPlace E, ↑n ∈ w.asIdeal →
@@ -366,7 +367,7 @@ lemma exists_real_twist {E : Type*} [Field E] [NumberField E] [IsCMField E] [Has
       hπi]
     linear_combination hπα
   · refine .inr ⟨heq.symm, fun h ↦ one_notMem w.asIdeal ?_,
-      fun h_two ↦ HasPrimitiveRoot5040.isSplit_of_two_mem h_two heq.symm⟩
+      fun h_two ↦ HasEnoughRootsOfUnity.isSplit_of_two_mem h_two heq.symm⟩
     have h_add : α * (s * star s) * star α + 1 ∈ w.asIdeal ^ k :=
       Ideal.Quotient.eq_zero_iff_mem.mp <| show π _ = 0 from by
         simp only [map_add, _root_.map_mul, map_one, hπs, hπs', ← heq, lt_irrefl, ↓reduceIte]
@@ -388,7 +389,7 @@ lemma IsSplitPrimeToDisc.of_mem {D : ℕ} [Fact (D % 4 = 3)] {v : FinPlace (Quad
 `E` for the integer `n`. Here `symmetrize χ` is `g ↦ χ g + χ gᶜ`, with `gᶜ` the conjugate of `g` by
 complex conjugation, and `stepField χ`, the fixed field of its kernel, contains `ℚ(√-D)`. -/
 structure IsQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMField E]
-    [HasPrimitiveRoot5040 E] (n : ℕ) (χ : QZChar Gal(Ω/E)) (D : ℕ)
+    [HasEnoughRootsOfUnity E 5040] (n : ℕ) (χ : QZChar Gal(Ω/E)) (D : ℕ)
     [HasQuadSubfield D (stepField χ)] : Prop where
   /-- `stepField χ`, with the idele character of `χ`, is a step over `E`. -/
   isStep : IsStep (stepField χ) (ideleChar χ)
@@ -410,17 +411,17 @@ structure IsQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMFiel
   decompGroup_le_ker_inf_of_isSplit : ∀ {A : ClosurePlace} {w : FinPlace E}, IsPlaceOver A w →
     ↑n ∈ w.asIdeal → w.IsSplit → decompGroup Gal(Ω/E) A ≤ ker (symmetrize χ) ⊓ ker χ
 
-/-- For `E` a CM field containing a primitive 5040th root of unity (`HasPrimitiveRoot5040 E`) and
-`n ≠ 0`, there are a `ℚ/ℤ`-valued character `χ` of `Gal(Ω/E)` and `D ≡ 3 (mod 4)` forming a
+/-- For `E` a CM field containing a primitive 5040th root of unity (`HasEnoughRootsOfUnity E 5040`)
+and `n ≠ 0`, there are a `ℚ/ℤ`-valued character `χ` of `Gal(Ω/E)` and `D ≡ 3 (mod 4)` forming a
 quadratic step over `E` for `n` (`New.GaloisRep.IsQuadraticStep`). -/
 lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMField E]
-    [HasPrimitiveRoot5040 E] (n : ℕ) (hn : n ≠ 0) :
+    [HasEnoughRootsOfUnity E 5040] (n : ℕ) (hn : n ≠ 0) :
     ∃ (χ : QZChar Gal(Ω/E)) (D : ℕ) (_ : HasQuadSubfield D (stepField χ)),
       IsQuadraticStep E n χ D := by
   classical
   -- `χ` is the quadratic character of `E(b)`, `b ^ 2 = α * t`, where `α * star α = D` and `t` is
   -- real; then `stepField χ = E(√-D)`.
-  obtain ⟨i, hi_sq, -⟩ := HasPrimitiveRoot5040.exists_mul_self_eq_neg_one (E := E)
+  obtain ⟨i, hi_sq, -⟩ := HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one (E := E)
   have hi : i ≠ 0 := fun h ↦ by simp [h] at hi_sq
   let k : ℕ := (span {(4 : 𝓞 E)}).absNorm
   have hk (w : FinPlace E) : 4 ∉ w.asIdeal ^ k := fun h_mem ↦

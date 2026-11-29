@@ -700,7 +700,7 @@ Frobenius data along `mostFrobenii E`, at `v`, and at `w'` if `w'` and its conju
 `ιℓ (P w)` kills its Frobenius elements. -/
 private lemma New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding {ℓ : ℕ} {E : Type}
     {a d : ℕ} [ThePrime ℓ] [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E]
-    [HasQuadSubfield d E] [HasPrimitiveRoot5040 E]
+    [HasQuadSubfield d E] [HasEnoughRootsOfUnity E 5040]
     (ha : Odd a) {κ : Weight E} {f : Gf E (Fin a) → WeylIndex (Fin a) κ.1 → ℂ}
     (hf : f ∈ (stdSpace E (Fin a)).forms κ) {S : Finset (FinPlace E)}
     {P : FinPlace E → Polynomial ℂ} (hP : IsSphericalOff S f P) {w₀ v : FinPlace E} (hS : w₀ ∈ S)
@@ -840,7 +840,7 @@ let `κ` have `a` free jumps `e i` at `ε` (`HasNoSmallRelations`). Then some co
 conjugate lie outside `S`. -/
 lemma New.GaloisRep.exists_rep_of_cuspidal_type {ℓ : ℕ} {E : Type} {a d : ℕ} [ThePrime ℓ]
     [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E] [HasQuadSubfield d E]
-    [HasPrimitiveRoot5040 E]
+    [HasEnoughRootsOfUnity E 5040]
     (ha : Odd a) {κ : Weight E} {f : Gf E (Fin a) → WeylIndex (Fin a) κ.1 → ℂ}
     (hf : f ∈ (stdSpace E (Fin a)).forms κ) {S : Finset (FinPlace E)}
     {P : FinPlace E → Polynomial ℂ} (hP : IsSphericalOff S f P) {w₀ v : FinPlace E} (hS : w₀ ∈ S)

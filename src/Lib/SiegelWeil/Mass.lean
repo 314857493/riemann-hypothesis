@@ -23,10 +23,10 @@ of a ring.
 
 ## Main definitions and results
 
-* `New.classSum_card_norm_one_eq_mass`: let `E` be stably unramified (`New.HasPrimitiveRoot5040`:
-  `E` contains a primitive root of unity of order `5040`, so it is unramified over its maximal real
-  subfield at all finite places). Then the class sum in rank `j + 1` of the number of lattice
-  vectors of norm `1` is the mass in rank `j`.
+* `New.classSum_card_norm_one_eq_mass`: let `E` be stably unramified
+  (`HasEnoughRootsOfUnity E 5040`: `E` contains a primitive root of unity of order `5040`, so it is
+  unramified over its maximal real subfield at all finite places). Then the class sum in rank
+  `j + 1` of the number of lattice vectors of norm `1` is the mass in rank `j`.
 * `New.lintegral_le_idealZeta_mul`: let ζ_R(μ) ≤ 2. An integral is at most ζ_R(μ)·V if almost every
   point x of the domain lies in some set S(I), for an ideal I of finite index, with
   [R : I]^μ · f(x) · (measure of S(I)) ≤ V, for the integrand f.
@@ -130,8 +130,8 @@ private lemma exists_mulVec_eq_of_star_dotProduct_eq_one {x y : κ → E} (hx : 
 
 /-- Witt's theorem for integral vectors, with `E` stably unramified: the stabiliser `stdLevel E κ`
 of the standard lattice moves any integral vector of norm `1` to any other. -/
-private lemma exists_mem_stdLevel_mulVec_eq_of_norm_one [HasPrimitiveRoot5040 E] {x y : κ → 𝔸f E}
-    (hx : star x ⬝ᵥ x = 1) (hy : star y ⬝ᵥ y = 1) (hx_int : ∀ i : κ, x i ∈ Ô E)
+private lemma exists_mem_stdLevel_mulVec_eq_of_norm_one [HasEnoughRootsOfUnity E 5040]
+    {x y : κ → 𝔸f E} (hx : star x ⬝ᵥ x = 1) (hy : star y ⬝ᵥ y = 1) (hx_int : ∀ i : κ, x i ∈ Ô E)
     (hy_int : ∀ i : κ, y i ∈ Ô E) : ∃ k ∈ stdLevel E κ, k.val.val *ᵥ x = y := by
   obtain ⟨k, hk, hkxy⟩ := witt_Ô_of_orthonormal (replicateCol_gram_eq_one hx)
     (replicateCol_gram_eq_one hy) (fun i _ ↦ hx_int i) fun i _ ↦ hy_int i
@@ -141,10 +141,10 @@ variable (E)
 
 open MulAction Pointwise in
 /-- Let `e` be the last basis vector of `E^(j+1)` and `g` a finite adelic unitary matrix, with `E`
-containing a primitive root of unity of order `5040` (`HasPrimitiveRoot5040`). The vectors of norm
-`1` in the lattice of `g` (`normOneLatticeVectors`) have as image in the adelic vectors
+containing a primitive root of unity of order `5040` (`HasEnoughRootsOfUnity E 5040`). The vectors
+of norm `1` in the lattice of `g` (`normOneLatticeVectors`) have as image in the adelic vectors
 `Γ e ∩ g K₀ e`, for the rational points `Γ` and the stabiliser `K₀` of the standard lattice. -/
-lemma image_normOneLatticeVectors_eq_orbit_inter [HasPrimitiveRoot5040 E] {j : ℕ}
+lemma image_normOneLatticeVectors_eq_orbit_inter [HasEnoughRootsOfUnity E 5040] {j : ℕ}
     (g : Gf E (Fin j ⊕ Unit)) :
     (fun y : Fin j ⊕ Unit → E ↦ algebraMap E (𝔸f E) ∘ y) '' normOneLatticeVectors g =
       orbit (stdRatPoints : Subgroup (Gf E (Fin j ⊕ Unit)))
@@ -179,12 +179,12 @@ lemma image_normOneLatticeVectors_eq_orbit_inter [HasPrimitiveRoot5040 E] {j : �
 
 open MulAction Pointwise in
 /-- Let `E` be a CM field containing a primitive root of unity of order `5040`
-(`HasPrimitiveRoot5040`). Let `Γ` be the image of the rational unitary group `U_{j+1}(E)` in the
-finite adelic unitary group `G_f`, and let `K₀ = stdLevel` be the stabiliser of the standard lattice
-`Ô^(j+1)`. Summing over the double cosets `Γ g K₀`, with weights `1 / #(Γ ∩ g K₀ g⁻¹)`, the number
-of `y` in `E^(j+1)` with `star y ⬝ᵥ y = 1` and `g⁻¹ y ∈ Ô^(j+1)` (`normOneLatticeVectors`) gives
-`mass E j`, the same weighted count of classes in rank `j`. -/
-lemma classSum_card_norm_one_eq_mass [HasPrimitiveRoot5040 E] (j : ℕ) :
+(`HasEnoughRootsOfUnity E 5040`). Let `Γ` be the image of the rational unitary group `U_{j+1}(E)` in
+the finite adelic unitary group `G_f`, and let `K₀ = stdLevel` be the stabiliser of the standard
+lattice `Ô^(j+1)`. Summing over the double cosets `Γ g K₀`, with weights `1 / #(Γ ∩ g K₀ g⁻¹)`, the
+number of `y` in `E^(j+1)` with `star y ⬝ᵥ y = 1` and `g⁻¹ y ∈ Ô^(j+1)` (`normOneLatticeVectors`)
+gives `mass E j`, the same weighted count of classes in rank `j`. -/
+lemma classSum_card_norm_one_eq_mass [HasEnoughRootsOfUnity E 5040] (j : ℕ) :
     classSum stdRatPoints (stdLevel E (Fin j ⊕ Unit))
         (fun g : Gf E (Fin j ⊕ Unit) ↦ ((normOneLatticeVectors g).ncard : ℝ)) =
       mass E j := by

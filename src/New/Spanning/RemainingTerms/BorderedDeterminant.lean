@@ -81,7 +81,7 @@ index `genIndex δ` of a finite adele `δ`. This is the inverse of the factor by
 by `δ` scales Haar measure if `δ` is a unit, and `0` otherwise. If `0 ≤ x ≤ [det(vᴴ aᴴ Q b v')]`,
 then `x² ≤ [det v]² · |Nm det(aᴴ Q a)| · |Nm det(bᴴ Q b)| · [det v']²`. -/
 lemma liouville_gram [Fintype σ] [Fintype τ]
-    [DecidableEq σ] [HasPrimitiveRoot5040 E] {Q : Matrix τ τ E}
+    [DecidableEq σ] [HasEnoughRootsOfUnity E 5040] {Q : Matrix τ τ E}
     (hQ : ∀ w : NumberField.InfinitePlace E, (Q.map (Φ w)).PosDef) (a b : Matrix τ σ E)
     (v v' : GL σ (𝔸f E)) (h_det : (aᴴ * Q * b).det ≠ 0) {x : ℝ} (hx : 0 ≤ x)
     (h_index :
@@ -384,7 +384,7 @@ open NumberField Matrix Fin Pointwise
 
 namespace New.Filling
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {𝔰 : Shape}
+variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape}
 
 section
 
@@ -493,7 +493,7 @@ def IsNearTermAt (c : S.Classes) (t : S.reducedImage besselS) (p : S.Classes × 
   (S.IsNearRepresentative c p.1 p.2 ∧ ∃ j : Fin (𝔰.ϱ + 2), S.HasCellRank j p.2) ∧
     ∃ s : S.ResidueGL, p.2 ∈ S.termsOver c s p.1 ∧ (Subgroup.groupEquivQuotientProdSubgroup s).2 = t
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- At the top rank `j = ϱ + 1` all isotropic vectors of the frame are counted, so the index
 `isotropicRowsIndex` is `1`. -/
 lemma isotropicRowsIndex_top : S.isotropicRowsIndex ⊤ k = 1 :=
@@ -506,7 +506,7 @@ end
 
 section
 
-omit [HasPrimitiveRoot5040 E]
+omit [HasEnoughRootsOfUnity E 5040]
 
 /-- If `γ` has cell rank `j` (`S.HasCellRank j γ`), then `S.minorNorm j γ`, the absolute norm of the
 leading minor of order `j` of `S.frameProducts γ` (divided by a power of `N` when `j = ϱ + 1`), is

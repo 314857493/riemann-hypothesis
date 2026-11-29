@@ -135,7 +135,7 @@ section CrudeLattices
 
 open NumberField Matrix Module Fintype ENNReal Pointwise
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {𝔰 : Shape}
+variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape}
 
 section Forms
 
@@ -176,7 +176,7 @@ abbrev LatticeStabilizerCoset : Type :=
 
 /-! ### Unimodular lattices -/
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let the chosen representative of the class `c` be `η u y` with `η` rational and `y` integral,
 and let `L` lie in the lattice `Λ ∩ X₀` of `c`, which consists of the vectors `v` for which
 `(η u y)⁻¹ v` is integral with entry `k₀` divisible by `π̄ = S.piN`. Then `η⁻¹ L` lies in `u Ô ^ κ`,
@@ -252,7 +252,7 @@ lemma tsum_discriminant_inv_le_of_out_eq {c : S.Classes} {η : U (stdSpace E �
         rw [discWeightIfRowVanishes, Set.indicator_of_mem h_kills, h_disc]
     _ ≤ _ := tsum_comp_le_tsum_of_injective h_move fun L ↦ S.discWeightIfRowVanishes u y r L.val
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `u` be in `Gf E 𝔰.κ`, and let `φ` be a coset in `stdLevel E 𝔰.κ` of the preimage under
 `inclHFin` of `latticeStabilizer`, with chosen element `φ.out`. Then the chosen representative of
 the class of `u * φ.out` in the double cosets `S.Classes` equals `embFin η * u * y`. Here `η` is
@@ -283,7 +283,7 @@ lemma genIndex_piN_eq_pow : genIndex S.piN.val = S.N ^ numInfPlaces E := by
     rw [← genIndex_natCast, ← S.piN_mul_star, map_mul, genIndex_star, sq]
   exact (pow_left_inj₀ (genIndex_pos _).le (by positivity) two_ne_zero).1 h_sq
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- A vector lies in `d Ô ^ ι` if and only if its multiple by `d⁻¹` is integral. -/
 lemma mem_smul_intVectors_iff {ι : Type} {d : (𝔸f E)ˣ} {v : ι → 𝔸f E} :
     v ∈ d • intVectors (Ô E) ι ↔ d⁻¹ • v ∈ intVectors (Ô E) ι := by
@@ -291,7 +291,7 @@ lemma mem_smul_intVectors_iff {ι : Type} {d : (𝔸f E)ˣ} {v : ι → 𝔸f E}
   rintro ⟨w, hw : w ∈ intVectors (Ô E) ι, rfl⟩
   simpa [inv_smul_smul, ← Units.smul_def] using hw
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `U` be invertible with `U` and `U⁻¹` integral, and let `m` be its first `r` columns
 `firstCols e U`. Two forms `v`, `w` are congruent modulo `d` if their values on the other columns
 of `U` are, and if their values on `m A`, divided by `d`, differ by a combination of the rows of
@@ -495,7 +495,7 @@ abbrev subspaceDiscWeight (u : Gf E 𝔰.κ) (l : ℕ) (V : Submodule E (𝔰.κ
   if finrank E V + l = 𝔰.k then ENNReal.ofReal (sublatticeDiscriminant u.1.val_inv V ^ (𝔰.k + 1))⁻¹
     else 0
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `u` be in `Gf E 𝔰.κ`, let `y` assign an element `y φ` of `stdLevel E 𝔰.κ` to each coset `φ`
 in `S.LatticeStabilizerCoset`, and let `L` be an `Ô`-submodule of `𝔸f E ^ 𝔰.κ`. The sum over these
 cosets `φ` of the weights `S.discWeightIfRowVanishes u (y φ) r L` equals the number of cosets `φ`
@@ -666,7 +666,7 @@ end Forms
 
 /-! ### The constants and the sum over all classes -/
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The number `S.tailScale = b ^ (k f / 4)` is nonnegative, as the size parameter `b` is. Here
 `k = |κ|` and `f` is the number of infinite places of `E`. -/
 lemma tailScale_nonneg (S : Filling E 𝔰) : 0 ≤ S.tailScale := by
@@ -689,7 +689,7 @@ lemma add_mul_succ_pow_three_le (ϱ : ℕ) :
 
 section
 
-omit [HasPrimitiveRoot5040 E]
+omit [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `S` be filling data that satisfy the standing hypotheses `IsAdmissible`. The product
 `b ^ f H ^ (2 ϱ + 6) 2 ^ k` is at most `tailScale = b ^ (k f / 4)`. Here `b` is the size parameter

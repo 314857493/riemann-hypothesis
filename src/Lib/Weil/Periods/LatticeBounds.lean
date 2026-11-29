@@ -203,7 +203,7 @@ supported on `Q` and its conjugate such that `R x J°` meets `T` whenever the `R
 bounded (`HasBoundedOrbit`: some point of it has a graded lattice whose intersection with `X^⊥`
 satisfies the bounds given by `q` and `k`; graded means that it contains the part in each grade of
 each of its vectors). -/
-lemma exists_finite_representatives [Fintype X] [HasPrimitiveRoot5040 E] (q : (𝔸f E)ˣ) (k : ℕ)
+lemma exists_finite_representatives [Fintype X] [HasEnoughRootsOfUnity E 5040] (q : (𝔸f E)ˣ) (k : ℕ)
     {Q : Set (FinPlace E)} (hq : ∀ w : FinPlace E, w ∉ Q → v (q.val w) = 1) :
     ∃ T : Set (Gf E ι), T.Finite ∧ T ⊆ Gf.supportedOn ι Q ∧
       ∀ x : Gf E ι, Y.HasBoundedOrbit q.val k x →

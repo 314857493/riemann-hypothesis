@@ -65,7 +65,7 @@ variable {E : Type}
 of unity of order `5040`, and `E'` is a CM field Galois over `E` of prime degree. Some integer of
 `E'` has trace `1`. The character `μ` has open kernel, is trivial on `E^×`, and `μ (z z̄) = 1`
 exactly when `z` is a principal idele times a norm from `E'`. -/
-class IsStep [IsCMField E'] extends HasPrimitiveRoot5040 E, IsGalois E E',
+class IsStep [IsCMField E'] extends HasEnoughRootsOfUnity E 5040, IsGalois E E',
   Fact (Module.finrank E E').Prime where
   /-- The kernel of `μ` is open in the finite ideles of `E`. -/
   isOpen_ker : μ.ker.IsOpen

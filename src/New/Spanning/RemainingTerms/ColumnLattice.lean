@@ -248,13 +248,13 @@ private lemma even_of_isIntegral_sub_mul_I_div_two {p q : ℤ}
 /-- Let the CM field `E` contain a primitive root of unity of order `5040`, hence a square root of
 `-1`. For an algebraic integer `x` of `E`, the sum over the infinite places `v` of the real parts of
 the images `Φ v x` under the chosen embeddings, which is half the trace of `x`, is an integer. -/
-lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {x : E}
+lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {x : E}
     (hx : IsIntegral ℤ x) :
     ∃ n : ℤ, ∑ v : InfinitePlace E, (Φ v x).re = n := by
   -- Let `i² = -1` in `E`. For the traces `p` of `x` and `q` of `i x`, the number `(p - q I) / 2`
   -- is an algebraic integer, so `p` is even.
   obtain ⟨i, hi, -⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one
   obtain ⟨p, hp⟩ : ∃ p : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v x).re = p :=
     exists_int_eq_sum_two_mul_re hx
   obtain ⟨q, hq⟩ : ∃ q : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v (i * x)).re = q :=
@@ -272,7 +272,7 @@ vectors of `Λ ∩ X₀` under the conjugates of the chosen complex embeddings, 
 place. It has a measurable fundamental domain whose Lebesgue measure is finite and at least `1`. -/
 theorem exists_isAddFundamentalDomain_columnLattice {E : Type} [Field E] [CMType E] {𝔰 : Shape}
     (ι : Type) [Fintype ι] (S : Filling E 𝔰) (c : S.Classes)
-    [HasPrimitiveRoot5040 E] :
+    [HasEnoughRootsOfUnity E 5040] :
     ∃ D : Set (InfinitePlace E → ι → 𝔰.κ → ℂ),
       MeasurableSet D ∧
       IsAddFundamentalDomain (S.columnLattice ι c) D volume ∧

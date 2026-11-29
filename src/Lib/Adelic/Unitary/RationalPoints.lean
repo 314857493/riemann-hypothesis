@@ -29,7 +29,7 @@ Notions from other files:
 * `New.Space.sum`, `New.Space.reindex`, `New.Space.move`: the block diagonal sum of two spaces, the
   relabelling of the indices, and the space `(J, x a)` for `a` in G.
 * `New.signedSpace`: the standard space with matrix diag(s), defined when E has a primitive 5040th
-  root of unity (`New.HasPrimitiveRoot5040`).
+  root of unity (`HasEnoughRootsOfUnity E 5040`).
 
 ## Relation to the literature
 
@@ -212,7 +212,7 @@ lemma sum_mem_Gamma {g : G E s × G E t} : G.sum g ∈ (V.sum W).Γ ↔ g.1 ∈ 
 carries the signs `s` to `t`. If the space `V` has the same point as the standard space
 `New.signedSpace E s` of matrix `diag(s)`, then relabelling `V` along `e` gives the standard space
 `New.signedSpace E t`. -/
-lemma signedSpace_eq_reindex [HasPrimitiveRoot5040 E] {e : n ≃ m} {h : s ∘ e.symm = t}
+lemma signedSpace_eq_reindex [HasEnoughRootsOfUnity E 5040] {e : n ≃ m} {h : s ∘ e.symm = t}
     (hV : V.x = (signedSpace E s).x) : signedSpace E t = V.reindex e h := by
   -- A space is determined by its point (`ext`), and the two points have the same entries.
   subst h

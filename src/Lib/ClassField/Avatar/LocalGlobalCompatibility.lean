@@ -17,7 +17,7 @@ import Lib.General.NumberTheory.FrobeniusOrbits
 # Local-global compatibility for the ℓ-adic avatar of an algebraic Hecke character
 
 Local-global compatibility, including the places above `ℓ`, for the ℓ-adic avatar of an algebraic
-Hecke character `θ` of a CM field `E` satisfying `New.HasPrimitiveRoot5040`.
+Hecke character `θ` of a CM field `E` satisfying `HasEnoughRootsOfUnity E 5040`.
 
 * `New.GaloisRep.avatarCompatAt_of_hasPrimitiveRoot5040`: the statement
   `New.GaloisRep.AvatarCompatAt w θ` at every finite place `w`.
@@ -91,7 +91,7 @@ there is an eigenform `f` of weight `κ` on the definite unitary group of rank o
 (`stdSpace E (Fin 1)`), with system `P` of Hecke polynomials, that is spherical at `w` with Hecke
 polynomial `P w`. -/
 lemma New.GaloisRep.exists_eigenform_rank_one {E : Type} [Field E] [CMType E]
-    [HasPrimitiveRoot5040 E] {w : FinPlace E} (hw : w.IsSplit) (κ : Weight E) :
+    [HasEnoughRootsOfUnity E 5040] {w : FinPlace E} (hw : w.IsSplit) (κ : Weight E) :
     ∃ f ∈ (stdSpace E (Fin 1)).forms κ, ∃ P : FinPlace E → ℂ[X],
       IsEigenform f P ∧ HasHeckePolyAt f w hw (P w) := by
   -- Take principal level at one place `v` of large norm, away from `w` and `star w`.
@@ -134,7 +134,7 @@ for `m = 0` or `1` and every `s` whose inverse is a Frobenius for `q^m`, with `q
 there is `x ∈ E_w^×` of order `m` whose local Artin symbol is the class of `s`, and `X − ι(θ(x))`
 kills `s`. -/
 lemma New.GaloisRep.avatarCompatAt_of_isSplit {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {E : Type}
-    [Field E] [EmbeddedNumberField E] [IsCMField E] [HasPrimitiveRoot5040 E] {w : FinPlace E}
+    [Field E] [EmbeddedNumberField E] [IsCMField E] [HasEnoughRootsOfUnity E 5040] {w : FinPlace E}
     (hw : w.IsSplit) (θ : AlgHeckeChar E) :
     AvatarCompatAt w θ := by
   classical
@@ -204,7 +204,7 @@ whose inverse is a Frobenius for `q^m`, with `q` the norm of `w`, there is `x �
 whose local Artin symbol is the class of `s`, and `X − ι(θ(x))` kills `s`. -/
 lemma New.GaloisRep.avatarCompatAt_of_hasPrimitiveRoot5040 {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
     {E : Type} [Field E] [EmbeddedNumberField E] {w : FinPlace E} [IsCMField E]
-    [HasPrimitiveRoot5040 E] (θ : AlgHeckeChar E) :
+    [HasEnoughRootsOfUnity E 5040] (θ : AlgHeckeChar E) :
     AvatarCompatAt w θ := by
   intro A hA
   -- The field `L` of `exists_isQuadraticStep` for `n = w.q` is fixed by the decomposition group of

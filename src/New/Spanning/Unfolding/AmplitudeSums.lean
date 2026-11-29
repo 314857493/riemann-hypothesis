@@ -166,7 +166,7 @@ lemma besselKernel_besselU_mul {u u' : (S.ratMiddle E).G} (hu : u ∈ besselU) (
 (`FixesLeft`). Then the integral of the cutoff `S.classCutoff c y` of the class `c` times
 `∏ v, w v (y v)` is the covolume `S.unipotentCovolume` times the product of the integrals of the
 `w v` for the quotient measure `besselQuotMeasure` on `𝖴 \ G₁`. -/
-lemma lintegral_classCutoff_mul_prod [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+lemma lintegral_classCutoff_mul_prod [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     {w : InfinitePlace E → 𝔰.G₁ → ℝ≥0∞} (hw_meas : ∀ v : InfinitePlace E, Measurable (w v))
     (hw_inv : ∀ v : InfinitePlace E, besselU.FixesLeft (w v)) (c : S.Classes) :
     ∫⁻ y : InfinitePlace E → 𝔰.G₁, S.classCutoff c y * ∏ v : InfinitePlace E, w v (y v) =
@@ -238,7 +238,7 @@ finite group `S.ResidueGL`. Write `γ⁻¹ y` for `(S.ratToInf γ)⁻¹ * y`. Ov
 `S.scaledBesselLengthProd (γ⁻¹ y) ^ (-(r ^ 3 * f))` adds up to at most `2 b ^ (12 n ^ 3 r f)`. Here
 `b = S.b` is the real size parameter of `S`, `f` is the number of infinite places, `n = ϱ + 1` and
 `r` is the rank of `G₁`. -/
-lemma tsum_classCutoff_mul_inv_pow_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+lemma tsum_classCutoff_mul_inv_pow_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL) (y : InfinitePlace E → 𝔰.G₁) :
     ∑' (d : S.Classes) (γ : ↥(T ∩ S.termsOver c s d)), S.classCutoff d ((S.ratToInf γ)⁻¹ * y) *
         .ofReal ((S.scaledBesselLengthProd ((S.ratToInf γ)⁻¹ * y))⁻¹ ^ (𝔰.r ^ 3 * numInfPlaces E)) ≤
@@ -445,7 +445,7 @@ rational elements. Sum, over all classes `d` and all `γ ∈ T` that are terms o
 `γ⁻¹ y` (`scaledBesselLengthProd`) to the power `-(r ^ 3 * f)`. The sum is at most
 `A * 2 b ^ (12 n ^ 3 r f)`. Here `b = S.b` is the size parameter of `S`, `f` is the number of
 infinite places, `n = ϱ + 1` and `r` is the rank of the hermitian space of `G₁`. -/
-lemma tsum_classCutoff_mul_const_mul_inv_pow_le [HasPrimitiveRoot5040 E]
+lemma tsum_classCutoff_mul_const_mul_inv_pow_le [HasEnoughRootsOfUnity E 5040]
     (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL) (A : ℝ≥0∞) (y : InfinitePlace E → 𝔰.G₁) :
     ∑' (d : S.Classes) (γ : ↥(T ∩ S.termsOver c s d)), S.classCutoff d ((S.ratToInf γ)⁻¹ * y) *
         (A * .ofReal ((S.scaledBesselLengthProd ((S.ratToInf γ)⁻¹ * y))⁻¹ ^
@@ -464,7 +464,7 @@ and `scaledBesselLengthProd (γ⁻¹ y)` to the power `-(r ^ 3 * f)` is at most 
 f) * b ^ (400 r ^ 2 f) * card S.BesselCoord`. Here `β_c = S.classCutoff c`,
 `ν = S.unipotentCovolume`, `b` is the size parameter of `S`, `f` is the number of infinite places,
 `n = ϱ + 1` and `r` is the rank of `G₁`. -/
-lemma tsum_lintegral_classCutoff_mul_majorant_le [HasPrimitiveRoot5040 E]
+lemma tsum_lintegral_classCutoff_mul_majorant_le [HasEnoughRootsOfUnity E 5040]
     (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL)
     {w : InfinitePlace E → 𝔰.G₁ → ℝ≥0∞} {a : InfinitePlace E → ℝ≥0∞}
     (hw : ∀ v : InfinitePlace E,
@@ -546,7 +546,7 @@ lemma le_scaledBesselLengthProd_pow_mul (y : InfinitePlace E → 𝔰.G₁) (i :
     x ≤ ENNReal.ofReal (S.scaledBesselLengthProd y) ^ i * x :=
   le_mul_of_one_le_left' (one_le_pow₀ (one_le_ofReal.2 (one_le_scaledBesselLengthProd y)))
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let the CM field `E` contain a primitive 5040th root of unity, and let the data `S` satisfy the
 standing hypotheses `IsAdmissible`. Let `d` run over all classes and `γ` over the elements of `T`
@@ -554,7 +554,7 @@ that are terms over `(c, s, d)`. Then the sum of `β_d(γ⁻¹ y) ∏_v ‖W_v((
 finite constant `C` that does not depend on the point `y` of G_∞, the product of one copy of `G₁`
 for each infinite place `v`. -/
 theorem exists_tsum_classCutoff_mul_prod_enorm_le {E : Type} [Field E] [CMType E]
-    [HasPrimitiveRoot5040 E] {𝔰 : Shape} {S : Filling E 𝔰} {side : FullOrCut} [S.IsAdmissible]
+    [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape} {S : Filling E 𝔰} {side : FullOrCut} [S.IsAdmissible]
     (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL) :
     ∃ C : NNReal, ∀ y : InfinitePlace E → 𝔰.G₁,
       ∑' (d : S.Classes) (γ : ↥(T ∩ S.termsOver c s d)),
@@ -637,7 +637,7 @@ lemma summable_amplitude (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL) (c'
 
 variable {T : Set (S.G E)}
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] in
 /-- If `σ` is a term over `(c, t, c₁)` and `σ'` one over `(c', t', c₁')`, then `γ` is a term over
 `(c₁, s, c₁')` if and only if `σ γ σ'⁻¹` is one over `(c, t s t'⁻¹, c')`. -/
 lemma mem_termsOver_iff_mul_mul_inv_mem {c c₁ c' c₁' : S.Classes} {t t' s : S.ResidueGL}
@@ -679,7 +679,7 @@ lemma integral_classCutoff_eq_unipotentCovolume (c : S.Classes) (x : InfinitePla
 
 /-! ### Change of weight and moving blocks -/
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] in
 /-- Let `S` be a filling of shape `𝔰` over the CM field `E`. For stable `T`, the set of terms of `T`
 over `(c, s, c')` is stable under `γ ↦ u γ u'⁻¹` for `u` in `S.classUnipotent c` and `u'` in
 `S.classUnipotent c'`. -/
@@ -892,7 +892,7 @@ place (`BesselCoord`). Sum, over the rational points `γ` of the Bessel subgroup
 the covolume of `S.classUnipotent c` in the real unipotent group, if `c = c'` and `i = j`, and `0`
 otherwise. -/
 lemma amplitudeSum_besselS_one_eq_ite {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
-    [S.IsAdmissible] [HasPrimitiveRoot5040 E] (c c' : S.Classes) (i j : S.BesselCoord) :
+    [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] (c c' : S.Classes) (i j : S.BesselCoord) :
     S.amplitudeSum .full (S.ratMiddle E).besselS c 1 c' (i, j) =
       (if c = c' ∧ i = j then S.unipotentCovolume else 0 : ℝ) := by
   -- Only `γ ∈ S.classUnipotent c` with `c = c'` contribute

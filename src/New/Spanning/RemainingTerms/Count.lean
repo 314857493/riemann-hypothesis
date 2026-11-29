@@ -36,7 +36,8 @@ namespace New.Filling
 
 open NumberField Matrix Module Fintype ENNReal Pointwise
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {𝔰 : Shape} {S : Filling E 𝔰}
+variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape}
+  {S : Filling E 𝔰}
 
 /-- If every index `i` is related by `R` to some `y` of the same weight, and at most `x` indices are
 related to each `y`, then the sum over the indices is at most `x` times the sum over the `y`. -/

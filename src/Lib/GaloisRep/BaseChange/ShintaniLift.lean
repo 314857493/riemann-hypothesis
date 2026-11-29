@@ -344,7 +344,7 @@ and `u` the only place above `w`, split, of residue degree `[E' : E]`. If the fo
 character `Ξ` as label at `w` and `Ξ'` is a lift of `Ξ` (`New.Lift ℕ`), then some eigenform `f'`
 (nonzero, with polynomials `P` at the places of `E'`) over `E'` of weight `κ.baseChange` is a weak
 base change of `f` off `w` and `w̄`, with label `Ξ'` at `u`. -/
-lemma exists_baseChange_hasLabel [HasPrimitiveRoot5040 E'] {κ : Weight E}
+lemma exists_baseChange_hasLabel [HasEnoughRootsOfUnity E' 5040] {κ : Weight E}
     {f : Gf E n → WeylIndex n κ.1 → ℂ} (hf : f ∈ (stdSpace E n).forms κ)
     (hΞ : IsChar (Ξ.evalGL (n := n))) {Ξ' : Hall (ResField u)} (h_shintani : Lift ℕ Ξ Ξ')
     (h_label : HasLabel f hw Ξ.evalGL) :

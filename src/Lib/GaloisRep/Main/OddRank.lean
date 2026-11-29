@@ -36,7 +36,7 @@ subgroups of the Galois group.
 * `New.GaloisRep.sphericalCompat_of_odd`: the statement `New.GaloisRep.SphericalCompat` (an
   eigenform has an attached Galois representation, and every attached representation is compatible
   at a spherical place w) for the definite space `New.stdSpace` of odd rank over a stably unramified
-  CM field (`New.HasPrimitiveRoot5040`). The split case is applied to base changes of f along
+  CM field (`HasEnoughRootsOfUnity E 5040`). The split case is applied to base changes of f along
   quadratic steps. The representations obtained on open subgroups are glued
   (`New.GaloisRep.exists_attached_of_open_subgroups`), and the local properties at w descend from
   one step (`New.IsWeakBaseChange.isCompatibleAt_of_attached`).
@@ -55,7 +55,7 @@ Notions from other files:
 
 Galois representations attached to forms on definite unitary groups. The form proved
 is for the standard definite unitary group of odd rank over a stably unramified CM field
-(`New.HasPrimitiveRoot5040`). At a place whose local compact group fixes the form,
+(`HasEnoughRootsOfUnity E 5040`). At a place whose local compact group fixes the form,
 each attached ℓ-adic representation is unramified or crystalline with the Hodge–Tate jumps of the
 weight, and each Hecke polynomial there kills geometric Frobenius. Here "attached" asks, beyond
 continuity and a non-degenerate trace form, only that Hecke polynomials are ℓ-adically close to
@@ -276,11 +276,11 @@ section QuadraticDescent
 open NumberField Ideal Subgroup Module.End New.QZChar
 
 /-- Let `μ` be the character of a step `E' / E` (`New.IsStep`: a CM extension of prime degree with
-an idele character), with `E'` stably unramified (`New.HasPrimitiveRoot5040`), and `f` a nonzero
-form of weight `κ` over `E`. Some eigenform `F` over `E'`, of the pulled back weight, is a weak
-base change of `f` with empty exceptional set (`New.IsWeakBaseChange`). -/
+an idele character), with `E'` stably unramified (`HasEnoughRootsOfUnity E' 5040`), and `f` a
+nonzero form of weight `κ` over `E`. Some eigenform `F` over `E'`, of the pulled back weight, is a
+weak base change of `f` with empty exceptional set (`New.IsWeakBaseChange`). -/
 lemma New.GaloisRep.exists_weak_baseChange {E E' n : Type} [Field E] [CMType E] [Field E']
-    [Algebra E E'] [CMTypeOver E E'] [Fintype n] [DecidableEq n] [HasPrimitiveRoot5040 E']
+    [Algebra E E'] [CMTypeOver E E'] [Fintype n] [DecidableEq n] [HasEnoughRootsOfUnity E' 5040]
     {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep (E := E) E' μ) {κ : Weight E}
     {f : Gf E n → WeylIndex n κ.1 → ℂ} (hf : f ∈ (stdSpace E n).forms κ) (hf_ne : f ≠ 0) :
     ∃ (F : (stdSpace E' n).forms κ.baseChange) (P' : FinPlace E' → Polynomial ℂ),
@@ -466,7 +466,7 @@ lemma New.GaloisRep.exists_attached_of_open_subgroups {ℓ : ℕ} [ThePrime ℓ]
 every place `u` of `stepField χ` lying above a place `x` dividing `N`. -/
 private lemma New.GaloisRep.IsQuadraticStep.sphericalCompat_above {ℓ : ℕ} [ThePrime ℓ]
     [PadicIso ℓ] {E : Type} [Field E] [EmbeddedNumberField E] [CMType E]
-    [HasPrimitiveRoot5040 E] {a N : ℕ} {χ : QZChar Gal(Ω/E)} {D : ℕ}
+    [HasEnoughRootsOfUnity E 5040] {a N : ℕ} {χ : QZChar Gal(Ω/E)} {D : ℕ}
     [HasQuadSubfield D (stepField χ)] (h_quad : IsQuadraticStep E N χ D) (ha : Odd a)
     (hℓN : ℓ ∣ N) {x : FinPlace E} (hx : ↑N ∈ x.asIdeal) {u : FinPlace (stepField χ)}
     (h_below : u.below E = x) :
@@ -482,7 +482,7 @@ lifts along a quadratic step `χ` for `N` to an attached representation `ρ` on 
 trivial on inertia at every place `x ∣ N` prime to `ℓ` where `f` is spherical, and whose base change
 transfers compatibility at `w` to every representation attached to `P`. -/
 private lemma New.GaloisRep.exists_quadraticStep_rep {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
-    {E : Type} [Field E] [EmbeddedNumberField E] [CMType E] [HasPrimitiveRoot5040 E]
+    {E : Type} [Field E] [EmbeddedNumberField E] [CMType E] [HasEnoughRootsOfUnity E 5040]
     {a N : ℕ} (ha : Odd a) (hN : N ≠ 0) (hℓN : ℓ ∣ N) {w : FinPlace E} (hwN : ↑N ∈ w.asIdeal)
     {P : FinPlace E → Polynomial ℂ} {κ : Weight E} {f : Gf E (Fin a) → WeylIndex (Fin a) κ.1 → ℂ}
     (hf : f ∈ (stdSpace E (Fin a)).forms κ) (he : IsEigenform f P) :
@@ -539,7 +539,7 @@ spherical at `w`, every representation attached to its Hecke polynomials satisfi
 conditions `IsCompatibleAt` at the places of `Ω` over `w`: it is good there, has the jumps of the
 weight, and at a split `w` the Hecke polynomial kills geometric Frobenius elements. -/
 lemma New.GaloisRep.sphericalCompat_of_odd {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {E : Type} [Field E]
-    [EmbeddedNumberField E] [CMType E] [HasPrimitiveRoot5040 E] {a : ℕ} (ha : Odd a)
+    [EmbeddedNumberField E] [CMType E] [HasEnoughRootsOfUnity E 5040] {a : ℕ} (ha : Odd a)
     (w : FinPlace E) :
     SphericalCompat (ℓ := ℓ) E (Fin a) a w := by
   -- For each `T` take a quadratic step in which the places dividing `n T` split, a base change

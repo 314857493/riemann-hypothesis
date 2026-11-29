@@ -123,7 +123,7 @@ lemma isIntMatrix_mul_finAdeleMatrix_inv_smul {σ κ n : Type} [Fintype κ] {H :
   rw [h_col]
   exact hx r
 
-variable [HasPrimitiveRoot5040 E] {𝔰 : Shape} {S : Filling E 𝔰}
+variable [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape} {S : Filling E 𝔰}
 
 /-- Let `m` have a left inverse, and let `A` be invertible over the finite adeles, with integral
 entries. Then the lattice spanned by the columns of `m A` has index `[det A]`, the generalised
@@ -222,21 +222,21 @@ end Saturated
 frame vectors. -/
 def framePartX₀ (γ : S.G E) : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) E := (frameMiddle γ.val.val).toRows₁
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The product of an isotropic frame vector with the image of a frame vector is the coordinate of
 the image at the dual isotropic vector. -/
 lemma frameProducts_castSucc_apply (γ : S.G E) (i : Fin 𝔰.ϱ) (a : Fin (𝔰.ϱ + 1)) :
     S.frameProducts γ i.castSucc a = γ.val.val (.inr (.inr i)) (𝔰.besselFrame a) := by
   simp [frameGram, Matrix.mul_apply]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The product of `z` with the image of a frame vector is `-N` times the coordinate of the image
 along `z`. -/
 lemma frameProducts_top_apply (γ : S.G E) (a : Fin (𝔰.ϱ + 1)) :
     S.frameProducts γ 𝔰.top a = -(S.N : E) * γ.val.val 𝔰.z (𝔰.besselFrame a) := by
   simp [frameGram, Shape.Form.splitGram, Shape.middleGram, Matrix.mul_apply]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Two frames with the same products and the same part in `X₀` agree outside the isotropic
 space. -/
 lemma apply_inr_besselFrame_eq {γ γ' : S.G E} (hZ : S.frameProducts γ' = S.frameProducts γ)
@@ -290,7 +290,7 @@ lemma exists_framePartX₀_mul_eq_sub_smul (c : S.Classes) {η : Matrix 𝔰.κ 
     Matrix.sub_apply, Matrix.smul_apply, zero_sub, add_zero, smul_neg, ← sub_eq_add_neg]
   rfl
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The middle part of the frame of the translate by class representatives `h_c⁻¹ γ h_c'`, in the
 coordinates of the lattice of the class `c`: the part in `X₀` is carried over by `S.classCoordX₀ c`,
 and the part along `z` stays. -/
@@ -301,7 +301,7 @@ lemma frameMiddle_translateByClassReps (c c' : S.Classes) (γ : S.G E) :
   refine Matrix.ext fun i b ↦ ?_
   simp [frameMiddle, frameImage_translateByClassReps, classCoord_eq_fromBlocks, Matrix.mul_apply]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The `frameMiddle` of the translate gives the coordinates in `X₀ ⊕ Ez` of the image of the frame
 under `γ`, in the basis of the lattice `h_c Λ₀` of `c`. Take the products of these vectors with the
 columns of `S.classCoordX₀ c`, using the Gram matrix `S.latticeMiddle (𝔸f E)` of `X₀ ⊕ Ez` in the
@@ -320,7 +320,7 @@ lemma frameMiddle_translateByClassReps_mul_classCoordX₀ (c c' : S.Classes) (γ
     Matrix.mul_assoc _ _ (S.latticeMiddle (𝔸f E)), Matrix.mul_assoc, h_gram]
   exact Matrix.ext fun b k ↦ by simp [framePartX₀, middleGram, Matrix.mul_apply, Matrix.one_apply]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `Λ` be the lattice of the class `c`. The parts in `X₀` of two frames of terms over `c` with
 the same matrix of products differ by vectors of `Λ ∩ X₀`. -/
 lemma col_framePartX₀_sub_mem {c c' c'' : S.Classes} {s s' : S.ResidueGL} {γ γ' : S.G E}
@@ -354,7 +354,7 @@ structure IsLift {r : ℕ} (γ : S.G E) (y : Matrix 𝔰.κ (Fin r) E) (a : GL (
   /-- The lifted vectors are orthogonal to the frame of `γ`. -/
   orthogonal : (framePartX₀ γ)ᴴ * y + (S.M : E) • ((isotropicRows (S.frameProducts γ))ᴴ * w) = 0
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The lattice `L_γ = S.termLattice c c' γ` consists of the vectors `v` of `Λ ∩ X₀` such that some
 vector of `v + M (Λ ∩ A)` is orthogonal to the frame of `γ`. If the lattice spanned by the columns
 of `y a` lies in `L_γ`, then it has a rational lift: a linear map to `M (Λ ∩ A)`, given by a
@@ -401,7 +401,7 @@ lemma submoduleIndex_gram_eq_discriminant_sq {c : S.Classes} {r : ℕ} {y : Matr
   exact submoduleIndex_colLattice_gram_transpose hy a
     (isIntMatrix_conjTranspose_mul_of_classCoordX₀ h_int h_int)
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `Λ` be the lattice of the class `c`, and let `L ⊆ Λ ∩ X₀` have the basis `m = y a`, where
 the columns of the rational matrix `y` are independent. Let `w` be a rational matrix such that each
 row of `w a` is an integral combination of the rows of the Gram matrix `mᴴ m`; that is, the map
@@ -506,7 +506,7 @@ lemma submoduleIndex_smul_complementLattice {c : S.Classes} {r : ℕ} {y : Matri
 
 variable {c : S.Classes} {j : Fin (𝔰.ϱ + 2)} {γ γ' : S.G E}
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `γ` and `γ'` have the same matrix `Z` of products of the standard frame with its image, and
 the cell rank `j`. For `γ` this means, with `D_i` the leading minor of order `i` of `Z`: for some
 `t` with `t star t = 1` and every index `a ≥ j`, the flags of the frame and of its image share a
@@ -541,7 +541,7 @@ lemma HasCellRank.sum_norm_sq_sub_mul_inv_lt_one (hγ : S.HasCellRank j γ)
       rw [← Finset.mul_sum, Finset.sum_add_distrib]
       linarith
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `E` contain a primitive 5040th root of unity, and let `S` have the congruence level
 `M = S.M`. Let `γ` and `γ'` have the same integral matrix `Z = S.frameProducts γ` of products of the
 standard frame with its image, with the leading minor `δ` of order `j`. Let both have the cell rank
@@ -616,7 +616,7 @@ lemma HasCellRank.exists_framePartX₀_mul_eq_of_sub_mem {d : (𝔸f E)ˣ} (hγ 
 
 variable [S.IsAdmissible]
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] in
 /-- An element of `E` whose squared absolute value is at most `b ^ e` at every infinite place has
 generalised index at most `b ^ (e f)`, where `b = S.b` and `f` is the number of infinite places. -/
 lemma genIndex_algebraMap_le_pow_of_norm_sq_le {x : E} {e : ℕ}
@@ -625,7 +625,7 @@ lemma genIndex_algebraMap_le_pow_of_norm_sq_le {x : E} {e : ℕ}
   grw [genIndex_algebraMap, abs_norm_eq_prod_norm_sq, pow_mul, h_place]
   simp
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] in
 private lemma genIndex_le_of_norm_le_frame_bound {x : E}
     (h : ∀ v : InfinitePlace E, ‖Φ v x‖ ≤ S.M * S.b ^ (270 * 𝔰.n ^ 2)) :
     genIndex (x : 𝔸f E) ≤ S.b ^ (2 * 𝔰.n ^ 3 * numInfPlaces E) := by
@@ -638,7 +638,7 @@ private lemma genIndex_le_of_norm_le_frame_bound {x : E}
       have h_cube : 300 * 𝔰.n ^ 2 ≤ 𝔰.n ^ 3 := S.mul_sq_le_cube (by norm_num)
       linarith [pow_pos 𝔰.ϱ.succ_pos 2]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `S` be admissible, with size parameter `b = S.b` and `M = S.M`, the product of the two level
 primes. Let `ϱ = 𝔰.ϱ` and `n = 𝔰.n = ϱ + 1`, and let `f` be the number of infinite places. Let `γ`
 be near: for some archimedean point `y`, both `y` and `γ⁻¹ y` lie in `S.boxedPoints`. Let
@@ -656,7 +656,7 @@ lemma IsNear.genIndex_M_mul_leadingMinor_le {γ : S.G E} (j : Fin (𝔰.ϱ + 2))
     ((h_near.norm_map_leadingMinor_sq_le j v).trans (le_self_pow₀ hb two_ne_zero))
     (zero_le_one.trans hb)
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- If `Z` has integral entries, then the modulus `S.frameModulus j Z = M det (Y Yᴴ)` is integral,
 where `M = S.M` and `Y` consists of the first `j` rows of `Z` completed by rows of `1`. -/
 lemma frameModulus_mem_integralAdeles_of_isIntegral {j : Fin (𝔰.ϱ + 2)}
@@ -668,7 +668,7 @@ lemma frameModulus_mem_integralAdeles_of_isIntegral {j : Fin (𝔰.ϱ + 2)}
   have hY : IsIntMatrix O (paddedLeading j Z) := isIntMatrix_paddedLeading hZ
   exact nsmul_mem (hY.mul hY.conjTranspose).det_mem S.M
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `S` be admissible, with the size parameter `b = S.b` and the congruence level `M = S.M`, let
 `n = ϱ + 1`, and let `f` be the number of infinite places. Let `γ` be near: for some archimedean
 point `y`, both `y` and `γ⁻¹ y` lie in `S.boxedPoints`. Let `δ` be the leading minor of any order

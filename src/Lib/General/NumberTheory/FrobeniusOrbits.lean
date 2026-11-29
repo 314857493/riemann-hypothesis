@@ -25,13 +25,13 @@ so places of prime norm are split. The file also contains a summation lemma.
 * `New.card_selfAdjoint`: the size of a finite field with an involution that moves `√-1`.
 * `New.two_notMem_of_star_eq`: if `E` contains an integer of trace `1` and even norm over its
   maximal real subfield, a place with `star w = w` does not lie above `2`;
-  `New.HasPrimitiveRoot5040.isSplit_of_two_mem` is the case of the hypothesis
-  `New.HasPrimitiveRoot5040 E`.
+  `HasEnoughRootsOfUnity.isSplit_of_two_mem` is the case of the hypothesis
+  `HasEnoughRootsOfUnity E 5040`.
 * `New.exists_sq_eq_q_of_star_eq`: if `E` contains `√-1`, a place fixed by conjugation and not above
-  `2` has norm `w.q = r ^ 2` with `r % 4 = 3`; `New.HasPrimitiveRoot5040.exists_sq_eq_q_of_inert`
-  applies this to a field satisfying `New.HasPrimitiveRoot5040 E`.
+  `2` has norm `w.q = r ^ 2` with `r % 4 = 3`; `HasEnoughRootsOfUnity.exists_sq_eq_q_of_inert`
+  applies this to a field satisfying `HasEnoughRootsOfUnity E 5040`.
 * `New.finite_prime_q_star_eq`, `New.isSplit_of_q_prime`: all but finitely many places of prime norm
-  are moved by the conjugation, and all of them under the hypothesis `New.HasPrimitiveRoot5040 E`.
+  are moved by the conjugation, and all of them under the hypothesis `HasEnoughRootsOfUnity E 5040`.
 * `New.root_pow_card_pow_eq_self_iff`, `New.root_pow_card_pow_eq_iff_modEq`: `x^(q^n) = x` iff
   `deg P ∣ n`, and `x^(q^a) = x^(q^b)` iff `a ≡ b` modulo `deg P`.
 * `New.aroots_eq_frobenius_orbit`, `New.aroots_pow_eq_frobenius_orbit`: with multiplicity, the roots
@@ -56,7 +56,7 @@ with `ω + star ω = 1` and `ω * star ω` even.
 
 section InertResidue
 
-open Nat NumberField New HasPrimitiveRoot5040 FiniteField Ideal Quotient selfAdjoint
+open Nat NumberField New HasEnoughRootsOfUnity FiniteField Ideal Quotient selfAdjoint
 
 /-- Given a square root `i` of `-1` in a finite field `k` with `star i ≠ i`, pairs of
 elements of `selfAdjoint k` are in bijection with `k` via `(x, y) ↦ (x - i * y) / 2`. -/
@@ -149,18 +149,18 @@ lemma New.finite_prime_q_star_eq (E : Type*) [Field E] [NumberField E] [IsCMFiel
   have h_star_mem : star (y - n) ∈ w.asIdeal := mem_star_place.1 (by rwa [hw])
   simpa using w.asIdeal.sub_mem h_mem h_star_mem
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasEnoughRootsOfUnity E 5040]
   {w : FinPlace E}
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, a finite place above
 `2` is split, that is, moved by complex conjugation. -/
-lemma New.HasPrimitiveRoot5040.isSplit_of_two_mem (h_two : (2 : 𝓞 E) ∈ w.asIdeal) : w.IsSplit := by
+lemma HasEnoughRootsOfUnity.isSplit_of_two_mem (h_two : (2 : 𝓞 E) ∈ w.asIdeal) : w.IsSplit := by
   obtain ⟨ω, h_trace, h_norm⟩ := exists_add_star_eq_one_mul_star_eq_two (E := E)
   exact fun hw : star w = w ↦ two_notMem_of_star_eq h_trace h_norm.symm.dvd hw h_two
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, the norm `w.q` of a
 finite place `w` fixed by conjugation is `r²` with `r ≡ 3` modulo `4`. -/
-lemma New.HasPrimitiveRoot5040.exists_sq_eq_q_of_inert (hw : star w = w) :
+lemma HasEnoughRootsOfUnity.exists_sq_eq_q_of_inert (hw : star w = w) :
     ∃ r : ℕ, r ^ 2 = w.q ∧ r % 4 = 3 := by
   obtain ⟨i, hi_sq, hi_star⟩ := exists_mul_self_eq_neg_one (E := E)
   exact exists_sq_eq_q_of_star_eq hi_sq hi_star (fun h_two ↦ isSplit_of_two_mem h_two hw) hw

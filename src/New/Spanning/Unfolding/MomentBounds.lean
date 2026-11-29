@@ -84,8 +84,8 @@ lemma secondMoment_eq_sum_secondMoment_singleton {V : Type} [NormedAddCommGroup 
 /-- If `Ω` is disjoint from the reduction `R̄₀` of the Bessel subgroup, then the terms in the Bessel
 subgroup give `0` over `Ω`, so all terms and the terms off the Bessel subgroup have the same second
 moment over `Ω`. -/
-lemma secondMoment_univ_eq_secondMoment_compl_besselS [HasPrimitiveRoot5040 E] [S.IsAdmissible]
-    {Ω : Set S.ResidueGL} (hΩ : ∀ s ∈ Ω, s ∉ S.reducedImage besselS) :
+lemma secondMoment_univ_eq_secondMoment_compl_besselS [HasEnoughRootsOfUnity E 5040]
+    [S.IsAdmissible] {Ω : Set S.ResidueGL} (hΩ : ∀ s ∈ Ω, s ∉ S.reducedImage besselS) :
     secondMoment (S.amplitudeSum .full Set.univ) Ω =
       secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω := by
   classical
@@ -208,7 +208,7 @@ lemma div_levelPrime_pow_mul_mainSecondMoment_le :
 /-- Bound `secondMoment` over a subset `Ω` of `S.ResidueGL` disjoint from scalar cosets
 and `reducedImage besselS` by twice `(b^(2f) / p₀^f)^k · 𝒟_main` plus `b^(-30)` times the
 identity contribution. -/
-private lemma secondMoment_non_coset_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+private lemma secondMoment_non_coset_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     {Ω : Set S.ResidueGL}
     (h_avoid : S.AvoidsScalarCosets Ω)
     (h_off : ∀ s ∈ Ω, s ∉ S.reducedImage besselS)
@@ -243,7 +243,7 @@ suppose `‖P_s‖² ≤ 2 D_X` for all `s`. At each of the `f` chosen places `w
 is a `FrameVector`: a nonzero vector in the span of the frame `e₁, …, e_ϱ, z`, taken modulo `w` or
 modulo its conjugate. Then the sum over the group `fixer` of the `s` that fix all these vectors
 satisfies `∑ ‖P_s‖² ≤ b^(-6kf) 𝒟_main`. -/
-lemma secondMoment_fixer_univ_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+lemma secondMoment_fixer_univ_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w)
     (h_le : ∀ s : S.ResidueGL, secondMoment (S.amplitudeSum .full Set.univ) {s} ≤ 2 * S.sourceDim) :
     secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ vectors) ≤

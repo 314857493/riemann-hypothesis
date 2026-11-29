@@ -232,7 +232,8 @@ lattice in the integral vectors of their span. Then the squared discriminant `S.
 the lattice with basis `v e` times `latticeIndex ^ 2` is the square of `S.minorNorm j γ`, the
 normalized norm of the leading minor of order `j` of the frame products of `γ`, and `F` spans the
 classes of all `e_i` and `k e_i`. -/
-lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasPrimitiveRoot5040 E] [Fintype τ] [DecidableEq τ]
+lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasEnoughRootsOfUnity E 5040] [Fintype τ]
+    [DecidableEq τ]
     (hu : IsOrthogonalLift j γ v u) (hq : IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
       (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q)
     (hj : S.HasCellRank j γ) (hk : IsIntMatrix (Ô E) (framePair (S.translateByClassReps c c' γ)))
@@ -331,7 +332,7 @@ discriminant `linkDiscSq` of their lattice, times `w ^ 2`, is at most the square
 `S.minorNorm j γ`, which is `Nm (S.subframeMinor j γ) / N ^ (2 f)` for `-N` the norm of the last
 frame vector and `f` the number of infinite places. Moreover `w ≠ 0`, that is, the three indices are
 finite. -/
-lemma exists_lifts_linkDiscSq_le [HasPrimitiveRoot5040 E] [DecidableEq τ]
+lemma exists_lifts_linkDiscSq_le [HasEnoughRootsOfUnity E 5040] [DecidableEq τ]
     {t : S.ResidueGL} (hγ : γ ∈ S.termsOver c t c')
     (hj : S.HasCellRank j γ) {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
     (hv : HasLeftInv v) (hL : colSpan v = link γ) :
@@ -434,7 +435,7 @@ lemma exists_lifts_linkDiscSq_le [HasPrimitiveRoot5040 E] [DecidableEq τ]
 /-- For a term `γ` of cell rank `j` from `c'` to `c`, with reduction `s`, the lattice indices
 `isotropicRowsIndex` at `k = h_c⁻¹ γ h_c'` and at `k⁻¹` and `torsionIndex` at `k` are finite,
 that is, nonzero (an infinite index is `0`). -/
-lemma isotropicRowsIndex_mul_torsionIndex_ne_zero [HasPrimitiveRoot5040 E]
+lemma isotropicRowsIndex_mul_torsionIndex_ne_zero [HasEnoughRootsOfUnity E 5040]
     {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c') (hj : S.HasCellRank j γ) :
     S.isotropicRowsIndex j (S.translateByClassReps c c' γ) * S.isotropicRowsIndex j
       (S.translateByClassReps c c' γ)⁻¹ *
@@ -447,29 +448,29 @@ lemma isotropicRowsIndex_mul_torsionIndex_ne_zero [HasPrimitiveRoot5040 E]
 
 /-- For a term of cell rank `j`, the index `isotropicRowsIndex` at `h_c⁻¹ γ h_c'` is finite, hence
 positive. -/
-lemma isotropicRowsIndex_pos [HasPrimitiveRoot5040 E] {s : S.ResidueGL}
+lemma isotropicRowsIndex_pos [HasEnoughRootsOfUnity E 5040] {s : S.ResidueGL}
     (hγ : γ ∈ S.termsOver c s c') (hj : S.HasCellRank j γ) :
     0 < S.isotropicRowsIndex j (S.translateByClassReps c c' γ) :=
   (left_ne_zero_of_mul (left_ne_zero_of_mul
     (isotropicRowsIndex_mul_torsionIndex_ne_zero hγ hj))).pos
 /-- For a term of cell rank `j`, the index `isotropicRowsIndex` at the inverse of `h_c⁻¹ γ h_c'` is
 finite, hence positive. -/
-lemma isotropicRowsIndex_inv_pos [HasPrimitiveRoot5040 E] {s : S.ResidueGL}
+lemma isotropicRowsIndex_inv_pos [HasEnoughRootsOfUnity E 5040] {s : S.ResidueGL}
     (hγ : γ ∈ S.termsOver c s c') (hj : S.HasCellRank j γ) :
     0 < S.isotropicRowsIndex j (S.translateByClassReps c c' γ)⁻¹ :=
   (right_ne_zero_of_mul (left_ne_zero_of_mul
     (isotropicRowsIndex_mul_torsionIndex_ne_zero hγ hj))).pos
 /-- For a term `γ` over `(c, s, c')` (`termsOver`) of cell rank `j`, the index `torsionIndex` at
 `h_c⁻¹ γ h_c'` is finite, hence positive. -/
-lemma torsionIndex_pos [HasPrimitiveRoot5040 E] {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c')
-    (hj : S.HasCellRank j γ) :
+lemma torsionIndex_pos [HasEnoughRootsOfUnity E 5040] {s : S.ResidueGL}
+    (hγ : γ ∈ S.termsOver c s c') (hj : S.HasCellRank j γ) :
     0 < S.torsionIndex (S.translateByClassReps c c' γ) :=
   (right_ne_zero_of_mul (isotropicRowsIndex_mul_torsionIndex_ne_zero hγ hj)).pos
 
 /-- The gauge `maxGauge` of a term of cell rank `j` is positive: it is the larger of
 `termDiscNorm` and `N ^ f` times the norm `minorNorm` of the leading minor (`f` the number of
 infinite places), divided by two positive indices. -/
-lemma maxGauge_pos [HasPrimitiveRoot5040 E] {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c')
+lemma maxGauge_pos [HasEnoughRootsOfUnity E 5040] {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c')
     (hj : S.HasCellRank j γ) :
     0 < S.maxGauge j c c' γ := by
   have h_minor : 0 < S.minorNorm j γ := hj.minorNorm_pos
@@ -588,7 +589,7 @@ end Index
 `Λ` the lattice of `c`, `A` the span of the `e_a` and `I = A ∩ γ A`. The index of `M L` in `L`
 divides `M ^ (2 i f)`, where `M = S.M` is the level (`S.ideleM` as a finite idele), `i = min ϱ j`
 and `f` is the number of infinite places. -/
-lemma submoduleIndex_ideleM_smul_isotropicRows_dvd [HasPrimitiveRoot5040 E]
+lemma submoduleIndex_ideleM_smul_isotropicRows_dvd [HasEnoughRootsOfUnity E 5040]
     {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c') (hj : S.HasCellRank j γ) :
     let P : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) (𝔸f E) :=
       (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ)))ᴴ
@@ -726,7 +727,7 @@ lemma hasLevelLifts_of_col_mem (hj : S.HasCellRank j γ) {ρ : Type} [Fintype ρ
     fromCols_mul_fromRows]
     simp
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `γ` be a term of cell rank `j` from `c'` to `c`, put `k = S.translateByClassReps c c' γ`,
 and let `m` have integral entries. Column `a` of `P` holds the products of `e_a` with the frame

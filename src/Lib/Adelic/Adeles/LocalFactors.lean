@@ -17,10 +17,10 @@ import Lib.General.Measure.HaarModulus
 # Idelic generators of ideals, semilocal fields and tame local characters
 
 The file collects local and idelic facts about number fields. For a CM field `E` it computes values
-of the splitting character `υ`, and with `New.HasPrimitiveRoot5040 E` it shows that `New.Ô E` in the
-finite adeles forms an adelic pair. It defines Schwartz–Bruhat functions, semilocal fields and tame
-local characters, and shows that a finite product of completions is a semilocal field. An auxiliary
-fact gives the valuation of natural numbers prime to one of valuation less than 1.
+of the splitting character `υ`, and with `HasEnoughRootsOfUnity E 5040` it shows that `New.Ô E` in
+the finite adeles forms an adelic pair. It defines Schwartz–Bruhat functions, semilocal fields and
+tame local characters, and shows that a finite product of completions is a semilocal field. An
+auxiliary fact gives the valuation of natural numbers prime to one of valuation less than 1.
 
 ## Main definitions and results
 
@@ -47,7 +47,7 @@ Notions from other files:
 * `New.IsAdelic`: The properties of the pair Ô ⊂ 𝔸_f abstracted to R ⊂ A: R is open, compact and
   stable under conjugation, locally a valuation ring, contains a skew element i with −i·i = 1 and an
   element of trace 1, and −1 is a norm from R.
-* `New.HasPrimitiveRoot5040`: `E` contains a primitive root of unity of order `7! = 5040`.
+* `HasEnoughRootsOfUnity E 5040`: `E` contains a primitive root of unity of order `7! = 5040`.
 * `New.SplittingChar`: a unitary Hecke character `υ` of `E` that complex conjugation inverts and
   whose value at an idele `x` with unit finite part is `∏ x_τ / |x_τ|` over the infinite places
   `τ`; `υ.atUniformizer w` is its value at the chosen uniformiser at the finite place `w`.
@@ -238,19 +238,19 @@ lemma Nat.Coprime.valuation_eq_one {Ω : Type*} [Field Ω] {B : ValuationSubring
 
 The instance `New.isAdelic_Ô` lets the local results, proved for an abstract pair `R ⊆ A` with
 `New.IsAdelic R`, be applied to the integral finite adeles `New.Ô E` of a CM field `E` with
-`New.HasPrimitiveRoot5040 E`.
+`HasEnoughRootsOfUnity E 5040`.
 -/
 
-/-- The integral finite adeles of a CM field `E` with `HasPrimitiveRoot5040 E` have the properties
-collected in `IsAdelic`. -/
+/-- The integral finite adeles of a CM field `E` with `HasEnoughRootsOfUnity E 5040` have the
+properties collected in `IsAdelic`. -/
 instance New.isAdelic_Ô {E : Type*} [Field E] [NumberField E] [NumberField.IsCMField E]
-    [HasPrimitiveRoot5040 E] : IsAdelic (Ô E) where
+    [HasEnoughRootsOfUnity E 5040] : IsAdelic (Ô E) where
   isOpen_isCompact := ⟨isOpen_Ô, isCompact_Ô⟩
   isValuationPair := isValuationPair_Ô
   exists_skew_unit := by
     -- the integers `i` and `τ` of `E` keep their relations in the finite adeles
     obtain ⟨i, τ, hi_sq, hi_star, hτ, -⟩ :=
-      HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
+      HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
     refine ⟨algebraMap E (𝔸f E) i, coe_mem_Ô i, algebraMap E (𝔸f E) τ, coe_mem_Ô τ, ?_⟩
     simp only [neg_mul, star_algebraMap_finAdele]
     norm_cast

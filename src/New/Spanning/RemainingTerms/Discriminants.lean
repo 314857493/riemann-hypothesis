@@ -101,8 +101,8 @@ lemma exists_range_eq_colLattice (B : Matrix m n A) :
 
 end Columns
 
-variable {E κ P : Type} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E] [Fintype κ]
-  [Fintype P] {r : ℕ}
+variable {E κ P : Type} [Field E] [NumberField E] [IsCMField E] [HasEnoughRootsOfUnity E 5040]
+  [Fintype κ] [Fintype P] {r : ℕ}
 
 /-- Let `𝔸f E` be the finite adeles of the number field `E` and `Ô E` the integral ones. An
 `Ô E`-submodule `L` of `(𝔸f E) ^ κ` is a lattice of rank `r` if it is spanned over `Ô E` by the
@@ -123,7 +123,7 @@ def discriminant (r : ℕ) (L : Submodule (Ô E) (κ → 𝔸f E)) : ℝ :=
       (finAdeleMatrix h.choose * h.choose_spec.choose.val)).det)
   else 0
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- If `x` has a left inverse over `E` and `a` is an invertible matrix over the finite adeles
 `𝔸f E`, then `finAdeleMatrix x * a` (with `x` read over `𝔸f E`) has a left inverse over `𝔸f E`. -/
 lemma hasLeftInv_finAdeleMatrix_mul {x : Matrix κ (Fin r) E} (hx : HasLeftInv x)
@@ -175,7 +175,7 @@ lemma discriminant_colLattice {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) (a :
   rw [genIndex_det_gram_eq_of_colLattice_eq (hasLeftInv_finAdeleMatrix_mul hx a) h_chosen.symm]
 
 open ComplexOrder in
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `E` be a CM field, with `ᴴ` the conjugate transpose for its complex conjugation. If the
 columns of `x` are independent over `E` (`x` has a left inverse), then their Gram determinant
 `det (xᴴ * x)` for the standard hermitian form is not zero. -/
@@ -211,7 +211,7 @@ lemma sqrt_genIndex_det_gram_mul (B : Matrix κ (Fin r) (𝔸f E)) (A : GL (Fin 
   rw [h_gram, genIndex_det_conj, Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq]
   exact (genIndex_pos A.det).le
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- The Haar index of a finite idele is the absolute norm of its fractional ideal. For an integral
 idele `x`, both indices count the elements of `Ô E / x Ô E`. -/
 private lemma genIndex_eq_finiteAdeleGenIndex {a : 𝔸f E} (ha : IsUnit a) :
@@ -229,7 +229,7 @@ private lemma genIndex_eq_finiteAdeleGenIndex {a : 𝔸f E} (ha : IsUnit a) :
   rw [map_mul, map_mul, Rat.cast_mul, ← integral m (by simp) hmunit] at h
   exact mul_left_cancel₀ (genIndex_pos hmunit.unit).ne' h
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] [Fintype κ] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] [Fintype κ] in
 /-- If `M` has finite index in the `Ô E`-span of the columns of an adelic matrix `B` over a number
 field `E`, then `M` is spanned by the columns of `B * A` for some invertible `A`, and its index is
 the generalised index of `det A`. -/
@@ -248,7 +248,7 @@ lemma exists_colLattice_mul_eq_of_le {B : Matrix κ (Fin r) (𝔸f E)}
   · rw [IsUnit.unit_spec, genIndex_eq_finiteAdeleGenIndex hC, colLattice_eq_span]
     exact_mod_cast hdet.symm
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- A finite-index submodule of the integral vectors over a number field is the column lattice
 of a matrix invertible over the finite adeles. -/
 lemma exists_colLattice_eq_of_submoduleIndex_ne_zero {n : Type} [Fintype n] [DecidableEq n]
@@ -273,7 +273,7 @@ lemma exists_colLattice_eq_of_submoduleIndex_ne_zero {n : Type} [Fintype n] [Dec
   ext i j
   simp [D, B, Matrix.mul_apply, Matrix.one_apply, e.eq_symm_apply]
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- A finite-index submodule of a rank-`r` lattice over the integral finite adeles of a number field
 is a lattice of the same rank. -/
 lemma IsLatticeOfRank.of_submoduleIndex_ne_zero {L M : Submodule (Ô E) (κ → 𝔸f E)}
@@ -310,7 +310,7 @@ lemma IsLatticeOfRank.of_le_and_discriminant_eq_mul_index {L M : Submodule (Ô E
     IsLatticeOfRank r M ∧ discriminant r M = discriminant r L * submoduleIndex M L :=
   ⟨hL.of_submoduleIndex_ne_zero h_le h_index, hL.discriminant_eq_mul_submoduleIndex h_le h_index⟩
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- The `Ô`-span `colLattice` of the columns of `B` lies in `preimageLattice (Ô E) H`, the vectors
 that `H` maps to integral ones, if and only if `H * B` has all entries in `Ô`. -/
 lemma colLattice_le_preimageLattice_iff {σ τ : Type} [Fintype τ] {H : Matrix σ κ (𝔸f E)}
@@ -322,7 +322,7 @@ lemma colLattice_le_preimageLattice_iff {σ τ : Type} [Fintype τ] {H : Matrix 
 
 variable [DecidableEq κ]
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] [DecidableEq κ] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] [DecidableEq κ] in
 /-- The image under a rational matrix `η` of the lattice spanned by the columns of `x a` is the
 lattice spanned by the columns of `(η x) a`. -/
 lemma map_colLattice_finAdeleMatrix_mul (η : Matrix κ κ E) (x : Matrix κ (Fin r) E)
@@ -333,7 +333,7 @@ lemma map_colLattice_finAdeleMatrix_mul (η : Matrix κ κ E) (x : Matrix κ (Fi
   have h_map : finAdeleMatrix (η * x) = finAdeleMatrix η * finAdeleMatrix x := Matrix.map_mul
   rw [h_map, Matrix.mul_assoc, colLattice_mul (finAdeleMatrix η)]
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- A matrix `η` over `E` with a left inverse maps a lattice of rank `r` in `(𝔸f E) ^ κ` (the
 `Ô E`-span of the adelic basis `x a` of an `r`-dimensional subspace of `E ^ κ`) to a lattice of
 rank `r`. -/
@@ -451,7 +451,7 @@ lemma IsLatticeOfRank.exists_eq_colLattice_sublatticeBasis_mul {L : Submodule (�
 
 end Saturated
 
-omit [Fintype κ] [DecidableEq κ] [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [Fintype κ] [DecidableEq κ] [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- For an adelic matrix `B` with `r` columns, the sum of `[L : M] ^ (-(r + μ))` over the submodules
 `M` of finite index in the span `L = colLattice (Ô E) B` of its columns is at most `ζ(μ) ^ r`, where
 `ζ(μ) = idealZeta (Ô E) μ` is the sum of `[Ô : I] ^ (-μ)` over the ideals `I` of finite index. -/
@@ -465,7 +465,7 @@ lemma tsum_submoduleIndex_colLattice_inv_pow_le (B : Matrix κ (Fin r) (𝔸f E)
     (submoduleZeta_pi_le (fun _ ↦
       IsDedekindDomain.FiniteAdeleRing.isPrincipal_of_cardQuot_ne_zero (R := 𝓞 E) (K := E)) r μ)
 
-omit [DecidableEq κ] [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [DecidableEq κ] [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- For a lattice `L` of rank `r`, the sum of `[L : M] ^ (-(r + μ))` over the sublattices `M` of
 finite index is at most `ζ(μ) ^ r`, where `ζ(μ) = idealZeta (Ô E) μ` is the sum of
 `[Ô : I] ^ (-μ)` over the ideals `I` of finite index in `Ô`. (Hey's formula would give the sum

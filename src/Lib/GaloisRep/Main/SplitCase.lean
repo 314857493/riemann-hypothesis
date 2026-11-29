@@ -89,7 +89,8 @@ structure New.GaloisRep.IsPlaceApart {ℓ : ℕ} {E : Type} (D : ℕ) [ThePrime 
 of `E`. Over the place below `z` there is a place `x`, induced by an `ℓ`-adic embedding `θ`, that
 is apart from `y` and `u` up to conjugation (`New.GaloisRep.IsPlaceApart`). -/
 lemma New.GaloisRep.exists_place_apart {ℓ : ℕ} {E : Type} {D : ℕ} [ThePrime ℓ] [PadicIso ℓ]
-    [Field E] [CMType E] [EmbeddedNumberField E] [HasPrimitiveRoot5040 E] [HasQuadSubfield D E]
+    [Field E] [CMType E] [EmbeddedNumberField E] [HasEnoughRootsOfUnity E 5040]
+    [HasQuadSubfield D E]
     {z : FinPlace E} (hz : ↑ℓ ∈ z.asIdeal) (z_split : IsSplitPrimeToDisc (z.below (QuadField D)))
     (y u : FinPlace E) :
     ∃ (x : FinPlace E) (θ : Ω →+* PadicAlgCl ℓ), IsPlaceApart D z y u x θ := by
@@ -477,7 +478,7 @@ integers `-∑_{j < h < a} (μ_h + 1)` satisfy `New.HasNoSmallRelations`). Then 
 representation has characteristic polynomials `Q` at most Frobenius elements and, if `u` and its
 conjugate are off `U`, satisfies the spherical clause at `u` with the jumps of `κ`. -/
 private lemma New.GaloisRep.exists_rep_of_free_weight {ℓ : ℕ} {E : Type} {a D : ℕ} [ThePrime ℓ]
-    [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E] [HasPrimitiveRoot5040 E]
+    [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E] [HasEnoughRootsOfUnity E 5040]
     [HasQuadSubfield D E] (ha : Odd a) {z u v x : FinPlace E} {θ θ' : Ω →+* PadicAlgCl ℓ}
     (hv : IsPlaceApart D z u u v θ') (hx : IsPlaceApart D z v u x θ)
     (u_split : IsSplitPrimeToDisc (u.below (QuadField D))) (huz : ↑ℓ ∈ u.asIdeal → u = z)
@@ -581,7 +582,7 @@ at `u`, every representation attached to its Hecke polynomials satisfies the loc
 `IsCompatibleAt` at every place of `Ω` over `u` (`New.GaloisRep.SphericalCompat`): it is good there,
 has the jumps of the weight and, if `u` is split, the Hecke polynomial kills geometric Frobenius. -/
 lemma New.GaloisRep.sphericalCompat_of_split {ℓ : ℕ} {E : Type} {a D : ℕ} [ThePrime ℓ] [PadicIso ℓ]
-    [Field E] [CMType E] [EmbeddedNumberField E] [HasPrimitiveRoot5040 E] (ha : Odd a)
+    [Field E] [CMType E] [EmbeddedNumberField E] [HasEnoughRootsOfUnity E 5040] (ha : Odd a)
     [HasQuadSubfield D E] {u : FinPlace E}
     (hsp : ∀ v : FinPlace E,
       ↑ℓ ∈ v.asIdeal ∨ v = u → IsSplitPrimeToDisc (v.below (QuadField D))) :

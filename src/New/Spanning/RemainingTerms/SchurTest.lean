@@ -38,7 +38,7 @@ open MeasureTheory Fintype Subgroup
 
 namespace New.Filling
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {𝔰 : Shape}
+variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape}
 
 /-- The cutoff of the class `c` at the infinite places, restricted to the boxed points: the reduced
 points with every component in the cut. -/
@@ -70,7 +70,7 @@ def schurIntegral (S : Filling E 𝔰) (c c' : S.Classes) (γ : S.G E) (i : ℕ)
 
 variable {S : Filling E 𝔰}
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `S` be data of the filling theorem over the CM field `E`, let `γ` be a rational element of
 the unitary group and `y` a point at the infinite places. If the cut Bessel kernel of `γ`, the
 tensor of the cut Bessel functions at `y` and at `γ⁻¹ y`, is nonzero, then at every infinite place
@@ -90,7 +90,7 @@ lemma inCut_of_besselKernel_ne_zero {γ : S.G E} {y : NumberField.InfinitePlace 
   exact h_factors.imp ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
     ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Where the cut amplitude integrand is nonzero, both points lie in the boxed set. -/
 lemma mem_boxedPoints_of_cut_integrand_ne_zero {c c' : S.Classes} {γ : S.G E}
     {y : NumberField.InfinitePlace E → 𝔰.G₁}
@@ -109,7 +109,7 @@ lemma mem_boxedPoints_of_cut_integrand_ne_zero {c c' : S.Classes} {γ : S.G E}
 lemma measurable_boxCutoff {c : S.Classes} [S.IsAdmissible] : Measurable (S.boxCutoff c) :=
   (measurable_classCutoff c).indicator measurableSet_boxedPoints
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 @[fun_prop]
 lemma measurable_besselCutNormSq : Measurable S.besselCutNormSq := by
   fun_prop [besselCutNormSq]
@@ -206,7 +206,7 @@ lemma lintegral_cutoff_mul_le_of_average {G Γ Y : Type*} [Group G] [MeasurableS
     _ ≤ ∫⁻ u, m B * C * p u ∂ν := lintegral_mono fun u ↦ mul_le_mul_left (h_bound u) (p u)
     _ = _ := by simp only [mul_assoc, lintegral_const_mul' _ _ h_finite]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The norm of the cut Bessel function is left invariant under the unipotent group `besselU`,
 which acts on the function by a unitary character. -/
 lemma enorm_besselSystem_cut_mul (v : NumberField.InfinitePlace E) {u : 𝔰.G₁} (hu : u ∈ besselU)
@@ -237,7 +237,7 @@ lemma lintegral_classCutoff_mul_sq_le [S.IsAdmissible] (c : S.Classes) :
       exact (S.besselSystem v).isCutPair.lintegral_sq_cut_le
     _ = _ := by rw [card_pi, Nat.cast_prod]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `𝔰.G₁` be the complex unitary group of the shape `𝔰`. Let `f` be measurable on the product
 of its copies at the infinite places of the CM field `E`. The integral of `f` is an iterated
 integral. The inner one runs over the orbit of `a` under `besselU0`, the unipotent elements that fix

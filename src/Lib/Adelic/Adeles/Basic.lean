@@ -8,6 +8,7 @@ public import Mathlib.Algebra.Star.Subsemiring
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
@@ -67,9 +68,10 @@ noncomputable section
   fields). The diagonal embedding `New.toAdele` depends on the choice of embeddings
   `New.PlaceEmbedding`; `New.CMType` is a CM number field with such a choice.
 * For a CM field, `star` is complex conjugation on the integers and the places, and `New.conjLoc`
-  is the map that it induces between the completions at conjugate places;
-  `New.HasPrimitiveRoot5040` is the class of CM fields that contain a primitive root of unity of
-  order `5040`.
+  is the map that it induces between the completions at conjugate places. Lemmas such as
+  `HasEnoughRootsOfUnity.exists_isUnit_sub_star` are about CM fields `E` with
+  `HasEnoughRootsOfUnity E 5040`, that is, fields that contain a primitive root of unity of order
+  `5040`.
 -/
 
 section AdeleDefs
@@ -455,18 +457,18 @@ lemma mem_star_place {w : FinPlace E} {x : 𝓞 E} : x ∈ (star w).asIdeal ↔ 
 
 variable {u w : FinPlace E} (h : star u = w)
 
-variable (E) in
-/-- The CM field `E` contains a primitive root of unity of order `7! = 5040`. Then the integers of
-`E` contain an element `i` with `i² = -1` and `ī = -i`
-(`New.HasPrimitiveRoot5040.exists_mul_self_eq_neg_one`), and an element `ω` with `ω + ω̄ = 1` and
-`ω ω̄ = 2` (`New.HasPrimitiveRoot5040.exists_add_star_eq_one_mul_star_eq_two`).
+/-!
+Let the CM field `E` contain a primitive root of unity of order `7! = 5040`, which Mathlib states
+as `HasEnoughRootsOfUnity E 5040` (Mathlib's class also asks that the roots of unity of order
+`5040` form a cyclic group, which holds in every field). Then the integers of `E` contain an
+element `i` with `i² = -1` and `ī = -i` (`HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one`),
+and an element `ω` with `ω + ω̄ = 1` and `ω ω̄ = 2`
+(`HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two`).
 So `y = i ω` has `y - ȳ = i`, a unit
-(`New.HasPrimitiveRoot5040.exists_isUnit_sub_star`), and `E` is unramified at the finite places
+(`HasEnoughRootsOfUnity.exists_isUnit_sub_star`), and `E` is unramified at the finite places
 over its maximal real subfield `E⁺`. In the comments such a field `E` is called stably unramified.
-A place over `2` divides exactly one of `ω`, `ω̄`, so it is not fixed by conjugation. -/
-class HasPrimitiveRoot5040 [IsCMField E] : Prop where
-  /-- `E` contains a primitive root of unity of order `7! = 5040`. -/
-  exists_primitive_root : ∃ ζ : E, IsPrimitiveRoot ζ 5040
+A place over `2` divides exactly one of `ω`, `ω̄`, so it is not fixed by conjugation.
+-/
 
 /-- Complex conjugation `star` inverts the roots of unity in the ring of integers `𝓞 E` of a CM
 number field `E`. -/
@@ -478,19 +480,21 @@ lemma star_mul_self_of_isPrimitiveRoot {n : ℕ} {y : 𝓞 E} (hn : n ≠ 0)
   calc star y * y = (unitsComplexConj E u * u : (𝓞 E)ˣ) := rfl
     _ = 1 := by rw [h_conj, inv_mul_cancel, Units.val_one]
 
-/-- If the CM field `E` contains a primitive 5040-th root of unity, then its integers contain a
+omit [NumberField E] [IsCMField E] in
+/-- If the field `E` contains a primitive 5040-th root of unity, then its integers contain a
 primitive `n`-th root of unity for each divisor `n` of `5040`. -/
-lemma HasPrimitiveRoot5040.exists_isPrimitiveRoot_of_dvd [HasPrimitiveRoot5040 E] {n : ℕ}
-    (hn : n ∣ 5040) : ∃ y : 𝓞 E, IsPrimitiveRoot y n := by
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : E, IsPrimitiveRoot ζ 5040 := exists_primitive_root
+lemma _root_.HasEnoughRootsOfUnity.exists_isPrimitiveRoot_of_dvd [HasEnoughRootsOfUnity E 5040]
+    {n : ℕ} (hn : n ∣ 5040) : ∃ y : 𝓞 E, IsPrimitiveRoot y n := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
   obtain ⟨d, hd⟩ : ∃ d : ℕ, 5040 = d * n := exists_eq_mul_left_of_dvd hn
   exact ⟨hζ.toInteger ^ d, hζ.toInteger_isPrimitiveRoot.pow (by norm_num) hd⟩
 
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then its integers contain a
 square root of `-1`, and conjugation negates it. -/
-lemma HasPrimitiveRoot5040.exists_mul_self_eq_neg_one [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one [HasEnoughRootsOfUnity E 5040] :
     ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i := by
-  obtain ⟨i, hi⟩ : ∃ i : 𝓞 E, IsPrimitiveRoot i 4 := exists_isPrimitiveRoot_of_dvd (by norm_num)
+  obtain ⟨i, hi⟩ : ∃ i : 𝓞 E, IsPrimitiveRoot i 4 :=
+    HasEnoughRootsOfUnity.exists_isPrimitiveRoot_of_dvd (by norm_num)
   have hi_sq : i ^ 2 = -1 := (hi.pow (by norm_num) rfl).eq_neg_one_of_two_right
   have h_inv : star i * i = 1 := star_mul_self_of_isPrimitiveRoot (by norm_num) hi
   exact ⟨i, by grind, by grind⟩
@@ -498,10 +502,12 @@ lemma HasPrimitiveRoot5040.exists_mul_self_eq_neg_one [HasPrimitiveRoot5040 E] :
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then its integers contain an
 element of trace `1` and norm `2` over the maximal real subfield, that is, one of the numbers
 `(1 ± √-7) / 2`. -/
-lemma HasPrimitiveRoot5040.exists_add_star_eq_one_mul_star_eq_two [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two
+    [HasEnoughRootsOfUnity E 5040] :
     ∃ ω : 𝓞 E, ω + star ω = 1 ∧ ω * star ω = 2 := by
   -- `ω = -(η + η ^ 2 + η ^ 4)`, minus a Gaussian period of a primitive 7th root of unity `η`.
-  obtain ⟨η, hη⟩ : ∃ η : 𝓞 E, IsPrimitiveRoot η 7 := exists_isPrimitiveRoot_of_dvd (by norm_num)
+  obtain ⟨η, hη⟩ : ∃ η : 𝓞 E, IsPrimitiveRoot η 7 :=
+    HasEnoughRootsOfUnity.exists_isPrimitiveRoot_of_dvd (by norm_num)
   have h_pow : η ^ 7 = 1 := hη.pow_eq_one
   have h_sum : 1 + η + η ^ 2 + η ^ 3 + η ^ 4 + η ^ 5 + η ^ 6 = 0 := by
     simpa [Finset.sum_range_succ] using hη.geom_sum_eq_zero (by norm_num)
@@ -517,18 +523,22 @@ lemma HasPrimitiveRoot5040.exists_add_star_eq_one_mul_star_eq_two [HasPrimitiveR
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then its ring of integers `𝓞 E`
 contains a square root `i` of `-1`, negated by complex conjugation `star`, and an element `ω` of
 trace `1` and norm `2` over the maximal real subfield of `E`. -/
-lemma HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two
+    [HasEnoughRootsOfUnity E 5040] :
     ∃ i ω : 𝓞 E, i * i = -1 ∧ star i = -i ∧ ω + star ω = 1 ∧ ω * star ω = 2 := by
-  obtain ⟨i, hi_sq, hi_star⟩ := exists_mul_self_eq_neg_one (E := E)
-  obtain ⟨ω, hω_trace, hω_norm⟩ := exists_add_star_eq_one_mul_star_eq_two (E := E)
+  obtain ⟨i, hi_sq, hi_star⟩ := HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one (E := E)
+  obtain ⟨ω, hω_trace, hω_norm⟩ :=
+    HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two (E := E)
   exact ⟨i, ω, hi_sq, hi_star, hω_trace, hω_norm⟩
 
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then some algebraic integer `y`
 of `E` differs from its complex conjugate `star y` by a unit. -/
-lemma HasPrimitiveRoot5040.exists_isUnit_sub_star [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_isUnit_sub_star [HasEnoughRootsOfUnity E 5040] :
     ∃ y : 𝓞 E, IsUnit (y - star y) := by
-  obtain ⟨i, hi_sq, hi_star⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i := exists_mul_self_eq_neg_one
-  obtain ⟨ω, hω_trace : ω + star ω = 1, -⟩ := exists_add_star_eq_one_mul_star_eq_two (E := E)
+  obtain ⟨i, hi_sq, hi_star⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i :=
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one
+  obtain ⟨ω, hω_trace : ω + star ω = 1, -⟩ :=
+    HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two (E := E)
   -- `i * ω - star (i * ω) = i * (ω + star ω) = i`, with inverse `-i`
   have h_sub : i * ω - star (i * ω) = i := by
     rw [star_mul', hi_star]

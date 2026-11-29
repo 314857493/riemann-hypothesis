@@ -50,12 +50,12 @@ open Matrix Submodule Module Finset Fin Fintype Pointwise
 
 namespace New.Filling
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {𝔰 : Shape} {τ : Type}
+variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape} {τ : Type}
   {S : Filling E 𝔰}
 
 section
 
-omit [HasPrimitiveRoot5040 E]
+omit [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `n = S.classCoord c * finAdeleMatrix t * w` be the coordinates of the adelic combinations
 `t w` of rational vectors in the basis of the lattice of the class `c`. Let
@@ -204,7 +204,7 @@ lemma HasIntegralLifts.le_genIndex_det_zRowBlockDiagonal (hs : S.Agrees s)
       rwa [Matrix.mul_assoc] at hn_orth
     exact le_genIndex_det_of_le_meetNorm hs hJn hP_zero (.ofBijective ρ (hρ h_ne)) h_unit hx
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `γ` have cell rank `j ≤ ϱ + 1` (`S.HasCellRank`): in particular the leading minor of order
 `j` of the matrix of products of the standard frame with its image under `γ` is nonzero. Take a
 principal minor of order `r`, on the indices chosen by `ρ`, of the Gram matrix of `z⁺` and
@@ -337,7 +337,7 @@ lemma submoduleIndex_termLattice (V : Submodule E (𝔰.κ → E)) :
     ← Matrix.mul_assoc _ (S.classCoordX₀ c), mulVecLin_mul _ (sublatticeBasis _ V).val]
   rfl
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let the columns of `m` be pairs of vectors of `X₀ ⊕ E z` on which both `z`-forms, the products
 with `z` on the two halves, vanish. Then the first half of any adelic combination `m a` of them
 lies in `X₀`: its `z`-coordinate is zero. -/
@@ -346,7 +346,7 @@ lemma toRows₁_mul_eq_fromRows_zero {m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.Midd
     (finAdeleMatrix m * a).toRows₁ = fromRows (finAdeleMatrix m.toRows₁.toRows₁ * a) 0 := by
   simp_all [← ext_iff, Matrix.mul_apply, middleGram, Nat.Prime.ne_zero]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let the columns of `m` lie in the link of `γ`, and let both `z`-forms vanish on them. Their Gram
 matrix for `S.linkMetric` is the standard Gram matrix of their parts in `X₀`. -/
 lemma gram_linkMetric_eq_gram_toRows₁ {m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
@@ -361,7 +361,7 @@ lemma gram_linkMetric_eq_gram_toRows₁ {m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.M
 
 end
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- If both `z`-forms vanish, level lifts of `m a` give columns in the term lattice after
 projection to `X₀`. The projections are integral, and orthogonality expresses their frame
 pairings using the lift's `A` coordinates, which are divisible by the level. -/
@@ -521,7 +521,7 @@ structure LinkSplitting (c c' : S.Classes) (j : Fin (𝔰.ϱ + 2)) (x : ℕ) (γ
 
 section
 
-omit [HasPrimitiveRoot5040 E]
+omit [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `γ` have cell rank `j ≤ ϱ + 1` (`S.HasCellRank`). The dimension of the intersection of the
 links of `γ` and `γ'` exceeds that of `commonLink γ γ'`, the vectors of `X₀` that both links send
@@ -671,7 +671,7 @@ theorem nonempty_linkSplitting {c c' : S.Classes} {γ : S.G E} {j : Fin (𝔰.ϱ
       simp only [levelGauge, h_cell.maxGauge_eq, h_cell.minorGauge_eq, G]
       field_simp
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `γ` and `γ'` be terms over the classes `c`, `c'` with the same reduction `s` modulo the
 level `M = S.M`. Let `w` and `w'` have integral lifts (`HasIntegralLifts`): their columns are the
 images, in the links of `γ` and `γ'`, of vectors of the lattice of `c`. Then the products of the

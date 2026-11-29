@@ -677,12 +677,12 @@ lemma Filling.mem_imSkewLattice_iff_exists_real {t : InfinitePlace E → ℝ} {�
   · rintro ⟨a₀, rfl⟩
     exact ⟨_, (h_skew _).2 ((h_real _).2 ⟨a₀, rfl⟩), h_val (algebraMap _ (𝓞 E) a₀)⟩
 
-/-- Let the CM field `E` contain a primitive 5040th root of unity (`New.HasPrimitiveRoot5040`) and
-let all `t v` be nonzero. Then the group `imSkewLattice t` of rescaled imaginary parts of the
+/-- Let the CM field `E` contain a primitive 5040th root of unity (`HasEnoughRootsOfUnity E 5040`)
+and let all `t v` be nonzero. Then the group `imSkewLattice t` of rescaled imaginary parts of the
 integers `s` of `E` with `star s = -s` has a measurable strict fundamental domain, whose volume is
 `∏ |t v| * √√|disc E|`. -/
-lemma Filling.exists_fundamental_domain_im_skew [HasPrimitiveRoot5040 E] (t : InfinitePlace E → ℝ)
-    (ht : ∀ v : InfinitePlace E, t v ≠ 0) :
+lemma Filling.exists_fundamental_domain_im_skew [HasEnoughRootsOfUnity E 5040]
+    (t : InfinitePlace E → ℝ) (ht : ∀ v : InfinitePlace E, t v ≠ 0) :
     ∃ F : Set (InfinitePlace E → ℝ),
       MeasurableSet F ∧
       -- (a) the volume of `F`
@@ -693,7 +693,7 @@ lemma Filling.exists_fundamental_domain_im_skew [HasPrimitiveRoot5040 E] (t : In
   -- With `ι² = -1`, `star ι = -ι`, the integers `s` with `star s = -s` are the `ι * a` with `a`
   -- an integer of the real subfield, and `Im Φ_v(ι a) = ± Φ_v(a)`. So the lattice is the
   -- Minkowski lattice of that field, rescaled by the diagonal entries `t v * Im Φ_v(ι) = ± t v`.
-  obtain ⟨ι, hι_sq, hι_star⟩ := HasPrimitiveRoot5040.exists_mul_self_eq_neg_one (E := E)
+  obtain ⟨ι, hι_sq, hι_star⟩ := HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one (E := E)
   -- `f` identifies the Minkowski space of `E⁺` with `InfinitePlace E → ℝ`, preserving the measure,
   -- and sends `a ∈ E⁺` to `v ↦ Re Φ_v(a)`
   obtain ⟨f, hf_meas, hf⟩ := exists_mixedEquiv_maximalRealSubfield (E := E)

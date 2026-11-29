@@ -37,7 +37,7 @@ Notions from other files:
   `a` is not a unit.
 * `Φ w`: the chosen complex embedding of `E` at the infinite place `w`, given by
   `New.PlaceEmbedding E`, which is part of `New.CMType E`.
-* `New.HasPrimitiveRoot5040 E`: the CM field `E` contains a primitive `5040`-th root of unity.
+* `HasEnoughRootsOfUnity E 5040`: the CM field `E` contains a primitive `5040`-th root of unity.
 
 ## Relation to the literature
 
@@ -170,7 +170,7 @@ end LocalComponents
 Here `O` is the subring `New.SemilocalField.O` of `New.LocProd S`, the product of the rings of
 integers; it is compact, open and of volume one. The units of `New.LocProd S` embed openly into
 `New.LocProd S` (`IsOpenUnits`). For `S` stable under conjugation, `New.LocProd S` has a continuous
-involution, and `O` satisfies `New.IsAdelic` under `New.HasPrimitiveRoot5040 E`: it is open,
+involution, and `O` satisfies `New.IsAdelic` under `HasEnoughRootsOfUnity E 5040`: it is open,
 compact, stable under `star` and a valuation pair, and it contains a skew unit and an element of
 norm `-1`.
 -/
@@ -425,7 +425,7 @@ instance : ContinuousStar (LocProd S) where
 
 -- `O` is the image of `Ô E` under `evalPlaces S`, which commutes with `star`; the witnesses for
 -- `Ô E` project to witnesses for `O`.
-instance [HasPrimitiveRoot5040 E] : IsAdelic (O : Subring (LocProd S)) where
+instance [HasEnoughRootsOfUnity E 5040] : IsAdelic (O : Subring (LocProd S)) where
   isOpen_isCompact := ⟨isOpen_O, isCompact_O⟩
   isValuationPair := SemilocalField.isValuationPair
   star_mem := by
