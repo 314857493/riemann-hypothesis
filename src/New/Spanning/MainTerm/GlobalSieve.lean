@@ -1061,7 +1061,7 @@ lemma sum_globalWeight_le [S.IsAdmissible] {A : Finset Eˣ}
   have h_card : (#P : ℝ) ≤ (1 + 2 * S.b ^ (120 * 𝔰.n ^ 2)) ^ (i * numInfPlaces E * 2) := by
     rw [← ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_natCast]
     simpa using encard_le_of_isIntegral_norm_le (A := (P : Set (Fin i → A)))
-      (fun p (j : Fin i) ↦ headProduct p (j + 1)) (by positivity)
+      (fun p (j : Fin i) ↦ headProduct p (j + 1))
       (fun p hp ↦ S.isIntegral_headProduct_and_norm_le T hA hi (mem_filter.1 hp).2)
       headProduct_injective.injOn
   have h_base : 1 + 2 * S.b ^ (120 * 𝔰.n ^ 2) ≤ S.b ^ (120 * 𝔰.n ^ 2 + 1) := by
