@@ -1,13 +1,12 @@
 module
 
 import Mathlib.Topology.Algebra.Group.Units
-public import Lib.General.LinearAlgebra.BlockEmbeddings
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 public import New.Appendix.DiscreteSeries.Positions
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 import Lib.DiscreteSeries.Haar.GramPolar
-import Lib.Shimura.ComplexTheta.AppellHumbertData
-import New.Appendix.DiscreteSeries.Periods
+public import New.Appendix.DiscreteSeries.Periods
 import New.Appendix.DiscreteSeries.StationaryPosition
 
 /-!
@@ -460,14 +459,14 @@ theorem IsStationary.period_lower_bound_of_surjective [Fintype X] [DecidableEq X
   let f : S →* positionGroup ε v :=
     ((MonoidHom.fst (USign ε) (USign η)).comp j).codRestrict _ fun s ↦ ⟨σ s, h_lowers s⟩
   have hf_val (s : S) : (f s : USign ε) = (j s).1 := rfl
-  have hf : Measurable f := (h_proper.continuous.subtype_mk _).measurable
+  have hf : Continuous f := h_proper.continuous.subtype_mk _
   have : (ν.map f).IsMulRightInvariant := ⟨fun g ↦ by
     obtain ⟨t, rfl⟩ : ∃ t : S, f t = g := (h_onto g g.prop).imp fun _ ↦ Subtype.ext
     conv_rhs => rw [← map_mul_right_eq_self ν t]
     simp (disch := fun_prop) only [Measure.map_map, Function.comp_def, map_mul]⟩
-  have : IsFiniteMeasureOnCompacts (ν.map f) := ⟨fun K hK ↦ by
-    rw [Measure.map_apply hf hK.measurableSet, ← Set.preimage_image_eq K Subtype.val_injective]
-    exact (h_proper.isCompact_preimage (hK.image continuous_subtypeVal)).measure_lt_top⟩
+  have hf_proper : IsProperMap f := isProperMap_of_comp_of_t2 hf continuous_subtypeVal h_proper
+  have : IsFiniteMeasureOnCompacts (ν.map f) :=
+    ν.isFiniteMeasureOnCompacts_map_of_isProperMap hf_proper
   obtain ⟨h_int, h_vol⟩ := hP.integrable_periodIntegrand_and_measure_le h_steep hB h_sign_inl
     h_weight_inl
     h_weight_nonneg h_weight_le hl_gap hk_gap hl_le hk_le hβ h_card hh (ν.map f)
@@ -478,9 +477,9 @@ theorem IsStationary.period_lower_bound_of_surjective [Fintype X] [DecidableEq X
   have h_integrand (s : S) : hP.periodIntegrand l k (f s) =
       l.laplaceIntegrand k j (fun s : S ↦ σ s - conj (σ s)) s := by
     simp [IsPosition.periodIntegrand, HCParam.laplaceIntegrand, hf_val, h_snd, h_sum]
-  rw [integral_map hf.aemeasurable h_int.aestronglyMeasurable] at h_vol
+  rw [integral_map hf.measurable.aemeasurable h_int.aestronglyMeasurable] at h_vol
   simpa only [Set.preimage_ofPred_eq, hf_val, h_snd, h_integrand] using
-    (Measure.le_map_apply hf.aemeasurable _).trans h_vol
+    (Measure.le_map_apply hf.measurable.aemeasurable _).trans h_vol
 
 end New.DiscreteSeries
 
@@ -610,10 +609,10 @@ lemma IsPosition.exists_conj_inl_eq {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ 
     ((conj_inl_sub_one_mul w y).trans ((mul_frame_blocks_iff hw).mpr ⟨h_image, h_vec⟩).symm)
 
 omit [Fintype X] [DecidableEq n] in
-/-- If `l` is steep (so its weight is `0` on `X` and in `[-3 B, -B]` elsewhere) and has a large gap,
+/-- If `l` has gap `h` and is steep (its weight is `0` on `X` and in `[-3 B, -B]` elsewhere),
 the weight of the lowest `K`-type of `-l` lies in `[0, 3 B]`. -/
 lemma IsSteep.lowestKType_neg_mem {B : ℝ} {l : HCParam ε} {M h : ℕ} {e : X ⊕ Fin M ≃ n}
-    (h_steep : IsSteep l B e) (hl_gap : l.HasLargeGap h) (hB : 0 ≤ B) (i : n) :
+    (h_steep : IsSteep l B e) (hl_gap : l.HasGap h) (hB : 0 ≤ B) (i : n) :
     ((-l).lowestKType i : ℝ) ∈ Set.Icc 0 (3 * B) := by
   obtain ⟨x | a, rfl⟩ := e.surjective i
   · simpa [h_steep.weight_eq_zero] using hB
@@ -637,7 +636,7 @@ lemma sq_norm_fromCols_le {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ : Matrix (
 /-- Let the integer vectors `l = 2 λ` for `U(ε)` and `-l'` for `U(ε ⊕ 1)` be steep with `B ≥ 1`: on
 `X` the signs are `+1` and the weight of the lowest `K`-type is `0`; on the other `M`, resp.
 `M + 1`, coordinates the signs are `+, -, +, …` and the weight decreases strictly in `[-3 B, -B]`.
-Let `M` be even and let `λ` be a Harish-Chandra parameter with gap `500 (card n)³ + h` between
+Let `M` be even and let `λ` be a Harish-Chandra parameter with gap at least `h` between
 entries of opposite signs. Then `-l'`, `-l` have a stationary position with one vector `v`: an
 isometry `i₀` of `(ℂ^n, ε)` into the orthogonal complement of `v`, the identity on `ℂ^X`, with
 `i₀† μ' i₀ = μ` for the weights `μ'`, `μ` of `-l'`, `-l` as diagonal matrices. The form of signs
@@ -646,7 +645,7 @@ isometry `i₀` of `(ℂ^n, ε)` into the orthogonal complement of `v`, the iden
 lemma IsSteep.exists_isStationary_conjTranspose_mul_mul_eq_one {B : ℝ} {l : HCParam ε}
     {l' : HCParam (Sum.elim ε (1 : Unit → ℤˣ))} {M h : ℕ} {e : X ⊕ Fin M ≃ n}
     {e' : X ⊕ Fin (M + 1) ≃ n ⊕ Unit} (hM : Even M) (h_steep : IsSteep l B e)
-    (h_steep' : IsSteep (-l') B e') (hB : 1 ≤ B) (hl_gap : l.HasLargeGap h) :
+    (h_steep' : IsSteep (-l') B e') (hB : 1 ≤ B) (hl_gap : l.HasGap h) :
     ∃ (v : Matrix (n ⊕ Unit) (Fin 1) ℂ) (i₀ : Matrix (n ⊕ Unit) n ℂ),
       IsStationary (-l') (-l) e' e 0 v i₀ ∧
       (vᴴ * signMatrix (Sum.elim ε (1 : Unit → ℤˣ)) * v) 0 0 = 1 ∧

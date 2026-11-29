@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Charpoly.Trace
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
@@ -310,11 +311,9 @@ lemma finrank_range_eq_of_charpoly_eq (h : LineRelation d c A Tp Tm e)
     finrank ℂ (range e) = finrank ℂ (range e') := by
   have h_dim : finrank ℂ B = finrank ℂ B' := by
     rw [← Tp.charpoly_natDegree, h_charpoly, Tp'.charpoly_natDegree]
-  have h_det : Tp.det = Tp'.det := by
-    rw [det_eq_sign_charpoly_coeff, det_eq_sign_charpoly_coeff, h_dim, h_charpoly]
   have h_pow : (1 + c) ^ finrank ℂ (range e) = (1 + c) ^ finrank ℂ (range e') :=
     mul_left_cancel₀ (pow_pos h.d_pos (finrank ℂ B')).ne'
-      (by rw [← h'.norm_det_sq, ← h_det, h.norm_det_sq, h_dim])
+      (by rw [← h'.norm_det_sq, ← LinearMap.det_eq_of_charpoly_eq h_charpoly, h.norm_det_sq, h_dim])
   exact pow_right_injective₀ (add_pos one_pos h.c_pos) (lt_add_of_pos_right 1 h.c_pos).ne' h_pow
 
 /-- Let `A, T⁺, T⁻, e` and `A', T⁺', T⁻', e'` satisfy the line relations (`T⁺`, `T⁻` adjoint,
