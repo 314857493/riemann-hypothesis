@@ -34,7 +34,7 @@ namespace New
 
 /-- A ring homomorphism maps the entries of the identity matrix to those of the identity matrix:
 the entrywise form of `Matrix.map_one`. -/
-lemma map_matrix_one_apply {n R R' : Type*} [DecidableEq n] [CommRing R] [CommRing R']
+lemma map_matrix_one_apply {n R R' : Type*} [DecidableEq n] [Semiring R] [Semiring R']
     (f : R →+* R') (i j : n) : f ((1 : Matrix n n R) i j) = (1 : Matrix n n R') i j :=
   congrFun₂ (Matrix.map_one f f.map_zero f.map_one) i j
 
