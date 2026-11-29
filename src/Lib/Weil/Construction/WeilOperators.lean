@@ -544,7 +544,6 @@ lemma OrthogonalSum.isVacuum [LocallyCompactSpace W₁] [LocallyCompactSpace W�
     simpa [Function.comp_def, vac_equiv] using h₁.integrable.mul_prod h₂.integrable
 
 /-- A vacuum fixes the normalisation of the Haar measure, so `S.equiv` carries `μ₁ × μ₂` to `μ`. -/
-/-- The canonical orthogonal sum isomorphism is measure preserving. -/
 lemma OrthogonalSum.measurePreserving_equiv [LocallyCompactSpace W] [LocallyCompactSpace W₁]
     [LocallyCompactSpace W₂] : MeasurePreserving S.equiv (μ₁.prod μ₂) μ where
   measurable := by fun_prop
@@ -820,7 +819,7 @@ noncomputable def transport (hβ : ∀ x y : W', σ (H.β (φ x) (φ y)) = H'.β
         ← h_pres.integral_comp φ.measurableEmbedding]
       exact integral_congr_ae (.of_forall fun _ ↦ RingHomIsometric.norm_map)
 
-/-- Evaluating the transport of a Heisenberg representation along an isomorphism. -/
+/-- The transport of `v` along `φ` takes the value `σ (v (φ x))` at `x`. -/
 @[simp]
 lemma transport_apply (hβ : ∀ x y : W', σ (H.β (φ x) (φ y)) = H'.β x y)
     (hφ : ∀ x : W', e (φ x) = e' x) (v : Model H) (x : W') :
