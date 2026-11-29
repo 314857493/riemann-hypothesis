@@ -371,9 +371,7 @@ lemma exists_besselSystem (v : D.Φ) :
   obtain ⟨u, hu⟩ : ∃ u : Unit → D.shape.κ → ℤ, IsHCParam (fun _ : Unit ↦ D.columnCount v) 0 u :=
     ⟨_, isHCParam_hcParameter D.shape.κ _ 0⟩
   obtain ⟨rep, ⟨C, hC⟩, h_irred, h_cont, e, h_coef⟩ := exists_unitary_schur_rep hu
-  have he : ‖e‖ = 1 := by
-    have h_sq : ‖e‖ ^ 2 = 1 := by simpa using congrArg norm (h_coef 1)
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg e) two_ne_zero).1 h_sq
+  have he : ‖e‖ = 1 := norm_eq_one_of_inner_eq_dsCoeff h_coef
   -- A point `x` of length at most `b ^ (5 n)` where the volume of the unit ball is bounded by the
   -- L² norm of the average.
   obtain ⟨x, hx, h_volume⟩ : ∃ x : D.shape.G₁, besselLength x ≤ D.b ^ (5 * D.shape.n) ∧
