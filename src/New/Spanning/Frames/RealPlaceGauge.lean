@@ -1174,10 +1174,10 @@ lemma lengthAt_nonneg : 0 ≤ lengthAt g y := norm_nonneg _
 lemma lengthAt_smul (c : ℂ) : lengthAt g (c • y) = ‖c‖ * lengthAt g y := by
   simp [lengthAt, norm_smul, mulVec_smul]
 
-/-- Non-negativity of the induced quotient length on lattice cosets. -/
+/-- The length of the class of `y` modulo the `e_b`, `b < l`, is nonnegative. -/
 lemma inducedLength_nonneg : 0 ≤ inducedLength g l y := Real.iInf_nonneg fun _ ↦ lengthAt_nonneg
 
-/-- Non-negativity of real depth distances between group elements in the gauge metric. -/
+/-- The depth of `e_a` at `g` and `g'` is nonnegative. -/
 lemma realDepth_nonneg : 0 ≤ realDepth a g g' := Real.iInf_nonneg fun _ ↦ by positivity
 
 /-- The squared induced length of y at g is below t exactly if some lift y' of its class modulo the
