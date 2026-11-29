@@ -201,7 +201,7 @@ instance : Nonempty (WeylIndex n κ) := by
   by_contra! h_empty
   simpa [weylNormSq] using weylNormSq_weylEval_permArray (κ := κ) (rowEquivFin fun _ ↦ n)
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [DecidableEq n] in
 /-- For any integer labels `l w : n → ℤ` of the rows at each place `w`, `highestVector κ l` is the
 complex evaluation vector of weight `κ` at the array whose block `w` has entry 1 in row `a` exactly
 at column `#{j : l w j > l w a}`, and 0 elsewhere. This highest vector has real (integer)
