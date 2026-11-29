@@ -304,19 +304,17 @@ lemma valuation_gaussSum_eq_one_of_valuation_eq_one {A : ClosurePlace} (hA : A.v
   exact mem_centerPrime.mp (mem_of_dvd _ (gaussSum_dvd_natCast_of_isPrimitive hψ χ₀)
     (mem_centerPrime.mpr h_lt))
 
-/-- An injective homomorphism from a finite additive group `A` to `ℚ/ℤ` maps the
-`m`-torsion of `A` onto that of `ℚ/ℤ` whenever `m` divides the order of `A`. -/
-lemma exists_apply_eq_and_nsmul_eq_zero_of_injective {A : Type*} [AddGroup A] [Finite A]
-    {S : A →+ QZ} (hS : (⇑S).Injective) {x : QZ} (hx : m • x = 0) (h_dvd : m ∣ Nat.card A) :
-    ∃ t : A, S t = x ∧ m • t = 0 := by
-  -- The image has order `Nat.card A`, so it is the full subgroup killed by that order.
-  have h_card : Nat.card S.range = Nat.card A := Nat.card_congr (Equiv.ofInjective S hS).symm
-  have h_range : S.range = AddSubgroup.torsionBy QZ (Nat.card A : ℤ) :=
-    AddCircle.eq_torsionBy_of_natCard_eq (1 : ℚ) (Nat.cast_ne_zero.2 Nat.card_pos.ne') h_card
-  have h_mem : x ∈ S.range := by
+/-- An injective homomorphism `S : ℤ/r → ℚ/ℤ` maps the `m`-torsion onto the `m`-torsion, for
+`m ∣ r`. -/
+lemma exists_apply_eq_and_nsmul_eq_zero_of_injective {S : ZMod r →+ QZ} (hS : (⇑S).Injective)
+    {x : QZ} (hx : m • x = 0) (h_dvd : m ∣ r) : ∃ t : ZMod r, S t = x ∧ m • t = 0 := by
+  -- The image has order `r`, so it is the full subgroup of `r`-torsion.
+  have h_range : S.range = AddSubgroup.torsionBy QZ (r : ℤ) :=
+    AddCircle.eq_torsionBy_of_natCard_eq (1 : ℚ) (by exact_mod_cast NeZero.ne r)
+      ((Nat.card_congr (Equiv.ofInjective S hS).symm).trans (Nat.card_zmod r))
+  obtain ⟨t, ht⟩ : x ∈ S.range := by
     rw [h_range, AddSubgroup.torsionBy.nsmul_iff]
-    exact Submodule.torsionBy_le_torsionBy_of_dvd m (Nat.card A) h_dvd hx
-  obtain ⟨t, ht⟩ := h_mem
+    exact Submodule.torsionBy_le_torsionBy_of_dvd m r h_dvd hx
   exact ⟨t, ht, hS (by rw [map_nsmul, ht, hx, map_zero])⟩
 
 /-- For a prime `p`, there are a primitive additive character `ψ` of `𝔽_p` and a primitive (so
@@ -378,8 +376,7 @@ lemma exists_isJacobiFamily (hB : B.valuation p < 1) (c : ℕ) :
   have J_S (t : ZMod n) : J (S t) = j t - j (-t) := hS.extend_apply _ 0 t
   refine ⟨J, fun M _ hM ↦ ?_⟩
   have S_surj {x : QZ} (hx : M • x = 0) : ∃ t : ZMod n, S t = x ∧ M • t = 0 :=
-    exists_apply_eq_and_nsmul_eq_zero_of_injective hS hx
-      (by simpa [Nat.card_zmod, n] using hM.symm.dvd')
+    exists_apply_eq_and_nsmul_eq_zero_of_injective hS hx hM.symm.dvd'
   have h_gal (x : QZ) (hx : M • x = 0) (σ : Gal(Ω/ℚ)) (a : ℕ)
       (ha : (cyclotomicCharMod Ω M σ).val = a) : galUnitsRep σ (J x) = J (a • x) := by
     obtain ⟨t, rfl, ht⟩ := S_surj hx
@@ -417,8 +414,7 @@ lemma exists_isJacobiFamily (hB : B.valuation p < 1) (c : ℕ) :
       ordRat_eq := h_ord _
       sub_mem_principalUnits := fun hx q _ A b hb hq hA ↦ ?_ }
   obtain ⟨t, rfl, -⟩ := S_surj hx
-  obtain ⟨s, rfl, hs⟩ := exists_apply_eq_and_nsmul_eq_zero_of_injective hS hb
-    (by simpa [Nat.card_zmod, n] using hq)
+  obtain ⟨s, rfl, hs⟩ := exists_apply_eq_and_nsmul_eq_zero_of_injective hS hb hq
   -- If `q • u = 0` the values of `χ u` on units are `q`-th roots of unity, `≡ 1` at `A`.
   -- So `G (w + u) ≡ G w`, and both are units at `A` as `q ≠ p`.
   have hA_p : A.valuation p = 1 := (h_cop.symm.of_dvd_left hq).valuation_eq_one hA
