@@ -568,6 +568,7 @@ when there is no non-zero form of weight u. -/
 lemma jump_eq_zero_iff : jump ρ γ u = 0 ↔ ∀ f ∈ hodgeTateMaps ρ γ u, f = 0 :=
   finrank_eq_zero.trans eq_bot_iff
 
+/-- A nonzero jump occurs among the weights of the nonzero spanning forms. -/
 private lemma exists_weight_of_jump_ne_zero {w : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
     (hw : ∀ i, f i ∈ hodgeTateMaps ρ γ (w i))
     (hs : ∀ F ∈ hodgeTateMaps ρ γ u, F ∈ span ℂ_[p] (Set.range f))
@@ -576,8 +577,7 @@ private lemma exists_weight_of_jump_ne_zero {w : ι → ℤ} {f : ι → T →�
   by_contra! hz
   refine hu (jump_eq_zero_iff.2 fun F hF ↦ (mem_bot (PadicAlgCl p)).1 ?_)
   apply span_le.2 _ (mem_span_same_weight hw hF (hs F hF))
-  rintro _ ⟨i, hi, rfl⟩
-  exact hz i hi
+  exact fun _ ⟨i, hi, heq⟩ ↦ heq ▸ hz i hi
 
 /-- For `toGp` with open image and T finitely generated over R, there is a natural number a such
 that every jump k of T at γ (nonzero multiplicity) satisfies −a ≤ k ≤ a. -/
