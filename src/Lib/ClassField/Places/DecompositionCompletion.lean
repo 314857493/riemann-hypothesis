@@ -856,10 +856,10 @@ lemma ramification_in_tower (h : IsPlaceOver A v) (U : Subgroup Γ) [hU_open : F
       fun hx ⟨⟨g, hgU⟩, hgA⟩ ↦ hx ⟨⟨g, hgA⟩, hgU⟩⟩
   have h_res_eq : residueCard (fixedFieldOf (decompGroup U A)) A =
       residueCard (fixedFieldOf (V : Subgroup (decompGroup Γ A))) A :=
-    congrArg (fun F : Subfield Ω ↦ residueCard F A) h_field
+    congr(residueCard $h_field A)
   have h_ord_eq : ordRat (fixedFieldOf (decompGroup U A)) A =
       ordRat (fixedFieldOf (V : Subgroup (decompGroup Γ A))) A :=
-    congrArg (fun F : Subfield Ω ↦ ordRat F A) h_field
+    congr(ordRat $h_field A)
   have h_q : w.q = v.q ^ f := by
     rw [← hw.residueCard_fixedFieldOf_decompGroup U, h_res_eq, hq,
       h.residueCard_fixedFieldOf_decompGroup Γ]
