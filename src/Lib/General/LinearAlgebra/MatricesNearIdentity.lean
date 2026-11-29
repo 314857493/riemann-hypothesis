@@ -74,8 +74,11 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {P X Y : Matrix n n ℂ} {ρ : 
 /-- The Cauchy–Schwarz inequality for the trace form: `‖tr (X * Y)‖` is at most the product of the
 Hilbert–Schmidt norms of `X` and `Y`. -/
 lemma norm_trace_mul_le_norm_mul_norm (X Y : Matrix n n ℂ) : ‖(X * Y).trace‖ ≤ ‖X‖ * ‖Y‖ := by
-  simpa only [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_conjTranspose,
-    frobenius_norm_conjTranspose] using norm_inner_le_norm (𝕜 := ℂ) Xᴴ Y
+  -- The trace is the Frobenius inner product of Xᴴ and Y.
+  calc ‖(X * Y).trace‖ = ‖inner ℂ Xᴴ Y‖ := by
+        rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_conjTranspose]
+    _ ≤ ‖Xᴴ‖ * ‖Y‖ := norm_inner_le_norm (𝕜 := ℂ) Xᴴ Y
+    _ = ‖X‖ * ‖Y‖ := by rw [frobenius_norm_conjTranspose]
 
 lemma norm_trace_mul_le {X Y : Matrix n n ℂ} {ρ σ : ℝ} (hX : ‖X‖ ≤ ρ) (hY : ‖Y‖ ≤ σ) :
     ‖(X * Y).trace‖ ≤ ρ * σ := by
