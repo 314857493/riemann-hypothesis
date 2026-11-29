@@ -89,11 +89,6 @@ lemma exists_common_denominator {ι : Type*} [Finite ι] (x : ι → DivisibleQu
   rw [← hf i, ← Submodule.Quotient.mk_smul]
   exact (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 (ha i))
 
-/-- Every element `y : DivisibleQuot O` is killed by some nonzero element `d : O`. -/
-lemma exists_smul_eq_zero_divisibleQuot (y : DivisibleQuot O) : ∃ d : O, d ≠ 0 ∧ d • y = 0 := by
-  obtain ⟨d, hd, h⟩ := exists_common_denominator (fun _ : Unit ↦ y)
-  exact ⟨d, hd, h ()⟩
-
 /-- A torsion element `z` over a discrete valuation ring that survives multiplication by `a`
 gives an embedded copy of `O / a` in the `a`-torsion of its module. -/
 lemma exists_injective_quotSpan_torsionBy {X : Type} [AddCommGroup X] [Module O X] {a : O}
