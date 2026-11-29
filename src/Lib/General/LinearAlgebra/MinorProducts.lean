@@ -134,7 +134,7 @@ lemma analyticAt_weightMinors (hx : x.det ≠ 0) : AnalyticAt ℂ (weightMinors 
   simp_rw [← (Ioc (-S) S).prod_coe_sort, principalMinor_eq_det, det_apply'] at hy ⊢
   fun_prop (disch := tauto)
 
-/-- Evaluating the minor product `weightMinors` on a scalar constant matrix. -/
+/-- For the constant weight `c`, `weightMinors` of an invertible `x` is `x.det ^ c`. -/
 @[simp]
 theorem weightMinors_const (hx : x.det ≠ 0) (c : ℤ) :
     weightMinors (fun _ : n ↦ c) x = x.det ^ c := by
