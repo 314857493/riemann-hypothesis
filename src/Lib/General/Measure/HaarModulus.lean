@@ -307,6 +307,7 @@ lemma distribHaarChar_eq_one_of_mem_intGL (hO_open : IsOpen (O : Set R))
     (hO_compact : IsCompact (O : Set R)) {k : GL n R} (hk : k ∈ intGL n O) :
     distribHaarChar (n → R) k = 1 := by
   borelize R
+  -- `k` preserves the compact open lattice, so its finite positive Haar measure forces scale one.
   refine distribHaarChar_eq_of_measure_smul_eq_mul
     ((isOpen_intVectors hO_open).measure_ne_zero addHaar ⟨0, zero_mem (intVectors O n)⟩)
     (isCompact_pi_infinite fun _ ↦ hO_compact).measure_ne_top ?_
