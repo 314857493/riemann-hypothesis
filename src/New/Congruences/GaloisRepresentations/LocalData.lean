@@ -16,6 +16,11 @@ Galois group on which the inverse avatar of a tame character and the representat
 
 ## Main definitions and results
 
+* `New.Selmer.AbsGal` is the absolute Galois group of `D.E`.
+* `New.Selmer.placesAboveM` consists of the finite places above either level prime, `p₀` or `p₁`.
+* `New.Selmer.badPlaces` consists of the finite places dividing `ℓ p₀ p₁ N`.
+* `New.Data.TameChar.invAvatar` is the ℓ-adic character attached to the base change of the
+  inverse tame character.
 * `New.Selmer.IsConjSelfDual`: `R` is continuous, has a non-degenerate trace form on the span of
   its image, and is conjugate self-dual up to a twist.
 * `New.Selmer.IsConjSelfDualOfLevel`: moreover `R` has given jumps and is of finite type at the
