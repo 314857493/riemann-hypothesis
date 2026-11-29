@@ -483,23 +483,6 @@ open Matrix Polynomial New GaloisRep Period Variety Finset Module IsLocalization
 
 open scoped NumberField
 
-/-- If `R` is the localization of `𝓞 E` at a set `M` of denominators prime to `w`, then `R` is
-integral at every place `A` of `Ω` above `w`. -/
-lemma New.Variety.algebraMap_mem_of_isLocalization {E : Type} [Field E]
-    [Algebra E Ω] {R : Subalgebra (𝓞 E) E} {M : Submonoid (𝓞 E)} [IsLocalization M R]
-    {w : FinPlace E} (hM : M ≤ w.asIdeal.primeCompl) {A : ClosurePlace} (hA : IsPlaceOver A w)
-    (x : R) :
-    algebraMap (CommRingCat.of R) Ω x ∈ A := by
-  -- `x * m = c` with `c` in `𝓞 E` and a denominator `m ∈ M`, which is a unit at `A`
-  obtain ⟨⟨c, m⟩, hx : x * algebraMap (𝓞 E) R m = algebraMap (𝓞 E) R c⟩ := surj M x
-  have hm_unit : 1 ≤ A.valuation (algebraMap R Ω (algebraMap (𝓞 E) R m)) :=
-    not_lt.mp fun hm_lt ↦ hM m.prop ((hA m).mp hm_lt)
-  have h_le : A.valuation (algebraMap R Ω (x * algebraMap (𝓞 E) R m)) ≤ 1 := by
-    rw [A.valuation_le_one_iff, hx]
-    exact Cohomology.algebraMap_ringOfIntegers_mem A c
-  refine A.mem_of_valuation_le_one _ (le_of_mul_le_of_one_le_left ?_ hm_unit)
-  rwa [← map_mul, ← map_mul]
-
 attribute [local instance] Model.smooth Model.proper Model.projective
 
 /-- Let `X` be a Kuga–Sato tower over `R` with base `Z`, at a neat level (`hN`), with `R` mapping
@@ -834,7 +817,7 @@ lemma New.Variety.Model.exists_galois_rep {E : Type} [Field E] [CMBase E] {a d�
   -- Eichler–Shimura away from `ℓ` and at `ℓ`
   refine ⟨⟨r⟩, hr, fun w A hA ↦ ?_⟩
   have hR (x : CommRingCat.of R) : algebraMap (CommRingCat.of R) Ω x ∈ A :=
-    algebraMap_mem_of_isLocalization (hM _ w.prop) hA x
+    hA.algebraMap_mem_of_isLocalization (hM _ w.prop) x
   -- `isCrystalline_and_linearFrob_rel` for the empty relation: the cohomology is crystalline
   have h_crys [PadicPlaceEmbedding E A ℓ] (n : ℕ) :
       IsCrystalline (galoisAction (.of R) Ω (decompGroup Gal(Ω/E) A) X.base n) :=
