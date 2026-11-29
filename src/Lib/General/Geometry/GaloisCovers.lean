@@ -24,8 +24,9 @@ import Lib.PadicComparison.Descent.TestCategory
 # Complex points over countable rings, Zariski generic members and Galois coverings
 
 This file collects tools for passing between points of schemes over a countable ring and complex
-points, and for building Galois coverings from complex points: Zariski generic members of holomorphic families, reduced
-closures of families of complex points, and criteria for coverings to be étale or smooth.
+points, and for building Galois coverings from complex points: Zariski generic members of
+holomorphic families, reduced closures of families of complex points, and criteria for coverings
+to be étale or smooth.
 
 ## Main definitions and results
 
@@ -62,7 +63,6 @@ The étaleness criterion is that of Chase–Harrison–Rosenberg.
 @[expose] public section
 
 noncomputable section
-
 
 namespace New.Variety
 
