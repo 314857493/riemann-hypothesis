@@ -156,13 +156,8 @@ sum has norm at most `1`. -/
 lemma New.norm_one_sub_mul_sum_div_totient_le {q : ℕ} [NeZero q] {z : ℂ}
     {c : DirichletCharacter ℂ q → ℂ} (hc : ∀ χ : DirichletCharacter ℂ q, ‖z * c χ‖ ≤ 1) :
     ‖(1 - z * ∑ χ : DirichletCharacter ℂ q, c χ) / q.totient‖ ≤ 2 := by
-  have h_pos : 1 ≤ (q.totient : ℝ) := mod_cast Nat.totient_pos.2 (NeZero.pos q)
-  have h_sum : ∑ χ : DirichletCharacter ℂ q, ‖z * c χ‖ ≤ q.totient := by
-    grw [sum_le_card_nsmul _ _ 1 fun χ _ ↦ hc χ]
-    simp [← card_eq_totient_of_hasEnoughRootsOfUnity ℂ]
-  rw [norm_div, Complex.norm_natCast, div_le_iff₀ (by linarith), mul_sum]
-  grw [norm_sub_le, norm_sum_le, norm_one]
-  linarith
+  rw [Finset.mul_sum, ← norm_neg, neg_div', neg_sub]
+  simpa only [one_add_one_eq_two] using norm_sum_dirichletCharacter_sub_one_div_totient_le hc
 
 section Circle
 
