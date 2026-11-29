@@ -255,11 +255,11 @@ section ValuedMatrix
 
 open Valued WithZero
 
-/-- Let `F` be a field with a valuation into an ordered group with zero. If every entry of `A`
+/-- Let `F` be a ring with a valuation into an ordered group with zero. If every entry of `A`
 has valuation at most `c` and every entry of `B` has valuation at most `d`, then every entry of
 `A * B` has valuation at most `c * d`. -/
 lemma New.v_matrix_mul_le {Γ₀ n F : Type*} [LinearOrderedCommGroupWithZero Γ₀]
-    [Field F] [Valued F Γ₀] [Fintype n] {m l : Type*}
+    [Ring F] [Valued F Γ₀] [Fintype n] {m l : Type*}
     {A : Matrix m n F} {B : Matrix n l F} {c d : Γ₀} (hA : ∀ (a : m) (b : n), v (A a b) ≤ c)
     (hB : ∀ (a : n) (b : l), v (B a b) ≤ d) (a : m) (b : l) :
     v ((A * B) a b) ≤ c * d :=
