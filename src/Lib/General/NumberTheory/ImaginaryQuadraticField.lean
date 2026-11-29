@@ -99,7 +99,7 @@ end Characters
 
 /-- If a number field `M` contains primitive roots of unity of coprime orders `n` and `d`, then its
 degree over `ℚ` is at least `φ(d) φ(n)`. -/
-lemma totient_mul_totient_le_finrank (d n : ℕ) [NeZero n] {M : Type} [Field M] [CharZero M]
+lemma totient_mul_totient_le_finrank (d n : ℕ) [NeZero n] {M : Type} [Field M]
     {x y : M} [NeZero d] [NumberField M] (h_cop : n.Coprime d) (hx : IsPrimitiveRoot x n)
     (hy : IsPrimitiveRoot y d) :
     d.totient * n.totient ≤ finrank ℚ M := by
