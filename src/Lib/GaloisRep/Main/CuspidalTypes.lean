@@ -345,7 +345,7 @@ lemma New.exists_retract_of_trace_map_piMatrixUnit_eq_one {k N n : Type} [Field 
 /-- If the image of `s` spans the product of matrix algebras `∏ M_{d i}(k)`, then every diagonal
 matrix lies in the span of the image of `s` under the block diagonal embedding, whose rows
 `Σ i, Fin (d i)` are renumbered as `Fin (∑ i, d i)`. -/
-lemma New.diagonal_mem_span_range_blockDiagonal {k G : Type} [Field k] [Monoid G] {b : ℕ}
+lemma New.diagonal_mem_span_range_blockDiagonal {k G : Type} [CommRing k] [Monoid G] {b : ℕ}
     {d : Fin b → ℕ} (s : G →* PiMatrix k d) (s_span : span k (Set.range s) = ⊤)
     (v : Fin (∑ i, d i) → k) :
     diagonal v ∈ span k (Set.range fun g : G ↦
