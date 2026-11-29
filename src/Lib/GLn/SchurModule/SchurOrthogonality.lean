@@ -97,7 +97,6 @@ lemma conjWeylRep_apply (x : Φ → USign s) (v : WeylIndex n κ → ℂ) :
     conjWeylRep κ e x v = conjWeylMatrix κ e x *ᵥ v :=
   rfl
 
-
 open NumberField Space in
 /-- The representation of the rational unitary group U(J)(E) on coordinate vectors of weight
 (κ, e), through its components at the infinite places and `New.conjWeylRep`. A component acts
