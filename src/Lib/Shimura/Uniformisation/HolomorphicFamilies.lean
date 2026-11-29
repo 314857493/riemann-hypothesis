@@ -125,13 +125,16 @@ lemma bijective_restrict_genericPt [IsProper A.hom] :
     exact ext (ext_of_isDominant_of_isSeparated (X := Spec (CommRingCat.of O)) A.hom h_over
       genericPt h_generic)
   · -- Existence half of the valuative criterion for the universally closed morphism `A.hom`.
+    have h_exists : ValuativeCriterion.Existence A.hom :=
+      (UniversallyClosed.eq_valuativeCriterion.le _ _ _ inferInstance).1
     let sq : ValuativeCommSq A.hom :=
       { R := O, K := ℂ, i₁ := t.left, i₂ := 𝟙 _, commSq := ⟨t.w.trans genericPt_eq⟩ }
     -- `l.l : Spec O ⟶ A.left` is the lift in the square formed by `t` and the identity of `Spec O`.
-    obtain ⟨⟨l⟩⟩ : sq.commSq.HasLift :=
-      (UniversallyClosed.eq_valuativeCriterion.le _ _ _ inferInstance).1 sq
-    refine ⟨homMk l.l l.fac_right, ext ?_⟩
-    exact (congrArg (fun f ↦ f ≫ l.l) genericPt_eq).trans l.fac_left
+    obtain ⟨l⟩ : Nonempty sq.commSq.LiftStruct := (h_exists sq).exists_lift
+    have h_fac : genericPt ≫ l.l = t.left :=
+      calc genericPt ≫ l.l = specMap (algebraMap O ℂ) ≫ l.l := by rw [genericPt_eq]
+        _ = t.left := l.fac_left
+    exact ⟨homMk l.l l.fac_right, ext h_fac⟩
 
 /-- For a family s of sections of A over Spec O, O a valuation ring of ℂ, the complex point of A
 given by s(z) at the generic point. -/
