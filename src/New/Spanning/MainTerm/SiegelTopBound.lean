@@ -544,8 +544,8 @@ lemma IsFillingData.exists_step_sum_fiberPairing (hF : S.IsFillingData T F)
   · simp only [pair_eq _ _ e he, ENNReal.ofReal]
 
 omit ok in
-/-- Choose the coset `A i b` of `(S.toPlaces T (n i))⁻¹ * b.out.val` in `Z`.
-For distinct reductions of the `n i`, the coset pairs `(b, A i b)` are distinct. -/
+/-- There is a choice `A i b` of the coset of `(S.toPlaces T (n i))⁻¹ * b.out.val` in `Z` such that,
+when the reductions of the `n i` are distinct, the pairs `(b, A i b)` are distinct. -/
 private lemma IsFillingData.exists_injective_cosetPairs (hF : S.IsFillingData T F)
     {Z : F.IntermediateGroup} {ι : Type} {n : ι → S.latticeStabilizer}
     (h_inj : (fun i : ι ↦ S.reduction (n i)).Injective)
