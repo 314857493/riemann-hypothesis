@@ -213,11 +213,13 @@ variable {n : Type} [Fintype n] [DecidableEq n]
   {ε : n → ℤˣ} {ρ : GlModule n M} {x y : M} {s : ℕ} {a b : n} {c : ℂ}
 
 /-- Action of products of elementary matrices under a Lie algebra representation `ρ`.
-Multiplying standard basis matrices `E_ab` and `E_cd` evaluates to `ρ.E a d` when `b = c` and vanishes otherwise. -/
+Multiplying standard basis matrices `E_ab` and `E_cd` evaluates to `ρ.E a d` when `b = c`
+and vanishes otherwise. -/
 theorem map_single_mul_single (c d : n) :
     ρ (single a b 1 * single c d 1) = if b = c then ρ.E a d else 0 := by aesop
 
-/-- Expansion of an arbitrary matrix representation operator into elementary basis operators `ρ.E a b`. -/
+/-- Expansion of an arbitrary matrix representation operator into elementary basis
+operators `ρ.E a b`. -/
 theorem apply_eq_sum (X : Matrix n n ℂ) : ρ X = ∑ a : n, ∑ b : n, X a b • ρ.E a b := by
   simp [← map_smul, ← map_sum, ← matrix_eq_sum_single]
 
@@ -253,8 +255,7 @@ theorem commute_E_sum_E_mul_mul_E (f : ℤˣ → ℤˣ → ℂ) {D : End ℂ M} 
   rw [commute_iff_eq, ← sub_eq_zero, ← h_cancel]
   simp only [mul_sum, sum_mul, mul_smul_comm, smul_mul_assoc, ← sum_sub_distrib, ← smul_sub, h_term]
 
-/-- Commutation of compact elementary generators with the compact Casimir operator `ρ.casimirK`.
-When `ε a = ε b`, the generator `ρ.E a b` preserves the compact Cartan decomposition. -/
+/-- When `ε a = ε b`, `ρ.E a b` commutes with `ρ.casimirK ε`. -/
 theorem commute_E_casimirK (hab : ε a = ε b) : Commute (ρ.E a b) (ρ.casimirK ε) := by
   -- Take `D = 1` and the coefficients that keep the pairs of equal signs.
   simpa [casimir, sum_filter, Matrix.one_apply] using
@@ -287,12 +288,13 @@ theorem casimirK_one_adTwist (g : GL n ℂ) : (ρ.adTwist g).casimirK 1 = ρ.cas
 theorem filtration_mono : Monotone (ρ.filtration ε x) :=
   monotone_nat_of_le_succ fun _ ↦ le_sup_left
 
-/-- Base generator containment: the cyclic vector `x` belongs to its own representation filtration at stage `s`. -/
+/-- Base generator containment: the cyclic vector `x` belongs to its own
+representation filtration at stage `s`. -/
 theorem self_mem_filtration : x ∈ ρ.filtration ε x s :=
   filtration_mono s.zero_le (mem_sInf.2 fun _W hW ↦ hW.1)
 
-/-- Shift property of the filtration: applying a Lie algebra generator `ρ.E a b` maps the filtration
-at stage `s` into the next stage `s + 1`. -/
+/-- Shift property of the filtration: applying a Lie algebra generator `ρ.E a b`
+maps the filtration at stage `s` into the next stage `s + 1`. -/
 @[local simp]
 theorem E_mem_filtration_succ (hy : y ∈ ρ.filtration ε x s) :
     ρ.E a b y ∈ ρ.filtration ε x (s + 1) :=
