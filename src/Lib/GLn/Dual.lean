@@ -867,11 +867,16 @@ lemma weylRep_mulVec_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColu
       (mixedDetExp n km) g *ᵥ cartanProduct ε 1 y η =
         (vecMulVec (schur kp (fun τ : Φ ↦ (g τ).val.submatrix id (ε ∘ inl)) *ᵥ y)
           (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ.submatrix id (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
-    rw [MixedCartanEmbedding.intertwines, mixedCartan_mulVec_cartanProduct hkp hkm,
-      kronecker_mulVec_vec_transpose_vecMulVec]
-    -- Multiplying by an inclusion matrix selects the corresponding block of columns.
-    simp only [mulVec_mulVec, ← schur_mul_left hkp.fitsRanks, ← schur_mul_left hkm.fitsRanks,
-      mul_inclMatrix]
+    calc _ = (vecMulVec
+            (schur kp (fun τ : Φ ↦ (g τ).val) *ᵥ schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
+            (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
+              schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
+          rw [MixedCartanEmbedding.intertwines, mixedCartan_mulVec_cartanProduct hkp hkm,
+            kronecker_mulVec_vec_transpose_vecMulVec]
+      _ = _ := by
+          -- `S(g) S(ι) = S(g ι)`, and `g ι` is the block of columns of `g` picked by the inclusion.
+          simp only [mulVec_mulVec, ← schur_mul_left hkp.fitsRanks, ← schur_mul_left hkm.fitsRanks,
+            mul_inclMatrix]
   rw [cartanProduct_apply ε g, ← h_image, mixedCartanLeftInv_mulVec_mixedCartan_mulVec]
 
 /-- Let ε : N ⊕ m ≃ n split the letters, and let `kp`, `km` satisfy `HasColumnsBelow`: card N, card
