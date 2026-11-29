@@ -243,6 +243,8 @@ def classMap : Z1 A.ρ →+ continuousCohomology 1 A.toTopRep :=
       map_zero' := rfl
       map_add' _ _ := rfl }
 
+/-- The class map `A.classMap` from continuous 1-cocycles `Z1 A.ρ` to
+`continuousCohomology 1 A.toTopRep` is surjective. -/
 theorem classMap_surjective : Function.Surjective A.classMap := by
   refine (explicitH1AddEquivContinuousCohomology Γ A).surjective.comp <|
     (QuotientAddGroup.mk'_surjective _).comp fun z ↦ ⟨⟨z, ?_⟩, rfl⟩
