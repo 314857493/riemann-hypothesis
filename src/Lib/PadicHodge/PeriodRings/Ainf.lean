@@ -637,9 +637,11 @@ lemma frobEnd_tau : frobEnd tau = mu := by simp [tau, mu_eq, epsTilt]
 lemma theta_tau_ne_zero : theta tau ≠ 0 := by
   simp [tau, sub_eq_zero, isPrimitiveRoot_untilt_epsRoot.ne_one (Fact.out : p.Prime).one_lt]
 
+/-- The `j`-th iterate of `φ` sends `μ` to `[ε ^ p ^ j] - 1`. -/
 lemma iterate_frobEnd_mu (j : ℕ) : frobEnd^[j] mu = teichmuller p (epsTilt ^ p ^ j) - 1 := by
   simp [mu_eq, ← iterate_frobEnd_teichmuller]
 
+/-- `θ` kills every iterate `φ^j μ`. -/
 @[simp]
 lemma theta_iterate_frobEnd_mu (j : ℕ) : theta (frobEnd^[j] mu) = 0 := by
   -- `(ε ^ p ^ j)^♯ = (ε^♯) ^ p ^ j = 1`
