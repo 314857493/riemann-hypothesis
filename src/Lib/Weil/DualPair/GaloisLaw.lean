@@ -148,20 +148,22 @@ lemma exists_unitary_mul_unit {b : 𝔸f E} {R : Set (FinPlace E)} (hR : R.IsCon
   -- the same norm as `y`.
   let e : 𝔸f E := idem R
   have h_idem : e * e = e := idem_mul_self R
-  have h_idem_star : star e * star e = star e := by rw [← star_mul', h_idem]
+  have h_idem_star : star e * star e = star e := IsIdempotentElem.star h_idem
   have h_disj : e * star e = 0 := idem_mul_star hR
-  let cut (y : 𝔸f E) : 𝔸f E := y + e * (1 - y) - star (e * (1 - y)) * y
-  have h_mem {y : 𝔸f E} (hy : y ∈ Ô E) : cut y ∈ Ô E :=
-    have h_part : e * (1 - y) ∈ Ô E := mul_mem (idem_mem_Ô R) (sub_mem (one_mem _) hy)
-    sub_mem (add_mem hy h_part) (mul_mem (star_mem_Ô h_part) hy)
+  let cut (y : 𝔸f E) : 𝔸f E := e + star e * (y * star y) + (1 - e - star e) * y
+  have h_mem {y : 𝔸f E} (hy : y ∈ Ô E) : cut y ∈ Ô E := by
+    have he := idem_mem_Ô R
+    have he_star := star_mem_Ô he
+    exact add_mem (add_mem he (mul_mem he_star (mul_mem hy (star_mem_Ô hy))))
+      (mul_mem (sub_mem (sub_mem (one_mem _) he) he_star) hy)
   have h_norm (y : 𝔸f E) : cut y * star (cut y) = y * star y := by
-    simp only [cut, star_sub, star_add, star_mul', star_star, star_one]
+    simp only [cut, star_add, star_mul', star_star, star_sub, star_one]
     grind -- uses that `e` and `star e` are orthogonal idempotents
   have h_mul (y z : 𝔸f E) : cut y * cut z = cut (y * z) := by
-    simp only [cut, star_sub, star_mul', star_one]
+    simp only [cut, star_mul']
     grind
   have h_cut_on (y : 𝔸f E) : e * cut y = e := by
-    simp only [cut, star_mul']
+    dsimp only [cut]
     grind
   have h_inv : cut x.val * cut x⁻¹.val = 1 := by
     simp only [h_mul, ← Subring.coe_mul, x.mul_inv, Subring.coe_one]
