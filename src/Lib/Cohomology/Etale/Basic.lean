@@ -1,23 +1,5 @@
 module
 
-/-!
-# Foundations of Étale Cohomology and Sheaf Theory
-
-This module develops categorical and homological foundations for étale cohomology,
-focusing on sheaves of abelian groups on algebraic sites, derived functors, Ext groups,
-and functorial pushforward and pullback operations.
-
-## Main Results
-
-* `baseRingMap_map`: naturality of base ring change homomorphisms under scheme morphisms.
-* `mapExactFunctor_mapExactFunctor`: coherence of derived functor composition along exact
-  functors between abelian categories.
-* `H.map_id`, `H.map_comp`, `H.push_comp`: functoriality and composition laws for
-  cohomology classes and coefficient transformations.
-* `freeAb.desc_of`, `freeAb.map_of`: universal property and functorial evaluation
-  of free abelian presheaf constructions.
--/
-
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Category.Grp.FiniteGrp
@@ -486,9 +468,7 @@ def pointsToBase {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) :
 under s. -/
 def baseRingMap (x : X B) : R ⟶ B := (s B x).down
 
-/-- Naturality of the base ring change map under affine scheme morphisms. When evaluating
-the base ring homomorphism along a morphism of coordinate algebras `f : B ⟶ B'`, the
-induced map factors through composition with `f`. -/
+/-- `baseRingMap` along `X.map f` is `baseRingMap s x ≫ f`. -/
 @[simp]
 lemma baseRingMap_map {B' : CommRingCat} (f : B ⟶ B') (x : X.obj B) :
     baseRingMap s (X.map (X := B) (Y := B') f x) = baseRingMap s x ≫ f := by
@@ -772,9 +752,7 @@ lemma H.dimension_shift_induction {P : ∀ {F : AbFunctor C} {n : ℕ}, H N F n 
     exact h S hS n y (ih y)
 
 
-/-- Composition of exact functor maps on derived cohomology groups. Applying the exact
-functor transfer along `Φ` followed by `Θ` coincides with the transfer along the composite
-exact functor `Φ ⋙ Θ`. -/
+/-- Transfer along `Φ` and then `Θ` is transfer along `Φ ⋙ Θ`. -/
 lemma mapExactFunctor_mapExactFunctor :
     (x.mapExactFunctor Φ).mapExactFunctor Θ = x.mapExactFunctor (Φ ⋙ Θ) :=
   (x.comp_mapExactFunctor Φ Θ).symm
@@ -788,18 +766,14 @@ lemma mapExactFunctor_naturality :
 
 namespace H
 
-/-- Functorial identity law for cohomology class restriction. The pullback of an Ext class
-along the identity transformation of coefficient modules acts trivially. -/
+/-- Pulling back along the identity of `N` is the identity. -/
 @[simp]
 lemma map_id : map F (𝟙 N) n x = x := by simp [map]
 
-/-- Contravariant functorial composition law for cohomology classes. Pullback along a composite
-transformation `α' ≫ α` decomposes into the iterated pullback along `α` followed by `α'`. -/
+/-- Pulling back along `α' ≫ α` is pulling back along `α` and then along `α'`. -/
 lemma map_comp : map F (α' ≫ α) n x = map F α' n (map F α n x) := by simp [map]
 
-/-- Covariant functorial composition law for pushforward of cohomology classes. Pushing forward
-an Ext class along a composite morphism of theories `β ≫ β'` equals the sequential pushforward
-along `β` and then `β'`. -/
+/-- Pushing along `β ≫ β'` is pushing along `β` and then along `β'`. -/
 lemma push_comp : push N (β ≫ β') n x = push N β' n (push N β n x) := by simp [H.push]
 
 /-- The additive map sending a morphism α: M → N to the pull-back Ext^n(N,F) → Ext^n(M,F). -/
@@ -1162,8 +1136,7 @@ def freeAb.desc (s : (A : C) → Y.obj A → F.obj A)
   app A := ofHom (FreeAddCommGroup.lift (s A))
   naturality := by aesop (add simp [freeAb, free])
 
-/-- Universal property evaluation of the free abelian presheaf construction. Evaluating the
-canonical descent morphism on generators returns the corresponding section in the target sheaf. -/
+/-- `freeAb.desc` on the generator of `y` is `s A y`. -/
 @[simp]
 lemma freeAb.desc_of (s : (A : C) → Y.obj A → F.obj A)
     (h : ∀ (A B : C) (f : A ⟶ B) (y : Y.obj A),
@@ -1181,8 +1154,7 @@ lemma freeAb.hom_ext {z z' : freeAb Y ⟶ F}
   -- at `A` both maps are additive maps out of a free abelian group, so generators decide
   exact AddCommGrpCat.hom_ext (FreeAddCommGroup.lift_ext _ _ (h A))
 
-/-- Functorial action of the free abelian functor on section generators. The induced map
-sends the canonical generator at a section `y` to the generator at the image `u A y`. -/
+/-- `freeAb.map u` on the generator of `y` is the generator of `u A y`. -/
 @[simp]
 lemma freeAb.map_of {E : C ⥤ Type 1} (u : E ⟶ Y) (A : C) (y : E.obj A) :
     freeAb.map u A (FreeAddCommGroup.of y) = FreeAddCommGroup.of (u A y) :=
