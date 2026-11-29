@@ -520,12 +520,12 @@ variable {O X G σ d : Type*} [CommRing O] [Group G] [Fintype σ] [DecidableEq �
 /-- The cocycles `c : G → B ^ d` for `ρ`, with values in any `O`-module `B`, that obey the linear
 relations among the families `(u x g - 1)_x`: for finitely supported `θ : G → O`, if
 `∑ θ g • (u x g - 1) = 0` for all `x`, then `∑ θ g • c g = 0`. -/
-def ribetCocyclesIn (B : Type*) [AddCommGroup B] [Module O B] : Submodule O (G → d → B) := by
+def ribetCocyclesIn (B : Type*) [AddCommGroup B] [Module O B] : Submodule O (G → d → B) :=
   let relations := LinearMap.ker (linearCombination O (fun (g : G) (x : X) ↦ u x g - 1))
   let Z := obeying (cocycleRelations ρ) B ⊓
     ⨅ θ ∈ relations, LinearMap.ker ((bilinearCombination O O).flip θ)
   -- Keep membership definitionally equal to the cocycle and relation conditions.
-  exact Z.copy {c | c ∈ obeying (cocycleRelations ρ) B ∧
+  Z.copy {c | c ∈ obeying (cocycleRelations ρ) B ∧
     ∀ θ ∈ relations, linearCombination O c θ = 0} (by ext c; simp [Z, LinearMap.mem_ker])
 
 /-- The cocycles `c : G → (O / a) ^ d` for `ρ` that obey the linear relations among the families
