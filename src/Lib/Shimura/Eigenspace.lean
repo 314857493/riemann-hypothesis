@@ -502,6 +502,13 @@ lemma New.Variety.algebraMap_mem_of_isLocalization {E : Type} [Field E]
 
 attribute [local instance] Model.smooth Model.proper Model.projective
 
+/-- The smooth proper base of the model is charted over every noetherian base algebra. -/
+@[local instance] private theorem modelBaseIsCharted {E : Type} [Field E] [CMBase E]
+    {a d₀ : ℕ} [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ} {R : Subalgebra (𝓞 E) E}
+    (X : Model (Fin a) d₀ 𝔑 ν R) {k : Type} [CommRing k] [IsNoetherianRing k]
+    [Algebra (CommRingCat.of R) k] : IsCharted X.base k :=
+  ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
+
 /-- Let `X` be a Kuga–Sato tower over `R` with base `Z`, at a neat level (`hN`), with `R` mapping
 into `A` (`hR`). Let `T n` act on `V^n(Z)`, `n ≤ 2 * X.dimension`. Assume (`hT_word`) that for each
 word `L` and each `b` spanned by `GUPlus`, at all large levels the coset sum of leg pull-backs over
@@ -538,7 +545,6 @@ lemma New.Variety.Model.isNullHecke_mul_of_kills_weight {E : Type} [Field E] [CM
     IsNullHecke ν h (b * ∑ L ∈ c.support, ε.symm (c L) • (L.map tauHecke).prod) := by
   have W_reduced := X.isReduced
   have W_smooth i := (X.covering i).smoothOfRelativeDimension_baseChange X.dimension
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   -- `ε` as the embedding of `ℂ` into the algebraic closure of `ℚ_[ℓ]`, for instance search
   let emb : EmbeddedInQpBar ℓ ℂ := { ε.toRingHom.toAlgebra with }
   -- By the Lefschetz formula it suffices to kill `∑_g (b c(τ))_g λ_h (u_g^* m_α^* x)` for
@@ -608,7 +614,6 @@ lemma New.Variety.Model.jumpsRelAt_of_isEigenQuotient {E : Type} [Field E] [CMBa
     (h_crys : ∀ [PadicPlaceEmbedding E A ℓ] (n : ℕ),
       IsCrystalline (galoisAction (.of R) Ω (decompGroup Gal(Ω/E) A) X.base n)) :
     JumpsRelAt r A OccursIn (fun τ : E →+* ℂ ↦ if algebraMap E ℂ = τ then J else 0) := by
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   intro place γ s hs u hu h_jump
   -- Jumps. If `h` were no jump, some polynomial `c` with `c(θ) = 1` would have `c(T)` killing all
   -- vectors of weight `h`; then every `b * c(τ)` is `h`-null, against `OccursInWeight`.
@@ -671,7 +676,6 @@ lemma New.Variety.Model.aeval_heckePoly_eq_zero_of_isEigenQuotient {E : Type} [F
     Polynomial.aeval (r s : Matrix (Fin N) (Fin N) (PadicAlgCl ℓ))
       (heckePoly w.val.val.q a fun j : ℕ ↦ ιℓ (θ w j)) = 0 := by
   have R_noetherian : IsNoetherianRing R := isNoetherianRing M R inferInstance
-  have Z_charted_int : IsCharted X.base R := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   obtain ⟨hF_gal, hF_span, hF_hecke, -⟩ := h_eig
   -- the residue characteristic `t` with `N w = t ^ f`, and the congruence relation above `A`
   obtain ⟨t, f, -, ht_mem, ht_prime, hq⟩ := w.val.val.asIdeal.exists_prime_and_absNorm_eq_pow
@@ -749,8 +753,6 @@ lemma New.Variety.Model.isKilledBy_heckePoly_of_isEigenQuotient {E : Type} [Fiel
   have W_reduced := X.isReduced
   have W_smooth i := (X.covering i).smoothOfRelativeDimension_baseChange X.dimension
   have R_noetherian : IsNoetherianRing R := isNoetherianRing M R inferInstance
-  have Z_charted_int : IsCharted X.base R := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   have W_charted i : IsCharted (X.cover i) Ω :=
     ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   -- the congruence relation above `A`
@@ -798,8 +800,6 @@ lemma New.Variety.Model.exists_galois_rep {E : Type} [Field E] [CMBase E] {a d�
   -- largest quotient of their sum on which `T` acts by `ιℓ ∘ θ`. Each local clause except the
   -- jumps, which come from `OccursInWeight`, is known for `V^n(Z)` and passes to this quotient.
   have R_noetherian : IsNoetherianRing R := isNoetherianRing M R inferInstance
-  have Z_charted_int : IsCharted X.base R := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   -- pull-back along the leg `u₁ = X.leg i ⟦1⟧` is injective with image containing the invariants
   choose h_inj h_descent using fun n i ↦ transfer (X.covering i) ℓ n
   replace h_inj : ∀ (n : ℕ) (i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E (Fin a))),
