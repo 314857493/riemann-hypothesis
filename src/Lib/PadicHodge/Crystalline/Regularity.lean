@@ -742,7 +742,8 @@ lemma New.Period.IsPotentiallyCrystalline.isCrystalline_of_inertia_fixes {p : �
   -- Every element of the open subgroup `V` is `toGp t` for some `t` that fixes `y`.
   obtain ⟨V, hV⟩ := is_nonarchimedean _ (nhds_one_le_map_nearOne Γ (Filter.image_mem_map hy))
   have inertia_normal : (inertiaGroup (Gp p) (intQpBar p)).Normal :=
-    ⟨fun _ hs g ↦ conj_mem_inertiaGroup_of_mem_decompGroup (isLocalGalois_padic.mem_decompGroup g) hs⟩
+    ⟨fun _ hs g ↦
+      conj_mem_inertiaGroup_of_mem_decompGroup (isLocalGalois_padic.mem_decompGroup g) hs⟩
   let U : OpenSubgroup (Gp p) :=
     ⟨inertiaGroup (Gp p) (intQpBar p) ⊔ V, isOpen_mono le_sup_right V.isOpen⟩
   have quotient_finite : Finite (Gp p ⧸ U.toSubgroup) := quotient_finite_of_isOpen _ U.isOpen
