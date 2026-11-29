@@ -165,6 +165,29 @@ lemma le_depth_iff {D : ℝ≥0∞} : D ≤ F.depth a x y ↔ volume (F.stablePr
   (measurable_measure_prodMk_left isOpen_setOf_mem_stableProducts.measurableSet).inv
 
 open U in
+/-- Let w be a common vector for g, x and v such that σ w, the combination of the columns of
+`F.orthonormalPart` with coefficients w moved by σ, is orthogonal to the e_b, b < a. Then the
+product ⟨y_X, w⟩ lies in `F.stableProducts a (σ * g) x`, where y = `orbitPoint a.castSucc σ` and
+y_X is the vector of the products of the columns of `F.orthonormalPart` with y. -/
+private lemma dotProduct_mem_stableProducts {v : Matrix (Fin 𝔰.ϱ) F.FreeIndex A}
+    {w : F.FreeIndex → A} (hw : w ∈ F.commonVectors g x v)
+    (h_orth : IsOrthogonalBelow a (σ *ᵥ F.orthonormalPart *ᵥ w : 𝔰.BesselIndex → A)) :
+    star (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ orbitPoint a.castSucc σ) ⬝ᵥ w ∈
+      F.stableProducts a (σ * g) x := by
+  have h_short : F.IsShortFrom (σ * g) (σ * g * x) (σ *ᵥ F.orthonormalPart *ᵥ w) := by
+    obtain ⟨-, hw_short⟩ := hw
+    simpa [IsShortFrom, mul_assoc] using hw_short
+  have h_frame : σ *ᵥ orbitPoint a.castSucc σ = Pi.single (𝔰.besselFrame a.castSucc) 1 :=
+    orbitPoint_eq_iff.1 rfl
+  have h_form : (σ *ᵥ F.orthonormalPart *ᵥ w : 𝔰.BesselIndex → A) (eStar a) =
+      star (orbitPoint a.castSucc σ) ⬝ᵥ T.splitGram *ᵥ F.orthonormalPart *ᵥ w := by
+    rw [← form_mulVec_mulVec σ, h_frame]
+    simp [-mulVec_mulVec]
+  refine ⟨_, h_short.isStable h_orth, h_form.trans ?_⟩
+  simp only [star_mulVec_dotProduct, conjTranspose_conjTranspose,
+    IsHermitianUnit.conjTranspose_eq]
+
+open U in
 /-- Let X' be the span of the columns of `F.orthonormalPart`, and let W be the set of common vectors
 for g, x and v: the w in X' killed by the rows of v and short from g and g x. Let φ(u) bound the
 inverse volume of ⟨u, W⟩, and let σ move W to vectors orthogonal to the e_b, b < a. Then the depth
@@ -180,19 +203,8 @@ lemma IsCommonBound.depth_le {v : Matrix (Fin 𝔰.ϱ) F.FreeIndex A}
   -- For a common vector `w`, the vector `σ w` is stable, and `⟨e_a, σ w⟩ = ⟨y, w⟩`.
   have h_mem (w : F.FreeIndex → A) (hw : w ∈ F.commonVectors g x v) :
       star (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ orbitPoint a.castSucc σ) ⬝ᵥ w ∈
-        F.stableProducts a (σ * g) x := by
-    have h_short : F.IsShortFrom (σ * g) (σ * g * x) (σ *ᵥ F.orthonormalPart *ᵥ w) := by
-      obtain ⟨-, hw_short⟩ := hw
-      simpa [IsShortFrom, mul_assoc] using hw_short
-    have h_frame : σ *ᵥ orbitPoint a.castSucc σ = Pi.single (𝔰.besselFrame a.castSucc) 1 :=
-      orbitPoint_eq_iff.1 rfl
-    have h_form : (σ *ᵥ F.orthonormalPart *ᵥ w : 𝔰.BesselIndex → A) (eStar a) =
-        star (orbitPoint a.castSucc σ) ⬝ᵥ T.splitGram *ᵥ F.orthonormalPart *ᵥ w := by
-      rw [← form_mulVec_mulVec σ, h_frame]
-      simp [-mulVec_mulVec]
-    refine ⟨_, h_short.isStable (h_orth w hw), h_form.trans ?_⟩
-    simp only [star_mulVec_dotProduct, conjTranspose_conjTranspose,
-      IsHermitianUnit.conjTranspose_eq]
+        F.stableProducts a (σ * g) x :=
+    dotProduct_mem_stableProducts hw (h_orth w hw)
   refine le_trans ?_ (hφ.inv_volume_le _)
   rw [depth]
   gcongr
@@ -422,6 +434,33 @@ lemma lintegral_invDepthWeight_succ_le {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (
   grw [lintegral_le_of_ae_imp ae_mem_floorUnipotent h_split, lintegral_const_mul _ (by fun_prop),
     Γ.lintegral_depth_pow_section_le a hp hx hy hν]
 
+/-- Let the head p of length j ≤ ϱ be adapted (`Γ.IsHead`), x a position and g in the box
+`F.boxSet`. For l ≤ j, the integral of the inverse weight `F.invDepthWeight l x` at
+`weylElem l p` ν g, for the convolution of the Heisenberg measures of the floors below l in the
+variable ν, is at most the product over a < l of the `F.floorModulus a (p a)⁻¹`, times the power
+10⁶ n² l of `Γ.loss`, where n = `𝔰.n`. -/
+private lemma lintegral_invDepthWeight_le_of_mem_boxSet {g : T.G} (hj : j ≤ 𝔰.ϱ)
+    (hp : Γ.IsHead j p) (hx : x ∈ F.positions) (hg : g ∈ F.boxSet) {l : ℕ} (hl : l ≤ j) :
+    ∫⁻ ν, F.invDepthWeight l x (weylElem l p * (ν * g)) ∂ascConv heisenbergMeasure l ≤
+      (∏ a ∈ .range l, F.floorModulus a (p a)⁻¹) * Γ.loss ^ (10 ^ 6 * (𝔰.n * (𝔰.n * l))) := by
+  induction l with
+  | zero => simp [invDepthWeight, depthWeight, ascConv, indicator_apply_le']
+  | succ a ih =>
+    lift a to Fin 𝔰.ϱ using hl.trans hj
+    have hp_succ : Γ.IsHead (a + 1) p := fun i hi ↦ hp i (hi.trans hl)
+    calc
+      _ = ∫⁻ ν, ∫⁻ u, F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (u * ν * g))
+            ∂heisenbergMeasure a ∂ascConv heisenbergMeasure a := by
+        rw [ascConv_heisenbergMeasure_succ, lintegral_mconv_symm (by fun_prop)]
+      _ ≤ ∫⁻ ν, F.invDepthWeight a x (weylElem a p * (ν * g)) *
+            (F.floorModulus a (p a)⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)))
+            ∂ascConv heisenbergMeasure a :=
+        lintegral_le_of_ae_imp ae_ascConv_mem_unipotentBelow fun ν hν ↦
+          Γ.lintegral_invDepthWeight_succ_le a hp_succ hx hg hν
+      _ ≤ _ := by
+        grw [lintegral_mul_const _ (by fun_prop), ih (by lia), prod_range_succ]
+        exact le_of_eq (by ring)
+
 /-- The integral of the inverse weight. Let the head p of length j ≤ ϱ be adapted (`Γ.IsHead`), x a
 position and g near at j (ξ g lies in the box for some ξ in `partialUnitriangularGroup j`). Let
 w_p = `weylElem j p`. The integral of the inverse weight `F.invDepthWeight j x` at w_p ν g, for the
@@ -435,26 +474,6 @@ lemma lintegral_invDepthWeight_le {g : T.G} (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead
   -- Move `g` into the box `F.boxSet`, then use induction on the length of the head.
   obtain ⟨ξ, hξ, h_box⟩ : ∃ ξ ∈ partialUnitriangularGroup j, ξ * g ∈ F.boxSet := h_near
   obtain ⟨γ, hγ, n, hn, rfl⟩ := exists_floorGroup_mul_unipotentBelow hξ
-  have h_floors (a : ℕ) (ha : a ≤ j) :
-      ∫⁻ ν, F.invDepthWeight a x (weylElem a p * (ν * (γ * n * g))) ∂ascConv heisenbergMeasure a ≤
-        (∏ l ∈ .range a, F.floorModulus l (p l)⁻¹) * Γ.loss ^ (10 ^ 6 * (𝔰.n * (𝔰.n * a))) := by
-    induction a with
-    | zero => simp [invDepthWeight, depthWeight, ascConv, indicator_apply_le']
-    | succ a ih =>
-      lift a to Fin 𝔰.ϱ using ha.trans hj
-      have hp_succ : Γ.IsHead (a + 1) p := fun l hl ↦ hp l (hl.trans ha)
-      calc
-        _ = ∫⁻ ν, ∫⁻ u, F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (u * ν * (γ * n * g)))
-              ∂heisenbergMeasure a ∂ascConv heisenbergMeasure a := by
-          rw [ascConv_heisenbergMeasure_succ, lintegral_mconv_symm (by fun_prop)]
-        _ ≤ ∫⁻ ν, F.invDepthWeight a x (weylElem a p * (ν * (γ * n * g))) *
-              (F.floorModulus a (p a)⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)))
-              ∂ascConv heisenbergMeasure a :=
-          lintegral_le_of_ae_imp ae_ascConv_mem_unipotentBelow fun ν hν ↦
-            Γ.lintegral_invDepthWeight_succ_le a hp_succ hx h_box hν
-        _ ≤ _ := by
-          grw [lintegral_mul_const _ (by fun_prop), ih (by lia), prod_range_succ]
-          exact le_of_eq (by ring)
   have h_right_inv : ascConv heisenbergMeasure j ∗ₘ .dirac n = ascConv heisenbergMeasure j :=
     (ascConv_heisenbergMeasure_invariant hn).left
   calc ∫⁻ ν, F.invDepthWeight j x (weylElem j p * (ν * g)) ∂ascConv heisenbergMeasure j
@@ -468,7 +487,7 @@ lemma lintegral_invDepthWeight_le {g : T.G} (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead
       -- `γ⁻¹` commutes with `weylElem j p` and does not change the weight
       simp [weylElem_mul_left_comm, hγ, mul_assoc]
     _ ≤ (∏ l ∈ .range j, F.floorModulus l (p l)⁻¹) * Γ.loss ^ (10 ^ 6 * (𝔰.n * (𝔰.n * j))) :=
-      h_floors j le_rfl
+      Γ.lintegral_invDepthWeight_le_of_mem_boxSet hj hp hx h_box le_rfl
     _ ≤ _ := by
       have hj_le : j ≤ 𝔰.n := hj.step
       grw [floorsConst, pow_three, ← Nat.mul_le_mul_left _ hj_le]
@@ -606,6 +625,27 @@ lemma star_smul_orthonormalPart_dotProduct (c : A) (ω : 𝔰.BesselIndex → A)
   simp [star_mulVec_dotProduct, mulVec_smul, ← inverse_star_unit, star_levelUnit,
     IsHermitianUnit.conjTranspose_eq, -mulVec_mulVec, -fromRows_mulVec, mul_left_comm]
 
+/-- Let φ be a common bound of the gauge for the vectors common to g and g⁻¹ y (`F.IsCommonBound`),
+and let n = `P.heisenbergElem a t` for t = (ω, β) in the Heisenberg group of floor a. Then the
+inverse depth of e_a at g and n y is at most φ((ω / M)_X), with ω extended by zero and
+M = `F.levelUnit`: the pairs of a stable vector with the common vectors are close. -/
+lemma inv_depth_heisenbergElem_mul_le {g y : T.G} {φ : (F.FreeIndex → A) → ℝ≥0∞}
+    (hφ : F.IsCommonBound Γ.toSize Γ.loss (F.commonVectors g (g⁻¹ * y) 0) φ)
+    (t : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) × skewAdjoint A) :
+    (F.depth a g (g⁻¹ * (P.heisenbergElem a t * y)))⁻¹ ≤
+      φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ F.levelUnit⁻¹.val • inclMatrix A Subtype.val *ᵥ
+        t.1) := by
+  grw [depth, inv_inv, ← hφ.volume_le]
+  gcongr
+  rintro _ ⟨ζ, ⟨-, ζ', h_congr, h_close⟩, rfl⟩ u ⟨-, h_short⟩
+  -- the two close pairs are those of the stable vector `ζ` and of the common vector `u`
+  refine ⟨_, h_close, _, h_short, ?_⟩
+  -- by unitarity `g` and `y` drop out, and the identity for the Heisenberg group is left
+  rw [form_mulVec_mulVec, form_inv_mulVec_inv_mulVec_cancel,
+    form_sub_form_heisenbergElem_inv_mulVec a h_congr
+      (isOrthogonalBelow_orthonormalPart_mulVec u),
+    star_smul_orthonormalPart_dotProduct]
+
 /-- Let g lie in the box `F.boxSet` and let g⁻¹ y lie in the position ball (`Γ.positionsOfSize`).
 Consider the integral of depth^(-s) of e_a at the points g and n y, over the n in the Heisenberg
 group of floor a (measure `heisenbergMeasure a`) with n y in `Γ.closeBelow a g`. It is at most
@@ -627,17 +667,8 @@ lemma lintegral_heisenbergMeasure_inv_depth_le {g y : T.G} (hg : g ∈ F.boxSet)
   have h_depth (t : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) × skewAdjoint A) :
       (F.depth a g (g⁻¹ * (P.heisenbergElem a t * y)))⁻¹ ≤
         φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ F.levelUnit⁻¹.val • inclMatrix A Subtype.val *ᵥ
-          t.1) := by
-    grw [depth, inv_inv, ← hφ.volume_le]
-    gcongr
-    rintro _ ⟨ζ, ⟨-, ζ', h_congr, h_close⟩, rfl⟩ u ⟨-, h_short⟩
-    -- the two close pairs are those of the stable vector `ζ` and of the common vector `u`
-    refine ⟨_, h_close, _, h_short, ?_⟩
-    -- by unitarity `g` and `y` drop out, and the identity for the Heisenberg group is left
-    rw [form_mulVec_mulVec, form_inv_mulVec_inv_mulVec_cancel,
-      form_sub_form_heisenbergElem_inv_mulVec a h_congr
-        (isOrthogonalBelow_orthonormalPart_mulVec u),
-      star_smul_orthonormalPart_dotProduct]
+          t.1) :=
+    Γ.inv_depth_heisenbergElem_mul_le a hφ t
   have h_volume : ∫⁻ ω in Γ.vecsOfSize 17,
       φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ ω) ^ F.volumeExponent ∂floorVolume a.succ ≤
       Γ.loss ^ (99 * 𝔰.n * (17 + 6)) * Γ.loss ^ (99 * 𝔰.n * (17 + 4 + 1)) :=
@@ -698,6 +729,24 @@ lemma lintegral_depthWeight_succ_le {g : T.G} {C : ℝ≥0∞} (hg : g ∈ F.box
     _ ≤ C * (F.floorModulus a * Γ.loss ^ (4600 * 𝔰.n)) := by
       grw [lintegral_const_mul' _ _ hC_ne, Γ.lintegral_heisenbergMeasure_inv_depth_le a hg hy]
 
+/-- Let g lie in the box `F.boxSet` and let i ≤ ϱ. The integral of the weight `F.depthWeight i` at
+the points g and ν y, over the ν for which g⁻¹ ν y lies in the position ball
+(`Γ.positionsOfSize`), against the convolution of the Heisenberg measures of the floors below i, is
+at most the product over l < i of `F.floorModulus l` times the power 4600 n of `Γ.loss`, where
+n = `𝔰.n`. -/
+private lemma lintegral_depthWeight_le_of_mem_boxSet {g : T.G} (hg : g ∈ F.boxSet) {i : ℕ}
+    (hi : i ≤ 𝔰.ϱ) (y : T.G) :
+    ∫⁻ ν, Γ.positionsOfSize.indicator (F.depthWeight i g) (g⁻¹ * (ν * y))
+      ∂ascConv heisenbergMeasure i ≤ ∏ l ∈ .range i,
+        F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) := by
+  induction i generalizing y with
+  | zero => simp [depthWeight, ascConv, indicator_apply_le']
+  | succ a ih =>
+    have h_ne_top : ∏ l ∈ .range a, F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) ≠ ∞ :=
+      prod_ne_top fun l _ ↦ by simp [floorModulus, mul_eq_top, Γ.loss_ne_top]
+    rw [prod_range_succ]
+    exact Γ.lintegral_depthWeight_succ_le ⟨a, hi⟩ hg h_ne_top (ih (by lia)) y
+
 /-- The integral of the weight over the position ball. Let j ≤ ϱ and let g be near at j (ξ g lies in
 the box for some ξ in `partialUnitriangularGroup j`). The weight `F.depthWeight j` is the product of
 the powers depth^(-s), s = `F.volumeExponent`, over the first j frame vectors. Integrate it at the
@@ -711,17 +760,6 @@ lemma lintegral_depthWeight_le (hj : j ≤ 𝔰.ϱ) (g y : T.G) (h_near : F.IsNe
   -- then use induction on the length.
   obtain ⟨ξ, hξ, hg⟩ : ∃ ξ ∈ partialUnitriangularGroup j, ξ * g ∈ F.boxSet := h_near
   obtain ⟨γ, hγ, n, hn, rfl⟩ := exists_floorGroup_mul_unipotentBelow hξ
-  have h_floors (a : ℕ) (ha : a ≤ 𝔰.ϱ) (y : T.G) :
-      ∫⁻ ν, Γ.positionsOfSize.indicator (F.depthWeight a (γ * n * g)) ((γ * n * g)⁻¹ * (ν * y))
-        ∂ascConv heisenbergMeasure a ≤ ∏ l ∈ .range a,
-          F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) := by
-    induction a generalizing y with
-    | zero => simp [depthWeight, ascConv, indicator_apply_le']
-    | succ a ih =>
-      have h_ne_top : ∏ l ∈ .range a, F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) ≠ ∞ :=
-        prod_ne_top fun l _ ↦ by simp [floorModulus, mul_eq_top, Γ.loss_ne_top]
-      rw [prod_range_succ]
-      exact Γ.lintegral_depthWeight_succ_le ⟨a, ha⟩ hg h_ne_top (ih (by lia)) y
   have h_left_inv : .dirac n⁻¹ ∗ₘ ascConv heisenbergMeasure j = ascConv heisenbergMeasure j :=
     (ascConv_heisenbergMeasure_invariant (inv_mem hn)).right
   calc
@@ -736,7 +774,8 @@ lemma lintegral_depthWeight_le (hj : j ≤ 𝔰.ϱ) (g y : T.G) (h_near : F.IsNe
         funext fun z ↦ depthWeight_mul_left hξ
       rw [h_weight]
       simp [mul_assoc]
-    _ ≤ ∏ l ∈ .range j, F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) := h_floors j hj (γ * y)
+    _ ≤ ∏ l ∈ .range j, F.floorModulus l * Γ.loss ^ (4600 * 𝔰.n) :=
+      Γ.lintegral_depthWeight_le_of_mem_boxSet hg hj (γ * y)
     _ ≤ _ := by
       -- `Γ.floorConst l` has a further factor `≥ 1` and a larger exponent
       gcongr
@@ -847,12 +886,12 @@ lemma hasMatrixSize_sub_one_of_forall_stableProducts
       (fun a ha ↦ (isBalanced_of_isNear h_near_y ha).inducedLengthLe) fun a _ ↦ h_dual a
   exact (h_differ.hasMatrixSize_sub_one F.star_levelUnit).mono
 
-/-- Let j ≤ ϱ, let the heads p, q of length j be adapted (`Γ.IsHead`), and let the inverse of the
+/-- Let the heads p, q of length j be adapted (`Γ.IsHead`), and let the inverse of the
 level `F.levelUnit` have size 1 (`Γ.ofSize 1`). Let x, x y, w_p⁻¹ x and w_q⁻¹ x y be near at j
 (`F.IsNear`), where w_p = `weylElem j p` and w_q = `weylElem j q`. Then for a < j the set
 𝔡_a = `F.stableProducts a x y` contains a unit c whose inverse has size 10 n, that is, lies in
 `Γ.ofSize (10 * 𝔰.n)`. -/
-lemma exists_unit_mem_stableProducts_of_isHead {q : ℕ → Aˣ} (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p)
+lemma exists_unit_mem_stableProducts_of_isHead {q : ℕ → Aˣ} (hp : Γ.IsHead j p)
     (hq : Γ.IsHead j q) (hM : ↑F.levelUnit⁻¹ ∈ Γ.ofSize 1) (hx : F.IsNear j x)
     (hy : F.IsNear j (x * y)) (h_near_x : F.IsNear j ((weylElem j p)⁻¹ * x))
     (h_near_y : F.IsNear j ((weylElem j q)⁻¹ * (x * y))) (ha : a < j) :
@@ -864,7 +903,7 @@ lemma exists_unit_mem_stableProducts_of_isHead {q : ℕ → Aˣ} (hj : j ≤ �
       Γ.LengthLeAt z (8 * 𝔰.ϱ + 7) (Pi.single (eStar a) 1) := by
     obtain ⟨s, hs, h_box⟩ : ∃ s ∈ partialUnitriangularGroup j, s * z ∈ F.boxSet := hz
     have h_col : s.val.val *ᵥ Pi.single (eStar a) 1 ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 1) :=
-      dual_mem_vecsOfSize Γ.hasMatrixSize_boxSet hj h_near ⟨hs, h_box⟩ hr ha
+      dual_mem_vecsOfSize Γ.hasMatrixSize_boxSet h_near ⟨hs, h_box⟩ hr ha
     have h_eq : z⁻¹.val.val *ᵥ Pi.single (eStar a) 1 =
         (s * z)⁻¹.val.val *ᵥ s.val.val *ᵥ Pi.single (eStar a) 1 := by
       rw [mulVec_mulVec]
@@ -884,14 +923,14 @@ lemma exists_unit_mem_stableProducts_of_isHead {q : ℕ → Aˣ} (hj : j ≤ �
     simp [ω, h_ne]
   exact ⟨c, ⟨ω, h_short.isStable h_orth, by simp [ω]⟩, mem_ofSize_mono hc_size⟩
 
-/-- Let j ≤ `𝔰.ϱ` and let the heads p, q of length j be adapted to the gauge S. If j ≠ 0, let the
+/-- Let the heads p, q of length j be adapted to the gauge S. If j ≠ 0, let the
 inverse of the level M = `F.levelUnit` have size 1 for S (`hM`), and let the numbers of size 10
 `𝔰.n` for S have size 1 for Γ (`hS`). Let u x and v x y lie in the box `F.boxSet` for some u, v in
 the Bessel unipotent group `T.besselU`, with (v x y - u x) / M of size 2. Let w_p⁻¹ x and w_q⁻¹ x y
 be near at j (`F.IsNear`), where w_p = `weylElem j p` and w_q = `weylElem j q`. If each
 𝔡_a = `F.stableProducts a x y` with a ≥ j contains a unit whose inverse has size 1, then (y - 1) / M
 has size 99 `𝔰.n`. Sizes refer to Γ unless S is named. -/
-lemma hasMatrixSize_sub_one_of_stableProducts {q : ℕ → Aˣ} (S : Gauge F) (hj : j ≤ 𝔰.ϱ)
+lemma hasMatrixSize_sub_one_of_stableProducts {q : ℕ → Aˣ} (S : Gauge F)
     (hp : S.IsHead j p) (hq : S.IsHead j q) (hM : j ≠ 0 → ↑F.levelUnit⁻¹ ∈ S.ofSize 1)
     (hS : j ≠ 0 → S.ofSize (10 * 𝔰.n) ⊆ Γ.ofSize 1)
     (h_pair : ∃ u ∈ T.besselU, ∃ v ∈ T.besselU,
@@ -911,7 +950,7 @@ lemma hasMatrixSize_sub_one_of_stableProducts {q : ℕ → Aˣ} (S : Gauge F) (h
     have hx_near : F.IsNear j x := ⟨u, mem_partialUnitriangularGroup_of_mem_besselU hu, hx⟩
     have hy_near : F.IsNear j (x * y) := ⟨v, mem_partialUnitriangularGroup_of_mem_besselU hv, hy⟩
     obtain ⟨c, hc, hc_size⟩ : ∃ c : Aˣ, ↑c ∈ F.stableProducts a x y ∧ ↑c⁻¹ ∈ S.ofSize (10 * 𝔰.n) :=
-      S.exists_unit_mem_stableProducts_of_isHead hj hp hq (hM hj_ne) hx_near hy_near h_near_x
+      S.exists_unit_mem_stableProducts_of_isHead hp hq (hM hj_ne) hx_near hy_near h_near_x
         h_near_y ha
     exact ⟨c, hc, hS hj_ne hc_size⟩
   · exact h_unit a (by lia)

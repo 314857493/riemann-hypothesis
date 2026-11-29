@@ -440,6 +440,32 @@ private lemma range_intTrace_stepField_eq_top {p : ℕ} (h_rank : Module.finrank
   exact not_dvd_differentIdeal_stepField χ (fun h_place ↦ h_unram h_place hp_mem)
     (h_prime_dvd.trans h_map_dvd)
 
+/-- Suppose that `p` is prime, `p • χ = 0` and `New.QZChar.symmetrize χ ≠ 0`. Then
+`New.QZChar.stepField χ` has degree `p` over `E`: the degree is the order of the image of
+`New.QZChar.symmetrize χ`, a nontrivial subgroup of the `p`-torsion of `ℚ/ℤ` (the image of
+`ZMod p`). -/
+private lemma finrank_stepField {p : ℕ} (hp : Nat.Prime p) (hχ : p • χ = 0)
+    (hχ_sym_ne : symmetrize χ ≠ 0) : Module.finrank E (stepField χ) = p := by
+  have h_fact : Fact p.Prime := ⟨hp⟩
+  have hχ_apply (g : Gal(Ω/E)) : p • χ.val g = 0 := by
+    simpa using congrFun (congrArg Subtype.val hχ) g
+  have h_range : (toHom (symmetrize χ)).range ≤ (ofZMod p).toMultiplicative.range := by
+    rintro _ ⟨g, rfl⟩
+    exact exists_ofZMod (a := χ.val g + χ.val (conjGal g)) (by simp [hχ_apply])
+  have h_dvd : (toHom (symmetrize χ)).ker.index ∣ p :=
+    calc (toHom (symmetrize χ)).ker.index
+      _ = Nat.card (toHom (symmetrize χ)).range := index_ker _
+      _ ∣ Nat.card (ofZMod p).toMultiplicative.range := card_dvd_of_le h_range
+      _ ∣ Nat.card (Multiplicative (ZMod p)) := card_range_dvd _
+      _ = p := Nat.card_zmod p
+  have h_ne_one : (toHom (symmetrize χ)).ker.index ≠ 1 := by
+    -- otherwise the kernel is everything, and `symmetrize χ` vanishes
+    intro h_one
+    refine hχ_sym_ne (Subtype.ext (funext fun g ↦ ?_))
+    have hg_ker : g ∈ (toHom (symmetrize χ)).ker := (index_eq_one.mp h_one).ge (mem_top g)
+    exact (QZChar.mem_ker_iff_val_eq_zero (symmetrize χ) g).mp hg_ker
+  rw [finrank_fixedFieldOf, (hp.dvd_iff_eq h_ne_one).mp h_dvd]
+
 /-- Let `E` be a CM field containing a primitive 5040th root of unity (`New.HasPrimitiveRoot5040`),
 and let `p` be prime. Write `New.QZChar.symmetrize χ` for the character `g ↦ χ g + χ gᶜ`, where `gᶜ`
 is the conjugate of `g` by complex conjugation. Suppose that (a) `p • χ = 0`, (b)
@@ -455,27 +481,7 @@ lemma isStep_stepField [HasPrimitiveRoot5040 E] {p : ℕ} (hp : Nat.Prime p) (h�
       inertiaGroup Gal(Ω/E) A ≤ ker (symmetrize χ)) :
     IsStep (stepField χ) (ideleChar χ) ∧ Module.finrank E (stepField χ) = p := by
   have h_fact : Fact p.Prime := ⟨hp⟩
-  -- The degree is the order of the image of `symmetrize χ`, a nontrivial group inside the
-  -- `p`-torsion of `ℚ/ℤ`, which is the image of `ZMod p`.
-  have h_rank : Module.finrank E (stepField χ) = p := by
-    have hχ_apply (g : Gal(Ω/E)) : p • χ.val g = 0 := by
-      simpa using congrFun (congrArg Subtype.val hχ) g
-    have h_range : (toHom (symmetrize χ)).range ≤ (ofZMod p).toMultiplicative.range := by
-      rintro _ ⟨g, rfl⟩
-      exact exists_ofZMod (a := χ.val g + χ.val (conjGal g)) (by simp [hχ_apply])
-    have h_dvd : (toHom (symmetrize χ)).ker.index ∣ p :=
-      calc (toHom (symmetrize χ)).ker.index
-        _ = Nat.card (toHom (symmetrize χ)).range := index_ker _
-        _ ∣ Nat.card (ofZMod p).toMultiplicative.range := card_dvd_of_le h_range
-        _ ∣ Nat.card (Multiplicative (ZMod p)) := card_range_dvd _
-        _ = p := Nat.card_zmod p
-    have h_ne_one : (toHom (symmetrize χ)).ker.index ≠ 1 := by
-      -- otherwise the kernel is everything, and `symmetrize χ` vanishes
-      intro h_one
-      refine hχ_sym_ne (Subtype.ext (funext fun g ↦ ?_))
-      have hg_ker : g ∈ (toHom (symmetrize χ)).ker := (index_eq_one.mp h_one).ge (mem_top g)
-      exact (QZChar.mem_ker_iff_val_eq_zero (symmetrize χ) g).mp hg_ker
-    rw [finrank_fixedFieldOf, (hp.dvd_iff_eq h_ne_one).mp h_dvd]
+  have h_rank : Module.finrank E (stepField χ) = p := finrank_stepField χ hp hχ hχ_sym_ne
   -- The trace on integers is onto, since the places above `p` are unramified.
   have h_trace : (intTrace (𝓞 E) (𝓞 (stepField χ))).range = ⊤ :=
     range_intTrace_stepField_eq_top χ h_rank h_unram
@@ -588,28 +594,30 @@ lemma New.nonempty_splittingChar_of_cmTypeOver {E L : Type} [Field E] [CMType E]
       ext <;> simp [Nm, adeleNorm_star]
     exact (congrArg υ.val h_star).trans (υ_star _)
 
+open IsCMField in
 /-- The different of a CM field `L` is invariant under complex conjugation: a finite place `u`
 and its conjugate `star u` have the same multiplicity in it. -/
 lemma New.multiplicity_star_differentIdeal {L : Type} [Field L] [CMType L] (u : FinPlace L) :
     multiplicity (star u).asIdeal (differentIdeal ℤ (𝓞 L)) =
       multiplicity u.asIdeal (differentIdeal ℤ (𝓞 L)) := by
-  -- Take an idele `g` with the order of the different at every place; `g y` is integral exactly
-  -- when the different times `y` is, that is (`forall_ψf_mul_eq_one_iff`), when `ψf` is trivial on
-  -- `Ô L * y`. As `ψf` is invariant under conjugation, `g * star g⁻¹` is integral, which bounds
-  -- the multiplicity at `star u` by the one at `u`; the other bound is this one at `star u`.
-  obtain ⟨g, hg_val, hg_dual⟩ := exists_idele_generator_traceDual L
-  have hg_star : g.val * star g⁻¹.val ∈ Ô L := by
-    -- `ψf (a * g⁻¹) = 1` for integral `a`, as `g * g⁻¹ = 1` is integral
-    have h_inv_dual : ∀ a ∈ Ô L, ψf L (a * g⁻¹.val) = 1 :=
-      (hg_dual g⁻¹.val).mpr (by simp)
-    refine (hg_dual _).mp fun a ha ↦ ?_
-    -- conjugation: `ψf (a * star g⁻¹) = ψf (g⁻¹ * star a)`, and `star a` is integral
-    rw [← ψf_star, star_mul', star_star]
-    exact h_inv_dual (star a) (star_mem_Ô ha)
-  have h_star_le (u' : FinPlace L) : multiplicity (star u').asIdeal (differentIdeal ℤ (𝓞 L)) ≤
-      multiplicity u'.asIdeal (differentIdeal ℤ (𝓞 L)) := by
-    simpa [hg_val, ← evalAt_apply _ g⁻¹.val, ← log_le_log] using mem_Ô.mp hg_star u'
-  exact (h_star_le u).antisymm (by simpa only [star_star] using h_star_le (star u))
+  -- Conjugation preserves the different, and transporting ideals preserves multiplicities.
+  let e := (ringOfIntegersComplexConj L).toRingEquiv
+  let σ := (complexConj L).toRingEquiv
+  let eI : Ideal (𝓞 L) ≃* Ideal (𝓞 L) :=
+    { e.idealComapOrderIso.symm.toEquiv with
+      map_mul' := Ideal.map_mul (e : 𝓞 L →+* 𝓞 L) }
+  have hD : eI (differentIdeal ℤ (𝓞 L)) = differentIdeal ℤ (𝓞 L) :=
+    (RingEquiv.refl ℤ).map_differentIdeal_of_equiv
+      (RingEquiv.refl ℚ) e σ (fun _ ↦ rfl) (fun x ↦ (coe_ringOfIntegersComplexConj L x).symm)
+      (Subsingleton.elim _ _)
+  have hu : eI u.asIdeal = (star u).asIdeal := by
+    change Ideal.map (e : 𝓞 L →+* 𝓞 L) u.asIdeal = _
+    rw [Ideal.map_comap_of_equiv]
+    ext x
+    have hx : e.symm x = star x := e.symm_apply_eq.mpr (by change x = star (star x); simp)
+    change e.symm x ∈ u.asIdeal ↔ star x ∈ u.asIdeal
+    rw [hx]
+  simpa [hu, hD] using (multiplicity_map_eq eI (a := u.asIdeal) (b := differentIdeal ℤ (𝓞 L)))
 
 /-- Let `E` carry Weil data and let the finite place `w` be fixed by complex conjugation. Then the
 log of the valuation of `j` at `w` is the multiplicity of `w` in the different of `E` minus twice

@@ -103,8 +103,8 @@ noncomputable def cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : �
 /-- The cuspidality constant `cuspConst E n N` is at least `1`. -/
 lemma one_le_cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : ℕ) :
     1 ≤ cuspConst E n N := by
-  rw [cuspConst, rootDiscr_def, ← add_assoc]
-  bound
+  rw [cuspConst, ← add_assoc]
+  exact le_add_of_nonneg_left (by positivity [rootDiscr_pos E])
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   {V : Space E n s} {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ}
@@ -503,7 +503,8 @@ theorem Space.isCocompact_radical (W : Space E n s) {X : Matrix n n E} (hX : X�
     simp [mul_sub, ← mul_assoc (stdForm E s), ← mul_assoc aᴴ _ c, ← mul_assoc aᴴ _ d, y_orth, a_iso]
   let φ (p : Matrix n n (𝔸 E) × Matrix n n (𝔸 E)) : G E s :=
     ofMatrix (radicalElem (stdForm E s) ((y * p.fst - a * p.snd) * aᴴ))
-      (Reduction.gram_radicalElem conjTranspose_stdForm a_iso (h_orth p.fst p.snd))
+      (Reduction.gram_radicalElem (J := stdForm E s) conjTranspose_stdForm a_iso
+        (h_orth p.fst p.snd))
   have hφ : Continuous φ := by
     simp only [G.continuous_iff, φ, adeleMatrix_ofMatrix, radicalElem]
     fun_prop

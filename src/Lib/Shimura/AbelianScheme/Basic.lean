@@ -129,15 +129,15 @@ universal pair of points, the two projections `fst A A` and `snd A A` of `A ⊗ 
 lemma isAdditive_of_universal (h_univ : (fst A A + snd A A) ≫ f = fst A A ≫ f + snd A A ≫ f) :
     IsAdditive f := by
   constructor
-  · -- At the point `(0, 0)` of `A ⊗ A`, `h_univ` reads `f 0 = f 0 + f 0`, so `f 0 = 0`.
-    have h_at_zero : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 ≫ f + 0 ≫ f := by
-      have h0 := lift (0 : 𝟙_ (Over S) ⟶ A) 0 ≫= h_univ
-      rw [comp_add_assoc, comp_add, lift_fst, lift_snd, _root_.add_zero, ← Category.assoc, lift_fst,
-        ← Category.assoc, lift_snd] at h0
-      exact h0
-    have h0 : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 :=
-      add_left_cancel (a := (0 : 𝟙_ (Over S) ⟶ A) ≫ f)
-        (by rw [_root_.add_zero]; exact h_at_zero.symm)
+  · -- The universal pair shows that composition with `f` is additive on sections,
+    -- so the induced additive homomorphism preserves zero.
+    let onSections : (𝟙_ (Over S) ⟶ A) →+ (𝟙_ (Over S) ⟶ B) :=
+      AddMonoidHom.mk' (fun z ↦ z ≫ f) fun x y ↦ by
+        have h := lift x y ≫= h_univ
+        rw [comp_add_assoc, comp_add, lift_fst, lift_snd, ← Category.assoc, lift_fst,
+          ← Category.assoc, lift_snd] at h
+        exact h
+    have h0 : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 := onSections.map_zero
     have h_toUnit : toUnit (𝟙_ (Over S)) = 𝟙 (𝟙_ (Over S)) := toUnit_unique _ _
     rw [Hom.zero_def, Hom.zero_def, h_toUnit, Category.id_comp, Category.id_comp] at h0
     exact h0
@@ -200,15 +200,20 @@ abbrev specOver (R B : Type) [CommRing.{0} R] [CommRing B] [Algebra R B] :
 @[simp]
 abbrev translation : A ⟶ A := 𝟙 A + toUnit A ≫ z
 
+/-- Translating a point adds the pullback of the translating section. -/
+lemma comp_translation (u : T ⟶ A) : u ≫ translation z = u + toUnit T ≫ z := by
+  rw [translation, comp_add, Category.comp_id, ← Category.assoc, comp_toUnit]
+
+/-- Successive translations add their translating sections. -/
+lemma translation_add (w : 𝟙_ (Over S) ⟶ A) :
+    translation z ≫ translation w = translation (z + w) := by
+  rw [comp_translation, translation, translation, comp_add, _root_.add_assoc]
+
 /-- Translation by `z` is an isomorphism, with inverse the translation by `-z`. -/
 instance : IsIso (translation z) where
   out := ⟨translation (-z),
-    by rw [translation, translation, comp_add, Category.comp_id, ← Category.assoc,
-        toUnit_unique ((𝟙 A + toUnit A ≫ z) ≫ toUnit A) (toUnit A), comp_neg, _root_.add_assoc,
-        add_neg_cancel, _root_.add_zero],
-    by rw [translation, translation, comp_add, Category.comp_id, ← Category.assoc,
-        toUnit_unique ((𝟙 A + toUnit A ≫ (-z)) ≫ toUnit A) (toUnit A), comp_neg, _root_.add_assoc,
-        neg_add_cancel, _root_.add_zero]⟩
+    by rw [translation_add, add_neg_cancel, translation, comp_zero, _root_.add_zero],
+    by rw [translation_add, neg_add_cancel, translation, comp_zero, _root_.add_zero]⟩
 
 namespace Pic
 
