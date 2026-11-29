@@ -122,6 +122,38 @@ lemma New.exists_extension_double {V : Type*} [NormedAddCommGroup V] [NormedSpac
   · rw [hσ (z + z), ite_eq_right hz, ← two_smul ℂ z, smul_smul, inv_mul_cancel₀ two_ne_zero,
       one_smul]
 
+/-- Let `σ (2z) = σ z ^ 4 * (exp (q z z) * c z)` for all `z`, with `c x ≠ 0`, `Φ x` without zero
+near `x` and `y ↦ c y * Φ (2x) (2y) / Φ x y ^ 4` analytic at `x`. If `σ x ≠ 0` and `σ * Φ x` is
+analytic at `x`, then `σ (2x) ≠ 0` and `σ * Φ (2x)` is analytic at `2x`. -/
+private lemma New.ne_zero_and_analyticAt_mul_double {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {Φ : V → V → ℂ} {c σ : V → ℂ} {q : V →L[ℂ] V →L[ℂ] ℂ} {x : V}
+    (Φ_ne : ∀ᶠ w : V in nhds x, Φ x w ≠ 0) (c_ne : c x ≠ 0)
+    (c_an : AnalyticAt ℂ (fun y : V ↦ c y * Φ (x + x) (y + y) / Φ x y ^ 4) x)
+    (σ_double : ∀ z : V, σ (z + z) = σ z ^ 4 * (exp (q z z) * c z)) (h_ne : σ x ≠ 0)
+    (h_an : AnalyticAt ℂ (σ * Φ x) x) :
+    σ (x + x) ≠ 0 ∧ AnalyticAt ℂ (σ * Φ (x + x)) (x + x) := by
+  -- By the doubling equation, `y ↦ (σ * Φ (2x)) (2y)` is a product of functions analytic at `x`.
+  have q_an : AnalyticAt ℂ (fun y : V ↦ q y y) x :=
+    (q.analyticAt_bilinear (x, x)).comp₂ analyticAt_id analyticAt_id
+  have h_double : AnalyticAt ℂ (fun y : V ↦ (σ * Φ (x + x)) (y + y)) x := by
+    refine (((h_an.pow 4).mul c_an).mul q_an.cexp).congr ?_
+    filter_upwards [Φ_ne] with y hy
+    simp only [Pi.pow_apply, Pi.mul_apply, Function.comp_apply]
+    rw [σ_double y, mul_pow, mul_div_assoc', mul_right_comm (σ y ^ 4),
+      ← mul_assoc (σ y ^ 4), mul_div_cancel_right₀ _ (pow_ne_zero 4 hy)]
+    ring
+  -- Compose with the halving map.
+  have h_half : AnalyticAt ℂ (fun y : V ↦ (2⁻¹ : ℂ) • y) (x + x) :=
+    analyticAt_const.smul analyticAt_id
+  have h_id (y : V) : (2⁻¹ : ℂ) • y + (2⁻¹ : ℂ) • y = y := by
+    rw [← two_smul ℂ, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
+  refine ⟨?_, ?_⟩
+  · rw [σ_double]
+    exact mul_ne_zero (pow_ne_zero 4 h_ne) (mul_ne_zero (exp_ne_zero _) c_ne)
+  · exact (h_double.comp_of_eq h_half (by
+      rw [← two_smul ℂ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul])).congr
+      (.of_forall fun y ↦ congrArg (σ * Φ (x + x)) (h_id y))
+
 /-- Let `Φ z` have no zero near `z`, with `Φ 0 / Φ z` analytic at `z` and `Φ 0 0 = 1`. Let `c`
 have no zero, with `c 0 = 1` and `x ↦ c x * Φ (2a) (2x) / Φ a x ^ 4` analytic at `a`.
 Then the doubling equation `σ (2z) = σ z ^ 4 * exp (q z z) * c z` holds for some bilinear form `q`
@@ -168,27 +200,7 @@ private lemma New.exists_analyticAt_mul_double_eq {V : Type*} [NormedAddCommGrou
     refine ⟨by rw [hσ z hz]; exact div_ne_zero (exp_ne_zero _) h_ne, h_an.congr ?_⟩
     filter_upwards [tendsto_norm (gt_mem_nhds hz)] with y (hy : ‖y‖ < r)
     rw [Pi.mul_apply, hσ y hy, div_div_eq_mul_div, div_mul_eq_mul_div]
-  · -- By the doubling equation, `y ↦ (σ * Φ (2x)) (2y)` is a product of functions analytic at `x`.
-    have q_an : AnalyticAt ℂ (fun y : V ↦ q y y) x :=
-      (q.analyticAt_bilinear (x, x)).comp₂ analyticAt_id analyticAt_id
-    have h_double : AnalyticAt ℂ (fun y : V ↦ (σ * Φ (x + x)) (y + y)) x := by
-      refine (((h_an.pow 4).mul (c_an x)).mul q_an.cexp).congr ?_
-      filter_upwards [Φ_ne x] with y hy
-      simp only [Pi.pow_apply, Pi.mul_apply, Function.comp_apply]
-      rw [σ_double y, mul_pow, mul_div_assoc', mul_right_comm (σ y ^ 4),
-        ← mul_assoc (σ y ^ 4), mul_div_cancel_right₀ _ (pow_ne_zero 4 hy)]
-      ring
-    -- Compose with the halving map.
-    have h_half : AnalyticAt ℂ (fun y : V ↦ (2⁻¹ : ℂ) • y) (x + x) :=
-      analyticAt_const.smul analyticAt_id
-    have h_id (y : V) : (2⁻¹ : ℂ) • y + (2⁻¹ : ℂ) • y = y := by
-      rw [← two_smul ℂ, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
-    refine ⟨?_, ?_⟩
-    · rw [σ_double]
-      exact mul_ne_zero (pow_ne_zero 4 h_ne) (mul_ne_zero (exp_ne_zero _) (c_ne x))
-    · exact (h_double.comp_of_eq h_half (by
-        rw [← two_smul ℂ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul])).congr
-        (.of_forall fun y ↦ congrArg (σ * Φ (x + x)) (h_id y))
+  · exact ne_zero_and_analyticAt_mul_double (Φ_ne x) (c_ne x) (c_an x) σ_double h_ne h_an
 
 /-- Let `W` be entire on `V × V` without zero, and let `y ↦ W (2x, 2y) / W (x, y) ^ 4` be periodic
 for the lattice `L`. Then the logarithmic derivative of `W` in the second variable is linear. -/
