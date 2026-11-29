@@ -139,6 +139,22 @@ private lemma exists_unitriangular_mul_map_mem_matrix (w : ι → ℤ) {A : Set 
     simp [h_sub_one_mul_eq_zero, apply_ite, Matrix.one_apply]
   · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (hq _))
 
+/-- A rational unitary element `β : U V.J` whose underlying matrix is
+`unitriangular` for `fun i : ι ↦ -Y.gradeOf i` lies in `Y.besselGroup` after
+embedding into `G E ε`. -/
+private lemma ratEmbed_mem_besselGroup_of_unitriangular (β : U V.J)
+    (hβ : (β : GL ι E) ∈ unitriangular (fun i : ι ↦ -Y.gradeOf i) E) :
+    V.ratEmbed β ∈ Y.besselGroup := by
+  have h_matrix :
+      V.ratCoordMatrix (V.ratEmbed β) = ((β : GL ι E) : Matrix ι ι E).map toAdele := by
+    simp [ratEmbed, U.map, ratCoordMatrix]
+  rw [mem_besselGroup_iff]
+  intro i k h_grade_le _
+  have β_ik : ((β : GL ι E) : Matrix ι ι E) i k = (1 : Matrix ι ι E) i k :=
+    mem_agreeWithOneOn.mp hβ i k (neg_le_neg h_grade_le)
+  rw [h_matrix, Matrix.map_apply, β_ik]
+  simp [Matrix.one_apply]
+
 open scoped Pointwise in
 /-- The rational points are cocompact in the adelic Bessel subgroup B of Y: there is a compact C ⊆ B
 such that every g ∈ B has a rational γ ∈ B with γg ∈ C. -/
@@ -189,16 +205,8 @@ lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact
   obtain ⟨r, hr, r_mem⟩ := exists_unitriangular_mul_map_mem_matrix w hq _ m_inv_raises
   obtain ⟨β, β_mem, β_uni⟩ := exists_unitriangular_mul_mem_K m ⟨r, hr⟩ r_mem
   -- `β` agrees with `1` wherever the grade does not rise, so it lies in the Bessel group.
-  have β_bessel : V.ratEmbed β ∈ Y.besselGroup := by
-    have h_matrix :
-        V.ratCoordMatrix (V.ratEmbed β) = ((β : GL ι E) : Matrix ι ι E).map toAdele := by
-      simp [ratEmbed, U.map, ratCoordMatrix]
-    rw [mem_besselGroup_iff]
-    intro i k h_grade_le _
-    have β_ik : ((β : GL ι E) : Matrix ι ι E) i k = (1 : Matrix ι ι E) i k :=
-      mem_agreeWithOneOn.mp β_uni i k (neg_le_neg h_grade_le)
-    rw [h_matrix, Matrix.map_apply, β_ik]
-    simp [Matrix.one_apply]
+  have β_bessel : V.ratEmbed β ∈ Y.besselGroup :=
+    ratEmbed_mem_besselGroup_of_unitriangular Y β β_uni
   have β_rat : V.ratEmbed β ∈ Y.ratBessel := Subgroup.mem_inf.mpr ⟨⟨β, rfl⟩, β_bessel⟩
   let βB : Y.besselGroup := ⟨V.ratEmbed β, β_bessel⟩
   have βγ_rat : βB * γ ∈ Y.ratBessel.subgroupOf Y.besselGroup :=
