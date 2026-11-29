@@ -1,5 +1,8 @@
 module
 
+import Mathlib.Data.Nat.GCD.Basic
+import Mathlib.FieldTheory.Finite.Basic
+
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
@@ -160,6 +163,39 @@ lemma FinPlace.one_le_q : 1 ≤ w.q := w.one_lt_q.le
 lemma FinPlace.q_pos : 0 < w.q := zero_lt_one.trans w.one_lt_q
 
 lemma FinPlace.q_ne_zero : w.q ≠ 0 := w.q_pos.ne'
+
+/-- In a residue field of size `q ^ d`, the `q ^ n`-power map fixes every residue
+exactly when `d ∣ n`. Testing integral representatives suffices. -/
+lemma FinPlace.dvd_iff_forall_residue_pow_eq {q d : ℕ} (hsize : q ^ d = w.q) (n : ℕ) :
+    d ∣ n ↔ ∀ r : 𝓞 E, Ideal.Quotient.mk w.asIdeal r ^ q ^ n = Ideal.Quotient.mk w.asIdeal r := by
+  classical
+  have hq : 1 < q := lt_of_not_ge fun low ↦ w.one_lt_q.not_ge
+    (by simpa only [hsize, one_pow] using Nat.pow_le_pow_left low d)
+  let k := 𝓞 E ⧸ w.asIdeal
+  let : Field k := Ideal.Quotient.field _
+  let : Fintype k := Fintype.ofFinite _
+  have card : w.q = Fintype.card k := by
+    rw [← Nat.card_eq_fintype_card, FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  have allResidues : (∀ x : k, x ^ q ^ n = x) ↔ ∀ r : 𝓞 E,
+      Ideal.Quotient.mk w.asIdeal r ^ q ^ n = Ideal.Quotient.mk w.asIdeal r :=
+    (Ideal.Quotient.mk_surjective : Function.Surjective (Ideal.Quotient.mk w.asIdeal)).forall
+  -- The nonzero residues form a cyclic group with w.q - 1 elements.
+  rw [← Nat.pow_sub_one_dvd_pow_sub_one_iff hq, hsize, card,
+    ← FiniteField.forall_pow_eq_one_iff, ← allResidues]
+  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (pow_ne_zero n (by omega : q ≠ 0))
+  rw [hm, Nat.succ_sub_one]
+  constructor
+  · intro fixed x
+    by_cases hx : x = 0
+    · simp [hx]
+    · rw [pow_succ]
+      have h := congrArg Units.val (fixed (Units.mk0 x hx))
+      change x ^ m = 1 at h
+      rw [h, one_mul]
+  · intro fixed u
+    apply Units.ext
+    apply mul_right_cancel₀ u.ne_zero
+    simpa only [Units.val_pow_eq_pow_val, Units.val_one, one_mul, ← pow_succ] using fixed u.val
 
 /-- The four consequences of `1 < w.q` for the order `w.q` of the residue field at `w`, collected
 for `simp`. -/

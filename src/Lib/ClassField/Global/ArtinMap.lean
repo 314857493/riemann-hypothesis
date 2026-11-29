@@ -296,4 +296,22 @@ lemma artinMap_map_adeleNorm {Γ' : Type} [Group Γ'] [TopologicalSpace Γ'] [Mu
       = abelianLift (comap φ χ) (artinMap Γ' y) := hy_mem
     _ = abelianLift χ (φ g') := congrArg (abelianLift (comap φ χ)) hy
 
+/-- A continuous character has value one on the Artin symbol of every idele norm from the field it
+cuts out. -/
+@[simp]
+lemma abelianLift_artinMap_adeleNorm {Γ K L : Type} [Group Γ] [TopologicalSpace Γ]
+    [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L] [Algebra K Ω]
+    [MulSemiringAction Γ Ω] [IsProGalois Γ K Ω] [Algebra L Ω] [IsScalarTower K L Ω]
+    {χ : QZChar Γ} [IsProGalois (ker χ) L Ω] (y : (𝔸f L)ˣ) :
+    abelianLift χ (artinMap Γ (Units.map (adeleNorm K L) y)) = 1 := by
+  let : EmbeddedNumberField K := ⟨⟩
+  let : EmbeddedNumberField L := ⟨⟩
+  -- Lift the upstairs Artin class to the kernel of χ. Norm compatibility sends it to `g.val`.
+  obtain ⟨g, hg⟩ : ∃ g : ker χ, (g : TopologicalAbelianization (ker χ)) = artinMap (ker χ) y :=
+    QuotientGroup.mk_surjective _
+  have norm := artinMap_map_adeleNorm (Γ := Γ) (g := g.val) hg.symm (RingHom.id Ω)
+    (IsScalarTower.algebraMap_apply K L Ω) (fun _ ↦ rfl)
+  rw [norm, abelianLift_mk]
+  exact g.property
+
 end New
