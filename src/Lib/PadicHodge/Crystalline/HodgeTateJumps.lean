@@ -568,14 +568,13 @@ when there is no non-zero form of weight u. -/
 lemma jump_eq_zero_iff : jump ρ γ u = 0 ↔ ∀ f ∈ hodgeTateMaps ρ γ u, f = 0 :=
   finrank_eq_zero.trans eq_bot_iff
 
-/-- A nonzero jump occurs among the weights of the nonzero spanning forms. -/
 private lemma exists_weight_of_jump_ne_zero {w : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
     (hw : ∀ i, f i ∈ hodgeTateMaps ρ γ (w i))
     (hs : ∀ F ∈ hodgeTateMaps ρ γ u, F ∈ span ℂ_[p] (Set.range f))
     (hu : jump ρ γ u ≠ 0) : ∃ i, w i = u ∧ f i ≠ 0 := by
+  -- Forms of weight `u` are spanned by the `f i` of that weight, so vanish if those all vanish.
   by_contra! hz
-  apply hu
-  refine jump_eq_zero_iff.2 fun F hF ↦ (mem_bot (PadicAlgCl p)).1 ?_
+  refine hu (jump_eq_zero_iff.2 fun F hF ↦ (mem_bot (PadicAlgCl p)).1 ?_)
   apply span_le.2 _ (mem_span_same_weight hw hF (hs F hF))
   rintro _ ⟨i, hi, rfl⟩
   exact hz i hi
@@ -591,6 +590,7 @@ lemma exists_jump_bound : ∃ a : ℕ, ∀ k : ℤ, jump ρ γ k ≠ 0 → -a �
   refine ⟨a, fun k h_ne ↦ ?_⟩
   obtain ⟨i, rfl, -⟩ := exists_weight_of_jump_ne_zero hw
     (fun F hF ↦ h_span.ge (subset_span ⟨k, hF⟩)) h_ne
+  -- Outside `[-a, a]` there are no weights `w i`.
   grind [ha i]
 
 variable [Algebra.IsAlgebraic ℤ_[p] R] [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [Free R T]
