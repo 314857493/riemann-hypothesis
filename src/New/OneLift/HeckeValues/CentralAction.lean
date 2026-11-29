@@ -79,8 +79,6 @@ lemma LValueData.inner_normalizedCentralOp (z : Gf D.E Unit) (x y : Y.descentPai
   simp only [normalizedCentralOp, LinearMap.smul_apply, inner_smul_left, inner_smul_right, h_adj,
     h_conj]
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- For lift data `Y` and `z`, `g` in `Gf D.E Unit` (the finite adelic `U(1)`), the normalized
 translation `normalizedCentralOp` at `z⁻¹` carries the theta kernel at `g`, as a form on `U(n)`
 (`kernelForm`), to the kernel at `g * z`. -/
@@ -98,10 +96,14 @@ lemma LValueData.normalizedCentralOp_kernelForm (z g : Gf D.E Unit) :
     simp [← hν, pairWeilFinite_scalarFin, χ, Prod.mk_one_one]
   refine Subtype.ext ?_
   ext k : 2
-  change χ • Y.kernelValue 1 Y.descentPair.blockDatum g (k * scalarFin n ν) =
-    Y.kernelValue 1 Y.descentPair.blockDatum (g * z) k
-  simpa [χ, kernelValue, ← mul_apply_eq_comp, ← map_mul, eq_inv_smul_iff₀, smul_mulVec] using
-    congrArg (fun f ↦ Y.kernelValue 1 f.val (g * z) k) h_datum
+  -- The value at `k` of a translated form. It is stated for every form `y`, so that checking it
+  -- does not unfold the kernel.
+  have h_apply (y : Y.descentPair.FormV) :
+      (Y.normalizedCentralOp z⁻¹ y).val.val k = χ • y.val.val (k * scalarFin n ν) :=
+    rfl
+  rw [h_apply]
+  simpa [χ, kernelForm, kernelValue, ← mul_apply_eq_comp, ← map_mul, eq_inv_smul_iff₀,
+    smul_mulVec] using congrArg (fun f ↦ Y.kernelValue 1 f.val (g * z) k) h_datum
 
 /-- The normalized central translations fix the lift of the constant function. -/
 lemma LValueData.normalizedCentralOp_trivialLift (z : Gf D.E Unit) :
