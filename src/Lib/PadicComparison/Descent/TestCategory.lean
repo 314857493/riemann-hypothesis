@@ -616,7 +616,8 @@ lemma isSMulRegular_tensor_of_flat_mod {O : Type} [CommRing O] [Algebra S O] [Mo
   -- `M' ⊗ – = M' ⊗[O] (O ⊗ –)` by `cancelBaseChange`, and `M'` is flat over `O`.
   have hM'_inj : Function.Injective (ι.lTensor M') := by
     have h_comp : Function.Injective
-        ((cancelBaseChange S O O M' _).toLinearMap ∘ₗ lTensor O M' (lTensor O O ι)) :=
+        ((cancelBaseChange S O O M' _).toLinearMap ∘ₗ
+          AlgebraTensorModule.lTensor O M' (AlgebraTensorModule.lTensor O O ι)) :=
       (cancelBaseChange S O O M' _).injective.comp
         (lTensor_preserves_injective_linearMap (ι.baseChange O) hO_inj)
     rwa [← lTensor_comp_cancelBaseChange, coe_comp, LinearEquiv.coe_coe,
