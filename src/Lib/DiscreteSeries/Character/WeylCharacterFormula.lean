@@ -141,8 +141,8 @@ def leadingMonomials (l : n → ℤ) : Submonoid (Multiplicative (n → ℤ) × 
   one_mem' := by simp [← Finsupp.mem_support_iff]
 
 omit [DecidableEq n] in
-/-- Leading monomial characterization with respect to a linear form `l`. A Laurent polynomial `P`
-has leading monomial `a` if its coefficient at `a` is 1 and all other non-zero exponents are strictly subordinated. -/
+/-- `(a, P)` lies in `leadingMonomials l` iff the coefficient of `P` at `a` is `1` and
+every `γ` with nonzero coefficient satisfies `0 ≤ γ` and either `γ = a` or `l ⬝ᵥ γ < l ⬝ᵥ a`. -/
 lemma mem_leadingMonomials_iff (l : n → ℤ) {a : n → ℤ} {P : ℂ[n → ℤ]} :
     (Multiplicative.ofAdd a, P) ∈ leadingMonomials l ↔
       P.coeff a = 1 ∧ ∀ γ : n → ℤ, P.coeff γ ≠ 0 → 0 ≤ γ ∧ (γ = a ∨ l ⬝ᵥ γ < l ⬝ᵥ a) :=
@@ -243,7 +243,7 @@ section
 
 omit [DecidableEq n]
 
-/-- Joint continuity of Laurent polynomial evaluation on the compact maximal torus. -/
+/-- Evaluation of a Laurent polynomial on the torus is continuous. -/
 @[fun_prop]
 lemma continuous_torusEval : Continuous fun x : n → Circle ↦ torusEval x P := by continuity
 
