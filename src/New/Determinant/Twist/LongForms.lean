@@ -261,7 +261,7 @@ theorem integral_forms_long_with_completion_cost {n : ℕ} {y : Fin n → D.targ
       (fun ι ↦ TwistedLattice.volume_ne_zero (injective_lift_targetLattice (θ ι)))
       hc hδ (γ := fun ι ↦ γ (θ ι)) (fun ι ↦ hγ_ne (θ ι))
       (fun ι i ↦ hz_int i ι (θ ι) (h_small_ratios.coprime ι))
-      (fun ι i ↦ hz_int i ι.conj (θ ι) (h_small_ratios.coprime ι))
+      (fun ι i ↦ hz_int i ι.bar (θ ι) (h_small_ratios.coprime ι))
       hz_short h_auxiliary_scalar_height h_chain_ratio_height
   have h_dim : (D.targetDim : ℝ) = n + n' := mod_cast h_completed_card
   have h_missing_dimension : (n' : ℝ) = D.targetDim - n := by linarith

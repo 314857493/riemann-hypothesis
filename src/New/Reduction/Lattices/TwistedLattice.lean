@@ -57,8 +57,11 @@ open New
 namespace TauCeti.PrimePadicIso
 
 -- These extensions belong to this project. They use Tau Ceti’s namespace so that
--- `ι.place` and `ι.valuationSubring` can use dot notation.
+-- `ι.bar`, `ι.place` and `ι.valuationSubring` can use dot notation.
 variable (ι : PrimePadicIso)
+
+/-- The isomorphism `ῑ`, with `ῑ z = ι z̄`. -/
+abbrev bar : PrimePadicIso := ⟨ι.prime, starRingAut.trans ι.iso⟩
 
 /-- The embedding `ℂ → ℂ_l` given by `ι ∣ l`. -/
 abbrev place : PadicPlace ι.prime := ⟨complexToCp ι.iso⟩
@@ -66,6 +69,8 @@ abbrev place : PadicPlace ι.prime := ⟨complexToCp ι.iso⟩
 /-- The valuation ring `𝒪_ι` of the valuation that `ι` induces on `ℂ`. -/
 abbrev valuationSubring : ValuationSubring ℂ :=
   (NormedField.valuation.comap ι.place.ιₚ).valuationSubring
+
+lemma bar_snd_apply (z : ℂ) : ι.bar.iso z = ι.iso (starRingEnd ℂ z) := rfl
 
 /-- The embedding `ℂ → ℂ_l` given by `ι ∣ l` induces the same absolute value on `ℂ` as `ι`. -/
 lemma norm_place (x : ℂ) : ‖ι.place.ιₚ x‖ = ‖ι.iso x‖ := norm_algebraMap' ℂ_[ι.prime] (ι.iso x)
@@ -135,7 +140,7 @@ structure TwistedLattice (V T : Type) [AddCommGroup V] [Module ℂ V] [One T] wh
   /-- For `ξ` allowed at the prime of `ι`, the product of a vector integral at `ῑ` and a vector
   integral at `ι` is integral at `ι`. -/
   norm_inner_le_one {ξ : T} (ι : PrimePadicIso) (hξ : IsAllowed ι.prime ξ) :
-    ∀ φ ∈ lattice ξ ι.conj, ∀ φ' ∈ lattice ξ ι, ‖ι.iso ⟪φ, φ'⟫_ℂ‖ ≤ 1
+    ∀ φ ∈ lattice ξ ι.bar, ∀ φ' ∈ lattice ξ ι, ‖ι.iso ⟪φ, φ'⟫_ℂ‖ ≤ 1
   /-- The set of coordinates on the space for the trivial twist. -/
   Coord : Type
   /-- The coordinate index set is finite. -/
@@ -364,9 +369,9 @@ omit [Module.Finite ℂ V]
 lemma norm_det_mul_det_gram_le_one {ι : PrimePadicIso} {ξ : T} (hξ : L.IsAllowed ι.prime ξ)
     {S : Type} [Fintype S] [DecidableEq S] {w : S → V} {u u' : Matrix S S ℂ}
     (hu : ∀ i : S, ∑ k : S, u i k • L.lift ξ (w k) ∈ L.lattice ξ ι)
-    (hu' : ∀ i : S, ∑ k : S, u' i k • L.lift ξ (w k) ∈ L.lattice ξ ι.conj) :
-    ‖ι.conj.iso u'.det‖ * ‖ι.iso (gram ℂ (L.lift ξ ∘ w)).det‖ * ‖ι.iso u.det‖ ≤ 1 := by
-  rw [ι.norm_conj_iso]
+    (hu' : ∀ i : S, ∑ k : S, u' i k • L.lift ξ (w k) ∈ L.lattice ξ ι.bar) :
+    ‖ι.bar.iso u'.det‖ * ‖ι.iso (gram ℂ (L.lift ξ ∘ w)).det‖ * ‖ι.iso u.det‖ ≤ 1 := by
+  rw [ι.bar_snd_apply]
   exact norm_det_mul_det_gram_mul_det_le_one ι.iso.toRingHom fun i k ↦
     L.norm_inner_le_one ι hξ _ (hu' i) _ (hu k)
 
@@ -402,36 +407,34 @@ the Gram determinant of the images of `y_1, …, y_n, z_1, …, z_n'` under `Θ_
 lemma norm_pow_mul_det_gram_le {n n' : ℕ} {y : Fin n → V}
     {z : Fin n' → V} {ι : PrimePadicIso} {ξ : T} (hξ : L.IsAllowed ι.prime ξ) {a : ℝ}
     {u : Matrix (Fin n) (Fin n) ι.valuationSubring}
-    {u' : Matrix (Fin n) (Fin n) ι.conj.valuationSubring}
+    {u' : Matrix (Fin n) (Fin n) ι.bar.valuationSubring}
     (hu : ι.Carries u y (L.integralVectors ι) a)
-    (hu' : ι.conj.Carries u' y (L.integralVectors ι.conj) a) {γ : ℂ}
+    (hu' : ι.bar.Carries u' y (L.integralVectors ι.bar) a) {γ : ℂ}
     (hz : ∀ i : Fin n', γ • L.lift ξ (z i) ∈ L.lattice ξ ι)
-    (hz' : ∀ i : Fin n', γ • L.lift ξ (z i) ∈ L.lattice ξ ι.conj) :
+    (hz' : ∀ i : Fin n', γ • L.lift ξ (z i) ∈ L.lattice ξ ι.bar) :
     ‖ι.iso (((‖γ‖ : ℂ) ^ 2) ^ n' * (gram ℂ (L.lift ξ ∘ Sum.elim y z)).det)‖ ≤
       exp (2 * (a * log ι.prime)) := by
   -- Correct the two families separately at the conjugate places. Each correction has loss `a`.
   obtain ⟨v, hv_det, hv_mem⟩ := exists_matrix_elim_mem_lattice hξ hu.sum_smul_mem hz
   obtain ⟨v', hv'_det, hv'_mem⟩ :=
-    exists_matrix_elim_mem_lattice (ι := ι.conj) (by simpa using hξ) hu'.sum_smul_mem hz'
+    exists_matrix_elim_mem_lattice (ι := ι.bar) hξ hu'.sum_smul_mem hz'
   set Gram : ℂ := (gram ℂ (L.lift ξ ∘ Sum.elim y z)).det
-  have h_integral_gram : ‖ι.conj.iso v'.det‖ * ‖ι.iso Gram‖ * ‖ι.iso v.det‖ ≤ 1 :=
+  have h_integral_gram : ‖ι.bar.iso v'.det‖ * ‖ι.iso Gram‖ * ‖ι.iso v.det‖ ≤ 1 :=
     norm_det_mul_det_gram_le_one hξ hv_mem hv'_mem
   -- The two determinant lower bounds turn local integrality into the loss `2 a log l`.
   set β : ℝ := a * log ι.prime with hβ
   have h_exp_loss : exp (-β) = ((ι.prime : ℕ) : ℝ) ^ (-a) := by
     rw [rpow_def_of_pos (mod_cast ι.fact_prime.out.pos), mul_neg, mul_comm, hβ]
   have h_det_lower : exp (-β) ≤ ‖ι.iso (u.det : ℂ)‖ := h_exp_loss.trans_le hu.le_norm_det
-  have hu'_det : exp (-β) ≤ ‖ι.conj.iso (u'.det : ℂ)‖ := by
-    rw [h_exp_loss]
-    simpa using hu'.le_norm_det
+  have hu'_det : exp (-β) ≤ ‖ι.bar.iso (u'.det : ℂ)‖ := h_exp_loss.trans_le hu'.le_norm_det
   calc ‖ι.iso (((‖γ‖ : ℂ) ^ 2) ^ n' * Gram)‖
-      = ‖ι.conj.iso γ‖ ^ n' * ‖ι.iso Gram‖ * ‖ι.iso γ‖ ^ n' := by
+      = ‖ι.bar.iso γ‖ ^ n' * ‖ι.iso Gram‖ * ‖ι.iso γ‖ ^ n' := by
         simp [← Complex.conj_mul', mul_pow, mul_right_comm]
     _ = exp (2 * β) *
-          (exp (-β) * ‖ι.conj.iso γ‖ ^ n' * ‖ι.iso Gram‖ * (exp (-β) * ‖ι.iso γ‖ ^ n')) := by
+          (exp (-β) * ‖ι.bar.iso γ‖ ^ n' * ‖ι.iso Gram‖ * (exp (-β) * ‖ι.iso γ‖ ^ n')) := by
         rw [two_mul, Real.exp_add, Real.exp_neg]
         field_simp
-    _ ≤ exp (2 * β) * (‖ι.conj.iso v'.det‖ * ‖ι.iso Gram‖ * ‖ι.iso v.det‖) := by
+    _ ≤ exp (2 * β) * (‖ι.bar.iso v'.det‖ * ‖ι.iso Gram‖ * ‖ι.iso v.det‖) := by
         simp only [hv_det, hv'_det, map_mul, map_pow, norm_mul, norm_pow]
         gcongr
     _ ≤ exp (2 * β) := mul_le_of_le_one_right (exp_nonneg _) h_integral_gram
@@ -447,7 +450,7 @@ lemma heightLe_pow_mul_det_gram {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V
     (hδ : L.IndexLe y δ) {θ : PrimePadicIso → T}
     (hθ : ∀ ι : PrimePadicIso, L.IsAllowed ι.prime (θ ι)) {γ : PrimePadicIso → ℂ}
     (hz : ∀ (ι : PrimePadicIso) (i : Fin n'), γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι)
-    (hz' : ∀ (ι : PrimePadicIso) (i : Fin n'), γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι.conj) :
+    (hz' : ∀ (ι : PrimePadicIso) (i : Fin n'), γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι.bar) :
     HeightLe (fun ι : PrimePadicIso ↦
       ((‖γ ι‖ : ℂ) ^ 2) ^ n' * (gram ℂ (L.lift (θ ι) ∘ Sum.elim y z)).det) (2 * δ) := by
   obtain ⟨e, -, he_sum, h_carries⟩ := hδ
@@ -455,8 +458,7 @@ lemma heightLe_pow_mul_det_gram {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V
   · simpa [← mul_sum] using he_sum U hU
   · -- Take the matrices of the index at `ι` and at `ῑ`. Both serve for the twist `ξ_ι`, as `ι` and
     -- `ῑ` have the same prime and the matrices do not depend on the twist.
-    obtain ⟨⟨u, hu⟩, ⟨u', hu'⟩⟩ := h_carries ι, h_carries ι.conj
-    simp only [TauCeti.PrimePadicIso.conj_prime] at hu'
+    obtain ⟨⟨u, hu⟩, ⟨u', hu'⟩⟩ := h_carries ι, h_carries ι.bar
     exact norm_pow_mul_det_gram_le (hθ ι) hu hu' (hz ι) (hz' ι)
 
 end
@@ -472,7 +474,7 @@ lemma heightLe_volume_div {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V}
     {a δ b_denom : ℝ} (ha : L.CovolumeLe (Sum.elim y z) a) (hδ : L.IndexLe y δ)
     {γ : PrimePadicIso → ℂ} (hγ_ne : ∀ ι, γ ι ≠ 0)
     (hz_int : ∀ ι i, γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι)
-    (hz_conj : ∀ ι i, γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι.conj)
+    (hz_conj : ∀ ι i, γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι.bar)
     (hγ : HeightLe (fun ι : PrimePadicIso ↦ ((‖γ ι‖ : ℂ) ^ 2)⁻¹) b_denom) :
     HeightLe (fun ι ↦ L.volume (θ ι) / L.volume 1) (a + (2 * δ + n' * b_denom)) := by
   let G (ξ : T) := (gram ℂ (L.lift ξ ∘ Sum.elim y z)).det
@@ -493,7 +495,7 @@ lemma heightLe_volume_div {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V}
 /-- **A twist for each prime.** Let `L` be a twisted lattice on `V` with maps `Θ_ξ = L.lift ξ`.
 Let `y_1, …, y_n, z_1, …, z_n'` be a basis of `V`, and let `ξ_ι = θ ι` be allowed at the prime of
 `ι`. Only the untwisted map must be injective, and only the selected volumes `Z(ξ_ι)` must be
-nonzero. Write `ῑ = ι.conj`. Suppose that
+nonzero. Write `ῑ = ι.bar`. Suppose that
 * `y` has covolume at most `c` and index at most `δ`;
 * `γ_ι ≠ 0`, and `γ_ι Θ_{ξ_ι} z_i` is integral at both `ι` and `ῑ`;
 * `⟨σ Θ₁ z_i, σ Θ₁ z_i⟩ ≤ exp b_short` for all automorphisms `σ` of `ℂ`;
@@ -510,7 +512,7 @@ theorem covolume_add_index_nonneg {n n' : ℕ} {y : Fin n → V} {z : Fin n' →
     {γ : PrimePadicIso → ℂ} (hγ_ne : ∀ ι, γ ι ≠ 0)
     (hz_int : ∀ (ι : PrimePadicIso) (i : Fin n'), γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι)
     (hz_conj : ∀ (ι : PrimePadicIso) (i : Fin n'),
-      γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι.conj)
+      γ ι • L.lift (θ ι) (z i) ∈ L.lattice (θ ι) ι.bar)
     (hz_short : ∀ (i : Fin n') (σ : ℂ ≃+* ℂ), L.normSqAt (z i) σ ≤ exp b_short)
     (hγ : HeightLe (fun ι : PrimePadicIso ↦ ((‖γ ι‖ : ℂ) ^ 2)⁻¹) b_denom)
     (hZ : HeightLe (fun ι : PrimePadicIso ↦ L.volume 1 / L.volume (θ ι)) b_volume) :
