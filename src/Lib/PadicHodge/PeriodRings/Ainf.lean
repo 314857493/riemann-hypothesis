@@ -126,6 +126,7 @@ def WittCFlat : Type := WittVector p CFlat
 Teichmüller lift [x] to x^♯. -/
 abbrev theta : Ainf →+* OC := fontaineTheta OC p
 
+/-- `θ` sends the Teichmüller lift `[x]` to `x^♯`, the untilt of `x`. -/
 @[simp]
 lemma theta_teichmuller (x : OFlat) : theta (WittVector.teichmuller p x) = x.untilt :=
   fontaineTheta_teichmuller x
@@ -175,6 +176,7 @@ def epsPow : Multiplicative ℚ →* OFlat :=
       map_mul' := by simp [mul_add, exp_add] }
     (by simp)).choose
 
+/-- `(ε^s)^♯` is a primitive root of unity of order the denominator of `s`. -/
 lemma isPrimitiveRoot_untilt_epsPow (s : Multiplicative ℚ) :
     IsPrimitiveRoot (epsPow s).untilt s.toAdd.den := by
   -- the untilt is the image of `exp (2 π i s)` under injective ring maps
@@ -190,6 +192,7 @@ def epsRoot : OFlat := epsPow (Multiplicative.ofAdd p⁻¹)
 ε^{1/p}. -/
 def epsTilt : OFlat := epsRoot ^ p
 
+/-- `ε^1`, that is `epsPow` at `1`, is `epsTilt`. -/
 @[simp]
 lemma epsPow_one : epsPow (Multiplicative.ofAdd 1) = epsTilt := by
   simp [epsTilt, epsRoot, ← map_pow, ← ofAdd_nsmul]
@@ -198,6 +201,7 @@ lemma epsPow_one : epsPow (Multiplicative.ofAdd 1) = epsTilt := by
 lemma isPrimitiveRoot_untilt_epsRoot : IsPrimitiveRoot epsRoot.untilt p := by
   simpa [epsRoot, NeZero.ne] using isPrimitiveRoot_untilt_epsPow (Multiplicative.ofAdd (p : ℚ)⁻¹)
 
+/-- The untilt `ε^♯` of `epsTilt` is `1`. -/
 @[simp]
 lemma untilt_epsTilt : epsTilt.untilt = 1 := by simpa using isPrimitiveRoot_untilt_epsPow (.ofAdd 1)
 
@@ -212,6 +216,7 @@ def mu : Ainf := TauCeti.WittVector.cyclotomicMu p epsTilt
 cyclotomic period element `cyclotomicXi p ε`. -/
 def xi : Ainf := TauCeti.WittVector.cyclotomicXi p epsTilt
 
+/-- `μ = [ε] - 1`, with `[ε]` the Teichmüller lift of `epsTilt`. -/
 lemma mu_eq : mu = WittVector.teichmuller p epsTilt - 1 := TauCeti.WittVector.cyclotomicMu_def ..
 
 /-- The `p`-th root of ε in the perfect ring `O^♭` is ε^{1/p}. -/
@@ -219,6 +224,7 @@ lemma mu_eq : mu = WittVector.teichmuller p epsTilt - 1 := TauCeti.WittVector.cy
 lemma frobeniusEquiv_symm_epsTilt : (frobeniusEquiv OFlat p).symm epsTilt = epsRoot :=
   (frobeniusEquiv OFlat p).symm_apply_apply epsRoot
 
+/-- `ξ` is the sum of `[ε^{1/p}]^i` for `0 ≤ i < p`. -/
 lemma xi_eq_sum : xi = ∑ i ∈ Finset.range p, WittVector.teichmuller p epsRoot ^ i := by
   rw [xi, TauCeti.WittVector.cyclotomicXi_def, frobeniusEquiv_symm_epsTilt]
 
@@ -400,6 +406,7 @@ instance [MulSemiringAction M Ainf] [MulSemiringAction M S] [Algebra ℤ_[p] S] 
 instance [CharP S p] [Algebra R S] : IsScalarTower ℤ_[p] (WittVector p R) (WittVector p S) :=
   .of_algHom ⟨_, wittVector_map_algebraMap _⟩
 
+/-- On `O^♭` the Frobenius `φ`, written `frobEnd`, is `x ↦ x ^ p`. -/
 lemma OFlat.frobEnd_apply : frobEnd x = x ^ p := by
   -- `φ = (ofAdd 1, 1)` acts by the identity of `G_p` on the tilt followed by `x ↦ x ^ p`
   have h_frob : frobEnd x = PreTilt.map p (toRingHom (Gp p) OC 1) x ^ p ^ 1 := rfl
@@ -410,6 +417,7 @@ variable {G : Type*} [Group G] [MulSemiringAction G OFlat] [MulSemiringAction Fr
 instance [SMul S A] [SMulDistribClass FrobGal S A] : SMulDistribClass (Gp p) S A :=
   ⟨fun g ↦ smul_distrib_smul ((1, g) : FrobGal)⟩
 
+/-- The Frobenius `frobEnd` commutes with the map from `S` to `A`. -/
 @[simp]
 lemma frobEnd_algebraMap [Algebra S A] [SMulDistribClass FrobGal S A] (x : S) :
     frobEnd (x : A) = frobEnd x := smul_algebraMap_eq_algebraMap_smul ..
@@ -509,14 +517,17 @@ lemma frobEnd_eq_frobenius : frobEnd a = WittVector.frobenius a := by
   change frobEnd (a.coeff n) = (WittVector.frobenius a).coeff n
   rw [OFlat.frobEnd_apply, coeff_frobenius_charP]
 
+/-- The action of `m` in `ℕ × G_p` commutes with the Teichmüller lift: `m • [t] = [m • t]`. -/
 lemma smul_teichmuller : m • teichmuller p t = teichmuller p (m • t) :=
   map_teichmuller p (toRingHom FrobGal OFlat m) t
 
+/-- The Frobenius `φ` sends the Teichmüller lift `[t]` to `[t] ^ p`. -/
 @[simp]
 lemma frobEnd_teichmuller : frobEnd (teichmuller p t) = teichmuller p t ^ p := by
   rw [show frobEnd (teichmuller p t) = teichmuller p (frobEnd t) from smul_teichmuller _ t,
     OFlat.frobEnd_apply, map_pow]
 
+/-- The `j`-th iterate of `φ` sends `[x]` to `[x ^ p ^ j]`. -/
 lemma iterate_frobEnd_teichmuller (j : ℕ) (x : OFlat) :
     frobEnd^[j] (teichmuller p x) = teichmuller p (x ^ p ^ j) := by
   induction j with
@@ -530,18 +541,22 @@ lemma untilt_ofAdd_smul (n : ℕ) (g : Gp p) (t : OFlat) :
   change (PreTilt.map p (toRingHom (Gp p) OC g) t ^ p ^ n).untilt = _
   rw [map_pow, PreTilt.untilt_natural, toRingHom_apply]
 
+/-- The untilt of `m • t` is `(m.2 • t^♯) ^ p ^ m.1`, where `m = (m.1, m.2)` in `ℕ × G_p`. -/
 lemma untilt_frobGal_smul : (m • t).untilt = (m.2 • t.untilt) ^ p ^ m.1.toAdd := by
   simpa using untilt_ofAdd_smul m.1.toAdd m.2 t
 
+/-- The map `θ` commutes with the action of `g` in `G_p`: `θ (g • a) = g • θ a`. -/
 @[simp]
 lemma theta_smul : theta (g • a) = g • theta a := by
   -- `g` acts on Witt coordinates by `PreTilt.map`, raised to the power `p ^ 0 = 1`.
   have h_act : g • a = a.map (PreTilt.map p (toRingHom _ _ g)) := WittVector.ext fun n ↦ pow_one _
   rw [h_act, WittVector.theta_natural, toRingHom_apply]
 
+/-- The zeroth Witt coordinate of `φ a` is the `p`-th power of that of `a`. -/
 lemma constantCoeff_frobEnd : constantCoeff (frobEnd a) = constantCoeff a ^ p := by
   rw [frobEnd_eq_frobenius, constantCoeff_apply, constantCoeff_apply, coeff_frobenius_charP]
 
+/-- The zeroth Witt coordinate of `φ ^ n a` is the `p ^ n`-th power of that of `a`. -/
 lemma constantCoeff_iterate_frobEnd (n : ℕ) :
     constantCoeff (frobEnd^[n] a) = constantCoeff a ^ p ^ n := by
   induction n with
