@@ -80,7 +80,7 @@ lemma New.volume_upperEntries_closedBall_le {j : ℕ} {R : ℝ} (hR : 1 ≤ R) :
   have h_disc : Real.pi * R ^ 2 ≤ (2 * R) ^ 2 := by nlinarith [Real.pi_le_four, sq_nonneg R]
   have h_card : Fintype.card {p : Fin j × Fin j // p.1 < p.2} ≤ j ^ 2 :=
     (Fintype.card_subtype_le _).trans (by simp [sq])
-  have h_volume := New.Floors.volume_closedBall_pi_complex
+  have h_volume := New.volume_closedBall_pi_complex
     (ι := {p : Fin j × Fin j // p.1 < p.2}) hR_nonneg
   simp only [closedBall_pi _ hR_nonneg, Pi.zero_apply] at h_volume
   rw [Set.top_eq_univ, h_volume]
