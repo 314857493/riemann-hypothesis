@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import urllib.parse
 from unittest import mock
@@ -84,6 +85,8 @@ class Fake(inbox.GitHub):
         self.nodes = {n["number"]: n for n in nodes}
         self.roles = roles or {}
         self.has_label, self.writes, self.lookups = label, [], []
+        # Labels that do not exist, when the others do.
+        self.missing = set()
         # What a later read of one pull request finds, when it changed after the sweep's read.
         self.later = {}
         self.broken = set()
@@ -94,7 +97,7 @@ class Fake(inbox.GitHub):
         if method == "GET" and path.startswith("labels/"):
             self.label_reads += 1
             name = urllib.parse.unquote(path.split("/", 1)[1])
-            return (200, {"name": name}) if self.has_label else (404, None)
+            return (200, {"name": name}) if self.has_label and name not in self.missing else (404, None)
         if method == "GET" and path.startswith("collaborators/"):
             login = path.split("/")[1]
             self.lookups.append(login)
@@ -704,11 +707,48 @@ class NeedHuman(unittest.TestCase):
         sweep(gh)
         self.assertIn(("remove", 1, NEED), gh.writes)
 
-    def test_without_any_verdict_the_label_comes_off(self):
+    def test_a_label_whose_verdict_was_not_read_stays(self):
         gh = Fake([node(1, labels=[NEED], events=[("on", NEED, 3, BOT)])], roles=MAINT)
-        log = sweep(gh)
-        self.assertIn(("remove", 1, NEED), gh.writes)
-        self.assertIn("#1: no longer labelled `need human`, because no review gives a verdict", log)
+        sweep(gh)
+        self.assertNotIn(("remove", 1, NEED), gh.writes)
+        self.assertEqual(inbox.need(gh, inbox.pull(gh.nodes[1], "o/r")),
+                         (None, "no review read gives a verdict"))
+
+    def test_fifty_reviews_by_someone_else_cannot_push_the_verdict_out(self):
+        # The query reads the latest 50 reviews: here they are all the outsider's.
+        outsider = [("mallory", 10 + i, "Nice.") for i in range(50)]
+        found = flagged(1)
+        found["reviews"]["nodes"] = asked(1, reviews=outsider)["reviews"]["nodes"][-50:]
+        gh = Fake([found], roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertNotIn(("remove", 1, NEED), gh.writes)
+
+    def test_a_long_first_line_is_read_quickly(self):
+        # Anyone can post a review. A pattern that backtracks would take hours on this.
+        body = "**Review of abcdef1: " + " " * 60000 + "x"
+        started = time.monotonic()
+        self.assertIsNone(inbox.verdict({"state": "COMMENTED", "body": body}))
+        pr = inbox.pull(node(1, reviews=[("mallory", 5, body)] * 3), "o/r")
+        self.assertLess(time.monotonic() - started, 1.0)
+        self.assertEqual(pr["verdicts"], [])
+        # Only the start of the line is read, so a verdict past it is none.
+        self.assertIsNone(inbox.verdict({"state": "COMMENTED",
+                                         "body": "**Review of abcdef1:" + " " * 400 + "ready**"}))
+
+    def test_a_failed_access_lookup_holds_up_only_need_human(self):
+        gh = Fake([node(1, base="feature", labels=["alpoge"], reviews=[("rev", 5, ASK)])], roles=MAINT)
+        gh.broken.add("rev")
+        log = inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [("remove", 1, "alpoge")])
+        self.assertTrue(gh.failed)
+        self.assertIn("#1: `need human` left as it was, because could not read the access rev has to "
+                      "o/r: 502", log)
+
+    def test_on_a_branch_with_no_inbox_entering_review_keeps_it(self):
+        gh = Fake([asked(1, base="feature", labels=[NEED], events=[("on", NEED, 6, BOT), ("ready", 40)])],
+                  roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [])
 
     def test_putting_it_on_or_taking_it_off_is_not_a_response_for_the_inbox(self):
         pr = inbox.pull(waiting(1, events=[("on", NEED, 3, "maint"), ("off", NEED, 4, "maint")]), "o/r")
@@ -734,11 +774,19 @@ class NeedHuman(unittest.TestCase):
         self.assertEqual(gh.writes, [("add", 1, NEED), ("add", 2, NEED)])
         self.assertIn("3 more pull requests need their labels changed: the next sweep carries on", log)
 
-    def test_the_label_is_looked_up_before_it_is_first_put_on(self):
-        gh = Fake([asked(1)], roles=MAINT, label=False)
-        with self.assertRaises(inbox.Refused):
-            inbox.sync(gh, 1)
-        self.assertEqual(gh.writes, [])
+    def test_a_missing_label_fails_the_run_but_stops_nothing_else(self):
+        gh = Fake([asked(1), asked(2), node(3), waiting(4, state="CLOSED")], roles=MAINT)
+        gh.missing.add(NEED)
+        log = sweep(gh)
+        self.assertEqual(gh.writes, [("add", 3), ("remove", 4)])
+        self.assertTrue(gh.failed)
+        self.assertEqual(gh.label_reads, 2)
+        self.assertEqual(sum("there is no `need human` label" in line for line in log), 1)
+        # Taking it off needs no label to exist.
+        gh = Fake([flagged(5, labels=["approved"])], roles=MAINT)
+        gh.missing.add(NEED)
+        inbox.sync(gh, 5)
+        self.assertEqual((gh.writes, gh.label_reads), ([("remove", 5, NEED)], 0))
 
 
 class Failures(unittest.TestCase):

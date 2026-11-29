@@ -14,10 +14,10 @@ name: inbox
 # request entering review again and a close. `approved`, `deferred` and the labels above take it off
 # while they are on. A comment does not: a maintainer who answers in a comment takes the label off by
 # hand, and the script leaves that until the next verdict. Reviews of pull requests labelled `need
-# human`, or that ask for a decision, are relayed as well (see below). A label change made with a
-# workflow token starts no run, such as `awaiting-author` after `aa`, and neither does one on a pull
-# request that is neither in the inbox nor labelled `need human`, such as `approved` coming off one
-# whose `need human` it had taken off: the sweep makes those changes.
+# human`, or that ask for a decision, are relayed as well (see below). One of `approved`, `deferred`,
+# `batch queue` and `building` coming off starts a run too, since `need human` may come back. A label
+# change made with a workflow token starts no run, such as `awaiting-author` after `aa`: the sweep
+# makes that change.
 #
 # Pull requests based on `alpoge` have an inbox of their own, `alpoge-inbox`, and are all labelled
 # `alpoge`. That branch's future is undecided and it may be phased out; see `scripts/inbox-sync.py`.
@@ -64,10 +64,11 @@ permissions: {}
 jobs:
   inbox:
     # Forks with Actions turned on would otherwise run against themselves. The rest starts no
-    # runner for events that change nothing at once: comments on issues, comments on pull requests
+    # runner for events that the sweep can be left to: comments on issues, comments on pull requests
     # that are not in an inbox, label changes on pull requests that are neither in an inbox nor
-    # labelled `need human`, other than `awaiting-author` coming off, changes to the labels this
-    # workflow keeps, and anything a bot or the author did. The sweep catches what these miss.
+    # labelled `need human`, other than `awaiting-author`, `approved`, `deferred`, `batch queue`
+    # and `building` coming off, changes to the labels this workflow keeps, and anything a bot or
+    # the author did.
     # The label changes this workflow makes start no runs, because the workflow token makes them.
     if: >-
       ${{ github.repository == 'leanprover-community/riemann-hypothesis' && (
@@ -82,6 +83,10 @@ jobs:
           (github.event_name == 'pull_request_target' && (
            contains(fromJSON('["opened", "reopened", "ready_for_review", "converted_to_draft"]'), github.event.action) ||
            (github.event.action == 'unlabeled' && github.event.label.name == 'awaiting-author') ||
+           (github.event.action == 'unlabeled' && github.event.pull_request.state == 'open' &&
+            github.event.sender.type != 'Bot' &&
+            (github.event.label.name == 'approved' || github.event.label.name == 'deferred' ||
+             github.event.label.name == 'batch queue' || github.event.label.name == 'building')) ||
            ((contains(github.event.pull_request.labels.*.name, 'inbox') ||
              contains(github.event.pull_request.labels.*.name, 'alpoge-inbox') ||
              contains(github.event.pull_request.labels.*.name, 'need human')) && (
