@@ -46,13 +46,6 @@ attribute [local instance] distribMulAction
 
 /-! ### The object and its `R`-module structure -/
 
-/-- Multiplication by `r` on a discrete module `A`, as an equivariant additive map. -/
-def smulHom (r : R) : A →+[Γ] A where
-  toFun m := r • m
-  map_smul' g m := ((A.ρ g).map_smul r m).symm
-  map_zero' := smul_zero r
-  map_add' := smul_add r
-
 variable [IsTopologicalGroup Γ]
 
 /-- The continuous cohomology `Hⁿ(Γ, A)` of a discrete module `A`: Mathlib's
@@ -64,11 +57,6 @@ instance (n : ℕ) : AddCommGroup (A.H n) :=
 
 local instance : SMulCommClass Γ R A where
   smul_comm g r m := (A.ρ g).map_smul r m
-
-/-- Multiplication by `r` on `A`, as an endomorphism of the topological representation. -/
-abbrev smulMor (r : R) : A.toTopRep ⟶ A.toTopRep :=
-  TauCeti.ofDiscreteModuleMap (A.smulHom r).toAddMonoidHom.toIntLinearMap
-    fun g m ↦ map_smul (A.smulHom r) g m
 
 /-- The action of `R` on `Hⁿ(Γ, A)`: `r` acts by the map induced by `m ↦ r • m`. -/
 def smulRingHom (n : ℕ) : R →+* AddMonoid.End (A.H n) :=
