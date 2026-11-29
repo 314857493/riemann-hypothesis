@@ -63,8 +63,10 @@ theorem DiscreteSeries.neg_sum_abs_le_and_le_sum_abs (w : n → ℤ) (i : n) :
     -∑ j : n, |w j| ≤ w i ∧ w i ≤ ∑ j : n, |w j| :=
   abs_le.1 (single_le_sum (fun j _ ↦ abs_nonneg (w j)) (mem_univ i))
 
+/-- The minor product `weightMinors w` is invariant under matrix transposition: `xᵀ`. -/
 theorem weightMinors_transpose : weightMinors w xᵀ = weightMinors w x := by simp [weightMinors]
 
+/-- Complex conjugation of `weightMinors w x` equals the minor product of `xᴴ`. -/
 lemma conj_weightMinors : conj (weightMinors w x) = weightMinors w xᴴ := by
   have h_map (F : ℤ → ℂ) : conj (∏ᶠ t, F t) = ∏ᶠ t, conj (F t) := conjAe.toMulEquiv.map_finprod F
   simp [weightMinors, h_map, apply_ite conj]
@@ -132,6 +134,7 @@ lemma analyticAt_weightMinors (hx : x.det ≠ 0) : AnalyticAt ℂ (weightMinors 
   simp_rw [← (Ioc (-S) S).prod_coe_sort, principalMinor_eq_det, det_apply'] at hy ⊢
   fun_prop (disch := tauto)
 
+/-- Evaluating the minor product `weightMinors` on a scalar constant matrix. -/
 @[simp]
 theorem weightMinors_const (hx : x.det ≠ 0) (c : ℤ) :
     weightMinors (fun _ : n ↦ c) x = x.det ^ c := by
