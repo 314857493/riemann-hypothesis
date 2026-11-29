@@ -44,7 +44,7 @@ open Finset MvPowerSeries IsUltrametricDist Finsupp
 
 namespace New
 
-variable {p : ℕ} [Fact p.Prime] {I X : Type} [Fintype X]
+variable {p : ℕ} [Fact p.Prime] {I X : Type} [Finite X]
 
 /-- Let the `f i` be finitely many series over `ℂ_p` without constant term (`HasSubst f`), and let
 `s` be a series. There is a monomial `∏ f i ^ m i` with `|m| ≤ |α|` such that the coefficient at `α`
