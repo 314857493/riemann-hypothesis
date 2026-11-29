@@ -72,10 +72,12 @@ for `q ≠ 0` the exponents are taken in the interval `[0, q)`. -/
 def universalChar (g : G) : MvPolynomial σ R :=
   ∏ j : σ, (1 + X j) ^ (h j g).toAdd.val
 
+/-- Evaluating the algebra map `aeval x` on the universal character `universalChar g`. -/
 lemma aeval_universalChar {A : Type*} [CommRing A] [Algebra R A] (x : σ → A) (g : G) :
     aeval x (universalChar (R := R) h g) = ∏ j : σ, (1 + x j) ^ (h j g).toAdd.val := by
   simp [universalChar]
 
+/-- Evaluating the universal character `universalChar g` at coordinates `x : σ → R`. -/
 lemma eval_universalChar (x : σ → R) (g : G) :
     eval x (universalChar h g) = ∏ j : σ, (1 + x j) ^ (h j g).toAdd.val := by
   simp [universalChar]
@@ -146,6 +148,7 @@ section Relations
 variable {Γ 𝒢 n Λ O B : Type} [Fintype 𝒢] [Fintype n] [DecidableEq n] [CommRing Λ] [CommRing O]
   [AddCommGroup B] [Module O B]
 
+/-- Applying a ring homomorphism `ev` entrywise to the relation matrix `m`. -/
 lemma mapRel_single (ev : Λ →+* O) (g : Γ) (m : Matrix n n Λ) :
     mapRel ev (.single g m) = .single g (m.map ev) := Finsupp.mapRange_single
 
