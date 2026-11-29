@@ -70,7 +70,7 @@ def logDerivMean [NeZero q] (s : ℂ) : ℂ :=
 /-- The remainder `R_q(x) = ∑_{n ≤ x} λ(n) (1/n - 1/x) - log x / φ(q) - c_q`, with
 `λ = lambdaKResidueClass d q` and `c_q = re G_q(1)`, `G_q = logDerivMean d q`; see
 `primeRemainder_eq_sum_posPart`. For odd `d` prime to `q` this is the constant for which
-`R_q(x) → 0` as `x → ∞`, by `eventually_abs_primeRemainder_le` in
+`R_q(x) → 0` as `x → ∞`, by `eventually_abs_primeRemainder_exp_le_inv_pow` in
 `New.Reduction.Zeros.PrimeNumberTheorem` with `B = 1`. -/
 def primeRemainder [NeZero q] (x : ℝ) : ℝ :=
   lambdaKSum d q 0 x - lambdaKSum d q 1 x - x.log / φ q - re (logDerivMean d q 1)
@@ -106,7 +106,7 @@ lemma lambdaKResidueClass_le_two_mul (n : ℕ) : lambdaKResidueClass d q n ≤ 2
 lemma sum_vonMangoldt_div_le (N : ℕ) : ∑ n ∈ Ioc 0 N, vonMangoldt n / n ≤ 2 * Real.log N := by
   -- Use `N / n ≤ 2 ⌊N / n⌋` for `n ≤ N` and `∑ Λ(n) ⌊N / n⌋ = log N! ≤ N log N`.
   obtain rfl | hN := N.eq_zero_or_pos
-  · simp [Finset.Ioc_self]
+  · simp
   have h_floor (n : ℕ) (hn : n ∈ Ioc 0 N) : (N : ℝ) / n ≤ 2 * (N / n : ℕ) := by
     obtain ⟨hn_pos, hn_le⟩ := mem_Ioc.1 hn
     have h_one : (1 : ℝ) ≤ (N / n : ℕ) := mod_cast Nat.div_pos hn_le hn_pos

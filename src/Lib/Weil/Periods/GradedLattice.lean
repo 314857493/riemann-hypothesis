@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 public import Lib.Weil.Periods.PointLattice
 import Lib.Adelic.Adeles.IdeleModulus
 import Lib.Adelic.Unitary.GramMatrix
@@ -115,14 +116,9 @@ variable {E X ι : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι]
 matrix `g * gᴴ` is the image in the finite adeles of the inverse of the Gram matrix `V.J` of `V`. -/
 lemma Space.frame_mul_conjTranspose (x : Gf E ι) :
     (V.xFin * x.val).val * (V.xFin * x.val).valᴴ = V.J⁻¹.map (algebraMap E (𝔸f E)) := by
-  set g : GL ι (𝔸f E) := V.xFin * x.val
-  set J : Matrix ι ι (𝔸f E) := V.J.map (algebraMap E (𝔸f E))
-  have hJ'_J : V.J⁻¹.map (algebraMap E (𝔸f E)) * J = 1 := by
-    simp [J, ← Matrix.map_mul, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 V.isUnit_J)]
-  have h_left : g.val * g.valᴴ * J = 1 := by
-    simp [show J = g⁻¹.valᴴ * g⁻¹.val from (Space.gram_frame_inv x).symm, mul_assoc,
-      ← mul_assoc g.valᴴ, ← conjTranspose_mul]
-  exact left_inv_eq_left_inv h_left hJ'_J
+  -- Invert the Gram identity for the inverse frame.
+  rw [Matrix.map_nonsing_inv (algebraMap E (𝔸f E)), ← Space.gram_frame_inv x,
+    Matrix.mul_inv_rev, ← Matrix.conjTranspose_nonsing_inv, ← GeneralLinearGroup.coe_inv, inv_inv]
 
 /-- Let `w : ι → ℤ` be weights, and let `G` and `G'` be matrices over `𝔸f E` with entries in `Ô E`
 such that `Gᴴ = G` and `G' * G = 1`. If `G i j = 0` when `w i + w j > 0` and `G' i j = 0` when
@@ -353,10 +349,8 @@ lemma exists_isGraded [Fintype X] [HasPrimitiveRoot5040 E] (x : Gf E ι) :
     refine ⟨U.of isUnit_one (V.xFin⁻¹.val * v * V.xFin.val) ?_, ?_⟩
     · rw [gram_mul, gram_mul, gram_inv_of_gram_eq V.gram_xFin, hv_gram, V.gram_xFin]
     · simp [Space.ratCoordMatrixFin, mul_assoc]
-  have hg_mem : ((1, g) : G E ε) ∈ Y.unipotent := Y.mem_unipotent.2 fun i k h_lt ↦ by
-    -- The matrix of `(1, g)` is `1` at the infinite places and `v` at the finite places.
-    simpa [V.ratCoordMatrix_inr, hg, Prod.ext_iff, Matrix.one_apply, apply_ite Prod.fst,
-      apply_ite Prod.snd] using (hv_deg i k h_lt : (v - 1) i k = 0)
+  have hg_mem : ((1, g) : G E ε) ∈ Y.unipotent :=
+    Y.mem_unipotent_one_snd_iff.2 (hg ▸ hv_deg)
   have h_lattice (y : ι → 𝔸f E) : y ∈ V.lattice (g⁻¹ * x) ↔ d' *ᵥ y ∈ intVectors (Ô E) ι := by
     rw [← Space.mulVec_mem_lattice_mul (g := g), mul_inv_cancel_left, hg,
       ← mulVec_mem_intVectors_iff (mul_mem hb_int hn_int)]

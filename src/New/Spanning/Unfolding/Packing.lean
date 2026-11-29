@@ -149,7 +149,7 @@ lemma frameImage_inr_eq_of_frameProducts_eq {g : S.G E} {a : Fin (𝔰.ϱ + 1)}
     (g - 1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inr i) (𝔰.besselFrame a)
   have h_dual (i : Fin 𝔰.ϱ) : w (Sum.inr i) = 0 := by
     cases a using lastCases <;>
-      simpa [w, frameGram, splitGram, Matrix.mul_apply, Matrix.one_apply] using h i.castSucc
+      simpa [w, frameGram, Matrix.mul_apply, Matrix.one_apply] using h i.castSucc
   have h_z : w (Sum.inl (Sum.inr ())) = 0 := by
     cases a using lastCases <;>
       simpa [w, frameGram, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply, sub_eq_zero,
@@ -402,7 +402,7 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
   have h_norm (γ : S.G E) (hγ : γ ∈ A) : ‖F γ‖ ≤ ρ :=
     (pi_norm_le_iff_of_nonneg hρ.le).2 fun v ↦ (pi_norm_le_iff_of_nonneg hρ.le).2 (h_box γ hγ v)
   have h_ball (p : A) (_ : p ∈ u) : ‖f p‖ ≤ ρ + ρ :=
-    norm_sub_le_of_le (h_norm γ₀ hγ₀) (h_norm p p.property)
+    (norm_sub_le_of_le (h_norm γ₀ hγ₀) (h_norm p p.property) : ‖F γ₀ - F p‖ ≤ ρ + ρ)
   have h_one : 1 ≤ S.b ^ (60 * 𝔰.n) * ρ ^ 2 := by
     have hb_one : 1 ≤ S.b := S.one_le_b
     rw [hρ_eq, frameBoxRadius]
