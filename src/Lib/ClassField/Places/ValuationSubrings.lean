@@ -231,13 +231,14 @@ end IsPlaceOver
 /-- The chosen place `placeOver v` of `New.Ω`, the algebraic closure of `ℚ`, lies over `v`. -/
 lemma FinPlace.isPlaceOver_placeOver [NumberField K] [Algebra K New.Ω] (v : FinPlace K) :
     IsPlaceOver (placeOver v) v := by
-  obtain ⟨A, hA⟩ := (v.valuationSubringAtPrime K).exists_comap_eq (algebraMap K New.Ω)
-  refine isPlaceOver_placeOver_of_exists v ⟨A, fun x ↦ ?_⟩
-  -- Pulling back the nonunits of the extension gives the maximal ideal of the local ring at `v`.
-  rw [← ValuationSubring.mem_nonunits_iff, ← ValuationSubring.mem_nonunits_comap, hA,
-    over_def (maximalIdeal (v.valuationSubringAtPrime K)) v.asIdeal]
-  exact ValuationSubring.coe_mem_nonunits_iff
-    (a := algebraMap (𝓞 K) (v.valuationSubringAtPrime K) x)
+  -- It is enough to find one valuation subring over `v`.
+  suffices h_ex : ∃ A : ClosurePlace, IsPlaceOver A v from
+    isPlaceOver_placeOver_of_exists v h_ex
+  obtain ⟨A, hA⟩ := (v.valuation K).valuationSubring.exists_comap_eq (algebraMap K New.Ω)
+  -- The restricted valuation has the same strict unit ball as the valuation at `v`.
+  have h_equiv : (A.valuation.comap (algebraMap K New.Ω)).IsEquiv (v.valuation K) :=
+    (isEquiv_iff_valuationSubring _ _).mpr (by simpa [SetLike.ext_iff] using hA)
+  exact ⟨A, fun x ↦ h_equiv.lt_one_iff_lt_one.trans (v.valuation_lt_one_iff_mem x)⟩
 
 /-- The place of `ℚ` at a prime number `p`: the prime ideal `(p)` of `𝓞 ℚ`. -/
 def ratPlace {p : ℕ} (hp : p.Prime) : FinPlace ℚ :=
