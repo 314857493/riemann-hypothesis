@@ -39,8 +39,9 @@ since it is then in the inbox: it stays off until the next verdict. (On a branch
 entering review again changes nothing.) Being a draft or a batch, or carrying `approved`, `deferred`
 or a label that keeps a pull request out of the inbox, takes it off while that lasts, and it comes
 back when one of those labels comes off, except `awaiting-author`, whose coming off is the pull
-request entering review again. Only the latest 50 reviews are read, and a label whose verdict is no
-longer among them is left as it is, so that reviews by anyone cannot push it out. Closing takes it off. A push
+request entering review again. Only the latest 50 reviews are read, and when no verdict is among
+them the label is left as it is, unless the pull request entered review again after the label last
+changed, so that reviews by anyone cannot push a verdict out and change it. Closing takes it off. A push
 does not: the question usually stands until a reviewer looks again. Nor does a comment, since what it
 decides cannot be read from it, so a maintainer who answers the question in a comment takes the
 label off by hand. A person who puts the label on or takes it off by hand is followed until the next
@@ -243,9 +244,8 @@ def verdict(review):
     VERDICT and STATES)."""
     first = (review.get("body") or "").lstrip().split("\n", 1)[0][:VERDICT_LENGTH]
     found = VERDICT.match(first)
-    if found:
-        return found.group(1).strip().rstrip(".").lower()
-    return STATES.get(review.get("state"))
+    said = found.group(1).strip().rstrip(".").lower() if found else ""
+    return said or STATES.get(review.get("state"))
 
 
 def pull(node, repo):
@@ -255,8 +255,8 @@ def pull(node, repo):
     inbox = INBOXES.get(node["baseRefName"])
     author = (node.get("author") or {}).get("login")
     added = added_by = removed = removed_by = None
-    # The latest time a person put `need human` on or took it off.
-    marked = None
+    # The latest time a person put `need human` on or took it off, and the latest time anyone did.
+    marked = changed = None
     responses, verdicts = [], []
     # Timeline events come oldest first, so the last of each kind is the latest.
     for item in node["timelineItems"]["nodes"]:
@@ -277,6 +277,7 @@ def pull(node, repo):
             else:
                 removed, removed_by = at, actor
         elif name == NEED:
+            changed = at
             if actor:
                 marked = {"by": actor, "at": at, "on": kind == "LabeledEvent"}
         elif actor and name not in AUTOMATIC and name not in OWN:
@@ -304,7 +305,7 @@ def pull(node, repo):
         "labels": {label["name"] for label in node["labels"]["nodes"]},
         "entered": entered, "responses": responses,
         "added": added, "added_by": added_by, "removed": removed, "removed_by": removed_by,
-        "verdicts": verdicts, "marked": marked,
+        "verdicts": verdicts, "marked": marked, "changed": changed,
     }
 
 
@@ -382,10 +383,15 @@ def need(gh, pr):
     # run, and almost every verdict here is by the same few people.
     found = next((each for each in reversed(pr["verdicts"]) if gh.can_triage(each["login"])), None)
     marked = pr["marked"]
-    if found is None and marked is None:
-        # Only the latest 50 reviews are read, and anyone can post reviews. A label on a pull
-        # request whose verdict is no longer among them stays, so that fifty reviews by someone
-        # else cannot take it off.
+    if found is None:
+        # Only the latest 50 reviews are read, and anyone can post reviews, so the verdict the
+        # label was last put on or taken off for may be one of those no longer read. The label
+        # stays as it is then, so that fifty reviews by someone else cannot change it, unless the
+        # pull request entered review again after its last change. A hand change is itself the
+        # label's last change.
+        changed = pr["changed"]
+        if off and pr["inbox"] and (changed is None or pr["entered"] > changed):
+            return "remove", "it entered review again, so it is in the inbox"
         return None, "no review read gives a verdict"
     # Whichever came last decides, a hand change winning a tie with a verdict and both winning one
     # with entering review: (when, whether the label should be on, why).
@@ -465,14 +471,17 @@ def sync(gh, number=None, log=None):
     need_label = {}
 
     def can_flag():
-        # `need human` missing, or renamed on GitHub, is reported once and fails the run, but stops
-        # nothing else: the inbox labels are what this workflow is for.
+        # `need human` missing, or renamed on GitHub, or a lookup that fails, is reported once and
+        # fails the run, but stops nothing else: the inbox labels are what this workflow is for.
         if NEED not in need_label:
-            need_label[NEED] = gh.label_exists(NEED)
+            try:
+                need_label[NEED] = gh.label_exists(NEED)
+                why = f"there is no `{NEED}` label in {gh.repo}. Was it renamed?"
+            except RuntimeError as error:
+                need_label[NEED], why = False, f"its label could not be looked up: {error}"
             if not need_label[NEED]:
                 gh.failed = gh.failed or not gh.dry_run
-                log.append(f"there is no `{NEED}` label in {gh.repo}, so it is put on no pull request. "
-                           "Was it renamed?")
+                log.append(f"`{NEED}` is put on no pull request this run, because {why}")
         return need_label[NEED]
 
     if number is None:

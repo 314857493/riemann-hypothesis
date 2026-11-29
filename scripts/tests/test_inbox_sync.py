@@ -552,6 +552,11 @@ class Verdicts(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertIsNone(inbox.verdict({"state": "COMMENTED", "body": body}))
 
+    def test_an_empty_verdict_falls_back_to_the_review_state(self):
+        self.assertEqual(inbox.verdict({"state": "APPROVED", "body": "**Review of `abcdef1`:** ready"}),
+                         "approved")
+        self.assertIsNone(inbox.verdict({"state": "COMMENTED", "body": "**Review of `abcdef1`:** ready"}))
+
     def test_approving_and_requesting_changes_are_verdicts_without_the_line(self):
         self.assertEqual(inbox.verdict({"state": "APPROVED", "body": ""}), "approved")
         self.assertEqual(inbox.verdict({"state": "CHANGES_REQUESTED", "body": "Two fixes."}),
@@ -701,7 +706,7 @@ class NeedHuman(unittest.TestCase):
         sweep(gh)
         # It still goes in the inbox: putting the label on is not a response.
         self.assertEqual(gh.writes, [("add", 1)])
-        self.assertEqual(inbox.need(gh, inbox.pull(put_on, "o/r")), (None, "maint put it on by hand"))
+        self.assertEqual(inbox.need(gh, inbox.pull(put_on, "o/r")), (None, "no review read gives a verdict"))
         later = node(1, labels=[NEED], events=[("on", NEED, 3, "maint")], reviews=[("maint", 9, READY)])
         gh = Fake([later], roles=MAINT)
         sweep(gh)
@@ -744,6 +749,43 @@ class NeedHuman(unittest.TestCase):
         self.assertIn("#1: `need human` left as it was, because could not read the access rev has to "
                       "o/r: 502", log)
 
+    def test_fifty_reviews_cannot_bring_back_an_older_hand_change_either(self):
+        outsider = [("mallory", 30 + i, "Nice.") for i in range(50)]
+        # The workflow put it on at 21 for the verdict at 20, after maint's hand removal at 10.
+        found = asked(1, minutes=20, labels=[NEED], events=[("off", NEED, 10, "maint"), ("on", NEED, 21, BOT)])
+        found["reviews"]["nodes"] = asked(1, reviews=outsider)["reviews"]["nodes"][-50:]
+        # And it took it off at 21 for a verdict at 20, after maint put it on at 10.
+        other = asked(2, minutes=20, events=[("on", NEED, 10, "maint"), ("off", NEED, 21, BOT)])
+        other["reviews"]["nodes"] = asked(2, reviews=outsider)["reviews"]["nodes"][-50:]
+        # It entered review at 5, before the verdict the workflow labelled it for at 21.
+        third = asked(3, minutes=20, labels=[NEED], events=[("ready", 5), ("on", NEED, 21, BOT)])
+        third["reviews"]["nodes"] = asked(3, reviews=outsider)["reviews"]["nodes"][-50:]
+        gh = Fake([found, other, third], roles=MAINT)
+        for number in (1, 2, 3):
+            inbox.sync(gh, number)
+        self.assertEqual([w for w in gh.writes if w[-1] == NEED], [])
+
+    def test_without_a_verdict_read_entering_review_after_the_last_change_takes_it_off(self):
+        gh = Fake([node(1, labels=[NEED], events=[("on", NEED, 3, "maint"), ("ready", 9)])], roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertIn(("remove", 1, NEED), gh.writes)
+
+    def test_a_failed_label_lookup_holds_up_only_need_human(self):
+        gh = Fake([asked(1, base="feature", labels=["alpoge"]), asked(2, base="alpoge"), asked(3)],
+                  roles=MAINT)
+        real = gh.call
+
+        def call(method, path, payload=None):
+            if method == "GET" and path == "labels/need%20human":
+                gh.calls += 1
+                return 502, None
+            return real(method, path, payload)
+        gh.call = call
+        log = sweep(gh)
+        self.assertEqual(gh.writes, [("remove", 1, "alpoge"), ("add", 2, "alpoge")])
+        self.assertTrue(gh.failed)
+        self.assertEqual(sum("is put on no pull request this run" in line for line in log), 1)
+
     def test_on_a_branch_with_no_inbox_entering_review_keeps_it(self):
         gh = Fake([asked(1, base="feature", labels=[NEED], events=[("on", NEED, 6, BOT), ("ready", 40)])],
                   roles=MAINT)
@@ -782,6 +824,8 @@ class NeedHuman(unittest.TestCase):
         self.assertTrue(gh.failed)
         self.assertEqual(gh.label_reads, 2)
         self.assertEqual(sum("there is no `need human` label" in line for line in log), 1)
+        self.assertIn("`need human` is put on no pull request this run, because there is no `need human` "
+                      "label in o/r. Was it renamed?", log)
         # Taking it off needs no label to exist.
         gh = Fake([flagged(5, labels=["approved"])], roles=MAINT)
         gh.missing.add(NEED)
