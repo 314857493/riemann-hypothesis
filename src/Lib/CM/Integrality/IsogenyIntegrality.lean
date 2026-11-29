@@ -141,7 +141,8 @@ lemma exists_rescale_twistedTranslate_eq_theta_pow_mul {δ v : ℂ} {N : ℕ}
   -- torsion point, so the height comparison bounds it by `h ^ N`.
   have hN : conj δ * δ = N := by simpa using h_isog.mul_conj_eq
   have h_torsion : C.IsTorsion v :=
-    ⟨N, fun hN₀ ↦ by simp [hN₀, hδ₀] at hN, by simpa only [← hN, mul_assoc] using h_isog.1 (δ * v) hv⟩
+    ⟨N, fun hN₀ ↦ by simp [hN₀, hδ₀] at hN,
+      by simpa only [← hN, mul_assoc] using h_isog.1 (δ * v) hv⟩
   have h_le (z : ℂ) : ‖ιₚ (C.twistedTranslate 1 v C.θ (conj δ * z))‖ ≤ C.naiveHeight z ^ N := by
     simpa only [one_mul] using C.norm_twistedTranslate_mul_le (m := 1) h_isog h_torsion
       (fun w ↦ by simpa only [pow_one] using C.norm_theta_le_naiveHeight w) z

@@ -104,8 +104,8 @@ lemma area_pos : 0 < L.area := by
   simpa [area, det, toMatrix, Matrix.det_succ_column_zero] using basisOneI.isUnit_det L.basis
 
 /-- The degree of a lattice endomorphism is the squared absolute value of its multiplier. -/
-lemma _root_.PeriodPair.IsIsogeny.mul_conj_eq {L : PeriodPair} {a : ℂ} {N : ℕ} (h : L.IsIsogeny L a N) :
-    a * conj a = N :=
+lemma _root_.PeriodPair.IsIsogeny.mul_conj_eq {L : PeriodPair} {a : ℂ} {N : ℕ}
+    (h : L.IsIsogeny L a N) : a * conj a = N :=
   mul_right_cancel₀ (Complex.ofReal_ne_zero.2 (area_pos L).ne') h.2
 
 open scoped Classical in
