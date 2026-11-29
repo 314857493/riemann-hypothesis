@@ -50,6 +50,7 @@ lemma exists_primitive_residue_addChar [CommRing F] {O : Subring F} {π : O →+
   obtain ⟨hπ_surj, hπ_ker⟩ := hπ
   -- Descend `x ↦ ψ (g * x)` through the quotient by the kernel of `π`.
   let χ := ψ.compAddMonoidHom ((AddMonoidHom.mulLeft g).comp O.subtype.toAddMonoidHom)
+  -- If `π x = 0`, then `g * x ∈ O`, so `x ↦ ψ (g * x)` is trivial on the kernel of `π`.
   have hχ : π.toAddMonoidHom.ker ≤ χ.toAddMonoidHom.ker := fun x hx ↦ by
     change ψ (g * x.val) = 1
     simpa using (hψ (g * x)).mpr ((hπ_ker x).mp hx) 1 O.one_mem
