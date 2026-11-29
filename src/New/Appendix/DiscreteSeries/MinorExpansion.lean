@@ -118,6 +118,25 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {P Q X Y : Matrix n n ℂ} {δ 
 attribute [local simp] mul_add add_mul mul_assoc lie_def IsIdempotentElem.eq
   IsIdempotentElem.mul_self_mul IsStarProjection.isIdempotentElem
 
+/-- If `‖P X‖ ≤ 1 / 2` and `‖X‖ ≤ 1 / 2`, the integral over `[0, 1]` of
+`tr ((1 + s P X)⁻¹ P X) - tr (Q (1 + s X)⁻¹ X) + s tr (Y ^ 2) / 2` is
+`tr (logOneAdd (P X)) - tr (Q logOneAdd X) + tr (Y ^ 2) / 4`. -/
+private lemma integral_trace_inv_one_add_smul_mul_sub_eq (hPX : ‖P * X‖ ≤ 2⁻¹)
+    (hX : ‖X‖ ≤ 2⁻¹) :
+    ∫ s : ℝ in 0..1, ((1 * ((1 + s • (P * X))⁻¹ * (P * X))).trace -
+        (Q * ((1 + s • X)⁻¹ * X)).trace + s * (2⁻¹ * (Y * Y).trace)) =
+      (logOneAdd (P * X)).trace - (Q * logOneAdd X).trace + 4⁻¹ * (Y * Y).trace := by
+  have h_int_P := intervalIntegrable_trace_mul_inv_one_add_smul_mul hPX 1
+  have h_int_Q := intervalIntegrable_trace_mul_inv_one_add_smul_mul hX Q
+  have h_int_Y : IntervalIntegrable (fun s : ℝ ↦ (s : ℂ) * (2⁻¹ * (Y * Y).trace))
+      MeasureTheory.volume 0 1 :=
+    (continuous_ofReal.intervalIntegrable ..).mul_const _
+  rw [integral_add (h_int_P.sub h_int_Q) h_int_Y, integral_sub h_int_P h_int_Q,
+    integral_trace_mul_inv_one_add_smul_mul hPX 1, integral_trace_mul_inv_one_add_smul_mul hX Q,
+    integral_mul_const, integral_ofReal, integral_id]
+  norm_num
+  ring
+
 /-- Let `P` and `Q` be orthogonal projections, and let `‖X‖ ≤ δ ≤ 1 / 2`, `tr ([P, Q] Y) = 0`,
 `‖[P, X] - Y‖ ≤ δ c`, `‖Y‖ ≤ c` and `‖Q - P‖ ≤ c`. Then
 `det (1 + P X) = exp (tr (Q logOneAdd X) - tr (Y ^ 2) / 4 + r)` with `|r| ≤ 100 δ c ^ 2`. -/
@@ -134,26 +153,13 @@ lemma exists_det_compress_eq_exp_logOneAdd (hP : IsStarProjection P) (hQ : IsSta
   -- `det_one_add_eq_exp_trace_logOneAdd`, and `tr (Q logOneAdd X)` is that of
   -- `tr (Q (1 + s X)⁻¹ X)`. So the remainder `r` is the integral of the difference, corrected by
   -- `s tr (Y ^ 2) / 2`.
-  have h_int_P := intervalIntegrable_trace_mul_inv_one_add_smul_mul (hPX.trans hδ) 1
-  have h_int_Q := intervalIntegrable_trace_mul_inv_one_add_smul_mul (hX.trans hδ) Q
-  have h_int_Y : IntervalIntegrable (fun s : ℝ ↦ (s : ℂ) * (2⁻¹ * (Y * Y).trace))
-      MeasureTheory.volume 0 1 :=
-    (continuous_ofReal.intervalIntegrable ..).mul_const _
-  have h_integral : ∫ s : ℝ in 0..1, ((1 * ((1 + s • (P * X))⁻¹ * (P * X))).trace -
-        (Q * ((1 + s • X)⁻¹ * X)).trace + s * (2⁻¹ * (Y * Y).trace)) =
-      (logOneAdd (P * X)).trace - (Q * logOneAdd X).trace + 4⁻¹ * (Y * Y).trace := by
-    rw [integral_add (h_int_P.sub h_int_Q) h_int_Y, integral_sub h_int_P h_int_Q,
-      integral_trace_mul_inv_one_add_smul_mul (hPX.trans hδ) 1,
-      integral_trace_mul_inv_one_add_smul_mul (hX.trans hδ) Q, integral_mul_const,
-      integral_ofReal, integral_id]
-    norm_num
-    ring
   refine ⟨(logOneAdd (P * X)).trace - (Q * logOneAdd X).trace + 4⁻¹ * (Y * Y).trace, ?_, ?_⟩
   · rw [det_one_add_eq_exp_trace_logOneAdd (hPX.trans hδ)]
     congr 1
     ring
   -- It remains to bound the integrand at each `s ∈ (0, 1]`.
-  rw [← h_integral]
+  rw [← integral_trace_inv_one_add_smul_mul_sub_eq (Q := Q) (Y := Y) (hPX.trans hδ)
+    (hX.trans hδ)]
   refine (norm_integral_le_of_norm_le_const (C := 100 * δ * c ^ 2) fun s hs ↦ ?_).trans_eq
     (by simp)
   have hs_mem : s ∈ Set.Icc (0 : ℝ) 1 := by grind
