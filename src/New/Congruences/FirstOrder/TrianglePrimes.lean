@@ -101,8 +101,8 @@ lemma New.Selmer.mul_prod_pow_sub_pow_dvd {ℓ : ℕ} [ThePrime ℓ] {t y h : �
 
 /-- A family of vectors, none of which lies in the span of the earlier ones, is linearly
 independent. -/
-lemma New.Selmer.linearIndependent_of_notMem_span_Iio {F V J : Type} [Field F] [AddCommGroup V]
-    [Module F V] [LinearOrder J] {v : J → V}
+lemma New.Selmer.linearIndependent_of_notMem_span_Iio {F V J : Type} [DivisionRing F]
+    [AddCommGroup V] [Module F V] [LinearOrder J] {v : J → V}
     (hv : ∀ j : J, v j ∉ Submodule.span F (v '' Set.Iio j)) : LinearIndependent F v := by
   refine linearIndependent_iff_finset_linearIndependent.2 fun s ↦ (?_ : LinearIndepOn F v s)
   induction s using Finset.induction_on_max with
