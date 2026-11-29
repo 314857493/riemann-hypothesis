@@ -191,6 +191,34 @@ private lemma New.exists_analyticAt_mul_double_eq {V : Type*} [NormedAddCommGrou
         (.of_forall fun y ↦ congrArg (σ * Φ (x + x)) (h_id y))
 
 /-- Let `W` be entire on `V × V` without zero, and let `y ↦ W (2x, 2y) / W (x, y) ^ 4` be periodic
+for the lattice `L`. Then for each `x` this ratio is a constant `C`, that is
+`W (2x, 2z) = C * W (x, z) ^ 4` for all `z`. -/
+private lemma New.exists_double_eq_mul_pow_of_periodic {V : Type} [FinComplexSpace V]
+    {L : Submodule ℤ V} [IsFullRankLattice L] {W : V × V → ℂ} (W_ne : ∀ u : V × V, W u ≠ 0)
+    (W_an : ∀ u : V × V, AnalyticAt ℂ W u)
+    (h_per : ∀ x y : V, ∀ l ∈ L,
+      W (x + x, y + l + (y + l)) / W (x, y + l) ^ 4 = W (x + x, y + y) / W (x, y) ^ 4)
+    (x : V) : ∃ C : ℂ, ∀ z : V, W (x + x, z + z) = C * W (x, z) ^ 4 := by
+  -- `R` is a theta function for `B = 0` and `χ = 1` without zero, hence constant.
+  let R (z : V) : ℂ := W (x + x, z + z) / W (x, z) ^ 4
+  have W_diff : Differentiable ℂ W := fun u ↦ (W_an u).differentiableAt
+  have R_diff : Differentiable ℂ R := by
+    have hR_eq : R = fun w : V ↦ W (x + x, w + w) * (W (x, w) ^ 4)⁻¹ :=
+      funext fun _ ↦ div_eq_mul_inv _ _
+    rw [hR_eq]
+    exact fun z ↦
+      (W_diff.differentiableAt.comp z ((differentiableAt_const (x + x)).prodMk
+        (differentiableAt_id.add differentiableAt_id))).fun_mul
+        (((W_diff.differentiableAt.comp z ((differentiableAt_const x).prodMk
+          differentiableAt_id)).fun_pow 4).fun_inv (pow_ne_zero 4 (W_ne (x, z))))
+  have R_mem : R ∈ RealComplexForm.thetaSpace (L := L) 1 0 :=
+    ⟨R_diff, fun l hl z ↦ by simpa using h_per x z l hl⟩
+  have h_data : IsAppellHumbert (L := L) 0 1 := by simp [isAppellHumbert_iff]
+  obtain ⟨-, -, R_eq⟩ := h_data.eq_exp_of_ne_zero R_mem
+    (fun z ↦ div_ne_zero (W_ne _) (pow_ne_zero 4 (W_ne _)))
+  exact ⟨R 0, fun z ↦ (div_eq_iff (pow_ne_zero 4 (W_ne _))).1 (by simpa using R_eq z)⟩
+
+/-- Let `W` be entire on `V × V` without zero, and let `y ↦ W (2x, 2y) / W (x, y) ^ 4` be periodic
 for the lattice `L`. Then the logarithmic derivative of `W` in the second variable is linear. -/
 private lemma New.exists_linear_logDeriv_of_periodic {V : Type} [FinComplexSpace V]
     {L : Submodule ℤ V} [IsFullRankLattice L] {W : V × V → ℂ} (W_ne : ∀ u : V × V, W u ≠ 0)
@@ -205,25 +233,7 @@ private lemma New.exists_linear_logDeriv_of_periodic {V : Type} [FinComplexSpace
     exact (W_an _).differentiableAt.hasFDerivAt.comp y (hasFDerivAt_prodMk_right x y)
   have P_double : ∀ u : V × V, P (u + u) = P u + P u := by
     rintro ⟨x, y⟩
-    -- `R` is a theta function for `B = 0` and `χ = 1` without zero, hence constant.
-    let R (z : V) : ℂ := W (x + x, z + z) / W (x, z) ^ 4
-    have W_diff : Differentiable ℂ W := fun u ↦ (W_an u).differentiableAt
-    have R_diff : Differentiable ℂ R := by
-      have hR_eq : R = fun w : V ↦ W (x + x, w + w) * (W (x, w) ^ 4)⁻¹ :=
-        funext fun _ ↦ div_eq_mul_inv _ _
-      rw [hR_eq]
-      exact fun z ↦
-        (W_diff.differentiableAt.comp z ((differentiableAt_const (x + x)).prodMk
-          (differentiableAt_id.add differentiableAt_id))).fun_mul
-          (((W_diff.differentiableAt.comp z ((differentiableAt_const x).prodMk
-            differentiableAt_id)).fun_pow 4).fun_inv (pow_ne_zero 4 (W_ne (x, z))))
-    have R_mem : R ∈ RealComplexForm.thetaSpace (L := L) 1 0 :=
-      ⟨R_diff, fun l hl z ↦ by simpa using h_per x z l hl⟩
-    have h_data : IsAppellHumbert (L := L) 0 1 := by simp [isAppellHumbert_iff]
-    obtain ⟨-, -, R_eq⟩ := h_data.eq_exp_of_ne_zero R_mem
-      (fun z ↦ div_ne_zero (W_ne _) (pow_ne_zero 4 (W_ne _)))
-    have h_const (z : V) : W (x + x, z + z) = R 0 * W (x, z) ^ 4 :=
-      (div_eq_iff (pow_ne_zero 4 (W_ne _))).1 (by simpa using R_eq z)
+    obtain ⟨C, h_const⟩ := exists_double_eq_mul_pow_of_periodic W_ne W_an h_per x
     -- Differentiate both sides of `h_const` at `y`.
     have h_left : HasFDerivAt (fun z : V ↦ W (x + x, z + z))
         ((2 * W (x + x, y + y)) • P (x + x, y + y)) y := by
@@ -237,7 +247,7 @@ private lemma New.exists_linear_logDeriv_of_periodic {V : Type} [FinComplexSpace
     have h_right : HasFDerivAt (fun z : V ↦ W (x + x, z + z))
         ((2 * W (x + x, y + y)) • (P (x, y) + P (x, y))) y := by
       simp only [h_const]
-      refine (((hP x y).pow 4).const_mul (R 0)).congr_fderiv ?_
+      refine (((hP x y).pow 4).const_mul C).congr_fderiv ?_
       ext v
       simp only [smul_apply, add_apply, smul_eq_mul]
       ring
