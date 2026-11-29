@@ -54,13 +54,13 @@ lemma exists_primitive_residue_addChar [CommRing F] {O : Subring F} {π : O →+
     change ψ (g * x.val) = 1
     simpa using (hψ (g * x)).mpr ((hπ_ker x).mp hx) 1 O.one_mem
   let e := QuotientAddGroup.quotientKerEquivOfSurjective π.toAddMonoidHom hπ_surj
-  let φ' := AddChar.toAddMonoidHomEquiv.symm
+  let φ := AddChar.toAddMonoidHomEquiv.symm
     ((QuotientAddGroup.lift _ χ.toAddMonoidHom hχ).comp e.symm.toAddMonoidHom)
-  have hφ (x : O) : φ' (π x) = ψ (g * x) := by
+  have hφ (x : O) : φ (π x) = ψ (g * x) := by
     have hx : e (x : O ⧸ π.toAddMonoidHom.ker) = π x := rfl
-    simp [φ', ← hx, χ]
+    simp [φ, ← hx, χ]
   -- Primitivity: if `φ (π x * ·)` is trivial then `ψ (g * x * ·)` is trivial on `O`, so `π x = 0`.
-  refine ⟨φ', fun r hr_ne h_triv ↦ ?_, hφ⟩
+  refine ⟨φ, fun r hr_ne h_triv ↦ ?_, hφ⟩
   obtain ⟨x, rfl⟩ := hπ_surj r
   have h_triv_O : ∀ s ∈ O, ψ (g * x * s) = 1 := fun s hs ↦ by
     simpa [← map_mul, hφ, mul_assoc] using DFunLike.congr_fun h_triv (π ⟨s, hs⟩)
