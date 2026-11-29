@@ -52,6 +52,8 @@ def Shape.besselGraph : Subgroup (𝔰.G₁ × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ
     -- For `s = h u` and `t = h' u'`, the unipotent part of `s t⁻¹` is `h' u u'⁻¹ h'⁻¹`.
     simpa [mul_assoc] using (𝔰.embedH_conj_mem_besselU_iff t.2 _).2 (mul_mem hs (inv_mem ht))
 
+/-- A pair `s = (g, h)` lies in `R = besselGraph` if and only if `(embedH h)⁻¹ g` lies in the
+unipotent group `besselU`. -/
 lemma Shape.mem_besselGraph {𝔰 : Shape} {s : 𝔰.G₁ × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)} :
     s ∈ 𝔰.besselGraph ↔ (embedH s.2)⁻¹ * s.1 ∈ besselU := Iff.rfl
 
@@ -62,9 +64,11 @@ lemma Shape.mem_besselGraph_iff_mul_inv_mem {𝔰 : Shape} {s : 𝔰.G₁ × U (
     s ∈ 𝔰.besselGraph ↔ s.1 * (embedH s.2)⁻¹ ∈ besselU := by
   rw [Shape.mem_besselGraph, ← 𝔰.embedH_conj_mem_besselU_iff s.2, mul_inv_cancel_left]
 
+/-- The group `R = besselGraph` is a closed subset of `G₁ × U(κ)`. -/
 instance : IsClosed (SetLike.coe 𝔰.besselGraph) :=
   (isClosed_of_entries_eq_one mem_besselU).preimage (by fun_prop)
 
+/-- The group `R = besselGraph` is second countable. -/
 instance : SecondCountableTopology 𝔰.besselGraph :=
   TopologicalSpace.Subtype.secondCountableTopology (SetLike.coe 𝔰.besselGraph)
 
@@ -81,6 +85,7 @@ def Shape.besselGraphChart :
 def Shape.besselGraphMeasure : Measure 𝔰.besselGraph :=
   (𝔰.besselHaar.prod volume).map 𝔰.besselGraphChart
 
+/-- The measure `du dh` on `R` (`besselGraphMeasure`) is positive on nonempty open sets. -/
 instance : 𝔰.besselGraphMeasure.IsOpenPosMeasure :=
   𝔰.besselGraphChart.continuous.isOpenPosMeasure_map 𝔰.besselGraphChart.surjective
 
@@ -131,6 +136,7 @@ instance Shape.besselGraphMeasure_isMulLeftInvariant :
     (Measure.measurePreserving_swap.comp (h_skew.comp Measure.measurePreserving_swap)) h_semiconj
     (by fun_prop)).map_eq
 
+/-- The measure `du dh` on `R` (`besselGraphMeasure`) is a Haar measure. -/
 instance : 𝔰.besselGraphMeasure.IsHaarMeasure where
 
 namespace DiscreteSeries
