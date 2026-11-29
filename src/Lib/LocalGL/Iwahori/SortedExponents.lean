@@ -494,10 +494,11 @@ private lemma exists_mul_powers_eq_of_strictMono {s : Fin N → Fˣ}
   obtain ⟨k, hk⟩ := (eventually_pow_mul_mem_dominantTorus hs t).exists
   exact ⟨(⟨s ^ k * t, hk⟩, ⟨⟨s, hs.monotone⟩ ^ k, k, rfl⟩), mul_comm t (s ^ k)⟩
 
+local notation "U" => iwahoriHeckeHom ρ
+
 /-- The Hecke operators of the dominant torus commute because the torus is commutative. -/
-private lemma iwahoriHeckeHom_commute (s t : dominantTorus) :
-    Function.Commute (iwahoriHeckeHom ρ s) (iwahoriHeckeHom ρ t) :=
-  LinearMap.congr_fun ((Commute.all s t).map (iwahoriHeckeHom ρ)).eq
+private lemma iwahoriHeckeHom_commute (s t : dominantTorus) : Function.Commute (U s) (U t) :=
+  LinearMap.congr_fun ((Commute.all s t).map U).eq
 
 /-- An eigenvector gives an exponent. Let `ρ` be a smooth representation of `GL_N(F)` with a
 positive definite invariant form `B` (`hB`), and suppose the I₁-invariants (`New.proIwahori`) in the
@@ -518,24 +519,25 @@ lemma IsIwahoriEigen.exists_isExponent {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ
   have hB_pos : ∀ z : ρ, z ≠ 0 → 0 < B z z := hB.pos
   let W : Submodule ℂ ρ := levelSpace ρ.ρ proIwahori
   let S : Submodule ℂ (Dual ℂ W) := ((cyclicSpan ρ.ρ x).submoduleOf W).map (B.domRestrict₁₂ W W)
-  have h_stable (t : dominantTorus) : ∀ φ ∈ S, (iwahoriHeckeHom ρ t).dualMap φ ∈ S := by
+  have h_stable (t : dominantTorus) : ∀ φ ∈ S, (U t).dualMap φ ∈ S := by
     rintro _ ⟨w, hw, rfl⟩
     refine ⟨⟨_, compactMean_mem_levelSpace _⟩, compactMean_mem_cyclicSpan (diagGL t)⁻¹ hw, ?_⟩
     ext
-    simp [hB.adjoint_eq_inv, hB.compactMean_adjoint, ← hB.compactMean_adjoint w, iwahoriHeckeHom,
-      LinearMap.domRestrict₁₂_apply]
+    simp [hB.adjoint_eq_inv, hB.compactMean_adjoint, ← hB.compactMean_adjoint w,
+      iwahoriHeckeHom, LinearMap.domRestrict₁₂_apply]
   let ev : Dual ℂ W →ₗ[ℂ] ℂ := .applyₗ ⟨y, hy_fix⟩
   have ev_ne : ¬S ≤ ev.ker := fun h ↦ (hB_pos y hy₀).ne' (h ⟨⟨y, hy_fix⟩, hy, rfl⟩)
-  have ev_eig (t : dominantTorus) (φ : Dual ℂ W) :
-      ev ((iwahoriHeckeHom ρ t).dualMap φ) = ξ t * ev φ := by
-    have h_U : iwahoriHeckeHom ρ t ⟨y, hy_fix⟩ = (ξ t : ℂ) • ⟨y, hy_fix⟩ :=
+  have ev_eig (t : dominantTorus) (φ : Dual ℂ W) : ev ((U t).dualMap φ) = ξ t * ev φ := by
+    have h_U : U t ⟨y, hy_fix⟩ = (ξ t : ℂ) • ⟨y, hy_fix⟩ :=
       Subtype.ext (hy_eig _ t.prop)
-    change φ (iwahoriHeckeHom ρ t ⟨y, hy_fix⟩) = ξ t * φ ⟨y, hy_fix⟩
+    change φ (U t ⟨y, hy_fix⟩) = ξ t * φ ⟨y, hy_fix⟩
     rw [h_U, map_smul, _root_.smul_eq_mul]
   -- the operators `iwahoriHeckeHom ρ t` commute, and so do their duals
+  have h_comm (s t : dominantTorus) (φ : Dual ℂ W) (_ : φ ∈ S) :
+      (U s).dualMap ((U t).dualMap φ) = (U t).dualMap ((U s).dualMap φ) :=
+    LinearMap.ext fun z ↦ congrArg φ (iwahoriHeckeHom_commute (ρ := ρ) t s z)
   obtain ⟨_, ⟨w, hw, rfl⟩, hw₀, hw_eig⟩ :=
-    exists_eigenvector_of_functional _ h_stable (fun s t φ _ ↦ LinearMap.ext fun z ↦
-      congrArg φ (iwahoriHeckeHom_commute (ρ := ρ) t s z)) ev ev_ne ev_eig
+    exists_eigenvector_of_functional _ h_stable h_comm ev ev_ne ev_eig
   have hw_ne : (w : ρ) ≠ 0 := fun h ↦ by simp_all
   refine ⟨w, hw, (hB_pos w hw_ne).ne', fun t ht z ↦ ?_⟩
   simpa [← hB.compactMean_adjoint, iwahoriHeckeHom, LinearMap.domRestrict₁₂_apply] using
@@ -569,7 +571,7 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
   obtain ⟨s, hs, hs_inj⟩ := exists_iwahoriHeckeHom_injective ρ hϖ
   let C : Submodule ℂ (levelSpace ρ.ρ proIwahori) :=
     (cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori)
-  have stable (t : dominantTorus) : C ∈ (iwahoriHeckeHom ρ t).invtSubmodule :=
+  have stable (t : dominantTorus) : C ∈ (U t).invtSubmodule :=
     fun _ ↦ compactMean_mem_cyclicSpan _
   -- the fixed vectors on which each `mulSingle i ε`, `ε` a unit, acts by its value under `τ`
   have h_dom (i : Fin N) (ε : Fˣ) (h : v ε.val = 1) : mulSingle i ε ∈ dominantTorus := by
@@ -578,13 +580,12 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
     (iwahoriHeckeHom ρ ⟨mulSingle i ε, h_dom i ε h⟩).eigenspace (τ (mulSingle i ε))
   have hxE : ⟨x, hx⟩ ∈ E := by
     aesop (add simp [iwahoriHeckeHom, apply_ite]) (add simp [mulSingle_apply, diagGL_mem_intGL])
-  have stable_E (t : dominantTorus) (y : levelSpace ρ.ρ proIwahori) (hy : y ∈ E) :
-      iwahoriHeckeHom ρ t y ∈ E := by
+  have stable_E (t : dominantTorus) (y : levelSpace ρ.ρ proIwahori) (hy : y ∈ E) : U t y ∈ E := by
     simp only [E, Submodule.mem_iInf, End.mem_eigenspace_iff] at hy ⊢
     intro i ε hε
     rw [iwahoriHeckeHom_commute (ρ := ρ) _ t y, hy i ε hε, map_smul]
   have hx_mem : (⟨x, hx⟩ : levelSpace ρ.ρ proIwahori) ∈ C ⊓ E := ⟨self_mem_cyclicSpan, hxE⟩
-  obtain ⟨χ, y, ⟨hy, hyE⟩, y_ne, hy_eigen⟩ := exists_eigencharacter (S := C ⊓ E) (iwahoriHeckeHom ρ)
+  obtain ⟨χ, y, ⟨hy, hyE⟩, y_ne, hy_eigen⟩ := exists_eigencharacter (S := C ⊓ E) U
     (fun t y ⟨hy_C, hy_E⟩ ↦ ⟨stable t hy_C, stable_E t y hy_E⟩)
     fun h ↦ hx_ne (congrArg Subtype.val (h hx_mem))
   -- the torus is the localisation of `dominantTorus` away from `s`, and `χ s ≠ 0`, so `χ` extends
@@ -639,11 +640,12 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
       levelSpace ρ.ρ proIwahori) ∈ C := compactMean_mem_cyclicSpan (permGL σ⁻¹) self_mem_cyclicSpan
   have l'_ne : ¬C ≤ l'.ker := fun h ↦ l_ne (exp_l.apply_compactMean.symm.trans (h h_mean_mem))
   have l'_eig (t : dominantTorus) (z : levelSpace ρ.ρ proIwahori) :
-      l' (iwahoriHeckeHom ρ t z) = torusChar (θ ∘ σ) t * l' z := by
+      l' (U t z) = torusChar (θ ∘ σ) t * l' z := by
     simpa [l', iwahoriHeckeHom, exp_l.apply_compactMean] using exp_l t.prop z
+  have h_comm (s t : dominantTorus) : ∀ z ∈ C, U s (U t z) = U t (U s z) :=
+    fun z _ ↦ iwahoriHeckeHom_commute (ρ := ρ) s t z
   obtain ⟨y', hy', y'_ne, hy'_eigen⟩ :=
-    exists_eigenvector_of_functional (iwahoriHeckeHom ρ) stable (fun s t z _ ↦
-      iwahoriHeckeHom_commute (ρ := ρ) s t z) l' l'_ne l'_eig
+    exists_eigenvector_of_functional U stable h_comm l' l'_ne l'_eig
   exact ⟨θ, ⟨_, hl, hwx⟩, hθτ, σ, anti, y', hy', by simpa, y'.prop,
     fun t ht ↦ congrArg Subtype.val (hy'_eigen ⟨t, ht⟩)⟩
 
