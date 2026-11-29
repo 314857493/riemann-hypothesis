@@ -74,20 +74,14 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n �
 lemma charpoly_atPlace_conj_ratEmbed (w : FinPlace E) (γ : U V.J) (x : G E s) :
     ((x⁻¹ * V.ratEmbed γ * x).2.atPlace w).val.charpoly
       = (γ : Matrix n n E).charpoly.map (algebraMap E (LocField w)) := by
-  set y : Gf E n := (x⁻¹ * V.ratEmbed γ * x).2
-  -- Over the finite adeles, `y` is conjugate to the image of `γ`.
-  set z : GL n (𝔸f E) := V.xFin * x.2
-  have h_conj : (y : GL n (𝔸f E)) =
-      z⁻¹ * GeneralLinearGroup.map (algebraMap E (𝔸f E)) γ.val * z := by
-    change (x.2 : GL n (𝔸f E))⁻¹ * V.embFin γ * x.2 = _
-    simp [z, coe_embFin, mul_assoc]
-  calc _ = (y : Matrix n n (𝔸f E)).charpoly.map (evalAt w) := charpoly_map _ _
-    _ = ((γ : Matrix n n E).map (algebraMap E (𝔸f E))).charpoly.map (evalAt w) := by
-      rw [h_conj, Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj']
-      rfl
-    _ = (γ : Matrix n n E).charpoly.map (algebraMap E (LocField w)) := by
-      rw [charpoly_map, Polynomial.map_map]
-      rfl
+  -- Characteristic polynomials commute with evaluation and are invariant under both conjugations.
+  let y : GL n (𝔸f E) := (x.2 : GL n (𝔸f E))⁻¹ * V.embFin γ * x.2
+  change (y.val.map (evalAt w)).charpoly = _
+  rw [charpoly_map]
+  simp only [y, V.coe_embFin, Units.val_mul, coe_units_inv, charpoly_units_conj']
+  change ((γ : Matrix n n E).map (algebraMap E (𝔸f E))).charpoly.map (evalAt w) = _
+  rw [charpoly_map, Polynomial.map_map]
+  rfl
 
 /-- For a set `S` of polynomials, the sum of `V.polyTerm k φ S γ x` over the rational points `γ`,
 that is, of the values of `k ⊗ φ` at `x⁻¹ γ x` for the `γ` with characteristic polynomial in `S`,
