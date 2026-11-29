@@ -204,15 +204,4 @@ theorem eventually_abs_primeRemainder_exp_le_inv_pow (hd : d ≠ 2) (h_cop : q.C
     (fun _ _ hu huv _ ↦ abs_primeRemainder_exp_sub_le hu huv)
     h_transform eventually_norm_logDerivMean_div_le B
 
-/-- **Prime number theorem** in the class `1` mod `q`, with weights `λ(n) = Λ(n) (1 - (n/d))`. Let
-`d` be an odd prime and `q` prime to `d`. For every natural number `B` the remainder
-`primeRemainder d q`, that is `R_q(y) = ∑_{n ≤ y, n ≡ 1} λ(n) (1/n - 1/y) - log y / φ(q) - c_q`,
-satisfies `|R_q(y)| ≤ (log y) ^ (-B)` for all large `y`, by a Tauberian theorem applied to the
-Laplace transform of `v ↦ R_q(e ^ v)`; it also follows from the Siegel–Walfisz theorem. -/
-theorem eventually_abs_primeRemainder_le (hd : d ≠ 2) (h_cop : q.Coprime d) (B : ℕ) :
-    ∀ᶠ y : ℝ in atTop, |primeRemainder d q y| ≤ 1 / y.log ^ B := by
-  have h_bound := eventually_abs_primeRemainder_exp_le_inv_pow hd h_cop B
-  filter_upwards [tendsto_log_atTop.eventually h_bound, eventually_gt_atTop 0] with y hy hy_pos
-  rwa [Real.exp_log hy_pos] at hy
-
 end New
