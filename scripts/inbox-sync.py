@@ -39,9 +39,10 @@ since it is then in the inbox: it stays off until the next verdict. (On a branch
 entering review again changes nothing.) Being a draft or a batch, or carrying `approved`, `deferred`
 or a label that keeps a pull request out of the inbox, takes it off while that lasts, and it comes
 back when one of those labels comes off, except `awaiting-author`, whose coming off is the pull
-request entering review again. Only the latest 50 reviews are read, and when no verdict is among
-them the label is left as it is, unless the pull request entered review again after the label last
-changed, so that reviews by anyone cannot push a verdict out and change it. Closing takes it off. A push
+request entering review again. Only the latest 50 reviews are read. When all 50 give no verdict, or
+there is no verdict and no hand change, the label is left as it is, unless the pull request entered
+review again after the label last changed, so that reviews by anyone cannot push a verdict out and
+change it. Closing takes it off. A push
 does not: the question usually stands until a reviewer looks again. Nor does a comment, since what it
 decides cannot be read from it, so a maintainer who answers the question in a comment takes the
 label off by hand. A person who puts the label on or takes it off by hand is followed until the next
@@ -128,6 +129,7 @@ ROLES = ("admin", "maintain", "write", "triage")
 GRACE = datetime.timedelta(minutes=10)
 
 # The latest 50 comments and reviews and 100 timeline events are enough for any pull request here.
+REVIEWS = 50
 ACTOR = "{ __typename login }"
 FIELDS = f"""
   number state isDraft baseRefName headRefName createdAt
@@ -135,7 +137,7 @@ FIELDS = f"""
   author {{ login }}
   labels(first: 100) {{ nodes {{ name }} }}
   comments(last: 50) {{ nodes {{ createdAt author {ACTOR} }} }}
-  reviews(last: 50) {{ nodes {{ state submittedAt body author {ACTOR} }} }}
+  reviews(last: {REVIEWS}) {{ nodes {{ state submittedAt body author {ACTOR} }} }}
   timelineItems(last: 100, itemTypes: [LABELED_EVENT, UNLABELED_EVENT, READY_FOR_REVIEW_EVENT,
                                        REOPENED_EVENT]) {{
     nodes {{
@@ -306,6 +308,8 @@ def pull(node, repo):
         "entered": entered, "responses": responses,
         "added": added, "added_by": added_by, "removed": removed, "removed_by": removed_by,
         "verdicts": verdicts, "marked": marked, "changed": changed,
+        # Whether as many reviews were read as the query asks for, so that older ones may be missing.
+        "full": len(node["reviews"]["nodes"]) >= REVIEWS,
     }
 
 
@@ -383,14 +387,15 @@ def need(gh, pr):
     # run, and almost every verdict here is by the same few people.
     found = next((each for each in reversed(pr["verdicts"]) if gh.can_triage(each["login"])), None)
     marked = pr["marked"]
-    if found is None:
+    if found is None and (marked is None or pr["full"]):
         # Only the latest 50 reviews are read, and anyone can post reviews, so the verdict the
         # label was last put on or taken off for may be one of those no longer read. The label
         # stays as it is then, so that fifty reviews by someone else cannot change it, unless the
         # pull request entered review again after its last change. A hand change is itself the
-        # label's last change.
+        # label's last change. Without a verdict, a hand change that fewer reviews leave in view
+        # is followed below.
         changed = pr["changed"]
-        if off and pr["inbox"] and (changed is None or pr["entered"] > changed):
+        if off and pr["inbox"] and changed is not None and pr["entered"] > changed:
             return "remove", "it entered review again, so it is in the inbox"
         return None, "no review read gives a verdict"
     # Whichever came last decides, a hand change winning a tie with a verdict and both winning one
@@ -479,6 +484,7 @@ def sync(gh, number=None, log=None):
                 why = f"there is no `{NEED}` label in {gh.repo}. Was it renamed?"
             except RuntimeError as error:
                 need_label[NEED], why = False, f"its label could not be looked up: {error}"
+                gh.failed = True
             if not need_label[NEED]:
                 gh.failed = gh.failed or not gh.dry_run
                 log.append(f"`{NEED}` is put on no pull request this run, because {why}")

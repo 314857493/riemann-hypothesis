@@ -706,7 +706,7 @@ class NeedHuman(unittest.TestCase):
         sweep(gh)
         # It still goes in the inbox: putting the label on is not a response.
         self.assertEqual(gh.writes, [("add", 1)])
-        self.assertEqual(inbox.need(gh, inbox.pull(put_on, "o/r")), (None, "no review read gives a verdict"))
+        self.assertEqual(inbox.need(gh, inbox.pull(put_on, "o/r")), (None, "maint put it on by hand"))
         later = node(1, labels=[NEED], events=[("on", NEED, 3, "maint")], reviews=[("maint", 9, READY)])
         gh = Fake([later], roles=MAINT)
         sweep(gh)
@@ -785,6 +785,37 @@ class NeedHuman(unittest.TestCase):
         self.assertEqual(gh.writes, [("remove", 1, "alpoge"), ("add", 2, "alpoge")])
         self.assertTrue(gh.failed)
         self.assertEqual(sum("is put on no pull request this run" in line for line in log), 1)
+
+    def test_a_hand_label_without_any_verdict_comes_back_after_such_a_label(self):
+        for name in ("deferred", "building"):
+            with self.subTest(label=name):
+                events = [("on", NEED, 3, "maint"), ("on", name, 20, "maint"), ("off", NEED, 21, BOT),
+                          ("off", name, 40, "maint")]
+                gh = Fake([node(1, events=events, reviews=[("maint", 10, "Thoughts below.")])], roles=MAINT)
+                inbox.sync(gh, 1)
+                self.assertIn(("add", 1, NEED), gh.writes)
+
+    def test_a_last_change_no_longer_read_keeps_the_label(self):
+        # Fifty reviews by the author, and 100 newer label events pushing the label's own out.
+        reviews = [("alice", 10 + i, "More.") for i in range(50)]
+        events = [("on" if i % 2 else "off", "documentation", 100 + i, BOT) for i in range(100)]
+        found = node(1, labels=[NEED], reviews=reviews, events=[("ready", 5)] + events)
+        found["timelineItems"]["nodes"] = found["timelineItems"]["nodes"][-100:]
+        gh = Fake([found], roles=MAINT)
+        self.assertEqual(inbox.need(gh, inbox.pull(found, "o/r")), (None, "no review read gives a verdict"))
+
+    def test_a_failed_label_lookup_fails_a_dry_run_too(self):
+        gh = Fake([asked(1)], roles=MAINT, dry_run=True)
+        real = gh.call
+
+        def call(method, path, payload=None):
+            if method == "GET" and path == "labels/need%20human":
+                return 502, None
+            return real(method, path, payload)
+        gh.call = call
+        with contextlib.redirect_stdout(io.StringIO()):
+            inbox.sync(gh, 1)
+        self.assertTrue(gh.failed)
 
     def test_on_a_branch_with_no_inbox_entering_review_keeps_it(self):
         gh = Fake([asked(1, base="feature", labels=[NEED], events=[("on", NEED, 6, BOT), ("ready", 40)])],
