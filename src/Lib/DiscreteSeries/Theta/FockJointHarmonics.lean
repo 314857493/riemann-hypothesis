@@ -289,7 +289,7 @@ private theorem DiscreteSeries.inner_polarization_eq {P : MvPolynomial ι ℂ} (
   refine sum_congr rfl fun d hd ↦ (inner_sum ..).trans (sum_congr rfl fun c hc ↦ ?_)
   have hcd : T.varEquiv (a, c) ≠ T.varEquiv (b, d) := by
     grind [T.varEquiv.injective.eq_iff, neg_units_ne_self]
-  rw [inner_X_mul.1, pderiv_mul, pderiv_X_of_ne hcd, zero_mul, zero_add, inner_X_mul.2,
+  rw [inner_X_mul.1, pderiv_X_mul_of_ne hcd, inner_X_mul.2,
     pderiv_comm (T.varEquiv (b, d))]
 
 /-- If `l` is injective and the compact raising operators of the rows for `l` kill `P`, then
