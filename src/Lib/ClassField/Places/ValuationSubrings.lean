@@ -2,6 +2,7 @@ module
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.RingTheory.Invariant.Profinite
@@ -230,16 +231,13 @@ end IsPlaceOver
 /-- The chosen place `placeOver v` of `New.Ω`, the algebraic closure of `ℚ`, lies over `v`. -/
 lemma FinPlace.isPlaceOver_placeOver [NumberField K] [Algebra K New.Ω] (v : FinPlace K) :
     IsPlaceOver (placeOver v) v := by
-  -- It is enough to find one valuation subring over `v`; take one dominating the local ring of `v`.
-  suffices h_ex : ∃ A : ClosurePlace, IsPlaceOver A v from
-    isPlaceOver_placeOver_of_exists v h_ex
-  obtain ⟨B, hB, h_loc⟩ :=
-    exists_factor_valuationRing (algebraMap (v.valuationSubringAtPrime K) New.Ω)
-  refine ⟨B, .of_le_centerPrime fun x hx hx_unit ↦ ?_⟩
-  -- `x ∈ v` is a nonunit of the local ring, and a local map keeps it a nonunit in `B`.
-  have hx_max : algebraMap (𝓞 K) (v.valuationSubringAtPrime K) x ∈ maximalIdeal _ :=
-    (over_def (maximalIdeal _) v.asIdeal).le hx
-  exact hx_max (h_loc.map_nonunit _ hx_unit)
+  obtain ⟨A, hA⟩ := (v.valuationSubringAtPrime K).exists_comap_eq (algebraMap K New.Ω)
+  refine isPlaceOver_placeOver_of_exists v ⟨A, fun x ↦ ?_⟩
+  -- Pulling back the nonunits of the extension gives the maximal ideal of the local ring at `v`.
+  rw [← ValuationSubring.mem_nonunits_iff, ← ValuationSubring.mem_nonunits_comap, hA,
+    over_def (maximalIdeal (v.valuationSubringAtPrime K)) v.asIdeal]
+  exact ValuationSubring.coe_mem_nonunits_iff
+    (a := algebraMap (𝓞 K) (v.valuationSubringAtPrime K) x)
 
 /-- The place of `ℚ` at a prime number `p`: the prime ideal `(p)` of `𝓞 ℚ`. -/
 def ratPlace {p : ℕ} (hp : p.Prime) : FinPlace ℚ :=
