@@ -108,7 +108,7 @@ noncomputable instance : PadicField ℂ_[p] p where
 
 noncomputable instance : PadicField (PadicAlgCl p) p where
 
-/-- The p-adic norm of the characteristic prime `p` in `F` equals `p⁻¹`. -/
+/-- The prime `p`, viewed in a `p`-adic field `F`, has norm `p⁻¹`. -/
 lemma norm_p_eq_inv : ‖(p : F)‖ = (↑p)⁻¹ := by
   simpa using norm_algebraMap' F (p : ℚ_[p])
 
