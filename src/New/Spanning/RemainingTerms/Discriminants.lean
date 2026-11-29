@@ -90,14 +90,9 @@ omit [Fintype m] in
 an `m × n` matrix `B` over `A` is the range of an `R`-linear map from `R ^ n` to `A ^ m`. -/
 lemma exists_range_eq_colLattice (B : Matrix m n A) :
     ∃ f : (n → R) →ₗ[R] (m → A), LinearMap.range f = colLattice R B := by
-  let coeVec : (n → R) →ₗ[R] (n → A) := (Algebra.linearMap R A).compLeft n
-  have h_range : LinearMap.range coeVec = intVectors R n := by
-    ext v
-    refine ⟨?_, fun hv ↦ ⟨fun i ↦ ⟨v i, hv i⟩, rfl⟩⟩
-    rintro ⟨w, rfl⟩ i
-    exact (w i).property
-  refine ⟨B.mulVecLin.restrictScalars R ∘ₗ coeVec, ?_⟩
-  rw [LinearMap.range_comp, h_range, colLattice]
+  classical
+  rw [colLattice_eq_span]
+  exact ⟨Fintype.linearCombination R B.col, Fintype.range_linearCombination R B.col⟩
 
 end Columns
 
