@@ -228,7 +228,7 @@ lemma isValuationPair_Ô : IsValuationPair (Ô E) := by
   -- so at each place it has the larger of the two valuations.
   intro a b
   let S : Set (FinPlace E) := {w | v (a w) ≤ v (b w)}
-  have h_idem : idem S * idem S = idem S := DFunLike.ext _ _ fun w ↦ by simp [idem_apply]
+  have h_idem : idem S * idem S = idem S := idem_mul_self S
   have h_le (w : FinPlace E) :
       v (a w) ≤ v ((a - idem S * (a - b)) w) ∧ v (b w) ≤ v ((a - idem S * (a - b)) w) := by
     by_cases hw : v (a w) ≤ v (b w) <;> simp [S, hw, le_of_not_ge]

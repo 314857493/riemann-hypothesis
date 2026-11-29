@@ -600,7 +600,7 @@ lemma IsAdapted.omega_schrodingerOp_of_isMixedLaw
           D.finFrameVector g t (x + a) (y + w) (b' + b) := by
       simp [finFrameVector, ← Sum.elim_add_add, ← mulVec_add]
     have h_idem : idem S * idem S.conjClosure = idem S := by
-      grind [idem_mul_self, idem_conjClosure_eq_add_star, idem_mul_star]
+      rw [idem_mul_idem, Set.inter_eq_left.2 Set.subset_union_left]
     -- By `finFrameVector_mem_integralBox` the two integrands have the same support.
     simp [schrodingerAct, h_add, h.finFrameVector_mem_integralBox, ite_and, mul_add,
       ← mul_assoc, idem_mul_self, ← AddChar.map_add_eq_mul]
