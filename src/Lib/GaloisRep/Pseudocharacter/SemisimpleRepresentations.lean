@@ -604,6 +604,46 @@ private lemma exists_conj_continuous_norm_le_one {ℓ : ℕ} [Fact ℓ.Prime] {G
     fun_prop
   refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, hs_cont⟩
 
+/-- For a finite family of continuous functions `f : ι → X → PadicAlgCl ℓ` on a nonempty compact
+Baire space `X` whose values have norm at most `1`, there is a coefficient ring `O₀ : CoeffRing ℓ`
+such that `{x : X | ∀ p, f p x ∈ O₀.val}` has nonempty interior. -/
+private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [TopologicalSpace X]
+    [Nonempty X] [CompactSpace X] [BaireSpace X] [Fintype ι] (f : ι → X → PadicAlgCl ℓ)
+    (hf_norm : ∀ (x : X) (p : ι), ‖f p x‖ ≤ 1) (hf_cont : ∀ p : ι, Continuous (f p)) :
+    ∃ O₀ : CoeffRing ℓ, (interior {x : X | ∀ p : ι, f p x ∈ O₀.val}).Nonempty := by
+  -- The values of each `f p` lie in the closure of a countable set `D p`, hence in the field that
+  -- `D p` generates, as what fixes `D p` fixes its closure; finitely many generators suffice.
+  choose D hD_count hD_dense using fun p : ι ↦ (isCompact_range (hf_cont p)).isSeparable
+  have h_gen (x : X) (p : ι) : ∃ S : Finset (PadicAlgCl ℓ),
+      ↑S ⊆ D p ∧ f p x ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) := by
+    refine exists_finset_of_mem_adjoin
+      ((InfiniteGalois.fixedField_fixingSubgroup _).le fun σ ↦ ?_)
+    -- `σ` fixes `D p`, hence its closure, which contains `f p x`.
+    exact EqOn.closure (fun y hy ↦ σ.prop ⟨y, subset_adjoin ℚ_[ℓ] _ hy⟩) (by fun_prop) continuous_id
+      (hD_dense p ⟨x, rfl⟩)
+  have h_coeff (S : Finset (PadicAlgCl ℓ)) : ∃ R : CoeffRing ℓ,
+      ∀ y ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)), ‖y‖ ≤ 1 → y ∈ R.val :=
+    CoeffRing.exists_mem_of_mem_adjoin S
+  choose R hR using h_coeff
+  -- Baire: `X` is the union of countably many closed sets `Z m`, one for each choice `m` of finite
+  -- subsets of the `D p`.
+  let I (p : ι) : Set (Finset (PadicAlgCl ℓ)) := {S : Finset (PadicAlgCl ℓ) | ↑S ⊆ D p}
+  have h_count (p : ι) : Countable (I p) := by
+    simpa using (countable_ofPred_finite_subset (hD_count p)).preimage Finset.coe_injective
+  let Z (m : ∀ p, I p) : Set X := ⋂ p : ι, {x | f p x ∈ (R (m p)).val}
+  have hZ_closed (m : ∀ p, I p) : IsClosed (Z m) := isClosed_iInter fun p ↦
+    -- `R (m p)` is compact, hence closed; `Z m` is an intersection of preimages of it.
+    .preimage (hf_cont p) <| by
+      simpa using (isCompact_range (X := R (m p)) continuous_subtypeVal).isClosed
+  have hZ_cover : ⋃ m, Z m = univ := by
+    refine eq_univ_of_forall fun x ↦ ?_
+    choose m hm hx using h_gen x
+    exact mem_iUnion.mpr ⟨fun p ↦ ⟨m p, hm p⟩, mem_iInter.mpr fun p ↦ hR _ _ (hx p) (hf_norm x p)⟩
+  obtain ⟨m, hm⟩ := nonempty_interior_of_iUnion_of_closed hZ_closed hZ_cover
+  obtain ⟨O₀, hO₀⟩ : ∃ O₀ : CoeffRing ℓ, ∀ p : ι, R (m p) ≤ O₀ :=
+    (eventually_all.mpr fun p ↦ mem_atTop (R (m p))).exists
+  exact ⟨O₀, hm.mono (interior_mono fun x hx p ↦ hO₀ p (mem_iInter.mp hx p))⟩
+
 /-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
 every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
 there is a representation `u` with entries in `O` that is a lattice in `r`
@@ -612,48 +652,25 @@ lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] 
     (hr : Continuous r) :
     ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
   -- Auerbach's lemma conjugates `r` to `s` with entries of norm at most 1. By Baire's theorem the
-  -- entries lie in fixed rings `O _` on a nonempty open set; finitely many translates cover `G`.
+  -- entries lie in a fixed ring `O₀` on a nonempty open set; finitely many translates cover `G`.
   obtain ⟨s, P, h_conj_s, hs_norm, hs_cont⟩ := exists_conj_continuous_norm_le_one r hr
-  -- The values of an entry lie in the closure of a countable set `D p`, hence in the field that
-  -- `D p` generates, as what fixes `D p` fixes its closure; finitely many generators suffice.
-  choose D hD_count hD_dense using fun p : n × n ↦ (isCompact_range (hs_cont p)).isSeparable
-  have h_gen (g : G) (p : n × n) : ∃ S : Finset (PadicAlgCl ℓ),
-      ↑S ⊆ D p ∧ s g p.fst p.snd ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) := by
-    refine exists_finset_of_mem_adjoin
-      ((InfiniteGalois.fixedField_fixingSubgroup _).le fun σ ↦ ?_)
-    -- `σ` fixes `D p`, hence its closure, which contains `s g p.fst p.snd`
-    exact EqOn.closure (fun x hx ↦ σ.prop ⟨x, subset_adjoin ℚ_[ℓ] _ hx⟩) (by fun_prop) continuous_id
-      (hD_dense p ⟨g, rfl⟩)
-  have h_coeff (S : Finset (PadicAlgCl ℓ)) : ∃ O : CoeffRing ℓ,
-      ∀ x ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)), ‖x‖ ≤ 1 → x ∈ O.val :=
-    CoeffRing.exists_mem_of_mem_adjoin S
-  choose O hO using h_coeff
-  -- Baire: `G` is the union of countably many closed sets `Z m`, one for each choice `m` of finite
-  -- subsets of the `D p`.
-  let I (p : n × n) : Set (Finset (PadicAlgCl ℓ)) := {S : Finset (PadicAlgCl ℓ) | ↑S ⊆ D p}
-  have h_count (p : n × n) : Countable (I p) := by
-    simpa using (countable_ofPred_finite_subset (hD_count p)).preimage Finset.coe_injective
-  let Z (m : ∀ p, I p) : Set G := ⋂ p : n × n, {g | s g p.fst p.snd ∈ (O (m p)).val}
-  have hZ_closed (m : ∀ p, I p) : IsClosed (Z m) := isClosed_iInter fun p ↦
-    -- `O (m p)` is compact, hence closed; `Z m` is an intersection of preimages of it
-    .preimage (hs_cont p) <| by
-      simpa using (isCompact_range (X := O (m p)) continuous_subtypeVal).isClosed
-  have hZ_cover : ⋃ m, Z m = univ := by
-    refine eq_univ_of_forall fun g ↦ ?_
-    choose m hm hg using h_gen g
-    exact mem_iUnion.mpr ⟨fun p ↦ ⟨m p, hm p⟩, mem_iInter.mpr fun p ↦ hO _ _ (hg p) (hs_norm g p)⟩
-  obtain ⟨m, hm⟩ := nonempty_interior_of_iUnion_of_closed hZ_closed hZ_cover
-  obtain ⟨t, ht⟩ : ∃ t : Finset G, ∀ x, ∃ g ∈ t, g * x ∈ Z m := by
-    simpa [subset_def] using compact_covered_by_mul_left_translates isCompact_univ hm
-  -- Take `O'` above the `O (m p)` and containing the entries of `s g⁻¹`, `g ∈ t`;
+  -- Apply the Baire step to the matrix entries `(p, g) ↦ s g p.fst p.snd` on `G`.
+  obtain ⟨O₀, hO₀⟩ :=
+    exists_nonempty_interior_mem_coeffRing (fun (p : n × n) (g : G) ↦ s g p.fst p.snd)
+      hs_norm hs_cont
+  let U : Set G := {g | ∀ p : n × n, s g p.fst p.snd ∈ O₀.val}
+  have hU : (interior U).Nonempty := hO₀
+  obtain ⟨t, ht⟩ : ∃ t : Finset G, ∀ x, ∃ g ∈ t, g * x ∈ U := by
+    simpa [subset_def] using compact_covered_by_mul_left_translates isCompact_univ hU
+  -- Take `O'` above `O₀` and containing the entries of `s g⁻¹`, `g ∈ t`;
   -- then `s x = s g⁻¹ * s (g * x)` has its entries in `O'`.
-  filter_upwards [eventually_all.mpr fun p ↦ mem_atTop (O (m p)),
+  filter_upwards [mem_atTop O₀,
     t.eventually_all.mpr fun g _ ↦
       eventually_all.mpr fun p ↦ CoeffRing.eventually_mem (hs_norm g⁻¹ p)] with O' h_le h_inv
   have h_mem (x : G) (i j : n) : s x i j ∈ O'.val := by
     obtain ⟨g, hg, hgx⟩ := ht x
     simpa using O'.val.matrix.mul_mem (fun i j ↦ h_inv g hg (i, j))
-      (fun i j ↦ h_le _ (mem_iInter.mp hgx (i, j))) i j
+      (fun i j ↦ h_le (hgx (i, j))) i j
   -- The entries of `s` as a representation with values in matrices over `O'`.
   let u : G →* Matrix n n O' :=
     { toFun := fun x ↦ of fun i j ↦ ⟨s x i j, h_mem x i j⟩
