@@ -57,17 +57,19 @@ theorem exists_injective_mulChar (k : Type*) [Field k] [Finite k] :
       (toPadicInt (ringChar k)).charZero
   let R := integralClosure ℤ (WittVector (ringChar k) (AlgebraicClosure k))
   have h_int (x : AlgebraicClosure k) : teichmuller (ringChar k) x ∈ R := by
-    -- `k[x]` is finite, so its monoid algebra is integral over `ℤ`; map it to the Witt vectors.
+    -- In the finite field `k[x]`, every element satisfies `X^q - X` for `q = |k[x]|`.
+    classical
     have : Finite k[x] :=
       Module.finite_iff_finite.1 (finite_adjoin_simple_of_isIntegral (R := k) (isIntegral x))
+    let := Fintype.ofFinite k[x]
+    let : Field k[x] := Fintype.fieldOfDomain k[x]
     let x' : k[x] := ⟨x, self_mem_adjoin_singleton k x⟩
-    let toWitt : MonoidAlgebra ℤ k[x] →ₐ[ℤ] WittVector (ringChar k) (AlgebraicClosure k) :=
-      MonoidAlgebra.lift ℤ _ _ ((teichmuller (ringChar k)).domRestrict k[x])
-    have h_apply : toWitt (MonoidAlgebra.single x' 1) = teichmuller (ringChar k) x := by
-      simp [toWitt, x']
-    have h_single : _root_.IsIntegral ℤ (MonoidAlgebra.single x' (1 : ℤ)) := isIntegral _
-    rw [← h_apply]
-    exact h_single.map toWitt
+    let θ := (teichmuller (ringChar k)).domRestrict k[x]
+    change _root_.IsIntegral ℤ (θ x')
+    refine ⟨Polynomial.X ^ Fintype.card k[x] - Polynomial.X,
+      (Polynomial.monic_X_pow _).sub_of_left (by simp [Fintype.one_lt_card]), ?_⟩
+    rw [Polynomial.eval₂_sub, Polynomial.eval₂_pow, Polynomial.eval₂_X, ← θ.map_pow,
+      FiniteField.pow_card, sub_self]
   let lift : MulChar (AlgebraicClosure k) R :=
     { (teichmuller (ringChar k)).codRestrict R h_int with
       map_nonunit' := by simp [Subtype.ext_iff] }
