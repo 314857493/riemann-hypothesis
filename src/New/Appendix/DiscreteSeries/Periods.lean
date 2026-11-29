@@ -402,13 +402,13 @@ lemma norm_le_two_mul_re_add_mul {z : ℂ} {E G : ℝ} (hE : 0 ≤ E) (hG : 0 �
       (by positivity)
   linarith [mul_self_lt_mul_self h_nonneg (by linarith : 6 * E * G < ‖z‖ - 2 * z.re)]
 
-/-- **Decay and the cone.** Let `j` and `φ` satisfy `IsLaplaceDatum` with `B ≥ 1`. Let the entries of
-`l` and `k` be bounded by `L`, let `log β ≥ 1` and `card n + card m + L ≤ β`, and put
+/-- **Decay and the cone.** Let `j` and `φ` satisfy `IsLaplaceDatum` with `B ≥ 1`. Let the entries
+of `l` and `k` be bounded by `L`, let `log β ≥ 1` and `card n + card m + L ≤ β`, and put
 `N = (card n + card m)²`. Let both doubled parameters have gap `500 · (dimension)³ + h`, with
 `h ≥ 10³⁰ (N log β)³`. Write `j s = (g, g')` and `z` for the value at `s` of `laplaceIntegrand`.
 Put `G = (2 / ‖g ⊕ g'‖) ^ (9 N)` in the operator norm. Then `‖z‖ ≤ G` and
 `‖z‖ ≤ 2 re z + 6 β ^ (-50 N) G`. -/
-lemma IsLaplaceDatum.laplaceIntegrand_decay_and_cone
+lemma IsLaplaceDatum.norm_laplaceIntegrand_le_pow_and_le_two_mul_re_add_mul_pow
     (h_datum : IsLaplaceDatum l k j τ B e φ)
     (hl : l.HasLargeGap h) (hk : k.HasLargeGap h) (hB : 1 ≤ B) (hl_le : ∀ a : n, |l a| ≤ L)
     (hk_le : ∀ a : m, |k a| ≤ L) (hβ_le : card n + card m + L ≤ β) (hβ : 1 ≤ β.log)
@@ -458,7 +458,8 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_two_mul_re_add
       (2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * N) := by
   have h_log : 1 ≤ β.log := (le_log_iff_exp_le (by linarith)).2 (exp_one_lt_three.le.trans hβ)
   subst hN
-  exact h_datum.laplaceIntegrand_decay_and_cone hl hk hB hl_le hk_le hβ_le h_log hh s
+  exact h_datum.norm_laplaceIntegrand_le_pow_and_le_two_mul_re_add_mul_pow
+    hl hk hB hl_le hk_le hβ_le h_log hh s
 
 /-- Integration of the bound `‖f‖ ≤ 2 re f + c G`: if moreover `‖f‖ ≥ 1 / 4` on `A`, then
 `ν(A) / 4 ≤ 2 ‖∫ f‖ + c ∫ G`. -/
