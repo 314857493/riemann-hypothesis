@@ -191,8 +191,11 @@ lemma eventually_norm_logDerivMean_div_le : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ
       _ ≤ 10 * l ^ 25 := by linarith [one_le_pow₀ hl_one (n := 25)]
       _ ≤ l ^ 26 := by grw [hl, pow_succ' l 25]
 
-/-- The weighted prime remainder at `exp v` decays faster than any fixed inverse power of
-the logarithmic variable `v`. -/
+/-- **Prime number theorem** in the class `1` mod `q`, with weights `λ(n) = Λ(n) (1 - (n/d))`. Let
+`d` be an odd prime and `q` prime to `d`. For every natural number `B`, the remainder `R_q(exp v)`
+satisfies `|R_q(exp v)| ≤ 1 / v ^ B` for all sufficiently large `v`. The proof applies a Tauberian
+theorem to the Laplace transform of `v ↦ R_q(exp v)`. The estimate also follows from the
+Siegel–Walfisz theorem. -/
 theorem eventually_abs_primeRemainder_exp_le_inv_pow (hd : d ≠ 2) (h_cop : q.Coprime d) (B : ℕ) :
     ∀ᶠ v : ℝ in atTop, |primeRemainder d q (rexp v)| ≤ 1 / v ^ B := by
   -- Apply the Tauberian theorem to `v ↦ R_q(e^v)` and `F(s) = logDerivMean d q s / s`.
