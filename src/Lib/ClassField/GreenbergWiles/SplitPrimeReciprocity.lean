@@ -143,6 +143,12 @@ lemma card_eq_of_isShortExact (h_ses : A.IsShortExact ι π) :
 
 variable {X I V} {k : ℕ}
 
+/-- On the stabiliser of `x`, a cocycle trivialised by `f` is the coboundary of `f x`. -/
+lemma snd_eq_coboundary_of_smul_eq {p : (X → V) × (G → V)} (hp : p ∈ V.trivializedCocycles X I)
+    (x : X) (g : G) (hg : g • x = x) : p.2 g = V.ρ g (p.1 x) - p.1 x := by
+  obtain ⟨-, h_triv, -⟩ := hp
+  rw [h_triv g x, hg, add_sub_cancel_left]
+
 /-- If `X` is nonempty, the second component `z` of a trivialised cocycle `(f, z)` is a continuous
 1-cocycle. -/
 lemma snd_mem_Z1 [Nonempty X] {p : (X → V) × (G → V)} (hp : p ∈ V.trivializedCocycles X I) :
@@ -522,16 +528,6 @@ private lemma IsLargeLevel.SplitPlaces.kummer_frob_liftToFixedField
   ext
   simp [liftToFixedField, liftToSubgroup, mul_smul]
 
-/-- A trivialised cocycle `(f, z)` for the places above `N` and infinity vanishes at each
-element of `U` that fixes such a place, since `U` acts trivially on `V`. -/
-private lemma snd_trivializedCocycles_eq_zero_of_smul_eq
-    (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
-    {P : (PlaceAboveLevel N → V) × (G → V)} (hP : P ∈ V.trivializedCocycles (PlaceAboveLevel N) I)
-    (y : PlaceAboveLevel N) (q : U.toOpenSubgroup.toSubgroup) (h_fix : (q : G) • y = y) :
-    P.snd q = 0 := by
-  obtain ⟨-, hP_triv, -⟩ := mem_trivializedCocycles.mp hP
-  simpa [h_fix, h_triv _ q.prop] using hP_triv q y
-
 /-- A trivialised cocycle `(f, z)` for the places above `N` and infinity vanishes at each complex
 conjugation in `U`: it fixes the infinite place of `Ω` that it conjugates. -/
 private lemma snd_trivializedCocycles_eq_zero_of_isComplexConj
@@ -543,8 +539,8 @@ private lemma snd_trivializedCocycles_eq_zero_of_isComplexConj
   have h_stab : MulSemiringAction.toAlgAut G ℚ Ω q ∈
       MulAction.stabilizer Gal(Ω/ℚ) (InfinitePlace.mk φ) :=
     (mem_stabilizer_mk_iff φ _).mpr (.inr (RingHom.ext hφ).symm)
-  exact snd_trivializedCocycles_eq_zero_of_smul_eq h_triv hP (.inr (InfinitePlace.mk φ)) q
-    (congrArg _ h_stab)
+  simpa [h_triv _ q.property] using
+    snd_eq_coboundary_of_smul_eq hP (.inr (InfinitePlace.mk φ)) q (congrArg _ h_stab)
 
 /-- A trivialised cocycle `(f, z)` for the places above `N` and infinity vanishes on the
 decomposition groups in `U` of the primes above `N`. -/
@@ -553,8 +549,8 @@ private lemma snd_eq_zero_of_mem_decompGroup (h_triv : V.TrivialOn U.toOpenSubgr
     (u : FinPlace (fixedFieldOf (K := K) U.toOpenSubgroup.toSubgroup)) (hu : ↑N ∈ u.asIdeal)
     (q : U.toOpenSubgroup.toSubgroup)
     (hq : q ∈ decompGroup U.toOpenSubgroup.toSubgroup (placeOver u)) :
-    P.snd q = 0 :=
-  snd_trivializedCocycles_eq_zero_of_smul_eq h_triv hP
+    P.snd q = 0 := by
+  simpa [h_triv _ q.property] using snd_eq_coboundary_of_smul_eq hP
     (.inl ⟨_, u.isPlaceOver_placeOver.valuation_natCast_lt_one_iff.mpr hu⟩) q
     (congrArg Sum.inl (Subtype.ext hq))
 
