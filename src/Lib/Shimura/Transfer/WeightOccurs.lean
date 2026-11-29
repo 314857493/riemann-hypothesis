@@ -10,7 +10,7 @@ public import Lib.General.Combinatorics
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.DiscreteSeries.Character.WeylCharacterFormula
 import Lib.GLn.SchurModule.SchurNorm
-import Lib.General.NumberTheory.FrobeniusOrbits
+import TauCeti.Algebra.BigOperators.ZPow
 import Lib.Shimura.TraceFormula.MarkedDefiniteSums
 import Lib.Shimura.Transfer.MarkedPairs
 
@@ -449,7 +449,8 @@ lemma New.Variety.weylRep_of_scalar {E : Type} [Field E] [NumberField E] {a : �
   -- On each component the scalar `t ^ ε v` acts through the Schur functor by its degree; the
   -- exponents add up.
   simp [weylRep, hg, schur_smul, Units.smul_def, smul_smul, ← zpow_natCast, ← _root_.zpow_mul,
-    ← DiscreteSeries.zpow_sum_of_ne_zero ht, ← zpow_add₀ ht, mul_add, sum_add_distrib, mul_assoc]
+    Finset.prod_zpow_eq_zpow_sum_of_isUnit _ ht.isUnit, ← zpow_add₀ ht,
+    mul_add, sum_add_distrib, mul_assoc]
 
 open scoped Classical in
 /-- The complex embeddings of `QuadField d₀` are `s₀` and its conjugate. -/

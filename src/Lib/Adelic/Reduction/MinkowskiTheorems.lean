@@ -9,7 +9,7 @@ public import Lib.Adelic.Adeles.IdeleModulus
 public import Lib.Adelic.Unitary.Defs
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.LinearAlgebra.PolarDecomposition
-import Lib.General.NumberTheory.FrobeniusOrbits
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # Adelic Minkowski theorems and counts of rational points in boxes
@@ -218,7 +218,7 @@ lemma ideleAbs_det_dyadicDiag (x : n → ℤ) :
     simp [ideleAbs, twoAtInfinity, pow_mul]
   have h_det : (dyadicDiag x : GL n (𝔸 E)).det = ∏ i : n, twoAtInfinity E ^ x i :=
     Units.ext (by simp [dyadicDiag, diagGL])
-  simp [h_det, h_two, DiscreteSeries.zpow_sum_of_ne_zero]
+  simp [h_det, h_two, ← Finset.prod_zpow_eq_zpow_sum_of_isUnit, isUnit_iff_ne_zero]
 
 /-- The matrix `dyadicDiag x` for natural exponents `x i` has determinant of adelic absolute value
 `((2 ^ f) ^ ∑ i, x i) ^ 2`, with `f` the number of infinite places. -/
@@ -616,7 +616,7 @@ theorem _root_.New.exists_basis_frameLength_le_two_zpow (y : GL n (𝔸 E)) :
   set f : ℕ := numInfPlaces E
   calc ideleAbs y.det * (2 ^ (2 * f)) ^ ∑ j : n, clog 2 (len j)
       = ideleAbs y.det * ∏ j : n, ((2 : ℝ) ^ clog 2 (len j)) ^ (2 * f) := by
-        rw [prod_pow, ← DiscreteSeries.zpow_sum_of_ne_zero two_ne_zero, ← zpow_natCast,
+        rw [prod_pow, Finset.prod_zpow_eq_zpow_sum_of_isUnit _ two_ne_zero.isUnit, ← zpow_natCast,
           ← zpow_natCast, zpow_comm]
     _ ≤ ideleAbs y.det * ∏ j : n, (2 * len j) ^ (2 * f) := by
         gcongr with j

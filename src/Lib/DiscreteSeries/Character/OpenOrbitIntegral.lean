@@ -16,7 +16,7 @@ import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.General.LinearAlgebra.PolarDecomposition
 import Lib.General.Measure.IdempotentKernel
-import Lib.General.NumberTheory.FrobeniusOrbits
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # Orbital integrals of discrete series coefficients and Weyl characters of U(n)
@@ -594,7 +594,8 @@ lemma eq_mul_offOrbitIntegral_of_pos {P Q : ℂ[n → ℤ]}
         Algebra.algebraMap_self, RingHom.id_apply, MonoidHom.coe_mk, OneHom.coe_mk,
         toAdd_ofAdd, signMatrix, ne_eq, Int.cast_eq_zero, Units.ne_zero,
         not_false_eq_true, implies_true, weightMinors_diagonal, dotProduct, mul_assoc,
-        circleMap_eq_center_iff, one_ne_zero, zpow_sum_of_ne_zero, _root_.zpow_mul, T, x]
+        circleMap_eq_center_iff, one_ne_zero, ← Finset.prod_zpow_eq_zpow_sum_of_isUnit,
+        isUnit_iff_ne_zero, _root_.zpow_mul, T, x]
     simpa only [eval_eq, hD] using hP x (by rwa [hD])
   have h_start : 0 < circleMap 0 1 0 := by
     simp only [circleMap, ofReal_one, ofReal_zero, zero_mul, exp_zero, mul_one, zero_add,
@@ -694,7 +695,8 @@ lemma exists_norm_offOrbitIntegral_le (hg : l.HasGap h) {o : n → ℤ}
       mul_one, mul_eq_zero, inv_eq_zero, zpow_ne_zero, pow_eq_zero_iff', false_and,
       or_self, implies_true, weightMinors_diagonal, mul_zpow, _root_.inv_zpow',
       _root_.mul_inv_rev, inv_inv, prod_mul_distrib, Complex.norm_mul, norm_prod, norm_zpow,
-      norm_pow, norm_ofNat, dotProduct, zpow_sum_of_ne_zero]
+      norm_pow, norm_ofNat, dotProduct, ← Finset.prod_zpow_eq_zpow_sum_of_isUnit,
+      isUnit_iff_ne_zero]
   have denom : 2 ^ (s * (o ⬝ᵥ μ) + e ⬝ᵥ μ) * (‖(k : Matrix n n ℂ) i j‖ ^ 2 * 2 ^ (s - C)) ^ h ≤
       ‖weightMinors (-μ) ((k : Matrix n n ℂ)ᴴ * A * k)‖ := by
     simpa only [← diag_eq, twoPowDiagConj, Units.val_one, conjTranspose_one, nsmul_eq_mul,

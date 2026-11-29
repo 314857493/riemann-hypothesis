@@ -11,7 +11,7 @@ import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.General.Analysis.MeanValueAndTaylor
 import Lib.General.LinearAlgebra.PolarDecomposition
 import Lib.General.Measure.IdempotentKernel
-import Lib.General.NumberTheory.FrobeniusOrbits
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # First properties of c_λ and its K-types
@@ -274,7 +274,8 @@ private theorem New.integral_circle_weightMinors_div {o ν Λ μ : n → ℤ} {N
       weightMinors ν ((k : Matrix n n ℂ) * (T θ.toCircle * (j : Matrix n n ℂ)⁻¹)) *
         (((θ.toCircle : ℂ) ^ (o ⬝ᵥ ν))⁻¹ * q θ.toCircle) =
       q 0 * weightMinors ν (j : Matrix n n ℂ)⁻¹ * weightMinors ν k := by
-    simpa [T, diagTorus, dotProduct, ← _root_.zpow_mul, ← zpow_sum_of_ne_zero] using
+    simpa [T, diagTorus, dotProduct, ← _root_.zpow_mul,
+      Finset.prod_zpow_eq_zpow_sum_of_isUnit, isUnit_iff_ne_zero] using
       h_hol.circle_mean_weightMinors ho (.inr rfl) (fun _ ↦ hν)
         (fun _ ↦ mem_maxCompactU.1 j⁻¹.property) q hq
   -- `h_circle` evaluates the mean; it remains to match its two sides with those of the goal.
@@ -295,7 +296,8 @@ private theorem New.integral_circle_weightMinors_div {o ν Λ μ : n → ℤ} {N
         (((isBorelMatrix_diagonal s).mul hy.isBorelMatrix).mul (isBorelMatrix_diagonal s⁻¹))
     have h_num : conj (weightMinors Λ ((k : Matrix n n ℂ) * t)) =
         conj (weightMinors Λ k) / (s : ℂ) ^ (o ⬝ᵥ Λ) := by
-      simp [t, T, conj_weightMinors, dotProduct, ← _root_.zpow_mul, ← zpow_sum_of_ne_zero,
+      simp [t, T, conj_weightMinors, dotProduct, ← _root_.zpow_mul,
+        Finset.prod_zpow_eq_zpow_sum_of_isUnit, isUnit_iff_ne_zero,
         ← s.coe_inv_eq_conj, Pi.star_def, GeneralLinearGroup.det_ne_zero, zpow_ne_zero,
         div_eq_mul_inv, mul_comm]
     have h_integrand : u * conj (weightMinors Λ ((k : Matrix n n ℂ) * t)) /
