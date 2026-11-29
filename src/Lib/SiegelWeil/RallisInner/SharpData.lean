@@ -315,15 +315,18 @@ lemma tendsto_partialIntegral (B : Set (FinPlace E)) {Φ : G E s → ℂ} (hΦ :
       (𝓝 (partialIntegral Bᶜ Φ)) := by
   -- The sets of points integral at `R \ B` decrease as `R` grows, with intersection the set of
   -- points integral at every place outside `B`.
-  let K (A : Set (FinPlace E)) : Set (G E s) := {g | g.2 ∈ localLevel n A}
+  let K (A : Set (FinPlace E)) : Set (G E s) :=
+    Prod.snd ⁻¹' (localLevel n A : Set (Gf E n))
   have h_meas (A : Set (FinPlace E)) : MeasurableSet (K A) :=
     ((isOpen_coe_localLevel A).preimage continuous_snd).measurableSet
   have h_anti : Antitone fun R : Finset (FinPlace E) ↦ K ((R : Set (FinPlace E)) \ B) :=
-    fun R R' h_le g hg w hw ↦ hg w ⟨h_le hw.1, hw.2⟩
+    fun R R' h_le ↦ Set.preimage_mono (antitone_localLevel (Set.sdiff_subset_sdiff_left h_le))
+  have h_cover : (⋃ R : Finset (FinPlace E), (R : Set (FinPlace E))) = univ :=
+    Set.eq_univ_of_forall fun w ↦ mem_iUnion.2 ⟨{w}, Finset.mem_singleton_self w⟩
   have h_inter : (⋂ R : Finset (FinPlace E), K ((R : Set (FinPlace E)) \ B)) = K Bᶜ := by
-    ext g
-    simp only [K, Set.mem_iInter, Set.mem_ofPred_eq, mem_localLevel]
-    exact ⟨fun h w hw ↦ h {w} w ⟨Finset.mem_singleton_self w, hw⟩, fun h R w hw ↦ h w hw.2⟩
+    dsimp only [K]
+    rw [← preimage_iInter, ← Subgroup.coe_iInf, ← localLevel_iUnion, ← iUnion_sdiff, h_cover,
+      ← compl_eq_univ_sdiff]
   have h_lim := tendsto_setIntegral_of_antitone (μ := volume) (f := Φ)
     (fun R : Finset (FinPlace E) ↦ h_meas _) h_anti ⟨∅, hΦ.integrableOn⟩
   rwa [h_inter] at h_lim

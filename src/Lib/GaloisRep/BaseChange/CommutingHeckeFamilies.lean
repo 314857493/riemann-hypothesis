@@ -641,9 +641,7 @@ lemma exists_remaining_places (H : ∀ w ∈ T, w ∉ S ∧ star w ∉ S)
       ext g
       refine forall₂_congr fun u hu ↦ ?_
       rw [hK u hu]
-    rw [← h_level, h_compl]
-    ext g
-    simp only [Subgroup.mem_inf, mem_localLevel, mem_union, or_imp, forall_and]
+    rw [← h_level, h_compl, localLevel_union]
 
 end BaseChangeHeckeFamily
 
