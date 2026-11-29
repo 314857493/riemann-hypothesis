@@ -602,8 +602,7 @@ lemma rho_star_idem_smul_projOn {s : n → ℤˣ} (V : Space E n s) (f : 𝒮 V)
           boxIndicator n 𝔪.places x) f := by
   -- the vector is supported on the conjugate places, which lie in `𝔪.places.conjClosure`
   have h_idem : star (idem 𝔪.places) = idem 𝔪.places.conjClosure * star (idem 𝔪.places) := by
-    rw [idem_conjClosure_eq_add_star 𝔪.isConjDisjoint_places, add_mul,
-      idem_mul_star 𝔪.isConjDisjoint_places, zero_add, ← star_mul', idem_mul_self]
+    rw [star_idem, idem_mul_idem, Set.inter_eq_right.2 Set.subset_union_right]
   calc _ = V.ϱ (finVec (idem 𝔪.places.conjClosure • star (idem 𝔪.places) • y))
           (V.projOn 𝔪.places f) := by rw [← mul_smul, ← h_idem]
     _ = V.schrodingerOp 𝔪.places
