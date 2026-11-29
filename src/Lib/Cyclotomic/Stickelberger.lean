@@ -145,7 +145,7 @@ lemma exists_galUnitsRep_gaussSum_eq {ψ : AddChar (ZMod p) (𝓞 Ω)}
 congruent to `1` modulo the prime ideal `centerPrime Ω B` of `𝓞 Ω` that `B` defines. -/
 lemma mk_centrePrime_eq_one_of_pow_eq_one (hB : B.valuation p < 1) {x : 𝓞 Ω} (hx : x ^ p = 1) :
     ↑x = (1 : 𝓞 Ω ⧸ centerPrime Ω B) := by
-  let _ : CharP (𝓞 Ω ⧸ centerPrime Ω B) p := (CharP.charP_iff_prime_eq_zero hp.out).2
+  have : CharP (𝓞 Ω ⧸ centerPrime Ω B) p := (CharP.charP_iff_prime_eq_zero hp.out).2
     (Ideal.Quotient.eq_zero_iff_mem.2 (mem_centerPrime.mpr hB))
   -- In characteristic `p`, the difference from `1` has zero `p`-th power.
   refine sub_eq_zero.mp (eq_zero_of_pow_eq_zero (n := p) ?_)
