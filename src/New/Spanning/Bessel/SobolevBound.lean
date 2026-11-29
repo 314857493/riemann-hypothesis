@@ -121,7 +121,8 @@ lemma New.lintegral_besselU_le_of_frameMatrix_le {𝔰 : Shape} {φ : 𝔰.G₁ 
       -- Translate by u₀, then integrate in the coordinates defining the Haar measure.
       let coords (p : UpperEntries 𝔰.n × (𝔰.middleGram (1 : ℂ)).besselU0) :
           (𝔰.middleGram (1 : ℂ)).besselU :=
-        ⟨p.2.val * liftUnitriangular p.1, mul_mem p.2.property.1 (liftUnitriangular_mem_besselU p.1)⟩
+        ⟨p.2.val * liftUnitriangular p.1,
+          mul_mem p.2.property.1 (liftUnitriangular_mem_besselU p.1)⟩
       have h_map : Continuous coords :=
         ((continuous_subtypeVal.comp continuous_snd).mul
           (continuous_liftUnitriangular.comp continuous_fst)).subtype_mk _
