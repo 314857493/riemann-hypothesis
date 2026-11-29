@@ -537,10 +537,12 @@ lemma prod_weightMinors_toSquareBlock (k : maxCompactU ε) :
         ((k : Matrix n n ℂ).toSquareBlock ε τ) = weightMinors ν (k : Matrix n n ℂ) := by
   set A : Matrix n n ℂ := (k : Matrix n n ℂ)
   have hA : A ∈ blockDiagAlg ε := mem_maxCompactU.1 k.property
-  have h_det : A.det = ∏ τ : ℤˣ, (A.toSquareBlock ε τ).det :=
-    (show A.BlockTriangular ε from fun i j hij ↦ mem_blockDiagAlg.1 hA i j hij.ne').det_fintype
+  have h_tri : A.BlockTriangular ε :=
+    fun i j hij ↦ mem_blockDiagAlg.1 hA i j hij.ne'
+  have h_det : A.det = ∏ τ : ℤˣ, (A.toSquareBlock ε τ).det := h_tri.det_fintype
   have h_ne (τ : ℤˣ) : (A.toSquareBlock ε τ).det ≠ 0 :=
     prod_ne_zero_iff.1 (h_det.symm.trans_ne k.val.val.det_ne_zero) τ (mem_univ τ)
+  -- each minor of `A` is the product of the corresponding minors of the blocks
   have h_minor (t : ℤ) : principalMinor A (t ≤ ν ·) =
       ∏ τ : ℤˣ, principalMinor (A.toSquareBlock ε τ) (fun i ↦ t ≤ ν i.val) := by
     let e := sigmaFiberEquiv ε
