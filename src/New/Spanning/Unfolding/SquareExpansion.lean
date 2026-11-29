@@ -423,27 +423,16 @@ lemma exists_unitary_besselFn_mul {side : FullOrCut} {γ : S.G E} (hγ : γ ∈ 
 arguments of the Bessel kernel act by the Kronecker product of `M` and the conjugate of `N`. -/
 lemma besselKernel_mul_mul_inv {side : FullOrCut} {σ τ : S.G E}
     {M N : Matrix S.BesselCoord S.BesselCoord ℂ}
-    (hM : ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
-      S.besselFn side (S.ratToInf σ * y) = M *ᵥ S.besselFn side y)
-    (hN : ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
-      S.besselFn side (S.ratToInf τ * y) = N *ᵥ S.besselFn side y)
+    (hM : ∀ y, S.besselFn side (S.ratToInf σ * y) = M *ᵥ S.besselFn side y)
+    (hN : ∀ y, S.besselFn side (S.ratToInf τ * y) = N *ᵥ S.besselFn side y)
     (γ : S.G E) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
     S.besselKernel side (σ * γ * τ⁻¹) (S.ratToInf σ * y) =
-      toEuclideanCLM (𝕜 := ℂ) (n := S.BesselCoord × S.BesselCoord)
-        (kronecker M (N.map star)) (S.besselKernel side γ y) := by
-  let u := S.besselFn side y
-  let v := S.besselFn side ((S.ratToInf γ)⁻¹ * y)
-  have h_arg : (S.ratToInf (σ * γ * τ⁻¹))⁻¹ * (S.ratToInf σ * y) =
-      S.ratToInf τ * ((S.ratToInf γ)⁻¹ * y) := by
-    simp only [map_mul, map_inv]
-    group
-  ext p
-  simp only [besselKernel]
-  rw [h_arg, hM, hN]
-  refine (congrArg ((M *ᵥ u) p.1 * ·) ((starRingEnd ℂ).map_mulVec N v p.2)).trans ?_
-  -- The kernel is the Kronecker product of the two columns `u` and `star v`.
-  exact congrArg (fun A ↦ A p ((), ())) (mul_kronecker_mul M (replicateCol Unit u)
-    (N.map star) (replicateCol Unit (star v)))
+      toEuclideanCLM (𝕜 := ℂ) (kronecker M (N.map star)) (S.besselKernel side γ y) := by
+  ext ⟨i, j⟩
+  -- Expand the product of the two translated coordinates as a sum over pairs.
+  trans (M *ᵥ S.besselFn side y) i * star ((N *ᵥ S.besselFn side ((S.ratToInf γ)⁻¹ * y)) j)
+  · simp [besselKernel, hM, hN, mul_assoc]
+  · simp [besselKernel, mulVec, dotProduct, sum_prod_type, Fintype.sum_mul_sum, mul_mul_mul_comm]
 
 open scoped Classical in
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
