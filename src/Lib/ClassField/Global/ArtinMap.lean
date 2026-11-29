@@ -305,8 +305,8 @@ lemma artinMap_map_equiv {Δ : Type} [Group Δ] [TopologicalSpace Δ]
     artinMap Γ (x.map (adeleMap e.toRingHom).toMonoidHom) = g := by
   let : Algebra K L := e.symm.toRingHom.toAlgebra
   -- The degree-one norm inverts the inclusion induced by the inverse isomorphism.
-  have back : finAdeleIncl K L (adeleMap e.toRingHom x.val) = x.val := by
-    exact adeleMap_ringEquiv_symm_apply_apply e x.val
+  have back : finAdeleIncl K L (adeleMap e.toRingHom x.val) = x.val :=
+    adeleMap_ringEquiv_symm_apply_apply e x.val
   have norm : x.map (adeleNorm K L) = x.map (adeleMap e.toRingHom).toMonoidHom := by
     apply Units.ext
     change adeleNorm K L x.val = adeleMap e.toRingHom x.val

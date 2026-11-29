@@ -977,21 +977,10 @@ lemma adeleMap_adeleMap [NumberField L] :
 lemma adeleMap_id : ∀ x : 𝔸f K, adeleMap (RingHom.id K) x = x :=
   denseRange_algebraMap_finAdele.eq fun x : K ↦ by simp
 
-open TauCeti.GlobalNumberFields in
-/-- For a field isomorphism, `adeleMap` is Tau Ceti's transport on finite adeles. -/
-private lemma adeleMap_eq_finiteAdeleEquiv [NumberField L] (e : K ≃+* L) (x : 𝔸f K) :
-    adeleMap e.toRingHom x = finiteAdeleEquiv K L e x := by
-  -- Both continuous maps agree on the dense diagonal image of the field.
-  exact denseRange_algebraMap_finAdele.eq
-    (fun a ↦ by simp [finiteAdeleEquiv_algebraMap])
-    (continuous_adeleMap _) (continuous_finiteAdeleEquiv K L e) x
-
-open TauCeti.GlobalNumberFields in
 /-- The maps on finite adeles induced by a field isomorphism and its inverse cancel. -/
 lemma adeleMap_ringEquiv_symm_apply_apply [NumberField L] (e : K ≃+* L) (x : 𝔸f K) :
     adeleMap e.symm.toRingHom (adeleMap e.toRingHom x) = x := by
-  rw [adeleMap_eq_finiteAdeleEquiv, adeleMap_eq_finiteAdeleEquiv, ← finiteAdeleEquiv_symm,
-    RingEquiv.symm_apply_apply]
+  rw [adeleMap_adeleMap, e.symm_toRingHom_comp_toRingHom, adeleMap_id]
 
 /-- The Galois action on finite adeles by ring endomorphisms. -/
 noncomputable def galAdeleHom [NumberField L] [Algebra K L] : Gal(L/K) →* (𝔸f L →+* 𝔸f L) where
@@ -1177,7 +1166,9 @@ lemma mem_range_finAdeleIncl_iff [IsGalois K L] {y : 𝔸f L} :
     apply Prod.ext
     · simp [a, adeleGaloisAction_fst]
     · rw [adeleGaloisAction_snd, finiteAdeleGaloisAction_apply]
-      exact (adeleMap_eq_finiteAdeleEquiv σ.toRingEquiv y).symm.trans (hy σ)
+      exact (denseRange_algebraMap_finAdele.eq
+        (fun x ↦ by simp [finiteAdeleEquiv_algebraMap])
+        (continuous_finiteAdeleEquiv L L σ.toRingEquiv) (continuous_adeleMap _) y).trans (hy σ)
   -- Descend the full adele and take the finite component of its preimage.
   obtain ⟨b, hb⟩ := (mem_range_adeleExtension_iff K L (a := a)).2 h_fixed
   refine ⟨b.2, ?_⟩
