@@ -242,7 +242,9 @@ variable {p : ℕ} [ThePrime p] (Γ : Type*) [Group Γ] [𝒥 : OverGp Γ p] {m 
 lemma eq_zero_of_twist_fixed_nearOne {x : ℂ_[p]} {u : ℤ} (hu : u ≠ 0)
     (hx : ∀ᶠ g in nearOne Γ, (cyclotomicGp (toGp g) ^ u).val • toGp g • x = x) : x = 0 :=
   tate_eq_zero_of_cyclotomicGp_twist hu (nhds_one_le_map_nearOne Γ
-    (Filter.eventually_map.mpr (hx.mono fun g hg ↦ by simpa using hg)))
+    (Filter.eventually_map.mpr (hx.mono fun g hg ↦ by
+      rw [zpow_zero, Units.val_one, one_smul]
+      exact hg)))
 
 /-- Ax–Sen–Tate: if `j : Γ → G_p` has open image, an element of `ℂ_p` fixed by every `j(g)` lies
 in the subfield `K` of `ℚ̄_p` fixed by that image. -/
