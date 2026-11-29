@@ -197,6 +197,7 @@ lemma norm_integrated_flip_le (R : H.Rep (Model H)) : ‖R.integrated.flip v‖ 
   · rw [one_mul]
   · exact zero_le_one
 
+/-- The Weil representation operator associated to the identity element is the identity. -/
 lemma weilOp_one : weilOp B 1 = 1 := by
   refine hom_ext fun y ↦ ?_
   simp [weilOp, he.apply_zero, MultiplierAction.Δ_one]
@@ -543,6 +544,7 @@ lemma OrthogonalSum.isVacuum [LocallyCompactSpace W₁] [LocallyCompactSpace W�
     simpa [Function.comp_def, vac_equiv] using h₁.integrable.mul_prod h₂.integrable
 
 /-- A vacuum fixes the normalisation of the Haar measure, so `S.equiv` carries `μ₁ × μ₂` to `μ`. -/
+/-- The canonical orthogonal sum isomorphism is measure preserving. -/
 lemma OrthogonalSum.measurePreserving_equiv [LocallyCompactSpace W] [LocallyCompactSpace W₁]
     [LocallyCompactSpace W₂] : MeasurePreserving S.equiv (μ₁.prod μ₂) μ where
   measurable := by fun_prop
@@ -818,6 +820,7 @@ noncomputable def transport (hβ : ∀ x y : W', σ (H.β (φ x) (φ y)) = H'.β
         ← h_pres.integral_comp φ.measurableEmbedding]
       exact integral_congr_ae (.of_forall fun _ ↦ RingHomIsometric.norm_map)
 
+/-- Evaluating the transport of a Heisenberg representation along an isomorphism. -/
 @[simp]
 lemma transport_apply (hβ : ∀ x y : W', σ (H.β (φ x) (φ y)) = H'.β x y)
     (hφ : ∀ x : W', e (φ x) = e' x) (v : Model H) (x : W') :
