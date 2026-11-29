@@ -404,16 +404,12 @@ private lemma exists_trace_lie_sq_sub_two_mul_offDiag (g : USign ε)
   have hP : IsStarProjection P := isStarProjection_coordProj p
   have hP_star : Pᴴ = P := hP.isSelfAdjoint
   have hsP : Commute s P := commute_diagonal ..
-  have hs_unit : sᴴ * s = 1 := by rw [conjTranspose_signMatrix, signMatrix_mul_self]
   have hV : ‖V‖ ≤ 2 * ‖X‖ := norm_inv_one_add_sub_one_le hg
   have hg_inv : (g : Matrix n n ℂ)⁻¹ = s * (g : Matrix n n ℂ)ᴴ * s := by
     simp [s, ← U.coe_inv (signMatrix_mul_self ε)]
   have hg_star : (g : Matrix n n ℂ)ᴴ = s * (g : Matrix n n ℂ)⁻¹ * s := by
     grind [signMatrix_mul_self]
-  have hsAs : ‖s * A * s‖ = ‖A‖ := by
-    rw [mul_assoc, frobenius_norm_mul_of_unitary hs_unit, ← norm_star, star_eq_conjTranspose,
-      conjTranspose_mul, conjTranspose_signMatrix, frobenius_norm_mul_of_unitary hs_unit,
-      ← star_eq_conjTranspose, norm_star]
+  have hsAs : ‖s * A * s‖ = ‖A‖ := norm_signMatrix_conj ε A
   refine ⟨-((4⁻¹ : ℝ) • (V * (A * V + A) + A * V) * (s * A * s)).trace, ?_, ?_⟩
   · simp [V, s, hg_star, hP_star, blockDiagPart_eq, hsP.eq, trace_mul_comm P,
       ← ofReal_pow, A, X, trace_mul_comm s, signMatrix_mul_self, ← mul_assoc s s,
