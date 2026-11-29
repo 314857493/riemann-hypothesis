@@ -77,6 +77,8 @@ lemma mem_matrixKernel {A : Matrix r k O} {B : Type*} [AddCommGroup B] [Module O
     w ∈ matrixKernel A B ↔ ∀ i : r, ∑ j : k, A i j • w j = 0 := by
   simp [matrixKernel]
 
+/-- For a vector `v : k → O`, the scalar multiple `a • v` lies in
+`rowLattice A a`, the span of the rows of `A` and `a • 1`. -/
 lemma smul_mem_rowLattice (A : Matrix r k O) (a : O) (v : k → O) : a • v ∈ rowLattice A a := by
   refine span_mono ?_ ((range_vecMulLinear (a • (1 : Matrix k k O))).le ⟨v, by simp⟩)
   exact Set.range_subset_iff.2 fun j ↦ ⟨.inr j, rfl⟩
