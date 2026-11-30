@@ -399,9 +399,8 @@ lemma Space.injective_entireThetaHom : Function.Injective V.entireThetaHom := by
 `V.vacElem` (the Gaussian times the twisted lattice indicator, as a vector of `𝒮 V`) is not
 identically zero. Here the theta function `entireTheta φ` of a vector `φ` sends `y` to the value of
 `φ` at the real adelic vector `y` divided by the Gaussian `exp (-|y|² / 2)`. -/
-lemma Space.entireTheta_vacElem_ne_zero : entireTheta V.vacElem ≠ 0 := fun h_zero ↦ by
-  simpa [V.injective_entireThetaHom (h_zero.trans (map_zero _).symm)] using
-    V.dataInner_vacElem_vacElem
+lemma Space.entireTheta_vacElem_ne_zero : entireTheta V.vacElem ≠ 0 :=
+  (map_ne_zero_iff V.entireThetaHom V.injective_entireThetaHom).2 V.vacElem_ne_zero
 
 variable [V.IsStd]
 

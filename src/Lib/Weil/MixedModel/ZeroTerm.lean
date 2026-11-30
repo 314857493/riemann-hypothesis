@@ -723,10 +723,9 @@ lemma zeroTerm_ne_zero : D.zeroTerm ≠ 0 := by
   intro h_zero
   have h_theta (f : 𝒮 V) : V.θ f = 0 := by
     simpa [slice, h_zero] using (D.hasSum_theta_slice f).tsum_eq.symm
-  have h_vac : V.vacElem = 0 := by
-    ext y
-    simpa [theta_rho] using h_theta (V.ϱ y V.vacElem)
-  simpa [h_vac] using V.dataInner_vacElem_vacElem
+  apply V.vacElem_ne_zero
+  ext y
+  simpa [theta_rho] using h_theta (V.ϱ y V.vacElem)
 
 /-- Let `D` be a Witt decomposition `V = (l E^p ⊕ k E^p) ⊥ ι V₀` over a CM field `E` with Weil data.
 Suppose `g` is adapted to `t` (`New.Space.Splitting.IsAdapted`): the columns of
