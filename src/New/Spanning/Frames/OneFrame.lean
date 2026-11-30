@@ -708,9 +708,9 @@ lemma Gauge.sq_lintegral_le_weightedSquareIntegral_mul
   let E₁ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₁ x ∂F.groupMeasure
   let E₂ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₂ x ∂F.groupMeasure
   let u : T.G → ℝ≥0∞ := fun x ↦ (e ^ 2 * Γ.weightedSquareProduct j p q W x) ^ (2⁻¹ : ℝ)
+  have hN₁ : Measurable N₁ := (ker₁.measurable_weightedSquareSum (l := 0)).lintegral_prod_right'
+  have hN₂ : Measurable N₂ := (ker₂.measurable_weightedSquareSum (l := j)).lintegral_prod_right'
   have hu_meas : Measurable u := by fun_prop [weightedSquareProduct, weightedSquareIntegral]
-  have hN₁ : Measurable N₁ := by fun_prop [weightedSquareIntegral]
-  have hN₂ : Measurable N₂ := by fun_prop [weightedSquareIntegral]
   have hf_le (x : T.G) (hx : x ∈ S) : f x ≤ u x :=
     (le_rpow_inv_iff two_pos).2 (mod_cast h_point x hx)
   have hu_sq (x : T.G) : u x ^ 2 ≤ e ^ 2 * (D * Γ.floorsConst ^ 3 * N₁ x) * N₂ x :=
