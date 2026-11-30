@@ -865,6 +865,7 @@ private def PadicTest.compatibleRootsIso (c : PadicTest)
     have h_sys_eq (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) :
         rootSystemOfHom hx ϕ = u ↔ ∀ n, (ϕ (x n)).untilt = u n := MonoidHom.ext_iff
     simpa only [h_sys_eq] using existsUnique_baseOfHom_eq_and_untilt_eq r hv x hx f u hu
+  -- So `ϕ ↦ (rootSystemOfHom hx ϕ, baseOfHom ϕ)` is a bijection onto the pairs of the statement.
   have h_bij (D : PadicTest) : Bijective (toFib D) := by
     refine (bijective_iff_existsUnique _).2 fun ⟨⟨⟨u⟩, ⟨f⟩⟩, hu⟩ ↦ ?_
     obtain ⟨ϕ, ⟨rfl, rfl⟩, h_unique⟩ := h_univ f u (congrArg ULift.down hu)
