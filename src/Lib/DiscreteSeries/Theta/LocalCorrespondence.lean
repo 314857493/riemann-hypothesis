@@ -695,18 +695,16 @@ theorem integratedRep_oscRows_eq_zero (hp : OscillatorPair T π π') [Nonempty R
   rw [eq_unitaryLiePart_add_I_smul ε Y]
   simp [h_unitary]
 
-/-- Let `T` be dual-pair data on nonempty finite index sets `R` and `C` with variables `I`, signs
-`η : I → ℤˣ`, `ε : R → ℤˣ`, and `ε' : C → ℤˣ`, and an oscillator pair `hp : OscillatorPair T π π'`
-on `fockSpace η`. Let `Φ : MvPolynomial I ℂ` be a joint harmonic for `l : HCParam ε` and
-`l' : HCParam ε'`, and let `v : fockSpace η`. If a polynomial `y : MvPolynomial I ℂ` and a bump
-function `β : Bumps ε'` satisfy
-`smear (fun g ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) β 1 =`
-`integratedRep π l.dsKernel (polyVector η y)` and
-`integratedRep π' (fun g ↦ β.val.val g⁻¹) v =`
-`smear (fun g ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) β 1`, then for every
-`Y : Matrix C C ℂ`,
-`smear (fun g ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) (bumpDeriv Y β) 1 =`
-`integratedRep π l.dsKernel (polyVector η (T.swap.oscRows Y y))`. -/
+/-- Let `π`, `π'` be an oscillator pair for dual-pair data `T` on nonempty finite index sets `R`
+and `C` with variables `I` and signs `η : I → ℤˣ`, `ε : R → ℤˣ`, `ε' : C → ℤˣ`: commuting
+representations of `U(ε)` and `U(ε')` on `fockSpace η`, acting on the rows and columns. Let
+`Φ : MvPolynomial I ℂ` be a joint harmonic for `l : HCParam ε` and `l' : HCParam ε'`, and let
+`v : fockSpace η`. Write `smear_v α` for `smear (fun g ↦ π' g v) _ α 1`, the smearing of the orbit
+of `v` by `α : Bumps ε'` evaluated at `1`, and `proj y` for
+`integratedRep π l.dsKernel (polyVector η y)`. If a polynomial `y : MvPolynomial I ℂ` and a bump
+function `β : Bumps ε'` satisfy `smear_v β = proj y` and
+`integratedRep π' (fun g ↦ β.val.val g⁻¹) v = smear_v β`, then for every `Y : Matrix C C ℂ`,
+`smear_v (bumpDeriv Y β) = proj (T.swap.oscRows Y y)`. -/
 private lemma smear_bumpDeriv_eq_integratedRep_oscRows_swap (hp : OscillatorPair T π π')
     [Nonempty R] [Nonempty C] (hΦ : IsJointHarmonic T l l' Φ) (v : fockSpace η)
     (Y : Matrix C C ℂ) (y : MvPolynomial I ℂ) (β : Bumps ε')
