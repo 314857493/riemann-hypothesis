@@ -566,6 +566,40 @@ lemma IsCutBessel.enorm_formConst_mul_le_one (hF : IsCutBessel F rep ρ s b W f)
   obtain ⟨-, -, -, ratio_le⟩ := hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
   simpa only [mul_right_comm _ hF.haarRatio _, hF.enorm_formConst_mul_sq] using ratio_le
 
+/-- Suppose the matrix coefficient `quotientPairing W W` has squared `L²` norm at most
+`(card I) ^ 2 / deg`, and that, for `T ≥ 1`, `deg` times the volume of the ball `‖g‖ ≤ T` in `G₁`
+is at most `T ^ (9 r²) b ^ (99 r²)`. Then `‖formConst‖ₑ` times the integral of
+`formIntegrandL1Norm 0 p q F · 1` over `positionBall` at the scale `b ^ (6 r) * ρ ^ (11 n)` is at
+most `(1 + b⁻¹ ^ 12) ^ 2 / deg`. -/
+private lemma IsCutBessel.formConst_mul_setLIntegral_positionBall_le
+    (hF : IsCutBessel F rep ρ s b W f) {deg : ℝ} (deg_pos : 0 < deg)
+    (h_coeff : ∫⁻ x : 𝔰.G₁, ‖quotientPairing W W x‖ₑ ^ 2 ≤ .ofReal deg⁻¹ * card I ^ 2)
+    (h_ball : ∀ T : ℝ, T ≥ 1 →
+      .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T} ≤
+        ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)))
+    (h_degree : 4000 * 𝔰.n ≤ f) (p q : ℕ → ℂˣ) :
+    ‖(hF.formConst : ℂ)‖ₑ * ∫⁻ x in positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n)),
+        hF.complexData.formIntegrandL1Norm 0 p q F x 1 ∂hF.complexData.groupMeasure ≤
+      .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) := by
+  let C : Set 𝔰.G₁ := positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n))
+  let μ : Measure 𝔰.G₁ := hF.complexData.groupMeasure
+  let c : ℝ≥0∞ := ‖(hF.formConst : ℂ)‖ₑ
+  let Φ (x : 𝔰.G₁) : ℝ≥0∞ := hF.complexData.formIntegrandL1Norm 0 p q F x 1
+  show c * ∫⁻ x in C, Φ x ∂μ ≤ .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg)
+  obtain ⟨⟨-, ratio_ne_top : hF.haarRatio ≠ ∞⟩, μ_eq : μ = hF.haarRatio • volume, -⟩ :=
+    hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
+  calc
+    _ = c * (hF.haarRatio * (hF.haarRatio ^ 2 * ∫⁻ x in C, ‖quotientPairing F F x‖ₑ ^ 2)) := by
+        simp only [Φ, hF.formIntegrandL1Norm_zero_eq]
+        rw [μ_eq, setLIntegral_smul_measure, lintegral_const_mul' _ _ (pow_ne_top ratio_ne_top),
+          smul_eq_mul]
+    _ ≤ c * (hF.haarRatio * (hF.haarRatio ^ 2 *
+          (.ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) * card I ^ 2))) := by
+        grw [hF.setLIntegral_quotientPairing_sq_le deg_pos h_coeff h_ball h_degree]
+    _ = c * hF.haarRatio * (hF.haarRatio * card I) ^ 2 *
+          .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) := by ring
+    _ ≤ .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) := by grw [hF.enorm_formConst_mul_le_one, one_mul]
+
 /-- The mass at a real place. Let `F` be the cut of `W` in degree `f ≥ 4000 n`, and `deg > 0`.
 Suppose that the matrix coefficient `quotientPairing W W` has squared `L²` norm at most
 `(card I) ^ 2 / deg`, that `deg * scaledVolumeRatio ≤ b ^ (4 r²)`, and that the ball of radius
@@ -588,20 +622,8 @@ lemma IsCutBessel.norm_floorForm_zero_le (hF : IsCutBessel F rep ρ s b W f) {de
   let μ : Measure 𝔰.G₁ := hF.complexData.groupMeasure
   let c : ℝ≥0∞ := ‖(hF.formConst : ℂ)‖ₑ
   let Φ (x : 𝔰.G₁) : ℝ≥0∞ := hF.complexData.formIntegrandL1Norm 0 p q F x 1
-  have close_le : c * ∫⁻ x in C, Φ x ∂μ ≤ .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) := by
-    obtain ⟨⟨-, ratio_ne_top : hF.haarRatio ≠ ∞⟩, μ_eq : μ = hF.haarRatio • volume, -⟩ :=
-      hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
-    calc
-      _ = c * (hF.haarRatio * (hF.haarRatio ^ 2 * ∫⁻ x in C, ‖quotientPairing F F x‖ₑ ^ 2)) := by
-          simp only [Φ, hF.formIntegrandL1Norm_zero_eq]
-          rw [μ_eq, setLIntegral_smul_measure, lintegral_const_mul' _ _ (pow_ne_top ratio_ne_top),
-            smul_eq_mul]
-      _ ≤ c * (hF.haarRatio * (hF.haarRatio ^ 2 *
-            (.ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) * card I ^ 2))) := by
-          grw [hF.setLIntegral_quotientPairing_sq_le deg_pos h_coeff h_ball h_degree]
-      _ = c * hF.haarRatio * (hF.haarRatio * card I) ^ 2 *
-            .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) := by ring
-      _ ≤ .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) := by grw [hF.enorm_formConst_mul_le_one, one_mul]
+  have close_le : c * ∫⁻ x in C, Φ x ∂μ ≤ .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) :=
+    hF.formConst_mul_setLIntegral_positionBall_le deg_pos h_coeff h_ball h_degree p q
   -- At floor `0` every list is a head, and `headDensity` is an empty product.
   have density_eq : hF.complexData.headDensity 0 p q = 1 := by rw [headDensity, prod_range_zero]
   have remote_le : c * ∫⁻ x in Cᶜ, Φ x ∂μ ≤ .ofReal (b⁻¹ ^ 12 / deg) := by

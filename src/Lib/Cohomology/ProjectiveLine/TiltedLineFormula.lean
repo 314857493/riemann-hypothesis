@@ -493,6 +493,30 @@ lemma isCohomEquiv_pushout_desc {i : W' ⟶ W} [Mono i] {δ' : W' ⟶ W'} {δ : 
   rw [← Φ.map_comp, pushout.inl_desc]
   exact h_eqv i h_acyclic
 
+/-- Let `Φ` be an exact functor after which `σ : P ⟶ W` is an equivalence for `F`. Then the
+product with the image under `Φ` of the class of `0 → ker σ → P → W → coker σ → 0`, the product of
+the classes `c₁`, `c₂` of its two halves, is bijective. -/
+private lemma bijective_comp_map_extClass_comp {P : AbFunctor C} (σ : P ⟶ W)
+    (c₁ : (ShortComplex.mk (Abelian.factorThruCoimage σ)
+      (cokernel.π (Abelian.factorThruCoimage σ)) (cokernel.condition _)).ShortExact)
+    (c₂ : (ShortComplex.mk (kernel.ι σ) (cokernel.π (kernel.ι σ))
+      (cokernel.condition (kernel.ι σ))).ShortExact)
+    {E : Type 1} [Category.{0} E] (Φ : AbFunctor C ⥤ AbFunctor E) [IsExactFunctor Φ]
+    {F : AbFunctor E} (hσ : IsCohomEquiv F (Φ.map σ)) :
+    Bijective (comp (F := F) (TotalH.map Φ (comp c₁.extClass.toTotalH c₂.extClass.toTotalH))) := by
+  have hσ' : Bijective (pullbackAlong (G := F)
+      (Φ.map (cokernel.π (kernel.ι σ)) ≫ Φ.map (Abelian.factorThruCoimage σ))) := by
+    rw [← Φ.map_comp, Abelian.coimage.fac]
+    exact hσ.bijective_pullbackAlong
+  have hσ_comp : Bijective ((pullbackAlong (G := F) (Φ.map (cokernel.π (kernel.ι σ)))).comp
+      (pullbackAlong (Φ.map (Abelian.factorThruCoimage σ)))) := by
+    simpa only [AddMonoidHom.coe_comp, Function.comp_def, pullbackAlong_pullbackAlong] using hσ'
+  -- The connecting maps of the two image sequences compose to a bijection.
+  have h_tri := bijective_of_two_triangles (exact_triangle (c₁.map_of_exact Φ) F)
+    (exact_triangle (c₂.map_of_exact Φ) F) hσ_comp
+  -- `using!`: the image of an extension class under `Φ` is the class of the image sequence only
+  -- up to unfolding `ShortComplex.map` (`Ext.mapExactFunctor_extClass`).
+  simpa [funext (map_comp_assoc _), Ext.mapExactFunctor_extClass] using! h_tri
 
 -- Keeps definitional checks from unfolding the group structure of the Ext groups.
 seal addCommGroupH in
@@ -550,19 +574,8 @@ lemma exists_isTodaCancellation {i : W' ⟶ W} [Mono i] {δ' : W' ⟶ W'} {δ : 
   -- The product with `ω` is bijective because `σ` is an equivalence for `F`.
   have h_bij {E : Type 1} [Category.{0} E] (Φ : AbFunctor C ⥤ AbFunctor E) [IsExactFunctor Φ]
       {F : AbFunctor E} (h_acyclic : ∀ k : ℕ, Subsingleton (H (Φ (cokernel i)) F k)) :
-      Bijective (comp (F := F) (TotalH.map Φ ω)) := by
-    have hσ : Bijective (pullbackAlong (G := F) (Φ.map (cokernel.π (kernel.ι σ)) ≫ Φ.map ι)) := by
-      rw [← Φ.map_comp, Abelian.coimage.fac]
-      exact (isCohomEquiv_pushout_desc h_comm Φ h_acyclic).bijective_pullbackAlong
-    have hσ_comp : Bijective ((pullbackAlong (G := F) (Φ.map (cokernel.π (kernel.ι σ)))).comp
-        (pullbackAlong (Φ.map ι))) := by
-      simpa only [AddMonoidHom.coe_comp, Function.comp_def, pullbackAlong_pullbackAlong] using hσ
-    -- The connecting maps of the two image sequences compose to a bijection.
-    have h_tri := bijective_of_two_triangles (exact_triangle (c₁.map_of_exact Φ) F)
-      (exact_triangle (c₂.map_of_exact Φ) F) hσ_comp
-    -- `using!`: the image of an extension class under `Φ` is the class of the image sequence only
-    -- up to unfolding `ShortComplex.map` (`Ext.mapExactFunctor_extClass`).
-    simpa [ω, funext (map_comp_assoc _), Ext.mapExactFunctor_extClass] using! h_tri
+      Bijective (comp (F := F) (TotalH.map Φ ω)) :=
+    bijective_comp_map_extClass_comp σ c₁ c₂ Φ (isCohomEquiv_pushout_desc h_comm Φ h_acyclic)
   have h_class : comp ω (homClass u) =
       comp (homClass j) (hS.extClass.comp (H.map T.X₁ n 1 hT.extClass) rfl).toTotalH := by
     simp [ω, j, H.map, h_nat₂, ← Ext.comp_assoc (h₁₂ := zero_add 1), comp_of, ← h_nat₁]
