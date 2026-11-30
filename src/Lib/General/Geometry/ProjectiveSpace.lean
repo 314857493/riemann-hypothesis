@@ -246,6 +246,7 @@ global section of L: each g_ij is regular on U_i, and g_ij = g_ik g_kj on U_i �
 lemma IsLinearSystem.isSection (j : ι) {L : LineBundle X ι} (hL : L.IsLinearSystem) :
     L.IsSection fun i : ι ↦ L.transition i j := by
   refine ⟨fun i ↦ hL.isRegularOn_transition i j, fun i k A t hi hk ↦ ?_⟩
+  change L.transition i j A t = L.transition i k A t * L.transition k j A t
   exact ((hL.isHomogeneousCoords_transition hi).transition_mul_eq
     (L.isUnit_transition hi hk) j).symm.trans (mul_comm ..)
 
@@ -302,9 +303,10 @@ lemma map (hv : L.IsHomogeneousCoords t v) {R : CommRingCat} (hL : L.IsLinearSys
     L.IsHomogeneousCoords (Spec.map (R := A) (S := R) φ ≫ t) (φ ∘ v) := by
   -- In the chart i the vector v is v i times the coordinates g_ij, which are regular there.
   have h_chart : LandsIn t (L.opens i) := (hv.landsIn_iff_isUnit i).2 hi
+  have h_scale (j : ι) : v j = v i * L.transition i j A t :=
+    (hv.transition_mul_eq hi j).symm.trans (mul_comm ..)
   have h_eq : φ ∘ v = φ (v i) • fun j : ι ↦ L.transition i j R (Spec.map φ ≫ t) :=
-    funext fun j ↦ by simp [hL.isRegularOn_transition i j φ t h_chart, ← map_mul,
-      mul_comm (v i), hv.transition_mul_eq hi]
+    funext fun j ↦ by simp [hL.isRegularOn_transition i j φ t h_chart, h_scale j]
   rw [h_eq]
   exact (hL.isHomogeneousCoords_transition (h_chart.comp _)).smul (hi.map φ.hom)
 
