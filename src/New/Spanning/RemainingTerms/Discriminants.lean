@@ -167,29 +167,6 @@ lemma discriminant_colLattice {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) (a :
   rw [genIndex_det_gram_eq_of_colLattice_eq (hasLeftInv_finAdeleMatrix_mul hx a) h_chosen.symm]
 
 open ComplexOrder in
-omit [HasPrimitiveRoot5040 E] in
-/-- Let `E` be a CM field, with `ᴴ` the conjugate transpose for its complex conjugation. If the
-columns of `x` are independent over `E` (`x` has a left inverse), then their Gram determinant
-`det (xᴴ * x)` for the standard hermitian form is not zero. -/
-lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x).det ≠ 0 := by
-  exact NumberField.IsCMField.det_transpose_map_complexConj_mul_ne_zero
-    (Matrix.mulVec_injective_iff.1 hx.injective_mulVec)
-
-/-- Let `E` be a CM field with a primitive 5040th root of unity. The generalised index of the Gram
-determinant of the adelic basis `finAdeleMatrix x * a.val` is positive when the columns of `x` are
-independent and `a` is invertible. -/
-lemma genIndex_det_gram_finAdeleMatrix_mul_pos {x : Matrix κ (Fin r) E} (hx : HasLeftInv x)
-    (a : GL (Fin r) (𝔸f E)) :
-    0 < genIndex ((finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val)).det := by
-  have h_gram : (finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val) =
-      a.valᴴ * finAdeleMatrix (xᴴ * x) * a.val := by
-    simp [finAdeleMatrix_conjTranspose, Matrix.mul_assoc]
-  have h_unit : IsUnit (finAdeleMatrix (xᴴ * x)).det := by
-    simpa only [RingHom.map_det, RingHom.mapMatrix_apply] using
-      (det_gram_ne_zero hx).isUnit.map (algebraMap E (𝔸f E))
-  rw [h_gram, genIndex_det_conj]
-  exact mul_pos (genIndex_pos h_unit.unit) (pow_pos (genIndex_pos a.det) 2)
-
 /-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
 the integral ones. Let `L` be a lattice of rank `r` in `(𝔸f E) ^ κ`: the `Ô E`-span of the columns
 of `x a`, where `x` has `r` independent columns over `E` and `a` is invertible over `𝔸f E`. Then
@@ -411,9 +388,7 @@ lemma one_le_sublatticeDiscriminant (h_left_inv : H' * H = 1) (V : Submodule E (
       IsIntMatrix (Ô E) (H * m) → IsIntMatrix (Ô E) (mᴴ * m)) :
     1 ≤ sublatticeDiscriminant h_left_inv V := by
   -- The Gram determinant is integral, and it is a unit because the discriminant is positive.
-  have h_pos : 0 < sublatticeDiscriminant h_left_inv V := by
-    simpa [discriminant_saturatedLattice] using
-      (isLatticeOfRank_saturatedLattice h_left_inv V).discriminant_pos
+  have h_pos := sublatticeDiscriminant_pos h_left_inv V
   set m : Matrix κ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis h_left_inv V).val with hm
   rw [sublatticeDiscriminant, ← hm] at h_pos ⊢
   have h_unit : IsUnit (mᴴ * m).det := genIndex.apply_ne_zero_iff.1 (Real.sqrt_pos.1 h_pos).ne'

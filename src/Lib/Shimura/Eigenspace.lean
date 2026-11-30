@@ -166,6 +166,38 @@ structure IsEigenQuotient : Prop where
 
 variable {ρ T}
 
+/-- For finitely many finite-dimensional `V i`, the largest quotient on which the `T i s` act by
+`θ s` exists for the trivial representations of `Γ`: some family `F` satisfies `IsEigenQuotient`
+with `ρ = 1` and `r = 1`. -/
+private lemma exists_isEigenQuotient_one [Fintype ι] [∀ i, Module.Finite ℚ_[ℓ] (V i)] :
+    ∃ (N : ℕ) (F : (i : ι) → V i →ₗ[ℚ_[ℓ]] Fin N → PadicAlgCl ℓ),
+      IsEigenQuotient (Γ := Γ) (N := N) 1 T θ 1 F := by
+  classical
+  -- Take the quotient of `ℚ̄_ℓ ⊗ ⨁ V i` by the span `S` of the `G i (T i s x) - θ s • G i x`, in a
+  -- basis.
+  let G (i : ι) : V i →ₗ[ℚ_[ℓ]] PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i :=
+    mk ℚ_[ℓ] (PadicAlgCl ℓ) (Π₀ i, V i) 1 ∘ₗ lsingle (M := fun j : ι ↦ V j) i
+  let S : Submodule (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i) :=
+    span (PadicAlgCl ℓ) {G i (T i s x) - θ s • G i x | (i) (s) (x)}
+  let e := (finBasis (PadicAlgCl ℓ) ((PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i) ⧸ S)).equivFun
+  let F (i : ι) : V i →ₗ[ℚ_[ℓ]] Fin _ → PadicAlgCl ℓ :=
+    (e.toLinearMap ∘ₗ S.mkQ).restrictScalars ℚ_[ℓ] ∘ₗ G i
+  refine ⟨_, F, by simp, ?_, ?_, fun M instAddCommGroup instModule instModuleQ instTower f hf ↦ ?_⟩
+  · -- The quotient map by the span of the values kills every `F i x`, so it is zero.
+    rw [← ker_mkQ (span ..), ker_eq_top, ← cancel_right e.surjective]
+    ext i x
+    exact (Submodule.Quotient.mk_eq_zero _).2 (subset_span ⟨⟨i, x⟩, rfl⟩)
+  · -- `F i` turns `T i s` into `θ s`, since each `G i (T i s x) - θ s • G i x` lies in `S`.
+    have h_mem_S (i : ι) (s : σ) (x : V i) : G i (T i s x) - θ s • G i x ∈ S :=
+      subset_span ⟨i, s, x, rfl⟩
+    simp [F, ← map_smul, ← Quotient.mk_smul, Submodule.Quotient.eq, h_mem_S]
+  · -- The map induced by `f` on `ℚ̄_ℓ ⊗ ⨁ V i` kills `S`.
+    have h_S_le : S ≤ ker ((lsum ℕ f).liftBaseChange (PadicAlgCl ℓ)) := by
+      refine span_le.2 ?_
+      rintro _ ⟨i, s, x, rfl⟩
+      simp [G, hf]
+    exact ⟨S.liftQ ((lsum ℕ f).liftBaseChange _) h_S_le ∘ₗ e.symm, by simp [F, G]⟩
+
 /-- If the operators `T i s` commute with `Γ`, the largest quotient on which they act by `θ`
 exists, and it is continuous if the `ρ i` are. Continuity of `ρ i` is assumed in the form in
 which it is used: `g ↦ f (ρ i g x)` is continuous for every `x` and every `ℚ_ℓ`-linear
@@ -179,33 +211,9 @@ lemma exists_isEigenQuotient [Fintype ι] [∀ i, Module.Finite ℚ_[ℓ] (V i)]
         (F : (i : ι) → V i →ₗ[ℚ_[ℓ]] Fin N → PadicAlgCl ℓ),
       IsEigenQuotient (N := N) ρ T θ r F ∧ Continuous r := by
   classical
-  -- Take the quotient of `ℚ̄_ℓ ⊗ ⨁ V i` by the span `S` of the `G i (T i s x) - θ s • G i x`, in a
-  -- basis. The universal property gives the action of `Γ`, because `Γ` commutes with `T`.
-  let G (i : ι) : V i →ₗ[ℚ_[ℓ]] PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i :=
-    mk ℚ_[ℓ] (PadicAlgCl ℓ) (Π₀ i, V i) 1 ∘ₗ lsingle (M := fun j : ι ↦ V j) i
-  let S : Submodule (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i) :=
-    span (PadicAlgCl ℓ) {G i (T i s x) - θ s • G i x | (i) (s) (x)}
-  let e := (finBasis (PadicAlgCl ℓ) ((PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i) ⧸ S)).equivFun
-  let F (i : ι) : V i →ₗ[ℚ_[ℓ]] Fin _ → PadicAlgCl ℓ :=
-    (e.toLinearMap ∘ₗ S.mkQ).restrictScalars ℚ_[ℓ] ∘ₗ G i
-  -- All of `IsEigenQuotient` except equivariance, phrased with the trivial representations.
-  obtain ⟨-, h_span, h_eig, h_univ⟩ : IsEigenQuotient (Γ := Γ) 1 T θ 1 F := by
-    refine ⟨by simp, ?_, ?_, fun M instAddCommGroup instModule instModuleQ instTower f hf ↦ ?_⟩
-    · -- The quotient map by the span of the values kills every `F i x`, so it is zero.
-      rw [← ker_mkQ (span ..), ker_eq_top, ← cancel_right e.surjective]
-      ext i x
-      exact (Submodule.Quotient.mk_eq_zero _).2 (subset_span ⟨⟨i, x⟩, rfl⟩)
-    · -- `F i` turns `T i s` into `θ s`, since each `G i (T i s x) - θ s • G i x` lies in `S`.
-      have h_mem_S (i : ι) (s : σ) (x : V i) : G i (T i s x) - θ s • G i x ∈ S :=
-        subset_span ⟨i, s, x, rfl⟩
-      simp [F, ← map_smul, ← Quotient.mk_smul, Submodule.Quotient.eq, h_mem_S]
-    · -- The map induced by `f` on `ℚ̄_ℓ ⊗ ⨁ V i` kills `S`.
-      have h_S_le : S ≤ ker ((lsum ℕ f).liftBaseChange (PadicAlgCl ℓ)) := by
-        refine span_le.2 ?_
-        rintro _ ⟨i, s, x, rfl⟩
-        simp [G, hf]
-      exact ⟨S.liftQ ((lsum ℕ f).liftBaseChange _) h_S_le ∘ₗ e.symm, by simp [F, G]⟩
-  clear_value F
+  -- Take the largest quotient `F` for the trivial representations. The universal property gives
+  -- the action of `Γ`, because `Γ` commutes with `T`.
+  obtain ⟨N, F, -, h_span, h_eig, h_univ⟩ := exists_isEigenQuotient_one (Γ := Γ) (T := T) θ
   -- `R g` is the map that the universal property attaches to the family `F i ∘ ρ i g`.
   have h_eig_comp (g : Γ) (i : ι) (s : σ) (x : V i) :
       F i (ρ i g (T i s x)) = θ s • F i (ρ i g x) := by
@@ -218,7 +226,7 @@ lemma exists_isEigenQuotient [Fintype ι] [∀ i, Module.Finite ℚ_[ℓ] (V i)]
   have h_R_one : R 1 = 1 := ext_on_range h_span (by simp [hR])
   have h_R_mul (g g' : Γ) : R (g * g') = R g * R g' := ext_on_range h_span (by simp [hR])
   let R' : Γ →* End (PadicAlgCl ℓ) (Fin _ → PadicAlgCl ℓ) := ⟨⟨R, h_R_one⟩, h_R_mul⟩
-  refine ⟨finrank (PadicAlgCl ℓ) (_ ⧸ S), (toMatrixAlgEquiv'.toMonoidHom.comp R').toHomUnits, F,
+  refine ⟨N, (toMatrixAlgEquiv'.toMonoidHom.comp R').toHomUnits, F,
     ⟨by simp [R', hR, toMatrixAlgEquiv'], h_span, h_eig, h_univ⟩, ?_⟩
   -- The vectors `y` with `g ↦ R g y` continuous form a subspace containing all `F i x`.
   have h_gen (x : Σ i : ι, V i) : Continuous fun g : Γ ↦ R g (F x.1 x.2) :=

@@ -117,8 +117,7 @@ lemma exists_isSolvedIn {ρ : Measure (𝔰.BesselIndex → A)}
     refine hl.isSolvedIn_quadricMeasure (fun β ↦ h_mass β j) ?_
       (inr_injective.comp (inl_injective.comp h_inj)) ?_ _
     · -- the Gram matrix off the first pair is hermitian
-      simp [fromBlocks_conjTranspose, conjTranspose_fromRows_eq_fromCols_conjTranspose,
-        conjTranspose_fromCols_eq_fromRows_conjTranspose]
+      simp [conjTranspose_hyperbolicGram]
     · -- the vectors of the block are orthonormal and orthogonal to the other basis vectors
       rintro i (k | k | k) <;> simp [Matrix.one_apply]
 
