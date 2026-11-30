@@ -402,15 +402,16 @@ lemma integral_withDensity_mul_eq_mul {α : GInf E ε → ENNReal} (hα : Measur
   rw [volume_eq_prod, ← prod_withDensity hα hψ.coe_nnreal_ennreal, integral_prod_mul,
     integral_withDensity_eq_integral_smul hψ]
 
-/-- Given a grading `Y` of `V`, a level `A` in `Gf E ι`, a left-invariant `s`-finite measure `η`
-on `Y.besselFin` giving `Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on `G E ε` whose
-integral over every `Y.besselGroup`-orbit is one, and a function `a` on `GInf E ε`, let
-`α g = ∫⁻ u, β (g, u) ∂η`. For any level `J`, finite cut `T ⊆ Gf E ι ⧸ J` stable under
-`Y.besselFin ⊓ A`, continuous `Y.ratBessel`-left-invariant integrable function `f` on `G E ε`, and
-function `b` on `Gf E ι ⧸ J` such that `m t = coverMultiplicity Y.besselFin A T t` is nonzero
-wherever `f ≠ 0` and the `Y.besselGroup`-period of `f` at every `t` with `t.2 ∈ T` equals
-`stdLevelIndex J * (a t.1 * b t.2)`, the quotient integral of `f` over `G E ε` modulo `Y.ratBessel`
-equals `(∫ g, a g ∂volume.withDensity α) * ∑ t ∈ T, (m t)⁻¹ * b t`. -/
+/-- Given a grading `Y` of the hermitian space `V`, a level `A` in `Gf E ι`, a left-invariant
+s-finite measure `η` on `Y.besselFin` giving `Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on
+`G E ε` whose integral over every `Y.besselGroup`-orbit for the Haar measure `haar` is one, and a
+function `a` on `GInf E ε`, let `α g = ∫⁻ u, β (g, u) ∂η`. For any level `J`, finite cut
+`T ⊆ Gf E ι ⧸ J` stable under `Y.besselFin ⊓ A`, continuous `Y.ratBessel`-left-invariant integrable
+function `f` on `G E ε`, and function `b` on `Gf E ι ⧸ J` such that
+`m t = coverMultiplicity Y.besselFin A T t` is nonzero wherever `f ≠ 0` and the integral of
+`r ↦ f (r * t)` over `Y.besselGroup` for `Y.besselMeasure`, at every `t` whose finite part maps into
+`T`, equals `stdLevelIndex J * (a t.1 * b t.2)`, the quotient integral of `f` over `G E ε` modulo
+`Y.ratBessel` equals `(∫ g, a g ∂volume.withDensity α) * ∑ t ∈ T, (m t)⁻¹ * b t`. -/
 private lemma integral_eq_sum_over_cut_of_cutoff (A : Subgroup (Gf E ι)) [hA : IsLevel A]
     (a : GInf E ε → ℂ) {η : Measure Y.besselFin} [SFinite η] [IsMulLeftInvariant η]
     (hη : η (A.subgroupOf Y.besselFin) = 1) {β : G E ε → ENNReal} (hβ_meas : Measurable β)
