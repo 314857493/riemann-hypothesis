@@ -434,8 +434,7 @@ lemma prod_rescale_theta_mem [PrimeSevenModEight d] (C : CMLattice d) {n : ℕ} 
   have hg' : constantCoeff g = 0 := hg
   have hresc (c : Fin n) : constantCoeff (g.rescale (η (δ c))) = 0 := by
     change PowerSeries.constantCoeff (g.rescale (η (δ c))) = 0
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_rescale, pow_zero,
-      one_mul, PowerSeries.coeff_zero_eq_constantCoeff_apply, hg]
+    rw [PowerSeries.constantCoeff_rescale, hg]
   have h_prod : ∏ c, (taylorVia ιₚ C.θ).rescale (η (δ c)) =
       ∏ c, expSubst (η (δ c) ^ 2 • g - g.rescale (η (δ c))) := calc
     _ = ∏ c, expSubst (-g.rescale (η (δ c))) := by
