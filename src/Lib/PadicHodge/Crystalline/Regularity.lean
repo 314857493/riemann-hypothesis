@@ -630,6 +630,52 @@ lemma linearFrob_baseChangePairing (hρ' : IsPotentiallyCrystalline ρ') :
 
 omit hB_equiv
 
+/-- Let `toGp` have open image, let `T` be finite free over `R`, and let the pairing `b` identify
+`T''` equivariantly with `Hom_R(T, R(c))` where `R(c)` has the `c`-th power of the cyclotomic
+character. If `σ` is potentially crystalline and `s` is in inertia (`(toGp s, 0)` a Weil pair),
+any polynomial `Q : R[X]` that kills `s` on `T` kills `s⁻¹` on `T''`. -/
+private lemma isKilledBy_inv_of_pairing [Module.Finite R T] [Free.{0} R T]
+    (b : T'' ≃ₗ[R] T →ₗ[R] R)
+    (h_equiv : ∀ (g : Γ) (x : T'') (y : T), b (σ g x) (ρ g y) = (χ g ^ c).val • b x y)
+    (h_pcr : IsPotentiallyCrystalline σ) {s : Γ} {Q : R[X]} (hs : IsWeilPair (toGp s) 0)
+    (h_killed : IsKilledBy ρ s 0 Q) : IsKilledBy σ s⁻¹ 0 Q := by
+  obtain ⟨hρ, h_killed⟩ := h_killed
+  let B : T'' →ₗ[ℤ_[p]] T →ₗ[ℤ_[p]] R := b.restrictScalars₁₂ ℤ_[p] ℤ_[p]
+  let v : Basis (ChooseBasisIndex R T) R T := chooseBasis R T
+  have adm_char {F : Filter Γ} : IsAdmissible (charRep R (χ ^ c)) F :=
+    isAdmissible_of_cyclotomicGp_zpow c fun _ _ ↦ rfl
+  -- Pairing with the basis vectors `v l` of `T` is jointly injective on `T''`, so has a retraction.
+  obtain ⟨Ψ, hΨ⟩ :=
+    exists_leftInverse_baseChange (fun l ↦ B.flip (v l)) fun x hx ↦ b.map_eq_zero_iff.1 (v.ext hx)
+  have h_coef (a : R) (y : T) (x : Bmax ⊗[ℤ_[p]] T'') :
+      (B.flip y).baseChange _ (coeffEnd R _ a x) = baseChangePairing B x (1 ⊗ₜ (a • y)) := by
+    induction x with
+    | tmul z y' => simp [B, baseChangePairing, smul_tmul']
+    | add x x' hx hx' => simp [hx, hx']
+  refine ⟨h_pcr, ext fun x ↦ hΨ.injective (funext fun l ↦ ?_)⟩
+  -- On inertia `linearFrob` is `1` for `χ ^ c`, so `linearFrob σ t⁻¹ 0` is adjoint to
+  -- `linearFrob ρ t 0`.
+  have h_one : linearFrob σ 1 0 = 1 := by simpa using linearFrob_pow h_pcr hs 0
+  have h_adjoint (t : Γ) (ht : IsWeilPair (toGp t) 0) (x : Bmax ⊗[ℤ_[p]] T'')
+      (y : Bmax ⊗[ℤ_[p]] T) :
+      baseChangePairing B x (linearFrob ρ t 0 y) =
+        baseChangePairing B (linearFrob σ t⁻¹ 0 x) y := by
+    have h_pair : (baseChangePairing B).compl₁₂ (linearFrob σ t 0) (linearFrob ρ t 0) ∘ₗ
+          linearFrob σ t⁻¹ 0 =
+        (baseChangePairing B).compr₂ (linearFrob (charRep R (χ ^ c)) t 0) ∘ₗ
+          linearFrob σ t⁻¹ 0 := by
+      rw [linearFrob_baseChangePairing hρ ht h_pcr B (ρ' := charRep R (χ ^ c)) h_equiv adm_char]
+    simp_all [DFunLike.ext_iff, ← mul_apply_eq_comp, ← linearFrob_mul,
+      IsCrystalline.linearFrob_eq_one adm_char, isWeilPair_zero_iff]
+  -- Move `Q(linearFrob σ s⁻¹ 0)` to the other side, where `Q` kills `(s, 0)`: `h_coef` moves the
+  -- coefficients of `Q`, `h_adjoint` the powers of `linearFrob`.
+  have h_pair_zero :
+      baseChangePairing B x (eval₂ (coeffEnd R T) (linearFrob ρ s 0) Q (1 ⊗ₜ v l)) = 0 := by
+    simp [h_killed]
+  simp only [isWeilPair_zero_iff] at hs h_adjoint
+  simpa [eval₂_eq_sum_range, ← linearFrob_pow, pow_mem, (commute_coeffEnd_linearFrob hρ ..).eq, *,
+    isWeilPair_zero_iff] using h_pair_zero
+
 include hF
 /-- Let `toGp` have open image and `nearOne Γ ≤ F`. Let `T` be finite free over `R` and admissible
 along `F`, meaning the elements of `Bmax ⊗ T` fixed by `toGp g ⊗ ρ g` for `F`-almost all `g` span
@@ -649,7 +695,7 @@ lemma IsAdmissible.of_pairing [Module.Finite R T] [Free.{0} R T]
     ∀ (s : Γ) (Q : R[X]), IsWeilPair (toGp s) 0 → IsKilledBy ρ s 0 Q → IsKilledBy σ s⁻¹ 0 Q := by
   let B : T'' →ₗ[ℤ_[p]] T →ₗ[ℤ_[p]] R := b.restrictScalars₁₂ ℤ_[p] ℤ_[p]
   let v : Basis (ChooseBasisIndex R T) R T := chooseBasis R T
-  have adm_char {F : Filter Γ} : IsAdmissible (charRep R (χ ^ c)) F :=
+  have adm_char : IsAdmissible (charRep R (χ ^ c)) F :=
     isAdmissible_of_cyclotomicGp_zpow c fun _ _ ↦ rfl
   -- Pairing with the basis vectors `v l` of `T` is jointly injective on `T''`, so has a retraction.
   obtain ⟨Ψ, hΨ⟩ :=
@@ -677,33 +723,7 @@ lemma IsAdmissible.of_pairing [Module.Finite R T] [Free.{0} R T]
         baseChangePairing_map B (h_equiv g) x (d i.fst i.snd) (smul_mul' (toGp g))
       rwa [hg] at h_map
     · simpa [← hd, LinearMap.pi, ↓h_coef] using hΨ (coeffEnd R _ 1 x)
-  have h_pcr : IsPotentiallyCrystalline σ := hσ.mono hF
-  refine ⟨hσ, fun s Q hs ⟨hρ, h_killed⟩ ↦ ⟨h_pcr, ?_⟩⟩
-  -- As the pairings with the `1 ⊗ v l` have the left inverse `Ψ`, they are jointly injective, so it
-  -- suffices to compare the pairings with the `1 ⊗ v l`.
-  refine ext fun x ↦ hΨ.injective (funext fun l ↦ ?_)
-  -- On inertia `linearFrob` is `1` for `χ ^ c`, so `linearFrob σ t⁻¹ 0` is adjoint to
-  -- `linearFrob ρ t 0`.
-  have h_one : linearFrob σ 1 0 = 1 := by simpa using linearFrob_pow h_pcr hs 0
-  have h_adjoint (t : Γ) (ht : IsWeilPair (toGp t) 0) (x : Bmax ⊗[ℤ_[p]] T'')
-      (y : Bmax ⊗[ℤ_[p]] T) :
-      baseChangePairing B x (linearFrob ρ t 0 y) =
-        baseChangePairing B (linearFrob σ t⁻¹ 0 x) y := by
-    have h_pair : (baseChangePairing B).compl₁₂ (linearFrob σ t 0) (linearFrob ρ t 0) ∘ₗ
-          linearFrob σ t⁻¹ 0 =
-        (baseChangePairing B).compr₂ (linearFrob (charRep R (χ ^ c)) t 0) ∘ₗ
-          linearFrob σ t⁻¹ 0 := by
-      rw [linearFrob_baseChangePairing hρ ht h_pcr B (ρ' := charRep R (χ ^ c)) h_equiv adm_char]
-    simp_all [DFunLike.ext_iff, ← mul_apply_eq_comp, ← linearFrob_mul,
-      IsCrystalline.linearFrob_eq_one adm_char, isWeilPair_zero_iff]
-  -- Move `Q(linearFrob σ s⁻¹ 0)` to the other side, where `Q` kills `(s, 0)`: `h_coef` moves the
-  -- coefficients of `Q`, `h_adjoint` the powers of `linearFrob`.
-  have h_pair_zero :
-      baseChangePairing B x (eval₂ (coeffEnd R T) (linearFrob ρ s 0) Q (1 ⊗ₜ v l)) = 0 := by
-    simp [h_killed]
-  simp only [isWeilPair_zero_iff] at hs h_adjoint
-  simpa [eval₂_eq_sum_range, ← linearFrob_pow, pow_mem, (commute_coeffEnd_linearFrob hρ ..).eq, *,
-    isWeilPair_zero_iff] using h_pair_zero
+  exact ⟨hσ, fun _ _ hs h_killed ↦ isKilledBy_inv_of_pairing c b h_equiv (hσ.mono hF) hs h_killed⟩
 
 end New.Period
 
