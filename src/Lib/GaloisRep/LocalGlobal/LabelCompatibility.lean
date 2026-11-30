@@ -238,7 +238,7 @@ section LabelCompatibility
 open NumberField Polynomial Ideal Finset Function Module Fin New QZChar
 
 /-- Mapping `y ↦ X - C (g y)` over the roots in `K` of `∏ i, (X - C (α i)) ^ e i`. -/
-private lemma prod_map_aroots_prod_X_sub_C_pow {ι k K L : Type*} [Fintype ι] [Field k] [Field K]
+lemma Polynomial.prod_map_aroots_prod_X_sub_C_pow {ι k K L : Type*} [Fintype ι] [Field k] [Field K]
     [Algebra k K] [CommRing L] (α : ι → k) (e : ι → ℕ) (g : K → L) :
     (((∏ i : ι, (X - C (α i)) ^ e i).aroots K).map fun y ↦ X - C (g y)).prod =
       ∏ i : ι, (X - C (g (algebraMap k K (α i)))) ^ e i := by
