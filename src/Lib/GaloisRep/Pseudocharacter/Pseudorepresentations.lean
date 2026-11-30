@@ -514,6 +514,31 @@ lemma exists_rep_of_trace_identities [IsAlgClosed k] [CharZero k] {T : G → k}
     _ = t (.single g 1) := rfl
     _ = T g := by simp [t, linearExtension]
 
+/-- Let `N` be an approximating monoid (`IsApproximatingMonoid s c N`) and `F` a nontrivial filter
+on `N` along which each coordinate `p.val.snd x` tends to `a x`. Then the first components are
+Cauchy along `F`: the approximating sums converge along `F`, and they tend to the first component
+uniformly on `N`. -/
+private lemma cauchy_map_fst_of_tendsto {s : Set.Ioi (0 : ℝ) → ℕ}
+    {c : (η : Set.Ioi (0 : ℝ)) → Fin (s η) → K}
+    {N : Submonoid (K × ((η : Set.Ioi (0 : ℝ)) × Fin (s η) → K))}
+    (h_apx : IsApproximatingMonoid s c N) (F : Filter N) [F.NeBot]
+    {a : (η : Set.Ioi (0 : ℝ)) × Fin (s η) → K}
+    (h_tendsto : ∀ x : (η : Set.Ioi (0 : ℝ)) × Fin (s η),
+      F.Tendsto (fun p : N ↦ p.val.snd x) (nhds (a x))) :
+    Cauchy (F.map fun p : N ↦ p.val.fst) := by
+  -- For each `η` the approximating sums converge along `F`: their differences tend to `0`.
+  -- A uniform limit of such families is again Cauchy.
+  have sum_diff (η : Set.Ioi (0 : ℝ)) :
+      Tendsto (fun q : N × N ↦
+          ∑ i, c η i * q.fst.val.snd ⟨η, i⟩ - ∑ i, c η i * q.snd.val.snd ⟨η, i⟩)
+        (F ×ˢ F) (nhds 0) :=
+    ((cauchy_map_iff_tendsto F _).mp
+      (tendsto_finsetSum _ fun i _ ↦ (h_tendsto _).const_mul _).cauchy_map).right
+  refine (cauchy_map_iff_tendsto F fun p : N ↦ p.val.fst).mpr ⟨map_neBot, ?_⟩
+  exact ((h_apx.tendstoUniformly.comp Prod.fst).sub
+    (h_apx.tendstoUniformly.comp Prod.snd)).tendsto_of_eventually_tendsto
+      (.of_forall sum_diff) tendsto_const_nhds
+
 /-- A limit of traces is a trace. Let `N` be a closed submonoid of pairs `(t, φ)` on which
 `∑ i, c η i * φ (η, i)` tends to `t` uniformly as `η → 0` (`IsApproximatingMonoid s c N`). For each
 `g` let `F g` be a nontrivial filter on `N` along which `t` eventually lies in the complete set `L`
@@ -536,21 +561,9 @@ lemma GaloisRep.exists_continuous_isTraceNondeg_of_tendsto_trace [TopologicalSpa
         ((R g).val.trace, fun x : (η : Set.Ioi (0 : ℝ)) × Fin (s η) ↦ (r x g).val.trace) ∈ N := by
   -- Along `F g` the first components have a limit `T g`. The approximation passes to the limit,
   -- so `T` is continuous and obeys the trace identities: it is a trace.
-  have fst_cauchy (g : G) : Cauchy ((F g).map fun p : N ↦ p.val.fst) := by
-    -- For each `η` the approximating sums converge along `F g`: their differences tend to `0`.
-    -- A uniform limit of such families is again Cauchy.
-    have sum_diff (η : Set.Ioi (0 : ℝ)) :
-        Tendsto (fun q : N × N ↦
-            ∑ i, c η i * q.fst.val.snd ⟨η, i⟩ - ∑ i, c η i * q.snd.val.snd ⟨η, i⟩)
-          (F g ×ˢ F g) (nhds 0) :=
-      ((cauchy_map_iff_tendsto (F g) _).mp
-        (tendsto_finsetSum _ fun i _ ↦ (h_tendsto g _).const_mul _).cauchy_map).right
-    refine (cauchy_map_iff_tendsto (F g) fun p : N ↦ p.val.fst).mpr ⟨map_neBot, ?_⟩
-    exact ((h_apx.tendstoUniformly.comp Prod.fst).sub
-      (h_apx.tendstoUniformly.comp Prod.snd)).tendsto_of_eventually_tendsto
-        (.of_forall sum_diff) tendsto_const_nhds
   have h_lim (g : G) : ∃ t : K, (F g).Tendsto (fun p : N ↦ p.val.fst) (nhds t) :=
-    (hL _ (fst_cauchy g) (tendsto_principal.mpr (h_mem g))).imp fun _ ht ↦ ht.2
+    (hL _ (cauchy_map_fst_of_tendsto h_apx (F g) (h_tendsto g))
+      (tendsto_principal.mpr (h_mem g))).imp fun _ ht ↦ ht.2
   choose T hT using h_lim
   -- The limit system at `g`, as a point of the closed monoid `N`.
   let point (g : G) : N := ⟨(T g, fun x ↦ (r x g).val.trace), h_apx.isClosed_carrier.mem_of_tendsto
