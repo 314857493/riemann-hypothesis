@@ -146,8 +146,8 @@ lemma mul_star_dotProduct_eq_last_frameProducts {σ : S.G E} (hσ : σ ∈ floor
     S.N * star (fun j : 𝔰.κ ↦ σ.val.val (𝔰.indexX₀ j) 𝔰.z) ⬝ᵥ
         (fun j : 𝔰.κ ↦ σ.val.val (𝔰.indexX₀ j) 𝔰.z) =
       S.frameProducts σ 𝔰.top 𝔰.top * star (S.frameProducts σ 𝔰.top 𝔰.top) - S.N ^ 2 := by
-  -- With `a` the coordinate of `σ z` at `z`, we have `t = -N a` and
-  -- `-N = h(σ z, σ z) = ω̄ · ω - N a ā`.
+  -- Write `ω` for the `X₀`-coordinates of `σ z` and `a` for its coordinate at `z`.
+  -- Then `t = -N a` and `-N = h(σ z, σ z) = ω̄ · ω - N a ā`.
   let a : E := σ.val.val 𝔰.z 𝔰.z
   have h_last : S.frameProducts σ 𝔰.top 𝔰.top = -(S.N * a) := by
     simp [a, frameGram, middleGram, splitGram, Matrix.mul_apply]
