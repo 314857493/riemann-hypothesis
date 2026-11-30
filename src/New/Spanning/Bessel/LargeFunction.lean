@@ -952,6 +952,35 @@ lemma integrable_besselAverage (h_cont : Continuous rep) (hv_norm : ‖v‖ = 1)
         (continuous_eNorm.comp continuous_dsCoeffInFrame).measurable).symm
     _ < ∞ := h_coeff_int.hasFiniteIntegral
 
+/-- Let `rep` be a continuous unitary representation of `H`, `v` a unit vector, and `l` of large
+gap, with `deg = l.formalDegree`, `c_λ = l.dsCoeffInFrame` and `W = besselAverage l rep x v`. Then
+for `y` in G₁ the integral over `s` in `R` of `conj (deg c_λ(x⁻¹ s y)) ⟪v, W(s y)⟫` is
+`deg ‖W y‖ ^ 2`. -/
+private lemma integral_conj_mul_inner_besselAverage (h_cont : Continuous rep) (hv_norm : ‖v‖ = 1)
+    (h_gap : l.HasLargeGap excess) (y : 𝔰.G₁) :
+    ∫ s : 𝔰.besselGraph, conj (l.formalDegree * l.dsCoeffInFrame (x⁻¹ * (s.val.fst * y))) *
+        ⟪v, besselAverage l rep x v (s.val.fst * y)⟫_ℂ ∂𝔰.besselGraphMeasure =
+      l.formalDegree * (‖besselAverage l rep x v y‖ ^ 2 : ℂ) := by
+  have h_point (s : 𝔰.besselGraph) :
+      conj (l.formalDegree * l.dsCoeffInFrame (x⁻¹ * (s.val.fst * y))) *
+          ⟪v, besselAverage l rep x v (s.val.fst * y)⟫_ℂ =
+        l.formalDegree * conj ⟪besselAverage l rep x v y, besselIntegrand l rep x v y s⟫_ℂ := by
+    -- Move `π(s)` to the other side of the inner product, as `π(s)⁻¹ = π(s)*`.
+    have h_wave_conj : conj (wave (-simpleRootSum s.val.fst)) =
+        wave (simpleRootSum s.val.fst) := by
+      rw [wave, wave, ← Complex.exp_conj]
+      congr 1
+      simp only [map_sub, map_neg, RingHomCompTriple.comp_apply, RingHom.id_apply]
+      ring
+    dsimp only [besselIntegrand]
+    rw [besselAverage_mul x h_cont hv_norm h_gap s y, inner_smul_right, inner_smul_right,
+      inner_smul_right, map_mul, map_mul, map_mul, Complex.conj_ofReal, h_wave_conj,
+      conj_inner_besselValueRep, inv_inv]
+    ring
+  simp_rw [h_point, integral_const_mul, integral_conj,
+    integral_inner (integrable_besselIntegrand x h_cont hv_norm h_gap y), inner_conj_symm]
+  exact congrArg _ (inner_self_eq_norm_sq_to_K (besselAverage l rep x v y))
+
 /-- The norm is a period. Let `rep` be a continuous unitary representation of `H`, `v` a unit
 vector, and `l = 2λ` a parameter with coefficient `c_λ = l.dsCoeffInFrame`, formal degree `deg` and
 large gap. Let `W = besselAverage l rep x v`. Then `deg ‖W‖₂ ^ 2 = ⟪v, W(x)⟫`, the norm being that
@@ -975,24 +1004,8 @@ lemma formalDegree_mul_integral_norm_sq_besselAverage (h_cont : Continuous rep) 
       (c := ‖v‖ * C) hW.stronglyMeasurable.aestronglyMeasurable.const_inner (.of_forall fun g ↦ ?_)
     exact (norm_inner_le_norm v (W g)).trans (mul_le_mul_of_nonneg_left (hC g) (norm_nonneg v))
   have h_insert (y : 𝔰.G₁) : ∫ s : 𝔰.besselGraph, Φ (s.val.fst * y) ∂𝔰.besselGraphMeasure =
-      l.formalDegree * (‖W y‖ ^ 2 : ℂ) := by
-    have h_point (s : 𝔰.besselGraph) :
-        Φ (s.val.fst * y) = l.formalDegree * conj ⟪W y, besselIntegrand l rep x v y s⟫_ℂ := by
-      -- Move `π(s)` to the other side of the inner product, as `π(s)⁻¹ = π(s)*`.
-      have h_wave_conj : conj (wave (-simpleRootSum s.val.fst)) =
-          wave (simpleRootSum s.val.fst) := by
-        rw [wave, wave, ← Complex.exp_conj]
-        congr 1
-        simp only [map_sub, map_neg, RingHomCompTriple.comp_apply, RingHom.id_apply]
-        ring
-      dsimp only [Φ, W, besselIntegrand]
-      rw [besselAverage_mul x h_cont hv_norm h_gap s y, inner_smul_right, inner_smul_right,
-        inner_smul_right, map_mul, map_mul, map_mul, Complex.conj_ofReal, h_wave_conj,
-        conj_inner_besselValueRep, inv_inv]
-      ring
-    simp_rw [h_point, integral_const_mul, integral_conj,
-      integral_inner (integrable_besselIntegrand x h_cont hv_norm h_gap y), inner_conj_symm]
-    exact congrArg _ (inner_self_eq_norm_sq_to_K (W y))
+      l.formalDegree * (‖W y‖ ^ 2 : ℂ) :=
+    integral_conj_mul_inner_besselAverage x h_cont hv_norm h_gap y
   calc _ = ∫ y : 𝔰.G₁, ∫ s : 𝔰.besselGraph, Φ (s.val.fst * y)
           ∂𝔰.besselGraphMeasure ∂besselQuotMeasure := by
         simp_rw [h_insert, integral_const_mul, ← Complex.ofReal_pow, integral_complex_ofReal,
