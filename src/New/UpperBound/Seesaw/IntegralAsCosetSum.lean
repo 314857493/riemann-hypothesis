@@ -412,7 +412,7 @@ function `f` on `G E ε`, and function `b` on `Gf E ι ⧸ J` such that
 `r ↦ f (r * t)` over `Y.besselGroup` for `Y.besselMeasure`, at every `t` whose finite part maps into
 `T`, equals `stdLevelIndex J * (a t.1 * b t.2)`, the quotient integral of `f` over `G E ε` modulo
 `Y.ratBessel` equals `(∫ g, a g ∂volume.withDensity α) * ∑ t ∈ T, (m t)⁻¹ * b t`. -/
-private lemma integral_eq_sum_over_cut_of_cutoff (A : Subgroup (Gf E ι)) [hA : IsLevel A]
+private lemma integral_eq_sum_over_cut_of_cutoff (A : Subgroup (Gf E ι)) [IsLevel A]
     (a : GInf E ε → ℂ) {η : Measure Y.besselFin} [SFinite η] [IsMulLeftInvariant η]
     (hη : η (A.subgroupOf Y.besselFin) = 1) {β : G E ε → ENNReal} (hβ_meas : Measurable β)
     (hβ : ∀ g : G E ε, ∫⁻ r : Y.besselGroup, β (r * g) ∂haar = 1)
