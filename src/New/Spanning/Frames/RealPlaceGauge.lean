@@ -680,6 +680,24 @@ lemma setLIntegral_inv_pow_sphereDensity_le (s : ℕ) (R : ℝ) :
     _ = ENNReal.ofReal (4 * 3 ^ 144) * ENNReal.ofReal R := by
         rw [setLIntegral_const, Real.volume_Ioc, sub_zero]
 
+/-- The bound for the radial inverse-power integral, times the volume of the complementary ball,
+is at most `(L ^ 2) ^ (99 * n * (j + 1))` when the ball has `3 * n` complex dimensions. -/
+private lemma sphereDensity_mul_complementaryBall_bound {L : ℝ} (h4 : 4 ≤ L)
+    {n : ℕ} (hn : 1 ≤ n) (j : ℕ) :
+    4 * 3 ^ 144 * (L * (L * L ^ j) ^ 2) * (π * (L * L ^ j) ^ 2) ^ (3 * n) ≤
+      (L ^ 2) ^ (99 * n * (j + 1)) := by
+  have h3 : 3 ≤ L := by linarith
+  have h_exp : 145 + (2 * j + 3) * (3 * n + 1) ≤ 2 * (99 * n * (j + 1)) := by
+    have hj : j ≤ j * n := Nat.le_mul_of_pos_right j hn
+    nlinarith only [hn, hj, Nat.zero_le (j * n)]
+  calc 4 * 3 ^ 144 * (L * (L * L ^ j) ^ 2) * (π * (L * L ^ j) ^ 2) ^ (3 * n)
+      ≤ L * L ^ 144 * (L * (L * L ^ j) ^ 2) * (L * (L * L ^ j) ^ 2) ^ (3 * n) := by
+        gcongr
+        exact pi_le_four.trans h4
+    _ = L ^ (145 + (2 * j + 3) * (3 * n + 1)) := by ring
+    _ ≤ L ^ (2 * (99 * n * (j + 1))) := pow_le_pow_right₀ (by linarith) h_exp
+    _ = (L ^ 2) ^ (99 * n * (j + 1)) := pow_mul ..
+
 /-- Let n = `𝔰.n` = ϱ + 1; the shape 𝔰 enters only through this number. Let C be a matrix with
 s + 1 + 3 n ≤ L columns and rank at most 3 n, and let L ≥ 4. The kernel of C contains orthonormal
 vectors, the columns of a matrix O, such that for every j the integral of (36 / |Oᴴ u|²)^s over the
@@ -731,20 +749,6 @@ lemma exists_orthonormal_ker_lintegral_le {𝔰 : Shape} {s : ℕ} {L : ℝ} {m 
   have hB : volume B = ENNReal.ofReal ((π * (L * L ^ j) ^ 2) ^ (3 * 𝔰.n)) := by
     have h_compl : card {i : ι // i ∉ D} = 3 * 𝔰.n := by simp [hcard, D_card]
     rw [New.volume_closedBall_pi_complex (by positivity), h_compl]
-  have const_le : 4 * 3 ^ 144 * R * (π * (L * L ^ j) ^ 2) ^ (3 * 𝔰.n) ≤
-      (L ^ 2) ^ (99 * 𝔰.n * (j + 1)) := by
-    have h3 : 3 ≤ L := by linarith
-    have h_exp : 145 + (2 * j + 3) * (3 * 𝔰.n + 1) ≤ 2 * (99 * 𝔰.n * (j + 1)) := by
-      nlinarith only [Nat.succ_pos 𝔰.ϱ, show 𝔰.n = 𝔰.ϱ + 1 from rfl]
-    calc 4 * 3 ^ 144 * R * (π * (L * L ^ j) ^ 2) ^ (3 * 𝔰.n)
-        ≤ L * L ^ 144 * R * (L * (L * L ^ j) ^ 2) ^ (3 * 𝔰.n) := by
-          gcongr
-          exact pi_le_four.trans h4
-      _ = L ^ (145 + (2 * j + 3) * (3 * 𝔰.n + 1)) := by
-          simp only [R]
-          ring
-      _ ≤ L ^ (2 * (99 * 𝔰.n * (j + 1))) := pow_le_pow_right₀ (by linarith) h_exp
-      _ = (L ^ 2) ^ (99 * 𝔰.n * (j + 1)) := pow_mul ..
   calc
     _ ≤ ∫⁻ u in Φ ⁻¹' Iic R ×ˢ B, (ENNReal.ofReal ((Φ u).1 / 36))⁻¹ ^ s :=
       lintegral_mono_set box_subset
@@ -759,7 +763,7 @@ lemma exists_orthonormal_ker_lintegral_le {𝔰 : Shape} {s : ℕ} {L : ℝ} {m 
     _ ≤ (ENNReal.ofReal L ^ 2) ^ (99 * 𝔰.n * (j + 1)) := by
       rw [hB, ← ofReal_mul (by positivity), ← ofReal_mul (by positivity), ← ofReal_pow hL_pos.le,
         ← ofReal_pow (by positivity)]
-      exact ofReal_le_ofReal const_le
+      exact ofReal_le_ofReal (sphereDensity_mul_complementaryBall_bound h4 (Nat.succ_pos _) j)
 
 /-- The box size `ρ` is at least 4, being at least 8 times the rank. -/
 lemma RealPlaceSizes.four_le (hF : RealPlaceSizes 𝔰 ρ s b) : 4 ≤ ρ := by
