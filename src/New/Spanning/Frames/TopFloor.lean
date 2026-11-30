@@ -55,6 +55,24 @@ namespace New.Floors
 open Matrix MeasureTheory Measure Set ENNReal SemilocalField FloorGroups InnerProductSpace
   ComplexOrder Function PlaceData Filter Finset
 
+/-- For `k` in `besselH`, the fixer of the last frame vector `z`, the last diagonal entry of the
+frame Gram matrix at `(k * l)⁻¹` is the entry at `𝔰.z` of `T.splitGram *ᵥ orbitPoint 𝔰.top l`, that
+is the pairing `⟨z, l⁻¹ z⟩`. -/
+private lemma frameGram_mul_inv_top {A : Type} [CommRing A] [StarRing A] {𝔰 : Shape}
+    {T : 𝔰.Form A} (l : T.G) {k : T.G} (hk : k ∈ T.besselH) :
+    T.frameGram (k * l)⁻¹.val 𝔰.top 𝔰.top = (T.splitGram *ᵥ orbitPoint 𝔰.top l) 𝔰.z := by
+  -- The factor `k⁻¹` fixes `z`, and the entry at `l⁻¹` is `⟨z, l⁻¹ z⟩`.
+  have hk_inv : k⁻¹ ∈ T.partialUnitriangularGroup (𝔰.top + 1) ⊓ T.floorGroup 𝔰.top :=
+    partialUnitriangularGroup_inf_floorGroup_last.ge (inv_mem hk)
+  have h_one : orbitPoint 𝔰.top (1 : T.G) = Pi.single (𝔰.besselFrame 𝔰.top) 1 :=
+    orbitPoint_eq_iff.2 (one_mulVec _)
+  calc T.frameGram (k * l)⁻¹.val 𝔰.top 𝔰.top
+    _ = T.frameGram (1 * l⁻¹ : T.G) 𝔰.top 𝔰.top := by
+      rw [_root_.mul_inv_rev, (frameGram_diag_mul hk_inv l⁻¹).2, one_mul]
+    _ = star (orbitPoint 𝔰.top (1 : T.G)) ⬝ᵥ T.splitGram *ᵥ orbitPoint 𝔰.top l := by
+      rw [frameGram_eq_form_orbitPoint]
+    _ = (T.splitGram *ᵥ orbitPoint 𝔰.top l) 𝔰.z := by simp [h_one]
+
 section FiberPairing
 
 variable {A ι : Type} {𝔰 : Shape} [SemilocalField A] [StarRing A] {m : ℕ} {T : 𝔰.Form A}
@@ -477,19 +495,6 @@ lemma floorForm_top_eq_integral_floorQuadric {F : PlaceData ι T (m + 1)} (Z : F
         ∫ l, f l ∂(F.measureH ∗ₘ F.floorMeasure 𝔰.ϱ) := by
     rw [← partialGroupMeasure_top]
     exact floorForm_top_eq_integral Z p q ξ
-  have h_entry (l k : T.G) (hk : k ∈ T.besselH) :
-      T.frameGram (k * l)⁻¹.val 𝔰.top 𝔰.top = (T.splitGram *ᵥ orbitPoint 𝔰.top l) 𝔰.z := by
-    -- The factor `k⁻¹` fixes `z`, and the entry at `l⁻¹` is `⟨z, l⁻¹ z⟩`.
-    have hk_inv : k⁻¹ ∈ T.partialUnitriangularGroup (𝔰.top + 1) ⊓ T.floorGroup 𝔰.top :=
-      partialUnitriangularGroup_inf_floorGroup_last.ge (inv_mem hk)
-    have h_one : orbitPoint 𝔰.top (1 : T.G) = Pi.single (𝔰.besselFrame 𝔰.top) 1 :=
-      orbitPoint_eq_iff.2 (one_mulVec _)
-    calc T.frameGram (k * l)⁻¹.val 𝔰.top 𝔰.top
-      _ = T.frameGram (1 * l⁻¹ : T.G) 𝔰.top 𝔰.top := by
-        rw [_root_.mul_inv_rev, (frameGram_diag_mul hk_inv l⁻¹).2, one_mul]
-      _ = star (orbitPoint 𝔰.top (1 : T.G)) ⬝ᵥ T.splitGram *ᵥ orbitPoint 𝔰.top l := by
-        rw [frameGram_eq_form_orbitPoint]
-      _ = (T.splitGram *ᵥ orbitPoint 𝔰.top l) 𝔰.z := by simp [h_one]
   have h_pres : MeasurePreserving (orbitPoint 𝔰.top) (F.floorMeasure 𝔰.ϱ)
       (F.floorQuadricMeasure 𝔰.top) :=
     measurePreserving_orbitPoint 𝔰.top
@@ -506,7 +511,7 @@ lemma floorForm_top_eq_integral_floorQuadric {F : PlaceData ι T (m + 1)} (Z : F
         (Φ_eq _ (orbitPoint_mem_lastVectorQuadric hl)).trans (fiberPairing_orbitPoint Z p q hl)
       simp only [h_fiber, ← integral_const_mul]
       refine integral_congr_ae (F.ae_measureH_mem_besselH.mono fun k hk ↦ ?_)
-      simp only [f, h_entry l k hk]
+      simp only [f, frameGram_mul_inv_top l hk]
     _ = _ := by
       rw [← h_pres.map_eq, integral_map h_pres.aemeasurable (by fun_prop)]
 
