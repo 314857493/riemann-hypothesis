@@ -94,10 +94,6 @@ lemma _root_.Membership.mem.map_mem_agreeWithOneOn (f : R →+* R')
     GeneralLinearGroup.map f γ.val ∈ agreeWithOneOn r R' hr := by
   aesop (add simp [Subgroup.mem_subgroupOf, Matrix.one_apply])
 
-variable (S) in
-/-- The level integer `S.N` is invertible in the field `E` since `N` is prime and nonzero. -/
-lemma isUnit_natCast_N : IsUnit (S.N : E) := (Nat.cast_ne_zero.2 S.N_prime.ne_zero).isUnit
-
 /-- The rational Gram matrix `S.ratMiddle E` of the middle space is hermitian and invertible. -/
 instance : Floors.IsHermitianUnit (S.ratMiddle E) where
   conjTranspose_eq := by aesop (add simp fromBlocks_conjTranspose)
