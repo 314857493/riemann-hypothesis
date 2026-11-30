@@ -501,12 +501,15 @@ lemma mul_normShift_eq_mul_normShift_sub_sum (hd : star c = d) {μ : ℂ}
   simp [← plain, ← moved, sub_mul]
 
 /-- For a hermitian action `h` of `R` on a lattice form `B` over `L` (acting on `V` through
-`F : R →+* V →L[ℂ] V`), let `d = star c`, let `μ` have valuation `1` under `v` and satisfy the
-theta identity `identity`, and let `f` be a theta function in `B.thetaSpace h.multiplier` whose
-size function `B.sizeAt v f` lies in `B.sizes v`. Let `w` and `g` be torsion points of `L` such
-that `w - F d g ∈ L`, `F c g ∈ L`, and `p ^ n • g ∈ L`, and let `ρ : ℝ≥0` bound `v (ζ - 1)` for
-every `p ^ n`-th root of unity `ζ`. Then for every torsion point `q`, the size of `f` at `d q` is
-at most the maximum of its size at `d q + w` and `ρ` times its supremum over all torsion points. -/
+`F : R →+* V →L[ℂ] V`), elements `c d : R` with `star c = d`, and a valuation `v : Valuation ℂ ℝ≥0`,
+let `μ : ℂ` have `v μ = 1` and satisfy
+`(∑ z : h.MulKernel d, h.normShift (F d z.out)) (t ∘ F c ∘ (F d).inverse) = μ • t` for every theta
+function `t ∈ B.thetaSpace h.multiplier`. Let `f ∈ B.thetaSpace h.multiplier` have size function
+`B.sizeAt v f ∈ B.sizes v`, let `p n : ℕ`, let `w g : torsionPoints L` satisfy
+`(w : V) - h.torsionAction d g ∈ L`, `F c g ∈ L`, and `p ^ n • (g : V) ∈ L`, and let `ρ : ℝ≥0`
+bound `v (ζ - 1)` for every `p ^ n`-th root of unity `ζ : ℂ`. Then for every `q : torsionPoints L`,
+`B.sizeAt v f (h.torsionAction d q)` is at most the maximum of
+`B.sizeAt v f (h.torsionAction d q + w)` and `ρ * ⨆ x, B.sizeAt v f x`. -/
 private lemma sizeAt_torsionAction_le_max (hd : star c = d) {μ : ℂ} (v_μ : v μ = 1)
     (identity : ∀ t ∈ B.thetaSpace h.multiplier,
       (∑ z : h.MulKernel d, h.normShift (F d z.out)) (t ∘ F c ∘ (F d).inverse) = μ • t)
