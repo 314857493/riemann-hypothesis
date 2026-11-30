@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import New.Derivatives.Sharpness.LeastValuation
 public import New.Derivatives.Divisibility.NormalForm
@@ -322,10 +323,8 @@ lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [Fintype X] [CommRing R] 
       copySubst 1 L * ∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F := by
   have h_first : couplingSubst δ 0 = 1 := by
     simp [funext_iff, Fin.forall_fin_two, couplingSubst, hδ]
-  have h_rest : pderiv (x, 1) (∏ c : Fin n, copySubst (couplingSubst δ c.succ) F) = 0 :=
-    prod_induction _ (pderiv (x, 1) · = 0)
-      (fun G G' hG hG' ↦ by simp [Derivation.leibniz, hG, hG']) (by simp)
-      fun c _ ↦ by simp [pderiv_copySubst, couplingSubst]
+  have h_rest : pderiv (x, 1) (∏ c : Fin n, copySubst (couplingSubst δ c.succ) F) = 0 := by
+    simp [Derivation.leibniz_prod, pderiv_copySubst, couplingSubst]
   have h_deriv : pderiv (x, (1 : Fin 2)) (copySubst 1 F) = copySubst 1 L * copySubst 1 F := by
     simp [pderiv_copySubst, hF]
   rw [Fin.prod_univ_succ, Derivation.leibniz, h_rest, h_first, h_deriv, smul_zero, zero_add,
