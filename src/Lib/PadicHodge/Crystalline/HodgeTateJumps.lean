@@ -216,14 +216,14 @@ lemma hodgeMatrix_mul_map_updateCol {W : Matrix ι ι BdRPlus} {k : ι → ℤ} 
             Matrix.mul_apply]
   · simp [hl, Matrix.one_apply, hodgeMatrix, diagonal, Matrix.mul_apply]
 
-/-- Column-reduction step for `exists_isHodgeFrame`. Let `Γ` map to `Gp p` via `toGp`, `F` be a
-filter on `Γ`, and `U * Y = hodgeMatrix W k` where `Y ∈ SL(ι, ℚ̄_p)` is integral and eventually
-fixed by `toGp` along `F`, and `W` is a matrix over `B_dR⁺` with nonzero determinant. If a vector
-`a : ι → ℚ̄_p` maps into the kernel of `W.map thetaBdR` over `ℂ_p`, has integral entries, satisfies
-`k x = k i` whenever `a x ≠ 0` for a given index `i` with `a i = 1`, and has each entry eventually
-fixed by `toGp` along `F`, then there exist a matrix `W'` over `B_dR⁺`, an integral and eventually
-fixed `Y' ∈ SL(ι, ℚ̄_p)`, and `k' : ι → ℤ` such that `U * Y' = hodgeMatrix W' k'` and `W'.det`
-strictly divides `W.det` (`DvdNotUnit W'.det W.det`). -/
+/-- Let `Γ` map to `Gp p` via `toGp`, let `F` be a filter on `Γ`, and let `U` be a matrix over
+`B_dR` indexed by `ι` with `U * Y = hodgeMatrix W k`, where `Y ∈ SL(ι, ℚ̄_p)` is integral and
+eventually fixed by `toGp` along `F`, `W` is a matrix over `B_dR⁺` with nonzero determinant, and
+`k : ι → ℤ`. If a vector `a : ι → ℚ̄_p` maps into the kernel of `W.map thetaBdR` over `ℂ_p`, has
+integral entries, satisfies `k x = k i` whenever `a x ≠ 0` for a given index `i` with `a i = 1`,
+and has each entry eventually fixed by `toGp` along `F`, then there exist a matrix `W'` over
+`B_dR⁺`, an integral and eventually fixed `Y' ∈ SL(ι, ℚ̄_p)`, and `k' : ι → ℤ` such that
+`U * Y' = hodgeMatrix W' k'` and `W'.det` strictly divides `W.det` (`DvdNotUnit W'.det W.det`). -/
 lemma exists_dvdNotUnit_det_of_mem_ker_thetaBdR {Γ : Type*} [Group Γ] [OverGp Γ p] {F : Filter Γ}
     {U : Matrix ι ι BdR} {Y : SpecialLinearGroup ι (PadicAlgCl p)} {W : Matrix ι ι BdRPlus}
     {k : ι → ℤ} (Y_int : (Y : Matrix ι ι (PadicAlgCl p)) ∈ (intQpBar p).matrix)
