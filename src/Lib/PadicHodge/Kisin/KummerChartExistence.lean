@@ -69,6 +69,8 @@ after the inclusion of Q̄_p in C_p. -/
 noncomputable def wittToQpBar : WittFq 𝔣 →ₐ[ℤ_[p]] PadicAlgCl p :=
   (exists_algHom_lift (OC.toPadicIntAlgHom (theta.comp (algebraMap (WittFq 𝔣) Ainf)))).choose
 
+/-- For a Witt vector `c` over `𝔣`, `wittToQpBar c`, viewed in `C_p`, is `θ` of the image
+of `c` in `Ainf`. -/
 lemma coe_wittToQpBar : wittToQpBar c = (theta (algebraMap (WittFq 𝔣) Ainf c)).val :=
   ((exists_algHom_lift _).choose_spec c).symm
 
@@ -133,9 +135,11 @@ lemma phi_smul_oFlat (x : OFlat) : FrobGroup.φ • x = frobEnd x := by
   change ((1 : FrobGroup Γ) • x) ^ p = frobEnd x
   rw [one_smul, frobEnd_apply]
 
+/-- The Frobenius element `FrobGroup.φ` acts on `Ainf` via `frobEnd`. -/
 lemma phi_smul_ainf (x : Ainf) : FrobGroup.φ • x = frobEnd x :=
   ext fun (n : ℕ) ↦ phi_smul_oFlat (x.coeff n)
 
+/-- The action of `FrobGroup.φ` on `WittCFlat` coincides with Witt vector Frobenius. -/
 lemma phi_smul_wittCFlat (x : WittCFlat) : FrobGroup.φ • x = WittVector.frobenius x := by
   -- both sides act on coefficients, by two ring maps of the fraction field that agree on `OFlat`
   have h_coeff : toRingHom (FrobGroup Γ) CFlat FrobGroup.φ = _root_.frobenius CFlat p :=
@@ -143,6 +147,7 @@ lemma phi_smul_wittCFlat (x : WittCFlat) : FrobGroup.φ • x = WittVector.frobe
   rw [frobenius_eq_map_frobenius, ← h_coeff]
   rfl
 
+/-- Iterated action of `φ ^ n` on `Ainf` matches `frobEnd^[n]`. -/
 lemma FrobGroup.phi_pow_smul (n : ℕ) (x : Ainf) : φ ^ n • x = frobEnd^[n] x := by
   simp [← funext phi_smul_ainf]
 
