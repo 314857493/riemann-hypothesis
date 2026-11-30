@@ -153,17 +153,28 @@ abbrev eStar {μ : Type} {ϱ : ℕ} (a : Fin ϱ) : SplitIndex ϱ μ := Sum.inr (
 
 /-- The Gram matrix of hyperbolic planes indexed by σ plus the form T: identity blocks pair the
 two copies of σ, and T is the middle block. -/
-abbrev Floors.hyperbolicGram {μ : Type*} (σ : Type*) [DecidableEq σ] (T : Matrix μ μ R) :
+abbrev Floors.hyperbolicGram {R μ : Type*} [Zero R] [One R] (σ : Type*) [DecidableEq σ]
+    (T : Matrix μ μ R) :
     Matrix (σ ⊕ μ ⊕ σ) (σ ⊕ μ ⊕ σ) R :=
   fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (T.fromBlocks 0 0 0)
 
 /-- Conjugate transpose interchanges the identity blocks pairing the two copies of `σ`
 and takes the conjugate transpose of the middle block. -/
-lemma Floors.conjTranspose_hyperbolicGram [StarRing R] {μ σ : Type*} [DecidableEq σ]
+lemma Floors.conjTranspose_hyperbolicGram {R μ σ : Type*} [NonAssocSemiring R] [StarRing R]
+    [DecidableEq σ]
     (T : Matrix μ μ R) : (Floors.hyperbolicGram σ T)ᴴ = Floors.hyperbolicGram σ Tᴴ := by
   simp [Floors.hyperbolicGram, fromBlocks_conjTranspose,
     conjTranspose_fromCols_eq_fromRows_conjTranspose,
     conjTranspose_fromRows_eq_fromCols_conjTranspose]
+
+/-- The two hyperbolic blocks swap the outer coordinates twice. Their product is block diagonal
+with middle block `T * U` and identity on each outer block. -/
+lemma Floors.hyperbolicGram_mul {R μ σ : Type*} [NonAssocSemiring R] [Fintype μ] [Fintype σ]
+    [DecidableEq σ] (T U : Matrix μ μ R) :
+    Floors.hyperbolicGram σ T * Floors.hyperbolicGram σ U =
+      fromBlocks 1 0 0 (fromBlocks (T * U) 0 0 (1 : Matrix σ σ R)) := by
+  ext (i | i | i) (j | j | j) <;>
+    simp [Floors.hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
 /-- The indices of the frame (e₁, …, e_ϱ, z) among the basis indices. -/
 def Shape.besselFrame : Fin (𝔰.ϱ + 1) → 𝔰.BesselIndex := snoc Sum.inl 𝔰.z
