@@ -159,10 +159,7 @@ lemma continuous_baseChangeGf : Continuous (baseChangeGf : Gf E n → Gf E' n) :
 place below `u`. -/
 lemma atPlace_baseChangeGf :
     (baseChangeGf g).atPlace u =
-      -- `(u := u.below E)` writes the place of `E` for `locMap` as in the type of
-      -- `g.atPlace (u.below E)`. Read off `rfl`, it is a `comap`, and Lean then compares `GL n`
-      -- over the two completions before the instances of `GeneralLinearGroup.map` are found,
-      -- which is much slower.
+      -- name the place as in `g.atPlace (u.below E)`; read off `rfl` it is a slower `comap`
       GeneralLinearGroup.map (locMap (u := u.below E) (algebraMap E E') rfl)
         (g.atPlace (u.below E)) := rfl
 
