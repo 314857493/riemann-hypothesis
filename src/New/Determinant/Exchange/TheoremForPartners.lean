@@ -69,8 +69,8 @@ at 1,…,e. Equal theta lifts of characters of complementary groups are known fo
 (Siegel–Weil) and for O(3), O(1) to Mp(2). Related work: Snitz, Theta correspondence of automorphic
 characters, J. Number Theory 122 (2007), arXiv math/0509486, Main Theorem (§1.1); Erez, Matchings of
 theta lifts associated to non-trivial automorphic characters of odd orthogonal groups, arXiv
-2401.13469, 2024; Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second term identity) and the
-Rallis inner product formula, 2014.
+2401.13469, 2024, Theorem 1.1 (§1.2); Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second
+term identity) and the Rallis inner product formula, 2014.
 -/
 
 @[expose] public section
