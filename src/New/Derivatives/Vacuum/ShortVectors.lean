@@ -126,10 +126,15 @@ private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R
     have h_eq := congrArg (fun f : R[X] ↦ f.derivative.eval ζ) h_exp_eq
     simp only [derivative_expand, derivative_mul, eval_mul, eval_add, eval_natCast, eval_pow,
       eval_X, expand_eval, h_root, zero_mul, add_zero] at h_eq
+    have h_mul := congrArg (fun x : R ↦ (M : R) * x) h_eq
     have hN_cast : (M : R) * ((l ^ a * l : ℕ) : R) = (N : R) := by
       exact_mod_cast (show M * (l ^ a * l) = N by rw [hN_eq, hr_eq]; ring)
-    simpa only [← hN_cast, expand_eval, mul_assoc, mul_left_comm, mul_comm] using
-      congrArg (fun x : R ↦ (M : R) * x) h_eq
+    calc (N : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) * ζ ^ (l ^ a * l - 1))
+        = (M : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) *
+            (((l ^ a * l : ℕ) : R) * ζ ^ (l ^ a * l - 1))) := by
+          rw [← hN_cast]; ring
+      _ = (M : R) * ((cyclotomic N R).derivative.eval ζ *
+            (expand R (l ^ a) (cyclotomic M R)).eval ζ) := by simpa [expand_eval] using h_mul
   have h_dvd_exp : (expand R (l ^ a) (cyclotomic M R)).eval ζ ∣ ζ ^ r - 1 := by
     simpa [expand_eval, ← pow_mul, ← hr_eq] using
       (Polynomial.eval_dvd (cyclotomic.dvd_X_pow_sub_one M R) (x := ζ ^ l ^ a))
