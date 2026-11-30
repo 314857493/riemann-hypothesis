@@ -167,14 +167,10 @@ lemma avatar_conjGal_mul_frob {a : AutChar D.E} {e : NumberField.InfinitePlace D
   have value_mul : coeff (star x.place) * coeff x.place = (x.place.q : ℂ) ^ (k - 2 * j) := by
     have bc_star : a.baseChange.atUniformizer (star x.place) =
       (a.baseChange.atUniformizer x.place)⁻¹ := atUniformizer_star hψ hψ_star
-    have value (v : FinPlace D.E) :
-        coeff v = a.baseChange.atUniformizer v * (υ.atUniformizer v ^ k)⁻¹ *
-          (√v.q : ℂ) ^ (k - 2 * j) := by
-      simp [coeff, HeckeChar.atUniformizer, heckeCoeff, toAlgebraic]
     have bc_ne : a.baseChange.atUniformizer x.place ≠ 0 := Units.ne_zero _
     have υ_cancel : υ.atUniformizer (star x.place) * υ.atUniformizer x.place = 1 := by
       rw [mul_comm, upsilon_atUniformizer_mul_star]
-    simp [value, bc_star, υ_cancel, field, sq, ← mul_zpow, ← Complex.ofReal_mul]
+    simp [coeff, ha.heckeCoeff_toAlgebraic, bc_star, υ_cancel, field, sq, ← mul_zpow, ← Complex.ofReal_mul]
   have cyc_eq : (cyclotomicCharIn (PadicAlgCl ℓ) Ω ℓ x.frob).val =
       (x.place.q : PadicAlgCl ℓ)⁻¹ := by
     simp [← cyclotomicInv_frob x hℓ, cyclotomicInv]
