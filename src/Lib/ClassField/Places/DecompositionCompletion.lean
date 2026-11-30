@@ -227,6 +227,32 @@ private lemma injective_of_emb_smul_eq {H : Subgroup (Gp p)} {f : H → Γ}
     (denseRange_emb_padicAlgCl ι).eq h_agree
   exact Subtype.coe_injective (eq_of_smul_eq_smul h_agree_all)
 
+/-- Let `U` be an open subgroup of `Gp p` whose fixed points in `ℚ̄_p` lie in `ℚ_p (ι K)`, and let
+`f : U →* Γ` be continuous and compatible with the actions along `ι`. Then every element of the
+decomposition group of the place induced by `ι` lies in the range of `f`. -/
+private lemma mem_range_of_mem_decompGroup (U : OpenSubgroup (Gp p))
+    (hU : ∀ y : PadicAlgCl p, (∀ g : (U : Subgroup (Gp p)), (g : Gp p) • y = y) →
+      y ∈ adjoin ℚ_[p] (range (ι.comp (algebraMap K Ω))))
+    {f : (U : Subgroup (Gp p)) →* Γ} (hf_cont : Continuous f)
+    (hf : ∀ (g : (U : Subgroup (Gp p))) (x : Ω), ι (f g • x) = g • ι x) {σ : Γ}
+    (hσ : σ ∈ decompGroup Γ ((intQpBar p).comap ι)) : σ ∈ f.range := by
+  let k : K →+* PadicAlgCl p := ι.comp (algebraMap K Ω)
+  -- The range of `f` is closed, so it suffices that `σ` fixes every `x` fixed by it
+  -- (`fixingSubgroup_fixedFieldOf`).
+  have hf_closed : IsClosed (X := Γ) f.range := (isCompact_range hf_cont).isClosed
+  refine (fixingSubgroup_fixedFieldOf f.range).le fun ⟨x, hx⟩ ↦ ?_
+  -- `ι x` is fixed by `U`, so it lies in `ℚ_p (ι K)`, which is inside the closure of `ι K`.
+  have h_fixed_by_U (g : (U : Subgroup (Gp p))) : (g : Gp p) • ι x = ι x := by
+    have hx_g : f g • x = x := hx ⟨f g, MonoidHom.mem_range.mpr ⟨g, rfl⟩⟩
+    calc (g : Gp p) • ι x = ι (f g • x) := (hf g x).symm
+      _ = ι x := by rw [hx_g]
+  have h_adjoin : ι x ∈ adjoin ℚ_[p] (range k) := hU _ h_fixed_by_U
+  let T : IntermediateField ℚ_[p] (PadicAlgCl p) :=
+    Subfield.toIntermediateField _ (padic_mem_topologicalClosure k.fieldRange)
+  have h_closure : ι x ∈ closure (range k) :=
+    (adjoin_le_iff (T := T)).mpr subset_closure h_adjoin
+  exact smul_eq_self_of_mem_decompGroup_of_mem_closure ι hσ h_closure
+
 /-- Let `Ω` be `New.Ω`, the fixed algebraic closure of `ℚ`, and let `K` be a number field inside
 `Ω`, with `Γ` acting as the Galois group of `Ω/K` (`IsProGalois`). An embedding
 `ι : Ω → ℚ̄_p` that pulls the integers of `ℚ̄_p` back to the place `A` induces an open embedding `j`
@@ -252,26 +278,11 @@ lemma exists_inducesPlace [NumberField K] {ι : Ω →+* PadicAlgCl p} {A : Valu
     decompGroup.map hf (isLocalGalois_padic.mem_decompGroup (g : Gp p))
   have h_inj (g g' : (U : Subgroup (Gp p))) (h_eq : f g = f g') : g = g' :=
     injective_of_emb_smul_eq Γ ι hf h_eq
-  -- Surjective: the range of `f` is closed, so it suffices that `σ` fixes every `x` fixed by it
-  -- (`fixingSubgroup_fixedFieldOf`).
-  have h_surj (σ : Γ) (hσ : σ ∈ decompGroup Γ ((intQpBar p).comap ι)) : σ ∈ f.range := by
-    have hf_closed : IsClosed (X := Γ) f.range := (isCompact_range hf_cont).isClosed
-    refine (fixingSubgroup_fixedFieldOf f.range).le fun ⟨x, hx⟩ ↦ ?_
-    -- `ι x` is fixed by `U`, so it lies in `ℚ_p (ι K)`, which is inside the closure of `ι K`.
-    have h_fixed_by_U (g : (U : Subgroup (Gp p))) : (g : Gp p) • ι x = ι x := by
-      have hx_g : f g • x = x := hx ⟨f g, MonoidHom.mem_range.mpr ⟨g, rfl⟩⟩
-      calc (g : Gp p) • ι x = ι (f g • x) := (hf g x).symm
-        _ = ι x := by rw [hx_g]
-    have h_adjoin : ι x ∈ adjoin ℚ_[p] (range k) :=
-      (fixedFieldOf_fixingSubgroup (Γ := Gp p) (adjoin ℚ_[p] (range k))).le h_fixed_by_U
-    let T : IntermediateField ℚ_[p] (PadicAlgCl p) :=
-      Subfield.toIntermediateField _ (padic_mem_topologicalClosure k.fieldRange)
-    have h_closure : ι x ∈ closure (range k) :=
-      (adjoin_le_iff (T := T)).mpr subset_closure h_adjoin
-    exact smul_eq_self_of_mem_decompGroup_of_mem_closure ι hσ h_closure
   have h_bij : Function.Bijective (f.codRestrict _ h_dec) := by
     refine ⟨fun g g' h_eq ↦ h_inj g g' (congrArg Subtype.val h_eq), fun σ ↦ ?_⟩
-    obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp (h_surj σ σ.prop)
+    obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp (mem_range_of_mem_decompGroup K Γ ι U
+      (fun _ h ↦ (fixedFieldOf_fixingSubgroup (Γ := Gp p) (adjoin ℚ_[p] (range k))).le h)
+      hf_cont hf σ.prop)
     exact ⟨g, Subtype.ext hg⟩
   let res : (U : Subgroup (Gp p)) ≃* decompGroup Γ ((intQpBar p).comap ι) :=
     .ofBijective (f.codRestrict _ h_dec) h_bij
