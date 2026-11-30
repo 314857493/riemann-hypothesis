@@ -210,6 +210,7 @@ namespace PairingSide
 
 section Definitions
 
+/-- Stepping back by distance `0` leaves the letter `i` unchanged. -/
 lemma stepBack_zero (i : k.Letter) : i.stepBack 0 = i := rfl
 
 /-! ### The extension, its kernel, and deep elements -/
@@ -605,6 +606,8 @@ def depthOperator (S : PairingSide O) (g : k.galMonoid) (υ : Ainf) :
       (υ • ⟨k.zTauUnit⁻¹ • (g • x.1 - x.1), zTauUnit_inv_smul_sub_mem_kisinLocAinf g x.2⟩))
     (by simp [← map_add, add_sub_add_comm])
 
+/-- The depth operator `S.depthOperator g υ x` evaluates via the coordinate retraction of
+`υ • zTauUnit⁻¹ • (g • x - x)`. -/
 lemma depthOperator_apply (g : k.galMonoid) (υ : Ainf) (x : S.extensionLattice.kisinLoc) :
     S.depthOperator g υ x = S.extensionLattice.coordRetract
       (υ • ⟨k.zTauUnit⁻¹ • (g • x.1 - x.1), zTauUnit_inv_smul_sub_mem_kisinLocAinf g x.2⟩) :=
