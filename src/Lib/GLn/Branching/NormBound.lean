@@ -358,6 +358,38 @@ private lemma sum_range_mul_le_sum_Ico_mul_add {q : ℕ}
     _ ≤ ∑ h ∈ Ico q (rankAt n τ), h * (β + α) τ h :=
       sum_le_sum fun h _ ↦ Nat.mul_le_mul_left h (Nat.le_add_left _ _)
 
+omit [Fintype Φ] [∀ τ, DecidableEq (n τ)] in
+/-- Let `κ'` have no column of height below `q`, and let `κ₀ τ h = κ' τ h + γ τ h` for
+`0 < h < rankAt n τ`. Then `κ₀ = β₀ + α₀` with `β₀ ≤ γ`, where `β₀` has no column of height at
+least `q` and `α₀` has no column of positive height below both `q` and `rankAt n τ`. -/
+private lemma exists_add_eq_of_add_eq {q : ℕ}
+    (hq : ∀ τ : Φ, ∀ i < q, κ' τ i = 0)
+    (hκ₀ : ∀ τ : Φ, ∀ h ∈ Ioo 0 (rankAt n τ), κ₀ τ h = (κ' + γ) τ h) :
+    ∃ β₀ α₀ : Φ → ℕ → ℕ, β₀ + α₀ = κ₀ ∧ (∀ (τ : Φ) (h : ℕ), β₀ τ h ≤ γ τ h) ∧
+      (∀ (τ : Φ) (h : ℕ), q ≤ h → β₀ τ h = 0) ∧
+      ∀ (τ : Φ) (h : ℕ), h ∈ Ioo 0 (rankAt n τ) → h < q → α₀ τ h = 0 := by
+  let β : Φ → ℕ → ℕ := fun τ h ↦ if h ∈ Ioo 0 (min q (rankAt n τ)) then γ τ h else 0
+  have hβ_le : β ≤ κ₀ := fun τ h ↦ by
+    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
+    · have h_split := hκ₀ τ h (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1,
+        (mem_Ioo.mp h_mem).2.trans_le (min_le_right _ _)⟩)
+      simp only [β, ite_eq_left h_mem, h_split, Pi.add_apply, le_add_iff_nonneg_left, zero_le]
+    · simp only [β, ite_eq_right h_mem, zero_le]
+  obtain ⟨α, rfl⟩ := exists_add_of_le hβ_le
+  have hβγ (τ : Φ) (h : ℕ) : β τ h ≤ γ τ h := by
+    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
+    · simp only [β, ite_eq_left h_mem, le_refl]
+    · simp only [β, ite_eq_right h_mem, zero_le]
+  have hβ (τ : Φ) (h : ℕ) (h_le : q ≤ h) : β τ h = 0 :=
+    ite_eq_right fun h_mem ↦ h_le.not_gt ((mem_Ioo.mp h_mem).2.trans_le (min_le_left _ _))
+  have hα (τ : Φ) (h : ℕ) (h_mem : h ∈ Ioo 0 (rankAt n τ)) (h_lt : h < q) : α τ h = 0 := by
+    have h_split : β τ h + α τ h = κ' τ h + γ τ h := hκ₀ τ h h_mem
+    have h_low : β τ h = γ τ h :=
+      ite_eq_left (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1, lt_min h_lt (mem_Ioo.mp h_mem).2⟩)
+    have h_zero := hq τ h h_lt
+    omega
+  exact ⟨β, α, rfl, hβγ, hβ, hα⟩
+
 /-- Let `e` be a row order in which every row stands at most one place before its place in
 `rowEquivFin`. Let `κ'` have no column of height below `q`, and let `κ₀ τ h = κ' τ h + γ τ h` for
 `0 < h < rankAt n τ`. Then some integer `c` with `0 < c` (a hook number) satisfies two claims.
@@ -378,22 +410,7 @@ lemma exists_smul_weylKernel_mul_weylKernel_eq_toPoly [DecidableEq Φ] {q : ℕ}
               MatrixPoly (Σ τ : Φ, n τ) ℤ) =
           toPoly n κ₀ η := by
   -- Split `κ₀ = β + α`: `β` holds the columns of `γ` of height below `q`, and `α` the others.
-  let β : Φ → ℕ → ℕ := fun τ h ↦ if h ∈ Ioo 0 (min q (rankAt n τ)) then γ τ h else 0
-  have hβ_le : β ≤ κ₀ := fun τ h ↦ by
-    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
-    · have h_split := hκ₀ τ h (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1,
-        (mem_Ioo.mp h_mem).2.trans_le (min_le_right _ _)⟩)
-      simp only [β, ite_eq_left h_mem, h_split, Pi.add_apply, le_add_iff_nonneg_left, zero_le]
-    · simp only [β, ite_eq_right h_mem, zero_le]
-  obtain ⟨α, rfl⟩ := exists_add_of_le hβ_le
-  have hβ (τ : Φ) (h : ℕ) (h_le : q ≤ h) : β τ h = 0 :=
-    ite_eq_right fun h_mem ↦ h_le.not_gt ((mem_Ioo.mp h_mem).2.trans_le (min_le_left _ _))
-  have hα (τ : Φ) (h : ℕ) (h_mem : h ∈ Ioo 0 (rankAt n τ)) (h_lt : h < q) : α τ h = 0 := by
-    have h_split : β τ h + α τ h = κ' τ h + γ τ h := hκ₀ τ h h_mem
-    have h_low : β τ h = γ τ h :=
-      ite_eq_left (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1, lt_min h_lt (mem_Ioo.mp h_mem).2⟩)
-    have h_zero := hq τ h h_lt
-    omega
+  obtain ⟨β, α, rfl, hβγ, hβ, hα⟩ := exists_add_eq_of_add_eq hq hκ₀
   set K_γ : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
     weylKernel n γ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))
   set K_κ' : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
@@ -401,10 +418,7 @@ lemma exists_smul_weylKernel_mul_weylKernel_eq_toPoly [DecidableEq Φ] {q : ℕ}
   let K_β : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
     weylKernel n β (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))
   -- The kernel of `β` divides that of `γ`, and is not zero.
-  obtain ⟨F, hF⟩ : K_β ∣ K_γ := weylKernel_dvd_weylKernel _ fun τ h _ ↦ by
-    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
-    · simp only [β, ite_eq_left h_mem, le_refl]
-    · simp only [β, ite_eq_right h_mem, zero_le]
+  obtain ⟨F, hF⟩ : K_β ∣ K_γ := weylKernel_dvd_weylKernel _ fun τ h _ ↦ hβγ τ h
   have hK_ne : K_β ≠ 0 := fun h_zero ↦ by
     simpa [K_β, h_zero] using eval_weylKernel_permArray (R := ℤ) (κ := β) e
   -- The product of the kernels has the weight of `β + α`, so the hook number of `β + α` times it
