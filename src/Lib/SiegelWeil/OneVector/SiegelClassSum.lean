@@ -670,10 +670,10 @@ open scoped Classical in
 `n = card κ ≥ 3`, let `Φ₀ : (κ → 𝔸f E) → ℝ≥0` be locally constant and of compact support (`hΦ₀`),
 and let `α ∈ E` be self-adjoint (`hα`) and totally positive (`hα_pos`). For `h : Gf E κ` and
 `x : κ → E`, set `σ h x = Φ₀ (h⁻¹ *ᵥ x)` when `star x ⬝ᵥ x = α` and `0` otherwise. Then `σ h` is
-summable for every `h`, the sum `h ↦ ∑' x, σ h.2 x` is left-invariant under `(stdSpace E κ).Γ`,
-and its integral over `(stdSpace E κ).quotMeasure` equals the total volume of `quotMeasure` times
-`√√|NumberField.discr E|` times `∏ v, π ^ n / (n - 1)! * (Φ v α).re ^ (n - 1)` times
-`normDensity Φ₀ α`. -/
+summable for every `h`, the sum `g ↦ ∑' x, σ g.2 x` on `G E 1` is left-invariant under
+`(stdSpace E κ).Γ`, and its integral over `(stdSpace E κ).quotMeasure` equals the total volume of
+`quotMeasure` times `√√|NumberField.discr E|` times `∏ v, π ^ n / (n - 1)! * (Φ v α).re ^ (n - 1)`
+times `normDensity Φ₀ α`. -/
 private lemma integral_tsum_norm_eq_mul_normDensity {E κ : Type} [Field E] [CMType E] [WeilData E]
     [Fintype κ] [DecidableEq κ] (h_card : 3 ≤ card κ) (Φ₀ : LocallyConstant (κ → 𝔸f E) NNReal)
     (hΦ₀ : HasCompactSupport Φ₀) {α : E} (hα : star α = α)
