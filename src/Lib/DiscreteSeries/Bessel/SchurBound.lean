@@ -7,6 +7,8 @@ import Mathlib.MeasureTheory.Measure.RegularityCompacts
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Group.Convolution.Pointwise
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.DiscreteSeries.Bessel.Basic
@@ -600,15 +602,6 @@ theorem IsIdempotentKernel.apply_one_nonneg (hψ : IsIdempotentKernel ψ) (hψ_o
   rw [Complex.ofReal_injective h]
   positivity
 
-omit [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishSpace G]
-  [BorelSpace G] [(volume : Measure G).IsHaarMeasure] [CompleteSpace E] [SFinite ν] in
-/-- The inner product in `L²(ν)` of two `MemLp` functions is the `ν`-integral of their pointwise
-inner product. -/
-private lemma inner_toLp {f g : G → E} (hf : MemLp f 2 ν) (hg : MemLp g 2 ν) :
-    ⟪hf.toLp f, hg.toLp g⟫_ℂ = ∫ y, ⟪f y, g y⟫_ℂ ∂ν :=
-  integral_congr_ae (hf.coeFn_toLp.comp₂ _ hg.coeFn_toLp)
-
 /-- If `w : G → Lp E 2 ν` is bounded strongly measurable and each `w a` represents the right
 translate `y ↦ F (y * a)` a.e. in `L²(ν)`, then for any integrable `Z : G → ℂ`, the squared
 `L²(ν)` norm of the pointwise convolution `convolve F Z` is at most the squared norm of the
@@ -625,24 +618,19 @@ private lemma IsBoundedMeasurable.lintegral_enorm_sq_convolve_le
   have Φ_bdd : IsBoundedMeasurable (convolve F Z) := hF.convolve_right hZ
   have Φ_int : Integrable (convolve F Z) ν :=
     (hF.integrable_prod_translate hν hc hF_left hF_int hZ).integral_prod_right
-  let Φ : Lp E 2 ν := (Φ_bdd.memLp_two Φ_int).toLp _
+  have Φ_mem : MemLp (convolve F Z) 2 ν := Φ_bdd.memLp_two Φ_int
+  let Φ : Lp E 2 ν := Φ_mem.toLp _
   have Φ_inner : ⟪Φ, Φ⟫_ℂ = ⟪Φ, convolve w Z 1⟫_ℂ := by
-    rw [inner_toLp, hF.integral_inner_convolve hν hc hF_left hF_int hZ Φ_bdd,
-      hw_bdd.inner_convolve hZ]
+    rw [L2.toLp_inner_of_ae_eq Φ_mem Φ_mem.coeFn_toLp,
+      hF.integral_inner_convolve hν hc hF_left hF_int hZ Φ_bdd, hw_bdd.inner_convolve hZ]
     refine integral_congr_ae (.of_forall fun a ↦ congrArg (Z a⁻¹ * ·) ?_)
-    rw [one_mul]
-    exact (integral_congr_ae ((Φ_bdd.memLp_two Φ_int).coeFn_toLp.comp₂ _ (hw_ae a))).symm
+    rw [one_mul, L2.toLp_inner_of_ae_eq Φ_mem (hw_ae a)]
   have Φ_le : ‖Φ‖ ≤ ‖convolve w Z 1‖ := by
     have h : ‖Φ‖ * ‖Φ‖ ≤ ‖Φ‖ * ‖convolve w Z 1‖ := by
       grw [← inner_self_eq_norm_mul_norm (𝕜 := ℂ), Φ_inner, re_inner_le_norm]
     nlinarith [norm_nonneg Φ, norm_nonneg (convolve w Z 1)]
-  have Φ_norm : ∫ y, ‖convolve F Z y‖ ^ 2 ∂ν = ‖Φ‖ ^ 2 := by
-    apply Complex.ofReal_injective
-    have h : ⟪Φ, Φ⟫_ℂ = ∫ y : G, ⟪convolve F Z y, convolve F Z y⟫_ℂ ∂ν := inner_toLp _ _
-    simpa [inner_self_eq_norm_sq_to_K, ← integral_complex_ofReal] using h.symm
   calc
-    _ = .ofReal (‖Φ‖ ^ 2) := by
-      rw [lintegral_enorm_sq Φ_int Φ_bdd.memLp_top, Φ_norm]
+    _ = .ofReal (‖Φ‖ ^ 2) := by rw [lintegral_enorm_sq Φ_int Φ_bdd.memLp_top, ← Φ_mem.norm_toLp_sq]
     _ ≤ ‖convolve w Z 1‖ₑ ^ 2 := by grw [Φ_le, ofReal_pow (norm_nonneg _), ofReal_norm]
 
 /-- Schur's bound in `L²(S ∖ G)`, for the vector `F * x` in the closed span of the right translates
@@ -666,7 +654,7 @@ theorem IsBoundedMeasurable.lintegral_sq_convolve_convolve_le
     (hF.comp (measurable_mul_const a)).memLp_two (hF.integrable_translate hν hc hF_left hF_int a)
   let w (a : G) : Lp E 2 ν := (translate_memLp a).toLp _
   have hw (a b : G) : ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * (∫ y : G, ‖F y‖ ^ 2 ∂ν : ℝ) :=
-    (inner_toLp ..).trans
+    (L2.toLp_inner_of_ae_eq _ (translate_memLp b).coeFn_toLp).trans
       (hF.integral_inner_translate hν hc hF_left hF_int hψ hψ_one hF_conv a b)
   have w_bdd : IsBoundedMeasurable w := hψ.isBoundedMeasurable_of_inner_eq hψ_one hw
   let Z : G → ℂ := convolve x fun a : G ↦ z a⁻¹
