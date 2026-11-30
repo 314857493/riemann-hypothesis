@@ -645,54 +645,6 @@ lemma QuadField.exists_mk_eq_and_prod_eq_one :
   refine ⟨fun 𝒞 ↦ 𝔟 (𝒞 ^ 2) / 𝔟 𝒞, fun 𝒞 ↦ by simp [h𝔟, sq], ?_⟩
   rw [prod_div_distrib, classGroup_sq_bijective.prod_comp 𝔟, div_self']
 
-/-- Let the lattice of `D 𝒞` be `μ 𝒞 • 𝔠 𝒞 • Λ`, with `Λ` the lattice of `C` and ideals `𝔠 𝒞` of
-product `(1)`, and let `u` be a `12 h`-th root of `∏ (μ 𝒞)¹² disc (D 𝒞)`, where `h` is the class
-number and `disc = a₁⁴ - 64`. For an automorphism `σ` of `ℂ` over `K`, the product of
-`area · |disc|^(1/6)` over the conjugates of the `D 𝒞` is `(area (Λ^σ) |σ u|²)^h`, with `Λ^σ` the
-lattice of `C.galConjugate σ`. -/
-lemma CMLattice.prod_area_mul_norm_disc_galConjugate (σ : Gal(ℂ/QuadField d)) {C : CMLattice d}
-    {D : ClassGroup (𝓞 (QuadField d)) → CMLattice d} {μ : ClassGroup (𝓞 (QuadField d)) → ℂˣ}
-    {𝔠 : ClassGroup (𝓞 (QuadField d)) →
-      (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
-    (hD : ∀ 𝒞 : ClassGroup (𝓞 (QuadField d)),
-      (D 𝒞).latticeModule = scaledIdeal d (μ 𝒞, 𝔠 𝒞) * C.latticeModule)
-    (h_prod : ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), 𝔠 𝒞 = 1) {u : ℂ}
-    (hu : u ^ (12 * classNumber (QuadField d)) =
-      ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), μ 𝒞 ^ 12 * ((D 𝒞).a₁ ^ 4 - 64)) :
-    ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)),
-        ((D 𝒞).galConjugate σ).area * ‖((D 𝒞).galConjugate σ).a₁ ^ 4 - 64‖ ^ (6⁻¹ : ℝ) =
-      ((C.galConjugate σ).area * ‖σ u‖ ^ 2) ^ classNumber (QuadField d) := by
-  -- The conjugate of `D 𝒞` has the lattice `σ(μ 𝒞) • 𝔠 𝒞 • Λ^σ`, hence the area
-  -- `|σ(μ 𝒞)|² N(𝔠 𝒞) area (Λ^σ)`, and the norms have product `1`. Compare sixth powers.
-  obtain ⟨x, hx⟩ := (C.galConjugate σ).exists_latticeModule_eq_scaledIdeal
-  set A : ℝ := (C.galConjugate σ).area with hA
-  have hA_pos : 0 < A := area_pos _
-  have h_area (𝒞 : ClassGroup (𝓞 (QuadField d))) :
-      ((D 𝒞).galConjugate σ).area = ‖σ (μ 𝒞)‖ ^ 2 * absNorm (𝔠 𝒞).val * A := by
-    have h_lattice : ((D 𝒞).galConjugate σ).latticeModule =
-        scaledIdeal d (((μ 𝒞).map σ, 𝔠 𝒞) * x) := by
-      rw [latticeModule_galConjugate_eq_mul σ (hD 𝒞), hx, map_mul]
-    simp [hA, area_eq_of_eq_scaledIdeal h_lattice, area_eq_of_eq_scaledIdeal hx, field]
-  have h_norm : ∏ 𝒞, (absNorm (𝔠 𝒞).val : ℝ) = 1 := by
-    simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]
-  have h_root : ‖σ u‖ ^ (12 * classNumber (QuadField d)) = ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)),
-      ‖σ (μ 𝒞)‖ ^ 12 * ‖((D 𝒞).galConjugate σ).a₁ ^ 4 - 64‖ := by
-    rw [← norm_pow, ← map_pow, hu]
-    simp [galConjugate_a₁, map_ofNat]
-  have h_sixth {r : ℝ} (hr : 0 ≤ r) : (r ^ (6⁻¹ : ℝ)) ^ 6 = r :=
-    mod_cast rpow_inv_natCast_pow hr (by norm_num : 6 ≠ 0)
-  refine (pow_left_inj₀ (prod_nonneg fun 𝒞 _ ↦ mul_nonneg (area_pos _).le (by positivity))
-    (by positivity) (by norm_num : 6 ≠ 0)).1 ?_
-  calc (∏ 𝒞, ((D 𝒞).galConjugate σ).area * ‖((D 𝒞).galConjugate σ).a₁ ^ 4 - 64‖ ^ (6⁻¹ : ℝ)) ^ 6
-      = ∏ 𝒞, (absNorm (𝔠 𝒞).val : ℝ) ^ 6 * A ^ 6 *
-          (‖σ (μ 𝒞)‖ ^ 12 * ‖((D 𝒞).galConjugate σ).a₁ ^ 4 - 64‖) := by
-        rw [← prod_pow]
-        exact prod_congr rfl fun 𝒞 _ ↦ by rw [mul_pow, h_area, h_sixth (norm_nonneg _)]; ring
-    _ = (A ^ 6) ^ classNumber (QuadField d) * ‖σ u‖ ^ (12 * classNumber (QuadField d)) := by
-        rw [prod_mul_distrib, prod_mul_distrib, prod_pow, h_norm, ← h_root]
-        simp [classNumber]
-    _ = ((A * ‖σ u‖ ^ 2) ^ classNumber (QuadField d)) ^ 6 := by ring
-
 /-- The formula of Chowla and Selberg, with a unit: for a CM lattice `C` for `K = ℚ(√-d)` there is
 a number `u`, a unit at every `p`-adic place `ιₚ : ℂ → ℂ_p`, such that for the automorphisms `σ` of
 `ℂ` over `K` the lattices `σ(u) Λ^σ`, `Λ^σ` the lattice of `C.galConjugate σ`, all have the area
@@ -727,35 +679,53 @@ lemma CMLattice.chowla_selberg (C : CMLattice d) :
       Real.log ((E 𝒞).area / (2 / √d) / π ^ 2) - Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
         classNumber (QuadField d) * (2 * eulerMascheroniConstant - chowlaSelbergConst d) :=
     sum_kronecker_terms hE (by simp [h_class, ← eq_mul_inv_iff_mul_eq])
-  -- the mean of `log (area · |disc|^(1/6))` over the `E 𝒞` is the logarithm of the left side `B`
-  set B : ℝ := (C.galConjugate σ).area * ‖σ u‖ ^ 2
-  have h_product : ∏ 𝒞, (E 𝒞).area * ‖(E 𝒞).a₁ ^ 4 - 64‖ ^ (6⁻¹ : ℝ) =
-      B ^ classNumber (QuadField d) :=
-    prod_area_mul_norm_disc_galConjugate σ hD h_prod hu
-  have h_area (𝒞 : ClassGroup (𝓞 (QuadField d))) : (E 𝒞).area ≠ 0 := (area_pos _).ne'
-  have h_disc (𝒞 : ClassGroup (𝓞 (QuadField d))) : 0 < ‖(E 𝒞).a₁ ^ 4 - 64‖ :=
-    norm_pos_iff.2 (by simpa [← disc_eq] using weierstrass_disc_ne_zero _)
+  -- the mean of `log (area · |disc|^(1/6))` over the `E 𝒞` is `log (area (Λ^σ) * ‖σ u‖ ^ 2)`
+  have h_norm : ∏ 𝒞, (absNorm (𝔠 𝒞).val : ℝ) = 1 := by
+    simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]
+  have h_norm_ne (𝒞 : ClassGroup (𝓞 (QuadField d))) : (absNorm (𝔠 𝒞).val : ℝ) ≠ 0 :=
+    prod_ne_zero_iff.1 (h_norm.trans_ne one_ne_zero) 𝒞 (mem_univ 𝒞)
+  have h_log_norm : ∑ 𝒞, Real.log (absNorm (𝔠 𝒞).val : ℝ) = 0 := by
+    rw [← Real.log_prod fun 𝒞 _ ↦ h_norm_ne 𝒞, h_norm, Real.log_one]
+  have h_log_area (𝒞 : ClassGroup (𝓞 (QuadField d))) :
+      Real.log (E 𝒞).area = 2 * Real.log ‖σ (μ 𝒞)‖ + Real.log (absNorm (𝔠 𝒞).val : ℝ) +
+        Real.log (C.galConjugate σ).area := by
+    have h_area : (E 𝒞).area = ‖σ (μ 𝒞)‖ ^ 2 * absNorm (𝔠 𝒞).val * (C.galConjugate σ).area := by
+      simp [area_eq_of_eq_scaledIdeal (hE 𝒞), area_eq_of_eq_scaledIdeal hx, field]
+    rw [h_area, Real.log_mul (mul_ne_zero (by simp) (h_norm_ne 𝒞)) (area_pos _).ne',
+      Real.log_mul (by simp) (h_norm_ne 𝒞), Real.log_pow, Nat.cast_ofNat]
+  have h_log_u : 12 * (classNumber (QuadField d) : ℝ) * Real.log ‖σ u‖ =
+      ∑ 𝒞, (12 * Real.log ‖σ (μ 𝒞)‖ + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖) := by
+    have h_disc (𝒞 : ClassGroup (𝓞 (QuadField d))) : ‖(E 𝒞).a₁ ^ 4 - 64‖ ≠ 0 :=
+      norm_ne_zero_iff.2 (by simpa [← disc_eq] using weierstrass_disc_ne_zero _)
+    have h_root : ‖σ u‖ ^ (12 * classNumber (QuadField d)) =
+        ∏ 𝒞, ‖σ (μ 𝒞)‖ ^ 12 * ‖(E 𝒞).a₁ ^ 4 - 64‖ := by
+      rw [← norm_pow, ← map_pow, hu]
+      simp [E, galConjugate_a₁, map_ofNat]
+    have h_log_root := congrArg Real.log h_root
+    rw [Real.log_prod fun 𝒞 _ ↦ mul_ne_zero (by simp) (h_disc 𝒞)] at h_log_root
+    simpa [Real.log_pow, Real.log_mul, h_disc, mul_assoc] using h_log_root
   have h_mean : ∑ 𝒞, (Real.log (E 𝒞).area + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
-      classNumber (QuadField d) * Real.log B := by
-    rw [← Real.log_pow, ← h_product,
-      log_prod fun 𝒞 _ ↦ mul_ne_zero (h_area 𝒞) (rpow_pos_of_pos (h_disc 𝒞) _).ne']
-    simp [Real.log_mul, log_rpow, h_area, h_disc, (rpow_pos_of_pos (h_disc _) _).ne',
-      div_eq_inv_mul]
+      classNumber (QuadField d) * (Real.log (C.galConjugate σ).area + 2 * Real.log ‖σ u‖) := by
+    simp only [h_log_area, sum_add_distrib, ← mul_sum, ← sum_div, sum_const, nsmul_eq_mul,
+      Finset.card_univ, classNumber, h_log_norm] at h_log_u ⊢
+    linear_combination -h_log_u / 6
   have hd_pos : 0 < d := NeZero.pos d
-  have h_log : Real.log B = chowlaSelbergConst d + Real.log (2 / √d) + 2 * Real.log π := by
+  have h_log : Real.log (C.galConjugate σ).area + 2 * Real.log ‖σ u‖ =
+      chowlaSelbergConst d + Real.log (2 / √d) + 2 * Real.log π := by
     have h_term (𝒞 : ClassGroup (𝓞 (QuadField d))) : Real.log ((E 𝒞).area / (2 / √d) / π ^ 2) =
         Real.log (E 𝒞).area - Real.log (2 / √d) - 2 * Real.log π := by
-      simp [log_div, h_area, hd_pos.ne', pi_ne_zero]
+      simp [log_div, (area_pos _).ne', hd_pos.ne', pi_ne_zero]
     refine mul_left_cancel₀ (Nat.cast_ne_zero.2 (classNumber_ne_zero (QuadField d))) ?_
     rw [← h_mean]
     simp only [h_term, sum_sub_distrib, sum_add_distrib, sum_const, nsmul_eq_mul,
       Finset.card_univ, classNumber] at h_kronecker ⊢
     linear_combination -h_kronecker
-  have hB_pos : 0 < B := by
-    refine mul_pos (area_pos _) (pow_pos (norm_pos_iff.2 ((map_ne_zero σ).2 ?_)) 2)
+  have hu_pos : 0 < ‖σ u‖ := by
+    refine norm_pos_iff.2 ((map_ne_zero σ).2 ?_)
     rintro rfl
     simpa [h_pos.ne', prod_eq_zero_iff, ← disc_eq, ↓weierstrass_disc_ne_zero] using hu.symm
-  rw [← Real.exp_log hB_pos, h_log]
+  rw [← Real.exp_log (area_pos _), ← Real.exp_log (pow_pos hu_pos 2), ← Real.exp_add,
+    Real.log_pow, Nat.cast_ofNat, h_log]
   simp [field, Real.exp_add, two_mul, Real.exp_log, hd_pos, pi_pos, one_add_one_eq_two]
 
 end New
