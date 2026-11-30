@@ -272,7 +272,7 @@ lemma exists_integral_isThetaFunction_twelveTaylor_eq {P : Parameters} {p : ℕ}
   obtain ⟨F, hF, hF_int, h_periods⟩ := exists_isResolutionProduct_of_isTightFrame D.twelveSpace
     D.piMBar (NeZero.ne D.M) D.piMBar_mul_conj hw monomialDegrees
     (fun x ↦ Nat.sub_add_cancel (he x.2.1 x.1)) cmPeriod_mem_cmCurve_lattice
-    (by simpa [NeZero.ne D.M] using P.cmCurve_area)
+    (by rw [P.cmCurve_area, div_mul_cancel₀ _ (Nat.cast_ne_zero.2 (NeZero.ne D.M))])
   refine ⟨F, ?_, hF_int p, h_periods⟩
   rw [D.twelveTaylor_eq_prod_of_isResolutionProduct hF]
   exact D.map_prod_subst_monomialSection_eq he
