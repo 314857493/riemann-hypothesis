@@ -310,6 +310,10 @@ lemma map_conjTranspose_mul_mul (f : R →+* S) (hf : ∀ x : R, f (star x) = st
 lemma gram_mul {c : Type*} [Fintype m] (X : Matrix n m R) (J : Matrix n n R) (Y : Matrix m c R) :
     (X * Y)ᴴ * J * (X * Y) = Yᴴ * (Xᴴ * J * X) * Y := by simp [Matrix.mul_assoc]
 
+/-- The Gram matrix of a product for the standard hermitian form. -/
+lemma gram_mul_standard {c : Type*} [Fintype m] (X : Matrix n m R) (Y : Matrix m c R) :
+    (X * Y)ᴴ * (X * Y) = Yᴴ * (Xᴴ * X) * Y := by simp [Matrix.mul_assoc]
+
 variable [DecidableEq n]
 
 /-- If x carries the form J to J' and y carries J' to J'', then xy carries J to J''. -/

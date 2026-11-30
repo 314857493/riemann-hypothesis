@@ -833,21 +833,17 @@ lemma norm_last_le (h : IsTriangularBasis hi y Z ω L)
     _ ≤ ‖(u * y).val.val‖ := norm_frameVector_le _
     _ ≤ θ := hu_le
 
-/-- **The last column, lower levels.** Let norm-one pairs occur for `γ ∈ G₁` from level `i ≤ ϱ`, so
-that the flags of `f` and `γ f` share a vector at `z`, and let `Z` be the products of the two
-frames, with invertible block of the subframe `e₁, …, e_i, z`. Let `(ω, L)` be a triangular basis at
-`y`: the vectors `ω` lie in `y V₋`, have Gram matrix `-1` and lower triangular products `L` with the
-subframe. Let `ω'` be the basis of the span of `γ e₁, …, γ e_i, γ z` with the same products `L`, and
-let `v_z`, the last column of `differenceX₀`, be the part in `X₀` of `ω'_z - ω_z`. Then
-`|L_zz|² = 1 + |v_z|²`. -/
-lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis hi y Z ω L)
-    (hZ : realFrameGram γ = Z)
-    (hγ : NormOnePairOccursFrom i γ) (hδ : (subframeBlock hi Z).det ≠ 0) :
-    (‖L (last i) (last i)‖ ^ 2 : ℝ) = 1 + star ((differenceX₀ hi γ Z ω L).col (last i)) ⬝ᵥ
-      (differenceX₀ hi γ Z ω L).col (last i) := by
-  -- The last vector `ω'_z` is a multiple of the shared vector `f x`, so it is orthogonal to
-  -- `ω'_z - ω_z`. Hence
-  -- `-1 = ⟨ω_z, ω_z⟩ = ⟨ω'_z, ω'_z⟩ + |v_z|² = -|L_zz|² + |v_z|²`.
+/-- Let norm-one pairs occur for `γ` from level `i`, let `Z` be the products of the frames with
+invertible subframe block, and let `(ω, L)` be a triangular basis at `y`. For the basis
+`ω' = imageBasis hi γ Z L`, the last vector `ω'_z` is `J₁`-orthogonal to `ω'_z - ω_z` and has
+`J₁`-square `-|L_zz|²`. -/
+private lemma imageBasis_last_J₁_entries (h : IsTriangularBasis hi y Z ω L)
+    (hZ : realFrameGram γ = Z) (hγ : NormOnePairOccursFrom i γ)
+    (hδ : (subframeBlock hi Z).det ≠ 0) :
+    ((imageBasis hi γ Z L)ᴴ * 𝔰.J₁ * (imageBasis hi γ Z L - ω)) (last i) (last i) = 0 ∧
+      ((imageBasis hi γ Z L)ᴴ * 𝔰.J₁ * imageBasis hi γ Z L) (last i) (last i) =
+        -(‖L (last i) (last i)‖ ^ 2 : ℝ) := by
+  -- The last vector `ω'_z` is a multiple of the shared vector `f x`.
   obtain ⟨x, c, hx, -, h_shared, h_block_mulVec⟩ :=
     exists_common_vector_of_normOnePairOccursFrom hi hZ hγ
   have hx_ne : x 𝔰.top ≠ 0 := fun h_zero ↦ by simp [h_zero] at hx
@@ -872,6 +868,24 @@ lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis h
     change star (ω'.col (last i)) ᵥ* 𝔰.J₁ ⬝ᵥ ω'.col (last i) = _
     rw [← dotProduct_mulVec, h_last, form_frameCols_mulVec]
     simp [t, hx_ne]
+  exact ⟨h_orth, h_self⟩
+
+/-- **The last column, lower levels.** Let norm-one pairs occur for `γ ∈ G₁` from level `i ≤ ϱ`, so
+that the flags of `f` and `γ f` share a vector at `z`, and let `Z` be the products of the two
+frames, with invertible block of the subframe `e₁, …, e_i, z`. Let `(ω, L)` be a triangular basis at
+`y`: the vectors `ω` lie in `y V₋`, have Gram matrix `-1` and lower triangular products `L` with the
+subframe. Let `ω'` be the basis of the span of `γ e₁, …, γ e_i, γ z` with the same products `L`, and
+let `v_z`, the last column of `differenceX₀`, be the part in `X₀` of `ω'_z - ω_z`. Then
+`|L_zz|² = 1 + |v_z|²`. -/
+lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis hi y Z ω L)
+    (hZ : realFrameGram γ = Z)
+    (hγ : NormOnePairOccursFrom i γ) (hδ : (subframeBlock hi Z).det ≠ 0) :
+    (‖L (last i) (last i)‖ ^ 2 : ℝ) = 1 + star ((differenceX₀ hi γ Z ω L).col (last i)) ⬝ᵥ
+      (differenceX₀ hi γ Z ω L).col (last i) := by
+  -- The last vector `ω'_z` is orthogonal to `ω'_z - ω_z`. Hence
+  -- `-1 = ⟨ω_z, ω_z⟩ = ⟨ω'_z, ω'_z⟩ + |v_z|² = -|L_zz|² + |v_z|²`.
+  obtain ⟨h_orth, h_self⟩ := imageBasis_last_J₁_entries h hZ hγ hδ
+  set ω' : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ := imageBasis hi γ Z L
   have h_expand : ωᴴ * 𝔰.J₁ * ω = (ω' - ω)ᴴ * 𝔰.J₁ * (ω' - ω) + ω'ᴴ * 𝔰.J₁ * ω' -
       (ω'ᴴ * 𝔰.J₁ * (ω' - ω) + (ω'ᴴ * 𝔰.J₁ * (ω' - ω))ᴴ) := by
     simp only [conjTranspose_mul, conjTranspose_sub, conjTranspose_conjTranspose, isHermitian.eq,

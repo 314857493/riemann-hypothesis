@@ -82,6 +82,12 @@ omit [IsCMField E] in
 lemma finAdeleMatrix_smul (M : Matrix m n E) (a : E) :
     finAdeleMatrix (a • M) = (a : 𝔸f E) • finAdeleMatrix M := by aesop
 
+/-- The Gram matrix of an adelic combination of rational columns. -/
+lemma gram_finAdeleMatrix_mul_self [Fintype m] [Fintype n] (x : Matrix m n E)
+    (A : Matrix n τ (𝔸f E)) :
+    (finAdeleMatrix x * A)ᴴ * (finAdeleMatrix x * A) = Aᴴ * finAdeleMatrix (xᴴ * x) * A := by
+  simp [finAdeleMatrix_conjTranspose, Matrix.mul_assoc]
+
 /-! ### Splitting along a kernel -/
 
 omit [Fintype σ] [DecidableEq σ] in
@@ -211,13 +217,10 @@ independent and `a` is invertible. -/
 lemma genIndex_det_gram_finAdeleMatrix_mul_pos {x : Matrix κ (Fin r) E} (hx : HasLeftInv x)
     (a : GL (Fin r) (𝔸f E)) :
     0 < genIndex ((finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val)).det := by
-  have h_gram : (finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val) =
-      a.valᴴ * finAdeleMatrix (xᴴ * x) * a.val := by
-    simp [finAdeleMatrix_conjTranspose, Matrix.mul_assoc]
   have h_unit : IsUnit (finAdeleMatrix (xᴴ * x)).det := by
     simpa only [RingHom.map_det, RingHom.mapMatrix_apply] using
       (det_gram_ne_zero hx).isUnit.map (algebraMap E (𝔸f E))
-  rw [h_gram, genIndex_det_conj]
+  rw [gram_finAdeleMatrix_mul_self, genIndex_det_conj]
   exact mul_pos (genIndex_pos h_unit.unit) (pow_pos (genIndex_pos a.det) 2)
 
 /-- The discriminant of the lattice of integral adelic points of a subspace is positive. -/
@@ -252,8 +255,7 @@ lemma exists_finAdeleMatrix_mul_eq_sublatticeBasis_mul (hLH : L * H = 1) {V : Su
   -- The columns of `x` lie in `V`, the span of those of `y`.
   obtain ⟨B, rfl⟩ : ∃ B : Matrix (Fin (finrank E V)) (Fin (finrank E V)) E, y * B = x :=
     exists_mul_eq_of_range_le fun i ↦ hy.ge (hx ⟨Pi.single i 1, x.mulVec_single_one i⟩)
-  have h_gram : (y * B)ᴴ * (y * B) = Bᴴ * (yᴴ * y) * B := by simp [Matrix.mul_assoc]
-  have hB_det : B.det ≠ 0 := fun h_zero ↦ hx_det (by rw [h_gram, det_mul, h_zero, mul_zero])
+  have hB_det : B.det ≠ 0 := fun h ↦ hx_det (by rw [gram_mul_standard, det_mul, h, mul_zero])
   obtain ⟨b, hb⟩ : IsUnit (finAdeleMatrix B) :=
     ((isUnit_iff_isUnit_det B).2 hB_det.isUnit).map (algebraMap E (𝔸f E)).mapMatrix
   exact ⟨a⁻¹ * b * w, by simp [hm, hb, Matrix.mul_assoc]⟩
@@ -286,8 +288,7 @@ lemma sublatticeDiscriminant_sq_mul_genIndex_sq (hLH : L * H = 1) {V : Submodule
       genIndex (finAdeleMatrix (xᴴ * x)).det * genIndex w.det ^ 2 := by
   set m : Matrix σ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis hLH V).val
   have h_gram : Aᴴ * (mᴴ * m) * A = wᴴ * finAdeleMatrix (xᴴ * x) * w := by
-    have h_sq : (m * A)ᴴ * (m * A) = (finAdeleMatrix x * w)ᴴ * (finAdeleMatrix x * w) := by rw [hA]
-    simpa [finAdeleMatrix_conjTranspose, Matrix.mul_assoc] using h_sq
+    rw [← gram_mul_standard, ← gram_finAdeleMatrix_mul_self, hA]
   have h_nonneg : 0 ≤ genIndex (mᴴ * m).det :=
     (Real.sqrt_pos.mp (sublatticeDiscriminant_pos hLH V)).le
   rw [sublatticeDiscriminant, Real.sq_sqrt h_nonneg, ← genIndex_det_conj, ← genIndex_det_conj,

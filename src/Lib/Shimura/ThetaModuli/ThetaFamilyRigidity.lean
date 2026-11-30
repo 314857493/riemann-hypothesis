@@ -380,14 +380,9 @@ private lemma isInfinitesimal_pointEquiv {C C' : CommRingCat} {ψ : C ⟶ C'}
     IsInfinitesimal ψ (y.isGroupBaseChange.pointEquiv u) := by
   -- `IsInfinitesimal ψ u` unfolds to an equation `… = 0`, which the linear equivalence
   -- `y.isGroupBaseChange.pointEquiv` keeps.
-  have h_eq :
-      (homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ (t ≫ y)) ⟶ Over.mk (t ≫ y)) ≫
-        y.isGroupBaseChange.pointEquiv u =
-      y.isGroupBaseChange.pointEquiv
-        ((homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫ u) := by
-    ext
-    simp [IsGroupBaseChange.pointEquiv]
-  rw [IsInfinitesimal, h_eq, hu]
+  change (Over.map y).map (homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫
+    y.isGroupBaseChange.pointEquiv u = 0
+  rw [← y.isGroupBaseChange.pointEquiv_precomp, hu]
   exact LinearEquiv.map_zero _
 
 /-- If `y.baseHom (D.β - n) = 0`, `(V, z, m)` satisfies `IsLieChart X.total y V z m`, and
@@ -443,8 +438,7 @@ private lemma isTangentLog_of_signature {n : ℤ} (hn : y.baseHom (D.β - n) = 0
       IsEtaleChart.tangentCoords_comp h_zero_mem h_tiny ((map y).map a) ha
     have h_arg : (star D.β - n) • y.isGroupBaseChange.pointEquiv (a ≫ u) =
         (map y).map a ≫ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) := by
-      rw [ModuleObj.comp_smul]
-      rfl
+      rw [y.isGroupBaseChange.pointEquiv_precomp, ModuleObj.comp_smul]
     rw [signatureLog, signatureLog, h_arg]
     exact congrFun h_comp k
 
@@ -667,7 +661,7 @@ lemma eq_zero_of_pairing_eq_zero (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact
         (SemiCartesianMonoidalCategory.toUnit x'.groupScheme ≫ z) =
         (homMk x'.groupScheme.hom rfl : (Over.map t).obj x'.groupScheme ⟶ .mk t) ≫
           hp.isGroupBaseChange.pointEquiv z :=
-      OverMorphism.ext (assoc _ _ _)
+      hp.isGroupBaseChange.pointEquiv_precomp _ _
     have h_eq2 : hp.isGroupBaseChange.pointEquiv (𝟙 x'.groupScheme) = hp.schemeMap :=
       OverMorphism.ext (id_comp _)
     rw [hp.lineBundle_eq_pull]
@@ -690,7 +684,7 @@ lemma eq_zero_of_pairing_eq_zero (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact
     apply hp.isGroupBaseChange.pointEquiv.injective
     have h_z0 : hp.isGroupBaseChange.pointEquiv z₀ =
         (homMk a : Over.mk (a ≫ t) ⟶ Over.mk t) ≫ hp.isGroupBaseChange.pointEquiv z :=
-      OverMorphism.ext (assoc _ _ _)
+      hp.isGroupBaseChange.pointEquiv_precomp _ _
     rw [map_nsmul, LinearEquiv.map_zero, h_z0]
     exact h_pow_zero
   have h_fibre : z₀ = 0 :=

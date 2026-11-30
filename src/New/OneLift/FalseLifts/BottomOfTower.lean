@@ -836,6 +836,32 @@ lemma translatedBlockFn_leftMul (A : Gf E r) (h : O.levelGroup) (x : n × r → 
   rw [residueDatum_of_eq_map _ Z hZ, residueDatum_of_eq_map _ _ h_mul, funext h_red, h_char]
   exact residueBlockDatum_mul τ₀ _
 
+/-- Let `u j` be integral `n × r` matrices at the places of `O` that reduce to `(1, 0)ᵀ` at the
+chosen places and whose completions `completeColumns O.incl (u j) = (u' 0; u'' 1)` are
+invertible. Then some element of the level group of `O` has these completions as its components
+at the places of `O`. -/
+private lemma exists_mem_levelGroup_atPlace_eq_completeColumns
+    {u : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, Matrix n r (LocInt (O.placeAt j))}
+    (h_chosen : ∀ i : O.ChosenIndex, (u (.inl i)).map (residue _) = inclMatrix _ O.incl)
+    (h_unit : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, IsUnit (completeColumns O.incl (u j)).det) :
+    ∃ h : stdLevel E n, h.val ∈ O.levelGroup ∧ ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
+      h.val.atPlace (O.placeAt j) = GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype
+        (.mk'' (completeColumns O.incl (u j)) (h_unit j)) := by
+  obtain ⟨h, h_at⟩ : ∃ h : stdLevel E n, ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
+      h.val.atPlace (O.placeAt j) = GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype
+        (.mk'' (completeColumns O.incl (u j)) (h_unit j)) :=
+    exists_stdLevel_atPlace_eq _
+  have h_red (j) :
+      (stdLevel.reduceAt (O.placeAt j) h).val =
+        completeColumns O.incl ((u j).map (residue _)) := by
+    rw [reduceAt_eq_of_atPlace (h_at j)]
+    exact map_completeColumns O.incl (residue _) (u j)
+  -- The columns `O.incl` of `(u' 0; u'' 1)` are those of `u`, and its upper right block is `0`.
+  refine ⟨h, mem_levelGroup_of_reduceAt (fun i ↦ ?_) fun i a b hb ↦ ?_, h_at⟩
+  · rw [h_red, h_chosen]
+    exact completeColumns_mul_inclMatrix O.incl _
+  · rw [h_red, completeColumns_apply_of_notMem _ _ a hb]
+
 /-- If the block datum of `O`, translated on the right by `A` (`translatedBlockFn`), is nonzero at
 the finite adelic `n × r` matrix `x`, then at the places of `O` the matrix `x` equals `h ι A⁻¹` for
 some `h` in the level group of `O`. Here `ι` is the inclusion matrix of `O.incl`, and
@@ -867,21 +893,9 @@ lemma exists_leftMul_eq_of_translatedBlockFn_ne_zero {A : Gf E r} {x : n × r �
     obtain i | i := j
     · simp only [h_chosen i, submatrix_inclMatrix, det_one, isUnit_one]
     · exact MulChar.apply_ne_zero_iff.1 (h_twist i (mem_univ i))
-  -- An element `h` with the components `(u' 0; u'' 1)` lies in the level group and carries
-  -- `(1, 0)ᵀ` to `u j` at each place of `O`.
-  obtain ⟨h, h_at⟩ : ∃ h : stdLevel E n, ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
-      h.val.atPlace (O.placeAt j) = GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype
-        (.mk'' (completeColumns O.incl (u j)) (h_unit j)) :=
-    exists_stdLevel_atPlace_eq _
-  have h_red (j) :
-      (stdLevel.reduceAt (O.placeAt j) h).val = completeColumns O.incl ((u j).map (residue _)) := by
-    rw [reduceAt_eq_of_atPlace (h_at j)]
-    exact map_completeColumns O.incl (residue _) (u j)
-  have h_mem : h.val ∈ O.levelGroup := by
-    refine mem_levelGroup_of_reduceAt (fun i ↦ ?_) fun i a b hb ↦ ?_
-    · rw [h_red, h_chosen]
-      exact completeColumns_mul_inclMatrix O.incl _
-    · rw [h_red, completeColumns_apply_of_notMem _ _ a hb]
+  -- Some `h` in the level group has the components `(u' 0; u'' 1)`, so it carries `(1, 0)ᵀ` to
+  -- `u j` at each place of `O`.
+  obtain ⟨h, h_mem, h_at⟩ := exists_mem_levelGroup_atPlace_eq_completeColumns h_chosen h_unit
   refine ⟨⟨h, h_mem⟩, idem_smul_eq_of_matrixAt_eq fun j ↦ ?_⟩
   have h_comp : (h.val.atPlace (O.placeAt j)).val =
       completeColumns O.incl (matrixAt (O.placeAt j) x * (A.atPlace (O.placeAt j)).val) := by

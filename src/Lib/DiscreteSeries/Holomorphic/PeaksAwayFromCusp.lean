@@ -321,6 +321,60 @@ private lemma New.Rows.sum_mul_le_of_sum_pos_eq_log {n : Type} [Fintype n] [None
   · nlinarith [sum_mul_le_of_sign_mul_nonneg hu sum_all h_sign, sum_pos]
   · nlinarith [sum_mul_le_of_sign_mul_nonpos hB sum_all h_sign, sum_pos, log_pos hy]
 
+/-- Let `o` put the signs `1` first (`IsPosFirstOrder s o`), let `u` have gap `1` for `s` and
+entries of absolute value at most `B` with `2 ≤ B`, and let `x` sum to `0` with `0 ≤ s k * x k`.
+Suppose `1 - τ * ∑ (x l, o l < a)` is positive for every `a`, `y - η = 1 - (τ / 2) * ∑ |x k|` with
+`1 < y` and `0 < η ≤ 1 / 2`, and each diagonal entry `b k k` equals
+`exp ((log (1 - τ * ∑ (x l, o l < o k + 1)) - log (1 - τ * ∑ (x l, o l < o k))) / 2)`. Then
+`‖diagChar u b‖ ≤ exp (2 * B * η) / √y`. -/
+private lemma New.Rows.norm_diagChar_le_of_log_ratio {n : Type} [Fintype n] [DecidableEq n]
+    [Nonempty n] {s : n → ℤˣ} {o u : n → ℤ} {x : n → ℝ} {b : Matrix n n ℂ} {B η y τ : ℝ}
+    (ho : IsPosFirstOrder s o) (hu : HasHolGap s u 1) (hB : ∀ i : n, |(u i : ℝ)| ≤ B)
+    (hB₂ : 2 ≤ B) (hx : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (sum_x : ∑ k : n, x k = 0)
+    (hpos : ∀ a : ℤ, 0 < 1 - τ * ∑ l : n with o l < a, x l)
+    (ht : y - η = 1 - τ / 2 * ∑ k : n, |x k|) (hy : 1 < y) (hη : 0 < η) (hη' : η ≤ 2⁻¹)
+    (b_diag : ∀ k : n, b k k = Real.exp (((1 - τ * ∑ l : n with o l < o k + 1, x l).log -
+      (1 - τ * ∑ l : n with o l < o k, x l).log) / 2)) :
+    ‖diagChar u b‖ ≤ Real.exp (2 * B * η) / √y := by
+  have o_inj : Injective o := ho.1
+  let p (a : ℤ) : ℝ := 1 - τ * ∑ l : n with o l < a, x l
+  -- `L k` is the logarithm of `p (o k + 1) / p (o k)`, and `b k k = exp (L k / 2)`.
+  let L (k : n) : ℝ := (p (o k + 1)).log - (p (o k)).log
+  replace b_diag (k : n) : b k k = Real.exp (L k / 2) := b_diag k
+  -- `L` telescopes over every initial segment of the order.
+  have telescope (T : Finset n) (hT : ∀ l ∉ T, ∀ k ∈ T, o k < o l) :
+      T.sum L = Real.log (1 - τ * T.sum x) := sum_log_sub_log_eq o_inj (fun _ ↦ rfl) T hT
+  have sum_all : ∑ k : n, L k = 0 := by simp [telescope, sum_x]
+  have sum_pos : ∑ k : n with s k = 1, L k = Real.log (y - η) := by
+    -- The positive `x k` make up half of `∑ |x k|`.
+    have abs_eq (k : n) : |x k| = 2 * (if s k = 1 then x k else 0) - x k := by
+      obtain hk | hk := Int.units_eq_one_or (s k)
+      · simp [hk, abs_of_nonneg (by simpa [hk] using hx k), two_mul]
+      · simp [hk, abs_of_nonpos (by simpa [hk] using hx k)]
+    have h_first (l : n) (hl : s l ≠ 1) (k : n) (hk : s k = 1) : o k < o l :=
+      ho.2 k l hk ((Int.units_eq_one_or (s l)).resolve_left hl)
+    rw [telescope _ (by simpa using h_first), ht]
+    simp only [abs_eq, sum_sub_distrib, ← mul_sum, ← sum_filter, sum_x]
+    ring_nf
+  -- `L k` has the sign of `-τ * s k`.
+  have h_diff (k : n) : (s k : ℝ) * (p (o k + 1) - p (o k)) = -τ * ((s k : ℝ) * x k) := by
+    simp only [p, sum_filter_lt_add_one o_inj]
+    ring
+  have h_sign : (∀ k, 0 ≤ (s k : ℝ) * L k) ∨ ∀ k, (s k : ℝ) * L k ≤ 0 := by
+    obtain hτ | hτ := le_total τ 0
+    · exact .inl fun k ↦
+        mul_log_sub_log_nonneg (hpos _) (hpos _) (by nlinarith [h_diff k, hx k])
+    · exact .inr fun k ↦ by
+        linarith [mul_log_sub_log_nonneg (c := -(s k : ℝ)) (hpos (o k)) (hpos (o k + 1))
+          (by nlinarith [h_diff k, hx k])]
+  calc ‖diagChar u b‖ = Real.exp ((∑ k : n, L k * u k) / 2) := by
+        simp [diagChar, b_diag, Complex.norm_exp, ← rpow_intCast, ← exp_mul, div_mul_eq_mul_div,
+          ← exp_sum, ← sum_div]
+    _ ≤ Real.exp (2 * (B * η) - Real.log y * 2⁻¹) :=
+      exp_le_exp.2 (sum_mul_le_of_sum_pos_eq_log hu hB hB₂ sum_all sum_pos hy hη hη' h_sign)
+    _ = _ := by
+      rw [exp_sub, sqrt_eq_rpow, rpow_def_of_pos (one_pos.trans hy), one_div, mul_assoc]
+
 /-- Let `o` be injective and put the signs `1` of `J = diag s` first, let the weight `u` have gap
 `1` (`u i + 1 ≤ u j` whenever `s i = 1` and `s j = -1`) and size at most `B ≥ 2`, and let `v` be
 isotropic. If `y - η = 1 - re t |v|²` with `1 < y` and `0 < η ≤ 1 / 2`, then `1 - t v v^* J = h b`
@@ -336,57 +390,27 @@ lemma New.Rows.exists_unitary_mul_triangular {n : Type} [Fintype n] [DecidableEq
       1 - t • vecMulVec v (star v) * signMatrix s = h * b ∧
       ‖diagChar u b‖ ≤ Real.exp (2 * B * η) / √y := by
   -- Complete squares; then bound the product of the diagonal entries, raised to the weights.
-  -- The leading minors `p a` of the Gram matrix, divided by those of `J`, move from `1` to
-  -- `y - η`, the value at the last sign `+1`, and back to `1`.
+  -- The leading minors of the Gram matrix, divided by those of `J`, move from `1` to `y - η`, the
+  -- value at the last sign `+1`, and back to `1`.
   have o_inj : Injective o := ho.1
   let x (k : n) : ℝ := if s k = 1 then ‖v k‖ ^ 2 else -‖v k‖ ^ 2
   have x_conj (k : n) : x k = conj (v k) * (s k * v k) := by
     obtain hk | hk := Int.units_eq_one_or (s k) <;> simp [hk, x, RCLike.conj_mul]
-  have sign_mul (k : n) : (s k : ℝ) * x k = ‖v k‖ ^ 2 := by
+  have hx_nonneg (k : n) : 0 ≤ (s k : ℝ) * x k := by
     obtain hk | hk := Int.units_eq_one_or (s k) <;> simp [hk, x]
   have sum_x : ∑ k : n, x k = 0 := by
     simpa [← Complex.ofReal_sum, ← x_conj, signMatrix, mulVec_diagonal, dotProduct] using hv
   let τ : ℝ := 2 * t.re
-  let p (a : ℤ) : ℝ := 1 - τ * ∑ l with o l < a, x l
-  have p_pos (a : ℤ) : 0 < p a := by
-    refine one_sub_mul_sum_filter_pos ho (fun k ↦ by simp [sign_mul]) sum_x ?_ a
+  -- Here `|x k| = ‖v k‖ ^ 2`, so `∑ |x k|` is `|v|²`.
+  have h_total : y - η = 1 - τ / 2 * ∑ k : n, |x k| := by
     simp only [x, τ, apply_ite abs, abs_neg, abs_pow, abs_norm, ite_self]
     linarith
+  have hpos : ∀ a : ℤ, 0 < 1 - τ * ∑ l with o l < a, x l :=
+    one_sub_mul_sum_filter_pos ho hx_nonneg sum_x (by linarith)
   obtain ⟨h, b, b_tri, h_eq, b_diag⟩ :=
-    exists_unitary_mul_triangular_of_pos o_inj hv x_conj (fun _ ↦ rfl) p_pos
-  refine ⟨h, b, b_tri, h_eq, ?_⟩
-  -- `L k` is the logarithm of the ratio of consecutive minors, and `b k k = exp (L k / 2)`
-  let L (k : n) : ℝ := (p (o k + 1)).log - (p (o k)).log
-  replace b_diag (k : n) : b k k = Real.exp (L k / 2) := b_diag k
-  -- `L` telescopes over every initial segment of the order
-  have telescope (T : Finset n) (hT : ∀ l ∉ T, ∀ k ∈ T, o k < o l) :
-      T.sum L = Real.log (1 - τ * T.sum x) := sum_log_sub_log_eq o_inj (fun _ ↦ rfl) T hT
-  have sum_all : ∑ k : n, L k = 0 := by simp [telescope, sum_x]
-  have sum_pos : ∑ k : n with s k = 1, L k = Real.log (y - η) := by
-    -- the positive `x k` make up half of `|v|²`
-    have sq_eq (k : n) : ‖v k‖ ^ 2 = 2 * (if s k = 1 then x k else 0) - x k := by grind
-    have h_first (l : n) (hl : s l ≠ 1) (k : n) (hk : s k = 1) : o k < o l :=
-      ho.2 k l hk ((Int.units_eq_one_or (s l)).resolve_left hl)
-    rw [telescope _ (by simpa using h_first), ht]
-    simp only [sq_eq, sum_sub_distrib, ← mul_sum, ← sum_filter, sum_x, τ]
-    ring_nf
-  -- `L k` has the sign of `-τ * s k`
-  have h_diff (k : n) : (s k : ℝ) * (p (o k + 1) - p (o k)) = -τ * ‖v k‖ ^ 2 := by
-    simp only [p, ← sign_mul k, sum_filter_lt_add_one o_inj]
-    ring
-  have h_sign : (∀ k, 0 ≤ (s k : ℝ) * L k) ∨ ∀ k, (s k : ℝ) * L k ≤ 0 := by
-    obtain hτ | hτ := le_total τ 0
-    · exact .inl fun k ↦ mul_log_sub_log_nonneg (p_pos _) (p_pos _) (by nlinarith [h_diff k])
-    · exact .inr fun k ↦ by
-        linarith [mul_log_sub_log_nonneg (c := -(s k : ℝ)) (p_pos (o k)) (p_pos (o k + 1))
-          (by nlinarith [h_diff k])]
-  calc ‖diagChar u b‖ = Real.exp ((∑ k : n, L k * u k) / 2) := by
-        simp [diagChar, b_diag, Complex.norm_exp, ← rpow_intCast, ← exp_mul, div_mul_eq_mul_div,
-          ← exp_sum, ← sum_div]
-    _ ≤ Real.exp (2 * (B * η) - Real.log y * 2⁻¹) :=
-      exp_le_exp.2 (sum_mul_le_of_sum_pos_eq_log hu hB hB₂ sum_all sum_pos hy hη hη' h_sign)
-    _ = _ := by
-      rw [exp_sub, sqrt_eq_rpow, rpow_def_of_pos (one_pos.trans hy), one_div, mul_assoc]
+    exists_unitary_mul_triangular_of_pos o_inj hv x_conj (fun _ ↦ rfl) hpos
+  exact ⟨h, b, b_tri, h_eq,
+    norm_diagChar_le_of_log_ratio ho hu hB hB₂ hx_nonneg sum_x hpos h_total hy hη hη' b_diag⟩
 
 /-- Two transvections `1 - a y y^* J`, `1 - c y y^* J` along one vector `y` isotropic for
 `J = diag s` (`signMatrix s`) multiply by adding their parameters. -/
