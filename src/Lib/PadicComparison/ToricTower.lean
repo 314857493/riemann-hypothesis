@@ -708,6 +708,35 @@ private lemma PadicTest.untilt_map_eq_mul_of_forall {c D : PadicTest}
 private def PadicTest.epsChar (c : PadicTest) : Multiplicative ℚ≥0 →* c.ProdRing :=
   c.structureMap.toMonoidHom.comp (untilt.comp epsPowNNRat)
 
+/-- The statement on one cell: let `r` be a character of `ℚ≥0` in `c.ProdRing` with `r 1` a unit,
+let the periodic sequences `x n` over the tilt of `c` have untilts `k ↦ c.epsChar n ^ k * r n`, and
+let `f : c ⟶ D` and the character `u` in the ring of `D` satisfy `u 1 = f (r 1)`. Then for each
+index `j` exactly one ring map `ϕ` from the periodic sequences over the tilt of `c` to the tilt of
+`D.Cell j` restricts on constants to the tilt of `f` followed by the projection, and has
+`(ϕ (x n))^♯ = u n j` for all `n`. -/
+private lemma PadicTest.existsUnique_cell_hom_untilt_eq {c D : PadicTest}
+    (r : Multiplicative ℚ≥0 →* c.ProdRing) (hr_unit : IsUnit (r (ofAdd 1)))
+    (x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing)
+    (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = c.epsChar n ^ k * r n)
+    (f : c ⟶ D) (u : Multiplicative ℚ≥0 →* D.ProdRing) (hu : u (ofAdd 1) = f.1 (r (ofAdd 1)))
+    (j : D.Index) :
+    ∃! ϕ : periodicSeq c.TiltRing →+* PreTilt (D.Cell j) p,
+      ϕ.comp (algebraMap c.TiltRing (periodicSeq c.TiltRing)) =
+          PreTilt.map p ((Pi.evalRingHom D.Cell j).comp f.toRingHom) ∧
+        ∀ n : Multiplicative ℚ≥0, (ϕ (x n)).untilt = u n j := by
+  -- This is `existsUnique_hom`; `c.epsChar` stays faithful as `OC` embeds in the cell.
+  let g : c.ProdRing →+* D.Cell j := (Pi.evalRingHom D.Cell j).comp f.toRingHom
+  let ζ_j : Multiplicative ℚ≥0 →* D.Cell j := g.toMonoidHom.comp c.epsChar
+  have h_inj : Injective (g.comp c.structureMap) := injective_of_isCell _
+  have hx_j (n : Multiplicative ℚ≥0) (k : ℕ) :
+      untilt (PreTilt.map p g ((x n).val k)) = (ζ_j ^ k * g.toMonoidHom.comp r) n := by
+    simp [ζ_j, hx]
+  have hζ_j (a : Multiplicative ℚ≥0) : IsPrimitiveRoot (ζ_j a) a.toAdd.den :=
+    (isPrimitiveRoot_untilt_epsPow (ofAdd (a.toAdd : ℚ))).map_of_injective h_inj
+  exact existsUnique_hom (PreTilt.map p g) untilt ζ_j (g.toMonoidHom.comp r)
+    ((Pi.evalRingHom D.Cell j).toMonoidHom.comp u) x hx_j (hr_unit.map g).ne_zero hζ_j
+    (congrFun hu j)
+
 /-- Let `r` be a character of `ℚ≥0` in `c.ProdRing` with `r 1` a unit, and let the periodic
 sequences `x n` over the tilt of `c` have untilts `k ↦ c.epsChar n ^ k * r n`. For a map of tests
 `f : c ⟶ D` and a character `u` in the ring of `D` with `u 1 = f (r 1)`, exactly one `ϕ` from the
@@ -719,24 +748,9 @@ private lemma PadicTest.existsUnique_baseOfHom_eq_and_untilt_eq {c D : PadicTest
     (f : c ⟶ D) (u : Multiplicative ℚ≥0 →* D.ProdRing) (hu : u (ofAdd 1) = f.1 (r (ofAdd 1))) :
     ∃! ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing,
       baseOfHom ϕ = f ∧ ∀ n : Multiplicative ℚ≥0, (ϕ (x n)).untilt = u n := by
-  -- On one cell this is `existsUnique_hom`; `c.epsChar` stays faithful as `OC` embeds in the cell.
-  have h_cell (j : D.Index) : ∃! ϕ : periodicSeq c.TiltRing →+* PreTilt (D.Cell j) p,
-      ϕ.comp (algebraMap c.TiltRing (periodicSeq c.TiltRing)) =
-          PreTilt.map p ((Pi.evalRingHom D.Cell j).comp f.toRingHom) ∧
-        ∀ n : Multiplicative ℚ≥0, (ϕ (x n)).untilt = u n j := by
-    let g : c.ProdRing →+* D.Cell j := (Pi.evalRingHom D.Cell j).comp f.toRingHom
-    let ζ_j : Multiplicative ℚ≥0 →* D.Cell j := g.toMonoidHom.comp c.epsChar
-    have h_inj : Injective (g.comp c.structureMap) := injective_of_isCell _
-    have hx_j (n : Multiplicative ℚ≥0) (k : ℕ) :
-        untilt (PreTilt.map p g ((x n).val k)) = (ζ_j ^ k * g.toMonoidHom.comp r) n := by
-      simp [ζ_j, hx]
-    have hζ_j (a : Multiplicative ℚ≥0) : IsPrimitiveRoot (ζ_j a) a.toAdd.den :=
-      (isPrimitiveRoot_untilt_epsPow (ofAdd (a.toAdd : ℚ))).map_of_injective h_inj
-    exact existsUnique_hom (PreTilt.map p g) untilt ζ_j (g.toMonoidHom.comp r)
-      ((Pi.evalRingHom D.Cell j).toMonoidHom.comp u) x hx_j (hr_unit.map g).ne_zero hζ_j
-      (congrFun hu j)
-  -- The tilt of `D` is the product of the tilts of its cells.
-  choose ϕ hϕ h_unique using h_cell
+  -- On each cell this is `existsUnique_cell_hom_untilt_eq`; the tilt of `D` is the product of the
+  -- tilts of its cells.
+  choose ϕ hϕ h_unique using existsUnique_cell_hom_untilt_eq r hr_unit x hx f u hu
   let ψ : periodicSeq c.TiltRing →+* D.TiltRing := D.tiltPiEquiv.symm.toRingHom.comp (.pi ϕ)
   have hψ_cell (j : D.Index) (y : periodicSeq c.TiltRing) :
       PreTilt.map p (Pi.evalRingHom D.Cell j) (ψ y) = ϕ j y :=
