@@ -293,6 +293,12 @@ lemma gram_eq_zero_symm {p : Type*} {J : Matrix n n R} (hJ : J.IsHermitian)
     {v : Matrix n m R} {w : Matrix n p R} (hvw : vᴴ * (J * w) = 0) : wᴴ * (J * v) = 0 := by
   simpa [hJ.eq, Matrix.mul_assoc] using congrArg conjTranspose hvw
 
+/-- Orthogonality for a hermitian form `J` is symmetric. -/
+lemma orthogonal_symm {J : Matrix n n R} (hJ : Jᴴ = J) {ρ ρ' : Type} {x : Matrix n ρ R}
+    {y : Matrix n ρ' R} (h : xᴴ * J * y = 0) : yᴴ * J * x = 0 := by
+  rw [Matrix.mul_assoc] at h ⊢
+  exact gram_eq_zero_symm hJ h
+
 /-- A ring map f that commutes with the involutions carries zᴴ B z to (f z)ᴴ (f B) (f z),
 including for a rectangular matrix z. -/
 lemma map_conjTranspose_mul_mul (f : R →+* S) (hf : ∀ x : R, f (star x) = star (f x))
