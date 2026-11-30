@@ -218,8 +218,12 @@ lemma exists_colLattice_mul_eq_of_le {B : Matrix κ (Fin r) (𝔸f E)}
       (submoduleIndex M (colLattice (Ô E) B) : ℝ) = genIndex A.val.det := by
   classical
   rw [colLattice_eq_span] at h_le h_index
+  -- Tau Ceti states this for its subalgebra `integralAdeles (𝓞 E) E`, and `Ô E` is that subalgebra
+  -- as a subring. With `by exact`, the two hypotheses are compared with Tau Ceti's form only once
+  -- `(B := B)` has fixed `E` and the instance arguments of its theorem are known; compared earlier,
+  -- this is much slower.
   obtain ⟨C, hC, hM, hdet⟩ := NumberField.FiniteAdeleRing.exists_span_col_mul_eq
-    (B := B) h_le h_index
+    (B := B) (by exact h_le) (by exact h_index)
   refine ⟨((isUnit_iff_isUnit_det C).2 hC).unit, ?_, ?_⟩
   · rw [colLattice_eq_span]
     exact hM
