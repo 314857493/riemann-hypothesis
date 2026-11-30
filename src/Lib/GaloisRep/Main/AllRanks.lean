@@ -152,6 +152,7 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
     nlinarith only [(-e v).self_le_toNat, torsionOrder_pos E]
   -- Comparing arguments in `h_val`, the quotient `μ 0 / μ 1` is trivial at `u = ϖ / star ϖ`.
   let u : unitary (𝔸 E) := divStar (locFullIdele w (uniformizer w))
+  -- The value of the base change of `μ i` at `ϖ` is the value of `μ i` at `u`.
   have h_base (i : Fin 2) : (μ i).baseChange.atUniformizer w = (μ i).val u := rfl
   have h_val_u : ((μ 0).val u : ℂ) = (μ 1).val u := by
     simp only [AlgHeckeChar.character, HasWeight.heckeCoeff_toAlgebraic, h_base] at h_val
