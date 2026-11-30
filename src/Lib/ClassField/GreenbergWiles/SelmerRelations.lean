@@ -181,10 +181,8 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
 
 /-- A prime does not divide two coprime integers. -/
 lemma _root_.New.natCast_notMem_of_coprime {F : Type} [Field F] {v : FinPlace F}
-    {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal := fun hp ↦ by
-  obtain ⟨c, d, h_one⟩ : IsCoprime (q : 𝓞 F) p := hqp.cast
-  refine (Ideal.ne_top_iff_one _).1 v.isPrime.ne_top ?_
-  simpa [h_one] using add_mem (v.asIdeal.mul_mem_left c hq) (v.asIdeal.mul_mem_left d hp)
+    {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal :=
+  v.isPrime.notMem_of_isCoprime_of_mem hqp.cast hq
 
 /-- Let `p ≠ 0` be prime to `m` and lie in no prime of `S`, and let the primes dividing `p` be
 unramified in the field of `U`. There is a multiple `q ≠ 0` of `m`, prime to `p`, that lies in all
@@ -393,25 +391,23 @@ lemma trivialized_mem_selmer (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))
     {P : (PlaceAboveLevel q → M) × (Gal(Ω/K) → M)}
     (hP : P ∈ M.trivializedCocycles (PlaceAboveLevel q) I) :
       P.2 ∈ selmerZ1 M S A L (range s.v) := by
-  -- On the stabiliser of a place `x` the cocycle is the coboundary of `P.1 x`.
-  have ⟨_, h_triv, h_inertia⟩ := hP
-  have cob (x : PlaceAboveLevel q) (g : Gal(Ω/K)) (hg : g • x = x) :
-      M.ρ g (P.1 x) - P.1 x = P.2 g := by rw [h_triv g x, hg, add_sub_cancel_left]
+  obtain ⟨-, -, h_inertia⟩ := mem_trivializedCocycles.mp hP
+  have cob := trivializedCocycles.snd_eq_coboundary_of_smul_eq hP
   refine ⟨⟨trivializedCocycles.snd_mem_Z1 hP, fun g ⟨v, hv, B, hB, hg⟩ ↦ ?_⟩, fun v hv ↦ ?_,
     fun c ⟨j, hj⟩ ↦ ?_⟩
   · by_cases hq : ↑q ∈ v.asIdeal
     · -- Above `q` and outside `S`, inertia acts trivially, so the coboundary vanishes.
       have h_fix : M.ρ g = 1 := hu g ⟨v, fun h ↦ hv (.inl h), B, hB, hg⟩
-      simp [← cob (.inl ⟨B, hB.valuation_natCast_lt_one_iff.2 hq⟩) g
+      simp [cob (.inl ⟨B, hB.valuation_natCast_lt_one_iff.2 hq⟩) g
         (congrArg Sum.inl (Subtype.ext hg.1)), h_fix]
     · exact h_inertia g ((s.mem_inertia_iff g).2 ⟨v, hq, fun h ↦ hv (.inr h), B, hB, hg⟩)
   · -- At `v ∈ S` it is a coboundary.
-    exact hL v hv ⟨P.1 (.inl ⟨A v, (hA v).valuation_natCast_lt_one_iff.2 (hS v hv)⟩),
-      funext fun ⟨g, hg⟩ ↦ cob _ g (congrArg Sum.inl (Subtype.ext hg))⟩
+    let x : PlaceAboveLevel q := .inl ⟨A v, (hA v).valuation_natCast_lt_one_iff.2 (hS v hv)⟩
+    exact hL v hv ⟨P.1 x, funext fun ⟨g, hg⟩ ↦ (cob x g (congrArg Sum.inl (Subtype.ext hg))).symm⟩
   · -- A complex conjugation fixes an infinite place and acts trivially.
     have c_fix : c • InfinitePlace.mk j = .mk j :=
       (mem_stabilizer_mk_iff ..).2 (.inr (RingHom.ext hj).symm)
-    simp [← cob (.inr (.mk j)) c (congrArg Sum.inr c_fix), hcM ⟨j, hj⟩]
+    simp [cob (.inr (.mk j)) c (congrArg Sum.inr c_fix), hcM ⟨j, hj⟩]
 
 /-- Counting relations. Here `s` gives distinct primes `s.v i` of `K` not dividing `q`, each with a
 place above it whose Frobenius lies in `U`; `U` fixes the `m`-th roots of unity, `m ∣ q`, and `I` is

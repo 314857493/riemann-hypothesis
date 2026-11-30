@@ -192,9 +192,7 @@ private lemma lintegral_quadricFibre_coordinateBox_le
           (![s, ↑t] ⊕ᵥ (w₁ ⊕ᵥ w')) * contentIndex i₀ (fun j : σ ↦ w' (inr j)) := by
   classical
   have hH : (hyperbolicGram σ T)ᴴ = hyperbolicGram σ T := by
-    simp [hyperbolicGram, fromBlocks_conjTranspose,
-      conjTranspose_fromCols_eq_fromRows_conjTranspose,
-      conjTranspose_fromRows_eq_fromCols_conjTranspose, hT]
+    rw [conjTranspose_hyperbolicGram, hT]
   set H : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A := hyperbolicGram σ T
   let S : Set (Fin 2 ⊕ σ ⊕ ν ⊕ σ → A) := coordinateBox _ {x : A | u.val * x ∈ P.integers}
   have hS : MeasurableSet S := measurableSet_coordinateBox _ u
@@ -446,12 +444,8 @@ theorem IntegralPlace.exists_kernel_isDisintegration_le {μ r : ℕ}
   let S : Matrix (Fin (μ + 1) ⊕ Fin (r - (2 * μ + 3)) ⊕ Fin (μ + 1))
       (Fin (μ + 1) ⊕ Fin (r - (2 * μ + 3)) ⊕ Fin (μ + 1)) A := hyperbolicGram (Fin (μ + 1)) 1
   have hS : Sᴴ = S := by
-    simp [S, hyperbolicGram, fromBlocks_conjTranspose,
-      conjTranspose_fromCols_eq_fromRows_conjTranspose,
-      conjTranspose_fromRows_eq_fromCols_conjTranspose]
-  have hS_sq : S * S = 1 := by
-    ext (i | i | i) (j | j | j) <;>
-      simp [S, hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+    simp [S, conjTranspose_hyperbolicGram]
+  have hS_sq : S * S = 1 := by simp [S, hyperbolicGram_mul]
   have h_plane : planeSumGram S * planeSumGram S = 1 := by
     simp [fromBlocks_multiply, hS_sq, ← one_fin_two]
   -- The kernel is the image of the measure of the parameters under the flat chart, followed by B.

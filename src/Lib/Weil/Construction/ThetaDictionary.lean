@@ -18,7 +18,7 @@ form, the translations `T_γ` of functions on `ℂ^(Φ × n)` and the theta func
 * `New.Space.range_apply_finVec_eq_range_ratShift_entireTheta`: for a standard space and `φ` in the
   finite part, the values of `φ` at the finite adelic vectors are the values
   `T_γ (entireTheta φ) 0`.
-* `New.Space.exists_smul_entireTheta_of_isThetaFunction`: for a standard space, the theta functions
+* `New.Space.isThetaFunction_iff_exists_smul_entireTheta`: for a standard space, the theta functions
   for `𝔞₀ⁿ` are the multiples of the theta function of the vacuum, because the Riemann form on `𝔞₀ⁿ`
   is unimodular.
 
@@ -399,9 +399,8 @@ lemma Space.injective_entireThetaHom : Function.Injective V.entireThetaHom := by
 `V.vacElem` (the Gaussian times the twisted lattice indicator, as a vector of `𝒮 V`) is not
 identically zero. Here the theta function `entireTheta φ` of a vector `φ` sends `y` to the value of
 `φ` at the real adelic vector `y` divided by the Gaussian `exp (-|y|² / 2)`. -/
-lemma Space.entireTheta_vacElem_ne_zero : entireTheta V.vacElem ≠ 0 := fun h_zero ↦ by
-  simpa [V.injective_entireThetaHom (h_zero.trans (map_zero _).symm)] using
-    V.dataInner_vacElem_vacElem
+lemma Space.entireTheta_vacElem_ne_zero : entireTheta V.vacElem ≠ 0 :=
+  (map_ne_zero_iff V.entireThetaHom V.injective_entireThetaHom).2 V.vacElem_ne_zero
 
 variable [V.IsStd]
 
@@ -549,25 +548,28 @@ lemma finrank_thetaSpace_realLattice
 A function `F` on `ℂ^(Φ × n)` is a theta function for the lattice `𝔞₀ⁿ` of `Eⁿ`, that is, entire
 and fixed by its signed translations, exactly when it is a multiple of the theta function of the
 vacuum vector of `V`. -/
-theorem Space.exists_smul_entireTheta_of_isThetaFunction
-    (hF : IsThetaFunction (idealLattice E n) F) :
-    ∃ c : ℂ, c • entireTheta V.vacElem = F := by
-  -- The theta functions are those of the Hermitian form `B` on `ℂ^(Φ × n)` for the image of
-  -- `𝔞₀ⁿ`. As this lattice is unimodular, their space is spanned by that of the vacuum.
+theorem Space.isThetaFunction_iff_exists_smul_entireTheta :
+    IsThetaFunction (idealLattice E n) F ↔ ∃ c : ℂ, c • entireTheta V.vacElem = F := by
+  -- The theta functions are those of the Hermitian form `B` on `ℂ^(Φ × n)` for the image of `𝔞₀ⁿ`.
   let b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ :=
     .pi fun x ↦ conj (Φ x.1 (traceOne : E)) • .proj x
   have hb (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n) :
       b u x = conj (Φ x.1 (traceOne : E)) * u x := rfl
   let B : LatticeForm (realLattice E n) := fockForm (InfinitePlace E × n)
-  have h_dim : Module.finrank ℂ (B.thetaSpace (canonicalMultiplier B b)) = 1 :=
-    finrank_thetaSpace_realLattice hb
-  have h_vac : entireTheta V.vacElem ∈ B.thetaSpace (canonicalMultiplier B b) :=
+  let W := B.thetaSpace (canonicalMultiplier B b)
+  have h_vac : entireTheta V.vacElem ∈ W :=
     (mem_thetaSpace_iff_isThetaFunction hb).2 V.isThetaFunction_vacElem
-  let θ : B.thetaSpace (canonicalMultiplier B b) := ⟨entireTheta V.vacElem, h_vac⟩
-  have hθ : θ ≠ 0 := fun h ↦ V.entireTheta_vacElem_ne_zero (congrArg Subtype.val h)
-  obtain ⟨c, hc⟩ : ∃ c : ℂ, c • θ = ⟨F, (mem_thetaSpace_iff_isThetaFunction hb).2 hF⟩ :=
-    (finrank_eq_one_iff_of_ne_zero' θ hθ).1 h_dim _
-  exact ⟨c, congrArg Subtype.val hc⟩
+  constructor
+  · intro hF
+    -- The lattice is unimodular, so the nonzero vacuum theta function spans this space.
+    have h_dim : Module.finrank ℂ W = 1 := finrank_thetaSpace_realLattice hb
+    let θ : W := ⟨entireTheta V.vacElem, h_vac⟩
+    have hθ : θ ≠ 0 := fun h ↦ V.entireTheta_vacElem_ne_zero (congrArg Subtype.val h)
+    obtain ⟨c, hc⟩ : ∃ c : ℂ, c • θ = ⟨F, (mem_thetaSpace_iff_isThetaFunction hb).2 hF⟩ :=
+      (finrank_eq_one_iff_of_ne_zero' θ hθ).1 h_dim _
+    exact ⟨c, congrArg Subtype.val hc⟩
+  · rintro ⟨c, rfl⟩
+    exact (mem_thetaSpace_iff_isThetaFunction hb).1 (W.smul_mem c h_vac)
 
 end StandardSpace
 

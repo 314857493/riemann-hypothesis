@@ -200,9 +200,9 @@ lemma div_levelPrime_pow_mul_mainSecondMoment_le :
       field
     _ ≤ _ := by grw [← div_eq_inv_mul, h_eight]
 
-/-- Bound `secondMoment` over a subset `Ω` of `S.ResidueGL` disjoint from scalar cosets
-and `reducedImage besselS` by twice `(b^(2f) / p₀^f)^k · 𝒟_main` plus `b^(-30)` times the
-identity contribution. -/
+/-- Suppose `Ω` avoids scalar cosets, is disjoint from `reducedImage besselS`, and satisfies
+`p₀ ^ f ≤ S.meetNorm s` for every `s ∈ Ω`. Then the second moment of the full amplitude sum over `Ω`
+is at most `2 * ((b ^ (2 * f) / p₀ ^ f) ^ k * 𝒟_main + b ^ (-30) * 𝒟_id)`. -/
 private lemma secondMoment_non_coset_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
     {Ω : Set S.ResidueGL}
     (h_avoid : S.AvoidsScalarCosets Ω)

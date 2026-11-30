@@ -154,7 +154,7 @@ lemma CharUnramifiedAt.det_maxCompactAt_eq_one (ha : CharUnramifiedAt a.baseChan
     a.val (detFin s g) = 1 := by
   obtain ⟨hg_Kf, hg_supp⟩ : g ∈ stdLevel E n ∧ g ∈ Gf.supportedOn n {w} := Subgroup.mem_inf.mp hg
   ext
-  rw [detFin_of_mem_supportedOn, detOn_eq_prod, prod_singleton,
+  rw [detFin_of_mem_supportedOn, detOn_singleton,
     ← AutChar.baseChange_apply_coe_toFun,
     ha.apply_locFullIdele]
   · -- The determinant of `g` at `w` is a unit, as `g` lies in `stdLevel`.
@@ -262,7 +262,7 @@ lemma pairWeil_ofSplitPlace (a b : AutChar E) (hw : w.IsSplit) (hf : (S.hom T).p
   -- Write `f` as `schrodingerOp {w} Ψ f` with `Ψ` the indicator of the matrices integral at `w`;
   -- `pairWeil_schrodingerOp_of_mem_supportedOn` moves `Ψ` with local determinant scalars.
   nth_rw 1 [← hf]
-  simp (disch := simp [hw]) only [← schrodingerOp_boxIndicator, ← coe_singleton, detOn_eq_prod,
+  simp (disch := simp [hw]) only [← schrodingerOp_boxIndicator, detOn_singleton,
     pairWeil_schrodingerOp_of_mem_supportedOn, smul_schrodingerOp]
   congr 2 with x
   simp only [← h_integral]
@@ -657,7 +657,7 @@ lemma SiegelWeil.hasHeckePolynomial_of_apply_eq_smul_det (hw : w.IsSplit) {s : n
         c ^ Module.finrank (ResField w) U := by
     -- The determinant of the representative has order `dim U` at `w`.
     obtain ⟨-, -, h_det⟩ := basicCosetRep_mem_basicDoubleCoset U
-    rw [detFin_of_mem_supportedOn, detOn_eq_prod, prod_singleton,
+    rw [detFin_of_mem_supportedOn, detOn_singleton,
       ← AutChar.baseChange_apply_coe_toFun,
       hρ.apply_locFullIdele]
     · simp [h_det, c]

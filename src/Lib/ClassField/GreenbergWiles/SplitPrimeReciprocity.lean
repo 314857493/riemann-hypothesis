@@ -143,6 +143,12 @@ lemma card_eq_of_isShortExact (h_ses : A.IsShortExact ι π) :
 
 variable {X I V} {k : ℕ}
 
+/-- On the stabiliser of `x`, a cocycle trivialised by `f` is the coboundary of `f x`. -/
+lemma snd_eq_coboundary_of_smul_eq {p : (X → V) × (G → V)} (hp : p ∈ V.trivializedCocycles X I)
+    (x : X) (g : G) (hg : g • x = x) : p.2 g = V.ρ g (p.1 x) - p.1 x := by
+  obtain ⟨-, h_triv, -⟩ := hp
+  rw [h_triv g x, hg, add_sub_cancel_left]
+
 /-- If `X` is nonempty, the second component `z` of a trivialised cocycle `(f, z)` is a continuous
 1-cocycle. -/
 lemma snd_mem_Z1 [Nonempty X] {p : (X → V) × (G → V)} (hp : p ∈ V.trivializedCocycles X I) :
@@ -396,8 +402,7 @@ lemma kummer_eq_zero_of_mem_inertiaGroup {κ : (unitsModule G).H0 →+ Z1 (Repre
   have h_fix : unitsRep g r = r :=
     ext (inertia_fixes_root_of_unit hg (h.valuation_natCast_eq_one_iff.mpr hm)
       (congrArg Units.val hr) hx (congrArg Units.val (x.prop g)))
-  apply (rootPowHom Ω m).prop.left
-  simp [hκ x r hr, h_fix]
+  exact (kummerValue_eq_zero_iff_fixes_root (hκ x r hr g)).2 h_fix
 
 open Pointwise in
 /-- Let `γ` move an `m`-th root of a uniformiser at `A` by the fixed root of unity, and let `U`
@@ -522,16 +527,6 @@ private lemma IsLargeLevel.SplitPlaces.kummer_frob_liftToFixedField
   ext
   simp [liftToFixedField, liftToSubgroup, mul_smul]
 
-/-- A trivialised cocycle `(f, z)` for the places above `N` and infinity vanishes at each
-element of `U` that fixes such a place, since `U` acts trivially on `V`. -/
-private lemma snd_trivializedCocycles_eq_zero_of_smul_eq
-    (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
-    {P : (PlaceAboveLevel N → V) × (G → V)} (hP : P ∈ V.trivializedCocycles (PlaceAboveLevel N) I)
-    (y : PlaceAboveLevel N) (q : U.toOpenSubgroup.toSubgroup) (h_fix : (q : G) • y = y) :
-    P.snd q = 0 := by
-  obtain ⟨-, hP_triv, -⟩ := mem_trivializedCocycles.mp hP
-  simpa [h_fix, h_triv _ q.prop] using hP_triv q y
-
 /-- A trivialised cocycle `(f, z)` for the places above `N` and infinity vanishes at each complex
 conjugation in `U`: it fixes the infinite place of `Ω` that it conjugates. -/
 private lemma snd_trivializedCocycles_eq_zero_of_isComplexConj
@@ -543,8 +538,8 @@ private lemma snd_trivializedCocycles_eq_zero_of_isComplexConj
   have h_stab : MulSemiringAction.toAlgAut G ℚ Ω q ∈
       MulAction.stabilizer Gal(Ω/ℚ) (InfinitePlace.mk φ) :=
     (mem_stabilizer_mk_iff φ _).mpr (.inr (RingHom.ext hφ).symm)
-  exact snd_trivializedCocycles_eq_zero_of_smul_eq h_triv hP (.inr (InfinitePlace.mk φ)) q
-    (congrArg _ h_stab)
+  simpa [h_triv _ q.property] using
+    snd_eq_coboundary_of_smul_eq hP (.inr (InfinitePlace.mk φ)) q (congrArg _ h_stab)
 
 /-- A trivialised cocycle `(f, z)` for the places above `N` and infinity vanishes on the
 decomposition groups in `U` of the primes above `N`. -/
@@ -553,8 +548,8 @@ private lemma snd_eq_zero_of_mem_decompGroup (h_triv : V.TrivialOn U.toOpenSubgr
     (u : FinPlace (fixedFieldOf (K := K) U.toOpenSubgroup.toSubgroup)) (hu : ↑N ∈ u.asIdeal)
     (q : U.toOpenSubgroup.toSubgroup)
     (hq : q ∈ decompGroup U.toOpenSubgroup.toSubgroup (placeOver u)) :
-    P.snd q = 0 :=
-  snd_trivializedCocycles_eq_zero_of_smul_eq h_triv hP
+    P.snd q = 0 := by
+  simpa [h_triv _ q.property] using snd_eq_coboundary_of_smul_eq hP
     (.inl ⟨_, u.isPlaceOver_placeOver.valuation_natCast_lt_one_iff.mpr hu⟩) q
     (congrArg Sum.inl (Subtype.ext hq))
 
@@ -726,12 +721,11 @@ private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_valuati
   let Q : Subgroup G := U.toOpenSubgroup.toSubgroup
   let F : IntermediateField K Ω := fixedFieldOf Q
   let S := liftToFixedField s
-  have h_inj : Function.Injective (rootPowHom Ω m).val := (rootPowHom Ω m).prop.left
   have h_place (u : FinPlace F) : IsPlaceOver (placeOver u) u := u.isPlaceOver_placeOver
   choose root h_root using fun x : DiscreteUnits Ω ↦ exists_nsmul x (NeZero.ne m)
   have κ_fix (x : ↥(unitsModule Q).H0) (q : Q) (h : unitsRep q (root x.val) = root x.val) :
       (κ x).val q = 0 :=
-    h_inj (by simp [hκ x _ (h_root _), h])
+    (kummerValue_eq_zero_iff_fixes_root (hκ x _ (h_root _) q)).2 h
   let γ' := conjugateTameGenerator s hγ
   have κ_γ (θ : ι × G ⧸ Q) : (κ (ofBase Q Ω (.ofMul x))).val (γ' θ) =
       cyclotomicCharMod Ω m θ.snd.out⁻¹ * ↑(-((S.v θ).valuation F x.val).log) :=

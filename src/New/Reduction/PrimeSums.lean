@@ -204,10 +204,7 @@ lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y �
       _ = 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by ring
   · have h_cutoff : D.natX₁ < n := lt_of_not_ge fun h ↦ h_mem (mem_Ioc.2 ⟨hn, h⟩)
     have hxn : D.x₁ ≤ n := D.exp_logX₁.trans_le (by exact_mod_cast h_cutoff.le)
-    have h_le : y / n ≤ D.weight σ :=
-      calc y / n ≤ D.a / D.x₁ := by gcongr
-        _ ≤ D.weight σ := (D.weight_mem_Icc σ).1
-    rw [posPart_eq_zero.2 (sub_nonpos.2 h_le), mul_zero]
+    rw [D.posPart_div_sub_weight_eq_zero hya hxn σ, mul_zero]
 
 /-- For `0 ≤ y ≤ a = D.a` and every place `τ` (an element of `D.Φ`) the prime sum `s_fin(y,
 τ) = ∑_{1 ≤ n ≤ a} Λ_K(n) (y / n - κ(-n τ))₊` is at most `4 y log x₁`, as only `n ≤ x₁` count. -/

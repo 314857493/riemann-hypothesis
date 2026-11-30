@@ -491,11 +491,10 @@ theorem Space.isCocompact_radical (W : Space E n s) {X : Matrix n n E} (hX : X�
   let y : Matrix n n (𝔸 E) := W.adelicCoords Y
   have a_iso : aᴴ * (stdForm E s * a) = 0 := Space.adelicCoords_gram_eq_zero hX
   have y_orth : aᴴ * (stdForm E s * y) = 0 := Space.adelicCoords_gram_eq_zero hb
-  obtain ⟨C, hC, h_cover⟩ : ∃ C : Set (Matrix n n (𝔸 E)), IsCompact C ∧
-      ∀ c : Matrix n n (𝔸 E), ∃ γ ∈ ratMatrices E n n, γ + c ∈ C :=
-    IsCovolOneLattice.exists_compact_cover (ratMatrices E n n)
+  obtain ⟨C, hC, h_cover⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E n n) rfl
   have h_near (c : Matrix n n (𝔸 E)) : ∃ r : Matrix n n E, c - r.map toAdele ∈ C := by
-    obtain ⟨_, ⟨r, rfl⟩, hr⟩ := h_cover c
+    obtain ⟨r, hr⟩ := h_cover c
     exact ⟨-r, by simpa [Matrix.map_neg, add_comm] using hr⟩
   choose r hr using h_near
   -- The compact set is cut out by the image of `C × C` under the parametrisation `φ`.
@@ -754,7 +753,7 @@ lemma exists_norm_sub_le_half (he : IsCuspKernel B e) (j : ℕ) : ∃ δ₀ : �
   obtain ⟨r, hr_pos, h_translate⟩ : ∃ r : ℝ, 0 < r ∧ ∀ ⦃u : GInf E s⦄, dist u 1 ≤ r →
       ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖ < (c ^ j)⁻¹ / 2 :=
     Metric.nhds_basis_closedBall.eventually_iff.1
-      ((tendsto_integral_norm_translate_sub α.integrable).eventually_lt_const (by positivity))
+      (α.integrable.tendsto_integral_norm_mul_left_sub.eventually_lt_const (by positivity))
   refine ⟨min r 1, by positivity, fun f T C g u h_cont h_bound h_fix hC h_growth h_near ↦ ?_⟩
   have h_fix_α : realConv α f = f := by
     simpa only [h_fix] using hα f (.of_continuous ⟨T, h_bound⟩ h_cont)

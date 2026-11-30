@@ -288,6 +288,11 @@ section Unitary
 
 variable {m n R S : Type*} [Fintype n] [CommRing R] [CommRing S] [StarRing R] [StarRing S]
 
+/-- For a hermitian form, orthogonality is symmetric, also for frames of different widths. -/
+lemma gram_eq_zero_symm {p : Type*} {J : Matrix n n R} (hJ : J.IsHermitian)
+    {v : Matrix n m R} {w : Matrix n p R} (hvw : vᴴ * (J * w) = 0) : wᴴ * (J * v) = 0 := by
+  simpa [hJ.eq, Matrix.mul_assoc] using congrArg conjTranspose hvw
+
 /-- A ring map f that commutes with the involutions carries zᴴ B z to (f z)ᴴ (f B) (f z),
 including for a rectangular matrix z. -/
 lemma map_conjTranspose_mul_mul (f : R →+* S) (hf : ∀ x : R, f (star x) = star (f x))

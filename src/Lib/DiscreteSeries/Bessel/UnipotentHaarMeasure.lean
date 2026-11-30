@@ -178,7 +178,7 @@ lemma measurePreserving_conj_bessel {S : Subgroup 𝔰.G₁} {P : 𝔰.BesselInd
   let C : ℝ := 1 + 𝔰.r ^ 2
   have h_bound (t : besselS) : χ (inclusion h_norm t) * μ (ball 2) ≤ μ (ball (C * 2 * C)) := by
     obtain ⟨t, ht⟩ := t
-    obtain ⟨u, hu, w, rfl⟩ := exists_besselU_mul_toBesselH ht isUnit_one
+    obtain ⟨u, hu, w, rfl⟩ := exists_besselU_mul_toBesselH ht
     -- The dilation `d` with `T = ‖u‖` rescales entries, so it normalises `S`.
     obtain ⟨d, d_entry, d_norm⟩ := exists_dilation (U.one_le_norm u)
     have hd : d ∈ normalizer (S : Set 𝔰.G₁) := by
@@ -192,7 +192,7 @@ lemma measurePreserving_conj_bessel {S : Subgroup 𝔰.G₁} {P : 𝔰.BesselInd
     let u' : normalizer (S : Set 𝔰.G₁) :=
       ⟨u, h_norm (mem_partialUnitriangularGroup_of_mem_besselU hu)⟩
     let h : normalizer (S : Set 𝔰.G₁) :=
-      ⟨_, h_norm (mem_partialUnitriangularGroup_of_mem_floorGroup (toBesselH_mem w))⟩
+      ⟨_, h_norm (𝔰.embedH_mem_besselS w)⟩
     let z : normalizer (S : Set 𝔰.G₁) := h * (⟨d, hd⟩⁻¹ * u' * ⟨d, hd⟩)
     have h_scale : χ (u' * h) = χ z := by simp [z, mul_comm (χ u'), mul_assoc]
     have hz : ‖z.val.val.val‖ ≤ C := (norm_embedH_mul _).trans_le <|

@@ -87,6 +87,13 @@ lemma ncard_above_mul_relIndex_eq_finrank :
 
 variable {U}
 
+/-- A finite place whose decomposition group lies in `U = Gal(Ω/L)` has `[L : K]` places
+above it in `L`. -/
+lemma ncard_above_eq_finrank_of_decompGroup_le (h_dec : decompGroup Γ A ≤ U) :
+    {u : FinPlace L | u.below K = v}.ncard = finrank K L := by
+  simpa only [Subgroup.relIndex_eq_one.mpr h_dec, mul_one] using
+    h.ncard_above_mul_relIndex_eq_finrank (L := L) U
+
 open scoped Pointwise in
 /-- Let `L / K` be Galois with `U = Gal(Ω/L)`, and let `A` be a place of `Ω` over `v` whose
 decomposition group lies in `U`. Then `v` splits completely: a place `u` of `L` over `v` has the
@@ -98,7 +105,7 @@ lemma q_eq_and_comap_ne_self_of_decompGroup_le (h_dec : decompGroup Γ A ≤ U) 
   have h_card :
       (v.asIdeal.primesOver (NumberField.RingOfIntegers L)).ncard = Nat.card Gal(L/K) := by
     rw [← FinPlace.ncard_above_eq_ncard_primesOver, IsGaloisGroup.card_eq_finrank Gal(L/K) K L]
-    simp [← h.ncard_above_mul_relIndex_eq_finrank (L := L) U, Subgroup.relIndex_eq_one.mpr h_dec]
+    exact h.ncard_above_eq_finrank_of_decompGroup_le (L := L) h_dec
   have : u.asIdeal.LiesOver v.asIdeal := by
     rw [← hu]
     infer_instance
@@ -305,10 +312,8 @@ lemma artinMap_map_equiv {Δ : Type} [Group Δ] [TopologicalSpace Δ]
     artinMap Γ (x.map (adeleMap e.toRingHom).toMonoidHom) = g := by
   let : Algebra K L := e.symm.toRingHom.toAlgebra
   -- The degree-one norm inverts the inclusion induced by the inverse isomorphism.
-  have back : finAdeleIncl K L (adeleMap e.toRingHom x.val) = x.val := by
-    change adeleMap e.symm.toRingHom (adeleMap e.toRingHom x.val) = x.val
-    rw [adeleMap_adeleMap, show e.symm.toRingHom.comp e.toRingHom = RingHom.id L by
-      ext a; exact e.symm_apply_apply a, adeleMap_id]
+  have back : finAdeleIncl K L (adeleMap e.toRingHom x.val) = x.val :=
+    adeleMap_ringEquiv_symm_apply_apply e x.val
   have norm : x.map (adeleNorm K L) = x.map (adeleMap e.toRingHom).toMonoidHom := by
     apply Units.ext
     change adeleNorm K L x.val = adeleMap e.toRingHom x.val

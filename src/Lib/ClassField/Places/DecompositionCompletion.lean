@@ -16,6 +16,7 @@ public import Lib.ClassField.Places.ProfiniteGalois
 public import Lib.ClassField.Places.ValuationSubrings
 import Lib.ClassField.Places.DecompositionCyclotomic
 import Lib.ClassField.Places.LocalFields
+import Lib.General.NumberTheory.FrobeniusOrbits
 
 /-!
 # Decomposition groups of places above p as Galois groups of local fields in ℚ̄_p
@@ -226,6 +227,32 @@ private lemma injective_of_emb_smul_eq {H : Subgroup (Gp p)} {f : H → Γ}
     (denseRange_emb_padicAlgCl ι).eq h_agree
   exact Subtype.coe_injective (eq_of_smul_eq_smul h_agree_all)
 
+/-- Let `U` be an open subgroup of `Gp p` whose fixed points in `ℚ̄_p` lie in `ℚ_p (ι K)`, and let
+`f : U →* Γ` be continuous and compatible with the actions along `ι`. Then every element of the
+decomposition group of the place induced by `ι` lies in the range of `f`. -/
+private lemma mem_range_of_mem_decompGroup (U : OpenSubgroup (Gp p))
+    (hU : ∀ y : PadicAlgCl p, (∀ g : (U : Subgroup (Gp p)), (g : Gp p) • y = y) →
+      y ∈ adjoin ℚ_[p] (range (ι.comp (algebraMap K Ω))))
+    {f : (U : Subgroup (Gp p)) →* Γ} (hf_cont : Continuous f)
+    (hf : ∀ (g : (U : Subgroup (Gp p))) (x : Ω), ι (f g • x) = g • ι x) {σ : Γ}
+    (hσ : σ ∈ decompGroup Γ ((intQpBar p).comap ι)) : σ ∈ f.range := by
+  let k : K →+* PadicAlgCl p := ι.comp (algebraMap K Ω)
+  -- The range of `f` is closed, so it suffices that `σ` fixes every `x` fixed by it
+  -- (`fixingSubgroup_fixedFieldOf`).
+  have hf_closed : IsClosed (X := Γ) f.range := (isCompact_range hf_cont).isClosed
+  refine (fixingSubgroup_fixedFieldOf f.range).le fun ⟨x, hx⟩ ↦ ?_
+  -- `ι x` is fixed by `U`, so it lies in `ℚ_p (ι K)`, which is inside the closure of `ι K`.
+  have h_fixed_by_U (g : (U : Subgroup (Gp p))) : (g : Gp p) • ι x = ι x := by
+    have hx_g : f g • x = x := hx ⟨f g, MonoidHom.mem_range.mpr ⟨g, rfl⟩⟩
+    calc (g : Gp p) • ι x = ι (f g • x) := (hf g x).symm
+      _ = ι x := by rw [hx_g]
+  have h_adjoin : ι x ∈ adjoin ℚ_[p] (range k) := hU _ h_fixed_by_U
+  let T : IntermediateField ℚ_[p] (PadicAlgCl p) :=
+    Subfield.toIntermediateField _ (padic_mem_topologicalClosure k.fieldRange)
+  have h_closure : ι x ∈ closure (range k) :=
+    (adjoin_le_iff (T := T)).mpr subset_closure h_adjoin
+  exact smul_eq_self_of_mem_decompGroup_of_mem_closure ι hσ h_closure
+
 /-- Let `Ω` be `New.Ω`, the fixed algebraic closure of `ℚ`, and let `K` be a number field inside
 `Ω`, with `Γ` acting as the Galois group of `Ω/K` (`IsProGalois`). An embedding
 `ι : Ω → ℚ̄_p` that pulls the integers of `ℚ̄_p` back to the place `A` induces an open embedding `j`
@@ -251,26 +278,11 @@ lemma exists_inducesPlace [NumberField K] {ι : Ω →+* PadicAlgCl p} {A : Valu
     decompGroup.map hf (isLocalGalois_padic.mem_decompGroup (g : Gp p))
   have h_inj (g g' : (U : Subgroup (Gp p))) (h_eq : f g = f g') : g = g' :=
     injective_of_emb_smul_eq Γ ι hf h_eq
-  -- Surjective: the range of `f` is closed, so it suffices that `σ` fixes every `x` fixed by it
-  -- (`fixingSubgroup_fixedFieldOf`).
-  have h_surj (σ : Γ) (hσ : σ ∈ decompGroup Γ ((intQpBar p).comap ι)) : σ ∈ f.range := by
-    have hf_closed : IsClosed (X := Γ) f.range := (isCompact_range hf_cont).isClosed
-    refine (fixingSubgroup_fixedFieldOf f.range).le fun ⟨x, hx⟩ ↦ ?_
-    -- `ι x` is fixed by `U`, so it lies in `ℚ_p (ι K)`, which is inside the closure of `ι K`.
-    have h_fixed_by_U (g : (U : Subgroup (Gp p))) : (g : Gp p) • ι x = ι x := by
-      have hx_g : f g • x = x := hx ⟨f g, MonoidHom.mem_range.mpr ⟨g, rfl⟩⟩
-      calc (g : Gp p) • ι x = ι (f g • x) := (hf g x).symm
-        _ = ι x := by rw [hx_g]
-    have h_adjoin : ι x ∈ adjoin ℚ_[p] (range k) :=
-      (fixedFieldOf_fixingSubgroup (Γ := Gp p) (adjoin ℚ_[p] (range k))).le h_fixed_by_U
-    let T : IntermediateField ℚ_[p] (PadicAlgCl p) :=
-      Subfield.toIntermediateField _ (padic_mem_topologicalClosure k.fieldRange)
-    have h_closure : ι x ∈ closure (range k) :=
-      (adjoin_le_iff (T := T)).mpr subset_closure h_adjoin
-    exact smul_eq_self_of_mem_decompGroup_of_mem_closure ι hσ h_closure
   have h_bij : Function.Bijective (f.codRestrict _ h_dec) := by
     refine ⟨fun g g' h_eq ↦ h_inj g g' (congrArg Subtype.val h_eq), fun σ ↦ ?_⟩
-    obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp (h_surj σ σ.prop)
+    obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp (mem_range_of_mem_decompGroup K Γ ι U
+      (fun _ h ↦ (fixedFieldOf_fixingSubgroup (Γ := Gp p) (adjoin ℚ_[p] (range k))).le h)
+      hf_cont hf σ.prop)
     exact ⟨g, Subtype.ext hg⟩
   let res : (U : Subgroup (Gp p)) ≃* decompGroup Γ ((intQpBar p).comap ι) :=
     .ofBijective (f.codRestrict _ h_dec) h_bij
@@ -566,19 +578,16 @@ lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K 
   let k₁ := 𝓞 L ⧸ u.asIdeal
   let : Field k₀ := Ideal.Quotient.field _
   let : Field k₁ := Ideal.Quotient.field _
-  let : Fintype k₀ := Fintype.ofFinite _
-  have card : Fintype.card k₀ = (u.below K).q := by
-    rw [← Nat.card_eq_fintype_card, FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  have card : Nat.card k₀ = (u.below K).q := by
+    rw [FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
   -- On the residue field of L the restricted element is the identity.
-  have fixed : frobeniusAlgHom k₀ k₁ ^ k = 1 := by
-    ext x
+  have fixed (x : k₁) : x ^ Nat.card k₀ ^ k = x := by
     obtain ⟨a, rfl⟩ := (Ideal.Quotient.mk_surjective :
       Function.Surjective (Ideal.Quotient.mk u.asIdeal)) x
     have integral := hu.isEquiv.le_one_iff_le_one.2 (u.valuation_le_one a)
     have near := hg.2 (algebraMap L F a.val) integral
     rw [smul_algebraMap] at near
-    simp only [AlgHom.coe_pow, coe_frobeniusAlgHom, pow_iterate, card, AlgHom.one_apply]
-    rw [← map_pow]
+    rw [card, ← map_pow]
     apply Eq.symm
     exact Ideal.Quotient.eq.2 <| (hu (a - a ^ ((u.below K).q ^ k))).1 (by
       change A.valuation (algebraMap L F ((a : L) - (a : L) ^ ((u.below K).q ^ k))) < 1
@@ -586,7 +595,7 @@ lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K 
   -- Relative Frobenius has order [k₁ : k₀].
   obtain ⟨m, rfl⟩ : u.asIdeal.inertiaDeg (𝓞 K) ∣ k := by
     rw [inertiaDeg_eq_of_isMaximal (u.below K).asIdeal u.asIdeal,
-      ← orderOf_frobeniusAlgHom k₀ k₁, orderOf_dvd_iff_pow_eq_one]
+      finrank_dvd_iff_forall_pow_card_eq k₀ k₁ k]
     exact fixed
   exact ⟨m, rfl, by rwa [pow_mul, Ideal.absNorm_pow_inertiaDeg] at hg⟩
 
@@ -781,35 +790,27 @@ lemma ordRat_ofBase (h : IsPlaceOver A v) (x : Kˣ) :
 the place gA equals the order of x at A. -/
 lemma ordRat_smul (h : IsPlaceOver A v) (g : Γ) (x : DiscreteUnits Ω) :
     ordRat K (g • A) (unitsRep g x) = ordRat K A x := by
-  -- Compare both sides with each rational `q`: the inequality `q ≤ ord x` says that
-  -- `y = x ^ q.den / π ^ q.num` has nonnegative order, for a uniformiser `π` of `K`.
   obtain ⟨π, hπ, -⟩ := h.exists_uniformizer Γ
-  refine eq_of_forall_le_iff fun q ↦ ?_
-  let y : DiscreteUnits Ω := q.den • x - q.num • ofBase Γ Ω (.ofMul π)
-  -- By `ordRat_nonneg_iff` this is integrality, and `g y ∈ g • A` exactly when `y ∈ A`.
-  have h_int : 0 ≤ ordRat K (g • A) (unitsRep g y) ↔ 0 ≤ ordRat K A y := by
-    rw [(h.smul g).ordRat_nonneg_iff, h.ordRat_nonneg_iff]
-    exact A.smul_mem_pointwise_smul_iff
-  -- Expand: `g` fixes `π`, which has order `1` at `A` and at `g • A`; then cancel `q.den`.
-  have h_fix_π : unitsRep g (ofBase Γ Ω (.ofMul π) : DiscreteUnits Ω) = ofBase Γ Ω (.ofMul π) :=
-    (ofBase Γ Ω (.ofMul π)).property g
-  have h_ord_π {B : ClosurePlace} (hB : IsPlaceOver B v) :
-      ordRat K B (ofBase Γ Ω (.ofMul π)) = 1 := by
-    rw [hB.ordRat_ofBase, hπ, WithZero.log_exp, Int.cast_neg, Int.cast_one, neg_neg]
-  have h_ord_y : ordRat K A y = q.den * ordRat K A x - q.num := by
-    dsimp only [y]
-    rw [_root_.map_sub, map_nsmul, map_zsmul, nsmul_eq_mul, zsmul_eq_mul, h_ord_π h, mul_one]
-  have h_ord_gy :
-      ordRat K (g • A) (unitsRep g y) = q.den * ordRat K (g • A) (unitsRep g x) - q.num := by
-    dsimp only [y]
-    rw [_root_.map_sub, map_nsmul, map_zsmul, h_fix_π, _root_.map_sub, map_nsmul, map_zsmul,
-      nsmul_eq_mul, zsmul_eq_mul, h_ord_π (h.smul g), mul_one]
-  rw [h_ord_gy, h_ord_y] at h_int
-  -- Cancel `q.den > 0`: `q ≤ t` exactly when `0 ≤ q.den * t - q.num`.
-  have h_le (t : ℚ) : q ≤ t ↔ 0 ≤ q.den * t - q.num := by
-    rw [sub_nonneg, ← den_mul_eq_num q, mul_le_mul_iff_right₀ (Nat.cast_pos.mpr q.pos)]
-  rw [h_le, h_le]
-  exact h_int
+  let r := ordRat K A x
+  -- Write the order as `r.num / r.den`; then `x ^ r.den` has the valuation of `π ^ r.num`.
+  have h_pow : A.valuation x.toMul ^ r.den = valuationVia K A π ^ r.num :=
+    (h.valuation_pow_eq_zpow_iff_ordRat Γ hπ r.den r.num).2 (den_mul_eq_num r)
+  -- The valuation at the translated place pulls back by the inverse action.
+  have h_equiv : (g • A).valuation.IsEquiv
+      (A.valuation.comap (MulSemiringAction.toRingHom Γ Ω g⁻¹)) := by
+    rw [ValuationSubring.pointwise_smul_eq_comap]
+    exact isEquiv_comap
+  have h_conj : (g • A).valuation (unitsRep g x).toMul ^ r.den =
+      valuationVia K (g • A) π ^ r.num := by
+    simp only [valuationVia, ← map_pow, ← map_zpow₀]
+    apply h_equiv.eq_iff.mpr
+    change A.valuation (g⁻¹ • ((g • (x.toMul : Ω)) ^ r.den)) =
+      A.valuation (g⁻¹ • algebraMap K Ω ((π : K) ^ r.num))
+    rw [smul_algebraMap]
+    simpa only [smul_pow', inv_smul_smul, map_pow, map_zpow₀, valuationVia] using h_pow
+  have h_order : (r.den : ℚ) * ordRat K (g • A) (unitsRep g x) = r.num :=
+    ((h.smul g).valuation_pow_eq_zpow_iff_ordRat Γ hπ r.den r.num).1 h_conj
+  exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr r.den_nz) (h_order.trans (den_mul_eq_num r).symm)
 
 /-- Let A lie over v. If x in Ωˣ is fixed by every element of the inertia group of A, then the
 order of x at A, normalised on K, is an integer. -/
