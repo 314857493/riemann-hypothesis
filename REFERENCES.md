@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 72
+- compared, place confirmed: 73
 - not compared, no place given: 7
 - place confirmed at second hand: 35
-- work found, no place given: 113
+- work found, no place given: 112
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -231,7 +231,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | W. Banaszczyk, New bounds in some transference theorems in the geometry of numbers, Math. Ann. 296 (1993) | work found, no place given | `Lib/Adelic/Reduction/FirstMinimumShortBases` |
 | W. T. Gan, B. Gross, D. Prasad, Astérisque 346 (2012) | work found, no place given | `Lib/DiscreteSeries/Bruhat/FloorGroups` |
 | Wallach, On the constant term of a square integrable automorphic form, 1984 | work found, no place given | `Lib/Adelic/AutomorphicForms/Cuspidality` |
-| Weil, On a certain type of characters ... (1956) | work found, no place given | `Lib/ClassField/HeckeCharacter/AlgebraicValues` |
+| Weil, On a certain type of characters ..., Proc. Int. Symp. Algebraic Number Theory, Tokyo–Nikko 1955 (1956), p. 4 | compared, place confirmed | `Lib/ClassField/HeckeCharacter/AlgebraicValues` |
 | Weil, On a certain type of characters of the idèle-class group of an algebraic number-field | work found, no place given | `Lib/ClassField/Global/CMSplittingCharacters` |
 | Weil, Sur certains groupes d'opérateurs unitaires | work found, no place given | `Lib/Weil/Construction/ThetaJets` |
 | Welch 1974 | not compared, no place given | `New/Spanning/SecondMoment/FewTranslates` |
