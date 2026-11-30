@@ -55,10 +55,10 @@ Notions from other files:
 ## Relation to the literature
 
 Known result: zero density for quadratic twists by mean values over real characters. Sources:
-Jutila, On mean values of Dirichlet polynomials with real characters, Acta Arith. 27 (1975);
-Heath-Brown, A mean value estimate for real character sums, Acta Arith. 72 (1995). Form here: a weak
-density bound for the twists of the characters of a fixed modulus, by a smoothed mean square of
-Jacobi symbol sums.
+Jutila, On mean values of Dirichlet polynomials with real characters, Acta Arith. 27 (1975),
+Theorem 2; Heath-Brown, A mean value estimate for real character sums, Acta Arith. 72 (1995). Form
+here: a weak density bound for the twists of the characters of a fixed modulus, by a smoothed mean
+square of Jacobi symbol sums.
 -/
 
 @[expose] public section
