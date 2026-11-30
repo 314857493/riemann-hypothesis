@@ -271,7 +271,8 @@ lemma zeroTerm_congr [WeilData E] (D : V.Splitting V₀ p) (D' : V.Splitting V�
   -- As `k` and `k'` are orthogonal, each has no `l`-coordinate in the other splitting, so each is
   -- spanned by the other.
   have hk_symm : D'.kᴴ * V.J * D.k = 0 := by
-    simpa [conjTranspose_J, Matrix.mul_assoc] using congrArg conjTranspose hk
+    rw [Matrix.mul_assoc] at hk ⊢
+    exact gram_eq_zero_symm V.conjTranspose_J hk
   have h_span : D.kAdelic * (D.kCoord * D'.kAdelic) = D'.kAdelic :=
     D.kAdelic_mul_kCoord_mul_kAdelic D' ((V.gram_at_point_eq_map D.k D'.k).trans (by simp [hk])) hiT
   have h_span_symm : D'.kAdelic * (D'.kCoord * D.kAdelic) = D.kAdelic :=
