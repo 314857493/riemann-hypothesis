@@ -389,6 +389,25 @@ private lemma New.GaloisRep.attached_of_locally_conj {ℓ : ℕ} [ThePrime ℓ] 
   rw [h_charpoly]
   exact hv B x hv_prime hB g_frob hg ⟨x, g_mem⟩ rfl i
 
+/-- Let `σ` choose for each `g` an element `σ g` of a normal subgroup `K` with `g * σ g ∈ N₀`. A
+homomorphism `ρ₀` on `N₀` that is trivial on `K` extends to the homomorphism
+`g ↦ ρ₀ (g * σ g)` on `G`. -/
+private lemma New.GaloisRep.exists_monoidHom_eq_of_mul_mem {G M : Type} [Group G] [Group M]
+    {N₀ K : Subgroup G} [K.Normal] (ρ₀ : N₀ →* M) {σ : G → G} (σ_mem : ∀ g, σ g ∈ K)
+    (mul_σ_mem : ∀ g, g * σ g ∈ N₀) (ρ₀_kills : ∀ y : N₀, y.val ∈ K → ρ₀ y = 1) :
+    ∃ R : G →* M, (∀ g, R g = ρ₀ ⟨g * σ g, mul_σ_mem g⟩) ∧ ∀ x : N₀, ρ₀ x = R x := by
+  have ρ₀_congr {x z : N₀} (h : (z.val : G ⧸ K) = x.val) : ρ₀ x = ρ₀ z :=
+    ρ₀.eq_iff.2 (ρ₀_kills (z⁻¹ * x) (QuotientGroup.eq.1 h))
+  have hq (a : G) : ((a * σ a : G) : G ⧸ K) = a := by
+    rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).2 (σ_mem a), mul_one]
+  have ρ₀_mul (g g' : G) : ρ₀ ⟨g * g' * σ (g * g'), mul_σ_mem (g * g')⟩ =
+      ρ₀ ⟨g * σ g, mul_σ_mem g⟩ * ρ₀ ⟨g' * σ g', mul_σ_mem g'⟩ := by
+    rw [← ρ₀.map_mul]
+    exact ρ₀_congr (by
+      rw [Subgroup.coe_mul, QuotientGroup.mk_mul, hq, hq, hq, QuotientGroup.mk_mul])
+  exact ⟨.mk' (fun g ↦ ρ₀ ⟨g * σ g, mul_σ_mem g⟩) ρ₀_mul, fun _ ↦ rfl,
+    fun x ↦ ρ₀_congr (hq x.val)⟩
+
 /-- Let `ρ₀` on a normal subgroup `N₀` of `Gal(Ω/E)` and the `ρ T` on open normal subgroups `N T`
 be attached to the same system `P` along the inclusions (`New.GaloisRep.Attached`: the
 representation is continuous with non-degenerate trace form, the inclusion is open, and the
@@ -435,17 +454,7 @@ lemma New.GaloisRep.exists_attached_of_open_subgroups {ℓ : ℕ} [ThePrime ℓ]
     have h_sub : (⟨(1 : N 0).val * y.val, h1y⟩ : N₀) = y := Subtype.ext (one_mul y.val)
     rw [h_sub, (ρ 0).map_one, mul_one, mul_inv_cancel] at h
     exact h
-  have ρ₀_congr {x z : N₀} (h : (z.val : Gal(Ω/E) ⧸ K) = x.val) : ρ₀ x = ρ₀ z :=
-    ρ₀.eq_iff.2 (ρ₀_kills (z⁻¹ * x) (QuotientGroup.eq.1 h))
-  have hq (a : Gal(Ω/E)) : ((a * σ a : Gal(Ω/E)) : Gal(Ω/E) ⧸ K) = a := by
-    rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).2 (σ_mem a), mul_one]
-  have ρ₀_mul (g g' : Gal(Ω/E)) : ρ₀ ⟨g * g' * σ (g * g'), mul_σ_mem (g * g')⟩ =
-      ρ₀ ⟨g * σ g, mul_σ_mem g⟩ * ρ₀ ⟨g' * σ g', mul_σ_mem g'⟩ := by
-    rw [← ρ₀.map_mul]
-    exact ρ₀_congr (by
-      rw [Subgroup.coe_mul, QuotientGroup.mk_mul, hq, hq, hq, QuotientGroup.mk_mul])
-  let R : GalRep ℓ E n := .mk' (fun g ↦ ρ₀ ⟨g * σ g, mul_σ_mem g⟩) ρ₀_mul
-  have R_eq (x : N₀) : ρ₀ x = R x := ρ₀_congr (hq x.val)
+  obtain ⟨R, R_apply, R_eq⟩ := exists_monoidHom_eq_of_mul_mem ρ₀ σ_mem mul_σ_mem ρ₀_kills
   -- `R` agrees with `ρ₀` on the open subgroup `N₀`, and both have the same image.
   have R_cont : Continuous R := by
     have h_cont : Continuous fun x : N₀ ↦ R x := hρ₀.continuous.congr R_eq
@@ -456,10 +465,10 @@ lemma New.GaloisRep.exists_attached_of_open_subgroups {ℓ : ℕ} [ThePrime ℓ]
     have h_range : (Set.range fun g : Gal(Ω/E) ↦ (R g).val) ⊆
         Set.range fun g : N₀ ↦ (ρ₀ g).val := by
       rintro _ ⟨g, rfl⟩
-      exact ⟨⟨g * σ g, mul_σ_mem g⟩, rfl⟩
+      exact ⟨⟨g * σ g, mul_σ_mem g⟩, congrArg Units.val (R_apply g).symm⟩
     exact hρ₀.isTraceNondeg x (Submodule.span_mono h_range hx) fun g ↦ by rw [R_eq, h_zero]
   have R_conj (T : ℕ) (g : N T) : R g = Q T * ρ T g * (Q T)⁻¹ :=
-    h_conj T g (σ g) (σ_mem g) (mul_σ_mem g)
+    (R_apply g).trans (h_conj T g (σ g) (σ_mem g) (mul_σ_mem g))
   exact ⟨R, attached_of_locally_conj N_open hρ R_cont R_nondeg Q R_conj h_frob⟩
 
 /-- Along a quadratic step `h_quad` for a modulus `N` divisible by `ℓ`, the split case applies at
