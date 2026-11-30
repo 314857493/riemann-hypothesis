@@ -320,9 +320,9 @@ lemma exists_isHodgeFrame (Γ : Type*) [Group Γ] [OverGp Γ p] {F : Filter Γ} 
   intro a i a_ker (a_int : ∀ x : ι, a x ∈ intQpBar p) a_supp a_one a_fix
   -- By `exists_dvdNotUnit_det_of_mem_ker_thetaBdR`, such a kernel vector yields a factorisation
   -- with strictly dividing determinant, contradicting the minimality of `det W`.
+  have h_supp (x : ι) : k x = k i ∨ a x = 0 := (a_supp x).imp_left fun h_neg ↦ neg_injective h_neg
   obtain ⟨W', Y', k', hY'_int, hY'_fix, hUY', h_dvd⟩ :=
-    exists_dvdNotUnit_det_of_mem_ker_thetaBdR Y_int Y_fix hUY det_ne a_ker a_int
-      (fun x ↦ (a_supp x).imp_left fun h_neg ↦ neg_injective h_neg) a_one a_fix
+    exists_dvdNotUnit_det_of_mem_ker_thetaBdR Y_int Y_fix hUY det_ne a_ker a_int h_supp a_one a_fix
   exact absurd h_dvd (h_min W' ⟨Y', k', hY'_int, hY'_fix, hUY'⟩)
 
 end HodgeFrame
