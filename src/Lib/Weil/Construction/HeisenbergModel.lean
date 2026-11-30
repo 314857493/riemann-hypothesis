@@ -169,6 +169,7 @@ lemma beta_mul_beta : H.β x y * H.β y x = 1 := by
 @[simp]
 lemma beta_zero_right : H.β y 0 = 1 := by simpa using beta_mul_beta 0 y
 
+/-- Negating the first argument flips the multiplier: `H.β (-x) y = H.β y x`. -/
 @[simp]
 lemma beta_neg_left : H.β (-x) y = H.β y x := by
   -- Both sides are inverse to `β x y`.
@@ -179,6 +180,7 @@ lemma beta_neg_left : H.β (-x) y = H.β y x := by
 @[simp]
 lemma beta_neg_right : H.β x (-y) = H.β y x := by rw [← beta_neg_left, neg_neg]
 
+/-- Complex conjugation of `H.β x y` yields the transposed multiplier `H.β y x`. -/
 @[simp]
 lemma conj_beta : starRingEnd ℂ (H.β x y) = H.β y x := by
   rw [← Complex.inv_eq_conj (H.norm_eq_one x y)]
