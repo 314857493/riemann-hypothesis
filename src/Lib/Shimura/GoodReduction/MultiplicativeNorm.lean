@@ -500,21 +500,20 @@ lemma mul_normShift_eq_mul_normShift_sub_sum (hd : star c = d) {μ : ℂ}
       using congrArg (fun s : V → ℂ ↦ h.normShift (F d q) (h.normShift (F d g) s) 0) (identity f hf)
   simp [← plain, ← moved, sub_mul]
 
-/-- For a hermitian action `h` of `R` on a lattice form `B` over `L` (with `F`), let `d = star c`
-(`hd`), let `μ` have valuation `1` under `v` (`hv_μ`) and satisfy the theta identity `identity`,
-and let `f` be a theta function in `B.thetaSpace h.multiplier` (`hf`) whose size function
-`B.sizeAt v f` lies in `B.sizes v` (`hφ`). Let `w` and `g` be torsion points of `L` such that
-`w - F d g ∈ L` (`hg_eq`), `F c g ∈ L` (`hg_mem`), and `p ^ n • g ∈ L` (`hpg`), and let `ρ : ℝ≥0`
-bound `v (ζ - 1)` for every `p ^ n`-th root of unity `ζ` (`h_root`). Then for every torsion point
-`q`, the size of `f` at `d q` is at most the maximum of its size at `d q + w` and `ρ` times its
-supremum over all torsion points. -/
-private lemma sizeAt_torsionAction_le_max (hd : star c = d) {μ : ℂ} (hv_μ : v μ = 1)
+/-- For a hermitian action `h` of `R` on a lattice form `B` over `L` (acting on `V` through
+`F : R →+* V →L[ℂ] V`), let `d = star c`, let `μ` have valuation `1` under `v` and satisfy the
+theta identity `identity`, and let `f` be a theta function in `B.thetaSpace h.multiplier` whose
+size function `B.sizeAt v f` lies in `B.sizes v`. Let `w` and `g` be torsion points of `L` such
+that `w - F d g ∈ L`, `F c g ∈ L`, and `p ^ n • g ∈ L`, and let `ρ : ℝ≥0` bound `v (ζ - 1)` for
+every `p ^ n`-th root of unity `ζ`. Then for every torsion point `q`, the size of `f` at `d q` is
+at most the maximum of its size at `d q + w` and `ρ` times its supremum over all torsion points. -/
+private lemma sizeAt_torsionAction_le_max (hd : star c = d) {μ : ℂ} (v_μ : v μ = 1)
     (identity : ∀ t ∈ B.thetaSpace h.multiplier,
       (∑ z : h.MulKernel d, h.normShift (F d z.out)) (t ∘ F c ∘ (F d).inverse) = μ • t)
     (hf : f ∈ B.thetaSpace h.multiplier) (hφ : B.sizeAt v f ∈ B.sizes v)
-    {w g : torsionPoints L} (hg_eq : (w : V) - h.torsionAction d g ∈ L) (hg_mem : F c g ∈ L)
+    {w g : torsionPoints L} (g_eq : (w : V) - h.torsionAction d g ∈ L) (g_mem : F c g ∈ L)
     {p n : ℕ} (hpg : p ^ n • (g : V) ∈ L) {ρ : ℝ≥0}
-    (h_root : ∀ {ζ : ℂ}, ζ ^ p ^ n = 1 → v (ζ - 1) ≤ ρ) (q : torsionPoints L) :
+    (v_sub_one : ∀ {ζ : ℂ}, ζ ^ p ^ n = 1 → v (ζ - 1) ≤ ρ) (q : torsionPoints L) :
     B.sizeAt v f (h.torsionAction d q) ≤
       max (B.sizeAt v f (h.torsionAction d q + w)) (ρ * ⨆ x, B.sizeAt v f x) := by
   set φ : torsionPoints L → ℝ≥0 := B.sizeAt v f with φ_def
@@ -529,24 +528,24 @@ private lemma sizeAt_torsionAction_le_max (hd : star c = d) {μ : ℂ} (hv_μ : 
   let E : ℂ := ∑ z, (ζ z - 1) * h.normShift (F c q) (h.normShift (F c z.out) f) 0
   have diff :
       μ * h.normShift (F d q) f 0 = μ * h.normShift (F d q) (h.normShift (F d g) f) 0 - E :=
-    h.mul_normShift_eq_mul_normShift_sub_sum hd identity hf hg_mem q
+    h.mul_normShift_eq_mul_normShift_sub_sum hd identity hf g_mem q
   have error : v E ≤ ρ * iSup φ := by
-    refine v.map_sum_le fun z _ ↦ (v.map_mul _ _).trans_le (mul_le_mul' (h_root (root z)) ?_)
+    refine v.map_sum_le fun z _ ↦ (v.map_mul _ _).trans_le (mul_le_mul' (v_sub_one (root z)) ?_)
     -- the term is the size of `f` at the torsion point `c q + c z`
     let cz : torsionPoints L := ⟨F c z.out, h.mem_torsionPoints (c := d) ⟨F c z.out, killed z⟩⟩
     calc v (h.normShift (F c q) (h.normShift (F c z.out) f) 0)
       _ = φ (h.torsionAction c q + cz) := (h.sizeAt_add (h.torsionAction c q) cz).symm
       _ ≤ iSup φ := le_iSup_of_mem_sizes hφ _
   have h_sub : ((T q + w : torsionPoints L) : V) - (T q + T g : torsionPoints L) ∈ L := by
-    simpa using hg_eq
+    simpa using g_eq
   calc φ (T q)
-    _ = v (μ * h.normShift (F d q) f 0) := by simp [φ_def, h.sizeAt_eq_normShift, hv_μ, T]
+    _ = v (μ * h.normShift (F d q) f 0) := by simp [φ_def, h.sizeAt_eq_normShift, v_μ, T]
     _ ≤ max (v (μ * h.normShift (F d q) (h.normShift (F d g) f) 0)) (ρ * iSup φ) := by
       grw [diff, v.map_sub, error]
     _ = max (φ (T q + w)) (ρ * iSup φ) := by
       rw [factorsThrough_mkQ_of_mem_sizes hφ (a := T q + w) (b := T q + T g)
           (SModEq.sub_mem.mpr h_sub), φ_def, h.sizeAt_add]
-      simp [hv_μ, T]
+      simp [v_μ, T]
 
 /-- The constant `1` on the kernel of `c`. Let `c ≠ 0` and `d = star c` be distinct and coprime and
 act as the identity on the dual lattice of `B` modulo `L`; let `p` be a prime with `v p < 1`, let
