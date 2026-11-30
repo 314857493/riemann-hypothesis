@@ -153,7 +153,7 @@ private lemma flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
     simp [Fin.forall_fin_two]
   rw [h_mem, h_mem]
   refine and_congr_right fun _ ↦ and_congr_left fun hw' ↦ ?_
-  -- By `r ⬝ᵥ v = c`, the integral terms `r j * (u * v j)` sum to `c * u`.
+  -- For `c` represented by `r`, `(hc u).1` uses `hw' (inr j)` to give `c * u ∈ P.integers`.
   have hcu : c.val * u.val ∈ P.integers := (hc u).1 fun j ↦ hw' (inr j)
   have hu_e (j : σ) : u.val * e j ∈ P.integers := by
     let ρ : A := ((c * star c)⁻¹ : Aˣ).val * x.val
