@@ -250,17 +250,10 @@ private lemma exists_frameImage_mul_eq_of_sub_mem {γ γ' : S.G E} {c' c'' : S.C
   have hξ : IsIntMatrix ((Ô E).comap (algebraMap E (𝔸f E)))
       ((S.frameModulus j (S.frameProducts γ))⁻¹ • ξ) := by
     intro i a
-    obtain ⟨v, hv, h_row⟩ : ∃ v ∈ intVectors (Ô E) (Fin 𝔰.n), d.val • v = finAdeleMatrix ξ i := by
+    have h_row : finAdeleMatrix ξ i ∈ d • intVectors (Ô E) (Fin 𝔰.n) := by
       rw [← h_diff]
-      exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 (h_congr i)
-    have h_entry : (S.frameModulus j (S.frameProducts γ) : 𝔸f E) * v a = ξ i a := by
-      simpa [← hd] using congrFun h_row a
-    have h_quotient : algebraMap E (𝔸f E)
-        (((S.frameModulus j (S.frameProducts γ))⁻¹ • ξ) i a) = v a := by
-      rw [Matrix.smul_apply, smul_eq_mul, map_mul, ← h_entry, ← mul_assoc, ← map_mul,
-        inv_mul_cancel₀ hd_ne, map_one, one_mul]
-    rw [Subring.mem_comap, h_quotient]
-    exact hv a
+      exact h_congr i
+    exact (inv_smul_mem_of_finAdele_mem_smul (v := ξ i) hd_ne hd h_row) a
   exact exists_mem_classUnipotent₀_frameImage_mul_eq c hγ' hZ_int h_minor h_shared
     (apply_inr_besselFrame_eq hγ' h_part) hξ (smul_inv_smul₀ hd_ne ξ).symm
 

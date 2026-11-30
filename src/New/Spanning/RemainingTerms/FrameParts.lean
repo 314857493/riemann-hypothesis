@@ -106,22 +106,25 @@ lemma colLattice_smul {σ ι : Type} [Fintype ι] (a : (𝔸f E)ˣ) (M : Matrix 
   ext w
   simp [colLattice, Submodule.mem_smul_pointwise_iff_exists, Units.smul_def]
 
+/-- If the finite adelic image of a rational vector lies in `d • L`, dividing the vector by
+the nonzero rational number represented by `d` puts its image in `L`. -/
+lemma inv_smul_mem_of_finAdele_mem_smul {ι : Type} {v : ι → E}
+    {L : Submodule (Ô E) (ι → 𝔸f E)} {δ : E} (hδ : δ ≠ 0) {d : (𝔸f E)ˣ} (hd : d.val = δ)
+    (hv : ((↑) : E → 𝔸f E) ∘ v ∈ d • L) : ((↑) : E → 𝔸f E) ∘ (δ⁻¹ • v) ∈ L := by
+  obtain ⟨x, hx, h⟩ := hv
+  suffices ((↑) : E → 𝔸f E) ∘ (δ⁻¹ • v) = x by rwa [this]
+  funext i
+  have hi : d.val * x i = v i := congrFun h i
+  change ((δ⁻¹ * v i : E) : 𝔸f E) = x i
+  rw [map_mul, ← hi, hd, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hδ, map_one, one_mul]
+
 /-- Let the idele `d` be the nonzero number `δ`. If the columns of the rational matrix `v` lie in
 `d` times the lattice of the vectors that `H` makes integral, then `H` makes `δ⁻¹ v` integral. -/
 lemma isIntMatrix_mul_finAdeleMatrix_inv_smul {σ κ n : Type} [Fintype κ] {H : Matrix σ κ (𝔸f E)}
     {v : Matrix κ n E} {δ : E} (hδ : δ ≠ 0) {d : (𝔸f E)ˣ} (hd : d.val = δ)
     (h_mem : ∀ i : n, ((↑) : E → 𝔸f E) ∘ v.col i ∈ d • preimageLattice (Ô E) H) :
     IsIntMatrix (Ô E) (H * finAdeleMatrix (δ⁻¹ • v)) := by
-  intro r i
-  obtain ⟨x, hx, h_multiple⟩ := h_mem i
-  have h_col : (finAdeleMatrix (δ⁻¹ • v)).col i = x := by
-    funext a
-    have h_entry : d.val * x a = v a i := congrFun h_multiple a
-    change ((δ⁻¹ * v a i : E) : 𝔸f E) = x a
-    rw [map_mul, ← h_entry, hd, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hδ, map_one, one_mul]
-  change (H *ᵥ (finAdeleMatrix (δ⁻¹ • v)).col i) r ∈ Ô E
-  rw [h_col]
-  exact hx r
+  exact fun r i ↦ (inv_smul_mem_of_finAdele_mem_smul hδ hd (h_mem i)) r
 
 variable [HasPrimitiveRoot5040 E] {𝔰 : Shape} {S : Filling E 𝔰}
 
