@@ -388,22 +388,6 @@ lemma IsLargeLevel.SplitPlaces.apply_inertia_eq_zero (hA : IsPlaceOver A v) {i :
     cocycle_conj_eq_smul (a := V.ρ) hz_cocycle (h_triv _ h_conj _)
   simpa [← mul_assoc, hc, hz] using h_back
 
-/-- The Kummer character `κ x` of an element `x` of valuation one vanishes on inertia at a place
-that does not divide `m`. -/
-lemma kummer_eq_zero_of_mem_inertiaGroup {κ : (unitsModule G).H0 →+ Z1 (Representation.trivial ℤ G
-  (ZMod m))}
-    (hκ : ∀ (x : ↥(unitsModule G).H0) (r : DiscreteUnits Ω), m • r = ↑x → ∀ g : G,
-      (rootPowHom Ω m).val ((κ x).val g) = unitsRep g r - r)
-    (h : IsPlaceOver A v) (hm : ↑m ∉ v.asIdeal) (x : ↥(unitsModule G).H0)
-    (hx : A x.val.toMul.val = 1) {g : G} (hg : g ∈ inertiaGroup G A) :
-    (κ x).val g = 0 := by
-  obtain ⟨r, hr⟩ : ∃ r : DiscreteUnits Ω, m • r = x.val := exists_nsmul _ (NeZero.ne m)
-  -- `r` is an `m`-th root of `x`, which `g` fixes, so `g` fixes `r`
-  have h_fix : unitsRep g r = r :=
-    ext (inertia_fixes_root_of_unit hg (h.valuation_natCast_eq_one_iff.mpr hm)
-      (congrArg Units.val hr) hx (congrArg Units.val (x.prop g)))
-  exact (kummerValue_eq_zero_iff_fixes_root (hκ x r hr g)).2 h_fix
-
 open Pointwise in
 /-- Let `γ` move an `m`-th root of a uniformiser at `A` by the fixed root of unity, and let `U`
 contain the decomposition group of `g • A`. At `g γ g⁻¹` the Kummer character of an element `x` of
