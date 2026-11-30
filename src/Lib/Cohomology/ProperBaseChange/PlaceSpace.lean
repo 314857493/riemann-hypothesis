@@ -510,7 +510,7 @@ lemma isProperOver_placeSpace {Z : CommRingCat ⥤ Type 1} {D P : CommRingCat} {
   -- Valuative criterion: `x` comes from a local map `φ : j.valuationSubring → K`, and the preimage
   -- `O'` of `O` is a valuation ring inside `j.valuationSubring` that gives the lift.
   obtain ⟨j, φ, hφ : IsLocalHom φ, hx_eq⟩ := exists_isLocalHom_eq_projHom_comp x
-  -- Pull the target valuation back to the residue field along `φ`, then compose it with that of `j`.
+  -- Pull the target valuation back along `φ`, then compose it with the valuation of `j`.
   let O' := j.valuationSubring.comapResidue (O.comap (ResidueField.lift φ))
   -- `O'` lies over `D`: the value of `x` at `baseRingMap s ξ d` is both its image under `φ`
   -- (`mem_fractionGraph_projHom`) and the image of `d` under the structure map of `x`
