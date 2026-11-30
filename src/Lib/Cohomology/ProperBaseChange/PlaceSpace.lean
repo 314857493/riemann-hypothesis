@@ -389,25 +389,24 @@ lemma baseRingMap_mem_placeGraph {Z : CommRingCat ⥤ Type 1} {D P C : CommRingC
 
 /-- Let `z` be a valuative lift of `ξ ∈ Z(P)`, `U` a valuation subring of a field `L`, and
 `f₀ : prodValuationRing (baseRingMap s ξ) ⟶ of U`. Suppose `f₀` factors over `L` through
-`toFieldProd ≫ G`, where `G` agrees on `P` with `l : κ(q) ⟶ L`. Then for any valuation subring
-`O ⊆ U.comap l` of `κ(q)` containing the image of `D`, `f₀` and
-`projHom ⟨q, O, hO⟩ ≫ ofHom (l.restrict O U h_le)` define the same point of `placeSpace z` over
+`toFieldProd ≫ G`, where `G` agrees on `P` with `l : κ(𝔭) ⟶ L` for a prime `𝔭` of `P`. Then for
+any valuation subring `O ⊆ U.comap l` of `κ(𝔭)` containing the image of `D`, `f₀` and
+`projHom ⟨𝔭, O, hO⟩ ≫ ofHom (l.restrict O U h_le)` define the same point of `placeSpace z` over
 `U`. -/
-private lemma placeSpace_mk_eq_projHom_comp {Z : CommRingCat ⥤ Type 1} {D P : CommRingCat}
-    {s : Z ⟶ reprBy D} {ξ : Z P} {z : ValuativeLift s ξ} {L : Type} [Field L]
+private lemma placeSpace_mk_eq_projHom_comp {L : Type} [Field L]
     (U : ValuationSubring L) (f₀ : prodValuationRing (baseRingMap s ξ) ⟶ of U)
     {G : of (∀ j : ResiduePlace (baseRingMap s ξ), j.PlaceField) ⟶ of L}
-    (hG : toFieldProd ≫ G = f₀ ≫ ofHom U.subtype) {q : PrimeSpectrum P}
-    {l : of q.asIdeal.ResidueField ⟶ of L}
+    (hG : toFieldProd ≫ G = f₀ ≫ ofHom U.subtype) {𝔭 : PrimeSpectrum P}
+    {l : of 𝔭.asIdeal.ResidueField ⟶ of L}
     (hl : ofHom (algebraMap P _) ≫ l = ofHom (algebraMap P _) ≫ G)
-    (O : ValuationSubring q.asIdeal.ResidueField) (hO : ∀ d : D, ↑(baseRingMap s ξ d) ∈ O)
+    (O : ValuationSubring 𝔭.asIdeal.ResidueField) (hO : ∀ d : D, ↑(baseRingMap s ξ d) ∈ O)
     (h_le : O ≤ U.comap l.hom) :
     (⟨⟦f₀⟧⟩ : (placeSpace z).obj (of U)) =
-      ⟨⟦projHom ⟨q, O, hO⟩ ≫ ofHom (restrict l.hom O U h_le)⟧⟩ := by
+      ⟨⟦projHom ⟨𝔭, O, hO⟩ ≫ ofHom (restrict l.hom O U h_le)⟧⟩ := by
   -- Both `f₀` and `f'` factor over `L` through `toFieldProd` followed by a map extending `l` on
   -- `P`.
   let f' : prodValuationRing (baseRingMap s ξ) ⟶ of U :=
-    projHom ⟨q, O, hO⟩ ≫ ofHom (restrict l.hom O U h_le)
+    projHom ⟨𝔭, O, hO⟩ ≫ ofHom (restrict l.hom O U h_le)
   have h_compat {g : prodValuationRing (baseRingMap s ξ) ⟶ of U}
       {H : of (∀ j : ResiduePlace (baseRingMap s ξ), j.PlaceField) ⟶ of L}
       (hg : g ≫ ofHom U.subtype = toFieldProd ≫ H)
@@ -425,7 +424,7 @@ private lemma placeSpace_mk_eq_projHom_comp {Z : CommRingCat ⥤ Type 1} {D P : 
       exact map_mul H.hom (algebraMap P _ t) (toFieldProd (denominator t))
   obtain ⟨h_pt₀, h_val₀⟩ := h_compat hG.symm hl.symm
   obtain ⟨h_pt', h_val'⟩ :=
-    h_compat (g := f') (H := ofHom (evalRingHom PlaceField ⟨q, O, hO⟩) ≫ l) rfl rfl
+    h_compat (g := f') (H := ofHom (evalRingHom PlaceField ⟨𝔭, O, hO⟩) ≫ l) rfl rfl
   have h_point : Z.map f₀ z.point = Z.map f' z.point :=
     z.isProperOver.injective_map_valuationSubring U (h_pt₀.trans h_pt'.symm)
   have h_value (t : P) :
