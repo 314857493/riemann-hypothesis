@@ -240,14 +240,6 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
 
 /-! ### The tame theorem -/
 
-omit hπ [TopologicalSpace Γ] in
-/-- A `q`-Frobenius normalises inertia: it stabilises `A`, so it conjugates inertia into itself. -/
-lemma IsFrob.conj_mem_inertiaGroup {q : ℕ} {φ : Γ} (hφ : IsFrob A q φ) (s : inertiaGroup Γ A) :
-    φ * s * φ⁻¹ ∈ inertiaGroup Γ A := by
-  have h_conj := s.property.conj φ
-  open Pointwise in rw [MulAction.mem_stabilizer_iff.mp hφ.1] at h_conj
-  exact h_conj
-
 omit hπ in
 /-- If `f` is trivial on the stabiliser of `y` in inertia (where `y ^ n = π`), then `f g = f s ^ i`
 whenever `g` moves `y` by the `i`-th power of the ratio by which `s` moves it. -/
@@ -328,7 +320,7 @@ lemma IsLocalGalois.map_conj_eq_pow_of_isFrob (hπ : IsUniformizer A π.val)
     (hn : A.valuation n = 1) (hy : y ^ n = algebraMap k Ω π) {P : Type*} [Monoid P]
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1)
     (s : inertiaGroup Γ A) {q : ℕ} {φ : Γ} (hφ : IsFrob A q φ) :
-    f ⟨φ * s * φ⁻¹, hφ.conj_mem_inertiaGroup s⟩ = f s ^ q := by
+    f ⟨φ * s * φ⁻¹, conj_mem_inertiaGroup_of_mem_decompGroup hφ.1 s.property⟩ = f s ^ q := by
   obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
   refine map_eq_pow_of_smul_div_eq hn hy (stabilizer_le_ker_of_pow_eq_one hπ hn hy f hf hP) s _ q ?_
   have h_root : ((s : Γ) • y / y) ^ n = 1 := by simp [div_pow, ← smul_pow', hy]
@@ -363,7 +355,8 @@ lemma IsLocalGalois.tame_inertia {P : Type*} [Monoid P] (f : inertiaGroup Γ A �
       φ * s * φ⁻¹ ∈ inertiaGroup Γ A, f ⟨φ * s * φ⁻¹, h_mem⟩ = f s ^ q :=
   ⟨stabilizer_le_ker_of_pow_eq_one hπ hn hy f hf hP, fun s ↦
     ⟨exists_map_eq_pow_of_isPrimitiveRoot hπ hn hy f hf hP s, fun _ _ hφ ↦
-      ⟨hφ.conj_mem_inertiaGroup s, map_conj_eq_pow_of_isFrob hπ hn hy f hf hP s hφ⟩⟩⟩
+      ⟨conj_mem_inertiaGroup_of_mem_decompGroup hφ.1 s.property,
+        map_conj_eq_pow_of_isFrob hπ hn hy f hf hP s hφ⟩⟩⟩
 
 end New
 

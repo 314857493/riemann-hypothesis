@@ -232,6 +232,12 @@ lemma dvd_iff_valuationVia_le {x y : valRingBelow k A} :
     x ∣ y ↔ valuationVia k A y ≤ valuationVia k A x :=
   (integer.integers _).dvd_iff_le
 
+/-- Two elements of the valuation subring `A ∩ k` are associated exactly when their valuations
+at `A` are equal. -/
+lemma associated_iff_valuationVia_eq {x y : valRingBelow k A} :
+    Associated x y ↔ valuationVia k A x = valuationVia k A y := by
+  simp only [← dvd_dvd_iff_associated, ← ge_antisymm_iff, dvd_iff_valuationVia_le]
+
 /-- If A ∩ k is a discrete valuation ring, then π ∈ k is a uniformiser for A if and only if π
 lies in A ∩ k and is irreducible there. -/
 lemma isUniformizer_iff_irreducible [IsDiscreteValuationRing (valRingBelow k A)] {π : k} :
@@ -280,13 +286,10 @@ lemma IsUniformizer.card_quotient_span_eq_pow (L : IsLocalGalois Γ k A) {π : k
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
   obtain ⟨hπ_mem, hπ_irr⟩ := isUniformizer_iff_irreducible.mp h
   have h_span : span {x} = IsLocalRing.maximalIdeal (valRingBelow k A) ^ a := by
-    rw [hπ_irr.maximalIdeal_eq, span_singleton_pow]
-    -- `x` and `π ^ a` have the same valuation, so each divides the other
-    refine le_antisymm ?_ ?_
-    · rw [span_singleton_le_span_singleton, dvd_iff_valuationVia_le]
-      simp [hx, valuationVia]
-    · rw [span_singleton_le_span_singleton, dvd_iff_valuationVia_le]
-      simp [hx, valuationVia]
+    -- `x` and `π ^ a` are associated because they have the same valuation.
+    rw [hπ_irr.maximalIdeal_eq, span_singleton_pow, span_singleton_eq_span_singleton,
+      associated_iff_valuationVia_eq]
+    simp [hx, valuationVia]
   rw [h_span]
   exact TauCeti.IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow a
 
