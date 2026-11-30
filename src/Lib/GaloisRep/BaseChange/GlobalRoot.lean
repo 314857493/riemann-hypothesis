@@ -128,76 +128,29 @@ lemma New.exists_principalIdele_div_mul_adeleMap_eq {E L : Type} [Field E] [Numb
   rw [← finAdeleIncl_adeleNorm_fixedField_zpowers, ← Units.coe_map, map_div, ← hk,
     map_adeleNorm_principalIdele, div_self', Units.val_one, map_one]
 
-/-- Hasse principle in one CM field. Let `E'/E` be a step with character `μ` (`IsStep`): `E`
-contains a primitive 5040th root of unity, `E'` is a CM field Galois over `E` of prime degree, and
-`μ` is a finite idele character of `E` with open kernel, trivial on `Eˣ`. Let `L = E'[x]` be a CM
-field, and let `g ∈ Gal(L/E)` fix `x` and have order `n`. Let `u` be a finite idele of `L` with
-`μ (N_{L/E} u) = 1` whose norm `N = ∏_{i < n} g ^ i u` satisfies `N = x * star N`. Then
-`star c * (z * u * g c)` is self-adjoint for `star` for some `z` in `Lˣ` and some invertible finite
-adele `c`. -/
-lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field E] [NumberField E]
-    [IsCMField E] [Field E'] [NumberField E'] [IsCMField E'] [Field L] [NumberField L] [IsCMField L]
-    [Algebra E E'] [Algebra E' L] [Algebra E L] [IsScalarTower E E' L]
-    {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep E' μ) {g : Gal(L/E)} {x : L}
-    (hx : g x = x) (hL : E'[x] = ⊤) (u : (𝔸f L)ˣ) (hu : u ∈ kerCompNorm L μ)
-    (hN :
-      let N : 𝔸f L := ∏ i ∈ range (orderOf g), adeleMap (↑(g ^ i) : L →+* L) u
-      N = (x : 𝔸f L) * star N) :
-    ∃ (z : Lˣ) (c : 𝔸f L), IsUnit c ∧
-      IsSelfAdjoint (star c * (↑(principalIdele z * u) * adeleMap (g : L →+* L) c)) := by
-  -- Let `K` be the fixed field of `g`. The norm of `u` to `K` is `a / y * (w * star w)`; class
-  -- field theory shows that `w` is a norm from `L` up to `Kˣ`, say of `s`. Hasse's norm theorem
-  -- and Hilbert 90 for ideles then write `z * u / (s * star s)` as a coboundary.
-  let K : IntermediateField E L := fixedField (zpowers g)
+/-- Let `E'/E` be a step with character `μ` (`IsStep`), let `L = E'[x]` be a number field, and let
+`K` be an intermediate field of `L / E` containing `x` such that `L / K` is cyclic Galois. If a
+finite idele `w` of `K` satisfies `μ (N_{K/E} w * star (N_{K/E} w)) = 1`, then `w = b * N_{L/K} s`
+for some `b` in `Kˣ` and some finite idele `s` of `L`. -/
+private lemma New.IsStep.exists_eq_principalIdele_mul_adeleNorm {E E' L : Type} [Field E]
+    [NumberField E] [IsCMField E] [Field E'] [NumberField E'] [IsCMField E'] [Field L]
+    [NumberField L] [Algebra E E'] [Algebra E' L] [Algebra E L] [IsScalarTower E E' L]
+    {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep E' μ) (K : IntermediateField E L)
+    [IsGalois K L] [IsCyclic Gal(L/K)] (x : K) (hL : E'[(x : L)] = ⊤) (w : (𝔸f K)ˣ)
+    (h_ww : μ (w.map (adeleNorm E K) * star (w.map (adeleNorm E K))) = 1) :
+    ∃ (b : Kˣ) (s : (𝔸f L)ˣ), w = principalIdele b * s.map (adeleNorm K L) := by
   -- an embedding of `L` into `Ω` places all four fields inside `Ω`
   algebraize [Ω.fieldEmb L, (Ω.fieldEmb L).comp (algebraMap E L),
     (Ω.fieldEmb L).comp (algebraMap E' L)]
   have : IsScalarTower E E' Ω := IsScalarTower.to₁₂₄ E E' L Ω
-  lift x to K using fun a ↦ smul_eq_self_of_mem_zpowers a.property hx
-  have : IsGalois K L := of_fixed_field L (zpowers g)
-  have h_cyc : IsCyclic Gal(L/K) :=
-    (subgroupEquivAlgEquiv (zpowers g)).isCyclic.mp (isCyclic_zpowers g)
-  have : IsCMField K := isCMField_intermediateField K
-  have h_norm : finAdeleIncl K L (adeleNorm K L u) =
-      ∏ i ∈ range (orderOf g), adeleMap (↑(g ^ i) : L →+* L) u :=
-    finAdeleIncl_adeleNorm_fixedField_zpowers g u
-  -- the hypothesis on the norm, pulled back from `L` to `K`
-  have hN_map : adeleMap (algebraMap K L) (adeleNorm K L u) =
-      adeleMap (algebraMap K L) (x * star (adeleNorm K L u)) := by
-    simpa [adeleMap_star, h_norm] using hN
-  have hN' : adeleNorm K L u = x * star (adeleNorm K L u) :=
-    adeleMap_injective (algebraMap K L) hN_map
-  -- `y` times the norm of `u` is invariant under conjugation, and such an idele of the CM field `K`
-  -- has the form `a * (w * star w)` (`exists_eq_principalIdele_mul_mul_star_of_star_eq`)
-  obtain ⟨y, hy⟩ := exists_isSelfAdjoint_principalIdele_mul x hN'
-  let : CMType K := {}
-  obtain ⟨a, w, hw⟩ : ∃ (a : Kˣ) (w : (𝔸f K)ˣ),
-      principalIdele y * u.map (adeleNorm K L) = principalIdele a * (w * star w) :=
-    exists_eq_principalIdele_mul_mul_star_of_star_eq hy
   -- the characters `χ`, `ψ` cut out `E' / E` and `L / K`
   obtain ⟨χ, hχ⟩ : ∃ χ : QZChar Gal(Ω/E), IsProGalois (QZChar.ker χ) E' Ω :=
     exists_isProGalois_ker_of_isCyclic (isCyclic_of_prime_card (card_aut_eq_finrank E E'))
   obtain ⟨ψ, hψ⟩ : ∃ ψ : QZChar Gal(Ω/K), IsProGalois (QZChar.ker ψ) L Ω :=
-    exists_isProGalois_ker_of_isCyclic h_cyc
-  -- `μ` kills `Eˣ` and the norm of `u`, hence the norm of `w * star w`; by the definition of a step
-  -- the norm of `w` to `E` is then a norm from `E'` up to `Eˣ`
+    exists_isProGalois_ker_of_isCyclic ‹IsCyclic Gal(L/K)›
+  -- by the definition of a step, the norm of `w` to `E` is a norm from `E'` up to `Eˣ`
   have h_step : ∃ (b : Eˣ) (v : (𝔸f E')ˣ), IsTotallyPositive (b : E) ∧
       w.map (adeleNorm E K) = principalIdele b * v.map (adeleNorm E E') := by
-    have h_tower : (adeleNorm E K).comp (adeleNorm K L) = adeleNorm E L :=
-      MonoidHom.ext adeleNorm_adeleNorm
-    -- the norm of `u` to `E` is that of `w * star w` times principal ideles, which `μ` kills
-    have h_ww : μ (w.map (adeleNorm E K) * star (w.map (adeleNorm E K))) = 1 := by
-      have h_eq : u.map (adeleNorm K L) =
-          (principalIdele y)⁻¹ * (principalIdele a * (w * star w)) :=
-        eq_inv_mul_of_mul_eq hw
-      have h_u : μ ((u.map (adeleNorm K L)).map (adeleNorm E K)) = 1 := by
-        change μ (u.map (adeleNorm E L)) = 1 at hu
-        rwa [← h_tower, Units.map_comp] at hu
-      rw [h_eq, map_mul, map_inv, map_mul, map_mul, map_mul, map_inv, map_mul,
-        map_adeleNorm_principalIdele, map_adeleNorm_principalIdele,
-        hμ.apply_principal, inv_one, one_mul, hμ.apply_principal, one_mul,
-        units_map_adeleNorm_star] at h_u
-      exact h_u
     obtain ⟨b, v, hbv⟩ := (hμ.apply_norm_eq_one_iff _).mp h_ww
     exact ⟨b, v, isTotallyPositive_of_isTotallyComplex _, hbv⟩
   -- the Artin symbol `f` of `w` fixes `E'` and `x`, hence all of `L = E'[x]`
@@ -223,8 +176,68 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
         (hL.ge trivial)
     rw [← hf]
     exact ψ_ker.ge fun ⟨_, t, rfl⟩ ↦ hf_L t
+  obtain ⟨b, s, -, h_eq⟩ := (abelianLift_artinMap_eq_one_iff ψ w).mp h_art
+  exact ⟨b, s, h_eq⟩
+
+/-- Hasse principle in one CM field. Let `E'/E` be a step with character `μ` (`IsStep`): `E`
+contains a primitive 5040th root of unity, `E'` is a CM field Galois over `E` of prime degree, and
+`μ` is a finite idele character of `E` with open kernel, trivial on `Eˣ`. Let `L = E'[x]` be a CM
+field, and let `g ∈ Gal(L/E)` fix `x` and have order `n`. Let `u` be a finite idele of `L` with
+`μ (N_{L/E} u) = 1` whose norm `N = ∏_{i < n} g ^ i u` satisfies `N = x * star N`. Then
+`star c * (z * u * g c)` is self-adjoint for `star` for some `z` in `Lˣ` and some invertible finite
+adele `c`. -/
+lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field E] [NumberField E]
+    [IsCMField E] [Field E'] [NumberField E'] [IsCMField E'] [Field L] [NumberField L] [IsCMField L]
+    [Algebra E E'] [Algebra E' L] [Algebra E L] [IsScalarTower E E' L]
+    {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep E' μ) {g : Gal(L/E)} {x : L}
+    (hx : g x = x) (hL : E'[x] = ⊤) (u : (𝔸f L)ˣ) (hu : u ∈ kerCompNorm L μ)
+    (hN :
+      let N : 𝔸f L := ∏ i ∈ range (orderOf g), adeleMap (↑(g ^ i) : L →+* L) u
+      N = (x : 𝔸f L) * star N) :
+    ∃ (z : Lˣ) (c : 𝔸f L), IsUnit c ∧
+      IsSelfAdjoint (star c * (↑(principalIdele z * u) * adeleMap (g : L →+* L) c)) := by
+  -- Let `K` be the fixed field of `g`. The norm of `u` to `K` is `a / y * (w * star w)`; class
+  -- field theory shows that `w` is a norm from `L` up to `Kˣ`, say of `s`. Hasse's norm theorem
+  -- and Hilbert 90 for ideles then write `z * u / (s * star s)` as a coboundary.
+  let K : IntermediateField E L := fixedField (zpowers g)
+  lift x to K using fun a ↦ smul_eq_self_of_mem_zpowers a.property hx
+  have : IsGalois K L := of_fixed_field L (zpowers g)
+  have : IsCyclic Gal(L/K) :=
+    (subgroupEquivAlgEquiv (zpowers g)).isCyclic.mp (isCyclic_zpowers g)
+  have : IsCMField K := isCMField_intermediateField K
+  have h_norm : finAdeleIncl K L (adeleNorm K L u) =
+      ∏ i ∈ range (orderOf g), adeleMap (↑(g ^ i) : L →+* L) u :=
+    finAdeleIncl_adeleNorm_fixedField_zpowers g u
+  -- the hypothesis on the norm, pulled back from `L` to `K`
+  have hN_map : adeleMap (algebraMap K L) (adeleNorm K L u) =
+      adeleMap (algebraMap K L) (x * star (adeleNorm K L u)) := by
+    simpa [adeleMap_star, h_norm] using hN
+  have hN' : adeleNorm K L u = x * star (adeleNorm K L u) :=
+    adeleMap_injective (algebraMap K L) hN_map
+  -- `y` times the norm of `u` is invariant under conjugation, and such an idele of the CM field `K`
+  -- has the form `a * (w * star w)` (`exists_eq_principalIdele_mul_mul_star_of_star_eq`)
+  obtain ⟨y, hy⟩ := exists_isSelfAdjoint_principalIdele_mul x hN'
+  let : CMType K := {}
+  obtain ⟨a, w, hw⟩ : ∃ (a : Kˣ) (w : (𝔸f K)ˣ),
+      principalIdele y * u.map (adeleNorm K L) = principalIdele a * (w * star w) :=
+    exists_eq_principalIdele_mul_mul_star_of_star_eq hy
+  -- `μ` kills `Eˣ` and the norm of `u`, hence the norm of `w * star w`
+  have h_ww : μ (w.map (adeleNorm E K) * star (w.map (adeleNorm E K))) = 1 := by
+    have h_tower : (adeleNorm E K).comp (adeleNorm K L) = adeleNorm E L :=
+      MonoidHom.ext adeleNorm_adeleNorm
+    have h_eq : u.map (adeleNorm K L) =
+        (principalIdele y)⁻¹ * (principalIdele a * (w * star w)) :=
+      eq_inv_mul_of_mul_eq hw
+    have h_u : μ ((u.map (adeleNorm K L)).map (adeleNorm E K)) = 1 := by
+      change μ (u.map (adeleNorm E L)) = 1 at hu
+      rwa [← h_tower, Units.map_comp] at hu
+    rw [h_eq, map_mul, map_inv, map_mul, map_mul, map_mul, map_inv, map_mul,
+      map_adeleNorm_principalIdele, map_adeleNorm_principalIdele,
+      hμ.apply_principal, inv_one, one_mul, hμ.apply_principal, one_mul,
+      units_map_adeleNorm_star] at h_u
+    exact h_u
   -- so `w = b * N s` with `b` in `Kˣ` and `s` an idele of `L`, and `N (s * star s / u)` is in `Kˣ`
-  obtain ⟨b, s, -, rfl⟩ := (abelianLift_artinMap_eq_one_iff ψ w).mp h_art
+  obtain ⟨b, s, rfl⟩ := hμ.exists_eq_principalIdele_mul_adeleNorm K x hL w h_ww
   obtain ⟨k, hk⟩ : ∃ k : Kˣ, principalIdele k = (s * star s / u).map (adeleNorm K L) := by
     refine ⟨y / (a * b * star b), ?_⟩
     rw [map_div, map_mul, map_mul, map_div, map_mul, units_map_adeleNorm_star,
