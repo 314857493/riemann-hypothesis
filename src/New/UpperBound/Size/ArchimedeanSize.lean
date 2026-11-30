@@ -246,16 +246,9 @@ lemma sqrt_weylNormSq_jetMap_le {P : Parameters} (D : Data P) (σ : ℂ ≃+* �
     simp only [n, sum_const, card_univ, card_range, nsmul_eq_mul]
     push_cast
     refine D.le_of_hasLogBound (h_exp := ?_)
-    -- `scale_arith D` splits the `max`es into too many cases; distribute them instead
     clear_aux_decl
     clear * - D
-    obtain ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩ := New.Data.scale_inequalities' D
-    simp only [Bool.false_eq_true, ↓reduceIte, Nat.cast_ofNat, neg_zero, ← max_add_add_right,
-      ← max_add_add_left, ← max_sub_sub_right, mul_max_of_nonneg, Nat.ofNat_nonneg, max_lt_iff]
-    constructorm* _ ∧ _
-    all_goals try simp only [max_def]
-    all_goals try split_ifs
-    all_goals linarith
+    scale_grind D
   have h_kernel : √(weylNormSq (σ ∘ (D.liftKernel TameChar.one j).jetMap
       ((D.liftKernel TameChar.one j).ω (g, g') (D.translateDatum t j)) ξ)) ≤
       exp (const + (count + (lengths + D.rowSizeSum j) / 2)) * √(weylNormSq (σ ∘ ξ)) := by
@@ -356,6 +349,17 @@ lemma chainSize_sub_le {P : Parameters} (D : Data P) :
 
 /-! ### The terms and the restriction -/
 
+/-- The number of tuples of standard classes at the levels of a chain is at most
+`exp (D.x ^ 30) ^ D.m`: each lift has at most `exp (D.x ^ 30)` standard classes. -/
+private lemma card_chainStdClasses_le {P : Parameters} (D : Data P) :
+    (Fintype.card (∀ j : Fin D.m, StdClasses (D.levelX j)) : ℝ) ≤ exp (D.x ^ 30) ^ D.m := by
+  have h_classes (j : Fin D.m) :
+      (Fintype.card (StdClasses (D.levelX j)) : ℝ) ≤ exp (D.x ^ 30) := by
+    rw [← Nat.card_eq_fintype_card]
+    exact D.card_stdClasses_le_exp (principalLevel_le_levelX ..)
+      (by grw [card_X, D.n_mono j.isLt.le])
+  grw [Fintype.card_pi, Nat.cast_prod, h_classes, prod_const, card_univ, Fintype.card_fin]
+
 /-- Let `X_j`, `Y_m` be the hermitian spaces over the CM field `E = D.E` of the chain of `m = D.m`
 theta lifts; `Gf` denotes finite adelic points of their unitary groups and `D.FormX j` the forms on
 `X_j`. Let `Ψ` be a weak chain datum for the trivial twist: coefficients of translates of the vacuum
@@ -388,14 +392,7 @@ lemma weylNormSq_restrictedChain_le {P : Parameters} {D : Data P} {Ψ : D.Transl
     apply_kernelProduct_le_prod_mul _ (fun j _ ↦ size j) (fun _ ↦ exp_nonneg _)
       (fun _ ↦ D.sqrt_weylNormSq_jetMap_le σ t) (fun g ↦ sqrt_le_sqrt (hB g)) p
   have h_coeff : ∑ t ∈ Ψ.support, ‖σ (Ψ t)‖ ≤ exp (D.x ^ 60) := hΨ.sum_norm_le rfl σ
-  have h_count : (Fintype.card (∀ j : Fin D.m, StdClasses (D.levelX j)) : ℝ) ≤
-      exp (D.x ^ 30) ^ D.m := by
-    have h_classes (j : Fin D.m) :
-        (Fintype.card (StdClasses (D.levelX j)) : ℝ) ≤ exp (D.x ^ 30) := by
-      rw [← Nat.card_eq_fintype_card]
-      exact D.card_stdClasses_le_exp (principalLevel_le_levelX ..)
-        (by grw [card_X, D.n_mono j.isLt.le])
-    grw [Fintype.card_pi, Nat.cast_prod, h_classes, prod_const, card_univ, Fintype.card_fin]
+  have h_count := D.card_chainStdClasses_le
   -- The value of the chain at `diag (y, 1)` is a sum over classes and translations.
   have h_chain :
       size D.m (ψ.val (D.borderU y)) ≤ exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * R) := by

@@ -368,13 +368,8 @@ lemma jump_extensionRep_le [Module.Finite R T] {γ : R →ₐ[ℤ_[p]] ℂ_[p]} 
       ext <;> simp
     rw [← sub_eq_zero, ← map_sub, h_diff, h_vanish]
   -- Near `1`, `f y` is therefore fixed by the twisted Galois action of weight `u`.
-  have h_twist : ∀ᶠ g : Γ in nearOne Γ,
-      (cyclotomicGp (toGp g) ^ (-u)).val • toGp g • f.val y =
-        (cyclotomicGp (toGp g) ^ (0 : ℤ)).val • f.val y :=
-    (f.prop y).mono fun g hg ↦ by
-      rw [zpow_zero, Units.val_one, one_smul]
-      exact hg.symm.trans (h_fix g)
-  exact tate_eq_zero_of_cyclotomicGp_twist (neg_ne_zero.2 hu) (nhds_one_le_map_nearOne Γ h_twist)
+  exact eq_zero_of_twist_fixed_nearOne Γ (neg_ne_zero.2 hu)
+    ((f.prop y).mono fun g hg ↦ hg.symm.trans (h_fix g))
 
 /-- Let `ρ` be a potentially crystalline representation of `Γ` on `T`, with `T` finite free over
 ℤ_p, and let `c : Γ → T` lie in `crysCocycles ρ`, i.e. become a coboundary in `Bmax ⊗ T`. Then for
@@ -978,6 +973,33 @@ lemma IsPotentiallyCrystalline.exists_coboundary_eq_smul (h : IsPotentiallyCryst
     finrank_eq_zero_iff.1 h_quot (d.range.mkQ ⟨c, hc⟩)
   simpa [← Quotient.mk_smul, Subtype.ext_iff] using! h_torsion
 
+/-- Let `x ∈ Ainf` and `y ∈ Bmax` with `p ^ n y - x` equal to a `p`-adic number `r`, and let
+`g ∈ Gp p` move `y` by `t ∈ ℤ_[p]`. Then `g` moves `x` by `p ^ n t`, in `Ainf`. -/
+private lemma coe_pow_mul_add_eq_smul {g : Gp p} {t : ℤ_[p]} {n : ℕ} {x : Ainf} {y : Bmax}
+    {r : ℚ_[p]} (hr : (r : Bmax) = p ^ n * y - x)
+    (hy : algebraMap ℤ_[p] Bmax t + y = g • y) :
+    ↑(p ^ n * t) + x = g • x := by
+  refine (algebraMap.coe_inj ..).1 (injective_BPlus_Bmax ?_)
+  have h_r_fixed : g • (p ^ n * y - x : Bmax) = p ^ n * y - x := by
+    rw [← hr, smul_algebraMap]
+  have hp_fix : g • ((p : Bmax) ^ n) = (p : Bmax) ^ n := by
+    rw [← map_natCast (algebraMap ℚ_[p] Bmax), ← map_pow, smul_algebraMap]
+  rw [smul_sub, smul_mul', hp_fix, ← hy, mul_add] at h_r_fixed
+  have h_eq : p ^ n * algebraMap ℤ_[p] Bmax t + (x : Bmax) = g • (x : Bmax) := by
+    rw [add_sub_right_comm, add_comm] at h_r_fixed
+    exact eq_of_sub_eq_zero (by
+      rw [← sub_eq_zero] at h_r_fixed
+      convert h_r_fixed using 1
+      abel)
+  change algebraMap BPlus Bmax (algebraMap Ainf BPlus (↑(p ^ n * t) + x)) =
+    algebraMap BPlus Bmax (algebraMap Ainf BPlus (g • x))
+  have h_sx : algebraMap Ainf Bmax (g • x) = g • algebraMap Ainf Bmax x :=
+    (smul_algebraMap_eq_algebraMap_smul g x).symm
+  rw [← IsScalarTower.algebraMap_apply Ainf BPlus Bmax,
+    ← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, _root_.map_add,
+    ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow, map_natCast, h_sx]
+  exact h_eq
+
 /-- Let Γ act on T, finite free over ℤ_p, through χ^(−a) with a ≥ 0, where χ is the cyclotomic
 character of Γ. A crystalline cocycle vanishes at every s with ρ(s) = 1, provided that, when a = 0,
 j(s) = `toGp s` lies in inertia (`IsWeilPair (toGp s) 0`).
@@ -1034,27 +1056,7 @@ lemma crysCocycles.apply_eq_zero_of_cyclotomicGp {a : ℕ}
           ← IsScalarTower.algebraMap_apply (PadicAlgCl p) BdRPlus BdR]
         exact congrArg (fun t : BdR ↦ (p : BdR) ^ n * t - algebraMap Ainf BdR x) hz
     -- As `toGp s` fixes `r`, it moves `x` by `p ^ n * l (c s)`, in `Bmax` and so in `Ainf`.
-    have h_move : ↑(p ^ n * l (c s)) + x = toGp s • x := by
-      refine (algebraMap.coe_inj ..).1 (injective_BPlus_Bmax ?_)
-      have h_r_fixed : toGp s • (p ^ n * y - x : Bmax) = p ^ n * y - x := by
-        rw [← hr, smul_algebraMap]
-      have hp_fix : toGp s • ((p : Bmax) ^ n) = (p : Bmax) ^ n := by
-        rw [← map_natCast (algebraMap ℚ_[p] Bmax), ← map_pow, smul_algebraMap]
-      rw [smul_sub, smul_mul', hp_fix, ← hy s, mul_add] at h_r_fixed
-      have h_eq : p ^ n * algebraMap ℤ_[p] Bmax (l (c s)) + (x : Bmax) = toGp s • (x : Bmax) := by
-        rw [add_sub_right_comm, add_comm] at h_r_fixed
-        exact eq_of_sub_eq_zero (by
-          rw [← sub_eq_zero] at h_r_fixed
-          convert h_r_fixed using 1
-          abel)
-      change algebraMap BPlus Bmax (algebraMap Ainf BPlus (↑(p ^ n * l (c s)) + x)) =
-        algebraMap BPlus Bmax (algebraMap Ainf BPlus (toGp s • x))
-      have h_sx : algebraMap Ainf Bmax (toGp s • x) = toGp s • algebraMap Ainf Bmax x :=
-        (smul_algebraMap_eq_algebraMap_smul (toGp s) x).symm
-      rw [← IsScalarTower.algebraMap_apply Ainf BPlus Bmax,
-        ← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, _root_.map_add,
-        ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow, map_natCast, h_sx]
-      exact h_eq
+    have h_move : ↑(p ^ n * l (c s)) + x = toGp s • x := coe_pow_mul_add_eq_smul hr (hy s)
     -- Inertia acts trivially after reduction to the Witt vectors of the residue field.
     have h_residue : toWittResidue (↑(p ^ n * l (c s)) + x) = toWittResidue x :=
       (congrArg _ h_move).trans (toWittResidue_smul_of_isFrob (hs_mem_inertia rfl) x)

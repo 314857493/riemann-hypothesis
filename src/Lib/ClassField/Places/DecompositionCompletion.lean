@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Analysis.Normed.Algebra.Basic
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Algebra.Ring.Compact
@@ -15,6 +16,7 @@ public import Lib.ClassField.Places.ProfiniteGalois
 public import Lib.ClassField.Places.ValuationSubrings
 import Lib.ClassField.Places.DecompositionCyclotomic
 import Lib.ClassField.Places.LocalFields
+import Lib.General.NumberTheory.FrobeniusOrbits
 
 /-!
 # Decomposition groups of places above p as Galois groups of local fields in ℚ̄_p
@@ -210,6 +212,7 @@ lemma smul_eq_self_of_mem_decompGroup_of_mem_closure (ι : Ω →+* PadicAlgCl p
 
 variable (K Γ)
 
+omit [TopologicalSpace Γ] in
 /-- A map `f` from a subgroup of `Gp p` to `Γ` through which the action on `Ω` is compatible with
 the embedding `ι : Ω →+* PadicAlgCl p`, i.e. `ι (f g • x) = g • ι x`, is injective. -/
 private lemma injective_of_emb_smul_eq {H : Subgroup (Gp p)} {f : H → Γ}
@@ -550,6 +553,40 @@ namespace IsPlaceOver
 
 open NumberField Pointwise Rat Units DiscreteUnits Ideal WithZero Cohomology IsLocalRing RingHom
   Valuation
+
+open FiniteField in
+/-- A Frobenius power fixing the extension field acts above with its exponent
+divided by the residue degree. -/
+lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K L]
+    [NumberField K] [NumberField L] [Group Γ] [Field F] [Algebra L F]
+    [MulSemiringAction Γ F] [SMulCommClass Γ L F] {A : ValuationSubring F} {u : FinPlace L}
+    (hu : IsPlaceOver A u) {k : ℕ} {g : Γ} (hg : IsFrob A ((u.below K).q ^ k) g) :
+    ∃ m, k = u.asIdeal.inertiaDeg (𝓞 K) * m ∧ IsFrob A (u.q ^ m) g := by
+  classical
+  let k₀ := 𝓞 K ⧸ (u.below K).asIdeal
+  let k₁ := 𝓞 L ⧸ u.asIdeal
+  let : Field k₀ := Ideal.Quotient.field _
+  let : Field k₁ := Ideal.Quotient.field _
+  have card : Nat.card k₀ = (u.below K).q := by
+    rw [FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  -- On the residue field of L the restricted element is the identity.
+  have fixed (x : k₁) : x ^ Nat.card k₀ ^ k = x := by
+    obtain ⟨a, rfl⟩ := (Ideal.Quotient.mk_surjective :
+      Function.Surjective (Ideal.Quotient.mk u.asIdeal)) x
+    have integral := hu.isEquiv.le_one_iff_le_one.2 (u.valuation_le_one a)
+    have near := hg.2 (algebraMap L F a.val) integral
+    rw [smul_algebraMap] at near
+    rw [card, ← map_pow]
+    apply Eq.symm
+    exact Ideal.Quotient.eq.2 <| (hu (a - a ^ ((u.below K).q ^ k))).1 (by
+      change A.valuation (algebraMap L F ((a : L) - (a : L) ^ ((u.below K).q ^ k))) < 1
+      simpa only [_root_.map_sub, map_pow] using near)
+  -- Relative Frobenius has order [k₁ : k₀].
+  obtain ⟨m, rfl⟩ : u.asIdeal.inertiaDeg (𝓞 K) ∣ k := by
+    rw [inertiaDeg_eq_of_isMaximal (u.below K).asIdeal u.asIdeal,
+      finrank_dvd_iff_forall_pow_card_eq k₀ k₁ k]
+    exact fixed
+  exact ⟨m, rfl, by rwa [pow_mul, Ideal.absNorm_pow_inertiaDeg] at hg⟩
 
 variable (Γ : Type*)
   {K : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [EmbeddedNumberField K]

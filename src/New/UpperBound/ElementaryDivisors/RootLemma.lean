@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.LocalRing.ResidueField.RootCount
 public import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.Algebra.Order.Star.Int
@@ -776,8 +777,7 @@ lemma HasBoundedIncrements.subst_swapVar_mem_iteratedGaussFiltration [NeZero N]
       T.iteratedGaussFiltration c (D.slope c) D.zeroOrder (c z) := by
   refine sub_mem (C_monomial_mul_X_mem_iteratedGaussFiltration fun _ ↦ ?_)
     (C_monomial_mul_X_mem_iteratedGaussFiltration
-      (by simp only [swapVar, ne_eq, Equiv.swap_apply_self, Prod.mk.eta, sub_add_cancel,
-        Std.le_refl, implies_true]))
+      (by simp only [swapVar_swapVar, ne_eq, sub_add_cancel, Std.le_refl, implies_true]))
   rcases D.var_cases z with rfl | rfl | ⟨s, hs, rfl | rfl⟩ | hz
   · simp only [swapVar_varY, merge_varX, zeroOrder_varX, cast_zero, zero_mul, sub_zero,
       poleOrder_varX, frobPower_letter, mul_one, card_mul_slope, add_sub_cancel, Std.le_refl]
@@ -1083,7 +1083,7 @@ variable {R : Type} {N k : ℕ} {W : Type} [CommRing R] [NeZero N] [CommRing W] 
 alternately even and odd, with `ι_{s+1} ≡ ι_s ^ P` modulo a prime `p`, where `P = T.P` is a power of
 `p` and `W` has `q = P ^ N` residue classes, and a square root `w = T.sqrtPrime` of `p` in `R`.
 
-Let `a ≠ a'`. In the letter `s` let `Y_s = T.rootVar a a' s` be the variable `(a', s)` for even and
+In the letter `s` let `Y_s = T.rootVar a a' s` be the variable `(a', s)` for even and
 `(a, s)` for odd `s`, and let `X_s = T.rootVar a' a s` be the other of the two. Let the weights `c`
 of the variables rise from `X_s` to `Y_s` by amounts in `[1 / 2, 1]`. Suppose that in all translates
 of `f` by `SL₂(W)` in the rows and columns `a`, `a'` each term has `w`-adic order plus weight at
@@ -1093,12 +1093,16 @@ the defect of `α` at the letter `i` is at most `0`.
 These bounds along the roots are Pieri's inequalities for the exponent of a term that is least among
 all translates. -/
 theorem FrobeniusCycle.defect_nonpos_of_extreme_term (T : FrobeniusCycle N W R) {a a' : Fin k}
-    (i : ZMod N) (ha : a ≠ a') {c : Fin k × ZMod N → ℝ}
+    (i : ZMod N) {c : Fin k × ZMod N → ℝ}
     (hc : ∀ s : ZMod N, c (T.rootVar a a' s) - c (T.rootVar a' a s) ∈ Set.Icc 2⁻¹ 1)
     {f : MvPolynomial (Fin k × ZMod N) R} {α : Fin k × ZMod N →₀ ℕ} {l : ℕ}
     (h_least : ∀ g ∈ rootSL W a a',
       T.polyAction g f ∈ gaussFiltration (adicFiltration T.sqrtPrime) c (l + weight c α))
     (h_not_dvd : ¬T.sqrtPrime ^ (l + 1) ∣ f.coeff α) : weight (T.defectWeight i a a') α ≤ 0 := by
+  have ha : a ≠ a' := by
+    rintro rfl
+    have h_lower := (hc i).1
+    norm_num at h_lower
   let D : T.RootAt k := ⟨i, a, a', ha⟩
   -- Stepanov's count gives `ν q ≤ q ν'`, and the defect is `(ν - ν') / (q - 1)`.
   have h_count : weight D.zeroOrder α * D.card ≤ weight D.poleOrder α :=
@@ -1119,13 +1123,9 @@ lemma FrobeniusCycle.totalDegree_polyAction_le (T : FrobeniusCycle N W R) (g : G
   have h_linear (x : Fin k × ZMod N) : (T.polyAction g (X x)).IsHomogeneous 1 := by
     rw [polyAction_X]
     exact .sum _ _ 1 fun b _ ↦ isHomogeneous_C_mul_X _ (b, x.2)
-  have h_term (α : Fin k × ZMod N →₀ ℕ) :
-      (T.polyAction g (monomial α (f.coeff α))).IsHomogeneous (1 * α.degree) := by
-    rw [aeval_unique (T.polyAction g)]
-    exact (isHomogeneous_monomial _ rfl).aeval _ h_linear
-  conv_lhs => rw [f.as_sum, map_sum]
-  exact totalDegree_finsetSum_le fun α hα ↦
-    (h_term α).totalDegree_le.trans ((one_mul _).trans_le (le_totalDegree hα))
+  rw [aeval_unique (T.polyAction g)]
+  exact (MvPolynomial.totalDegree_aeval_le f fun x _ ↦ (h_linear x).totalDegree_le).trans_eq
+    (Nat.mul_one _)
 
 /-- For the variable weights `fun x ↦ depth x - T.defectWeight i a a' x / 3`, the weight of `α` is
 `weight depth α` minus a third of `weight (T.defectWeight i a a') α`. -/
@@ -1136,7 +1136,7 @@ lemma FrobeniusCycle.weight_sub_defectWeight_div_three (T : FrobeniusCycle N W R
   simp only [weight_eq_sum, nsmul_eq_mul, mul_sub, mul_div, Finset.sum_sub_distrib,
     ← Finset.sum_div]
 
-/-- A large defect forces a divisible coefficient. Let `a ≠ a'`, and in each letter `s ∈ ℤ/N` let
+/-- A large defect forces a divisible coefficient. In each letter `s ∈ ℤ/N` let
 `Y_s = T.rootVar a a' s` be the variable `(a', s)` for even and `(a, s)` for odd `s`, and
 `X_s = T.rootVar a' a s` the other of the two. Let `depth` be weights of the variables that rise by
 `1` from `X_s` to `Y_s` in each letter. If in all translates of `f` by `SL₂(W)` in the rows and
@@ -1144,7 +1144,7 @@ columns `a`, `a'` each term has order for `w = T.sqrtPrime` plus depth at least 
 of `f` has order plus depth at least `v₀` plus a third of its defect at the letter `i` along the
 root `(a, a')`. -/
 theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCycle N W R)
-    {a a' : Fin k} (i : ZMod N) (ha : a ≠ a') {depth : Fin k × ZMod N → ℝ}
+    {a a' : Fin k} (i : ZMod N) {depth : Fin k × ZMod N → ℝ}
     (h_step : ∀ s : ZMod N, depth (T.rootVar a a' s) - depth (T.rootVar a' a s) = 1)
     {v₀ : ℝ} {f : MvPolynomial (Fin k × ZMod N) R}
     (hf : ∀ g ∈ rootSL W a a', T.polyAction g f ∈ gaussFiltration (adicFiltration T.sqrtPrime) depth
@@ -1159,7 +1159,7 @@ theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCy
   have ω_step (s : ZMod N) : ω (T.rootVar a a' s) - ω (T.rootVar a' a s) ∈ Set.Icc 2⁻¹ 1 := by
     have h_rise : T.defectWeight i a a' (T.rootVar a a' s) -
         T.defectWeight i a a' (T.rootVar a' a s) ∈ Set.Icc 0 (3 / 2) :=
-      T.defectWeight_sub_mem_Icc s (i := i) ha
+      T.defectWeight_sub_mem_Icc s
     have h_diff : ω (T.rootVar a a' s) - ω (T.rootVar a' a s) =
         1 - (T.defectWeight i a a' (T.rootVar a a' s) -
           T.defectWeight i a a' (T.rootVar a' a s)) / 3 := by
@@ -1201,7 +1201,7 @@ theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCy
       ∃ x ∈ low, ∀ y ∈ low, x.2 + weight ω x.1 ≤ y.2 + weight ω y.1 :=
     Set.exists_min_image low _ h_finite h_ne
   have h_defect : weight (T.defectWeight i a a') α ≤ 0 :=
-    T.defect_nonpos_of_extreme_term i ha ω_step
+    T.defect_nonpos_of_extreme_term i ω_step
       (fun g hg ↦ by
         simpa only [map_mul, AlgHom.mul_apply] using mem_of_forall h_lt.le h_min (mul_mem hg hg₀))
       h_not
@@ -1210,13 +1210,13 @@ theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCy
   have h_depth : l < v₀ - weight depth α := by linarith
   exact h_not ((pow_dvd_pow _ (lt_ceil.2 h_depth)).trans (hf g₀ hg₀ α))
 
-/-- The root lemma for weights that rise by `1`, over a field of characteristic `T.p`. Let `a ≠ a'`,
-and let `height` be weights of the variables that rise by `1` from `X_s = T.rootVar a' a s` to
+/-- The root lemma for weights that rise by `1`, over a field of characteristic `T.p`.
+Let `height` be weights of the variables that rise by `1` from `X_s = T.rootVar a' a s` to
 `Y_s = T.rootVar a a' s` in each letter `s ∈ ℤ/N`; these are the variables with index `a`, `a'` for
 even `s` and in reverse order for odd `s`. A term of `f` whose height is least among the terms of
 all translates of `f` by `SL₂(W)` in the rows and columns `a`, `a'` has defect at most `0`. -/
 lemma FrobeniusCycle.weight_defectWeight_nonpos_of_least {a a' : Fin k} {K : Type} [Field K]
-    (T : FrobeniusCycle N W K) [CharP K T.p] (i : ZMod N) (ha : a ≠ a')
+    (T : FrobeniusCycle N W K) [CharP K T.p] (i : ZMod N)
     {height : Fin k × ZMod N → ℝ}
     (h_step : ∀ s : ZMod N, height (T.rootVar a a' s) - height (T.rootVar a' a s) = 1)
     {f : MvPolynomial (Fin k × ZMod N) K} {α : Fin k × ZMod N →₀ ℕ}
@@ -1225,7 +1225,7 @@ lemma FrobeniusCycle.weight_defectWeight_nonpos_of_least {a a' : Fin k} {K : Typ
     (hα : f.coeff α ≠ 0) : weight (T.defectWeight i a a') α ≤ 0 := by
   have w_zero : T.sqrtPrime = 0 := (pow_eq_zero_iff two_ne_zero).1
     (T.sqrtPrime_sq.trans (CharP.cast_eq_zero K _))
-  exact T.defect_nonpos_of_extreme_term i ha (c := height) (l := 0) (fun s ↦ by norm_num [h_step])
+  exact T.defect_nonpos_of_extreme_term i (c := height) (l := 0) (fun s ↦ by norm_num [h_step])
     (by simpa only [cast_zero, zero_add] using h_least)
     (by simpa only [w_zero, zero_add, pow_one, zero_dvd_iff, ne_eq] using hα)
 

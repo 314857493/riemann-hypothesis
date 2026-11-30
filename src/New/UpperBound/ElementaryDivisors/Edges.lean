@@ -107,7 +107,7 @@ lemma card_le_mul_finrank_of_dual_rows {O X I E : Type*} [CommRing O] [IsLocalRi
   have h_indep : LinearIndependent (ResidueField O) v := by
     refine Fintype.linearIndependent_iff.2 fun c hc i ↦ ?_
     have h_entry (y : X × I) : ∑ j : s, c j * residue O (Q y j) = 0 := by
-      simpa [v] using congrArg (fun f : X → S ↦ S.subtype (f y.1) y.2) hc
+      simpa using congrArg (fun f : X → S ↦ S.subtype (f y.1) y.2) hc
     -- Pair the relation with row `i` of `R`: only the coefficient `c i` survives.
     calc c i = ∑ j : s, c j * residue O ((R * Q) i j) := by
           simp [h_dual]
@@ -119,7 +119,7 @@ lemma card_le_mul_finrank_of_dual_rows {O X I E : Type*} [CommRing O] [IsLocalRi
 
 /-- If every `t i` divides `w ^ x`, then their product divides `w ^ l`, where `l` counts the pairs
 `(i, δ)` with `δ < x` such that `t i` does not divide `w ^ δ`. -/
-lemma prod_dvd_pow_sum_card {O I : Type*} [CommRing O] [DecidableRel fun y z : O ↦ y ∣ z]
+lemma prod_dvd_pow_sum_card {O I : Type*} [CommMonoid O] [DecidableRel fun y z : O ↦ y ∣ z]
     [Fintype I] {t : I → O} {w : O} {x : ℕ} (ht : ∀ i : I, t i ∣ w ^ x) :
     ∏ i : I, t i ∣ w ^ ∑ δ ∈ range x, #{i : I | ¬t i ∣ w ^ δ} := by
   -- The least `l` with `t i ∣ w ^ l` is at most the number of `δ < x` with `¬t i ∣ w ^ δ`.
@@ -601,7 +601,7 @@ lemma pow_add_dvd_of_le_defect {m j : ℕ} (i : ZMod N) (ha : a < r) {F : Expone
   set defect : ℝ := (exponentOf β).weight (T.defectWeight i a r) with h_defect
   have h_gain : T.sqrtPrime ^ ⌈m - (T.depth k n r β - defect / 3)⌉₊ ∣ (T.letterRep n g *ᵥ F) β := by
     simpa [h_defect, weight_sub_defectWeight_div_three, h_depth, polyOfCoeffs, coeff_sum] using
-      T.mem_gaussFiltration_sub_defect_div_three i ha.ne h_step h_translates (exponentOf β)
+      T.mem_gaussFiltration_sub_defect_div_three i h_step h_translates (exponentOf β)
   have h_exponent : m + j ≤ T.depth k n r β + ⌈m - (T.depth k n r β - defect / 3)⌉₊ := by
     rify
     linarith [Nat.le_ceil (m - (T.depth k n r β - defect / 3))]

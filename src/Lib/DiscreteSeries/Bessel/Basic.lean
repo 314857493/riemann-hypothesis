@@ -450,6 +450,11 @@ def unipotentOf (q : 𝔰.UnipotentParams) : 𝔰.G₁ :=
 the other basis vectors. -/
 abbrev embedH (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) : (𝔰.middleGram (1 : ℂ)).G := (toBesselH 𝔰 1 h : 𝔰.G₁)
 
+variable (𝔰) in
+/-- For `h` in `U(κ)`, the image `embedH h` lies in `besselS`. -/
+lemma _root_.New.Shape.embedH_mem_besselS (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) : embedH h ∈ besselS :=
+  mem_partialUnitriangularGroup_of_mem_floorGroup (toBesselH_mem h)
+
 /-- Left multiplication by `embedH h`, the unitary matrix that acts by h on the span of the `x_i`
 and fixes the other basis vectors, preserves the L² operator norm. -/
 lemma norm_embedH_mul {u : 𝔰.G₁} (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
@@ -565,6 +570,19 @@ theorem liftUnitriangular_mem_besselU (x : UpperEntries 𝔰.n) : liftUnitriangu
     simp [BesselIndex.level] at h_level -- the position is above the block diagonal
     lia
 
+/-- For `q = (b, s)` in `UnipotentParams`, with `b` a complex `ϱ × k` matrix and `s` a real `ϱ × ϱ`
+matrix, and `u = unipotentOf q` the element of 𝖴⁰ with parameters `q`, the tuple `u (e* + e a)` is
+`e* + e (skewOfReal s + a - b bᴴ / 2) - x bᴴ`, where `e`, `x`, `e*` are the matrices
+`isotropicCols`, `definiteCols`, `dualCols` with columns `e_i`, `x_i`, `e*_i`, and `skewOfReal s` is
+the skew-hermitian matrix with real coordinates `s`. -/
+theorem unipotentOf_mul_dualCols_add (q : 𝔰.UnipotentParams) (a : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℂ) :
+    (unipotentOf q).val.val * (𝔰.dualCols + 𝔰.isotropicCols * a) =
+      𝔰.dualCols + 𝔰.isotropicCols * (skewOfReal q.2 + a - (2⁻¹ : ℂ) • (q.1 * q.1ᴴ)) +
+        𝔰.definiteCols * -q.1ᴴ := by
+  simp [val_unipotentOf_coe, Matrix.mul_add, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_sub,
+    Matrix.mul_assoc, inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, inclMatrix_gram_mul_eq_zero]
+  abel
+
 /-- Let s be in `G₁`, let h be the form `J₁`, and let the ϱ columns B_b of B span an isotropic space
 and be dual to the frame (`frameCols`) moved by s: h(s e_a, B_b) = δ_ab and h(s z, B_b) = 0, which
 are the entries of `inclMatrix ℂ castSucc`. Then B = s u (e*_0, …, e*_{ϱ-1}) for some
@@ -606,9 +624,8 @@ theorem exists_mul_unipotentOf_dualCols_eq {s : 𝔰.G₁} {B : Matrix 𝔰.Bess
       𝔰.dualCols - 𝔰.definiteCols * q.1ᴴ +
         𝔰.isotropicCols * ((skewAdjointPart ℝ C.toRows₁ : Matrix _ _ ℂ) -
           (2⁻¹ : ℂ) • (q.1 * q.1ᴴ)) := by
-    rw [← h_skew]
-    simp [val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc,
-      inclMatrix_gram_eq_zero, inclMatrix_gram_eq_one]
+    rw [sub_eq_add_neg, add_right_comm, ← Matrix.mul_neg, ← h_skew]
+    simpa only [Matrix.mul_zero, add_zero] using unipotentOf_mul_dualCols_add q 0
   rw [h_mul]
   ext (a | (k | ⟨⟩) | a) b
   · have h := h_top a b

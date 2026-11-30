@@ -14,8 +14,10 @@ import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import Lib.Speed
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 
@@ -631,21 +633,13 @@ continuous. -/
 @[fun_prop]
 lemma continuous_singleAdele : Continuous (singleAdele w) := by
   classical
-  -- `singleAdele w` factors through the adeles integral outside `w`, which carry the product
-  -- topology.
-  let single' (x : LocField w) : Πʳ u : FinPlace E, [LocField u, LocInt u]_[.principal {w}ᶜ] :=
-    ⟨singleAdele w x, by aesop⟩
-  have h_cont : Continuous single' := continuous_rng_of_principal.2 (_root_.continuous_single w)
-  exact (continuous_inclusion (𝓕 := .cofinite) (by simp)).comp h_cont
+  exact TauCeti.continuous_restrictedProduct_single LocInt w
 
 /-- An element of `E` that lies in `Ô E`, the finite adeles integral at every finite place, is an
 algebraic integer, and conversely. -/
 @[simp]
-lemma algebraMap_mem_Ô {x : E} : ↑x ∈ Ô E ↔ IsIntegral ℤ x := by
-  have key : (∀ w : FinPlace E, w.valuation E x ≤ 1) ↔ IsIntegral ℤ x :=
-    ⟨fun h ↦ isIntegral_iff.2 (mem_integers_of_valuation_le_one E x h),
-      fun hx w ↦ w.valuation_le_one ⟨x, hx⟩⟩
-  simpa [mem_Ô] using key
+lemma algebraMap_mem_Ô {x : E} : ↑x ∈ Ô E ↔ IsIntegral ℤ x :=
+  (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff (R := 𝓞 E) x).trans isIntegral_iff.symm
 
 /-- The image of an algebraic integer in the finite adeles is integral at every finite place. -/
 lemma coe_mem_Ô (a : 𝓞 E) : ↑a ∈ Ô E := algebraMap_mem_Ô.2 a.isIntegral_coe
@@ -977,6 +971,11 @@ lemma adeleMap_adeleMap [NumberField L] :
 lemma adeleMap_id : ∀ x : 𝔸f K, adeleMap (RingHom.id K) x = x :=
   denseRange_algebraMap_finAdele.eq fun x : K ↦ by simp
 
+/-- The maps on finite adeles induced by a field isomorphism and its inverse cancel. -/
+lemma adeleMap_ringEquiv_symm_apply_apply [NumberField L] (e : K ≃+* L) (x : 𝔸f K) :
+    adeleMap e.symm.toRingHom (adeleMap e.toRingHom x) = x := by
+  rw [adeleMap_adeleMap, e.symm_toRingHom_comp_toRingHom, adeleMap_id]
+
 /-- The Galois action on finite adeles by ring endomorphisms. -/
 noncomputable def galAdeleHom [NumberField L] [Algebra K L] : Gal(L/K) →* (𝔸f L →+* 𝔸f L) where
   toFun σ := adeleMap (σ : L →+* L)
@@ -1046,7 +1045,8 @@ Base change of finite adeles along an extension `L / K` of number fields.
 
 section AdeleBaseChange
 
-open Algebra Module Basis IsTopologicalAddGroup IsRightUniformAddGroup
+open Algebra Module Basis IsDedekindDomain NumberField
+open scoped TensorProduct
 
 namespace New
 
@@ -1068,9 +1068,6 @@ instance (priority := low) adeleAlgebra : Algebra (𝔸f K) (𝔸f L) := (finAde
 @[local simp]
 lemma algebraMap_eq_finAdeleIncl : algebraMap (𝔸f K) (𝔸f L) = finAdeleIncl K L := rfl
 
-attribute [local instance] rightUniformSpace isUniformAddGroup_of_addCommGroup
-  completeSpace_of_weaklyLocallyCompactSpace
-
 /-- For a finite basis b of L over K, the linear map sending a family (a_i) of finite adeles of
 K to the finite adele ∑ a_i b_i of L. -/
 abbrev adeleCombination : (ι → 𝔸f K) →ₗ[𝔸f K] 𝔸f L :=
@@ -1083,63 +1080,31 @@ lemma adeleCombination_repr (x : L) :
   conv_rhs => rw [← b.sum_repr x]
   simp [smul_def, Fintype.linearCombination]
 
-lemma continuous_adeleCombination : Continuous (adeleCombination b) := by
-  change Continuous fun a : ι → 𝔸f K ↦ ∑ i : ι, finAdeleIncl K L (a i) * (b i : 𝔸f L)
-  exact continuous_finsetSum _ fun i _ ↦
-    ((continuous_adeleMap _).comp (continuous_apply i)).mul_const _
-
-/-- Let `b` be a basis of `L / K` with dual basis `b.traceDual` for the trace form, and let `U` be a
-closed set of finite adeles of `K` that contains `N * Ô K`, with `N ≠ 0` (`Ô K` is the ring of
-integral finite adeles). If `(∑ a j • b j) * (b.traceDual i / N)` is integral, then `a i ∈ U`. -/
-lemma apply_mem_of_adeleCombination_mul_traceDual_mem_Ô [DecidableEq ι] {U : Set (𝔸f K)}
-    (hU : IsClosed U) {N : ℕ} (hN : N ≠ 0) (h_sub : ∀ x ∈ Ô K, (N : 𝔸f K) * x ∈ U)
-    (i : ι) (a : ι → 𝔸f K)
-    (ha_int : adeleCombination b a * algebraMap L (𝔸f L) (b.traceDual i / N) ∈ Ô L) : a i ∈ U := by
-  let d : L := b.traceDual i / N
-  have h_closed : IsClosed {a : ι → 𝔸f K | adeleCombination b a * d ∈ Ô L → a i ∈ U} :=
-    isClosed_imp (isOpen_Ô.preimage ((continuous_adeleCombination b).mul_const _))
-      (hU.preimage (continuous_apply i))
-  -- By density it suffices to look at the coordinates of an element `x` of `L`.
-  refine isClosed_property (DenseRange.piMap fun _ : ι ↦ denseRange_algebraMap_finAdele) h_closed
-    (fun c hc ↦ ?_) a ha_int
-  obtain ⟨x, rfl⟩ := b.equivFun.surjective c
-  have h_int : IsIntegral ℤ (x * d) := by
-    simpa [adeleCombination_repr, ← map_mul, algebraMap_mem_Ô] using hc
-  -- The `i`-th coordinate of `x` is the trace of `x * b.traceDual i`.
-  have h_trace : b.repr x i = N * trace K L (x * d) := by
-    rw [← nsmul_eq_mul, ← map_nsmul]
-    simp [d, ← mul_div_assoc, ← traceForm_apply, ← Basis.traceDual_repr_apply, hN]
-  simpa [h_trace] using h_sub _ (algebraMap_mem_Ô.2 (isIntegral_trace h_int))
-
-/-- For a finite basis `b` of `L / K`, the topology on families of finite adeles of `K` is induced
-from the finite adeles of `L` by the map `adeleCombination b`, `(a i) ↦ ∑ a i • b i`. -/
-lemma isInducing_adeleCombination : Topology.IsInducing (adeleCombination b) := by
-  classical
-  -- The map is continuous, so it suffices that each coordinate is small where the sum is small.
-  refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.2
-    (le_antisymm ((continuous_adeleCombination b).tendsto' 0 0 (map_zero _)).le_comap ?_)
-  rw [nhds_pi, Filter.le_pi]
-  intro i
-  refine (closed_nhds_basis (0 : 𝔸f K)).tendsto_right_iff.2 fun U ⟨hU, hU_closed⟩ ↦ ?_
-  obtain ⟨N, hN, h_sub⟩ := mem_nhds_zero_finAdele_iff.1 hU
-  have h_nhds : {z : 𝔸f L | z * algebraMap L (𝔸f L) (b.traceDual i / N) ∈ Ô L} ∈ nhds 0 :=
-    (isOpen_Ô.preimage (continuous_mul_const _)).mem_nhds (by simp)
-  -- Where the sum lies in this neighbourhood of `0`, the `i`-th coordinate lies in `U`.
-  filter_upwards [Filter.preimage_mem_comap h_nhds] with a ha
-  exact apply_mem_of_adeleCombination_mul_traceDual_mem_Ô b hU_closed hN h_sub i a ha
-
 /-- For a finite basis `b` of `L` over `K`, the map `adeleCombination b`, `(a i) ↦ ∑ a i • b i`,
 from families of finite adeles of `K` to the finite adeles of `L` is a homeomorphism.
 
 Known result: base change for the finite adeles of a number field. -/
 lemma isHomeomorph_adeleCombination : IsHomeomorph (adeleCombination b) := by
-  have h_ind : Topology.IsInducing (adeleCombination b) := isInducing_adeleCombination b
-  -- The range is complete, hence closed, and it contains the dense image of `L`.
-  have h_closed : IsClosed (Set.range (adeleCombination b)) :=
-    (AddMonoidHom.isUniformInducing_of_isInducing h_ind).isComplete_range.isClosed
-  have h_surj : Function.Surjective (adeleCombination b) :=
-    isClosed_property denseRange_algebraMap_finAdele h_closed fun x ↦ ⟨_, adeleCombination_repr b x⟩
-  exact isHomeomorph_iff_isEmbedding_surjective.2 ⟨h_ind.isEmbedding, h_surj⟩
+  -- Transport `𝔸f K ⊗[K] L ≃ₜ 𝔸f L` (`finiteAdeleBaseChangeEquiv`) to coordinates in `b`.
+  have h_incl : finAdeleIncl K L = finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
+    eq_finiteAdeleExtension_of_continuous (𝓞 K) K (𝓞 L) L
+      (continuous_adeleMap _) (adeleMap_algebraMap _)
+  have h_lhs (a : ι → 𝔸f K) :
+      adeleCombination b a = ∑ i, finiteAdeleExtension (𝓞 K) K (𝓞 L) L (a i) * b i := by
+    simp [Fintype.linearCombination_apply, smul_def, h_incl]
+  let _ : TopologicalSpace (𝔸f K ⊗[K] L) := moduleTopology (𝔸f K) (𝔸f K ⊗[K] L)
+  have : IsModuleTopology (𝔸f K) (𝔸f K ⊗[K] L) := ⟨rfl⟩
+  let _ : Algebra (𝔸f K) (𝔸f L) := finiteAdeleExtensionAlgebra (𝓞 K) K (𝓞 L) L
+  let e₁ : (ι → 𝔸f K) ≃ₜ (𝔸f K ⊗[K] L) :=
+    (TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange (𝔸f K))).symm
+  let e₂ : (𝔸f K ⊗[K] L) ≃ₜ 𝔸f L :=
+    (TauCeti.GlobalNumberFields.finiteAdeleBaseChangeEquiv K L).toHomeomorph
+  have h_eq : (adeleCombination b : (ι → 𝔸f K) → 𝔸f L) = e₁.trans e₂ := by
+    ext1 a
+    simp [h_lhs, e₁, show ⇑e₂ = ⇑(TauCeti.GlobalNumberFields.finiteAdeleBaseChangeEquiv K L) from
+      rfl, equivFun_symm_apply, map_sum, smul_def]
+  rw [h_eq]
+  exact (e₁.trans e₂).isHomeomorph
 
 /-- A finite basis of L over K, viewed as a basis of the finite adeles of L over the finite
 adeles of K. -/
