@@ -559,17 +559,10 @@ theorem Space.isThetaFunction_iff_exists_smul_entireTheta :
   let W := B.thetaSpace (canonicalMultiplier B b)
   have h_vac : entireTheta V.vacElem ∈ W :=
     (mem_thetaSpace_iff_isThetaFunction hb).2 V.isThetaFunction_vacElem
-  constructor
-  · intro hF
-    -- The lattice is unimodular, so the nonzero vacuum theta function spans this space.
-    have h_dim : Module.finrank ℂ W = 1 := finrank_thetaSpace_realLattice hb
-    let θ : W := ⟨entireTheta V.vacElem, h_vac⟩
-    have hθ : θ ≠ 0 := fun h ↦ V.entireTheta_vacElem_ne_zero (congrArg Subtype.val h)
-    obtain ⟨c, hc⟩ : ∃ c : ℂ, c • θ = ⟨F, (mem_thetaSpace_iff_isThetaFunction hb).2 hF⟩ :=
-      (finrank_eq_one_iff_of_ne_zero' θ hθ).1 h_dim _
-    exact ⟨c, congrArg Subtype.val hc⟩
-  · rintro ⟨c, rfl⟩
-    exact (mem_thetaSpace_iff_isThetaFunction hb).1 (W.smul_mem c h_vac)
+  -- The lattice is unimodular, so the nonzero vacuum theta function spans this space.
+  have h_span := eq_span_singleton_of_mem_of_finrank_eq_one
+    (finrank_thetaSpace_realLattice hb) h_vac V.entireTheta_vacElem_ne_zero
+  rw [← mem_thetaSpace_iff_isThetaFunction hb, h_span, Submodule.mem_span_singleton]
 
 end StandardSpace
 
