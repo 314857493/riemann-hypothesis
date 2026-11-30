@@ -225,6 +225,7 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
   have h_ww : μ (w.map (adeleNorm E K) * star (w.map (adeleNorm E K))) = 1 := by
     have h_tower : (adeleNorm E K).comp (adeleNorm K L) = adeleNorm E L :=
       MonoidHom.ext adeleNorm_adeleNorm
+    -- the norm of u to E is that of w * star w times principal ideles, which μ kills
     have h_eq : u.map (adeleNorm K L) =
         (principalIdele y)⁻¹ * (principalIdele a * (w * star w)) :=
       eq_inv_mul_of_mul_eq hw
