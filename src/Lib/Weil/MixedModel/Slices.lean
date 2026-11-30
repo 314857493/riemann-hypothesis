@@ -289,6 +289,8 @@ the idempotent of `𝔸f E` that is 1 at the places of `S` and 0 elsewhere
 def ReadsAt.lift (h : ReadsAt S π) : F →+ 𝔸f E := h.exists_section.2.choose
 
 omit [WeilData E] in
+/-- The chosen section `h.lift` is continuous, satisfies `π (h.lift y) = y` for all `y`, and
+`h.lift (π x) = idem S * x` for all `x`. -/
 lemma ReadsAt.continuous_lift_and_apply_lift (h : ReadsAt S π) :
     Continuous h.lift ∧ (∀ y : F, π (h.lift y) = y) ∧ ∀ x : 𝔸f E, h.lift (π x) = idem S * x :=
   h.exists_section.2.choose_spec
@@ -303,6 +305,7 @@ lemma ReadsAt.apply_lift (h : ReadsAt S π) (y : F) : π (h.lift y) = y := by
   exact h_section y
 
 omit [WeilData E] in
+/-- The lift of `π x` equals the multiplication `idem S * x`. -/
 lemma ReadsAt.lift_apply (h : ReadsAt S π) (x : 𝔸f E) : h.lift (π x) = idem S * x := by
   obtain ⟨-, -, h_idem⟩ := h.continuous_lift_and_apply_lift
   exact h_idem x
