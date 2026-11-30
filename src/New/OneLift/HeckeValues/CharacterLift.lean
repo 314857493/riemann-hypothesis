@@ -604,7 +604,7 @@ this weight `κ` fit the ranks `1` and `card n`. For a power series `F` in the e
 the Schur matrix `schur κ z`. Let `e` be a permutation of `Φ`. If the variables of `F` are renamed
 along `e.symm`, this matrix for `κ` is that of `F` for the weight `κ ∘ e.symm`, with rows and
 columns permuted by `e`. -/
-lemma schurJet_rename_perm {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [DecidableEq n]
+lemma schurJet_rename_perm {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
     {κ : Φ → ℕ → ℕ} (hκ : FitsRanks (fun _ : Φ ↦ Unit) (fun _ : Φ ↦ n) κ) (e : Equiv.Perm Φ)
     (F : MvPowerSeries (Φ × n × Unit) ℂ) :
     schurJet κ (F.rename (Prod.map e.symm id)) =
