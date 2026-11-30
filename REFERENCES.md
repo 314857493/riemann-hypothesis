@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 67
+- compared, place confirmed: 68
 - not compared, no place given: 7
 - place confirmed at second hand: 36
-- work found, no place given: 117
+- work found, no place given: 116
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -212,7 +212,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Silverman, Advanced topics in the arithmetic of elliptic curves | place confirmed at second hand | `Lib/CM/FiniteLattices`, `Lib/CM/GoodReduction` |
 | Silverman, The Arithmetic of Dynamical Systems | place confirmed at second hand | `Lib/CM/Integrality/Doubling` |
 | Silverman, The Arithmetic of Elliptic Curves | compared, place confirmed | `Lib/CM/Integrality/IsogenyIntegrality`, `Lib/CM/Integrality/LogTheta` |
-| Snitz, Theta correspondence of automorphic characters (thesis), 2003 | work found, no place given | `New/Determinant/Exchange/TheoremForPartners` |
+| Snitz, Theta correspondence of automorphic characters, J. Number Theory 122 (2007), arXiv math/0509486v1, Main Theorem (§1.1) | compared, place confirmed | `New/Determinant/Exchange/TheoremForPartners` |
 | Springer, Sém. Bourbaki 441 (1973/74) | compared, place confirmed | `Lib/LocalGL/Green/CuspidalFunctions` |
 | Stacks Project, Tag 07ZA | compared, place confirmed | `Lib/General/Algebra/FittingIdealsAndLengths` |
 | Stacks Project, tag 09EE | compared, place confirmed | `Lib/ClassField/Places/LocalFields` |

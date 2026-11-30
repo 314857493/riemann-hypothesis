@@ -281,8 +281,7 @@ theorem geometricSide_singleton_eq_zero (hB : 13 * Fintype.card n ^ 3 ≤ B)
   have h_monic : R.Monic := monic_map_iff.1 <| by
     simpa only [hy_charpoly] using charpoly_monic (y.atPlace w' : Matrix n n (LocField w'))
   have h_pow (Q : E[X]) (j : ℕ) (hj : 1 < j) : R ≠ Q ^ j := fun hQ ↦
-    hj.ne' ((h_supp y hy_ne).eq_one_of_charpoly_eq_pow (Q.map (algebraMap E _))
-      (by simp [hy_charpoly, hQ]))
+    (h_supp y hy_ne).charpoly_ne_pow (Q.map (algebraMap E _)) hj (by simp [hy_charpoly, hQ])
   obtain ⟨A, C, h_coprime, hA, hC, rfl⟩ :=
     exists_isCoprime_mul_of_not_irreducible h_monic hR h_pow
   exact h_ne (V.geometricSide_singleton_eq_zero_of_coprime_factors hB hk h_cusp h_coprime hA hC)

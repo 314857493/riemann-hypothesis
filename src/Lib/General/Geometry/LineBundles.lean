@@ -286,6 +286,11 @@ lemma landsIn_opensRange {R : CommRingCat} {c : Spec R ⟶ X} [IsOpenImmersion c
 /-- A morphism that factors through the inclusion of `U` lands in `U`. -/
 lemma landsIn_comp_incl {t : Y ⟶ U} : LandsIn (Y := Y) (t ≫ U.ι) U := by simp [LandsIn]
 
+/-- A morphism landing in an open subscheme factors through its inclusion. -/
+lemma LandsIn.exists_lift {t : Y ⟶ X} (ht : LandsIn t U) : ∃ t' : Y ⟶ U, t' ≫ U.ι = t :=
+  ⟨Y.topIso.inv ≫ t.resLE U ⊤ ht, by
+    rw [assoc, t.resLE_comp_ι ht, Scheme.toIso_inv_ι_assoc]⟩
+
 lemma landsIn_iInf {V : κ → X.Opens} (p : Y ⟶ X) [Finite κ] :
     LandsIn p (iInf V) ↔ ∀ a : κ, LandsIn p (V a) := by simp [LandsIn, ← coe_inj, coe_iInf]
 
@@ -355,10 +360,7 @@ lemma exists_hom_of_cover {V : κ → Y.Opens} (hV : IsOpenCover V)
     𝒰.ι_glueMorphisms G hG i
   refine ⟨𝒰.glueMorphisms G hG, fun i A t hi ↦ ?_⟩
   -- A point landing in `V i` factors through this member of the cover.
-  have ht : Set.range t ⊆ Set.range (V i).ι :=
-    Set.range_subset_iff.2 fun x ↦ ⟨⟨t x, hi (mem_top x)⟩, rfl⟩
-  let t' := IsOpenImmersion.lift (V i).ι t ht
-  have h_fac : t' ≫ (V i).ι = t := IsOpenImmersion.lift_fac _ _ _
+  obtain ⟨t', h_fac⟩ := hi.exists_lift
   calc
     t ≫ 𝒰.glueMorphisms G hG = t' ≫ G i := by rw [← h_fac, assoc, h_glue]
     _ = F₀ i t' := h_eval i t'
@@ -534,9 +536,7 @@ lemma exists_ofSection_glue (p : Y ⟶ X) [Flat p] [Surjective p] [QuasiCompact 
   let T : Γ(𝔸, ⊤) := (ΓSpecIso _).inv (FreeCommRing.of 0)
   refine ⟨U.topIso.hom (d.appTop T), fun a A t ht hta ↦ ?_⟩
   -- Factor `t ≫ p` through `U`, and `t` through the fibre product.
-  obtain ⟨tU, htU⟩ : ∃ tU : Spec A ⟶ U.toScheme, tU ≫ U.ι = t ≫ p :=
-    ⟨_, IsOpenImmersion.lift_fac U.ι (t ≫ p)
-      (by simpa [Set.range_subset_iff] using fun y ↦ ht (mem_top y))⟩
+  obtain ⟨tU, htU⟩ := ht.exists_lift
   have value : tU ≫ d = specMap (FreeCommRing.lift ![f a A t]) := by
     rw [← lift_snd t tU htU.symm, assoc, fac,
       hq a A (Limits.pullback.lift t tU htU.symm) (by rwa [landsIn_preimage, lift_fst]), lift_fst]

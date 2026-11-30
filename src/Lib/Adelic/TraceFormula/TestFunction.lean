@@ -255,11 +255,12 @@ lemma dvd_rootMultiplicity_map_of_map_eq_pow {R A S : Type*} [CommRing R] [CommR
 
 omit [IsCMField E] in
 /-- If the matrix `g` has entries in `O_w` and `0` is a simple root of its characteristic polynomial
-modulo `w` (`HasSimpleZero g`), then writing its characteristic polynomial over `E_w` as a `j`-th
-power forces `j = 1`. -/
-lemma HasSimpleZero.eq_one_of_charpoly_eq_pow {g : GL n (LocField w)} (hg : HasSimpleZero g)
-    (Q : (LocField w)[X]) {j : ℕ} (h_pow : g.val.charpoly = Q ^ j) : j = 1 := by
+modulo `w` (`HasSimpleZero g`), then the characteristic polynomial of `g` over `E_w` itself is no
+`j`-th power for `j > 1`. -/
+lemma HasSimpleZero.charpoly_ne_pow {g : GL n (LocField w)} (hg : HasSimpleZero g)
+    (Q : (LocField w)[X]) {j : ℕ} (hj : 1 < j) : g.val.charpoly ≠ Q ^ j := by
   classical
+  intro h_pow
   obtain ⟨h_int, h_simple⟩ : (∀ a b : n, Valued.v (g a b) ≤ 1) ∧
       (g.val.map residueOrZero).charpoly.rootMultiplicity 0 = 1 := hg
   let M : Matrix n n (LocInt w) := of fun a b : n ↦ ⟨g a b, h_int a b⟩
@@ -270,6 +271,6 @@ lemma HasSimpleZero.eq_one_of_charpoly_eq_pow {g : GL n (LocField w)} (hg : HasS
   have h_multiplicity : (M.charpoly.map (residue (LocInt w))).rootMultiplicity 0 = 1 := by
     rw [← charpoly_map, ← h_red, h_simple]
   have h_dvd := dvd_rootMultiplicity_map_of_map_eq_pow h_map (residue (LocInt w)) 0
-  exact Nat.dvd_one.1 (h_multiplicity ▸ h_dvd)
+  exact hj.ne' (Nat.dvd_one.1 (h_multiplicity ▸ h_dvd))
 
 end New
