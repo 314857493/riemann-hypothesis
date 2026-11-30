@@ -207,6 +207,66 @@ instance MaxIdealTensor.isTorsionFree_of_isReduced [IsReduced S] :
       (lTensor_exact MaxIdealFlat (lsmul OFlat S t).exact_subtype_ker_map)).mpr h_ker
   rwa [lTensor_smul_action] at h_inj
 
+/-- For a prime `p`, a perfect valuation domain `B : CommAlg OFlat`, a cell `W` (`IsCell p W`), and
+a ring homomorphism `ρ : OC ⊗[Ainf] wittFunctor.obj B →+* W` sending `1 ⊗ₜ teichmuller p v` to a
+nonunit whenever `v : B` is a nonunit, let `c` be the one-cell `p`-adic test given by `ρ` via
+`cellPoint`. Then there is an `OFlat`-algebra map `φ : B →ₐ[OFlat] c.TiltRing` such that the
+induced map `φ.kerLift : B ⧸ RingHom.ker φ →+* c.TiltRing` is faithfully flat and
+`algebraMap OFlat B pFlat` divides every element of `RingHom.ker φ`. -/
+private lemma exists_faithfullyFlat_of_cell_map (B : CommAlg OFlat) [IsDomain B]
+    [ValuationRing B] [PerfectRing B p] {W : Type} [CommRing W] [IsCell p W]
+    (ρ : OC ⊗[Ainf] wittFunctor.obj B →+* W)
+    (hρ : ∀ v : B, ¬IsUnit v → ¬IsUnit (ρ (1 ⊗ₜ teichmuller p v))) :
+    ∃ φ : B →ₐ[OFlat]
+        (cellPoint ((wittFunctor ⋙ algBaseChange OC).obj B) fun _ : Unit ↦ ρ).fst.TiltRing,
+      φ.kerLift.FaithfullyFlat ∧
+      ∀ v : B, φ v = 0 → algebraMap OFlat B pFlat ∣ v := by
+  -- `c.fst` is the test with the one cell `W` and `c.snd` the point `ρ`. By `homTiltIso` this
+  -- point is induced by `θ ∘ W(φ)` for an algebra map `φ` from `B` to the tilt.
+  let c : Sigma (PadicTest.algFunctor ⋙ reprBy ((wittFunctor ⋙ algBaseChange OC).obj B)) :=
+    cellPoint ((wittFunctor ⋙ algBaseChange OC).obj B) fun _ : Unit ↦ ρ
+  obtain ⟨⟨φ : B →+* c.fst.TiltRing, hφ_alg⟩, hφ⟩ :=
+    surjective_of_epi (homTiltIso.hom c.fst) c.snd
+  -- The ring `c.fst.ProdRing ≃ W` of the test is a valuation ring, hence so is its tilt
+  -- `c.fst.TiltRing`. The image of `B` in the tilt is a valuation ring too, so the inclusion is
+  -- flat.
+  let e_prod : c.fst.ProdRing ≃+* W := .piUnique fun () ↦ W
+  have h_prod_domain : IsDomain c.fst.ProdRing := e_prod.injective.isDomain
+  have h_prod_valuationRing : ValuationRing c.fst.ProdRing :=
+    e_prod.symm.surjective.valuationRing e_prod.symm.toRingHom
+  have h_ker_prime : (RingHom.ker φ).IsPrime := ker_isPrime φ
+  have h_quot_valuationRing : ValuationRing (B ⧸ RingHom.ker φ) :=
+    (mkₐ_surjective B (RingHom.ker φ)).valuationRing
+  algebraize [φ.kerLift]
+  have h_torsionFree : IsTorsionFree (B ⧸ RingHom.ker φ) c.fst.TiltRing :=
+    isTorsionFree_iff_algebraMap_injective.mpr φ.kerLift_injective
+  -- `φ` is local: if `φ v` is a unit then so is `ρ (1 ⊗ [v])`, its untilt, so `v` is a unit by
+  -- `hρ`.
+  have h_local (v : B) (hv : IsUnit (φ v)) : IsUnit v := by
+    by_contra hv_nonunit
+    apply hρ v hv_nonunit
+    -- The equation `hφ` of points, evaluated at `1 ⊗ [v]`.
+    have h_point : PadicTest.thetaIso.hom c.fst (1 ⊗ₜ WittVector.map φ (teichmuller p v)) =
+        fun _ ↦ ρ (1 ⊗ₜ teichmuller p v) :=
+      congrArg (fun q ↦ q.down.hom (1 ⊗ₜ teichmuller p v)) hφ
+    have h_untilt :
+        (teichmuller p (φ v)).fontaineTheta c.fst.ProdRing p () = ρ (1 ⊗ₜ teichmuller p v) := by
+      rw [← map_teichmuller]
+      exact congrFun ((c.fst.thetaIso_hom_one_tmul _).symm.trans h_point) ()
+    rw [← h_untilt]
+    exact ((hv.map (teichmuller p)).map (fontaineTheta c.fst.ProdRing p)).apply ()
+  have h_kerLift_local : IsLocalHom φ.kerLift :=
+    ⟨Quot.ind fun v hv ↦ (h_local v hv).map (mkₐ B _)⟩
+  refine ⟨⟨φ, hφ_alg⟩, .of_flat_of_isLocalHom, fun v (hφv : φ v = 0) ↦ ?_⟩
+  -- If `v` divided `pFlat`, then `pFlat` would vanish in the tilt, where it is regular.
+  have h_tilt_ne : algebraMap OFlat c.fst.TiltRing pFlat ≠ 0 :=
+    IsLeftRegular.ne_zero (R := c.fst.TiltRing) c.fst.isPerfectTorsionFree_tilt.right
+  rcases dvd_total (algebraMap OFlat B pFlat) v with h_dvd | h_dvd
+  · exact h_dvd
+  · have h_img_dvd : φ v ∣ φ (algebraMap OFlat B pFlat) := map_dvd φ h_dvd
+    rw [hφv, zero_dvd_iff] at h_img_dvd
+    exact absurd ((hφ_alg pFlat).symm.trans h_img_dvd) h_tilt_ne
+
 /-- Let V be a perfect O^♭-algebra that is a valuation domain, in which p^♭ is neither zero nor a
 unit. Then there are a p-adic test c and an O^♭-algebra map φ from V to the tilt `c.TiltRing` of c
 such that the induced map V / ker φ → `c.TiltRing` is faithfully flat and p^♭ divides every element
@@ -218,8 +278,9 @@ lemma exists_faithfullyFlat_padicTest (V : CommAlg OFlat) [IsDomain V] [Valuatio
     ∃ (c : PadicTest) (φ : V →ₐ[OFlat] c.TiltRing),
       φ.kerLift.FaithfullyFlat ∧
       ∀ v : V, φ v = 0 → algebraMap OFlat V pFlat ∣ v := by
-  -- Take a map `ρ` from `OC ⊗ W(V)` to a cell `W` that sends the kernel of the map `π` to the
-  -- residue field of `V` to nonunits; `φ` is the corresponding map from `V` to the tilt of `W`.
+  -- Take a map `ρ` from `OC ⊗ W(V)` to a cell `W` sending the kernel of the map `π` to the
+  -- residue field of `V` to nonunits, then pass to the tilt via
+  -- `exists_faithfullyFlat_of_cell_map`.
   -- `π` is defined because the kernel of `theta` is generated by `xi`, which reduces to `pFlat`,
   -- a nonunit of `V`.
   have h_theta (a : Ainf) (ha : theta a = 0) : algebraMap Ainf (ResidueField V) a = 0 := by
@@ -240,53 +301,9 @@ lemma exists_faithfullyFlat_padicTest (V : CommAlg OFlat) [IsDomain V] [Valuatio
   obtain ⟨W, hW_ring, hW_cell, ρ, hρ⟩ : ∃ (W : Type) (_ : CommRing W) (_ : IsCell p W)
       (ρ : OC ⊗[Ainf] wittFunctor.obj V →+* W), ∀ x ∈ RingHom.ker π, ¬IsUnit (ρ x) :=
     exists_cell_over (ker_isPrime π) hp_reg hp_mem
-  -- `c.fst` is the test with the one cell `W` and `c.snd` the point `ρ`. By `homTiltIso` this
-  -- point is induced by `θ ∘ W(φ)` for an algebra map `φ` from `V` to the tilt.
-  let c : Sigma (PadicTest.algFunctor ⋙ reprBy ((wittFunctor ⋙ algBaseChange OC).obj V)) :=
-    cellPoint ((wittFunctor ⋙ algBaseChange OC).obj V) fun _ : Unit ↦ ρ
-  obtain ⟨⟨φ : V →+* c.fst.TiltRing, hφ_alg⟩, hφ⟩ :=
-    surjective_of_epi (homTiltIso.hom c.fst) c.snd
-  -- The ring `c.fst.ProdRing ≃ W` of the test is a valuation ring, hence so is its tilt
-  -- `c.fst.TiltRing`. The image of `V` in the tilt is a valuation ring too, so the inclusion is
-  -- flat.
-  let e_prod : c.fst.ProdRing ≃+* W := .piUnique fun () ↦ W
-  have h_prod_domain : IsDomain c.fst.ProdRing := e_prod.injective.isDomain
-  have h_prod_valuationRing : ValuationRing c.fst.ProdRing :=
-    e_prod.symm.surjective.valuationRing e_prod.symm.toRingHom
-  have h_ker_prime : (RingHom.ker φ).IsPrime := ker_isPrime φ
-  have h_quot_valuationRing : ValuationRing (V ⧸ RingHom.ker φ) :=
-    (mkₐ_surjective V (RingHom.ker φ)).valuationRing
-  algebraize [φ.kerLift]
-  have h_torsionFree : IsTorsionFree (V ⧸ RingHom.ker φ) c.fst.TiltRing :=
-    isTorsionFree_iff_algebraMap_injective.mpr φ.kerLift_injective
-  -- `φ` is local: if `φ v` is a unit then so is `ρ (1 ⊗ [v])`, its untilt, and by `hρ` the element
-  -- `1 ⊗ [v]` is not in the kernel of `π`.
-  have h_local (v : V) (hv : IsUnit (φ v)) : IsUnit v := by
-    by_contra hv_nonunit
-    have h_mem : (1 ⊗ₜ teichmuller p v : OC ⊗[Ainf] wittFunctor.obj V) ∈ RingHom.ker π :=
-      eq_zero_iff_mem.mpr (mul_mem_left _ _ hv_nonunit)
-    apply hρ (1 ⊗ₜ teichmuller p v) h_mem
-    -- The equation `hφ` of points, evaluated at `1 ⊗ [v]`.
-    have h_point : PadicTest.thetaIso.hom c.fst (1 ⊗ₜ WittVector.map φ (teichmuller p v)) =
-        fun _ ↦ ρ (1 ⊗ₜ teichmuller p v) :=
-      congrArg (fun q ↦ q.down.hom (1 ⊗ₜ teichmuller p v)) hφ
-    have h_untilt :
-        (teichmuller p (φ v)).fontaineTheta c.fst.ProdRing p () = ρ (1 ⊗ₜ teichmuller p v) := by
-      rw [← map_teichmuller]
-      exact congrFun ((c.fst.thetaIso_hom_one_tmul _).symm.trans h_point) ()
-    rw [← h_untilt]
-    exact ((hv.map (teichmuller p)).map (fontaineTheta c.fst.ProdRing p)).apply ()
-  have h_kerLift_local : IsLocalHom φ.kerLift :=
-    ⟨Quot.ind fun v hv ↦ (h_local v hv).map (mkₐ V _)⟩
-  refine ⟨c.fst, ⟨φ, hφ_alg⟩, .of_flat_of_isLocalHom, fun v (hφv : φ v = 0) ↦ ?_⟩
-  -- If `v` divided `pFlat`, then `pFlat` would vanish in the tilt, where it is regular.
-  have h_tilt_ne : algebraMap OFlat c.fst.TiltRing pFlat ≠ 0 :=
-    IsLeftRegular.ne_zero (R := c.fst.TiltRing) c.fst.isPerfectTorsionFree_tilt.right
-  rcases dvd_total (algebraMap OFlat V pFlat) v with h_dvd | h_dvd
-  · exact h_dvd
-  · have h_img_dvd : φ v ∣ φ (algebraMap OFlat V pFlat) := map_dvd φ h_dvd
-    rw [hφv, zero_dvd_iff] at h_img_dvd
-    exact absurd ((hφ_alg pFlat).symm.trans h_img_dvd) h_tilt_ne
+  obtain ⟨φ, hφ_ff, hφ_ker⟩ := exists_faithfullyFlat_of_cell_map V ρ fun v hv ↦
+    hρ (1 ⊗ₜ teichmuller p v) (eq_zero_iff_mem.mpr (mul_mem_left _ _ hv))
+  exact ⟨_, φ, hφ_ff, hφ_ker⟩
 
 /-- For a functor Φ from C to S-modules, a functor K from C to abelian groups and a degree n: the
 additive map that sends an S-linear map f: M → M' to the induced homomorphism
