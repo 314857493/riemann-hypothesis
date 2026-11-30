@@ -497,12 +497,7 @@ lemma existsUnique_mul_unitriangular_mem {R : Type*} [CommRing R] {n : ℕ}
   let entry (g : unitriangular (id : Fin n → Fin n) R) (p : {p : Fin n × Fin n // p.1 < p.2}) : R :=
     (g : GL (Fin n) R) p.val.1 p.val.2
   let deg (p : {p : Fin n × Fin n // p.1 < p.2}) : ℕ := p.val.2.val - p.val.1.val
-  have entry_injective : entry.Injective := by
-    intro g g' h
-    ext a b
-    obtain hba | hab : b ≤ a ∨ a < b := le_or_gt b a
-    · exact (g.property a b hba).trans (g'.property a b hba).symm
-    · exact congrFun h ⟨(a, b), hab⟩
+  have entry_injective : entry.Injective := (unitriangularEquiv (id : Fin n → Fin n) R).injective
   have h_elementary : ∀ p : {p : Fin n × Fin n // p.1 < p.2}, ∀ l ∈ L,
       ∃ γ : Γ, entry γ p = l ∧ ∀ q ≠ p, deg q ≤ deg p → entry γ q = entry 1 q := by
     rintro ⟨⟨a, b⟩, hab⟩ l hl
