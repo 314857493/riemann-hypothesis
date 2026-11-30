@@ -197,7 +197,7 @@ lemma star_smul_idealLattice_le (hδ : (δ : 𝔸f E) ∈ Ô E) :
 /-- For a nonzero integral `δ` the lattice `𝔞₀ⁿ` lies in `δ⁻¹ 𝔞₀ⁿ`. -/
 lemma idealLattice_le_inv_smul (hδ : (δ : 𝔸f E) ∈ Ô E) (hδ_ne : δ ≠ 0) :
     idealLattice E n ≤ δ⁻¹ • idealLattice E n :=
-  fun _ hγ ↦ (mem_inv_smul_idealLattice hδ_ne).2 (smul_mem_idealLattice hδ hγ)
+  fun _ hγ ↦ (AddSubgroup.mem_inv_pointwise_smul_iff₀ hδ_ne _ _).2 (smul_mem_idealLattice hδ hγ)
 
 /-- For `δ δ̄ = N` and `δ ≠ 0`, the index of `δ̄ 𝔞₀ⁿ` in `δ⁻¹ 𝔞₀ⁿ` is that of `N 𝔞₀ⁿ` in `𝔞₀ⁿ`,
 where `𝔞₀ⁿ = idealLattice E n`: multiplication by `δ` carries one pair to the other. -/
@@ -455,7 +455,7 @@ theorem Space.exists_fourier_coefficients {ε : n → ℤˣ} (V : Space E n ε) 
   obtain ⟨Γ, _, γ, hγ⟩ := exists_isRepresentativeSystem_star_smul (n := n) hδ hN_ne hN
   obtain ⟨c, h_average, h_inversion⟩ := V.fourier_inversion hy hγ hδ hN_ne hN hφ
   exact ⟨Y, Γ, inferInstance, inferInstance, y, γ, c,
-    fun i ↦ (mem_inv_smul_idealLattice (ne_zero_of_mul_star_eq hN_ne hN)).1 (hy.mem i),
+    fun i ↦ (AddSubgroup.mem_inv_pointwise_smul_iff₀ (ne_zero_of_mul_star_eq hN_ne hN) _ _).1 (hy.mem i),
     hγ.mem, (card_representatives_idealLattice hy hγ hδ hN_ne hN).2, h_average, h_inversion⟩
 
 /-- Evaluating the signed translation by `a` of the ordinary translate by `b` at
