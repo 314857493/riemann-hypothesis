@@ -1136,6 +1136,44 @@ lemma FrobeniusCycle.weight_sub_defectWeight_div_three (T : FrobeniusCycle N W R
   simp only [weight_eq_sum, nsmul_eq_mul, mul_sub, mul_div, Finset.sum_sub_distrib,
     ← Finset.sum_div]
 
+/-- If the weights `depth` rise by `1` along the root `(a, a')` in the letter `s`, then the weights
+`depth - T.defectWeight i a a' / 3` rise there by an amount in `[1 / 2, 1]`. -/
+private lemma FrobeniusCycle.sub_defectWeight_div_three_sub_mem_Icc (T : FrobeniusCycle N W R)
+    {a a' : Fin k} (i : ZMod N) {depth : Fin k × ZMod N → ℝ} (s : ZMod N)
+    (h_step : depth (T.rootVar a a' s) - depth (T.rootVar a' a s) = 1) :
+    depth (T.rootVar a a' s) - T.defectWeight i a a' (T.rootVar a a' s) / 3 -
+        (depth (T.rootVar a' a s) - T.defectWeight i a a' (T.rootVar a' a s) / 3) ∈
+      Set.Icc 2⁻¹ 1 := by
+  have h_rise : T.defectWeight i a a' (T.rootVar a a' s) -
+      T.defectWeight i a a' (T.rootVar a' a s) ∈ Set.Icc 0 (3 / 2) :=
+    T.defectWeight_sub_mem_Icc s
+  have h_diff : depth (T.rootVar a a' s) - T.defectWeight i a a' (T.rootVar a a' s) / 3 -
+      (depth (T.rootVar a' a s) - T.defectWeight i a a' (T.rootVar a' a s) / 3) =
+    1 - (T.defectWeight i a a' (T.rootVar a a' s) -
+      T.defectWeight i a a' (T.rootVar a' a s)) / 3 := by
+    linarith [h_step]
+  rw [h_diff]
+  exact ⟨by linarith [h_rise.2], by linarith [h_rise.1]⟩
+
+/-- Let `t ≤ v₀`. If every term `x ^ α` of `p` whose coefficient is not divisible by `w ^ (l + 1)`,
+with `l + ω · α < v₀`, satisfies `t ≤ l + ω · α`, then `p` lies at level `t` of the Gauss
+filtration of the `w`-adic filtration for the weights `ω`. -/
+private lemma mem_gaussFiltration_of_forall_not_dvd {ι : Type*} {w : R} {ω : ι → ℝ} {t v₀ : ℝ}
+    {p : MvPolynomial ι R} (ht : t ≤ v₀)
+    (h_low : ∀ (α : ι →₀ ℕ) (l : ℕ), (l : ℝ) + weight ω α < v₀ → ¬w ^ (l + 1) ∣ p.coeff α →
+      t ≤ l + weight ω α) :
+    p ∈ gaussFiltration (adicFiltration w) ω t := by
+  intro α
+  by_contra h_not
+  obtain ⟨l, hl⟩ : ∃ l : ℕ, ⌈t - weight ω α⌉₊ = l + 1 :=
+    exists_eq_succ_of_ne_zero fun h_zero ↦ h_not (by
+      simp only [adicFiltration, h_zero, pow_zero, isUnit_one, IsUnit.dvd, Set.ofPred_true,
+        AddSubgroup.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk, Set.mem_univ])
+  have h_lt : l < t - weight ω α := lt_ceil.1 (by lia)
+  linarith [h_low α l (by linarith) (by
+    simpa only [adicFiltration, hl, AddSubgroup.mem_mk, AddSubmonoid.mem_mk,
+      AddSubsemigroup.mem_mk, Set.mem_ofPred_eq] using h_not)]
+
 /-- A large defect forces a divisible coefficient. In each letter `s ∈ ℤ/N` let
 `Y_s = T.rootVar a a' s` be the variable `(a', s)` for even and `(a, s)` for odd `s`, and
 `X_s = T.rootVar a' a s` the other of the two. Let `depth` be weights of the variables that rise by
@@ -1156,34 +1194,17 @@ theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCy
   -- `defect_nonpos_of_extreme_term` its defect is at most `0`, so its order plus depth is below
   -- `v₀` as well, against the hypothesis.
   set ω : Fin k × ZMod N → ℝ := fun x ↦ depth x - T.defectWeight i a a' x / 3
-  have ω_step (s : ZMod N) : ω (T.rootVar a a' s) - ω (T.rootVar a' a s) ∈ Set.Icc 2⁻¹ 1 := by
-    have h_rise : T.defectWeight i a a' (T.rootVar a a' s) -
-        T.defectWeight i a a' (T.rootVar a' a s) ∈ Set.Icc 0 (3 / 2) :=
-      T.defectWeight_sub_mem_Icc s
-    have h_diff : ω (T.rootVar a a' s) - ω (T.rootVar a' a s) =
-        1 - (T.defectWeight i a a' (T.rootVar a a' s) -
-          T.defectWeight i a a' (T.rootVar a' a s)) / 3 := by
-      simp only [ω]
-      linarith [h_step s]
-    rw [h_diff]
-    exact ⟨by linarith [h_rise.2], by linarith [h_rise.1]⟩
+  have ω_step (s : ZMod N) : ω (T.rootVar a a' s) - ω (T.rootVar a' a s) ∈ Set.Icc 2⁻¹ 1 :=
+    T.sub_defectWeight_div_three_sub_mem_Icc i s (h_step s)
   -- `(α, l) ∈ low`: in some translate the term at `α` has order at most `l`, and `l + ω · α < v₀`.
   let low : Set ((Fin k × ZMod N →₀ ℕ) × ℕ) := {x | x.2 + weight ω x.1 < v₀ ∧
     ∃ g ∈ rootSL W a a', ¬T.sqrtPrime ^ (x.2 + 1) ∣ (T.polyAction g f).coeff x.1}
   -- A lower bound `t ≤ v₀` for `l + ω · α` on `low` is a level of all translates.
   have mem_of_forall {t : ℝ} (ht : t ≤ v₀) (h_low : ∀ x ∈ low, t ≤ x.2 + weight ω x.1)
       {g : GL (Fin k) W} (hg : g ∈ rootSL W a a') :
-      T.polyAction g f ∈ gaussFiltration (adicFiltration T.sqrtPrime) ω t := by
-    intro α
-    by_contra h_not
-    obtain ⟨l, hl⟩ : ∃ l : ℕ, ⌈t - weight ω α⌉₊ = l + 1 :=
-      exists_eq_succ_of_ne_zero fun h_zero ↦ h_not (by
-        simp only [adicFiltration, h_zero, pow_zero, isUnit_one, IsUnit.dvd, Set.ofPred_true,
-          AddSubgroup.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk, Set.mem_univ])
-    have h_lt : l < t - weight ω α := lt_ceil.1 (by lia)
-    linarith [h_low (α, l) ⟨by linarith, g, hg, by
-      simpa only [adicFiltration, hl, AddSubgroup.mem_mk, AddSubmonoid.mem_mk,
-        AddSubsemigroup.mem_mk, Set.mem_ofPred_eq] using h_not⟩]
+      T.polyAction g f ∈ gaussFiltration (adicFiltration T.sqrtPrime) ω t :=
+    mem_gaussFiltration_of_forall_not_dvd ht fun α l h_lt h_not ↦
+      h_low (α, l) ⟨h_lt, g, hg, h_not⟩
   suffices h_empty : ¬low.Nonempty by
     simpa only [map_one, AlgHom.one_apply] using
       mem_of_forall le_rfl (fun x hx ↦ absurd ⟨x, hx⟩ h_empty) (one_mem _)
