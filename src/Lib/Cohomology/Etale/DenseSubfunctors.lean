@@ -59,6 +59,8 @@ open CategoryTheory Limits Subfunctor IsCohomEquiv Comparison Types biprod Short
 
 variable {C : Type _} [Category C] {F} {Y E : C ⥤ Type 1} {U V : Subfunctor Y} {g : E ⟶ Y}
 
+/-- If each component map `g A` is injective, then the natural transformation `g` is a
+monomorphism. -/
 lemma mono_of_app_injective (h : ∀ A : C, Function.Injective (g A)) : Mono g := by
   simpa [g.mono_iff_mono_app, mono_iff_injective] using h
 
@@ -159,6 +161,8 @@ lemma of_preimage_le (h : IsCohomDense F U) (p : E ⟶ Y) {W : Subfunctor E}
     (hW : U.preimage p ≤ W) : IsCohomDense F W :=
   (h.preimage p).mono hW
 
+/-- The intersection `U ⊓ V` of two cohomologically dense subfunctors is
+cohomologically dense. -/
 lemma inf (h : IsCohomDense F U) (hV : IsCohomDense F V) : IsCohomDense F (U ⊓ V) := by
   -- in `U`, the preimage of `U ⊓ V` contains the preimage of `V`, which is dense
   exact h.trans (hV.of_preimage_le U.ι fun A x hx ↦ ⟨x.prop, hx⟩)
