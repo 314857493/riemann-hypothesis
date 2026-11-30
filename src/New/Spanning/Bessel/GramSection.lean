@@ -496,7 +496,7 @@ open IsHermitianInvolution
 theorem sectionMatrix_mul_frameCols {Z : 𝔰.FrameMatrix} :
     sectionMatrix Z Zᴴ * 𝔰.frameCols = sectionFrame Z Zᴴ := by
   simp [sectionMatrix, inclMatrix, Matrix.sub_mul, diagLast, Matrix.mul_assoc, Matrix.add_mul,
-    ← ext_iff, Matrix.one_apply, Matrix.mul_apply, sum_univ_castSucc, diagonal_apply, Fin.ne_of_gt,
+    ← ext_iff, Matrix.one_apply, Matrix.mul_apply, sum_univ_castSucc, diagonal_apply,
     forall_fin_succ']
 
 /-- The Gram matrix of the frame `F = (e₁, …, e_ϱ, z)` for the form `𝔰.J₁` is

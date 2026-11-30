@@ -703,8 +703,8 @@ lemma frequently_isSplit_notMem_places (O : DescentPair D.E r n) :
   classical
   -- Places of prime norm are split and infinite in number; finitely many lie in
   -- `O.places.conjClosure`.
-  exact frequently_prime_q.mp ((eventually_notMem_star_notMem 1 O.places.toFinset).mono
-    fun w h_off h_prime ↦ ⟨isSplit_of_q_prime h_prime, by grind⟩)
+  exact frequently_prime_q.mp (O.places.toFinite.conjClosure.eventually_cofinite_notMem.mono
+    fun w hw hq ↦ ⟨isSplit_of_q_prime hq, hw⟩)
 
 end AptTuples
 
