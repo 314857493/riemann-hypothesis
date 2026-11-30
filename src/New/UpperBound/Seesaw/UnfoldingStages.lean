@@ -489,15 +489,18 @@ lemma DoubleLiftData.zeroTerm_stackedStringMap_planes (D : DoubleLiftData X'' q 
     ← homHeisenbergOp_arrowProduct, formAdjoint_ratCoordMatrix_mul, GradeZeroPart.splitting]
 
 /-- Let `Y, Y', Y''` be gradings of the hermitian spaces `V, V', V''` over `E` with definite parts
-`X, X', X₀`, and let `D : DoubleLiftData X'' q Y Y' Y''` be data for two consecutive lifts. Suppose
-`z : ℂ` is nonzero and `θ (V'.hom (flipSum V V'')) (arrowProduct f f') =`
-`z * ((V.hom V').θ f * (V'.hom V'').θ f')` for all `f : 𝒮 (V.hom V')` and `f' : 𝒮 (V'.hom V'')`.
+`X, X', X₀`, let `X''` and `q` be finite index types for the target definite space and hyperbolic
+planes, and let `D : DoubleLiftData X'' q Y Y' Y''` be data for two consecutive lifts. Suppose
+`z : ℂ` is nonzero and
+`θ (V'.hom (flipSum V V'')) (arrowProduct f f') = z * ((V.hom V').θ f * (V'.hom V'').θ f')`
+for all `f : 𝒮 (V.hom V')` and `f' : 𝒮 (V'.hom V'')`.
 Then there is a constant `κ' : ℂ` such that for all automorphic characters `a`, `b : AutChar E`,
 data `f : 𝒮 (V.hom V')` and `f' : 𝒮 (V'.hom V'')`, points `x : G E (1 : X → ℤˣ)` and
-`k : G E (1 : X₀ → ℤˣ)`, and scalar `c : ℂ`, if
-`r ↦ c * Y.constTermAtStringMap Y' (rankTwist a) f (Y.inclX x) r *`
-`Y'.constTermAtStringMap Y'' (rankTwist b) f' r (Y''.inclX k)` is continuous on `Y'.besselGroup`
-and left-invariant under `Y'.ratBessel.subgroupOf Y'.besselGroup`, then its integral over
+`k : G E (1 : X₀ → ℤˣ)`, and scalar `c : ℂ`, if the function
+`fun r ↦ c * Y.constTermAtStringMap Y' (rankTwist a) f (Y.inclX x) r *
+  Y'.constTermAtStringMap Y'' (rankTwist b) f' r (Y''.inclX k)`
+is continuous on `Y'.besselGroup` and left-invariant under
+`Y'.ratBessel.subgroupOf Y'.besselGroup`, then its integral over
 `Y'.besselGroup` with respect to `Y'.besselMeasure` equals `κ'` times the integral over
 `g : G E (1 : X' → ℤˣ)` with respect to `(stdSpace E X').quotMeasure` of `c` times `z⁻¹` times
 `θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))` evaluated on
