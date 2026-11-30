@@ -4,6 +4,7 @@ public import TauCeti.Algebra.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Compactness.Paracompact
@@ -282,11 +283,8 @@ lemma exists_eval_eq (t : QZChar G →+ QZ) : ∃ g : G, ∀ χ : QZChar G, χ.v
 variable [TotallyDisconnectedSpace G]
 
 instance : NonarchimedeanGroup G where
-  -- The clopen neighbourhoods of `1` form a basis, and each of them contains an open subgroup.
-  is_nonarchimedean U hU := by
-    obtain ⟨W, ⟨h_clopen, h_one⟩, hWU⟩ := (nhds_basis_isClopen (1 : G)).mem_iff.1 hU
-    obtain ⟨V, hVW⟩ := IsTopologicalGroup.exist_openSubgroup_sub_clopen_nhds_of_one h_clopen h_one
-    exact ⟨V, hVW.trans hWU⟩
+  is_nonarchimedean :=
+    TauCeti.IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace.is_nonarchimedean
 
 /-! ### Duality for profinite groups -/
 
