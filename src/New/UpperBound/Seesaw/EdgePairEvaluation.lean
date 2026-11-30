@@ -516,17 +516,12 @@ lemma zeroTermLattice_eq_map_of_le (D : V.Splitting V₀ p) {g : Gf E n₀}
   le_antisymm (fun _ hw ↦ (mem_map_stdLattice_iff_selfDualAddChar g).2 fun x hx ↦
     (mem_zeroTermLattice_iff_selfDualAddChar D).1 hw x (h_le hx)) h_le
 
+omit [WeilData E] in
 /-- For `g` unitary and `Λ` the standard lattice, `g Λ ∩ Λ` has finite index in `g Λ`. -/
 lemma relIndex_map_stdLattice_ne_zero (g : Gf E n) :
     (stdLattice E n).relIndex
-      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) ≠ 0 := by
-  -- The index is the squared norm of the nonzero number `finMultiplier g`.
-  intro h_zero
-  have h_norm : ‖finMultiplier g‖ ^ 2 = (stdLattice E n).relIndex
-      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) := by
-    rw [norm_finMultiplier_sq, AddSubgroup.relIndex_comap]
-    rfl
-  simp [h_zero, finMultiplier_ne_zero] at h_norm
+      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) ≠ 0 :=
+  (isCompact_stdLattice.image (continuous_const_smul g)).relIndex_ne_zero_add isOpen_stdLattice
 
 /-- Let `D` be a splitting of `V` over `V₀`, with embedding `i = D.iFin` and isotropic frame
 `k = D.isotropicBasisFin`. Let `L' = zeroTermLattice D` be the lattice of the `w` with
