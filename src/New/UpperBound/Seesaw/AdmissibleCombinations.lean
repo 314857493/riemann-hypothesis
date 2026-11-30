@@ -317,6 +317,12 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
           rw [← (star z).mul_inv, Units.coe_star]
       _ = (star (z⁻¹ : Rˣ).val * star (z : R)) * ((star z)⁻¹ : Rˣ).val := (mul_assoc _ _ _).symm
       _ = ((star z)⁻¹ : Rˣ).val := by rw [h, one_mul]
+  -- The same unit cancellation controls the middle diagonal and the two mixed blocks.
+  have h_mid : star (u : R) * (((star π)⁻¹ : Rˣ).val * (π⁻¹ : Rˣ).val) *
+      -((π : R) * star (π : R)) * (u : R) = -1 := by
+    calc _ = -(star (u : R) * (u : R)) *
+          (((star π)⁻¹ : Rˣ).val * star (π : R)) * ((π⁻¹ : Rˣ).val * (π : R)) := by ring
+      _ = -1 := by rw [hu, hπ1, hπ2]; ring
   have h_X : Tᴴ * T + Zᴴ * G * Z = diagonal (1 ⊕ᵥ fun _ ↦ if Odd s then 0 else 1) := by
     by_cases hs : Odd s
     · simp only [hs, ↓reduceIte, diagonal, Units.coe_star_inv, eq_rev_iff_of_odd hs,
@@ -332,13 +338,11 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
             ⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩ :=
           ((eq_rev_iff_of_odd hs _).2 rfl).symm
         simp only [map_neg, hN, h_star_inv π]
-        calc (π⁻¹ : Rˣ).val * ((star π)⁻¹ : Rˣ).val +
-              star (u : R) * (((star π)⁻¹ : Rˣ).val * (π⁻¹ : Rˣ).val) * -((π : R) * star (π : R)) *
-                ((u : R) * ((π⁻¹ : Rˣ).val * ((star π)⁻¹ : Rˣ).val))
-            = (π⁻¹ : Rˣ).val * ((star π)⁻¹ : Rˣ).val - (star (u : R) * (u : R)) *
-                ((π⁻¹ : Rˣ).val * (π : R)) * (((star π)⁻¹ : Rˣ).val * star (π : R)) *
-                ((π⁻¹ : Rˣ).val * ((star π)⁻¹ : Rˣ).val) := by ring
-          _ = 0 := by rw [hu, hπ2, hπ1]; ring
+        calc
+          _ = ((π⁻¹ : Rˣ).val * ((star π)⁻¹ : Rˣ).val) *
+              (1 + star (u : R) * (((star π)⁻¹ : Rˣ).val * (π⁻¹ : Rˣ).val) *
+                -((π : R) * star (π : R)) * (u : R)) := by ring
+          _ = 0 := by rw [h_mid, add_neg_cancel, mul_zero]
     · simp only [hs, ↓reduceIte, conjTranspose_one, mul_one, ne_rev_of_not_odd hs, diagonal,
         ← ext_iff, Matrix.add_apply, Matrix.one_apply, Matrix.mul_apply, conjTranspose_apply,
         of_apply, Sum.forall, Sum.elim_inl, Pi.zero_apply, mul_zero, Finset.sum_const_zero,
@@ -355,16 +359,10 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
       let m : Fin s := ⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩
       have hm : m.rev = m := ((eq_rev_iff_of_odd hs m).2 rfl).symm
       dsimp only [m] at hm
-      have h_mid : star (u : R) * (((star π)⁻¹ : Rˣ).val * (π⁻¹ : Rˣ).val) *
-          -((π : R) * star (π : R)) * (u : R) = -1 := by
-        calc _ = -(star (u : R) * (u : R)) *
-              (((star π)⁻¹ : Rˣ).val * star (π : R)) * ((π⁻¹ : Rˣ).val * (π : R)) := by ring
-          _ = -1 := by rw [hu, hπ1, hπ2]; ring
       have h_mid' : star (u : R) * -((π : R) * star (π : R)) *
           ((u : R) * ((π⁻¹ : Rˣ).val * ((star π)⁻¹ : Rˣ).val)) = -1 := by
-        calc _ = -(star (u : R) * (u : R)) *
-              (((star π)⁻¹ : Rˣ).val * star (π : R)) * ((π⁻¹ : Rˣ).val * (π : R)) := by ring
-          _ = -1 := by rw [hu, hπ1, hπ2]; ring
+        rw [← h_mid]
+        ring
       refine ⟨fun j ↦ ?_, fun i ↦ ?_⟩
       · simp only [h_star_inv π]
         by_cases hj : j = m
