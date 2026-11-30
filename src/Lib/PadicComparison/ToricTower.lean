@@ -857,16 +857,16 @@ private def PadicTest.compatibleRootsIso (c : PadicTest)
         simp [hx, epsChar]
       change (ϕ' (x (ofAdd 1))).untilt = (baseOfHom ϕ').1 (r (ofAdd 1))
       simpa using untilt_map_eq_mul_of_forall ϕ' (r (ofAdd 1)) (x (ofAdd 1)) 1 h_x_one⟩
-  NatIso.ofComponents (fun D ↦ (Equiv.ofBijective (toFib D) <| by
-    -- Universality: a map `f` of tests and a system `u` of roots of `f v` come from one `ϕ`.
+  -- Universality: a map `f` of tests and a system `u` of roots of `f v` come from one `ϕ`.
+  have h_univ {D : PadicTest} (f : c ⟶ D) (u : Multiplicative ℚ≥0 →* D.ProdRing)
+      (hu : u (ofAdd 1) = f.1 (r (ofAdd 1))) :
+      ∃! ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing,
+        baseOfHom ϕ = f ∧ rootSystemOfHom hx ϕ = u := by
+    have h_sys_eq (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) :
+        rootSystemOfHom hx ϕ = u ↔ ∀ n, (ϕ (x n)).untilt = u n := MonoidHom.ext_iff
+    simpa only [h_sys_eq] using existsUnique_baseOfHom_eq_and_untilt_eq r hv x hx f u hu
+  have h_bij (D : PadicTest) : Bijective (toFib D) := by
     refine (bijective_iff_existsUnique _).2 fun ⟨⟨⟨u⟩, ⟨f⟩⟩, hu⟩ ↦ ?_
-    have h_univ (f : c ⟶ D) (u : Multiplicative ℚ≥0 →* D.ProdRing)
-        (hu : u (ofAdd 1) = f.1 (r (ofAdd 1))) :
-        ∃! ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing,
-          baseOfHom ϕ = f ∧ rootSystemOfHom hx ϕ = u := by
-      have h_sys_eq (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) :
-          rootSystemOfHom hx ϕ = u ↔ ∀ n, (ϕ (x n)).untilt = u n := MonoidHom.ext_iff
-      simpa only [h_sys_eq] using existsUnique_baseOfHom_eq_and_untilt_eq r hv x hx f u hu
     obtain ⟨ϕ, ⟨rfl, rfl⟩, h_unique⟩ := h_univ f u (congrArg ULift.down hu)
     refine ⟨⟨ofHom ϕ⟩, rfl, fun ψ hψ ↦ ?_⟩
     -- `toFib D ψ = toFib D ⟨ofHom ϕ⟩` compares the maps of tests and the root systems
@@ -875,7 +875,8 @@ private def PadicTest.compatibleRootsIso (c : PadicTest)
     have h_sys_eq : rootSystemOfHom hx ψ.down.hom = rootSystemOfHom hx ϕ :=
       congrArg (ULift.down ∘ Prod.fst) h_pair
     rw [← h_unique ψ.down.hom ⟨h_base_eq, h_sys_eq⟩]
-    rfl).toIso) fun f ↦ by
+    rfl
+  NatIso.ofComponents (fun D ↦ (Equiv.ofBijective (toFib D) (h_bij D)).toIso) fun f ↦ by
     -- The bijection is natural in the test `D`.
     ext ⟨⟨ϕ⟩⟩
     have h_sys_map : rootSystemOfHom hx ((tilt.map f).hom.comp ϕ) =
