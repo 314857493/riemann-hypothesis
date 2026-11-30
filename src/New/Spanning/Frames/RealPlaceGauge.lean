@@ -680,9 +680,9 @@ lemma setLIntegral_inv_pow_sphereDensity_le (s : ℕ) (R : ℝ) :
     _ = ENNReal.ofReal (4 * 3 ^ 144) * ENNReal.ofReal R := by
         rw [setLIntegral_const, Real.volume_Ioc, sub_zero]
 
-/-- The bound for the radial inverse-power integral, times the volume of the complementary ball,
-is at most `(L ^ 2) ^ (99 * n * (j + 1))` when the ball has `3 * n` complex dimensions. -/
-private lemma sphereDensity_mul_complementaryBall_bound {L : ℝ} (h4 : 4 ≤ L)
+/-- For `L ≥ 4`, `n ≥ 1`, and any natural number `j`,
+`4 · 3 ^ 144 · L (L · L ^ j) ^ 2 · (π (L · L ^ j) ^ 2) ^ (3 n) ≤ (L ^ 2) ^ (99 n (j + 1))`. -/
+private lemma sphereDensity_mul_complementaryBall_bound (h4 : 4 ≤ L)
     {n : ℕ} (hn : 1 ≤ n) (j : ℕ) :
     4 * 3 ^ 144 * (L * (L * L ^ j) ^ 2) * (π * (L * L ^ j) ^ 2) ^ (3 * n) ≤
       (L ^ 2) ^ (99 * n * (j + 1)) := by
