@@ -539,10 +539,12 @@ private lemma Selmer.exists_mem_traceIdeal_of_tied_rows {A n : Type*} [CommRing 
   simp only [mulVec, dotProduct, Matrix.map_apply, Function.comp_apply, map_sum,
     map_mul (mapRingHom G κ)]
 
-/-- Evaluation of the Ribet element at a block-diagonal point `x`: if `u x` is the block sum of `ψ`
-and the characters `η e`, `ρ₁` acts as `μ₀` on `η 0` and vanishes on the other summands, and `ρ₀`
-vanishes on `η 0`, then the trace `f` of `ρ (ρ₁ P(ρ₀))` evaluates at `x` to
-`μ₀ * det (B.map ψ) * ∏ e, det (B.map (η e))`. -/
+/-- Let `ρ : A[G] →ₐ[A] Matrix σ σ (Y → L)` restrict along `κ : O →+* A` to `u` at each point
+(`hρ`), let `B : Matrix N N O[G]`, and let `P : A[X]` have constant term `P.eval 0` equal to
+`det (comp (B.map ρ))` (`hP`). If `u x` is the block sum of `ψ` and the characters `η e`
+(`hu_block`), `ρ₁` acts as `μ₀` on `η 0` and vanishes on `ψ` and the other `η e` (`hψ₁`, `hη₁`),
+and `ρ₀` vanishes on `η 0` (`hη₀`), then `f : A`, whose image is the trace of `ρ (ρ₁ P(ρ₀))`
+(`hf`), takes at `x` the value `μ₀ * det (comp (B.map ψ)) * ∏ e, det (B.map (η e))`. -/
 private lemma Selmer.eval_ribet_element_of_blocks {A r : Type*} [CommRing A] [Algebra A (Y → L)]
     [Fintype r] [DecidableEq r] {t : ℕ} [NeZero t] (blockEquiv : r ⊕ Fin t ≃ σ)
     (u : Y → O[G] →ₐ[O] Matrix σ σ O) (κ : O →+* A) (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
