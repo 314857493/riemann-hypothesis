@@ -455,7 +455,8 @@ theorem Space.exists_fourier_coefficients {ε : n → ℤˣ} (V : Space E n ε) 
   obtain ⟨Γ, _, γ, hγ⟩ := exists_isRepresentativeSystem_star_smul (n := n) hδ hN_ne hN
   obtain ⟨c, h_average, h_inversion⟩ := V.fourier_inversion hy hγ hδ hN_ne hN hφ
   exact ⟨Y, Γ, inferInstance, inferInstance, y, γ, c,
-    fun i ↦ (AddSubgroup.mem_inv_pointwise_smul_iff₀ (ne_zero_of_mul_star_eq hN_ne hN) _ _).1 (hy.mem i),
+    fun i ↦ (AddSubgroup.mem_inv_pointwise_smul_iff₀ (ne_zero_of_mul_star_eq hN_ne hN) _ _).1
+      (hy.mem i),
     hγ.mem, (card_representatives_idealLattice hy hγ hδ hN_ne hN).2, h_average, h_inversion⟩
 
 /-- Evaluating the signed translation by `a` of the ordinary translate by `b` at
