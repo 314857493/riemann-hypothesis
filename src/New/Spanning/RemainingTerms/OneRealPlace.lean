@@ -868,11 +868,8 @@ lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis h
         dotProduct_zero]
   have h_self : (ω'ᴴ * 𝔰.J₁ * ω') (last i) (last i) = -(‖L (last i) (last i)‖ ^ 2 : ℝ) := by
     change star (ω'.col (last i)) ᵥ* 𝔰.J₁ ⬝ᵥ ω'.col (last i) = _
-    rw [h_last, star_mulVec, vecMul_vecMul, dotProduct_mulVec, vecMul_vecMul, frameCols_J₁_gram,
-      ← dotProduct_mulVec]
-    have ht : ‖t * x 𝔰.top‖ = ‖L (last i) (last i)‖ := by simp [t, hx_ne]
-    rw [← ht, Complex.ofReal_pow, ← Complex.conj_mul']
-    simp [dotProduct, mulVec_diagonal, Pi.single_apply]
+    rw [← dotProduct_mulVec, h_last, form_frameCols_mulVec]
+    simp [t, hx_ne]
   have h_expand : ωᴴ * 𝔰.J₁ * ω = (ω' - ω)ᴴ * 𝔰.J₁ * (ω' - ω) + ω'ᴴ * 𝔰.J₁ * ω' -
       (ω'ᴴ * 𝔰.J₁ * (ω' - ω) + (ω'ᴴ * 𝔰.J₁ * (ω' - ω))ᴴ) := by
     simp only [conjTranspose_mul, conjTranspose_sub, conjTranspose_conjTranspose, isHermitian.eq,
