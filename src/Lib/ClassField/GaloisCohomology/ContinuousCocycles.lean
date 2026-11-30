@@ -69,6 +69,8 @@ For a map `x : G → M` with `x(gk) = x(g) + a(g)x(k)`, the zero set of `x` is a
 a monoid homomorphism (`New.cocycleKer`).
 -/
 
+section
+
 variable {G : Type*} {R : Type*} {M : Type*} [Group G] [AddCommGroup M] {a : G → R} {x : G → M}
 
 /-- For x : G → M with the cocycle relation c : x(gk) = x(g) + a(g)x(k), where a : G → R is a
@@ -101,6 +103,8 @@ lemma sah (c : ∀ g k : G, x (g * k) = x g + a g • x k) (γ g : G)
     rw [← c g γ, ← c γ g, h_comm]
   rw [sub_smul, sub_smul, one_smul, one_smul, sub_eq_sub_iff_add_eq_add]
   simpa only [add_comm] using h_expand.symm
+
+end
 
 /-- If `a g` fixes the single value `x γ⁻¹` of a cocycle, then `x (γ * g * γ⁻¹) = a γ • x g`.
 The scalar maps only need to distribute over addition. -/
