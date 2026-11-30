@@ -399,14 +399,14 @@ variable (R : Rep H X) [IsVacuum H₁ μ₁ e₁] [IsVacuum H₂ μ₂ e₂]
 
 /-! ### Wiener's bound -/
 
-/-- For a bounded linear map `T : Model H →L[ℂ] X` on the model space of a vacuum `e` on `W` (with
-Haar measure `μ`), a Hausdorff topological group `W₁` (with Haar measure `μ₁`), a continuous
-homomorphism `κ : W₁ →ₜ+ W`, a model vector `u : Model H`, a function `g : W₁ → X` with
-`∫⁻ s, ‖g s‖ₑ ∂μ₁ = M`, a function `t : W → W₁` satisfying
-`‖T (heisenbergOp (z + κ s) u)‖ₑ = ‖g (t z + s)‖ₑ` for all `z : W` and `s : W₁`, a compact set
-`K ⊆ W₁`, a set `B ⊆ W₁` containing `-a + b` for all `a, b ∈ K`, and `r : ℕ` with
-`1 < r * ∫⁻ s in K, ‖u (-κ s)‖ₑ ∂μ₁`, if an additive group homomorphism `φ : I →+ W₁` satisfies
-`(φ ⁻¹' B).encard = N` for some `N : ℕ`, then for every `v₀ : Model H`,
+/-- For a Heisenberg group `H` on `W` (with Haar measure `μ`) with vacuum `e`, a complex Banach
+space `X`, a bounded linear map `T : Model H →L[ℂ] X` on its model space, a locally compact
+Hausdorff topological group `W₁` (with Haar measure `μ₁`), and a continuous homomorphism
+`κ : W₁ →ₜ+ W`, suppose `u : Model H`, `g : W₁ → X` with `∫⁻ s, ‖g s‖ₑ ∂μ₁ = M`, and
+`t : W → W₁` satisfy `‖T (heisenbergOp (z + κ s) u)‖ₑ = ‖g (t z + s)‖ₑ` for all `z : W` and
+`s : W₁`. Let `K ⊆ W₁` be compact, `B ⊆ W₁` contain `-a + b` for all `a, b ∈ K`, and `r : ℕ`
+satisfy `1 < r * ∫⁻ s in K, ‖u (-κ s)‖ₑ ∂μ₁`. If an additive group homomorphism `φ : I →+ W₁`
+satisfies `(φ ⁻¹' B).encard = N` for some `N : ℕ`, then for every `v₀ : Model H`,
 `∑' i : I, ‖T (heisenbergOp (κ (φ i)) v₀)‖ₑ ≤ N * (r * M) * ‖v₀‖ₑ`. -/
 private lemma IsVacuum.tsum_enorm_heisenbergOp_le [LocallyCompactSpace W] [LocallyCompactSpace W₁]
     [T2Space W₁] (T : Model H →L[ℂ] X) {u : Model H} (κ : W₁ →ₜ+ W) {g : W₁ → X} (t : W → W₁)
