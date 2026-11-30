@@ -708,7 +708,7 @@ private lemma exists_analyticAt_one_thetaDiff
     (hX_principal : ∀ γ : principalIdeles K, X γ = 1)
     (hX_split : ∀ (t : (mixedSpace K)ˣ) (x : (𝔸f K)ˣ), X (t, x) = X (t, 1) * ψ x)
     {c : (mixedSpace K)ˣ × (𝔸f K)ˣ} (hc_mod : ideleModule c = 1)
-    {r : ℝ} (hr : 0 < r) (hr_one : r < 1)
+    {r : ℝ} (hr : 0 < r) (hr_one : r < 1) (h_third : r / 3 ≤ r)
     (h_tent_int : ∀ ρ ≤ r, ∀ s : ℝ, Integrable (fun t : (mixedSpace K)ˣ ↦
       max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)) .haar)
     {d : (𝔸f K)ˣ} {T : Finset (FinPlace K)} {κ : ℂ}
@@ -724,7 +724,6 @@ private lemma exists_analyticAt_one_thetaDiff
         eulerProd (heckeCoeff ψ T) s := by
   let A (ρ s : ℝ) (t : (mixedSpace K)ˣ) : ℂ :=
     max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)
-  have h_third : r / 3 ≤ r := div_le_self hr.le (by norm_num)
   -- The theta sum of radius `r / 3` at an idele of module `l` is a number `i` depending only on
   -- `l`, up to an error of `C * l ^ δ` times the theta sum of radius `r`.
   let Θ (ρ : ℝ) (a : (mixedSpace K)ˣ × (𝔸f K)ˣ) : ℝ :=
@@ -807,7 +806,7 @@ lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ 
   -- The integral at the finite places is the Euler product outside `T` times `κ ≠ 0`.
   obtain ⟨d, T, κ, hκ, h_tate⟩ := h.exists_level_tate_integral
   obtain ⟨F, hF_an, hF_eq⟩ := exists_analyticAt_one_thetaDiff hX_principal hX_split hc_mod hr
-    hr_one (fun ρ hρ ↦ (h_tent ρ hρ).1) h_tate
+    hr_one h_third (fun ρ hρ ↦ (h_tent ρ hρ).1) h_tate
   have hA_an : AnalyticAt ℝ (fun s ↦ ∫ t, A (r / 3) s t ∂.haar) 1 := by
     obtain ⟨-, -, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun t ↦ ideleModule_pos (t, 1))
       (by fun_prop) (hA_int 0).hasFiniteIntegral (hA_int 2)
