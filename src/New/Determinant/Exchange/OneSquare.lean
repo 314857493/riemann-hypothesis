@@ -749,9 +749,10 @@ private lemma two_dvd_of_rank_difference {a b c t : ℕ}
     (h_card : a = b + c) (h_rank : b = c + 2 * t) : 2 ∣ a :=
   ⟨c + t, by omega⟩
 
-/-- For a fixed index `i` of a square, integrating the pointwise exchange identity against
-`f₁` on `U₁` and `conjForm z` on `U₂` identifies the matched sum of `rowLift` with `κ / c` times
-the matched sum of `columnLift`. -/
+/-- Fix a square (`h_square`) and an index `i`, matched `Ψ`, `Ψ'` (`h_part`), and constants `κ` and
+`c ≠ 0` such that the integral of `upIntegrand` is `κ` times the pairing with `columnLift` (`hκ`)
+and the theta integral is `c` times the paired theta integral (`h_theta`). Then the matched sum of
+`rowLift` is `κ / c` times the matched sum of `columnLift`. -/
 private lemma sum_rowLift_eq_div_smul_sum_columnLift
     (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂)
     {I : Type*} {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
