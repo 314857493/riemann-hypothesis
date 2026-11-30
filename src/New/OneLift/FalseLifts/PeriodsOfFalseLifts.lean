@@ -184,7 +184,6 @@ lemma descentsVanish_hyperbolicSum {l₀ : NumberField.InfinitePlace E → r →
   have h_bottom : DescentsVanish O.W (stdSpace E n) O.charW O.places.conjClosureᶜ (y ζ₀) :=
     descentsVanish_of_hyperplaneSumsAnnihilate _ h_ramified h_hyperplane
       (lift_polyVector_blockDatum_eq_zero h_fits h_theta)
-  have h_disj : O.places.IsConjDisjoint := by grind [O.apart.star_ne]
   have h_sph : y ζ₀ ∈ sphericalAt (finRightRep E 1) w := star_algFormCoeff_mem_sphericalAt hw_off ζ₀
   have h_norm : ‖conj (O.liftHeckeRoot w)‖ = (√w.q ^ card r * w.q ^ (card n - card r - 1))⁻¹ := by
     simp [liftHeckeRoot, frobValue]
@@ -192,7 +191,7 @@ lemma descentsVanish_hyperbolicSum {l₀ : NumberField.InfinitePlace E → r →
     heckePolyOp_star_algFormCoeff_eq_zero h_hecke ζ₀
   have h_top : DescentsVanish (hyperbolicSum N O.W) (stdSpace E n) (O.charW * upsilonU1 ^ card N)
       O.places.conjClosureᶜ (y ζ₀) :=
-    descentsVanish_add_planes h_disj h_bottom (removePlanes N O.W) (hy ζ₀) hw hw_off
+    descentsVanish_add_planes isConjDisjoint_places h_bottom (removePlanes N O.W) (hy ζ₀) hw hw_off
       (HasWeight.charUnramifiedAt rfl rfl) h_sph h_norm hy_hecke h_rank
   -- For real `x` the translate of `y ζ₀` by `x` is the coefficient at `x ζ₀`, and these vectors
   -- span.

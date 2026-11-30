@@ -1100,8 +1100,8 @@ def BlockDescentVanishes (y : O.FormV) : Prop :=
 
 omit [WeilData E] [DecidableEq n] in
 /-- No place of the descent pair `O` is the conjugate of itself or of another place of `O`. -/
-lemma isConjDisjoint_places : O.places.IsConjDisjoint := by
-  grind [O.apart.star_ne]
+lemma isConjDisjoint_places : O.places.IsConjDisjoint :=
+  O.toLevelPlaces.isConjDisjoint_places
 
 /-- Let `O` be a descent pair with spaces `W` and `V`, and `O.FormV` the forms on `V` of weight
 `(O.columnCount, O.detExp)` and of the level of `O`. For a linear functional `u` on the values of
