@@ -364,6 +364,58 @@ structure KummerChart.IsChartFor (Γ : Type) [Group Γ] [𝒥 : OverGp Γ p] (k 
   their maximal ideal. -/
   exists_isFrob : ∃ φ ∈ 𝒥.toGp.range, IsFrob (intQpBar p) (p ^ k.f.val) φ
 
+/-- Let `p` be a prime (`ThePrime p`), let `G` be a group equipped with an open-image homomorphism
+`𝒥.toGp : G →* Gp p` (`OverGp G p`), and let `K = localFieldOf G` be the subfield of `ℚ̄_p` fixed
+by `𝒥.toGp.range`, equipped with `L : IsLocalGalois 𝒥.toGp.range K (intQpBar p)`. Suppose the
+residue field of `valRingBelow K (intQpBar p)` has cardinality `p ^ f` (`f : ℕ+`), `π` is an
+irreducible element of `valRingBelow K (intQpBar p)` with
+`(p : valRingBelow K (intQpBar p)) ∣ π ^ e` for some `e : ℕ`, every element of `𝒥.toGp.range` fixes
+`WittFq f` (`FixesLambda f`), `κ : valRingBelow K (intQpBar p) →+* valRingCp p` is a ring
+homomorphism agreeing with the inclusion `PadicAlgCl p → ℂ_[p]`, and
+`ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf` satisfies `theta (ev X) = κ π`. Then for every
+`x : valRingBelow K (intQpBar p)`, there exists `n : (WittFq f)⟦X⟧` with `theta (ev n) = κ x`. -/
+private lemma exists_theta_ev_eq_valRingBelow {G : Type} [Group G] [𝒥 : OverGp G p]
+    (L : IsLocalGalois 𝒥.toGp.range (localFieldOf G) (intQpBar p)) {e : ℕ} {f : ℕ+}
+    (h_card : Nat.card (IsLocalRing.ResidueField (valRingBelow (localFieldOf G) (intQpBar p))) =
+      p ^ f.val)
+    {π : valRingBelow (localFieldOf G) (intQpBar p)} (hπ : Irreducible π)
+    (h_dvd : (p : valRingBelow (localFieldOf G) (intQpBar p)) ∣ π ^ e)
+    (h_fix : ∀ g : 𝒥.toGp.range, FixesLambda f (g : Gp p))
+    {κ : valRingBelow (localFieldOf G) (intQpBar p) →+* valRingCp p}
+    (hκ : ∀ x : valRingBelow (localFieldOf G) (intQpBar p),
+      (κ x : ℂ_[p]) = algebraMap (PadicAlgCl p) ℂ_[p] (x : PadicAlgCl p))
+    {ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf} (h_evX : theta (ev X) = κ π)
+    (x : valRingBelow (localFieldOf G) (intQpBar p)) :
+    ∃ n : (WittFq f)⟦X⟧, theta (ev n) = κ x := by
+  have h_dvr := L.isDiscreteValuationRing
+  -- `O_C` is `π`-adically separated, since `p ∣ π ^ e`
+  have h_sep : IsHausdorff (span {κ π}) OC := by
+    refine ⟨fun y h ↦ eq_of_forall_pow_dvd_sub ↑p fun m ↦ ?_⟩
+    grw [← map_natCast κ, h_dvd, map_pow, ← pow_mul,
+      (TauCeti.sModEq_span_singleton_pow_iff ..).mp (h _)]
+  -- `θ` maps `Λ` into the integers of `K` (by `τ`), and every integer of `K` is a Teichmüller
+  -- constant modulo `π` (`using!` below: the fact bounds `‖·‖`, the goal `‖·‖₊`)
+  let τ : WittFq f →+* valRingBelow (localFieldOf G) (intQpBar p) :=
+    (wittToQpBar.toRingHom.codRestrict (localFieldOf G) fun _ _ ↦
+      smul_algebraMap_wittFq_eq_iff.mp (h_fix ..))
+      |>.codRestrict _ fun a ↦ by simpa [← coe_wittToQpBar] using! (theta (algebraMap _ _ a)).prop
+  have h_approx (z : valRingBelow (localFieldOf G) (intQpBar p)) :
+      ∃ (n : (WittFq f)⟦X⟧) (y : valRingBelow (localFieldOf G) (intQpBar p)),
+        κ z = theta (ev n) + κ π • κ y := by
+    have h_fin := L.finite_residue
+    have h_root : residue _ z ≠ 0 → residue _ z ^ (p ^ f.val - 1) = 1 := fun hz ↦ by
+      simp [hz, ← h_card, FiniteField.pow_card_sub_one_eq_one]
+    obtain ⟨a, ha⟩ := exists_flatFq_teichmuller_eq ((residue _).comp τ) (residue _ z) h_root
+    obtain ⟨y, hy⟩ : π ∣ z - τ (teichmuller p a) := by
+      rw [← mem_span_singleton, ← hπ.maximalIdeal_eq]
+      exact Ideal.Quotient.eq.mp ha.symm
+    use C (teichmuller p a), y
+    simpa [eq_add_of_sub_eq' hy, C_eq_algebraMap] using
+      Subtype.ext ((hκ (τ (teichmuller p a))).trans coe_wittToQpBar)
+  -- so all of them are values of `θ ∘ ev`, by successive approximation
+  exact mem_range_of_approx (π := (X : (WittFq f)⟦X⟧)) (π' := κ π)
+    (theta.comp ev.toRingHom).toAddMonoidHom (by simp [h_evX]) κ h_approx x
+
 /-- The Kummer chart of the field fixed by j(Γ), where `Γ` carries a homomorphism j to G_p with open
 image. There is a Kummer chart for Γ over Λ = W(F_{p^f}), with coordinate z (a Teichmüller lift in
 A_inf) and E = z^e A + p with A a unit, that fits that field (`KummerChart.IsChartFor`): j(Γ) fixes
@@ -407,35 +459,9 @@ lemma exists_kummerChart (Γ : Type) [Group Γ] [𝒥 : OverGp Γ p] :
   -- `ev : Λ⟦X⟧ → A_inf` has `θ (ev X) = π`; each unit series `A` with `θ (ev A) = v` gives a chart
   obtain ⟨ev, h_evX, h_chart⟩ :=
     exists_chart_of_pow_mul_eq_neg f (v.map κ) (by simpa using congrArg κ hv)
-  -- `O_C` is `π`-adically separated, since `p ∣ π ^ e`
-  have h_sep : IsHausdorff (span {κ π}) OC := by
-    refine ⟨fun x h ↦ eq_of_forall_pow_dvd_sub ↑p fun n ↦ ?_⟩
-    grw [← map_natCast κ, neg_dvd.mp (Associated.dvd' ⟨v, hv⟩), map_pow, ← pow_mul,
-      (TauCeti.sModEq_span_singleton_pow_iff ..).mp (h _)]
-  -- `θ` maps `Λ` into the integers of `K` (by `τ`), and every integer of `K` is a Teichmüller
-  -- constant modulo `π` (`using!` below: the fact bounds `‖·‖`, the goal `‖·‖₊`)
-  let τ : WittFq f →+* valRingBelow (localFieldOf Γ) (intQpBar p) :=
-    (wittToQpBar.toRingHom.codRestrict (localFieldOf Γ) fun _ _ ↦
-      smul_algebraMap_wittFq_eq_iff.mp (h_fix ..))
-      |>.codRestrict _ fun a ↦ by simpa [← coe_wittToQpBar] using! (theta (algebraMap _ _ a)).prop
-  have h_approx (x : valRingBelow (localFieldOf Γ) (intQpBar p)) :
-      ∃ (n : (WittFq f)⟦X⟧) (y : valRingBelow (localFieldOf Γ) (intQpBar p)),
-        κ x = theta (ev n) + κ π • κ y := by
-    have h_fin := L.finite_residue
-    have h_root : residue _ x ≠ 0 → residue _ x ^ (p ^ f.val - 1) = 1 := fun hx ↦ by
-      simp [hx, ← h_card, FiniteField.pow_card_sub_one_eq_one]
-    obtain ⟨a, ha⟩ := exists_flatFq_teichmuller_eq ((residue _).comp τ) (residue _ x) h_root
-    obtain ⟨y, hy⟩ : π ∣ x - τ (teichmuller p a) := by
-      rw [← mem_span_singleton, ← hπ.maximalIdeal_eq]
-      exact Ideal.Quotient.eq.mp ha.symm
-    use C (teichmuller p a), y
-    simpa [eq_add_of_sub_eq' hy, C_eq_algebraMap] using Subtype.ext coe_wittToQpBar
-  -- so all of them are values of `θ ∘ ev`, by successive approximation
-  have h_lift (x : valRingBelow (localFieldOf Γ) (intQpBar p)) :
-      ∃ n : (WittFq f)⟦X⟧, theta (ev n) = κ x :=
-    mem_range_of_approx (π := (X : (WittFq f)⟦X⟧)) (π' := κ π)
-      (theta.comp ev.toRingHom).toAddMonoidHom (by simp [h_evX]) κ h_approx x
-  choose V hV using h_lift
+  -- Every integer of `K` lifts along `θ ∘ ev` (`exists_theta_ev_eq_valRingBelow`).
+  choose V hV using exists_theta_ev_eq_valRingBelow L h_card hπ
+    (neg_dvd.mp (Associated.dvd' ⟨v, hv⟩)) h_fix (fun _ ↦ rfl) h_evX
   -- the lift `V v - V 1 + 1` of `v` is a unit, and it is `1` if `v = 1`
   have hA : IsUnit (V v - V 1 + 1) := by
     refine (IsUnit.mul_iff.mp (isUnit_of_mem_nonunits_one_sub_self (_ * V ↑v⁻¹) fun h ↦ ?_)).left
