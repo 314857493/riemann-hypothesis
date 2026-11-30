@@ -337,7 +337,8 @@ private lemma New.mul_norm_fourier_le_of_contDiff {K : Set V} (hK : IsCompact K)
   let F : 𝓢(V, ℂ) := HasCompactSupport.toSchwartzMap
     (f := fun x ↦ c x * (q x / a).exp)
     (.intro hK fun x hx ↦ by simp [h_zero x hx]) (by fun_prop)
-  -- With `F = c · exp (q / a)` one has `a • (I • F + ∂_{v} F) = c' · exp (q / a)`.
+  -- With `F = c · exp (q / a)` one has
+  -- `a • (I • F + ∂_{v} F) = (a * (I * c + ∂_{v} c) + c * ∂_{v} q) · exp (q / a)`.
   have h_parts (x : V) :
       (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
         (a • (I • F + ∂_{v} F)) x := by
