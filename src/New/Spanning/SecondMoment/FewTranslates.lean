@@ -124,43 +124,6 @@ lemma hilbertSchmidtNorm_le_of_norm_le {A : S →ₗ[ℂ] T} {B : S →ₗ[ℂ] 
 /-- The orthogonal projection onto a subspace, as the linear map under `starProjection`. -/
 noncomputable def orthoProj (U : Submodule ℂ S) : S →ₗ[ℂ] S := U.starProjection
 
-/-- The orthogonal projection onto a subspace is self-adjoint. -/
-lemma adjoint_orthoProj (U : Submodule ℂ S) : (orthoProj U).adjoint = orthoProj U :=
-  U.starProjection_isSymmetric.adjoint_eq
-
-/-- The orthogonal projection onto a subspace is idempotent. -/
-lemma orthoProj_comp_self (U : Submodule ℂ S) : orthoProj U ∘ₗ orthoProj U = orthoProj U :=
-  LinearMap.ext fun x ↦ Submodule.starProjection_eq_self_iff.2 (U.starProjection_apply_mem x)
-
-/-- The squared Hilbert–Schmidt norm of the orthogonal projection onto `U` is `dim U`. -/
-lemma hilbertSchmidtNorm_orthoProj_sq (U : Submodule ℂ S) :
-    hilbertSchmidtNorm (orthoProj U) ^ 2 = finrank ℂ U := by
-  have h_proj : IsProj U (orthoProj U) :=
-    ⟨U.starProjection_apply_mem, fun _ ↦ Submodule.starProjection_eq_self_iff.2⟩
-  apply ofReal_injective
-  rw [hilbertSchmidtNorm_sq_eq_trace, adjoint_orthoProj, orthoProj_comp_self, h_proj.trace,
-    ofReal_natCast]
-
-/-- Composing a linear map `A` with the orthogonal projection onto a subspace `U` does not
-increase its Hilbert–Schmidt norm. -/
-lemma hilbertSchmidtNorm_comp_orthoProj_le (A : S →ₗ[ℂ] T) (U : Submodule ℂ S) :
-    hilbertSchmidtNorm (A ∘ₗ orthoProj U) ≤ hilbertSchmidtNorm A := by
-  rw [← hilbertSchmidtNorm_adjoint (A ∘ₗ orthoProj U), ← hilbertSchmidtNorm_adjoint A, adjoint_comp,
-    adjoint_orthoProj]
-  exact hilbertSchmidtNorm_le_of_norm_le fun x ↦ U.norm_starProjection_apply_le (A.adjoint x)
-
-/-- The squared Hilbert–Schmidt norm of `pr_W A` is the real part of the inner product of
-`pr_W` with `A A*`, where `hilbertSchmidtVector` carries the Hilbert–Schmidt inner product of
-maps. -/
-lemma hilbertSchmidtNorm_orthoProj_comp_sq (W : Submodule ℂ T) (A : S →ₗ[ℂ] T) :
-    hilbertSchmidtNorm (orthoProj W ∘ₗ A) ^ 2 = re ⟪hilbertSchmidtVector (orthoProj W),
-      hilbertSchmidtVector (A ∘ₗ A.adjoint)⟫_ℂ := by
-  set p : T →ₗ[ℂ] T := orthoProj W
-  have h_adjoint : (p ∘ₗ A).adjoint ∘ₗ (p ∘ₗ A) = A.adjoint ∘ₗ p ∘ₗ A := by
-    rw [adjoint_comp, adjoint_orthoProj, comp_assoc, ← comp_assoc A p, orthoProj_comp_self]
-  rw [inner_hilbertSchmidtVector, adjoint_orthoProj, ← comp_assoc, trace_comp_comm', ← h_adjoint,
-    ← hilbertSchmidtNorm_sq_eq_trace, ofReal_re]
-
 /-- `A` is almost an isometry from below in mean square, with the error `ε`: on every subspace `U`
 its squared Hilbert–Schmidt norm `‖A pr_U‖²` is at least `dim U - ε dim S`. -/
 def IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
