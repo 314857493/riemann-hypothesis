@@ -510,9 +510,11 @@ lemma lineShift_mul_lineShift_symm (hD : D.kAdelic = A.iAdelic * B.kAdelic)
   have h_prod (P Q : Matrix n n (𝔸 E)) : (1 + P) * (1 + Q) = 1 + (P + Q + P * Q) := by
     simp only [Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one]
     abel
-  have hXY := lineShiftTerm_mul_symm (A := A) (B := B) a b
-  have hYX := lineShiftTerm_mul_symm (A := A.symm) (B := B) b a
-  simp only [symm_symm, symm_iAdelic, symm_iCoord] at hYX
+  have hXY : X * Y = -(A.iAdelic * B.kAdelic * (aᴴ * b) * (B.lCoord * A.iCoord)) :=
+    lineShiftTerm_mul_symm (A := A) (B := B) a b
+  have hYX : Y * X = -(A.iAdelic * B.kAdelic * (bᴴ * a) * (B.lCoord * A.iCoord)) := by
+    simpa only [symm_symm, symm_iAdelic, symm_iCoord] using
+      lineShiftTerm_mul_symm (A := A.symm) (B := B) b a
   have hZX : Z * X = 0 := radicalTerm_mul_lineShiftTerm hD _ a
   have hZY : Z * Y = 0 := radicalTerm_mul_lineShiftTerm (A := A.symm) hD _ b
   have hZ : Z = A.iAdelic * B.kAdelic * (bᴴ * a) * (B.lCoord * A.iCoord) -
@@ -739,11 +741,10 @@ lemma radicalCentre_comp_fromBlocks (hD : D.kAdelic = A.iAdelic * B.kAdelic)
   refine G.ext_adeleMatrix ?_
   have hDl : D.lCoord = B.lCoord * A.iCoord := lCoord_eq_lCoord_mul_iCoord hD
   set U : Matrix n n (𝔸 E) := D.kAdelic * (N - Nᴴ) * D.lCoord
-  set V : Matrix n n (𝔸 E) :=
-    A.kAdelic * (b - cᴴ) * (B.lCoord * A.iCoord) - A.iAdelic * B.kAdelic * (b - cᴴ)ᴴ * A.lCoord
+  set V : Matrix n n (𝔸 E) := A.symm.lineShiftTerm B (b - cᴴ)
   set Z : Matrix n n (𝔸 E) := A.kAdelic * (z - zᴴ) * A.lCoord
   have hVZ : V * Z = 0 := by
-    dsimp only [V, Z]
+    dsimp only [V, Z, lineShiftTerm, symm_lAdelic, symm_iAdelic, symm_kCoord, symm_iCoord]
     rw [Matrix.sub_mul]
     simp only [Matrix.mul_assoc, A.iCoord_mul_kAdelic_mul, A.lCoord_mul_kAdelic_mul,
       Matrix.mul_zero, sub_self]
@@ -756,14 +757,13 @@ lemma radicalCentre_comp_fromBlocks (hD : D.kAdelic = A.iAdelic * B.kAdelic)
     simp only [Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hVZ, hUV, hUZ,
       add_zero]
   rw [G.adeleMatrix_mul, G.adeleMatrix_mul, adeleMatrix_radicalCenter, adeleMatrix_radicalCenter,
-    adeleMatrix_radicalCenter, adeleMatrix_lineShift, symm_lAdelic, symm_iAdelic, symm_kCoord,
-    symm_iCoord]
+    adeleMatrix_radicalCenter, adeleMatrix_lineShift]
   change 1 + (A.comp B).kAdelic * (fromBlocks z b c N - (fromBlocks z b c N)ᴴ) *
       (A.comp B).lCoord = (1 + U) * ((1 + V) * (1 + Z))
   rw [h_rhs, comp_kAdelic, comp_lCoord, fromBlocks_conjTranspose,
     sub_eq_add_neg (fromBlocks z b c N), fromBlocks_neg, fromBlocks_add,
     fromCols_mul_fromBlocks, fromCols_mul_fromRows]
-  dsimp only [U, V, Z]
+  dsimp only [U, V, Z, lineShiftTerm, symm_lAdelic, symm_iAdelic, symm_kCoord, symm_iCoord]
   rw [hD, hDl]
   simp only [Matrix.add_mul, Matrix.mul_add, Matrix.sub_mul, Matrix.mul_sub, conjTranspose_sub,
     conjTranspose_conjTranspose, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
@@ -797,11 +797,11 @@ lemma borderedCentreCoeff_eq_quotMean (hD : D.kAdelic = A.iAdelic * B.kAdelic) {
   let φ₁ : Matrix Unit Unit (𝔸 E) × Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) →+
       Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) :=
     .mk' (fun (z, M) ↦ fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ M.toBlocks₂₂)
-      fun _ _ ↦ by rw [fromBlocks_add]; rfl
+      fun _ _ ↦ (fromBlocks_add _ _ _ _ _ _ _ _).symm
   let φ₂ : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) × Matrix p p (𝔸 E) →+
       Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) :=
     .mk' (fun (M, N) ↦ fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N)
-      fun _ _ ↦ by rw [fromBlocks_add]; rfl
+      fun _ _ ↦ (fromBlocks_add _ _ _ _ _ _ _ _).symm
   let π : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) →+ Matrix Unit p (𝔸 E) :=
     .mk' (fun M ↦ M.toBlocks₁₂ - M.toBlocks₂₁ᴴ)
       fun _ _ ↦ by ext1; simp [toBlocks₁₂, toBlocks₂₁, add_sub_add_comm]
@@ -811,15 +811,11 @@ lemma borderedCentreCoeff_eq_quotMean (hD : D.kAdelic = A.iAdelic * B.kAdelic) {
   have hφ₁_rat : ∀ z ∈ ratMatrices E Unit Unit, ∀ M ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p),
       φ₁ (z, M) ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p) := by
     rintro _ ⟨z, rfl⟩ _ ⟨M, rfl⟩
-    refine ⟨fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ M.toBlocks₂₂, ?_⟩
-    refine Matrix.ext fun i j ↦ ?_
-    rcases i with i | i <;> rcases j with j | j <;> rfl
+    exact ⟨fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ M.toBlocks₂₂, fromBlocks_map _ _ _ _ _⟩
   have hφ₂_rat : ∀ M ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p), ∀ N ∈ ratMatrices E p p,
       φ₂ (M, N) ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p) := by
     rintro _ ⟨M, rfl⟩ _ ⟨N, rfl⟩
-    refine ⟨fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N, ?_⟩
-    refine Matrix.ext fun i j ↦ ?_
-    rcases i with i | i <;> rcases j with j | j <;> rfl
+    exact ⟨fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N, fromBlocks_map _ _ _ _ _⟩
   have h_inner (z : Matrix Unit Unit (𝔸 E)) :
       (quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦ Φ (φ₁ (z, M))) =
         A.partialMean B D T f (A.radicalCenter z * g) := by
