@@ -699,6 +699,7 @@ lemma eichlerVectors_eq_of_coe_eq (hu : u.val.val = eichlerMatrix ω μ) : eichl
     Matrix.sub_mul, inclMatrix_gram_mul_eq_self, inclMatrix_gram_mul_eq_zero,
     inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero]
 
+/-- The Eichler scalars of `u` evaluate to `μ` when `u = eichlerMatrix ω μ`. -/
 lemma eichlerScalars_eq_of_coe_eq (hu : u.val.val = eichlerMatrix ω μ) : eichlerScalars u = μ := by
   simp [eichlerScalars, hu, eichlerMatrix, Matrix.mul_assoc, Matrix.mul_add, Matrix.mul_sub,
     Matrix.add_mul, Matrix.sub_mul, inclMatrix_gram_mul_eq_self, inclMatrix_gram_mul_eq_zero,
@@ -706,6 +707,7 @@ lemma eichlerScalars_eq_of_coe_eq (hu : u.val.val = eichlerMatrix ω μ) : eichl
 
 end
 
+/-- The Eichler vectors of `unipotentOf q` evaluate to the conjugate transpose `q.1ᴴ`. -/
 lemma eichlerVectors_unipotentOf (q : 𝔰.UnipotentParams) : eichlerVectors (unipotentOf q) = q.1ᴴ :=
   eichlerVectors_eq_of_coe_eq (coe_unipotentOf_eq_eichlerMatrix q)
 
@@ -732,6 +734,7 @@ def homogeneousBall (ρ : ℝ) : Set (𝔰.middleGram (1 : ℂ)).besselU0 :=
   {u : besselU0 (T := 𝔰.middleGram (1 : ℂ)) |
     ‖eichlerVectors (u : 𝔰.G₁)‖ ≤ ρ ∧ ‖eichlerScalars (u : 𝔰.G₁)‖ ≤ ρ ^ 2}
 
+/-- The homogeneous ball of radius `ρ` is closed in the topology. -/
 lemma isClosed_homogeneousBall (ρ : ℝ) : IsClosed (homogeneousBall (𝔰 := 𝔰) ρ) := by
   apply IsClosed.and <;> exact isClosed_le (by fun_prop) continuous_const
 
