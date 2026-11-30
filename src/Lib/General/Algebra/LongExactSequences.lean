@@ -150,12 +150,15 @@ def BijectiveUpTo (r : ℕ) : Prop :=
 
 variable {f}
 
+/-- A sequence bijective up to `r` is injective at degree `n` when `2 * n < r`. -/
 lemma BijectiveUpTo.injective (h : BijectiveUpTo f r) (hn : 2 * n < r) : Function.Injective (f n) :=
   (h n).1 hn
 
+/-- A sequence bijective up to `r` is surjective at degree `n` when `2 * n + 1 < r`. -/
 lemma BijectiveUpTo.surjective (h : BijectiveUpTo f r) (hn : 2 * n + 1 < r) : Surjective (f n) :=
   (h n).2 hn
 
+/-- Global bijectivity is equivalent to bijectivity up to all stages `r`. -/
 lemma allBijective_iff_forall_bijectiveUpTo : AllBijective f ↔ ∀ r : ℕ, BijectiveUpTo f r :=
   -- for the converse, the first 2n + 2 conditions contain both conditions on f n
   ⟨fun h r n ↦ ⟨fun _ ↦ (h n).injective, fun _ ↦ (h n).surjective⟩,
