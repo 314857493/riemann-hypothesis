@@ -118,11 +118,9 @@ class IsFillingData [P : IntegralPlace (LocProd T)]
 lemma eventually_mem_integralOff (a : 𝔸f E) :
     ∀ᶠ T : Finset (FinPlace E) in Filter.atTop, a ∈ integralOff T := by
   -- It suffices that `T` contain the finitely many places where `a` is not integral.
-  have h_fin : {w : FinPlace E | a w ∉ LocInt w}.Finite := a.property
-  filter_upwards [eventually_ge_atTop h_fin.toFinset] with T hT
-  have h_int (w : FinPlace E) (hw : w ∉ T) : a w ∈ LocInt w :=
-    by_contra fun h_not ↦ hw (hT (h_fin.mem_toFinset.2 h_not))
-  simpa [integralOff] using h_int
+  obtain ⟨S, hS⟩ := IsDedekindDomain.FiniteAdeleRing.exists_finset_mem_sIntegralAdeles a
+  exact (eventually_ge_atTop S).mono fun _ hT ↦
+    IsDedekindDomain.FiniteAdeleRing.sIntegralAdeles_mono (𝓞 E) E (Finset.coe_subset.mpr hT) hS
 
 /-- For a finite set `T₀` of nonzero elements of `E` there is a finite set `T` of places, stable
 under conjugation, off which the elements of `T₀` are units and the following are integral: the

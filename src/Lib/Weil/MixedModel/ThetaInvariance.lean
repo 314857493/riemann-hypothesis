@@ -579,11 +579,10 @@ lemma exists_theta_boxProd_ne_zero :
     ∃ (f : 𝒮 V) (y : 𝒮 V'), (V.sum V').θ (boxProd signs_comp_refl f y) ≠ 0 := by
   -- Otherwise the theta function of the vacuum `vacElem ⊠ vacElem` would vanish at every point.
   by_contra! h_zero
-  have h_vac : (V.sum V').vacElem = 0 := by
-    ext x
-    rw [← theta_rho, ← boxProd_vacElem (V₁ := V) (V₂ := V') signs_comp_refl, rho_boxProd, h_zero,
-      zero_apply]
-  simpa [h_vac] using (V.sum V').dataInner_vacElem_vacElem
+  apply (V.sum V').vacElem_ne_zero
+  ext x
+  rw [← theta_rho, ← boxProd_vacElem (V₁ := V) (V₂ := V') signs_comp_refl, rho_boxProd, h_zero,
+    zero_apply]
 
 /-- The theta functional is invariant under rational points: θ(ω(γ)f) = θ(f) for every γ in the
 rational unitary group of V and every f in 𝒮(V), where ω is the Weil representation.

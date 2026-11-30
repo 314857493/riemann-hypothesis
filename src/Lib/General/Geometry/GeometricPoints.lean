@@ -26,7 +26,7 @@ separating over a stalk of the base and on a product of flat schemes.
 
 ## Main definitions and results
 
-* `New.exists_section_mem`, `New.exists_point_mem`: a nonempty locally closed set in a scheme
+* `New.exists_point_mem`: a nonempty locally closed set in a scheme
   locally of finite type over `k` contains a `k`-point.
 * `New.IsDenseFamily.of_fibres`: if the complex points `η i` are dense in `S` and `A ⟶ S` is open
   and locally of finite type, a family containing every complex point of `A` over the `η i` is
@@ -65,26 +65,18 @@ open CategoryTheory AlgebraicGeometry MonoidalCategory Scheme Over Limits.pullba
 
 namespace New
 
-/-- A nonempty locally closed subset of a scheme `X` locally of finite type over an algebraically
-closed field `k` contains the image of a `k`-point, that is, of a section `x : Spec k ⟶ X` of the
-structure morphism `s`. -/
-lemma exists_section_mem {k : Type*} {X : Scheme} [Field k] [IsAlgClosed k]
-    (s : X ⟶ Spec (.of k)) [LocallyOfFiniteType s] {S : Set X} (hS : IsLocallyClosed S)
-    (hS_ne : S.Nonempty) :
-    ∃ x : Spec (.of k) ⟶ X, x ≫ s = 𝟙 (Spec (.of k)) ∧ x (default : Spec (.of k)) ∈ S := by
-  -- Over an algebraically closed field, a nonempty locally closed subset contains a `k`-point.
-  simpa [Subsingleton.elim (default : Spec (.of k)) (IsLocalRing.closedPoint k)] using
-    hS.exists_rationalPoint_mem s hS_ne
-
 /-- Let `X` be a scheme over `Spec k`, locally of finite type, with `k` an algebraically closed
 field. A nonempty locally closed subset `S` of `X` contains the image of a `k`-point, that is, of a
 morphism over `Spec k` from the unit object `𝟙_` (`Spec k` over itself) to `X`. This is
-`New.exists_section_mem` in the category of schemes over `Spec k`. -/
+`IsLocallyClosed.exists_rationalPoint_mem` in the category of schemes over `Spec k`. Here
+`default` is the unique point of `Spec k`. -/
 lemma exists_point_mem {k : Type*} [Field k] [IsAlgClosed k] (X : Over (Spec (.of k)))
     [LocallyOfFiniteType X.hom] {S : Set X.left} (hS : IsLocallyClosed S) (hS_ne : S.Nonempty) :
     ∃ x : 𝟙_ (Over (Spec (.of k))) ⟶ X, x.left (default : Spec (.of k)) ∈ S := by
-  obtain ⟨x, hx_section, hx_mem⟩ := exists_section_mem X.hom hS hS_ne
-  exact ⟨homMk x hx_section, hx_mem⟩
+  obtain ⟨x, hx_section, hx_mem⟩ := hS.exists_rationalPoint_mem X.hom hS_ne
+  have hx_default : x (default : Spec (.of k)) ∈ S := by
+    rwa [Subsingleton.elim (default : Spec (.of k)) (IsLocalRing.closedPoint k)]
+  exact ⟨homMk x hx_section, hx_default⟩
 
 /-- Let `f : A ⟶ S` be open and locally of finite type, and let `η i` be a dense family of
 complex points of `S`. If every complex point of `A` over some `η i` is one of the points `ξ z`,

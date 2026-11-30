@@ -94,10 +94,6 @@ lemma _root_.Membership.mem.map_mem_agreeWithOneOn (f : R →+* R')
     GeneralLinearGroup.map f γ.val ∈ agreeWithOneOn r R' hr := by
   aesop (add simp [Subgroup.mem_subgroupOf, Matrix.one_apply])
 
-variable (S) in
-/-- The level integer `S.N` is invertible in the field `E` since `N` is prime and nonzero. -/
-lemma isUnit_natCast_N : IsUnit (S.N : E) := (Nat.cast_ne_zero.2 S.N_prime.ne_zero).isUnit
-
 /-- The rational Gram matrix `S.ratMiddle E` of the middle space is hermitian and invertible. -/
 instance : Floors.IsHermitianUnit (S.ratMiddle E) where
   conjTranspose_eq := by aesop (add simp fromBlocks_conjTranspose)
@@ -811,7 +807,7 @@ lemma eq_and_mem_classUnipotent_of_besselS [hS : S.IsAdmissible] {c d : S.Classe
     c = d ∧ γ ∈ S.classUnipotent c := by
   obtain ⟨u, hu, η, rfl⟩ : ∃ u ∈ besselU, ∃ η : U (1 : Matrix 𝔰.κ 𝔰.κ E),
       γ = u * toBesselH 𝔰 (S.N : E) η :=
-    exists_besselU_mul_toBesselH hγ_bes S.isUnit_natCast_N
+    exists_besselU_mul_toBesselH hγ_bes
   -- `h_c⁻¹ γ h_d` splits into a part in `besselU` and a part in `besselH`. The second part lies in
   -- `K(M)` too, and relates the representatives of `c` and `d` modulo `S.sourceLevel`.
   have h_split : S.translateByClassReps c d (u * toBesselH 𝔰 (S.N : E) η) =

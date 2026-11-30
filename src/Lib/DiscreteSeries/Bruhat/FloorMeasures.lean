@@ -834,8 +834,8 @@ lemma HyperbolicBasis.isDisintegration_floorVolume [H : IsHermitianUnit T.splitG
       (F.floorBasis b)ᴴ * T.splitGram * F.floorBasis b * ((F.floorBasis b)ᴴ * T.splitGram) *
         F.floorBasis b = 1 := by
     rw [Matrix.mul_assoc _ _ (F.floorBasis b), gram]
-    simp [fromBlocks_multiply, fromCols_mul_fromRows, fromCols_mul_fromBlocks,
-      fromBlocks_mul_fromRows, ← ext_iff, Matrix.one_apply]
+    rw [fromBlocks_multiply]
+    simp [hyperbolicGram_mul, ← one_fin_two]
   rw [hμ, ← F.map_floorBasis_volume b]
   exact (isDisintegration_quadricMeasure (by simp [conjTranspose_hyperbolicGram])).map gram left_inv
 

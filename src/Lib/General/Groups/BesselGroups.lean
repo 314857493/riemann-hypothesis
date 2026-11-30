@@ -165,6 +165,15 @@ lemma Floors.conjTranspose_hyperbolicGram [StarRing R] {μ σ : Type*} [Decidabl
     conjTranspose_fromCols_eq_fromRows_conjTranspose,
     conjTranspose_fromRows_eq_fromCols_conjTranspose]
 
+/-- The two hyperbolic blocks swap the outer coordinates twice. Their product is block diagonal
+with middle block `T * U` and identity on each outer block. -/
+lemma Floors.hyperbolicGram_mul {μ σ : Type*} [Fintype μ] [Fintype σ] [DecidableEq σ]
+    (T U : Matrix μ μ R) :
+    Floors.hyperbolicGram σ T * Floors.hyperbolicGram σ U =
+      fromBlocks 1 0 0 (fromBlocks (T * U) 0 0 (1 : Matrix σ σ R)) := by
+  ext (i | i | i) (j | j | j) <;>
+    simp [Floors.hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
 /-- The indices of the frame (e₁, …, e_ϱ, z) among the basis indices. -/
 def Shape.besselFrame : Fin (𝔰.ϱ + 1) → 𝔰.BesselIndex := snoc Sum.inl 𝔰.z
 

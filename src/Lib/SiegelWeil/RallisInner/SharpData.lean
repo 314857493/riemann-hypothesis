@@ -829,7 +829,7 @@ lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
   -- The determinant is `x / x̄` for the idele `x` of `det g` at `w`, where `χ` is unramified.
   have h_idele : detFin 1 (ofSplitPlace hw g) = divStar (locFullIdele w g.det) := by
     simp [G.detFin_of_mem_supportedOn (by simp [hw]) (ofSplitPlace_mem_supportedOn hw g),
-      ← coe_singleton, detOn_eq_prod]
+      detOn_singleton]
   have h_det : ((ν * upsilonU1 ^ k).val (detFin 1 (ofSplitPlace hw g)) : ℂ) = χ.atUniformizer w ^
     z := by
     have h_unram : CharUnramifiedAt χ.finPart w :=
@@ -932,7 +932,7 @@ lemma vacuumSum_pair {k : ℕ} (hν : ν.HasWeight l ψ) (hψ : ψ w = 1) (hψ_s
         (1 - placeSign u / u.q ^ k) / (1 - (ν.baseChange.atUniformizer u)⁻¹ / u.q ^ k) := by
   obtain ⟨ι, r, h_rep, h_sum⟩ := exists_hasSum_vacuumCoeff_at_place hν hψ hψ_star hk
   have hψ_pair : ∀ u ∈ ({w, star w} : Set (FinPlace E)).conjClosure, ψ u = 1 := by
-    grind [star_star, star_inj]
+    simp [Set.conjClosure_pair_star, hψ, hψ_star]
   have h_unram : IsUnramifiedOn (ν * upsilonU1 ^ k) Unit {w, star w} :=
     (hν.mul_upsilonU1_pow k).isUnramifiedOn hψ_pair
   -- A point is integral at `w̄` if and only if it is integral at `w`.

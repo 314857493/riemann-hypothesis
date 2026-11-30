@@ -297,6 +297,11 @@ lemma detOn_eq_prod (T : Finset (FinPlace E)) :
     simp [locFullIdele, snd_prod, ← evalAt_apply]
     simp_all [T.prod_eq_ite v, eq_comm]
 
+/-- At a single finite place, the cut determinant is the idele supported there. -/
+lemma detOn_singleton (w : FinPlace E) :
+    detOn ({w} : Set (FinPlace E)) g.val = locFullIdele w (g.atPlace w).det := by
+  simpa using detOn_eq_prod g ({w} : Finset (FinPlace E))
+
 end
 
 section

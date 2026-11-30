@@ -474,6 +474,10 @@ abbrev placeAt : P.ChosenIndex ⊕ P.TwistIndex → FinPlace E := P.chosenPlace 
 /-- The set of the chosen places and the places of the twist of `P`. -/
 abbrev places : Set (FinPlace E) := Set.range P.placeAt
 
+/-- The level places are disjoint from their complex conjugates. -/
+lemma isConjDisjoint_places : P.places.IsConjDisjoint := Set.disjoint_left.2
+  fun {_} ⟨i, hi⟩ ⟨j, hj⟩ ↦ P.apart.star_ne i j ((congrArg star hi).trans hj.symm)
+
 end
 
 section Defs
