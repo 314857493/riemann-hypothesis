@@ -339,6 +339,43 @@ lemma New.DiscreteSeries.exists_isStarProjection_mul_eq_zero_iff {n m : Type} [F
   -- The columns of `p * v` are the images under `p` of the columns of `v`.
   exact forall_congr' fun j ↦ h_vec (v.col j)
 
+/-- Given a hermitian involution `J`, an orthogonal projection `p` whose range is `J`-isotropic
+(`p * (J * p) = 0`), and `c > 0`, the matrix `y = 1 + c • (p - (1 + c)⁻¹ • (J * p * J))` preserves
+`J` and lies within operator-norm distance `c` of `1`. -/
+private lemma New.DiscreteSeries.isUnitary_and_dist_one_le_of_isotropic_projection {n : Type}
+    [Fintype n] [DecidableEq n] {J p : Matrix n n ℂ} [hJ : IsHermitianInvolution J]
+    (hp : IsStarProjection p) (hp_herm : pᴴ = p) (hJ_herm : Jᴴ = J)
+    (hJ_cancel : ∀ v : Matrix n n ℂ, J * (J * v) = v)
+    (h_isotropic : p * (J * p) = 0) {c : ℝ} (hc : 0 < c) :
+    let y : Matrix n n ℂ := 1 + c • (p - (1 + c)⁻¹ • (J * p * J))
+    yᴴ * J * y = J ∧ dist y 1 ≤ c := by
+  intro y
+  let q : Matrix n n ℂ := J * p * J
+  have h_isotropic_mul (z : Matrix n n ℂ) : p * (J * (p * z)) = 0 := by
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc p J p, h_isotropic, zero_mul]
+  -- `y` preserves `J`: expand, using `p * p = p`, `J * J = 1` and `p * J * p = 0`.
+  have h_expand : yᴴ * J * y =
+      J + (c - c * (1 + c)⁻¹ - c * (c * (1 + c)⁻¹)) • (p * J + J * p) := by
+    simp [y, hJ_herm, hp_herm, mul_assoc, mul_add, add_mul, mul_sub, sub_mul, hJ_cancel,
+      h_isotropic, h_isotropic_mul, hJ.mul_self, hp.isIdempotentElem.eq,
+      hp.isIdempotentElem.mul_self_mul, star]
+    module
+  have hy : yᴴ * J * y = J := by
+    simp [h_expand, show c - c * (1 + c)⁻¹ - c * (c * (1 + c)⁻¹) = 0 by field]
+  refine ⟨hy, ?_⟩
+  -- `p` and `q` are orthogonal projections with `p * q = 0`, so `‖p - s • q‖ ≤ 1` for `|s| ≤ 1`.
+  have hq : IsStarProjection q := by
+    simp [q, isStarProjection_iff', star, hJ_herm, mul_assoc, hJ_cancel, hp_herm,
+      hp.isIdempotentElem.mul_self_mul]
+  have h_norm : ‖p - (1 + c)⁻¹ • q‖ ≤ 1 := by
+    have h_ortho : IsStarOrtho p ((1 + c)⁻¹ • q) := by
+      refine (hp.isSelfAdjoint.isStarOrtho_iff_mul_eq_zero ?_).mpr ?_
+      · exact (IsSelfAdjoint.all (1 + c)⁻¹).smul hq.isSelfAdjoint
+      · simp [q, mul_assoc, h_isotropic_mul]
+    grw [h_ortho.norm_sub, norm_smul, hq.norm_le, hp.norm_le]
+    simp [abs_of_pos, inv_le_one₀, add_pos, hc, hc.le]
+  simpa [y, q, norm_smul, hc, abs_of_pos] using h_norm
+
 /-- Dilations near `1`. Let `J` be a hermitian involution, let the columns of `A` be isotropic for
 `J`, and let `c > 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
 within distance `c` of `1` for the operator norm, and `x * y * x⁻¹` is a dilation along `A` by the
@@ -378,32 +415,12 @@ theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n
     have hpw_adjoint : (p * (Xᴴ * J * w))ᴴ * z = 0 := by simp [hX_adjoint, J.mul_assoc, h_kill w hw]
     simpa [hJ_herm, hp_herm, Matrix.mul_assoc] using hpw_adjoint
   -- As `A` is isotropic, so is the range of `p`.
-  have h_isotropic_mul (z : Matrix n n ℂ) : p * (J * (p * z)) = 0 := by
-    simpa [h_ker, B, Matrix.mul_assoc, hJ_cancel] using h_kill_adjoint A hA z
-  have h_isotropic : p * (J * p) = 0 := by simpa using h_isotropic_mul 1
-  -- `y` preserves `J`: expand, using `p * p = p`, `J * J = 1` and `p * J * p = 0`.
+  have h_isotropic : p * (J * p) = 0 := by
+    simpa [h_ker, B, Matrix.mul_assoc, hJ_cancel] using h_kill_adjoint A hA 1
   let y : Matrix n n ℂ := 1 + c • (p - (1 + c)⁻¹ • q)
-  have h_expand : yᴴ * J * y =
-      J + (c - c * (1 + c)⁻¹ - c * (c * (1 + c)⁻¹)) • (p * J + J * p) := by
-    simp [y, q, hJ_herm, hp_herm, mul_assoc, mul_add, add_mul, mul_sub, sub_mul, hJ_cancel,
-      h_isotropic, h_isotropic_mul, hJ.mul_self, hp.isIdempotentElem.eq,
-      hp.isIdempotentElem.mul_self_mul, star]
-    module
-  have hy : yᴴ * J * y = J := by
-    simp [h_expand, show c - c * (1 + c)⁻¹ - c * (c * (1 + c)⁻¹) = 0 by field]
-  refine ⟨of hJ.isUnit y hy, ?_, ?_, fun v w hv hw ↦ ?_⟩
-  · -- `p` and `q` are orthogonal projections with `p * q = 0`, so `‖p - s • q‖ ≤ 1` for `|s| ≤ 1`.
-    have hq : IsStarProjection q := by
-      simp [q, isStarProjection_iff', star, hJ_herm, mul_assoc, hJ_cancel, hp_herm,
-        hp.isIdempotentElem.mul_self_mul]
-    have h_norm : ‖p - (1 + c)⁻¹ • q‖ ≤ 1 := by
-      have h_ortho : IsStarOrtho p ((1 + c)⁻¹ • q) := by
-        refine (hp.isSelfAdjoint.isStarOrtho_iff_mul_eq_zero ?_).mpr ?_
-        · exact (IsSelfAdjoint.all (1 + c)⁻¹).smul hq.isSelfAdjoint
-        · simp [q, mul_assoc, h_isotropic_mul]
-      grw [h_ortho.norm_sub, norm_smul, hq.norm_le, hp.norm_le]
-      simp [abs_of_pos, inv_le_one₀, add_pos, hc, hc.le]
-    simpa [y, norm_smul, hc, abs_of_pos] using h_norm
+  obtain ⟨hy, h_dist⟩ := isUnitary_and_dist_one_le_of_isotropic_projection hp hp_herm hJ_herm
+    hJ_cancel h_isotropic hc
+  refine ⟨of hJ.isUnit y hy, h_dist, ?_, fun v w hv hw ↦ ?_⟩
   · -- On `x⁻¹ * A` the projection `p` is the identity and `q` vanishes.
     simp [y, q, X, Matrix.mul_assoc, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_add, h_fix,
       h_kill A hA, add_smul]

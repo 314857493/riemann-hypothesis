@@ -129,6 +129,38 @@ private lemma principalMinor_single_twoPowDiagConj_neg (u : GL n ℂ) (f : n →
     star_def, of_apply, mul_ite, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, mul_right_comm,
     ofReal_sum, ofReal_mul, ofReal_pow, ← conj_mul', ofReal_inv, ofReal_zpow, ofReal_ofNat]
 
+/-- Let `f k + |m| ≤ f c` whenever `l c < l k`, let `f c ≤ f k` whenever `l k < t`, where
+`l c < t`, and let `h ≤ |l i - l j|` with `l j ≤ l i`. For each `k`, exactly one of the three
+conditions `t ≤ l k`, `l i - h < t ≤ l i` with `k = j`, and the rest of `l k < t` holds, and
+the factor it selects is `2 ^ (f k ⊓ f c)`, so the product of the quotients is `1`. -/
+private lemma prod_ite_mul_ite_mul_ite_div_eq_one {h : ℕ} {l : n → ℤ} {i j c : n} {m t : ℤ}
+    (hf : ∀ k : n, l c < l k → f k + |m| ≤ f c) (hct : l c < t)
+    (hmin : ∀ k : n, l k < t → f c ≤ f k) (h_gap : h ≤ |l i - l j|) (hij : l j ≤ l i) :
+    ∏ k : n, (if t ≤ l k then (2 : ℝ) ^ f k else 1) *
+        (if t ∈ Ioc (l i - h) (l i) ∧ k = j then 2 ^ f c else 1) *
+        (if l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) then 2 ^ f c else 1) /
+          2 ^ (f ⊓ fun _ : n ↦ f c) k = 1 := by
+  have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
+  refine prod_eq_one fun k _ ↦ ?_
+  have h2 : (2 : ℝ) ≠ 0 := two_ne_zero
+  by_cases htl : t ≤ l k
+  · have hqk : ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) := fun ⟨ht, hk⟩ ↦
+      ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 ht).1).not_ge (hk ▸ htl)
+    have hle : f k ≤ f c :=
+      le_of_add_le_of_nonneg_left (hf k (hct.trans_le htl)) (abs_nonneg m)
+    rw [ite_eq_left htl, ite_eq_right hqk, ite_eq_right (fun hp ↦ hp.1.not_ge htl),
+      mul_one, mul_one, Pi.inf_apply, inf_of_le_left hle,
+      div_self (zpow_ne_zero _ h2)]
+  · have hlt : l k < t := not_le.1 htl
+    have hfc : f c ≤ f k := hmin k hlt
+    by_cases hqk : t ∈ Ioc (l i - h) (l i) ∧ k = j
+    · rw [ite_eq_right htl, ite_eq_left hqk, ite_eq_right (fun hp ↦ hp.2 hqk),
+        one_mul, mul_one, Pi.inf_apply, inf_of_le_right hfc,
+        div_self (zpow_ne_zero _ h2)]
+    · rw [ite_eq_right htl, ite_eq_right hqk, ite_eq_left ⟨hlt, hqk⟩,
+        one_mul, one_mul, Pi.inf_apply, inf_of_le_right hfc,
+        div_self (zpow_ne_zero _ h2)]
+
 /-- Let `u` be unitary, let `f k + |m| ≤ f c` whenever `l c < l k`, let `f c ≤ f k` whenever
 `l k < t`, where `l c < t`, and let `h ≤ |l i - l j|` with `l j ≤ l i`. Then the minor of
 `diag(2^f)` on `{k | t ≤ l k}`, the factor `2 ^ f c` at `j` when `l i - h < t ≤ l i`, and the
@@ -144,7 +176,6 @@ private lemma norm_principalMinor_mul_div_det_eq_one {h : ℕ} {l : n → ℤ}
         ‖principalMinor (twoPowDiagConj u fun _ ↦ f c)
           (fun k ↦ l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j))‖ /
       ‖(twoPowDiagConj 1 (f ⊓ fun _ : n ↦ f c)).det‖ = 1 := by
-  have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
   calc _ = ∏ k : n, (if t ≤ l k then (2 : ℝ) ^ f k else 1) *
         (if t ∈ Ioc (l i - h) (l i) ∧ k = j then 2 ^ f c else 1) *
         (if l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) then 2 ^ f c else 1) /
@@ -157,25 +188,7 @@ private lemma norm_principalMinor_mul_div_det_eq_one {h : ℕ} {l : n → ℤ}
           Algebra.smul_mul_assoc, inv_mul_of_invertible, ← diagonal_smul, Pi.smul_apply,
           smul_eq_mul, mul_zero, Pi.inf_apply, div_eq_inv_mul, ← prod_inv_distrib,
           ← mul_assoc]
-    _ = 1 := prod_eq_one fun k _ ↦ by
-        have h2 : (2 : ℝ) ≠ 0 := two_ne_zero
-        by_cases htl : t ≤ l k
-        · have hqk : ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) := fun ⟨ht, hk⟩ ↦
-            ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 ht).1).not_ge (hk ▸ htl)
-          have hle : f k ≤ f c :=
-            le_of_add_le_of_nonneg_left (hf k (hct.trans_le htl)) (abs_nonneg m)
-          rw [ite_eq_left htl, ite_eq_right hqk, ite_eq_right (fun hp ↦ hp.1.not_ge htl),
-            mul_one, mul_one, Pi.inf_apply, inf_of_le_left hle,
-            div_self (zpow_ne_zero _ h2)]
-        · have hlt : l k < t := not_le.1 htl
-          have hfc : f c ≤ f k := hmin k hlt
-          by_cases hqk : t ∈ Ioc (l i - h) (l i) ∧ k = j
-          · rw [ite_eq_right htl, ite_eq_left hqk, ite_eq_right (fun hp ↦ hp.2 hqk),
-              one_mul, mul_one, Pi.inf_apply, inf_of_le_right hfc,
-              div_self (zpow_ne_zero _ h2)]
-          · rw [ite_eq_right htl, ite_eq_right hqk, ite_eq_left ⟨hlt, hqk⟩,
-              one_mul, one_mul, Pi.inf_apply, inf_of_le_right hfc,
-              div_self (zpow_ne_zero _ h2)]
+    _ = 1 := prod_ite_mul_ite_mul_ite_div_eq_one f hf hct hmin h_gap hij
 
 /-- Let `u` be unitary, let `f a + |m| ≤ f c` whenever `l c < l a`, let `h ≤ |l i - l j|` and
 `l j ≤ l i`, and let `t` exceed some value of `l`. The minor of `u* diag(2^f) u` on `{k | t ≤ l k}`
