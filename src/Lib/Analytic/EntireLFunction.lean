@@ -6,6 +6,7 @@ import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 public import Mathlib.Analysis.Meromorphic.Basic
+public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
@@ -158,7 +159,6 @@ lemma isPolar_of_tendsto {C : ℝ} {r Φ : ℂ → ℂ} (hE : Measurable E)
 /-- If the summands indexed by the characters modulo `q` have norm at most `C`, then subtracting
 `1` from their sum and dividing by `q.totient` gives norm at most `C + 1`. -/
 lemma norm_sum_dirichletCharacter_sub_one_div_totient_le {q : ℕ} [NeZero q]
-    [Fintype (DirichletCharacter ℂ q)]
     {f : DirichletCharacter ℂ q → ℂ} {C : ℝ} (hf : ∀ χ, ‖f χ‖ ≤ C) :
     ‖((∑ χ, f χ) - 1) / (q.totient : ℂ)‖ ≤ C + 1 := by
   have h_card : Fintype.card (DirichletCharacter ℂ q) = q.totient := by
