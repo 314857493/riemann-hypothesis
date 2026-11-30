@@ -698,59 +698,36 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
     _ = H.map _ e d (m • HodgeH.map τ symbolClass) :=
       (congrArg _ (map_comp ..)).trans (map_push ..).symm
 
-/-- The local terms of the diagonal class. If `X` has an atlas of dimension `d`, some `δ` in
-`Hdg^d(X × X)` works for every field `E` of characteristic `0` over `k`, every separated `W` over
-`E` with field points in charts of dimension `d`, every `t : E` and all `u c : W ⟶ X` with reduced
-coincidences `s` and `n w = det((t du − dc)(du − dc)⁻¹)` at `w ∈ s`. (a) Some class relative to
-`offPoints s` (points avoiding `s`) is `n w • [dg/g]` near each `w`, where the functions `g` cut out
-`w`. (b) `δ.baseChange`, the class `δ` over `k` read on `E`-algebras through `restrictAlg k E`,
-pulls back to `∑ n w • pointClass d w` along `scaledGraph t u c`, the map `w ↦ (u (s_t w), c w)` on
-square-zero extensions, where `s_t(a, m) = (a, t m)`. -/
-lemma exists_diagonal_local_terms (hX : HasAtlas d X) :
-    ∃ δ : HodgeH (freeAb.obj (X ⊗ X)) d,
-      ∀ {E : Type} [Field E] [CharZero E] [Algebra k E] {W : CommAlg E ⥤ Type 1}
-        [IsSeparatedFunctor W] [IsChartCovered d W] (u c : W ⟶ restrictAlg k E ⋙ X)
-        (s : Finset (W.obj (of E E))) (t : E) (n : W.obj (of E E) → E),
-        IsCoincidenceSet u c s → (∀ w ∈ s, HasJacobianRatio u c d t (n w) w) →
-          -- (a)
-          (∃ ξ : HodgeH (relFreeAb (offPoints s)) d, IsPointSum s n ξ) ∧
-          -- (b)
-          H.map hodgeCoeff (freeAb.map (scaledGraph t u c)) d δ.baseChange =
-            ∑ w ∈ s, n w • pointClass d w := by
-  -- Take the class `δ` of the diagonal with supports (`exists_diagonal_class`) and forget the
-  -- supports. Its pull-back along `scaledGraph t u c` has supports in `s`, so it is enough to find
-  -- its multiplicity at each `w ∈ s` (`IsPointSum.map_eq_sum_pointClass`). Near `w` the differences
-  -- `f` of the coordinates of `u` and `c` cut out `w`, and the transformation law
-  -- `symbolClass_transformation` gives the multiplicity `n w`.
-  obtain ⟨δ, hδ⟩ := exists_diagonal_class hX
-  refine ⟨.map (relFreeAb.π _) δ, ?_⟩
-  intro E hE_field hE_char hE_alg W hW_sep hW_cov u c s t n hs hJ
+/-- Pulling back a diagonal class with supports along `scaledGraph t u c` yields a point sum
+(`IsPointSum`) with multiplicities `n w` at the coincidences `w ∈ s`. Let `δ` be a degree-`d`
+Hodge class on `X × X` relative to `offDiagonal X`, and over a field `E` extending `k` let `W` be
+a separated functor covered by charts of dimension `d`, `u c : W ⟶ restrictAlg k E ⋙ X` maps with
+coincidence set `s` (`IsCoincidenceSet`), `t : E`, and `n : W(E) → E` giving the Jacobian ratio
+(`HasJacobianRatio`) at each `w ∈ s`. Assume `scaledGraph t u c` sends `offPoints s` into
+`offDiagonal X`, and for every `w ∈ s` there exist a chart `A` of `X` and an open `O` of `X × X`
+containing `(c w, c w)` on which `δ` is the diagonal symbol (`IsDiagonalSymbolOn`). Then the
+pull-back of `δ.baseChange` along `scaledGraph t u c` satisfies `IsPointSum s n`. -/
+private lemma isPointSum_map_scaledGraph {E : Type} [Field E] [Algebra k E]
+    {W : CommAlg E ⥤ Type 1} [IsSeparatedFunctor W] [IsChartCovered d W]
+    {u c : W ⟶ restrictAlg k E ⋙ X} {s : Finset (W.obj (of E E))} {t : E}
+    {n : W.obj (of E E) → E} {δ : HodgeH (relFreeAb (offDiagonal X)) d}
+    (hs : IsCoincidenceSet u c s) (hJ : ∀ w ∈ s, HasJacobianRatio u c d t (n w) w)
+    (off_le : (offPoints (s : Set (W.obj (of E E)))).whisker sqZeroExt ≤
+      (((offDiagonal X).whisker (restrictAlg k E)).whisker sqZeroExt).preimage (scaledGraph t u c))
+    (hδ : ∀ w ∈ s, ∃ (A : EtaleChart d X) (O : Subfunctor (X ⊗ X)),
+      IsOpenSubfunctor O ∧
+      (c.app (of E E) w, c.app (of E E) w) ∈ O.obj ((restrictAlg k E).obj (of E E)) ∧
+      IsDiagonalSymbolOn δ A O) :
+    IsPointSum s n (U := offPoints s)
+      (H.map hodgeCoeff ((relFreeAb.map (scaledGraph t u c) off_le :) :
+        sqZeroExt ⋙ relFreeAb (offPoints (X := W) s) ⟶
+          sqZeroExt ⋙ restrictAlg k E ⋙ relFreeAb (offDiagonal X)) d δ.baseChange) := by
   obtain ⟨h_red, h_coin, h_field⟩ := hs
   let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
-  -- Off `s` there is no coincidence, so `scaledGraph t u c` maps into the complement of the
-  -- diagonal.
-  have off_le : (offPoints s).whisker sqZeroExt ≤
-      (((offDiagonal X).whisker r).whisker sqZeroExt).preimage (scaledGraph t u c) :=
-    offPoints_whisker_le_preimage_scaledGraph u c s t h_field
-  let q : sqZeroExt ⋙ relFreeAb (offPoints (X := W) s) ⟶
-      sqZeroExt ⋙ r ⋙ relFreeAb (offDiagonal X) := (relFreeAb.map (scaledGraph t u c) off_le :)
-  suffices h_loc : IsPointSum s n (U := offPoints s) (H.map _ q d δ.baseChange) by
-    refine ⟨⟨_, h_loc⟩, ?_⟩
-    rw [← h_loc.map_eq_sum_pointClass rfl]
-    -- Forgetting supports commutes with base change and with the pull-back.
-    have forget_bc : (HodgeH.map (relFreeAb.π (offDiagonal X)) δ).baseChange (k := E) =
-        HodgeH.map (r.whiskerLeft (relFreeAb.π (offDiagonal X))) δ.baseChange :=
-      HodgeH.baseChange_map ..
-    have forget_pull : H.map _ (freeAb.map (scaledGraph t u c)) d
-        (HodgeH.map (r.whiskerLeft (relFreeAb.π (offDiagonal X))) δ.baseChange) =
-        H.map _ (sqZeroExt.whiskerLeft (relFreeAb.π (offPoints (X := W) s)) ≫ q) d
-          δ.baseChange :=
-      (map_comp ..).symm
-    exact (congrArg _ forget_bc).trans (forget_pull.trans (map_comp ..))
   intro w hw
   -- A chart `A` of `X` and an open `O ∋ (c w, c w)`: by `h_near` every point of `O` comes from `A`,
   -- the differences of its coordinates cut out the diagonal, and `δ` is their symbol.
-  obtain ⟨A, O, hO, hc_mem_O, h_near⟩ := hδ _ (c.app _ w) (toIsField E)
+  obtain ⟨A, O, hO, hc_mem_O, h_near⟩ := hδ w hw
   -- A chart `a` of `W` at `w = ζ a.point` that `lift u c` maps into `O` and that avoids `s \ {w}`.
   have h_open : IsOpenSubfunctor ((O.whisker r).preimage (lift u c :) ⊓ offPoints
     (s \ {w} : Set _)) :=
@@ -790,6 +767,56 @@ lemma exists_diagonal_local_terms (hX : HasAtlas d X) :
   exact ⟨a, f, ⟨_, rfl⟩, f_cut, V_le,
     map_pointMap_map_scaledGraph_eq_smul_symbolClass hO h_near off_le ha_O hφ hψ rfl ker_le f_cut
       V_le (hJ _ hw) hc_mem_O⟩
+
+/-- The local terms of the diagonal class. If `X` has an atlas of dimension `d`, some `δ` in
+`Hdg^d(X × X)` works for every field `E` of characteristic `0` over `k`, every separated `W` over
+`E` with field points in charts of dimension `d`, every `t : E` and all `u c : W ⟶ X` with reduced
+coincidences `s` and `n w = det((t du − dc)(du − dc)⁻¹)` at `w ∈ s`. (a) Some class relative to
+`offPoints s` (points avoiding `s`) is `n w • [dg/g]` near each `w`, where the functions `g` cut out
+`w`. (b) `δ.baseChange`, the class `δ` over `k` read on `E`-algebras through `restrictAlg k E`,
+pulls back to `∑ n w • pointClass d w` along `scaledGraph t u c`, the map `w ↦ (u (s_t w), c w)` on
+square-zero extensions, where `s_t(a, m) = (a, t m)`. -/
+lemma exists_diagonal_local_terms (hX : HasAtlas d X) :
+    ∃ δ : HodgeH (freeAb.obj (X ⊗ X)) d,
+      ∀ {E : Type} [Field E] [CharZero E] [Algebra k E] {W : CommAlg E ⥤ Type 1}
+        [IsSeparatedFunctor W] [IsChartCovered d W] (u c : W ⟶ restrictAlg k E ⋙ X)
+        (s : Finset (W.obj (of E E))) (t : E) (n : W.obj (of E E) → E),
+        IsCoincidenceSet u c s → (∀ w ∈ s, HasJacobianRatio u c d t (n w) w) →
+          -- (a)
+          (∃ ξ : HodgeH (relFreeAb (offPoints s)) d, IsPointSum s n ξ) ∧
+          -- (b)
+          H.map hodgeCoeff (freeAb.map (scaledGraph t u c)) d δ.baseChange =
+            ∑ w ∈ s, n w • pointClass d w := by
+  -- Take the class `δ` of the diagonal with supports (`exists_diagonal_class`) and forget the
+  -- supports. Its pull-back along `scaledGraph t u c` has supports in `s`, so it is enough to find
+  -- its multiplicity at each `w ∈ s` (`IsPointSum.map_eq_sum_pointClass`). Near `w` the differences
+  -- `f` of the coordinates of `u` and `c` cut out `w`, and the transformation law
+  -- `symbolClass_transformation` gives the multiplicity `n w`.
+  obtain ⟨δ, hδ⟩ := exists_diagonal_class hX
+  refine ⟨.map (relFreeAb.π _) δ, ?_⟩
+  intro E hE_field hE_char hE_alg W hW_sep hW_cov u c s t n hs hJ
+  let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
+  -- Off `s` there is no coincidence, so `scaledGraph t u c` maps into the complement of the
+  -- diagonal.
+  have off_le : (offPoints s).whisker sqZeroExt ≤
+      (((offDiagonal X).whisker r).whisker sqZeroExt).preimage (scaledGraph t u c) :=
+    offPoints_whisker_le_preimage_scaledGraph u c s t hs.2.2
+  let q : sqZeroExt ⋙ relFreeAb (offPoints (X := W) s) ⟶
+      sqZeroExt ⋙ r ⋙ relFreeAb (offDiagonal X) := (relFreeAb.map (scaledGraph t u c) off_le :)
+  have h_loc : IsPointSum s n (U := offPoints s) (H.map _ q d δ.baseChange) :=
+    isPointSum_map_scaledGraph hs hJ off_le fun w _ ↦ hδ _ (c.app _ w) (toIsField E)
+  refine ⟨⟨_, h_loc⟩, ?_⟩
+  rw [← h_loc.map_eq_sum_pointClass rfl]
+  -- Forgetting supports commutes with base change and with the pull-back.
+  have forget_bc : (HodgeH.map (relFreeAb.π (offDiagonal X)) δ).baseChange (k := E) =
+      HodgeH.map (r.whiskerLeft (relFreeAb.π (offDiagonal X))) δ.baseChange :=
+    HodgeH.baseChange_map ..
+  have forget_pull : H.map _ (freeAb.map (scaledGraph t u c)) d
+      (HodgeH.map (r.whiskerLeft (relFreeAb.π (offDiagonal X))) δ.baseChange) =
+      H.map _ (sqZeroExt.whiskerLeft (relFreeAb.π (offPoints (X := W) s)) ≫ q) d
+        δ.baseChange :=
+    (map_comp ..).symm
+  exact (congrArg _ forget_bc).trans (forget_pull.trans (map_comp ..))
 
 /-- The fixed point formula. If `X` has an atlas of dimension `d`, some `δ` in `Hdg^d(X × X)` pulls
 back, as `δ.baseChange` (`δ` read on `E`-algebras through `restrictAlg k E`), along
