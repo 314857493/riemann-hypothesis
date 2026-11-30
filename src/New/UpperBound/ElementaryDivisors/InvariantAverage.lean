@@ -286,7 +286,7 @@ structure IsAverage {k : ℕ} {W O : Type} [CommRing W] [CommRing O] (τ : Fin k
 
 /-- An `O`-linear form `l` on polynomials, applied entry by entry to a matrix `X`, commutes with
 multiplication by constant matrices `A` and `B`. -/
-lemma map_C_mul_mul_C {O σ : Type} [CommRing O] [Fintype σ] {ν : Type*} (A B : Matrix σ σ O)
+lemma map_C_mul_mul_C {O σ : Type} [CommSemiring O] [Fintype σ] {ν : Type*} (A B : Matrix σ σ O)
     (X : Matrix σ σ (MvPolynomial ν O)) (l : Dual O (MvPolynomial ν O)) :
     (A.map C * X * B.map C).map l = A * X.map l * B := by
   ext i j
