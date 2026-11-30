@@ -7,6 +7,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
+import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.RingTheory.Length
 import TauCeti.Topology.Algebra.Valued.Integer
 public import Lib.General.Algebra.AdicCompletion
@@ -42,6 +43,12 @@ attribute [instance 10] instSMulSubtypeMem instMulActionSubtypeMem moduleLeft
 namespace New
 
 open PadicInt IsDiscreteValuationRing NeZero IsLocalRing Module IntermediateField Finite Nat
+
+/-- A natural number prime to `ℓ` is a unit in every `ℤ_[ℓ]`-algebra. -/
+lemma isUnit_natCast_of_not_dvd {ℓ n : ℕ} [Fact ℓ.Prime] {O : Type*} [Semiring O]
+    [Algebra ℤ_[ℓ] O] (hn : ¬ℓ ∣ n) : IsUnit (n : O) := by
+  simpa only [map_natCast] using
+    (PadicInt.isUnit_natCast_iff.mpr hn).map (algebraMap ℤ_[ℓ] O)
 
 variable {R X Y : Type*} [CommRing R]
 

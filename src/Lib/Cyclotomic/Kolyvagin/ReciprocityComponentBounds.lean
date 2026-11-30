@@ -12,6 +12,7 @@ import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.GreenbergWiles.SelmerLevels
 import Lib.Cyclotomic.Kolyvagin.DerivativeCocycles
+import Lib.General.NumberTheory.CoefficientRings
 import Lib.PadicComparison.Descent.TestCategory
 
 /-!
@@ -820,13 +821,6 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
       2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * b * z σ * hk + 2 * X * z σ * hX_q
   exact hzσ (by simpa [nsmul_eq_mul] using h_zero)
 
-omit [NeZero N] in
-/-- A positive integer coprime to `l` is a unit in `O`. -/
-lemma isUnit_natCast_of_not_dvd {k : ℕ} (hk : ¬l ∣ k) : IsUnit (k : O) := by
-  have h_unit : IsUnit (k : ℤ_[l]) :=
-    .of_map PadicInt.toZMod _ (by simpa [natCast_eq_zero_iff] using hk)
-  simpa using h_unit.map (algebraMap ℤ_[l] O)
-
 /-- For `l > N` the number `φ (N l) = φ(N) (l - 1)` is a unit of `O`: both factors lie strictly
 between `0` and `l`. -/
 lemma isUnit_totient_mul (hl : N < l) : IsUnit (φ (N * l) : O) := by
@@ -835,7 +829,7 @@ lemma isUnit_totient_mul (hl : N < l) : IsUnit (φ (N * l) : O) := by
     Nat.cast_mul]
   exact (isUnit_natCast_of_not_dvd
       (not_dvd_of_pos_of_lt (NeZero.pos _) (N.totient_le.trans_lt hl))).mul
-    (isUnit_natCast_of_not_dvd (not_dvd_of_pos_of_lt (by lia) (by lia)))
+    (isUnit_natCast_of_not_dvd (ℓ := l) (not_dvd_of_pos_of_lt (by lia) (by lia)))
 
 /-- For `l > N` some `a ≡ 1 mod N` prime to `l` (a primitive root modulo `l`) makes `a ^ k - 1` a
 unit of `O` for all `0 < k < l - 1`. -/
