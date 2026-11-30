@@ -54,6 +54,7 @@ variable (ℓ) in
 `v(ζ - 1)`, normalised by `v ℓ = 1`, for `ζ` of order `ℓ ^ h`. -/
 def rootRadius (h : ℕ) : ℚ≥0 := (Nat.totient (ℓ ^ h) : ℚ≥0)⁻¹
 
+/-- The Euler totient of a prime power `ℓ ^ h` is strictly positive. -/
 lemma totient_pow_pos (h : ℕ) : 0 < Nat.totient (ℓ ^ h) :=
   Nat.totient_pos.2 (pow_pos (Fact.out : ℓ.Prime).pos h)
 
@@ -69,6 +70,8 @@ lemma ellVal_sub_one_eq_rootRadius {h : ℕ} (hh : 1 ≤ h) {ζ : intQpBar ℓ}
   obtain ⟨k, rfl⟩ : ∃ k : ℕ, h = k + 1 := Nat.exists_eq_add_of_le' hh
   rw [ellVal_sub_one_of_isPrimitiveRoot hζ, coe_rootRadius]
 
+/-- For prime `ℓ`, the sequence `k ↦ φ(ℓ ^ (k + 1))`, with `φ` Euler's totient,
+is strictly increasing. -/
 lemma strictMono_totient_pow_succ : StrictMono fun k : ℕ ↦ Nat.totient (ℓ ^ (k + 1)) := by
   have hℓ : ℓ.Prime := Fact.out
   simp only [Nat.totient_prime_pow_succ hℓ]
@@ -96,6 +99,8 @@ variable (ℓ) in
 def radiusExponents (ρ : ℚ≥0) (h₀ : ℕ) : Finset ℕ := {h ∈ Icc 1 h₀ | rootRadius ℓ h ≤ ρ}
 
 omit [ThePrime ℓ] in
+/-- `h ∈ radiusExponents ℓ ρ h₀` if and only if `1 ≤ h ≤ h₀` and `ρ_h ≤ ρ`,
+where `ρ_h = rootRadius ℓ h`. -/
 lemma mem_radiusExponents {ρ : ℚ≥0} {h h₀ : ℕ} :
     h ∈ radiusExponents ℓ ρ h₀ ↔ 1 ≤ h ∧ h ≤ h₀ ∧ rootRadius ℓ h ≤ ρ := by
   rw [radiusExponents, mem_filter, mem_Icc, and_assoc]
