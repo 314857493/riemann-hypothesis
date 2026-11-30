@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.MvPolynomial.OrderAt
 public import Lib.DiscreteSeries.Theta.FockDualPair
 
 /-!
@@ -466,9 +467,7 @@ inductive DiscreteSeries.IsEigenDirection (F : MvPolynomial ι ℂ) (x : ι → 
 theorem DiscreteSeries.bind₁_X_add_C_pderiv {τ : Type*} (x : τ → ℂ) (G : MvPolynomial τ ℂ) (i : τ) :
     aeval (fun j : τ ↦ X j + MvPolynomial.C (x j)) (pderiv i G) =
       pderiv i (aeval (fun j : τ ↦ X j + MvPolynomial.C (x j)) G) := by
-  classical
-  rw [pderiv_aeval_of_vars_subset _ i (Finset.subset_insert i G.vars)]
-  simp [pderiv_X, Pi.single_apply, Finset.sum_ite_eq']
+  simp [← taylor_apply]
 
 /-- The constant coefficient of `G (X + x)` is the value of `G` at `x`. -/
 theorem DiscreteSeries.coeff_zero_bind₁_X_add_C {τ : Type*} (x : τ → ℂ) (G : MvPolynomial τ ℂ) :
@@ -504,16 +503,11 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
   classical
   -- Take a monomial of least degree in the Taylor series `H = F (X + x)`. It is not constant, so
   -- its exponent is `t + single i 1` for some variable `i`. Compare the coefficients of `t`.
-  let shift (y : ι → ℂ) : MvPolynomial ι ℂ →ₐ[ℂ] MvPolynomial ι ℂ :=
-    aeval fun i ↦ X i + MvPolynomial.C (y i)
-  have shift_pderiv (G : MvPolynomial ι ℂ) (i : ι) : shift x (pderiv i G) = pderiv i (shift x G) :=
-    bind₁_X_add_C_pderiv x G i
-  set H : MvPolynomial ι ℂ := shift x F with hH
-  have shift_back : shift (-x) H = F := by simp [hH, shift, comp_aeval_apply, aeval_X_left_apply]
-  have H_ne : H ≠ 0 := fun h_zero ↦ hF (by rw [← shift_back, h_zero, map_zero])
+  set H : MvPolynomial ι ℂ := taylor x F with hH
+  have H_ne : H ≠ 0 := by simpa [hH] using hF
   obtain ⟨i, t, coeff_pderiv_ne, coeff_low⟩ :=
-    exists_coeff_pderiv_ne_zero_of_coeff_zero H_ne ((coeff_zero_bind₁_X_add_C x F).trans hx)
-  refine ⟨i, fun h_zero ↦ coeff_pderiv_ne (by simp [hH, ← shift_pderiv, h_zero]), ?_⟩
+    exists_coeff_pderiv_ne_zero_of_coeff_zero H_ne (by simp [hH, ← constantCoeff_eq, hx])
+  refine ⟨i, fun h_zero ↦ coeff_pderiv_ne (by simp [hH, h_zero]), ?_⟩
   rintro ⟨κ, S, a, b, j, μ, hj, rfl, only_j, eigen⟩
   -- The operators `X u * ∂ v` keep the degree, so they do not contribute to the coefficient of `t`.
   have coeff_X_mul_pderiv (u v : ι) : (X u * pderiv v H).coeff t = 0 := by
@@ -529,9 +523,9 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
         symm
         refine sum_eq_single_of_mem j hj fun k _ hk ↦ ?_
         rw [of_not_not (mt (only_j k).1 hk), zero_mul]
-    _ = (shift x (∑ k ∈ S, X (a k) * pderiv (b k) F)).coeff t := by
-        simp only [map_sum, map_mul, shift_pderiv, ← hH, coeff_sum]
-        simp [shift, add_mul, coeff_X_mul_pderiv]
+    _ = (taylor x (∑ k ∈ S, X (a k) * pderiv (b k) F)).coeff t := by
+        simp only [map_sum, map_mul, taylor_X, ← pderiv_taylor, ← hH, coeff_sum]
+        simp [add_mul, coeff_X_mul_pderiv]
     _ = 0 := by simp [eigen, ← hH, coeff_low t le_rfl]
 
 /-- Let `l`, `l'` match and let `s` be the sign of the variable `(r, c)`. Call an integer large if
