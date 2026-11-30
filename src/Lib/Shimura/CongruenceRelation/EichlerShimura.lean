@@ -122,9 +122,11 @@ private noncomputable abbrev specialFibre [Algebra R A] (W : Over (Spec R)) :
 omit [SMulCommClass Γ R Ω] [IsCharted Y R] in
 /-- On the special fibre `U₀ = specialFibre W` over `A`, suppose `g ∈ Γ` is a Frobenius for `p ^ f`
 at `A`, each `σ i` is the restriction of `g⁻¹ ^ e i` to `A`, and the morphisms `u i : W → Y`
-satisfy `CongruenceRelation` modulo the preimage in `R` of `A.nonunits`. Then the locus where the
-Frobenius-twisted maps `F i = frobEnd h_char (e i * f) ≫ U₀.ι ≫ μ i` cancel with weights `m` is
-cohomologically dense for `ℤ/ℓ`-coefficients. -/
+satisfy `CongruenceRelation` modulo the preimage in `R` of `A.nonunits`. Writing `μ i` for
+`(geomPoints R A).map (u i)` followed by the base change along `σ i`, sending `(x, ω)` to
+`(u i x, ω ∘ σ i)`, the locus where the Frobenius-twisted maps
+`frobEnd h_char (e i * f) ≫ U₀.ι ≫ μ i` cancel with weights `m` is cohomologically dense for
+`ℤ/ℓ`-coefficients. -/
 private lemma isCohomDense_relationLocus [Algebra R A]
     (hRA : ∀ r : R, (algebraMap R A r : Ω) = algebraMap R Ω r) [IsProper W.hom] {g : Γ}
     (hg : IsFrob A (p ^ f) g) {I : Type} [Fintype I] (u : I → (W ⟶ Y)) (e : I → ℕ) (m : I → ℤ)
