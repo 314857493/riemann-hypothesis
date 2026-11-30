@@ -464,6 +464,27 @@ open NumberField Matrix Set ENNReal
 
 namespace New.Filling
 
+/-- Let `g` and `γ` be upper unitriangular and `a < b`. If `γ l b` is the entry of `1` for every
+`l` strictly between `a` and `b`, then the entry `(a, b)` of `g γ` is `γ a b + g a b`. -/
+private lemma mul_apply_eq_add_of_unitriangular {R : Type*} [CommRing R] {n : ℕ}
+    (g γ : unitriangular (id : Fin n → Fin n) R) {a b : Fin n} (hab : a < b)
+    (h_low : ∀ l : Fin n, a < l → l < b →
+      (γ : GL (Fin n) R) l b = (1 : Matrix (Fin n) (Fin n) R) l b) :
+    ((g * γ : unitriangular (id : Fin n → Fin n) R) : GL (Fin n) R) a b =
+      (γ : GL (Fin n) R) a b + (g : GL (Fin n) R) a b := by
+  -- In `∑ l, g a l * γ l b` only the terms `l = a` and `l = b` can be nonzero.
+  have h_zero (l : Fin n) (hl : l ≠ a ∧ l ≠ b) :
+      (g : GL (Fin n) R) a l * (γ : GL (Fin n) R) l b = 0 := by
+    obtain hla | hal : l < a ∨ a < l := hl.left.lt_or_gt
+    · rw [g.property a l hla.le, one_apply_ne hla.ne', zero_mul]
+    obtain hbl | hlb : b < l ∨ l < b := hl.right.symm.lt_or_gt
+    · rw [γ.property l b hbl.le, one_apply_ne hbl.ne', mul_zero]
+    rw [h_low l hal hlb, one_apply_ne hlb.ne, mul_zero]
+  change ∑ l : Fin n, (g : GL (Fin n) R) a l * (γ : GL (Fin n) R) l b =
+    (γ : GL (Fin n) R) a b + (g : GL (Fin n) R) a b
+  rw [Fintype.sum_eq_add a b hab.ne h_zero, g.property a a le_rfl, γ.property b b le_rfl,
+    one_apply_eq, one_apply_eq, one_mul, mul_one]
+
 /-- Reduction of unitriangular matrices. Let `L` be an additive submonoid of the ring `R`, and let
 every element of `R` have exactly one translate by `L` in `D`. Let `Γ` be a group of upper
 unitriangular matrices whose entries above the diagonal lie in `L` and which contains the elementary
@@ -503,21 +524,11 @@ lemma existsUnique_mul_unitriangular_mem {R : Type*} [CommRing R] {n : ℕ}
       (∀ q : {p : Fin n × Fin n // p.1 < p.2}, deg q < deg p → entry γ q = entry 1 q) →
         ∀ g : unitriangular (id : Fin n → Fin n) R, entry (g * γ) p = entry γ p + entry g p := by
     rintro γ ⟨⟨a, b⟩, hab⟩ h_low g
-    -- In `∑ l, g a l * γ l b` only the terms `l = a` and `l = b` can be nonzero.
-    have h_zero (l : Fin n) (hl : l ≠ a ∧ l ≠ b) :
-        (g : GL (Fin n) R) a l * (γ : GL (Fin n) R) l b = 0 := by
-      obtain hla | hal : l < a ∨ a < l := hl.left.lt_or_gt
-      · rw [g.property a l hla.le, one_apply_ne hla.ne', zero_mul]
-      obtain hbl | hlb : b < l ∨ l < b := hl.right.symm.lt_or_gt
-      · rw [γ.val.property l b hbl.le, one_apply_ne hbl.ne', mul_zero]
+    exact mul_apply_eq_add_of_unitriangular (a := a) (b := b) g γ hab fun l hal hlb ↦ by
       have h_degree : b.val - l.val < b.val - a.val := by omega
       have h_entry : (γ : GL (Fin n) R) l b = (1 : Matrix (Fin n) (Fin n) R) l b :=
         h_low ⟨(l, b), hlb⟩ h_degree
-      rw [h_entry, one_apply_ne hlb.ne, mul_zero]
-    change ∑ l : Fin n, (g : GL (Fin n) R) a l * (γ : GL (Fin n) R) l b =
-      (γ : GL (Fin n) R) a b + (g : GL (Fin n) R) a b
-    rw [Fintype.sum_eq_add a b hab.ne h_zero, g.property a a le_rfl, γ.val.property b b le_rfl,
-      one_apply_eq, one_apply_eq, one_mul, mul_one]
+      exact h_entry
   have h_box (γ : Γ) : entry (x * γ) ∈ univ.pi (fun _ ↦ D) ↔
       ∀ a b : Fin n, a < b → (x * γ : GL (Fin n) R) a b ∈ D :=
     ⟨fun h a b hab ↦ h ⟨(a, b), hab⟩ trivial, fun h p _ ↦ h p.val.1 p.val.2 p.property⟩
