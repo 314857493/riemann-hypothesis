@@ -311,42 +311,39 @@ lemma New.norm_rpow_sum_cost_eq_prod_congruenceModulus {p : ℕ} [Fact p.Prime] 
   -- The number of congruences on a row of height `h` on one side of the pairing from `σ`.
   let count (e : ℕ) (σ : Φ) (side : PairingSide) (h : ℕ) : ℕ :=
     ∑ form : Option (Fin h), if (c e σ).imposes h side form then 1 else 0
-  -- The exponent of `‖π‖` in the product of their moduli, if `τ` is the place of that side.
-  let weight (τ : Φ) (h e : ℕ) (σ : Φ) (side : PairingSide) : ℝ :=
-    if side.place σ (pr e σ) = τ then count e σ side h / p ^ side.rootExponent e else 0
-  have norm_side (τ : Φ) (h : ℕ) (e : S) (σ : Φ) (side : PairingSide) :
-      ∏ form : Option (Fin h), ‖congruenceModulus pr S root c τ h (e, σ, side, form)‖ =
-        ‖π‖ ^ weight τ h e σ side := by
-    by_cases hτ : side.place σ (pr e σ) = τ
-    · calc _ = ‖root (side.rootExponent e)‖ ^ count e σ side h := by
-            simp only [congruenceModulus, hτ, true_and, ← pow_boole, norm_pow, prod_pow_eq_pow_sum,
-              count]
-        _ = ‖π‖ ^ weight τ h e σ side := by
-            simp only [norm_root, ← Real.rpow_mul_natCast (norm_nonneg π), weight, hτ, ite_true,
-              div_eq_inv_mul]
-    · simp [congruenceModulus, weight, hτ]
-  have weight_sum (τ : Φ) (h e : ℕ) (σ : Φ) : ∑ side : PairingSide, weight τ h e σ side =
-      (if σ = τ then ((c e σ).sourceCount h / p ^ e : ℝ) else 0) +
-        if pr e σ = τ then ((c e σ).partnerCount h / p ^ 0 : ℝ) else 0 := by
-    rw [← CongruenceChoice.sum_imposes_source, ← CongruenceChoice.sum_imposes_partner]
-    exact PairingSide.sum_univ (weight τ h e σ)
-  -- The exponent of `‖π‖` in the product of all moduli at `τ` and height `h`.
-  let exponent (τ : Φ) (h : ℕ) : ℝ := ∑ e : S, ∑ σ : Φ, ∑ side : PairingSide, weight τ h e σ side
-  have norm_moduli (τ : Φ) (h : ℕ) :
-      ‖∏ i, congruenceModulus pr S root c τ h i‖ = ‖π‖ ^ exponent τ h := by
-    simp only [norm_prod, Fintype.prod_prod_type, norm_side]
-    simp (disch := exact fun _ _ ↦ by positivity) only [exponent, weight,
-      Real.rpow_sum_of_nonneg (norm_nonneg π)]
-  have total_cost : ∑ e ∈ S, ∑ σ : Φ, (c e σ).cost p e N (κ σ) (κ (pr e σ)) =
-      ∑ τ : Φ, ∑ h : Fin N, exponent τ h * κ τ h := by
-    rw [← Fintype.sum_prod_type']
-    simp only [exponent, weight_sum, ← S.sum_coe_sort, sum_mul,
-      sum_comm (s := (univ : Finset (Φ × Fin N)))]
-    congr! with e _ σ
-    simp [CongruenceChoice.cost, Fintype.sum_prod_type, sum_range, sum_add_distrib, add_mul,
-      div_mul_eq_mul_div]
-  simp (disch := exact fun _ _ ↦ by positivity) only [total_cost, norm_moduli,
-    ← Real.rpow_mul_natCast (norm_nonneg π), Real.rpow_sum_of_nonneg (norm_nonneg π)]
+  -- Regroup the product of moduli by `(e, σ, side)` and height `h`, with the place `τ` innermost.
+  have h_swap :
+      ∏ τ : Φ, ∏ h : Fin N,
+          ‖∏ i : S × Φ × PairingSide × Option (Fin h), congruenceModulus pr S root c τ h i‖ ^
+            κ τ h =
+        ∏ e : S, ∏ σ : Φ, ∏ side : PairingSide, ∏ h : Fin N, ∏ τ : Φ,
+          ∏ form : Option (Fin h), ‖congruenceModulus pr S root c τ h (e, σ, side, form)‖ ^
+            κ τ h := by
+    simp only [norm_prod, Fintype.prod_prod_type, ← Finset.prod_pow]
+    rw [← Fintype.prod_prod_type']
+    simp_rw [Finset.prod_comm (s := (univ : Finset (Φ × Fin N)))]
+    simp only [Fintype.prod_prod_type,
+      Finset.prod_comm (s := (univ : Finset Φ)) (t := (univ : Finset (Fin N)))]
+  -- Only the place `side.place σ (pr e σ)` has non-trivial moduli for `(e, σ, side)` at height `h`.
+  have norm_side (e : S) (σ : Φ) (side : PairingSide) (h : Fin N) :
+      ∏ τ : Φ,
+          ∏ form : Option (Fin h), ‖congruenceModulus pr S root c τ h (e, σ, side, form)‖ ^
+            κ τ h =
+        ‖π‖ ^ ((count e σ side h * κ (side.place σ (pr e σ)) h : ℝ) / p ^ side.rootExponent e) := by
+    rw [Finset.prod_eq_single (side.place σ (pr e σ))
+      (fun τ _ hτ ↦ by simp [congruenceModulus, Ne.symm hτ]) (by simp)]
+    simp only [congruenceModulus, true_and, ← pow_boole, norm_pow, ← pow_mul, prod_pow_eq_pow_sum,
+      ← sum_mul, count]
+    simp only [norm_root, ← Real.rpow_mul_natCast (norm_nonneg π), Nat.cast_mul, div_eq_inv_mul]
+  -- Evaluate each side at its own place and collect the exponents into `(c e σ).cost`.
+  rw [h_swap]
+  simp only [norm_side]
+  simp (disch := exact fun _ _ ↦ by positivity) only [← Real.rpow_sum_of_nonneg (norm_nonneg π),
+    ← S.sum_coe_sort]
+  congr! 3 with e _ σ
+  simp [PairingSide.sum_univ, PairingSide.place, PairingSide.rootExponent, CongruenceChoice.cost,
+    count, ← CongruenceChoice.sum_imposes_source, ← CongruenceChoice.sum_imposes_partner,
+    sum_range, sum_add_distrib]
 
 /-- Coordinate `a` of the new direction `k` for the place `τ` and the height `h`: the combination
 `∑ k' : Fin h, g τ h k k' * y τ a k'` of the given directions `y τ · k'`. -/
