@@ -695,6 +695,50 @@ theorem integratedRep_oscRows_eq_zero (hp : OscillatorPair T π π') [Nonempty R
   rw [eq_unitaryLiePart_add_I_smul ε Y]
   simp [h_unitary]
 
+/-- Let `T` be dual-pair data on nonempty finite index sets `R` and `C` with variables `I`, signs
+`η : I → ℤˣ`, `ε : R → ℤˣ`, and `ε' : C → ℤˣ`, and an oscillator pair `(π, π')` on `fockSpace η`.
+Let `Φ : MvPolynomial I ℂ` be a joint harmonic for `l : HCParam ε` and `l' : HCParam ε'`. If a
+polynomial `y : MvPolynomial I ℂ` and a bump function `β : Bumps ε'` satisfy
+`integratedRep π l.dsKernel (polyVector η y) =`
+`integratedRep π' (fun g ↦ β.val.val g⁻¹) (integratedRep π l.dsKernel (polyVector η Φ))`, then for
+every `Y : Matrix C C ℂ`, `integratedRep π l.dsKernel (polyVector η (T.swap.oscRows Y y))` equals
+`integratedRep π' (fun g ↦ (bumpDeriv Y β).val.val g⁻¹)` applied to
+`integratedRep π l.dsKernel (polyVector η Φ)`. -/
+private lemma integratedRep_oscRows_swap_eq_bumpDeriv (hp : OscillatorPair T π π')
+    [Nonempty R] [Nonempty C] (hΦ : IsJointHarmonic T l l' Φ) (Y : Matrix C C ℂ)
+    (y : MvPolynomial I ℂ) (β : Bumps ε')
+    (hβ : integratedRep π l.dsKernel (polyVector η y) =
+      integratedRep π' (fun g : USign ε' ↦ β.val.val g⁻¹)
+        (integratedRep π l.dsKernel (polyVector η Φ))) :
+    integratedRep π l.dsKernel (polyVector η (T.swap.oscRows Y y)) =
+      integratedRep π' (fun g : USign ε' ↦ (bumpDeriv Y β).val.val g⁻¹)
+        (integratedRep π l.dsKernel (polyVector η Φ)) := by
+  -- Differentiate `π'(exp tZ) (proj y)` at `t = 0` in two ways; the derivative moves onto `β`
+  -- (`hasDerivAt_smear`). A general `Y` is `Z₁ + i Z₂` by `eq_unitaryLiePart_add_I_smul`.
+  have hrep : IsUnitaryRep (Fintype.card I) π' fockInner := hp.column_rep.unitary_rep
+  let proj : MvPolynomial I ℂ →ₗ[ℂ] fockSpace η :=
+    (integratedRep π l.dsKernel).toLinearMap ∘ₗ polyVector η
+  let smearΦ : Bumps ε' →ₗ[ℂ] fockSpace η :=
+    .proj 1 ∘ₗ smear (fun g : USign ε' ↦ π' g (proj Φ)) (hrep.continuous (proj Φ))
+  have hZ (Z : unitaryLie (signMatrix ε')) :
+      proj (T.swap.oscRows Z y) = smearΦ (bumpDeriv (Z : Matrix C C ℂ) β) := by
+    have h_orbit (g : USign ε') : π' g (proj y) =
+        smear (fun x : USign ε' ↦ π' x (proj Φ)) (hrep.continuous (proj Φ)) β g := by
+      simp [proj, hβ, map_integratedRep hrep (integrable_bump_inv_smul ..) (π' g)]
+    have h_right : HasDerivAt (fun t : ℝ ↦ π' (expU (t • Z)) (proj y))
+        (smearΦ (bumpDeriv Z.val β)) 0 := by
+      simpa [smearΦ, h_orbit] using
+        hasDerivAt_smear _ β (hrep.continuous (proj Φ)) (hasDerivAt_expU Z 1 0)
+    exact (hp.isDerivedAction_integratedRep hΦ Z y).unique h_right
+  have h_smear : integratedRep π' (fun g : USign ε' ↦ (bumpDeriv Y β).val.val g⁻¹) (proj Φ) =
+      smearΦ (bumpDeriv Y β) := by
+    simpa [smearΦ] using
+      map_integratedRep hrep (integrable_bump_inv_smul _ (bumpDeriv Y β)) (.id ℂ _) (proj Φ)
+  change proj (T.swap.oscRows Y y) =
+    integratedRep π' (fun g : USign ε' ↦ (bumpDeriv Y β).val.val g⁻¹) (proj Φ)
+  rw [h_smear, eq_unitaryLiePart_add_I_smul ε' Y]
+  simp [map_add, hZ]
+
 /-- Let `π`, `π'` be an oscillator pair for `T`: commuting representations of `U(ε)` and `U(ε')` on
 one Fock space, acting on the rows and columns. Let `R`, `C` be nonempty. Let `Φ` be a joint
 harmonic: `l`, `l'` match, and `Φ ≠ 0` is `K`-highest of the lowest `K`-type weights and termwise
@@ -736,23 +780,11 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
     obtain ⟨α, hα⟩ := h_top.ge (x := P) trivial
     exact ⟨α, hα.symm.trans (h_smear α).symm⟩
   refine hΦ.howe_argument _ ?_ ?_ ?_ ?_ ?_
-  · -- Stable under the columns: if `proj y = smearΦ β`, differentiate `π'(exp tZ) (proj y)` at
-    -- `t = 0` in two ways; the derivative moves onto `β` (`hasDerivAt_smear`). A general `Y` is
-    -- `Z₁ + i Z₂` by `eq_unitaryLiePart_add_I_smul`.
+  · -- Stable under the columns, by `integratedRep_oscRows_swap_eq_bumpDeriv`.
     rintro Y y ⟨β, hβ⟩
-    have hZ (Z : unitaryLie (signMatrix ε')) :
-        proj (T.swap.oscRows Z y) = smearΦ (bumpDeriv (Z : Matrix C C ℂ) β) := by
-      have h_orbit (g : USign ε') : π' g (proj y) =
-          smear (fun x : USign ε' ↦ π' x (proj Φ)) (hrep.continuous (proj Φ)) β g := by
-        simp [← hβ, ← h_smear β, map_integratedRep hrep (integrable_bump_inv_smul ..) (π' g)]
-      have h_right : HasDerivAt (fun t : ℝ ↦ π' (expU (t • Z)) (proj y))
-          (smearΦ (bumpDeriv Z.val β)) 0 := by
-        simpa [smearΦ, h_orbit] using
-          hasDerivAt_smear _ β (hrep.continuous (proj Φ)) (hasDerivAt_expU Z 1 0)
-      exact (hp.isDerivedAction_integratedRep hΦ Z y).unique h_right
-    refine ⟨bumpDeriv Y β, ?_⟩
-    rw [eq_unitaryLiePart_add_I_smul ε' Y]
-    simp [map_add, hZ]
+    exact ⟨bumpDeriv Y β, (h_smear _).symm.trans
+      (hp.integratedRep_oscRows_swap_eq_bumpDeriv hΦ Y y β
+        (hβ.symm.trans (h_smear β).symm)).symm⟩
   · -- Contains `Φ`: a bump function that reproduces `e_{λ'}` fixes `proj Φ`.
     obtain ⟨α, hα⟩ : ∃ α : Bumps ε', ∀ g : USign ε',
         ∫ x : USign ε', α.val.val x⁻¹ * l'.dsKernel (x⁻¹ * g) = l'.dsKernel g :=
