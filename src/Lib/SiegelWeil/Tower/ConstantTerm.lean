@@ -696,9 +696,6 @@ lemma exists_unfold_constant_term :
   obtain ⟨c, hc, h_iwasawa⟩ := exists_integral_lineStabilizer X
   refine ⟨c, hc, fun a b f g ↦ ?_⟩
   intro F Θ ν h_zero h_int
-  have h_countable : Countable (Submodule E (r' → E)) :=
-    Surjective.countable (f := fun S : Finset (r' → E) ↦ span E (S : Set (r' → E)))
-      IsNoetherian.noetherian
   let lines : Set (Submodule E (r' → E)) := {y | splittingLine X ∈ orbit (U V'.J) y}
   let Φ : G E t' → ℂ := lineSum A a b f g (splittingLine X)
   have h_radical (x : Matrix r Unit (𝔸 E)) (y : Matrix Unit Unit (𝔸 E)) (h : G E t') :
