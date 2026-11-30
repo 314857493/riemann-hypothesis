@@ -463,17 +463,6 @@ inductive DiscreteSeries.IsEigenDirection (F : MvPolynomial ι ℂ) (x : ι → 
       (mem : j ∈ S) (direction_eq : b j = i) (ne_zero_iff : ∀ k : κ, x (a k) ≠ 0 ↔ k = j)
       (eigen : ∑ k ∈ S, X (a k) * pderiv (b k) F = μ • F) : DiscreteSeries.IsEigenDirection F x i
 
-/-- The translation `G ↦ G (X + x)` commutes with partial derivatives. -/
-theorem DiscreteSeries.bind₁_X_add_C_pderiv {τ : Type*} (x : τ → ℂ) (G : MvPolynomial τ ℂ) (i : τ) :
-    aeval (fun j : τ ↦ X j + MvPolynomial.C (x j)) (pderiv i G) =
-      pderiv i (aeval (fun j : τ ↦ X j + MvPolynomial.C (x j)) G) := by
-  simp [← taylor_apply]
-
-/-- The constant coefficient of `G (X + x)` is the value of `G` at `x`. -/
-theorem DiscreteSeries.coeff_zero_bind₁_X_add_C {τ : Type*} (x : τ → ℂ) (G : MvPolynomial τ ℂ) :
-    (aeval (fun j : τ ↦ X j + MvPolynomial.C (x j)) G).coeff 0 = eval x G := by
-  simp [← constantCoeff_eq]
-
 /-- A nonzero polynomial `H` with zero constant coefficient has a monomial `t + single i 1` of
 least degree. So the coefficient of `t` in `pderiv i H` is nonzero, and all coefficients of `H`
 of degree at most `t.degree` vanish. -/
