@@ -722,6 +722,8 @@ private lemma isPointSum_map_scaledGraph {E : Type} [Field E] [Algebra k E]
       (H.map hodgeCoeff ((relFreeAb.map (scaledGraph t u c) off_le :) :
         sqZeroExt ⋙ relFreeAb (offPoints (X := V) s) ⟶
           sqZeroExt ⋙ restrictAlg k E ⋙ relFreeAb (offDiagonal X)) d δ.baseChange) := by
+  -- Near `w` the differences `f` of the coordinates of `u` and `c` cut out `w`, and the
+  -- transformation law `symbolClass_transformation` gives the multiplicity `n w`.
   obtain ⟨h_red, h_coin, h_field⟩ := hs
   let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
   intro w hw
