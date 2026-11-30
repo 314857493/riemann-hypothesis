@@ -230,16 +230,24 @@ lemma oldTuple_apply_of_mem (hc : c.IsTurn ϑ w) {e : GridNode × GridNode} (he 
     c.oldTuple S y v e = S e := by
   simp [oldTuple, ne_of_mem_of_not_mem he hc.lowExt_notMem, ne_of_mem_of_not_mem he hc.low_notMem]
 
+/-- If `c` is a turn whose other edges are `w`, then at each `e ∈ w`
+the tuple `c.newTuple S x v'` is `S e`. -/
 lemma newTuple_apply_of_mem (hc : c.IsTurn ϑ w) {e : GridNode × GridNode} (he : e ∈ w) :
     c.newTuple S x v' e = S e := by
   simp [newTuple, ne_of_mem_of_not_mem he hc.highExt_notMem, ne_of_mem_of_not_mem he hc.high_notMem]
 
+/-- If `c` is a turn, the tuple `c.oldTuple S y v` at the edge `(c.low, c.fst)`
+is `y.toRows₁`. -/
 lemma oldTuple_low (hc : c.IsTurn ϑ w) : c.oldTuple S y v (c.low, c.fst) = y.toRows₁ := by
   simp [oldTuple, hc.fst_ne_snd]
 
+/-- If `c` is a turn, reading the old edges of `c.oldTuple S y v`
+(`c.oldMatrix`) gives back `y`. -/
 lemma oldMatrix_oldTuple (hc : c.IsTurn ϑ w) : c.oldMatrix (c.oldTuple S y v) = y := by
   simp [oldMatrix, oldTuple, hc.fst_ne_snd]
 
+/-- If `c` is a turn, reading the new edges of `c.newTuple S x v'`
+(`c.newMatrix`) gives back `x`. -/
 lemma newMatrix_newTuple (hc : c.IsTurn ϑ w) : c.newMatrix (c.newTuple S x v') = x := by
   simp [newMatrix, newTuple, hc.fst_ne_snd]
 
