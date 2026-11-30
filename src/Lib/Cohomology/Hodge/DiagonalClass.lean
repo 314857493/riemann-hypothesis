@@ -136,7 +136,8 @@ lemma EtaleChart.exists_chart_near_diagonal (a : EtaleChart d X) :
     -- the point of `V` is the image under `l` of the pair of points of `a × a`
     rfl
   · -- `e` is a unit on `V`, so there equal coordinates mean equal points
-    have h_unit : IsUnit ((l ≫ α) e) := (CommAlg.exists_toAway_comp_iff e (l ≫ α)).mp ⟨α, rfl⟩
+    have h_unit : IsUnit ((l ≫ α) e) :=
+      (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away e) e).map α.hom
     have h_diff : V.coordinate ∘ Fin.castAdd d - V.coordinate ∘ Fin.natAdd d =
         fun j ↦ l (a.coordinate j ⊗ₜ 1 - 1 ⊗ₜ a.coordinate j) := by
       rw [h_fst, h_snd]
