@@ -469,23 +469,33 @@ lemma le_one_add_nine_mul_of_le_add {R : Type*} [Field R] [LinearOrder R] [IsStr
   have h_mul : (1 - x) * M ≤ (1 - x) * ((1 + 9 * x) * C) := by linarith
   exact le_of_mul_le_mul_left h_mul (by linarith)
 
-/-- Let the filling `S` over the CM field `E` be admissible (`IsAdmissible`) and assume Weil data on
-`E`, which include a primitive `5040`-th root of unity. If `s ↦ ‖P_s‖²` has positive type, that is,
-`‖P_(x⁻¹ y)‖² = ⟪u x, u y⟫` for vectors `u x` of an inner product space, and `‖P_1‖² ≤ 2 D_X`, then
-`∑ ‖P_s‖² ≤ (1 + 9 b⁻⁴) 𝒟_main`. -/
-theorem sum_secondMoment_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℂ V] [WeilData E] (u : S.ResidueGL → V)
+open scoped Classical in
+/-- For an admissible filling `S` of shape `𝔰` over a CM field `E` with `WeilData E` and
+`1000 ≤ S.b`, let `V` be a complex inner product space, let
+`β s = secondMoment (S.amplitudeSum .full Set.univ) {s}`, and suppose `u : S.ResidueGL → V`
+satisfies `⟪u a, u b⟫_ℂ = β (a⁻¹ * b)` for all `a b : S.ResidueGL` and `β 1 ≤ 2 * S.sourceDim`. If
+`places : Finset (S.chosenPlaces 0)` and `vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w`
+maximize, over all `places' : Finset (S.chosenPlaces 0)` and
+`vectors' : ∀ w : S.chosenPlaces 0, S.FrameVector w`, the quantity
+`(S.b ^ (6 * 𝔰.k)) ^ #places' * ∑ s : S.ResidueGL with s ∈ S.fixer places' vectors', β s`, then
+`∑ s : S.ResidueGL with s ∈ S.fixer places vectors, β s` is at most
+`(1 + 9 / S.b ^ 4) * ((S.b ^ (6 * 𝔰.k))⁻¹ ^ #places * S.mainSecondMoment)`. -/
+private lemma sum_secondMoment_fixer_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [WeilData E] (u : S.ResidueGL → V) (hb : 1000 ≤ S.b)
     (h_posType : ∀ a b : S.ResidueGL,
-      ⟪u a, u b⟫_ℂ = (secondMoment (S.amplitudeSum .full Set.univ) {a⁻¹ * b} :
-      ℝ))
-    (h_one : secondMoment (S.amplitudeSum .full Set.univ) {1} ≤ 2 * S.sourceDim) :
-    ∑ s : S.ResidueGL, secondMoment (S.amplitudeSum .full Set.univ) {s} ≤
-      (1 + 9 / S.b ^ 4) * S.mainSecondMoment := by
-  classical
-  -- Choose places and vectors maximizing `stabFactor ^ #places` times the sum over the fixer.
-  -- Comparison with the empty set of places shows that it suffices to bound the sum for this
-  -- choice.
-  have hb : 1000 ≤ S.b := S.thousand_le_b
+      ⟪u a, u b⟫_ℂ = (secondMoment (S.amplitudeSum .full Set.univ) {a⁻¹ * b} : ℝ))
+    (h_one : secondMoment (S.amplitudeSum .full Set.univ) {1} ≤ 2 * S.sourceDim)
+    (places : Finset (S.chosenPlaces 0)) (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w)
+    (h_max_weighted : ∀ places' vectors',
+      (S.b ^ (6 * 𝔰.k)) ^ #places' *
+          ∑ s : S.ResidueGL with s ∈ S.fixer places' vectors',
+            secondMoment (S.amplitudeSum .full Set.univ) {s} ≤
+        (S.b ^ (6 * 𝔰.k)) ^ #places *
+          ∑ s : S.ResidueGL with s ∈ S.fixer places vectors,
+            secondMoment (S.amplitudeSum .full Set.univ) {s}) :
+    ∑ s : S.ResidueGL with s ∈ S.fixer places vectors,
+        secondMoment (S.amplitudeSum .full Set.univ) {s} ≤
+      (1 + 9 / S.b ^ 4) * ((S.b ^ (6 * 𝔰.k))⁻¹ ^ #places * S.mainSecondMoment) := by
   have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   let β (s : S.ResidueGL) : ℝ := secondMoment (S.amplitudeSum .full Set.univ) {s}
   have h_nonneg (s : S.ResidueGL) : 0 ≤ β s := secondMoment_nonneg
@@ -493,22 +503,6 @@ theorem sum_secondMoment_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
   let fixerMass (places : Finset (S.chosenPlaces 0))
       (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w) : ℝ :=
     ∑ s : S.ResidueGL with s ∈ S.fixer places vectors, β s
-  have : Nonempty (∀ w : S.chosenPlaces 0, S.FrameVector w) := ⟨fun _ ↦ (true, ⟨1, one_ne_zero⟩)⟩
-  obtain ⟨places, vectors, h_max_weighted⟩ : ∃ places vectors, ∀ places' vectors',
-      stabFactor ^ #places' * fixerMass places' vectors' ≤
-        stabFactor ^ #places * fixerMass places vectors := by
-    simpa only [Prod.exists, Prod.forall, Function.uncurry_apply_pair] using Finite.exists_max
-      (Function.uncurry fun places vectors ↦ stabFactor ^ #places * fixerMass places vectors)
-  suffices h_fixer_bound : fixerMass places vectors ≤
-      (1 + 9 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment) by
-    calc _ = stabFactor ^ #(∅ : Finset (S.chosenPlaces 0)) * fixerMass ∅ vectors := by
-          simp [fixerMass, β, mem_fixer]
-      _ ≤ stabFactor ^ #places * fixerMass places vectors := h_max_weighted ∅ vectors
-      _ ≤ stabFactor ^ #places *
-          ((1 + 9 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment)) := by gcongr
-      _ = (1 + 9 / S.b ^ 4) * S.mainSecondMoment := by
-        rw [inv_pow]
-        field
   -- If every place is fixed, positive type bounds each term by its value at the identity.
   obtain rfl | h_places := eq_or_ne places univ
   · calc _ = secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ vectors) :=
@@ -548,6 +542,46 @@ theorem sum_secondMoment_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
   simp only [div_eq_mul_inv _ (S.b ^ 4)] at h_open_nonopen ⊢
   exact le_one_add_nine_mul_of_le_add (by positivity) (by grw [← hb]; norm_num) (by positivity)
     h_open_nonopen
+
+/-- Let the filling `S` over the CM field `E` be admissible (`IsAdmissible`) and assume Weil data on
+`E`, which include a primitive `5040`-th root of unity. If `s ↦ ‖P_s‖²` has positive type, that is,
+`‖P_(x⁻¹ y)‖² = ⟪u x, u y⟫` for vectors `u x` of an inner product space, and `‖P_1‖² ≤ 2 D_X`, then
+`∑ ‖P_s‖² ≤ (1 + 9 b⁻⁴) 𝒟_main`. -/
+theorem sum_secondMoment_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [WeilData E] (u : S.ResidueGL → V)
+    (h_posType : ∀ a b : S.ResidueGL,
+      ⟪u a, u b⟫_ℂ = (secondMoment (S.amplitudeSum .full Set.univ) {a⁻¹ * b} :
+      ℝ))
+    (h_one : secondMoment (S.amplitudeSum .full Set.univ) {1} ≤ 2 * S.sourceDim) :
+    ∑ s : S.ResidueGL, secondMoment (S.amplitudeSum .full Set.univ) {s} ≤
+      (1 + 9 / S.b ^ 4) * S.mainSecondMoment := by
+  classical
+  -- Choose places and vectors maximizing `stabFactor ^ #places` times the sum over the fixer.
+  -- Comparison with the empty set of places shows that it suffices to bound the sum for this
+  -- choice (`sum_secondMoment_fixer_le`).
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  let β (s : S.ResidueGL) : ℝ := secondMoment (S.amplitudeSum .full Set.univ) {s}
+  set stabFactor : ℝ := S.b ^ (6 * 𝔰.k)
+  let fixerMass (places : Finset (S.chosenPlaces 0))
+      (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w) : ℝ :=
+    ∑ s : S.ResidueGL with s ∈ S.fixer places vectors, β s
+  have : Nonempty (∀ w : S.chosenPlaces 0, S.FrameVector w) := ⟨fun _ ↦ (true, ⟨1, one_ne_zero⟩)⟩
+  obtain ⟨places, vectors, h_max_weighted⟩ : ∃ places vectors, ∀ places' vectors',
+      stabFactor ^ #places' * fixerMass places' vectors' ≤
+        stabFactor ^ #places * fixerMass places vectors := by
+    simpa only [Prod.exists, Prod.forall, Function.uncurry_apply_pair] using Finite.exists_max
+      (Function.uncurry fun places vectors ↦ stabFactor ^ #places * fixerMass places vectors)
+  have h_fixer_bound : fixerMass places vectors ≤
+      (1 + 9 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment) :=
+    sum_secondMoment_fixer_le u hb h_posType h_one places vectors h_max_weighted
+  calc _ = stabFactor ^ #(∅ : Finset (S.chosenPlaces 0)) * fixerMass ∅ vectors := by
+        simp [fixerMass, β, mem_fixer]
+    _ ≤ stabFactor ^ #places * fixerMass places vectors := h_max_weighted ∅ vectors
+    _ ≤ stabFactor ^ #places *
+        ((1 + 9 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment)) := by gcongr
+    _ = (1 + 9 / S.b ^ 4) * S.mainSecondMoment := by
+      rw [inv_pow]
+      field
 
 end Filling
 
