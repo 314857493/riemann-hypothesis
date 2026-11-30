@@ -1110,8 +1110,12 @@ structure IsTameUnit (u : (LocField w)ˣ) : Prop where
   /-- Every unit of the residue field is a power of the residue of `u`. -/
   mem_zpowers_residue (z : (ResField w)ˣ) :
     z ∈ zpowers ((LocInt w).unitGroupToResidueFieldUnits ⟨u, mem_unitGroup⟩)
-  /-- `u` has valuation `1`. -/
-  valuation_eq_one : Valued.v u.val = 1
+
+variable {h} in
+/-- A tame unit has valuation one because it is a unit of the valuation ring. -/
+lemma IsTameUnit.valuation_eq_one {u : (LocField w)ˣ} (hu : h.IsTameUnit u) :
+    Valued.v u.val = 1 :=
+  (mem_unitGroup_iff ..).mp hu.mem_unitGroup
 
 /-- Let the valuation subring `A` of `Ω` lie over the finite place `w` of the number field `K`, with
 `Ω / K` Galois. Then some unit `u` of `K_w` lies in the valuation ring, has local Artin symbol equal
@@ -1148,7 +1152,7 @@ lemma exists_isTameUnit : ∃ u : (LocField w)ˣ, h.IsTameUnit u := by
   have card_le : Nat.card (ResField w)ˣ ≤ Nat.card (zpowers r) := by
     rw [Nat.card_zpowers, Nat.card_units, card_ResField]
     exact Nat.le_of_dvd (orderOf_pos r) (h_prim.dvd_of_pow_eq_one d root_eq)
-  exact ⟨u, hu_mem, hu_art, (eq_top_iff' _).mp (eq_top_of_le_card _ card_le), hu⟩
+  exact ⟨u, hu_mem, hu_art, (eq_top_iff' _).mp (eq_top_of_le_card _ card_le)⟩
 
 end IsPlaceOver
 
