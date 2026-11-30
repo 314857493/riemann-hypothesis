@@ -651,6 +651,7 @@ private lemma sum_range_eq_sum_units_add_multiples {A : Type*} [AddCommMonoid A]
     · have h_cop : x.Coprime (N * l ^ (n + 1)) :=
         .mul_right ((isUnit_iff_coprime x N).1 h_unit) (L.out.coprime_pow_of_not_dvd h_dvd)
       exact ⟨.inl (unitOfCoprime x h_cop), by simpa [mod_eq_iff_lt, NeZero.ne] using hx⟩
+
 omit [PadicIntegerRing O l] in
 /-- The sum `∑ ⌊a x / (N lⁿ⁺¹)⌋ x ^ e ψ(x)` over `x < N lⁿ⁺¹` splits into its part over the units
 modulo `N lⁿ⁺¹` and `l ^ e ψ(l)` times the same sum at level `N lⁿ`. -/
@@ -666,9 +667,8 @@ lemma sum_range_eq_sum_units_add (a n : ℕ) :
   rw [sum_range_eq_sum_units_add_multiples (l := l) F h_zero n]
   -- The term at `l y` is `l ^ e ψ(l)` times the term at `y` of level `N lⁿ`.
   have h_floor (y : ℕ) : a * (l * y) / (N * l ^ (n + 1)) = a * y / (N * l ^ n) := by
-    calc a * (l * y) / (N * l ^ (n + 1)) = l * (a * y) / (l * (N * l ^ n)) := by
-           congr 1 <;> ring
-      _ = _ := Nat.mul_div_mul_left _ _ L.out.pos
+    rw [show N * l ^ (n + 1) = l * (N * l ^ n) by ring, mul_left_comm,
+      Nat.mul_div_mul_left _ _ L.out.pos]
   simp only [F, h_floor, mul_sum, Nat.cast_mul, map_mul]
   exact congrArg _ (sum_congr rfl fun y _ ↦ by ring)
 
