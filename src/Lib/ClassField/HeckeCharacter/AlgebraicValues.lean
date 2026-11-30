@@ -43,7 +43,9 @@ Notions from other files:
 ## Relation to the literature
 
 Known result: the values of characters of type A₀. Source: A. Weil, On a certain type of characters
-of the idèle-class group of an algebraic number-field (1956).
+of the idèle-class group of an algebraic number-field (1956), p. 4, the statement in italics; the
+power by the index `N` of the image of the principal ideals, used in
+`New.AlgHeckeChar.exists_pow_eq_prod`, is on p. 5.
 -/
 
 @[expose] public section
