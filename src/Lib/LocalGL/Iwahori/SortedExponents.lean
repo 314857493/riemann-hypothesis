@@ -534,7 +534,9 @@ lemma IsIwahoriEigen.exists_isExponent {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ
   have h_comm (s t : dominantTorus) (φ) (_ : φ ∈ S) :
       (iwahoriHeckeHom ρ s).dualMap ((iwahoriHeckeHom ρ t).dualMap φ) =
         (iwahoriHeckeHom ρ t).dualMap ((iwahoriHeckeHom ρ s).dualMap φ) :=
-    congr($(iwahoriHeckeHom_commute t s |>.eq).dualMap φ)
+    -- `(… :)` elaborates the quotation on its own; matching its sides against the stated ones
+    -- first is very slow
+    (congr($(iwahoriHeckeHom_commute t s |>.eq).dualMap φ) :)
   obtain ⟨_, ⟨w, hw, rfl⟩, hw₀, hw_eig⟩ :=
     exists_eigenvector_of_functional _ h_stable h_comm ev ev_ne ev_eig
   have hw_ne : (w : ρ) ≠ 0 := fun h ↦ by simp_all
