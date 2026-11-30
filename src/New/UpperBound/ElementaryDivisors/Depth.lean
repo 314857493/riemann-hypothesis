@@ -436,6 +436,36 @@ lemma entryFormValue_pow {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
   rw [entryFormValue, dotProduct_comm, dotProduct, ← pow_mul, sum_pow_char_pow]
   simp [dotProduct, pow_mul, mul_pow, h_frob]
 
+/-- Let `A` be a `k × k` matrix over `W` with the entry `(y t).out` at each position `t` and `0`
+elsewhere, and let `g` in `GL_k(W)` have `T.letterMatrix s g⁻¹` equal to `ι_s (1 - A)` for even `s`
+and `ι_s (1 + Aᵀ)` for odd `s`. Then `T.polyAction g⁻¹` sends `X v` to `X v` minus the linear form
+with the coefficients `T.entryCoeff hm v t` in the numbers `ι_s ((y t).out)`. -/
+private lemma polyAction_inv_X_eq_sub_sum_entryCoeff [NeZero N] {r m : ℕ} (hm : 2 * r + m = k)
+    (y : Fin r × Fin (m + 1) → ResidueField W) {A : Matrix (Fin k) (Fin k) W}
+    (A_apply : ∀ a b : Fin k, A a b = ∑ t : Fin r × Fin (m + 1),
+      if entryRow hm t = a ∧ entryCol hm t = b then (y t).out else 0)
+    {g : GL (Fin k) W} (h_matrix : ∀ s : ZMod N,
+      T.letterMatrix s g⁻¹ = (if T.isEven s then 1 - A else 1 + Aᵀ).map (T.embedding s))
+    (v : Fin k × ZMod N) :
+    T.polyAction g⁻¹ (X v) =
+      X v - ∑ t : Fin r × Fin (m + 1), C (T.embedding v.2 (y t).out) * T.entryCoeff hm v t := by
+  have h_sum : ∑ t : Fin r × Fin (m + 1), C (T.embedding v.2 (y t).out) * T.entryCoeff hm v t =
+      if T.isEven v.2 then ∑ b : Fin k, C (T.embedding v.2 (A b v.1)) * X (b, v.2)
+        else -∑ b : Fin k, C (T.embedding v.2 (A v.1 b)) * X (b, v.2) := by
+    cases h_even : T.isEven v.2 <;>
+      simp only [Bool.false_eq_true, ↓reduceIte, A_apply, map_sum, Finset.sum_mul,
+        ← Finset.sum_neg_distrib] <;> rw [Finset.sum_comm]
+    all_goals
+      refine Finset.sum_congr rfl fun t _ ↦ ?_
+      simp only [entryCoeff, rootVar, h_even, Bool.false_eq_true, ↓reduceIte, mul_neg, mul_one,
+        Prod.ext_iff, and_true, apply_ite (T.embedding v.2), apply_ite C, RingHom.map_zero,
+        ite_mul, zero_mul, ite_and, Finset.sum_ite_eq, mem_univ]
+      split_ifs <;> simp
+  rw [polyAction_X, h_matrix, h_sum]
+  cases h_even : T.isEven v.2 <;>
+    simp [Matrix.one_apply, apply_ite, add_mul, sub_mul, ite_mul, sum_add_distrib,
+      sum_sub_distrib]
+
 /-- There is `g` in `GL_k(W)` such that the ring map `T.specializeShallow r x`, which keeps the deep
 variables and reads the constants and the other variables in `L` through `x`, sends the translate by
 `g⁻¹` of each deep variable `X v` to `X v - z v`.
@@ -474,24 +504,7 @@ lemma exists_specializeShallow_polyAction_X_eq_sub [NeZero N]
       T.letterMatrix s g⁻¹ = (if T.isEven s then 1 - A else 1 + Aᵀ).map (T.embedding s) := by
     simp [letterMatrix_apply, g]
   refine ⟨g, fun v hv ↦ ?_⟩
-  have h_image : T.polyAction g⁻¹ (X v) =
-      X v - ∑ t : Fin r × Fin (m + 1), C (T.embedding v.2 (y t).out) * T.entryCoeff hm v t := by
-    have h_sum : ∑ t : Fin r × Fin (m + 1), C (T.embedding v.2 (y t).out) * T.entryCoeff hm v t =
-        if T.isEven v.2 then ∑ b : Fin k, C (T.embedding v.2 (A b v.1)) * X (b, v.2)
-          else -∑ b : Fin k, C (T.embedding v.2 (A v.1 b)) * X (b, v.2) := by
-      cases h_even : T.isEven v.2 <;>
-        simp only [Bool.false_eq_true, ↓reduceIte, A_apply, map_sum, Finset.sum_mul,
-          ← Finset.sum_neg_distrib] <;> rw [Finset.sum_comm]
-      all_goals
-        refine Finset.sum_congr rfl fun t _ ↦ ?_
-        simp only [entryCoeff, rootVar, h_even, Bool.false_eq_true, ↓reduceIte, mul_neg, mul_one,
-          Prod.ext_iff, and_true, apply_ite (T.embedding v.2), apply_ite C, RingHom.map_zero,
-          ite_mul, zero_mul, ite_and, Finset.sum_ite_eq, mem_univ]
-        split_ifs <;> simp
-    rw [polyAction_X, h_matrix, h_sum]
-    cases h_even : T.isEven v.2 <;>
-      simp [Matrix.one_apply, apply_ite, add_mul, sub_mul, ite_mul, sum_add_distrib,
-        sum_sub_distrib]
+  have h_image := T.polyAction_inv_X_eq_sub_sum_entryCoeff hm y A_apply h_matrix v
   -- The coefficients involve only variables that are not deep.
   have h_coeff (t : Fin r × Fin (m + 1)) :
       T.specializeShallow r x (T.entryCoeff hm v t) = C (x (T.entryCoeff hm v t)) := by
