@@ -99,9 +99,6 @@ namespace HodgeTatePair
 with p inverted. -/
 abbrev GenericRing : CommAlg k := genericOver X.test
 
--- Here and below, `seal … in` keeps `PadicTest.genericAlg` folded; unfolded, it makes comparisons
--- of ring instances slow.
-seal PadicTest.genericAlg in
 /-- Morphisms of pairs. A morphism (S, M) ⟶ (S', M') is a pair (f, φ) of a map of tests
 f : S ⟶ S' and a map φ = (φ₀, φ₁) : M → T' × M' that is semilinear over the ring map T → T'
 induced by f. The identity is (𝟙, m ↦ (0, m)), and (f, φ) followed by (g, ψ) is
@@ -173,7 +170,6 @@ lemma proj_map_fst {X Y : HodgeTatePair} (f : X ⟶ Y) (x : X.PairRing) :
       genericOver.map (testMap f) (PairRing.sqZero x).fst :=
   (thickeningOver.proj.naturality_apply (testMap f) (PairRing.base x)).trans (congrArg _ x.property)
 
-seal PadicTest.genericAlg in
 /-- Let `f : X ⟶ Y` be a morphism of pairs with `moduleMap f = (φ₀, φ₁)`. The map from
 `B_S ×_T (T ⊕ M)` to `B_{S'}` sending `x = (b, (s, m))` to `f₀(b) + μ·φ₀(m)` is multiplicative,
 where `f₀ = testMap f` and `μ·_` is `thickeningOver.mulMu`, induced by multiplication by
@@ -200,7 +196,6 @@ lemma map_base_add_mulMu_mul {X Y : HodgeTatePair} (f : X ⟶ Y) (x y : X.PairRi
     h_mulMu_mul_mulMu]
   ring
 
-seal PadicTest.genericAlg in
 /-- Let `f : X ⟶ Y` be a morphism of pairs with `moduleMap f = (φ₀, φ₁)`. The map from
 `B_S ×_T (T ⊕ M)` to `B_{S'}` sending `x = (b, (s, m))` to `f₀(b) + μ·φ₀(m)`, `f₀ = testMap f`, is
 additive; `map_base_add_mulMu_mul` says that it is multiplicative. -/
@@ -216,7 +211,6 @@ lemma map_fst_add_mulMu_add {X Y : HodgeTatePair} (f : X ⟶ Y) (x y : X.PairRin
       (PairRing.sqZero x).snd + (PairRing.sqZero y).snd := rfl
   rw [h_base, h_snd, map_add, map_add, Prod.fst_add, map_add, add_add_add_comm]
 
-seal PadicTest.genericAlg in
 /-- The functor (S, M) ↦ B_{S,M} = B_S ×_T (T ⊕ M) to k-algebras. A morphism (f, (φ₀, φ₁)) acts by
 (b, (s, m)) ↦ (f(b) + μ·φ₀(m), (f(s), φ₁(m))), where μ·_ is `thickeningOver.mulMu`; the first
 component is additive and multiplicative by `map_fst_add_mulMu_add` and `map_base_add_mulMu_mul`. -/
@@ -267,7 +261,6 @@ here multiplication by t on T, through its action on `New.Variety.genericCoeff`.
 instance : CoeffAction k scalarCoeff :=
   ⟨.comp ⟨(restrictAlong _).mapEnd _, rfl, by tauto⟩ CoeffAction.act⟩
 
-seal PadicTest.genericAlg in
 /-- The cocycle from Λ = ⋀_T M (`formCoeff`) to itself that assigns to a morphism (f, φ) with
 φ = (φ₀, φ₁) the map `New.Variety.contraction φ` : ⋀M → ⋀M', which contracts with φ₀ and applies
 φ₁ to the remaining factors. -/
@@ -301,7 +294,6 @@ def contractionPow : ℕ → TotalH formCoeff scalarCoeff
 abbrev wedgePairing : abTensor formCoeff formCoeff ⟶ formCoeff :=
   toHodgeTest.whiskerLeft exteriorAlg.mulPairing
 
-seal PadicTest.genericAlg in
 /-- The class `contractionPow h` is `k`-linear. For `t : k`, multiplication by `t` on `Λ = ⋀ M`
 (`CoeffAction.act t` on `hodgeCoeff`), followed by `contractionPow h`, is `t • contractionPow h`,
 where `k` acts on `F = T` by the `CoeffAction` instance on `scalarCoeff`. -/
@@ -333,7 +325,6 @@ lemma act_comp_contractionPow (t : k) (h : ℕ) :
         fun _ _ f ↦ ext fun x ↦ congrArg ULift.up (h_smul f x.down)
     rw [contractionPow, ← TotalH.comp_assoc_of_sq h_comm, ih, comp_smul]
 
-seal PadicTest.genericAlg in
 /-- On pairs `(S, M)` of a `p`-adic test `S` and a free module `M = T^n` over `T = S[1/p]`, let `Λ`
 be `(S, M) ↦ ⋀_T M`. `contractionPow h` is the class in total Ext from `Λ` to `(S, M) ↦ T` given by
 the `h`-th Yoneda power of the contraction class in `Ext¹(Λ, Λ)`, followed by the projection of
@@ -362,14 +353,11 @@ lemma scaleModule_comp_contractionPow (t : k) (h : ℕ) :
         fun (c d : HodgeTatePair) (f : c ⟶ d) ↦ ext fun x ↦ ?_
       have h_smul (v : Fin c.rank → c.GenericRing) : f.snd (t • v) = t • f.snd v := by
         simpa using f.snd.map_smulₛₗ (t • 1) v
-      -- `exteriorMapSnd` keeps the form degree, so it commutes with the scaling. In both inductions
-      -- `LinearMap.map_smul_of_tower` is left out: it would pull `t` out of `ι (t • v)`, so that
-      -- `h_smul` and the induction hypothesis no longer match.
+      -- Scaling is natural for the map on exterior forms.
       have h_snd_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
           exteriorMapSnd f.snd (exteriorMap (t • LinearMap.id) y) =
-            exteriorMap (t • LinearMap.id) (exteriorMapSnd f.snd y) := by
-        induction y using left_induction <;>
-          simp [*, Algebra.algebraMap_eq_smul_one, -LinearMap.map_smul_of_tower]
+            exteriorMap (t • LinearMap.id) (exteriorMapSnd f.snd y) :=
+        congrArg ULift.down (s.naturality_apply f (ULift.up y)).symm
       -- contraction lowers the form degree by one, which costs one factor `t`
       have h_contraction_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
           contraction f.snd (exteriorMap (t • LinearMap.id) y) =
@@ -378,6 +366,7 @@ lemma scaleModule_comp_contractionPow (t : k) (h : ℕ) :
         | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
         | add y y' hy hy' => simp [hy, hy']
         | ι_mul y v hy =>
+          -- Keep `ι (t • v)` intact so that the scaling hypotheses apply.
           simp [hy, h_snd_scale, h_smul, -LinearMap.map_smul_of_tower]
           module
       exact congrArg ULift.up (h_contraction_scale x.down)
@@ -693,17 +682,16 @@ lemma hodgeTateMap_cup {n a b : ℕ} [HasFlatValues N] (x : HodgeH N a) (y : Hod
           (hodgeTateMap h x) := by
   -- The restriction to `HodgeTatePair` respects products (`Comparison.pull_cup`), so this is
   -- `contractionPow_cup`.
-  -- `erw`: the product is a Hodge class of `abTensor N N'` only after unfolding `HodgeH`
-  erw [← contractionPow_cup, comp_assoc_of_eq (cup_of _ _ _ e)]
+  let x' := (Comparison.restrict toHodgeTest hodgeCoeff).pull (Functor.whiskerRight toSqZero N) a x
+  let y' := (Comparison.restrict toHodgeTest hodgeCoeff).pull (Functor.whiskerRight toSqZero N') b y
   have h_pull :
       (Comparison.restrict toHodgeTest hodgeCoeff).pull
           (Functor.whiskerRight toSqZero (abTensor N N')) n (cup exteriorAlg.mulPairing x y e) =
-        cup wedgePairing
-          ((Comparison.restrict toHodgeTest hodgeCoeff).pull (Functor.whiskerRight toSqZero N) a x)
-          ((Comparison.restrict toHodgeTest hodgeCoeff).pull (Functor.whiskerRight toSqZero N') b y)
-          e :=
+        cup wedgePairing x' y' e :=
     Comparison.pull_cup (by simp) x y e
-  exact congrArg (fun z ↦ comp (Ext.toTotalH z) (contractionPow l)) h_pull
+  exact (congrArg (fun z ↦ comp (Ext.toTotalH z) (contractionPow l)) h_pull).trans
+    ((comp_assoc_of_eq (cup_of wedgePairing x' y' e) (contractionPow l)).symm.trans
+      (contractionPow_cup l x' y'.toTotalH))
 
 end HodgeTateMap
 
@@ -785,10 +773,8 @@ lemma HodgeTatePair.isSquareZero_toGeneric (A : HodgeTatePair) : IsSquareZero (t
     -- `thickeningOver.proj`, whose square is zero
     rw [pow_two, eq_bot_iff, mul_le]
     rintro ⟨⟨a, _, m⟩, ha⟩ ⟨⟩ ⟨⟨b, _, m'⟩, hb⟩ ⟨⟩
-    -- `a * b` lies in the square of the kernel of `thickeningProj`, which is zero
-    have h_fst : a * b = 0 :=
-      (pow_two _).ge.trans A.test.ker_thickeningProj_sq.le (mul_mem_mul ha hb)
-    exact Subtype.ext (Prod.ext h_fst (inr_mul_inr _ m m'))
+    exact Subtype.ext (Prod.ext (A.test.mul_eq_zero_of_mem_ker_thickeningProj ha hb)
+      (inr_mul_inr _ m m'))
 
 /-- The coefficients `genericCoeff` (`S ↦ T = S[1/p]`) are additive on `p`-adic tests
 (`HasPartitions`): a decomposition of the ring of a test by idempotents gives one of the group. -/

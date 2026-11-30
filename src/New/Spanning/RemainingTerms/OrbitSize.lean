@@ -195,6 +195,61 @@ lemma prod_frameScaleSq_bounds [S.IsAdmissible] (v : NumberField.InfinitePlace E
     grw [prod_le_prod₀ (fun a _ ↦ pow_nonneg (h_pos a) _) fun a _ ↦ h_factor a]
     simp [← pow_mul, mul_assoc, ← pow_succ]
 
+/-- For `1000 ≤ n`, the exponent `453 n² · 10⁵ n⁴ + 92 n² + 184 n³` is at most `10⁵ n⁹`, also
+after multiplying both sides by `m`. -/
+private lemma exponent_mul_le_ten_pow_five_mul {n m : ℕ} (hn : 1000 ≤ n) :
+    (453 * n ^ 2 * (10 ^ 5 * n ^ 4) + (92 * n ^ 2 + 184 * n ^ 3)) * m ≤ 10 ^ 5 * n ^ 9 * m := by
+  have h_two : n ^ 2 ≤ n ^ 6 := Nat.pow_le_pow_right (by omega) (by norm_num)
+  have h_three : n ^ 3 ≤ n ^ 6 := Nat.pow_le_pow_right (by omega) (by norm_num)
+  have h_nine : 1000 * n ^ 6 ≤ n ^ 9 :=
+    (Nat.mul_le_mul_right _ (hn.trans (Nat.le_self_pow three_ne_zero _))).trans_eq (by ring)
+  have h_six : 453 * n ^ 2 * (10 ^ 5 * n ^ 4) = 453 * 10 ^ 5 * n ^ 6 := by ring
+  refine Nat.mul_le_mul_right _ ?_
+  rw [h_six]
+  omega
+
+/-- For admissible data and an infinite place `v`, the factor of `pairingBoundConst` at `v` is at
+most `2 ^ k b ^ e` times `d_v² / (deg_v c_G Λ_v²)`, where `e = 453 n² · 10⁵ n⁴ + 92 n² + 184 n³`,
+`d_v` and `deg_v` are the dimension and degree of the Bessel system at `v`, and `Λ_v` is the
+factor of `frameScaleProd` at `v`. -/
+private lemma pairingBoundConst_factor_le [S.IsAdmissible] (v : NumberField.InfinitePlace E) :
+    (S.frameBoxRadius ^ (9 * 𝔰.n) / (∏ a : Fin 𝔰.n, S.frameScaleSq v a) ^ 2) ^
+        (10 ^ 5 * 𝔰.n ^ 4) *
+      ((card (S.besselSystem v).Index : ℝ) ^ 2 / ((S.besselSystem v).deg * 𝔰.openCellConst *
+        ((∏ a : Fin 𝔰.n, S.frameScaleSq v a) ^ 2 / 2) ^ (𝔰.k - 1))) ≤
+    2 ^ 𝔰.k * S.b ^ (453 * 𝔰.n ^ 2 * (10 ^ 5 * 𝔰.n ^ 4) + (92 * 𝔰.n ^ 2 + 184 * 𝔰.n ^ 3)) *
+      (card (S.besselSystem v).Index ^ 2 / ((S.besselSystem v).deg * 𝔰.openCellConst *
+        (∏ a : Fin 𝔰.n, S.frameScaleSq v a ^ (𝔰.k + 2 * (𝔰.ϱ - a))) ^ 2)) := by
+  have hb : 1 ≤ S.b := S.one_le_b
+  have h_const : 0 < 𝔰.openCellConst := 𝔰.openCellConst_pos
+  have h_radius : 0 < S.frameBoxRadius := pow_pos b_pos _
+  obtain ⟨k₀, hk₀⟩ : ∃ k₀ : ℕ, 𝔰.k = k₀ + 1 := ⟨𝔰.k - 1, by grind [S.pow_le_k]⟩
+  obtain ⟨h_lower, h_upper, h_local⟩ := prod_frameScaleSq_bounds (S := S) v
+  set s : ℝ := ∏ a : Fin 𝔰.n, S.frameScaleSq v a
+  have hs : 0 < s := lt_of_lt_of_le (by positivity) h_lower
+  have h_deg : 0 < (S.besselSystem v).deg := (S.besselSystem v).deg_pos
+  have h_pos : 0 < ∏ a : Fin 𝔰.n, S.frameScaleSq v a ^ (𝔰.k + 2 * (𝔰.ϱ - a)) :=
+    prod_pos fun a _ ↦ pow_pos (div_pos ((even_two_mul _).pow_pos (by simp))
+      (Nat.cast_pos.2 S.N_prime.pos)) _
+  have h_box : S.frameBoxRadius ^ (9 * 𝔰.n) / s ^ 2 ≤ S.b ^ (453 * 𝔰.n ^ 2) := by
+    grw [← h_lower, frameBoxRadius]
+    exact le_of_eq (by field)
+  grw [h_box, h_local]
+  calc
+    _ = 2 ^ k₀ * (S.b ^ (453 * 𝔰.n ^ 2)) ^ (10 ^ 5 * 𝔰.n ^ 4) * s ^ 2 *
+        (card (S.besselSystem v).Index ^ 2 /
+          ((S.besselSystem v).deg * 𝔰.openCellConst * (s ^ 𝔰.k) ^ 2)) := by
+      rw [hk₀, Nat.add_sub_cancel, div_pow]
+      field
+    _ ≤ 2 ^ 𝔰.k * (S.b ^ (453 * 𝔰.n ^ 2)) ^ (10 ^ 5 * 𝔰.n ^ 4) * (S.b ^ (46 * 𝔰.n ^ 2)) ^ 2 *
+        (card (S.besselSystem v).Index ^ 2 /
+          ((S.besselSystem v).deg * 𝔰.openCellConst * (s ^ 𝔰.k) ^ 2)) := by
+      gcongr
+      exacts [one_le_two, k₀.le_succ.trans_eq hk₀.symm]
+    _ = _ := by
+      simp only [pow_add, ← pow_mul]
+      field
+
 /-- For admissible data, `pairingBoundConst ≤ 2 ^ (k f) τ d² / (deg c_G ^ f Λ²)`. The left side is
 the factor of the product over the infinite places of the open-cell bounds `pairingBoundSq` that
 does not depend on the rational element at which they are taken. The numbers `d = card BesselCoord`
@@ -211,55 +266,12 @@ lemma pairingBoundConst_le_mul [S.IsAdmissible] :
   have h_radius : 0 < S.frameBoxRadius := pow_pos b_pos _
   have h_degree : 0 < ∏ v : NumberField.InfinitePlace E, (S.besselSystem v).deg :=
     S.besselDegree_pos
-  obtain ⟨k₀, hk₀⟩ : ∃ k₀ : ℕ, 𝔰.k = k₀ + 1 := ⟨𝔰.k - 1, by grind [S.pow_le_k]⟩
   let e : ℕ := 453 * 𝔰.n ^ 2 * (10 ^ 5 * 𝔰.n ^ 4) + (92 * 𝔰.n ^ 2 + 184 * 𝔰.n ^ 3)
-  have h_place (v : NumberField.InfinitePlace E) :
-      (S.frameBoxRadius ^ (9 * 𝔰.n) / (∏ a : Fin 𝔰.n, S.frameScaleSq v a) ^ 2) ^
-          (10 ^ 5 * 𝔰.n ^ 4) *
-        ((card (S.besselSystem v).Index : ℝ) ^ 2 / ((S.besselSystem v).deg * 𝔰.openCellConst *
-          ((∏ a : Fin 𝔰.n, S.frameScaleSq v a) ^ 2 / 2) ^ (𝔰.k - 1))) ≤
-      2 ^ 𝔰.k * S.b ^ e * (card (S.besselSystem v).Index ^ 2 /
-        ((S.besselSystem v).deg * 𝔰.openCellConst *
-          (∏ a : Fin 𝔰.n, S.frameScaleSq v a ^ (𝔰.k + 2 * (𝔰.ϱ - a))) ^ 2)) := by
-    obtain ⟨h_lower, h_upper, h_local⟩ := prod_frameScaleSq_bounds (S := S) v
-    set s : ℝ := ∏ a : Fin 𝔰.n, S.frameScaleSq v a
-    have hs : 0 < s := lt_of_lt_of_le (by positivity) h_lower
-    have h_deg : 0 < (S.besselSystem v).deg := (S.besselSystem v).deg_pos
-    have h_pos : 0 < ∏ a : Fin 𝔰.n, S.frameScaleSq v a ^ (𝔰.k + 2 * (𝔰.ϱ - a)) :=
-      prod_pos fun a _ ↦ pow_pos (div_pos ((even_two_mul _).pow_pos (by simp))
-        (Nat.cast_pos.2 S.N_prime.pos)) _
-    have h_box : S.frameBoxRadius ^ (9 * 𝔰.n) / s ^ 2 ≤ S.b ^ (453 * 𝔰.n ^ 2) := by
-      grw [← h_lower, frameBoxRadius]
-      exact le_of_eq (by field)
-    grw [h_box, h_local]
-    calc
-      _ = 2 ^ k₀ * (S.b ^ (453 * 𝔰.n ^ 2)) ^ (10 ^ 5 * 𝔰.n ^ 4) * s ^ 2 *
-          (card (S.besselSystem v).Index ^ 2 /
-            ((S.besselSystem v).deg * 𝔰.openCellConst * (s ^ 𝔰.k) ^ 2)) := by
-        rw [hk₀, Nat.add_sub_cancel, div_pow]
-        field
-      _ ≤ 2 ^ 𝔰.k * (S.b ^ (453 * 𝔰.n ^ 2)) ^ (10 ^ 5 * 𝔰.n ^ 4) * (S.b ^ (46 * 𝔰.n ^ 2)) ^ 2 *
-          (card (S.besselSystem v).Index ^ 2 /
-            ((S.besselSystem v).deg * 𝔰.openCellConst * (s ^ 𝔰.k) ^ 2)) := by
-        gcongr
-        exacts [one_le_two, k₀.le_succ.trans_eq hk₀.symm]
-      _ = _ := by
-        simp only [e, pow_add, ← pow_mul]
-        field
-  have h_exponent : e * numInfPlaces E ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces E := by
-    have h_large : 1000 ≤ 𝔰.n := by linarith [S.ten_pow_five_le_varrho]
-    have h_two : 𝔰.n ^ 2 ≤ 𝔰.n ^ 6 := Nat.pow_le_pow_right 𝔰.ϱ.succ_pos (by norm_num)
-    have h_three : 𝔰.n ^ 3 ≤ 𝔰.n ^ 6 := Nat.pow_le_pow_right 𝔰.ϱ.succ_pos (by norm_num)
-    have h_nine : 1000 * 𝔰.n ^ 6 ≤ 𝔰.n ^ 9 :=
-      (Nat.mul_le_mul_right _ (h_large.trans (Nat.le_self_pow three_ne_zero _))).trans_eq (by ring)
-    have h_six : 453 * 𝔰.n ^ 2 * (10 ^ 5 * 𝔰.n ^ 4) = 453 * 10 ^ 5 * 𝔰.n ^ 6 := by ring
-    refine Nat.mul_le_mul_right _ ?_
-    unfold e
-    rw [h_six]
-    omega
+  have h_exponent : e * numInfPlaces E ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces E :=
+    exponent_mul_le_ten_pow_five_mul (by linarith [S.ten_pow_five_le_varrho])
   refine (prod_le_prod₀ (fun v _ ↦ by
     have h_deg : 0 < (S.besselSystem v).deg := (S.besselSystem v).deg_pos
-    positivity) fun v _ ↦ h_place v).trans ?_
+    positivity) fun v _ ↦ pairingBoundConst_factor_le v).trans ?_
   simp only [prod_mul_distrib, prod_div_distrib, prod_const, prod_pow, card_univ, ← pow_mul]
   rw [← Nat.cast_prod, ← Fintype.card_pi]
   exact mul_le_mul_of_nonneg_right
@@ -284,9 +296,7 @@ lemma two_pow_mul_pairCountScale_mul_le :
   set x : ℝ := 200 * (f * 𝔰.k) * rd with hx
   have h_discr : (1 : ℝ) ≤ |(NumberField.discr E : ℝ)| :=
     mod_cast Int.one_le_abs (NumberField.discr_ne_zero E)
-  have h_rd : 1 ≤ rd := by
-    rw [show rd = _ from NumberField.rootDiscr_def E, Int.cast_abs]
-    exact one_le_rpow h_discr (by positivity)
+  have h_rd : 1 ≤ rd := New.one_le_rootDiscr E
   have hf : (1 : ℝ) ≤ f := Nat.one_le_cast.2 NeZero.one_le
   have hk : (1 : ℝ) ≤ 𝔰.k := Nat.one_le_cast.2 (by grind [S.pow_le_k])
   have hN : (0 : ℝ) < S.N := Nat.cast_pos.2 S.N_prime.pos
@@ -362,7 +372,7 @@ lemma pairingBoundConst_le [S.IsAdmissible] :
         nlinarith only [S.thousand_le_b]
       rw [div_pow, mul_pow, pow_right_comm]
       gcongr
-      nlinarith [mul_le_mul_of_nonneg_left h_eight
+      linarith [mul_le_mul_of_nonneg_left h_eight
         (by positivity : 0 ≤ S.tailScale ^ 2 * S.unipotentCovolume ^ 2)]
 
 /-- Let the data be admissible (`S.IsAdmissible`), let `γ` be rational, and let `x = termDiscNorm γ`

@@ -99,12 +99,12 @@ lemma pointsOver_nonempty_of_steps_level_zero {κ stepCost : ℕ} {i : k.Letter}
   exact pointsOver_nonempty_of_costs hx (({0} : Finset ℕ).sigma fun _ ↦ steps)
     (by simpa using h_steps) (by simpa [sum_sigma] using h_cost)
 
-private lemma steps_at_level_zero {a t : ℕ} {i : k.Letter} {steps : Finset ℤ}
-    (h : ∀ u ∈ S.jumpSet i, Ico (-u - a) (a + t - u) ⊆ steps)
+private lemma steps_at_level_zero {s a t : ℕ} {i : k.Letter} {steps : Finset ℤ}
+    (h : ∀ u ∈ S.jumpSet i, Ico (-u - s) (a + t - u) ⊆ steps)
     (l : ℕ) (u : ℤ) (hu : u ∈ S.jumpSet (i.stepBack l)) (y : ℤ)
-    (hlo : raisedOrdersAtZero (-a) l u ≤ y) (hhi : y < plainDepth a t 1 0 l u) :
+    (hlo : raisedOrdersAtZero (-s) l u ≤ y) (hhi : y < plainDepth a t 1 0 l u) :
     l = 0 ∧ y ∈ steps := by
-  obtain ⟨rfl, hy⟩ : l = 0 ∧ -u - a ≤ y ∧ y < a + t - u := by
+  obtain ⟨rfl, hy⟩ : l = 0 ∧ -u - s ≤ y ∧ y < a + t - u := by
     dsimp only [raisedOrdersAtZero, plainDepth, standardDepth] at hlo hhi
     split_ifs at hlo hhi <;> omega
   exact ⟨rfl, h u hu (mem_Ico.2 hy)⟩
@@ -125,20 +125,12 @@ lemma pointsOver_nonempty_of_gap {a κ η stepCost : ℕ} {i : k.Letter}
       (improvedOrders (raisedOrdersAtZero (-a)) (plainDepth a η 1 0)) (plainDepth a η 1 0)) :=
     pointsOver_nonempty_of_steps_level_zero (pointsOver_nonempty_of_killsCokernel h_kill c)
       (steps_at_level_zero h_steps) h_cost
-  have h_nonneg : ∀ u ∈ S.jumpSet i, -(a : ℤ) ≤ u → -0 ≤ u := fun u hu h ↦ by
-    have h' := h_gap u hu
-    rw [mem_Ico] at h'
-    omega
-  have h_no_pole :
-      x ∈ S.pointsOver c i (κ + stepCost) (raisedOrdersAtZero (-0)) (plainDepth a η 1 0) :=
-    mem_pointsOver_raisedOrdersAtZero_of_gap hx le_rfl h_nonneg
-      (fun l u _ ↦ by
-        dsimp only [improvedOrders, raisedOrdersAtZero, plainDepth, standardDepth]
-        split_ifs <;> omega)
-      fun l u _ ↦ by
-        dsimp only [improvedOrders, raisedOrdersAtZero, plainDepth, standardDepth]
-        split_ifs <;> omega
-  exact ⟨x, by simpa only [neg_zero] using h_no_pole⟩
+  refine ⟨x, mem_pointsOver_of_exponent_le hx fun l u hu ↦ ?_⟩
+  have h_out : l = 0 → ¬(-(a : ℤ) ≤ u ∧ u < 0) := by
+    rintro rfl
+    exact mem_Ico.not.1 (h_gap u hu)
+  dsimp only [improvedOrders, raisedOrdersAtZero, plainDepth, standardDepth]
+  split_ifs <;> omega
 
 private lemma mem_pointsOver_of_no_pole {i : k.Letter} {c : S.paramLattice} {e : ℕ}
     {d : ℕ → ℤ → ℤ} {x : S.extensionLattice.Ambient} (t : ℕ)
@@ -185,19 +177,12 @@ lemma SidePairing.isScaledCupCoboundary_of_gap (P : S.SidePairing S') {a κ η H
   refine P.isScaledCupCoboundary_of_stops_at_all_letters x x' h_kill_tateDual
     (fun i ↦ mem_standardPoints_of_plainDepth (hx i))
     (fun i ↦ mem_standardPoints_of_plainDepth (hx' i)) (fun i ↦ ?_) (by omega)
-  obtain Pε | Pε := units_eq_one_or (ε i)
-  · have h_down : ∀ u ∈ S.jumpSet i, u ≤ η :=
-      jump_le_of_fitsWindows (h_window i) (.inl (neg_inj.2 Pε))
-    have h_up : ∀ u ∈ S'.jumpSet i, -η ≤ u := neg_le_jump_of_fitsWindows (h_window' i) (.inl Pε)
-    exact .inl (P.exists_mem_stopPoints_isSafeMoveSnd one_pos (h_kill_tateDual i)
-      (forall_mem_U_stepBack_of_lt_one h_down)
-      (forall_mem_U_stepBack_of_lt_one h_up) (hx i) (hx' i) (hx'_no_pole (i.stepBack 1)))
-  · have h_down : ∀ u ∈ S'.jumpSet i, u ≤ η := jump_le_of_fitsWindows (h_window' i) (.inl Pε)
-    have h_up : ∀ u ∈ S.jumpSet i, -η ≤ u :=
-      neg_le_jump_of_fitsWindows (h_window i) (.inl (neg_eq_iff_eq_neg.2 Pε))
-    exact .inr (P.exists_mem_stopPoints_isSafeMoveFst one_pos (h_kill_tateDual i)
-      (forall_mem_U_stepBack_of_lt_one h_down)
-      (forall_mem_U_stepBack_of_lt_one h_up) (hx' i) (hx i) (hx_no_pole (i.stepBack 1)))
+  have h_sign : ∀ j < 1, ε (i.stepBack j) = ε i ∨ b (i.stepBack j) + W ≤ η := by
+    intro j hj
+    obtain rfl : j = 0 := by omega
+    exact .inl (by rw [stepBack_zero])
+  exact P.exists_stop_of_aligned_windows h_window h_window' one_pos (h_kill_tateDual i) h_sign
+    (hx i) (hx' i) (hx_no_pole (i.stepBack 1)) (hx'_no_pole (i.stepBack 1))
 
 /-- Free steps. Let the Kummer chart be unramified, let `p` divide no nonzero integer within `n` of
 `0`, `β` or `-β`, and let the side `S` have a point over `p ^ κ • c` at the letter `i` with orders
@@ -213,9 +198,8 @@ lemma pointsOver_nonempty_of_near_steps {κ : ℕ} {i : k.Letter} {c : S.paramLa
       l = 0 ∧ y ∈ twoWindows n β ∪ twoWindows n (-β))
     (h_exponent : ∀ l : ℕ, ∀ u ∈ S.jumpSet (i.stepBack l), lo' l u ≤ improvedOrders lo o' l u) :
     (S.pointsOver c i κ lo' o').Nonempty := by
-  obtain ⟨-, -, h_free : k.differentBound = 0⟩ := hk
-  have h_cost : ∑ y ∈ twoWindows n β ∪ twoWindows n (-β), k.cost 0 y ≤ 0 := by
-    rw [sum_cost_eq_card_mul hβ_gap (fun _ hy ↦ hy), h_free, Nat.mul_zero]
+  have h_cost : ∑ y ∈ twoWindows n β ∪ twoWindows n (-β), k.cost 0 y ≤ 0 :=
+    sum_nonpos fun y hy ↦ cost_le_of_isUnramified hk (hβ_gap.eq_zero_of_dvd hy)
   obtain ⟨y, hy⟩ := pointsOver_nonempty_of_steps_level_zero h_point h_steps h_cost
   exact ⟨y, mem_pointsOver_of_exponent_le hy h_exponent⟩
 
@@ -255,19 +239,14 @@ lemma pointsOver_nonempty_of_jumps_nonpos {a η t n : ℕ} {β : ℤ} (hk : k.Is
   -- As the jumps are at most `0`, the element `1 = p ^ 0 * E ^ 0` kills the cokernel.
   have h_kill : S.KillsCokernel i 0 0 := killsCokernel_zero_zero_of_small_jumps (ω := 0)
     (fun j u hu ↦ (mem_Icc.1 (h_nonpos j hu)).2) (Nat.zero_le _) i
-  -- With no pole, apply the gap lemma with pole order zero and total depth `a + t`.
-  have h_depth : plainDepth 0 (a + t) 1 0 = plainDepth a t 1 0 := by
-    funext l u
-    cases l <;> simp [plainDepth, standardDepth]
-    omega
-  rw [← h_depth]
-  refine pointsOver_nonempty_of_gap (stepCost := 0) h_kill (by simp)
-    (steps := twoWindows n β ∪ twoWindows n (-β)) ?_ ?_ c
-  · intro u hu y hy
-    have := mem_Icc.1 (h_nonpos i hu)
+  -- Deepen the resulting point without pole by free steps at the level `0`.
+  refine pointsOver_nonempty_of_near_steps hk hβ_gap (pointsOver_nonempty_of_killsCokernel h_kill c)
+    (steps_at_level_zero fun u hu y hy ↦ ?_) fun l u _ ↦ ?_
+  · have := mem_Icc.1 (h_nonpos i hu)
     have := mem_Ico.1 hy
     exact mem_twoWindows_union_iff.2 (.inl (by omega))
-  · exact sum_nonpos fun y hy ↦ cost_le_of_isUnramified hk (hβ_gap.eq_zero_of_dvd hy)
+  · dsimp only [improvedOrders, raisedOrdersAtZero, plainDepth, standardDepth]
+    split_ifs <;> omega
 
 /-- On an unramified chart let the jumps `u` of the side `S'` lie in `[-η, 0]`, and let `x₀'` be a
 point over `c'` at the letter `i.stepBack 1` before `i`, without pole and of depth `a + t - u` at
@@ -306,6 +285,50 @@ lemma pointsOver_stopOrders_nonempty {a η : ℕ} {i : k.Letter} {c' : S'.paramL
       split_ifs <;> omega
   exact pointsOver_nonempty_of_near_steps hk hβ_gap ⟨_, h_frob⟩ h_steps h_exponent
 
+/-- On an unramified chart `k` with Frobenius `φ = FrobGroup.φ` and distinguished element `E`, let
+`P` be a pairing of the sides `S` and `S'`. At a letter `i`, let `p ^ κ * E ^ a` kill the cokernel
+of `P.tateDualSide`, let `p` divide no nonzero integer within `n ≥ a + t + η` of `0` or `±β`, where
+`η ≤ t`, let the jumps of `S` at `i` lie in `[-η, η]` or `σ • [β, β + W]` for a sign `σ = ±1`, and
+let all jumps of `S'` at every letter lie in `[-η, 0]`. Let `x` at `i` and `x₀` at `i.stepBack 1`
+lie in `S.pointsOver` over `p ^ κ • c` with orders `raisedOrdersAtZero (-t)` (with `x` of depth
+`plainDepth a t 1 0`), and let `x'` at `i` (with orders `raisedOrdersAtZero (-t)`) and `x₀'` at
+`i.stepBack 1` (without pole and of depth `plainDepth a t 1 0`) lie in `S'.pointsOver` over `c'`.
+Then either `S` has a stop `q ∈ S.stopPoints c i κ t 1` with
+`P.IsSafeMoveSnd κ q (φ ^ 1 • x₀' - x')`, or `S'` has a stop `q' ∈ S'.stopPoints c' i 0 t 1` with
+`P.IsSafeMoveFst κ (φ ^ 1 • x₀ - x) q'`. -/
+private lemma SidePairing.exists_stop_of_jumps_nonpos (P : S.SidePairing S') {a κ η t W n β : ℕ}
+    {σ : ℤˣ} {i : k.Letter} {c : S.paramLattice.Carrier} {c' : S'.paramLattice.Carrier}
+    {d₀ d' : ℕ → ℤ → ℤ} {x₀ x : S.extensionLattice.Ambient} {x₀' x' : S'.extensionLattice.Ambient}
+    (hk : k.IsUnramified) (h_kill_tateDual : P.tateDualSide.KillsCokernel i κ a)
+    (hβ_gap : NoMultipleNear p n β) (h_radius : a + t + η ≤ n) (hηt : η ≤ t)
+    (h_window : FitsWindows η σ β W (S.jumpSet i))
+    (h_nonpos : ∀ j : k.Letter, S'.jumpSet j ⊆ Finset.Icc (-η : ℤ) 0)
+    (hx : x ∈ S.pointsOver c i κ (raisedOrdersAtZero (-t)) (plainDepth a t 1 0))
+    (hx' : x' ∈ S'.pointsOver c' i 0 (raisedOrdersAtZero (-t)) d')
+    (hx₀ : x₀ ∈ S.pointsOver c (i.stepBack 1) κ (raisedOrdersAtZero (-t)) d₀)
+    (hx₀' : x₀' ∈ S'.pointsOver c' (i.stepBack 1) 0 (raisedOrdersAtZero 0) (plainDepth a t 1 0)) :
+    (∃ q ∈ S.stopPoints c i κ t 1, P.IsSafeMoveSnd κ q (FrobGroup.φ ^ 1 • x₀' - x')) ∨
+      ∃ q' ∈ S'.stopPoints c' i 0 t 1, P.IsSafeMoveFst κ (FrobGroup.φ ^ 1 • x₀ - x) q' := by
+  -- Where the far window of `S` is negative (`σ = -1`), `S` provides the stop (the point at rest
+  -- while the other side moves by Frobenius); where it is positive (`σ = 1`), `S'` does.
+  obtain rfl | rfl := units_eq_one_or σ
+  · have h_up : ∀ u ∈ S.jumpSet i, -t ≤ u :=
+      fun u hu ↦ le_trans (by omega) (neg_le_jump_of_fitsWindows h_window (.inl rfl) u hu)
+    obtain ⟨q', hq'⟩ : (S'.pointsOver c' i 0 (stopOrders t 1) (plainDepth a t 1 t)).Nonempty :=
+      pointsOver_stopOrders_nonempty hk hβ_gap h_radius hηt h_nonpos hx₀'
+    have h_safe : P.IsSafeMoveFst κ (FrobGroup.φ ^ 1 • x₀ - x) q' :=
+      P.isSafeMoveFst_of_neg_le_jumps one_pos h_kill_tateDual
+        (forall_mem_U_stepBack_of_lt_one h_up) hx hx₀ hq'
+    exact .inr ⟨q', mem_stopPoints_of_mem_pointsOver hq', h_safe⟩
+  · have h_down : ∀ u ∈ S.jumpSet i, u ≤ t :=
+      fun u hu ↦ (jump_le_of_fitsWindows h_window (.inl rfl) u hu).trans (by omega)
+    have h_up : ∀ u ∈ S'.jumpSet i, -t ≤ u := fun u hu ↦ by
+      have := (mem_Icc.1 (h_nonpos i hu)).1
+      omega
+    exact .inl (P.exists_mem_stopPoints_isSafeMoveSnd one_pos h_kill_tateDual
+      (forall_mem_U_stepBack_of_lt_one h_down)
+      (forall_mem_U_stepBack_of_lt_one h_up) hx hx' hx₀')
+
 /-- Let the chart be unramified, let `P` be a pairing of the lattices of the sides `S` and `S'`, and
 `P.tateDualSide` the side on the Tate dual of their tensor product that carries the pairing. At
 every letter `i` let `p ^ κ * E ^ a`, with `E = z + p` the distinguished element of the chart, kill
@@ -325,8 +348,9 @@ lemma SidePairing.isScaledCupCoboundary_of_jumps_nonpos (P : S.SidePairing S') {
     (c : S.paramLattice.Carrier) (c' : S'.paramLattice.Carrier) :
       P.IsScaledCupCoboundary H c c' := by
   -- Use the bound `t = max a η` for the poles and the low jumps. The jumps of `S'` lie in `[-t, t]`
-  -- and its points have no pole. Where the far window of `S` is negative, `S` provides the stop
-  -- (the point at rest while the other side moves by Frobenius); elsewhere `S'` does.
+  -- and its points have no pole. At each letter `i`, `exists_stop_of_jumps_nonpos` (with `β = b i`
+  -- and `σ = -ε i`) supplies a stop: `S` provides it where the far window of `S` is negative, and
+  -- `S'` provides it elsewhere.
   let t := max a η
   have hat : a ≤ t := le_max_left _ _
   have hηt : η ≤ t := le_max_right _ _
@@ -336,30 +360,12 @@ lemma SidePairing.isScaledCupCoboundary_of_jumps_nonpos (P : S.SidePairing S') {
   choose x' hx'_no_pole using fun i ↦
     pointsOver_nonempty_of_jumps_nonpos hk (hb_gap i) h_radius h_nonpos c' i
   have hx' (i : Letter) := mem_pointsOver_of_no_pole t (hx'_no_pole i)
-  refine P.isScaledCupCoboundary_of_stops_at_all_letters x x' h_kill_tateDual
+  exact P.isScaledCupCoboundary_of_stops_at_all_letters x x' h_kill_tateDual
     (fun i ↦ mem_standardPoints_of_plainDepth (hx i))
-    (fun i ↦ mem_standardPoints_of_plainDepth (hx' i)) (fun i ↦ ?_) (by omega)
-  obtain Pε | Pε := units_eq_one_or (ε i)
-  · have h_down : ∀ u ∈ S.jumpSet i, u ≤ t :=
-      fun u hu ↦ (jump_le_of_fitsWindows (h_window i) (.inl (neg_inj.2 Pε)) u hu).trans (by omega)
-    have h_up : ∀ u ∈ S'.jumpSet i, -t ≤ u := fun u hu ↦ by
-      have := (mem_Icc.1 (h_nonpos i hu)).1
-      omega
-    exact .inl (P.exists_mem_stopPoints_isSafeMoveSnd one_pos (h_kill_tateDual i)
-      (forall_mem_U_stepBack_of_lt_one h_down)
-      (forall_mem_U_stepBack_of_lt_one h_up) (hx i) (hx' i) (hx'_no_pole (i.stepBack 1)))
-  · have h_up : ∀ u ∈ S.jumpSet i, -t ≤ u :=
-      fun u hu ↦ le_trans (by omega)
-        (neg_le_jump_of_fitsWindows (h_window i) (.inl (neg_eq_iff_eq_neg.2 Pε)) u hu)
-    obtain ⟨q', hq'⟩ : (S'.pointsOver c' i 0 (stopOrders t 1) (plainDepth a t 1 t)).Nonempty :=
-      pointsOver_stopOrders_nonempty hk (hb_gap i) h_radius hηt h_nonpos
-        (hx'_no_pole (i.stepBack 1))
-    have h_safe : P.IsSafeMoveFst κ (FrobGroup.φ ^ 1 • x (i.stepBack 1) - x i) q' :=
-      P.isSafeMoveFst_of_neg_le_jumps one_pos (h_kill_tateDual i)
-        (forall_mem_U_stepBack_of_lt_one h_up)
-        (hx i)
-        (hx (i.stepBack 1)) hq'
-    exact .inr ⟨q', mem_stopPoints_of_mem_pointsOver hq', h_safe⟩
+    (fun i ↦ mem_standardPoints_of_plainDepth (hx' i))
+    (fun i ↦ P.exists_stop_of_jumps_nonpos hk (h_kill_tateDual i) (hb_gap i) h_radius hηt
+      (h_window i) h_nonpos (hx i) (hx' i) (hx (i.stepBack 1)) (hx'_no_pole (i.stepBack 1)))
+    (by omega)
 
 /-- Let `P` be a pairing of the lattices of the sides `S` and `S'`, and `P.tateDualSide` the side on
 the Tate dual of their tensor product that carries the pairing. At every letter `i` let

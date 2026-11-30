@@ -129,6 +129,8 @@ the chains with `m` witnesses. -/
 def boundaryFromCoker (m : ℕ) : abCoker (boundary R (m + 1)) ⟶ freeAb.obj (witnessed R m) :=
   desc (α := boundary R (m + 1)) (boundary R m) (boundary_comp_boundary R m)
 
+/-- Composing `π (boundary R (m + 1))` with `boundaryFromCoker R m`
+equals `boundary R m`. -/
 lemma proj_comp_boundaryFromCoker (m : ℕ) :
     π (boundary R (m + 1)) ≫ boundaryFromCoker R m = boundary R m :=
   rfl
@@ -225,9 +227,12 @@ lemma shortExact_boundaryFromCoker :
   · -- Exactness in the middle: `boundaryFromCoker` has the same image as `boundary`.
     exact (eq_zero_iff x).trans (.symm exists_mk)
 
+/-- Composing `boundaryFromCoker R m` with `π (boundary R m)` is zero. -/
 lemma boundaryFromCoker_comp_π : boundaryFromCoker R m ≫ π (boundary R m) = 0 :=
   shortExact_boundaryFromCoker.fst
 
+/-- The short complex formed by `boundaryFromCoker R m` and
+`π (boundary R m)` is short exact. -/
 lemma shortExact_boundaryFromCoker_π :
     ShortExact (ShortComplex.mk (boundaryFromCoker R m) (π (boundary R m))
       boundaryFromCoker_comp_π) :=
@@ -254,9 +259,13 @@ def universalClass : ∀ n : ℕ, H (relFreeAb U) (abCoker (boundary R n)) n
   | 0 => mk₀ (fromRel hU)
   | n + 1 => (universalClass n).comp shortExact_boundaryFromCoker_π.extClass rfl
 
+/-- At degree `0`, `universalClass hU 0` equals `mk₀ (fromRel hU)`. -/
 lemma universalClass_zero : universalClass hU 0 = mk₀ (fromRel hU) :=
   rfl
 
+/-- The universal class in degree `n + 1` is the universal class in
+degree `n` composed with the extension class of
+`shortExact_boundaryFromCoker_π`. -/
 lemma universalClass_succ (n : ℕ) :
     universalClass hU (n + 1) =
       (universalClass hU n).comp shortExact_boundaryFromCoker_π.extClass rfl :=
@@ -269,6 +278,8 @@ def cocycleClass : (abCoker (boundary R n) ⟶ F) →+ H (relFreeAb U) F n :=
   AddMonoidHom.mk' (fun y ↦ H.push (relFreeAb U) y n (universalClass hU n))
     (by simp [H.push, mk₀_add])
 
+/-- Evaluating `cocycleClass hU y` equals pushing `universalClass hU n`
+along `y`. -/
 lemma cocycleClass_apply (y : abCoker (boundary R n) ⟶ F) :
     cocycleClass hU y = push (relFreeAb U) y n (universalClass hU n) :=
   rfl
@@ -563,6 +574,8 @@ lemma Devissage.allBijective_freeAb_range_of_cech (h_dev : Devissage f)
 Ext^n(Z[−],F) for all n. -/
 def IsCover : Prop := IsCohomEquiv F (freeAb.map (Subfunctor.range p).ι)
 
+/-- If `p` is pointwise surjective, then `IsCover F p` holds for any
+`F : AbFunctor D`. -/
 lemma IsPointwiseSurjective.isCover {F : AbFunctor D} (hp : IsPointwiseSurjective p) :
     IsCover F p := by
   -- `range p` is all of `Y`, so its inclusion is an isomorphism
@@ -617,6 +630,16 @@ lemma isPullback_iff :
     exact (huniq z₁ ⟨rfl, rfl⟩).trans (huniq z₂ ⟨hq.symm, hv.symm⟩).symm
   · obtain ⟨z, ⟨hq, hv⟩, _⟩ := hu B w x hx
     exact ⟨z, hv, hq⟩
+
+/-- The preimage of a subfunctor, with its two natural maps, is a pullback of the inclusion. -/
+lemma isPullback_subfunctor_preimage.{w} {D : Type*} [Category D] {X Z : D ⥤ Type w}
+    (U : Subfunctor Z) (f : X ⟶ Z) :
+    IsPullback (U.fromPreimage f) (U.preimage f).ι U.ι f := by
+  rw [IsPullback.iff_app]
+  intro B
+  refine (Types.isPullback_iff ..).mpr ⟨rfl, fun _ _ h ↦ Subtype.ext h.2, ?_⟩
+  intro x w (hx : x.val = f.app B w)
+  exact ⟨⟨w, (hx ▸ x.property : f.app B w ∈ U.obj B)⟩, Subtype.ext hx.symm, rfl⟩
 
 /-- The fibre product of `u : W ⟶ Y` and `p : E ⟶ Y` with its two projections is a pull-back
 square. -/
@@ -838,6 +861,25 @@ lemma bijectiveUpTo_of_cech_pred (w : p' ≫ u = v ≫ c.functor.whiskerLeft p) 
     freeAb.hom_ext fun _ _ ↦ rfl
   exact (BijectiveUpTo.congr hp hp' (map_pull_eq_pull_map h_comm)).mpr h_range
 
+/-- Let `v : E' ⟶ c.functor ⋙ E`, with `p' : E' ⟶ Y'`, be the pull-back of `u` along `t`. If the
+comparison is bijective along the projection of the fibre of `u` over every point `t x`, then it is
+bijective along the projection of the fibre of `v` over every point `x` of `E A`. -/
+private lemma isBijective_snd_fiber_of_isPullback (t : E ⟶ Y)
+    (h_pb : IsPullback v p' (c.functor.whiskerLeft t) u)
+    (h_fibre : ∀ (A : C) (x : E.obj A),
+      c.IsBijective (freeAbMap (snd u (whiskerLeft c.functor (pointMap (t A x))))))
+    (A : C) (x : E A) :
+    c.IsBijective (freeAbMap (snd v (whiskerLeft _ (pointMap x)))) := by
+  have h_fibre_tx : c.IsBijective (freeAbMap (snd u (whiskerLeft _ (pointMap x ≫ t)))) := by
+    rw [pointMap_comp x t]
+    exact h_fibre A x
+  let i : c.functor ⋙ reprBy A ⟶ c.functor ⋙ E := whiskerLeft c.functor (pointMap x)
+  have h_pasted : IsPullback (snd v i) (fst v i ≫ p') (i ≫ whiskerLeft c.functor t) u :=
+    isPullback_fiberProd.paste_vert h_pb
+  exact h_fibre_tx.precomp_of_bijective _
+    (h_pasted.isoIsPullback_hom_fst _ _ isPullback_fiberProd)
+    fun B ↦ (Iso.app _ B).toEquiv.bijective
+
 /-- Let `u : Y' ⟶ c.functor ⋙ Y` and `t : E ⟶ Y`, and let `v : E' ⟶ c.functor ⋙ E`, with
 `p' : E' ⟶ Y'`, be the pull-back of `u` along `t`. Suppose that for every point `x` of `E A` the
 comparison is bijective in all degrees along the projection to `c.functor ⋙ reprBy A` of the fibre
@@ -854,17 +896,7 @@ lemma isBijective_of_fibers (t : E ⟶ Y) (h_pb : IsPullback v p' (c.functor.whi
   | zero => simp [BijectiveUpTo]
   | succ r ih =>
     -- The fibre of `v` over `x` is the fibre of `u` over `t x`, by pasting of pull-backs.
-    have h_fib (A : C) (x : E A) :
-        c.IsBijective (freeAbMap (snd v (whiskerLeft _ (pointMap x)))) := by
-      have h_fibre_tx : c.IsBijective (freeAbMap (snd u (whiskerLeft _ (pointMap x ≫ t)))) := by
-        rw [pointMap_comp x t]
-        exact h_fibre A x
-      let i : c.functor ⋙ reprBy A ⟶ c.functor ⋙ E := whiskerLeft c.functor (pointMap x)
-      have h_pasted : IsPullback (snd v i) (fst v i ≫ p') (i ≫ whiskerLeft c.functor t) u :=
-        isPullback_fiberProd.paste_vert h_pb
-      exact h_fibre_tx.precomp_of_bijective _
-        (h_pasted.isoIsPullback_hom_fst _ _ isPullback_fiberProd)
-        fun B ↦ (Iso.app _ B).toEquiv.bijective
+    have h_fib := isBijective_snd_fiber_of_isPullback t h_pb h_fibre
     let repr (x : E.Elements) : C ⥤ Type 1 := reprBy x.obj
     let fib (x : E.Elements) : C' ⥤ Type 1 := fiberProd v (whiskerLeft _ (pointMap x.val))
     let q : sigma repr ⟶ E := desc fun x ↦ pointMap x.val
@@ -965,12 +997,9 @@ lemma HasUniversalPoints.isBijective (h_points : c.HasUniversalPoints u) :
 bijective in all degrees along the restricted map u⁻¹(U∘φ) → U∘φ. -/
 lemma HasUniversalPoints.isBijective_subfunctor (h_points : c.HasUniversalPoints u)
     (U : Subfunctor Y) :
-    c.IsBijective (freeAbMap (Y := toFunctor U) ((U.whisker c.functor).fromPreimage u)) := by
-  -- the map from the preimage of `U` to `U` is the base change of `u` along the inclusion
-  refine h_points.isBijective_of_isPullback (Subfunctor.ι _) U.ι (isPullback_iff.mpr ?_)
-  exact ⟨fun _ _ ↦ rfl, fun B w x (hx : x.val = u.app B w) ↦
-    ⟨⟨w, (hx ▸ x.property : u.app B w ∈ U.obj (c.functor.obj B))⟩,
-      ⟨rfl, Subtype.ext hx.symm⟩, fun _ ⟨hz, _⟩ ↦ Subtype.ext hz⟩⟩
+    c.IsBijective (freeAbMap (Y := toFunctor U) ((U.whisker c.functor).fromPreimage u)) :=
+  h_points.isBijective_of_isPullback (Subfunctor.ι _) U.ι
+    (isPullback_subfunctor_preimage (U.whisker c.functor) u)
 
 /-- With universal points, a subfunctor `U` of `Y` has the cohomology of `Y` for `F` if and only
 if its preimage `S` in `Y'` has the cohomology of `Y'` for `F'`. -/

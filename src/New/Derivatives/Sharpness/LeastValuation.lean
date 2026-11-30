@@ -5,6 +5,7 @@ import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.MvPowerSeries.Derivative
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
 public import Lib.CM.FormalGroup.PrimeNotation
 public import New.Derivatives.FormalGroup.Resolution
@@ -60,6 +61,7 @@ is a unit of the ring of integral series in the `y(μ_j z)`.
 
 section LeastValuation
 
+open MvPolynomial (jetPairing jetPairing_monomial)
 open MvPowerSeries Finset Nat
 
 namespace New
@@ -169,16 +171,12 @@ lemma killCompl_copySubst (a : K → R) (F : MvPowerSeries X R) (k : K) :
 lemma rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries X R) :
     rescale (fun _ : X × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : X ↦ r) F) := by
   have ha := hasSubst_sum_smul_X (X := X) a
-  have hr := HasSubst.smul_X (σ := X × K) (fun _ ↦ r)
-  rw [copySubst_apply, copySubst_apply, rescale_eq_subst, rescale_eq_subst,
-    subst_comp_subst_apply ha hr, subst_comp_subst_apply (HasSubst.smul_X _) ha]
+  rw [copySubst_apply, copySubst_apply, MvPowerSeries.rescale_subst _ ha,
+    MvPowerSeries.subst_rescale _ _ ha]
   congr 1
   funext x
-  -- both sides are the linear form `∑ r a_k z_k`
-  trans ∑ k : K, r • a k • (MvPowerSeries.X (x, k) : MvPowerSeries (X × K) R)
-  · simp only [← coe_substAlgHom hr, map_sum, map_smul, substAlgHom_X, Pi.smul_apply', smul_comm r]
-  · symm
-    rw [Pi.smul_apply', ← coe_substAlgHom ha, map_smul, substAlgHom_X, smul_sum]
+  simp only [← rescaleAlgHom_apply, map_sum, map_smul, rescaleAlgHom_X, ← smul_eq_C_mul,
+    Pi.smul_apply', smul_sum, smul_smul, mul_comm r]
 
 /-- The exponent `γ.mapDomain Prod.fst` adds up the copies of each variable in `γ`. -/
 lemma mapDomain_fst_apply (γ : X × K →₀ ℕ) (x : X) :
@@ -203,7 +201,7 @@ lemma prod_factorial_mul_coeff_copySubst (a : K → R) (F : MvPowerSeries X R) (
         coeff (γ.mapDomain Prod.fst) F := by
   classical
   -- Apply the chain rule along `z ^ γ`.
-  -- `jet R P F` is `P(∂)F(0)`, and `linSubst M` substitutes `∑ M x y • z_x` for the variable `y`.
+  -- `jetPairing P F` is `P(∂)F(0)`. The map `linSubst M` substitutes `∑ M x y • z_x` for `y`.
   set δ : X →₀ ℕ := γ.mapDomain Prod.fst with hδ
   let M : Matrix X (X × K) R := fun x y ↦ if y.1 = x then a y.2 else 0
   have h_subst : copySubst a F = F.subst fun x : X ↦ linearSeries (M x) := by
@@ -220,13 +218,13 @@ lemma prod_factorial_mul_coeff_copySubst (a : K → R) (F : MvPowerSeries X R) (
       mem_univ, ↓reduceIte, MvPolynomial.smul_eq_C_mul, mul_pow, prod_mul_distrib, map_prod]
     rw [Fintype.prod_prod_type (f := fun y : X × K ↦ MvPolynomial.X y.1 ^ γ y)]
     simp only [hδ, mapDomain_fst_apply, prod_pow_eq_pow_sum]
-  calc _ = jet R (.monomial γ 1) (copySubst a F) := by
-        rw [jet_monomial, one_mul,
+  calc _ = jetPairing (.monomial γ 1) (copySubst a F) := by
+        rw [jetPairing_monomial, one_mul,
           Finsupp.prod_fintype _ _ (fun _ ↦ by rw [factorial_zero, cast_one])]
-    _ = jet R (.monomial δ (∏ y : X × K, a y.2 ^ γ y)) F := by
+    _ = jetPairing (.monomial δ (∏ y : X × K, a y.2 ^ γ y)) F := by
       rw [h_subst, jet_subst_linearSeries, h_monomial]
     _ = (∏ y : X × K, a y.2 ^ γ y) * (∏ x : X, ((δ x)! : R)) * coeff δ F := by
-      rw [jet_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ by rw [factorial_zero, cast_one]),
+      rw [jetPairing_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ by rw [factorial_zero, cast_one]),
         mul_assoc]
 
 /-- Over a domain of characteristic zero, the coefficient of `z ^ γ` in `F (∑ a_k z_k)` is `a ^ γ`
@@ -297,7 +295,7 @@ lemma isLowestTerm_thetaProd (C : CMLattice d) (μ : J → X → ℂ_[p]) (m : J
   intro β hβ
   obtain rfl : β = 0 := by
     simpa [← Finsupp.degree_eq_weight_one, Finsupp.degree_eq_zero_iff] using hβ
-  simpa using constantCoeff_thetaProd
+  exact constantCoeff_thetaProd
 
 /-- If `val_n(ν) ≤ r` and `r ≤ r'`, then `val_n(ν) ≤ r'`, where `val_n(ν)` is the least valuation
 of a coefficient of degree `ν` in a product `∏ (H_c Θ)(z_c)` over `n` copies of the variables. -/
@@ -585,31 +583,24 @@ lemma leastValLE_of_unit_coefficients (C : CMLattice d) {μ : J → X → ℂ_[p
           Real.rpow_natCast]
 
 omit [PrimeSevenModEight d] in
-/-- If each coordinate `z_x`, up to a unit `s`, is a combination `∑ a x j • μ_j z` with coefficients
-in the ring `valRingCp p` of integers of `ℂ_p`, then `val₆(ν) ≤ 0` in every degree `ν`: some
-coefficient of degree `ν` in some product `∏ (H_c Θ)(z_c)` over six copies `z_c` of the variables,
-with `Θ = C.thetaProd μ m = ∏ θ(μ_j z) ^ m j` and `H_c ∈ C.multiSeriesRing μ`, has `p`-adic
-valuation at most `0`. -/
-lemma leastValLE_zero_of_span [DecidableEq X] (C : CMLattice d) {μ : J → X → ℂ_[p]}
-    (m : J → ℕ) {a : X → J → valRingCp p} {s : ℂ_[p]} (hs : ‖s‖ = 1)
-    (ha : ∀ x x' : X, ∑ i : J, (a x i : ℂ_[p]) * μ i x' = if x = x' then s else 0) (ν : X →₀ ℕ) :
-    C.LeastValLE μ m 6 ν 0 := by
+/-- Given a coordinate `x : X`, linear forms `μ_i z = ∑ x', μ i x' * z_(x')`, and coefficients
+`c : J → valRingCp p` in the ring of integers of `ℂ_p` such that
+`∑ i, (c i : ℂ_[p]) * μ i x'` equals `s` when `x = x'` and `0` otherwise, there exists a series
+`G ∈ C.multiSeriesRing μ` whose lowest term for the total degree `fun _ : X ↦ 1` is `s z_x`
+(that is, `IsLowestTerm (fun _ ↦ 1) G (.single x 1) s`). -/
+private lemma exists_mem_multiSeriesRing_isLowestTerm_single [DecidableEq X] (C : CMLattice d)
+    {μ : J → X → ℂ_[p]} {c : J → valRingCp p} {x : X} {s : ℂ_[p]}
+    (hc : ∀ x' : X, ∑ i : J, (c i : ℂ_[p]) * μ i x' = if x = x' then s else 0) :
+    ∃ G ∈ C.multiSeriesRing μ, IsLowestTerm (fun _ : X ↦ 1) G (.single x 1) s := by
   let y : PowerSeries ℂ_[p] := taylorVia ιₚ C.translatedY
   have hy_const : y.constantCoeff = 0 := C.isSeriesGenerator_translatedY.constantCoeff_eq_zero
   have hy_linear : y.coeff 1 = 1 := C.isSeriesGenerator_translatedY.coeff_one
-  -- the series `G x = ∑ a x i • y(μ_i z)` begins with `∑ a x i • μ_i z = s z_x`
-  let G (x : X) : MvPowerSeries X ℂ_[p] := ∑ i, (a x i : ℂ_[p]) • y.subst (linearSeries (μ i))
-  have hG_mem (x : X) : G x ∈ C.multiSeriesRing μ := sum_mem fun i _ ↦ by
-    -- by definition, the ring contains the constants of the valuation ring
-    have h_const : MvPowerSeries.C (a x i : ℂ_[p]) ∈ C.multiSeriesRing μ :=
-      ⟨.C (a x i), by
-        rw [RingHom.comp_apply, map_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, coe_substAlgHom,
-          subst_C]
-        rfl⟩
-    rw [smul_eq_C_mul]
-    exact mul_mem h_const
+  -- The series `G = ∑ c i • y(μ_i z)` begins with `∑ c i • μ_i z = s z_x`.
+  let G : MvPowerSeries X ℂ_[p] := ∑ i, (c i : ℂ_[p]) • y.subst (linearSeries (μ i))
+  have hG_mem : G ∈ C.multiSeriesRing μ := sum_mem fun i _ ↦
+    C.smul_mem_multiSeriesRing (c i).property
       (subst_mem_multiSeriesRing μ C.isSeriesGenerator_translatedY.generator_mem i)
-  have hG_low (x : X) : IsLowestTerm (fun _ ↦ 1) (G x) (.single x 1) s := by
+  have hG_low : IsLowestTerm (fun _ ↦ 1) G (.single x 1) s := by
     intro β hβ
     have hβ_deg : β.degree ≤ 1 := by
       rwa [← Finsupp.degree_eq_weight_one, Finsupp.degree_single] at hβ
@@ -621,7 +612,7 @@ lemma leastValLE_zero_of_span [DecidableEq X] (C : CMLattice d) {μ : J → X �
       rw [constantCoeff_smul, PowerSeries.constantCoeff_subst_of_constantCoeff_zero
         (constantCoeff_linearSeries _), hy_const, RingHom.map_zero, smul_zero]
     · obtain ⟨x', rfl⟩ : ∃ x', β = .single x' 1 := (Finsupp.sum_eq_one_iff β).1 h_one
-      -- by `ha`, the linear term of `G x` is `s z_x`
+      -- By `hc`, the linear term of `G` is `s z_x`.
       have h_coeff (i : J) : coeff (.single x' 1) (y.subst (linearSeries (μ i))) = μ i x' := by
         simp only [coeff_subst_linearSeries, Finsupp.degree_single, factorial_one, cast_one,
           hy_linear, mul_one, Finsupp.single_apply, pow_ite, pow_one, pow_zero, prod_ite_eq,
@@ -629,7 +620,23 @@ lemma leastValLE_zero_of_span [DecidableEq X] (C : CMLattice d) {μ : J → X �
           div_one]
       simp only [G, map_sum, coeff_smul, h_coeff, coeff_monomial,
         Finsupp.single_left_inj one_ne_zero, eq_comm (a := x')]
-      exact ha x x'
+      exact hc x'
+  exact ⟨G, hG_mem, hG_low⟩
+
+omit [PrimeSevenModEight d] in
+/-- If each coordinate `z_x`, up to a unit `s`, is a combination `∑ a x j • μ_j z` with coefficients
+in the ring `valRingCp p` of integers of `ℂ_p`, then `val₆(ν) ≤ 0` in every degree `ν`: some
+coefficient of degree `ν` in some product `∏ (H_c Θ)(z_c)` over six copies `z_c` of the variables,
+with `Θ = C.thetaProd μ m = ∏ θ(μ_j z) ^ m j` and `H_c ∈ C.multiSeriesRing μ`, has `p`-adic
+valuation at most `0`. -/
+lemma leastValLE_zero_of_span [DecidableEq X] (C : CMLattice d) {μ : J → X → ℂ_[p]}
+    (m : J → ℕ) {a : X → J → valRingCp p} {s : ℂ_[p]} (hs : ‖s‖ = 1)
+    (ha : ∀ x x' : X, ∑ i : J, (a x i : ℂ_[p]) * μ i x' = if x = x' then s else 0) (ν : X →₀ ℕ) :
+    C.LeastValLE μ m 6 ν 0 := by
+  -- For each coordinate `x`, apply with `c = a x` to obtain `G x ∈ C.multiSeriesRing μ` with
+  -- lowest term `s z_x`.
+  choose G hG_mem hG_low using fun x : X ↦
+    C.exists_mem_multiSeriesRing_isLowestTerm_single (ha x)
   have h_low : IsLowestTerm (fun _ ↦ 1) ((∏ x, G x ^ ν x) * C.thetaProd μ m) ν (∏ x, s ^ ν x) := by
     have h := (IsLowestTerm.prod (s := univ) fun x _ ↦ (hG_low x).pow (ν x)).mul
       (C.isLowestTerm_thetaProd μ m)
@@ -653,37 +660,8 @@ lemma rescale_mem_range_seriesToCp_of_mem_multiSeriesRing (C : CMLattice d) {μ 
     (hμ : ∀ (i : J) (x : X), ‖μ i x‖ ≤ 1) {ϖ : ℂ_[p]} (hϖ : ‖ϖ‖ ≤ p ^ (-varpiValuation d p))
     {H : MvPowerSeries X ℂ_[p]} (hH : H ∈ C.multiSeriesRing μ) :
     H.rescale (fun _ : X ↦ ϖ) ∈ seriesToCp.range := by
-  obtain ⟨g, rfl⟩ := hH
-  obtain ⟨y₀, hy₀⟩ :=
-    C.rescale_mem_range_seriesToCp hϖ C.isSeriesGenerator_translatedY.generator_mem
-  -- `y₀` is the integral series `y(ϖ z)`, so `y(μ_i ϖ z)` is the integral series `Y i`
-  let Y (i : J) : MvPowerSeries X (valRingCp p) :=
-    PowerSeries.subst (linearSeries fun x ↦ (⟨μ i x, hμ i x⟩ : valRingCp p)) y₀
-  have hY (i : J) : seriesToCp (Y i) =
-      ((taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))).rescale fun _ ↦ ϖ := by
-    rw [rescale_subst_linearSeries, ← hy₀, PowerSeries.map_subst (hasSubst_linearSeries _)]
-    congr 1
-    change (seriesToCp (p := p)).toAddMonoidHom (∑ x, _) = ∑ x, _
-    rw [map_sum]
-    refine sum_congr rfl fun x _ ↦ ?_
-    change seriesToCp ((⟨μ i x, hμ i x⟩ : valRingCp p) • MvPowerSeries.X x) = _
-    rw [smul_eq_C_mul, smul_eq_C_mul, map_mul, map_C, map_X]
-    rfl
-  have hY₀ (i : J) : constantCoeff (Y i) = 0 := Subtype.ext <|
-    show constantCoeff (seriesToCp (Y i)) = 0 by
-      rw [hY, rescale_subst_linearSeries,
-        PowerSeries.constantCoeff_subst_of_constantCoeff_zero (constantCoeff_linearSeries _),
-        ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_rescale, pow_zero,
-        one_mul, PowerSeries.coeff_zero_eq_constantCoeff_apply,
-        C.isSeriesGenerator_translatedY.constantCoeff_eq_zero, RingHom.map_zero]
-  refine ⟨g.subst Y, ?_⟩
-  -- both sides substitute the series `y(μ_i ϖ z)` into `g`
-  rw [map_subst (hasSubst_of_constantCoeff_zero hY₀), RingHom.comp_apply]
-  simp only [hY, rescale_eq_subst, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, coe_substAlgHom]
-  -- the two substituted families agree by definition of composition
-  exact (subst_comp_subst_apply (hasSubst_of_constantCoeff_zero fun i ↦ by
-    rw [PowerSeries.constantCoeff_subst_of_constantCoeff_zero (constantCoeff_linearSeries _),
-      C.isSeriesGenerator_translatedY.constantCoeff_eq_zero, RingHom.map_zero]) (.smul_X _) _).symm
+  exact C.rescale_mem_range_of_mem_multiSeriesRing
+    (μ := fun i x ↦ ⟨μ i x, hμ i x⟩) hϖ hH
 
 end CMLattice
 

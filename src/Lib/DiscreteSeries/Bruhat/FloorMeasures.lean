@@ -4,6 +4,7 @@ import TauCeti.Algebra.Group.AddChar.Basic
 import Mathlib.Algebra.GroupWithZero.Torsion
 import Mathlib.CategoryTheory.Countable
 import Mathlib.MeasureTheory.Function.FactorsThrough
+import Mathlib.MeasureTheory.Group.IntegralConvolution
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.MeasureTheory.Integral.Pi
@@ -86,7 +87,7 @@ def _root_.New.Floors.TraceOne.heisenbergElem : U T.splitGram :=
     have h_trace : element * star v ⬝ᵥ T.splitGram *ᵥ v - p.2 +
         star (element * star v ⬝ᵥ T.splitGram *ᵥ v - (p.2 : A)) =
           star (-v) ⬝ᵥ T.splitGram *ᵥ (-v) := by
-      simp [IsHermitianUnit.conjTranspose_eq, ↓ star_dotProduct_mulVec_comm, mulVec_neg]
+      simp [↓ IsHermitian.star_dotProduct_mulVec_comm H.conjTranspose_eq, mulVec_neg]
       grind
     obtain ⟨e, he⟩ :=
       exists_unitary_eq_eichlerMap (x := Pi.single (inl a) 1) H.conjTranspose_eq (by simp)
@@ -112,6 +113,18 @@ lemma heisenbergElem_mulVec (w : SplitIndex 𝔰.ϱ 𝔰.MiddleIndex → A) :
   rw [h_coe, eichlerMap_mulVec, h_pair]
   simp only [star_neg, neg_dotProduct]
   module
+
+/-- The Heisenberg element of floor `a` with vector `v` (on the floors above `a`) and skew parameter
+`β` sends `e*_a` to `e*_a + v + (β - τ h(v, v)) e_a`, where `v` is extended by zero. -/
+lemma _root_.New.Floors.heisenbergElem_mulVec_single_eStar (a : Fin 𝔰.ϱ)
+    (v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) (β : skewAdjoint A) :
+    (heisenbergElem (T := T) a (v, β)).val.val *ᵥ
+        Pi.single (eStar a) 1 =
+      Pi.single (eStar a) 1 + inclMatrix A Subtype.val *ᵥ v +
+        (β - TraceOne.element * star (inclMatrix A Subtype.val *ᵥ v) ⬝ᵥ
+          T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ v) • Pi.single (Sum.inl a) 1 := by
+  rw [heisenbergElem_mulVec]
+  simp [splitGram_col, inclMatrix_val_mulVec]
 
 /-- Let `A` have a trace-one element τ (τ + τ̄ = 1) and let `T.splitGram` be hermitian and
 invertible. For a < ϱ, a vector v on the basis indices of floor at least a + 1 and a skew-adjoint β,
@@ -174,7 +187,7 @@ lemma heisenbergElem_mul :
   have hv_coord : v (eStar a) = 0 := by simp [v, inclMatrix_val_mulVec]
   have hv'_coord : v' (eStar a) = 0 := by simp [v', inclMatrix_val_mulVec]
   have h_star : star (star v' ⬝ᵥ T.splitGram *ᵥ v) = star v ⬝ᵥ T.splitGram *ᵥ v' :=
-    star_dotProduct_mulVec_comm IsHermitianUnit.conjTranspose_eq v' v
+    IsHermitian.star_dotProduct_mulVec_comm H.conjTranspose_eq v' v
   refine Subtype.ext (Units.ext ?_)
   refine ext_iff_mulVec.2 fun w ↦ ?_
   simp [← hv, ← hv', ← mulVec_mulVec, mulVec_add, mulVec_smul, hv_coord, hv'_coord, h_star,
@@ -203,7 +216,8 @@ lemma exists_heisenbergElem_mulVec_eq {w : 𝔰.BesselIndex → A}
     T.splitGram *ᵥ
       inclMatrix A (↑) *ᵥ v = d := by
     grind
-  simp [inclMatrix_val_mulVec, h_coef, -mulVec_mulVec]
+  rw [heisenbergElem_mulVec_single_eStar]
+  simp [h_coef, -mulVec_mulVec]
 
 /-- Let g lie in G_a and let i be the index of e_a or e*_a. If c times column i of g has coordinate
 1 at e*_a, then it equals ν(v, β)e*_a for some Heisenberg element ν(v, β) of floor a. -/
@@ -405,6 +419,17 @@ lemma simpleRootSum_conj_heisenbergElem (hs : s ∈ floorGroup (a + 1)) :
 
 end FloorGroups
 
+/-- The Heisenberg element `heisenbergElem a p` of floor `a` is a continuous function of its
+parameter `p`, a pair of a vector and a skew element. -/
+@[fun_prop]
+lemma continuous_heisenbergElem [TopologicalSpace A] [IsTopologicalRing A] [ContinuousStar A]
+    [T2Space A] [TraceOne A] {T : 𝔰.Form A} [H : IsHermitianUnit T.splitGram]
+    {a : Fin 𝔰.ϱ} : Continuous (heisenbergElem (T := T) a) := by
+  refine (Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit).continuous_iff.2 ?_
+  simp only [↓comp_def, heisenbergElem, eichlerMap, star_neg, mulVec_mulVec, Pi.star_single,
+    star_one, single_vecMul, one_smul, val_of_coe]
+  fun_prop
+
 variable [TopologicalSpace A] [MeasureSpace A] [P : Place A]
   (ι : Type) [Fintype ι] [DecidableEq ι] (T : 𝔰.Form A) (m : ℕ)
   {n k Z : Type} [Fintype n] [Fintype k] [DecidableEq k]
@@ -505,28 +530,33 @@ lemma HyperbolicBasis.gram_floorBasis :
     conjTranspose_inclMatrix_mul_mul_inclMatrix, block]
   simp [F.gram_eq, fromBlocks_conjTranspose, fromBlocks_multiply, ← ext_iff, Matrix.one_apply]
 
-/-- Multiplication by `F.basisMatrix`, the matrix of the hyperbolic basis `F` of `V_ϱ`, preserves
-the volume of coordinate vectors. -/
-lemma HyperbolicBasis.measurePreserving_mulVec : MeasurePreserving (F.basisMatrix *ᵥ ·) := by
-  -- Reindex the columns by `e` to get a square matrix `M`. Its Gram matrix has square one.
-  let e : 𝔰.MiddleIndex ≃ Fin 2 ⊕ SplitIndex m ι := equivOfCardEq (by simp +arith [F.card_eq])
-  let M : Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex A := F.basisMatrix * inclMatrix A e
+/-- A square change of coordinates preserves volume if the original form has determinant
+of modulus one and the Gram matrix of the new coordinates squares to one. -/
+lemma Place.measurePreserving_mulVec_of_gram_sq [DecidableEq n] {B : Matrix n k A}
+    {T : Matrix n n A} (h_card : card n = card k) (hT : P.modulus T.det = 1)
+    (h_gram : (Bᴴ * T * B) ^ 2 = 1) : MeasurePreserving (B *ᵥ ·) := by
+  let e : n ≃ k := equivOfCardEq h_card
+  let M : Matrix n n A := B * inclMatrix A e
   have gram_sq : (Mᴴ * T * M) ^ 2 = 1 := by
-    rw [gram_mul]
-    simp [sq, conjTranspose_inclMatrix_mul_mul_inclMatrix, F.gram_eq, ↓reindex_equiv e.symm,
-      fromBlocks_multiply,
-      fromCols_mul_fromRows, fromCols_mul_fromBlocks, fromBlocks_mul_fromRows, ← ext_iff,
-      Matrix.one_apply]
+    rw [gram_mul, conjTranspose_inclMatrix_mul_mul_inclMatrix, sq, submatrix_mul_equiv,
+      ← sq, h_gram, submatrix_one_equiv]
   have h_left : Mᴴ * T * M * (Mᴴ * T) * M = 1 := by rw [Matrix.mul_assoc _ _ M, ← sq, gram_sq]
   have h_unit : IsUnit M.det := isUnit_det_of_left_inverse h_left
   -- Taking determinants, `modulus M.det ^ 4 = 1`, since `modulus T.det = 1`.
   have h_md : P.modulus M.det = 1 := by
     have h_det : P.modulus ((Mᴴ * T * M) ^ 2).det = 1 := by simp [gram_sq]
-    simpa [F.modulus_det, ← sq, toNNReal_eq_one_iff] using congrArg ENNReal.toNNReal h_det
+    simpa [hT, ← sq, toNNReal_eq_one_iff] using congrArg ENNReal.toNNReal h_det
   have h_vol : volume.map (M *ᵥ ·) = volume := by simp [P.map_mulVec_volume _ M h_unit, h_md]
   refine ⟨by fun_prop, ?_⟩
   simpa (disch :=
     fun_prop) [← (measurePreserving_inclMatrix e).map_eq, Measure.map_map, ↓ comp_def] using h_vol
+
+/-- Multiplication by `F.basisMatrix`, the matrix of the hyperbolic basis `F` of `V_ϱ`, preserves
+the volume of coordinate vectors. -/
+lemma HyperbolicBasis.measurePreserving_mulVec : MeasurePreserving (F.basisMatrix *ᵥ ·) := by
+  apply P.measurePreserving_mulVec_of_gram_sq (by simp +arith [F.card_eq]) F.modulus_det
+  simp [F.gram_eq, sq, fromBlocks_multiply, fromCols_mul_fromRows, fromCols_mul_fromBlocks,
+    fromBlocks_mul_fromRows, ← ext_iff, Matrix.one_apply]
 
 /-- The basis `F.floorBasis b` carries the volume of its coordinates to the Haar measure of
 `V_b`. -/
@@ -611,14 +641,6 @@ lemma measurable_floorWeyl [H : IsHermitianUnit T.splitGram] :
     of_apply]
   -- each entry is constant, `c`, or its conjugate inverse, on pieces cut out by `IsUnit c`
   apply_rules [Measurable.ite] <;> measurability
-
-@[fun_prop]
-lemma continuous_heisenbergElem [H : IsHermitianUnit T.splitGram]
-    {a : Fin 𝔰.ϱ} : Continuous (heisenbergElem (T := T) a) := by
-  refine isClosedEmbedding_unitary_coe.continuous_iff.2 ?_
-  simp only [↓comp_def, heisenbergElem, eichlerMap, star_neg, mulVec_mulVec, Pi.star_single,
-    star_one, single_vecMul, one_smul, val_of_coe]
-  fun_prop
 
 /-- An element `s` of `G_l` acts on the coordinates of floor at least `l` by a block that preserves
 their volume. -/
@@ -737,6 +759,14 @@ lemma lintegral_mconv_symm (hf : Measurable f) :
     lintegral (μ ∗ₘ ν) f = ∫⁻ y : T.G, ∫⁻ x : T.G, f (x * y) ∂μ ∂ν :=
   (lintegral_mconv hf).trans (lintegral_lintegral_swap (by fun_prop))
 
+/-- The integral of an integrable function against a convolution, with the right measure in the
+outer integral and the integrand evaluated at `x * y`. -/
+lemma integral_mconv_symm {M F : Type*} [Monoid M] [MeasurableSpace M] [MeasurableMul₂ M]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ ν : Measure M} [SFinite μ] [SFinite ν]
+    {f : M → F} (hf : Integrable f (μ ∗ₘ ν)) :
+    ∫ z, f z ∂(μ ∗ₘ ν) = ∫ y, ∫ x, f (x * y) ∂μ ∂ν :=
+  (integral_mconv hf).trans (integral_integral_swap (hf.comp_measurable measurable_mul))
+
 /-- The mass of `Y` under `μ ∗ₘ ν` is the `ν`-integral of the mass of `Y * y⁻¹` under `μ`. -/
 lemma mconv_apply_eq_lintegral {Y : Set T.G} (hY : MeasurableSet Y) :
     (μ ∗ₘ ν) Y = ∫⁻ y : T.G, μ {x : T.G | x * y ∈ Y} ∂ν :=
@@ -804,12 +834,10 @@ lemma HyperbolicBasis.isDisintegration_floorVolume [H : IsHermitianUnit T.splitG
       (F.floorBasis b)ᴴ * T.splitGram * F.floorBasis b * ((F.floorBasis b)ᴴ * T.splitGram) *
         F.floorBasis b = 1 := by
     rw [Matrix.mul_assoc _ _ (F.floorBasis b), gram]
-    simp [fromBlocks_multiply, fromCols_mul_fromRows, fromCols_mul_fromBlocks,
-      fromBlocks_mul_fromRows, ← ext_iff, Matrix.one_apply]
+    rw [fromBlocks_multiply]
+    simp [hyperbolicGram_mul, ← one_fin_two]
   rw [hμ, ← F.map_floorBasis_volume b]
-  exact (isDisintegration_quadricMeasure (by simp [fromBlocks_conjTranspose,
-    conjTranspose_fromRows_eq_fromCols_conjTranspose,
-    conjTranspose_fromCols_eq_fromRows_conjTranspose])).map gram left_inv
+  exact (isDisintegration_quadricMeasure (by simp [conjTranspose_hyperbolicGram])).map gram left_inv
 
 /-- Let `b ≤ ϱ` and let `Z` be a nonempty standard Borel space. Let `Φ : T.G → Z` be a measurable
 function that is left invariant under `Q_(b+1) ∩ G_b`, where `Q_(b+1)` is the partially

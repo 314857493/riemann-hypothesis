@@ -16,8 +16,7 @@ import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.General.LinearAlgebra.PolarDecomposition
 import Lib.General.Measure.IdempotentKernel
-import Lib.General.NumberTheory.FrobeniusOrbits
-import Lib.Shimura.ComplexTheta.AppellHumbertData
+import Lib.General.Algebra.IntegerPowerProducts
 
 /-!
 # Orbital integrals of discrete series coefficients and Weyl characters of U(n)
@@ -120,6 +119,64 @@ lemma det_twoPowDiagConj_ne_zero : (twoPowDiagConj u f).det ≠ 0 := by
     mul_eq_zero, map_eq_zero, GeneralLinearGroup.det_ne_zero, prod_eq_zero_iff, mem_univ,
     OfNat.ofNat_ne_zero, not_false_eq_true, zpow_ne_zero, and_false, exists_false, or_self]
 
+/-- The `(i, i)` entry of `u* diag(2^(-f)) u` is the sum of `‖u k i‖² * 2 ^ (-f k)` over `k`, which
+for unitary `u` is the `(i, i)` entry of the inverse of `u* diag(2^f) u`. -/
+private lemma principalMinor_single_twoPowDiagConj_neg (u : GL n ℂ) (f : n → ℤ) (i : n) :
+    principalMinor (twoPowDiagConj u (-f)) (· = i) =
+      ((∑ k : n, ‖u k i‖ ^ 2 * 2 ^ (-f k) : ℝ) : ℂ) := by
+  simp only [principalMinor, toSquareBlockProp, twoPowDiagConj, diagonal, Pi.neg_apply,
+    _root_.zpow_neg, det_unique, default, toBlock_apply, Matrix.mul_apply, conjTranspose_apply,
+    star_def, of_apply, mul_ite, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, mul_right_comm,
+    ofReal_sum, ofReal_mul, ofReal_pow, ← conj_mul', ofReal_inv, ofReal_zpow, ofReal_ofNat]
+
+/-- Let `u` be unitary, let `f k + |m| ≤ f c` whenever `l c < l k`, let `f c ≤ f k` whenever
+`l k < t`, where `l c < t`, and let `h ≤ |l i - l j|` with `l j ≤ l i`. Then the minor of
+`diag(2^f)` on `{k | t ≤ l k}`, the factor `2 ^ f c` at `j` when `l i - h < t ≤ l i`, and the
+minor of `u* diag(2^(f c)) u` on the rest of `{k | l k < t}` multiply to the determinant of
+`diag(2^(f ⊓ f c))`. -/
+private lemma norm_principalMinor_mul_div_det_eq_one {h : ℕ} {l : n → ℤ}
+    {i j c : n} {m t : ℤ} (hu : uᴴ = u.val⁻¹)
+    (hf : ∀ k : n, l c < l k → f k + |m| ≤ f c)
+    (hct : l c < t) (hmin : ∀ k : n, l k < t → f c ≤ f k) (h_gap : h ≤ |l i - l j|)
+    (hij : l j ≤ l i) :
+    ‖principalMinor (twoPowDiagConj 1 f) (t ≤ l ·)‖ *
+        (∏ k : n, if t ∈ Ioc (l i - h) (l i) ∧ k = j then (2 : ℝ) ^ f c else 1) *
+        ‖principalMinor (twoPowDiagConj u fun _ ↦ f c)
+          (fun k ↦ l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j))‖ /
+      ‖(twoPowDiagConj 1 (f ⊓ fun _ : n ↦ f c)).det‖ = 1 := by
+  have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
+  calc _ = ∏ k : n, (if t ≤ l k then (2 : ℝ) ^ f k else 1) *
+        (if t ∈ Ioc (l i - h) (l i) ∧ k = j then 2 ^ f c else 1) *
+        (if l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) then 2 ^ f c else 1) /
+          2 ^ (f ⊓ fun _ : n ↦ f c) k := by
+        simp only [twoPowDiagConj, Units.val_one, ← diagonal_one, diagonal_conjTranspose,
+          diagonal_mul_diagonal, Pi.star_apply, star_one, one_mul, ← smul_eq_mul_diagonal,
+          one_smul, principalMinor_eq_det, diagonal_sub, ite_mul, zero_mul, sub_ite,
+          sub_sub_cancel, sub_zero, det_diagonal, norm_prod, apply_ite norm, norm_zpow,
+          norm_ofNat, norm_one, ← prod_mul_distrib, mul_ite, mul_one, hu,
+          Algebra.smul_mul_assoc, inv_mul_of_invertible, ← diagonal_smul, Pi.smul_apply,
+          smul_eq_mul, mul_zero, Pi.inf_apply, div_eq_inv_mul, ← prod_inv_distrib,
+          ← mul_assoc]
+    _ = 1 := prod_eq_one fun k _ ↦ by
+        have h2 : (2 : ℝ) ≠ 0 := two_ne_zero
+        by_cases htl : t ≤ l k
+        · have hqk : ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) := fun ⟨ht, hk⟩ ↦
+            ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 ht).1).not_ge (hk ▸ htl)
+          have hle : f k ≤ f c :=
+            le_of_add_le_of_nonneg_left (hf k (hct.trans_le htl)) (abs_nonneg m)
+          rw [ite_eq_left htl, ite_eq_right hqk, ite_eq_right (fun hp ↦ hp.1.not_ge htl),
+            mul_one, mul_one, Pi.inf_apply, inf_of_le_left hle,
+            div_self (zpow_ne_zero _ h2)]
+        · have hlt : l k < t := not_le.1 htl
+          have hfc : f c ≤ f k := hmin k hlt
+          by_cases hqk : t ∈ Ioc (l i - h) (l i) ∧ k = j
+          · rw [ite_eq_right htl, ite_eq_left hqk, ite_eq_right (fun hp ↦ hp.2 hqk),
+              one_mul, mul_one, Pi.inf_apply, inf_of_le_right hfc,
+              div_self (zpow_ne_zero _ h2)]
+          · rw [ite_eq_right htl, ite_eq_right hqk, ite_eq_left ⟨hlt, hqk⟩,
+              one_mul, one_mul, Pi.inf_apply, inf_of_le_right hfc,
+              div_self (zpow_ne_zero _ h2)]
+
 /-- Let `u` be unitary, let `f a + |m| ≤ f c` whenever `l c < l a`, let `h ≤ |l i - l j|` and
 `l j ≤ l i`, and let `t` exceed some value of `l`. The minor of `u* diag(2^f) u` on `{k | t ≤ l k}`
 is at least that of `diag(2^f)`, times `|u i j|² 2^m` if this set separates `i` from `j` with
@@ -145,13 +202,7 @@ lemma norm_principalMinor_mul_gain_le (h : ℕ) (u : GL n ℂ) (l f : n → ℤ)
     split_ifs with hsep
     · -- the `(j, j)` entry of the inverse is at least its term `‖u i j‖ ^ 2 * 2 ^ (-g i)`,
       -- and `m ≤ f c - g i` because `i` lies inside the minor
-      have h_entry : principalMinor (twoPowDiagConj u (-g)) (· = j) =
-          ((∑ k : n, ‖u k j‖ ^ 2 * 2 ^ (-g k) : ℝ) : ℂ) := by
-        simp only [principalMinor, toSquareBlockProp, twoPowDiagConj, diagonal, Pi.neg_apply,
-          _root_.zpow_neg, det_unique, default, toBlock_apply, Matrix.mul_apply,
-          conjTranspose_apply, star_def, of_apply, mul_ite, mul_zero, sum_ite_eq', mem_univ,
-          ↓reduceIte, mul_right_comm, ofReal_sum, ofReal_mul, ofReal_pow, ← conj_mul',
-          ofReal_inv, ofReal_zpow, ofReal_ofNat]
+      have h_entry := principalMinor_single_twoPowDiagConj_neg u g j
       have h_inside : f i + |m| ≤ f c :=
         inside i ((mem_filter.1 hc.1).2.trans_le (mem_Ioc.1 hsep).2)
       have h_exp : m ≤ f c + -g i := by
@@ -185,40 +236,8 @@ lemma norm_principalMinor_mul_gain_le (h : ℕ) (u : GL n ℂ) (l f : n → ℤ)
   have cancel : ‖principalMinor (twoPowDiagConj 1 f) (t ≤ l ·)‖ *
       (∏ k : n, if q k then (2 : ℝ) ^ f c else 1) *
       ‖principalMinor (twoPowDiagConj u fun _ ↦ f c) p‖ / ‖(twoPowDiagConj 1 g).det‖ = 1 :=
-    calc _ = ∏ k : n, (if t ≤ l k then (2 : ℝ) ^ f k else 1) * (if q k then 2 ^ f c else 1) *
-          (if p k then 2 ^ f c else 1) / 2 ^ g k := by
-          simp only [twoPowDiagConj, Units.val_one, ← diagonal_one, diagonal_conjTranspose,
-            diagonal_mul_diagonal, Pi.star_apply, star_one, one_mul, ← smul_eq_mul_diagonal,
-            one_smul, principalMinor_eq_det, diagonal_sub, ite_mul, zero_mul, sub_ite,
-            sub_sub_cancel, sub_zero, det_diagonal, norm_prod, apply_ite norm, norm_zpow,
-            norm_ofNat, norm_one, ← prod_mul_distrib, mul_ite, mul_one, hu,
-            Algebra.smul_mul_assoc, inv_mul_of_invertible, ← diagonal_smul, Pi.smul_apply,
-            smul_eq_mul, mul_zero, Pi.inf_apply, div_eq_inv_mul, ← prod_inv_distrib,
-            ← mul_assoc, g]
-      _ = 1 := prod_eq_one fun k _ ↦ by
-          have h2 : (2 : ℝ) ≠ 0 := two_ne_zero
-          by_cases htl : t ≤ l k
-          · have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
-            have hqk : ¬q k := fun ⟨ht, hk⟩ ↦
-              ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 ht).1).not_ge (hk ▸ htl)
-            have hle : f k ≤ f c :=
-              le_of_add_le_of_nonneg_left (inside k ((mem_filter.1 hc.1).2.trans_le htl))
-                (abs_nonneg m)
-            rw [ite_eq_left htl, ite_eq_right hqk, ite_eq_right (fun hp ↦ hp.1.not_ge htl),
-              mul_one, mul_one]
-            dsimp only [g]
-            rw [Pi.inf_apply, inf_of_le_left hle, div_self (zpow_ne_zero _ h2)]
-          · have hlt : l k < t := not_le.1 htl
-            have hfc : f c ≤ f k := hc.2 k (mem_filter.2 ⟨mem_univ k, hlt⟩)
-            by_cases hqk : q k
-            · rw [ite_eq_right htl, ite_eq_left hqk, ite_eq_right (fun hp ↦ hp.2 hqk),
-                one_mul, mul_one]
-              dsimp only [g]
-              rw [Pi.inf_apply, inf_of_le_right hfc, div_self (zpow_ne_zero _ h2)]
-            · rw [ite_eq_right htl, ite_eq_right hqk, ite_eq_left ⟨hlt, hqk⟩,
-                one_mul, one_mul]
-              dsimp only [g]
-              rw [Pi.inf_apply, inf_of_le_right hfc, div_self (zpow_ne_zero _ h2)]
+    norm_principalMinor_mul_div_det_eq_one u f hu inside (mem_filter.1 hc.1).2
+      (fun k hk ↦ hc.2 k (mem_filter.2 ⟨mem_univ k, hk⟩)) h_gap hij
   grw [gain, jacobi]
   linear_combination ‖principalMinor (twoPowDiagConj u f) (t ≤ l ·)‖ * cancel
 
@@ -648,8 +667,6 @@ lemma exists_entry_large_outside_orbit (l : HCParam (n := n) ε) (h : ℕ) :
     fun _ h_lt ↦ ⟨i, j, hij, h_lt⟩
   fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero, IsHermitianInvolution.det_ne_zero])
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- Let `l = 2λ` have gap `h`: its entries are distinct, of the parity of `card n - 1`, and those
 with opposite signs `ε` differ by at least `2 h`. Let `o` strictly reverse the order of `l`. Then
 for every integer vector `e`, as `s → ∞`, `offOrbitIntegral l A` is `O(2⁻¹ ^ (s L))` at

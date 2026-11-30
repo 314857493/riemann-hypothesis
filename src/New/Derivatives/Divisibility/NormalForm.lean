@@ -197,7 +197,7 @@ integral. Then, for integral `α`, the series `F(α z)` has the normal form with
 lemma HasNormalForm.rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) :
     HasNormalForm S pr ϖ (fun e j : ℕ ↦ α ^ ((p ^ e + 1) * p ^ j) * l e j)
       (F.rescale fun _ : Φ × c ↦ (α : ℂ_[p])) := by
-  let Z : Φ × c → MvPowerSeries (Φ × c) (valRingCp p) := (fun _ : Φ × c ↦ α) • X
+  let Z : Φ × c → MvPowerSeries (Φ × c) (valRingCp p) := fun x ↦ α • X x
   have h_subst : (F.rescale fun _ ↦ (α : ℂ_[p])).rescale (fun _ ↦ ϖ) =
       F.subst fun x : Φ × c ↦ ϖ • seriesToCp (Z x) := by
     rw [rescale_rescale, rescale_eq_subst]
@@ -294,7 +294,6 @@ lemma dvd_pderiv_pow_pow {σ : Type} (G : MvPowerSeries σ (valRingCp p)) {e : �
 `x = (τ, i)` whose partner `(pr e τ, i)` is `y`. -/
 lemma dvd_pderiv_coupling_sub {e : ℕ} (he : e ≠ 0) (y : Φ × c) :
     C (p : valRingCp p) ∣ pderiv y (coupling pr e) - partnerPowerSum pr e y := by
-  classical
   rw [coupling, map_sum, partnerPowerSum, Finset.sum_filter, ← Finset.sum_sub_distrib]
   refine Finset.dvd_sum fun x _ ↦ ?_
   have h_linear : X x ^ p ^ e * pderiv y (X (pr e x.1, x.2)) =
@@ -307,7 +306,6 @@ lemma dvd_pderiv_coupling_sub {e : ℕ} (he : e ≠ 0) (y : Φ × c) :
 `partnerPowerSum pr e y`. -/
 lemma coeff_partnerPowerSum_self (e : ℕ) (x : Φ × c) :
     coeff (.single x (p ^ e)) (partnerPowerSum (p := p) pr e (pr e x.1, x.2)) = 1 := by
-  classical
   simp [partnerPowerSum, coeff_X_pow,
     Finsupp.single_left_inj (pow_ne_zero e (Fact.out : p.Prime).ne_zero)]
 
@@ -316,7 +314,6 @@ lemma coeff_partnerPowerSum_self (e : ℕ) (x : Φ × c) :
 lemma exists_single_of_coeff_partnerPowerSum_ne_zero {e : ℕ} {y : Φ × c} {d : Φ × c →₀ ℕ}
     (h_ne : coeff d (partnerPowerSum (p := p) pr e y) ≠ 0) :
     ∃ x : Φ × c, (pr e x.1, x.2) = y ∧ d = .single x (p ^ e) := by
-  classical
   rw [partnerPowerSum, map_sum] at h_ne
   obtain ⟨x, hx, h_coeff⟩ := Finset.exists_ne_zero_of_sum_ne_zero h_ne
   exact ⟨x, (Finset.mem_filter.1 hx).2, by simpa [coeff_X_pow] using h_coeff⟩
@@ -348,7 +345,7 @@ lemma dvd_pderiv_couplingSum_sub (hS : 0 ∉ S) (y : Φ × c) :
   have h_deriv :
       HasSum (fun x : S × ℕ ↦ pderiv y (l x.1 x.2 • coupling pr x.1 ^ p ^ x.2))
         (pderiv y (couplingSum S pr l)) :=
-    hasSum_couplingSum.map (pderiv y).toLinearMap (continuous_pderiv y)
+    hasSum_couplingSum.map (pderiv y).toLinearMap.toAddMonoidHom (continuous_pderiv y)
   -- The second sum, written over the pairs `(e, j)` with zero terms for `j > 0`.
   have h_main : HasSum (fun x : S × ℕ ↦ if x.2 = 0 then l x.1 0 • partnerPowerSum pr x.1 y else 0)
       (∑' e : S, l e 0 • partnerPowerSum (p := p) pr e y) := by

@@ -2,11 +2,10 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.IdealQuotient -- shake: keep (needed public by an exposed definition)
 import Mathlib.Topology.Algebra.Group.Units
+import Lib.General.Measure.HaarNormalisation
 public import Mathlib.Topology.Algebra.Star.Unitary -- shake: keep (needed public by an exposed definition)
 public import Lib.Weil.MixedModel.NamedData
-public import Lib.Adelic.Hecke.ClassSums
 public import Lib.Adelic.Unitary.GramMatrix
-public import Lib.DiscreteSeries.Theta.FockDualPair
 public import Lib.Weil.DualPair.Kronecker
 public import Lib.Adelic.Adeles.LocalFactors -- shake: keep (needed public by an exposed definition)
 
@@ -119,6 +118,8 @@ variable (g : G E s) in
 lemma G.coe_det : g.det.val = g.adeleMatrix.det := rfl
 
 variable (g : G E s) in
+/-- The finite component of the determinant of `g` is the determinant of the finite component
+of `g`. -/
 @[simp↓]
 lemma G.det_snd : (g.det : 𝔸 E).2 = (g.2 : Matrix n n (𝔸f E)).det :=
   (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)).map_det g.adeleMatrix
@@ -155,6 +156,13 @@ def Space.hom : Space E (n' × n) (homSigns s s') where
     simp [gram_point, map_J_inv, map_kronecker, conjTranspose_nonsing_inv, conjTranspose_kronecker,
       conjTranspose_transpose_eq_transpose_conjTranspose, transpose_map, ← mul_kronecker_mul,
       ← transpose_mul]
+
+instance {E : Type} [Field E] [CMType E] {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n']
+    [DecidableEq n'] : ((stdSpace E n).hom (stdSpace E n')).IsStd where
+  signs_eq_one := rfl
+  point_eq_one := by
+    ext1
+    simp [Space.hom]
 
 /-! ### Characters, the action of the pair and the theta kernel -/
 
@@ -333,6 +341,7 @@ multiples of `t` in `Ô E`. See `generator_mem`, `generator_apply_of_notMem`,
 `reduction_eq_zero_iff_generator_inv_mul_mem` and `valued_generator`. -/
 noncomputable def generator : (𝔸f E)ˣ := 𝔪.exists_generator.choose
 
+/-- The chosen idele `𝔪.generator` generates `𝔪`. -/
 lemma isGenerator_generator : 𝔪.IsGenerator 𝔪.generator := 𝔪.exists_generator.choose_spec
 
 /-- The set of primes dividing a modulus is disjoint from its complex conjugate. -/
@@ -344,6 +353,7 @@ lemma isConjDisjoint_places : 𝔪.places.IsConjDisjoint :=
 lemma reduction_algebraMap (a : 𝓞 E) : 𝔪.reduction (algebraMap (𝓞 E) (Ô E) a) = a :=
   (exists_reduction_and_idele_generator 𝔪.ne_bot).choose_spec.left a
 
+/-- The reduction `𝔪.reduction` from `Ô E` to the residue ring of `𝔪` is surjective. -/
 lemma reduction_surjective : Surjective 𝔪.reduction := by
   rintro ⟨a⟩
   exact ⟨algebraMap (𝓞 E) (Ô E) a, 𝔪.reduction_algebraMap a⟩
@@ -360,11 +370,15 @@ lemma isValuationPair_residueRing : IsValuationPair (⊤ : Subring 𝔪.ResidueR
   · simpa [dvd_def] using map_dvd 𝔪.reduction ha
   · simpa [dvd_def] using map_dvd 𝔪.reduction hb
 
+/-- The idele `𝔪.generator` is integral. -/
 lemma generator_mem : 𝔪.generator.val ∈ Ô E := 𝔪.isGenerator_generator.mem
 
+/-- The component of `𝔪.generator` at a place not dividing `𝔪` is `1`. -/
 lemma generator_apply_of_notMem {w : FinPlace E} (hw : w ∉ 𝔪.places) : 𝔪.generator.val w = 1 :=
   𝔪.isGenerator_generator.apply_of_notMem w hw
 
+/-- An element `x` of `Ô E` reduces to `0` modulo `𝔪` exactly when `𝔪.generator⁻¹ * x` is
+integral. -/
 lemma reduction_eq_zero_iff_generator_inv_mul_mem (x : Ô E) :
     𝔪.reduction x = 0 ↔ 𝔪.generator⁻¹.val * x ∈ Ô E :=
   𝔪.isGenerator_generator.reduction_eq_zero_iff x

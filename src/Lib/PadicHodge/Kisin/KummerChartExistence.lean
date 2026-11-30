@@ -267,13 +267,10 @@ lemma exists_smul_teichmuller_eq (C : Subgroup (Gp p)) [hC : IsClosed (C : Set (
   have hg_C : g ∈ C := (hg 0).left
   refine ⟨g, hg_C, (map_teichmuller ..).trans (congrArg _ (Perfection.ext fun n ↦ ?_))⟩
   -- the `n`-th coefficient is the class of the `n`-th component modulo `p`
-  change Perfection.coeff (ModP OC p) p n (g • u) = _
-  have h_tilt : g • u = tiltMap (MulSemiringAction.toRingHom (Gp p) OC g) u := pow_one _
-  refine (congrArg (Perfection.coeff (ModP OC p) p n) h_tilt).trans ?_
-  refine (coeff_tiltMap _ (u.mk_untiltRoot n)).symm.trans ?_
   have hg_n : ((g • b u n : PadicAlgCl p) : ℂ_[p]) = (v.untiltRoot n).val := (hg n).right
   have h_root_eq : g • untiltRoot n u = untiltRoot n v :=
     Subtype.ext (by simpa [← hb] using hg_n)
+  refine (OFlat.coeff_smul_eq n g u).trans ?_
   exact (congrArg (Ideal.Quotient.mk (span {(p : OC)})) h_root_eq).trans (v.mk_untiltRoot n)
 
 /-- A Kummer chart for j : Γ → G_p with open image: a chart S = Λ⟦z⟧ ⊂ A_inf, Λ = W(𝔽_{p^f}), and a
@@ -349,8 +346,7 @@ lemma associated_pow_neg_of_irreducible (V : OpenSubgroup (Gp p)) {e : ℕ}
   have h_one :=
     (isUniformizer_iff_irreducible.mpr ⟨_, hπ⟩).ordRat_eq_one L (π := .mk0 π (mod_cast hπ.ne_zero))
   -- `using!`: `h_one` is about `DiscreteUnits.ofBase` of `π`, equal to `π` only up to unfolding
-  simpa [← dvd_dvd_iff_associated, ← ge_antisymm_iff, dvd_iff_valuationVia_le,
-    valuationVia] using!
+  simpa [associated_iff_valuationVia_eq, valuationVia] using!
     (isUniformizer_ell.valuation_pow_eq_zpow_iff_mul_ordRat_eq isLocalGalois_padic _ 1).mpr
       (by simpa [h_ord] using h_one)
 

@@ -88,15 +88,18 @@ variable {S} (g : Gf E n) (hS : S.IsConjDisjoint) {Φ Ψ : (n → 𝔸f E) → �
 
 open scoped Classical in
 omit [IsCMField E] [Fintype n] [DecidableEq n] in
+/-- The indicator function of the integral box evaluates to 1 on `integralBox` and 0 outside. -/
 @[simp]
 lemma boxIndicator_apply (x : n → 𝔸f E) :
     boxIndicator n S x = (if x ∈ integralBox n S then 1 else 0) :=
   rfl
 
 omit [IsCMField E] [Fintype n] [DecidableEq n] in
+/-- Membership in the integral box is equivalent to component integrality after scaling. -/
 lemma mem_integralBox {x : n → 𝔸f E} : x ∈ integralBox n S ↔ ∀ i : n, idem S * x i ∈ Ô E := .rfl
 
 omit [IsCMField E] [DecidableEq n] in
+/-- The integral box `integralBox n S` is an open subset in the adelic topology. -/
 lemma isOpen_integralBox : (integralBox n S).IsOpen := isOpen_stdLattice.preimage (by continuity)
 
 open scoped Classical in
@@ -125,6 +128,22 @@ lemma detOn_eq_prod (T : Finset (FinPlace E)) :
     -- The first call evaluates both sides at `v`; the second evaluates the product over `T`.
     simp [locFullIdele, snd_prod, ← evalAt_apply]
     simp_all [T.prod_eq_ite v, eq_comm]
+
+end
+
+section
+
+variable {E ι : Type*} [Field E] [NumberField E]
+
+/-- The preimage of the integral box at `S` under coordinatewise multiplication by `d`. -/
+def weightedIntegralBox (S : FinPlace E → Prop) (d : ι → 𝔸f E) : AddSubgroup (ι → 𝔸f E) :=
+  ((integralBox ι {w | S w}).comap (AddMonoidHom.mulLeft d)).copy
+    {x | ∀ i w, S w → Valued.v (evalAt w (d i * x i)) ≤ 1} (by
+      ext x
+      simp [mem_integralBox, idem_mul_mem_Ô, AddMonoidHom.mulLeft, evalAt_apply])
+
+@[simp] lemma mem_weightedIntegralBox {S : FinPlace E → Prop} {d x : ι → 𝔸f E} :
+    x ∈ weightedIntegralBox S d ↔ ∀ i w, S w → Valued.v ((d i * x i) w) ≤ 1 := Iff.rfl
 
 end
 

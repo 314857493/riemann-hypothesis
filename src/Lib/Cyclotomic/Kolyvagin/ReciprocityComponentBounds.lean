@@ -12,6 +12,7 @@ import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.GreenbergWiles.SelmerLevels
 import Lib.Cyclotomic.Kolyvagin.DerivativeCocycles
+import Lib.General.NumberTheory.CoefficientRings
 import Lib.PadicComparison.Descent.TestCategory
 
 /-!
@@ -263,6 +264,125 @@ private lemma mem_range_of_valuation_lt_one {v : FinPlace ℚ}
   have h_over : IsPlaceOver ((s u)⁻¹ • B) t := by simpa [← hσ, smul_smul] using h_over_g
   exact ⟨u, (hw u).unique h_over⟩
 
+/-- A cocycle `x ∈ component l e ψ ν` killed by `m` satisfies `2 • x σ = 0` at every complex
+conjugation `σ` that fixes the `N m`-th roots of unity. -/
+private lemma two_smul_apply_eq_zero_of_isComplexConj
+    {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)}
+    (hx : x ∈ component l e ψ ν) (hx_tors : ∀ g : Gal(Ω/ℚ), m • x g = 0)
+    {σ : cycloGalGroup (N * m)} (hσ : IsComplexConj σ) :
+    (2 : O) • x σ = 0 := by
+  -- The cocycle rule evaluates `x (σ * (σ * σ)) = x σ` as `3 • x σ = x σ`, and the cocycle
+  -- character acts trivially since `σ` fixes the roots of unity and `m` kills `x`.
+  have hσ_sq : (σ : Gal(Ω/ℚ)) * σ = 1 := by simp [← Subgroup.coe_mul, hσ.mul_self]
+  have h_val : x (σ * (σ * σ) : Gal(Ω/ℚ)) = x σ := by rw [hσ_sq, mul_one]
+  simpa [apply_mul_of_mem_vanishingCocycles hx, hx_tors, two_smul,
+    cyclotomicPowDirichlet_smul_eq_self σ.prop] using h_val
+
+/-- The `ℚ/ℤ`-valued character of `cycloGalGroup (N * m)` sending `g'` to `lam (d • x g')`, for a
+cocycle `x ∈ component l e ψ ν` killed by `m`, scalar `d : O`, and additive map `lam`. -/
+private def componentChar {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)}
+    (hx : x ∈ component l e ψ ν) (hx_tors : ∀ h : Gal(Ω/ℚ), m • x h = 0)
+    (d : O) (lam : QuotSpan ((l : O) ^ ν) →+ QZ) : QZChar (cycloGalGroup (N * m)) :=
+  have h_lc : IsLocallyConstant fun h : Gal(Ω/ℚ) ↦ lam (d • x h) :=
+    (isLocallyConstant_of_mem_vanishingCocycles hx).comp fun z' ↦ lam (d • z')
+  ⟨fun h ↦ lam (d • x h), h_lc.continuous.comp continuous_subtypeVal,
+    fun h₁ h₂ ↦ by simp [apply_mul_of_mem_vanishingCocycles hx,
+      cyclotomicPowDirichlet_smul_eq_self h₁.prop, hx_tors]⟩
+
+/-- For `d = 2 * (a ^ e - 1)` with `a ≡ 1 mod N` prime to `l`, the character
+`componentChar hx hx_tors d lam` is killed by `m`, kills complex conjugations (since `2 • x σ = 0`
+and `2 ∣ d`), kills the decomposition group above `l` (since `(a ^ e - 1) • x h = 0` there), and is
+unramified everywhere (off `l`, `x` vanishes on inertia over `ℚ(μ_N)`; above `l`, inertia lies in
+the decomposition group). -/
+private lemma componentChar_local_properties {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N])
+    {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} (hx : x ∈ component l e ψ ν)
+    (hx_tors : ∀ h : Gal(Ω/ℚ), m • x h = 0) (lam : QuotSpan ((l : O) ^ ν) →+ QZ) :
+    let c := componentChar hx hx_tors (2 * (a ^ e - 1)) lam
+    m • c = 0 ∧
+    (∀ σ : cycloGalGroup (N * m), IsComplexConj σ → c.val σ = 0) ∧
+    (∀ (A : ClosurePlace), A.valuation l < 1 → ∀ h : cycloGalGroup (N * m),
+      (h : Gal(Ω/ℚ)) ∈ decompGroup Gal(Ω/ℚ) A → c.val h = 0) ∧
+    (∀ {A : ClosurePlace} {t : FinPlace ℚ}, IsPlaceOver A t → ∀ h : cycloGalGroup (N * m),
+      h ∈ inertiaGroup (cycloGalGroup (N * m)) A → c.val h = 0) := by
+  set d : O := 2 * (a ^ e - 1)
+  have h_tors : m • componentChar hx hx_tors d lam = 0 := by
+    ext
+    simp [componentChar, ← map_nsmul, smul_comm, hx_tors]
+  have h_conj (σ : cycloGalGroup (N * m)) (hσ : IsComplexConj σ) :
+      (componentChar hx hx_tors d lam).val σ = 0 := by
+    simp [componentChar, d, mul_comm (2 : O), mul_smul,
+      two_smul_apply_eq_zero_of_isComplexConj hx hx_tors hσ]
+  have h_dec (A : ClosurePlace) (hA : A.valuation l < 1) (h : cycloGalGroup (N * m))
+      (hh : (h : Gal(Ω/ℚ)) ∈ decompGroup Gal(Ω/ℚ) A) :
+      (componentChar hx hx_tors d lam).val h = 0 := by
+    simp [componentChar, d, mul_smul,
+      pow_sub_one_smul_apply_eq_zero_of_mem_decompGroup ha ha_one hx hx_tors hA h.prop hh]
+  have h_unram {A : ClosurePlace} {t : FinPlace ℚ} (hA : IsPlaceOver A t)
+      (h : cycloGalGroup (N * m)) (hh : h ∈ inertiaGroup (cycloGalGroup (N * m)) A) :
+      (componentChar hx hx_tors d lam).val h = 0 := by
+    rcases (A.valuation_le_one l).eq_or_lt with h_eq | h_lt
+    · simp [componentChar, apply_eq_zero_of_mem_inertiaGroup_of_valuation_eq_one hx hA h_eq h.prop
+        hh]
+    · exact h_dec A h_lt h (IsFrob.mem_decompGroup hh)
+  exact ⟨h_tors, h_conj, h_dec, h_unram⟩
+
+/-- Artin's reciprocity law `sum_ord_smul_frob_eq_zero` applied to `componentChar` and an element
+`y` of `ℚ(μ_{N m})ˣ`: only the places `w u` above `v` contribute, yielding a vanishing weighted sum
+over the Frobenius conjugates `(σ u)⁻¹ * φ * (σ u)⁻¹⁻¹`. -/
+private lemma sum_ord_smul_componentChar_frob_eq_zero {a : ℕ} (ha : l.Coprime a)
+    (ha_one : a ≡ 1 [MOD N]) {v : FinPlace ℚ} [Fact v.q.Prime]
+    (over_v : ∀ A : ClosurePlace, A.valuation (v.q : Ω) < 1 → IsPlaceOver A v)
+    (hB : B.valuation (v.q : Ω) < 1) (hφ : IsFrob B v.q φ)
+    {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} (hx : x ∈ component l e ψ ν)
+    (hq_one : v.q ≡ 1 [MOD N * m]) (hx_tors : ∀ h : Gal(Ω/ℚ), m • x h = 0)
+    (y : (fixedFieldOf (cycloGalGroup (N * m)))ˣ)
+    (h_away : ∀ A : ValuationSubring Ω, A.valuation (l : Ω) = 1 → A.valuation (v.q : Ω) = 1 →
+      (∃ r : DiscreteUnits Ω,
+        A.valuation
+            ((ofBase (cycloGalGroup (N * m)) Ω (Additive.ofMul y) : DiscreteUnits Ω) -
+              m • r).toMul = 1 ∧
+        ∀ i ∈ inertiaGroup (cycloGalGroup (N * m)) A, galUnitsRep i r = r) ∨
+        ∀ h ∈ decompGroup Gal(Ω/ℚ) A, x h = 0)
+    {σ : (ZMod (N * m))ˣ → Gal(Ω/ℚ)}
+    (hσ : ∀ u : (ZMod (N * m))ˣ, cyclotomicCharMod Ω (N * m) (σ u) = u)
+    {w : (ZMod (N * m))ˣ → FinPlace (fixedFieldOf (cycloGalGroup (N * m)))}
+    (hw : ∀ u : (ZMod (N * m))ˣ, IsPlaceOver ((σ u)⁻¹ • B) (w u))
+    (h_split : ∀ u : (ZMod (N * m))ˣ, FinPlace.q (w u) = v.q)
+    (hφ_G : φ ∈ cycloGalGroup (N * m)) (lam : QuotSpan ((l : O) ^ ν) →+ QZ) :
+    ∑ u : (ZMod (N * m))ˣ,
+      -((w u).valuation (fixedFieldOf (cycloGalGroup (N * m))) y).log •
+        (componentChar hx hx_tors (2 * (a ^ e - 1)) lam).val
+          ⟨(σ u)⁻¹ * φ * (σ u)⁻¹⁻¹, (normal_ker _).conj_mem _ hφ_G _⟩ = 0 := by
+  let G : Subgroup Gal(Ω/ℚ) := cycloGalGroup (N * m)
+  let c : QZChar G := componentChar hx hx_tors (2 * (a ^ e - 1)) lam
+  obtain ⟨torsion, conj_zero, dec_zero, unramified⟩ :=
+    componentChar_local_properties ha ha_one hx hx_tors lam
+  have dec_B : decompGroup Gal(Ω/ℚ) B ≤ G := decompGroup_le_cycloGalGroup hB hq_one
+  have conj_over (u : (ZMod (N * m))ˣ) : IsPlaceOver ((σ u)⁻¹ • B) v := (over_v B hB).smul (σ u)⁻¹
+  -- The places `w u` are all the places of `fixedFieldOf G` above `v.q`.
+  have unit_q (t : FinPlace (fixedFieldOf G)) (ht : t ∉ Set.range w) :
+      (placeOver t).valuation v.q = 1 :=
+    eq_of_le_of_not_lt (by simp) fun h ↦ ht (mem_range_of_valuation_lt_one over_v hB hσ hw h)
+  let frob (u : (ZMod (N * m))ˣ) : G := ⟨(σ u)⁻¹ * φ * (σ u)⁻¹⁻¹, (normal_ker _).conj_mem _ hφ_G _⟩
+  -- The conjugate `frob u` of `φ` is a Frobenius element at `(σ u)⁻¹ • B`, above `w u`.
+  have frob_isFrob (u : (ZMod (N * m))ˣ) : IsFrob ((σ u)⁻¹ • B) (w u).q (frob u) := by
+    rw [h_split u]
+    exact hφ.conj (σ u)⁻¹
+  -- `c` kills complex conjugations, hence the Artin symbol of `y`.
+  refine sum_ord_smul_frob_eq_zero torsion
+    (abelianLift_artinMap_principalIdele_eq_one c y conj_zero)
+    (injective_of_forall_isPlaceOver_inv_smul hσ dec_B hw) hw frob_isFrob
+    (fun u ↦ unramified (conj_over u)) fun t ht ↦ ?_
+  -- At another place either `c` kills the decomposition group, or `y` is a unit times an `m`-th
+  -- power of an element fixed by inertia.
+  have h_over : IsPlaceOver (placeOver t) t := t.isPlaceOver_placeOver
+  rcases ((placeOver t).valuation_le_one l).eq_or_lt with h | h
+  · rcases h_away _ h (unit_q t ht) with h_unit | h_dec
+    · exact .inr ⟨h_unit, unramified h_over.isPlaceOver_below⟩
+    · exact .inl ((h_over.artinAt_trivial_iff_decompGroup_le c).2
+        (fun h' hh' ↦ show c.val h' = 0 by simp [c, componentChar, h_dec h' hh']) _)
+  · exact .inl ((h_over.artinAt_trivial_iff_decompGroup_le c).2 (dec_zero _ h) _)
+
 /-- Artin reciprocity over `K = ℚ(μ_{N m})` at a prime `q ≡ 1 mod N m`, with `φ` a Frobenius at `B`
 above `q`. The space `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹`
 under local conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`.
@@ -288,10 +408,9 @@ lemma artin_reciprocity_of_mem_component {a : ℕ} (ha : l.Coprime a) (ha_one : 
       -- (b) the weighted sum of these orders kills `2 (a ^ e - 1) • x φ`
       (∑ u : (ZMod (N * m))ˣ, k u * (u.val.val ^ e * ψ u.val.val)) • (2 * (a ^ e - 1) : O) • x φ =
         0 := by
-  -- Over `F = ℚ(μ_{N m})`, with group `G`, the map `g ↦ lam (d • x g)` is a character `χ` for each
-  -- `lam` with values in `ℚ/ℤ`. Apply Artin's law `sum_ord_smul_frob_eq_zero` to `χ` and `y`: only
+  -- Over `F = ℚ(μ_{N m})`, with group `G`, the map `g ↦ lam (d • x g)` is a character for each
+  -- `lam` with values in `ℚ/ℤ`. Apply Artin's law `sum_ord_smul_frob_eq_zero` to it and `y`: only
   -- the places above `q`, which lie below the conjugates `(s u)⁻¹ • B`, contribute.
-  set d : O := 2 * (a ^ e - 1)
   let G : Subgroup Gal(Ω/ℚ) := cycloGalGroup (N * m)
   let F : IntermediateField ℚ Ω := fixedFieldOf G
   -- `v` is the place of `ℚ` at `q`; from here on `q` is `v.q`.
@@ -312,63 +431,17 @@ lemma artin_reciprocity_of_mem_component {a : ℕ} (ha : l.Coprime a) (ha_one : 
   · change ordRat ℚ B (unitsRep (s u) (ofBase G Ω (Additive.ofMul y) : DiscreteUnits Ω)) =
       -((w u).valuation F y).log
     simpa [split, ← (conj_over u).ordRat_smul (s u)] using (hw u).ordRat_ofBase (Γ := G) y
-  have h_lc : IsLocallyConstant fun g : Gal(Ω/ℚ) ↦ lam (d • x g) :=
-    (isLocallyConstant_of_mem_vanishingCocycles hx).comp fun z ↦ lam (d • z)
-  let χ : QZChar G := ⟨fun g ↦ lam (d • x g), h_lc.continuous.comp continuous_subtypeVal,
-    fun g h ↦ by simp [apply_mul_of_mem_vanishingCocycles hx,
-      cyclotomicPowDirichlet_smul_eq_self g.prop, hx_tors]⟩
-  have torsion : m • χ = 0 := by
-    ext
-    simp [χ, ← map_nsmul, smul_comm, hx_tors]
-  -- `χ` kills complex conjugations `σ`, since `2 • x σ = 0` and `2 ∣ d`.
-  have conj_zero (σ : G) (hσ : IsComplexConj σ) : χ.val σ = 0 := by
-    have hσ_sq : (σ : Gal(Ω/ℚ)) * σ = 1 := by simp [← Subgroup.coe_mul, hσ.mul_self]
-    -- The cocycle rule evaluates `x (σ * (σ * σ)) = x σ` as `3 • x σ = x σ`.
-    have h_val : x (σ * (σ * σ) : Gal(Ω/ℚ)) = x σ := by rw [hσ_sq, mul_one]
-    have h_two : (2 : O) • x σ = 0 := by
-      simpa [apply_mul_of_mem_vanishingCocycles hx, hx_tors, two_smul,
-        cyclotomicPowDirichlet_smul_eq_self σ.prop] using h_val
-    simp [χ, d, mul_comm (2 : O), mul_smul, h_two]
-  -- Above `l`, `χ` kills the decomposition group, since `(a ^ e - 1) • x g = 0` there.
-  have dec_zero (A : ClosurePlace) (hA : A.valuation l < 1) (g : G)
-      (hg : (g : Gal(Ω/ℚ)) ∈ decompGroup Gal(Ω/ℚ) A) : χ.val g = 0 := by
-    simp [χ, d, mul_smul,
-      pow_sub_one_smul_apply_eq_zero_of_mem_decompGroup ha ha_one hx hx_tors hA g.prop hg]
-  -- `χ` is unramified: off `l`, `x` vanishes on inertia over `ℚ(μ_N)`.
-  have unramified {A : ClosurePlace} {t : FinPlace ℚ} (hA : IsPlaceOver A t) (g : G)
-      (hg : g ∈ inertiaGroup G A) : χ.val g = 0 := by
-    rcases (A.valuation_le_one l).eq_or_lt with h | h
-    · simp [χ, apply_eq_zero_of_mem_inertiaGroup_of_valuation_eq_one hx hA h g.prop hg]
-    · exact dec_zero A h g (IsFrob.mem_decompGroup hg)
-  -- The places `w u` are all the places of `F` above `q`.
-  have unit_q (t : FinPlace F) (ht : t ∉ Set.range w) : (placeOver t).valuation v.q = 1 :=
-    eq_of_le_of_not_lt (by simp) fun h ↦ ht (mem_range_of_valuation_lt_one over_v hB hs hw h)
   have hφ_G : φ ∈ G := dec_B hφ.mem_decompGroup
-  let frob u : G := ⟨(s u)⁻¹ * φ * (s u)⁻¹⁻¹, (normal_ker _).conj_mem _ hφ_G _⟩
-  -- The conjugate `frob u` of `φ` is a Frobenius element at `(s u)⁻¹ • B`, above `w u`.
-  have frob_isFrob (u : (ZMod (N * m))ˣ) : IsFrob ((s u)⁻¹ • B) (w u).q (frob u) := by
-    rw [(split u).left]
-    exact hφ.conj (s u)⁻¹
-  have reciprocity : ∑ u, -((w u).valuation F y).log • χ.val (frob u) = 0 := by
-    -- `χ` kills complex conjugations, hence the Artin symbol of `y`.
-    refine sum_ord_smul_frob_eq_zero torsion
-      (abelianLift_artinMap_principalIdele_eq_one χ y conj_zero)
-      (injective_of_forall_isPlaceOver_inv_smul hs dec_B hw) hw frob_isFrob
-      (fun u ↦ unramified (conj_over u)) fun t ht ↦ ?_
-    -- At another place either `χ` kills the decomposition group, or `y` is a unit times an
-    -- `m`-th power of an element fixed by inertia.
-    have h_over : IsPlaceOver (placeOver t) t := t.isPlaceOver_placeOver
-    rcases ((placeOver t).valuation_le_one l).eq_or_lt with h | h
-    · rcases h_away _ h (unit_q t ht) with h_unit | h_dec
-      · exact .inr ⟨h_unit, unramified h_over.isPlaceOver_below⟩
-      · exact .inl ((h_over.artinAt_trivial_iff_decompGroup_le χ).2
-          (fun g hg ↦ show χ.val g = 0 by simp [χ, h_dec g hg]) _)
-    · exact .inl ((h_over.artinAt_trivial_iff_decompGroup_le χ).2 (dec_zero _ h) _)
-  -- Each `x (frob u)` is `(u ^ e * ψ u) • x φ`, so `reciprocity` is the claim.
-  have frob_val (u : (ZMod (N * m))ˣ) : x (frob u) = (u.val.val ^ e * ψ u.val.val : O) • x φ :=
-    apply_conj_eq_smul_of_cyclotomicCharMod_eq hx hx_tors hφ_G (hs u)
+  have reciprocity := sum_ord_smul_componentChar_frob_eq_zero ha ha_one over_v hB hφ hx hq_one
+    hx_tors y h_away hs hw (fun u ↦ (split u).1) hφ_G lam
+  -- Each `x ((s u)⁻¹ * φ * s u)` is `(u ^ e * ψ u) • x φ`, so `reciprocity` is the claim.
+  set d : O := 2 * (a ^ e - 1)
+  have frob_val (u : (ZMod (N * m))ˣ) :
+      x ((s u)⁻¹ * φ * s u) = (u.val.val ^ e * ψ u.val.val : O) • x φ := by
+    simpa only [inv_inv] using apply_conj_eq_smul_of_cyclotomicCharMod_eq hx hx_tors hφ_G (hs u)
   rw [← reciprocity]
-  simp [sum_smul, χ, frob_val, smul_comm d, mul_smul, ← zsmul_eq_mul]
+  simp [sum_smul, componentChar, frob_val, smul_comm d, mul_smul, ← zsmul_eq_mul]
+  rfl
 
 /-- Hilbert 90 for a cocycle read through `L : M →+ Ωˣ`. Let `κ` be a cocycle for `cyc^(e+1) ψ` with
 values in `M`, killed by `l`. Then on the Galois group over ℚ(μ_{N l}) the map `g ↦ L (κ g)` is a
@@ -549,16 +622,14 @@ the prime `r`. -/
 def IsTrivialAbove {M : Type} [Zero M] (x : Gal(Ω/ℚ) → M) (r : Primes) : Prop :=
   ∀ A : ClosurePlace, A.valuation (r : Ω) < 1 → ∀ g ∈ decompGroup Gal(Ω/ℚ) A, x g = 0
 
-omit [PadicIntegerRing O l] in
-/-- The sum `∑ ⌊a x / (N lⁿ⁺¹)⌋ x ^ e ψ(x)` over `x < N lⁿ⁺¹` splits into its part over the units
-modulo `N lⁿ⁺¹` and `l ^ e ψ(l)` times the same sum at level `N lⁿ`. -/
-lemma sum_range_eq_sum_units_add (a n : ℕ) :
-    ∑ x ∈ range (N * l ^ (n + 1)), (a * x / (N * l ^ (n + 1)) : ℕ) * (x ^ e * ψ x : O) =
-      ∑ u : (ZMod (N * l ^ (n + 1)))ˣ,
-          (a * ZMod.val u.val / (N * l ^ (n + 1)) : ℕ) *
-            (ZMod.val u.val ^ e * ψ (ZMod.val u.val) : O) +
-        l ^ e * ψ l * ∑ x ∈ range (N * l ^ n), (a * x / (N * l ^ n) : ℕ) * (x ^ e * ψ x : O) := by
-  -- A number below `N lⁿ⁺¹` at which `ψ` is not zero is a unit or a multiple of `l`.
+/-- For a function supported on numbers that are units modulo `N`, the sum at level `N lⁿ⁺¹`
+splits into the unit terms at that level and the terms indexed by multiples of `l`. -/
+private lemma sum_range_eq_sum_units_add_multiples {A : Type*} [AddCommMonoid A]
+    (f : ℕ → A) (h_zero : ∀ x : ℕ, ¬IsUnit (x : ZMod N) → f x = 0) (n : ℕ) :
+    ∑ x ∈ range (N * l ^ (n + 1)), f x =
+      ∑ u : (ZMod (N * l ^ (n + 1)))ˣ, f u.val.val +
+        ∑ y ∈ range (N * l ^ n), f (l * y) := by
+  -- A number below `N lⁿ⁺¹` at which `f` is not zero is a unit or a multiple of `l`.
   have h_level : N * l ^ (n + 1) = l * (N * l ^ n) := by ring
   have h_lt (y : ℕ) : l * y < N * l ^ (n + 1) ↔ y < N * l ^ n := by simp [h_level, L.out.pos]
   have h_inj : Injective
@@ -568,15 +639,11 @@ lemma sum_range_eq_sum_units_add (a n : ℕ) :
         (eq_one_of_dvd_coprimes (val_coe_unit_coprime u) ⟨y, h_eq⟩ ⟨_, h_level⟩)
   rw [← sum_of_injOn (s := univ.disjSum (range (N * l ^ n))) _ h_inj.injOn ?_
     (fun x hx h_out ↦ ?_) fun _ _ ↦ rfl]
-  · -- The term at `l y` is `l ^ e ψ(l)` times the term at `y` of level `N lⁿ`.
-    have h_floor (y : ℕ) : a * (l * y) / (N * l ^ (n + 1)) = a * y / (N * l ^ n) := by
-      rw [h_level, mul_left_comm, Nat.mul_div_mul_left _ _ L.out.pos]
-    simp only [sum_disjSum, Sum.elim_inl, Sum.elim_inr, h_floor, mul_sum, Nat.cast_mul, map_mul]
-    exact congrArg _ (sum_congr rfl fun y _ ↦ by ring)
+  · simp only [sum_disjSum, Sum.elim_inl, Sum.elim_inr]
   · -- Both kinds of numbers lie below `N lⁿ⁺¹`.
     simp [Set.MapsTo, val_lt, h_lt]
-  · -- At the other numbers `ψ` is zero.
-    suffices h_nonunit : ¬IsUnit (x : ZMod N) by simp [ψ.map_nonunit h_nonunit]
+  · -- At the other numbers `f` vanishes by its support condition.
+    apply h_zero
     refine fun h_unit ↦ h_out ?_
     by_cases h_dvd : l ∣ x
     · obtain ⟨y, rfl⟩ := h_dvd
@@ -584,6 +651,26 @@ lemma sum_range_eq_sum_units_add (a n : ℕ) :
     · have h_cop : x.Coprime (N * l ^ (n + 1)) :=
         .mul_right ((isUnit_iff_coprime x N).1 h_unit) (L.out.coprime_pow_of_not_dvd h_dvd)
       exact ⟨.inl (unitOfCoprime x h_cop), by simpa [mod_eq_iff_lt, NeZero.ne] using hx⟩
+
+omit [PadicIntegerRing O l] in
+/-- The sum `∑ ⌊a x / (N lⁿ⁺¹)⌋ x ^ e ψ(x)` over `x < N lⁿ⁺¹` splits into its part over the units
+modulo `N lⁿ⁺¹` and `l ^ e ψ(l)` times the same sum at level `N lⁿ`. -/
+lemma sum_range_eq_sum_units_add (a n : ℕ) :
+    ∑ x ∈ range (N * l ^ (n + 1)), (a * x / (N * l ^ (n + 1)) : ℕ) * (x ^ e * ψ x : O) =
+      ∑ u : (ZMod (N * l ^ (n + 1)))ˣ,
+          (a * ZMod.val u.val / (N * l ^ (n + 1)) : ℕ) *
+            (ZMod.val u.val ^ e * ψ (ZMod.val u.val) : O) +
+        l ^ e * ψ l * ∑ x ∈ range (N * l ^ n), (a * x / (N * l ^ n) : ℕ) * (x ^ e * ψ x : O) := by
+  let F (x : ℕ) : O := (a * x / (N * l ^ (n + 1)) : ℕ) * (x ^ e * ψ x : O)
+  have h_zero (x : ℕ) (hx : ¬IsUnit (x : ZMod N)) : F x = 0 := by
+    simp [F, ψ.map_nonunit hx]
+  rw [sum_range_eq_sum_units_add_multiples (l := l) F h_zero n]
+  -- The term at `l y` is `l ^ e ψ(l)` times the term at `y` of level `N lⁿ`.
+  have h_floor (y : ℕ) : a * (l * y) / (N * l ^ (n + 1)) = a * y / (N * l ^ n) := by
+    rw [show N * l ^ (n + 1) = l * (N * l ^ n) by ring, mul_left_comm,
+      Nat.mul_div_mul_left _ _ L.out.pos]
+  simp only [F, h_floor, mul_sum, Nat.cast_mul, map_mul]
+  exact congrArg _ (sum_congr rfl fun y _ ↦ by ring)
 
 /-- Let `O` be the integer ring of a finite extension of `ℚ_l` (`PadicIntegerRing O l`), and let `X`
 have the Stickelberger property `IsStickelbergerBound N e X`: for `a ≡ 1 mod N`, for some `w` that
@@ -645,10 +732,9 @@ lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
     rw [add_tsub_cancel_right]
     linear_combination hx - l ^ (e + 1) * ψ l * hy + 2 * w * h_split
   -- The Euler factor is a unit modulo `lⁿ⁺¹`, because `l ^ e * ψ l` is nilpotent there.
-  obtain ⟨G, hG⟩ : (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) ∣ 1 := by
-    have h_dvd : (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) ∣ 1 - (l ^ e * ψ l) ^ (n + 1) :=
-      one_sub_dvd_one_sub_pow _ (n + 1)
-    rwa [mul_pow, pow_right_comm, h_nil, zero_pow he_ne_zero, zero_mul, sub_zero] at h_dvd
+  obtain ⟨G, hG⟩ : (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) ∣ 1 :=
+    (IsNilpotent.isUnit_one_sub
+      ⟨n + 1, by rw [mul_pow, pow_right_comm, h_nil, zero_pow he_ne_zero, zero_mul]⟩).dvd
   have h_euler_mod :
       (((1 - l ^ e * ψ l) * ((a ^ (e + 1) - 1) * X) : O) : QuotSpan (l ^ (n + 1) : O)) =
         ((2 * w * U + l ^ (n + 1) * (x - l ^ (e - 1) * ψ l * y) : O) :
@@ -664,6 +750,45 @@ lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
 private lemma ne_zero_of_coprime {a : ℕ} (hla : l.Coprime a) : a ≠ 0 := by
   rintro rfl
   exact L.out.ne_one ((Nat.coprime_zero_right l).1 hla)
+
+/-- Artin's law for the Jacobi sums. Let `σ` be a Frobenius at `B` above a prime `p ≡ 1` modulo
+`N l ^ ν`, and let `a ≡ 1 mod N` be prime to `l`. Then for `z ∈ component l e ψ ν` the
+Stickelberger sum of the `floorDiff a (u / (N l ^ ν))` kills `2 (a ^ e - 1) z σ` in `O / l ^ ν`. -/
+private lemma sum_floorDiff_mul_eq_zero {a : ℕ} (hla : l.Coprime a) (ha : a ≡ 1 [MOD N])
+    {p : Primes} (hp : p ≡ 1 [MOD N * l ^ ν]) {B : ClosurePlace}
+    (hB : B.valuation (p : Ω) < 1) {σ : Gal(Ω/ℚ)} (hσ : IsFrob B p σ)
+    {z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)} (hz : z ∈ component l e ψ ν) :
+    ((∑ u : (ZMod (N * l ^ ν))ˣ, floorDiff a (ofZMod (N * l ^ ν) u) *
+        ((u : ZMod (N * l ^ ν)).val ^ e * ψ (u : ZMod (N * l ^ ν)).val) : O) :
+      QuotSpan (l ^ ν : O)) * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 := by
+  -- The Jacobi sum `J (1 / (N l ^ ν))` is a unit off `p`, and its conjugates have the orders
+  -- `μ u = floorDiff a (u / (N l ^ ν))` at `B`.
+  obtain ⟨J, hJ⟩ := exists_isJacobiFamily hB a
+  have hJ_level : IsJacobiFamily p B a (N * l ^ ν) J := hJ (N * l ^ ν) hp
+  have h_tors (u : ZMod (N * l ^ ν)) : (N * l ^ ν) • ofZMod (N * l ^ ν) u = 0 := by
+    rw [← map_nsmul, nsmul_eq_mul, natCast_self, zero_mul, map_zero]
+  have hz_tors (g : Gal(Ω/ℚ)) : l ^ ν • z g = 0 := nsmul_quot_eq_zero dvd_rfl (z g)
+  have hJ_fix (g : cycloGalGroup (N * l ^ ν)) :
+      galUnitsRep g (J (ofZMod (N * l ^ ν) 1)) = J (ofZMod (N * l ^ ν) 1) := by
+    rw [hJ_level.galUnitsRep_apply (h_tors 1) g 1 (by simp [MonoidHom.mem_ker.1 g.prop]),
+      one_nsmul]
+  have hJ_away (A : ValuationSubring Ω)
+      (hA_p : A.valuation (p : Ω) = 1) :
+      (∃ r : DiscreteUnits Ω, A.valuation (J (ofZMod (N * l ^ ν) 1) - l ^ ν • r).toMul = 1 ∧
+        ∀ i ∈ inertiaGroup (cycloGalGroup (N * l ^ ν)) A, galUnitsRep i r = r) ∨
+        ∀ g ∈ decompGroup Gal(Ω/ℚ) A, z g = 0 :=
+    .inl ⟨0, by simpa using hJ_level.valuation_eq_one (h_tors 1) A hA_p, fun i _ ↦ map_zero _⟩
+  -- Apply Artin's law with representatives of the units modulo `N l ^ ν` in the Galois group.
+  have h_reps (u : (ZMod (N * l ^ ν))ˣ) : cyclotomicCharMod Ω (N * l ^ ν)
+      (surjInv (cyclotomicCharMod_surjective _) u) = u :=
+    surjInv_eq (cyclotomicCharMod_surjective _) u
+  obtain ⟨μ, hμ, h_law⟩ := artin_reciprocity_of_mem_component hla ha hB hσ hz hp hz_tors hJ_fix
+    (fun A _ ↦ hJ_away A) h_reps
+  have h_ord (u : (ZMod (N * l ^ ν))ˣ) :
+      μ u = floorDiff a (ofZMod (N * l ^ ν) (u : ZMod (N * l ^ ν))) := by
+    simpa [hJ_level.galUnitsRep_apply (h_tors 1) _ _ (ZMod.natCast_zmod_val _).symm, surjInv_eq,
+      ← map_nsmul, hJ_level.ordRat_eq (h_tors _)] using (hμ u).symm
+  simpa [h_ord, Algebra.smul_def, map_ofNat] using h_law
 
 /-- An analogue of Stickelberger's theorem. Let `X` have the Stickelberger property
 `IsStickelbergerBound N e X` (a divisibility for each prime and a congruence for the Stickelberger
@@ -692,33 +817,6 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
     exists_isFrob_notMem (N * l ^ ν) h_visible h_visible
   obtain ⟨a, ha, hla, h_dvd⟩ := h_bound.exists_modEq_one_coprime_dvd L.out
   obtain ⟨b, hX⟩ : ∃ b : ℕ, X = (a ^ e - 1) * (a ^ (e + 1) - 1) * b := h_dvd
-  -- The Jacobi sum `J (1 / (N l ^ ν))` is a unit off `p`, and its conjugates have the orders
-  -- `μ u = floorDiff a (u / (N l ^ ν))` at `B`.
-  obtain ⟨J, hJ⟩ := exists_isJacobiFamily hB a
-  have hJ_level : IsJacobiFamily p B a (N * l ^ ν) J := hJ (N * l ^ ν) hp
-  have h_tors (u : ZMod (N * l ^ ν)) : (N * l ^ ν) • ofZMod (N * l ^ ν) u = 0 := by
-    rw [← map_nsmul, nsmul_eq_mul, natCast_self, zero_mul, map_zero]
-  have hz_tors (g : Gal(Ω/ℚ)) : l ^ ν • z g = 0 := nsmul_quot_eq_zero dvd_rfl (z g)
-  have hJ_fix (g : cycloGalGroup (N * l ^ ν)) :
-      galUnitsRep g (J (ofZMod (N * l ^ ν) 1)) = J (ofZMod (N * l ^ ν) 1) := by
-    rw [hJ_level.galUnitsRep_apply (h_tors 1) g 1 (by simp [MonoidHom.mem_ker.1 g.prop]),
-      one_nsmul]
-  have hJ_away (A : ValuationSubring Ω)
-      (hA_p : A.valuation (p : Ω) = 1) :
-      (∃ r : DiscreteUnits Ω, A.valuation (J (ofZMod (N * l ^ ν) 1) - l ^ ν • r).toMul = 1 ∧
-        ∀ i ∈ inertiaGroup (cycloGalGroup (N * l ^ ν)) A, galUnitsRep i r = r) ∨
-        ∀ g ∈ decompGroup Gal(Ω/ℚ) A, z g = 0 :=
-    .inl ⟨0, by simpa using hJ_level.valuation_eq_one (h_tors 1) A hA_p, fun i _ ↦ map_zero _⟩
-  -- Apply Artin's law with representatives of the units modulo `N l ^ ν` in the Galois group.
-  have h_reps (u : (ZMod (N * l ^ ν))ˣ) : cyclotomicCharMod Ω (N * l ^ ν)
-      (surjInv (cyclotomicCharMod_surjective _) u) = u :=
-    surjInv_eq (cyclotomicCharMod_surjective _) u
-  obtain ⟨μ, hμ, h_law⟩ := artin_reciprocity_of_mem_component hla ha hB hσ hz hp hz_tors hJ_fix
-    (fun A _ ↦ hJ_away A) h_reps
-  have h_ord (u : (ZMod (N * l ^ ν))ˣ) :
-      μ u = floorDiff a (ofZMod (N * l ^ ν) (u : ZMod (N * l ^ ν))) := by
-    simpa [hJ_level.galUnitsRep_apply (h_tors 1) _ _ (ZMod.natCast_zmod_val _).symm, surjInv_eq,
-      ← map_nsmul, hJ_level.ordRat_eq (h_tors _)] using (hμ u).symm
   -- In `O / l ^ ν`, the Stickelberger sum `t` divides `(a ^ (e + 1) - 1) X` with quotient `k`, and
   -- `X = (a ^ e - 1) (a ^ (e + 1) - 1) b`; so `k b` times Artin's law gives `2 X² z σ = 0`.
   set t : QuotSpan (l ^ ν : O) := ((∑ u : (ZMod (N * l ^ ν))ˣ,
@@ -727,8 +825,8 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
       QuotSpan (l ^ ν : O)) with ht
   obtain ⟨k, hk⟩ : t ∣ ((a : QuotSpan (l ^ ν : O)) ^ (e + 1) - 1) * X := by
     simpa [ht] using sum_floorDiff_dvd h_bound hc he_ne_zero ν ha hla
-  have h_law_t : t * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 := by
-    simpa [ht, h_ord, Algebra.smul_def, map_ofNat] using h_law
+  have h_law_t : t * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 :=
+    sum_floorDiff_mul_eq_zero hla ha hp hB hσ hz
   have hX_q : (X : QuotSpan (l ^ ν : O)) =
       ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * ((a : QuotSpan (l ^ ν : O)) ^ (e + 1) - 1) * b := by
     simp [hX, Nat.pos_of_ne_zero (ne_zero_of_coprime hla)]
@@ -736,12 +834,6 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
     linear_combination k * b * h_law_t +
       2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * b * z σ * hk + 2 * X * z σ * hX_q
   exact hzσ (by simpa [nsmul_eq_mul] using h_zero)
-
-omit [NeZero N] in
-lemma isUnit_natCast_of_not_dvd {k : ℕ} (hk : ¬l ∣ k) : IsUnit (k : O) := by
-  have h_unit : IsUnit (k : ℤ_[l]) :=
-    .of_map PadicInt.toZMod _ (by simpa [natCast_eq_zero_iff] using hk)
-  simpa using h_unit.map (algebraMap ℤ_[l] O)
 
 /-- For `l > N` the number `φ (N l) = φ(N) (l - 1)` is a unit of `O`: both factors lie strictly
 between `0` and `l`. -/
@@ -751,7 +843,7 @@ lemma isUnit_totient_mul (hl : N < l) : IsUnit (φ (N * l) : O) := by
     Nat.cast_mul]
   exact (isUnit_natCast_of_not_dvd
       (not_dvd_of_pos_of_lt (NeZero.pos _) (N.totient_le.trans_lt hl))).mul
-    (isUnit_natCast_of_not_dvd (not_dvd_of_pos_of_lt (by lia) (by lia)))
+    (isUnit_natCast_of_not_dvd (ℓ := l) (not_dvd_of_pos_of_lt (by lia) (by lia)))
 
 /-- For `l > N` some `a ≡ 1 mod N` prime to `l` (a primitive root modulo `l`) makes `a ^ k - 1` a
 unit of `O` for all `0 < k < l - 1`. -/
@@ -905,6 +997,7 @@ lemma isUnit_natCast_of_pow_factorization_succ_dvd (hX : X ≠ 0)
     simpa [pow_succ, NeZero.ne, mul_dvd_mul_iff_left] using h_dvd
   exact (X.coprime_ordCompl L.out hX).cast.isUnit_of_dvd h_dvd_compl
 
+/-- Finiteness of the Kolyvagin reciprocity component. -/
 lemma finite_component : Finite (component l e ψ ν) :=
   finite_vanishingCocycles (n := ν)
     (fun g y ↦ (cyclotomicPowDirichlet_smul_eq_self g.prop (nsmul_quot_eq_zero dvd_rfl y)).right)

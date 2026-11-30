@@ -5,6 +5,7 @@ import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Topology.Algebra.Valued.ResidueField
 public import Lib.PadicHodge.Crystalline.Basic
 public import Lib.General.Topology
 import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
@@ -86,12 +87,11 @@ of `A` fixed by `s`, then `s` fixes `w`. -/
 lemma inertia_fixes_root_of_unit (hs : s ∈ inertiaGroup Γ A) {n : ℕ} (hn : A.valuation n = 1)
     {w u : Ω} (hw : w ^ n = u) (hu : A.valuation u = 1) (h_fix : s • u = u) :
     s • w = w := by
-  -- `s • w / w` is an `n`-th root of unity congruent to `1`, and `n` is a unit, so it is `1`.
   subst hw
   have w_unit : A.valuation w = 1 := by simpa [show n ≠ 0 by aesop] using hu
-  have root : (s • w / w) ^ n = 1 := by simp [div_pow, ← smul_pow', h_fix, show w ≠ 0 by aesop]
-  exact eq_of_div_eq_one
-    (eq_of_val_sub_lt_one hn root (one_pow n) (valuation_smul_div_sub_one_lt_one hs w_unit))
+  have h_pow : (s • w) ^ n = w ^ n := by simpa only [smul_pow'] using h_fix
+  obtain ⟨-, h_cong⟩ := hs
+  exact eq_of_pow_eq_of_val_sub_lt h_pow hu (by simpa [hn] using h_cong w w_unit.le)
 
 /-- If `n` is a unit of `A` and `y ^ n = π`, then `y ≠ 0` and `n ≠ 0`. -/
 lemma ne_zero_of_tame_root {n : ℕ} (hn : A.valuation n = 1) {y : Ω}
@@ -230,23 +230,24 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
   -- Each `r ^ i • w / w` is `1` modulo the maximal ideal, but their sum over `i < n`
   -- telescopes to a multiple of `r ^ n • x - x = 0`. So `n` would not be a unit.
   have pow_fix : r ^ n • x = x := hx ⟨r ^ n, by simp [hP]⟩
+  have h_telescope : ∑ i ∈ range n, (r ^ i).val • w = 0 := by
+    -- The denominator in `w` is fixed by `r`, since `r` fixes `y₁`.
+    calc
+      _ = (∑ i ∈ range n, (r ^ (i + 1) • x - r ^ i • x)) / y₁ ^ (m * d) := by
+        rw [sum_div]
+        refine sum_congr rfl fun i _ ↦ ?_
+        -- `↓` rewrites the subgroup action before simp splits the sum.
+        simp [w, smul_div₀', smul_sub, smul_smul, smul_eq_self_of_mem_zpowers _ hr,
+          pow_succ, ↓← Subgroup.smul_def]
+      _ = 0 := by rw [sum_range_sub (r ^ · • x)]; simp [pow_fix]
   have sum_eq : ∑ i ∈ range n, ((r ^ i).val • w / w - 1) = -n := by
-    -- `↓` rewrites the subgroup action before simp splits the sum
-    simp [w, smul_div₀', ← sum_div, smul_sub, smul_smul, smul_eq_self_of_mem_zpowers _ hr,
-      ← pow_succ, ↓← Subgroup.smul_def, sum_range_sub (r ^ · • x), pow_fix]
+    rw [sum_sub_distrib, ← sum_div, h_telescope]
+    simp
   have h_sum_lt : A.valuation (∑ i ∈ range n, ((r ^ i).val • w / w - 1)) < 1 :=
     A.valuation.map_sum_lt' one_pos fun i _ ↦ valuation_smul_div_sub_one_lt_one (r ^ i).2 w_unit
   simp only [sum_eq, Valuation.map_neg, hn, lt_self_iff_false] at h_sum_lt
 
 /-! ### The tame theorem -/
-
-omit hπ [TopologicalSpace Γ] in
-/-- A `q`-Frobenius normalises inertia: it stabilises `A`, so it conjugates inertia into itself. -/
-lemma IsFrob.conj_mem_inertiaGroup {q : ℕ} {φ : Γ} (hφ : IsFrob A q φ) (s : inertiaGroup Γ A) :
-    φ * s * φ⁻¹ ∈ inertiaGroup Γ A := by
-  have h_conj := s.property.conj φ
-  open Pointwise in rw [MulAction.mem_stabilizer_iff.mp hφ.1] at h_conj
-  exact h_conj
 
 omit hπ in
 /-- If `f` is trivial on the stabiliser of `y` in inertia (where `y ^ n = π`), then `f g = f s ^ i`
@@ -328,7 +329,7 @@ lemma IsLocalGalois.map_conj_eq_pow_of_isFrob (hπ : IsUniformizer A π.val)
     (hn : A.valuation n = 1) (hy : y ^ n = algebraMap k Ω π) {P : Type*} [Monoid P]
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1)
     (s : inertiaGroup Γ A) {q : ℕ} {φ : Γ} (hφ : IsFrob A q φ) :
-    f ⟨φ * s * φ⁻¹, hφ.conj_mem_inertiaGroup s⟩ = f s ^ q := by
+    f ⟨φ * s * φ⁻¹, conj_mem_inertiaGroup_of_mem_decompGroup hφ.1 s.property⟩ = f s ^ q := by
   obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
   refine map_eq_pow_of_smul_div_eq hn hy (stabilizer_le_ker_of_pow_eq_one hπ hn hy f hf hP) s _ q ?_
   have h_root : ((s : Γ) • y / y) ^ n = 1 := by simp [div_pow, ← smul_pow', hy]
@@ -363,7 +364,8 @@ lemma IsLocalGalois.tame_inertia {P : Type*} [Monoid P] (f : inertiaGroup Γ A �
       φ * s * φ⁻¹ ∈ inertiaGroup Γ A, f ⟨φ * s * φ⁻¹, h_mem⟩ = f s ^ q :=
   ⟨stabilizer_le_ker_of_pow_eq_one hπ hn hy f hf hP, fun s ↦
     ⟨exists_map_eq_pow_of_isPrimitiveRoot hπ hn hy f hf hP s, fun _ _ hφ ↦
-      ⟨hφ.conj_mem_inertiaGroup s, map_conj_eq_pow_of_isFrob hπ hn hy f hf hP s hφ⟩⟩⟩
+      ⟨conj_mem_inertiaGroup_of_mem_decompGroup hφ.1 s.property,
+        map_conj_eq_pow_of_isFrob hπ hn hy f hf hP s hφ⟩⟩⟩
 
 end New
 
@@ -504,14 +506,8 @@ lemma pow (h : IsWeilPair (j s) m) (n : ℕ) : IsWeilPair (j (s ^ n)) (n * m) :=
 `q = p ^ m`. -/
 lemma eq_pow_of_isFrob (h : IsWeilPair (j s) m) {q : ℕ} (hq : IsFrob (intQpBar p) q (j s)⁻¹) :
     q = p ^ m := by
-  -- The `l`-adic cyclotomic character of `(j s)⁻¹`, for a prime `l > p`, is both `q` and `p ^ m`
-  -- (`IsFrob.cyclotomicChar_eq`: on `l`-power roots of unity a Frobenius for `q` acts as
-  -- `x ↦ x ^ q`).
-  obtain ⟨l, hpl, hl⟩ : ∃ l : ℕ, p.succ ≤ l ∧ l.Prime := p.succ.exists_infinite_primes
-  have hl_fact : Fact l.Prime := ⟨hl⟩
-  have h_not_dvd : ¬p ∣ l := (Nat.prime_dvd_prime_iff_eq ι.out hl).not.mpr (by omega)
-  have hval : (intQpBar p).valuation l = 1 := Selmer.valuation_natCast_eq_one h_not_dvd
-  exact_mod_cast (hq.cyclotomicChar_eq l hval).symm.trans (h.cyclotomicChar_eq l hval)
+  have : IsAlgClosed (IsLocalRing.ResidueField (intQpBar p)) := Valued.instIsAlgClosedResidueField
+  exact hq.exponent_eq h
 
 end New.Period.IsWeilPair
 

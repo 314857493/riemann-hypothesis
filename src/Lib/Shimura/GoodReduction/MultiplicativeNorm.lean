@@ -9,12 +9,12 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.Algebra.Ring.SubOnePow
 public import Lib.Shimura.GoodReduction.GaussSums
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import Lib.General.Topology
 import Lib.PadicComparison.Descent.TestCategory
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # Good reduction of theta tori from shift bounds on kernels of multiplications
@@ -190,6 +190,23 @@ private lemma averagedPullback_mem_thetaSpace (hd : star c = d) {t : V → ℂ}
     simpa [averagedPullback, funLeft] using
       h.normShift_sum_eq_char_smul d pullback_fixed 1 ⟨x, hx⟩ rfl
 
+omit [IsDomain R] [IsFullRankLattice L] [Module.Finite ℤ R] in
+/-- On theta functions with the canonical multiplier, the normalised translate by `y` equals the
+one by `a` whenever `a` lies in the dual lattice and `y - a ∈ L`. -/
+private lemma normShift_eq_of_sub_mem {a y : V} (ha : a ∈ B.dualLattice) (hy : y - a ∈ L)
+    {s : V → ℂ} (hs : s ∈ B.thetaSpace h.multiplier) :
+    h.normShift y s = h.normShift a s := by
+  have s_fixed : h.normShift (y - a) s = s :=
+    (mem_thetaSpace_iff_normalizedShift.mp hs).2 _ hy
+  have phase : B.riemannPhase (F β a) (y - a) = 1 :=
+    h.riemannPhase_eq_one ha (h.map_mem (star β) _ hy)
+  calc h.normShift y s = h.normShift (a + (y - a)) s := by rw [add_sub_cancel]
+    _ = h.normShift a (h.normShift (y - a) s) := by
+      simp only [normShift, h.isAppellHumbert.normalizedShift_normalizedShift
+        h.riemannForm_apply_beta_eq_sub,
+        phase, one_smul]
+    _ = h.normShift a s := by rw [s_fixed]
+
 /-- Let `d = star c`, and let `c` and `d` act as the identity on the dual lattice modulo `L`. For
 `a` in the dual lattice and a theta function `t` with the canonical multiplier, the averaged
 pull-back of the normalised translate of `t` by `a` is the normalised translate by `a` of the
@@ -201,18 +218,6 @@ private lemma averagedPullback_normShift_of_mem_dualLattice (hd : star c = d)
   -- On theta functions `normShift y` equals `normShift a` whenever `y - a ∈ L`, as for `y = c a`
   -- and `y = d a`. In between, `normShift (c a)` passes through the pull-back as `normShift (d a)`,
   -- which commutes with the terms of the sum.
-  have shift_eq (y : V) (hy : y - a ∈ L) {s : V → ℂ} (hs : s ∈ B.thetaSpace h.multiplier) :
-      h.normShift y s = h.normShift a s := by
-    have s_fixed : h.normShift (y - a) s = s :=
-      (mem_thetaSpace_iff_normalizedShift.mp hs).2 _ hy
-    have phase : B.riemannPhase (F β a) (y - a) = 1 :=
-      h.riemannPhase_eq_one ha (h.map_mem (star β) _ hy)
-    calc h.normShift y s = h.normShift (a + (y - a)) s := by rw [add_sub_cancel]
-      _ = h.normShift a (h.normShift (y - a) s) := by
-        simp only [normShift, h.isAppellHumbert.normalizedShift_normalizedShift
-          h.riemannForm_apply_beta_eq_sub,
-          phase, one_smul]
-      _ = h.normShift a s := by rw [s_fixed]
   have phase_one (z : h.MulKernel d) : B.riemannPhase (F d a) (F d z.out) = 1 := by
     refine h.riemannPhase_eq_one ha ?_
     rw [star_eq_iff_star_eq.mp hd]
@@ -225,13 +230,14 @@ private lemma averagedPullback_normShift_of_mem_dualLattice (hd : star c = d)
         h.normShift (F d a) (h.normShift (F d z.out) s) := by
     rw [h.normShift_comm (F d a), phase_one z, one_smul]
   calc h.averagedPullback c d (h.normShift a t)
-    _ = h.averagedPullback c d (h.normShift (F c a) t) := by rw [shift_eq _ (hc_dual a ha) ht]
+    _ = h.averagedPullback c d (h.normShift (F c a) t) := by
+      rw [h.normShift_eq_of_sub_mem ha (hc_dual a ha) ht]
     _ = h.normShift (F d a) (h.averagedPullback c d t) := by
       rw [averagedPullback_apply, averagedPullback_apply, LinearMap.sum_apply, LinearMap.sum_apply,
         map_sum, pull]
       exact Finset.sum_congr rfl fun z _ ↦ term_comm z
     _ = h.normShift a (h.averagedPullback c d t) :=
-      shift_eq _ (hd_dual a ha) (h.averagedPullback_mem_thetaSpace hd ht)
+      h.normShift_eq_of_sub_mem ha (hd_dual a ha) (h.averagedPullback_mem_thetaSpace hd ht)
 
 /-- Let `d = star c`, and let `c` and `d` act as the identity on the dual lattice modulo `L`. The
 averaged pull-back acts on the theta functions with the canonical multiplier as a scalar. -/
@@ -456,16 +462,9 @@ omit h in
 of unity. Then `v (ζ - 1) ^ p ^ n ≤ v p`. -/
 theorem _root_.Valuation.map_sub_one_pow_le_of_pow_eq_one {v : Valuation ℂ ℝ≥0} {p n : ℕ}
     (hp : p.Prime) {ζ : ℂ} (hζ : ζ ^ p ^ n = 1) : v (ζ - 1) ^ p ^ n ≤ v p := by
-  -- In the valuation ring, the binomial theorem gives `ζ ^ p ^ n = 1 + (ζ - 1) ^ p ^ n + p * r`,
-  -- so `p` divides `(ζ - 1) ^ p ^ n`.
   let ζ₀ : v.integer := ⟨ζ, (valuation_eq_one_of_pow_eq_one (pow_ne_zero n hp.ne_zero) hζ).le⟩
-  have h_pow : ζ₀ ^ p ^ n = 1 := Subtype.ext (by simpa [ζ₀] using hζ)
-  obtain ⟨r, hr⟩ : ∃ r : v.integer,
-      (1 + (ζ₀ - 1)) ^ p ^ n = 1 ^ p ^ n + (ζ₀ - 1) ^ p ^ n + p * r :=
-    ⟨_, add_pow_prime_pow_eq' hp 1 (ζ₀ - 1) n⟩
-  have dvd : (p : v.integer) ∣ (ζ₀ - 1) ^ p ^ n := by
-    rw [add_sub_cancel, h_pow, one_pow] at hr
-    exact ⟨-r, by linear_combination -hr⟩
+  have dvd : (p : v.integer) ∣ (ζ₀ - 1) ^ p ^ n :=
+    hp.dvd_sub_one_pow_of_pow_eq_one (Subtype.ext (by simpa [ζ₀] using hζ))
   simpa [ζ₀, Algebra.algebraMap_ofSubring] using (Valuation.integer.integers v).le_of_dvd dvd
 
 omit h in

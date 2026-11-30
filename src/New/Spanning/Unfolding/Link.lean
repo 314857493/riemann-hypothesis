@@ -248,6 +248,14 @@ lemma Filling.frameDisc_frameGram_inv_mul_mul_of_mem_besselU {F : Type} [CommRin
     leadingMinor_frameGram_besselU_mul hu hu' ⊤
   simp only [frameDisc, h_det, leadingMinor_frameGram_besselU_mul hu hu']
 
+/-- Terms with nonzero discriminant and a fixed link are stable under the Bessel unipotent group. -/
+lemma Filling.isStable_termsOfLink {E : Type} [Field E] [CMType E] {S : Filling E 𝔰}
+    (Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)) :
+    S.IsStable (S.termsOfLink Λ) := by
+  intro u hu u' hu' γ
+  simp [termsOfLink, frameDisc_frameGram_inv_mul_mul_of_mem_besselU hu hu',
+    link_inv_mul_mul_of_mem_besselU hu hu']
+
 /-- Let `D_l` be the leading minors of the frame Gram matrix `S.frameProducts γ`, the matrix of the
 products `h(f_b, γ f_l)` of the frame `f = (e₁, …, e_ϱ, z_N)` with its image under `γ`, so that
 `S.termDisc γ = |D_{ϱ+1}|² - N² |D_ϱ|²`. The cell of rank `j` consists of the `γ` in `S.G E` such
@@ -578,16 +586,22 @@ lemma rank_isotropicFramePair_add_finrank_commonIsotropic (γ : S.G E) :
   rw [← finrank_range_mulVecLin, ← colSpan, colSpan_isotropicFramePair, commonIsotropic,
     Submodule.finrank_sup_add_finrank_inf_eq, h_one, finrank_isotropicSpan_coe, two_mul]
 
+/-- The column rank of a matrix and the dimension of its orthogonal complement for
+the nonsingular form `S.ratGram` add up to the ambient dimension. -/
+lemma rank_add_finrank_ker_perp (S : Filling E 𝔰) {ι : Type} [Fintype ι]
+    (M : Matrix 𝔰.BesselIndex ι E) :
+    M.rank + finrank E (Mᴴ * S.ratGram).mulVecLin.ker = 𝔰.r := by
+  have h_unit : IsUnit S.ratGram.det := (isUnit_iff_isUnit_det _).1 Floors.IsHermitianUnit.isUnit
+  simpa only [finrank_range_mulVecLin, rank_mul_eq_left_of_isUnit_det _ _ h_unit,
+    rank_conjTranspose_of_field, finrank_fintype_fun_eq_card, Shape.r] using
+    (Mᴴ * S.ratGram).mulVecLin.finrank_range_add_finrank_ker
+
 /-- Let `A = ⟨e_1, …, e_ϱ⟩`. The rank of `A + γ A`, which is the column space of
 `isotropicFramePair γ`, plus the rank of its orthogonal complement `isotropicPerp γ` equals the rank
 `𝔰.r` of the whole space. -/
 lemma rank_add_finrank_isotropicPerp (γ : S.G E) :
     (isotropicFramePair γ).rank + finrank E (isotropicPerp γ) = 𝔰.r := by
-  have h_unit : IsUnit S.ratGram.det := (isUnit_iff_isUnit_det _).1 Floors.IsHermitianUnit.isUnit
-  have h_rank : ((isotropicFramePair γ)ᴴ * S.ratGram).rank = (isotropicFramePair γ).rank := by
-    rw [rank_mul_eq_left_of_isUnit_det _ _ h_unit, rank_conjTranspose_of_field]
-  rw [← h_rank, Shape.r, ← finrank_fintype_fun_eq_card E, ← finrank_range_mulVecLin]
-  exact ((isotropicFramePair γ)ᴴ * S.ratGram).mulVecLin.finrank_range_add_finrank_ker
+  exact S.rank_add_finrank_ker_perp (isotropicFramePair γ)
 
 /-- The rank of `link γ` plus the rank of `commonIsotropic γ` (the space `I_γ = A ∩ γ A`, with
 `A = ⟨e_1, …, e_ϱ⟩`) equals the rank of `isotropicPerp γ = (A + γ A)^⊥`. So the link has the rank of
@@ -596,10 +610,9 @@ lemma finrank_link_add_finrank_commonIsotropic (γ : S.G E) :
     finrank E (link γ) + finrank E (commonIsotropic γ) = finrank E (isotropicPerp γ) := by
   have h_ker : commonIsotropic γ = isotropicPerp γ ⊓ (linkMatrix γ).mulVecLin.ker :=
     Submodule.ext fun _ ↦ mem_commonIsotropic
-  -- This is the rank-nullity formula for `linkMatrix γ` restricted to `(A + γ A)^⊥`.
-  rw [← ((linkMatrix γ).mulVecLin.domRestrict (isotropicPerp γ)).finrank_range_add_finrank_ker,
-    LinearMap.range_domRestrict, LinearMap.ker_domRestrict, ← Submodule.finrank_map_subtype_eq,
-    Submodule.map_comap_subtype, ← h_ker, link_eq_map]
+  rw [link_eq_map, h_ker]
+  simpa only [← Module.finrank_eq_rank, ← Nat.cast_add, Nat.cast_inj] using
+    (linkMatrix γ).mulVecLin.rank_map_add_rank_inf_ker (isotropicPerp γ)
 
 /-- The link `link γ` consists of the pairs of middle blocks of `y` and `γ⁻¹ y`, for `y` orthogonal
 to `A = ⟨e_1, …, e_ϱ⟩` and to `γ A`. It has rank `𝔰.k + 1`, where `𝔰.k` is the rank of `X₀`. -/

@@ -10,6 +10,7 @@ import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.NumberTheory.Multiplicity
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.NumberTheory.Bernoulli.Basic
 import TauCeti.NumberTheory.DirichletCharacter.BernoulliBounds
 public import Lib.Speed
@@ -204,22 +205,19 @@ omit [NeZero N] in
 `0 ≤ i < K`. -/
 lemma sum_range_mul_eq_sum_sum {α : Type*} [AddCommMonoid α] (F : ℕ → α) (K : ℕ) :
     ∑ t ∈ range (N * K), F t = ∑ a ∈ range N, ∑ i ∈ range K, F (a + i * N) := by
-  induction K with
-  | zero => simp
-  | succ K ih =>
-    rw [Nat.mul_succ, sum_range_add, ih, ← sum_add_distrib]
-    refine sum_congr rfl fun a _ ↦ ?_
-    rw [sum_range_succ, add_comm (N * K) a, mul_comm N K]
+  rw [Finset.sum_range_mul_eq_sum_sum, Finset.sum_comm]
+  simp only [Nat.add_comm, Nat.mul_comm]
 
 /-- Voronoi's congruence for the Stickelberger sums. Let `χ` be a character mod `N` with values in
-a commutative ring without additive torsion, let `c ≡ 1 mod N` be prime to `m ≥ 1`, and let
-`β a = (e + 2)! N ^ (e + 1) B_{e+1}(a / N)`. Then
+a commutative ring without additive torsion and let `c ≡ 1 mod N` be prime to `m ≥ 1`.
+Suppose `β a * m` agrees with the scaled power sum on the progression `a + i N` modulo `m²`.
+The Bernoulli values from `exists_sq_dvd_factorial_mul_sum_pow_sub` satisfy this for every `m`. Then
 `(e + 2)! (e + 1) N c ^ e ∑ ⌊c a / (N m)⌋ a ^ e χ(a) ≡ (c ^ (e + 1) - 1) ∑ χ(a) β a` modulo `m`,
 the first sum over `0 ≤ a < N m` and the second over `0 ≤ a < N`. -/
 theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
     (χ : DirichletCharacter O N) {m c : ℕ} [NeZero m] (hcm : m.Coprime c) (hcN : c ≡ 1 [MOD N])
-    (β : ℕ → ℤ) (hβ : ∀ a : ℕ,
-      (β a : ℚ) = (e + 2)! * N ^ (e + 1) * (Polynomial.bernoulli (e + 1)).eval ((a : ℚ) / N)) :
+    (β : ℕ → ℤ) (hβ : ∀ a : ℕ, (m : ℤ) ^ 2 ∣
+      (e + 2)! * ∑ i ∈ range m, ((a : ℤ) + i * N) ^ (e + 1) - β a * m) :
     (m : O) ∣
       (e + 2)! * (e + 1) * N * c ^ e * ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
         (c ^ (e + 1) - 1) * ∑ a : ZMod N, χ a * β a.val := by
@@ -228,10 +226,8 @@ theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
   have h_range : ∀ (f : ℕ) [NeZero f] (F : ℕ → O), (range f).sum F = ∑ a : ZMod f, F a.val
     | _ + 1, _ => sum_range
   have h_class (a : ℕ) : (m : O) ^ 2 ∣
-      χ a * ((e + 2)! * ∑ i ∈ range m, ((a : O) + i * N) ^ (e + 1) - β a * m) := by
-    obtain ⟨β', hβ', h_dvd⟩ := exists_sq_dvd_factorial_mul_sum_pow_sub N e a
-    obtain rfl : β' = β a := Int.cast_injective (hβ'.trans (hβ a).symm)
-    exact .mul_left (by simpa using map_dvd (Int.castRingHom O) (h_dvd m)) _
+      χ a * ((e + 2)! * ∑ i ∈ range m, ((a : O) + i * N) ^ (e + 1) - β a * m) :=
+    .mul_left (by simpa using map_dvd (Int.castRingHom O) (hβ a)) _
   have h_split : (e + 2)! * ∑ t ∈ range (N * m), χ t * (t : O) ^ (e + 1) -
       m * ∑ a ∈ range N, χ a * β a =
       ∑ a ∈ range N, χ a * ((e + 2)! * ∑ i ∈ range m, ((a : O) + i * N) ^ (e + 1) - β a * m) := by
@@ -265,6 +261,105 @@ lemma exists_modEq_one_coprime_dvd_of_prime {l : ℕ} (hl : l.Prime) (Y : ℕ) :
   · have h_cop : l.Coprime (1 + N + N) := .of_dvd_left hl_dvd (by simp)
     exact ⟨1 + N + N, by simp, h_cop, .mul_left (dvd_mul_right _ _) _⟩
 
+/-- Tau Ceti's bound on the Bernoulli group determinant, phrased as a bound on its absolute value
+as a natural number: `(TauCeti.bernoulliGroupDet N (e + 1)).natAbs ≤ (2 ^ 5 * N ^ (e + 2) *
+(e + 1)!) ^ φ N`. -/
+private lemma natAbs_bernoulliGroupDet_le (N : ℕ) [NeZero N] (e : ℕ) (he : e ≠ 0) :
+    (TauCeti.bernoulliGroupDet N (e + 1)).natAbs ≤ (2 ^ 5 * N ^ (e + 2) * (e + 1)!) ^ φ N := by
+  -- `TauCeti.abs_bernoulliGroupDet_le` bounds the norm, which on `ℤ` is the absolute value.
+  have h := TauCeti.abs_bernoulliGroupDet_le (M := N) (k := e + 1) (by omega)
+  exact_mod_cast (show (TauCeti.bernoulliGroupDet N (e + 1)).natAbs =
+    |TauCeti.bernoulliGroupDet N (e + 1)| from Int.natCast_natAbs _).symm ▸ h
+
+/-- The core factor `2 * q * (TauCeti.bernoulliGroupDet N (e + 1)).natAbs` of the Stickelberger
+witness for `N` and `e`. -/
+private noncomputable def stickelbergerCore (q : ℕ) : ℕ :=
+  2 * q * (TauCeti.bernoulliGroupDet N (e + 1)).natAbs
+
+omit [NeZero N] in
+/-- The Stickelberger witness
+`((1 + N) ^ e - 1) ((1 + N) ^ (e + 1) - 1) ((1 + 2 N) ^ e - 1) ((1 + 2 N) ^ (e + 1) - 1) Y`
+built from a natural number `Y`. -/
+private def stickelbergerWitness (Y : ℕ) : ℕ :=
+  ((1 + N) ^ e - 1) * ((1 + N) ^ (e + 1) - 1) *
+    (((1 + N + N) ^ e - 1) * ((1 + N + N) ^ (e + 1) - 1) * Y)
+
+/-- For `N, e ≥ 1` and `q` with `(e + 2)! = primorial (e + 2) * q`, the Stickelberger witness
+`stickelbergerWitness N e (stickelbergerCore N e q)` is at most `2 ^ (N + e + 3) ^ 6`. -/
+private lemma stickelbergerWitness_le (he : e ≠ 0) {q : ℕ}
+    (hq : (e + 2)! = primorial (e + 2) * q) :
+    stickelbergerWitness N e (stickelbergerCore N e q) ≤ 2 ^ (N + e + 3) ^ 6 := by
+  -- Bound `q ≤ (e + 2)!` and the determinant via `TauCeti.abs_bernoulliGroupDet_le`.
+  have hq_le : q ≤ (e + 2)! := Nat.le_of_dvd (factorial_pos _) ⟨primorial (e + 2), by linarith⟩
+  have hdet_le := natAbs_bernoulliGroupDet_le N e he
+  have hY : stickelbergerCore N e q ≤ 2 * (e + 2)! * (2 ^ 5 * N ^ (e + 2) * (e + 1)!) ^ φ N := by
+    dsimp only [stickelbergerCore]; gcongr
+  dsimp only [stickelbergerWitness]
+  grw [hY]
+  trans
+  · apply_rules only [(sub_le ..).trans, (factorial_le_pow _).trans, pow_le_pow_left',
+      mul_le_mul', Nat.lt_two_pow_self.le]
+  · simp only [← pow_mul, ← pow_add]
+    refine Nat.pow_le_pow_right two_pos ?_
+    grw [totient_le]
+    lia
+
+/-- For `N, e ≥ 1`, a Dirichlet character `χ` mod `N` with `χ (-1) = -(-1) ^ e` valued in an
+integral domain `O` of characteristic `0`, integers `b a` with
+`(b a : ℚ) = (e + 2)! * N ^ (e + 1) * (Polynomial.bernoulli (e + 1)).eval ((a : ℚ) / N)`,
+and `q` with `(e + 2)! = primorial (e + 2) * q`, the twisted Bernoulli sum
+`∑ a : ZMod N, χ a * b a.val` divides `q * TauCeti.bernoulliGroupDet N (e + 1)` in `O`. -/
+private lemma sum_mul_bernoulli_dvd_mul_bernoulliGroupDet (he : e ≠ 0) {O : Type*} [CommRing O]
+    [IsDomain O] [CharZero O] (χ : DirichletCharacter O N) (hχ : χ (-1) = -(-1) ^ e) {q : ℕ}
+    (hq : (e + 2)! = primorial (e + 2) * q) {b : ℕ → ℤ}
+    (hb : ∀ a : ℕ, (b a : ℚ) =
+      (e + 2)! * N ^ (e + 1) * (Polynomial.bernoulli (e + 1)).eval ((a : ℚ) / N)) :
+    ∑ a : ZMod N, χ a * b a.val ∣ (q * TauCeti.bernoulliGroupDet N (e + 1) : O) := by
+  -- In `K = FractionRing O`, `bernoulliGroupDet N (e + 1) = P_{e+2} * N * B_{e+1, χ} * x`
+  -- for some `x ∈ ℤ[χ]`, hence `x = algebraMap O K u₀` for some `u₀ : O`.
+  let K := FractionRing O
+  let ι : O →+* K := algebraMap O K
+  have hι_inj : Function.Injective ι := IsFractionRing.injective O K
+  have hχ_K : (χ.ringHomComp ι) (-1) = (-1) ^ (e + 1) := by
+    rw [MulChar.ringHomComp_apply, hχ, map_neg, map_pow, map_neg, map_one, pow_succ]
+    ring
+  obtain ⟨x, hx_mem, hx_eq⟩ := TauCeti.exists_mem_adjoin_bernoulliGroupDet_eq (M := N)
+    (k := e + 1) (by omega) (χ.ringHomComp ι) hχ_K
+  have hx_range : x ∈ ι.range := by
+    let : Algebra ℤ K := Ring.toIntAlgebra K
+    refine Algebra.adjoin_le (S := ι.toIntAlgHom.range) ?_ hx_mem
+    rintro _ ⟨a, rfl⟩
+    exact ⟨χ a, rfl⟩
+  obtain ⟨u₀, hu₀⟩ := hx_range
+  refine ⟨u₀, hι_inj ?_⟩
+  have hsum := sum_mul_bernoulli_eq_generalizedBernoulli N e (χ.ringHomComp ι) he b hb
+  simp only [map_mul, map_sum, map_intCast, map_natCast, MulChar.ringHomComp_apply] at hsum ⊢
+  rw [hsum, hx_eq, ← hu₀]
+  have hq_cast : ((e + 2)! : K) = (primorial (e + 2) : K) * q := by exact_mod_cast hq
+  rw [hq_cast]
+  ring
+
+/-- In any commutative ring `O`, `2 * (q * TauCeti.bernoulliGroupDet N (e + 1))` divides
+`stickelbergerWitness N e (stickelbergerCore N e q)`. -/
+private lemma two_mul_bernoulliGroupDet_dvd_stickelbergerWitness {O : Type*} [CommRing O] {q : ℕ} :
+    2 * ((q : O) * (TauCeti.bernoulliGroupDet N (e + 1) : O)) ∣
+      (stickelbergerWitness N e (stickelbergerCore N e q) : O) := by
+  have h_abs : (TauCeti.bernoulliGroupDet N (e + 1) : O) ∣
+      ((TauCeti.bernoulliGroupDet N (e + 1)).natAbs : O) := by
+    simpa only [eq_intCast, Int.cast_natCast] using
+      map_dvd (Int.castRingHom O) (Int.dvd_natAbs.2 dvd_rfl)
+  have h_Y : 2 * ((q : O) * (TauCeti.bernoulliGroupDet N (e + 1) : O)) ∣
+      (stickelbergerCore N e q : O) := by
+    dsimp only [stickelbergerCore]
+    push_cast
+    rw [mul_assoc]
+    exact mul_dvd_mul_left 2 (mul_dvd_mul_left (q : O) h_abs)
+  refine h_Y.trans ?_
+  dsimp only [stickelbergerWitness]
+  push_cast
+  exact ⟨((1 + N) ^ e - 1 : ℕ) * ((1 + N) ^ (e + 1) - 1 : ℕ) *
+    (((1 + N + N) ^ e - 1 : ℕ) * ((1 + N + N) ^ (e + 1) - 1 : ℕ)), by ring⟩
+
 /-- For `N, e ≥ 1` there is an integer `1 ≤ X ≤ 2^{(N+e+3)^6}` with the Stickelberger property
 `New.OddPart.IsStickelbergerBound N e X`, namely a divisibility condition for each prime together
 with a congruence for the Stickelberger sums. It comes from Tau Ceti's Bernoulli group determinant
@@ -277,89 +372,30 @@ asserted. -/
 lemma exists_isStickelbergerBound (he : e ≠ 0) :
     ∃ X ≠ (0 : ℕ), X ≤ 2 ^ (N + e + 3) ^ 6 ∧ IsStickelbergerBound N e X := by
   have hN : N ≠ 0 := ne N
-  obtain ⟨b, hb_rat⟩ : ∃ b : ℕ → ℤ, ∀ t : ℕ,
-      (b t : ℚ) = (e + 2)! * N ^ (e + 1) * (Polynomial.bernoulli (e + 1)).eval ((t : ℚ) / N) := by
-    choose b hb _ using exists_sq_dvd_factorial_mul_sum_pow_sub N e
-    exact ⟨b, hb⟩
-  obtain ⟨q, hq⟩ : primorial (e + 2) ∣ (e + 2)! :=
-    prod_primes_dvd _ (fun _ hp ↦ (mem_filter.1 hp).2.prime) fun _ hp ↦
-      dvd_factorial (mem_filter.1 hp).2.pos (Nat.lt_succ_iff.1 (mem_range.1 (mem_filter.1 hp).1))
+  choose b hb_rat hb_dvd using exists_sq_dvd_factorial_mul_sum_pow_sub N e
+  obtain ⟨q, hq⟩ : primorial (e + 2) ∣ (e + 2)! := primorial_dvd_factorial (e + 2)
   have hq_ne : q ≠ 0 := fun h ↦ by simp [h, factorial_ne_zero] at hq
   have hdet_ne : TauCeti.bernoulliGroupDet N (e + 1) ≠ 0 :=
     TauCeti.bernoulliGroupDet_ne_zero N (by omega)
-  let Y : ℕ := 2 * q * (TauCeti.bernoulliGroupDet N (e + 1)).natAbs
-  let X : ℕ := ((1 + N) ^ e - 1) * ((1 + N) ^ (e + 1) - 1) *
-    (((1 + N + N) ^ e - 1) * ((1 + N + N) ^ (e + 1) - 1) * Y)
-  refine ⟨X, ?_, ?_, fun {l} hl ↦ exists_modEq_one_coprime_dvd_of_prime N e hl Y,
+  let Y : ℕ := stickelbergerCore N e q
+  let X : ℕ := stickelbergerWitness N e Y
+  refine ⟨X, ?_, stickelbergerWitness_le N e he hq,
+    fun {l} hl ↦ exists_modEq_one_coprime_dvd_of_prime N e hl Y,
     fun {c} hc_mod O _ _ _ χ hχ ↦ ?_⟩
-  · simpa [X, Y, tsub_eq_zero_iff_le, add_assoc, hN, he, hq_ne] using hdet_ne
-  · -- Bound `q ≤ (e + 2)!` and the determinant via `TauCeti.abs_bernoulliGroupDet_le`.
-    have hq_le : q ≤ (e + 2)! := Nat.le_of_dvd (factorial_pos _) ⟨primorial (e + 2), by linarith⟩
-    have hdet_le : (TauCeti.bernoulliGroupDet N (e + 1)).natAbs ≤
-        (2 ^ 5 * N ^ (e + 2) * (e + 1)!) ^ φ N := by
-      have h := TauCeti.abs_bernoulliGroupDet_le (M := N) (k := e + 1) (by omega)
-      exact_mod_cast (show (TauCeti.bernoulliGroupDet N (e + 1)).natAbs =
-        |TauCeti.bernoulliGroupDet N (e + 1)| from Int.natCast_natAbs _).symm ▸ h
-    have hY : Y ≤ 2 * (e + 2)! * (2 ^ 5 * N ^ (e + 2) * (e + 1)!) ^ φ N := by
-      dsimp only [Y]; gcongr
-    dsimp only [X]
-    grw [hY]
-    trans
-    · apply_rules only [(sub_le ..).trans, (factorial_le_pow _).trans, pow_le_pow_left',
-        mul_le_mul', Nat.lt_two_pow_self.le]
-    · simp only [← pow_mul, ← pow_add]
-      refine Nat.pow_le_pow_right two_pos ?_
-      grw [totient_le]
-      lia
-  · -- In `K = FractionRing O`, `bernoulliGroupDet N (e + 1) = P_{e+2} * N * B_{e+1, χ} * x`
-    -- for some `x ∈ ℤ[χ]`, hence `x = algebraMap O K u` for some `u : O`.
-    let K := FractionRing O
-    let ι : O →+* K := algebraMap O K
-    have hι_inj : Function.Injective ι := IsFractionRing.injective O K
-    have hχ_K : (χ.ringHomComp ι) (-1) = (-1) ^ (e + 1) := by
-      rw [MulChar.ringHomComp_apply, hχ, map_neg, map_pow, map_neg, map_one, pow_succ]
-      ring
-    obtain ⟨x, hx_mem, hx_eq⟩ := TauCeti.exists_mem_adjoin_bernoulliGroupDet_eq (M := N)
-      (k := e + 1) (by omega) (χ.ringHomComp ι) hχ_K
-    have hx_range : x ∈ ι.range := by
-      let : Algebra ℤ K := Ring.toIntAlgebra K
-      refine Algebra.adjoin_induction ?_ (fun r ↦ ⟨r, map_intCast ι r⟩)
-        (fun _ _ _ _ ha hb ↦ ι.range.add_mem ha hb)
-        (fun _ _ _ _ ha hb ↦ ι.range.mul_mem ha hb) hx_mem
-      rintro _ ⟨a, rfl⟩
-      exact ⟨χ a, rfl⟩
-    obtain ⟨u₀, hu₀⟩ := hx_range
-    have h_sum_dvd : ∑ a : ZMod N, χ a * b a.val ∣
-        (q * TauCeti.bernoulliGroupDet N (e + 1) : O) := by
-      refine ⟨u₀, hι_inj ?_⟩
-      have hsum := sum_mul_bernoulli_eq_generalizedBernoulli N e (χ.ringHomComp ι) he b hb_rat
-      simp only [map_mul, map_sum, map_intCast, map_natCast, MulChar.ringHomComp_apply] at hsum ⊢
-      rw [hsum, hx_eq, ← hu₀]
-      have hq_cast : ((e + 2)! : K) = (primorial (e + 2) : K) * q := by exact_mod_cast hq
-      rw [hq_cast]
-      ring
-    have h_dvd_X : 2 * ∑ a : ZMod N, χ a * b a.val ∣ (X : O) := by
-      refine (mul_dvd_mul_left 2 h_sum_dvd).trans ?_
-      have h_abs : (TauCeti.bernoulliGroupDet N (e + 1) : O) ∣
-          ((TauCeti.bernoulliGroupDet N (e + 1)).natAbs : O) := by
-        simpa only [eq_intCast, Int.cast_natCast] using
-          map_dvd (Int.castRingHom O) (Int.dvd_natAbs.2 dvd_rfl)
-      have h_Y : 2 * ((q : O) * (TauCeti.bernoulliGroupDet N (e + 1) : O)) ∣ (Y : O) := by
-        dsimp only [Y]
-        push_cast
-        rw [mul_assoc]
-        exact mul_dvd_mul_left 2 (mul_dvd_mul_left (q : O) h_abs)
-      refine h_Y.trans ?_
-      dsimp only [X]
-      push_cast
-      exact ⟨((1 + N) ^ e - 1 : ℕ) * ((1 + N) ^ (e + 1) - 1 : ℕ) *
-        (((1 + N + N) ^ e - 1 : ℕ) * ((1 + N + N) ^ (e + 1) - 1 : ℕ)), by ring⟩
+  · simpa [X, Y, stickelbergerWitness, stickelbergerCore, tsub_eq_zero_iff_le, add_assoc, hN, he,
+      hq_ne] using hdet_ne
+  · have h_sum_dvd : ∑ a : ZMod N, χ a * b a.val ∣
+        (q * TauCeti.bernoulliGroupDet N (e + 1) : O) :=
+      sum_mul_bernoulli_dvd_mul_bernoulliGroupDet N e he χ hχ hq hb_rat
+    have h_dvd_X : 2 * ∑ a : ZMod N, χ a * b a.val ∣ (X : O) :=
+      (mul_dvd_mul_left 2 h_sum_dvd).trans
+        (two_mul_bernoulliGroupDet_dvd_stickelbergerWitness N e)
     obtain ⟨u, hu⟩ := h_dvd_X
     refine ⟨u * ((e + 2)! * (e + 1) * N * c ^ e), fun m _ hm ↦ ?_⟩
     obtain ⟨v, hv⟩ : (m : O) ∣
         (e + 2)! * (e + 1) * N * c ^ e * ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
           (c ^ (e + 1) - 1) * ∑ a : ZMod N, χ a * b a.val :=
-      voronoi_congruence_bernoulli N e χ hm hc_mod b hb_rat
+      voronoi_congruence_bernoulli N e χ hm hc_mod b (fun a ↦ hb_dvd a m)
     refine ⟨-2 * u * v, ?_⟩
     rw [hu]
     linear_combination -2 * u * hv

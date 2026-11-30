@@ -62,7 +62,7 @@ to X_i with the twist ϑ. Applying `New.rankTwist` for X_j and then `New.AutChar
 lemma spaceChar_rankTwist (i : ℕ) :
     (rankTwist (D.chainChar ϑ i) (D.X j)).spaceChar (Fintype.card (D.X j)) =
       (D.chainChar ϑ i).baseChange := by
-  have h_even : Even (Fintype.card (D.X j)) := by grind [card_X, n]
+  have h_even : Even (Fintype.card (D.X j)) := by simpa only [card_X] using D.n_even j
   exact Exchange.spaceChar_rankTwist h_even.two_dvd
 
 section Scalings
@@ -160,7 +160,8 @@ theorem doubleLiftChain_eq_zero_of_ramified
       exact h_fix
     · rw [ite_eq_right (by omega), ite_eq_right (by omega), TensorProduct.map_one,
         one_apply_eq_self]
-  rw [doubleLiftChain, ← TensorChain.lift_ofPairs]
+  dsimp only [doubleLiftChain]
+  rw [← TensorChain.lift_ofPairs]
   exact D.tensorChainLift_eq_zero_of_ramified ϑ w (by omega) _ h_regrouped hφ
 
 end Scalings
