@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
 import Mathlib.Algebra.Order.Star.Real
 public import New.Spanning.RemainingTerms.BorderedDeterminant
@@ -900,16 +901,16 @@ lemma norm_last_sq_le (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ
       ‖(1 + vecMulVec ((differenceX₀ hi γ Z ω L).col (last i))
         (star ((differenceX₀ hi γ Z ω L).col (last i)))).det‖ := by
   set w : 𝔰.κ → ℂ := (differenceX₀ hi γ Z ω L).col (last i)
+  -- In both cases the determinant of the rank-one update is one plus the squared length of w.
+  rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow]
   obtain h_low | h_top := le_or_gt j 𝔰.ϱ
   · obtain rfl : i = j := hij.trans (min_eq_right h_low)
-    rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow,
-      ← h.norm_last_sq_eq_one_add_dotProduct_differenceX₀ hZ hγ hδ]
+    rw [← h.norm_last_sq_eq_one_add_dotProduct_differenceX₀ hZ hγ hδ]
     simp
-  · have h_one_le : 1 ≤ ‖(1 + vecMulVec w (star w)).det‖ := by
-      rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow]
+  · have h_one_le : 1 ≤ ‖1 + star w ⬝ᵥ w‖ := by
       have h_nonneg : 0 ≤ (star w ⬝ᵥ w).re :=
         (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg w)).1
-      grw [← Complex.re_le_norm, Complex.add_re, Complex.one_re, ← h_nonneg, add_zero]
+      exact Complex.one_le_norm_one_add h_nonneg
     have h_sub : j - i = 1 := by lia
     rw [h_sub, mul_one]
     grw [h.norm_last_le hδ (hij.trans (min_eq_left h_top.le)) hθ, ← h_one_le, mul_one]

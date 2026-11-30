@@ -153,19 +153,24 @@ lemma heckePolyOp_eq_sum (hw : w.IsSplit) {v : W} (hv : v ∈ sphericalAt π w) 
 lemma HeckeChar.norm_atUniformizer (χ : HeckeChar E) (w : FinPlace E) : ‖χ.atUniformizer w‖ = 1 :=
   Circle.norm_coe _
 
+/-- If the base change of `a` is unramified at a split place `w` and `g` is supported there,
+its determinant character value is `a.baseChange.atUniformizer w` raised to
+`-(v (g.atPlace w).det.val).log`. -/
+lemma CharUnramifiedAt.detFin_of_supportedAt (ha : CharUnramifiedAt a.baseChange.finPart w)
+    (hw : w.IsSplit) {g : Gf E n} (hg : g ∈ Gf.supportedOn n {w}) (s : n → ℤˣ) :
+    (a.val (detFin s g) : ℂ) = a.baseChange.atUniformizer w ^ (-(v (g.atPlace w).det.val).log) := by
+  rw [detFin_of_mem_supportedOn (by simpa using hw) hg, detOn_singleton,
+    ← AutChar.baseChange_apply_coe_toFun, ha.apply_locFullIdele]
+
 /-- If the base change of a is unramified at the split place w, then a ∘ det is trivial on K_w. -/
 lemma CharUnramifiedAt.det_maxCompactAt_eq_one (ha : CharUnramifiedAt a.baseChange.finPart w)
     (hw : w.IsSplit) {g : Gf E n} {s : n → ℤˣ} (hg : g ∈ maxCompactAt n w) :
     a.val (detFin s g) = 1 := by
   obtain ⟨hg_Kf, hg_supp⟩ : g ∈ stdLevel E n ∧ g ∈ Gf.supportedOn n {w} := Subgroup.mem_inf.mp hg
   ext
-  rw [detFin_of_mem_supportedOn, detOn_singleton,
-    ← AutChar.baseChange_apply_coe_toFun,
-    ha.apply_locFullIdele]
-  · -- The determinant of `g` at `w` is a unit, as `g` lies in `stdLevel`.
-    simp [mem_intGL_iff_det.mp (mem_stdLevel_iff.mp hg_Kf w)]
-  · simp [hw]
-  · simpa using hg_supp
+  rw [ha.detFin_of_supportedAt hw hg_supp]
+  -- The determinant of `g` at `w` is a unit, as `g` lies in `stdLevel`.
+  simp [mem_intGL_iff_det.mp (mem_stdLevel_iff.mp hg_Kf w)]
 
 private lemma heckePolyCoeff_mul_pow {ι K : Type*} [Field K] (X c : ℂ) (U : Submodule K (ι → K)) :
     heckePolyCoeff X U * c ^ Module.finrank K U = heckePolyCoeff (X * c) U := by
@@ -661,12 +666,8 @@ lemma SiegelWeil.hasHeckePolynomial_of_apply_eq_smul_det (hw : w.IsSplit) {s : n
         c ^ Module.finrank (ResField w) U := by
     -- The determinant of the representative has order `dim U` at `w`.
     obtain ⟨-, -, h_det⟩ := basicCosetRep_mem_basicDoubleCoset U
-    rw [detFin_of_mem_supportedOn, detOn_singleton,
-      ← AutChar.baseChange_apply_coe_toFun,
-      hρ.apply_locFullIdele]
-    · simp [h_det, c]
-    · simp [hw]
-    · simp
+    rw [hρ.detFin_of_supportedAt hw (by simp)]
+    simp [h_det, c]
   refine ⟨h_sph, fun X ↦ ?_⟩
   have h_binom :
       ∑ U : Submodule (ResField w) (n → ResField w), heckePolyCoeff (c * X) U =
