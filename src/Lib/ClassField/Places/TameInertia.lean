@@ -230,10 +230,18 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
   -- Each `r ^ i • w / w` is `1` modulo the maximal ideal, but their sum over `i < n`
   -- telescopes to a multiple of `r ^ n • x - x = 0`. So `n` would not be a unit.
   have pow_fix : r ^ n • x = x := hx ⟨r ^ n, by simp [hP]⟩
+  have h_telescope : ∑ i ∈ range n, (r ^ i).val • w = 0 := by
+    -- The denominator in `w` is fixed by `r`, since `r` fixes `y₁`.
+    calc
+      _ = (∑ i ∈ range n, (r ^ (i + 1) • x - r ^ i • x)) / y₁ ^ (m * d) := by
+        rw [sum_div]
+        refine sum_congr rfl fun i _ ↦ ?_
+        simp [w, smul_div₀', smul_sub, smul_smul, smul_eq_self_of_mem_zpowers _ hr,
+          pow_succ, ↓← Subgroup.smul_def]
+      _ = 0 := by rw [sum_range_sub (r ^ · • x)]; simp [pow_fix]
   have sum_eq : ∑ i ∈ range n, ((r ^ i).val • w / w - 1) = -n := by
-    -- `↓` rewrites the subgroup action before simp splits the sum
-    simp [w, smul_div₀', ← sum_div, smul_sub, smul_smul, smul_eq_self_of_mem_zpowers _ hr,
-      ← pow_succ, ↓← Subgroup.smul_def, sum_range_sub (r ^ · • x), pow_fix]
+    rw [sum_sub_distrib, ← sum_div, h_telescope]
+    simp
   have h_sum_lt : A.valuation (∑ i ∈ range n, ((r ^ i).val • w / w - 1)) < 1 :=
     A.valuation.map_sum_lt' one_pos fun i _ ↦ valuation_smul_div_sub_one_lt_one (r ^ i).2 w_unit
   simp only [sum_eq, Valuation.map_neg, hn, lt_self_iff_false] at h_sum_lt
