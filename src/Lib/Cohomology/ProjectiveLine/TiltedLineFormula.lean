@@ -1033,12 +1033,8 @@ lemma exists_isTodaCancellation_etaClass [Algebra A ℂ_[ℓ]] :
           (ρ c (y.snd.down.hom (single 1 1)))) := freeAb.desc_of ..
   have h_alpha (c : PadicTest) (q : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c) :
       (α.app c).hom (FreeAddCommGroup.of (⟨⟨true⟩, q⟩ : (tiltPointsSum pointOrTorus).obj c)) =
-        pow c q := by
-    let r : (tiltPointsSum pointOrTorus).obj c := ⟨⟨true⟩, q⟩
-    change FreeAddCommGroup.lift (pow c)
-      (((projFirst (B := pointOrTorus)).app c).hom (FreeAddCommGroup.of r)) = _
-    exact (congrArg (FreeAddCommGroup.lift (pow c))
-      (projFirst_true (B := pointOrTorus) c q)).trans (FreeAddCommGroup.lift_apply_of ..)
+        pow c q :=
+    (projFirst_comp_true (B := pointOrTorus) _ c q).trans (freeAb.desc_of pow _ c q)
   have h_torus : (α ≫ (kummerSeq (genericTestOver A)).g) ≫
       (cocycle (genericTestOver A)).extension.f = gluing ≫ f := by
     -- On the torus the frames `(X, 1)` and `(1, X⁻¹)` differ by the unit `X`.
@@ -1048,11 +1044,7 @@ lemma exists_isTodaCancellation_etaClass [Algebra A ℂ_[ℓ]] :
       let z : twoDiscs.obj c := ⟨⟨false⟩, ⟨evalZero (PadicTest.tilt.obj c)⟩⟩
       have h_glue : (gluing.app c).hom (FreeAddCommGroup.of y₀) = FreeAddCommGroup.of z := by
         simpa only [y₀, z, evalZero_comp] using gluing_apply_point c y
-      have h_a : (α.app c).hom (FreeAddCommGroup.of y₀) = 0 := by
-        change FreeAddCommGroup.lift (pow c)
-          (((projFirst (B := pointOrTorus)).app c).hom (FreeAddCommGroup.of y₀)) = 0
-        exact (congrArg (FreeAddCommGroup.lift (pow c))
-          (projFirst_false (B := pointOrTorus) c y)).trans (map_zero _)
+      have h_a : (α.app c).hom (FreeAddCommGroup.of y₀) = 0 := projFirst_comp_false _ c y
       change ((cocycle _).extension.f.app c).hom
           (((kummerSeq (genericTestOver A)).g.app c).hom ((α.app c).hom (FreeAddCommGroup.of y₀))) =
         (f.app c).hom ((gluing.app c).hom (FreeAddCommGroup.of y₀))
@@ -1129,11 +1121,7 @@ lemma exists_isTodaCancellation_etaClass [Algebra A ℂ_[ℓ]] :
       change (α.app c).hom (((oneSub (pointOrTorusTwist χ)).app c).hom (FreeAddCommGroup.of y₀)) =
         ((kummerSeq (genericTestOver A)).f.app c).hom
           ((κ.app c).hom ((gluing.app c).hom (FreeAddCommGroup.of y₀)))
-      rw [h_twist, h_glue]
-      change _ = ((kummerSeq (genericTestOver A)).f.app c).hom
-        (((tateGen (genericTestOver A)).app c).hom ((freeAb.map (toUnit _)).app c
-          (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom (FreeAddCommGroup.of z))))
-      rw [projFirst_false (B := fun _ ↦ monoidAlg ℚ≥0) c z.snd]
+      rw [h_twist, h_glue, projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) _ c z.snd]
       simp only [map_zero]
     · let y' : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c := y
       let y₁ : (tiltPointsSum pointOrTorus).obj c := ⟨⟨true⟩, y'⟩
@@ -1142,21 +1130,12 @@ lemma exists_isTodaCancellation_etaClass [Algebra A ℂ_[ℓ]] :
       let t₁ : (tiltPointsSum pointOrTorus).obj c := ⟨⟨true⟩, t⟩
       let z₀ : twoDiscs.obj c := ⟨⟨false⟩, ⟨discToTorus (-NNRat.coeHom) ≫ y'.down⟩⟩
       let z₁ : twoDiscs.obj c := ⟨⟨true⟩, ⟨discToTorus NNRat.coeHom ≫ y'.down⟩⟩
-      let π := (freeAb.map (toUnit (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ≥0)))).app c
       let τ := ((tateGen (genericTestOver A)).app c).hom
-      have h_zero : (κ.app c).hom (FreeAddCommGroup.of z₀) = 0 := by
-        change τ (π (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom
-          (FreeAddCommGroup.of z₀))) = 0
-        rw [projFirst_false (B := fun _ ↦ monoidAlg ℚ≥0) c z₀.snd]
-        simp only [map_zero]
-      have h_one : (κ.app c).hom (FreeAddCommGroup.of z₁) = τ (FreeAddCommGroup.of PUnit.unit) := by
-        change τ (π (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom
-          (FreeAddCommGroup.of z₁))) = _
-        rw [projFirst_true (B := fun _ ↦ monoidAlg ℚ≥0) c z₁.snd]
-        change τ ((freeAb.map (toUnit (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ≥0)))).app c
-          (FreeAddCommGroup.of z₁.snd)) = _
-        rw [freeAb.map_of]
-        rfl
+      have h_zero : (κ.app c).hom (FreeAddCommGroup.of z₀) = 0 :=
+        projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) _ c z₀.snd
+      have h_one : (κ.app c).hom (FreeAddCommGroup.of z₁) = τ (FreeAddCommGroup.of PUnit.unit) :=
+        (projFirst_comp_true (B := fun _ ↦ monoidAlg ℚ≥0) _ c z₁.snd).trans
+          (congrArg τ (freeAb.map_of ..))
       have h_lhs : (α.app c).hom (((oneSub (pointOrTorusTwist χ)).app c).hom
           (FreeAddCommGroup.of y₁)) = pow c y' - pow c t := by
         have h_sub : ((oneSub (pointOrTorusTwist χ)).app c).hom (FreeAddCommGroup.of y₁) =
