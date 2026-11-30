@@ -487,6 +487,31 @@ lemma continuous_gramSchmidtMatrix : Continuous (gramSchmidtMatrix : 𝔰.G₁ �
 lemma measurable_gramSchmidtMatrix : Measurable fun y : 𝔰.G₁ ↦ gramSchmidtMatrix y a b :=
   (continuous_gramSchmidtMatrix.matrix_elem a b).measurable
 
+/-- Let `v i`, `i < ϱ`, be vectors with `⟪frameVector g a, v i⟫ = 1` if `a = i` and `0` otherwise,
+such that all `⟪v j, J₁ (v i)⟫` vanish. Then the matrix with columns `J₁ (v i)` is the image of the
+dual columns `𝔰.dualCols` under `g⁻¹ * unipotentOf q` for some `q`. -/
+private lemma exists_mul_unipotentOf_dualCols_eq_of_inner {g : 𝔰.G₁}
+    {v : Fin 𝔰.ϱ → EuclideanSpace ℂ 𝔰.BesselIndex}
+    (hv_dual : ∀ (a : Fin (𝔰.ϱ + 1)) (i : Fin 𝔰.ϱ),
+      ⟪frameVector g a, v i⟫_ℂ = if a = i.castSucc then 1 else 0)
+    (hv_iso : ∀ i j : Fin 𝔰.ϱ, ⟪v j, toEuclideanLin 𝔰.J₁ (v i)⟫_ℂ = 0) :
+    ∃ q : 𝔰.UnipotentParams,
+      (g⁻¹ * unipotentOf q).val.val * 𝔰.dualCols = 𝔰.J₁ * (of fun a i ↦ v a i)ᵀ := by
+  let B : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ := 𝔰.J₁ * (of fun a i ↦ v a i)ᵀ
+  have h_dual_cols : (g⁻¹.val.val * 𝔰.frameCols)ᴴ * 𝔰.J₁ * B = inclMatrix ℂ Fin.castSucc := by
+    ext a i
+    -- the entry is the product of `frameVector g a` and `v i`
+    simp only [B, Matrix.mul_assoc, mul_mul_eq_of_mul_eq IsHermitianInvolution.mul_self,
+      Matrix.one_mul,
+      mul_inclMatrix]
+    exact (dotProduct_comm ..).trans (hv_dual a i)
+  have h_isotropic : Bᴴ * 𝔰.J₁ * B = 0 := by
+    ext i j
+    simp only [B, Matrix.mul_assoc, mul_mul_eq_of_mul_eq IsHermitianInvolution.mul_self,
+      Matrix.one_mul]
+    exact (dotProduct_comm ..).trans (inner_eq_zero_symm.1 (hv_iso i j))
+  exact exists_mul_unipotentOf_dualCols_eq h_dual_cols h_isotropic
+
 /-- If `1 ≤ M` and the vectors `orthoFrame y a` have Euclidean length between `M⁻¹` and `M`, then
 `besselLength y ≤ 8 (ϱ + 1) M`. -/
 theorem besselLength_le_of_norm_orthoFrame (y : 𝔰.G₁) {M : ℝ} (hM : 1 ≤ M)
@@ -516,22 +541,7 @@ theorem besselLength_le_of_norm_orthoFrame (y : 𝔰.G₁) {M : ℝ} (hM : 1 ≤
       simpa [realFrameGram_eq_inner 1 (u * y), h_frame] using h_zero
     simp [v, h_iso]
   -- such a system is the image of `(e*_a)` under `(u * y)⁻¹ * unipotentOf q` for some `q`
-  let B : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ := 𝔰.J₁ * (of fun a i ↦ v a i)ᵀ
-  have h_dual_cols : ((u * y)⁻¹.val.val * 𝔰.frameCols)ᴴ * 𝔰.J₁ * B = inclMatrix ℂ Fin.castSucc := by
-    ext a b
-    -- the entry is the product of `frameVector (u * y) a` and `v b`
-    simp only [B, Matrix.mul_assoc, mul_mul_eq_of_mul_eq IsHermitianInvolution.mul_self,
-      Matrix.one_mul,
-      mul_inclMatrix]
-    exact (dotProduct_comm ..).trans (hv_dual a b)
-  have h_isotropic : Bᴴ * 𝔰.J₁ * B = 0 := by
-    ext a b
-    simp only [B, Matrix.mul_assoc, mul_mul_eq_of_mul_eq IsHermitianInvolution.mul_self,
-      Matrix.one_mul]
-    exact (dotProduct_comm ..).trans (inner_eq_zero_symm.1 (hv_iso a b))
-  obtain ⟨q, hq⟩ : ∃ q : 𝔰.UnipotentParams,
-      ((u * y)⁻¹ * unipotentOf q).val.val * 𝔰.dualCols = B :=
-    exists_mul_unipotentOf_dualCols_eq h_dual_cols h_isotropic
+  obtain ⟨q, hq⟩ := exists_mul_unipotentOf_dualCols_eq_of_inner hv_dual hv_iso
   have h_mem : (unipotentOf q)⁻¹ ∈ besselU0 := inv_mem (unipotentOf_mem_besselU0 q)
   have h_box : (unipotentOf q)⁻¹ * (u * y) ∈ frameBox M := fun a ↦ by
     simpa [frameVector_mul_of_mem_besselFixer (mem_besselFixer_of_mem_besselU0 h_mem), h_frame]
