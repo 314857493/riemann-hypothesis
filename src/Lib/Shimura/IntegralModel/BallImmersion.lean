@@ -73,6 +73,42 @@ lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F : Type*} [NormedAddCommGroup 
       (tendsto_inv₀_cobounded' (hδ.eventually_ne (by rwa [Ne, add_eq_zero_iff_eq_neg'])))
   exact h_zero.frequently h_ne_seq
 
+open Filter Submodule in
+/-- Let `g : F₁ × F₂ → ℂ` be analytic at `(b, 0)` on a product of complex normed spaces, let
+`L ⊆ F₂` span `F₂` over `ℝ`, and let `T' : F₂ →ₗ[ℝ] F₂` be an `ℝ`-linear map. Suppose that for some
+`v : F₁` and every `l ∈ L`, the derivative of `g` at `(b, k⁻¹ • l)` in the direction
+`(v, k⁻¹ • T' l)` vanishes for all large `k : ℕ`. Then for every `y : F₂`, the derivative of `g` at
+`(b, 0)` vanishes on `(0, T' (Complex.I • y) - Complex.I • T' y)`. -/
+private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*}
+    [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [NormedAddCommGroup F₂] [NormedSpace ℂ F₂]
+    {g : F₁ × F₂ → ℂ} {b : F₁} (v : F₁) (h_analytic : AnalyticAt ℂ g (b, 0))
+    {L : Set F₂} (hL : span ℝ L = ⊤) (T' : F₂ →ₗ[ℝ] F₂)
+    (h_zero : ∀ l ∈ L, ∀ᶠ k : ℕ in atTop,
+      fderiv ℂ g (b, (k : ℂ)⁻¹ • l) (v, (k : ℂ)⁻¹ • T' l) = 0)
+    (y : F₂) :
+    fderiv ℂ g (b, 0) (0, T' (Complex.I • y) - Complex.I • T' y) = 0 := by
+  -- `D₂` is the second derivative of `g` at `(b, 0)`.
+  obtain ⟨D₂, hD₂⟩ := h_analytic.fderiv.differentiableAt
+  set i : F₂ →L[ℂ] F₁ × F₂ := .inr ℂ F₁ F₂
+  -- The derivative of `g` along `(0, T' y)` is given by the second derivative `D₂`, linearly in
+  -- `y`.
+  have h_fderiv_T'_eq (y : F₂) :
+      fderiv ℂ g (b, 0) (i (T' y)) = -D₂ (i y) (v, 0) := by
+    -- Both sides are real-linear in `y`, and `L` spans.
+    have h_span : y ∈ span ℝ L := hL.symm ▸ mem_top
+    induction h_span using span_induction with
+    | mem l hl =>
+      refine fderiv_apply_eq_neg_of_eventually_eq_zero hD₂ ?_
+      simpa [i] using h_zero l hl
+    | zero => simp
+    | add y y' _ _ hy hy' =>
+      simp only [map_add, add_apply, neg_add, hy, hy']
+    | smul a y _ hy =>
+      simp [hy]
+  -- The right side of `h_fderiv_T'_eq` is `ℂ`-linear in `y`.
+  change fderiv ℂ g (b, 0) (i (T' (Complex.I • y) - Complex.I • T' y)) = 0
+  simp [h_fderiv_T'_eq]
+
 namespace New.Variety
 
 open CategoryTheory Over OverMorphism AlgebraicGeometry NumberField IsLocalRing ThetaObject Obj
@@ -131,9 +167,13 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
   -- enough that `T'` commutes with `I`.
   let T (y : BallFibre E D.Index) (b' : BallBase D.Index) : BallFibre E D.Index :=
     (f.torus b').realEquiv ((f.torus b).realEquiv.symm y)
-  let T' (y : BallFibre E D.Index) : BallFibre E D.Index := fderiv ℂ (T y) b v
   have h_an (w : RealVectors E D.Index) : AnalyticAt ℂ (fun b' ↦ (f.torus b').realEquiv w) b :=
     f.analyticAt b hb w
+  -- `T'` is additive and real-linear, because the periods are.
+  let T' : BallFibre E D.Index →ₗ[ℝ] BallFibre E D.Index :=
+    { toFun y := fderiv ℂ (T y) b v
+      map_add' y y' := by simp (disch := fun_prop) [T, fderiv_fun_add]
+      map_smul' a y := by simp (disch := fun_prop) [T, fderiv_fun_const_smul] }
   -- The torsion sections `b' ↦ ψ (b', k⁻¹ • T l b')`, `l` in the lattice, are still: their `k`-th
   -- multiple is the zero section over the base point, and multiplication by `k` is an immersion.
   have h_torsion (l : BallFibre E D.Index) (hl : l ∈ (m b).uniformisation.lattice) (k : ℕ)
@@ -164,40 +204,18 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
   refine f.eq_zero_of_linear b hb v fun y ↦ sub_eq_zero.mp (h_fibre_still _ ?_)
   refine (isJet_comp_iff (hasFDerivAt_prodMk_right b 0) (h_hol 0)).mpr
     (isFirstOrderConst_iff.mpr fun U r hU ↦ ?_)
-  -- `r ∘ ψ` is analytic at `(b, 0)`; `D₂` is its second derivative there.
+  -- `r ∘ ψ` is analytic at `(b, 0)`.
   obtain ⟨h_near, h_analytic⟩ : (∀ᶠ w in nhds (b, 0), LandsIn (ψ w) U) ∧
       AnalyticAt ℂ (fun w ↦ PointFn.ofSection r (CommRingCat.of ℂ) (ψ w)) (b, 0) :=
     h_hol 0 (PointFn.isRegularOn_ofSection r) hU
-  obtain ⟨D₂, hD₂⟩ := h_analytic.fderiv.differentiableAt
-  set i : BallFibre E D.Index →L[ℂ] BallBase D.Index × BallFibre E D.Index := .inr ℂ _ _
-  -- The derivative of `r ∘ ψ` along `T' y` is given by the second derivative `D₂`, linearly in `y`.
-  have h_fderiv_T'_eq (y : BallFibre E D.Index) :
-      fderiv ℂ (fun q ↦ PointFn.ofSection r _ (ψ q)) (b, 0) (i (T' y)) = -D₂ (i y) (v, 0) := by
-    -- Both sides are real-linear in `y`, and the lattice spans.
-    have h_span : y ∈ span ℝ ((m b).uniformisation.lattice : Set (BallFibre E D.Index)) := by
-      simp [IsZLattice.span_top]
-    induction h_span using span_induction with
-    | mem l hl =>
-      -- By `h_torsion`, the derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction
-      -- `(v, k⁻¹ • T' l)` vanishes for all large `k`.
-      refine fderiv_apply_eq_neg_of_eventually_eq_zero hD₂ ?_
-      have h_curve_lim : Tendsto (fun k : ℕ ↦ (b, (k : ℂ)⁻¹ • T l b)) atTop (nhds (b, 0)) :=
-        tendsto_const_nhds.prodMk_nhds (tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _)
-      filter_upwards [eventually_ne_atTop 0, h_curve_lim.eventually h_near] with k hk h_in
-      simpa [i, T] using isFirstOrderConst_iff.mp (h_torsion l hl k hk) U r h_in
-    | zero => simp [T, T']
-    | add y y' _ _ hy hy' =>
-      -- `T'` is additive and real-linear, because the periods are.
-      have h_T'_add : T' (y + y') = T' y + T' y' := by
-        simp (disch := fun_prop) [T', T, fderiv_fun_add]
-      simp only [h_T'_add, map_add, add_apply, neg_add, hy, hy']
-    | smul a y _ hy =>
-      have h_T'_smul : T' (a • y) = a • T' y := by
-        simp (disch := fun_prop) [T', T, fderiv_fun_const_smul]
-      simp [h_T'_smul, hy]
-  -- The right side of `h_fderiv_T'_eq` is `ℂ`-linear in `y`.
-  dsimp only [T, T'] at h_fderiv_T'_eq
-  simp [h_fderiv_T'_eq]
+  refine fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero v h_analytic
+    (L := (m b).uniformisation.lattice) (by simp [IsZLattice.span_top]) T' (fun l hl ↦ ?_) y
+  -- By `h_torsion`, the derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction
+  -- `(v, k⁻¹ • T' l)` vanishes for all large `k`.
+  have h_curve_lim : Tendsto (fun k : ℕ ↦ (b, (k : ℂ)⁻¹ • T l b)) atTop (nhds (b, 0)) :=
+    tendsto_const_nhds.prodMk_nhds (tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _)
+  filter_upwards [eventually_ne_atTop 0, h_curve_lim.eventually h_near] with k hk h_in
+  simpa [T, T'] using isFirstOrderConst_iff.mp (h_torsion l hl k hk) U r h_in
 
 /-- For `𝔪 ≠ 0` there are finitely many analytic families `f k`, `k : κ`, with this property: every
 point `a : ModuliPoint E D.Index ν` is isomorphic at level `levelGU D.Index 𝔪`, by some
