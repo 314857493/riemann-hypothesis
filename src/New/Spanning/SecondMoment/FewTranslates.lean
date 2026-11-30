@@ -184,6 +184,7 @@ lemma IsNearIsometry.mono {A : S →ₗ[ℂ] T} {ε ε' : ℝ} (hA : IsNearIsome
 an error `ε` below `1`, and the source `S` is not zero, then the range of `pr₀` is not zero. -/
 lemma IsNearIsometry.finrank_range_pos [Nontrivial S] {pr₀ : T →ₗ[ℂ] T} {B : S →ₗ[ℂ] T} {ε : ℝ}
     (h_isom : IsNearIsometry (pr₀ ∘ₗ B) ε) (hε : ε < 1) : 0 < finrank ℂ (range pr₀) := by
+  -- Otherwise `pr₀ = 0`, so the composite vanishes, contradicting near-isometry for `ε < 1`.
   have h_ne := ((isNearIsometry_iff_frobenius _ _).1 h_isom).ne_zero hε
   refine Nat.pos_of_ne_zero fun h_zero ↦ ?_
   obtain rfl : pr₀ = 0 := range_eq_bot.1 (Submodule.finrank_eq_zero.1 h_zero)
