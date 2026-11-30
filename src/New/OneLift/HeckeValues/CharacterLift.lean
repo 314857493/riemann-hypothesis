@@ -819,7 +819,7 @@ lemma LValueData.map_trivialLift {P : Parameters} {s : ℕ} (n : Type) [Fintype 
   -- term by term. The kernels are jets of data, and the semilinear map `L` of
   -- `exists_isJetConjugation` carries one datum to a multiple of the other.
   obtain ⟨t, b, L, hL⟩ := exists_isJetConjugation (stdLineHom (P.E s) n) σ
-  obtain ⟨l, hl : l ≠ 0, z, -, hL_schrodinger⟩ := hL.exists_map_schrodingerOp S.isConjDisjoint_places
+  obtain ⟨l, hl, z, -, hL_schrodinger⟩ := hL.exists_map_schrodingerOp S.isConjDisjoint_places
   obtain ⟨ht_sq : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹, hL_scale, hL_jet⟩ := hL
   refine ⟨t, l, detFin 1 (scalarFin Unit z⁻¹), ?_, hl, ?_⟩
   · rw [← Real.sqrt_sq (norm_nonneg t), ht_sq, Real.sqrt_inv]
