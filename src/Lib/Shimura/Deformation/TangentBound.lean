@@ -359,6 +359,44 @@ lemma isLinear_and_pairing_eq_of_reduction :
       simpa [(ThetaObject.hasClassLaws _).1.pairing_nsmul_left, nsmul_comp, comp_nsmul] using h_mul
     simp [Pic.pairing, smul_sub, h_frob, ← add_comp, ← assoc, (h_red _).right, comp_add]
 
+/-- Let `f` reduce to multiplication by `a` (`hf`) and be an isogeny. Then `a ^ 2` kills the kernel
+of `f`: if `y ≫ f = 0` for a point `y`, then `a • a • y = 0`. -/
+private lemma smul_smul_eq_zero_of_comp_eq_zero (h_isog : IsIsogeny f)
+    {T : Over (Spec (CommRingCat.of (TrivSqZeroExt k k)))} (y : T ⟶ x.groupScheme)
+    (hy : y ≫ f = 0) : a • a • y = 0 := by
+  obtain ⟨h_lin, h_ker_agree, -⟩ := isLinear_and_pairing_eq_of_reduction f hf
+  -- The kernel of `f` is `Spec S`. On it, multiplication by `a` is a ring map `γ`, the zero
+  -- section is `o`, and `γ ≡ o` modulo `ε` by `h_ker_agree`.
+  obtain ⟨S, ι, -, -, hι_closed, hι, h_univ⟩ := exists_finite_kernel_ring h_isog.toIsFinite
+  obtain ⟨z, rfl⟩ := h_univ y hy
+  obtain ⟨γ, hγ⟩ : ∃ γ : S →ₐ[k[ε]] S, specOver.map γ ≫ ι = a • ι :=
+    specOver.map_bijective.surjective.exists.mp (h_univ (a • ι) (by simp [hι]))
+  obtain ⟨o, ho⟩ : ∃ o : S →ₐ[k[ε]] k[ε], specOver.map o ≫ ι = 0 :=
+    specOver.map_bijective.surjective.exists.mp (h_univ 0 (by simp))
+  -- `ψ` is the quotient map of `S` modulo `ε`, and `u` the closed immersion it defines.
+  obtain ⟨B, ψ, b, hψ, -, hψ_ker, -⟩ := exists_isReductionModEps (specOver k[ε] S).hom
+  let u : (map (sqZeroReduction k k)).obj (mk b) ⟶ specOver _ S := homMk _ hψ
+  have hu : u ≫ specOver.map γ = u ≫ specOver.map (.comp (ofId ..) o) :=
+    (mono_of_mono_left ι).right_cancellation _ _ <| by
+      -- `map_smul` is left out: with it `simp` moves `a` out of `pointEquiv`, off the goal.
+      simpa [← specOver.map_comp_assoc, -map_smul, hγ, ho] using h_ker_agree ι hι _ _ u
+  have h_split (s : S) :
+      ∃ d : S, γ s = preimage (specOver k[ε] S).hom ε * d + ofId _ S (o s) := by
+    have h_eq : preimage (u ≫ specOver.map γ).left s =
+        preimage (u ≫ specOver.map ((ofId _ S).comp o)).left s := by rw [hu]
+    have h_dvd : preimage (specOver k[ε] S).hom ε ∣ γ s - ofId _ S (o s) :=
+      (hψ_ker _).mp (by simpa [specOver.map, u, sub_eq_zero] using h_eq)
+    exact Exists.imp (fun _ ↦ eq_add_of_sub_eq) h_dvd
+  choose d hd using h_split
+  -- With `γ s = ε * d s + o s` and `ε * ε = 0`, both sides below are `ε * o (d s) + o s`.
+  -- On points: applying `a` twice factors through the zero section, so `a • a • ι = 0`.
+  have hγγ : γ.comp γ = .comp (.comp (ofId ..) o) γ := by
+    ext s
+    simp [hd s, hd (d s), ← smul_def, smul_smul]
+  have h_comp : z ≫ specOver.map (γ.comp γ) ≫ ι =
+      z ≫ specOver.map (((ofId _ S).comp o).comp γ) ≫ ι := by rw [hγγ]
+  simpa [← specOver.map_comp_assoc, hγ, ho] using h_comp
+
 /-- Let `f : x.groupScheme ⟶ x'.groupScheme` and `F : x.groupScheme ⟶ x₁.groupScheme` be
 homomorphisms of deformations of `x₀.groupScheme` over `k[ε]` (`k` algebraically closed of prime
 characteristic) that reduce to multiplication by `a ≠ 0` (`hf`) and by `c a`. If `F` kills every
@@ -377,7 +415,7 @@ lemma exists_isAdditive_schemeMap_comp_eq_smul (ha : a ≠ 0)
       IsAdditive μ ∧ hq'.schemeMap ≫ μ = c • hq₁.schemeMap := by
   -- `f` is an isogeny whose kernel is killed by `a ^ 2`, so `F` factors as `f ≫ μ`; then `μ`
   -- reduces to `c` because `f` reduces to `a`.
-  obtain ⟨h_lin, h_ker_agree, -⟩ := isLinear_and_pairing_eq_of_reduction f hf
+  obtain ⟨h_lin, -, -⟩ := isLinear_and_pairing_eq_of_reduction f hf
   have h_artinian : IsArtinianRing k[ε] := of_finite k k[ε]
   have h_isog_a : IsIsogeny (a • 𝟙 x₀.groupScheme) := x₀.isIsogeny_smul_id ha
   -- The reductions do not change the underlying spaces, so `f` is quasi-finite and onto as `a` is.
@@ -402,43 +440,9 @@ lemma exists_isAdditive_schemeMap_comp_eq_smul (ha : a ≠ 0)
     infer_instance
   have h_isog : IsIsogeny f := isIsogeny_of_locallyQuasiFinite f h_quasi
     (.of_comp hq.schemeMap.left _)
-  -- The kernel of `f` is killed by `a ^ 2`.
-  have h_kill {T : Over (Spec (CommRingCat.of (TrivSqZeroExt k k)))} (y : T ⟶ x.groupScheme)
-      (hy : y ≫ f = 0) : a • a • y = 0 := by
-    -- The kernel of `f` is `Spec S`. On it, multiplication by `a` is a ring map `γ`, the zero
-    -- section is `o`, and `γ ≡ o` modulo `ε` by `h_ker_agree`.
-    obtain ⟨S, ι, -, -, hι_closed, hι, h_univ⟩ := exists_finite_kernel_ring h_isog.toIsFinite
-    obtain ⟨z, rfl⟩ := h_univ y hy
-    obtain ⟨γ, hγ⟩ : ∃ γ : S →ₐ[k[ε]] S, specOver.map γ ≫ ι = a • ι :=
-      specOver.map_bijective.surjective.exists.mp (h_univ (a • ι) (by simp [hι]))
-    obtain ⟨o, ho⟩ : ∃ o : S →ₐ[k[ε]] k[ε], specOver.map o ≫ ι = 0 :=
-      specOver.map_bijective.surjective.exists.mp (h_univ 0 (by simp))
-    -- `ψ` is the quotient map of `S` modulo `ε`, and `u` the closed immersion it defines.
-    obtain ⟨B, ψ, b, hψ, -, hψ_ker, -⟩ := exists_isReductionModEps (specOver k[ε] S).hom
-    let u : (map (sqZeroReduction k k)).obj (mk b) ⟶ specOver _ S := homMk _ hψ
-    have hu : u ≫ specOver.map γ = u ≫ specOver.map (.comp (ofId ..) o) :=
-      (mono_of_mono_left ι).right_cancellation _ _ <| by
-        -- `map_smul` is left out: with it `simp` moves `a` out of `pointEquiv`, off the goal.
-        simpa [← specOver.map_comp_assoc, -map_smul, hγ, ho] using h_ker_agree ι hι _ _ u
-    have h_split (s : S) :
-        ∃ d : S, γ s = preimage (specOver k[ε] S).hom ε * d + ofId _ S (o s) := by
-      have h_eq : preimage (u ≫ specOver.map γ).left s =
-          preimage (u ≫ specOver.map ((ofId _ S).comp o)).left s := by rw [hu]
-      have h_dvd : preimage (specOver k[ε] S).hom ε ∣ γ s - ofId _ S (o s) :=
-        (hψ_ker _).mp (by simpa [specOver.map, u, sub_eq_zero] using h_eq)
-      exact Exists.imp (fun _ ↦ eq_add_of_sub_eq) h_dvd
-    choose d hd using h_split
-    -- With `γ s = ε * d s + o s` and `ε * ε = 0`, both sides below are `ε * o (d s) + o s`.
-    -- On points: applying `a` twice factors through the zero section, so `a • a • ι = 0`.
-    have hγγ : γ.comp γ = .comp (.comp (ofId ..) o) γ := by
-      ext s
-      simp [hd s, hd (d s), ← smul_def, smul_smul]
-    have h_comp : z ≫ specOver.map (γ.comp γ) ≫ ι =
-        z ≫ specOver.map (((ofId _ S).comp o).comp γ) ≫ ι := by rw [hγγ]
-    simpa [← specOver.map_comp_assoc, hγ, ho] using h_comp
   -- Hence `F` kills the kernel of the isogeny `f`, and `F = f ≫ μ`.
   obtain ⟨μ, hμ_add, hμ⟩ := exists_isAdditive_comp_eq_of_isIsogeny f F
-    fun S _ _ _ _ _ y hy ↦ h_ker S y hy (h_kill y hy)
+    fun S _ _ _ _ _ y hy ↦ h_ker S y hy (smul_smul_eq_zero_of_comp_eq_zero f hf h_isog y hy)
   refine ⟨μ, hμ_add, ?_⟩
   -- Modulo `ε` this is the claim multiplied by `a`; cancel the isogeny `a` of `x₀.groupScheme`.
   have h_epi : Epi (a • 𝟙 x₀.groupScheme) := epi_of_epi_left _
