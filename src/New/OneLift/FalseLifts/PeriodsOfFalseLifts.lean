@@ -191,8 +191,8 @@ lemma descentsVanish_hyperbolicSum {l₀ : NumberField.InfinitePlace E → r →
     heckePolyOp_star_algFormCoeff_eq_zero h_hecke ζ₀
   have h_top : DescentsVanish (hyperbolicSum N O.W) (stdSpace E n) (O.charW * upsilonU1 ^ card N)
       O.places.conjClosureᶜ (y ζ₀) :=
-    descentsVanish_add_planes isConjDisjoint_places h_bottom (removePlanes N O.W) (hy ζ₀) hw hw_off
-      (HasWeight.charUnramifiedAt rfl rfl) h_sph h_norm hy_hecke h_rank
+    descentsVanish_add_planes O.isConjDisjoint_places h_bottom (removePlanes N O.W) (hy ζ₀) hw
+      hw_off (HasWeight.charUnramifiedAt rfl rfl) h_sph h_norm hy_hecke h_rank
   -- For real `x` the translate of `y ζ₀` by `x` is the coefficient at `x ζ₀`, and these vectors
   -- span.
   refine fun φ hφ ↦ funext fun g ↦ ?_
