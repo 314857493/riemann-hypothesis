@@ -128,6 +128,8 @@ def IsAllowedPolynomial (M r : ℕ) (c : k[X]) : Prop :=
   IsLabel r c ∧ ∀ x : k, x ^ M = 1 → ¬c.IsRoot x
 
 omit [Finite k] in
+/-- If `c` is an allowed polynomial for `r` (`IsAllowedPolynomial M r c`),
+then `c` is a label: `IsLabel r c`. -/
 lemma IsAllowedPolynomial.isLabel {M : ℕ} (hc : IsAllowedPolynomial M r c) : IsLabel r c := hc.1
 
 omit [Finite k] in
