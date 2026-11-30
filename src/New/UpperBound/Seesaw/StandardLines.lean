@@ -301,6 +301,41 @@ lemma mem_latticeMinus_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u) :
   simp [stringProj_eq_self_iff.1 hy]
 
 /-- Let `Λ = V.lattice 1` have the standard basis for the ideles `a`, `π` and the unitary scale `u`,
+and let `N = π π̄` be split and squarefree. If `y` lies in the span of the string and each
+coordinate `(lineIdele a u b)⁻¹ y_b` on the string is integral, times `N` at the middle vector,
+then `y` lies in `Λ⁺ = Y.latticePlus 1`. -/
+private lemma mem_latticePlus_of_forall_mul_mem {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
+    (hπ : IsSplitSquarefree P N π) (hy : Y.stringProj y = y)
+    (h_line : ∀ b : Fin s, (if b = b.rev then algebraMap E (𝔸f E) N else 1) *
+      ((lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b))) ∈ Ô E) :
+    y ∈ Y.latticePlus 1 := by
+  have hy_zero := stringProj_eq_self_iff.1 hy
+  -- Let `η` be the middle coordinate divided by its generator, or `0` for even `s`. The
+  -- coordinate `π η` at the last index of `X ⊕ Unit` glues `y` to a vector `z` of the lattice.
+  let η : 𝔸f E := ∑ b : Fin s with b = b.rev,
+    (lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b))
+  have hη (b : Fin s) (hb : b = b.rev) :
+      η = (lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b)) :=
+    Finset.sum_eq_single_of_mem b (by simpa using hb) fun b' hb' h_ne ↦
+      (h_ne (eq_of_eq_rev (by simpa using hb') hb)).elim
+  have hη_mem : (if Odd s then star π.val else 1) * (π.val * η) ∈ Ô E := by
+    rw [← mul_assoc, Finset.mul_sum]
+    refine sum_mem fun b hb_mem ↦ ?_
+    have hb : b = b.rev := by simpa using hb_mem
+    rw [ite_eq_left (odd_of_eq_rev hb), mul_comm (star π.val), ← hπ.algebraMap_eq_mul_star]
+    simpa only [ite_eq_left hb] using h_line b
+  let z : ι → 𝔸f E := Function.update y (Y.indexEquiv (.inl (.inr ()))) (π.val * η)
+  have hz : z ∈ V.lattice 1 := by
+    refine hL.mem_lattice_iff.2 ⟨fun i ↦ by simp [z, hy_zero],
+      by simpa only [z, Function.update_self] using hη_mem, fun b ↦ ?_⟩
+    by_cases hb : b = b.rev
+    · simp [z, ite_eq_left hb, hη b hb]
+    · simpa [z, hb] using h_line b
+  refine mem_latticePlus.2 ⟨z, hz, funext fun i ↦ ?_⟩
+  obtain ⟨i | b, rfl⟩ := Y.indexEquiv.surjective i <;>
+    simp [z, stringProj_apply_inl, stringProj_apply_inr, hy_zero]
+
+/-- Let `Λ = V.lattice 1` have the standard basis for the ideles `a`, `π` and the unitary scale `u`,
 in which the string vector `b` is multiplied by `lineIdele a u b` and, for odd `s`, the last vector
 of `X ⊕ Unit` is combined with the middle one. Let `N = π π̄` be split and squarefree, `P` being the
 places of `π`. Then the projection `Λ⁺ = Y.latticePlus 1` of `Λ` by `Y.stringProj` to the span of
@@ -328,31 +363,7 @@ lemma mem_latticePlus_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
         add_mem (mul_mem hπ.algebraMap_mem_Ô h_line) h_last
     · simpa [hb] using h_line
   · rintro ⟨hy, h_line⟩
-    have hy_zero := stringProj_eq_self_iff.1 hy
-    -- Let `η` be the middle coordinate divided by its generator, or `0` for even `s`. The
-    -- coordinate `π η` at the last index of `X ⊕ Unit` glues `y` to a vector `z` of the lattice.
-    let η : 𝔸f E := ∑ b : Fin s with b = b.rev,
-      (lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b))
-    have hη (b : Fin s) (hb : b = b.rev) :
-        η = (lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b)) :=
-      Finset.sum_eq_single_of_mem b (by simpa using hb) fun b' hb' h_ne ↦
-        (h_ne (eq_of_eq_rev (by simpa using hb') hb)).elim
-    have hη_mem : (if Odd s then star π.val else 1) * (π.val * η) ∈ Ô E := by
-      rw [← mul_assoc, Finset.mul_sum]
-      refine sum_mem fun b hb_mem ↦ ?_
-      have hb : b = b.rev := by simpa using hb_mem
-      rw [ite_eq_left (odd_of_eq_rev hb), mul_comm (star π.val), ← hπ.algebraMap_eq_mul_star]
-      simpa only [ite_eq_left hb] using h_line b
-    let z : ι → 𝔸f E := Function.update y (Y.indexEquiv (.inl (.inr ()))) (π.val * η)
-    have hz : z ∈ V.lattice 1 := by
-      refine hL.mem_lattice_iff.2 ⟨fun i ↦ by simp [z, hy_zero],
-        by simpa only [z, Function.update_self] using hη_mem, fun b ↦ ?_⟩
-      by_cases hb : b = b.rev
-      · simp [z, ite_eq_left hb, hη b hb]
-      · simpa [z, hb] using h_line b
-    refine mem_latticePlus.2 ⟨z, hz, funext fun i ↦ ?_⟩
-    obtain ⟨i | b, rfl⟩ := Y.indexEquiv.surjective i <;>
-      simp [z, stringProj_apply_inl, stringProj_apply_inr, hy_zero]
+    exact hL.mem_latticePlus_of_forall_mul_mem hπ hy h_line
 
 /-- The grading `Y` of the hermitian space `V` has a string of `s` basis vectors; `𝔢 ^ i` is a
 multiple of the string vector `i` by an element of `E` and has grade `s - 1 - 2 i`, and `N` is the
