@@ -246,11 +246,9 @@ global section of L: each g_ij is regular on U_i, and g_ij = g_ik g_kj on U_i �
 lemma IsLinearSystem.isSection (j : ι) {L : LineBundle X ι} (hL : L.IsLinearSystem) :
     L.IsSection fun i : ι ↦ L.transition i j := by
   refine ⟨fun i ↦ hL.isRegularOn_transition i j, fun i k A t hi hk ↦ ?_⟩
-  have h_unit : IsUnit (L.transition i k A t) := L.isUnit_transition hi hk
-  have h_ratio : L.transition k j A t = L.transition i j A t * (L.transition i k A t)⁻¹ʳ :=
-    (hL.isHomogeneousCoords_transition hi).transition_eq_mul_inverse h_unit j
   change L.transition i j A t = L.transition i k A t * L.transition k j A t
-  rw [h_ratio, mul_left_comm, Ring.mul_inverse_cancel _ h_unit, mul_one]
+  exact ((hL.isHomogeneousCoords_transition hi).transition_mul_eq
+    (L.isUnit_transition hi hk) j).symm.trans (mul_comm ..)
 
 /-- The pull-back of a linear system along a morphism is a linear system. -/
 lemma IsLinearSystem.pull (p : Y ⟶ X) (hL : L.IsLinearSystem) : (L.pull p).IsLinearSystem where
@@ -305,8 +303,8 @@ lemma map (hv : L.IsHomogeneousCoords t v) {R : CommRingCat} (hL : L.IsLinearSys
     L.IsHomogeneousCoords (Spec.map (R := A) (S := R) φ ≫ t) (φ ∘ v) := by
   -- In the chart i the vector v is v i times the coordinates g_ij, which are regular there.
   have h_chart : LandsIn t (L.opens i) := (hv.landsIn_iff_isUnit i).2 hi
-  have h_scale (j : ι) : v j = v i * L.transition i j A t := by
-    simp [hv.transition_eq_mul_inverse hi, mul_left_comm (v i), Ring.mul_inverse_cancel _ hi]
+  have h_scale (j : ι) : v j = v i * L.transition i j A t :=
+    (hv.transition_mul_eq hi j).symm.trans (mul_comm ..)
   have h_eq : φ ∘ v = φ (v i) • fun j : ι ↦ L.transition i j R (Spec.map φ ≫ t) :=
     funext fun j ↦ by simp [hL.isRegularOn_transition i j φ t h_chart, h_scale j]
   rw [h_eq]
