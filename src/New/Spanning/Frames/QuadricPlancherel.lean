@@ -315,17 +315,19 @@ lemma partialCorrelation_weylRatio_heisenbergElem {q : ℕ → Aˣ} {ε : ℕ} (
   rw [simpleRootSum_weylRatio_conj a hs hj, h_pow]
   ring
 
-/-- Let `t ∈ floorGroup (a + 1)` and let `w, z, v` be Heisenberg parameters on floor `a`. For
+/-- Let `k` be a pairing kernel from floor `a + 1` for `d`, `ε : ℕ`, `ξ` the unit frequency by
+which the characters of `n ^ ε * x` and `n * y` differ on floor `a` (`h_twist`), and `u` a unit.
+Let `t ∈ floorGroup (a + 1)` and let `w, z, v` be Heisenberg parameters on floor `a`. For
 `n = (heisenbergElem a w)⁻¹ * (t⁻¹ * heisenbergElem a v * t) *`
 `(heisenbergElem a w * heisenbergElem a z)` (whose vector part is `t⁻¹ v.1 + z.1`), the partial
-correlation at `(n ^ ε * x, n * y)` is the Fourier transform on floor `a + 1` at frequency
+correlation for `k` at `(n ^ ε * x, n * y)` is the Fourier transform on floor `a + 1` at frequency
 `-ξ * star u`, evaluated at the scaled translate `u⁻¹ • v.1 + u⁻¹ • t *ᵥ z.1`. -/
 private lemma partialCorrelation_conj_heisenbergElem_eq_integral (ξ u : Aˣ) (ε : ℕ)
-    (hk : F.IsPairingKernel (a + 1) k d) (x y : T.G)
+    (hk : F.IsPairingKernel (a + 1) k d) (y : T.G)
     (h_twist : ∀ s ∈ floorUnipotent a,
       F.levelUnit⁻¹.val * (simpleRootSum (d * s * d⁻¹) - simpleRootSum (s ^ ε)) =
         ξ * simpleRootSum s)
-    {t : T.G} (ht : t ∈ floorGroup (a + 1))
+    (ht : t ∈ floorGroup (a + 1))
     (w z v : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) × skewAdjoint A) :
     let n : T.G := (P.heisenbergElem a w)⁻¹ * (t⁻¹ * P.heisenbergElem a v * t) *
       (P.heisenbergElem a w * P.heisenbergElem a z)
@@ -345,7 +347,7 @@ private lemma partialCorrelation_conj_heisenbergElem_eq_integral (ξ u : Aˣ) (�
 /-- The Heisenberg measure on floor `a` is invariant under conjugation by `t ∈ floorGroup (a + 1)`
 composed with left translation by `r⁻¹` and right translation by `r * n₀` for
 `r, n₀ ∈ floorUnipotent a`. -/
-private lemma lintegral_heisenbergMeasure_conj_mul (Φ : T.G → ℝ≥0∞) {t r n₀ : T.G}
+private lemma lintegral_heisenbergMeasure_conj_mul (Φ : T.G → ℝ≥0∞) {r n₀ : T.G}
     (ht : t ∈ floorGroup (a + 1)) (hr : r ∈ floorUnipotent a) (hn₀ : n₀ ∈ floorUnipotent a) :
     ∫⁻ n : T.G, Φ n ∂heisenbergMeasure a =
       ∫⁻ n : T.G, Φ (r⁻¹ * (t⁻¹ * n * t) * (r * n₀)) ∂heisenbergMeasure a := by
@@ -418,6 +420,6 @@ lemma parseval_heisenbergMeasure_le {S : Set T.G} {i : ℕ} {Φ : T.G → ℝ≥
     simp only [N]
     group
   exact ⟨h_inv ▸ h_close (N v) h_mem,
-    partialCorrelation_conj_heisenbergElem_eq_integral a ξ u ε hk x y h_twist ht w z v ▸ h_le⟩
+    partialCorrelation_conj_heisenbergElem_eq_integral a ξ u ε hk y h_twist ht w z v ▸ h_le⟩
 
 end New.Floors.Gauge
