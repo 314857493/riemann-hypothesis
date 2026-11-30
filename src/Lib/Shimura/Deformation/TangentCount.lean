@@ -71,19 +71,15 @@ lemma mem_powers_card_of_isLinearMap_pow (F : Type*) {i : ℕ} [Field F] [Finite
     (mul_pow_sub_one h_pos _).trans h_card.symm
   exact ⟨finrank F V - 1, by simpa using h_pow⟩
 
-/-- Suppose that the kernel of `x.baseHom` contains some `p ≠ 0`. Then `placeTorsion x k` is finite,
-and there is a local ring `B` (that of the finite group scheme `placeTorsion x` at the origin) with
-a universal point `u`: a homomorphism out of `B` is determined by the image of `u`, and every point
-with values in a local ring `C` that reduces to `0` along some `C → k` is such an image. -/
-lemma exists_local_universal_point {p : NumberField.RingOfIntegers E} (hp : x.baseHom p = 0)
-    (hp₀ : p ≠ 0) :
-    _root_.Finite (placeTorsion x k) ∧
-    ∃ (B : Type) (_ : CommRing B) (_ : Algebra k B) (_ : IsLocalRing B) (u : placeTorsion x B),
-      (∀ {C : Type} [CommRing C] [Algebra k C],
-        Function.Injective fun ψ : B →ₐ[k] C ↦ placeTorsionMap ψ u) ∧
-      ∀ {C : Type} [CommRing C] [Algebra k C] [IsLocalRing C] (π : C →ₐ[k] k)
-          (y : placeTorsion x C),
-        placeTorsionMap π y = 0 → ∃ ψ : B →ₐ[k] C, placeTorsionMap ψ u = y := by
+/-- Suppose that the kernel of `x.baseHom` contains some `p ≠ 0`. Then the finite group scheme
+`placeTorsion x` is represented by a finite `k`-algebra `Γ` with a universal point `u₀`: for every
+`k`-algebra `C`, evaluating at `u₀` gives a bijection `(Γ →ₐ[k] C) ≃ placeTorsion x C`. -/
+private lemma exists_finite_universal_point {p : NumberField.RingOfIntegers E}
+    (hp : x.baseHom p = 0) (hp₀ : p ≠ 0) :
+    ∃ (Γ : Type) (_ : CommRing Γ) (_ : Algebra k Γ) (_ : Module.Finite k Γ)
+      (u₀ : placeTorsion x Γ),
+      ∀ (C : Type) [CommRing C] [Algebra k C],
+        Function.Bijective fun ψ : Γ →ₐ[k] C ↦ placeTorsionMap ψ u₀ := by
   -- With `ker x.baseHom = (p, c)` the points form the kernel of the finite map `κ = (p, c)`.
   obtain ⟨c, hc⟩ := IsDedekindDomain.exists_eq_span_pair (mem_ker.mpr hp) hp₀
   let κ : x.groupScheme ⟶ MonoidalCategoryStruct.tensorObj x.groupScheme x.groupScheme :=
@@ -101,18 +97,31 @@ lemma exists_local_universal_point {p : NumberField.RingOfIntegers E} (hp : x.ba
   -- The kernel of `κ` is a closed subscheme `ι : Spec Γ ⟶ x.groupScheme` with `Γ` finite over `k`.
   obtain ⟨Γ, ι, _, -, _, hι, h_lift⟩ := exists_finite_kernel_ring hκ_fin
   let u₀ : placeTorsion x Γ := ⟨ι, hκ.mpr hι⟩
-  -- The points with values in `C` are the algebra maps `Γ → C`.
-  have h_bij (C : Type) [CommRing C] [Algebra k C] :
-      Function.Bijective fun ψ : Γ →ₐ[k] C ↦ placeTorsionMap ψ u₀ := by
-    constructor
-    · -- `ι` is a monomorphism and `specOver.map` is injective
-      intro ψ₁ ψ₂ h_eq
-      have h_val : specOver.map ψ₁ ≫ ι = specOver.map ψ₂ ≫ ι := congrArg Subtype.val h_eq
-      exact map_bijective.injective ((Over.mono_of_mono_left ι).right_cancellation _ _ h_val)
-    · -- a point killed by `κ` factors through `ι`
-      intro y
-      obtain ⟨ψ, hψ⟩ := map_bijective.surjective.exists.mp (h_lift _ (hκ.mp y.prop))
-      exact ⟨ψ, Subtype.ext hψ⟩
+  refine ⟨Γ, inferInstance, inferInstance, inferInstance, u₀, fun C _ _ ↦ ⟨?_, ?_⟩⟩
+  · -- `ι` is a monomorphism and `specOver.map` is injective
+    intro ψ₁ ψ₂ h_eq
+    have h_val : specOver.map ψ₁ ≫ ι = specOver.map ψ₂ ≫ ι := congrArg Subtype.val h_eq
+    exact map_bijective.injective ((Over.mono_of_mono_left ι).right_cancellation _ _ h_val)
+  · -- a point killed by `κ` factors through `ι`
+    intro y
+    obtain ⟨ψ, hψ⟩ := map_bijective.surjective.exists.mp (h_lift _ (hκ.mp y.prop))
+    exact ⟨ψ, Subtype.ext hψ⟩
+
+/-- Suppose that the kernel of `x.baseHom` contains some `p ≠ 0`. Then `placeTorsion x k` is finite,
+and there is a local ring `B` (that of the finite group scheme `placeTorsion x` at the origin) with
+a universal point `u`: a homomorphism out of `B` is determined by the image of `u`, and every point
+with values in a local ring `C` that reduces to `0` along some `C → k` is such an image. -/
+lemma exists_local_universal_point {p : NumberField.RingOfIntegers E} (hp : x.baseHom p = 0)
+    (hp₀ : p ≠ 0) :
+    _root_.Finite (placeTorsion x k) ∧
+    ∃ (B : Type) (_ : CommRing B) (_ : Algebra k B) (_ : IsLocalRing B) (u : placeTorsion x B),
+      (∀ {C : Type} [CommRing C] [Algebra k C],
+        Function.Injective fun ψ : B →ₐ[k] C ↦ placeTorsionMap ψ u) ∧
+      ∀ {C : Type} [CommRing C] [Algebra k C] [IsLocalRing C] (π : C →ₐ[k] k)
+          (y : placeTorsion x C),
+        placeTorsionMap π y = 0 → ∃ ψ : B →ₐ[k] C, placeTorsionMap ψ u = y := by
+  -- The points with values in `C` are the algebra maps `Γ → C`, with `Γ` finite over `k`.
+  obtain ⟨Γ, _, _, _, u₀, h_bij⟩ := exists_finite_universal_point hp hp₀
   -- Localize `Γ` at the origin `o`.
   obtain ⟨o, ho : placeTorsionMap o u₀ = 0⟩ := (h_bij k).surjective 0
   let B : Type := Localization.AtPrime (comap o ⊥)

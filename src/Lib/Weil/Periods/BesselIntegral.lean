@@ -729,6 +729,26 @@ private lemma formAdjoint_mul_self_entry_eq_of_survives {w : Matrix ι' ι (𝔸
       · exact Or.inr (Pi.single_eq_of_ne hq _))
   simpa only [mulVec_single_one, Matrix.col_apply] using h
 
+omit [WeilData E] in
+/-- Let `y` vanish at every entry `(p, j)` with `p` of grade below that of `b` and below
+`gradeOf j - 1`, where `b` has grade below `a`. Then the entry `(σ a, l)` of the adjoint of `y`
+vanishes unless `l` has grade at most that of `σ' b`, where `σ`, `σ'` are the dual indices
+`stringReversal`. -/
+private lemma gradeOf_le_or_formAdjoint_eq_zero {y : Matrix ι' ι (𝔸 E)} (a : ι) (b : ι')
+    (hab : Y'.gradeOf b < Y.gradeOf a)
+    (hy : ∀ p j, Y'.gradeOf p < Y'.gradeOf b → Y'.gradeOf p < Y.gradeOf j - 1 → y p j = 0)
+    (l : ι') :
+    Y'.gradeOf l ≤ Y'.gradeOf (Y'.stringReversal b) ∨
+      V.formAdjoint V' y (Y.stringReversal a) l = 0 := by
+  by_cases hl : Y'.gradeOf l ≤ Y'.gradeOf (Y'.stringReversal b)
+  · exact Or.inl hl
+  · right
+    rw [gradeOf_stringReversal] at hl
+    rw [Y.formAdjoint_apply Y', hy (Y'.stringReversal l)
+      (Y.stringReversal (Y.stringReversal a)) (by simp only [gradeOf_stringReversal]; omega)
+      (by simp only [gradeOf_stringReversal]; omega)]
+    simp
+
 /-- Let `T = Y.stringMap Y'` be the map that kills `X` and the last string vector of `V` and sends
 each other string vector to a multiple of the same-numbered string vector of `V'`. Suppose `w`
 agrees with `T` at every entry `(b, a)` where `a` has positive grade and `b` has grade below that
@@ -777,23 +797,11 @@ lemma hasDegreeGe_of_survives {w : Matrix ι' ι (𝔸 E)} (hw : Y.AgreesWithStr
         apply low p _ (by omega)
         simp only [gradeOf_stringReversal]
         omega)
-    have row {y : Matrix ι' ι (𝔸 E)}
-        (hy : ∀ p j, Y'.gradeOf p < Y'.gradeOf b → Y'.gradeOf p < Y.gradeOf j - 1 →
-          y p j = 0) (l : ι') :
-        Y'.gradeOf l ≤ Y'.gradeOf (Y'.stringReversal b) ∨
-          V.formAdjoint V' y (Y.stringReversal a) l = 0 := by
-      by_cases hl : Y'.gradeOf l ≤ Y'.gradeOf (Y'.stringReversal b)
-      · exact Or.inl hl
-      · right
-        rw [gradeOf_stringReversal] at hl
-        rw [Y.formAdjoint_apply Y', hy (Y'.stringReversal l)
-          (Y.stringReversal (Y.stringReversal a)) (by simp only [gradeOf_stringReversal]; omega)
-          (by simp only [gradeOf_stringReversal]; omega)]
-        simp
-    have rowT := row (y := Y.stringMap Y') (fun p j _ hj ↦
-      Y.hasDegreeGe_neg_one_stringMap p j (by omega))
+    have rowT := gradeOf_le_or_formAdjoint_eq_zero Y Y' (y := Y.stringMap Y') a b
+      (by omega) fun p j _ hj ↦ Y.hasDegreeGe_neg_one_stringMap p j (by omega)
     simp only [Matrix.mul_apply'] at h_entry
-    rw [col (w := Y.stringMap Y') (fun _ _ _ _ ↦ rfl) _ rowT, col hw _ (row low)] at h_entry
+    rw [col (w := Y.stringMap Y') (fun _ _ _ _ ↦ rfl) _ rowT,
+      col hw _ (gradeOf_le_or_formAdjoint_eq_zero Y Y' a b (by omega) low)] at h_entry
     exact unit.mul_left_inj.mp h_entry
   -- By `formAdjoint_apply` this entry of the adjoint determines the entry `(b, a)`.
   rw [← V.formAdjoint_formAdjoint _ w, Y'.formAdjoint_apply Y, ← adj_eq, ← formAdjoint_apply,
