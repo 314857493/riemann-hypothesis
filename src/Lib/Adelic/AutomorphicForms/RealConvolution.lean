@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 import Mathlib.Dynamics.Ergodic.Action.Regular
-import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
@@ -248,21 +247,6 @@ lemma norm_realConv_mul_sub_le (hF : IsBoundedMeasurable F) (hα : Integrable α
   exact norm_integral_le_of_norm_le (((hα.comp_mul_left u⁻¹).sub hα).norm.mul_const C)
     (.of_forall h_le)
 
-/-- Translation is continuous on L¹: for α integrable on G_∞, ‖α(u⁻¹ ·) − α‖₁ tends to 0 as the
-real point u tends to 1. -/
-lemma tendsto_integral_norm_translate_sub (hα : Integrable α) :
-    Filter.Tendsto (fun u : GInf E s ↦ ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) (nhds 1) (nhds 0) := by
-  have : SMulInvariantMeasure (GInf E s) (GInf E s) volume :=
-    Measure.IsMulLeftInvariant.smulInvariantMeasure
-  let T (u : GInf E s) : Lp ℂ 1 (volume : Measure (GInf E s)) := DomMulAct.mk u⁻¹ • hα.toL1
-  have h_cont : Continuous T :=
-    -- `continuous_smul` for the action on L¹, whose instance is not found by unification here
-    Lp.instContinuousSMulDomMulAct.continuous_smul.comp
-      (f := fun u : GInf E s ↦ (DomMulAct.mk u⁻¹, hα.toL1)) (by fun_prop)
-  have h_norm (u : GInf E s) : ‖T u - T 1‖ = ∫ x : GInf E s, ‖α (u⁻¹ * x) - α (1⁻¹ * x)‖ :=
-    L1.norm_of_fun_eq_integral_norm ((hα.comp_mul_left u⁻¹).sub (hα.comp_mul_left 1⁻¹))
-  simpa only [h_norm, inv_one, one_mul] using tendsto_iff_norm_sub_tendsto_zero.1 (h_cont.tendsto 1)
-
 /-- Uniform continuity of averages. Let α be integrable on G_∞, K an open subgroup of G_f and ε > 0.
 Let z be close enough to 1, with real part z_∞. If (a) F is measurable, bounded and right
 K-invariant and (b) |F(gx)| ≤ C for all real x with α(z_∞⁻¹x) ≠ α(x), then
@@ -276,7 +260,7 @@ lemma eventually_norm_realConv_sub_le (K : OpenSubgroup (Gf E n)) (hα : Integra
   -- Near 1 the finite part a of z lies in K and drops out, and the real part u moves α by less
   -- than ε in L¹.
   have h_L1 : ∀ᶠ u : GInf E s in nhds 1, ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖ < ε :=
-    (tendsto_integral_norm_translate_sub hα).eventually_lt_const hε
+    hα.tendsto_integral_norm_mul_left_sub.eventually_lt_const hε
   filter_upwards [continuousAt_snd K.mem_nhds_one, continuousAt_fst h_L1]
     with ⟨u, a⟩ ha hu F C hF h_level g hC
   have h_split : g * (u, a) = g * (u, 1) * (1, a) := by simp [mul_assoc]

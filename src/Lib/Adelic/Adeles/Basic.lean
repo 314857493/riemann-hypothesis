@@ -633,21 +633,13 @@ continuous. -/
 @[fun_prop]
 lemma continuous_singleAdele : Continuous (singleAdele w) := by
   classical
-  -- `singleAdele w` factors through the adeles integral outside `w`, which carry the product
-  -- topology.
-  let single' (x : LocField w) : Πʳ u : FinPlace E, [LocField u, LocInt u]_[.principal {w}ᶜ] :=
-    ⟨singleAdele w x, by aesop⟩
-  have h_cont : Continuous single' := continuous_rng_of_principal.2 (_root_.continuous_single w)
-  exact (continuous_inclusion (𝓕 := .cofinite) (by simp)).comp h_cont
+  exact TauCeti.continuous_restrictedProduct_single LocInt w
 
 /-- An element of `E` that lies in `Ô E`, the finite adeles integral at every finite place, is an
 algebraic integer, and conversely. -/
 @[simp]
-lemma algebraMap_mem_Ô {x : E} : ↑x ∈ Ô E ↔ IsIntegral ℤ x := by
-  have key : (∀ w : FinPlace E, w.valuation E x ≤ 1) ↔ IsIntegral ℤ x :=
-    ⟨fun h ↦ isIntegral_iff.2 (mem_integers_of_valuation_le_one E x h),
-      fun hx w ↦ w.valuation_le_one ⟨x, hx⟩⟩
-  simpa [mem_Ô] using key
+lemma algebraMap_mem_Ô {x : E} : ↑x ∈ Ô E ↔ IsIntegral ℤ x :=
+  (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff (R := 𝓞 E) x).trans isIntegral_iff.symm
 
 /-- The image of an algebraic integer in the finite adeles is integral at every finite place. -/
 lemma coe_mem_Ô (a : 𝓞 E) : ↑a ∈ Ô E := algebraMap_mem_Ô.2 a.isIntegral_coe
