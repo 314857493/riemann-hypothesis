@@ -618,7 +618,8 @@ private lemma ideleNormMap_ofFiniteIdele (y : (𝔸f L)ˣ) :
     using (adeleNorm_eq_finiteAdeleNorm K L y.val).symm
 
 open scoped TensorProduct in
-/-- The local norm at `w` belongs to the norm group of the local algebra over the place below. -/
+/-- Let `v` be the place of `K` below `w`. For a unit `y` of `L_w`, its local norm lies in the
+range of the norm map `normUnits` from the units of `K_v ⊗[K] L` to the units of `K_v`. -/
 lemma localNorm_mem_range_normUnits (w : FinPlace L) (y : (LocField w)ˣ) :
     localNorm K w y ∈ (TauCeti.Algebra.normUnits (LocField (w.below K))
       (S := (LocField (w.below K)) ⊗[K] L)).range := by
