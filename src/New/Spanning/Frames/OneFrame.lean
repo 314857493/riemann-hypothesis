@@ -679,16 +679,15 @@ lemma PlaceData.headDensity_sq_mul_eq_modulus (F : PlaceData ι T m) (p q : ℕ 
   rw [h_exp, pow_right_comm, h_sqrt, mul_pow, h_sqrt, ← h_units]
   simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow]
 
-/-- Cauchy–Schwarz for a function bounded pointwise by `Γ.weightedSquareProduct`. Let `W` be a
-function on `T.G`, let `p`, `q` be sequences of units of `A`, let `j : ℕ`, let `Γ`, `Γ'` be gauges
-for the place datum `F`, and let `S` be a subset of the position ball `Γ'.positionsOfSize`. Assume
-`frameCorrelation W 1` is a pairing kernel at floor `0` with twist `1` and
-`frameCorrelation W (weylRatio j p q)` is a pairing kernel at floor `j` with twist
-`weylRatio j p q`. If `f : T.G → ℝ≥0∞` satisfies
-`f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x` for every `x ∈ S` and some `e : ℝ≥0∞`, then
-`(∫⁻ x in S, f x ∂F.groupMeasure) ^ 2` is at most `e ^ 2` times
-`(∏ a ∈ range j, F.floorModulus a (p a)⁻¹) ^ 2 * Γ.floorsConst ^ 3` times the product of the
-`F.groupMeasure`-integrals over `Γ'.positionsOfSize` of
+/-- Let `T` be a form over a coefficient ring `A` with group `T.G`, let `Γ`, `Γ'` be gauges for
+the place datum `F`, let `j : ℕ`, let `p`, `q : ℕ → Aˣ` be sequences of units of `A`, and let `W`
+be a function on `T.G` such that `frameCorrelation W 1` is a pairing kernel at floor `0` with
+twist `1` and `frameCorrelation W (weylRatio j p q)` is a pairing kernel at floor `j` with twist
+`weylRatio j p q`. If `S ⊆ Γ'.positionsOfSize`, `e : ℝ≥0∞`, and `f : T.G → ℝ≥0∞` satisfies
+`f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x` for every `x ∈ S`, then
+`(∫⁻ x in S, f x ∂F.groupMeasure) ^ 2` is at most
+`e ^ 2 * ((∏ a ∈ range j, F.floorModulus a (p a)⁻¹) ^ 2 * Γ.floorsConst ^ 3)` times the product of
+the `F.groupMeasure`-integrals over `Γ'.positionsOfSize` of
 `F.weightedSquareIntegral 0 (frameCorrelation W 1)` and
 `F.weightedSquareIntegral j (frameCorrelation W (weylRatio j p q))`. -/
 lemma Gauge.sq_lintegral_le_weightedSquareIntegral_mul
