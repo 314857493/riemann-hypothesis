@@ -624,9 +624,12 @@ lemma localNorm_mem_range_normUnits (y : (LocField w)ˣ) :
       (S := (LocField (w.below K)) ⊗[K] L)).range := by
   have h := TauCeti.GlobalNumberFields.mem_range_normUnits_ideleFiniteCoord_ideleNormMap K L
     (IdeleGroup.ofFiniteIdele (𝓞 L) L (locIdele w y)) (w.below K)
+  have h_proj (a : (𝔸f K)ˣ) :
+      IsDedekindDomain.FiniteAdeleRing.unitsProj K (w.below K) a = ideleAt (w.below K) a :=
+    Units.ext (IsDedekindDomain.FiniteAdeleRing.coe_unitsProj_apply (w.below K) a)
   rw [ideleNormMap_ofFiniteIdele,
-    IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele] at h
-  exact h
+    IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele, h_proj] at h
+  simpa only [localNorm, MonoidHom.comp_apply] using h
 
 /-- The norm from `L` to `K` keeps the module `New.finIdeleAbs`, the product of the normalised
 absolute values of the components, of a finite idele. -/
