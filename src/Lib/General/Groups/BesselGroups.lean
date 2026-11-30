@@ -177,6 +177,12 @@ lemma Floors.hyperbolicGram_mul {μ σ : Type*} [Fintype μ] [Fintype σ] [Decid
 /-- The indices of the frame (e₁, …, e_ϱ, z) among the basis indices. -/
 def Shape.besselFrame : Fin (𝔰.ϱ + 1) → 𝔰.BesselIndex := snoc Sum.inl 𝔰.z
 
+/-- The frame lists the first member of each hyperbolic pair and then z.
+It contains no dual member. -/
+@[simp] lemma Shape.eStar_ne_besselFrame (a : Fin 𝔰.ϱ) (b : Fin 𝔰.n) :
+    eStar a ≠ 𝔰.besselFrame b := by
+  induction b using Fin.lastCases <;> simp [Shape.besselFrame]
+
 /-- For N in R, the diagonal matrix on κ plus one point with entries 1 on κ and −N at the extra
 point. -/
 def Shape.middleGram (N : R) : 𝔰.Form R := fromBlocks 1 0 0 (of fun _ _ ↦ -N)

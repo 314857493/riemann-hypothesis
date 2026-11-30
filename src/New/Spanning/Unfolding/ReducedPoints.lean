@@ -343,8 +343,7 @@ lemma exists_classUnipotent_frameMatrix_eq [HasPrimitiveRoot5040 E] (c : S.Class
     rw [frameMatrix_unitriangular hu_unip _ j j.le_last, Matrix.add_apply,
       single_apply_of_row_ne a.castSucc_ne_last, add_zero]
   | cast i =>
-    have h_star : 𝔰.besselFrame j ≠ eStar a := by
-      induction j using Fin.lastCases <;> simp
+    have h_star := (𝔰.eStar_ne_besselFrame a j).symm
     have h_range : 𝔰.besselFrame j ∉ range 𝔰.indexX₀ := by
       induction j using Fin.lastCases <;> simp
     have h_diag : Sum.inl i = 𝔰.besselFrame j ↔ i.castSucc = j := by
