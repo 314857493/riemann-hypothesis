@@ -317,6 +317,24 @@ noncomputable def topEichlerMatrix (T : 𝔰.Form A) (u e : 𝔰.BesselIndex →
 
 variable {T : 𝔰.Form A} {e : 𝔰.BesselIndex → A} [IsHermitianUnit T.splitGram]
 
+omit [IsHermitianUnit T.splitGram] in
+/-- If the form pairs `u` with a vector by reading its last frame coordinate, the scaled Eichler
+map acts by two corrections: a multiple of `u` from pairing with `e - z`, and a multiple of the
+corrected displacement `e - z` from reading the last frame coordinate. -/
+private lemma topEichlerMatrix_mulVec {u : 𝔰.BesselIndex → A}
+    (hu_dual : star u ᵥ* T.splitGram = Pi.single (𝔰.besselFrame 𝔰.top) 1)
+    (x : 𝔰.BesselIndex → A) :
+    let l := 𝔰.besselFrame 𝔰.top
+    let z : 𝔰.BesselIndex → A := Pi.single l 1
+    let h (v w : 𝔰.BesselIndex → A) := star v ⬝ᵥ T.splitGram *ᵥ w
+    topEichlerMatrix T u e *ᵥ x =
+      x + inverse (e l) • (e l • h (e - z) x • u -
+        x l • (e - z + (h (e - z) e - P.element * (h e e - h z z)) • u)) := by
+  have h_dual : star u ⬝ᵥ T.splitGram *ᵥ x = x (𝔰.besselFrame 𝔰.top) := by
+    simp [dotProduct_mulVec, hu_dual]
+  simp [topEichlerMatrix, vecMulVec_mulVec, ← dotProduct_mulVec, ↓op_smul_eq_smul,
+    h_dual, -mulVec_single, -Pi.star_single, add_mulVec, smul_mulVec, sub_mulVec]
+
 /-- If pairing with `u` under the Gram matrix `T.splitGram` reads the coordinate at the last frame
 vector `z` and this coordinate of `u` is zero, the scaled Eichler map attached to `e` along `u` is
 an isometry of `T.splitGram`. -/
@@ -337,9 +355,8 @@ lemma gram_topEichlerMatrix {u : 𝔰.BesselIndex → A}
       star (topEichlerMatrix T u e *ᵥ x) ⬝ᵥ T.splitGram *ᵥ (topEichlerMatrix T u e *ᵥ y) =
         star x ⬝ᵥ T.splitGram *ᵥ y := by
     -- The rules that would evaluate `T.splitGram *ᵥ z` and `star z` are switched off.
-    simp [topEichlerMatrix, vecMulVec_mulVec, ← dotProduct_mulVec, ↓op_smul_eq_smul, pair_left,
-      pair_right, -mulVec_single, -Pi.star_single, add_mulVec, smul_mulVec, sub_mulVec, mulVec_add,
-      mulVec_sub, mulVec_smul]
+    simp [topEichlerMatrix_mulVec hu_dual, pair_left, pair_right,
+      -mulVec_single, -Pi.star_single, mulVec_add, mulVec_sub, mulVec_smul]
     grind [IsHermitian.star_dotProduct_mulVec_comm, IsHermitian, IsHermitianUnit.conjTranspose_eq,
       inverse_non_unit, besselFrame_top]
   ext i j
@@ -374,8 +391,6 @@ a unit. -/
 lemma orbitPoint_topEichler (h_norm : star e ⬝ᵥ T.splitGram *ᵥ e = T.splitGram 𝔰.z 𝔰.z)
     (h_unit : IsUnit (e (𝔰.besselFrame 𝔰.top))) :
     orbitPoint 𝔰.top (topEichler hu_dual hu_last e) = e := by
-  have pair_left (y : 𝔰.BesselIndex → A) :
-      star u ⬝ᵥ T.splitGram *ᵥ y = y (𝔰.besselFrame 𝔰.top) := by simp [dotProduct_mulVec, hu_dual]
   -- Put `v = e - z`. As `h(e, e) = h(z, z)`, the coefficient of `u` in the image of `e` cancels,
   -- and `e` goes to `e - v = z`.
   refine orbitPoint_eq_iff.2 ?_
@@ -384,8 +399,7 @@ lemma orbitPoint_topEichler (h_norm : star e ⬝ᵥ T.splitGram *ᵥ e = T.split
   -- The rules that would evaluate `h(·, z)` (`mulVec_single`, `Pi.star_single`) are switched off.
   have h_image : topEichlerMatrix T u e *ᵥ e =
       e + inverse (e 𝔰.z) • e 𝔰.z • (Pi.single 𝔰.z 1 - e) := by
-    simp [topEichlerMatrix, vecMulVec_mulVec, ← dotProduct_mulVec, ↓op_smul_eq_smul, pair_left,
-      -mulVec_single, -Pi.star_single, add_mulVec, smul_mulVec, sub_mulVec, h_norm, norm_z]
+    simp [topEichlerMatrix_mulVec hu_dual, -mulVec_single, -Pi.star_single, h_norm, norm_z]
     module
   simp [coe_topEichler, h_image, smul_smul, inverse_mul_cancel _ (by simpa using h_unit)]
 
