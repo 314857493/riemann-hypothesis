@@ -70,12 +70,10 @@ theorem IsGramSection.continuousOn_mul_inv {V : Set (Matrix ι ι ℝ)}
     {σ : Matrix ι ι ℝ → Matrix ι ι ℂ} (hσ : IsGramSection J V σ) :
     ContinuousOn (fun Y : Matrix ι ι ℂ ↦ Y * (σ (gramCoords J Y))⁻¹) (gramCoords J ⁻¹' V) := by
   intro Y hY
-  have h_inv : ContinuousAt (fun Z : Matrix ι ι ℂ ↦ Z⁻¹) (σ (gramCoords J Y)) :=
-    continuousAt_matrix_inv _
-      (NormedRing.inverse_continuousAt ((isUnit_iff_isUnit_det _).1 (hσ.isUnit hY)).unit)
   have h_section :=
     (hσ.differentiableAt hY).continuousAt.comp (continuous_gramCoords J).continuousAt
-  exact (continuousAt_id.mul (h_inv.comp_of_eq h_section rfl)).continuousWithinAt
+  have h_inv := h_section.matrix_inv ((isUnit_iff_isUnit_det _).1 (hσ.isUnit hY)).ne_zero
+  exact (continuousAt_id.mul h_inv).continuousWithinAt
 
 /-- A measure `m` on `U(J)` that is at most the fibre measure `dY / dT` of the Gram map on the bases
 with Gram matrix `J` is at most `vol U(r) / 2 ^ r` times the compact dual Haar measure, which is
