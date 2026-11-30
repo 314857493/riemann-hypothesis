@@ -4,7 +4,6 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap -- shake: keep (its `CS
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 import Mathlib.Analysis.CStarAlgebra.GelfandDuality
 import Mathlib.Dynamics.Ergodic.Action.Regular
-import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
@@ -299,14 +298,15 @@ theorem integral_idempotentKernel_mul_eq_zero {G : Type*} [Group G] [Topological
     simp [V, DFunLike.ext_iff]
   have hTV (φ : G →ᵇ ℂ) (hφ : ∀ r : G, (r, 1) ∈ D → ∀ g : G, φ (r * g) = φ g) : T φ ∈ V :=
     (hV _).2 ⟨kernel_operator_idempotent h_ker hT φ, fun r hr g ↦ by simp [hT, hφ r hr, mul_assoc]⟩
-  have h_move : ContinuousAt (fun g : G ↦ DomMulAct.mk g⁻¹ • he.toL1) 1 := by fun_prop
+  have h_move : ∀ᶠ u : G in nhds 1, (∫ g : G, ‖e (u⁻¹ * g) - e g‖) < 1 / 2 :=
+    he.tendsto_integral_norm_mul_left_sub.eventually_lt_const one_half_pos
   -- Choose a factor `z` with `log ‖z‖ ≠ 0`, and for each `y` an element `b y` with
   -- `(y * b y * y⁻¹, z) ∈ D` that moves `e` by less than `1 / 2` in `L¹`.
-  obtain ⟨z, hz_log, h_conj⟩ := hD_near _ (h_move (Metric.ball_mem_nhds _ one_half_pos))
+  obtain ⟨z, hz_log, h_conj⟩ := hD_near _ h_move
   choose b hb_move hb using h_conj
   have hb_dist (y : G) : ‖(he.sub (he.comp_mul_left (b y)⁻¹)).toL1‖ < 1 / 2 := by
-    -- The action on `L¹` is translation by definition, hence `using!`.
-    simpa [dist_eq_norm'] using! hb_move y
+    simpa only [L1.norm_of_fun_eq_integral_norm, Pi.sub_apply, norm_sub_rev, Set.mem_ofPred_eq]
+      using hb_move y
   have h_V_zero : ∀ ψ : V, ψ = 0 :=
     eq_zero_of_mem_fixed_invariant he hℓ hH hH_lip hD_shift hT hV hTV (hb 1) hz_log hb hb_dist
   have h_Tf : T f = 0 := congrArg Subtype.val (h_V_zero ⟨T f, hTV f hf⟩)

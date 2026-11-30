@@ -753,7 +753,7 @@ lemma exists_norm_sub_le_half (he : IsCuspKernel B e) (j : ℕ) : ∃ δ₀ : �
   obtain ⟨r, hr_pos, h_translate⟩ : ∃ r : ℝ, 0 < r ∧ ∀ ⦃u : GInf E s⦄, dist u 1 ≤ r →
       ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖ < (c ^ j)⁻¹ / 2 :=
     Metric.nhds_basis_closedBall.eventually_iff.1
-      ((tendsto_integral_norm_translate_sub α.integrable).eventually_lt_const (by positivity))
+      (α.integrable.tendsto_integral_norm_mul_left_sub.eventually_lt_const (by positivity))
   refine ⟨min r 1, by positivity, fun f T C g u h_cont h_bound h_fix hC h_growth h_near ↦ ?_⟩
   have h_fix_α : realConv α f = f := by
     simpa only [h_fix] using hα f (.of_continuous ⟨T, h_bound⟩ h_cont)
