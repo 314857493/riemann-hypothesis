@@ -50,20 +50,15 @@ lemma tsum_relIndex_range_le_submoduleZeta (f : N →ₗ[R] N') (s : ℕ) :
       (M.val.toAddSubgroup.relIndex (LinearMap.range f).toAddSubgroup : ℝ≥0∞)⁻¹ ^ s ≤
       submoduleZeta R N s := by
   let Q := LinearMap.range f
-  -- Regard the submodules contained in the range as submodules of the range itself.
-  let inRange (M : {M : Submodule R N' // M ≤ Q ∧ M.toAddSubgroup.relIndex Q.toAddSubgroup ≠ 0}) :
+  -- Finite-index submodules contained in the range are exactly the finite-index submodules of Q.
+  let e : {M : Submodule R N' // M ≤ Q ∧ M.toAddSubgroup.relIndex Q.toAddSubgroup ≠ 0} ≃
       {L : Submodule R Q // L.cardQuot ≠ 0} :=
-    ⟨M.val.comap Q.subtype, M.property.2⟩
-  have h_inj : Function.Injective inRange := by
-    intro M L h
-    apply Subtype.ext
-    have h_comap := congrArg Subtype.val h
-    simpa [inRange, Submodule.map_comap_eq_self, M.property.1, L.property.1, Q] using
-      congrArg (Submodule.map Q.subtype) h_comap
+    (Equiv.subtypeSubtypeEquivSubtypeInter (· ≤ Q) _).symm.trans
+      (Q.mapIic.symm.toEquiv.subtypeEquiv fun _ ↦ Iff.rfl)
   calc
-    _ ≤ submoduleZeta R Q s := by
+    _ = submoduleZeta R Q s := by
       rw [submoduleZeta_def]
-      exact tsum_comp_le_tsum_of_injective h_inj fun L ↦ (L.val.cardQuot : ℝ≥0∞)⁻¹ ^ s
+      exact e.tsum_eq fun L ↦ (L.val.cardQuot : ℝ≥0∞)⁻¹ ^ s
     _ ≤ submoduleZeta R N s := submoduleZeta_le_of_surjective f.surjective_rangeRestrict s
 
 end SubmoduleZeta
