@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Azumaya.Basic
+import TauCeti.Order.WellFounded.Basic
 public import Lib.GaloisRep.Main.Defs
 public import New.Congruences.FirstOrder.KummerMaps
 import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
@@ -331,13 +332,10 @@ lemma New.Selmer.exists_forall_of_wellFoundedLT {J X : Type} [Preorder J] [WellF
     (h_step : ∀ (f : J → X) (j : J),
       (∀ i : J, i < j → P i (fun k : Set.Iio i ↦ f k) (f i)) →
         ∃ x : X, P j (fun k : Set.Iio j ↦ f k) x) :
-    ∃ f : J → X, ∀ j : J, P j (fun i : Set.Iio j ↦ f i) (f j) := by
-  let f : J → X := fix fun j g ↦ Classical.epsilon (P j fun i ↦ g i i.prop)
-  refine ⟨f, fun j ↦ ?_⟩
-  induction j using WellFoundedLT.induction with
-  | ind j ih =>
-    rw [show f j = Classical.epsilon (P j fun i : Set.Iio j ↦ f i) from fix_eq _ j]
-    exact Classical.epsilon_spec (h_step f j ih)
+    ∃ f : J → X, ∀ j : J, P j (fun i : Set.Iio j ↦ f i) (f j) :=
+  wellFounded_lt.exists_forall_of_forall_exists (fun f j ↦ P j fun i ↦ f i)
+    (fun j v _ _ h ↦ (congrArg (P j · v) (funext fun i ↦ h i.1 i.2)).mp)
+    fun j f ↦ h_step f j
 
 /-- What is chosen at one index of the triangle: a split place of `E`, a map from `Gal(Ω/E)` to
 `ℤ/ℓ^ν` (`Ω` is the algebraic closure of `ℚ`), and a finite set of primes of the real subfield that
