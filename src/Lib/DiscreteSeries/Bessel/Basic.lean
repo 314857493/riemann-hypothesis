@@ -118,13 +118,14 @@ lemma exists_eq_toBesselH {h : (𝔰.middleGram N).G} (hh : h ∈ besselH) (hN :
   simp [m, apply_eq_one_apply_of_mem_floorGroup hh, h_row, ← ext_iff, Matrix.one_apply]
 
 omit [StarRing A] in
+/-- The column of the split form at `z` is `-N` at `z`. -/
 private lemma splitGram_middleGram_col_z :
     (𝔰.middleGram N).splitGram.col 𝔰.z = Pi.single 𝔰.z (-N) := by
   ext i
   rcases i with b | (k | ⟨⟩) | b <;> simp [splitGram, middleGram, Floors.hyperbolicGram]
 
--- The (z, z) entry of the inverse times the form is 1.
 omit [StarRing A] in
+/-- If the split form is invertible, the `(z, z)` entry of `J⁻¹ J = 1` gives an inverse for `N`. -/
 private lemma isUnit_of_isUnit_splitGram_middleGram
     (h : IsUnit (𝔰.middleGram N).splitGram) : IsUnit N := by
   refine isUnit_iff_exists_inv'.2 ⟨-(h.unit⁻¹.val 𝔰.z 𝔰.z), ?_⟩
