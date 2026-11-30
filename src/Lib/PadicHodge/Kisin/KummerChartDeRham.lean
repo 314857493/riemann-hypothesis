@@ -132,7 +132,8 @@ lemma exists_derivative_dvd_p_pow :
   -- Take `P = X ^ e - R`, with `R` the remainder of `z ^ e` modulo `E`. If `θ (P'(z))` did not
   -- divide `p ^ (v_p e + 1)`, this power would divide `P'`, whose top coefficient is `e`.
   -- Divide the one element `z ^ e` by `E` and take its remainder of degree less than `e`.
-  obtain ⟨r, hR⟩ := (k.weierstrass_division 0 (one_mul k.e) (k.z ^ k.e)).exists
+  obtain ⟨r, hR : k.frobE 0 ∣ k.z ^ k.e - r.val.aeval k.z⟩ :=
+    (k.weierstrass_division 0 (one_mul k.e) (k.z ^ k.e)).exists
   let R := r.val
   have hR_deg : ∀ i, k.e ≤ i → R.coeff i = 0 := by simpa [R, degreeLT] using r.property
   have hP_dvd : k.E ∣ aeval k.z (X ^ k.e - R) := by simpa [Chart.frobE] using hR
