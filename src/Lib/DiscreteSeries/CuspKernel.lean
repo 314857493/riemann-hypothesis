@@ -344,14 +344,13 @@ lemma New.DiscreteSeries.exists_isStarProjection_mul_eq_zero_iff {n m : Type} [F
 `J` and lies within operator-norm distance `c` of `1`. -/
 private lemma New.DiscreteSeries.isUnitary_and_dist_one_le_of_isotropic_projection {n : Type}
     [Fintype n] [DecidableEq n] {J p : Matrix n n ℂ} [hJ : IsHermitianInvolution J]
-    (hp : IsStarProjection p) (h_isotropic : p * (J * p) = 0) {c : ℝ} (hc : 0 < c) :
+    (hp : IsStarProjection p) (hp_herm : pᴴ = p) (hJ_herm : Jᴴ = J)
+    (hJ_cancel : ∀ v : Matrix n n ℂ, J * (J * v) = v)
+    (h_isotropic : p * (J * p) = 0) {c : ℝ} (hc : 0 < c) :
     let y : Matrix n n ℂ := 1 + c • (p - (1 + c)⁻¹ • (J * p * J))
     yᴴ * J * y = J ∧ dist y 1 ≤ c := by
   intro y
   let q : Matrix n n ℂ := J * p * J
-  have hp_herm : pᴴ = p := hp.isSelfAdjoint
-  have hJ_herm : Jᴴ = J := hJ.isHermitian
-  have hJ_cancel (v : Matrix n n ℂ) : J * (J * v) = v := by simp [← J.mul_assoc, hJ.mul_self]
   have h_isotropic_mul (z : Matrix n n ℂ) : p * (J * (p * z)) = 0 := by
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc p J p, h_isotropic, zero_mul]
   -- `y` preserves `J`: expand, using `p * p = p`, `J * J = 1` and `p * J * p = 0`.
@@ -419,7 +418,8 @@ theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n
   have h_isotropic : p * (J * p) = 0 := by
     simpa [h_ker, B, Matrix.mul_assoc, hJ_cancel] using h_kill_adjoint A hA 1
   let y : Matrix n n ℂ := 1 + c • (p - (1 + c)⁻¹ • q)
-  obtain ⟨hy, h_dist⟩ := isUnitary_and_dist_one_le_of_isotropic_projection hp h_isotropic hc
+  obtain ⟨hy, h_dist⟩ := isUnitary_and_dist_one_le_of_isotropic_projection hp hp_herm hJ_herm
+    hJ_cancel h_isotropic hc
   refine ⟨of hJ.isUnit y hy, h_dist, ?_, fun v w hv hw ↦ ?_⟩
   · -- On `x⁻¹ * A` the projection `p` is the identity and `q` vanishes.
     simp [y, q, X, Matrix.mul_assoc, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_add, h_fix,
