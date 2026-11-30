@@ -932,7 +932,7 @@ lemma vacuumSum_pair {k : ℕ} (hν : ν.HasWeight l ψ) (hψ : ψ w = 1) (hψ_s
         (1 - placeSign u / u.q ^ k) / (1 - (ν.baseChange.atUniformizer u)⁻¹ / u.q ^ k) := by
   obtain ⟨ι, r, h_rep, h_sum⟩ := exists_hasSum_vacuumCoeff_at_place hν hψ hψ_star hk
   have hψ_pair : ∀ u ∈ ({w, star w} : Set (FinPlace E)).conjClosure, ψ u = 1 := by
-    grind [star_star, star_inj]
+    simp [Set.conjClosure_pair_star, hψ, hψ_star]
   have h_unram : IsUnramifiedOn (ν * upsilonU1 ^ k) Unit {w, star w} :=
     (hν.mul_upsilonU1_pow k).isUnramifiedOn hψ_pair
   -- A point is integral at `w̄` if and only if it is integral at `w`.

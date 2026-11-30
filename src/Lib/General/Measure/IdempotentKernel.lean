@@ -212,12 +212,9 @@ lemma _root_.MeasureTheory.Integrable.tendsto_integral_norm_mul_left_sub
     {f : G → V} (hf : Integrable f μ) :
     Filter.Tendsto (fun u : G ↦ ∫ x : G, ‖f (u⁻¹ * x) - f x‖ ∂μ) (𝓝 1) (𝓝 0) := by
   have : SMulInvariantMeasure G G μ := Measure.IsMulLeftInvariant.smulInvariantMeasure
-  have : Fact ((1 : ENNReal) ≠ ⊤) := ⟨ENNReal.one_ne_top⟩
   let T (u : G) : Lp V 1 μ := DomMulAct.mk u⁻¹ • hf.toL1
   have h_cont : Continuous T :=
-    -- `continuous_smul` for the action on L¹, whose instance is not found by unification here
-    (Lp.instContinuousSMulDomMulAct (p := 1) (μ := μ) (M := G) (E := V)).continuous_smul.comp
-      (f := fun u : G ↦ (DomMulAct.mk u⁻¹, hf.toL1)) (by fun_prop)
+    (DomMulAct.continuous_mk.comp continuous_inv).smul continuous_const
   have h_norm (u : G) : ‖T u - T 1‖ = ∫ x : G, ‖f (u⁻¹ * x) - f (1⁻¹ * x)‖ ∂μ :=
     L1.norm_of_fun_eq_integral_norm ((hf.comp_mul_left u⁻¹).sub (hf.comp_mul_left 1⁻¹))
   simpa only [h_norm, inv_one, one_mul] using tendsto_iff_norm_sub_tendsto_zero.1 (h_cont.tendsto 1)
