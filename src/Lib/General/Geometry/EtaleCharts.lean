@@ -200,6 +200,8 @@ section Properties
 variable {k : Type} [CommRing k] {d : ℕ} {X Y : CommAlg k ⥤ Type 1} {V W : Subfunctor X}
   {A B : CommAlg k} (I : Ideal A)
 
+/-- A point `x` of `X` over `B` lies in the locus of the chart `a` if and only if
+`x = X.map φ a.point` for some `φ : a.coordRing ⟶ B`. -/
 lemma EtaleChart.mem_locus_iff (a : EtaleChart d X) {x : X.obj B} :
     x ∈ a.locus B ↔ ∃ φ : a.coordRing ⟶ B, X.map φ a.point = x :=
   ULift.exists
@@ -211,6 +213,7 @@ lemma EtaleChart.eq_comp_of_map_point_eq (a : EtaleChart d X) (φ : A ⟶ B) {ψ
     {χ : a.coordRing ⟶ B} (h_map : X.map χ a.point = X.map φ (X.map ψ a.point)) : χ = ψ ≫ φ :=
   a.injective B (by simp [h_map])
 
+/-- If some coordinate `v i` is a unit in `A`, the coordinate ideal spans the whole ring. -/
 lemma projSpace.span_eq_top_of_isUnit {v : Fin d → A} (i : Fin d) (hi : IsUnit (v i)) :
     span (Set.range v) = ⊤ :=
   eq_top_of_isUnit_mem _ (subset_span (mem_range_self i)) hi
@@ -301,6 +304,7 @@ lemma IsOpenSubfunctor.inf (hV : IsOpenSubfunctor V) (hW : IsOpenSubfunctor W) :
   -- A product of ideals is the unit ideal iff both factors are.
   exact ⟨I * J, fun B φ ↦ by simp [hI, hJ, Ideal.map_mul, ← one_eq_top]⟩
 
+/-- The preimage of an open subfunctor under a natural transformation is open. -/
 lemma IsOpenSubfunctor.preimage (hV : IsOpenSubfunctor V) (u : Y ⟶ X) :
     IsOpenSubfunctor (V.preimage u) := by
   intro A y
