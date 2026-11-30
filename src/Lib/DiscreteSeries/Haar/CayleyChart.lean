@@ -640,6 +640,27 @@ theorem ae_isUnit_circleScalar_mul_add_one (x : Matrix n n ℂ) :
   simpa [Algebra.smul_def, circleScalar, circleMap, add_comm, ← map_mul, Matrix.mul_add] using
     (circleScalar t : U J).val.isUnit.mul h_resolvent
 
+/-- Let `Φ` from `V` to `U(J)` be differentiable at each point of a measurable set `A`, and let `μ`
+be s-finite. For almost every real `t`, some measurable set `O` of full `μ`-measure in `A` consists
+of points `p ∈ A` at which `e^{it} Φ p + 1` is invertible. -/
+private lemma ae_exists_measurableSet_isUnit_circleScalar_mul_add_one [MeasurableSpace V]
+    [BorelSpace V] {μ : Measure V} [SFinite μ] {A : Set V} {Φ : V → U J}
+    (hA : MeasurableSet A) (hΦ_diff : ∀ p ∈ A, DifferentiableAtU Φ p) :
+    ∀ᵐ t : ℝ, ∃ O ∈ ae (μ.restrict A), MeasurableSet O ∧ ∀ p ∈ O, p ∈ A ∧
+      IsUnit (((circleScalar t : U J) : Matrix n n ℂ) * (Φ p : Matrix n n ℂ) + 1) := by
+  have hΦ_meas : AEMeasurable (fun p ↦ (Φ p : Matrix n n ℂ)) (μ.restrict A) :=
+    (continuousOn_of_forall_continuousAt fun p hp ↦ (hΦ_diff p hp).continuousAt).aemeasurable hA
+  -- Fubini for null sets, against the image of the measure on `A` in the space of matrices
+  have h_meas : MeasurableSet {z : Matrix n n ℂ × ℝ |
+      IsUnit (((circleScalar z.2 : U J) : Matrix n n ℂ) * z.1 + 1)} := by
+    simp only [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, circleScalar, U.val_of_coe]
+    exact (by fun_prop : Continuous _).isOpen_support.measurableSet
+  have h_swap : ∀ᵐ t, ∀ᵐ x ∂(μ.restrict A).map fun p ↦ (Φ p : Matrix n n ℂ),
+      IsUnit (((circleScalar t : U J) : Matrix n n ℂ) * x + 1) :=
+    (ae_ae_comm h_meas).1 (.of_forall ae_isUnit_circleScalar_mul_add_one)
+  filter_upwards [h_swap] with t ht
+  exact ((ae_restrict_mem hA).and (ae_of_ae_map hΦ_meas ht)).exists_measurable_mem
+
 /-- Change of variables for a parametrisation of part of U(J), J a hermitian involution. Let e be a
 measure preserving linear isomorphism from V to the real n×n matrices, A ⊆ V measurable and Φ :
 V → U(J) injective on A and differentiable at each p ∈ A. Let w p be the Jacobian of Φ at p ∈ A: the
@@ -659,21 +680,10 @@ theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V
   -- For almost every `t`, the points `circleScalar t * Φ p` lie in the Cayley chart for almost all
   -- `p ∈ A`. On a set `O` of such `p`, change variables by
   -- `Ψ p = cayleyChartInv (circleScalar t * Φ p)`.
-  have hΦ_meas : AEMeasurable (fun p ↦ (Φ p : Matrix n n ℂ)) (volume.restrict A) :=
-    (continuousOn_of_forall_continuousAt fun p hp ↦ (hΦ_diff p hp).continuousAt).aemeasurable hA
-  -- Fubini for null sets, against the image of the measure on `A` in the space of matrices
-  have h_meas : MeasurableSet {z : Matrix n n ℂ × ℝ |
-      IsUnit (((circleScalar z.2 : U J) : Matrix n n ℂ) * z.1 + 1)} := by
-    simp only [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, circleScalar, U.val_of_coe]
-    exact (by fun_prop : Continuous _).isOpen_support.measurableSet
-  have h_swap : ∀ᵐ t, ∀ᵐ x ∂(volume.restrict A).map fun p ↦ (Φ p : Matrix n n ℂ),
-      IsUnit (((circleScalar t : U J) : Matrix n n ℂ) * x + 1) :=
-    (ae_ae_comm h_meas).1 (.of_forall ae_isUnit_circleScalar_mul_add_one)
-  filter_upwards [h_swap] with t ht f
+  filter_upwards [ae_exists_measurableSet_isUnit_circleScalar_mul_add_one (μ := volume) hA
+    hΦ_diff] with t ht f
   set c : U J := circleScalar t
-  obtain ⟨O, hO_ae, hO_meas, hO⟩ : ∃ O ∈ ae (volume.restrict A), MeasurableSet O ∧
-      ∀ p ∈ O, p ∈ A ∧ IsUnit ((c : Matrix n n ℂ) * (Φ p : Matrix n n ℂ) + 1) :=
-    ((ae_restrict_mem hA).and (ae_of_ae_map hΦ_meas ht)).exists_measurable_mem
+  obtain ⟨O, hO_ae, hO_meas, hO⟩ := ht
   obtain ⟨hO_sub, hO_unit⟩ := forall₂_and.1 hO
   let Ψ (p : V) : Matrix n n ℝ := cayleyChartInv (c * Φ p)
   have h_chart (p : V) (hp : p ∈ O) :

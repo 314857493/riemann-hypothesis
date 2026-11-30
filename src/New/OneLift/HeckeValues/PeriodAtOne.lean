@@ -128,7 +128,7 @@ lemma residueDatum_singleton_mul {𝔪 𝔪' : Modulus E}
   have h_int : (∀ (w : 𝔪'.places) (p : n × n), x p w ∈ LocInt w.val) ↔
       (Unit → ∀ p : n × n, x p v ∈ LocInt v) ∧
         ∀ (w : 𝔪.places) (p : n × n), x p w ∈ LocInt w.val := by
-    simp only [Subtype.forall, h_places, mem_insert_iff, forall_const]
+    simp only [Subtype.forall, h_places, forall_const]
     grind
   let ψDetAt (w : FinPlace E) : ℂ :=
     ψ w ((vecToMatrix x : Matrix n n (𝔸f E)).map (residueOrZero ∘ evalAt w)).det
@@ -243,16 +243,16 @@ lemma sum_heckePolyCoeff_smul_modDatum_eq_modDatum
   set f := modDatum (stdSpace E n) (stdSpace E n) 𝔪 (𝔪.charOfTamePart ψ ·.det) P with hf
   have h_vac : ((stdSpace E n).hom (stdSpace E n)).projOn {v} f = f := by
     rw [hf, modDatum, projOn_integrated,
-      projOn_schrodingerOp_vacElem _ (show Disjoint 𝔪.places.conjClosure {v} by grind)]
+      projOn_schrodingerOp_vacElem _ (show Disjoint 𝔪.places.conjClosure {v} by aesop)]
   -- Hence the sum puts in, at `v`, the product of `1 - q ^ l` over `l < corank`. This is the
   -- indicator of the invertible matrices, that is `ψ v ∘ det`, as `ψ v` is trivial.
   rw [(sum_heckePolyCoeff_smul_pairWeil h_unr h_unr h_split h_vac (α.frobValue n v)⁻¹).1]
-  have hX : α.frobValue n v ≠ 0 := by simp [AutChar.frobValue, HeckeChar.atUniformizer, v.ne_bot]
   have h_local (x : Matrix n n (ResField v)) :
       ∏ l ∈ .range (card n - x.rank), (1 - v.q ^ l : ℂ) = ψ v x.det := by
     rw [hψ v hv, prod_range_corank_one_sub_q_pow]
-  simp only [hf, modDatum, integrated_schrodingerOp, qPochhammer, inv_mul_cancel₀ hX, mul_one,
-    h_local, liftFn_charOfTamePart_det_eq_residueDatum]
+  simp only [hf, modDatum, integrated_schrodingerOp, qPochhammer,
+    inv_mul_cancel₀ (α.frobValue_ne_zero n v), mul_one, h_local,
+    liftFn_charOfTamePart_det_eq_residueDatum]
   -- The functions put in by `schrodingerOp` at `v` and at `𝔪.places` join to one function at
   -- `𝔪'.places = {v} ∪ 𝔪.places`.
   rw [← residueDatum_singleton_mul hv h_places, h_places, ← Set.singleton_union]

@@ -130,12 +130,11 @@ private lemma exists_unitriangular_mul_map_mem_matrix (w : ι → ℤ) {A : Set 
   split_ifs with h
   · -- On and below the diagonal blocks `(n - 1) * r` vanishes, and `n * r` has the entries of `1`.
     have h_sub_one_mul_eq_zero : ((n - 1) * (r : Matrix ι ι E).map toAdele) i k = 0 := by
-      rw [Matrix.mul_apply]
+      simp only [Matrix.mul_apply, Matrix.map_apply]
       refine Finset.sum_eq_zero fun l _ ↦ ?_
       by_cases hl : w i < w l
-      · have hlk : l ≠ k := by lia
-        rw [Matrix.map_apply, Z_tri l k (h.trans hl.le), one_apply_ne hlk, map_zero, mul_zero]
-      · rw [hn i l hl, zero_mul]
+      · simp [Z_tri l k (h.trans hl.le), Matrix.one_apply_ne (show l ≠ k by lia)]
+      · simp [hn i l hl]
     simp [h_sub_one_mul_eq_zero, apply_ite, Matrix.one_apply]
   · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (hq _))
 
@@ -146,13 +145,8 @@ lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact
   -- Reduce first the image of `g` in `U(X)`, which is compact modulo rational points, and then the
   -- unipotent part, whose entries are moved into a compact set by a rational unitriangular matrix.
   -- Adding the rational `q a` moves an adele `a` into the compact set `A`.
-  obtain ⟨A, hA, adele_cover⟩ : ∃ A : Set (𝔸 E), IsCompact A ∧
-      ∀ a : 𝔸 E, ∃ γ ∈ ratAdeles E, γ + a ∈ A :=
-    IsCovolOneLattice.exists_compact_cover (ratAdeles E)
-  have rational_shift (a : 𝔸 E) : ∃ x : E, toAdele x + a ∈ A := by
-    obtain ⟨γ, γ_rat, γ_mem⟩ := adele_cover a
-    obtain ⟨x, rfl⟩ := AddMonoidHom.mem_range.mp γ_rat
-    exact ⟨x, γ_mem⟩
+  obtain ⟨A, hA, rational_shift⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratAdeles E) rfl
   choose q hq using rational_shift
   -- `U(X)` is definite: the rational point `δ a` moves `a` into the compact set `D`.
   obtain ⟨D, hD, definite_cover⟩ : ∃ D : Set (G E (1 : X → ℤˣ)), IsCompact D ∧
@@ -211,6 +205,34 @@ lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact
   rw [Set.mem_preimage, h_factor]
   exact Set.mul_mem_mul β_mem (Set.mem_image_of_mem Y.inclX (δ_mem (p g)))
 
+/-- Let `x` be supported in grades above `max 0 k` and `y` in grade `-k`. For every `ς`, the
+Eichler map of `x`, `y` and `ς` for the Gram matrix of `V` over the adeles, minus `1`, raises
+grades by at least `1`. -/
+private lemma hasDegreeGe_eichlerMap_sub_one (x y : ι → 𝔸 E) (k : ℤ)
+    (hx : ∀ p : ι, Y.gradeOf p ≤ 0 ⊔ k → x p = 0)
+    (hy : ∀ q : ι, Y.gradeOf q ≠ -k → y q = 0) (ς : 𝔸 E) :
+    HasDegreeGe Y.gradeOf Y.gradeOf 1 (eichlerMap (V.J.map toAdele) x y ς - 1) := by
+  -- `u - 1 = x (y* J) - (y + ς x) (x* J)`. Its entry `(i, l)` needs `x i ≠ 0` and
+  -- `y (σ l) ≠ 0`, or `(y + ς x) i ≠ 0` and `x (σ l) ≠ 0`; either forces `grade i > grade l`.
+  have h_sub : eichlerMap (V.J.map toAdele) x y ς - 1 =
+      vecMulVec x (star y ᵥ* V.J.map toAdele) -
+        vecMulVec (y + ς • x) (star x ᵥ* V.J.map toAdele) := by
+    rw [eichlerMap]
+    abel
+  rw [h_sub, HasDegreeGe]
+  intro i l h_grade
+  have dual_grade : Y.gradeOf (Y.stringReversal l) = -Y.gradeOf l := Y.gradeOf_stringReversal l
+  have first_term : x i * (star y ᵥ* V.J.map toAdele) l = 0 := by
+    by_cases hi : Y.gradeOf i ≤ 0 ⊔ k
+    · rw [hx i hi, zero_mul]
+    · rw [Y.vecMul_J_apply, Pi.star_apply, hy _ (by omega), star_zero, zero_mul, mul_zero]
+  have second_term : (y + ς • x) i * (star x ᵥ* V.J.map toAdele) l = 0 := by
+    by_cases hl : Y.gradeOf (Y.stringReversal l) ≤ 0 ⊔ k
+    · rw [Y.vecMul_J_apply, Pi.star_apply, hx _ hl, star_zero, zero_mul, mul_zero]
+    · rw [Pi.add_apply, Pi.smul_apply, hy i (by omega), hx i (by omega), smul_zero, add_zero,
+        zero_mul]
+  rw [Matrix.sub_apply, vecMulVec_apply, vecMulVec_apply, first_term, second_term, sub_zero]
+
 /-- Let `J` be the Gram matrix of `V` mapped to the adeles, and `h(v, w) = vᴴ J w` its form. Let
 `x` be supported in grades above `max 0 k` (hypothesis `hx`) and `y` in grade `-k` (hypothesis
 `hy`). Then the Eichler map of `x`, `y` and `h(y, y) / 2` is the matrix, in rational coordinates,
@@ -243,30 +265,14 @@ lemma exists_ratCoordMatrix_eq_eichlerMap (x y : ι → 𝔸 E) (k : ℤ)
   -- The form is hermitian, so `h(y, y)` is fixed by `star` and is the trace of its half.
   have half : toAdele 2⁻¹ * star y ⬝ᵥ J *ᵥ y + star (toAdele 2⁻¹ * star y ⬝ᵥ J *ᵥ y) =
       star y ⬝ᵥ J *ᵥ y := by
-    norm_num [star_mul', star_dotProduct_mulVec_comm herm y y, star_toAdele, ← add_mul, ← map_add]
+    norm_num [star_mul', IsHermitian.star_dotProduct_mulVec_comm herm y y, star_toAdele, ← add_mul,
+      ← map_add]
   obtain ⟨u, hu⟩ : ∃ u : G E ε,
       V.ratCoordMatrix u = eichlerMap J x y (toAdele 2⁻¹ * star y ⬝ᵥ J *ᵥ y) :=
     V.toRatCoords.surjective.exists.mp (New.exists_unitary_eq_eichlerMap herm h_iso h_orth half)
   refine ⟨u, ?_, hu⟩
-  -- `u - 1 = x (y* J) - (y + ς x) (x* J)`. Its entry `(i, l)` needs `x i ≠ 0` and `y (σ l) ≠ 0`, or
-  -- `(y + ς x) i ≠ 0` and `x (σ l) ≠ 0`; either forces `grade i > grade l`.
-  have h_sub (ς : 𝔸 E) : eichlerMap J x y ς - 1 =
-      vecMulVec x (star y ᵥ* J) - vecMulVec (y + ς • x) (star x ᵥ* J) := by
-    rw [eichlerMap]
-    abel
-  rw [Y.mem_unipotent, hu, h_sub, HasDegreeGe]
-  intro i l h_grade
-  have dual_grade : Y.gradeOf (Y.stringReversal l) = -Y.gradeOf l := Y.gradeOf_stringReversal l
-  have first_term : x i * (star y ᵥ* J) l = 0 := by
-    by_cases hi : Y.gradeOf i ≤ 0 ⊔ k
-    · rw [hx i hi, zero_mul]
-    · rw [h_vecMul, Pi.star_apply, hy _ (by omega), star_zero, zero_mul, mul_zero]
-  have second_term (ς : 𝔸 E) : (y + ς • x) i * (star x ᵥ* J) l = 0 := by
-    by_cases hl : Y.gradeOf (Y.stringReversal l) ≤ 0 ⊔ k
-    · rw [h_vecMul, Pi.star_apply, hx _ hl, star_zero, zero_mul, mul_zero]
-    · rw [Pi.add_apply, Pi.smul_apply, hy i (by omega), hx i (by omega), smul_zero, add_zero,
-        zero_mul]
-  rw [Matrix.sub_apply, vecMulVec_apply, vecMulVec_apply, first_term, second_term, sub_zero]
+  rw [Y.mem_unipotent, hu]
+  exact Y.hasDegreeGe_eichlerMap_sub_one x y k hx hy _
 
 /-- The measure on the Bessel (Fourier–Jacobi) subgroup B of Y that computes integrals over the
 quotient of B by its rational points: Haar measure times a chosen cutoff. -/
@@ -298,18 +304,13 @@ private lemma besselRow_mul_of_mem_unipotent {q : Type*} (v : q ↪ {l : ι // Y
     {n m : G E ε} (hn : n ∈ Y.unipotent) (hm : m ∈ Y.unipotent) :
     Y.besselRow v (n * m) = Y.besselRow v n + Y.besselRow v m := by
   funext p
-  have cross : HasDegreeGe Y.gradeOf Y.gradeOf (1 + 1)
-      ((V.ratCoordMatrix n - 1) * (V.ratCoordMatrix m - 1)) :=
-    (Y.mem_unipotent.mp hn).mul (Y.mem_unipotent.mp hm) le_rfl
-  have h_expand : V.ratCoordMatrix (n * m) - 1 = (V.ratCoordMatrix n - 1) +
-      (V.ratCoordMatrix m - 1) + (V.ratCoordMatrix n - 1) * (V.ratCoordMatrix m - 1) := by
-    rw [map_mul]
-    noncomm_ring
-  have h_grade : Y.gradeOf (v p.fst) < Y.gradeOf (Y.indexEquiv (.inl p.snd)) + (1 + 1) := by
-    simp [(v p.fst).property]
-  have h_cross_entry : ((V.ratCoordMatrix n - 1) * (V.ratCoordMatrix m - 1))
-      (v p.fst) (Y.indexEquiv (.inl p.snd)) = 0 := cross _ _ h_grade
-  simp only [besselRow, h_expand, Matrix.add_apply, h_cross_entry, add_zero, mul_add, Pi.add_apply]
+  have h := Y.degreePart_ratCoordMatrix_mul (by decide : (0 : ℤ) < 1)
+    (Y.mem_unipotent.mp hn) (Y.mem_unipotent.mp hm)
+  have h_ne : (v p.1 : ι) ≠ Y.indexEquiv (.inl p.2) :=
+    ne_of_apply_ne Y.gradeOf (by simp [(v p.1).property])
+  simpa [besselRow, degreePart_apply, (v p.1).property, Matrix.one_apply_ne h_ne, mul_add]
+    using congrArg (fun A : Matrix ι ι (𝔸 E) ↦
+      (Y.genericConst : 𝔸 E) * A (v p.1) (Y.indexEquiv (.inl p.2))) h
 
 /-- The Eichler map of `x`, the indicator of the grade-1 indices, and of `y`, which on each basis
 vector `x'` of `X` is `Y.genericConst⁻¹` times the sum of the conjugates `b̄ (j, x')` and vanishes
@@ -584,8 +585,10 @@ lemma formAdjoint_mul_self_mulVec_apply_eq_of_survives {w : Matrix ι' ι (𝔸 
     simp [u_mat, formAdjoint, ← dotProduct_mulVec, dotProduct_comm _ (_ ᵥ* _), ← Matrix.mul_assoc,
       mul_eq_one_symm V.map_J_inv_mul_map_J, (isHermitian_J _).eq, ← trace_conjTranspose,
       conjTranspose_nonsing_inv, trace_mul_comm _ (map _ _), Matrix.mulVec_add, Matrix.mulVec_smul,
-      Matrix.mul_add, eichlerMap, mul_sub, mul_vecMulVec,
-        star_dotProduct_mulVec_comm, neg_div, ← h_half]
+      Matrix.mul_add, eichlerMap, mul_sub, mul_vecMulVec, neg_div, ← h_half,
+      (V.isHermitian_J.map toAdele fun a ↦ (star_toAdele a).symm).star_dotProduct_mulVec_comm,
+      (isHermitian_conjTranspose_mul_mul y (V'.isHermitian_J.map toAdele fun a ↦
+        (star_toAdele a).symm)).star_dotProduct_mulVec_comm]
     -- The trace terms and the terms in `star x ⬝ᵥ J *ᵥ x` cancel; the pairings of `x` with `v`
     -- add up.
     ring
@@ -674,21 +677,17 @@ lemma agreesWithStringMap_mul_iff {w : Matrix ι' ι (𝔸 E)} {γ : G E ε} (h�
   have of_mem {δ : G E ε'} (hδ : δ ∈ Y'.besselGroup) :
       Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w * V.ratCoordMatrix γ)) := by
     intro b a ha hba
-    have hδ0 := Y'.hasDegreeGe_zero_of_mem_besselGroup hδ
-    have hγ0 := Y.hasDegreeGe_zero_of_mem_besselGroup hγ
-    have h_sub := Y.hasDegreeGe_zero_mul_stringMap_mul_sub hγ hδ b a (by omega)
-    rw [Matrix.sub_apply, sub_eq_zero] at h_sub
-    rw [← h_sub, ← sub_eq_zero, ← Matrix.sub_apply, ← Matrix.mul_sub, ← Matrix.sub_mul,
-      Matrix.mul_apply]
-    -- A nonzero term `δ b c * (w - T) c d * γ d a` needs `b ≥ c ≥ d ≥ a` in weight.
-    refine Finset.sum_eq_zero fun c _ ↦ ?_
-    by_cases hc : Y'.gradeOf b < Y'.gradeOf c
-    · rw [hδ0 b c (by omega), zero_mul]
-    rw [Matrix.mul_apply, Finset.mul_sum]
-    refine Finset.sum_eq_zero fun d _ ↦ ?_
-    by_cases hd : Y.gradeOf d < Y.gradeOf a
-    · rw [hγ0 d a (by omega), mul_zero, mul_zero]
-    · rw [Matrix.sub_apply, hw c d (by omega) (by omega), sub_self, zero_mul, mul_zero]
+    -- With target weights truncated below at zero, agreement says that
+    -- `w - T` has nonnegative degree.
+    let d (b : ι') := max 0 (Y'.gradeOf b)
+    have hw0 : HasDegreeGe d Y.gradeOf 0 (w - Y.stringMap Y') := by
+      simpa [HasDegreeGe, d, max_lt_iff, and_imp, sub_eq_zero, AgreesWithStringMap] using hw
+    have hδ0 : HasDegreeGe d d 0 (V'.ratCoordMatrix δ) :=
+      fun b c h ↦ Y'.hasDegreeGe_zero_of_mem_besselGroup hδ b c (by dsimp [d] at h; omega)
+    have hprod := hδ0.mul (hw0.mul (Y.hasDegreeGe_zero_of_mem_besselGroup hγ) (le_refl 0))
+      (le_refl 0) b a (by dsimp [d]; omega)
+    have hT := sub_eq_zero.mp (Y.hasDegreeGe_zero_mul_stringMap_mul_sub hγ hδ b a (by omega))
+    simpa [Matrix.mul_sub, Matrix.sub_mul, Matrix.sub_apply, sub_eq_zero, hT] using hprod
   have agrees : Y.AgreesWithStringMap Y' (w * V.ratCoordMatrix γ) := by
     simpa using of_mem (one_mem _)
   refine ⟨fun hδ ↦ Y'.mem_besselGroup_iff_sub_one.mpr fun b ↦ ?_, of_mem⟩

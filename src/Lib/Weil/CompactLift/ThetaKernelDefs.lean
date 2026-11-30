@@ -4,6 +4,8 @@ public import Lib.Weil.DualPair.WeilAction
 public import Lib.Adelic.Reduction.DefiniteClassSums -- shake: keep (needed public by an exposed definition)
 import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
+import Mathlib.Topology.Algebra.MvPolynomial
+import TauCeti.RingTheory.MvPolynomial.DirectionalOrder
 
 /-!
 # The jet matrix of a definite pair is a kernel for algebraic forms
@@ -46,36 +48,26 @@ namespace New
 
 open NumberField Matrix MvPolynomial Space Fock Finset GeneralLinearGroup G Fintype Subgroup
 
-/-- Scaling the variables of a complex polynomial by `t` scales the coefficient of a monomial
-by `t` to the power of its degree. -/
-lemma coeff_aeval_smul_X {σ : Type*} (Q : MvPolynomial σ ℂ) (t : ℂ) (m : σ →₀ ℕ) :
-    (Q.aeval fun x : σ ↦ t • X x : MvPolynomial σ ℂ).coeff m = t ^ m.degree * Q.coeff m := by
-  induction Q using MvPolynomial.induction_on' with
-  | monomial u r =>
-    have h_mon : (monomial u r).aeval (fun x ↦ t • X x) = t ^ u.degree • monomial u r := by
-      rw [aeval_monomial, monomial_eq]
-      simp [Finsupp.prod, smul_pow, prod_smul, prod_pow_eq_pow_sum, Finsupp.degree_apply,
-        -prod_X_pow_eq_monomial]
-    classical
-    rw [h_mon]
-    by_cases h : u = m <;> simp [h]
-  | add p q hp hq => simp [hp, hq, mul_add]
-
 /-- A complex polynomial is homogeneous of degree `d` exactly when multiplying the variables by
 any `t ≠ 0` multiplies it by `t ^ d`. -/
 lemma isHomogeneous_iff_aeval_smul_X {σ : Type*} {Q : MvPolynomial σ ℂ} {d : ℕ} :
     Q.IsHomogeneous d ↔ ∀ t : ℂ, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
-  refine ⟨fun hQ t _ ↦ ?_, fun hQ m hm ↦ ?_⟩
-  · ext m
-    rw [coeff_aeval_smul_X, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
-    by_cases h : m.degree = d
-    · rw [h]
-    · simp [hQ.coeff_eq_zero h]
-  · -- Compare the coefficients at `m` for `t = 2`.
-    have h_pow : (2 : ℂ) ^ m.degree = 2 ^ d := mul_right_cancel₀ hm <| by
-      rw [← coeff_aeval_smul_X, hQ 2 two_ne_zero, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
-    rw [Finsupp.degree_eq_weight_one] at h_pow
-    exact Nat.pow_right_injective le_rfl (mod_cast h_pow)
+  refine ⟨fun hQ t _ ↦ ?_, fun hQ ↦ ?_⟩
+  · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := ℂ))
+  · apply isHomogeneous_iff_forall_eval_smul.mpr
+    intro t x
+    -- The scaling identity extends from nonzero scalars to all scalars by continuity.
+    have h_eval : Set.EqOn (fun a : ℂ ↦ eval (a • x) Q)
+        (fun a ↦ a ^ d • eval x Q) ({0}ᶜ : Set ℂ) := by
+      intro a ha
+      have h := congrArg (eval x) (hQ a (by simpa using ha))
+      rw [aeval_def, MvPolynomial.algebraMap_eq, ← eval_assoc] at h
+      simpa [Function.comp_def, Pi.smul_def] using h
+    have h_left : Continuous (fun a : ℂ ↦ eval (a • x) Q) :=
+      Q.continuous_eval.comp (continuous_id.smul continuous_const)
+    have h_right : Continuous (fun a : ℂ ↦ a ^ d • eval x Q) :=
+      (continuous_id.pow d).smul continuous_const
+    exact congrFun (Continuous.ext_on (dense_compl_singleton 0) h_left h_right h_eval) t
 
 /-- The weight `(κ, e)` of rank `n` goes up to rank `n'` along the exponent `eb`. Here `κ τ h` is
 the number of columns of height `h` at the place `τ`. There are three conditions: no column has
@@ -227,13 +219,15 @@ lemma coe_map_conj_inv_eq_transpose (u : USign (1 : n → ℤˣ)) :
   ext i j
   simp [h_inv]
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- For a covector A, a vector ξ and a power series F, A paired with the Schur jet matrix of F
 applied to ξ is the jet of F along the polynomial Aᵀ S_κ(z) ξ. -/
 lemma dotProduct_schurJet_mulVec (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ)
     (F : MvPowerSeries (InfinitePlace E × n' × n) ℂ) :
-    A ⬝ᵥ schurJet κ F *ᵥ ξ = jet ℂ (schurCoeffPoly A ξ) F := by
+    A ⬝ᵥ schurJet κ F *ᵥ ξ = jetPairing (schurCoeffPoly A ξ) F := by
   simp [schurCoeffPoly, schurJet, dotProduct, mulVec, C_mul', mul_comm]
 
+omit [DecidableEq n'] in
 /-- Assume `IsLiftWeight n n' κ eb e`, i.e. the weight `(κ, e)` of rank `n` goes up to rank `n'`
 along `eb`. Then applying a ring homomorphism `φ` to an entry of the Schur jet matrix of a power
 series `F` gives the same entry of the Schur jet matrix of the power series obtained by applying `φ`
@@ -242,8 +236,9 @@ lemma map_schurJet (hκ : IsLiftWeight n n' κ eb e) {R S : Type} [CommRing R] [
     (i' : WeylIndex n' κ) (i : WeylIndex n κ) (φ : R →+* S)
     (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
     φ (schurJet κ F i' i) = schurJet κ (F.map φ) i' i := by
-  simp [schurJet, map_jet, map_schur hκ.1]
+  simp [schurJet, map_jetPairing, map_schur hκ.1]
 
+omit [DecidableEq n'] in
 /-- Under `IsLiftWeight n n' κ eb e`, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ, for
 the matrices z_τ with entries z(τ, b, c). -/
 lemma eval_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) (z : InfinitePlace E × n' × n → ℂ)

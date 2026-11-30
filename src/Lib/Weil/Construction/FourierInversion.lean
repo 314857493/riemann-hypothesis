@@ -80,6 +80,8 @@ lemma out (K H : AddSubgroup A) :
   lift x to K using hx
   simp only [← mk_eq_mk_iff_sub_mem, QuotientAddGroup.out_eq', existsUnique_eq']
 
+/-- Two indices `i`, `j` of a representative system `y` are equal if
+`y i - y j ∈ H`. -/
 lemma eq_of_sub_mem (hy : IsRepresentativeSystem y K H) {i j : ι} (h_mem : y i - y j ∈ H) : i = j :=
   (hy.existsUnique _ (hy.mem i)).unique (by simp) h_mem
 
@@ -142,6 +144,7 @@ lemma relIndex_map_nsmul_toAddSubgroup {M : Type} [AddCommGroup M] (N : ℕ) (L 
 variable {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n]
   {F : (InfinitePlace E × n → ℂ) → ℂ} {δ : E} {N : ℕ}
 
+/-- Shifting by `-y` after shifting by `y` in `ratShift` recovers `F`. -/
 lemma ratShift_neg_ratShift (y : n → E) : ratShift (-y) (ratShift y F) = F := by
   simp [ratShift_ratShift, ratRiemannForm, realImage_neg, ratShift_zero]
 
@@ -177,6 +180,7 @@ lemma IsThetaFunction.sum_signedShift [DecidableEq n]
     simpa only [map_sum, h_term] using hγ.sum_add_left h_periodic (neg_mem ha)
 
 omit [WeilData E] in
+/-- An element `δ` is nonzero if `δ * star δ = N` for a nonzero `N`. -/
 lemma ne_zero_of_mul_star_eq (hN_ne : N ≠ 0) (hN : δ * star δ = N) : δ ≠ 0 :=
   fun h_zero ↦ hN_ne (by simpa [h_zero] using hN.symm)
 
@@ -193,7 +197,7 @@ lemma star_smul_idealLattice_le (hδ : (δ : 𝔸f E) ∈ Ô E) :
 /-- For a nonzero integral `δ` the lattice `𝔞₀ⁿ` lies in `δ⁻¹ 𝔞₀ⁿ`. -/
 lemma idealLattice_le_inv_smul (hδ : (δ : 𝔸f E) ∈ Ô E) (hδ_ne : δ ≠ 0) :
     idealLattice E n ≤ δ⁻¹ • idealLattice E n :=
-  fun _ hγ ↦ (mem_inv_smul_idealLattice hδ_ne).2 (smul_mem_idealLattice hδ hγ)
+  fun _ hγ ↦ (AddSubgroup.mem_inv_pointwise_smul_iff₀ hδ_ne _ _).2 (smul_mem_idealLattice hδ hγ)
 
 /-- For `δ δ̄ = N` and `δ ≠ 0`, the index of `δ̄ 𝔞₀ⁿ` in `δ⁻¹ 𝔞₀ⁿ` is that of `N 𝔞₀ⁿ` in `𝔞₀ⁿ`,
 where `𝔞₀ⁿ = idealLattice E n`: multiplication by `δ` carries one pair to the other. -/
@@ -367,7 +371,7 @@ lemma Space.exists_smul_entireTheta_vacElem_eq {ε : n → ℤˣ} (V : Space E n
       c • entireTheta V.vacElem = ∑ j : Γ, signedShift (-γ j) (ratShift (y i) F) := by
     have h_phase : ∀ x ∈ star δ • idealLattice E n, ratPhase x (y i) = 1 :=
       fun x hx ↦ (mem_star_smul_idealLattice_iff hδ_ne).1 hx _ (hy.mem i)
-    exact V.exists_smul_entireTheta_of_isThetaFunction ((hF.ratShift h_phase).sum_signedShift hγ)
+    exact V.isThetaFunction_iff_exists_smul_entireTheta.1 ((hF.ratShift h_phase).sum_signedShift hγ)
   choose c hc using h_multiple
   refine ⟨c, hc, ?_⟩
   calc _ = ∑ i : Y, ratShift (-y i) (∑ j : Γ, signedShift (-γ j) (ratShift (y i) F)) := by
@@ -451,34 +455,30 @@ theorem Space.exists_fourier_coefficients {ε : n → ℤˣ} (V : Space E n ε) 
   obtain ⟨Γ, _, γ, hγ⟩ := exists_isRepresentativeSystem_star_smul (n := n) hδ hN_ne hN
   obtain ⟨c, h_average, h_inversion⟩ := V.fourier_inversion hy hγ hδ hN_ne hN hφ
   exact ⟨Y, Γ, inferInstance, inferInstance, y, γ, c,
-    fun i ↦ (mem_inv_smul_idealLattice (ne_zero_of_mul_star_eq hN_ne hN)).1 (hy.mem i),
+    fun i ↦ (AddSubgroup.mem_inv_pointwise_smul_iff₀ (ne_zero_of_mul_star_eq hN_ne hN) _ _).1
+      (hy.mem i),
     hγ.mem, (card_representatives_idealLattice hy hγ hδ hN_ne hN).2, h_average, h_inversion⟩
 
-/-- Let `E` be a CM field with Weil data, `V : Space E n ε` a hermitian space, `φ` a vector of
-`𝒮 V`, and `a j`, `b`, `x` finite adelic vectors. Write `ρ(b) φ = V.ϱ (finVec b) φ` for the
-translate of `φ` by `finVec b`, the adelic vector with finite part `α b` and infinite part zero,
-where `α` is the finite idele of the Weil data. The value at `finVec x` of the sum over `j` of the
-operators `V.finHeisenbergOp (a j)` (scalar-twisted translates) applied to `ρ(b) φ` equals a sum
-over `j` of values of `φ` at some vectors `finVec (z j)`, each multiplied by the value at some `w j`
-of the finite-adelic character `selfDualAddChar`. -/
-lemma Space.exists_sum_finHeisenbergOp_apply_eq {ε : n → ℤˣ} (V : Space E n ε) {J : Type}
-    [Fintype J] (a : J → n → 𝔸f E) (b x : n → 𝔸f E) (φ : 𝒮 V) :
-    ∃ (w : J → 𝔸f E) (z : J → n → 𝔸f E),
-      (∑ j : J, V.finHeisenbergOp (a j) (V.ϱ (finVec b) φ)) (finVec x) =
-        ∑ j : J, selfDualAddChar E (w j) * φ (finVec (z j)) := by
-  -- Composing the translations gives one by `a j + b`, so `φ` is evaluated at `x + (a j + b)`, and
-  -- the phases add up.
-  let w (j : J) : 𝔸f E := traceOneAdele * half * star (a j) ⬝ᵥ a j +
-    (half * star b ⬝ᵥ a j + half * star (a j + b) ⬝ᵥ x)
-  have h_term (j : J) : V.finHeisenbergOp (a j) (V.ϱ (finVec b) φ) (finVec x) =
-      selfDualAddChar E (w j) * φ (finVec (x + (a j + b))) := by
-    rw [← theta_rho]
-    simp only [w, finHeisenbergOp, semichar, _root_.smul_apply, map_smul,
-      rho_finVec_rho_finVec,
-      smul_eq_mul, ← mul_assoc, ← AddChar.map_add_eq_mul, theta_rho]
-  refine ⟨w, fun j ↦ x + (a j + b), ?_⟩
-  rw [← theta_rho]
-  simp only [map_sum, theta_rho, h_term]
+/-- Evaluating the signed translation by `a` of the ordinary translate by `b` at
+the finite vector `x` gives the value at `x + (a + b)` with its full phase. -/
+lemma Space.finHeisenbergOp_rho_finVec_apply {ε : n → ℤˣ} (V : Space E n ε)
+    (a b x : n → 𝔸f E) (φ : 𝒮 V) :
+    V.finHeisenbergOp a (V.ϱ (finVec b) φ) (finVec x) =
+      selfDualAddChar E ((traceOneAdele * half * star a ⬝ᵥ a + half * star b ⬝ᵥ a) +
+        half * star (a + b) ⬝ᵥ x) * φ (finVec (x + (a + b))) := by
+  rw [← theta_rho, finHeisenbergOp_rho_finVec, map_smul, rho_finVec_rho_finVec]
+  simp only [map_smul, smul_eq_mul, ← mul_assoc, ← AddChar.map_add_eq_mul, theta_rho]
+
+/-- Under any multiplicative map to a normed field, the finite-order phase
+has norm one. The norm therefore reads the value at the same translated point. -/
+lemma Space.norm_map_finHeisenbergOp_rho_finVec_apply {ε : n → ℤˣ} (V : Space E n ε)
+    {R F : Type*} [NormedField R] [FunLike F ℂ R] [MonoidHomClass F ℂ R] (ι : F)
+    (a b x : n → 𝔸f E) (φ : 𝒮 V) :
+    ‖ι (V.finHeisenbergOp a (V.ϱ (finVec b) φ) (finVec x))‖ =
+      ‖ι (φ (finVec (x + (a + b))))‖ := by
+  have h_root (z : 𝔸f E) : ‖ι (selfDualAddChar E z)‖ = 1 :=
+    ((ι : ℂ →* R).isOfFinOrder (isOfFinOrder_ψf _)).norm_eq_one
+  rw [V.finHeisenbergOp_rho_finVec_apply, map_mul, norm_mul, h_root, one_mul]
 
 /-- Let the values of a vector `φ` of `𝒮 V` at the points `finVec x` with infinite part zero be
 integral at `p`, that is, of norm at most `1` under the embedding `ιₚ : ℂ → ℂ_[p]` given by the
@@ -490,13 +490,9 @@ lemma Space.norm_mul_vacElem_le_one_of_eq_sum {ε : n → ℤˣ} (V : Space E n 
     {c : ℂ} {J : Type} [Fintype J] {a : J → n → 𝔸f E} {b : n → 𝔸f E}
     (hc : c • V.vacElem = ∑ j : J, V.finHeisenbergOp (a j) (V.ϱ (finVec b) φ)) (x : n → 𝔸f E) :
     ‖ιₚ (c * V.vacElem (finVec x))‖ ≤ 1 := by
-  -- The value is a sum of values of `φ` times roots of unity.
-  obtain ⟨w, z, h_sum⟩ := V.exists_sum_finHeisenbergOp_apply_eq a b x φ
-  have h_root (j : J) : ‖ιₚ (selfDualAddChar E (w j))‖ = 1 :=
-    ((ιₚ : ℂ →* ℂ_[p]).isOfFinOrder (isOfFinOrder_ψf _)).norm_eq_one
-  rw [← V.smul_apply, hc, h_sum, map_sum]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun j _ ↦ ?_
-  rw [map_mul, norm_mul, h_root j, one_mul]
-  exact hφ (z j)
+  rw [← V.smul_apply, hc, ← theta_rho]
+  simp only [map_sum, theta_rho]
+  exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun j _ ↦
+    (V.norm_map_finHeisenbergOp_rho_finVec_apply ιₚ (a j) b x φ).le.trans (hφ _)
 
 end New

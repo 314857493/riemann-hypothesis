@@ -158,6 +158,7 @@ lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [Fin
   choose i hi using fun ω : D.levelTorsion ↦ (c ω).exists_landsIn α
   let p (ω : D.levelTorsion) (j : D.dualTorsion) : v.valuationSubring :=
     (c ω).transition (i ω) j (.of _) α
+  have hp_one (ω : D.levelTorsion) : p ω (i ω) = 1 := (c ω).transition_self _ _ _ (hi ω)
   -- the complex point of the arc lands in the chart `i ω`, so its coordinate `i ω` is a unit
   have h_ne (ω : D.levelTorsion) : x.thetaCoord (i ω) (x.torsionLift ω) ≠ 0 :=
     ((hx ω (i ω)).left.mp ((hi ω).comp _)).ne_zero
@@ -172,11 +173,8 @@ lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [Fin
       (c ω).IsHomogeneousCoords (specMap (residue v.valuationSubring) ≫ α)
         fun j ↦ residue v.valuationSubring (p ω j) := by
     -- at the closed point the transition functions are the residues of `p ω`
-    have h_value (j : D.dualTorsion) : residue v.valuationSubring (p ω j) =
-        (c ω).transition (i ω) j (.of _) (specMap (residue v.valuationSubring) ≫ α) :=
-      ((hc ω).isRegularOn_transition (i ω) j (CommRingCat.ofHom (residue _)) α (hi ω)).symm
-    rw [funext h_value]
-    exact (hc ω).isHomogeneousCoords_transition ((hi ω).comp _)
+    exact ((hc ω).isHomogeneousCoords_transition (hi ω)).map (hc ω)
+      (show IsUnit (p ω (i ω)) by simp [hp_one]) (CommRingCat.ofHom (residue v.valuationSubring))
   -- Any theta vector is made integral by dividing by a coordinate `m z` of largest valuation.
   have h_max (z : V) : ∃ m : D.dualTorsion, ∀ t : D.dualTorsion,
     v (x.thetaCoord t z) ≤ v (x.thetaCoord m z) :=
@@ -191,7 +189,7 @@ lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [Fin
     ⟨x.thetaCoord (m z) z, fun j ↦ rfl, m z, by simp [q, hm_ne]⟩
   have hp_integral (ω : D.levelTorsion) :
       IsIntegralCoords (fun t : D.dualTorsion ↦ x.thetaCoord t (x.torsionLift ω)) (p ω) :=
-    ⟨x.thetaCoord (i ω) (x.torsionLift ω), hp ω, i ω, by simp [hp, h_ne]⟩
+    ⟨x.thetaCoord (i ω) (x.torsionLift ω), hp ω, i ω, by simp [hp_one]⟩
   exact ⟨⟨_, x.isCutOutAt_reduction residue_surjective h_good hq hp_integral h_red⟩,
     hasPeakCharts_of_hasGoodReduction x h_good hvT i p h_ne hp h_red⟩
 variable {E : Type} [Field E] [CMBase E] {D : PEL E} {R : Subalgebra (𝓞 E) E}
@@ -380,7 +378,7 @@ lemma holomorphicAt_complexPoint {F : AnalyticFamily D} ⦃b : BallBase D.Index�
       (hu ..).comp₂ analyticAt_id (F.analyticAt _ hb (toRealVectors (ratLift F.frame ω.val)))
   refine .of_isHomogeneousCoords C.isProjEmbedding_pi_coordBundle h_analytic
     (hu_ne.mono fun b' h_unit ↦ ?_) fun _ ↦ Over.w _
-  exact .pi (w := (·)) fun ω ↦ (C.isHomogeneousCoords_complexPoint (F, b') ω).smul h_unit
+  exact .pi fun ω ↦ (C.isHomogeneousCoords_complexPoint (F, b') ω).smul h_unit
 
 /-- Let `m a` be a model of the fibre of `X` at the parameter `a` on the theta torus at `a`, whose
 theta functions `(m a).θ` are those of the torus (`hθ`). Then for a point `b` of the domain of an
@@ -458,12 +456,12 @@ lemma exists_finite_isDenseFamily (hR_good : IsGoodOver D R) :
     D.level_ne_zero
   choose b hb h_generic using fun i : ι ↦ exists_generic_member C.scheme.hom (f i).domain.isOpen
     (f i).isConnected C.holomorphicAt_complexPoint
-  refine ⟨ι, hι, fun i ↦ (f i, b i), fun i ↦ ⟨hb i, h_generic i⟩, fun p ↦ ?_⟩
-  refine C.isSeparatingFamily.right.induction_on p isClosed_closure fun x ↦ ?_
+  refine ⟨ι, hι, fun i ↦ (f i, b i), fun i ↦ ⟨hb i, h_generic i⟩,
+    C.isSeparatingFamily.right.of_specializes fun x ↦ ?_⟩
   obtain ⟨i, a, ha, z, h_iso⟩ := h_rep (x.fst.ballPoint 0 (x.snd, 0))
   have h_pt : C.point x = C.point (f i, a.1) :=
     C.point_eq_of_isLevelIso M hR_good (z := z) ⟨h_iso.mem_level, h_iso.reflection_eq, nofun⟩
-  simpa [h_pt] using closure_mono (by simp) (h_generic i _ ha.1).mem_closure
+  exact ⟨i, h_pt.symm ▸ h_generic i _ ha.1⟩
 
 /-- Let `X` have the theta tori as fibres and `a` be a generic parameter. Let `α` be an arc whose
 generic point is the complex point at `a` and whose closed point lies over a prime good for `D`.

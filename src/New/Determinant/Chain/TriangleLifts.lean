@@ -106,6 +106,13 @@ lemma Exchange.modTransposedLift_eq_sum (α : ∀ (M : Type) [Fintype M], AutCha
   rw [modTransposedLift, modDatum_eq_sum]
   simp
 
+/-- When `conj (K a) = c * K' a`, conjugating the integral of `K * f` gives `c` times
+the integral of `K'` against the conjugate of `f`. -/
+lemma Exchange.conj_integral_mul {α : Type*} [MeasurableSpace α] {c : ℂ} {K K' : α → ℂ}
+    (hK : ∀ a, conj (K a) = c * K' a) (μ : Measure α) (f : α → ℂ) :
+    conj (∫ a, K a * f a ∂μ) = c * ∫ a, K' a * conj (f a) ∂μ := by
+  simp [← integral_conj, hK, mul_assoc, integral_const_mul]
+
 /-- The theta lift of a function `y`, with finite datum `Ψ` modulo `𝔪` and polynomial `Φ` at
 infinity, is the integral of `y` against the theta kernel `modKernel`. -/
 lemma Exchange.lift_modDatum_apply (α β : AutChar E) {𝔪 : Modulus E}
@@ -198,9 +205,8 @@ theorem Exchange.IsEdgeFamily.exists_inner_modLift_eq_inner_modTransposedLift
     have h_kernel : (modLift S T (a j) Φ Ψ (typeKernel l s) (k' false) y).val g =
         ∫ g' : G E s, modKernel S T (a j N) (a j N') 𝔪 Ψ Φ g' g * y.val g' ∂S.quotMeasure :=
       congrFun ((h_edge.isArrow_lift S T Ψ j).coe_formLift y) g
-    rw [h_kernel]
-    simp [L, b, Ψ₀, y', lift_modDatum_apply, integral_neg_quotMeasure, formNegEquiv_apply_neg,
-      ← integral_conj, h_neg, mul_assoc, integral_const_mul]
+    rw [h_kernel, conj_integral_mul (fun g' ↦ h_neg (a j N) (a j N') 𝔪 Ψ Φ g' g)]
+    simp [L, b, Ψ₀, y', lift_modDatum_apply, integral_neg_quotMeasure, formNegEquiv_apply_neg]
   have h_trade : T.petersson x.val (star L) =
       κ * ⟪modTransposedLift S.neg T b Φ' Ψ₀ (k' false) (typeKernel l (-s)) x, y'⟫ :=
     hκ j S.neg T 𝔪 Ψ₀ y' x
@@ -232,6 +238,19 @@ abbrev TriangleForm : Type :=
 abbrev triangleRep : Representation ℂ (Gf D.E (D.GridIndex z 0 n)) (D.TriangleForm z i n) :=
   formRep (D.gridSpace i z 0 n) (typeKernel (D.gridParam z i 0 n) (D.gridSigns z i 0 n))
 
+/-- Finite data for an edge from a node in column `n` to a node in column `n'`. -/
+abbrev EdgeDatum (n' : ℕ) : Type :=
+  Matrix (D.GridIndex z 0 n') (D.GridIndex z 0 n) (triangleModulus z ϑ).ResidueRing → ℂ
+
+/-- The theta lift from the node `(i, n)` to the node `(i, n + 1)` with an arbitrary finite datum
+`Ψ`; `triangleLift` is the case of the point datum `pointDatum`. -/
+abbrev triangleDatumLift (Ψ : D.EdgeDatum z ϑ n (n + 1)) :
+    D.TriangleForm z i n →ₗ[ℂ] D.TriangleForm z i (n + 1) :=
+  modLift (D.gridSpace i z 0 n) (D.gridSpace i z 0 (n + 1)) (gridChar ϑ (!z) (n + i))
+    (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1)) Ψ
+    (typeKernel (D.gridParam z i 0 n) (D.gridSigns z i 0 n))
+    (typeKernel (D.gridParam z i 0 (n + 1)) (D.gridSigns z i 0 (n + 1)))
+
 /-- The theta lift from the forms at position `(i, n)` of the triangle to those at `(i, n + 1)`,
 for the twist `ϑ`. It adds the block `n + i + 1`. Its character `gridChar ϑ (!z) (n + i)` is the
 character `liftChar` of index `n + i + 1`, twisted by `ϑ ^ (n + i + 1)` if `z` is false, times a
@@ -239,11 +258,7 @@ power of `upsilonU1`. Its polynomial at infinity `gridHarmonic` is the joint har
 weights of this character and the parameters of the two nodes, not negated (flag `false`). Its
 finite datum is the point datum `New.Exchange.pointDatum` modulo `New.Data.triangleModulus`. -/
 def triangleLift : D.TriangleForm z i n →ₗ[ℂ] D.TriangleForm z i (n + 1) :=
-  modLift (D.gridSpace i z 0 n) (D.gridSpace i z 0 (n + 1)) (D.gridChar ϑ (!z) (n + i))
-    (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1))
-    (pointDatum (triangleModulus z ϑ).ResidueRing)
-    (typeKernel (D.gridParam z i 0 n) (D.gridSigns z i 0 n))
-    (typeKernel (D.gridParam z i 0 (n + 1)) (D.gridSigns z i 0 (n + 1)))
+  D.triangleDatumLift z ϑ i n (pointDatum (triangleModulus z ϑ).ResidueRing)
 
 /-- For each `i`, the linear isometric isomorphism from forms at `(0, 0)` to forms at `(i, 0)`,
 composed of `i` passages `New.formNegEquiv` to the opposite hermitian space. -/
@@ -512,10 +527,6 @@ theorem exists_hasSum_inner_triangleFirstLift {P : Parameters} (D : Data P) (z :
     apply (h_rallis ϑ y).1
     rw [← inner_self_eq_zero (𝕜 := ℂ), ← hv, hv_zero, inner_zero_left]
 
--- The index type of the node `(i, n + 1)` unfolds to a sum type, and `kernelPair l s false` to
--- `typeKernel l s`; rewriting below has to see through both.
-attribute [local implicit_reducible] Data.GridIndex BlockIndex kernelPair
-
 omit [CMType E] [WeilData E] [Fintype N] [DecidableEq N] [Fintype N'] [DecidableEq N'] in
 /-- Every polynomial `P` is the signed transpose `flipPoly s t` of the polynomial obtained from some
 `Q` by conjugating the coefficients. -/
@@ -554,10 +565,6 @@ abbrev leftPairChar (M : Type) [Fintype M] : AutChar D.E :=
 abbrev EdgePoly (n' : ℕ) : Type :=
   MvPolynomial (NumberField.InfinitePlace D.E × D.GridIndex z 0 n' × D.GridIndex z 0 n) ℂ
 
-/-- Finite data for an edge from a node in column `n` to a node in column `n'`. -/
-abbrev EdgeDatum (n' : ℕ) : Type :=
-  Matrix (D.GridIndex z 0 n') (D.GridIndex z 0 n) (triangleModulus z ϑ).ResidueRing → ℂ
-
 /-- The polynomial `Φ` makes an edge (`IsEdgeFamily`) along the left pair, from the node
 `(i + 1, n)` to the node `(i, n + 1)`, with the characters `leftPairChar` of row `i`. -/
 abbrev IsLeftPair (Φ : D.EdgePoly z n (n + 1)) : Prop :=
@@ -586,15 +593,6 @@ abbrev triangleReversedLift (Φ : D.EdgePoly z (n + 1) n) (Ψ : D.EdgeDatum z ϑ
   modTransposedLift (D.gridSpace i z 0 (n + 1)) (D.gridSpace (i + 1) z 0 n) (D.leftPairChar z ϑ i) Φ
     Ψ
     (typeKernel (D.gridParam z (i + 1) 0 n) (D.gridSigns z (i + 1) 0 n))
-    (typeKernel (D.gridParam z i 0 (n + 1)) (D.gridSigns z i 0 (n + 1)))
-
-/-- The theta lift from the node `(i, n)` to the node `(i, n + 1)` with an arbitrary finite datum
-`Ψ`; `triangleLift` is the case of the point datum `pointDatum`. -/
-abbrev triangleDatumLift (Ψ : D.EdgeDatum z ϑ n (n + 1)) :
-    D.TriangleForm z i n →ₗ[ℂ] D.TriangleForm z i (n + 1) :=
-  modLift (D.gridSpace i z 0 n) (D.gridSpace i z 0 (n + 1)) (gridChar ϑ (!z) (n + i))
-    (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1)) Ψ
-    (typeKernel (D.gridParam z i 0 n) (D.gridSigns z i 0 n))
     (typeKernel (D.gridParam z i 0 (n + 1)) (D.gridSigns z i 0 (n + 1)))
 
 lemma triangleLift_eq_triangleDatumLift :

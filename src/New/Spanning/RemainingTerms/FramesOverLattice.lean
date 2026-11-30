@@ -149,8 +149,7 @@ lemma IsFrameSet.encard_range_frameProducts_le (hB : S.IsFrameSet c B) :
   have hb : 1000 ≤ S.b := S.thousand_le_b
   have h_packing : (Set.range fun p : B ↦ S.frameProducts p.val.2).encard ≤ ENNReal.ofReal
       ((1 + 2 * S.b ^ (134 * 𝔰.n)) ^ (card (Fin 𝔰.n × Fin 𝔰.n) * numInfPlaces E * 2)) := by
-    refine encard_le_of_isIntegral_norm_le Function.uncurry (by positivity) ?_
-      Function.uncurry_injective.injOn
+    refine encard_le_of_isIntegral_norm_le Function.uncurry ?_ Function.uncurry_injective.injOn
     rintro _ ⟨⟨p, hp⟩, rfl⟩ ⟨a, b⟩
     exact ⟨hB.isIntegral_frameProducts hp a b,
       fun v ↦ (hB.near p hp).norm_frameProducts_le v a b⟩
@@ -213,8 +212,7 @@ lemma IsFrameSet.encard_range_sharedVectors_le (hB : S.IsFrameSet c B)
       ENNReal.ofReal (S.b ^ (366 * 𝔰.n ^ 4 * numInfPlaces E)) := by
   -- The entries are integral and bounded at every infinite place.
   have hb : 1000 ≤ S.b := S.thousand_le_b
-  refine (encard_le_of_isIntegral_norm_le Function.uncurry
-    (by positivity : 0 ≤ S.b ^ (182 * 𝔰.n ^ 2)) ?_
+  refine (encard_le_of_isIntegral_norm_le (r := S.b ^ (182 * 𝔰.n ^ 2)) Function.uncurry ?_
     Function.uncurry_injective.injOn).trans (ofReal_le_ofReal ?_)
   · rintro _ ⟨⟨p, hp⟩, rfl⟩ ⟨a, k⟩
     obtain ⟨s, h_over⟩ := hB.mem_termsOver p hp
@@ -252,17 +250,10 @@ private lemma exists_frameImage_mul_eq_of_sub_mem {γ γ' : S.G E} {c' c'' : S.C
   have hξ : IsIntMatrix ((Ô E).comap (algebraMap E (𝔸f E)))
       ((S.frameModulus j (S.frameProducts γ))⁻¹ • ξ) := by
     intro i a
-    obtain ⟨v, hv, h_row⟩ : ∃ v ∈ intVectors (Ô E) (Fin 𝔰.n), d.val • v = finAdeleMatrix ξ i := by
+    have h_row : finAdeleMatrix ξ i ∈ d • intVectors (Ô E) (Fin 𝔰.n) := by
       rw [← h_diff]
-      exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 (h_congr i)
-    have h_entry : (S.frameModulus j (S.frameProducts γ) : 𝔸f E) * v a = ξ i a := by
-      simpa [← hd] using congrFun h_row a
-    have h_quotient : algebraMap E (𝔸f E)
-        (((S.frameModulus j (S.frameProducts γ))⁻¹ • ξ) i a) = v a := by
-      rw [Matrix.smul_apply, smul_eq_mul, map_mul, ← h_entry, ← mul_assoc, ← map_mul,
-        inv_mul_cancel₀ hd_ne, map_one, one_mul]
-    rw [Subring.mem_comap, h_quotient]
-    exact hv a
+      exact h_congr i
+    exact (inv_smul_mem_of_finAdele_mem_smul (v := ξ i) hd_ne hd h_row) a
   exact exists_mem_classUnipotent₀_frameImage_mul_eq c hγ' hZ_int h_minor h_shared
     (apply_inr_besselFrame_eq hγ' h_part) hξ (smul_inv_smul₀ hd_ne ξ).symm
 
@@ -326,8 +317,6 @@ lemma IsFrameSet.encard_le_of_sharedVectors_eq (hB : S.IsFrameSet c B)
     _ = ENNReal.ofReal ((genIndex d.val ^ 𝔰.n) ^ 𝔰.ϱ) := by
         rw [submoduleIndex_smul_intVectors hd_int, Fintype.card_fin, Fintype.card_fin, mul_one]
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- **The part in the isotropic space.** Let `E` be a CM field with a primitive 5040-th root of
 unity and `S` admissible filling data over `E`. Let `B` be a frame set for the class `c`: near terms
 whose frames differ modulo moves, the unipotent elements of level `M` that fix the standard frame.
@@ -348,7 +337,8 @@ lemma IsFrameSet.encard_le_of_framePartX₀_eq (hB : S.IsFrameSet c B)
       ENNReal.ofReal ((genIndex d.val ^ 𝔰.n) ^ 𝔰.ϱ) := by
   refine encard_le_of_encard_range_le (fun p : B ↦ S.sharedVectors j p.val.2)
     (hB.encard_range_sharedVectors_le h_cellRank)
-    (R := fun p q ↦ S.sharedVectors j p.2 = S.sharedVectors j q.2) (fun _ _ h ↦ h) ?_
+    (R := fun p q : S.Classes × S.G E ↦ S.sharedVectors j p.2 = S.sharedVectors j q.2)
+    (fun _ _ h ↦ h) ?_
   intro D hD _ _ h_shared
   exact (hB.mono hD).encard_le_of_sharedVectors_eq (fun p hp ↦ h_cellRank p (hD hp))
     (fun p hp ↦ hZ p (hD hp)) h_shared (fun p hp ↦ hu p (hD hp))

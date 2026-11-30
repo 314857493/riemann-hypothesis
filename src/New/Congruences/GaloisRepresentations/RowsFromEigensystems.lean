@@ -114,7 +114,7 @@ lemma le_natAbs_descentPair_jump_and_le {j : ℕ} (hj : j ∈ D.LiftIndex) (σ :
   obtain ⟨i, hi⟩ : ∃ i : ℕ, q + 2 - D.k = i := ⟨_, rfl⟩
   have h_rank : D.r + 1 = D.k + D.m := D.r_add_one
   have ht_le : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
-  have h_gap : D.gap = 2 * D.halfGap := rfl
+  have h_gap := D.gap_eq_two_mul_halfGap
   have hi_bound : D.gap ≤ i * D.gap ∧ i * D.gap ≤ D.m * D.gap :=
     ⟨Nat.le_mul_of_pos_left _ (by omega), Nat.mul_le_mul_right _ (by omega)⟩
   have hj_bound : D.gap ≤ j * D.gap ∧ j * D.gap ≤ D.m * D.gap :=
@@ -360,14 +360,11 @@ lemma eventually_trace_frob_eq_of_hasLiftHeckePolynomial (ι : PadicIso ℓ) [De
   let θ₀ : AlgHeckeChar D.E := ϑ.hasWeight.inv.toAlgebraic 0 0
   let θ : AlgHeckeChar D.E := O.hasWeight.inv.toAlgebraic 0 a
   filter_upwards [eventually_mostFrobenii
-      (hH.and (eventually_notMem_star_notMem ℓ (.image V.placeAt ⊤))) fun _ ↦ id,
+      (hH.and (V.places.toFinite.conjClosure.eventually_cofinite_notMem.and
+        (finite_natCast_mem (K := D.E) ℓ).eventually_cofinite_notMem)) fun _ ↦ id,
     θ₀.eventually_avatar_frob, θ.eventually_avatar_frob] with
-    x ⟨hx_eig, hx_off, hx_star_off, hℓ⟩ avatar_θ₀ avatar_θ
+    x ⟨hx_eig, hw_off, hℓ⟩ avatar_θ₀ avatar_θ
   obtain ⟨hw_split, hx_poly⟩ := hx_eig x.prime_q
-  have hw_off : x.place ∉ V.places.conjClosure := by
-    rintro (⟨i, hi⟩ | ⟨i, hi⟩)
-    · exact hx_off (hi ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
-    · exact hx_star_off (hi ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
   -- the values of `θ₀` and `θ` at the place multiply to `q ^ (n - r) / ν'`, where `ν'` is the
   -- `frobValue` of `V.charV`
   have char_eq : (x.place.q : ℂ) ^ V.rankDiff / V.charV.frobValue n x.place =
@@ -376,8 +373,6 @@ lemma eventually_trace_frob_eq_of_hasLiftHeckePolynomial (ι : PadicIso ℓ) [De
       AutChar.frobValue, zpow_sub₀, Exchange.spaceChar_rankTwist n_even, FinPlace.coe_q_eq_sq_sqrt,
       pow_sub₀, O.rank_lt.le, IsDedekindDomain.HeightOneSpectrum.ne_bot]
     ring
-  have ν_ne : V.charW.frobValue r x.place ≠ 0 := by
-    simp [AutChar.frobValue, HeckeChar.atUniformizer, IsDedekindDomain.HeightOneSpectrum.ne_bot]
   have normalised_eq : (V.charW.frobValue r x.place)⁻¹ * -(H x.place).coeff (card n - 1) =
       heckeCoeff θ₀.val.1 ∅ x.place * heckeCoeff θ.val.1 ∅ x.place * b x.place 1 +
         ∑ e ∈ .range V.rankDiff, (x.place.q : ℂ) ^ e := by
@@ -418,12 +413,9 @@ lemma exists_isMainSummand_of_isRepOfType (ι : PadicIso ℓ) [DecidableEq n]
   -- the avatar of `θ₀` is `ϑ.invAvatar`
   let θ₀ : AlgHeckeChar D.E := ϑ.hasWeight.inv.toAlgebraic 0 0
   -- `S` is attached to `H`, and `normalizingAvatar V` is continuous
-  have lim_lift : Tendsto
-      (fun x ↦ -((normalizingAvatar V x.frob).val * ι.ιℓ ((H x.place).coeff (card n - 1))))
-      (mostFrobeniiAt D.E g)
-      (nhds (-((normalizingAvatar V g).val * (S g).val.charpoly.coeff (card n - 1)))) :=
-    ((tendsto_mostFrobeniiAt fun s ↦ (normalizingAvatar V s).val).mul
-      (hS.tendsto_charpoly_coeff g (card n - 1))).neg
+  let _ : Nonempty n := Fintype.card_pos_iff.mp O.rank_lt.pos
+  have lim_lift := (tendsto_mostFrobeniiAt (g := g) fun s ↦ (normalizingAvatar V s).val).mul
+    (hS.tendsto_trace g)
   have lim_summand : Tendsto
       (fun x ↦ (θ₀.avatar x.frob).val * ((θ.avatar x.frob).val * ι.ιℓ (b x.place 1)))
       (mostFrobeniiAt D.E g) (nhds ((θ₀.avatar g).val * ((θ.avatar g).val * (R g).val.trace))) :=
@@ -433,15 +425,10 @@ lemma exists_isMainSummand_of_isRepOfType (ι : PadicIso ℓ) [DecidableEq n]
     ∑ e ∈ .range V.rankDiff, cyclotomicInv ℓ D.E (PadicAlgCl ℓ) s ^ e
   have lim_string : Tendsto (fun x : FrobeniusDatum D.E ↦ string x.frob) (mostFrobeniiAt D.E g)
       (nhds (string g)) := tendsto_mostFrobeniiAt string
-  have trace_eq : -((normalizingAvatar V g).val * (S g).val.charpoly.coeff (card n - 1)) =
-      (θ₀.avatar g).val * ((θ.avatar g).val * (R g).val.trace) + string g :=
-    tendsto_nhds_unique_of_eventuallyEq lim_lift (lim_summand.add lim_string)
-      ((eventually_trace_frob_eq_of_hasLiftHeckePolynomial ι hO ha hμ hy_lifts hy_eig).filter_mono
-        inf_le_left)
-  -- the trace of `S g` is minus the coefficient of `X ^ (n - 1)` in its characteristic polynomial
-  have trace_S : (S g).val.trace = -(S g).val.charpoly.coeff (card n - 1) := by
-    simp [trace_eq_neg_charpoly_nextCoeff (S g).val, nextCoeff, O.rank_lt.pos.ne']
-  simpa [trace_S, TameChar.invAvatar, Units.smul_def] using trace_eq
+  have trace_eq := tendsto_nhds_unique_of_eventuallyEq lim_lift (lim_summand.add lim_string)
+    (((eventually_trace_frob_eq_of_hasLiftHeckePolynomial ι hO ha hμ hy_lifts hy_eig).filter_mono
+      inf_le_left).mono fun x hx ↦ by simpa only [mul_neg] using hx)
+  simpa [TameChar.invAvatar, Units.smul_def] using trace_eq
 
 /-- Let the weight `(d, κ)` give at each infinite place `v` of the CM field `D.E` (the type `D.Φ`) a
 shape `d v` and an integer `κ v`, and suppose that its doubled Harish-Chandra parameter is

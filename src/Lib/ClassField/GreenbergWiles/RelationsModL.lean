@@ -1,6 +1,7 @@
 module
 
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Algebra.Module.Torsion.EulerQuotient
 public import Lib.ClassField.GreenbergWiles.Relations
 public import Lib.ClassField.GreenbergWiles.SplitPrimeReciprocity
 import Lib.Adelic.Adeles.StrongApproximation
@@ -51,15 +52,11 @@ lemma card_torsionBy_le_of_surjective {Y B : Type} [AddCommGroup Y] [AddCommGrou
     (ℓ : ℕ) {p : Y →+ B} (hp : Surjective p) :
     Nat.card (Submodule.torsionBy ℕ B ℓ) ≤ Nat.card (Submodule.torsionBy ℕ Y ℓ) := by
   have : Finite B := .of_surjective p hp
-  let mulY : Y →+ Y := ℓ • .id Y
-  let mulB : B →+ B := ℓ • .id B
-  have h_map : mulY.range.map p = mulB.range := by
-    ext b
-    simp [mulY, mulB, hp.exists]
-  calc Nat.card mulB.ker = mulB.range.index := AddSubgroup.index_range.symm
-    _ ≤ mulY.range.index := Nat.le_of_dvd (Nat.pos_of_ne_zero AddSubgroup.index_ne_zero_of_finite)
-      (by simpa only [h_map] using mulY.range.index_map_dvd hp)
-    _ = Nat.card mulY.ker := AddSubgroup.index_range
+  have : Finite (QuotSMulTop (ℓ : ℤ) Y) := Quotient.finite _
+  -- For finite A, A[ℓ] has the same order as A/ℓA. The map Y/ℓY → B/ℓB is onto.
+  simpa [TauCeti.natCard_quotSMulTop_eq_natCard_torsionBy, Submodule.mem_torsionBy_iff] using
+    Nat.card_le_card_of_surjective _
+      (QuotSMulTop.map_surjective (ℓ : ℤ) (f := p.toIntLinearMap) hp)
 
 namespace RelationSetting
 
@@ -87,6 +84,34 @@ lemma apply_eq_of_mkQ_eq {ℓ : ℕ} {χ χ' : CharacterModule M}
   have h_val : η ((ℓ : R) • a) = χ a - χ' a := DFunLike.congr_fun hη a
   rwa [Nat.cast_smul_eq_nsmul, ha, map_zero, eq_comm, sub_eq_zero] at h_val
 
+/-- Let `B` be a subgroup of `M ^ ι` that contains the families `i ↦ z (γ i)` for the cocycles `z`
+in `D.cocycles P`, and suppose that every family of characters of `M` killing these families is the
+family of values at the `φ i` of a relation off `T`. Then every character `χ` of a subgroup `X` of
+`M ^ ι` that kills `X ∩ B` is `x ↦ ∑ i, y (φ i) (x i)` for a relation `y` off `T`. -/
+private lemma exists_relation_sum_eq_of_ker {ι : Type} [Fintype ι] {φ γ : ι → Gal(Ω/K)}
+    {P : Set (FinPlace K)} {T : Finset (FinPlace K)}
+    (h_forms : ∀ ν : ι → CharacterModule M, (∀ z ∈ D.cocycles P, ∑ i : ι, ν i (z (γ i)) = 0) →
+      ∃ y ∈ D.relations T, ∀ i : ι, y (φ i) = ν i)
+    {B : AddSubgroup (ι → M)} (hB : ∀ z ∈ D.cocycles P, (fun i ↦ z (γ i)) ∈ B)
+    {X : AddSubgroup (ι → M)} (χ : X →+ QZ) (hχ : ∀ x : X, (x : ι → M) ∈ B → χ x = 0) :
+    ∃ y ∈ D.relations T, ∀ x : X, ∑ i, y (φ i) (x.1 i) = χ x := by
+  classical
+  obtain ⟨η, hη⟩ : ∃ η : (ι → M) ⧸ B →+ QZ,
+      ∀ x : X, η ((QuotientAddGroup.mk' B).comp X.subtype x) = χ x :=
+    QZ.exists_extend ((QuotientAddGroup.mk' B).comp X.subtype) χ fun x hx ↦
+      hχ x ((QuotientAddGroup.eq_zero_iff _).1 hx)
+  let ν (i : ι) : M →+ QZ := η.comp ((QuotientAddGroup.mk' _).comp (.single (fun _ ↦ M) i))
+  have ν_sum (x : ι → M) : ∑ i, ν i (x i) = η x := by
+    conv_rhs => rw [← univ_sum_single x]
+    simp [ν]
+  have ν_kills (z : Gal(Ω/K) → M) (hz : z ∈ D.cocycles P) : ∑ i, ν i (z (γ i)) = 0 := by
+    rw [ν_sum, (QuotientAddGroup.eq_zero_iff _).2 (hB z hz)]
+    exact map_zero η
+  obtain ⟨y, hy, y_val⟩ := h_forms ν ν_kills
+  refine ⟨y, hy, fun x ↦ ?_⟩
+  simp only [y_val]
+  exact (ν_sum x).trans (hη x)
+
 /-- In the relation setting `D` with `M` finite, let `P` be a finite set of finite places, and let
 `γ` and `φ` be families of Galois elements indexed by `ι`. Let `D.cocycles P` be the cocycles
 allowed at `S`, vanishing at complex conjugations and unramified outside `S ∪ P`. Suppose every
@@ -110,22 +135,11 @@ lemma pow_le_card_reductions_mul [Finite M] (ℓ : ℕ) {ι : Type} [Fintype ι]
   -- `X = M[ℓ] ^ ι` maps by `f` to `M ^ ι / B`, with kernel `B[ℓ]`.
   let X : AddSubgroup (ι → M) := (ℓ • AddMonoidHom.id (ι → M)).ker
   let f : X →+ (ι → M) ⧸ values.range := (QuotientAddGroup.mk' _).comp X.subtype
-  have h_rel (χ : X ⧸ f.ker →+ QZ) : ∃ y ∈ D.relations T, ∀ x : X, ∑ i, y (φ i) (x.1 i) = χ x := by
-    obtain ⟨η, hη⟩ : ∃ η : (ι → M) ⧸ values.range →+ QZ, ∀ x : X, η (f x) = χ x :=
-      QZ.exists_extend f (χ.comp (QuotientAddGroup.mk' _)) fun x hx ↦ by
-        simp [(QuotientAddGroup.eq_zero_iff x).2 hx]
-    let ν (i : ι) : M →+ QZ := η.comp ((QuotientAddGroup.mk' _).comp (.single (fun _ ↦ M) i))
-    have ν_sum (x : ι → M) : ∑ i, ν i (x i) = η x := by
-      conv_rhs => rw [← univ_sum_single x]
-      simp [ν]
-    have ν_kills (z : Gal(Ω/K) → M) (hz : z ∈ D.cocycles P) : ∑ i, ν i (z (γ i)) = 0 := by
-      have h_mem : (fun i ↦ z (γ i)) ∈ values.range := ⟨⟨z, hz⟩, rfl⟩
-      rw [ν_sum, (QuotientAddGroup.eq_zero_iff _).2 h_mem]
-      exact map_zero η
-    obtain ⟨y, hy, y_val⟩ := h_forms ν ν_kills
-    refine ⟨y, hy, fun x ↦ ?_⟩
-    simp only [y_val]
-    exact (ν_sum x).trans (hη x)
+  have h_rel (χ : X ⧸ f.ker →+ QZ) : ∃ y ∈ D.relations T, ∀ x : X, ∑ i, y (φ i) (x.1 i) = χ x :=
+    D.exists_relation_sum_eq_of_ker h_forms (B := values.range) (fun z hz ↦ ⟨⟨z, hz⟩, rfl⟩)
+      (χ.comp (QuotientAddGroup.mk' _)) fun x hx ↦ by
+        have hx_ker : x ∈ f.ker := AddMonoidHom.mem_ker.2 ((QuotientAddGroup.eq_zero_iff _).2 hx)
+        simp [(QuotientAddGroup.eq_zero_iff x).2 hx_ker]
   choose y hy y_sum using h_rel
   have h_chars : Nat.card (X ⧸ f.ker →+ QZ) ≤ Nat.card (D.reductions ℓ T) := by
     -- The map from `χ` to the reduction of `y χ` is injective.
@@ -169,29 +183,19 @@ lemma exists_add_two_primes [NeZero ℓ] [NeZero N]
       (∀ i : ι, s'.v (.inl i) = s.v i) ∧
       (∀ i : ι, s'.φ (.inl i) = s.φ i) ∧
       ∀ j : Bool, (x j).val * s'.φ (.inr j) ∈ U := by
-  -- Chebotarev: for `g` in `O`, a new prime other than `w` with a Frobenius in `g⁻¹ U`.
-  have cheb (g : O) (w : FinPlace K) : ∃ v : FinPlace K, (v ≠ w ∧ ↑N ∉ v.asIdeal ∧ ∀ i, s.v i ≠ v) ∧
-      ∃ B : ClosurePlace, IsPlaceOver B v ∧ ∃ φ : Gal(Ω/K), g.val * φ ∈ U ∧ IsFrob B v.q φ := by
-    obtain ⟨v, hv, -, B, hB, φ, hφU, hφ, -⟩ :=
-      chebotarev (U.isOpen.preimage (continuous_const_mul g.val)) ⟨g⁻¹, by simp⟩
-        (((finite_natCast_mem N).union (Set.finite_range s.v)).insert w)
-    exact ⟨v, by simpa using hv, B, hB, φ, hφU, hφ⟩
-  -- The first new prime avoids an arbitrary prime, the second avoids the first.
-  obtain ⟨v, B, φ, v_inj, hv⟩ :
-      ∃ (v : Bool → FinPlace K) (B : Bool → ClosurePlace) (φ : Bool → Gal(Ω/K)),
-        Injective v ∧ ∀ j, (↑N ∉ (v j).asIdeal ∧ ∀ i, s.v i ≠ v j) ∧ IsPlaceOver (B j) (v j) ∧
-          (x j).val * φ j ∈ U ∧ IsFrob (B j) (v j).q (φ j) := by
-    obtain ⟨v₁, ⟨-, hv₁⟩, B₁, hB₁, φ₁, hφ₁⟩ := cheb (x true) Classical.ofNonempty
-    obtain ⟨v₀, ⟨h_ne, hv₀⟩, B₀, hB₀, φ₀, hφ₀⟩ := cheb (x false) v₁
-    exact ⟨fun j ↦ cond j v₁ v₀, fun j ↦ cond j B₁ B₀, fun j ↦ cond j φ₁ φ₀,
-      Bool.injective_iff.2 h_ne, Bool.forall_bool.2 ⟨⟨hv₀, hB₀, hφ₀⟩, hv₁, hB₁, hφ₁⟩⟩
+  -- Prescribe the Frobenius cosets `(x j)⁻¹ U` and exclude the original primes.
+  obtain ⟨v, B, φ, v_inj, hv⟩ := chebotarev_family
+    (fun j ↦ U.isOpen.preimage (continuous_const_mul (x j).val))
+    (fun j ↦ ⟨(x j).val⁻¹, by simp⟩) ((finite_natCast_mem N).union (Set.finite_range s.v))
   choose hv hB hφU hφ using hv
+  have h_new (j : Bool) : ↑N ∉ (v j).asIdeal ∧ ∀ i, s.v i ≠ v j := by
+    simpa using hv j
   let s' : SplitPlaces (K := K) ℓ N _ O (ι ⊕ Bool) :=
     { cyclotomicCharMod_eq_one := hO
       dvd_level := hm.trans s.dvd_level
       v := Sum.elim s.v v
-      v_injective := s.v_injective.sumElim v_inj fun i j ↦ (hv j).2 i
-      level_notMem := Sum.forall.2 ⟨s.level_notMem, fun j ↦ (hv j).1⟩
+      v_injective := s.v_injective.sumElim v_inj fun i j ↦ (h_new j).2 i
+      level_notMem := Sum.forall.2 ⟨s.level_notMem, fun j ↦ (h_new j).1⟩
       valuationSubring := Sum.elim s.valuationSubring B
       isPlaceOver := Sum.forall.2 ⟨s.isPlaceOver, hB⟩
       φ := Sum.elim s.φ φ

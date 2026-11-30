@@ -273,7 +273,7 @@ lemma exists_chosen_notMem_placesDividing {P : Parameters} (D : Data P) (ℓ : �
   obtain ⟨w, hw, hwi⟩ : D.ChosenPlace i := D.chosenEquiv i 1
   -- A place above both primes would have a residue field of two characteristics.
   have h_off : w ∉ placesDividing D.E ℓ :=
-    fun hℓ ↦ hi ((charP_quotient w hwi).eq _ (charP_quotient w hℓ))
+    fun hℓ ↦ hi ((w.natCast_prime_mem_iff_eq hwi).mp hℓ)
   exact ⟨w, i, hw, ⟨⟨i, hwi⟩, h_off⟩, D.q_eq_levelPrime hwi⟩
 
 variable {D ℓ} {R : AbsGal D →* GL n (PadicAlgCl ℓ)} {u : AbsGal D →* Matrix n n O}
@@ -361,6 +361,25 @@ lemma New.Selmer.coeff_zero_mul_coeff_star {P : Parameters} {D : Data P} {n M : 
   rw [h_zero, h_first, h_star, ← h_one]
   ring
 
+/-- If `r` is attached to the system `Q` of Hecke polynomials, then `r`, read in the Galois group
+through `conjGal`, is attached to the system `w ↦ Q (star w)`. -/
+private lemma New.Selmer.attached_comp_conjGal {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : Parameters}
+    {D : Data P} {n : Type} [Fintype n] [DecidableEq n] {Q : FinPlace D.E → ℂ[X]}
+    {r : GalRep ℓ D.E n} (hr : Attached Q r) :
+    Attached (fun w : FinPlace D.E ↦ Q (star w)) r conjGal := by
+  -- `conjGal` is a homeomorphism that carries Frobenius elements at `w` to Frobenius elements at
+  -- `star w`.
+  have h_open : Topology.IsOpenEmbedding (conjGal (E := D.E)) :=
+    (Homeomorph.mk ⟨_, _, conjGal_conjGal, conjGal_conjGal⟩).isOpenEmbedding
+  refine ⟨hr.continuous, hr.isTraceNondeg, h_open.isOpenMap, fun η hη ↦ ?_⟩
+  refine (eventually_mostFrobenii_of_isOpenEmbedding h_open star
+    (hr.eventually_norm_coeff_le hη)).mono fun y hy x hx ↦ ?_
+  -- If `conjGal x` is Frobenius at `y.place`, then `x` is Frobenius at `star y.place`.
+  let y' : FrobeniusDatum D.E :=
+    ⟨star y.place, conjPlace y.valuationSubring, x, by simp [y.prime_q],
+      y.isPlaceOver.conjPlace_star, by simpa [← hx] using y.isFrob_inv.conjPlace_conjGal⟩
+  exact hy y' (by simp [y']) hx x rfl
+
 /-- Let f be an eigenform in rank n for the system Q of Hecke polynomials (`New.IsEigenform`), and
 let r be an ℓ-adic Galois representation attached to Q. Then r satisfies
 `New.Selmer.IsConjSelfDual`: it is continuous, has non-degenerate trace form, and is conjugate
@@ -376,19 +395,6 @@ lemma New.Selmer.isConjSelfDual_of_attached {ℓ : ℕ} [ThePrime ℓ] [PadicIso
   rcases h_card : card n with _ | k
   · -- In rank `0` both traces vanish.
     simp_all [card_eq_zero_iff]
-  -- `conjGal` is a homeomorphism that carries Frobenius elements at `w` to Frobenius elements at
-  -- `star w`, so `r`, read through `conjGal`, is attached to the system `w ↦ Q (star w)`.
-  have h_open : Topology.IsOpenEmbedding (conjGal (E := D.E)) :=
-    (Homeomorph.mk ⟨_, _, conjGal_conjGal, conjGal_conjGal⟩).isOpenEmbedding
-  have h_conj : Attached (fun w : FinPlace D.E ↦ Q (star w)) r conjGal := by
-    refine ⟨hr.continuous, hr.isTraceNondeg, h_open.isOpenMap, fun η hη ↦ ?_⟩
-    refine (eventually_mostFrobenii_of_isOpenEmbedding h_open star
-      (hr.eventually_norm_coeff_le hη)).mono fun y hy x hx ↦ ?_
-    -- If `conjGal x` is Frobenius at `y.place`, then `x` is Frobenius at `star y.place`.
-    let y' : FrobeniusDatum D.E :=
-      ⟨star y.place, conjPlace y.valuationSubring, x, by simp [y.prime_q],
-        y.isPlaceOver.conjPlace_star, by simpa [← hx] using y.isFrob_inv.conjPlace_conjGal⟩
-    exact hy y' (by simp [y']) hx x rfl
   -- For most Frobenius elements `w` is prime to `ℓ`, so `cyclotomicInv` takes the value `w.q`, and
   -- `coeff_zero_mul_coeff_star` applies.
   have h_ev : ∀ᶠ y in mostFrobenii D.E, ιℓ ((Q y.place).coeff 0) * ιℓ ((Q (star y.place)).coeff k) =
@@ -404,7 +410,7 @@ lemma New.Selmer.isConjSelfDual_of_attached {ℓ : ℕ} [ThePrime ℓ] [PadicIso
   -- polynomials.
   have h_lim : (r g).val.charpoly.coeff 0 * (r (conjGal g)).val.charpoly.coeff k =
       cyclotomicInv ℓ D.E (PadicAlgCl ℓ) g ^ k * (r g).val.charpoly.coeff 1 := by
-    have h_left := h_conj.tendsto_charpoly_coeff (conjGal g) k
+    have h_left := (attached_comp_conjGal hr).tendsto_charpoly_coeff (conjGal g) k
     rw [conjGal_conjGal] at h_left
     exact tendsto_nhds_unique_of_eventuallyEq ((hr.tendsto_charpoly_coeff g 0).mul h_left)
       ((tendsto_mostFrobeniiAt fun x : Gal(Ω/D.E) ↦ cyclotomicInv ℓ D.E (PadicAlgCl ℓ) x ^ k).mul
@@ -570,6 +576,29 @@ lemma prod_aroots_dvd_prod_aroots_scaleRoots_comp {F K L : Type*} [Field F] [Fie
   simp only [Function.comp_apply, map_mul, sub_comp, mul_comp, X_comp, C_comp]
   ring
 
+/-- Let `R` be conjugate self-dual of twist `1 - k`, and let `a` be a character of `U(1)` of weight
+`e` with tame part `ψ`. Then the twist of `R` by the `ℓ`-adic avatar of the algebraic Hecke
+character `ha.toAlgebraic k' j` is conjugate self-dual of twist `1 - b`, where
+`(b - 1) + (2 * j - k') = k - 1` with truncated subtractions `b - 1`, `k - 1`. -/
+theorem IsConjSelfDual.twist_avatar {R : GalRep ℓ D.E m} {k : ℕ} {a : AutChar D.E}
+    {e : InfinitePlace D.E → ℤ} {ψ : (w : FinPlace D.E) → MulChar (ResField w) ℂ} {b : ℕ}
+    (hR : IsConjSelfDual k R) (ha : AutChar.HasWeight a e ψ) (k' j : ℤ)
+    (hb : (b - 1 : ℕ) + (2 * j - k') = (k - 1 : ℕ)) :
+    IsConjSelfDual b (twistByChar (ha.toAlgebraic k' j).avatar R) := by
+  set μ : Gal(Ω/D.E) →* (PadicAlgCl ℓ)ˣ := (ha.toAlgebraic k' j).avatar
+  have h_cont : Continuous fun g : Gal(Ω/D.E) ↦ (μ g).val • (R g).val :=
+    (Units.continuous_val.comp (ha.toAlgebraic k' j).continuous_avatar).smul
+      (Units.continuous_val.comp hR.continuous)
+  refine ⟨.of_coeHom_comp h_cont, hR.nondeg.twist μ, fun g ↦ ?_⟩
+  -- The twist shifts the power of the cyclotomic character by `2 * j - k'`, as `hb` requires.
+  have hμ_conj : μ (conjGal g) =
+      cyclotomicCharIn (PadicAlgCl ℓ) Ω ℓ g ^ (2 * j - k') * (μ g)⁻¹ :=
+    eq_mul_inv_of_mul_eq (avatar_conjGal_mul_avatar ha k' j g)
+  have h_exp : 2 * j - k' = (k - 1 : ℕ) - (b - 1 : ℕ) := eq_sub_of_add_eq' hb
+  have h_trace : (R (conjGal g)).val.trace =
+      cyclotomicInv ℓ D.E (PadicAlgCl ℓ) g ^ (k - 1) * (R g⁻¹).val.trace := hR.trace_conj g
+  simp [h_exp, h_trace, hμ_conj, zpow_sub₀, field, Units.smul_def, cyclotomicInv]
+
 /-- Let the descent pair `O` with some polynomials `d` form a lift setting for `ϑ`, so that the
 places `O.chosenPlace i` are chosen. Let `R` be a representation of a type: conjugate self-dual of
 twist `1 - k`, with jumps `J` and level `S`, inertia at `O.chosenPlace i` acting through the roots
@@ -601,19 +630,8 @@ theorem IsRepOfType.twist_avatar {O : DescentPair D.E r n} {ϑ : D.Twist}
   let μ : Gal(Ω/D.E) →* (PadicAlgCl ℓ)ˣ := θ.avatar
   let μ₁ : GalRep ℓ D.E (Fin 1) := (GeneralLinearGroup.scalar (Fin 1)).comp μ
   have h_twist (g : Gal(Ω/D.E)) : (twistByChar μ R g).val = (μ g).val • (R g).val := rfl
-  have h_dual : IsConjSelfDual b (twistByChar μ R) := by
-    have h_cont : Continuous fun g : Gal(Ω/D.E) ↦ (μ g).val • (R g).val :=
-      (Units.continuous_val.comp θ.continuous_avatar).smul
-        (Units.continuous_val.comp hR.continuous)
-    refine ⟨.of_coeHom_comp h_cont, hR.nondeg.twist μ, fun g ↦ ?_⟩
-    -- The twist shifts the power of the cyclotomic character by `2 * j - k'`, as `hb` requires.
-    have hμ_conj : μ (conjGal g) =
-        cyclotomicCharIn (PadicAlgCl ℓ) Ω ℓ g ^ (2 * j - k') * (μ g)⁻¹ :=
-      eq_mul_inv_of_mul_eq (avatar_conjGal_mul_avatar ha k' j g)
-    have h_exp : 2 * j - k' = (k - 1 : ℕ) - (b - 1 : ℕ) := eq_sub_of_add_eq' hb
-    have h_trace : (R (conjGal g)).val.trace =
-        cyclotomicInv ℓ D.E (PadicAlgCl ℓ) g ^ (k - 1) * (R g⁻¹).val.trace := hR.trace_conj g
-    simp [h_exp, h_trace, hμ_conj, zpow_sub₀, field, Units.smul_def, cyclotomicInv]
+  have h_dual : IsConjSelfDual b (twistByChar μ R) :=
+    hR.toIsConjSelfDual.twist_avatar ha k' j hb
   refine { toIsConjSelfDual := h_dual, local_conditions v hv A hA := ?_, labeled i A := ?_ }
   · obtain ⟨hR_fin, hR_jumps, hR_good⟩ :
         IsFiniteTypeAt R A ∧ HasJumpsAt R A J ∧ (v ∉ placesAboveM D → IsGoodAt R A) :=

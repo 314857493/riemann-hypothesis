@@ -102,6 +102,29 @@ def map (u : A.Hom B) : A.trivializedCocycles X I →+ B.trivializedCocycles X I
       · simpa using congrArg u (h_zero g hg)⟩)
     (by simp)
 
+/-- For equivariant maps `ι : A → B` and `π : B → C` of discrete `G`-modules with `ι` injective and
+`ι`, `π` exact, the maps `map X I ι` and `map X I π` that they induce on trivialised cocycles are
+again exact. -/
+lemma exact_map (hι_inj : Injective ι) (hι_exact : Exact ι π) : Exact (map X I ι) (map X I π) := by
+  rintro ⟨⟨f, z⟩, h_cont, h_triv, h_zero⟩
+  constructor
+  · -- Choose preimages pointwise; the injective map `ι` reflects the three conditions.
+    intro h_ker
+    obtain ⟨hf_zero, hz_zero⟩ : π ∘ f = 0 ∧ π ∘ z = 0 :=
+      Prod.ext_iff.mp (Subtype.ext_iff.mp h_ker)
+    choose f' hf' using fun y : X ↦ (hι_exact (f y)).mp (congrFun hf_zero y)
+    choose z' hz' using fun g : G ↦ (hι_exact (z g)).mp (congrFun hz_zero g)
+    obtain rfl : ι ∘ f' = f := funext hf'
+    obtain rfl : ι ∘ z' = z := funext hz'
+    refine ⟨⟨(f', z'), ?_, fun g y ↦ hι_inj ?_, fun g hg ↦ hι_inj ?_⟩, rfl⟩
+    · simpa [comp_def, leftInverse_invFun hι_inj _] using
+        (continuous_of_discreteTopology (f := invFun ι)).comp h_cont
+    · simpa [ι.isIntertwining] using h_triv g y
+    · simpa using h_zero g hg
+  · rintro ⟨p, hp⟩
+    rw [← hp]
+    ext y <;> exact hι_exact.apply_apply_eq_zero _
+
 /-- For a discrete `G`-module `V` over `R`, a `G`-set `X` and `I ⊆ G`, the trivialised cocycles
 `V.trivializedCocycles X I` are pairs of a map `f : X → V` and a continuous `z : G → V` vanishing on
 `I`, with `g • f x = f (g • x) + z g` for all `g`, `x`. For a short exact sequence
@@ -114,29 +137,17 @@ lemma card_eq_of_isShortExact (h_ses : A.IsShortExact ι π) :
   obtain ⟨hι_inj, hι_exact, -⟩ := h_ses
   -- The maps induced on trivialised cocycles are again injective and exact in the middle.
   have h_inj : Injective (map X I ι) := by simp [Injective, map, hι_inj.comp_left.eq_iff]
-  have h_exact : Exact (map X I ι) (map X I π) := by
-    rintro ⟨⟨f, z⟩, h_cont, h_triv, h_zero⟩
-    constructor
-    · -- Choose preimages pointwise; the injective map `ι` reflects the three conditions.
-      intro h_ker
-      obtain ⟨hf_zero, hz_zero⟩ : π ∘ f = 0 ∧ π ∘ z = 0 :=
-        Prod.ext_iff.mp (Subtype.ext_iff.mp h_ker)
-      choose f' hf' using fun y : X ↦ (hι_exact (f y)).mp (congrFun hf_zero y)
-      choose z' hz' using fun g : G ↦ (hι_exact (z g)).mp (congrFun hz_zero g)
-      obtain rfl : ι ∘ f' = f := funext hf'
-      obtain rfl : ι ∘ z' = z := funext hz'
-      refine ⟨⟨(f', z'), ?_, fun g y ↦ hι_inj ?_, fun g hg ↦ hι_inj ?_⟩, rfl⟩
-      · simpa [comp_def, leftInverse_invFun hι_inj _] using
-          (continuous_of_discreteTopology (f := invFun ι)).comp h_cont
-      · simpa [ι.isIntertwining] using h_triv g y
-      · simpa using h_zero g hg
-    · rintro ⟨p, hp⟩
-      rw [← hp]
-      ext y <;> exact hι_exact.apply_apply_eq_zero _
+  have h_exact : Exact (map X I ι) (map X I π) := exact_map X I hι_inj hι_exact
   rw [← card_top, card_eq_mul_of_exact _ _ h_inj h_exact]
   simp
 
 variable {X I V} {k : ℕ}
+
+/-- On the stabiliser of `x`, a cocycle trivialised by `f` is the coboundary of `f x`. -/
+lemma snd_eq_coboundary_of_smul_eq {p : (X → V) × (G → V)} (hp : p ∈ V.trivializedCocycles X I)
+    (x : X) (g : G) (hg : g • x = x) : p.2 g = V.ρ g (p.1 x) - p.1 x := by
+  obtain ⟨-, h_triv, -⟩ := hp
+  rw [h_triv g x, hg, add_sub_cancel_left]
 
 /-- If `X` is nonempty, the second component `z` of a trivialised cocycle `(f, z)` is a continuous
 1-cocycle. -/
@@ -218,35 +229,37 @@ lemma corestrict_mem [IsTopologicalGroup G] (P : OpenSubgroup G) [Fintype (G ⧸
         (∀ (u : P.toSubgroup) (y : X), (V.restrictTo P).ρ u (f y) = f (u • y) + c u) ∧
         ∀ u ∈ Subtype.val ⁻¹' I, c u = 0 :=
     mem_trivializedCocycles.mp h_mem
-  have hI_le (g : G) (hg : g ∈ I) : g ∈ P := (hI g hg).left
-  have hI_conj (g : G) (hg : g ∈ I) (s : G) : s⁻¹ * g * s ∈ I := (hI g hg).right s
-  refine mem_trivializedCocycles.mpr ⟨?_, fun g y ↦ ?_, fun g hg ↦ ?_⟩
-  · fun_prop
-  · -- Match the term of the coset `g⁻¹ • x` on the left with the term of `x` on the right.
-    simp only [map_sum, ← Finset.sum_add_distrib]
-    refine (Fintype.sum_equiv (toPerm g⁻¹) _ _ fun x ↦ ?_).symm
-    -- The trivialisation of `c` for `u = (s x)⁻¹ * g * s (g⁻¹ • x)` in `P`, moved by `s x`.
-    have h_term : V.ρ (x.out⁻¹ * g * (g⁻¹ • x).out) (f ((g⁻¹ • x).out⁻¹ • y)) =
-        f (x.out⁻¹ • g • y) +
-          c ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem P.toSubgroup g x⟩ := by
-      have h_point : (x.out⁻¹ * g * (g⁻¹ • x).out) • (g⁻¹ • x).out⁻¹ • y = x.out⁻¹ • g • y := by
-        simp [mul_smul]
-      rw [← h_point]
-      exact h_triv ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem P.toSubgroup g x⟩
-        ((g⁻¹ • x).out⁻¹ • y)
-    rw [← map_add, ← h_term, ← mul_apply_eq_comp, ← map_mul, mul_assoc,
-      mul_inv_cancel_left, map_mul, mul_apply_eq_comp, toPerm_apply]
-  · -- All conjugates of `g` lie in `I`, hence in `P`: `g` fixes every coset and each term is `0`.
-    have h_fix (x : G ⧸ P.toSubgroup) : g⁻¹ • x = x := by
-      induction x using QuotientGroup.induction_on with
-      | H s => simpa [QuotientGroup.eq] using hI_le _ (hI_conj g hg s)
-    refine Finset.sum_eq_zero fun x _ ↦ ?_
-    have h_mem_I : x.out⁻¹ * g * (g⁻¹ • x).out ∈ I := by
-      simpa [h_fix] using hI_conj g hg x.out
-    have h_value :
-        c ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem P.toSubgroup g x⟩ = 0 :=
-      h_zero _ h_mem_I
-    rw [h_value, map_zero]
+  let word (x : G ⧸ P.toSubgroup) (g : G) : P.toSubgroup :=
+    ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem _ _ _⟩
+  let F (y : X) (x : G ⧸ P.toSubgroup) : V := V.ρ x.out (f (x.out⁻¹ • y))
+  let C (g : G) (x : G ⧸ P.toSubgroup) : V := V.ρ x.out (c (word x g))
+  -- Lift the pair to functions on the cosets, before applying the equivariant sum.
+  have h_lift : (F, C) ∈ (V.funModule P.toSubgroup).trivializedCocycles X I := by
+    refine mem_trivializedCocycles.mpr
+      ⟨?_, fun g y ↦ funext fun x ↦ ?_, fun g hg ↦ funext fun x ↦ ?_⟩
+    · dsimp [C, word]
+      fun_prop
+    · -- Match the term of the coset `g⁻¹ • x` on the left with the term of `x` on the right.
+      change V.ρ g (V.ρ (g⁻¹ • x).out (f ((g⁻¹ • x).out⁻¹ • y))) =
+          V.ρ x.out (f (x.out⁻¹ • g • y)) + V.ρ x.out (c (word x g))
+      -- The trivialisation of `c` for `u = (s x)⁻¹ * g * s (g⁻¹ • x)` in `P`, moved by `s x`.
+      have hw : V.ρ (word x g : G) (f ((g⁻¹ • x).out⁻¹ • y)) =
+          f ((word x g : G) • ((g⁻¹ • x).out⁻¹ • y)) + c (word x g) :=
+        h_triv (word x g) ((g⁻¹ • x).out⁻¹ • y)
+      simpa [word, ← mul_apply_eq_comp, ← map_mul, mul_assoc, mul_smul] using
+        congrArg (V.ρ x.out) hw
+    · -- All conjugates of `g` lie in `I`, hence in `P`: `g` fixes every coset and each term is `0`.
+      have h_fix : g⁻¹ • x = x := by
+        induction x using QuotientGroup.induction_on with
+        | H s => simpa [QuotientGroup.eq] using (hI _ ((hI g hg).2 s)).1
+      have hw : (word x g : G) ∈ I := by simpa [word, h_fix] using (hI g hg).2 x.out
+      change V.ρ x.out (c (word x g)) = 0
+      rw [h_zero _ hw, map_zero]
+  -- Use the coset enumeration chosen by the equivariant sum in the conclusion as well.
+  rename_i cosetFintype
+  rw [show cosetFintype = Fintype.ofFinite (G ⧸ P.toSubgroup) from Subsingleton.elim _ _]
+  simpa [map, DiscreteModule.sum, Function.comp_def, Finset.sum_apply] using
+    (map X I (V.sum P.toSubgroup) ⟨(F, C), h_lift⟩).property
 
 /-- Let `0 → A → B → C → 0` be a short exact sequence such that `A` and `C` have few trivialised
 cocycles. Then so has `B`. If the count for `B` reaches its bound `#B ^ k`, then every trivialised
@@ -389,8 +402,7 @@ lemma kummer_eq_zero_of_mem_inertiaGroup {κ : (unitsModule G).H0 →+ Z1 (Repre
   have h_fix : unitsRep g r = r :=
     ext (inertia_fixes_root_of_unit hg (h.valuation_natCast_eq_one_iff.mpr hm)
       (congrArg Units.val hr) hx (congrArg Units.val (x.prop g)))
-  apply (rootPowHom Ω m).prop.left
-  simp [hκ x r hr, h_fix]
+  exact (kummerValue_eq_zero_iff_fixes_root (hκ x r hr g)).2 h_fix
 
 open Pointwise in
 /-- Let `γ` move an `m`-th root of a uniformiser at `A` by the fixed root of unity, and let `U`
@@ -515,16 +527,6 @@ private lemma IsLargeLevel.SplitPlaces.kummer_frob_liftToFixedField
   ext
   simp [liftToFixedField, liftToSubgroup, mul_smul]
 
-/-- A trivialised cocycle `(f, z)` for the places above `N` and infinity vanishes at each
-element of `U` that fixes such a place, since `U` acts trivially on `V`. -/
-private lemma snd_trivializedCocycles_eq_zero_of_smul_eq
-    (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
-    {P : (PlaceAboveLevel N → V) × (G → V)} (hP : P ∈ V.trivializedCocycles (PlaceAboveLevel N) I)
-    (y : PlaceAboveLevel N) (q : U.toOpenSubgroup.toSubgroup) (h_fix : (q : G) • y = y) :
-    P.snd q = 0 := by
-  obtain ⟨-, hP_triv, -⟩ := mem_trivializedCocycles.mp hP
-  simpa [h_fix, h_triv _ q.prop] using hP_triv q y
-
 /-- A trivialised cocycle `(f, z)` for the places above `N` and infinity vanishes at each complex
 conjugation in `U`: it fixes the infinite place of `Ω` that it conjugates. -/
 private lemma snd_trivializedCocycles_eq_zero_of_isComplexConj
@@ -536,8 +538,8 @@ private lemma snd_trivializedCocycles_eq_zero_of_isComplexConj
   have h_stab : MulSemiringAction.toAlgAut G ℚ Ω q ∈
       MulAction.stabilizer Gal(Ω/ℚ) (InfinitePlace.mk φ) :=
     (mem_stabilizer_mk_iff φ _).mpr (.inr (RingHom.ext hφ).symm)
-  exact snd_trivializedCocycles_eq_zero_of_smul_eq h_triv hP (.inr (InfinitePlace.mk φ)) q
-    (congrArg _ h_stab)
+  simpa [h_triv _ q.property] using
+    snd_eq_coboundary_of_smul_eq hP (.inr (InfinitePlace.mk φ)) q (congrArg _ h_stab)
 
 /-- A trivialised cocycle `(f, z)` for the places above `N` and infinity vanishes on the
 decomposition groups in `U` of the primes above `N`. -/
@@ -546,8 +548,8 @@ private lemma snd_eq_zero_of_mem_decompGroup (h_triv : V.TrivialOn U.toOpenSubgr
     (u : FinPlace (fixedFieldOf (K := K) U.toOpenSubgroup.toSubgroup)) (hu : ↑N ∈ u.asIdeal)
     (q : U.toOpenSubgroup.toSubgroup)
     (hq : q ∈ decompGroup U.toOpenSubgroup.toSubgroup (placeOver u)) :
-    P.snd q = 0 :=
-  snd_trivializedCocycles_eq_zero_of_smul_eq h_triv hP
+    P.snd q = 0 := by
+  simpa [h_triv _ q.property] using snd_eq_coboundary_of_smul_eq hP
     (.inl ⟨_, u.isPlaceOver_placeOver.valuation_natCast_lt_one_iff.mpr hu⟩) q
     (congrArg Sum.inl (Subtype.ext hq))
 
@@ -719,12 +721,11 @@ private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_valuati
   let Q : Subgroup G := U.toOpenSubgroup.toSubgroup
   let F : IntermediateField K Ω := fixedFieldOf Q
   let S := liftToFixedField s
-  have h_inj : Function.Injective (rootPowHom Ω m).val := (rootPowHom Ω m).prop.left
   have h_place (u : FinPlace F) : IsPlaceOver (placeOver u) u := u.isPlaceOver_placeOver
   choose root h_root using fun x : DiscreteUnits Ω ↦ exists_nsmul x (NeZero.ne m)
   have κ_fix (x : ↥(unitsModule Q).H0) (q : Q) (h : unitsRep q (root x.val) = root x.val) :
       (κ x).val q = 0 :=
-    h_inj (by simp [hκ x _ (h_root _), h])
+    (kummerValue_eq_zero_iff_fixes_root (hκ x _ (h_root _) q)).2 h
   let γ' := conjugateTameGenerator s hγ
   have κ_γ (θ : ι × G ⧸ Q) : (κ (ofBase Q Ω (.ofMul x))).val (γ' θ) =
       cyclotomicCharMod Ω m θ.snd.out⁻¹ * ↑(-((S.v θ).valuation F x.val).log) :=

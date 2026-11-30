@@ -509,22 +509,19 @@ lemma exists_blockSumOne_mul_mem_stdLevel {Y : GL b (𝔸 E)} {k : GL b (𝔸f E
   let Yk : Gf E b := ⟨Y.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)) * k, hY⟩
   let w : Gf E b × Gf E n := (y.2⁻¹ * Yk, y'.2⁻¹)
   let Z : Matrix (b ⊕ n) b (𝔸f E) := fun j i ↦ (u⁻¹ * U.blockSumOne w).val.val j (Sum.inl i)
-  let Z₀ : Matrix (b ⊕ n) b (𝔸f E) := fromRows 1 0
   have hZ_int : IsIntMatrix (Ô E) Z := by
     simpa [Z, w, Yk, G.sum, U.sum, blockGL, IsIntMatrix, ← fromCols_fromRows_eq_fromBlocks,
       Matrix.mul_assoc, fromRows_map, fromCols_mul_fromRows] using h_int.mul hk.isIntMatrix
-  have hZ_orth : Zᴴ * (1 : Matrix (b ⊕ n) (b ⊕ n) (𝔸f E)) * Z = 1 :=
-    (congrArg toBlocks₁₁ (mem_unitaryGroupOf_iff.1 (u⁻¹ * U.blockSumOne w).prop)).trans
-        (by simp [← fromBlocks_one])
-  have hZ₀_int : IsIntMatrix (Ô E) Z₀ := by simp [Z₀, IsIntMatrix, ite_mem, Matrix.one_apply]
-  have hZ₀_orth : Z₀ᴴ * (1 : Matrix (b ⊕ n) (b ⊕ n) (𝔸f E)) * Z₀ = 1 := by
-    simp [Z₀, conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows]
-  obtain ⟨g₀, hg₀, h_cols⟩ : ∃ g₀ ∈ stdLevel E (b ⊕ n), g₀.val.val * Z = Z₀ :=
-    witt_Ô_of_orthonormal hZ_orth hZ₀_orth hZ_int hZ₀_int
-  obtain ⟨w', hw'⟩ : ∃ w' : Gf E n, U.blockSumOne (1, w') = g₀ * (u⁻¹ * U.blockSumOne w) :=
+  obtain ⟨d, hd, hd_cols⟩ := exists_stdLevel_eq_columns (u⁻¹ * U.blockSumOne w)
+    (Function.Embedding.inl : b ↪ b ⊕ n) hZ_int
+  have h_cols : ((d⁻¹ * (u⁻¹ * U.blockSumOne w)).val.val).toCols₁ = fromRows 1 0 := by
+    change d⁻¹.val.val * Z = _
+    rw [show Z = d.val.val.toCols₁ from Matrix.ext fun i j ↦ (hd_cols i j).symm]
+    exact (congrArg toCols₁ d.val.inv_val).trans (by ext (i | i) j : 1 <;> simp [Matrix.one_apply])
+  obtain ⟨w', hw'⟩ : ∃ w' : Gf E n, U.blockSumOne (1, w') = d⁻¹ * (u⁻¹ * U.blockSumOne w) :=
     (New.U.mem_range_sum_right fromBlocks_one isUnit_one).mpr h_cols
   refine ⟨(1, w') / w, ?_⟩
-  rwa [map_div, hw', ← mul_assoc, mul_div_cancel_right, inv_mul_cancel_right]
+  simpa [map_div, hw', ← mul_assoc] using (inv_mem hd)
 
 open scoped Classical in
 /-- Let `x` in `GL_b(𝔸_f)` have integral entries. The vector of `𝒮(Hom(W₁, V' ⊕ W₁))` given at the
@@ -835,6 +832,15 @@ lemma adeleMatrix_inv_sum_mul_mul_fromRows (y : G E t') (y' : G E s) (k : G E (t
       k⁻¹.adeleMatrix * fromRows (y⁻¹.adeleMatrix * Y) (0 : Matrix n b (𝔸 E)) := by
   simp [← map_inv, Matrix.mul_assoc, fromBlocks_mul_fromRows]
 
+/-- For the pair `(W₁, V')`, the theta functional `thetaOnRealData` for the character `𝔠` and for
+its inverse differ by the factor `𝔠.character (det y) ^ 2`. -/
+private lemma thetaOnRealData_twist_of_character (y : G E t') (β : AutChar E)
+    (f : 𝒮 (W₁.hom V')) (c : Matrix b n (𝔸 E)) (g : G E s) (φ : PairFock E s t') :
+    thetaOnRealData W₁ V' (rankTwist 𝔠.character n) β f c (g, y) φ =
+      (𝔠.character.val y.det : ℂ) ^ 2 *
+        thetaOnRealData W₁ V' (rankTwist 𝔠.character⁻¹ n) β f c (g, y) φ := by
+  simp [thetaOnRealData, rankTwist, pairWeil, sq, mul_assoc]
+
 open scoped Classical in
 /-- Let `D` split `X` as `W₁`, of even rank `n`, plus a hyperbolic space, let `lFrame` be the
 L-block of the dual frame at the ramified places of `𝔠`, and let
@@ -945,12 +951,7 @@ lemma exists_integral_thetaTerm_eq_of_periods {σ' : b ⊕ b ⊕ n ≃ m} {v : P
       invOnUnits 𝔠.semilocalChar (evalPlaces 𝔠.ramifiedPlaces (star x.det)) :=
     eq_of_div_eq_one (𝔠.invOnUnits_mul_finPart_div_star_eq_one det_unit)
   -- the two functionals of `(W₁, V')` differ by the factor `ν (det y) ^ 2`
-  have h_twist (β : AutChar E) (f : 𝒮 (W₁.hom V')) (c' : Matrix b n (𝔸 E)) (φ : PairFock E s t') :
-      thetaOnRealData W₁ V' (rankTwist 𝔠.character n) β f c' (g, y) φ =
-        (𝔠.character.val y.det : ℂ) ^ 2 * thetaOnRealData W₁ V' (rankTwist 𝔠.character⁻¹ n) β f c'
-          (g, y) φ := by
-    simp [thetaOnRealData, rankTwist, pairWeil, sq, mul_assoc]
-  rw [abs_inf, det_inf, ← cut_star, h_twist]
+  rw [abs_inf, det_inf, ← cut_star, thetaOnRealData_twist_of_character]
   simp [HeckeChar.finPart, rankTwist, AutChar.spaceChar, AutChar.baseChange_toUnits, det_y, κ₀, hN,
     B, G.adeleMatrix, Matrix.mul_assoc]
   field (disch := simp)

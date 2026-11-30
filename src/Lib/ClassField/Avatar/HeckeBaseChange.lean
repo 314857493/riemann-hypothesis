@@ -12,7 +12,6 @@ import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
 import Lib.PadicHodge.Characters
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
 import Lib.PadicHodge.Crystalline.Regularity
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # Base change of U(1) and Hecke characters, their L-functions and parallel twists
@@ -204,6 +203,16 @@ def toAlgebraic : AlgHeckeChar E :=
       refine prod_congr rfl fun w _ ↦ ?_
       congr 1
       simp +arith)
+
+omit hψ_w hψ_star in
+/-- At a chosen uniformiser, the algebraic Hecke character of `ν` has the base-change value
+times the inverse `k`-th power of the splitting character and the `(k - 2 * j)`-th power of
+`√q_w`. -/
+lemma heckeCoeff_toAlgebraic (v : FinPlace E) :
+    heckeCoeff (h.toAlgebraic k j).val.fst ∅ v =
+      ν.baseChange.atUniformizer v * (υ.atUniformizer v ^ k)⁻¹ *
+        (√v.q : ℂ) ^ (k - 2 * j) := by
+  simp [HeckeChar.atUniformizer, heckeCoeff, toAlgebraic]
 
 /-- The algebraic character made from `ν` is unramified at `w` if the tame part of `ν` is trivial at
 `w` and at `w̄` (the section hypotheses `hψ_w`, `hψ_star`). -/

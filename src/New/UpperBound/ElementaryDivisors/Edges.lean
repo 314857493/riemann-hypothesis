@@ -107,7 +107,7 @@ lemma card_le_mul_finrank_of_dual_rows {O X I E : Type*} [CommRing O] [IsLocalRi
   have h_indep : LinearIndependent (ResidueField O) v := by
     refine Fintype.linearIndependent_iff.2 fun c hc i ↦ ?_
     have h_entry (y : X × I) : ∑ j : s, c j * residue O (Q y j) = 0 := by
-      simpa [v] using congrArg (fun f : X → S ↦ S.subtype (f y.1) y.2) hc
+      simpa using congrArg (fun f : X → S ↦ S.subtype (f y.1) y.2) hc
     -- Pair the relation with row `i` of `R`: only the coefficient `c i` survives.
     calc c i = ∑ j : s, c j * residue O ((R * Q) i j) := by
           simp [h_dual]
@@ -119,7 +119,7 @@ lemma card_le_mul_finrank_of_dual_rows {O X I E : Type*} [CommRing O] [IsLocalRi
 
 /-- If every `t i` divides `w ^ x`, then their product divides `w ^ l`, where `l` counts the pairs
 `(i, δ)` with `δ < x` such that `t i` does not divide `w ^ δ`. -/
-lemma prod_dvd_pow_sum_card {O I : Type*} [CommRing O] [DecidableRel fun y z : O ↦ y ∣ z]
+lemma prod_dvd_pow_sum_card {O I : Type*} [CommMonoid O] [DecidableRel fun y z : O ↦ y ∣ z]
     [Fintype I] {t : I → O} {w : O} {x : ℕ} (ht : ∀ i : I, t i ∣ w ^ x) :
     ∏ i : I, t i ∣ w ^ ∑ δ ∈ range x, #{i : I | ¬t i ∣ w ^ δ} := by
   -- The least `l` with `t i ∣ w ^ l` is at most the number of `δ < x` with `¬t i ∣ w ^ δ`.
@@ -194,6 +194,26 @@ lemma depthScaling_eq_kroneckerPi (r : ℕ) :
       symPowMatrix n (diagonal fun b : Fin k ↦ T.sqrtPrime ^ T.deepIndicator r (b, s)) :=
   T.diagonal_pow_depth T.sqrtPrime
 
+/-- Let `u` lie in the parahoric subgroup for the blocks of sizes `r` and `k - r`. In each letter
+`s`, the entry `(i, j)` of the letter matrix of `u` times `w ^ e_i` is divisible by `w ^ e_j`, where
+`e_b = T.deepIndicator r (b, s)` is `1` at the deep variables and `0` at the others: the entries in
+a shallow row and a deep column are divisible by `p = w ^ 2`. -/
+private lemma sqrtPrime_pow_dvd_mul_letterMatrix {r : ℕ} {u : GL (Fin k) W}
+    (hu : u ∈ parahoric W (twoBlock k r)) (s : ZMod N) (i j : Fin k) :
+    T.sqrtPrime ^ T.deepIndicator r (j, s) ∣
+      T.sqrtPrime ^ T.deepIndicator r (i, s) * T.letterMatrix s u i j := by
+  obtain hij | hij := le_or_gt (T.deepIndicator r (j, s)) (T.deepIndicator r (i, s))
+  · exact (pow_dvd_pow T.sqrtPrime hij).mul_right _
+  · -- The deep block is the second one for `s` even and the first one for `s` odd.
+    have h_even (hs : T.isEven s = true) : twoBlock k r i < twoBlock k r j := by
+      grind [deepIndicator, twoBlock]
+    have h_odd (hs : T.isEven s = false) : twoBlock k r j < twoBlock k r i := by
+      grind [deepIndicator, twoBlock]
+    have hp : T.sqrtPrime ^ 2 ∣ T.letterMatrix s u i j := by
+      rw [T.sqrtPrime_sq]
+      exact T.p_dvd_letterMatrix_of_mem_parahoric s hu i j h_even h_odd
+    exact ((pow_dvd_pow T.sqrtPrime (by grind [deepIndicator])).trans hp).mul_left _
+
 /-- The stabilizer of the edge preserves its halfway lattice, spanned by the monomials
 `w ^ (-depth β) z ^ β`. The diagonal matrix `Δ = T.depthScaling k n r` has entries `w ^ depth β`. If
 `u` lies in the parahoric subgroup for the blocks of sizes `r` and `k - r`, which stabilizes the
@@ -204,18 +224,8 @@ lemma exists_depthScaling_mul_letterRep_eq {r : ℕ} {u : GL (Fin k) W}
       T.depthScaling k n r * T.letterRep n u = A * T.depthScaling k n r := by
   -- The entries in a shallow row and a deep column are divisible by `p = w ^ 2`.
   have h_dvd (s : ZMod N) (i j : Fin k) : T.sqrtPrime ^ T.deepIndicator r (j, s) ∣
-      T.sqrtPrime ^ T.deepIndicator r (i, s) * T.letterMatrix s u i j := by
-    obtain hij | hij := le_or_gt (T.deepIndicator r (j, s)) (T.deepIndicator r (i, s))
-    · exact (pow_dvd_pow T.sqrtPrime hij).mul_right _
-    · -- The deep block is the second one for `s` even and the first one for `s` odd.
-      have h_even (hs : T.isEven s = true) : twoBlock k r i < twoBlock k r j := by
-        grind [deepIndicator, twoBlock]
-      have h_odd (hs : T.isEven s = false) : twoBlock k r j < twoBlock k r i := by
-        grind [deepIndicator, twoBlock]
-      have hp : T.sqrtPrime ^ 2 ∣ T.letterMatrix s u i j := by
-        rw [T.sqrtPrime_sq]
-        exact T.p_dvd_letterMatrix_of_mem_parahoric s hu i j h_even h_odd
-      exact ((pow_dvd_pow T.sqrtPrime (by grind [deepIndicator])).trans hp).mul_left _
+      T.sqrtPrime ^ T.deepIndicator r (i, s) * T.letterMatrix s u i j :=
+    T.sqrtPrime_pow_dvd_mul_letterMatrix hu s i j
   -- The quotients form the integral matrix `A s` of the letter `s`.
   choose A hA using fun s i j ↦ exists_eq_mul_left_of_dvd (h_dvd s i j)
   have h_letter (s : ZMod N) :
@@ -244,18 +254,13 @@ exponent `β` is `w ^ depth β`, where `depth β` is the degree in the variables
 even letters and `b < r` in odd letters. -/
 lemma commute_depthScaling_letterRep {r : ℕ} {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r)) :
     Commute (T.depthScaling k n r) (T.letterRep n g) := by
-  have h_letter (s : ZMod N) :
-      (diagonal fun b : Fin k ↦ T.sqrtPrime ^ T.deepIndicator r (b, s)) * T.letterMatrix s g =
-        T.letterMatrix s g * diagonal fun b : Fin k ↦ T.sqrtPrime ^ T.deepIndicator r (b, s) := by
-    ext i j
-    rw [diagonal_mul, mul_diagonal, mul_comm]
-    by_cases hij : twoBlock k r i = twoBlock k r j
-    · have h_depth : T.deepIndicator r (i, s) = T.deepIndicator r (j, s) := by
-        grind [deepIndicator, twoBlock]
-      rw [h_depth]
-    · simp [T.letterMatrix_eq_zero_of_mem_levi hg s hij]
   simp only [commute_iff_eq, depthScaling_eq_kroneckerPi, letterRep_apply, ← kroneckerPi_mul,
-    ← map_mul, h_letter]
+    ← map_mul]
+  refine congrArg kroneckerPi <| funext fun s ↦ congrArg (symPowMatrix n) <| Matrix.ext fun i j ↦ ?_
+  rw [diagonal_mul, mul_diagonal, mul_comm]
+  by_cases hij : twoBlock k r i = twoBlock k r j
+  · grind [deepIndicator, twoBlock]
+  · simp [T.letterMatrix_eq_zero_of_mem_levi hg s hij]
 
 /-- The forms that lie in the halfway lattices of all edges from the origin, in the normalized
 coefficients `v` of one edge. The form is `w ^ (-m) h` for an integral form `h`; every edge from
@@ -421,7 +426,7 @@ lemma dvd_depthScaling_mulVec_of_dvd_edgeRestriction {r : ℕ} {src : E → X} {
   -- Write `γ = u * g e` with `u` parahoric and `src e = y`.
   obtain ⟨e, rfl, he⟩ : ∃ e : E, src e = y ∧ g e * γ⁻¹ ∈ parahoric W (twoBlock k r) := by
     simpa [QuotientGroup.eq] using h_surj (y, ↑γ⁻¹)
-  have hu : γ * (g e)⁻¹ ∈ parahoric W (twoBlock k r) := by simpa using inv_mem he
+  have hu : γ * (g e)⁻¹ ∈ parahoric W (twoBlock k r) := inv_mem he
   obtain ⟨A, hA : T.depthScaling k n r * T.letterRep n (γ * (g e)⁻¹) = A * T.depthScaling k n r⟩ :=
     T.exists_depthScaling_mul_letterRep_eq hu
   have h_translate : T.depthScaling k n r * T.letterRep n γ =
@@ -458,6 +463,39 @@ lemma dvd_of_forall_dvd_mul_inv_apply {I : Type*} [Fintype I] [DecidableEq I] (P
   rw [← h_diag]
   exact dvd_sum fun j _ ↦ (h_col j).mul_left _
 
+/-- Let `O` be a local ring, `w = T.sqrtPrime`, and `ρ = T.letterRep n`. Let `M` be an invertible
+matrix indexed by `X × Exponents N k n` over `O`, and let `t` be scalars such that each `t i`
+divides `w ^ x` and divides `w ^ T.depth k n r β * (ρ(γ) (α ↦ M (y, α) i)) β` for all `y : X`,
+`γ : GL (Fin k) W`, and `β`. Then `∏ i, t i` divides `w ^ l`, where `l` is `Fintype.card X` times
+the sum over `δ < x` of the dimensions over `ResidueField O` of
+`(T.map (residue O)).deepForms k n r (δ + 1)`, the space of forms whose translates have only
+monomials of depth at least `δ + 1`. -/
+private lemma prod_dvd_pow_sum_finrank_deepForms [IsLocalRing O] {r x : ℕ}
+    (M : GL (X × Exponents N k n) O) {t : X × Exponents N k n → O}
+    (ht_dvd : ∀ (i : X × Exponents N k n) (y : X) (γ : GL (Fin k) W) (β : Exponents N k n),
+      t i ∣ T.sqrtPrime ^ T.depth k n r β * (T.letterRep n γ *ᵥ fun α ↦ M.val (y, α) i) β)
+    (ht_pow : ∀ i : X × Exponents N k n, t i ∣ T.sqrtPrime ^ x) :
+    ∏ i : X × Exponents N k n, t i ∣ T.sqrtPrime ^ (Fintype.card X * ∑ δ ∈ range x,
+      finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1))) := by
+  classical
+  -- If `t j` does not divide `w ^ δ`, column `j` of `M` has only depths above `δ` modulo `𝔪_O`.
+  have h_deep (δ : ℕ) (j : X × Exponents N k n) (hj : ¬t j ∣ T.sqrtPrime ^ δ) (y : X) :
+      (fun α ↦ M.val (y, α) j) ∈
+        T.translatesIn n 0 (maximalIdeal O) {β | T.depth k n r β < δ + 1} := by
+    intro γ _ β hβ
+    refine (mem_maximalIdeal _).2 fun h_unit ↦ hj ?_
+    exact (h_unit.dvd_mul_right.1 (ht_dvd j y γ β)).trans
+      (pow_dvd_pow T.sqrtPrime (Nat.le_of_lt_succ hβ))
+  -- The columns of `M` are independent modulo `𝔪_O`, which bounds the number of these `j`.
+  have h_card (δ : ℕ) : #{i : X × Exponents N k n | ¬t i ∣ T.sqrtPrime ^ δ} ≤ Fintype.card X *
+      finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1)) :=
+    card_le_mul_finrank_of_dual_rows M.val M⁻¹.val
+      (fun j _ i ↦ by rw [M.inv_mul, Matrix.one_apply])
+      fun j hj y ↦ T.residue_mem_translatesIn (h_deep δ j (mem_filter.1 hj).2 y)
+  rw [mul_sum]
+  exact (prod_dvd_pow_sum_card ht_pow).trans
+    (pow_dvd_pow T.sqrtPrime (sum_le_sum fun δ _ ↦ h_card δ))
+
 /-- The integral functions on origins have small colength in the functions on edges that depend only
 on the origin. Here `O` is a valuation domain and `T` is a Frobenius cycle from the local ring `W`
 to `O`. `w = T.sqrtPrime` squares to the prime `T.p`. The edge `e : E` has the origin `src e : X`
@@ -485,7 +523,6 @@ lemma exists_originFunctions_factorization_det_dvd [Fintype E] [DecidableEq E] {
       Q * d = T.edgeRestriction n r src g ∧
       d.det ∣ T.sqrtPrime ^ (Fintype.card X * ∑ δ ∈ range x,
         finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1))) := by
-  classical
   -- Elementary divisors: `J * P⁻¹ = Q * diagonal t` for the inclusion `J`.
   set J : Matrix (E × Exponents N k n) (X × Exponents N k n) O := T.edgeRestriction n r src g
   let ι : X × Exponents N k n ↪ E × Exponents N k n :=
@@ -514,23 +551,9 @@ lemma exists_originFunctions_factorization_det_dvd [Fintype E] [DecidableEq E] {
     exact ⟨x, P⁻¹.val *ᵥ diagonal t' *ᵥ φ,
       by rw [mulVec_mulVec, hJP, ← mulVec_mulVec, h_scalar, mulVec_smul]⟩
   · rw [← Matrix.mul_assoc, ← hJP, Matrix.mul_assoc, P.inv_mul, Matrix.mul_one]
-  -- If `t j` does not divide `w ^ δ`, column `j` has only depths above `δ` modulo `𝔪_O`.
-  have h_deep (δ : ℕ) (j : X × Exponents N k n) (hj : ¬t j ∣ T.sqrtPrime ^ δ) (y : X) :
-      (fun α ↦ P⁻¹.val (y, α) j) ∈
-        T.translatesIn n 0 (maximalIdeal O) {β | T.depth k n r β < δ + 1} := by
-    intro γ _ β hβ
-    refine (mem_maximalIdeal _).2 fun h_unit ↦ hj ?_
-    exact (h_unit.dvd_mul_right.1 (ht_dvd j y γ β)).trans
-      (pow_dvd_pow T.sqrtPrime (Nat.le_of_lt_succ hβ))
-  -- The columns of `P⁻¹` are independent modulo `𝔪_O`, which bounds the number of these `j`.
-  have h_card (δ : ℕ) : #{i : X × Exponents N k n | ¬t i ∣ T.sqrtPrime ^ δ} ≤ Fintype.card X *
-      finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1)) :=
-    card_le_mul_finrank_of_dual_rows P⁻¹.val P.val
-      (fun j _ i ↦ by rw [P.mul_inv, Matrix.one_apply])
-      fun j hj y ↦ T.residue_mem_translatesIn (h_deep δ j (mem_filter.1 hj).2 y)
-  rw [det_mul, det_diagonal, (isUnits_det_units P).mul_right_dvd, mul_sum]
-  exact (prod_dvd_pow_sum_card ht_pow).trans
-    (pow_dvd_pow T.sqrtPrime (sum_le_sum fun δ _ ↦ h_card δ))
+  · -- The product of the divisors `t` is bounded from the columns of `P⁻¹`.
+    rw [det_mul, det_diagonal, (isUnits_det_units P).mul_right_dvd]
+    exact T.prod_dvd_pow_sum_finrank_deepForms P⁻¹ ht_dvd ht_pow
 
 /-- Let the edge `e : E` have the origin `src e : X` and a change of basis `g e ∈ GL_k(W)`. Let
 `T.edgeRestriction n r src g` be the matrix that sends a function `φ` on origins to
@@ -596,7 +619,7 @@ lemma pow_add_dvd_of_le_defect {m j : ℕ} (i : ZMod N) (ha : a < r) {F : Expone
   set defect : ℝ := (exponentOf β).weight (T.defectWeight i a r) with h_defect
   have h_gain : T.sqrtPrime ^ ⌈m - (T.depth k n r β - defect / 3)⌉₊ ∣ (T.letterRep n g *ᵥ F) β := by
     simpa [h_defect, weight_sub_defectWeight_div_three, h_depth, polyOfCoeffs, coeff_sum] using
-      T.mem_gaussFiltration_sub_defect_div_three i ha.ne h_step h_translates (exponentOf β)
+      T.mem_gaussFiltration_sub_defect_div_three i h_step h_translates (exponentOf β)
   have h_exponent : m + j ≤ T.depth k n r β + ⌈m - (T.depth k n r β - defect / 3)⌉₊ := by
     rify
     linarith [Nat.le_ceil (m - (T.depth k n r β - defect / 3))]

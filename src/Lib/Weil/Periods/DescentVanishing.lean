@@ -10,6 +10,7 @@ import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+public import Mathlib.Topology.TietzeExtension
 public import Lib.Adelic.QuotientMeasure.UnfoldingInStages
 public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
 public import Lib.Weil.DualPair.ThetaIntegrals
@@ -108,8 +109,8 @@ lemma DescentsVanish.comp_mul_right {V : Space E m t} {S : Set (FinPlace E)} {Y 
     simpa using ((pairThetaKer W V a 1).swap.lift_omega_left hY h₀⁻¹ (φ := f)).symm
   -- The datum `ω(1, h₀⁻¹) f` is again vacuum above `S`, as `h₀` is integral there.
   rw [h_move]
-  exact h_vanish _ (projOn_pairWeil hf (1, h₀⁻¹) fun w hw ↦
-    G.onHom_atPlace_mem (by simp) (by simpa using inv_mem (hh₀ w hw)))
+  exact h_vanish _ (projOn_pairWeil hf (1, h₀⁻¹)
+    (G.onHom_mem_localLevel (one_mem _) (inv_mem hh₀)))
 
 /-- To show that all descents of `Y` by data that are vacua off a set `Σ` of places vanish, it is
 enough to test special data. Here `V` is definite, `A` is a set of finite places disjoint from its
@@ -263,6 +264,13 @@ lemma fixesLeft_thetaTerm_mul (hΓ : V.Γ.FixesLeft y) (x : Matrix m p E) :
   obtain ⟨γ, hγ, rfl⟩ := mem_ratStabilizer.mp hk
   simpa only [hγ] using D.thetaTerm_mul_ratEmbed_mul hΓ γ x h
 
+/-- The term `D.thetaTerm V a b f g x h` of the theta kernel varies continuously with `h`. -/
+@[fun_prop]
+lemma continuous_thetaTerm (x : Matrix m p E) :
+    Continuous fun h : G E t ↦ D.thetaTerm V a b f g x h := by
+  unfold thetaTerm
+  fun_prop
+
 /-- Let `y` be continuous on `U(V)(𝔸)`, and let the terms of the theta kernel at `g` be absolutely
 integrable against `y`. Then the theta lift of `y` at `radicalCenter z * g` is the sum over all
 rational frames `x` of `ψ (tr (-j β(x) z))` times the integral over `[U(V)]` of the term of `x` at
@@ -283,7 +291,7 @@ lemma integral_pairTheta_radicalCentre_mul (h_int : D.HasIntegrableTerms V a b f
       ∫ h, ∑' x : Matrix m p E, χ x * (D.thetaTerm V a b f g x h * y h) ∂V.quotMeasure :=
     (hasSum_integral_of_lintegral_tsum_lt_top
       (by simpa [← ofReal_norm, χ, Circle.norm_coe] using h_int) -- since `|χ x| = 1`
-      fun x ↦ .const_mul (by fun_prop [thetaTerm]) (χ x)).tsum_eq
+      fun x ↦ .const_mul (by fun_prop) (χ x)).tsum_eq
   simp_rw [h_expand, ← h_swap, integral_const_mul, χ]
 
 /-- Let `D` split `W`, and take the theta kernel of the datum `f` twisted by the characters `a`,
@@ -300,7 +308,7 @@ lemma centreCoeff_integral_eq_tsum (h_int : D.HasIntegrableTerms V a b f g y)
         ∫ h : G E t, D.thetaTerm V a b f g (x : Matrix m p E) h * y h ∂V.quotMeasure := by
   have h_summable :
       Summable fun x : Matrix m p E ↦ ∫ h, D.thetaTerm V a b f g x h * y h ∂V.quotMeasure :=
-    (hasSum_integral_of_lintegral_tsum_lt_top h_int (by fun_prop [thetaTerm])).summable
+    (hasSum_integral_of_lintegral_tsum_lt_top h_int (by fun_prop)).summable
   -- With the character of `j • β` from `centerCoeff`, the frequency of `x` is zero exactly when
   -- `x` has Gram matrix `β`. So the right side is the mean over `z` of a sum over all `x`.
   have h_freq (x : Matrix m p E) : -H.j • (xᴴ * V.J * x) + H.j • β = 0 ↔
@@ -310,7 +318,8 @@ lemma centreCoeff_integral_eq_tsum (h_int : D.HasIntegrableTerms V a b f g y)
   congr with z
   -- The means over `z` have the same integrand: the characters of `j β` and of `x` multiply.
   simp_rw [D.integral_pairTheta_radicalCentre_mul h_int hy, ← tsum_mul_left,
-    isDualFamily_ratMatrices.add_left, mul_assoc, mul_left_comm]
+    isDualFamily_ratMatrices.add_left]
+  exact tsum_congr fun x ↦ by ring
 
 /-- Unfolding. Let `y` be continuous on `U(V)(𝔸)` and left invariant under the rational points, and
 let the terms of the theta kernel at `g` be absolutely integrable against `y`. Let `x` be a rational
@@ -330,7 +339,7 @@ lemma centreCoeff_eq_integral_ratStabilizer (h_int : D.HasIntegrableTerms V a b 
   obtain ⟨h_integrable, -, h_sum⟩ := integral_tsum_orbit_of_lt_top_or_integrable (Γ := V.Γ)
     (μ := volume)
     (S := V.ratStabilizer x) (D := {z : Matrix m p E | zᴴ * V.J * z = xᴴ * V.J * x})
-    V.ratEmbed_injective rfl (fun z ↦ by fun_prop [thetaTerm]) (D.thetaTerm_mul_ratEmbed_mul hΓ)
+    V.ratEmbed_injective rfl (fun z ↦ by fun_prop) (D.thetaTerm_mul_ratEmbed_mul hΓ)
     rfl (gram_eq_iff_mem_orbit h_gram) (.inl h_int)
   exact ⟨h_integrable, h_sum⟩
 
@@ -375,12 +384,15 @@ namespace New.SiegelWeil
 open Matrix MeasureTheory Measure WeilData Space Gf Exchange G Splitting Subgroup
   ContinuousMap AddChar
 
-/-- A continuous function `f` on a compact space that depends only on the image under a continuous
-map `p` to a normal Hausdorff space is a continuous function of `p`. -/
-lemma exists_continuousMap_comp_eq {K X : Type*} [TopologicalSpace K] [CompactSpace K]
-    [TopologicalSpace X] [T4Space X] (p : C(K, X)) (f : C(K, ℂ))
+universe uX uY
+
+/-- A continuous map from a compact space into a Tietze extension space descends through a
+continuous map `p` to a normal Hausdorff space if it is constant on the fibres of `p`. -/
+lemma exists_continuousMap_comp_eq {K : Type*} {X : Type uX} {Y : Type uY}
+    [TopologicalSpace K] [CompactSpace K] [TopologicalSpace X] [T4Space X]
+    [TopologicalSpace Y] [TietzeExtension.{uX, uY} Y] (p : C(K, X)) (f : C(K, Y))
     (h_fibre : ∀ a b : K, p a = p b → f a = f b) :
-    ∃ χ : C(X, ℂ), ∀ a : K, χ (p a) = f a := by
+    ∃ χ : C(X, Y), ∀ a : K, χ (p a) = f a := by
   -- `f` descends to the compact image of `p`, and Tietze's theorem extends it to `X`.
   let q : C(K, Set.range p) := ⟨Set.rangeFactorization p, p.continuous.subtype_mk _⟩
   have hq : Topology.IsQuotientMap q :=
@@ -520,28 +532,17 @@ omit [Fintype n₂] [DecidableEq n₂] in
 lemma exists_movedFrame_eq [WeilData E] {h : G E (1 : n → ℤˣ)}
     (h_weight : frameWeight (movedFrame o h) ≠ 0) :
     ∃ γ : G E (1 : n → ℤˣ), γ.2 ∈ stdLevel E n ∧ movedFrame o γ = movedFrame o h := by
-  -- The finite parts `X` of `o₁` and `X'` of `h⁻¹ o₁` are integral orthonormal frames, so Witt's
-  -- theorem over `Ô` gives an integral `d` with `d X = X'`.
-  let X : Matrix n n₁ (𝔸f E) := inclMatrix (𝔸f E) (o ∘ .inl)
-  let X' : Matrix n n₁ (𝔸f E) := h⁻¹.2.val.val * X
-  have hX_gram : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1 := by
-    simp [X, inclMatrix, Matrix.mul_apply, ← ext_iff, Matrix.one_apply]
-  have hX'_gram : X'ᴴ * (1 : Matrix n n (𝔸f E)) * X' = 1 :=
-    (U.gram_invariant h⁻¹.2 X X).trans hX_gram
-  have hX_int : IsIntMatrix (Ô E) X := by
-    simp [X, IsIntMatrix, inclMatrix, ite_mem, Matrix.one_apply]
-  have hX'_int : IsIntMatrix (Ô E) X' := by
-    simpa [movedFrame, firstFrame, X, X', IsIntMatrix, inclMatrix, Matrix.mul_apply,
-      Matrix.one_apply] using frameWeight_ne_zero_iff.1 h_weight
-  obtain ⟨d, hd_mem, hdX⟩ := witt_Ô_of_orthonormal hX_gram hX'_gram hX_int hX'_int
+  obtain ⟨d, hd_mem, hdX⟩ := exists_stdLevel_eq_columns h⁻¹.2
+    (Function.Embedding.inl.trans o.toEmbedding) (by
+      simpa [movedFrame, firstFrame, IsIntMatrix, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+        using frameWeight_ne_zero_iff.1 h_weight)
   -- Take `γ⁻¹` with the infinite part of `h⁻¹` and the finite part `d`.
   let γInv : G E (1 : n → ℤˣ) := (h⁻¹.1, d)
   have h_frame : γInv.adeleMatrix * firstFrame E o = h⁻¹.adeleMatrix * firstFrame E o := by
     ext i j : 1
-    suffices γInv.adeleMatrix i (o (.inl j)) = h⁻¹.adeleMatrix i (o (.inl j)) by
-      simpa [firstFrame, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-    refine Prod.ext rfl ?_
-    simpa [γInv, X, X', inclMatrix, Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hdX i j
+    simpa [firstFrame, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using
+      (show γInv.adeleMatrix i (o (.inl j)) = h⁻¹.adeleMatrix i (o (.inl j)) from
+        Prod.ext rfl (hdX i j))
   exact ⟨γInv⁻¹, inv_mem hd_mem, by rw [movedFrame, inv_inv, h_frame, movedFrame]⟩
 
 /-- The characters `ψ_u` separate frames away from `T` and its conjugates: two frames with the same
@@ -567,6 +568,11 @@ lemma smul_eq_of_frameChar_eq [WeilData E] {T : Set (FinPlace E)} {x x' : Matrix
 /-- The invariant measure on `U(n₂)(𝔸) \ U(n)(𝔸)`, carried by `U(n)(𝔸)`. -/
 noncomputable abbrev blockQuotMeasure : Measure (G E (1 : n → ℤˣ)) :=
   cosetMeasure volume volume (secondBlock (E := E) o hs)
+
+/-- The block-diagonal embedding `blockEmb hs` is continuous. -/
+@[fun_prop]
+lemma continuous_blockEmb : Continuous (blockEmb (E := E) hs) :=
+  (isClosedEmbedding_blockEmb hs).continuous
 
 /-- The embedding of the second block is a closed embedding of `U(n₂)(𝔸)` in `U(n)(𝔸)`. -/
 lemma isClosedEmbedding_secondBlock : Topology.IsClosedEmbedding (secondBlock (E := E) o hs) :=

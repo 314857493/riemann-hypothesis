@@ -1,7 +1,9 @@
 module
 
+public import TauCeti.Algebra.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Topology.Instances.ZMod
+public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Compactness.Paracompact
@@ -28,6 +30,7 @@ induced by `χ` on the abelianisation, with values written multiplicatively.
 
 * `New.QZ.exists_extend`: for abelian groups, homomorphisms to a divisible group extend along any
   homomorphism whose kernel they kill.
+* `New.exists_zmod_log_of_dvd_orderOf`: logarithms modulo divisors of a cyclic generator’s order.
 * `New.card_hom_QZ`: a finite abelian group and its dual have the same order.
 * `New.QZChar.mem_of_forall_abelianLift`, `New.QZChar.abelianization_ext`: characters separate a
   point from a closed subgroup of the abelianisation, and hence separate points.
@@ -71,46 +74,20 @@ lemma Continuous.of_isOpen_ker (f : G →* H) (h_open : f.ker.IsOpen) : Continuo
 namespace New.QZ
 
 /-- Every element of `ℚ/ℤ` has finite order. -/
-lemma isAddTorsion : IsAddTorsion QZ := by
-  rintro ⟨x⟩
-  exact isOfFinAddOrder_iff_exists_rat_eq_div.2 ⟨x, by simp⟩
-
-/-- For `n` positive, the class of `1 / n` in `ℚ/ℤ` has order `n`. -/
-lemma addOrderOf_mk_inv (hn : 0 < n) : addOrderOf (mk (n : ℚ)⁻¹) = n := by
-  rw [← one_div]
-  exact addOrderOf_period_div hn
+lemma isAddTorsion : IsAddTorsion QZ :=
+  AddCircle.isAddTorsion_rat (p := (1 : ℚ))
 
 /-- Every element of `ℚ/ℤ` is the class of a rational number. -/
 lemma mk_surjective : Surjective mk := mk'_surjective (AddSubgroup.zmultiples 1)
 
-/-- The class of a rational number in `ℚ/ℤ` is zero exactly when the number is an integer. -/
-lemma mk_eq_zero_iff {x : ℚ} : mk x = 0 ↔ ∃ k : ℤ, x = k :=
-  (coe_eq_zero_iff 1).trans (by simp [eq_comm])
-
 /-- The group homomorphism from `ℚ/ℤ`, written multiplicatively, to `ℂˣ` sending the class of `x`
 to `exp (2 π i x)`. -/
 def expUnit : Multiplicative QZ →* ℂˣ :=
-  Circle.toUnits.comp
-    (toCircle_addChar.compAddMonoidHom
-      (map (AddSubgroup.zmultiples 1) (AddSubgroup.zmultiples 1) (Rat.castHom ℝ)
-        (by simp))).toMonoidHom
-
-/-- The value of `expUnit` at the class of a rational number `x` is `exp (2 π i x)`. -/
-lemma coe_expUnit_ofAdd_mk (x : ℚ) :
-    (expUnit (.ofAdd (mk x)) : ℂ) = Complex.exp (x * (2 * Real.pi * Complex.I)) := by
-  change Complex.exp ((2 * Real.pi / 1 * (x : ℝ) : ℝ) * Complex.I) = _
-  congr 1
-  push_cast
-  ring
+  TauCeti.expCircle.toMonoidHom.toHomUnits
 
 /-- The homomorphism `expUnit : x ↦ exp (2 π i x)` from `ℚ/ℤ` to `ℂˣ` has trivial kernel. -/
-lemma expUnit_eq_one_iff {a : Multiplicative QZ} : expUnit a = 1 ↔ a = 1 := by
-  obtain ⟨x, rfl⟩ : ∃ x : ℚ, Multiplicative.ofAdd (mk x) = a := mk_surjective a.toAdd
-  -- `exp (2 π i x) = 1` exactly when the rational number `x` is an integer.
-  rw [Units.ext_iff, coe_expUnit_ofAdd_mk, Units.val_one, Complex.exp_eq_one_iff, ofAdd_eq_one,
-    mk_eq_zero_iff]
-  simp only [mul_left_inj' Complex.two_pi_I_ne_zero]
-  norm_cast
+lemma expUnit_eq_one_iff {a : Multiplicative QZ} : expUnit a = 1 ↔ a = 1 :=
+  Units.ext_iff.trans (TauCeti.expCircle_eq_one_iff (x := a.toAdd))
 
 /-- Let `A`, `B` and `W` be abelian groups with `W` divisible and `f : A →+ B` a homomorphism, not
 necessarily injective. Every homomorphism `u : A →+ W` that kills the kernel of `f` is equal to
@@ -130,30 +107,22 @@ lemma eq_zero_of_forall_hom_eq_zero {a : A} (h_eval : ∀ u : A →+ QZ, u a = 0
 
 /-- The additive homomorphism `ℤ/n → ℚ/ℤ` sending the class of `k` to the class
 of `k / n`. For `n = 0`, this is the zero homomorphism. -/
-def ofZMod (n : ℕ) : ZMod n →+ QZ :=
-  ZMod.lift n ⟨zmultiplesHom QZ (mk (n : ℚ)⁻¹), int.divByNat_self n⟩
+def ofZMod (n : ℕ) : ZMod n →+ QZ := ZMod.toRatAddCircle n
+
+/-- The map `ofZMod n` sends a residue `b` to the class in `ℚ/ℤ` of `b.val / n`.
+For `n ≠ 0`, `b.val` is the representative of `b` below `n`. -/
+lemma ofZMod_apply (b : ZMod n) : ofZMod n b = mk (b.val / n) :=
+  ZMod.toRatAddCircle_apply n b
 
 variable [NeZero n]
 
-/-- The embedding `ofZMod n` sends a residue `b` to the class in `ℚ/ℤ` of `b.val / n`, where
-`b.val` is the representative of `b` below `n`. -/
-lemma ofZMod_apply (b : ZMod n) : ofZMod n b = mk (b.val / n) := by
-  change (b.cast : ℤ) • mk (n : ℚ)⁻¹ = mk (b.val / n)
-  simp [← map_zsmul, div_eq_mul_inv]
-
 @[simp]
-lemma ofZMod_injective : Injective (ofZMod n) := by
-  rw [ofZMod, lift_injective]
-  refine fun k hk ↦ (intCast_zmod_eq_zero_iff_dvd k n).2 ?_
-  -- An integer `k` kills the class of `1 / n` only if the order `n` of this class divides `k`.
-  change k • mk (n : ℚ)⁻¹ = 0 at hk
-  rwa [← addOrderOf_dvd_iff_zsmul_eq_zero, addOrderOf_mk_inv (pos n)] at hk
+lemma ofZMod_injective : Injective (ofZMod n) :=
+  ZMod.toRatAddCircle_injective n
 
 /-- An element of `ℚ/ℤ` killed by `n` is in the image of the embedding `ofZMod n` of `ℤ/n`. -/
-lemma exists_ofZMod {a : QZ} (ha : n • a = 0) : ∃ b : ZMod n, ofZMod n b = a := by
-  obtain ⟨m, hm, rfl⟩ : ∃ m : ℕ, m < n ∧ mk (m / n * 1) = a :=
-    (AddCircle.nsmul_eq_zero_iff (pos n)).1 ha
-  exact ⟨m, by simp [ofZMod_apply, mod_eq_of_lt hm]⟩
+lemma exists_ofZMod {a : QZ} (ha : n • a = 0) : ∃ b : ZMod n, ofZMod n b = a :=
+  ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero n ha
 
 /-- If `A` is killed by `n`, composing with `New.QZ.ofZMod n` is a bijection from the
 homomorphisms `A →+ ZMod n` to the homomorphisms `A →+ ℚ/ℤ`. -/
@@ -170,6 +139,19 @@ lemma bijective_ofZMod_comp (h_exp : ∀ a : A, n • a = 0) :
 
 end QZ
 
+/-! ### Discrete logarithms for cyclic groups -/
+
+open Multiplicative in
+/-- If a group `G` is generated by `g` and `m` divides the order of `g`, there is a discrete
+logarithm modulo `m`, a group homomorphism to `ℤ/m` that sends `g` to `1`. The group
+may be infinite cyclic, in which case `orderOf g = 0`. -/
+lemma exists_zmod_log_of_dvd_orderOf {G : Type*} [Group G] {m : ℕ} {g : G}
+    (h_gen : ∀ x : G, x ∈ Subgroup.zpowers g) (h_dvd : m ∣ orderOf g) :
+    ∃ log : G →* Multiplicative (ZMod m), log g = ofAdd 1 := by
+  have h_order : orderOf (ofAdd (1 : ZMod m)) ∣ orderOf g := by simpa using h_dvd
+  exact ⟨monoidHomOfForallMemZpowers h_gen h_order,
+    monoidHomOfForallMemZpowers_apply_gen h_gen h_order⟩
+
 variable (A)
 
 /-! ### Duals of finite abelian groups -/
@@ -180,7 +162,8 @@ variable (A)
 lemma card_hom_QZ : Nat.card (A →+ QZ) = Nat.card A :=
   TauCeti.natCard_characterModule A
 
-instance [Finite A] : Finite (A →+ QZ) := finite_of_card_ne_zero (by simp [ne])
+instance [Finite A] : Finite (A →+ QZ) :=
+  inferInstanceAs (Finite (CharacterModule A))
 
 end New
 

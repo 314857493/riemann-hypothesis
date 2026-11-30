@@ -8,7 +8,6 @@ import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.UniformSpace.Uniformizable
-import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.HeckeL.EulerProduct
 public import Lib.ClassField.HeckeL.IdelicThetaSum
@@ -82,8 +81,7 @@ raised to the order `-log (v x)` of `x`. -/
 lemma CharUnramifiedAt.apply_locIdele_eq_zpow {w : FinPlace K} (hψ : CharUnramifiedAt ψ w)
     (x : (LocField w)ˣ) :
     ψ (locIdele w x) = ψ (locIdele w (uniformizer w)) ^ (-(v x.val).log) := by
-  have h_unit : v (x * uniformizer w ^ (v x.val).log).val = 1 := by
-    simp [-WithZero.inv_exp, WithZero.exp_neg]
+  have h_unit := v_mul_uniformizer_zpow_log_eq_one x (v_uniformizer w)
   simpa [← div_eq_one] using hψ (x * uniformizer w ^ (v x.val).log) h_unit
 
 /-- For a Haar measure `μ` and an open set `V` containing `1`, the volume of `Ô^× ∩ V` is nonzero.
@@ -157,23 +155,55 @@ private lemma mul_finIdeleAbs_rpow_locIdele_uniformizer_mul {S : Set (FinPlace K
     push_cast
     ring
 
-open HeightOneSpectrum FractionalIdeal in
-/-- A finite idele is integral at every place exactly when its divisor is an integral ideal. -/
-private lemma mem_Ô_iff_exists_coeIdeal_eq_divisor
+open scoped Classical in
+open Real HeightOneSpectrum UniqueFactorizationMonoid FractionalIdeal Set in
+/-- Let `d` be the divisor map on finite ideles (with kernel `Ô^× = idelesUnitOff ∅` and sending
+the local uniformiser at each prime `w` to `w`), and let `Z` be a function on finite ideles that
+agrees with the indicator of `V` on `Ô^×` and transforms by `χ w * w.q ^ (-s)` under multiplication
+by the uniformiser at `w` on ideles of integral divisor. Then for every integral ideal `I`, the
+part of `Z` supported on ideles of divisor `I` is `χ I * I.absNorm ^ (-s)` times a left translate
+of the indicator of `Ô^× ∩ V`. -/
+private lemma exists_divisor_part_eq_mul_indicator
     {d : (𝔸f K)ˣ →* (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ}
-    (hd_count : ∀ (a : (𝔸f K)ˣ) (w : FinPlace K),
-      Valued.v (a.val w) ≤ 1 ↔ 0 ≤ count K w (d a).val) (x : (𝔸f K)ˣ) :
-    x.val ∈ Ô K ↔
-      ∃ I : Ideal (𝓞 K), (I : FractionalIdeal (nonZeroDivisors (𝓞 K)) K) = (d x).val := by
-  constructor
-  · intro hx
-    apply le_one_iff_exists_coeIdeal.mp
-    intro a ha
-    apply (mem_one_iff _).mpr
-    exact mem_integers_of_valuation_le_one K a fun w ↦
-      valuation_le_one_of_mem_of_count_nonneg (d x).val w ((hd_count x w).mp (mem_Ô.mp hx w)) ha
-  · rintro ⟨I, hI⟩
-    exact mem_Ô.mpr fun w ↦ (hd_count x w).mpr (by simp [← hI, count_coeIdeal_nonneg])
+    (hd_ker : d.ker = idelesUnitOff ∅)
+    (hd_unif : ∀ w : FinPlace K, (d (locIdele w (uniformizer w))).val = w.asIdeal)
+    {χ : Ideal (𝓞 K) →* ℂ} (hχ_zero : χ ⊥ = 0)
+    {V : Set (𝔸f K)ˣ} {Z : (𝔸f K)ˣ → ℂ} {s : ℝ}
+    (h_units : ∀ u : (𝔸f K)ˣ, u ∈ idelesUnitOff ∅ → Z u = if u ∈ V then 1 else 0)
+    (h_unif : ∀ (w : FinPlace K) {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)}, (d x).val = I →
+      Z (locIdele w (uniformizer w) * x) = χ w.asIdeal * w.q ^ (-s : ℂ) * Z x)
+    (I : Ideal (𝓞 K)) :
+    ∃ t : (𝔸f K)ˣ, ∀ x : (𝔸f K)ˣ,
+      (if (d x).val = I then Z x else 0) =
+        χ I * I.absNorm ^ (-s : ℂ) *
+          (((idelesUnitOff ∅ : Subgroup (𝔸f K)ˣ) : Set (𝔸f K)ˣ) ∩ V).indicator 1 (t * x) := by
+  induction I using induction_on_prime with
+  | h₁ => simp [hχ_zero]
+  | h₂ u hu =>
+    -- Divisor `1` means `x` is a unit idele; there `Z` is the indicator of `V`.
+    refine ⟨1, fun x ↦ ?_⟩
+    rw [hu.eq_one]
+    have h_div_one : d x = 1 ↔ x ∈ idelesUnitOff ∅ := by rw [← MonoidHom.mem_ker, hd_ker]
+    by_cases hx : x ∈ idelesUnitOff ∅
+    · -- `↓` applies `map_one` before simp rewrites the ideal `1` as `⊤`.
+      simp [h_div_one.mpr hx, h_units x hx, hx, indicator, ↓map_one]
+    · simp [h_div_one, hx, indicator]
+  | h₃ J p hJ_ne hp ih =>
+    obtain ⟨t, ht⟩ := ih
+    obtain ⟨w, rfl⟩ : ∃ w : FinPlace K, w.asIdeal = p := ⟨ofPrime hp, rfl⟩
+    -- Write a general idele as `u * x` with `u = locIdele w (uniformizer w)`.
+    refine ⟨t / locIdele w (uniformizer w), fun y ↦ ?_⟩
+    obtain ⟨x, rfl⟩ := mul_left_surjective (locIdele w (uniformizer w)) y
+    have h_coeff : χ (w.asIdeal * J) * ((w.asIdeal * J).absNorm : ℂ) ^ (-s : ℂ) =
+        χ w.asIdeal * (w.asIdeal.absNorm : ℂ) ^ (-s : ℂ) * (χ J * J.absNorm ^ (-s : ℂ)) := by
+      rw [map_mul, map_mul, Nat.cast_mul, natCast_mul_cpow, mul_mul_mul_comm]
+    -- With `u = locIdele w (uniformizer w)`, the divisor of `u * x` is `w` times that of `x`, and
+    -- `(t / u) * (u * x) = t * x`; so `ht` gives the part of divisor `J` on the right, and
+    -- `h_unif` compares the two sides.
+    rw [map_mul, Units.val_mul, hd_unif w, ← mul_assoc, div_mul_cancel, h_coeff, mul_assoc, ← ht]
+    by_cases hx : (d x).val = J
+    · simp [hx, h_unif w hx]
+    · simp [ne_bot, hx]
 
 namespace IsHeckeOfType
 
@@ -285,60 +315,34 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
       Integrable (fun x : (𝔸f K)ˣ ↦ f x * ψ x * (finIdeleAbs x ^ s : ℝ)) μ ∧
         ∫ x : (𝔸f K)ˣ, f x * ψ x * (finIdeleAbs x ^ s : ℝ) ∂μ =
           eulerProd (heckeCoeff ψ S) s * μ.real ((idelesUnitOff ∅ : Subgroup (𝔸f K)ˣ) ∩ V) := by
-  -- Split the ideles by their divisor `d x`. The integrand vanishes unless `d x` is an integral
-  -- ideal `I`, and on the ideles of divisor `I` it is `χ I * N I ^ (-s)` times a translate of the
-  -- indicator of `W = Ô^× ∩ V`. Summing the integrals over `I` gives the Euler product times the
+  -- Split the ideles by their divisor `ideleDivisor x`. The integrand vanishes unless this is an
+  -- integral ideal `I`, and on the ideles of divisor `I` it is `χ I * N I ^ (-s)` times a translate
+  -- of the indicator of `W = Ô^× ∩ V`. Summing over `I` gives the Euler product times the
   -- volume of `W`.
   obtain ⟨χ, hχ_zero, hχ_prime, hχ_norm⟩ := hψ.exists_monoidHom_asIdeal_eq_heckeCoeff S
-  -- The divisor map `d`: `x` is integral at `w` exactly when the exponent of `w` in `d x` is
-  -- nonnegative, the kernel is `Ô^×`, and a uniformiser at `w` goes to the prime `w`.
-  obtain ⟨d, hd_count, hd_ker, hd_unif, -⟩ := exists_idele_divisor_hom (K := K)
-  have h_integral {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)} (hx : (d x).val = I) : x.val ∈ Ô K :=
-    (mem_Ô_iff_exists_coeIdeal_eq_divisor hd_count x).mpr ⟨I, hx.symm⟩
+  have hd_unif (w : FinPlace K) : (ideleDivisor (locIdele w (uniformizer w))).val = w.asIdeal := by
+    simp [ideleDivisor_uniformizer]
+  have h_integral {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)} (hx : (ideleDivisor x).val = I) : x.val ∈ Ô K :=
+    (ideleDivisor_le_one_iff x).mp (hx.le.trans FractionalIdeal.coeIdeal_le_one)
   set W : Set (𝔸f K)ˣ := (idelesUnitOff ∅ : Subgroup (𝔸f K)ˣ) ∩ V with hW
   have hW_vol : μ.real W ≠ 0 := measureReal_idelesUnitOff_empty_inter_ne_zero μ hV hV_one
   intro s hs
   let Z (x : (𝔸f K)ˣ) : ℂ := f x * ψ x * (finIdeleAbs x ^ s : ℝ)
   change Integrable Z μ ∧ ∫ x, Z x ∂μ = eulerProd (heckeCoeff ψ S) s * μ.real W
   -- On an idele of integral divisor, a uniformiser at `w` multiplies `Z` by `χ w * N w ^ (-s)`.
-  have h_unif (w : FinPlace K) {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)} (hx : (d x).val = I) :
+  have h_unif (w : FinPlace K) {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)} (hx : (ideleDivisor x).val = I) :
       Z (locIdele w (uniformizer w) * x) = χ w.asIdeal * w.q ^ (-s : ℂ) * Z x :=
     mul_finIdeleAbs_rpow_locIdele_uniformizer_mul h_supp h_local hχ_prime s w (h_integral hx)
-      (h_integral (I := w.asIdeal * I) (by simp [hd_unif w, hx]))
-  -- The part of `Z` of divisor `I`, by induction on the prime factorisation of `I`.
-  have h_part (I : Ideal (𝓞 K)) : ∃ t : (𝔸f K)ˣ, ∀ x : (𝔸f K)ˣ,
-      (if (d x).val = I then Z x else 0) = χ I * I.absNorm ^ (-s : ℂ) * W.indicator 1 (t * x) := by
-    induction I using induction_on_prime with
-    | h₁ => simp [hχ_zero]
-    | h₂ u hu =>
-      -- Divisor `1` means `x` is a unit idele; there `|x| = 1` and `f ψ` is the indicator of `V`.
-      refine ⟨1, fun x ↦ ?_⟩
-      rw [hu.eq_one]
-      have h_div_one : d x = 1 ↔ x ∈ idelesUnitOff ∅ := by rw [← MonoidHom.mem_ker, hd_ker]
-      have h_abs_one (hx : x ∈ idelesUnitOff ∅) : finIdeleAbs x = 1 := by
-        simp [finIdeleAbs, ideleAbs_eq_prod_of_v_eq_one, mem_idelesUnitOff.mp hx]
-      by_cases hx : x ∈ idelesUnitOff ∅
-      · -- `↓` applies `map_one` before simp rewrites the ideal `1` as `⊤`.
-        simp [Z, h_div_one.mpr hx, h_abs_one hx, h_units x hx, hW, hx, indicator, ↓map_one]
-      · simp [h_div_one, hx, hW, indicator]
-    | h₃ J p hJ_ne hp ih =>
-      obtain ⟨t, ht⟩ := ih
-      obtain ⟨w, rfl⟩ : ∃ w : FinPlace K, w.asIdeal = p := ⟨ofPrime hp, rfl⟩
-      -- Write a general idele as `u * x` with `u = locIdele w (uniformizer w)`.
-      refine ⟨t / locIdele w (uniformizer w), fun y ↦ ?_⟩
-      obtain ⟨x, rfl⟩ := mul_left_surjective (locIdele w (uniformizer w)) y
-      have h_coeff : χ (w.asIdeal * J) * ((w.asIdeal * J).absNorm : ℂ) ^ (-s : ℂ) =
-          χ w.asIdeal * (w.asIdeal.absNorm : ℂ) ^ (-s : ℂ) * (χ J * J.absNorm ^ (-s : ℂ)) := by
-        rw [map_mul, map_mul, Nat.cast_mul, natCast_mul_cpow, mul_mul_mul_comm]
-      -- With `u = locIdele w (uniformizer w)`, the divisor of `u * x` is `w` times that of `x`, and
-      -- `(t / u) * (u * x) = t * x`; so `ht` gives the part of divisor `J` on the right, and
-      -- `h_unif` compares the two sides.
-      rw [map_mul, hd_unif w, ← mul_assoc, div_mul_cancel, h_coeff, mul_assoc, ← ht]
-      by_cases hx : (d x).val = J
-      · simp [hx, h_unif w hx]
-      · simp [ne_bot, hx]
-  choose t ht using h_part
-  -- Where `f x ≠ 0` the divisor `d x` is an integral ideal, so `Z` is the sum of its parts.
+      (h_integral (I := w.asIdeal * I) (by simp [map_mul, hd_unif, hx]))
+  -- On the unit ideles `Ô^×`, `|x| = 1` and `f ψ` is the indicator of `V`.
+  have hZ_units (u : (𝔸f K)ˣ) (hu : u ∈ idelesUnitOff ∅) : Z u = if u ∈ V then 1 else 0 := by
+    have h_abs_one : finIdeleAbs u = 1 := by
+      simp [finIdeleAbs, ideleAbs_eq_prod_of_v_eq_one, mem_idelesUnitOff.mp hu]
+    simp [Z, h_abs_one, h_units u hu]
+  -- Split `Z` by divisor using prime factorisation of integral ideals.
+  choose t ht using exists_divisor_part_eq_mul_indicator
+    ker_ideleDivisor hd_unif hχ_zero hZ_units h_unif
+  -- Where `f x ≠ 0`, the divisor `ideleDivisor x` is integral, so `Z` is the sum of its parts.
   have h_Z (x : (𝔸f K)ˣ) :
       Z x = ∑' I : Ideal (𝓞 K), χ I * I.absNorm ^ (-s : ℂ) * W.indicator 1 (t I * x) := by
     rw [← tsum_congr fun I ↦ ht I x]
@@ -347,7 +351,8 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
     obtain ⟨hx_integral, hx_unit⟩ := h_supp x hf
     have hx : x.val ∈ Ô K := mem_Ô.mpr fun w ↦
       if hw : w ∈ S then (hx_unit w hw).le else hx_integral w hw
-    obtain ⟨I, hI⟩ := (mem_Ô_iff_exists_coeIdeal_eq_divisor hd_count x).mp hx
+    obtain ⟨I, hI⟩ := FractionalIdeal.le_one_iff_exists_coeIdeal.mp
+      ((ideleDivisor_le_one_iff x).mpr hx)
     simp [← hI, coeIdeal_inj]
   have h_countable : Countable (Ideal (𝓞 K)) :=
     .of_preimage_singleton fun N ↦
@@ -568,7 +573,8 @@ lemma exists_level_tate_integral (h : IsHeckeOfType ψ n) :
     h_fin.exists_finset
   let f (x : (𝔸f K)ˣ) : ℂ := adelicTent 1 d (1, x.val)
   have h_mem (x : 𝔸f K) : d.val * (x - 1) ∈ Ô K ↔ ∀ w, v (d.val w) * v (x w - 1) ≤ 1 := by
-    simp only [mem_Ô, finAdele_mul_apply, finAdele_sub_apply, finAdele_one_apply, map_mul]
+    simp only [mem_Ô, FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply,
+      FiniteAdeleRing.one_apply, map_mul]
   have h_supp (x : (𝔸f K)ˣ) (hx : f x ≠ 0) :
       (∀ w : FinPlace K, w ∉ T → v (x.val w) ≤ 1) ∧ ∀ w : FinPlace K, w ∈ T → v (x.val w) = 1 := by
     obtain ⟨_, hx_mem⟩ := (adelicTent_ne_zero_iff 1 d).mp (ofReal_ne_zero.mp hx)

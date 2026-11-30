@@ -70,12 +70,10 @@ theorem IsGramSection.continuousOn_mul_inv {V : Set (Matrix ι ι ℝ)}
     {σ : Matrix ι ι ℝ → Matrix ι ι ℂ} (hσ : IsGramSection J V σ) :
     ContinuousOn (fun Y : Matrix ι ι ℂ ↦ Y * (σ (gramCoords J Y))⁻¹) (gramCoords J ⁻¹' V) := by
   intro Y hY
-  have h_inv : ContinuousAt (fun Z : Matrix ι ι ℂ ↦ Z⁻¹) (σ (gramCoords J Y)) :=
-    continuousAt_matrix_inv _
-      (NormedRing.inverse_continuousAt ((isUnit_iff_isUnit_det _).1 (hσ.isUnit hY)).unit)
   have h_section :=
     (hσ.differentiableAt hY).continuousAt.comp (continuous_gramCoords J).continuousAt
-  exact (continuousAt_id.mul (h_inv.comp_of_eq h_section rfl)).continuousWithinAt
+  have h_inv := h_section.matrix_inv ((isUnit_iff_isUnit_det _).1 (hσ.isUnit hY)).ne_zero
+  exact (continuousAt_id.mul h_inv).continuousWithinAt
 
 /-- A measure `m` on `U(J)` that is at most the fibre measure `dY / dT` of the Gram map on the bases
 with Gram matrix `J` is at most `vol U(r) / 2 ^ r` times the compact dual Haar measure, which is
@@ -209,17 +207,16 @@ theorem map_joinCols_prod_volume (e : n₁ ⊕ n₂ ≃ n) (E₁ : Matrix ι n�
     (volume.prod (m.map fun g : U J ↦ g.val.val * E₁)).map
         (fun p : Matrix ι n₂ ℂ × Matrix ι n₁ ℂ ↦ joinCols e p.swap) =
       (m.prod volume).map fun p : U J × Matrix ι n₂ ℂ ↦ p.1.val.val * joinCols e (E₁, p.2) := by
-  refine ext_of_lintegral _ fun K hK ↦ ?_
-  rw [lintegral_map hK (by fun_prop), lintegral_prod_symm' _ (by fun_prop),
-    lintegral_map (by fun_prop) (by fun_prop), lintegral_map hK (by fun_prop),
-    lintegral_prod _ (by fun_prop)]
-  -- For fixed `g`, substitute `g y` for the further columns `y`.
-  refine lintegral_congr fun g ↦ ?_
-  have h_subst : ∫⁻ y : Matrix ι n₂ ℂ, K (joinCols e (g.val.val * E₁, g.val.val * y)) =
-      ∫⁻ y : Matrix ι n₂ ℂ, K (joinCols e (g.val.val * E₁, y)) :=
-    (measurePreserving_U_mul g).lintegral_comp
-      (f := fun y : Matrix ι n₂ ℂ ↦ K (joinCols e (g.val.val * E₁, y))) (by fun_prop)
-  simp only [mul_joinCols, Prod.swap_prod_mk, h_subst]
+  have h_first : MeasurePreserving (fun g : U J ↦ g.val.val * E₁) m
+      (m.map fun g : U J ↦ g.val.val * E₁) := ⟨by fun_prop, rfl⟩
+  -- For each fixed `g`, multiplication by `g` preserves the volume of the further columns.
+  have h_move : MeasurePreserving (fun p : U J × Matrix ι n₂ ℂ ↦
+      (p.1.val.val * E₁, p.1.val.val * p.2)) (m.prod volume)
+      ((m.map fun g : U J ↦ g.val.val * E₁).prod volume) :=
+    h_first.skew_product (by fun_prop) (.of_forall fun g ↦ (measurePreserving_U_mul g).map_eq)
+  have h_swap := measurePreserving_swap.comp h_move
+  rw [← h_swap.map_eq, Measure.map_map (by fun_prop) h_swap.measurable]
+  simp [Function.comp_def, mul_joinCols]
 
 omit [DecidableEq n] [DecidableEq n₁] [DecidableEq n₂] [IsHermitianInvolution J] in
 /-- Let `E = joinCols e (E₁, E₂)` have the columns of `E₁` and `E₂`. If `m'` is carried by the
@@ -319,8 +316,7 @@ theorem LeGramFiber.append_vector {E : Matrix ι n₁ ℂ} {v : ι → ℂ} (e :
     have h_real : (star y ⬝ᵥ J *ᵥ y).im = 0 :=
       IsHermitianInvolution.isHermitian.im_star_dotProduct_mulVec_self y
     have h_norm : ((toCol ι ℂ y)ᴴ * J * toCol ι ℂ y) () () = star y ⬝ᵥ J *ᵥ y := by
-      rw [Matrix.mul_assoc, h_col]
-      simp [Matrix.mul_apply, dotProduct]
+      exact congrArg (fun A : Matrix Unit Unit ℂ ↦ A () ()) (gram_replicateCol J y y)
     rw [toCorner_apply, mulVec_mulVec]
     refine Prod.ext rfl (Matrix.ext fun _ _ ↦ ?_)
     simp [gramCoords, skewCoords, h_norm, h_real]

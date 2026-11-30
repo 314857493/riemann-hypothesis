@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.RingTheory.TotallySplit
 public import Lib.GaloisRep.Main.LocalConditions
+public import Lib.General.Algebra.FittingIdealsAndLengths
 public import Lib.General.NumberTheory.PadicLimitsValuation
 public import New.Reduction.Data.AdmissibleData
 import Lib.ClassField.Places.TameInertia
@@ -271,18 +272,52 @@ lemma notMem_bPlaces_of_short_arc {e : D.E →+* PadicAlgCl ℓ} {g g' g₁ : Gp
   have h_coprime : (ℓ ^ a).Coprime (ordCompl[ℓ] D.q₁) :=
     (Nat.coprime_ordCompl hp.out (NeZero.ne D.q₁)).pow_left a
   let place (γ : Gp ℓ) : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e γ)
-  have h_ratio₁ : (P.placeClass (Nat.ordCompl_dvd D.q₁ ℓ) (place g₁ / place g')).val =
-      (cmSign (complexEmbeddingOf e g₁) * cmSign (complexEmbeddingOf e g') : ℤ) * ℓ ^ i :=
-    placeClass_eq_cmSign_mul_pow e g₁ g' a i h_act₁ _ _ h_coprime
-      (mul_div_cancel (place g') (place g₁))
-  have h_ratio : (P.placeClass (Nat.ordCompl_dvd D.q₁ ℓ) (place g / place g')).val =
-      (cmSign (complexEmbeddingOf e g) * cmSign (complexEmbeddingOf e g') : ℤ) * ℓ ^ n :=
-    placeClass_eq_cmSign_mul_pow e g g' a n h_act _ _ h_coprime
-      (mul_div_cancel (place g') (place g))
+  have h_ratio (γ : Gp ℓ) (j : ℕ)
+      (h : (g' * γ⁻¹) (e (P.ζ D.towerExp) ^ ℓ ^ a) = (e (P.ζ D.towerExp) ^ ℓ ^ a) ^ ℓ ^ j) :
+      (P.placeClass (Nat.ordCompl_dvd D.q₁ ℓ) (place γ / place g')).val =
+        (cmSign (complexEmbeddingOf e γ) * cmSign (complexEmbeddingOf e g') : ℤ) * ℓ ^ j :=
+    placeClass_eq_cmSign_mul_pow e γ g' a j h _ (Nat.ordCompl_dvd D.q₁ ℓ) h_coprime
+      (mul_div_cancel (place g') (place γ))
   exact D.sparse ℓ hp.out hℓ_le i n hi_pos hi_lt hn_lt
     ⟨place g', h_mem', place g₁, h_mem₁, place g, h_mem,
       cmSign (complexEmbeddingOf e g₁) * cmSign (complexEmbeddingOf e g'),
-      cmSign (complexEmbeddingOf e g) * cmSign (complexEmbeddingOf e g'), h_ratio₁, h_ratio⟩
+      cmSign (complexEmbeddingOf e g) * cmSign (complexEmbeddingOf e g'),
+      h_ratio g₁ i h_act₁, h_ratio g n h_act⟩
+
+/-- If the prime `ℓ` divides `q₁`, then for `e : D.E → ℚ̄_ℓ` and `g`, `g'` in `Gp ℓ` the complex
+embeddings `complexEmbeddingOf e g` and `complexEmbeddingOf e g'` do not have opposite signs
+`cmSign`: otherwise `x = (1 + √-d) / 2` and `1 - x` would have the same norm `< 1`. -/
+private lemma cmSign_ne_neg_of_dvd_q₁ {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
+    (hℓ_q₁ : ℓ ∣ D.q₁) :
+    cmSign (complexEmbeddingOf e g) ≠ -cmSign (complexEmbeddingOf e g') := by
+  intro h_neg
+  -- `g * g'⁻¹` sends `x = (1 + √-d) / 2` to `1 - x`, so both have the same norm;
+  -- it is `< 1` as `ℓ` divides `x * (1 - x)`, against `x + (1 - x) = 1`.
+  set x : PadicAlgCl ℓ := e (P.betaKInE D.towerExp)
+  have sqrt_sum : complexEmbeddingOf e g (P.sqrtNegDInE D.towerExp) +
+      complexEmbeddingOf e g' (P.sqrtNegDInE D.towerExp) = 0 := by
+    rw [map_sqrtNegDInE_eq_cmSign_mul, map_sqrtNegDInE_eq_cmSign_mul, h_neg]
+    simp
+  -- apply `g ∘ ιℓ` to `sqrt_sum`
+  have x_conj : (g * g'⁻¹) x = 1 - x := by
+    have h_padic : 2 * x - 1 + (2 * (g * g'⁻¹) x - 1) = 0 := by
+      simpa [sqrtNegDInE, map_ofNat, complexEmbeddingOf] using
+        congrArg (fun w : ℂ ↦ g (ιℓ w)) sqrt_sum
+    linear_combination h_padic / 2
+  -- the Galois group acts on `PadicAlgCl ℓ` by isometries
+  have norm_eq : ‖1 - x‖ = ‖x‖ := by simp [← x_conj]
+  have x_mul : x * (1 - x) = ((P.d + 1) / 4 : ℕ) := by
+    simpa [map_ofNat] using congrArg
+      (fun w : NumberField.RingOfIntegers (P.E D.towerExp) ↦ e w)
+        (P.betaKInE_mul_one_sub D.towerExp)
+  have norm_mul_lt : ‖x‖ * ‖x‖ < 1 :=
+    calc
+      ‖x‖ * ‖x‖ = ‖(((P.d + 1) / 4 : ℕ) : PadicAlgCl ℓ)‖ := by rw [← x_mul, norm_mul, norm_eq]
+      _ < 1 := by
+        rw [← map_natCast (algebraMap ℚ_[ℓ] _), PadicAlgCl.norm_extends]
+        exact Padic.norm_natCast_lt_one_iff.2 (P.dvd_d_add_one_div_four_of_dvd_q₁ out hℓ_q₁)
+  have one_le : 1 ≤ ‖x‖ := by simpa [norm_eq] using dist_triangle_max 1 (1 - x) 0
+  exact (one_le_mul_of_one_le_of_one_le one_le one_le).not_gt norm_mul_lt
 
 /-- Let the prime `ℓ` divide `D.cyclotomicConductor = q₁ d`, let `e : E → ℚ̄_ℓ`, and let `g`, `g'`
 be in `Gp ℓ = Gal(ℚ̄_ℓ/ℚ_ℓ)`. Suppose the complex embeddings
@@ -295,38 +330,13 @@ lemma cmSign_eq_of_mem_bPlaces {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
     (h_mem' : NumberField.InfinitePlace.mk (complexEmbeddingOf e g') ∈ D.bPlaces)
     (hℓ_cond : ℓ ∣ D.cyclotomicConductor) :
     cmSign (complexEmbeddingOf e g) = cmSign (complexEmbeddingOf e g') := by
-  -- Suppose the signs are opposite, and split by whether `ℓ` divides `q₁` or `ℓ = d`.
+  -- Suppose the signs are opposite; the case `ℓ ∣ q₁` is `cmSign_ne_neg_of_dvd_q₁`, and
+  -- otherwise `ℓ = d`.
   by_contra h_ne
   have h_neg : cmSign (complexEmbeddingOf e g) = -cmSign (complexEmbeddingOf e g') :=
     units_ne_iff_eq_neg.1 h_ne
   by_cases hℓ_q₁ : ℓ ∣ D.q₁
-  · -- `ℓ ∣ q₁`: `g * g'⁻¹` sends `x = (1 + √-d) / 2` to `1 - x`, so both have the same norm;
-    -- it is `< 1` as `ℓ` divides `x * (1 - x)`, against `x + (1 - x) = 1`.
-    set x : PadicAlgCl ℓ := e (P.betaKInE D.towerExp)
-    have sqrt_sum : complexEmbeddingOf e g (P.sqrtNegDInE D.towerExp) +
-        complexEmbeddingOf e g' (P.sqrtNegDInE D.towerExp) = 0 := by
-      rw [map_sqrtNegDInE_eq_cmSign_mul, map_sqrtNegDInE_eq_cmSign_mul, h_neg]
-      simp
-    -- apply `g ∘ ιℓ` to `sqrt_sum`
-    have x_conj : (g * g'⁻¹) x = 1 - x := by
-      have h_padic : 2 * x - 1 + (2 * (g * g'⁻¹) x - 1) = 0 := by
-        simpa [sqrtNegDInE, map_ofNat, complexEmbeddingOf] using
-          congrArg (fun w : ℂ ↦ g (ιℓ w)) sqrt_sum
-      linear_combination h_padic / 2
-    -- the Galois group acts on `PadicAlgCl ℓ` by isometries
-    have norm_eq : ‖1 - x‖ = ‖x‖ := by simp [← x_conj]
-    have x_mul : x * (1 - x) = ((P.d + 1) / 4 : ℕ) := by
-      simpa [map_ofNat] using congrArg
-        (fun w : NumberField.RingOfIntegers (P.E D.towerExp) ↦ e w)
-          (P.betaKInE_mul_one_sub D.towerExp)
-    have norm_mul_lt : ‖x‖ * ‖x‖ < 1 :=
-      calc
-        ‖x‖ * ‖x‖ = ‖(((P.d + 1) / 4 : ℕ) : PadicAlgCl ℓ)‖ := by rw [← x_mul, norm_mul, norm_eq]
-        _ < 1 := by
-          rw [← map_natCast (algebraMap ℚ_[ℓ] _), PadicAlgCl.norm_extends]
-          exact Padic.norm_natCast_lt_one_iff.2 (P.dvd_d_add_one_div_four_of_dvd_q₁ out hℓ_q₁)
-    have one_le : 1 ≤ ‖x‖ := by simpa [norm_eq] using dist_triangle_max 1 (1 - x) 0
-    exact (one_le_mul_of_one_le_of_one_le one_le one_le).not_gt norm_mul_lt
+  · exact cmSign_ne_neg_of_dvd_q₁ hℓ_q₁ h_neg
   · -- `ℓ = d`: `g' * g⁻¹` acts on `P.ζ` as some power `d ^ n`, so the ratio of the two places is
     -- both `-d ^ n` and `1` modulo `q₀` (b-places have class `-1`); but no power of `d` is `-1`.
     have ℓ_eq : ℓ = P.d :=
@@ -360,35 +370,6 @@ section Cocycles
 
 variable {O X G σ d : Type*} [CommRing O] [Group G] [Fintype σ] [DecidableEq σ] [Fintype d]
   [DecidableEq d] (u : X → G →* Matrix σ σ O) (ρ : G →* Matrix d d O)
-
-/-- The cocycles `c : G → B ^ d` for `ρ`, with values in any `O`-module `B`, that obey the linear
-relations among the families `(u x g - 1)_x`: for finitely supported `θ : G → O`, if
-`∑ θ g • (u x g - 1) = 0` for all `x`, then `∑ θ g • c g = 0`. -/
-def ribetCocyclesIn (B : Type*) [AddCommGroup B] [Module O B] : Submodule O (G → d → B) where
-  carrier := {c ∈ obeying (cocycleRelations ρ) B | ∀ θ : G →₀ O,
-    linearCombination O (fun (g : G) (x : X) ↦ u x g - 1) θ = 0 → linearCombination O c θ = 0}
-  zero_mem' := by simp
-  add_mem' := by
-    rintro c c' ⟨h_coc, h_rel⟩ ⟨h_coc', h_rel'⟩
-    refine ⟨add_mem h_coc h_coc', fun θ hθ ↦ ?_⟩
-    simpa [h_rel θ hθ, h_rel' θ hθ] using (bilinearCombination O O).map_add₂ c c' θ
-  smul_mem' := by
-    rintro s c ⟨h_coc, h_rel⟩
-    refine ⟨smul_mem _ s h_coc, fun θ hθ ↦ ?_⟩
-    exact ((bilinearCombination O O).map_smul₂ s c θ).trans (smul_eq_zero_of_right s (h_rel θ hθ))
-
-/-- The cocycles `c : G → (O / a) ^ d` for `ρ` that obey the linear relations among the families
-`(u x g - 1)_x`: the case `B = O / a` of `ribetCocyclesIn`. -/
-abbrev ribetCocycles (a : O) : Submodule O (G → d → QuotSpan a) :=
-  ribetCocyclesIn u ρ (QuotSpan a)
-
-variable {u ρ} in
-lemma mem_ribetCocycles {a : O} {c : G → d → QuotSpan a} :
-    c ∈ ribetCocycles u ρ a ↔
-      (∀ g h : G, c (g * h) = c g + ρ g • c h) ∧
-      ∀ θ : G →₀ O,
-        linearCombination O (fun (g : G) (x : X) ↦ u x g - 1) θ = 0 → linearCombination O c θ = 0 :=
-  and_congr_left' mem_obeying_cocycleRelations
 
 /-- For finite `X` and noetherian `O`, a cocycle `c : G → (O/a)^d` in `ribetCocycles u ρ a` extends
 to an equivariant map on a submodule: for some `k` there is a subrepresentation `Y` of (families of
@@ -604,17 +585,39 @@ lemma IsCompletionGroup.complexEmbeddingOf_eq_iff (hj : IsCompletionGroup e j) {
   -- the left side says that `g⁻¹` and `g'⁻¹` agree on `e E`, the right that `g * g'⁻¹` fixes it
   simp [complexEmbeddingOf, g.symm_apply_eq, eq_comm, RingHom.ext_iff, h_range]
 
+/-- Inversion identifies the left cosets of a completion group with the complex embeddings
+at its place. The coset of `g` corresponds to `complexEmbeddingOf e g⁻¹`. -/
+noncomputable def IsCompletionGroup.cosetEquivEmbeddings (hj : IsCompletionGroup e j) :
+    Gp ℓ ⧸ j.range ≃ range (complexEmbeddingOf e) := by
+  -- Two elements give the same embedding iff their inverses lie in one coset of `j.range`.
+  have h_left (g g' : Gp ℓ) : leftRel j.range g g' ↔ ker (complexEmbeddingOf e) g⁻¹ g'⁻¹ := by
+    change leftRel j.range g g' ↔ complexEmbeddingOf e g⁻¹ = complexEmbeddingOf e g'⁻¹
+    rw [hj.complexEmbeddingOf_eq_iff, leftRel_eq, inv_inv]
+  exact (Quotient.congr (Equiv.inv (Gp ℓ)) h_left).trans (quotientKerEquivRange _)
+
+/-- Translating a coset by `g` right-multiplies its inverse representative by `g⁻¹`. -/
+lemma IsCompletionGroup.cosetEquivEmbeddings_smul (hj : IsCompletionGroup e j)
+    (g : Gp ℓ) (q : Gp ℓ ⧸ j.range) :
+    (hj.cosetEquivEmbeddings (g • q) : E →+* ℂ) = complexEmbeddingOf e (q.out⁻¹ * g⁻¹) := by
+  conv_lhs => rw [← q.out_eq]
+  change complexEmbeddingOf e (g * q.out)⁻¹ = _
+  rw [mul_inv_rev]
+
 /-- Let `j : Γ → Gp ℓ` be an open embedding whose image is the group of elements that fix `e E`
 pointwise. The index of this image is the number of distinct complex embeddings
 `complexEmbeddingOf e g = ι⁻¹ ∘ g⁻¹ ∘ e`, for `g` in `Gp ℓ`. -/
 lemma IsCompletionGroup.index_eq_card_range (hj : IsCompletionGroup e j) :
-    j.range.index = Nat.card (range (complexEmbeddingOf e)) := by
-  -- Two elements give the same embedding iff their inverses lie in one coset of `j.range`.
-  have h_left (g g' : Gp ℓ) : leftRel j.range g g' ↔ ker (complexEmbeddingOf e) g⁻¹ g'⁻¹ := by
-    simp [hj.complexEmbeddingOf_eq_iff, leftRel_eq]
-  exact Nat.card_congr
-    ((Quotient.congr (Equiv.inv (Gp ℓ)) h_left).trans
-      (quotientKerEquivRange (complexEmbeddingOf e)))
+    j.range.index = Nat.card (range (complexEmbeddingOf e)) :=
+  Nat.card_congr hj.cosetEquivEmbeddings
+
+/-- The index of a completion group is at most the degree of the number field, since its orbit
+is a subset of the complex embeddings. -/
+lemma IsCompletionGroup.index_le_finrank [NumberField E] (hj : IsCompletionGroup e j) :
+    j.range.index ≤ Module.finrank ℚ E := by
+  rw [hj.index_eq_card_range]
+  calc
+    _ ≤ Nat.card (E →+* ℂ) := Finite.card_subtype_le _
+    _ = _ := by simp [NumberField.Embeddings.card]
 
 /-- Let `E` be an embedded number field, and `ι : ℂ ≃ ℚ̄_ℓ` the isomorphism fixed by `PadicIso ℓ`.
 Let `v` and `w` be places of `E`
@@ -664,6 +667,14 @@ lemma sum_complexEmbeddingOf_le [EmbeddedNumberField E] (a : (E →+* ℂ) → �
       hvw (eq_of_complexEmbeddingOf_localChart_eq (hg.trans hg'.symm))
   rw [← Finset.sum_biUnion h_disj]
   exact Finset.sum_le_sum_of_subset (Finset.subset_univ _)
+
+/-- The sum of the local chart indices over the places above `ℓ` is at most the degree of `E`
+over `ℚ`, since distinct places contribute disjoint sets of complex embeddings. -/
+lemma sum_localChart_index_le_finrank [EmbeddedNumberField E] :
+    ∑ v : placesDividing E ℓ, (localChart ℓ E v).toGp.range.index ≤ Module.finrank ℚ E := by
+  classical
+  simpa [(localChart ℓ E _).inducesPlace.2.index_eq_card_range, Fintype.card_subtype,
+    NumberField.Embeddings.card] using sum_complexEmbeddingOf_le (ℓ := ℓ) fun _ : E →+* ℂ ↦ 1
 
 end LocalEmbeddings
 

@@ -177,18 +177,17 @@ lemma exists_eq_hodgeMatrix (U : Matrix ι ι BdR) :
   simp [← ext_iff, hW₀, hu, tUnit, uncurry, field, hodgeMatrix, diagonal, Matrix.mul_apply,
     Algebra.smul_def]
 
-/-- Cramer's rule for one column: if `W *ᵥ a = c • V` and `a i = 1`, then `det W = c * det W'`,
-where `W'` is `W` with the column `i` replaced by `V`. -/
-lemma _root_.Matrix.det_eq_mul_det_updateCol_of_mulVec_eq_smul_of_apply_eq_one {n R : Type*}
+/-- Cramer's rule for one column: if `W *ᵥ a = c • V`, then replacing column `i` of `W` by
+`V` gives a matrix whose determinant times `c` is `W.det * a i`. -/
+lemma _root_.Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul {n R : Type*}
     [Fintype n] [DecidableEq n] [CommRing R] {W : Matrix n n R} {a V : n → R} {c : R} {i : n}
-    (h_mulVec : W *ᵥ a = c • V) (h_one : a i = 1) :
-    W.det = c * (W.updateCol i V).det := by
-  have h_cramer : cramer W (W *ᵥ a) = W.det • a := by
-    rw [cramer_eq_adjugate_mulVec, mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec]
-  calc W.det = cramer W (W *ᵥ a) i := by
-        rw [h_cramer, Pi.smul_apply, h_one, _root_.smul_eq_mul, mul_one]
+    (h_mulVec : W *ᵥ a = c • V) : W.det * a i = c * (W.updateCol i V).det := by
+  -- Multiply by the identity with column `i` replaced by `a`. Its determinant is `a i`.
+  calc W.det * a i = (W * (1 : Matrix n n R).updateCol i a).det := by
+        rw [det_mul, ← cramer_apply]
+        simp
     _ = c * (W.updateCol i V).det := by
-      rw [h_mulVec, map_smul, Pi.smul_apply, cramer_apply, _root_.smul_eq_mul]
+      rw [mul_updateCol, Matrix.mul_one, h_mulVec, det_updateCol_smul]
 
 /-- The column step of the Hodge frame: let `a` be supported where the weight is `k i`, with
 `W a = t V`. Then replacing the column `i` of the identity by `a` turns `W · diag (t ^ k)` into
@@ -283,8 +282,8 @@ lemma exists_isHodgeFrame (Γ : Type*) [Group Γ] [OverGp Γ p] {F : Filter Γ} 
       simpa [mulVec, dotProduct, toLin'_apply] using congrFun (LinearMap.mem_ker.1 a_ker) m
   choose V hV using h_t_dvd
   have h_mulVec : W *ᵥ ((↑) ∘ a) = tPeriod • V := funext hV
-  have h_det : W.det = tPeriod * (W.updateCol i V).det :=
-    det_eq_mul_det_updateCol_of_mulVec_eq_smul_of_apply_eq_one h_mulVec (i := i) (by simp [a_one])
+  have h_det : W.det = tPeriod * (W.updateCol i V).det := by
+    simpa [a_one] using det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul (i := i) h_mulVec
   -- `W'` occurs in a factorisation: replace the column `i` of `Y` by `Y a` and `k i` by `k i + 1`.
   have h_supp (x : ι) : k x = k i ∨ a x = 0 := (a_supp x).imp_left fun h_neg ↦ neg_injective h_neg
   have h_mem : W.updateCol i V ∈ S := by
@@ -569,6 +568,17 @@ when there is no non-zero form of weight u. -/
 lemma jump_eq_zero_iff : jump ρ γ u = 0 ↔ ∀ f ∈ hodgeTateMaps ρ γ u, f = 0 :=
   finrank_eq_zero.trans eq_bot_iff
 
+/-- A nonzero jump occurs among the weights of the nonzero spanning forms. -/
+private lemma exists_weight_of_jump_ne_zero {w : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
+    (hw : ∀ i, f i ∈ hodgeTateMaps ρ γ (w i))
+    (hs : ∀ F ∈ hodgeTateMaps ρ γ u, F ∈ span ℂ_[p] (Set.range f))
+    (hu : jump ρ γ u ≠ 0) : ∃ i, w i = u ∧ f i ≠ 0 := by
+  -- Forms of weight `u` are spanned by the `f i` of that weight, so vanish if those all vanish.
+  by_contra! hz
+  refine hu (jump_eq_zero_iff.2 fun F hF ↦ (mem_bot (PadicAlgCl p)).1 ?_)
+  apply span_le.2 _ (mem_span_same_weight hw hF (hs F hF))
+  exact fun _ ⟨i, hi, heq⟩ ↦ heq ▸ hz i hi
+
 /-- For `toGp` with open image and T finitely generated over R, there is a natural number a such
 that every jump k of T at γ (nonzero multiplicity) satisfies −a ≤ k ≤ a. -/
 lemma exists_jump_bound : ∃ a : ℕ, ∀ k : ℤ, jump ρ γ k ≠ 0 → -a ≤ k ∧ k ≤ a := by
@@ -578,13 +588,10 @@ lemma exists_jump_bound : ∃ a : ℕ, ∀ k : ℤ, jump ρ γ k ≠ 0 → -a �
   choose w hw using hf
   obtain ⟨a, ha⟩ : ∃ a : ℕ, ∀ i, (w i).natAbs ≤ a := exists_le fun i ↦ (w i).natAbs
   refine ⟨a, fun k h_ne ↦ ?_⟩
-  by_contra hk
-  refine h_ne (jump_eq_zero_iff.2 fun F hF ↦ ?_)
-  -- A form of weight `k` is spanned by the `f i` with `w i = k`; outside `[-a, a]` there are none.
-  have h_mem : F ∈ span (PadicAlgCl p) (f '' {i | w i = k}) :=
-    mem_span_same_weight hw hF (h_span.ge (subset_span ⟨k, hF⟩))
-  have h_ne_weight (i) : w i ≠ k := by grind [ha i]
-  simpa [h_ne_weight] using h_mem
+  obtain ⟨i, rfl, -⟩ := exists_weight_of_jump_ne_zero hw
+    (fun F hF ↦ h_span.ge (subset_span ⟨k, hF⟩)) h_ne
+  -- Outside `[-a, a]` there are no weights `w i`.
+  grind [ha i]
 
 variable [Algebra.IsAlgebraic ℤ_[p] R] [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [Free R T]
 
@@ -721,22 +728,13 @@ lemma exists_jump_of_linearIndependent : jump σ γ' u ≠ 0 → ∃ i : ι, jum
     (h_potCrys i).exists_isHodgeTateFrame (finBasis R (S i)) (δ i)
   have : Module.Finite R' T' := of_basis e
   intro h_ne
-  by_contra! h_zero
-  refine h_ne (jump_eq_zero_iff.2 fun F hF ↦ ?_)
-  -- The pull-backs of the `b i y` span all forms on `T'`, so `F` is spanned by those of weight
-  -- `u`; these vanish, as no `S i` has a non-zero form of weight `u`.
   have h_weight (y : Σ i : ι, Fin (finrank R (S i))) :
       b y.fst y.snd ∘ₛₗ f y.fst ∈ hodgeTateMaps σ γ' (k y.fst y.snd) :=
     (pull (f y.fst) (h_equiv y.fst) ⟨b y.fst y.snd, hb y.fst y.snd⟩).property
-  have h_mem : F ∈ span (PadicAlgCl p)
-      ((fun y : Σ i : ι, Fin (finrank R (S i)) ↦ b y.fst y.snd ∘ₛₗ f y.fst) ''
-        {y | k y.fst y.snd = u}) :=
-    mem_span_same_weight h_weight hF (top_le_span_pullback e f h_indep b trivial)
-  -- It suffices that each of these pull-backs is zero.
-  refine (mem_bot (PadicAlgCl p)).1 (span_le.2 ?_ h_mem)
-  rintro _ ⟨⟨i, l⟩, rfl, rfl⟩
-  have h_b_zero : b i l = 0 := jump_eq_zero_iff.1 (h_zero i) (b i l) (hb i l)
-  simp [h_b_zero]
+  -- Some nonzero pull-back has weight `u`, so its source form contributes that jump.
+  obtain ⟨⟨i, l⟩, rfl, h⟩ := exists_weight_of_jump_ne_zero h_weight
+    (fun F _ ↦ top_le_span_pullback e f h_indep b trivial) h_ne
+  exact ⟨i, fun hz ↦ h (by simp [jump_eq_zero_iff.1 hz (b i l) (hb i l)])⟩
 
 include h_potCrys in
 /-- Let R be a domain algebraic over Z_p, `toGp` of open image, and T finite free with jointly

@@ -3,7 +3,6 @@ module
 public import Mathlib.LinearAlgebra.Lagrange
 public import New.Appendix.DiscreteSeries.Positions
 import Lib.General.Algebra.ResidueSums
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # The stationary position
@@ -72,9 +71,12 @@ def isometryScale (μ : Fin L → ℝ) (μ' : Fin L' → ℝ) (j : Fin L') : ℝ
 def alternatingSignForm (x y : Fin L → ℝ) : ℝ :=
   ∑ i : Fin L, (-1) ^ (i : ℕ) * (x i * y i)
 
+/-- Multiplying the `i`-th coordinate of `polyVec μ μ' F` by `μ i` gives the
+`i`-th coordinate of `polyVec μ μ' (X * F)`. -/
 lemma mul_polyVec (F : ℝ[X]) (i : Fin L) : μ i * polyVec μ μ' F i = polyVec μ μ' (X * F) i := by
   rw [polyVec, polyVec, eval_mul, eval_X, mul_div_assoc]
 
+/-- Iterated scalar node multiplication corresponds to polynomial multiplication by `X ^ a`. -/
 lemma pow_mul_polyVec (F : ℝ[X]) (a : ℕ) (i : Fin L) :
     μ i ^ a * polyVec μ μ' F i = polyVec μ μ' (X ^ a * F) i := by
   simp [polyVec, mul_div_assoc]
@@ -104,6 +106,7 @@ lemma neg_one_pow_mul_eval_nodal_pos (h : AreOppositeNodes μ μ') (i : Fin L) :
   rw [h_neg]
   exact prod_pos fun j _ ↦ sub_pos.2 (h.lt i j)
 
+/-- Evaluating the nodal polynomial at opposite nodes produces nonzero values. -/
 lemma eval_nodal_ne_zero (h : AreOppositeNodes μ μ') (i : Fin L) : (nodal univ μ').eval (μ i) ≠ 0 :=
   right_ne_zero_of_mul (h.neg_one_pow_mul_eval_nodal_pos i).ne'
 
@@ -681,13 +684,9 @@ lemma exists_intDiagonal_mul_positionIsometry
 lemma IsPosition.formAdjoint_mul_mul_eq {v : Matrix n (Fin (d + 1)) ℂ} {i₀ : Matrix n m ℂ}
     (h : IsPosition ε η d v i₀) {M : Matrix n n ℂ} {M' : Matrix m m ℂ}
     {C : Matrix (Fin (d + 1)) m ℂ} (hC : M * i₀ = i₀ * M' + v * C) :
-    formAdjoint ε η i₀ * M * i₀ = M' :=
-  calc
-    formAdjoint ε η i₀ * M * i₀
-        = signMatrix η * (i₀ᴴ * signMatrix ε * i₀) * M' +
-          signMatrix η * (i₀ᴴ * signMatrix ε * v) * C := by
-      simp only [formAdjoint, Matrix.mul_assoc, hC, Matrix.mul_add]
-    _ = M' := by simp [h.isometry, h.orthogonal, signMatrix_mul_self]
+    formAdjoint ε η i₀ * M * i₀ = M' := by
+  rw [Matrix.mul_assoc, hC]
+  simp [Matrix.mul_add, ← Matrix.mul_assoc, h.formAdjoint_mul_self, h.formAdjoint_mul_vec]
 
 /-- **The stationary position.** Let `l` be steep for `(X, L, B)` with `B ≥ 1`: on `X` the signs `ε`
 are `+1` and the weight `μ` of its lowest `K`-type is `0`, and on the other `L` coordinates the

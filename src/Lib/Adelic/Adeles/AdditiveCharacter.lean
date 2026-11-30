@@ -196,6 +196,7 @@ instance : IsAddHaarMeasure (volume (α := LocField w)) := isAddHaarMeasure_addH
 @[simp]
 lemma volume_LocInt : volume (LocInt w : Set (LocField w)) = 1 := addHaarMeasure_self
 
+/-- The number `volÔ E` is nonzero. -/
 @[simp]
 lemma volÔ_ne_zero : volÔ E ≠ 0 := by simp [volÔ, discr_ne_zero]
 
@@ -293,11 +294,25 @@ class IsCovolOneLattice (Λ : AddSubgroup B) extends DiscreteTopology Λ, Compac
   /-- Some compact set meets every coset of `Λ`. -/
   exists_compact_cover (Λ) : Λ.IsCocompact
 
+variable {f} in
+/-- If the range of `f` is a covolume-one lattice, there is a compact set into which every point
+can be translated by the image of an element of the source of `f`. -/
+lemma IsCovolOneLattice.exists_compact_cover_of_range (Λ : AddSubgroup B) [IsCovolOneLattice Λ]
+    (hf : f.range = Λ) :
+    ∃ K : Set B, IsCompact K ∧ ∀ x : B, ∃ y : I, f y + x ∈ K := by
+  obtain ⟨K, hK, h_cover⟩ := IsCovolOneLattice.exists_compact_cover Λ
+  refine ⟨K, hK, fun x ↦ ?_⟩
+  obtain ⟨g, hg, hx⟩ := h_cover x
+  obtain ⟨y, rfl⟩ := AddMonoidHom.mem_range.mp (hf.symm ▸ hg)
+  exact ⟨y, hx⟩
+
 variable {E m n f C}
 
+/-- A vector of adeles lies in `ratVectors E n` iff every entry lies in `ratAdeles E`. -/
 lemma mem_ratVectors {x : n → 𝔸 E} : x ∈ ratVectors E n ↔ ∀ i : n, x i ∈ ratAdeles E := by
   simp [ratVectors, ratAdeles, funext_iff, Classical.skolem]
 
+/-- A matrix of adeles lies in `ratMatrices E m n` iff every entry lies in `ratAdeles E`. -/
 lemma mem_ratMatrices {x : Matrix m n (𝔸 E)} :
     x ∈ ratMatrices E m n ↔ ∀ (i : m) (j : n), x i j ∈ ratAdeles E := by
   simp [ratMatrices, ratAdeles, ← ext_iff, Classical.skolem, of.exists_congr_left]

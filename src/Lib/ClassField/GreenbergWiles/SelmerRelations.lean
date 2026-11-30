@@ -1,6 +1,5 @@
 module
 
-import Mathlib.Data.Set.Finite.Monad
 import Mathlib.FieldTheory.Galois.Profinite
 public import Lib.ClassField.GreenbergWiles.SplitPrimeReciprocity
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
@@ -182,10 +181,8 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
 
 /-- A prime does not divide two coprime integers. -/
 lemma _root_.New.natCast_notMem_of_coprime {F : Type} [Field F] {v : FinPlace F}
-    {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal := fun hp ↦ by
-  obtain ⟨c, d, h_one⟩ : IsCoprime (q : 𝓞 F) p := hqp.cast
-  refine (Ideal.ne_top_iff_one _).1 v.isPrime.ne_top ?_
-  simpa [h_one] using add_mem (v.asIdeal.mul_mem_left c hq) (v.asIdeal.mul_mem_left d hp)
+    {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal :=
+  v.isPrime.notMem_of_isCoprime_of_mem hqp.cast hq
 
 /-- Let `p ≠ 0` be prime to `m` and lie in no prime of `S`, and let the primes dividing `p` be
 unramified in the field of `U`. There is a multiple `q ≠ 0` of `m`, prime to `p`, that lies in all
@@ -297,51 +294,30 @@ lemma exists_splitPlaces_frob_mem_coset {m : ℕ} [NeZero m] {U : OpenNormalSubg
   -- `r c ∈ U` represents the coset `c` whenever `c` meets `U`.
   let r : ι → U := invFun fun g : U ↦ ((g : Gal(Ω/K)) : ι)
   have hr (g : U) : (r g : ι) = g := apply_invFun_apply (f := fun g : U ↦ (g : ι)) (a := g)
-  -- Chebotarev gives primes outside any finite set with a Frobenius element in `U` and the coset.
-  have cheb (c : ι) {T : Set (FinPlace K)} (hT : T.Finite) :
-      ∃ v : FinPlace K,
-        ((↑q ∉ v.asIdeal ∧ ↑p ∉ v.asIdeal) ∧ v ∉ T) ∧
-        ∃ (B : ClosurePlace) (φ : Gal(Ω/K)),
-          IsPlaceOver B v ∧ (IsFrob B v.q φ ∧ φ ∈ U) ∧ (φ : ι) = (r c).val := by
-    have h_open : IsOpen ((U : Set Gal(Ω/K)) ∩ (↑) ⁻¹' {((r c).val : ι)}) :=
-      U.toOpenSubgroup.isOpen'.inter (isOpen_discrete {((r c).val : ι)})
-    obtain ⟨v, hv, -, B, hB, φ, ⟨φ_mem, φ_coset⟩, hφ, -⟩ :=
-      chebotarev h_open ⟨r c, (r c).prop, rfl⟩
-        (((finite_natCast_mem q).union (finite_natCast_mem p)).union hT)
-    exact ⟨v, (not_or.mp hv).imp_left not_or.mp, B, φ, hB, ⟨hφ, φ_mem⟩, φ_coset⟩
-  -- To get distinct primes, choose a sequence `u n` of families, each avoiding the earlier ones,
-  -- and take the prime for `c` from the family number `e c`.
-  obtain ⟨e, he⟩ := exists_injective_nat ι
-  obtain ⟨u, hu⟩ : ∃ u : ℕ → ι → FinPlace K, ∀ n c,
-      ((↑q ∉ (u n c).asIdeal ∧ ↑p ∉ (u n c).asIdeal) ∧ u n c ∉ (u '' Set.Iio n).seq Set.univ) ∧
-        ∃ (B : ClosurePlace) (φ : Gal(Ω/K)),
-          IsPlaceOver B (u n c) ∧ (IsFrob B (u n c).q φ ∧ φ ∈ U) ∧ (φ : ι) = (r c).val :=
-    seq_of_forall_finite_exists fun (t : Set (ι → FinPlace K)) ht ↦
-      Classical.skolem.mp fun c ↦ cheb c (ht.seq finite_univ)
-  choose hv B φ hB hφ φ_coset using fun c : ι ↦ hu (e c) c
-  -- By the choice of `u`, the prime of `c` differs from those of all families with number below
-  -- `e c`, so distinct cosets get distinct primes.
-  have avoid (c : ι) : ∀ n < e c, ∀ c' : ι, u n c' ≠ u (e c) c := by
-    simpa [Set.mem_seq_iff] using (hv c).2
-  have u_inj : Injective fun c : ι ↦ u (e c) c := by grind [Injective]
-  have hv_off (c : ι) : ↑q ∉ (u (e c) c).asIdeal ∧ ↑p ∉ (u (e c) c).asIdeal := (hv c).1
+  let W (c : ι) : Set Gal(Ω/K) := (U : Set Gal(Ω/K)) ∩ (↑) ⁻¹' {((r c).val : ι)}
+  have hW_open (c : ι) : IsOpen (W c) :=
+    U.toOpenSubgroup.isOpen'.inter (isOpen_discrete {((r c).val : ι)})
+  obtain ⟨v, B, φ, v_inj, hv⟩ := chebotarev_family hW_open
+    (fun c ↦ ⟨r c, (r c).prop, rfl⟩) ((finite_natCast_mem q).union (finite_natCast_mem p))
+  choose hv hB hφ_mem hφ using hv
+  have hv_off (c : ι) : ↑q ∉ (v c).asIdeal ∧ ↑p ∉ (v c).asIdeal := not_or.mp (hv c)
   let I : Set Gal(Ω/K) := {g | ∃ w : FinPlace K, ↑q ∉ w.asIdeal ∧
-    w ∉ Set.range (fun c ↦ u (e c) c) ∧
+    w ∉ Set.range v ∧
     ∃ B : ClosurePlace, IsPlaceOver B w ∧ g ∈ inertiaGroup Gal(Ω/K) B}
   let s : SplitPlaces m q I U ι :=
     { cyclotomicCharMod_eq_one := hU
       dvd_level := hm
-      v := fun c ↦ u (e c) c
-      v_injective := u_inj
+      v := v
+      v_injective := v_inj
       level_notMem := fun c ↦ (hv_off c).left
       valuationSubring := B
       isPlaceOver := hB
       φ := φ
-      isFrob := hφ
+      isFrob c := ⟨hφ c, (hφ_mem c).1⟩
       mem_inertia_iff := fun _ ↦ Iff.rfl
       inertiaGroup_le := h_unr
       principal_sup_idelesUnitOff := h_class }
-  exact ⟨I, s, fun c ↦ (hv_off c).right, fun g hg ↦ (φ_coset g).trans (hr ⟨g, hg⟩)⟩
+  exact ⟨I, s, fun c ↦ (hv_off c).right, fun g hg ↦ (hφ_mem g).2.trans (hr ⟨g, hg⟩)⟩
 
 /-- Let `M` be a `ZMod m`-module fixed by `U`, let `U` contain no complex conjugation, and let `s`
 be split places for `U` (`SplitPlaces`) with Frobenius elements `s.φ`; `I` is the union of the
@@ -415,25 +391,23 @@ lemma trivialized_mem_selmer (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))
     {P : (PlaceAboveLevel q → M) × (Gal(Ω/K) → M)}
     (hP : P ∈ M.trivializedCocycles (PlaceAboveLevel q) I) :
       P.2 ∈ selmerZ1 M S A L (range s.v) := by
-  -- On the stabiliser of a place `x` the cocycle is the coboundary of `P.1 x`.
-  have ⟨_, h_triv, h_inertia⟩ := hP
-  have cob (x : PlaceAboveLevel q) (g : Gal(Ω/K)) (hg : g • x = x) :
-      M.ρ g (P.1 x) - P.1 x = P.2 g := by rw [h_triv g x, hg, add_sub_cancel_left]
+  obtain ⟨-, -, h_inertia⟩ := mem_trivializedCocycles.mp hP
+  have cob := trivializedCocycles.snd_eq_coboundary_of_smul_eq hP
   refine ⟨⟨trivializedCocycles.snd_mem_Z1 hP, fun g ⟨v, hv, B, hB, hg⟩ ↦ ?_⟩, fun v hv ↦ ?_,
     fun c ⟨j, hj⟩ ↦ ?_⟩
   · by_cases hq : ↑q ∈ v.asIdeal
     · -- Above `q` and outside `S`, inertia acts trivially, so the coboundary vanishes.
       have h_fix : M.ρ g = 1 := hu g ⟨v, fun h ↦ hv (.inl h), B, hB, hg⟩
-      simp [← cob (.inl ⟨B, hB.valuation_natCast_lt_one_iff.2 hq⟩) g
+      simp [cob (.inl ⟨B, hB.valuation_natCast_lt_one_iff.2 hq⟩) g
         (congrArg Sum.inl (Subtype.ext hg.1)), h_fix]
     · exact h_inertia g ((s.mem_inertia_iff g).2 ⟨v, hq, fun h ↦ hv (.inr h), B, hB, hg⟩)
   · -- At `v ∈ S` it is a coboundary.
-    exact hL v hv ⟨P.1 (.inl ⟨A v, (hA v).valuation_natCast_lt_one_iff.2 (hS v hv)⟩),
-      funext fun ⟨g, hg⟩ ↦ cob _ g (congrArg Sum.inl (Subtype.ext hg))⟩
+    let x : PlaceAboveLevel q := .inl ⟨A v, (hA v).valuation_natCast_lt_one_iff.2 (hS v hv)⟩
+    exact hL v hv ⟨P.1 x, funext fun ⟨g, hg⟩ ↦ (cob x g (congrArg Sum.inl (Subtype.ext hg))).symm⟩
   · -- A complex conjugation fixes an infinite place and acts trivially.
     have c_fix : c • InfinitePlace.mk j = .mk j :=
       (mem_stabilizer_mk_iff ..).2 (.inr (RingHom.ext hj).symm)
-    simp [← cob (.inr (.mk j)) c (congrArg Sum.inr c_fix), hcM ⟨j, hj⟩]
+    simp [cob (.inr (.mk j)) c (congrArg Sum.inr c_fix), hcM ⟨j, hj⟩]
 
 /-- Counting relations. Here `s` gives distinct primes `s.v i` of `K` not dividing `q`, each with a
 place above it whose Frobenius lies in `U`; `U` fixes the `m`-th roots of unity, `m ∣ q`, and `I` is

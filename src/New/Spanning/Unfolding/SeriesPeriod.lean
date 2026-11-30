@@ -100,16 +100,7 @@ lemma besselChar_mul (h : S.Fits V l kw Y η) {r r' : New.G E ε}
 lemma adelicEquiv_inclX (h : S.Fits V l kw Y η) (a : New.G E (1 : 𝔰.κ → ℤˣ)) :
     h.adelicEquiv (Y.inclX a) =
       toBesselH 𝔰 (S.N : 𝔸 E) ⟨(G.toUnitary a).val, by simpa using (G.toUnitary a).property⟩ := by
-  -- Both sides act on the block of `a` and fix the other basis vectors; compare the entries.
-  have h_mat : (h.adelicEquiv (Y.inclX a)).val.val =
-      gradedBlocks Y.indexEquiv Y.indexEquiv a.adeleMatrix 1 := Y.ratCoordMatrix_inclX a
-  have h_block (i j : 𝔰.κ) : a.adeleMatrix i j = (G.toUnitary a).val.val i j := rfl
-  refine Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_))
-  rw [h_mat]
-  -- What is left after `simp` compares positions in the string.
-  obtain i | (i | i) | i := i <;> obtain j | (j | j) | j := j <;>
-    simp [h.index_eq, Shape.besselIndexEquiv, toBesselH, Matrix.one_apply, Fin.ext_iff, h_block] <;>
-    lia
+  exact Subtype.ext (Units.ext (h.coe_adelicEquiv_inclX a))
 
 /-- The character `h.besselChar` of `R(𝔸)` is trivial on the image under `Y.inclX` of the adelic
 unitary group `H(𝔸)` of the standard definite space on `κ`: `h.besselChar (Y.inclX a) = 1`. -/
@@ -503,23 +494,12 @@ lemma measurable_classWeight (h : S.Fits V l kw Y η) [S.IsAdmissible] (c : S.Cl
     Measurable (h.classWeight c) :=
   .indicator (by fun_prop) S.stdPrincipalLevel.isOpen'.preimage_of_continuous.measurableSet
 
-/-- Suppose `V` fits `S` (`h`). The sum over classes `c` of `h.classWeight c r` is a cutoff for the
-action of `R(F) = Y.ratBessel` on `R(𝔸) = Y.besselGroup`: it is measurable and sums to 1 over each
-`R(F)`-orbit. -/
-lemma isCutoff_sum_classWeight (h : S.Fits V l kw Y η) [S.IsAdmissible] :
-    IsCutoff (count : Measure (Y.ratBessel.subgroupOf Y.besselGroup))
-      fun r : Y.besselGroup ↦ ∑ c : S.Classes, h.classWeight c r := by
-  refine ⟨by fun_prop, fun r ↦ ?_⟩
-  rw [lintegral_count]
-  -- Move `r` into `G(F_∞) × h_d J`.
-  wlog hr : ∃ d : S.Classes, (h.classPoint d)⁻¹ * (r : New.G E ε).2 ∈ S.stdPrincipalLevel
-    generalizing r with h_moved
-  · obtain ⟨γ, hγ, hγr⟩ := h.exists_ratBessel_mul_mem_coset r
-    let γ' : Y.ratBessel.subgroupOf Y.besselGroup := ⟨⟨γ, (mem_inf.mp hγ).2⟩, hγ⟩
-    rw [← (Equiv.mulRight γ').tsum_eq]
-    simpa only [Equiv.coe_mulRight, mul_smul] using h_moved (γ' • r) hγr
-  obtain ⟨d, hd⟩ := hr
-  -- Only the class `d` and the elements of `U_d` contribute, and they give `∑_u β_d (u r_∞) = 1`.
+/-- In the finite coset of class `d`, only `d` contributes to the sum of class weights over
+rational translates. The sum of its cutoff over the class unipotent group is one. -/
+private lemma tsum_classWeight_eq_one_of_mem_coset (h : S.Fits V l kw Y η) [S.IsAdmissible]
+    (r : Y.besselGroup) (d : S.Classes)
+    (hd : (h.classPoint d)⁻¹ * (r : New.G E ε).2 ∈ S.stdPrincipalLevel) :
+    ∑' γ : Y.ratBessel.subgroupOf Y.besselGroup, ∑ c : S.Classes, h.classWeight c (γ • r) = 1 := by
   let ι (u : S.classUnipotent d) : Y.ratBessel.subgroupOf Y.besselGroup :=
     have hu := h.ratEquiv_classUnipotent_mem_besselGroup u
     ⟨⟨h.ratEquiv u, hu⟩, (h.ratEquiv u).property, hu⟩
@@ -545,6 +525,21 @@ lemma isCutoff_sum_classWeight (h : S.Fits V l kw Y η) [S.IsAdmissible] :
     _ = ∑' u : S.classUnipotent d, h.classWeight d (ι u • r) :=
         (hι.tsum_eq fun γ hγ ↦ (h_ne γ d hγ).2).symm
     _ = 1 := by simp only [h_term, tsum_classCutoff_realHomeomorph]
+
+/-- Suppose `V` fits `S` (`h`). The sum over classes `c` of `h.classWeight c r` is a cutoff for the
+action of `R(F) = Y.ratBessel` on `R(𝔸) = Y.besselGroup`: it is measurable and sums to 1 over each
+`R(F)`-orbit. -/
+lemma isCutoff_sum_classWeight (h : S.Fits V l kw Y η) [S.IsAdmissible] :
+    IsCutoff (count : Measure (Y.ratBessel.subgroupOf Y.besselGroup))
+      fun r : Y.besselGroup ↦ ∑ c : S.Classes, h.classWeight c r := by
+  refine ⟨by fun_prop, fun r ↦ ?_⟩
+  rw [lintegral_count]
+  -- Move `r` into a class coset `G(F_∞) × h_d J`.
+  obtain ⟨γ, hγ, d, hd⟩ := h.exists_ratBessel_mul_mem_coset r
+  let γ' : Y.ratBessel.subgroupOf Y.besselGroup := ⟨⟨γ, (mem_inf.mp hγ).2⟩, hγ⟩
+  rw [← (Equiv.mulRight γ').tsum_eq]
+  simpa only [Equiv.coe_mulRight, mul_smul] using
+    h.tsum_classWeight_eq_one_of_mem_coset (γ' • r) d hd
 
 /-- **The quotient `[R] / J'` is the disjoint union of the `U_c \ R(F_∞)`.** Suppose `V` fits the
 admissible filling data `S`.

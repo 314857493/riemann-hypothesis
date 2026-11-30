@@ -91,13 +91,9 @@ lemma artinMap_surjective : Surjective (artinMap (K := K) Γ) := by
     have h_dec : decompGroup Γ (placeOver v) ≤ U :=
       (v.isPlaceOver_placeOver.artinAt_trivial_iff_decompGroup_le ψ).mp fun x ↦
         hψ (artinAt Γ v x) (MonoidHom.mem_range.mpr ⟨locIdele v x, artinMap_locIdele v x⟩)
-    have h_card :
-        {w : FinPlace F | w.below K = v}.ncard * U.relIndex (decompGroup Γ (placeOver v)) =
-          finrank K F :=
-      v.isPlaceOver_placeOver.ncard_above_mul_relIndex_eq_finrank (L := F) U
     have h_same_q (w : FinPlace F) (hw : w.below K = v) : w.q = v.q :=
       (v.isPlaceOver_placeOver.q_eq_and_comap_ne_self_of_decompGroup_le h_dec w hw).1
-    rw [← h_card, relIndex_eq_one.mpr h_dec, mul_one]
+    rw [← v.isPlaceOver_placeOver.ncard_above_eq_finrank_of_decompGroup_le (L := F) h_dec]
     congr! with w
     exact and_iff_left_of_imp (h_same_q w)
   -- The family `v ↦ #{places of F over v with the same norm}` has density `1`
@@ -117,20 +113,15 @@ a continuous character χ : Gal(Ω/K) → ℚ/ℤ whose kernel acts on Ω as the
 lemma exists_isProGalois_ker_of_isCyclic (h_cyc : IsCyclic Gal(L/K)) :
     ∃ χ : QZChar Gal(Ω/K), IsProGalois (ker χ) L Ω := by
   -- Pull back a faithful character `ψ` of the cyclic group `Gal(L/K)` along restriction `φ`.
-  obtain ⟨φ, hφ⟩ : ∃ φ : Gal(Ω/K) →ₜ* Gal(L/K),
-      ∀ (g : Gal(Ω/K)) (x : L), algebraMap L Ω (φ g • x) = g • algebraMap L Ω x :=
-    exists_galois_restrict _ _ (algebraMap L Ω) (by simp [← algebraMap_apply])
+  let φ : Gal(Ω/K) →ₜ* Gal(L/K) :=
+    ⟨AlgEquiv.restrictNormalHom L, continuous_of_equivariant_emb (algebraMap L Ω)
+      fun g x ↦ g.restrictNormal_commutes L x⟩
   obtain ⟨ψ, hψ⟩ : ∃ ψ : QZChar Gal(L/K), ker ψ = ⊥ :=
     exists_ker_eq_of_isCyclic ⟨⊥, by simp⟩ (quotientBot.isCyclic.mpr h_cyc)
   refine ⟨comap φ ψ, .of_fixingSubgroup_eq (K := K) ?_⟩
-  -- `g` fixes `L` pointwise iff `φ g = 1` iff `ψ (φ g)` is trivial.
-  ext g
-  have h_fix_iff : g ∈ fixingSubgroup Gal(Ω/K) (Set.range (algebraMap L Ω)) ↔ φ g = 1 := by
-    simp only [mem_fixingSubgroup_iff, forall_mem_range, AlgEquiv.ext_iff, AlgEquiv.one_apply]
-    refine forall_congr' fun x ↦ ?_
-    rw [← hφ, (algebraMap L Ω).injective.eq_iff, AlgEquiv.smul_def]
-  rw [h_fix_iff, ← Subgroup.mem_bot, ← hψ]
-  rfl
+  change _ = (ker ψ).comap φ.toMonoidHom
+  rw [hψ, MonoidHom.comap_bot]
+  exact (AlgEquiv.ker_restrictNormalHom (F := K) (K₁ := Ω) L).symm
 
 omit [EmbeddedNumberField K] [EmbeddedNumberField L] in
 variable [NumberField K] [NumberField L] in
@@ -191,33 +182,8 @@ lemma abelianLift_artinMap_eq_one_iff (a : (𝔸f K)ˣ) :
   let P : Subgroup Kˣ := ⨅ φ : K →+* ℝ, (Units.posSubgroup ℝ).comap (Units.map φ)
   have h_mem_P (x : Kˣ) : x ∈ P ↔ IsTotallyPositive x.val := mem_iInf
   let W : Subgroup (𝔸f K)ˣ := P.map principalIdele ⊔ (Units.map (adeleNorm K L)).range
-  -- `W` is open: an idele `b` near `1` is a unit everywhere and `χ` kills its local symbols,
-  -- so it is a norm.
-  have h_norms_closed :
-      IsClosed ((idelesUnitOff ∅).map (Units.map (adeleNorm K L)) : Set (𝔸f K)ˣ) :=
-    (isCompact_idelesUnitOff_empty.image (by fun_prop)).isClosed
-  have hW_open : IsOpen (W : Set (𝔸f K)ˣ) := by
-    refine isOpen_of_mem_nhds _
-      ((eventually_artinAt_eq_one χ).mono fun b ⟨hb_unit, hb_loc⟩ ↦ mem_sup_right ?_)
-    -- The norms of the unit ideles form a closed group, so it suffices to treat the ideles with a
-    -- single component of `b` (`mem_of_locIdele_mem`). Such a component, killed by `χ`, is the
-    -- local norm of some `y` (`exists_localNorm_of_abelianLift_artinAt`), and `y` is a unit
-    -- because its norm is.
-    apply map_le_range _ (idelesUnitOff ∅)
-    apply mem_of_locIdele_mem h_norms_closed
-    intro v
-    obtain ⟨w, rfl⟩ : ∃ w : FinPlace L, w.below K = v :=
-      FinPlace.comap_surjective (algebraMap K L) v
-    obtain ⟨y, hy_norm⟩ : ∃ y : (LocField w)ˣ, localNorm K w y = ideleAt (w.below K) b :=
-      exists_localNorm_of_abelianLift_artinAt (hb_loc (w.below K))
-    -- The norm of `y` has absolute value one, as `b` is a unit at every place.
-    have h_norm_one : ‖(localNorm K w y).val‖ = 1 ↔ ‖(ideleAt (w.below K) b).val‖ = 1 := by
-      rw [hy_norm]
-    have hy_unit : Valued.v y.val = 1 := by
-      simpa [mem_idelesUnitOff.mp hb_unit, ideleAt, le_antisymm_iff] using h_norm_one
-    refine ⟨locIdele w y, locIdele_mem_idelesUnitOff hy_unit, ?_⟩
-    rw [← hy_norm]
-    exact adeleNorm_locIdele w y
+  have hW_open : IsOpen (W : Set (𝔸f K)ˣ) :=
+    isOpen_mono le_sup_right (isOpen_range_finite_idele_norm K L)
   have hW_pos (x : Kˣ) (hx : IsTotallyPositive x.val) : principalIdele x ∈ W :=
     mem_sup_left ⟨x, (h_mem_P x).mpr hx, rfl⟩
   have hW_norm (y : (𝔸f L)ˣ) : Units.map (adeleNorm K L) y ∈ W := mem_sup_right ⟨y, rfl⟩

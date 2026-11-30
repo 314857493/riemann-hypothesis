@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 public import Lib.CM.FormalGroup.FormalParameter
 import Lib.General.Algebra.SeriesBounds
 import New.Derivatives.FormalGroup.ThetaProducts
@@ -157,6 +158,7 @@ lemma norm_deriv_le_maxDerivNorm {g : ℂ_[p]⟦X⟧} (hg : g ∈ C.integralSeri
   (C.exists_isGreatest_norm_deriv n).elim fun _i hi ↦
     le_csSup hi.bddAbove (Set.mem_image_of_mem _ hg)
 
+/-- The greatest norm `C.maxDerivNorm n` of the `n`-th derivatives at `0` is nonnegative. -/
 lemma maxDerivNorm_nonneg (n : ℕ) : 0 ≤ C.maxDerivNorm (p := p) n :=
   (norm_nonneg _).trans (norm_deriv_le_maxDerivNorm (zero_mem C.integralSeriesRing) n)
 
@@ -219,15 +221,9 @@ lemma maxDerivNorm_add_le (m n : ℕ) :
 map `ιₚ : ℂ →+* ℂ_[p]` of `PadicPlace p`, an integer of norm less than `1`. An integer of `ℂ_p`
 that is `1` modulo `piPrimeInt d` has norm `1`. -/
 lemma norm_eq_one_of_piPrimeInt_dvd_sub_one {x : valRingCp p} (hx : piPrimeInt d ∣ x - 1) :
-    ‖(x : ℂ_[p])‖ = 1 := by
-  obtain ⟨c, hc⟩ := hx
-  set a : ℂ_[p] := ((piPrimeInt d * c : valRingCp p) : ℂ_[p]) with ha
-  have h_small : ‖a‖ < ‖(1 : ℂ_[p])‖ := by
-    rw [ha, Subring.coe_mul, norm_mul, norm_one]
-    exact (mul_le_of_le_one_right (norm_nonneg _) c.property).trans_lt (norm_piPrime_lt_one d)
-  calc ‖(x : ℂ_[p])‖ = ‖a + 1‖ := by rw [eq_add_of_sub_eq hc, Subring.coe_add, Subring.coe_one]
-    _ = max ‖a‖ ‖(1 : ℂ_[p])‖ := IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h_small.ne
-    _ = 1 := by rw [max_eq_right h_small.le, norm_one]
+    ‖(x : ℂ_[p])‖ = 1 :=
+  TauCeti.norm_eq_one_of_norm_one_sub_lt_one <| by
+    simpa [norm_sub_rev] using (valRingCp.dvd_iff_norm_le.1 hx).trans_lt (norm_piPrime_lt_one d)
 
 /-- Let `q = primeNorm d p` be the norm of a prime of `ℚ(√-d)` above `p`. If `n + 1` is a power of
 `q`, then the coefficient of `z ^ (n + 1)` in `C.formalParam`, the part of `y` in degrees `≡ 1` mod
@@ -256,11 +252,14 @@ lemma pow_le_maxDerivNorm_of_eq_primeNorm_pow {n j : ℕ} (hn : n + 1 = primeNor
     ((p : ℝ) ^ (-gammaPrime d p)) ^ n ≤ C.maxDerivNorm (p := p) (n + 1) := by
   have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
   calc ((p : ℝ) ^ (-gammaPrime d p)) ^ n
-      = ((p : ℝ) ^ (-(1 / (p - 1)) : ℝ)) ^ n * ((p : ℝ) ^ varpiValuation d p) ^ n := by
-        rw [← mul_pow, ← Real.rpow_add hp, neg_add_eq_sub, gammaPrime, neg_sub]
+      = TauCeti.amiceRadius p 0 ^ n * ((p : ℝ) ^ varpiValuation d p) ^ n := by
+        rw [TauCeti.amiceRadius_def, pow_zero, mul_one, ← mul_pow, ← Real.rpow_add hp,
+          neg_add_eq_sub, gammaPrime, neg_sub]
     _ ≤ ‖(n + 1)! * coeff (n + 1) C.formalParam‖ := by
-        grw [norm_mul, C.norm_coeff_formalParam_of_eq_primeNorm_pow hn,
-          rpow_pow_le_norm_factorial_succ]
+        rw [norm_mul, C.norm_coeff_formalParam_of_eq_primeNorm_pow hn]
+        exact mul_le_mul_of_nonneg_right (by simpa using
+          TauCeti.amiceRadius_zero_pow_sub_one_le_norm_factorial (L := ℂ_[p]) n.succ_ne_zero)
+          (by positivity)
     _ ≤ C.maxDerivNorm (n + 1) :=
         norm_deriv_le_maxDerivNorm C.isSeriesGenerator_formalParam.generator_mem _
 

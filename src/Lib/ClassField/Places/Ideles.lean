@@ -1,13 +1,17 @@
 module
 
+import Mathlib.Algebra.Order.Archimedean.Real.Hom
+import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteOpenSubgroup
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
 public import Lib.General.Measure.HaarModulus
 public import Lib.Adelic.Adeles.Basic
 public import Lib.General.Topology
-import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Groups.ProfiniteCharacters
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 
 /-!
 # Finite ideles, principal ideles and the class group; finite index of open subgroups
@@ -26,9 +30,11 @@ finite index.
   the idele with one given component and `1` elsewhere, and the component at a place.
 * `New.idelesUnitOff`: the ideles that are units outside `S`; open (`New.isOpen_idelesUnitOff`), and
   compact for `S = ∅` (`New.isCompact_idelesUnitOff_empty`).
-* `New.exists_idele_divisor_hom`: the divisor map, with kernel the ideles that are units everywhere.
-* `New.exists_idele_classGroup_hom`: a map to the class group whose kernel is `Kˣ` times these
-  units.
+* `New.ideleDivisor`: the canonical fractional ideal of a finite idele.
+  `New.ideleDivisor_le_one_iff` characterises integrality, `New.ker_ideleDivisor` identifies
+  the everywhere-integral units, and `New.ideleDivisor_uniformizer` gives the divisor of a
+  local uniformiser.
+* `New.ker_finIdeleClassGroup`: the kernel of the class group map, given by `Kˣ` times these units.
 * `New.exists_sup_idelesUnitOff_eq_top`: for a suitable finite `S`, every idele is a principal idele
   times a unit outside `S`.
 * `New.finiteIndex_idele_subgroup_of_isOpen`: an open subgroup that contains the totally positive
@@ -52,9 +58,9 @@ noncomputable section
 /-!
 ## Finite ideles: principal and local ideles, S-unit ideles, positivity
 
-`New.mem_of_locIdele_mem` and `New.eventually_unramified` rest on
-`New.exists_finset_cover_mulSupport_ideleAt`, which comes from the compactness of
-`New.idelesUnitOff ∅`.
+`New.mem_of_locIdele_mem` uses `New.exists_finset_cover_mulSupport_ideleAt`, which follows from
+the compactness of `New.idelesUnitOff ∅`. `New.eventually_unramified` follows from Tau Ceti's
+`IsDedekindDomain.FiniteAdeleRing.eventually_unitsOfAdicCompletion_mem_of_isOpen`.
 -/
 
 section Ideles
@@ -107,25 +113,19 @@ lemma continuous_ideleAt : Continuous (ideleAt v) := (continuous_evalAt v).units
 lemma finite_setOf_valued_val_ne_one : {v : FinPlace K | Valued.v (a.val v) ≠ 1}.Finite :=
   unitsEquiv_finite_valued_eq_one a
 
+private lemma idelesUnitOff_eq_sIntegralUnits :
+    idelesUnitOff S = sIntegralUnits (NumberField.RingOfIntegers K) K S := by
+  ext a
+  simp [idelesUnitOff, ← val_inj, ideleAt]
+
 /-- The ideles that are units at every place are the units of the ring of integral adeles. -/
 lemma idelesUnitOff_empty : idelesUnitOff ∅ = (Ô K).units := by
-  -- both sides consist of the ideles whose components all have valuation one
-  ext a
-  have h_mem : a ∈ idelesUnitOff ∅ ↔ ∀ w : FinPlace K, Valued.v (a.val w) = 1 := by
-    simp [idelesUnitOff, ← val_inj, ideleAt]
-  simp only [h_mem, Submonoid.mem_units_iff, Subring.mem_toSubmonoid, mem_Ô]
-  refine ⟨fun h ↦ ⟨fun w ↦ (h w).le, fun w ↦ ?_⟩, fun ⟨h, h_inv⟩ w ↦ ?_⟩ <;>
-    obtain ⟨h_eq, h_ne⟩ := idele_inv_apply_and_ne_zero w a
-  · simp [h_eq, h w]
-  · have h_le := h_inv w
-    rw [h_eq, map_inv₀, inv_le_one₀ ((Valuation.pos_iff _).2 h_ne)] at h_le
-    exact le_antisymm (h w) h_le
+  rw [idelesUnitOff_eq_sIntegralUnits, sIntegralUnits_empty]
+  exact integralUnits_eq_units_integralAdeles (NumberField.RingOfIntegers K) K
 
 lemma isOpen_idelesUnitOff : (idelesUnitOff S).IsOpen := by
-  -- It contains the open subgroup `idelesUnitOff ∅`, the units of `Ô K`.
-  have h_le : idelesUnitOff ∅ ≤ idelesUnitOff S := biInf_mono fun v _ ↦ Set.notMem_empty v
-  refine Subgroup.isOpen_mono h_le ?_
-  simpa only [idelesUnitOff_empty] using Submonoid.isOpen_units isOpen_Ô
+  rw [idelesUnitOff_eq_sIntegralUnits]
+  exact TauCeti.isOpen_sIntegralUnits (NumberField.RingOfIntegers K) K S
 
 variable {S a v} {w : FinPlace K}
 
@@ -137,10 +137,40 @@ lemma locIdele_apply_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : (locIdele v x
 lemma ideleAt_locIdele_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : ideleAt w (locIdele v x) = 1 :=
   ext (locIdele_apply_of_ne h_ne x)
 
+/-- The library construction of a local idele has the same components as `locIdele`. -/
+private lemma unitsOfAdicCompletion_eq_locIdele (v : FinPlace K) (x : (LocField v)ˣ) :
+    unitsOfAdicCompletion K v x = locIdele v x := by
+  apply Units.ext
+  ext w
+  by_cases hw : w = v
+  · subst w
+    simp
+  · simp [hw]
+
+/-- The product of ideles supported at individual places has the prescribed component on the
+finite set of places, and component one outside it. -/
+lemma ideleAt_prod_locIdele [DecidableEq (FinPlace K)] (T : Finset (FinPlace K))
+    (x : ∀ u : FinPlace K, (LocField u)ˣ) :
+    ideleAt w (∏ u ∈ T, locIdele u (x u)) = if w ∈ T then x w else 1 := by
+  rw [map_prod, Finset.prod_eq_ite _ fun u _ hu ↦ ideleAt_locIdele_of_ne hu.symm _]
+  simp
+
 @[simp]
 lemma mem_idelesUnitOff :
     a ∈ idelesUnitOff S ↔ ∀ v : FinPlace K, v ∉ S → Valued.v (a.val v) = 1 := by
-  simp [idelesUnitOff, ← val_inj, ideleAt]
+  rw [idelesUnitOff_eq_sIntegralUnits, mem_sIntegralUnits_iff]
+
+/-- Two finite ideles have the same valuations outside `S` exactly when their quotient is a
+unit outside `S`. -/
+lemma div_mem_idelesUnitOff_iff {b : (𝔸f K)ˣ} :
+    a / b ∈ idelesUnitOff S ↔
+      ∀ w : FinPlace K, w ∉ S → Valued.v (a.val w) = Valued.v (b.val w) := by
+  rw [mem_idelesUnitOff]
+  refine forall₂_congr fun w _ ↦ ?_
+  change Valued.v (↑(ideleAt w (a / b)) : LocField w) = 1 ↔
+    Valued.v (↑(ideleAt w a) : LocField w) = Valued.v (↑(ideleAt w b) : LocField w)
+  rw [map_div, Units.val_div_eq_div_val, map_div₀]
+  exact div_eq_one_iff_eq (by simp)
 
 lemma idelesUnitOff_mono {T : Set (FinPlace K)} (h_sub : S ⊆ T) :
     idelesUnitOff S ≤ idelesUnitOff T :=
@@ -188,9 +218,8 @@ lemma mem_of_locIdele_mem {H : Subgroup (𝔸f K)ˣ} (hH : IsClosed H.carrier)
   set T' : Finset (FinPlace K) := T ∪ (finite_setOf_valued_val_ne_one a).toFinset with hT'
   set b : (𝔸f K)ˣ := ∏ v ∈ T', locIdele v (ideleAt v a) with hb
   have hb_mem : b ∈ H := prod_mem fun v _ ↦ ha v
-  have hb_at (w : FinPlace K) : ideleAt w b = if w ∈ T' then ideleAt w a else 1 := by
-    rw [hb, map_prod, Finset.prod_eq_ite _ fun v _ hv ↦ ideleAt_locIdele_of_ne hv.symm _]
-    simp
+  have hb_at (w : FinPlace K) : ideleAt w b = if w ∈ T' then ideleAt w a else 1 :=
+    ideleAt_prod_locIdele T' fun v ↦ ideleAt v a
   -- `a⁻¹ b` is `1` on `T'` and equals `a⁻¹`, a unit, elsewhere.
   have h_unit : a⁻¹ * b ∈ idelesUnitOff ∅ := by aesop (add simp [idelesUnitOff, hb_at, hT'])
   have h_notMem : a⁻¹ * b ∉ (fun x ↦ a⁻¹ * x) '' H.carrierᶜ := by simpa using hb_mem
@@ -209,14 +238,9 @@ trivial on the local units at all but finitely many finite places. -/
 lemma eventually_unramified {C : Type*} [CommGroup C] (ψ : (𝔸f K)ˣ →* C) (h_open : ψ.ker.IsOpen) :
     ∀ᶠ v : FinPlace K in Filter.cofinite,
       ∀ x : (LocField v)ˣ, Valued.v x.val = 1 → ψ (locIdele v x) = 1 := by
-  -- a unit idele outside the kernel has a component `≠ 1` in the finite set `T`; for `v ∉ T` the
-  -- idele `locIdele v x` has none
-  obtain ⟨T, hT⟩ := exists_finset_cover_mulSupport_ideleAt h_open ψ.map_one
-  filter_upwards [T.eventually_cofinite_notMem] with v hv x hx
-  by_contra h_ne
-  obtain ⟨w, hw, hw_ne⟩ : ∃ w ∈ T, ideleAt w (locIdele v x) ≠ 1 := by
-    simpa using hT ⟨locIdele_mem_idelesUnitOff hx, h_ne⟩
-  exact hw_ne (ideleAt_locIdele_of_ne (ne_of_mem_of_not_mem hw hv) x)
+  -- The open kernel contains the local units at almost every place.
+  simpa only [unitsOfAdicCompletion_eq_locIdele, MonoidHom.mem_ker] using
+    eventually_unitsOfAdicCompletion_mem_of_isOpen (H := ψ.ker) h_open
 
 /-! ### Totally positive elements -/
 
@@ -246,98 +270,46 @@ variable {K : Type*} [Field K] [NumberField K] {R S : Set (FinPlace K)}
 attribute [-simp] WithZero.inv_exp
 attribute [local simp] WithZero.exp_neg
 
-/-- Two nonzero fractional ideals with the same exponent at every prime are equal. -/
-@[ext]
-lemma fractionalIdeal_count_ext {I J : (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ}
-    (h_count : ∀ v : FinPlace K, count K v I.val = count K v J) :
-    I = J := by
-  -- A nonzero fractional ideal is the product of the primes raised to its exponents.
-  rw [Units.ext_iff, ← finprod_heightOneSpectrum_factorization' K I.ne_zero,
-    ← finprod_heightOneSpectrum_factorization' K J.ne_zero]
-  simp only [h_count]
+/-- The fractional ideal of a finite idele. -/
+@[no_expose] def ideleDivisor : (𝔸f K)ˣ →* (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ :=
+  toFractionalIdeal
 
-/-- The divisor map: a homomorphism `d` from the finite ideles to the nonzero fractional ideals such
-that (a) an idele `a` is integral at `w` exactly when the exponent of `w` in `d a` is nonnegative,
-(b) the kernel is the group of ideles that are units everywhere, (c) the chosen uniformiser at `w`
-goes to the prime `w`, and (d) the idele of `x ∈ Kˣ` goes to the principal fractional ideal
-`(x)`. -/
-lemma exists_idele_divisor_hom :
-    ∃ d : (𝔸f K)ˣ →* (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ,
-      -- (a)
-      (∀ (a : (𝔸f K)ˣ) (w : FinPlace K), v (a.val w) ≤ 1 ↔ 0 ≤ count K w (d a).val) ∧
-      -- (b)
-      d.ker = idelesUnitOff ∅ ∧
-      -- (c)
-      (∀ w : FinPlace K, d (locIdele w (uniformizer w)) =
-        FractionalIdeal.mk0 K ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩) ∧
-      -- (d)
-      ∀ x : Kˣ, d (principalIdele x) = toPrincipalIdeal (𝓞 K) K x := by
-  classical
-  -- The divisor of an idele `a` is the fractional ideal `∏ w ^ ord_w(a)`. The claims are
-  -- checked exponent by exponent, since the exponents determine a nonzero fractional ideal
-  -- (`fractionalIdeal_count_ext`).
-  have h_exists_divisor (a : (𝔸f K)ˣ) : ∃ I : (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ,
-      ∀ w : FinPlace K, count K w I.val = -log (v (a.val w)) := by
-    refine ⟨.mk0 _ ?_, fun w ↦ count_finprod K w _ ?_⟩
-    · -- a finite product of powers of nonzero primes is nonzero
-      exact finprod_ne_zero fun w ↦ zpow_ne_zero _ (by simp [ne_bot])
-    · -- the exponent is `0` wherever `a` is a unit, so at all but finitely many places
-      exact .mono (finite_setOf_valued_val_ne_one a) fun w' (h_unit : v (a.val w') = 1) ↦ by
-        simp [h_unit]
-  choose d hd using h_exists_divisor
-  have hd_eq (a : (𝔸f K)ˣ) (I : (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ) :
-      d a = I ↔ ∀ w : FinPlace K, (v (a.val w))⁻¹ = exp (count K w I.val) := by
-    simp [New.fractionalIdeal_count_ext_iff, hd, isUnit_iff.mp, ← exp_inj (M := ℤ)]
-  have hd_mul (a b : (𝔸f K)ˣ) : d (a * b) = d a * d b := by
-    simp [hd_eq, hd, count_mul, isUnit_iff.mp, mul_comm]
-  -- For `x = a / b` the order of `x` at `w` is the exponent of `w` in `(x) = (a) / (b)`.
-  have h_val_principal (x : K) (hx : x ≠ 0) (w : FinPlace K) :
-      (w.valuation K x)⁻¹ = exp (count K w (spanSingleton (nonZeroDivisors (𝓞 K)) x)) := by
-    obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (𝓞 K) x
-    obtain ⟨ha_ne, hb_ne⟩ : a ≠ 0 ∧ b ≠ 0 := by simpa using hx
-    -- `(a / b) = (b)⁻¹ (a)`
-    have h_span_eq : spanSingleton (nonZeroDivisors (𝓞 K))
-        (algebraMap (𝓞 K) K a / algebraMap (𝓞 K) K b) =
-        spanSingleton (nonZeroDivisors (𝓞 K)) (algebraMap (𝓞 K) K b)⁻¹ *
-          (Ideal.span {a} : Ideal (𝓞 K)) := by
-      rw [coeIdeal_span_singleton, ← div_spanSingleton, spanSingleton_div_spanSingleton]
-    -- the order of `a / b` is the order of `a` minus the order of `b`
-    rw [count_well_defined K w (spanSingleton_ne_zero_iff.2 hx) h_span_eq, map_div₀,
-      valuation_of_algebraMap, valuation_of_algebraMap, intValuation_if_neg w ha_ne,
-      intValuation_if_neg w hb_ne, ← exp_sub, ← exp_neg, neg_sub_neg, neg_sub]
-  -- A uniformiser at `p` gives an idele of order one at `p` and zero elsewhere.
-  have h_val_uniformizer (p w : FinPlace K) :
-      (v ((locIdele p (uniformizer p)).val w))⁻¹ = exp (if p = w then 1 else 0) := by
-    obtain rfl | h_eq := eq_or_ne p w
-    · simp [v_uniformizer]
-    · simp [locIdele_apply_of_ne h_eq.symm, h_eq]
-  refine ⟨.mk' d hd_mul, fun a w ↦ ?_, ext fun a ↦ ?_, fun p ↦ ?_, fun x ↦ ?_⟩
-  · -- (a) `v (a w) ≤ 1` exactly when its order `-log (v (a w))` is nonnegative
-    simp [hd, isUnit_iff.mp, ← exp_le_exp (G := ℤ)]
-  · -- (b) the divisor is trivial exactly when every order is `0`
-    simp [hd_eq, count_one, mem_idelesUnitOff]
-  · -- (c) the uniformiser at `p` has order `1` at `p` and `0` elsewhere
-    simpa [hd_eq, count_maximal] using h_val_uniformizer p
-  · -- (d) the orders of `x` are the exponents of the principal ideal `(x)`
-    simpa [hd_eq, principalIdele] using h_val_principal x x.ne_zero
+/-- A finite idele has integral divisor exactly when it is integral at every place. -/
+lemma ideleDivisor_le_one_iff (x : (𝔸f K)ˣ) : (ideleDivisor x).val ≤ 1 ↔ x.val ∈ Ô K :=
+  toFractionalIdeal_le_one_iff x
 
-/-- There is a homomorphism from the finite ideles to the class group whose kernel is generated by
-the principal ideles and the ideles that are units everywhere. -/
-lemma exists_idele_classGroup_hom :
-    ∃ c : (𝔸f K)ˣ →* ClassGroup (𝓞 K), c.ker = principalIdele.range ⊔ idelesUnitOff ∅ := by
-  -- Send an idele to the class of its divisor. The class is trivial iff the divisor is principal,
-  -- that is, iff it is the divisor of a principal idele.
-  obtain ⟨d, -, hd_ker, -, hd_principal⟩ := exists_idele_divisor_hom (K := K)
-  refine ⟨(ClassGroup.mk K).comp d, ext fun a ↦ ?_⟩
-  simp [← hd_ker, ← (equiv K).map_eq_one_iff, ← comap_map_eq, hd_principal]
+/-- The divisor map has kernel the everywhere-integral units. -/
+lemma ker_ideleDivisor : (ideleDivisor (K := K)).ker = idelesUnitOff ∅ := by
+  rw [ideleDivisor, ker_toFractionalIdeal, integralUnits_eq_units_integralAdeles,
+    idelesUnitOff_empty]
+  rfl
+
+/-- A local uniformiser has divisor the corresponding prime ideal. -/
+lemma ideleDivisor_uniformizer (w : FinPlace K) :
+    ideleDivisor (locIdele w (uniformizer w)) =
+      FractionalIdeal.mk0 K ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩ := by
+  rw [ideleDivisor, ← unitsOfAdicCompletion_eq_locIdele,
+      toFractionalIdeal_unitsOfAdicCompletion_of_valued_eq_exp_neg_one w (v_uniformizer w)]
+  exact Units.ext (HeightOneSpectrum.coe_unitOfPrime w K)
+
+/-- The ideal class attached to a finite idele. -/
+@[no_expose]
+def finIdeleClassGroup : (𝔸f K)ˣ →* ClassGroup (𝓞 K) := toClassGroup (𝓞 K) K
+
+/-- The kernel of the finite-idele class group map is generated by the principal ideles and the
+everywhere-integral units. -/
+lemma ker_finIdeleClassGroup :
+    (finIdeleClassGroup (K := K)).ker = principalIdele.range ⊔ idelesUnitOff ∅ := by
+  rw [finIdeleClassGroup, ker_toClassGroup, integralUnits_eq_units_integralAdeles,
+    idelesUnitOff_empty, sup_comm]
+  rfl
 
 /-- For every finite idele a of K, the power a^h, with h the class number of K, is a principal
 idele times an idele that is a unit at every prime. -/
 lemma pow_classNumber_mem_principal_sup (a : (𝔸f K)ˣ) :
     a ^ classNumber K ∈ principalIdele.range ⊔ idelesUnitOff ∅ := by
   -- The class of `a` has order dividing the class number.
-  obtain ⟨c, hc⟩ := exists_idele_classGroup_hom (K := K)
-  rw [← hc, MonoidHom.mem_ker, map_pow]
+  rw [← ker_finIdeleClassGroup, MonoidHom.mem_ker, map_pow]
   exact pow_card_eq_one
 
 /-- A principal idele times a unit outside `S` has, at the places outside `S`, the valuations of an
@@ -355,38 +327,11 @@ that is a unit outside `T`. -/
 lemma exists_sup_idelesUnitOff_eq_top (hR : R.Finite) (R' : Set (FinPlace K)) (hR' : R'.Finite) :
     ∃ T : Set (FinPlace K), T.Finite ∧ R ⊆ T ∧ (∀ v ∈ R', v ∈ T → v ∈ R) ∧
       principalIdele.range ⊔ idelesUnitOff T = ⊤ := by
-  -- Take a representative idele `r y` of each of the finitely many ideal classes `y`, divide it
-  -- by an element of `K` so that it becomes a unit on `R'`, and let `T` consist of `R` and
-  -- the places where one of these quotients is not a unit.
-  obtain ⟨c, hc⟩ := exists_idele_classGroup_hom (K := K)
-  let r : ClassGroup (𝓞 K) → (𝔸f K)ˣ := invFun c
-  -- By density of `K` in the finite adeles, `r y` has the same valuations on `R'` as some `x y`.
-  have h_approx (y : ClassGroup (𝓞 K)) :
-      ∃ x : Kˣ, ∀ w ∈ R', w.valuation K x.val = v ((r y).val w) := by
-    have h_near : ∀ᶠ z in nhds (r y).val, z ≠ 0 ∧ ∀ w ∈ R', v (z w) = v ((r y).val w) := by
-      refine (eventually_ne_nhds (r y).ne_zero).and (hR'.eventually_all.mpr fun w _ ↦ ?_)
-      -- the valuation at `w` is locally constant away from `0`
-      exact (continuous_evalAt w).tendsto _ (locally_const (by simp [isUnit_iff.mp]))
-    simpa [exists0] using denseRange_algebraMap_finAdele.mem_nhds h_near
-  choose x hx using h_approx
-  let q (y : ClassGroup (𝓞 K)) : (𝔸f K)ˣ := (principalIdele (x y))⁻¹ * r y
-  let T : Set (FinPlace K) := R ∪ ⋃ y, {w | v ((q y).val w) ≠ 1}
-  refine ⟨T, hR.union (Set.finite_iUnion fun y ↦ finite_setOf_valued_val_ne_one (q y)),
-    Set.subset_union_left, ?_, top_unique fun a _ ↦ ?_⟩
-  · -- On `R'` each quotient is a unit, so `T` meets `R'` only inside `R`.
-    simp +contextual [T, q, principalIdele, hx, isUnit_iff.mp]
-  -- The subgroup contains the kernel of `c` and the representative of the class of `a`, hence `a`.
-  have h_ker_le : c.ker ≤ principalIdele.range ⊔ idelesUnitOff T :=
-    hc.trans_le (sup_le_sup_left (idelesUnitOff_mono (Set.empty_subset T)) _)
-  have hq_mem : q (c a) ∈ idelesUnitOff T := by simp +contextual [T, mem_idelesUnitOff]
-  -- `r (c a)` is the principal idele of `x (c a)` times `q (c a)`.
-  have h_rep_mem : r (c a) ∈ principalIdele.range ⊔ idelesUnitOff T :=
-    mem_sup.mpr ⟨_, ⟨x (c a), rfl⟩, q (c a), hq_mem, mul_eq_of_eq_inv_mul rfl⟩
-  have h_mem_map : c a ∈ (principalIdele.range ⊔ idelesUnitOff T).map c :=
-    ⟨r (c a), h_rep_mem, apply_invFun_apply⟩
-  -- a subgroup that contains `c.ker` is the preimage of its image
-  rw [← comap_map_eq_self h_ker_le]
-  exact h_mem_map
+  obtain ⟨T, hT, hRT, hTR', h_sup⟩ :=
+    exists_finite_sIntegralUnits_sup_range_unitEmbedding_eq_top K hR hR'
+  refine ⟨T, hT, hRT, fun v hvR' hvT ↦ hTR' ⟨hvT, hvR'⟩, ?_⟩
+  rw [idelesUnitOff_eq_sIntegralUnits, sup_comm]
+  exact h_sup
 
 /-- Every finite set of places `R` lies in a finite set `S` such that every finite idele is a
 principal idele times an idele that is a unit outside `S`. -/
@@ -399,19 +344,14 @@ lemma exists_superset_sup_idelesUnitOff_eq_top (hR : R.Finite) :
 positive elements of `Kˣ` has finite index. -/
 lemma finiteIndex_idele_subgroup_of_isOpen (H : Subgroup (𝔸f K)ˣ) (h_open : H.IsOpen)
     (h_pos : ∀ x : Kˣ, IsTotallyPositive x.val → principalIdele x ∈ H) : H.FiniteIndex := by
-  -- Climb `H ≤ H ⊔ P ≤ H ⊔ P ⊔ idelesUnitOff ∅ ≤ ⊤`: each step has finite (nonzero) index.
-  set P : Subgroup (𝔸f K)ˣ := principalIdele.range
-  let sgn : Kˣ →* ((K →+* ℝ) → SignType)ˣ :=
-    Units.map (.pi fun φ : K →+* ℝ ↦ signHom.toMonoidHom.comp φ.toMonoidHom)
-  have h_ker_le : sgn.ker ≤ H.comap principalIdele := fun x hx ↦
-    h_pos x fun φ ↦ sign_eq_one_iff.mp (congrFun (congrArg Units.val hx) φ)
-  obtain ⟨c, hc⟩ := exists_idele_classGroup_hom (K := K)
-  rw [finiteIndex_iff, ← relIndex_mul_index (le_sup_left (b := P)),
-    ← relIndex_mul_index (le_sup_left (a := H ⊔ P) (b := idelesUnitOff ∅))]
-  refine mul_ne_zero ?_ (mul_ne_zero ?_
-    (finiteIndex_of_le (hc.trans_le (sup_le_sup_right le_sup_right _))).index_ne_zero)
-  · simpa [P, ← index_comap] using (sgn.ker.finiteIndex_of_le h_ker_le).index_ne_zero
-  · simpa using isCompact_idelesUnitOff_empty.relIndex_ne_zero (isOpen_mono le_sup_left h_open)
+  refine NumberField.finiteIndex_of_isOpen_of_totallyPositiveUnits_le h_open fun x hx ↦ ?_
+  apply h_pos x
+  intro φ
+  -- The image under the real embedding is positive at the standard real place of `ℝ`.
+  have hw : (InfinitePlace.mk Complex.ofRealHom).IsReal :=
+    InfinitePlace.isReal_mk_iff.mpr (by ext t; simp)
+  have h_positive := (NumberField.mem_totallyPositiveUnits.mp hx).map φ
+  simpa only [Real.ringHom_apply] using NumberField.isTotallyPositive_iff.mp h_positive _ hw
 
 /-- The finite ideles form a nonarchimedean group: they have the compact open subgroup
 `idelesUnitOff ∅`. -/
