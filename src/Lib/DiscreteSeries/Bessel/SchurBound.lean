@@ -467,12 +467,11 @@ theorem IsIdempotentKernel.integral_inner_convolve_mul (hx : Integrable x)
     (hu : u ∈ Submodule.span ℂ (Set.range w)) (hu' : u' ∈ Submodule.span ℂ (Set.range w)) :
     ∫ g : G, ⟪u, convolve w x g⟫_ℂ * ⟪convolve w x g, u'⟫_ℂ =
       (‖convolve w x 1‖ ^ 2 / d : ℝ) * ⟪u, u'⟫_ℂ := by
-  obtain ⟨v_meas, C, hC⟩ := (hψ.isBoundedMeasurable_of_inner_eq hψ_one hw).convolve_right hx
+  have h_conv := (hψ.isBoundedMeasurable_of_inner_eq hψ_one hw).convolve_right hx
   have prod_int {u : E} (hu : u ∈ Submodule.span ℂ (Set.range w)) (u' : E) :
       Integrable fun g ↦ ⟪u, convolve w x g⟫_ℂ * ⟪convolve w x g, u'⟫_ℂ :=
-    (hψ.integrable_inner_convolve hx hψ_one hx_conv hw hu).mul_bdd (c := C * ‖u'‖)
-      (StronglyMeasurable.aestronglyMeasurable (by fun_prop))
-      (.of_forall fun g ↦ (norm_inner_le_norm ..).trans (by grw [hC]))
+    (hψ.integrable_inner_convolve hx hψ_one hx_conv hw hu).mul_of_top_left
+      (h_conv.memLp_top.inner_const u')
   -- Both sides are sesquilinear in `u`, `u'`.
   induction hu, hu' using Submodule.span_induction₂ with
   | mem_mem u u' hu hu' =>
