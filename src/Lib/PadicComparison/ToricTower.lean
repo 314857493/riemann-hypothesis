@@ -836,27 +836,17 @@ private def PadicTest.rootSystemOfHom {c D : PadicTest} {r : Multiplicative ℚ�
         mul_pow, mul_mul_mul_comm]
     simpa using untilt_map_eq_mul_of_forall ϕ 1 (x (a * b)) (x a * x b) h_x_mul
 
-/-- Let the coefficients `B ↦ B^♭ ⊗ M` make `Hom(b, (-)^♭)` acyclic for every perfect `b`, and let
-`v` be a unit of the ring of a test `c`. The root systems of `v` (pairs of a character `u` of `ℚ≥0`
-and a map of tests `f : c ⟶ D` with `u 1 = f v`, the generator of `ℕ` multiplying `u` by
-`a ↦ (ε ^ a)^♯`) (a) have flat base change and (b) form a line over the functor represented by `c`:
-the projection `(u, f) ↦ f` identifies the cohomology of the functor represented by `c` with that
-of the homotopy quotient. -/
-lemma PadicTest.isLine_compatibleRoots
-    (h_acyclic : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M)))
-    (c : PadicTest) (v : (algFunctor ⋙ underlyingSet) c) (hv : IsUnit v.down) :
-    -- (a) the systems of roots of `v` have flat base change
-    HasFlatBaseChange (freeAb (TimesBNat.incl PadicTest ⋙ compatibleRootsAt algFunctor v)) ∧
-    -- (b) they form a line
-    IsLine (tilt ⋙ moduleCoeff (tensorCoeff M)) (Y := compatibleRootsAt algFunctor v)
-      (fiberProd.snd ..) := by
-  -- The functor of root systems of `v` is `Hom(periodicSeq c.TiltRing, (-)^♭)`: choose one system
-  -- `r`; the periodic sequences `x n` lifting `k ↦ (c.epsChar ^ k * r) n` along the untilt give the
-  -- universal system. As `periodicSeq c.TiltRing` is perfect, both claims follow, `shift` acting as
-  -- multiplication by the character `c.epsChar : a ↦ (ε ^ a)^♯`.
-  obtain ⟨r, x, hr_one, hx⟩ := exists_rootSystem_periodicSeq c hv
-  obtain rfl : (⟨r (ofAdd 1)⟩ : (algFunctor ⋙ underlyingSet).obj c) = v := congrArg ULift.up hr_one
-  have h_perfect : PerfectRing (periodicSeq c.TiltRing) p := perfectRing
+/-- Given a root system `r` of a unit `r 1` of `c.ProdRing` and periodic sequences `x n` lifting
+`k ↦ c.epsChar n ^ k * r n`, sending `ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing` to
+`(rootSystemOfHom hx ϕ, baseOfHom ϕ)` gives a natural isomorphism from
+`tilt ⋙ reprBy (.of _ (periodicSeq c.TiltRing))` to the functor of compatible root systems of
+`r 1`. -/
+private def PadicTest.compatibleRootsIso (c : PadicTest)
+    {r : Multiplicative ℚ≥0 →* c.ProdRing} (hv : IsUnit (r (ofAdd 1)))
+    {x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing}
+    (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = c.epsChar n ^ k * r n) :
+    tilt ⋙ reprBy (.of _ (periodicSeq c.TiltRing)) ≅
+      TimesBNat.incl PadicTest ⋙ compatibleRootsAt algFunctor ⟨r (ofAdd 1)⟩ := by
   -- The maps `ϕ` from `periodicSeq c.TiltRing` to the tilt of `D`; on constants each restricts to
   -- the map of tests `baseOfHom ϕ`, and `sys ϕ` is the character `n ↦ (ϕ (x n))^♯`.
   let Hom (D : PadicTest) := periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing
@@ -868,15 +858,6 @@ lemma PadicTest.isLine_compatibleRoots
       simp [hx, epsChar]
     change (ϕ (x (ofAdd 1))).untilt = _
     simpa using untilt_map_eq_mul_of_forall ϕ (r (ofAdd 1)) (x (ofAdd 1)) 1 h_x_one
-  -- The shift multiplies each root `(ϕ (x n))^♯` by `(ε ^ n)^♯`, read in `D`.
-  have h_shift {D : PadicTest} (ϕ : Hom D) (n : Multiplicative ℚ≥0) :
-      (ϕ (shift _ (x n))).untilt = algebraMap OC D.ProdRing (untilt (epsPowNNRat n)) * sys ϕ n := by
-    have h_x_succ (k : ℕ) :
-        ((shift c.TiltRing (x n)).val k).untilt = c.epsChar n * ((x n).val k).untilt := by
-      simp [hx, _root_.pow_succ', mul_assoc]
-    exact (untilt_map_eq_mul_of_forall ϕ (c.epsChar n) (shift c.TiltRing (x n)) (x n)
-      h_x_succ).trans
-      (congrArg (· * sys ϕ n) ((baseOfHom ϕ).commutes (untilt (epsPowNNRat n))))
   -- Universality: a map `f` of tests and a system `u` of roots of `f v` come from one `ϕ`.
   have h_univ {D : PadicTest} (f : c ⟶ D) (u : Multiplicative ℚ≥0 →* D.ProdRing)
       (hu : u (ofAdd 1) = f.1 (r (ofAdd 1))) : ∃! ϕ : Hom D, baseOfHom ϕ = f ∧ sys ϕ = u := by
@@ -899,16 +880,49 @@ lemma PadicTest.isLine_compatibleRoots
     rw [← h_unique ψ.down.hom ⟨h_base_eq, h_sys_eq⟩]
     rfl
   -- The bijection is natural in the test `D`.
-  let e : tilt ⋙ reprBy (.of _ (periodicSeq c.TiltRing)) ≅ Fib :=
-    NatIso.ofComponents (fun D ↦ (Equiv.ofBijective _ (h_bij D)).toIso) fun f ↦ by
-      ext ⟨⟨ϕ⟩⟩
-      have h_sys_map : sys ((tilt.map f).hom.comp ϕ) = f.toRingHom.toMonoidHom.comp (sys ϕ) :=
-        MonoidHom.ext fun _ ↦ PreTilt.untilt_natural f.toRingHom _
-      have h_base_map : baseOfHom ((tilt.map f).hom.comp ϕ) = baseOfHom ϕ ≫ f :=
-        baseOfHom_eq_of_forall_algebraMap fun y ↦
-          ((RingHom.congr_fun (PreTilt.map_comp p f.toRingHom (baseOfHom ϕ).toRingHom) y).trans
-            (congrArg (PreTilt.map p f.toRingHom) (preTiltMap_baseOfHom_apply ϕ y))).symm
-      exact Subtype.ext (Prod.ext (congrArg ULift.up h_sys_map) (congrArg ULift.up h_base_map))
+  exact NatIso.ofComponents (fun D ↦ (Equiv.ofBijective _ (h_bij D)).toIso) fun f ↦ by
+    ext ⟨⟨ϕ⟩⟩
+    have h_sys_map : sys ((tilt.map f).hom.comp ϕ) = f.toRingHom.toMonoidHom.comp (sys ϕ) :=
+      MonoidHom.ext fun _ ↦ PreTilt.untilt_natural f.toRingHom _
+    have h_base_map : baseOfHom ((tilt.map f).hom.comp ϕ) = baseOfHom ϕ ≫ f :=
+      baseOfHom_eq_of_forall_algebraMap fun y ↦
+        ((RingHom.congr_fun (PreTilt.map_comp p f.toRingHom (baseOfHom ϕ).toRingHom) y).trans
+          (congrArg (PreTilt.map p f.toRingHom) (preTiltMap_baseOfHom_apply ϕ y))).symm
+    exact Subtype.ext (Prod.ext (congrArg ULift.up h_sys_map) (congrArg ULift.up h_base_map))
+
+/-- Let the coefficients `B ↦ B^♭ ⊗ M` make `Hom(b, (-)^♭)` acyclic for every perfect `b`, and let
+`v` be a unit of the ring of a test `c`. The root systems of `v` (pairs of a character `u` of `ℚ≥0`
+and a map of tests `f : c ⟶ D` with `u 1 = f v`, the generator of `ℕ` multiplying `u` by
+`a ↦ (ε ^ a)^♯`) (a) have flat base change and (b) form a line over the functor represented by `c`:
+the projection `(u, f) ↦ f` identifies the cohomology of the functor represented by `c` with that
+of the homotopy quotient. -/
+lemma PadicTest.isLine_compatibleRoots
+    (h_acyclic : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M)))
+    (c : PadicTest) (v : (algFunctor ⋙ underlyingSet) c) (hv : IsUnit v.down) :
+    -- (a) the systems of roots of `v` have flat base change
+    HasFlatBaseChange (freeAb (TimesBNat.incl PadicTest ⋙ compatibleRootsAt algFunctor v)) ∧
+    -- (b) they form a line
+    IsLine (tilt ⋙ moduleCoeff (tensorCoeff M)) (Y := compatibleRootsAt algFunctor v)
+      (fiberProd.snd ..) := by
+  -- The functor of root systems of `v` is `Hom(periodicSeq c.TiltRing, (-)^♭)`: choose one system
+  -- `r`; the periodic sequences `x n` lifting `k ↦ (c.epsChar ^ k * r) n` along the untilt give the
+  -- universal system. As `periodicSeq c.TiltRing` is perfect, both claims follow, `shift` acting as
+  -- multiplication by the character `c.epsChar : a ↦ (ε ^ a)^♯`.
+  obtain ⟨r, x, hr_one, hx⟩ := exists_rootSystem_periodicSeq c hv
+  obtain rfl : (⟨r (ofAdd 1)⟩ : (algFunctor ⋙ underlyingSet).obj c) = v := congrArg ULift.up hr_one
+  have h_perfect : PerfectRing (periodicSeq c.TiltRing) p := perfectRing
+  -- The shift multiplies each root `(ϕ (x n))^♯` by `(ε ^ n)^♯`, read in `D`.
+  have h_shift {D : PadicTest} (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing)
+      (n : Multiplicative ℚ≥0) :
+      (ϕ (shift _ (x n))).untilt =
+        algebraMap OC D.ProdRing (untilt (epsPowNNRat n)) * rootSystemOfHom hx ϕ n := by
+    have h_x_succ (k : ℕ) :
+        ((shift c.TiltRing (x n)).val k).untilt = c.epsChar n * ((x n).val k).untilt := by
+      simp [hx, _root_.pow_succ', mul_assoc]
+    exact (untilt_map_eq_mul_of_forall ϕ (c.epsChar n) (shift c.TiltRing (x n)) (x n)
+      h_x_succ).trans
+      (congrArg (· * rootSystemOfHom hx ϕ n) ((baseOfHom ϕ).commutes (untilt (epsPowNNRat n))))
+  let e := compatibleRootsIso c hv hx
   -- Flat base change: by `homTiltIso` the functor is that of points of an `OC`-algebra. The line:
   -- `IsLine.of_acyclic` asks for acyclicity, the actions of constants and shift, and
   -- `koszulExact_shift`.
