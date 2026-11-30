@@ -185,37 +185,33 @@ lemma IsCutBessel.partialCorrelationProduct_top_eq (hF : IsCutBessel F rep ρ s 
   simp only [partialCorrelationProduct, average_eq]
   simp [mul_assoc, hF.inner_embedH_mul, embedH_mem_floorGroup, weylElem_mul_left_comm, hσ]
 
-/-- Descent on the top floor ϱ. Let `F` be a cut Bessel function, φ a measurable function on ℂ with
-|φ| ≤ 1, and `p`, `q` lists of units. Let p_c and q_c be these lists with the entry at position ϱ
-set to c (to 1 if c = 0), and let Φ(c) = φ(c) ⟪Ξ(p_c), Ξ(q_c)⟫, where Ξ =
-`normalizedCellIntegral F`. Then Φ is Lebesgue integrable on ℂ, and its integral is `formConst`
-times the form `floorForm` of floor ϱ at `p`, `q` with the weight x ↦ φ(h(z, x z)). -/
-lemma IsCutBessel.descent_last_entry_of_norm_le_one [Nonempty I] (hF : IsCutBessel F rep ρ s b W f)
-    (p q : ℕ → ℂˣ) {φ : ℂ → ℂ} (hφ : Measurable φ) (hφ_le : ∀ c : ℂ, ‖φ c‖ ≤ 1) :
-    let Φ (c : ℂ) : ℂ := φ c *
-      ⟪normalizedCellIntegral F (update p 𝔰.ϱ (unitOrOne c)),
-        normalizedCellIntegral F (update q 𝔰.ϱ (unitOrOne c))⟫_ℂ
-    Integrable Φ ∧
-    ∫ c : ℂ, Φ c = hF.formConst *
-      hF.complexData.floorForm 𝔰.ϱ p q F fun x : 𝔰.G₁ ↦ φ (realFrameGram x 𝔰.top 𝔰.top) := by
-  -- Apply `integrable_and_integral_succ_eq_mul_floorForm` with the chart `cellChart` and the
-  -- density `cellDensity`; it remains to identify the integrand at each unit `z`.
+/-- Let `I` be nonempty, and let `F` be a cut Bessel function of shape `𝔰` for the representation
+`rep`, with the data `ρ`, `s`, `b`, `W`, `f` (`hF : IsCutBessel F rep ρ s b W f`). For lists of
+units `p`, `q : ℕ → ℂˣ`, a function `φ : ℂ → ℂ`, and a unit `z : ℂˣ`, the product
+`φ z * ⟪normalizedCellIntegral F (update p 𝔰.ϱ z), normalizedCellIntegral F (update q 𝔰.ϱ z)⟫_ℂ`
+equals `hF.formConst` times `(hF.complexData.headDensity 𝔰.ϱ p q * cellDensity 𝔰 𝔰.ϱ z).toReal`
+times `φ (realFrameGram (cellChart 𝔰 𝔰.ϱ z) 𝔰.top 𝔰.top)` times the integral of
+`hF.complexData.partialCorrelationProduct (𝔰.ϱ + 1) F` with twist `weylRatio 𝔰.ϱ p q` and shift
+`weylElem 𝔰.ϱ p * cellChart 𝔰 𝔰.ϱ z` over pairs `y` against the product of
+`hF.complexData.groupMeasure` with the convolved measure
+`(hF.complexData.measureH ∗ₘ hF.complexData.floorMeasure 𝔰.top) ∗ₘ`
+`hF.complexData.partialGroupMeasure 0 𝔰.top`. -/
+private lemma IsCutBessel.mul_inner_normalizedCellIntegral_eq [Nonempty I]
+    (hF : IsCutBessel F rep ρ s b W f) (p q : ℕ → ℂˣ) (φ : ℂ → ℂ) (z : ℂˣ) :
+    φ z * ⟪normalizedCellIntegral F (update p 𝔰.ϱ z),
+        normalizedCellIntegral F (update q 𝔰.ϱ z)⟫_ℂ =
+      hF.formConst * ((hF.complexData.headDensity 𝔰.ϱ p q * cellDensity 𝔰 𝔰.ϱ z).toReal •
+        (φ (realFrameGram (cellChart 𝔰 𝔰.ϱ z) 𝔰.top 𝔰.top) *
+          ∫ y : (𝔰.middleGram (1 : ℂ)).G × (𝔰.middleGram (1 : ℂ)).G,
+            hF.complexData.partialCorrelationProduct (𝔰.ϱ + 1) F y.1 (weylRatio 𝔰.ϱ p q)
+              (weylElem 𝔰.ϱ p * cellChart 𝔰 𝔰.ϱ z) y.2
+              ∂hF.complexData.groupMeasure.prod
+                ((hF.complexData.measureH ∗ₘ hF.complexData.floorMeasure 𝔰.top) ∗ₘ
+                  hF.complexData.partialGroupMeasure 0 𝔰.top))) := by
   obtain ⟨⟨ratio_ne_zero : hF.haarRatio ≠ 0, ratio_ne_top : hF.haarRatio ≠ ∞⟩,
     measure_eq : hF.complexData.groupMeasure = hF.haarRatio • volume, -⟩ :=
       hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
   obtain ⟨L, hL, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
-  have density_lt_top : ∀ᵐ c : ℂ, cellDensity 𝔰 𝔰.ϱ c < ∞ := by simp [cellDensity]
-  have floor_eq : hF.complexData.floorMeasure (𝔰.top : ℕ) =
-      (volume.withDensity (cellDensity 𝔰 𝔰.ϱ)).map (fun c : ℂ ↦ (cellChart 𝔰 𝔰.ϱ c)⁻¹) ∗ₘ
-        hF.complexData.measureH :=
-    (ite_eq_right (by simp)).trans (ite_eq_left rfl)
-  have support_H : ∀ᵐ h ∂hF.complexData.measureH,
-      h ∈ partialUnitriangularGroup (𝔰.top + 1) ⊓ floorGroup 𝔰.top :=
-    hF.complexData.ae_measureH_mem_besselH.mono partialUnitriangularGroup_inf_floorGroup_last.ge
-  refine integrable_and_integral_succ_eq_mul_floorForm hF.gauge hF.isCut_complexData 𝔰.top hφ hφ_le
-    (hF.lintegral_formMajorant_ne_top le_rfl) support_H density_lt_top floor_eq
-    (Place.ae_isUnit.mono ?_)
-  rintro _ ⟨z, rfl⟩
   by_cases! norm_z : ‖z.val‖ ≤ 1
   · -- Both the normalising factor and the density vanish.
     simp [normalizedCellIntegral, norm_z, hF.k_eq, normalizedOrbitalIntegral, cellDensity,
@@ -261,6 +257,36 @@ lemma IsCutBessel.descent_last_entry_of_norm_le_one [Nonempty I] (hF : IsCutBess
   rw [integral_eq]
   congr 2
   exact_mod_cast const_eq
+
+/-- Descent on the top floor ϱ. Let `F` be a cut Bessel function, φ a measurable function on ℂ with
+|φ| ≤ 1, and `p`, `q` lists of units. Let p_c and q_c be these lists with the entry at position ϱ
+set to c (to 1 if c = 0), and let Φ(c) = φ(c) ⟪Ξ(p_c), Ξ(q_c)⟫, where Ξ =
+`normalizedCellIntegral F`. Then Φ is Lebesgue integrable on ℂ, and its integral is `formConst`
+times the form `floorForm` of floor ϱ at `p`, `q` with the weight x ↦ φ(h(z, x z)). -/
+lemma IsCutBessel.descent_last_entry_of_norm_le_one [Nonempty I] (hF : IsCutBessel F rep ρ s b W f)
+    (p q : ℕ → ℂˣ) {φ : ℂ → ℂ} (hφ : Measurable φ) (hφ_le : ∀ c : ℂ, ‖φ c‖ ≤ 1) :
+    let Φ (c : ℂ) : ℂ := φ c *
+      ⟪normalizedCellIntegral F (update p 𝔰.ϱ (unitOrOne c)),
+        normalizedCellIntegral F (update q 𝔰.ϱ (unitOrOne c))⟫_ℂ
+    Integrable Φ ∧
+    ∫ c : ℂ, Φ c = hF.formConst *
+      hF.complexData.floorForm 𝔰.ϱ p q F fun x : 𝔰.G₁ ↦ φ (realFrameGram x 𝔰.top 𝔰.top) := by
+  -- Apply `integrable_and_integral_succ_eq_mul_floorForm` with the chart `cellChart` and the
+  -- density `cellDensity`; `mul_inner_normalizedCellIntegral_eq` identifies the integrand at units.
+  have density_lt_top : ∀ᵐ c : ℂ, cellDensity 𝔰 𝔰.ϱ c < ∞ := by simp [cellDensity]
+  have floor_eq : hF.complexData.floorMeasure (𝔰.top : ℕ) =
+      (volume.withDensity (cellDensity 𝔰 𝔰.ϱ)).map (fun c : ℂ ↦ (cellChart 𝔰 𝔰.ϱ c)⁻¹) ∗ₘ
+        hF.complexData.measureH :=
+    (ite_eq_right (by simp)).trans (ite_eq_left rfl)
+  have support_H : ∀ᵐ h ∂hF.complexData.measureH,
+      h ∈ partialUnitriangularGroup (𝔰.top + 1) ⊓ floorGroup 𝔰.top :=
+    hF.complexData.ae_measureH_mem_besselH.mono partialUnitriangularGroup_inf_floorGroup_last.ge
+  refine integrable_and_integral_succ_eq_mul_floorForm hF.gauge hF.isCut_complexData 𝔰.top hφ hφ_le
+    (hF.lintegral_formMajorant_ne_top le_rfl) support_H density_lt_top floor_eq
+    (Place.ae_isUnit.mono ?_)
+  rintro _ ⟨z, rfl⟩
+  rw [unitOrOne_val]
+  exact hF.mul_inner_normalizedCellIntegral_eq p q φ z
 
 /-- Descent on the top floor for the character `wave c = exp (c - c̄)`. Give `p` and `q` the common
 entry c at position ϱ. The integral over c of `wave (ξ c)` times the Gram form of
