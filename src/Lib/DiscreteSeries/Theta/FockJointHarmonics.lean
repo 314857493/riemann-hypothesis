@@ -469,10 +469,6 @@ theorem DiscreteSeries.bind₁_X_add_C_pderiv {τ : Type*} (x : τ → ℂ) (G :
       pderiv i (aeval (fun j : τ ↦ X j + MvPolynomial.C (x j)) G) := by
   simp [← taylor_apply]
 
-/-- The constant coefficient of `G (X + x)` is the value of `G` at `x`. -/
-theorem DiscreteSeries.coeff_zero_bind₁_X_add_C {τ : Type*} (x : τ → ℂ) (G : MvPolynomial τ ℂ) :
-    (aeval (fun j : τ ↦ X j + MvPolynomial.C (x j)) G).coeff 0 = eval x G := by
-  simp [← constantCoeff_eq]
 
 /-- A nonzero polynomial `H` with zero constant coefficient has a monomial `t + single i 1` of
 least degree. So the coefficient of `t` in `pderiv i H` is nonzero, and all coefficients of `H`
