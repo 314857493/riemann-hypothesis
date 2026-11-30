@@ -153,7 +153,7 @@ namespace Filling
 finite adelic element `h_c⁻¹ γ h_c'` lies in the Bessel subgroup. -/
 lemma translateByClassReps_mem_besselS {γ : S.G E} (hγ : γ ∈ besselS) (c c' : S.Classes) :
     S.translateByClassReps c c' γ ∈ besselS := by
-  obtain ⟨u, hu, η, rfl⟩ := exists_besselU_mul_toBesselH hγ S.isUnit_natCast_N
+  obtain ⟨u, hu, η, rfl⟩ := exists_besselU_mul_toBesselH hγ
   have h_rep (k : Gf E 𝔰.κ) : S.inclHFin k ∈ besselS :=
     mem_partialUnitriangularGroup_of_mem_floorGroup (inclHFin_mem_besselH k)
   -- The representatives `h_c`, `h_c'` are values of `inclHFin`.
