@@ -329,8 +329,7 @@ lemma fiberPairing_mulVec {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGroup)
   have hk' : k ∈ T.floorGroup 𝔰.ϱ := floorGroup_anti 𝔰.ϱ.le_succ hk_fix
   have h_point : (k : GL 𝔰.BesselIndex A).val *ᵥ orbitPoint 𝔰.top l =
       orbitPoint 𝔰.top (l * k⁻¹) := by
-    rw [orbitPoint, orbitPoint, mulVec_mulVec, _root_.mul_inv_rev, inv_inv]
-    rfl
+    rw [orbitPoint_mul, inv_inv]
   -- Substitute `k * y` for `y` in the scaled orbital integral; `k` commutes with the Weyl element.
   have h_corr (r : ℕ → Aˣ) (g : T.G) :
       scaledOrbitalIntegral Z r (g * (l * k⁻¹)) = scaledOrbitalIntegral Z r (g * l) :=
@@ -363,11 +362,7 @@ lemma exists_isCompact_fiberPairing_support {F : PlaceData ι T (m + 1)} (Z : F.
   have k_fix : orbitPoint 𝔰.top k = Pi.single (𝔰.besselFrame 𝔰.top) 1 :=
     (mem_partialUnitriangularGroup_succ_iff hk_floor).1 hk_tri
   refine ⟨k * l, ⟨h_supp _ hkl h_ne, hkl⟩, ?_⟩
-  calc orbitPoint 𝔰.top (k * l)
-    _ = ((l⁻¹ : T.G) : GL 𝔰.BesselIndex A).val *ᵥ orbitPoint 𝔰.top k := by
-      rw [orbitPoint, orbitPoint, mulVec_mulVec, _root_.mul_inv_rev]
-      rfl
-    _ = orbitPoint 𝔰.top l := by rw [k_fix, orbitPoint]
+  rw [orbitPoint_mul, k_fix, orbitPoint]
 
 /-- Let the form `T` have a large lattice datum `F`, let the units of `A` be open, and let `z` be
 the last frame vector. The map `l ↦ orbitPoint 𝔰.top l = l⁻¹ z` has local sections on

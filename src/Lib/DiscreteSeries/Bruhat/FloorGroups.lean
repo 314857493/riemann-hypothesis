@@ -91,6 +91,12 @@ frame `𝔰.besselFrame`. -/
 def orbitPoint (b : Fin (𝔰.ϱ + 1)) (g : T.G) : 𝔰.BesselIndex → A :=
   g⁻¹.val.val *ᵥ Pi.single (𝔰.besselFrame b) 1
 
+/-- Right multiplication by `h` acts on the orbit point by the inverse of `h`. -/
+lemma orbitPoint_mul (b : Fin (𝔰.ϱ + 1)) (g h : T.G) :
+    orbitPoint b (g * h) = h⁻¹.val.val *ᵥ orbitPoint b g := by
+  rw [orbitPoint, orbitPoint, mulVec_mulVec, _root_.mul_inv_rev]
+  rfl
+
 /-- Floor against level: an index is either in a hyperbolic pair (floor below `ϱ`, and level equal
 to the floor or to `2ϱ` minus it) or in the middle block (level `ϱ`, floor `ϱ` or `ϱ + 1`). -/
 @[grind .]

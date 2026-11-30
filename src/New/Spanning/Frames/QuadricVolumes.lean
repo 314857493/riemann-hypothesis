@@ -412,12 +412,11 @@ isometry σ, the point (w_p σ)⁻¹ e_a of the orbit of e_a is (star p_a) σ⁻
 lemma orbitPoint_weylElem_mul (σ : T.G) :
     orbitPoint a.castSucc (weylElem (a + 1) p * σ) =
       star (p a).val • σ⁻¹.val.val *ᵥ Pi.single (eStar a) 1 := by
-  have h_weyl : (weylElem (a + 1) p : T.G)⁻¹.val.val *ᵥ Pi.single (inl a) 1 =
+  have h_weyl : orbitPoint a.castSucc (weylElem (a + 1) p : T.G) =
       star (p a).val • Pi.single (eStar a) 1 := by
     ext k
-    simp [weylElem, weylOn, level, Pi.single_apply]
-  simp [orbitPoint, ← mulVec_mulVec, -mulVec_single, mulVec_smul, -Subgroup.coe_inv,
-    -InvMemClass.coe_inv, h_weyl]
+    simp [orbitPoint, weylElem, weylOn, level, Pi.single_apply]
+  rw [orbitPoint_mul, h_weyl, mulVec_smul]
 
 /-- For n in G^(a) = `floorGroup a`, ν in U_(<a) = `unipotentBelow a` and the Weyl element
 w_p = `weylElem (a + 1) p`, the vector (w_p n ν)⁻¹ e_a is congruent to
