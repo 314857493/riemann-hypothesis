@@ -461,6 +461,27 @@ theorem exists_star_eq_common_multiple {j : ℕ} {d : Fin 𝔰.ϱ → Aˣ}
       prod_le_prod fun i hi ↦ pow_le_pow_left' (hd_modulus i (by simpa using hi)) 2
     _ = P.modulus C := by simp [C, sq]
 
+/-- The moduli of units `c`, `C` can not satisfy all of `σ ^ (4 n) ≤ modulus C`,
+`modulus (c⁻¹ C ^ (99 n)) ≤ L ^ (10 n · 99 n)` and `modulus c * L ^ (10 n · 99 n) ≤ σ ^ (400 n²)`
+for `σ < 1` and `n = 𝔰.n`: since `4 · 99 < 400`, they would give `X < X` for
+`X = modulus (C ^ (99 n))`. -/
+private lemma not_modulus_mul_pow_le_of_lt_one {c C : Aˣ} {σ L : ℝ≥0∞} (hσ_lt : σ < 1)
+    (hC_md : σ ^ (4 * 𝔰.n) ≤ P.modulus C)
+    (h_md : P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val ≤ L ^ (10 * 𝔰.n * (99 * 𝔰.n))) :
+    ¬P.modulus c * L ^ (10 * 𝔰.n * (99 * 𝔰.n)) ≤ σ ^ (400 * 𝔰.n ^ 2) := by
+  intro hσ_bound
+  let X : ℝ≥0∞ := P.modulus (C ^ (99 * 𝔰.n)).val
+  have hX_zero : X ≠ 0 := by simp [X]
+  have hX_top : X ≠ ∞ := by simp [X]
+  have hX_lt : X < X :=
+    calc X = P.modulus c * P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val := by simp [X, ← map_mul]
+      _ ≤ σ ^ (400 * 𝔰.n ^ 2) := by grw [h_md, hσ_bound]
+      _ ≤ σ * (σ ^ (4 * 𝔰.n)) ^ (99 * 𝔰.n) := by
+        simpa only [← pow_mul, ← pow_succ'] using pow_le_pow_right_of_le_one' hσ_lt.le (by lia)
+      _ ≤ σ * X := by grw [hC_md, ← map_pow, ← C.val_pow_eq_pow_val]
+      _ < X := by simpa using ENNReal.mul_lt_mul_left hX_zero hX_top hσ_lt
+  exact hX_lt.false
+
 /-- Let `F` be a large lattice datum with level unit `g`, let `Z` be a group between the congruence
 subgroup of level `g` and the group of integral points, let `n = 𝔰.n`, and let `Γ` be the gauge of
 scale `α`, in which size 1 means that `α` times the element lies in `integers` and
@@ -519,18 +540,8 @@ theorem exists_volume_stableProducts_le {F : PlaceData ι T (m + 1)} [h : IsLarg
   have h_md : P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val ≤ Γ.loss ^ (10 * 𝔰.n * (99 * 𝔰.n)) := by
     refine Γ.modulus_le _ _ ?_
     simpa [hΓ, ← pow_mul, mul_left_comm c⁻¹.val, mul_pow] using h_dvd
-  -- Compare moduli: `4 * 99 < 400` leaves a spare factor `σ < 1`.
-  let X : ℝ≥0∞ := P.modulus (C ^ (99 * 𝔰.n)).val
-  have hX_zero : X ≠ 0 := by simp [X]
-  have hX_top : X ≠ ∞ := by simp [X]
-  have hX_lt : X < X :=
-    calc X = P.modulus c * P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val := by simp [X, ← map_mul]
-      _ ≤ σ ^ (400 * 𝔰.n ^ 2) := by grw [h_md, hσ_bound]
-      _ ≤ σ * (σ ^ (4 * 𝔰.n)) ^ (99 * 𝔰.n) := by
-        simpa only [← pow_mul, ← pow_succ'] using pow_le_pow_right_of_le_one' hσ_lt.le (by lia)
-      _ ≤ σ * X := by grw [hC_md, ← map_pow, ← C.val_pow_eq_pow_val]
-      _ < X := by simpa using ENNReal.mul_lt_mul_left hX_zero hX_top hσ_lt
-  exact hX_lt.false
+  -- Compare moduli (`not_modulus_mul_pow_le_of_lt_one`).
+  exact not_modulus_mul_pow_le_of_lt_one hσ_lt hC_md h_md hσ_bound
 
 end IntegralPlace.IsLargeLatticeData
 
