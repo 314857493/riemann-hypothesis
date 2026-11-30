@@ -698,6 +698,29 @@ lemma sum_range_eq_sum_units_add (a n : ℕ) :
   simp only [F, h_floor, mul_sum, Nat.cast_mul, map_mul]
   exact congrArg _ (sum_congr rfl fun y _ ↦ by ring)
 
+omit [PadicIntegerRing O l] in
+/-- For an odd pair `(e, ψ)` (meaning `ψ (-y) = -((-1) ^ e * ψ y)` for all `y : ZMod N`), the sum
+of `floorDiff a (u / (N lⁿ)) u ^ e ψ(u)` over the units `u` modulo `N lⁿ` reduces modulo `lⁿ` to
+`2 * ∑ u, ⌊a u / (N lⁿ)⌋ u ^ e ψ(u)`, since `floorDiff` is a difference of two integer parts and
+`u ↦ -u` changes the sign of `u ^ e ψ(u)`. -/
+private lemma sum_floorDiff_eq_two_mul_sum_div (h_odd : ∀ y : ZMod N, -((-1) ^ e * ψ y) = ψ (-y))
+    (a n : ℕ) :
+    ((∑ u : (ZMod (N * l ^ n))ˣ, floorDiff a (ofZMod (N * l ^ n) u.val) *
+        (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ n : O)) =
+      2 * ((∑ u : (ZMod (N * l ^ n))ˣ,
+        (a * u.val.val / (N * l ^ n) : ℕ) * (u.val.val ^ e * ψ u.val.val) : O) :
+          QuotSpan (l ^ n : O)) := by
+  have h_nil : (l : QuotSpan (l ^ n : O)) ^ n = 0 := mk_singleton_self _
+  have h_char : ringChar (QuotSpan (l ^ n : O)) ∣ N * l ^ n :=
+    ringChar.dvd (by simp [h_nil])
+  simp only [floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div, mod_eq_of_lt, val_lt,
+    Int.fract_div_natCast_eq_div_natCast_mod]
+  norm_cast
+  simp only [Int.cast_subNatNat, sub_mul, sum_sub_distrib, map_sub, map_sum, map_mul, map_natCast,
+    two_mul]
+  nth_rw 2 [← neg_bijective.sum_comp]
+  simp [← h_odd, ← mul_assoc, ← mul_pow, h_char]
+
 /-- Let `O` be the integer ring of a finite extension of `ℚ_l` (`PadicIntegerRing O l`), and let `X`
 have the Stickelberger property `IsStickelbergerBound N e X`: for `a ≡ 1 mod N`, for some `w` that
 does not depend on `m`, `(a ^ (e + 1) - 1) X` is congruent modulo every `m` prime to `a` to `2 w`
@@ -731,19 +754,9 @@ lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
   let U : O := ∑ u : (ZMod (N * l ^ (n + 1)))ˣ,
     ↑(a * u.val.val / (N * l ^ (n + 1))) * (u.val.val ^ e * ψ u.val.val)
   have h_split : T (l ^ (n + 1)) = U + l ^ e * ψ l * T (l ^ n) := sum_range_eq_sum_units_add a n
-  -- Modulo `lⁿ⁺¹` our sum is `2 U`: `floorDiff` is a difference of two integer parts, and `u ↦ -u`
-  -- changes the sign of `u ^ e * ψ u`.
   have h_twice : ((∑ u : (ZMod (N * l ^ (n + 1)))ˣ, floorDiff a (ofZMod _ u.val) *
-      (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ (n + 1) : O)) = 2 * U := by
-    have h_char : ringChar (QuotSpan (l ^ (n + 1) : O)) ∣ N * l ^ (n + 1) :=
-      ringChar.dvd (by simp [h_nil])
-    simp only [floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div, mod_eq_of_lt, val_lt,
-      Int.fract_div_natCast_eq_div_natCast_mod]
-    norm_cast
-    simp only [Int.cast_subNatNat, sub_mul, sum_sub_distrib, map_sub, map_sum, map_mul, map_natCast,
-      map_pow, two_mul, U]
-    nth_rw 2 [← neg_bijective.sum_comp]
-    simp [← h_odd, ← mul_assoc, ← mul_pow, h_char]
+      (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ (n + 1) : O)) = 2 * U :=
+    sum_floorDiff_eq_two_mul_sum_div h_odd a (n + 1)
   -- Use `IsStickelbergerBound` at the levels `lⁿ⁺¹` and `lⁿ`. As `e ≠ 0`, the factor `l ^ e` turns
   -- the congruence modulo `lⁿ` into one modulo `lⁿ⁺¹`.
   have hψ_odd : ψ (-1) = -(-1) ^ e := by simp [← h_odd]
