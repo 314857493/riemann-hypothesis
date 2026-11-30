@@ -143,10 +143,9 @@ lemma IsLocalGalois.exists_valuation_pow_inertia_index (hy_ne : y ≠ 0) :
   have hc_ne : c ≠ 0 := by rintro rfl; simpa [hy_ne] using hc.ge
   obtain ⟨d, hd⟩ : ∃ d : ℤ, ordRat k A (.ofMul (.mk0 c hc_ne)) = d :=
     G.exists_ordRat_eq_intCast fun g hg ↦ DiscreteUnits.ext (hc_fix ⟨g, hg⟩)
-  have h_val : A c ^ 1 = valuationVia k A π ^ d :=
-    (hπ.valuation_pow_eq_zpow_iff_mul_ordRat_eq G (x := .ofMul (.mk0 c hc_ne)) 1 d).mpr
-      (by simpa using hd)
-  exact ⟨d, by simpa [hc] using h_val⟩
+  have h_val : A c = valuationVia k A π ^ d :=
+    (hπ.valuation_eq_zpow_iff_ordRat_eq G (x := .ofMul (.mk0 c hc_ne)) d).mpr hd
+  exact ⟨d, hc.symm.trans h_val⟩
 
 /-- Eisenstein's criterion over the fixed field of inertia: if `x ^ n` has the valuation of the
 uniformiser `π` (the section hypothesis `hπ`) and the inertia orbit of `x` lies in a set `T` of at
