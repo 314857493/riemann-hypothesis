@@ -306,6 +306,13 @@ structure DividedLattice where
   /-- The entries of `ϖ γ⁻¹` are integral. -/
   mul_inv_mem (a b : n) : O.genIdele * point⁻¹.val.val a b ∈ Ô E
 
+/-- The matrix `conj ϖ • γ` is integral as the adjoint of the integral matrix `ϖ • γ⁻¹`. -/
+lemma DividedLattice.isIntMatrix_star_genIdele_smul_point (L : DividedLattice O) :
+    IsIntMatrix (Ô E) (star O.genIdele.val • L.point.val.val) := by
+  have h : IsIntMatrix (Ô E) (O.genIdele.val • L.point⁻¹.val.val) := L.mul_inv_mem
+  simpa only [Matrix.conjTranspose_smul, ← U.inv_val_eq_conjTranspose, inv_inv] using
+    h.conjTranspose
+
 /-- The reduction modulo `ϖ²` of the integral matrix `ϖ γ⁻¹`. -/
 def DividedLattice.reducedInverse (L : DividedLattice O) :
     Matrix n n O.chosenModulusSq.ResidueRing :=
@@ -355,23 +362,17 @@ private lemma DividedLattice.genIdele_inv_mul_conj_sub_one_mem (L : DividedLatti
   -- Write `γ⁻¹ j γ - 1 = γ⁻¹ (j - 1) γ`. At a chosen place `γ` and `ϖ γ⁻¹` are integral and
   -- `j - 1` is divisible by `ϖ²`. To cover the conjugate places as well, use that `ϖ γ⁻¹` and
   -- `conj ϖ • γ` are integral everywhere and that `j - 1` is divisible by `ϖ² conj ϖ`.
-  have h_div := star_genIdele_inv_mul_sub_one_mem hj
+  have h_left : IsIntMatrix (Ô E) (O.genIdele.val • L.point⁻¹.val.val) := L.mul_inv_mem
+  have h_middle : IsIntMatrix (Ô E)
+      (star O.genIdele⁻¹.val • (O.genIdele⁻¹.val ^ 2 • (j.val.val.val - 1))) :=
+    star_genIdele_inv_mul_sub_one_mem hj
   have h_conj : (L.point⁻¹ * j * L.point).val.val - 1 =
       L.point⁻¹.val.val * (j.val.val.val - 1) * L.point.val.val := by simp [mul_sub, sub_mul]
-  have h_int (d : n) : star O.genIdele.val * L.point.val.val d b ∈ Ô E := by
-    have h_adj := star_mem_Ô (L.mul_inv_mem b d)
-    rw [U.inv_val_eq_conjTranspose] at h_adj
-    simpa using h_adj
-  -- Each term is a product of the three integral factors above.
-  have h_sum : ∑ d : n, ∑ c : n,
-        O.genIdele.val * L.point⁻¹.val.val a c *
-            (star O.genIdele⁻¹.val * (O.genIdele⁻¹.val ^ 2 * (j.val.val.val - 1) c d)) *
-          (star O.genIdele.val * L.point.val.val d b) ∈ Ô E :=
-    sum_mem fun d _ ↦ sum_mem fun c _ ↦
-      mul_mem (mul_mem (L.mul_inv_mem a c) (h_div c d)) (h_int d)
   rw [h_conj]
-  simpa [Matrix.mul_apply, sum_mul, mul_sum, sq, mul_assoc, mul_left_comm, ← Units.coe_star,
-    -coe_star_inv] using h_sum
+  -- The scaled conjugate is the product of these three integral matrices.
+  simpa [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.smul_apply, smul_eq_mul, sq,
+    ← Units.coe_star, -coe_star_inv, mul_assoc, mul_left_comm, mul_comm] using
+    (h_left.mul h_middle).mul L.isIntMatrix_star_genIdele_smul_point a b
 
 /-- Let `ϖ = O.genIdele` generate the product of the chosen places, and let `γ = L.point` be a point
 of the finite adelic unitary group, supported at the chosen places, with `ϖ γ⁻¹` integral (a
