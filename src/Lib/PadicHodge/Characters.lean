@@ -841,6 +841,21 @@ private lemma one_tmul_mul_toBmaxTensor_mem_dpcris {ρ : Γ →* End (PadicAlgCl
   rw [tensorAction_one_tmul_mul_toBmaxTensor hρ (1, toGp g) 1, h_line]
   simp [toBmaxTensor, hρ, ho, algebraMap_eq_smul_one, ← mul_assoc]
 
+/-- A unit period on which `toGp g` acts by `ν g⁻¹` for `g` near `1` makes the scalar
+representation by `ν` potentially crystalline. The fixed tensors `(1 ⊗ x) * y` span
+`Bmax ⊗ T` because `y` is a unit. -/
+private lemma isPotentiallyCrystalline_of_period {ρ : Γ →* End (PadicAlgCl p) T}
+    (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x) {O : CoeffRing p}
+    {y : Ainf ⊗[ℤ_[p]] O.val} (hy : IsUnit y)
+    (h_near : ∀ᶠ g : Γ in nearOne Γ,
+      ∃ o : O.val, toGp g • y = 1 ⊗ₜ o * y ∧ o.val = (ν g⁻¹).val) :
+    IsPotentiallyCrystalline ρ := by
+  have h_fixed : Set.range (fun x : T ↦ 1 ⊗ₜ x * toBmaxTensor T O y) ⊆ Dpcris ρ :=
+    Set.range_subset_iff.2 (one_tmul_mul_toBmaxTensor_mem_dpcris hρ h_near)
+  change Submodule.span Bmax (Dpcris ρ : Set (Bmax ⊗[ℤ_[p]] T)) = ⊤
+  exact top_unique ((span_range_one_tmul_mul_eq_top (hy.map _)).ge.trans
+    (Submodule.span_mono h_fixed))
+
 variable [TopologicalSpace Γ]
 
 /-- Let `𝒥.toGp` be an open embedding and `ν` a continuous character of `Γ`, trivial on inertia near
@@ -850,14 +865,8 @@ lemma IsPotentiallyCrystalline.of_unramified_char (h_emb : IsOpenEmbedding 𝒥.
     (hν : Continuous ν) (hν_inertia : ∀ᶠ g : Γ in 𝓝 1, IsWeilPair (toGp g) 0 → ν g = 1)
     {ρ : Γ →* End (PadicAlgCl p) T} (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x) :
     IsPotentiallyCrystalline ρ := by
-  -- With the period `y` of `exists_period_of_character`, the elements `(1 ⊗ x) * y` are fixed near
-  -- `1`, and they span `Bmax ⊗ T` because `y` is a unit.
   obtain ⟨O, y, hy, -, h_near⟩ := exists_period_of_character h_emb hν hν_inertia
-  have h_fixed : Set.range (fun x : T ↦ 1 ⊗ₜ x * toBmaxTensor T O y) ⊆ Dpcris ρ :=
-    Set.range_subset_iff.2 (one_tmul_mul_toBmaxTensor_mem_dpcris hρ h_near)
-  change Submodule.span Bmax (Dpcris ρ : Set (Bmax ⊗[ℤ_[p]] T)) = ⊤
-  exact top_unique ((span_range_one_tmul_mul_eq_top (hy.map _)).ge.trans
-    (Submodule.span_mono h_fixed))
+  exact isPotentiallyCrystalline_of_period hρ hy h_near
 
 omit [Algebra ℤ_[p] T] [IsScalarTower ℤ_[p] (PadicAlgCl p) T] in
 /-- Let `𝒥.toGp` be an open embedding and `ν` a continuous character of `Γ`, trivial on inertia near
@@ -880,8 +889,8 @@ lemma isKilledBy_X_sub_C_of_unramified_char (h_emb : IsOpenEmbedding 𝒥.toGp) 
     IsKilledBy ρ s k (X - C (ν s).val) := by
   -- It is enough to compute `linearFrob` on the elements `(1 ⊗ x) * y`, with `y` the period of
   -- `exists_period_of_character`: they span `Bmax ⊗ T` because `y` is a unit.
-  have h_pcr : IsPotentiallyCrystalline ρ := .of_unramified_char h_emb hν hν_inertia hρ
   obtain ⟨O, y, hy, h_weil, h_near⟩ := exists_period_of_character h_emb hν hν_inertia
+  have h_pcr : IsPotentiallyCrystalline ρ := isPotentiallyCrystalline_of_period hρ hy h_near
   -- `φ ^ k s` fixes `y`, and `ρ s` multiplies `x` by `ν s`.
   have h_frob : linearFrob ρ s k = coeffEnd (PadicAlgCl p) T (ν s).val := by
     refine ext_on_range (span_range_one_tmul_mul_eq_top (hy.map (toBmaxTensor T O))) fun x ↦ ?_
