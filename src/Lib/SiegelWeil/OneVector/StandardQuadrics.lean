@@ -114,6 +114,7 @@ private lemma flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
     (w₁ : σ → A) (w' : ν ⊕ σ → A) (a : skewAdjoint A)
     {c : Aˣ} {r : σ → A} (hr : ∀ j, r j ∈ P.integers)
     (hrv : r ⬝ᵥ (fun j ↦ w' (inr j)) = c)
+    (hc : ∀ z : A, (∀ j, z * w' (inr j) ∈ P.integers) ↔ c.val * z ∈ P.integers)
     (hx : ((c * star c)⁻¹ : Aˣ).val * x.val ∈ P.integers) :
     flatChart (hyperbolicGram σ T) b ((t, w₁ ⊕ᵥ w'), a) ∈
         coordinateBox (Fin 2 ⊕ σ ⊕ ν ⊕ σ) {z : A | u.val * z ∈ P.integers} ↔
@@ -152,12 +153,7 @@ private lemma flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
     simp [Fin.forall_fin_two]
   rw [h_mem, h_mem]
   refine and_congr_right fun _ ↦ and_congr_left fun hw' ↦ ?_
-  -- The scaled paired coordinates are integral, so their combination with the row r is too.
-  have hcu : c.val * u.val ∈ P.integers := by
-    rw [← hrv, dotProduct, Finset.sum_mul]
-    exact sum_mem fun j _ ↦ by
-      rw [mul_assoc, mul_comm (w' (inr j))]
-      exact mul_mem (hr j) (hw' (inr j))
+  have hcu : c.val * u.val ∈ P.integers := (hc u).1 fun j ↦ hw' (inr j)
   have hu_e (j : σ) : u.val * e j ∈ P.integers := by
     let ρ : A := ((c * star c)⁻¹ : Aˣ).val * x.val
     have hρ : ρ ∈ P.integers := hx
@@ -232,7 +228,7 @@ private lemma lintegral_quadricFibre_coordinateBox_le
           change S.indicator 1 _ = S.indicator 1 _
           rw [indicator_apply, indicator_apply]
           exact if_congr (flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
-            b x u ↑t w₁ w' a hr hrv hx) rfl rfl
+            b x u ↑t w₁ w' a hr hrv hc hx) rfl rfl
       _ = _ := lintegral_add_right_eq_self (fun w₁ : σ → A ↦ F (b + x) (↑t, w₁ ⊕ᵥ w')) e
   have h_elim : Measurable fun w₁ : σ → A ↦ (w₁ ⊕ᵥ w' : σ ⊕ ν ⊕ σ → A) :=
     measurable_sumElim_pair.comp (measurable_id.prodMk measurable_const)

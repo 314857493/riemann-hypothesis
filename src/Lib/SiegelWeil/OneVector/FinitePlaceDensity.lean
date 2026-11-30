@@ -218,10 +218,11 @@ theorem exists_content {p : ι → A} {i : ι} (h_unit : IsUnit (p i)) :
   have h_prod_unit : IsUnit (V.val i i * V⁻¹.val i ⬝ᵥ p) := by rwa [← h_col i]
   obtain ⟨t, ht⟩ : IsUnit (V⁻¹.val i ⬝ᵥ p) := isUnit_of_mul_isUnit_right h_prod_unit
   refine ⟨t, V⁻¹.val i, hV.isIntMatrix_inv i, ht.symm, fun c ↦ ⟨fun hc ↦ ?_, fun hc j ↦ ?_⟩⟩
-  · have h_apply : (V⁻¹.val *ᵥ c • p) i = t * c := by
-      simp [mulVec, ht, mul_comm c, -coe_units_inv]
+  · -- The same integral row that represents t expresses t * c as a sum of integral terms.
+    have h_apply : V⁻¹.val i ⬝ᵥ (c • p) = t * c := by
+      simp [ht, dotProduct_smul, mul_comm c, -coe_units_inv]
     rw [← h_apply]
-    exact hV.isIntMatrix_inv.mulVec (v := c • p) hc i
+    exact sum_mem fun j _ ↦ mul_mem (hV.isIntMatrix_inv i j) (hc j)
   · have h_int : V.val j i * (t * c) ∈ integers := mul_mem (hV.isIntMatrix j i) hc
     simpa [h_col j, ht, mul_comm c, mul_assoc] using h_int
 
