@@ -162,6 +162,7 @@ lemma constantCoeff_taylorVia_translatedX : constantCoeff (taylorVia ιₚ C.tra
 lemma constantCoeff_negLogTheta : constantCoeff C.negLogTheta = 0 := by
   rw [negLogTheta, map_neg, constantCoeff_logOf C.constantCoeff_taylorVia_theta, neg_zero]
 
+/-- The Taylor expansion of `θ` is the formal exponential of `-C.negLogTheta`. -/
 lemma taylorVia_theta_eq_expSubst : taylorVia ιₚ C.θ = expSubst (-C.negLogTheta) := by
   rw [negLogTheta, neg_neg]
   exact (subst_exp_logOf C.constantCoeff_taylorVia_theta).symm
@@ -418,6 +419,8 @@ substituted into a power series. -/
 lemma hasSubst_linearSeries (c : X → R) : PowerSeries.HasSubst (linearSeries c) :=
   .of_constantCoeff_zero (constantCoeff_linearSeries c)
 
+/-- The partial derivative of the linear series `linearSeries c` in the variable `x` is the
+constant `C (c x)`. -/
 lemma pderiv_linearSeries (c : X → R) (x : X) : pderiv x (linearSeries c) = C (c x) := by
   classical
   simp [linearSeries, pderiv_X, Pi.single_apply, smul_eq_C_mul]
@@ -517,6 +520,7 @@ lemma mem_multiSeriesRing_iff : H ∈ C.multiSeriesRing μ ↔ ∃ G : MvPowerSe
   simp only [multiSeriesRing, RingHom.mem_range, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
     RingHom.coe_coe, coe_substAlgHom, Function.comp_def]
 
+/-- Constant series `C c` with `‖c‖ ≤ 1` belong to `C.multiSeriesRing μ`. -/
 lemma C_mem_multiSeriesRing {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) : MvPowerSeries.C c ∈ C.multiSeriesRing μ :=
   C.mem_multiSeriesRing_iff.2 ⟨MvPowerSeries.C ⟨c, hc⟩, by
     rw [map_C, subst_C, Subring.subtype_apply]⟩
