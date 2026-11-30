@@ -433,11 +433,8 @@ private lemma vacuumSum_inter_union_pair (h_rank : 2 * card n < card m) {w : Fin
   rw [Finset.coe_union, Finset.coe_pair, Set.inter_union_distrib_left]
   by_cases hw_mem : w ∈ A
   · have h_sub : {w, star w} ⊆ A := Set.pair_subset hw_mem (hwA.2 hw_mem)
-    have h_closure : ({w, star w} : Set (FinPlace E)).conjClosure = {w, star w} := by
-      ext u
-      simp [star_involutive.eq_iff, or_comm]
     have h_disj_conj : Disjoint ({w, star w} : Set (FinPlace E)).conjClosure (A ∩ S) := by
-      rw [h_closure, ← Finset.coe_pair]
+      rw [Set.conjClosure_pair_star, ← Finset.coe_pair]
       exact (Finset.disjoint_coe.2 h_disj).mono_right Set.inter_subset_right
     have hb_union : IsUnramifiedOn b n ({w, star w} ∪ A ∩ S) :=
       hb.mono (Set.union_subset h_sub Set.inter_subset_left)
