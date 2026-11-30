@@ -405,15 +405,8 @@ lemma integral_eq_zero_of_lift_eq_zero (hF : IsSharp b S₀ F J c) [b.HasWeight 
       simpa [φ, h_lift, petersson, measureReal_univ_ne_zero] using h_eq.symm
     have h_meas : MeasurableSet {g : G E s | g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)} :=
       ((isOpen_coe_localLevel _).preimage continuous_snd).measurableSet
-    rw [partialIntegral, ← integral_indicator h_meas, ← h_vanish]
-    refine integral_congr_ae (.of_forall fun g ↦ ?_)
-    by_cases hg : g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)
-    · rw [indicator_of_mem (show g ∈ {g : G E s | g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)}
-        from hg)]
-      simp only [Φ, hf' g, hg, ↓reduceIte]
-    · rw [indicator_of_notMem
-        (show g ∉ {g : G E s | g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)} from hg)]
-      simp only [hf' g, hg, ↓reduceIte, zero_mul]
+    rw [partialIntegral, ← integral_indicator h_meas]
+    simpa only [Φ, hf', Set.indicator_apply, Set.mem_ofPred_eq, ite_zero_mul] using h_vanish
   have h_lim : partialIntegral S₀ᶜ Φ = 0 :=
     tendsto_nhds_unique (tendsto_partialIntegral S₀ h_int) (by simp [h_zero])
   have h_sharp := hF.partialIntegral_eq γ v hJ y' 1
@@ -827,15 +820,12 @@ lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
       glMultiplier_star]
     simp [hg, ← map_inv, Pi.inv_def, ← _root_.zpow_neg, glMultiplier_singleGL_uniformizer_zpow]
   -- The determinant is `x / x̄` for the idele `x` of `det g` at `w`, where `χ` is unramified.
-  have h_idele : detFin 1 (ofSplitPlace hw g) = divStar (locFullIdele w g.det) := by
-    simp [G.detFin_of_mem_supportedOn (by simp [hw]) (ofSplitPlace_mem_supportedOn hw g),
-      ← coe_singleton, detOn_eq_prod]
   have h_det : ((ν * upsilonU1 ^ k).val (detFin 1 (ofSplitPlace hw g)) : ℂ) = χ.atUniformizer w ^
     z := by
     have h_unram : CharUnramifiedAt χ.finPart w :=
       (hν.mul_upsilonU1_pow k).charUnramifiedAt hψ hψ_star
-    rw [h_idele]
-    exact (h_unram.apply_locFullIdele g.det).trans (by simp [hg])
+    rw [h_unram.detFin_of_supportedAt hw (ofSplitPlace_mem_supportedOn hw g)]
+    simp [hg, χ]
   have h_unif : χ.atUniformizer w = ν.baseChange.atUniformizer w * υ.atUniformizer w ^ (2 * k) := by
     simp [χ, HeckeChar.atUniformizer, pow_mul]
   have h_conj : starRingEnd ℂ (υ.atUniformizer w) = (υ.atUniformizer w)⁻¹ := by
@@ -932,7 +922,7 @@ lemma vacuumSum_pair {k : ℕ} (hν : ν.HasWeight l ψ) (hψ : ψ w = 1) (hψ_s
         (1 - placeSign u / u.q ^ k) / (1 - (ν.baseChange.atUniformizer u)⁻¹ / u.q ^ k) := by
   obtain ⟨ι, r, h_rep, h_sum⟩ := exists_hasSum_vacuumCoeff_at_place hν hψ hψ_star hk
   have hψ_pair : ∀ u ∈ ({w, star w} : Set (FinPlace E)).conjClosure, ψ u = 1 := by
-    grind [star_star, star_inj]
+    simp [Set.conjClosure_pair_star, hψ, hψ_star]
   have h_unram : IsUnramifiedOn (ν * upsilonU1 ^ k) Unit {w, star w} :=
     (hν.mul_upsilonU1_pow k).isUnramifiedOn hψ_pair
   -- A point is integral at `w̄` if and only if it is integral at `w`.

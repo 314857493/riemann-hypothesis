@@ -948,8 +948,10 @@ lemma exists_eq_radicalElement_iff :
 `y = l a + ι w + k b`, so `a = lCoord y`, `w = iCoord y`, `b = kCoord y`. Then
 `T x (ϱ y f) = β (2 x + a) b • ϱ w (T (x + a) f)`, with `β` the bicharacter of
 `adelicHeisenberg E 1`: the `l`-part translates `x`, the `k`-part multiplies by a character, and the
-`V₀`-part acts on the values. Here `𝒮 V` is the space of the Schrödinger model of `V`, and `V.ϱ y`
-is the operator on it of the adelic vector `y`. In the code `2 x + a` is written `x + (x + a)`. -/
+`V₀`-part acts on the values. Here `𝒮 V` is the Banach space `New.𝒮 V` of the Weil representation
+of `V` (integrable functions `c` on `𝔸^n` with `c(x) = ∫ c(y)β(y,x)e(x−y) dy`, not a Schrödinger
+model), and `V.ϱ y` is the operator on it of the adelic vector `y`. In the code `2 x + a` is written
+`x + (x + a)`. -/
 abbrev IsMixedLaw (T : (p → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀) : Prop :=
   ∀ (x : p → 𝔸 E) (y : n → 𝔸 E) (f : 𝒮 V),
     T x (V.ϱ y f) =
@@ -1123,15 +1125,6 @@ namespace New
 open Matrix Polynomial
 
 variable {E p : Type*} [Field E] [CMType E] [Fintype p]
-
-/-- The standard hermitian form `xᴴ x` over the CM field `E` is anisotropic. -/
-lemma eq_zero_of_star_dotProduct_self {x : p → E} (hx : star x ⬝ᵥ x = 0) : x = 0 := by
-  -- Any complex embedding `φ` turns the conjugation of `E` into complex conjugation.
-  obtain ⟨φ⟩ : Nonempty (E →+* ℂ) := inferInstance
-  have h_image : star (φ ∘ x) ⬝ᵥ (φ ∘ x) = 0 := by
-    simpa [dotProduct, map_star_complex] using congrArg φ hx
-  open ComplexOrder in
-  exact φ.injective.comp_left (by simpa using dotProduct_star_self_eq_zero.1 h_image)
 
 /-- Let `a`, `c` be square matrices over the CM field `E` with `aᴴ c + cᴴ a = 0` and with no common
 kernel. Then `a + t c` is invertible for some purely imaginary scalar `t`. -/

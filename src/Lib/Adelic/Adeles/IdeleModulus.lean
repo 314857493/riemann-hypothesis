@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.NormTrace.Pi
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
@@ -314,11 +315,7 @@ lemma volume_map_mulVec_adele (a : GL n (𝔸 E)) :
   let rFin : ℝ := ∏ᶠ w : FinPlace E, ‖a.val.det.2 w‖
   let L : (n → InfinitePlace E → ℂ) ≃ₗ[ℝ] _ := aInf.toLin.toLinearEquiv.restrictScalars ℝ
   have h_norm (z : InfinitePlace E → ℂ) : Algebra.norm ℝ z = ∏ w, ‖z w‖ ^ 2 := by
-    -- multiplication by `z` acts on each copy of `ℂ` separately
-    change LinearMap.det (LinearMap.pi fun w ↦ LinearMap.mul ℝ ℂ (z w) ∘ₗ LinearMap.proj w) = _
-    rw [det_pi]
-    exact Finset.prod_congr rfl fun w _ ↦
-      (Algebra.norm_complex_apply (z w)).trans (Complex.sq_norm (z w)).symm
+    simp [TauCeti.Algebra.norm_pi, Algebra.norm_complex_apply, Complex.sq_norm]
   have h_det : LinearMap.det L.toLinearMap = rInf := by
     change LinearMap.det ((toLin' (a.val.map (RingHom.fst _ (𝔸f E)))).restrictScalars ℝ) = rInf
     rw [det_restrictScalars, det_toLin', h_norm, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
@@ -507,20 +504,11 @@ lemma IsPlaceOver.finite_and_localNorm_eq_norm {K : Type} [Field K] [NumberField
   classical
   let u := w.below k
   let _ : w.asIdeal.LiesOver u.asIdeal := ⟨rfl⟩
-  let P (a : Algebra (LocField u) (LocField w)) : Prop :=
-    letI := a
-    Module.Finite (LocField u) (LocField w) ∧
-      ∀ y : (LocField w)ˣ, localNorm k w y = y.map (Algebra.norm (LocField u))
-  have h_alg : (locMap (algebraMap k K) (rfl : w.comap (algebraMap k K) = u)).toAlgebra =
-      IsDedekindDomain.HeightOneSpectrum.adicCompletionExtensionAlgebra k K u w := by
-    refine Algebra.algebra_ext _ _ fun x ↦ ?_
-    rw [RingHom.algebraMap_toAlgebra,
-      IsDedekindDomain.HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]
-    exact RingHom.congr_fun
-      (IsDedekindDomain.HeightOneSpectrum.eq_adicCompletionExtension_of_continuous k K u w
-        (continuous_locMap _ _) (fun z ↦ locMap_algebraMap _ _ z)) x
-  change P _
-  rw [h_alg]
+  -- Both algebra structures come from the same map of completions.
+  have h_map := IsDedekindDomain.HeightOneSpectrum.eq_adicCompletionExtension_of_continuous
+    k K u w (continuous_locMap (algebraMap k K) rfl) (fun z ↦ locMap_algebraMap _ _ z)
+  rw [← IsDedekindDomain.HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra] at h_map
+  rw [congrArg RingHom.toAlgebra h_map, toAlgebra_algebraMap]
   refine ⟨inferInstance, fun y ↦ Units.ext ?_⟩
   change adeleNorm k K (locIdele w y).val u = Algebra.norm (LocField u) y.val
   rw [adeleNorm_eq_finiteAdeleNorm, TauCeti.GlobalNumberFields.finiteAdeleNorm_apply,

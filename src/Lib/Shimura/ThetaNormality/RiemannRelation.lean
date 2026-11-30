@@ -297,7 +297,7 @@ private lemma thetaShift_neg_mul_thetaShift_thetaProduct {p : K → 𝓞 E × �
 /-- Adding any dual-lattice element `u` to the torsion lifts `x.torsionLift s` permutes them
 modulo `x.latticeOver D.rTorsion` via `Equiv.addLeft`: `u` is the image of a rational vector
 `y`, and the permutation sends `s` to the class of `y` plus `s`. -/
-private lemma torsionLift_permutes_mod_latticeOver [Fintype D.dualTorsion]
+private lemma torsionLift_permutes_mod_latticeOver
     (h_dual :
       (D.paddedNorm • x.automorphyForm).dualLattice (L := x.latticeOver D.rTorsion) =
         x.latticeOver D.dualTorsion)
@@ -394,6 +394,54 @@ private lemma valuation_thetaCoord_le_of_le_inf {s u o : D.dualTorsion}
     _ ≤ v η * v (x.thetaCoord (-u) 0) := by grw [ho (-t), h_best.trans inf_le_right]
     _ = v (x.thetaCoord u 0) := by rw [h_symm u, map_mul]
 
+/-- Let `r = D.paddedNorm = 2 + n + 1` (`hr_eq`), let `θ_o(0)` have the largest valuation among
+the theta constants `θ_t(0)` (`ho`), and let `u` maximize `min (v (θ_{s - t}(0))) (v (θ_{-t}(0)))`
+over `t` (`hu`). If `v (θ_t(z)) ≤ C` for every `t` (`hz`), then
+`v (|T| θ_o(0) ^ r (θ_s(z) θ_{r o - s}(z) θ_0(z) ^ (n + 1)))` is at most
+`min (v (θ_{s - u}(0))) (v (θ_{-u}(0))) * v (θ_o(0)) ^ (n + 2) * C ^ r`. Here `T = D.dualTorsion`
+and `θ_t = x.thetaCoord t`. -/
+private lemma valuation_card_mul_thetaCoord_le [Fintype D.dualTorsion] {s o u : D.dualTorsion}
+    {n : ℕ} (hr_eq : D.paddedNorm = 2 + n + 1)
+    (ho : ∀ t : D.dualTorsion, v (x.thetaCoord t 0) ≤ v (x.thetaCoord o 0))
+    (hu : ∀ t : D.dualTorsion, v (x.thetaCoord (s - t) 0) ⊓ v (x.thetaCoord (-t) 0) ≤
+      v (x.thetaCoord (s - u) 0) ⊓ v (x.thetaCoord (-u) 0))
+    {z : V} {C : ℝ≥0} (hz : ∀ t : D.dualTorsion, v (x.thetaCoord t z) ≤ C) :
+    v ((Fintype.card D.dualTorsion : ℂ) * x.thetaCoord o 0 ^ D.paddedNorm *
+        (x.thetaCoord s z * x.thetaCoord (D.paddedNorm • o - s) z * x.thetaCoord 0 z ^ (n + 1))) ≤
+      (v (x.thetaCoord (s - u) 0) ⊓ v (x.thetaCoord (-u) 0)) *
+        v (x.thetaCoord o 0) ^ (n + 2) * C ^ D.paddedNorm := by
+  set top : ℝ≥0 := v (x.thetaCoord o 0)
+  set best : ℝ≥0 := v (x.thetaCoord (s - u) 0) ⊓ v (x.thetaCoord (-u) 0)
+  let κ : Type := Option (Fin 2 ⊕ Fin n)
+  let ν : κ → D.dualTorsion := fun i ↦ i.elim (D.paddedNorm • o - s) (Sum.elim ![s, 0] 0)
+  let oneZero : κ → 𝓞 E × 𝓞 E := const κ (1, 0)
+  have h_one : IsRiemannTuple oneZero D := by simp [IsRiemannTuple, oneZero, κ, hr_eq]
+  -- `|T| θ_o(0) ^ r P(ν; z) = √index ∑ t, P(ν - t; 0) θ_{o + t}(z) ^ r`, where `P(ν; ·)` is the
+  -- product of the `θ_{ν i}`.
+  have h_sum : ∑ i : κ, star (oneZero i).1 • ν i = ∑ i : κ, star (oneZero i).1 • const κ o i := by
+    simp [oneZero, κ, ν, hr_eq]
+  have h_lhs :
+      (Fintype.card D.dualTorsion : ℂ) * x.thetaCoord o 0 ^ D.paddedNorm *
+          (x.thetaCoord s z * x.thetaCoord (D.paddedNorm • o - s) z * x.thetaCoord 0 z ^ (n + 1)) =
+        Fintype.card D.dualTorsion * x.thetaProduct oneZero (const κ o) 0 0 *
+          x.thetaProduct oneZero ν 0 z := by
+    simp [oneZero, κ, ν, hr_eq, thetaProduct, pow_add, sq, mul_comm, mul_left_comm, mul_assoc]
+  -- Bound each term on the right of Riemann's relation (ultrametric inequality): one constant is
+  -- at most `best`, the others at most `top`. `v.leSubmodule c` is the set of `y` with `v y ≤ c`.
+  rw [h_lhs, x.riemann_relation (w := 0) h_one h_sum h_one rfl z]
+  change _ ∈ v.leSubmodule _
+  refine Submodule.smul_mem _ (Nat.cast (D.rTorsion.relIndex D.dualTorsion).sqrt)
+    (sum_mem fun t _ ↦ ?_)
+  have h_pair : v (x.thetaCoord (s - t) 0) * v (x.thetaCoord (-t) 0) ≤ best * top := by
+    grw [← min_mul_max, hu t, max_le (ho (s - t)) (ho (-t))]
+  calc v _ = v (x.thetaCoord (D.paddedNorm • o - s - t) 0) *
+        (v (x.thetaCoord (s - t) 0) * v (x.thetaCoord (-t) 0) * v (x.thetaCoord (-t) 0) ^ n) *
+        v (x.thetaCoord (o + t) z) ^ D.paddedNorm := by
+          simp [oneZero, κ, ν, hr_eq, thetaProduct]
+    _ ≤ top * (best * top * top ^ n) * C ^ D.paddedNorm := by
+      grw [h_pair, ho (D.paddedNorm • o - s - t), ho (-t), hz]
+    _ = _ := by ring
+
 /-- The bound on the values of the size function in the proof of
 `exists_forall_valuation_thetaCoord_zero_le`. Let `r = D.paddedNorm = k + 3` and `v |T| = 1` (`hv`),
 let `θ_o(0) ≠ 0` have the largest valuation `top` among the theta constants (`ho`), and let `u`
@@ -424,55 +472,30 @@ private lemma mul_sizeAt_le_inf_mul_thetaNorm_pow [Fintype D.dualTorsion] {s o u
   set φ := x.automorphyForm.sizeAt v (x.thetaCoord s) * x.automorphyForm.sizeAt v
     (x.thetaCoord (D.paddedNorm • o - s)) *
     ((k + 1) • x.automorphyForm).sizeAt v (x.thetaCoord 0 ^ (k + 1))
-  let κ : Type := Option (Fin 2 ⊕ Fin k)
-  let μ : κ → D.dualTorsion := fun i ↦ i.elim (D.paddedNorm • o - s) (Sum.elim ![s, 0] 0)
-  let oneZero : κ → 𝓞 E × 𝓞 E := const κ (1, 0)
-  have h_one : IsRiemannTuple oneZero D := by simp [IsRiemannTuple, oneZero, κ, hr_eq]
-  -- `|T| θ_o(0) ^ r P(μ; z) = √index ∑ t, P(μ - t; 0) θ_{o + t}(z) ^ r`, where `P(μ; ·)` is the
-  -- product of the `θ_{μ i}`.
-  have h_sum : ∑ i : κ, star (oneZero i).1 • μ i = ∑ i : κ, star (oneZero i).1 • const κ o i := by
-    simp [oneZero, κ, μ, hr_eq]
-  have h_bound :
-      v (card D.dualTorsion * x.thetaProduct oneZero (const κ o) 0 0 *
-          x.thetaProduct oneZero μ 0 z) ≤
-        best * top ^ (k + 2) * (v (exp (x.automorphyForm z z / 2)) * ρ) ^ D.paddedNorm := by
-    -- Bound each term on the right of Riemann's relation (ultrametric inequality): one constant is
-    -- at most `best`, the others at most `top`. `v.leSubmodule c` is the set of `y` with `v y ≤ c`.
-    rw [x.riemann_relation (w := 0) h_one h_sum h_one rfl z]
-    change _ ∈ v.leSubmodule _
-    refine Submodule.smul_mem _ (Nat.cast (D.rTorsion.relIndex D.dualTorsion).sqrt)
-      (sum_mem fun t _ ↦ ?_)
-    have h_pair : v (x.thetaCoord (s - t) 0) * v (x.thetaCoord (-t) 0) ≤ best * top := by
-      grw [← min_mul_max, hu t, max_le (ho (s - t)) (ho (-t))]
-    calc v _ = v (x.thetaCoord (D.paddedNorm • o - s - t) 0) *
-          (v (x.thetaCoord (s - t) 0) * v (x.thetaCoord (-t) 0) * v (x.thetaCoord (-t) 0) ^ k) *
-          v (x.thetaCoord (o + t) z) ^ D.paddedNorm := by
-            simp [oneZero, κ, μ, hr_eq, thetaProduct]
-      _ ≤ top * (best * top * top ^ k) *
-          (v (exp (x.automorphyForm z z / 2)) * ρ) ^ D.paddedNorm := by
-        grw [h_pair, ho (D.paddedNorm • o - s - t), ho (-t), h_le]
-      _ = _ := by ring
-  -- Compare `h_bound` with the goal: with `e = v (exp (B(z, z) / 2))`, the product for `μ` has
+  -- Apply `valuation_card_mul_thetaCoord_le` at `z` with `C = e * ρ` (where
+  -- `e = v (exp (B(z, z) / 2))`) and compare with the goal: the product of theta coordinates has
   -- valuation `φ z * e ^ r`, and the constant factor has valuation `top ^ r`.
   have h_φ : φ z * v (exp (x.automorphyForm z z / 2)) ^ D.paddedNorm =
-      v (x.thetaProduct oneZero μ 0 z) := by
+      v (x.thetaCoord s z * x.thetaCoord (D.paddedNorm • o - s) z *
+        x.thetaCoord 0 z ^ (k + 1)) := by
     simp only [φ, Pi.mul_apply, sizeAt_pow, Pi.pow_apply]
-    simp [sizeAt, thetaProduct, oneZero, κ, μ, hr_eq, thetaShift_apply, exp_neg, field, pow_add,
-      mul_pow]
+    simp [sizeAt, hr_eq, thetaShift_apply, exp_neg, field, pow_add, mul_pow]
   have h_const :
-      v ((Fintype.card D.dualTorsion : ℂ) * x.thetaProduct oneZero (const κ o) 0 0) =
+      v ((Fintype.card D.dualTorsion : ℂ) * x.thetaCoord o 0 ^ D.paddedNorm) =
         top ^ D.paddedNorm := by
-    simp [thetaProduct, oneZero, κ, hv, hr_eq, top]
+    simp [hv, top]
   have h_e_pos : 0 < v (exp (x.automorphyForm z z / 2)) := by simp [Valuation.pos_iff, exp_ne_zero]
   have h_top_pos : 0 < top := by simpa [top, Valuation.pos_iff] using h_top
   refine le_of_mul_le_mul_left ?_ (mul_pos (pow_pos h_top_pos (k + 2))
     (pow_pos h_e_pos D.paddedNorm))
   calc top ^ (k + 2) * v (exp (x.automorphyForm z z / 2)) ^ D.paddedNorm * (top * φ z)
-      = v ((Fintype.card D.dualTorsion : ℂ) * x.thetaProduct oneZero (const κ o) 0 0 *
-          x.thetaProduct oneZero μ 0 z) := by
+      = v ((Fintype.card D.dualTorsion : ℂ) * x.thetaCoord o 0 ^ D.paddedNorm *
+          (x.thetaCoord s z * x.thetaCoord (D.paddedNorm • o - s) z *
+            x.thetaCoord 0 z ^ (k + 1))) := by
         rw [map_mul, h_const, ← h_φ, hr_eq]
         ring
-    _ ≤ best * top ^ (k + 2) * (v (exp (x.automorphyForm z z / 2)) * ρ) ^ D.paddedNorm := h_bound
+    _ ≤ best * top ^ (k + 2) * (v (exp (x.automorphyForm z z / 2)) * ρ) ^ D.paddedNorm :=
+        x.valuation_card_mul_thetaCoord_le hr_eq ho hu fun t ↦ h_le t z
     _ = top ^ (k + 2) * v (exp (x.automorphyForm z z / 2)) ^ D.paddedNorm *
           (best * ρ ^ D.paddedNorm) := by ring
 

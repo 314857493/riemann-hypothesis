@@ -410,8 +410,6 @@ lemma QuadField.star_ne_of_chiK_eq_one {d p : ℕ} [PrimeSevenModEight d] [Fact 
   -- `sqrtNegDInt d = √-d` is then in `w`, so `p ∣ d`.
   have h_card : Nat.card (𝓞 (QuadField d) ⧸ w.asIdeal) = p :=
     Ideal.absNorm_eq_natCard w.asIdeal ▸ (q_eq_iff_chiK_ne_neg_one w hw).2 (by simp [hp])
-  have : Nontrivial (𝓞 (QuadField d) ⧸ w.asIdeal) :=
-    Ideal.Quotient.nontrivial_iff.2 w.isPrime.ne_top
   obtain ⟨n, hn⟩ :
       ∃ n : ℤ, n • (1 : 𝓞 (QuadField d) ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal (betaK d) :=
     mem_zmultiples_of_prime_card h_card one_ne_zero

@@ -117,7 +117,7 @@ section SplittingExists
 open Matrix ComplexOrder New Exchange Fintype
 
 /-- Each sign contributes half of the ordinary Gram matrix of an isotropic frame. -/
-private lemma New.twice_gram_signRows {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p]
+private lemma New.twice_gram_signRows {n p : Type*} [Fintype n] [DecidableEq n]
     {s : n → ℤˣ} {X : Matrix n p ℂ} (h_iso : Xᴴ * signMatrix s * X = 0) (ε : ℤˣ) :
     let Y := X.submatrix (fun i : {i // s i = ε} ↦ i.val) id
     (2 : ℂ) • Yᴴ * Y = Xᴴ * X := by

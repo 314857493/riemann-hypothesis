@@ -61,6 +61,11 @@ attribute [local instance low] Fintype.ofFinite
 is infinite. -/
 noncomputable def cokerKerIndex : ℚ := Nat.card (B ⧸ f.range) / Nat.card f.ker
 
+/-- The ratio of two nonempty types’ natural cardinalities is nonzero iff both are finite. -/
+private lemma natCard_div_ne_zero_iff {X Y : Type*} [Nonempty X] [Nonempty Y] :
+    (Nat.card X : ℚ) / Nat.card Y ≠ 0 ↔ Finite X ∧ Finite Y := by
+  simp [Nat.card_ne_zero, ‹Nonempty X›, ‹Nonempty Y›]
+
 /-- (a) The index of `g ∘ f` is `#coker g * ([B : I ⊔ N] / #(I ⊓ N)) / #ker f`, where
 `I = f.range` and `N = g.ker`. (b) If one of the indices of `f` and `g` is nonzero, the index
 of `g ∘ f` is their product. -/
@@ -117,11 +122,8 @@ lemma cokerKerIndex_mul_of_exact (hf : Function.Injective f) (h_exact : Exact f 
     (hg : Surjective g) (hA : cokerKerIndex (l : End ℤ A) ≠ 0) :
     cokerKerIndex (l : End ℤ B) = cokerKerIndex (l : End ℤ A) * cokerKerIndex (l : End ℤ C) := by
   rw [cokerKerIndex_natCast] at hA
-  have hA_finite :
-      Nat.card (QuotSMulTop (l : ℤ) A) ≠ 0 ∧ Nat.card (torsionBy ℤ A (l : ℤ)) ≠ 0 := by
-    simpa only [div_ne_zero_iff, Nat.cast_ne_zero] using hA
-  have : Finite (torsionBy ℤ A (l : ℤ)) := Nat.finite_of_card_ne_zero hA_finite.2
-  have : Finite (QuotSMulTop (l : ℤ) A) := Nat.finite_of_card_ne_zero hA_finite.1
+  obtain ⟨hA_quot, hA_torsion⟩ : Finite (QuotSMulTop (l : ℤ) A) ∧ Finite (torsionBy ℤ A (l : ℤ)) :=
+    natCard_div_ne_zero_iff.mp hA
   simp only [cokerKerIndex_natCast]
   by_cases hC : Finite (torsionBy ℤ C (l : ℤ))
   · exact TauCeti.natCard_quotSMulTop_div_natCard_torsionBy_of_exact _ h_exact hf hg
@@ -136,10 +138,8 @@ lemma cokerKerIndex_mul_of_exact (hf : Function.Injective f) (h_exact : Exact f 
 side read as `0` when one of its groups is infinite. -/
 lemma cokerKerIndex_natCast_eq_of_ne_zero (h : cokerKerIndex f ≠ 0) :
     cokerKerIndex (l : End ℤ A) = cokerKerIndex (l : End ℤ B) := by
-  have h_finite : Nat.card (B ⧸ range f) ≠ 0 ∧ Nat.card (ker f) ≠ 0 := by
-    simpa only [cokerKerIndex, div_ne_zero_iff, Nat.cast_ne_zero] using h
-  have : Finite (ker f) := Nat.finite_of_card_ne_zero h_finite.2
-  have : Finite (B ⧸ range f) := Nat.finite_of_card_ne_zero h_finite.1
+  obtain ⟨h_coker, h_ker⟩ : Finite (B ⧸ range f) ∧ Finite (ker f) :=
+    natCard_div_ne_zero_iff.mp h
   simpa only [cokerKerIndex_natCast] using
     TauCeti.natCard_quotSMulTop_div_natCard_torsionBy_eq_of_finite_ker_of_finite_coker (l : ℤ) f
 
@@ -403,7 +403,7 @@ private lemma New.norm_range_le_comap {K L : Type} [Field K] [Field L] [Algebra 
 /-- For a Galois-stable subgroup `U ≤ Lˣ` and a generator `g` of `Gal(L/K)`, an element of `U` is
 fixed by `g` (hence by the whole Galois group) if and only if it comes from `U ∩ Kˣ`. -/
 private lemma New.exact_subgroupComap_sub_one {K L : Type} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L] (U : Subgroup Lˣ)
+    [IsGalois K L] (U : Subgroup Lˣ)
     (hU : ∀ g' : Gal(L/K), ∀ y ∈ U, g' • y ∈ U) {g : Gal(L/K)}
     (hg : ∀ g' : Gal(L/K), g' ∈ Subgroup.zpowers g) :
     Function.Exact

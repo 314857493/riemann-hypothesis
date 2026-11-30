@@ -106,6 +106,10 @@ lemma latticeModule_cmCurve :
     P.cmCurve.latticeModule = QuadField.scaledIdeal P.d (P.cmPeriod, 1) :=
   (QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal (d := P.d) 1).choose_spec.choose_spec
 
+/-- The CM curve with period lattice `cmPeriod 𝓞_K` has area `‖cmPeriod‖ ^ 2 * √d / 2`. -/
+lemma cmCurve_area : P.cmCurve.area = ‖(P.cmPeriod : ℂ)‖ ^ 2 * √P.d / 2 := by
+  simp [QuadField.area_eq_of_eq_scaledIdeal latticeModule_cmCurve]
+
 /-- The number `u` chosen in the Chowla–Selberg formula `CMLattice.chowla_selberg` for
 `cmCurve`. See `norm_iota_chowlaSelbergUnit` and `area_mul_norm_chowlaSelbergUnit_sq`. -/
 def chowlaSelbergUnit : ℂ := P.cmCurve.chowla_selberg.choose
@@ -884,22 +888,17 @@ omit [Fintype n] [DecidableEq n] in
 /-- Let `b δ̄ ∈ C.Λ` for an integer `δ` of `K`, and let the `w j` lie in the lattice `E ∩ αÔ`
 (`finiteImage w j ∈ Ô`). Then the linear forms `resolutionLinearForm (b / P.areaScale) w i` take
 the real image of every vector of `δ̄ 𝔞₀ⁿ` to periods of `C`. -/
-private lemma resolutionLinearForm_realImage_smul_mem {I : Type} [Fintype I] {w : I → P.E s}
+private lemma resolutionLinearForm_realImage_smul_mem {I : Type} {w : I → P.E s}
     (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s)) {C : CMLattice P.d} {b : ℂ} {δ : 𝓞 P.K}
     (ha : b * conj (δ : ℂ) ∈ C.Λ) {γ : n → P.E s} (hγ : γ ∈ idealLattice (P.E s) n)
     (i : I × n) :
     resolutionLinearForm (b / P.areaScale) w i
       (realImage (star (algebraMap P.K (P.E s) δ) • γ)) ∈ C.Λ := by
-  have h_eq : resolutionLinearForm (b / P.areaScale) w i
-      (realImage (star (algebraMap P.K (P.E s) δ) • γ)) =
-      b * conj (δ : ℂ) * ∑ τ : InfinitePlace (P.E s), Φ τ (γ i.2) * conj (Φ τ (w i.1)) := by
-    rw [resolutionLinearForm_realImage, mul_assoc]
-    congr 1
-    rw [mul_sum]
-    refine sum_congr rfl fun τ _ ↦ ?_
-    rw [Pi.smul_apply, smul_eq_mul, map_mul, ← map_star_CM, P.phi_algebraMap s τ,
-      coe_star_eq_conj, mul_assoc]
-  rw [h_eq]
+  have h_image : realImage (star (algebraMap P.K (P.E s) δ) • γ) = conj (δ : ℂ) • realImage γ := by
+    funext v
+    rw [realImage_smul_apply, ← map_star_CM, P.phi_algebraMap, coe_star_eq_conj]
+    rfl
+  rw [h_image, map_smul, resolutionLinearForm_realImage, smul_eq_mul, mul_left_comm, ← mul_assoc]
   exact mul_sum_mul_conj_mem_lattice ha (hγ i.2) (hw i.1)
 
 /-- Let `V` be a standard space (signs `1`, point the identity). Let `δ δ̄ = N ≠ 0` for an integer

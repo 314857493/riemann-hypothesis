@@ -834,14 +834,8 @@ idele generating `𝔪 = gridModulus ϑ`. -/
       comparisonMap := ⟨fun x ↦ .reindex (D.gridDiagEquiv j)
         (D.sumElim_gridSigns_comp_gridDiagEquiv_symm h)
         (.sum (x, 1, (gridModulus ϑ).flipScalar ^ j)),
-        (G.continuous_reindex _ _).comp <| G.continuous_iff.2 <| continuous_pi fun i ↦
-          continuous_pi fun k ↦ by
-            simp only [G.adeleMatrix_sum]
-            rcases i with i | i <;> rcases k with k | k
-            · exact (continuous_apply k).comp ((continuous_apply i).comp G.continuous_adeleMatrix)
-            · exact continuous_const
-            · exact continuous_const
-            · exact continuous_const⟩
+        (G.continuous_reindex _ _).comp <| G.isClosedEmbedding_sum.continuous.comp <|
+          continuous_id.prodMk continuous_const⟩
       isModerate := ⟨1, 0, by simp⟩
       -- The added line is definite, so it leaves the height unchanged.
       height_le := ⟨1, fun x ↦ by

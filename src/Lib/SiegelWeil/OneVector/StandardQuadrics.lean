@@ -445,9 +445,7 @@ theorem IntegralPlace.exists_kernel_isDisintegration_le {μ r : ℕ}
       (Fin (μ + 1) ⊕ Fin (r - (2 * μ + 3)) ⊕ Fin (μ + 1)) A := hyperbolicGram (Fin (μ + 1)) 1
   have hS : Sᴴ = S := by
     simp [S, conjTranspose_hyperbolicGram]
-  have hS_sq : S * S = 1 := by
-    ext (i | i | i) (j | j | j) <;>
-      simp [S, hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  have hS_sq : S * S = 1 := by simp [S, hyperbolicGram_mul]
   have h_plane : planeSumGram S * planeSumGram S = 1 := by
     simp [fromBlocks_multiply, hS_sq, ← one_fin_two]
   -- The kernel is the image of the measure of the parameters under the flat chart, followed by B.

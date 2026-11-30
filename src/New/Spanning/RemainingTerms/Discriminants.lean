@@ -42,11 +42,6 @@ section SubmoduleZeta
 
 variable {R N N' : Type*} [CommRing R] [AddCommGroup N] [Module R N] [AddCommGroup N'] [Module R N']
 
-/-- The index of the preimage of `M` under `f` is the index of `M ⊓ range f` in the range of `f`. -/
-lemma cardQuot_comap (f : N →ₗ[R] N') (M : Submodule R N') :
-    (M.comap f).cardQuot = M.toAddSubgroup.relIndex (LinearMap.range f).toAddSubgroup :=
-  M.toAddSubgroup.index_comap f.toAddMonoidHom
-
 /-- The sum of `[range f : M] ^ (-s)` over the submodules `M` of finite index in the range of a
 linear map `f` is at most the same sum over the submodules of finite index in its domain. -/
 lemma tsum_relIndex_range_le_submoduleZeta (f : N →ₗ[R] N') (s : ℕ) :
@@ -54,18 +49,22 @@ lemma tsum_relIndex_range_le_submoduleZeta (f : N →ₗ[R] N') (s : ℕ) :
         M.toAddSubgroup.relIndex (LinearMap.range f).toAddSubgroup ≠ 0},
       (M.val.toAddSubgroup.relIndex (LinearMap.range f).toAddSubgroup : ℝ≥0∞)⁻¹ ^ s ≤
       submoduleZeta R N s := by
-  let pull (M : {M : Submodule R N' // M ≤ LinearMap.range f ∧
-      M.toAddSubgroup.relIndex (LinearMap.range f).toAddSubgroup ≠ 0}) :
-      {M : Submodule R N // M.cardQuot ≠ 0} :=
-    ⟨M.val.comap f, (cardQuot_comap f M.val).trans_ne M.property.2⟩
-  have h_inj : Function.Injective pull := by
-    rintro ⟨M₁, h₁_le, _⟩ ⟨M₂, h₂_le, _⟩ h_eq
-    have h_comap : M₁.comap f = M₂.comap f := congrArg Subtype.val h_eq
-    simpa [Submodule.map_comap_eq_self, h₁_le, h₂_le] using congrArg (Submodule.map f) h_comap
-  calc _ = ∑' M, ((pull M).val.cardQuot : ℝ≥0∞)⁻¹ ^ s :=
-        tsum_congr fun M ↦ by simp only [pull, cardQuot_comap]
-    _ ≤ submoduleZeta R N s := submoduleZeta_def R N s ▸
-      tsum_comp_le_tsum_of_injective h_inj fun M ↦ (M.val.cardQuot : ℝ≥0∞)⁻¹ ^ s
+  let Q := LinearMap.range f
+  -- Regard the submodules contained in the range as submodules of the range itself.
+  let inRange (M : {M : Submodule R N' // M ≤ Q ∧ M.toAddSubgroup.relIndex Q.toAddSubgroup ≠ 0}) :
+      {L : Submodule R Q // L.cardQuot ≠ 0} :=
+    ⟨M.val.comap Q.subtype, M.property.2⟩
+  have h_inj : Function.Injective inRange := by
+    intro M L h
+    apply Subtype.ext
+    have h_comap := congrArg Subtype.val h
+    simpa [inRange, Submodule.map_comap_eq_self, M.property.1, L.property.1, Q] using
+      congrArg (Submodule.map Q.subtype) h_comap
+  calc
+    _ ≤ submoduleZeta R Q s := by
+      rw [submoduleZeta_def]
+      exact tsum_comp_le_tsum_of_injective h_inj fun L ↦ (L.val.cardQuot : ℝ≥0∞)⁻¹ ^ s
+    _ ≤ submoduleZeta R N s := submoduleZeta_le_of_surjective f.surjective_rangeRestrict s
 
 end SubmoduleZeta
 
@@ -143,9 +142,7 @@ lemma genIndex_det_gram_eq_of_colLattice_eq {B C : Matrix κ (Fin r) (𝔸f E)} 
     exists_isIntMatrix_mul_eq h_eq.le
   have hUV : U * V = 1 := Matrix.mul_left_cancel_of_mulVec_injective hB.injective_mulVec
     (by simpa only [← Matrix.mul_assoc, Matrix.mul_one] using hV)
-  have h_gram : (B * U)ᴴ * (B * U) = Uᴴ * (Bᴴ * B) * U := by
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
-  rw [h_gram]
+  rw [gram_mul_standard]
   exact genIndex_det_conj_of_isIntMatrix hU_int hV_int (mul_eq_one_comm.1 hUV) hUV
 
 /-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
@@ -184,9 +181,7 @@ generalised index of `det A`. -/
 lemma sqrt_genIndex_det_gram_mul (B : Matrix κ (Fin r) (𝔸f E)) (A : GL (Fin r) (𝔸f E)) :
     √(genIndex ((B * A.val)ᴴ * (B * A.val)).det) =
       √(genIndex (Bᴴ * B).det) * genIndex A.val.det := by
-  have h_gram : (B * A.val)ᴴ * (B * A.val) = A.valᴴ * (Bᴴ * B) * A.val := by
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
-  rw [h_gram, genIndex_det_conj, Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq]
+  rw [gram_mul_standard, genIndex_det_conj, Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq]
   exact (genIndex_pos A.det).le
 
 omit [IsCMField E] [HasPrimitiveRoot5040 E] in
@@ -331,11 +326,9 @@ lemma IsLatticeOfRank.discriminant_map_of_unitary {L : Submodule (Ô E) (κ → 
   -- The basis `x a` is moved to `(η x) a`, which has the same Gram matrix.
   obtain ⟨x, a, hx, rfl⟩ := hL
   have h_inv : HasLeftInv (η * x) := HasLeftInv.mul ⟨ηᴴ, hη⟩ hx
-  have hη_adelic : (finAdeleMatrix η)ᴴ * finAdeleMatrix η = 1 := by
-    simp [← finAdeleMatrix_conjTranspose, ← Matrix.map_mul, hη]
   have h_gram : (finAdeleMatrix (η * x) * a.val)ᴴ * (finAdeleMatrix (η * x) * a.val) =
       (finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val) := by
-    simp [Matrix.mul_assoc, ← Matrix.mul_assoc (finAdeleMatrix η)ᴴ, hη_adelic]
+    simp_rw [gram_finAdeleMatrix_mul_self, gram_mul_standard, hη, Matrix.mul_one]
   rw [map_colLattice_finAdeleMatrix_mul, discriminant_colLattice h_inv,
     discriminant_colLattice hx, h_gram]
 

@@ -472,6 +472,28 @@ theorem HCParam.IsKHighest.apply_triangular (ho : o.Injective) {ρ : GlModule n 
   simp only [LinearMap.smul_apply]
   exact row a
 
+/-- A matrix `t` of `U(diag ε)` that is the diagonal matrix of the numbers `exp (θ i * I)` is the
+exponential `expU Y` of an element `Y` of the Lie algebra `unitaryLie (signMatrix ε)` whose matrix
+is the diagonal matrix of the numbers `θ i * I`. -/
+private lemma exists_expU_eq_of_eq_diagonal_exp {t : USign ε} {θ : n → ℝ}
+    (hθ : (t : Matrix n n ℂ) = diagonal fun i : n ↦ cexp (θ i * I)) :
+    ∃ Y : unitaryLie (signMatrix ε),
+      (Y : Matrix n n ℂ) = diagonal (fun a ↦ (θ a : ℂ) * I) ∧ expU Y = t := by
+  refine ⟨⟨diagonal fun a ↦ (θ a : ℂ) * I, ?_⟩, rfl, ?_⟩
+  · change (diagonal fun a ↦ (θ a : ℂ) * I)ᴴ * signMatrix ε +
+      signMatrix ε * (diagonal fun a ↦ (θ a : ℂ) * I) = 0
+    ext i j
+    rw [Matrix.add_apply, Matrix.zero_apply, signMatrix, mul_diagonal, diagonal_mul,
+      conjTranspose_apply, star_def]
+    obtain rfl | hij := eq_or_ne i j
+    · rw [diagonal_apply_eq, map_mul, conj_ofReal, conj_I, mul_neg, neg_mul, mul_comm,
+        neg_add_cancel]
+    · rw [diagonal_apply_ne _ hij.symm, diagonal_apply_ne _ hij, map_zero, zero_mul, mul_zero,
+        add_zero]
+  · refine Subtype.ext (Units.ext ?_)
+    change NormedSpace.exp (diagonal fun a ↦ (θ a : ℂ) * I) = (t : Matrix n n ℂ)
+    rw [hθ, exp_diagonal, Pi.exp_def, exp_eq_exp_ℂ]
+
 /-- Let `x` be a highest vector of weight `u` for the order `-o` and the blocks of `ε'` (see
 `New.HCParam.IsKHighest.apply_triangular`), with `o` injective, and let `c` be a coefficient map for
 `ρ` (`s ↦ c (h * expU (s • Y)) v` has derivative `c (h * expU (s • Y)) (ρ Y v)` for `Y` in the Lie
@@ -483,26 +505,13 @@ theorem HCParam.IsKHighest.coef_mul_triangular (ho : o.Injective) {ρ : GlModule
     c (h * t) x = diagChar u t • c h x := by
   -- `t` is diagonal with entries `exp (θ i * I)`, so `t = exp Y` with `Y` diagonal.
   obtain ⟨θ, hθ⟩ := ht.exists_eq_diagonal_exp ho
-  let Y : unitaryLie (signMatrix ε) :=
-    ⟨diagonal fun a ↦ θ a * I, by
-      change (diagonal fun a ↦ (θ a : ℂ) * I)ᴴ * signMatrix ε +
-        signMatrix ε * (diagonal fun a ↦ (θ a : ℂ) * I) = 0
-      ext i j
-      rw [Matrix.add_apply, Matrix.zero_apply, signMatrix, mul_diagonal, diagonal_mul,
-        conjTranspose_apply, star_def]
-      obtain rfl | hij := eq_or_ne i j
-      · rw [diagonal_apply_eq, map_mul, conj_ofReal, conj_I, mul_neg, neg_mul, mul_comm,
-          neg_add_cancel]
-      · rw [diagonal_apply_ne _ hij.symm, diagonal_apply_ne _ hij, map_zero, zero_mul, mul_zero,
-          add_zero]⟩
-  have exp_Y : expU Y = t := Subtype.ext (Units.ext (by
-    change NormedSpace.exp (diagonal fun a ↦ (θ a : ℂ) * I) = (t : Matrix n n ℂ)
-    rw [hθ, exp_diagonal, Pi.exp_def, exp_eq_exp_ℂ]))
+  obtain ⟨Y, hY, exp_Y⟩ := exists_expU_eq_of_eq_diagonal_exp hθ
   let lam : ℂ := ∑ a : n, u a * (θ a * I)
   have act_Y : ρ Y x = lam • x := by
-    rw [hx.apply_triangular ho Y (diagonal_mem_blockDiagAlg _) (blockTriangular_diagonal _)]
+    rw [hx.apply_triangular ho Y (hY ▸ diagonal_mem_blockDiagAlg _)
+      (hY ▸ blockTriangular_diagonal _)]
     congr 1
-    exact Finset.sum_congr rfl fun a _ ↦ by dsimp only [Y]; rw [diagonal_apply_eq]
+    exact Finset.sum_congr rfl fun a _ ↦ by rw [hY, diagonal_apply_eq]
   -- Along `expU (s • Y)` the coefficient grows by the weight `lam` of `Y`; the factor `cexp` undoes
   -- it, so `f` is constant.
   let f (s : ℝ) : X := cexp ((1 - s) * lam) • c (h * expU (s • Y)) x

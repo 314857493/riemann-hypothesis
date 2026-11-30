@@ -291,6 +291,39 @@ lemma New.RealPlace.norm_frameMatrix_le_of_isBoundedInCell {𝔰 : Shape} {P : �
     _ ≤ P * P := norm_mul_le_of_le hy.norm_le hsy.norm_inv_le
     _ = P ^ 2 := (sq P).symm
 
+/-- Let `χ ≥ 0` be measurable with integral `1` over every `𝖴⁰`-orbit, let `w` be measurable and
+left invariant under `besselS`, and let `Z ∈ Q` lie in the open cell. Then for `r` in the fixer,
+the integral over the fixer of `χ · w` restricted to `realFrameGram ⁻¹' Q`, along `s ↦ s γ_Z r`,
+is `w (γ_Z r)`. -/
+private lemma New.RealPlace.lintegral_fixerHaar_indicator_mul {𝔰 : Shape}
+    {Q : Set 𝔰.FrameMatrix} {χ : 𝔰.G₁ → ENNReal} (χ_meas : Measurable χ)
+    (hχQ : Measurable ((realFrameGram ⁻¹' Q).indicator χ))
+    (χ_orbit : ∀ γ, ∫⁻ u, χ (u.val * γ) ∂𝔰.besselHaar₀ = 1) {w : 𝔰.G₁ → ENNReal}
+    (hw : Measurable w) (hw_inv : besselS.FixesLeft w) {Z : 𝔰.FrameMatrix} (hZ : Z ∈ Q)
+    (hZ_cell : Z ∈ 𝔰.openCell) {r : 𝔰.G₁} (hr : r ∈ besselFixer) :
+    ∫⁻ s, (realFrameGram ⁻¹' Q).indicator χ (s * gramSection Z * r) *
+        w (s * gramSection Z * r) ∂fixerHaar 𝔰 = w (gramSection Z * r) := by
+  classical
+  have h_fiber {s : 𝔰.G₁} (hs : s ∈ besselFixer) :
+      (realFrameGram ⁻¹' Q).indicator χ (s * gramSection Z * r) * w (s * gramSection Z * r) =
+        χ (s * gramSection Z * r) * w (gramSection Z * r) := by
+    have h_gram : realFrameGram (s * gramSection Z * r) = Z := by
+      simp [(realFrameGram_mul_of_mem_besselFixer _ hr).2,
+        (realFrameGram_mul_of_mem_besselFixer _ hs).1, realFrameGram_gramSection hZ_cell]
+    simp only [indicator, mem_preimage, h_gram, ite_eq_left hZ]
+    rw [mul_assoc s, hw_inv _ (mem_besselS_of_mem_besselFixer hs)]
+  have h_f : Measurable fun s : 𝔰.G₁ ↦
+      (realFrameGram ⁻¹' Q).indicator χ (s * gramSection Z * r) * w (s * gramSection Z * r) :=
+    (hχQ.mul hw).comp ((measurable_id.mul_const _).mul_const _)
+  rw [lintegral_fixerHaar h_f]
+  simp_rw [h_fiber (mul_embedH_mem_besselFixer (Subtype.prop _) _)]
+  refine (lintegral_congr fun h ↦ ?_).trans (by rw [lintegral_const, measure_univ, mul_one])
+  have h_χ : Measurable fun u : (𝔰.middleGram (1 : ℂ)).besselU0 ↦
+      χ (u.val * (embedH h * (gramSection Z * r))) :=
+    χ_meas.comp (continuous_subtypeVal.mul continuous_const).measurable
+  simp_rw [mul_assoc]
+  rw [lintegral_mul_const _ h_χ, χ_orbit, one_mul]
+
 /-- Let `1 ≤ P` and let `Q` be a measurable set of invertible complex matrices `Z` of size
 `n = ϱ + 1` with |ξ| < 1 and with ‖Z‖, ‖Z⁻¹‖ and (1 − |ξ|²)^{−1/2} at most `P`, ξ the last diagonal
 entry of `Z⁻¹` (`IsBoundedInCell`), and with `0 < c ≤ gramDiscReal Z` = |det Z|² − |det Z₀|², Z₀ the
@@ -334,26 +367,8 @@ lemma New.RealPlace.lintegral_lintegral_gramSection_le {𝔰 : Shape} {P c : ℝ
     -- Along an orbit of the fixer only `χ` changes, and its integral over `𝖴⁰` is `1`.
     have h_orbit {r : 𝔰.G₁} (hr : r ∈ besselFixer) :
         ∫⁻ s, χQ (s * gramSection Z * r) * w (s * gramSection Z * r) ∂fixerHaar 𝔰 =
-          w (gramSection Z * r) := by
-      have h_fiber {s : 𝔰.G₁} (hs : s ∈ besselFixer) :
-          χQ (s * gramSection Z * r) * w (s * gramSection Z * r) =
-            χ (s * gramSection Z * r) * w (gramSection Z * r) := by
-        have h_gram : realFrameGram (s * gramSection Z * r) = Z := by
-          simp [(realFrameGram_mul_of_mem_besselFixer _ hr).2,
-            (realFrameGram_mul_of_mem_besselFixer _ hs).1,
-            realFrameGram_gramSection (Q_subset hZ)]
-        simp only [χQ, indicator, mem_preimage, h_gram, ite_eq_left hZ]
-        rw [mul_assoc s, hw_inv _ (mem_besselS_of_mem_besselFixer hs)]
-      have h_f : Measurable fun s : 𝔰.G₁ ↦ χQ (s * gramSection Z * r) * w (s * gramSection Z * r) :=
-        h_xw.comp ((measurable_id.mul_const _).mul_const _)
-      rw [lintegral_fixerHaar h_f]
-      simp_rw [h_fiber (mul_embedH_mem_besselFixer (Subtype.prop _) _)]
-      refine (lintegral_congr fun h ↦ ?_).trans (by rw [lintegral_const, measure_univ, mul_one])
-      have h_χ : Measurable fun u : (𝔰.middleGram (1 : ℂ)).besselU0 ↦
-          χ (u.val * (embedH h * (gramSection Z * r))) :=
-        χ_meas.comp (continuous_subtypeVal.mul continuous_const).measurable
-      simp_rw [mul_assoc]
-      rw [lintegral_mul_const _ h_χ, χ_orbit, one_mul]
+          w (gramSection Z * r) :=
+      lintegral_fixerHaar_indicator_mul χ_meas χQ_meas χ_orbit hw hw_inv hZ (Q_subset hZ) hr
     unfold J
     have h_prod_meas : Measurable fun p : 𝔰.G₁ × 𝔰.G₁ ↦
         χQ (p.1 * gramSection Z * p.2) * w (p.1 * gramSection Z * p.2) :=

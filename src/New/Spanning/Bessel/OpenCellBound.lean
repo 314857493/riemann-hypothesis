@@ -214,11 +214,7 @@ private lemma mul_conjTranspose_inclMatrix_apply {l m n : Type*} [Fintype m] [De
 private lemma mul_frameCols_conjTranspose_eStar {𝔰 : New.Shape} {l : Type*}
     (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ) :
     (M * 𝔰.frameColsᴴ) x (New.eStar a) = 0 := by
-  rw [mul_conjTranspose_inclMatrix_apply]
-  refine sum_eq_zero fun k _ ↦ ?_
-  have h_ne : New.eStar a ≠ 𝔰.besselFrame k :=
-    Fin.lastCases (by simp [New.Shape.besselFrame]) (fun _ ↦ by simp [New.Shape.besselFrame]) k
-  simp only [h_ne, ↓reduceIte]
+  simp [mul_conjTranspose_inclMatrix_apply]
 
 private lemma mul_dualFrameCols_conjTranspose_eStar {𝔰 : New.Shape} {l : Type*}
     (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ) :

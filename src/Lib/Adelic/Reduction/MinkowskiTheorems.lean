@@ -281,7 +281,7 @@ lemma frameLength_pos (z : GL n (𝔸 E)) {ξ : n → E} (hξ : ξ ≠ 0) : 0 < 
   simpa using h_frame
 
 /-- The archimedean space `(E ⊗_ℚ ℝ) ^ n ≅ n → InfinitePlace E → ℂ`. -/
-private abbrev ArchSpace (E n : Type*) [Field E] [CMType E] := n → InfinitePlace E → ℂ
+private abbrev ArchSpace (E n : Type*) [Field E] := n → InfinitePlace E → ℂ
 
 /-- Action of the infinite component of `z⁻¹` on `ArchSpace E n`. -/
 private def archEquiv (z : GL n (𝔸 E)) : ArchSpace E n ≃ₗ[InfinitePlace E → ℂ] ArchSpace E n :=

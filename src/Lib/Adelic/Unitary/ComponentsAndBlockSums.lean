@@ -89,6 +89,12 @@ variable [IsCMField E] (S : Set (FinPlace E)) {g k : Gf E n} {u : FinPlace E} (w
 /-- The set S ∪ S̄ of the finite places in S and their complex conjugates. -/
 abbrev _root_.Set.conjClosure : Set (FinPlace E) := S ∪ star ⁻¹' S
 
+/-- A place and its conjugate already form a set closed under conjugation. -/
+lemma _root_.Set.conjClosure_pair_star :
+    ({w, star w} : Set (FinPlace E)).conjClosure = {w, star w} := by
+  ext u
+  simp [star_involutive.eq_iff, or_comm]
+
 /-- If `S` is finite, then `S ∪ S̄` is finite. -/
 lemma _root_.Set.Finite.conjClosure (hS : S.Finite) : S.conjClosure.Finite := hS.union hS.star
 

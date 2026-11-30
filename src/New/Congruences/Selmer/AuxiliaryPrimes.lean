@@ -241,7 +241,9 @@ lemma New.Selmer.exists_anticyclotomicChar_of_frob_fixes_roots {E : Type} [Field
       ∀ (x : (𝔸f E)ˣ) (g : Gal(Ω/E)), artinMap Gal(Ω/E) x = g → χ g = θ (x / star x) := by
   -- The discrete logarithm at `P` kills the `T`-units, so extends to a character `θ` of the idele
   -- classes; the existence theorem turns `θ (x / star x)` into a Galois character.
-  obtain ⟨u₀, hu₀_mem, hu₀_art, hu₀_gen, hu₀_unit⟩ := hA.exists_isTameUnit
+  obtain ⟨u₀, hu₀⟩ := hA.exists_isTameUnit
+  have hu₀_unit := hu₀.valuation_eq_one
+  obtain ⟨hu₀_mem, hu₀_art, hu₀_gen⟩ := hu₀
   obtain ⟨lg, hlg_u₀, hlg_one, hlg_pow⟩ := exists_discreteLog hk hu₀_mem hu₀_gen
   have hlg_gen (u : Additive (T.unit E)) (hu : u ∈ s) :
       lg (ideleAt P (principalIdele u.toMul)) = 1 := by

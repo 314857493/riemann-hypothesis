@@ -1,14 +1,11 @@
 module
 
 public import Mathlib.NumberTheory.Padics.AddChar
-import Mathlib.Algebra.AlgebraicCard
 import Mathlib.Algebra.Polynomial.Basis
 import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.Topology.Algebra.Ring.Compact -- shake: keep (needed public by an exposed definition)
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.Analysis.Complex.FieldEmbedding
-import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.RingTheory.Huber.Normed
 public import Lib.ClassField.Places.ValuationSubrings
 public import Lib.General.NumberTheory.CoefficientRings
@@ -19,12 +16,10 @@ import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Crystalline.Basic
 
 /-!
-# Algebraicity from ℓ-adic bounds, roots of unity as limits, and the ℓ-adic valuation
+# Roots of unity as limits and the ℓ-adic valuation
 
-This file proves three groups of facts. `New.isAlgebraic_of_norm_complexToCp_le` shows that a
-complex number that stays ℓ-adically bounded under all isomorphisms ℂ ≅ ℚ̄_ℓ, for one prime ℓ, is
-algebraic. The second section approximates the roots of unity ζ in ℂ_p with ζ^{q_p} = ζ by images of
-integers of K = ℚ(√−d); the third collects properties of the ℓ-adic valuation and of coefficient
+The first section approximates the roots of unity ζ in ℂ_p with ζ^{q_p} = ζ by images of
+integers of K = ℚ(√−d). The second collects properties of the ℓ-adic valuation and of coefficient
 rings.
 
 * `quadInt d` is the ring of integers of K inside ℂ, and a `PadicPlace p` fixes a map ιₚ : ℂ → ℂ_p.
@@ -53,30 +48,6 @@ II.
 -/
 
 @[expose] public section
-
-/-!
-## An ℓ-adic criterion for algebraicity of complex numbers
-
-A transcendental number can be sent to any transcendental element of `PadicAlgCl ℓ` by
-a field isomorphism, and these elements have unbounded norm. The isomorphisms here are
-of abstract fields; no continuity is required.
--/
-
-/-- Let `ℓ` be a prime. If the `ℓ`-adic norms of the images of `x : ℂ` under all field isomorphisms
-`ι` from `ℂ` onto the algebraic closure of `ℚ_ℓ` have a common bound `c`, then `x` is algebraic over
-`ℚ`. The norm is taken in `ℂ_[ℓ]`: `complexToCp ι` is `ι` followed by the isometric embedding into
-`ℂ_[ℓ]`. -/
-lemma New.isAlgebraic_of_norm_complexToCp_le {ℓ : ℕ} [Fact ℓ.Prime] {x : ℂ} {c : ℝ}
-    (h_bound : ∀ ι : ℂ ≃+* PadicAlgCl ℓ, ‖complexToCp (p := ℓ) ι x‖ ≤ c) : IsAlgebraic ℚ x := by
-  by_contra hx
-  -- The elements algebraic over `ℚ` are countable, so the others are dense; take one of norm `> c`.
-  obtain ⟨y, hy, hcy⟩ : ∃ y : PadicAlgCl ℓ, ¬IsAlgebraic ℚ y ∧ c < ‖y‖ :=
-    ((Algebraic.countable ℚ (PadicAlgCl ℓ)).dense_compl ℚ_[ℓ]).exists_mem_open
-      (isOpen_Ioi.preimage continuous_norm) (NormedField.exists_lt_norm _ c)
-  obtain ⟨σ, hσ⟩ := TauCeti.Complex.exists_algEquiv_apply_eq
-    ((mk_complex_eq_mk_padicAlgCl (p := ℓ)).symm.trans Cardinal.mk_complex) hy hx
-  have h_image : σ.symm x = y := σ.symm_apply_eq.mpr hσ.symm
-  exact hcy.not_ge (by simpa [h_image] using h_bound σ.symm.toRingEquiv)
 
 namespace New
 

@@ -380,14 +380,9 @@ private lemma isInfinitesimal_pointEquiv {C C' : CommRingCat} {ψ : C ⟶ C'}
     IsInfinitesimal ψ (y.isGroupBaseChange.pointEquiv u) := by
   -- `IsInfinitesimal ψ u` unfolds to an equation `… = 0`, which the linear equivalence
   -- `y.isGroupBaseChange.pointEquiv` keeps.
-  have h_eq :
-      (homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ (t ≫ y)) ⟶ Over.mk (t ≫ y)) ≫
-        y.isGroupBaseChange.pointEquiv u =
-      y.isGroupBaseChange.pointEquiv
-        ((homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫ u) := by
-    ext
-    simp [IsGroupBaseChange.pointEquiv]
-  rw [IsInfinitesimal, h_eq, hu]
+  change (Over.map y).map (homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫
+    y.isGroupBaseChange.pointEquiv u = 0
+  rw [← y.isGroupBaseChange.pointEquiv_precomp, hu]
   exact LinearEquiv.map_zero _
 
 /-- If `y.baseHom (D.β - n) = 0`, `(V, z, m)` satisfies `IsLieChart X.total y V z m`, and
@@ -443,8 +438,7 @@ private lemma isTangentLog_of_signature {n : ℤ} (hn : y.baseHom (D.β - n) = 0
       IsEtaleChart.tangentCoords_comp h_zero_mem h_tiny ((map y).map a) ha
     have h_arg : (star D.β - n) • y.isGroupBaseChange.pointEquiv (a ≫ u) =
         (map y).map a ≫ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) := by
-      rw [ModuleObj.comp_smul]
-      rfl
+      rw [y.isGroupBaseChange.pointEquiv_precomp, ModuleObj.comp_smul]
     rw [signatureLog, signatureLog, h_arg]
     exact congrFun h_comp k
 
@@ -499,6 +493,55 @@ lemma FullLevelStructure.exists_isTranslationLift (e : y.FullLevelStructure) {m 
     ← comp_nsmul,
     ← map_nsmul, hl, pairing.eq_1]
 
+omit [IsLocalRing R] in
+/-- If `y'` over a commutative ring `K` is the pullback of `y` over `R` along `φ : R →+* K`,
+global functions on `y'.groupScheme` are constant (`h_const`), and `Φ₀` and `Ψ₀` lift translations
+by sections `s₁` and `s₂` of `y.groupScheme` to `y.lineBundle.pow m` with
+`Φ₀ (Ψ₀ (coordSection h_lin₀ i)) = c • Ψ₀ (Φ₀ (coordSection h_lin₀ i))` for some `c : R`, then any
+lifts `Φ` and `Ψ` of the pulled-back translations to `y'.lineBundle.pow m` satisfy
+`Φ (Ψ (coordSection h_lin i)) = φ c • Ψ (Φ (coordSection h_lin i))`. -/
+private lemma IsPullbackAlong.translationLift_comm_coordSection [CommRing K] {φ : R →+* K}
+    {y' : ThetaObject X (Spec (CommRingCat.of K))} (h_pb : IsPullbackAlong (specMap φ) y' y)
+    (h_const : HasConstFunctions y'.groupScheme.hom)
+    {m : ℕ} {s₁ s₂ : 𝟙_ (Over (Spec ⟨R⟩)) ⟶ y.groupScheme}
+    {Φ₀ Ψ₀ : Module.End R ((y.lineBundle.pow m).H0 R)}
+    (hΦ₀ : IsTranslationLift (y.lineBundle.pow m) s₁ Φ₀)
+    (hΨ₀ : IsTranslationLift (y.lineBundle.pow m) s₂ Ψ₀)
+    {Φ Ψ : Module.End K ((y'.lineBundle.pow m).H0 K)}
+    (hΦ : IsTranslationLift (y'.lineBundle.pow m) (h_pb.isGroupBaseChange.pullSection s₁) Φ)
+    (hΨ : IsTranslationLift (y'.lineBundle.pow m) (h_pb.isGroupBaseChange.pullSection s₂) Ψ)
+    {c : R} {h_lin₀ : (y.lineBundle.pow m).IsLinearSystem}
+    {h_lin : (y'.lineBundle.pow m).IsLinearSystem} {i : Fin m → D.dualTorsion}
+    (h_comm : Φ₀ (Ψ₀ (coordSection h_lin₀ i)) = c • Ψ₀ (Φ₀ (coordSection h_lin₀ i))) :
+    Φ (Ψ (coordSection h_lin i)) = φ c • Ψ (Φ (coordSection h_lin i)) := by
+  -- `P` is the pull-back of sections of `lineBundle ^ m` from `y.groupScheme` to `y'.groupScheme`.
+  let P := pullSections φ h_pb.schemeMap.w (h_pb.lineBundle_pow_eq_pull m)
+  have hP : IsSectionLift (y'.lineBundle.pow m) (y.lineBundle.pow m) h_pb.schemeMap.left P :=
+    isSectionLift_pullSections ..
+  -- `Θ' ∘ P` and `P ∘ Θ` lift the same morphism, so they differ by a constant.
+  have h_prop {s : 𝟙_ (Over (Spec ⟨R⟩)) ⟶ y.groupScheme}
+      {Θ' : Module.End K ((y'.lineBundle.pow m).H0 K)}
+      {Θ : Module.End R ((y.lineBundle.pow m).H0 R)}
+      (hΘ' : IsTranslationLift (y'.lineBundle.pow m) (h_pb.isGroupBaseChange.pullSection s) Θ')
+      (hΘ : IsTranslationLift (y.lineBundle.pow m) s Θ) :
+      ∃ a : K, ∀ σ, Θ' (P σ) = a • P (Θ σ) := by
+    have h_comp := hΘ'.comp hP
+    rw [h_pb.isGroupBaseChange.translation_comp s] at h_comp
+    exact h_comp.exists_eq_smul h_const (hP.comp hΘ)
+  obtain ⟨a₁, ha₁⟩ := h_prop hΦ hΦ₀
+  obtain ⟨a₂, ha₂⟩ := h_prop hΨ hΨ₀
+  have h_coord : P (coordSection h_lin₀ i) = coordSection h_lin i := pullSections_coordSection ..
+  -- Both sides are `a₁ * a₂ * φ c` times `P (Ψ₀ (Φ₀ (coordSection h_lin₀ i)))`.
+  calc Φ (Ψ (coordSection h_lin i))
+    _ = Φ (a₂ • P (Ψ₀ (coordSection h_lin₀ i))) := by rw [← h_coord, ha₂]
+    _ = (a₂ * a₁) • P (Φ₀ (Ψ₀ (coordSection h_lin₀ i))) := by rw [Φ.map_smul, ha₁, smul_smul]
+    _ = (a₂ * a₁ * φ c) • P (Ψ₀ (Φ₀ (coordSection h_lin₀ i))) := by
+      rw [h_comm, P.map_smulₛₗ, smul_smul]
+    _ = φ c • Ψ (Φ (coordSection h_lin i)) := by
+      rw [← h_coord, ha₁, Ψ.map_smul, ha₂, smul_smul, smul_smul]
+      congr 1
+      ring
+
 /-- Let `y` be an object of the family `X` over a local ring `R`, `φ : R → ℂ` a local homomorphism,
 and `y'` the pull-back of `y` along `φ` (`h_pb`). A full structure `e` on `y` is an injective
 `𝓞 E`-linear map `torsionPoint` from `(𝔸_f / Ô)ⁿ` to the sections of the group scheme that extends
@@ -521,40 +564,16 @@ lemma FullLevelStructure.exists_pullback {φ : R →+* ℂ}
   case levelPoints_eq => simp [h_pb.levelPoints_eq_pullSection, e.levelPoints_eq]
   -- The Weil pairing: the commutator of two lifts of translations on `y'` is the image under `φ` of
   -- that on `y`.
+  have h_const : HasConstFunctions y'.groupScheme.hom :=
+    hasConstFunctions_of_isPullback (Over.w (AddMonObj.zero (X := y'.groupScheme))) .of_id_fst
   refine (e.weil_pairing (ι.comp φ)).imp fun ε hε m x z hx hz ↦ ?_
   obtain ⟨c, hc, h_comm⟩ := hε m x z hx hz
   refine ⟨φ c, hc, fun Φ Ψ hΦ hΨ h_lin i ↦ ?_⟩
   obtain ⟨Φ₀, hΦ₀⟩ := e.exists_isTranslationLift hx
   obtain ⟨Ψ₀, hΨ₀⟩ := e.exists_isTranslationLift hz
-  -- `P` is the pull-back of sections of `lineBundle ^ m` from `y.groupScheme` to `y'.groupScheme`.
-  let P := pullSections φ h_pb.schemeMap.w (h_pb.lineBundle_pow_eq_pull m)
-  have hP : IsSectionLift (y'.lineBundle.pow m) (y.lineBundle.pow m) h_pb.schemeMap.left P :=
-    isSectionLift_pullSections ..
-  -- `Θ' ∘ P` and `P ∘ Θ` lift the same morphism, so they differ by a constant.
-  have h_prop {s : 𝟙_ (Over (Spec ⟨R⟩)) ⟶ y.groupScheme}
-      {Θ' : Module.End ℂ ((y'.lineBundle.pow m).H0 ℂ)}
-      {Θ : Module.End R ((y.lineBundle.pow m).H0 R)}
-      (hΘ' : IsTranslationLift (y'.lineBundle.pow m) (h_pb.isGroupBaseChange.pullSection s) Θ')
-      (hΘ : IsTranslationLift (y.lineBundle.pow m) s Θ) : ∃ a : ℂ, ∀ σ, Θ' (P σ) = a • P (Θ σ) := by
-    have h_comp := hΘ'.comp hP
-    rw [h_pb.isGroupBaseChange.translation_comp s] at h_comp
-    exact h_comp.exists_eq_smul
-      (hasConstFunctions_of_isPullback (Over.w (AddMonObj.zero (X := y'.groupScheme))) .of_id_fst)
-      (hP.comp hΘ)
-  obtain ⟨a, ha⟩ := h_prop hΦ hΦ₀
-  obtain ⟨b, hb⟩ := h_prop hΨ hΨ₀
   have h_lin₀ : (y.lineBundle.pow m).IsLinearSystem := .pi fun _ ↦ y.isProjEmbedding.isLinearSystem
-  have h_coord : P (coordSection h_lin₀ i) = coordSection h_lin i := pullSections_coordSection ..
-  -- Both sides are `a * b * φ c` times `P (Ψ₀ (Φ₀ (coordSection h_lin₀ i)))`.
-  calc Φ (Ψ (coordSection h_lin i))
-    _ = Φ (b • P (Ψ₀ (coordSection h_lin₀ i))) := by rw [← h_coord, hb]
-    _ = (b * a) • P (Φ₀ (Ψ₀ (coordSection h_lin₀ i))) := by rw [Φ.map_smul, ha, smul_smul]
-    _ = (b * a * φ c) • P (Ψ₀ (Φ₀ (coordSection h_lin₀ i))) := by
-      rw [h_comm Φ₀ Ψ₀ hΦ₀ hΨ₀, P.map_smulₛₗ, smul_smul]
-    _ = φ c • Ψ (Φ (coordSection h_lin i)) := by
-      rw [← h_coord, ha, Ψ.map_smul, hb, smul_smul, smul_smul]
-      congr 1
-      ring
+  exact h_pb.translationLift_comm_coordSection h_const hΦ₀ hΨ₀ hΦ hΨ
+    (h_comm Φ₀ Ψ₀ hΦ₀ hΨ₀ h_lin₀ i)
 
 end ThetaObject
 
@@ -642,7 +661,7 @@ lemma eq_zero_of_pairing_eq_zero (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact
         (SemiCartesianMonoidalCategory.toUnit x'.groupScheme ≫ z) =
         (homMk x'.groupScheme.hom rfl : (Over.map t).obj x'.groupScheme ⟶ .mk t) ≫
           hp.isGroupBaseChange.pointEquiv z :=
-      OverMorphism.ext (assoc _ _ _)
+      hp.isGroupBaseChange.pointEquiv_precomp _ _
     have h_eq2 : hp.isGroupBaseChange.pointEquiv (𝟙 x'.groupScheme) = hp.schemeMap :=
       OverMorphism.ext (id_comp _)
     rw [hp.lineBundle_eq_pull]
@@ -665,7 +684,7 @@ lemma eq_zero_of_pairing_eq_zero (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact
     apply hp.isGroupBaseChange.pointEquiv.injective
     have h_z0 : hp.isGroupBaseChange.pointEquiv z₀ =
         (homMk a : Over.mk (a ≫ t) ⟶ Over.mk t) ≫ hp.isGroupBaseChange.pointEquiv z :=
-      OverMorphism.ext (assoc _ _ _)
+      hp.isGroupBaseChange.pointEquiv_precomp _ _
     rw [map_nsmul, LinearEquiv.map_zero, h_z0]
     exact h_pow_zero
   have h_fibre : z₀ = 0 :=
