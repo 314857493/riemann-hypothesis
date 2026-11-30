@@ -88,6 +88,8 @@ lemma integralEnd_mul_apply (s s' : D.integralEnd Q.place) (y : D.formsOfLevel Q
     (s * s').val y = s.val (s'.val y) := rfl
 
 omit [Nonempty n] [Fintype J] [DecidableEq J] [V.IsStd] [WeilData E] in
+/-- For any nonzero natural number `k ≠ 0`, scalar multiplication by `k` is regular on
+the integral endomorphism algebra `D.integralEnd Q.place`. -/
 lemma isSMulRegular_integralEnd {k : ℕ} (hk : k ≠ 0) :
     IsSMulRegular (D.integralEnd Q.place) k := by
   intro s s' h
