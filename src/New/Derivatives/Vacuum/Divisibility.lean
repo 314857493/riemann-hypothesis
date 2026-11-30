@@ -62,7 +62,7 @@ combinations, with coefficients in the ring `embValRing` of complex numbers that
 `δ * x` is integral above `p`. Let `f` be such data and let `F` be the Taylor series at `0` of the
 theta function of `f` at `conj δ * d * jetScale * z`. For a polynomial `Q` with coefficients in
 `embValRing`, in variables indexed by (infinite place of `E`, coordinate), the derivative `Q(∂) F`
-at `0` (`jet`) has norm at most one in `ℂ_[p]`. -/
+at `0` (`jetPairing`) has norm at most one in `ℂ_[p]`. -/
 lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
     {ε : n → ℤˣ} {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p]
     {δ : 𝓞 P.K} (hδ : δ ≠ 0) {f : 𝒮 V} (hf : f ∈ standardData V δ)
@@ -113,7 +113,7 @@ of the translates of the integral vacuum by the points that `δ` makes integral 
 `jetScale = periodFactor * √(2π / √d) / Ω₀`, where `P.K = ℚ(√-d)`, `Ω₀ 𝓞_K` is the lattice of its CM
 curve and `periodFactor` is a normalising constant attached to `E`. Let `Q` be a homogeneous
 polynomial of degree `l` with `p`-integral coefficients (in `embValRing`). Then the derivative
-`Q(∂)` at `0` (`jet`) of the Taylor series (`jetSeries`) of the theta function of `f` at
+`Q(∂)` at `0` (`jetPairing`) of the Taylor series (`jetSeries`) of the theta function of `f` at
 `c * jetScale * z` has valuation in `ℂ_[p]` at least `l` times that of `c / (conj δ * d)`. -/
 theorem norm_jet_jetSeries_le_pow {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
     {ε : n → ℤˣ} {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p]

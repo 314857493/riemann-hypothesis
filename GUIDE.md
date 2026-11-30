@@ -77,7 +77,7 @@ The parameters are a multiple q₀ of 18480 and a prime d ≡ q₀/2 − 1 mod q
 | cut | `Floors.PlaceData.IsCut` | truncated Bessel function |
 | lift | `Space.lift`, `Kernel.lift`, `D.lowerChain`, `D.goodLift` | theta lift: adelic, by class sums, the chain Y₀ → Y_m, and W_j → V_j. The folder `New/Congruences/Lifting` is p-adic Hodge theory, and the predicate `Lift` is Shintani lifting |
 | string | `Grading`, `Selmer.HasLiftTrace` | the m − 1 − j vectors added to X_j to give Y_j, j < m: hyperbolic pairs, and a middle vector if their number is odd. Also the sum of consecutive powers of the inverse cyclotomic character in the representation of a lift |
-| jet | `jet`, `schurJet` | P(∂)F(0) for a theta series F. For a monomial P = X^α, this is α! times the coefficient of X^α in F, where α! is the product of the factorials of the exponents. |
+| jet | `MvPolynomial.jetPairing`, `schurJet` | P(∂)F(0) for a theta series F. For a monomial P = X^α, this is α! times the coefficient of X^α in F, where α! is the product of the factorials of the exponents. |
 | seesaw | `D.seesaw_identity` | on ramified source forms, `D.lowerChain` ∘ (Poincaré series) is c times `D.compositeLift` for a chain datum of the twist, with one c ≠ 0 for all twists; the right side is a finite combination of chains X₀ → X_m restricted to Y_m, and the theorem does not say that it is nonzero; an iterated seesaw identity |
 | filling | `Filling`, `D.isSpread_goodPoincare` | translates of Poincaré series (`D.poincare`) spread over the target forms; a Petersson-type second moment |
 | floor | `Shape.Form.floorGroup` | step of the tower of subgroups fixing the first hyperbolic pairs |
