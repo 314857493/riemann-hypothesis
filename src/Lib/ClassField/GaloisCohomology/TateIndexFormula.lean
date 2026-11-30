@@ -403,7 +403,7 @@ private lemma New.norm_range_le_comap {K L : Type} [Field K] [Field L] [Algebra 
 /-- For a Galois-stable subgroup `U ≤ Lˣ` and a generator `g` of `Gal(L/K)`, an element of `U` is
 fixed by `g` (hence by the whole Galois group) if and only if it comes from `U ∩ Kˣ`. -/
 private lemma New.exact_subgroupComap_sub_one {K L : Type} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L] (U : Subgroup Lˣ)
+    [IsGalois K L] (U : Subgroup Lˣ)
     (hU : ∀ g' : Gal(L/K), ∀ y ∈ U, g' • y ∈ U) {g : Gal(L/K)}
     (hg : ∀ g' : Gal(L/K), g' ∈ Subgroup.zpowers g) :
     Function.Exact
