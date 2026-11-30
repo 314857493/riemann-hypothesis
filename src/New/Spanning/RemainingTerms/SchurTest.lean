@@ -4,7 +4,7 @@ import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.RemainingTerms.OneRealPlace
 import New.Spanning.Unfolding.AmplitudeSums
-import New.Spanning.Unfolding.CutoffIntegral
+public import New.Spanning.Unfolding.CutoffIntegral
 import New.Spanning.Unfolding.Packing
 
 /-!
@@ -69,26 +69,6 @@ def schurIntegral (S : Filling E 𝔰) (c c' : S.Classes) (γ : S.G E) (i : ℕ)
     S.boxCutoff c y * S.besselCutNormSq y * S.schurWeight c' γ i y
 
 variable {S : Filling E 𝔰}
-
-omit [HasPrimitiveRoot5040 E] in
-/-- Let `S` be data of the filling theorem over the CM field `E`, let `γ` be a rational element of
-the unitary group and `y` a point at the infinite places. If the cut Bessel kernel of `γ`, the
-tensor of the cut Bessel functions at `y` and at `γ⁻¹ y`, is nonzero, then at every infinite place
-`v` both components lie in the cut. By definition `InCut g b` says exactly that
-`besselLength g ≤ b ^ (6 * 𝔰.n + 2)`. -/
-lemma inCut_of_besselKernel_ne_zero {γ : S.G E} {y : NumberField.InfinitePlace E → 𝔰.G₁}
-    (h_kernel : S.besselKernel .cut γ y ≠ 0) (v : NumberField.InfinitePlace E) :
-    InCut (y v) S.b ∧ InCut (((S.ratToInf γ)⁻¹ * y) v) S.b := by
-  -- All local factors at `y` and at `γ⁻¹ y` are nonzero, and each vanishes outside the cut.
-  rw [← eNorm_ne_zero, enorm_besselKernel, mul_ne_zero_iff, Finset.prod_ne_zero_iff,
-    Finset.prod_ne_zero_iff] at h_kernel
-  obtain ⟨h_at_y, h_at_γy⟩ := h_kernel
-  have h_factors : (S.besselSystem v).besselFn .cut (y v) ≠ 0 ∧
-      (S.besselSystem v).besselFn .cut (((S.ratToInf γ)⁻¹ * y) v) ≠ 0 :=
-    ⟨eNorm_ne_zero.1 (h_at_y v (Finset.mem_univ v)),
-      eNorm_ne_zero.1 (h_at_γy v (Finset.mem_univ v))⟩
-  exact h_factors.imp ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
-    ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
 
 omit [HasPrimitiveRoot5040 E] in
 /-- Where the cut amplitude integrand is nonzero, both points lie in the boxed set. -/

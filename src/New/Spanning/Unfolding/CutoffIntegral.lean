@@ -91,6 +91,25 @@ lemma enorm_besselKernel (y : InfinitePlace E → 𝔰.G₁) :
   simp [EuclideanSpace.nnNorm_eq, besselKernel, besselFn, mul_pow, ← Finset.prod_pow, sum_prod_type,
     prod_sum, sum_mul_sum]
 
+/-- Let `S` be data of the filling theorem over the CM field `E`, let `γ` be a rational element of
+the unitary group and `y` a point at the infinite places. If the cut Bessel kernel of `γ`, the
+tensor of the cut Bessel functions at `y` and at `γ⁻¹ y`, is nonzero, then at every infinite place
+`v` both components lie in the cut. By definition `InCut g b` says exactly that
+`besselLength g ≤ b ^ (6 * 𝔰.n + 2)`. -/
+lemma inCut_of_besselKernel_ne_zero {γ : S.G E} {y : NumberField.InfinitePlace E → 𝔰.G₁}
+    (h_kernel : S.besselKernel .cut γ y ≠ 0) (v : NumberField.InfinitePlace E) :
+    InCut (y v) S.b ∧ InCut (((S.ratToInf γ)⁻¹ * y) v) S.b := by
+  -- All local factors at `y` and at `γ⁻¹ y` are nonzero, and each vanishes outside the cut.
+  rw [← eNorm_ne_zero, enorm_besselKernel, mul_ne_zero_iff, Finset.prod_ne_zero_iff,
+    Finset.prod_ne_zero_iff] at h_kernel
+  obtain ⟨h_at_y, h_at_γy⟩ := h_kernel
+  have h_factors : (S.besselSystem v).besselFn .cut (y v) ≠ 0 ∧
+      (S.besselSystem v).besselFn .cut (((S.ratToInf γ)⁻¹ * y) v) ≠ 0 :=
+    ⟨eNorm_ne_zero.1 (h_at_y v (Finset.mem_univ v)),
+      eNorm_ne_zero.1 (h_at_γy v (Finset.mem_univ v))⟩
+  exact h_factors.imp ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
+    ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
+
 /-- The norm of the amplitude `∫ β_c(y) β_c'(γ⁻¹ y) W(y) ⊗ W(γ⁻¹ y)^* dy` is at most the integral of
 the norm of its integrand. -/
 lemma enorm_amplitude_le (c c' : S.Classes) :

@@ -12,6 +12,7 @@ public import New.Spanning.MainTerm.KloostermanSum
 import Lib.DiscreteSeries.Bessel.SchurBound
 import Lib.DiscreteSeries.Bruhat.BigCell
 import New.Spanning.Unfolding.AmplitudeSums
+import New.Spanning.Unfolding.CutoffIntegral
 import New.Spanning.Unfolding.Link
 import New.Spanning.Unfolding.Packing
 
@@ -190,18 +191,12 @@ lemma leadingMinor_mem_boundedNonzeroIntegers [WeilData E]
   obtain ⟨y, hy⟩ : ∃ y : InfinitePlace E → 𝔰.G₁, S.besselKernel .cut γ y ≠ 0 := by
     by_contra! h_zero
     exact h_amp (by simp [amplitude, h_zero])
-  have h_cut {z : InfinitePlace E → 𝔰.G₁} {i : S.BesselCoord} (hz : S.besselFn .cut z i ≠ 0)
-      (w : InfinitePlace E) : InCut (z w) S.b :=
-    (S.besselSystem w).isCutPair.inCut_of_ne_zero _ fun h_zero ↦
-      hz (Finset.prod_eq_zero (Finset.mem_univ w) (by simp [h_zero]))
-  obtain ⟨i, hi⟩ : ∃ i : S.BesselCoord × S.BesselCoord, S.besselKernel .cut γ y i ≠ 0 := by
-    by_contra! h_zero
-    exact hy (PiLp.ext h_zero)
+  have h_cut := inCut_of_besselKernel_ne_zero hy
   obtain ⟨u, hu, hu_box⟩ : ∃ u ∈ S.classUnipotent c, S.ratToInf u * y ∈ S.boxedPoints :=
-    exists_classUnipotent_mul_mem_boxedPoints c (h_cut (left_ne_zero_of_mul hi))
+    exists_classUnipotent_mul_mem_boxedPoints c fun v ↦ (h_cut v).1
   obtain ⟨u', hu', hu'_box⟩ :
       ∃ u' ∈ S.classUnipotent c', S.ratToInf u' * ((S.ratToInf γ)⁻¹ * y) ∈ S.boxedPoints :=
-    exists_classUnipotent_mul_mem_boxedPoints c' (h_cut (star_ne_zero.1 (right_ne_zero_of_mul hi)))
+    exists_classUnipotent_mul_mem_boxedPoints c' fun v ↦ (h_cut v).2
   have h_near : S.IsNear (u * γ * u'⁻¹) :=
     ⟨S.ratToInf u * y, hu_box, by simpa [mul_assoc] using hu'_box⟩
   rw [← leadingMinor_frameGram_besselU_mul (inv_mem hu.1) (inv_mem hu'.1), inv_inv]
