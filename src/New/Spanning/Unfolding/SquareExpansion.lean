@@ -454,12 +454,12 @@ lemma amplitudeSum_besselS_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {γ :
     S.amplitudeSum .full (S.ratMiddle E).besselS c s d (i, j) =
       if c' = d then S.unipotentCovolume * M i j else 0 := by
   -- Translation by `γ` moves the block `(c', 1, d)` to `(c, s, d)` and acts by `M ⊗ 1`.
-  have h_move := amplitudeSum_mul_mul_inv isStable_besselS hγ hγ_over (one_mem _)
-    (S.classUnipotent d).one_mem.2 (by simp [hγ, mul_mem_cancel_left]) _
-    (besselKernel_mul_mul_inv (τ := 1) hM (N := 1) (by simp)) 1
-  simp only [mul_one, inv_one] at h_move
-  rw [h_move]
-  split_ifs with h <;> simp [h, amplitudeSum_besselS_one_eq_ite, apply_ite,
+  have h_move : S.amplitudeSum .full (S.ratMiddle E).besselS c s d = toEuclideanCLM (𝕜 := ℂ)
+      (kronecker M 1) (S.amplitudeSum .full (S.ratMiddle E).besselS c' 1 d) := by
+    simpa using amplitudeSum_mul_mul_inv isStable_besselS hγ hγ_over (one_mem _)
+      (S.classUnipotent d).one_mem.2 (by simp [hγ, mul_mem_cancel_left]) _
+      (besselKernel_mul_mul_inv (τ := 1) hM (N := 1) (by simp)) 1
+  split_ifs with h <;> simp [h_move, h, amplitudeSum_besselS_one_eq_ite, apply_ite,
     mulVec, dotProduct, Matrix.one_apply, sum_prod_type, mul_comm]
 
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
@@ -503,11 +503,11 @@ lemma amplitudeSum_mul_inv_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {T : 
     S.amplitudeSum .full T c (s * t⁻¹) d (i, j) =
       ∑ k : S.BesselCoord, star (N j k) * S.amplitudeSum .full T c s d' (i, k) := by
   -- Translation by `δ⁻¹` on the right acts on the kernel by `1 ⊗ conj N`.
-  have h_move := amplitudeSum_mul_mul_inv hT (one_mem _) (S.classUnipotent c).one_mem.2 hδ hδ_over
-    (by simpa using hT_mul_inv) _ (besselKernel_mul_mul_inv (σ := 1) (M := 1) (by simp) hN) s
-  simp only [one_mul] at h_move
-  rw [h_move]
-  simp [mulVec, dotProduct, Matrix.one_apply, sum_prod_type]
+  have h_move : S.amplitudeSum .full T c (s * t⁻¹) d =
+      toEuclideanCLM (𝕜 := ℂ) (kronecker 1 (N.map star)) (S.amplitudeSum .full T c s d') := by
+    simpa using amplitudeSum_mul_mul_inv hT (one_mem _) (S.classUnipotent c).one_mem.2 hδ hδ_over
+      (by simpa using hT_mul_inv) _ (besselKernel_mul_mul_inv (σ := 1) (M := 1) (by simp) hN) s
+  simp [h_move, mulVec, dotProduct, Matrix.one_apply, sum_prod_type]
 
 /-! ### The expansion of the squares and the second moment near `R̄₀` -/
 
