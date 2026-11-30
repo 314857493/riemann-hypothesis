@@ -125,8 +125,7 @@ lemma ratEmbed_injective : Injective V.ratEmbed :=
 
 /-- For a space (J, x) and g in G, the adelic matrix x g x⁻¹ of g in rational coordinates. This is
 the matrix of an element of U(J)(𝔸), and it is multiplicative in g. -/
-noncomputable def ratCoordMatrix {n : Type*} {E : Type*} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] {s : n → ℤˣ} (V : Space E n s) : G E s →* Matrix n n (𝔸 E) where
+noncomputable def ratCoordMatrix : G E s →* Matrix n n (𝔸 E) where
   toFun g := V.toRatCoords g
   map_one' := by simp
   map_mul' := by simp
