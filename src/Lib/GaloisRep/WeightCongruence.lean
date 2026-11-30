@@ -347,10 +347,8 @@ lemma New.mem_uniformClosure_weylRep_coeff {l N : ℕ} {Φ : Type} [Fact l.Prime
     exists_linearIndependent_of_le_rank (natCast_le_rank_of_isAlgClosed L N)
   let y (x : (Σ _ : Φ, Fin N) × ℕ) : k := if x.2 ≤ x.1.2 then v x.1.2 else 0
   let κ (d : Φ → ℕ) (τ : Φ) (h : ℕ) : ℕ := (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0
-  refine mem_uniformClosure.2 fun ε hε ↦ ?_
-  obtain ⟨g, hg, h_near⟩ :=
-    mem_uniformClosure.1 (mem_uniformClosure_nablaEval z L hL hφ h_factors hv) ε hε
-  refine ⟨g, Submodule.span_mono ?_ hg, h_near⟩
+  refine Submodule.topologicalClosure_mono (M := UniformFun X k) (Submodule.span_mono ?_)
+    (mem_uniformClosure_nablaEval z L hL hφ h_factors hv)
   -- Each generator is a matrix coefficient: expand `F` in the family `b` of the basis products of
   -- minors times the power of the determinant that the columns of height `N` contribute.
   rintro _ ⟨d, F, hF, rfl⟩
