@@ -256,6 +256,7 @@ factor by which multiplication by `a` scales Haar measure on `R`; for a non-unit
 noncomputable def genIndex : MulChar R ℝ :=
   MulChar.ofUnitHom (NNReal.toRealHom.toMonoidHom.comp (distribHaarChar R)).toHomUnits⁻¹
 
+/-- The generalised index `genIndex a` of a unit `a` is the inverse Haar scaling factor. -/
 lemma genIndex_eq_inv_distribHaarChar (a : Rˣ) :
     genIndex (a : R) = (distribHaarChar R a : ℝ)⁻¹ := by simp [genIndex]
 
@@ -393,6 +394,7 @@ lemma IsIntMatrix.det_mem {M : Matrix n n A} (hM : IsIntMatrix R M) : M.det ∈ 
   have h_det : N.det = M.det := R.subtype.map_det N
   simp [← h_det]
 
+/-- The adjugate matrix of an integral matrix is integral. -/
 lemma IsIntMatrix.adjugate {M : Matrix n n A} (hM : IsIntMatrix R M) :
     IsIntMatrix R M.adjugate := by
   let N : Matrix n n R := fun i j ↦ ⟨M i j, hM i j⟩
