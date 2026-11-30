@@ -157,8 +157,31 @@ abbrev Floors.hyperbolicGram {μ : Type*} (σ : Type*) [DecidableEq σ] (T : Mat
     Matrix (σ ⊕ μ ⊕ σ) (σ ⊕ μ ⊕ σ) R :=
   fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (T.fromBlocks 0 0 0)
 
+/-- Conjugate transpose interchanges the identity blocks pairing the two copies of `σ`
+and takes the conjugate transpose of the middle block. -/
+lemma Floors.conjTranspose_hyperbolicGram [StarRing R] {μ σ : Type*} [DecidableEq σ]
+    (T : Matrix μ μ R) : (Floors.hyperbolicGram σ T)ᴴ = Floors.hyperbolicGram σ Tᴴ := by
+  simp [Floors.hyperbolicGram, fromBlocks_conjTranspose,
+    conjTranspose_fromCols_eq_fromRows_conjTranspose,
+    conjTranspose_fromRows_eq_fromCols_conjTranspose]
+
+/-- The two hyperbolic blocks swap the outer coordinates twice. Their product is block diagonal
+with middle block `T * U` and identity on each outer block. -/
+lemma Floors.hyperbolicGram_mul {μ σ : Type*} [Fintype μ] [Fintype σ] [DecidableEq σ]
+    (T U : Matrix μ μ R) :
+    Floors.hyperbolicGram σ T * Floors.hyperbolicGram σ U =
+      fromBlocks 1 0 0 (fromBlocks (T * U) 0 0 (1 : Matrix σ σ R)) := by
+  ext (i | i | i) (j | j | j) <;>
+    simp [Floors.hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
 /-- The indices of the frame (e₁, …, e_ϱ, z) among the basis indices. -/
 def Shape.besselFrame : Fin (𝔰.ϱ + 1) → 𝔰.BesselIndex := snoc Sum.inl 𝔰.z
+
+/-- The frame lists the first member of each hyperbolic pair and then z.
+It contains no dual member. -/
+@[simp] lemma Shape.eStar_ne_besselFrame (a : Fin 𝔰.ϱ) (b : Fin 𝔰.n) :
+    eStar a ≠ 𝔰.besselFrame b := by
+  induction b using Fin.lastCases <;> simp [Shape.besselFrame]
 
 /-- For N in R, the diagonal matrix on κ plus one point with entries 1 on κ and −N at the extra
 point. -/
@@ -232,6 +255,22 @@ lemma mem_agreeWithOneOn {r : n → n → Prop} {h_split : ∀ i k j : n, r i j 
 
 attribute [simp] mem_agreeWithOneOn
 
+/-- Multiplying on the left by an upper unitriangular `u` keeps the difference of the entries
+`(i, l)` of two matrices whose columns `l` agree below row `i`. -/
+lemma mul_apply_sub_mul_apply_of_unitriangular {N : ℕ} {u : GL (Fin N) R}
+    (hu : u ∈ unitriangular id R) {A B : Matrix (Fin N) (Fin N) R}
+    {i l : Fin N} (h_below : ∀ a : Fin N, i < a → A a l = B a l) :
+    (u.val * A) i l - (u.val * B) i l = A i l - B i l := by
+  have h_entry (a : Fin N) (ha : a ≤ i) :
+      u.val i a = (1 : Matrix (Fin N) (Fin N) R) i a :=
+    mem_agreeWithOneOn.mp hu i a ha
+  rw [Matrix.mul_apply, Matrix.mul_apply, ← sum_sub_distrib, sum_eq_single i _ (by simp)]
+  · simp [h_entry i le_rfl]
+  · intro a _ ha
+    obtain ha | ha := ha.lt_or_gt
+    · simp [h_entry a ha.le, ha.ne']
+    · simp [h_below a ha]
+
 /-- If `d` is block upper triangular and `u` is block upper unitriangular, both for the level
 function `lev`, then `d⁻¹ * u * d` is block upper unitriangular for `lev`. -/
 lemma conj_mem_unitriangular {lev : n → α} {u d : GL n R} (hd : d.val.BlockTriangular lev)
@@ -249,6 +288,26 @@ lemma det_eq_one_of_unitriangular {lev : n → α} {Z : Matrix n n R}
     (hZ : ∀ a b : n, lev b ≤ lev a → Z a b = (1 : Matrix n n R) a b) :
     Z.det = 1 :=
   (blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun a b h ↦ hZ a b (not_lt.1 h)).det_eq_one
+
+/-- The free entries of a block unitriangular matrix: the pairs `(i, j)` with `lev i < lev j`. -/
+abbrev FreeEntry (lev : n → α) : Type _ := {p : n × n // lev p.1 < lev p.2}
+
+/-- A matrix that is block unitriangular for the level function `lev` (equal to `1` at the entries
+`(i, j)` with `lev j ≤ lev i`) is the same as a choice of its free entries. -/
+def unitriangularEquiv (R : Type*) [CommRing R] : unitriangular lev R ≃ (FreeEntry lev → R) where
+  toFun u p := (u : GL n R) p.val.1 p.val.2
+  invFun a :=
+    let Z : Matrix n n R :=
+      of fun i j ↦ if h : lev i < lev j then a ⟨(i, j), h⟩ else (1 : Matrix n n R) i j
+    have hZ : ∀ i j : n, lev j ≤ lev i → Z i j = (1 : Matrix n n R) i j :=
+      fun _ _ hij ↦ dite_eq_right hij.not_gt
+    have h_det : IsUnit Z.det := by simp [det_eq_one_of_unitriangular hZ]
+    ⟨GeneralLinearGroup.mk'' Z h_det, hZ⟩
+  left_inv u := by
+    ext i j
+    change (if lev i < lev j then (u : GL n R) i j else (1 : Matrix n n R) i j) = (u : GL n R) i j
+    exact ite_eq_left_iff.2 fun hij ↦ (u.property i j (not_lt.1 hij)).symm
+  right_inv a := funext fun p ↦ dite_eq_left p.property
 
 /-! ### Minors, diagonal scalings, frame matrices and the unitary group -/
 

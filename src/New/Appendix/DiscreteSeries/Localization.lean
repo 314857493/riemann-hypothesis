@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import TauCeti.Analysis.Matrix.Spectrum
+import New.Appendix.DiscreteSeries.Positions
 public import New.Appendix.DiscreteSeries.SteepParameters
 import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
@@ -150,8 +151,7 @@ lemma norm_signMatrix_mul (A : Matrix n n ℂ) : ‖signMatrix ε * A‖ = ‖A�
 /-- Conjugating `Aᴴ` by `signMatrix ε` preserves the Frobenius norm of `A`. -/
 lemma norm_signMatrix_mul_conjTranspose_mul_signMatrix (A : Matrix n n ℂ) :
     ‖signMatrix ε * Aᴴ * signMatrix ε‖ = ‖A‖ := by
-  rw [mul_assoc, norm_signMatrix_mul, ← conjTranspose_signMatrix (ε := ε), ← conjTranspose_mul,
-    frobenius_norm_conjTranspose, norm_signMatrix_mul]
+  rw [norm_signMatrix_conj, frobenius_norm_conjTranspose]
 
 /-- For `g` in `U(ε)`, the noncompact parts of `g⁻¹` and of `g` have the same Frobenius norm. -/
 lemma norm_noncompactPart_inv (g : USign ε) :
@@ -608,11 +608,9 @@ lemma IsLaplaceDatum.norm_subOnePair_mul_intDiagonal_sq_le (hj : IsLaplaceDatum 
   -- Apply the bound for the rows to `g⁻¹ = ε gᴴ ε`.
   have h_inv : intDiagonal (offBlockIndicator e) * (subOnePair j s⁻¹).1 =
       signMatrix ε * ((subOnePair j s).1 * intDiagonal (offBlockIndicator e))ᴴ * signMatrix ε := by
-    simp only [map_inv, Prod.fst_inv, U.coe_inv (signMatrix_mul_self ε) (j s).1]
-    ext a b
-    rcases eq_or_ne a b with rfl | hab
-    · rcases units_eq_one_or (ε a) with ha | ha <;> simp [signMatrix, ha]
-    · simp [signMatrix, hab, mul_comm, mul_left_comm]
+    change _ = formAdjoint ε ε _
+    rw [formAdjoint_mul (η := ε), formAdjoint_intDiagonal, formAdjoint_sub_one]
+    simp only [map_inv, Prod.fst_inv]
   calc ‖(subOnePair j s).1 * intDiagonal (offBlockIndicator e)‖ ^ 2
       = ‖intDiagonal (offBlockIndicator e) * (subOnePair j s⁻¹).1‖ ^ 2 := by
         rw [h_inv, norm_signMatrix_mul_conjTranspose_mul_signMatrix]

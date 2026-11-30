@@ -42,11 +42,6 @@ section SubmoduleZeta
 
 variable {R N N' : Type*} [CommRing R] [AddCommGroup N] [Module R N] [AddCommGroup N'] [Module R N']
 
-/-- The index of the preimage of `M` under `f` is the index of `M ⊓ range f` in the range of `f`. -/
-lemma cardQuot_comap (f : N →ₗ[R] N') (M : Submodule R N') :
-    (M.comap f).cardQuot = M.toAddSubgroup.relIndex (LinearMap.range f).toAddSubgroup :=
-  M.toAddSubgroup.index_comap f.toAddMonoidHom
-
 /-- The sum of `[range f : M] ^ (-s)` over the submodules `M` of finite index in the range of a
 linear map `f` is at most the same sum over the submodules of finite index in its domain. -/
 lemma tsum_relIndex_range_le_submoduleZeta (f : N →ₗ[R] N') (s : ℕ) :
@@ -54,18 +49,17 @@ lemma tsum_relIndex_range_le_submoduleZeta (f : N →ₗ[R] N') (s : ℕ) :
         M.toAddSubgroup.relIndex (LinearMap.range f).toAddSubgroup ≠ 0},
       (M.val.toAddSubgroup.relIndex (LinearMap.range f).toAddSubgroup : ℝ≥0∞)⁻¹ ^ s ≤
       submoduleZeta R N s := by
-  let pull (M : {M : Submodule R N' // M ≤ LinearMap.range f ∧
-      M.toAddSubgroup.relIndex (LinearMap.range f).toAddSubgroup ≠ 0}) :
-      {M : Submodule R N // M.cardQuot ≠ 0} :=
-    ⟨M.val.comap f, (cardQuot_comap f M.val).trans_ne M.property.2⟩
-  have h_inj : Function.Injective pull := by
-    rintro ⟨M₁, h₁_le, _⟩ ⟨M₂, h₂_le, _⟩ h_eq
-    have h_comap : M₁.comap f = M₂.comap f := congrArg Subtype.val h_eq
-    simpa [Submodule.map_comap_eq_self, h₁_le, h₂_le] using congrArg (Submodule.map f) h_comap
-  calc _ = ∑' M, ((pull M).val.cardQuot : ℝ≥0∞)⁻¹ ^ s :=
-        tsum_congr fun M ↦ by simp only [pull, cardQuot_comap]
-    _ ≤ submoduleZeta R N s := submoduleZeta_def R N s ▸
-      tsum_comp_le_tsum_of_injective h_inj fun M ↦ (M.val.cardQuot : ℝ≥0∞)⁻¹ ^ s
+  let Q := LinearMap.range f
+  -- Finite-index submodules contained in the range are exactly the finite-index submodules of Q.
+  let e : {M : Submodule R N' // M ≤ Q ∧ M.toAddSubgroup.relIndex Q.toAddSubgroup ≠ 0} ≃
+      {L : Submodule R Q // L.cardQuot ≠ 0} :=
+    (Equiv.subtypeSubtypeEquivSubtypeInter (· ≤ Q) _).symm.trans
+      (Q.mapIic.symm.toEquiv.subtypeEquiv fun _ ↦ Iff.rfl)
+  calc
+    _ = submoduleZeta R Q s := by
+      rw [submoduleZeta_def]
+      exact e.tsum_eq fun L ↦ (L.val.cardQuot : ℝ≥0∞)⁻¹ ^ s
+    _ ≤ submoduleZeta R N s := submoduleZeta_le_of_surjective f.surjective_rangeRestrict s
 
 end SubmoduleZeta
 
@@ -90,14 +84,9 @@ omit [Fintype m] in
 an `m × n` matrix `B` over `A` is the range of an `R`-linear map from `R ^ n` to `A ^ m`. -/
 lemma exists_range_eq_colLattice (B : Matrix m n A) :
     ∃ f : (n → R) →ₗ[R] (m → A), LinearMap.range f = colLattice R B := by
-  let coeVec : (n → R) →ₗ[R] (n → A) := (Algebra.linearMap R A).compLeft n
-  have h_range : LinearMap.range coeVec = intVectors R n := by
-    ext v
-    refine ⟨?_, fun hv ↦ ⟨fun i ↦ ⟨v i, hv i⟩, rfl⟩⟩
-    rintro ⟨w, rfl⟩ i
-    exact (w i).property
-  refine ⟨B.mulVecLin.restrictScalars R ∘ₗ coeVec, ?_⟩
-  rw [LinearMap.range_comp, h_range, colLattice]
+  classical
+  rw [colLattice_eq_span]
+  exact ⟨Fintype.linearCombination R B.col, Fintype.range_linearCombination R B.col⟩
 
 end Columns
 
@@ -140,20 +129,15 @@ lemma genIndex_det_gram_eq_of_colLattice_eq {B C : Matrix κ (Fin r) (𝔸f E)} 
     (h_eq : colLattice (Ô E) B = colLattice (Ô E) C) :
     genIndex (Bᴴ * B).det = genIndex (Cᴴ * C).det := by
   -- The bases differ by an integral matrix with integral inverse.
-  obtain ⟨l, hl⟩ : ∃ l : Matrix (Fin r) κ (𝔸f E), l * B = 1 := hB
   obtain ⟨U, hU_int, rfl⟩ : ∃ U : Matrix (Fin r) (Fin r) (𝔸f E),
       IsIntMatrix (Ô E) U ∧ B * U = C :=
     exists_isIntMatrix_mul_eq h_eq.ge
   obtain ⟨V, hV_int, hV⟩ : ∃ V : Matrix (Fin r) (Fin r) (𝔸f E),
       IsIntMatrix (Ô E) V ∧ B * U * V = B :=
     exists_isIntMatrix_mul_eq h_eq.le
-  have hUV : U * V = 1 :=
-    calc U * V = l * B * (U * V) := by rw [hl, Matrix.one_mul]
-      _ = l * (B * U * V) := by rw [Matrix.mul_assoc l, Matrix.mul_assoc B]
-      _ = 1 := by rw [hV, hl]
-  have h_gram : (B * U)ᴴ * (B * U) = Uᴴ * (Bᴴ * B) * U := by
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
-  rw [h_gram]
+  have hUV : U * V = 1 := Matrix.mul_left_cancel_of_mulVec_injective hB.injective_mulVec
+    (by simpa only [← Matrix.mul_assoc, Matrix.mul_one] using hV)
+  rw [gram_mul_standard]
   exact genIndex_det_conj_of_isIntMatrix hU_int hV_int (mul_eq_one_comm.1 hUV) hUV
 
 /-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
@@ -175,14 +159,6 @@ lemma discriminant_colLattice {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) (a :
   rw [genIndex_det_gram_eq_of_colLattice_eq (hasLeftInv_finAdeleMatrix_mul hx a) h_chosen.symm]
 
 open ComplexOrder in
-omit [HasPrimitiveRoot5040 E] in
-/-- Let `E` be a CM field, with `ᴴ` the conjugate transpose for its complex conjugation. If the
-columns of `x` are independent over `E` (`x` has a left inverse), then their Gram determinant
-`det (xᴴ * x)` for the standard hermitian form is not zero. -/
-lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x).det ≠ 0 := by
-  exact NumberField.IsCMField.det_transpose_map_complexConj_mul_ne_zero
-    (Matrix.mulVec_injective_iff.1 hx.injective_mulVec)
-
 /-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
 the integral ones. Let `L` be a lattice of rank `r` in `(𝔸f E) ^ κ`: the `Ô E`-span of the columns
 of `x a`, where `x` has `r` independent columns over `E` and `a` is invertible over `𝔸f E`. Then
@@ -191,14 +167,8 @@ determinant of such a basis, is positive. -/
 lemma IsLatticeOfRank.discriminant_pos {L : Submodule (Ô E) (κ → 𝔸f E)}
     (hL : IsLatticeOfRank r L) : 0 < discriminant r L := by
   obtain ⟨x, a, hx, rfl⟩ := hL
-  have h_gram : (finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val) =
-      a.valᴴ * finAdeleMatrix (xᴴ * x) * a.val := by
-    simp [finAdeleMatrix_conjTranspose, Matrix.mul_assoc]
-  have h_unit : IsUnit (finAdeleMatrix (xᴴ * x)).det := by
-    simpa only [RingHom.map_det, RingHom.mapMatrix_apply] using
-      (det_gram_ne_zero hx).isUnit.map (algebraMap E (𝔸f E))
-  rw [discriminant_colLattice hx, h_gram, genIndex_det_conj]
-  exact Real.sqrt_pos.2 (mul_pos (genIndex_pos h_unit.unit) (pow_pos (genIndex_pos a.det) 2))
+  rw [discriminant_colLattice hx]
+  exact Real.sqrt_pos.2 (genIndex_det_gram_finAdeleMatrix_mul_pos hx a)
 
 /-- For an adelic matrix `B` and an invertible adelic matrix `A`, passing from `B` to `B * A`
 multiplies the square root of the generalised index `genIndex` of the Gram determinant by the
@@ -206,9 +176,7 @@ generalised index of `det A`. -/
 lemma sqrt_genIndex_det_gram_mul (B : Matrix κ (Fin r) (𝔸f E)) (A : GL (Fin r) (𝔸f E)) :
     √(genIndex ((B * A.val)ᴴ * (B * A.val)).det) =
       √(genIndex (Bᴴ * B).det) * genIndex A.val.det := by
-  have h_gram : (B * A.val)ᴴ * (B * A.val) = A.valᴴ * (Bᴴ * B) * A.val := by
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
-  rw [h_gram, genIndex_det_conj, Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq]
+  rw [gram_mul_standard, genIndex_det_conj, Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq]
   exact (genIndex_pos A.det).le
 
 omit [IsCMField E] [HasPrimitiveRoot5040 E] in
@@ -353,11 +321,9 @@ lemma IsLatticeOfRank.discriminant_map_of_unitary {L : Submodule (Ô E) (κ → 
   -- The basis `x a` is moved to `(η x) a`, which has the same Gram matrix.
   obtain ⟨x, a, hx, rfl⟩ := hL
   have h_inv : HasLeftInv (η * x) := HasLeftInv.mul ⟨ηᴴ, hη⟩ hx
-  have hη_adelic : (finAdeleMatrix η)ᴴ * finAdeleMatrix η = 1 := by
-    simp [← finAdeleMatrix_conjTranspose, ← Matrix.map_mul, hη]
   have h_gram : (finAdeleMatrix (η * x) * a.val)ᴴ * (finAdeleMatrix (η * x) * a.val) =
       (finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val) := by
-    simp [Matrix.mul_assoc, ← Matrix.mul_assoc (finAdeleMatrix η)ᴴ, hη_adelic]
+    simp_rw [gram_finAdeleMatrix_mul_self, gram_mul_standard, hη, Matrix.mul_one]
   rw [map_colLattice_finAdeleMatrix_mul, discriminant_colLattice h_inv,
     discriminant_colLattice hx, h_gram]
 
@@ -410,9 +376,7 @@ lemma one_le_sublatticeDiscriminant (h_left_inv : H' * H = 1) (V : Submodule E (
       IsIntMatrix (Ô E) (H * m) → IsIntMatrix (Ô E) (mᴴ * m)) :
     1 ≤ sublatticeDiscriminant h_left_inv V := by
   -- The Gram determinant is integral, and it is a unit because the discriminant is positive.
-  have h_pos : 0 < sublatticeDiscriminant h_left_inv V := by
-    simpa [discriminant_saturatedLattice] using
-      (isLatticeOfRank_saturatedLattice h_left_inv V).discriminant_pos
+  have h_pos := sublatticeDiscriminant_pos h_left_inv V
   set m : Matrix κ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis h_left_inv V).val with hm
   rw [sublatticeDiscriminant, ← hm] at h_pos ⊢
   have h_unit : IsUnit (mᴴ * m).det := genIndex.apply_ne_zero_iff.1 (Real.sqrt_pos.1 h_pos).ne'
@@ -443,7 +407,7 @@ lemma IsLatticeOfRank.exists_eq_colLattice_sublatticeBasis_mul {L : Submodule (�
   obtain ⟨x, a, hx, rfl⟩ := hL
   obtain ⟨W, hW⟩ : ∃ W : Submodule E (κ → E), colSpan x = W := ⟨colSpan x, rfl⟩
   obtain rfl : finrank E W = r := by
-    rw [← hW, LinearMap.finrank_range_of_inj hx.injective_mulVec, Module.finrank_fin_fun]
+    rw [← hW, ← hx.card_eq_finrank_colSpan, Fintype.card_fin]
   obtain ⟨A, hA_int, hA⟩ := exists_integral_sublatticeBasis_factor h_left_inv hW.le
     (det_gram_ne_zero hx) a (colLattice_le_preimageLattice_iff.1 h_le)
   refine ⟨W, A, rfl, hA_int, by rw [← hA], ?_⟩

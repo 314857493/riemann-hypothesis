@@ -8,7 +8,6 @@ import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.UniformSpace.Uniformizable
-import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.HeckeL.EulerProduct
 public import Lib.ClassField.HeckeL.IdelicThetaSum
@@ -155,24 +154,6 @@ private lemma mul_finIdeleAbs_rpow_locIdele_uniformizer_mul {S : Set (FinPlace K
     rw [h_same, h_abs_rpow, h_coeff, map_mul, ofReal_mul, ofReal_cpow (by positivity)]
     push_cast
     ring
-
-open HeightOneSpectrum FractionalIdeal in
-/-- A finite idele is integral at every place exactly when its divisor is an integral ideal. -/
-private lemma mem_Ô_iff_exists_coeIdeal_eq_divisor
-    {d : (𝔸f K)ˣ →* (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ}
-    (hd_count : ∀ (a : (𝔸f K)ˣ) (w : FinPlace K),
-      Valued.v (a.val w) ≤ 1 ↔ 0 ≤ count K w (d a).val) (x : (𝔸f K)ˣ) :
-    x.val ∈ Ô K ↔
-      ∃ I : Ideal (𝓞 K), (I : FractionalIdeal (nonZeroDivisors (𝓞 K)) K) = (d x).val := by
-  constructor
-  · intro hx
-    apply le_one_iff_exists_coeIdeal.mp
-    intro a ha
-    apply (mem_one_iff _).mpr
-    exact mem_integers_of_valuation_le_one K a fun w ↦
-      valuation_le_one_of_mem_of_count_nonneg (d x).val w ((hd_count x w).mp (mem_Ô.mp hx w)) ha
-  · rintro ⟨I, hI⟩
-    exact mem_Ô.mpr fun w ↦ (hd_count x w).mpr (by simp [← hI, count_coeIdeal_nonneg])
 
 open scoped Classical in
 open Real HeightOneSpectrum UniqueFactorizationMonoid FractionalIdeal Set in
@@ -334,35 +315,34 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
       Integrable (fun x : (𝔸f K)ˣ ↦ f x * ψ x * (finIdeleAbs x ^ s : ℝ)) μ ∧
         ∫ x : (𝔸f K)ˣ, f x * ψ x * (finIdeleAbs x ^ s : ℝ) ∂μ =
           eulerProd (heckeCoeff ψ S) s * μ.real ((idelesUnitOff ∅ : Subgroup (𝔸f K)ˣ) ∩ V) := by
-  -- Split the ideles by their divisor `d x`. The integrand vanishes unless `d x` is an integral
-  -- ideal `I`, and on the ideles of divisor `I` it is `χ I * N I ^ (-s)` times a translate of the
-  -- indicator of `W = Ô^× ∩ V`. Summing the integrals over `I` gives the Euler product times the
+  -- Split the ideles by their divisor `ideleDivisor x`. The integrand vanishes unless this is an
+  -- integral ideal `I`, and on the ideles of divisor `I` it is `χ I * N I ^ (-s)` times a translate
+  -- of the indicator of `W = Ô^× ∩ V`. Summing over `I` gives the Euler product times the
   -- volume of `W`.
   obtain ⟨χ, hχ_zero, hχ_prime, hχ_norm⟩ := hψ.exists_monoidHom_asIdeal_eq_heckeCoeff S
-  -- The divisor map `d`: `x` is integral at `w` exactly when the exponent of `w` in `d x` is
-  -- nonnegative, the kernel is `Ô^×`, and a uniformiser at `w` goes to the prime `w`.
-  obtain ⟨d, hd_count, hd_ker, hd_unif, -⟩ := exists_idele_divisor_hom (K := K)
-  have h_integral {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)} (hx : (d x).val = I) : x.val ∈ Ô K :=
-    (mem_Ô_iff_exists_coeIdeal_eq_divisor hd_count x).mpr ⟨I, hx.symm⟩
+  have hd_unif (w : FinPlace K) : (ideleDivisor (locIdele w (uniformizer w))).val = w.asIdeal := by
+    simp [ideleDivisor_uniformizer]
+  have h_integral {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)} (hx : (ideleDivisor x).val = I) : x.val ∈ Ô K :=
+    (ideleDivisor_le_one_iff x).mp (hx.le.trans FractionalIdeal.coeIdeal_le_one)
   set W : Set (𝔸f K)ˣ := (idelesUnitOff ∅ : Subgroup (𝔸f K)ˣ) ∩ V with hW
   have hW_vol : μ.real W ≠ 0 := measureReal_idelesUnitOff_empty_inter_ne_zero μ hV hV_one
   intro s hs
   let Z (x : (𝔸f K)ˣ) : ℂ := f x * ψ x * (finIdeleAbs x ^ s : ℝ)
   change Integrable Z μ ∧ ∫ x, Z x ∂μ = eulerProd (heckeCoeff ψ S) s * μ.real W
   -- On an idele of integral divisor, a uniformiser at `w` multiplies `Z` by `χ w * N w ^ (-s)`.
-  have h_unif (w : FinPlace K) {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)} (hx : (d x).val = I) :
+  have h_unif (w : FinPlace K) {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)} (hx : (ideleDivisor x).val = I) :
       Z (locIdele w (uniformizer w) * x) = χ w.asIdeal * w.q ^ (-s : ℂ) * Z x :=
     mul_finIdeleAbs_rpow_locIdele_uniformizer_mul h_supp h_local hχ_prime s w (h_integral hx)
-      (h_integral (I := w.asIdeal * I) (by simp [hd_unif w, hx]))
+      (h_integral (I := w.asIdeal * I) (by simp [map_mul, hd_unif, hx]))
   -- On the unit ideles `Ô^×`, `|x| = 1` and `f ψ` is the indicator of `V`.
   have hZ_units (u : (𝔸f K)ˣ) (hu : u ∈ idelesUnitOff ∅) : Z u = if u ∈ V then 1 else 0 := by
     have h_abs_one : finIdeleAbs u = 1 := by
       simp [finIdeleAbs, ideleAbs_eq_prod_of_v_eq_one, mem_idelesUnitOff.mp hu]
     simp [Z, h_abs_one, h_units u hu]
   -- Split `Z` by divisor using prime factorisation of integral ideals.
-  choose t ht using exists_divisor_part_eq_mul_indicator hd_ker (fun w ↦ by simp [hd_unif w])
-    hχ_zero hZ_units h_unif
-  -- Where `f x ≠ 0` the divisor `d x` is an integral ideal, so `Z` is the sum of its parts.
+  choose t ht using exists_divisor_part_eq_mul_indicator
+    ker_ideleDivisor hd_unif hχ_zero hZ_units h_unif
+  -- Where `f x ≠ 0`, the divisor `ideleDivisor x` is integral, so `Z` is the sum of its parts.
   have h_Z (x : (𝔸f K)ˣ) :
       Z x = ∑' I : Ideal (𝓞 K), χ I * I.absNorm ^ (-s : ℂ) * W.indicator 1 (t I * x) := by
     rw [← tsum_congr fun I ↦ ht I x]
@@ -371,7 +351,8 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
     obtain ⟨hx_integral, hx_unit⟩ := h_supp x hf
     have hx : x.val ∈ Ô K := mem_Ô.mpr fun w ↦
       if hw : w ∈ S then (hx_unit w hw).le else hx_integral w hw
-    obtain ⟨I, hI⟩ := (mem_Ô_iff_exists_coeIdeal_eq_divisor hd_count x).mp hx
+    obtain ⟨I, hI⟩ := FractionalIdeal.le_one_iff_exists_coeIdeal.mp
+      ((ideleDivisor_le_one_iff x).mpr hx)
     simp [← hI, coeIdeal_inj]
   have h_countable : Countable (Ideal (𝓞 K)) :=
     .of_preimage_singleton fun N ↦
@@ -712,29 +693,37 @@ private theorem _root_.abs_sub_le_mul_rpow_of_forall_exists_abs_sub_le {G : Type
   exact (dist_triangle_left (θ a) (θ b) i).trans
     ((add_le_add (hi a rfl) (hi b h_eq)).trans_eq (mul_add _ _ _).symm)
 
+open scoped Classical in
+omit [PlaceEmbedding K] in
 open Units Real ZetaIntegral in
-/-- Let `ψ ≠ 1` be the finite part of a Hecke character of type `n` (`IsHeckeOfType ψ n`). There
-are a finite set `T` of finite places and functions `F G : ℝ → ℂ`, both analytic at `1`, with
-`G 1 ≠ 0` and `F s = G s * eulerProd (heckeCoeff ψ T) s` for real `s > 1`, where
-`eulerProd (heckeCoeff ψ T)` is the Euler product of `ψ` over the places outside `T`. -/
-lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ ≠ 1) :
-    ∃ (T : Finset (FinPlace K)) (F G : ℝ → ℂ), AnalyticAt ℝ F 1 ∧ AnalyticAt ℝ G 1 ∧ G 1 ≠ 0 ∧
-      ∀ s : ℝ, 1 < s → F s = G s * eulerProd (heckeCoeff ψ T) s := by
-  classical
-  -- Unfold the zeta integral over the idele classes into an integral of a theta sum. The
-  -- difference of two translates converges a little to the left of `1`, so is analytic at `1`.
-  -- We translate by an idele `c` of module one with `X c ≠ 1`, for `X` the idele character.
-  obtain ⟨X, hX_principal, hX_split, hX_cont, c, hc_mod, hc⟩ := h.exists_idele_character hψ_ne
-  -- The integrand `A` at infinity, for a tent of radius `ρ` at `1`.
+/-- Given an idele character `X` trivial on principal ideles splitting as
+`X (t, x) = X (t, 1) * ψ x`, an idele `c` of module one, a tent radius `r ∈ (0, 1)` for which the
+infinite tent integrand is integrable, and a finite-place Tate integral formula `h_tate` at level
+`d` outside `T` with factor `κ`, the Mellin integral `F` of the difference between the theta sums
+at `a` and `c * a` is analytic at `1` and equals
+`(X c - 1) * κ * (∫ t, max (r / 3 - dist t.val 1) 0 * X (t, 1) * |t| ^ s) * eulerProd` for
+`s > 1`. -/
+private lemma exists_analyticAt_one_thetaDiff
+    {X : (mixedSpace K)ˣ × (𝔸f K)ˣ →* ℂ}
+    (hX_principal : ∀ γ : principalIdeles K, X γ = 1)
+    (hX_split : ∀ (t : (mixedSpace K)ˣ) (x : (𝔸f K)ˣ), X (t, x) = X (t, 1) * ψ x)
+    {c : (mixedSpace K)ˣ × (𝔸f K)ˣ} (hc_mod : ideleModule c = 1)
+    {r : ℝ} (hr : 0 < r) (hr_one : r < 1) (h_third : r / 3 ≤ r)
+    (h_tent_int : ∀ ρ ≤ r, ∀ s : ℝ, Integrable (fun t : (mixedSpace K)ˣ ↦
+      max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)) .haar)
+    {d : (𝔸f K)ˣ} {T : Finset (FinPlace K)} {κ : ℂ}
+    (h_tate : ∀ s : ℝ, 1 < s →
+      Integrable (fun x : (𝔸f K)ˣ ↦
+        (adelicTent 1 d (1, x.val) : ℂ) * ψ x * (finIdeleAbs x ^ s : ℝ)) .haar ∧
+      ∫ x : (𝔸f K)ˣ, (adelicTent 1 d (1, x.val) : ℂ) * ψ x * (finIdeleAbs x ^ s : ℝ) ∂.haar =
+        eulerProd (heckeCoeff ψ T) s * κ) :
+    ∃ F : ℝ → ℂ, AnalyticAt ℝ F 1 ∧
+      ∀ s : ℝ, 1 < s → F s = (X c - 1) * κ *
+        (∫ t : (mixedSpace K)ˣ,
+          max (r / 3 - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ) ∂.haar) *
+        eulerProd (heckeCoeff ψ T) s := by
   let A (ρ s : ℝ) (t : (mixedSpace K)ˣ) : ℂ :=
     max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)
-  obtain ⟨r, hr, hr_one, h_tent⟩ : ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∀ ρ ≤ r,
-      (∀ s : ℝ, Integrable (A ρ s) .haar) ∧ (0 < ρ → ∫ t, A ρ 1 t ∂.haar ≠ 0) :=
-    exists_radius_tent_integral_ne_zero hX_cont (map_one X)
-  have h_third : r / 3 ≤ r := div_le_self hr.le (by norm_num)
-  obtain ⟨hA_int, hA_ne⟩ := h_tent (r / 3) h_third
-  -- The integral at the finite places is the Euler product outside `T` times `κ ≠ 0`.
-  obtain ⟨d, T, κ, hκ, h_tate⟩ := h.exists_level_tate_integral
   -- The theta sum of radius `r / 3` at an idele of module `l` is a number `i` depending only on
   -- `l`, up to an error of `C * l ^ δ` times the theta sum of radius `r`.
   let Θ (ρ : ℝ) (a : (mixedSpace K)ˣ × (𝔸f K)ˣ) : ℝ :=
@@ -758,7 +747,7 @@ lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ 
         (∫ t, A ρ s t ∂.haar) * (eulerProd (heckeCoeff ψ T) s * κ) := by
     obtain ⟨hB_int, hB_eq⟩ := h_tate s hs
     rw [← hB_eq]
-    exact integral_tsum_adelicTent_eq_mul hX_principal ((h_tent ρ hρ).1 s) hB_int
+    exact integral_tsum_adelicTent_eq_mul hX_principal (h_tent_int ρ hρ s) hB_int
       (mul_adelicTent_factor hX_split) hg
   have h_one {ρ : ℝ} (hρ : ρ ≤ r) {s : ℝ} (hs : 1 < s) :
       Integrable (fun a ↦ X a * Θ ρ a * (ideleModule a ^ s : ℝ)) μ ∧
@@ -791,13 +780,40 @@ lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ 
     obtain ⟨-, -, h_an⟩ :=
       analyticOnNhd_integral_mul_rpow ideleModule_pos (by fun_prop) hD_fin (hD one_lt_two).1
     exact h_an 1 ⟨hσ_one, one_lt_two⟩
+  exact ⟨fun s ↦ ∫ a, D s a ∂μ, hD_an, fun s hs ↦ (hD hs).2⟩
+
+open Units Real ZetaIntegral in
+/-- Let `ψ ≠ 1` be the finite part of a Hecke character of type `n` (`IsHeckeOfType ψ n`). There
+are a finite set `T` of finite places and functions `F G : ℝ → ℂ`, both analytic at `1`, with
+`G 1 ≠ 0` and `F s = G s * eulerProd (heckeCoeff ψ T) s` for real `s > 1`, where
+`eulerProd (heckeCoeff ψ T)` is the Euler product of `ψ` over the places outside `T`. -/
+lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ ≠ 1) :
+    ∃ (T : Finset (FinPlace K)) (F G : ℝ → ℂ), AnalyticAt ℝ F 1 ∧ AnalyticAt ℝ G 1 ∧ G 1 ≠ 0 ∧
+      ∀ s : ℝ, 1 < s → F s = G s * eulerProd (heckeCoeff ψ T) s := by
+  classical
+  -- Unfold the zeta integral over the idele classes into an integral of a theta sum. The
+  -- difference of two translates converges a little to the left of `1`, so is analytic at `1`.
+  -- We translate by an idele `c` of module one with `X c ≠ 1`, for `X` the idele character.
+  obtain ⟨X, hX_principal, hX_split, hX_cont, c, hc_mod, hc⟩ := h.exists_idele_character hψ_ne
+  -- The integrand `A` at infinity, for a tent of radius `ρ` at `1`.
+  let A (ρ s : ℝ) (t : (mixedSpace K)ˣ) : ℂ :=
+    max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)
+  obtain ⟨r, hr, hr_one, h_tent⟩ : ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∀ ρ ≤ r,
+      (∀ s : ℝ, Integrable (A ρ s) .haar) ∧ (0 < ρ → ∫ t, A ρ 1 t ∂.haar ≠ 0) :=
+    exists_radius_tent_integral_ne_zero hX_cont (map_one X)
+  have h_third : r / 3 ≤ r := div_le_self hr.le (by norm_num)
+  obtain ⟨hA_int, hA_ne⟩ := h_tent (r / 3) h_third
+  -- The integral at the finite places is the Euler product outside `T` times `κ ≠ 0`.
+  obtain ⟨d, T, κ, hκ, h_tate⟩ := h.exists_level_tate_integral
+  obtain ⟨F, hF_an, hF_eq⟩ := exists_analyticAt_one_thetaDiff hX_principal hX_split hc_mod hr
+    hr_one h_third (fun ρ hρ ↦ (h_tent ρ hρ).1) h_tate
   have hA_an : AnalyticAt ℝ (fun s ↦ ∫ t, A (r / 3) s t ∂.haar) 1 := by
     obtain ⟨-, -, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun t ↦ ideleModule_pos (t, 1))
       (by fun_prop) (hA_int 0).hasFiniteIntegral (hA_int 2)
     exact h_an 1 ⟨one_pos, one_lt_two⟩
-  -- Take for `F` the integral of `D` and for `G` the factor of the Euler product in `hD`.
-  refine ⟨T, fun s ↦ ∫ a, D s a ∂μ, fun s ↦ (X c - 1) * κ * ∫ t, A (r / 3) s t ∂.haar, hD_an,
-    analyticAt_const.fun_mul hA_an, ?_, fun s hs ↦ (hD hs).2⟩
+  -- Take for `F` the difference integral and for `G` its factor in front of the Euler product.
+  refine ⟨T, F, fun s ↦ (X c - 1) * κ * ∫ t, A (r / 3) s t ∂.haar, hF_an,
+    analyticAt_const.fun_mul hA_an, ?_, hF_eq⟩
   have h_const_ne : (X c - 1) * κ ≠ 0 := mul_ne_zero (sub_ne_zero.mpr hc) hκ
   exact mul_ne_zero h_const_ne (hA_ne (by positivity))
 

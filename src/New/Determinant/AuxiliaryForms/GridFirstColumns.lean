@@ -197,6 +197,30 @@ lemma gridKernel_zero_true_eq_star (D : Data P) :
     D.gridKernel false 0 0 true = star (D.gridKernel false 0 0 false) :=
   (isConjKernelPair_gridKernel ⟨D.m.zero_le, D.m.zero_le⟩ false).right
 
+/-- Let `u` lie in `stdLevel` and in `J_M = D.chosenLevel`. Then some `v` in `stdLevel` makes
+`u * v` of principal level `𝔟 = D.gridLevelGen`, and `v` has the level
+`levelOf (D.levelPlaces ϑ).placeAt ⊥` of the twist `ϑ`. -/
+private lemma exists_mul_mem_principalLevel (D : Data P) (ϑ : D.MFoldTwist)
+    (u : stdLevel D.E (D.GridIndex false 0 0)) (hu : u.val ∈ D.chosenLevel) :
+    ∃ v : stdLevel D.E (D.GridIndex false 0 0),
+      (u * v).val ∈ principalLevel (D.GridIndex false 0 0) D.gridLevelGen ∧
+        v.val ∈ levelOf (D.levelPlaces ϑ).placeAt ⊥ := by
+  -- Take `v` supported on the places of `𝔟` and their conjugates, with `u * v` of level `𝔟`.
+  -- Then `v` lies in `J_M` and is trivial at the places of `ϑ`, so it has level `𝔪₀`.
+  obtain ⟨v, hv_supp, hv_red⟩ := exists_reductionGL_eq ((D.gridModulus 1).reductionGL u)⁻¹
+  have huv : (u * v).val ∈ principalLevel (D.GridIndex false 0 0) D.gridLevelGen :=
+    (Modulus.mem_principalLevel_iff gridModulus_one_ideal (u * v)).2 (by simp [hv_red])
+  have hv_chosen : v.val ∈ D.chosenLevel := (D.chosenLevel.mul_mem_cancel_left hu).1
+    (D.principalLevel_le_chosenLevel piM_dvd_gridLevelGen huv)
+  refine ⟨v, huv, D.chosenLevel_inf_trivialOn_le ϑ ⟨hv_chosen, ?_⟩⟩
+  -- At the primes of `ϑ` it is trivial: they are none of those on which it is supported.
+  have h_disjoint :
+      Disjoint (↑ϑ.Q : Set (FinPlace D.E)).conjClosure (D.gridModulus 1).places :=
+    Set.disjoint_left.2 fun w hw ↦ by
+      simp [places_twistModulus, IsChosen, toAutChar_one_and_toTwist_one_and_Q_one,
+        (normQ_mem_and_notMem_of_mem_Q D ϑ.toTwist.toTameChar hw).2]
+  exact Gf.supportedOn_le_trivialOn_of_disjoint h_disjoint.conjClosure_right.symm hv_supp
+
 /-- The period with a form `φ` on `Ỹ^0_0`, as a functional of the forms `y` on `Y₀`, is a Petersson
 product. The chosen places are the prime divisors of `π_M = D.piM`, and `J_M = D.chosenLevel` is the
 group of integral points that reduce to `1` at them. The family `(D.levelPlaces ϑ).placeAt` adds the
@@ -250,23 +274,8 @@ lemma exists_petersson_eq_diagonalPeriodForm (D : Data P)
   have h_period (u : Gf D.E (D.GridIndex false 0 0)) (hu : u ∈ D.chosenLevel) :
       conjPeriod φ (ρ u y) = star (diagonalPeriodForm ϑ zero_le g (conjForm he_star y) φ) := by
     lift u to stdLevel D.E (D.GridIndex false 0 0) using levelOf_le_stdLevel hu
-    -- Take `v` supported on the places of `𝔟` and their conjugates, with `u * v` of level `𝔟`.
-    -- Then `v` lies in `J_M` and is trivial at the places of `ϑ`, so it has level `𝔪₀` and fixes
-    -- `y`, and `(u * v, 1)` fixes `φ`.
-    obtain ⟨v, hv_supp, hv_red⟩ := exists_reductionGL_eq ((D.gridModulus 1).reductionGL u)⁻¹
-    have huv : (u * v).val ∈ principalLevel (D.GridIndex false 0 0) D.gridLevelGen :=
-      (Modulus.mem_principalLevel_iff gridModulus_one_ideal (u * v)).2 (by simp [hv_red])
-    have hv_chosen : v.val ∈ D.chosenLevel := (D.chosenLevel.mul_mem_cancel_left hu).1
-      (D.principalLevel_le_chosenLevel piM_dvd_gridLevelGen huv)
-    have hv : v.val ∈ levelOf (D.levelPlaces ϑ).placeAt ⊥ := by
-      refine D.chosenLevel_inf_trivialOn_le ϑ ⟨hv_chosen, ?_⟩
-      -- At the primes of `ϑ` it is trivial: they are none of those on which it is supported.
-      have h_disjoint :
-          Disjoint (↑ϑ.Q : Set (FinPlace D.E)).conjClosure (D.gridModulus 1).places :=
-        Set.disjoint_left.2 fun w hw ↦ by
-          simp [places_twistModulus, IsChosen, toAutChar_one_and_toTwist_one_and_Q_one,
-            (normQ_mem_and_notMem_of_mem_Q D ϑ.toTwist.toTameChar hw).2]
-      exact Gf.supportedOn_le_trivialOn_of_disjoint h_disjoint.conjClosure_right.symm hv_supp
+    obtain ⟨v, huv, hv⟩ := D.exists_mul_mem_principalLevel ϑ u hu
+    -- So `v` fixes `y`, and `(u * v, 1)` fixes `φ`.
     calc conjPeriod φ (ρ u y)
       _ = star (diagonalPeriodForm ϑ zero_le g ((D.gridSpace 0 false 0 0).formRep
             (D.gridKernel false 0 0 true) (u * v).val (conjForm he_star y)) φ) := by

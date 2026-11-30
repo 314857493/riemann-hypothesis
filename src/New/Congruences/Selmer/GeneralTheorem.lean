@@ -387,8 +387,8 @@ length of `O / ℓ ^ M` (`frequently_lt_card_residueField` gives such rings). Le
 Then there are an auxiliary set `Q` (primes of prime norm such that neither they nor their
 conjugates lie in `S₀` and their conjugates lie outside `Q`) and a character `ψ` of `Gal(Ω/E)` such
 that each `χ` among `ψ, …, ψ ^ m` satisfies `IsSmallTwist`. That is, `χ` comes by `y ↦ y / ȳ` from
-an idele class character of tame level `Q` trivial above `ℓ`, has `ℓ`-power order, is ramified at
-every prime of `Q`, and
+an idele class character of tame level `Q` trivial above `ℓ`, is ramified at every prime of `Q`,
+and
 * the Selmer group of each `T i` twisted by `χ` has length at most `β_T + ε`;
 * `v(χ(Θ_Q)) ≤ β + ε` for each `Y k`;
 * `∑ v(χ(γ_w) - 1) ≤ ε`, over the primes `w` of `Q` and their conjugates, for any generators `γ_w`

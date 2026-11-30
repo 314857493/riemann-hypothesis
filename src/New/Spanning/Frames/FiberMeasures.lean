@@ -66,19 +66,15 @@ lemma Place.IsDisintegration.continuous_integral {μ : Measure (ι → A)} {J : 
         ∀ b, ∫⁻ x, (φ (f x)).toNNReal ∂l b < ∞ :=
       h.continuous_and_lt_top (by fun_prop) h_supp_pos
     exact h_cont.ennreal_toReal fun b ↦ (h_fin b).ne
-  have real_part (φ : ℂ →L[ℝ] ℝ) : Continuous fun b : skewAdjoint A ↦ ∫ x, φ (f x) ∂l b := by
-    have neg_part : Continuous fun b ↦ (∫⁻ x, ENNReal.ofReal (-φ (f x)) ∂l b).toReal := by
-      simpa using pos_part (-φ)
+  have real_part (φ : ℂ →L[ℝ] ℝ) : Continuous fun b : skewAdjoint A ↦ φ (∫ x, f x ∂l b) := by
     have h_split (b : skewAdjoint A) : ∫ x, φ (f x) ∂l b =
         (∫⁻ x, ENNReal.ofReal (φ (f x)) ∂l b).toReal -
           (∫⁻ x, ENNReal.ofReal (-φ (f x)) ∂l b).toReal :=
       integral_eq_lintegral_pos_part_sub_lintegral_neg_part (φ.integrable_comp (f_int b))
-    exact ((pos_part φ).sub neg_part).congr fun b ↦ (h_split b).symm
-  have h_re : Continuous fun b ↦ ((∫ x, (f x).re ∂l b : ℝ) : ℂ) :=
-    Complex.continuous_ofReal.comp (real_part Complex.reCLM)
-  have h_im : Continuous fun b ↦ ((∫ x, (f x).im ∂l b : ℝ) : ℂ) :=
-    Complex.continuous_ofReal.comp (real_part Complex.imCLM)
-  exact (h_re.add (h_im.mul_const Complex.I)).congr fun b ↦ integral_re_add_im (f_int b)
+    exact ((pos_part φ).sub (pos_part (-φ))).congr fun b ↦
+      (h_split b).symm.trans (φ.integral_comp_comm (f_int b))
+  exact Complex.equivRealProdCLM.symm.continuous.comp
+    ((real_part Complex.reCLM).prodMk (real_part Complex.imCLM))
 
 variable (κ) in
 /-- The fiber measures `dω / d⟨ω, ω⟩` of the standard hermitian form on `κ → A`: the disintegration
@@ -316,7 +312,7 @@ lemma IntegralPlace.ae_vectorOfLastEntry_mem_lastVectorQuadric (hN : π * star (
     have h_ne (a : 𝔰.MiddleIndex) : i ≠ inr (inl a) := by
       rintro rfl
       cases a <;> simp [floorOf] at hi
-    simp [vectorOfLastEntry_eq_mulVec, inclMatrix, mulVec, dotProduct, h_ne]
+    simp [vectorOfLastEntry_eq_mulVec, inclMatrix, mulVec, h_ne]
   have h_sphere : star x ⬝ᵥ x = ↑(π * star π)⁻¹ * t * star t - N := by
     rw [hx, ← hN]
     simp [lastEntrySphereIndex]

@@ -366,7 +366,7 @@ attribute [scoped simp] radicalElem
 /-- If `J` is hermitian and `aᴴ J w = 0`, then `aᴴ J w z = 0` and `wᴴ J a z = 0` for all `z`. -/
 lemma form_mul_eq_zero (hJ : Jᴴ = J) {w : Matrix n n R} (hw : aᴴ * (J * w) = 0)
     (z : Matrix n n R) : aᴴ * (J * (w * z)) = 0 ∧ wᴴ * (J * (a * z)) = 0 := by
-  have hw_adj : wᴴ * (J * a) = 0 := by simpa [hJ, mul_assoc] using congrArg conjTranspose hw
+  have hw_adj : wᴴ * (J * a) = 0 := gram_eq_zero_symm hJ hw
   simp [← mul_assoc, hw, hw_adj]
 
 /-- If `J` is hermitian and `aᴴ J a = aᴴ J w = 0`, then `radicalElem J (w aᴴ)` preserves `J`. -/
@@ -382,7 +382,7 @@ lemma gram_radicalElem (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0) {w : Matrix n n
 lemma mem_dilationGroup_of_eq_radicalElem (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0)
     {w : Matrix n n R} (hw : aᴴ * (J * w) = 0) {x : U J}
     (hx : (x : Matrix n n R) = radicalElem J (w * aᴴ)) : (x, 1) ∈ dilationGroup a := by
-  have hw_adj : wᴴ * (J * a) = 0 := by simpa using (form_mul_eq_zero hJ hw 1).2
+  have hw_adj : wᴴ * (J * a) = 0 := gram_eq_zero_symm hJ hw
   refine mk_one_mem_dilationGroup_iff.2 ⟨?_, fun v v' hv hv' ↦ ?_⟩
   · simp [hx, ha, hw_adj, mul_assoc, sub_mul, add_mul]
   · simp [hx, hv, form_mul_eq_zero hJ hv', mul_assoc, sub_mul, two_mul, add_mul, mul_add]

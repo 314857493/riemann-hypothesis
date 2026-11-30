@@ -423,8 +423,7 @@ lemma IntegralPlace.exists_measure_floorGroup_top (hT : IsUnimodular P.integers 
   have Φ_orbit (t : A) (w) (a : skewAdjoint A) (ht : IsUnit t) :
       orbitPoint 𝔰.top (Φ ((t, w), a)) = φ ((t, w), a) := by
     have hJ : Jᴴ = J := by
-      simp [J, fromBlocks_conjTranspose, conjTranspose_fromRows_eq_fromCols_conjTranspose,
-        conjTranspose_fromCols_eq_fromRows_conjTranspose]
+      simp [J, conjTranspose_hyperbolicGram]
     refine orbitPoint_topEichler hu_dual hu_last ?_ (by simpa [φ_last])
     rw [star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, B.gram_floorBasis,
       form_flatChart hJ ht]
@@ -915,8 +914,7 @@ theorem groupMeasure_boxSet_le : F.groupMeasure F.boxSet ≤ ENNReal.ofReal (1 +
         (idealZeta P.integers m) := by
       refine h_dis.isSolvedIn_quadricMeasure (h_mass := fun b ↦ by simpa using h_mass b 1)
         (hT := ?_) (h_inj := h_mid.comp h_blk) (h_orth := ?_) β
-      · simp [fromBlocks_conjTranspose, conjTranspose_fromRows_eq_fromCols_conjTranspose,
-          conjTranspose_fromCols_eq_fromRows_conjTranspose]
+      · simp [conjTranspose_hyperbolicGram]
       · rintro i (k | k | k) <;> simp [mid, Matrix.one_apply]
     have h_disjoint : Function.Injective ((inr ∘ mid ∘ blk') ⊕ᵥ (inr ∘ mid ∘ blk) :
         Fin F.blockRank ⊕ Fin F.blockRank →

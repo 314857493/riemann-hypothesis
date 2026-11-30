@@ -230,15 +230,10 @@ noncomputable def Space.adelicPoints (Z : Submodule E (n → E)) : Submodule (�
 
 /-- The rational points among the adelic points of a subspace `Z` of `V`: the adelic vectors of the
 elements of `Z`. -/
-noncomputable def Space.ratPoints (Z : Submodule E (n → E)) : AddSubgroup (V.adelicPoints Z) where
-  carrier := {x : V.adelicPoints Z | ∃ γ ∈ Z, V.vecAtPoint γ = x}
-  add_mem' := by
-    rintro x y ⟨γ, hγ, hx⟩ ⟨η, hη, hy⟩
-    exact ⟨γ + η, add_mem hγ hη, by simp [hx, hy]⟩
-  zero_mem' := ⟨0, zero_mem Z, map_zero _⟩
-  neg_mem' := by
-    rintro x ⟨γ, hγ, hx⟩
-    exact ⟨-γ, neg_mem hγ, by simp [hx]⟩
+noncomputable def Space.ratPoints (Z : Submodule E (n → E)) : AddSubgroup (V.adelicPoints Z) :=
+  ((Z.toAddSubgroup.map V.vecAtPoint.toAddMonoidHom).addSubgroupOf
+    (V.adelicPoints Z).toAddSubgroup).copy
+    {x | ∃ γ ∈ Z, V.vecAtPoint γ = x.val} rfl
 
 /-- The adelic points of the span of finitely many vectors `z i` are the adelic combinations of the
 adelic vectors of the `z i`. -/

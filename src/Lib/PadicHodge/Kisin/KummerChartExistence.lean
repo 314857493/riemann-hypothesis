@@ -346,8 +346,7 @@ lemma associated_pow_neg_of_irreducible (V : OpenSubgroup (Gp p)) {e : ℕ}
   have h_one :=
     (isUniformizer_iff_irreducible.mpr ⟨_, hπ⟩).ordRat_eq_one L (π := .mk0 π (mod_cast hπ.ne_zero))
   -- `using!`: `h_one` is about `DiscreteUnits.ofBase` of `π`, equal to `π` only up to unfolding
-  simpa [← dvd_dvd_iff_associated, ← ge_antisymm_iff, dvd_iff_valuationVia_le,
-    valuationVia] using!
+  simpa [associated_iff_valuationVia_eq, valuationVia] using!
     (isUniformizer_ell.valuation_pow_eq_zpow_iff_mul_ordRat_eq isLocalGalois_padic _ 1).mpr
       (by simpa [h_ord] using h_one)
 

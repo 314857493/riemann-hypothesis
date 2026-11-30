@@ -145,13 +145,8 @@ lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact
   -- Reduce first the image of `g` in `U(X)`, which is compact modulo rational points, and then the
   -- unipotent part, whose entries are moved into a compact set by a rational unitriangular matrix.
   -- Adding the rational `q a` moves an adele `a` into the compact set `A`.
-  obtain ⟨A, hA, adele_cover⟩ : ∃ A : Set (𝔸 E), IsCompact A ∧
-      ∀ a : 𝔸 E, ∃ γ ∈ ratAdeles E, γ + a ∈ A :=
-    IsCovolOneLattice.exists_compact_cover (ratAdeles E)
-  have rational_shift (a : 𝔸 E) : ∃ x : E, toAdele x + a ∈ A := by
-    obtain ⟨γ, γ_rat, γ_mem⟩ := adele_cover a
-    obtain ⟨x, rfl⟩ := AddMonoidHom.mem_range.mp γ_rat
-    exact ⟨x, γ_mem⟩
+  obtain ⟨A, hA, rational_shift⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratAdeles E) rfl
   choose q hq using rational_shift
   -- `U(X)` is definite: the rational point `δ a` moves `a` into the compact set `D`.
   obtain ⟨D, hD, definite_cover⟩ : ∃ D : Set (G E (1 : X → ℤˣ)), IsCompact D ∧
@@ -210,6 +205,34 @@ lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact
   rw [Set.mem_preimage, h_factor]
   exact Set.mul_mem_mul β_mem (Set.mem_image_of_mem Y.inclX (δ_mem (p g)))
 
+/-- Let `x` be supported in grades above `max 0 k` and `y` in grade `-k`. For every `ς`, the
+Eichler map of `x`, `y` and `ς` for the Gram matrix of `V` over the adeles, minus `1`, raises
+grades by at least `1`. -/
+private lemma hasDegreeGe_eichlerMap_sub_one (x y : ι → 𝔸 E) (k : ℤ)
+    (hx : ∀ p : ι, Y.gradeOf p ≤ 0 ⊔ k → x p = 0)
+    (hy : ∀ q : ι, Y.gradeOf q ≠ -k → y q = 0) (ς : 𝔸 E) :
+    HasDegreeGe Y.gradeOf Y.gradeOf 1 (eichlerMap (V.J.map toAdele) x y ς - 1) := by
+  -- `u - 1 = x (y* J) - (y + ς x) (x* J)`. Its entry `(i, l)` needs `x i ≠ 0` and
+  -- `y (σ l) ≠ 0`, or `(y + ς x) i ≠ 0` and `x (σ l) ≠ 0`; either forces `grade i > grade l`.
+  have h_sub : eichlerMap (V.J.map toAdele) x y ς - 1 =
+      vecMulVec x (star y ᵥ* V.J.map toAdele) -
+        vecMulVec (y + ς • x) (star x ᵥ* V.J.map toAdele) := by
+    rw [eichlerMap]
+    abel
+  rw [h_sub, HasDegreeGe]
+  intro i l h_grade
+  have dual_grade : Y.gradeOf (Y.stringReversal l) = -Y.gradeOf l := Y.gradeOf_stringReversal l
+  have first_term : x i * (star y ᵥ* V.J.map toAdele) l = 0 := by
+    by_cases hi : Y.gradeOf i ≤ 0 ⊔ k
+    · rw [hx i hi, zero_mul]
+    · rw [Y.vecMul_J_apply, Pi.star_apply, hy _ (by omega), star_zero, zero_mul, mul_zero]
+  have second_term : (y + ς • x) i * (star x ᵥ* V.J.map toAdele) l = 0 := by
+    by_cases hl : Y.gradeOf (Y.stringReversal l) ≤ 0 ⊔ k
+    · rw [Y.vecMul_J_apply, Pi.star_apply, hx _ hl, star_zero, zero_mul, mul_zero]
+    · rw [Pi.add_apply, Pi.smul_apply, hy i (by omega), hx i (by omega), smul_zero, add_zero,
+        zero_mul]
+  rw [Matrix.sub_apply, vecMulVec_apply, vecMulVec_apply, first_term, second_term, sub_zero]
+
 /-- Let `J` be the Gram matrix of `V` mapped to the adeles, and `h(v, w) = vᴴ J w` its form. Let
 `x` be supported in grades above `max 0 k` (hypothesis `hx`) and `y` in grade `-k` (hypothesis
 `hy`). Then the Eichler map of `x`, `y` and `h(y, y) / 2` is the matrix, in rational coordinates,
@@ -248,25 +271,8 @@ lemma exists_ratCoordMatrix_eq_eichlerMap (x y : ι → 𝔸 E) (k : ℤ)
       V.ratCoordMatrix u = eichlerMap J x y (toAdele 2⁻¹ * star y ⬝ᵥ J *ᵥ y) :=
     V.toRatCoords.surjective.exists.mp (New.exists_unitary_eq_eichlerMap herm h_iso h_orth half)
   refine ⟨u, ?_, hu⟩
-  -- `u - 1 = x (y* J) - (y + ς x) (x* J)`. Its entry `(i, l)` needs `x i ≠ 0` and `y (σ l) ≠ 0`, or
-  -- `(y + ς x) i ≠ 0` and `x (σ l) ≠ 0`; either forces `grade i > grade l`.
-  have h_sub (ς : 𝔸 E) : eichlerMap J x y ς - 1 =
-      vecMulVec x (star y ᵥ* J) - vecMulVec (y + ς • x) (star x ᵥ* J) := by
-    rw [eichlerMap]
-    abel
-  rw [Y.mem_unipotent, hu, h_sub, HasDegreeGe]
-  intro i l h_grade
-  have dual_grade : Y.gradeOf (Y.stringReversal l) = -Y.gradeOf l := Y.gradeOf_stringReversal l
-  have first_term : x i * (star y ᵥ* J) l = 0 := by
-    by_cases hi : Y.gradeOf i ≤ 0 ⊔ k
-    · rw [hx i hi, zero_mul]
-    · rw [h_vecMul, Pi.star_apply, hy _ (by omega), star_zero, zero_mul, mul_zero]
-  have second_term (ς : 𝔸 E) : (y + ς • x) i * (star x ᵥ* J) l = 0 := by
-    by_cases hl : Y.gradeOf (Y.stringReversal l) ≤ 0 ⊔ k
-    · rw [h_vecMul, Pi.star_apply, hx _ hl, star_zero, zero_mul, mul_zero]
-    · rw [Pi.add_apply, Pi.smul_apply, hy i (by omega), hx i (by omega), smul_zero, add_zero,
-        zero_mul]
-  rw [Matrix.sub_apply, vecMulVec_apply, vecMulVec_apply, first_term, second_term, sub_zero]
+  rw [Y.mem_unipotent, hu]
+  exact Y.hasDegreeGe_eichlerMap_sub_one x y k hx hy _
 
 /-- The measure on the Bessel (Fourier–Jacobi) subgroup B of Y that computes integrals over the
 quotient of B by its rational points: Haar measure times a chosen cutoff. -/
@@ -723,6 +729,26 @@ private lemma formAdjoint_mul_self_entry_eq_of_survives {w : Matrix ι' ι (𝔸
       · exact Or.inr (Pi.single_eq_of_ne hq _))
   simpa only [mulVec_single_one, Matrix.col_apply] using h
 
+omit [WeilData E] in
+/-- Let `y` vanish at every entry `(p, j)` with `p` of grade below that of `b` and below
+`gradeOf j - 1`, where `b` has grade below `a`. Then the entry `(σ a, l)` of the adjoint of `y`
+vanishes unless `l` has grade at most that of `σ' b`, where `σ`, `σ'` are the dual indices
+`stringReversal`. -/
+private lemma gradeOf_le_or_formAdjoint_eq_zero {y : Matrix ι' ι (𝔸 E)} (a : ι) (b : ι')
+    (hab : Y'.gradeOf b < Y.gradeOf a)
+    (hy : ∀ p j, Y'.gradeOf p < Y'.gradeOf b → Y'.gradeOf p < Y.gradeOf j - 1 → y p j = 0)
+    (l : ι') :
+    Y'.gradeOf l ≤ Y'.gradeOf (Y'.stringReversal b) ∨
+      V.formAdjoint V' y (Y.stringReversal a) l = 0 := by
+  by_cases hl : Y'.gradeOf l ≤ Y'.gradeOf (Y'.stringReversal b)
+  · exact Or.inl hl
+  · right
+    rw [gradeOf_stringReversal] at hl
+    rw [Y.formAdjoint_apply Y', hy (Y'.stringReversal l)
+      (Y.stringReversal (Y.stringReversal a)) (by simp only [gradeOf_stringReversal]; omega)
+      (by simp only [gradeOf_stringReversal]; omega)]
+    simp
+
 /-- Let `T = Y.stringMap Y'` be the map that kills `X` and the last string vector of `V` and sends
 each other string vector to a multiple of the same-numbered string vector of `V'`. Suppose `w`
 agrees with `T` at every entry `(b, a)` where `a` has positive grade and `b` has grade below that
@@ -771,23 +797,11 @@ lemma hasDegreeGe_of_survives {w : Matrix ι' ι (𝔸 E)} (hw : Y.AgreesWithStr
         apply low p _ (by omega)
         simp only [gradeOf_stringReversal]
         omega)
-    have row {y : Matrix ι' ι (𝔸 E)}
-        (hy : ∀ p j, Y'.gradeOf p < Y'.gradeOf b → Y'.gradeOf p < Y.gradeOf j - 1 →
-          y p j = 0) (l : ι') :
-        Y'.gradeOf l ≤ Y'.gradeOf (Y'.stringReversal b) ∨
-          V.formAdjoint V' y (Y.stringReversal a) l = 0 := by
-      by_cases hl : Y'.gradeOf l ≤ Y'.gradeOf (Y'.stringReversal b)
-      · exact Or.inl hl
-      · right
-        rw [gradeOf_stringReversal] at hl
-        rw [Y.formAdjoint_apply Y', hy (Y'.stringReversal l)
-          (Y.stringReversal (Y.stringReversal a)) (by simp only [gradeOf_stringReversal]; omega)
-          (by simp only [gradeOf_stringReversal]; omega)]
-        simp
-    have rowT := row (y := Y.stringMap Y') (fun p j _ hj ↦
-      Y.hasDegreeGe_neg_one_stringMap p j (by omega))
+    have rowT := gradeOf_le_or_formAdjoint_eq_zero Y Y' (y := Y.stringMap Y') a b
+      (by omega) fun p j _ hj ↦ Y.hasDegreeGe_neg_one_stringMap p j (by omega)
     simp only [Matrix.mul_apply'] at h_entry
-    rw [col (w := Y.stringMap Y') (fun _ _ _ _ ↦ rfl) _ rowT, col hw _ (row low)] at h_entry
+    rw [col (w := Y.stringMap Y') (fun _ _ _ _ ↦ rfl) _ rowT,
+      col hw _ (gradeOf_le_or_formAdjoint_eq_zero Y Y' a b (by omega) low)] at h_entry
     exact unit.mul_left_inj.mp h_entry
   -- By `formAdjoint_apply` this entry of the adjoint determines the entry `(b, a)`.
   rw [← V.formAdjoint_formAdjoint _ w, Y'.formAdjoint_apply Y, ← adj_eq, ← formAdjoint_apply,

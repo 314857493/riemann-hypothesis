@@ -9,6 +9,7 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.Algebra.Ring.SubOnePow
 public import Lib.Shimura.GoodReduction.GaussSums
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -461,16 +462,9 @@ omit h in
 of unity. Then `v (ζ - 1) ^ p ^ n ≤ v p`. -/
 theorem _root_.Valuation.map_sub_one_pow_le_of_pow_eq_one {v : Valuation ℂ ℝ≥0} {p n : ℕ}
     (hp : p.Prime) {ζ : ℂ} (hζ : ζ ^ p ^ n = 1) : v (ζ - 1) ^ p ^ n ≤ v p := by
-  -- In the valuation ring, the binomial theorem gives `ζ ^ p ^ n = 1 + (ζ - 1) ^ p ^ n + p * r`,
-  -- so `p` divides `(ζ - 1) ^ p ^ n`.
   let ζ₀ : v.integer := ⟨ζ, (valuation_eq_one_of_pow_eq_one (pow_ne_zero n hp.ne_zero) hζ).le⟩
-  have h_pow : ζ₀ ^ p ^ n = 1 := Subtype.ext (by simpa [ζ₀] using hζ)
-  obtain ⟨r, hr⟩ : ∃ r : v.integer,
-      (1 + (ζ₀ - 1)) ^ p ^ n = 1 ^ p ^ n + (ζ₀ - 1) ^ p ^ n + p * r :=
-    ⟨_, add_pow_prime_pow_eq' hp 1 (ζ₀ - 1) n⟩
-  have dvd : (p : v.integer) ∣ (ζ₀ - 1) ^ p ^ n := by
-    rw [add_sub_cancel, h_pow, one_pow] at hr
-    exact ⟨-r, by linear_combination -hr⟩
+  have dvd : (p : v.integer) ∣ (ζ₀ - 1) ^ p ^ n :=
+    hp.dvd_sub_one_pow_of_pow_eq_one (Subtype.ext (by simpa [ζ₀] using hζ))
   simpa [ζ₀, Algebra.algebraMap_ofSubring] using (Valuation.integer.integers v).le_of_dvd dvd
 
 omit h in

@@ -297,6 +297,20 @@ lemma IsMarked.sum_neighborExponent_add_neighborCharge_le (hΛ : D.IsMarked Λ) 
         sum_le_sum h_inducing
     _ = _ := by simp [sum_heckeScalingExponent, sum_add_distrib, mul_sum, inter_comm, mul_comm]
 
+/-- The diagonal weight for a neighbor is the power of `p` obtained by summing its entry
+exponents over the boxes. The determinant contribution cancels between conjugate places. -/
+private lemma IsMarked.diagonalWeight_eq_rpow_sum_neighborExponent (hΛ : D.IsMarked Λ) {j : ℕ}
+    (J : FinPlace D.E → Finset (D.X (j + 1)))
+    (T : WeylIndex (D.X (j + 1)) D.columnCount) :
+    diagonalWeight (D.lastEntry (j + 1))
+        (fun τ b ↦ (p : ℂ_[p]) ^ (-neighborExponent Λ J τ b)) T =
+      (p : ℝ) ^ ∑ τ, ∑ h, ∑ c, ∑ b, (neighborExponent Λ J τ ((T τ).val h c b) : ℝ) := by
+  have hp_pos : 0 < (p : ℝ) := mod_cast hp.out.pos
+  have h_norm (e : ℤ) : ‖(p : ℂ_[p]) ^ (-e)‖ = (p : ℝ) ^ (e : ℝ) := by simp [norm_p_eq_inv]
+  simp_rw [diagonalWeight, h_norm, ← rpow_sum_of_pos hp_pos, ← rpow_intCast,
+    ← rpow_mul hp_pos.le, ← rpow_add hp_pos, ← rpow_sum_of_pos hp_pos,
+    sum_add_distrib, hΛ.sum_neighborExponent_mul_lastEntry_eq_zero J j, zero_add]
+
 /-- **One lift, evaluated at a neighbor.** Let `Λ` be a marked set of primes of the CM field
 `E = D.E` above `p`, and let `ϑ` be a twist. The finite adelic unitary groups of the definite spaces
 `X_j` and `X_{j+1}` act by the twisted Weil action `ω` on the data of the theta lift
@@ -347,14 +361,7 @@ lemma IsMarked.ω_ofSplitPlaces_mem_raises (hΛ : D.IsMarked Λ) (ϑ : D.Twist) 
       ∑ l ∈ Λ, heckeScalingExponent l + D.ceilLogLifts p * ∑ τ ∈ placesInducing Λ,
         D.lowColumns j τ :=
     hΛ.sum_neighborExponent_add_neighborCharge_le hJ rowFilling
-  -- Write the weight of the entry as a power of `p`; the determinants cancel by the balance.
-  have h_norm (e : ℤ) : ‖(p : ℂ_[p]) ^ (-e)‖ = (p : ℝ) ^ (e : ℝ) := by simp [norm_p_eq_inv]
-  have h_weight : diagonalWeight (D.lastEntry (j + 1))
-        (fun τ b ↦ (p : ℂ_[p]) ^ (-neighborExponent Λ J τ b)) rowFilling =
-      (p : ℝ) ^ ∑ τ, ∑ h, ∑ c, ∑ b, (neighborExponent Λ J τ ((rowFilling τ).val h c b) : ℝ) := by
-    simp_rw [diagonalWeight, h_norm, ← rpow_sum_of_pos hp_pos, ← rpow_intCast,
-      ← rpow_mul hp_pos.le, ← rpow_add hp_pos, ← rpow_sum_of_pos hp_pos,
-      sum_add_distrib, hΛ.sum_neighborExponent_mul_lastEntry_eq_zero J j, zero_add]
+  have h_weight := hΛ.diagonalWeight_eq_rpow_sum_neighborExponent J rowFilling
   -- The exponents add up to the cost bounded in `h_cost`, less the divisibility bound.
   have h_exponent : (∑ τ, ∑ h, ∑ c, ∑ b, (neighborExponent Λ J τ ((rowFilling τ).val h c b) : ℝ)) +
       ((∑ τ, ∑ h, ∑ c, ∑ b, charge τ h.val ((rowFilling τ).val h c b) : ℕ) -

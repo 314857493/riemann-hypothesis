@@ -155,8 +155,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **The second moment and the spanning theorem**
 
-- `New/Spanning/SecondMoment/PositiveType` (139): Functions of positive type and singular minors
-- `New/Spanning/SecondMoment/FewTranslates` (404): Few translates fill
+- `New/Spanning/SecondMoment/PositiveType` (31): Functions of positive type and singular minors
+- `New/Spanning/SecondMoment/FewTranslates` (147): Few translates fill
 - `New/Spanning/SecondMoment/SpanningTheorem` (202): The dimension of the target and one good translate of the Poincaré map
 
 **Equality of multiplicities**
@@ -917,6 +917,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Measure/IdempotentKernel` (121): Fubini and convolution lemmas; idempotent kernels
 - `Lib/General/Measure/HaarNormalisation` (126): Uniqueness of Haar measure, integrals over subgroups and Gaussian normalisation of volumes
 - `Lib/General/Measure/IntegralOperators` (293): Product measures, layer cake bounds, cocompact subgroups and L² bounds of integral operators
+- `Lib/General/Measure/Group` (18): Right invariance of pushforward measures
 - `Lib/General/Measure/HaarModulus` (275): Pushforward of Haar measures, the modulus of GL_n and the generalised index
 - `Lib/General/Measure/QuadricDisintegration` (408): Measures on hermitian quadrics: existence and uniqueness of disintegrations
 
@@ -929,7 +930,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/NumberTheory/CMFields` (115): Criteria for CM fields
 - `Lib/General/NumberTheory/CoefficientRings` (119): Coefficient rings of ℓ-adic lattices, and length versus cardinality of modules
 - `Lib/General/NumberTheory/LatticeCovolumes` (532): Lattice indices, primitive matrices, Jacobi's identity and covolumes of fundamental domains
-- `Lib/General/NumberTheory/PadicLimitsValuation` (202): Algebraicity from ℓ-adic bounds, roots of unity as limits, and the ℓ-adic valuation
+- `Lib/General/NumberTheory/PadicLimitsValuation` (202): Roots of unity as limits and the ℓ-adic valuation
 - `Lib/General/NumberTheory/GaussValuation` (325): The Gauss valuation of a polynomial over the ring of integers of ℚ̄_ℓ
 - `Lib/General/NumberTheory/LargeResidueField` (113): Coefficient rings with a large residue field
 - `Lib/General/NumberTheory/CoefficientInclusion` (52): Coefficient rings inside the ring of all integral elements
@@ -940,6 +941,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **Green**: Green's characters of general linear groups over finite fields
 
+- `Lib/LocalGL/Green/FaithfulCharacter` (56): A faithful complex character over a finite field
 - `Lib/LocalGL/Green/HallAlgebra` (659): Hall algebra of class functions: induction product, Mackey formula, Frobenius reciprocity
 - `Lib/LocalGL/Green/CuspidalFunctions` (473): Cuspidal class functions on GL_n over a finite field: μ, supports, values, inner products
 - `Lib/LocalGL/Green/TauFunctions` (474): Green's characters of GL_n over a finite field: θ_x, τ_P, labels and their degrees

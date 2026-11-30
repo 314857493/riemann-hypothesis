@@ -284,6 +284,41 @@ lemma notMem_bPlaces_of_short_arc {e : D.E →+* PadicAlgCl ℓ} {g g' g₁ : Gp
       cmSign (complexEmbeddingOf e g) * cmSign (complexEmbeddingOf e g'),
       h_ratio g₁ i h_act₁, h_ratio g n h_act⟩
 
+/-- If the prime `ℓ` divides `q₁`, then for `e : D.E → ℚ̄_ℓ` and `g`, `g'` in `Gp ℓ` the complex
+embeddings `complexEmbeddingOf e g` and `complexEmbeddingOf e g'` do not have opposite signs
+`cmSign`: otherwise `x = (1 + √-d) / 2` and `1 - x` would have the same norm `< 1`. -/
+private lemma cmSign_ne_neg_of_dvd_q₁ {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
+    (hℓ_q₁ : ℓ ∣ D.q₁) :
+    cmSign (complexEmbeddingOf e g) ≠ -cmSign (complexEmbeddingOf e g') := by
+  intro h_neg
+  -- `g * g'⁻¹` sends `x = (1 + √-d) / 2` to `1 - x`, so both have the same norm;
+  -- it is `< 1` as `ℓ` divides `x * (1 - x)`, against `x + (1 - x) = 1`.
+  set x : PadicAlgCl ℓ := e (P.betaKInE D.towerExp)
+  have sqrt_sum : complexEmbeddingOf e g (P.sqrtNegDInE D.towerExp) +
+      complexEmbeddingOf e g' (P.sqrtNegDInE D.towerExp) = 0 := by
+    rw [map_sqrtNegDInE_eq_cmSign_mul, map_sqrtNegDInE_eq_cmSign_mul, h_neg]
+    simp
+  -- apply `g ∘ ιℓ` to `sqrt_sum`
+  have x_conj : (g * g'⁻¹) x = 1 - x := by
+    have h_padic : 2 * x - 1 + (2 * (g * g'⁻¹) x - 1) = 0 := by
+      simpa [sqrtNegDInE, map_ofNat, complexEmbeddingOf] using
+        congrArg (fun w : ℂ ↦ g (ιℓ w)) sqrt_sum
+    linear_combination h_padic / 2
+  -- the Galois group acts on `PadicAlgCl ℓ` by isometries
+  have norm_eq : ‖1 - x‖ = ‖x‖ := by simp [← x_conj]
+  have x_mul : x * (1 - x) = ((P.d + 1) / 4 : ℕ) := by
+    simpa [map_ofNat] using congrArg
+      (fun w : NumberField.RingOfIntegers (P.E D.towerExp) ↦ e w)
+        (P.betaKInE_mul_one_sub D.towerExp)
+  have norm_mul_lt : ‖x‖ * ‖x‖ < 1 :=
+    calc
+      ‖x‖ * ‖x‖ = ‖(((P.d + 1) / 4 : ℕ) : PadicAlgCl ℓ)‖ := by rw [← x_mul, norm_mul, norm_eq]
+      _ < 1 := by
+        rw [← map_natCast (algebraMap ℚ_[ℓ] _), PadicAlgCl.norm_extends]
+        exact Padic.norm_natCast_lt_one_iff.2 (P.dvd_d_add_one_div_four_of_dvd_q₁ out hℓ_q₁)
+  have one_le : 1 ≤ ‖x‖ := by simpa [norm_eq] using dist_triangle_max 1 (1 - x) 0
+  exact (one_le_mul_of_one_le_of_one_le one_le one_le).not_gt norm_mul_lt
+
 /-- Let the prime `ℓ` divide `D.cyclotomicConductor = q₁ d`, let `e : E → ℚ̄_ℓ`, and let `g`, `g'`
 be in `Gp ℓ = Gal(ℚ̄_ℓ/ℚ_ℓ)`. Suppose the complex embeddings
 `complexEmbeddingOf e g = ι⁻¹ ∘ g⁻¹ ∘ e` and `ι⁻¹ ∘ g'⁻¹ ∘ e`, for the fixed `ι : ℂ ≃ ℚ̄_ℓ`, both
@@ -295,38 +330,13 @@ lemma cmSign_eq_of_mem_bPlaces {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
     (h_mem' : NumberField.InfinitePlace.mk (complexEmbeddingOf e g') ∈ D.bPlaces)
     (hℓ_cond : ℓ ∣ D.cyclotomicConductor) :
     cmSign (complexEmbeddingOf e g) = cmSign (complexEmbeddingOf e g') := by
-  -- Suppose the signs are opposite, and split by whether `ℓ` divides `q₁` or `ℓ = d`.
+  -- Suppose the signs are opposite; the case `ℓ ∣ q₁` is `cmSign_ne_neg_of_dvd_q₁`, and
+  -- otherwise `ℓ = d`.
   by_contra h_ne
   have h_neg : cmSign (complexEmbeddingOf e g) = -cmSign (complexEmbeddingOf e g') :=
     units_ne_iff_eq_neg.1 h_ne
   by_cases hℓ_q₁ : ℓ ∣ D.q₁
-  · -- `ℓ ∣ q₁`: `g * g'⁻¹` sends `x = (1 + √-d) / 2` to `1 - x`, so both have the same norm;
-    -- it is `< 1` as `ℓ` divides `x * (1 - x)`, against `x + (1 - x) = 1`.
-    set x : PadicAlgCl ℓ := e (P.betaKInE D.towerExp)
-    have sqrt_sum : complexEmbeddingOf e g (P.sqrtNegDInE D.towerExp) +
-        complexEmbeddingOf e g' (P.sqrtNegDInE D.towerExp) = 0 := by
-      rw [map_sqrtNegDInE_eq_cmSign_mul, map_sqrtNegDInE_eq_cmSign_mul, h_neg]
-      simp
-    -- apply `g ∘ ιℓ` to `sqrt_sum`
-    have x_conj : (g * g'⁻¹) x = 1 - x := by
-      have h_padic : 2 * x - 1 + (2 * (g * g'⁻¹) x - 1) = 0 := by
-        simpa [sqrtNegDInE, map_ofNat, complexEmbeddingOf] using
-          congrArg (fun w : ℂ ↦ g (ιℓ w)) sqrt_sum
-      linear_combination h_padic / 2
-    -- the Galois group acts on `PadicAlgCl ℓ` by isometries
-    have norm_eq : ‖1 - x‖ = ‖x‖ := by simp [← x_conj]
-    have x_mul : x * (1 - x) = ((P.d + 1) / 4 : ℕ) := by
-      simpa [map_ofNat] using congrArg
-        (fun w : NumberField.RingOfIntegers (P.E D.towerExp) ↦ e w)
-          (P.betaKInE_mul_one_sub D.towerExp)
-    have norm_mul_lt : ‖x‖ * ‖x‖ < 1 :=
-      calc
-        ‖x‖ * ‖x‖ = ‖(((P.d + 1) / 4 : ℕ) : PadicAlgCl ℓ)‖ := by rw [← x_mul, norm_mul, norm_eq]
-        _ < 1 := by
-          rw [← map_natCast (algebraMap ℚ_[ℓ] _), PadicAlgCl.norm_extends]
-          exact Padic.norm_natCast_lt_one_iff.2 (P.dvd_d_add_one_div_four_of_dvd_q₁ out hℓ_q₁)
-    have one_le : 1 ≤ ‖x‖ := by simpa [norm_eq] using dist_triangle_max 1 (1 - x) 0
-    exact (one_le_mul_of_one_le_of_one_le one_le one_le).not_gt norm_mul_lt
+  · exact cmSign_ne_neg_of_dvd_q₁ hℓ_q₁ h_neg
   · -- `ℓ = d`: `g' * g⁻¹` acts on `P.ζ` as some power `d ^ n`, so the ratio of the two places is
     -- both `-d ^ n` and `1` modulo `q₀` (b-places have class `-1`); but no power of `d` is `-1`.
     have ℓ_eq : ℓ = P.d :=

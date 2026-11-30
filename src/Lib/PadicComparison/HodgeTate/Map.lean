@@ -353,14 +353,11 @@ lemma scaleModule_comp_contractionPow (t : k) (h : ℕ) :
         fun (c d : HodgeTatePair) (f : c ⟶ d) ↦ ext fun x ↦ ?_
       have h_smul (v : Fin c.rank → c.GenericRing) : f.snd (t • v) = t • f.snd v := by
         simpa using f.snd.map_smulₛₗ (t • 1) v
-      -- `exteriorMapSnd` keeps the form degree, so it commutes with the scaling. In both inductions
-      -- `LinearMap.map_smul_of_tower` is left out: it would pull `t` out of `ι (t • v)`, so that
-      -- `h_smul` and the induction hypothesis no longer match.
+      -- Scaling is natural for the map on exterior forms.
       have h_snd_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
           exteriorMapSnd f.snd (exteriorMap (t • LinearMap.id) y) =
-            exteriorMap (t • LinearMap.id) (exteriorMapSnd f.snd y) := by
-        induction y using left_induction <;>
-          simp [*, Algebra.algebraMap_eq_smul_one, -LinearMap.map_smul_of_tower]
+            exteriorMap (t • LinearMap.id) (exteriorMapSnd f.snd y) :=
+        congrArg ULift.down (s.naturality_apply f (ULift.up y)).symm
       -- contraction lowers the form degree by one, which costs one factor `t`
       have h_contraction_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
           contraction f.snd (exteriorMap (t • LinearMap.id) y) =
@@ -369,6 +366,7 @@ lemma scaleModule_comp_contractionPow (t : k) (h : ℕ) :
         | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
         | add y y' hy hy' => simp [hy, hy']
         | ι_mul y v hy =>
+          -- Keep `ι (t • v)` intact so that the scaling hypotheses apply.
           simp [hy, h_snd_scale, h_smul, -LinearMap.map_smul_of_tower]
           module
       exact congrArg ULift.up (h_contraction_scale x.down)
@@ -870,9 +868,16 @@ lemma IsChartCovered.pairRestrictBijective {n : ℕ} {X : CommAlg k ⥤ Type 1}
     rintro rfl
     refine (forall_congr' fun i ↦ ?_).trans ⟨a.lift_unique D.isSquareZero_toGeneric hψ, by tauto⟩
     -- compare components; `mulMu` is injective, and `g` acts on `b + e` by `f b + mulMu (g e).1`
-    erw [Prod.ext_iff, ← h_mulMu_inj.eq_iff, ht, eq_sub_iff_add_eq', Subtype.ext_iff,
-      Prod.ext_iff, Prod.ext_iff, and_iff_right (ConcreteCategory.congr_hom hψ _),
-      AlgHom.comp_apply, hs]
+    have h_ext : (s ≫ pairAlg.map g) (a.coordinate i) = ψ (a.coordinate i) ↔
+        thickeningOver.map g.1 (b i) + mulMu D.test (moduleMap g (single i 1)).1 =
+            (ψ (a.coordinate i)).val.1 ∧
+          (moduleMap g (single i 1)).2 = (ψ (a.coordinate i)).val.2.2 := by
+      rw [ConcreteCategory.comp_apply, hs]
+      exact Subtype.ext_iff.trans (Prod.ext_iff.trans (and_congr .rfl
+        (TrivSqZeroExt.ext_iff.trans
+          (and_iff_right (ConcreteCategory.congr_hom hψ (a.coordinate i))))))
+    have h_base : (s (a.coordinate i)).val.1 = b i := congrArg (·.val.1) (hs i)
+    rw [Prod.ext_iff, ← h_mulMu_inj.eq_iff, ht, h_base, eq_sub_iff_add_eq', h_ext]
     rfl
   have h_map_comp_point {A A' : CommAlg k} (φ : a.coordRing ⟶ A) (φ' : A ⟶ A') :
       X.map (φ ≫ φ') a.point = X.map φ' (X.map φ a.point) := X.map_comp_apply ..

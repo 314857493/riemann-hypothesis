@@ -88,8 +88,9 @@ lemma stickelbergerChar_tameGenerator_ne_one_and_pow_eq_one {w : FinPlace D.E} (
       p.stickelbergerChar (ℓ := ℓ) δ w.isPlaceOver_placeOver.tameGenerator ^ (w.q - 1) = 1 := by
   -- `x` is a local unit with Artin symbol the tame generator; its residue `γ` generates the units
   -- of the residue field.
-  obtain ⟨x, hx_mem, hx_art, hx_gen, hx_unit⟩ :=
-    w.isPlaceOver_placeOver.exists_isTameUnit
+  obtain ⟨x, hx⟩ := w.isPlaceOver_placeOver.exists_isTameUnit
+  have hx_unit := hx.valuation_eq_one
+  obtain ⟨hx_mem, hx_art, hx_gen⟩ := hx
   set γ : (ResField w)ˣ := (LocInt w).unitGroupToResidueFieldUnits ⟨x, hx_mem⟩
   have h_base : p.character.baseChange.finPart (locIdele w x) = p.tamePart w γ :=
     p.hasWeight.baseChange_finPart_locIdele (fun h ↦ hw.not_star (h.substr hw))

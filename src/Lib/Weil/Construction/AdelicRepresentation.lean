@@ -427,6 +427,10 @@ lemma dataInner_vacElem_vacElem : V.dataInner V.vacElem V.vacElem = 1 := by
       (Heisenberg.IsVacuum.vacElem : Model (adelicHeisenberg E s)) 0 := modelInner_vacElem ..
   simp [h_eval, vacuumFn]
 
+/-- The vacuum is nonzero because its inner square is one. -/
+lemma vacElem_ne_zero : V.vacElem ≠ 0 := fun h ↦ by
+  simpa [h] using V.dataInner_vacElem_vacElem
+
 /-- The Heisenberg matrix coefficient of `vacElem` at `y` is the vacuum function `New.vacuumFn` at
 `y`. -/
 lemma dataInner_vacElem_rho_vacElem : V.dataInner V.vacElem (V.ϱ y V.vacElem) = vacuumFn y := by

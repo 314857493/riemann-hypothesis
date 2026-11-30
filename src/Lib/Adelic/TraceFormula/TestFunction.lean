@@ -1,5 +1,6 @@
 module
 
+import Mathlib.RingTheory.Polynomial.IsIntegral
 import Mathlib.RingTheory.Valuation.LocalSubring
 public import Mathlib.Topology.LocallyConstant.Algebra -- shake: keep (needed public by an exposed definition)
 public import Lib.Adelic.Adeles.LocalFactors
@@ -225,29 +226,30 @@ lemma IsCuspidalAt.convIndicator_mul {hw : w.IsSplit} {K : Subgroup (Gf E n)}
     simp [convIndicator_single_mul, ← mul_assoc, ← mul_finsum,
       ha T hT_empty hT_univ t lift h_lift (x⁻¹ * g)]
 
-/-- If a monic polynomial over an integrally closed domain is a `j`-th power over the fraction
-field, with `j ≠ 0`, then it is the `j`-th power of a polynomial over the domain. -/
-lemma exists_eq_pow_of_monic_of_map_eq_pow {R K : Type} [CommRing R]
-    [IsIntegrallyClosed R] [Field K] [Algebra R K] [IsFractionRing R K] {p : R[X]}
-    (hp : p.Monic) {Q : K[X]} {j : ℕ} (hj : j ≠ 0) (h_map : p.map (algebraMap R K) = Q ^ j) :
-    ∃ P : R[X], p = P ^ j := by
-  -- Up to its leading coefficient `Q` is integral, as it divides a monic integral polynomial.
-  obtain ⟨P, hP⟩ : ∃ P : R[X], P.map (algebraMap R K) * C Q.leadingCoeff = Q :=
-    IsIntegrallyClosed.eq_map_mul_C_of_dvd K hp (by simp [h_map, dvd_pow_self Q hj])
-  have h_lead : Q.leadingCoeff ^ j = 1 := by
-    rw [← leadingCoeff_pow, ← h_map, (hp.map _).leadingCoeff]
-  refine ⟨P, Polynomial.map_injective _ (IsFractionRing.injective R K) ?_⟩
-  rw [h_map, ← hP, mul_pow, ← C_pow, h_lead, C_1, mul_one, Polynomial.map_pow]
+attribute [local instance] Polynomial.algebra in
+/-- If `R` is integrally closed in `A` and `p` becomes a `j`-th power over `A`, then `p` is
+a `j`-th power over `R`. -/
+lemma exists_eq_pow_of_map_eq_pow {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [IsIntegrallyClosedIn R A] {p : R[X]} {Q : A[X]} {j : ℕ}
+    (h_map : p.map (algebraMap R A) = Q ^ j) : ∃ P : R[X], p = P ^ j := by
+  have hinj := Polynomial.map_injective _ (IsIntegralClosure.algebraMap_injective R R A)
+  obtain rfl | hj := Nat.eq_zero_or_pos j
+  · exact ⟨1, hinj (by simpa using h_map)⟩
+  -- A positive power in the image makes Q integral over R[X], hence every coefficient integral.
+  have hQ : IsIntegral R[X] Q := IsIntegral.of_pow hj (h_map ▸ isIntegral_algebraMap (x := p))
+  obtain ⟨P, hP⟩ := Q.mem_lifts.mp <| (Q.lifts_iff_coeff_lifts (f := algebraMap R A)).mpr
+    fun n ↦ IsIntegrallyClosedIn.isIntegral_iff.mp (hQ.coeff n)
+  exact ⟨P, hinj (by rw [Polynomial.map_pow, hP, h_map])⟩
 
-/-- If a monic polynomial is a positive power over the fraction field, the exponent divides
-each root multiplicity after mapping the polynomial's coefficients to a field. -/
-lemma dvd_rootMultiplicity_map_of_monic_map_eq_pow {R K S : Type} [CommRing R]
-    [IsIntegrallyClosed R] [Field K] [Algebra R K] [IsFractionRing R K] [Field S]
-    {p : R[X]} (hp : p.Monic) {Q : K[X]} {j : ℕ} (hj : j ≠ 0)
-    (h_map : p.map (algebraMap R K) = Q ^ j) (f : R →+* S) (x : S) :
+/-- If `R` is integrally closed in `A` and `p` becomes a `j`-th power over `A`, then `j` divides
+each root multiplicity after mapping the coefficients of `p` to a domain. For the zero polynomial,
+`rootMultiplicity` is zero. -/
+lemma dvd_rootMultiplicity_map_of_map_eq_pow {R A S : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [IsIntegrallyClosedIn R A] [CommRing S] [IsDomain S] {p : R[X]} {Q : A[X]}
+    {j : ℕ} (h_map : p.map (algebraMap R A) = Q ^ j) (f : R →+* S) (x : S) :
     j ∣ (p.map f).rootMultiplicity x := by
   classical
-  obtain ⟨P, hP⟩ := exists_eq_pow_of_monic_of_map_eq_pow hp hj h_map
+  obtain ⟨P, hP⟩ := exists_eq_pow_of_map_eq_pow h_map
   exact ⟨(P.map f).roots.count x, by
     rw [← count_roots, hP, Polynomial.map_pow, roots_pow, Multiset.count_nsmul]⟩
 
@@ -268,8 +270,7 @@ lemma HasSimpleZero.charpoly_ne_pow {g : GL n (LocField w)} (hg : HasSimpleZero 
     rw [← charpoly_map, show M.map (algebraMap (LocInt w) (LocField w)) = g.val from rfl, h_pow]
   have h_multiplicity : (M.charpoly.map (residue (LocInt w))).rootMultiplicity 0 = 1 := by
     rw [← charpoly_map, ← h_red, h_simple]
-  have h_dvd := dvd_rootMultiplicity_map_of_monic_map_eq_pow M.charpoly_monic
-    (by omega) h_map (residue (LocInt w)) 0
+  have h_dvd := dvd_rootMultiplicity_map_of_map_eq_pow h_map (residue (LocInt w)) 0
   exact hj.ne' (Nat.dvd_one.1 (h_multiplicity ▸ h_dvd))
 
 end New

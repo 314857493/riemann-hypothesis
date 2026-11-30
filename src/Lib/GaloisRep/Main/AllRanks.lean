@@ -153,12 +153,11 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
   -- Comparing arguments in `h_val`, the quotient `μ 0 / μ 1` is trivial at `u = ϖ / star ϖ`.
   let u : unitary (𝔸 E) := divStar (locFullIdele w (uniformizer w))
   -- The value of the base change of `μ i` at `ϖ` is the value of `μ i` at `u`.
-  have h_base (i : Fin 2) :
-      (AutChar.baseChange (μ i)).val (finIdeleIncl (locIdele w (uniformizer w))) = (μ i).val u :=
-    rfl
+  have h_base (i : Fin 2) : (μ i).baseChange.atUniformizer w = (μ i).val u := rfl
   have h_val_u : ((μ 0).val u : ℂ) = (μ 1).val u := by
-    simpa [h_base, heckeCoeff, HasWeight.toAlgebraic, HeckeChar.finPart, abs_of_nonneg,
-      Real.sqrt_eq_zero', Circle.norm_coe, zpow_ne_zero, (zero_lt_one.trans w.one_lt_q).ne'] using
+    simp only [AlgHeckeChar.character, HasWeight.heckeCoeff_toAlgebraic, h_base] at h_val
+    simpa [HeckeChar.atUniformizer, HeckeChar.finPart, abs_of_nonneg, Real.sqrt_eq_zero',
+      Circle.norm_coe, zpow_ne_zero, (zero_lt_one.trans w.one_lt_q).ne'] using
       congrArg (fun a : ℂ ↦ a / ‖a‖) h_val
   have h_triv : (μ 0 * (μ 1)⁻¹).val u = 1 := mul_inv_eq_one.mpr (Circle.ext h_val_u)
   -- There are `n > 0` and `γ` with `u ^ n * γ` a unit at all finite places; the `n`-th power of the

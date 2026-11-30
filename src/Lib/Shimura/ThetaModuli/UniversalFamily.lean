@@ -158,6 +158,7 @@ lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [Fin
   choose i hi using fun ω : D.levelTorsion ↦ (c ω).exists_landsIn α
   let p (ω : D.levelTorsion) (j : D.dualTorsion) : v.valuationSubring :=
     (c ω).transition (i ω) j (.of _) α
+  have hp_one (ω : D.levelTorsion) : p ω (i ω) = 1 := (c ω).transition_self _ _ _ (hi ω)
   -- the complex point of the arc lands in the chart `i ω`, so its coordinate `i ω` is a unit
   have h_ne (ω : D.levelTorsion) : x.thetaCoord (i ω) (x.torsionLift ω) ≠ 0 :=
     ((hx ω (i ω)).left.mp ((hi ω).comp _)).ne_zero
@@ -172,11 +173,8 @@ lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [Fin
       (c ω).IsHomogeneousCoords (specMap (residue v.valuationSubring) ≫ α)
         fun j ↦ residue v.valuationSubring (p ω j) := by
     -- at the closed point the transition functions are the residues of `p ω`
-    have h_value (j : D.dualTorsion) : residue v.valuationSubring (p ω j) =
-        (c ω).transition (i ω) j (.of _) (specMap (residue v.valuationSubring) ≫ α) :=
-      ((hc ω).isRegularOn_transition (i ω) j (CommRingCat.ofHom (residue _)) α (hi ω)).symm
-    rw [funext h_value]
-    exact (hc ω).isHomogeneousCoords_transition ((hi ω).comp _)
+    exact ((hc ω).isHomogeneousCoords_transition (hi ω)).map (hc ω)
+      (show IsUnit (p ω (i ω)) by simp [hp_one]) (CommRingCat.ofHom (residue v.valuationSubring))
   -- Any theta vector is made integral by dividing by a coordinate `m z` of largest valuation.
   have h_max (z : V) : ∃ m : D.dualTorsion, ∀ t : D.dualTorsion,
     v (x.thetaCoord t z) ≤ v (x.thetaCoord m z) :=
@@ -191,7 +189,7 @@ lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [Fin
     ⟨x.thetaCoord (m z) z, fun j ↦ rfl, m z, by simp [q, hm_ne]⟩
   have hp_integral (ω : D.levelTorsion) :
       IsIntegralCoords (fun t : D.dualTorsion ↦ x.thetaCoord t (x.torsionLift ω)) (p ω) :=
-    ⟨x.thetaCoord (i ω) (x.torsionLift ω), hp ω, i ω, by simp [hp, h_ne]⟩
+    ⟨x.thetaCoord (i ω) (x.torsionLift ω), hp ω, i ω, by simp [hp_one]⟩
   exact ⟨⟨_, x.isCutOutAt_reduction residue_surjective h_good hq hp_integral h_red⟩,
     hasPeakCharts_of_hasGoodReduction x h_good hvT i p h_ne hp h_red⟩
 variable {E : Type} [Field E] [CMBase E] {D : PEL E} {R : Subalgebra (𝓞 E) E}

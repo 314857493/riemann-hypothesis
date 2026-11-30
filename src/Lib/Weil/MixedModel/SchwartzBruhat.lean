@@ -129,6 +129,27 @@ lemma detOn_eq_prod (T : Finset (FinPlace E)) :
     simp [locFullIdele, snd_prod, ← evalAt_apply]
     simp_all [T.prod_eq_ite v, eq_comm]
 
+/-- At a single finite place, the cut determinant is the idele supported there. -/
+lemma detOn_singleton (w : FinPlace E) :
+    detOn ({w} : Set (FinPlace E)) g.val = locFullIdele w (g.atPlace w).det := by
+  simpa using detOn_eq_prod g ({w} : Finset (FinPlace E))
+
+end
+
+section
+
+variable {E ι : Type*} [Field E] [NumberField E]
+
+/-- The preimage of the integral box at `S` under coordinatewise multiplication by `d`. -/
+def weightedIntegralBox (S : FinPlace E → Prop) (d : ι → 𝔸f E) : AddSubgroup (ι → 𝔸f E) :=
+  ((integralBox ι {w | S w}).comap (AddMonoidHom.mulLeft d)).copy
+    {x | ∀ i w, S w → Valued.v (evalAt w (d i * x i)) ≤ 1} (by
+      ext x
+      simp [mem_integralBox, idem_mul_mem_Ô, AddMonoidHom.mulLeft, evalAt_apply])
+
+@[simp] lemma mem_weightedIntegralBox {S : FinPlace E → Prop} {d x : ι → 𝔸f E} :
+    x ∈ weightedIntegralBox S d ↔ ∀ i w, S w → Valued.v ((d i * x i) w) ≤ 1 := Iff.rfl
+
 end
 
 attribute [local grind] IsSchwartzBruhat

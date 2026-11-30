@@ -58,9 +58,9 @@ section InertResidue
 
 open Nat NumberField New HasPrimitiveRoot5040 FiniteField Ideal Quotient selfAdjoint
 
-/-- Given a square root `i` of `-1` in a finite field `k` with `star i ≠ i`, pairs of
+/-- Given a square root `i` of `-1` in a field `k` with `star i ≠ i`, pairs of
 elements of `selfAdjoint k` are in bijection with `k` via `(x, y) ↦ (x - i * y) / 2`. -/
-private lemma card_pairs_selfAdjoint_eq {k : Type*} [Field k] [StarRing k] [Finite k]
+private lemma card_pairs_selfAdjoint_eq {k : Type*} [Field k] [StarRing k]
     {i : k} (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :
     Nat.card (selfAdjoint k × selfAdjoint k) = Nat.card k := by
   -- `star i` is a square root of `-1` other than `i`, so it is `-i`, and `-i ≠ i` gives `2 ≠ 0`.
@@ -175,6 +175,17 @@ lemma New.isSplit_of_q_prime (hq_prime : w.q.Prime) : w.IsSplit := by
   exact Nat.Prime.not_prime_pow le_rfl (by rwa [hr])
 
 end InertResidue
+
+/-! ## The Frobenius automorphism of a finite field extension -/
+
+/-- The `n`-th power of Frobenius over a finite field fixes every element exactly when the
+extension degree divides `n`. -/
+lemma FiniteField.finrank_dvd_iff_forall_pow_card_eq (k L : Type*) [Field k] [Finite k]
+    [Field L] [Finite L] [Algebra k L] (n : ℕ) :
+    Module.finrank k L ∣ n ↔ ∀ x : L, x ^ Nat.card k ^ n = x := by
+  let : Fintype k := Fintype.ofFinite k
+  rw [Nat.card_eq_fintype_card, ← orderOf_frobeniusAlgHom k L, orderOf_dvd_iff_pow_eq_one]
+  simp [AlgHom.ext_iff, AlgHom.coe_pow, coe_frobeniusAlgHom, pow_iterate]
 
 /-! ## Frobenius on the roots of polynomials over a finite field -/
 

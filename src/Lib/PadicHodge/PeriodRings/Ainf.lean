@@ -1,6 +1,7 @@
 module
 
 public import TauCeti.NumberTheory.Padics.Cardinality
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.WittVector.ArtinSchreier
 import TauCeti.RingTheory.WittVector.Complete
 public import Mathlib.FieldTheory.IsAlgClosed.Classification
@@ -55,7 +56,6 @@ Notions from other files:
   f(m) with f(1) the identity and f(ab) = f(a)∘f(b).
 * `PreTilt.map` (Tau Ceti): For a ring homomorphism f: R → R', the induced ring homomorphism
   between the inverse limits of R/p and R'/p along x ↦ x^p.
-* `New.shiftDiff`: For π in R, the operator (x_j) ↦ (x_j − π x_{j+1}) on sequences in an R-module.
 * `New.Variety.IsAbsIntegrallyClosed`: A ring is absolutely integrally closed if every monic
   polynomial of positive degree over it has a root.
 * `PreTilt.untilt`: The multiplicative map x ↦ x^♯ from the tilt of a ring R to R.
@@ -126,6 +126,7 @@ def WittCFlat : Type := WittVector p CFlat
 Teichmüller lift [x] to x^♯. -/
 abbrev theta : Ainf →+* OC := fontaineTheta OC p
 
+/-- `θ` sends the Teichmüller lift `[x]` to `x^♯`, the untilt of `x`. -/
 @[simp]
 lemma theta_teichmuller (x : OFlat) : theta (WittVector.teichmuller p x) = x.untilt :=
   fontaineTheta_teichmuller x
@@ -175,6 +176,7 @@ def epsPow : Multiplicative ℚ →* OFlat :=
       map_mul' := by simp [mul_add, exp_add] }
     (by simp)).choose
 
+/-- `(ε^s)^♯` is a primitive root of unity of order the denominator of `s`. -/
 lemma isPrimitiveRoot_untilt_epsPow (s : Multiplicative ℚ) :
     IsPrimitiveRoot (epsPow s).untilt s.toAdd.den := by
   -- the untilt is the image of `exp (2 π i s)` under injective ring maps
@@ -190,6 +192,7 @@ def epsRoot : OFlat := epsPow (Multiplicative.ofAdd p⁻¹)
 ε^{1/p}. -/
 def epsTilt : OFlat := epsRoot ^ p
 
+/-- `ε^1`, that is `epsPow` at `1`, is `epsTilt`. -/
 @[simp]
 lemma epsPow_one : epsPow (Multiplicative.ofAdd 1) = epsTilt := by
   simp [epsTilt, epsRoot, ← map_pow, ← ofAdd_nsmul]
@@ -198,6 +201,7 @@ lemma epsPow_one : epsPow (Multiplicative.ofAdd 1) = epsTilt := by
 lemma isPrimitiveRoot_untilt_epsRoot : IsPrimitiveRoot epsRoot.untilt p := by
   simpa [epsRoot, NeZero.ne] using isPrimitiveRoot_untilt_epsPow (Multiplicative.ofAdd (p : ℚ)⁻¹)
 
+/-- The untilt `ε^♯` of `epsTilt` is `1`. -/
 @[simp]
 lemma untilt_epsTilt : epsTilt.untilt = 1 := by simpa using isPrimitiveRoot_untilt_epsPow (.ofAdd 1)
 
@@ -212,6 +216,7 @@ def mu : Ainf := TauCeti.WittVector.cyclotomicMu p epsTilt
 cyclotomic period element `cyclotomicXi p ε`. -/
 def xi : Ainf := TauCeti.WittVector.cyclotomicXi p epsTilt
 
+/-- `μ = [ε] - 1`, with `[ε]` the Teichmüller lift of `epsTilt`. -/
 lemma mu_eq : mu = WittVector.teichmuller p epsTilt - 1 := TauCeti.WittVector.cyclotomicMu_def ..
 
 /-- The `p`-th root of ε in the perfect ring `O^♭` is ε^{1/p}. -/
@@ -219,6 +224,7 @@ lemma mu_eq : mu = WittVector.teichmuller p epsTilt - 1 := TauCeti.WittVector.cy
 lemma frobeniusEquiv_symm_epsTilt : (frobeniusEquiv OFlat p).symm epsTilt = epsRoot :=
   (frobeniusEquiv OFlat p).symm_apply_apply epsRoot
 
+/-- `ξ` is the sum of `[ε^{1/p}]^i` for `0 ≤ i < p`. -/
 lemma xi_eq_sum : xi = ∑ i ∈ Finset.range p, WittVector.teichmuller p epsRoot ^ i := by
   rw [xi, TauCeti.WittVector.cyclotomicXi_def, frobeniusEquiv_symm_epsTilt]
 
@@ -413,6 +419,7 @@ instance [MulSemiringAction M Ainf] [MulSemiringAction M S] [Algebra ℤ_[p] S] 
 instance [CharP S p] [Algebra R S] : IsScalarTower ℤ_[p] (WittVector p R) (WittVector p S) :=
   .of_algHom ⟨_, wittVector_map_algebraMap _⟩
 
+/-- On `O^♭` the Frobenius `φ`, written `frobEnd`, is `x ↦ x ^ p`. -/
 lemma OFlat.frobEnd_apply : frobEnd x = x ^ p := by
   -- `φ = (ofAdd 1, 1)` acts by the identity of `G_p` on the tilt followed by `x ↦ x ^ p`
   have h_frob : frobEnd x = PreTilt.map p (toRingHom (Gp p) OC 1) x ^ p ^ 1 := rfl
@@ -423,6 +430,7 @@ variable {G : Type*} [Group G] [MulSemiringAction G OFlat] [MulSemiringAction Fr
 instance [SMul S A] [SMulDistribClass FrobGal S A] : SMulDistribClass (Gp p) S A :=
   ⟨fun g ↦ smul_distrib_smul ((1, g) : FrobGal)⟩
 
+/-- The Frobenius `frobEnd` commutes with the map from `S` to `A`. -/
 @[simp]
 lemma frobEnd_algebraMap [Algebra S A] [SMulDistribClass FrobGal S A] (x : S) :
     frobEnd (x : A) = frobEnd x := smul_algebraMap_eq_algebraMap_smul ..
@@ -522,14 +530,17 @@ lemma frobEnd_eq_frobenius : frobEnd a = WittVector.frobenius a := by
   change frobEnd (a.coeff n) = (WittVector.frobenius a).coeff n
   rw [OFlat.frobEnd_apply, coeff_frobenius_charP]
 
+/-- The action of `m` in `ℕ × G_p` commutes with the Teichmüller lift: `m • [t] = [m • t]`. -/
 lemma smul_teichmuller : m • teichmuller p t = teichmuller p (m • t) :=
   map_teichmuller p (toRingHom FrobGal OFlat m) t
 
+/-- The Frobenius `φ` sends the Teichmüller lift `[t]` to `[t] ^ p`. -/
 @[simp]
 lemma frobEnd_teichmuller : frobEnd (teichmuller p t) = teichmuller p t ^ p := by
   rw [show frobEnd (teichmuller p t) = teichmuller p (frobEnd t) from smul_teichmuller _ t,
     OFlat.frobEnd_apply, map_pow]
 
+/-- The `j`-th iterate of `φ` sends `[x]` to `[x ^ p ^ j]`. -/
 lemma iterate_frobEnd_teichmuller (j : ℕ) (x : OFlat) :
     frobEnd^[j] (teichmuller p x) = teichmuller p (x ^ p ^ j) := by
   induction j with
@@ -543,18 +554,22 @@ lemma untilt_ofAdd_smul (n : ℕ) (g : Gp p) (t : OFlat) :
   change (PreTilt.map p (toRingHom (Gp p) OC g) t ^ p ^ n).untilt = _
   rw [map_pow, PreTilt.untilt_natural, toRingHom_apply]
 
+/-- The untilt of `m • t` is `(m.2 • t^♯) ^ p ^ m.1`, where `m = (m.1, m.2)` in `ℕ × G_p`. -/
 lemma untilt_frobGal_smul : (m • t).untilt = (m.2 • t.untilt) ^ p ^ m.1.toAdd := by
   simpa using untilt_ofAdd_smul m.1.toAdd m.2 t
 
+/-- The map `θ` commutes with the action of `g` in `G_p`: `θ (g • a) = g • θ a`. -/
 @[simp]
 lemma theta_smul : theta (g • a) = g • theta a := by
   -- `g` acts on Witt coordinates by `PreTilt.map`, raised to the power `p ^ 0 = 1`.
   have h_act : g • a = a.map (PreTilt.map p (toRingHom _ _ g)) := WittVector.ext fun n ↦ pow_one _
   rw [h_act, WittVector.theta_natural, toRingHom_apply]
 
+/-- The zeroth Witt coordinate of `φ a` is the `p`-th power of that of `a`. -/
 lemma constantCoeff_frobEnd : constantCoeff (frobEnd a) = constantCoeff a ^ p := by
   rw [frobEnd_eq_frobenius, constantCoeff_apply, constantCoeff_apply, coeff_frobenius_charP]
 
+/-- The zeroth Witt coordinate of `φ ^ n a` is the `p ^ n`-th power of that of `a`. -/
 lemma constantCoeff_iterate_frobEnd (n : ℕ) :
     constantCoeff (frobEnd^[n] a) = constantCoeff a ^ p ^ n := by
   induction n with
@@ -635,9 +650,11 @@ lemma frobEnd_tau : frobEnd tau = mu := by simp [tau, mu_eq, epsTilt]
 lemma theta_tau_ne_zero : theta tau ≠ 0 := by
   simp [tau, sub_eq_zero, isPrimitiveRoot_untilt_epsRoot.ne_one (Fact.out : p.Prime).one_lt]
 
+/-- The `j`-th iterate of `φ` sends `μ` to `[ε ^ p ^ j] - 1`. -/
 lemma iterate_frobEnd_mu (j : ℕ) : frobEnd^[j] mu = teichmuller p (epsTilt ^ p ^ j) - 1 := by
   simp [mu_eq, ← iterate_frobEnd_teichmuller]
 
+/-- `θ` kills every iterate `φ^j μ`. -/
 @[simp]
 lemma theta_iterate_frobEnd_mu (j : ℕ) : theta (frobEnd^[j] mu) = 0 := by
   -- `(ε ^ p ^ j)^♯ = (ε^♯) ^ p ^ j = 1`
@@ -735,6 +752,9 @@ zero. -/
   intro h
   exact constantCoeff_mu_ne_zero (p_dvd_iff.mp (by simpa [← xi_mul_tau] using h.mul_right tau))
 
+/-- The zeroth Witt coefficient of `ξ`, its reduction modulo `p`, is nonzero. -/
+lemma constantCoeff_xi_ne_zero : constantCoeff xi ≠ 0 := not_p_dvd_xi ∘ Witt.p_dvd_iff.mpr
+
 /-- In `O^♭` every non-zero element divides a power of any given non-unit. -/
 lemma OFlat.exists_dvd_pow {u : OFlat} (hu : ¬IsUnit u) (ht : t ≠ 0) : ∃ n : ℕ, t ∣ u ^ n := by
   -- Units, zero and divisibility in `OFlat` can be read on the untilts in `OC`.
@@ -778,14 +798,6 @@ lemma OFlat.isAdicComplete_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
 lemma OFlat.isHausdorff_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
     IsHausdorff (span {t}) OFlat :=
   (isAdicComplete_span_singleton_of_not_isUnit h).toIsHausdorff
-
-/-- If `t ∈ O^♭` is not a unit, then the map `(x_j) ↦ (x_j - t x_{j+1})` on sequences in `O^♭` is
-surjective. -/
-lemma OFlat.shiftDiff_surjective_of_not_isUnit (h : ¬IsUnit t) :
-    Surjective (shiftDiff OFlat t) := by
-  have : IsAdicComplete (span {t}) OFlat := isAdicComplete_span_singleton_of_not_isUnit h
-  -- AdicCompletion gives the shift-difference map on a t-adically complete module as surjective.
-  exact (inferInstance : Fact (shiftDiff OFlat t).Surjective).out
 
 /-- If a ∈ A_inf satisfies θ(φ^j a) = 0 for all j ≥ 0, then μ divides a in A_inf. -/
 lemma mu_dvd_of_theta_frobEnd {a : Ainf} (h_theta : ∀ j : ℕ, theta (frobEnd^[j] a) = 0) :
@@ -888,25 +900,6 @@ lemma dvd_of_forall_exists_sub_mem_span_pow (ha : ¬IsUnit a) (hc : ¬IsUnit c) 
     have h_δx : δ * x ∈ span {↑(p ^ m), δ} := mul_mem_right x _ (subset_span (by simp))
     exact (Submodule.sub_mem_iff_left _ h_δx).mp (hN hx)
 
-/-- For a non-unit `a`, the map `(x j) ↦ (x j - a * x (j + 1))` on sequences in `A_inf` is onto. -/
-lemma Ainf.shiftDiff_surjective (h : ¬IsUnit a) : Surjective (shiftDiff Ainf a) := by
-  -- View sequences in `Ainf` as Witt vectors over `ℕ → OFlat`. TauCeti lifts the solution of
-  -- the shift equation modulo `p` from `OFlat.shiftDiff_surjective_of_not_isUnit`.
-  intro b
-  have h_perfect : PerfectRing (ℕ → OFlat) p := ⟨(bijective_frobenius _ p).comp_left⟩
-  let shift : (ℕ → OFlat) →+* (ℕ → OFlat) := .pi fun n ↦ evalRingHom _ (n + 1)
-  have h_mod_p : Surjective (shiftDiff OFlat (constantCoeff a)) :=
-    OFlat.shiftDiff_surjective_of_not_isUnit (mt isUnit_iff_isUnit_constantCoeff.mpr h)
-  -- the Witt vector over `ℕ → O^♭` whose `i`-th coordinate is `n ↦ (b n).coeff i`
-  let B : WittVector p (ℕ → OFlat) := WittVector.mk p fun i n ↦ (b n).coeff i
-  obtain ⟨y, hy⟩ := WittVector.surjective_map_sub_mul_map
-    (algebraMap Ainf (WittVector p (ℕ → OFlat)) a) 1 shift h_mod_p B
-  -- the components of the solution `y` form the required sequence
-  refine ⟨fun n ↦ y.map (evalRingHom _ n), funext fun n ↦ ?_⟩
-  -- the `n`-th component of `hy` is the `n`-th equation `y n - a * y (n + 1) = b n`; the two sides
-  -- agree only after unfolding `WittVector.map` coordinatewise, hence `using!`
-  simpa [B] using! congrArg (WittVector.map (evalRingHom _ n)) hy
-
 /-- `ξ` is a prime element of `A_inf`: it generates the kernel of `θ`, whose target `O_C` is a
 domain. -/
 lemma Ainf.prime_xi : Prime xi :=
@@ -934,23 +927,20 @@ lemma smul_xi_mem_span : m • xi ∈ span {↑p, xi} := by
 topology of the ideal (a, c). -/
 lemma Ainf.isAdicComplete_span_pair (ha : ¬IsUnit a) (hc : ¬IsUnit c) :
     IsAdicComplete (span {a, c}) Ainf := by
-  -- Limits exist because `shiftDiff` is onto for both generators.
-  refine { isPrecomplete_of_shiftDiff_surjective
-    (shiftDiff_surjective ha) (shiftDiff_surjective hc) with haus' := fun x hx ↦ ?_ }
-  -- Separation: write a nonzero `x` in all powers of `(a, c)` as `p ^ n * y` with `p ∤ y`.
-  by_contra hx₀
-  obtain ⟨n, y, hy, rfl⟩ : ∃ (n : ℕ) (y : Ainf), y.coeff 0 ≠ 0 ∧ x = ↑p ^ n * y :=
-    exists_eq_pow_p_mul x hx₀
-  have hy_p : ¬↑p ∣ y := by rwa [p_dvd_iff]
-  have hδ : ¬↑p ∣ xi * y := prime_p.not_dvd_mul not_p_dvd_xi hy_p
-  -- `0` approximates `x` to every order, so any `δ` with `p ∤ δ` divides `x`; take `δ = ξ * y`
-  have h_mem (m : ℕ) : ↑p ^ n * y - xi * y * 0 ∈ span {a, c} ^ m := by simpa [zero] using hx m
-  have h_dvd : xi * y ∣ ↑p ^ n * y := dvd_of_forall_exists_sub_mem_span_pow ha hc hδ fun m ↦
-    ⟨0, h_mem m⟩
-  -- cancelling `y` gives `ξ ∣ p ^ n`, that is `θ (p ^ n) = 0`, which is false
-  have h_xi : xi ∣ ↑p ^ n := (mul_dvd_mul_iff_right (right_ne_zero_of_mul hx₀)).mp h_dvd
-  have h_theta : theta (↑p ^ n) = 0 := theta_eq_zero_iff_xi_dvd.mpr h_xi
-  exact pow_ne_zero n (NeZero.ne (p : OC)) (by simpa using h_theta)
+  -- The valuation ring O^♭ gives a common nonunit divisor of the two zeroth coordinates.
+  obtain ⟨t, ht, hta, htc⟩ : ∃ t : OFlat, ¬IsUnit t ∧ t ∣ constantCoeff a ∧ t ∣ constantCoeff c :=
+    (ValuationRing.dvd_total _ _).elim
+      (fun h ↦ ⟨_, mt isUnit_iff_isUnit_constantCoeff.mpr ha, dvd_rfl, h⟩)
+      (fun h ↦ ⟨_, mt isUnit_iff_isUnit_constantCoeff.mpr hc, h, dvd_rfl⟩)
+  let I : Ideal Ainf := span {↑p, teichmuller p t}
+  have h_le : span {a, c} ≤ I := span_le.mpr (pair_subset
+    (mem_span_p_teichmuller_iff.mpr hta) (mem_span_p_teichmuller_iff.mpr htc))
+  have : IsAdicComplete (span {t}) OFlat := OFlat.isAdicComplete_span_singleton_of_not_isUnit ht
+  have : IsAdicComplete I Ainf := WittVector.isAdicComplete_span_p_teichmuller t
+  -- Witt vectors are complete for (p, [t]). Derived completeness and separation pass to (a, c).
+  have h_derived := (TauCeti.IsDerivedComplete.of_isAdicComplete (I := I) (M := Ainf)).of_le h_le
+  exact { toIsHausdorff := IsHausdorff.of_le h_le
+          toIsPrecomplete := h_derived.isPrecomplete (Submodule.fg_span (by simp)) }
 
 lemma Ainf.isAdicComplete_span_singleton (h : ¬IsUnit a) : IsAdicComplete (span {a}) Ainf := by
   simpa using isAdicComplete_span_pair h h

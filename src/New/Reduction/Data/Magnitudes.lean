@@ -381,16 +381,14 @@ instance [D.HasLogUpper (|F| + 1) c] : HasLogBound D u ⌈F⌉₊ (if u then c e
 /-- `log b` has the exponent `log log b`, in both directions. -/
 instance : HasLogBound D u D.logB (Real.log D.logB) := by
   have h_pos : 0 < D.logB := by scale_arith D
-  refine ⟨?_⟩
-  rw [exp_log h_pos, abs_of_pos h_pos]
-  split <;> exact le_rfl
+  simpa only [exp_log h_pos] using
+    (inferInstance : HasLogBound D u (exp (Real.log D.logB)) (Real.log D.logB))
 
 /-- `log x₁` has the exponent `log log x₁`, in both directions. -/
 instance : HasLogBound D u D.logX₁ (Real.log D.logX₁) := by
   have h_pos : 0 < D.logX₁ := by scale_arith D
-  refine ⟨?_⟩
-  rw [exp_log h_pos, abs_of_pos h_pos]
-  split <;> exact le_rfl
+  simpa only [exp_log h_pos] using
+    (inferInstance : HasLogBound D u (exp (Real.log D.logX₁)) (Real.log D.logX₁))
 
 /-- The exponent `s = D.towerExp`, which satisfies `2 ^ s = m ^ 22`, is at most `log x₁`, since
 `s ≤ 32 log x` and `10⁶ log x ≤ log x₁`. -/

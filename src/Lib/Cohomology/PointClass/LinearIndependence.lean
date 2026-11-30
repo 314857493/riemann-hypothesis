@@ -85,6 +85,25 @@ structure New.Variety.IsGenericChart {k : Type} [Field k] {R : CommRingCat} [Alg
   /-- `z` lies on the cone of the generic point. -/
   isHomogeneousSolution : IsHomogeneousSolution k (κ ∘ w) v
 
+/-- In a reduced `k`-algebra `A` of finite type, below the kernel of a point `ζ : A →ₐ[k] k` lies
+a minimal prime `q` that is the annihilator of an element `γ`. Its residue map `ψ` has kernel
+inside `ker ζ`, kills exactly the `x` with `x * γ = 0`, and does not kill `γ`. -/
+private lemma New.Variety.exists_residueField_algHom_ker_le {k A : Type} [Field k] [CommRing A]
+    [Algebra k A] [Algebra.FiniteType k A] [IsReduced A] (ζ : A →ₐ[k] k) :
+    ∃ (q : Ideal A) (_ : q.IsPrime) (γ : A) (ψ : A →ₐ[k] q.ResidueField),
+      ker ψ ≤ ker ζ ∧ (∀ x : A, ψ x = 0 ↔ x * γ = 0) ∧ ψ γ ≠ 0 := by
+  have h_noetherian : IsNoetherianRing A := FiniteType.isNoetherianRing k A
+  have h_ker_prime : (ker ζ).IsPrime := ker_isPrime ζ
+  obtain ⟨q, hq, hζ⟩ : ∃ q ∈ (colon (⊥ : Ideal A) {1}).minimalPrimes, q ≤ ker ζ :=
+    exists_minimalPrimes_le fun x hx ↦ by simp_all
+  have h_q_prime : q.IsPrime := Ideal.IsMinimalPrime.isPrime hq
+  obtain ⟨γ, hγ⟩ := Submodule.exists_eq_colon_of_mem_minimalPrimes hq
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : A →ₐ[k] q.ResidueField, q = ker ψ :=
+    ⟨algHom .., q.ker_algebraMap_residueField.symm⟩
+  have hψ_iff (x : A) : ψ x = 0 ↔ x * γ = 0 := by simpa [hψ] using Ideal.ext_iff.mp hγ x
+  refine ⟨q, h_q_prime, γ, ψ, hψ ▸ hζ, hψ_iff, ?_⟩
+  simpa [hψ_iff, ← sq] using hψ_iff 1
+
 /-- Let `k` be a field of characteristic zero and an `R`-algebra, and let `Y` be a scheme over
 `Spec R` with an atlas of dimension `d` on its points (`HasAtlas`), projectively embedded by the
 line bundle `L` with sections indexed by the finite type `ι` (`IsProjEmbedding`, which includes
@@ -102,26 +121,16 @@ lemma New.Variety.exists_generic_chart {k : Type} [Field k] [CharZero k] {R : Co
         (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1)
       (v : ι → k), IsGenericChart L z c κ w Λ v := by
   obtain ⟨a, ζ, w₀, rfl, hw₀⟩ := exists_chart_coords (d := d) L z (toIsField _)
-  -- `a.coordRing` is reduced and noetherian: a minimal prime `q` below `ζ` is the annihilator of
-  -- some `γ`.
+  -- `a.coordRing` is reduced, so a minimal prime `q` below `ζ` is the annihilator of some `γ`
+  -- (`exists_residueField_algHom_ker_le`).
   have h_reduced : IsReduced a.coordRing := isReduced_of_etale a.etale
-  have h_noetherian : IsNoetherianRing a.coordRing := FiniteType.isNoetherianRing k a.coordRing
-  have h_ker_prime : (ker ζ.hom').IsPrime := ker_isPrime ζ.hom'
-  obtain ⟨q, hq, hζ⟩ : ∃ q ∈ (colon (⊥ : Ideal a.coordRing) {1}).minimalPrimes, q ≤ ker ζ.hom' :=
-    exists_minimalPrimes_le fun x hx ↦ by simp_all
-  have h_q_prime : q.IsPrime := Ideal.IsMinimalPrime.isPrime hq
-  obtain ⟨γ, hγ⟩ := Submodule.exists_eq_colon_of_mem_minimalPrimes hq
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : a.coordRing →ₐ[k] q.ResidueField, q = ker ψ :=
-    ⟨algHom .., q.ker_algebraMap_residueField.symm⟩
-  have hψ_iff (x : a.coordRing) : ψ x = 0 ↔ x * γ = 0 := by simpa [hψ] using Ideal.ext_iff.mp hγ x
-  rw [hψ] at hζ
+  obtain ⟨q, _, γ, ψ, hζ, hψ_iff, hψγ⟩ := exists_residueField_algHom_ker_le ζ.hom'
   let ⟨_, i, hi⟩ := hw₀
   have h_ψw_ne : (fun i : ι ↦ ψ (w₀ i)) ≠ 0 := ne_iff.mpr ⟨i, (hi.map ψ).ne_zero⟩
   obtain ⟨n, Λ, hΛ_ne, hΛ⟩ := exists_isNoetherNormalization (k := k) h_ψw_ne
   -- Invert `β`, the product of `γ` and the value of `Λ 0`. Neither factor is in `q` (`γ * γ ≠ 0`),
   -- so `ψ` factors through a map `κ`, which is injective since inverting `γ` kills `q`.
   let β : a.coordRing := γ * evalForms Λ w₀ 0
-  have hψγ : ψ γ ≠ 0 := by simpa [hψ_iff, ← sq] using hψ_iff 1
   have h_unit_β : IsUnit (ψ β) := by simp [β, comp_aeval_apply, hΛ_ne, hψγ]
   obtain ⟨κ, hκψ⟩ : ∃ κ : of k (Localization.Away β) ⟶ of k q.ResidueField,
       toAway β ≫ κ = ofHom ψ := (exists_toAway_comp_iff β (ofHom ψ)).mpr h_unit_β
@@ -397,7 +406,7 @@ lemma New.Variety.isChartCovered_graph_projection {k : Type} [Field k]
   have h_unit : IsUnit (evalForms Λ (CommAlg.toAway g ∘ v') i) := by
     rw [show evalForms Λ (CommAlg.toAway g ∘ v') = (toAway g).hom' ∘ evalForms Λ v' from
       evalForms_map Λ (toAway g).hom' v']
-    exact (exists_toAway_comp_iff g (toAway g)).mp ⟨𝟙 _, rfl⟩
+    exact IsLocalization.Away.algebraMap_isUnit g
   -- The chart `a.away g` lifts to `Γ`, and it contains `x` since `ζ g` is a unit.
   refine ⟨(a.away g).comap (Γ.ι ≫ fst (algPointsOf k R Y) (projSpace k n))
       ⟨(_, _), (hΓ ..).mpr ⟨_, span_eq_top_of_isUnit i h_unit, hv'.comp _, rfl⟩⟩ rfl,

@@ -174,14 +174,9 @@ lemma idem_mul_mem_of_inv_mul_mem (x : Matrix n r (𝔸f E))
   have hπ : O.genIdele.val (star w) = 1 :=
     genIdele_apply_of_notMem fun ⟨t, ht⟩ ↦
       (isConjDisjoint_places _).le_bot ⟨hw, places_levelModulus.ge ⟨inl t, ht⟩⟩
-  have h_int (k : n) : star (O.genIdele * L.point.val.valᴴ k i) ∈ Ô E := by
-    rw [← U.inv_val_eq_conjTranspose]
-    exact star_mem_Ô (L.mul_inv_mem k i)
-  have h_sum : ∑ k : n, star (O.genIdele * L.point.val.valᴴ k i) *
-      (idem (O.levelModulus 2).places * (L.point⁻¹.val.val * x) k j) ∈ Ô E :=
-    sum_mem fun k _ ↦ mul_mem (h_int k) (hx k j)
-  simpa [mul_assoc, mul_left_comm _ (idem _), ← mul_sum, ← Matrix.mul_apply,
-    ← Matrix.mul_assoc, hw, hπ] using mem_Ô.1 h_sum w
+  have h : IsIntMatrix (Ô E) (idem (O.levelModulus 2).places • (L.point⁻¹.val.val * x)) := hx
+  simpa [Matrix.smul_mul, Matrix.mul_smul, ← Matrix.mul_assoc, hw, hπ] using
+    mem_Ô.1 (L.isIntMatrix_star_genIdele_smul_point.mul h i j) w
 
 /-- The matrix over `Ô E` whose entries agree with `x` at the places of `O.levelModulus 2`
 and vanish at all other places. -/
@@ -352,7 +347,7 @@ lemma normalizedDescent_classForm_mul [WeilData E]
   have h_det : detOn (O.levelModulus 2).places L.point.val =
       detOn (Set.range O.chosenPlace) L.point.val := by
     ext w
-    · simp [detOn]
+    · simp
     · simp only [detOn_apply, places_levelModulus, Set.Sum.elim_range]
       by_cases hw : w ∈ Set.range O.chosenPlace
       · simp [hw]
@@ -799,17 +794,14 @@ lemma weylGauge_cartanProduct_le [DecidableEq m] [DecidableEq N]
     ((one_mul _).trans_le ?_)
   -- `g` is unitary, so the transpose of `g` is the conjugate of `g⁻¹`, and conjugation on `E`
   -- turns the conjugate embedding back into the given one.
-  have h_conj (τ : NumberField.InfinitePlace E) :
-      (weightEmbedding (E := E) (ιₚ.comp conj) τ).comp conj = weightEmbedding ιₚ τ :=
-    RingHom.ext (by simp [starRingEnd_apply (R := E)])
   have h_transpose (τ : NumberField.InfinitePlace E) :
       ((GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ))
           g⁻¹.val)⁻¹).valᵀ.submatrix id (V.ε ∘ .inr) =
         (g⁻¹.val.val.submatrix id (V.ε ∘ .inr)).map
           (adeleExtension (weightEmbedding (ιₚ.comp conj) τ)) := by
-    rw [U.inv_val_eq_conjTranspose]
-    ext i j
-    exact ((adeleExtension_star ..).trans (by rw [h_conj]; rfl)).symm
+    rw [← map_inv, show g⁻¹.val⁻¹ = g.val from inv_inv g.val]
+    exact congrArg (fun a : GL _ _ ↦ a.val.submatrix id (V.ε ∘ .inr))
+      (map_inv_weightEmbedding_comp_conj ι g τ).symm
   exact norm_vec_transpose_vecMulVec_le h_big (by simpa only [h_transpose] using h_small)
 
 end New.Rows.DividedSplitting

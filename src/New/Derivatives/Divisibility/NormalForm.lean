@@ -5,6 +5,7 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Dvd
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import Lib.General.Algebra.IntegralPowerSeries
 import Lib.General.Algebra.SeriesBounds
 import Lib.General.Algebra.SeriesCongruences
@@ -183,13 +184,9 @@ lemma HasNormalForm.exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F
   obtain ⟨W, hW⟩ := hF
   have hZ_subst : HasSubst Z := hasSubst_of_constantCoeff_zero hZ
   have h_subst : HasSubst fun x : Φ × c ↦ seriesToCp (Z x) := hZ_subst.map _
-  have h_rescale : F.subst (fun x : Φ × c ↦ ϖ • seriesToCp (Z x)) =
-      (F.rescale fun _ ↦ ϖ).subst fun x : Φ × c ↦ seriesToCp (Z x) := by
-    rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X _) h_subst]
-    simp only [Pi.smul_apply', subst_smul h_subst, subst_X h_subst]
-  refine ⟨W.subst Z, ?_⟩
-  rw [h_rescale, hW, subst_mul h_subst, subst_expSubst (by simp [constantCoeff_couplingSum])
-    h_subst, subst_smul h_subst, map_subst hZ_subst, map_subst hZ_subst]
+  refine ⟨W.subst Z, (subst_rescale (fun _ ↦ ϖ) F h_subst).symm.trans ?_⟩
+  rw [hW, subst_mul h_subst, subst_expSubst (by simp [constantCoeff_couplingSum]) h_subst,
+    subst_smul h_subst, map_subst hZ_subst, map_subst hZ_subst]
 
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)` with `W`
 integral. Then, for integral `α`, the series `F(α z)` has the normal form with the same `ϖ` and with

@@ -12,6 +12,7 @@ public import New.Spanning.MainTerm.KloostermanSum
 import Lib.DiscreteSeries.Bessel.SchurBound
 import Lib.DiscreteSeries.Bruhat.BigCell
 import New.Spanning.Unfolding.AmplitudeSums
+import New.Spanning.Unfolding.CutoffIntegral
 import New.Spanning.Unfolding.Link
 import New.Spanning.Unfolding.Packing
 
@@ -146,19 +147,12 @@ lemma mul_star_dotProduct_eq_last_frameProducts {σ : S.G E} (hσ : σ ∈ floor
     S.N * star (fun j : 𝔰.κ ↦ σ.val.val (𝔰.indexX₀ j) 𝔰.z) ⬝ᵥ
         (fun j : 𝔰.κ ↦ σ.val.val (𝔰.indexX₀ j) 𝔰.z) =
       S.frameProducts σ 𝔰.top 𝔰.top * star (S.frameProducts σ 𝔰.top 𝔰.top) - S.N ^ 2 := by
-  -- With `a` the coordinate of `σ z` at `z`, we have `t = -N a` and
-  -- `-N = h(σ z, σ z) = ω̄ · ω - N a ā`.
-  let ω : 𝔰.κ → E := fun j ↦ σ.val.val (𝔰.indexX₀ j) 𝔰.z
+  -- Write `ω` for the `X₀`-coordinates of `σ z` and `a` for its coordinate at `z`.
+  -- Then `t = -N a` and `-N = h(σ z, σ z) = ω̄ · ω - N a ā`.
   let a : E := σ.val.val 𝔰.z 𝔰.z
   have h_last : S.frameProducts σ 𝔰.top 𝔰.top = -(S.N * a) := by
     simp [a, frameGram, middleGram, splitGram, Matrix.mul_apply]
-  have h_form : (σ.val.valᴴ * (S.ratMiddle E).splitGram * σ.val.val) 𝔰.z 𝔰.z =
-      (S.ratMiddle E).splitGram 𝔰.z 𝔰.z := by
-    rw [show σ.val.valᴴ * _ * _ = _ from mem_unitaryGroupOf_iff.1 σ.prop]
-  have h_norm : star ω ⬝ᵥ ω + -(star a * S.N * a) = -S.N := by
-    simpa [apply_eq_one_apply_of_mem_floorGroup hσ, middleGram, splitGram, Matrix.mul_apply,
-      dotProduct, Matrix.one_apply]
-      using h_form
+  have h_norm := lastColumn_norm_of_mem_floorGroup (N := (S.N : E)) hσ
   rw [h_last, star_neg, star_mul', star_natCast]
   linear_combination S.N * h_norm
 
@@ -197,18 +191,12 @@ lemma leadingMinor_mem_boundedNonzeroIntegers [WeilData E]
   obtain ⟨y, hy⟩ : ∃ y : InfinitePlace E → 𝔰.G₁, S.besselKernel .cut γ y ≠ 0 := by
     by_contra! h_zero
     exact h_amp (by simp [amplitude, h_zero])
-  have h_cut {z : InfinitePlace E → 𝔰.G₁} {i : S.BesselCoord} (hz : S.besselFn .cut z i ≠ 0)
-      (w : InfinitePlace E) : InCut (z w) S.b :=
-    (S.besselSystem w).isCutPair.inCut_of_ne_zero _ fun h_zero ↦
-      hz (Finset.prod_eq_zero (Finset.mem_univ w) (by simp [h_zero]))
-  obtain ⟨i, hi⟩ : ∃ i : S.BesselCoord × S.BesselCoord, S.besselKernel .cut γ y i ≠ 0 := by
-    by_contra! h_zero
-    exact hy (PiLp.ext h_zero)
+  have h_cut := inCut_of_besselKernel_ne_zero hy
   obtain ⟨u, hu, hu_box⟩ : ∃ u ∈ S.classUnipotent c, S.ratToInf u * y ∈ S.boxedPoints :=
-    exists_classUnipotent_mul_mem_boxedPoints c (h_cut (left_ne_zero_of_mul hi))
+    exists_classUnipotent_mul_mem_boxedPoints c fun v ↦ (h_cut v).1
   obtain ⟨u', hu', hu'_box⟩ :
       ∃ u' ∈ S.classUnipotent c', S.ratToInf u' * ((S.ratToInf γ)⁻¹ * y) ∈ S.boxedPoints :=
-    exists_classUnipotent_mul_mem_boxedPoints c' (h_cut (star_ne_zero.1 (right_ne_zero_of_mul hi)))
+    exists_classUnipotent_mul_mem_boxedPoints c' fun v ↦ (h_cut v).2
   have h_near : S.IsNear (u * γ * u'⁻¹) :=
     ⟨S.ratToInf u * y, hu_box, by simpa [mul_assoc] using hu'_box⟩
   rw [← leadingMinor_frameGram_besselU_mul (inv_mem hu.1) (inv_mem hu'.1), inv_inv]

@@ -272,6 +272,26 @@ lemma stackedDet_standardFrame (τ : InfinitePlace E) :
     rintro (i | i) (k | k) <;> simp [standardFrame, Matrix.one_apply, apply_ite C]
   · simp [variableMinor]
 
+/-- The determinant-normalized circle action on a polynomial Fock vector fixes the variables in
+the columns `j ∘ inl ∘ e ∘ inr` and multiplies every other variable by `z`. -/
+private lemma frameTorus_polyVector_eq {γ : InfinitePlace E → ℤ}
+    (hγ : γ = fun τ : InfinitePlace E ↦ (Fintype.card l - Fintype.card (ι τ) : ℤ))
+    (P : MvPolynomial (InfinitePlace E × a × n) ℂ) (z : Circle) :
+    (∏ τ : InfinitePlace E, (diagTorus 1 (const a z⁻¹) : Matrix a a ℂ).det ^ card (ι τ)) •
+      realPairWeil γ 0 (posBlockEmb j (frameTorus E e z), fun _ ↦ diagTorus 1 (const a z⁻¹))
+        (polyVector _ P) =
+      polyVector _ (aeval (fun (τ, i, k) ↦
+        (z : ℂ) ^ extend (j ∘ inl ∘ e ∘ inr) 0 1 k • X (R := ℂ) (τ, i, k)) P) := by
+  simp [hγ, principalMinor_of_forall, DiscreteSeries.principalMinor_of_forall_not,
+    ↓coe_inv_posBlockEmb, ↓posBlockEmb_mem_blockDiagAlg, ↓principalMinor_posBlockEmb_eq_det,
+    ↓principalMinor_posBlockEmb_eq_one, ↓realPairWeil_polyVector, ↓prod_pair,
+    ↓Nat.card_eq_fintype_card, ↓val_posBlockEmb_apply_coe, ↓prod_ne_zero_iff,
+    GeneralLinearGroup.det_ne_zero]
+  -- The scalars cancel; it remains to compare the substitutions variable by variable.
+  congr
+  simp [frameTorus, extend, reindex_equiv j, reindex_equiv e, inv_diagonal, Ring.inverse,
+    Pi.isUnit_iff, sq, ↓_root_.funext_iff, ↓diagTorus, ↓diagonal_apply, Matrix.one_apply]
+
 end Blocks
 
 /-- Let `γ τ = card l - card (ι τ)` and let `y` lie in `PairFock`, the Fock space of the pair
@@ -332,15 +352,7 @@ lemma exists_mul_eq_circle_mean (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
   let scaled (s : ℂ) : ℂ :=
     ℓ (polyVector _ (aeval (fun (τ, i, k) ↦ s ^ extend cols 0 1 k • X (R := ℂ) (τ, i, k)) P))
   have h_torus (z : Circle) : ℓ (orbit (polyVector _ P) z) = scaled z := by
-    simp [orbit, hγ, principalMinor_of_forall, DiscreteSeries.principalMinor_of_forall_not,
-      ↓coe_inv_posBlockEmb, ↓posBlockEmb_mem_blockDiagAlg, ↓principalMinor_posBlockEmb_eq_det,
-      ↓principalMinor_posBlockEmb_eq_one, ↓realPairWeil_polyVector, ↓prod_pair,
-      ↓Nat.card_eq_fintype_card, ↓val_posBlockEmb_apply_coe, ↓prod_ne_zero_iff,
-      GeneralLinearGroup.det_ne_zero]
-    -- The scalars cancel; it remains to compare the substitutions variable by variable.
-    congr
-    simp [cols, frameTorus, extend, reindex_equiv j, reindex_equiv e, inv_diagonal, Ring.inverse,
-      Pi.isUnit_iff, sq, ↓_root_.funext_iff, ↓diagTorus, ↓diagonal_apply, Matrix.one_apply]
+    simpa only [orbit, scaled, cols] using congrArg ℓ (frameTorus_polyVector_eq j e hγ P z)
   have h_diff : Differentiable ℂ scaled :=
     differentiable_apply_bind₁_pow_smul (ℓ.toLinearMap ∘ₗ polyVector _) _ P
   have mean_eq : mean (polyVector _ P) ⟨ℓ, hℓ⟩ = scaled 0 := by

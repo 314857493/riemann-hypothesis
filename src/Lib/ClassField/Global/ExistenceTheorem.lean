@@ -415,6 +415,13 @@ lemma index_sup_idelesPowAt_le [IsTotallyComplex K] {S : Set (FinPlace K)} (hS_f
 unity `ζ` chosen there, is injective. -/
 lemma rootPowHom_injective : Injective (rootPowHom Ω n).val := (rootPowHom Ω n).property.left
 
+omit [TopologicalSpace Γ] in
+/-- If the Kummer value `d` represents the displacement of a root `r` under `g`, it vanishes
+exactly when `g` fixes `r`. -/
+lemma kummerValue_eq_zero_iff_fixes_root {d : ZMod n} {r : DiscreteUnits Ω} {g : Γ}
+    (h : (rootPowHom Ω n).val d = unitsRep g r - r) : d = 0 ↔ unitsRep g r = r := by
+  rw [← (rootPowHom_injective (n := n)).eq_iff, h, map_zero, sub_eq_zero]
+
 end
 
 section Kummer
@@ -472,9 +479,8 @@ omit [NumberField K] in
 /-- The Kummer character of `x` vanishes at `g` exactly when `g` fixes an `n`-th root of `x`. -/
 lemma kummerChar_apply_eq_zero_iff (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1)
     (x : (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants) {a : DiscreteUnits Ω}
-    (ha : n • a = ↑x) (g : Γ) : (kummerChar K h_fix x).val g = 0 ↔ unitsRep g a = a := by
-  rw [← (rootPowHom_injective (n := n)).eq_iff, rootPowHom_kummerChar h_fix x a ha, map_zero,
-    sub_eq_zero]
+    (ha : n • a = ↑x) (g : Γ) : (kummerChar K h_fix x).val g = 0 ↔ unitsRep g a = a :=
+  kummerValue_eq_zero_iff_fixes_root (rootPowHom_kummerChar h_fix x a ha g)
 
 omit [NumberField K] [NeZero n] in
 /-- Let `x ∈ Kˣ` and let `r` be an `n`-th root of `x` in `Ωˣ` (both written additively). Then

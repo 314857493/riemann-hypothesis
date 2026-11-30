@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 public import Mathlib.Topology.Algebra.Valued.WithZeroMulInt -- shake: keep (needed public by an exposed definition)
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.LocallyConstant.Compact
 public import Lib.General.Analysis.FiniteFourier
 public import Lib.General.LinearAlgebra.IntegralLattices
 public import Lib.Weil.Construction.WeilData
@@ -303,11 +304,8 @@ and the point. On a compact set `K`, the functions `ψ γ` agree with `ψ k` for
 lemma eventually_eqOn_of_isLocallyConstant_uncurry {ψ : Γ → X → Z}
     (hψ : IsLocallyConstant ψ.uncurry) {K : Set X} (hK : IsCompact K) (k : Γ) :
     ∀ᶠ γ : Γ in nhds k, ∀ x ∈ K, ψ γ x = ψ k x := by
-  refine hK.eventually_forall_of_forall_eventually fun x _ ↦ ?_
-  have hψ_k : IsLocallyConstant fun z : Γ × X ↦ ψ k z.2 :=
-    hψ.comp_continuous (f := fun z : Γ × X ↦ (k, z.2)) (by fun_prop)
-  filter_upwards [hψ.eventually_eq (k, x), hψ_k.eventually_eq (k, x)] with z h_left h_right using
-    h_left.trans h_right.symm
+  obtain ⟨_, hV, hk, h⟩ := (hψ.comp_continuous continuous_swap).exists_isOpen_forall_mem_eq hK k
+  exact (hV.eventually_mem hk).mono h
 
 /-- Let `f γ : Y → X` be a family of maps with left inverses `g γ`, both jointly continuous in the
 parameter `γ` and the point. If `φ` is locally constant, compactly supported and zero outside `s`,

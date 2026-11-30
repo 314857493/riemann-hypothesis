@@ -714,7 +714,7 @@ lemma mem_besselU_of_reduction_eq_one {c : S.Classes} {γ : S.G E} {j : Fin 2}
   -- Write `γ = u δ` with `u` unipotent and `δ` in `U(X₀)`; then `k = u' y` with `y = h_c⁻¹ δ h_c`
   -- and `u'` unipotent. It remains to see that `δ = 1`.
   obtain ⟨u, hu, δ, rfl⟩ : ∃ u ∈ besselU, ∃ g : U 1, γ = u * toBesselH 𝔰 (S.N : E) g :=
-    exists_besselU_mul_toBesselH hγ S.isUnit_natCast_N
+    exists_besselU_mul_toBesselH hγ
   let y : Gf E 𝔰.κ := c.out⁻¹ * stdEmbFin δ * c.out
   have hy : k * (S.inclHFin y)⁻¹ ∈ besselU := by
     simpa [y, hk, translateByClassReps, ratToFin_toBesselH, mul_assoc] using

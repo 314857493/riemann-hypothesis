@@ -127,17 +127,12 @@ lemma pow_mul_identitySecondMoment_le_mul_mainSecondMoment [hS : S.IsAdmissible]
     (places : Finset (S.chosenPlaces 0)) :
     S.b ^ (5 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment ≤
       (S.b ^ (6 * 𝔰.k))⁻¹ ^ #places * S.mainSecondMoment := by
-  have hb : 1 ≤ S.b := S.one_le_b
-  have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   have h_places : #places ≤ Core.numInfPlaces E :=
     places.card_le_univ.trans_eq (S.card_chosenPlaces 0)
-  rw [inv_pow, le_inv_mul_iff₀ (by positivity)]
-  calc _ ≤ (S.b ^ (6 * 𝔰.k)) ^ Core.numInfPlaces E *
-        (S.b ^ (5 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment) := by
-        gcongr
-        exact one_le_pow₀ hb
-    _ = S.b ^ (11 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment := by ring
-    _ ≤ S.mainSecondMoment := hS.mul_identitySecondMoment_le
+  apply pow_mul_identitySecondMoment_le_of_add_le
+  calc _ ≤ 5 * (𝔰.k * Core.numInfPlaces E) + 6 * 𝔰.k * Core.numInfPlaces E :=
+        Nat.add_le_add_left (Nat.mul_le_mul_left _ h_places) _
+    _ = _ := by ring
 
 /-- For each chosen place `w` above `p₀`, let `vectors w` be a nonzero vector of the span of the
 frame modulo `w`. If its Boolean is `true`, it is taken modulo the conjugate of `w` instead. Let `s`
@@ -205,9 +200,9 @@ lemma div_levelPrime_pow_mul_mainSecondMoment_le :
       field
     _ ≤ _ := by grw [← div_eq_inv_mul, h_eight]
 
-/-- Bound `secondMoment` over a subset `Ω` of `S.ResidueGL` disjoint from scalar cosets
-and `reducedImage besselS` by twice `(b^(2f) / p₀^f)^k · 𝒟_main` plus `b^(-30)` times the
-identity contribution. -/
+/-- Suppose `Ω` avoids scalar cosets, is disjoint from `reducedImage besselS`, and satisfies
+`p₀ ^ f ≤ S.meetNorm s` for every `s ∈ Ω`. Then the second moment of the full amplitude sum over `Ω`
+is at most `2 * ((b ^ (2 * f) / p₀ ^ f) ^ k * 𝒟_main + b ^ (-30) * 𝒟_id)`. -/
 private lemma secondMoment_non_coset_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
     {Ω : Set S.ResidueGL}
     (h_avoid : S.AvoidsScalarCosets Ω)

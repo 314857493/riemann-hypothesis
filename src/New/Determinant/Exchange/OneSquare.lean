@@ -749,6 +749,95 @@ private lemma two_dvd_of_rank_difference {a b c t : ℕ}
     (h_card : a = b + c) (h_rank : b = c + 2 * t) : 2 ∣ a :=
   ⟨c + t, by omega⟩
 
+/-- Fix a square (`h_square`) and an index `i`, matched `Ψ`, `Ψ'` (`h_part`), and constants `κ` and
+`c ≠ 0` such that the integral of `upIntegrand` is `κ` times the pairing with `columnLift` (`hκ`)
+and the theta integral is `c` times the paired theta integral (`h_theta`). Then the matched sum of
+`rowLift` is `κ / c` times the matched sum of `columnLift`. -/
+private lemma sum_rowLift_eq_div_smul_sum_columnLift
+    (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂)
+    {I : Type*} {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
+    {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
+    {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}
+    {P₂ : MvPolynomial (InfinitePlace E × n' × n₂) ℂ}
+    {P₁' : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
+    {P₂' : MvPolynomial (InfinitePlace E × n₂ × n) ℂ} (σ : n ⊕ n' ≃ n₁ ⊕ n₂) {t : ℕ}
+    {μ : InfinitePlace E → ℤ} {𝔪 : I → Modulus E} {ν : I → AutChar E}
+    {χ : ∀ i : I, MulChar (𝔪 i).ResidueRing ℂ}
+    (h_square : IsSquare e e' e₁ e₂ a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' P₁ P₂ P₁' P₂' t μ 𝔪 ν χ)
+    (i : I) {ν₀ : I → AutChar E} (hν₀' : b₁' i * ν₀ i = b₂' i)
+    (ha : a₁ i * a₂ i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
+    (ha' : a₁' i * a₂' i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
+    (h𝔪 : Nonempty (𝔪 i).places) {w : PairFock E (s₁ ⊕ᵥ s₂) s'} (hw : IsSchwartzVector w)
+    {κ c : ℂ} (hc : c ≠ 0)
+    (hκ : ∀ x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing, HasLeftInv xᵀ →
+      ∀ (f₁ : U₁.Form e₁) (f₂ : U₂.Form (star e₂)),
+        ∫ q : (G E s₁ × G E s₂) × G E s',
+            upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x w q
+            ∂(U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure =
+          κ * ∫ g : G E s₂, f₂ g * h_square.columnLift A U₁ U₂ i x f₁ g ∂U₂.quotMeasure)
+    {Ψ : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing → ℂ}
+    {Ψ' : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing → ℂ}
+    (h_part : AreMatched ⊤ σ (χ i) Ψ Ψ')
+    (h_theta : ∀ g : G E s₁ × G E s₂,
+      thetaIntegral (U₁.sum U₂) A (rankTwist (ν i)⁻¹ (n₁ ⊕ n₂)) (b₁ i)
+          (modDatum (U₁.sum U₂) A (𝔪 i) Ψ w) (G.sum g) =
+        c * ∫ h, pairTheta A' (U₁.sum U₂) (b₁' i) (rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
+          (modDatum A' (U₁.sum U₂) (𝔪 i) Ψ'
+            (polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')))
+          (h, G.sum g) ∂A'.quotMeasure) :
+    ∑ y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing, Ψ' y • h_square.rowLift A' U₁ U₂ i y =
+      (κ / c) •
+        ∑ x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing, Ψ x • h_square.columnLift A U₁ U₂ i x := by
+  let Θ := h_square.columnLift A U₁ U₂
+  let Θ' := h_square.rowLift A' U₁ U₂
+  let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
+    polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
+  -- Forms are determined by their pairings with the forms `f₂ = conj z` of type `ē₂`.
+  refine LinearMap.ext fun f₁ ↦ ext_inner_left ℂ fun z ↦ ?_
+  let f₂ : U₂.Form (star e₂) := conjForm rfl z
+  have hf₁ : f₁.val ∈ U₁.rapidFunctions := f₁.prop.mem_rapidFunctions h_square.edge₁.isCuspKernel
+  have hf₂ : f₂.val ∈ U₂.rapidFunctions := f₂.prop.mem_rapidFunctions h_square.edge₂.isCuspKernel
+  have h_inner (L : U₂.Form e₂) : inner ℂ z L = ∫ g, f₂ g * L g ∂U₂.quotMeasure := rfl
+  let μU : Measure (G E s₁ × G E s₂) := U₁.quotMeasure.prod U₂.quotMeasure
+  let F (x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing) : (G E s₁ × G E s₂) × G E s' → ℂ :=
+    upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x w
+  let F' (y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing) : (G E s₁ × G E s₂) × G E s → ℂ :=
+    downIntegrand A' U₁ U₂ (ν₀ i) (a₁' i * a₂' i) (b₁' i) f₁ f₂ y v
+  -- The exchange identity at `g₁ ⊕ g₂`, expanded in point data and multiplied by
+  -- `f₁ g₁ * f₂ g₂ * ν₀ (det g₂)`.
+  have h_exch_at (g : G E s₁ × G E s₂) : ∫ h, ∑ x, Ψ x • F x (g, h) ∂A.quotMeasure =
+      c * ∫ h, ∑ y, Ψ' y • F' y (g, h) ∂A'.quotMeasure := by
+    simp only [F, F', ha, ha']
+    exact integral_sum_upIntegrand_eq_mul A' A U₁ U₂ (ν₀ i) (h_theta g)
+  -- The side of `A`: `Ψ` lives on onto matrices.
+  have h_up : ∫ g, ∫ h, ∑ x, Ψ x • F x (g, h) ∂A.quotMeasure ∂μU =
+      ∑ x, Ψ x • (κ * inner ℂ z (Θ i x f₁)) := by
+    refine integral_integral_sum_eq (fun x hx ↦ ?_) fun x hx ↦ ?_
+    · exact integrable_upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) h𝔪 hf₁ hf₂
+        (hasLeftInv_transpose_of_areMatched h_part hx) hw
+    · rw [h_inner]
+      exact hκ x (hasLeftInv_transpose_of_areMatched h_part hx) f₁ f₂
+  -- The side of `A'`: `Ψ'` lives on left invertible matrices.
+  have h_down : ∫ g, ∫ h, ∑ y, Ψ' y • F' y (g, h) ∂A'.quotMeasure ∂μU =
+      ∑ y, Ψ' y • inner ℂ z (Θ' i y f₁) := by
+    simp only [h_inner]
+    exact integral_integral_sum_downIntegrand A' U₁ U₂ h_square.edge₁' h_square.edge₂' i hν₀' h𝔪
+      (fun y hy ↦ hasLeftInv_of_areMatched h_part hy) hf₁ hf₂
+  have h_scalar : κ * ∑ x, Ψ x * inner ℂ z (Θ i x f₁) =
+      c * ∑ y, Ψ' y * inner ℂ z (Θ' i y f₁) := by
+    -- integrate `h_exch_at` over `U₁ × U₂`
+    have h_eq : ∑ x, Ψ x • (κ * inner ℂ z (Θ i x f₁)) =
+        c * ∑ y, Ψ' y • inner ℂ z (Θ' i y f₁) := by
+      rw [← h_up, ← h_down, ← integral_const_mul]
+      exact integral_congr_ae (.of_forall h_exch_at)
+    simpa only [smul_eq_mul, mul_left_comm (Ψ _), ← Finset.mul_sum] using h_eq
+  calc
+    inner ℂ z ((∑ y, Ψ' y • Θ' i y) f₁) = ∑ y, Ψ' y * inner ℂ z (Θ' i y f₁) := by
+      simp
+    _ = κ / c * ∑ x, Ψ x * inner ℂ z (Θ i x f₁) := by
+      rw [div_mul_eq_mul_div, h_scalar, mul_div_cancel_left₀ _ hc]
+    _ = inner ℂ z (((κ / c) • ∑ x, Ψ x • Θ i x) f₁) := by simp
+
 /-- On matched functions, a transposed lift followed by a lift is a multiple, possibly zero, of a
 lift followed by a transposed lift.
 
@@ -792,7 +881,7 @@ theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul
           ∑ y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing, Ψ' y • Θ' i y =
             (κ / c) • ∑ x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing, Ψ x • Θ i x := by
   intro Θ Θ'
-  obtain ⟨h_signs, h_rank, h_few_neg, hμ, h_tame, h₁, h₂, h₁', h₂', ha, ha', hb₁, hb₂⟩ := h_square
+  have ⟨h_signs, h_rank, h_few_neg, hμ, h_tame, h₁, h₂, _, _, ha, ha', hb₁, hb₂⟩ := h_square
   -- All four products of characters of `[U(1)]` are the character `rankTwist ν⁻¹` of `W`.
   have h_card : card (n₁ ⊕ n₂) = card n' + card n := by simp [← card_congr σ, add_comm]
   have h_even := two_dvd_of_rank_difference h_card h_rank
@@ -822,56 +911,8 @@ theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul
   obtain ⟨c, h_size, h_ne, h_exch_i⟩ := h_exch (𝔪 i) (ν i) (χ i) (h_tame i)
   refine ⟨c, h_size, h_ne, fun Ψ Ψ' h_part ↦ ?_⟩
   have hc : c ≠ 0 := ne_zero_of_norm_sq_eq h_size h_ne
-  -- Forms are determined by their pairings with the forms `f₂ = conj z` of type `ē₂`.
-  refine LinearMap.ext fun f₁ ↦ ext_inner_left ℂ fun z ↦ ?_
-  let f₂ : U₂.Form (star e₂) := conjForm rfl z
-  have hf₁ : f₁.val ∈ U₁.rapidFunctions := f₁.prop.mem_rapidFunctions h₁.isCuspKernel
-  have hf₂ : f₂.val ∈ U₂.rapidFunctions := f₂.prop.mem_rapidFunctions h₂.isCuspKernel
-  have h_inner (L : U₂.Form e₂) : inner ℂ z L = ∫ g, f₂ g * L g ∂U₂.quotMeasure := rfl
-  let μU : Measure (G E s₁ × G E s₂) := U₁.quotMeasure.prod U₂.quotMeasure
-  let F (x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing) : (G E s₁ × G E s₂) × G E s' → ℂ :=
-    upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x w
-  let F' (y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing) : (G E s₁ × G E s₂) × G E s → ℂ :=
-    downIntegrand A' U₁ U₂ (ν₀ i) (a₁' i * a₂' i) (b₁' i) f₁ f₂ y v
-  -- The exchange identity at `g₁ ⊕ g₂`, expanded in point data and multiplied by
-  -- `f₁ g₁ * f₂ g₂ * ν₀ (det g₂)`.
-  have h_exch_at (g : G E s₁ × G E s₂) : ∫ h, ∑ x, Ψ x • F x (g, h) ∂A.quotMeasure =
-      c * ∫ h, ∑ y, Ψ' y • F' y (g, h) ∂A'.quotMeasure := by
-    have h_theta : thetaIntegral (U₁.sum U₂) A (rankTwist (ν i)⁻¹ (n₁ ⊕ n₂)) (b₁ i)
-          (modDatum (U₁.sum U₂) A (𝔪 i) Ψ w) (G.sum g) =
-        c * ∫ h, pairTheta A' (U₁.sum U₂) (b₁' i) (rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
-          (modDatum A' (U₁.sum U₂) (𝔪 i) Ψ' v) (h, G.sum g) ∂A'.quotMeasure :=
-      h_exch_i (b₁ i) (b₁' i) (hb₁ i) Ψ Ψ' h_part (G.sum g)
-    simp only [F, F', ha, ha']
-    exact integral_sum_upIntegrand_eq_mul A' A U₁ U₂ (ν₀ i) h_theta
-  -- The side of `A`: `Ψ` lives on onto matrices.
-  have h_up : ∫ g, ∫ h, ∑ x, Ψ x • F x (g, h) ∂A.quotMeasure ∂μU =
-      ∑ x, Ψ x • (κ * inner ℂ z (Θ i x f₁)) := by
-    refine integral_integral_sum_eq (fun x hx ↦ ?_) fun x hx ↦ ?_
-    · exact integrable_upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) (h𝔪 i) hf₁ hf₂
-        (hasLeftInv_transpose_of_areMatched h_part hx) hw
-    · rw [h_inner]
-      exact hκ i x (hasLeftInv_transpose_of_areMatched h_part hx) f₁ f₂
-  -- The side of `A'`: `Ψ'` lives on left invertible matrices.
-  have h_down : ∫ g, ∫ h, ∑ y, Ψ' y • F' y (g, h) ∂A'.quotMeasure ∂μU =
-      ∑ y, Ψ' y • inner ℂ z (Θ' i y f₁) := by
-    simp only [h_inner]
-    exact integral_integral_sum_downIntegrand A' U₁ U₂ h₁' h₂' i (hν₀' i) (h𝔪 i)
-      (fun y hy ↦ hasLeftInv_of_areMatched h_part hy) hf₁ hf₂
-  have h_scalar : κ * ∑ x, Ψ x * inner ℂ z (Θ i x f₁) =
-      c * ∑ y, Ψ' y * inner ℂ z (Θ' i y f₁) := by
-    -- integrate `h_exch_at` over `U₁ × U₂`
-    have h_eq : ∑ x, Ψ x • (κ * inner ℂ z (Θ i x f₁)) =
-        c * ∑ y, Ψ' y • inner ℂ z (Θ' i y f₁) := by
-      rw [← h_up, ← h_down, ← integral_const_mul]
-      exact integral_congr_ae (.of_forall h_exch_at)
-    simpa only [smul_eq_mul, mul_left_comm (Ψ _), ← Finset.mul_sum] using h_eq
-  calc
-    inner ℂ z ((∑ y, Ψ' y • Θ' i y) f₁) = ∑ y, Ψ' y * inner ℂ z (Θ' i y f₁) := by
-      simp
-    _ = κ / c * ∑ x, Ψ x * inner ℂ z (Θ i x f₁) := by
-      rw [div_mul_eq_mul_div, h_scalar, mul_div_cancel_left₀ _ hc]
-    _ = inner ℂ z (((κ / c) • ∑ x, Ψ x • Θ i x) f₁) := by simp
+  exact sum_rowLift_eq_div_smul_sum_columnLift A' A U₁ U₂ σ h_square i (hν₀' i) (ha i) (ha' i)
+    (h𝔪 i) hw hc (hκ i) h_part fun g ↦ h_exch_i (b₁ i) (b₁' i) (hb₁ i) Ψ Ψ' h_part (G.sum g)
 
 /-- One square: two ways to lift forms from `U₁` to `U₂`, through `A` or through `A'`, transform by
 the same character and agree on matched functions up to a constant.

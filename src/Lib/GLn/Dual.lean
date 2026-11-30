@@ -691,7 +691,7 @@ lemma _root_.Matrix.star_vec_transpose_vecMulVec_dotProduct {ι κ S : Type} [Co
 /-- Let `n × N` matrices act on the weight `kp` (`New.FitsRanks`: `card N ≤ card n` and `kp` has no
 column of height strictly between the two). Over an ultrametric normed field, the Schur matrix
 of such matrices with entries of norm at most `1` does not increase the sup norm. -/
-lemma norm_schur_mulVec_le [DecidableEq n] [DecidableEq N]
+lemma norm_schur_mulVec_le [DecidableEq N]
     (hF : FitsRanks (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp)
     {A : Φ → Matrix n N L} (hA : ∀ (τ : Φ) (i : n) (j : N), ‖A τ i j‖ ≤ 1)
     (v : WeylIndex N kp → L) : ‖schur kp A *ᵥ v‖ ≤ ‖v‖ := by
@@ -869,7 +869,7 @@ lemma weylRep_mulVec_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColu
           (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ.submatrix id (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
     calc _ = schur kp (fun τ : Φ ↦ (g τ).val) ⊗ₖ schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
             (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η := by
-          simpa using (mixedCartan n kp km).intertwines g (cartanProduct ε 1 y η)
+          rw [MixedCartanEmbedding.intertwines]
       _ = (vecMulVec
             (schur kp (fun τ : Φ ↦ (g τ).val) *ᵥ schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
             (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ

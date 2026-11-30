@@ -123,17 +123,28 @@ instance fact_embFin_injective : Fact (Injective V.embFin) :=
 lemma ratEmbed_injective : Injective V.ratEmbed :=
   .of_comp (f := Prod.snd) V.fact_embFin_injective.out
 
+/-- For a space (J, x) and g in G, the adelic matrix x g x⁻¹ of g in rational coordinates. This is
+the matrix of an element of U(J)(𝔸), and it is multiplicative in g. -/
+noncomputable def ratCoordMatrix : G E s →* Matrix n n (𝔸 E) where
+  toFun g := V.toRatCoords g
+  map_one' := by simp
+  map_mul' := by simp
+
+variable {V} in
+/-- In rational coordinates, each rational point is a matrix over the ground field. -/
+lemma ratCoordMatrix_mem_ratMatrices {g : G E s} (hg : g ∈ V.Γ) :
+    V.ratCoordMatrix g ∈ ratMatrices E n n := by
+  obtain ⟨γ, rfl⟩ := hg
+  exact ⟨(γ : GL n E), by simp [ratCoordMatrix, ratEmbed, U.map]⟩
+
 /-- The group `V.Γ = x⁻¹ U(J)(E) x` of rational points of a space `V = (J, x)` is discrete, because
 the rational matrices are discrete among the adelic ones. -/
 instance discreteTopology_Gamma : DiscreteTopology V.Γ := by
   -- `V.toRatCoords : g ↦ x g x⁻¹` is a continuous injection of `V.Γ` into the rational matrices
-  have h_mem (g : V.Γ) : (V.toRatCoords g : GL n (𝔸 E)).val ∈ ratMatrices E n n := by
-    obtain ⟨γ, hγ⟩ : ∃ γ : U V.J, V.ratEmbed γ = g := g.prop
-    exact ⟨(γ : GL n E), by simp [← hγ, ratEmbed, U.map]⟩
-  let f (g : V.Γ) : ratMatrices E n n := ⟨(V.toRatCoords g : GL n (𝔸 E)), h_mem g⟩
+  let f (g : V.Γ) : ratMatrices E n n := ⟨_, ratCoordMatrix_mem_ratMatrices g.prop⟩
   have hf_cont : Continuous f := .subtype_mk ((continuous_const.matrix_mul
-    (G.continuous_adeleMatrix.comp continuous_subtypeVal)).matrix_mul continuous_const) h_mem
-  exact .of_continuous_injective hf_cont (by simp [f, Injective, Units.val_inj])
+    (G.continuous_adeleMatrix.comp continuous_subtypeVal)).matrix_mul continuous_const) _
+  exact .of_continuous_injective hf_cont (by simp [f, ratCoordMatrix, Injective, Units.val_inj])
 
 /-- The image in the adelic group of any subgroup of the rational points is discrete. -/
 instance {S : Subgroup (U V.J)} : DiscreteTopology (Subgroup.map V.ratEmbed S) :=

@@ -948,8 +948,10 @@ lemma exists_eq_radicalElement_iff :
 `y = l a + ι w + k b`, so `a = lCoord y`, `w = iCoord y`, `b = kCoord y`. Then
 `T x (ϱ y f) = β (2 x + a) b • ϱ w (T (x + a) f)`, with `β` the bicharacter of
 `adelicHeisenberg E 1`: the `l`-part translates `x`, the `k`-part multiplies by a character, and the
-`V₀`-part acts on the values. Here `𝒮 V` is the space of the Schrödinger model of `V`, and `V.ϱ y`
-is the operator on it of the adelic vector `y`. In the code `2 x + a` is written `x + (x + a)`. -/
+`V₀`-part acts on the values. Here `𝒮 V` is the Banach space `New.𝒮 V` of the Weil representation
+of `V` (integrable functions `c` on `𝔸^n` with `c(x) = ∫ c(y)β(y,x)e(x−y) dy`, not a Schrödinger
+model), and `V.ϱ y` is the operator on it of the adelic vector `y`. In the code `2 x + a` is written
+`x + (x + a)`. -/
 abbrev IsMixedLaw (T : (p → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀) : Prop :=
   ∀ (x : p → 𝔸 E) (y : n → 𝔸 E) (f : 𝒮 V),
     T x (V.ϱ y f) =
@@ -1081,17 +1083,16 @@ lemma exists_isCompact_rat_mul_radicalElement_mem (D : V.Splitting V₀ p) :
           D.radicalElement y z ∈ V.Γ ∧ D.radicalElement y z * D.radicalElement c b ∈ K := by
   -- Move first `c`, then `b`, into a compact set by rational matrices; `D.radicalElement y z` lies
   -- in `V.Γ` when `V₀.x * y` and `z` are rational.
-  obtain ⟨C, hC, h_coverC⟩ : ∃ C : Set (Matrix n₀ p (𝔸 E)), IsCompact C ∧
-      ∀ x : Matrix n₀ p (𝔸 E), ∃ γ ∈ ratMatrices E n₀ p, γ + x ∈ C :=
-    IsCovolOneLattice.exists_compact_cover (ratMatrices E n₀ p)
+  obtain ⟨C, hC, h_coverC⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E n₀ p) rfl
   obtain ⟨B, hB, h_coverB⟩ : ∃ B : Set (Matrix p p (𝔸 E)), IsCompact B ∧
       ∀ x : Matrix p p (𝔸 E), ∃ γ ∈ ratMatrices E p p, γ + x ∈ B :=
     IsCovolOneLattice.exists_compact_cover (ratMatrices E p p)
   let φ (x : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E)) : G E s :=
     D.radicalElement (V₀.x⁻¹.val * x.fst) x.snd
   refine ⟨φ '' C ×ˢ B, (hC.prod hB).image (by fun_prop), fun c b ↦ ?_⟩
-  obtain ⟨γ, ⟨y₀, hy₀⟩, h_memC⟩ : ∃ γ ∈ ratMatrices E n₀ p, γ + V₀.x.val * c ∈ C := h_coverC _
-  obtain rfl : y₀.map toAdele = γ := hy₀
+  obtain ⟨y₀, h_memC⟩ : ∃ a : Matrix n₀ p E, a.map toAdele + V₀.x.val * c ∈ C :=
+    h_coverC _
   let y : Matrix n₀ p (𝔸 E) := V₀.x⁻¹.val * y₀.map toAdele
   obtain ⟨z, hz, h_memB⟩ : ∃ z ∈ ratMatrices E p p,
       z + (toAdele (j : E) • yᴴ * stdForm E s₀ * c + b) ∈ B := h_coverB _
@@ -1124,15 +1125,6 @@ namespace New
 open Matrix Polynomial
 
 variable {E p : Type*} [Field E] [CMType E] [Fintype p]
-
-/-- The standard hermitian form `xᴴ x` over the CM field `E` is anisotropic. -/
-lemma eq_zero_of_star_dotProduct_self {x : p → E} (hx : star x ⬝ᵥ x = 0) : x = 0 := by
-  -- Any complex embedding `φ` turns the conjugation of `E` into complex conjugation.
-  obtain ⟨φ⟩ : Nonempty (E →+* ℂ) := inferInstance
-  have h_image : star (φ ∘ x) ⬝ᵥ (φ ∘ x) = 0 := by
-    simpa [dotProduct, map_star_complex] using congrArg φ hx
-  open ComplexOrder in
-  exact φ.injective.comp_left (by simpa using dotProduct_star_self_eq_zero.1 h_image)
 
 /-- Let `a`, `c` be square matrices over the CM field `E` with `aᴴ c + cᴴ a = 0` and with no common
 kernel. Then `a + t c` is invertible for some purely imaginary scalar `t`. -/

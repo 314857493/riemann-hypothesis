@@ -8,6 +8,7 @@ import New.Reduction.MainInequality
 import New.Reduction.Zeros.Criterion
 import New.Reduction.Zeros.PrimeNumberTheorem
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.ZeroReflection -- shake: keep (`New.Main` uses it)
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # The one-sided bound, and the theorem in half-plane form
@@ -199,16 +200,8 @@ lemma natFloor_rpow_le_two_mul_rpow {y t : ℝ} (hy : 2 ≤ y) (ht_ge : -1 ≤ t
 /-- If `q₀ > 0` is even and `d ≡ q₀ / 2 - 1` modulo `q₀`, then `q₀` divides `2 (d + 1)` but not
 `d + 1`. This is the form of the congruence in `Parameters`. -/
 lemma dvd_two_mul_succ_and_not_dvd_succ {q₀ d : ℕ} (hq₀_pos : 0 < q₀) (hq₀_even : 2 ∣ q₀)
-    (hd : d ≡ q₀ / 2 - 1 [MOD q₀]) : q₀ ∣ 2 * (d + 1) ∧ ¬q₀ ∣ d + 1 := by
-  obtain ⟨q, rfl⟩ := hq₀_even
-  have h_half : 2 * q / 2 - 1 + 1 = q := by omega
-  have hd_succ : ((d + 1 : ℕ) : ZMod (2 * q)) = q := by
-    rw [natCast_eq_natCast_iff]
-    simpa only [h_half] using hd.add_right 1
-  constructor
-  · rw [← natCast_eq_zero_iff, Nat.cast_mul, hd_succ, ← Nat.cast_mul, natCast_self]
-  · rw [← natCast_eq_zero_iff, hd_succ, natCast_eq_zero_iff]
-    exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
+    (hd : d ≡ q₀ / 2 - 1 [MOD q₀]) : q₀ ∣ 2 * (d + 1) ∧ ¬q₀ ∣ d + 1 :=
+  (Nat.modEq_div_two_sub_one_iff (even_iff_two_dvd.2 hq₀_even) hq₀_pos.ne').1 hd
 
 /-- **One-sided bound.** Let `q₀ > 0` be a multiple of `18480`, let `d ≡ q₀ / 2 - 1` modulo `q₀` be
 a prime, and let `ε > 0`. Then `R = primeRemainder d q₀` satisfies

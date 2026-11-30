@@ -457,6 +457,32 @@ theorem integral_mul_dsCoeff_translate (hg : l.HasLargeGap A) {w : USign ε → 
   -- cancel the constant `kTypeNormSq`
   simpa [mul_left_comm (w _), mul_assoc, integral_const_mul, ne_of_gt] using h_eq
 
+/-- Let `β` be a bump on `U(diag ε)` with `β(g) = b(g g*)² c_λ(g)` for a bump `b` at `0`, where
+`c_λ = l.dsCoeff` and `l` has gap 500n³+A. Then the smearing of `c_λ` by `β` is the multiple
+`∫ β(g⁻¹) c_λ(g) dg` of `c_λ`. -/
+private lemma smear_dsCoeffSmooth_eq_smul (hg : l.HasLargeGap A)
+    (b : ContDiffBump (0 : Matrix n n ℂ)) {β : Bumps ε}
+    (hβ : ∀ g : USign ε, β.val.val g = ↑(b (g * star g.val.val) ^ 2) * l.dsCoeff g) :
+    (smear l.dsCoeffSmooth.val) β =
+      ((∫ g : USign ε, β.val.val g⁻¹ * l.dsCoeff g) • l.dsCoeffSmooth).val := by
+  -- `g ↦ β g⁻¹` has the left `K`-type of `conj c_λ`, as `b (g⁻¹ g⁻¹*)` is left `K`-invariant in `g`
+  have h_type (g : USign ε) :
+      ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * β.1.1 (k.1⁻¹ * g)⁻¹ ∂haarK ε =
+        l.lowestKType.kTypeNormSq * β.val.val g⁻¹ := by
+    set c : ℂ := ↑(b (g⁻¹.val.val * star g⁻¹.val.val) ^ 2) with hc
+    have h_translate (k : maxCompactU ε) : β.1.1 (k.1⁻¹ * g)⁻¹ = c * l.dsCoeff ↑(g⁻¹ * k) := by
+      simp [hβ, hc, star, ← maxCompactU.coe_inv, mul_assoc]
+    have h_proj :
+        ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * l.dsCoeff ↑(g⁻¹ * k) ∂haarK ε =
+          l.lowestKType.kTypeNormSq * l.dsCoeff ↑g⁻¹ := by
+      simpa using integral_conj_weightMinors_lowestKType_mul_dsCoeff hg g⁻¹ 1
+    simp_rw [h_translate, mul_left_comm _ c]
+    rw [integral_const_mul, h_proj, hβ, mul_left_comm]
+  ext x
+  have hβ_int : Integrable fun g : USign ε ↦ β.val.val g⁻¹ := by
+    simpa using integrable_bump_inv_smul (E := ℂ) 1 β
+  simpa [mul_comm (dsCoeff ..)] using integral_mul_dsCoeff_translate hg hβ_int h_type x 1
+
 variable [Nonempty n]
 
 /-- Let the index type n be nonempty, and let l = 2λ have gap 500n³+A, where n is its cardinality.
@@ -483,25 +509,6 @@ theorem exists_smear_dsCoeffSmooth_eq (hg : l.HasLargeGap A) (f : l.DsModule) :
   obtain ⟨β, hβ⟩ : ∃ β : Bumps ε, ∀ g : USign ε,
       β.val.val g = ↑(b (g * star g.val.val) ^ 2) * l.dsCoeff g :=
     ⟨⟨⟨_, ⟨_, h_smooth⟩, funext fun g ↦ by simp [← hP_apply]⟩, h_supp⟩, fun _ ↦ rfl⟩
-  -- `g ↦ β g⁻¹` has the left `K`-type of `conj c_λ`, as `b (g⁻¹ g⁻¹*)` is left `K`-invariant in `g`
-  have h_type (g : USign ε) :
-      ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * β.1.1 (k.1⁻¹ * g)⁻¹ ∂haarK ε =
-        l.lowestKType.kTypeNormSq * β.val.val g⁻¹ := by
-    set c : ℂ := ↑(b (g⁻¹.val.val * star g⁻¹.val.val) ^ 2) with hc
-    have h_translate (k : maxCompactU ε) : β.1.1 (k.1⁻¹ * g)⁻¹ = c * l.dsCoeff ↑(g⁻¹ * k) := by
-      simp [hβ, hc, star, ← maxCompactU.coe_inv, mul_assoc]
-    have h_proj :
-        ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * l.dsCoeff ↑(g⁻¹ * k) ∂haarK ε =
-          l.lowestKType.kTypeNormSq * l.dsCoeff ↑g⁻¹ := by
-      simpa using integral_conj_weightMinors_lowestKType_mul_dsCoeff hg g⁻¹ 1
-    simp_rw [h_translate, mul_left_comm _ c]
-    rw [integral_const_mul, h_proj, hβ, mul_left_comm]
-  have h_smear : (smear l.dsCoeffSmooth.val) β =
-      ((∫ g : USign ε, β.val.val g⁻¹ * l.dsCoeff g) • l.dsCoeffSmooth).val := by
-    ext x
-    have hβ_int : Integrable fun g : USign ε ↦ β.val.val g⁻¹ := by
-      simpa using integrable_bump_inv_smul (E := ℂ) 1 β
-    simpa [mul_comm (dsCoeff ..)] using integral_mul_dsCoeff_translate hg hβ_int h_type x 1
   -- the factor is the integral of `b(…)² |c_λ(g)|² ≥ 0`, which is positive at `g = 1`
   have h_factor : ∫ g, β.val.val g⁻¹ * l.dsCoeff g ≠ 0 := by
     have h_pos : 0 < ∫ g : USign ε, ‖β.val.val g⁻¹ • l.dsCoeff g‖ :=
@@ -511,7 +518,8 @@ theorem exists_smear_dsCoeffSmooth_eq (hg : l.HasLargeGap A) (f : l.DsModule) :
     simpa [hβ, ↓dsCoeff_inv hg, ← ofReal_pow, ← ofReal_mul, mul_assoc, conj_mul',
       integral_complex_ofReal] using h_pos.ne'
   let S : Submodule ℂ (SmoothU ε ℂ) := (smear l.dsCoeffSmooth.val).range.submoduleOf (SmoothU ε ℂ)
-  have h_generator : l.dsCoeffSmooth ∈ S := (smul_mem_iff _ h_factor).1 ⟨β, h_smear⟩
+  have h_generator : l.dsCoeffSmooth ∈ S :=
+    (smul_mem_iff _ h_factor).1 ⟨β, smear_dsCoeffSmooth_eq_smul hg b hβ⟩
   refine mem_sInf.1 f.property S ⟨h_generator, ?_⟩
   rintro i j - v ⟨α, hα⟩
   exact ⟨_, rightDeriv_smear _ _ hα _⟩

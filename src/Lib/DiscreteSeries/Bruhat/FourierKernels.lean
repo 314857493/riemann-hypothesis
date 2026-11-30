@@ -4,6 +4,7 @@ import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 public import Lib.DiscreteSeries.Bruhat.QuadricBlocks
 import Lib.DiscreteSeries.Bruhat.FloorMeasures
 import Lib.General.Measure.IdempotentKernel
@@ -378,13 +379,9 @@ lemma IsSolvedIn.exists_blockChart (h : IsSolvedIn blk ρ R M)
     ((volume_measurePreserving_piCongrLeft (fun _ : η ⊕ ι ↦ A) f.symm).symm _).comp
       measurePreserving_sumElim
   have h_base : MeasurePreserving (Prod.map join id)
-      ((volume.prod volume) ⊗ₘ ζ.comap join h_join.measurable) (volume ⊗ₘ ζ) := by
-    refine ⟨h_join.measurable.prodMap measurable_id, ext_of_lintegral _ fun F hF ↦ ?_⟩
-    have h_meas : Measurable join := h_join.measurable
-    rw [lintegral_map hF (by fun_prop), Measure.lintegral_compProd (by fun_prop),
-      Measure.lintegral_compProd hF,
-      ← h_join.lintegral_comp hF.lintegral_kernel_prod_right']
-    simp only [Kernel.comap_apply, Prod.map_apply, id_eq]
+      ((volume.prod volume) ⊗ₘ ζ.comap join h_join.measurable) (volume ⊗ₘ ζ) :=
+    ⟨h_join.measurable.prodMap measurable_id, by
+      rw [Measure.map_prodMap_compProd_comap _ _ h_join.measurable, h_join.map_eq]⟩
   refine ⟨η, inferInstance, e, ζ.comap join h_join.measurable, inferInstance, funext hj, rfl, ?_,
     ?_, fun q ↦ h_mass (join q)⟩
   · rw [← card_congr e, card_sum, card_sum]

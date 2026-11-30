@@ -2,8 +2,8 @@ module
 
 import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 import Mathlib.NumberTheory.LSeries.PrimesInAP
-import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 public import Lib.ClassField.Grunwald
 import Lib.Adelic.Reduction.FirstMinimumShortBases
 import Lib.ClassField.Global.CMSplittingCharacters
@@ -87,10 +87,8 @@ lemma IsSplitPrimeToDisc.exists_place_above_ne [U : HasPrimitiveRoot5040 E]
       rw [← hx, orderOf_units, ArithmeticFunction.carmichael_eq_exponent']
       exact Monoid.orderOf_le_exponent Monoid.ExponentExists.of_finite x
     have h_sum : m.totient =
-        ((span {(u.q : ℤ)}).primesOver (𝓞 K)).ncard * orderOf (u.q : ZMod m) := by
-      rw [← finrank m K, ← RingOfIntegers.rank,
-        ← sum_ramification_inertia_eq_finrank (span {(u.q : ℤ)})]
-      simp [ramificationIdx_eq_of_not_dvd _ K _ h_not, inertiaDeg_eq_of_not_dvd _ K _ h_not]
+        ((span {(u.q : ℤ)}).primesOver (𝓞 K)).ncard * orderOf (u.q : ZMod m) :=
+      (TauCeti.NumberField.ncard_primesOver_mul_orderOf_eq_totient (K := K) u.q h_not).symm
     grw [h_sum, h_order,
       ncard_le_ncard (t := ↑(({a, b, star a, star b} : Finset (FinPlace E)).image
         fun v ↦ (v.below K).asIdeal)) ?_, ncard_coe_finset, card_image_le, card_le_four] at hk

@@ -254,31 +254,28 @@ lemma New.hasNoSmallRelations_of_rapid_decrease {N : ℕ} {κ : ℕ → ℕ}
     _ ≤ y i / (N + 1) ^ 2 :=
       Nat.div_le_div_right (single_le_sum (f := fun h ↦ κ h + 1) (by simp) (by grind))
 
-/-- Let `k` be an algebraically closed ultrametric normed field over `ℚ_[l]`, `X` compact, and `z` a
-continuous family, over a finite set `Φ`, of invertible `N × N` matrices with entries in one finite
-extension `L` of `ℚ_[l]`. A continuous `φ` factoring through `z` is a uniform limit of sums of
-matrix coefficients `γ ↦ β ⬝ᵥ weylRep κ e (z γ) *ᵥ ξ` (any `e`) of weights `(κ, e)` satisfying a
-freeness condition at every `τ`. The condition is that the integers
-`e_j = -∑_{j < h < N} (κ τ h + 1)`, `j < N`, have no small relations (`New.HasNoSmallRelations`): if
-`α`, `β` are vectors of natural numbers with `∑ α j = ∑ β j ≤ (N + 1) ^ 2` and
-`∑ α j e_j = ∑ β j e_j`, then `α = β` (these `e_j`, `α`, `β` are not the `e`, `β` of the matrix
-coefficients). -/
-lemma New.mem_uniformClosure_weylRep_coeff {l N : ℕ} {Φ : Type} [Fact l.Prime] [Algebra ℚ_[l] k]
-    [IsAlgClosed k] [Fintype Φ] [DecidableEq Φ] (z : C(X, Φ → GL (Fin N) k))
-    (L : IntermediateField ℚ_[l] k) [Module.Finite ℚ_[l] L]
+/-- Let `k` be an ultrametric normed field over `ℚ_[l]`, `X` compact, `z` a continuous family over
+a finite set `Φ` of invertible `N × N` matrices with entries in an intermediate field `L`, and
+`v : Fin N → k` linearly independent over `L`. Put `y (⟨τ, i⟩, j) = v i` for `j ≤ i` and `0`
+otherwise, and `κ d τ h = (N + 1) ^ (4 * (N - h)) + (if h = 1 then d τ else 0)`. Then every
+continuous `φ : X → k` factoring through `z` lies in the uniform closure (`New.uniformClosure`) of
+the evaluations `γ ↦ (rowSubst (z γ) F).eval y` for semi-invariant polynomials
+`F ∈ nabla k Sigma.fst (diagramWeight (fun _ ↦ N + 1) (κ d))`. -/
+private lemma New.mem_uniformClosure_nablaEval {l N : ℕ} {Φ : Type} [Fact l.Prime] [Algebra ℚ_[l] k]
+    [Fintype Φ] [DecidableEq Φ] (z : C(X, Φ → GL (Fin N) k)) (L : IntermediateField ℚ_[l] k)
     (hL : ∀ (γ : X) (τ : Φ) (i j : Fin N), z γ τ i j ∈ L) {φ : X → k} (hφ : Continuous φ)
-    (h_factors : φ.FactorsThrough z) :
+    (h_factors : φ.FactorsThrough z) {v : Fin N → k} (hv : LinearIndependent L v) :
     φ ∈ uniformClosure
-        {ψ : X → k |
-          ∃ (κ : Φ → ℕ → ℕ) (e : Φ → ℤ), ∃ β ξ : WeylIndex (Fin N) κ → k,
-            (∀ τ : Φ, HasNoSmallRelations fun j : Fin N ↦ -∑ h ∈ Ioo ↑j N, (κ τ h + 1)) ∧
-            ψ = fun γ : X ↦ β ⬝ᵥ weylRep κ e (z γ) *ᵥ ξ} := by
-  -- Evaluate semi-invariant polynomials `F` at `z γ * y` for a fixed triangular `y`. The functions
-  -- so obtained from the weights `κ d` span a space `S` of matrix coefficients. The first-column
-  -- entries multiply `S` into itself and determine `z γ`, so the ultrametric Stone–Weierstrass
-  -- theorem `ContinuousMap.exists_mem_norm_sub_le_of_eq_on_multiplier_fibers` applies.
-  obtain ⟨v, hv⟩ : ∃ v : Fin N → k, LinearIndependent L v :=
-    exists_linearIndependent_of_le_rank (natCast_le_rank_of_isAlgClosed L N)
+      {ψ : X → k | ∃ (d : Φ → ℕ) (F : MatrixPoly (Σ _ : Φ, Fin N) k),
+        F ∈ nabla k Sigma.fst
+          (diagramWeight (fun _ ↦ N + 1)
+            (fun τ h ↦ (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0)) ∧
+        ψ = fun γ : X ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval
+          (fun x ↦ if x.2 ≤ x.1.2 then v x.1.2 else 0)} := by
+  -- Evaluate semi-invariant polynomials `F` at `z γ * y` for the fixed triangular `y`. The
+  -- functions so obtained from the weights `κ d` span a space `S`. The first-column entries
+  -- multiply `S` into itself and determine `z γ`, so the ultrametric Stone–Weierstrass theorem
+  -- `ContinuousMap.exists_mem_norm_sub_le_of_eq_on_multiplier_fibers` applies.
   let y (x : (Σ _ : Φ, Fin N) × ℕ) : k := if x.2 ≤ x.1.2 then v x.1.2 else 0
   let κ (d : Φ → ℕ) (τ : Φ) (h : ℕ) : ℕ := (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0
   let E (F : MatrixPoly (Σ _ : Φ, Fin N) k) : C(X, k) :=
@@ -324,6 +321,34 @@ lemma New.mem_uniformClosure_weylRep_coeff {l N : ℕ} {Φ : Type} [Fact l.Prime
   refine mem_uniformClosure.2 fun ε hε ↦ ?_
   obtain ⟨g, hg, h_near⟩ := exists_mem_norm_sub_le_of_eq_on_multiplier_fibers S ⟨φ, hφ⟩ h_local hε
   refine ⟨g, mapsTo_span (f := coeFnLinearMap k) ?_ hg, (norm_le _ hε.le).mp h_near⟩
+  rintro _ ⟨d, F, hF, rfl⟩
+  exact ⟨d, F, hF, rfl⟩
+
+/-- Let `k` be an algebraically closed ultrametric normed field over `ℚ_[l]`, `X` compact, and `z` a
+continuous family, over a finite set `Φ`, of invertible `N × N` matrices with entries in one finite
+extension `L` of `ℚ_[l]`. A continuous `φ` factoring through `z` is a uniform limit of sums of
+matrix coefficients `γ ↦ β ⬝ᵥ weylRep κ e (z γ) *ᵥ ξ` (any `e`) of weights `(κ, e)` satisfying a
+freeness condition at every `τ`. The condition is that the integers
+`e_j = -∑_{j < h < N} (κ τ h + 1)`, `j < N`, have no small relations (`New.HasNoSmallRelations`): if
+`α`, `β` are vectors of natural numbers with `∑ α j = ∑ β j ≤ (N + 1) ^ 2` and
+`∑ α j e_j = ∑ β j e_j`, then `α = β` (these `e_j`, `α`, `β` are not the `e`, `β` of the matrix
+coefficients). -/
+lemma New.mem_uniformClosure_weylRep_coeff {l N : ℕ} {Φ : Type} [Fact l.Prime] [Algebra ℚ_[l] k]
+    [IsAlgClosed k] [Fintype Φ] [DecidableEq Φ] (z : C(X, Φ → GL (Fin N) k))
+    (L : IntermediateField ℚ_[l] k) [Module.Finite ℚ_[l] L]
+    (hL : ∀ (γ : X) (τ : Φ) (i j : Fin N), z γ τ i j ∈ L) {φ : X → k} (hφ : Continuous φ)
+    (h_factors : φ.FactorsThrough z) :
+    φ ∈ uniformClosure
+        {ψ : X → k |
+          ∃ (κ : Φ → ℕ → ℕ) (e : Φ → ℤ), ∃ β ξ : WeylIndex (Fin N) κ → k,
+            (∀ τ : Φ, HasNoSmallRelations fun j : Fin N ↦ -∑ h ∈ Ioo ↑j N, (κ τ h + 1)) ∧
+            ψ = fun γ : X ↦ β ⬝ᵥ weylRep κ e (z γ) *ᵥ ξ} := by
+  obtain ⟨v, hv⟩ : ∃ v : Fin N → k, LinearIndependent L v :=
+    exists_linearIndependent_of_le_rank (natCast_le_rank_of_isAlgClosed L N)
+  let y (x : (Σ _ : Φ, Fin N) × ℕ) : k := if x.2 ≤ x.1.2 then v x.1.2 else 0
+  let κ (d : Φ → ℕ) (τ : Φ) (h : ℕ) : ℕ := (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0
+  refine Submodule.topologicalClosure_mono (M := UniformFun X k) (Submodule.span_mono ?_)
+    (mem_uniformClosure_nablaEval z L hL hφ h_factors hv)
   -- Each generator is a matrix coefficient: expand `F` in the family `b` of the basis products of
   -- minors times the power of the determinant that the columns of height `N` contribute.
   rintro _ ⟨d, F, hF, rfl⟩
@@ -331,12 +356,12 @@ lemma New.mem_uniformClosure_weylRep_coeff {l N : ℕ} {Φ : Type} [Fact l.Prime
     nablaBasis k _ (κ d) i * detPow k (fun _ ↦ Fin N) fun τ ↦ κ d τ N
   obtain ⟨β, hβ⟩ : F ∈ (Fintype.linearCombination k b).range :=
     nabla_le_span_nablaBasis_mul_detPow _
-      (by simpa [diagramWeight, sum_range_succ, sum_add_distrib] using hF)
+      (by simpa [κ, diagramWeight, sum_range_succ, sum_add_distrib] using hF)
   refine ⟨κ d, fun τ ↦ κ d τ N, β, fun i ↦ (b i).eval y,
     fun τ ↦ hasNoSmallRelations_of_rapid_decrease (by simp [κ]) (by grind), funext ?_⟩
   -- Substituting `z γ` acts on the family `b` by the matrix
   -- `weylRep (κ d) (fun τ ↦ κ d τ N) (z γ)`.
-  simp [E, b, ← hβ, weylRep, mulVec, dotProduct, mul_sum, Units.smul_def, sum_mul, mul_assoc,
+  simp [y, b, ← hβ, weylRep, mulVec, dotProduct, mul_sum, Units.smul_def, sum_mul, mul_assoc,
     linearCombination_apply]
 
 end FreeWeightDensity

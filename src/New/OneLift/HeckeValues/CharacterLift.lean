@@ -574,13 +574,9 @@ lemma DescentPair.heckePolyOnForms_liftHeckeRoot_eq_zero {O : DescentPair E r n}
     refine mul_eq_zero_of_right _ ?_
     have hq_pos : 0 < w.q := zero_lt_one.trans w.one_lt_q
     have hq : (w.q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hq_pos.ne'
-    have hsqrt : (Real.sqrt (w.q : ℝ) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.2 (by exact_mod_cast hq_pos)).ne'
-    have h_frob_ne : O.charW.frobValue r w ≠ 0 := by
-      simp [AutChar.frobValue, HeckeChar.atUniformizer, hsqrt]
     rw [liftHeckeRoot, rankDiff, hk, add_assoc, Nat.add_sub_cancel_left, Nat.add_sub_cancel,
       ← mul_assoc, mul_comm ((w.q : ℂ) ^ k),
-      mul_inv_cancel₀ (mul_ne_zero h_frob_ne (pow_ne_zero k hq)), sub_self]
+      mul_inv_cancel₀ (mul_ne_zero (O.charW.frobValue_ne_zero r w) (pow_ne_zero k hq)), sub_self]
   rw [O.heckePolyOnForms_eq_smul _ _ (h_lifts w hw hw_level), h_zero, zero_mul, zero_smul]
 
 end DescentPairHecke
@@ -604,7 +600,7 @@ this weight `κ` fit the ranks `1` and `card n`. For a power series `F` in the e
 the Schur matrix `schur κ z`. Let `e` be a permutation of `Φ`. If the variables of `F` are renamed
 along `e.symm`, this matrix for `κ` is that of `F` for the weight `κ ∘ e.symm`, with rows and
 columns permuted by `e`. -/
-lemma schurJet_rename_perm {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [DecidableEq n]
+lemma schurJet_rename_perm {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
     {κ : Φ → ℕ → ℕ} (hκ : FitsRanks (fun _ : Φ ↦ Unit) (fun _ : Φ ↦ n) κ) (e : Equiv.Perm Φ)
     (F : MvPowerSeries (Φ × n × Unit) ℂ) :
     schurJet κ (F.rename (Prod.map e.symm id)) =
@@ -819,11 +815,8 @@ lemma LValueData.map_trivialLift {P : Parameters} {s : ℕ} (n : Type) [Fintype 
   -- term by term. The kernels are jets of data, and the semilinear map `L` of
   -- `exists_isJetConjugation` carries one datum to a multiple of the other.
   obtain ⟨t, b, L, hL⟩ := exists_isJetConjugation (stdLineHom (P.E s) n) σ
-  have hS_disjoint : S.places.IsConjDisjoint := by
-    refine Set.disjoint_left.2 ?_
-    rintro _ ⟨i, rfl⟩ ⟨j, hj⟩
-    exact S.apart.star_ne i j hj.symm
-  obtain ⟨l, hl : l ≠ 0, z, -, hL_schrodinger⟩ := hL.exists_map_schrodingerOp hS_disjoint
+  obtain ⟨l, hl : l ≠ 0, z, -, hL_schrodinger⟩ :=
+    hL.exists_map_schrodingerOp S.isConjDisjoint_places
   obtain ⟨ht_sq : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹, hL_scale, hL_jet⟩ := hL
   refine ⟨t, l, detFin 1 (scalarFin Unit z⁻¹), ?_, hl, ?_⟩
   · rw [← Real.sqrt_sq (norm_nonneg t), ht_sq, Real.sqrt_inv]
@@ -835,23 +828,14 @@ lemma LValueData.map_trivialLift {P : Parameters} {s : ℕ} (n : Type) [Fintype 
   set i' : WeylIndex n Y.descentPair.columnCount := fun τ : InfinitePlace (P.E s) ↦ i (e.symm τ)
   suffices h_term : ∀ g : Gf (P.E s) Unit, σ (P.jetScale s) ^ D * σ (X.kernelForm g h i) =
       c * Y.kernelForm (g * scalarFin Unit z⁻¹) h i' by
-    have hX_sum : (P.jetScale s ^ D • X.trivialLift) h i =
-        P.jetScale s ^ D * stdClassSum X.chosenLevel fun g ↦ X.kernelForm g h i := by
-      have h_map := map_classSum (Γ := stdRatPoints) (K := X.chosenLevel)
-        (LinearMap.proj i ∘ₗ evalForm h) X.kernelForm
-      simp only [LinearMap.comp_apply, LinearMap.proj_apply, ← apply_eq_evalForm] at h_map
-      exact congrArg (P.jetScale s ^ D * ·) h_map
-    have hY_sum : Y.trivialLift h i' =
-        stdClassSum X.chosenLevel fun g ↦ Y.kernelForm (g * scalarFin Unit z⁻¹) h i' := by
-      have h_lvl : Y.chosenLevel = X.chosenLevel := rfl
-      have h_map := map_classSum (Γ := stdRatPoints) (K := Y.chosenLevel)
-        (LinearMap.proj i' ∘ₗ evalForm h)
-        (fun g : Gf (P.E s) Unit ↦ Y.kernelForm (g * scalarFin Unit z⁻¹))
-      simp only [LinearMap.comp_apply, LinearMap.proj_apply, ← apply_eq_evalForm] at h_map
-      rw [Y.trivialLift_eq_stdClassSum_translate (scalarFin Unit z⁻¹)]
-      rw [h_lvl] at h_map ⊢
-      exact h_map
-    rw [hX_sum, hY_sum, map_mul, map_pow, map_classSum, mul_classSum, mul_classSum]
+    -- Evaluation at a Weyl coordinate commutes with the class sum.
+    have eval_sum (Z : LValueData (P.E s) n) (j : WeylIndex n Z.descentPair.columnCount)
+        (F : Gf (P.E s) Unit → Z.descentPair.FormV) : (stdClassSum Z.chosenLevel F) h j =
+        stdClassSum Z.chosenLevel fun g ↦ F g h j :=
+      map_classSum (Γ := stdRatPoints) (K := Z.chosenLevel) (LinearMap.proj j ∘ₗ evalForm h) F
+    change σ (P.jetScale s ^ D * (stdClassSum X.chosenLevel X.kernelForm) h i) = _
+    rw [Y.trivialLift_eq_stdClassSum_translate (scalarFin Unit z⁻¹), eval_sum X i, eval_sum Y i',
+      map_mul, map_pow, map_classSum, mul_classSum, mul_classSum]
     exact congrArg (stdClassSum X.chosenLevel) (funext h_term)
   intro g
   -- The jets of `f = ω(g, h) blockDatum` are the kernel of `X`; its image under `L` is a multiple

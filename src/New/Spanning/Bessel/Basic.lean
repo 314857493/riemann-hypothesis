@@ -148,7 +148,7 @@ lemma RealPlace.exists_norm_le_of_besselLength_le {T : ℝ} (hT : besselLength y
   -- The infimum gives `s` in `besselS` with `‖s * y‖ + 1 < T + 1`. Write `s⁻¹ = u * embedH w` with
   -- `u` in `besselU`; then `embedH w * s = u⁻¹`, and `embedH w` does not change the norm.
   obtain ⟨s, hs⟩ := exists_lt_of_ciInf_lt (hT.trans_lt (lt_add_one T))
-  obtain ⟨u, hu, w, hs_eq⟩ := exists_besselU_mul_toBesselH s⁻¹.property isUnit_one
+  obtain ⟨u, hu, w, hs_eq⟩ := exists_besselU_mul_toBesselH s⁻¹.property
   have h_inv : embedH w * s.val = u⁻¹ := by simp_all [inv_eq_iff_eq_inv]
   refine ⟨u⁻¹, inv_mem hu, ?_⟩
   rw [← h_inv, mul_assoc, norm_embedH_mul]
@@ -363,7 +363,7 @@ rows and columns of the frame is `gramSchmidtMatrix y`, and for which `frameVect
 lemma exists_frameVector_mul_eq_orthoFrame (y : 𝔰.G₁) :
     ∃ u ∈ besselU, frameMatrix u = gramSchmidtMatrix y ∧ frameVector (u * y) = orthoFrame y := by
   obtain ⟨u, hu, h_matrix⟩ : ∃ u ∈ besselU, frameMatrix u = gramSchmidtMatrix y :=
-    exists_mem_besselU_frameMatrix_eq isUnit_one fun a b hba ↦ by
+    exists_mem_besselU_frameMatrix_eq (N := 1) fun a b hba ↦ by
       simp [gramSchmidtMatrix, unitriangularMatrix, hba.not_gt, Matrix.one_apply]
   refine ⟨u, hu, h_matrix, funext fun b ↦ ?_⟩
   -- compare the two expansions of `frameVector y b`, by induction on `b`

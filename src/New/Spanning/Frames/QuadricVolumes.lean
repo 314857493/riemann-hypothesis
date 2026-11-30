@@ -117,8 +117,7 @@ lemma exists_isSolvedIn {ρ : Measure (𝔰.BesselIndex → A)}
     refine hl.isSolvedIn_quadricMeasure (fun β ↦ h_mass β j) ?_
       (inr_injective.comp (inl_injective.comp h_inj)) ?_ _
     · -- the Gram matrix off the first pair is hermitian
-      simp [fromBlocks_conjTranspose, conjTranspose_fromRows_eq_fromCols_conjTranspose,
-        conjTranspose_fromCols_eq_fromRows_conjTranspose]
+      simp [conjTranspose_hyperbolicGram]
     · -- the vectors of the block are orthonormal and orthogonal to the other basis vectors
       rintro i (k | k | k) <;> simp [Matrix.one_apply]
 
@@ -354,7 +353,7 @@ lemma exists_sectionPoint_heisenbergElem_eq (c : A)
     (t : ({k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A) × skewAdjoint A) :
     ∃ μ : A, sectionPoint a c (heisenbergElem (T := T) a t) =
       c • (Pi.single (eStar a) 1 - inclMatrix A Subtype.val *ᵥ t.1 + μ • Pi.single (inl a) 1) := by
-  rw [sectionPoint, heisenbergElem_inv, heisenbergElem_mulVec, Pi.single_eq_same, one_smul,
+  rw [sectionPoint, heisenbergElem_inv, heisenbergElem_mulVec_single_eStar,
     mulVec_neg, ← sub_eq_add_neg]
   exact ⟨_, rfl⟩
 
@@ -413,12 +412,11 @@ isometry σ, the point (w_p σ)⁻¹ e_a of the orbit of e_a is (star p_a) σ⁻
 lemma orbitPoint_weylElem_mul (σ : T.G) :
     orbitPoint a.castSucc (weylElem (a + 1) p * σ) =
       star (p a).val • σ⁻¹.val.val *ᵥ Pi.single (eStar a) 1 := by
-  have h_weyl : (weylElem (a + 1) p : T.G)⁻¹.val.val *ᵥ Pi.single (inl a) 1 =
+  have h_weyl : orbitPoint a.castSucc (weylElem (a + 1) p : T.G) =
       star (p a).val • Pi.single (eStar a) 1 := by
     ext k
-    simp [weylElem, weylOn, level, Pi.single_apply]
-  simp [orbitPoint, ← mulVec_mulVec, -mulVec_single, mulVec_smul, -Subgroup.coe_inv,
-    -InvMemClass.coe_inv, h_weyl]
+    simp [orbitPoint, weylElem, weylOn, level, Pi.single_apply]
+  rw [orbitPoint_mul, h_weyl, mulVec_smul]
 
 /-- For n in G^(a) = `floorGroup a`, ν in U_(<a) = `unipotentBelow a` and the Weyl element
 w_p = `weylElem (a + 1) p`, the vector (w_p n ν)⁻¹ e_a is congruent to

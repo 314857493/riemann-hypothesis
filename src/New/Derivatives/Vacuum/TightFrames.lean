@@ -106,6 +106,10 @@ lemma latticeModule_cmCurve :
     P.cmCurve.latticeModule = QuadField.scaledIdeal P.d (P.cmPeriod, 1) :=
   (QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal (d := P.d) 1).choose_spec.choose_spec
 
+/-- The CM curve with period lattice `cmPeriod 𝓞_K` has area `‖cmPeriod‖ ^ 2 * √d / 2`. -/
+lemma cmCurve_area : P.cmCurve.area = ‖(P.cmPeriod : ℂ)‖ ^ 2 * √P.d / 2 := by
+  simp [QuadField.area_eq_of_eq_scaledIdeal latticeModule_cmCurve]
+
 /-- The number `u` chosen in the Chowla–Selberg formula `CMLattice.chowla_selberg` for
 `cmCurve`. See `norm_iota_chowlaSelbergUnit` and `area_mul_norm_chowlaSelbergUnit_sq`. -/
 def chowlaSelbergUnit : ℂ := P.cmCurve.chowla_selberg.choose
@@ -482,7 +486,7 @@ lemma eq_zero_of_jetSeries_eq_zero (hf : f ∈ V.finitePart) {a : ℂ} (ha : a �
   refine eq_zero_of_apply_realVec_eq_zero fun y ↦ ?_
   have h_taylor : taylorAtZero (fun t : ℂ ↦ entireTheta f (a • t • y)) = taylorAtZero 0 := by
     rw [taylor_line_eq_subst_jetSeries hf a y, h_jet,
-      ← coe_substAlgHom (hasSubst_of_constantCoeff_zero (by simp [linearSeries])), map_zero]
+      ← coe_substAlgHom (hasSubst_of_constantCoeff_zero (by simp)), map_zero]
     exact PowerSeries.ext fun k ↦ by simp [taylorAtZero]
   have h_line : (fun t : ℂ ↦ entireTheta f (a • t • y)) = 0 :=
     eq_of_taylorAtZero_eq (by fun_prop (disch := simp [hf])) differentiable_zero h_taylor
@@ -759,6 +763,24 @@ lemma IsResolutionProduct.norm_iota_apply_le_one {C : CMLattice P.d} {b : ℂ} {
 
 variable {C : CMLattice P.d} {b : ℂ} {w : I → P.E s} {m : I → ℕ} {f : I × n → ℂ → ℂ}
 
+/-- If the area of `C` is `|b|² M √d / 2`, with `d = P.d`, then `π / C.area` times
+`|b / P.areaScale|²` is `1 / M`. -/
+private lemma pi_div_area_mul_conj_eq_inv {M : ℕ} (hb : b ≠ 0) (hM : M ≠ 0) (hd : P.d ≠ 0)
+    (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) :
+    Real.pi / C.area * (b / P.areaScale * conj (b / P.areaScale)) = (M : ℂ)⁻¹ := by
+  have h_as_sq : (P.areaScale : ℂ) * conj (P.areaScale : ℂ) = 2 * Real.pi / √(P.d : ℝ) := by
+    change (√(2 * Real.pi / √(P.d : ℝ)) : ℂ) * conj (√(2 * Real.pi / √(P.d : ℝ)) : ℂ) = _
+    rw [conj_ofReal, ← ofReal_mul, Real.mul_self_sqrt (by positivity), ofReal_div, ofReal_mul,
+      ofReal_ofNat]
+  rw [map_div₀, div_mul_div_comm, h_as_sq, h_area, mul_conj']
+  push_cast
+  have h_pi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have h_sqd : (√(P.d : ℝ) : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd)))
+  have h_nb : (‖b‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hb)
+  have h_M' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hM
+  field_simp
+
 omit [DecidableEq n] in
 /-- Let `w` be a tight frame of length `M` with multiplicities `m`: each `α⁻¹ * w j` is integral,
 where `α = P.α s` is the finite idele of the Weil data, and `∑ j, m j * Φ σ (w j) * conj (Φ τ (w
@@ -774,19 +796,6 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
   obtain ⟨hb, hM, hd⟩ : b ≠ 0 ∧ M ≠ 0 ∧ P.d ≠ 0 := by
     simpa [h_area, and_assoc] using (area_pos C.periodPair).ne'
   -- The area of `C` fixes the scale: the pull-back of `C.hermitianForm` carries the factor `1 / M`.
-  have h_as_sq : (P.areaScale : ℂ) * conj (P.areaScale : ℂ) = 2 * Real.pi / √(P.d : ℝ) := by
-    change (√(2 * Real.pi / √(P.d : ℝ)) : ℂ) * conj (√(2 * Real.pi / √(P.d : ℝ)) : ℂ) = _
-    rw [conj_ofReal, ← ofReal_mul, Real.mul_self_sqrt (by positivity), ofReal_div, ofReal_mul,
-      ofReal_ofNat]
-  have h_scale : Real.pi / C.area * (b / P.areaScale * conj (b / P.areaScale)) = (M : ℂ)⁻¹ := by
-    rw [map_div₀, div_mul_div_comm, h_as_sq, h_area, mul_conj']
-    push_cast
-    have h_pi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-    have h_sqd : (√(P.d : ℝ) : ℂ) ≠ 0 :=
-      ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd)))
-    have h_nb : (‖b‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hb)
-    have h_M' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hM
-    field_simp
   have h_term (j : I) (k : n) :
       pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
         ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M * (m j * (Φ τ (w j) * conj (Φ σ (w j)))) := by
@@ -801,7 +810,7 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
     rw [mul_sum, mul_sum, mul_sum]
     refine sum_congr rfl fun τ _ ↦ ?_
     simp only [map_mul, starRingEnd_self_apply]
-    rw [div_eq_mul_inv _ (M : ℂ), ← h_scale]
+    rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv hb hM hd h_area]
     ring
   -- Multiply the frame identity at `(τ, σ)` by `conj (u (τ, k)) * v (σ, k) / M` and sum.
   calc (∑ i : I × n,
@@ -875,6 +884,23 @@ lemma normalizedShift_prod_comp_of_mem_lattice
 
 end FrameProduct
 
+omit [Fintype n] [DecidableEq n] in
+/-- Let `b δ̄ ∈ C.Λ` for an integer `δ` of `K`, and let the `w j` lie in the lattice `E ∩ αÔ`
+(`finiteImage w j ∈ Ô`). Then the linear forms `resolutionLinearForm (b / P.areaScale) w i` take
+the real image of every vector of `δ̄ 𝔞₀ⁿ` to periods of `C`. -/
+private lemma resolutionLinearForm_realImage_smul_mem {I : Type} {w : I → P.E s}
+    (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s)) {C : CMLattice P.d} {b : ℂ} {δ : 𝓞 P.K}
+    (ha : b * conj (δ : ℂ) ∈ C.Λ) {γ : n → P.E s} (hγ : γ ∈ idealLattice (P.E s) n)
+    (i : I × n) :
+    resolutionLinearForm (b / P.areaScale) w i
+      (realImage (star (algebraMap P.K (P.E s) δ) • γ)) ∈ C.Λ := by
+  have h_image : realImage (star (algebraMap P.K (P.E s) δ) • γ) = conj (δ : ℂ) • realImage γ := by
+    funext v
+    rw [realImage_smul_apply, ← map_star_CM, P.phi_algebraMap, coe_star_eq_conj]
+    rfl
+  rw [h_image, map_smul, resolutionLinearForm_realImage, smul_eq_mul, mul_left_comm, ← mul_assoc]
+  exact mul_sum_mul_conj_mem_lattice ha (hγ i.2) (hw i.1)
+
 /-- Let `V` be a standard space (signs `1`, point the identity). Let `δ δ̄ = N ≠ 0` for an integer
 `δ` of `K`, and let `w` be a tight frame of length `M` with multiplicities `m`. Let
 `x i = (r, t, u)` be exponents of degree `r + 2 t + 3 u = m i.1` (`monomialDeg`). Let `C` be a CM
@@ -927,19 +953,6 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
       simp [S]
     rw [hS]
     fun_prop
-  -- The forms `A i` take the real image of `δ̄ 𝔞₀ⁿ` to periods.
-  have h_period (γ : n → P.E s) (hγ : γ ∈ idealLattice (P.E s) n) (i : I × n) :
-      A i (realImage (star (algebraMap P.K (P.E s) δ) • γ)) ∈ C.Λ := by
-    have h_eq : A i (realImage (star (algebraMap P.K (P.E s) δ) • γ)) =
-        b * conj (δ : ℂ) * ∑ τ : InfinitePlace (P.E s), Φ τ (γ i.2) * conj (Φ τ (w i.1)) := by
-      rw [resolutionLinearForm_realImage, mul_assoc]
-      congr 1
-      rw [mul_sum]
-      refine sum_congr rfl fun τ _ ↦ ?_
-      rw [Pi.smul_apply, smul_eq_mul, map_mul, ← map_star_CM, P.phi_algebraMap s τ,
-        coe_star_eq_conj, mul_assoc]
-    rw [h_eq]
-    exact mul_sum_mul_conj_mem_lattice ha (hγ i.2) (hw.finiteImage_mem i.1)
   have hS_theta :
       IsThetaFunction (star (algebraMap P.K (P.E s) δ) • idealLattice (P.E s) n) S := by
     have h_form : fockForm (InfinitePlace (P.E s) × n) = B :=
@@ -952,7 +965,9 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
     rw [← normalizedShift_realImage (b := conj (quadGen P.d) • 1) (fun u x ↦ by
       rw [h_traceOne, _root_.smul_apply, one_apply_eq_self, Pi.smul_apply, smul_eq_mul]),
       h_form]
-    exact normalizedShift_prod_comp_of_mem_lattice h_shift A (h_period γ hγ)
+    -- The forms `A i` take the real image of `δ̄ 𝔞₀ⁿ` to periods.
+    exact normalizedShift_prod_comp_of_mem_lattice h_shift A
+      (resolutionLinearForm_realImage_smul_mem hw.finiteImage_mem ha hγ)
   have hN_E : algebraMap P.K (P.E s) δ * star (algebraMap P.K (P.E s) δ) = N :=
     (Φ 1).injective <| by
       rw [map_mul, ← map_star_CM, P.phi_algebraMap s 1, P.phi_algebraMap s 1, coe_star_eq_conj,

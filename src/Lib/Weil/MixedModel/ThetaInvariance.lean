@@ -143,6 +143,41 @@ variable {E : Type*} [Field E] [CMType E] [WeilData E] {n : Type*} [Fintype n] [
   (g₀ : G E s₀) (hi : D.iCoord * (g.adeleMatrix * D.iAdelic) = g₀.adeleMatrix) (a : GL p (𝔸 E))
   (hk : D.ActsOnFrame g a.val)
 
+/-- Let `a ∈ GL_p(𝔸)`, let `x` be the frame of `hyperbolicSpace E p`, and let `g₁` be a point of the
+adelic unitary group of the hyperbolic space whose matrix is `x⁻¹ diag(a*⁻¹, a) x`. At each infinite
+place `w`, the multiplier `realMultiplier (g₁ w)` times the phase of `det a` at `w` is a nonnegative
+real number. -/
+private lemma realMultiplier_mul_det_div_norm_nonneg {g₁ : G E (hyperbolicSigns p)}
+    (h_mat : g₁.adeleMatrix = (hyperbolicSpace E p).x⁻¹.val * fromBlocks a⁻¹.valᴴ 0 0 a.val *
+      (hyperbolicSpace E p).x) (w : NumberField.InfinitePlace E) :
+    0 ≤ realMultiplier (g₁.1 w) * (a.det.val.1 w / ‖a.det.val.1 w‖) := by
+  -- At `w` the frame `x` is `(1, -1; 1, 1) / √2`, so the lower right block of
+  -- `x⁻¹ diag(a⁻¹ᴴ, a) x` is `(a⁻¹ᴴ + a) / 2`. Its adjoint times `a` is `(1 + aᴴ a) / 2`, whose
+  -- determinant is nonnegative.
+  have hx : (hyperbolicSpace E p).x.1.map (evalInf w) = (√2 : ℂ)⁻¹ • fromBlocks 1 (-1) 1 1 := rfl
+  have hx_inv : (hyperbolicSpace E p).x⁻¹.val.map (evalInf w) = (√2 : ℂ)⁻¹ • fromBlocks 1 1 (-1)
+    1 := rfl
+  have h_lower : (g₁.adeleMatrix.map (evalInf w)).toBlocks₂₂ =
+      (2 : ℂ)⁻¹ • ((a⁻¹.val.map (evalInf w))ᴴ + a.val.map (evalInf w)) := by
+    have h_star : Function.Semiconj (evalInf w) star star := fun _ ↦ rfl
+    simp only [h_mat, Matrix.map_mul, hx, hx_inv]
+    simp [-coe_units_inv, fromBlocks_map, fromBlocks_smul, fromBlocks_multiply, smul_smul,
+      conjTranspose_map (evalInf w) h_star, ← smul_add, ← mul_inv, ← Complex.ofReal_mul]
+  have h_one : a⁻¹.val.map (evalInf w) * a.val.map (evalInf w) = 1 := by
+    simp [← Matrix.map_mul, -coe_units_inv]
+  have h_det : 0 ≤ (1 + (a.val.map (evalInf w))ᴴ * a.val.map (evalInf w)).det :=
+    (PosSemidef.one.add (posSemidef_conjTranspose_mul_self _)).det_nonneg
+  -- `realMultiplier` is the conjugate determinant of that block.
+  have h_mult : realMultiplier (g₁.1 w) = star
+    (g₁.adeleMatrix.map (evalInf w)).toBlocks₂₂.det := by
+    let e_neg : {i // hyperbolicSigns p i = -1} ≃ p :=
+      (Equiv.subtypeEquivRight (by simp)).trans Equiv.sumIsRight
+    rw [realMultiplier, ← star_def, principalMinor, ← det_reindex_self e_neg]
+    rfl
+  rw [h_mult, h_lower, det_smul]
+  simp [h_one, h_det, -coe_units_inv, ← det_conjTranspose, ← evalInf_apply, RingHom.map_det,
+    add_mul, ← det_mul, field, div_nonneg]
+
 /-- For a in GL_p(𝔸) and x the point of the space `New.hyperbolicSpace` of p hyperbolic planes
 (signs `hyperbolicSigns p`: +1 on the first p and −1 on the last p coordinates; x is (1, −1; 1,
 1)/√2 at each infinite place and integral at the finite places), some g₁ in the adelic unitary group
@@ -162,34 +197,6 @@ lemma exists_hyperbolic_levi_multiplier_nonneg :
   -- Both `weilMultiplier` and `υ` are products of factors at the infinite places and a finite
   -- factor.
   let a_fin : GL p (𝔸f E) := a.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
-  have h_inf (w : NumberField.InfinitePlace E) :
-      0 ≤ realMultiplier (g₁.1 w) * (a.det.val.1 w / ‖a.det.val.1 w‖) := by
-    -- At `w` the frame `x` is `(1, -1; 1, 1) / √2`, so the lower right block of
-    -- `x⁻¹ diag(a⁻¹ᴴ, a) x` is `(a⁻¹ᴴ + a) / 2`. Its adjoint times `a` is `(1 + aᴴ a) / 2`, whose
-    -- determinant is nonnegative.
-    have hx : (hyperbolicSpace E p).x.1.map (evalInf w) = (√2 : ℂ)⁻¹ • fromBlocks 1 (-1) 1 1 := rfl
-    have hx_inv : (hyperbolicSpace E p).x⁻¹.val.map (evalInf w) = (√2 : ℂ)⁻¹ • fromBlocks 1 1 (-1)
-      1 := rfl
-    have h_lower : (g₁.adeleMatrix.map (evalInf w)).toBlocks₂₂ =
-        (2 : ℂ)⁻¹ • ((a⁻¹.val.map (evalInf w))ᴴ + a.val.map (evalInf w)) := by
-      have h_star : Function.Semiconj (evalInf w) star star := fun _ ↦ rfl
-      simp only [h_mat, Matrix.map_mul, hx, hx_inv]
-      simp [-coe_units_inv, fromBlocks_map, fromBlocks_smul, fromBlocks_multiply, smul_smul,
-        conjTranspose_map (evalInf w) h_star, ← smul_add, ← mul_inv, ← Complex.ofReal_mul]
-    have h_one : a⁻¹.val.map (evalInf w) * a.val.map (evalInf w) = 1 := by
-      simp [← Matrix.map_mul, -coe_units_inv]
-    have h_det : 0 ≤ (1 + (a.val.map (evalInf w))ᴴ * a.val.map (evalInf w)).det :=
-      (PosSemidef.one.add (posSemidef_conjTranspose_mul_self _)).det_nonneg
-    -- `realMultiplier` is the conjugate determinant of that block.
-    have h_mult : realMultiplier (g₁.1 w) = star
-      (g₁.adeleMatrix.map (evalInf w)).toBlocks₂₂.det := by
-      let e_neg : {i // hyperbolicSigns p i = -1} ≃ p :=
-        (Equiv.subtypeEquivRight (by simp)).trans Equiv.sumIsRight
-      rw [realMultiplier, ← star_def, principalMinor, ← det_reindex_self e_neg]
-      rfl
-    rw [h_mult, h_lower, det_smul]
-    simp [h_one, h_det, -coe_units_inv, ← det_conjTranspose, ← evalInf_apply, RingHom.map_det,
-      add_mul, ← det_mul, field, div_nonneg]
   have h_fin :
       finMultiplier g₁.2 = ‖glMultiplier a_fin‖ ^ 2 * starRingEnd ℂ (chiFin a_fin.det) := by
     -- The finite part of `x` is integral, so only the two diagonal blocks count.
@@ -203,7 +210,8 @@ lemma exists_hyperbolic_levi_multiplier_nonneg :
   -- The idele `det a` has the valuations of its finite part `det a_fin`.
   rw [upsilon_eq_prod_mul_of_v_eq a_fin.det (by simp [a_fin, a.map_det]), weilMultiplier,
     mul_mul_mul_comm, ← prod_mul_distrib, h_fin]
-  refine mul_nonneg (prod_nonneg fun w _ ↦ h_inf w) ?_
+  refine mul_nonneg (prod_nonneg fun w _ ↦
+    realMultiplier_mul_det_div_norm_nonneg a h_mat w) ?_
   -- In the finite factor, the phases of `conj (chiFin a_fin.det)` and of `υ` cancel.
   simp [chiFin, chiAdelic, field, ← coe_inv_eq_conj]
 
@@ -579,11 +587,10 @@ lemma exists_theta_boxProd_ne_zero :
     ∃ (f : 𝒮 V) (y : 𝒮 V'), (V.sum V').θ (boxProd signs_comp_refl f y) ≠ 0 := by
   -- Otherwise the theta function of the vacuum `vacElem ⊠ vacElem` would vanish at every point.
   by_contra! h_zero
-  have h_vac : (V.sum V').vacElem = 0 := by
-    ext x
-    rw [← theta_rho, ← boxProd_vacElem (V₁ := V) (V₂ := V') signs_comp_refl, rho_boxProd, h_zero,
-      zero_apply]
-  simpa [h_vac] using (V.sum V').dataInner_vacElem_vacElem
+  apply (V.sum V').vacElem_ne_zero
+  ext x
+  rw [← theta_rho, ← boxProd_vacElem (V₁ := V) (V₂ := V') signs_comp_refl, rho_boxProd, h_zero,
+    zero_apply]
 
 /-- The theta functional is invariant under rational points: θ(ω(γ)f) = θ(f) for every γ in the
 rational unitary group of V and every f in 𝒮(V), where ω is the Weil representation.

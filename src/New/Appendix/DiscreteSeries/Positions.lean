@@ -169,9 +169,8 @@ lemma formAdjoint_mul_vec (hP : IsPosition ε η d v i₀) : formAdjoint ε η i
 
 /-- In a position, the columns of `v` are orthogonal to the image of `i₀` for the form `ε`:
 `vᴴ * signMatrix ε * i₀ = 0`. -/
-lemma vec_orthogonal (hP : IsPosition ε η d v i₀) : vᴴ * signMatrix ε * i₀ = 0 := by
-  simpa [IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc] using
-    congrArg conjTranspose hP.orthogonal
+lemma vec_orthogonal (hP : IsPosition ε η d v i₀) : vᴴ * signMatrix ε * i₀ = 0 :=
+  orthogonal_symm IsHermitianInvolution.isHermitian.eq hP.orthogonal
 
 /-- In a position, the first `d` columns `initCols v` of `v` are orthogonal to the image of `i₀`
 for the form `ε`. -/

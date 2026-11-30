@@ -411,20 +411,26 @@ private lemma adeleMatrix_lineShift (a : Matrix Unit p (𝔸 E)) :
   simp only [Matrix.mul_zero, zero_add, add_zero]
   rw [fromCols_mul_fromRows, Matrix.mul_neg, Matrix.neg_mul, neg_add_eq_sub, Matrix.mul_assoc]
 
+/-- The shift `n₊(a)` fixes the image of the frame of `B` in `W`. -/
+private lemma lineShift_mul_embeddedFrame (a : Matrix Unit p (𝔸 E)) :
+    (A.lineShift B a).adeleMatrix * (A.iAdelic * B.kAdelic) = A.iAdelic * B.kAdelic := by
+  rw [adeleMatrix_lineShift]
+  simp only [Matrix.add_mul, Matrix.one_mul, Matrix.sub_mul, Matrix.mul_assoc,
+    A.iCoord_mul_iAdelic_mul, B.lCoord_mul_kAdelic, A.kCoord_mul_iAdelic_mul,
+    Matrix.mul_zero, sub_zero, add_zero]
+
 /-- The shift n₊(a) carries the frame (u, k) of the composite of A and B, k the image in W of the
 frame of B, to (u − k aᴴ, k). -/
 lemma actsOnFrame_lineShift (a : Matrix Unit p (𝔸 E)) :
     (A.comp B).ActsOnFrame (A.lineShift B a) (fromBlocks 1 0 (-aᴴ) 1) := by
   -- compare the two sides on the column of `u` and on those of the frame of B
-  rw [ActsOnFrame, comp_kAdelic, Matrix.mul_fromCols, fromCols_mul_fromBlocks,
-    adeleMatrix_lineShift]
+  rw [ActsOnFrame, comp_kAdelic, Matrix.mul_fromCols, fromCols_mul_fromBlocks]
   congr 1
-  · simp only [Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc,
+  · rw [adeleMatrix_lineShift]
+    simp only [Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc,
       A.iCoord_mul_kAdelic, A.kCoord_mul_kAdelic, Matrix.mul_zero, Matrix.mul_one,
       Matrix.mul_neg, Matrix.neg_mul, zero_add, sub_eq_add_neg]
-  · simp only [Matrix.add_mul, Matrix.one_mul, Matrix.sub_mul, Matrix.mul_assoc,
-      A.iCoord_mul_iAdelic_mul, B.lCoord_mul_kAdelic, A.kCoord_mul_iAdelic_mul,
-      Matrix.mul_zero, Matrix.mul_one, sub_zero, add_zero, zero_add]
+  · simp only [lineShift_mul_embeddedFrame, Matrix.mul_zero, Matrix.mul_one, zero_add]
 
 variable (D : W.Splitting W₁ p) (T : Matrix p p E) (f : G E s → ℂ)
 
@@ -464,10 +470,7 @@ lemma lCoord_eq_lCoord_mul_iCoord (hD : D.kAdelic = A.iAdelic * B.kAdelic) :
 /-- If the frame of D is the image of the frame of B, the shifts n₊(a) fix it. -/
 lemma actsOnFrame_lineShift_one (hD : D.kAdelic = A.iAdelic * B.kAdelic)
     (a : Matrix Unit p (𝔸 E)) : D.ActsOnFrame (A.lineShift B a) 1 := by
-  rw [ActsOnFrame, hD, adeleMatrix_lineShift]
-  simp only [Matrix.add_mul, Matrix.one_mul, Matrix.sub_mul, Matrix.mul_assoc,
-    A.iCoord_mul_iAdelic_mul, B.lCoord_mul_kAdelic, A.kCoord_mul_iAdelic_mul,
-    Matrix.mul_zero, Matrix.mul_one, sub_zero, add_zero]
+  rw [ActsOnFrame, hD, lineShift_mul_embeddedFrame, Matrix.mul_one]
 
 omit [WeilData E] in
 /-- The product of the terms of n₊(a) and n₋(b) is `-(k aᴴ b l)`, where k is the image in W of

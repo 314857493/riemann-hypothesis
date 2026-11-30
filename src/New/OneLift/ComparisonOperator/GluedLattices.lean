@@ -306,6 +306,13 @@ structure DividedLattice where
   /-- The entries of `ϖ γ⁻¹` are integral. -/
   mul_inv_mem (a b : n) : O.genIdele * point⁻¹.val.val a b ∈ Ô E
 
+/-- The matrix `conj ϖ • γ` is integral as the adjoint of the integral matrix `ϖ • γ⁻¹`. -/
+lemma DividedLattice.isIntMatrix_star_genIdele_smul_point (L : DividedLattice O) :
+    IsIntMatrix (Ô E) (star O.genIdele.val • L.point.val.val) := by
+  have h : IsIntMatrix (Ô E) (O.genIdele.val • L.point⁻¹.val.val) := L.mul_inv_mem
+  simpa only [Matrix.conjTranspose_smul, ← U.inv_val_eq_conjTranspose, inv_inv] using
+    h.conjTranspose
+
 /-- The reduction modulo `ϖ²` of the integral matrix `ϖ γ⁻¹`. -/
 def DividedLattice.reducedInverse (L : DividedLattice O) :
     Matrix n n O.chosenModulusSq.ResidueRing :=
@@ -321,17 +328,12 @@ def DividedLattice.weilScalar [WeilData E] (L : DividedLattice O) : ℂ :=
 
 section
 
-/-- Let `ϖ = O.genIdele` generate the product of the chosen places, and let `γ = L.point` be a point
-of the finite adelic unitary group, supported at the chosen places, with `ϖ γ⁻¹` integral (a
-`DividedLattice`). If the integral point `j` is `1` modulo `ϖ²`, then `γ⁻¹ j γ` is integral and
-reduces to `1` at every chosen place. -/
-lemma DividedLattice.reduceAt_conj_eq_one (L : DividedLattice O) (j : stdLevel E n)
-    (hj : O.chosenModulusSq.reductionGL j = 1) :
-    ∃ h : L.point⁻¹ * j.val * L.point ∈ stdLevel E n, ∀ i : O.ChosenIndex,
-      stdLevel.reduceAt (O.chosenPlace i) ⟨L.point⁻¹ * j.val * L.point, h⟩ = 1 := by
-  -- Write `γ⁻¹ j γ - 1 = γ⁻¹ (j - 1) γ`. At a chosen place `γ` and `ϖ γ⁻¹` are integral and
-  -- `j - 1` is divisible by `ϖ²`. To cover the conjugate places as well, use that `ϖ γ⁻¹` and
-  -- `conj ϖ • γ` are integral everywhere and that `j - 1` is divisible by `ϖ² conj ϖ`.
+/-- If the integral point `j` is `1` modulo `ϖ²`, where `ϖ = O.genIdele`, then every entry of
+`j - 1` is divisible by `ϖ² conj ϖ`: as `j⁻¹ = jᴴ` is also `1` modulo `ϖ²` the entries are divisible
+by `conj ϖ`, and at every place one of `ϖ` and `conj ϖ` is `1`. -/
+private lemma star_genIdele_inv_mul_sub_one_mem {j : stdLevel E n}
+    (hj : O.chosenModulusSq.reductionGL j = 1) (c d : n) :
+    star O.genIdele⁻¹.val * (O.genIdele⁻¹.val ^ 2 * (j.val.val.val - 1) c d) ∈ Ô E := by
   have h_sq (k : stdLevel E n) (hk : O.chosenModulusSq.reductionGL k = 1) (c d : n) :
       O.genIdele⁻¹.val ^ 2 * (k.val.val.val - 1) c d ∈ Ô E := by
     simpa using reduction_levelModulus_eq_zero_iff.1 ((stdLevel.map_eq_one n).1 hk c d)
@@ -341,35 +343,47 @@ lemma DividedLattice.reduceAt_conj_eq_one (L : DividedLattice O) (j : stdLevel E
       mul_mem O.genIntAdele.property (h_sq j⁻¹ (by simp [hj]) d c)
     rw [Subgroup.coe_inv, U.inv_val_eq_conjTranspose] at h_inv
     simpa [sq, mul_assoc, Matrix.one_apply, apply_ite star, @eq_comm n] using star_mem_Ô h_inv
-  have h_div (c d : n) :
-      star O.genIdele⁻¹.val * (O.genIdele⁻¹.val ^ 2 * (j.val.val.val - 1) c d) ∈ Ô E := by
-    refine mem_Ô.2 fun w ↦ ?_
-    have := mem_Ô.1 (h_star c d) w
-    have := mem_Ô.1 (h_sq j hj c d) w
-    -- At the place `w` one of `ϖ` and `conj ϖ` is `1`.
-    have h_one {w : FinPlace E} (hw : w ∉ O.chosenModulusSq.places) : O.genIdele.val w = 1 :=
-      genIdele_apply_of_notMem (by rwa [← places_levelModulus_false (c := 2)])
-    obtain hw | hw : O.genIdele.val w = 1 ∨ O.genIdele.val (star w) = 1 :=
-      (imp_iff_not_or.1 (disjoint_left.1 O.chosenModulusSq.isConjDisjoint_places ·)).imp h_one h_one
-    <;> simp_all [idele_inv_apply_and_ne_zero]
-  have h_div_conj (a b : n) :
-      O.genIdele⁻¹.val * ((L.point⁻¹ * j * L.point).val.val - 1) a b ∈ Ô E := by
-    have h_conj : (L.point⁻¹ * j * L.point).val.val - 1 =
-        L.point⁻¹.val.val * (j.val.val.val - 1) * L.point.val.val := by simp [mul_sub, sub_mul]
-    have h_int (d : n) : star O.genIdele.val * L.point.val.val d b ∈ Ô E := by
-      have h_adj := star_mem_Ô (L.mul_inv_mem b d)
-      rw [U.inv_val_eq_conjTranspose] at h_adj
-      simpa using h_adj
-    -- Each term is a product of the three integral factors above.
-    have h_sum : ∑ d : n, ∑ c : n,
-          O.genIdele.val * L.point⁻¹.val.val a c *
-              (star O.genIdele⁻¹.val * (O.genIdele⁻¹.val ^ 2 * (j.val.val.val - 1) c d)) *
-            (star O.genIdele.val * L.point.val.val d b) ∈ Ô E :=
-      sum_mem fun d _ ↦ sum_mem fun c _ ↦
-        mul_mem (mul_mem (L.mul_inv_mem a c) (h_div c d)) (h_int d)
-    rw [h_conj]
-    simpa [Matrix.mul_apply, sum_mul, mul_sum, sq, mul_assoc, mul_left_comm, ← Units.coe_star,
-      -coe_star_inv] using h_sum
+  refine mem_Ô.2 fun w ↦ ?_
+  have := mem_Ô.1 (h_star c d) w
+  have := mem_Ô.1 (h_sq j hj c d) w
+  -- At the place `w` one of `ϖ` and `conj ϖ` is `1`.
+  have h_one {w : FinPlace E} (hw : w ∉ O.chosenModulusSq.places) : O.genIdele.val w = 1 :=
+    genIdele_apply_of_notMem (by rwa [← places_levelModulus_false (c := 2)])
+  obtain hw | hw : O.genIdele.val w = 1 ∨ O.genIdele.val (star w) = 1 :=
+    (imp_iff_not_or.1 (disjoint_left.1 O.chosenModulusSq.isConjDisjoint_places ·)).imp h_one h_one
+  <;> simp_all [idele_inv_apply_and_ne_zero]
+
+/-- Let `ϖ = O.genIdele` and `γ = L.point`. If the integral point `j` is `1` modulo `ϖ²`, then
+`ϖ⁻¹ (γ⁻¹ j γ - 1)` is integral: it is a sum of products of the integral matrices `ϖ γ⁻¹`,
+`(ϖ² conj ϖ)⁻¹ (j - 1)` and `conj ϖ γ`. -/
+private lemma DividedLattice.genIdele_inv_mul_conj_sub_one_mem (L : DividedLattice O)
+    {j : stdLevel E n} (hj : O.chosenModulusSq.reductionGL j = 1) (a b : n) :
+    O.genIdele⁻¹.val * ((L.point⁻¹ * j * L.point).val.val - 1) a b ∈ Ô E := by
+  -- Write `γ⁻¹ j γ - 1 = γ⁻¹ (j - 1) γ`. At a chosen place `γ` and `ϖ γ⁻¹` are integral and
+  -- `j - 1` is divisible by `ϖ²`. To cover the conjugate places as well, use that `ϖ γ⁻¹` and
+  -- `conj ϖ • γ` are integral everywhere and that `j - 1` is divisible by `ϖ² conj ϖ`.
+  have h_left : IsIntMatrix (Ô E) (O.genIdele.val • L.point⁻¹.val.val) := L.mul_inv_mem
+  have h_middle : IsIntMatrix (Ô E)
+      (star O.genIdele⁻¹.val • (O.genIdele⁻¹.val ^ 2 • (j.val.val.val - 1))) :=
+    star_genIdele_inv_mul_sub_one_mem hj
+  have h_conj : (L.point⁻¹ * j * L.point).val.val - 1 =
+      L.point⁻¹.val.val * (j.val.val.val - 1) * L.point.val.val := by simp [mul_sub, sub_mul]
+  rw [h_conj]
+  -- The scaled conjugate is the product of these three integral matrices.
+  simpa [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.smul_apply, smul_eq_mul, sq,
+    ← Units.coe_star, -coe_star_inv, mul_assoc, mul_left_comm, mul_comm] using
+    (h_left.mul h_middle).mul L.isIntMatrix_star_genIdele_smul_point a b
+
+/-- Let `ϖ = O.genIdele` generate the product of the chosen places, and let `γ = L.point` be a point
+of the finite adelic unitary group, supported at the chosen places, with `ϖ γ⁻¹` integral (a
+`DividedLattice`). If the integral point `j` is `1` modulo `ϖ²`, then `γ⁻¹ j γ` is integral and
+reduces to `1` at every chosen place. -/
+lemma DividedLattice.reduceAt_conj_eq_one (L : DividedLattice O) (j : stdLevel E n)
+    (hj : O.chosenModulusSq.reductionGL j = 1) :
+    ∃ h : L.point⁻¹ * j.val * L.point ∈ stdLevel E n, ∀ i : O.ChosenIndex,
+      stdLevel.reduceAt (O.chosenPlace i) ⟨L.point⁻¹ * j.val * L.point, h⟩ = 1 := by
+  -- `ϖ⁻¹ (γ⁻¹ j γ - 1)` is integral, so `γ⁻¹ j γ` is integral and is `1` modulo `ϖ`.
+  have h_div_conj := L.genIdele_inv_mul_conj_sub_one_mem hj
   refine ⟨mem_stdLevel.2 fun a b ↦ ?_, fun i ↦ (stdLevel.map_eq_one _).2 fun a b ↦ ?_⟩
   · simpa [sub_eq_add_neg, add_mem_cancel_right, ite_mem, Matrix.one_apply] using
       mul_mem O.genIntAdele.property (h_div_conj a b)

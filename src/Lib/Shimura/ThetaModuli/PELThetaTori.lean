@@ -455,40 +455,31 @@ lemma dualLattice_inf_latticeOver_top
     x.automorphyForm.dualLattice (L := x.latticeOver S) ⊓ x.latticeOver ⊤ = x.latticeOver S' := by
   ext u
   -- Annihilating the vectors over `S` is a closed condition, so rational vectors (dense) suffice.
-  have h_dense (y : D.Index → 𝔸f E)
-      (hy : ∀ a : D.Index → E,
-        torsionClass (frameCoords g a) ∈ S → ψf E (xiForm D.ξ y (frameCoords g a)) = 1) :
-      ∀ w : D.Index → 𝔸f E, torsionClass w ∈ S → ψf E (xiForm D.ξ y w) = 1 :=
-    isClosed_property denseRange_frameCoords (isClosed_imp (isOpen_preimage_torsionClass S.carrier)
-      (isClosed_eq (by fun_prop [xiForm]) continuous_one)) hy
+  have h_dense (y : D.Index → 𝔸f E) :
+      (∀ w : D.Index → 𝔸f E, torsionClass w ∈ S → ψf E (xiForm D.ξ y w) = 1) ↔
+        ∀ b : D.Index → E,
+          torsionClass (frameCoords g b) ∈ S → ψf E (xiForm D.ξ y (frameCoords g b)) = 1 :=
+    ⟨fun h b hb ↦ h _ hb, fun hy ↦
+      isClosed_property denseRange_frameCoords
+        (isClosed_imp (isOpen_preimage_torsionClass S.carrier)
+          (isClosed_eq (by fun_prop [xiForm]) continuous_one)) hy⟩
   -- On rational vectors, the Riemann form is integral exactly when the adelic pairing is trivial.
   have h_riem (a b : D.Index → E) :
-      Real.fourierChar (x.automorphyForm.riemannForm (x.periodPoint a) (x.periodPoint b)) = 1 ↔
+      (∃ n : ℤ, x.automorphyForm.riemannForm (x.periodPoint a) (x.periodPoint b) = n) ↔
         ψf E (xiForm D.ξ (frameCoords g a) (frameCoords g b)) = 1 := by
-    rw [x.riemannForm_eq, fourierChar_polarisationForm x.isFrameFor.choose_spec,
-      ψf_unit_mul_eq_one_iff]
+    rw [← fourierChar_eq_one_iff, x.riemannForm_eq,
+      fourierChar_polarisationForm x.isFrameFor.choose_spec, ψf_unit_mul_eq_one_iff]
+  have h_dual (a : D.Index → E) :
+      x.periodPoint a ∈ x.automorphyForm.dualLattice (L := x.latticeOver S) ↔
+        ∀ b : D.Index → E, frameTorsionClass g b ∈ S →
+          ∃ n : ℤ, x.automorphyForm.riemannForm (x.periodPoint a) (x.periodPoint b) = n :=
+    ⟨fun h b hb ↦ h _ (x.mem_latticeOver.mpr hb), fun h _ ⟨b, hb, hbl⟩ ↦ hbl ▸ h b hb⟩
   -- Both sides consist of images `x.periodPoint a` of rational vectors `a`; compare the conditions.
-  constructor
-  · rintro ⟨hu_dual, hu_top⟩
-    obtain ⟨a, -, rfl⟩ := mem_classLattice.mp hu_top
-    have h_pair : ∀ b : D.Index → E, torsionClass (frameCoords g b) ∈ S →
-        ψf E (xiForm D.ξ (frameCoords g a) (frameCoords g b)) = 1 := by
-      intro b hb
-      obtain ⟨n, hn⟩ : ∃ n : ℤ, x.automorphyForm.riemannForm (x.periodPoint a) (x.periodPoint b) =
-        n :=
-        hu_dual (x.periodPoint b) (x.mem_latticeOver.mpr (by rwa [frameTorsionClass_apply]))
-      exact (h_riem a b).mp (fourierChar_eq_one_iff.mpr ⟨n, hn⟩)
-    rw [x.mem_latticeOver, frameTorsionClass_apply]
-    exact (h_ann _).mpr (h_dense _ h_pair)
-  · intro hu
-    obtain ⟨a, ha, rfl⟩ := mem_classLattice.mp hu
-    have ha_ann : ∀ w : D.Index → 𝔸f E,
-        torsionClass w ∈ S → ψf E (xiForm D.ξ (frameCoords g a) w) = 1 :=
-      (h_ann (frameCoords g a)).mp (by rwa [← frameTorsionClass_apply])
-    refine ⟨fun l hl ↦ ?_, x.mem_latticeOver.mpr (AddSubgroup.mem_top _)⟩
-    obtain ⟨b, hb, rfl⟩ := mem_classLattice.mp hl
-    rw [frameTorsionClass_apply] at hb
-    exact fourierChar_eq_one_iff.mp ((h_riem a b).mpr (ha_ann _ hb))
+  simp only [Submodule.mem_inf, latticeOver, mem_classLattice, AddSubgroup.mem_top, true_and,
+    ← exists_and_left]
+  refine exists_congr fun a ↦ and_congr_left fun ha ↦ ?_
+  rw [← ha, h_dual]
+  simp only [frameTorsionClass_apply, h_riem, ← h_dense, ← h_ann]
 
 /-- Multiplication by an integer of `E` maps the period lattice into itself. -/
 lemma intAction_mem_periodLattice (c : 𝓞 E) :
@@ -653,32 +644,27 @@ lemma riemannPhase_rescaledBeta_eq (hu : u ∈ x.latticeOver D.dualTorsion)
   -- Write `rescaledBeta = #T • β - ⌊#T / 2⌋`. The term in `#T • β` is integral, as `#T • u` lies in
   -- `x.periodLattice`; in the other term `y` may be replaced by `z`, as the two differ by a vector
   -- of `x.periodLattice`.
-  obtain ⟨m₁, hm₁⟩ :
-      ∃ m : ℤ, x.automorphyForm.riemannForm (x.periodPoint y)
-        (x.intAction D.β (Nat.card D.dualTorsion • u)) = m :=
-    x.dualLattice_periodLattice.ge hy _
+  have h_beta : Real.fourierChar (x.automorphyForm.riemannForm (x.periodPoint y)
+      (x.intAction D.β (Nat.card D.dualTorsion • u))) = 1 :=
+    fourierChar_eq_one_iff.mpr <| x.dualLattice_periodLattice.ge hy _
       (x.intAction_mem_periodLattice D.β _ (x.card_nsmul_mem_periodLattice hu))
-  obtain ⟨m₂, hm₂⟩ : ∃ m : ℤ, x.automorphyForm.riemannForm u (x.periodPoint z - x.periodPoint y) =
-    m :=
-    x.dualLattice_periodLattice.ge hu _ (x.sub_mem_periodLattice_iff.mpr hzy)
-  set k : ℕ := Nat.card D.dualTorsion / 2 with hk
+  have h_zy : Real.fourierChar
+      (x.automorphyForm.riemannForm u (x.periodPoint z - x.periodPoint y)) = 1 :=
+    fourierChar_eq_one_iff.mpr <|
+      x.dualLattice_periodLattice.ge hu _ (x.sub_mem_periodLattice_iff.mpr hzy)
   have h_rescaled : x.intAction D.rescaledBeta u =
-      x.intAction D.β (Nat.card D.dualTorsion • u) - k • u := by simp [rescaledBeta, hk]
-  -- The two Riemann forms differ by the integer `-m₁ + k m₂`, where `k = ⌊#T / 2⌋`.
-  have h_diff : x.automorphyForm.riemannForm (x.intAction D.rescaledBeta u) (x.periodPoint y) =
-      x.automorphyForm.riemannForm (x.periodPoint z) (k • u) + ((-m₁ + k * m₂ : ℤ) : ℝ) := by
-    have h_beta_eq :
-        x.automorphyForm.riemannForm (x.intAction D.β (Nat.card D.dualTorsion • u))
-          (x.periodPoint y) = -m₁ := by
-      rw [riemannForm_swap, hm₁]
-    rw [map_sub] at hm₂
-    rw [h_rescaled, map_sub, LinearMap.sub_apply, h_beta_eq, map_nsmul, LinearMap.smul_apply,
-      map_nsmul, riemannForm_swap u (x.periodPoint z), nsmul_eq_mul, nsmul_eq_mul]
-    push_cast
-    linear_combination (k : ℝ) * hm₂
-  have h_int_phase : Real.fourierChar (((-m₁ + k * m₂ : ℤ) : ℝ)) = 1 :=
-    fourierChar_eq_one_iff.mpr ⟨_, rfl⟩
-  simp only [RealComplexForm.riemannPhase, h_diff, map_add_eq_mul, h_int_phase, mul_one]
+      x.intAction D.β (Nat.card D.dualTorsion • u) - (Nat.card D.dualTorsion / 2) • u := by
+    simp [rescaledBeta]
+  -- Express `e(β₁ u, y)` as `e(z, ⌊#T / 2⌋ • u)` plus the two integer-valued terms above.
+  have h_form : x.automorphyForm.riemannForm (x.intAction D.rescaledBeta u) (x.periodPoint y) =
+      -x.automorphyForm.riemannForm (x.periodPoint y)
+          (x.intAction D.β (Nat.card D.dualTorsion • u)) +
+        x.automorphyForm.riemannForm (x.periodPoint z) ((Nat.card D.dualTorsion / 2) • u) +
+        (Nat.card D.dualTorsion / 2) •
+          x.automorphyForm.riemannForm u (x.periodPoint z - x.periodPoint y) := by
+    simp [h_rescaled, riemannForm_swap (x.periodPoint y), riemannForm_swap u (x.periodPoint z)]
+  simp only [RealComplexForm.riemannPhase, h_form, map_add_eq_mul, map_neg_eq_inv,
+    map_nsmul_eq_pow, h_beta, h_zy, inv_one, one_pow, one_mul, mul_one]
 
 /-- For u in the lattice over T, the additive character t ↦ exp(2πi·e(β₁u, a_t)) of T, with e
 the Riemann form of B and a_t the chosen lift of t. -/

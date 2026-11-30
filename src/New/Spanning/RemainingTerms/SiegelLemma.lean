@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PicardGroup
+import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
@@ -80,6 +81,12 @@ omit [IsCMField E] in
 @[simp]
 lemma finAdeleMatrix_smul (M : Matrix m n E) (a : E) :
     finAdeleMatrix (a • M) = (a : 𝔸f E) • finAdeleMatrix M := by aesop
+
+/-- The Gram matrix of an adelic combination of rational columns. -/
+lemma gram_finAdeleMatrix_mul_self [Fintype m] [Fintype n] (x : Matrix m n E)
+    (A : Matrix n τ (𝔸f E)) :
+    (finAdeleMatrix x * A)ᴴ * (finAdeleMatrix x * A) = Aᴴ * finAdeleMatrix (xᴴ * x) * A := by
+  simp [finAdeleMatrix_conjTranspose, Matrix.mul_assoc]
 
 /-! ### Splitting along a kernel -/
 
@@ -194,6 +201,35 @@ lattice with a basis `x` over `E` the discriminant is `√|N(det xᴴ x)|`. -/
 def sublatticeDiscriminant (hLH : L * H = 1) (V : Submodule E (σ → E)) : ℝ :=
   √(genIndex ((sublatticeBasis hLH V).valᴴ * (sublatticeBasis hLH V).val).det)
 
+variable {κ : Type} [Fintype κ] {r : ℕ}
+
+omit [HasPrimitiveRoot5040 E] in
+/-- Let `E` be a CM field, with `ᴴ` the conjugate transpose for its complex conjugation. If the
+columns of `x` are independent over `E` (`x` has a left inverse), then their Gram determinant
+`det (xᴴ * x)` for the standard hermitian form is not zero. -/
+lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x).det ≠ 0 := by
+  exact NumberField.IsCMField.det_transpose_map_complexConj_mul_ne_zero
+    (Matrix.mulVec_injective_iff.1 hx.injective_mulVec)
+
+/-- Let `E` be a CM field with a primitive 5040th root of unity. The generalised index of the Gram
+determinant of the adelic basis `finAdeleMatrix x * a.val` is positive when the columns of `x` are
+independent and `a` is invertible. -/
+lemma genIndex_det_gram_finAdeleMatrix_mul_pos {x : Matrix κ (Fin r) E} (hx : HasLeftInv x)
+    (a : GL (Fin r) (𝔸f E)) :
+    0 < genIndex ((finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val)).det := by
+  have h_unit : IsUnit (finAdeleMatrix (xᴴ * x)).det := by
+    simpa only [RingHom.map_det, RingHom.mapMatrix_apply] using
+      (det_gram_ne_zero hx).isUnit.map (algebraMap E (𝔸f E))
+  rw [gram_finAdeleMatrix_mul_self, genIndex_det_conj]
+  exact mul_pos (genIndex_pos h_unit.unit) (pow_pos (genIndex_pos a.det) 2)
+
+/-- The discriminant of the lattice of integral adelic points of a subspace is positive. -/
+lemma sublatticeDiscriminant_pos (hLH : L * H = 1) (V : Submodule E (σ → E)) :
+    0 < sublatticeDiscriminant hLH V := by
+  obtain ⟨y, a, hy, -, hm⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul hLH V
+  rw [sublatticeDiscriminant, hm]
+  exact Real.sqrt_pos.2 (genIndex_det_gram_finAdeleMatrix_mul_pos hy a)
+
 /-- The index of `K ∩ M` in `M` (`0` if infinite), where `M` is the `Ô`-span of the columns of
 `Y H m` and `m = New.Filling.sublatticeBasis hLH V` is the basis of the points of `V` that `H`
 makes integral. -/
@@ -219,8 +255,7 @@ lemma exists_finAdeleMatrix_mul_eq_sublatticeBasis_mul (hLH : L * H = 1) {V : Su
   -- The columns of `x` lie in `V`, the span of those of `y`.
   obtain ⟨B, rfl⟩ : ∃ B : Matrix (Fin (finrank E V)) (Fin (finrank E V)) E, y * B = x :=
     exists_mul_eq_of_range_le fun i ↦ hy.ge (hx ⟨Pi.single i 1, x.mulVec_single_one i⟩)
-  have h_gram : (y * B)ᴴ * (y * B) = Bᴴ * (yᴴ * y) * B := by simp [Matrix.mul_assoc]
-  have hB_det : B.det ≠ 0 := fun h_zero ↦ hx_det (by rw [h_gram, det_mul, h_zero, mul_zero])
+  have hB_det : B.det ≠ 0 := fun h ↦ hx_det (by rw [gram_mul_standard, det_mul, h, mul_zero])
   obtain ⟨b, hb⟩ : IsUnit (finAdeleMatrix B) :=
     ((isUnit_iff_isUnit_det B).2 hB_det.isUnit).map (algebraMap E (𝔸f E)).mapMatrix
   exact ⟨a⁻¹ * b * w, by simp [hm, hb, Matrix.mul_assoc]⟩
@@ -253,12 +288,9 @@ lemma sublatticeDiscriminant_sq_mul_genIndex_sq (hLH : L * H = 1) {V : Submodule
       genIndex (finAdeleMatrix (xᴴ * x)).det * genIndex w.det ^ 2 := by
   set m : Matrix σ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis hLH V).val
   have h_gram : Aᴴ * (mᴴ * m) * A = wᴴ * finAdeleMatrix (xᴴ * x) * w := by
-    have h_sq : (m * A)ᴴ * (m * A) = (finAdeleMatrix x * w)ᴴ * (finAdeleMatrix x * w) := by rw [hA]
-    simpa [finAdeleMatrix_conjTranspose, Matrix.mul_assoc] using h_sq
-  have h_nonneg : 0 ≤ genIndex (mᴴ * m).det := by
-    by_cases h_unit : IsUnit (mᴴ * m).det
-    · exact (genIndex_pos h_unit.unit).le
-    · exact (genIndex.map_nonunit h_unit).ge
+    rw [← gram_mul_standard, ← gram_finAdeleMatrix_mul_self, hA]
+  have h_nonneg : 0 ≤ genIndex (mᴴ * m).det :=
+    (Real.sqrt_pos.mp (sublatticeDiscriminant_pos hLH V)).le
   rw [sublatticeDiscriminant, Real.sq_sqrt h_nonneg, ← genIndex_det_conj, ← genIndex_det_conj,
     h_gram]
 
@@ -280,20 +312,6 @@ lemma exists_basis_sublatticeDiscriminant (hLH : L * H = 1) (V : Submodule E (σ
       (by simpa using hm.symm)
     -- The generalised index of an element of `E` is the absolute value of its norm.
     simpa [← genIndex_algebraMap, RingHom.map_det, mul_comm] using h
-
-/-- Let `E` be a CM field containing a primitive `5040`-th root of unity, and let the finite adelic
-matrix `H` have a left inverse `L`. Suppose the subspace `V` contains the columns of a matrix `x`
-over `E` with `dim V` columns and `det xᴴ x ≠ 0`. Then `sublatticeDiscriminant hLH V`, the
-discriminant of the lattice of adelic points of `V` that `H` makes integral, is positive. -/
-lemma sublatticeDiscriminant_pos (hLH : L * H = 1) {V : Submodule E (σ → E)}
-    {x : Matrix σ (Fin (finrank E V)) E} (hx : colSpan x ≤ V) (hx_det : (xᴴ * x).det ≠ 0) :
-    0 < sublatticeDiscriminant hLH V := by
-  obtain ⟨A, hA⟩ := exists_finAdeleMatrix_mul_eq_sublatticeBasis_mul hLH hx hx_det 1
-  have h_sq : sublatticeDiscriminant hLH V ^ 2 * genIndex A.val.det ^ 2 =
-      |↑(Algebra.norm ℚ (xᴴ * x).det)| := by
-    simp [sublatticeDiscriminant_sq_mul_genIndex_sq hLH hA, ← genIndex_algebraMap, RingHom.map_det]
-  refine (Real.sqrt_nonneg _).lt_of_ne' fun h_zero : sublatticeDiscriminant hLH V = 0 ↦ hx_det ?_
-  simpa [h_zero] using h_sq.symm
 
 /-- Let `E` be a CM field containing a primitive `5040`-th root of unity, and let the finite adelic
 matrix `H` have a left inverse `L`. Let `δ` be the discriminant `sublatticeDiscriminant` of the
@@ -330,7 +348,7 @@ lemma sublatticeDiscriminant_mul_index_sq_le (hLH : L * H = 1) (V : Submodule E 
       simpa only [Matrix.mul_assoc] using h_mem j
   have h_dvd : sublatticeIndex hLH V Y K ∣ n := submoduleIndex_dvd_of_le _ h_maps le_sup_left
   obtain ⟨hi_ne, hi_le⟩ := ne_zero_and_le_of_dvd hn_ne h_dvd
-  refine ⟨?_, sublatticeDiscriminant_pos hLH hx hx_det, hi_ne.pos⟩
+  refine ⟨?_, sublatticeDiscriminant_pos hLH V, hi_ne.pos⟩
   grw [mul_pow, hi_le, hn]
 
 end GramLiouville

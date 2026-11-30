@@ -1,12 +1,14 @@
 module
 
 import Mathlib.Algebra.Azumaya.Basic
+import TauCeti.Order.WellFounded.Basic
 public import Lib.GaloisRep.Main.Defs
 public import New.Congruences.FirstOrder.KummerMaps
 import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
 import Lib.Cyclotomic.OddSha
 import Lib.GaloisRep.Main.QuadraticStep
 import Lib.General.NumberTheory.FrobeniusOrbits
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Taylor–Wiles places in a triangle for the even classes, with prescribed Frobenii
@@ -300,7 +302,7 @@ lemma New.Selmer.evenClasses_eventually_eq_two_nsmul {ℓ : ℕ} {E : Type} [The
   let χ : Gal(Ω/E) →* (ZMod (ℓ ^ ν))ˣ := cyclotomicCharMod Ω (ℓ ^ ν)
   let V : DiscreteModule (ZMod (ℓ ^ ν)) Gal(Ω/E) :=
     .of (charRep (ZMod (ℓ ^ ν)) (χ ^ e)⁻¹)
-      ((((Continuous.of_isOpen_ker χ Fact.out).pow e).inv).fst'.smul continuous_snd)
+      (((χ.continuous_of_isOpen_ker Fact.out).pow e).inv.fst'.smul continuous_snd)
   have h_const : ∀ᶠ s in nhds σ,
       ∀ c ∈ Z1 V.ρ ⊓ .pi (inertiaAbove (placesDividing E ℓ)ᶜ) ⊥, c s = c σ :=
     (selmerZ1.finite_unramified_cocycles V (placesDividing E ℓ).toFinite).eventually_all.mpr
@@ -331,13 +333,10 @@ lemma New.Selmer.exists_forall_of_wellFoundedLT {J X : Type} [Preorder J] [WellF
     (h_step : ∀ (f : J → X) (j : J),
       (∀ i : J, i < j → P i (fun k : Set.Iio i ↦ f k) (f i)) →
         ∃ x : X, P j (fun k : Set.Iio j ↦ f k) x) :
-    ∃ f : J → X, ∀ j : J, P j (fun i : Set.Iio j ↦ f i) (f j) := by
-  let f : J → X := fix fun j g ↦ Classical.epsilon (P j fun i ↦ g i i.prop)
-  refine ⟨f, fun j ↦ ?_⟩
-  induction j using WellFoundedLT.induction with
-  | ind j ih =>
-    rw [show f j = Classical.epsilon (P j fun i : Set.Iio j ↦ f i) from fix_eq _ j]
-    exact Classical.epsilon_spec (h_step f j ih)
+    ∃ f : J → X, ∀ j : J, P j (fun i : Set.Iio j ↦ f i) (f j) :=
+  wellFounded_lt.exists_forall_of_forall_exists (fun f j ↦ P j fun i ↦ f i)
+    (fun j v _ _ h ↦ (congrArg (P j · v) (funext fun i ↦ h i.1 i.2)).mp)
+    fun j f ↦ h_step f j
 
 /-- What is chosen at one index of the triangle: a split place of `E`, a map from `Gal(Ω/E)` to
 `ℤ/ℓ^ν` (`Ω` is the algebraic closure of `ℚ`), and a finite set of primes of the real subfield that

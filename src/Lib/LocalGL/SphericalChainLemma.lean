@@ -352,6 +352,29 @@ private lemma New.Patching.le_norm_sq_of_pairing {U U' : End ℂ ρ} {x z : ρ} 
   exact real_le_real.mp (by simpa using gap_nonneg)
 
 omit [NeZero N] [IsSmoothRep ρ.ρ] in
+/-- The cancellation step behind `New.Patching.chain_lemma_of_adjoint`. Let `B` be positive
+definite, `U` adjoint to `U'`, `1 < q` and `c ≠ 0`. Let `z = aeval U D x` satisfy
+`c • U' z = (q ^ n / q) • z` and `c * B x z * (q ^ (n + 1) - 1) = 0`. Then `z = 0`. -/
+private lemma New.Patching.aeval_eq_zero_of_pairing {U U' : End ℂ ρ} {D : ℂ[X]} {c : ℂ}
+    {q n : ℕ} (hB : ∀ f ≠ (0 : ρ), 0 < B f f) (adj' : ∀ a y : ρ, B (U a) y = B a (U' y))
+    (hq : 1 < (q : ℂ)) (hc : c ≠ 0)
+    (U'_z : c • U' (aeval U D x) = (q ^ n / q : ℂ) • aeval U D x)
+    (pair_x : c * B x (aeval U D x) * (q ^ (n + 1) - 1) = 0) :
+    aeval U D x = 0 := by
+  have pow_sub_pos : 0 < (q : ℂ) ^ (n + 1) - 1 := sub_pos.mpr (one_lt_pow₀ hq n.succ_ne_zero)
+  have eigen_z : U' (aeval U D x) = c⁻¹ • (q ^ n / q : ℂ) • aeval U D x := by
+    simpa [eq_inv_smul_iff₀ hc] using U'_z
+  have orth_x : B x (aeval U D x) = 0 := by simpa [hc, pow_sub_pos.ne'] using pair_x
+  -- By adjointness, `U` preserves the vectors orthogonal to `aeval U D x`.
+  let K := LinearMap.ker (B.flip (aeval U D x))
+  have stable : K ≤ K.comap U := by
+    intro y (hy : B y (aeval U D x) = 0)
+    change B (U y) (aeval U D x) = 0
+    simp [adj', eigen_z, hy]
+  exact by_contra fun hz ↦ (hB _ hz).ne'
+    (aeval_apply_smul_mem_of_le_comap (show x ∈ K from orth_x) D U stable)
+
+omit [NeZero N] [IsSmoothRep ρ.ρ] in
 /-- The linear algebra of the chain lemma. Let `B` be a positive definite sesquilinear form, and let
 `U`, `U'` be mutually adjoint for `B`. Let `P = heckePoly q (n+1) t` with `1 < q`, `T 0 ≠ 0`,
 `t 0 • T 0 = T 0` and `t (n+1) ≠ 0`, and suppose `U (T j) = q^j • (t (j+1) • T 0 - T (j+1))`, `U' (T
@@ -381,7 +404,6 @@ lemma New.Patching.chain_lemma_of_adjoint (U U' : End ℂ ρ) (T : ℕ → ρ)
   -- `U (z c) = c • z c`, and the recursion for `U'` computes `U' (z c)`; pairing it with `U' x` and
   -- with `z c` gives the bound, and shows `z c = 0` when `q c` is a root too.
   have q_ne : (q : ℂ) ≠ 0 := (one_pos.trans hq).ne'
-  have pow_sub_pos : 0 < (q : ℂ) ^ (n + 1) - 1 := sub_pos.mpr (one_lt_pow₀ hq n.succ_ne_zero)
   have T_last : T (n + 1) = 0 := by simpa [rec_U, q_ne] using U_last
   set x : ρ := T 0
   have aeval_p (m : ℕ) : aeval U (heckePoly q m t) x = ((-1) ^ m * q ^ m.choose 2 : ℂ) • T m :=
@@ -420,17 +442,8 @@ lemma New.Patching.chain_lemma_of_adjoint (U U' : End ℂ ρ) (T : ℕ → ρ)
     have root : P.IsRoot c := by simp [← hF]
     obtain rfl : F = D c :=
       mul_left_cancel₀ (X_sub_C_ne_zero c) (by simp [hF, hD, root.eq_zero])
-    have eigen_z : U' (z c) = c⁻¹ • (q ^ n / q : ℂ) • z c := by
-      simpa [eq_inv_smul_iff₀ hc, hqc.eq_zero] using U'_z c
-    have orth_x : B x (z c) = 0 := by simpa [hqc.eq_zero, hc, pow_sub_pos.ne'] using pair_x c root
-    -- By adjointness, `U` preserves the vectors orthogonal to `z c`.
-    let K := LinearMap.ker (B.flip (z c))
-    have stable : K ≤ K.comap U := by
-      intro y (hy : B y (z c) = 0)
-      change B (U y) (z c) = 0
-      simp [adj', eigen_z, hy]
-    exact by_contra fun hz ↦ (hB _ hz).ne'
-      (aeval_apply_smul_mem_of_le_comap (show x ∈ K from orth_x) (D c) U stable)
+    exact aeval_eq_zero_of_pairing hB adj' hq hc (by simpa [hqc.eq_zero] using U'_z c)
+      (by simpa [hqc.eq_zero] using pair_x c root)
   intro d hd k R hroot hP
   have kills_x : aeval U R x = 0 := aeval_cofactor_eq_zero hq aeval_P two_roots hd k R hroot hP
   refine aeval_conj_eq_zero hB adj (fun j ↦ ?_) (U'_first.trans (smul_smul _ _ (T n))) rec_U'

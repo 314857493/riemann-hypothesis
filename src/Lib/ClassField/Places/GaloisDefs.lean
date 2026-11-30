@@ -257,6 +257,12 @@ def inertiaGroup : Subgroup Γ where
 
 lemma mem_inertiaGroup_iff : σ ∈ inertiaGroup Γ A ↔ IsFrob A 1 σ := Iff.rfl
 
+/-- An element that stabilises the place conjugates its inertia group into itself. -/
+lemma conj_mem_inertiaGroup_of_mem_decompGroup {g : Γ} (hg : g ∈ decompGroup Γ A)
+    (hσ : σ ∈ inertiaGroup Γ A) : g * σ * g⁻¹ ∈ inertiaGroup Γ A := by
+  have h := hσ.conj g
+  rwa [MulAction.mem_stabilizer_iff.mp hg] at h
+
 /-- Two Frobenius elements `σ`, `τ` for the same `q` at `A` differ by inertia: `σ⁻¹ τ` lies in the
 inertia group. -/
 lemma IsFrob.inv_mul_mem_inertiaGroup (h : IsFrob A q σ) (hτ : IsFrob A q τ) :

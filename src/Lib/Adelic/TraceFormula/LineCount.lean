@@ -8,6 +8,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.LinearAlgebra.Matrix.Block
 public import Lib.General.Groups.BesselGroups
 
 /-!
@@ -232,15 +233,10 @@ block on the other indices is invertible), then so does `M * N`. -/
 lemma KeepsLine.mul (hM : KeepsLine i M) (hN : KeepsLine i N) : KeepsLine i (M * N) where
   col_eq_zero j hj := by rw [hN.mul_apply_col, hM.col_eq_zero j hj, zero_mul]
   block_det_ne_zero := by
-    have h_cross : M.toBlock (· ≠ i) (· = i) = 0 := by
-      ext a b
-      change M a b = 0
-      simpa only [b.property] using hM.col_eq_zero a a.property
-    have h_block : (M * N).toSquareBlockProp (· ≠ i) =
-        M.toSquareBlockProp (· ≠ i) * N.toSquareBlockProp (· ≠ i) := by
-      simpa only [toSquareBlockProp, h_cross, Matrix.zero_mul, zero_add] using
-        toBlock_mul_eq_add (· ≠ i) (· = i) (· ≠ i) M N
-    rw [h_block, det_mul]
+    have hM_tri : M.BlockTriangular (OrderDual.toDual ∘ (· = i)) := fun a b hab ↦ by
+      obtain ⟨ha, rfl⟩ := prop_lt_iff_not_and.1 (OrderDual.toDual_lt_toDual.1 hab)
+      exact hM.col_eq_zero a ha
+    rw [hM_tri.toSquareBlockProp_mul_of_toDual (fun _ _ h ha hb ↦ ha (h hb)) N, det_mul]
     exact mul_ne_zero hM.block_det_ne_zero hN.block_det_ne_zero
 
 /-- If the column `i` of `M` vanishes off the diagonal, then `det M` is the product of `M i i` and

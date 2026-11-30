@@ -268,9 +268,8 @@ theorem exists_map_schrodingerOp {P : Parameters} {s : ℕ} {n : Type} [Fintype 
   obtain ⟨c, u, h_vac, h_schrodinger⟩ := hL.scalesTranslations.exists_map_schrodingerOp hR
   refine ⟨c, fun hc ↦ ?_, u, h_vac, h_schrodinger⟩
   -- `L` is injective on the finite part, and the vacuum is a unit vector.
-  have h_zero : V.vacElem = 0 :=
+  exact V.vacElem_ne_zero <|
     hL.eq_zero_of_map_eq_zero vacElem_mem_finitePart (by rw [h_vac, hc, zero_smul])
-  simpa [h_zero] using V.dataInner_vacElem_vacElem
 
 end New.Parameters.IsJetConjugation
 
