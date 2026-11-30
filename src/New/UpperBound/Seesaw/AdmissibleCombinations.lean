@@ -747,9 +747,10 @@ lemma of_sum {s : Finset α} {c : α → ℂ} (hc : ∀ i ∈ s, (d : ℂ) * c i
       (fun _ _ ↦ by rw [map_zero, norm_zero])).trans_le (hB hp σ)
   · exact (sum_indicator_index (h := fun _ a ↦ a • v _) _ (fun _ _ ↦ zero_smul ℂ _)).symm
 
-/-- A finite mean has size at most one and denominator `d` away from `n` if the number of terms
-divides `d * n ^ k`. -/
-lemma of_mean [Fintype α] [Nonempty α] (v : α → Z) {k : ℕ}
+variable (v) in
+/-- The mean `∑ i, (Fintype.card α : ℂ)⁻¹ • v i` is an admissible combination of size `1`,
+with denominator `d` away from `n`, if `Fintype.card α` divides `d * n ^ k`. -/
+lemma of_mean [Fintype α] [Nonempty α] {k : ℕ}
     (h_card : Fintype.card α ∣ d * n ^ k) :
     IsAdmissibleCombination v (Finset.univ : Finset α) n d p 1
       (∑ i, (Fintype.card α : ℂ)⁻¹ • v i) :=
