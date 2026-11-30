@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 70
+- compared, place confirmed: 72
 - not compared, no place given: 7
-- place confirmed at second hand: 36
-- work found, no place given: 114
+- place confirmed at second hand: 35
+- work found, no place given: 113
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -40,7 +40,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Blake, A Deuring criterion for abelian varieties | compared, place confirmed | `Lib/CM/FormalGroup/InseparableDegree` |
 | Bluher, Formal groups, elliptic curves, and some theorems of Couveignes | compared, place confirmed | `Lib/CM/FormalGroup/InseparableDegree` |
 | Bombieri, Counting points on curves over finite fields, Sém. Bourbaki 430, 1973 | place confirmed at second hand | `New/Reduction/MainInequality` |
-| Bombieri–Gubler, Heights in Diophantine Geometry, 2006 | place confirmed at second hand | `New/Reduction/Lattices/Heights` |
+| Bombieri–Gubler, Heights in Diophantine Geometry (2006), [1.4.3 and Proposition 1.4.4, p. 10](https://assets.cambridge.org/97805218/46158/excerpt/9780521846158_excerpt.pdf#page=10) | compared, place confirmed | `New/Reduction/Lattices/Heights` |
 | Bombieri–Vaaler, On Siegel's lemma, Invent. Math. 73 (1983) | work found, no place given | `New/Spanning/RemainingTerms/SiegelLemma` |
 | Borel, Automorphic forms on reductive groups (Park City) | work found, no place given | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Bosch, Güntzer, Remmert, Non-Archimedean Analysis | work found, no place given | `Lib/General/Algebra/SeriesBounds`, `Lib/General/NumberTheory/GaussValuation` |
@@ -89,7 +89,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | G. Chenevier and M. Harris, Construction of automorphic Galois representations, II | work found, no place given | `Lib/GaloisRep/Main/AllRanks` |
 | G. Shimura, Introduction to the Arithmetic Theory of Automorphic Functions (1971) | place confirmed at second hand | `Lib/CM/ChowlaSelberg` |
 | Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second term identity), 2014 | work found, no place given | `New/Determinant/Exchange/TheoremForPartners` |
-| Gaudron, Pentes des fibrés vectoriels adéliques sur un corps global, 2006 | work found, no place given | `New/Reduction/Lattices/Heights` |
+| Gaudron, Pentes des fibrés vectoriels adéliques sur un corps global (2006 preprint, arXiv v1), [Definition 4.10, equation (29), p. 20](https://arxiv.org/pdf/math/0605408v1#page=20) | compared, place confirmed | `New/Reduction/Lattices/Heights` |
 | Gentner, Last, Math. Z. 267 (2011) | compared, place confirmed | `Lib/Adelic/QuotientMeasure/Basic` |
 | Godement, Série de Poincaré et Spitzenformen, exp. 10 | place confirmed at second hand | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Godement, The spectral decomposition of cusp forms, PSPM 9 (1966) 225-234 | place confirmed at second hand | `Lib/Adelic/AutomorphicForms/Cuspidality` |
