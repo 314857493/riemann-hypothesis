@@ -617,10 +617,11 @@ private lemma ideleNormMap_ofFiniteIdele (y : (𝔸f L)ˣ) :
       TauCeti.GlobalNumberFields.adeleNorm_snd, IdeleGroup.coe_ofFiniteIdele, Units.coe_map]
     using (adeleNorm_eq_finiteAdeleNorm K L y.val).symm
 
+variable (w) in
 open scoped TensorProduct in
 /-- Let `v` be the place of `K` below `w`. For a unit `y` of `L_w`, its local norm lies in the
 range of the norm map `normUnits` from the units of `K_v ⊗[K] L` to the units of `K_v`. -/
-lemma localNorm_mem_range_normUnits (w : FinPlace L) (y : (LocField w)ˣ) :
+lemma localNorm_mem_range_normUnits (y : (LocField w)ˣ) :
     localNorm K w y ∈ (TauCeti.Algebra.normUnits (LocField (w.below K))
       (S := (LocField (w.below K)) ⊗[K] L)).range := by
   have h := TauCeti.GlobalNumberFields.mem_range_normUnits_ideleFiniteCoord_ideleNormMap K L
