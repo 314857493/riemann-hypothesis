@@ -178,7 +178,7 @@ lemma measurePreserving_conj_bessel {S : Subgroup 𝔰.G₁} {P : 𝔰.BesselInd
   let C : ℝ := 1 + 𝔰.r ^ 2
   have h_bound (t : besselS) : χ (inclusion h_norm t) * μ (ball 2) ≤ μ (ball (C * 2 * C)) := by
     obtain ⟨t, ht⟩ := t
-    obtain ⟨u, hu, w, rfl⟩ := exists_besselU_mul_toBesselH ht isUnit_one
+    obtain ⟨u, hu, w, rfl⟩ := exists_besselU_mul_toBesselH ht
     -- The dilation `d` with `T = ‖u‖` rescales entries, so it normalises `S`.
     obtain ⟨d, d_entry, d_norm⟩ := exists_dilation (U.one_le_norm u)
     have hd : d ∈ normalizer (S : Set 𝔰.G₁) := by
