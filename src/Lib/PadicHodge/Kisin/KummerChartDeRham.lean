@@ -131,15 +131,10 @@ lemma exists_derivative_dvd_p_pow :
       k.E ∣ aeval k.z P ∧ theta (aeval k.z P.derivative).val ∣ p ^ k.differentBound := by
   -- Take `P = X ^ e - R`, with `R` the remainder of `z ^ e` modulo `E`. If `θ (P'(z))` did not
   -- divide `p ^ (v_p e + 1)`, this power would divide `P'`, whose top coefficient is `e`.
-  -- Weierstrass division: `rem s` is the one polynomial of degree `< e` with `E ∣ s - (rem s)(z)`.
-  have h_division : ∀ s : k.S, ∃ r : (WittFq k.f)[X]_k.e, k.frobE 0 ∣ s - r.val.aeval k.z ∧
-      ∀ r' : (WittFq k.f)[X]_k.e, k.frobE 0 ∣ s - r'.val.aeval k.z → r' = r :=
-    k.weierstrass_division 0 (one_mul k.e)
-  choose rem h_rem h_uniq using h_division
-  set R : (WittFq k.f)[X] := (rem (k.z ^ k.e)).val
-  have hR : k.frobE 0 ∣ k.z ^ k.e - R.aeval k.z := h_rem (k.z ^ k.e)
-  have hR_deg : ∀ i, k.e ≤ i → R.coeff i = 0 := by
-    simpa [degreeLT] using (rem (k.z ^ k.e)).property
+  -- Divide the one element `z ^ e` by `E` and take its remainder of degree less than `e`.
+  obtain ⟨r, hR⟩ := (k.weierstrass_division 0 (one_mul k.e) (k.z ^ k.e)).exists
+  let R := r.val
+  have hR_deg : ∀ i, k.e ≤ i → R.coeff i = 0 := by simpa [R, degreeLT] using r.property
   have hP_dvd : k.E ∣ aeval k.z (X ^ k.e - R) := by simpa [Chart.frobE] using hR
   refine ⟨X ^ k.e - R, hP_dvd, ?_⟩
   unfold differentBound
