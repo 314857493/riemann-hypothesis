@@ -779,35 +779,27 @@ lemma ordRat_ofBase (h : IsPlaceOver A v) (x : Kˣ) :
 the place gA equals the order of x at A. -/
 lemma ordRat_smul (h : IsPlaceOver A v) (g : Γ) (x : DiscreteUnits Ω) :
     ordRat K (g • A) (unitsRep g x) = ordRat K A x := by
-  -- Compare both sides with each rational `q`: the inequality `q ≤ ord x` says that
-  -- `y = x ^ q.den / π ^ q.num` has nonnegative order, for a uniformiser `π` of `K`.
   obtain ⟨π, hπ, -⟩ := h.exists_uniformizer Γ
-  refine eq_of_forall_le_iff fun q ↦ ?_
-  let y : DiscreteUnits Ω := q.den • x - q.num • ofBase Γ Ω (.ofMul π)
-  -- By `ordRat_nonneg_iff` this is integrality, and `g y ∈ g • A` exactly when `y ∈ A`.
-  have h_int : 0 ≤ ordRat K (g • A) (unitsRep g y) ↔ 0 ≤ ordRat K A y := by
-    rw [(h.smul g).ordRat_nonneg_iff, h.ordRat_nonneg_iff]
-    exact A.smul_mem_pointwise_smul_iff
-  -- Expand: `g` fixes `π`, which has order `1` at `A` and at `g • A`; then cancel `q.den`.
-  have h_fix_π : unitsRep g (ofBase Γ Ω (.ofMul π) : DiscreteUnits Ω) = ofBase Γ Ω (.ofMul π) :=
-    (ofBase Γ Ω (.ofMul π)).property g
-  have h_ord_π {B : ClosurePlace} (hB : IsPlaceOver B v) :
-      ordRat K B (ofBase Γ Ω (.ofMul π)) = 1 := by
-    rw [hB.ordRat_ofBase, hπ, WithZero.log_exp, Int.cast_neg, Int.cast_one, neg_neg]
-  have h_ord_y : ordRat K A y = q.den * ordRat K A x - q.num := by
-    dsimp only [y]
-    rw [_root_.map_sub, map_nsmul, map_zsmul, nsmul_eq_mul, zsmul_eq_mul, h_ord_π h, mul_one]
-  have h_ord_gy :
-      ordRat K (g • A) (unitsRep g y) = q.den * ordRat K (g • A) (unitsRep g x) - q.num := by
-    dsimp only [y]
-    rw [_root_.map_sub, map_nsmul, map_zsmul, h_fix_π, _root_.map_sub, map_nsmul, map_zsmul,
-      nsmul_eq_mul, zsmul_eq_mul, h_ord_π (h.smul g), mul_one]
-  rw [h_ord_gy, h_ord_y] at h_int
-  -- Cancel `q.den > 0`: `q ≤ t` exactly when `0 ≤ q.den * t - q.num`.
-  have h_le (t : ℚ) : q ≤ t ↔ 0 ≤ q.den * t - q.num := by
-    rw [sub_nonneg, ← den_mul_eq_num q, mul_le_mul_iff_right₀ (Nat.cast_pos.mpr q.pos)]
-  rw [h_le, h_le]
-  exact h_int
+  let r := ordRat K A x
+  -- Write the order as `r.num / r.den`; then `x ^ r.den` has the valuation of `π ^ r.num`.
+  have h_pow : A.valuation x.toMul ^ r.den = valuationVia K A π ^ r.num :=
+    (h.valuation_pow_eq_zpow_iff_ordRat Γ hπ r.den r.num).2 (den_mul_eq_num r)
+  -- The valuation at the translated place pulls back by the inverse action.
+  have h_equiv : (g • A).valuation.IsEquiv
+      (A.valuation.comap (MulSemiringAction.toRingHom Γ Ω g⁻¹)) := by
+    rw [ValuationSubring.pointwise_smul_eq_comap]
+    exact isEquiv_comap
+  have h_conj : (g • A).valuation (unitsRep g x).toMul ^ r.den =
+      valuationVia K (g • A) π ^ r.num := by
+    simp only [valuationVia, ← map_pow, ← map_zpow₀]
+    apply h_equiv.eq_iff.mpr
+    change A.valuation (g⁻¹ • ((g • (x.toMul : Ω)) ^ r.den)) =
+      A.valuation (g⁻¹ • algebraMap K Ω ((π : K) ^ r.num))
+    rw [smul_algebraMap]
+    simpa only [smul_pow', inv_smul_smul, map_pow, map_zpow₀, valuationVia] using h_pow
+  have h_order : (r.den : ℚ) * ordRat K (g • A) (unitsRep g x) = r.num :=
+    ((h.smul g).valuation_pow_eq_zpow_iff_ordRat Γ hπ r.den r.num).1 h_conj
+  exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr r.den_nz) (h_order.trans (den_mul_eq_num r).symm)
 
 /-- Let A lie over v. If x in Ωˣ is fixed by every element of the inertia group of A, then the
 order of x at A, normalised on K, is an integer. -/
