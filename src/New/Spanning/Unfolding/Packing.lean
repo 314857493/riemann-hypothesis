@@ -428,6 +428,35 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
   rw [image_eq_range, ← h_image, h_inj.encard_image]
   grw [encard_le_of_separated (inv_pos.2 hNρ) (add_pos hρ hρ).le h_sep h_ball, h_ratio]
 
+/-- Let `k p` be classes and `γ p` rational elements with `p ↦ (k p, γ p)` injective, and let `B`
+be a nonempty set of indices with `k a = k b` and `(γ a)⁻¹ * γ b` in `S.classUnipotent₀ (k a)` for
+all `a`, `b` in `B`. If each weight `w q` with `q ∈ B` is at most `x` times `S.classCutoff (k q)`
+at `(γ q)⁻¹ y`, then the weights on `B` add up to at most `x`. -/
+private lemma tsum_le_of_forall_mem_classUnipotent₀ {α : Type*}
+    {y : NumberField.InfinitePlace E → 𝔰.G₁} {x : ℝ≥0∞} {k : α → S.Classes} {γ : α → S.G E}
+    {w : α → ℝ≥0∞} (h_inj : ∀ {p q : α}, k p = k q → γ p = γ q → p = q) {B : Set α} {p : α}
+    (hp : p ∈ B)
+    (h_rel : ∀ a ∈ B, ∀ b ∈ B, k a = k b ∧ (γ a)⁻¹ * γ b ∈ S.classUnipotent₀ (k a))
+    (h_le : ∀ q ∈ B, w q ≤ S.classCutoff (k q) ((S.ratToInf (γ q))⁻¹ * y) * x) :
+    ∑' q : B, w q ≤ x := by
+  -- `q ↦ (γ q)⁻¹ * γ p` injects `B` into the unipotent group, over which the cutoffs sum to one.
+  have h_class (q : B) : k q = k p := (h_rel q q.property p hp).1
+  have h_mem (q : B) : (γ q)⁻¹ * γ p ∈ S.classUnipotent (k p) := by
+    obtain ⟨h_unipotent, -⟩ : (γ q)⁻¹ * γ p ∈ S.classUnipotent₀ (k q) := (h_rel q q.2 p hp).2
+    rwa [← h_class q]
+  let ι (q : B) : S.classUnipotent (k p) := ⟨(γ q)⁻¹ * γ p, h_mem q⟩
+  have hι : ι.Injective := fun q q' h_eq ↦
+    Subtype.ext (h_inj ((h_class q).trans (h_class q').symm) (by simpa [ι] using h_eq))
+  let β (u : S.classUnipotent (k p)) : ℝ≥0∞ :=
+    S.classCutoff (k p) (S.ratToInf u * (S.ratToInf (γ p)⁻¹ * y))
+  calc
+    ∑' q : B, w q ≤ ∑' q : B, β (ι q) * x := by
+      gcongr with q
+      simpa [β, ι, h_class q] using h_le q q.property
+    _ ≤ (∑' u : S.classUnipotent (k p), β u) * x := by
+      grw [← tsum_comp_le_tsum_of_injective hι, ENNReal.tsum_mul_right]
+    _ = x := by rw [tsum_classCutoff_eq_one, one_mul]
+
 /-- **Packing of weights.** Let `E` be a CM field with a primitive 5040-th root of unity and `S`
 admissible filling data over `E` (`IsAdmissible`). Let `k p` be classes and `γ p` rational elements
 with `p ↦ (k p, γ p)` injective, `w p` weights, `y` a point at the infinite places, `R ≥ 1`,
@@ -478,24 +507,8 @@ lemma tsum_le_of_le_classCutoff_mul {c : S.Classes} {s : S.ResidueGL} {α : Type
       (forall_mem_image.2 fun p hp ↦ ⟨s, k p, h_over p hp⟩) (forall_mem_image.2 h_size)
       (forall_mem_image.2 h_box)
       (forall_mem_image.2 fun p hp ↦ forall_mem_image.2 fun q hq ↦ hV p hp q hq)
-  · -- The terms `B` with the same frame: `q ↦ (γ q)⁻¹ * γ p` injects `B` into the unipotent group,
-    -- over which the cutoffs sum to one.
-    have h_class (q : B) : k q = k p := (h_rel q q.property p hp).1
-    have h_mem (q : B) : (γ q)⁻¹ * γ p ∈ S.classUnipotent (k p) := by
-      obtain ⟨h_unipotent, -⟩ : (γ q)⁻¹ * γ p ∈ S.classUnipotent₀ (k q) := (h_rel q q.2 p hp).2
-      rwa [← h_class q]
-    let ι (q : B) : S.classUnipotent (k p) := ⟨(γ q)⁻¹ * γ p, h_mem q⟩
-    have hι : ι.Injective := fun q q' h_eq ↦
-      Subtype.ext (h_inj ((h_class q).trans (h_class q').symm) (by simpa [ι] using h_eq))
-    let β (u : S.classUnipotent (k p)) : ℝ≥0∞ :=
-      S.classCutoff (k p) (S.ratToInf u * (S.ratToInf (γ p)⁻¹ * y))
-    calc
-      ∑' q : B, w q ≤ ∑' q : B, β (ι q) * x := by
-        gcongr with q
-        simpa [β, ι, h_class q] using h_le q (hBA q.property)
-      _ ≤ (∑' u : S.classUnipotent (k p), β u) * x := by
-        grw [← tsum_comp_le_tsum_of_injective hι, ENNReal.tsum_mul_right]
-      _ = x := by rw [tsum_classCutoff_eq_one, one_mul]
+  · -- The terms `B` with the same frame are related by the unipotent group.
+    exact tsum_le_of_forall_mem_classUnipotent₀ h_inj hp h_rel fun q hq ↦ h_le q (hBA hq)
 
 /-- Let `E` be a CM field with a primitive 5040-th root of unity, `S` admissible filling data over
 `E` for the shape `𝔰` (`IsAdmissible`), and `c` a class in `S.Classes`. Suppose a point `y`
