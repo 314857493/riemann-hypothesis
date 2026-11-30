@@ -70,8 +70,7 @@ lemma conjTranspose_eichler_mul_mul {n m : Type} [Fintype n] [DecidableEq n] [Fi
     (1 + g • (x * (uᴴ * J) - (u + x * (τ • (uᴴ * J * u) - s)) * (xᴴ * J)))ᴴ * J *
       (1 + g • (x * (uᴴ * J) - (u + x * (τ • (uᴴ * J * u) - s)) * (xᴴ * J))) = J := by
   -- Expand: the products through `xᴴ J u`, `xᴴ J x`, `uᴴ J x` vanish, and the rest cancels.
-  have hux : uᴴ * J * x = 0 := by
-    simpa [Matrix.mul_assoc, hJ] using congrArg conjTranspose hxu
+  have hux : uᴴ * J * x = 0 := orthogonal_symm hJ hxu
   have h_zero (v : Matrix m n E) : xᴴ * (J * (u * v)) = 0 ∧ xᴴ * (J * (x * v)) = 0 ∧
       uᴴ * (J * (x * v)) = 0 := by
     simp only [← Matrix.mul_assoc, hxu, hxx, hux, Matrix.zero_mul, and_self]
