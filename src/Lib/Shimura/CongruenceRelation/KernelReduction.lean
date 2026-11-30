@@ -873,8 +873,8 @@ lemma exists_param_pow_card_eq_zero (hw : D.IsGoodAt (ker x.baseHom))
           (c • 𝟙 y.groupScheme) h_fix
           (fun s hs ↦ ⟨⟨t • s, smul_mem_torsionBySet_of_comp_smul_eq_zero e h_dvd hs⟩, rfl⟩) h_van
       have h_point : hq.pointEquiv (specOver.map π ≫ z) =
-          (Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z := by
-        simp [hq.pointEquiv_apply]
+          (Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z :=
+        hq.pointEquiv_precomp (specOver.map π) z
       simpa [sectionCount, ν_eq, placeTorsionMap, h_point] using h_zero
     · -- `vanishesAlong` for `ψ = 𝟙` and the single section `0`, which passes through the closed
       -- point of `z`.
@@ -882,7 +882,7 @@ lemma exists_param_pow_card_eq_zero (hw : D.IsGoodAt (ker x.baseHom))
       replace h_pt : specOver.map π ≫ z = 0 := congrArg Subtype.val h_pt
       have h_count : G ((u ^ sectionCount e (fun _ : Unit ↦ 0)
           ((Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z))) = 0 := by
-        simp [sectionCount, ← hq.linear.map_zero, IsGroupBaseChange.pointEquiv, ← h_pt, hG]
+        simp [sectionCount, ← hq.pointEquiv_precomp, h_pt, hG]
       have h_van : VanishesAlong (hq.pointEquiv z ≫ 𝟙 y.groupScheme) (G : B →+* C) :=
         (h_ker (fun _ : Unit ↦ 0) (Function.injective_of_subsingleton _)
           fun _ ↦ zero_mem _).vanishesAlong (𝟙 _) (by simp) h_count

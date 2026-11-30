@@ -305,6 +305,11 @@ lemma pullSection_comp (z : 𝟙_ (Over S) ⟶ A) : (h.pullSection z).left ≫ p
   rw [Over.comp_left, Over.toUnit_left, Over.map_obj_hom, Over.tensorUnit_hom]
   exact congrArg (fun g : S' ⟶ S ↦ g ≫ z.left) (Category.id_comp b)
 
+/-- The equivalence of points under base change commutes with precomposition. -/
+lemma pointEquiv_precomp {T U : Over S'} (t : T ⟶ U) (u : U ⟶ A') :
+    h.pointEquiv (t ≫ u) = (Over.map b).map t ≫ h.pointEquiv u := by
+  simp [pointEquiv_apply, CategoryTheory.Functor.map_comp]
+
 /-- For a base change p : A' → A, a line bundle N on A and a T-point x of A', the pull-back of
 the class of p*N along x equals the pull-back of the class of N along the point p∘x of A. -/
 lemma atPoint_picClass_pull {T : Over S'} {ι : Type} {N : LineBundle A.left ι} (x : T ⟶ A') :
@@ -335,11 +340,10 @@ lemma translation_comp (h : IsGroupBaseChange (A := A) (B := A') b p) (z : 𝟙_
   have h_sec : h.pointEquiv (h.pullSection z) =
       toUnit ((Over.map b).obj (𝟙_ (Over S'))) ≫ z :=
     h.pointEquiv.apply_symm_apply _
-  have h_comm : (map b).map (New.translation (h.pullSection z)) ≫ p = p ≫ New.translation z := by
-    rw [New.translation, New.translation, comp_add, Category.comp_id, h.linear.map_add,
-      CategoryTheory.Functor.map_id, Category.id_comp, CategoryTheory.Functor.map_comp,
-      Category.assoc, ← h.pointEquiv_apply, h_sec, ← Category.assoc,
-      toUnit_unique ((map b).map (toUnit A') ≫ toUnit _) (p ≫ toUnit A), Category.assoc]
+  have h_comm : h.pointEquiv (New.translation (h.pullSection z)) = p ≫ New.translation z := by
+    rw [New.translation, New.translation, comp_add, Category.comp_id, h.pointEquiv.map_add,
+      h.pointEquiv_precomp, h_sec, h.pointEquiv_apply, CategoryTheory.Functor.map_id, Category.id_comp,
+      ← Category.assoc, toUnit_unique ((map b).map (toUnit A') ≫ toUnit _) (p ≫ toUnit A), Category.assoc]
   exact Over.left_comp_left_eq_of_map_comp_eq h_comm
 
 /-- Let `A'` be a base change of `A` along `b` and `B'` one of `B` along `c`, with `b c : S' ⟶ S`,
@@ -361,8 +365,7 @@ lemma exists_hom_baseChange (h : IsGroupBaseChange (A := A) (B := A') b p) {c : 
   -- (a), by naturality of `F`
   have hψ {T : Over S'} (u : T ⟶ A') :
       hB.pointEquiv (u ≫ ψ) = F.app T ≫ h.pointEquiv u ≫ χ := by
-    rw [hB.pointEquiv_apply, CategoryTheory.Functor.map_comp, Category.assoc,
-      ← hB.pointEquiv_apply, h_def, NatTrans.naturality_assoc, h.pointEquiv_apply, Category.assoc]
+    rw [hB.pointEquiv_precomp, h_def, NatTrans.naturality_assoc, h.pointEquiv_apply, Category.assoc]
   have h_universal : (fst A' A' + snd A' A') ≫ ψ = fst A' A' ≫ ψ + snd A' A' ≫ ψ := by
     apply hB.pointEquiv.injective
     rw [LinearEquiv.map_add, hψ, hψ, hψ, LinearEquiv.map_add, add_comp, comp_add]
