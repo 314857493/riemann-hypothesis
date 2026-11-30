@@ -185,9 +185,9 @@ lemma IsCutBessel.partialCorrelationProduct_top_eq (hF : IsCutBessel F rep ρ s 
   simp only [partialCorrelationProduct, average_eq]
   simp [mul_assoc, hF.inner_embedH_mul, embedH_mem_floorGroup, weylElem_mul_left_comm, hσ]
 
-/-- For a cut Bessel function `F` of shape `𝔰` with nonempty index type `I` (witnessed by
-`hF : IsCutBessel F rep ρ s b W f`), lists of units `p`, `q : ℕ → ℂˣ`, a function `φ : ℂ → ℂ`, and
-a unit `z : ℂˣ`, the product
+/-- Let `I` be nonempty, and let `F` be a cut Bessel function of shape `𝔰` for the representation
+`rep`, with the data `ρ`, `s`, `b`, `W`, `f` (`hF : IsCutBessel F rep ρ s b W f`). For lists of
+units `p`, `q : ℕ → ℂˣ`, a function `φ : ℂ → ℂ`, and a unit `z : ℂˣ`, the product
 `φ z * ⟪normalizedCellIntegral F (update p 𝔰.ϱ z), normalizedCellIntegral F (update q 𝔰.ϱ z)⟫_ℂ`
 equals `hF.formConst` times `(hF.complexData.headDensity 𝔰.ϱ p q * cellDensity 𝔰 𝔰.ϱ z).toReal`
 times `φ (realFrameGram (cellChart 𝔰 𝔰.ϱ z) 𝔰.top 𝔰.top)` times the integral of
