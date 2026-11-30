@@ -935,7 +935,7 @@ lemma Ainf.isAdicComplete_span_pair (ha : ¬IsUnit a) (hc : ¬IsUnit c) :
   let I : Ideal Ainf := span {↑p, teichmuller p t}
   have h_le : span {a, c} ≤ I := span_le.mpr (pair_subset
     (mem_span_p_teichmuller_iff.mpr hta) (mem_span_p_teichmuller_iff.mpr htc))
-  let _ := OFlat.isAdicComplete_span_singleton_of_not_isUnit ht
+  have : IsAdicComplete (span {t}) OFlat := OFlat.isAdicComplete_span_singleton_of_not_isUnit ht
   have : IsAdicComplete I Ainf := WittVector.isAdicComplete_span_p_teichmuller t
   -- Witt vectors are complete for (p, [t]). Derived completeness and separation pass to (a, c).
   have h_derived := (TauCeti.IsDerivedComplete.of_isAdicComplete (I := I) (M := Ainf)).of_le h_le
