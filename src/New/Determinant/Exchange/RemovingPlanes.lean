@@ -645,11 +645,9 @@ lemma exists_rowColExchangeIdentity_removing_plane (U : Space E b u) (V' : Space
     grind [A.card_eq, card_congr σ, card_congr σ', card_sum]
   obtain ⟨V₁, X, _⟩ := exists_isBaseAdapted Unit V t' h_card (by simp [h_negCount])
   -- The sign of `rk V - rk W / 2` decides on which side of Poisson's formula the cone is formed.
-  obtain ⟨z, hz | hz⟩ : ∃ z : ℕ,
-      (card r - card n / 2 : ℤ) = z ∨ (card r - card n / 2 : ℤ) = -(z + 1) := by
-    cases (card r - card n / 2 : ℤ) <;> simp [Int.negSucc_eq]
-  · exact ⟨_, (h_rel.congr_second_space U V₁).cone U A X σ hn_even hz⟩
-  · exact ⟨_, (h_rel.congr_second_space U V₁).dualCone U A X σ hn_even hz⟩
+  cases hz : (card r - card n / 2 : ℤ) with
+  | ofNat z => exact ⟨_, (h_rel.congr_second_space U V₁).cone U A X σ hn_even hz⟩
+  | negSucc z => exact ⟨_, (h_rel.congr_second_space U V₁).dualCone U A X σ hn_even hz⟩
 
 end OnePlane
 
