@@ -210,6 +210,7 @@ lemma HasCellRank.norm_det_gram_linkVectors (hγ : S.HasCellRank j γ) (v : Infi
 this is the product with `γ z` before the pair is formed. -/
 def zFormIndex : Unit ⊕ Unit → Fin 2 := Sum.elim (fun _ ↦ 1) fun _ ↦ 0
 
+/-- The index map `zFormIndex` from `Unit ⊕ Unit` to `Fin 2` is injective. -/
 lemma zFormIndex_injective : zFormIndex.Injective := by decide
 
 /-- The two pairs in the link of `γ` (the graph of `Υ_γ`) with the sources `-Υ_γ⁻¹ z⁺` (column
@@ -218,9 +219,12 @@ def linkVectorPairs (γ : S.G E) : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex
   (of fun a : Unit ⊕ Unit ↦
     ((linkSourceEquiv γ).symm (-(linkVectors γ).col (zFormIndex a))).val)ᵀ
 
+/-- Each column `(linkVectorPairs γ).col a` belongs to the link subspace `link γ`. -/
 lemma col_linkVectorPairs_mem (γ : S.G E) (a : Unit ⊕ Unit) : (linkVectorPairs γ).col a ∈ link γ :=
   ((linkSourceEquiv γ).symm (-(linkVectors γ).col (zFormIndex a))).prop
 
+/-- `linkSource E 𝔰` sends the column `a` of `linkVectorPairs γ` to
+`-(linkVectors γ).col (zFormIndex a)`, the negated column of `linkVectors γ` at `zFormIndex a`. -/
 lemma linkSource_col_linkVectorPairs (γ : S.G E) (a : Unit ⊕ Unit) :
     linkSource E 𝔰 ((linkVectorPairs γ).col a) = -(linkVectors γ).col (zFormIndex a) :=
   (linkSourceEquiv γ).apply_symm_apply _
