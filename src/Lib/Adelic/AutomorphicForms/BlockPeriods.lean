@@ -67,7 +67,7 @@ lemma fst_blockEmb_one_one {σ : ι ⊕ Unit ≃ X}
 
 /-- `conjWeylMatrix κ e y` is `weylRep κ e` at the entrywise complex conjugate of `y`;
 `conjWeylRep κ e y v` is `conjWeylMatrix κ e y *ᵥ v`. -/
-lemma conjWeylMatrix_eq_weylRep_map_conj {E X : Type} [Field E] [CMType E] [Fintype X]
+lemma conjWeylMatrix_eq_weylRep_map_conj {E X : Type} [Field E] [NumberField E] [Fintype X]
     [DecidableEq X] (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ)
     (y : GInf E (1 : X → ℤˣ)) :
     conjWeylMatrix κ e y = weylRep κ e
