@@ -459,6 +459,65 @@ private lemma exists_apply_eq_galUnitsRep_sub {κ : Gal(Ω/ℚ) → M} {s : Set 
     cyclotomicPowDirichlet_smul_eq_self g.property]
   · simp [mul_smul, ← map_nsmul, hκ_tors]
 
+/-- Let `B` lie above a prime `q ≡ 1 mod N l`, let `τ` lie in the inertia group of `B`, and let
+`κ` be a cocycle for `cyclotomicPowDirichlet l (e + 1) ψ` with values in `M` killed by `l`. Let
+`b` be a `ZMod l`-basis of `O ∙ κ τ`, and let `L i : M →+ DiscreteUnits Ω` extend the `i`-th
+coordinate in `b` composed with `(rootPowHom Ω l).val`, with coboundary witnesses
+`r i : DiscreteUnits Ω` satisfying `L i (κ h) = galUnitsRep h (r i) - r i` for all
+`h : cycloGalGroup (N * l)`. If `σ u` acts on the `N l`-th roots of unity by `u` and `k i u` is
+the order `ordRat ℚ B (galUnitsRep (σ u) (l • r i))`, then for some `j : ZMod l` the vector
+`b.equivFun.symm (k · u * j)`, scaled by `u.val.val ^ e * ψ u.val.val`, equals `κ τ` for every
+`u : (ZMod (N * l))ˣ`. -/
+private lemma exists_forall_smul_equivFun_symm_eq (hB : B.valuation q < 1)
+    (hq_one : q ≡ 1 [MOD N * l]) {κ : Gal(Ω/ℚ) → M}
+    (hκ : κ ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) M s)
+    (hκ_tors : ∀ h : Gal(Ω/ℚ), l • κ h = 0) (hτ : τ ∈ inertiaGroup Gal(Ω/ℚ) B)
+    [Module (ZMod l) (O ∙ κ τ)] {ι : Type*} [Fintype ι] (b : Module.Basis ι (ZMod l) (O ∙ κ τ))
+    {L : ι → M →+ DiscreteUnits Ω}
+    (hL : ∀ i y hy, L i y = (rootPowHom Ω l).val (b.repr ⟨y, hy⟩ i))
+    {r : ι → DiscreteUnits Ω}
+    (hr : ∀ i (h : cycloGalGroup (N * l)), L i (κ h) = galUnitsRep h (r i) - r i)
+    {σ : (ZMod (N * l))ˣ → Gal(Ω/ℚ)}
+    (hσ : ∀ u : (ZMod (N * l))ˣ, cyclotomicCharMod Ω (N * l) (σ u) = u)
+    {k : ι → (ZMod (N * l))ˣ → ℤ}
+    (hk : ∀ i u, ordRat ℚ B (galUnitsRep (σ u) (l • r i)) = k i u) :
+    ∃ j : ZMod l, ∀ u : (ZMod (N * l))ˣ,
+      (u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (k · u * j) = κ τ := by
+  have τ_fix : cyclotomicCharMod Ω (N * l) τ = 1 :=
+    mem_ker.1 (decompGroup_le_cycloGalGroup hB hq_one (IsFrob.mem_decompGroup hτ))
+  obtain ⟨v, hv, -, ord_q⟩ := exists_isPlaceOver_prime hB
+  -- `μ` identifies `ℤ/l` with the `l`-th roots of unity; `τ` moves an `l`-th root `π` of `q`
+  -- by `μ j`.
+  set μ : ZMod l →+ DiscreteUnits Ω := (rootPowHom Ω l).val with hμ
+  obtain ⟨-, μ_range⟩ := (rootPowHom Ω l).property
+  obtain ⟨π, hπ⟩ := (ofNeZero (q : Ω) (NeZero.ne _)).exists_nsmul (NeZero.ne l)
+  obtain ⟨j, hj⟩ : galUnitsRep τ π - π ∈ μ.range :=
+    (μ_range _).2 (DiscreteUnits.ext (by simp [smul_sub, ← map_nsmul, hπ]))
+  refine ⟨j, fun u ↦ ?_⟩
+  have cyc_u : (cyclotomicCharMod Ω (N * l) (σ u)).val = u.val.val := by simp [hσ]
+  have κ_conj :
+      κ ((σ u)⁻¹ * τ * (σ u)⁻¹⁻¹) = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)⁻¹).val • κ τ :=
+    cocycle_conj_eq_smul (apply_mul_of_mem_vanishingCocycles hκ)
+      (cyclotomicPowDirichlet_smul_eq_self τ_fix (hκ_tors _)).left
+  let y : O ∙ κ τ := ⟨_, mem_span_singleton.2 ⟨_, κ_conj.symm⟩⟩
+  -- `l • (k i u • π - σ u • r i)` is a unit at `B`, so `τ` moves `k i u • π - σ u • r i` by a
+  -- principal unit; it moves it by the root of unity `μ (k i u * j - u * b.repr y i)`.
+  have coord i : k i u * j = b.equivFun (u.val.val • y) i := by
+    have unit : B.valuation (l • (k i u • π - galUnitsRep (σ u) (r i))).toMul.val = 1 := by
+      simp [↓← hv.ordRat_eq_zero_iff, smul_comm, hπ, ord_q, smul_sub, ← hk]
+    refine eq_of_mem_principalUnits
+      (hq_one.of_mul_left.coprime_of_modEq_one.valuation_eq_one hB) ?_
+    -- `using!` matches the conjugation by `σ u` inside `galUnitsRep`.
+    simpa [y, smul_smul, ← hμ, hj, τ_fix, hr _ ⟨_, _⟩, ← zsmul_eq_mul, smul_sub, ↓map_nsmul, ← hL,
+      ← cyclotomicCharMod_eq_of_dvd _ cyc_u, sub_sub_sub_comm, map_cyclotomicCharMod_mul] using!
+      hτ.sub_nsmul_mem_principalUnits unit
+  rw [b.equivFun.symm_apply_eq.2 (funext coord)]
+  calc (u.val.val ^ e * ψ u.val.val : O) • u.val.val • y.val
+      = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)).val • y.val := by
+        rw [← Nat.cast_smul_eq_nsmul O, smul_smul, mul_right_comm, ← pow_succ,
+          cyclotomicPowDirichlet_smul cyc_u (hκ_tors _)]
+    _ = κ τ := by simp [y, ↓κ_conj, smul_smul]
+
 /-- Let `z` be an element of `M`, let `b` be a basis of `O ∙ z` over `ZMod l`, and let `j ∈ ZMod l`.
 Suppose that for every unit `u` modulo `N l` the vector with coordinates `m i u * j` in the basis
 `b`, scaled by `u ^ e ψ(u)`, is `z`. Suppose also that each weighted sum `∑_u m i u u ^ e ψ(u)`
@@ -514,18 +573,9 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
   have h_zmodModule : Module (ZMod l) (O ∙ κ τ) :=
     AddCommGroup.zmodModule (by simp [mem_span_singleton, smul_comm, hκ_tors])
   let b := Module.finBasis (ZMod l) (O ∙ κ τ)
-  have τ_fix : cyclotomicCharMod Ω (N * l) τ = 1 :=
-    mem_ker.1 (decompGroup_le_cycloGalGroup hB hq_one (IsFrob.mem_decompGroup hτ))
-  obtain ⟨v, hv, -, ord_q⟩ := exists_isPlaceOver_prime hB
   choose σ hσ using cyclotomicCharMod_surjective (N * l)
-  -- `μ` identifies `ℤ/l` with the `l`-th roots of unity; `τ` moves an `l`-th root `π` of `q`
-  -- by `μ j`.
-  set μ : ZMod l →+ DiscreteUnits Ω := (rootPowHom Ω l).val with hμ
-  obtain ⟨-, μ_range⟩ := (rootPowHom Ω l).property
-  obtain ⟨π, hπ⟩ := (ofNeZero (q : Ω) (NeZero.ne _)).exists_nsmul (NeZero.ne l)
-  obtain ⟨j, hj⟩ : galUnitsRep τ π - π ∈ μ.range :=
-    (μ_range _).2 (DiscreteUnits.ext (by simp [smul_sub, ← map_nsmul, hπ]))
   -- Extend the coordinates, read in `μ_l`, to `M`; by Hilbert 90 `L i ∘ κ` is a coboundary.
+  let μ : ZMod l →+ DiscreteUnits Ω := (rootPowHom Ω l).val
   have extend i : ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) := by
     simpa [DFunLike.ext_iff] using
       exists_extend (O ∙ κ τ).subtype.toAddMonoidHom (μ.comp (b.coord i)) (by aesop_cat)
@@ -547,32 +597,8 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
         ⟨A, ⟨cyclotomicCharMod_eq_one_of_dvd (N.dvd_mul_right l) g.prop, hAl, hg⟩, off_T⟩
       simp [← sub_eq_zero, ← hr, hκ_g]
   choose m hm m_sum using reciprocity
-  -- For each `u`, the `m i u * j` are the coordinates of `κ τ` up to the weight `u ^ e * ψ u`.
-  have coords (u : (ZMod (N * l))ˣ) :
-      (u.val.val ^ e * ψ u.val.val) • b.equivFun.symm (m · u * j) = κ τ := by
-    have cyc_u : (cyclotomicCharMod Ω (N * l) (σ u)).val = u.val.val := by simp [hσ]
-    have κ_conj :
-        κ ((σ u)⁻¹ * τ * (σ u)⁻¹⁻¹) = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)⁻¹).val • κ τ :=
-      cocycle_conj_eq_smul (apply_mul_of_mem_vanishingCocycles hκ)
-        (cyclotomicPowDirichlet_smul_eq_self τ_fix (hκ_tors _)).left
-    let y : O ∙ κ τ := ⟨_, mem_span_singleton.2 ⟨_, κ_conj.symm⟩⟩
-    -- `l • (m i u • π - σ u • r i)` is a unit at `B`, so `τ` moves `m i u • π - σ u • r i` by a
-    -- principal unit; it moves it by the root of unity `μ (m i u * j - u * b.repr y i)`.
-    have coord i : m i u * j = b.equivFun (u.val.val • y) i := by
-      have unit : B.valuation (l • (m i u • π - galUnitsRep (σ u) (r i))).toMul.val = 1 := by
-        simp [↓← hv.ordRat_eq_zero_iff, smul_comm, hπ, ord_q, smul_sub, ← hm]
-      refine eq_of_mem_principalUnits
-        (hq_one.of_mul_left.coprime_of_modEq_one.valuation_eq_one hB) ?_
-      -- `using!` matches the conjugation by `σ u` inside `galUnitsRep`.
-      simpa [y, smul_smul, ← hμ, hj, τ_fix, hr _ ⟨_, _⟩, ← zsmul_eq_mul, smul_sub, ↓map_nsmul, ← hL,
-        ← cyclotomicCharMod_eq_of_dvd _ cyc_u, sub_sub_sub_comm, map_cyclotomicCharMod_mul] using!
-        hτ.sub_nsmul_mem_principalUnits unit
-    rw [b.equivFun.symm_apply_eq.2 (funext coord)]
-    calc (u.val.val ^ e * ψ u.val.val : O) • u.val.val • y.val
-        = (cyclotomicPowDirichlet l (e + 1) ψ (σ u)).val • y.val := by
-          rw [← Nat.cast_smul_eq_nsmul O, smul_smul, mul_right_comm, ← pow_succ,
-            cyclotomicPowDirichlet_smul cyc_u (hκ_tors _)]
-      _ = κ τ := by simp [y, ↓κ_conj, smul_smul]
+  -- For some `j` and each `u`, the `m i u * j` are the coordinates of `κ τ` up to `u ^ e * ψ u`.
+  obtain ⟨j, coords⟩ := exists_forall_smul_equivFun_symm_eq hB hq_one hκ hκ_tors hτ b hL hr hσ hm
   -- By `m_sum i` the weighted sums kill the nonzero `2 (a ^ e - 1) • x φ`; with `coords` this
   -- makes `κ τ` killed by a unit.
   exact eq_zero_of_forall_smul_equivFun_symm_eq b m j coords h_ne m_sum h_totient

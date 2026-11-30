@@ -387,20 +387,20 @@ lemma thetaNorm_pow : (a • B).thetaNorm v (f ^ a) = B.thetaNorm v f ^ a := by
   have h_size : (a • B).sizeAt v (f ^ a) = fun x ↦ B.sizeAt v f x ^ a := sizeAt_pow
   simp only [LatticeForm.thetaNorm, h_size, NNReal.iSup_pow]
 
+private lemma riemannForm_nsmul_right (Q : RealComplexForm V) (u l : V) :
+    (r • Q).riemannForm u l = Q.riemannForm u (r • l) := by
+  rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply, map_nsmul]
+
 /-- Let `r ≠ 0`, and let `L₀` contain every `u` with `r • u ∈ L`. Then the dual lattice of `L₀`
 for the form `r • B` lies in the dual lattice of `L` for `B`. -/
 lemma dualLattice_nsmul_le {L₀ : Submodule ℤ V} (hr : r ≠ 0) (h : ∀ u : V, r • u ∈ L → u ∈ L₀) :
     (r • B).dualLattice (L := L₀) ≤ B.dualLattice := by
   -- For l in L the vector l / r lies in L₀, and pairing it for r • B is pairing l for B.
   intro u hu l hl
-  have h_mem : (r⁻¹ : ℝ) • l ∈ L₀ := h _ (by
+  have h_cancel : r • ((r⁻¹ : ℝ) • l) = l := by
     rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hr), one_smul]
-    exact hl)
-  have h_eq : (r • B).riemannForm u ((r⁻¹ : ℝ) • l) = B.riemannForm u l := by
-    rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
-      LinearMap.map_smul, ← Nat.cast_smul_eq_nsmul ℝ, smul_eq_mul, smul_eq_mul, ← mul_assoc,
-      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hr), one_mul]
-  simpa only [h_eq] using hu ((r⁻¹ : ℝ) • l) h_mem
+  have h_mem : (r⁻¹ : ℝ) • l ∈ L₀ := h _ (by rwa [h_cancel])
+  simpa only [riemannForm_nsmul_right, h_cancel] using hu ((r⁻¹ : ℝ) • l) h_mem
 
 variable [IsFullRankLattice L]
 
@@ -589,11 +589,8 @@ private lemma pow_mul_thetaShift_mem_thetaSpace_shifted
   have h_mult : (fun l ↦ (ζ ^ (n + 1)) l * ((n + 1) • B).riemannPhase l b) =
       ζ ^ n * fun l ↦ ζ l * B.riemannPhase l ((n + 1) • b) := by
     ext l
-    have h_rf : ((n + 1) • B).riemannForm l b = B.riemannForm l ((n + 1) • b) := by
-      rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
-        map_nsmul]
-    simp only [Pi.mul_apply, Pi.pow_apply, pow_succ, RealComplexForm.riemannPhase, h_rf,
-      mul_assoc]
+    simp only [Pi.mul_apply, Pi.pow_apply, pow_succ, RealComplexForm.riemannPhase,
+      riemannForm_nsmul_right, mul_assoc]
   rw [h_mult, succ_nsmul B n]
   exact thetaSpace.mul (thetaSpace.pow hf_L₀ n) (hAH.thetaShift_mem hf_L₀ ((n + 1) • b))
 

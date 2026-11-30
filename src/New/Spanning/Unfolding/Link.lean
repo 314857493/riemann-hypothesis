@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.LinearAlgebra.Matrix.Rank
 public import New.Spanning.Unfolding.Terms
+import Lib.Adelic.Unitary.GramMatrix
 import Lib.DiscreteSeries.Bruhat.BigCell
 
 /-!
@@ -853,13 +854,8 @@ lemma termDisc_eq_zero_iff_exists {γ : S.G E} :
   have h_disc : S.termDisc γ = 0 ↔ (frameImage γ *ᵥ c) ∘ 𝔰.indexX₀ = 0 := by
     rw [termDisc, frameDisc, ← hc_top, ← mul_dotProduct_comp_indexX₀_eq_sub h_products,
       mul_eq_zero_iff_left (Nat.cast_ne_zero.2 S.N_prime.ne_zero)]
-    refine ⟨fun h_norm ↦ funext fun i ↦ ?_, fun h ↦ by rw [h, dotProduct_zero]⟩
-    -- The space `X₀` is positive.
-    have h_zero : (((frameImage γ *ᵥ c) ∘ 𝔰.indexX₀) ⊕ᵥ 0 : 𝔰.MiddleIndex → E) = 0 := by
-      refine eq_zero_of_positiveGram_form_eq_zero (S := S) ?_
-      rw [dotProduct_positiveGram_mulVec_eq_sum_add]
-      simpa [dotProduct] using h_norm
-    exact congrFun h_zero (inl i)
+    -- The standard hermitian form on the middle coordinates is anisotropic.
+    exact ⟨eq_zero_of_star_dotProduct_self, fun h ↦ by rw [h, dotProduct_zero]⟩
   rw [h_disc]
   constructor
   · intro h_zero

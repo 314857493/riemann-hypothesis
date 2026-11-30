@@ -249,7 +249,7 @@ lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {
 lemma exists_isThetaProduct_cmCurve [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] :
     ∃ F : 𝒮 V, IsThetaProduct V P.cmCurve P.cmPeriod 1 F :=
   exists_isThetaProduct V (by simpa using cmPeriod_mem_cmCurve_lattice)
-    (by simp [QuadField.area_eq_of_eq_scaledIdeal latticeModule_cmCurve])
+    (by simpa using P.cmCurve_area)
 
 /-- A theta product of level one for `C` and `Ω` is a vector `F` of the finite part whose theta
 values and jets at rational translates are those of products of the theta function of `C` along the

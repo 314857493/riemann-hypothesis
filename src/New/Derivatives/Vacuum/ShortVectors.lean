@@ -136,10 +136,8 @@ private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R
       _ = (M : R) * ((cyclotomic N R).derivative.eval ζ *
             (expand R (l ^ a) (cyclotomic M R)).eval ζ) := by simpa [expand_eval] using h_mul
   have h_dvd_exp : (expand R (l ^ a) (cyclotomic M R)).eval ζ ∣ ζ ^ r - 1 := by
-    obtain ⟨p, hp⟩ := cyclotomic.dvd_X_pow_sub_one M R
-    refine ⟨p.eval (ζ ^ l ^ a), ?_⟩
-    have h1 := congrArg (Polynomial.eval (ζ ^ l ^ a)) hp
-    simpa [expand_eval, ← pow_mul, ← hr_eq] using h1
+    simpa [expand_eval, ← pow_mul, ← hr_eq] using
+      (Polynomial.eval_dvd (cyclotomic.dvd_X_pow_sub_one M R) (x := ζ ^ l ^ a))
   have h1 : (N : R) ∣ (M : R) * ((cyclotomic N R).derivative.eval ζ *
       (expand R (l ^ a) (cyclotomic M R)).eval ζ) :=
     ⟨_, h_deriv_exp.symm⟩
