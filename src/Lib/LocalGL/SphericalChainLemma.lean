@@ -355,7 +355,7 @@ omit [NeZero N] [IsSmoothRep ρ.ρ] in
 /-- The cancellation step behind `New.Patching.chain_lemma_of_adjoint`. Let `B` be positive
 definite, `U` adjoint to `U'`, `1 < q` and `c ≠ 0`. Let `z = aeval U D x` satisfy
 `c • U' z = (q ^ n / q) • z` and `c * B x z * (q ^ (n + 1) - 1) = 0`. Then `z = 0`. -/
-private lemma New.Patching.aeval_eq_zero_of_pairing {U U' : End ℂ ρ} {D : ℂ[X]} {x : ρ} {c : ℂ}
+private lemma New.Patching.aeval_eq_zero_of_pairing {U U' : End ℂ ρ} {D : ℂ[X]} {c : ℂ}
     {q n : ℕ} (hB : ∀ f ≠ (0 : ρ), 0 < B f f) (adj' : ∀ a y : ρ, B (U a) y = B a (U' y))
     (hq : 1 < (q : ℂ)) (hc : c ≠ 0)
     (U'_z : c • U' (aeval U D x) = (q ^ n / q : ℂ) • aeval U D x)
