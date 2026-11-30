@@ -96,7 +96,7 @@ the unitary group and `y` a point at the infinite places. If the cut Bessel kern
 tensor of the cut Bessel functions at `y` and at `γ⁻¹ y`, is nonzero, then at every infinite place
 `v` both components lie in the cut. By definition `InCut g b` says exactly that
 `besselLength g ≤ b ^ (6 * 𝔰.n + 2)`. -/
-lemma inCut_of_besselKernel_ne_zero {γ : S.G E} {y : NumberField.InfinitePlace E → 𝔰.G₁}
+lemma inCut_of_besselKernel_ne_zero {y : NumberField.InfinitePlace E → 𝔰.G₁}
     (h_kernel : S.besselKernel .cut γ y ≠ 0) (v : NumberField.InfinitePlace E) :
     InCut (y v) S.b ∧ InCut (((S.ratToInf γ)⁻¹ * y) v) S.b := by
   -- All local factors at `y` and at `γ⁻¹ y` are nonzero, and each vanishes outside the cut.
