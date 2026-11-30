@@ -150,6 +150,50 @@ private lemma New.trace_mul_comp_proj_comp_eq_finsum_cosetFn {A G Γ W M : Type*
       simp only [mem_S', ite_mul, zero_mul]
 
 /-- Let `ι` identify `M` with the `F : G → W` with `F (e γ * g) = ρ γ (F g)`, zero on `D` and right
+`K`-invariant, let `γ ∈ S i g` exactly when `g⁻¹ * (e γ * r i) ∈ K`, let `S i g` be empty for `g`
+in `D`, and let `∑ i, w i * #(S i g) = 1` for `g` off `D`. Then the functions
+`g ↦ ∑ γ ∈ S i g, ρ γ v` lie in the range of `ι`, giving linear maps `J i : W → M`, and the maps
+`ψ ↦ J i (ι ψ (r i))`, weighted by `w i`, add up to the identity of `M`. -/
+private lemma New.exists_sum_smul_comp_eq_self {A G Γ W M I : Type*} [Field A] [Group G]
+    [Group Γ] [AddCommGroup W] [Module A W] [AddCommGroup M] [Module A M] [Fintype I]
+    {e : Γ →* G} {ρ : Representation A Γ W} {K : Subgroup G} {D : Set G}
+    (ι : M →ₗ[A] G → W) (hι_injective : Injective ι)
+    (hι_range : ι.range = ρ.coindV e ⊓ Submodule.pi D ⊥ ⊓ levelSpace (rightRegular A G W) K)
+    (r : I → G) (w : I → A) (S : I → G → Finset Γ)
+    (h_mem_S : ∀ (i : I) (g : G) (γ : Γ), γ ∈ S i g ↔ g⁻¹ * (e γ * r i) ∈ K)
+    (h_empty : ∀ g ∈ D, ∀ i : I, S i g = ∅)
+    (h_count : ∀ g ∉ D, ∑ i : I, w i * #(S i g) = 1) :
+    ∃ J : I → W →ₗ[A] M, (∀ (i : I) (v : W) (g : G), ι (J i v) g = ∑ γ ∈ S i g, ρ γ v) ∧
+      ∀ ψ : M, ∑ i, w i • J i (ι ψ (r i)) = ψ := by
+  classical
+  have mem_range (i : I) (v : W) : pi (fun g ↦ ∑ γ ∈ S i g, ρ γ) v ∈ ι.range :=
+    hι_range.ge (pi_sum_apply_mem_coindV_inf_levelSpace (r i) (S i) (h_mem_S i)
+      (fun g hg ↦ h_empty g hg i) v)
+  let J (i : I) : W →ₗ[A] M :=
+    codRestrictOfInjective (pi fun g ↦ ∑ γ ∈ S i g, ρ γ) ι hι_injective (mem_range i)
+  have ι_J (i : I) (v : W) (g : G) : ι (J i v) g = ∑ γ ∈ S i g, ρ γ v := by simp [J]
+  refine ⟨J, ι_J, fun ψ ↦ ?_⟩
+  refine hι_injective (funext fun g ↦ ?_)
+  obtain ⟨⟨equivariant, vanishes⟩, invariant⟩ := hι_range.le (mem_range_self ι ψ)
+  -- Each `γ ∈ S i g` contributes `ρ γ (ι ψ (r i)) = ι ψ (e γ * r i) = ι ψ g`.
+  have h_rho_apply_eq (i : I) (γ : Γ) (hγ : γ ∈ S i g) : ρ γ (ι ψ (r i)) = ι ψ g := by
+    rw [← equivariant]
+    -- right invariance under `k = g⁻¹ * (e γ * r i)`, evaluated at `g`
+    have h_inv := congrFun (invariant ⟨g⁻¹ * (e γ * r i), (h_mem_S i g γ).mp hγ⟩) g
+    rwa [rightRegular_apply_apply, Pi.smul_apply, MonoidHom.one_apply, one_smul,
+      mul_inv_cancel_left] at h_inv
+  calc
+    ι (∑ i, w i • J i (ι ψ (r i))) g = (∑ i, w i * #(S i g)) • ι ψ g := by
+      rw [map_sum, Finset.sum_apply, sum_smul]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [map_smul, Pi.smul_apply, ι_J, Finset.sum_congr rfl fun γ hγ ↦ h_rho_apply_eq i γ hγ,
+        Finset.sum_const, ← Nat.cast_smul_eq_nsmul A, smul_smul]
+    _ = ι ψ g := by
+      by_cases hg : g ∈ D
+      · rw [show ι ψ g = 0 from vanishes g hg, smul_zero]
+      · rw [h_count g hg, one_smul]
+
+/-- Let `ι` identify `M` with the `F : G → W` with `F (e γ * g) = ρ γ (F g)`, zero on `D` and right
 `K`-invariant; `T` sends `F` to the right translate of `s ∘ F ∘ σ⁻¹` by `a`, and `σ` preserves `K`.
 For points `r i` of `G` and weights `w i` such that `S i g = {γ | e γ * r i ∈ g K}` is empty on `D`
 and `∑ i, w i * #(S i g) = 1` off `D`, `M` is finite-dimensional and `tr T` is the sum over `i` of
@@ -175,32 +219,8 @@ lemma New.trace_eq_weighted_sum {A G Γ W M I : Type*} [Field A] [Group G] [Grou
   -- For `v : W` the function `g ↦ ∑ γ ∈ S i g, ρ γ v` lies in `M`; call it `J i v`. The maps
   -- `ψ ↦ J i (ι ψ (r i))`, weighted by `w i`, add up to the identity of `M`. So `M` is a quotient
   -- of `I → W`, and the trace of `T` is a weighted sum of traces that can be moved over to `W`.
-  have mem_range (i : I) (v : W) : pi (fun g ↦ ∑ γ ∈ S i g, ρ γ) v ∈ ι.range :=
-    hι_range.ge (pi_sum_apply_mem_coindV_inf_levelSpace (r i) (S i) (h_mem_S i)
-      (fun g hg ↦ h_empty g hg i) v)
-  let J (i : I) : W →ₗ[A] M :=
-    codRestrictOfInjective (pi fun g ↦ ∑ γ ∈ S i g, ρ γ) ι hι_injective (mem_range i)
-  have ι_J (i : I) (v : W) (g : G) : ι (J i v) g = ∑ γ ∈ S i g, ρ γ v := by simp [J]
-  have sum_J (ψ : M) : ∑ i, w i • J i (ι ψ (r i)) = ψ := by
-    refine hι_injective (funext fun g ↦ ?_)
-    obtain ⟨⟨equivariant, vanishes⟩, invariant⟩ := hι_range.le (mem_range_self ι ψ)
-    -- Each `γ ∈ S i g` contributes `ρ γ (ι ψ (r i)) = ι ψ (e γ * r i) = ι ψ g`.
-    have h_rho_apply_eq (i : I) (γ : Γ) (hγ : γ ∈ S i g) : ρ γ (ι ψ (r i)) = ι ψ g := by
-      rw [← equivariant]
-      -- right invariance under `k = g⁻¹ * (e γ * r i)`, evaluated at `g`
-      have h_inv := congrFun (invariant ⟨g⁻¹ * (e γ * r i), (h_mem_S i g γ).mp hγ⟩) g
-      rwa [rightRegular_apply_apply, Pi.smul_apply, MonoidHom.one_apply, one_smul,
-        mul_inv_cancel_left] at h_inv
-    calc
-      ι (∑ i, w i • J i (ι ψ (r i))) g = (∑ i, w i * #(S i g)) • ι ψ g := by
-        rw [map_sum, Finset.sum_apply, sum_smul]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [map_smul, Pi.smul_apply, ι_J, Finset.sum_congr rfl fun γ hγ ↦ h_rho_apply_eq i γ hγ,
-          Finset.sum_const, ← Nat.cast_smul_eq_nsmul A, smul_smul]
-      _ = ι ψ g := by
-        by_cases hg : g ∈ D
-        · rw [show ι ψ g = 0 from vanishes g hg, smul_zero]
-        · rw [h_count g hg, one_smul]
+  obtain ⟨J, ι_J, sum_J⟩ := exists_sum_smul_comp_eq_self ι hι_injective hι_range r w S h_mem_S
+    h_empty h_count
   have h_finite : Module.Finite A M :=
     .of_surjective (lsum A (fun _ : I ↦ W) A J) fun ψ ↦
       ⟨fun i ↦ w i • ι ψ (r i), by
