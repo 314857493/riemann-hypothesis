@@ -327,9 +327,11 @@ lemma IsLatticeOfRank.discriminant_map_of_unitary {L : Submodule (Ô E) (κ → 
   -- The basis `x a` is moved to `(η x) a`, which has the same Gram matrix.
   obtain ⟨x, a, hx, rfl⟩ := hL
   have h_inv : HasLeftInv (η * x) := HasLeftInv.mul ⟨ηᴴ, hη⟩ hx
+  have h_gram : (finAdeleMatrix (η * x) * a.val)ᴴ * (finAdeleMatrix (η * x) * a.val) =
+      (finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val) := by
+    simp_rw [gram_finAdeleMatrix_mul_self, gram_mul_standard, hη, Matrix.mul_one]
   rw [map_colLattice_finAdeleMatrix_mul, discriminant_colLattice h_inv,
-    discriminant_colLattice hx, gram_finAdeleMatrix_mul_self, gram_finAdeleMatrix_mul_self,
-    gram_mul_standard, hη, Matrix.mul_one]
+    discriminant_colLattice hx, h_gram]
 
 /-- An isometry `η` of the standard hermitian form over `E` (`ηᴴ * η = 1`) maps a lattice of rank
 `r` to a lattice of rank `r` with the same discriminant. -/
