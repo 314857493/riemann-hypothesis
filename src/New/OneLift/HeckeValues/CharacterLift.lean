@@ -574,13 +574,9 @@ lemma DescentPair.heckePolyOnForms_liftHeckeRoot_eq_zero {O : DescentPair E r n}
     refine mul_eq_zero_of_right _ ?_
     have hq_pos : 0 < w.q := zero_lt_one.trans w.one_lt_q
     have hq : (w.q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hq_pos.ne'
-    have hsqrt : (Real.sqrt (w.q : ℝ) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.2 (by exact_mod_cast hq_pos)).ne'
-    have h_frob_ne : O.charW.frobValue r w ≠ 0 := by
-      simp [AutChar.frobValue, HeckeChar.atUniformizer, hsqrt]
     rw [liftHeckeRoot, rankDiff, hk, add_assoc, Nat.add_sub_cancel_left, Nat.add_sub_cancel,
       ← mul_assoc, mul_comm ((w.q : ℂ) ^ k),
-      mul_inv_cancel₀ (mul_ne_zero h_frob_ne (pow_ne_zero k hq)), sub_self]
+      mul_inv_cancel₀ (mul_ne_zero (O.charW.frobValue_ne_zero r w) (pow_ne_zero k hq)), sub_self]
   rw [O.heckePolyOnForms_eq_smul _ _ (h_lifts w hw hw_level), h_zero, zero_mul, zero_smul]
 
 end DescentPairHecke

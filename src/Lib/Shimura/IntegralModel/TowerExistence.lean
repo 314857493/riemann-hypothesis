@@ -101,18 +101,16 @@ lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*}
       rw [hfilt, Finset.sum_empty]
   have F_eq_zero (B : Submodule (ResField w) (n → ResField w)) : F B = 0 := by
     simpa only [Pi.zero_apply, mul_zero, sum_const_zero] using moebius_inversion_bot F 0 sum_F B
-  -- `F B` is the coefficient of `B` in the formal sum of the `μ A • [A ⊔ W]`
-  refine .mono ((FreeAddCommGroup.equivFinsupp _).injective (ext fun B ↦ ?_)) hv
-  rw [map_sum, map_zero, Finset.sum_apply', Finsupp.zero_apply]
-  have hterm (A : Submodule (ResField w) (n → ResField w)) :
-      FreeAddCommGroup.equivFinsupp _ (μ A • FreeAddCommGroup.of (A ⊔ W)) B =
-        if A ⊔ W = B then μ A else 0 := by
-    rw [map_zsmul, Finsupp.smul_apply]
-    have hof : FreeAddCommGroup.equivFinsupp _ (FreeAddCommGroup.of (A ⊔ W)) =
-        single (A ⊔ W) 1 := by simp
-    rw [hof, single_apply, smul_ite, zsmul_eq_mul, mul_one, Int.cast_id, smul_zero]
-  rw [Finset.sum_congr rfl fun A _ ↦ hterm A, ← Finset.sum_filter]
-  exact F_eq_zero B
+  -- Group by the common image and use the vanishing coefficient on each fibre.
+  refine Cancels.mono (v := fun A ↦ A ⊔ W) ?_ hv
+  change ∑ A, μ A • FreeAddCommGroup.of (A ⊔ W) = 0
+  rw [← Finset.sum_fiberwise univ (fun A ↦ A ⊔ W)]
+  refine Finset.sum_eq_zero fun B _ ↦ ?_
+  calc
+    _ = F B • FreeAddCommGroup.of B := by
+      simp only [F, Finset.sum_smul]
+      exact Finset.sum_congr rfl fun A hA ↦ by rw [(mem_filter.mp hA).2]
+    _ = 0 := by rw [F_eq_zero, zero_smul]
 
 /-- Suppose `D.β` is the image of (1 + √−d₀)/2, and `c` sends the complex point of each `a` in the
 closure `C` to `U.datumPoint 1 a`. Let `w` be a split finite place that is safe for `D.level` and at

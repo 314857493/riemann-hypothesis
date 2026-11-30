@@ -333,11 +333,8 @@ private lemma two_mul_bernoulliGroupDet_dvd_stickelbergerWitness {O : Type*} [Co
     push_cast
     rw [mul_assoc]
     exact mul_dvd_mul_left 2 (mul_dvd_mul_left _ h_abs)
-  refine h_Y.trans ?_
-  dsimp only [stickelbergerWitness]
-  push_cast
-  exact ⟨((1 + N) ^ e - 1 : ℕ) * ((1 + N) ^ (e + 1) - 1 : ℕ) *
-    (((1 + N + N) ^ e - 1 : ℕ) * ((1 + N + N) ^ (e + 1) - 1 : ℕ)), by ring⟩
+  -- The core is the last factor of the witness.
+  simpa only [stickelbergerWitness, Nat.cast_mul] using (h_Y.mul_left _).mul_left _
 
 /-- For `N, e ≥ 1` there is an integer `1 ≤ X ≤ 2^{(N+e+3)^6}` with the Stickelberger property
 `New.OddPart.IsStickelbergerBound N e X`, namely a divisibility condition for each prime together

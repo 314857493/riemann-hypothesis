@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.NumberTheory.Padics.Factorial
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Tactic.Monotonicity.Lemmas
 public import New.Congruences.Lifting.ExponentLattices
@@ -529,10 +530,7 @@ lemma PairingSide.add_add_padicValNat_factorial_le {p : ℕ} [Fact p.Prime]
   -- `a / p ^ J ≤ 2 e ω / p ^ (J + 1) + κ / 4`.
   have hp_two : 2 ≤ p := (Fact.out : p.Prime).two_le
   have h_legendre : (padicValNat p ω'.factorial : ℝ) ≤ ω' / (p - 1) := by
-    rw [le_div_iff₀' (sub_pos.2 (mod_cast hp_two)), ← Nat.cast_pred (by omega),
-      Nat.padicValNat_def]
-    exact_mod_cast (Nat.Prime.sub_one_mul_multiplicity_factorial (n := ω') Fact.out).trans_le
-      (Nat.sub_le _ _)
+    simpa [Nat.padicValNat_def] using TauCeti.multiplicity_factorial_le_div p ω'
   have h_steps : (c : ℝ) ≤ J * (d * ω' + ω' / (p - 1)) := by
     grw [← h_legendre]
     exact_mod_cast hc_le
