@@ -628,8 +628,7 @@ lemma conjTranspose_mul_isotropicRows_eq_neg {γ γ' : S.G E} {ξ : Matrix (Fin 
     ext
     simp [hD, hF, Matrix.mul_apply, splitGram, frameGram, Matrix.one_apply]
   have h_right : Fᴴ * S.ratGram * D = (isotropicRows (S.frameProducts γ))ᴴ * ξ := by
-    ext
-    simp [hD, hF, Matrix.mul_apply, splitGram, frameGram, Matrix.one_apply, apply_ite star]
+    simpa [Floors.IsHermitianUnit.conjTranspose_eq, Matrix.mul_assoc] using congrArg (·ᴴ) h_left
   have h_isotropic : Dᴴ * S.ratGram * D = 0 := by
     ext
     simp [hD, Matrix.mul_apply, splitGram]
