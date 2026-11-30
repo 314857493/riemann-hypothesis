@@ -118,9 +118,6 @@ This is Gauss's genus theory in this case, deduced from Tau Ceti's ambiguous cla
 and `eq_d_of_span_eq_sq` (only `d` ramifies). -/
 lemma classGroup_sq_bijective :
     Function.Bijective fun c : ClassGroup (𝓞 (QuadField d)) ↦ c ^ 2 := by
-  suffices h_kernel : ∀ c : ClassGroup (𝓞 (QuadField d)), c ^ 2 = 1 → c = 1 from
-    ((injective_iff_map_eq_one
-      (powMonoidHom (α := ClassGroup (𝓞 (QuadField d))) 2)).2 h_kernel).bijective_of_finite
   obtain ⟨θ, a, hmin, hgen, hsf, ha⟩ :=
     exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top_of_isTotallyComplex (finrank_eq_two d)
   have h_ram : ramifiedPrimes (QuadField d) ⊆ {d} := fun p hp ↦ by
@@ -134,10 +131,9 @@ lemma classGroup_sq_bijective :
   have h_card : Nat.card {C : ClassGroup (𝓞 (QuadField d)) // C ^ 2 = 1} = 1 := by
     rw [TauCeti.Multiquadratic.natCard_classGroup_sq_eq_one_eq_two_pow hmin hgen hsf ha,
       Nat.sub_eq_zero_of_le h_ncard, pow_zero]
-  have : Subsingleton {C : ClassGroup (𝓞 (QuadField d)) // C ^ 2 = 1} :=
-    Finite.card_le_one_iff_subsingleton.1 h_card.le
-  exact fun c hc ↦ congrArg Subtype.val
-    (Subsingleton.elim (⟨c, hc⟩ : {C : ClassGroup (𝓞 (QuadField d)) // C ^ 2 = 1}) ⟨1, one_pow 2⟩)
+  -- The squaring map has trivial kernel, so it permutes the finite class group.
+  let sq := powMonoidHom (α := ClassGroup (𝓞 (QuadField d))) 2
+  exact (sq.ker_eq_bot_iff.mp (sq.ker.eq_bot_of_card_eq h_card)).bijective_of_finite
 
 open scoped Classical in
 /-- Let `w` and `J` be the primes of `K` above the prime number `p`, either equal and of norm
