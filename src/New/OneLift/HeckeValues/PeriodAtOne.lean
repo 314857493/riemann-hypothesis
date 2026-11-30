@@ -251,7 +251,8 @@ lemma sum_heckePolyCoeff_smul_modDatum_eq_modDatum
       ∏ l ∈ .range (card n - x.rank), (1 - v.q ^ l : ℂ) = ψ v x.det := by
     rw [hψ v hv, prod_range_corank_one_sub_q_pow]
   simp only [hf, modDatum, integrated_schrodingerOp, qPochhammer,
-    inv_mul_cancel₀ (α.frobValue_ne_zero n v), mul_one, h_local, liftFn_charOfTamePart_det_eq_residueDatum]
+    inv_mul_cancel₀ (α.frobValue_ne_zero n v), mul_one, h_local,
+    liftFn_charOfTamePart_det_eq_residueDatum]
   -- The functions put in by `schrodingerOp` at `v` and at `𝔪.places` join to one function at
   -- `𝔪'.places = {v} ∪ 𝔪.places`.
   rw [← residueDatum_singleton_mul hv h_places, h_places, ← Set.singleton_union]
