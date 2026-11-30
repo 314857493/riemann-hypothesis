@@ -712,7 +712,7 @@ lemma enorm_integral_besselS_mul (hW : IsBesselFunction rep W) {s : 𝔰.G₁} (
     ‖∫ y : 𝔰.G₁, β y • W (s * g * y) ∂μ‖ₑ = ‖∫ y : 𝔰.G₁, β y • W (g * y) ∂μ‖ₑ := by
   -- `s = u * toBesselH 𝔰 1 h` changes `W` by a scalar of norm one and by the unitary operator
   -- `A = rep h`.
-  obtain ⟨u, hu, h, rfl⟩ := exists_besselU_mul_toBesselH hs isUnit_one
+  obtain ⟨u, hu, h, rfl⟩ := exists_besselU_mul_toBesselH hs
   let A : EuclideanSpace ℂ I →ₗᵢ[ℂ] EuclideanSpace ℂ I :=
     (Unitary.linearIsometryEquiv (DiscreteSeries.besselValueRep rep h)).toLinearIsometry
   have h_transl (y : 𝔰.G₁) :
