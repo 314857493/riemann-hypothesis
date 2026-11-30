@@ -98,12 +98,11 @@ lemma integrableOn_smul_piKernel (X : ι → BesselSystem 𝔰 b f) (σ : FullOr
   exact (h_cont.continuousOn.integrableOn_compact hA).bdd_smul 1
     (hφ_meas.comp (measurable_const_mul t)).aestronglyMeasurable (.of_forall fun z ↦ hφ_le (t * z))
 
-/-- Given local open-cell bounds `h_cell` for Bessel systems `X v` at points `γ v` and radii `ρ v`,
-with compact sets `A v`, finite measures `ν v`, probability measures `m v`, and shift maps `t v`,
-together with a measurable function `φ` of modulus at most `1`, the local L² operator contractions
-multiply over `v` and averaging over `Measure.pi m` yields a single shift `s` in `besselFixer` at
-every place such that: (a) every `z` in `frameBox (ρ v)` with `besselLength (γ v * s v * z) ≤ ρ v`
-lies in `A v`; and (b) the squared Hilbert–Schmidt norm of the coordinatewise integrals against
+/-- Suppose each Bessel system `X v` satisfies `IsOpenCellBound (γ v) (ρ v) (A v) (ν v) (m v) (t v)`
+with `ν v` finite, and let `φ` be a measurable complex-valued function on `ι → 𝔰.G₁` with
+`‖φ z‖ ≤ 1` for every `z`. Then there is `s : ι → 𝔰.G₁` with `s v ∈ besselFixer` for all `v` such
+that: (a) for every `v` and every `z ∈ frameBox (ρ v)`, `besselLength (γ v * s v * z) ≤ ρ v` implies
+`z ∈ A v`; and (b) the squared Hilbert–Schmidt norm of the coordinatewise integrals against
 `Measure.pi (fun v ↦ volume.restrict (A v))` is at most `∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν`. -/
 private lemma exists_fixer_shift_sum_enorm_sq_le (X : ι → BesselSystem 𝔰 b f)
     {γ : ι → 𝔰.G₁} {ρ : ι → ℝ} {A : ι → Set 𝔰.G₁} {ν : ι → Measure 𝔰.G₁}
