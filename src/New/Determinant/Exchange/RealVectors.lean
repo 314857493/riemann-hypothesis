@@ -81,13 +81,14 @@ variable {E n a b m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Decid
   [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
   {s : n → ℤˣ} {r : m → ℤˣ} {X : Space E m r} {W₁ : Space E n s}
 
-/-- For a CM field `E` with Weil data, Hermitian spaces `X : Space E m r`, `W₁ : Space E n s`, and
-`V' : Space E a t'`, a base-adapted splitting `D : X.Splitting W₁ b` (with finite index types
-`a, b, m, n`), a function `τ : (InfinitePlace E × a × b → ℂ) → ℝ`, a scalar `κ : ℂ`, and Fock
-vectors `v` for `(W₁, V')` and `Λ` for `(X, V')`, if the slice of `Fock.vacVector` at `0` in the
-mixed model of `isAdapted_homSource D V'` has integral `(∫ x, τ x ∂normalizedVolume _ : ℝ) * κ`
-over `normalizedVolume _` and the slice of `Λ` at every `x` equals `(τ x • κ) • realWeil 1 v`,
-then `realSlice D.symm V' 0 Λ = v`. -/
+/-- For a CM field `E` with Weil data, finite index types `a`, `b`, `m`, `n`, Hermitian spaces
+`X : Space E m r`, `W₁ : Space E n s`, and `V' : Space E a t'` with sign vectors `r`, `s`, and
+`t'`, a base-adapted splitting `D : X.Splitting W₁ b`, a function
+`τ : (InfinitePlace E × a × b → ℂ) → ℝ`, a scalar `κ : ℂ`, and Fock vectors `v` for `(W₁, V')` and
+`Λ` for `(X, V')`, let `𝓜` be the mixed model of `isAdapted_homSource D V'`. If
+`∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ` and
+`𝓜.slice x Λ = (τ x • κ) • realWeil 1 v` for every `x`, then `realSlice D.symm V' 0 Λ = v`, where
+`D.symm` is the splitting with the two isotropic frames exchanged. -/
 private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D]
     {t' : a → ℤˣ} (V' : Space E a t') {τ : (InfinitePlace E × a × b → ℂ) → ℝ} {κ : ℂ}
     {v : fockSpace (realSigns E (homSigns s t'))} {Λ : fockSpace (realSigns E (homSigns r t'))}
