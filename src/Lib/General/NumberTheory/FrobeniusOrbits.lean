@@ -58,7 +58,7 @@ section InertResidue
 
 open Nat NumberField New HasPrimitiveRoot5040 FiniteField Ideal Quotient selfAdjoint
 
-/-- Given a square root `i` of `-1` in a finite field `k` with `star i ≠ i`, pairs of
+/-- Given a square root `i` of `-1` in a field `k` with `star i ≠ i`, pairs of
 elements of `selfAdjoint k` are in bijection with `k` via `(x, y) ↦ (x - i * y) / 2`. -/
 private lemma card_pairs_selfAdjoint_eq {k : Type*} [Field k] [StarRing k]
     {i : k} (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :

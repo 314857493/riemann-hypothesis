@@ -60,7 +60,7 @@ section CMCriterion
 
 open NumberField InfinitePlace Module Fintype
 
-/-- For a number field `L` with a global conjugation witness `h_conj`, two infinite places of
+/-- For a field `L` with a global conjugation witness `h_conj`, two infinite places of
 `L` that agree on `maximalRealSubfield L` are equal. -/
 private lemma infinitePlace_eq_of_comap_eq {L : Type*} [Field L]
     (h_conj : ∀ x : L, ∃ y : L, ∀ φ : L →+* ℂ, φ y = star (φ x))
