@@ -10,6 +10,7 @@ import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.MeasureTheory.Integral.Bochner.PowerTail
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.LSeries.PrimesInAP
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 public import Lib.Analytic.DirichletTheta
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 import Lib.Analytic.EntireLFunction
@@ -762,7 +763,7 @@ lemma zero_density_quadTwist {N : ℕ} [NeZero N] {δ : ℝ} (hδ : 0 < δ) (H :
   have h_zero' : (quadTwist (ψ ξ) d).LFunction s = 0 := by
     rw [h_level, LFunction_changeLevel _ _ (.inl (quadTwist_ne_one _ d (by omega) h_coprime'))]
       at h_zero
-    exact (mul_eq_zero.1 h_zero).resolve_right (prod_euler_factor_ne_zero _ (by linarith))
+    exact (mul_eq_zero.1 h_zero).resolve_right (prod_one_sub_mul_prime_cpow_ne_zero _ (by linarith))
   have h_cond' : (M ξ : ℝ) * d ≤ T ^ 2 := h_cond.trans hT.ge
   have h_one : (1 : ℝ) ≤ M ξ := by
     exact_mod_cast (Nat.succ_le_iff.mpr (NeZero.pos (M ξ)))
