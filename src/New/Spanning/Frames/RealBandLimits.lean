@@ -192,8 +192,8 @@ units `p`, `q : ℕ → ℂˣ`, a function `φ : ℂ → ℂ`, and a unit `z : �
 equals `hF.formConst` times `(hF.complexData.headDensity 𝔰.ϱ p q * cellDensity 𝔰 𝔰.ϱ z).toReal`
 times `φ (realFrameGram (cellChart 𝔰 𝔰.ϱ z) 𝔰.top 𝔰.top)` times the integral of
 `hF.complexData.partialCorrelationProduct (𝔰.ϱ + 1) F` with twist `weylRatio 𝔰.ϱ p q` and shift
-`weylElem 𝔰.ϱ p * cellChart 𝔰 𝔰.ϱ z` against `hF.complexData.groupMeasure` paired with the
-convolved measure
+`weylElem 𝔰.ϱ p * cellChart 𝔰 𝔰.ϱ z` over pairs `y` against the product of
+`hF.complexData.groupMeasure` with the convolved measure
 `(hF.complexData.measureH ∗ₘ hF.complexData.floorMeasure 𝔰.top) ∗ₘ`
 `hF.complexData.partialGroupMeasure 0 𝔰.top`. -/
 private lemma IsCutBessel.mul_inner_normalizedCellIntegral_eq [Nonempty I]
