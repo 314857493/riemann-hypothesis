@@ -269,14 +269,10 @@ lemma exists_integral_isThetaFunction_twelveTaylor_eq {P : Parameters} {p : ℕ}
   -- `y ^ e θ ^ c = (y θ ^ 3) ^ e θ ^ (c - 3 e)` is a monomial section of degree `c`.
   let monomialDegrees (x : J × Fin 12 × Unit) : ℕ × ℕ × ℕ :=
     (c x.1 - e x.2.1 x.1 * 3, 0, e x.2.1 x.1)
-  have h_area : P.cmCurve.area = ‖(P.cmPeriod : ℂ)‖ ^ 2 / D.M * D.M * √P.d / 2 := by
-    rw [area_eq_of_eq_scaledIdeal latticeModule_cmCurve,
-      div_mul_cancel₀ _ (Nat.cast_ne_zero.2 (NeZero.ne D.M))]
-    dsimp only
-    rw [Units.val_one, map_one, Rat.cast_one, mul_one]
   obtain ⟨F, hF, hF_int, h_periods⟩ := exists_isResolutionProduct_of_isTightFrame D.twelveSpace
     D.piMBar (NeZero.ne D.M) D.piMBar_mul_conj hw monomialDegrees
-    (fun x ↦ Nat.sub_add_cancel (he x.2.1 x.1)) cmPeriod_mem_cmCurve_lattice h_area
+    (fun x ↦ Nat.sub_add_cancel (he x.2.1 x.1)) cmPeriod_mem_cmCurve_lattice
+    (by simpa [NeZero.ne D.M] using P.cmCurve_area)
   refine ⟨F, ?_, hF_int p, h_periods⟩
   rw [D.twelveTaylor_eq_prod_of_isResolutionProduct hF]
   exact D.map_prod_subst_monomialSection_eq he

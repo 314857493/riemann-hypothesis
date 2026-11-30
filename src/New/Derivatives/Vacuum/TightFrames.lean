@@ -106,6 +106,10 @@ lemma latticeModule_cmCurve :
     P.cmCurve.latticeModule = QuadField.scaledIdeal P.d (P.cmPeriod, 1) :=
   (QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal (d := P.d) 1).choose_spec.choose_spec
 
+/-- The area of the CM curve with period lattice `cmPeriod 𝓞_K`. -/
+lemma cmCurve_area : P.cmCurve.area = ‖(P.cmPeriod : ℂ)‖ ^ 2 * √P.d / 2 := by
+  simp [QuadField.area_eq_of_eq_scaledIdeal latticeModule_cmCurve]
+
 /-- The number `u` chosen in the Chowla–Selberg formula `CMLattice.chowla_selberg` for
 `cmCurve`. See `norm_iota_chowlaSelbergUnit` and `area_mul_norm_chowlaSelbergUnit_sq`. -/
 def chowlaSelbergUnit : ℂ := P.cmCurve.chowla_selberg.choose
