@@ -430,6 +430,56 @@ private lemma norm_offDiag_le_and_norm_lie_sub_le (g : Matrix n n ℂ) (hg : ‖
   rw [← h_off]
   linarith [norm_sub_le_of_le (norm_sub_le_of_le (le_refl ‖A‖) hB_le) hC_le]
 
+/-- Let `P = coordProj p` and `A_off = A - blockDiagPart ε A`. If `‖y - 1‖ ≤ δ ≤ 1 / 2`,
+`‖A_off‖ ≤ 3 ‖A‖`, and `‖[P, y - 1] - A_off‖ ≤ 2 δ ‖A‖`, then for every `κ ∈ maxCompactU ε`, the
+principal minor of `κᴴ y κ` on `p` is `exp (tr (P logOneAdd (y - 1)) - tr (A_off ^ 2) / 4 + t)`
+with `‖t‖ ≤ 100 δ (4 (‖A‖ + ‖[P, κ]‖)) ^ 2`. -/
+private lemma exists_principalMinor_conj_eq_exp {A y : Matrix n n ℂ} {δ : ℝ} (hδ : δ ≤ 2⁻¹)
+    (hy : ‖y - 1‖ ≤ δ) (p : n → Prop) [DecidablePred p]
+    (hA_off : ‖A - blockDiagPart ε A‖ ≤ 3 * ‖A‖)
+    (h_lie : ‖⁅coordProj p, y - 1⁆ - (A - blockDiagPart ε A)‖ ≤ 2 * δ * ‖A‖)
+    (κ : maxCompactU ε) :
+    ∃ t : ℂ, principalMinor ((κ : Matrix n n ℂ)ᴴ * y * (κ : Matrix n n ℂ)) p =
+      cexp ((coordProj p * logOneAdd (y - 1)).trace -
+        4⁻¹ * ((A - blockDiagPart ε A) * (A - blockDiagPart ε A)).trace + t) ∧
+      ‖t‖ ≤ 100 * δ * (4 * (‖A‖ + ‖⁅coordProj p, (κ : Matrix n n ℂ)⁆‖)) ^ 2 := by
+  -- The minor of `kᴴ y k` on `p`, as `det (1 + Q (y - 1))` for `Q = k P kᴴ`.
+  set k : Matrix n n ℂ := (κ : Matrix n n ℂ)
+  set P : Matrix n n ℂ := coordProj p
+  set A_off : Matrix n n ℂ := A - blockDiagPart ε A
+  let Q : Matrix n n ℂ := k * P * kᴴ
+  have hk : kᴴ * k = 1 := (U_one_mem_unitaryGroup ⟨_, κ.property⟩).1
+  have hk' : k * kᴴ = 1 := mul_eq_one_symm hk
+  have hk_mem : k ∈ blockDiagAlg ε := mem_maxCompactU.1 κ.property
+  have hP : IsStarProjection P := isStarProjection_coordProj p
+  have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hy
+  have hA_nonneg : 0 ≤ ‖A‖ := norm_nonneg A
+  have hPk_nonneg : 0 ≤ ‖⁅P, k⁆‖ := norm_nonneg _
+  have hPQ : ‖P - Q‖ ≤ ‖⁅P, k⁆‖ := by
+    have hP_star : Pᴴ = P := hP.isSelfAdjoint
+    have hkPk : k * ⁅P, k⁆ᴴ = P - Q := by simp [Q, mul_sub, ← mul_assoc, hk', hP_star]
+    exact (hkPk ▸ frobenius_norm_mul_of_unitary hk _).trans_le (norm_star _).le
+  have h_comm : (⁅Q, P⁆ * A_off).trace = 0 := by
+    have hP_mem : P ∈ blockDiagAlg ε := mem_blockDiagAlg_iff_commute.2 (commute_diagonal ..).symm
+    have hk_star_mem : kᴴ ∈ blockDiagAlg ε := inv_eq_left_inv hk ▸ blockDiagAlg.inv_mem hk_mem
+    have hQ_mem : Q ∈ blockDiagAlg ε := mul_mem (mul_mem hk_mem hP_mem) hk_star_mem
+    exact trace_mul_sub_blockDiagPart_eq_zero
+      (sub_mem (mul_mem hQ_mem hP_mem) (mul_mem hP_mem hQ_mem))
+  have h_near : ‖⁅Q, y - 1⁆ - A_off‖ ≤ δ * (4 * (‖A‖ + ‖⁅P, k⁆‖)) := by
+    rw [show ⁅Q, y - 1⁆ - A_off =
+        (y - 1) * (P - Q) - (P - Q) * (y - 1) + (⁅P, y - 1⁆ - A_off) by
+      simp only [lie_def]; noncomm_ring]
+    have := norm_add_le_of_le (norm_sub_le_of_le (norm_mul_le_of_le hy hPQ)
+      (norm_mul_le_of_le hPQ hy)) h_lie
+    linarith [mul_nonneg hδ_nonneg hA_nonneg, mul_nonneg hδ_nonneg hPk_nonneg]
+  obtain ⟨t, ht_eq, ht⟩ := exists_det_compress_eq_exp_logOneAdd (P := Q) (Y := A_off)
+    (hP.map (Unitary.conjStarAlgAut ℂ _ ⟨k, hk, hk'⟩)) hP hδ hy h_comm h_near
+    (by linarith) (by linarith)
+  have h_conj : principalMinor (kᴴ * y * k) p = (1 + Q * (y - 1)).det := by
+    simp only [mul_assoc, principalMinor_eq_det, coordProj, det_one_add_mul_comm k, Q, P]
+    noncomm_ring [hk]
+  exact ⟨t, h_conj.trans ht_eq, ht⟩
+
 /-- Let `l` have gap `h` and let `X = g - 1` have norm less than `1 / 1000`. There is a matrix `y`
 with `l.dsCoeff g = l.flenstedJensen 1 y` such that, for `k ∈ K = maxCompactU ε` and the diagonal
 projection `P = coordProj p` to a set `p` of lowest entries of `l`, the principal minor of
@@ -456,26 +506,15 @@ lemma exists_principalMinor_eq_exp (hl : l.HasGap h) (g : USign ε)
   have hy_near : ‖y - 1‖ ≤ 4 * ‖X‖ :=
     norm_one_sub_mul_mul_one_sub_sub_one_le (by linarith) norm_entryMask_le norm_entryMask_le
   refine ⟨y, dsCoeff_eq_flenstedJensen_shift hl g (hg.trans (by norm_num)), fun p _ hp κ ↦ ?_⟩
-  -- Notation: `P` projects to `p`, `Q = k P kᴴ`, `A = [P, X]`, and `A_off` is the
-  -- off-block-diagonal part of `A`.
-  set k : Matrix n n ℂ := (κ : Matrix n n ℂ)
+  -- Notation: `P` projects to `p`, `A = [P, X]`, and `A_off` is the off-block-diagonal part of `A`.
   set P : Matrix n n ℂ := coordProj p
   set A : Matrix n n ℂ := ⁅P, X⁆
   set A_off : Matrix n n ℂ := A - blockDiagPart ε A
-  let Q : Matrix n n ℂ := k * P * kᴴ
-  have hk : kᴴ * k = 1 := (U_one_mem_unitaryGroup ⟨_, κ.property⟩).1
-  have hk' : k * kᴴ = 1 := mul_eq_one_symm hk
-  have hk_mem : k ∈ blockDiagAlg ε := mem_maxCompactU.1 κ.property
   have hP : IsStarProjection P := isStarProjection_coordProj p
   have hP_compl : IsStarProjection (1 - P) := hP.one_sub
   have hA_nonneg : 0 ≤ ‖A‖ := norm_nonneg A
-  have hPk_nonneg : 0 ≤ ‖⁅P, k⁆‖ := norm_nonneg _
   obtain ⟨hA_off_le, h_lie⟩ : ‖A_off‖ ≤ 3 * ‖A‖ ∧ ‖⁅P, y - 1⁆ - A_off‖ ≤ 8 * ‖X‖ * ‖A‖ :=
     norm_offDiag_le_and_norm_lie_sub_le (g : Matrix n n ℂ) hX_half p hp
-  have hPQ : ‖P - Q‖ ≤ ‖⁅P, k⁆‖ := by
-    have hP_star : Pᴴ = P := hP.isSelfAdjoint
-    have hkPk : k * ⁅P, k⁆ᴴ = P - Q := by simp [Q, mul_sub, ← mul_assoc, hk', hP_star]
-    exact (hkPk ▸ frobenius_norm_mul_of_unitary hk _).trans_le (norm_star _).le
   have h_det_compl (x : Matrix n n ℂ) :
       (1 + (1 - P) * (x - 1)).det = principalMinor x (¬p ·) := by
     simp [P, det_apply, sub_mul]
@@ -490,28 +529,10 @@ lemma exists_principalMinor_eq_exp (hl : l.HasGap h) (g : USign ε)
     linarith [mul_nonneg hX_nonneg hA_nonneg]
   obtain ⟨z, hz_eq, hz⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A_off) hP_compl hP_compl
     hX_four hy_near (by simp) h_near_compl (by rw [norm_neg]; linarith) (by simp)
-  -- The minor of `kᴴ y k` on `p`, as `det (1 + Q (y - 1))`.
-  have h_comm : (⁅Q, P⁆ * A_off).trace = 0 := by
-    have hP_mem : P ∈ blockDiagAlg ε := mem_blockDiagAlg_iff_commute.2 (commute_diagonal ..).symm
-    have hk_star_mem : kᴴ ∈ blockDiagAlg ε := inv_eq_left_inv hk ▸ blockDiagAlg.inv_mem hk_mem
-    have hQ_mem : Q ∈ blockDiagAlg ε := mul_mem (mul_mem hk_mem hP_mem) hk_star_mem
-    exact trace_mul_sub_blockDiagPart_eq_zero
-      (sub_mem (mul_mem hQ_mem hP_mem) (mul_mem hP_mem hQ_mem))
-  have h_near : ‖⁅Q, y - 1⁆ - A_off‖ ≤ 4 * ‖X‖ * (4 * (‖A‖ + ‖⁅P, k⁆‖)) := by
-    rw [show ⁅Q, y - 1⁆ - A_off =
-        (y - 1) * (P - Q) - (P - Q) * (y - 1) + (⁅P, y - 1⁆ - A_off) by
-      simp only [lie_def]; noncomm_ring]
-    have := norm_add_le_of_le (norm_sub_le_of_le (norm_mul_le_of_le hy_near hPQ)
-      (norm_mul_le_of_le hPQ hy_near)) h_lie
-    linarith [mul_nonneg hX_nonneg hA_nonneg, mul_nonneg hX_nonneg hPk_nonneg]
-  obtain ⟨t, ht_eq, ht⟩ := exists_det_compress_eq_exp_logOneAdd (P := Q) (Y := A_off)
-    (hP.map (Unitary.conjStarAlgAut ℂ _ ⟨k, hk, hk'⟩)) hP hX_four hy_near h_comm h_near
-    (by linarith) (by linarith)
+  obtain ⟨t, ht_eq, ht⟩ := exists_principalMinor_conj_eq_exp hX_four hy_near p hA_off_le
+    (by linarith) κ
   rw [h_det_compl, principalMinor_one_sub_lowerMask_mul_mul hl X g _ (by tauto), ← h_det_compl,
     hx_eq] at hz_eq
-  have h_conj : principalMinor (kᴴ * y * k) p = (1 + Q * (y - 1)).det := by
-    simp only [mul_assoc, principalMinor_eq_det, coordProj, det_one_add_mul_comm k, Q, P]
-    noncomm_ring [hk]
   have h_det : cexp (logOneAdd (y - 1)).trace = cexp (logOneAdd X).trace := by
     have h_det_y : (1 + (y - 1)).det = (1 + X).det := by
       have h : principalMinor y ⊤ = principalMinor (g : Matrix n n ℂ) ⊤ :=
@@ -522,14 +543,14 @@ lemma exists_principalMinor_eq_exp (hl : l.HasGap h) (g : USign ε)
   obtain ⟨e, he_eq, he⟩ := exists_trace_lie_sq_sub_two_mul_offDiag g hX_half p
   refine ⟨t + z - x + e, ?_, ?_⟩
   · -- Multiply by the complementary minor and by `det y = det g`, and compare exponents.
-    refine h_conj.trans (ht_eq.trans (mul_right_cancel₀ (by simp)
-      (congr(_ * ($hz_eq * $h_det)).trans ?_)))
-    simp only [← exp_add, sub_mul, one_mul, trace_sub, neg_mul, mul_neg, neg_neg]
+    refine ht_eq.trans (mul_right_cancel₀ (by simp) (congr(_ * ($hz_eq * $h_det)).trans ?_))
+    simp only [← exp_add, one_sub_mul, trace_sub, neg_mul, mul_neg, neg_neg]
     congr 1
     linear_combination he_eq
   · have := norm_add_le_of_le (norm_sub_le_of_le (norm_add_le_of_le ht hz) hx) he
-    linarith [mul_nonneg hX_nonneg (sq_nonneg ‖A‖), mul_nonneg hX_nonneg (sq_nonneg ‖⁅P, k⁆‖),
-      mul_nonneg hX_nonneg (sq_nonneg (‖A‖ - ‖⁅P, k⁆‖))]
+    linarith [mul_nonneg hX_nonneg (sq_nonneg ‖A‖),
+      mul_nonneg hX_nonneg (sq_nonneg ‖⁅P, (κ : Matrix n n ℂ)⁆‖),
+      mul_nonneg hX_nonneg (sq_nonneg (‖A‖ - ‖⁅P, (κ : Matrix n n ℂ)⁆‖))]
 
 end New.DiscreteSeries
 
