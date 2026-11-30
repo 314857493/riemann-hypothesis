@@ -601,7 +601,7 @@ lemma pow_add_dvd_of_le_defect {m j : ℕ} (i : ZMod N) (ha : a < r) {F : Expone
   set defect : ℝ := (exponentOf β).weight (T.defectWeight i a r) with h_defect
   have h_gain : T.sqrtPrime ^ ⌈m - (T.depth k n r β - defect / 3)⌉₊ ∣ (T.letterRep n g *ᵥ F) β := by
     simpa [h_defect, weight_sub_defectWeight_div_three, h_depth, polyOfCoeffs, coeff_sum] using
-      T.mem_gaussFiltration_sub_defect_div_three i ha.ne h_step h_translates (exponentOf β)
+      T.mem_gaussFiltration_sub_defect_div_three i h_step h_translates (exponentOf β)
   have h_exponent : m + j ≤ T.depth k n r β + ⌈m - (T.depth k n r β - defect / 3)⌉₊ := by
     rify
     linarith [Nat.le_ceil (m - (T.depth k n r β - defect / 3))]

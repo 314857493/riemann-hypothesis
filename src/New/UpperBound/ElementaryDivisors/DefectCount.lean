@@ -501,10 +501,9 @@ lemma FrobeniusCycle.exists_coeff_ne_zero_weight_defectWeight_nonpos (T : Froben
         (h_least x x.val.property)] at hα
     exact right_ne_zero_of_mul hα
   refine ⟨x, α, h_occurs, fun i b b' hb h_block ↦ ?_⟩
-  have h_ne : b ≠ b' := fun h_eq ↦ by simp [h_eq] at hb
   have h_step (s : ZMod N) : height (T.rootVar b b' s) - height (T.rootVar b' b s) = 1 := by
     cases h_even : T.isEven s <;> simp [height, rootVar, h_even, ← hb]
-  refine T.weight_defectWeight_nonpos_of_least i h_ne h_step (fun g' hg' ↦ ?_) h_occurs
+  refine T.weight_defectWeight_nonpos_of_least i h_step (fun g' hg' ↦ ?_) h_occurs
   rw [← AlgHom.mul_apply, ← map_mul]
   exact h_least _ (mul_mem (rootSL_le_levi h_block hg') x.val.property)
 
