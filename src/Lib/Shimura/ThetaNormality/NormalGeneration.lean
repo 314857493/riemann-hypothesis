@@ -387,8 +387,8 @@ lemma thetaNorm_pow : (a • B).thetaNorm v (f ^ a) = B.thetaNorm v f ^ a := by
   have h_size : (a • B).sizeAt v (f ^ a) = fun x ↦ B.sizeAt v f x ^ a := sizeAt_pow
   simp only [LatticeForm.thetaNorm, h_size, NNReal.iSup_pow]
 
-private lemma riemannForm_nsmul_right (B : RealComplexForm V) (r : ℕ) (u l : V) :
-    (r • B).riemannForm u l = B.riemannForm u (r • l) := by
+private lemma riemannForm_nsmul_right (Q : RealComplexForm V) (u l : V) :
+    (r • Q).riemannForm u l = Q.riemannForm u (r • l) := by
   rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply, map_nsmul]
 
 /-- Let `r ≠ 0`, and let `L₀` contain every `u` with `r • u ∈ L`. Then the dual lattice of `L₀`
@@ -399,8 +399,8 @@ lemma dualLattice_nsmul_le {L₀ : Submodule ℤ V} (hr : r ≠ 0) (h : ∀ u : 
   intro u hu l hl
   have h_cancel : r • ((r⁻¹ : ℝ) • l) = l := by
     rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hr), one_smul]
-  simpa only [riemannForm_nsmul_right, h_cancel] using
-    hu ((r⁻¹ : ℝ) • l) (h _ (by rwa [h_cancel]))
+  have h_mem : (r⁻¹ : ℝ) • l ∈ L₀ := h _ (by rwa [h_cancel])
+  simpa only [riemannForm_nsmul_right, h_cancel] using hu ((r⁻¹ : ℝ) • l) h_mem
 
 variable [IsFullRankLattice L]
 
