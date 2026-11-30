@@ -274,8 +274,7 @@ lemma stackedDet_standardFrame (τ : InfinitePlace E) :
 
 /-- The determinant-normalized circle action on a polynomial Fock vector fixes the variables in
 the columns `j ∘ inl ∘ e ∘ inr` and multiplies every other variable by `z`. -/
-private lemma frameTorus_polyVector_eq (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
-    {ι : InfinitePlace E → Type} [∀ τ : InfinitePlace E, Fintype (ι τ)] {γ : InfinitePlace E → ℤ}
+private lemma frameTorus_polyVector_eq {γ : InfinitePlace E → ℤ}
     (hγ : γ = fun τ : InfinitePlace E ↦ (Fintype.card l - Fintype.card (ι τ) : ℤ))
     (P : MvPolynomial (InfinitePlace E × a × n) ℂ) (z : Circle) :
     (∏ τ : InfinitePlace E, (diagTorus 1 (const a z⁻¹) : Matrix a a ℂ).det ^ card (ι τ)) •

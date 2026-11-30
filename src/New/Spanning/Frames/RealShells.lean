@@ -183,23 +183,6 @@ lemma volumeExponent_eq (hF : IsCutBessel F rep ρ s b F₀ f) :
 
 end
 
-/-- If `1 ≤ L` and `L ^ K ≤ B`, then `max L x ^ K ≤ B * max 1 x ^ K`: replacing `L` by `max L x`
-costs at most the factor `max 1 x ^ K`. -/
-lemma max_pow_le_mul_max_one_pow {K : ℕ} {L B x : ℝ} (hB : L ^ K ≤ B) (hL : 1 ≤ L) :
-    max L x ^ K ≤ B * max 1 x ^ K := by
-  have h_max : max L x ≤ L * max 1 x :=
-    max_le (le_mul_of_one_le_right (by positivity) (le_max_left 1 x))
-      ((le_max_right 1 x).trans (le_mul_of_one_le_left (by positivity) hL))
-  grw [h_max, mul_pow, hB]
-
-/-- If the product δ of the first `j + 1` entries of `p` has modulus at most `R`, the weight
-`New.headWeight` gains the factor `max 1 ‖δ‖⁻¹ ^ K` from length `j` to length `j + 1`. -/
-lemma headWeight_succ_of_le {R : ℝ} (K : ℕ) (h_le : ‖(∏ a ∈ range (j + 1), p a).val‖ ≤ R) :
-    headWeight R K (j + 1) p =
-      headWeight R K j p * max 1 ‖(∏ a ∈ range (j + 1), p a).val‖⁻¹ ^ K := by
-  rw [Units.coe_prod] at h_le ⊢
-  rw [headWeight, prod_range_succ, ite_eq_left h_le, headWeight]
-
 /-- For a cut Bessel function `F` of box radius ρ and lists p, q there is L ≥ ρ such that (a) p and
 q are heads of length j for the gauge of size L: the products of their first l terms, l ≤ j, have
 inverse modulus at most L; (b) L ^ K ≤ ρ ^ K times the weights `New.headWeight` R K j of p and q,
@@ -210,31 +193,32 @@ lemma exists_gauge_isHead (hF : IsCutBessel F rep ρ s b F₀ f) (j : ℕ) (p q 
       (hF.gauge hL).IsHead j q ∧
       ∀ R : ℝ, (∀ l ≤ j, ‖(∏ a ∈ range l, p a).val‖ ≤ R ∧ ‖(∏ a ∈ range l, q a).val‖ ≤ R) →
         L ^ K ≤ ρ ^ K * (headWeight R K j p * headWeight R K j q) := by
-  -- Induction on `j`: `L` is the largest of `ρ` and the inverse norms of the partial products.
-  -- Each step enlarges `L` once for `p` and once for `q` (`max_pow_le_mul_max_one_pow`).
+  -- Take `L` directly as `ρ` times the products of `max 1 ‖δ‖⁻¹` over the partial products `δ` of
+  -- `p` and `q`; each factor is at least `1`, and `L ^ K` equals the right-hand side.
   have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
-  simp only [hF.isHead_gauge_iff, exists_prop]
-  induction j with
-  | zero => exact ⟨ρ, le_rfl, by simpa, by simpa, fun R _ ↦ by simp [headWeight]⟩
-  | succ j ih =>
-    obtain ⟨L, hL, head_p, head_q, h_weight⟩ := ih
-    let x : ℂˣ := ∏ a ∈ range (j + 1), p a
-    let y : ℂˣ := ∏ a ∈ range (j + 1), q a
-    let L' : ℝ := max (max L ‖x.val‖⁻¹) ‖y.val‖⁻¹
-    have L_le : L ≤ L' := le_max_of_le_left (le_max_left ..)
-    have head_p' : ∀ l ≤ j + 1, ‖(∏ a ∈ range l, p a).val‖⁻¹ ≤ L' := by grind
-    have head_q' : ∀ l ≤ j + 1, ‖(∏ a ∈ range l, q a).val‖⁻¹ ≤ L' := by grind
-    refine ⟨L', hL.trans L_le, head_p', head_q', fun R h_le ↦ ?_⟩
-    have ⟨hx, hy⟩ : ‖x.val‖ ≤ R ∧ ‖y.val‖ ≤ R := h_le (j + 1) le_rfl
-    have one_le_L : 1 ≤ L := one_le_ρ.trans hL
-    let B : ℝ := ρ ^ K * (headWeight R K j p * headWeight R K j q)
-    have step_x : max L ‖x.val‖⁻¹ ^ K ≤ B * max 1 ‖x.val‖⁻¹ ^ K :=
-      max_pow_le_mul_max_one_pow (h_weight R fun l hl ↦ h_le l (by lia)) one_le_L
-    calc L' ^ K ≤ B * max 1 ‖x.val‖⁻¹ ^ K * max 1 ‖y.val‖⁻¹ ^ K :=
-          max_pow_le_mul_max_one_pow step_x (le_max_of_le_left one_le_L)
-      _ = ρ ^ K * (headWeight R K (j + 1) p * headWeight R K (j + 1) q) := by
-        rw [headWeight_succ_of_le K hx, headWeight_succ_of_le K hy]
-        ring
+  let W (r : ℕ → ℂˣ) : ℝ := ∏ l ∈ range j, max 1 ‖(∏ a ∈ range (l + 1), r a).val‖⁻¹
+  have one_le_W (r : ℕ → ℂˣ) : 1 ≤ W r := one_le_prod₀ fun _ _ ↦ le_max_left ..
+  have hL : ρ ≤ ρ * (W p * W q) :=
+    le_mul_of_one_le_right (by positivity) (by nlinarith [one_le_W p, one_le_W q])
+  have head_of {r : ℕ → ℂˣ} (hr : W r ≤ W p * W q) : (hF.gauge hL).IsHead j r := by
+    refine (hF.isHead_gauge_iff hL).2 fun l hl ↦
+      le_trans ?_ (hr.trans (le_mul_of_one_le_left (by positivity) one_le_ρ))
+    cases l with
+    | zero => simpa using one_le_W r
+    | succ l =>
+      dsimp only [W]
+      rw [← mul_prod_erase (range j) _ (mem_range.2 (Nat.lt_of_succ_le hl))]
+      exact (le_max_right 1 _).trans
+        (le_mul_of_one_le_right (by positivity) (one_le_prod₀ fun _ _ ↦ le_max_left ..))
+  have pow_W {r : ℕ → ℂˣ} {R : ℝ} (hr : ∀ l ≤ j, ‖(∏ a ∈ range l, r a).val‖ ≤ R) :
+      W r ^ K = headWeight R K j r := by
+    rw [← prod_pow, headWeight]
+    exact prod_congr rfl fun l hl ↦ by simp [← Units.coe_prod, hr (l + 1) (mem_range.1 hl)]
+  refine ⟨ρ * (W p * W q), hL,
+    head_of (le_mul_of_one_le_right (by positivity) (one_le_W q)),
+    head_of (le_mul_of_one_le_left (by positivity) (one_le_W p)),
+    fun R h_le ↦ le_of_eq ?_⟩
+  rw [mul_pow, mul_pow, pow_W fun l hl ↦ (h_le l hl).1, pow_W fun l hl ↦ (h_le l hl).2]
 
 /-- For a cut Bessel function `F`, the integral `pairingNormSq` of `|⟪F x, F y⟫| ^ 2` over two
 points of the quotient by the Bessel unipotent group is at most λ² · card I, where λ = `haarRatio`

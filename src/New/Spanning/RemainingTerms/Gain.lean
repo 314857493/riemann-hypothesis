@@ -79,9 +79,7 @@ vectors that both links send to one vector of `X₀`, is at most `c⁺ + (j - ϱ
 the natural number `j - ϱ` is `1` at the top rank and `0` below. -/
 lemma le_finrank_commonLink_add (h_cell : S.HasCellRank j γ) (γ' : S.G E) :
     𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' + (j - 𝔰.ϱ) := by
-  have h_linked : finrank E (linkedX₀ γ) + (j - 𝔰.ϱ) = 𝔰.k := h_cell.finrank_linkedX₀_add_sub
-  have h_inf : finrank E (linkedX₀ γ) + finrank E ↥(link γ ⊓ link γ') ≤
-      finrank E (commonLink γ γ') + (𝔰.k + 1) := finrank_linkedX₀_add_finrank_inf_le γ γ'
+  have h_inf := h_cell.finrank_link_inf_le γ'
   rw [linkCorank]
   omega
 

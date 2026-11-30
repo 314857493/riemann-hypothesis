@@ -101,12 +101,10 @@ def TestFunction.tensor (a : TestFunction Y) (b : TestFunction Z) : TestFunction
 lemma TestFunction.tensor_apply (a : TestFunction Y) (b : TestFunction Z) (y : Y) (z : Z) :
     (tensor a b).val (y, z) = a.val y * b.val z := rfl
 
-variable [T2Space Y] [T2Space Z]
-
 /-- The test function `z ↦ Ψ (y, z)`. -/
 def TestFunction.partialApply (Ψ : TestFunction (Y × Z)) (y : Y) : TestFunction Z :=
-  ⟨fun z : Z ↦ Ψ.val (y, z),
-    schwartzBruhat.comp Ψ.2 Prod.snd (fun _ ↦ rfl) (mapsTo_univ _ _) (by fun_prop) continuous_snd⟩
+  ⟨fun z : Z ↦ Ψ.val (y, z), (isLocallyConstant Ψ).comp_continuous (.prodMk_right y),
+    by exact HasCompactSupport.comp_prodMk_right (hasCompactSupport Ψ) y, subset_univ _⟩
 
 /-- For a test function `Ψ` on `Y × Z`, the function `y ↦ Ψ (y, z)` is integrable for every measure
 that is finite on compact sets. -/
@@ -114,7 +112,10 @@ lemma TestFunction.integrable_prodMk_left [MeasurableSpace Y] [OpensMeasurableSp
     (Ψ : TestFunction (Y × Z)) (μ : Measure Y) [IsFiniteMeasureOnCompacts μ] (z : Z) :
     Integrable (fun y : Y ↦ Ψ.val (y, z)) μ :=
   TestFunction.integrable ⟨fun y : Y ↦ Ψ.val (y, z),
-    schwartzBruhat.comp Ψ.2 Prod.fst (fun _ ↦ rfl) (mapsTo_univ _ _) (by fun_prop) continuous_fst⟩ μ
+    (isLocallyConstant Ψ).comp_continuous (.prodMk_left z),
+    HasCompactSupport.comp_prodMk_left (hasCompactSupport Ψ) z, subset_univ _⟩ μ
+
+variable [T2Space Y] [T2Space Z]
 
 /-- The characteristic function of a compact open set. -/
 noncomputable def TestFunction.setIndicator {V : Set Y} (hV_open : IsOpen V)
@@ -192,9 +193,9 @@ end Mean
 section Haar
 
 variable {Γ : Type} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [T2Space Γ]
-  {Y : Type} [TopologicalSpace Y] [T2Space Y]
+  {Y : Type} [TopologicalSpace Y]
 
-omit [T2Space Γ] [T2Space Y] in
+omit [T2Space Γ] in
 /-- There is an open subgroup of `Γ` whose elements fix a given test function `Ψ` on `Γ × Y` under
 right translation in the first variable. -/
 lemma TestFunction.exists_isOpen_subgroup_forall_mul_right_eq (Ψ : TestFunction (Γ × Y)) :

@@ -146,13 +146,9 @@ lemma norm_logDerivMean_le {s : ℂ} {C : ℝ}
     (h_char : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL ψ) s‖ ≤ C)
     (h_twist : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL (quadTwist ψ d)) s‖ ≤ C) :
     ‖logDerivMean d q s‖ ≤ 2 * C + 1 := by
-  have hφ : (1 : ℝ) ≤ φ q := mod_cast totient_pos.2 (NeZero.pos q)
-  have h_sum := norm_sum_le_of_le univ fun ψ _ ↦ norm_sub_le_of_le (h_twist ψ) (h_char ψ)
-  rw [logDerivMean, norm_div, Complex.norm_natCast, div_le_iff₀ (zero_lt_one.trans_le hφ)]
-  refine (norm_sub_le_of_le h_sum norm_one.le).trans ?_
-  rw [sum_const, nsmul_eq_mul, Finset.card_univ, ← Nat.card_eq_fintype_card,
-    DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity]
-  linarith
+  simpa only [logDerivMean, two_mul] using
+    norm_sum_dirichletCharacter_sub_one_div_totient_le
+      (fun ψ ↦ norm_sub_le_of_le (h_twist ψ) (h_char ψ))
 
 /-- Let `d` be a prime and `q ≠ 0`. Let `G_q = logDerivMean d q` be the mean over the characters `ψ`
 mod `q` of the logarithmic derivatives of `L(s, ψ (·/d)) / L(s, ψ)`, less `1 / φ(q)`; here the
