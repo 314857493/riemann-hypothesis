@@ -998,11 +998,9 @@ lemma formalDegree_mul_integral_norm_sq_besselAverage (h_cont : Continuous rep) 
     isIdempotentKernel_dsCoeffInFrame h_gap
   -- `Φ` is the integrand of `deg * ⟪W, W⟫` after one factor has been unfolded to G₁.
   let Φ (g : 𝔰.G₁) : ℂ := conj (l.formalDegree * l.dsCoeffInFrame (x⁻¹ * g)) * ⟪v, W g⟫_ℂ
-  have hΦ_int : Integrable Φ := by
-    obtain ⟨C, hC⟩ := hW.bounded
-    refine (conjCLE.integrable_comp_iff.2 (h_kernel.integrable.comp_mul_left x⁻¹)).mul_bdd
-      (c := ‖v‖ * C) hW.stronglyMeasurable.aestronglyMeasurable.const_inner (.of_forall fun g ↦ ?_)
-    exact (norm_inner_le_norm v (W g)).trans (mul_le_mul_of_nonneg_left (hC g) (norm_nonneg v))
+  have hΦ_int : Integrable Φ :=
+    (conjCLE.integrable_comp_iff.2 (h_kernel.integrable.comp_mul_left x⁻¹)).mul_of_top_left
+      (hW.memLp_top.const_inner v)
   have h_insert (y : 𝔰.G₁) : ∫ s : 𝔰.besselGraph, Φ (s.val.fst * y) ∂𝔰.besselGraphMeasure =
       l.formalDegree * (‖W y‖ ^ 2 : ℂ) :=
     integral_conj_mul_inner_besselAverage x h_cont hv_norm h_gap y
