@@ -312,15 +312,6 @@ lemma pow_classNumber_mem_principal_sup (a : (𝔸f K)ˣ) :
   rw [← ker_finIdeleClassGroup, MonoidHom.mem_ker, map_pow]
   exact pow_card_eq_one
 
-/-- A principal idele times a unit outside `S` has, at the places outside `S`, the valuations of an
-element of `Kˣ`. -/
-lemma exists_valuation_eq_of_mem_sup {a : (𝔸f K)ˣ}
-    (ha : a ∈ principalIdele.range ⊔ idelesUnitOff S) :
-    ∃ x : Kˣ, ∀ w : FinPlace K, w ∉ S → w.valuation K x.val = v (a.val w) := by
-  -- `a` is the principal idele of some `x` times an idele `u` that is a unit outside `S`
-  obtain ⟨_, ⟨x, rfl⟩, u, hu, rfl⟩ := mem_sup.mp ha
-  exact ⟨x, fun w hw ↦ by simp [mem_idelesUnitOff.mp hu w hw, principalIdele]⟩
-
 /-- For finite sets `R`, `R'` of finite places there is a finite set `T` that contains `R`, meets
 `R'` only inside `R`, and is such that every finite idele is a principal idele times an idele
 that is a unit outside `T`. -/

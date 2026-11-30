@@ -747,6 +747,15 @@ lemma of_sum {s : Finset α} {c : α → ℂ} (hc : ∀ i ∈ s, (d : ℂ) * c i
       (fun _ _ ↦ by rw [map_zero, norm_zero])).trans_le (hB hp σ)
   · exact (sum_indicator_index (h := fun _ a ↦ a • v _) _ (fun _ _ ↦ zero_smul ℂ _)).symm
 
+variable (v) in
+/-- The mean `∑ i, (Fintype.card α : ℂ)⁻¹ • v i` is an admissible combination of size `1`,
+with denominator `d` away from `n`, if `Fintype.card α` divides `d * n ^ k`. -/
+lemma of_mean [Fintype α] [Nonempty α] {k : ℕ}
+    (h_card : Fintype.card α ∣ d * n ^ k) :
+    IsAdmissibleCombination v (Finset.univ : Finset α) n d p 1
+      (∑ i, (Fintype.card α : ℂ)⁻¹ • v i) :=
+  of_sum (fun _ _ ↦ div_mem_integralAway h_card) fun _ σ ↦ by simp
+
 /-- A single term `c • v x` with `x ∈ A` is an admissible combination of size `1` if `d · c` is
 integral away from `n` and, under `p`, all conjugates `σ c` have absolute value at most `1`. -/
 lemma smul_single {c : ℂ} {x : α} (hx : x ∈ A) (hc_int : (d : ℂ) * c ∈ integralAway n)
@@ -1135,21 +1144,15 @@ lemma isAdmissibleCombination_schrodingerOp_of_reduction {g : 𝓞 E} {q : ℕ} 
   have hy (b : n → 𝔪.ResidueRing) : y b ∈ translations n q (star (d : 𝔸f E)) :=
     star_idem_smul_mem_translations 𝔪 hd (z b)
   let c : ℂ := (card (n → 𝔪.ResidueRing) : ℂ)⁻¹
-  have hc_int : ↑(absNorm (span {g}) ^ card n) * c ∈ integralAway q :=
-    div_mem_integralAway (card_residueRing_pi_dvd 𝔪 hg)
   have h_point (a : n → 𝔪.ResidueRing) :
       IsAdmissibleCombination (fun y ↦ V.finHeisenbergOp y v) (translations n q (star (d : 𝔸f E))) q
         (absNorm (span {g}) ^ card n) p 1 (δ a) := by
     let w (b : n → 𝔪.ResidueRing) : 𝒮 V := 𝔪.primAddChar (-a ⬝ᵥ b) • V.finHeisenbergOp (y b) v
     have h_mean : δ a = ∑ b : n → 𝔪.ResidueRing, c • w b := by
       simp only [δ, c, w, y, 𝔪.schrodingerOp_single_eq_mean_translate_projOn V u a hz, huv]
-    have h_comb : IsAdmissibleCombination w (Finset.univ : Finset (n → 𝔪.ResidueRing)) q
-        (absNorm (span {g}) ^ card n) p 1 (δ a) := by
-      simpa only [h_mean] using .of_sum (fun _ _ ↦ hc_int) (fun _ σ ↦ by
-        simpa only [c, one_div, map_one, norm_one] using
-          (sum_norm_div_card (n → 𝔪.ResidueRing) σ 1).le)
-    exact h_comb.of_eq_isOfFinOrder_smul fun b _ ↦
-      ⟨𝔪.primAddChar (-a ⬝ᵥ b), h_root _, y b, hy b, rfl⟩
+    rw [h_mean]
+    exact (IsAdmissibleCombination.of_mean w (card_residueRing_pi_dvd 𝔪 hg)).of_eq_isOfFinOrder_smul
+      fun b _ ↦ ⟨𝔪.primAddChar (-a ⬝ᵥ b), h_root _, y b, hy b, rfl⟩
   have h_sum : V.schrodingerOp 𝔪.places (𝔪.liftFn Ψ) u = ∑ a : n → 𝔪.ResidueRing, Ψ a • δ a := by
     conv_lhs => rw [pi_eq_sum_univ' Ψ]
     simp only [map_sum, map_smul, sum_apply, smul_apply, δ]

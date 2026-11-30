@@ -98,6 +98,47 @@ lemma integrableOn_smul_piKernel (X : ι → BesselSystem 𝔰 b f) (σ : FullOr
   exact (h_cont.continuousOn.integrableOn_compact hA).bdd_smul 1
     (hφ_meas.comp (measurable_const_mul t)).aestronglyMeasurable (.of_forall fun z ↦ hφ_le (t * z))
 
+/-- Suppose each Bessel system `X v` satisfies `IsOpenCellBound (γ v) (ρ v) (A v) (ν v) (m v) (t v)`
+with `ν v` finite, and let `φ` be a measurable complex-valued function on `ι → 𝔰.G₁` with
+`‖φ z‖ ≤ 1` for every `z`. Then there is `s : ι → 𝔰.G₁` with `s v ∈ besselFixer` for all `v` such
+that: (a) for every `v` and every `z ∈ frameBox (ρ v)`, `besselLength (γ v * s v * z) ≤ ρ v` implies
+`z ∈ A v`; and (b) the squared Hilbert–Schmidt norm of the coordinatewise integrals against
+`Measure.pi (fun v ↦ volume.restrict (A v))` is at most `∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν`. -/
+private lemma exists_fixer_shift_sum_enorm_sq_le (X : ι → BesselSystem 𝔰 b f)
+    {γ : ι → 𝔰.G₁} {ρ : ι → ℝ} {A : ι → Set 𝔰.G₁} {ν : ι → Measure 𝔰.G₁}
+    {m : ι → Measure 𝔰.FixerFactors} {t : ι → 𝔰.FixerFactors → 𝔰.G₁}
+    [∀ v : ι, IsFiniteMeasure (ν v)]
+    (h_cell : ∀ v : ι, (X v).IsOpenCellBound (γ v) (ρ v) (A v) (ν v) (m v) (t v))
+    {φ : (ι → 𝔰.G₁) → ℂ} (hφ_meas : Measurable φ) (hφ_le : ∀ z : ι → 𝔰.G₁, ‖φ z‖ ≤ 1) :
+    ∃ s : ι → 𝔰.G₁,
+      (∀ v : ι, s v ∈ besselFixer) ∧
+      (∀ v : ι, ∀ z ∈ frameBox (ρ v), besselLength (γ v * s v * z) ≤ ρ v → z ∈ A v) ∧
+      ∑ i : (v : ι) → (X v).Index × (X v).Index, ‖∫ z : ι → 𝔰.G₁, φ z * ∏ v : ι,
+          (X v).besselFn .full (γ v * s v * z v) (i v).1 * conj
+            ((X v).besselFn .full (s v * z v) (i v).2)
+            ∂Measure.pi fun v ↦ volume.restrict (A v)‖ₑ ^ 2 ≤
+        ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν := by
+  -- The operator bounds multiply, and some shift does as well as the mean over shifts.
+  have ht (v : ι) : Measurable (t v) := (h_cell v).measurable
+  have h_prob (v : ι) : IsProbabilityMeasure (m v) := (h_cell v).isProbabilityMeasure
+  -- `N x` is the squared Hilbert–Schmidt norm of the pairing with the shifts `t v (x v)`.
+  let N (x : ι → 𝔰.FixerFactors) : ℝ≥0∞ :=
+    ∑ i : (v : ι) → (X v).Index × (X v).Index, ‖∫ z : ι → 𝔰.G₁, φ z * ∏ v : ι,
+      (X v).besselFn .full (γ v * t v (x v) * z v) (i v).1 * conj
+        ((X v).besselFn .full (t v (x v) * z v) (i v).2)
+        ∂Measure.pi fun v ↦ volume.restrict (A v)‖ₑ ^ 2
+  have h_mean : ∫⁻ x, N x ∂Measure.pi m ≤ ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν :=
+    IsL2Contraction.pi (by fun_prop)
+      (fun v i x ↦ ContinuousOn.integrableOn_compact (h_cell v).isCompact (by fun_prop))
+      (fun v ↦ (h_cell v).isL2Contraction) φ 1 hφ_meas hφ_le
+  have h_ae : ∀ᵐ x : ι → 𝔰.FixerFactors ∂Measure.pi m, ∀ v : ι, ∀ z ∈ frameBox (ρ v),
+      besselLength (γ v * t v (x v) * z) ≤ ρ v → z ∈ A v :=
+    ae_pi_le_pi (Filter.eventually_pi fun v ↦ (h_cell v).ae_mem_of_besselLength_le)
+  obtain ⟨x, hx_mem, hx_le⟩ :=
+    exists_notMem_null_le_lintegral (by fun_prop : Measurable N).aemeasurable h_ae
+  exact ⟨fun v ↦ t v (x v), fun v ↦ (h_cell v).mem_besselFixer (x v), not_not.1 hx_mem,
+    hx_le.trans h_mean⟩
+
 /-- Let `X v` be Bessel systems with size parameter `b`, one for each place `v`, and `W` the tensor
 product of their Bessel functions. Let the frame Gram matrix of each `γ v` have `0 < gramDiscReal`,
 and let some `y` have both `y v` and `(γ v)⁻¹ * y v` in `frameBox (ρ v)`, where `b ≤ ρ v`. Let `φ`
@@ -121,46 +162,28 @@ lemma exists_isCompact_enorm_integral_piKernel_le (X : ι → BesselSystem 𝔰 
       ‖∫ z in A, φ (t * z) • piKernel X .full γ (t * z)‖ₑ ≤
         .ofReal √(∏ v : ι, pairingBoundSq (γ v) (X v).deg (ρ v) (card (X v).Index)) := by
   -- At each place `exists_isOpenCellBound` gives a compact `A v`, a finite measure `ν v` and a
-  -- probability measure `m v` on the parameters of the shifts `t v` (see `IsOpenCellBound`). The
-  -- operator bounds multiply, and some shift does as well as the mean over shifts.
+  -- probability measure `m v` on the parameters of the shifts `t v` (see `IsOpenCellBound`).
   choose A ν m t h_cell using fun v : ι ↦
     (X v).exists_isOpenCellBound (h_disc v) (hy_box v) (hγy_box v) (h_radius v)
-  have ht (v : ι) : Measurable (t v) := (h_cell v).measurable
-  have h_prob (v : ι) : IsProbabilityMeasure (m v) := (h_cell v).isProbabilityMeasure
   have h_finite (v : ι) : IsFiniteMeasure (ν v) := (h_cell v).isFiniteMeasure
   have h_mass (v : ι) : (ν v).real .univ ≤ pairingBoundSq (γ v) (X v).deg (ρ v)
     (card (X v).Index) :=
     (h_cell v).measureReal_univ_le
-  -- `N x` is the squared Hilbert–Schmidt norm of the pairing with the shifts `t v (x v)`.
-  let N (x : ι → 𝔰.FixerFactors) : ℝ≥0∞ :=
-    ∑ i : (v : ι) → (X v).Index × (X v).Index, ‖∫ z : ι → 𝔰.G₁, φ z * ∏ v : ι,
-      (X v).besselFn .full (γ v * t v (x v) * z v) (i v).1 * conj
-        ((X v).besselFn .full (t v (x v) * z v) (i v).2)
-        ∂Measure.pi fun v ↦ volume.restrict (A v)‖ₑ ^ 2
-  have h_mean : ∫⁻ x, N x ∂Measure.pi m ≤ ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν :=
-    IsL2Contraction.pi (by fun_prop)
-      (fun v i x ↦ ContinuousOn.integrableOn_compact (h_cell v).isCompact (by fun_prop))
-      (fun v ↦ (h_cell v).isL2Contraction) φ 1 hφ_meas hφ_le
-  have h_ae : ∀ᵐ x : ι → 𝔰.FixerFactors ∂Measure.pi m, ∀ v : ι, ∀ z ∈ frameBox (ρ v),
-      besselLength (γ v * t v (x v) * z) ≤ ρ v → z ∈ A v :=
-    ae_pi_le_pi (Filter.eventually_pi fun v ↦ (h_cell v).ae_mem_of_besselLength_le)
-  obtain ⟨x, hx_mem, hx_le⟩ :=
-    exists_notMem_null_le_lintegral (by fun_prop : Measurable N).aemeasurable h_ae
-  let s : ι → 𝔰.G₁ := fun v ↦ t v (x v)
-  have hx_good : ∀ v : ι, ∀ z ∈ frameBox (ρ v), besselLength (γ v * s v * z) ≤ ρ v → z ∈ A v :=
-    not_not.1 hx_mem
-  have hs (v : ι) : s v ∈ besselFixer := (h_cell v).mem_besselFixer (x v)
+  obtain ⟨s, hs, hx_good, hs_le⟩ := exists_fixer_shift_sum_enorm_sq_le X h_cell hφ_meas hφ_le
   have h_compact : IsCompact (Set.univ.pi A) := isCompact_univ_pi fun v ↦ (h_cell v).isCompact
   refine ⟨Set.univ.pi A, s, h_compact, hs,
     fun z hz hγz v _ ↦ hx_good v (z v) (hz v) (hγz v), ?_⟩
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero]
   calc
-    _ = N x := by
+    _ = ∑ i : (v : ι) → (X v).Index × (X v).Index, ‖∫ z : ι → 𝔰.G₁, φ z * ∏ v : ι,
+          (X v).besselFn .full (γ v * s v * z v) (i v).1 * conj
+            ((X v).besselFn .full (s v * z v) (i v).2)
+            ∂Measure.pi fun v ↦ volume.restrict (A v)‖ₑ ^ 2 := by
       rw [euclidean_enorm_sq_eq_sum, ← (Equiv.arrowProdEquivProdArrow ..).sum_comp]
       simp only [eval_integral_piLp
         (integrableOn_smul_piKernel X .full γ s hφ_meas hφ_le h_compact).eval_piLp]
-      simp [← restrict_pi_pi, volume_pi, piKernel, mul_assoc, N, s, hφ_inv s _ hs]
-    _ ≤ ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν := hx_le.trans h_mean
+      simp [← restrict_pi_pi, volume_pi, piKernel, mul_assoc, hφ_inv s _ hs]
+    _ ≤ ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν := hs_le
     _ ≤ ∫⁻ _, 1 ∂Measure.pi ν :=
       lintegral_mono fun z ↦ pow_le_one' (by simpa [← ofReal_norm] using hφ_le z) 2
     _ = .ofReal (∏ v : ι, (ν v).real .univ) := by simp [Measure.pi_univ, ofReal_prod_of_nonneg]
