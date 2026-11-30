@@ -256,7 +256,9 @@ lemma IsSeparated.lowering_eq_rank_emod_two (hX : X.IsSeparated h) (hB : B ⊆ X
     (hc : c ∈ X.centres) (hcB : c ∉ B) :
     X.lowering B = (X.rank (insert c B) : ℤ) % 2 ∧
       X.lowering (insert c B) = (X.rank B : ℤ) % 2 := by
-  rw [hX.rank_mod_two (insert_subset hc hB), hX.rank_mod_two hB]
+  have h_rank : (X.rank B : ℤ) % 2 = #X.stem % 2 - X.lowering B := hX.rank_mod_two hB
+  have h_rank' : (X.rank (insert c B) : ℤ) % 2 = #X.stem % 2 - X.lowering (insert c B) :=
+    hX.rank_mod_two (insert_subset hc hB)
   grind [lowering]
 
 /-- If l lists 2λ_B and l' lists 2λ_B', for a centre c outside B and B' = B ∪ {c}, then the rank of
