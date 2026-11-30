@@ -236,6 +236,7 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
       _ = (∑ i ∈ range n, (r ^ (i + 1) • x - r ^ i • x)) / y₁ ^ (m * d) := by
         rw [sum_div]
         refine sum_congr rfl fun i _ ↦ ?_
+        -- `↓` rewrites the subgroup action before simp splits the sum.
         simp [w, smul_div₀', smul_sub, smul_smul, smul_eq_self_of_mem_zpowers _ hr,
           pow_succ, ↓← Subgroup.smul_def]
       _ = 0 := by rw [sum_range_sub (r ^ · • x)]; simp [pow_fix]
