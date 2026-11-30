@@ -204,8 +204,11 @@ signs. -/
 def eulerFactor : K :=
   (exps.map fun e ↦ ∏ ε : ℤˣ, (1 - a ^ (ε : ℤ) * (q : K) ^ (-e))).prod
 
+/-- The Euler factor associated with an empty list of exponents is `1`. -/
 lemma eulerFactor_nil : eulerFactor [] a q = 1 := rfl
 
+/-- Prepending an exponent `e` multiplies the Euler factor by
+`(1 - a * q ^ (-e)) * (1 - a⁻¹ * q ^ (-e))`. -/
 lemma eulerFactor_cons (e : ℤ) : eulerFactor (e :: exps) a q =
     (1 - a * (q : K) ^ (-e)) * (1 - a⁻¹ * (q : K) ^ (-e)) * eulerFactor exps a q := by
   simp [eulerFactor]
