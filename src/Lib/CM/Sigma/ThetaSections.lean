@@ -1,9 +1,11 @@
 module
 
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.Analysis.Analytic.ExtractZeros
 public import Lib.CM.Sigma.Basic
 public import Lib.Shimura.ComplexTheta.DimensionFormula
 import Lib.General.Groups.CongruenceSubgroups
@@ -684,19 +686,12 @@ lemma differentiable_ite_deriv_div_deriv {f g : ℂ → ℂ} (hf : Differentiabl
     Differentiable ℂ fun z : ℂ ↦ if g z = 0 then deriv f z / deriv g z else f z / g z := by
   intro z
   by_cases hz : g z = 0
-  · -- Divide both functions by `· - z` before taking the quotient.
-    have h_dslope {F : ℂ → ℂ} (hF : Differentiable ℂ F) : DifferentiableAt ℂ (dslope F z) z :=
-      differentiableOn_univ.1 ((differentiableOn_dslope Filter.univ_mem).2 hF.differentiableOn) z
-    have h_ne : dslope g z z ≠ 0 := by simpa using h_simple z hz
-    refine ((h_dslope hf).div (h_dslope hg) h_ne).congr_of_eventuallyEq ?_
-    filter_upwards [(h_dslope hg).continuousAt.eventually_ne h_ne] with w hw
-    obtain rfl | hwz := eq_or_ne w z
-    · simp [hz]
-    · have h_slope {F : ℂ → ℂ} (hF : F z = 0) : dslope F z w = F w / (w - z) := by
-        rw [dslope_of_ne _ hwz, slope_def_field, hF, sub_zero]
-      have hgw : g w ≠ 0 := fun h ↦ hw (by rw [h_slope hz, h, zero_div])
-      rw [ite_eq_right hgw, Pi.div_apply, h_slope hz, h_slope (h_zero z hz),
-        div_div_div_cancel_right₀ (sub_ne_zero.2 hwz)]
+  · -- Remove the simple zero at `z` via `differentiableAt_of_eventuallyEq_div`.
+    refine TauCeti.differentiableAt_of_eventuallyEq_div (c := deriv f z / deriv g z)
+      (hf.analyticAt z) (hg.analyticAt z) (h_zero z hz) hz ?_ (hg z).hasDerivAt (h_simple z hz)
+      (ite_eq_left hz)
+      (((hg z).hasDerivAt.eventually_ne (h_simple z hz)).mono fun _ hw ↦ ite_eq_right hw)
+    simpa [div_mul_cancel₀ _ (h_simple z hz)] using (hf z).hasDerivAt
   · refine ((hf z).div (hg z) hz).congr_of_eventuallyEq ?_
     filter_upwards [(hg z).continuousAt.eventually_ne hz] with w hw using ite_eq_right hw
 
