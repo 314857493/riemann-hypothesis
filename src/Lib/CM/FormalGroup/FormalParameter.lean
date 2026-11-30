@@ -125,9 +125,11 @@ lemma isSeriesGenerator_formalParam :
   · simp [formalParam, ← coeff_zero_eq_constantCoeff_apply, coeff_congruencePart]
   · simp [formalParam, coeff_congruencePart, hy.coeff_one, Nat.ModEq.refl]
 
+/-- The degree-zero coefficient of the canonical formal parameter `C.formalParam` vanishes. -/
 lemma constantCoeff_formalParam : constantCoeff (C.formalParam : ℂ_[p]⟦X⟧) = 0 :=
   C.isSeriesGenerator_formalParam.constantCoeff_eq_zero
 
+/-- The linear coefficient of the canonical formal parameter `C.formalParam` equals `1`. -/
 lemma coeff_one_formalParam : coeff 1 (C.formalParam : ℂ_[p]⟦X⟧) = 1 :=
   C.isSeriesGenerator_formalParam.coeff_one
 
