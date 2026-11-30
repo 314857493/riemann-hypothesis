@@ -275,35 +275,27 @@ lemma exists_linear_thetaLarge (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n) {v : Pai
   obtain ⟨⟨h_sb, -⟩, -⟩ := hp
   exact 𝔠.readsAt.isTargetBounded hv h_sb
 
-/-- Given linear maps `T` and `T'` that agree with `thetaLarge` on same-section pairs and with
-`thetaSmall` on Schwartz–Bruhat functions supported on matrices with a left inverse, `T - c • T'`
-is an equivariant lift (`IsEquivariantLift`) on the projection of `sameSectionPairs` to its second
-coordinate. -/
+/-- Given `c ∈ ℂ` and a linear map `𝒟` that agrees with `thetaLarge Φ - c • thetaSmall Ψ` on every
+same-section pair `(Φ, Ψ)`, `𝒟` is an equivariant lift (`IsEquivariantLift`) on the projection of
+`sameSectionPairs` to its second coordinate. -/
 private lemma isEquivariantLift_thetaLarge_sub_smul (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n)
     {v : PairFock E s t} {v' : PairFock E s t'} (hv : IsSchwartzVector v)
     (hv' : IsSchwartzVector v') (c : ℂ)
-    {T T' : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E s → ℂ}
-    (hT : ∀ (Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ)
-      (Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ),
+    {𝒟 : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E s → ℂ}
+    (h_diff : ∀ {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
+      {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ},
       (Φ, Ψ) ∈ sameSectionPairs (localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)) σ →
-        T Ψ = thetaLarge W V 𝔠 v Φ)
-    (hT' : ∀ (Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ),
-      Ψ ∈ schwartzBruhat {y | HasLeftInv y} → T' Ψ = thetaSmall W V' 𝔠 v' Ψ) :
+        𝒟 Ψ = thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ) :
     IsEquivariantLift 𝔠 W
       ((sameSectionPairs (localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)) σ).map
         (.snd ℂ _ _))
-      (T - c • T') := by
+      𝒟 := by
   let χ : MulChar (LocProd 𝔠.ramifiedPlaces) ℂ :=
     localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)
   have h_sb {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
       {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ}
       (hp : (Φ, Ψ) ∈ sameSectionPairs χ σ) : (Φ ∈ schwartzBruhat {x | HasLeftInv xᵀ}) ∧
         Ψ ∈ schwartzBruhat {y | HasLeftInv y} := (Submodule.mem_inf.1 hp).1
-  have h_diff {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
-      {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ}
-      (hp : (Φ, Ψ) ∈ sameSectionPairs χ σ) :
-      (T - c • T') Ψ = thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ := by
-    rw [LinearMap.sub_apply, LinearMap.smul_apply, hT Φ Ψ hp, hT' Ψ (h_sb hp).right]
   refine ⟨?_, ?_, ?_, ?_⟩
   · rintro _ ⟨⟨Φ, Ψ⟩, hp, rfl⟩
     exact (h_sb hp).right
@@ -365,8 +357,14 @@ lemma exists_isEquivariantLift_eq_thetaLarge_sub_smul (σ : b ⊕ a ≃ n) (hn :
     localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)
   obtain ⟨T, hT⟩ := exists_linear_thetaLarge W V 𝔠 σ hn hv
   obtain ⟨T', hT'⟩ := exists_linear_thetaSmall W V' 𝔠 hv'
+  have h_diff {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
+      {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ}
+      (hp : (Φ, Ψ) ∈ sameSectionPairs χ σ) :
+      (T - c • T') Ψ = thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ := by
+    rw [LinearMap.sub_apply, LinearMap.smul_apply, hT Φ Ψ hp,
+      hT' Ψ (Submodule.mem_inf.1 hp).1.right]
   refine ⟨(sameSectionPairs χ σ).map (.snd ℂ _ _), T - c • T',
-    isEquivariantLift_thetaLarge_sub_smul W V V' 𝔠 σ hn hv hv' c hT hT',
+    isEquivariantLift_thetaLarge_sub_smul W V V' 𝔠 σ hn hv hv' c h_diff,
     fun {Φ Ψ} hΨ ⟨h_left, h_right, h_eq⟩ ↦ ?_⟩
   -- matched functions form a same-section pair: on integral units the factor `|·| ^ (n / 2)` of
   -- `χ` is `1`
@@ -378,8 +376,6 @@ lemma exists_isEquivariantLift_eq_thetaLarge_sub_smul (σ : b ⊕ a ≃ n) (hn :
   have h_match : (Φ, Ψ) ∈ sameSectionPairs χ σ :=
     AreMatched.mem_sameSectionPairs (𝔠.tameLocalChar _)
       ⟨h_left, h_right, fun k hk ↦ by rw [h_eq k hk, h_char k hk]⟩ hΨ
-  refine ⟨⟨_, h_match, rfl⟩, ?_⟩
-  rw [LinearMap.sub_apply, LinearMap.smul_apply, hT Φ Ψ h_match,
-    hT' Ψ (Submodule.mem_inf.1 h_match).1.right]
+  exact ⟨⟨_, h_match, rfl⟩, h_diff h_match⟩
 
 end New.Exchange
