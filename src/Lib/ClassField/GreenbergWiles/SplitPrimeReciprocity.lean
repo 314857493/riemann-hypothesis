@@ -695,11 +695,11 @@ private lemma IsLargeLevel.SplitPlaces.sum_symbol_smul_snd_generators_eq_zero {�
 
 variable [NeZero N]
 
-/-- Let `U` act trivially on `V` and have totally complex fixed field `F`, and let `x ∈ Fˣ` be a
-local `m`-th power at every prime above `N` and a unit outside `N` and the lifted family
-`liftToFixedField s`. Then the cocycle `q ↦ (κ x) q • a` of `U` vanishes on `I ∩ U` and on the
-stabilisers of the places above `N` and infinity, so it extends to a trivialised cocycle of
-`V.restrictTo U`. -/
+/-- Let `U` act trivially on `V` and have totally complex fixed field `F`, let `κ` be a Kummer map
+for `U` (`hκ`), let `a ∈ V`, and let `x ∈ Fˣ` be a local `m`-th power at every prime above `N` and
+a unit outside `N` and the lifted family `liftToFixedField s`. Then the cocycle `q ↦ (κ x) q • a`
+of `U` vanishes on `I ∩ U` and on the stabilisers of the places above `N` and infinity, so it
+extends to a trivialised cocycle of `V.restrictTo U`. -/
 private lemma IsLargeLevel.SplitPlaces.exists_trivialisation_kummer_smul
     (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
     [IsTotallyComplex (fixedFieldOf U.toOpenSubgroup.toSubgroup)]
