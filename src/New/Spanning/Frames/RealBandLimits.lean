@@ -468,6 +468,38 @@ lemma sq_error_mul_ballBound_le {n r : ℕ} (hb : 2 ≤ b) (hn : 1 ≤ n) (hr : 
     _ ≤ b ^ E / b ^ (E + 24) := by gcongr
     _ = (b⁻¹ ^ 12) ^ 2 := by field
 
+/-- Let `F` be a cut Bessel function, `deg > 0` and `f ≥ 4000 n`, and suppose that the ball of
+radius `T ≥ 1` in G₁ has volume at most `T ^ (9 r²) b ^ (99 r²) / deg`. Then the integral of the
+constant `(2 b⁻¹ ^ (r³ f) card I) ^ 2` over the position ball at the scale
+`b ^ (6 r) * ρ ^ (11 n)` is at most `(b⁻¹ ^ 12 card I) ^ 2 / deg`. -/
+private lemma IsCutBessel.setLIntegral_positionBall_error_sq_le
+    (hF : IsCutBessel F rep ρ s b W f) {deg : ℝ} (deg_pos : 0 < deg)
+    (h_ball : ∀ T : ℝ, T ≥ 1 →
+      .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T} ≤
+        ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)))
+    (h_degree : 4000 * 𝔰.n ≤ f) :
+    ∫⁻ _ : 𝔰.G₁ in positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n)),
+        (2 * (ENNReal.ofReal (b⁻¹ ^ (𝔰.r ^ 3 * f)) * card I)) ^ 2 ≤
+      ENNReal.ofReal (b⁻¹ ^ 12) ^ 2 * (ENNReal.ofReal deg⁻¹ * card I ^ 2) := by
+  have hb : 2 ≤ b := hF.two_le_b
+  have one_le_b : 1 ≤ b := one_le_two.trans hb
+  set C : Set 𝔰.G₁ := positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n))
+  let ε : ℝ≥0∞ := .ofReal (b⁻¹ ^ (𝔰.r ^ 3 * f))
+  let T : ℝ := b ^ (700 * 𝔰.n * 𝔰.r)
+  let V : ℝ := T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)
+  have h_volume : volume C ≤ .ofReal deg⁻¹ * .ofReal V := by
+    grw [← h_ball T (one_le_pow₀ one_le_b), ← mul_assoc, ← ofReal_mul (by positivity),
+      inv_mul_cancel₀ deg_pos.ne', ofReal_one, one_mul]
+    exact measure_mono fun x hx ↦ hF.norm_le_of_mem_positionBall hx
+  have h_small : (2 * ε) ^ 2 * .ofReal V ≤ .ofReal (b⁻¹ ^ 12) ^ 2 := by
+    have one_le_r : 1 ≤ 𝔰.r := Fintype.card_pos
+    grw [← ofReal_pow (by positivity), ← sq_error_mul_ballBound_le hb (by lia) one_le_r h_degree,
+      ofReal_mul (sq_nonneg _), ofReal_pow (by positivity) 2, ofReal_mul zero_le_two, ofReal_ofNat]
+  calc _ ≤ (2 * (ε * card I)) ^ 2 * (.ofReal deg⁻¹ * .ofReal V) := by
+        grw [setLIntegral_const, h_volume]
+    _ = (2 * ε) ^ 2 * .ofReal V * (.ofReal deg⁻¹ * card I ^ 2) := by ring
+    _ ≤ .ofReal (b⁻¹ ^ 12) ^ 2 * (.ofReal deg⁻¹ * card I ^ 2) := by grw [h_small]
+
 /-- Let `F` be the cut of `W` in degree `f ≥ 4000 n`, and `deg > 0`. Suppose that the matrix
 coefficient `quotientPairing W W` has squared `L²` norm at most `(card I) ^ 2 / deg`, and that the
 ball of radius `T ≥ 1` in G₁ has volume at most `T ^ (9 r²) b ^ (99 r²) / deg`. Then on the position
@@ -485,8 +517,6 @@ lemma IsCutBessel.setLIntegral_quotientPairing_sq_le (hF : IsCutBessel F rep ρ 
       .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) * card I ^ 2 := by
   -- Compare with the coefficient of `W`, which has norm at most `card I / √deg`; the difference is
   -- small at every position of a set of bounded volume.
-  have hb : 2 ≤ b := hF.two_le_b
-  have one_le_b : 1 ≤ b := one_le_two.trans hb
   set C : Set 𝔰.G₁ := positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n))
   let ε : ℝ≥0∞ := .ofReal (b⁻¹ ^ (𝔰.r ^ 3 * f))
   let α : ℝ≥0∞ := .ofReal √deg⁻¹ * card I
@@ -495,29 +525,14 @@ lemma IsCutBessel.setLIntegral_quotientPairing_sq_le (hF : IsCutBessel F rep ρ 
   have h_meas : StronglyMeasurable (quotientPairing W W) := .integral_prod_right (by fun_prop)
   have h_schur : ∫⁻ x in C, ‖quotientPairing W W x‖ₑ ^ 2 ≤ α ^ 2 := by
     grw [setLIntegral_le_lintegral, h_coeff, α_sq]
-  let T : ℝ := b ^ (700 * 𝔰.n * 𝔰.r)
-  let V : ℝ := T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)
-  have h_volume : volume C ≤ .ofReal deg⁻¹ * .ofReal V := by
-    grw [← h_ball T (one_le_pow₀ one_le_b), ← mul_assoc, ← ofReal_mul (by positivity),
-      inv_mul_cancel₀ deg_pos.ne', ofReal_one, one_mul]
-    exact measure_mono fun x hx ↦ hF.norm_le_of_mem_positionBall hx
-  have h_small : (2 * ε) ^ 2 * .ofReal V ≤ .ofReal (b⁻¹ ^ 12) ^ 2 := by
-    have one_le_r : 1 ≤ 𝔰.r := Fintype.card_pos
-    grw [← ofReal_pow (by positivity), ← sq_error_mul_ballBound_le hb (by lia) one_le_r h_degree,
-      ofReal_mul (sq_nonneg _), ofReal_pow (by positivity) 2, ofReal_mul zero_le_two, ofReal_ofNat]
-  have h_change : ∫⁻ _ in C, (2 * (ε * card I)) ^ 2 ≤ (.ofReal (b⁻¹ ^ 12) * α) ^ 2 :=
-    calc _ ≤ (2 * (ε * card I)) ^ 2 * (.ofReal deg⁻¹ * .ofReal V) := by
-          grw [setLIntegral_const, h_volume]
-      _ = (2 * ε) ^ 2 * .ofReal V * α ^ 2 := by
-          rw [α_sq]
-          ring
-      _ ≤ (.ofReal (b⁻¹ ^ 12) * α) ^ 2 := by grw [h_small, ← mul_pow]
   calc
     _ ≤ ∫⁻ x in C, (‖quotientPairing W W x‖ₑ + 2 * (ε * card I)) ^ 2 := by
       refine lintegral_mono fun x ↦ pow_le_pow_left' ?_ 2
       grw [← hF.enorm_quotientPairing_sub_le x, ← eNorm_add_le, add_sub_cancel]
     _ ≤ (α + .ofReal (b⁻¹ ^ 12) * α) ^ 2 :=
-      lintegral_add_sq_le (by fun_prop) aemeasurable_const h_schur h_change
+      lintegral_add_sq_le (by fun_prop) aemeasurable_const h_schur
+        ((hF.setLIntegral_positionBall_error_sq_le deg_pos h_ball h_degree).trans_eq
+          (by rw [mul_pow, α_sq]))
     _ = (1 + .ofReal (b⁻¹ ^ 12)) ^ 2 * (.ofReal deg⁻¹ * card I ^ 2) := by
       rw [← one_add_mul, mul_pow, α_sq]
     _ = .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) * card I ^ 2 := by
