@@ -838,6 +838,65 @@ lemma isFiniteLerayHirsch_of_retract [HasFlatValues N] (r : ι → NaturalOp 0 (
 
 /-! ### Pairs in a power of the projective line -/
 
+/-- For an ideal family `I` on `(ℙ¹)^m` over a ring `A` inverting a prime `ℓ`, a compared theory
+`D`, a functor `N` with `D.IsFiniteLerayHirsch N`, a finite family of classes
+`β : ι → TotalH (relFreeAb I.topPoints) N`, and zero-parameter natural operations
+`T : ι → NaturalOp 0 (abCoker (ℓ • 𝟙 (relFreeAb I.topPoints))) N`, if for every zero-parameter
+stage `t : LineStage A 0`, section `q'` of `(ℙ¹)^m` over `t.toTestOver`, and class `w` on the
+quotient by `ℓ`, the pull-backs along `I.atSection q'` of `∑ i, β i · (T i).app t w` and of the
+pull-back of `w` along `abCoker.π (ℓ • 𝟙 (relFreeAb I.topPoints))` agree, then
+`D.IsFiniteLerayHirsch (relFreeAb I.topPoints)`. -/
+private lemma isFiniteLerayHirsch_of_zero_params (β : ι → TotalH (relFreeAb I.topPoints) N)
+    (hN : D.IsFiniteLerayHirsch N)
+    (T : ι → NaturalOp 0 (abCoker (ℓ • 𝟙 (relFreeAb I.topPoints))) N)
+    (h_sum_eq : ∀ (t : LineStage A 0)
+        (q' : (t.toTestOver ⋙ ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m)).sections)
+        (w : TotalH (t.toTestOver ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topPoints))) t.theory.functor),
+      pullbackAlong (I.atSection q')
+          (∑ i : ι, mapThenComp (restrictAlong t.toTestOver) ((T i).app t w) (β i)) =
+        pullbackAlong (I.atSection q')
+          (pullbackAlong (t.toTestOver.whiskerLeft (abCoker.π (ℓ • 𝟙 (relFreeAb I.topPoints))))
+            w)) :
+    D.IsFiniteLerayHirsch (relFreeAb I.topPoints) := by
+  -- No parameter: `isFiniteLerayHirsch_of_retract` applies once the `T i` followed by composition
+  -- with the `β i` sum to pull-back along the projection to the cokernel of `ℓ`.
+  let ρ (i : ι) : NaturalOp 0 N (relFreeAb I.topPoints) :=
+    ⟨fun t ↦ comp (map (restrictAlong t.toTestOver) (β i)), fun t φ _Θ _l _b _x ↦
+      mapThenComp_comp (map_restrictAlong_restrictAlong t.toTestOver φ (β i))⟩
+  refine D.isFiniteLerayHirsch_of_retract T ρ (fun t x ↦ ?_) hN
+  -- The identity may be checked after restriction `r` to the points of `X` and evaluation at
+  -- the tautological section (`isBijective_relFreeAb_tautologicalSection`): there it is `h_sum_eq`.
+  let X : t.Base ⥤ Type 1 := t.toTestOver ⋙ ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m)
+  let r {S : AbFunctor t.Base} :
+      TotalH S t.theory.functor →+ TotalH (elementsProj X ⋙ S)
+        (t.theory.onElements (X := X)).functor :=
+    mapThenComp (restrictAlong (elementsProj X)) (.homClass (𝟙 _))
+  let t' : LineStage A 0 :=
+    ⟨t.theory.onElements (X := X), t.line_formula.onElements,
+      (elementsProj X).sectionsPrecomp t.points⟩
+  -- `r` commutes with every operation and with pull-back from the cokernel of `ℓ`.
+  have h_nat {M M' : AbFunctor (TestOver A)} (s : NaturalOp 0 M M')
+    (y : TotalH (t.toTestOver ⋙ M) t.theory.functor) :
+      r (s.app t y) = s.app t' (r y) :=
+    s.naturality t (elementsProj X) t.theory.onElements t.line_formula.onElements
+      (.homClass (𝟙 _)) y
+  have h_proj :
+      r (pullbackAlong (t.toTestOver.whiskerLeft (abCoker.π _)) x) =
+        pullbackAlong ((elementsProj X ⋙ t.toTestOver).whiskerLeft (abCoker.π _)) (r x :) :=
+    mapThenComp_comp map_homClass
+  refine (isBijective_relFreeAb_tautologicalSection
+    (I.topPoints.whisker t.toTestOver)).bijective_totalH.injective ?_
+  -- After `r`, the left side is the sum of the operations at `t'` applied to `r x`.
+  have h_sum_r :
+      r (∑ i, (ρ i).app t ((T i).app t x)) = ∑ i, (ρ i).app t' ((T i).app t' (r x :)) := by
+    rw [map_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ (h_nat (ρ i) _).trans (congrArg _ (h_nat (T i) x))
+  change comp _ (r _) = comp _ (r _)
+  refine (congrArg (comp _) h_sum_r).trans ?_
+  refine Eq.trans ?_ (congrArg (comp _) h_proj).symm
+  -- This is `h_sum_eq` at `t'` and the tautological section `a ↦ a.2` of `X`.
+  exact h_sum_eq t' ⟨fun a ↦ a.val, fun f ↦ f.map_val⟩ (r x :)
+
 /-- `D.IsFiniteLerayHirsch` passes from `N` to `ℤ[(ℙ¹)^m]/ℤ[U]`, `U = I.topPoints`, given classes
 `β i` from it to `N`, operations `T i` with `d` parameters in `ℙ¹` from its quotient by `ℓ` to `N`,
 and `σ` sending parameters to coordinates, such that (`h_sum_eq_foldr`) for every stage `t` with
@@ -861,48 +920,11 @@ lemma isFiniteLerayHirsch_of_integrate_params (β : ι → TotalH (relFreeAb I.t
             (pullbackAlong (t.toTestOver.whiskerLeft (abCoker.π (ℓ • 𝟙 (relFreeAb I.topPoints))))
               w))) :
     D.IsFiniteLerayHirsch (relFreeAb I.topPoints) := by
-  -- Induction on the number `d` of parameters: integrating over the line removes the first one.
+  -- Induction on the number `d` of parameters: the zero-parameter case is
+  -- `isFiniteLerayHirsch_of_zero_params`, and integrating over the line removes the first one.
   induction d with
   | zero =>
-    -- No parameter: `isFiniteLerayHirsch_of_retract` applies once the `T i` followed by composition
-    -- with the `β i` sum to pull-back along the projection to the cokernel of `ℓ`.
-    let ρ (i : ι) : NaturalOp 0 N (relFreeAb I.topPoints) :=
-      ⟨fun t ↦ comp (map (restrictAlong t.toTestOver) (β i)), fun t φ _Θ _l _b _x ↦
-        mapThenComp_comp (map_restrictAlong_restrictAlong t.toTestOver φ (β i))⟩
-    refine D.isFiniteLerayHirsch_of_retract T ρ (fun t x ↦ ?_) hN
-    -- The identity may be checked after restriction `r` to the points of `X` and evaluation at
-    -- the tautological section (`isBijective_relFreeAb_tautologicalSection`): there it is
-    -- `h_sum_eq_foldr`.
-    let X : t.Base ⥤ Type 1 := t.toTestOver ⋙ ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m)
-    let r {S : AbFunctor t.Base} :
-        TotalH S t.theory.functor →+ TotalH (elementsProj X ⋙ S)
-          (t.theory.onElements (X := X)).functor :=
-      mapThenComp (restrictAlong (elementsProj X)) (.homClass (𝟙 _))
-    let t' : LineStage A 0 :=
-      ⟨t.theory.onElements (X := X), t.line_formula.onElements,
-        (elementsProj X).sectionsPrecomp t.points⟩
-    -- `r` commutes with every operation and with pull-back from the cokernel of `ℓ`.
-    have h_nat {M M' : AbFunctor (TestOver A)} (s : NaturalOp 0 M M')
-      (y : TotalH (t.toTestOver ⋙ M) t.theory.functor) :
-        r (s.app t y) = s.app t' (r y) :=
-      s.naturality t (elementsProj X) t.theory.onElements t.line_formula.onElements
-        (.homClass (𝟙 _)) y
-    have h_proj :
-        r (pullbackAlong (t.toTestOver.whiskerLeft (abCoker.π _)) x) =
-          pullbackAlong ((elementsProj X ⋙ t.toTestOver).whiskerLeft (abCoker.π _)) (r x :) :=
-      mapThenComp_comp map_homClass
-    refine (isBijective_relFreeAb_tautologicalSection
-      (I.topPoints.whisker t.toTestOver)).bijective_totalH.injective ?_
-    -- After `r`, the left side is the sum of the operations at `t'` applied to `r x`.
-    have h_sum_r :
-        r (∑ i, (ρ i).app t ((T i).app t x)) = ∑ i, (ρ i).app t' ((T i).app t' (r x :)) := by
-      rw [map_sum]
-      exact Finset.sum_congr rfl fun i _ ↦ (h_nat (ρ i) _).trans (congrArg _ (h_nat (T i) x))
-    change comp _ (r _) = comp _ (r _)
-    refine (congrArg (comp _) h_sum_r).trans ?_
-    refine Eq.trans ?_ (congrArg (comp _) h_proj).symm
-    -- This is `h_sum_eq_foldr` at `t'` and the tautological section `a ↦ a.2` of `X`.
-    exact h_sum_eq_foldr t' ⟨fun a ↦ a.val, fun f ↦ f.map_val⟩ (r x :)
+    exact D.isFiniteLerayHirsch_of_zero_params I β hN T h_sum_eq_foldr
   | succ d ih =>
     -- Apply the induction hypothesis to the integrated operations.
     refine ih (fun j ↦ σ j.succ) (fun i ↦ (T i).integrate) fun t q' w ↦ ?_
