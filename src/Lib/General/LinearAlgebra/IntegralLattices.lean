@@ -633,9 +633,7 @@ lemma IsIntMatrix.neg (hM : IsIntMatrix R M) : IsIntMatrix R (-M) :=
 `T'.splitGram` is a right inverse of `T.splitGram`. -/
 lemma splitGram_mul_splitGram_eq_one {T' : 𝔰.Form A} (h_inv : T * T' = 1) :
     T.splitGram * T'.splitGram = 1 := by
-  -- Multiply block by block: the hyperbolic blocks swap twice, the middle block is `T * T'`.
-  aesop (add simp [splitGram, fromBlocks_multiply, fromCols_mul_fromRows, fromCols_mul_fromBlocks,
-    fromBlocks_mul_fromRows, Matrix.one_apply])
+  simp [splitGram, Floors.hyperbolicGram_mul, h_inv]
 
 /-- If the Gram matrix `T` of the middle space has entries in `R`, then so has the Gram matrix
 `T.splitGram` with `ϱ` hyperbolic planes added: its entries are `0`, `1` or entries of `T`. -/

@@ -97,13 +97,6 @@ a + b = s − 1 pair to 1, or to −N if a = b. -/
 def gradedGram (N : R) : Matrix ι ι R :=
   gradedBlocks e e 1 (of fun a b : Fin s ↦ if a = b.rev then (if a = b then -N else 1) else 0)
 
-/-- For a space (J, x) and g in G, the adelic matrix x g x⁻¹ of g in rational coordinates. This is
-the matrix of an element of U(J)(𝔸), and it is multiplicative in g. -/
-def Space.ratCoordMatrix : G E ε →* Matrix ι ι (𝔸 E) where
-  toFun g := V.toRatCoords g
-  map_one' := by simp
-  map_mul' := by simp
-
 /-- A presentation of `V` as `X ⊕ J_s`: an indexing of the basis by `X` and a string of `s` vectors
 for which the Gram matrix is `New.gradedGram`, with `N = N̄ ≠ 0`. It also carries a constant
 `c = genericConst`, with `c = c̄ ≠ 0` in `E`, for the generic character. Certain multiples of the
