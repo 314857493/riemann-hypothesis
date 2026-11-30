@@ -431,6 +431,7 @@ private lemma placeSpace_mk_eq_projHom_comp {L : Type} [Field L]
       f₀ (numerator t) * f' (denominator t) = f' (numerator t) * f₀ (denominator t) :=
     Subtype.ext (show (f₀ (numerator t) : L) * f' (denominator t) =
       f' (numerator t) * f₀ (denominator t) by rw [h_val₀, h_val', mul_right_comm])
+  -- so `f₀` and `f'` have the same class
   exact congrArg ULift.up (Quot.sound ⟨h_point, h_value⟩)
 
 /-- Let `z` be a valuative lift of `ξ ∈ Z(P)`. This is a point of `Z` over `prodValuationRing`, the
