@@ -172,11 +172,9 @@ lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [Fin
       (c ω).IsHomogeneousCoords (specMap (residue v.valuationSubring) ≫ α)
         fun j ↦ residue v.valuationSubring (p ω j) := by
     -- at the closed point the transition functions are the residues of `p ω`
-    have h_value (j : D.dualTorsion) : residue v.valuationSubring (p ω j) =
-        (c ω).transition (i ω) j (.of _) (specMap (residue v.valuationSubring) ≫ α) :=
-      ((hc ω).isRegularOn_transition (i ω) j (CommRingCat.ofHom (residue _)) α (hi ω)).symm
-    rw [funext h_value]
-    exact (hc ω).isHomogeneousCoords_transition ((hi ω).comp _)
+    have h_coords : (c ω).IsHomogeneousCoords α (p ω) := (hc ω).isHomogeneousCoords_transition (hi ω)
+    exact h_coords.map (hc ω) ((h_coords.landsIn_iff_isUnit (i ω)).1 (hi ω))
+      (CommRingCat.ofHom (residue v.valuationSubring))
   -- Any theta vector is made integral by dividing by a coordinate `m z` of largest valuation.
   have h_max (z : V) : ∃ m : D.dualTorsion, ∀ t : D.dualTorsion,
     v (x.thetaCoord t z) ≤ v (x.thetaCoord m z) :=
