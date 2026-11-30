@@ -779,6 +779,46 @@ lemma hcParameter_descentPair_sub (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex
   rw [D.hcParameter_descentPair ϑ τ j (hp.trans_eq D.card_rowIndex_sum_fin.symm)]
   grind [D.r_add_one, D.r_odd, D.t_odd]
 
+/-- Adding one to the shifted parameter on `V_j` gives exactly the entries of the stem and the
+inserted block of `D.descentCentres τ j`. -/
+private lemma image_shifted_paramV_eq_descentEntries (ϑ : D.TameChar) (τ : D.Φ)
+    (j : D.LiftIndex) :
+    univ.image (fun x : D.RowIndex ⊕ Fin D.t ↦
+      (D.descentPair ϑ j).paramV τ x - 2 * (D.m - j + D.liftWeight j τ - D.r / 2) + 1) =
+      (D.descentCentres τ j).entries (insert (.inr (j - 1)) ∅) := by
+  have h_posRank : D.posRank j ≤ D.r := by grind [j.prop, D.r_add_one]
+  have h_card : card (D.RowIndex ⊕ Fin D.t) = D.r + D.t := D.card_rowIndex_sum_fin
+  let shift (y : ℤ) : ℤ := y - 2 * (D.m - j + D.liftWeight j τ - D.r / 2) + 1
+  have h_image : univ.image (shift ∘ (D.descentPair ϑ j).paramV τ) =
+      (range (card (D.RowIndex ⊕ Fin D.t))).image
+        (shift ∘ hcParameter (D.descentPair ϑ j).columnCount
+        (D.descentPair ϑ j).detExp (card (D.RowIndex ⊕ Fin D.t)) τ) := by
+    rw [← image_image, ← image_image, (D.descentPair ϑ j).isHCParam_paramV.image_eq τ]
+  rw [CentreSystem.entries_insert, CentreSystem.block, descentCentres_centre]
+  refine h_image.trans (Finset.ext fun y ↦ ?_)
+  -- Unfold both sides to entries of the shifted parameter, of the stem and of the block.
+  simp only [CentreSystem.entries, biUnion_empty, union_empty, descentCentres, gridCentres,
+    mem_union, mem_image, Finset.mem_range, mem_centeredBlock, Function.comp_apply, Sum.elim_inr,
+    Bool.toNat_false, Nat.sub_zero, Nat.cast_zero, add_zero, shift]
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    rw [D.hcParameter_descentPair_sub ϑ τ j (hp.trans_eq h_card)]
+    split_ifs
+    · exact .inl ⟨p, by omega, rfl⟩
+    · exact .inr ⟨p - D.posRank j, by omega, rfl⟩
+    · exact .inl ⟨p - D.t, by omega, rfl⟩
+  · rintro (⟨p, hp, rfl⟩ | ⟨b, hb, rfl⟩)
+    · -- An entry of `ς` keeps its position above the block and moves down by `t` below it.
+      by_cases h_above : p < D.posRank j
+      · refine ⟨p, by omega, ?_⟩
+        rw [D.hcParameter_descentPair_sub ϑ τ j (by omega), ite_eq_left h_above]
+      · refine ⟨p + D.t, by omega, ?_⟩
+        rw [D.hcParameter_descentPair_sub ϑ τ j (by omega)]
+        grind
+    · refine ⟨D.posRank j + b, by omega, ?_⟩
+      rw [D.hcParameter_descentPair_sub ϑ τ j (by omega)]
+      grind
+
 /-- Let ϑ be a tame character, τ an infinite place, 1 ≤ j ≤ m, w_j = `D.liftWeight j τ` and
 u = m − j + w_j − ⌊r/2⌋. Let l = `paramV τ` − 2u, where `paramV τ` is twice the Harish-Chandra
 parameter at τ on the positive definite space V_j of rank r + t of the j-th descent pair. The system
@@ -796,38 +836,7 @@ lemma isParam_paramV (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex) :
   refine ⟨?_, ?_, fun x ↦ by rw [sign_descentCentres, one_mul, Pi.one_apply]⟩
   · rw [card_rowIndex_sum_fin, CentreSystem.rank, h_stem]
     simp [descentCentres, gridCentres]
-  · have h_posRank : D.posRank j ≤ D.r := by grind [j.prop, D.r_add_one]
-    have h_card : card (D.RowIndex ⊕ Fin D.t) = D.r + D.t := D.card_rowIndex_sum_fin
-    let shift (y : ℤ) : ℤ := y - 2 * (D.m - j + D.liftWeight j τ - D.r / 2) + 1
-    have h_image : univ.image (shift ∘ (D.descentPair ϑ j).paramV τ) =
-        (range (card (D.RowIndex ⊕ Fin D.t))).image
-          (shift ∘ hcParameter (D.descentPair ϑ j).columnCount
-          (D.descentPair ϑ j).detExp (card (D.RowIndex ⊕ Fin D.t)) τ) := by
-      rw [← image_image, ← image_image, (D.descentPair ϑ j).isHCParam_paramV.image_eq τ]
-    rw [h_lowering, CentreSystem.entries_insert, CentreSystem.block, descentCentres_centre]
-    refine h_image.trans (Finset.ext fun y ↦ ?_)
-    -- Unfold both sides to entries of the shifted parameter, of the stem and of the block.
-    simp only [CentreSystem.entries, biUnion_empty, union_empty, descentCentres, gridCentres,
-      mem_union, mem_image, Finset.mem_range, mem_centeredBlock, Function.comp_apply, Sum.elim_inr,
-      Bool.toNat_false, Nat.sub_zero, Nat.cast_zero, add_zero, shift]
-    constructor
-    · rintro ⟨p, hp, rfl⟩
-      rw [D.hcParameter_descentPair_sub ϑ τ j (hp.trans_eq h_card)]
-      split_ifs
-      · exact .inl ⟨p, by omega, rfl⟩
-      · exact .inr ⟨p - D.posRank j, by omega, rfl⟩
-      · exact .inl ⟨p - D.t, by omega, rfl⟩
-    · rintro (⟨p, hp, rfl⟩ | ⟨b, hb, rfl⟩)
-      · -- An entry of `ς` keeps its position above the block and moves down by `t` below it.
-        by_cases h_above : p < D.posRank j
-        · refine ⟨p, by omega, ?_⟩
-          rw [D.hcParameter_descentPair_sub ϑ τ j (by omega), ite_eq_left h_above]
-        · refine ⟨p + D.t, by omega, ?_⟩
-          rw [D.hcParameter_descentPair_sub ϑ τ j (by omega)]
-          grind
-      · refine ⟨D.posRank j + b, by omega, ?_⟩
-        rw [D.hcParameter_descentPair_sub ϑ τ j (by omega)]
-        grind
+  · simpa only [h_lowering] using D.image_shifted_paramV_eq_descentEntries ϑ τ j
 
 /-- Let `ϑ` be a tame character and 1 ≤ j ≤ m. The doubled parameter 2ς = `D.paramW` on W_j (signs
 `D.signsW j`) and the doubled parameter `paramV` of the j-th descent pair `D.descentPair ϑ j` on V_j
