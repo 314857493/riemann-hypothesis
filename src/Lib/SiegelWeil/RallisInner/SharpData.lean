@@ -405,15 +405,8 @@ lemma integral_eq_zero_of_lift_eq_zero (hF : IsSharp b S₀ F J c) [b.HasWeight 
       simpa [φ, h_lift, petersson, measureReal_univ_ne_zero] using h_eq.symm
     have h_meas : MeasurableSet {g : G E s | g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)} :=
       ((isOpen_coe_localLevel _).preimage continuous_snd).measurableSet
-    rw [partialIntegral, ← integral_indicator h_meas, ← h_vanish]
-    refine integral_congr_ae (.of_forall fun g ↦ ?_)
-    by_cases hg : g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)
-    · rw [indicator_of_mem (show g ∈ {g : G E s | g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)}
-        from hg)]
-      simp only [Φ, hf' g, hg, ↓reduceIte]
-    · rw [indicator_of_notMem
-        (show g ∉ {g : G E s | g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)} from hg)]
-      simp only [hf' g, hg, ↓reduceIte, zero_mul]
+    rw [partialIntegral, ← integral_indicator h_meas]
+    simpa only [Φ, hf', Set.indicator_apply, Set.mem_ofPred_eq, ite_zero_mul] using h_vanish
   have h_lim : partialIntegral S₀ᶜ Φ = 0 :=
     tendsto_nhds_unique (tendsto_partialIntegral S₀ h_int) (by simp [h_zero])
   have h_sharp := hF.partialIntegral_eq γ v hJ y' 1
