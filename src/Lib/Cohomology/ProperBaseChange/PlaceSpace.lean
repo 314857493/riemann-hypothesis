@@ -387,6 +387,53 @@ lemma baseRingMap_mem_placeGraph {Z : CommRingCat ⥤ Type 1} {D P C : CommRingC
 
 /-! ### Points in local rings, and properness -/
 
+/-- Let `z` be a valuative lift of `ξ ∈ Z(P)`, `U` a valuation subring of a field `L`, and
+`f₀ : prodValuationRing (baseRingMap s ξ) ⟶ of U`. Suppose `f₀` factors over `L` through
+`toFieldProd ≫ G`, where `G` agrees on `P` with `l : κ(q) ⟶ L`. Then for any valuation subring
+`O ⊆ U.comap l` of `κ(q)` containing the image of `D`, `f₀` and
+`projHom ⟨q, O, hO⟩ ≫ ofHom (l.restrict O U h_le)` define the same point of `placeSpace z` over
+`U`. -/
+private lemma placeSpace_mk_eq_projHom_comp {Z : CommRingCat ⥤ Type 1} {D P : CommRingCat}
+    {s : Z ⟶ reprBy D} {ξ : Z P} {z : ValuativeLift s ξ} {L : Type} [Field L]
+    (U : ValuationSubring L) (f₀ : prodValuationRing (baseRingMap s ξ) ⟶ of U)
+    {G : of (∀ j : ResiduePlace (baseRingMap s ξ), j.PlaceField) ⟶ of L}
+    (hG : toFieldProd ≫ G = f₀ ≫ ofHom U.subtype) {q : PrimeSpectrum P}
+    {l : of q.asIdeal.ResidueField ⟶ of L}
+    (hl : ofHom (algebraMap P _) ≫ l = ofHom (algebraMap P _) ≫ G)
+    (O : ValuationSubring q.asIdeal.ResidueField) (hO : ∀ d : D, ↑(baseRingMap s ξ d) ∈ O)
+    (h_le : O ≤ U.comap l.hom) :
+    (⟨⟦f₀⟧⟩ : (placeSpace z).obj (of U)) =
+      ⟨⟦projHom ⟨q, O, hO⟩ ≫ ofHom (restrict l.hom O U h_le)⟧⟩ := by
+  -- Both `f₀` and `f'` factor over `L` through `toFieldProd` followed by a map extending `l` on
+  -- `P`.
+  let f' : prodValuationRing (baseRingMap s ξ) ⟶ of U :=
+    projHom ⟨q, O, hO⟩ ≫ ofHom (restrict l.hom O U h_le)
+  have h_compat {g : prodValuationRing (baseRingMap s ξ) ⟶ of U}
+      {H : of (∀ j : ResiduePlace (baseRingMap s ξ), j.PlaceField) ⟶ of L}
+      (hg : g ≫ ofHom U.subtype = toFieldProd ≫ H)
+      (hH : ofHom (algebraMap P _) ≫ H = ofHom (algebraMap P _) ≫ l) :
+      Z.map (ofHom U.subtype) (Z.map g z.point) = Z.map (ofHom (algebraMap P _) ≫ l) ξ ∧
+        ∀ t : P, (g (numerator t) : L) = l (algebraMap P _ t) * (g (denominator t) : L) := by
+    refine ⟨?_, fun t ↦ ?_⟩
+    · -- By `z.map_point_eq`, both sides over `L` are the image of `ξ`.
+      rw [← Z.map_comp_apply, hg, Z.map_comp_apply, z.map_point_eq, ← Z.map_comp_apply, hH]
+    · -- In `L`, both `f₀` and `f'` send `numerator t` to `l t` times the image of `denominator t`.
+      have h_eq (r : prodValuationRing (baseRingMap s ξ)) : (g r : L) = H (toFieldProd r) :=
+        ConcreteCategory.congr_hom hg r
+      have h_l : H (algebraMap P _ t) = l (algebraMap P _ t) := ConcreteCategory.congr_hom hH t
+      rw [h_eq, h_eq, ← h_l]
+      exact map_mul H.hom (algebraMap P _ t) (toFieldProd (denominator t))
+  obtain ⟨h_pt₀, h_val₀⟩ := h_compat hG.symm hl.symm
+  obtain ⟨h_pt', h_val'⟩ :=
+    h_compat (g := f') (H := ofHom (evalRingHom PlaceField ⟨q, O, hO⟩) ≫ l) rfl rfl
+  have h_point : Z.map f₀ z.point = Z.map f' z.point :=
+    z.isProperOver.injective_map_valuationSubring U (h_pt₀.trans h_pt'.symm)
+  have h_value (t : P) :
+      f₀ (numerator t) * f' (denominator t) = f' (numerator t) * f₀ (denominator t) :=
+    Subtype.ext (show (f₀ (numerator t) : L) * f' (denominator t) =
+      f' (numerator t) * f₀ (denominator t) by rw [h_val₀, h_val', mul_right_comm])
+  exact congrArg ULift.up (Quot.sound ⟨h_point, h_value⟩)
+
 /-- Let `z` be a valuative lift of `ξ ∈ Z(P)`. This is a point of `Z` over `prodValuationRing`, the
 product of the valuation rings of all places `(q, O)`, and it agrees with `ξ` over the product of
 the residue fields. Here a place is a prime `q` of `P` together with a valuation ring `O` of `κ(q)`
@@ -441,38 +488,8 @@ lemma exists_isLocalHom_eq_projHom_comp {Z : CommRingCat ⥤ Type 1} {D P : Comm
     have h_nonunit : (l.hom.restrict _ U (by simp)) a ∈ maximalIdeal U := by
       simp_all [Submonoid.isUnit_iff_and]
     exact hU.map_eq_maximalIdeal.ge.trans ((maximalIdeal R).comap ψ.hom).map_comap_le h_nonunit
-  -- The maps `f₀` and `f'` define the same point of `placeSpace z` over `U`; push this forward
-  -- along `ψ`. Both factor over `L` through `toFieldProd` followed by a map extending `l` on `P`.
-  let f' : prodValuationRing (baseRingMap s ξ) ⟶ of U :=
-    projHom ⟨q, O, hO⟩ ≫ ofHom (restrict l.hom O U h_le)
-  have h_compat {g : prodValuationRing (baseRingMap s ξ) ⟶ of U}
-      {H : of (∀ j : ResiduePlace (baseRingMap s ξ), j.PlaceField) ⟶ of L}
-      (hg : g ≫ ofHom U.subtype = toFieldProd ≫ H)
-      (hH : ofHom (algebraMap P _) ≫ H = ofHom (algebraMap P _) ≫ l) :
-      Z.map (ofHom U.subtype) (Z.map g z.point) = Z.map (ofHom (algebraMap P _) ≫ l) ξ ∧
-        ∀ t : P, (g (numerator t) : L) = l (algebraMap P _ t) * (g (denominator t) : L) := by
-    refine ⟨?_, fun t ↦ ?_⟩
-    · -- By `z.map_point_eq`, both sides over `L` are the image of `ξ`.
-      rw [← Z.map_comp_apply, hg, Z.map_comp_apply, z.map_point_eq, ← Z.map_comp_apply, hH]
-    · -- In `L`, both `f₀` and `f'` send `numerator t` to `l t` times the image of `denominator t`.
-      have h_eq (r : prodValuationRing (baseRingMap s ξ)) : (g r : L) = H (toFieldProd r) :=
-        ConcreteCategory.congr_hom hg r
-      have h_l : H (algebraMap P _ t) = l (algebraMap P _ t) := ConcreteCategory.congr_hom hH t
-      rw [h_eq, h_eq, ← h_l]
-      exact map_mul H.hom (algebraMap P _ t) (toFieldProd (denominator t))
-  obtain ⟨h_pt₀, h_val₀⟩ := h_compat hG.symm hl.symm
-  obtain ⟨h_pt', h_val'⟩ :=
-    h_compat (g := f') (H := ofHom (evalRingHom PlaceField ⟨q, O, hO⟩) ≫ l) rfl rfl
-  have h_point : Z.map f₀ z.point = Z.map f' z.point :=
-    z.isProperOver.injective_map_valuationSubring U (h_pt₀.trans h_pt'.symm)
-  have h_value (t : P) :
-      f₀ (numerator t) * f' (denominator t) = f' (numerator t) * f₀ (denominator t) :=
-    Subtype.ext (show (f₀ (numerator t) : L) * f' (denominator t) =
-      f' (numerator t) * f₀ (denominator t) by rw [h_val₀, h_val', mul_right_comm])
-  -- so `f₀` and `f'` have the same class, and so do their composites with `ψ`
-  have h_class : (⟨⟦f₀⟧⟩ : (placeSpace z).obj (of U)) = ⟨⟦f'⟧⟩ :=
-    congrArg ULift.up (Quot.sound ⟨h_point, h_value⟩)
-  exact congrArg ((placeSpace z).map ψ) h_class
+  -- `f₀` and the projection composite have the same class over `U`; push forward along `ψ`.
+  exact congrArg ((placeSpace z).map ψ) (placeSpace_mk_eq_projHom_comp U f₀ hG hl O hO h_le)
 
 /-- Let `z` be a valuative lift of `ξ ∈ Z(P)`: `Z` is proper over `D`, `P` is absolutely flat, the
 residue fields of `P` are algebraically closed, and the point of `z` agrees with `ξ` over the
