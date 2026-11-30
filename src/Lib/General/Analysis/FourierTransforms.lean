@@ -323,6 +323,42 @@ lemma New.norm_fourier_le_of_forall_notMem_eq_zero {K : Set V} (hK : IsCompact K
   exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun x hx ↦ by
     simpa using h_bound x hx
 
+/-- One integration by parts in the direction `v = ‖b‖⁻¹ • b`: for smooth `c, q : V → ℂ` with `c`
+vanishing off a compact set `K`, and any `a ≠ 0`, `‖a‖ * (1 + ‖b‖)` times the norm of the Fourier
+transform of `c * exp (q / a)` at `b` is at most the norm of the Fourier transform of
+`(a * (I * c + ∂_v c) + c * ∂_v q) * exp (q / a)` at `b`. -/
+private lemma New.mul_norm_fourier_le_of_contDiff {K : Set V} (hK : IsCompact K) {c q : V → ℂ}
+    (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q) (h_zero : ∀ x : V, x ∉ K → c x = 0)
+    (b : V) {a : ℂ} (ha : a ≠ 0) :
+    ‖a‖ * (1 + ‖b‖) * ‖𝓕 (fun x : V ↦ c x * Complex.exp (q x / a)) b‖ ≤
+      ‖𝓕 (fun x : V ↦ (a * (I * c x + fderiv ℝ c x (‖b‖⁻¹ • b)) +
+        c x * fderiv ℝ q x (‖b‖⁻¹ • b)) * Complex.exp (q x / a)) b‖ := by
+  let v : V := ‖b‖⁻¹ • b
+  let F : 𝓢(V, ℂ) := HasCompactSupport.toSchwartzMap
+    (f := fun x ↦ c x * (q x / a).exp)
+    (.intro hK fun x hx ↦ by simp [h_zero x hx]) (by fun_prop)
+  -- With `F = c · exp (q / a)` one has `a • (I • F + ∂_{v} F) = c' · exp (q / a)`.
+  have h_parts (x : V) :
+      (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
+        (a • (I • F + ∂_{v} F)) x := by
+    have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
+    have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
+    have h_leibniz : ∂_{v} F x = fderiv ℝ c x v * (q x / a).exp +
+        c x * ((q x / a).exp * (fderiv ℝ q x v / a)) :=
+      fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
+    change _ = a * (I * (c x * (q x / a).exp) + ∂_{v} F x)
+    simp only [h_leibniz]
+    field
+  -- On the Fourier side the operator is multiplication by `a * (I + 2 π I ⟪b, v⟫)`.
+  have h_fourier :
+      𝓕 (a • (I • F + ∂_{v} F)) b = a * (I + 2 * π * I * inner ℝ b v) * 𝓕 F b := by
+    simp (disch := fun_prop) [fourier_lineDerivOp_eq, add_mul, mul_add, mul_assoc]
+  have h_factor : 1 + ‖b‖ ≤ ‖(I + 2 * π * I * inner ℝ b v : ℂ)‖ :=
+    one_add_norm_le_norm_I_add_inner b
+  rw [show (fun x : V ↦ c x * (q x / a).exp) = F from rfl, funext h_parts,
+    ← fourier_coe, ← fourier_coe]
+  grw [h_fourier, norm_mul, norm_mul, ← h_factor]
+
 /-- Let `T` be a proper real normed space and `V` a finite-dimensional real inner product space.
 Let `c` and `q` be smooth functions on `T × V`, with `c (s, x) = 0` for `x` off the compact set `K`.
 For each `M` there is a `C` such that, for
@@ -349,8 +385,8 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
       (fun x hx ↦ by simp [h_zero s x hx])
       (fun x hx ↦ norm_mul_le_of_le (hB (s, x) ⟨mem_closedBall_zero_iff.2 hs, hx⟩) (hD x hx)) b
   | succ M ih =>
-    -- With `F = c · exp (q / a)` one has `a • (I • F + ∂_{v} F) = c' · exp (q / a)`; the new
-    -- amplitude `c'` is smooth in `x` and in the parameters `(s, v, a)`, and vanishes off `K`.
+    -- The new amplitude `c'` after one integration by parts is smooth in `x` and in the parameters
+    -- `(s, v, a)`, and vanishes off `K`.
     let c' : (T × V × ℂ) × V → ℂ := fun ((s, v, a), x) ↦
       a * (I * c (s, x) + fderiv ℝ (fun y ↦ c (s, y)) x v) +
         c (s, x) * fderiv ℝ (fun y ↦ q (s, y)) x v
@@ -363,33 +399,18 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
       ih (c := c') (q := fun ((s, _), x) ↦ q (s, x)) (by fun_prop) (by fun_prop) h_supp
     refine ⟨C, fun b s a D hs ha_le ha_ne hD ↦ ?_⟩
     let v : V := ‖b‖⁻¹ • b
-    let F : 𝓢(V, ℂ) := HasCompactSupport.toSchwartzMap
-      (f := fun x ↦ c (s, x) * (q (s, x) / a).exp)
-      (.intro hK fun x hx ↦ by simp [h_zero s x hx]) (by fun_prop)
-    have h_parts (x : V) :
-        c' ((s, v, a), x) * (q (s, x) / a).exp = (a • (I • F + ∂_{v} F)) x := by
-      have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
-      have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
-      have h_leibniz : ∂_{v} F x = fderiv ℝ (fun y ↦ c (s, y)) x v * (q (s, x) / a).exp +
-          c (s, x) * ((q (s, x) / a).exp * (fderiv ℝ (fun y ↦ q (s, y)) x v / a)) :=
-        fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
-      change _ = a * (I * (c (s, x) * (q (s, x) / a).exp) + ∂_{v} F x)
-      simp only [h_leibniz, c']
-      field
-    -- On the Fourier side the operator is multiplication by `a * (I + 2 π I ⟪b, v⟫)`.
-    have h_fourier :
-        𝓕 (a • (I • F + ∂_{v} F)) b = a * (I + 2 * π * I * inner ℝ b v) * 𝓕 F b := by
-      simp (disch := fun_prop) [fourier_lineDerivOp_eq, add_mul, mul_add, mul_assoc]
-    have h_factor : 1 + ‖b‖ ≤ ‖(I + 2 * π * I * inner ℝ b v : ℂ)‖ :=
-      one_add_norm_le_norm_I_add_inner b
-    -- So one factor `‖a‖ * (1 + ‖b‖)` is absorbed, and the induction hypothesis applies to `c'`.
-    calc (‖a‖ * (1 + ‖b‖)) ^ (M + 1) * ‖𝓕 F b‖
-      _ ≤ (‖a‖ * (1 + ‖b‖)) ^ M * ‖𝓕 (a • (I • F + ∂_{v} F)) b‖ := by
-        grw [h_fourier, norm_mul, norm_mul, ← h_factor, pow_succ, mul_assoc]
-      _ ≤ C * D := by
-        have h_param : ‖(s, v, a)‖ ≤ 1 := by
-          simp [Prod.norm_def, hs, ha_le, v, norm_smul, inv_mul_le_one]
-        rw [fourier_coe, ← funext h_parts]
-        exact hC b (s, v, a) a D h_param ha_le ha_ne hD
+    -- Absorb one factor `‖a‖ * (1 + ‖b‖)` by integration by parts, then apply `ih` to `c'`.
+    have h_param : ‖(s, v, a)‖ ≤ 1 := by
+      simp [Prod.norm_def, hs, ha_le, v, norm_smul, inv_mul_le_one]
+    calc (‖a‖ * (1 + ‖b‖)) ^ (M + 1) *
+          ‖𝓕 (fun x : V ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖
+      _ = (‖a‖ * (1 + ‖b‖)) ^ M *
+          (‖a‖ * (1 + ‖b‖) * ‖𝓕 (fun x : V ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖) := by
+        rw [pow_succ, mul_assoc]
+      _ ≤ (‖a‖ * (1 + ‖b‖)) ^ M *
+          ‖𝓕 (fun x : V ↦ c' ((s, v, a), x) * Complex.exp (q (s, x) / a)) b‖ := by
+        gcongr
+        exact mul_norm_fourier_le_of_contDiff hK (by fun_prop) (by fun_prop) (h_zero s) b ha_ne
+      _ ≤ C * D := hC b (s, v, a) a D h_param ha_le ha_ne hD
 
 end NonstationaryPhase
