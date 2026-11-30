@@ -344,18 +344,6 @@ private lemma partialCorrelation_conj_heisenbergElem_eq_integral (ξ u : Aˣ) (�
     inclMatrix_mulVec_floor_block a.isLt, inv_mem, ht]
   simp [← inverse_star_unit, star_mulVec_dotProduct, mul_add, mul_assoc]
 
-/-- The Heisenberg measure on floor `a` is invariant under conjugation by `t ∈ floorGroup (a + 1)`
-composed with left translation by `r⁻¹` and right translation by `r * n₀` for
-`r, n₀ ∈ floorUnipotent a`. -/
-private lemma lintegral_heisenbergMeasure_conj_mul (Φ : T.G → ℝ≥0∞) {r n₀ : T.G}
-    (ht : t ∈ floorGroup (a + 1)) (hr : r ∈ floorUnipotent a) (hn₀ : n₀ ∈ floorUnipotent a) :
-    ∫⁻ n : T.G, Φ n ∂heisenbergMeasure a =
-      ∫⁻ n : T.G, Φ (r⁻¹ * (t⁻¹ * n * t) * (r * n₀)) ∂heisenbergMeasure a := by
-  obtain ⟨-, h_left⟩ := heisenbergMeasure_mconv_dirac hr
-  obtain ⟨h_right, -⟩ := heisenbergMeasure_mconv_dirac (mul_mem hr hn₀)
-  rw [lintegral_eq_of_dirac_mconv_eq (h_left.trans h_right.symm),
-    lintegral_eq_of_dirac_mconv_eq (dirac_mconv_heisenbergMeasure_comm ht)]
-
 /-- Parseval's inequality along the Heisenberg group N = `floorUnipotent a` of floor a. Let k be a
 pairing kernel from floor a + 1 on for the element d, and let the characters of the two points
 differ by the invertible frequency ξ on N. For n ∈ N with Φ(n) ≠ 0, let n lie in S and let Φ(n) be
@@ -406,9 +394,17 @@ lemma parseval_heisenbergMeasure_le {S : Set T.G} {i : ℕ} {Φ : T.G → ℝ≥
       N v ∈ floorUnipotent a := by
     simp only [N, mul_heisenbergElem (inv_mem ht), inv_mul_cancel_right]
     exact mul_mem (mul_mem (inv_mem hr) (heisenbergElem_mem_floorUnipotent a _)) (mul_mem hr hn₀)
+  -- the measure is invariant under the group on both sides and under conjugation by `t`
+  have h_subst : ∫⁻ n, Φ n ∂heisenbergMeasure a =
+      ∫⁻ n, Φ ((P.heisenbergElem a w)⁻¹ * (t⁻¹ * n * t) *
+        (P.heisenbergElem a w * P.heisenbergElem a z)) ∂heisenbergMeasure a := by
+    obtain ⟨-, h_left⟩ := heisenbergMeasure_mconv_dirac hr
+    obtain ⟨h_right, -⟩ := heisenbergMeasure_mconv_dirac (mul_mem hr hn₀)
+    rw [lintegral_eq_of_dirac_mconv_eq (h_left.trans h_right.symm),
+      lintegral_eq_of_dirac_mconv_eq (dirac_mconv_heisenbergMeasure_comm ht)]
   have h_unip : t⁻¹ * (t * P.heisenbergElem a w * q) ∈ unipotentBelow (a + 1) := by
     simpa [mul_assoc] using mul_mem (Subgroup.mem_inf.1 hr).right hq
-  rw [lintegral_heisenbergMeasure_conj_mul a Φ ht hr hn₀]
+  rw [h_subst]
   -- Plancherel's bound on floor `a + 1`, at the frequency `-ξ * star u`
   refine lintegral_heisenbergMeasure_le (j := j) u
     (Γ.correlation_plancherel (b := a.succ) ht h_size hk y h_unip (-ξ * star u)
