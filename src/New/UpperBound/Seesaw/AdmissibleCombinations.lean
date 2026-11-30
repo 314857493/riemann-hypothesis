@@ -990,7 +990,7 @@ section MovedVacuumComb
 
 open Matrix Complex AddSubgroup Finset
 
-/-- Sharing a coefficient equally among `ι` preserves its total absolute value after applying `σ`. -/
+/-- An equal share at each index preserves the total absolute value after applying `σ`. -/
 private lemma sum_norm_div_card (ι : Type*) [Fintype ι] [Nonempty ι] (σ : ℂ ≃+* ℂ) (c : ℂ) :
     ∑ _ : ι, ‖σ (c / Fintype.card ι)‖ = ‖σ c‖ := by
   simp [nsmul_eq_mul, mul_div_cancel₀]
@@ -1146,7 +1146,8 @@ lemma isAdmissibleCombination_schrodingerOp_of_reduction {g : 𝓞 E} {q : ℕ} 
     have h_comb : IsAdmissibleCombination w (Finset.univ : Finset (n → 𝔪.ResidueRing)) q
         (absNorm (span {g}) ^ card n) p 1 (δ a) := by
       simpa only [h_mean] using .of_sum (fun _ _ ↦ hc_int) (fun _ σ ↦ by
-        simpa only [c, one_div, map_one, norm_one] using (sum_norm_div_card (n → 𝔪.ResidueRing) σ 1).le)
+        simpa only [c, one_div, map_one, norm_one] using
+          (sum_norm_div_card (n → 𝔪.ResidueRing) σ 1).le)
     exact h_comb.of_eq_isOfFinOrder_smul fun b _ ↦
       ⟨𝔪.primAddChar (-a ⬝ᵥ b), h_root _, y b, hy b, rfl⟩
   have h_sum : V.schrodingerOp 𝔪.places (𝔪.liftFn Ψ) u = ∑ a : n → 𝔪.ResidueRing, Ψ a • δ a := by
