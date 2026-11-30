@@ -827,15 +827,12 @@ lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
       glMultiplier_star]
     simp [hg, ← map_inv, Pi.inv_def, ← _root_.zpow_neg, glMultiplier_singleGL_uniformizer_zpow]
   -- The determinant is `x / x̄` for the idele `x` of `det g` at `w`, where `χ` is unramified.
-  have h_idele : detFin 1 (ofSplitPlace hw g) = divStar (locFullIdele w g.det) := by
-    simp [G.detFin_of_mem_supportedOn (by simp [hw]) (ofSplitPlace_mem_supportedOn hw g),
-      detOn_singleton]
   have h_det : ((ν * upsilonU1 ^ k).val (detFin 1 (ofSplitPlace hw g)) : ℂ) = χ.atUniformizer w ^
     z := by
     have h_unram : CharUnramifiedAt χ.finPart w :=
       (hν.mul_upsilonU1_pow k).charUnramifiedAt hψ hψ_star
-    rw [h_idele]
-    exact (h_unram.apply_locFullIdele g.det).trans (by simp [hg])
+    rw [h_unram.detFin_of_supportedAt hw (ofSplitPlace_mem_supportedOn hw g)]
+    simp [hg, χ]
   have h_unif : χ.atUniformizer w = ν.baseChange.atUniformizer w * υ.atUniformizer w ^ (2 * k) := by
     simp [χ, HeckeChar.atUniformizer, pow_mul]
   have h_conj : starRingEnd ℂ (υ.atUniformizer w) = (υ.atUniformizer w)⁻¹ := by
