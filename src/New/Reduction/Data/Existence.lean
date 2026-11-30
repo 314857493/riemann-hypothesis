@@ -260,19 +260,30 @@ lemma Parameters.IsPrincipalLevelPrime.mul_mem_Icc {P : Parameters} {s p₀ p₁
   ⟨by grw [Nat.cast_mul, ← hp₀.mem_Icc.1, ← hp₁.mem_Icc.1, ← pow_add],
     by grw [Nat.cast_mul, hp₀.mem_Icc.2, hp₁.mem_Icc.2, ← pow_add]⟩
 
-/-- The primes `p₀`, `p₁`. Let `0 < W` and `(2 h + 2) W ≤ L`, with `h` the class number of `K`.
-If each window `[U, U + W]` with `10 L ≤ U ≤ 11 L` holds the logarithm of a prime `≡ 1` modulo
-`q₂² = P.q₂ s ^ 2`, there are two distinct such primes `p₀`, `p₁` in `[b ^ 10, b ^ 11]`,
-`b = exp L`, whose product is the norm `α ᾱ` of an integer `α` of `K`. -/
-lemma Parameters.exists_prime_pair_norm (P : Parameters) (s : ℕ) {W L : ℝ} (hW : 0 < W)
-    (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
+/-- A prime `p ≡ 1` modulo `P.q₂ s ^ 2` splits in `K = P.K`: the ideal `(p)` is the product of
+two finite places of norm `p`. -/
+private lemma Parameters.exists_finPlace_mul_eq_span (P : Parameters) {s p : ℕ}
+    (hp : p.Prime) (h_mod : p ≡ 1 [MOD P.q₂ s ^ 2]) :
+    ∃ I J : FinPlace P.K,
+      I.q = p ∧ J.q = p ∧ Ideal.span {(p : 𝓞 P.K)} = I.asIdeal * J.asIdeal := by
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨I, hI⟩ := FinPlace.exists_natCast_mem P.K p
+  have hI_norm : I.q = p := by
+    simp [q_eq_iff_chiK_ne_neg_one I hI,
+      P.chiK_eq_one_of_modEq_one (h_mod.of_dvd (P.q₁_mul_d_dvd_q₂.pow two_ne_zero))]
+  obtain ⟨J, -, ⟨-, h_inert : I.q = p ^ 2⟩ | h_two⟩ := prime_inert_or_eq_mul I hI
+  -- the inert case would give `p = p ^ 2`
+  exacts [by nlinarith only [hI_norm, h_inert, hp.one_lt], ⟨I, J, h_two⟩]
+
+/-- Let `0 < W` and `(2 h + 2) W ≤ L`, with `h` the class number of `K`. If each window
+`[U, U + W]` with `10 L ≤ U ≤ 11 L` holds the logarithm of a prime `≡ 1` modulo `P.q₂ s ^ 2`,
+there are `h + 1` distinct primes of the principal level (`P.IsPrincipalLevelPrime s L`). -/
+private lemma Parameters.exists_injective_isPrincipalLevelPrime (P : Parameters) (s : ℕ)
+    {W L : ℝ} (hW : 0 < W) (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
     (h_window : ∀ U ∈ Set.Icc (10 * L) (11 * L), ∃ p : ℕ,
       p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W)) :
-    ∃ (p₀ p₁ : ℕ) (α : 𝓞 P.K),
-      p₀ ≠ p₁ ∧
-      P.IsPrincipalLevelPrime s L p₀ ∧
-      P.IsPrincipalLevelPrime s L p₁ ∧
-      α * star α = p₀ * p₁ := by
+    ∃ p : Fin (classNumber P.K + 1) → ℕ,
+      p.Injective ∧ ∀ i, P.IsPrincipalLevelPrime s L (p i) := by
   -- one prime from each of the `h + 1` disjoint windows starting at `10 L + 2 i W`
   have h_shift (i : Fin (classNumber P.K + 1)) : 0 ≤ i * W ∧ 2 * i * W + W ≤ L :=
     ⟨by positivity, by nlinarith [(mod_cast i.is_le : (i : ℝ) ≤ classNumber P.K)]⟩
@@ -290,17 +301,27 @@ lemma Parameters.exists_prime_pair_norm (P : Parameters) (s : ℕ) {W L : ℝ} (
     rify at hij
     have h_lower : 10 * L + 2 * j * W ≤ log (p i) := by simpa only [h_eq] using (h_log j).1
     nlinarith only [hW, (h_log i).2, h_lower, hij]
+  exact ⟨p, h_inj, h_level⟩
+
+/-- The primes `p₀`, `p₁`. Let `0 < W` and `(2 h + 2) W ≤ L`, with `h` the class number of `K`.
+If each window `[U, U + W]` with `10 L ≤ U ≤ 11 L` holds the logarithm of a prime `≡ 1` modulo
+`q₂² = P.q₂ s ^ 2`, there are two distinct such primes `p₀`, `p₁` in `[b ^ 10, b ^ 11]`,
+`b = exp L`, whose product is the norm `α ᾱ` of an integer `α` of `K`. -/
+lemma Parameters.exists_prime_pair_norm (P : Parameters) (s : ℕ) {W L : ℝ} (hW : 0 < W)
+    (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
+    (h_window : ∀ U ∈ Set.Icc (10 * L) (11 * L), ∃ p : ℕ,
+      p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W)) :
+    ∃ (p₀ p₁ : ℕ) (α : 𝓞 P.K),
+      p₀ ≠ p₁ ∧
+      P.IsPrincipalLevelPrime s L p₀ ∧
+      P.IsPrincipalLevelPrime s L p₁ ∧
+      α * star α = p₀ * p₁ := by
+  -- one prime from each of the `h + 1` disjoint windows starting at `10 L + 2 i W`
+  obtain ⟨p, h_inj, h_level⟩ :=
+    P.exists_injective_isPrincipalLevelPrime s hW h_classNumber_le h_window
   -- each `p i` is `≡ 1` mod `q₁ d`, so it splits in `K` as `I i * J i`
-  have h_split (i : Fin (classNumber P.K + 1)) : ∃ I J : FinPlace P.K,
-      I.q = p i ∧ J.q = p i ∧ Ideal.span {↑(p i)} = I.asIdeal * J.asIdeal := by
-    have : Fact (p i).Prime := ⟨hp i⟩
-    obtain ⟨I, hI⟩ := FinPlace.exists_natCast_mem P.K (p i)
-    have hI_norm : I.q = p i := by
-      simp [q_eq_iff_chiK_ne_neg_one I hI,
-        P.chiK_eq_one_of_modEq_one ((h_mod i).of_dvd (P.q₁_mul_d_dvd_q₂.pow two_ne_zero))]
-    obtain ⟨J, -, ⟨-, h_inert : I.q = p i ^ 2⟩ | h_two⟩ := prime_inert_or_eq_mul I hI
-    -- the inert case would give `p i = p i ^ 2`
-    exacts [by nlinarith only [hI_norm, h_inert, (hp i).one_lt], ⟨I, J, h_two⟩]
+  have h_split (i : Fin (classNumber P.K + 1)) :=
+    P.exists_finPlace_mul_eq_span (h_level i).prime (h_level i).modEq_one
   choose I J hI hJ hIJ using h_split
   -- pigeonhole: some `I i * J j` with `i ≠ j` is principal; a generator has norm `p i * p j`
   obtain ⟨i, j, hij : i ≠ j, α, hα : (I i).asIdeal * (J j).asIdeal = .span {α}⟩ :=
