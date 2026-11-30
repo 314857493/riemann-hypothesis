@@ -523,6 +523,30 @@ theorem lintegral_eq_cayleyChart (f : U J → ENNReal) :
         setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable _ (by measurability) _
           measurableSet_det_cayleyDenom_ne_zero (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)
 
+omit [IsHermitianInvolution J] in
+/-- Let `J'` be a hermitian involution with `bᴴ (ε J) b = J'`. Then the matrix
+`C = (cayleyDenom J y)⁻¹ * b` has `‖det C‖ ^ (2 N) * |ε| ^ (N N) = cayleyDensity J y`, where
+`N = card n`. -/
+private lemma norm_det_pow_mul_abs_pow_eq_cayleyDensity {b : GL n ℂ} {ε : ℝˣ}
+    (hb : (b : Matrix n n ℂ)ᴴ * ε • J * b = J') :
+    ‖((cayleyDenom J y)⁻¹ * (b : Matrix n n ℂ)).det‖ ^ (2 * card n) *
+        |(ε : ℝ)| ^ (card n * card n) = cayleyDensity J y := by
+  -- `J'` is an involution, so `|det J'| = 1`.
+  have h_detJ' : ‖J'.det‖ = 1 := by
+    simpa [← pow_two, pow_eq_one_iff_of_nonneg] using
+      congrArg (fun M ↦ ‖det M‖) (IsHermitianInvolution.mul_self (J := J'))
+  have h_gram : ‖(b : Matrix n n ℂ).det‖ ^ 2 * |(ε : ℝ)| ^ card n * ‖J.det‖ = 1 := by
+    rw [← h_detJ', ← hb]
+    simp [ε.smul_def, ← Complex.coe_smul]
+    ring
+  -- `h_gram` trades `|det b| ^ 2 |ε| ^ N` for `|det J|⁻¹`.
+  have h_base : ‖((cayleyDenom J y)⁻¹ * (b : Matrix n n ℂ)).det‖ ^ 2 * |(ε : ℝ)| ^ card n =
+      (‖J.det‖ * ‖(cayleyDenom J y).det‖ ^ 2)⁻¹ := by
+    rw [mul_inv, ← eq_inv_of_mul_eq_one_left h_gram]
+    simp [mul_pow]
+    ring
+  rw [pow_mul, pow_mul, ← mul_pow, h_base, inv_pow]
+
 /-- Let `J`, `J'` be hermitian involutions, `V` a finite-dimensional real normed space with
 coordinates `e : V ≃ Matrix n n ℝ`, and `y : V → Matrix n n ℝ` with derivative `L` at `p`. Write `S`
 for the skew-hermitian matrix with coordinates `y p` and `X = ½ J⁻¹ S`, and assume `det(1 − X) ≠ 0`.
@@ -543,14 +567,6 @@ theorem cayleyChart_jacobian (a b : GL n ℂ) (ε : ℝˣ)
   -- to `skewOfReal (ε • L v)`. By `abs_det_skew_congruence` such a congruence multiplies the
   -- absolute determinant by `|det C| ^ (2 n)`.
   obtain ⟨h_diff, h_log⟩ := logDerivU_cayleyChart h_det
-  -- `J'` is an involution, so `|det J'| = 1`.
-  have h_detJ' : ‖J'.det‖ = 1 := by
-    simpa [← pow_two, pow_eq_one_iff_of_nonneg] using
-      congrArg (fun M ↦ ‖det M‖) (IsHermitianInvolution.mul_self (J := J'))
-  have h_gram : ‖(b : Matrix n n ℂ).det‖ ^ 2 * |(ε : ℝ)| ^ card n * ‖J.det‖ = 1 := by
-    rw [← h_detJ', ← hb]
-    simp [ε.smul_def, ← Complex.coe_smul]
-    ring
   have h_deriv : HasFDerivAt (fun q : V ↦ (Φ q : Matrix n n ℂ)) _ p :=
     (((h_diff.hasFDerivAt.comp p hy).const_mul (a : Matrix n n ℂ)).mul_const'
       (b : Matrix n n ℂ)).congr_of_eventuallyEq h_near
@@ -579,17 +595,9 @@ theorem cayleyChart_jacobian (a b : GL n ℂ) (ε : ℝˣ)
   have h_smul : |(e.symm ∘ₗ (ε • L).toLinearMap).det| =
       |(ε : ℝ)| ^ (card n * card n) * |(e.symm ∘ₗ L.toLinearMap).det| := by
     simp [LinearMap.comp_smul, e.finrank_eq, Module.finrank_matrix, ε.smul_def]
-  -- `h_gram` trades `|det b| ^ 2 |ε| ^ n` for `|det J|⁻¹`.
-  have h_base :
-      ‖C.det‖ ^ 2 * |(ε : ℝ)| ^ card n = (‖J.det‖ * ‖(cayleyDenom J (y p)).det‖ ^ 2)⁻¹ := by
-    rw [mul_inv, ← eq_inv_of_mul_eq_one_left h_gram]
-    simp [C, mul_pow]
-    ring
-  have h_density :
-      ‖C.det‖ ^ (2 * card n) * |(ε : ℝ)| ^ (card n * card n) = cayleyDensity J (y p) := by
-    rw [pow_mul, pow_mul, ← mul_pow, h_base, inv_pow]
   refine ⟨h_deriv.differentiableAt, ?_⟩
-  rw [h_congr, abs_det_skew_congruence, h_smul, ← h_density]
+  rw [h_congr, abs_det_skew_congruence, h_smul,
+    ← norm_det_pow_mul_abs_pow_eq_cayleyDensity (y := y p) hb]
   ring
 
 theorem differentiableAtU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
