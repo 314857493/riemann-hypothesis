@@ -470,16 +470,18 @@ lemma le_one_add_nine_mul_of_le_add {R : Type*} [Field R] [LinearOrder R] [IsStr
   exact le_of_mul_le_mul_left h_mul (by linarith)
 
 open scoped Classical in
-/-- For an admissible filling `S` of shape `𝔰` over a CM field `E` with `WeilData E`, let `V` be a
-complex inner product space, let `β s = secondMoment (S.amplitudeSum .full Set.univ) {s}`, and
-suppose `u : S.ResidueGL → V` satisfies `⟪u a, u b⟫_ℂ = β (a⁻¹ * b)` for all `a b : S.ResidueGL`
-and `β 1 ≤ 2 * S.sourceDim`. If `places : Finset (S.chosenPlaces 0)` and
-`vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w` maximize
+/-- For an admissible filling `S` of shape `𝔰` over a CM field `E` with `WeilData E` and
+`1000 ≤ S.b`, let `V` be a complex inner product space, let
+`β s = secondMoment (S.amplitudeSum .full Set.univ) {s}`, and suppose `u : S.ResidueGL → V`
+satisfies `⟪u a, u b⟫_ℂ = β (a⁻¹ * b)` for all `a b : S.ResidueGL` and `β 1 ≤ 2 * S.sourceDim`. If
+`places : Finset (S.chosenPlaces 0)` and `vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w`
+maximize, over all `places' : Finset (S.chosenPlaces 0)` and
+`vectors' : ∀ w : S.chosenPlaces 0, S.FrameVector w`, the quantity
 `(S.b ^ (6 * 𝔰.k)) ^ #places' * ∑ s : S.ResidueGL with s ∈ S.fixer places' vectors', β s`, then
 `∑ s : S.ResidueGL with s ∈ S.fixer places vectors, β s` is at most
 `(1 + 9 / S.b ^ 4) * ((S.b ^ (6 * 𝔰.k))⁻¹ ^ #places * S.mainSecondMoment)`. -/
 private lemma sum_secondMoment_fixer_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℂ V] [WeilData E] (u : S.ResidueGL → V)
+    [InnerProductSpace ℂ V] [WeilData E] (u : S.ResidueGL → V) (hb : 1000 ≤ S.b)
     (h_posType : ∀ a b : S.ResidueGL,
       ⟪u a, u b⟫_ℂ = (secondMoment (S.amplitudeSum .full Set.univ) {a⁻¹ * b} : ℝ))
     (h_one : secondMoment (S.amplitudeSum .full Set.univ) {1} ≤ 2 * S.sourceDim)
@@ -494,7 +496,6 @@ private lemma sum_secondMoment_fixer_le [S.IsAdmissible] {V : Type*} [NormedAddC
     ∑ s : S.ResidueGL with s ∈ S.fixer places vectors,
         secondMoment (S.amplitudeSum .full Set.univ) {s} ≤
       (1 + 9 / S.b ^ 4) * ((S.b ^ (6 * 𝔰.k))⁻¹ ^ #places * S.mainSecondMoment) := by
-  have hb : 1000 ≤ S.b := S.thousand_le_b
   have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   let β (s : S.ResidueGL) : ℝ := secondMoment (S.amplitudeSum .full Set.univ) {s}
   have h_nonneg (s : S.ResidueGL) : 0 ≤ β s := secondMoment_nonneg
@@ -572,7 +573,7 @@ theorem sum_secondMoment_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
       (Function.uncurry fun places vectors ↦ stabFactor ^ #places * fixerMass places vectors)
   have h_fixer_bound : fixerMass places vectors ≤
       (1 + 9 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment) :=
-    sum_secondMoment_fixer_le u h_posType h_one places vectors h_max_weighted
+    sum_secondMoment_fixer_le u hb h_posType h_one places vectors h_max_weighted
   calc _ = stabFactor ^ #(∅ : Finset (S.chosenPlaces 0)) * fixerMass ∅ vectors := by
         simp [fixerMass, β, mem_fixer]
     _ ≤ stabFactor ^ #places * fixerMass places vectors := h_max_weighted ∅ vectors
