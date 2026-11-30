@@ -240,6 +240,12 @@ lemma primeRemainder_eq_normalized_rieszSum {y : ℝ} (hy : 0 < y) :
     ← sum_sub_distrib] using
     (sum_congr (rfl : Icc 1 ⌊y⌋₊ = _) fun n hn ↦ weight n hn (lambdaKResidueClass d q n))
 
+/-- Multiplying the positive part of a difference of reciprocals by a nonnegative scale is
+the positive part of the corresponding scaled difference. -/
+private lemma mul_posPart_one_div_sub_one_div {a : ℝ} (ha : 0 ≤ a) (x z : ℝ) :
+    a * (1 / x - 1 / z)⁺ = (a / x - a / z)⁺ := by
+  simp [posPart_def, mul_max_of_nonneg, ha, mul_sub, div_eq_mul_inv]
+
 /-- In the remainder `primeRemainder d q z = ∑_{1 ≤ n ≤ z} λ(n) (1/n - 1/z) - log z / φ(q) - re
 G_q(1)` with `z > 0`, the sum equals `∑_{1 ≤ n ≤ A} λ(n) (1/n - 1/z)⁺` for any integer `A ≥ ⌊z⌋`. -/
 lemma primeRemainder_eq_sum_posPart {A : ℕ} {z : ℝ} (hz_pos : 0 < z) (hz_le : ⌊z⌋₊ ≤ A) :
@@ -253,9 +259,7 @@ lemma primeRemainder_eq_sum_posPart {A : ℕ} {z : ℝ} (hz_pos : 0 < z) (hz_le 
   apply sum_congr rfl
   intro n _
   have ramp : max (z / (n : ℝ) - 1) 0 = z * (1 / n - 1 / z)⁺ := by
-    rw [posPart_def, mul_max_of_nonneg _ _ hz_pos.le, mul_zero]
-    congr 1
-    field
+    rw [mul_posPart_one_div_sub_one_div hz_pos.le n z, div_self hz_pos.ne', posPart_def]
   rw [ramp, Complex.ofReal_mul]
   field_simp [Complex.ofReal_ne_zero.2 hz_pos.ne']
 
@@ -267,10 +271,8 @@ lemma primeRemainder_eq_sum (A : ℕ) {z : ℝ} (hz_pos : 0 < z) (hz_le : z ≤ 
       lambdaKResidueClass d q n * (A / n - A / z)⁺ / A - z.log / φ q -
       re (logDerivMean d q 1) := by
   have hA : (0 : ℝ) < A := hz_pos.trans_le hz_le
-  have h_scale (n : ℕ) : (A / n - A / z : ℝ)⁺ = A * (1 / n - 1 / z)⁺ := by
-    simp [posPart_def, mul_max_of_nonneg, hA.le, mul_sub, div_eq_mul_inv]
-  simp [primeRemainder_eq_sum_posPart hz_pos (Nat.floor_le_of_le hz_le), h_scale, mul_div_assoc,
-    hA.ne']
+  simp [primeRemainder_eq_sum_posPart hz_pos (Nat.floor_le_of_le hz_le),
+    ← mul_posPart_one_div_sub_one_div hA.le, mul_div_assoc, hA.ne']
 
 /-! ### The Dirichlet series and the Laplace transform -/
 

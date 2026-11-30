@@ -465,6 +465,27 @@ lemma card_prod_mul_card_tightFrameIndex_mul_sq_le (j : D.LiftIndex) :
       ring_nf
     _ ≤ exp (2 * A) := exp_le_exp.2 (by linarith)
 
+/-- Let `c a` be coefficients with `‖σ (c a)‖ ≤ K` and `f a` tuples of forms with
+`formTupleNormSq σ (f a) ≤ h ^ 2`, `0 ≤ h`. Then every value `b` of `∑ a, c a • f a` satisfies
+`√(weylNormSq (σ ∘ _)) ≤ card ι * (K * h)`. -/
+private lemma sqrt_weylNormSq_sum_smul_apply_le {j : D.LiftIndex} (σ : ℂ ≃+* ℂ) {ι : Type*}
+    [Fintype ι] {c : ι → ℂ} {f : ι → FormTuples j} {K h : ℝ} (hc : ∀ a, ‖σ (c a)‖ ≤ K)
+    (hf : ∀ a, formTupleNormSq σ (f a) ≤ h ^ 2) (hh : 0 ≤ h)
+    (b : ChoiceIndex j × D.SecondFactorClasses) :
+    √(weylNormSq (σ ∘ (∑ a, c a • f a) b)) ≤ Fintype.card ι * (K * h) := by
+  have h_term (a : ι) : √(weylNormSq (σ ∘ (c a • f a b))) ≤ K * h := by
+    have h_single : weylNormSq (σ ∘ f a b) ≤ formTupleNormSq σ (f a) :=
+      single_le_sum (fun b _ ↦ weylNormSq_nonneg (σ ∘ f a b)) (mem_univ b)
+    calc √(weylNormSq (σ ∘ (c a • f a b)))
+      _ = ‖σ (c a)‖ * √(weylNormSq (σ ∘ f a b)) := by
+        rw [weylNormSq_comp_smul, sqrt_mul (sq_nonneg _), sqrt_sq (norm_nonneg _)]
+      _ ≤ K * √(h ^ 2) := by
+        refine mul_le_mul (hc a) (sqrt_le_sqrt (h_single.trans (hf a))) (by positivity)
+          (le_trans (norm_nonneg (σ (c a))) (hc a))
+      _ = K * h := by rw [sqrt_sq hh]
+  rw [WithLp.ofLp_sum, Finset.sum_apply, ← nsmul_eq_mul]
+  exact (sqrt_weylNormSq_sum_le σ univ _).trans (sum_le_card_nsmul _ _ _ fun a _ ↦ h_term a)
+
 /-- Let `φ` be a form on `V_j`, the target of the `j`-th lift at the trivial twist `1`, and
 `φ.normSqAt σ` the weighted sum over classes of the squared norms of its values after applying an
 automorphism `σ` of `ℂ`. The operator `U_1 = comparisonOp j 1`, a multiple of the gluing map
@@ -501,20 +522,9 @@ lemma normSqAt_comparisonOp_le (j : D.LiftIndex) (φ : (D.descentPair (1 : D.Twi
         ring
   have h_value (b : ChoiceIndex j × D.SecondFactorClasses) :
       √(weylNormSq (σ ∘ (∑ a : TightFrameIndex j, c a • f a) b)) ≤
-        Fintype.card (TightFrameIndex j) * (D.chosenGroupOrder * hk ^ 2) * √S := by
-    have h_term (a : TightFrameIndex j) :
-        √(weylNormSq (σ ∘ (c a • f a b))) ≤ D.chosenGroupOrder * hk ^ 2 * √S := by
-      have h_single : weylNormSq (σ ∘ f a b) ≤ formTupleNormSq σ (f a) :=
-        single_le_sum (fun b _ ↦ weylNormSq_nonneg (σ ∘ f a b)) (mem_univ b)
-      calc √(weylNormSq (σ ∘ (c a • f a b)))
-        _ = ‖σ (c a)‖ * √(weylNormSq (σ ∘ f a b)) := by
-          rw [weylNormSq_comp_smul, sqrt_mul (sq_nonneg _), sqrt_sq (norm_nonneg _)]
-        _ ≤ D.chosenGroupOrder * (√S * hk) * √(hk ^ 2) := by grw [h_coeff, h_single, h_norm a σ]
-        _ = _ := by
-          rw [sqrt_sq h_hook.le]
-          ring
-    rw [WithLp.ofLp_sum, Finset.sum_apply, mul_assoc, ← nsmul_eq_mul]
-    exact (sqrt_weylNormSq_sum_le σ univ _).trans (sum_le_card_nsmul _ _ _ fun a _ ↦ h_term a)
+        Fintype.card (TightFrameIndex j) * (D.chosenGroupOrder * hk ^ 2) * √S :=
+    (sqrt_weylNormSq_sum_smul_apply_le (h := hk) σ h_coeff (fun a ↦ h_norm a σ) h_hook.le
+      b).trans_eq (by ring)
   have h_tupleNormSq : formTupleNormSq σ (∑ a : TightFrameIndex j, c a • f a) ≤
       Fintype.card (ChoiceIndex j × D.SecondFactorClasses) *
         (Fintype.card (TightFrameIndex j) * (D.chosenGroupOrder * hk ^ 2)) ^ 2 * S := by
