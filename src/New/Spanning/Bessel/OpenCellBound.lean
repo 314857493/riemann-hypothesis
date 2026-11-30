@@ -451,7 +451,12 @@ lemma New.sum_enorm_sq_integral_mul_star {𝔰 : Shape} {I : Type*} [Fintype I] 
     have h_conj : ∑ j, ‖∫ y, conj (star (ψ y * W (s * g * y) i) * W (t * 1 * y) j)‖ₑ ^ 2 =
         ∑ j, ‖∫ y, conj (star (ψ y * W (s * g * y) i) * W (1 * y) j)‖ₑ ^ 2 := by
       simp only [integral_conj, RCLike.eNorm_conj, h_invariant h_int ht 1]
-    simpa [Complex.star_def, mul_assoc, mul_left_comm, mul_comm] using h_conj
+    have row_mul (a b c : ℂ) : conj (star (a * b) * c) = a * (b * star c) := by
+      rw [map_mul, Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply, mul_assoc]
+    have row_swap (y : 𝔰.G₁) (j : I) :
+        ψ y * star (W y j) * W (s * g * y) i = ψ y * (W (s * g * y) i * star (W y j)) := by
+      rw [mul_right_comm, mul_assoc]
+    simpa only [mul_one, one_mul, row_mul, row_swap] using h_conj
   -- each column: remove `s`
   have h_int (j : I) : Integrable fun y ↦ ψ y * star (W y j) :=
     hψ.mul_of_top_left (hW.memLp_top.eval_piLp j).star
