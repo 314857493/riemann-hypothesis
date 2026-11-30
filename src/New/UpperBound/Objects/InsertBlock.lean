@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Algebra.BigOperators.ModEq
 import Mathlib.Data.Finset.Slice
 public import Lib.DiscreteSeries.Theta.BlockRule
 
@@ -189,14 +190,12 @@ omit [DecidableEq ι] in
 the lowering (1 if the length of the stem and #B are odd, 0 otherwise). -/
 lemma IsSeparated.rank_mod_two (hX : X.IsSeparated h) (hB : B ⊆ X.centres) :
     (X.rank B : ℤ) % 2 = #X.stem % 2 - X.lowering B := by
-  classical
-  induction B using Finset.induction_on with
-  | empty => simp [rank, lowering]
-  | insert c B hcB ih =>
-    obtain ⟨hc, hB⟩ := insert_subset_iff.1 hB
-    have h_length : X.length c % 2 = #X.stem % 2 := hX.length_mod_two c hc
-    rw [rank_insert hcB]
-    grind [lowering]
+  -- In the sum of the block lengths, replace each length by the congruent stem length.
+  have hsum : (∑ c ∈ B, X.length c) % 2 = (#B * #X.stem) % 2 := by
+    simpa [Nat.ModEq] using Nat.ModEq.sum (s := B) (g := fun _ ↦ #X.stem)
+      (fun c hc ↦ (hX.length_mod_two c (hB hc) : X.length c ≡ #X.stem [MOD 2]))
+  rw [Nat.mul_mod] at hsum
+  grind [rank, lowering]
 
 variable {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
   {l : HCParam s} {l' : HCParam t} {σ : ℤˣ}
@@ -257,9 +256,7 @@ lemma IsSeparated.lowering_eq_rank_emod_two (hX : X.IsSeparated h) (hB : B ⊆ X
     (hc : c ∈ X.centres) (hcB : c ∉ B) :
     X.lowering B = (X.rank (insert c B) : ℤ) % 2 ∧
       X.lowering (insert c B) = (X.rank B : ℤ) % 2 := by
-  have h_rank : (X.rank B : ℤ) % 2 = #X.stem % 2 - X.lowering B := hX.rank_mod_two hB
-  have h_rank' : (X.rank (insert c B) : ℤ) % 2 = #X.stem % 2 - X.lowering (insert c B) :=
-    hX.rank_mod_two (insert_subset hc hB)
+  rw [hX.rank_mod_two (insert_subset hc hB), hX.rank_mod_two hB]
   grind [lowering]
 
 /-- If l lists 2λ_B and l' lists 2λ_B', for a centre c outside B and B' = B ∪ {c}, then the rank of
