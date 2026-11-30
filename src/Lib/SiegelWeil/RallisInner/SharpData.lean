@@ -829,7 +829,7 @@ lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
   -- The determinant is `x / x̄` for the idele `x` of `det g` at `w`, where `χ` is unramified.
   have h_idele : detFin 1 (ofSplitPlace hw g) = divStar (locFullIdele w g.det) := by
     simp [G.detFin_of_mem_supportedOn (by simp [hw]) (ofSplitPlace_mem_supportedOn hw g),
-      ← coe_singleton, detOn_eq_prod]
+      detOn_singleton]
   have h_det : ((ν * upsilonU1 ^ k).val (detFin 1 (ofSplitPlace hw g)) : ℂ) = χ.atUniformizer w ^
     z := by
     have h_unram : CharUnramifiedAt χ.finPart w :=
