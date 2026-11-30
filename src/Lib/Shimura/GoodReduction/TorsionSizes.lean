@@ -537,7 +537,7 @@ lemma exists_torsion_thetaShift_mul_mem {ζ : V → ℂ} (hB : IsAppellHumbert B
     simp only [map_add, map_neg, LinearMap.add_apply, LinearMap.neg_apply, map_sub]
     rw [riemannForm_swap (B := B) (↑u) l, hu₀ l, ← riemannForm_swap (B := B') (↑t) l]
     ring
-  -- The two phases are inverse characters, and the two factors of ζ cancel.
+  -- The opposite arguments give inverse phases, and the two factors of ζ cancel.
   simp only [Pi.mul_apply, Pi.inv_apply, RealComplexForm.riemannPhase,
     eq_neg_of_add_eq_zero_left h_eq, AddChar.map_neg_eq_inv, Circle.coe_inv]
   field_simp [hζ.ne_zero hl]
