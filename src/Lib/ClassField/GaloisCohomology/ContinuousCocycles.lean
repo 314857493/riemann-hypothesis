@@ -90,6 +90,8 @@ abbrev coboundaryMap : M →ₗ[R] G → M := LinearMap.pi fun g ↦ ρ g - Line
 def B1 : Submodule R (Z1 ρ) := (LinearMap.range (coboundaryMap ρ)).comap (Z1 ρ).subtype
 
 variable {ρ} in
+/-- A 1-cocycle `z` is a 1-coboundary (`z ∈ B1 ρ`) if and only if there is `m : M`
+such that `ρ g m - m = z g` for all `g : G`. -/
 lemma mem_B1_iff {z : Z1 ρ} : z ∈ B1 ρ ↔ ∃ m : M, ∀ g : G, ρ g m - m = (z : G → M) g := by
   simp [B1, funext_iff]
 
@@ -207,6 +209,8 @@ def QZ.fracRep (a : QZ) : ℚ := (a.equivIco 1 0 : ℚ)
 representatives in `[0, 1)`; it is `0` or `1`, as both representatives lie in `[0, 1)`. -/
 def QZ.carry (a b : QZ) : ℤ := ⌊fracRep a + fracRep b⌋
 
+/-- The canonical quotient projection `mk` maps the fractional representative
+`a.fracRep` back to `a`: `mk a.fracRep = a`. -/
 @[simp]
 lemma QZ.mk_fracRep (a : QZ) : mk a.fracRep = a := a.coe_equivIco
 
@@ -214,6 +218,8 @@ lemma QZ.mk_fracRep (a : QZ) : mk a.fracRep = a := a.coe_equivIco
 lemma QZ.fracRep_mk (r : ℚ) : fracRep (mk r) = fract r :=
   show toIcoMod (zero_lt_one' ℚ) 0 r = fract r from toIcoMod_zero_one r
 
+/-- The fractional representative of a sum in `QZ` is the fractional part of the sum of
+the representatives: `fracRep (a + b) = fract (fracRep a + fracRep b)`. -/
 lemma QZ.fracRep_add (a b : QZ) : fracRep (a + b) = fract (fracRep a + fracRep b) := by
   rw [← fracRep_mk, map_add, mk_fracRep, mk_fracRep]
 
