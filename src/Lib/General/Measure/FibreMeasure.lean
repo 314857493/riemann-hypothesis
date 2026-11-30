@@ -1,6 +1,5 @@
 module
 
-import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Measure.FiberMeasure
 public import Lib.Speed
 
@@ -36,28 +35,6 @@ open MeasureTheory Measure Filter Topology Set ENNReal
 variable {X X' B B' P : Type*} [TopologicalSpace X] [MeasurableSpace X] [TopologicalSpace X']
   [MeasurableSpace X'] [TopologicalSpace B] [MeasurableSpace B] [TopologicalSpace B']
   [MeasurableSpace B'] [MeasurableSpace P]
-
-omit [MeasurableSpace X] in
-/-- Fatou's lemma with a parameter: if `F x` is measurable for every `x` and `F · p` is lower
-semicontinuous at `x₀` for almost every `p`, then `x ↦ ∫ F x dρ` is lower semicontinuous at
-`x₀`. -/
-theorem lowerSemicontinuousAt_lintegral [FirstCountableTopology X] {ρ : Measure P}
-    {F : X → P → ℝ≥0∞} {x₀ : X} (h_meas : ∀ x : X, Measurable (F x))
-    (h_lsc : ∀ᵐ p : P ∂ρ, LowerSemicontinuousAt (F · p) x₀) :
-    LowerSemicontinuousAt (fun x : X ↦ ∫⁻ p : P, F x p ∂ρ) x₀ := by
-  rw [lowerSemicontinuousAt_iff_le_liminf]
-  calc ∫⁻ p, F x₀ p ∂ρ ≤ ∫⁻ p, liminf (F · p) (𝓝 x₀) ∂ρ :=
-        lintegral_mono_ae (h_lsc.mono fun _ ↦ lowerSemicontinuousAt_iff_le_liminf.1)
-    _ ≤ liminf (fun x ↦ ∫⁻ p, F x p ∂ρ) (𝓝 x₀) := lintegral_liminf_le h_meas
-
-/-- Let `ν` be locally finite and positive on nonempty open sets. A function that is lower
-semicontinuous at `b`, and whose mean for `ν` over every open set contained in some fixed
-neighbourhood of `b` is at most `C`, is at most `C` at `b`. -/
-theorem le_of_setLIntegral_le [OpensMeasurableSpace B] {ν : Measure B} [ν.IsOpenPosMeasure]
-    [IsLocallyFiniteMeasure ν] {A : B → ℝ≥0∞} {b : B} {C : ℝ≥0∞} (hA : LowerSemicontinuousAt A b)
-    (h_mean : ∀ᶠ S : Set B in (𝓝 b).smallSets, IsOpen S → ∫⁻ t : B in S, A t ∂ν ≤ C * ν S) :
-    A b ≤ C :=
-  hA.le_of_setLIntegral_le (ν.finiteAt_nhds b) h_mean
 
 /-- The measure `l` is at most the fibre measure `dμ / dν` of the map `π : X → B` over the point
 `b`: for a lower semicontinuous `K ≥ 0`, a bound `∫_{π ∈ S} K dμ ≤ C ν(S)` for all open sets `S`
