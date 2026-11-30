@@ -378,11 +378,11 @@ lemma isClassFunction_labelIdem_coeff (c : Polynomial k) :
     IsClassFunction (labelIdem n c).coeff := by
   aesop (add simp [labelIdem, isClassFunction_evalGL])
 
-/-- For a finite field `k`, an algebraically closed extension `K` of `k` with an injective
-multiplicative character `T : MulChar K ℂ` (`New.IsFaithfulMulChar`), a label `c : Polynomial k`
-of degree `|n|` (`New.IsLabel`), a multiplicative character `χ : MulChar k ℂ` whose name
-`charName T χ` is not a root of `c`, and a nonzero vector `l : n → k`, the average over the
-hyperplane subgroup `hyperplaneGroup l` of invertible matrices `g = 1 + u lᵀ` (`u : n → k`) of
+/-- For a finite field `k`, a finite type `n`, an algebraically closed extension `K` of `k` with
+an injective multiplicative character `T : MulChar K ℂ` (`New.IsFaithfulMulChar`), a label
+`c : Polynomial k` of degree `|n|` (`New.IsLabel`), a multiplicative character `χ : MulChar k ℂ`
+whose name `charName T χ` is not a root of `c`, and a nonzero vector `l : n → k`, the average over
+the hyperplane subgroup `hyperplaneGroup l` of invertible matrices `g = 1 + u lᵀ` (`u : n → k`) of
 `(labelChar T c).evalGL g * χ⁻¹ (det g)` is zero. -/
 private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K] [Algebra k K]
     (T : MulChar K ℂ) [IsFaithfulMulChar K T] {c : Polynomial k} (hc : IsLabel (Fintype.card n) c)
