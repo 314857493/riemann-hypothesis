@@ -63,9 +63,13 @@ lemma IsTameAtLevel.exists_dvd_sum_sub_one (h_tame : IsTameAtLevel σ p m) :
     ∃ e : R, m ∣ ∑ i ∈ range p, (σ ^ i) e - 1 :=
   let ⟨_, h_trace, _⟩ := h_tame; h_trace
 
+/-- If `σ` is tame at level `m` with exponent `p` (`IsTameAtLevel σ p m`),
+then `σ ^ p = 1`. -/
 lemma IsTameAtLevel.pow_eq_one (h_tame : IsTameAtLevel σ p m) : σ ^ p = 1 :=
   let ⟨_, _, h_pow, _⟩ := h_tame; h_pow
 
+/-- If `σ` is tame at level `m` with exponent `p` (`IsTameAtLevel σ p m`),
+then the exponent `p` is positive. -/
 lemma IsTameAtLevel.pos (h_tame : IsTameAtLevel σ p m) : 0 < p :=
   let ⟨_, _, _, hp, _⟩ := h_tame; hp
 
@@ -126,6 +130,7 @@ lemma isTameAtLevel_gal {K L : Type*} [Field K] [Field L] [Algebra K L] (σ : Ga
       simpa [eq_bot_of_prime P, sub_eq_zero, ← AlgEquiv.coe_pow] using h_triv y
     exact absurd h_id (pow_ne_one_of_lt_orderOf hi_pos.ne' hi_lt)
 
+/-- The identity automorphism acts tamely at level `m` with exponent `1`. -/
 lemma isTameAtLevel_one : IsTameAtLevel 1 1 m :=
   ⟨rfl, ⟨1, by simp⟩, one_pow 1, one_pos, fun i ⟨_, _⟩ ↦ by omega⟩
 
