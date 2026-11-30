@@ -408,6 +408,8 @@ instance finite_largeWeightSubmodule {k : ℕ} {O : Type} [CommRing O] (τ : Fin
   inferInstanceAs (Module.Finite O (⨆ j : {j : Fin d → Fin k // t < ∑ l : Fin d, ρ (j l)},
     range (tensorOrbit O τ j.val) : Submodule O ((Fin d → Fin k) → O)))
 
+/-- `tensorOrbit O τ j c` is the image of the basis vector at `j` under
+`schurMap O τ d c`. -/
 lemma tensorOrbit_apply {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d : ℕ}
     (j : Fin d → Fin k) (c : Monomials (Fin k × Fin k) d → O) :
     tensorOrbit O τ j c = schurMap O τ d c *ᵥ Pi.single j 1 := rfl
@@ -428,10 +430,13 @@ lemma leviTensor_apply {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d
       (∏ l : Fin d, if τ (i l) = τ (j l) then 1 else 0) := by
   simp only [leviTensor, leviGeneric, kroneckerPi, of_apply, C_mul_X_eq_monomial, monomial_sum_prod]
 
+/-- The scaled coefficient `scaledCoeff η d ψ γ` scales `ψ.coeff γ.val` by `η γ.val`. -/
 lemma scaledCoeff_apply {k : ℕ} {O : Type} [CommRing O] {d : ℕ} (η : (Fin k × Fin k →₀ ℕ) → O)
     (ψ : MvPolynomial (Fin k × Fin k) O) (γ : Monomials (Fin k × Fin k) d) :
     scaledCoeff η d ψ γ = ψ.coeff γ.val * η γ.val := rfl
 
+/-- `dualOperator τ η d ψ` is `schurMap O τ d` of the scaled coefficients
+`scaledCoeff η d ψ`. -/
 lemma dualOperator_apply {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d : ℕ}
     (η : (Fin k × Fin k →₀ ℕ) → O) (ψ : MvPolynomial (Fin k × Fin k) O) :
     dualOperator τ η d ψ = schurMap O τ d (scaledCoeff η d ψ) := rfl
