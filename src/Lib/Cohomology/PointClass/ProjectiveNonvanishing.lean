@@ -735,23 +735,16 @@ private lemma projSpace.exists_map_eq_map_of_isTodaCancellation
       let J := (relFreeAb.π (unimodular (k := k) (d := 1))).app C
       let z : twoDiscs.obj c := ⟨⟨false⟩, ⟨evalZero (tilt.obj c)⟩⟩
       have hz : relFreeAb.mk Z (φ c z) = 0 := relFreeAb_mk_stdChart_one_eq_zero C _
+      let descend := freeAb.map a ≫ genericOver.whiskerLeft (relFreeAb.π unimodular ≫ s ≫ r)
       change P.hom ((F.app c).hom (.of u)) =
-        (r.app C).hom ((s.app C).hom (J.hom (((freeAb.map a).app c).hom
-          (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom (.of u)))))
+        ((projFirst (B := fun _ ↦ monoidAlg ℚ≥0) ≫ descend).app c).hom (.of u)
       refine (congrArg P.hom (hF c u)).trans ((_root_.map_sub P.hom _ _).trans ?_)
       change relFreeAb.mk Z (φ c u) - relFreeAb.mk Z (φ c z) = _
       rw [hz, sub_zero]
-      let descend := (r.app C).hom.comp ((s.app C).hom.comp
-        (J.hom.comp ((freeAb.map a).app c).hom))
       obtain ⟨⟨_ | _⟩, t⟩ := u
-      · refine Eq.trans (relFreeAb_mk_stdChart_one_eq_zero C _) ?_
-        symm
-        refine (congrArg descend
-          (projFirst_false (B := fun _ ↦ monoidAlg ℚ≥0) c t)).trans ?_
-        exact map_zero descend
-      · refine Eq.trans ?_ (congrArg
-          descend
-          (projFirst_true (B := fun _ ↦ monoidAlg ℚ≥0) c t)).symm
+      · exact (relFreeAb_mk_stdChart_one_eq_zero C _).trans
+          (projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) descend c t).symm
+      · refine Eq.trans ?_ (projFirst_comp_true (B := fun _ ↦ monoidAlg ℚ≥0) descend c t).symm
         have h_map : ((freeAb.map a).app c).hom (.of t) =
             FreeAddCommGroup.of (a c t) := freeAb.map_of ..
         exact (congrArg (fun x ↦ (r.app C).hom ((s.app C).hom (J.hom x))) h_map).symm
@@ -890,20 +883,12 @@ lemma projSpace.exists_hodgeTateMap_pointClass_line :
     projFirst ≫ desc (fun c t ↦ .of (torusPoint c t))
       fun _ _ f _ ↦ .symm congr(.of $(Subtype.ext (A.naturality_apply ..).symm))
   have h_W_false (c : PadicTest) (t : (tilt ⋙ reprBy (CommAlgCat.of OFlat OFlat)).obj c) :
-      (W.app c).hom (.of (⟨⟨false⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) = 0 := by
-    let u : (tiltPointsSum pointOrTorus).obj c := ⟨⟨false⟩, t⟩
-    change (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint c t)))
-      (((projFirst (B := pointOrTorus)).app c).hom (.of u)) = 0
-    exact (congrArg (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint c t)))
-      (projFirst_false (B := pointOrTorus) c t)).trans (map_zero _)
+      (W.app c).hom (.of (⟨⟨false⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) = 0 :=
+    projFirst_comp_false _ c t
   have h_W_true (c : PadicTest) (t : (tilt ⋙ reprBy (monoidAlg ℚ)).obj c) :
       (W.app c).hom (.of (⟨⟨true⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) =
-        .of (torusPoint c t) := by
-    let u : (tiltPointsSum pointOrTorus).obj c := ⟨⟨true⟩, t⟩
-    change (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint c t)))
-      (((projFirst (B := pointOrTorus)).app c).hom (.of u)) = _
-    exact (congrArg (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint c t)))
-      (projFirst_true (B := pointOrTorus) c t)).trans (FreeAddCommGroup.lift_apply_of ..)
+        .of (torusPoint c t) :=
+    (projFirst_comp_true (B := pointOrTorus) _ c t).trans (FreeAddCommGroup.lift_apply_of ..)
   -- `one` sends every point to the unit of `genericAlg`.
   let one {X : PadicTest ⥤ Type 1} : freeAb X ⟶ genericCoeff :=
     desc (fun c _ ↦ ⟨(1 : genericAlg c)⟩) fun _ _ _ _ ↦
@@ -911,20 +896,12 @@ lemma projSpace.exists_hodgeTateMap_pointClass_line :
   let f : freeAb twoDiscs ⟶ genericOver ⋙ freeAb.obj (affineSpace k 1) :=
     projFirst ≫ freeAb.map a
   have h_f_false (c : PadicTest) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c) :
-      (f.app c).hom (.of (⟨⟨false⟩, t⟩ : twoDiscs.obj c)) = 0 := by
-    let u : twoDiscs.obj c := ⟨⟨false⟩, t⟩
-    change ((freeAb.map a).app c).hom
-      (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom (.of u)) = 0
-    exact (congrArg ((freeAb.map a).app c).hom
-      (projFirst_false (B := fun _ ↦ monoidAlg ℚ≥0) c t)).trans (map_zero _)
+      (f.app c).hom (.of (⟨⟨false⟩, t⟩ : twoDiscs.obj c)) = 0 :=
+    projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) _ c t
   have h_f_true (c : PadicTest) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c) :
       (f.app c).hom (.of (⟨⟨true⟩, t⟩ : twoDiscs.obj c)) =
-        FreeAddCommGroup.of (a c t) := by
-    let u : twoDiscs.obj c := ⟨⟨true⟩, t⟩
-    change ((freeAb.map a).app c).hom
-      (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom (.of u)) = _
-    exact (congrArg ((freeAb.map a).app c).hom
-      (projFirst_true (B := fun _ ↦ monoidAlg ℚ≥0) c t)).trans (freeAb.map_of ..)
+        FreeAddCommGroup.of (a c t) :=
+    (projFirst_comp_true (B := fun _ ↦ monoidAlg ℚ≥0) _ c t).trans (freeAb.map_of ..)
   have h_origin : origin ⟨true⟩ ≫ oneSub (discTwist epsPow) = 0 := by
     refine freeAb.hom_ext fun c t ↦ ?_
     let z : twoDiscs.obj c := ⟨⟨true⟩, ⟨evalZero (tilt.obj c)⟩⟩
@@ -942,13 +919,9 @@ lemma projSpace.exists_hodgeTateMap_pointClass_line :
   have h_κ (c : PadicTest) (b : Bool) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c) :
       (κ.app c).hom (.of (⟨⟨b⟩, t⟩ : twoDiscs.obj c)) =
         if b then ⟨(1 : genericAlg c)⟩ else 0 := by
-    let u : twoDiscs.obj c := ⟨⟨b⟩, t⟩
-    change (one.app c).hom (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom (.of u)) = _
     cases b
-    · exact (congrArg (one.app c).hom
-        (projFirst_false (B := fun _ ↦ monoidAlg ℚ≥0) c t)).trans (map_zero _)
-    · exact (congrArg (one.app c).hom
-        (projFirst_true (B := fun _ ↦ monoidAlg ℚ≥0) c t)).trans (freeAb.desc_of ..)
+    · exact projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) _ c t
+    · exact (projFirst_comp_true (B := fun _ ↦ monoidAlg ℚ≥0) _ c t).trans (freeAb.desc_of ..)
   -- `exists_isTodaCancellation` for the gluing, with `δ`, `δ'` one minus the twist and `origin`
   -- that of the disc `true`; `h_toda` says that `j^* (unitsExtClass m) = 0` kills the pull-back of
   -- `m` along `one`.
@@ -1039,14 +1012,13 @@ lemma projSpace.exists_hodgeTateMap_pointClass_line :
     ext c ⟨x⟩
     let o : twoDiscs.obj c := ⟨⟨true⟩, ⟨evalZero (tilt.obj c)⟩⟩
     have ho : ((origin ⟨true⟩).app c).hom (.of PUnit.unit) = .of o := freeAb.desc_of ..
-    have h_one : (one.app c).hom (.of o.snd) = ⟨(1 : genericAlg c)⟩ := freeAb.desc_of ..
     let x' : genericAlg c := x
-    let y : genericAlg c := ((one.app c).hom (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom
-      (((origin ⟨true⟩).app c).hom (.of PUnit.unit)))).down
+    let y : genericAlg c := ((κ.app c).hom (((origin ⟨true⟩).app c).hom (.of PUnit.unit))).down
     change ULift.up (x' * y) = ULift.up x'
     have hy : y = 1 := by
       dsimp only [y]
-      erw [ho, projFirst_true (B := fun _ ↦ monoidAlg ℚ≥0) c o.snd, h_one]
+      rw [ho, h_κ c true o.snd]
+      rfl
     rw [hy, mul_one]
   exact eq_zero_of_cup_eq_zero_of_isTodaCancellation h_toda h_unit h_pull x hx
 
