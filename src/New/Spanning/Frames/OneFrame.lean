@@ -679,6 +679,52 @@ lemma PlaceData.headDensity_sq_mul_eq_modulus (F : PlaceData ι T m) (p q : ℕ 
   rw [h_exp, pow_right_comm, h_sqrt, mul_pow, h_sqrt, ← h_units]
   simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow]
 
+/-- Let `T` be a form over a coefficient ring `A` with group `T.G`, let `Γ`, `Γ'` be gauges for
+the place datum `F`, let `j : ℕ`, let `p`, `q : ℕ → Aˣ` be sequences of units of `A`, and let `W`
+be a function on `T.G` such that `frameCorrelation W 1` is a pairing kernel at floor `0` with
+twist `1` and `frameCorrelation W (weylRatio j p q)` is a pairing kernel at floor `j` with twist
+`weylRatio j p q`. If `S ⊆ Γ'.positionsOfSize`, `e : ℝ≥0∞`, and `f : T.G → ℝ≥0∞` satisfies
+`f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x` for every `x ∈ S`, then
+`(∫⁻ x in S, f x ∂F.groupMeasure) ^ 2` is at most
+`e ^ 2 * ((∏ a ∈ range j, F.floorModulus a (p a)⁻¹) ^ 2 * Γ.floorsConst ^ 3)` times the product of
+the `F.groupMeasure`-integrals over `Γ'.positionsOfSize` of
+`F.weightedSquareIntegral 0 (frameCorrelation W 1)` and
+`F.weightedSquareIntegral j (frameCorrelation W (weylRatio j p q))`. -/
+lemma Gauge.sq_lintegral_le_weightedSquareIntegral_mul
+    (ker₁ : F.IsPairingKernel 0 (frameCorrelation W 1) 1)
+    (ker₂ : F.IsPairingKernel j (frameCorrelation W (weylRatio j p q)) (weylRatio j p q))
+    {S : Set T.G} {e : ℝ≥0∞} {f : T.G → ℝ≥0∞} (hS : S ⊆ Γ'.positionsOfSize)
+    (h_point : ∀ x ∈ S, f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x) :
+    (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2 ≤
+      e ^ 2 * ((∏ a ∈ range j, F.floorModulus a (p a)⁻¹) ^ 2 * Γ.floorsConst ^ 3 *
+          ∫⁻ x in Γ'.positionsOfSize,
+            F.weightedSquareIntegral 0 (frameCorrelation W 1) x ∂F.groupMeasure) *
+        ∫⁻ x in Γ'.positionsOfSize,
+          F.weightedSquareIntegral j (frameCorrelation W (weylRatio j p q)) x ∂F.groupMeasure := by
+  -- Bound `f`, which need not be measurable, by a square root; then enlarge `S`.
+  let D : ℝ≥0∞ := (∏ a ∈ range j, F.floorModulus a (p a)⁻¹) ^ 2
+  let N₁ : T.G → ℝ≥0∞ := F.weightedSquareIntegral 0 (frameCorrelation W 1)
+  let N₂ : T.G → ℝ≥0∞ := F.weightedSquareIntegral j (frameCorrelation W (weylRatio j p q))
+  let E₁ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₁ x ∂F.groupMeasure
+  let E₂ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₂ x ∂F.groupMeasure
+  let u : T.G → ℝ≥0∞ := fun x ↦ (e ^ 2 * Γ.weightedSquareProduct j p q W x) ^ (2⁻¹ : ℝ)
+  have hN₁ : Measurable N₁ := (ker₁.measurable_weightedSquareSum (l := 0)).lintegral_prod_right'
+  have hN₂ : Measurable N₂ := (ker₂.measurable_weightedSquareSum (l := j)).lintegral_prod_right'
+  have hu_meas : Measurable u := by fun_prop [weightedSquareProduct, weightedSquareIntegral]
+  have hf_le (x : T.G) (hx : x ∈ S) : f x ≤ u x :=
+    (le_rpow_inv_iff two_pos).2 (mod_cast h_point x hx)
+  have hu_sq (x : T.G) : u x ^ 2 ≤ e ^ 2 * (D * Γ.floorsConst ^ 3 * N₁ x) * N₂ x :=
+    (rpow_inv_natCast_pow two_ne_zero _).trans_le
+      (by rw [weightedSquareProduct, mul_assoc (e ^ 2)])
+  calc (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2
+      ≤ (∫⁻ x in Γ'.positionsOfSize, u x ∂F.groupMeasure) ^ 2 := by
+        grw [setLIntegral_mono hu_meas hf_le, lintegral_mono_set hS]
+    _ ≤ (∫⁻ x in Γ'.positionsOfSize, e ^ 2 * (D * Γ.floorsConst ^ 3 * N₁ x) ∂F.groupMeasure) *
+          E₂ :=
+        sq_lintegral_le (by fun_prop) (by fun_prop) hu_sq
+    _ = e ^ 2 * (D * Γ.floorsConst ^ 3 * E₁) * E₂ := by
+        rw [lintegral_const_mul _ (by fun_prop), lintegral_const_mul _ hN₁]
+
 /-- Let `W` be a cut Bessel function, j ≤ ϱ, 𝖬 = `F.groupMeasure` a Haar measure, `p` any sequence
 of units, `q` a head of length `j` for the gauge `Γ`, and `S` a subset of the position ball of the
 gauge `Γ'`. Let `f` have the gain `e` on `S`: f(x)² is at most e² times
@@ -715,25 +761,8 @@ theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq {p q : ℕ → Aˣ}
   let E₁ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₁ x ∂F.groupMeasure
   let E₂ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₂ x ∂F.groupMeasure
   have h_cs : (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2 ≤
-      e ^ 2 * (D * Γ.floorsConst ^ 3 * E₁) * E₂ := by
-    -- Bound `f`, which need not be measurable, by a square root; then enlarge `S`.
-    let u : T.G → ℝ≥0∞ := fun x ↦ (e ^ 2 * Γ.weightedSquareProduct j p q W x) ^ (2⁻¹ : ℝ)
-    have hu_meas : Measurable u := by fun_prop [weightedSquareProduct, weightedSquareIntegral]
-    have hN₁ : Measurable N₁ := by fun_prop [weightedSquareIntegral]
-    have hN₂ : Measurable N₂ := by fun_prop [weightedSquareIntegral]
-    have hf_le (x : T.G) (hx : x ∈ S) : f x ≤ u x :=
-      (le_rpow_inv_iff two_pos).2 (mod_cast h_point x hx)
-    have hu_sq (x : T.G) : u x ^ 2 ≤ e ^ 2 * (D * Γ.floorsConst ^ 3 * N₁ x) * N₂ x :=
-      (rpow_inv_natCast_pow two_ne_zero _).trans_le
-        (by rw [weightedSquareProduct, mul_assoc (e ^ 2)])
-    calc (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2
-        ≤ (∫⁻ x in Γ'.positionsOfSize, u x ∂F.groupMeasure) ^ 2 := by
-          grw [setLIntegral_mono hu_meas hf_le, lintegral_mono_set hS]
-      _ ≤ (∫⁻ x in Γ'.positionsOfSize, e ^ 2 * (D * Γ.floorsConst ^ 3 * N₁ x) ∂F.groupMeasure) *
-            E₂ :=
-          sq_lintegral_le (by fun_prop) (by fun_prop) hu_sq
-      _ = e ^ 2 * (D * Γ.floorsConst ^ 3 * E₁) * E₂ := by
-          rw [lintegral_const_mul _ (by fun_prop), lintegral_const_mul _ hN₁]
+      e ^ 2 * (D * Γ.floorsConst ^ 3 * E₁) * E₂ :=
+    Γ.sq_lintegral_le_weightedSquareIntegral_mul Γ' ker₁ ker₂ hS h_point
   have hE₁ : E₁ ≤ 𝔰.n * (V * F.pairingNormSq W) := by
     simpa only [V, PlaceData.pairingNormSq, frameCorrelation, one_mul] using
       Γ'.lintegral_weightedSquareIntegral_le ker₁ zero_le
