@@ -95,6 +95,32 @@ variable {a : ℕ} {b : ℕ} (g : k.galMonoid)
 @[simp high]
 lemma frobE_ne_zero : (k.frobE a).val ≠ 0 := fun h ↦ not_p_dvd_val_frobE a (by simp [h])
 
+/-- A polynomial `Q` over `WittFq k.f` of degree `< e`, with `e = k.e`, such that `p ^ m` divides
+`θ (Q(z))` in `O_C`, is `p ^ m` times a polynomial: both `Q` and `p ^ m • rem x` are the Weierstrass
+remainder of `p ^ m * x` modulo `E`, where `x` is a quotient given by
+`exists_frobE_dvd_sub_of_dvd`. -/
+private lemma exists_eq_smul_of_dvd_theta {m : ℕ} {Q : (WittFq k.f)[X]}
+    (hQ : Q ∈ (WittFq k.f)[X]_k.e) (h_dvd : (p : OC) ^ m ∣ theta (aeval k.z Q).val) :
+    ∃ Q' : (WittFq k.f)[X], Q = p ^ m • Q' := by
+  choose rem h_rem h_uniq using k.weierstrass_division 0 (one_mul k.e)
+  -- the quotient can be taken in `S` modulo `E`: apply `exists_frobE_dvd_sub_of_dvd` to an
+  -- `S`-linear retraction of `A_inf` onto `S`
+  have h_theta_zero (r : Ainf) : thetaPhiInv 0 r = theta r := by
+    simpa using thetaPhiInv_phi_pow 0 r
+  have h_dvd_zero : thetaPhiInv 0 ((p ^ m : k.S) : Ainf) ∣ thetaPhiInv 0 (aeval k.z Q).val := by
+    simpa [h_theta_zero] using h_dvd
+  -- (the type of `hx` is left to the elaborator: stated, it sends the check into long unfolding)
+  obtain ⟨x, hx⟩ := k.exists_frobE_dvd_sub_of_dvd 0 k.coord₀ (p ^ m) _ h_dvd_zero
+  rw [k.coord₀_coe] at hx
+  -- `Q` and `p ^ m • rem x` have degree `< e` and are both remainders of `p ^ m * x` modulo `E`
+  -- the polynomials are left to unification: written out, elaboration times out
+  have h_left : (⟨_, hQ⟩ : (WittFq k.f)[X]_k.e) = rem (p ^ m * x) :=
+    h_uniq (p ^ m * x) ⟨_, hQ⟩ (dvd_sub_comm.mp hx)
+  have h_mul : k.frobE 0 ∣ p ^ m * x - (p ^ m • rem x).val.aeval k.z := by
+    simpa [mul_sub] using (h_rem x).mul_left (p ^ m)
+  have h_right : p ^ m • rem x = rem (p ^ m * x) := h_uniq (p ^ m * x) _ h_mul
+  exact ⟨(rem x).val, congrArg Subtype.val (h_left.trans h_right.symm)⟩
+
 /-- Bound for the different of a chart: write the Kummer chart as S = Λ⟦z⟧ ⊂ A_inf with
 Λ = `WittFq k.f` (Witt vectors of a finite field), let E = `k.E` ∈ S be the image of X^e A + p, and
 let e be the ramification index of the chart. Then there is a polynomial P over Λ with E ∣ P(z) in S
@@ -128,33 +154,17 @@ lemma exists_derivative_dvd_p_pow :
   refine (dvd_total _ _).resolve_right fun h_dvd ↦ ?_
   apply pow_succ_multiplicity_not_dvd (p := p) (NeZero.ne k.e)
   rw [← Nat.padicValNat_def]
-  -- the quotient can be taken in `S` modulo `E`: apply `exists_frobE_dvd_sub_of_dvd` to an
-  -- `S`-linear retraction of `A_inf` onto `S`
-  have h_theta_zero (r : Ainf) : thetaPhiInv 0 r = theta r := by
-    simpa using thetaPhiInv_phi_pow 0 r
-  have h_dvd_zero : thetaPhiInv 0 ((p ^ m : k.S) : Ainf) ∣
-      thetaPhiInv 0 (aeval k.z (X ^ k.e - R).derivative).val := by simpa [h_theta_zero] using h_dvd
-  -- (the type of `hx` is left to the elaborator: stated, it sends the check into long unfolding)
-  obtain ⟨x, hx⟩ := k.exists_frobE_dvd_sub_of_dvd 0 k.coord₀ (p ^ m) _ h_dvd_zero
-  rw [k.coord₀_coe] at hx
-  -- `P'` and `p ^ m • rem x` have degree `< e` and are both remainders of `p ^ m * x` modulo `E`
+  -- `P'` has degree `< e`, so it is `p ^ m` times a polynomial `Q`
   have h_deg : (X ^ k.e - R).derivative ∈ (WittFq k.f)[X]_k.e := by
     simp only [degreeLT, Submodule.mem_iInf, LinearMap.mem_ker, lcoeff_apply]
     intro i hi
     simp [coeff_derivative, coeff_X_pow, hR_deg (i + 1) (by omega), show i + 1 ≠ k.e by omega]
-  -- the polynomials are left to unification: written out, elaboration times out
-  have h_left : (⟨_, h_deg⟩ : (WittFq k.f)[X]_k.e) = rem (p ^ m * x) :=
-    h_uniq (p ^ m * x) ⟨_, h_deg⟩ (dvd_sub_comm.mp hx)
-  have h_mul : k.frobE 0 ∣ p ^ m * x - (p ^ m • rem x).val.aeval k.z := by
-    simpa [mul_sub] using (h_rem x).mul_left (p ^ m)
-  have h_right : p ^ m • rem x = rem (p ^ m * x) := h_uniq (p ^ m * x) _ h_mul
-  have h_eq : (X ^ k.e - R).derivative = p ^ m • (rem x).val :=
-    congrArg Subtype.val (h_left.trans h_right.symm)
+  obtain ⟨Q, h_eq⟩ := exists_eq_smul_of_dvd_theta h_deg h_dvd
   -- the coefficient of `X ^ (e - 1)` in `P'` is `e`, so `p ^ m` divides `e` in `Λ`
   have h_coeff : ((p ^ m : ℕ) : WittFq k.f) ∣ (k.e : WittFq k.f) := by
     have h_top : (X ^ k.e - R).derivative.coeff (k.e - 1) = (k.e : WittFq k.f) := by
       simp [coeff_derivative, hR_deg, NeZero.one_le]
-    exact ⟨(rem x).val.coeff (k.e - 1), by
+    exact ⟨Q.coeff (k.e - 1), by
       rw [← h_top, h_eq, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul]⟩
   -- pass from `Λ` to `O_C` by `θ`, and on to `ℕ` by `p`-adic norms
   have h_coeff_OC : ((p ^ m : ℕ) : OC) ∣ (k.e : OC) := by
