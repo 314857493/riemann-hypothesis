@@ -316,29 +316,31 @@ private lemma torsionLift_permutes_mod_latticeOver
       frameTorsionClass g (y + ratLift g a - ratLift g (frameTorsionClass g y + a)) = 0 := by simp
   simp [← hyu, ← map_add, ← map_sub, torsionLift, h_class_zero]
 
-/-- Riemann's theta relation in one variable. Here x is a theta torus on V for the PEL datum `D`.
-T = `D.dualTorsion` is the finite group of classes pairing trivially with all integral vectors, r =
-`D.paddedNorm` ≥ 3, and T[r] = `D.rTorsion` is the r-torsion of T. For a tuple p = (a, b) with
-values in 𝓞 E, `x.thetaProduct p μ w` is P(μ; z) = ∏_k θ_{μ_k}(a_k z + b_k w), where θ_s =
-`x.thetaCoord s`.
-
-Let p = (a, b) satisfy ∑ ā a = r, ∑ ā b = 0 (`hp`) and ∑ ā μ = t. Let q = (a', b') satisfy the same
-with μ' in place of μ, and write P' for the product attached to q. Then |T| P'(μ'; 0) P(μ; z) = √[T
-: T[r]] ∑_{s ∈ T} P(μ − a s; 0) P'(μ' + a' s; z), with both products taken at the same point w. -/
-lemma riemann_relation {p : K → 𝓞 E × 𝓞 E} (hp : IsRiemannTuple p D)
-    (ht : ∑ k : K, star (p k).1 • μ k = t) {q : K → 𝓞 E × 𝓞 E} (hq : IsRiemannTuple q D)
-    (ht' : ∑ k : K, star (q k).1 • μ' k = t) [Fintype D.dualTorsion] (z : V) :
-    Fintype.card D.dualTorsion * x.thetaProduct q μ' w 0 * x.thetaProduct p μ w z =
-      (D.rTorsion.relIndex D.dualTorsion).sqrt *
+/-- Let `x` be a theta torus on `V` for the PEL datum `D`, and let `t` be a class in
+`T = D.dualTorsion` whose Riemann phase twists the multiplier. Here `r` is `D.paddedNorm`, `T[r]`
+is `D.rTorsion`, and `B` is `x.automorphyForm`. For any two theta functions `f₁` and `f₂` of degree
+`r` for `x.latticeOver T[r]` with multiplier `x.multiplier ^ r` twisted by the Riemann phase of
+`x.torsionLift t` (`hf₁`, `hf₂`), and any `z₀ z : V`, `√[T : T[r]]` times the sum over `s ∈ T` of
+`(r • B).thetaShift (-x.torsionLift s) f₁ z₀ * (r • B).thetaShift (x.torsionLift s) f₂ z` equals
+`|T| * f₂ z₀ * f₁ z`. -/
+private lemma sum_thetaShift_neg_mul_thetaShift [Fintype D.dualTorsion] {f₁ f₂ : V → ℂ}
+    (hf₁ : f₁ ∈ (D.paddedNorm • x.automorphyForm).thetaSpace (L := x.latticeOver D.rTorsion)
+      fun l ↦ (x.multiplier ^ D.paddedNorm) l *
+        x.automorphyForm.riemannPhase l (x.torsionLift t))
+    (hf₂ : f₂ ∈ (D.paddedNorm • x.automorphyForm).thetaSpace (L := x.latticeOver D.rTorsion)
+      fun l ↦ (x.multiplier ^ D.paddedNorm) l *
+        x.automorphyForm.riemannPhase l (x.torsionLift t))
+    (z₀ z : V) :
+    ((D.rTorsion.relIndex D.dualTorsion).sqrt : ℂ) *
         ∑ s : D.dualTorsion,
-          x.thetaProduct p (μ - (fun c : 𝓞 E × 𝓞 E ↦ c.1 • s) ∘ p) w 0 *
-            x.thetaProduct q (μ' + (fun c : 𝓞 E × 𝓞 E ↦ c.1 • s) ∘ q) w z := by
-  -- Both products are theta functions of degree `r` for `x.latticeOver D.rTorsion`, whose dual
-  -- lattice is `x.latticeOver D.dualTorsion`; apply Schur orthogonality over the lifts of
-  -- `D.dualTorsion`.
+          (D.paddedNorm • x.automorphyForm).thetaShift (-x.torsionLift s) f₁ z₀ *
+          (D.paddedNorm • x.automorphyForm).thetaShift (x.torsionLift s) f₂ z =
+      Fintype.card D.dualTorsion * f₂ z₀ * f₁ z := by
   have hr : D.paddedNorm ≠ 0 := x.hasGoodReduction_one.one_lt.ne_bot
   have h_le : x.latticeOver D.rTorsion ≤ x.latticeOver D.lagrangian :=
     x.latticeOver_mono D.torsion_mem_lagrangian
+  -- The dual lattice of `x.latticeOver D.rTorsion` for `r • x.automorphyForm` is
+  -- `x.latticeOver D.dualTorsion`.
   have h_dual : (D.paddedNorm • x.automorphyForm).dualLattice (L := x.latticeOver D.rTorsion) =
       x.latticeOver D.dualTorsion := by
     rw [← x.dualLattice_periodLattice]
@@ -356,21 +358,37 @@ lemma riemann_relation {p : K → 𝓞 E × 𝓞 E} (hp : IsRiemannTuple p D)
       ∃ e : D.dualTorsion ≃ D.dualTorsion, ∀ s : D.dualTorsion,
         ↑(u + pt s - pt (e s)) ∈ x.latticeOver D.rTorsion :=
     x.torsionLift_permutes_mod_latticeOver h_dual u
-  -- The Appell–Humbert datum of degree `r` for which both products are theta functions.
+  -- The Appell–Humbert datum of degree `r` for which `f₁` and `f₂` are theta functions.
   have h_datum : IsAppellHumbert (L := x.latticeOver D.rTorsion) (D.paddedNorm • x.automorphyForm)
       fun l ↦ (x.multiplier ^ D.paddedNorm) l * x.automorphyForm.riemannPhase l (x.torsionLift t) :=
     ((x.isAppellHumbert_of_le h_le).nsmul _).mul_riemannPhase (x.torsionLift t) x.automorphyForm
   -- Schur orthogonality for the translates by the lifts `pt s`.
-  have h_appell :
-      ((D.rTorsion.relIndex D.dualTorsion).sqrt : ℂ) *
-          ∑ s : D.dualTorsion, (D.paddedNorm • x.automorphyForm).thetaShift (-(pt s : V))
-            (x.thetaProduct p μ w) 0 *
-            (D.paddedNorm • x.automorphyForm).thetaShift (pt s) (x.thetaProduct q μ' w) z =
-        Fintype.card D.dualTorsion * x.thetaProduct q μ' w 0 * x.thetaProduct p μ w z := by
-    rw [← x.relIndex_latticeOver, ← h_dual]
-    exact h_datum.sum_shift_mul_shift (hp := x.isPosRiemann.nsmul hr) D.dualTorsion pt h_perm
-      ⟨_, x.thetaProduct_mem_thetaSpace hq ht'⟩ ⟨_, x.thetaProduct_mem_thetaSpace hp ht⟩ 0 z
-  rw [← h_appell]
+  rw [← x.relIndex_latticeOver, ← h_dual]
+  exact h_datum.sum_shift_mul_shift (hp := x.isPosRiemann.nsmul hr) D.dualTorsion pt h_perm
+    ⟨f₂, hf₂⟩ ⟨f₁, hf₁⟩ z₀ z
+
+/-- Riemann's theta relation in one variable. Here x is a theta torus on V for the PEL datum `D`.
+T = `D.dualTorsion` is the finite group of classes pairing trivially with all integral vectors, r =
+`D.paddedNorm` ≥ 3, and T[r] = `D.rTorsion` is the r-torsion of T. For a tuple p = (a, b) with
+values in 𝓞 E, `x.thetaProduct p μ w` is P(μ; z) = ∏_k θ_{μ_k}(a_k z + b_k w), where θ_s =
+`x.thetaCoord s`.
+
+Let p = (a, b) satisfy ∑ ā a = r, ∑ ā b = 0 (`hp`) and ∑ ā μ = t. Let q = (a', b') satisfy the same
+with μ' in place of μ, and write P' for the product attached to q. Then |T| P'(μ'; 0) P(μ; z) = √[T
+: T[r]] ∑_{s ∈ T} P(μ − a s; 0) P'(μ' + a' s; z), with both products taken at the same point w. -/
+lemma riemann_relation {p : K → 𝓞 E × 𝓞 E} (hp : IsRiemannTuple p D)
+    (ht : ∑ k : K, star (p k).1 • μ k = t) {q : K → 𝓞 E × 𝓞 E} (hq : IsRiemannTuple q D)
+    (ht' : ∑ k : K, star (q k).1 • μ' k = t) [Fintype D.dualTorsion] (z : V) :
+    Fintype.card D.dualTorsion * x.thetaProduct q μ' w 0 * x.thetaProduct p μ w z =
+      (D.rTorsion.relIndex D.dualTorsion).sqrt *
+        ∑ s : D.dualTorsion,
+          x.thetaProduct p (μ - (fun c : 𝓞 E × 𝓞 E ↦ c.1 • s) ∘ p) w 0 *
+            x.thetaProduct q (μ' + (fun c : 𝓞 E × 𝓞 E ↦ c.1 • s) ∘ q) w z := by
+  -- Both products `x.thetaProduct p μ w` and `x.thetaProduct q μ' w` are theta functions of
+  -- degree `r` for `x.latticeOver D.rTorsion`; apply Schur orthogonality over the lifts of
+  -- `D.dualTorsion` at `0` and `z`.
+  rw [← x.sum_thetaShift_neg_mul_thetaShift (x.thetaProduct_mem_thetaSpace hp ht)
+    (x.thetaProduct_mem_thetaSpace hq ht') 0 z]
   congr with s
   exact x.thetaShift_neg_mul_thetaShift_thetaProduct hp ht hq ht' s 0 z
 
