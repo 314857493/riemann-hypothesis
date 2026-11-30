@@ -176,11 +176,12 @@ private lemma gaussSum_mulShift_of_isPrimitiveMulChar {R : Type*} [CommRing R] [
 open scoped Classical in
 /-- For a tame character `χ` (`hχ`) and continuous additive character `ψ` (`hψ_cont`) on a semilocal
 field `F` with integers `O` and uniformizer `ϖ`, suppose `φ` is an additive character of the
-residue ring `hχ.ResidueRing` satisfying `hφψ`, `hχ.resChar` pulls back to `invOnUnits χ` (`hη`),
-and `h_gaussShift` gives the shifted Gauss sum formula. For any `t : F` with `ϖ * t ∈ O` (`ht`)
-such that `h_shift` holds, averaging over representatives of `hχ.ResidueRing` evaluates the integral
-of `invOnUnits χ x * ψ (t * x)` over `O` as
-`gaussSum hχ.resChar φ / card hχ.ResidueRing / invOnUnits χ (ϖ * t)`. -/
+residue ring `hχ.ResidueRing` satisfying `φ (hχ.reduction x) = ψ (ϖ⁻¹ * x)` on `O` (`hφψ`),
+`hχ.resChar` pulls back to `invOnUnits χ` on `O` (`hη`), and the Gauss sum of `φ.mulShift u` equals
+`hχ.resChar⁻¹ u` times that of `φ` (`h_gaussShift`). For any `t : F` with `ϖ * t ∈ O` (`ht`) such
+that the integral of `invOnUnits χ x * ψ (t * x)` over `O` is invariant under translation by
+elements of `O` (`h_shift`), averaging over representatives of `hχ.ResidueRing` evaluates that
+integral as `gaussSum hχ.resChar φ / card hχ.ResidueRing / invOnUnits χ (ϖ * t)`. -/
 private lemma integral_invOnUnits_mul_of_mem_O {χ : MulChar F ℂ} (hχ : TameLocalChar χ)
     {ψ : AddChar F ℂ} (hψ_cont : Continuous ψ) {φ : AddChar hχ.ResidueRing ℂ}
     (hφψ : ∀ x : (O : Subring F), φ (hχ.reduction x) = ψ (((ϖ⁻¹ : Fˣ) : F) * x))
