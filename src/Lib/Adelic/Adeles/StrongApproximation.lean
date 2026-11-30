@@ -130,8 +130,9 @@ noncomputable def ratCoordMatrix : G E s →* Matrix n n (𝔸 E) where
   map_one' := by simp
   map_mul' := by simp
 
+variable {V} in
 /-- In rational coordinates, each rational point is a matrix over the ground field. -/
-lemma ratCoordMatrix_mem_ratMatrices {V : Space E n s} {g : G E s} (hg : g ∈ V.Γ) :
+lemma ratCoordMatrix_mem_ratMatrices {g : G E s} (hg : g ∈ V.Γ) :
     V.ratCoordMatrix g ∈ ratMatrices E n n := by
   obtain ⟨γ, rfl⟩ := hg
   exact ⟨(γ : GL n E), by simp [ratCoordMatrix, ratEmbed, U.map]⟩
