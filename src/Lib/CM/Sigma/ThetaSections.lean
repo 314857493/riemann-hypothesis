@@ -85,9 +85,11 @@ lemma theta_mem : C.θ ∈ C.sections 1 := by
     IsAppellHumbert.thetaShift_mem sigma_mem_thetaSpace _
   exact ⟨by fun_prop [θ], fun l hl z ↦ by simp [θ, twistedTranslate, h_shift.2 l hl, field]⟩
 
+/-- `C.θ` is differentiable. -/
 @[fun_prop]
 lemma differentiable_theta : Differentiable ℂ C.θ := C.theta_mem.1
 
+/-- `C.θ 0 = 1`. -/
 @[simp]
 lemma theta_zero : C.θ 0 = 1 := by simp [θ, thetaShift_apply, t_notMem]
 
@@ -286,10 +288,12 @@ lemma theta_add_mul_theta_sub (hz : z + C.t ∉ C.Λ) (w : ℂ) :
   rw [add_right_comm z, sub_add_eq_add_sub, translatedX]
   linear_combination sigma_add_mul_sigma_sub hz hw
 
+/-- `C.translatedX` is analytic at `0`. -/
 @[fun_prop]
 lemma analyticAt_translatedX_zero : AnalyticAt ℂ C.translatedX 0 := by
   fun_prop (disch := simp [t_notMem]) [translatedX]
 
+/-- `C.translatedY` is analytic at `0`. -/
 @[fun_prop]
 lemma analyticAt_translatedY_zero : AnalyticAt ℂ C.translatedY 0 := by
   fun_prop (disch := simp [t_notMem]) [translatedY]
@@ -613,6 +617,7 @@ entire function equal to yθ³ off t + Λ. The factors θ, σ², G are sections 
 noncomputable def monomialSection (x : ℕ × ℕ × ℕ) : ℂ → ℂ :=
   C.θ ^ x.1 * ((C.σ ^ 2) ^ x.2.1 * C.translatedYThetaCube ^ x.2.2)
 
+/-- `C.monomialSection e` is differentiable. -/
 @[fun_prop]
 lemma differentiable_monomialSection (e : ℕ × ℕ × ℕ) : Differentiable ℂ (C.monomialSection e) := by
   fun_prop [monomialSection, translatedYThetaCube]
@@ -859,6 +864,7 @@ namespace New.CMLattice
 
 variable {d : ℕ} (C : CMLattice d) {K : Type*} [Field K] (ι : ℂ →+* K)
 
+/-- `constantCoeff (taylorVia ι f) = ι (f 0)`. -/
 @[simp↓]
 lemma constantCoeff_taylorVia (f : ℂ → ℂ) : constantCoeff (taylorVia ι f) = ι (f 0) := by
   simp [taylorVia, ← coeff_zero_eq_constantCoeff_apply, taylorAtZero]
