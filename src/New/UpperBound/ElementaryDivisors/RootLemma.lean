@@ -149,6 +149,7 @@ variable {F : ℝ → AddSubgroup R} {c : σ → ℝ} {w : R} {t : ℝ}
 lemma mem_gaussFiltration_iff {f : MvPolynomial σ R} :
     f ∈ gaussFiltration F c t ↔ ∀ α : σ →₀ ℕ, f.coeff α ∈ F (t - weight c α) := Iff.rfl
 
+/-- If `t ≤ 0` whenever `x ≠ 0`, then `x ∈ adicFiltration w t`. -/
 lemma mem_adicFiltration_of_nonpos {x : R} (h_nonpos : x ≠ 0 → t ≤ 0) :
     x ∈ adicFiltration w t := by
   by_cases hx : x = 0
@@ -165,6 +166,7 @@ lemma monomial_mem_gaussFiltration {α : σ →₀ ℕ} {x : R} (hx : x ∈ F (t
   · subst h; rwa [coeff_monomial, ite_eq_left rfl]
   · rw [coeff_monomial, ite_eq_right fun heq ↦ h heq.symm]; exact zero_mem _
 
+/-- If `x ∈ F t`, then `C x ∈ gaussFiltration F c t`. -/
 lemma C_mem_gaussFiltration {x : R} (hx : x ∈ F t) :
     (C x : MvPolynomial σ R) ∈ gaussFiltration F c t :=
   monomial_mem_gaussFiltration (by simpa only [map_zero, sub_zero])
@@ -243,6 +245,7 @@ def rootSL (W : Type) [CommRing W] (a a' : Fin k) : Subgroup (GL (Fin k) W) :=
     (fun _ _ _ hij ↦ hij.imp .inl .inr) ⊓ GeneralLinearGroup.det.ker
 
 omit [IsLocalRing W] in
+/-- Under `τ a = τ a'`, the subgroup `rootSL W a a'` lies in the Levi subgroup `levi W τ`. -/
 lemma rootSL_le_levi {τ : Fin k → ℕ} (hτ : τ a = τ a') : rootSL W a a' ≤ levi W τ :=
   fun _ hg i j hij ↦ (hg.1 i j <| by
     by_cases hi : i = a ∨ i = a'
@@ -314,6 +317,7 @@ def crossSign (z : Fin k × ZMod N) : R :=
 private lemma one_lt_cast_card [NeZero N] : (1 : ℝ) < D.card := by
   simpa only [card, cast_pow] using T.one_lt_q
 
+/-- `D.card = q`, as a real number, is positive. -/
 lemma cast_card_pos [NeZero N] : (0 : ℝ) < D.card :=
   one_pos.trans D.one_lt_cast_card
 
