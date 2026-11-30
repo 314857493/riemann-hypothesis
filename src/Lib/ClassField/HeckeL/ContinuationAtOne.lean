@@ -693,29 +693,38 @@ private theorem _root_.abs_sub_le_mul_rpow_of_forall_exists_abs_sub_le {G : Type
   exact (dist_triangle_left (θ a) (θ b) i).trans
     ((add_le_add (hi a rfl) (hi b h_eq)).trans_eq (mul_add _ _ _).symm)
 
+open scoped Classical in
+omit [PlaceEmbedding K] in
 open Units Real ZetaIntegral in
-/-- Let `ψ ≠ 1` be the finite part of a Hecke character of type `n` (`IsHeckeOfType ψ n`). There
-are a finite set `T` of finite places and functions `F G : ℝ → ℂ`, both analytic at `1`, with
-`G 1 ≠ 0` and `F s = G s * eulerProd (heckeCoeff ψ T) s` for real `s > 1`, where
-`eulerProd (heckeCoeff ψ T)` is the Euler product of `ψ` over the places outside `T`. -/
-lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ ≠ 1) :
-    ∃ (T : Finset (FinPlace K)) (F G : ℝ → ℂ), AnalyticAt ℝ F 1 ∧ AnalyticAt ℝ G 1 ∧ G 1 ≠ 0 ∧
-      ∀ s : ℝ, 1 < s → F s = G s * eulerProd (heckeCoeff ψ T) s := by
-  classical
-  -- Unfold the zeta integral over the idele classes into an integral of a theta sum. The
-  -- difference of two translates converges a little to the left of `1`, so is analytic at `1`.
-  -- We translate by an idele `c` of module one with `X c ≠ 1`, for `X` the idele character.
-  obtain ⟨X, hX_principal, hX_split, hX_cont, c, hc_mod, hc⟩ := h.exists_idele_character hψ_ne
-  -- The integrand `A` at infinity, for a tent of radius `ρ` at `1`.
+/-- Given an idele character `X` trivial on principal ideles splitting as
+`X (t, x) = X (t, 1) * ψ x`, an idele `c` of module one, a tent radius `r ∈ (0, 1)` for which the
+infinite tent integrand is integrable, and a finite-place Tate integral formula `h_tate` at level
+`d` outside `T` with factor `κ`, the Mellin integral `F` of the difference between the theta sums
+at `a` and `c * a` is analytic at `1` and equals
+`(X c - 1) * κ * (∫ t, max (r / 3 - dist t.val 1) 0 * X (t, 1) * |t| ^ s) * eulerProd` for
+`s > 1`. -/
+private lemma exists_analyticAt_one_thetaDiff
+    {X : (mixedSpace K)ˣ × (𝔸f K)ˣ →* ℂ}
+    (hX_principal : ∀ γ : principalIdeles K, X γ = 1)
+    (hX_split : ∀ (t : (mixedSpace K)ˣ) (x : (𝔸f K)ˣ), X (t, x) = X (t, 1) * ψ x)
+    {c : (mixedSpace K)ˣ × (𝔸f K)ˣ} (hc_mod : ideleModule c = 1)
+    {r : ℝ} (hr : 0 < r) (hr_one : r < 1)
+    (h_tent_int : ∀ ρ ≤ r, ∀ s : ℝ, Integrable (fun t : (mixedSpace K)ˣ ↦
+      max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)) .haar)
+    {d : (𝔸f K)ˣ} {T : Finset (FinPlace K)} {κ : ℂ}
+    (h_tate : ∀ s : ℝ, 1 < s →
+      Integrable (fun x : (𝔸f K)ˣ ↦
+        (adelicTent 1 d (1, x.val) : ℂ) * ψ x * (finIdeleAbs x ^ s : ℝ)) .haar ∧
+      ∫ x : (𝔸f K)ˣ, (adelicTent 1 d (1, x.val) : ℂ) * ψ x * (finIdeleAbs x ^ s : ℝ) ∂.haar =
+        eulerProd (heckeCoeff ψ T) s * κ) :
+    ∃ F : ℝ → ℂ, AnalyticAt ℝ F 1 ∧
+      ∀ s : ℝ, 1 < s → F s = (X c - 1) * κ *
+        (∫ t : (mixedSpace K)ˣ,
+          max (r / 3 - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ) ∂.haar) *
+        eulerProd (heckeCoeff ψ T) s := by
   let A (ρ s : ℝ) (t : (mixedSpace K)ˣ) : ℂ :=
     max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)
-  obtain ⟨r, hr, hr_one, h_tent⟩ : ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∀ ρ ≤ r,
-      (∀ s : ℝ, Integrable (A ρ s) .haar) ∧ (0 < ρ → ∫ t, A ρ 1 t ∂.haar ≠ 0) :=
-    exists_radius_tent_integral_ne_zero hX_cont (map_one X)
   have h_third : r / 3 ≤ r := div_le_self hr.le (by norm_num)
-  obtain ⟨hA_int, hA_ne⟩ := h_tent (r / 3) h_third
-  -- The integral at the finite places is the Euler product outside `T` times `κ ≠ 0`.
-  obtain ⟨d, T, κ, hκ, h_tate⟩ := h.exists_level_tate_integral
   -- The theta sum of radius `r / 3` at an idele of module `l` is a number `i` depending only on
   -- `l`, up to an error of `C * l ^ δ` times the theta sum of radius `r`.
   let Θ (ρ : ℝ) (a : (mixedSpace K)ˣ × (𝔸f K)ˣ) : ℝ :=
@@ -739,7 +748,7 @@ lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ 
         (∫ t, A ρ s t ∂.haar) * (eulerProd (heckeCoeff ψ T) s * κ) := by
     obtain ⟨hB_int, hB_eq⟩ := h_tate s hs
     rw [← hB_eq]
-    exact integral_tsum_adelicTent_eq_mul hX_principal ((h_tent ρ hρ).1 s) hB_int
+    exact integral_tsum_adelicTent_eq_mul hX_principal (h_tent_int ρ hρ s) hB_int
       (mul_adelicTent_factor hX_split) hg
   have h_one {ρ : ℝ} (hρ : ρ ≤ r) {s : ℝ} (hs : 1 < s) :
       Integrable (fun a ↦ X a * Θ ρ a * (ideleModule a ^ s : ℝ)) μ ∧
@@ -772,13 +781,40 @@ lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ 
     obtain ⟨-, -, h_an⟩ :=
       analyticOnNhd_integral_mul_rpow ideleModule_pos (by fun_prop) hD_fin (hD one_lt_two).1
     exact h_an 1 ⟨hσ_one, one_lt_two⟩
+  exact ⟨fun s ↦ ∫ a, D s a ∂μ, hD_an, fun s hs ↦ (hD hs).2⟩
+
+open Units Real ZetaIntegral in
+/-- Let `ψ ≠ 1` be the finite part of a Hecke character of type `n` (`IsHeckeOfType ψ n`). There
+are a finite set `T` of finite places and functions `F G : ℝ → ℂ`, both analytic at `1`, with
+`G 1 ≠ 0` and `F s = G s * eulerProd (heckeCoeff ψ T) s` for real `s > 1`, where
+`eulerProd (heckeCoeff ψ T)` is the Euler product of `ψ` over the places outside `T`. -/
+lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ ≠ 1) :
+    ∃ (T : Finset (FinPlace K)) (F G : ℝ → ℂ), AnalyticAt ℝ F 1 ∧ AnalyticAt ℝ G 1 ∧ G 1 ≠ 0 ∧
+      ∀ s : ℝ, 1 < s → F s = G s * eulerProd (heckeCoeff ψ T) s := by
+  classical
+  -- Unfold the zeta integral over the idele classes into an integral of a theta sum. The
+  -- difference of two translates converges a little to the left of `1`, so is analytic at `1`.
+  -- We translate by an idele `c` of module one with `X c ≠ 1`, for `X` the idele character.
+  obtain ⟨X, hX_principal, hX_split, hX_cont, c, hc_mod, hc⟩ := h.exists_idele_character hψ_ne
+  -- The integrand `A` at infinity, for a tent of radius `ρ` at `1`.
+  let A (ρ s : ℝ) (t : (mixedSpace K)ˣ) : ℂ :=
+    max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)
+  obtain ⟨r, hr, hr_one, h_tent⟩ : ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∀ ρ ≤ r,
+      (∀ s : ℝ, Integrable (A ρ s) .haar) ∧ (0 < ρ → ∫ t, A ρ 1 t ∂.haar ≠ 0) :=
+    exists_radius_tent_integral_ne_zero hX_cont (map_one X)
+  have h_third : r / 3 ≤ r := div_le_self hr.le (by norm_num)
+  obtain ⟨hA_int, hA_ne⟩ := h_tent (r / 3) h_third
+  -- The integral at the finite places is the Euler product outside `T` times `κ ≠ 0`.
+  obtain ⟨d, T, κ, hκ, h_tate⟩ := h.exists_level_tate_integral
+  obtain ⟨F, hF_an, hF_eq⟩ := exists_analyticAt_one_thetaDiff hX_principal hX_split hc_mod hr
+    hr_one (fun ρ hρ ↦ (h_tent ρ hρ).1) h_tate
   have hA_an : AnalyticAt ℝ (fun s ↦ ∫ t, A (r / 3) s t ∂.haar) 1 := by
     obtain ⟨-, -, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun t ↦ ideleModule_pos (t, 1))
       (by fun_prop) (hA_int 0).hasFiniteIntegral (hA_int 2)
     exact h_an 1 ⟨one_pos, one_lt_two⟩
-  -- Take for `F` the integral of `D` and for `G` the factor of the Euler product in `hD`.
-  refine ⟨T, fun s ↦ ∫ a, D s a ∂μ, fun s ↦ (X c - 1) * κ * ∫ t, A (r / 3) s t ∂.haar, hD_an,
-    analyticAt_const.fun_mul hA_an, ?_, fun s hs ↦ (hD hs).2⟩
+  -- Take for `F` the difference integral and for `G` its factor in front of the Euler product.
+  refine ⟨T, F, fun s ↦ (X c - 1) * κ * ∫ t, A (r / 3) s t ∂.haar, hF_an,
+    analyticAt_const.fun_mul hA_an, ?_, hF_eq⟩
   have h_const_ne : (X c - 1) * κ ≠ 0 := mul_ne_zero (sub_ne_zero.mpr hc) hκ
   exact mul_ne_zero h_const_ne (hA_ne (by positivity))
 
