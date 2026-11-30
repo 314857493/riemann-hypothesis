@@ -929,9 +929,8 @@ lemma pow_dvd_coeff_mergedCoeff {T : FrobeniusCycle N W R} {D : T.RootAt k} {c :
   have h_coeff : T.sqrtPrime ^ ⌈b - (weight c α - weight v α * ρ) - j * ρ⌉₊ ∣
     (D.mergedCoeff α p).coeff j := by
     rw [mergedCoeff, coeff_uniqueAlgEquiv]
-    simpa only [PUnit.default_eq_unit, adicFiltration, h_weight, weight_single, nsmul_eq_mul,
-      AddSubgroup.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-      Set.mem_ofPred_eq] using hp (mapDomain D.merge α) (single () j)
+    simpa only [PUnit.default_eq_unit, mem_adicFiltration_iff, h_weight, weight_single,
+      nsmul_eq_mul] using hp (mapDomain D.merge α) (single () j)
   exact (pow_dvd_pow T.sqrtPrime (lt_ceil.2 hj)).trans h_coeff
 
 /-- Let `i = D.letter`. The map of variables `D.merge` sends `Y_i = D.varY i` to `X_i = D.varX i`
@@ -1164,15 +1163,13 @@ private lemma mem_gaussFiltration_of_forall_not_dvd {ι : Type*} {w : R} {ω : �
       t ≤ l + weight ω α) :
     p ∈ gaussFiltration (adicFiltration w) ω t := by
   intro α
-  by_contra h_not
-  obtain ⟨l, hl⟩ : ∃ l : ℕ, ⌈t - weight ω α⌉₊ = l + 1 :=
-    exists_eq_succ_of_ne_zero fun h_zero ↦ h_not (by
-      simp only [adicFiltration, h_zero, pow_zero, isUnit_one, IsUnit.dvd, Set.ofPred_true,
-        AddSubgroup.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk, Set.mem_univ])
-  have h_lt : l < t - weight ω α := lt_ceil.1 (by lia)
-  linarith [h_low α l (by linarith) (by
-    simpa only [adicFiltration, hl, AddSubgroup.mem_mk, AddSubmonoid.mem_mk,
-      AddSubsemigroup.mem_mk, Set.mem_ofPred_eq] using h_not)]
+  rw [mem_adicFiltration_iff]
+  cases h : ⌈t - weight ω α⌉₊ with
+  | zero => simp
+  | succ l =>
+    by_contra h_not
+    have hl : l + weight ω α < t := lt_sub_iff_add_lt.1 (lt_ceil.1 (by simp [h]))
+    exact hl.not_ge (h_low α l (hl.trans_le ht) h_not)
 
 /-- A large defect forces a divisible coefficient. In each letter `s ∈ ℤ/N` let
 `Y_s = T.rootVar a a' s` be the variable `(a', s)` for even and `(a, s)` for odd `s`, and
