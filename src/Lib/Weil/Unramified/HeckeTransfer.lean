@@ -465,14 +465,10 @@ lemma hecke_transfer_of_equivariant (hk : card m = card n + k)
   have π_sph : Λ f ∈ sphericalAt π w := fun κ ↦ by rw [hπ, source_sph κ, map_smul]
   have ρ_sph : Λ f ∈ sphericalAt ρ w := fun κ ↦ by rw [hρ, target_sph κ, map_smul]
   refine ⟨π_sph, ρ_sph, fun X ↦ ?_⟩
-  have hT (Y : ℂ) :
-      heckePolyOp ρ hw Y (Λ f) = Λ (heckePolyOp (pairWeilTarget S T a b) hw Y f) := by
-    simp only [heckePolyOp_eq_sum hw ρ_sph, heckePolyOp_eq_sum hw target_sph, hρ, map_sum, map_smul]
-  have hS (Y : ℂ) :
-      heckePolyOp π hw.star Y (Λ f) = Λ (heckePolyOp (pairWeilSource S T a b) hw.star Y f) := by
-    simp only [heckePolyOp_eq_sum hw π_sph, heckePolyOp_eq_sum hw source_sph, hπ, map_sum, map_smul]
-  rw [hT, hS, ← map_smul, div_mul_eq_mul_div, mul_assoc, ← h_vacuum,
-    mul_div_cancel_left₀ X (a.frobValue_ne_zero n w)]
+  simpa only [map_smul, map_heckePolyOp Λ _ (fun g _ ↦ (hρ g).symm),
+    map_heckePolyOp Λ _ (fun g _ ↦ (hπ g).symm), RingHom.id_apply,
+    mul_div_cancel_left₀ _ (a.frobValue_ne_zero n w), div_mul_eq_mul_div, mul_assoc] using
+    congrArg Λ (h_vacuum (a.frobValue n w * X))
 
 /-- Hecke transfer through a pairing. Let w be split of norm q, S of rank n, T of rank m = n + k, a,
 b unramified at w, and f a vacuum at w. Let B be bilinear on M × W, where M is a space of data that
