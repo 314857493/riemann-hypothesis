@@ -436,6 +436,7 @@ principal minor of `κᴴ y κ` on `p` is `exp (tr (P logOneAdd (y - 1)) - tr (A
 with `‖t‖ ≤ 100 δ (4 (‖A‖ + ‖[P, κ]‖)) ^ 2`. -/
 private lemma exists_principalMinor_conj_eq_exp {A y : Matrix n n ℂ} {δ : ℝ} (hδ : δ ≤ 2⁻¹)
     (hy : ‖y - 1‖ ≤ δ) (p : n → Prop) [DecidablePred p]
+    (hP : IsStarProjection (coordProj p)) (hA_nonneg : 0 ≤ ‖A‖)
     (hA_off : ‖A - blockDiagPart ε A‖ ≤ 3 * ‖A‖)
     (h_lie : ‖⁅coordProj p, y - 1⁆ - (A - blockDiagPart ε A)‖ ≤ 2 * δ * ‖A‖)
     (κ : maxCompactU ε) :
@@ -451,9 +452,7 @@ private lemma exists_principalMinor_conj_eq_exp {A y : Matrix n n ℂ} {δ : ℝ
   have hk : kᴴ * k = 1 := (U_one_mem_unitaryGroup ⟨_, κ.property⟩).1
   have hk' : k * kᴴ = 1 := mul_eq_one_symm hk
   have hk_mem : k ∈ blockDiagAlg ε := mem_maxCompactU.1 κ.property
-  have hP : IsStarProjection P := isStarProjection_coordProj p
   have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hy
-  have hA_nonneg : 0 ≤ ‖A‖ := norm_nonneg A
   have hPk_nonneg : 0 ≤ ‖⁅P, k⁆‖ := norm_nonneg _
   have hPQ : ‖P - Q‖ ≤ ‖⁅P, k⁆‖ := by
     have hP_star : Pᴴ = P := hP.isSelfAdjoint
@@ -529,8 +528,8 @@ lemma exists_principalMinor_eq_exp (hl : l.HasGap h) (g : USign ε)
     linarith [mul_nonneg hX_nonneg hA_nonneg]
   obtain ⟨z, hz_eq, hz⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A_off) hP_compl hP_compl
     hX_four hy_near (by simp) h_near_compl (by rw [norm_neg]; linarith) (by simp)
-  obtain ⟨t, ht_eq, ht⟩ := exists_principalMinor_conj_eq_exp hX_four hy_near p hA_off_le
-    (by linarith) κ
+  obtain ⟨t, ht_eq, ht⟩ := exists_principalMinor_conj_eq_exp hX_four hy_near p hP hA_nonneg
+    hA_off_le (by linarith) κ
   rw [h_det_compl, principalMinor_one_sub_lowerMask_mul_mul hl X g _ (by tauto), ← h_det_compl,
     hx_eq] at hz_eq
   have h_det : cexp (logOneAdd (y - 1)).trace = cexp (logOneAdd X).trace := by
