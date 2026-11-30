@@ -1061,8 +1061,16 @@ private theorem IsHolOfWeight.integral_circle_mul_conj_weightMinors
   -- translating `k` multiplies `conj (weightMinors w k)` by the inverse character
   have conj_translate (θ : UnitAddCircle) : conj (weightMinors w (T θ * k).val) =
       (∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w i)⁻¹ * conj (weightMinors w k.val) := by
-    change conj (weightMinors w (Matrix.diagonal _ * (k.val : Matrix n n ℂ))) = _
-    simp [GeneralLinearGroup.det_ne_zero, ← Circle.coe_zpow, ← Circle.coe_inv_eq_conj]
+    have h_mul : weightMinors w ((T θ * k).val : Matrix n n ℂ) =
+        (∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w i) * weightMinors w k.val :=
+      weightMinors_diagonal_mul (GeneralLinearGroup.det_ne_zero k.val.val)
+        fun i ↦ zpow_ne_zero _ (Circle.coe_ne_zero _)
+    have h_conj : conj (θ.toCircle : ℂ) = (θ.toCircle : ℂ)⁻¹ :=
+      θ.toCircle.coe_inv_eq_conj.symm
+    rw [h_mul, map_mul, map_prod, ← prod_inv_distrib]
+    congr 1
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [map_zpow₀, map_zpow₀, h_conj, _root_.inv_zpow, _root_.inv_zpow]
   have k_mem : (k.val : Matrix n n ℂ) ∈ blockDiagAlg ε := mem_maxCompactU.1 k.property
   simp only [conj_translate]
   have h_coe (θ : UnitAddCircle) :
