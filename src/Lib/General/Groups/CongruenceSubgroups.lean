@@ -294,9 +294,8 @@ lemma gram_eq_zero_symm {p : Type*} {J : Matrix n n R} (hJ : J.IsHermitian)
   simpa [hJ.eq, Matrix.mul_assoc] using congrArg conjTranspose hvw
 
 /-- Orthogonality for a hermitian form `J` is symmetric. -/
-lemma orthogonal_symm {A : Type*} {π : Type} [CommRing A] [StarRing A] [Fintype π]
-    {J : Matrix π π A} (hJ : Jᴴ = J) {ρ ρ' : Type} {x : Matrix π ρ A}
-    {y : Matrix π ρ' A} (h : xᴴ * J * y = 0) : yᴴ * J * x = 0 := by
+lemma orthogonal_symm {J : Matrix n n R} (hJ : Jᴴ = J) {ρ ρ' : Type} {x : Matrix n ρ R}
+    {y : Matrix n ρ' R} (h : xᴴ * J * y = 0) : yᴴ * J * x = 0 := by
   rw [Matrix.mul_assoc] at h ⊢
   exact gram_eq_zero_symm hJ h
 
