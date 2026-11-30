@@ -463,6 +463,39 @@ lemma dvd_of_forall_dvd_mul_inv_apply {I : Type*} [Fintype I] [DecidableEq I] (P
   rw [← h_diag]
   exact dvd_sum fun j _ ↦ (h_col j).mul_left _
 
+/-- Let `O` be a local ring, `w = T.sqrtPrime`, and `ρ = T.letterRep n`. Let `M` be an invertible
+matrix indexed by `X × Exponents N k n` over `O`, and let `t` be scalars such that each `t i`
+divides `w ^ x` and divides `w ^ T.depth k n r β * (ρ(γ) (α ↦ M (y, α) i)) β` for all `y : X`,
+`γ : GL (Fin k) W`, and `β`. Then `∏ i, t i` divides `w ^ l`, where `l` is `Fintype.card X` times
+the sum over `δ < x` of the dimensions over `ResidueField O` of
+`(T.map (residue O)).deepForms k n r (δ + 1)`, the space of forms whose translates have only
+monomials of depth at least `δ + 1`. -/
+private lemma prod_dvd_pow_sum_finrank_deepForms [IsLocalRing O] {r x : ℕ}
+    (M : GL (X × Exponents N k n) O) {t : X × Exponents N k n → O}
+    (ht_dvd : ∀ (i : X × Exponents N k n) (y : X) (γ : GL (Fin k) W) (β : Exponents N k n),
+      t i ∣ T.sqrtPrime ^ T.depth k n r β * (T.letterRep n γ *ᵥ fun α ↦ M.val (y, α) i) β)
+    (ht_pow : ∀ i : X × Exponents N k n, t i ∣ T.sqrtPrime ^ x) :
+    ∏ i : X × Exponents N k n, t i ∣ T.sqrtPrime ^ (Fintype.card X * ∑ δ ∈ range x,
+      finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1))) := by
+  classical
+  -- If `t j` does not divide `w ^ δ`, column `j` of `M` has only depths above `δ` modulo `𝔪_O`.
+  have h_deep (δ : ℕ) (j : X × Exponents N k n) (hj : ¬t j ∣ T.sqrtPrime ^ δ) (y : X) :
+      (fun α ↦ M.val (y, α) j) ∈
+        T.translatesIn n 0 (maximalIdeal O) {β | T.depth k n r β < δ + 1} := by
+    intro γ _ β hβ
+    refine (mem_maximalIdeal _).2 fun h_unit ↦ hj ?_
+    exact (h_unit.dvd_mul_right.1 (ht_dvd j y γ β)).trans
+      (pow_dvd_pow T.sqrtPrime (Nat.le_of_lt_succ hβ))
+  -- The columns of `M` are independent modulo `𝔪_O`, which bounds the number of these `j`.
+  have h_card (δ : ℕ) : #{i : X × Exponents N k n | ¬t i ∣ T.sqrtPrime ^ δ} ≤ Fintype.card X *
+      finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1)) :=
+    card_le_mul_finrank_of_dual_rows M.val M⁻¹.val
+      (fun j _ i ↦ by rw [M.inv_mul, Matrix.one_apply])
+      fun j hj y ↦ T.residue_mem_translatesIn (h_deep δ j (mem_filter.1 hj).2 y)
+  rw [mul_sum]
+  exact (prod_dvd_pow_sum_card ht_pow).trans
+    (pow_dvd_pow T.sqrtPrime (sum_le_sum fun δ _ ↦ h_card δ))
+
 /-- The integral functions on origins have small colength in the functions on edges that depend only
 on the origin. Here `O` is a valuation domain and `T` is a Frobenius cycle from the local ring `W`
 to `O`. `w = T.sqrtPrime` squares to the prime `T.p`. The edge `e : E` has the origin `src e : X`
@@ -490,7 +523,6 @@ lemma exists_originFunctions_factorization_det_dvd [Fintype E] [DecidableEq E] {
       Q * d = T.edgeRestriction n r src g ∧
       d.det ∣ T.sqrtPrime ^ (Fintype.card X * ∑ δ ∈ range x,
         finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1))) := by
-  classical
   -- Elementary divisors: `J * P⁻¹ = Q * diagonal t` for the inclusion `J`.
   set J : Matrix (E × Exponents N k n) (X × Exponents N k n) O := T.edgeRestriction n r src g
   let ι : X × Exponents N k n ↪ E × Exponents N k n :=
@@ -519,23 +551,9 @@ lemma exists_originFunctions_factorization_det_dvd [Fintype E] [DecidableEq E] {
     exact ⟨x, P⁻¹.val *ᵥ diagonal t' *ᵥ φ,
       by rw [mulVec_mulVec, hJP, ← mulVec_mulVec, h_scalar, mulVec_smul]⟩
   · rw [← Matrix.mul_assoc, ← hJP, Matrix.mul_assoc, P.inv_mul, Matrix.mul_one]
-  -- If `t j` does not divide `w ^ δ`, column `j` has only depths above `δ` modulo `𝔪_O`.
-  have h_deep (δ : ℕ) (j : X × Exponents N k n) (hj : ¬t j ∣ T.sqrtPrime ^ δ) (y : X) :
-      (fun α ↦ P⁻¹.val (y, α) j) ∈
-        T.translatesIn n 0 (maximalIdeal O) {β | T.depth k n r β < δ + 1} := by
-    intro γ _ β hβ
-    refine (mem_maximalIdeal _).2 fun h_unit ↦ hj ?_
-    exact (h_unit.dvd_mul_right.1 (ht_dvd j y γ β)).trans
-      (pow_dvd_pow T.sqrtPrime (Nat.le_of_lt_succ hβ))
-  -- The columns of `P⁻¹` are independent modulo `𝔪_O`, which bounds the number of these `j`.
-  have h_card (δ : ℕ) : #{i : X × Exponents N k n | ¬t i ∣ T.sqrtPrime ^ δ} ≤ Fintype.card X *
-      finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1)) :=
-    card_le_mul_finrank_of_dual_rows P⁻¹.val P.val
-      (fun j _ i ↦ by rw [P.mul_inv, Matrix.one_apply])
-      fun j hj y ↦ T.residue_mem_translatesIn (h_deep δ j (mem_filter.1 hj).2 y)
-  rw [det_mul, det_diagonal, (isUnits_det_units P).mul_right_dvd, mul_sum]
-  exact (prod_dvd_pow_sum_card ht_pow).trans
-    (pow_dvd_pow T.sqrtPrime (sum_le_sum fun δ _ ↦ h_card δ))
+  · -- The product of the divisors `t` is bounded from the columns of `P⁻¹`.
+    rw [det_mul, det_diagonal, (isUnits_det_units P).mul_right_dvd]
+    exact T.prod_dvd_pow_sum_finrank_deepForms P⁻¹ ht_dvd ht_pow
 
 /-- Let the edge `e : E` have the origin `src e : X` and a change of basis `g e ∈ GL_k(W)`. Let
 `T.edgeRestriction n r src g` be the matrix that sends a function `φ` on origins to
