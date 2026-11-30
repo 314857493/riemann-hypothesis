@@ -174,8 +174,7 @@ lemma correlation_support (ht : t ∈ floorGroup b)
     simpa [mul_assoc] using (isNear_mul_iff h_conj).2 (hk.isNear_of_partialCorrelation_ne_zero h_ne)
   have h_orbit : (t : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ orbitPoint b σ =
       orbitPoint b (σ * t⁻¹) := by
-    rw [orbitPoint, orbitPoint, mulVec_mulVec]
-    simp
+    rw [orbitPoint_mul, inv_inv]
   rw [h_orbit]
   exact orbitPoint_mem_vecsOfSize (mul_mem hσ (inv_mem ht)) h_size h_near
 

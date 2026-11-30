@@ -628,8 +628,7 @@ lemma lintegral_floorMeasure_mul_right {s : T.G} {S : Subgroup T.G} {f : T.G →
     calc ∫⁻ x : T.G, f (x * γ) ∂F.floorMeasure l
         = ∫⁻ x : T.G, f₀ ((γ⁻¹ : T.G) *ᵥ orbitPoint b x) ∂F.floorMeasure l := by
           refine lintegral_floorMeasure_congr rfl fun x hx ↦ ?_
-          rw [hf_eq _ (mul_mem hx hγ), orbitPoint, orbitPoint, mulVec_mulVec, _root_.mul_inv_rev,
-            Subgroup.coe_mul, Units.val_mul]
+          rw [hf_eq _ (mul_mem hx hγ), orbitPoint_mul]
       _ = ∫⁻ v : 𝔰.BesselIndex → A, f₀ v ∂F.floorQuadricMeasure b :=
           (measurePreserving_mulVec_orbitPoint b (inv_mem hγ)).lintegral_comp hf₀
       _ = ∫⁻ x : T.G, f₀ (orbitPoint b x) ∂F.floorMeasure l :=

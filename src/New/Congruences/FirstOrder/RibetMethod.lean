@@ -376,6 +376,39 @@ lemma Selmer.mem_traceIdeal {ρ : Λ →ₐ[R] Matrix σ σ L} {𝒥 : Submodule
   rw [Selmer.traceIdeal, TwoSidedIdeal.mem_mk', Set.mem_ofPred_eq]
 
 /-- Let `u x` (`x : Y`) be representations of `O[G]`, and let `ρ` be a representation of `A[G]`
+over `Y → L` that is `u x` at the point `x` on elements coming from `O[G]` along `κ`. If the
+trace of `u x (w g)`, as a function of `x`, lies in `𝒥` for every group element `g`, then the
+trace of `ρ (b w)` lies in `𝒥` for every `b : A[G]`. -/
+private lemma Selmer.trace_mul_mem_of_forall_trace_mem {A : Type*} [CommSemiring A]
+    [Algebra A (Y → L)] (u : Y → O[G] →ₐ[O] Matrix σ σ O) (κ : O →+* A)
+    (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
+    (hρ : ∀ (x : Y) (r : O[G]) (i j : σ),
+      ρ (mapRingHom G κ r) i j x = algebraMap O L (u x r i j))
+    (𝒥 : Submodule A (Y → L)) {w : O[G]}
+    (hw : ∀ g : G, (fun x : Y ↦ algebraMap O L (u x w * u x (.single g 1)).trace) ∈ 𝒥)
+    (b : A[G]) :
+    (ρ (b * mapRingHom G κ w)).trace ∈ 𝒥 := by
+  induction b using induction_on with
+  | of g =>
+    have h_trace : (ρ (MonoidAlgebra.of A G g * mapRingHom G κ w)).trace =
+        fun x : Y ↦ algebraMap O L (u x w * u x (.single g 1)).trace := by
+      have hg : MonoidAlgebra.of A G g = mapRingHom G κ (.single g 1) := by
+        rw [mapRingHom_single, κ.map_one]
+        rfl
+      rw [hg, ← map_mul (mapRingHom G κ)]
+      funext x
+      rw [trace_mul_comm (u x w), ← map_mul (u x)]
+      simp only [Matrix.trace, diag_apply, Finset.sum_apply, map_sum, hρ]
+    rw [h_trace]
+    exact hw g
+  | add b b' hb hb' =>
+    rw [add_mul, map_add ρ, trace_add]
+    exact add_mem hb hb'
+  | smul c b hb =>
+    rw [smul_mul_assoc, map_smul ρ, trace_smul]
+    exact 𝒥.smul_mem c hb
+
+/-- Let `u x` (`x : Y`) be representations of `O[G]`, and let `ρ` be a representation of `A[G]`
 over `Y → L` that is `u x` at the point `x` on elements coming from `O[G]` along `κ`. If `r` lies in
 the left ideal spanned by the `w` such that the trace of `u x (w g)`, as a function of `x`, lies in
 `𝒥` for every group element `g`, then the trace of `ρ (b r)` lies in `𝒥` for every `b : A[G]`. -/
@@ -389,26 +422,7 @@ lemma Selmer.trace_mul_mem_of_mem_span {A : Type*} [CommSemiring A] [Algebra A (
     (b : A[G]) :
     (ρ (b * mapRingHom G κ r)).trace ∈ 𝒥 := by
   induction hr using span_induction generalizing b with
-  | mem r hr =>
-    induction b using induction_on with
-    | of g =>
-      have h_trace : (ρ (MonoidAlgebra.of A G g * mapRingHom G κ r)).trace =
-          fun x : Y ↦ algebraMap O L (u x r * u x (.single g 1)).trace := by
-        have hg : MonoidAlgebra.of A G g = mapRingHom G κ (.single g 1) := by
-          rw [mapRingHom_single, κ.map_one]
-          rfl
-        rw [hg, ← map_mul (mapRingHom G κ)]
-        funext x
-        rw [trace_mul_comm (u x r), ← map_mul (u x)]
-        simp only [Matrix.trace, diag_apply, Finset.sum_apply, map_sum, hρ]
-      rw [h_trace]
-      exact hr g
-    | add b b' hb hb' =>
-      rw [add_mul, map_add ρ, trace_add]
-      exact add_mem hb hb'
-    | smul c b hb =>
-      rw [smul_mul_assoc, map_smul ρ, trace_smul]
-      exact 𝒥.smul_mem c hb
+  | mem r hr => exact Selmer.trace_mul_mem_of_forall_trace_mem u κ ρ hρ 𝒥 hr b
   | zero =>
     rw [map_zero (mapRingHom G κ), mul_zero, map_zero ρ, trace_zero]
     exact zero_mem 𝒥

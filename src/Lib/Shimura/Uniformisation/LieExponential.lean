@@ -279,6 +279,34 @@ private lemma New.isExpLimit_fderiv_apply {G V P : Type*} [AddCommGroup G] [Topo
   simp only [Real.norm_natCast] at ψφγ
   simpa [← map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, ψφγ, h0] using congrArg γ hscale
 
+/-- Let `G` be compact, let the relation `IsExpLimit ψ` be additive, and for `v` near `0` let
+`IsExpLimit ψ v x` imply `ψ (φ x) = x` and `‖φ x - v‖ ≤ ‖v‖`, with `ψ 0 = 0`. Then
+`IsExpLimit ψ` is the graph of an additive map `e : V →+ G`. -/
+private lemma New.exists_addMonoidHom_isExpLimit {G V : Type*} [AddCommGroup G]
+    [TopologicalSpace G] [CompactSpace G] [FinComplexSpace V] {φ : G → V} {ψ : V → G}
+    (ψ_zero : ψ 0 = 0)
+    (isExp_add : ∀ {v w : V} {x y : G},
+      IsExpLimit ψ v x → IsExpLimit ψ w y → IsExpLimit ψ (v + w) (x + y))
+    (isExp_approx : ∀ᶠ v : V in 𝓝 0, ∀ {x : G},
+      IsExpLimit ψ v x → ψ (φ x) = x ∧ ‖φ x - v‖ ≤ 1 * ‖v‖) :
+    ∃ e : V →+ G, (∀ v : V, IsExpLimit ψ v (e v)) ∧
+      ∀ {v : V} {x : G}, IsExpLimit ψ v x → e v = x := by
+  -- Compactness gives the limit of the sequence `n • ψ (n⁻¹ • v)` along the hyperfilter.
+  let f (v : V) : G := (Ultrafilter.map (fun n : ℕ ↦ n • ψ ((n : ℝ)⁻¹ • v)) (hyperfilter ℕ)).lim
+  have hf (v : V) : IsExpLimit ψ v (f v) :=
+    ⟨fun n ↦ (n : ℝ)⁻¹ • v, (eventually_natCast_smul_inv_smul v).tendsto,
+      Ultrafilter.le_nhds_lim _⟩
+  -- Uniqueness: `IsExpLimit ψ 0 y` forces `y = 0`; apply this to `y = x + f (-v)`.
+  have isExp_unique {v : V} {x : G} (h : IsExpLimit ψ v x) : x = -f (-v) := by
+    have h_sum : IsExpLimit ψ 0 (x + f (-v)) := by simpa using isExp_add h (hf (-v))
+    obtain ⟨h_inv, h_est⟩ := isExp_approx.self_of_nhds h_sum
+    have h_φ_zero : φ (x + f (-v)) = 0 := by simpa using h_est
+    rw [h_φ_zero, ψ_zero] at h_inv
+    exact eq_neg_of_add_eq_zero_left h_inv.symm
+  have isExp_eq {v : V} {x : G} (h : IsExpLimit ψ v x) : f v = x :=
+    (isExp_unique (hf v)).trans (isExp_unique h).symm
+  exact ⟨.mk' f fun v w ↦ isExp_eq (isExp_add (hf v) (hf w)), hf, isExp_eq⟩
+
 /-- The exponential map. Let `G` be a compact commutative topological group and `φ : G → V` a chart
 at `0`: `φ 0 = 0`, and `φ`, `ψ` are inverse to each other near `0`, with `φ` continuous near `0` and
 `ψ` at `0`. Let addition be analytic in the chart. Then some homomorphism `e : V → G` has (a) a
@@ -325,21 +353,9 @@ lemma New.exists_lie_exponential {G V : Type*} [AddCommGroup G] [TopologicalSpac
       ∀ᶠ v : V in 𝓝 0, ∀ {x : G}, IsExpLimit ψ v x → ψ (φ x) = x ∧ ‖φ x - v‖ ≤ ε * ‖v‖ :=
     eventually_norm_sub_le_of_isExpLimit h0 ψ_zero (mem_of_mem_nhds C_nhds) C_closed hC_inv
       (fun x hx ↦ (hC hx).right) add_mem_C add_deriv hε
-  -- Compactness gives the limit of the sequence `n • ψ (n⁻¹ • v)` along the hyperfilter.
-  let f (v : V) : G := (Ultrafilter.map (fun n : ℕ ↦ n • ψ ((n : ℝ)⁻¹ • v)) (hyperfilter ℕ)).lim
-  have hf (v : V) : IsExpLimit ψ v (f v) :=
-    ⟨fun n ↦ (n : ℝ)⁻¹ • v, (eventually_natCast_smul_inv_smul v).tendsto,
-      Ultrafilter.le_nhds_lim _⟩
-  -- Uniqueness: `IsExpLimit ψ 0 y` forces `y = 0`; apply this to `y = x + f (-v)`.
-  have isExp_unique {v : V} {x : G} (h : IsExpLimit ψ v x) : x = -f (-v) := by
-    have h_sum : IsExpLimit ψ 0 (x + f (-v)) := by simpa using isExp_add h (hf (-v))
-    obtain ⟨h_inv, h_est⟩ := (isExp_approx one_pos).self_of_nhds h_sum
-    have h_φ_zero : φ (x + f (-v)) = 0 := by simpa using h_est
-    rw [h_φ_zero, ψ_zero] at h_inv
-    exact eq_neg_of_add_eq_zero_left h_inv.symm
-  have isExp_eq {v : V} {x : G} (h : IsExpLimit ψ v x) : f v = x :=
-    (isExp_unique (hf v)).trans (isExp_unique h).symm
-  let e : V →+ G := .mk' f fun v w ↦ isExp_eq (isExp_add (hf v) (hf w))
+  -- Compactness gives the homomorphism `e` whose graph is the relation `IsExpLimit ψ`.
+  obtain ⟨e, hf, isExp_eq⟩ :=
+    exists_addMonoidHom_isExpLimit (φ := φ) ψ_zero isExp_add (isExp_approx one_pos)
   have e_chart : ∀ᶠ v : V in 𝓝 0, ψ (φ (e v)) = e v :=
     (isExp_approx one_pos).mono fun v h ↦ (h (hf v)).left
   have e_deriv : HasFDerivAt (φ ∘ e) (.id ℂ V) 0 := by
