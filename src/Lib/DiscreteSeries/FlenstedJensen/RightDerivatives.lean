@@ -75,6 +75,7 @@ def smoothMatrixFunctions : Submodule ℂ (Matrix n n ℂ → E) where
   zero_mem' := contDiff_const (n := ∞)
   smul_mem' c _ := ContDiff.const_smul (n := ∞) c
 
+/-- Coercion of a smooth matrix function `f` is differentiable over `ℝ`. -/
 theorem smoothMatrixFunctions.differentiable_coe (f : smoothMatrixFunctions n E) :
     Differentiable ℝ f.val :=
   ContDiff.differentiable (n := ∞) f.property nofun
@@ -86,9 +87,11 @@ open smoothMatrixFunctions IsHermitianInvolution ContinuousLinearMap
 section Exponential
 
 variable {n : Type} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+/-- The unitary Lie group exponential of zero is the identity matrix `1`. -/
 @[simp]
 theorem expU_zero : expU (0 : unitaryLie J) = (1 : U J) := by ext; simp
 
+/-- The matrix coercion map on the unitary group `U J` is continuous. -/
 @[fun_prop]
 theorem U.continuous_mat : Continuous fun g : U J ↦ (g.val.val : Matrix n n ℂ) := by fun_prop
 
