@@ -868,9 +868,16 @@ lemma IsChartCovered.pairRestrictBijective {n : ℕ} {X : CommAlg k ⥤ Type 1}
     rintro rfl
     refine (forall_congr' fun i ↦ ?_).trans ⟨a.lift_unique D.isSquareZero_toGeneric hψ, by tauto⟩
     -- compare components; `mulMu` is injective, and `g` acts on `b + e` by `f b + mulMu (g e).1`
-    erw [Prod.ext_iff, ← h_mulMu_inj.eq_iff, ht, eq_sub_iff_add_eq', Subtype.ext_iff,
-      Prod.ext_iff, Prod.ext_iff, and_iff_right (ConcreteCategory.congr_hom hψ _),
-      AlgHom.comp_apply, hs]
+    have h_ext : (s ≫ pairAlg.map g) (a.coordinate i) = ψ (a.coordinate i) ↔
+        thickeningOver.map g.1 (b i) + mulMu D.test (moduleMap g (single i 1)).1 =
+            (ψ (a.coordinate i)).val.1 ∧
+          (moduleMap g (single i 1)).2 = (ψ (a.coordinate i)).val.2.2 := by
+      rw [ConcreteCategory.comp_apply, hs]
+      exact Subtype.ext_iff.trans (Prod.ext_iff.trans (and_congr .rfl
+        (TrivSqZeroExt.ext_iff.trans
+          (and_iff_right (ConcreteCategory.congr_hom hψ (a.coordinate i))))))
+    have h_base : (s (a.coordinate i)).val.1 = b i := congrArg (·.val.1) (hs i)
+    rw [Prod.ext_iff, ← h_mulMu_inj.eq_iff, ht, h_base, eq_sub_iff_add_eq', h_ext]
     rfl
   have h_map_comp_point {A A' : CommAlg k} (φ : a.coordRing ⟶ A) (φ' : A ⟶ A') :
       X.map (φ ≫ φ') a.point = X.map φ' (X.map φ a.point) := X.map_comp_apply ..
