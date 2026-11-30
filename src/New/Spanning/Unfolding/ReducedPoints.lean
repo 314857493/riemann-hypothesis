@@ -472,18 +472,12 @@ private lemma mul_apply_eq_add_of_unitriangular {R : Type*} [CommRing R] {n : �
       (γ : GL (Fin n) R) l b = (1 : Matrix (Fin n) (Fin n) R) l b) :
     ((g * γ : unitriangular (id : Fin n → Fin n) R) : GL (Fin n) R) a b =
       (γ : GL (Fin n) R) a b + (g : GL (Fin n) R) a b := by
-  -- In `∑ l, g a l * γ l b` only the terms `l = a` and `l = b` can be nonzero.
-  have h_zero (l : Fin n) (hl : l ≠ a ∧ l ≠ b) :
-      (g : GL (Fin n) R) a l * (γ : GL (Fin n) R) l b = 0 := by
-    obtain hla | hal : l < a ∨ a < l := hl.left.lt_or_gt
-    · rw [g.property a l hla.le, one_apply_ne hla.ne', zero_mul]
-    obtain hbl | hlb : b < l ∨ l < b := hl.right.symm.lt_or_gt
-    · rw [γ.property l b hbl.le, one_apply_ne hbl.ne', mul_zero]
-    rw [h_low l hal hlb, one_apply_ne hlb.ne, mul_zero]
-  change ∑ l : Fin n, (g : GL (Fin n) R) a l * (γ : GL (Fin n) R) l b =
-    (γ : GL (Fin n) R) a b + (g : GL (Fin n) R) a b
-  rw [Fintype.sum_eq_add a b hab.ne h_zero, g.property a a le_rfl, γ.property b b le_rfl,
-    one_apply_eq, one_apply_eq, one_mul, mul_one]
+  -- Below row `a`, column `b` of γ agrees with the identity. Compare their products by `g`.
+  have h_diff := mul_apply_sub_mul_apply_of_unitriangular (u := g.val) (A := γ.val.val) (B := 1)
+    (i := a) (l := b) g.property fun k hak ↦
+      (lt_or_ge k b).elim (h_low k hak) (fun hbk ↦ γ.property k b hbk)
+  rw [Matrix.mul_one, Matrix.one_apply_ne hab.ne, sub_zero] at h_diff
+  exact sub_eq_iff_eq_add.mp h_diff
 
 /-- Reduction of unitriangular matrices. Let `L` be an additive submonoid of the ring `R`, and let
 every element of `R` have exactly one translate by `L` in `D`. Let `Γ` be a group of upper
