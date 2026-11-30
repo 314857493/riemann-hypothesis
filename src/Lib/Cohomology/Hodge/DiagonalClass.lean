@@ -169,7 +169,7 @@ private lemma IsLocalSymbol.restrict {U W₁ W₂ : Subfunctor X} (hW : W₁ ≤
   rw [relFreeAb.map_comp_map]
   exact h_symb
 
-/-- Let `X` be a separated functor (`IsSeparatedFunctor X`) on `k`-algebras and
+/-- Let `X` be a separated functor (`IsSeparatedFunctor X`) on algebras over a field `k`, and let
 `V : Fin r → EtaleChart (d + d) (X ⊗ X)` be finitely many étale charts of `X ⊗ X` such that every
 field-valued diagonal point `(z, z)` lies in some `(V i).locus`. Given degree-`d` relative Hodge
 classes `ξ i : HodgeH (relFreeAb ((offDiagonal X).preimage (V i).locus.ι)) d` such that each `ξ i`
@@ -192,7 +192,7 @@ private lemma exists_glued_hodgeH_of_isLocalSymbol [IsSeparatedFunctor X] {r : �
   -- `relFreeAb.exists_glued_class` glues them to a class on `X ⊗ X`.
   let f (i : Fin r) : Fin d → (V i).coordRing :=
     (V i).coordinate ∘ Fin.castAdd d - (V i).coordinate ∘ Fin.natAdd d
-  -- hence the same description of `ξ i` at every point of `V i`
+  -- by `hξ`, the same description of `ξ i` holds at every point of `V i`
   have h_local {i : Fin r} {B : CommAlg k} {p : (X ⊗ X).obj B} {χ : (V i).coordRing ⟶ B}
       (hp : (pointMap (V i).point).app B ⟨χ⟩ = p) :
       IsLocalSymbol (ξ i) ⟨p, ⟨χ⟩, hp⟩
