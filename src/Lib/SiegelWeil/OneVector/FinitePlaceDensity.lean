@@ -263,7 +263,7 @@ theorem lintegral_contentIndex_pow_le {s μ : ℕ} (hμ : idealZeta P.integers �
   -- volume of the box of `I`.
   obtain ⟨rfl, (hκ_card : card κ = s + k), (hμ_le : μ ≤ k)⟩ := hd
   have h_vol : MeasurePreserving V.valᴴ.mulVec :=
-    ⟨by fun_prop, by simp [P.map_mulVec_volume, modulus_det_eq_one, hV]⟩
+    P.measurePreserving_mulVec_of_modulus_det_one _ (by simp) (by simpa using modulus_det_eq_one hV)
   let box (I : Ideal P.integers) : Set (ι → A) :=
     univ.pi fun i ↦ (β.val * ·) ⁻¹' ite (σ.symm i).isLeft ↑P.integers (integers.subtype '' I)
   refine lintegral_le_idealZeta_mul hμ (fun I ↦ V.valᴴ.mulVec ⁻¹' box I) ?_

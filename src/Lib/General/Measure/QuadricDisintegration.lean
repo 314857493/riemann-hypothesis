@@ -297,14 +297,18 @@ structure IsDisintegration (J : Matrix ι ι A) (l : skewAdjoint A → Measure (
 /-- The modulus `P.modulus` is invariant under conjugation `star`. -/
 lemma modulus_star (x : A) : P.modulus (star x) = P.modulus x := (modulus_star_and_neg x).left
 
+/-- An invertible change of coordinates preserves volume when its determinant has modulus one. -/
+lemma measurePreserving_mulVec_of_modulus_det_one
+    (h_unit : IsUnit T.det) (h_modulus : P.modulus T.det = 1) : MeasurePreserving (T *ᵥ ·) :=
+  ⟨by fun_prop, by rw [map_mulVec_volume ι T h_unit, h_modulus, inv_one, one_smul]⟩
+
 /-- A matrix T over a place A whose determinant d satisfies d̄d = 1 preserves the volume of A^ι. -/
 lemma measurePreserving_mulVec (T : Matrix ι ι A) (h_det_norm : star T.det * T.det = 1) :
     MeasurePreserving (T *ᵥ ·) := by
   have h_sq : P.modulus T.det ^ 2 = 1 ^ 2 := by
     simpa [modulus_star, sq] using congrArg P.modulus h_det_norm
   have h_md : P.modulus T.det = 1 := (ENNReal.pow_right_strictMono two_ne_zero).injective h_sq
-  refine ⟨by fun_prop, ?_⟩
-  simp [map_mulVec_volume ι T (.of_mul_eq_one_right _ h_det_norm), h_md]
+  exact P.measurePreserving_mulVec_of_modulus_det_one T (.of_mul_eq_one_right _ h_det_norm) h_md
 
 variable {T b μ}
 
