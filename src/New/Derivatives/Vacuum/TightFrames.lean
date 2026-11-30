@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Ring.IsFormallyReal
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import New.Derivatives.Field.WeilData
 public import Lib.CM.ConjugateCurve
 public import Lib.ClassField.Places.ValuationSubrings
@@ -543,9 +544,6 @@ lemma jetSeries_eq_prod_of_entireTheta_smul (hf : f ∈ V.finitePart) {I : Type*
   refine mvPowerSeries_eq_of_forall_line fun v ↦ ?_
   let line : MvPowerSeries (InfinitePlace E × n) ℂ →+* PowerSeries ℂ :=
     (rename fun _ ↦ ()).toRingHom.comp (rescale v)
-  have hv : HasSubst (v • (X : InfinitePlace E × n → MvPowerSeries _ ℂ)) :=
-    hasSubst_of_constantCoeff_zero fun p ↦ by
-      rw [Pi.smul_apply', constantCoeff_smul, constantCoeff_X, smul_zero]
   have hX : HasSubst ((X : Unit → PowerSeries ℂ) ∘ fun _ : InfinitePlace E × n ↦ ()) :=
     hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_X _
   have hXv : HasSubst fun p : InfinitePlace E × n ↦ v p • (PowerSeries.X : PowerSeries ℂ) :=
@@ -553,11 +551,8 @@ lemma jetSeries_eq_prod_of_entireTheta_smul (hf : f ∈ V.finitePart) {I : Type*
       rw [constantCoeff_smul, PowerSeries.X, constantCoeff_X, smul_zero]
   have h_line (U : MvPowerSeries (InfinitePlace E × n) ℂ) :
       line U = U.subst fun p ↦ v p • (PowerSeries.X : PowerSeries ℂ) := by
-    rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, rename_eq_subst,
-      rescale_eq_subst, subst_comp_subst_apply hv hX]
-    congr 1; ext p
-    rw [Pi.smul_apply', subst_smul hX, subst_X hX]
-    rfl
+    rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, rename_eq_subst]
+    exact subst_rescale v U hX
   -- Restricting to the line turns the linear form `μ i` into `(μ i ⬝ᵥ v) • X`.
   have h_factor (i : I) : line ((taylorAtZero (G i)).subst (linearSeries (μ i))) =
       (taylorAtZero (G i)).subst ((μ i ⬝ᵥ v) • (PowerSeries.X : PowerSeries ℂ)) := by
