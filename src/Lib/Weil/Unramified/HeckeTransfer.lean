@@ -148,8 +148,9 @@ lemma heckePolyOp_eq_sum (hw : w.IsSplit) {v : W} (hv : v ∈ sphericalAt π w) 
 lemma HeckeChar.norm_atUniformizer (χ : HeckeChar E) (w : FinPlace E) : ‖χ.atUniformizer w‖ = 1 :=
   Circle.norm_coe _
 
-/-- At a split place, an unramified determinant character on a supported element is determined
-by the valuation of its local determinant. -/
+/-- If the base change of `a` is unramified at a split place `w` and `g` is supported there,
+its determinant character value is `a.baseChange.atUniformizer w` raised to
+`-(v (g.atPlace w).det.val).log`. -/
 lemma CharUnramifiedAt.detFin_of_supportedAt (ha : CharUnramifiedAt a.baseChange.finPart w)
     (hw : w.IsSplit) {g : Gf E n} (hg : g ∈ Gf.supportedOn n {w}) (s : n → ℤˣ) :
     (a.val (detFin s g) : ℂ) = a.baseChange.atUniformizer w ^ (-(v (g.atPlace w).det.val).log) := by
