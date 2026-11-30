@@ -270,9 +270,6 @@ lemma conjTranspose_latticeLift_mulVec_stackedStringMapFin [Finite X'] :
     vecToMatrix_matrixToVec]
   simp [Matrix.mul_assoc, conjTranspose_gradeZeroRows, h_vanish]
 
-variable [Fact N.Prime]
-
-omit [Fact (Nat.Prime N)] in
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄`
 with `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling
 factors with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele
@@ -334,7 +331,7 @@ lemma latticeLift_eq_latticeUnitary_add_isotropic (hP : IsSplitLevel P N)
     transpose_mul, transpose_transpose]
   simp [M, R, Matrix.mul_add, Matrix.mul_assoc, add_kronecker, ← mul_kronecker_mul]
 
-omit [Fintype X'] [Fact (Nat.Prime N)] in
+omit [Fintype X'] in
 /-- Let `P` contain one place of each conjugate pair above `N`, let `π` be the matching idele and
 `κ` scaling factors with values `1` or `δ`. Suppose that the point of `V'` spans the lattice of
 its grading `Y'` and that all neighbour vectors lift to the lattice of `V⁻ ⊕ V''`. Then the matrix
@@ -351,7 +348,6 @@ lemma isIntMatrix_latticeLift
   exact mul_mem h_entry
     (Y'.isIntMatrix_gradeZeroRows hL (Nat.not_odd_iff_even.2 D.even_length_middle) j.2 i.2)
 
-omit [Fact N.Prime] in
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄`
 with `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling
 factors with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele
@@ -377,7 +373,6 @@ section
 
 omit [Fintype X']
 
-omit [Fact N.Prime] in
 /-- Let `D` be the data of two consecutive lifts between `V`, `V'`, `V''`, let the place `w` and its
 conjugate `star w` lie outside `P`, and let `j` be an index of
 `PairIndex X X'' = (X ⊕ Unit) ⊕ (X'' ⊕ Unit)`. Suppose that the entry `(l, j)` of the inclusion of
@@ -403,7 +398,6 @@ lemma evalAt_liftVector_eq_zero {j : PairIndex X X''} {w : FinPlace E} (hw_star 
     · simp only [Sum.elim_inr, Pi.mul_apply, map_mul, col_apply, ite_eq_right hb, mul_zero,
         neighbourMatrix_apply_of_notMem hw_star hw_star_star]
 
-omit [Fact N.Prime] in
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), and let `κ` be scaling
 factors with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele
 `β` and its conjugate (`hκ`). Write `d = selfOrConj β`, which is `β` on the first block of indices
@@ -434,7 +428,6 @@ lemma evalAt_neighbourLift_eq_zero (hP : IsSplitLevel P N) (hκ : IsScalingAtM N
     rcases i with i | i <;> rcases l with l | l <;>
       first | exact h_ne.elim h_val | simp
 
-omit [Fact N.Prime] in
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`) and let `κ` be scaling factors
 with values `1` or `δ`, trivial above `N` (`hκ`). Let `D` be double-lift data for `Y`, `Y'`, `Y''`
 whose matrix `B = D.latticeLift P π u κ` is integral (`h_int`) and whose denominators match through
@@ -452,7 +445,6 @@ lemma conjTranspose_latticeLift_mulVec_mem (hP : IsSplitLevel P N) (hκ : IsScal
 
 end
 
-omit [Fact (Nat.Prime N)] in
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄` with
 `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling factors
 with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele `β` and
@@ -491,7 +483,6 @@ lemma latticeUnitary_mulVec_conjTranspose_latticeLift_mulVec (hP : IsSplitLevel 
     ← U.inv_val_eq_conjTranspose]
   exact smul_inv_smul (latticeUnitary (X' ⊕ Unit) hπ hκ) _
 
-omit [Fact N.Prime] in
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄` with
 `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling factors
 with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele `β` and
@@ -515,7 +506,6 @@ lemma conjTranspose_iFin_mulVec_mem (hP : IsSplitLevel P N) (hπ : IsSplitSquare
   rw [h_scaled, ← mul_assoc]
   exact D.conjTranspose_latticeLift_mulVec_mem hP hκ h_match h_int hy j w hw
 
-omit [Fact N.Prime] in
 /-- Let `P` contain one place of each conjugate pair above the prime `N` (`hP`), let `N = π π̄`
 with `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling
 factors with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele
@@ -562,6 +552,10 @@ lemma exists_finEval_finHeisenbergOp_vacElem (hP : IsSplitLevel P N)
     (zeroTermFin D.splitting (W.finHeisenbergOp τ (W.finHeisenbergOp y W.vacElem))) = _
   rw [finHeisenbergOp_finHeisenbergOp, map_smul, h_zeroTerm, map_smul, map_smul, mul_smul]
 
+section
+
+variable [Fact N.Prime]
+
 open scoped Classical in
 /-- Let `P` contain one place of each conjugate pair above the prime `N` (`hP`), let `N = π π̄` with
 `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling factors
@@ -590,6 +584,8 @@ lemma exists_zeroTermFin_splitting_vacElem_eq_sum (hP : IsSplitLevel P N)
   exact exists_zeroTermFin_vacElem_eq_sum D.splitting
     (fun r ↦ h_lattice.ge (neighbourCosetRep_mem_neighbourLattice hP hπ hκ r))
     fun z hz ↦ existsUnique_sub_neighbourCosetRep_mem hP hπ hκ (h_lattice.le hz)
+
+end
 
 end DoubleLiftData
 
