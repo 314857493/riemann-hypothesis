@@ -87,6 +87,13 @@ lemma ncard_above_mul_relIndex_eq_finrank :
 
 variable {U}
 
+/-- A finite place whose decomposition group lies in `U = Gal(Ω/L)` has `[L : K]` places
+above it in `L`. -/
+lemma ncard_above_eq_finrank_of_decompGroup_le (h_dec : decompGroup Γ A ≤ U) :
+    {u : FinPlace L | u.below K = v}.ncard = finrank K L := by
+  simpa only [Subgroup.relIndex_eq_one.mpr h_dec, mul_one] using
+    h.ncard_above_mul_relIndex_eq_finrank (L := L) U
+
 open scoped Pointwise in
 /-- Let `L / K` be Galois with `U = Gal(Ω/L)`, and let `A` be a place of `Ω` over `v` whose
 decomposition group lies in `U`. Then `v` splits completely: a place `u` of `L` over `v` has the
@@ -98,7 +105,7 @@ lemma q_eq_and_comap_ne_self_of_decompGroup_le (h_dec : decompGroup Γ A ≤ U) 
   have h_card :
       (v.asIdeal.primesOver (NumberField.RingOfIntegers L)).ncard = Nat.card Gal(L/K) := by
     rw [← FinPlace.ncard_above_eq_ncard_primesOver, IsGaloisGroup.card_eq_finrank Gal(L/K) K L]
-    simp [← h.ncard_above_mul_relIndex_eq_finrank (L := L) U, Subgroup.relIndex_eq_one.mpr h_dec]
+    exact h.ncard_above_eq_finrank_of_decompGroup_le (L := L) h_dec
   have : u.asIdeal.LiesOver v.asIdeal := by
     rw [← hu]
     infer_instance

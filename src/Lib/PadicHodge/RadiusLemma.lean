@@ -451,6 +451,21 @@ structure IsRadiusFactorization (c : Chart) (Z : Matrix d d BPlus) (l b : ℕ)
     p ^ (4 * δ) • x ∈
       Submodule.span c.S (natCongruentSet c (V.val.map (algebraMap Amax BPlus)) A)
 
+/-- Let `t` fix Λ and θ(z) (`c.FixesThetaZ t`), let `Z` be a matrix over S_B (`c.bicommutant`)
+with `Z' * Z = E ^ h • 1`, and let `t • Z = Z * G` for a matrix `G` over A_inf. Then `τ * z`
+divides every entry of `G - 1`, because `E ^ h (G - 1) = Z' (t • Z - Z)`. -/
+private lemma tau_mul_z_dvd_sub_one_apply (ht_fixes : c.FixesThetaZ t)
+    {Z Z' : Matrix d d BPlus} {h : ℕ} (hZ : ∀ i j : d, Z i j ∈ c.bicommutant)
+    (hZ' : Z' * Z = c.E ^ h • 1) {G : Matrix d d Ainf} (hG : t • Z = Z * G.map ainfToBPlus)
+    (i j : d) : tau * c.z ∣ (G - 1) i j := by
+  have h_dvd : ainfToBPlus (tau * c.z) ∣ (Z' * (t • Z - Z)) i j :=
+    dvd_sum fun k _ ↦ (tau_mul_z_dvd_smul_sub ht_fixes (hZ k j)).mul_left _
+  rw [← pow_one c.z.val]
+  refine tau_mul_z_pow_dvd_of_dvd_E_pow_mul (h := h) ?_
+  -- The entries of `Z' * (t • Z - Z)` are those of `ainfToBPlus (E ^ h * (G - 1))`.
+  simpa [mul_sub, ← mul_assoc, hZ', hG, smul_def (A := BPlus), apply_ite, Matrix.one_apply,
+    Subalgebra.algebraMap_def, -isUnit_map_iff] using h_dvd
+
 /-- Radius lemma. Let t fix the image of Λ = W(F_{p^f}) in A_inf and θ(z), with z the chart
 coordinate (`c.FixesThetaZ`), and let tz = [ε]z. Let Z be a matrix over S_B (`c.bicommutant`) with
 Z′Z = E^h and tZ = ZG for some G over A_inf, and let 3e ≤ p^l and b ∈ ℕ. Then there are V invertible
@@ -479,16 +494,8 @@ lemma radius_lemma (ht_fixes : c.FixesThetaZ t)
     rw [Matrix.mul_assoc, ← hG]
     ext i j
     simp [Matrix.mul_apply, smul_sum, smul_mul', hB_fix t ht_fixes.left]
-  -- `E ^ h (G - 1) = Z' (t Z - Z)` is divisible by `tau * z`, hence so is `G - 1`.
-  have hG_one (i j : d) : tau * c.z ∣ (G - 1) i j := by
-    have h_dvd : ainfToBPlus (tau * c.z) ∣ (Z' * (t • Z - Z)) i j :=
-      dvd_sum fun k _ ↦ (tau_mul_z_dvd_smul_sub ht_fixes (hZ k j)).mul_left _
-    rw [← pow_one c.z.val]
-    refine tau_mul_z_pow_dvd_of_dvd_E_pow_mul (h := h) ?_
-    -- The entries of `Z' * (t • Z - Z)` are those of `ainfToBPlus (E ^ h * (G - 1))`.
-    simpa [mul_sub, ← mul_assoc, hZ', hG, smul_def (A := BPlus), apply_ite, Matrix.one_apply,
-      Subalgebra.algebraMap_def, -isUnit_map_iff] using h_dvd
-  choose F hF using fun i j ↦ exists_ev_eq_frobEnd_pow ht_fixes ht_z hX hz hBZ hG_one hW_mem hW i j
+  choose F hF using fun i j ↦ exists_ev_eq_frobEnd_pow ht_fixes ht_z hX hz hBZ
+    (tau_mul_z_dvd_sub_one_apply ht_fixes hZ hZ' hG) hW_mem hW i j
   obtain ⟨V', hV'⟩ : IsUnit (1 + (X : c.S⟦X⟧) • of F) := by
     simp [isUnit_iff_isUnit_det, det_one_add_smul X, isUnit_iff_constantCoeff, -smul_of]
   obtain ⟨ε, hε⟩ : IsUnit (1 + X * C (p * (c.φ ^ l) r)) := by simp [isUnit_iff_constantCoeff]

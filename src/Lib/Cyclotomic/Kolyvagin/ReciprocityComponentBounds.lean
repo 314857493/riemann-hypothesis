@@ -622,16 +622,14 @@ the prime `r`. -/
 def IsTrivialAbove {M : Type} [Zero M] (x : Gal(Ω/ℚ) → M) (r : Primes) : Prop :=
   ∀ A : ClosurePlace, A.valuation (r : Ω) < 1 → ∀ g ∈ decompGroup Gal(Ω/ℚ) A, x g = 0
 
-omit [PadicIntegerRing O l] in
-/-- The sum `∑ ⌊a x / (N lⁿ⁺¹)⌋ x ^ e ψ(x)` over `x < N lⁿ⁺¹` splits into its part over the units
-modulo `N lⁿ⁺¹` and `l ^ e ψ(l)` times the same sum at level `N lⁿ`. -/
-lemma sum_range_eq_sum_units_add (a n : ℕ) :
-    ∑ x ∈ range (N * l ^ (n + 1)), (a * x / (N * l ^ (n + 1)) : ℕ) * (x ^ e * ψ x : O) =
-      ∑ u : (ZMod (N * l ^ (n + 1)))ˣ,
-          (a * ZMod.val u.val / (N * l ^ (n + 1)) : ℕ) *
-            (ZMod.val u.val ^ e * ψ (ZMod.val u.val) : O) +
-        l ^ e * ψ l * ∑ x ∈ range (N * l ^ n), (a * x / (N * l ^ n) : ℕ) * (x ^ e * ψ x : O) := by
-  -- A number below `N lⁿ⁺¹` at which `ψ` is not zero is a unit or a multiple of `l`.
+/-- For a function supported on numbers that are units modulo `N`, the sum at level `N lⁿ⁺¹`
+splits into the unit terms at that level and the terms indexed by multiples of `l`. -/
+private lemma sum_range_eq_sum_units_add_multiples {A : Type*} [AddCommMonoid A]
+    (f : ℕ → A) (h_zero : ∀ x : ℕ, ¬IsUnit (x : ZMod N) → f x = 0) (n : ℕ) :
+    ∑ x ∈ range (N * l ^ (n + 1)), f x =
+      ∑ u : (ZMod (N * l ^ (n + 1)))ˣ, f u.val.val +
+        ∑ y ∈ range (N * l ^ n), f (l * y) := by
+  -- A number below `N lⁿ⁺¹` at which `f` is not zero is a unit or a multiple of `l`.
   have h_level : N * l ^ (n + 1) = l * (N * l ^ n) := by ring
   have h_lt (y : ℕ) : l * y < N * l ^ (n + 1) ↔ y < N * l ^ n := by simp [h_level, L.out.pos]
   have h_inj : Injective
@@ -641,15 +639,11 @@ lemma sum_range_eq_sum_units_add (a n : ℕ) :
         (eq_one_of_dvd_coprimes (val_coe_unit_coprime u) ⟨y, h_eq⟩ ⟨_, h_level⟩)
   rw [← sum_of_injOn (s := univ.disjSum (range (N * l ^ n))) _ h_inj.injOn ?_
     (fun x hx h_out ↦ ?_) fun _ _ ↦ rfl]
-  · -- The term at `l y` is `l ^ e ψ(l)` times the term at `y` of level `N lⁿ`.
-    have h_floor (y : ℕ) : a * (l * y) / (N * l ^ (n + 1)) = a * y / (N * l ^ n) := by
-      rw [h_level, mul_left_comm, Nat.mul_div_mul_left _ _ L.out.pos]
-    simp only [sum_disjSum, Sum.elim_inl, Sum.elim_inr, h_floor, mul_sum, Nat.cast_mul, map_mul]
-    exact congrArg _ (sum_congr rfl fun y _ ↦ by ring)
+  · simp only [sum_disjSum, Sum.elim_inl, Sum.elim_inr]
   · -- Both kinds of numbers lie below `N lⁿ⁺¹`.
     simp [Set.MapsTo, val_lt, h_lt]
-  · -- At the other numbers `ψ` is zero.
-    suffices h_nonunit : ¬IsUnit (x : ZMod N) by simp [ψ.map_nonunit h_nonunit]
+  · -- At the other numbers `f` vanishes by its support condition.
+    apply h_zero
     refine fun h_unit ↦ h_out ?_
     by_cases h_dvd : l ∣ x
     · obtain ⟨y, rfl⟩ := h_dvd
@@ -657,6 +651,26 @@ lemma sum_range_eq_sum_units_add (a n : ℕ) :
     · have h_cop : x.Coprime (N * l ^ (n + 1)) :=
         .mul_right ((isUnit_iff_coprime x N).1 h_unit) (L.out.coprime_pow_of_not_dvd h_dvd)
       exact ⟨.inl (unitOfCoprime x h_cop), by simpa [mod_eq_iff_lt, NeZero.ne] using hx⟩
+
+omit [PadicIntegerRing O l] in
+/-- The sum `∑ ⌊a x / (N lⁿ⁺¹)⌋ x ^ e ψ(x)` over `x < N lⁿ⁺¹` splits into its part over the units
+modulo `N lⁿ⁺¹` and `l ^ e ψ(l)` times the same sum at level `N lⁿ`. -/
+lemma sum_range_eq_sum_units_add (a n : ℕ) :
+    ∑ x ∈ range (N * l ^ (n + 1)), (a * x / (N * l ^ (n + 1)) : ℕ) * (x ^ e * ψ x : O) =
+      ∑ u : (ZMod (N * l ^ (n + 1)))ˣ,
+          (a * ZMod.val u.val / (N * l ^ (n + 1)) : ℕ) *
+            (ZMod.val u.val ^ e * ψ (ZMod.val u.val) : O) +
+        l ^ e * ψ l * ∑ x ∈ range (N * l ^ n), (a * x / (N * l ^ n) : ℕ) * (x ^ e * ψ x : O) := by
+  let F (x : ℕ) : O := (a * x / (N * l ^ (n + 1)) : ℕ) * (x ^ e * ψ x : O)
+  have h_zero (x : ℕ) (hx : ¬IsUnit (x : ZMod N)) : F x = 0 := by
+    simp [F, ψ.map_nonunit hx]
+  rw [sum_range_eq_sum_units_add_multiples (l := l) F h_zero n]
+  -- The term at `l y` is `l ^ e ψ(l)` times the term at `y` of level `N lⁿ`.
+  have h_floor (y : ℕ) : a * (l * y) / (N * l ^ (n + 1)) = a * y / (N * l ^ n) := by
+    rw [show N * l ^ (n + 1) = l * (N * l ^ n) by ring, mul_left_comm,
+      Nat.mul_div_mul_left _ _ L.out.pos]
+  simp only [F, h_floor, mul_sum, Nat.cast_mul, map_mul]
+  exact congrArg _ (sum_congr rfl fun y _ ↦ by ring)
 
 /-- Let `O` be the integer ring of a finite extension of `ℚ_l` (`PadicIntegerRing O l`), and let `X`
 have the Stickelberger property `IsStickelbergerBound N e X`: for `a ≡ 1 mod N`, for some `w` that

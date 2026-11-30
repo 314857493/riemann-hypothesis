@@ -87,12 +87,6 @@ def spanStabilizer (J X : Matrix n n E) : Subgroup (U J) where
 
 variable {J X Y : Matrix n n E}
 
-omit [DecidableEq n] in
-/-- Orthogonality for a hermitian matrix `J` is symmetric: `vᴴ J w = 0` implies `wᴴ J v = 0`. -/
-lemma gram_eq_zero_symm (hJ : J.IsHermitian) {v w : Matrix n n E}
-    (hvw : vᴴ * (J * w) = 0) : wᴴ * (J * v) = 0 := by
-  simpa [hJ.eq, mul_assoc] using congrArg conjTranspose hvw
-
 /-- An isometry `γ : U J` lies in `spanStabilizer J X` if and only if
 `γ * X = X * r` for some matrix `r`. -/
 lemma mem_spanStabilizer {γ : U J} :

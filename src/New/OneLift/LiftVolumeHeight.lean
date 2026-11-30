@@ -717,6 +717,31 @@ lemma mFoldTwist_one_pow (j : ℕ) : (1 : D.MFoldTwist).pow j = (TameChar.one : 
   rw [TameChar.pow]
   congr 1 <;> exact one_pow j
 
+/-- Let `C ≠ 0` with `Θ_ϑ.normDet ^ 2 * det (pr U_ϑ) = C * ρ_ϑ ^ d` for all twists `ϑ`, where
+`U = comparisonOp j` and `ρ_ϑ` is the ratio of the values at `ϑ` and at `1` of `heckeValueProd j`.
+Then `Z_j (1) / Z_j (ξ) = det (pr U_{ξ^j}) / det (pr U_1) * ρ_{ξ^j}⁻¹ ^ d`. -/
+private lemma liftDeterminant_one_div_eq {j : D.LiftIndex} {C : ℂ} {d : ℕ} (hC : C ≠ 0)
+    (h_cancel : ∀ ϑ : D.Twist,
+      (D.goodLift ϑ j).normDet ^ 2 * (liftCompression (comparisonOp j) ϑ).det =
+        C * (heckeValueProd j ϑ / heckeValueProd j 1) ^ d)
+    (h_ratio : ∀ ϑ : D.Twist, heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0)
+    (hΔ_ne : ∀ ϑ : D.Twist, (liftCompression (comparisonOp j) ϑ).det ≠ 0)
+    (ξ : D.MFoldTwist) :
+    D.liftDeterminant 1 j / D.liftDeterminant ξ j =
+      (liftCompression (comparisonOp j) (ξ.powTwist j)).det /
+          (liftCompression (comparisonOp j) 1).det *
+        (heckeValueProd j (ξ.powTwist j) / heckeValueProd j 1)⁻¹ ^ d := by
+  set ρ : ℂ := heckeValueProd j (ξ.powTwist j) / heckeValueProd j 1
+  have h_twist : D.liftDeterminant ξ j * (liftCompression (comparisonOp j) (ξ.powTwist j)).det =
+      C * ρ ^ d :=
+    h_cancel (ξ.powTwist j)
+  have h_trivial : D.liftDeterminant 1 j * (liftCompression (comparisonOp j) 1).det = C := by
+    rw [liftDeterminant, mFoldTwist_one_pow]
+    exact (h_cancel 1).trans (by simp [(div_ne_zero_iff.1 (h_ratio 1)).2])
+  have hρ : ρ ≠ 0 := h_ratio (ξ.powTwist j)
+  rw [eq_div_of_mul_eq (hΔ_ne _) h_twist, eq_div_of_mul_eq (hΔ_ne _) h_trivial, inv_pow]
+  field [hΔ_ne, pow_ne_zero d hρ, hC]
+
 /-- The cost of one lift: for a family of twists `ξ_ι = θ ι` as in `IsRegularFamily`, the ratio
 `Z_j (1) / Z_j (ξ_ι ^ j)` has height at most `d k (log b · denominatorBudget - directionAmount)`.
 Here `d = D.targetDim` is the dimension of the good forms, `k = D.k = D.r + 1 - D.m`,
@@ -763,17 +788,6 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
       simpa [A, mul_sub, add_sub] using D.le_of_hasLogBound
     rw [← mul_add, ← mul_add]
     gcongr
-  · set ρ : ℂ := heckeValueProd j ((θ ι).powTwist j) / heckeValueProd j 1
-    have h_twist : D.liftDeterminant (θ ι) j * Δ ((θ ι).powTwist j) = C * ρ ^ d :=
-      h_cancel ((θ ι).powTwist j)
-    have h_trivial : D.liftDeterminant 1 j * Δ 1 = C := by
-      rw [liftDeterminant, mFoldTwist_one_pow]
-      exact (h_cancel 1).trans (by simp [(div_ne_zero_iff.1 (h_ratio 1)).2])
-    have hρ : ρ ≠ 0 := h_ratio ((θ ι).powTwist j)
-    have h_eq : D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j =
-        Δ ((θ ι).powTwist j) / Δ 1 * ρ⁻¹ ^ d := by
-      rw [eq_div_of_mul_eq (hΔ_ne _) h_twist, eq_div_of_mul_eq (hΔ_ne _) h_trivial, inv_pow]
-      field [hΔ_ne, pow_ne_zero d hρ]
-    rw [h_eq, Pi.mul_apply, Pi.pow_apply]
+  · rw [liftDeterminant_one_div_eq hC h_cancel h_ratio hΔ_ne (θ ι), Pi.mul_apply, Pi.pow_apply]
 
 end New.Data

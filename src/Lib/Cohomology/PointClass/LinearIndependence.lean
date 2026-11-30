@@ -397,7 +397,7 @@ lemma New.Variety.isChartCovered_graph_projection {k : Type} [Field k]
   have h_unit : IsUnit (evalForms Λ (CommAlg.toAway g ∘ v') i) := by
     rw [show evalForms Λ (CommAlg.toAway g ∘ v') = (toAway g).hom' ∘ evalForms Λ v' from
       evalForms_map Λ (toAway g).hom' v']
-    exact (exists_toAway_comp_iff g (toAway g)).mp ⟨𝟙 _, rfl⟩
+    exact IsLocalization.Away.algebraMap_isUnit g
   -- The chart `a.away g` lifts to `Γ`, and it contains `x` since `ζ g` is a unit.
   refine ⟨(a.away g).comap (Γ.ι ≫ fst (algPointsOf k R Y) (projSpace k n))
       ⟨(_, _), (hΓ ..).mpr ⟨_, span_eq_top_of_isUnit i h_unit, hv'.comp _, rfl⟩⟩ rfl,

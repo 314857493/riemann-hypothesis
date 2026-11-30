@@ -337,8 +337,8 @@ private lemma frobValue_div_mul_heckeCoeff_eq_one {b : AutChar E} {c : InfiniteP
     (hb : b.HasWeight c 1) (s : ℕ) (w : FinPlace E) :
     w.q ^ s * frobValue 1 n w / b.frobValue (Fin (card n + s)) w *
       heckeCoeff (hb.toAlgebraic s s).val.fst ∅ w = 1 := by
-  simp [HasWeight.toAlgebraic, frobValue, w.coe_q_eq_sq_sqrt, w.ne_bot, HeckeChar.atUniformizer,
-    heckeCoeff, AutChar.spaceChar, zpow_sub₀, zpow_mul (_ : ℂ), field]
+  simp [hb.heckeCoeff_toAlgebraic, frobValue, w.coe_q_eq_sq_sqrt, w.ne_bot, HeckeChar.atUniformizer,
+    AutChar.spaceChar, zpow_sub₀, zpow_mul (_ : ℂ), field]
   -- What is left is a rearrangement of powers of `√q_w` and of `υ` at a uniformiser.
   ring
 
@@ -415,8 +415,8 @@ private lemma exists_hasHeckePolyAt_scaleRoots_eq {κ' : InfinitePlace E → ℕ
     (hF_eig.isMonicOfDegree hF_ne).natDegree_eq h_eigval
     (frobValue_div_mul_heckeCoeff_eq_one hb s w) (by
       intro l
-      simp [HasWeight.toAlgebraic, frobValue, w.coe_q_eq_sq_sqrt, w.ne_bot, HeckeChar.atUniformizer,
-        heckeCoeff, AutChar.spaceChar, zpow_add₀, zpow_sub₀, zpow_mul (_ : ℂ), field])
+      simp [hb.heckeCoeff_toAlgebraic, frobValue, w.coe_q_eq_sq_sqrt, w.ne_bot,
+        HeckeChar.atUniformizer, AutChar.spaceChar, zpow_add₀, zpow_sub₀, zpow_mul (_ : ℂ), field])
 
 /-- Theta lift by `s > n` steps. Let `f ≠ 0` be a form of rank `n ≥ 1` and weight `(κ, e)`, and let
 `b` be a character of `U(1)` of weight `c ≤ e` with trivial tame part (`b u = ∏ u_v^{c v}` for `u`

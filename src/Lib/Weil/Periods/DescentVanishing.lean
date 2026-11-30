@@ -532,28 +532,17 @@ omit [Fintype n₂] [DecidableEq n₂] in
 lemma exists_movedFrame_eq [WeilData E] {h : G E (1 : n → ℤˣ)}
     (h_weight : frameWeight (movedFrame o h) ≠ 0) :
     ∃ γ : G E (1 : n → ℤˣ), γ.2 ∈ stdLevel E n ∧ movedFrame o γ = movedFrame o h := by
-  -- The finite parts `X` of `o₁` and `X'` of `h⁻¹ o₁` are integral orthonormal frames, so Witt's
-  -- theorem over `Ô` gives an integral `d` with `d X = X'`.
-  let X : Matrix n n₁ (𝔸f E) := inclMatrix (𝔸f E) (o ∘ .inl)
-  let X' : Matrix n n₁ (𝔸f E) := h⁻¹.2.val.val * X
-  have hX_gram : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1 := by
-    simp [X, inclMatrix, Matrix.mul_apply, ← ext_iff, Matrix.one_apply]
-  have hX'_gram : X'ᴴ * (1 : Matrix n n (𝔸f E)) * X' = 1 :=
-    (U.gram_invariant h⁻¹.2 X X).trans hX_gram
-  have hX_int : IsIntMatrix (Ô E) X := by
-    simp [X, IsIntMatrix, inclMatrix, ite_mem, Matrix.one_apply]
-  have hX'_int : IsIntMatrix (Ô E) X' := by
-    simpa [movedFrame, firstFrame, X, X', IsIntMatrix, inclMatrix, Matrix.mul_apply,
-      Matrix.one_apply] using frameWeight_ne_zero_iff.1 h_weight
-  obtain ⟨d, hd_mem, hdX⟩ := witt_Ô_of_orthonormal hX_gram hX'_gram hX_int hX'_int
+  obtain ⟨d, hd_mem, hdX⟩ := exists_stdLevel_eq_columns h⁻¹.2
+    (Function.Embedding.inl.trans o.toEmbedding) (by
+      simpa [movedFrame, firstFrame, IsIntMatrix, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+        using frameWeight_ne_zero_iff.1 h_weight)
   -- Take `γ⁻¹` with the infinite part of `h⁻¹` and the finite part `d`.
   let γInv : G E (1 : n → ℤˣ) := (h⁻¹.1, d)
   have h_frame : γInv.adeleMatrix * firstFrame E o = h⁻¹.adeleMatrix * firstFrame E o := by
     ext i j : 1
-    suffices γInv.adeleMatrix i (o (.inl j)) = h⁻¹.adeleMatrix i (o (.inl j)) by
-      simpa [firstFrame, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-    refine Prod.ext rfl ?_
-    simpa [γInv, X, X', inclMatrix, Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hdX i j
+    simpa [firstFrame, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using
+      (show γInv.adeleMatrix i (o (.inl j)) = h⁻¹.adeleMatrix i (o (.inl j)) from
+        Prod.ext rfl (hdX i j))
   exact ⟨γInv⁻¹, inv_mem hd_mem, by rw [movedFrame, inv_inv, h_frame, movedFrame]⟩
 
 /-- The characters `ψ_u` separate frames away from `T` and its conjugates: two frames with the same

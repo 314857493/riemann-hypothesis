@@ -565,86 +565,64 @@ lemma _root_.New.Floors.PlaceData.unfoldedPairing_mul_inv {F : PlaceData ι T (m
     group
   simp only [unfoldedPairing, mul_assoc s y x, inv_weylElem_mul_inv_mul hs, h_ratio]
 
-/-- Let `F` be a large lattice datum and `φ` a measurable weight on the group, left and right
-invariant under `besselH`, the fixer of the hyperbolic pairs and the last frame vector. Then `Φ`,
-the integrand `unfoldedPairing Z p q` at `(l, y₁, y₂)` weighted by `φ l⁻¹`, and `Ψ`, the integrand
-of the form `F.floorForm 𝔰.ϱ` with all its integrals written out, have the same law under the
-product measures shown. -/
-lemma identDistrib_unfoldedPairing {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGroup)
-    (p q : ℕ → Aˣ) [h : P.IsLargeLatticeData F] {φ : T.G → ℂ} (hφ : Measurable φ)
+/-- The substitution `π : (((k, τ), (g, σ)), (x, y)) ↦ (k τ (g σ)⁻¹, g σ y, g σ y x)` is
+measure-preserving from `(F.measureH × F.floorMeasure 𝔰.ϱ)² × (F.groupMeasure ×
+F.partialGroupMeasure 0 𝔰.ϱ)` to `F.partialGroupMeasure 𝔰.ϱ 2 × F.groupMeasure²`, and carries
+`Φ (l, y) = φ l⁻¹ * unfoldedPairing Z p q l y` a.e. to the integrand `Ψ` of `F.floorForm 𝔰.ϱ`
+whenever `φ` is left and right invariant under `T.besselH`. -/
+private lemma measurePreserving_unfoldedPairing_subst [h : P.IsLargeLatticeData F] {φ : T.G → ℂ}
     (hφ_inv : ∀ g ∈ T.besselH, ∀ k ∈ T.besselH, ∀ x : T.G, φ (g * x * k) = φ x) :
+    let μ_top : Measure T.G := F.partialGroupMeasure 𝔰.ϱ 2
+    let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
+    let M₂ : Measure (T.G × T.G) := F.groupMeasure.prod F.groupMeasure
+    let ν : Measure (T.G × T.G) := F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)
     let W : T.G → EuclideanSpace ℂ Z.Cosets := Z.besselVector
-    let Φ : T.G × T.G × T.G → ℂ :=
-      fun z : T.G × T.G × T.G ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2
-    let Ψ : T.G × T.G × T.G × T.G × T.G × T.G → ℂ := fun (k, τ, g, σ, x, y) ↦
+    let π : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → T.G × T.G × T.G :=
+      fun (((k, τ), (g, σ)), (x, y)) ↦ (k * τ * (g * σ)⁻¹, g * σ * y, g * σ * y * x)
+    let Φ : T.G × T.G × T.G → ℂ := fun z ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2
+    let Ψ : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ := fun (((k, τ), (g, σ)), (x, y)) ↦
       let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
       φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
-    ProbabilityTheory.IdentDistrib Φ Ψ
-      ((F.partialGroupMeasure 𝔰.ϱ 2).prod (F.groupMeasure.prod F.groupMeasure))
-      (F.measureH.prod ((F.floorMeasure 𝔰.ϱ).prod (F.measureH.prod ((F.floorMeasure 𝔰.ϱ).prod
-        (F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)))))) := by
-  -- Substitute `l = k τ (g σ)⁻¹`, `y₁ = g σ y` and `y₂ = y₁ x`, with `g`, `k` in `besselH` and `σ`,
-  -- `τ` in G^(ϱ). The laws are compared by integrating a measurable `χ : ℂ → ℝ≥0∞`.
-  intro W Φ Ψ
-  have hW : Measurable W := (continuous_besselVector Z).measurable
-  have hΨ : Measurable Ψ := by fun_prop
-  have hΦ : Measurable Φ := by fun_prop
-  refine ⟨hΦ.aemeasurable, hΨ.aemeasurable, ext_of_lintegral _ fun χ hχ ↦ ?_⟩
-  let θ : Measure T.G := F.floorMeasure 𝔰.ϱ
-  let η : Measure T.G := F.floorMeasure 𝔰.n
-  have h_fiber (x y : T.G) {σ g : T.G} (hσ : σ ∈ floorGroup 𝔰.ϱ) (hg : g ∈ floorGroup 𝔰.n) :
-      ∫⁻ l, χ (Φ (l, g * σ * y, g * σ * y * x)) ∂F.partialGroupMeasure 𝔰.ϱ 2 =
-        ∫⁻ τ, ∫⁻ k, χ (Ψ (k, τ, g, σ, x, y)) ∂η ∂θ := by
-    -- Translate `l` on the right by `(g * σ)⁻¹`, and split it as `k * τ`.
-    have hgσ : g * σ ∈ floorGroup 𝔰.ϱ := mul_mem (floorGroup_anti 𝔰.ϱ.le_succ hg) hσ
-    rw [← partialGroupMeasure_mconv_dirac rfl (inv_mem hgσ), lintegral_mconv_dirac,
-      partialGroupMeasure_top,
-      lintegral_mconv_symm (by fun_prop), ← floorMeasure_top]
-    -- `τ` and `k` may be taken in the floor groups that carry `θ` and `η`.
-    congr! 2 with τ hτ k hk
+    MeasurePreserving π ((ηθ.prod ηθ).prod ν) (μ_top.prod M₂) ∧
+      (fun w ↦ Φ (π w)) =ᵐ[(ηθ.prod ηθ).prod ν] Ψ := by
+  intro μ_top ηθ M₂ ν W π Φ Ψ
+  refine ⟨?_, ?_⟩
+  · -- Build `π` by composing `partialGroupMeasure_top`, the skew translation, and `descConv_add`.
+    have h_mul : MeasurePreserving (fun u : T.G × T.G ↦ u.1 * u.2) ηθ μ_top :=
+      ⟨measurable_mul, partialGroupMeasure_top.symm⟩
+    have h_skew : MeasurePreserving (fun u : T.G × T.G ↦ (u.1 * u.2⁻¹, u.2))
+        (μ_top.prod μ_top) (μ_top.prod μ_top) :=
+      measurePreserving_swap.comp (((MeasurePreserving.id μ_top).skew_product
+        (g := fun s a : T.G ↦ a * s⁻¹) (by fun_prop)
+        (ae_partialGroupMeasure_mem.mono fun s hs ↦ by
+          rw [← mconv_dirac, partialGroupMeasure_mconv_dirac rfl (inv_mem hs)])).comp
+        measurePreserving_swap)
+    have hM : μ_top ∗ₘ F.partialGroupMeasure 0 𝔰.ϱ = F.groupMeasure := by
+      simpa [μ_top, groupMeasure, partialGroupMeasure] using (descConv_add 𝔰.ϱ 2 0).symm
+    have h_base : MeasurePreserving
+        (fun u : T.G × T.G × T.G ↦ (u.1 * u.2.2, u.1 * u.2.2 * u.2.1)) (μ_top.prod ν) M₂ :=
+      ((measurePreserving_prod_mul_swap F.groupMeasure F.groupMeasure).comp
+        ((MeasurePreserving.id F.groupMeasure).prod ⟨measurable_mul, hM⟩)).comp
+        ((measurePreserving_prodAssoc F.groupMeasure μ_top _).comp
+          ((measurePreserving_swap.prod (MeasurePreserving.id _)).comp
+            (measurePreserving_prodAssoc μ_top F.groupMeasure _).symm))
+    exact ((MeasurePreserving.id μ_top).prod h_base).comp
+      ((measurePreserving_prodAssoc μ_top μ_top ν).comp
+        ((h_skew.comp (h_mul.prod h_mul)).prod (MeasurePreserving.id ν)))
+  · -- On the support of `(ηθ × ηθ) × ν`, the composition `Φ ∘ π` agrees with `Ψ`.
+    have h_ηθ : ∀ᵐ u : T.G × T.G ∂ηθ, u.1 ∈ T.besselH ∧ u.2 ∈ floorGroup 𝔰.ϱ :=
+      (quasiMeasurePreserving_fst.ae F.ae_measureH_mem_besselH).and
+        (quasiMeasurePreserving_snd.ae F.ae_floorMeasure_mem)
+    filter_upwards [quasiMeasurePreserving_fst.ae (quasiMeasurePreserving_fst.ae h_ηθ),
+      quasiMeasurePreserving_fst.ae (quasiMeasurePreserving_snd.ae h_ηθ)]
+      with ⟨⟨⟨k, τ⟩, ⟨g, σ⟩⟩, ⟨x, y⟩⟩ ⟨hk, hτ⟩ ⟨hg, hσ⟩
     have hkτ : k * τ ∈ floorGroup 𝔰.ϱ := mul_mem (floorGroup_anti 𝔰.ϱ.le_succ hk) hτ
+    have hgσ : g * σ ∈ floorGroup 𝔰.ϱ := mul_mem (floorGroup_anti 𝔰.ϱ.le_succ hg) hσ
     have h_weight : φ (k * τ * (g * σ)⁻¹)⁻¹ = φ (σ * τ⁻¹) := by
       have h_arg : (k * τ * (g * σ)⁻¹)⁻¹ = g * (σ * τ⁻¹) * k⁻¹ := by group
       rw [h_arg, hφ_inv g hg k⁻¹ (inv_mem hk)]
-    simp only [Φ, Ψ]
+    simp only [π, Φ, Ψ]
     rw [h_weight, unfoldedPairing_mul_inv Z p q hkτ hgσ, mul_assoc (φ _)]
-  have hM : F.groupMeasure = (η ∗ₘ θ) ∗ₘ F.partialGroupMeasure 0 𝔰.ϱ :=
-    (descConv_add 𝔰.ϱ 2 0).trans (by simp [η, θ, partialGroupMeasure_top])
-  calc ∫⁻ c, χ c ∂((F.partialGroupMeasure 𝔰.ϱ 2).prod (F.groupMeasure.prod F.groupMeasure)).map Φ
-    _ = ∫⁻ x, ∫⁻ y₁, ∫⁻ l, χ (Φ (l, y₁, y₁ * x)) ∂F.partialGroupMeasure 𝔰.ϱ 2 ∂F.groupMeasure
-        ∂F.groupMeasure := by
-      rw [← (measurePreserving_prod_mul_swap F.groupMeasure F.groupMeasure).map_eq,
-        lintegral_map hχ hΦ, lintegral_prod_symm' _ (by fun_prop),
-        lintegral_map (by fun_prop) (by fun_prop), lintegral_prod _ (by fun_prop)]
-    _ = ∫⁻ x, ∫⁻ y, ∫⁻ σ, ∫⁻ g, ∫⁻ l, χ (Φ (l, g * σ * y, g * σ * y * x))
-        ∂F.partialGroupMeasure 𝔰.ϱ 2 ∂η ∂θ ∂F.partialGroupMeasure 0 𝔰.ϱ ∂F.groupMeasure := by
-      refine lintegral_congr fun x ↦ ?_
-      rw [hM, lintegral_mconv_symm (by fun_prop)]
-      refine lintegral_congr fun y ↦ ?_
-      rw [lintegral_mconv_symm (by fun_prop)]
-    _ = ∫⁻ x, ∫⁻ y, ∫⁻ σ, ∫⁻ g, ∫⁻ τ, ∫⁻ k, χ (Ψ (k, τ, g, σ, x, y))
-        ∂η ∂θ ∂η ∂θ ∂F.partialGroupMeasure 0 𝔰.ϱ ∂F.groupMeasure := by
-      unfold η θ
-      congr! 6 with x y σ hσ g hg
-      exact h_fiber x y hσ hg
-    _ = ∫⁻ c, χ c ∂(F.measureH.prod (θ.prod (F.measureH.prod (θ.prod
-        (F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)))))).map Ψ := by
-      rw [lintegral_map hχ hΨ, ← floorMeasure_top]
-      iterate 4 rw [lintegral_prod_symm' _ (by fun_prop)]
-      rw [lintegral_prod _ (by fun_prop)]
-
-/-- Fubini's theorem for the first four variables of an integrable function on a product of five
-spaces with s-finite measures. -/
-lemma _root_.New.Floors.integral_prod_prod_prod_prod_symm {X Y : Type*} [MeasurableSpace X]
-    [MeasurableSpace Y] {μ₁ μ₂ μ₃ μ₄ : Measure X} {ν : Measure Y} [SFinite μ₁] [SFinite μ₂]
-    [SFinite μ₃] [SFinite μ₄] [SFinite ν] {f : X × X × X × X × Y → ℂ}
-    (hf : Integrable f (μ₁.prod (μ₂.prod (μ₃.prod (μ₄.prod ν))))) :
-    ∫ z : X × X × X × X × Y, f z ∂μ₁.prod (μ₂.prod (μ₃.prod (μ₄.prod ν))) =
-      ∫ y : Y, ∫ x₄ : X, ∫ x₃ : X, ∫ x₂ : X, ∫ x₁ : X, f (x₁, x₂, x₃, x₄, y)
-        ∂μ₁ ∂μ₂ ∂μ₃ ∂μ₄ ∂ν := by
-  rw [integral_prod_symm _ hf, integral_prod_symm _ hf.integral_prod_right,
-    integral_prod_symm _ hf.integral_prod_right.integral_prod_right,
-    integral_prod_symm _ hf.integral_prod_right.integral_prod_right.integral_prod_right]
 
 /-- Let `F` be a large lattice datum, and let the weight `φ x` be `P.ψ (ξ * θ)`, with `P.ψ` the
 additive character of the place and `θ = ⟨z, x z⟩` the last diagonal entry of `T.frameGram x`, `z`
@@ -660,53 +638,61 @@ lemma floorForm_top_eq_integral {F : PlaceData ι T (m + 1)} (Z : F.Intermediate
     Integrable f (F.partialGroupMeasure 𝔰.ϱ 2) ∧
       F.floorForm 𝔰.ϱ p q Z.besselVector φ = ∫ l : T.G, f l ∂F.partialGroupMeasure 𝔰.ϱ 2 := by
   -- By `inner_scaledOrbitalIntegral`, `f l` is a constant times the integral of `Φ (l, ·)` over two
-  -- copies of the group. Changes of variables carry `Φ` to the integrand `Ψ` of
-  -- `PlaceData.floorForm`, with the same law; `Φ` is integrable, and Fubini concludes.
+  -- copies of the group. The measure-preserving substitution `l = k τ (g σ)⁻¹`, `y₁ = g σ y`,
+  -- `y₂ = y₁ x` carries `Φ` a.e. to the integrand `Ψ` of `F.floorForm 𝔰.ϱ`, and Fubini concludes.
   intro φ f
   set W : T.G → EuclideanSpace ℂ Z.Cosets := Z.besselVector
-  have hφ : Measurable φ := by fun_prop [frameGram]
+  let μ_top : Measure T.G := F.partialGroupMeasure 𝔰.ϱ 2
+  let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
+  let M₂ : Measure (T.G × T.G) := F.groupMeasure.prod F.groupMeasure
+  let ν : Measure (T.G × T.G) := F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)
   let Φ : T.G × T.G × T.G → ℂ := fun z ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2
-  let Ψ : T.G × T.G × T.G × T.G × T.G × T.G → ℂ := fun (k, τ, g, σ, x, y) ↦
+  let Ψ : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ := fun (((k, τ), (g, σ)), (x, y)) ↦
     let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
     φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
-  let M₂ : Measure (T.G × T.G) := F.groupMeasure.prod F.groupMeasure
+  let π : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → T.G × T.G × T.G :=
+    fun (((k, τ), (g, σ)), (x, y)) ↦ (k * τ * (g * σ)⁻¹, g * σ * y, g * σ * y * x)
+  have hφ : Measurable φ := by fun_prop [frameGram]
   have h_inv (g : T.G) (hg : g ∈ T.besselH) (k : T.G) (hk : k ∈ T.besselH) (x : T.G) :
       φ (g * x * k) = φ x :=
     congrArg (fun θ : A ↦ P.ψ (ξ * θ)) (frameGram_top_eq_of_mem_besselH hg hk x)
-  let M₆ : Measure (T.G × T.G × T.G × T.G × T.G × T.G) :=
-    F.measureH.prod ((F.floorMeasure 𝔰.ϱ).prod (F.measureH.prod ((F.floorMeasure 𝔰.ϱ).prod
-      (F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)))))
-  have h_law : ProbabilityTheory.IdentDistrib Φ Ψ ((F.partialGroupMeasure 𝔰.ϱ 2).prod M₂) M₆ :=
-    identDistrib_unfoldedPairing Z p q hφ h_inv
-  have h_int : Integrable Φ ((F.partialGroupMeasure 𝔰.ϱ 2).prod M₂) := by
-    have h_top : F.quotientMeasureFrom 𝔰.ϱ = F.partialGroupMeasure 𝔰.ϱ 2 := by simp [descConv]
+  have h_int : Integrable Φ (μ_top.prod M₂) := by
+    have h_top : F.quotientMeasureFrom 𝔰.ϱ = μ_top := by simp [μ_top, descConv]
     have h_pairing : Integrable (fun z : T.G × T.G × T.G ↦ unfoldedPairing Z p q z.1 z.2)
-        ((F.partialGroupMeasure 𝔰.ϱ 2).prod M₂) := by
+        (μ_top.prod M₂) := by
       simpa only [h_top, mul_one] using integrable_unfoldedPairing Z p q le_rfl (one_mem _)
     have h_norm (x : T.G × T.G × T.G) : ‖φ x.1⁻¹‖ ≤ 1 := by simp [φ]
     exact h_pairing.bdd_mul (c := 1) (Measurable.aestronglyMeasurable (by fun_prop))
       (.of_forall h_norm)
-  have hf : (fun l : T.G ↦ (F.headDensity 𝔰.ϱ p q).toReal * ∫ y, Φ (l, y) ∂M₂)
-      =ᵐ[F.partialGroupMeasure 𝔰.ϱ 2] f := by
+  have hf : (fun l : T.G ↦ (F.headDensity 𝔰.ϱ p q).toReal * ∫ y, Φ (l, y) ∂M₂) =ᵐ[μ_top] f := by
     filter_upwards [ae_partialGroupMeasure_mem] with l hl
     simp only [f, Φ, inner_scaledOrbitalIntegral Z p q hl, integral_const_mul]
     ring
-  -- The first four variables of `Ψ` give the inner integrals of `PlaceData.formIntegrand` and
-  -- `PlaceData.partialCorrelation`.
-  have h_inner (z : T.G × T.G) : F.formIntegrand 𝔰.ϱ p q W z.1 φ z.2 =
-      ∫ σ, ∫ g, ∫ τ, ∫ k, Ψ (k, τ, g, σ, z)
-        ∂F.measureH ∂F.floorMeasure 𝔰.ϱ ∂F.measureH ∂F.floorMeasure 𝔰.ϱ := by
+  obtain ⟨h_mp, h_ae⟩ : MeasurePreserving π ((ηθ.prod ηθ).prod ν) (μ_top.prod M₂) ∧
+      (fun w ↦ Φ (π w)) =ᵐ[(ηθ.prod ηθ).prod ν] Ψ :=
+    measurePreserving_unfoldedPairing_subst Z p q h_inv
+  have hΨ_int : Integrable Ψ ((ηθ.prod ηθ).prod ν) :=
+    (h_mp.integrable_comp_of_integrable h_int).congr h_ae
+  -- The inner integral over `(k, τ)` and `(g, σ)` gives `F.formIntegrand`.
+  have h_inner (z : T.G × T.G) (hz : Integrable (fun w ↦ Ψ (w, z)) (ηθ.prod ηθ)) :
+      ∫ w, Ψ (w, z) ∂ηθ.prod ηθ = F.formIntegrand 𝔰.ϱ p q W z.1 φ z.2 := by
+    have h_swap : (fun w₂ : T.G × T.G ↦ ∫ w₁ : T.G × T.G, Ψ ((w₁, w₂), z) ∂ηθ) =ᵐ[ηθ]
+        fun w₂ : T.G × T.G ↦ ∫ τ : T.G, ∫ k : T.G, Ψ (((k, τ), w₂), z)
+          ∂F.measureH ∂F.floorMeasure 𝔰.ϱ :=
+      hz.prod_left_ae.mono fun w₂ hw₂ ↦ integral_prod_symm _ hw₂
+    rw [integral_prod_symm _ hz, integral_congr_ae h_swap,
+      integral_prod_symm _ (hz.integral_prod_right.congr h_swap)]
     simp [Ψ, ← integral_conj, formIntegrand, partialCorrelationProduct, partialCorrelation,
-      descConv,
-      mul_assoc, mul_left_comm (φ _), integral_const_mul, integral_mul_const]
+      descConv, mul_assoc, mul_left_comm (φ _), integral_const_mul, integral_mul_const]
   refine ⟨(h_int.integral_prod_left.const_mul _).congr hf, ?_⟩
   calc F.floorForm 𝔰.ϱ p q W φ
-    _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ z, Ψ z ∂M₆ := by
-      rw [integral_prod_prod_prod_prod_symm (h_law.integrable_iff.1 h_int)]
-      simp only [floorForm, h_inner]
-    _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ l, ∫ y, Φ (l, y) ∂M₂ ∂F.partialGroupMeasure 𝔰.ϱ 2 := by
-      rw [← h_law.integral_eq, integral_prod _ h_int]
-    _ = ∫ l, f l ∂F.partialGroupMeasure 𝔰.ϱ 2 := by rw [← integral_const_mul, integral_congr_ae hf]
+    _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ w, Ψ w ∂(ηθ.prod ηθ).prod ν := by
+      rw [floorForm, integral_prod_symm _ hΨ_int,
+        integral_congr_ae (hΨ_int.prod_left_ae.mono h_inner)]
+    _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ l, ∫ y, Φ (l, y) ∂M₂ ∂μ_top := by
+      rw [← integral_congr_ae h_ae, ← integral_prod _ h_int, ← h_mp.map_eq,
+        integral_map h_mp.measurable.aemeasurable (h_mp.map_eq.symm ▸ h_int.aestronglyMeasurable)]
+    _ = ∫ l, f l ∂μ_top := by rw [← integral_const_mul, integral_congr_ae hf]
 
 end IntegralPlace.IsLargeLatticeData
 

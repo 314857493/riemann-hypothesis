@@ -402,8 +402,7 @@ lemma kummer_eq_zero_of_mem_inertiaGroup {κ : (unitsModule G).H0 →+ Z1 (Repre
   have h_fix : unitsRep g r = r :=
     ext (inertia_fixes_root_of_unit hg (h.valuation_natCast_eq_one_iff.mpr hm)
       (congrArg Units.val hr) hx (congrArg Units.val (x.prop g)))
-  apply (rootPowHom Ω m).prop.left
-  simp [hκ x r hr, h_fix]
+  exact (kummerValue_eq_zero_iff_fixes_root (hκ x r hr g)).2 h_fix
 
 open Pointwise in
 /-- Let `γ` move an `m`-th root of a uniformiser at `A` by the fixed root of unity, and let `U`
@@ -722,12 +721,11 @@ private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_valuati
   let Q : Subgroup G := U.toOpenSubgroup.toSubgroup
   let F : IntermediateField K Ω := fixedFieldOf Q
   let S := liftToFixedField s
-  have h_inj : Function.Injective (rootPowHom Ω m).val := (rootPowHom Ω m).prop.left
   have h_place (u : FinPlace F) : IsPlaceOver (placeOver u) u := u.isPlaceOver_placeOver
   choose root h_root using fun x : DiscreteUnits Ω ↦ exists_nsmul x (NeZero.ne m)
   have κ_fix (x : ↥(unitsModule Q).H0) (q : Q) (h : unitsRep q (root x.val) = root x.val) :
       (κ x).val q = 0 :=
-    h_inj (by simp [hκ x _ (h_root _), h])
+    (kummerValue_eq_zero_iff_fixes_root (hκ x _ (h_root _) q)).2 h
   let γ' := conjugateTameGenerator s hγ
   have κ_γ (θ : ι × G ⧸ Q) : (κ (ofBase Q Ω (.ofMul x))).val (γ' θ) =
       cyclotomicCharMod Ω m θ.snd.out⁻¹ * ↑(-((S.v θ).valuation F x.val).log) :=

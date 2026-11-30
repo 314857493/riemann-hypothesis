@@ -6,7 +6,7 @@ public import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
 public import Lib.General.Measure.HaarModulus
 public import Lib.Adelic.Adeles.Basic
 public import Lib.General.Topology
@@ -31,7 +31,10 @@ finite index.
   the idele with one given component and `1` elsewhere, and the component at a place.
 * `New.idelesUnitOff`: the ideles that are units outside `S`; open (`New.isOpen_idelesUnitOff`), and
   compact for `S = ∅` (`New.isCompact_idelesUnitOff_empty`).
-* `New.exists_idele_divisor_hom`: the divisor map, with kernel the ideles that are units everywhere.
+* `New.ideleDivisor`: the canonical fractional ideal of a finite idele.
+  `New.ideleDivisor_le_one_iff` characterises integrality, `New.ker_ideleDivisor` identifies
+  the everywhere-integral units, and `New.ideleDivisor_uniformizer` gives the divisor of a
+  local uniformiser.
 * `New.ker_finIdeleClassGroup`: the kernel of the class group map, given by `Kˣ` times these units.
 * `New.exists_sup_idelesUnitOff_eq_top`: for a suitable finite `S`, every idele is a principal idele
   times a unit outside `S`.
@@ -268,36 +271,27 @@ variable {K : Type*} [Field K] [NumberField K] {R S : Set (FinPlace K)}
 attribute [-simp] WithZero.inv_exp
 attribute [local simp] WithZero.exp_neg
 
-/-- The divisor map: a homomorphism `d` from the finite ideles to the nonzero fractional ideals such
-that (a) an idele `a` is integral at `w` exactly when the exponent of `w` in `d a` is nonnegative,
-(b) the kernel is the group of ideles that are units everywhere, (c) the chosen uniformiser at `w`
-goes to the prime `w`, and (d) the idele of `x ∈ Kˣ` goes to the principal fractional ideal
-`(x)`. -/
-lemma exists_idele_divisor_hom :
-    ∃ d : (𝔸f K)ˣ →* (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ,
-      -- (a)
-      (∀ (a : (𝔸f K)ˣ) (w : FinPlace K), v (a.val w) ≤ 1 ↔ 0 ≤ count K w (d a).val) ∧
-      -- (b)
-      d.ker = idelesUnitOff ∅ ∧
-      -- (c)
-      (∀ w : FinPlace K, d (locIdele w (uniformizer w)) =
-        FractionalIdeal.mk0 K ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩) ∧
-      -- (d)
-      ∀ x : Kˣ, d (principalIdele x) = toPrincipalIdeal (𝓞 K) K x := by
-  refine ⟨IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal, fun a w ↦ ?_, ext fun a ↦ ?_,
-    fun w ↦ ?_,
-    -- (d) principal ideles map to principal fractional ideals
-    IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_unitEmbedding⟩
-  · -- (a) `v (a w) ≤ 1` iff its order `-log (v (a w))` is nonnegative
-    simp [IsDedekindDomain.FiniteAdeleRing.count_coe_toFractionalIdeal,
-      IsDedekindDomain.FiniteAdeleRing.adicOrd_def, isUnit_iff.mp, ← exp_le_exp (G := ℤ)]
-  · -- (b) the divisor is trivial iff `a` is a unit at every finite place
-    simp [IsDedekindDomain.FiniteAdeleRing.ker_toFractionalIdeal,
-      IsDedekindDomain.FiniteAdeleRing.mem_integralUnits_iff, mem_idelesUnitOff]
-  · -- (c) The fractional ideal of the idele concentrated at a uniformiser is the prime ideal.
-    rw [← unitsOfAdicCompletion_eq_locIdele,
+/-- The fractional ideal of a finite idele. -/
+@[no_expose] def ideleDivisor : (𝔸f K)ˣ →* (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ :=
+  toFractionalIdeal
+
+/-- A finite idele has integral divisor exactly when it is integral at every place. -/
+lemma ideleDivisor_le_one_iff (x : (𝔸f K)ˣ) : (ideleDivisor x).val ≤ 1 ↔ x.val ∈ Ô K :=
+  toFractionalIdeal_le_one_iff x
+
+/-- The divisor map has kernel the everywhere-integral units. -/
+lemma ker_ideleDivisor : (ideleDivisor (K := K)).ker = idelesUnitOff ∅ := by
+  rw [ideleDivisor, ker_toFractionalIdeal, integralUnits_eq_units_integralAdeles,
+    idelesUnitOff_empty]
+  rfl
+
+/-- A local uniformiser has divisor the corresponding prime ideal. -/
+lemma ideleDivisor_uniformizer (w : FinPlace K) :
+    ideleDivisor (locIdele w (uniformizer w)) =
+      FractionalIdeal.mk0 K ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩ := by
+  rw [ideleDivisor, ← unitsOfAdicCompletion_eq_locIdele,
       toFractionalIdeal_unitsOfAdicCompletion_of_valued_eq_exp_neg_one w (v_uniformizer w)]
-    exact Units.ext (HeightOneSpectrum.coe_unitOfPrime w K)
+  exact Units.ext (HeightOneSpectrum.coe_unitOfPrime w K)
 
 /-- The ideal class attached to a finite idele. -/
 @[no_expose]
