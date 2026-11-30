@@ -368,13 +368,21 @@ lemma IsUniformizer.valuation_pow_eq_zpow_iff_mul_ordRat_eq (L : IsLocalGalois �
   valuation_pow_eq_iff_mul_ordRat_eq_of_exists k A (h.exists_addMonoidHom_valuation_pow_eq_iff L) π
     h x n a
 
+/-- Let `k` be a henselian local field with uniformiser `π`. For `x ∈ Ωˣ` and `d ∈ ℤ`, `x` and
+`π ^ d` have equal `A`-valuation if and only if `ordRat k A x = d`. -/
+lemma IsUniformizer.valuation_eq_zpow_iff_ordRat_eq (L : IsLocalGalois Γ k A) {π : kˣ}
+    (h : IsUniformizer A π.val) {x : DiscreteUnits Ω} (d : ℤ) :
+    A.valuation x.toMul = valuationVia k A π ^ d ↔ ordRat k A x = d := by
+  simpa only [pow_one, Nat.cast_one, one_mul] using
+    h.valuation_pow_eq_zpow_iff_mul_ordRat_eq L (x := x) 1 d
+
 /-- A uniformiser `π` of `k` has order `1` for the order `New.ordRat k A` normalised on `k`. -/
 lemma IsUniformizer.ordRat_eq_one (L : IsLocalGalois Γ k A) {π : kˣ} (h : IsUniformizer A π.val) :
     ordRat k A (DiscreteUnits.ofBase Γ Ω (Additive.ofMul π)) = 1 := by
   -- `ofBase` sends `π` to its image in `Ω`
   have h_val : A ((DiscreteUnits.ofBase Γ Ω (Additive.ofMul π) : DiscreteUnits Ω).toMul : Ω) =
       valuationVia k A π := rfl
-  simpa using (h.valuation_pow_eq_zpow_iff_mul_ordRat_eq L 1 1).mp (by simpa using h_val)
+  exact (h.valuation_eq_zpow_iff_ordRat_eq L 1).mp (by simpa using h_val)
 
 lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
     ∃ π : kˣ, IsUniformizer A π.val := by
@@ -385,8 +393,7 @@ lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
 
 lemma IsLocalGalois.ordRat_eq_zero (L : IsLocalGalois Γ k A) {x : DiscreteUnits Ω} :
     ordRat k A x = 0 ↔ A x.toMul = 1 := by
-  simpa using (L.exists_isUniformizer.choose_spec.valuation_pow_eq_zpow_iff_mul_ordRat_eq L 1
-    0).symm
+  simpa using (L.exists_isUniformizer.choose_spec.valuation_eq_zpow_iff_ordRat_eq L 0).symm
 
 end LocalValuation
 
@@ -589,8 +596,7 @@ lemma IsLocalGalois.exists_ordRat_eq_intCast {x : DiscreteUnits Ω}
   -- In that field `x` has the valuation of an integral power `π ^ n`.
   obtain ⟨n, hn⟩ := hπ.exists_valuationVia_eq_zpow h_ext.isLocalGalois
     ⟨x.toMul, fun g ↦ g.property⟩ (fun h ↦ x.toMul.ne_zero (congrArg Subtype.val h))
-  have h_eq := (hπ.valuation_pow_eq_zpow_iff_mul_ordRat_eq h_ext.isLocalGalois 1 n).mp
-    ((pow_one _).trans hn)
+  have h_eq := (hπ.valuation_eq_zpow_iff_ordRat_eq h_ext.isLocalGalois (x := x) n).mp hn
   exact ⟨n, by simpa [h_data.ordRat_eq] using h_eq⟩
 
 end LocalExtension

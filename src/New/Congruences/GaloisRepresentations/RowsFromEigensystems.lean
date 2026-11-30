@@ -360,14 +360,11 @@ lemma eventually_trace_frob_eq_of_hasLiftHeckePolynomial (ι : PadicIso ℓ) [De
   let θ₀ : AlgHeckeChar D.E := ϑ.hasWeight.inv.toAlgebraic 0 0
   let θ : AlgHeckeChar D.E := O.hasWeight.inv.toAlgebraic 0 a
   filter_upwards [eventually_mostFrobenii
-      (hH.and (eventually_notMem_star_notMem ℓ (.image V.placeAt ⊤))) fun _ ↦ id,
+      (hH.and (V.places.toFinite.conjClosure.eventually_cofinite_notMem.and
+        (finite_natCast_mem (K := D.E) ℓ).eventually_cofinite_notMem)) fun _ ↦ id,
     θ₀.eventually_avatar_frob, θ.eventually_avatar_frob] with
-    x ⟨hx_eig, hx_off, hx_star_off, hℓ⟩ avatar_θ₀ avatar_θ
+    x ⟨hx_eig, hw_off, hℓ⟩ avatar_θ₀ avatar_θ
   obtain ⟨hw_split, hx_poly⟩ := hx_eig x.prime_q
-  have hw_off : x.place ∉ V.places.conjClosure := by
-    rintro (⟨i, hi⟩ | ⟨i, hi⟩)
-    · exact hx_off (hi ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
-    · exact hx_star_off (hi ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i))
   -- the values of `θ₀` and `θ` at the place multiply to `q ^ (n - r) / ν'`, where `ν'` is the
   -- `frobValue` of `V.charV`
   have char_eq : (x.place.q : ℂ) ^ V.rankDiff / V.charV.frobValue n x.place =
@@ -376,8 +373,6 @@ lemma eventually_trace_frob_eq_of_hasLiftHeckePolynomial (ι : PadicIso ℓ) [De
       AutChar.frobValue, zpow_sub₀, Exchange.spaceChar_rankTwist n_even, FinPlace.coe_q_eq_sq_sqrt,
       pow_sub₀, O.rank_lt.le, IsDedekindDomain.HeightOneSpectrum.ne_bot]
     ring
-  have ν_ne : V.charW.frobValue r x.place ≠ 0 := by
-    simp [AutChar.frobValue, HeckeChar.atUniformizer, IsDedekindDomain.HeightOneSpectrum.ne_bot]
   have normalised_eq : (V.charW.frobValue r x.place)⁻¹ * -(H x.place).coeff (card n - 1) =
       heckeCoeff θ₀.val.1 ∅ x.place * heckeCoeff θ.val.1 ∅ x.place * b x.place 1 +
         ∑ e ∈ .range V.rankDiff, (x.place.q : ℂ) ^ e := by

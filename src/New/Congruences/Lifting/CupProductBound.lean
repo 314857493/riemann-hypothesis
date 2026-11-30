@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.NumberTheory.Padics.Factorial
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Tactic.Monotonicity.Lemmas
 public import New.Congruences.Lifting.ExponentLattices
@@ -529,10 +530,7 @@ lemma PairingSide.add_add_padicValNat_factorial_le {p : ℕ} [Fact p.Prime]
   -- `a / p ^ J ≤ 2 e ω / p ^ (J + 1) + κ / 4`.
   have hp_two : 2 ≤ p := (Fact.out : p.Prime).two_le
   have h_legendre : (padicValNat p ω'.factorial : ℝ) ≤ ω' / (p - 1) := by
-    rw [le_div_iff₀' (sub_pos.2 (mod_cast hp_two)), ← Nat.cast_pred (by omega),
-      Nat.padicValNat_def]
-    exact_mod_cast (Nat.Prime.sub_one_mul_multiplicity_factorial (n := ω') Fact.out).trans_le
-      (Nat.sub_le _ _)
+    simpa [Nat.padicValNat_def] using TauCeti.multiplicity_factorial_le_div p ω'
   have h_steps : (c : ℝ) ≤ J * (d * ω' + ω' / (p - 1)) := by
     grw [← h_legendre]
     exact_mod_cast hc_le
@@ -979,6 +977,51 @@ lemma mem_liftIdeal_zero_of_mem_liftIdeal_one_letterFrob {S : PairingSide O} {r 
     rw [padicValNat_factorial_succ] at h_cost
     exact ih _ (mem_liftIdeal_of_eq_mul_smul_sub α β g h_mem h_der) (by omega)
 
+/-- The Galois difference of the monomial `p ^ c * z ^ a * E ^ (n + 1)` trades, after division by
+`zτE`, one factor `E` for a factor `z` at the cost of `p ^ cost 0 (n + 1)`. -/
+private lemma exists_E_pow_lowering (a c n : ℕ) :
+    ∃ (g : k.galMonoid) (α β : Ainf),
+      k.zTau * k.E * (↑(p ^ (c + cost 0 (n + 1)) * k.z ^ (a + 1) * k.E ^ n : k.S) +
+          β * ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) =
+        α * (g • (↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S) : Ainf) -
+          ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) := by
+  -- Choose `g` with `g E = ω E` and `zτ q = ω ^ (n + 1) - 1`, where `υ q = p ^ cost + E b₁`.
+  obtain ⟨g, ω, υ, q, hE, -, h_div, hq⟩ :
+      ∃ (g : k.galMonoid) (ω : Ainfˣ) (υ q : Ainf),
+        g • (k.frobE 0).val = ω.val * (k.frobE 0).val ∧
+        (∀ s : k.S, (k.frobE 0).val ∣ g • s.val - s.val) ∧
+        (k.frobE 0).val ∣ υ * q - p ^ cost 0 (n + 1) ∧
+        k.zTau * q = (ω : Ainf) ^ (n + 1) - 1 :=
+    exists_smul_frobE_eq_mul_and_zTau_mul_eq 0 n.cast_add_one_ne_zero
+  obtain ⟨b₁, hb₁⟩ := h_div
+  have hE' : g • k.E.val = ω * k.E := by simpa [Chart.frobE] using hE
+  have hb₁' : υ * q - p ^ cost 0 (n + 1) = k.E * b₁ := by simpa [Chart.frobE] using hb₁
+  -- `g` multiplies `z` by `1 + τ E v`, hence `z ^ a` by `1 + τ E v b₂`.
+  obtain ⟨v, hv⟩ : k.zTau * k.E ∣ g • k.z - k.z := zTau_mul_E_dvd_smul_sub g k.z
+  have hz : g • (k.z : Ainf) = k.z * (1 + tau * k.E * v) := by
+    rw [zTau] at hv
+    linear_combination hv
+  obtain ⟨b₂, hb₂⟩ : (1 + tau * k.E * v) - 1 ∣ (1 + tau * k.E * v) ^ a - 1 :=
+    sub_one_dvd_pow_sub_one _ a
+  have h_smul : g • (↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S) : Ainf) =
+      p ^ c * (k.z.val ^ a * (1 + tau * k.E * v * b₂)) * (ω ^ (n + 1) * k.E.val ^ (n + 1)) := by
+    simp [hE', hz, mul_pow, eq_add_of_sub_eq hb₂, add_comm]
+  have hq' : k.z.val * tau * q = (ω : Ainf) ^ (n + 1) - 1 := by
+    simpa [zTau, mul_comm tau] using hq
+  -- The derivation by `g`, with multiplier `z υ`, trades one `E` for `p ^ cost z`.
+  let β : Ainf := k.z * b₁ + υ * v * b₂ * ω ^ (n + 1)
+  have h_der : k.zTau * k.E *
+      (↑(p ^ (c + cost 0 (n + 1)) * k.z ^ (a + 1) * k.E ^ n : k.S) +
+        β * ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) =
+      k.z * υ * (g • (↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S) : Ainf) -
+        ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) := by
+    simp only [h_smul, zTau, β]
+    push_cast
+    -- The `b₂` terms cancel; what is left is `υ * hq'` rewritten by `hb₁'`.
+    linear_combination ↑p ^ c * k.z.val ^ (a + 1) * k.E.val ^ (n + 1) *
+      (υ * hq' - tau * k.z.val * hb₁')
+  exact ⟨g, k.z * υ, β, h_der⟩
+
 /-- Trading `E` for `z` at level one, on a Kummer chart `k` with ring `k.S ⊂ A_inf`, coordinate
 `z = k.z` and generator `E = k.E` of ker θ: if `p^c z^a E^n` lies in `S.liftIdeal r 1 i`, if
 `c + d n + v_p(n!) ≤ b` with `d = k.differentBound` and `a + n ≤ κ`, then `p^b z^κ` lies in the same
@@ -993,44 +1036,11 @@ lemma mem_liftIdeal_of_mul_E_pow {S : PairingSide O} {r : ℕ} {i : Letter} {a c
     have h_base : (p : Ainf) ^ c * (k.z : Ainf) ^ a ∈ S.liftIdeal r 1 i := by simpa using h_mem
     exact mem_of_dvd _ (mul_dvd_mul (pow_dvd_pow _ (by omega)) (pow_dvd_pow _ (by omega))) h_base
   | succ n ih =>
-    -- Choose `g` with `g E = ω E` and `zτ q = ω ^ (n + 1) - 1`, where `υ q = p ^ cost + E b₁`.
-    obtain ⟨g, ω, υ, q, hE, -, h_div, hq⟩ :
-        ∃ (g : k.galMonoid) (ω : Ainfˣ) (υ q : Ainf),
-          g • (k.frobE 0).val = ω.val * (k.frobE 0).val ∧
-          (∀ s : k.S, (k.frobE 0).val ∣ g • s.val - s.val) ∧
-          (k.frobE 0).val ∣ υ * q - p ^ cost 0 (n + 1) ∧
-          k.zTau * q = (ω : Ainf) ^ (n + 1) - 1 :=
-      exists_smul_frobE_eq_mul_and_zTau_mul_eq 0 n.cast_add_one_ne_zero
-    obtain ⟨b₁, hb₁⟩ := h_div
-    have hE' : g • k.E.val = ω * k.E := by simpa [Chart.frobE] using hE
-    have hb₁' : υ * q - p ^ cost 0 (n + 1) = k.E * b₁ := by simpa [Chart.frobE] using hb₁
-    -- `g` multiplies `z` by `1 + τ E v`, hence `z ^ a` by `1 + τ E v b₂`.
-    obtain ⟨v, hv⟩ : k.zTau * k.E ∣ g • k.z - k.z := zTau_mul_E_dvd_smul_sub g k.z
-    have hz : g • (k.z : Ainf) = k.z * (1 + tau * k.E * v) := by
-      rw [zTau] at hv
-      linear_combination hv
-    obtain ⟨b₂, hb₂⟩ : (1 + tau * k.E * v) - 1 ∣ (1 + tau * k.E * v) ^ a - 1 :=
-      sub_one_dvd_pow_sub_one _ a
-    have h_smul : g • (↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S) : Ainf) =
-        p ^ c * (k.z.val ^ a * (1 + tau * k.E * v * b₂)) * (ω ^ (n + 1) * k.E.val ^ (n + 1)) := by
-      simp [hE', hz, mul_pow, eq_add_of_sub_eq hb₂, add_comm]
-    have hq' : k.z.val * tau * q = (ω : Ainf) ^ (n + 1) - 1 := by
-      simpa [zTau, mul_comm tau] using hq
-    -- The derivation by `g`, with multiplier `z υ`, trades one `E` for `p ^ cost z`.
-    let β : Ainf := k.z * b₁ + υ * v * b₂ * ω ^ (n + 1)
-    have h_der : k.zTau * k.E *
-        (↑(p ^ (c + cost 0 (n + 1)) * k.z ^ (a + 1) * k.E ^ n : k.S) +
-          β * ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) =
-        k.z * υ * (g • (↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S) : Ainf) -
-          ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) := by
-      simp only [h_smul, zTau, β]
-      push_cast
-      -- The `b₂` terms cancel; what is left is `υ * hq'` rewritten by `hb₁'`.
-      linear_combination ↑p ^ c * k.z.val ^ (a + 1) * k.E.val ^ (n + 1) *
-        (υ * hq' - tau * k.z.val * hb₁')
+    -- One derivation step trades a factor `E` for a factor `z` at the cost `p ^ cost 0 (n + 1)`.
+    obtain ⟨g, α, β, h_der⟩ := exists_E_pow_lowering (k := k) a c n
     have h_step :
         ↑(p ^ (c + cost 0 (n + 1)) * k.z ^ (a + 1) * k.E ^ n : k.S) ∈ S.liftIdeal r 1 i :=
-      mem_liftIdeal_of_eq_mul_smul_sub _ β g h_mem h_der
+      mem_liftIdeal_of_eq_mul_smul_sub α β g h_mem h_der
     -- The cost of the step is `v(n + 1) + d`, and `v((n + 1)!) = v(n + 1) + v(n!)`.
     have h_step_cost : cost 0 (n + 1) = padicValNat p (n + 1) + k.differentBound := by
       rw [cost, ← Nat.cast_succ, padicValInt.of_nat, Nat.padicValNat_def]; simp

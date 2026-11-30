@@ -220,6 +220,21 @@ lemma firstFactorSize_sq_le_exp {q n : ℕ} {H : ℤ}
   simp only [CanonicallyOrderedAdd.prod_pos, toAutChar_one_and_toTwist_one_and_Q_one,
     notMem_empty, FinPlace.q_bounds, implies_true, mul_pos_iff_of_pos_left, pos]
 
+/-- On complex conjugates of vectors of weight μ⁺, the rational unitary point `γ⁻¹` acts through
+the Schur matrix of `A`, the family of images of `γ⁻¹` at the infinite places. -/
+private lemma weightRep_inv_star_eq_schur_mulVec (j : D.LiftIndex)
+    (γ : U (stdSpace D.E (FirstFactorIndex j)).J)
+    (v : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus → ℂ) :
+    (stdSpace D.E (FirstFactorIndex j)).weightRep (untwistedDescentPair j).colsPlus 0 γ⁻¹
+        (star v) =
+      star (schur (untwistedDescentPair j).colsPlus (fun τ : D.Φ ↦
+        (GeneralLinearGroup.map (Φ τ) (↑γ⁻¹ : GL (FirstFactorIndex j) D.E)).val) *ᵥ v) := by
+  have h_conj (τ : D.Φ) : ((starRingEnd ℂ).comp (Φ τ)).comp (starRingEnd D.E) = Φ τ :=
+    RingHom.ext fun x ↦ by simp [starRingEnd_apply (R := D.E)]
+  have h_star : conj ∘ star v = v := star_star v
+  refine star_injective ((map_weightRep conj γ⁻¹ (star v)).trans ?_)
+  simp [weylRep, h_conj, h_star]
+
 /-- Equivariance under rational points. Let Γ and γ' be rational unitary points of the definite
 spaces W^add and V″, and let the constant rows built from Y' be those built from Y multiplied by
 diag(1, Γ)ᵀ at each place. Then γ'⁻¹, acting on vectors of weight μ⁺, carries the complex conjugate
@@ -286,18 +301,8 @@ lemma modKernelBilin_stackedDetProdCoords_equivariant (j : D.LiftIndex) (i : D.R
       det_nonsing_inv, Ring.inverse_eq_inv', map_inv₀, det_fromBlocks_zero₂₁, det_one, one_mul,
       mul_pow, inv_pow, ← modKernelBilin_apply, map_smul, smul_eq_mul, A, B', B, θ]
     field_simp [prod_ne_zero_iff, GeneralLinearGroup.det_ne_zero]
-  -- On complex conjugates `γ'⁻¹` acts by the Schur matrix of `A`.
-  have h_rep (v : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus → ℂ) :
-      (stdSpace D.E (FirstFactorIndex j)).weightRep (untwistedDescentPair j).colsPlus 0 γ'⁻¹
-        (star v) =
-        star (schur (untwistedDescentPair j).colsPlus A *ᵥ v) := by
-    have h_conj (τ : D.Φ) : ((starRingEnd ℂ).comp (Φ τ)).comp (starRingEnd D.E) = Φ τ :=
-      RingHom.ext fun x ↦ by simp [starRingEnd_apply (R := D.E)]
-    have hA : A = fun τ : D.Φ ↦
-        (GeneralLinearGroup.map (Φ τ) (↑γ'⁻¹ : GL (FirstFactorIndex j) D.E)).val := rfl
-    have h_star : conj ∘ star v = v := star_star v
-    refine star_injective ((map_weightRep conj γ'⁻¹ (star v)).trans ?_)
-    simp [weylRep, h_conj, hA, h_star]
+  have hA : A = fun τ : D.Φ ↦
+      (GeneralLinearGroup.map (Φ τ) (↑γ'⁻¹ : GL (FirstFactorIndex j) D.E)).val := rfl
   have h_coords : schur (untwistedDescentPair j).colsPlus A *ᵥ θ' ∘ stackedDetProdCoords j i Y' =
       θ ∘ stackedDetProdCoords j i Y := by
     ext l
@@ -307,7 +312,9 @@ lemma modKernelBilin_stackedDetProdCoords_equivariant (j : D.LiftIndex) (i : D.R
       θ₀ ∘ (H • stackedDetProdCoords j i Y₀) = H • θ₀ ∘ stackedDetProdCoords j i Y₀ := by
     ext l
     simp only [Function.comp_apply, Pi.smul_apply, map_zsmul]
-  rw [h_rep, h_smul, h_smul, mulVec_smul, mulVec_smul, h_coords]
+  -- On complex conjugates `γ'⁻¹` acts by the Schur matrix of `A`.
+  rw [weightRep_inv_star_eq_schur_mulVec j γ', ← hA, h_smul, h_smul, mulVec_smul, mulVec_smul,
+    h_coords]
 
 /-- Let `i` be a class with its short basis, whose vectors are the rows of `D.shortRows i`, and let
 `γ` be a rational unitary point that moves the representative of the class into the points integral

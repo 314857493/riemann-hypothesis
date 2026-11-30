@@ -799,17 +799,14 @@ lemma weylGauge_cartanProduct_le [DecidableEq m] [DecidableEq N]
     ((one_mul _).trans_le ?_)
   -- `g` is unitary, so the transpose of `g` is the conjugate of `g⁻¹`, and conjugation on `E`
   -- turns the conjugate embedding back into the given one.
-  have h_conj (τ : NumberField.InfinitePlace E) :
-      (weightEmbedding (E := E) (ιₚ.comp conj) τ).comp conj = weightEmbedding ιₚ τ :=
-    RingHom.ext (by simp [starRingEnd_apply (R := E)])
   have h_transpose (τ : NumberField.InfinitePlace E) :
       ((GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ))
           g⁻¹.val)⁻¹).valᵀ.submatrix id (V.ε ∘ .inr) =
         (g⁻¹.val.val.submatrix id (V.ε ∘ .inr)).map
           (adeleExtension (weightEmbedding (ιₚ.comp conj) τ)) := by
-    rw [U.inv_val_eq_conjTranspose]
-    ext i j
-    exact ((adeleExtension_star ..).trans (by rw [h_conj]; rfl)).symm
+    rw [← map_inv, show g⁻¹.val⁻¹ = g.val from inv_inv g.val]
+    exact congrArg (fun a : GL _ _ ↦ a.val.submatrix id (V.ε ∘ .inr))
+      (map_inv_weightEmbedding_comp_conj ι g τ).symm
   exact norm_vec_transpose_vecMulVec_le h_big (by simpa only [h_transpose] using h_small)
 
 end New.Rows.DividedSplitting

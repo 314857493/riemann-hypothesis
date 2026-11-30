@@ -78,22 +78,6 @@ cosets in `K0 t K0 / K0`, the factor in `New.heckeFun_iwahoriDoubleCoset_eq_iwah
 def iwahoriDegree (t : Fin N → (LocField w)ˣ) : ℂ :=
   ∏ p : Fin N × Fin N with p.1 < p.2, ‖(t p.2 / t p.1).val‖
 
-/-- Multiplying on the left by an upper unitriangular `u` keeps the difference of the entries
-`(i, l)` of two matrices whose columns `l` agree below row `i`. -/
-lemma mul_apply_sub_mul_apply_of_unitriangular {u : GL (Fin N) (LocField w)}
-    (hu : u ∈ unitriangular id (LocField w)) {A B : Matrix (Fin N) (Fin N) (LocField w)}
-    {i l : Fin N} (h_below : ∀ a : Fin N, i < a → A a l = B a l) :
-    (u.val * A) i l - (u.val * B) i l = A i l - B i l := by
-  have h_entry (a : Fin N) (ha : a ≤ i) :
-      u.val i a = (1 : Matrix (Fin N) (Fin N) (LocField w)) i a :=
-    mem_agreeWithOneOn.mp hu i a ha
-  rw [Matrix.mul_apply, Matrix.mul_apply, ← sum_sub_distrib, sum_eq_single i _ (by simp)]
-  · simp [h_entry i le_rfl]
-  · intro a _ ha
-    obtain ha | ha := ha.lt_or_gt
-    · simp [h_entry a ha.le, ha.ne']
-    · simp [h_below a ha]
-
 /-- Let `t` be a torus element and `x` be fixed by `K = proIwahori`. If the `r c * t`, for `c` in a
 finite type `C` and `r c ∈ K`, represent each coset of `K t K / K` exactly once, then the operator
 of the double coset `K t K` sends `x` to `#C` times the mean over `K` of `ρ t x`. -/

@@ -343,6 +343,25 @@ private lemma lintegral_sectionMeasure_le_of_isCommonBound (c : Aˣ) {W : Set (F
     setLIntegral_sectionMeasure_le c (hφ.lintegral_le (20 * 𝔰.n + 5)), ← pow_add, ← pow_add,
     pow_le_pow_right₀ Γ.one_le_loss h_exp]
 
+omit [TopologicalSpace A] [MeasureSpace A] [Place A] [IsHermitianUnit T.splitGram] in
+/-- Let `n` lie in `floorGroup a` and let the rows below `a` of `ν * O` kill `w`. Then
+`w_p n ν O w` is orthogonal to the frame vectors `e_b` with `b < a`, where `w_p` is the Weyl element
+`weylElem (a + 1) p`. -/
+private lemma isOrthogonalBelow_weylElem_mul_mulVec {κ : Type} [Fintype κ] {n ν : T.G}
+    (hn_floor : n ∈ floorGroup a) {O : Matrix 𝔰.BesselIndex κ A} {w : κ → A}
+    (hw_ker : (ν.val.val * O).toRows₁ *ᵥ w = 0) :
+    IsOrthogonalBelow a ((weylElem (a + 1) p * (n * ν) : T.G) *ᵥ O *ᵥ w :
+      𝔰.BesselIndex → A) := by
+  intro b hb
+  have h_zero : (ν *ᵥ O *ᵥ w : 𝔰.BesselIndex → A) (Sum.inl b) = 0 := by
+    rw [mulVec_mulVec]
+    exact congrFun hw_ker b
+  have h_assoc : (weylElem (a + 1) p * (n * ν)).val.val *ᵥ O *ᵥ w =
+      (weylElem (a + 1) p : T.G).val.val *ᵥ n.val.val *ᵥ ν.val.val *ᵥ O *ᵥ w := by
+    simp only [mulVec_mulVec, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
+  rw [h_assoc, weylElem_mulVec_eStar (hb.trans a.val.lt_succ_self),
+    mulVec_apply_inl_of_mem_floorGroup hn_floor hb, h_zero, mul_zero]
+
 /-- Let the head p of length a + 1 be adapted (`Γ.IsHead`), x in `F.positions`, y in the box
 `F.boxSet` and ν in `unipotentBelow a`, and write w_p for the Weyl element `weylElem (a + 1) p`. The
 integral of the s-th power of the depth `F.depth a z x`, the inverse volume of
@@ -367,23 +386,10 @@ lemma lintegral_depth_pow_section_le {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (hx
       F.depth a (weylElem (a + 1) p * (n * ν) * y) x ≤
         φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ sectionPoint a c.val n) := by
     have hn_floor : n ∈ floorGroup a := (Subgroup.mem_inf.1 hn).left
-    have h_orth (w : F.FreeIndex → A) (hw : w ∈ F.commonVectors y x forms) :
-        IsOrthogonalBelow a ((weylElem (a + 1) p * (n * ν) : T.G) *ᵥ F.orthonormalPart *ᵥ w :
-          𝔰.BesselIndex → A) := by
-      intro b hb
-      have hw_ker : forms *ᵥ w = 0 := hw.left
-      have h_zero : (ν *ᵥ F.orthonormalPart *ᵥ w : 𝔰.BesselIndex → A) (Sum.inl b) = 0 := by
-        rw [mulVec_mulVec]
-        exact congrFun hw_ker b
-      have h_assoc : (weylElem (a + 1) p * (n * ν)).val.val *ᵥ F.orthonormalPart *ᵥ w =
-          (weylElem (a + 1) p : T.G).val.val *ᵥ n.val.val *ᵥ ν.val.val *ᵥ
-            F.orthonormalPart *ᵥ w := by
-        simp only [mulVec_mulVec, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
-      rw [h_assoc, weylElem_mulVec_eStar (hb.trans a.val.lt_succ_self),
-        mulVec_apply_inl_of_mem_floorGroup hn_floor hb, h_zero, mul_zero]
-    exact (hφ.depth_le h_orth).trans_eq (congrArg φ
-      ((congrBelow_sectionPoint_orbitPoint hn_floor hν).orthonormalPart_conjTranspose_mulVec_eq
-        a.is_lt.le))
+    exact (hφ.depth_le fun w hw ↦ isOrthogonalBelow_weylElem_mul_mulVec a hn_floor hw.left).trans_eq
+      (congrArg φ
+        ((congrBelow_sectionPoint_orbitPoint hn_floor hν).orthonormalPart_conjTranspose_mulVec_eq
+          a.is_lt.le))
   let Ψ : (𝔰.BesselIndex → A) → ℝ≥0∞ := (Γ.vecsOfSize (20 * 𝔰.n)).indicator fun z ↦
     φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z) ^ F.volumeExponent
   have hΨ : Measurable Ψ := .indicator (by fun_prop) measurableSet_vecsOfSize

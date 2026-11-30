@@ -214,11 +214,7 @@ private lemma mul_conjTranspose_inclMatrix_apply {l m n : Type*} [Fintype m] [De
 private lemma mul_frameCols_conjTranspose_eStar {𝔰 : New.Shape} {l : Type*}
     (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ) :
     (M * 𝔰.frameColsᴴ) x (New.eStar a) = 0 := by
-  rw [mul_conjTranspose_inclMatrix_apply]
-  refine sum_eq_zero fun k _ ↦ ?_
-  have h_ne : New.eStar a ≠ 𝔰.besselFrame k :=
-    Fin.lastCases (by simp [New.Shape.besselFrame]) (fun _ ↦ by simp [New.Shape.besselFrame]) k
-  simp only [h_ne, ↓reduceIte]
+  simp [mul_conjTranspose_inclMatrix_apply]
 
 private lemma mul_dualFrameCols_conjTranspose_eStar {𝔰 : New.Shape} {l : Type*}
     (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ) :
@@ -455,20 +451,12 @@ lemma New.sum_enorm_sq_integral_mul_star {𝔰 : Shape} {I : Type*} [Fintype I] 
     have h_conj : ∑ j, ‖∫ y, conj (star (ψ y * W (s * g * y) i) * W (t * 1 * y) j)‖ₑ ^ 2 =
         ∑ j, ‖∫ y, conj (star (ψ y * W (s * g * y) i) * W (1 * y) j)‖ₑ ^ 2 := by
       simp only [integral_conj, RCLike.eNorm_conj, h_invariant h_int ht 1]
-    have h_lhs (j : I) :
-        (fun y : 𝔰.G₁ ↦ ψ y * (W (s * g * y) i * star (W (t * y) j))) =
-        (fun y : 𝔰.G₁ ↦ conj (star (ψ y * W (s * g * y) i) * W (t * 1 * y) j)) := by
-      funext y
-      rw [mul_one, map_mul, Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply,
-        mul_assoc (ψ y)]
-    have h_rhs (j : I) :
-        (fun y : 𝔰.G₁ ↦ conj (star (ψ y * W (s * g * y) i) * W (1 * y) j)) =
-        (fun y : 𝔰.G₁ ↦ ψ y * star (W y j) * W (s * g * y) i) := by
-      funext y
-      rw [one_mul, map_mul, Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply,
-        mul_assoc (ψ y), mul_comm (W (s * g * y) i), ← mul_assoc (ψ y)]
-    simp_rw [h_lhs, ← h_rhs]
-    exact h_conj
+    have row_mul (a b c : ℂ) : conj (star (a * b) * c) = a * (b * star c) := by
+      rw [map_mul, Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply, mul_assoc]
+    have row_swap (y : 𝔰.G₁) (j : I) :
+        ψ y * star (W y j) * W (s * g * y) i = ψ y * (W (s * g * y) i * star (W y j)) := by
+      rw [mul_right_comm, mul_assoc]
+    simpa only [mul_one, one_mul, row_mul, row_swap] using h_conj
   -- each column: remove `s`
   have h_int (j : I) : Integrable fun y ↦ ψ y * star (W y j) :=
     hψ.mul_of_top_left (hW.memLp_top.eval_piLp j).star

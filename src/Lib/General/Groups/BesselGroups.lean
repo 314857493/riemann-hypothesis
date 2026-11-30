@@ -177,6 +177,12 @@ lemma Floors.hyperbolicGram_mul {μ σ : Type*} [Fintype μ] [Fintype σ] [Decid
 /-- The indices of the frame (e₁, …, e_ϱ, z) among the basis indices. -/
 def Shape.besselFrame : Fin (𝔰.ϱ + 1) → 𝔰.BesselIndex := snoc Sum.inl 𝔰.z
 
+/-- The frame lists the first member of each hyperbolic pair and then z.
+It contains no dual member. -/
+@[simp] lemma Shape.eStar_ne_besselFrame (a : Fin 𝔰.ϱ) (b : Fin 𝔰.n) :
+    eStar a ≠ 𝔰.besselFrame b := by
+  induction b using Fin.lastCases <;> simp [Shape.besselFrame]
+
 /-- For N in R, the diagonal matrix on κ plus one point with entries 1 on κ and −N at the extra
 point. -/
 def Shape.middleGram (N : R) : 𝔰.Form R := fromBlocks 1 0 0 (of fun _ _ ↦ -N)
@@ -248,6 +254,22 @@ lemma mem_agreeWithOneOn {r : n → n → Prop} {h_split : ∀ i k j : n, r i j 
     x ∈ agreeWithOneOn r R h_split ↔ ∀ a b : n, r a b → x a b = (1 : Matrix n n R) a b := .rfl
 
 attribute [simp] mem_agreeWithOneOn
+
+/-- Multiplying on the left by an upper unitriangular `u` keeps the difference of the entries
+`(i, l)` of two matrices whose columns `l` agree below row `i`. -/
+lemma mul_apply_sub_mul_apply_of_unitriangular {N : ℕ} {u : GL (Fin N) R}
+    (hu : u ∈ unitriangular id R) {A B : Matrix (Fin N) (Fin N) R}
+    {i l : Fin N} (h_below : ∀ a : Fin N, i < a → A a l = B a l) :
+    (u.val * A) i l - (u.val * B) i l = A i l - B i l := by
+  have h_entry (a : Fin N) (ha : a ≤ i) :
+      u.val i a = (1 : Matrix (Fin N) (Fin N) R) i a :=
+    mem_agreeWithOneOn.mp hu i a ha
+  rw [Matrix.mul_apply, Matrix.mul_apply, ← sum_sub_distrib, sum_eq_single i _ (by simp)]
+  · simp [h_entry i le_rfl]
+  · intro a _ ha
+    obtain ha | ha := ha.lt_or_gt
+    · simp [h_entry a ha.le, ha.ne']
+    · simp [h_below a ha]
 
 /-- If `d` is block upper triangular and `u` is block upper unitriangular, both for the level
 function `lev`, then `d⁻¹ * u * d` is block upper unitriangular for `lev`. -/

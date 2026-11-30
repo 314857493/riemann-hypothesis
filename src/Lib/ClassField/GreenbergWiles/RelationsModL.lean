@@ -84,6 +84,34 @@ lemma apply_eq_of_mkQ_eq {ℓ : ℕ} {χ χ' : CharacterModule M}
   have h_val : η ((ℓ : R) • a) = χ a - χ' a := DFunLike.congr_fun hη a
   rwa [Nat.cast_smul_eq_nsmul, ha, map_zero, eq_comm, sub_eq_zero] at h_val
 
+/-- Let `B` be a subgroup of `M ^ ι` that contains the families `i ↦ z (γ i)` for the cocycles `z`
+in `D.cocycles P`, and suppose that every family of characters of `M` killing these families is the
+family of values at the `φ i` of a relation off `T`. Then every character `χ` of a subgroup `X` of
+`M ^ ι` that kills `X ∩ B` is `x ↦ ∑ i, y (φ i) (x i)` for a relation `y` off `T`. -/
+private lemma exists_relation_sum_eq_of_ker {ι : Type} [Fintype ι] {φ γ : ι → Gal(Ω/K)}
+    {P : Set (FinPlace K)} {T : Finset (FinPlace K)}
+    (h_forms : ∀ ν : ι → CharacterModule M, (∀ z ∈ D.cocycles P, ∑ i : ι, ν i (z (γ i)) = 0) →
+      ∃ y ∈ D.relations T, ∀ i : ι, y (φ i) = ν i)
+    {B : AddSubgroup (ι → M)} (hB : ∀ z ∈ D.cocycles P, (fun i ↦ z (γ i)) ∈ B)
+    {X : AddSubgroup (ι → M)} (χ : X →+ QZ) (hχ : ∀ x : X, (x : ι → M) ∈ B → χ x = 0) :
+    ∃ y ∈ D.relations T, ∀ x : X, ∑ i, y (φ i) (x.1 i) = χ x := by
+  classical
+  obtain ⟨η, hη⟩ : ∃ η : (ι → M) ⧸ B →+ QZ,
+      ∀ x : X, η ((QuotientAddGroup.mk' B).comp X.subtype x) = χ x :=
+    QZ.exists_extend ((QuotientAddGroup.mk' B).comp X.subtype) χ fun x hx ↦
+      hχ x ((QuotientAddGroup.eq_zero_iff _).1 hx)
+  let ν (i : ι) : M →+ QZ := η.comp ((QuotientAddGroup.mk' _).comp (.single (fun _ ↦ M) i))
+  have ν_sum (x : ι → M) : ∑ i, ν i (x i) = η x := by
+    conv_rhs => rw [← univ_sum_single x]
+    simp [ν]
+  have ν_kills (z : Gal(Ω/K) → M) (hz : z ∈ D.cocycles P) : ∑ i, ν i (z (γ i)) = 0 := by
+    rw [ν_sum, (QuotientAddGroup.eq_zero_iff _).2 (hB z hz)]
+    exact map_zero η
+  obtain ⟨y, hy, y_val⟩ := h_forms ν ν_kills
+  refine ⟨y, hy, fun x ↦ ?_⟩
+  simp only [y_val]
+  exact (ν_sum x).trans (hη x)
+
 /-- In the relation setting `D` with `M` finite, let `P` be a finite set of finite places, and let
 `γ` and `φ` be families of Galois elements indexed by `ι`. Let `D.cocycles P` be the cocycles
 allowed at `S`, vanishing at complex conjugations and unramified outside `S ∪ P`. Suppose every
@@ -107,22 +135,11 @@ lemma pow_le_card_reductions_mul [Finite M] (ℓ : ℕ) {ι : Type} [Fintype ι]
   -- `X = M[ℓ] ^ ι` maps by `f` to `M ^ ι / B`, with kernel `B[ℓ]`.
   let X : AddSubgroup (ι → M) := (ℓ • AddMonoidHom.id (ι → M)).ker
   let f : X →+ (ι → M) ⧸ values.range := (QuotientAddGroup.mk' _).comp X.subtype
-  have h_rel (χ : X ⧸ f.ker →+ QZ) : ∃ y ∈ D.relations T, ∀ x : X, ∑ i, y (φ i) (x.1 i) = χ x := by
-    obtain ⟨η, hη⟩ : ∃ η : (ι → M) ⧸ values.range →+ QZ, ∀ x : X, η (f x) = χ x :=
-      QZ.exists_extend f (χ.comp (QuotientAddGroup.mk' _)) fun x hx ↦ by
-        simp [(QuotientAddGroup.eq_zero_iff x).2 hx]
-    let ν (i : ι) : M →+ QZ := η.comp ((QuotientAddGroup.mk' _).comp (.single (fun _ ↦ M) i))
-    have ν_sum (x : ι → M) : ∑ i, ν i (x i) = η x := by
-      conv_rhs => rw [← univ_sum_single x]
-      simp [ν]
-    have ν_kills (z : Gal(Ω/K) → M) (hz : z ∈ D.cocycles P) : ∑ i, ν i (z (γ i)) = 0 := by
-      have h_mem : (fun i ↦ z (γ i)) ∈ values.range := ⟨⟨z, hz⟩, rfl⟩
-      rw [ν_sum, (QuotientAddGroup.eq_zero_iff _).2 h_mem]
-      exact map_zero η
-    obtain ⟨y, hy, y_val⟩ := h_forms ν ν_kills
-    refine ⟨y, hy, fun x ↦ ?_⟩
-    simp only [y_val]
-    exact (ν_sum x).trans (hη x)
+  have h_rel (χ : X ⧸ f.ker →+ QZ) : ∃ y ∈ D.relations T, ∀ x : X, ∑ i, y (φ i) (x.1 i) = χ x :=
+    D.exists_relation_sum_eq_of_ker h_forms (B := values.range) (fun z hz ↦ ⟨⟨z, hz⟩, rfl⟩)
+      (χ.comp (QuotientAddGroup.mk' _)) fun x hx ↦ by
+        have hx_ker : x ∈ f.ker := AddMonoidHom.mem_ker.2 ((QuotientAddGroup.eq_zero_iff _).2 hx)
+        simp [(QuotientAddGroup.eq_zero_iff x).2 hx_ker]
   choose y hy y_sum using h_rel
   have h_chars : Nat.card (X ⧸ f.ker →+ QZ) ≤ Nat.card (D.reductions ℓ T) := by
     -- The map from `χ` to the reduction of `y χ` is injective.

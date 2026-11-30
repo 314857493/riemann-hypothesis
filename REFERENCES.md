@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 68
+- compared, place confirmed: 70
 - not compared, no place given: 7
 - place confirmed at second hand: 36
-- work found, no place given: 116
+- work found, no place given: 114
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -72,7 +72,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | E. Bombieri and J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983) | work found, no place given | `Lib/Adelic/Reduction/FiniteVolume` |
 | Edixhoven, van der Geer, Moonen, Abelian Varieties, (5.1)–(5.2) | compared, place confirmed | `Lib/Shimura/AbelianScheme/IsogenyFlatness` |
 | Edixhoven, van der Geer, Moonen, Abelian Varieties, ch. VI §1 | compared, place confirmed | `Lib/Shimura/AbelianScheme/IsogenyFlatness` |
-| Erez, Matchings of theta lifts associated to non-trivial automorphic characters of odd orthogonal groups, arXiv 2401.13469 | work found, no place given | `New/Determinant/Exchange/TheoremForPartners` |
+| Erez, Matchings of theta lifts associated to non-trivial automorphic characters of odd orthogonal groups, arXiv 2401.13469v1, Theorem 1.1 (§1.2) | compared, place confirmed | `New/Determinant/Exchange/TheoremForPartners` |
 | F. Chamizo, [A simple evaluation of a theta value, the Kronecker limit formula and a formula of Ramanujan](https://doi.org/10.1007/s11139-022-00586-0), Ramanujan J. 59 (2022), §3, Proposition 1, p. 949 | compared, place confirmed | `Lib/CM/KroneckerLimit` |
 | Faltings, Scholze, primitive comparison (no titles) | work found, no place given | `Lib/PadicComparison/Duality/GoodPairs` |
 | Faltings, p-adic Hodge theory, JAMS 1 (1988) | work found, no place given | `Lib/Cohomology/PointClass/LinearIndependence` |
@@ -156,7 +156,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Lubin-Tate, Formal complex multiplication in local fields | work found, no place given | `Lib/CM/FormalGroup/FormalParameter` |
 | M. Eberl, Kummer's congruence | work found, no place given | `Lib/Cyclotomic/Voronoi` |
 | M. Harris, D. Soudry, R. Taylor, l-adic representations ... I | work found, no place given | `Lib/GaloisRep/Main/ThetaLift` |
-| M. Jutila, On mean values of Dirichlet polynomials with real characters, Acta Arith. 27 (1975) | work found, no place given | `Lib/Analytic/QuadraticTwist` |
+| M. Jutila, On mean values of Dirichlet polynomials with real characters, Acta Arith. 27 (1975), Theorem 2, p. 193 | compared, place confirmed | `Lib/Analytic/QuadraticTwist` |
 | Mazur-Tate, no title given | work found, no place given | `New/Congruences/FirstOrder/AuxiliaryPrimeTie`, `New/Congruences/FitTwistsExist` |
 | Miller and Schmid, On the rapid decay of cuspidal automorphic forms, Adv. Math. 231 (2012) | work found, no place given | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Milne, Arithmetic Duality Theorems | work found, no place given | `Lib/General/Algebra/CartanMap` |

@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.NormTrace.Pi
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
 import TauCeti.NumberTheory.NumberField.Countable
@@ -313,11 +314,7 @@ lemma volume_map_mulVec_adele (a : GL n (𝔸 E)) :
   let rFin : ℝ := ∏ᶠ w : FinPlace E, ‖a.val.det.2 w‖
   let L : (n → InfinitePlace E → ℂ) ≃ₗ[ℝ] _ := aInf.toLin.toLinearEquiv.restrictScalars ℝ
   have h_norm (z : InfinitePlace E → ℂ) : Algebra.norm ℝ z = ∏ w, ‖z w‖ ^ 2 := by
-    -- multiplication by `z` acts on each copy of `ℂ` separately
-    change LinearMap.det (LinearMap.pi fun w ↦ LinearMap.mul ℝ ℂ (z w) ∘ₗ LinearMap.proj w) = _
-    rw [det_pi]
-    exact Finset.prod_congr rfl fun w _ ↦
-      (Algebra.norm_complex_apply (z w)).trans (Complex.sq_norm (z w)).symm
+    simp [TauCeti.Algebra.norm_pi, Algebra.norm_complex_apply, Complex.sq_norm]
   have h_det : LinearMap.det L.toLinearMap = rInf := by
     change LinearMap.det ((toLin' (a.val.map (RingHom.fst _ (𝔸f E)))).restrictScalars ℝ) = rInf
     rw [det_restrictScalars, det_toLin', h_norm, ← RingHom.mapMatrix_apply, ← RingHom.map_det]

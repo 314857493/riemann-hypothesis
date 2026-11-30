@@ -121,7 +121,7 @@ lemma New.Variety.isUnramifiedAt_of_span_differentials {R A B k : Type*} {ι : S
 /-- An algebra that is standard smooth of relative dimension `0` over the polynomial ring in `d`
 variables over `R` is standard smooth of relative dimension `d` over `R`. -/
 lemma New.Variety.isStandardSmoothOfRelativeDimension_of_mvPolynomial {R S : Type*} {d : ℕ}
-    [CommRing R] [Nontrivial R] [CommRing S] [Algebra R S] [Algebra (MvPolynomial (Fin d) R) S]
+    [CommRing R] [CommRing S] [Algebra R S] [Algebra (MvPolynomial (Fin d) R) S]
     [IsScalarTower R (MvPolynomial (Fin d) R) S]
     [Algebra.IsStandardSmoothOfRelativeDimension 0 (MvPolynomial (Fin d) R) S] :
     Algebra.IsStandardSmoothOfRelativeDimension d R S := by

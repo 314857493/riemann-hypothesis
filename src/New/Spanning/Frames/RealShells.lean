@@ -466,6 +466,43 @@ private lemma pi_pow_mul_pow_le (one_le_ρ : 1 ≤ ρ) (one_le_L : 1 ≤ L) (hL 
       have n_le : 𝔰.n ≤ 𝔰.n ^ 4 := Nat.le_self_pow four_ne_zero 𝔰.n
       lia
 
+/-- For a cut Bessel function `F` (`hF`) with box radius `ρ` and exponent `s`, gauge `hF.gauge hL`
+of size `L ≥ ρ`, `1 ≤ t`, and `r` with `s = 10 ^ 8 * 𝔰.n ^ 4 + r`, multiplying the dyadic-shell
+bound `.ofReal M * .ofReal t⁻¹ ^ r * (hF.gauge hL).loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) *
+hF.complexData.shellNormalization F` by `card I * ‖(hF.formConst : ℂ)‖ₑ` gives at most
+`.ofReal (𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
+t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s)`, where `M = (π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n)`. -/
+private lemma formConst_mul_shellBound_le [Nonempty I] (hF : IsCutBessel F rep ρ s b F₀ f)
+    (one_le_ρ : 1 ≤ ρ) {hL : ρ ≤ L} (ht : 1 ≤ t) {r : ℕ} (hr : s = 10 ^ 8 * 𝔰.n ^ 4 + r) :
+    card I * (‖(hF.formConst : ℂ)‖ₑ *
+        (.ofReal ((π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n)) * .ofReal t⁻¹ ^ r *
+          (hF.gauge hL).loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) * hF.complexData.shellNormalization F)) ≤
+      .ofReal (𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
+        t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s) := by
+  have one_le_L : 1 ≤ L := one_le_ρ.trans hL
+  -- At the place ℂ the level is `1`, `kernelBound` is `π ^ 2` and the `loss` is `L ^ 2`.
+  have unit_le : hF.complexData.shellNormalization F ≤
+      .ofReal (π ^ (2 * ((𝔰.k - 5) * 𝔰.ϱ))) * (hF.haarRatio ^ 2 * card I) := by
+    grw [shellNormalization, hF.pairingNormSq_le]
+    simp [floorModulus, PlaceData.blockRank, Nat.sub_sub, ← pow_mul, pi_pos.le]
+  have scale_eq : (hF.gauge hL).loss = .ofReal L ^ 2 := by simp [RealPlaceSizes.gauge]
+  grw [unit_le, scale_eq]
+  have normalize (A B : ℝ≥0∞) :
+      card I * (‖(hF.formConst : ℂ)‖ₑ * (A * (B * (hF.haarRatio ^ 2 * card I)))) =
+        .ofReal (volU 𝔰.k / volU 𝔰.r) * (A * B) := by
+    rw [← hF.enorm_formConst_mul_sq, mul_pow, pow_two (card I : ℝ≥0∞)]
+    ac_rfl
+  rw [normalize]
+  -- `haarRatio`, `card I` and the volumes cancel: it remains to compare powers of `π`, `ρ` and `L`.
+  have h_powers := pi_pow_mul_pow_le (𝔰 := 𝔰) one_le_ρ one_le_L hL
+  have t_pow : t ^ s = t ^ (10 ^ 8 * 𝔰.n ^ 4) * t ^ r := by rw [← pow_add, ← hr]
+  rw [t_pow]
+  rw [scaledVolumeRatio]
+  generalize hv : volU 𝔰.k / volU 𝔰.r = v
+  have hv_pos : 0 < v := hv ▸ div_pos (volU_pos _) (volU_pos _)
+  simpa (disch := first | positivity | finiteness) [← toReal_le_toReal, toReal_ofReal, field,
+    mul_pow, ← pow_mul] using h_powers
+
 /-- Let `F` be a cut Bessel function, `p`, `q` heads of length `j` for the gauge of size `L`,
 and `1 ≤ t`. Let `φ` lie below the majorant of the form of floor `j` and, if `1 < t`, have a square
 at most `((π ρ ^ 24) ^ k ρ ^ (9999 n) / t ^ s) ^ 2` times the product of norms. Then the normalised
@@ -483,7 +520,7 @@ lemma formConst_mul_lintegral_le [Nonempty I]
       .ofReal (𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
         t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s) := by
   -- Sum over the dyadic shells with the mass bound `V`, the gain `t⁻¹` and `r = s - 10 ^ 8 n ^ 4`.
-  obtain ⟨one_le_ρ, one_le_L⟩ : 1 ≤ ρ ∧ 1 ≤ L := by grind [hF.four_le]
+  have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
   obtain ⟨r, hr⟩ : ∃ r : ℕ, s = 10 ^ 8 * 𝔰.n ^ 4 + r :=
     exists_add_of_le ((by lia : 10 ^ 8 * 𝔰.n ^ 4 ≤ 10 ^ 10 * 𝔰.n ^ 4).trans hF.mul_pow_four_le_s)
   let V : ℝ := (π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n)
@@ -503,28 +540,8 @@ lemma formConst_mul_lintegral_le [Nonempty I]
         hF.complexData.shellNormalization F :=
     (hF.gauge hL).lintegral_le_of_shells (hF.isShell_dyadicShell hp hq) h_cover
       hF.isCut_complexData hj hp hq (hF.floorMassLe hj) hF.one_le_massBound hφ_le h_gain r_le
-  -- At the place ℂ the level is `1`, `kernelBound` is `π ^ 2` and the `loss` is `L ^ 2`.
-  have unit_le : hF.complexData.shellNormalization F ≤
-      .ofReal (π ^ (2 * ((𝔰.k - 5) * 𝔰.ϱ))) * (hF.haarRatio ^ 2 * card I) := by
-    grw [shellNormalization, hF.pairingNormSq_le]
-    simp [floorModulus, PlaceData.blockRank, Nat.sub_sub, ← pow_mul, pi_pos.le]
-  have scale_eq : (hF.gauge hL).loss = .ofReal L ^ 2 := by simp [RealPlaceSizes.gauge]
-  grw [h_shells, min_le_right, unit_le, scale_eq]
-  have normalize (A B : ℝ≥0∞) :
-      card I * (‖(hF.formConst : ℂ)‖ₑ * (A * (B * (hF.haarRatio ^ 2 * card I)))) =
-        .ofReal (volU 𝔰.k / volU 𝔰.r) * (A * B) := by
-    rw [← hF.enorm_formConst_mul_sq, mul_pow, pow_two (card I : ℝ≥0∞)]
-    ac_rfl
-  rw [normalize]
-  -- `haarRatio`, `card I` and the volumes cancel: it remains to compare powers of `π`, `ρ` and `L`.
-  have h_powers := pi_pow_mul_pow_le (𝔰 := 𝔰) one_le_ρ one_le_L hL
-  have t_pow : t ^ s = t ^ (10 ^ 8 * 𝔰.n ^ 4) * t ^ r := by rw [← pow_add, ← hr]
-  rw [t_pow]
-  rw [scaledVolumeRatio]
-  generalize hv : volU 𝔰.k / volU 𝔰.r = v
-  have hv_pos : 0 < v := hv ▸ div_pos (volU_pos _) (volU_pos _)
-  simpa (disch := first | positivity | finiteness) [V, ← toReal_le_toReal, toReal_ofReal, field,
-    mul_pow, ← pow_mul] using h_powers
+  grw [h_shells, min_le_right]
+  exact hF.formConst_mul_shellBound_le one_le_ρ ht hr
 
 /-- Remote positions. Let `F` be a cut Bessel function and `p`, `q` heads of length `j ≤ ϱ` for the
 gauge of size `L ≥ ρ`. Let `1 ≤ t`. Integrate the majorant `formMajorant` over the positions `x`

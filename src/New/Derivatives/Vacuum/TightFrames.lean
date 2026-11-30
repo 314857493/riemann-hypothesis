@@ -888,7 +888,7 @@ omit [Fintype n] [DecidableEq n] in
 /-- Let `b δ̄ ∈ C.Λ` for an integer `δ` of `K`, and let the `w j` lie in the lattice `E ∩ αÔ`
 (`finiteImage w j ∈ Ô`). Then the linear forms `resolutionLinearForm (b / P.areaScale) w i` take
 the real image of every vector of `δ̄ 𝔞₀ⁿ` to periods of `C`. -/
-private lemma resolutionLinearForm_realImage_smul_mem {I : Type} [Fintype I] {w : I → P.E s}
+private lemma resolutionLinearForm_realImage_smul_mem {I : Type} {w : I → P.E s}
     (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s)) {C : CMLattice P.d} {b : ℂ} {δ : 𝓞 P.K}
     (ha : b * conj (δ : ℂ) ∈ C.Λ) {γ : n → P.E s} (hγ : γ ∈ idealLattice (P.E s) n)
     (i : I × n) :

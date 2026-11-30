@@ -106,14 +106,9 @@ lemma New.chebotarev {K : Type} [Field K] [NumberField K] [Algebra K Ω] {W : Se
       NumberField.isArithFrobAt_eq_of_isUnramifiedAt hτL hgL_frob
     have h_mem : g⁻¹ * τ ∈ U.toSubgroup := by
       rw [← fixingSubgroup_fixedFieldOf (Γ := Gal(Ω/K)) (K := K) (H := U.toSubgroup)]
-      intro ⟨x, hx⟩
-      have hx_eq : τ x = g x := by
-        simpa [gL] using
-          (AlgEquiv.restrictNormal_commutes τ L ⟨x, hx⟩).symm.trans <|
-            (congrArg (fun f : L ≃ₐ[K] L ↦ algebraMap L Ω (f ⟨x, hx⟩)) h_eq).trans
-              (AlgEquiv.restrictNormal_commutes g L ⟨x, hx⟩)
-      change g.symm (τ x) = x
-      rw [hx_eq, g.symm_apply_apply]
+      change g⁻¹ * τ ∈ L.fixingSubgroup
+      rw [← L.restrictNormalHom_ker, MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
+      exact h_eq.symm
     simpa using hU _ h_mem
   obtain ⟨σ, hσ⟩ := hA.exists_isFrob Gal(Ω/K)
   exact ⟨v, hv_notMem, hv_prime, placeOver w, hA, σ, h_all σ hσ, hσ, h_all⟩

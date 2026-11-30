@@ -132,11 +132,6 @@ lemma smul_mem_idealLattice {δ : E} (hδ : ↑δ ∈ Ô E) {γ : n → E} (hγ 
   rw [mem_idealLattice, map_smul, ← algebraMap_smul (𝔸f E)]
   exact smul_mem_stdLattice hδ hγ
 
-/-- For `δ ≠ 0`, a vector `y` lies in `δ⁻¹ 𝔞₀ⁿ` exactly when `δ • y` lies in `𝔞₀ⁿ`. -/
-lemma mem_inv_smul_idealLattice {δ : E} (hδ : δ ≠ 0) {y : n → E} :
-    y ∈ δ⁻¹ • idealLattice E n ↔ δ • y ∈ idealLattice E n := by
-  rw [AddSubgroup.mem_pointwise_smul_iff_inv_smul_mem₀ (inv_ne_zero hδ), inv_inv]
-
 variable [Fintype n]
 
 /-- The translation `T_γ` of functions on `ℂ^(Φ × n)`: the translation by the real image of `γ`,
@@ -260,7 +255,7 @@ lemma mem_star_smul_idealLattice_iff {δ : E} (hδ : δ ≠ 0) {γ : n → E} :
   -- Write γ = δ̄ • γ₀.
   obtain ⟨γ₀, rfl⟩ : ∃ γ₀ : n → E, star δ • γ₀ = γ := MulAction.surjective₀ h_star γ
   rw [AddSubgroup.smul_mem_pointwise_smul_iff₀ h_star, mem_idealLattice_iff_ratPhase]
-  simpa only [ratPhase_smul_left, mem_inv_smul_idealLattice hδ] using
+  simpa only [ratPhase_smul_left, AddSubgroup.mem_inv_pointwise_smul_iff₀ hδ] using
     -- the substitution y' = δ • y
     (MulAction.surjective₀ hδ).forall
 
@@ -559,17 +554,10 @@ theorem Space.isThetaFunction_iff_exists_smul_entireTheta :
   let W := B.thetaSpace (canonicalMultiplier B b)
   have h_vac : entireTheta V.vacElem ∈ W :=
     (mem_thetaSpace_iff_isThetaFunction hb).2 V.isThetaFunction_vacElem
-  constructor
-  · intro hF
-    -- The lattice is unimodular, so the nonzero vacuum theta function spans this space.
-    have h_dim : Module.finrank ℂ W = 1 := finrank_thetaSpace_realLattice hb
-    let θ : W := ⟨entireTheta V.vacElem, h_vac⟩
-    have hθ : θ ≠ 0 := fun h ↦ V.entireTheta_vacElem_ne_zero (congrArg Subtype.val h)
-    obtain ⟨c, hc⟩ : ∃ c : ℂ, c • θ = ⟨F, (mem_thetaSpace_iff_isThetaFunction hb).2 hF⟩ :=
-      (finrank_eq_one_iff_of_ne_zero' θ hθ).1 h_dim _
-    exact ⟨c, congrArg Subtype.val hc⟩
-  · rintro ⟨c, rfl⟩
-    exact (mem_thetaSpace_iff_isThetaFunction hb).1 (W.smul_mem c h_vac)
+  -- The lattice is unimodular, so the nonzero vacuum theta function spans this space.
+  have h_span := eq_span_singleton_of_mem_of_finrank_eq_one
+    (finrank_thetaSpace_realLattice hb) h_vac V.entireTheta_vacElem_ne_zero
+  rw [← mem_thetaSpace_iff_isThetaFunction hb, h_span, Submodule.mem_span_singleton]
 
 end StandardSpace
 
