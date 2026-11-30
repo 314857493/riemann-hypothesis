@@ -472,8 +472,9 @@ resolution `w / (b k)` for every nonzero multiple `k` of some `m` coprime to `p`
 private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_finHeisenbergOp
     {b : ℕ} {I : Type} [Fintype I] {w : I → P.E s} {F : 𝒮 V} {J : Type} [Fintype J]
     {y : J → n → 𝔸f (P.E s)} {a : J → embValRing}
-    (h_exp : IsVacuumExpansion p V b w F y a) {δ : 𝓞 P.K} {N : ℕ} (hδ_ne : δ ≠ 0)
-    (hN : δ * conj (δ : ℂ) = N) {x : n → 𝔸f (P.E s)}
+    (h_exp : IsVacuumExpansion p V b w F y a) (hb : p.Coprime b)
+    (hw_int : ∀ i : I, finiteImage w i ∈ Ô (P.E s)) (hb_ne : b ≠ 0) {δ : 𝓞 P.K} {N : ℕ}
+    (hδ_ne : δ ≠ 0) (hN : δ * conj (δ : ℂ) = N) {x : n → 𝔸f (P.E s)}
     (hx : x ∈ integralAfter δ fun u ↦ ↑p ∈ u.asIdeal) :
     ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k →
       V.finHeisenbergOp x (intVacuum V) ∈
@@ -481,9 +482,6 @@ private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_finHeisenbergO
           (conj (δ : ℂ) * (P.areaScale / P.cmPeriod))
           (P.cmCurve.thetaProd
             (daggerForms (resolutionVectors w (b * k))) (fun _ ↦ k * k) ^ N) := by
-  have hb : p.Coprime b := h_exp.coprime
-  have hw_int : ∀ i : I, finiteImage w i ∈ Ô (P.E s) := h_exp.isTightFrame.finiteImage_mem
-  have hb_ne : b ≠ 0 := ne_zero_of_prime_coprime hb
   let μ (k : ℕ) : I × n → InfinitePlace (P.E s) × n → ℂ_[p] :=
     daggerForms (resolutionVectors w (b * k))
   let M (k : ℕ) : Submodule embValRing (𝒮 V) := thetaMultiples V (μ k)
@@ -548,7 +546,7 @@ lemma exists_jetSeries_map_eq_thetaProd_pow_mul {δ : 𝓞 P.K} {N : ℕ} (hδ_n
     induction hf using Submodule.span_induction with
     | mem _ hx =>
       obtain ⟨x, hx, rfl⟩ := hx
-      exact h_exp.exists_coprime_mem_thetaMultiples_finHeisenbergOp hδ_ne hN hx
+      exact h_exp.exists_coprime_mem_thetaMultiples_finHeisenbergOp hb hw_int hb_ne hδ_ne hN hx
     | zero => exact ⟨1, by simp, fun k _ _ ↦ zero_mem (M k)⟩
     | add g g' _ _ hg hg' =>
       rcases hg, hg' with ⟨⟨m, hm, hg⟩, ⟨m', hm', hg'⟩⟩
