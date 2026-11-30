@@ -263,15 +263,10 @@ theorem isSpread_of_second_moment [Fintype Γ]
   -- Transport the near-isometry and second-moment bounds to `T₀.orthogonalProjectionOnto` and
   -- Tau Ceti's Frobenius seminorm, then apply `TauCeti.isSpread_of_sum_sq_frobenius_le`.
   have h_isom' : ((T₀.orthogonalProjectionOnto : T →ₗ[ℂ] T₀) ∘ₗ B).IsNearIsometry ε := by
-    refine isNearIsometry_iff.2 fun U ↦ ?_
-    have h_sub : T₀.subtypeₗᵢ.toLinearMap ∘ₗ
-        (((T₀.orthogonalProjectionOnto : T →ₗ[ℂ] T₀) ∘ₗ B) ∘ₗ (U.starProjection : S →ₗ[ℂ] S)) =
-        (pr₀ ∘ₗ B) ∘ₗ orthoProj U := by
-      ext x
-      simp [h_apply, orthoProj]
-    rw [← LinearMap.frobenius_linearIsometry_comp T₀.subtypeₗᵢ, h_sub,
-      ← hilbertSchmidtNorm_sq_eq_sq_frobenius]
-    exact h_isom U
+    rw [← h_onto]
+    refine LinearMap.isNearIsometry_iff.2 fun U ↦ ?_
+    rw [← LinearMap.frobenius_linearIsometry_comp T₀.subtypeₗᵢ]
+    exact LinearMap.isNearIsometry_iff.1 ((isNearIsometry_iff_frobenius _ _).1 h_isom) U
   have h_moment' : finrank ℂ T₀ * ∑ s : Γ,
       TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ S S (B.adjoint ∘ₗ ρ s ∘ₗ B) ^ 2 ≤
       Fintype.card Γ * ((1 + ε) * finrank ℂ S ^ 2) := by
