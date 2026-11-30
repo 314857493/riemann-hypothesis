@@ -691,7 +691,7 @@ lemma _root_.Matrix.star_vec_transpose_vecMulVec_dotProduct {ι κ S : Type} [Co
 /-- Let `n × N` matrices act on the weight `kp` (`New.FitsRanks`: `card N ≤ card n` and `kp` has no
 column of height strictly between the two). Over an ultrametric normed field, the Schur matrix
 of such matrices with entries of norm at most `1` does not increase the sup norm. -/
-lemma norm_schur_mulVec_le [DecidableEq n] [DecidableEq N]
+lemma norm_schur_mulVec_le [DecidableEq N]
     (hF : FitsRanks (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp)
     {A : Φ → Matrix n N L} (hA : ∀ (τ : Φ) (i : n) (j : N), ‖A τ i j‖ ≤ 1)
     (v : WeylIndex N kp → L) : ‖schur kp A *ᵥ v‖ ≤ ‖v‖ := by
