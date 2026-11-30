@@ -67,9 +67,12 @@ lemma Place.IsDisintegration.continuous_integral {μ : Measure (ι → A)} {J : 
       h.continuous_and_lt_top (by fun_prop) h_supp_pos
     exact h_cont.ennreal_toReal fun b ↦ (h_fin b).ne
   have real_part (φ : ℂ →L[ℝ] ℝ) : Continuous fun b : skewAdjoint A ↦ φ (∫ x, f x ∂l b) := by
-    refine ((pos_part φ).sub (pos_part (-φ))).congr fun b ↦ ?_
-    exact (integral_eq_lintegral_pos_part_sub_lintegral_neg_part
-      (φ.integrable_comp (f_int b))).symm.trans (φ.integral_comp_comm (f_int b))
+    have h_split (b : skewAdjoint A) : ∫ x, φ (f x) ∂l b =
+        (∫⁻ x, ENNReal.ofReal (φ (f x)) ∂l b).toReal -
+          (∫⁻ x, ENNReal.ofReal (-φ (f x)) ∂l b).toReal :=
+      integral_eq_lintegral_pos_part_sub_lintegral_neg_part (φ.integrable_comp (f_int b))
+    exact ((pos_part φ).sub (pos_part (-φ))).congr fun b ↦
+      (h_split b).symm.trans (φ.integral_comp_comm (f_int b))
   exact Complex.equivRealProdCLM.symm.continuous.comp
     ((real_part Complex.reCLM).prodMk (real_part Complex.imCLM))
 
