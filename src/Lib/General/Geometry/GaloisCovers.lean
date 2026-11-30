@@ -10,6 +10,7 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Baire.BaireMeasurable
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.Analysis.Analytic.Uniqueness
 public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
@@ -694,10 +695,8 @@ lemma IsGaloisCovering.smoothOfRelativeDimension_baseChange {R : CommRingCat} [I
   refine ⟨fun x ↦ ?_⟩
   -- Near `q x`, over an affine open `V`, the generic fibre of `Z` is étale over a polynomial ring
   -- over the function field; apply `etale_of_isPullback` with this ring as `P`.
-  obtain ⟨U, -, V, hV, hx, hVU, h_smooth⟩ :=
-    (smoothOfRelativeDimension_iff d (snd Z.hom ι)).1 inferInstance (q x)
-  have hU : U ≠ ⊥ := fun h ↦ by simpa [h] using hVU hx
-  obtain rfl : U = ⊤ := U.eq_bot_or_top.resolve_left hU
+  obtain ⟨⟨V, (hV : IsAffineOpen V)⟩, hx, h_smooth⟩ :=
+    SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_appLE_top (snd ..) d (q x)
   have hV' : IsAffineOpen (q ⁻¹ᵁ V) := hV.preimage q
   refine ⟨V, hV, q ⁻¹ᵁ V, hV', hx, le_rfl, etale_iff_isStandardSmoothOfRelativeDimension_zero.1 ?_⟩
   let P : Type := MvPolynomial (Fin d) Γ(Spec (of E), ⊤)
