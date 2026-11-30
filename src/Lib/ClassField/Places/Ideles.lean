@@ -278,7 +278,8 @@ lemma ideleDivisor_le_one_iff (x : (𝔸f K)ˣ) : (ideleDivisor x).val ≤ 1 ↔
 
 /-- The divisor map has kernel the everywhere-integral units. -/
 lemma ker_ideleDivisor : (ideleDivisor (K := K)).ker = idelesUnitOff ∅ := by
-  rw [ideleDivisor, ker_toFractionalIdeal, integralUnits_eq_units_integralAdeles, idelesUnitOff_empty]
+  rw [ideleDivisor, ker_toFractionalIdeal, integralUnits_eq_units_integralAdeles,
+    idelesUnitOff_empty]
   rfl
 
 /-- A local uniformiser has divisor the corresponding prime ideal. -/
@@ -306,7 +307,9 @@ lemma exists_idele_divisor_hom :
       -- (d)
       ∀ x : Kˣ, d (principalIdele x) = toPrincipalIdeal (𝓞 K) K x := by
   refine ⟨toFractionalIdeal, fun a w ↦ ?_, ker_ideleDivisor, ideleDivisor_uniformizer,
+    -- (d) principal ideles map to principal fractional ideals
     toFractionalIdeal_unitEmbedding⟩
+  -- (a) `v (a w) ≤ 1` iff its order `-log (v (a w))` is nonnegative
   simp [IsDedekindDomain.FiniteAdeleRing.count_coe_toFractionalIdeal,
     IsDedekindDomain.FiniteAdeleRing.adicOrd_def, isUnit_iff.mp, ← exp_le_exp (G := ℤ)]
 

@@ -315,9 +315,9 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
       Integrable (fun x : (𝔸f K)ˣ ↦ f x * ψ x * (finIdeleAbs x ^ s : ℝ)) μ ∧
         ∫ x : (𝔸f K)ˣ, f x * ψ x * (finIdeleAbs x ^ s : ℝ) ∂μ =
           eulerProd (heckeCoeff ψ S) s * μ.real ((idelesUnitOff ∅ : Subgroup (𝔸f K)ˣ) ∩ V) := by
-  -- Split the ideles by their divisor `d x`. The integrand vanishes unless `d x` is an integral
-  -- ideal `I`, and on the ideles of divisor `I` it is `χ I * N I ^ (-s)` times a translate of the
-  -- indicator of `W = Ô^× ∩ V`. Summing the integrals over `I` gives the Euler product times the
+  -- Split the ideles by their divisor `ideleDivisor x`. The integrand vanishes unless this is an
+  -- integral ideal `I`, and on the ideles of divisor `I` it is `χ I * N I ^ (-s)` times a translate
+  -- of the indicator of `W = Ô^× ∩ V`. Summing over `I` gives the Euler product times the
   -- volume of `W`.
   obtain ⟨χ, hχ_zero, hχ_prime, hχ_norm⟩ := hψ.exists_monoidHom_asIdeal_eq_heckeCoeff S
   have hd_unif (w : FinPlace K) : (ideleDivisor (locIdele w (uniformizer w))).val = w.asIdeal := by
@@ -342,7 +342,7 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
   -- Split `Z` by divisor using prime factorisation of integral ideals.
   choose t ht using exists_divisor_part_eq_mul_indicator
     ker_ideleDivisor hd_unif hχ_zero hZ_units h_unif
-  -- Where `f x ≠ 0` the divisor `d x` is an integral ideal, so `Z` is the sum of its parts.
+  -- Where `f x ≠ 0`, the divisor `ideleDivisor x` is integral, so `Z` is the sum of its parts.
   have h_Z (x : (𝔸f K)ˣ) :
       Z x = ∑' I : Ideal (𝓞 K), χ I * I.absNorm ^ (-s : ℂ) * W.indicator 1 (t I * x) := by
     rw [← tsum_congr fun I ↦ ht I x]
