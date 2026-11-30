@@ -103,8 +103,8 @@ private lemma eq_zero_of_forall_evalMatrix_eq_zero
 omit [DecidableEq Φ] in
 /-- There exist a family of matrices `u` and a continuous `ℂ`-linear map `U` on families of
 `N τ × N τ` matrices such that for every `M`:
-1. `u + (1 - u • U) M = blockScalar ι g 1 * u` for some `g` whose transposes are lower triangular
-   for `rowEquivFin n`;
+1. `u + (1 - u • U) M = blockScalar ι g 1 * u` for some lower triangular `g` (that is,
+   `(g τ)ᵀ.BlockTriangular (rowEquivFin n τ)`);
 2. `1 + U M τ` is upper triangular for `newRowOrder ι ⊤ τ` at every `τ`.
 
 Concretely, `u` is the identity matrix with new row `(1, …, 1)`, and `U M` is upper triangular for
