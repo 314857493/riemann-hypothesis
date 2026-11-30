@@ -1,7 +1,7 @@
 module
 
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
-import TauCeti.NumberTheory.LSeries.GaussianCutoff
+import TauCeti.NumberTheory.LSeries.GaussianCutoff.Basic
 public import Mathlib.NumberTheory.LSeries.PrimesInAP
 import TauCeti.NumberTheory.LSeries.Term
 import Mathlib.Algebra.Order.Star.Rat
@@ -226,8 +226,13 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
   let t := TauCeti.LSeries.gaussianShift X z
   obtain ⟨ht_nonneg, ht_le⟩ := TauCeti.LSeries.gaussianShift_mem_Icc hz_scaled.le
   have hE : 2 - (U + t) * z.re ≤ E := by
-    have h_factor : (X : ℂ) / 4 = 4⁻¹ * X := by ring
-    simpa only [h_factor] using (TauCeti.LSeries.re_gaussian_eq hz_scaled U).ge
+    have h := TauCeti.LSeries.norm_exp_gaussian_eq hz_scaled U
+    rw [Complex.norm_exp, Real.exp_eq_exp] at h
+    have h_neg : (2 - U * z - 4⁻¹ * X * (1 + X * z) ^ 2 : ℂ) =
+        -((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2) := by ring
+    show _ ≤ (2 - U * z - 4⁻¹ * X * (1 + X * z) ^ 2 : ℂ).re
+    rw [h_neg, Complex.neg_re, h]
+    exact (neg_sub _ _).symm.le
   have h_unit : U * U⁻¹ = 1 := mul_inv_cancel₀ hU_pos.ne'
   have h_shift : t * U⁻¹ ≤ 1 := (div_le_one hU_pos).2 (ht_le.trans hU)
   have h_term_le_sum {n : ℕ}
