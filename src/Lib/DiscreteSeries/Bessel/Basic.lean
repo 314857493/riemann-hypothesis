@@ -605,21 +605,16 @@ theorem unipotentOf_mul_dualCols_add (q : 𝔰.UnipotentParams) (a : Matrix (Fin
     Matrix.mul_assoc, inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, inclMatrix_gram_mul_eq_zero]
   abel
 
-/-- Let s be in `G₁`, let h be the form `J₁`, and let the ϱ columns B_b of B span an isotropic space
-and be dual to the frame (`frameCols`) moved by s: h(s e_a, B_b) = δ_ab and h(s z, B_b) = 0, which
-are the entries of `inclMatrix ℂ castSucc`. Then B = s u (e*_0, …, e*_{ϱ-1}) for some
-u = `New.RealPlace.unipotentOf` q in the frame-fixing unipotent group 𝖴⁰. -/
-theorem exists_mul_unipotentOf_dualCols_eq {s : 𝔰.G₁} {B : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ}
-    (h_dual : (s.val.val * 𝔰.frameCols)ᴴ * 𝔰.J₁ * B = inclMatrix ℂ castSucc)
-    (h_isotropic : Bᴴ * 𝔰.J₁ * B = 0) :
-    ∃ q : 𝔰.UnipotentParams, (s * unipotentOf q).val.val * 𝔰.dualCols = B := by
-  -- Translate by `s⁻¹`; the coordinates `q` are read off the rows of `C` at the `x_i` and the
-  -- skew-hermitian part of the rows at the `e_a`.
-  obtain ⟨C, rfl⟩ : ∃ C, B = s.val.val * C := ⟨s⁻¹.val.val * B, by simp⟩
-  rw [U.gram_invariant] at h_dual h_isotropic
+/-- Let h be the form `J₁`, and let the `ϱ` columns `C_b` of `C` span an isotropic space and be dual
+to the frame (`frameCols`): h(e_a, C_b) = δ_ab and h(z, C_b) = 0. Then C = u (e*_0, …, e*_{ϱ-1})
+for some u = `New.RealPlace.unipotentOf` q: the first coordinate of q is read off the rows of `C`
+at the `x_i`, and the second off the skew-hermitian part of the rows at the `e_a`. -/
+private theorem exists_unipotentOf_mul_dualCols_eq {C : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ}
+    (h_dual : 𝔰.frameColsᴴ * 𝔰.J₁ * C = inclMatrix ℂ castSucc)
+    (h_isotropic : Cᴴ * 𝔰.J₁ * C = 0) :
+    ∃ q : 𝔰.UnipotentParams, (unipotentOf q).val.val * 𝔰.dualCols = C := by
   let q : 𝔰.UnipotentParams := (-Cᴴ * 𝔰.definiteCols, skewCoords (skewAdjointPart ℝ C.toRows₁))
-  suffices h_cols : (unipotentOf q).val.val * 𝔰.dualCols = C from
-    ⟨q, by simp [-val_unipotentOf_coe, Matrix.mul_assoc, h_cols]⟩
+  refine ⟨q, ?_⟩
   -- Duality fixes the rows of `C` at `e*_a` and `z`.
   have h_dual_eStar (a b : Fin 𝔰.ϱ) : C (eStar a) b = if a = b then 1 else 0 := by
     simpa [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.sub_mul, Matrix.add_mul,
@@ -657,6 +652,20 @@ theorem exists_mul_unipotentOf_dualCols_eq {s : 𝔰.G₁} {B : Matrix 𝔰.Bess
   · simp [q, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
   · simp [inclMatrix, Matrix.mul_apply, h_dual_z]
   · simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply, h_dual_eStar]
+
+/-- Let s be in `G₁`, let h be the form `J₁`, and let the ϱ columns B_b of B span an isotropic space
+and be dual to the frame (`frameCols`) moved by s: h(s e_a, B_b) = δ_ab and h(s z, B_b) = 0, which
+are the entries of `inclMatrix ℂ castSucc`. Then B = s u (e*_0, …, e*_{ϱ-1}) for some
+u = `New.RealPlace.unipotentOf` q in the frame-fixing unipotent group 𝖴⁰. -/
+theorem exists_mul_unipotentOf_dualCols_eq {s : 𝔰.G₁} {B : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ}
+    (h_dual : (s.val.val * 𝔰.frameCols)ᴴ * 𝔰.J₁ * B = inclMatrix ℂ castSucc)
+    (h_isotropic : Bᴴ * 𝔰.J₁ * B = 0) :
+    ∃ q : 𝔰.UnipotentParams, (s * unipotentOf q).val.val * 𝔰.dualCols = B := by
+  -- Translate by `s⁻¹`: the columns of `C = s⁻¹ B` are isotropic and dual to the frame itself.
+  obtain ⟨C, rfl⟩ : ∃ C, B = s.val.val * C := ⟨s⁻¹.val.val * B, by simp⟩
+  rw [U.gram_invariant] at h_dual h_isotropic
+  obtain ⟨q, h_cols⟩ := exists_unipotentOf_mul_dualCols_eq h_dual h_isotropic
+  exact ⟨q, by simp [-val_unipotentOf_coe, Matrix.mul_assoc, h_cols]⟩
 
 /-- If `s` in `G₁` fixes the frame e_0, …, e_{ϱ-1}, z (the columns of `frameCols`), then
 `s * unipotentOf q = embedH h` for some `q` and some `h` in U(κ): after a correction by an element
