@@ -289,6 +289,26 @@ lemma det_eq_one_of_unitriangular {lev : n → α} {Z : Matrix n n R}
     Z.det = 1 :=
   (blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun a b h ↦ hZ a b (not_lt.1 h)).det_eq_one
 
+/-- The free entries of a block unitriangular matrix: the pairs `(i, j)` with `lev i < lev j`. -/
+abbrev FreeEntry (lev : n → α) : Type _ := {p : n × n // lev p.1 < lev p.2}
+
+/-- A matrix that is block unitriangular for the level function `lev` (equal to `1` at the entries
+`(i, j)` with `lev j ≤ lev i`) is the same as a choice of its free entries. -/
+def unitriangularEquiv (R : Type*) [CommRing R] : unitriangular lev R ≃ (FreeEntry lev → R) where
+  toFun u p := (u : GL n R) p.val.1 p.val.2
+  invFun a :=
+    let Z : Matrix n n R :=
+      of fun i j ↦ if h : lev i < lev j then a ⟨(i, j), h⟩ else (1 : Matrix n n R) i j
+    have hZ : ∀ i j : n, lev j ≤ lev i → Z i j = (1 : Matrix n n R) i j :=
+      fun _ _ hij ↦ dite_eq_right hij.not_gt
+    have h_det : IsUnit Z.det := by simp [det_eq_one_of_unitriangular hZ]
+    ⟨GeneralLinearGroup.mk'' Z h_det, hZ⟩
+  left_inv u := by
+    ext i j
+    change (if lev i < lev j then (u : GL n R) i j else (1 : Matrix n n R) i j) = (u : GL n R) i j
+    exact ite_eq_left_iff.2 fun hij ↦ (u.property i j (not_lt.1 hij)).symm
+  right_inv a := funext fun p ↦ dite_eq_left p.property
+
 /-! ### Minors, diagonal scalings, frame matrices and the unitary group -/
 
 /-- The leading principal minor of order `l`: the determinant of the upper left `l × l` block of the

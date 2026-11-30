@@ -207,26 +207,26 @@ lemma flat_of_isPullback_of_map_maximalIdeal_eq {R D : Type} [CommRing R] [IsLoc
   rw [← max_eq]
   exact Module.Flat.map_subtype_rTensor_injective (maximalIdeal R)
 
-/-- For an abelian scheme `B` over a local ring `R`, there exists a local `R`-algebra `D` with a
-flat morphism `u : specOver R D ⟶ B` such that the maximal ideal of `R` generates the maximal ideal
-of `D` and the structure map `Spec D ⟶ Spec R` is surjective. -/
-private lemma exists_flat_specOver_map_maximalIdeal_eq {R : Type} [CommRing R] [IsLocalRing R]
-    (B : Over (Spec ⟨R⟩)) [IsAbelianScheme B] :
-    ∃ (D : Type) (_ : CommRing D) (_ : IsLocalRing D) (_ : Algebra R D) (u : specOver R D ⟶ B),
-      Flat u.left ∧
-      (maximalIdeal R).map (algebraMap R D) = maximalIdeal D ∧
-      Surjective (specOver R D).hom := by
-  -- Take an affine open `i : Spec L ⟶ B` around the origin `y` of the special fibre, and let
-  -- `τ : R ⟶ L` be the ring map that induces `i ≫ B.hom`.
-  obtain ⟨L, i, i_open, y, hy⟩ := exists_Spec_apply_eq (ζ[B].left (closedPoint R))
+/-- For a smooth scheme `B` over a local ring `R` with a section `s`, there exists an affine open
+chart `i : specOver R L ⟶ B` such that `𝔪_R L ≠ ⊤` and the special fibre `L ⧸ 𝔪_R L` is reduced,
+where `𝔪_R` is the maximal ideal of `R`. -/
+private lemma exists_isOpenImmersion_specOver_ne_top_isReduced {R : Type} [CommRing R]
+    [IsLocalRing R] {B : Over (Spec ⟨R⟩)} [Smooth B.hom] (s : 𝟙_ (Over (Spec ⟨R⟩)) ⟶ B) :
+    ∃ (L : Type) (_ : CommRing L) (_ : Algebra R L) (i : specOver R L ⟶ B),
+      IsOpenImmersion i.left ∧
+      (maximalIdeal R).map (algebraMap R L) ≠ ⊤ ∧
+      IsReduced (L ⧸ (maximalIdeal R).map (algebraMap R L)) := by
+  -- Take an affine open `i : Spec L ⟶ B` around the point `y` of the special fibre given by `s`,
+  -- and let `τ : R ⟶ L` be the ring map that induces `i ≫ B.hom`.
+  obtain ⟨L, i, i_open, y, hy⟩ := exists_Spec_apply_eq (s.left (closedPoint R))
   obtain ⟨τ, hτ⟩ := map_surjective (i ≫ B.hom)
   algebraize [τ.hom]
   -- The special fibre `L ⧸ 𝔪` of the chart is nonzero, and reduced since `B` is smooth.
   let 𝔪 : Ideal L := (maximalIdeal R).map (algebraMap R L)
   have y_over : Spec.map τ y = closedPoint R := by
-    -- the origin section `ζ[B]` is a section of `B.hom`
+    -- `s` is a section of `B.hom`
     rw [hτ, Scheme.Hom.comp_apply, hy]
-    exact congrArg (fun g ↦ g (closedPoint R)) ζ[B].w
+    exact congrArg (fun g ↦ g (closedPoint R)) s.w
   have proper : 𝔪 ≠ ⊤ :=
     -- `𝔪` lies in the prime ideal of `y`, which lies over the maximal ideal of `R`
     ne_top_of_le_ne_top y.isPrime.ne_top
@@ -237,19 +237,34 @@ private lemma exists_flat_specOver_map_maximalIdeal_eq {R : Type} [CommRing R] [
       (affine_isReduced_iff _).1 <| geom.geometrically_isReduced (K := ResidueField R) _ _ _
         (isPullback_SpecMap_of_isPushout (h := isPushout_tensorProduct R L (R ⧸ maximalIdeal R)))
     exact isReduced_of_injective _ (quotIdealMapEquivTensorQuot L (maximalIdeal R)).injective
-  -- `q` is a generic point of the special fibre; as that is reduced, `𝔪` generates `𝔪_D`.
-  obtain ⟨q, hq⟩ : Nonempty 𝔪.minimalPrimes := nonempty_minimalPrimes proper
+  exact ⟨L, inferInstance, inferInstance, homMk i hτ.symm, i_open, proper, reduced⟩
+
+/-- For an abelian scheme `B` over a local ring `R`, there exists a local `R`-algebra `D` with a
+flat morphism `u : specOver R D ⟶ B` such that the maximal ideal of `R` generates the maximal ideal
+of `D` and the structure map `Spec D ⟶ Spec R` is surjective. -/
+private lemma exists_flat_specOver_map_maximalIdeal_eq {R : Type} [CommRing R] [IsLocalRing R]
+    (B : Over (Spec ⟨R⟩)) [IsAbelianScheme B] :
+    ∃ (D : Type) (_ : CommRing D) (_ : IsLocalRing D) (_ : Algebra R D) (u : specOver R D ⟶ B),
+      Flat u.left ∧
+      (maximalIdeal R).map (algebraMap R D) = maximalIdeal D ∧
+      Surjective (specOver R D).hom := by
+  -- Take an affine open chart around the origin section `ζ[B]` of the special fibre.
+  obtain ⟨L, _, _, i, i_open, proper, reduced⟩ :=
+    exists_isOpenImmersion_specOver_ne_top_isReduced ζ[B]
+  -- `q` is a generic point of the special fibre; as that is reduced, the maximal ideal of `R`
+  -- generates that of `D`.
+  obtain ⟨q, hq⟩ : Nonempty ((maximalIdeal R).map (algebraMap R L)).minimalPrimes :=
+    nonempty_minimalPrimes proper
   have q_prime : q.IsPrime := Ideal.IsMinimalPrime.isPrime hq
   let D := Localization.AtPrime q
   have max_eq : (maximalIdeal R).map (algebraMap R D) = maximalIdeal D :=
     Ideal.map_maximalIdeal_eq_maximalIdeal_of_mem_minimalPrimes hq reduced
-  let u : specOver R D ⟶ B := homMk (Spec.map (ofHom (algebraMap L D)) ≫ i) <| by
-    rw [assoc, ← hτ, ← Spec.map_comp]
-    -- the algebra map `R → D` is `τ` followed by the algebra map `L → D`
-    rfl
+  -- The algebra map `R → D` is `algebraMap R L` followed by `algebraMap L D`.
+  let u : specOver R D ⟶ B := specOver.map ⟨algebraMap L D, fun _ ↦ rfl⟩ ≫ i
   have h_D_flat : Flat (Spec.map (ofHom (algebraMap L D))) :=
     SpecMap_iff.2 (flat_algebraMap_iff.2 inferInstance)
-  have u_flat : Flat u.left := inferInstanceAs (Flat (Spec.map (ofHom (algebraMap L D)) ≫ i))
+  have u_flat : Flat u.left :=
+    inferInstanceAs (Flat (Spec.map (ofHom (algebraMap L D)) ≫ i.left))
   -- The image of `Spec D` in `Spec R` is stable under generalisation and has the closed point.
   have D_surj : Surjective (specOver R D).hom := by
     have lifts : GeneralizingMap (specOver R D).hom := by

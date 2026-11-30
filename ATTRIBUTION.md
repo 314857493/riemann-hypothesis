@@ -21,7 +21,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/Analytic/PolyaVinogradov.lean` | `New.filter_dvd_Ioc_eq_image_mul` | `Int.Ioc_filter_dvd_eq` | `Mathlib/Data/Int/CardIntervalMod.lean` |
 | `src/Lib/Analytic/PrimeNumberTheorem/LFunctionGrowth.lean` | `norm_regularL_le_linear` | `LSeries_tendsto_sub_mul_nhds_one_of_tendsto_sum_div_aux₃` | `Mathlib/NumberTheory/LSeries/SumCoeff.lean` |
 | `src/Lib/Analytic/Primes.lean` | `New.hasSum_residueClass_one` | `ArithmeticFunction.vonMangoldt.residueClass_eq`, `ArithmeticFunction.vonMangoldt.LSeries_residueClass_eq` | `Mathlib/NumberTheory/LSeries/PrimesInAP.lean` |
-| `src/Lib/Analytic/ZeroSymmetry.lean` | `New.prod_euler_factor_ne_zero` | `DirichletCharacter.LFunction_changeLevel` | `Mathlib/NumberTheory/LSeries/DirichletContinuation.lean` |
 | `src/Lib/CM/Integrality/LogTheta.lean` | `New.CMLattice.subst_mem_multiSeriesRing` | `PowerSeries.subst_toMvPowerSeries` | `Mathlib/RingTheory/MvPowerSeries/Equiv.lean` |
 | `src/Lib/ClassField/GaloisCohomology/ContinuousCocycles.lean` | `New.DiscreteModule.quotient` | `Submodule.continuousSMul_quotient` | `Mathlib/Topology/Algebra/Module/Basic.lean` |
 | `src/Lib/ClassField/Global/AlbertBrauerHasseNoether.lean` | `New.albert_brauer_hasse_noether` | `IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one` | `Mathlib/Topology/Algebra/ClopenNhdofOne.lean` |
@@ -55,7 +54,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/General/Algebra/ValuativeIntegrality.lean` | `RingHom.isIntegralElem_iff_forall_valuationSubring` | `Subring.eq_iInf_of_isIntegrallyClosedIn`, `iInf_valuationSubring_superset` | `Mathlib/RingTheory/Valuation/LocalSubring.lean` |
 | `src/Lib/General/Analysis/FourierTransforms.lean` | `New.IsDualFamily.fourier_inversion` | `UnitAddTorus.hasSum_mFourier_series_of_summable` | `Mathlib/Analysis/Fourier/AddCircleMulti.lean` |
 | `src/Lib/General/Analysis/HolomorphicIntegrals.lean` | `New.analyticAt_integral` | `hasFDerivAt_integral_of_dominated_loc_of_lip` | `Mathlib/Analysis/Calculus/ParametricIntegral.lean` |
-| `src/Lib/General/Analysis/MeanValueAndTaylor.lean` | `New.exists_contDiff_eventuallyEq` | `SmoothBumpFunction.contMDiff_smul`, `SmoothPartitionOfUnity.contMDiff_smul` | `Mathlib/Geometry/Manifold/BumpFunction.lean`, `Mathlib/Geometry/Manifold/PartitionOfUnity.lean` |
 | `src/Lib/General/Analysis/PackingAndSobolev.lean` | `New.encard_le_of_separated` | `Besicovitch.card_le_of_separated` | `Mathlib/MeasureTheory/Covering/BesicovitchVectorSpace.lean` |
 | `src/Lib/General/Combinatorics.lean` | `rootCoeffEval_map` | `WittVector.IsPoly.map` | `Mathlib/RingTheory/WittVector/IsPoly.lean` |
 | `src/Lib/General/Geometry/DenseComplexPoints.lean` | `New.exists_valuation_le_pow_of_maximalIdeal_le` | `ringKrullDim_eq_one_iff_of_isLocalRing_isDomain` | `Mathlib/RingTheory/KrullDimension/LocalRing.lean` |

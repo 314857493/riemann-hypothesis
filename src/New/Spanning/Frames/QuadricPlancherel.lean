@@ -174,8 +174,7 @@ lemma correlation_support (ht : t ∈ floorGroup b)
     simpa [mul_assoc] using (isNear_mul_iff h_conj).2 (hk.isNear_of_partialCorrelation_ne_zero h_ne)
   have h_orbit : (t : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ orbitPoint b σ =
       orbitPoint b (σ * t⁻¹) := by
-    rw [orbitPoint, orbitPoint, mulVec_mulVec]
-    simp
+    rw [orbitPoint_mul, inv_inv]
   rw [h_orbit]
   exact orbitPoint_mem_vecsOfSize (mul_mem hσ (inv_mem ht)) h_size h_near
 
@@ -315,6 +314,35 @@ lemma partialCorrelation_weylRatio_heisenbergElem {q : ℕ → Aˣ} {ε : ℕ} (
   rw [simpleRootSum_weylRatio_conj a hs hj, h_pow]
   ring
 
+/-- Let `k` be a pairing kernel from floor `a + 1` for `d`, `ε : ℕ`, `ξ` the unit frequency by
+which the characters of `n ^ ε * x` and `n * y` differ on floor `a` (`h_twist`), and `u` a unit.
+Let `t ∈ floorGroup (a + 1)` and let `w, z, v` be Heisenberg parameters on floor `a`. For
+`n = (heisenbergElem a w)⁻¹ * (t⁻¹ * heisenbergElem a v * t) *`
+`(heisenbergElem a w * heisenbergElem a z)` (whose vector part is `t⁻¹ v.1 + z.1`), the partial
+correlation for `k` at `(n ^ ε * x, n * y)` is the Fourier transform on floor `a + 1` at frequency
+`-ξ * star u`, evaluated at the scaled translate `u⁻¹ • v.1 + u⁻¹ • t *ᵥ z.1`. -/
+private lemma partialCorrelation_conj_heisenbergElem_eq_integral (ξ u : Aˣ) (ε : ℕ)
+    (hk : F.IsPairingKernel (a + 1) k d) (y : T.G)
+    (h_twist : ∀ s ∈ floorUnipotent a,
+      F.levelUnit⁻¹.val * (simpleRootSum (d * s * d⁻¹) - simpleRootSum (s ^ ε)) =
+        ξ * simpleRootSum s)
+    (ht : t ∈ floorGroup (a + 1))
+    (w z v : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) × skewAdjoint A) :
+    let n : T.G := (P.heisenbergElem a w)⁻¹ * (t⁻¹ * P.heisenbergElem a v * t) *
+      (P.heisenbergElem a w * P.heisenbergElem a z)
+    F.partialCorrelation (a + 1) k (n ^ ε * x) (n * y) =
+      ∫ σ : T.G, ψ ((-ξ * star u).val * star (u⁻¹.val • inclMatrix A Subtype.val *ᵥ v.1 +
+          u⁻¹.val • t.val.val *ᵥ inclMatrix A Subtype.val *ᵥ z.1) ⬝ᵥ
+            T.splitGram *ᵥ t *ᵥ orbitPoint a.succ σ) *
+        F.partialCorrelation (a + 1 + 1) k (σ * x) (σ * y) ∂F.floorMeasure (a + 1) := by
+  intro n
+  simp only [n, mul_heisenbergElem (inv_mem ht), inv_mul_cancel_right, heisenbergElem_inv,
+    heisenbergElem_mul, partialCorrelation_heisenbergElem_eq_integral a hk h_twist]
+  congr 3 with σ
+  simp only [← add_assoc, ← form_mulVec_mulVec t _ (orbitPoint _ _), mulVec_add,
+    inclMatrix_mulVec_floor_block a.isLt, inv_mem, ht]
+  simp [← inverse_star_unit, star_mulVec_dotProduct, mul_add, mul_assoc]
+
 /-- Parseval's inequality along the Heisenberg group N = `floorUnipotent a` of floor a. Let k be a
 pairing kernel from floor a + 1 on for the element d, and let the characters of the two points
 differ by the invertible frequency ξ on N. For n ∈ N with Φ(n) ≠ 0, let n lie in S and let Φ(n) be
@@ -365,19 +393,6 @@ lemma parseval_heisenbergMeasure_le {S : Set T.G} {i : ℕ} {Φ : T.G → ℝ≥
       N v ∈ floorUnipotent a := by
     simp only [N, mul_heisenbergElem (inv_mem ht), inv_mul_cancel_right]
     exact mul_mem (mul_mem (inv_mem hr) (heisenbergElem_mem_floorUnipotent a _)) (mul_mem hr hn₀)
-  -- the vector part of `N v` is `t⁻¹ v.1 + z.1`
-  have h_fourier (v : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) × skewAdjoint A) :
-      F.partialCorrelation (a + 1) k (N v ^ ε * x) (N v * y) =
-        ∫ σ, ψ ((-ξ * star u).val * star (u⁻¹.val • inclMatrix A Subtype.val *ᵥ v.1 +
-            u⁻¹.val • t.val.val *ᵥ inclMatrix A Subtype.val *ᵥ z.1) ⬝ᵥ
-              T.splitGram *ᵥ t *ᵥ orbitPoint a.succ σ) *
-          F.partialCorrelation (a + 1 + 1) k (σ * x) (σ * y) ∂F.floorMeasure (a + 1) := by
-    simp only [N, mul_heisenbergElem (inv_mem ht), inv_mul_cancel_right, heisenbergElem_inv,
-      heisenbergElem_mul, partialCorrelation_heisenbergElem_eq_integral a hk h_twist]
-    congr 3 with σ
-    simp only [← add_assoc, ← form_mulVec_mulVec t _ (orbitPoint _ _), mulVec_add,
-      inclMatrix_mulVec_floor_block a.isLt, inv_mem, ht]
-    simp [← inverse_star_unit, star_mulVec_dotProduct, mul_add, mul_assoc]
   -- the measure is invariant under the group on both sides and under conjugation by `t`
   have h_subst : ∫⁻ n, Φ n ∂heisenbergMeasure a =
       ∫⁻ n, Φ ((P.heisenbergElem a w)⁻¹ * (t⁻¹ * n * t) *
@@ -399,6 +414,7 @@ lemma parseval_heisenbergMeasure_le {S : Set T.G} {i : ℕ} {Φ : T.G → ℝ≥
       (t * P.heisenbergElem a w * N v)⁻¹ = (P.heisenbergElem a v)⁻¹ := by
     simp only [N]
     group
-  exact ⟨h_inv ▸ h_close (N v) h_mem, h_fourier v ▸ h_le⟩
+  exact ⟨h_inv ▸ h_close (N v) h_mem,
+    partialCorrelation_conj_heisenbergElem_eq_integral a ξ u ε hk y h_twist ht w z v ▸ h_le⟩
 
 end New.Floors.Gauge

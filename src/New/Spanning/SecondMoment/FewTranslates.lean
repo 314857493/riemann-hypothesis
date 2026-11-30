@@ -153,12 +153,11 @@ lemma IsNearIsometry.mono {A : S →ₗ[ℂ] T} {ε ε' : ℝ} (hA : IsNearIsome
 an error `ε` below `1`, and the source `S` is not zero, then the range of `pr₀` is not zero. -/
 lemma IsNearIsometry.finrank_range_pos [Nontrivial S] {pr₀ : T →ₗ[ℂ] T} {B : S →ₗ[ℂ] T} {ε : ℝ}
     (h_isom : IsNearIsometry (pr₀ ∘ₗ B) ε) (hε : ε < 1) : 0 < finrank ℂ (range pr₀) := by
-  -- Otherwise `pr₀ = 0`, and the hypothesis for the whole of `S` reads `(1 - ε) dim S ≤ 0`.
+  -- Otherwise `pr₀ = 0`, so the composite vanishes, contradicting near-isometry for `ε < 1`.
+  have h_ne := ((isNearIsometry_iff_frobenius _ _).1 h_isom).ne_zero hε
   refine Nat.pos_of_ne_zero fun h_zero ↦ ?_
   obtain rfl : pr₀ = 0 := range_eq_bot.1 (Submodule.finrank_eq_zero.1 h_zero)
-  have h_top : finrank ℂ S - ε * finrank ℂ S ≤ 0 := by simpa [hilbertSchmidtNorm] using h_isom ⊤
-  have h_pos : (0 : ℝ) < finrank ℂ S := by exact_mod_cast finrank_pos
-  nlinarith
+  exact h_ne (by simp)
 
 /-- For an orthogonal projection `p` and any `q`: in squared Hilbert–Schmidt norm, the part
 `(1 - p q) A` that `p q` misses is at most the sum of the parts that `p` and `q` miss. -/

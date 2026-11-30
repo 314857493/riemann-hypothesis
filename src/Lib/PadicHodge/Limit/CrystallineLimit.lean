@@ -286,6 +286,30 @@ structure IsFiniteGroupRingQuotient (τ : κ → PadicRep G p) (T : AlgCat ℤ_[
     (∀ s : κ, IsCrystallineUpTo h (viaGroupRing w (τ s))) →
       IsCrystallineUpTo h (actionRep ℤ_[p] T (q.toMonoidHom.comp w))
 
+/-- For finitely many continuous representations `τ s` of the compact group `G` over `Q̄_p`, the
+  image of the group ring `ℤ_p[G]` in the product of the matrix algebras, under the maps
+  `groupRingHom (τ s)`, is a finite `ℤ_p`-module. -/
+private lemma finite_range_pi_groupRingHom [IsTopologicalGroup G] [Finite κ]
+    {τ : κ → PadicRep G p} (hτ : ∀ s : κ, Continuous (τ s).rep) :
+    Module.Finite ℤ_[p] (AlgHom.pi fun s ↦ groupRingHom (τ s) :
+      ℤ_[p][G] →ₐ[ℤ_[p]] ∀ s, Matrix (τ s).Index (τ s).Index (PadicAlgCl p)).range := by
+  let Φ : ℤ_[p][G] →ₐ[ℤ_[p]] ∀ s, Matrix (τ s).Index (τ s).Index (PadicAlgCl p) :=
+    AlgHom.pi fun s ↦ groupRingHom (τ s)
+  -- Each `τ s` is conjugate by `P s` to a representation `ν s` over the integers `O s` of a
+  -- finite extension of `ℚ_[p]`. So the image lies in the product of the finite modules
+  -- `P s * M(O s) * (P s)⁻¹`.
+  choose O ν P hP using fun s ↦ (eventually_exists_isLatticeIn (hτ s)).exists
+  let L (s : κ) : Matrix (τ s).Index (τ s).Index (O s) →ₗ[ℤ_[p]]
+      Matrix (τ s).Index (τ s).Index (PadicAlgCl p) :=
+    mulLeftRight ℤ_[p] ((P s).val, (P s).inv) ∘ₗ (O s).val.val.toLinearMap.mapMatrix
+  refine Finite.of_fg ((fg_pi fun s ↦ fg_range (L s)).of_le (S := Φ.range.toSubmodule) ?_)
+  rintro _ ⟨y, rfl⟩ s -
+  refine ⟨y.lift _ _ _ (ν s), ?_⟩
+  have h_conj (g : G) :
+      (ν s g).map Subtype.val = (P s).val⁻¹ * (τ s).rep g * (P s).val := by
+    simpa using (hP s g).symm
+  simp [L, Φ, lift_apply, Finsupp.sum, h_conj, mul_assoc]
+
 variable (Δ) in
 /-- For finitely many continuous representations `τ s` of the compact group `G` over `Q̄_p`, there
 exist a `ℤ_p`-algebra `T`, a map `q : ℤ_p[G] → T` and maps `u s` from `T` to matrices over `Q̄_p`
@@ -301,21 +325,8 @@ lemma exists_finite_groupRing_quotient [IsTopologicalGroup G] [Finite κ] {τ : 
   -- `T` is the image of `ℤ_[p][G]` in the product of the matrix algebras.
   let Φ : ℤ_[p][G] →ₐ[ℤ_[p]] ∀ s, Matrix (τ s).Index (τ s).Index (PadicAlgCl p) :=
     AlgHom.pi fun s ↦ groupRingHom (τ s)
-  -- Each `τ s` is conjugate by `P s` to a representation `ν s` over the integers `O s` of a finite
-  -- extension of `ℚ_[p]`. So the image lies in the product of the finite modules
-  -- `P s * M(O s) * (P s)⁻¹`.
-  choose O ν P hP using fun s ↦ (eventually_exists_isLatticeIn (hτ s)).exists
-  have h_finite : Module.Finite ℤ_[p] Φ.range := by
-    let L (s : κ) : Matrix (τ s).Index (τ s).Index (O s) →ₗ[ℤ_[p]]
-        Matrix (τ s).Index (τ s).Index (PadicAlgCl p) :=
-      mulLeftRight ℤ_[p] ((P s).val, (P s).inv) ∘ₗ (O s).val.val.toLinearMap.mapMatrix
-    refine Finite.of_fg ((fg_pi fun s ↦ fg_range (L s)).of_le (S := Φ.range.toSubmodule) ?_)
-    rintro _ ⟨y, rfl⟩ s -
-    refine ⟨y.lift _ _ _ (ν s), ?_⟩
-    have h_conj (g : G) :
-        (ν s g).map Subtype.val = (P s).val⁻¹ * (τ s).rep g * (P s).val := by
-      simpa using (hP s g).symm
-    simp [L, Φ, lift_apply, Finsupp.sum, h_conj, mul_assoc]
+  -- The image is a finite module (`finite_range_pi_groupRingHom`).
+  have h_finite : Module.Finite ℤ_[p] Φ.range := finite_range_pi_groupRingHom hτ
   -- It is torsion free, being inside matrices over `Q̄_p`, hence free.
   let : Algebra ℤ_[p] Φ.range := Φ.range.algebra
   let : Module ℤ_[p] Φ.range := Φ.range.algebra.toModule

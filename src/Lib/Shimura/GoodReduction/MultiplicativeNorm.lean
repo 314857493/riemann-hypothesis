@@ -500,6 +500,56 @@ lemma mul_normShift_eq_mul_normShift_sub_sum (hd : star c = d) {μ : ℂ}
       using congrArg (fun s : V → ℂ ↦ h.normShift (F d q) (h.normShift (F d g) s) 0) (identity f hf)
   simp [← plain, ← moved, sub_mul]
 
+/-- For a hermitian action `h` of `R` on a lattice form `B` over `L` (acting on `V` through
+`F : R →+* V →L[ℂ] V`), elements `c d : R` with `star c = d`, and a valuation `v : Valuation ℂ ℝ≥0`,
+let `μ : ℂ` have `v μ = 1` and satisfy
+`(∑ z : h.MulKernel d, h.normShift (F d z.out)) (t ∘ F c ∘ (F d).inverse) = μ • t` for every theta
+function `t ∈ B.thetaSpace h.multiplier`. Let `f ∈ B.thetaSpace h.multiplier` have size function
+`B.sizeAt v f ∈ B.sizes v`, let `p n : ℕ`, let `w g : torsionPoints L` satisfy
+`(w : V) - h.torsionAction d g ∈ L`, `F c g ∈ L`, and `p ^ n • (g : V) ∈ L`, and let `ρ : ℝ≥0`
+bound `v (ζ - 1)` for every `p ^ n`-th root of unity `ζ : ℂ`. Then for every `q : torsionPoints L`,
+`B.sizeAt v f (h.torsionAction d q)` is at most the maximum of
+`B.sizeAt v f (h.torsionAction d q + w)` and `ρ * ⨆ x, B.sizeAt v f x`. -/
+private lemma sizeAt_torsionAction_le_max (hd : star c = d) {μ : ℂ} (v_μ : v μ = 1)
+    (identity : ∀ t ∈ B.thetaSpace h.multiplier,
+      (∑ z : h.MulKernel d, h.normShift (F d z.out)) (t ∘ F c ∘ (F d).inverse) = μ • t)
+    (hf : f ∈ B.thetaSpace h.multiplier) (hφ : B.sizeAt v f ∈ B.sizes v)
+    {w g : torsionPoints L} (g_eq : (w : V) - h.torsionAction d g ∈ L) (g_mem : F c g ∈ L)
+    {p n : ℕ} (hpg : p ^ n • (g : V) ∈ L) {ρ : ℝ≥0}
+    (v_sub_one : ∀ {ζ : ℂ}, ζ ^ p ^ n = 1 → v (ζ - 1) ≤ ρ) (q : torsionPoints L) :
+    B.sizeAt v f (h.torsionAction d q) ≤
+      max (B.sizeAt v f (h.torsionAction d q + w)) (ρ * ⨆ x, B.sizeAt v f x) := by
+  set φ : torsionPoints L → ℝ≥0 := B.sizeAt v f with φ_def
+  let T : torsionPoints L → torsionPoints L := h.torsionAction d
+  have killed (z : h.MulKernel d) : F d (F c z.out) ∈ L := by simp [action_comm _ c, h.map_mem]
+  let ζ (z : h.MulKernel d) : ℂ := B.riemannPhase (F c g) (F c z.out)
+  have root (z : h.MulKernel d) : ζ z ^ p ^ n = 1 := by
+    subst hd
+    simpa [ζ, action_comm c, ← exp_nsmul, mul_left_comm] using
+      h.riemannPhase_eq_one (h.riemannForm_integral _ hpg) (killed z)
+  -- compare the identity translated by `d q` with the one translated by `d g` and then `d q`
+  let E : ℂ := ∑ z, (ζ z - 1) * h.normShift (F c q) (h.normShift (F c z.out) f) 0
+  have diff :
+      μ * h.normShift (F d q) f 0 = μ * h.normShift (F d q) (h.normShift (F d g) f) 0 - E :=
+    h.mul_normShift_eq_mul_normShift_sub_sum hd identity hf g_mem q
+  have error : v E ≤ ρ * iSup φ := by
+    refine v.map_sum_le fun z _ ↦ (v.map_mul _ _).trans_le (mul_le_mul' (v_sub_one (root z)) ?_)
+    -- the term is the size of `f` at the torsion point `c q + c z`
+    let cz : torsionPoints L := ⟨F c z.out, h.mem_torsionPoints (c := d) ⟨F c z.out, killed z⟩⟩
+    calc v (h.normShift (F c q) (h.normShift (F c z.out) f) 0)
+      _ = φ (h.torsionAction c q + cz) := (h.sizeAt_add (h.torsionAction c q) cz).symm
+      _ ≤ iSup φ := le_iSup_of_mem_sizes hφ _
+  have h_sub : ((T q + w : torsionPoints L) : V) - (T q + T g : torsionPoints L) ∈ L := by
+    simpa using g_eq
+  calc φ (T q)
+    _ = v (μ * h.normShift (F d q) f 0) := by simp [φ_def, h.sizeAt_eq_normShift, v_μ, T]
+    _ ≤ max (v (μ * h.normShift (F d q) (h.normShift (F d g) f) 0)) (ρ * iSup φ) := by
+      grw [diff, v.map_sub, error]
+    _ = max (φ (T q + w)) (ρ * iSup φ) := by
+      rw [factorsThrough_mkQ_of_mem_sizes hφ (a := T q + w) (b := T q + T g)
+          (SModEq.sub_mem.mpr h_sub), φ_def, h.sizeAt_add]
+      simp [v_μ, T]
+
 /-- The constant `1` on the kernel of `c`. Let `c ≠ 0` and `d = star c` be distinct and coprime and
 act as the identity on the dual lattice of `B` modulo `L`; let `p` be a prime with `v p < 1`, let
 `det d` have valuation `1`, and let `B - A` have a positive Riemann form. Then every torsion point
@@ -542,35 +592,9 @@ lemma hasShiftBound_one_of_ker {A : LatticeForm L} {w : torsionPoints L} (hd : s
     change (w : V) - F d (F γ w) ∈ L
     simpa only [T, g, torsionAction, h_apply, sub_sub_cancel] using h.map_mem α _ hw
   have g_mem : F c g ∈ L := by simpa [g, action_comm c] using h.map_mem _ _ hw
-  have killed (z : h.MulKernel d) : F d (F c z.out) ∈ L := by simp [action_comm _ c, h.map_mem]
-  have step (q : torsionPoints L) : φ (T q) ≤ max (φ (T q + w)) (ρ * iSup φ) := by
-    let ζ (z : h.MulKernel d) : ℂ := B.riemannPhase (F c g) (F c z.out)
-    have root (z : h.MulKernel d) : ζ z ^ p ^ n = 1 := by
-      subst hd
-      simpa [ζ, g, action_comm c, ← exp_nsmul, mul_left_comm] using
-        h.riemannPhase_eq_one (h.riemannForm_integral _ (h.map_mem γ _ hpw)) (killed z)
-    -- compare the identity translated by `d q` with the one translated by `d g` and then `d q`
-    let E : ℂ := ∑ z, (ζ z - 1) * h.normShift (F c q) (h.normShift (F c z.out) f) 0
-    have diff :
-        μ * h.normShift (F d q) f 0 = μ * h.normShift (F d q) (h.normShift (F d g) f) 0 - E :=
-      h.mul_normShift_eq_mul_normShift_sub_sum hd identity hf g_mem q
-    have error : v E ≤ ρ * iSup φ := by
-      refine v.map_sum_le fun z _ ↦ (v.map_mul _ _).trans_le (mul_le_mul' (v_sub_one (root z)) ?_)
-      -- the term is the size of `f` at the torsion point `c q + c z`
-      let cz : torsionPoints L := ⟨F c z.out, h.mem_torsionPoints (c := d) ⟨F c z.out, killed z⟩⟩
-      calc v (h.normShift (F c q) (h.normShift (F c z.out) f) 0)
-        _ = φ (h.torsionAction c q + cz) := (h.sizeAt_add (h.torsionAction c q) cz).symm
-        _ ≤ iSup φ := le_iSup_of_mem_sizes hφ _
-    have h_sub : ((T q + w : torsionPoints L) : V) - (T q + T g : torsionPoints L) ∈ L := by
-      simpa using g_eq
-    calc φ (T q)
-      _ = v (μ * h.normShift (F d q) f 0) := by simp [φ_def, h.sizeAt_eq_normShift, v_μ, T]
-      _ ≤ max (v (μ * h.normShift (F d q) (h.normShift (F d g) f) 0)) (ρ * iSup φ) := by
-        grw [diff, v.map_sub, error]
-      _ = max (φ (T q + w)) (ρ * iSup φ) := by
-        rw [factorsThrough_mkQ_of_mem_sizes hφ (a := T q + w) (b := T q + T g)
-            (SModEq.sub_mem.mpr h_sub), φ_def, h.sizeAt_add]
-        simp [v_μ, T]
+  have hpg : p ^ n • (g : V) ∈ L := by simpa [g] using h.map_mem γ _ hpw
+  have step (q : torsionPoints L) : φ (T q) ≤ max (φ (T q + w)) (ρ * iSup φ) :=
+    h.sizeAt_torsionAction_le_max hd v_μ identity hf hφ g_eq g_mem hpg v_sub_one q
   -- Every torsion point is of the form `d q`, so `step` bounds the supremum; in the case
   -- `φ (T q) ≤ φ (T q + w)` use `φ (T q) ^ 2 ≤ φ (T q) * φ (T q + w)`.
   have sup_le : iSup φ ≤ max (NNReal.sqrt (⨆ x, φ x * φ (x + w))) (ρ * iSup φ) := by

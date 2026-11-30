@@ -555,11 +555,8 @@ lemma New.isL2Contraction_of_columns {𝔰 : Shape} {I : Type*} [Fintype I] [Dec
   have h_columns (x : T) :
       ∑ i : I × I, ‖∫ y in A, φ y * (W (s * g x * y) i.1 * star (W (t x * y) i.2))‖ₑ ^ 2 =
         ∑ j, ‖∫ y, β j y • W (g x * y)‖ₑ ^ 2 := by
-    rw [← sum_enorm_sq_integral_mul_star hW hψ hs (ht x)]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [← integral_indicator hA_meas]
-    congr 2
-    exact integral_congr_ae (.of_forall fun y ↦ Set.indicator_mul_left A φ _)
+    simp only [← integral_indicator hA_meas, Set.indicator_mul_left]
+    exact sum_enorm_sq_integral_mul_star hW hψ hs (ht x) (g x)
   have h_column (j : I) :
       ∫⁻ x in S, ‖∫ y, β j y • W (g x * y)‖ₑ ^ 2 ∂μ ≤ K * ∫⁻ y, ‖β j y‖ₑ ^ 2 :=
     h_bound (β j) (hβ_meas j) (hβ j) fun y hy ↦
@@ -572,17 +569,13 @@ lemma New.isL2Contraction_of_columns {𝔰 : Shape} {I : Type*} [Fintype I] [Dec
     rw [← lintegral_finsetSum' _ fun j _ ↦ (hβ j).aestronglyMeasurable.eNorm.pow_const 2,
       lintegral_withDensity_eq_lintegral_mul _ h_dens_meas (hφ.eNorm.pow_const 2)]
     refine lintegral_congr fun y ↦ ?_
-    rw [Pi.mul_apply]
+    -- Pull out the scalar weight before summing the squared coordinates of W.
+    simp only [β, eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj, ← mul_sum,
+      ← euclidean_enorm_sq_eq_sum, Pi.mul_apply]
     by_cases hy : y ∈ A
-    · rw [Set.indicator_of_mem hy, Pi.one_apply, one_mul, mul_comm (‖W y‖ₑ ^ 2),
-        euclidean_enorm_sq_eq_sum, mul_sum]
-      refine sum_congr rfl fun j _ ↦ ?_
-      dsimp only [β]
-      rw [Set.indicator_of_mem hy, eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj]
-    · rw [Set.indicator_of_notMem hy, zero_mul, zero_mul]
-      refine sum_eq_zero fun j _ ↦ ?_
-      dsimp only [β]
-      rw [Set.indicator_of_notMem hy, zero_mul, eNorm_zero, zero_pow two_ne_zero]
+    · simp only [Set.indicator_of_mem hy, Pi.one_apply, one_mul]
+      exact mul_comm _ _
+    · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
   have h_col_meas (j : I) : Measurable fun x : T ↦ ‖∫ y : 𝔰.G₁, β j y • W (g x * y)‖ₑ ^ 2 :=
     (continuous_eNorm.measurable.comp <| New.measurable_integral <|
       ((hβ_meas j).comp measurable_snd).smul <|

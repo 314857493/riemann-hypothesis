@@ -27,9 +27,17 @@ Tau Ceti's. `HeightLe y c` says: for some multiplier `H ≠ 0` and some `h l ≥
 
 ## Relation to the literature
 
-The multiplier H, and so the bound at infinity, does not depend on ι, while y ι may; so each prime
-may use its own twist. Related work: Gaudron, Pentes des fibrés vectoriels adéliques sur un corps
-global, 2006; Bombieri–Gubler, Heights in Diophantine Geometry, ch. 1, 2006.
+Gaudron, *Pentes des fibrés vectoriels adéliques sur un corps global* (2006 preprint, arXiv v1),
+Definition 4.10, equation (29), p. 20, defines the height of one algebraic vector by a normalized
+sum of its local log norms. In `TauCeti.PrimePadicIso.HeightLe y c` the value `y ι` may depend on
+both the prime and the isomorphism, so a twist can be chosen for each pair. At infinity the bound
+is on `‖σ H‖` for every automorphism `σ` of `ℂ`. At each finite place the same multiplier `H`
+occurs in `‖ι.iso (H * y ι)‖`.
+
+For the constant family `1`, `TauCeti.PrimePadicIso.HeightLe.nonneg_of_one` applies the rational
+product formula to the field norm of `H` from `ℚ⟮H⟯` to `ℚ`. Bombieri and Gubler state the
+number-field product formula in *Heights in Diophantine Geometry* (2006), Proposition 1.4.4,
+p. 10, with the normalization `|p|ₚ = 1/p` over `ℚ` in 1.4.3.
 -/
 
 @[expose] public section

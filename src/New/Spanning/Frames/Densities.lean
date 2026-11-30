@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Topology.Algebra.Group.Units
@@ -61,7 +62,7 @@ open Matrix MeasureTheory Measure ENNReal Fintype FloorGroups ComplexConjugate I
 
 variable {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
   {ι : Type} [Fintype ι] [DecidableEq ι] {m : ℕ} {𝔰 : Shape} (j : ℕ)
-  {T : 𝔰.Form A} [IsHermitianUnit T.splitGram]
+  {T : 𝔰.Form A} [H : IsHermitianUnit T.splitGram]
   {F : PlaceData ι T m} (p q : ℕ → Aˣ) {I : Type} [Fintype I]
   (W : T.G → EuclideanSpace ℂ I) (x : T.G) (Γ : Gauge F)
 
@@ -175,26 +176,20 @@ theorem frameGram_diag_mul {x : T.G} {b : Fin 𝔰.n}
     (h : x ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) (y : T.G) :
     T.frameGram (x * y : T.G) b b = T.frameGram y b b ∧
       T.frameGram (y * x : T.G) b b = T.frameGram y b b := by
-  set f : 𝔰.BesselIndex → A := Pi.single (𝔰.besselFrame b) 1
-  let mat (z : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := z
-  have h_mul (z z' : T.G) : mat (z * z') *ᵥ f = mat z *ᵥ mat z' *ᵥ f := by
-    simp [mat, mulVec_mulVec]
-  -- The entry is `h(f, z f)`, and `x` fixes the vector `f`.
-  have h_entry (z : T.G) :
-      T.frameGram z b b = star f ⬝ᵥ T.splitGram *ᵥ mat z *ᵥ f := by
-    simp only [f, mat, Shape.Form.frameGram, ← Pi.single_star, star_one, single_one_dotProduct,
-      mulVec_single_one]
-    rfl
-  obtain ⟨h_unitri, h_floor⟩ : x ∈ partialUnitriangularGroup (b + 1) ∧ x ∈ floorGroup b :=
-    Subgroup.mem_inf.1 h
-  have h_fix : mat x *ᵥ f = f :=
-    orbitPoint_eq_iff.1 ((mem_partialUnitriangularGroup_succ_iff h_floor).1 h_unitri)
+  -- The entry pairs the orbit points of the factors, and both `x` and `x⁻¹` fix the frame vector.
+  have h_one : orbitPoint b (1 : T.G) = Pi.single (𝔰.besselFrame b) 1 :=
+    orbitPoint_eq_iff.2 (one_mulVec _)
+  have h_fix {g : T.G} (hg : g ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) :
+      orbitPoint b g = orbitPoint b (1 : T.G) := by
+    exact ((mem_partialUnitriangularGroup_succ_iff (b := b) (s := g) hg.2).1 hg.1).trans h_one.symm
+  have entry (g k : T.G) := frameGram_eq_form_orbitPoint (σ := g) (τ := k) (b := b)
   constructor
-  · calc T.frameGram (x * y : T.G) b b
-        = star (mat x *ᵥ f) ⬝ᵥ T.splitGram *ᵥ mat x *ᵥ mat y *ᵥ f := by
-          rw [h_fix, h_entry, h_mul]
-      _ = T.frameGram y b b := by rw [U.form_mulVec_mulVec, h_entry]
-  · rw [h_entry, h_mul, h_fix, h_entry]
+  · have hxy := entry x y⁻¹
+    rw [h_fix h, ← entry 1 y⁻¹] at hxy
+    simpa only [inv_inv, one_mul] using hxy
+  · have hyx := entry y x⁻¹
+    rw [h_fix (inv_mem h), ← entry y 1] at hyx
+    simpa only [inv_inv, inv_one, mul_one] using hyx
 
 end
 
@@ -227,7 +222,8 @@ theorem PlaceData.partialGroupMeasure_top :
 compact set. -/
 lemma Gauge.isCompact_hasMatrixSize {j : ℕ} (Γ : Gauge F) :
     IsCompact {y : T.G | Γ.HasMatrixSize j (y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)} :=
-  isClosedEmbedding_unitary_coe.isCompact_preimage (Γ.isCompact_ofSize _).matrix
+  (Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit).isCompact_preimage
+    (Γ.isCompact_ofSize _).matrix
 
 /-- A cut Bessel function `W` vanishes off the points near at `j`, for every `j`: if `W x ≠ 0`, then
 `u x` lies in the box `F.boxSet` for some `u` in `partialUnitriangularGroup j`. -/

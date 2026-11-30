@@ -330,6 +330,41 @@ lemma New.Variety.exists_apply_lift_eq_mul_of_isFrame (hp : IsPullback p A'.hom 
   rw [h_point x, h_point y] at h_value
   rw [h_value, const r R _ _ ((h_over a).trans (h_over 0).symm)]
 
+/-- Let `A'` be the base change along `q` of an integral abelian variety `A₀` over a field `k`
+(`hp`), and let `u` be a frame of the pullback of a line bundle `L` on `A₁ ⊗ A'` along `f ▷ A'`.
+For two `Spec R`-points `t` and `t'` of `A ⊗ A'` with the same image under `f ▷ A'`, if this
+image lands in `L.opens i` and its image under `A₁ ◁ 0` lands in `L.opens j`, then
+`u i R t * Ring.inverse (u j R (t ≫ (A ◁ 0).left))` equals
+`u i R t' * Ring.inverse (u j R (t' ≫ (A ◁ 0).left))`. -/
+private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame
+    (hp : IsPullback p A'.hom A₀.hom q) {f : A ⟶ A₁} {ι : Type} {L : LineBundle (A₁ ⊗ A').left ι}
+    {u : ι → PointFn (A ⊗ A').left} (hu : (L.pull (f ▷ A').left).IsFrame u) {i j : ι}
+    {R : CommRingCat} {t t' : Spec R ⟶ (A ⊗ A').left}
+    (same_image : t ≫ (f ▷ A').left = t' ≫ (f ▷ A').left)
+    (h₁ : LandsIn (t ≫ (f ▷ A').left) (L.opens i))
+    (h₂ : LandsIn ((t ≫ (f ▷ A').left) ≫ (A₁ ◁ (0 : A' ⟶ A')).left) (L.opens j)) :
+    u i R t * Ring.inverse (u j R (t ≫ (A ◁ (0 : A' ⟶ A')).left)) =
+      u i R t' * Ring.inverse (u j R (t' ≫ (A ◁ (0 : A' ⟶ A')).left)) := by
+  -- Write `t = (x, z)` and `t' = (y, z)` as points over `s` with `x ≫ f = y ≫ f`.
+  obtain ⟨s, x, y, z, hxy, rfl, rfl⟩ := exists_eq_lift_of_comp_whiskerRight_eq f same_image
+  obtain ⟨r, ratio⟩ := exists_apply_lift_eq_mul_of_isFrame hp hu hxy
+  have h_zero {X : Over S} (w : Over.mk s ⟶ X) :
+      (lift w z).left ≫ (X ◁ (0 : A' ⟶ A')).left = (lift w 0).left := by
+    rw [← comp_left, lift_whiskerLeft, comp_zero]
+  have h_image : (lift x z).left ≫ (f ▷ A').left = (lift (y ≫ f) z).left := by
+    rw [lift_left_comp_whiskerRight_left, hxy]
+  obtain ⟨-, u_unit⟩ := hu
+  have h_unit : IsUnit (u i R (lift x z).left) := u_unit i R (lift x z).left h₁
+  rw [h_image] at h₁
+  rw [h_image, h_zero] at h₂
+  -- The factor `r` is a unit, so it cancels between `a = z` and `a = 0`.
+  have hr_unit : IsUnit r := by
+    rw [ratio i z h₁] at h_unit
+    exact isUnit_of_mul_isUnit_left h_unit
+  rw [h_zero, h_zero, ratio i z h₁, ratio j 0 h₂, Ring.mul_inverse_rev]
+  linear_combination (u i R (lift y z).left * Ring.inverse (u j R (lift y 0).left)) *
+    Ring.mul_inverse_cancel r hr_unit
+
 /-- Let A' be the base change along q : S → Spec k of an integral abelian variety A₀ over a field k
 (`hp`), and let f : A → A₁ be flat, surjective and quasi-compact over S. A class in Pic(A₁ × A')
 that is trivial on A × A' equals its pull-back along (x, a) ↦ (x, 0). -/
@@ -356,30 +391,10 @@ lemma New.Variety.eq_pull_zero_section (hp : IsPullback p A'.hom A₀.hom q) (f 
   have h_qc : QuasiCompact (f ▷ A').left := MorphismProperty.overPullbackMap A'.hom f inferInstance
   -- by fpqc descent it suffices that its values at `t`, `t'` agree when their images agree
   refine picClass_eq_iff.mpr (exists_isFrame_of_fpqc _ normalised fun i R t t' same_image hi ↦ ?_)
-  -- write `t = (x, z)` and `t' = (y, z)` as points over `s` with `x ≫ f = y ≫ f`
-  obtain ⟨s, x, y, z, hxy, rfl, rfl⟩ := exists_eq_lift_of_comp_whiskerRight_eq f same_image
-  obtain ⟨r, ratio⟩ := exists_apply_lift_eq_mul_of_isFrame hp hu hxy
-  have h_zero {X : Over S} (w : Over.mk s ⟶ X) :
-      (lift w z).left ≫ (X ◁ (0 : A' ⟶ A')).left = (lift w 0).left := by
-    rw [← comp_left, lift_whiskerLeft, comp_zero]
-  have h_image : (lift x z).left ≫ (f ▷ A').left = (lift (y ≫ f) z).left := by
-    rw [lift_left_comp_whiskerRight_left, hxy]
-  obtain ⟨h₁, h₂⟩ : LandsIn ((lift x z).left ≫ (f ▷ A').left) (L.opens i.1) ∧
-      LandsIn (((lift x z).left ≫ (f ▷ A').left) ≫ (A₁ ◁ (0 : A' ⟶ A')).left) (L.opens i.2) :=
+  obtain ⟨h₁, h₂⟩ : LandsIn (t ≫ (f ▷ A').left) (L.opens i.1) ∧
+      LandsIn ((t ≫ (f ▷ A').left) ≫ (A₁ ◁ (0 : A' ⟶ A')).left) (L.opens i.2) :=
     landsIn_inf.1 hi
-  obtain ⟨-, u_unit⟩ := hu
-  have h_unit : IsUnit (u i.1 R (lift x z).left) := u_unit i.1 R (lift x z).left h₁
-  rw [h_image] at h₁
-  rw [h_image, h_zero] at h₂
-  -- the factor `r` is a unit, so it cancels between `a = z` and `a = 0`
-  have hr_unit : IsUnit r := by
-    rw [ratio i.1 z h₁] at h_unit
-    exact isUnit_of_mul_isUnit_left h_unit
-  change u i.1 R (lift x z).left * Ring.inverse (u i.2 R ((lift x z).left ≫ (A ◁ 0).left)) =
-    u i.1 R (lift y z).left * Ring.inverse (u i.2 R ((lift y z).left ≫ (A ◁ 0).left))
-  rw [h_zero, h_zero, ratio i.1 z h₁, ratio i.2 0 h₂, Ring.mul_inverse_rev]
-  linear_combination (u i.1 R (lift y z).left * Ring.inverse (u i.2 R (lift y 0).left)) *
-    Ring.mul_inverse_cancel r hr_unit
+  exact mul_inverse_zero_section_eq_of_isFrame hp hu same_image h₁ h₂
 
 /-- Let A' be the base change of an integral abelian variety over a field (`hp`), let f : A → A₁ be
 flat, surjective and quasi-compact, let a, a' be morphisms from A₁, and let b, b' be homomorphisms

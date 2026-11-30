@@ -42,26 +42,6 @@ section Unitriangular
 
 variable {n α R : Type*} [Fintype n] [DecidableEq n] [LinearOrder α] [CommRing R] (lev : n → α)
 
-/-- The free entries of a block unitriangular matrix: the pairs `(i, j)` with `lev i < lev j`. -/
-abbrev FreeEntry (lev : n → α) : Type _ := {p : n × n // lev p.1 < lev p.2}
-
-/-- A matrix that is block unitriangular for the level function `lev` (equal to `1` at the entries
-`(i, j)` with `lev j ≤ lev i`) is the same as a choice of its free entries. -/
-def unitriangularEquiv (R : Type*) [CommRing R] : unitriangular lev R ≃ (FreeEntry lev → R) where
-  toFun u p := (u : GL n R) p.val.1 p.val.2
-  invFun a :=
-    let Z : Matrix n n R :=
-      of fun i j ↦ if h : lev i < lev j then a ⟨(i, j), h⟩ else (1 : Matrix n n R) i j
-    have hZ : ∀ i j : n, lev j ≤ lev i → Z i j = (1 : Matrix n n R) i j :=
-      fun _ _ hij ↦ dite_eq_right hij.not_gt
-    have h_det : IsUnit Z.det := by simp [det_eq_one_of_unitriangular hZ]
-    ⟨GeneralLinearGroup.mk'' Z h_det, hZ⟩
-  left_inv u := by
-    ext i j
-    change (if lev i < lev j then (u : GL n R) i j else (1 : Matrix n n R) i j) = (u : GL n R) i j
-    exact ite_eq_left_iff.2 fun hij ↦ (u.property i j (not_lt.1 hij)).symm
-  right_inv a := funext fun p ↦ dite_eq_left p.property
-
 /-- The block unitriangular matrix with the free entries `a` has the entry `a (i, j)` at a pair
 `(i, j)` with `lev i < lev j`. -/
 lemma unitriangularEquiv_symm_apply_of_lt (a : FreeEntry lev → R) {i j : n} (hij : lev i < lev j) :
@@ -297,16 +277,12 @@ positions `(i, j)` above the block diagonal. -/
 lemma card_freeEntry_besselIndex (𝔰 : Shape) :
     Nat.card (FreeEntry (BesselIndex.level : 𝔰.BesselIndex → ℕ)) =
       𝔰.ϱ * (2 * 𝔰.k + 2 * 𝔰.ϱ + 1) := by
-  have h_choose : (2 * 𝔰.ϱ).choose 2 + 2 * 𝔰.ϱ = 𝔰.ϱ * (2 * 𝔰.ϱ + 1) := by
-    have h := Nat.add_one_mul_choose_eq (2 * 𝔰.ϱ) 1
-    rw [Nat.choose_succ_succ', Nat.choose_one_right, mul_comm (2 * 𝔰.ϱ + 1), mul_assoc] at h
-    linarith
   calc Nat.card (FreeEntry (BesselIndex.level : 𝔰.BesselIndex → ℕ))
       = (2 * 𝔰.ϱ).choose 2 + 2 * 𝔰.ϱ * (𝔰.k + 1) := by
         rw [card_freeEntry_level, show Fintype.card 𝔰.MiddleIndex = 𝔰.k + 1 by simp]
-    _ = (2 * 𝔰.ϱ).choose 2 + 2 * 𝔰.ϱ + 2 * 𝔰.ϱ * 𝔰.k := by ring
-    _ = 𝔰.ϱ * (2 * 𝔰.k + 2 * 𝔰.ϱ + 1) := by
-      rw [h_choose]
+    _ = _ := by
+      qify
+      push_cast [Nat.cast_choose_two]
       ring
 
 /-- The order of `Ū = S.reducedImage besselU`, the reduction of the integral points of the Bessel

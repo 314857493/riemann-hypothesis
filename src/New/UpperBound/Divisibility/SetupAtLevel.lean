@@ -133,6 +133,43 @@ lemma directDatum_ne_zero_iff {j : ℕ} (M : Matrix (D.X j) (D.X j) (LocProd D.n
     div_le_one₀, ZMod.val_one, ← forall_and, forall_comm (β := D.nonInducedPlaces),
     -Subtype.forall, -ZMod.natCast_val]
 
+/-- Let `M` be a matrix on `α ⊕ Unit` over a field `K` equipped with a `WithZero (Multiplicative ℤ)`
+valuation `v`, and let `c : K` satisfy `v c = exp (-1)`. Conjugating `M` by `diag (1, …, 1, c)`
+produces an integral matrix whose last column is congruent to that of `1` modulo `exp (-1)` if and
+only if `M` is integral and its last row is congruent to that of `1` modulo `exp (-1)`. -/
+private lemma conj_diag_integrality_iff {α K : Type*} [DecidableEq α] [Field K]
+    [Valued K (WithZero (Multiplicative ℤ))]
+    (M : Matrix (α ⊕ Unit) (α ⊕ Unit) K) {c : K} (hc : v c = exp (-1)) :
+    ((∀ b d : α ⊕ Unit,
+        v ((if b.isLeft then 1 else c)⁻¹ * M b d * (if d.isLeft then 1 else c)) ≤ 1) ∧
+      ∀ b : α ⊕ Unit,
+        v ((if b.isLeft then 1 else c)⁻¹ * M b (.inr ()) * c - if b.isLeft then 0 else 1) ≤
+          exp (-1)) ↔
+      (∀ b d : α ⊕ Unit, v (M b d) ≤ 1) ∧
+      ∀ b : α ⊕ Unit, v ((M - 1) (.inr ()) b) ≤ exp (-1) := by
+  -- Integrality of the conjugate is the congruence on the last row off the corner entry; the
+  -- congruence on its last column covers the corner entry and otherwise says that the last
+  -- column of `M` is integral.
+  have hc_ne : c ≠ 0 := fun h ↦ by
+    rw [h, map_zero] at hc
+    exact WithZero.exp_ne_zero hc.symm
+  have h_exp : exp (-1 : ℤ) ≤ 1 := exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0)
+  -- Both sides entry by entry: upper block, last row, last column, corner, then the congruences.
+  suffices h_entries : (∀ a a', v (M (.inl a) (.inl a')) ≤ 1) ∧
+        (∀ a, v (M (.inr ()) (.inl a)) ≤ exp (-1)) ∧
+        (∀ a, exp (-1) * v (M (.inl a) (.inr ())) ≤ 1) ∧ v (M (.inr ()) (.inr ())) ≤ 1 ∧
+        (∀ a, v (M (.inl a) (.inr ())) ≤ 1) ∧ v (M (.inr ()) (.inr ()) - 1) ≤ exp (-1) ↔
+      (∀ a a', v (M (.inl a) (.inl a')) ≤ 1) ∧ (∀ a, v (M (.inr ()) (.inl a)) ≤ 1) ∧
+        (∀ a, v (M (.inl a) (.inr ())) ≤ 1) ∧ v (M (.inr ()) (.inr ())) ≤ 1 ∧
+        (∀ a, v (M (.inr ()) (.inl a)) ≤ exp (-1)) ∧ v (M (.inr ()) (.inr ()) - 1) ≤ exp (-1) by
+    simpa [hc, inv_mul_le_one₀, mul_right_comm, Unique.forall_iff, inv_mul_cancel₀ hc_ne,
+      forall_and, and_assoc, -WithZero.inv_exp] using h_entries
+  constructor
+  · rintro ⟨h_block, h_row, -, h_corner, h_col, h_cong⟩
+    exact ⟨h_block, fun a ↦ (h_row a).trans h_exp, h_col, h_corner, h_row, h_cong⟩
+  · rintro ⟨h_block, -, h_col, h_corner, h_row, h_cong⟩
+    exact ⟨h_block, h_row, fun a ↦ mul_le_one' h_exp (h_col a), h_corner, h_col, h_cong⟩
+
 /-- Let `Σ_N = D.nonInducedPlaces` be the conjugates of the places above `N` induced by the
 embedding of `[PadicPlace D.N]`, let `D.piNPlaces` be the primes dividing `π = D.piN` (where
 `π π̄ = N`), and let `δ_j = D.diagPointN j` be `diag (1, …, 1, N)` at the places of `Σ_N` that
@@ -166,29 +203,10 @@ lemma directDatum_conj_ne_zero_iff {j : ℕ} (k : Gf D.E (D.X j)) :
     cases b <;> simp [k⁻¹.atPlace_star rfl, ← map_inv]
   simp only [h_conj, h_star]
   by_cases hw : w.val ∈ D.piNPlaces
-  · -- Integrality of the conjugate is the congruence on the last row off the corner entry; the
-    -- congruence on its last column covers the corner entry and otherwise says that the last
-    -- column of `k` is integral.
-    have hN : v (D.N : LocField w.val) = exp (-1) :=
-      D.isSplitLevel_nonInducedPlaces.v_natCast w w.prop
-    have h_exp : exp (-1 : ℤ) ≤ 1 := exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0)
-    let M : Matrix (D.X j) (D.X j) (LocField w.val) := k.atPlace w
-    -- Both sides entry by entry: upper block, last row, last column, corner, then the congruences.
-    suffices h_entries : (∀ a a', v (M (.inl a) (.inl a')) ≤ 1) ∧
-          (∀ a, v (M (.inr ()) (.inl a)) ≤ exp (-1)) ∧
-          (∀ a, exp (-1) * v (M (.inl a) (.inr ())) ≤ 1) ∧ v (M (.inr ()) (.inr ())) ≤ 1 ∧
-          (∀ a, v (M (.inl a) (.inr ())) ≤ 1) ∧ v (M (.inr ()) (.inr ()) - 1) ≤ exp (-1) ↔
-        (∀ a a', v (M (.inl a) (.inl a')) ≤ 1) ∧ (∀ a, v (M (.inr ()) (.inl a)) ≤ 1) ∧
-          (∀ a, v (M (.inl a) (.inr ())) ≤ 1) ∧ v (M (.inr ()) (.inr ())) ≤ 1 ∧
-          (∀ a, v (M (.inr ()) (.inl a)) ≤ exp (-1)) ∧ v (M (.inr ()) (.inr ()) - 1) ≤ exp (-1) by
-      simpa [M, t, hw, hN, D.isSplitLevel_piNPlaces.star_notMem _ hw, inv_mul_le_one₀,
-        mul_right_comm, Unique.forall_iff, inv_mul_cancel_of_invertible, forall_and, and_assoc,
-        -WithZero.inv_exp] using h_entries
-    constructor
-    · rintro ⟨h_block, h_row, -, h_corner, h_col, h_cong⟩
-      exact ⟨h_block, fun a ↦ (h_row a).trans h_exp, h_col, h_corner, h_row, h_cong⟩
-    · rintro ⟨h_block, -, h_col, h_corner, h_row, h_cong⟩
-      exact ⟨h_block, h_row, fun a ↦ mul_le_one' h_exp (h_col a), h_corner, h_col, h_cong⟩
+  · simpa only [t, hw, ↓reduceIte, Sum.isLeft_inr, Bool.false_eq_true,
+      D.isSplitLevel_piNPlaces.star_notMem _ hw, IsEmpty.forall_iff, true_and, forall_const] using
+      conj_diag_integrality_iff (k.atPlace w).val
+        (D.isSplitLevel_nonInducedPlaces.v_natCast w w.prop)
   · -- Both sides ask for integrality and the congruence on the last column.
     have h_star_mem : star w.val ∈ D.piNPlaces :=
       ((D.isSplitLevel_piNPlaces.natCast_mem_iff _).1 (natCast_level_mem _ w.prop)).resolve_left hw
