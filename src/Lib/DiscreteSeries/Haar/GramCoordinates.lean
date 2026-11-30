@@ -122,6 +122,7 @@ theorem joinCol_inl (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι →
 theorem joinCol_inr (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) (i : ι) :
     joinCol e p i (e (.inr ())) = p.2 i := by simp [joinCol, joinCols]
 
+/-- Adjoining a column vector via `joinCol` is continuous. -/
 @[fun_prop]
 theorem continuous_joinCol [Fintype ι] [Fintype n₁] (e : n₁ ⊕ Unit ≃ n) :
     Continuous (joinCol (ι := ι) e) := (continuous_joinCols e).comp (by fun_prop)
@@ -169,6 +170,7 @@ theorem _root_.Measurable.matrix_mul [Fintype n] {X : Type} [MeasurableSpace X] 
     Measurable fun x : X ↦ A x * B x :=
   (continuous_fst.matrix_mul continuous_snd).measurable.comp (hA.prodMk hB)
 
+/-- The matrix determinant function on `Matrix n n ℂ` is measurable. -/
 @[fun_prop]
 theorem measurable_matrix_det [Fintype n] : Measurable fun Z : Matrix n n ℂ ↦ Z.det :=
   continuous_id.matrix_det.measurable
@@ -227,11 +229,14 @@ theorem hermOfReal_gramCoords {J : Matrix ι ι ℂ} (hJ : J.IsHermitian) (Y : M
     simp [conjTranspose_smul, hJ.eq, Matrix.mul_assoc]
   simp [hermOfReal, gramCoords, skewOfReal_skewCoords h_skew, smul_smul]
 
+/-- The Gram map `gramCoords J`, sending `Y` to the real coordinates
+of `Yᴴ J Y`, is continuous. -/
 @[fun_prop]
 theorem continuous_gramCoords [Fintype n] (J : Matrix ι ι ℂ) :
     Continuous (gramCoords J : Matrix ι n ℂ → Matrix n n ℝ) :=
   skewCoords.continuous_of_finiteDimensional.comp (by fun_prop)
 
+/-- The map `hermOfReal` from real matrices to hermitian complex matrices is continuous. -/
 @[fun_prop]
 theorem continuous_hermOfReal [Fintype n] : Continuous (hermOfReal : Matrix n n ℝ → Matrix n n ℂ) :=
   skewOfReal.continuous_of_finiteDimensional.const_smul (-I)
