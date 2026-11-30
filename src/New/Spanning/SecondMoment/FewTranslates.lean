@@ -1,6 +1,5 @@
 module
 
-import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.NearIsometry
 public import Aesop.BuiltinRules
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Mathlib.Order.CompletePartialOrder
@@ -88,15 +87,14 @@ lemma hilbertSchmidtNorm_sq_eq_sum {ι : Type} [Fintype ι] (b : OrthonormalBasi
   rw [hilbertSchmidtNorm_sq_eq_trace, trace_eq_sum_inner _ b, ofReal_sum]
   simp [inner_self_eq_norm_sq_to_K, adjoint_inner_right]
 
-/-- The Hilbert–Schmidt norm of a continuous linear map, viewed as a linear map, agrees with
-its Hilbert–Schmidt norm as a continuous linear map. -/
-private lemma hilbertSchmidtNorm_toLinearMap (A : S →L[ℂ] T) :
-    hilbertSchmidtNorm A.toLinearMap = A.hilbertSchmidtNorm := by
-  rw [← sq_eq_sq₀ (hilbertSchmidtNorm_nonneg _)
-    (ContinuousLinearMap.hilbertSchmidtNorm_nonneg _),
-    hilbertSchmidtNorm_sq_eq_sum (stdOrthonormalBasis ℂ S),
-    ContinuousLinearMap.sq_hilbertSchmidtNorm_eq_sum _ (stdOrthonormalBasis ℂ S)]
-  rfl
+open TauCeti.UnitarilyInvariantSeminorm
+
+/-- `hilbertSchmidtNorm` has the same square as Tau Ceti's Frobenius seminorm. -/
+private lemma hilbertSchmidtNorm_sq_eq_sq_frobenius (A : S →ₗ[ℂ] T) :
+    hilbertSchmidtNorm A ^ 2 =
+      TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ S T A ^ 2 :=
+  (hilbertSchmidtNorm_sq_eq_sum (stdOrthonormalBasis ℂ S) A).trans
+    (sq_frobenius_apply (stdOrthonormalBasis ℂ S) A).symm
 
 /-- The squared Hilbert–Schmidt norm is the sum of the squared moduli of the matrix entries. -/
 lemma hilbertSchmidtNorm_sq_eq_sum_entries {ι κ : Type} [Fintype ι] [Fintype κ]
@@ -135,11 +133,8 @@ lemma orthoProj_comp_self (U : Submodule ℂ S) : orthoProj U ∘ₗ orthoProj U
 /-- The squared Hilbert–Schmidt norm of the orthogonal projection onto `U` is `dim U`. -/
 lemma hilbertSchmidtNorm_orthoProj_sq (U : Submodule ℂ S) :
     hilbertSchmidtNorm (orthoProj U) ^ 2 = finrank ℂ U := by
-  have h_proj : IsProj U (orthoProj U) :=
-    ⟨U.starProjection_apply_mem, fun _ ↦ Submodule.starProjection_eq_self_iff.2⟩
-  apply ofReal_injective
-  rw [hilbertSchmidtNorm_sq_eq_trace, adjoint_orthoProj, orthoProj_comp_self, h_proj.trace,
-    ofReal_natCast]
+  rw [hilbertSchmidtNorm_sq_eq_sq_frobenius]
+  exact sq_frobenius_starProjection U
 
 /-- Composing a linear map `A` with the orthogonal projection onto a subspace `U` does not
 increase its Hilbert–Schmidt norm. -/
@@ -155,23 +150,19 @@ maps. -/
 lemma hilbertSchmidtNorm_orthoProj_comp_sq (W : Submodule ℂ T) (A : S →ₗ[ℂ] T) :
     hilbertSchmidtNorm (orthoProj W ∘ₗ A) ^ 2 = re ⟪hilbertSchmidtVector (orthoProj W),
       hilbertSchmidtVector (A ∘ₗ A.adjoint)⟫_ℂ := by
-  set p : T →ₗ[ℂ] T := orthoProj W
-  have h_adjoint : (p ∘ₗ A).adjoint ∘ₗ (p ∘ₗ A) = A.adjoint ∘ₗ p ∘ₗ A := by
-    rw [adjoint_comp, adjoint_orthoProj, comp_assoc, ← comp_assoc A p, orthoProj_comp_self]
-  rw [inner_hilbertSchmidtVector, adjoint_orthoProj, ← comp_assoc, trace_comp_comm', ← h_adjoint,
-    ← hilbertSchmidtNorm_sq_eq_trace, ofReal_re]
+  rw [hilbertSchmidtNorm_sq_eq_sq_frobenius, inner_hilbertSchmidtVector]
+  exact congrArg Complex.re (sq_frobenius_starProjection_comp W A)
 
 /-- `A` is almost an isometry from below in mean square, with the error `ε`: on every subspace `U`
 its squared Hilbert–Schmidt norm `‖A pr_U‖²` is at least `dim U - ε dim S`. -/
 def IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
   ∀ U : Submodule ℂ S, finrank ℂ U - ε * finrank ℂ S ≤ hilbertSchmidtNorm (A ∘ₗ orthoProj U) ^ 2
 
-/-- For a continuous linear map `A`, being a near isometry with the error `ε` as a linear map
-is equivalent to being one as a continuous linear map. -/
-private lemma isNearIsometry_toLinearMap (A : S →L[ℂ] T) (ε : ℝ) :
-    IsNearIsometry A.toLinearMap ε ↔ A.IsNearIsometry ε := by
-  simp only [IsNearIsometry, ContinuousLinearMap.isNearIsometry_iff,
-    ← hilbertSchmidtNorm_toLinearMap, ContinuousLinearMap.toLinearMap_comp, orthoProj]
+/-- The near-isometry bound expressed with Tau Ceti's Frobenius seminorm. -/
+private lemma isNearIsometry_iff_frobenius (A : S →ₗ[ℂ] T) (ε : ℝ) :
+    IsNearIsometry A ε ↔ A.IsNearIsometry ε := by
+  simp only [IsNearIsometry, LinearMap.isNearIsometry_iff, hilbertSchmidtNorm_sq_eq_sq_frobenius,
+    orthoProj]
 
 /-- If the squared Hilbert–Schmidt norm of `A* A - 1` is at most `ε² dim S`, then
 `IsNearIsometry A ε`: on every subspace `U` the squared Hilbert–Schmidt norm of `A` is at least
@@ -179,10 +170,9 @@ private lemma isNearIsometry_toLinearMap (A : S →L[ℂ] T) (ε : ℝ) :
 lemma isNearIsometry_of_hilbertSchmidtNorm_le {A : S →ₗ[ℂ] T} {ε : ℝ} (hε : 0 ≤ ε)
     (h_defect : hilbertSchmidtNorm (A.adjoint ∘ₗ A - 1) ^ 2 ≤ ε ^ 2 * finrank ℂ S) :
       IsNearIsometry A ε := by
-  apply (isNearIsometry_toLinearMap A.toContinuousLinearMap ε).mpr
-  apply ContinuousLinearMap.isNearIsometry_of_sq_hilbertSchmidtNorm_le hε
-  simpa [← hilbertSchmidtNorm_toLinearMap, ← ContinuousLinearMap.adjoint_toLinearMap]
-    using h_defect
+  apply (isNearIsometry_iff_frobenius A ε).2
+  exact LinearMap.isNearIsometry_of_sq_frobenius_le hε (by
+    simpa only [hilbertSchmidtNorm_sq_eq_sq_frobenius] using h_defect)
 
 omit [FiniteDimensional ℂ T] in
 /-- A near isometry with the error `ε` is one with any larger error. -/
@@ -206,12 +196,7 @@ lemma IsNearIsometry.finrank_range_pos [Nontrivial S] {pr₀ : T →ₗ[ℂ] T} 
 lemma hilbertSchmidtNorm_one_sub_mul_comp_sq_le {p : T →ₗ[ℂ] T} (hp : p.IsSymmetricProjection)
     (q : T →ₗ[ℂ] T) (A : S →ₗ[ℂ] T) : hilbertSchmidtNorm ((1 - p * q) ∘ₗ A) ^ 2 ≤
       hilbertSchmidtNorm ((1 - p) ∘ₗ A) ^ 2 + hilbertSchmidtNorm ((1 - q) ∘ₗ A) ^ 2 := by
-  simpa [← hilbertSchmidtNorm_toLinearMap, LinearMap.sub_comp] using
-    ContinuousLinearMap.sq_hilbertSchmidtNorm_one_sub_mul_comp_le
-      (p := p.toContinuousLinearMap)
-      (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.mpr hp)
-      q.toContinuousLinearMap A.toContinuousLinearMap (stdOrthonormalBasis ℂ S).toHilbertBasis
-      (ContinuousLinearMap.hilbertSchmidtEnergy_ne_top _ _)
+  simpa only [hilbertSchmidtNorm_sq_eq_sq_frobenius] using sq_frobenius_one_sub_mul_comp_le hp q A
 
 /-- Let `IsNearIsometry A ε`: `dim U - ε dim S ≤ ‖A pr_U‖²` in Hilbert–Schmidt norm for all
 subspaces `U`. If an orthogonal projection `pr` misses at most `δ dim S` of the squared norm of
@@ -220,11 +205,9 @@ lemma IsNearIsometry.proj_comp {A : S →ₗ[ℂ] T} {ε δ : ℝ} (hA : IsNearI
     {pr : T →ₗ[ℂ] T} (hpr : pr.IsSymmetricProjection)
     (h_rest : hilbertSchmidtNorm ((1 - pr) ∘ₗ A) ^ 2 ≤ δ * finrank ℂ S) :
     IsNearIsometry (pr ∘ₗ A) (ε + δ) := by
-  apply (isNearIsometry_toLinearMap (pr.toContinuousLinearMap ∘L A.toContinuousLinearMap) _).mpr
-  apply ContinuousLinearMap.IsNearIsometry.isStarProjection_comp
-    ((isNearIsometry_toLinearMap A.toContinuousLinearMap ε).mp hA)
-    (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.mpr hpr)
-  simpa [← hilbertSchmidtNorm_toLinearMap, LinearMap.sub_comp] using h_rest
+  apply (isNearIsometry_iff_frobenius _ _).2
+  exact ((isNearIsometry_iff_frobenius A ε).1 hA).comp_of_isSymmetricProjection hpr (by
+    simpa only [hilbertSchmidtNorm_sq_eq_sq_frobenius] using h_rest)
 
 variable {Γ : Type} [Group Γ] {ρ : Representation ℂ Γ T}
 
@@ -233,13 +216,6 @@ lemma adjoint_rep_of_unitary (hρ : ∀ (s : Γ) (x y : T), ⟪ρ s x, ρ s y⟫
     (ρ s).adjoint = ρ s⁻¹ := by
   refine ((eq_adjoint_iff _ _).2 fun x y ↦ ?_).symm
   rw [← hρ s, ρ.self_inv_apply]
-
-/-- `hilbertSchmidtNorm` has the same square as Tau Ceti's Frobenius seminorm. -/
-private lemma hilbertSchmidtNorm_sq_eq_sq_frobenius (A : S →ₗ[ℂ] T) :
-    hilbertSchmidtNorm A ^ 2 =
-      TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ S T A ^ 2 :=
-  (hilbertSchmidtNorm_sq_eq_sum (stdOrthonormalBasis ℂ S) A).trans
-    (TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply (stdOrthonormalBasis ℂ S) A).symm
 
 omit [FiniteDimensional ℂ T] in
 /-- A representation that preserves inner products preserves norms. -/

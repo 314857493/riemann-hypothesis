@@ -97,7 +97,7 @@ residue field, to the base the residue of that unit. -/
 lemma nonempty_localChoice (Q : TaylorWilesPlaces E J m) (j : J) : Nonempty (Q.LocalChoice j) := by
   obtain ⟨z, z_tame⟩ : ∃ z : (LocField (Q.place j))ˣ, (Q.frobData j).isPlaceOver.IsTameUnit z :=
     (Q.frobData j).isPlaceOver.exists_isTameUnit
-  obtain ⟨hz, art_z, gen_z, -⟩ := z_tame
+  obtain ⟨hz, art_z, gen_z⟩ := z_tame
   obtain ⟨ϖ, -, art_ϖ⟩ := (Q.frobData j).isPlaceOver.exists_localArtin_eq
     (Q.frobData j).isFrob_inv 1
   obtain ⟨ind, h_ind⟩ : ∃ ind : (ResField (Q.place j))ˣ →* Multiplicative (ZMod m),

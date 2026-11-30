@@ -122,6 +122,38 @@ lemma New.exists_extension_double {V : Type*} [NormedAddCommGroup V] [NormedSpac
   · rw [hσ (z + z), ite_eq_right hz, ← two_smul ℂ z, smul_smul, inv_mul_cancel₀ two_ne_zero,
       one_smul]
 
+/-- Let `σ (2z) = σ z ^ 4 * (exp (q z z) * c z)` for all `z`, with `c x ≠ 0`, `Φ x` without zero
+near `x` and `y ↦ c y * Φ (2x) (2y) / Φ x y ^ 4` analytic at `x`. If `σ x ≠ 0` and `σ * Φ x` is
+analytic at `x`, then `σ (2x) ≠ 0` and `σ * Φ (2x)` is analytic at `2x`. -/
+private lemma New.ne_zero_and_analyticAt_mul_double {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {Φ : V → V → ℂ} {c σ : V → ℂ} {q : V →L[ℂ] V →L[ℂ] ℂ} {x : V}
+    (Φ_ne : ∀ᶠ w : V in nhds x, Φ x w ≠ 0) (c_ne : c x ≠ 0)
+    (c_an : AnalyticAt ℂ (fun y : V ↦ c y * Φ (x + x) (y + y) / Φ x y ^ 4) x)
+    (σ_double : ∀ z : V, σ (z + z) = σ z ^ 4 * (exp (q z z) * c z)) (h_ne : σ x ≠ 0)
+    (h_an : AnalyticAt ℂ (σ * Φ x) x) :
+    σ (x + x) ≠ 0 ∧ AnalyticAt ℂ (σ * Φ (x + x)) (x + x) := by
+  -- By the doubling equation, `y ↦ (σ * Φ (2x)) (2y)` is a product of functions analytic at `x`.
+  have q_an : AnalyticAt ℂ (fun y : V ↦ q y y) x :=
+    (q.analyticAt_bilinear (x, x)).comp₂ analyticAt_id analyticAt_id
+  have h_double : AnalyticAt ℂ (fun y : V ↦ (σ * Φ (x + x)) (y + y)) x := by
+    refine (((h_an.pow 4).mul c_an).mul q_an.cexp).congr ?_
+    filter_upwards [Φ_ne] with y hy
+    simp only [Pi.pow_apply, Pi.mul_apply, Function.comp_apply]
+    rw [σ_double y, mul_pow, mul_div_assoc', mul_right_comm (σ y ^ 4),
+      ← mul_assoc (σ y ^ 4), mul_div_cancel_right₀ _ (pow_ne_zero 4 hy)]
+    ring
+  -- Compose with the halving map.
+  have h_half : AnalyticAt ℂ (fun y : V ↦ (2⁻¹ : ℂ) • y) (x + x) :=
+    analyticAt_const.smul analyticAt_id
+  have h_id (y : V) : (2⁻¹ : ℂ) • y + (2⁻¹ : ℂ) • y = y := by
+    rw [← two_smul ℂ, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
+  refine ⟨?_, ?_⟩
+  · rw [σ_double]
+    exact mul_ne_zero (pow_ne_zero 4 h_ne) (mul_ne_zero (exp_ne_zero _) c_ne)
+  · exact (h_double.comp_of_eq h_half (by
+      rw [← two_smul ℂ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul])).congr
+      (.of_forall fun y ↦ congrArg (σ * Φ (x + x)) (h_id y))
+
 /-- Let `Φ z` have no zero near `z`, with `Φ 0 / Φ z` analytic at `z` and `Φ 0 0 = 1`. Let `c`
 have no zero, with `c 0 = 1` and `x ↦ c x * Φ (2a) (2x) / Φ a x ^ 4` analytic at `a`.
 Then the doubling equation `σ (2z) = σ z ^ 4 * exp (q z z) * c z` holds for some bilinear form `q`
@@ -168,27 +200,35 @@ private lemma New.exists_analyticAt_mul_double_eq {V : Type*} [NormedAddCommGrou
     refine ⟨by rw [hσ z hz]; exact div_ne_zero (exp_ne_zero _) h_ne, h_an.congr ?_⟩
     filter_upwards [tendsto_norm (gt_mem_nhds hz)] with y (hy : ‖y‖ < r)
     rw [Pi.mul_apply, hσ y hy, div_div_eq_mul_div, div_mul_eq_mul_div]
-  · -- By the doubling equation, `y ↦ (σ * Φ (2x)) (2y)` is a product of functions analytic at `x`.
-    have q_an : AnalyticAt ℂ (fun y : V ↦ q y y) x :=
-      (q.analyticAt_bilinear (x, x)).comp₂ analyticAt_id analyticAt_id
-    have h_double : AnalyticAt ℂ (fun y : V ↦ (σ * Φ (x + x)) (y + y)) x := by
-      refine (((h_an.pow 4).mul (c_an x)).mul q_an.cexp).congr ?_
-      filter_upwards [Φ_ne x] with y hy
-      simp only [Pi.pow_apply, Pi.mul_apply, Function.comp_apply]
-      rw [σ_double y, mul_pow, mul_div_assoc', mul_right_comm (σ y ^ 4),
-        ← mul_assoc (σ y ^ 4), mul_div_cancel_right₀ _ (pow_ne_zero 4 hy)]
-      ring
-    -- Compose with the halving map.
-    have h_half : AnalyticAt ℂ (fun y : V ↦ (2⁻¹ : ℂ) • y) (x + x) :=
-      analyticAt_const.smul analyticAt_id
-    have h_id (y : V) : (2⁻¹ : ℂ) • y + (2⁻¹ : ℂ) • y = y := by
-      rw [← two_smul ℂ, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
-    refine ⟨?_, ?_⟩
-    · rw [σ_double]
-      exact mul_ne_zero (pow_ne_zero 4 h_ne) (mul_ne_zero (exp_ne_zero _) (c_ne x))
-    · exact (h_double.comp_of_eq h_half (by
-        rw [← two_smul ℂ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul])).congr
-        (.of_forall fun y ↦ congrArg (σ * Φ (x + x)) (h_id y))
+  · exact ne_zero_and_analyticAt_mul_double (Φ_ne x) (c_ne x) (c_an x) σ_double h_ne h_an
+
+/-- Let `W` be entire on `V × V` without zero, and let `y ↦ W (2x, 2y) / W (x, y) ^ 4` be periodic
+for the lattice `L`. Then for each `x` this ratio is a constant `C`, that is
+`W (2x, 2z) = C * W (x, z) ^ 4` for all `z`. -/
+private lemma New.exists_double_eq_mul_pow_of_periodic {V : Type} [FinComplexSpace V]
+    {L : Submodule ℤ V} [IsFullRankLattice L] {W : V × V → ℂ} (W_ne : ∀ u : V × V, W u ≠ 0)
+    (W_an : ∀ u : V × V, AnalyticAt ℂ W u)
+    (h_per : ∀ x y : V, ∀ l ∈ L,
+      W (x + x, y + l + (y + l)) / W (x, y + l) ^ 4 = W (x + x, y + y) / W (x, y) ^ 4)
+    (x : V) : ∃ C : ℂ, ∀ z : V, W (x + x, z + z) = C * W (x, z) ^ 4 := by
+  -- `R` is a theta function for `B = 0` and `χ = 1` without zero, hence constant.
+  let R (z : V) : ℂ := W (x + x, z + z) / W (x, z) ^ 4
+  have W_diff : Differentiable ℂ W := fun u ↦ (W_an u).differentiableAt
+  have R_diff : Differentiable ℂ R := by
+    have hR_eq : R = fun w : V ↦ W (x + x, w + w) * (W (x, w) ^ 4)⁻¹ :=
+      funext fun _ ↦ div_eq_mul_inv _ _
+    rw [hR_eq]
+    exact fun z ↦
+      (W_diff.differentiableAt.comp z ((differentiableAt_const (x + x)).prodMk
+        (differentiableAt_id.add differentiableAt_id))).fun_mul
+        (((W_diff.differentiableAt.comp z ((differentiableAt_const x).prodMk
+          differentiableAt_id)).fun_pow 4).fun_inv (pow_ne_zero 4 (W_ne (x, z))))
+  have R_mem : R ∈ RealComplexForm.thetaSpace (L := L) 1 0 :=
+    ⟨R_diff, fun l hl z ↦ by simpa using h_per x z l hl⟩
+  have h_data : IsAppellHumbert (L := L) 0 1 := by simp [isAppellHumbert_iff]
+  obtain ⟨-, -, R_eq⟩ := h_data.eq_exp_of_ne_zero R_mem
+    (fun z ↦ div_ne_zero (W_ne _) (pow_ne_zero 4 (W_ne _)))
+  exact ⟨R 0, fun z ↦ (div_eq_iff (pow_ne_zero 4 (W_ne _))).1 (by simpa using R_eq z)⟩
 
 /-- Let `W` be entire on `V × V` without zero, and let `y ↦ W (2x, 2y) / W (x, y) ^ 4` be periodic
 for the lattice `L`. Then the logarithmic derivative of `W` in the second variable is linear. -/
@@ -205,25 +245,7 @@ private lemma New.exists_linear_logDeriv_of_periodic {V : Type} [FinComplexSpace
     exact (W_an _).differentiableAt.hasFDerivAt.comp y (hasFDerivAt_prodMk_right x y)
   have P_double : ∀ u : V × V, P (u + u) = P u + P u := by
     rintro ⟨x, y⟩
-    -- `R` is a theta function for `B = 0` and `χ = 1` without zero, hence constant.
-    let R (z : V) : ℂ := W (x + x, z + z) / W (x, z) ^ 4
-    have W_diff : Differentiable ℂ W := fun u ↦ (W_an u).differentiableAt
-    have R_diff : Differentiable ℂ R := by
-      have hR_eq : R = fun w : V ↦ W (x + x, w + w) * (W (x, w) ^ 4)⁻¹ :=
-        funext fun _ ↦ div_eq_mul_inv _ _
-      rw [hR_eq]
-      exact fun z ↦
-        (W_diff.differentiableAt.comp z ((differentiableAt_const (x + x)).prodMk
-          (differentiableAt_id.add differentiableAt_id))).fun_mul
-          (((W_diff.differentiableAt.comp z ((differentiableAt_const x).prodMk
-            differentiableAt_id)).fun_pow 4).fun_inv (pow_ne_zero 4 (W_ne (x, z))))
-    have R_mem : R ∈ RealComplexForm.thetaSpace (L := L) 1 0 :=
-      ⟨R_diff, fun l hl z ↦ by simpa using h_per x z l hl⟩
-    have h_data : IsAppellHumbert (L := L) 0 1 := by simp [isAppellHumbert_iff]
-    obtain ⟨-, -, R_eq⟩ := h_data.eq_exp_of_ne_zero R_mem
-      (fun z ↦ div_ne_zero (W_ne _) (pow_ne_zero 4 (W_ne _)))
-    have h_const (z : V) : W (x + x, z + z) = R 0 * W (x, z) ^ 4 :=
-      (div_eq_iff (pow_ne_zero 4 (W_ne _))).1 (by simpa using R_eq z)
+    obtain ⟨C, h_const⟩ := exists_double_eq_mul_pow_of_periodic W_ne W_an h_per x
     -- Differentiate both sides of `h_const` at `y`.
     have h_left : HasFDerivAt (fun z : V ↦ W (x + x, z + z))
         ((2 * W (x + x, y + y)) • P (x + x, y + y)) y := by
@@ -237,7 +259,7 @@ private lemma New.exists_linear_logDeriv_of_periodic {V : Type} [FinComplexSpace
     have h_right : HasFDerivAt (fun z : V ↦ W (x + x, z + z))
         ((2 * W (x + x, y + y)) • (P (x, y) + P (x, y))) y := by
       simp only [h_const]
-      refine (((hP x y).pow 4).const_mul (R 0)).congr_fderiv ?_
+      refine (((hP x y).pow 4).const_mul C).congr_fderiv ?_
       ext v
       simp only [smul_apply, add_apply, smul_eq_mul]
       ring
