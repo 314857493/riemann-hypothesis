@@ -243,6 +243,7 @@ noncomputable def lossFactorCount (D : Data P) : ℕ := ⌈6 * D.b / D.k⌉₊
 noncomputable def lossProduct (D : Data P) (l : ℕ) : ℕ :=
   (l - D.lossFactorCount + 1).ascFactorial D.lossFactorCount
 
+/-- The loss product `D.lossProduct l` is strictly nonzero. -/
 lemma lossProduct_ne_zero (D : Data P) (l : ℕ) : D.lossProduct l ≠ 0 := (ascFactorial_pos _ _).ne'
 
 /-- `v(n♯!) ≤ v(B)` for the `p`-adic valuation `v = padicValNat p`, as the product
@@ -320,6 +321,7 @@ inert, all `e ≥ 1` if `p = d`); `κ` is the weight of a place. -/
 noncomputable def partnerMinSum (D : Data P) (p : ℕ) (τ : D.Φ) : ℝ :=
   ∑' e : ℕ, D.partnerMinTerm p τ e
 
+/-- Each partner minimum term `D.partnerMinTerm p τ e` is nonnegative. -/
 lemma partnerMinTerm_nonneg (D : Data P) (p : ℕ) (τ : D.Φ) (e : ℕ) :
     0 ≤ D.partnerMinTerm p τ e := by
   unfold partnerMinTerm
@@ -334,6 +336,7 @@ lemma partnerMinTerm_le_div (D : Data P) (p : ℕ) (τ : D.Φ) (e : ℕ) :
   · exact min_le_left _ _
   · positivity
 
+/-- The partner minimum series sum `D.partnerMinSum p τ` is nonnegative. -/
 lemma partnerMinSum_nonneg (D : Data P) {p : ℕ} (τ : D.Φ) : 0 ≤ D.partnerMinSum p τ :=
   tsum_nonneg (D.partnerMinTerm_nonneg p τ)
 
@@ -367,6 +370,7 @@ lemma weight_of_notMem (D : Data P) {τ : D.Φ} (hτ : τ ∉ D.bPlaces) :
 lemma weight_of_mem (D : Data P) {τ : D.Φ} (hτ : τ ∈ D.bPlaces) : (D.weight τ : ℝ) = D.b := by
   rw [cast_weight, ite_eq_left hτ, cast_a, mul_div_cancel_left₀ _ (exp_ne_zero D.logX : D.x ≠ 0)]
 
+/-- For `b`-places `τ`, the parameter `b` is bounded by `D.weight τ`. -/
 lemma b_le_weight (D : Data P) {τ : D.Φ} (hτ : τ ∈ D.bPlaces) : D.b ≤ D.weight τ :=
   (D.weight_of_mem hτ).ge
 
