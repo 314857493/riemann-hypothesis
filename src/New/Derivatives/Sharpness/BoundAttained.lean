@@ -453,9 +453,9 @@ lemma norm_map_mul_intVacuum_le {P : Parameters} (D : Data P) {l : D.Φ → ℕ}
   exact (mul_le_mul h_int h_vac (norm_nonneg _) (exp_nonneg _)).trans
     (by rw [← exp_add]; exact Real.exp_le_exp.2 h_exponent)
 
-/-- For a prime `p` with a `p`-adic place (`PadicPlace p`), a finite index type `ι`, a real number
-`S`, natural numbers `m₀ ≠ 0` and `k`, nonzero families `L, F : ι → ℕ`, and complex numbers
-`c₀ ≠ 0`, `a`, `b`, if
+/-- For a prime `p` with a `p`-adic place (`PadicPlace p`), giving the embedding `ιₚ : ℂ → ℂ_[p]`,
+a finite index type `ι`, a real number `S`, natural numbers `m₀ ≠ 0` and `k`, nonzero families
+`L, F : ι → ℕ`, and complex numbers `c₀ ≠ 0`, `a`, `b`, if
 `p ^ (-(S + 2 * ∑ i, v_p(L i) - ∑ i, v_p(F i))) * ‖ιₚ (m₀ ^ k * c₀)‖ ≤ ‖ιₚ (a * b)‖` (where
 `v_p = padicValNat p`), then
 `p ^ (-S) ≤ ‖ιₚ (a / ((m₀ ^ k * ∏ i, L i ^ 2 : ℕ) * c₀) * (∏ i, F i : ℕ) * b)‖`. -/
@@ -537,7 +537,7 @@ theorem exists_rpow_neg_localPrimeSumTotal_le_norm_coeff {P : Parameters} (D : D
     mul_ne_zero (Nat.cast_ne_zero.2 (mul_ne_zero (pow_ne_zero _ (NeZero.ne D.M))
       (Finset.prod_ne_zero_iff.2 fun τ _ ↦ pow_ne_zero 2 (D.lossProduct_ne_zero _)))) hy
   refine ⟨intFactor * c₀, ht, D.norm_map_mul_intVacuum_le (fun τ ↦ (hl τ).2) y,
-    fun 𝔪 h𝔪 p hp _ ↦ ?_⟩
+    fun 𝔪 h𝔪 p _ _ ↦ ?_⟩
   obtain ⟨ν, rfl⟩ : ∃ ν : D.Φ × Unit →₀ ℕ, (fun τ ↦ ν (τ, ())) = l :=
     ⟨equivFunOnFinite.symm fun x ↦ l x.1, rfl⟩
   obtain ⟨i₀, hi₀⟩ := h_unit p
