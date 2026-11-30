@@ -269,6 +269,7 @@ lemma coeff_mul_alternant_of_level_le {ε : n → ℤˣ} {o κ : n → ℤ} {h m
   refine sum_congr rfl fun β hβ ↦ congrArg _ (sum_congr rfl fun v _ ↦ if_congr ?_ rfl rfl)
   simpa using fixes β (Finsupp.mem_support_iff.1 hβ) v
 
+/-- The coefficient of `κ` in the alternant `alternant ε κ` equals `1` when `κ` is injective. -/
 lemma coeff_alternant_self (ε : n → ℤˣ) {κ : n → ℤ} (hκ : κ.Injective) :
     (alternant ε κ).coeff κ = 1 := by
   rw [alternant_apply, Fintype.sum_eq_single 1 fun w hw ↦
