@@ -890,16 +890,11 @@ private lemma resolutionLinearForm_realImage_smul_mem {I : Type} [Fintype I] {w 
     (i : I × n) :
     resolutionLinearForm (b / P.areaScale) w i
       (realImage (star (algebraMap P.K (P.E s) δ) • γ)) ∈ C.Λ := by
-  have h_eq : resolutionLinearForm (b / P.areaScale) w i
-      (realImage (star (algebraMap P.K (P.E s) δ) • γ)) =
-      b * conj (δ : ℂ) * ∑ τ : InfinitePlace (P.E s), Φ τ (γ i.2) * conj (Φ τ (w i.1)) := by
-    rw [resolutionLinearForm_realImage, mul_assoc]
-    congr 1
-    rw [mul_sum]
-    refine sum_congr rfl fun τ _ ↦ ?_
-    rw [Pi.smul_apply, smul_eq_mul, map_mul, ← map_star_CM, P.phi_algebraMap s τ,
-      coe_star_eq_conj, mul_assoc]
-  rw [h_eq]
+  have h_image : realImage (star (algebraMap P.K (P.E s) δ) • γ) = conj (δ : ℂ) • realImage γ := by
+    funext v
+    rw [realImage_smul_apply, ← map_star_CM, P.phi_algebraMap, coe_star_eq_conj]
+    rfl
+  rw [h_image, map_smul, resolutionLinearForm_realImage, smul_eq_mul, mul_left_comm, ← mul_assoc]
   exact mul_sum_mul_conj_mem_lattice ha (hγ i.2) (hw i.1)
 
 /-- Let `V` be a standard space (signs `1`, point the identity). Let `δ δ̄ = N ≠ 0` for an integer
