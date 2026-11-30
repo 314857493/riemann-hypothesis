@@ -163,6 +163,7 @@ lemma CharUnramifiedAt.det_maxCompactAt_eq_one (ha : CharUnramifiedAt a.baseChan
   obtain ⟨hg_Kf, hg_supp⟩ : g ∈ stdLevel E n ∧ g ∈ Gf.supportedOn n {w} := Subgroup.mem_inf.mp hg
   ext
   rw [ha.detFin_of_supportedAt hw hg_supp]
+  -- The determinant of `g` at `w` is a unit, as `g` lies in `stdLevel`.
   simp [mem_intGL_iff_det.mp (mem_stdLevel_iff.mp hg_Kf w)]
 
 private lemma heckePolyCoeff_mul_pow {ι K : Type*} [Field K] (X c : ℂ) (U : Submodule K (ι → K)) :
