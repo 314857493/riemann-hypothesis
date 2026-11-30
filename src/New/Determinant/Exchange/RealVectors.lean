@@ -543,11 +543,9 @@ lemma exists_isSchwartzVector_exchangeSection (D : X.Splitting W₁ b) [IsBaseAd
       exchangeSection σ k j M κ v v₁ (z ∘ x) x = τ x • realWeil (pairHomInf (1, k ∘ z ∘ x))
         (realBoxProd (realSigns_comp_split (homSigns_sum_target signs_comp_refl)) v v₁) := by
     have h_inv_det (p : InfinitePlace E) : ((S (z (x p))).det)⁻¹ = star (S (z (x p))).det := by
-      have hd := congrArg Matrix.det (U.coe_inv IsHermitianInvolution.mul_self (k (z (x p))))
-      rw [Subgroup.coe_inv, coe_units_inv, det_nonsing_inv, Ring.inverse_eq_inv',
-        det_mul, det_mul, det_conjTranspose, mul_right_comm, ← det_mul,
-        IsHermitianInvolution.mul_self, det_one, one_mul] at hd
-      exact hd
+      exact inv_eq_of_mul_eq_one_right <|
+        Unitary.mul_star_self_of_mem
+          (U.det (IsHermitianInvolution.det_ne_zero _).isUnit (k (z (x p)))).prop
     rw [exchangeSection, realPairWeil, MonoidHom.coe_mk, OneHom.coe_mk, _root_.smul_apply,
       smul_smul]
     congr 1
