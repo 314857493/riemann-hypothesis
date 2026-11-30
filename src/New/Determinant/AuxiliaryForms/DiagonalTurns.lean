@@ -242,6 +242,18 @@ lemma gridChar_subdiag (ϑ : D.MFoldTwist) (c : Bool) (l : ℕ) :
     gridChar ϑ c l (D.GridIndex true j (j + 1)) = gridChar ϑ c l (D.GridIndex false (j + 1) j) := by
   simp only [gridChar, card_congr (D.subdiagEquiv j)]
 
+/-- On the diagonal, the rank in grid `Y` is odd and grid `Ỹ` has one more dimension.
+Thus adjoining the diagonal line preserves the rounded-up half-rank and increases the
+rounded-down half-rank by one. -/
+private lemma diagonal_half_ranks (j : ℕ) :
+    (card (D.GridIndex true j j) + 1) / 2 = (card (D.GridIndex false j j) + 1) / 2 ∧
+    card (D.GridIndex true j j) / 2 = card (D.GridIndex false j j) / 2 + 1 := by
+  have h_card : card (D.GridIndex true j j) = card (D.GridIndex false j j) + 1 := by
+    simpa only [card_sum, card_unit] using (card_congr (D.gridDiagEquiv j)).symm
+  have h_parity := D.card_gridIndex_mod_two false j j
+  change card (D.GridIndex false j j) % 2 = (j + j + 1) % 2 at h_parity
+  omega
+
 /-- The kernel of the edge from `Ỹ^j_j = Y^j_j ⊕ E ẽ_j` to `Ỹ^(j+1)_j`, at the points `h ⊕ u ^ j`
 (with `u = flipScalar`) and `g`, is the product of the kernel `columnLineKernel` of the line at `g`
 and the kernel of the edge from `Y^j_j` to `S = Y^(j+1)_j` at `h` and `subdiagMap g`. The matrix `X`
@@ -271,11 +283,7 @@ lemma modKernel_eq_columnLineKernel_mul (ϑ : D.MFoldTwist) (hj : j < D.m)
   -- The characters agree by the parities of the ranks, as `D.t` is odd.
   have h_char : gridChar ϑ false j (D.GridIndex true j j) =
       gridChar ϑ false j (D.GridIndex false j j) * 1 := by
-    obtain ⟨t, ht⟩ := D.t_odd
-    have h_rank : (card (D.GridIndex true j j) + 1) / 2 =
-        (card (D.GridIndex false j j) + 1) / 2 := by
-      simp only [card_gridIndex, ht, Bool.toNat_true, Bool.toNat_false]
-      grind
+    have h_rank := (diagonal_half_ranks (D := D) j).1
     simp [gridChar, h_rank]
   -- The point mass at `X` is the product of the point masses at its two blocks of columns.
   have h_datum := single_one_eq_mul_of_coordinates X (fun Y ↦ (Y.submatrix ι e).toCols₁)
@@ -322,11 +330,7 @@ lemma rowLineKernel_mul_modKernel (ϑ : D.MFoldTwist) (hj : j < D.m)
   -- The characters differ by `υ` by the parities of the ranks, as `D.t` is odd.
   have h_char : gridChar ϑ true j (D.GridIndex true (j + 1) (j + 1)) =
       gridChar ϑ true j (D.GridIndex false (j + 1) (j + 1)) * WeilData.upsilonU1 := by
-    obtain ⟨t, ht⟩ := D.t_odd
-    have h_rank : card (D.GridIndex true (j + 1) (j + 1)) / 2 =
-        card (D.GridIndex false (j + 1) (j + 1)) / 2 + 1 := by
-      simp only [card_gridIndex, ht, Bool.toNat_true, Bool.toNat_false]
-      grind
+    have h_rank := (diagonal_half_ranks (D := D) (j + 1)).2
     simp [gridChar, h_rank, mul_assoc, pow_succ]
   -- The point mass at `X` is the product of the point masses at its two blocks of rows.
   have h_datum := single_one_eq_mul_of_coordinates X (fun Y ↦ (Y.submatrix e ι).toRows₁)
