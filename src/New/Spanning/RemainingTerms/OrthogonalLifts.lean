@@ -159,7 +159,10 @@ lemma exists_orthogonal_lift [Fintype τ] [DecidableEq τ] (hj : S.HasCellRank j
       rcases b with b | b
       · exact zero_mem (colSpan v)
       · exact ⟨Pi.single b 1, v.mulVec_single_one b⟩
-    obtain ⟨u, h_orth, h_link, h_dual⟩ :=
+    obtain ⟨u, h_orth, h_link, h_dual⟩ : ∃ u : 𝔰.BesselIndex → E,
+        (mᴴ * S.ratGram) *ᵥ u = 0 ∧
+        linkMatrix γ *ᵥ u = (fromCols 0 v).col b ∧
+        (sᴴ * S.ratGram) *ᵥ u = (fromCols (diagonal 1) 0).col b :=
       hj.exists_orthogonal_lift_vec (hL.le hv_col) ((fromCols (diagonal 1) 0).col b)
     use u
     rw [mulVecLin_apply, fromRows_mulVec, fromRows_mulVec, h_orth, h_link, h_dual]
