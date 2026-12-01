@@ -1,6 +1,7 @@
 module
 
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import TauCeti.NumberTheory.Padics.PadicIntegers
 public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.PadicComparison.Primitive.PeriodCoefficients
 import Lib.PadicComparison.Descent.TestCovers
@@ -232,9 +233,7 @@ lemma IsReductionMod.comp_wittLocConstBaseChange {p : ℕ} [ThePrime p] {S : Typ
 /-- `ℤ_[p]` is `p`-torsion-free and `p`-adically complete. -/
 private lemma isCompleteTorsionFree_padicInt : IsCompleteTorsionFree ℤ_[p] where
   regular := .of_ne_zero NeZero.out
-  complete := by
-    rw [← maximalIdeal_eq_span_p]
-    infer_instance
+  complete := isAdicComplete_span_p
 
 omit [Algebra Ainf S] [IsScalarTower ℤ_[p] Ainf S] in
 /-- A `p`-torsion-free `ℤ_[p]`-algebra is torsion-free over `ℤ_[p]`, since every nonzero element
