@@ -565,6 +565,16 @@ namespace IsPlaceOver
 open NumberField Pointwise Rat Units DiscreteUnits Ideal WithZero Cohomology IsLocalRing RingHom
   Valuation
 
+/-- If Frobenius sends `a` to `b` above `u`, then `b ≡ a ^ q` modulo `u`. -/
+lemma sub_pow_mem_asIdeal {L F Γ : Type*} [Field L] [NumberField L] [Field F] [Algebra L F]
+    [Group Γ] [MulSemiringAction Γ F] {A : ValuationSubring F} {u : FinPlace L}
+    (hu : IsPlaceOver A u) {q : ℕ} {g : Γ} (hg : IsFrob A q g) (a b : 𝓞 L)
+    (hab : g • algebraMap L F (a : L) = algebraMap L F (b : L)) : b - a ^ q ∈ u.asIdeal := by
+  apply (hu _).1
+  change A.valuation (algebraMap L F ((b : L) - (a : L) ^ q)) < 1
+  rw [_root_.map_sub, map_pow, ← hab]
+  exact hg.valuation_sub_pow_lt_one (hu.isEquiv.le_one_iff_le_one.2 (u.valuation_le_one a))
+
 open FiniteField in
 /-- A Frobenius power fixing the extension field acts above with its exponent
 divided by the residue degree. -/
@@ -584,14 +594,9 @@ lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K 
   have fixed (x : k₁) : x ^ Nat.card k₀ ^ k = x := by
     obtain ⟨a, rfl⟩ := (Ideal.Quotient.mk_surjective :
       Function.Surjective (Ideal.Quotient.mk u.asIdeal)) x
-    have integral := hu.isEquiv.le_one_iff_le_one.2 (u.valuation_le_one a)
-    have near := hg.2 (algebraMap L F a.val) integral
-    rw [smul_algebraMap] at near
     rw [card, ← map_pow]
-    apply Eq.symm
-    exact Ideal.Quotient.eq.2 <| (hu (a - a ^ ((u.below K).q ^ k))).1 (by
-      change A.valuation (algebraMap L F ((a : L) - (a : L) ^ ((u.below K).q ^ k))) < 1
-      simpa only [_root_.map_sub, map_pow] using near)
+    exact Eq.symm <| Ideal.Quotient.eq.2 <|
+      hu.sub_pow_mem_asIdeal hg a a (by rw [smul_algebraMap])
   -- Relative Frobenius has order [k₁ : k₀].
   obtain ⟨m, rfl⟩ : u.asIdeal.inertiaDeg (𝓞 K) ∣ k := by
     rw [inertiaDeg_eq_of_isMaximal (u.below K).asIdeal u.asIdeal,
