@@ -48,24 +48,24 @@ namespace New
 
 open NumberField Matrix MvPolynomial Space Fock Finset GeneralLinearGroup G Fintype Subgroup
 
-/-- A complex polynomial is homogeneous of degree `d` exactly when multiplying the variables by
-any `t ≠ 0` multiplies it by `t ^ d`. -/
-lemma isHomogeneous_iff_aeval_smul_X {σ : Type*} {Q : MvPolynomial σ ℂ} {d : ℕ} :
-    Q.IsHomogeneous d ↔ ∀ t : ℂ, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
+/-- A real or complex polynomial is homogeneous of degree `d` exactly when multiplying the variables
+by any `t ≠ 0` multiplies it by `t ^ d`. -/
+lemma isHomogeneous_iff_aeval_smul_X {𝕜 σ : Type*} [RCLike 𝕜] {Q : MvPolynomial σ 𝕜} {d : ℕ} :
+    Q.IsHomogeneous d ↔ ∀ t : 𝕜, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
   refine ⟨fun hQ t _ ↦ ?_, fun hQ ↦ ?_⟩
-  · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := ℂ))
+  · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := 𝕜))
   · apply isHomogeneous_iff_forall_eval_smul.mpr
     intro t x
     -- The scaling identity extends from nonzero scalars to all scalars by continuity.
-    have h_eval : Set.EqOn (fun a : ℂ ↦ eval (a • x) Q)
-        (fun a ↦ a ^ d • eval x Q) ({0}ᶜ : Set ℂ) := by
+    have h_eval : Set.EqOn (fun a : 𝕜 ↦ eval (a • x) Q)
+        (fun a ↦ a ^ d • eval x Q) ({0}ᶜ : Set 𝕜) := by
       intro a ha
       have h := congrArg (eval x) (hQ a (by simpa using ha))
       rw [aeval_def, MvPolynomial.algebraMap_eq, ← eval_assoc] at h
       simpa [Function.comp_def, Pi.smul_def] using h
-    have h_left : Continuous (fun a : ℂ ↦ eval (a • x) Q) :=
+    have h_left : Continuous (fun a : 𝕜 ↦ eval (a • x) Q) :=
       Q.continuous_eval.comp (continuous_id.smul continuous_const)
-    have h_right : Continuous (fun a : ℂ ↦ a ^ d • eval x Q) :=
+    have h_right : Continuous (fun a : 𝕜 ↦ a ^ d • eval x Q) :=
       (continuous_id.pow d).smul continuous_const
     exact congrFun (Continuous.ext_on (dense_compl_singleton 0) h_left h_right h_eval) t
 
