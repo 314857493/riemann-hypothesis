@@ -588,7 +588,7 @@ lemma rank_isotropicFramePair_add_finrank_commonIsotropic (γ : S.G E) :
 
 /-- The column rank of a matrix and the dimension of its orthogonal complement for
 the nonsingular form `S.ratGram` add up to the ambient dimension. -/
-lemma rank_add_finrank_ker_perp (S : Filling E 𝔰) {ι : Type} [Fintype ι]
+lemma rank_add_finrank_ker_perp (S : Filling E 𝔰) {ι : Type} [Finite ι]
     (M : Matrix 𝔰.BesselIndex ι E) :
     M.rank + finrank E (Mᴴ * S.ratGram).mulVecLin.ker = 𝔰.r := by
   have h_unit : IsUnit S.ratGram.det := (isUnit_iff_isUnit_det _).1 Floors.IsHermitianUnit.isUnit
