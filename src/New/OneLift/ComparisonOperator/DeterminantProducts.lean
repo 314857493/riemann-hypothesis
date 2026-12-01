@@ -69,19 +69,19 @@ lemma New.exists_det_fromCols_eq_mul_det (e : L ≃ a ⊕ N) (Z : Matrix L N ℂ
 
 namespace New.Rows
 
-/-- The substitution `x_τ ↦ c_τᵀ x_τ g_τᵀ` on complex polynomials in the entries of `N × L`
-matrices `x_τ`. -/
-abbrev twoSidedSubst (c : Φ → Matrix N N ℂ) (g : Φ → Matrix L L ℂ) :
-    MvPolynomial (Φ × N × L) ℂ →ₐ[ℂ] MvPolynomial (Φ × N × L) ℂ :=
-  aeval (R := ℂ) fun ((τ, a, b) : Φ × N × L) ↦
-    ∑ i : N, ∑ j : L, (c τ i a * g τ b j) • X (R := ℂ) (τ, i, j)
+/-- The substitution `x_τ ↦ c_τᵀ x_τ g_τᵀ` on polynomials in the entries of `N × L` matrices
+`x_τ`. -/
+abbrev twoSidedSubst {R : Type*} [CommSemiring R] (c : Φ → Matrix N N R) (g : Φ → Matrix L L R) :
+    MvPolynomial (Φ × N × L) R →ₐ[R] MvPolynomial (Φ × N × L) R :=
+  aeval (R := R) fun ((τ, a, b) : Φ × N × L) ↦
+    ∑ i : N, ∑ j : L, (c τ i a * g τ b j) • X (R := R) (τ, i, j)
 
 /-- Rewrites a polynomial in matrix entries `x_{τ,i,j}` as a polynomial in the first `p` columns,
 with coefficients polynomials in the entries of the columns indexed by `L`. -/
-def inFirstCols {p : ℕ} :
-    MvPolynomial (Φ × N × (Fin p ⊕ L)) ℂ →ₐ[ℂ]
-      MatrixPoly ((_ : Φ) × N) (MvPolynomial (Φ × N × L) ℂ) :=
-  aeval (R := ℂ) fun ((τ, a, b) : Φ × N × (Fin p ⊕ L)) ↦
+def inFirstCols {R : Type} [CommRing R] {p : ℕ} :
+    MvPolynomial (Φ × N × (Fin p ⊕ L)) R →ₐ[R]
+      MatrixPoly ((_ : Φ) × N) (MvPolynomial (Φ × N × L) R) :=
+  aeval (R := R) fun ((τ, a, b) : Φ × N × (Fin p ⊕ L)) ↦
     Sum.elim (fun i : Fin p ↦ X ⟨⟨τ, a⟩, i.val⟩) (fun l : L ↦ C (X (τ, a, l))) b
 
 /-- The product over `τ` and `k` of the determinants of `M τ k` stacked over the variable matrix
