@@ -719,11 +719,14 @@ lemma New.U.mul_star_eq_one_of_mem_roots_of_dvd {K n : Type} [Field K] [NumberFi
   exact U.mul_star_eq_one_of_isRoot_charpoly γ φ h_root
 
 open scoped Classical in
-/-- An automorphism `σ` of `E'` over `E` that fixes the nonzero polynomial `P` maps each prime
+/-- An automorphism `σ` of `E'` over `E` that fixes the polynomial `P` maps each prime
 factor of `P` to a prime factor of `P`. -/
 lemma New.smul_mem_primeFactors_of_smul_eq {E E' : Type} [Field E] [Field E'] [Algebra E E']
-    {σ : Gal(E'/E)} {P q : E'[X]} (hP_ne : P ≠ 0) (hP_fix : σ • P = P) (hq : q ∈ primeFactors P) :
+    {σ : Gal(E'/E)} {P q : E'[X]} (hP_fix : σ • P = P) (hq : q ∈ primeFactors P) :
     σ • q ∈ primeFactors P := by
+  have hP_ne : P ≠ 0 := by
+    rintro rfl
+    simp at hq
   have mem_fac {f : E'[X]} : f ∈ primeFactors P ↔ Irreducible f ∧ f.Monic ∧ f ∣ P :=
     mem_primeFactors.trans (Polynomial.mem_normalizedFactors_iff hP_ne)
   obtain ⟨h_irred, h_monic, h_dvd⟩ := mem_fac.mp hq
@@ -1015,7 +1018,7 @@ lemma New.exists_global_root {E E' n : Type} [Field E] [CMType E] [Field E'] [Nu
   choose irred monic dvd_P using fac
   -- `σ` permutes the prime factors of `P`
   let τ : primeFactors P ≃ primeFactors P :=
-    (toPerm σ).subtypePermOfFintype fun q hq ↦ smul_mem_primeFactors_of_smul_eq P_ne hP_fix hq
+    (toPerm σ).subtypePermOfFintype fun q hq ↦ smul_mem_primeFactors_of_smul_eq hP_fix hq
   -- the twisted norm `N` of `z` has `N = X * N̄(v)` at `γ₀`; `P` divides a power of the difference
   have hv_map : v'.map k * P.map k + v.map k * X = 1 := by
     simpa using congrArg (Polynomial.map k) hv
