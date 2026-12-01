@@ -86,6 +86,24 @@ lemma degreeZeroPart_mul [Fintype ι'] {A : Matrix ι'' ι' R} {B : Matrix ι' �
     grind [HasDegreeGe, degreeZeroPart_apply]
   simp [degreeZeroPart_apply (A * B), Matrix.mul_apply, ← h_term]
 
+/-- For weights `w` on a finite index type `ι` and matrices `b`, `n`, `d'` over a commutative ring
+`R`, suppose `b` and `d'` have degree at least `0` (their `(i, k)` entries vanish whenever
+`w i < w k`), `n - 1` has degree at least `1` (its `(i, k)` entries vanish whenever `w i ≤ w k`),
+and the degree-`0` part of `b` times `d'` equals `1`. Then `b * n * d' - 1` has degree at least
+`1`. -/
+private lemma hasDegreeGe_mul_mul_sub_one [Fintype ι] [DecidableEq ι] {b n d' : Matrix ι ι R}
+    (hb : HasDegreeGe w w 0 b) (hn : HasDegreeGe w w 1 (n - 1)) (hd' : HasDegreeGe w w 0 d')
+    (hd_inv : degreeZeroPart w w b * d' = 1) :
+    HasDegreeGe w w 1 (b * n * d' - 1) := by
+  have h_eq : b * n * d' - 1 = (b - degreeZeroPart w w b) * d' + b * (n - 1) * d' := by
+    simp [sub_mul, mul_sub, hd_inv]
+  have h_left : HasDegreeGe w w 1 ((b - degreeZeroPart w w b) * d') :=
+    hb.sub_degreeZeroPart.mul hd' (add_zero 1).ge
+  have h_right : HasDegreeGe w w 1 (b * (n - 1) * d') :=
+    (hb.mul hn (zero_add 1).ge).mul hd' (add_zero 1).ge
+  intro i k h_lt
+  rw [h_eq, Matrix.add_apply, h_left i k h_lt, h_right i k h_lt, add_zero]
+
 /-- If all entries of `A` lie in the subring `O`, then so do those of its part of degree `0`. -/
 lemma IsIntMatrix.degreeZeroPart {O : Subring R} {A : Matrix ι' ι R} (hA : IsIntMatrix O A) :
     IsIntMatrix O (degreeZeroPart w' w A) :=
@@ -334,16 +352,8 @@ lemma exists_isGraded [Fintype X] [HasPrimitiveRoot5040 E] (x : Gf E ι) :
   let v : Matrix ι ι (𝔸f E) := b.val * n.val * d'
   have hv_gram : vᴴ * J * v = J := by
     rw [gram_mul, hn, ← gram_mul, hd_inv, conjTranspose_one, one_mul, mul_one]
-  have hv_deg : HasDegreeGe w w 1 (v - 1) := by
-    have h_eq : v - 1 = (b.val - d) * d' + b.val * (n.val - 1) * d' := by
-      simp [v, sub_mul, mul_sub, hd_inv]
-    have hd'_deg : HasDegreeGe w w 0 d' := hasDegreeGe_degreeZeroPart _
-    have h_left : HasDegreeGe w w 1 ((b.val - d) * d') :=
-      hb_deg.sub_degreeZeroPart.mul hd'_deg (add_zero 1).ge
-    have h_right : HasDegreeGe w w 1 (b.val * (n.val - 1) * d') :=
-      (hb_deg.mul hn_deg (zero_add 1).ge).mul hd'_deg (add_zero 1).ge
-    intro i k h_lt
-    rw [h_eq, Matrix.add_apply, h_left i k h_lt, h_right i k h_lt, add_zero]
+  have hv_deg : HasDegreeGe w w 1 (v - 1) :=
+    hasDegreeGe_mul_mul_sub_one hb_deg hn_deg (hasDegreeGe_degreeZeroPart _) hd_inv
   obtain ⟨g, hg⟩ : ∃ g : Gf E ι, V.ratCoordMatrixFin g = v := by
     refine ⟨U.of isUnit_one (V.xFin⁻¹.val * v * V.xFin.val) ?_, ?_⟩
     · rw [gram_mul, gram_mul, gram_inv_of_gram_eq V.gram_xFin, hv_gram, V.gram_xFin]
