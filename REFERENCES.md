@@ -2,9 +2,9 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 73
+- compared, place confirmed: 74
 - not compared, no place given: 7
-- place confirmed at second hand: 35
+- place confirmed at second hand: 34
 - work found, no place given: 112
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
@@ -197,7 +197,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | SGA 4 XVII | place confirmed at second hand | `Lib/Cohomology/ProjectiveLine/TiltedLineFormula` |
 | SGA 4½ [Cycle] | compared, place confirmed | `Lib/Cohomology/ProjectiveLine/ConstantLineFormula` |
 | SGA 4½, Finitude / Dualité | compared, place confirmed | `Lib/PadicComparison/Duality/GoodPairs` |
-| SGA 5 VII (Jouanolou) | place confirmed at second hand | `Lib/Cohomology/ProjectiveLine/ConstantLineFormula` |
+| SGA 5 (LNM 589, 1977), Exp. VII (Jouanolou), Thm 2.2.1 and Cor. 2.2.4, pp. 287–289 (the ℙ¹ case is r = 1) | compared, place confirmed | `Lib/Cohomology/ProjectiveLine/ConstantLineFormula` |
 | SGA 5 VII (projective bundle formula) | place confirmed at second hand | `Lib/Cohomology/LerayHirsch` |
 | Satake, Caractérisation de l'espace des Spitzenformen, Sém. Cartan 10, exp. 9 bis | compared, place confirmed | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Scholze, p-adic Hodge theory for rigid-analytic varieties | work found, no place given | `Lib/Cohomology/ProjectiveLine/ConstantLineFormula` |

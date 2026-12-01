@@ -45,7 +45,9 @@ Known result: the projective line formula for ℤ/ℓ coefficients, where the de
 Chern class of O(1) given by the Kummer sequence. Here the formula H(ℙ¹ × S) = H(S) ⊕ η H(S) is
 stated in Leray–Hirsch form for locally constant ℤ/ℓ coefficients on test rings; the tilted
 coefficients serve only to show that η acts non-trivially. Source: SGA 4½ [Cycle]; SGA 5
-(Jouanolou); Milne, Étale Cohomology; Scholze, p-adic Hodge theory for rigid-analytic varieties.
+(LNM 589, 1977), Exp. VII (Jouanolou), Thm 2.2.1 and Cor. 2.2.4, pp. 287–289, the projective
+bundle formula, of which this is the case r = 1; Milne, Étale Cohomology; Scholze, p-adic Hodge
+theory for rigid-analytic varieties.
 -/
 
 @[expose] public section
