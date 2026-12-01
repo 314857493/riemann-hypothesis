@@ -84,7 +84,7 @@ namespace Splitting
 omit [WeilData E] in
 /-- The Gram pairing in `V.hom T` of the Kronecker frames `A ⊗ (U J)ᵀ` and `B ⊗ (W J)ᵀ` is
 `(Aᴴ J_T B) ⊗ ((U J Wᴴ)ᴴ)ᵀ`. -/
-private lemma homSource_gram {m₁ m₂ : Type} [Fintype m₁] [Fintype m₂]
+private lemma homSource_gram {m₁ m₂ : Type}
     (A B : Matrix n' n' E) (U : Matrix m₁ n E) (W : Matrix m₂ n E) :
     (A ⊗ₖ (U * V.J)ᵀ)ᴴ * (V.hom T).J * (B ⊗ₖ (W * V.J)ᵀ) =
       (Aᴴ * T.J * B) ⊗ₖ ((U * V.J * Wᴴ)ᴴ)ᵀ := by
