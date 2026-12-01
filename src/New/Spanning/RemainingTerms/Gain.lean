@@ -501,16 +501,16 @@ lemma mulVec_sub_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → E} {v : �
   exact Submodule.add_mem_sup h_fst (Submodule.mem_map_of_mem h_snd)
 
 /-- For a filling `S` of shape `𝔰` over `E`, rational points `γ` and `γ'` in `S.G E`, a matrix
-`p` whose columns lie in `commonLink γ γ'`, and the block matrix `P` whose columns are the `e_a`
-and the columns of `p`, if a vector `v` lies in the kernel of
-`(frameImage γ)ᴴ * S.ratGram * P`, then `(γ' γ⁻¹ - 1) P v` lies in the column span of
+`p` with `r` columns lying in `commonLink γ γ'`, and the block matrix `P` whose columns are the
+standard basis vectors `e_a` (`a < 𝔰.ϱ`) and the columns of `p`, if a vector `v` lies in the kernel
+of `(frameImage γ)ᴴ * S.ratGram * P`, then `(γ' γ⁻¹ - 1) P v` lies in the column span of
 `isotropicFramePair γ'`. -/
 private lemma sub_one_mul_mulVec_mem_colSpan_isotropicFramePair {r : ℕ}
     {p : Matrix 𝔰.κ (Fin r) E} (hp : colSpan p ≤ commonLink γ γ')
     {P : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ ⊕ Fin r) E}
     (hP : P = fromBlocks 1 0 0 (fromRows (fromRows p 0) 0)) {v : Fin 𝔰.ϱ ⊕ Fin r → E}
     (hv : ((frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram * P) *ᵥ v = 0) :
-    (((↑(γ' * γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) - 1) * P) *ᵥ v ∈
+    ((↑(γ' * γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) - 1) *ᵥ (P *ᵥ v) ∈
       colSpan (isotropicFramePair γ') := by
   let m : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E := (γ' * γ⁻¹ : S.G E)
   have hp_mem : p *ᵥ (v ∘ Sum.inr) ∈ commonLink γ γ' :=
@@ -525,7 +525,7 @@ private lemma sub_one_mul_mulVec_mem_colSpan_isotropicFramePair {r : ℕ}
     have h_factor : m = (γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) * (γ⁻¹ : S.G E) := rfl
     rw [h_factor, ← mulVec_mulVec]
     exact mulVec_sub_mem_colSpan_isotropicFramePair hp_mem h_shape h_orth
-  rwa [← mulVec_mulVec, sub_mulVec, one_mulVec]
+  rwa [sub_mulVec, one_mulVec]
 
 /-- Let the columns of `p` lie in `commonLink γ γ'` and let those of `P` be the `e_a` and the
 columns of `p`. Then `(γ' γ⁻¹ - 1) P = F W + Z Q` for some matrices `W` and `Z`. Here the columns of
@@ -549,6 +549,10 @@ lemma exists_sub_one_mul_eq_isotropicFramePair_mul_add {r : ℕ} {p : Matrix �
       ((m - 1) * P * y).col i ∈ colSpan (isotropicFramePair γ') := by
     have h_mem_ker : y.col i ∈ Q.mulVecLin.ker := hy.le ⟨_, y.mulVec_single_one i⟩
     have h_ker : Q *ᵥ y.col i = 0 := LinearMap.mem_ker.1 h_mem_ker
+    have h_eq : ((m - 1) * P * y).col i = (m - 1) *ᵥ P *ᵥ y.col i := by
+      rw [mulVec_mulVec]
+      rfl
+    rw [h_eq]
     exact sub_one_mul_mulVec_mem_colSpan_isotropicFramePair hp hP h_ker
   obtain ⟨w, hw : isotropicFramePair γ' * w = (m - 1) * P * y⟩ :=
     exists_mul_eq_of_range_le h_col
