@@ -59,13 +59,12 @@ open NumberField (InfinitePlace)
 
 section Frame
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n n' r : Type} [Fintype n] [DecidableEq n]
+variable {E : Type} [Field E] [CMType E] {n n' r : Type} [Fintype n] [DecidableEq n]
   [Fintype n'] [DecidableEq n'] [Fintype r] [DecidableEq r] {s : n → ℤˣ} {s' : n' → ℤˣ}
   {W : Space E n s} {W' : Space E n' s'} {D : W.Splitting W' r}
 
 variable {b : GL r (𝔸 E)}
 
-omit [WeilData E] in
 /-- Let `D` split `W` as `W'` plus hyperbolic planes indexed by `r`, and let it be adapted at `1`
 to `b`: at each infinite place `w` the frame `D.frameAt 1 b` of `W` has orthonormal columns (and it
 is integral at the finite places). This frame is square, so its rows are orthonormal as well. -/
@@ -75,7 +74,6 @@ lemma frameAt_real_mul_conjTranspose (h : D.IsAdapted 1 b) (w : InfinitePlace E)
   exact (mul_eq_one_comm_of_card_eq ((r ⊕ r) ⊕ n') n ℂ (by simp +arith [D.card_eq])).1
     (h_orthonormal w)
 
-omit [WeilData E] in
 /-- Let `D` split `W` as `W'` plus hyperbolic planes indexed by `r`, with an adapted frame
 `F = D.frameAt 1 b`. At an infinite place `w`, with `S` the diagonal matrix of the signs `s` of
 `W`, we have `S F = F T`, where `T` is the block diagonal matrix of the exchange of the two lines of
@@ -95,6 +93,8 @@ omit [Fintype n] in
 lemma posProj_eq : posProj s = (2⁻¹ : ℂ) • (1 + signMatrix s) := by
   rw [signMatrix_eq_posProj_sub]
   module
+
+variable [WeilData E]
 
 /-- The vector `L a + I z + K c` with coordinates `a`, `z`, `c` in the directions `L`, `I`, `K` of
 the real mixed model of a splitting `D` adapted at `1` to `b`. -/
@@ -332,7 +332,7 @@ end LinearAlgebra
 
 section DetVector
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n r : Type} [Fintype n] [DecidableEq n]
+variable {E : Type} [Field E] [CMType E] {n r : Type} [Fintype n] [DecidableEq n]
   [Fintype r] [DecidableEq r]
 
 /-- The square matrix `u₊ F` at the infinite place `w`: the positive part of the point `u` of
@@ -366,7 +366,6 @@ def detVector (s : n → ℤˣ) (t : r → ℤˣ) (k : ℕ) (m : InfinitePlace E
 
 variable {s : n → ℤˣ} {t : r → ℤˣ}
 
-omit [WeilData E] in
 /-- The value of the determinant vector at `u`: `realVac u` times the conjugate of the product of
 the powers of the principal minors of `posCoordMatrix s t F u w` on the two blocks of signs. -/
 lemma detVector_apply (k : ℕ) (m : InfinitePlace E → ℕ) (F : InfinitePlace E → Matrix n r ℂ)
@@ -396,7 +395,7 @@ lemma detVector_apply (k : ℕ) (m : InfinitePlace E → ℕ) (F : InfinitePlace
     rfl
   simp [detVector, detPoly, polyVector_apply, eval_rename, h_minor]
 
-omit [WeilData E] [CMType E] [DecidableEq n] in
+omit [CMType E] [DecidableEq n] in
 /-- A substitution that multiplies the rows of the positive variables by a block diagonal matrix
 `g w` at each place multiplies the determinant of `detPolyMatrix` on the block of sign `σ` by the
 principal minor of `g w` on that block. -/
@@ -429,7 +428,6 @@ lemma aeval_det_detPolyMatrix (F : InfinitePlace E → Matrix n r ℂ) {g : GInf
     ← RingHom.map_det, mul_comm]
   rfl
 
-omit [WeilData E] in
 /-- Let `card n = 2 (k + q)`, with `q` the number of negative signs of `s`. A point `g` of the
 archimedean unitary group of `V` whose components are block diagonal for the signs `t`, acting in
 the real Weil representation of weight `targetWeight n μ` on the target and `0` on the source, with
