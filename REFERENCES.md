@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 81
+- compared, place confirmed: 82
 - not compared, no place given: 7
 - place confirmed at second hand: 32
-- work found, no place given: 107
+- work found, no place given: 106
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -138,7 +138,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Kashiwara, Vergne, On the Segal–Shale–Weil representations and harmonic polynomials | compared, place confirmed | `Lib/Weil/DualPair/HolomorphicData` |
 | Kashiwara–Vergne 1978 | work found, no place given | `Lib/Weil/CompactLift/DefiniteThetaLift` |
 | Katz, Divisibilities, congruences, and Cartier duality | work found, no place given | `New/Derivatives/Sharpness/OneCurve` |
-| Kisin 2006; Bhatt-Morrow-Scholze 2018 | work found, no place given | `Lib/PadicHodge/Kisin/FrameTheorem` |
+| Kisin 2006, Prop. (2.1.5), Lemma (2.1.15) (pp. 21, 24 of the preprint); Bhatt-Morrow-Scholze 2018, Thm 4.4, Prop. 4.34 (arXiv v3, pp. 33, 44) | compared, place confirmed | `Lib/PadicHodge/Kisin/FrameTheorem` |
 | Kisin, Crystalline representations and F-crystals, Progr. Math. 253 (2006) | compared, place confirmed | `Lib/PadicHodge/RadiusLemma` |
 | Kisin, Potentially semi-stable deformation rings, JAMS 21 (2008) | compared, place confirmed | `Lib/PadicHodge/RadiusLemma` |
 | Knightly and Li, Traces of Hecke operators (2006) | work found, no place given | `Lib/Adelic/TraceFormula/TraceComparison` |
