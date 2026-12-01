@@ -188,6 +188,23 @@ lemma IsFrob.map (h_equivariant : ∀ (g : Γ') (x : Ω), j (φ g • x) = g •
 
 /-! ### The calculus of Frobenius elements -/
 
+open IsLocalRing Polynomial in
+/-- On an infinite residue field, a Frobenius element determines its exponent. The two power maps
+agree on every residue, so their monomials have equal degree. -/
+lemma IsFrob.exponent_eq [Infinite (ResidueField A)] (h : IsFrob A q σ) (h' : IsFrob A q' σ) :
+    q = q' := by
+  have power {n : ℕ} (hn : IsFrob A n σ) (x : A) :
+      residue A ⟨σ • (x : Ω), (mem_decompGroup_iff.mp hn.1 _).2 x.2⟩ = residue A x ^ n := by
+    rw [← map_pow]
+    exact (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).2 <| (A.valuation_lt_one_iff _).2 <|
+      hn.valuation_sub_pow_lt_one ((A.valuation_le_one_iff _).2 x.2)
+  have eq : (X : (ResidueField A)[X]) ^ q = X ^ q' := by
+    apply Polynomial.funext
+    intro z
+    obtain ⟨x, rfl⟩ := residue_surjective z
+    simpa only [eval_pow, eval_X] using (power h x).symm.trans (power h' x)
+  simpa only [natDegree_X_pow] using congrArg natDegree eq
+
 /-- If `σ` is a Frobenius element for `q` at `A`, then `g * σ * g⁻¹` is one at `g • A`. -/
 lemma IsFrob.conj (h : IsFrob A q σ) (g : Γ) : IsFrob (g • A) q (g * σ * g⁻¹) := by
   refine ⟨conj_mem_decompGroup_smul h.mem_decompGroup, fun x hx ↦ ?_⟩
@@ -219,9 +236,12 @@ lemma IsFrob.mul_iff (h : IsFrob A q σ) : IsFrob A (q * q') (σ * τ) ↔ IsFro
     _ ↔ (σ • A).valuation (σ • (τ • x - x ^ q')) < 1 := by rw [hσ_stab]
     _ ↔ A.valuation (τ • x - x ^ q') < 1 := smul_apply_smul_lt_one_iff σ
 
+lemma isFrob_one_one : IsFrob A 1 (1 : Γ) :=
+  ⟨one_mem _, fun x _ ↦ by simp⟩
+
 lemma IsFrob.pow (h : IsFrob A q σ) (n : ℕ) : IsFrob A (q ^ n) (σ ^ n) := by
   induction n with
-  | zero => simpa using show IsFrob A 1 (1 : Γ) from ⟨one_mem _, fun x _ ↦ by simp⟩
+  | zero => simpa using isFrob_one_one
   | succ n ih =>
     rw [pow_succ, pow_succ]
     exact ih.mul_iff.mpr h
@@ -236,6 +256,12 @@ def inertiaGroup : Subgroup Γ where
   inv_mem' hσ := hσ.mul_iff.1 (by simp [↓ IsFrob])
 
 lemma mem_inertiaGroup_iff : σ ∈ inertiaGroup Γ A ↔ IsFrob A 1 σ := Iff.rfl
+
+/-- An element that stabilises the place conjugates its inertia group into itself. -/
+lemma conj_mem_inertiaGroup_of_mem_decompGroup {g : Γ} (hg : g ∈ decompGroup Γ A)
+    (hσ : σ ∈ inertiaGroup Γ A) : g * σ * g⁻¹ ∈ inertiaGroup Γ A := by
+  have h := hσ.conj g
+  rwa [MulAction.mem_stabilizer_iff.mp hg] at h
 
 /-- Two Frobenius elements `σ`, `τ` for the same `q` at `A` differ by inertia: `σ⁻¹ τ` lies in the
 inertia group. -/

@@ -56,17 +56,6 @@ open MvPowerSeries Finset Nat ComplexConjugate NumberField
 namespace New
 variable {p : ℕ} [Fact p.Prime]
 
-/-- If `N y` is an algebraic integer for a natural number `N` prime to `p`, then `y` is integral at
-all places above `p`. -/
-lemma isIntegralAbove_of_isIntegral_mul {E : Type} [Field E] [CMType E] {N : ℕ} {y : E}
-    (hN : ¬p ∣ N) (hy : IsIntegral ℤ (N * y)) : IsIntegralAbove p y := by
-  intro v hv
-  have hN_val : v.valuation E (N : E) = 1 := by
-    rw [← map_natCast (algebraMap (𝓞 E) E), v.valuation_eq_one_iff_notMem]
-    exact mt (v.natCast_mem_iff_dvd hv).1 hN
-  have h_val : v.valuation E (N * y) ≤ 1 := v.valuation_le_one (⟨N * y, hy⟩ : 𝓞 E)
-  rwa [map_mul, hN_val, one_mul] at h_val
-
 variable [PadicPlace p] {J : Type} [Fintype J]
 
 /-- For a family `w` in the field `E = P.E s`, the linear forms `μ_i z = ∑ μ_(i τ) z_τ` with the
@@ -157,7 +146,8 @@ lemma isIntegralAbove_resolutionVectors (D : Data P) {w : J → D.E} {c : J → 
     IsIntegralAbove p (D.resolutionVectors w i x) := by
   cases x
   -- `q₁ M u = (q₁ w) π_M`, and `q₁ w` is an integer because `q₁ 𝔞₀ ⊆ 𝓞 E`
-  refine isIntegralAbove_of_isIntegral_mul (D.not_dvd_q₁_mul_M h_nonsplit) ?_
+  refine isIntegralAbove_iff_exists_coprime_denominator.mpr
+    ⟨D.q₁ * D.M, (Fact.out : p.Prime).coprime_iff_not_dvd.2 (D.not_dvd_q₁_mul_M h_nonsplit), ?_⟩
   have h_int : IsIntegral ℤ (D.q₁ * w i) := by
     refine algebraMap_mem_Ô.1 ?_
     have h_mem_Ô : (D.q₁ : 𝔸f D.E) * P.α D.towerExp * finiteImage w i ∈ Ô D.E :=
@@ -447,34 +437,29 @@ lemma powerDegree_add_partnerDegree_le_of_isNearPair (D : Data P) {p : ℕ} [hp 
     {Φ₀ : Finset D.Φ} {e j : D.Φ → ℕ} (he : ∀ τ ∈ Φ₀, D.IsNearPair p τ (e τ))
     (hj : ∀ τ ∈ Φ₀, j τ = l (τ, ()) / p ^ e τ) :
     powerDegree p Φ₀ e j + partnerDegree (P.partner D.towerExp p) Φ₀ e j ≤ l := by
-  classical
   rintro ⟨t, ⟨⟩⟩
-  rw [Finsupp.add_apply, partnerDegree_apply]
-  set ends : Finset D.Φ := {τ ∈ Φ₀ | P.partner D.towerExp p (e τ) τ = t}
-  by_cases ht : t ∈ Φ₀
-  · -- A start is not an end.
-    have h_zero : ∑ τ ∈ ends, j τ = 0 := sum_eq_zero fun τ hτ ↦
-      absurd (mem_filter.1 hτ).2
-        ((he τ (mem_filter.1 hτ).1).end_ne_start hp.out h_nonsplit hk (he t ht))
-    simpa [powerDegree_apply_of_mem ht, hj t ht, h_zero] using mul_div_le _ _
-  rw [powerDegree_apply_of_notMem ht, zero_add]
-  rcases ends.eq_empty_or_nonempty with h_empty | ⟨τ, hτ⟩
-  · simp [h_empty]
-  -- At the end of the one near pair `(τ, e τ)` the degree is `j τ ≤ 2 b / p ^ e τ ≤ b ≤ l t`.
-  obtain ⟨hτ₀, h_end⟩ := mem_filter.1 hτ
-  have h_single : ∑ τ' ∈ ends, j τ' = j τ := by
-    refine sum_eq_single_of_mem τ hτ fun τ' hτ' hne ↦ ?_
-    obtain ⟨hτ'₀, h_end'⟩ := mem_filter.1 hτ'
-    exact absurd ((he τ' hτ'₀).eq_and_eq_of_partner_eq hp.out h_nonsplit hk (he τ hτ₀)
-      (h_end'.trans h_end.symm)).1 hne
-  have h_pow : (2 : ℝ) ≤ p ^ e τ :=
-    mod_cast hp.out.two_le.trans (le_self_pow (he τ hτ₀).pos.ne' p)
-  have h_end_bPlace : t ∈ D.bPlaces := by simpa only [h_end] using (he τ hτ₀).end_mem
-  rw [h_single, ← cast_le (α := ℝ)]
-  calc (j τ : ℝ) ≤ 2 * D.b / 2 := by
-        grw [hj τ hτ₀, cast_div_le, D.le_two_mul_b hl, cast_pow, ← h_pow]
-    _ ≤ D.weight t := by linarith [D.b_le_weight h_end_bPlace]
-    _ ≤ l (t, ()) := hl.weight_le t
+  rw [Finsupp.add_apply]
+  let dest := fun τ ↦ P.partner D.towerExp p (e τ) τ
+  have inj : Set.InjOn dest Φ₀ := fun a ha b hb h ↦
+    ((he a ha).eq_and_eq_of_partner_eq hp.out h_nonsplit hk (he b hb) h).1
+  by_cases reached : t ∈ Φ₀.image dest
+  · obtain ⟨τ, hτ, rfl⟩ := mem_image.1 reached
+    -- A partner is not a start, so its entire degree comes from its unique incoming pair.
+    have outside : dest τ ∉ Φ₀ := fun h ↦
+      (he τ hτ).end_ne_start hp.out h_nonsplit hk (he _ h) rfl
+    rw [powerDegree_apply_of_notMem outside, zero_add, partnerDegree_apply_of_injOn inj hτ,
+      ← cast_le (α := ℝ)]
+    have h_pow : (2 : ℝ) ≤ p ^ e τ :=
+      mod_cast hp.out.two_le.trans (le_self_pow (he τ hτ).pos.ne' p)
+    -- At the partner, j τ ≤ 2 b / p ^ (e τ) ≤ b ≤ l (dest τ, ()).
+    calc (j τ : ℝ) ≤ 2 * D.b / 2 := by
+           grw [hj τ hτ, cast_div_le, D.le_two_mul_b hl, cast_pow, ← h_pow]
+      _ ≤ D.weight (dest τ) := by linarith [D.b_le_weight (he τ hτ).end_mem]
+      _ ≤ l (dest τ, ()) := hl.weight_le _
+  · rw [partnerDegree_apply_of_notMem_image reached, add_zero]
+    by_cases ht : t ∈ Φ₀
+    · simpa [powerDegree_apply_of_mem ht, hj t ht] using mul_div_le (l (t, ())) (p ^ e t)
+    · simp [powerDegree_apply_of_notMem ht]
 
 /-- The map `τ ↦ -p ^ e * τ` from a place to its partner is a bijection. -/
 lemma partner_bijective (D : Data P) (p e : ℕ) : Function.Bijective (P.partner D.towerExp p e) :=
@@ -489,7 +474,6 @@ lemma powerDegree_add_partnerDegree_le_of_k_lt (D : Data P) {p : ℕ}
     (hj : ∀ τ : D.Φ, j τ = min ((l (τ, ()) - D.lossFactorCount) / p)
       (l (P.partner D.towerExp p 1 τ, ()))) :
     powerDegree p univ 1 j + partnerDegree (P.partner D.towerExp p) univ 1 j ≤ l := by
-  classical
   -- At `t = -p τ` the two degrees add up to `p j_t + j_τ ≤ (l_t - n♯)₊ + min n♯ l_t = l_t`.
   rintro ⟨t, ⟨⟩⟩
   obtain ⟨τ, rfl⟩ := (D.partner_bijective p 1).surjective t
@@ -498,8 +482,7 @@ lemma powerDegree_add_partnerDegree_le_of_k_lt (D : Data P) {p : ℕ}
   have h_partner : j τ ≤ min D.lossFactorCount (l (P.partner D.towerExp p 1 τ, ())) := by
     grw [hj, D.div_le_lossFactorCount hl hk (τ, ())]
   have h_end : partnerDegree (P.partner D.towerExp p) univ 1 j (P.partner D.towerExp p 1 τ, ()) =
-      j τ := by
-    simp [partnerDegree_apply, (D.partner_bijective p 1).injective.eq_iff, filter_eq']
+      j τ := partnerDegree_apply_of_injOn (D.partner_bijective p 1).injective.injOn (mem_univ τ)
   rw [Finsupp.add_apply, powerDegree_apply_of_mem (mem_univ _), h_end, Pi.one_apply, pow_one]
   lia
 
@@ -525,13 +508,12 @@ lemma leastValLE_twelve_of_split (D : Data P) {p : ℕ} [Fact p.Prime] {l : D.Φ
 that is inert in `ℚ(√-d)`, `d = P.d`. Let `w` be a tight frame of length `M = D.M` with
 multiplicities `c`, and `l` a degree between the weights `κ(τ) = D.weight τ` and `κ(τ) + x ^ 42`.
 Then `v(l!) + val₁₂(l) ≤ S_p + 2 ∑ v(B_τ)`. -/
-lemma leastValLE_twelve_of_lt (D : Data P) {p : ℕ} [hp : Fact p.Prime] {l : D.Φ × Unit →₀ ℕ}
+lemma leastValLE_twelve_of_lt (D : Data P) {p : ℕ} [Fact p.Prime] {l : D.Φ × Unit →₀ ℕ}
     (hl : D.IsNearWeights l) [PadicPlace p] {J : Type} [Fintype J] {w : J → D.E} {c : J → ℕ}
     (hw : IsTightFrame w c D.M) (h_inert : chiK P.d p = -1) (hk : D.k < p) :
     P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 l
       (D.localPrimeSumTotal p + 2 * ∑ x : D.Φ × Unit, (padicValNat p (D.lossProduct (l x)) : ℝ) -
         ∑ x : D.Φ × Unit, (padicValNat p (l x)! : ℝ)) := by
-  have h13 : 13 ≤ p := P.thirteen_le_of_chiK_ne_one hp.out (by norm_num [h_inert])
   let j (τ : D.Φ) : ℕ := min ((l (τ, ()) - D.lossFactorCount) / p)
     (l (P.partner D.towerExp p 1 τ, ()))
   -- All places are coupled with `e_τ = 1`; this is allowed as `τ ↦ -p τ` is a bijection.
@@ -546,7 +528,7 @@ lemma leastValLE_twelve_of_lt (D : Data P) {p : ℕ} [hp : Fact p.Prime] {l : D.
   have h_couple : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 6
       (powerDegree p univ 1 j + partnerDegree (P.partner D.towerExp p) univ 1 j)
         (-∑ τ : D.Φ, (j τ : ℝ)) :=
-    (P.cmCurve.leastValLE_six_of_isCouplingFamily h_inert (by lia)
+    (P.cmCurve.leastValLE_six_of_isCouplingFamily h_inert
       (D.norm_resolutionForms_le_one hw) hϖ h_lam_unit h_normal h_family j).1
   -- The last six copies supply the remaining degree `η` at valuation at most `0`.
   have h_twelve : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 l
@@ -566,7 +548,7 @@ lemma _root_.New.chiK_eq_neg_one_of_ne {d : ℕ} [Fact d.Prime] {p : ℕ} [Fact 
     (h_ne : p ≠ d) (h_nonsplit : chiK d p ≠ 1) : chiK d p = -1 := by
   simpa [h_ne, h_nonsplit] using chiK_cases d p
 
-/-- Let `D` be admissible data for the parameters `P`, `p` a prime with `2 < p ≤ k = D.k` that does
+/-- Let `D` be admissible data for the parameters `P`, `p` a prime with `p ≤ k = D.k` that does
 not split in `ℚ(√-d)`, `w` a tight frame of length `M = D.M` with multiplicities `c`, and `(τ, e τ)`
 a near pair for each `τ ∈ Φ₀`: `e τ` lies in `I_p`, `e τ < l₀ / 2` with `l₀` the least power of `3`
 above `27 * D.towerExp`, and `τ` and its partner `-p ^ e τ * τ` lie in the set `D.bPlaces` of places
@@ -577,7 +559,7 @@ theta product along the forms `P.resolutionForms D.towerExp w` and `H` integral.
 `v(ν'! ν''!) + val₆(ν) ≤ γ_p |ν| - |j|`. -/
 lemma leastValLE_six_of_isNearPair (D : Data P) {p : ℕ} [Fact p.Prime] [PadicPlace p]
     {J : Type} [Fintype J] {w : J → D.E} {c : J → ℕ} (hw : IsTightFrame w c D.M)
-    (h_nonsplit : chiK P.d p ≠ 1) (hp2 : 2 < p) (hk : p ≤ D.k) {Φ₀ : Finset D.Φ} {e : D.Φ → ℕ}
+    (h_nonsplit : chiK P.d p ≠ 1) (hk : p ≤ D.k) {Φ₀ : Finset D.Φ} {e : D.Φ → ℕ}
     (he : ∀ τ ∈ Φ₀, D.IsNearPair p τ (e τ)) (j : D.Φ → ℕ) :
     P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 6
       (powerDegree p Φ₀ e j + partnerDegree (P.partner D.towerExp p) Φ₀ e j)
@@ -592,7 +574,7 @@ lemma leastValLE_six_of_isNearPair (D : Data P) {p : ℕ} [Fact p.Prime] [PadicP
   have h_inert : chiK P.d p = -1 := (he τ hτ).inert
   obtain ⟨ϖ, lam, hϖ, h_lam_unit, h_normal⟩ :=
     D.exists_hasNormalForm_resolutionForms (p := p) hw h_inert
-  exact (P.cmCurve.leastValLE_six_of_isCouplingFamily h_inert hp2 (D.norm_resolutionForms_le_one hw)
+  exact (P.cmCurve.leastValLE_six_of_isCouplingFamily h_inert (D.norm_resolutionForms_le_one hw)
     hϖ h_lam_unit h_normal (D.isCouplingFamily_of_isNearPair h_nonsplit hk he) j).2
 
 /-- Let `D` be admissible data for the parameters `P`, with the CM field `E = D.E` and its places
@@ -631,7 +613,7 @@ lemma leastValLE_twelve_localPrimeSumTotal_of_le (D : Data P) {p : ℕ} [hp : Fa
   let v (ν : D.Φ × Unit →₀ ℕ) : ℝ := ∑ x : D.Φ × Unit, (padicValNat p (ν x)! : ℝ)
   have h_couple : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 6 (ν' + ν'')
       (γ * (ν' + ν'').degree - ∑ τ ∈ Φ₀, (j τ : ℝ) - v ν' - v ν'') :=
-    D.leastValLE_six_of_isNearPair hw h_nonsplit (by lia) hk he j
+    D.leastValLE_six_of_isNearPair hw h_nonsplit hk he j
   -- The last six copies supply the remaining degree `η` at the rate `γ`.
   have h_twelve : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 l
       (γ * l.degree - ∑ τ : D.Φ, (j τ : ℝ) - v ν' - v ν'' - v η) := by

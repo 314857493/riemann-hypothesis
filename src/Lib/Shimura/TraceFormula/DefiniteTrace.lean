@@ -87,7 +87,7 @@ private lemma New.pi_sum_apply_mem_coindV_inf_levelSpace {A G Γ W : Type*} [Fie
         rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left])
   have invariant (k : K) (g : G) : S (g * k) = S g := by
     ext γ
-    rw [h_mem_S, h_mem_S, mul_inv_rev, mul_assoc, mul_mem_cancel_left (inv_mem k.2)]
+    rw [h_mem_S, h_mem_S, mul_inv_rev, mul_assoc, mul_mem_cancel_left (inv_mem k.property)]
   refine ⟨⟨fun γ g ↦ ?_, fun g hg ↦ ?_⟩, fun k ↦ funext fun g ↦ ?_⟩
   · rw [LinearMap.pi_apply, LinearMap.pi_apply, LinearMap.sum_apply, LinearMap.sum_apply, map_sum,
       equivariant γ g]
@@ -150,6 +150,50 @@ private lemma New.trace_mul_comp_proj_comp_eq_finsum_cosetFn {A G Γ W M : Type*
       simp only [mem_S', ite_mul, zero_mul]
 
 /-- Let `ι` identify `M` with the `F : G → W` with `F (e γ * g) = ρ γ (F g)`, zero on `D` and right
+`K`-invariant, let `γ ∈ S i g` exactly when `g⁻¹ * (e γ * r i) ∈ K`, let `S i g` be empty for `g`
+in `D`, and let `∑ i, w i * #(S i g) = 1` for `g` off `D`. Then the functions
+`g ↦ ∑ γ ∈ S i g, ρ γ v` lie in the range of `ι`, giving linear maps `J i : W → M`, and the maps
+`ψ ↦ J i (ι ψ (r i))`, weighted by `w i`, add up to the identity of `M`. -/
+private lemma New.exists_sum_smul_comp_eq_self {A G Γ W M I : Type*} [Field A] [Group G]
+    [Group Γ] [AddCommGroup W] [Module A W] [AddCommGroup M] [Module A M] [Fintype I]
+    {e : Γ →* G} {ρ : Representation A Γ W} {K : Subgroup G} {D : Set G}
+    (ι : M →ₗ[A] G → W) (hι_injective : Injective ι)
+    (hι_range : ι.range = ρ.coindV e ⊓ Submodule.pi D ⊥ ⊓ levelSpace (rightRegular A G W) K)
+    (r : I → G) (w : I → A) (S : I → G → Finset Γ)
+    (h_mem_S : ∀ (i : I) (g : G) (γ : Γ), γ ∈ S i g ↔ g⁻¹ * (e γ * r i) ∈ K)
+    (h_empty : ∀ g ∈ D, ∀ i : I, S i g = ∅)
+    (h_count : ∀ g ∉ D, ∑ i : I, w i * #(S i g) = 1) :
+    ∃ J : I → W →ₗ[A] M, (∀ (i : I) (v : W) (g : G), ι (J i v) g = ∑ γ ∈ S i g, ρ γ v) ∧
+      ∀ ψ : M, ∑ i, w i • J i (ι ψ (r i)) = ψ := by
+  classical
+  have mem_range (i : I) (v : W) : pi (fun g ↦ ∑ γ ∈ S i g, ρ γ) v ∈ ι.range :=
+    hι_range.ge (pi_sum_apply_mem_coindV_inf_levelSpace (r i) (S i) (h_mem_S i)
+      (fun g hg ↦ h_empty g hg i) v)
+  let J (i : I) : W →ₗ[A] M :=
+    codRestrictOfInjective (pi fun g ↦ ∑ γ ∈ S i g, ρ γ) ι hι_injective (mem_range i)
+  have ι_J (i : I) (v : W) (g : G) : ι (J i v) g = ∑ γ ∈ S i g, ρ γ v := by simp [J]
+  refine ⟨J, ι_J, fun ψ ↦ ?_⟩
+  refine hι_injective (funext fun g ↦ ?_)
+  obtain ⟨⟨equivariant, vanishes⟩, invariant⟩ := hι_range.le (mem_range_self ι ψ)
+  -- Each `γ ∈ S i g` contributes `ρ γ (ι ψ (r i)) = ι ψ (e γ * r i) = ι ψ g`.
+  have h_rho_apply_eq (i : I) (γ : Γ) (hγ : γ ∈ S i g) : ρ γ (ι ψ (r i)) = ι ψ g := by
+    rw [← equivariant]
+    -- right invariance under `k = g⁻¹ * (e γ * r i)`, evaluated at `g`
+    have h_inv := congrFun (invariant ⟨g⁻¹ * (e γ * r i), (h_mem_S i g γ).mp hγ⟩) g
+    rwa [rightRegular_apply_apply, Pi.smul_apply, MonoidHom.one_apply, one_smul,
+      mul_inv_cancel_left] at h_inv
+  calc
+    ι (∑ i, w i • J i (ι ψ (r i))) g = (∑ i, w i * #(S i g)) • ι ψ g := by
+      rw [map_sum, Finset.sum_apply, sum_smul]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [map_smul, Pi.smul_apply, ι_J, Finset.sum_congr rfl fun γ hγ ↦ h_rho_apply_eq i γ hγ,
+        Finset.sum_const, ← Nat.cast_smul_eq_nsmul A, smul_smul]
+    _ = ι ψ g := by
+      by_cases hg : g ∈ D
+      · rw [show ι ψ g = 0 from vanishes g hg, smul_zero]
+      · rw [h_count g hg, one_smul]
+
+/-- Let `ι` identify `M` with the `F : G → W` with `F (e γ * g) = ρ γ (F g)`, zero on `D` and right
 `K`-invariant; `T` sends `F` to the right translate of `s ∘ F ∘ σ⁻¹` by `a`, and `σ` preserves `K`.
 For points `r i` of `G` and weights `w i` such that `S i g = {γ | e γ * r i ∈ g K}` is empty on `D`
 and `∑ i, w i * #(S i g) = 1` off `D`, `M` is finite-dimensional and `tr T` is the sum over `i` of
@@ -175,32 +219,8 @@ lemma New.trace_eq_weighted_sum {A G Γ W M I : Type*} [Field A] [Group G] [Grou
   -- For `v : W` the function `g ↦ ∑ γ ∈ S i g, ρ γ v` lies in `M`; call it `J i v`. The maps
   -- `ψ ↦ J i (ι ψ (r i))`, weighted by `w i`, add up to the identity of `M`. So `M` is a quotient
   -- of `I → W`, and the trace of `T` is a weighted sum of traces that can be moved over to `W`.
-  have mem_range (i : I) (v : W) : pi (fun g ↦ ∑ γ ∈ S i g, ρ γ) v ∈ ι.range :=
-    hι_range.ge (pi_sum_apply_mem_coindV_inf_levelSpace (r i) (S i) (h_mem_S i)
-      (fun g hg ↦ h_empty g hg i) v)
-  let J (i : I) : W →ₗ[A] M :=
-    codRestrictOfInjective (pi fun g ↦ ∑ γ ∈ S i g, ρ γ) ι hι_injective (mem_range i)
-  have ι_J (i : I) (v : W) (g : G) : ι (J i v) g = ∑ γ ∈ S i g, ρ γ v := by simp [J]
-  have sum_J (ψ : M) : ∑ i, w i • J i (ι ψ (r i)) = ψ := by
-    refine hι_injective (funext fun g ↦ ?_)
-    obtain ⟨⟨equivariant, vanishes⟩, invariant⟩ := hι_range.le (mem_range_self ι ψ)
-    -- Each `γ ∈ S i g` contributes `ρ γ (ι ψ (r i)) = ι ψ (e γ * r i) = ι ψ g`.
-    have h_rho_apply_eq (i : I) (γ : Γ) (hγ : γ ∈ S i g) : ρ γ (ι ψ (r i)) = ι ψ g := by
-      rw [← equivariant]
-      -- right invariance under `k = g⁻¹ * (e γ * r i)`, evaluated at `g`
-      have h_inv := congrFun (invariant ⟨g⁻¹ * (e γ * r i), (h_mem_S i g γ).mp hγ⟩) g
-      rwa [rightRegular_apply_apply, Pi.smul_apply, MonoidHom.one_apply, one_smul,
-        mul_inv_cancel_left] at h_inv
-    calc
-      ι (∑ i, w i • J i (ι ψ (r i))) g = (∑ i, w i * #(S i g)) • ι ψ g := by
-        rw [map_sum, Finset.sum_apply, sum_smul]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [map_smul, Pi.smul_apply, ι_J, Finset.sum_congr rfl fun γ hγ ↦ h_rho_apply_eq i γ hγ,
-          Finset.sum_const, ← Nat.cast_smul_eq_nsmul A, smul_smul]
-      _ = ι ψ g := by
-        by_cases hg : g ∈ D
-        · rw [show ι ψ g = 0 from vanishes g hg, smul_zero]
-        · rw [h_count g hg, one_smul]
+  obtain ⟨J, ι_J, sum_J⟩ := exists_sum_smul_comp_eq_self ι hι_injective hι_range r w S h_mem_S
+    h_empty h_count
   have h_finite : Module.Finite A M :=
     .of_surjective (lsum A (fun _ : I ↦ W) A J) fun ψ ↦
       ⟨fun i ↦ w i • ι ψ (r i), by
@@ -319,7 +339,7 @@ private lemma New.Variety.exists_isCompact_gram_mkAdelicGL_mem (E n : Type) [Fie
   rw [Pi.inv_apply]
   dsimp only [u]
   rw [← map_inv]
-  exact (⟨_, ha w⟩⁻¹ : unitary (Matrix n n ℂ)).2
+  exact (⟨_, ha w⟩⁻¹ : unitary (Matrix n n ℂ)).property
 
 /-- If `r` and `y` are frames for the same rational form `β` and lie in one coset of `V`, then
 `r` and `Y y`, for `Y` in `GL_n(E)`, lie in one double coset `GL_n(E) r (GU E n ⊓ V)`. -/
@@ -610,6 +630,30 @@ lemma finite_support_countTerm_definite (hN : IsNeat n 𝔑) (a : heckeAlgebra n
     exact mem_iUnion.mpr ⟨j, (y, μ), ⟨left_ne_zero_of_mul h_ne, mem_univ μ⟩, rfl⟩
   exact finite_of_finite_preimage h_triples (support_countTerm_subset_range_orbit a w)
 
+/-- Let the level `𝔑` be neat. A definite frame `g` lies in exactly one coset `y x_j K`, where
+`x_j = j.frame` is the frame of the definite class `j` and `K = levelGU n 𝔑`: if `S j` is the
+finite set of the `y : GL n E` with `j.coset y = g K`, for each definite class `j`, then the
+cardinalities of the sets `S j` add up to `1`. -/
+private lemma sum_card_eq_one_of_isSignedFrame [Fintype (DefiniteClass n 𝔑)] (hN : IsNeat n 𝔑)
+    {g : GL n (𝔸f E)} (hg : IsSignedFrame g 1) {S : DefiniteClass n 𝔑 → Finset (GL n E)}
+    (hS : ∀ (j : DefiniteClass n 𝔑) (y : GL n E), y ∈ S j ↔ j.coset y = QuotientGroup.mk g) :
+    ∑ j : DefiniteClass n 𝔑, (1 : ℂ) * (S j).card = 1 := by
+  classical
+  obtain ⟨i, y, h_coset⟩ := (isSignedFrame_one_iff (𝔑 := 𝔑) g).mp hg
+  have h_mem (j : DefiniteClass n 𝔑) (z : GL n E) : z ∈ S j ↔ j = i ∧ z = y := by
+    rw [hS, ← h_coset]
+    exact ⟨eq_and_eq_of_coset_eq hN, fun ⟨hj, hz⟩ ↦ by rw [hj, hz]⟩
+  have h_S (j : DefiniteClass n 𝔑) : S j = if j = i then {y} else ∅ := by
+    ext z
+    rw [h_mem]
+    split_ifs with hj
+    · simp only [Finset.mem_singleton, hj, true_and]
+    · simp only [Finset.notMem_empty, iff_false, not_and]
+      exact fun h _ ↦ hj h
+  simp only [h_S, apply_ite Finset.card, Finset.card_singleton, Finset.card_empty, one_mul,
+    apply_ite Nat.cast, Nat.cast_one, Nat.cast_zero, Finset.sum_ite_eq', Finset.mem_univ,
+    ↓reduceIte]
+
 variable [Module.Finite ℂ W]
 
 /-- Let `ξ` be a representation of `GL_n(E)` on a finite-dimensional complex space `W`, and let the
@@ -629,7 +673,7 @@ lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (hN : IsNeat n 𝔑
   -- This is `trace_eq_weighted_sum` with all weights equal to `1`: a definite frame `g` lies in
   -- exactly one coset `y x_j K`, and any other `g` lies in none.
   have h_finite_classes : Finite (DefiniteClass n 𝔑) := finite_definiteClass hN
-  have h_fintype_classes : Fintype (DefiniteClass n 𝔑) := .ofFinite _
+  let h_fintype_classes : Fintype (DefiniteClass n 𝔑) := .ofFinite _
   have h_finite (j : DefiniteClass n 𝔑) (g : GL n (𝔸f E)) :
       {y : GL n E | j.coset y = QuotientGroup.mk g}.Finite :=
     Set.Subsingleton.finite fun y hy z hz ↦ (eq_and_eq_of_coset_eq hN (hy.trans hz.symm)).right
@@ -641,22 +685,6 @@ lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (hN : IsNeat n 𝔑
       S j g = ∅ :=
     Finset.eq_empty_of_forall_notMem fun y hy ↦
       hg ((isSignedFrame_one_iff g).mpr ⟨j, y, (Set.Finite.mem_toFinset _).mp hy⟩)
-  have h_count (g : GL n (𝔸f E)) (hg : IsSignedFrame g 1) :
-      ∑ j : DefiniteClass n 𝔑, (1 : ℂ) * (S j g).card = 1 := by
-    obtain ⟨i, y, h_coset⟩ := (isSignedFrame_one_iff (𝔑 := 𝔑) g).mp hg
-    have h_mem (j : DefiniteClass n 𝔑) (z : GL n E) : z ∈ S j g ↔ j = i ∧ z = y := by
-      rw [Set.Finite.mem_toFinset, Set.mem_ofPred, ← h_coset]
-      exact ⟨eq_and_eq_of_coset_eq hN, fun ⟨hj, hz⟩ ↦ by rw [hj, hz]⟩
-    have h_S (j : DefiniteClass n 𝔑) : S j g = if j = i then {y} else ∅ := by
-      ext z
-      rw [h_mem]
-      split_ifs with hj
-      · simp only [Finset.mem_singleton, hj, true_and]
-      · simp only [Finset.notMem_empty, iff_false, not_and]
-        exact fun h _ ↦ hj h
-    simp only [h_S, apply_ite Finset.card, Finset.card_singleton, Finset.card_empty, one_mul,
-      apply_ite Nat.cast, Nat.cast_one, Nat.cast_zero, Finset.sum_ite_eq', Finset.mem_univ,
-      ↓reduceIte]
   -- The representatives are the frames `x_j`; the twists `σ` and `s` are identities.
   let σ : GL n (𝔸f E) ≃* GL n (𝔸f E) := 1
   have h_weighted : Module.Finite ℂ (definiteForms 𝔑 ξ) ∧
@@ -664,7 +692,9 @@ lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (hN : IsNeat n 𝔑
         ∑ j : DefiniteClass n 𝔑, 1 * ∑ᶠ y : GL n E, cosetFn (levelGU n 𝔑) a.val
           (j.frame⁻¹ * σ (toFinGL y) * σ j.frame) * (1 * ξ y).trace ℂ W :=
     trace_eq_weighted_sum (definiteForms 𝔑 ξ).subtype (subtype_injective _) (range_subtype _)
-      frame (fun _ ↦ 1) S h_mem_S h_S_eq_empty (fun g hg ↦ h_count g (not_not.mp hg)) σ rfl
+      frame (fun _ ↦ 1) S h_mem_S h_S_eq_empty
+        (fun g hg ↦ sum_card_eq_one_of_isSignedFrame hN (not_not.mp hg)
+          (S := fun j ↦ S j g) fun j y ↦ Set.Finite.mem_toFinset _) σ rfl
       fun _ ↦ rfl
   rw [finsum_eq_sum_of_fintype]
   exact ⟨h_weighted.1, h_weighted.2.trans (Finset.sum_congr rfl fun j _ ↦ by
@@ -674,6 +704,15 @@ lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (hN : IsNeat n 𝔑
 /-- At a neat level the space of definite forms with values in `ξ` is finite-dimensional. -/
 lemma finite_definiteForms (hN : IsNeat n 𝔑) : Module.Finite ℂ (definiteForms 𝔑 ξ) :=
   (finite_definiteForms_and_trace_eq_finsum_definiteClass ξ hN 1).left
+
+/-- At a neat level the trace of a Hecke element `a` on the definite forms is the sum, over the
+definite classes `j` and the rational matrices `y`, of `heckeCosetFn a` (the function `∑ a_g [gK]`
+of `a` on cosets) at `x_j⁻¹ y x_j`, where `x_j = j.frame` is the frame of `j`, times `tr (ξ y)`. -/
+lemma trace_definiteForms_eq_finsum_definiteClass (hN : IsNeat n 𝔑) (a : heckeAlgebra n ℂ 𝔑) :
+    (definiteForms.rep 𝔑 ξ a).trace ℂ (definiteForms 𝔑 ξ) =
+      ∑ᶠ (j : DefiniteClass n 𝔑) (y : GL n E),
+        heckeCosetFn a (j.frame⁻¹ * toFinGL y * j.frame) * (ξ y).trace ℂ W :=
+  (finite_definiteForms_and_trace_eq_finsum_definiteClass ξ hN a).right
 
 /-- The trace formula on the definite side. Let `W` be finite-dimensional, `𝔑` neat and `a` a
 regular Hecke element. Suppose `tr ξ(y⁻¹) = ∑ i, w P i` whenever the characteristic polynomial `P`
@@ -710,7 +749,7 @@ lemma trace_definiteForms_eq_finsum_countTerm (hN : IsNeat n 𝔑) {a : heckeAlg
     · have h_separable : (y⁻¹).val.charpoly.Separable :=
         ha (x := j.frame) (by simpa only [invAutInFrame, inv_inv] using h_coeff)
       rw [← hw y⁻¹ h_separable, inv_inv]
-  rw [(finite_definiteForms_and_trace_eq_finsum_definiteClass ξ hN a).right, h_orbits]
+  rw [trace_definiteForms_eq_finsum_definiteClass ξ hN a, h_orbits]
   simp_rw [h_term]
 
 end New.Variety

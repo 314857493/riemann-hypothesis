@@ -156,62 +156,22 @@ lemma coe_weylRatio :
   ext i k
   rw [weylRatio, ← weylElem_star]
   change ((weylElem j (star q) : T.G).val.val * (weylElem j p : T.G).val.val) i k = _
-  rw [Matrix.mul_apply]
-  obtain ⟨h_invol, h_floor, h_level⟩ := oppositeIndex_involutive_and_floorOf_level k
+  simp only [weylElem, mul_weylOn_apply]
   by_cases hk : floorOf k < j ∧ floorOf k < 𝔰.ϱ
-  · have h_swap : level (oppositeIndex k) < 𝔰.ϱ ↔ ¬level k < 𝔰.ϱ := by
-      rcases floorOf_level_cases k with ⟨h1 | h1, h2⟩ | ⟨h1, h2, _⟩ <;> omega
-    have h_col (m : 𝔰.BesselIndex) : (weylElem j p : T.G).val.val m k =
-        if m = oppositeIndex k then
-          if level k < 𝔰.ϱ then (p (floorOf k)).val else Ring.inverse (star (p (floorOf k)).val)
-        else 0 :=
-      weylOn_apply_of_swapped m ⟨hk.1, hk.2, (p (floorOf k)).isUnit⟩
-    rw [Finset.sum_eq_single (oppositeIndex k)
-      (fun m _ hm ↦ by rw [h_col m, ite_eq_right_iff.2 fun h ↦ absurd h hm, mul_zero])
-      (fun hm ↦ absurd (Finset.mem_univ _) hm), h_col, ite_eq_left_iff.2 fun h ↦ absurd rfl h]
-    have h_row : (weylElem j (star q) : T.G).val.val i (oppositeIndex k) =
-        if i = k then
-          if level (oppositeIndex k) < 𝔰.ϱ then (star q (floorOf k)).val
-          else Ring.inverse (star (star q (floorOf k)).val)
-        else 0 := by
-      have h := weylOn_apply_of_swapped (T := T) (P := (· < j))
-        (p := fun n ↦ (star q n : A)) i (k := oppositeIndex k)
-        ⟨h_floor ▸ hk.1, h_floor ▸ hk.2, (star q (floorOf (oppositeIndex k))).isUnit⟩
-      rw [h_invol, h_floor] at h
-      exact h
-    rw [h_row]
-    obtain rfl | hik := eq_or_ne i k
-    · have hk_min : floorOf i < j ⊓ 𝔰.ϱ := lt_inf_iff.2 hk
-      rw [ite_eq_left_iff.2 fun h ↦ absurd rfl h, diagonal_apply_eq,
-        ite_eq_left_iff.2 fun h ↦ absurd hk_min h]
-      by_cases hi : level i < 𝔰.ϱ
-      · have hhi : ¬level (oppositeIndex i) < 𝔰.ϱ := fun h ↦ h_swap.1 h hi
-        rw [ite_eq_left_iff.2 fun h ↦ absurd hi h, ite_eq_left_iff.2 fun h ↦ absurd hi h,
-          ite_eq_right_iff.2 fun h ↦ absurd h hhi, Pi.star_apply, Units.coe_star, star_star,
-          Ring.inverse_unit, ← Units.val_mul, ← div_eq_inv_mul]
-      · rw [ite_eq_right_iff.2 fun h ↦ absurd h hi, ite_eq_right_iff.2 fun h ↦ absurd h hi,
-          ite_eq_left_iff.2 fun h ↦ absurd (h_swap.2 hi) h, Pi.star_apply, Units.coe_star,
-          inverse_star_unit, ← star_mul, mul_comm (p _ : Aˣ)⁻¹.val, ← Units.val_mul,
-          ← div_eq_mul_inv]
-    · rw [ite_eq_right_iff.2 fun h ↦ absurd h hik, zero_mul, diagonal_apply_ne _ hik]
-  · have h_col (m : 𝔰.BesselIndex) : (weylElem j p : T.G).val.val m k =
-        (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) m k :=
-      weylOn_apply_of_not_swapped m fun h ↦ hk ⟨h.1, h.2.1⟩
-    rw [Finset.sum_eq_single k
-      (fun m _ hm ↦ by rw [h_col m, one_apply_ne hm, mul_zero])
-      (fun hm ↦ absurd (Finset.mem_univ _) hm), h_col, one_apply_eq, mul_one]
-    have h_row : (weylElem j (star q) : T.G).val.val i k =
-        (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i k :=
-      weylOn_apply_of_not_swapped i fun h ↦ hk ⟨h.1, h.2.1⟩
-    rw [h_row]
-    obtain rfl | hik := eq_or_ne i k
-    · have hk_min : ¬floorOf i < j ⊓ 𝔰.ϱ := fun h ↦ hk (lt_inf_iff.1 h)
-      rw [one_apply_eq, diagonal_apply_eq, ite_eq_right_iff.2 fun h ↦ absurd h hk_min]
-    · rw [one_apply_ne hik, diagonal_apply_ne _ hik]
+  · have reflect : level (oppositeIndex k) < 𝔰.ϱ ↔ ¬level k < 𝔰.ϱ := by
+      have := level_oppositeIndex_add_level k
+      rcases floorOf_level_cases k with ⟨h | h, _⟩ | ⟨_, h, _⟩ <;> omega
+    by_cases hl : level k < 𝔰.ϱ <;> obtain rfl | hne := eq_or_ne i k <;>
+      simp [weylOn, floorOf_oppositeIndex, oppositeIndex_oppositeIndex, *, div_eq_mul_inv, mul_comm]
+  · obtain rfl | hne := eq_or_ne i k <;> simp [weylOn, *]
 
 /-- The inverse of w_q⁻¹ w_p is w_p⁻¹ w_q. -/
 lemma weylRatio_inv : (weylRatio j p q : T.G)⁻¹ = weylRatio j q p := by
   rw [weylRatio, weylRatio, _root_.mul_inv_rev, inv_inv]
+
+/-- A Weyl ratio commutes with the fixer of the floors below its length. -/
+lemma commute_weylRatio (hs : s ∈ floorGroup j) : Commute (weylRatio j p q : T.G) s :=
+  (commute_weylElem (p := q) hs).inv_left.mul_left (commute_weylElem (p := p) hs)
 
 /-- For a < ϱ, the number of basis indices of floor at least a + 1 is k + 1 + 2(ϱ − (a + 1)), the
 rank of the orthogonal complement of the first a + 1 hyperbolic planes. Here k + 1 is the rank of
@@ -305,6 +265,16 @@ lemma IsOrthogonalBelow.mulVec (hω : IsOrthogonalBelow l ω) (hs : s ∈ partia
   have h_below (b' : Fin 𝔰.ϱ) (hb' : b' < b) : ω (eStar b') = 0 := hω b' (Nat.lt_trans hb' hb)
   rw [partialUnitriangularGroup_mulVec_eStar hs (hb.trans_le hl) h_below, hω b hb]
 
+omit [StarRing A] in
+private lemma CongrBelow.dotProduct_eq (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ)
+    {v : 𝔰.BesselIndex → A} (hv : ∀ b : Fin 𝔰.ϱ, b.val < l → v (inl b) = 0) :
+    v ⬝ᵥ ω' = v ⬝ᵥ ω := by
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  obtain hk | hk := le_or_gt l (level k)
+  · rw [h k hk]
+  · obtain ⟨b, hb, rfl⟩ := exists_eq_inl_of_level_lt hk hl
+    simp [hv b hb]
+
 /-- Let l ≤ j and l ≤ ϱ = `𝔰.ϱ`, the number of hyperbolic planes. An element `s` of
 R^(j) = `partialUnitriangularGroup j` changes each e_b, b < j, by a combination of the earlier ones.
 It respects congruence modulo the e_b, b < l: if ω and ω' are congruent, so are `s *ᵥ ω` and
@@ -315,16 +285,12 @@ lemma CongrBelow.mulVec (h : CongrBelow l ω ω') (hs : s ∈ partialUnitriangul
       ((s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ ω') := by
   -- In the row k only the columns e_b, b < l, can contribute a difference, and there s vanishes.
   intro k hk
-  simp only [Matrix.mulVec, dotProduct]
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  obtain hn | hn := le_or_gt l (level n)
-  · rw [h n hn]
-  · have h_ne : k ≠ n := ne_of_apply_ne level (hn.trans_le hk).ne'
-    obtain ⟨b, hb, rfl⟩ := exists_eq_inl_of_level_lt hn hl_le
-    have h_entry : s.val.val k (inl b) = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) k (inl b) :=
-      mem_partialUnitriangularGroup.1 hs k (inl b) (hn.le.trans hk)
-        (Or.inl ⟨hb.trans_le hl, hn.trans_le hl⟩)
-    rw [h_entry, one_apply_ne h_ne, zero_mul, zero_mul]
+  apply h.dotProduct_eq hl_le (v := s.val.val k)
+  intro b hb
+  have h_lt : level (inl b : 𝔰.BesselIndex) < l := hb
+  have h_entry := mem_partialUnitriangularGroup.1 hs k (inl b) (h_lt.le.trans hk)
+    (Or.inl ⟨hb.trans_le hl, h_lt.trans_le hl⟩)
+  exact h_entry.trans (one_apply_ne (ne_of_apply_ne level (h_lt.trans_le hk).ne'))
 
 /-- The unipotent group U_(<l) = `unipotentBelow l` keeps the coordinates of level at least l of a
 vector orthogonal to the e_b, b < l. For l ≤ ϱ this says that it acts as 1 on Y^(l). -/
@@ -340,15 +306,12 @@ lemma IsOrthogonalBelow.congrBelow_mulVec (hω : IsOrthogonalBelow l ω) (hu : u
 `T.splitGram` depends only on the class of its left argument ω modulo these e_b. -/
 lemma CongrBelow.form_eq_left (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : l ≤ 𝔰.ϱ) :
     star ω' ⬝ᵥ T.splitGram *ᵥ o = star ω ⬝ᵥ T.splitGram *ᵥ o := by
-  unfold dotProduct
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  obtain hk | hk := le_or_gt l (level k)
-  · rw [Pi.star_apply, Pi.star_apply, h k hk]
-  · obtain ⟨b, hb, rfl⟩ : ∃ b : Fin 𝔰.ϱ, b.val < l ∧ k = inl b := exists_eq_inl_of_level_lt hk hl
-    have h_zero : (T.splitGram *ᵥ o) (inl b) = 0 := by
-      rw [splitGram_mulVec_apply (inl b) b.is_lt]
-      exact ho b hb
-    rw [h_zero, mul_zero, mul_zero]
+  rw [dotProduct_comm (star ω'), dotProduct_comm (star ω)]
+  have h_star : CongrBelow l (star ω) (star ω') := fun k hk ↦ congrArg star (h k hk)
+  apply h_star.dotProduct_eq hl
+  intro b hb
+  rw [splitGram_mulVec_apply (inl b) b.is_lt]
+  exact ho b hb
 
 /-- Let l ≤ ϱ = `𝔰.ϱ`, the number of hyperbolic planes, and let o be orthogonal to the e_b, b < l.
 The product ⟨o, ω⟩ for the Gram matrix `T.splitGram` depends only on the class of its right argument
@@ -356,16 +319,11 @@ The product ⟨o, ω⟩ for the Gram matrix `T.splitGram` depends only on the cl
 lemma CongrBelow.form_eq_right (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : l ≤ 𝔰.ϱ) :
     star o ⬝ᵥ T.splitGram *ᵥ ω' = star o ⬝ᵥ T.splitGram *ᵥ ω := by
   rw [dotProduct_mulVec, dotProduct_mulVec]
-  unfold dotProduct
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  obtain hk | hk := le_or_gt l (level k)
-  · rw [h k hk]
-  · obtain ⟨b, hb, rfl⟩ : ∃ b : Fin 𝔰.ϱ, b.val < l ∧ k = inl b := exists_eq_inl_of_level_lt hk hl
-    have h_zero : (star o ᵥ* T.splitGram) (inl b) = 0 := by
-      rw [vecMul_splitGram_apply (inl b) b.is_lt]
-      change star (o (eStar b)) = 0
-      rw [ho b hb, star_zero]
-    rw [h_zero, zero_mul, zero_mul]
+  apply h.dotProduct_eq hl
+  intro b hb
+  rw [vecMul_splitGram_apply (inl b) b.is_lt]
+  change star (o (eStar b)) = 0
+  rw [ho b hb, star_zero]
 
 omit [StarRing A] in
 /-- From congruence modulo e_0, …, e_a to congruence modulo e_0, …, e_(a-1), where `inl b` is the
