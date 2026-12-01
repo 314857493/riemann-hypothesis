@@ -816,15 +816,16 @@ lemma New.Exchange.IsEquivariantLift.shearInvariant_stdColDatum
 
 end PartialMeans
 
-/-- For a CM field `E` with `WeilData E`, a split tame character `𝔠 : SplitTameChar E μ`, a
-base-adapted splitting `D` of a hermitian space `X` (indices `m`, signs `r`) over `W₁` (indices
-`n`, signs `s`) along `b` hyperbolic planes, and a hermitian space `V'` of index `b` and signs `t'`,
-let `f` be an automorphic function on `U(X)` that vanishes at self-dual lattices for `V'`
-(`D.VanishesAtSelfDual V' f`). Let `T : Matrix b b E` be skew-hermitian (`Tᴴ = -T`) with
-`T.det ≠ 0` such that `(invDifferentIdele E)⁻¹ • T` is primitive at `𝔠.ramifiedPlaces`. Write
-`S` for the complement of the conjugation closure of `𝔠.ramifiedPlaces`. If a point `x : G E r`
-acts on the frame of `D` by `idemAdele S.conjClosure • γ + (1 - idemAdele S.conjClosure) • 1` for
-a matrix `γ : Matrix b b (𝔸 E)` whose Gram matrix `siegelBracket T γ` is primitive over
+/-- For a CM field `E` with `WeilData E`, weights `μ : NumberField.InfinitePlace E → ℤ` at the
+infinite places, a split tame character `𝔠 : SplitTameChar E μ`, a base-adapted splitting `D` of a
+hermitian space `X` (indices `m`, signs `r`) over `W₁` (indices `n`, signs `s`) along `b` hyperbolic
+planes, and a hermitian space `V'` of index `b` and signs `t'`, let `f` be an automorphic function
+on `U(X)` that vanishes at self-dual lattices for `V'` (`D.VanishesAtSelfDual V' f`). Let
+`T : Matrix b b E` be skew-hermitian (`Tᴴ = -T`) with `T.det ≠ 0` such that
+`(invDifferentIdele E)⁻¹ • T` is primitive at `𝔠.ramifiedPlaces`. Write `S` for the complement of
+the conjugation closure of `𝔠.ramifiedPlaces`. If a point `x : G E r` acts on the frame of `D` by
+`idemAdele S.conjClosure • γ + (1 - idemAdele S.conjClosure) • 1` for a matrix
+`γ : Matrix b b (𝔸 E)` whose Gram matrix `siegelBracket T γ` is primitive over
 `closureIntegers S`, then the Fourier coefficient `D.centerCoeff T f x` vanishes. -/
 private lemma centreCoeff_eq_zero_of_unimodular_on_compl
     {E : Type} [Field E] [CMType E] [H : WeilData E] {n b m : Type}
