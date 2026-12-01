@@ -707,10 +707,10 @@ private lemma map_mem_conjProIwahori_iff {σ : F →+* F} (hσ : ∀ x : F, v (�
   simp [← map_inv, ← hσ (x _ _ - 1), mul_left_comm (_ ^ j), hσ, ← map_zpow, mul_assoc,
     mem_proIwahori, zpow_ne_zero]
 
-/-- Let `F` be a valued field, let `t : Fin N → Fˣ` have strictly increasing valuations `v (t i)`,
-let `σ : F →+* F` preserve `v` and act surjectively on `GL (Fin N) F`, and let `g : GL (Fin N) F`.
-For `b : ℕ` and `k` in the pro-`p` Iwahori subgroup `I₁`, if the twisted conjugate
-`diag(t)⁻¹ * (k⁻¹ * g * σ(k))` lies in `diag(t)⁻ʲ I₁ diag(t)ʲ` for every integer `j` with
+/-- Let `F` be a valued field, let `N : ℕ`, let `t : Fin N → Fˣ` have strictly increasing valuations
+`v (t i)`, let `σ : F →+* F` preserve `v` and act surjectively on `GL (Fin N) F`, and let
+`g : GL (Fin N) F`. For `b : ℕ` and `k` in the pro-`p` Iwahori subgroup `I₁`, if the twisted
+conjugate `diag(t)⁻¹ * (k⁻¹ * g * σ(k))` lies in `diag(t)⁻ʲ I₁ diag(t)ʲ` for every integer `j` with
 `0 ≤ j ≤ b`, then some `k'` in `I₁` puts its twisted conjugate in `diag(t)⁻ʲ I₁ diag(t)ʲ` for every
 integer `j` with `0 ≤ j ≤ b + 1`. -/
 private lemma exists_twistedConj_mem_conjProIwahori_succ
