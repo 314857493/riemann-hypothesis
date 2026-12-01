@@ -82,19 +82,19 @@ lemma New.exists_analyticAt_double_eq {V : Type*} [NormedAddCommGroup V] [Normed
     (by simp [funext_iff, Fin.forall_fin_two] : Fin.snoc (Fin.snoc 0 z) z = fun _ : Fin 2 ↦ z)]
 
 /-- For `r > 0` and `‖z‖ ≥ r`, halving `z` lowers `⌊‖z‖ / r⌋₊`. -/
-lemma New.floor_norm_half_div_lt {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {r : ℝ}
+lemma New.floor_norm_half_div_lt {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] {r : ℝ}
     (hr : 0 < r) {z : V} (hz : ¬‖z‖ < r) :
-    ⌊‖(2⁻¹ : ℂ) • z‖ / r⌋₊ < ⌊‖z‖ / r⌋₊ := by
+    ⌊‖(2⁻¹ : ℝ) • z‖ / r⌋₊ < ⌊‖z‖ / r⌋₊ := by
   -- Halving divides `‖z‖ / r ≥ 1` by two, which lowers its floor.
   have h_le : r ≤ ‖z‖ := not_lt.1 hz
   grw [Nat.floor_lt, ← Nat.div_two_lt_floor]
-  · rw [norm_smul, norm_inv, Complex.norm_ofNat, inv_mul_eq_div, div_right_comm]
+  · rw [norm_smul, norm_inv, Real.norm_ofNat, inv_mul_eq_div, div_right_comm]
   · exact (one_le_div hr).2 h_le
   · positivity
 
 /-- Induction by doubling: a property that holds on the ball of radius `r > 0` around `0` and
 passes from `z` to `z + z` holds on the whole space. -/
-lemma New.induction_on_double {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {r : ℝ}
+lemma New.induction_on_double {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] {r : ℝ}
     (hr : 0 < r) {p : V → Prop} (h_small : ∀ z : V, ‖z‖ < r → p z)
     (h_double : ∀ z : V, p z → p (z + z)) (z : V) :
     p z := by
@@ -103,23 +103,23 @@ lemma New.induction_on_double {V : Type*} [NormedAddCommGroup V] [NormedSpace �
     by_cases hz : ‖z‖ < r
     · exact h_small z hz
     · have h := h_double _ (ih _ (floor_norm_half_div_lt hr hz))
-      rwa [← two_smul ℂ, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul] at h
+      rwa [← two_smul ℝ, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul] at h
 
 /-- A solution of `σ (2z) = σ z ^ 4 * c z` on a ball around `0` extends to the whole space. -/
-lemma New.exists_extension_double {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {r : ℝ}
-    (hr : 0 < r) {σ₀ c : V → ℂ}
+lemma New.exists_extension_double {V α : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    [Monoid α] {r : ℝ} (hr : 0 < r) {σ₀ c : V → α}
     (h₀ : ∀ z : V, ‖z‖ < r → ‖z + z‖ < r → σ₀ (z + z) = σ₀ z ^ 4 * c z) :
-    ∃ σ : V → ℂ, (∀ z : V, ‖z‖ < r → σ z = σ₀ z) ∧ ∀ z : V, σ (z + z) = σ z ^ 4 * c z := by
+    ∃ σ : V → α, (∀ z : V, ‖z‖ < r → σ z = σ₀ z) ∧ ∀ z : V, σ (z + z) = σ z ^ 4 * c z := by
   -- Outside the ball put `σ z = σ (z / 2) ^ 4 * c (z / 2)`, a recursion on `⌊‖z‖ / r⌋₊`.
-  obtain ⟨σ, hσ⟩ : ∃ σ : V → ℂ, ∀ z : V,
-      σ z = if ‖z‖ < r then σ₀ z else σ ((2⁻¹ : ℂ) • z) ^ 4 * c ((2⁻¹ : ℂ) • z) :=
+  obtain ⟨σ, hσ⟩ : ∃ σ : V → α, ∀ z : V,
+      σ z = if ‖z‖ < r then σ₀ z else σ ((2⁻¹ : ℝ) • z) ^ 4 * c ((2⁻¹ : ℝ) • z) :=
     ⟨_, (measure fun z : V ↦ ⌊‖z‖ / r⌋₊).wf.fix_eq fun z F ↦ if hz : ‖z‖ < r then σ₀ z else
-      F _ (floor_norm_half_div_lt hr hz) ^ 4 * c ((2⁻¹ : ℂ) • z)⟩
+      F _ (floor_norm_half_div_lt hr hz) ^ 4 * c ((2⁻¹ : ℝ) • z)⟩
   refine ⟨σ, fun z hz ↦ by rw [hσ, ite_eq_left hz], fun z ↦ ?_⟩
   by_cases hz : ‖z + z‖ < r
   · have hz' : ‖z‖ < r := by linarith [(SameRay.refl z).norm_add, norm_nonneg z]
     rw [hσ (z + z), hσ z, ite_eq_left hz, ite_eq_left hz', h₀ z hz' hz]
-  · rw [hσ (z + z), ite_eq_right hz, ← two_smul ℂ z, smul_smul, inv_mul_cancel₀ two_ne_zero,
+  · rw [hσ (z + z), ite_eq_right hz, ← two_smul ℝ z, smul_smul, inv_mul_cancel₀ two_ne_zero,
       one_smul]
 
 /-- Let `σ (2z) = σ z ^ 4 * (exp (q z z) * c z)` for all `z`, with `c x ≠ 0`, `Φ x` without zero
