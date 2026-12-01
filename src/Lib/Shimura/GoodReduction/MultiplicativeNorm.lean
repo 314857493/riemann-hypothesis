@@ -360,6 +360,8 @@ lemma sum_normShift_eq_zero (hd : star c = d) (hd_dual : ∀ a ∈ B.dualLattice
         C • h.normShift (F c z.out) t := by
       simp [C, h.normShift_comm _ (F c z.out), mem_thetaSpace_iff_normalizedShift.mp ht,
         Finset.sum_smul]
+    -- Translation by `l` scales the translated theta function by its commutator phase
+    -- `B.riemannPhase l (F c z.out)` and fixes the sum.
     have phase_eq_one : B.riemannPhase l (F c z.out) = 1 := by
       rw [factor, map_smul, h.normShift_comm, t_periodic l hl, smul_comm C, ← factor] at sum_fixed
       apply (mul_eq_right₀ hne).mp
