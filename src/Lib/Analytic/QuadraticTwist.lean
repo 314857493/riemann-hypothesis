@@ -607,7 +607,7 @@ lemma sum_thetaTailIntegral_le (j : Fin 2) {δ : ℝ} (hδ : 0 < δ) :
 
 /-- The twist `quadTwist ψ d` of a primitive character `ψ` mod `M` by the Legendre symbol of an odd
 prime `d` that does not divide `M` is primitive. -/
-lemma isPrimitive_quadTwist {M d : ℕ} [NeZero M] [Fact d.Prime] {ψ : DirichletCharacter ℂ M}
+lemma isPrimitive_quadTwist {M d : ℕ} [Fact d.Prime] {ψ : DirichletCharacter ℂ M}
     (hψ : ψ.IsPrimitive) (h2 : d ≠ 2) (hM : M.Coprime d) : (quadTwist ψ d).IsPrimitive := by
   change (quadTwist ψ d).conductor = M * d
   rw [conductor_quadTwist ψ d h2 (hM.of_dvd_left ψ.conductor_dvd_level), hψ]
