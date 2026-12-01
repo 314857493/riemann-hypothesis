@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Algebra.BigOperators.ModEq
 import Mathlib.Data.Finset.Slice
 public import Lib.DiscreteSeries.Theta.BlockRule
 
@@ -156,9 +157,8 @@ lemma IsSeparated.disjoint_entries_block (hX : X.IsSeparated h) (hB : B ⊆ X.ce
   refine disjoint_left.2 fun y hy_entries hy_block ↦ ?_
   have h_far : (h + X.length c : ℤ) ≤ |y - 2 * X.center c| :=
     hX.add_length_le_abs_sub_two_mul_centre hB hc hcB hy_entries
-  obtain ⟨b, hb, hy⟩ : ∃ b < X.length c, y = 2 * X.center c + X.length c - 1 - 2 * b :=
-    mem_centeredBlock.1 hy_block
-  grind
+  have h_near := (mem_centeredBlock_iff_abs_lt_and_odd.1 hy_block).1
+  omega
 
 omit [DecidableEq ι] in
 /-- In a separated system the stem and the blocks of the centres in B are pairwise disjoint, so the
@@ -181,8 +181,7 @@ lemma IsSeparated.odd_add_card_of_mem_entries (hX : X.IsSeparated h) (hB : B ⊆
   obtain hy_stem | hy_blocks : y ∈ X.stem ∨ y ∈ B.biUnion X.block := mem_union.1 hy
   · exact hX.odd_add_card y hy_stem
   · obtain ⟨c, hcB, hy_block⟩ : ∃ c ∈ B, y ∈ X.block c := mem_biUnion.1 hy_blocks
-    obtain ⟨b, -, hy_eq⟩ : ∃ b < X.length c, y = 2 * X.center c + X.length c - 1 - 2 * b :=
-      mem_centeredBlock.1 hy_block
+    have h_odd := (mem_centeredBlock_iff_abs_lt_and_odd.1 hy_block).2
     have h_length : X.length c % 2 = #X.stem % 2 := hX.length_mod_two c (hB hcB)
     grind
 
@@ -191,14 +190,12 @@ omit [DecidableEq ι] in
 the lowering (1 if the length of the stem and #B are odd, 0 otherwise). -/
 lemma IsSeparated.rank_mod_two (hX : X.IsSeparated h) (hB : B ⊆ X.centres) :
     (X.rank B : ℤ) % 2 = #X.stem % 2 - X.lowering B := by
-  classical
-  induction B using Finset.induction_on with
-  | empty => simp [rank, lowering]
-  | insert c B hcB ih =>
-    obtain ⟨hc, hB⟩ := insert_subset_iff.1 hB
-    have h_length : X.length c % 2 = #X.stem % 2 := hX.length_mod_two c hc
-    rw [rank_insert hcB]
-    grind [lowering]
+  -- In the sum of the block lengths, replace each length by the congruent stem length.
+  have hsum : (∑ c ∈ B, X.length c) % 2 = (#B * #X.stem) % 2 := by
+    simpa [Nat.ModEq] using Nat.ModEq.sum (s := B) (g := fun _ ↦ #X.stem)
+      (fun c hc ↦ (hX.length_mod_two c (hB hc) : X.length c ≡ #X.stem [MOD 2]))
+  rw [Nat.mul_mod] at hsum
+  grind [rank, lowering]
 
 variable {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
   {l : HCParam s} {l' : HCParam t} {σ : ℤˣ}

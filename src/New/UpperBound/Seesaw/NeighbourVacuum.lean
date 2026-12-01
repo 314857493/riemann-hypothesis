@@ -356,15 +356,10 @@ theorem isAdmissibleCombination_finHeisenbergOp_sum_neighbourCosetRep
       ∑ q : AwayLatticeQuotient X' hπ hκ,
         (1 / K : ℂ) • (K : ℂ) • arrowTensor.leftInverse (classTerm q) := by
     simp [K, smul_smul]
-  have h_int : (Nat.card (PairIndex X X'' × X' → Ô E ⧸ Ideal.span {β}) : ℂ) * (1 / K) ∈
-      integralAway n := by
-    simpa [K, div_eq_mul_inv] using
-      div_mem_integralAway ((card_awayLatticeQuotient_dvd (X' := X') hπ hκ).mul_right (n ^ 0))
-  have h_size (σ : ℂ ≃+* ℂ) : ∑ _q : AwayLatticeQuotient X' hπ hκ, ‖σ (1 / K)‖ ≤ 1 := by
-    simp [K]
-  rw [h_terms, h_mean]
-  refine (IsAdmissibleCombination.of_sum (fun _ _ ↦ h_int)
-    fun _ ↦ h_size).of_eq_isOfFinOrder_smul fun q _ ↦ ?_
+  rw [h_terms, h_mean, one_div]
+  refine (IsAdmissibleCombination.of_mean _
+    ((card_awayLatticeQuotient_dvd (X' := X') hπ hκ).mul_right (n ^ 0))).of_eq_isOfFinOrder_smul
+    fun q _ ↦ ?_
   -- Translations by `x` and by the representative of `q` compose to the translation by their sum
   -- up to the value `ξ` of the standard additive character `selfDualAddChar`, a root of unity.
   let ξ : ℂ := selfDualAddChar E (star traceOneAdele * star q.out.val ⬝ᵥ x)
