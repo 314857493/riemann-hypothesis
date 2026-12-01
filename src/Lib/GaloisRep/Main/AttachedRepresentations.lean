@@ -274,8 +274,9 @@ right translation. `New.scalarFin (Fin 1) (New.divStar x)` is the element `x / s
 open Finset Matrix Fintype Filter Representation New
 open NumberField (InfinitePlace)
 
-/-- The scalars by which elements of a commutative group act on a non-zero vector `f` extend to a
-character of the whole group. -/
+/-- Let `K` be a field whose group of units is divisible. The scalars in `K` by which elements of a
+commutative group act on a non-zero vector `f` extend to a character of the whole group with values
+in `Kˣ`. -/
 lemma New.exists_character_of_eigenvalues {K A V : Type*} [Field K] [DivisibleBy (Additive Kˣ) ℤ]
     [CommGroup A] [AddCommGroup V] [Module K V] (ρ : Representation K A V) {f : V} (hf : f ≠ 0) :
     ∃ χ : A →* Kˣ, ∀ (x : A) (c : K), ρ x f = c • f → χ x = c := by
