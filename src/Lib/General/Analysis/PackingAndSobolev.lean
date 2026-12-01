@@ -48,11 +48,14 @@ variable {V I : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensi
   {f : I → V} {m R A c : ℝ}
 
 /-- Packing bound: in a finite-dimensional real normed space `V`, if the points `f i`, for `i` in
-`S`, have pairwise distances at least `m > 0` and norms at most `R`, with `R ≥ 0`, then `S` has
+`S`, have pairwise distances at least `m > 0` and norms at most `R`, then `S` has
 at most `(1 + 2R/m) ^ finrank ℝ V` elements. -/
-lemma encard_le_of_separated (hm : 0 < m) (hR : 0 ≤ R) {S : Set I}
+lemma encard_le_of_separated (hm : 0 < m) {S : Set I}
     (hf : S.Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖) (hf_le : ∀ i ∈ S, ‖f i‖ ≤ R) :
     S.encard ≤ ENNReal.ofReal ((1 + 2 * R / m) ^ finrank ℝ V) := by
+  rcases S.eq_empty_or_nonempty with hS | ⟨i, hi⟩
+  · simp [hS]
+  have hR : 0 ≤ R := (norm_nonneg (f i)).trans (hf_le i hi)
   -- Volume count: the balls of radius `m / 2` around the points are disjoint and lie in the ball of
   -- radius `R + m / 2 = (1 + 2 * R / m) * (m / 2)` around `0`.
   borelize V
@@ -87,7 +90,7 @@ lemma tsum_le_of_separated (hm : 0 < m) (hR : 0 ≤ R)
     have h_ball (i : I) (hi : i ∈ {i : I | u i ≤ r}) : ‖f i‖ ≤ R * r := by grw [hu, hi.out]
     have h_radius : 1 + 2 * (R * r) / m ≤ (1 + 2 * R / m) * r := by grind
     grw [count_apply .of_discrete, mul_one, pow_one,
-      encard_le_of_separated hm (by positivity) (hf.set_pairwise _) h_ball, h_radius]
+      encard_le_of_separated hm (hf.set_pairwise _) h_ball, h_radius]
   obtain ⟨h_int, h_le⟩ := DiscreteSeries.integral_rpow_neg_le_of_measure_le measurable_from_top
     hu_one
     (by positivity) ENNReal.one_ne_top h_count (by simpa using hA) (by simpa using hc)

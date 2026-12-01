@@ -426,7 +426,7 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
           · have h_large : 23 ≤ 𝔰.n := by linarith [S.ten_pow_five_le_varrho]
             nlinarith
   rw [image_eq_range, ← h_image, h_inj.encard_image]
-  grw [encard_le_of_separated (inv_pos.2 hNρ) (add_pos hρ hρ).le h_sep h_ball, h_ratio]
+  grw [encard_le_of_separated (inv_pos.2 hNρ) h_sep h_ball, h_ratio]
 
 /-- Let `k p` be classes and `γ p` rational elements with `p ↦ (k p, γ p)` injective, and let `B`
 be a nonempty set of indices with `k a = k b` and `(γ a)⁻¹ * γ b` in `S.classUnipotent₀ (k a)` for
