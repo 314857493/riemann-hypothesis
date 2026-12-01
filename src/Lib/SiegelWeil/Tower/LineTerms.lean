@@ -1,7 +1,7 @@
 module
 
 public import Lib.Weil.MixedModel.AdaptedSplitting
-import Lib.ClassField.HeckeCharacter.SplitTameCharacters
+import Lib.ClassField.HeckeCharacter.SplittingCharacters
 public import Lib.Weil.DualPair.WeilAction -- shake: keep (needed public by an exposed definition)
 
 /-!
@@ -107,8 +107,7 @@ omit [WeilData E]
 is `g`. -/
 lemma iCoord_levi_iAdelic (m : GL Unit (𝔸 E)) (g : G E s) :
     A.iCoord * ((A.levi (m, g)).adeleMatrix * A.iAdelic) = g.adeleMatrix := by
-  simp [Splitting.levi, Matrix.mul_assoc, G.adeleMatrix_ofMatrix, Matrix.add_mul, coord_mul_frame,
-    coord_mul_frame_mul]
+  simp [levi_mul_iAdelic, coord_mul_frame_mul]
 
 private lemma lineLevi_inv (c : (𝔸 E)ˣ) (h : G E t) :
     (lineLevi X (c, h))⁻¹ = X.levi (GeneralLinearGroup.scalar Unit c, h⁻¹) := by
@@ -199,8 +198,9 @@ lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (
         (((b'.spaceChar (card m)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card m) •
           pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) :=
     homSource_zeroTerm_pairWeil_levi A T b b' u g k φ
-  -- The scalars given by the two laws agree with the stated one: if `u = 1` or the ranks are equal,
-  -- the powers of the splitting character and of the norm at `u` match, by field arithmetic.
+  -- The scalars given by the two laws agree with the stated one: adding a hyperbolic plane leaves
+  -- `spaceChar` unchanged (`spaceChar_add_two_mul`), and if `u = 1` or the ranks are equal, the
+  -- powers of the character and of the norm at `u` match by field arithmetic.
   obtain ⟨h_scalar_k, h_scalar_l⟩ :
       (((a * upsilonU1).spaceChar (card r')).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card r' *
         (((a.spaceChar (card n)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card n : ℂ)⁻¹) =
@@ -212,19 +212,16 @@ lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (
     have h_abs (y : (𝔸 E)ˣ) : (√(ideleAbs y) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr
         ((Real.sqrt_ne_zero ideleAbs_nonneg_and_ne_zero.1).mpr ideleAbs_nonneg_and_ne_zero.2)
+    have h_char (k : ℕ) : (a * upsilonU1).spaceChar (k + 2) = a.spaceChar k := by
+      simpa using a.spaceChar_add_two_mul (k := k) (l := 1)
     obtain hu | hu := hu
-    · simp only [AutChar.spaceChar, map_mul, baseChange_upsilonU1, X.card_eq, card_unique, mul_one,
-        pow_add, inv_pow, Subgroup.coe_mul, SubmonoidClass.coe_pow, InvMemClass.coe_inv, hu,
-        ContinuousMonoidHom.mul_apply, map_one, ContinuousMonoidHom.pow_apply, one_pow,
-        circleChar_inv_apply, inv_one, Circle.coe_one, Real.sqrt_one, Complex.ofReal_one,
-        Circle.coe_mul, Circle.coe_inv, Circle.coe_pow, _root_.mul_inv_rev, inv_inv, one_mul,
-        one_div, A.card_eq, x]
+    · simp only [x, X.card_eq, A.card_eq, h_char, hu, card_unique, mul_one, map_one,
+        Circle.coe_one, Real.sqrt_one, Complex.ofReal_one, pow_add, inv_one, one_pow, one_mul,
+        one_div]
       exact ⟨by ring, by field_simp [Circle.coe_ne_zero, h_abs]⟩
-    · simp only [AutChar.spaceChar, map_mul, baseChange_upsilonU1, X.card_eq, hu, card_unique,
-        mul_one, pow_add, inv_pow, Subgroup.coe_mul, SubmonoidClass.coe_pow, InvMemClass.coe_inv,
-        ContinuousMonoidHom.mul_apply, ContinuousMonoidHom.pow_apply, circleChar_inv_apply,
-        Circle.coe_mul, Circle.coe_pow, Circle.coe_inv, _root_.mul_inv_rev, inv_inv, pow_mul',
-        mul_pow, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, A.card_eq, x]
+    · simp only [x, X.card_eq, A.card_eq, h_char, hu, card_unique, mul_one, map_mul,
+        Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, pow_add,
+        pow_mul', mul_pow]
       exact ⟨by field_simp [Circle.coe_ne_zero, h_abs], by field_simp [Circle.coe_ne_zero, h_abs]⟩
   -- In each model move `ϱ` across `pairWeil`, which rescales `ξ`, then apply the two laws.
   cases β
