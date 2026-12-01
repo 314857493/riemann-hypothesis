@@ -102,9 +102,11 @@ lemma TestFunction.exists_isLevel_invariant {E n : Type} [Field E] [NumberField 
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Nonempty n] {s : n → ℤˣ}
 
-/-- An element of a real unitary group within distance `1` of the identity has norm at most `2`. -/
-lemma norm_le_two_of_norm_sub_one_le {z : USign s} (hz : ‖z.val.val - 1‖ ≤ 1) : ‖z.val.val‖ ≤ 2 :=
-  calc ‖z.val.val‖ ≤ ‖(1 : Matrix n n ℂ)‖ + ‖z.val.val - 1‖ := norm_le_norm_add_norm_sub' _ _
+/-- An element of a seminormed additive group with `‖1‖ = 1` within distance `1` of `1` has norm at
+most `2`. -/
+lemma norm_le_two_of_norm_sub_one_le {R : Type*} [SeminormedAddGroup R] [One R] [NormOneClass R]
+    {z : R} (hz : ‖z - 1‖ ≤ 1) : ‖z‖ ≤ 2 :=
+  calc ‖z‖ ≤ ‖(1 : R)‖ + ‖z - 1‖ := norm_le_norm_add_norm_sub' _ _
     _ ≤ 1 + 1 := add_le_add norm_one.le hz
     _ = 2 := one_add_one_eq_two
 
