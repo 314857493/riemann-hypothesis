@@ -223,9 +223,9 @@ lemma measurePreserving_join_coordinates {κ₂ : Type} [Fintype κ₂] (e : κ�
 `A^B` along the unit form, and `T` a Hermitian form on `A^κ` split orthogonally by a bijection
 `e : κ₂ ⊕ B ≃ κ` into a form `T₂` on `A^κ₂` and the unit block on `A^B`. For a skew index `β`,
 define the kernel `ζ` sending `y` on `Fin 2 ⊕ κ₂` to `l` at `β` minus the quadric index of `y` for
-the hyperbolic plane plus `T₂`, and let `join` recombine coordinates along the induced bijection
-`ε : (Fin 2 ⊕ κ₂) ⊕ B ≃ Fin 2 ⊕ κ`. Then pushing forward `volume ⊗ₘ ζ` along `join` gives
-`quadricMeasure T β`. -/
+the hyperbolic plane plus `T₂`, and let `join`, assumed measurable, recombine coordinates along the
+induced bijection `ε : (Fin 2 ⊕ κ₂) ⊕ B ≃ Fin 2 ⊕ κ`. Then pushing forward `volume ⊗ₘ ζ` along
+`join` gives `quadricMeasure T β`. -/
 private lemma IsDisintegration.map_compProd_quadricMeasure [DecidableEq B] [DecidableEq κ]
     {κ₂ : Type} [Fintype κ₂] {l : Kernel (skewAdjoint A) (B → A)} [IsSFiniteKernel l]
     (hl : IsDisintegration volume (1 : Matrix B B A) l) {T : Matrix κ κ A} (hT : Tᴴ = T)
