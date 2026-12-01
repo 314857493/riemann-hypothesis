@@ -399,16 +399,16 @@ lemma isClosed_setOf_charpoly_eq [CommRing F] [TopologicalSpace F] [IsTopologica
   simp only [AddMonoidAlgebra.ext_iff, Finsupp.ext_iff, Set.ofPred_forall]
   exact isClosed_iInter fun i ↦ isClosed_eq (Matrix.continuous_charpoly_coeff i) continuous_const
 
-variable [NormedField F]
-
 open scoped Matrix.Norms.Operator in
-/-- Over a complete normed field `GL_n` is open in the space of matrices. -/
-lemma isOpenEmbedding_coe_generalLinearGroup [CompleteSpace F] :
+/-- Over a complete normed ring `GL_n` is open in the space of matrices. -/
+lemma isOpenEmbedding_coe_generalLinearGroup [NormedRing F] [CompleteSpace F] :
     IsOpenEmbedding fun g : GL n F ↦ g.val := by
   -- `Units.isOpenEmbedding_val` asks for completeness in the uniform structure of the norm.
   let _ : UniformSpace (Matrix n n F) := PseudoMetricSpace.toUniformSpace
   have : CompleteSpace (Matrix n n F) := Pi.complete _
   exact Units.isOpenEmbedding_val
+
+variable [NormedField F]
 
 /-- Over a complete normed field, let the idempotent matrices `e y` tend to the idempotent `e₀`
 along a filter, and let `O` be a neighbourhood of `1` in `GL_n(F)`. Then eventually `e y` is
