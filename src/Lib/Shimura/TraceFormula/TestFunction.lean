@@ -182,8 +182,12 @@ lemma exists_local_hecke_element (π : Representation ℂ (GL (Fin a) (𝔸f E))
     (isCompact_localIntGL _).relIndex_ne_zero L'.isOpen' (relIndex_eq_zero_of_le_right hJ h_index)
   let f (j : J) : ℂ := (χ j * Fintype.card (J ⧸ U))⁻¹
   let b : MonoidAlgebra ℂ (GL (Fin a) (𝔸f E)) := ∑ q : J ⧸ U, f q.out • .single (r q.out) 1
-  obtain ⟨h_supp, h_eigen, h_hecke⟩ := mem_fixedToEigen_and_heckeAlgebra_cosetSum hJ χ hχ hw t hz
-    hzt U (fun k ↦ k.property.left) (fun k ↦ k.property.right)
+  obtain ⟨h_supp, h_eigen, h_hecke⟩ :
+      b ∈ spanOn ℂ (Set.range r) ∧
+      b ∈ fixedToEigen (levelGU (Fin a) 𝔑) (conjAtSplit w) J χ ∧
+      b ∈ heckeAlgebra (Fin a) ℂ 𝔑 :=
+    mem_fixedToEigen_and_heckeAlgebra_cosetSum hJ χ hχ hw t hz hzt U
+      (fun k ↦ k.property.left) (fun k ↦ k.property.right)
   refine ⟨⟨b, h_hecke⟩, h_supp, h_eigen, fun {x} T y hT ↦ ?_⟩
   -- The central `z` cancels, and each term of the average contributes `y / #(J ⧸ U)`.
   have h_card : (Fintype.card (J ⧸ U) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
