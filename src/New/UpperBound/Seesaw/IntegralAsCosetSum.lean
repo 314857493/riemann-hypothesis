@@ -98,7 +98,6 @@ lemma coverMultiplicity_eq_index_stabilizer {C : Set (H ⧸ J)} (hC : InjOn (orb
   set Z : Subgroup S := stabilizer S t
   let _ : MulAction S (H ⧸ J) := inferInstance
   let _ : SMul S (H ⧸ J) := SemigroupAction.toSMul
-  let _ : HSMul S (H ⧸ J) (H ⧸ J) := instHSMul
   let _ : MulAction Z (S ⧸ A.subgroupOf S) := inferInstance
   let _ : SMul Z (S ⧸ A.subgroupOf S) := SemigroupAction.toSMul
   -- The classes counted at `t` are the `Z`-orbit of the trivial class in `S ⧸ (S ⊓ A)`.
