@@ -622,8 +622,8 @@ private structure New.IsBaseChangeMaps (σ : Gal(E'/E))
     (j : U (1 : Matrix n n E) →* U (1 : Matrix n n E'))
     (ω : U (1 : Matrix n n E') →* U (1 : Matrix n n E')) (e : U (1 : Matrix n n E') →* Gf E' n) :
     Prop where
-  j_injective : Injective j
-  e_injective : Injective e
+  j_injective : Function.Injective j
+  e_injective : Function.Injective e
   map_apply_eq_galoisGf (δ : U (1 : Matrix n n E')) : e (ω δ) = galoisGf σ (e δ)
   map_apply_eq_baseChangeGf (γ : U (1 : Matrix n n E)) :
     e (j γ) = baseChangeGf ((stdSpace E n).embFin γ)
