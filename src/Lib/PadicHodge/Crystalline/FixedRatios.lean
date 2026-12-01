@@ -361,12 +361,10 @@ lemma Period.exists_pow_mul_eq_wittFq_mul_of_isChartOf (hc : c.IsChartOf 𝒥.to
   -- `b = a b'` into a relation in `c.bicommutant`, which is then reduced modulo `z = c.z`.
   obtain ⟨a, ha, hab⟩ : ∃ a ∈ localFieldOf Γ,
       algebraMap Bmax BdR b = algebraMap (PadicAlgCl p) BdR a * algebraMap Bmax BdR b' := by
-    have h_fixed (g : Γ) :
-        𝒥.toGp g • ((b : BdR) / b') - (b : BdR) / b' ∈ (⊥ : Submodule BdRPlus BdR) := by
-      have h_ne : toGp g • b' ≠ 0 := by simpa [smul_eq_zero_iff_eq] using hb'
-      simp_all [smul_div₀', ← map_mul, field, mul_comm]
-    obtain ⟨⟨a, ha⟩, h_eq⟩ := BdR.exists_sub_mem_of_smul_sub_mem Γ ⊥ h_fixed
-    exact ⟨a, ha, by simpa [sub_eq_zero, div_eq_iff, hb'] using h_eq⟩
+    simpa [Subtype.exists, div_eq_iff, hb'] using
+      BdR.exists_eq_of_forall_smul_eq Γ (x := (b : BdR) / (b' : BdR)) fun g ↦ by
+        have h_ne : toGp g • b' ≠ 0 := by simpa [smul_eq_zero_iff_eq] using hb'
+        simp_all [smul_div₀', ← map_mul, field, mul_comm]
   -- clear denominators: `B = b d` and `C = b' d` lie in `BPlus` for a power `d` of `μ`
   obtain ⟨B, C, d, hB, hC⟩ : ∃ B C : BPlus, ∃ d : Submonoid.powers (mu : BPlus),
       b * algebraMap BPlus Bmax d = algebraMap BPlus Bmax B ∧

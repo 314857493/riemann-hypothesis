@@ -2,9 +2,9 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 79
+- compared, place confirmed: 80
 - not compared, no place given: 7
-- place confirmed at second hand: 33
+- place confirmed at second hand: 32
 - work found, no place given: 108
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
@@ -100,7 +100,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Greenberg, Voight, Lattice methods for algebraic modular forms on classical groups (2014) | compared, place confirmed | `Lib/Adelic/Hecke/ClassSums`, `Lib/SiegelWeil/NeighbourLattices`, `New/UpperBound/Size/ArchimedeanSize` |
 | Grinberg, An Introduction to Algebraic Combinatorics | compared, place confirmed | `Lib/GLn/Dual` |
 | Gross, Algebraic modular forms, Israel J. Math. 113 (1999) | work found, no place given | `Lib/Weil/CompactLift/DefiniteThetaLift` |
-| Gross, Algebraic modular forms, Israel J. Math. 113 (1999) 61-93 | place confirmed at second hand | `Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms` |
+| Gross, Algebraic modular forms, Israel J. Math. 113 (1999) 61–93, (4.1) and Prop. 4.5 (pp. 68–69), (6.2) (p. 71) (forms and pairing; not the Harish-Chandra parameters) | compared, place confirmed | `Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms` |
 | H. L. Montgomery and R. C. Vaughan, Multiplicative number theory I. Classical theory (2007) | compared, place confirmed | `Lib/Analytic/PrimeNumberTheorem/Tauberian` |
 | H. Weyl, The Classical Groups (1939) | place confirmed at second hand | `Lib/DiscreteSeries/Character/WeylCharacterFormula` |
 | Harish-Chandra (no work named) | work found, no place given | `New/Appendix/DiscreteSeries/GaussianShape`, `New/Appendix/DiscreteSeries/OneMinor` |

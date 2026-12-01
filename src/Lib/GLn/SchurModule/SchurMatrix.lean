@@ -888,24 +888,22 @@ lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval [DecidableEq Φ]
   have h_mem : (i τ).val k j s ∈ A := (sum_tableauWeight_le i τ A).2 h_ge k j s (by simp [A])
   exact h_le.not_gt (by simpa [A] using h_mem)
 
-/-- One place (Φ = Unit) with a row type m of size |m| > 1, and column multiplicities k with
-k(1) = a and k(h) = 0 for 1 < h < |m|: the shape is one row of length a. `New.WeylIndexFamily`
-indexes the basis `nablaBasis` b, and S_k(z) (`New.schur`) is the matrix whose row i holds chosen
-coordinates of b_i(z y) in the family b_j(y)·det(y)^d. Let q : σ ≃ m be a bijection. Then there is a
-bijection φ from these basis indices to the exponents of degree a in σ (`New.Monomials`) such that,
-for all complex c and square z, c^a·S_k(z)_{ij} is the (φ j, φ i) entry of the a-th symmetric power
-`New.symPowMatrix` of c·zᵀ reindexed along q. -/
-lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintype m] [DecidableEq m]
+/-- Let `a` be a natural number, let `m` and `σ` be finite types with `1 < |m|` and a bijection
+`q : σ ≃ m`, and let `k` be column multiplicities with `k 1 = a` and `k h = 0` for `1 < h < |m|`
+whose diagram has `a` boxes. Then there is a bijection `φ` from the one-place basis indices
+(`WeylIndexFamily`) for row type `m` and multiplicities `k` to the degree-`a` monomials in `σ`
+(`Monomials`) such that for each index `i`, the basis vector `nablaBasis` at `i` is the monomial
+`φ i` evaluated at the first-column variables `X (⟨(), q b⟩, 0)` for `b : σ`. -/
+private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m] [DecidableEq m]
     [Fintype σ] [DecidableEq σ] {k : ℕ → ℕ} (q : σ ≃ m) (h_card : 1 < Fintype.card m)
-    (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0) :
+    (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0)
+    (h_size : ∑ h ∈ range (card m), h * k h = a) :
     ∃ φ : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k) ≃ Monomials σ a,
-      ∀ (c : ℂ) (z : Matrix m m ℂ) (i j : WeylIndexFamily (fun _ : Unit ↦ m) fun _ : Unit ↦ k),
-        c ^ a * schur (fun () ↦ k) (fun _ ↦ z) i j =
-          symPowMatrix a (c • zᵀ.submatrix q q) (φ j) (φ i) := by
+      ∀ i : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k),
+        nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i =
+          aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial (φ i) 1) := by
   -- Only columns of height `1` count, so each basis vector is a monomial of degree `a` in the
-  -- first column of variables, and all such monomials occur. In this basis `schur` is the matrix
-  -- of a linear substitution on forms of degree `a`.
-  have h_size : ∑ h ∈ range (card m), h * k h = a := by grind [sum_eq_ite 1]
+  -- first column of variables, and all such monomials occur.
   -- The exponent at `b` counts entries equal to `q b`. The total degree is the number of boxes.
   let φ (i : WeylIndexFamily (fun _ : Unit ↦ m) fun () ↦ k) : Monomials σ a :=
     ⟨∑ h, ∑ j, ∑ s, Finsupp.single (q.symm ((i ()).val h j s)) 1, by
@@ -955,7 +953,31 @@ lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintyp
     -- With the coefficients computed, `h_coeff` reads `0 = 1`.
     simp [hφ, rename_aeval, aeval_X_left_apply, h_ne] at h_coeff
   have h_bij : Function.Bijective φ := ⟨h_inj, h_surj⟩
-  refine ⟨.ofBijective φ h_bij, ?_⟩
+  exact ⟨.ofBijective φ h_bij, hφ⟩
+
+/-- One place (Φ = Unit) with a row type m of size |m| > 1, and column multiplicities k with
+k(1) = a and k(h) = 0 for 1 < h < |m|: the shape is one row of length a. `New.WeylIndexFamily`
+indexes the basis `nablaBasis` b, and S_k(z) (`New.schur`) is the matrix whose row i holds chosen
+coordinates of b_i(z y) in the family b_j(y)·det(y)^d. Let q : σ ≃ m be a bijection. Then there is a
+bijection φ from these basis indices to the exponents of degree a in σ (`New.Monomials`) such that,
+for all complex c and square z, c^a·S_k(z)_{ij} is the (φ j, φ i) entry of the a-th symmetric power
+`New.symPowMatrix` of c·zᵀ reindexed along q. -/
+lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintype m] [DecidableEq m]
+    [Fintype σ] [DecidableEq σ] {k : ℕ → ℕ} (q : σ ≃ m) (h_card : 1 < Fintype.card m)
+    (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0) :
+    ∃ φ : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k) ≃ Monomials σ a,
+      ∀ (c : ℂ) (z : Matrix m m ℂ) (i j : WeylIndexFamily (fun _ : Unit ↦ m) fun _ : Unit ↦ k),
+        c ^ a * schur (fun () ↦ k) (fun _ ↦ z) i j =
+          symPowMatrix a (c • zᵀ.submatrix q q) (φ j) (φ i) := by
+  -- In this basis `schur` is the matrix of a linear substitution on forms of degree `a`.
+  have h_size : ∑ h ∈ range (card m), h * k h = a := by grind [sum_eq_ite 1]
+  obtain ⟨φ, hφ⟩ :
+      ∃ φ : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k) ≃ Monomials σ a,
+        ∀ i : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k),
+          nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i =
+            aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial (φ i) 1) :=
+    exists_equiv_nablaBasis_one_row q h_card h_k_eq h_size
+  refine ⟨φ, ?_⟩
   intro c z i j
   -- The scalar `c` comes out of the Schur matrix as `c ^ a` (`schur_smul`).
   have h_scalar : c ^ a * schur (fun () ↦ k) (fun _ ↦ z) i j =
@@ -970,7 +992,8 @@ lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintyp
   have h_subst := congrArg
     (aeval (R := ℂ) (fun b ↦ X (R := ℂ) ((⟨(), q b⟩ : Σ _ : Unit, m), 0))) h_expand
   -- Reindex the sum over monomials by the bijection `φ`.
-  rw [← h_bij.sum_comp (fun β : Monomials σ a ↦ f.coeff β • monomial (β : σ →₀ ℕ) 1)] at h_subst
+  rw [← φ.bijective.sum_comp (fun β : Monomials σ a ↦ f.coeff β • monomial (β : σ →₀ ℕ) 1)]
+    at h_subst
   simpa [f, hφ, comp_aeval_apply, monomial_eq, reindex_equiv q, symPowMatrix,
     linSubst, rowSubst] using h_subst
 

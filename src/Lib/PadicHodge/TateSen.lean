@@ -377,4 +377,11 @@ lemma BdR.exists_sub_mem_of_smul_sub_mem (S : Submodule BdRPlus BdR) {x : BdR}
     ⟨v, IsFractionRing.injective _ BdR (by simp [← hu, ← hv, ← IsScalarTower.algebraMap_apply])⟩
   simpa [h_res] using isUnit_iff.mp h_unit
 
+/-- The `toGp : Γ →* G_p` invariants in `B_dR` are images from `localFieldOf Γ`, the fixed field
+of `toGp Γ` in `ℚ̄_p`. -/
+lemma BdR.exists_eq_of_forall_smul_eq (hx : ∀ g : Γ, toGp g • x = x) :
+    ∃ a : localFieldOf Γ, x = (a.val : BdR) :=
+  (BdR.exists_sub_mem_of_smul_sub_mem Γ ⊥ fun g ↦ sub_eq_zero.mpr (hx g)).imp
+    fun _ ↦ sub_eq_zero.mp
+
 end New.Period
