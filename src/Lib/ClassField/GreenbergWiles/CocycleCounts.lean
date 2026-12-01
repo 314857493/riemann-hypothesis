@@ -319,8 +319,8 @@ private lemma exists_mem_trivializedCocycles_of_mem_ker {G K R : Type} [Group G]
   simpa [Prod.snd_sum, h_val, sum_comm (γ := Fin _), h_expand] using hτ (a i)
 
 /-- Let `G` act on `Ω` as the Galois group of `K`, let `V` be a discrete `R`-module over `G`, let
-`U` be an open normal subgroup of `G`, and let `W` be the action of `G ⧸ U` on `V` satisfying
-`∀ g, ⇑(V.ρ g) = W g` (`hW`). Let `I ⊆ U` (`hI`), let `τ` be a Higman trace for `W`
+`U` be an open normal subgroup of `G` acting trivially on `V` (`h_triv`), and let `W` be the lifted
+action of `G ⧸ U` on `V`. Let `I ⊆ U` (`hI`), let `τ` be a Higman trace for `W`
 (`∑ δ, W δ (τ (W δ⁻¹ a)) = a`), and let `r : V.trivializedCocycles (PlaceAboveLevel N) I →+ J` be
 an additive homomorphism into an additive group `J` (for a nonzero level `N`) such that every
 element of `r.ker` has cocycle vanishing on `U` (`h_vanish`), and `r.ker` contains all trivialised
@@ -332,23 +332,29 @@ functions from the `U`-orbits of `PlaceAboveLevel N` to `V`. -/
 private lemma exists_coboundary_map_ker_surjective {G K R J : Type} [Group G] [TopologicalSpace G]
     [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R]
     [AddCommGroup J] {N : ℕ} [NeZero N] {V : DiscreteModule R G} {I : Set G}
-    {U : OpenNormalSubgroup G} (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V)
-    (hW : ∀ g : G, ⇑(V.ρ g) = W g) (hI : ∀ g ∈ I, g ∈ U) (τ : V →+ V)
-    (hτ : ∀ a : V, ∑ δ : G ⧸ (U.toOpenSubgroup : Subgroup G), W δ (τ (W δ⁻¹ a)) = a)
+    {U : OpenNormalSubgroup G} (h_triv : ∀ g ∈ U, ∀ a : V, V.ρ g a = a) (hI : ∀ g ∈ I, g ∈ U)
+    (τ : V →+ V)
+    (hτ :
+      let W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V :=
+        QuotientGroup.lift _ (actionRep ℤ V V.ρ) fun g hg ↦ LinearMap.ext (h_triv g hg)
+      ∀ a : V, ∑ δ : G ⧸ (U.toOpenSubgroup : Subgroup G), W δ (τ (W δ⁻¹ a)) = a)
     (r : V.trivializedCocycles (PlaceAboveLevel N) I →+ J)
     (h_vanish : ∀ P ∈ r.ker, ∀ g ∈ U, P.val.2 g = 0)
     (h_zero_ker : ∀ P : V.trivializedCocycles (PlaceAboveLevel N) I, P.val.2 = 0 → r P = 0)
     (h_cob_ker : ∀ (a : V)
       (hP : (fun _ : PlaceAboveLevel N ↦ a, fun g ↦ V.ρ g a - a) ∈
         V.trivializedCocycles (PlaceAboveLevel N) I), r ⟨_, hP⟩ = 0) :
+    let W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V :=
+      QuotientGroup.lift _ (actionRep ℤ V V.ρ) fun g hg ↦ LinearMap.ext (h_triv g hg)
     ∃ p : r.ker →+ (coboundaryMap V.ρ).toAddMonoidHom.range,
       (∀ P : r.ker, (p P).val = P.val.val.2) ∧
       p.range = ⊤ ∧
       Nat.card {F : MulAction.orbitRel.Quotient U.1.1 (PlaceAboveLevel N) → V //
         ∀ (δ : G ⧸ U.toOpenSubgroup.toSubgroup) (x), F (δ • x) = W δ (F x)} = Nat.card p.ker := by
   classical
-  have h_triv (g : G) (hg : g ∈ U) (a : V) : V.ρ g a = a := by
-    simp [hW, (QuotientGroup.eq_one_iff g).mpr hg]
+  let W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V :=
+    QuotientGroup.lift _ (actionRep ℤ V V.ρ) fun g hg ↦ LinearMap.ext (h_triv g hg)
+  have hW (g : G) : ⇑(V.ρ g) = W g := rfl
   -- In `ker r` the cocycle vanishes on `U`, so the trivialisation descends to `U`-orbits.
   let f (P : r.ker) : MulAction.orbitRel.Quotient U.1.1 (PlaceAboveLevel N) → V :=
     Quotient.lift P.val.val.1 fun _ x ⟨g, hg⟩ ↦ by
@@ -356,13 +362,12 @@ private lemma exists_coboundary_map_ker_surjective {G K R J : Type} [Group G] [T
       simpa [← hg, h_triv, h_zero] using! (P.val.property.2.1 g x).symm
   have hf (P : r.ker) (g : G) (x : MulAction.orbitRel.Quotient U.1.1 (PlaceAboveLevel N)) :
       W g (f P x) = f P ((g : G ⧸ U.toOpenSubgroup.toSubgroup) • x) + P.val.val.2 g :=
-    x.ind' fun a ↦ by rw [← hW g]; exact P.val.property.2.1 g a
+    x.ind' (P.val.property.2.1 g)
   -- There the cocycle is a coboundary: average `f P` with `τ` along the orbit of `x₀`.
   have h_cob (P : r.ker) : P.val.val.2 ∈ (coboundaryMap V.ρ).toAddMonoidHom.range := by
     let x₀ : PlaceAboveLevel N := Classical.arbitrary _
     exact ⟨∑ δ, W δ (τ (W δ⁻¹ (f P (δ • ⟦x₀⟧)))), funext fun g ↦
-      sub_eq_of_eq_add' (by
-        simpa [← hW g] using W.apply_sum_trace_eq_add τ hτ (f P) ⟦x₀⟧ g (P.val.val.2 g) (hf P g))⟩
+      sub_eq_of_eq_add' (W.apply_sum_trace_eq_add τ hτ (f P) ⟦x₀⟧ g (P.val.val.2 g) (hf P g))⟩
   let p : r.ker →+ (coboundaryMap V.ρ).toAddMonoidHom.range :=
     mk' (fun P ↦ ⟨P.val.val.2, h_cob P⟩) fun _ _ ↦ rfl
   refine ⟨p, fun _ ↦ rfl, ?_, ?_⟩
@@ -377,7 +382,8 @@ private lemma exists_coboundary_map_ker_surjective {G K R J : Type} [Group G] [T
       { toFun F := ⟨⟨⟨⟨(F.val ⟦·⟧), 0⟩, by fun_prop,
           fun g x ↦ by simpa [hW] using! (F.property g ⟦x⟧).symm, by simp⟩,
           h_zero_ker _ rfl⟩, rfl⟩
-        invFun P := ⟨f P, fun δ ↦ δ.ind' (by simp [hf, Subtype.mk.inj P.property])⟩
+        invFun P := ⟨f P, fun δ x ↦ δ.ind' (fun g ↦ by
+          rw [hf, Subtype.mk.inj P.property, Pi.zero_apply, add_zero])⟩
         left_inv F := Subtype.ext (funext fun x ↦ x.inductionOn fun _ ↦ rfl)
         right_inv P := Subtype.ext <| Subtype.ext <| Subtype.ext <|
           Prod.ext rfl (congrArg Subtype.val P.property).symm }
@@ -474,12 +480,8 @@ lemma New.IsLargeLevel.SplitPlaces.card_trivialized_of_isHigmanProjective {G K R
       (hP : (fun _ : PlaceAboveLevel N ↦ a, fun g ↦ V.ρ g a - a) ∈
         V.trivializedCocycles (PlaceAboveLevel N) I) : r ⟨_, hP⟩ = 0 := by
     simp [Subtype.ext_iff, funext_iff, r, h_triv, s.decompGroup_le (s.isPlaceOver _) (hγ _).1.1]
-  obtain ⟨p, -, h_range_p, h_ker_p_card⟩ : ∃ p : r.ker →+ d.range,
-      (∀ P : r.ker, (p P).val = P.val.val.2) ∧
-      p.range = ⊤ ∧
-      Nat.card {F : MulAction.orbitRel.Quotient U.1.1 (PlaceAboveLevel N) → V //
-        ∀ (δ : G ⧸ U.toOpenSubgroup.toSubgroup) (x), F (δ • x) = W δ (F x)} = Nat.card p.ker :=
-    exists_coboundary_map_ker_surjective W hW (fun g hg ↦ (s.mem_and_conj_mem g hg).1) τ hτ r
+  obtain ⟨p, -, h_range_p, h_ker_p_card⟩ :=
+    exists_coboundary_map_ker_surjective h_triv (fun g hg ↦ (s.mem_and_conj_mem g hg).1) τ hτ r
       h_vanish (fun P hP ↦ by ext <;> simp [r, hP]) h_cob_ker
   -- `j` is onto: every equivariant `x` is given by the symbols.
   have h_onto : Function.Surjective j :=
