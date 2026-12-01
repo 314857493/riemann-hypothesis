@@ -629,6 +629,14 @@ lemma exists_conj_mulLeft_eq {L : Type*} [Field L] [Finite L] [Algebra k L] {g :
   exact ⟨t.symm.restrictScalars k, algebraMap _ L (AdjoinRoot.root P),
     ext fun x ↦ (t.symm_apply_eq.mpr (t.map_smul _ x).symm).trans (AEval'.X_smul_of g x)⟩
 
+/-- Let `k` be a finite field and `L` a finite extension of `k`. Conjugating multiplication by
+`z : L` by a `k`-linear automorphism `e` of `L` preserves its similarity class. -/
+private lemma simClassOf_conjAlgEquiv_lmul {L : Type*} [Field L] [Finite L] [Algebra k L]
+    (e : L ≃ₗ[k] L) (z : L) :
+    simClassOf (((e.conjAlgEquiv k).toAlgHom.comp (Algebra.lmul k L)) z) =
+      simClassOf (mulLeft k z) :=
+  simClassOf_eq_of_equiv e.symm fun x ↦ by simp
+
 /-- Let `k` be a finite field, `K` a field over `k`, `η : K → ℂ`, and `L` a finite extension of `k`
 with a `k`-embedding `φ : L →ₐ[k] K`. For any `g : End k L`, the pointwise product
 `(greenCuspidal k η).mulMoebius` at the similarity class of `g` equals the sum over `z ∈ L` of
@@ -646,8 +654,6 @@ private lemma mulMoebius_greenCuspidal_simClassOf {L : Type*} [Field L] [Fintype
   change (greenCuspidal k η).mulMoebius (simClassOf g) =
     (∑ z : L, η (φ z) * Nat.card {e : L ≃ₗ[k] L // ρ e z = g}) / Nat.card Lˣ
   let algebra_LK : Algebra L K := φ.toAlgebra
-  have cls_conj (e : L ≃ₗ[k] L) (z : L) : simClassOf (ρ e z) = simClassOf (mulLeft k z) :=
-    simClassOf_eq_of_equiv e.symm fun x ↦ by simp [ρ]
   rcases em' (∃ (a : L ≃ₗ[k] L) (y : L), ρ a y = g) with h_not_conj | ⟨a, y, rfl⟩
   · -- Off the conjugates of multiplications both sides vanish.
     suffices vanish : (greenCuspidal k η).mulMoebius (simClassOf g) = 0 by simp_all
@@ -664,7 +670,7 @@ private lemma mulMoebius_greenCuspidal_simClassOf {L : Type*} [Field L] [Fintype
   -- Multiplication by `y` on `L` is the action of the generator of the field `k⟮y⟯`.
   have h_mulLeft : mulLeft k y = Algebra.lsmul k k L (adjoin.powerBasis (integral k y)).gen := rfl
   have h_gen : (adjoin.powerBasis (integral k y)).gen = AdjoinSimple.gen k y := rfl
-  rw [eq_div_iff h_card_ne, cls_conj, Nat.card_units, h_mulLeft,
+  rw [eq_div_iff h_card_ne, simClassOf_conjAlgEquiv_lmul, Nat.card_units, h_mulLeft,
     mulMoebius_greenCuspidal_lsmul (adjoin.powerBasis (integral k y)), h_gen, minpoly_gen,
     ← (splits _ y).map_aroots_algebraMap, Multiset.map_map,
     ← sum_mk _ (nodup_roots (.map (separable k y))), sum_mul]
@@ -708,7 +714,7 @@ lemma rankInner_greenCuspidal_mulMoebius {L : Type*} [Field L] [Finite L] [Algeb
   let ρ (e : L ≃ₗ[k] L) : L →ₐ[k] End k L := (e.conjAlgEquiv k).toAlgHom.comp (Algebra.lmul k L)
   have : Finite (L ≃ₗ[k] L) := DFunLike.finite (L ≃ₗ[k] L)
   have cls_conj (e : L ≃ₗ[k] L) (z : L) : simClassOf (ρ e z) = simClassOf (mulLeft k z) :=
-    simClassOf_eq_of_equiv e.symm fun x ↦ by simp [ρ]
+    simClassOf_conjAlgEquiv_lmul e z
   have induced (g : End k L) : (greenCuspidal k η).mulMoebius (simClassOf g) =
       (∑ z, η (φ z) * Nat.card {e // ρ e z = g}) / Nat.card Lˣ :=
     mulMoebius_greenCuspidal_simClassOf η φ g
