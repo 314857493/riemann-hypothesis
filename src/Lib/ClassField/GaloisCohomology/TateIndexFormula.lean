@@ -320,6 +320,27 @@ section TateIndex
 
 open LinearMap Module End Polynomial Function GeneralLinearGroup IsCyclotomicExtension
 
+/-- Let `l` be prime and let `τ` be an endomorphism of an abelian group `M` with
+`1 + τ + ⋯ + τ ^ (l - 1) = 0`. Then `l` is `(τ - 1) ^ (l - 1)` times a unit of `End ℤ M`. -/
+private lemma New.Tate.exists_unit_sub_one_pow_mul_eq_natCast {M : Type} [AddCommGroup M] {l : ℕ}
+    [Fact l.Prime] {τ : End ℤ M} (hτ : ∑ i ∈ Finset.range l, τ ^ i = 0) :
+    ∃ u : (End ℤ M)ˣ, (τ - 1) ^ (l - 1) * (u : End ℤ M) = (l : End ℤ M) := by
+  have : NeZero (l : ℚ) := ⟨Nat.cast_ne_zero.mpr (Nat.Prime.ne_zero Fact.out)⟩
+  have : IsCyclotomicExtension {l} ℚ (CyclotomicField l ℚ) :=
+    CyclotomicField.isCyclotomicExtension l ℚ
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : CyclotomicField l ℚ, IsPrimitiveRoot ζ l := ⟨_, zeta_spec l ℚ _⟩
+  -- The sum `1 + X + ⋯ + X ^ (l - 1)` is the minimal polynomial of `ζ`, so `M` is a
+  -- `ℤ[ζ]`-module with `ζ` acting as `τ`.
+  have minpoly_eq : cyclotomic l ℤ = minpoly ℤ hζ.toInteger := by
+    rw [cyclotomic_eq_minpoly hζ Fin.pos', ← hζ.toInteger.minpoly_coe]
+    exact congrArg (minpoly ℤ) hζ.coe_toInteger.symm
+  have minpoly_kills : aeval τ (minpoly ℤ hζ.integralPowerBasis.gen) = 0 := by
+    simpa [← minpoly_eq, cyclotomic_prime] using hτ
+  -- In `ℤ[ζ]`, `l` is associated to `(ζ - 1) ^ (l - 1)`; transport this to `End ℤ M`.
+  simpa [Associated, ← IsPrimitiveRoot.integralPowerBasis_gen] using
+    (Rat.associated_zeta_sub_one_pow_prime _ hζ).map
+      (hζ.integralPowerBasis.lift τ minpoly_kills)
+
 /-- Tate's index formula. Let `l` be prime, let `σ ^ l = 1` on `B`, let the sequence
 `C → B → B → C` with maps `j`, `σ - 1`, `s` be exact with `j` injective, and let `s ∘ j = l`. So
 `C` is the group of fixed points of `σ`, and `s` plays the role of the norm. With
@@ -336,25 +357,13 @@ lemma New.Tate.index_formula {B C : Type} [AddCommGroup B] [AddCommGroup C] (s :
   let N : Submodule ℤ B := (σ - 1).range
   let σN : End ℤ N := σ.restrict (show ∀ x ∈ N, σ x ∈ N by simp [N])
   let t : End ℤ N := (σ - 1).rangeRestrict ∘ₗ N.subtype
-  have : NeZero (l : ℚ) := ⟨Nat.cast_ne_zero.mpr (Nat.Prime.ne_zero Fact.out)⟩
-  have : IsCyclotomicExtension {l} ℚ (CyclotomicField l ℚ) :=
-    CyclotomicField.isCyclotomicExtension l ℚ
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : CyclotomicField l ℚ, IsPrimitiveRoot ζ l := ⟨_, zeta_spec l ℚ _⟩
-  -- `1 + σ + ⋯ + σ ^ (l - 1)` kills `N`, as its product with `σ - 1` is `σ ^ l - 1 = 0`. This is
-  -- the minimal polynomial of `ζ`, so `N` is a `ℤ[ζ]`-module with `ζ` acting as `σ`.
-  have minpoly_eq : cyclotomic l ℤ = minpoly ℤ hζ.toInteger := by
-    rw [cyclotomic_eq_minpoly hζ Fin.pos', ← hζ.toInteger.minpoly_coe]
-    exact congrArg (minpoly ℤ) hζ.coe_toInteger.symm
-  have minpoly_kills : aeval σN (minpoly ℤ hζ.integralPowerBasis.gen) = 0 := by
-    ext ⟨_, x, hx⟩
-    simpa [σN, ← minpoly_eq, cyclotomic_prime, hσ, ← hx, pow_restrict _ _] using
-      LinearMap.congr_fun (geom_sum_mul σ l) x
-  -- In `ℤ[ζ]`, `l` is associated to `(ζ - 1) ^ (l - 1)`; transport this to `End ℤ N`.
+  -- `1 + σ + ⋯ + σ ^ (l - 1)` kills `N`, as its product with `σ - 1` is `σ ^ l - 1 = 0`; so `l`
+  -- is `t ^ (l - 1)` times a unit of `End ℤ N`.
   obtain ⟨u, hu⟩ : ∃ u : (End ℤ N)ˣ, t ^ (l - 1) * u = l := by
     rw [show t = σN - 1 by ext; simp [σN, t]]
-    simpa [Associated, ← IsPrimitiveRoot.integralPowerBasis_gen] using
-      (Rat.associated_zeta_sub_one_pow_prime _ hζ).map
-        (hζ.integralPowerBasis.lift σN minpoly_kills)
+    refine exists_unit_sub_one_pow_mul_eq_natCast ?_
+    ext ⟨_, x, hx⟩
+    simpa [σN, hσ, ← hx, pow_restrict _ _] using LinearMap.congr_fun (geom_sum_mul σ l) x
   -- Both `cokerKerIndex (s ∘ₗ j)` and `cokerKerIndex t` unfold, by `cokerKerIndex_comp`, to the
   -- index of `ker (σ - 1) + N` in `B` over the order of `ker (σ - 1) ∩ N`; the first has the extra
   -- factor `[C : s B]`.

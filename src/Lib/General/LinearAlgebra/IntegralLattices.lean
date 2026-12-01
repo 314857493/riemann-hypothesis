@@ -53,7 +53,9 @@ Notions from other files:
 Known result: Commutativity of the spherical Hecke algebra of GL_n. This file proves the case that
 is used, by Gelfand's trick: over a valuation subring of a field the Hecke operators commute on
 fixed vectors of a representation. Source: J. Tits, Reductive groups over local fields, Corvallis
-1979, 3.3.3; T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963).
+1979, 3.3.3; T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963)
+387–405, §1, Lemma 10 and Thm 2 (pp. 392–393), commutativity stated at the start of §2 (p. 395);
+there over a p-adic field or division algebra, and by induction on n rather than Gelfand's trick.
 
 Part of a known result: the valuation pairs and integral matrices of this file are groundwork for
 Witt's extension theorem for unimodular hermitian lattices and for the Iwasawa decomposition (see
