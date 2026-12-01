@@ -337,7 +337,7 @@ lemma New.Rows.mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b)
 /-- Let `u` have gap `1` for the signs `s` and size at most `B` with `2 ≤ B`, and let `L` sum to
 `0`, with its sum over the signs `1` equal to `log (y - η)` for `1 < y` and `0 < η ≤ 1 / 2`. If all
 `s k * L k` have the same sign, then `(∑ L k * u k) / 2 ≤ 2 B η - (log y) / 2`. -/
-private lemma New.Rows.sum_mul_le_of_sum_pos_eq_log {n : Type} [Fintype n] [Nonempty n]
+private lemma New.Rows.sum_mul_le_of_sum_pos_eq_log {n : Type} [Fintype n]
     {s : n → ℤˣ} {u : n → ℤ} {L : n → ℝ} {B η y : ℝ} (hu : HasHolGap s u 1)
     (hB : ∀ i : n, |(u i : ℝ)| ≤ B) (hB₂ : 2 ≤ B) (sum_all : ∑ k : n, L k = 0)
     (sum_pos : ∑ k : n with s k = 1, L k = Real.log (y - η))
