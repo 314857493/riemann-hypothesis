@@ -318,42 +318,47 @@ private lemma exists_mem_trivializedCocycles_of_mem_ker {G K R : Type} [Group G]
     simp [← map_sum, hW]
   simpa [Prod.snd_sum, h_val, sum_comm (γ := Fin _), h_expand] using hτ (a i)
 
+/-- The `ℤ`-linear representation of `G ⧸ U` on a discrete `R`-module `V` over `G` induced by an
+open normal subgroup `U` acting trivially on `V` (`h_triv`). -/
+private noncomputable def liftedActionRep {G R : Type} [Group G] [TopologicalSpace G] [CommRing R]
+    {V : DiscreteModule R G} {U : OpenNormalSubgroup G}
+    (h_triv : ∀ g ∈ U, ∀ a : V, V.ρ g a = a) :
+    Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V :=
+  QuotientGroup.lift _ (actionRep ℤ V V.ρ) fun g hg ↦ LinearMap.ext (h_triv g hg)
+
 /-- Let `G` act on `Ω` as the Galois group of `K`, let `V` be a discrete `R`-module over `G`, let
-`U` be an open normal subgroup of `G` acting trivially on `V` (`h_triv`), and let `W` be the lifted
-action of `G ⧸ U` on `V`. Let `I ⊆ U` (`hI`), let `τ` be a Higman trace for `W`
-(`∑ δ, W δ (τ (W δ⁻¹ a)) = a`), and let `r : V.trivializedCocycles (PlaceAboveLevel N) I →+ J` be
-an additive homomorphism into an additive group `J` (for a nonzero level `N`) such that every
-element of `r.ker` has cocycle vanishing on `U` (`h_vanish`), and `r.ker` contains all trivialised
-cocycles with zero cocycle component (`h_zero_ker`) as well as every constant trivialisation of a
-coboundary `a ↦ (fun _ ↦ a, fun g ↦ V.ρ g a - a)` (`h_cob_ker`). Then projecting to the cocycle
-component gives a surjective homomorphism `p : r.ker →+ (coboundaryMap V.ρ).toAddMonoidHom.range`
-with `(p P).val = P.val.val.2` whose kernel has the same cardinality as the `G ⧸ U`-equivariant
-functions from the `U`-orbits of `PlaceAboveLevel N` to `V`. -/
+`U` be an open normal subgroup of `G` acting trivially on `V` (`h_triv`), and let
+`W := liftedActionRep h_triv` be the lifted action of `G ⧸ U` on `V`. Let `I ⊆ U` (`hI`), let `τ`
+be a Higman trace for `W` (`∑ δ, W δ (τ (W δ⁻¹ a)) = a` for all `a : V`), and let
+`r : V.trivializedCocycles (PlaceAboveLevel N) I →+ J` be an additive homomorphism into an additive
+group `J` (for a nonzero level `N`) such that every element of `r.ker` has cocycle vanishing on `U`
+(`h_vanish`), and `r.ker` contains all trivialised cocycles with zero cocycle component
+(`h_zero_ker`) as well as every constant trivialisation of a coboundary
+`a ↦ (fun _ ↦ a, fun g ↦ V.ρ g a - a)` (`h_cob_ker`). Then projecting to the cocycle component
+gives a surjective homomorphism `p : r.ker →+ (coboundaryMap V.ρ).toAddMonoidHom.range` with
+`(p P).val = P.val.val.2` for all `P : r.ker` whose kernel has the same cardinality as the
+`G ⧸ U`-equivariant functions from the `U`-orbits of `PlaceAboveLevel N` to `V`. -/
 private lemma exists_coboundary_map_ker_surjective {G K R J : Type} [Group G] [TopologicalSpace G]
     [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R]
     [AddCommGroup J] {N : ℕ} [NeZero N] {V : DiscreteModule R G} {I : Set G}
     {U : OpenNormalSubgroup G} (h_triv : ∀ g ∈ U, ∀ a : V, V.ρ g a = a) (hI : ∀ g ∈ I, g ∈ U)
     (τ : V →+ V)
-    (hτ :
-      let W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V :=
-        QuotientGroup.lift _ (actionRep ℤ V V.ρ) fun g hg ↦ LinearMap.ext (h_triv g hg)
-      ∀ a : V, ∑ δ : G ⧸ (U.toOpenSubgroup : Subgroup G), W δ (τ (W δ⁻¹ a)) = a)
+    (hτ : ∀ a : V, ∑ δ : G ⧸ (U.toOpenSubgroup : Subgroup G),
+      liftedActionRep h_triv δ (τ (liftedActionRep h_triv δ⁻¹ a)) = a)
     (r : V.trivializedCocycles (PlaceAboveLevel N) I →+ J)
     (h_vanish : ∀ P ∈ r.ker, ∀ g ∈ U, P.val.2 g = 0)
     (h_zero_ker : ∀ P : V.trivializedCocycles (PlaceAboveLevel N) I, P.val.2 = 0 → r P = 0)
     (h_cob_ker : ∀ (a : V)
       (hP : (fun _ : PlaceAboveLevel N ↦ a, fun g ↦ V.ρ g a - a) ∈
         V.trivializedCocycles (PlaceAboveLevel N) I), r ⟨_, hP⟩ = 0) :
-    let W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V :=
-      QuotientGroup.lift _ (actionRep ℤ V V.ρ) fun g hg ↦ LinearMap.ext (h_triv g hg)
     ∃ p : r.ker →+ (coboundaryMap V.ρ).toAddMonoidHom.range,
       (∀ P : r.ker, (p P).val = P.val.val.2) ∧
       p.range = ⊤ ∧
       Nat.card {F : MulAction.orbitRel.Quotient U.1.1 (PlaceAboveLevel N) → V //
-        ∀ (δ : G ⧸ U.toOpenSubgroup.toSubgroup) (x), F (δ • x) = W δ (F x)} = Nat.card p.ker := by
+        ∀ (δ : G ⧸ U.toOpenSubgroup.toSubgroup) (x),
+          F (δ • x) = liftedActionRep h_triv δ (F x)} = Nat.card p.ker := by
   classical
-  let W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V :=
-    QuotientGroup.lift _ (actionRep ℤ V V.ρ) fun g hg ↦ LinearMap.ext (h_triv g hg)
+  set W := liftedActionRep h_triv
   have hW (g : G) : ⇑(V.ρ g) = W g := rfl
   -- In `ker r` the cocycle vanishes on `U`, so the trivialisation descends to `U`-orbits.
   let f (P : r.ker) : MulAction.orbitRel.Quotient U.1.1 (PlaceAboveLevel N) → V :=
@@ -382,8 +387,7 @@ private lemma exists_coboundary_map_ker_surjective {G K R J : Type} [Group G] [T
       { toFun F := ⟨⟨⟨⟨(F.val ⟦·⟧), 0⟩, by fun_prop,
           fun g x ↦ by simpa [hW] using! (F.property g ⟦x⟧).symm, by simp⟩,
           h_zero_ker _ rfl⟩, rfl⟩
-        invFun P := ⟨f P, fun δ x ↦ δ.ind' (fun g ↦ by
-          rw [hf, Subtype.mk.inj P.property, Pi.zero_apply, add_zero])⟩
+        invFun P := ⟨f P, fun δ ↦ δ.ind' (by simp [hf, Subtype.mk.inj P.property])⟩
         left_inv F := Subtype.ext (funext fun x ↦ x.inductionOn fun _ ↦ rfl)
         right_inv P := Subtype.ext <| Subtype.ext <| Subtype.ext <|
           Prod.ext rfl (congrArg Subtype.val P.property).symm }
@@ -452,8 +456,7 @@ lemma New.IsLargeLevel.SplitPlaces.card_trivialized_of_isHigmanProjective {G K R
   -- `h_rel`: a trivialised cocycle that vanishes at all `γ i` vanishes on `U`, and its values at
   -- the `γ i` satisfy one linear relation for each `y`. `h_conv`: the converse of the latter.
   obtain ⟨β₀, hβ₀, h_rel, h_conv⟩ := s.power_residue_reciprocity γ hγ h_triv
-  let W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V :=
-    QuotientGroup.lift _ (actionRep ℤ V V.ρ) fun g hg ↦ LinearMap.ext (h_triv g hg)
+  set W := liftedActionRep h_triv
   have hW (g : G) : ⇑(V.ρ g) = W g := rfl
   have hτ (a : V) : ∑ δ, W δ (τ (W δ⁻¹ a)) = a := by simpa [hW] using hτ_out a
   let ρ : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) (fixedSUnits N U × ℤ) :=
