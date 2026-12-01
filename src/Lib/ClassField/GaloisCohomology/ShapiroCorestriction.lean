@@ -393,7 +393,9 @@ lemma mem_of_prime_step (S : AddSubgroup M.H2) {α : M.H2} {W : OpenSubgroup Γ}
     calc K.index • mk' S α = mk' S (UK.index • (α - s)) := by
           rw [map_nsmul, map_sub, hs_zero, sub_zero, h_index]
       _ = 0 := by rw [index_smul_eq_zero_of_resH2 UK hK_dies, map_zero]
-  obtain ⟨L, card_L, K_le, index_eq, hK_normal⟩ :=
+  obtain ⟨L, card_L, K_le, index_eq, hK_normal⟩ :
+      ∃ L : Subgroup (Γ ⧸ W.toSubgroup),
+        Nat.card L = l ^ (n + 1) ∧ K ≤ L ∧ K.relIndex L = l ∧ (K.subgroupOf L).Normal :=
     exists_subgroup_card_pow_succ_normal l_prime card_K
       (l_dvd.trans (addOrderOf_dvd_of_nsmul_eq_zero index_kills))
   -- `K` is normal of index `l` in `L`, so `h_step` lifts the vanishing to `L`, against maximality.
