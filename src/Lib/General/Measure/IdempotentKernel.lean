@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
 import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
+public import TauCeti.MeasureTheory.Integral.Prod.Basic
 public import Lib.Speed
 
 /-!
@@ -10,9 +11,8 @@ public import Lib.Speed
 General lemmas of measure and integration, and the notion of an idempotent kernel on a group.
 
 * `New.IsBoundedMeasurable`: a strongly measurable function whose norm is bounded by a constant.
-* `MeasureTheory.MeasurePreserving.integral_integral_comp`: Fubini's theorem along a
-  measure-preserving map from a product; `MeasureTheory.MeasurePreserving.fubini` adds the
-  integrability on the product.
+* `MeasureTheory.MeasurePreserving.fubini`: integrability on a product together with Tau Ceti's
+  Fubini identity `MeasureTheory.MeasurePreserving.integral_integral_comp`.
 * `New.integral_skew_product`: integrability and Fubini's theorem after a substitution that
   preserves the measure on the space where it acts.
 * `New.integral_smul_integral_swap`, `New.integral_smul_integral_eq_integral_conv_smul`: the
@@ -95,18 +95,6 @@ lemma sq_lintegral_le {f g h : Z → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : 
       lintegral_mul_norm_pow_le hf hg (by simp) (by simp) (by norm_num)
 
 variable [SFinite μ] [SFinite ν]
-
-/-- Fubini's theorem along a map `T` carrying `ν × μ` (both s-finite) to `ρ`: for a `ρ`-integrable
-`f`, one has `∫∫ f (T (k, g)) dμ(g) dν(k) = ∫ f dρ`. -/
-lemma _root_.MeasureTheory.MeasurePreserving.integral_integral_comp {Y : Type*}
-    [MeasurableSpace Y] [NormedSpace ℝ X] {ρ : Measure Y} {T : W × Z → Y} {f : Y → X}
-    (hT : MeasurePreserving T (ν.prod μ) ρ) (hf : Integrable f ρ) :
-    ∫ k : W, ∫ g : Z, f (T (k, g)) ∂μ ∂ν = ∫ y : Y, f y ∂ρ :=
-  calc ∫ k : W, ∫ g : Z, f (T (k, g)) ∂μ ∂ν = ∫ z : W × Z, f (T z) ∂(ν.prod μ) :=
-        (integral_prod (f ∘ T) (hT.integrable_comp_of_integrable hf)).symm
-    _ = ∫ y : Y, f y ∂ρ := by
-      rw [← hT.map_eq, integral_map hT.measurable.aemeasurable]
-      simpa only [hT.map_eq] using hf.aestronglyMeasurable
 
 /-- Fubini's theorem along a map `T` carrying `ν × μ` (both s-finite) to `ρ`: for a `ρ`-integrable
 `f`, the function `f ∘ T` is integrable and `∫∫ f (T (k, g)) dμ(g) dν(k) = ∫ f dρ`. -/
