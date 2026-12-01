@@ -565,10 +565,11 @@ namespace IsPlaceOver
 open NumberField Pointwise Rat Units DiscreteUnits Ideal WithZero Cohomology IsLocalRing RingHom
   Valuation
 
-/-- If Frobenius sends `a` to `b` above `u`, then `b ≡ a ^ q` modulo `u`. -/
+/-- Let the valuation subring `A` of `F` lie over a place `u` of `L`. If a `q`-Frobenius `g ∈ Γ`
+at `A` sends the image of `a : 𝓞 L` in `F` to that of `b`, then `b - a ^ q ∈ u.asIdeal`. -/
 lemma sub_pow_mem_asIdeal {L F Γ : Type*} [Field L] [NumberField L] [Field F] [Algebra L F]
     [Group Γ] [MulSemiringAction Γ F] {A : ValuationSubring F} {u : FinPlace L}
-    (hu : IsPlaceOver A u) {q : ℕ} {g : Γ} (hg : IsFrob A q g) (a b : 𝓞 L)
+    (hu : IsPlaceOver A u) {q : ℕ} {g : Γ} (hg : IsFrob A q g) {a b : 𝓞 L}
     (hab : g • algebraMap L F (a : L) = algebraMap L F (b : L)) : b - a ^ q ∈ u.asIdeal := by
   apply (hu _).1
   change A.valuation (algebraMap L F ((b : L) - (a : L) ^ q)) < 1
@@ -588,15 +589,12 @@ lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K 
   let k₁ := 𝓞 L ⧸ u.asIdeal
   let : Field k₀ := Ideal.Quotient.field _
   let : Field k₁ := Ideal.Quotient.field _
-  have card : Nat.card k₀ = (u.below K).q := by
-    rw [FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  have card : Nat.card k₀ = (u.below K).q := (Ideal.absNorm_apply _).symm
   -- On the residue field of L the restricted element is the identity.
   have fixed (x : k₁) : x ^ Nat.card k₀ ^ k = x := by
-    obtain ⟨a, rfl⟩ := (Ideal.Quotient.mk_surjective :
-      Function.Surjective (Ideal.Quotient.mk u.asIdeal)) x
-    rw [card, ← map_pow]
-    exact Eq.symm <| Ideal.Quotient.eq.2 <|
-      hu.sub_pow_mem_asIdeal hg a a (by rw [smul_algebraMap])
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective (I := u.asIdeal) x
+    rw [card, ← map_pow, eq_comm, Ideal.Quotient.eq]
+    exact hu.sub_pow_mem_asIdeal hg (by rw [smul_algebraMap])
   -- Relative Frobenius has order [k₁ : k₀].
   obtain ⟨m, rfl⟩ : u.asIdeal.inertiaDeg (𝓞 K) ∣ k := by
     rw [inertiaDeg_eq_of_isMaximal (u.below K).asIdeal u.asIdeal,
