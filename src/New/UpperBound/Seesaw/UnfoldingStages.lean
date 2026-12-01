@@ -79,14 +79,13 @@ namespace New.Seesaw
 open Matrix MeasureTheory Space Subtype Fintype Exchange Splitting Grading LinearMap MvPolynomial
   Subgroup Fock CoordChange Finset
 
-variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [WeilData E] [Fintype ι]
+variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [Fintype ι]
   [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype ι''] [DecidableEq ι''] [Fintype X]
   [DecidableEq X] [Fintype X'] [DecidableEq X'] [Fintype X''] [DecidableEq X''] [Fintype X₀]
   [DecidableEq X₀] [Fintype q] [DecidableEq q] {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {ε'' : ι'' → ℤˣ} {N : E}
   {s s' s'' : ℕ} {V : Space E ι ε} {V' : Space E ι' ε'} {V'' : Space E ι'' ε''}
   {Y : Grading V N X s} {Y' : Grading V' N X' s'} {Y'' : Grading V'' N X₀ s''}
 
-omit [WeilData E] in
 /-- For fixed characters `a` and `b`, the map `pairChar a b` on the product of the two
 unitary groups is continuous. -/
 @[fun_prop]
@@ -95,6 +94,8 @@ private lemma continuous_pairChar (a b : AutChar E) :
   continuous_subtypeVal.comp
     (((b⁻¹.val.continuous.comp G.continuous_det).comp continuous_fst).mul
       ((a.val.continuous.comp G.continuous_det).comp continuous_snd))
+
+variable [WeilData E]
 
 /-- Show the theta function of a triple Weil translate is continuous on the group product. -/
 private lemma continuous_theta_tripleWeil (a b : AutChar E)
