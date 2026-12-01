@@ -368,11 +368,11 @@ lemma vacuumSum_union {A₁ A₂ : Set (FinPlace E)} (h_rank : 2 * card n < card
 
 omit [WeilData E] in
 /-- For a CM field `E`, a finite index type `n`, a set `A` of finite places of `E`, and a finite
-adelic unitary element `g : Gf E n`, the coset of `g` modulo `localLevel n A` eventually lies in
-the range of the map sending a coset `q` modulo `localLevel n (A ∩ R)` to the coset of its
-representative `cosetRep q` modulo `localLevel n A` as the finite set `R` of finite places grows
-along `Filter.atTop`. -/
-private lemma eventually_mem_range_cosetRep_inter (A : Set (FinPlace E)) (g : Gf E n) :
+adelic unitary element `g : Gf E n`, for all large finite sets `R` of finite places (along
+`Filter.atTop`) the coset of `g` modulo `localLevel n A` lies in the range of the map sending a
+coset `q` modulo `localLevel n (A ∩ R)` to the coset of its representative `cosetRep q` modulo
+`localLevel n A`. -/
+private lemma eventually_mem_range_cosetRep_inter (g : Gf E n) :
     ∀ᶠ R : Finset (FinPlace E) in Filter.atTop,
       (g : Gf E n ⧸ localLevel n A) ∈
         Set.range fun q : Gf E n ⧸ localLevel n (A ∩ R) ↦
@@ -416,7 +416,7 @@ lemma tendsto_vacuumSum_inter (h_rank : 2 * card n < card m) (hb : IsUnramifiedO
       vacuumCoeff_cosetRep_mk hb _ (supportedOn_mono Set.inter_subset_left (cosetRep q).property)
   have h_exhaust (g : Gf E n) :
       ∀ᶠ R : Finset (FinPlace E) in Filter.atTop, ↑g ∈ Set.range (incl R) :=
-    eventually_mem_range_cosetRep_inter A g
+    eventually_mem_range_cosetRep_inter g
   simp only [← h_sum]
   refine tendsto_tsum_of_dominated_convergence (summable_norm_vacuumCoeff h_rank b A)
     (fun q ↦ ?_) (.of_forall fun R q ↦ norm_indicator_le_norm_self c q)
