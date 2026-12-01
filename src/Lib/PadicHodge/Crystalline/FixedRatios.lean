@@ -363,7 +363,7 @@ lemma Period.exists_pow_mul_eq_wittFq_mul_of_isChartOf (hc : c.IsChartOf 𝒥.to
       algebraMap Bmax BdR b = algebraMap (PadicAlgCl p) BdR a * algebraMap Bmax BdR b' := by
     simpa [Subtype.exists, div_eq_iff, hb'] using
       BdR.exists_eq_of_forall_smul_eq Γ (x := (b : BdR) / (b' : BdR)) fun g ↦ by
-        have := (smul_eq_zero_iff_eq (toGp g)).not.mpr hb'
+        have h_ne : toGp g • b' ≠ 0 := by simpa [smul_eq_zero_iff_eq] using hb'
         simp_all [smul_div₀', ← map_mul, field, mul_comm]
   -- clear denominators: `B = b d` and `C = b' d` lie in `BPlus` for a power `d` of `μ`
   obtain ⟨B, C, d, hB, hC⟩ : ∃ B C : BPlus, ∃ d : Submonoid.powers (mu : BPlus),
