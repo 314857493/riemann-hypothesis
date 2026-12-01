@@ -395,11 +395,14 @@ lemma norm_sum_jacobiSym_le {m : ℕ} (h_odd : Odd m) (h_not_sq : ¬IsSquare m) 
       grw [ψ.norm_le_one, one_mul,
         polya_vinogradov (dirichletCharacter_jacobiSym_ne_one h_odd h_not_sq (hψ hm)) X]
 
-/-- If the odd part `n°` of `n ≠ 0` is not a square, then, for `δ > 0`, the sums of `(-v/n°)` over
+/-- If the odd part `n°` of `n` is not a square, then, for `δ > 0`, the sums of `(-v/n°)` over
 `v ≤ X` are at most `2 (1 + 2 / δ) n ^ (1/2 + δ/2)` in absolute value. -/
-lemma norm_sum_jacobiSym_ordCompl_le (hδ : 0 < δ) {n : ℕ} (hn : n ≠ 0)
+lemma norm_sum_jacobiSym_ordCompl_le (hδ : 0 < δ) {n : ℕ}
     (h_not_sq : ¬IsSquare (ordCompl[2] n)) (X : ℕ) :
     ‖∑ v ∈ Ioc 0 X, (J(-v | ordCompl[2] n) : ℂ)‖ ≤ 2 * (1 + 2 / δ) * (n : ℝ) ^ (1 / 2 + δ / 2) := by
+  have hn : n ≠ 0 := by
+    intro h_zero
+    simp [h_zero] at h_not_sq
   have hn_pos : (0 : ℝ) < n := by positivity
   have h_odd : _root_.Odd (ordCompl[2] n) := coprime_two_left.1 (coprime_ordCompl prime_two hn)
   have h_log : 1 + Real.log n ≤ (1 + 2 / δ) * (n : ℝ) ^ (δ / 2) := by
@@ -504,7 +507,7 @@ lemma exists_summable_mul_norm_sum_jacobiSym_le (j : Fin 2) {δ : ℝ} (hδ : 0 
     calc _
       _ ≤ C₂ * u ^ (1 - 2 * (3 / 2 + δ)) * (n * m : ℝ) ^ (-(3 / 2 + δ)) *
           (2 * (1 + 2 / δ) * (n * m : ℝ) ^ (1 / 2 + δ / 2)) := by
-        grw [hC₂ u hu_pos n m, norm_sum_jacobiSym_ordCompl_le hδ (by positivity) h_sq, Nat.cast_mul]
+        grw [hC₂ u hu_pos n m, norm_sum_jacobiSym_ordCompl_le hδ h_sq, Nat.cast_mul]
       _ = C₃ * ((n * m : ℝ) ^ (-(3 / 2 + δ)) * (n * m : ℝ) ^ (1 / 2 + δ / 2)) *
           (u ^ (-2 : ℝ) * u ^ (-2 * δ)) := by
         rw [← rpow_add hu_pos, show -2 + -2 * δ = 1 - 2 * (3 / 2 + δ) by ring]
