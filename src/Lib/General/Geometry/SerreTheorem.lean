@@ -81,23 +81,15 @@ noncomputable def absFrobenius : X.left ⟶ X.left :=
 lemma comp_absFrobenius {B : CommRingCat} (t : Spec B ⟶ X.left) :
     t ≫ absFrobenius f X =
       specMap (frobPow (natCast_eq_zero_of_over_charP (B := B) (t ≫ X.hom)) f) ≫ t := by
-  have hB := natCast_eq_zero_of_over_charP (l := l) (t ≫ X.hom)
-  have hSpecB : (l : Γ(Spec B, ⊤)) = 0 := by
-    simpa using congr((Scheme.ΓSpecIso B).inv $hB)
+  rcases subsingleton_or_nontrivial B with _ | _
+  · have : IsEmpty (Spec B) := inferInstanceAs (IsEmpty (PrimeSpectrum B))
+    exact isInitialOfIsEmpty.hom_ext _ _
+  have : CharP B l := ((Spec.preimage (t ≫ X.hom)).hom.charP_iff_charP l).mp inferInstance
+  have hSpecB : (l : Γ(Spec B, ⊤)) = 0 := Scheme.natCast_spec_eq_zero B
   rw [absFrobenius, ← Scheme.iterateFrobenius_naturality hSpecB _]
   congr 1
-  -- On an affine spectrum, each Frobenius step comes from the p-th power map on its ring.
-  induction f with
-  | zero =>
-    rw [Scheme.iterateFrobenius_zero, ← Spec.map_id]
-    congr 1
-    ext x
-    simp [frobPow_apply]
-  | succ f ih =>
-    rw [Scheme.iterateFrobenius_succ, ih, ← Scheme.Spec_map_powRingHom B hB, ← Spec.map_comp]
-    congr 1
-    ext x
-    simp [frobPow_apply, TauCeti.powRingHom_apply, Nat.pow_succ', pow_mul]
+  refine (Scheme.Spec_map_iterateFrobenius B f).symm.trans ?_
+  exact congrArg specMap (RingHom.ext fun _ ↦ rfl)
 
 lemma absFrobenius_comm (g : X.left ⟶ Y.left) : absFrobenius f X ≫ g = g ≫ absFrobenius f Y :=
   Scheme.iterateFrobenius_naturality _ _ g f

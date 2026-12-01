@@ -935,48 +935,31 @@ lemma relLength_iInf_comap_deepConstants_le {k : KummerChart Γ} {O : k.Coeffs}
   simp only [sum_add_distrib, ← mul_sum, ← sum_mul, h_perm]
   exact le_of_eq (by ring)
 
-/-- Scaled cup coboundaries for few low jumps. Let `k` be an unramified Kummer chart with constants
-`W(𝔽_{p ^ k.f})`, whose letters are the units of `𝔽_{p ^ k.f}`, and let `p ≥ 5` and `η ≥ 1`. Let
-`S` be a side over the coefficients `O`: a Galois lattice `Y`, a linear map `S.cocycleMap` from a
-lattice `S.paramLattice` to the crystalline cocycles of `Y`, and sets `S.jumpSet i` that contain the
-Hodge–Tate jumps of `Y` at the letters `i`. Suppose that at every letter `i`
-* `b i + W + η ≤ (p - 3) a` and `2 (a + η + W) < b i`;
-* `p` divides no nonzero integer within `2 (a + η + W)` of `0`, `b i` or `-b i`;
-* `S.jumpSet i` lies in the union of the low window `[-η, η]` and the far window
-`ε i • [b i, b i + W]`;
-* `n i` and `r i` bound `k.f` times the number of jumps of `Y` at `i` in `[-η, η]` and in
-`S.jumpSet i`, counted with multiplicity.
-
-Then there is a `ℤ_[p]`-submodule `V` of `S.paramLattice` such that `S.paramLattice / V` has length
-at most `∑ i, (n i (8a + 1) + 3 r i (W + 1))`, and `V` cups to zero. That is, let `T` be a second
-side with each `T.jumpSet i` in the union of `[-η, η]` and the opposite far window
-`-ε i • [b i, b i + W]`, and let `P` be a pairing of the lattices of `T` and `S`. For `c` in
-`T.paramLattice` and `d` in `V`, the cup product under `P` of the cocycles `T.cocycleMap c` and
-`S.cocycleMap d` is the coboundary of a continuous cochain, for every topology on `Γ` that makes
-the map to `G_p` an open embedding: this is `P.IsScaledCupCoboundary 0 c d`, the exponent `0`
-saying that `S.cocycleMap d` need not be multiplied by a power of `p`. -/
-lemma exists_relLength_le_and_isScaledCupCoboundary {k : KummerChart Γ} {O : k.Coeffs}
+/-- Let `k` be an unramified Kummer chart with `p ≥ 5`, let `a, η, W : ℕ` with `η ≥ 1`, let
+`b : k.Letter → ℕ` and `ε : k.Letter → ℤˣ`, and let `S` be a pairing side over `O`. Suppose that at
+every letter `i`, `b i + W + η ≤ (p - 3) a`, `2 (a + η + W) < b i`, `p` divides no nonzero integer
+within `2 (a + η + W)` of `0`, `b i` or `-b i`, and `S.jumpSet i` lies in
+`[-η, η] ∪ ε i • [b i, b i + W]`. Let `T` be a second side over `O` with each `T.jumpSet i` in
+`[-η, η] ∪ -ε i • [b i, b i + W]`, and let `P` be a pairing of `T` and `S`. Then for every `c` in
+`T.paramLattice` and every `d` in `S.paramLattice` whose constant term at each letter `i` lies in
+the module of `relLength_constantAt_deepConstants_le`, the cup product under `P` of `T.cocycleMap c`
+and `S.cocycleMap d` is a continuous coboundary (`P.IsScaledCupCoboundary 0 c d`). -/
+private lemma isScaledCupCoboundary_of_mem_deepConstants {k : KummerChart Γ} {O : k.Coeffs}
     {S : k.PairingSide O} (hk : k.IsUnramified) (hp : 5 ≤ p) {a η W : ℕ}
-    {b n r : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
+    {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
     (hb_le : ∀ i : k.Letter, b i + W + η ≤ (p - 3) * a)
     (hb_gt : ∀ i : k.Letter, 2 * (a + η + W) < b i)
     (hb_gap : ∀ i : k.Letter, NoMultipleNear p (2 * (a + η + W)) (b i))
-    (h_window : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (S.jumpSet i))
-    (hn_low : ∀ i : k.Letter, ∑ u ∈ Icc (-η : ℤ) η, k.f * S.jumpMultiplicity i u ≤ n i)
-    (hr_all : ∀ i : k.Letter, ∑ u ∈ S.jumpSet i, k.f * S.jumpMultiplicity i u ≤ r i) (hη : 1 ≤ η) :
-    ∃ V : Submodule ℤ_[p] S.paramLattice,
-      relLength (⊤ : Submodule ℤ_[p] S.paramLattice) V ≤
-        (∑ i : k.Letter, (n i * (8 * a + 1) + r i * (3 * (W + 1))) : ℕ) ∧
-      ∀ (T : k.PairingSide O) (P : T.SidePairing S) (c : T.paramLattice),
-        (∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (T.jumpSet i)) →
-        ∀ d ∈ V, P.IsScaledCupCoboundary 0 c d := by
-  -- `V` is the set of `d` whose part at each letter `i` lies in the module of
-  -- `relLength_constantAt_deepConstants_le`. For `d ∈ V` both sides have standard points at every
-  -- letter, and the walk applies: the stop is the point of `T` where `ε i = 1`, else that of `S`.
+    (h_window : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (S.jumpSet i)) (hη : 1 ≤ η)
+    {T : k.PairingSide O} (P : T.SidePairing S) (c : T.paramLattice)
+    (hT_window : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (T.jumpSet i))
+    {d : S.paramLattice}
+    (hd : d ∈ ⨅ i : k.Letter,
+      (S.deepConstants i 0 (fewLowJumpsDepth a η W (b i) (ε i))).comap (S.constantAt i)) :
+    P.IsScaledCupCoboundary 0 c d := by
+  -- For `d ∈ V` both sides have standard points at every letter, and the walk applies: the stop is
+  -- the point of `T` where `ε i = 1`, else that of `S`.
   let δ (i : Letter) : ℕ → ℤ → ℤ := fewLowJumpsDepth a η W (b i) (ε i)
-  refine ⟨⨅ i : Letter, (S.deepConstants i 0 (δ i)).comap (S.constantAt i),
-    relLength_iInf_comap_deepConstants_le hk hp hb_le hb_gt hb_gap h_window hn_low hr_all,
-    fun T P c hT_window d hd ↦ ?_⟩
   let o : ℕ → ℤ → ℤ := improvedOrders (raisedOrdersAtZero (-a)) (raisedOrdersAtZero (2 * a + η))
   have h_right (i : Letter) :
       ∃ x' : S.extensionLattice.Ambient, x' ∈ S.pointsOver d i 0 (raisedOrdersAtZero 0) (δ i) := by
@@ -1037,6 +1020,49 @@ lemma exists_relLength_le_and_isScaledCupCoboundary {k : KummerChart Γ} {O : k.
         (hx (i.stepBack 1)) hx'_deep
     exact .inr ⟨x' i, mem_stopPoints_of_down one_pos (forall_mem_U_stepBack_of_lt_one h_down)
       (hx'_standard i), h_safe⟩
+
+/-- Scaled cup coboundaries for few low jumps. Let `k` be an unramified Kummer chart with constants
+`W(𝔽_{p ^ k.f})`, whose letters are the units of `𝔽_{p ^ k.f}`, and let `p ≥ 5` and `η ≥ 1`. Let
+`S` be a side over the coefficients `O`: a Galois lattice `Y`, a linear map `S.cocycleMap` from a
+lattice `S.paramLattice` to the crystalline cocycles of `Y`, and sets `S.jumpSet i` that contain the
+Hodge–Tate jumps of `Y` at the letters `i`. Suppose that at every letter `i`
+* `b i + W + η ≤ (p - 3) a` and `2 (a + η + W) < b i`;
+* `p` divides no nonzero integer within `2 (a + η + W)` of `0`, `b i` or `-b i`;
+* `S.jumpSet i` lies in the union of the low window `[-η, η]` and the far window
+`ε i • [b i, b i + W]`;
+* `n i` and `r i` bound `k.f` times the number of jumps of `Y` at `i` in `[-η, η]` and in
+`S.jumpSet i`, counted with multiplicity.
+
+Then there is a `ℤ_[p]`-submodule `V` of `S.paramLattice` such that `S.paramLattice / V` has length
+at most `∑ i, (n i (8a + 1) + 3 r i (W + 1))`, and `V` cups to zero. That is, let `T` be a second
+side with each `T.jumpSet i` in the union of `[-η, η]` and the opposite far window
+`-ε i • [b i, b i + W]`, and let `P` be a pairing of the lattices of `T` and `S`. For `c` in
+`T.paramLattice` and `d` in `V`, the cup product under `P` of the cocycles `T.cocycleMap c` and
+`S.cocycleMap d` is the coboundary of a continuous cochain, for every topology on `Γ` that makes
+the map to `G_p` an open embedding: this is `P.IsScaledCupCoboundary 0 c d`, the exponent `0`
+saying that `S.cocycleMap d` need not be multiplied by a power of `p`. -/
+lemma exists_relLength_le_and_isScaledCupCoboundary {k : KummerChart Γ} {O : k.Coeffs}
+    {S : k.PairingSide O} (hk : k.IsUnramified) (hp : 5 ≤ p) {a η W : ℕ}
+    {b n r : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
+    (hb_le : ∀ i : k.Letter, b i + W + η ≤ (p - 3) * a)
+    (hb_gt : ∀ i : k.Letter, 2 * (a + η + W) < b i)
+    (hb_gap : ∀ i : k.Letter, NoMultipleNear p (2 * (a + η + W)) (b i))
+    (h_window : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (S.jumpSet i))
+    (hn_low : ∀ i : k.Letter, ∑ u ∈ Icc (-η : ℤ) η, k.f * S.jumpMultiplicity i u ≤ n i)
+    (hr_all : ∀ i : k.Letter, ∑ u ∈ S.jumpSet i, k.f * S.jumpMultiplicity i u ≤ r i) (hη : 1 ≤ η) :
+    ∃ V : Submodule ℤ_[p] S.paramLattice,
+      relLength (⊤ : Submodule ℤ_[p] S.paramLattice) V ≤
+        (∑ i : k.Letter, (n i * (8 * a + 1) + r i * (3 * (W + 1))) : ℕ) ∧
+      ∀ (T : k.PairingSide O) (P : T.SidePairing S) (c : T.paramLattice),
+        (∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (T.jumpSet i)) →
+        ∀ d ∈ V, P.IsScaledCupCoboundary 0 c d :=
+  -- `V` is the set of `d` whose part at each letter `i` lies in the module of
+  -- `relLength_constantAt_deepConstants_le`.
+  ⟨⨅ i : Letter, (S.deepConstants i 0 (fewLowJumpsDepth a η W (b i) (ε i))).comap (S.constantAt i),
+    relLength_iInf_comap_deepConstants_le hk hp hb_le hb_gt hb_gap h_window hn_low hr_all,
+    fun _ P c hT_window _ hd ↦
+      isScaledCupCoboundary_of_mem_deepConstants hk hp hb_le hb_gt hb_gap h_window hη P c
+        hT_window hd⟩
 
 end New.Lift.KummerChart.PairingSide
 

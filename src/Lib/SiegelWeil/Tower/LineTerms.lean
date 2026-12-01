@@ -139,6 +139,34 @@ lemma lineLevi_inv_mul_lAdelic_mul_levi (u c : (𝔸 E)ˣ) (g : G E s) (h : G E 
 
 end
 
+/-- For a partner space `T` of rank `card m`, characters `b`, `b'`, elements `k ∈ G(T)`, an idele
+`c`, `h ∈ G(V)` and a Schwartz function `φ` on `Hom(T, V')`, taking the zero term along the line of
+`X` intertwines `pairWeil` at `(k, lineLevi X (c, h))` with characters `(b, b' * upsilonU1)` with
+`pairWeil` at `(k, h)` with characters `(b, b')`, scaled by
+`(b.spaceChar (card m) c)⁻¹ * (√|c| ^ card m)⁻¹`. -/
+private lemma homTarget_zeroTerm_pairWeil_lineLevi {m : Type} [Fintype m] [DecidableEq m]
+    {σ : m → ℤˣ} (T : Space E m σ) (b b' : AutChar E) (k : G E σ) (c : (𝔸 E)ˣ) (h : G E t)
+    (φ : 𝒮 (T.hom V')) :
+    (X.homTarget T).zeroTerm (pairWeil T V' b (b' * upsilonU1) (k, lineLevi X (c, h)) φ) =
+      (((b.spaceChar (card m)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card m : ℂ)⁻¹) •
+        pairWeil T V b b' (k, h) ((X.homTarget T).zeroTerm φ) := by
+  simpa [lineLevi] using X.homTarget_zeroTerm_pairWeil T b b' _ h _
+    (X.actsOnFrame_levi (.scalar _ c⁻¹) h) (iCoord_levi_iAdelic X _ h) k φ
+
+/-- For a partner space `T` of rank `card m`, characters `b`, `b'`, an idele `u`, elements
+`g ∈ G(W)`, `k ∈ G(T)` and a Schwartz function `φ` on `Hom(W', T)`, taking the zero term along the
+line of `A` intertwines `pairWeil` at `(A.levi (scalar u, g), k)` with characters
+`(b * upsilonU1, b')` with `pairWeil` at `(g, k)` with characters `(b, b')`, scaled by
+`(b'.spaceChar (card m) u)⁻¹ * √|u| ^ card m`. -/
+private lemma homSource_zeroTerm_pairWeil_levi {m : Type} [Fintype m] [DecidableEq m]
+    {σ : m → ℤˣ} (T : Space E m σ) (b b' : AutChar E) (u : (𝔸 E)ˣ) (g : G E s) (k : G E σ)
+    (φ : 𝒮 (W'.hom T)) :
+    (A.homSource T).zeroTerm (pairWeil W' T (b * upsilonU1) b' (A.levi (.scalar _ u, g), k) φ) =
+      (((b'.spaceChar (card m)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card m) •
+        pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) := by
+  simpa using A.homSource_zeroTerm_pairWeil T b b' _ g _
+    (A.actsOnFrame_levi (.scalar _ u) g) (iCoord_levi_iAdelic A _ g) k φ
+
 /-- Equivariance of `lineTerm` under Levi elements. `lineTerm A X β ξ` is the term at the adele `ξ`
 from data on `Hom(W', V')` to data on `Hom(W, V)`, in one of two models chosen by `β`. Let the idele
 `u` act on the line of `A` in `W'` and `c⁻¹` on that of `X` in `V'`, and assume that `u = 1` or that
@@ -163,16 +191,14 @@ lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (
       (b b' : AutChar E) (k : G E σ) (φ : 𝒮 (T.hom V')) :
       (X.homTarget T).zeroTerm (pairWeil T V' b (b' * upsilonU1) (k, lineLevi X (c, h)) φ) =
         (((b.spaceChar (card m)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card m : ℂ)⁻¹) •
-          pairWeil T V b b' (k, h) ((X.homTarget T).zeroTerm φ) := by
-    simpa [lineLevi] using X.homTarget_zeroTerm_pairWeil T b b' _ h _
-      (X.actsOnFrame_levi (.scalar _ c⁻¹) h) (iCoord_levi_iAdelic X _ h) k φ
+          pairWeil T V b b' (k, h) ((X.homTarget T).zeroTerm φ) :=
+    homTarget_zeroTerm_pairWeil_lineLevi X T b b' k c h φ
   have h_source {m : Type} [Fintype m] [DecidableEq m] {σ : m → ℤˣ} (T : Space E m σ)
       (b b' : AutChar E) (k : G E σ) (φ : 𝒮 (W'.hom T)) :
       (A.homSource T).zeroTerm (pairWeil W' T (b * upsilonU1) b' (A.levi (.scalar _ u, g), k) φ) =
         (((b'.spaceChar (card m)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card m) •
-          pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) := by
-    simpa using A.homSource_zeroTerm_pairWeil T b b' _ g _
-      (A.actsOnFrame_levi (.scalar _ u) g) (iCoord_levi_iAdelic A _ g) k φ
+          pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) :=
+    homSource_zeroTerm_pairWeil_levi A T b b' u g k φ
   -- The scalars given by the two laws agree with the stated one: if `u = 1` or the ranks are equal,
   -- the powers of the splitting character and of the norm at `u` match, by field arithmetic.
   obtain ⟨h_scalar_k, h_scalar_l⟩ :
