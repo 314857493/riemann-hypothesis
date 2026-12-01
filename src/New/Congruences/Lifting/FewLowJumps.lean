@@ -935,9 +935,14 @@ lemma relLength_iInf_comap_deepConstants_le {k : KummerChart Γ} {O : k.Coeffs}
   simp only [sum_add_distrib, ← mul_sum, ← sum_mul, h_perm]
   exact le_of_eq (by ring)
 
-/-- If `d` lies in the submodule of elements whose constant terms at every letter `i` belong to
-`S.deepConstants i 0 (fewLowJumpsDepth a η W (b i) (ε i))`, then for every opposite-window side
-`T`, pairing `P` of `T` and `S`, and `c` in `T.paramLattice`, the cup product of `T.cocycleMap c`
+/-- Let `k` be an unramified Kummer chart with `p ≥ 5`, let `a, η, W : ℕ` with `η ≥ 1`, let
+`b : k.Letter → ℕ` and `ε : k.Letter → ℤˣ`, and let `S` be a pairing side over `O`. Suppose that at
+every letter `i`, `b i + W + η ≤ (p - 3) a`, `2 (a + η + W) < b i`, `p` divides no nonzero integer
+within `2 (a + η + W)` of `0`, `b i` or `-b i`, and `S.jumpSet i` lies in
+`[-η, η] ∪ ε i • [b i, b i + W]`. Let `T` be a second side over `O` with each `T.jumpSet i` in
+`[-η, η] ∪ -ε i • [b i, b i + W]`, and let `P` be a pairing of `T` and `S`. Then for every `c` in
+`T.paramLattice` and every `d` in `S.paramLattice` whose constant term at each letter `i` lies in
+the module of `relLength_constantAt_deepConstants_le`, the cup product under `P` of `T.cocycleMap c`
 and `S.cocycleMap d` is a continuous coboundary (`P.IsScaledCupCoboundary 0 c d`). -/
 private lemma isScaledCupCoboundary_of_mem_deepConstants {k : KummerChart Γ} {O : k.Coeffs}
     {S : k.PairingSide O} (hk : k.IsUnramified) (hp : 5 ≤ p) {a η W : ℕ}
