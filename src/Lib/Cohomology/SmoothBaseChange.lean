@@ -104,11 +104,11 @@ variable {C : Type _} [Category C] {ℓ : ℕ} {R : CommRingCat} {A : Type} [Com
   [Algebra R A] [InvertsPrime A ℓ] {g : C ⥤ TestOver A} (D : ComparedTheory g)
 
 /-- Let `A` be a valuation ring (`PreValuationRing`) in which `ℓ` is a unit, `D` a compared theory
-along `g`, and `P` a closed class of functors on tests over `A` that contains `ℤ[Hom(A, -)]`,
-passes from every Zariski-locally-top subfunctor to its ambient functor, and holds at `ℤ[Y]` for
-each functor `Y` on tests over `A` exactly when `D.IsFiniteLerayHirsch` holds for
-`ℤ[Y] / ℤ[offClosedFiber Y]`. Then `P` holds at `ℤ[testSpec A B]` for every smooth `A`-algebra
-`B`. -/
+along a functor `g` from a category `C` to tests over `A`, and `P` a closed class of functors on
+tests over `A` that contains `ℤ[Hom(A, -)]`, holds at `ℤ[Y]` whenever it holds at `ℤ[U]` for a
+subfunctor `U` that is Zariski locally all of `Y`, and holds at `ℤ[Y]` for each functor `Y` on
+tests over `A` exactly when `D.IsFiniteLerayHirsch` holds for `ℤ[Y] / ℤ[offClosedFiber Y]`. Then
+`P` holds at `ℤ[testSpec A B]` for every smooth `A`-algebra `B`. -/
 private lemma ComparedTheory.mem_testSpec_of_smooth [PreValuationRing A]
     {P : TestOver A ⥤ Ab → Prop} (hP : IsClosedClass P)
     (h_iff : ∀ {X : TestOver A ⥤ Type 1},
@@ -118,7 +118,7 @@ private lemma ComparedTheory.mem_testSpec_of_smooth [PreValuationRing A]
       IsZariskiLocallyTop (ringOf (𝟭 _)) U → P (freeAb U.toFunctor) → P (freeAb Y))
     (B : CommAlgCat A) [Algebra.Smooth A B] :
     P (freeAb (testSpec A B)) := by
-  -- Cover the chart finitely by standard étale pieces; for these
+  -- Reduce from a chart to a finite cover by standard étale pieces; for these
   -- `ComparedTheory.isFiniteLerayHirsch_standard_etale` applies.
   -- For each prime `x` there is `a x ∉ x` with `B[1/(a x)]` standard étale over the polynomial ring
   -- `S = MvPolynomial (Fin (d x)) A`; finitely many of the unit loci of the `a x` cover `Spec B`.
@@ -176,9 +176,9 @@ lemma ComparedTheory.mem_of_isClosedClass_of_isCharting [PreValuationRing A]
     (hV : ∃ V : Subfunctor X, IsCharting (k := k) V)
     (h_pt : P (freeAb (reprBy (TestOver.ofSelf A)))) :
     P (freeAb ((ι _ ⋙ restrictAlg k A) ⋙ X)) := by
-  -- Reduce from `X` to `V`, and from `V` to smooth affine charts (`mem_testSpec_of_smooth`). `P` is
-  -- local: by excision (`ComparedTheory.isFiniteLerayHirsch_iff_of_locally_bijective`) it passes
-  -- from `U` to `Y` if `U` is locally all of `Y`.
+  -- Reduce from `X` to `V`, from `V` to affine charts (`mem_testSpec_of_smooth`). `P` is local: by
+  -- excision (`ComparedTheory.isFiniteLerayHirsch_iff_of_locally_bijective`) it passes from `U` to
+  -- `Y` if `U` is locally all of `Y`.
   have of_cover {Y : TestOver A ⥤ Type 1} (U : Subfunctor Y)
       (hU : IsZariskiLocallyTop (ringOf (𝟭 _)) U)
       (h_mem : P (freeAb U.toFunctor)) : P (freeAb Y) := by
