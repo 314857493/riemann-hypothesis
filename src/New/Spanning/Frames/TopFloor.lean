@@ -237,9 +237,10 @@ lemma _root_.New.Floors.PlaceData.scaledOrbitalIntegral_mul_left {F : PlaceData 
 /-- Let the elements `β θ` of a group lie in distinct left cosets of a subgroup `K`, so that at most
 one `g * β θ` lies in `K`. If `c θ ≤ b` whenever `g * β θ ∈ K`, then the sum of the `c θ` over the
 `θ` with `g * β θ ∈ K` is at most `b`. -/
-lemma _root_.New.Floors.sum_indicator_mul_le_of_inv_mul_mem {G i : Type*} [Group G] [Fintype i]
-    {K : Subgroup G} {β : i → G} (h_sep : ∀ θ θ' : i, (β θ)⁻¹ * β θ' ∈ K → θ = θ') {g : G}
-    {c : i → ℝ≥0∞} {b : ℝ≥0∞} (h_le : ∀ θ : i, g * β θ ∈ K → c θ ≤ b) :
+lemma _root_.New.Floors.sum_indicator_mul_le_of_inv_mul_mem {G i α : Type*} [Group G] [Fintype i]
+    [AddCommMonoid α] [Preorder α] [CanonicallyOrderedAdd α] {K : Subgroup G} {β : i → G}
+    (h_sep : ∀ θ θ' : i, (β θ)⁻¹ * β θ' ∈ K → θ = θ') {g : G} {c : i → α} {b : α}
+    (h_le : ∀ θ : i, g * β θ ∈ K → c θ ≤ b) :
     ∑ θ : i, (K : Set G).indicator (fun _ : G ↦ c θ) (g * β θ) ≤ b := by
   by_cases h_mem : ∃ θ : i, g * β θ ∈ K
   · obtain ⟨θ, hθ⟩ := h_mem
