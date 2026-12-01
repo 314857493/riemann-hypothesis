@@ -161,6 +161,45 @@ lemma apply_eq_zero_of_mem_obeying_crysRelations {e ν : ℕ}
     (cocycle_conj_eq_smul h_coc (γ := s) (g := g) (by rw [h_one, one_smul])).symm.trans h_conj
 
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and exponents
+`0 < ty j < t`, form a triangle of primes for `g₀` up to `ℓ ^ h` (`IsPrimeTriangle`), and let
+`0 < e < t`. Let `z` be a cocycle for `O(-e)` modulo `ℓ ^ ν` that is unramified off `ℓ` and
+invariant under `conjGal`, whose value at `g₀` is killed by `cyclotomicInv g₀ ^ e - 1` and whose
+even part `z + z ∘ conjGal` is an even class that vanishes at the `φ j` with `ty j = e`. Then
+`ℓ ^ h` kills the value of `z` at every element of `Gal(Ω/E)`. -/
+private lemma pow_smul_apply_eq_zero_of_comp_conjGal_eq [Fintype J] [LinearOrder J] {ν : ℕ}
+    {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ} {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t}
+    {ty : J →o {k : Fin t // 0 < k.val}} (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+    (he : e.val ≠ 0) {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+    (hz_g₀ : (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
+    (hz_unr : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
+      (QuotSpan (ℓ ^ ν : ↑O)))
+    (hz_even : z + z ∘ conjGal ∈ evenClasses O ∅ ν e)
+    (hz_φ : ∀ j : J, (ty j).val = e → (z + z ∘ conjGal) (φ j) = 0)
+    (h_conj : z ∘ conjGal = z) (g : Gal(Ω/E)) : (ℓ ^ h : ↑O) • z g = 0 := by
+  -- At a test point `i` we have `4 z(i) = 2 z(φ j) = 0` for some `j` of type `e`.
+  let e' : {k : Fin t // 0 < k.val} := ⟨e, Nat.pos_of_ne_zero he⟩
+  obtain ⟨s, -, -, hs, hs_even⟩ := h_tri.exists_test_points
+  have h_points (i : Gal(Ω/E)) (hi : i ∈ s) : ((4 : ↑O) • z) i = 0 := by
+    obtain ⟨j, hj, h_read⟩ := hs_even e' i hi
+    calc ((4 : ↑O) • z) i = 2 • (z + z ∘ conjGal) i := by
+          rw [h_conj, Pi.smul_apply, Pi.add_apply]
+          module
+      _ = (z + z ∘ conjGal) (φ j) := (h_read O _ hz_even).symm
+      _ = 0 := hz_φ j (by simp [hj, e'])
+  -- With `d = cyclotomicInv g₀ ^ e - 1`, the cocycle `4 d z` vanishes at `g₀` and at the test
+  -- points, so it is zero, and `4 d` divides `ℓ ^ h`.
+  let d : ↑O := cyclotomicInv ℓ E O g₀ ^ e.val - 1
+  have h_kill : d • (4 : ↑O) • z = 0 := by
+    refine hs O e _ (Submodule.smul_mem _ d (Submodule.smul_mem _ 4 hz_unr)) ?_ fun i hi ↦ ?_
+    · rw [smul_smul, mul_comm, mul_smul, Pi.smul_apply, Pi.smul_apply, hz_g₀, smul_zero]
+    · rw [Pi.smul_apply, h_points i hi, smul_zero]
+  obtain ⟨a, ha⟩ : 4 * d ^ 2 ∣ (ℓ ^ h : ↑O) := h_tri.four_mul_sq_dvd O e'
+  calc (ℓ ^ h : ↑O) • z g = ((a * d) • d • (4 : ↑O) • z) g := by
+        simp only [ha, Pi.smul_apply]
+        module
+    _ = 0 := by rw [h_kill, smul_zero, Pi.zero_apply]
+
+/-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and exponents
 `0 < ty j < t`, form a triangle of primes for `g₀` (`IsPrimeTriangle`). The following is used:
 `4 (cyclotomicInv g₀ ^ e - 1) ^ 2` divides `ℓ ^ h`; there are finitely many test points in the
 Galois group such that a cocycle unramified off `ℓ` that vanishes at them and at `g₀` is zero; and
@@ -197,29 +236,9 @@ lemma relLength_torsionBy_le_length_shaOdd [Fintype J] [LinearOrder J] {ν : ℕ
     · simpa [oddPart, hS_loc z hz g hg] using h_van g (by simpa [shaLocalSet, he] using hg)
     · rw [h_eq]
       exact sub_mem (sub_mem h_sum (hS_unr z hz)) (hS_unr z hz)
-  · -- An even `z`: at a test point `i` we have `4 z(i) = 2 z(φ j) = 0` for some `j` of type `e`.
-    have h_conj : z ∘ conjGal = z := sub_eq_zero.1 h_ker
-    let e' : {k : Fin t // 0 < k.val} := ⟨e, Nat.pos_of_ne_zero he⟩
-    obtain ⟨s, -, -, hs, hs_even⟩ := h_tri.exists_test_points
-    have h_points (i : Gal(Ω/E)) (hi : i ∈ s) : ((4 : ↑O) • z) i = 0 := by
-      obtain ⟨j, hj, h_read⟩ := hs_even e' i hi
-      calc ((4 : ↑O) • z) i = 2 • (z + z ∘ conjGal) i := by
-            rw [h_conj, Pi.smul_apply, Pi.add_apply]
-            module
-        _ = (z + z ∘ conjGal) (φ j) := (h_read O _ (h_even z hz)).symm
-        _ = 0 := hS_φ z hz j (by simp [hj, e'])
-    -- With `d = cyclotomicInv g₀ ^ e - 1`, the cocycle `4 d z` vanishes at `g₀` and at the test
-    -- points, so it is zero, and `4 d` divides `ℓ ^ h`.
-    let d : ↑O := cyclotomicInv ℓ E O g₀ ^ e.val - 1
-    have h_kill : d • (4 : ↑O) • z = 0 := by
-      refine hs O e _ (hS_unr _ (S.smul_mem d (S.smul_mem 4 hz))) ?_ fun i hi ↦ ?_
-      · rw [smul_smul, mul_comm, mul_smul, Pi.smul_apply, Pi.smul_apply, hS_g₀ z hz, smul_zero]
-      · rw [Pi.smul_apply, h_points i hi, smul_zero]
-    obtain ⟨a, ha⟩ : 4 * d ^ 2 ∣ (ℓ ^ h : ↑O) := h_tri.four_mul_sq_dvd O e'
-    calc (ℓ ^ h : ↑O) • z g = ((a * d) • d • (4 : ↑O) • z) g := by
-          simp only [ha, Pi.smul_apply]
-          module
-      _ = 0 := by rw [h_kill, smul_zero, Pi.zero_apply]
+  · -- An even `z` is killed by `ℓ ^ h`, as the `φ j` read the even classes at the test points.
+    exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz) (hS_unr z hz)
+      (h_even z hz) (hS_φ z hz) (sub_eq_zero.1 h_ker) g
 
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and monotone exponents
 `ty j`, form a triangle of primes for `g₀` up to `ℓ ^ h` (`IsPrimeTriangle`): among other clauses,
