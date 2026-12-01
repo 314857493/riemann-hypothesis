@@ -237,6 +237,64 @@ lemma formRep_liftY (ϑ : D.TameChar) (j : ℕ)
   simp only [liftY, LinearMap.smul_apply, map_smul, h_arr.formRep_formLift k'.val k.val, h_datum]
   exact smul_comm _ _ _
 
+/-- Fix admissible data `D`, a tame character `ϑ`, and a step `j : ℕ`. Let `g` be a family of
+block upper triangular matrices in `LevelReductionsY ϑ (j + 1)` at the level places of `ϑ`. Then
+the upper-left `D.Y j × D.Y j` blocks (`Matrix.toBlocks₁₁`) form a family `g'` in
+`LevelReductionsY ϑ j` of block upper triangular matrices that intertwines `g` with the inclusion
+`D.inclY j` at each level place index `x`. Moreover, the product over `x` of the determinant
+character ratios `chainTamePart ϑ j` of `g` and `g'`, times the product over `x` and `l < j` of
+`chainTamePart ϑ l` on the diagonal block `l + 1` of `g'`, equals the product over `x` and
+`l < j + 1` of `chainTamePart ϑ l` on the diagonal block `l + 1` of `g`. -/
+private lemma exists_levelReductionsY_toBlocks₁₁ (ϑ : D.TameChar) (j : ℕ)
+    (g : LevelReductionsY ϑ (j + 1))
+    (h_tri : ∀ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
+      (g x).val.BlockTriangular (blockNumber (j + 1))) :
+    let ι : Type := (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex
+    ∃ g' : LevelReductionsY ϑ j,
+      (∀ x : ι, (g' x).val = (g x).val.toBlocks₁₁) ∧
+      (∀ x : ι, (g' x).val.BlockTriangular (blockNumber j)) ∧
+      (∀ x : ι, (g x).val.submatrix id (D.inclY j) =
+        inclMatrix (ResField ((D.levelPlaces ϑ).placeAt x)) (D.inclY j) * (g' x).val) ∧
+      (∏ x : ι, chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x) (g x).val.det /
+          chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x) (g' x).val.det) *
+        (∏ x : ι, ∏ l : Fin j, chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
+            ((g' x).val.toSquareBlock (blockNumber j) l.succ).det) =
+        ∏ x : ι, ∏ l : Fin (j + 1), chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
+          ((g x).val.toSquareBlock (blockNumber (j + 1)) l.succ).det := by
+  intro ι
+  -- The upper left block `A x` of `g x` has the same diagonal blocks as `g x`, except the last.
+  let A (x : ι) : Matrix (D.Y j) (D.Y j) (ResField ((D.levelPlaces ϑ).placeAt x)) :=
+    (g x).val.toBlocks₁₁
+  have hA_tri (x : ι) : (A x).BlockTriangular (blockNumber j) :=
+    fun a b hab ↦ h_tri x (castSucc_lt_castSucc_iff.2 hab)
+  have h_det (x : ι) : (g x).val.det =
+      (A x).det * ((g x).val.toSquareBlock (blockNumber (j + 1)) (last (j + 1))).det :=
+    det_eq_det_toBlocks₁₁_mul j (h_tri x)
+  have hA_det (x : ι) : (A x).det ≠ 0 :=
+    left_ne_zero_of_mul ((h_det x).symm.trans_ne (g x).det_ne_zero)
+  let g' : LevelReductionsY ϑ j := fun x ↦ GeneralLinearGroup.mkOfDetNeZero (A x) (hA_det x)
+  -- The lower left block of `g x` vanishes.
+  have h_incl (x : ι) : (g x).val.submatrix id (D.inclY j) =
+      inclMatrix (ResField ((D.levelPlaces ϑ).placeAt x)) (D.inclY j) * (g' x).val := by
+    refine (eq_inclMatrix_mul_iff (D.inclY j)).2 ?_
+    rintro (a | b) ha c
+    · exact absurd ⟨a, rfl⟩ ha
+    · exact h_tri x (castSucc_lt_last (blockNumber j c))
+  let c_last : ℂ := ∏ x : ι, chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x) (g x).val.det /
+    chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x) (g' x).val.det
+  let c_init : ℂ := ∏ x : ι, ∏ l : Fin j,
+    chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
+      ((g' x).val.toSquareBlock (blockNumber j) l.succ).det
+  -- By `h_det` the new factor is `chainTamePart ϑ j` at the determinant of the last block.
+  have h_scalar : c_last * c_init = ∏ x : ι, ∏ l : Fin (j + 1),
+      chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
+        ((g x).val.toSquareBlock (blockNumber (j + 1)) l.succ).det := by
+    rw [mul_comm, ← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun x _ ↦ ?_
+    simp [g', A, prod_univ_castSucc, det_toSquareBlock_toBlocks₁₁, h_det, hA_det,
+      MulChar.apply_eq_zero_iff]
+  exact ⟨g', fun _ ↦ rfl, hA_tri, h_incl, h_scalar⟩
+
 /-- Fix a tame character `ϑ` and `j ≤ m`. Let `k` be an element of K₀ (`stdLevel`, the stabiliser of
 the standard lattice) on `Y_j` (`D.spaceY j`) whose reductions `g` at the level places are block
 upper triangular and have block 0 equal to `s` (in `chosenGL`) at the chosen places. Then the
@@ -270,46 +328,27 @@ lemma formRep_lowerChainUpTo_eq_lowerChainUpTo_smul (ϑ : D.TameChar) {j : ℕ} 
     rw [Finset.prod_eq_one fun x _ ↦ prod_univ_zero _, one_smul]
     exact (apply_liftResidue_eq (W := D.FormY 0) y k h_red).symm
   | succ j ih =>
-    -- The upper left block `A x` of `g x` has the same diagonal blocks as `g x`, except the last.
     let ι : Type := (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex
-    let A (x : ι) : Matrix (D.Y j) (D.Y j) (ResField ((D.levelPlaces ϑ).placeAt x)) :=
-      (g x).val.toBlocks₁₁
-    have hA_tri (x : ι) : (A x).BlockTriangular (blockNumber j) :=
-      fun a b hab ↦ h_tri x (castSucc_lt_castSucc_iff.2 hab)
-    have h_det (x : ι) : (g x).val.det =
-        (A x).det * ((g x).val.toSquareBlock (blockNumber (j + 1)) (last (j + 1))).det :=
-      det_eq_det_toBlocks₁₁_mul j (h_tri x)
-    have hA_det (x : ι) : (A x).det ≠ 0 :=
-      left_ne_zero_of_mul ((h_det x).symm.trans_ne (g x).det_ne_zero)
-    let g' : LevelReductionsY ϑ j := fun x ↦ GeneralLinearGroup.mkOfDetNeZero (A x) (hA_det x)
-    -- The lower left block of `g x` vanishes.
-    have h_incl (x : ι) : (g x).val.submatrix id (D.inclY j) =
-        inclMatrix (ResField ((D.levelPlaces ϑ).placeAt x)) (D.inclY j) * (g' x).val := by
-      refine (eq_inclMatrix_mul_iff (D.inclY j)).2 ?_
-      rintro (a | b) ha c
-      · exact absurd ⟨a, rfl⟩ ha
-      · exact h_tri x (castSucc_lt_last (blockNumber j c))
+    obtain ⟨g', hg'_val, hA_tri, h_incl, h_scalar⟩ :=
+      exists_levelReductionsY_toBlocks₁₁ ϑ j g h_tri
+    have h_first' (x : (D.levelPlaces ϑ).ChosenIndex) :
+        (g' (Sum.inl x)).val.submatrix (BlockIndex.firstBlock j) (BlockIndex.firstBlock j) =
+          (s x).val := by
+      rw [hg'_val]
+      exact h_first x
     let c_last : ℂ := ∏ x : ι, chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x) (g x).val.det /
       chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x) (g' x).val.det
     let c_init : ℂ := ∏ x : ι, ∏ l : Fin j,
       chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
         ((g' x).val.toSquareBlock (blockNumber j) l.succ).det
-    -- By `h_det` the new factor is `chainTamePart ϑ j` at the determinant of the last block.
-    have h_scalar : c_last * c_init = ∏ x : ι, ∏ l : Fin (j + 1),
-        chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
-          ((g x).val.toSquareBlock (blockNumber (j + 1)) l.succ).det := by
-      rw [mul_comm, ← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun x _ ↦ ?_
-      simp [g', A, prod_univ_castSucc, det_toSquareBlock_toBlocks₁₁, h_det, hA_det,
-        MulChar.apply_eq_zero_iff]
     calc (D.spaceY (j + 1)).formRep (typeKernel (D.paramY (j + 1)) (D.signsY (j + 1))) k.val
           (liftY ϑ j (lowerChainUpTo ϑ j y))
       _ = c_last • liftY ϑ j ((D.spaceY j).formRep (typeKernel (D.paramY j) (D.signsY j))
             (liftResidue g').val (lowerChainUpTo ϑ j y)) :=
-        formRep_liftY ϑ j (isArrow_thetaKernelY_datumY ϑ hj) hk (reduceFamily_liftResidue g') h_incl
-          (lowerChainUpTo ϑ j y)
+        formRep_liftY ϑ j (isArrow_thetaKernelY_datumY ϑ hj) hk (reduceFamily_liftResidue g')
+          h_incl (lowerChainUpTo ϑ j y)
       _ = c_last • liftY ϑ j (lowerChainUpTo ϑ j (c_init • D.principalRep (D.spaceY 0) s y)) := by
-        rw [ih (Nat.le_of_succ_le hj) _ g' (reduceFamily_liftResidue g') hA_tri h_first]
+        rw [ih (Nat.le_of_succ_le hj) _ g' (reduceFamily_liftResidue g') hA_tri h_first']
       _ = liftY ϑ j (lowerChainUpTo ϑ j ((c_last * c_init) • D.principalRep (D.spaceY 0) s y)) := by
         rw [map_smul, map_smul, map_smul, map_smul, smul_smul]
       _ = lowerChainUpTo ϑ (j + 1)
