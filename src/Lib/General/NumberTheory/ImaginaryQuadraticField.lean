@@ -540,6 +540,7 @@ lemma span_eq_or_exists_span_eq_mul (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal
     have J_prime : Prime J := (irreducible_of_irreducible_absNorm norm_irreducible).prime
     exact .inr ⟨ofPrime J_prime, hJ, norm_w, norm_J⟩
 
+omit [Fact (d % 4 = 3)] in
 open TauCeti.Multiquadratic in
 /-- Let `d` be a prime `≡ 7 mod 8` and `w` a prime of `K = ℚ(√-d)` above the rational prime `p`.
 Then the absolute norm `w.q` of `w` is `p` if and only if the Legendre symbol
