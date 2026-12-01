@@ -591,7 +591,7 @@ structure Parameters.IsLargeScale (P : Parameters) (n : ℕ) (y W : ℝ) : Prop 
   log_W_le : 100 * (6 * log W + 1) ≤ y
   /-- `log W` is large against `P.constantBound`, a bound for the constants that depend on `q₀` and
   `d` only. -/
-  const_le : 1e12 * P.constantBound ≤ log W
+  const_le : 100 * P.constantBound ≤ log W
   /-- `W` is large against `y`. -/
   mul_y_le_W : 2e6 * y ≤ W
   /-- `W` is large against the class number of `K`. -/
@@ -610,7 +610,7 @@ structure Parameters.IsLargeScale (P : Parameters) (n : ℕ) (y W : ℝ) : Prop 
 /-- For `0 < ε < 1 / 100` there is an `n` such that `W = x ^ (ε / 6)` is a large scale for
 `y = log x` with exponent `n` at every large integer `x`: `0 < n`, `100 (6 log W + 1) ≤ y`,
 `99 q₀ d y ≤ n log W`, and `W` is at least `2 · 10⁶ y`, `(5184 y) ^ n`, `7776 y n 2 ^ n`, `n + 1`,
-`2 h + 2` with `h` the class number of `K = P.K`, and `exp (10¹² c)`, where `c = P.constantBound`
+`2 h + 2` with `h` the class number of `K = P.K`, and `exp (100 c)`, where `c = P.constantBound`
 bounds the constants that depend on `q₀ = P.q₀` and `d = P.d` only. -/
 lemma Parameters.exists_eventually_isLargeScale (P : Parameters) {ε : ℝ} (hε : 0 < ε)
     (hε_lt : ε < 1 / 100) :
@@ -626,7 +626,7 @@ lemma Parameters.exists_eventually_isLargeScale (P : Parameters) {ε : ℝ} (hε
     simpa [abs_of_nonneg (rpow_nonneg x.cast_nonneg _)] using (le_norm_self _).trans hx
   use n
   filter_upwards [eventually_gt_atTop 0, h_pow_le 2e6 1, h_pow_le (5184 ^ n) n,
-    h_pow_le (7776 * n * 2 ^ n) 1, hW.eventually_ge_atTop (exp (1e12 * P.constantBound)),
+    h_pow_le (7776 * n * 2 ^ n) 1, hW.eventually_ge_atTop (exp (100 * P.constantBound)),
     hW.eventually_ge_atTop (2 * classNumber P.K + 2), hW.eventually_ge_atTop (n + 1),
     (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop (100 / (1 - 100 * ε))]
     with x hx h_large h_room h_count h_const h_classNumber hn_le
@@ -696,7 +696,7 @@ end Parameters.IsLargeScale
 
 /-- Let `W` be a large scale for `log x`, and let admissible data at `x` and `W` be given. A term
 `D : Data P` bundles such objects and scales `x`, `x₁` with the inequalities `(log b) ^ 100 ≤ x`,
-`x ^ 10⁶ ≤ x₁`, `x₁ ^ 10⁶ ≤ b`, `(log x₁) ^ 6 ≤ log b`, `10¹² P.constantBound ≤ log log b`,
+`x ^ 1000 ≤ x₁`, `x₁ ^ 100 ≤ b`, `(log x₁) ^ 6 ≤ log b`, `100 P.constantBound ≤ log log b`,
 `m ∈ [√x, 2 √x]` and `r ∈ [x⁵, 3 x⁵]`. There is a `D` whose ranks, scales and tower exponent are
 the given ones, with `x₁ = ⌊exp W⌋` (`Data.HasFields`). Moreover `W - 1 ≤ log x₁` and
 `W ^ 6 ≤ log b ≤ W ^ 6 + 1`. -/
@@ -840,7 +840,7 @@ lemma Parameters.IsLargeScale.exists_isAdmissibleData {P : Parameters} {x n : �
       N_prime := hN, N_modEq_one := hN_mod, log_N_mem := hN_log, β_mul_star := hβ }⟩
 
 /-- **Existence of the data.** A term `D : Data P` consists of integer scales `x`, `x₁`, `b` with
-`(log b) ^ 100 ≤ x`, `x ^ 10⁶ ≤ x₁` and `x₁ ^ 10⁶ ≤ b`, ranks `m`, `r`, the exponent `s` with
+`(log b) ^ 100 ≤ x`, `x ^ 1000 ≤ x₁` and `x₁ ^ 100 ≤ b`, ranks `m`, `r`, the exponent `s` with
 `2 ^ s = m ^ 22`, a large sparse set of infinite places of `E = K(ζ_{q₁})`, and primes `p₀ ≠ p₁`,
 `N` of prescribed size and residue with `p₀ p₁ = α ᾱ` in `K = P.K` and `N = β β̄` in `E`. For
 `0 < ε < 1 / 100` such a `D` exists at every large integer `x`, with `x₁ = ⌊exp (x ^ (ε / 6))⌋` and

@@ -24,8 +24,8 @@ exponent of `F` with the lower exponent of `G`, using the inequalities between t
 | `2 ^ s`, `f`, `q₁` | `x¹¹ ≤ m ^ 22 = 2 ^ s ≤ f ≤ q₁ ≤ x¹²` | `11`; the upper bound is rounded up |
 | `rootDisc`, `1 / Ω` | `[x¹⁰, x¹²]`, `[1, x¹³]` | `11`; the bounds are rounded |
 | the gap `Δ = D.gap` | `2 r⁸` | `40` |
-| `x₁` | `x ^ 10⁶ ≤ x₁` | at least `10⁶` |
-| `b`, `a = x b`, the weights `κ` | `x₁ ^ 10⁶ ≤ b`, `a / x₁ ≤ κ ≤ b` | |
+| `x₁` | `x ^ 1000 ≤ x₁` | at least `1000` |
+| `b`, `a = x b`, the weights `κ` | `x₁ ^ 100 ≤ b`, `a / x₁ ≤ κ ≤ b` | |
 | `M = p₀ p₁` | `[b²⁰, b²²]` | |
 | `N` | `log N` in `[m log b, 30 m log b]` | |
 
