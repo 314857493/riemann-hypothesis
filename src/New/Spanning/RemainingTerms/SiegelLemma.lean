@@ -668,19 +668,20 @@ lemma exists_inv_sublatticeDiscriminant_pow_le_prod (u : Gf E κ) {T : Submodule
         (by rwa [div_mul_eq_mul_div, one_le_div (by positivity)])
     _ = _ := by simp [P, field, prod_pow, prod_mul_distrib]
 
-/-- The height zeta function of the subspaces of codimension `s` converges at `k + 1`, `k = #κ`.
-Then `∑ (d T)⁻¹ ^ (k + 1) ≤ (200 f k rd) ^ (f (k + 1) s)`, the sum over all subspaces `T` of `E^κ`
-of codimension `s`. Here `rd` is the root discriminant of `E` and `f = numInfPlaces E` the number of
-infinite places. -/
-lemma tsum_sublatticeDiscriminant_inv_le (u : Gf E κ) (s : ℕ) :
-    ∑' T : {T : Submodule E (κ → E) // Module.finrank E T + s = Fintype.card κ},
-        ENNReal.ofReal (sublatticeDiscriminant u.val.val_inv T.val ^ (Fintype.card κ + 1))⁻¹ ≤
-      ENNReal.ofReal
-        ((200 * (numInfPlaces E * Fintype.card κ) * rootDiscr E) ^
-          (numInfPlaces E * (Fintype.card κ + 1) * s)) := by
-  -- By `siegel_lemma`, in the form `exists_inv_sublatticeDiscriminant_pow_le_prod`, each `T` is the
-  -- orthogonal of a tuple `X` of nonzero lattice vectors whose weight bounds the term of `T`; the
-  -- sum over tuples is a power of a sum over the lattice.
+omit [HasPrimitiveRoot5040 E] in
+/-- Let `u : Gf E κ`, and for a nonzero vector `x` of the lattice `E^κ ∩ u Ô^κ` let `‖x‖` be the
+norm of its archimedean coordinates. With `f` the number of infinite places, `k = #κ`,
+`n = f (k + 1)` and `rd` the root discriminant of `E`, the sum of the weights
+`‖x‖⁻¹ ^ (2 n) * (8 f k rd) ^ n` over the nonzero vectors `x` of this lattice is at most
+`(200 f k rd) ^ n`. -/
+private lemma tsum_inv_norm_archCoords_pow_mul_le (u : Gf E κ) :
+    ∑' x : {x ∈ ((stdSpace E κ).move (1, u)).baseLattice | x ≠ 0},
+        ENNReal.ofReal (‖((stdSpace E κ).move (1, u)).archCoords x.val‖⁻¹ ^
+            (2 * (numInfPlaces E * (Fintype.card κ + 1))) *
+          (8 * (numInfPlaces E * Fintype.card κ) * rootDiscr E) ^
+            (numInfPlaces E * (Fintype.card κ + 1))) ≤
+    ENNReal.ofReal ((200 * (numInfPlaces E * Fintype.card κ) * rootDiscr E) ^
+      (numInfPlaces E * (Fintype.card κ + 1))) := by
   let V : Space E κ 1 := (stdSpace E κ).move (1, u)
   let L : Set (κ → E) := {x ∈ V.baseLattice | x ≠ 0}
   let n : ℕ := numInfPlaces E * (card κ + 1)
@@ -704,6 +705,32 @@ lemma tsum_sublatticeDiscriminant_inv_le (u : Gf E κ) (s : ℕ) :
     rw [← ofReal_tsum_of_nonneg h_wt (h_summable.mul_right C), tsum_mul_right]
     grw [h_packing, pow_mul, ← mul_pow]
     exact le_of_eq (by ring_nf)
+  exact h_sum
+
+/-- The height zeta function of the subspaces of codimension `s` converges at `k + 1`, `k = #κ`.
+Then `∑ (d T)⁻¹ ^ (k + 1) ≤ (200 f k rd) ^ (f (k + 1) s)`, the sum over all subspaces `T` of `E^κ`
+of codimension `s`. Here `rd` is the root discriminant of `E` and `f = numInfPlaces E` the number of
+infinite places. -/
+lemma tsum_sublatticeDiscriminant_inv_le (u : Gf E κ) (s : ℕ) :
+    ∑' T : {T : Submodule E (κ → E) // Module.finrank E T + s = Fintype.card κ},
+        ENNReal.ofReal (sublatticeDiscriminant u.val.val_inv T.val ^ (Fintype.card κ + 1))⁻¹ ≤
+      ENNReal.ofReal
+        ((200 * (numInfPlaces E * Fintype.card κ) * rootDiscr E) ^
+          (numInfPlaces E * (Fintype.card κ + 1) * s)) := by
+  -- By `siegel_lemma`, in the form `exists_inv_sublatticeDiscriminant_pow_le_prod`, each `T` is the
+  -- orthogonal of a tuple `X` of nonzero lattice vectors whose weight bounds the term of `T`; the
+  -- sum over tuples is a power of a sum over the lattice.
+  let V : Space E κ 1 := (stdSpace E κ).move (1, u)
+  let L : Set (κ → E) := {x ∈ V.baseLattice | x ≠ 0}
+  let n : ℕ := numInfPlaces E * (card κ + 1)
+  let C : ℝ := (8 * (numInfPlaces E * card κ) * rootDiscr E) ^ n
+  let wt (x : L) : ℝ := ‖V.archCoords x.val‖⁻¹ ^ (2 * n) * C
+  have h_rootDiscr_nonneg : 0 ≤ rootDiscr E := (rootDiscr_pos E).le
+  have h_wt (x : L) : 0 ≤ wt x := by positivity
+  -- The packing bound for the weights of the nonzero lattice vectors.
+  have h_sum : ∑' x, ENNReal.ofReal (wt x) ≤
+      .ofReal ((200 * (numInfPlaces E * card κ) * rootDiscr E) ^ n) :=
+    tsum_inv_norm_archCoords_pow_mul_le u
   have h_term (T : {T : Submodule E (κ → E) // finrank E T + s = card κ}) :
       ∃ X : Fin s → L, (of fun i ↦ (X i).val)ᵀᴴ.mulVecLin.ker = T.val ∧
         (sublatticeDiscriminant u.val.val_inv T.val ^ (card κ + 1))⁻¹ ≤ ∏ i, wt (X i) := by
