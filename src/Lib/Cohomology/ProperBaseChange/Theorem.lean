@@ -755,6 +755,66 @@ lemma IsProperOver.injective_map_residue {ℓ n : ℕ} {W : CommRingCat ⥤ Type
 
 variable {ℓ n : ℕ} {W : CommRingCat ⥤ Type 1} [ThePrime ℓ] {R S T : CommRingCat} {s : W ⟶ reprBy R}
 
+/-- Let `W` be proper over `R` (`hs`), `ℓ` a prime invertible in `R` (`hℓ`), and `T` an
+algebraically closed field extending a field `S` over `R` via `a : R ⟶ S`. For an `S`-subalgebra
+`A` of `T` with an `S`-algebra map `β : A →ₐ[S] S`, pulling back a degree-`n` class `x` on `W_A`
+with coefficients `ℤ/ℓ` to `W_S` along `β` and then to `W_T` along `S → T` gives the same class as
+pulling `x` directly to `W_T` along `A ↪ T`. -/
+private lemma IsProperOver.map_baseChangeTransition_comp_section (hs : IsProperOver s)
+    (hℓ : IsUnit (ℓ : R)) {a : R ⟶ S} [Algebra S T] (hS : IsField S) (hT : IsField T)
+    (hT_aic : IsAbsIntegrallyClosed T) (A : Subalgebra S T) (β : A →ₐ[S] S)
+    (x : H (freeAb.obj (testIncl ⋙ baseChangeOf s (a ≫ ofHom (algebraMap S A))))
+      (locConstCoeff ⟨ZMod ℓ⟩) n) :
+    TestCohomology.map ⟨ZMod ℓ⟩ (baseChangeTransition s (ofHom (algebraMap S T)) (a := a) rfl) n
+        (TestCohomology.map ⟨ZMod ℓ⟩
+          (baseChangeTransition s (ofHom β.toRingHom)
+            (a := a ≫ ofHom (algebraMap S A)) (b := a) (congr(a ≫ ofHom $(β.comp_algebraMap))))
+          n x) =
+      TestCohomology.map ⟨ZMod ℓ⟩
+        (baseChangeTransition s (ofHom A.val.toRingHom) (a := a ≫ ofHom (algebraMap S A)) rfl)
+        n x := by
+  let hS_field : Field S := hS.toField
+  let hT_field : Field T := hT.toField
+  have hT_closed : IsAlgClosed T := hT_aic.isAlgClosed
+  let α : S ⟶ of A := ofHom (algebraMap S A)
+  let fib {B : CommRingCat} (b : R ⟶ B) : CommRingCat ⥤ Type 1 := Variety.baseChangeOf s b
+  let inc : fib (a ≫ ofHom (algebraMap S T)) ⟶ fib (a ≫ α) :=
+    baseChangeTransition s (ofHom A.val.toRingHom) rfl
+  let sec : fib a ⟶ fib (a ≫ α) :=
+    baseChangeTransition s (ofHom β.toRingHom) (congr(a ≫ ofHom $(β.comp_algebraMap)))
+  have h_tri {B C E : CommRingCat} {b : R ⟶ B} {c : R ⟶ C} {e : R ⟶ E} {f : B ⟶ C} {g : C ⟶ E}
+      {k : B ⟶ E} {hf : b ≫ f = c} {hg : c ≫ g = e} (h : f ≫ g = k) :
+      baseChangeTransition s g hg ≫ baseChangeTransition s f hf =
+        baseChangeTransition s k (by rw [← h, ← Category.assoc, hf, hg]) := by
+    subst h
+    exact ((baseChangeFunctor s).map_comp _ _).symm
+  -- Take a valuation ring `V ⊇ A` of `T` whose maximal ideal contains the kernel of `β`.
+  obtain ⟨V, hV, h_ker⟩ : ∃ V : ValuationSubring T, A.toSubring ≤ V.toSubring ∧
+      A.toSubring.subtype '' RingHom.ker β ⊆ V.nonunits :=
+    image_subset_nonunits_valuationSubring _ (RingHom.ker_ne_top β)
+  let i : of A ⟶ of V := ofHom (Subring.inclusion hV)
+  let toA : fib (a ≫ α ≫ i) ⟶ fib (a ≫ α) := baseChangeTransition s i rfl
+  let toS : fib (a ≫ α ≫ i) ⟶ fib a := baseChangeTransition s (α ≫ i) rfl
+  -- As `c - β c` lies in that kernel, `A → V` and `A → S → V` agree in the residue field of `V`.
+  -- So `x` and its pull-back along the section have the same image on the fibre over that field,
+  -- hence on `W_V` by `injective_map_residue`.
+  have h_agree : map ⟨ZMod ℓ⟩ toS n (map _ sec n x) = map _ toA n x := by
+    apply hs.injective_map_residue hℓ
+    simp only [← map_comp]
+    congr 2
+    -- Both sides are transitions (`h_tri`), along the two ring maps `A → κ(V)` in question.
+    have h_res : ofHom β.toRingHom ≫ (α ≫ i) ≫ ofHom (residue V) = i ≫ ofHom (residue V) :=
+      CommRingCat.hom_ext (RingHom.ext fun c ↦ Ideal.Quotient.eq.mpr (V.coe_mem_nonunits_iff.mp
+        (h_ker ⟨_, (RingHom.sub_mem_ker_iff _).mpr (β.commutes _), rfl⟩)))
+    exact ((Category.assoc ..).symm.trans (congrArg (· ≫ sec) (h_tri rfl))).trans
+      ((h_tri h_res).trans (h_tri rfl).symm)
+  -- Pull this equality back to the generic fibre `W_T` of `W_V`.
+  let gen : fib (a ≫ ofHom (algebraMap S T)) ⟶ fib (a ≫ α ≫ i) :=
+    baseChangeTransition s (ofHom V.subtype) rfl
+  calc _ = map _ gen n (map _ toS n (map _ sec n x)) := map_comp gen toS _
+    _ = map _ gen n (map _ toA n x) := congrArg _ h_agree
+    _ = map _ inc n x := (map_comp gen toA x).symm
+
 /-- Invariance under extension of algebraically closed fields. Let `W` be a functor on rings that is
 proper over `R` (`hs`: closed diagonal and a valuative criterion over valuation rings of
 algebraically closed fields), and `ℓ` a prime invertible in `R` (`hℓ`). Let `S`, `T` be fields that
@@ -825,34 +885,11 @@ lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ 
     rw [← TestCohomology.map_id_apply x]
     exact map_eq_zero_of_factors (w := sec t) (v := tr ≫ prj ∅)
       ((congrArg (sec t ≫ ·) h_tr).trans h_sec) ((map_comp tr (prj ∅) x).trans ht)
-  · -- A class on `W_T` comes from some `x` on `W_(A t)`. Take a valuation ring `V ⊇ A t` of `T`
-    -- whose maximal ideal contains the kernel of `β t`.
+  · -- A class on `W_T` comes from some `x` on `W_(A t)`, and pulling back along the section `β t`
+    -- gives its preimage on `W_S` (`IsProperOver.map_baseChangeTransition_comp_section`).
     obtain ⟨t, x, rfl⟩ : ∃ t x, map ⟨ZMod ℓ⟩ (inc t) n x = y := h_comes y
-    obtain ⟨V, hV, h_ker⟩ : ∃ V : ValuationSubring T, (A t).toSubring ≤ V.toSubring ∧
-        (A t).toSubring.subtype '' RingHom.ker (β t) ⊆ V.nonunits :=
-      image_subset_nonunits_valuationSubring _ (RingHom.ker_ne_top (β t))
-    let i : of (A t) ⟶ of V := ofHom (Subring.inclusion hV)
-    let toA : fib (a ≫ α t ≫ i) ⟶ fib (a ≫ α t) := baseChangeTransition s i rfl
-    let toS : fib (a ≫ α t ≫ i) ⟶ fib a := baseChangeTransition s (α t ≫ i) rfl
-    -- As `c - β t c` lies in that kernel, `A t → V` and `A t → S → V` agree in the residue field of
-    -- `V`. So `x` and its pull-back along the section have the same image on the fibre over that
-    -- field, hence on `W_V` by `injective_map_residue`.
-    have h_agree : map ⟨ZMod ℓ⟩ toS n (map _ (sec t) n x) = map _ toA n x := by
-      apply hs.injective_map_residue hℓ
-      simp only [← map_comp]
-      congr 2
-      -- Both sides are transitions (`h_tri`), along the two ring maps `A t → κ(V)` in question.
-      have h_res : ofHom (β t).toRingHom ≫ (α t ≫ i) ≫ ofHom (residue V) = i ≫ ofHom (residue V) :=
-        CommRingCat.hom_ext (RingHom.ext fun c ↦ Ideal.Quotient.eq.mpr (V.coe_mem_nonunits_iff.mp
-          (h_ker ⟨_, (RingHom.sub_mem_ker_iff _).mpr ((β t).commutes _), rfl⟩)))
-      exact ((Category.assoc ..).symm.trans (congrArg (· ≫ sec t) (h_tri rfl))).trans
-        ((h_tri h_res).trans (h_tri rfl).symm)
-    -- Pull this equality back to the generic fibre `W_T` of `W_V`.
-    let gen : fib (a ≫ φ) ⟶ fib (a ≫ α t ≫ i) := baseChangeTransition s (ofHom V.subtype) rfl
-    refine ⟨map _ (sec t) n x, ?_⟩
-    calc _ = map _ gen n (map _ toS n (map _ (sec t) n x)) := map_comp gen toS _
-      _ = map _ gen n (map _ toA n x) := congrArg _ h_agree
-      _ = map _ (inc t) n x := (map_comp gen toA x).symm
+    exact ⟨map _ (sec t) n x,
+      hs.map_baseChangeTransition_comp_section hℓ hS hT hT_aic (A t) (β t) x⟩
 
 /-- If every element of `I` divides `b`, then the points at which `b` becomes a unit lie among
 the points at which every element of `I` becomes a unit. -/
