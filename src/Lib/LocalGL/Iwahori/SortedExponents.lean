@@ -481,10 +481,11 @@ private lemma IsExponent.eventually_apply_diagGL_pow_eq_zero (hl : IsExponent ρ
           fun a b hab ↦ .inl (h_dom hab.le)
       _ = 0 := by rw [h_perm, mul_zero]
 
-/-- Let `ρ` be a smooth representation of `GL_N(F)` and `ϖ` a uniformiser with `v ϖ = exp (-1)`.
-Let `x` be fixed by `New.proIwahori`, let the integral torus act on `x` by `τ` (`hτ`), and let each
+/-- Let `F` be a field with valuation `v`, `N : ℕ`, `ρ` a smooth representation of `GL_N(F)`, `ϖ` a
+uniformiser with `v ϖ = exp (-1)`, and `θ : Fin N → Fˣ →* ℂˣ` a family of characters. Let `x` be
+fixed by `New.proIwahori`, let the integral torus act on `x` by `τ` (`hτ`), and let each
 permutation matrix whose permutation preserves `τ` on units scale `x` (`hP`). Let `l` be an
-exponent for `torusChar θ` whose characters agree with `τ` on units (`hθτ`), and let `s` be
+exponent for `torusChar θ` whose characters `θ i` agree with `τ` on units (`hθτ`), and let `s` be
 strictly dominant (`hs`). If `l` does not vanish at some `w ∈ cyclicSpan ρ.ρ x` (`hw`, `hw_ne`),
 then `l x ≠ 0`. -/
 private lemma IsExponent.apply_ne_zero_of_ne_zero_on_cyclicSpan (hl : IsExponent ρ (torusChar θ) l)
