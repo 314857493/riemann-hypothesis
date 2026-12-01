@@ -271,7 +271,7 @@ open MvPolynomial Finsupp
 
 /-- The jet pairing `P(∂)F(0)` of a polynomial `P` with a power series `F` is unchanged when both
 are renamed along an injective map `e` of variables; `Q` is the renamed polynomial. -/
-lemma New.jet_rename {σ τ R : Type} (e : σ ↪ τ) [CommRing R] {P : MvPolynomial σ R}
+lemma New.jet_rename {σ τ R : Type*} (e : σ ↪ τ) [CommSemiring R] {P : MvPolynomial σ R}
     {Q : MvPolynomial τ R} (h : rename e P = Q) (F : MvPowerSeries σ R) :
     jetPairing Q (F.rename e) = jetPairing P F := by
   subst h
