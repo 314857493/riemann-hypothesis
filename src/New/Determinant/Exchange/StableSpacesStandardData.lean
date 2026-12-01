@@ -837,7 +837,7 @@ lemma New.Exchange.IsEquivariantLift.shearInvariant_stdColDatum
 end PartialMeans
 
 /-- For a CM field `E` with `WeilData E`, weights `μ : NumberField.InfinitePlace E → ℤ` at the
-infinite places, a split tame character `𝔠 : SplitTameChar E μ`, a base-adapted splitting `D` of a
+infinite places, a split tame character `𝔠 : SplitTameChar E μ`, a splitting `D` of a
 hermitian space `X` (indices `m`, signs `r`) over `W₁` (indices `n`, signs `s`) along `b` hyperbolic
 planes, and a hermitian space `V'` of index `b` and signs `t'`, let `f` be an automorphic function
 on `U(X)` that vanishes at self-dual lattices for `V'` (`D.VanishesAtSelfDual V' f`). Let
@@ -851,7 +851,7 @@ private lemma centreCoeff_eq_zero_of_unimodular_on_compl
     {E : Type} [Field E] [CMType E] [H : WeilData E] {n b m : Type}
     [Fintype n] [DecidableEq n] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
     {s : n → ℤˣ} {r : m → ℤˣ} {μ : NumberField.InfinitePlace E → ℤ} (𝔠 : SplitTameChar E μ)
-    {X : Space E m r} {W₁ : Space E n s} (D : X.Splitting W₁ b) [IsBaseAdapted D]
+    {X : Space E m r} {W₁ : Space E n s} (D : X.Splitting W₁ b)
     {t' : b → ℤˣ} (V' : Space E b t') {f : G E r → ℂ} (h_aut : IsAutFunction X f)
     (h_van : D.VanishesAtSelfDual V' f) {T : Matrix b b E} (hT : Tᴴ = -T) (hdet : T.det ≠ 0)
     (hP : IsPrimitiveMatrix O (((invDifferentIdele E)⁻¹.val • T.map toAdele).map (componentsAt 𝔠)))
