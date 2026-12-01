@@ -990,11 +990,12 @@ lemma IdealFamily.constToZeros_zsmul_mk (c : C) (n : ℤ) :
   rfl
 
 omit [NeZero ℓ] in
-/-- Let `g` be a functor from `C` to tests over `A`, `Θ` a theory whose coefficient is the locally
-constant `ℤ/ℓ`-valued functions along `g`, and `I` a family of ideals of the rings of `g`. For a
-functor `φ : C' ⥤ C`, a coefficient `F'` on `C'` with Zariski descent for the rings of `φ ⋙ g`,
-an object `c` of `C'`, and a section `s` over `c` of `φ ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topLocus))`
-killed by `φ.whiskerLeft I.constToZeros`, the section `s` is locally zero for `F'`
+/-- Let `C` be a category, `A` a commutative ring in which a prime `ℓ` is invertible, `g` a functor
+from `C` to tests over `A`, `Θ` a theory whose coefficient is the locally constant `ℤ/ℓ`-valued
+functions along `g`, and `I` a family of ideals of the rings of `g`. For a functor `φ : C' ⥤ C`, a
+coefficient `F'` on `C'` with Zariski descent for the rings of `φ ⋙ g`, an object `c` of `C'`, and a
+section `s` over `c` of `φ ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topLocus))` killed by
+`φ.whiskerLeft I.constToZeros`, the section `s` is locally zero for `F'`
 (`New.Variety.locallyZero`). -/
 private lemma IdealFamily.mem_locallyZero_of_constToZeros_eq_zero
     (hΘ : Θ.functor = locConstAlong g) (hF : HasZariskiDescent (ringOf (φ ⋙ g)) F')
@@ -1050,16 +1051,16 @@ lemma IdealFamily.isCohomEquiv_constToZeros (hΘ : Θ.functor = locConstAlong g)
   -- The map is locally injective and locally surjective, for sieves dense for `F'`
   -- (`LocalIso.isCohomEquiv`). It sends `n` times the generator to the constant function `n`.
   refine LocalIso.isCohomEquiv ⟨I.mem_locallyZero_of_constToZeros_eq_zero φ Θ hΘ hF, fun c t ↦ ?_⟩
-  -- Cokernel: a locally constant function is constant near each maximal ideal, and constants
-  -- are in the image.
-  have h_loc : IsZariskiLocallyTop (ringOf g) (zeroSection (abCoker I.constToZeros)) := by
-    rintro c ⟨⟨s : locConstAlong g c⟩⟩ m hm
-    obtain ⟨a, ha, h_const⟩ := exists_locConst_eq_const s ⟨m, hm.isPrime⟩
-    obtain ⟨n, hn⟩ := ZMod.intCast_surjective (s.down.toFun ⟨m, hm.isPrime⟩)
-    refine ⟨a, ha, fun B f hf ↦ (eq_zero_iff _).2 ⟨_, (I.constToZeros_zsmul_mk B n).trans ?_⟩⟩
-    rw [hn]
-    exact congrArg _ (h_const B f hf).symm
-  exact (hF (h_loc.whisker φ)).preimage _
+  · -- Cokernel: a locally constant function is constant near each maximal ideal, and constants
+    -- are in the image.
+    have h_loc : IsZariskiLocallyTop (ringOf g) (zeroSection (abCoker I.constToZeros)) := by
+      rintro c ⟨⟨s : locConstAlong g c⟩⟩ m hm
+      obtain ⟨a, ha, h_const⟩ := exists_locConst_eq_const s ⟨m, hm.isPrime⟩
+      obtain ⟨n, hn⟩ := ZMod.intCast_surjective (s.down.toFun ⟨m, hm.isPrime⟩)
+      refine ⟨a, ha, fun B f hf ↦ (eq_zero_iff _).2 ⟨_, (I.constToZeros_zsmul_mk B n).trans ?_⟩⟩
+      rw [hn]
+      exact congrArg _ (h_const B f hf).symm
+    exact (hF (h_loc.whisker φ)).preimage _
 
 /-- For a coefficient `M` along `g` (`M.functor` is `ℓ`-torsion with Zariski descent, `ℓ ≠ 0`), let
 L(c) be the group of locally constant functions Spec g(c) → ℤ/ℓ, and let `oneLocConst : ℤ → L` send
