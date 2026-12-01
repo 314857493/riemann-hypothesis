@@ -17,17 +17,22 @@ import New.Congruences.Selmer.StickelbergerLine
 
 For Selmer data and Stickelberger systems there is an integer `s₀` such that, for each radius `r`
 with `0 < r` and `s₀ r < 1` and each large `N`, we find auxiliary primes `𝔮` and, for each datum and
-each system, a polynomial `P` in variables `X_𝔮`. At a point `x = (ζ_𝔮 - 1)_𝔮` given by `ℓ ^ N`-th
-roots of unity, `v(P(x))` bounds the length of the twisted Selmer group of a datum `T` if it is less
-than `β_T + 1`, and `P(x)` is the twisted value of a system. At some point with coordinates of
-valuation at least `r`, the valuation of `P` is at most `β + s₀ r`, where `β` is the number of the
-datum or system. For a datum this point is taken on the line `X_{𝔮₀} = Y`, `X_𝔮 = s_𝔮 Y`, where `𝔮₀`
-is the first prime and the `s_𝔮` are the slopes of the datum at the other primes.
+each system, a polynomial `P` in variables `X_𝔮`. Write `β_T = T.β` for the number of a datum `T`
+with coefficient ring `O`, and `β` for the number of a system.
+
+At a point `x = (ζ_𝔮 - 1)_𝔮` given by `ℓ ^ N`-th roots of unity, `v(P(x))` bounds the normalised
+length of the twisted Selmer group of `T` over sufficiently large coefficient rings `O' ⊇ O`
+if `v(P(x)) < O.normLength β_T + 1`. For a system, `P(x)` is its twisted value. Here `v(ℓ) = 1`,
+and `O.normLength` scales lengths over `O` to this valuation. There is a point whose
+coordinates have valuation at least `r` and where `v(P) ≤ O.normLength β_T + s₀ r` for a datum or
+`v(P) ≤ β + s₀ r` for a system. For a datum this point is taken on the line
+`X_{𝔮₀} = Y`, `X_𝔮 = s_𝔮 Y`, where `𝔮₀` is the first prime and the `s_𝔮` are the slopes of the
+datum at the other primes.
 
 For a datum, `v(P(x))` is bounded by `v(P⁰(y)) + v(P¹(y))` at the point `x` of the line with
 `Y = y`. Here `P⁰` is the restriction to the line of a minor for the tied module that is sharp at
-`0`, so that `v(P⁰(0)) ≤ β_T`, the polynomial `P¹` bounds the failure to be tied, and `y` is generic
-for both.
+`0`, so that `v(P⁰(0)) ≤ O.normLength β_T`. The polynomial `P¹` bounds the failure to be tied, and
+`y` is generic for both.
 
 * `New.Selmer.SelmerDatum.TwistedLengthLe`: a bound for the length of the twisted Selmer group.
 * `New.Selmer.SelmerDatum.exists_boundsSelmer_and_eval_dvd`,
@@ -287,11 +292,12 @@ character to `ℤ / ℓ ^ N` and the slope `s_v = (d v).2 i` for the index `i` o
 tied at `v` if `z(γ_v) = s_v • z(φ_v)`, and likewise at the conjugate prime. Let `T` modulo `ℓ ^ M`
 be trivial at the elements with the property `V i`, and let `N ≠ 0`, `r ≤ 1` and `M ≤ N r`. Suppose
 that the Selmer group of `T` modulo `ℓ ^ M` that is tied at the primes of `J` other than `P₀` has
-length at most `β_T`. Then there is a polynomial `P⁰ = lineBound` with `v(P⁰(0)) ≤ β_T` and the
-following property. Let `e : O → O'` be a discrete valuation ring of characteristic zero over `O`
-with a map `f` to `ℤ̄_ℓ = intQpBar ℓ` that reflects divisibility, let `y ∈ O'` with
-`ellVal (f y) ≥ r`, and let `x = (a_v y)_{v ∈ J}`, where `a = lineDirection P₀ J d i` has
-`a_{P₀} = 1` and `a_v = s_v` otherwise. Then some polynomial `P` bounds the length of the Selmer
+length at most `β_T`. Then there is a polynomial `P⁰ = lineBound` with `addVal O (P⁰(0)) ≤ β_T`,
+where `addVal O` counts powers of a uniformiser. Let `e : O → O'` be a ring map to a discrete
+valuation ring of characteristic zero, and let `f : O' → ℤ̄_ℓ` be a ring map that reflects
+divisibility, where `ℤ̄_ℓ = intQpBar ℓ`. For `y ∈ O'` with `ellVal (f y) ≥ r`, put
+`x = (a_v y)_{v ∈ J}`, where `a = lineDirection P₀ J d i` has `a_{P₀} = 1` and `a_v = s_v`
+otherwise. Then some polynomial `P` bounds the length of the Selmer
 module of the characters `(d v).1.character` at all points (`BoundsSelmer`), and `P(x)` divides
 `P⁰(y) P¹(y)` in `ℤ̄_ℓ`. Here `P¹ = tiePolynomial` is the product of the `det ((1 + Y) ρ(g) - 1)`
 over the Frobenius elements `g = φ_v` of the primes `v` of `J` other than `P₀` and their conjugate
@@ -388,9 +394,9 @@ the conjugate prime. Let `T` modulo `ℓ ^ M` be trivial at the elements with th
 let `N ≠ 0`, `2 rank(T) #J ≤ s₀`, `r ≤ 1` and `M ≤ N r`. If the Selmer group modulo `ℓ ^ M` that is
 tied at the primes of `J` other than `P₀` has length at most `β_T`, then some `P` bounds the length
 of the Selmer module of these characters at all points (`BoundsSelmer`), and
-`v(P(x₀)) ≤ β_T + s₀ r` at a point `x₀` over `ℤ̄_ℓ` whose coordinates have valuation at least `r`.
-Here `v = ellVal` has `v(ℓ) = 1`, and `normLength` multiplies the length `β_T` by the valuation of a
-uniformiser of `O`. -/
+`v(P(x₀)) ≤ O.normLength β_T + s₀ r` at a point `x₀` over `ℤ̄_ℓ` whose coordinates have valuation at
+least `r`. Here `v = ellVal` has `v(ℓ) = 1`, and `O.normLength` multiplies the length `β_T` by the
+valuation of a uniformiser of `O`. -/
 theorem exists_boundsSelmer_ellVal_eval_le {O : CoeffRing ℓ} (T : SelmerDatum ℓ S₀ g₀ O.val n)
     {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O.val)}
     (h_primes : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN₀ : N ≠ 0) (i : ι)
@@ -536,7 +542,7 @@ structure TwistPolynomials (T : ∀ i : ι, SelmerDatum ℓ S₀ g₀ O.val (n i
   le_ellVal_datumPoint (i : ι) (v : auxPrimes) : (r : ℝ≥0) ≤ ellVal (datumPoint i v).val
   /-- The coordinates of the point of a system have valuation at least `r`. -/
   le_ellVal_systemPoint (k : κ) (v : auxPrimes) : (r : ℝ≥0) ≤ ellVal (systemPoint k v).val
-  /-- At the point of a datum, `v(P) ≤ β_T + s₀ r`. -/
+  /-- At the point of a datum, `v(P) ≤ O.normLength β_T + s₀ r`. -/
   ellVal_datumPoly_le (i : ι) :
     ellVal (eval (datumPoint i) (datumPoly i)).val ≤ O.normLength (T i).β + s₀ * (r : ℝ≥0)
   /-- At the point of a system, `v(P) ≤ β + s₀ r`. -/
@@ -549,8 +555,8 @@ structure TwistPolynomials (T : ∀ i : ι, SelmerDatum ℓ S₀ g₀ O.val (n i
     groupRingEval (pointChar primeChar (fun v : auxPrimes ↦ (ζ v : PadicAlgCl ℓ)) hζ)
       ((Y k).element auxPrimes) =
       (eval (fun v : auxPrimes ↦ ζ v - 1) (systemPoly k) : intQpBar ℓ)
-  /-- For the same `ψ` and `x`, the group `Sel_Q(T ψ)` has length at most `v(P(x))` if
-  `v(P(x)) < β_T + 1`. -/
+  /-- For the same `ψ` and `x`, the normalised length of `Sel_Q(T ψ)` is at most `v(P(x))` if
+  `v(P(x)) < O.normLength β_T + 1`. -/
   length_le (ζ : auxPrimes → intQpBar ℓ) (hζ : ∀ v : auxPrimes, (ζ v : PadicAlgCl ℓ) ^ ℓ ^ N = 1)
     (i : ι)
     (h_lt : ellVal (eval (fun v : auxPrimes ↦ ζ v - 1) (datumPoly i)).val <
