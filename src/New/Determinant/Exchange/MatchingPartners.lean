@@ -124,7 +124,7 @@ lemma New.Rows.areMatched_block {n a b R : Type} [Fintype n] [DecidableEq n] [Fi
     (f : Matrix a b R → ℂ) :
     AreMatched ⊤ e χ (blockRowDatum e χ f) (blockColDatum e χ f) := by
   -- The support conditions hold because a datum with invertible square block completes to an
-  -- invertible block triangular matrix. The matching equation reduces to the case `e = .refl _`.
+  -- invertible block triangular matrix.
   refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_, (reindexGL e).surjective.forall.2 fun k _ ↦ ?_⟩
   · -- `x = (x₁ x₂)` forms the last rows of `k⁻¹` for `k = (1 0; x₁ x₂)⁻¹`
     have h_unit :
@@ -139,11 +139,11 @@ lemma New.Rows.areMatched_block {n a b R : Type} [Fintype n] [DecidableEq n] [Fi
   · -- relabel the basis, so that `e` becomes the identity
     set x : Matrix a (b ⊕ a) R := invLastRows (.refl _) k with hx
     set y : Matrix (b ⊕ a) b R := firstCols (.refl _) k with hy
-    have h_blocks : χ⁻¹ x.toCols₂.det * f (x.toCols₂⁻¹ * x.toCols₁) =
-        χ k.val.det * (χ⁻¹ y.toRows₁.det * f (-(y.toRows₂ * y.toRows₁⁻¹))) :=
-      blockRowDatum_eq_mul_blockColDatum_refl χ f k
-    simpa [blockRowDatum, blockColDatum, hx, hy, invLastRows, firstCols, ← Function.comp_assoc]
-      using h_blocks
+    suffices h_blocks : χ⁻¹ x.toCols₂.det * f (x.toCols₂⁻¹ * x.toCols₁) =
+        χ k.val.det * (χ⁻¹ y.toRows₁.det * f (-(y.toRows₂ * y.toRows₁⁻¹))) by
+      simpa [blockRowDatum, blockColDatum, hx, hy, invLastRows, firstCols, ← Function.comp_assoc]
+        using h_blocks
+    exact blockRowDatum_eq_mul_blockColDatum_refl χ f k
 
 end BlockPartners
 
