@@ -462,7 +462,7 @@ private lemma valuation_card_mul_thetaCoord_le [Fintype D.dualTorsion] {s o u : 
 
 /-- The bound on the values of the size function in the proof of
 `exists_forall_valuation_thetaCoord_zero_le`. Let `r = D.paddedNorm = k + 3` and `v |T| = 1` (`hv`),
-let `θ_o(0) ≠ 0` have the largest valuation `top` among the theta constants (`ho`), and let `u`
+let `θ_o(0)` have the largest valuation `top` among the theta constants (`ho`), and let `u`
 maximise `min (v θ_{s-t}(0)) (v θ_{-t}(0))` over `t`, with maximum `best` (`hu`). If every
 `v θ_t(z)` is at most `v (exp (B(z, z) / 2)) ρ` (`h_le`), `ρ` the norm of `θ_0`, then at each
 torsion point `z` the product of the sizes (`New.ThetaTori.LatticeForm.sizeAt`) of `θ_s`,
