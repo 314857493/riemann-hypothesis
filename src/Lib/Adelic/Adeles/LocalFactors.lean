@@ -147,12 +147,13 @@ lemma exists_reduction_and_idele_generator {I : Ideal (𝓞 E)} (hI : I ≠ ⊥)
   have h_map : I.map (algebraMap (𝓞 E) (Ô E)) = T := by
     rw [← map_under_Ô (I := T) ha_ne (h_under.ge ha_mem), h_under]
   let e : (𝓞 E ⧸ I) ≃+* Ô E ⧸ T := ofBijective _ (bijective_quot_Ô ha_ne h_under ha_mem)
-  have h_extends (c : 𝓞 E) : e.symm (mk T (algebraMap (𝓞 E) (Ô E) c)) = mk I c := by
+  have h_extends (c : 𝓞 E) :
+      e.symm (Ideal.Quotient.mk T (algebraMap (𝓞 E) (Ô E) c)) = Ideal.Quotient.mk I c := by
     simp [e, symm_apply_eq]
-  have h_ker {x : Ô E} : e.symm (mk T x) = 0 ↔ x ∈ T := by simp [eq_zero_iff_mem]
+  have h_ker {x : Ô E} : e.symm (Ideal.Quotient.mk T x) = 0 ↔ x ∈ T := by simp [eq_zero_iff_mem]
   have h_mem_T (x : Ô E) : x ∈ T ↔ t⁻¹.val * x ∈ Ô E := by
     simp [T, Subtype.ext_iff, ← t.inv_mul_eq_iff_eq_mul, mem_span_singleton, dvd_def]
-  exact ⟨e.symm.toRingHom.comp (mk T), h_extends, h_ker.trans (by rw [h_map]), t,
+  exact ⟨e.symm.toRingHom.comp (Ideal.Quotient.mk T), h_extends, h_ker.trans (by rw [h_map]), t,
     ⟨h_int, h_one, fun x ↦ h_ker.trans (h_mem_T x)⟩, h_val,
     forall_smul_mem_Ô_iff_of_map_eq_span h_int h_map⟩
 
