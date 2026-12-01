@@ -651,8 +651,10 @@ lemma sum_Ioo_posRank_columnCount_descentPair (ϑ : D.TameChar) (τ : D.Φ) (j :
       rw [sum_Ico_reflect ((D.descentPair ϑ j).colsMinus τ) 1 h_card.le.step, h_card]
       simp
 
-/-- The entries of the doubled Harish-Chandra parameter for the descent pair. The shifted
-target entries are separated by the descending block of length `D.t` starting at `D.posRank j`. -/
+/-- For an infinite place `τ` and lift index `j`, put `a = D.posRank j`, `ς = D.targetParameter τ`
+and `w = D.liftWeight j τ`. Entry `p` of the doubled descent parameter is `D.r - 2 a + 2 ℓ`, where
+`ℓ` is `ς_p + w` for `p < a`, `⌊D.t / 2⌋ - (p - a)` for `a ≤ p < a + D.t`, and
+`ς_{p - D.t} + w` otherwise. -/
 private def descentParameterEntry (τ : D.Φ) (j : D.LiftIndex) (p : ℕ) : ℤ :=
   let a := D.posRank j
   let ℓ : ℤ :=
@@ -661,7 +663,9 @@ private def descentParameterEntry (τ : D.Φ) (j : D.LiftIndex) (p : ℕ) : ℤ 
     else D.targetParameter τ (p - D.t) + D.liftWeight j τ
   D.r - 2 * a + 2 * ℓ
 
-/-- Consecutive entries of the doubled parameter differ by twice the column count plus two. -/
+/-- Let `ϑ` be a tame character, `τ` an infinite place, `j` a lift index and `p + 1 < D.r + D.t`.
+Then entry `p` of `D.descentParameterEntry τ j` is entry `p + 1` plus `2 κ (p + 1) + 2`, where
+`κ` is the column count of `D.descentPair ϑ j` at `τ`. -/
 private lemma descentPair_step (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex) {p : ℕ}
     (hp : p + 1 < card (D.RowIndex ⊕ Fin D.t)) :
     D.descentParameterEntry τ j p = D.descentParameterEntry τ j (p + 1) +
