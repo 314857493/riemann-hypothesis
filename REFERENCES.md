@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 78
+- compared, place confirmed: 79
 - not compared, no place given: 7
 - place confirmed at second hand: 33
-- work found, no place given: 109
+- work found, no place given: 108
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -182,7 +182,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | R. Taylor, A. Wiles, Ring-theoretic properties of certain Hecke algebras | work found, no place given | `New/Congruences/FirstOrder/TrianglePrimes` |
 | Raghuram, Notes on the arithmetic of Hecke L-functions, arXiv:2207.03399 | compared, place confirmed | `Lib/ClassField/Global/CMSplittingCharacters` |
 | Rallis, Injectivity properties of liftings associated to Weil representations | work found, no place given | `New/Determinant/Norms/AdjointThetaLift` |
-| Rallis, Langlands' functoriality and the Weil representation | work found, no place given | `Lib/Weil/Unramified/HeckeTransfer` |
+| Rallis, Langlands' functoriality and the Weil representation, Amer. J. Math. 104 (1982) 469–515, §6 I, pp. 500–501 (the homomorphism δ and Kernel(σ) for the pair (GL_r, GL_n)) | compared, place confirmed | `Lib/Weil/Unramified/HeckeTransfer` |
 | Ramachandra (no title given) | work found, no place given | `Lib/CM/GoodReduction`, `Lib/CM/Integrality/TorsionValues` |
 | Ramachandra, no title given | work found, no place given | `Lib/CM/GoodReduction`, `Lib/CM/Integrality/TorsionValues` |
 | Robert (no title given) | work found, no place given | `Lib/CM/GoodReduction`, `Lib/CM/Integrality/TorsionValues` |
