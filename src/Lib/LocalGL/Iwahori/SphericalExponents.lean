@@ -94,19 +94,20 @@ open scoped Classical in
 non-zero coordinate of `c`. The sum of `a (j(c))` over the `c ∈ 𝓀[F]^N` that are non-zero on `I`
 with `j(c) ≥ m` equals `∑ q^{j+1} (1 − 1/q)^{|I ∪ {j}|} a j` over the `j ≥ m` that bound `I` from
 above. -/
-lemma sum_by_last_nonzero_coord [CompactSpace 𝒪[F]] (a : Fin N → ℂ) (I : Finset (Fin N)) :
-    letI q : ℂ := Nat.card 𝓀[F]
+lemma sum_by_last_nonzero_coord {K : Type*} [Field K] [CharZero K] [CompactSpace 𝒪[F]]
+    (a : Fin N → K) (I : Finset (Fin N)) :
+    letI q : K := Nat.card 𝓀[F]
     ∑ c : Fin N → 𝓀[F] with ∀ s ∈ I, c s ≠ 0, ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
       ∑ j : Fin N with m ≤ j ∧ I ⊆ Iic j,
         q ^ N * ((1 - q⁻¹) ^ #(insert j I) / q ^ #(Ioi j)) * a j := by
   -- Sum first over `j`. The vectors `c` with last non-zero coordinate `j` and non-zero on `I` form
   -- the box `∏ r, allowed j r` if `j` bounds `I`, and there are none otherwise.
-  set q : ℂ := ↑(Nat.card 𝓀[F])
+  set q : K := ↑(Nat.card 𝓀[F])
   let allowed (j r : Fin N) : Finset 𝓀[F] := {a | (r ∈ insert j I → a ≠ 0) ∧ (r ∈ Ioi j → a = 0)}
   refine (sum_comm' (s' := fun j ↦ Fintype.piFinset (allowed j)) (by grind)).trans
     (sum_congr rfl fun j hj ↦ ?_)
   -- a coordinate has `q - 1` values on `insert j I`, one value after `j`, and `q` values elsewhere
-  have card_allowed (r : Fin N) : (#(allowed j r) : ℂ) =
+  have card_allowed (r : Fin N) : (#(allowed j r) : K) =
       q * ((if r ∈ insert j I then 1 - q⁻¹ else 1) / if r ∈ Ioi j then q else 1) := by
     split_ifs with h_insert h_Ioi h_Ioi
     · grind
