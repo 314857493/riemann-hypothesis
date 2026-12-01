@@ -673,7 +673,7 @@ element of the group algebra of the finite adelic group. Suppose that the test f
 is cuspidal at a split place `w`, and that the elements of its support are integral at `w'` with
 `0` a simple root of the characteristic polynomial modulo `w'`. Then operators that act as `a` on
 the forms of parameter `l` and level `K` on `V` and on `V'` have the same trace. -/
-theorem trace_comparison [Nonempty n] [HasPrimitiveRoot5040 E] (hE : Even (Core.numInfPlaces E))
+theorem trace_comparison [HasPrimitiveRoot5040 E] (hE : Even (Core.numInfPlaces E))
     (hn : 2 ≤ card n) {s s' : n → ℤˣ} (V : Space E n s) (V' : Space E n s')
     {l : InfinitePlace E → n → ℤ}
     (h_gap : ∀ v : InfinitePlace E, (toHCParam s (l v)).HasLargeGap (10 * card n ^ 5))
@@ -690,6 +690,7 @@ theorem trace_comparison [Nonempty n] [HasPrimitiveRoot5040 E] (hE : Even (Core.
       (T' y).val = (V'.formRep (typeKernel l s')).asAlgebraHom a y.val) :
     LinearMap.trace ℂ (levelSpace (V.formRep (typeKernel l s)) K) T =
       LinearMap.trace ℂ (levelSpace (V'.formRep (typeKernel l s')) K) T' := by
+  have : Nonempty n := Fintype.card_pos_iff.mp (by omega)
   -- Up to `vol K` each trace is the geometric side, a sum over characteristic polynomials `R`.
   let φ : TestFunction (Gf E n) := convIndicator hK.isOpen hK.isCompact a
   have hB : 13 * card n ^ 3 ≤ 10 * card n ^ 5 := by
