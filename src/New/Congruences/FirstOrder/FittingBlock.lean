@@ -442,7 +442,7 @@ lemma exists_apply_eq_ite_of_prod_dvd {Λ A E : Type} [CommRing Λ] [Ring A] [Al
     [Fintype E] [DecidableEq E] (η : E → A →ₐ[Λ] Λ) (a : A) {e : E} {c : Λ}
     (hc : ∏ k ∈ ({e}ᶜ : Finset E), (η e a - η k a) ∣ c) :
     ∃ q : A, ∀ e' : E, η e' q = if e' = e then c else 0 := by
-  obtain ⟨w, rfl⟩ := hc
+  obtain ⟨w, rfl⟩ : ∃ w : Λ, c = (∏ k ∈ {e}ᶜ, (η e a - η k a)) * w := hc
   let v (k : E) := η k a
   refine ⟨w • aeval a (Lagrange.nodal {e}ᶜ v), fun k ↦ ?_⟩
   rw [map_smul, ← aeval_algHom_apply, Polynomial.coe_aeval_eq_eval, smul_eq_mul]
