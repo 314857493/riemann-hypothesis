@@ -551,7 +551,7 @@ open MeasureTheory Set Measure NeZero
 namespace New
 
 /-- Haar measure on a compact topological group is right invariant. -/
-instance instIsMulRightInvariantOfCompactSpace_lib {G : Type*} [Group G] [TopologicalSpace G]
+instance {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
     [IsHaarMeasure μ] [CompactSpace G] : IsMulRightInvariant μ :=
   isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
