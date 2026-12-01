@@ -448,11 +448,10 @@ lemma IsPeriodMatrix.exists_eq_mul_smul_of_forall_smul_eq {U Z : Matrix d d BPlu
   refine ⟨ρ, Matrix.ext fun i j ↦ ?_⟩
   simpa [smul_def, c.E_ne_zero, -Matrix.map_mul] using congrFun (congrFun hact i) j
 
-/-- Span step of the frame theorem. Let `p ∤ det Q`, `det Q ≠ 0`, and let `hdvd` be as in
+/-- Span step of the frame theorem. Let `p ∤ det Q` and let `hdvd` be as in
 `exists_basis`. Then every solution of `U Y = E ^ h X` with `X` over `A_inf` has `X = Q L` for
 some `L` over `A_inf`. -/
 lemma exists_mul_eq_of_mul_eq_smul {U : Matrix d d BPlus} {Q : Matrix d d Ainf} {h : ℕ}
-    (hQ₀ : Q.det ≠ 0)
     (hdvd : ∀ (x : d → Ainf) (y : d → BPlus), U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
       ∀ (δ : Ainf) (l g : d → Ainf), ¬↑p ∣ δ → l ᵥ* Q = δ • g → δ ∣ l ⬝ᵥ x)
     (hp : ¬↑p ∣ Q.det) {X : Matrix d d Ainf} {Y : Matrix d d BPlus}
@@ -464,6 +463,7 @@ lemma exists_mul_eq_of_mul_eq_smul {U : Matrix d d BPlus} {Q : Matrix d d Ainf} 
     hdvd _ _ (congrFun (congrArg col hY) j) _ _ _ hp (congrFun (adjugate_mul Q) i)
   choose L hL using h_dvd_entry
   have hadj : Q.adjugate * X = Q.det • of L := ext hL
+  have hQ₀ : Q.det ≠ 0 := fun h ↦ hp (h ▸ dvd_zero _)
   refine ⟨of L, (smul_right_inj hQ₀).mp ?_⟩
   simp [← mul_smul_comm, mul_adjugate, ← hadj, ← mul_assoc]
 
@@ -510,7 +510,7 @@ lemma IsPeriodMatrix.exists_frame {U : Matrix d d BPlus} {h : ℕ} {v : Ainfˣ}
   -- Every solution of `U Y = E ^ h X` has `X = Q L` over `Ainf`, by `hdvd` and `p ∤ det Q`.
   have hQ {X : Matrix d d Ainf} {Y : Matrix d d BPlus}
       (hY : U * Y = c.E.val ^ h • X.map ainfToBPlus) : ∃ L : Matrix d d Ainf, Q * L = X :=
-    exists_mul_eq_of_mul_eq_smul hQ₀ hdvd hp hY
+    exists_mul_eq_of_mul_eq_smul hdvd hp hY
   obtain ⟨L, hL, Y, rfl⟩ := exists_mul_eq_tau_pow_and_map_dvd hUU' hQ
   -- Cancel `Q` in `Q Y Z = E ^ h Q`, as `det Q ≠ 0`.
   have h_det_eq : (Q.map ainfToBPlus).det = ainfToBPlus Q.det := (ainfToBPlus.map_det Q).symm

@@ -431,9 +431,10 @@ lemma exists_isLeast_dvd_and_exp_lt {q : ℕ} {U : ℝ} (hq : 0 < q) (h_le : q �
     rw [log_le_iff_le_exp (by positivity), exp_add, Nat.cast_mul, Nat.cast_succ]
     nlinarith [add_one_le_exp 1, exp_pos U]
 
-/-- `W ^ n exp W ≤ exp (W ^ 6)` if `1 ≤ W` and `n + 1 ≤ W`. -/
-lemma pow_mul_exp_le_exp_pow_six {n : ℕ} {W : ℝ} (hW : 1 ≤ W) (hn : n + 1 ≤ W) :
-    W ^ n * exp W ≤ exp (W ^ 6) :=
+/-- `W ^ n exp W ≤ exp (W ^ 6)` if `n + 1 ≤ W`. -/
+lemma pow_mul_exp_le_exp_pow_six {n : ℕ} {W : ℝ} (hn : n + 1 ≤ W) :
+    W ^ n * exp W ≤ exp (W ^ 6) := by
+  have hW : 1 ≤ W := by linarith [Nat.cast_nonneg (α := ℝ) n]
   calc W ^ n * exp W ≤ exp W ^ n * exp W := by
         gcongr
         linarith only [add_one_le_exp W]
@@ -442,14 +443,15 @@ lemma pow_mul_exp_le_exp_pow_six {n : ℕ} {W : ℝ} (hW : 1 ≤ W) (hn : n + 1 
 
 /-- The scale `b`, the least multiple of `q x₁` above `exp (W ^ 6)`, where `x₁ = ⌊exp W⌋` and
 `q ≤ W ^ n`: `log b` lies in `[W ^ 6, W ^ 6 + 1]`, and `log log b` in `[6 log W, 6 log W + 1]`. -/
-lemma exists_isLeast_dvd_log_log_mem_Icc {q n : ℕ} {W : ℝ} (hq : 0 < q) (hW : 1 ≤ W)
+lemma exists_isLeast_dvd_log_log_mem_Icc {q n : ℕ} {W : ℝ} (hq : 0 < q)
     (hn : n + 1 ≤ W) (hq_le : q ≤ W ^ n) :
     ∃ b : ℕ, IsLeast {b : ℕ | q * ⌊exp W⌋₊ ∣ b ∧ exp (W ^ 6) < b} b ∧
       log b ∈ Set.Icc (W ^ 6) (W ^ 6 + 1) ∧
       log (log b) ∈ Set.Icc (6 * log W) (6 * log W + 1) := by
+  have hW : 1 ≤ W := by linarith [Nat.cast_nonneg (α := ℝ) n]
   have hW_pow : 1 ≤ W ^ 6 := one_le_pow₀ hW
   have h_step_le : (q * ⌊exp W⌋₊ : ℕ) ≤ exp (W ^ 6) := by
-    grw [← pow_mul_exp_le_exp_pow_six hW hn, Nat.cast_mul, hq_le, Nat.floor_le (exp_pos W).le]
+    grw [← pow_mul_exp_le_exp_pow_six hn, Nat.cast_mul, hq_le, Nat.floor_le (exp_pos W).le]
   obtain ⟨b, hb, h_lower, h_upper⟩ := exists_isLeast_dvd_and_exp_lt
     (mul_pos hq (Nat.floor_pos.2 (one_le_exp (by linarith)))) h_step_le
   have h_log_pow : log (W ^ 6) = 6 * log W := by simp
@@ -672,7 +674,7 @@ lemma q₁_mul_d_le_exp (h_scale : P.IsLargeScale n y W) (hs : s ≤ 32 * y) {L 
     (P.q₁ s * P.d : ℕ) ≤ exp L := by
   have hW : 0 ≤ W := zero_le_one.trans h_scale.one_le
   grw [h_scale.q₁_mul_d_le hs, ← hL,
-    ← pow_mul_exp_le_exp_pow_six h_scale.one_le h_scale.add_one_le, ← one_le_exp hW, mul_one]
+    ← pow_mul_exp_le_exp_pow_six h_scale.add_one_le, ← one_le_exp hW, mul_one]
 
 /-- Let the real `W` be a large scale for the real `y`, and let `s` be a natural number with
 `s ≤ 32 y`. The least multiple `b` of `P.q₁ s * ⌊exp W⌋` above `exp (W ^ 6)` is positive, in the
@@ -686,7 +688,7 @@ lemma exists_isLeast_dvd_log_log_mem_Icc (h_scale : P.IsLargeScale n y W) (hs : 
   have hq₁_le : P.q₁ s ≤ W ^ n := by
     grw [Nat.le_mul_of_pos_right (P.q₁ s) P.d_prime.pos, h_scale.q₁_mul_d_le hs]
   obtain ⟨b, ⟨⟨hb_dvd, hb_lt⟩, hb_min⟩, h_log⟩ :=
-    New.exists_isLeast_dvd_log_log_mem_Icc (NeZero.pos (P.q₁ s)) h_scale.one_le h_scale.add_one_le
+    New.exists_isLeast_dvd_log_log_mem_Icc (NeZero.pos (P.q₁ s)) h_scale.add_one_le
       hq₁_le
   exact ⟨b, ⟨⟨hb_dvd, hb_lt⟩, hb_min⟩, exp_log ((exp_pos (W ^ 6)).trans hb_lt), h_log⟩
 

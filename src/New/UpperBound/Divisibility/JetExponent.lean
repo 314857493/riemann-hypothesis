@@ -522,6 +522,42 @@ lemma localPrimeSum_add_le_mul_tsum_partnerTerm_add (hj : j < D.m) (hp : D.IsSma
     ((((h_gain D.a).mul_left _).add ((h_gain (D.weight τ)).mul_left _)).add h_surplus)
     ((((summable_partnerTerm j S τ).hasSum.add h_full).add h_coll.hasSum).add h_err)
 
+/-- Let the prime `p` be below the cut-off `x₁ = D.x₁` and non-split, let `j < m` and let `S` be a
+set of infinite places. Write `v = v(π_p) = piPrimeValuation P.d p`, `γ_p = gammaPrime P.d p` and
+`f = D.f`, and write `a`, `k`, `m` and `x` for `D.a`, `D.k`, `D.m` and `D.x`. Assume that `v ≤ 1`
+and that `v` times the error term `clog p ⌈x₁⌉₊ * (2 x ^ 60)` is at most `a / (p m)`. Then, summed
+over the places, the local prime sums at `a` and `k` times those at the weights, plus `v a / x₁`
+for each a-place in `S`, are at most `v` times the sum of the `partnerTerm`s, plus `γ_p a` for each
+a-place in `S`, plus `collisionSum p S`, plus `2 f a / (p m)`. -/
+private lemma sum_localPrimeSum_add_le (hj : j < D.m) (hp : D.IsSmallNonsplit p)
+    (hv_le : piPrimeValuation P.d p ≤ 1)
+    (h_err : piPrimeValuation P.d p * (clog p ⌈D.x₁⌉₊ * (2 * D.x ^ 60)) ≤ D.a / p / D.m)
+    (S : Finset D.Φ) :
+    ∑ τ ∈ D.aPlaces, D.localPrimeSum p D.a τ + D.k * D.localPrimeSumTotal p +
+        piPrimeValuation P.d p * #(D.aPlaces ∩ S) * (D.a / D.x₁) ≤
+      piPrimeValuation P.d p * ∑ τ, ∑' e, partnerTerm p j S τ e +
+        gammaPrime P.d p * (#(D.aPlaces ∩ S) * D.a) + D.collisionSum p S +
+        D.f * (2 * (D.a / p / D.m)) := by
+  classical
+  set u : ℝ := D.a / p / D.m
+  set γ : ℝ := gammaPrime P.d p
+  set v : ℝ := piPrimeValuation P.d p
+  have h_place (τ : D.Φ) :
+      (if τ ∈ D.aPlaces then D.localPrimeSum p D.a τ else 0) +
+          D.k * D.localPrimeSum p (D.weight τ) τ +
+          v * (if τ ∈ D.aPlaces ∩ S then D.a / D.x₁ else 0) ≤
+        v * ∑' e, partnerTerm p j S τ e + γ * (if τ ∈ D.aPlaces ∩ S then (D.a : ℝ) else 0) +
+          (∑' e : ℕ, if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0) + 2 * u := by
+    -- A collision costs at most `v ≤ 1` times its term.
+    linarith [localPrimeSum_add_le_mul_tsum_partnerTerm_add hj hp S τ,
+      gammaPrime_mul_lowColumns_le (p := p) hj τ,
+      mul_le_of_le_one_left (tsum_nonneg fun e ↦ by positivity :
+        0 ≤ ∑' e : ℕ, if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0) hv_le]
+  simpa [sum_add_distrib, ← mul_sum, localPrimeSumTotal, collisionSum, mul_assoc, mul_left_comm,
+    f,
+    Core.numInfPlaces, -mem_inter, Finset.univ_inter _] using
+    sum_le_sum (s := univ) fun τ _ ↦ h_place τ
+
 /-- **Only collisions lose.** Let the prime `p` be below the cut-off `x₁` and non-split in
 `K = ℚ(√-d)`, let `j < m`, the number of lifts, and let `S` be any set of infinite places of `E`.
 The bound `divisibilityBound p j S` is the predicted divisibility at `p` of the diagrams
@@ -551,25 +587,11 @@ lemma le_divisibilityBound (hj : j < D.m) (hp : D.IsSmallNonsplit p) (S : Finset
     grw [hv_le, one_mul, clog_le_of_le_pow (Nat.lt_pow_self q.out.one_lt).le,
       Nat.ceil_lt_add_one (HasLogBound.pos D).le]
     exact D.le_of_hasLogBound
-  have h_place (τ : D.Φ) :
-      (if τ ∈ D.aPlaces then D.localPrimeSum p D.a τ else 0) +
-          D.k * D.localPrimeSum p (D.weight τ) τ +
-          v * (if τ ∈ D.aPlaces ∩ S then D.a / D.x₁ else 0) ≤
-        v * ∑' e, partnerTerm p j S τ e + γ * (if τ ∈ D.aPlaces ∩ S then (D.a : ℝ) else 0) +
-          (∑' e : ℕ, if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0) + 2 * u := by
-    -- A collision costs at most `v ≤ 1` times its term.
-    linarith [localPrimeSum_add_le_mul_tsum_partnerTerm_add hj hp S τ,
-      gammaPrime_mul_lowColumns_le (p := p) hj τ,
-      mul_le_of_le_one_left (tsum_nonneg fun e ↦ by positivity :
-        0 ≤ ∑' e : ℕ, if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0) hv_le]
   have h_sum : ∑ τ ∈ D.aPlaces, D.localPrimeSum p D.a τ + D.k * D.localPrimeSumTotal p +
         v * #(D.aPlaces ∩ S) * (D.a / D.x₁) ≤
       v * ∑ τ, ∑' e, partnerTerm p j S τ e + γ * (#(D.aPlaces ∩ S) * D.a) + D.collisionSum p S +
-        D.f * (2 * u) := by
-    simpa [sum_add_distrib, ← mul_sum, localPrimeSumTotal, collisionSum, mul_assoc, mul_left_comm,
-      f,
-      Core.numInfPlaces, -mem_inter, Finset.univ_inter _] using
-      sum_le_sum (s := univ) fun τ _ ↦ h_place τ
+        D.f * (2 * u) :=
+    sum_localPrimeSum_add_le hj hp hv_le h_err S
   have h_count : D.n (j + 1) ^ 3 * (1 + logb p (max (boxes D.columnCount (D.n (j + 1))) 1 : ℕ)) ≤
     u := by
     grw [one_add_logb_boxes_le hj]

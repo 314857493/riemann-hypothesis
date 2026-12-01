@@ -188,13 +188,15 @@ lemma totalRemainder_eq :
   rw [totalRemainder, sum_sub_distrib, sum_const, nsmul_eq_mul, sum_aPlaces_primeSum,
     card_aPlaces_mul_mainPrimeSum, add_sub_cancel_right]
 
-/-- For `0 ≤ y ≤ a = D.a`, `n ≥ 1` and a place `σ` (an element of `D.Φ`) of weight
+/-- For `0 ≤ y ≤ a = D.a` and a place `σ` (an element of `D.Φ`) of weight
 `κ(σ) = D.weight σ`, the term `Λ_K(n) (y / n - κ(σ))₊` is at most `2 y Λ(n) / n` for `n` up to the
 integer cut-off `x₁ = D.natX₁`, and at most `0` for `n > x₁` because `κ(σ) ≥ a / x₁`. -/
-lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (σ : D.Φ) {n : ℕ}
-    (hn : 0 < n) :
+lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (σ : D.Φ)
+    {n : ℕ} :
     lambdaKResidueClass P.d 1 n * (y / n - D.weight σ : ℝ)⁺ ≤
       if n ∈ Ioc 0 D.natX₁ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 := by
+  obtain rfl | hn := Nat.eq_zero_or_pos n
+  · simp [lambdaKResidueClass, ArithmeticFunction.vonMangoldt.residueClass]
   split_ifs with h_mem
   · have h_part : (y / n - D.weight σ : ℝ)⁺ ≤ y / n :=
       sup_le (sub_le_self _ (Nat.cast_nonneg _)) (by positivity)
@@ -214,7 +216,7 @@ lemma primeSum_le {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
   calc D.primeSum y τ
       ≤ ∑ n ∈ Icc 1 D.a,
           if n ∈ Ioc 0 D.natX₁ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 :=
-        sum_le_sum fun n hn ↦ D.lambdaKResidueClass_mul_posPart_le_ite hy hya _ (mem_Icc.1 hn).1
+        sum_le_sum fun _ _ ↦ D.lambdaKResidueClass_mul_posPart_le_ite hy hya _
     _ ≤ ∑ n ∈ Ioc 0 D.natX₁, 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by
         rw [sum_ite_mem]
         exact sum_le_sum_of_subset_of_nonneg inter_subset_right fun n _ _ ↦ by positivity

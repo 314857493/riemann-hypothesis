@@ -182,6 +182,31 @@ lemma IsStep.isNormRoot_of_one_side {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep 
     simpa [hB, mem_B, map_evalAt_idem_smul, hz, hT, hu, h_adj, placesAbove, star_idem, below_star,
       map_aeval_matrix] using ha_u
 
+/-- Let `u` be a split place of `E'` whose place `w` below is split, and let `g` be in
+`GL n (E_w)` with image `g'` in `GL n (E'_u)`. The base change of `ofSplitPlace hw g` and
+`ofSplitPlace hu g'` differ by an element supported at the places above `w` other than `u` and
+their conjugates. -/
+private lemma ofSplitPlace_inv_mul_baseChangeGf_mem_supportedOn (hu : u.IsSplit)
+    (hw : (u.below E).IsSplit) (g : GL n (LocField (u.below E))) :
+    (ofSplitPlace hu (GeneralLinearGroup.map (locMap (algebraMap E E') rfl) g))⁻¹ *
+        baseChangeGf (ofSplitPlace hw g) ∈
+      supportedOn n (FinPlace.below E ⁻¹' {u.below E} \ {u}) := by
+  -- the two elements have the same component at `u`
+  have h_at_u : ((ofSplitPlace hu (GeneralLinearGroup.map (locMap (algebraMap E E') rfl) g))⁻¹ *
+      baseChangeGf (ofSplitPlace hw g)).atPlace u = 1 := by
+    simp [atPlace_baseChangeGf]
+  refine mem_supportedOn.2 fun v hv hv_star ↦ ?_
+  by_cases h_star : star v = u
+  · subst h_star
+    exact atPlace_star_eq_one_iff.1 h_at_u
+  by_cases h_eq : v = u
+  · rwa [h_eq]
+  -- both are `1` at a place that lies above neither `w` nor `star w`
+  have h_below : v.below E ≠ u.below E := fun h ↦ hv ⟨h, h_eq⟩
+  have h_below_star : star (v.below E) ≠ u.below E :=
+    fun h ↦ hv_star ⟨(below_star v).trans h, h_star⟩
+  simp [h_eq, h_star, h_below, h_below_star, atPlace_ofSplitPlace_of_ne, atPlace_baseChangeGf]
+
 /-- Let `π` be a representation of the unitary group over `E'`, let `u` be a split place of `E'`
 whose place `w` below is split, and let `E_w → E'_u` be onto. Let `x` be spherical at `u` (fixed by
 the elements supported at `u` and integral there) and fixed by the elements supported at the other
@@ -207,24 +232,9 @@ lemma heckeSplit_comp_baseChangeGf (hu : u.IsSplit) (hw : (u.below E).IsSplit)
   · -- the two elements differ by one supported at the other places above `w` and their
     -- conjugates, and such an element fixes `x`
     change π (baseChangeGf (ofSplitPlace hw g)) x = π (ofSplitPlace hu (φ g)) x
-    have h_supp : (ofSplitPlace hu (φ g))⁻¹ * baseChangeGf (ofSplitPlace hw g) ∈
-        supportedOn n (FinPlace.below E ⁻¹' {u.below E} \ {u}) := by
-      -- the two elements have the same component at `u`
-      have h_at_u : ((ofSplitPlace hu (φ g))⁻¹ * baseChangeGf (ofSplitPlace hw g)).atPlace u =
-        1 := by
-        simp [φ, atPlace_baseChangeGf]
-      refine mem_supportedOn.2 fun v hv hv_star ↦ ?_
-      by_cases h_star : star v = u
-      · subst h_star
-        exact atPlace_star_eq_one_iff.1 h_at_u
-      by_cases h_eq : v = u
-      · rwa [h_eq]
-      -- both are `1` at a place that lies above neither `w` nor `star w`
-      have h_below : v.below E ≠ u.below E := fun h ↦ hv ⟨h, h_eq⟩
-      have h_below_star : star (v.below E) ≠ u.below E :=
-        fun h ↦ hv_star ⟨(below_star v).trans h, h_star⟩
-      simp [h_eq, h_star, h_below, h_below_star, atPlace_ofSplitPlace_of_ne, atPlace_baseChangeGf]
-    exact π.inv_apply_eq_iff.1 (by rw [← mul_apply_eq_comp, ← map_mul, h_fix _ h_supp])
+    exact π.inv_apply_eq_iff.1 (by
+      rw [← mul_apply_eq_comp, ← map_mul,
+        h_fix _ (ofSplitPlace_inv_mul_baseChangeGf_mem_supportedOn hu hw g)])
   · -- a uniformiser of `E'_u` comes from `E_w`, so valuations and `basicDoubleCoset` are preserved
     have h_unit : ∃ ϖ : LocField (u.below E),
         IsUnit (Valued.v (locMap (algebraMap E E') rfl ϖ)).log :=

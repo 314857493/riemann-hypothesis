@@ -144,9 +144,7 @@ lemma exists_eq_smul_of_intertwines (σ : ι ⊕ Unit ≃ X)
   have hx (τ : InfinitePlace E) : (x τ).val =
       GL.blockScalar (fun _ : InfinitePlace E ↦ σ) (fun w ↦ (g w).val) 1 τ := by
     rw [GeneralLinearGroup.val_map_apply, val_fst_blockEmb_one]
-    ext a b
-    obtain ⟨a | a, rfl⟩ := σ.surjective a <;> obtain ⟨b | b, rfl⟩ := σ.surjective b <;>
-      simp [GL.blockScalar, y]
+    simp [GL.blockScalar, ← submatrix_map, fromBlocks_map, Function.comp_def, y]
   have hy : (fun τ ↦ (y τ : GL ι ℂ).map (starRingEnd ℂ)) = g := by
     ext
     simp [y]
