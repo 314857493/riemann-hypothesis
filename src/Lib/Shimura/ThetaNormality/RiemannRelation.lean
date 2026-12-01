@@ -462,7 +462,7 @@ private lemma valuation_card_mul_thetaCoord_le [Fintype D.dualTorsion] {s o u : 
 
 /-- The bound on the values of the size function in the proof of
 `exists_forall_valuation_thetaCoord_zero_le`. Let `r = D.paddedNorm = k + 3` and `v |T| = 1` (`hv`),
-let `θ_o(0) ≠ 0` have the largest valuation `top` among the theta constants (`ho`), and let `u`
+let `θ_o(0)` have the largest valuation `top` among the theta constants (`ho`), and let `u`
 maximise `min (v θ_{s-t}(0)) (v θ_{-t}(0))` over `t`, with maximum `best` (`hu`). If every
 `v θ_t(z)` is at most `v (exp (B(z, z) / 2)) ρ` (`h_le`), `ρ` the norm of `θ_0`, then at each
 torsion point `z` the product of the sizes (`New.ThetaTori.LatticeForm.sizeAt`) of `θ_s`,
@@ -473,7 +473,6 @@ private lemma mul_sizeAt_le_inf_mul_thetaNorm_pow [Fintype D.dualTorsion] {s o u
     (ho : ∀ t : D.dualTorsion, v (x.thetaCoord t 0) ≤ v (x.thetaCoord o 0))
     (hu : ∀ t : D.dualTorsion, v (x.thetaCoord (s - t) 0) ⊓ v (x.thetaCoord (-t) 0) ≤
       v (x.thetaCoord (s - u) 0) ⊓ v (x.thetaCoord (-u) 0))
-    (h_top : x.thetaCoord o 0 ≠ 0)
     (h_le : ∀ (t : D.dualTorsion) (z : torsionPoints x.periodLattice),
       v (x.thetaCoord t z) ≤ v (exp (x.automorphyForm z z / 2)) * x.automorphyForm.thetaNorm v
         (x.thetaCoord 0))
@@ -484,6 +483,8 @@ private lemma mul_sizeAt_le_inf_mul_thetaNorm_pow [Fintype D.dualTorsion] {s o u
           ((k + 1) • x.automorphyForm).sizeAt v (x.thetaCoord 0 ^ (k + 1))) z ≤
       (v (x.thetaCoord (s - u) 0) ⊓ v (x.thetaCoord (-u) 0)) *
         x.automorphyForm.thetaNorm v (x.thetaCoord 0) ^ D.paddedNorm := by
+  rcases eq_or_ne (x.thetaCoord o 0) 0 with h_top | h_top
+  · simp [h_top]
   set top : ℝ≥0 := v (x.thetaCoord o 0)
   set best : ℝ≥0 := v (x.thetaCoord (s - u) 0) ⊓ v (x.thetaCoord (-u) 0)
   set ρ : ℝ≥0 := x.automorphyForm.thetaNorm v (x.thetaCoord 0)
@@ -539,11 +540,9 @@ lemma exists_forall_valuation_thetaCoord_zero_le
   set top : ℝ≥0 := v (x.thetaCoord o 0)
   set best : ℝ≥0 := v (x.thetaCoord (s - u) 0) ⊓ v (x.thetaCoord (-u) 0)
   suffices h_best : top ≤ best from ⟨u, x.valuation_thetaCoord_le_of_le_inf ho h_best⟩
-  -- All `x.thetaCoord t` have the same norm `ρ > 0`, and they do not all vanish at `0`.
+  -- All `x.thetaCoord t` have the same norm `ρ > 0`.
   set ρ : ℝ≥0 := x.automorphyForm.thetaNorm v (x.thetaCoord 0)
   have hρ : 0 < ρ := h_good.thetaNorm_pos (x.thetaCoord_mem_thetaSpace 0) (x.thetaCoord_ne_zero 0)
-  have h_top : x.thetaCoord o 0 ≠ 0 := fun h_zero ↦ x.thetaCoord_vector_ne_zero 0 <|
-    funext fun t ↦ by simpa [top, h_zero] using ho t
   have h_size_mem (t : D.dualTorsion) : x.automorphyForm.sizeAt v (x.thetaCoord t) ∈
       x.automorphyForm.sizes v :=
     .of_mem_thetaSpace h_good.toIsAmpleType (x.thetaCoord_mem_thetaSpace t)
@@ -568,7 +567,7 @@ lemma exists_forall_valuation_thetaCoord_zero_le
   suffices h_value : ∀ z : torsionPoints x.periodLattice, top * φ z ≤ best * ρ ^ D.paddedNorm by
     exact le_of_mul_le_mul_right (by simpa [h_norm] using mul_iSup_le h_value)
       (pow_pos hρ D.paddedNorm)
-  exact x.mul_sizeAt_le_inf_mul_thetaNorm_pow hr_eq (by simpa using hv) ho hu h_top h_le
+  exact x.mul_sizeAt_le_inf_mul_thetaNorm_pow hr_eq (by simpa using hv) ho hu h_le
 
 /-- Along a surjective ring map `φ : A →+* B`, every form of degree `d` over `B` is the image of a
 form of degree `d` over `A`: mapping coefficients by `φ` is surjective on homogeneous
