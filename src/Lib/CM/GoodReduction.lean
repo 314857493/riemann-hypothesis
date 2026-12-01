@@ -436,14 +436,19 @@ lemma sumInvPow_four_of_two_cosets {c : ℂ} (hc : c ≠ 0) (hu : u ∉ L.lattic
   -- The point `x` lies in at most one of the two cosets.
   grind
 
-/-- If `c⁻¹ L'` is the union of `L - u` and `L`, with `u ∉ L`, then, away from the lattices,
+/-- If `c⁻¹ L'` is the union of `L - u` and `L`, with `u ∉ L`, then, for `c y ∉ L'.lattice`,
 `℘''_{L'}(c y) = c⁻⁴ (℘''(u + y) + ℘''(y))`. -/
-lemma deriv_derivWeierstrassP_of_two_cosets {c : ℂ} (hc : c ≠ 0) (hu : u ∉ L.lattice)
+lemma deriv_derivWeierstrassP_of_two_cosets {c : ℂ} (hu : u ∉ L.lattice)
     (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x + u ∈ L.lattice ∨ x ∈ L.lattice) {y : ℂ}
-    (hcy : c * y ∉ L'.lattice) (huy : u + y ∉ L.lattice) (hy : y ∉ L.lattice) :
+    (hcy : c * y ∉ L'.lattice) :
     deriv ℘'[L'] (c * y) = (deriv ℘'[L] (u + y) + deriv ℘'[L] y) / c ^ 4 := by
+  have hc : c ≠ 0 := by
+    intro hc
+    exact hcy (by simp [hc])
+  have h_away := not_or.mp (mt (hL' y).2 hcy)
+  have huy : u + y ∉ L.lattice := by simpa only [add_comm u y] using h_away.1
   rw [deriv_derivWeierstrassP_eq_sumInvPow hcy, sumInvPow_four_of_two_cosets hc hu hL',
-    deriv_derivWeierstrassP_eq_sumInvPow huy, deriv_derivWeierstrassP_eq_sumInvPow hy]
+    deriv_derivWeierstrassP_eq_sumInvPow huy, deriv_derivWeierstrassP_eq_sumInvPow h_away.2]
   ring
 
 /-- If `c⁻¹ L'` is the union of `L - u` and `L`, with `u ∉ L`, then
@@ -487,7 +492,7 @@ lemma IsOrderTwo.scaledDisc_mul_of_isogeny {L L' : PeriodPair} {u₁ u₂ u₃ :
     have h_deriv₁₂ : deriv ℘'[L] (u₁ + u₂) = deriv ℘'[L] u₃ := by
       rw [deriv_derivWeierstrassP _ h₁₂', deriv_derivWeierstrassP _ h₃.notMem,
         weierstrassP_congr h₁₂]
-    rw [deriv_derivWeierstrassP_of_two_cosets hc h₁.notMem hL' h₂' h₁₂' h₂.notMem, h_deriv₁₂,
+    rw [deriv_derivWeierstrassP_of_two_cosets h₁.notMem hL' h₂', h_deriv₁₂,
       h_deriv₂, h_deriv₃]
     ring
   -- With `g₂(L') = c⁻⁴ (g₂(L) + 10 ℘''(u₁))` and `℘'' = 6 ℘² - g₂ / 2` for both lattices, this
