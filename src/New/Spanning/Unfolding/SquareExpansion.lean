@@ -644,7 +644,6 @@ private lemma pow_div_prod_levelPrime_mul_mainSecondMoment_le [hS : S.IsAdmissib
   -- give at most `(b³ / M)^m (M / b⁶)^m 𝒟_id = b^(-3m) 𝒟_id ≤ b⁻³⁰ 𝒟_id`.
   have hb : 1000 ≤ S.b := S.thousand_le_b
   have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
-  have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   set meetBound : ℕ := ∏ _ : S.chosenPlaces i × Bool, S.levelPrime i with h_meetBound_def
   have hM : (0 : ℝ) < S.M := Nat.cast_pos.2 (two_pos.trans_le two_le_M)
   have h_meetBound_ge : (S.M / S.b) ^ Core.numInfPlaces E ≤ meetBound := by
