@@ -571,7 +571,7 @@ lemma IsReductionMod.bijective_rTensor (h_red : IsReductionMod m f) (h_kills : �
 
 /-- Two additive maps out of `M ⊗[S] L`, bundled in any type `F` of additive maps, are equal if
 they agree on pure tensors. -/
-lemma tmul_ext {P F : Type*} [AddCommGroup P] [FunLike F (M ⊗[S] L) P]
+lemma tmul_ext {P F : Type*} [AddMonoid P] [FunLike F (M ⊗[S] L) P]
     [AddMonoidHomClass F (M ⊗[S] L) P] {f g : F}
     (h_tmul : ∀ (m : M) (x : L), f (m ⊗ₜ x) = g (m ⊗ₜ x)) : f = g := by
   refine DFunLike.ext f g fun y ↦ ?_
