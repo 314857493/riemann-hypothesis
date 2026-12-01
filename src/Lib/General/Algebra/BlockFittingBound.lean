@@ -126,13 +126,12 @@ lemma exists_injective_quotSpan_torsionBy {X : Type} [AddCommGroup X] [Module O 
     simp [hb] at h_tors
   -- The element `w = c z` is killed exactly by the multiples of `a`, so `t ↦ t w` embeds `O / a`.
   let w : torsionBy O X a := ⟨c • z, by simp [smul_smul, hb]⟩
-  let mulW : O →ₗ[O] torsionBy O X a := LinearMap.toSpanSingleton O _ w
-  have h_ker : Ideal.span {a} = LinearMap.ker mulW := by
+  have h_ann : Ideal.span {a} = torsionOf O _ w := by
     ext t
-    have h_smul : t • w = 0 ↔ a * c ∣ t * c := by simp [w, Subtype.ext_iff, smul_smul, hb]
-    simp [mulW, h_smul, Ideal.mem_span_singleton, mul_dvd_mul_iff_right hc]
-  let e := (quotEquivOfEq _ _ h_ker).trans mulW.quotKerEquivRange
-  exact ⟨mulW.range.subtype.comp e.toLinearMap, mulW.range.injective_subtype.comp e.injective⟩
+    simp [Ideal.mem_span_singleton, mem_torsionOf_iff, w, Subtype.ext_iff, smul_smul, hb,
+      mul_dvd_mul_iff_right hc]
+  let e := (quotEquivOfEq _ _ h_ann).trans (quotTorsionOfEquivSpanSingleton O _ w)
+  exact ⟨(O ∙ w).subtype.comp e.toLinearMap, (O ∙ w).injective_subtype.comp e.injective⟩
 
 /-- Let `X` be a torsion module over a discrete valuation ring. If the length of the `a`-torsion
 is less than the valuation of `a`, then `a` kills all of `X`. -/
