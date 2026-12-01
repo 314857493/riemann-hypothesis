@@ -195,7 +195,7 @@ variable {l : ℕ} {ω ω' o : 𝔰.BesselIndex → A}
 
 /-- The vector ω is orthogonal to the e_b, b < l. The product ⟨e_b, ω⟩ is the coordinate of ω at
 e*_b. -/
-def IsOrthogonalBelow (l : ℕ) (ω : 𝔰.BesselIndex → A) : Prop :=
+def IsOrthogonalBelow {A : Type} [Zero A] {𝔰 : Shape} (l : ℕ) (ω : 𝔰.BesselIndex → A) : Prop :=
   ∀ b : Fin 𝔰.ϱ, b.val < l → ω (eStar b) = 0
 
 /-- The vectors ω and ω' differ by an element of the span of the e_b, b < l, for l ≤ ϱ: they are two
@@ -240,19 +240,21 @@ lemma CongrBelow.apply_eStar {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' : 𝔰.
 
 /-- For l ≤ ϱ, a vector congruent modulo the e_b, b < l, to a vector orthogonal to these e_b is
 orthogonal to them as well. -/
-lemma IsOrthogonalBelow.of_congrBelow {A : Type} [CommRing A] {𝔰 : Shape} {l : ℕ}
+lemma IsOrthogonalBelow.of_congrBelow {A : Type} [Zero A] {𝔰 : Shape} {l : ℕ}
     {ω ω' : 𝔰.BesselIndex → A} (hω : IsOrthogonalBelow l ω) (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ) :
     IsOrthogonalBelow l ω' :=
   fun b hb ↦ (h.apply_eStar hl b).trans (hω b hb)
 
 /-- A multiple of a vector orthogonal to the e_b, b < l, is orthogonal to them. -/
-lemma IsOrthogonalBelow.smul {A : Type} [CommRing A] {𝔰 : Shape} {l : ℕ} {ω : 𝔰.BesselIndex → A}
-    (hω : IsOrthogonalBelow l ω) (c : A) : IsOrthogonalBelow l (c • ω) :=
+lemma IsOrthogonalBelow.smul {R : Type*} {A : Type} [Zero A] [SMulZeroClass R A] {𝔰 : Shape}
+    {l : ℕ} {ω : 𝔰.BesselIndex → A} (hω : IsOrthogonalBelow l ω) (c : R) :
+    IsOrthogonalBelow l (c • ω) :=
   fun b hb ↦ by rw [Pi.smul_apply, hω b hb, smul_zero]
 
 /-- Congruence modulo the e_b, b < l, is kept under multiplication by a scalar. -/
-lemma CongrBelow.smul {A : Type} [CommRing A] {𝔰 : Shape} {l : ℕ} {ω ω' : 𝔰.BesselIndex → A}
-    (h : CongrBelow l ω ω') (c : A) : CongrBelow l (c • ω) (c • ω') :=
+lemma CongrBelow.smul {R : Type*} {A : Type} [SMul R A] {𝔰 : Shape} {l : ℕ}
+    {ω ω' : 𝔰.BesselIndex → A} (h : CongrBelow l ω ω') (c : R) :
+    CongrBelow l (c • ω) (c • ω') :=
   fun k hk ↦ by rw [Pi.smul_apply, Pi.smul_apply, h k hk]
 
 /-- Let l ≤ j. An element of R^(j) = `partialUnitriangularGroup j`, which changes each e_b, b < j,
