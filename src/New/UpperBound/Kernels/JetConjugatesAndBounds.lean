@@ -559,8 +559,7 @@ lemma Parameters.jet_jetSeries_mul (V : Space (P.E s) (n' × n) (homSigns 1 1)) 
     jetPairing Q (V.jetSeries (c * a) F) = jetPairing (aeval (c • X) Q) (V.jetSeries a F) := by
   have h_scale : aeval (fun i ↦ (c * a) • X (R := ℂ) i) Q =
       aeval (fun i ↦ a • X i) (aeval (c • X (R := ℂ)) Q) := by
-    rw [Q.as_sum]
-    simp [monomial_eq, ← C_mul', mul_assoc]
+    simp [comp_aeval_apply, mul_smul]
   rw [jet_jetSeries_eq_theta, jet_jetSeries_eq_theta, h_scale]
 
 /-- Conjugates of jets as Gaussian integrals, on a space `V` whose signs `homSigns 1 1` are all
