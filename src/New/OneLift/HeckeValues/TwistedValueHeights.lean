@@ -760,10 +760,11 @@ lemma modKernel_div_apply {E r n : Type} [Field E] [CMType E] [WeilData E] [Fint
   congr 1
   simp
 
-/-- For an embedding `ι` of `ℂ` in a normed field and `ρ ≠ 0`, the bound
-`‖ι (V * ρ)‖ * a ≤ ‖ι y‖` is the bound `‖ι V‖ * a ≤ ‖ι (y / ρ)‖`. -/
-lemma norm_map_mul_le_iff_le_div {F : Type*} [NormedField F] (ι : ℂ →+* F) {V y ρ : ℂ} {a : ℝ}
-    (hρ : ρ ≠ 0) : ‖ι (V * ρ)‖ * a ≤ ‖ι y‖ ↔ ‖ι V‖ * a ≤ ‖ι (y / ρ)‖ := by
+/-- For a ring homomorphism `ι : E →+* F` from a division ring into a normed division ring and
+`ρ ≠ 0`, the bound `‖ι (V * ρ)‖ * a ≤ ‖ι y‖` is equivalent to `‖ι V‖ * a ≤ ‖ι (y / ρ)‖`. -/
+lemma norm_map_mul_le_iff_le_div {E F : Type*} [DivisionRing E] [NormedDivisionRing F]
+    (ι : E →+* F) {V y ρ : E} {a : ℝ} (hρ : ρ ≠ 0) :
+    ‖ι (V * ρ)‖ * a ≤ ‖ι y‖ ↔ ‖ι V‖ * a ≤ ‖ι (y / ρ)‖ := by
   have h_pos : 0 < ‖ι ρ‖ := norm_pos_iff.2 ((map_ne_zero ι).2 hρ)
   rw [map_mul, map_div₀, norm_mul, norm_div, le_div_iff₀ h_pos, mul_right_comm]
 
