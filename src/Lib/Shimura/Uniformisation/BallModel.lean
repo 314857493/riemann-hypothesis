@@ -946,61 +946,45 @@ private lemma eval_localTerm_eq_mul_det {ν : ℕ} {z : GL D.Index E} {j : D.Ind
     star_inv₀, mul_comm t]
   ring
 
-/-- An analytic family f around the point o, with A p = `f.ballPoint o.markedPoint p` its point at p
-with the vectors of o: A 0 = o, f meets every point with the frame of o, and an isomorphism from a
-translate of o to o acts linearly on the parameters near 0, with a determinant formula for its local
-term. -/
-structure IsBallFamily {ν : ℕ} (o : ModuliPoint E D.Index ν) (f : AnalyticFamily D) : Prop where
-  /-- The domain of the family contains the parameter `0`. -/
-  zero_mem : 0 ∈ f.domain
-  /-- At `0` the family passes through `o`. -/
-  ballPoint_zero : f.ballPoint o.markedPoint 0 = o
-  /-- Each point with the frame of `o` is the point of `f` at some p with p.1 ∈ f.domain and vectors
-  0. -/
-  exists_ballPoint_eq (a : ModuliPoint E D.Index ν) (ha : a.frame = o.frame) :
-    ∃ p ∈ f.domain.carrier ×ˢ .univ, f.ballPoint 0 p = a
-  /-- If z : o·(g, α) ≅ o at level `levelGU D.Index D.level` has separable characteristic polynomial
-  and the reflection of o is `markedReflection z j`, some linear map K has z : A(q)·(g, α) ≅ A(Kq)
-  for q near 0, where A(q) = `f.ballPoint o.markedPoint q`, and p(t) = p(0)·det(1 − tK) for
-  p = `localTerm α z.val.charpoly j`. -/
-  exists_linear_isLevelIso {g : GUPlus E D.Index} {α : Fin ν → NumberField.RingOfIntegers E}
-    {z : GL D.Index E} {j : D.Index} (hz : z.val.charpoly.Separable)
-    (h_refl : o.reflection = markedReflection z j)
-    (h_iso : (o.act g α).IsLevelIso (levelGU D.Index D.level) z o) :
+/-- Let `f` be an analytic family for `D`, let `β : Matrix D.Index D.Index E`, set
+`H := β.map (Φ v₀)`, and let `u₀` be a positive vector for `H` (`a := star u₀ ⬝ᵥ H *ᵥ u₀ > 0`) such
+that `J₀ := formReflection H u₀` is a reflection (`IsReflection J₀`, of the form `u wᵀ - 1` with
+`w ⬝ᵥ u = 2`). Suppose `f.frame` satisfies `IsSignedFrameFor f.frame J₀ β` (`f.frame` is a frame for
+the Hermitian matrix `β`, `β` is positive definite at every infinite place `v ≠ v₀`, and `H * J₀` is
+positive definite). Let `e : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index` be a ball chart with
+`a * (e y).fst = y ⬝ᵥ H *ᵥ u₀` for all `y` and `e.symm (1, 0) = star u₀`, and suppose
+`0 ∈ f.domain` and the period map `(f.torus b).realEquiv` agrees with `ballPeriod E e H (1, b)` for
+all `b ∈ f.domain`. Let `o` be the moduli point with frame `f.frame`, reflection `J₀`, and marked
+vectors `P₀`. If `z : GL D.Index E` has separable characteristic polynomial `z.val.charpoly`,
+`J₀ = markedReflection z j`, and `z` is a level isomorphism at `levelGU D.Index D.level` from the
+translate `o.act g α` to `o`, then there is a complex linear map `K` on
+`BallBase D.Index × (Fin ν → BallFibre E D.Index)` such that `z` is a level isomorphism from
+`(f.ballPoint P₀ q).act g α` to `f.ballPoint P₀ (K q)` for `q` near `0`, and
+`(localTerm α z.val.charpoly j).eval t = (localTerm α z.val.charpoly j).eval 0 * (1 - t • K).det`
+for all `t : ℂ`. -/
+private lemma AnalyticFamily.exists_linear_isLevelIso {ν : ℕ} (f : AnalyticFamily D)
+    (e : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index)
+    {β : Matrix D.Index D.Index E} {u₀ : D.Index → ℂ} {P₀ : Fin ν → RealVectors E D.Index}
+    (hsig : IsSignedFrameFor f.frame (formReflection (β.map (Φ v₀)) u₀) β)
+    (hJ₀ : IsReflection (formReflection (β.map (Φ v₀)) u₀))
+    (hu₀ : 0 < star u₀ ⬝ᵥ β.map (Φ v₀) *ᵥ u₀)
+    (he : ∀ y : D.Index → ℂ, (star u₀ ⬝ᵥ β.map (Φ v₀) *ᵥ u₀) * (e y).fst = y ⬝ᵥ β.map (Φ v₀) *ᵥ u₀)
+    (he₀ : e.symm (1, 0) = star u₀) (h0 : 0 ∈ f.domain)
+    (hf : ∀ b ∈ f.domain, ⇑(f.torus b).realEquiv = ⇑(ballPeriod E e (β.map (Φ v₀)) (1, b)))
+    {g : GUPlus E D.Index} {α : Fin ν → NumberField.RingOfIntegers E} {z : GL D.Index E}
+    {j : D.Index} (hz : z.val.charpoly.Separable)
+    (h_refl : formReflection (β.map (Φ v₀)) u₀ = markedReflection z j)
+    (h_iso : (ModuliPoint.act
+      ⟨f.frame, formReflection (β.map (Φ v₀)) u₀, P₀, ⟨β, hsig⟩, hJ₀⟩ g α).IsLevelIso
+      (levelGU D.Index D.level) z
+      ⟨f.frame, formReflection (β.map (Φ v₀)) u₀, P₀, ⟨β, hsig⟩, hJ₀⟩) :
     ∃ K : Module.End ℂ (BallBase D.Index × (Fin ν → BallFibre E D.Index)),
-      (∀ᶠ q in 𝓝 0, ((f.ballPoint o.markedPoint q).act g α).IsLevelIso (levelGU D.Index D.level) z
-        (f.ballPoint o.markedPoint (K q))) ∧
+      (∀ᶠ q in 𝓝 0, ((f.ballPoint P₀ q).act g α).IsLevelIso (levelGU D.Index D.level) z
+        (f.ballPoint P₀ (K q))) ∧
       ∀ t : ℂ, (localTerm α z.val.charpoly j).eval t = (localTerm α z.val.charpoly j).eval 0 *
-        (1 - t • K).det
-
-/-- Every moduli point `o` (a finite adelic frame, a reflection `J` and marked vectors) has a ball
-family: an analytic family of theta tori `f` whose point at parameter 0, with the marked vectors of
-`o`, is `o`. The family passes through every moduli point having the same frame as `o`, and an
-isomorphism from a translate of `o` to `o` acts linearly on its parameters near 0
-(`New.Variety.IsBallFamily`). -/
-theorem exists_isBallFamily {ν : ℕ} (o : ModuliPoint E D.Index ν) :
-    ∃ f : AnalyticFamily D, IsBallFamily o f := by
-  -- Let `β` be the form of the frame of `o`; the involution `o.reflection` is the reflection in a
-  -- positive vector `u₀`. Positive lines form a ball, which carries the family of
-  -- `exists_analyticFamily_positiveBall`. An automorphism `z` preserves the line of `u₀`, so it
-  -- acts linearly on the coordinates of the ball and on the periods.
-  obtain ⟨x₀, J₀, P₀, ⟨β, hsig⟩, hJ₀⟩ := o
-  have hH : (β.map (Φ v₀)).IsHermitian := hsig.left.isHermitian_map
-  have hdef : (β.map (Φ v₀) * J₀).PosDef := by simpa using hsig.right v₀
-  obtain ⟨u₀, hu₀, rfl⟩ := exists_eq_formReflection hH hdef hJ₀
-  obtain ⟨e, hstar, he, he₀⟩ := exists_ball_chart hH rfl hu₀
-  have h0 : 0 ∈ positiveBall e (β.map (Φ v₀)) := by simpa [he₀] using (Complex.lt_def.1 hu₀).1
-  -- The form is negative definite on the orthogonal complement of `u₀`, where `J₀ = -1`.
-  have hneg (y : D.Index → ℂ) (hy : y ≠ 0) (hy_first : (e (star y)).fst = 0) :
-      star y ⬝ᵥ β.map (Φ v₀) *ᵥ y < 0 := by
-    simpa [← he (star y), hy_first, sub_mulVec, mulVec_smul, smul_mulVec, ← mulVec_mulVec,
-      vecMulVec_mulVec, mulVec_sub] using hdef.dotProduct_mulVec_pos (x := y) hy
-  obtain ⟨f, hU, rfl, hf⟩ :=
-    exists_analyticFamily_positiveBall e (hstar.isPathConnected h0).isConnected hneg hsig rfl
-  replace h0 : 0 ∈ f.domain := hU.ge h0
-  refine ⟨f, h0, by simp [hf _ h0, he₀],
-    f.exists_ballPoint_eq e hsig hneg hU fun b hb ↦ (hf b hb).left,
-    fun {g α z j} hz h_refl h_iso ↦ ?_⟩
+        (1 - t • K).det := by
+  -- An automorphism `z` preserves the line of `u₀`, so it acts linearly on the coordinates of the
+  -- ball and on the periods.
   -- The automorphism `z` is a similitude of `β`, `zᴴ β z = c • β` (`hsim`), and all its
   -- eigenvalues at all places have square norm `c` (`hnorm`).
   obtain ⟨c, hc⟩ := div_mem g.property.left h_iso.mem_level.left
@@ -1071,6 +1055,64 @@ theorem exists_isBallFamily {ν : ℕ} (o : ModuliPoint E D.Index ν) :
     (fibreEnd μ N z 1) (by simp [← h_Q_smul]), ?_⟩
   simpa [ballEnd, (f.torus _).realEquiv.eq_symm_apply.2 (h_Q_smul ..), mulVec_smul, mulVec_add,
     ModuliPoint.act] using h_iso.sub_mem_lattice
+
+/-- An analytic family f around the point o, with A p = `f.ballPoint o.markedPoint p` its point at p
+with the vectors of o: A 0 = o, f meets every point with the frame of o, and an isomorphism from a
+translate of o to o acts linearly on the parameters near 0, with a determinant formula for its local
+term. -/
+structure IsBallFamily {ν : ℕ} (o : ModuliPoint E D.Index ν) (f : AnalyticFamily D) : Prop where
+  /-- The domain of the family contains the parameter `0`. -/
+  zero_mem : 0 ∈ f.domain
+  /-- At `0` the family passes through `o`. -/
+  ballPoint_zero : f.ballPoint o.markedPoint 0 = o
+  /-- Each point with the frame of `o` is the point of `f` at some p with p.1 ∈ f.domain and vectors
+  0. -/
+  exists_ballPoint_eq (a : ModuliPoint E D.Index ν) (ha : a.frame = o.frame) :
+    ∃ p ∈ f.domain.carrier ×ˢ .univ, f.ballPoint 0 p = a
+  /-- If z : o·(g, α) ≅ o at level `levelGU D.Index D.level` has separable characteristic polynomial
+  and the reflection of o is `markedReflection z j`, some linear map K has z : A(q)·(g, α) ≅ A(Kq)
+  for q near 0, where A(q) = `f.ballPoint o.markedPoint q`, and p(t) = p(0)·det(1 − tK) for
+  p = `localTerm α z.val.charpoly j`. -/
+  exists_linear_isLevelIso {g : GUPlus E D.Index} {α : Fin ν → NumberField.RingOfIntegers E}
+    {z : GL D.Index E} {j : D.Index} (hz : z.val.charpoly.Separable)
+    (h_refl : o.reflection = markedReflection z j)
+    (h_iso : (o.act g α).IsLevelIso (levelGU D.Index D.level) z o) :
+    ∃ K : Module.End ℂ (BallBase D.Index × (Fin ν → BallFibre E D.Index)),
+      (∀ᶠ q in 𝓝 0, ((f.ballPoint o.markedPoint q).act g α).IsLevelIso (levelGU D.Index D.level) z
+        (f.ballPoint o.markedPoint (K q))) ∧
+      ∀ t : ℂ, (localTerm α z.val.charpoly j).eval t = (localTerm α z.val.charpoly j).eval 0 *
+        (1 - t • K).det
+
+/-- Every moduli point `o` (a finite adelic frame, a reflection `J` and marked vectors) has a ball
+family: an analytic family of theta tori `f` whose point at parameter 0, with the marked vectors of
+`o`, is `o`. The family passes through every moduli point having the same frame as `o`, and an
+isomorphism from a translate of `o` to `o` acts linearly on its parameters near 0
+(`New.Variety.IsBallFamily`). -/
+theorem exists_isBallFamily {ν : ℕ} (o : ModuliPoint E D.Index ν) :
+    ∃ f : AnalyticFamily D, IsBallFamily o f := by
+  -- Let `β` be the form of the frame of `o`; the involution `o.reflection` is the reflection in a
+  -- positive vector `u₀`. Positive lines form a ball, which carries the family of
+  -- `exists_analyticFamily_positiveBall`. The linear action of an automorphism `z` is given by
+  -- `AnalyticFamily.exists_linear_isLevelIso`.
+  obtain ⟨x₀, J₀, P₀, ⟨β, hsig⟩, hJ₀⟩ := o
+  have hH : (β.map (Φ v₀)).IsHermitian := hsig.left.isHermitian_map
+  have hdef : (β.map (Φ v₀) * J₀).PosDef := by simpa using hsig.right v₀
+  obtain ⟨u₀, hu₀, rfl⟩ := exists_eq_formReflection hH hdef hJ₀
+  obtain ⟨e, hstar, he, he₀⟩ := exists_ball_chart hH rfl hu₀
+  have h0 : 0 ∈ positiveBall e (β.map (Φ v₀)) := by simpa [he₀] using (Complex.lt_def.1 hu₀).1
+  -- The form is negative definite on the orthogonal complement of `u₀`, where `J₀ = -1`.
+  have hneg (y : D.Index → ℂ) (hy : y ≠ 0) (hy_first : (e (star y)).fst = 0) :
+      star y ⬝ᵥ β.map (Φ v₀) *ᵥ y < 0 := by
+    simpa [← he (star y), hy_first, sub_mulVec, mulVec_smul, smul_mulVec, ← mulVec_mulVec,
+      vecMulVec_mulVec, mulVec_sub] using hdef.dotProduct_mulVec_pos (x := y) hy
+  obtain ⟨f, hU, rfl, hf⟩ :=
+    exists_analyticFamily_positiveBall e (hstar.isPathConnected h0).isConnected hneg hsig rfl
+  replace h0 : 0 ∈ f.domain := hU.ge h0
+  exact ⟨f, h0, by simp [hf _ h0, he₀],
+    f.exists_ballPoint_eq e hsig hneg hU fun b hb ↦ (hf b hb).left,
+    fun hz h_refl h_iso ↦
+      f.exists_linear_isLevelIso e hsig hJ₀ hu₀ he he₀ h0 (fun b hb ↦ (hf b hb).right)
+        hz h_refl h_iso⟩
 
 end New.Variety
 
