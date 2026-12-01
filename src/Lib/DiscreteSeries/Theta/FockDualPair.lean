@@ -232,9 +232,9 @@ end
 
 /-- For a sign `σ`, the factor that is `1` if `s = t` and `σ` if not is multiplicative along three
 signs `s`, `t`, `u`. -/
-theorem _root_.New.ite_units_eq_mul_ite_units_eq {R : Type*} [Ring R] (σ s t u : ℤˣ) :
-    (if s = t then 1 else σ : R) * (if t = u then 1 else σ : R) =
-      (if s = u then 1 else σ : R) := by
+theorem _root_.New.ite_units_eq_mul_ite_units_eq {A : Type*} [Ring A] (σ s t u : ℤˣ) :
+    (if s = t then 1 else σ : A) * (if t = u then 1 else σ : A) =
+      (if s = u then 1 else σ : A) := by
   -- There are only two signs, so this is a check of cases.
   rcases Int.units_eq_one_or σ with rfl | rfl <;> rcases Int.units_eq_one_or s with rfl | rfl <;>
     rcases Int.units_eq_one_or t with rfl | rfl <;> rcases Int.units_eq_one_or u with rfl | rfl <;>
