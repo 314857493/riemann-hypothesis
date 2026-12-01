@@ -83,7 +83,7 @@ def totalRemainder : ℝ := ∑ τ ∈ D.aPlaces, (D.primeSum D.a τ - D.mainPri
 `E = P.E towerExp`, and `q₁ = P.q₁ towerExp` is the order of the root of unity that generates `E`
 over `K`. -/
 lemma card_aPlaces : #D.aPlaces = towerDeg D.towerExp :=
-  card_placeClass_eq_one_eq_towerDeg (P.q₀.dvd_mul_right (towerDeg D.towerExp))
+  card_placeClass_eq_one_eq_towerDeg (P.q₀_dvd_q₁ _)
 
 /-- The number `f` of all places is the number of `a`-places times `φ(q₀)`. -/
 lemma f_eq_card_aPlaces_mul : D.f = #D.aPlaces * P.q₀.totient := by
@@ -95,7 +95,7 @@ only if `n ≡ 1` modulo `q₀`. -/
 lemma mem_aPlaces_iff_of_mul_mem_bPlaces {n : ℕ} {τ : D.Φ}
     (hτ : D.placeOfInt (-n) * τ ∈ D.bPlaces) :
     τ ∈ D.aPlaces ↔ (n : ZMod P.q₀) = 1 := by
-  have h_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀.dvd_mul_right (towerDeg D.towerExp)
+  have h_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀_dvd_q₁ D.towerExp
   have h_class : P.placeClass h_dvd (D.placeOfInt (-n)) * P.placeClass h_dvd τ = -1 :=
     (map_mul _ _ _).symm.trans (D.placeClass_of_mem_bPlaces _ hτ)
   calc τ ∈ D.aPlaces ↔ P.placeClass h_dvd τ = 1 := by rw [aPlaces, mem_filter_univ]
