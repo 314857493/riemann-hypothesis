@@ -224,7 +224,7 @@ lemma exists_gauge_isHead (hF : IsCutBessel F rep ρ s b F₀ f) (j : ℕ) (p q 
 /-- For a cut Bessel function `F`, the integral `pairingNormSq` of `|⟪F x, F y⟫| ^ 2` over two
 points of the quotient by the Bessel unipotent group is at most λ² · card I, where λ = `haarRatio`
 is the ratio of the two Haar measures. -/
-lemma pairingNormSq_le [Nonempty I] (hF : IsCutBessel F rep ρ s b F₀ f) :
+lemma pairingNormSq_le (hF : IsCutBessel F rep ρ s b F₀ f) :
     hF.complexData.pairingNormSq F ≤ hF.haarRatio ^ 2 * card I := by
   -- The integral over `y` is at most `haarRatio * ‖F x‖ ^ 2`, as `∫ F ⊗ F^* ≤ 1` on the quotient.
   have h_cut : hF.complexData.IsCut F := hF.isCut_complexData
