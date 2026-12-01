@@ -324,16 +324,20 @@ variable [Fintype τ]
 /-- For a CM field `E` containing a primitive 5040th root of unity (`HasPrimitiveRoot5040 E`),
 filling data `S : Filling E 𝔰`, class `c : S.Classes`, cell rank `j : Fin (𝔰.ϱ + 2)`, rational
 element `γ : S.G E`, finite type `τ`, left-invertible matrix
-`v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E`, and orthogonal lift
-`u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E` (`IsOrthogonalLift j γ v u`), there exist a
-quotient rank `r : ℕ` with
-`card 𝔰.BesselIndex = card (IndexNotBelow j ⊕ Fin r) + card (IndexNotBelow j)`,
-an invertible finite-adelic matrix `a : GL (IndexNotBelow j) (𝔸f E)`, quotient-basis matrices
+`v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E`, and an orthogonal lift
+`u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E` of `v` at cell rank `j` for `γ`
+(`IsOrthogonalLift j γ v u`: its columns are orthogonal to the isotropic spaces `A = ⟨e₁, …, e_ϱ⟩`
+and `γ A`, its first columns are dual to the `e*_b` for `b ≥ j` and killed by `linkMatrix γ`, and
+its remaining columns are orthogonal to those `e*_b` and sent by `linkMatrix γ` to the columns of
+`v`), there exist a quotient rank `r : ℕ` with
+`card 𝔰.BesselIndex = card (IndexNotBelow j ⊕ Fin r) + card (IndexNotBelow j)`, an invertible
+finite-adelic matrix `a : GL (IndexNotBelow j) (𝔸f E)`, quotient-basis matrices
 `B : Matrix 𝔰.BesselIndex (Fin r) (𝔸f E)` and `q : Matrix (Fin r) 𝔰.BesselIndex (𝔸f E)`, and
-`e : GL τ (𝔸f E)` such that `S.classCoord c * finAdeleMatrix u.toCols₁ * a.val` is integral over
-`Ô E`, `(B, q)` is a quotient basis (`IsQuotientBasis`) for `(S.latticeMiddle (𝔸f E)).splitGram`
-and `S.classCoord c * finAdeleMatrix u.toCols₁ * a.val`, `classOf c q u.toCols₂ * e.val` is
-primitive over `Ô E`, and `finAdeleMatrix v * e.val` has integral lifts (`HasIntegralLifts c γ`). -/
+`e : GL τ (𝔸f E)` such that the class coordinates
+`ι₀ a := S.classCoord c * finAdeleMatrix u.toCols₁ * a.val` of the first columns of `u` are
+integral over `Ô E`, `(B, q)` is a quotient basis (`IsQuotientBasis`) for
+`(S.latticeMiddle (𝔸f E)).splitGram` and `ι₀ a`, `classOf c q u.toCols₂ * e.val` is primitive over
+`Ô E`, and `finAdeleMatrix v * e.val` has integral lifts (`HasIntegralLifts c γ`). -/
 private lemma IsOrthogonalLift.exists_quotientBasis_and_hasIntegralLifts
     [HasPrimitiveRoot5040 E] [DecidableEq τ]
     {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
