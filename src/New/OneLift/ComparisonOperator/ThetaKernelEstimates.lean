@@ -729,23 +729,24 @@ lemma two_pow_mul_pow_f_le_b_pow_nStar {P : Parameters} (D : Data P) :
     _ ≤ D.b ^ (D.f * D.t ^ 3) * D.b ^ (D.f * (D.t * D.t ^ 2)) := by gcongr
     _ = _ := by ring
 
-variable {P : Parameters} {D : Data P} {n : Type} [Fintype n] [DecidableEq n] [Nonempty n]
+variable {P : Parameters} {D : Data P} {n : Type} [Fintype n] [Nonempty n]
   {s : n → ℤˣ} {o : n → ℤ} {u u' : D.Φ → n → ℤ}
 
 attribute [fun_prop] IsHolOfWeight IsHolOfWeight.continuous
 
-omit [DecidableEq n] [Nonempty n] in
+omit [Nonempty n] in
 /-- For admissible data `D` and rank `n ≤ t = D.t` we have `2 n³ ≤ n_*`,
 where `n_* = nStar D = 2 f t³`, since there are `f ≥ 1` infinite places. -/
 lemma two_mul_card_pow_three_le_nStar (h_rank : card n ≤ D.t) : 2 * card n ^ 3 ≤ nStar D :=
   (by gcongr : 2 * card n ^ 3 ≤ 2 * D.t ^ 3).trans (Nat.le_mul_of_pos_left _ card_pos)
 
-omit [DecidableEq n] in
 /-- In rank `n ≥ 1` the order of decay `10 n³` exceeds `8 n²`, the threshold for integrability on
 `U(diag s)`. -/
 lemma eight_mul_card_sq_lt : 8 * card n ^ 2 < 10 * card n ^ 3 := by
   linarith [Nat.pow_le_pow_right (card_pos (α := n)) (Nat.le_succ 2),
     Nat.pow_pos (n := 2) (card_pos (α := n))]
+
+variable [DecidableEq n]
 
 /-- In rank `1 ≤ n ≤ t = D.t` let the order `o` put the signs `+1` first, and let the weight `v` be
 dominant within each sign block, with gap `300 n_*` between the blocks, `n_* = nStar D`. Let
