@@ -349,18 +349,19 @@ end Rotation
 
 open NumberField (InfinitePlace)
 
-/-- Right translation by an element of a compact subgroup preserves the left Haar measure of a
-locally compact group: the modular function is `1` on compact subgroups. -/
+/-- Right translation by an element of a compact subgroup preserves every left Haar measure of a
+second-countable locally compact group: the modular function is `1` on compact subgroups. -/
 lemma New.Exchange.haar_map_mul_right_of_isCompact {H : Type*} [Group H] [TopologicalSpace H]
     [IsTopologicalGroup H] [LocallyCompactSpace H] [SecondCountableTopology H]
-    [MeasurableSpace H] [BorelSpace H] {C : Subgroup H} (hC : IsCompact (C : Set H)) (k : C) :
-    (haar : Measure H).map (· * (k : H)) = haar := by
+    [MeasurableSpace H] [BorelSpace H] {μ : Measure H} [IsHaarMeasure μ]
+    {C : Subgroup H} (hC : IsCompact (C : Set H)) (k : C) :
+    μ.map (· * (k : H)) = μ := by
   -- both sides are Haar measures, and they agree on the compact neighbourhood `A * C`, which is
   -- stable under right translation by `k`
   obtain ⟨A, hA, hCA⟩ := exists_compact_superset hC
   let K : TopologicalSpace.PositiveCompacts H := ⟨⟨A * C, hA.mul hC⟩,
     (k : H) * k, subset_interior_mul_left (Set.mul_mem_mul (hCA k.prop) k.prop)⟩
-  have h_eq : (haar : Measure H).map (· * (k : H)) K = haar (K : Set H) := by
+  have h_eq : μ.map (· * (k : H)) K = μ (K : Set H) := by
     simp [K, Set.preimage, (measurableEmbedding_mulRight _).map_apply,
       ← QuotientGroup.preimage_image_mk_eq_mul]
   rw [haarMeasure_unique (map _ _) K, h_eq, ← haarMeasure_unique]
