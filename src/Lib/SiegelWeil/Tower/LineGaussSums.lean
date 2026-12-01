@@ -26,7 +26,7 @@ along a splitting `H` of a hermitian space `X` of an equivariant lift `𝒟`
 * `New.areMatched_stdRowDatum_stdColDatum`: these two are partners (`New.AreMatched`): they are
   carried by the blocks of rows of `k⁻¹` and of columns of `k`, for `k ∈ GL_n(O)`, and their values
   there differ by the factor `χ (det k)`.
-* `New.Exchange.map_shear_stdColDatum_eq`: if a linear form is invariant, on a space `M` of
+* `New.Exchange.map_shear_stdColDatum_eq`: if a `ℂ`-linear map is invariant, on a space `M` of
   Schwartz–Bruhat functions, under the shears `y ↦ y + u z s y`, then it takes the same value on the
   standard datum `New.stdColDatum χ s` and on its composite with `y ↦ y + u r y`, when both lie in
   `M`, `s` is integral, `s u = 0` and `r u = 0`.
@@ -193,7 +193,7 @@ lemma stdRowDatum_mem [DecidableEq a] :
 
 end New
 
-/-! ## Shear invariance of linear forms on the standard datum -/
+/-! ## Shear invariance of linear maps on the standard datum -/
 
 section ShearInvariance
 
@@ -202,15 +202,15 @@ open MeasureTheory New SemilocalField
 /-- Let `F` be a semilocal field with integer ring `O`, and `χ` a multiplicative character of `F`.
 Let `s` be a `b × n` matrix over `O`, and `u` a column and `r` a row with `s u = 0` and `r u = 0`.
 `stdColDatum χ s` sends an integral `y` with `det (s y)` a unit of `O` to `χ⁻¹ (det (s y))`, and
-every other `y` to `0`. Suppose the linear form `Λ` is invariant under all shears `y ↦ y + u z s y`
-on a space `M` of locally constant, compactly supported functions vanishing outside `U`. Then `Λ`
-takes the same value on `stdColDatum χ s` and on its composite with `y ↦ y + u r y`, when both lie
-in `M`. -/
+every other `y` to `0`. Suppose a `ℂ`-linear map `Λ` to a `ℂ`-module `N` is invariant under all
+shears `y ↦ y + u z s y` on a space `M` of locally constant, compactly supported functions
+vanishing outside `U`. Then `Λ` takes the same value on `stdColDatum χ s` and on its composite with
+`y ↦ y + u r y`, when both lie in `M`. -/
 lemma New.Exchange.map_shear_stdColDatum_eq {F b n : Type} [V : SemilocalField F] [Fintype b]
-    [DecidableEq b]
-    [Fintype n] {χ : MulChar F ℂ} {M : Submodule ℂ (Matrix n b F → ℂ)} {U : Set (Matrix n b F)}
+    [DecidableEq b] [Fintype n] {N : Type*} [AddCommGroup N] [Module ℂ N]
+    {χ : MulChar F ℂ} {M : Submodule ℂ (Matrix n b F → ℂ)} {U : Set (Matrix n b F)}
     {s : Matrix b n F} (hs : IsIntMatrix O s) {u : Matrix n Unit F} {r : Matrix Unit n F}
-    (hsu : s * u = 0) (hru : r * u = 0) {Λ : (Matrix n b F → ℂ) →ₗ[ℂ] ℂ} (hM : M ≤ schwartzBruhat U)
+    (hsu : s * u = 0) (hru : r * u = 0) {Λ : (Matrix n b F → ℂ) →ₗ[ℂ] N} (hM : M ≤ schwartzBruhat U)
     (hΛ : ∀ Ψ ∈ M, ∀ z : Matrix Unit b F,
       Λ (fun y : Matrix n b F ↦ Ψ (y + u * (z * (s * y)))) = Λ Ψ)
     (h_std : stdColDatum χ s ∈ M)

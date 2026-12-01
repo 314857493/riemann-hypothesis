@@ -210,13 +210,13 @@ noncomputable def GlModule.centeredCasimir {M : Type*} [AddCommGroup M] [Module 
     (ρ : GlModule R M) (w : ℂ) : Module.End ℂ M :=
   ∑ a : R, ∑ b : R, (ρ.E a b - if a = b then w • 1 else 0) * (ρ.E b a - if b = a then w • 1 else 0)
 
-/-- On a vector of weight `ν`, the Casimir element with the centre `w` removed is
+/-- On a vector of complex weight `ν : R → ℂ`, the Casimir element with the centre `w` removed is
 `Ω - 2w ∑ ν_a + n w²`, where `n = card R`. Here `Ω = ρ.casimirK 1` is the full Casimir element
 `∑ E_ab E_ba`: all signs are `1`, so every pair of indices counts. -/
 theorem GlModule.centeredCasimir_apply {M : Type*} [AddCommGroup M] [Module ℂ M]
-    (ρ : GlModule R M) (w : ℂ) {ν : R → ℤ} {v : M} (hv : ∀ a : R, ρ.E a a v = (ν a : ℂ) • v) :
+    (ρ : GlModule R M) (w : ℂ) {ν : R → ℂ} {v : M} (hv : ∀ a : R, ρ.E a a v = ν a • v) :
     ρ.centeredCasimir w v =
-      ρ.casimirK 1 v - (2 * w * ∑ a : R, (ν a : ℂ)) • v + (card R * w ^ 2) • v := by
+      ρ.casimirK 1 v - (2 * w * ∑ a : R, ν a) • v + (card R * w ^ 2) • v := by
   have h_expand : ρ.centeredCasimir w =
       ρ.casimirK 1 + (2 * -w) • ∑ a, ρ.E a a + (card R * (-w) ^ 2) • 1 := by
     have h_casimir : ρ.casimirK 1 = ∑ a, ∑ b, ρ.E a b * ρ.E b a := by
