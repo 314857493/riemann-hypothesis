@@ -208,8 +208,12 @@ lemma exists_conjugate_point_of_notMem (ha₁ : C'.a₁ = σ C.a₁) {z : ℂ} (
       C'.θ z = μ * σ (C.θ u) ∧
       C'.σ z ^ 2 = μ ^ 2 * σ (C.σ u ^ 2) ∧
       C'.translatedYThetaCube z = μ ^ 3 * σ (C.translatedYThetaCube u) := by
-  -- Pull `(x, y)(z)` back by `σ` to a point `w` of `C`, and take `u = w - C.t`.
-  obtain ⟨w, hw, hwx, hwy⟩ := exists_weierstrassP_eq_of_conjugate σ ha₁ hz
+  -- Take `u = w - C.t`.
+  obtain ⟨w, hw, hwx, hwy⟩ :
+      ∃ w ∉ C.Λ,
+        ℘[C.periodPair] w = σ.symm (C'.translatedX z) + ℘[C.periodPair] C.t ∧
+        ℘'[C.periodPair] w = σ.symm (℘'[C'.periodPair] (z + C'.t)) :=
+    exists_weierstrassP_eq_of_conjugate σ ha₁ hz
   -- By `sigma_sq_eq_and_translatedYThetaCube_eq`, `C.σ ^ 2 = xθ²` and `translatedYThetaCube = yθ³`
   -- at `u`, likewise for `C'` at `z`, and `x`, `y` are conjugate there.
   have hθz : C'.θ z ≠ 0 := by simpa using hz
