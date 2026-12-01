@@ -63,6 +63,26 @@ lemma norm_coordsAt_mulVec_le (x : G E s) (γ : U V.J) (w : InfinitePlace E) (b 
   rw [h_mulVec]
   exact l2_opNorm_mulVec _ _
 
+/-- For a hermitian space `V : Space E n s` over a CM field `E` with form `V.J`, an adelic point
+`x : G E s`, a rational point `γ : U V.J`, vectors `y`, `y'` in `n → E` whose archimedean lengths
+`‖archCoords‖` in `V.move x` have product at most `δ`, and an infinite place `w` of `E` with
+embedding `Φ w`, the modulus `‖Φ w ⟨y', γ y⟩‖` of the pairing for `V.J` is at most `δ` times the
+operator norm at `w` of `x⁻¹ γ x`. -/
+private lemma norm_Φ_dotProduct_le (x : G E s) (γ : U V.J) (y y' : n → E) {δ : ℝ}
+    (hδ : ‖(V.move x).archCoords y‖ * ‖(V.move x).archCoords y'‖ ≤ δ) (w : InfinitePlace E) :
+    ‖Φ w (star y' ⬝ᵥ V.J *ᵥ ((γ : Matrix n n E) *ᵥ y))‖ ≤
+      δ * ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ := by
+  calc ‖Φ w (star y' ⬝ᵥ V.J *ᵥ ((γ : Matrix n n E) *ᵥ y))‖
+      ≤ ‖(V.move x).coordsAt w y'‖ * ‖(V.move x).coordsAt w ((γ : Matrix n n E) *ᵥ y)‖ :=
+        (V.move x).norm_form_le w y' ((γ : Matrix n n E) *ᵥ y)
+    _ ≤ ‖(V.move x).archCoords y'‖ *
+          (‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ * ‖(V.move x).archCoords y‖) := by
+        grw [V.norm_coordsAt_mulVec_le x γ w y, (V.move x).norm_coordsAt_le w y',
+          (V.move x).norm_coordsAt_le w y]
+    _ = ‖(V.move x).archCoords y‖ * ‖(V.move x).archCoords y'‖ *
+          ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ := by ring
+    _ ≤ δ * ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ := by gcongr
+
 /-- If `⟨y', γ y⟩ ≠ 0` for short lattice vectors `y` and `y'`, then `x⁻¹ γ x` is large at infinity.
 Here `x` lies in the adelic unitary group `G E s`, whose two factors are the part at infinity and
 the finite part, and `γ` is a rational point of `U V.J`, embedded in `G E s` by `ratEmbed`. For a
@@ -94,19 +114,10 @@ theorem exists_one_le_pow_mul_prod_norm {Ω : Set (Gf E n)} (hΩ : IsCompact Ω)
     simpa only [hz, move_J, mulVec_smul, dotProduct_smul, smul_eq_mul] using
       (V.move x).isIntegral_form hy' h_mem
   have h_place (w : InfinitePlace E) :
-      ‖Φ w (c * z)‖ ≤ c * δ * ‖(t.1 w : Matrix n n ℂ)‖ :=
-    calc ‖Φ w (c * z)‖
-        = c * ‖Φ w z‖ := by rw [map_mul, map_natCast, norm_mul, Complex.norm_natCast]
-      _ ≤ c * (‖(V.move x).coordsAt w y'‖ * ‖(V.move x).coordsAt w γy‖) := by
-          gcongr
-          exact (V.move x).norm_form_le w y' γy
-      _ ≤ c * (‖(V.move x).archCoords y'‖ *
-            (‖(t.1 w : Matrix n n ℂ)‖ * ‖(V.move x).archCoords y‖)) := by
-          grw [V.norm_coordsAt_mulVec_le x γ w y, (V.move x).norm_coordsAt_le w y',
-            (V.move x).norm_coordsAt_le w y]
-      _ = c * (‖(V.move x).archCoords y‖ * ‖(V.move x).archCoords y'‖) *
-            ‖(t.1 w : Matrix n n ℂ)‖ := by ring
-      _ ≤ c * δ * ‖(t.1 w : Matrix n n ℂ)‖ := by gcongr
+      ‖Φ w (c * z)‖ ≤ c * δ * ‖(t.1 w : Matrix n n ℂ)‖ := by
+    rw [map_mul, map_natCast, norm_mul, Complex.norm_natCast, mul_assoc]
+    gcongr
+    exact V.norm_Φ_dotProduct_le x γ y y' hδ w
   calc 1 ≤ ∏ w : InfinitePlace E, ‖Φ w (c * z)‖ :=
         one_le_prod_norm_Φ h_int (mul_ne_zero (Nat.cast_ne_zero.2 hc) h_ne)
     _ ≤ ∏ w : InfinitePlace E, c * δ * ‖(t.1 w : Matrix n n ℂ)‖ :=
