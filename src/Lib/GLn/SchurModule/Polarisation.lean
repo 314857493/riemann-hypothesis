@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.GLn.SchurModule.SchurOrthogonality
@@ -72,16 +73,17 @@ is irreducible: the translates of any non-zero vector `v` span the whole space. 
 module with `κ τ h` columns of height `h` at `τ`, twisted by the powers `e` of the determinants. -/
 lemma span_conjWeylRep_eq_top (e : Φ → ℤ) {v : WeylIndex n κ → ℂ} (hv : v ≠ 0) :
     span ℂ (Set.range fun x : Φ → USign (1 : n → ℤˣ) ↦ conjWeylRep κ e x v) = ⊤ := by
-  -- If `w` is outside the span, some linear form `f` kills all translates of `v` and has `f w ≠ 0`.
-  -- By Schur orthogonality `(dim ρ)⁻¹ ⟨v, v⟩ f w` is the integral of `f (ρ(x) v) ⟨v, ρ(x⁻¹) w⟩`.
-  refine eq_top_iff'.2 fun w ↦ by_contra fun hw ↦ ?_
-  obtain ⟨f, hf_ne : f w ≠ 0, hf_ker⟩ := exists_le_ker_of_notMem hw
-  have h_kill (x : Φ → USign (1 : n → ℤˣ)) : f (conjWeylRep κ e x v) = 0 :=
-    hf_ker (subset_span ⟨x, rfl⟩)
-  have h_norm : gramForm v v ≠ 0 := (weylGramOver_posDef.dotProduct_mulVec_pos hv).ne'
-  have h_zero : (card (WeylIndex n κ) : ℂ)⁻¹ * gramForm v v * f w = 0 := by
-    simp [-card_pi, ← schur_orthogonality e f v w v, h_kill]
-  simp [-card_pi, h_norm, hf_ne] at h_zero
+  let ρ := conjWeylRep (s := (1 : n → ℤˣ)) κ e
+  let : Representation.IsIrreducible ρ := conjWeylRep_isIrreducible e
+  have h_ne : ρ.cyclicSubrepresentation v ≠ ⊥ := by
+    intro h
+    have h_mem := ρ.mem_cyclicSubrepresentation_self v
+    rw [h] at h_mem
+    exact hv (by simpa using h_mem)
+  change span ℂ (Set.range fun x ↦ ρ x v) = ⊤
+  rw [← ρ.toSubmodule_cyclicSubrepresentation v,
+    (eq_bot_or_eq_top (ρ.cyclicSubrepresentation v)).resolve_left h_ne,
+    Subrepresentation.toSubmodule_top]
 
 omit [DecidableEq Φ] in
 /-- The module `New.nablaFamily` of Borel semi-invariant polynomials of weight `κ` is irreducible
