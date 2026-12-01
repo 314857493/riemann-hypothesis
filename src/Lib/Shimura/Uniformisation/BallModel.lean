@@ -951,26 +951,27 @@ private lemma eval_localTerm_eq_mul_det {ν : ℕ} {z : GL D.Index E} {j : D.Ind
 that `J₀ := formReflection H u₀` is a reflection (`IsReflection J₀`, of the form `u wᵀ - 1` with
 `w ⬝ᵥ u = 2`). Suppose `f.frame` satisfies `IsSignedFrameFor f.frame J₀ β` (`f.frame` is a frame for
 the Hermitian matrix `β`, `β` is positive definite at every infinite place `v ≠ v₀`, and `H * J₀` is
-positive definite). Let `e : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index` be a ball chart with
-`a * (e y).fst = y ⬝ᵥ H *ᵥ u₀` for all `y` and `e.symm (1, 0) = star u₀`, and suppose
-`0 ∈ f.domain` and the period map `(f.torus b).realEquiv` agrees with `ballPeriod E e H (1, b)` for
-all `b ∈ f.domain`. Let `o` be the moduli point with frame `f.frame`, reflection `J₀`, and marked
-vectors `P₀`. If `z : GL D.Index E` has separable characteristic polynomial `z.val.charpoly`,
-`J₀ = markedReflection z j`, and `z` is a level isomorphism at `levelGU D.Index D.level` from the
-translate `o.act g α` to `o`, then there is a complex linear map `K` on
-`BallBase D.Index × (Fin ν → BallFibre E D.Index)` such that `z` is a level isomorphism from
+positive definite). Let `χ : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index` be a ball chart with
+`a * (χ y).fst = y ⬝ᵥ H *ᵥ u₀` for all `y` and `χ.symm (1, 0) = star u₀`, and suppose
+`0 ∈ f.domain` and the period map `(f.torus b).realEquiv` agrees with `ballPeriod E χ H (1, b)` for
+all `b ∈ f.domain`. For `ν : ℕ` marked vectors `P₀ : Fin ν → RealVectors E D.Index`, let `o` be the
+moduli point with frame `f.frame`, reflection `J₀`, and marked vectors `P₀`. For
+`g : GUPlus E D.Index`, `α : Fin ν → 𝓞 E`, `z : GL D.Index E`, and an index `j : D.Index`, if
+`z.val.charpoly` is separable, `J₀ = markedReflection z j`, and `z` is a level isomorphism at
+`levelGU D.Index D.level` from the translate `o.act g α` to `o`, then there is a complex linear map
+`K` on `BallBase D.Index × (Fin ν → BallFibre E D.Index)` such that `z` is a level isomorphism from
 `(f.ballPoint P₀ q).act g α` to `f.ballPoint P₀ (K q)` for `q` near `0`, and
 `(localTerm α z.val.charpoly j).eval t = (localTerm α z.val.charpoly j).eval 0 * (1 - t • K).det`
 for all `t : ℂ`. -/
 private lemma AnalyticFamily.exists_linear_isLevelIso {ν : ℕ} (f : AnalyticFamily D)
-    (e : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index)
+    (χ : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index)
     {β : Matrix D.Index D.Index E} {u₀ : D.Index → ℂ} {P₀ : Fin ν → RealVectors E D.Index}
     (hsig : IsSignedFrameFor f.frame (formReflection (β.map (Φ v₀)) u₀) β)
     (hJ₀ : IsReflection (formReflection (β.map (Φ v₀)) u₀))
     (hu₀ : 0 < star u₀ ⬝ᵥ β.map (Φ v₀) *ᵥ u₀)
-    (he : ∀ y : D.Index → ℂ, (star u₀ ⬝ᵥ β.map (Φ v₀) *ᵥ u₀) * (e y).fst = y ⬝ᵥ β.map (Φ v₀) *ᵥ u₀)
-    (he₀ : e.symm (1, 0) = star u₀) (h0 : 0 ∈ f.domain)
-    (hf : ∀ b ∈ f.domain, ⇑(f.torus b).realEquiv = ⇑(ballPeriod E e (β.map (Φ v₀)) (1, b)))
+    (he : ∀ y : D.Index → ℂ, (star u₀ ⬝ᵥ β.map (Φ v₀) *ᵥ u₀) * (χ y).fst = y ⬝ᵥ β.map (Φ v₀) *ᵥ u₀)
+    (he₀ : χ.symm (1, 0) = star u₀) (h0 : 0 ∈ f.domain)
+    (hf : ∀ b ∈ f.domain, ⇑(f.torus b).realEquiv = ⇑(ballPeriod E χ (β.map (Φ v₀)) (1, b)))
     {g : GUPlus E D.Index} {α : Fin ν → NumberField.RingOfIntegers E} {z : GL D.Index E}
     {j : D.Index} (hz : z.val.charpoly.Separable)
     (h_refl : formReflection (β.map (Φ v₀)) u₀ = markedReflection z j)
@@ -1008,17 +1009,17 @@ private lemma AnalyticFamily.exists_linear_isLevelIso {ν : ℕ} (f : AnalyticFa
         c * x ⬝ᵥ β.map (Φ v₀) *ᵥ w := by
     simpa [↓map_conjTranspose_mul_mul, dotProduct_mulVec _ _ᴴ, smul_mulVec, ← mulVec_mulVec,
       map_smul'] using congrArg (fun M : Matrix D.Index D.Index E ↦ x ⬝ᵥ M.map (Φ v₀) *ᵥ w) hsim
-  -- In the chart `e` the complex conjugate of `z` preserves both factors (the second by `hform`),
+  -- In the chart `χ` the complex conjugate of `z` preserves both factors (the second by `hform`),
   -- so it is `star μ ⊕ N`; the eigenvalues of `N` are the conjugates of the other roots.
-  have h_first : e.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' (1, 0) = (star μ, 0) := by
-    simp [hμ, he₀, ← star_mulVec, ← e.symm_apply_eq.1 he₀, mulVec_transpose]
-  have h_second (w : BallBase D.Index) : (e.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' (0, w)).fst = 0 := by
-    simpa [hμ, ← he (_ ᵥ* _), ← he (e.symm _), hu₀.ne', hμ_ne, mulVec_smul, mulVec_transpose] using
-      hform (e.symm (0, w)) u₀
+  have h_first : χ.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' (1, 0) = (star μ, 0) := by
+    simp [hμ, he₀, ← star_mulVec, ← χ.symm_apply_eq.1 he₀, mulVec_transpose]
+  have h_second (w : BallBase D.Index) : (χ.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' (0, w)).fst = 0 := by
+    simpa [hμ, ← he (_ ᵥ* _), ← he (χ.symm _), hu₀.ne', hμ_ne, mulVec_smul, mulVec_transpose] using
+      hform (χ.symm (0, w)) u₀
   obtain ⟨N, hN, hN_roots⟩ := exists_charpoly_roots_eq_erase (star μ) _ h_first h_second
   -- `ᴴᵀ` is the entrywise conjugate after unfolding.
   have h_roots : N.charpoly.roots = (z.val.charpoly.map (star (Φ v₀))).roots.erase (star μ) := by
-    rw [hN_roots, e.charpoly_conj, charpoly_toLin',
+    rw [hN_roots, χ.charpoly_conj, charpoly_toLin',
       show (z.val.map (Φ v₀))ᴴᵀ = z.val.map ⇑(star (Φ v₀)) from rfl, z.val.charpoly_map]
   -- `fibreEnd μ N z a` is the action of `a • z` on periods; `ballEnd μ N z α` moves the base
   -- point by `(star μ)⁻¹ • N`.
@@ -1034,8 +1035,8 @@ private lemma AnalyticFamily.exists_linear_isLevelIso {ν : ℕ} (f : AnalyticFa
       (f.torus (ballEnd μ N z α p).fst).realEquiv (cmEmbedding a • z.val.map cmEmbedding *ᵥ w) =
         fibreEnd μ N z a ((f.torus p.fst).realEquiv w) := by
     have hconj (y : D.Index → ℂ) :
-        y ᵥ* (z.val.map (Φ v₀))ᴴ = e.symm (star μ * (e y).fst, N *ᵥ (e y).snd) := by
-      simpa [← e.eq_symm_apply, mulVec_transpose] using hN (e y)
+        y ᵥ* (z.val.map (Φ v₀))ᴴ = χ.symm (star μ * (χ y).fst, N *ᵥ (χ y).snd) := by
+      simpa [← χ.eq_symm_apply, mulVec_transpose] using hN (χ y)
     simp only [hf _ hKp, ballPeriod, ne_eq, Prod.smul_mk, smul_zero, ← Pi.smul_def, mk₂'_apply,
       Pi.smul_apply, Pi.smul_apply', RingHom.pi_apply, map_cmEmbedding_mulVec_apply, mulVec_smul,
       dotProduct_smul, smul_assoc, smul_smul, star_smul, star_def, map_smul, one_mul,
@@ -1048,7 +1049,7 @@ private lemma AnalyticFamily.exists_linear_isLevelIso {ν : ℕ} (f : AnalyticFa
       Prod.snd_add, zero_add, mulVec_sub, mulVec_smul, LinearMap.coe_smul, mul_eq_mul_left_iff,
       fieldEq, map_eq_zero, funext_iff, Pi.sub_apply, Pi.smul_apply, implies_true, and_true,
       Pi.map_apply, Prod.smul_mk, hμ_ne, not_false_eq_true, mul_inv_cancel₀, ← hμ_norm,
-      smul_dotProduct] using Or.inl (hform (star μ⁻¹ • e.symm (1, p.fst)) _)
+      smul_dotProduct] using Or.inl (hform (star μ⁻¹ • χ.symm (1, p.fst)) _)
   -- `IsPeriodMap.ratConj_eq`: a complex linear map of periods induced by `z` makes `z` conjugate
   -- the reflections
   refine ⟨h_iso.mem_level, (f.torus _).isPeriodMap.ratConj_eq (f.torus _).isPeriodMap
