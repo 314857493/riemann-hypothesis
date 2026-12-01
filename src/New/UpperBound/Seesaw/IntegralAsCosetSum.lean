@@ -68,7 +68,6 @@ lemma coverMultiplicity_smul (p : S) (t : H ⧸ J) :
   -- Left translation by `p⁻¹` carries the classes counted at `p • t` to those counted at `t`.
   let _ : MulAction S (S ⧸ A.subgroupOf S) := inferInstance
   let _ : SMul S (S ⧸ A.subgroupOf S) := SemigroupAction.toSMul
-  let _ : HSMul S (S ⧸ A.subgroupOf S) (S ⧸ A.subgroupOf S) := instHSMul
   rw [coverMultiplicity, coverMultiplicity, ← ncard_smul_set p⁻¹,
     ← image_smul_comm (QuotientGroup.mk (s := A.subgroupOf S)) p⁻¹ _ fun _ ↦ rfl]
   congr 2
@@ -102,7 +101,6 @@ lemma coverMultiplicity_eq_index_stabilizer {C : Set (H ⧸ J)} (hC : InjOn (orb
   let _ : HSMul S (H ⧸ J) (H ⧸ J) := instHSMul
   let _ : MulAction Z (S ⧸ A.subgroupOf S) := inferInstance
   let _ : SMul Z (S ⧸ A.subgroupOf S) := SemigroupAction.toSMul
-  let _ : HSMul Z (S ⧸ A.subgroupOf S) (S ⧸ A.subgroupOf S) := instHSMul
   -- The classes counted at `t` are the `Z`-orbit of the trivial class in `S ⧸ (S ⊓ A)`.
   have h_classes : mk '' {r : S | r⁻¹ • t ∈ T} = orbit Z ((1 : S) : S ⧸ A.subgroupOf S) := by
     refine Subset.antisymm ?_ ?_
