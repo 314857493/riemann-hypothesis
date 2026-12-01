@@ -45,9 +45,11 @@ Known result: Invariant integration on a quotient (Weil's formula), unfolding an
 Here the quotient integral is integration against a measurable weight of total mass one on each
 orbit, so no orbit space or section is needed to define it; existence is proved for proper actions
 and for discrete subgroups. Source: O. Kallenberg, Invariant measures and disintegrations with
-applications to Palm and related kernels, Probab. Theory Related Fields 139 (2007) 285-310 (as
-cited in D. Gentner, G. Last, Math. Z. 267 (2011), §2); for the classical form, N. Bourbaki,
-Intégration VII, 1963.
+applications to Palm and related kernels, Probab. Theory Related Fields 139 (2007) 285-310, §2:
+Lemma 2.1 and proper actions (pp. 287–288), the kernel (1) and Thm 2.4 (p. 289); there the weight
+is normalised through a left Haar measure, while for existence here ν is right-invariant, so that
+the orbit integrals can be made exactly one; see also D. Gentner, G. Last, Math. Z. 267 (2011), §2;
+for the classical form, N. Bourbaki, Intégration VII, 1963.
 -/
 
 @[expose] public section
