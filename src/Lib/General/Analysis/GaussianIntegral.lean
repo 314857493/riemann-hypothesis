@@ -20,8 +20,8 @@ import Lib.Base
 /-!
 # Matrix norm estimates and the complex Gaussian integral
 
-This file proves estimates for complex matrices and computes the complex Gaussian integral on
-`ι → ℂ`. Here `‖A‖` is the `ℓ²` operator norm. For accretive `A`, the integral of
+This file proves estimates for real or complex matrices and computes the complex Gaussian integral
+on `ι → ℂ`. Here `‖A‖` is the `ℓ²` operator norm. For accretive `A`, the integral of
 `exp (-x* A (x - a))` against normalised Lebesgue measure is `(det A)⁻¹`.
 The accretive matrix results and change of variables follow from Tau Ceti. Its Gaussian
 integral against Lebesgue measure gives the normalised formula by rescaling.
