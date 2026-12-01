@@ -104,17 +104,14 @@ private lemma New.identDistrib_tsum_cutoff {Γ S : Subgroup G} [DiscreteTopology
     (hk : ∀ (γ : Γ) (y : Y) (x : G), k (γ • y) ((γ : G) * x) = k y x) :
     IdentDistrib (fun x ↦ ∑' y : T, k y x) (fun x ↦ ∑' y : T, k y x)
       (S.cutoffMeasure μ) (S.quotMeasure μ) := by
-  classical
   have : Countable S := countable_of_Lindelof_of_discrete
   have hβ := isCutoff_chosenCutoff (count : Measure S) (X := G)
   refine IsOrbitCutoff.identDistrib_cutoffMeasure ⟨hβ.1, hβ.2⟩ hm fun s x ↦ ?_
   let γ := Subgroup.inclusion hS s
-  change ∑' y : T, k y ((γ : G) * x) = ∑' y : T, k y x
-  rw [tsum_subtype T fun y ↦ k y ((γ : G) * x), ← (MulAction.toPerm γ).tsum_eq,
-    tsum_subtype T fun y ↦ k y x]
-  refine tsum_congr fun y ↦ ?_
-  have h_mem : γ • y ∈ T ↔ y ∈ T := hT s y
-  simp only [toPerm_apply, indicator, h_mem, hk γ y x]
+  -- Each element of the subgroup permutes the stable index set.
+  let e : Equiv.Perm T := (MulAction.toPerm γ).subtypePerm (hT s)
+  rw [← e.tsum_eq (fun y : T ↦ k y (s • x))]
+  exact tsum_congr fun y ↦ hk γ y x
 
 omit [Countable Y] in
 /-- The block sum is invariant under its stabilizer, and the sum over all its translates is
@@ -135,8 +132,8 @@ private lemma New.identDistrib_tsum_block {Γ S : Subgroup G} [DiscreteTopology 
   · refine identDistrib_tsum_cutoff (le_refl Γ) (fun γ y ↦ ?_) (hm D) hk
     change γ • y ∈ D ↔ y ∈ D
     rw [hD, hD]
-    exact ⟨fun ⟨δ, h⟩ ↦ ⟨δ * γ, by simpa [mul_smul] using h⟩,
-      fun ⟨δ, h⟩ ↦ ⟨δ * γ⁻¹, by simpa [mul_smul] using h⟩⟩
+    simpa only [Equiv.coe_mulRight, mul_smul] using
+      (Equiv.mulRight γ).exists_congr_right (q := fun δ : Γ ↦ δ • y ∈ C)
   · refine identDistrib_tsum_cutoff hS (fun s y ↦ ?_) (hm C) hk
     let γ := Subgroup.inclusion hS s
     refine ⟨fun hy ↦ ?_, fun hy ↦ (hC γ y hy).2 s.property⟩
