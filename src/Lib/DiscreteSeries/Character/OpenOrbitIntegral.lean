@@ -499,7 +499,8 @@ lemma weightMinors_conjTranspose_mul_mul_borel (hl : l.Injective) {w : n → ℤ
     weightMinors w (((y : Matrix n n ℂ) * b)ᴴ * M * (y * b)) =
       ‖diagChar w b‖ ^ 2 * weightMinors w ((y : Matrix n n ℂ)ᴴ * M * y) := by
   have hb' : IsBorelMatrix (-l) bᴴ := isBorelMatrix_conjTranspose (by simpa using hb)
-  have hz : ((y : Matrix n n ℂ)ᴴ * M * y).det ≠ 0 := by simp [GeneralLinearGroup.det_ne_zero, hM_det]
+  have hz : ((y : Matrix n n ℂ)ᴴ * M * y).det ≠ 0 := by
+    simp [GeneralLinearGroup.det_ne_zero, hM_det]
   have h_conj : diagChar w bᴴ * diagChar w b = ‖diagChar w b‖ ^ 2 := by
     simp only [diagChar, conjTranspose_apply, star_def, ↓← conj_mul', map_prod, map_zpow₀]
   simpa only [conjTranspose_mul, Matrix.mul_assoc, h_conj] using
