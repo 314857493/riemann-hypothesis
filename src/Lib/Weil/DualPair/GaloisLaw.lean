@@ -180,7 +180,10 @@ lemma exists_unitary_mul_unit {b : 𝔸f E} {R : Set (FinPlace E)} (hR : R.IsCon
   -- `1` on `R`, and then `u = b / a`.
   obtain ⟨x, hx⟩ : ∃ x : (Ô E)ˣ, star x.val.val * x.val.val = b * star b :=
     exists_unit_star_mul_self_eq (star_mul_star b b) hb
-  obtain ⟨a, ha_norm, ha_on⟩ := exists_unit_norm_eq_and_idem_mul_eq hR x
+  obtain ⟨a, ha_norm, ha_on⟩ : ∃ a : (Ô E)ˣ,
+      (a.val : 𝔸f E) * star (a.val : 𝔸f E) = (x.val : 𝔸f E) * star (x.val : 𝔸f E) ∧
+        idem R * a.val = idem R :=
+    exists_unit_norm_eq_and_idem_mul_eq hR x
   -- `a` has the norm of `x`, which is that of `b`, so `b / a` has norm `1`.
   have h_inv : (a.val : 𝔸f E) * a⁻¹.val = 1 := by exact_mod_cast a.mul_inv
   have h_norm_x : (a.val : 𝔸f E) * star (a.val : 𝔸f E) = b * star b := by
