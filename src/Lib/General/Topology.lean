@@ -131,21 +131,17 @@ lemma New.Selmer.exists_procyclic_generator {ℓ : ℕ} {Γ : Type*} [Fact ℓ.P
   choose γ hγ using exists_gen
   obtain ⟨δ, hδ⟩ : ∃ δ : Γ, ClusterPt δ (atTop.map γ) := exists_clusterPt_of_compactSpace _
   refine ⟨δ, fun S S_ker S_open hδS g ↦ ?_⟩
-  -- As Γ is compact, κ is a closed map, so S contains all x with κ(x) close to 1.
-  have near_one : ∀ᶠ y : ℤ_[ℓ] in nhds 1, ∀ x ∈ (Units.val ∘ κ) ⁻¹' {y}, x ∈ S :=
-    (Units.continuous_val.comp hκ).isClosedMap.eventually_nhds_fiber 1 fun x hx ↦
-      S_open.mem_nhds (S_ker (Units.ext hx))
-  obtain ⟨ε, ε_pos, hε⟩ := Metric.eventually_nhds_iff.mp near_one
-  obtain ⟨j, hj⟩ : ∃ j : ℕ, (ℓ : ℝ) ^ (-(j : ℤ)) < ε := exists_pow_neg_lt ℓ ε_pos
+  -- As Γ is compact, κ is a closed map, so S contains the fibre of some principal unit group.
+  have near_one : ∀ᶠ y : ℤ_[ℓ]ˣ in nhds 1, ∀ x ∈ κ ⁻¹' {y}, x ∈ S :=
+    hκ.isClosedMap.eventually_nhds_fiber 1 fun x hx ↦ S_open.mem_nhds (S_ker hx)
+  obtain ⟨j, -, hj⟩ := (TauCeti.hasBasis_nhds_one_unitsPrincipal ℓ).eventually_iff.mp near_one
   obtain ⟨k, hjk, hγS⟩ : ∃ k : ℕ, j ≤ k ∧ γ k ∈ S :=
     frequently_atTop.mp (hδ.frequently (S_open.mem_nhds hδS)) j
-  -- κ(x) ≡ 1 modulo ℓ^(k+2), with j ≤ k, gives |κ(x) − 1| ≤ ℓ^(−j) < ε.
+  -- κ(x) ≡ 1 modulo ℓ^(k+2), with j ≤ k, puts κ(x) in `unitsPrincipal ℓ j`.
   have ker_le : ((red k).comp κ).ker ≤ S := fun x hx ↦ by
     have hx_mem : κ x ∈ TauCeti.unitsPrincipal ℓ (k + 2) :=
       TauCeti.mem_unitsPrincipal_iff_toZModPow.2 (by simpa [red, Units.ext_iff] using hx)
-    have h_norm := TauCeti.mem_unitsPrincipal_iff_norm.1
-      (TauCeti.unitsPrincipal_antitone ℓ (le_add_right hjk) hx_mem)
-    exact hε (by rw [dist_eq_norm]; exact h_norm.trans_lt hj) x rfl
+    exact hj (TauCeti.unitsPrincipal_antitone ℓ (le_add_right hjk) hx_mem) x rfl
   -- Modulo that kernel, g is a power of γ k.
   obtain ⟨n, hn⟩ := hγ k g
   have h_mem : (γ k ^ n)⁻¹ * g ∈ S := ker_le (by simp [-MonoidHom.coe_comp, hn])
