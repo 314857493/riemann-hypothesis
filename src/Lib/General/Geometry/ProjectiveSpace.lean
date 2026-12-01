@@ -690,7 +690,9 @@ private lemma surjective_eval₂Hom_transition {R : CommRingCat} {s : X ⟶ Spec
   classical
   let N : LineBundle (ProjSpace ι ⨯ Spec R) ι := (hyperplaneBundle ι).pull (fst (Y := Spec R))
   have hN : N.IsProjEmbedding snd := isProjEmbedding_projSpace
-  let L : LineBundle X ι := N.pull f
+  revert hU hU_in
+  set L : LineBundle X ι := N.pull f
+  intro hU hU_in
   let φ : of (MvPolynomial ι R) ⟶ Γ(X, L.opens i) :=
     ofHom (eval₂Hom (preimage (hU.fromSpec ≫ s)).hom fun j ↦ L.transition i j _ hU.fromSpec)
   -- Let `t` be the point of `N.opens i` over `R[X]` with coordinates `X j` (and `1` at `i`).
@@ -705,7 +707,7 @@ private lemma surjective_eval₂Hom_transition {R : CommRingCat} {s : X ⟶ Spec
       ht.transition_eq_mul_inverse (by simp) k]
     obtain rfl | hk := eq_or_ne k i
     · simp [L.transition_self k _ _ hU_in]
-    · simp [φ, hk, L, N]
+    · simp [φ, hk]
   have h_image : Spec.map φ ≫ t = hU.fromSpec ≫ f := hN.eq_of_transition_eq (ht_in.comp _) hU_in
     h_eq (by simp [φ, ht_snd, hf_snd, ← map_comp, ← ofHom_comp])
   -- Sections over `L.opens i` lift to sections `r` over `N.opens i`, and `φ (r t)` is the
