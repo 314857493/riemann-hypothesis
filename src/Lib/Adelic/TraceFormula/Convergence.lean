@@ -307,6 +307,34 @@ theorem summable_polyTerm {B : ℕ} {k : GInf E s → ℂ} (hB : 8 * card n ^ 2 
     Summable fun γ : U V.J ↦ V.polyTerm k φ S γ x := by
   simpa only [polyTerm_eq_kernelTerm_indicator] using V.summable_kernelTerm hB φ hk _ x x
 
+omit [Nonempty n] in
+/-- For a hermitian space `V`, an adelic point `x`, a cusp frame `A` of size `δ` for `V.move x`,
+and a rational point `γ` in the unitary group `U V.J` that does not stabilise the isotropic
+subspace spanned by the columns of `A.isotropicCols`, there exist lattice vectors `y` and `y'` of
+`V.move x` whose archimedean norms have product at most `δ` and satisfy `⟨y', γ y⟩ ≠ 0` for the
+hermitian form `V.J`. -/
+private lemma exists_lattice_vecs_dotProduct_ne_zero {x : G E s} {δ : ℝ}
+    (A : (V.move x).CuspFrame δ) {γ : U V.J} (hγ : γ ∉ spanStabilizer V.J A.isotropicCols) :
+    ∃ y y' : n → E, y ∈ (V.move x).baseLattice ∧ y' ∈ (V.move x).baseLattice ∧
+      ‖(V.move x).archCoords y‖ * ‖(V.move x).archCoords y'‖ ≤ δ ∧
+      star y' ⬝ᵥ V.J *ᵥ (((γ : GL n E) : Matrix n n E) *ᵥ y) ≠ 0 := by
+  -- As `γ A ⊄ A = (A^⊥)^⊥`, some `⟨y', γ y⟩` is not zero, for a column `y` of `A.isotropicCols`
+  -- and a column `y'` of `A.perpCols`.
+  obtain ⟨i, j, hij⟩ : ∃ i j : n,
+      star (A.perpCols.col i) ⬝ᵥ V.J *ᵥ (((γ : GL n E) : Matrix n n E) *ᵥ A.isotropicCols.col j) ≠
+        0 := by
+    by_contra! h_zero
+    have h_prod : A.perpColsᴴ * (V.J * (((γ : GL n E) : Matrix n n E) * A.isotropicCols)) = 0 :=
+      Matrix.ext h_zero
+    exact hγ (A.isIsotropicFrame.mem_spanStabilizer_iff.2 h_prod)
+  obtain ⟨hX_mem, hX_short⟩ := A.col_isotropicCols_mem j
+  obtain ⟨hY_mem, hY_short⟩ := A.col_perpCols_mem i
+  have h_short : ‖(V.move x).archCoords (A.isotropicCols.col j)‖ * ‖(V.move x).archCoords
+      (A.perpCols.col i)‖ ≤ δ :=
+    (mul_le_mul hX_short hY_short (norm_nonneg _) ((norm_nonneg _).trans hX_short)).trans
+      A.length_mul_le
+  exact ⟨A.isotropicCols.col j, A.perpCols.col i, hX_mem, hY_mem, h_short, hij⟩
+
 /-- Let `‖k(g)‖ ‖g‖^B` be bounded with `B ≥ 13 (card n)³`, where `‖g‖` is the product of the
 operator norms. Let `A` be a cusp frame of size `δ` for `V.move x`, the space with its point moved
 by `x`. This is a nonzero rational isotropic subspace such that it and its orthogonal are spanned by
@@ -339,22 +367,9 @@ theorem exists_tsum_enorm_kernelTerm_le_of_notMem {B : ℕ} {k : GInf E s → �
   have h_norm (γ : U V.J) (hγ : γ ∈ Z) (hφ : (φ : Gf E n → ℂ) (x⁻¹ * V.ratEmbed γ * x).2 ≠ 0) :
       1 ≤ (c * δ) ^ f * ∏ w : InfinitePlace E,
         ‖(((x⁻¹ * V.ratEmbed γ * x).1 w : GL n ℂ) : Matrix n n ℂ)‖ := by
-    -- As `γ A ⊄ A = (A^⊥)^⊥`, some `⟨y', γ y⟩` is not zero, for a column `y` of `A.isotropicCols`
-    -- and a column `y'` of `A.perpCols`.
-    obtain ⟨i, j, hij⟩ : ∃ i j : n,
-        star (A.perpCols.col i) ⬝ᵥ V.J *ᵥ (((γ : GL n E) : Matrix n n E) *ᵥ A.isotropicCols.col j) ≠
-          0 := by
-      by_contra! h_zero
-      have h_prod : A.perpColsᴴ * (V.J * (((γ : GL n E) : Matrix n n E) * A.isotropicCols)) = 0 :=
-        Matrix.ext h_zero
-      exact hZ γ hγ (A.isIsotropicFrame.mem_spanStabilizer_iff.2 h_prod)
-    obtain ⟨hX_mem, hX_short⟩ := A.col_isotropicCols_mem j
-    obtain ⟨hY_mem, hY_short⟩ := A.col_perpCols_mem i
-    have h_short : ‖(V.move x).archCoords (A.isotropicCols.col j)‖ * ‖(V.move x).archCoords
-      (A.perpCols.col i)‖ ≤ δ :=
-      (mul_le_mul hX_short hY_short (norm_nonneg _) ((norm_nonneg _).trans hX_short)).trans
-        A.length_mul_le
-    exact h_large x γ _ _ δ hX_mem hY_mem h_short (subset_tsupport _ hφ) hij
+    obtain ⟨y, y', hX_mem, hY_mem, h_short, hij⟩ :=
+      V.exists_lattice_vecs_dotProduct_ne_zero A (hZ γ hγ)
+    exact h_large x γ y y' δ hX_mem hY_mem h_short (subset_tsupport _ hφ) hij
   calc ∑' γ : U V.J, ‖V.kernelTerm k φ (Z.indicator 1) x γ x‖ₑ
       ≤ ENNReal.ofReal (C * ((c * δ) ^ f) ^ (4 * card n ^ 3) * V.height x ^ d) :=
         h_bound Z x x ((c * δ) ^ f) (by positivity) h_norm
