@@ -844,6 +844,7 @@ lemma card_algHom_eq_finrank : Fintype.card (R →ₐ[ℤ_[p]] ℂ_[p]) = finran
   simpa using (linearIndependent_algHom_coord (R := R) (![.id] : Fin 1 → R →ₗ[ℤ_[p]] R)
     (finBasis ℤ_[p] R) (by simp)).fintype_card_le_finrank
 
+omit [Algebra.IsAlgebraic ℤ_[p] R] in
 open scoped Classical in
 /-- Let `toGp` have open image, R be a domain finite free over ℤ_p, and T be finite free over R and
 potentially crystalline. With γ running over the ℤ_p-algebra maps R → ℂ_p: (a) the multiplicity of
