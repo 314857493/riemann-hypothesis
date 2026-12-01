@@ -423,21 +423,23 @@ lemma TorsionCoeff.mulClass_naturality [HasFlatValues S] (ξ : TotalH P (tateMod
     (congrArg _
       (map_comp_assoc (abTensor.flip.obj (tateModule (φ ⋙ g))) M'.tateAction.toTotalH).symm)
 
-/-- Let Θ be a theory along g (an ℓ-torsion coefficient F = Θ.functor with Zariski descent that
-behaves well on closed loci). Let J be a compatible family of ideals J_c of the rings g(c), and
-U = `relFreeAb J.topLocus` (ℤ modulo ℤ[V], V the locus where J is the unit ideal). Let ξ be a class
-in Ext²(U, 𝕋), 𝕋 the Tate module. If a, a' : S' → S, between functors with flat values, agree at
-every c with J_c = 0, then (a^*y) · ξ = (a' ⊗ U)^*(y · ξ) for every class y in total Ext(S, F). Here
-y · ξ in total Ext(S ⊗ U, F) is the Yoneda composite of S ⊗ ξ, y ⊗ 𝕋 and the action of 𝕋 on F. -/
-lemma Theory.mulClass_congr_of_eq_on_zeros [HasFlatValues S] [HasFlatValues S'] (Θ : Theory g)
-    (J : IdealFamily (ringOf g)) (ξ : H (relFreeAb J.topLocus) (tateModule g) 2)
-    {a a' : S' ⟶ S} (h_agree : ∀ c : C, J.ideal c = ⊥ → a c = a' c) (y : TotalH S Θ.functor) :
-    Θ.mulClass ξ.toTotalH (pullbackAlong a y) =
-      pullbackAlong (abTensor.map a' (relFreeAb J.topLocus)) (Θ.mulClass ξ.toTotalH y) := by
-  -- The product z · ξ is z ⊗ U, then F ⊗ U → F_J ⊗ U, then one class v that depends only on ξ; here
-  -- F = `Θ.functor`, F_J = `J.zerosCoeff Θ.functor` and U = `relFreeAb J.topLocus`. So z · ξ
-  -- depends only on the image of z with coefficients F_J, and there the pull-backs along a and a'
-  -- agree.
+/-- Let `C` be a category, `A` a commutative ring in which a prime `ℓ` is invertible
+(`InvertsPrime A ℓ`), `g : C ⥤ TestOver A` a functor, and `Θ : Theory g` a theory along `g` (an
+`ℓ`-torsion coefficient `F = Θ.functor` with Zariski descent that behaves well on closed loci). Let
+`J` be a compatible family of ideals `J_c` of the rings `g(c)`, for `c` in `C`, and let
+`U = relFreeAb J.topLocus` (`ℤ` modulo `ℤ[V]`, where `V` is the locus where `J` is the unit ideal).
+For every class `ξ` in `Ext²(U, 𝕋)` (where `𝕋 = tateModule g` is the Tate module), there exists a
+class `v` in total `Ext(F_J ⊗ U, F)` (where `F_J = J.zerosCoeff F`) such that for every functor
+`N : AbFunctor C` with flat values and every class `z` in total `Ext(N, F)`, the product
+`Θ.mulClass ξ.toTotalH z` equals the Yoneda composite of `(J.toZerosCoeff F ∘ z) ⊗ U` with `v`. -/
+private lemma Theory.exists_mulClass_eq_comp_toZerosCoeff (Θ : Theory g)
+    (J : IdealFamily (ringOf g)) (ξ : H (relFreeAb J.topLocus) (tateModule g) 2) :
+    ∃ v : TotalH ((abTensor.flip.obj (relFreeAb J.topLocus)).obj (J.zerosCoeff Θ.functor))
+        Θ.functor,
+      ∀ (N : AbFunctor C) [HasFlatValues N] (z : TotalH N Θ.functor),
+        Θ.mulClass ξ.toTotalH z =
+          TotalH.comp (.map (abTensor.flip.obj (relFreeAb J.topLocus))
+            (z.comp (.homClass (J.toZerosCoeff Θ.functor)))) v := by
   let Φ : AbFunctor C ⥤ AbFunctor C := abTensor.flip.obj (relFreeAb J.topLocus)
   -- By `exists_isTensorClass`, a class w from F ⊗ U to F ⊗ 𝕋 (𝕋 the Tate module) has
   -- z ∪ ξ = (z ⊗ U, then w).
@@ -477,11 +479,32 @@ lemma Theory.mulClass_congr_of_eq_on_zeros [HasFlatValues S] [HasFlatValues S'] 
   obtain ⟨v, hv⟩ : ∃ v : TotalH (Φ.obj (J.zerosCoeff Θ.functor)) Θ.functor,
       pullbackAlong (Φ.map (J.toZerosCoeff Θ.functor)) v = w.comp Θ.tateAction.toTotalH :=
     h_eqv.bijective_pullbackAlong.surjective (w.comp Θ.tateAction.toTotalH)
-  have h_dot (S : AbFunctor C) [HasFlatValues S] (z : TotalH S Θ.functor) :
-      Θ.mulClass ξ.toTotalH z =
-        TotalH.comp (.map Φ (z.comp (.homClass (J.toZerosCoeff Θ.functor)))) v := by
-    rw [map_comp_assoc, map_homClass, hv]
-    exact (TotalH.comp_assoc_of_sq (hw S z) _).symm
+  refine ⟨v, fun N _ z ↦ ?_⟩
+  rw [map_comp_assoc, map_homClass, hv]
+  exact (TotalH.comp_assoc_of_sq (hw N z) _).symm
+
+/-- Let Θ be a theory along g (an ℓ-torsion coefficient F = Θ.functor with Zariski descent that
+behaves well on closed loci). Let J be a compatible family of ideals J_c of the rings g(c), and
+U = `relFreeAb J.topLocus` (ℤ modulo ℤ[V], V the locus where J is the unit ideal). Let ξ be a class
+in Ext²(U, 𝕋), 𝕋 the Tate module. If a, a' : S' → S, between functors with flat values, agree at
+every c with J_c = 0, then (a^*y) · ξ = (a' ⊗ U)^*(y · ξ) for every class y in total Ext(S, F). Here
+y · ξ in total Ext(S ⊗ U, F) is the Yoneda composite of S ⊗ ξ, y ⊗ 𝕋 and the action of 𝕋 on F. -/
+lemma Theory.mulClass_congr_of_eq_on_zeros [HasFlatValues S] [HasFlatValues S'] (Θ : Theory g)
+    (J : IdealFamily (ringOf g)) (ξ : H (relFreeAb J.topLocus) (tateModule g) 2)
+    {a a' : S' ⟶ S} (h_agree : ∀ c : C, J.ideal c = ⊥ → a c = a' c) (y : TotalH S Θ.functor) :
+    Θ.mulClass ξ.toTotalH (pullbackAlong a y) =
+      pullbackAlong (abTensor.map a' (relFreeAb J.topLocus)) (Θ.mulClass ξ.toTotalH y) := by
+  -- The product z · ξ is z ⊗ U, then F ⊗ U → F_J ⊗ U, then one class v that depends only on ξ
+  -- (`Theory.exists_mulClass_eq_comp_toZerosCoeff`); here F = `Θ.functor`,
+  -- F_J = `J.zerosCoeff Θ.functor` and U = `relFreeAb J.topLocus`. So z · ξ depends only on the
+  -- image of z with coefficients F_J, and there the pull-backs along a and a' agree.
+  let Φ : AbFunctor C ⥤ AbFunctor C := abTensor.flip.obj (relFreeAb J.topLocus)
+  obtain ⟨v, h_dot⟩ :
+      ∃ v : TotalH (Φ.obj (J.zerosCoeff Θ.functor)) Θ.functor,
+        ∀ (N : AbFunctor C) [HasFlatValues N] (z : TotalH N Θ.functor),
+          Θ.mulClass ξ.toTotalH z =
+            TotalH.comp (.map Φ (z.comp (.homClass (J.toZerosCoeff Θ.functor)))) v :=
+    Θ.exists_mulClass_eq_comp_toZerosCoeff J ξ
   -- The inclusion of ker (a - a') is bijective where J = 0, a dense locus for F_J, and it
   -- equalizes a and a'.
   have h_ker : IsCohomEquiv (J.zerosCoeff Θ.functor) (kerComplex (a - a')).f :=
