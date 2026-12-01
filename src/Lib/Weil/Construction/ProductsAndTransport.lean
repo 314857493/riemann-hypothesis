@@ -477,9 +477,9 @@ lemma map_integrated (v : Model (realHeisenberg (realSigns E s₁))) (f : 𝒮 V
     σ (v (D.realEquiv y)) * (V.ϱ _ (D.map f)).val x
   rw [h_rho]
 
-/-- For a bijection e, units u_i of a topological ring R and a continuous involution `star`,
-the topological additive isomorphism sending x to (u_i · star x_{e(i)})_i. -/
-def starCoordEquiv {ι κ R : Type*} [Ring R] [TopologicalSpace R] [ContinuousMul R] [StarRing R]
+/-- For a bijection e, units u_i of a semiring R with continuous multiplication and a continuous
+involution `star`, the topological additive isomorphism sending x to (u_i · star x_{e(i)})_i. -/
+def starCoordEquiv {ι κ R : Type*} [Semiring R] [TopologicalSpace R] [ContinuousMul R] [StarRing R]
     [ContinuousStar R] (e : κ ≃ ι) (u : κ → Rˣ) :
     (ι → R) ≃ₜ+ (κ → R) where
   toFun x i := u i * Star.star x (e i)
