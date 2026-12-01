@@ -417,19 +417,21 @@ lemma mem_of_nested_cosets {X : Type*} [AddCommGroup X] {U : ℕ → AddSubgroup
     rw [← sub_add_cancel Ψ (Ψ a • C)]
     exact P.add_mem h_rest (P.smul_mem (Ψ a) (h_mem a (mem_insert_self a F)))
 
-/-- Let a vector `f` have finitely many translates under a group `J`. There is a vector `f₁`, the
-mean of these translates, that is invariant under `J` and such that `L f₁ = c` for every linear form
-`L` with the constant value `c` on the translates. -/
-lemma exists_fixed_forall_linearMap_eq_of_finite {J V : Type*} [Group J] [AddCommGroup V]
-    [Module ℂ V] (ρ : Representation ℂ J V) {f : V} (h_fin : (Set.range fun h : J ↦ ρ h f).Finite) :
+/-- Let a vector `f` in a module over a field `k` of characteristic zero have finitely many
+translates under a group `J`. There is a vector `f₁`, the mean of these translates, that is
+invariant under `J` and such that `L f₁ = c` for every `k`-linear form `L` with the constant value
+`c` on the translates. -/
+lemma exists_fixed_forall_linearMap_eq_of_finite {k J V : Type*} [Field k] [CharZero k] [Group J]
+    [AddCommMonoid V] [Module k V] (ρ : Representation k J V) {f : V}
+    (h_fin : (Set.range fun h : J ↦ ρ h f).Finite) :
     ∃ f₁ : V, (∀ h : J, ρ h f₁ = f₁) ∧
-      ∀ (L : V →ₗ[ℂ] ℂ) (c : ℂ), (∀ h : J, L (ρ h f) = c) → L f₁ = c := by
+      ∀ (L : V →ₗ[k] k) (c : k), (∀ h : J, L (ρ h f) = c) → L f₁ = c := by
   let T : Finset V := h_fin.toFinset
   have mem_T {u : V} : u ∈ T ↔ ∃ h : J, ρ h f = u := h_fin.mem_toFinset
-  have h_card : (#T : ℂ) ≠ 0 := mod_cast card_ne_zero.2 ⟨ρ 1 f, mem_T.2 ⟨1, rfl⟩⟩
+  have h_card : (#T : k) ≠ 0 := mod_cast card_ne_zero.2 ⟨ρ 1 f, mem_T.2 ⟨1, rfl⟩⟩
   have h_maps (g : J) : ∀ u ∈ T, ρ g u ∈ T := by
-    simpa [mem_T] using fun k : J ↦ ⟨g * k, by simp⟩
-  refine ⟨(#T : ℂ)⁻¹ • ∑ u ∈ T, u, fun h ↦ ?_, fun L c hL ↦ ?_⟩
+    simpa [mem_T] using fun j : J ↦ ⟨g * j, by simp⟩
+  refine ⟨(#T : k)⁻¹ • ∑ u ∈ T, u, fun h ↦ ?_, fun L c hL ↦ ?_⟩
   · -- `ρ h` permutes the translates, with inverse `ρ h⁻¹`.
     have h_perm : ∑ u ∈ T, ρ h u = ∑ u ∈ T, u :=
       sum_nbij' (ρ h) (ρ h⁻¹) (h_maps h) (h_maps h⁻¹) (by simp) (by simp) (by simp)
