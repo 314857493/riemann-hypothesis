@@ -391,11 +391,11 @@ lemma norm_coeff_exponentSeries_sub_le {ϖ : ℂ_[p]} (hp : chiK d p ≠ 1) {n :
       (norm_piPrime_pow_div_le hp hn) a.property h_eq
 
 omit C in
-/-- For a ramified prime `p = d` with `primeNorm d p = p`, let `x : ℂ_[p]` and `l, c, half` lie
-in `valRingCp p` with `2 * half = 1`, `piPrimeInt d ∣ 1 - c`, and
-`(1 - π_p ^ 2 / q_p) x ≡ l c` modulo `π_p = piPrime d p` (through `ιₚ`, where
-`q_p = primeNorm d p`). Then `x ≡ l (c - half)` modulo `π_p`, that is,
-`‖x - (l * (c - half)).val‖ ≤ ‖ιₚ (piPrime d p)‖`. -/
+/-- For a prime `d ≡ 7 mod 8`, the ramified prime `p = d` with `primeNorm d p = p`, and elements
+`x : ℂ_[p]` and `l, c, half` in `valRingCp p` with `2 * half = 1`, `piPrimeInt d ∣ 1 - c`, and
+`(1 - π_p ^ 2 / q_p) x ≡ l c` modulo `π_p = piPrime d p` (read in `ℂ_[p]` through the embedding
+`ιₚ : ℂ →+* ℂ_[p]` fixed by `PadicPlace p`, where `q_p = primeNorm d p`), we have
+`x ≡ l (c - half)` modulo `π_p`, that is, `‖x - (l * (c - half)).val‖ ≤ ‖ιₚ (piPrime d p)‖`. -/
 private lemma norm_sub_mul_sub_le_of_ramified {x : ℂ_[p]} {l c half : valRingCp p}
     (hd : p = d) (hq : primeNorm d p = p) (hc : piPrimeInt d ∣ 1 - c) (h_half : 2 * half = 1)
     (hl : ‖(1 - ιₚ (piPrime d p) ^ 2 / primeNorm d p) * x - (l * c).val‖ ≤ ‖ιₚ (piPrime d p)‖) :
