@@ -175,6 +175,28 @@ lemma exists_conjugate_factor_of_mem {z : ℂ} (hz : z + C'.t ∈ C'.Λ) :
     by simp [hθz, hθt], ?_, by rw [hμ₃, hr, div_mul_cancel₀ _ hGt]⟩
   rw [hμ₂, map_pow, ← mul_pow, hq, div_mul_cancel₀ _ hσt]
 
+/-- Let `σ` be a ring automorphism of `ℂ`, let `C`, `C'` be CM lattices with `C'.a₁ = σ C.a₁`, and
+let `z : ℂ` satisfy `z + C'.t ∉ C'.Λ`. Pulling back the curve coordinates of `z` on `C'` by `σ⁻¹`
+yields a point `w ∉ C.Λ` whose Weierstrass coordinates `(℘, ℘')` for `C.periodPair` satisfy
+`℘(w) = σ⁻¹ (C'.translatedX z) + ℘(C.t)` and `℘'(w) = σ⁻¹ (℘'(z + C'.t))`, where the right-hand
+`℘'` is for `C'.periodPair`. -/
+private lemma exists_weierstrassP_eq_of_conjugate (ha₁ : C'.a₁ = σ C.a₁) {z : ℂ}
+    (hz : z + C'.t ∉ C'.Λ) :
+    ∃ w ∉ C.Λ,
+      ℘[C.periodPair] w = σ.symm (C'.translatedX z) + ℘[C.periodPair] C.t ∧
+      ℘'[C.periodPair] w = σ.symm (℘'[C'.periodPair] (z + C'.t)) := by
+  -- Pull the point `(x, y)(z)` of the cubic of `C'` back by `σ`; it lies on the cubic of `C`.
+  -- In Weierstrass coordinates `(℘, ℘')` it is the image of some `w`.
+  apply C.exists_weierstrassP_eq_of_cubic
+  have h_curve : σ.symm (C'.translatedY z) ^ 2 +
+      C.a₁ * σ.symm (C'.translatedX z) * σ.symm (C'.translatedY z) =
+        σ.symm (C'.translatedX z) ^ 3 + σ.symm (C'.translatedX z) := by
+    simpa [ha₁] using congrArg σ.symm (C'.weierstrass_equation hz)
+  simp only [translatedY, ha₁, map_div₀, map_sub, map_mul, map_ofNat,
+    RingEquiv.symm_apply_apply] at h_curve
+  -- Express `g₂` and `g₃` through `a₁` and `℘(t)`.
+  grind [CMLattice, g₂_eq, g₃_eq]
+
 /-- The case `θ' z ≠ 0` of `exists_conjugate_point`, where `θ'` is the theta function `C'.θ`: let
 `σ` be an automorphism of `ℂ`, let `C`, `C'` be CM lattices with `C'.a₁ = σ C.a₁`, and let `z`
 satisfy `z + C'.t ∉ C'.Λ`, i.e. `z` is not congruent to the point `t` of order two of `C'`. Then for
@@ -186,21 +208,12 @@ lemma exists_conjugate_point_of_notMem (ha₁ : C'.a₁ = σ C.a₁) {z : ℂ} (
       C'.θ z = μ * σ (C.θ u) ∧
       C'.σ z ^ 2 = μ ^ 2 * σ (C.σ u ^ 2) ∧
       C'.translatedYThetaCube z = μ ^ 3 * σ (C.translatedYThetaCube u) := by
-  -- Pull the point `(x, y)(z)` of the cubic of `C'` back by `σ`; it lies on the cubic of `C`.
-  -- In Weierstrass coordinates `(℘, ℘')` it is the image of some `w`; take `u = w - C.t`.
+  -- Take `u = w - C.t`.
   obtain ⟨w, hw, hwx, hwy⟩ :
       ∃ w ∉ C.Λ,
         ℘[C.periodPair] w = σ.symm (C'.translatedX z) + ℘[C.periodPair] C.t ∧
-        ℘'[C.periodPair] w = σ.symm (℘'[C'.periodPair] (z + C'.t)) := by
-    apply C.exists_weierstrassP_eq_of_cubic
-    have h_curve : σ.symm (C'.translatedY z) ^ 2 +
-        C.a₁ * σ.symm (C'.translatedX z) * σ.symm (C'.translatedY z) =
-          σ.symm (C'.translatedX z) ^ 3 + σ.symm (C'.translatedX z) := by
-      simpa [ha₁] using congrArg σ.symm (C'.weierstrass_equation hz)
-    simp only [translatedY, ha₁, map_div₀, map_sub, map_mul, map_ofNat,
-      RingEquiv.symm_apply_apply] at h_curve
-    -- Express `g₂` and `g₃` through `a₁` and `℘(t)`.
-    grind [CMLattice, g₂_eq, g₃_eq]
+        ℘'[C.periodPair] w = σ.symm (℘'[C'.periodPair] (z + C'.t)) :=
+    exists_weierstrassP_eq_of_conjugate σ ha₁ hz
   -- By `sigma_sq_eq_and_translatedYThetaCube_eq`, `C.σ ^ 2 = xθ²` and `translatedYThetaCube = yθ³`
   -- at `u`, likewise for `C'` at `z`, and `x`, `y` are conjugate there.
   have hθz : C'.θ z ≠ 0 := by simpa using hz
