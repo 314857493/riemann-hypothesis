@@ -512,7 +512,7 @@ lemma Selmer.map_mem_span_range {A B ι : Type*} [Ring A] [Ring B] (f : A →+* 
 /-- Let `χ` be, after reindexing by `blockEquiv`, the block sum of `ψ` and the characters `η e`. If
 `ρ₁` vanishes under `ψ` and under every character but `η 0`, and `ρ₀` vanishes under `η 0`, then
 `χ (ρ₁ ρ₀) = 0`. -/
-lemma Selmer.map_mul_eq_zero_of_blocks {A r : Type*} [Ring A] [Algebra O A] [Fintype r]
+lemma Selmer.map_mul_eq_zero_of_blocks {A r : Type*} [Semiring A] [Algebra O A] [Fintype r]
     [DecidableEq r] {t : ℕ} [NeZero t] (blockEquiv : r ⊕ Fin t ≃ σ) (χ : A →ₐ[O] Matrix σ σ O)
     (ψ : A →ₐ[O] Matrix r r O) (η : Fin t → A →ₐ[O] O)
     (hχ : ∀ w : A, χ w = reindex blockEquiv blockEquiv
