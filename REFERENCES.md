@@ -2,9 +2,9 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 77
+- compared, place confirmed: 78
 - not compared, no place given: 7
-- place confirmed at second hand: 34
+- place confirmed at second hand: 33
 - work found, no place given: 109
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
@@ -134,7 +134,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | K. Ireland, M. Rosen, A Classical Introduction to Modern Number Theory | work found, no place given | `Lib/Cyclotomic/Voronoi` |
 | K. Mahler and R. Godement, compactness criterion (no title given) | not compared, no place given | `Lib/Adelic/Reduction/FiniteVolume` |
 | K. Rubin, Kolyvagin's system of Gauss sums | work found, no place given | `Lib/Cyclotomic/Kolyvagin/DerivativeCocycles` |
-| Kallenberg, Invariant measures and disintegrations with applications to Palm and related kernels, PTRF 139 (2007) 285-310 | place confirmed at second hand | `Lib/Adelic/QuotientMeasure/Basic` |
+| Kallenberg, Invariant measures and disintegrations with applications to Palm and related kernels, PTRF 139 (2007) 285-310, §2: Lemma 2.1 and the definition of proper action (pp. 287–288), kernel (1) and Thm 2.4 (p. 289) | compared, place confirmed | `Lib/Adelic/QuotientMeasure/Basic` |
 | Kashiwara, Vergne, On the Segal–Shale–Weil representations and harmonic polynomials | compared, place confirmed | `Lib/Weil/DualPair/HolomorphicData` |
 | Kashiwara–Vergne 1978 | work found, no place given | `Lib/Weil/CompactLift/DefiniteThetaLift` |
 | Katz, Divisibilities, congruences, and Cartier duality | work found, no place given | `New/Derivatives/Sharpness/OneCurve` |
