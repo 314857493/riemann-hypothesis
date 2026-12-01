@@ -458,10 +458,12 @@ lemma chiK_cases (d p : ℕ) [hp : Fact p.Prime] [Fact d.Prime] :
 
 /-! ### Lifting the exponent at `2` -/
 
-/-- If `q ^ o ≡ 1 mod 2 ^ (s + 1)` and `o ≠ 0`, then `2 ^ s` divides `(q - 1) o` or `(q + 1) o`.
+/-- If `q ^ o ≡ 1 mod 2 ^ (s + 1)`, then `2 ^ s` divides `(q - 1) o` or `(q + 1) o`.
 This follows from lifting the exponent at `2`. -/
-lemma two_pow_dvd_or_of_pow_eq_one {q : ℤ} {o s : ℕ} (ho : 0 < o)
+lemma two_pow_dvd_or_of_pow_eq_one {q : ℤ} {o s : ℕ}
     (h_pow : (q : ZMod (2 ^ (s + 1))) ^ o = 1) : 2 ^ s ∣ (q - 1) * o ∨ 2 ^ s ∣ (q + 1) * o := by
+  rcases Nat.eq_zero_or_pos o with rfl | ho
+  · simp
   -- Let `e = ±1` be congruent to `q` modulo `4`. Lifting the exponent for `q ^ (2 o) - e ^ (2 o)`
   -- gives `s + 1 ≤ v₂ (q - e) + v₂ o + 1`.
   have h_dvd : (2 : ℤ) ^ (s + 1) ∣ q ^ (o * 2) - 1 :=
@@ -498,7 +500,7 @@ lemma two_pow_le_of_pow_eq_one {q : ℤ} (hq_one : 1 < q.natAbs) {o s : ℕ} (ho
     _ = |x| * o := by rw [abs_mul, Nat.abs_cast]
     _ ≤ (|q| + 1) * o := by gcongr
   zify
-  obtain h_dvd | h_dvd := two_pow_dvd_or_of_pow_eq_one ho h_pow
+  obtain h_dvd | h_dvd := two_pow_dvd_or_of_pow_eq_one h_pow
   · exact key (x := q - 1) (by grind) (by grind) h_dvd
   · exact key (x := q + 1) (by grind) (by grind) h_dvd
 

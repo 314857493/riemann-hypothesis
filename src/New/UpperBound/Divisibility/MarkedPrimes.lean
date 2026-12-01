@@ -168,7 +168,7 @@ lemma IsExceptional.m_dvd_orderOf (h : D.IsExceptional p) : D.m ∣ orderOf (D.p
     simpa [IsPlusMinusOneModLifts, hm] using h_not_pm_one
   have hp_one : 1 ≤ p := hq.out.one_le
   rw [hm]
-  rcases two_pow_dvd_or_of_pow_eq_one (orderOf_pos _) h_pow with h_dvd | h_dvd <;>
+  rcases two_pow_dvd_or_of_pow_eq_one h_pow with h_dvd | h_dvd <;>
     rw [hm, ← Int.natAbs_dvd_natAbs, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] at *
   · rw [show ((-p : ℤ) - 1).natAbs = p + 1 by lia] at h_dvd
     exact two_pow_dvd_right_of_dvd_mul (by lia) h_dvd h_add
