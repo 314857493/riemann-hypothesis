@@ -567,8 +567,8 @@ end SigmaFunction
 
 * `PeriodPair.exists_weierstrassP_eq_of_cubic`: every point of `y² = 4x³ - g₂x - g₃` is
   `(℘ z, ℘' z)`.
-* `New.sigma_two_mul`, `New.derivWeierstrassP_eq_zero_iff`: `σ(2z) = -℘'(z) σ(z)⁴`, so off the
-  lattice `℘'(z) = 0` exactly when `2z` lies in it.
+* `New.sigma_two_mul`: `σ(2z) = -℘'(z) σ(z)⁴`, so off the lattice `℘'(z) = 0` exactly when `2z`
+  lies in it (Tau Ceti's `PeriodPair.derivWeierstrassP_eq_zero_iff`).
 -/
 
 section WeierstrassP
