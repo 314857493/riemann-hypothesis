@@ -1,6 +1,7 @@
 module
 
 public import Lib.Adelic.QuotientMeasure.Basic
+import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
 # Moving a quotient from one variable to another
@@ -48,7 +49,7 @@ Let the translates under `Λ` of the measurable weight `β` on `G` add up to one
 the diagonal action of `Λ` and integrable over `(Λ \ R) × G`, then
 `∫_{Λ \ G} ∫_R F = ∫_{Λ \ R} ∫_G F`. -/
 theorem integral_cutoff_swap {G Λ : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
-    [Group Λ] [Countable Λ] {R : Subgroup G} [MeasurableMul R]
+    [Group Λ] [Countable Λ] {R : Subgroup G}
     (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant]
     (ν : Measure R) [SFinite ν] [ν.IsMulLeftInvariant] (i : Λ →* R) {β : G → ENNReal}
     (hβ : Measurable β) (hβ_one : ∀ x : G, ∑' l : Λ, β (i l * x) = 1) {F : R × G → ℂ}
