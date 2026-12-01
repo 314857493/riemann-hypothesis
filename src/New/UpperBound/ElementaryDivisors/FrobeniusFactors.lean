@@ -709,9 +709,10 @@ lemma abs_defect_sub_mul_le_one (i : ZMod N) (β : Exponents N k n) (hn : 2 * n 
   rw [show Δ - (1 - 1 / T.q) * Δ = Δ / T.q by ring, abs_div, abs_of_pos hq, div_le_one hq]
   exact h_size.trans (by exact_mod_cast hn)
 
-/-- For a Frobenius cycle `T` with `a' = a + 1`, copy `i : ZMod N`, depth `ℓ ≤ N`, frame
-`h : GL (Fin k) W`, exponent `c : ℕ`, rows and columns `β, γ : Exponents N k n`, monomial `ν`, and
-any real `ε` with `|ε| ≤ 1 / 2`, if the coefficient of `ν` in entry `(β, γ)` of
+/-- For a Frobenius cycle `T` with `N` letters, `k × k` matrices over `W`, rows `a` and `a' = a + 1`
+in `Fin k`, exponents of degree `n`, copy `i : ZMod N`, `ℓ ≤ N`, frame `h` in `GL_k(W)`, exponent
+`c : ℕ`, rows and columns `β, γ : Exponents N k n`, monomial `ν`, and any real `ε` with
+`|ε| ≤ 1 / 2`, if the coefficient of `ν` in entry `(β, γ)` of
 `T.substitutionOperator a' ℓ n (T.conjFrobGenericMatrix h)` is not divisible by `T.sqrtPrime ^ c`,
 then `ε * ((1 - 1 / T.q) * Δ - D)` is at most `c + N * n * k * (ℓ + 2) / (2 * T.P ^ ℓ)`, where `Δ`
 is the defect `weight (T.defectWeight (i + ℓ) a a') (exponentOf β)` and `D` is the copy weight
@@ -724,6 +725,9 @@ private lemma mul_defect_sub_copyWeight_le (ha : (a : ℕ) + 1 = (a' : ℕ)) (i 
     ε * ((1 - 1 / T.q) * weight (T.defectWeight (i + ℓ) a a') (exponentOf β) -
         T.copyWeight ℓ a a' i ν) ≤
       c + N * n * k * (ℓ + 2) / (2 * T.P ^ ℓ) := by
+  -- The coefficient is divisible by `w ^ ⌈ε (E - D) - L⌉₊`, where `E = (1 - 1 / q) Δ`, `D` is the
+  -- weight of `ν`, and `L = N n k (ℓ + 2) / (2 P ^ ℓ)`. Since `w ^ c` does not divide it, this
+  -- exponent is at most `c`.
   set Δ : ℝ := weight (T.defectWeight (i + ℓ) a a') (exponentOf β) with hΔ
   let E : ℝ := (1 - 1 / T.q) * Δ
   set D : ℝ := T.copyWeight ℓ a a' i ν with hD
@@ -767,10 +771,9 @@ lemma abs_defect_sub_copyWeight_le (ha : (a : ℕ) + 1 = (a' : ℕ)) (i : ZMod N
       (T.substitutionOperator a' ℓ n (T.conjFrobGenericMatrix h) β γ).coeff ν) :
     |weight (T.defectWeight (i + ℓ) a a') (exponentOf β) - T.copyWeight ℓ a a' i ν| ≤
       defectThreshold k c := by
-  -- Let `D` be the weight of `ν` and `E` be `1 - 1 / q` times the defect `Δ`. For `ε = ± 1 / 2`
-  -- the coefficient is divisible by `w ^ ⌈ε (E - D) - L⌉₊`, where `L ≤ 1 / 2`. This
-  -- exponent is at most `c`, so `|E - D| ≤ 2 c + 1`. Also `|Δ - E| ≤ 1`, and `2 c + 2 ≤ 3 k c`
-  -- because `k ≥ 2` and `c ≥ 1`.
+  -- Let `D` be the weight of `ν` and `E` be `1 - 1 / q` times the defect `Δ`. For `ε = ± 1 / 2`,
+  -- `mul_defect_sub_copyWeight_le` and `L ≤ 1 / 2` give `ε (E - D) ≤ c + 1 / 2`, so
+  -- `|E - D| ≤ 2 c + 1`. Also `|Δ - E| ≤ 1`, and `2 c + 2 ≤ 3 k c` because `k ≥ 2` and `c ≥ 1`.
   set Δ : ℝ := weight (T.defectWeight (i + ℓ) a a') (exponentOf β) with hΔ
   let E : ℝ := (1 - 1 / T.q) * Δ
   set D : ℝ := T.copyWeight ℓ a a' i ν with hD
