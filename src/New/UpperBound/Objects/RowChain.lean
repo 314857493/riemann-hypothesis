@@ -204,8 +204,8 @@ lemma det_eq_det_toBlocks₁₁_mul (j : ℕ) {R : Type*} [CommRing R]
     fun a b hab ↦ hM (castSucc_lt_castSucc_iff.2 hab)
   simp [hM.det_fintype, prod_univ_castSucc, h_corner.det_fintype, det_toSquareBlock_toBlocks₁₁]
 
-/-- For parameters `P`, data `D : Data P`, a ring `R`, and a block upper triangular matrix `M` on
-`D.Y (j + 1)` over `R`, restricting the columns to `D.Y j` via `D.inclY j` agrees with
+/-- For parameters `P`, data `D : Data P`, `j : ℕ`, a ring `R`, and a block upper triangular matrix
+`M` on `D.Y (j + 1)` over `R`, restricting the columns to `D.Y j` via `D.inclY j` agrees with
 left-multiplying the upper left corner `M.toBlocks₁₁` by the inclusion matrix `inclMatrix`. -/
 private lemma submatrix_inclY_eq_inclMatrix_mul (j : ℕ) {R : Type*} [CommRing R]
     {M : Matrix (D.Y (j + 1)) (D.Y (j + 1)) R} (hM : M.BlockTriangular (blockNumber (j + 1))) :
@@ -248,8 +248,9 @@ lemma formRep_liftY (ϑ : D.TameChar) (j : ℕ)
   simp only [liftY, LinearMap.smul_apply, map_smul, h_arr.formRep_formLift k'.val k.val, h_datum]
   exact smul_comm _ _ _
 
-/-- For parameters `P`, data `D : Data P`, a tame character `ϑ`, and a block upper triangular
-family `g` of reductions on `D.Y (j + 1)`, the family of upper left corner blocks on `D.Y j`. -/
+/-- For parameters `P`, data `D : Data P`, a tame character `ϑ`, `j : ℕ`, and a block upper
+triangular family `g` of reductions on `D.Y (j + 1)`, the family of upper left corner blocks on
+`D.Y j`. -/
 private def upperLeftReductions (ϑ : D.TameChar) (j : ℕ) (g : LevelReductionsY ϑ (j + 1))
     (h_tri : ∀ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
       (g x).val.BlockTriangular (blockNumber (j + 1))) :
@@ -258,11 +259,12 @@ private def upperLeftReductions (ϑ : D.TameChar) (j : ℕ) (g : LevelReductions
     left_ne_zero_of_mul <|
       (det_eq_det_toBlocks₁₁_mul j (h_tri x)).symm.trans_ne (g x).det_ne_zero
 
-/-- For parameters `P`, data `D : Data P`, a tame character `ϑ`, and a block upper triangular
-family `g` of reductions on `D.Y (j + 1)` with upper left corner family `g'`, the ratio of
-`chainTamePart ϑ j` at the determinants of `g` and `g'` multiplied by the diagonal-block
-character product for `g'` up to `j` equals the diagonal-block character product for `g` up to
-`j + 1`. -/
+/-- For parameters `P`, data `D : Data P`, a tame character `ϑ`, `j : ℕ`, and a block upper
+triangular family `g` of reductions on `D.Y (j + 1)` with upper left corner family `g'` on
+`D.Y j`, the product over the level place indices `x` of the ratios of `chainTamePart ϑ j` at the
+determinants of `g x` and `g' x`, times the product over `x` and `l < j` of `chainTamePart ϑ l` at
+the diagonal blocks of `g' x`, equals the product over `x` and `l < j + 1` of `chainTamePart ϑ l`
+at the diagonal blocks of `g x`. -/
 private lemma prod_chainTamePart_div_mul_prod_eq (ϑ : D.TameChar) (j : ℕ)
     (g : LevelReductionsY ϑ (j + 1))
     (h_tri : ∀ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
