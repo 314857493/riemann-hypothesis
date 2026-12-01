@@ -409,8 +409,7 @@ a function meromorphic on `re s > 0` with at most simple poles there and the fol
 It has no pole at `1`, where the formula below is a division by zero, of value `0`. The residue at
 `s ≠ 1` is `∑_ψ (ord_s E_ψ - ord_s E_{ψ χ_K}) / (φ(q) s (1 - s))`, summed over the
 characters `ψ` mod `q`, where `ψ.legendreTwist d = ψ χ_K` and `E_χ = entireL χ` is `L(s, χ)`,
-times
-`s - 1` if `χ` is principal. -/
+times `s - 1` if `χ` is principal. -/
 lemma isPolar_primeRemainder (hd : d % 8 = 7) (h_cop : q.Coprime d) :
     IsPolar (fun v : ℝ ↦ primeRemainder d q (Real.exp v)) fun s : ℂ ↦
       (∑ ψ : DirichletCharacter ℂ q,
