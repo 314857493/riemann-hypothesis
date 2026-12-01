@@ -469,6 +469,32 @@ open Finset Real Nat
 
 variable {P : Parameters} {D : Data P} {p : ℕ} [q : Fact p.Prime] {j : ℕ}
 
+/-- For data `D`, a lift index `j < D.m`, a prime `p` satisfying `D.HasLogUpper p D.logX₁`, a
+marked set `Λ` of finite places of `D.E` (`D.IsMarked Λ`), and a place `σ` in `placesInducing Λ`,
+the product of `D.ceilLogLifts p` with the number of low columns `D.lowColumns j σ` is at most
+`D.a / p / D.m`, plus `D.a / D.x₁` when `σ ∈ D.aPlaces`. -/
+private lemma IsMarked.ceilLogLifts_mul_lowColumns_le (hj : j < D.m) [PadicPlace p]
+    [D.HasLogUpper p D.logX₁] {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) {σ : D.Φ}
+    (hσ : σ ∈ placesInducing Λ) :
+    D.ceilLogLifts p * (D.lowColumns j σ : ℝ) ≤
+      D.a / p / D.m + ite (σ ∈ D.aPlaces) (D.a / D.x₁) 0 := by
+  obtain ⟨h_inert, -, h_odd, h_order⟩ := hΛ.isExceptional
+  -- A place inducing a prime of `Λ` is not a b-place, so it has about `a / x₁` low columns.
+  grw [lowColumns_le hj σ, hΛ.cast_weight_eq σ (.inl (by simpa using hσ))]
+  obtain hpm | hmp := le_total p D.m
+  · have := q.out.pos
+    grw [hpm]
+    split <;> simpa using D.le_of_hasLogBound
+  · -- Here `ceilLogLifts p = 1`, so the odd number `o₀ p ≤ ceilLogLifts p` is `1`: the orbit of
+    -- the a-place that induces `inducedPlace σ` under `-p` consists of a-places, and `σ` lies on
+    -- it.
+    have h_one : D.ceilLogLifts p = 1 := clog_eq_one D.nat_le_of_hasLogBound hmp
+    have h_aPlace : σ ∈ D.aPlaces := by
+      grind [inducedPlace_eq_or_star_iff, hΛ.induced_by_aPlace, aPlaces, one_pow, o₀,
+        orderOf_eq_one_iff]
+    grw [h_one, ite_eq_left h_aPlace, add_comm]
+    simpa using D.le_of_hasLogBound
+
 /-- Let `j < m`, the number of lifts, and let the set `Λ` of primes of `E` be marked: it is disjoint
 from its conjugate, its primes are induced by a-places, and `p < x₁` is exceptional. Let `L` be the
 number of low columns, those of height below the rank `n_{j+1}` and other than `1`, in the diagrams
@@ -485,25 +511,8 @@ lemma IsMarked.card_mul_transferExponent_add_sum_lowColumns_le (hj : j < D.m) [P
   have hp_size : D.HasLogUpper p D.logX₁ :=
     D.hasLogUpper_of_le_of_nonneg hΛ.isSmallNonsplit.1.le p.cast_nonneg
   have hp : 0 < p := q.out.pos
-  have h_place (σ : D.Φ) (hσ : σ ∈ placesInducing Λ) :
-      D.ceilLogLifts p * (D.lowColumns j σ : ℝ) ≤ D.a / p / D.m + ite (σ ∈ D.aPlaces) (D.a / D.x₁)
-        0 := by
-    obtain ⟨h_inert, -, h_odd, h_order⟩ := hΛ.isExceptional
-    -- A place inducing a prime of `Λ` is not a b-place, so it has about `a / x₁` low columns.
-    grw [lowColumns_le hj σ, hΛ.cast_weight_eq σ (.inl (by simpa using hσ))]
-    obtain hpm | hmp := le_total p D.m
-    · grw [hpm]
-      split <;> simpa using D.le_of_hasLogBound
-    · -- Here `ceilLogLifts p = 1`, so the odd number `o₀ p ≤ ceilLogLifts p` is `1`: the orbit of
-      -- the a-place that induces `inducedPlace σ` under `-p` consists of a-places, and `σ` lies on
-      -- it.
-      have h_one : D.ceilLogLifts p = 1 := clog_eq_one D.nat_le_of_hasLogBound hmp
-      have h_aPlace : σ ∈ D.aPlaces := by
-        grind [inducedPlace_eq_or_star_iff, hΛ.induced_by_aPlace, aPlaces, one_pow, o₀,
-          orderOf_eq_one_iff]
-      grw [h_one, ite_eq_left h_aPlace, add_comm]
-      simpa using D.le_of_hasLogBound
-  grw [cast_sum, mul_sum, sum_le_sum h_place, ← le_loss, hΛ.card_le, transferExponent]
+  grw [cast_sum, mul_sum, sum_le_sum fun _ hσ ↦ hΛ.ceilLogLifts_mul_lowColumns_le hj hσ,
+    ← le_loss, hΛ.card_le, transferExponent]
   -- What remains once the sums over the a-places cancel holds by orders of magnitude.
   suffices (D.f ^ 2 * D.ceilLogLifts p * (D.n D.m + D.ceilLogLifts p) * p +
       #(placesInducing Λ) * D.a / D.m : ℝ) ≤ D.f * D.a * D.logB ^ 2 / D.m by
