@@ -585,25 +585,28 @@ private lemma map_evalAt_twistedNorm_one_add_idem_smul {τ : Gal(E'/E)} (hs : u.
   ext k
   simp [iterate_adeleMap_apply hs]
 
-include hμ in
-/-- Let `E'/E` be a step with character `μ` trivial at a split place `w = u.below E` (`hμ_loc`,
-`hw`), and suppose `u` is the only place of `E'` above `w` (`h_unique`), fixed by `τ : Gal(E'/E)`
-(`hs`). For a finite type `m`, let `ρ` and `r` be the local components at `u` and `w` of `Gf E' m`
-and `Gf E m`, carrying `galoisGf τ` to `locMap τ hs` (`hρ_gal`), agreeing with the renumbered
-component at `u` (`hρ_val`), preserving characteristic polynomials (`hρ_charpoly`), and commuting
-with `baseChangeGf` (`hρ_baseChange`). Given `g : Gf E' m`, diagonal entries `s` at `w` and `t` at
-`u`, and a local matching polynomial `z : (LocField u)[X]` for the characteristic polynomial of `g`
-at `u` (`hz`), there is an adelic norm root `z' : (𝔸f E')[X]` above `{w}` for the characteristic
-polynomial of `g` such that for all `γ a : Gf E' m` with the same characteristic polynomial as `g`
-and `IsRootQuotient γ (idem (placesAbove E' {w}) • z') a.val`, (1) for every `x : Gf E m` with
+variable (hw) in
+include hμ hw in
+/-- Let `E'/E` be a step with character `μ`, and `u` a finite place of `E'` above the split place
+`w = u.below E` (`hw`) with `μ` trivial at `w` (`hμ_loc`), such that `u` is the only place of `E'`
+above `w` (`h_unique`) and is fixed by `τ : Gal(E'/E)` (`hs`). For a finite type `m`, let `ρ` and
+`r` be the local components at `u` and `w` of `Gf E' m` and `Gf E m`, carrying `galoisGf τ` to
+`locMap τ hs` (`hρ_gal`), agreeing with the renumbered component at `u` (`hρ_val`), preserving
+characteristic polynomials (`hρ_charpoly`), and commuting with `baseChangeGf` (`hρ_baseChange`).
+Given `g : Gf E' m`, diagonal entries `s` at `w` and `t` at `u`, and a polynomial
+`z : (LocField u)[X]` matching the double cosets of `s` and `t` at the characteristic polynomial of
+`g` at `u` (`IsIwahoriMatchingPolynomial`, `hz`), there is an adelic norm root `z' : (𝔸f E')[X]`
+above `{w}` for the characteristic polynomial of `g` such that for all `γ a : Gf E' m` with the
+same characteristic polynomial as `g` and
+`IsRootQuotient γ (idem (placesAbove E' {w}) • z') a.val`, (a) for every `x : Gf E m` with
 `baseChangeGf x = γ` and `twistedNorm (galoisGf τ) (Module.finrank E E') a = γ`, the indicator of
-`iwahoriDoubleCoset s` at `r x` equals that of `iwahoriDoubleCoset t` at `ρ a`, and (2) for every
+`iwahoriDoubleCoset s` at `r x` equals that of `iwahoriDoubleCoset t` at `ρ a`, and (b) for every
 `δ : Gf E' m` of twisted norm `γ` with `((iwahoriDoubleCoset t).indicator 1 ∘ ρ) δ ≠ 0`, we have
 `a⁻¹ * δ ∈ proIwahori.comap ρ`. -/
 private lemma exists_normRoot_of_isIwahoriMatchingPolynomial
     (h_unique : ∀ u' : FinPlace E', FinPlace.below E u' = u.below E ↔ u' = u)
     (hμ_loc : ∀ x : (LocField (FinPlace.below E u))ˣ, μ (locIdele (u.below E) x) = 1)
-    (hw : (u.below E).IsSplit) {τ : Gal(E'/E)} (hs : u.comap τ = u)
+    {τ : Gal(E'/E)} (hs : u.comap τ = u)
     {ρ : Gf E' m →* GL (Fin (Fintype.card m)) (LocField u)}
     {r : Gf E m →* GL (Fin (Fintype.card m)) (LocField (u.below E))}
     (hρ_gal : ∀ δ : Gf E' m, ρ (galoisGf τ δ) = (ρ δ).map (locMap (τ : E' →+* E') hs))
@@ -718,7 +721,7 @@ private lemma isMatchingPairAbove_proIwahori
         (fun x hx ↦ mem_range_locMap_of_locMap_eq_self h_unique hτ hs hx)
         (isEquiv_comap_locMap (algebraMap E E') rfl) (exists_local_norm_eq h_unique hτ hs) ht
         hNt_mono h_Nm _ ⟨ρ g, hg_mem, hρ_charpoly g⟩
-    exact exists_normRoot_of_isIwahoriMatchingPolynomial h_unique hμ_loc hw hs hρ_gal hρ_val
+    exact exists_normRoot_of_isIwahoriMatchingPolynomial hw h_unique hμ_loc hs hρ_gal hρ_val
       hρ_charpoly hρ_baseChange hz
 
 /-- Matching local data at a place with one place above. Let `E'/E` be a step, `w = u.below E` split
