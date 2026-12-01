@@ -388,10 +388,10 @@ lemma eulerProd_ne_zero_and_abs_log_norm_le (ha : ∀ v : FinPlace K, ‖a v‖ 
     _ ≤ 2 * finrank ℚ K * 2 ^ (2 - σ) := h_sum
 
 open scoped Classical in
-/-- Sieving an ideal series by finitely many primes: for a number field `K`, a summable function
-`t` on the ideals of `𝓞 K` with `t (v * I) = t v * t I` for every nonzero prime `v` and ideal `I`,
-and a finite set `T` of nonzero primes of `𝓞 K`, summing `t I` over the ideals not divisible by
-any prime in `T` gives `(∑' I, t I) * ∏ v ∈ T, (1 - t v)`. -/
+/-- For a number field `K`, a summable function `t` on the ideals of `𝓞 K` with
+`t (v * I) = t v * t I` for every nonzero prime `v` and ideal `I`, and a finite set `T` of nonzero
+primes of `𝓞 K`, summing `t I` over the ideals not divisible by any prime in `T` gives
+`(∑' I, t I) * ∏ v ∈ T, (1 - t v)`. -/
 private lemma hasSum_sieved_ideal {t : Ideal (𝓞 K) → ℂ} (h_summable : Summable t)
     (h_t_mul : ∀ (v : FinPlace K) (I : Ideal (𝓞 K)), t (v.asIdeal * I) = t v.asIdeal * t I)
     (T : Finset (FinPlace K)) :
