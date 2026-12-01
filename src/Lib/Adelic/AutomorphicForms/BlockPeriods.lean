@@ -63,9 +63,9 @@ lemma val_fst_blockEmb_one (σ : ι ⊕ Unit ≃ X)
       ((y, k), (1 : G E (1 : Unit → ℤˣ)))).1 τ : GL X ℂ).val =
       GL.blockScalar (fun _ : InfinitePlace E ↦ σ) (fun w : InfinitePlace E ↦ (y w : GL ι ℂ).val) 1
         τ := by
-  ext a b
-  obtain ⟨a | a, rfl⟩ := σ.surjective a <;> obtain ⟨b | b, rfl⟩ := σ.surjective b <;>
-    rw [← G.adeleMatrix_fst] <;> simp [G.blockEmb, GL.blockScalar]
+  change (G.blockEmb (one_comp_eq_one_elim_one σ) _).adeleMatrix.map (fun z ↦ z.1 τ) = _
+  simp [G.blockEmb, GL.blockScalar, ← Matrix.submatrix_map, Matrix.fromBlocks_map]
+  rfl
 
 /-- The block embedding sends a finite point `(1, k)` of the block to a finite point. -/
 lemma fst_blockEmb_one_one (σ : ι ⊕ Unit ≃ X) (k : Gf E ι) :
@@ -144,9 +144,7 @@ lemma exists_eq_smul_of_intertwines (σ : ι ⊕ Unit ≃ X)
   have hx (τ : InfinitePlace E) : (x τ).val =
       GL.blockScalar (fun _ : InfinitePlace E ↦ σ) (fun w ↦ (g w).val) 1 τ := by
     rw [GeneralLinearGroup.val_map_apply, val_fst_blockEmb_one]
-    ext a b
-    obtain ⟨a | a, rfl⟩ := σ.surjective a <;> obtain ⟨b | b, rfl⟩ := σ.surjective b <;>
-      simp [GL.blockScalar, y]
+    simp [GL.blockScalar, ← Matrix.submatrix_map, Matrix.fromBlocks_map, Function.comp_def, y]
   have hy : (fun τ ↦ (y τ : GL ι ℂ).map (starRingEnd ℂ)) = g := by
     ext
     simp [y]
