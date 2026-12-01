@@ -299,10 +299,11 @@ private lemma PlaceData.IntermediateGroup.exists_besselVector_mul_star_eq {u : T
 
 /-- For a place datum `F` on `T`, an intermediate subgroup `Z` with
 `F.congruenceSubgroup ≤ Z ≤ unitaryLevel integers 1 T.splitGram`, elements `y`, `x` of `T.G`, and
-`u` in the Bessel unipotent group `T.besselU`, the `Z`-indicator of
-`z ↦ extendedBesselChar F.levelUnit (z * x * z⁻¹)` evaluated at `u * y` equals the sum over cosets
-`c : Z.Cosets` of `Z.besselVector (y * x) c * star (Z.besselVector y c)` times the indicator of
-`{v : T.G | v * (y * c.out.val⁻¹) ∈ F.congruenceSubgroup}` at `u`. -/
+`u` in the Bessel unipotent group `T.besselU`, the extended Bessel character
+`extendedBesselChar F.levelUnit` of `u y x (u y)⁻¹`, restricted to `u y ∈ Z`, equals the sum over
+the cosets `c` of `F.congruenceSubgroup` in `Z` of the coefficient
+`Z.besselVector (y * x) c * star (Z.besselVector y c)` on the set of elements that carry
+`y * c.out⁻¹` into `F.congruenceSubgroup`. -/
 private lemma PlaceData.IntermediateGroup.indicator_extendedBesselChar_eq_sum {u : T.G}
     (hu : u ∈ T.besselU) :
     Set.indicator Z (fun z : T.G ↦ extendedBesselChar F.levelUnit (z * x * z⁻¹)) (u * y) =
@@ -472,11 +473,14 @@ theorem unipotentMass_mul_inner_besselVector (y x : T.G) :
   let a : Z.Cosets → ℂ := fun c ↦ Z.besselVector (y * x) c * star (Z.besselVector y c)
   have hS_meas (c : Z.Cosets) : MeasurableSet (S c) :=
     measurable_mul_const _ measurableSet_unitaryLevel
+  have h_integrand (u : T.G) (hu : u ∈ T.besselU) :
+      Set.indicator Z (fun z : T.G ↦ extendedBesselChar F.levelUnit (z * x * z⁻¹)) (u * y) =
+        ∑ c : Z.Cosets, (S c).indicator (fun _ ↦ a c) u :=
+    Z.indicator_extendedBesselChar_eq_sum hu
   have h_ae : ∀ᵐ u : T.G ∂ν, Set.indicator Z
     (fun z : T.G ↦ extendedBesselChar F.levelUnit (z * x * z⁻¹)) (u * y) =
       ∑ c : Z.Cosets, (S c).indicator (fun _ ↦ a c) u :=
-    ae_ascConv_mem_unipotentBelow.mono fun u hu ↦
-      Z.indicator_extendedBesselChar_eq_sum (unipotentBelow_le_besselU hu)
+    ae_ascConv_mem_unipotentBelow.mono fun u hu ↦ h_integrand u (unipotentBelow_le_besselU hu)
   have h_fin (c : Z.Cosets) : ν (S c) ≠ ∞ := by
     simp only [S, ν, h.ascConv_congruenceSubgroup_coset]
     split
