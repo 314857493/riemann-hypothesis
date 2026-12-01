@@ -408,14 +408,14 @@ lemma gammaPrime_mul_degree_sub_le_localPrimeSumTotal_add (D : Data P) {p : ℕ}
   simp only [sum_sub_distrib, sum_add_distrib, h_count] at h_sum
   linarith
 
-/-- Let `p` be a prime that does not split in `ℚ(√-d)` and is at most `k = D.k = r + 1 - m` (the
-rank of the source, for the ranks `m`, `r` of the data), and let `(τ, e τ)` be a near pair for each
+/-- Let `p` be a prime at most `k = D.k = r + 1 - m` (the rank of the source, for the
+ranks `m`, `r` of the data), and let `(τ, e τ)` be a near pair for each
 `τ ∈ Φ₀`: `e τ < l₀ / 2`, with `l₀` the least power of `3` above `27 * D.towerExp`; `e τ` lies in
 the set `I_p`; and `τ` and its partner `-p ^ e τ * τ` are `b`-places. Then `Φ₀` and `e` are a family
 of couplings: the exponents are odd, and no other pair `(τ₁, e')` with `τ₁ ∈ Φ₀` and odd `e' ≤ e τ`
 has the partner of `(τ, e τ)`. -/
 lemma isCouplingFamily_of_isNearPair (D : Data P) {p : ℕ} [hp : Fact p.Prime]
-    (h_nonsplit : chiK P.d p ≠ 1) (hk : p ≤ D.k) {Φ₀ : Finset D.Φ} {e : D.Φ → ℕ}
+    (hk : p ≤ D.k) {Φ₀ : Finset D.Φ} {e : D.Φ → ℕ}
     (he : ∀ τ ∈ Φ₀, D.IsNearPair p τ (e τ)) :
     IsCouplingFamily (P.partner D.towerExp p) Φ₀ e := by
   refine ⟨fun τ hτ ↦ (he τ hτ).odd, fun τ hτ τ₁ hτ₁ e' he' h_odd h_end ↦ ?_⟩
@@ -425,15 +425,15 @@ lemma isCouplingFamily_of_isNearPair (D : Data P) {p : ℕ} [hp : Fact p.Prime]
       two_mul_lt := (Nat.mul_le_mul_left 2 he').trans_lt (he τ hτ).two_mul_lt
       start_mem := (he τ₁ hτ₁).start_mem
       end_mem := by simpa only [h_end] using (he τ hτ).end_mem }
-  exact h_pair.eq_and_eq_of_partner_eq hp.out h_nonsplit hk (he τ hτ) h_end
+  exact h_pair.eq_and_eq_of_partner_eq hp.out hk (he τ hτ) h_end
 
-/-- Let `p ≤ k = D.k` be a prime that does not split in `ℚ(√-d)` and `l` a degree between the
-weights `κ(τ) = D.weight τ` and `κ(τ) + x ^ 42`, `x = D.x`. For each `τ ∈ Φ₀` let `(τ, e τ)` be a
+/-- Let `p ≤ k = D.k` be a prime and `l` a degree between the weights `κ(τ) = D.weight τ` and
+`κ(τ) + x ^ 42`, `x = D.x`. For each `τ ∈ Φ₀` let `(τ, e τ)` be a
 near pair. Then the couplings `z_τ ^ p ^ e τ * z_(-p ^ e τ * τ)`, each used `j τ = ⌊l_τ / p ^ e τ⌋`
 times, have total degree at most `l`; `powerDegree` and `partnerDegree` are the degrees of the first
 and of the second factors. -/
 lemma powerDegree_add_partnerDegree_le_of_isNearPair (D : Data P) {p : ℕ} [hp : Fact p.Prime]
-    {l : D.Φ × Unit →₀ ℕ} (hl : D.IsNearWeights l) (h_nonsplit : chiK P.d p ≠ 1) (hk : p ≤ D.k)
+    {l : D.Φ × Unit →₀ ℕ} (hl : D.IsNearWeights l) (hk : p ≤ D.k)
     {Φ₀ : Finset D.Φ} {e j : D.Φ → ℕ} (he : ∀ τ ∈ Φ₀, D.IsNearPair p τ (e τ))
     (hj : ∀ τ ∈ Φ₀, j τ = l (τ, ()) / p ^ e τ) :
     powerDegree p Φ₀ e j + partnerDegree (P.partner D.towerExp p) Φ₀ e j ≤ l := by
@@ -441,12 +441,12 @@ lemma powerDegree_add_partnerDegree_le_of_isNearPair (D : Data P) {p : ℕ} [hp 
   rw [Finsupp.add_apply]
   let dest := fun τ ↦ P.partner D.towerExp p (e τ) τ
   have inj : Set.InjOn dest Φ₀ := fun a ha b hb h ↦
-    ((he a ha).eq_and_eq_of_partner_eq hp.out h_nonsplit hk (he b hb) h).1
+    ((he a ha).eq_and_eq_of_partner_eq hp.out hk (he b hb) h).1
   by_cases reached : t ∈ Φ₀.image dest
   · obtain ⟨τ, hτ, rfl⟩ := mem_image.1 reached
     -- A partner is not a start, so its entire degree comes from its unique incoming pair.
     have outside : dest τ ∉ Φ₀ := fun h ↦
-      (he τ hτ).end_ne_start hp.out h_nonsplit hk (he _ h) rfl
+      (he τ hτ).end_ne_start hp.out hk (he _ h) rfl
     rw [powerDegree_apply_of_notMem outside, zero_add, partnerDegree_apply_of_injOn inj hτ,
       ← cast_le (α := ℝ)]
     have h_pow : (2 : ℝ) ≤ p ^ e τ :=
@@ -548,9 +548,10 @@ lemma _root_.New.chiK_eq_neg_one_of_ne {d : ℕ} [Fact d.Prime] {p : ℕ} [Fact 
     (h_ne : p ≠ d) (h_nonsplit : chiK d p ≠ 1) : chiK d p = -1 := by
   simpa [h_ne, h_nonsplit] using chiK_cases d p
 
-/-- Let `D` be admissible data for the parameters `P`, `p` a prime with `p ≤ k = D.k` that does
-not split in `ℚ(√-d)`, `w` a tight frame of length `M = D.M` with multiplicities `c`, and `(τ, e τ)`
-a near pair for each `τ ∈ Φ₀`: `e τ` lies in `I_p`, `e τ < l₀ / 2` with `l₀` the least power of `3`
+/-- Let `D` be admissible data for the parameters `P`, `p` a prime with `p ≤ k = D.k`, and `w` a
+tight frame of length `M = D.M` with multiplicities `c`. Let `(τ, e τ)` be a near pair
+for each `τ ∈ Φ₀`:
+`e τ` lies in `I_p`, `e τ < l₀ / 2` with `l₀` the least power of `3`
 above `27 * D.towerExp`, and `τ` and its partner `-p ^ e τ * τ` lie in the set `D.bPlaces` of places
 of weight `b`. Let `ν'`, `ν''` be the degrees of the two factors of the couplings
 `z_τ ^ p ^ e τ * z_(-p ^ e τ * τ)`, used `j τ` times. Let `val₆(ν)` be the least valuation of a
@@ -559,7 +560,7 @@ theta product along the forms `P.resolutionForms D.towerExp w` and `H` integral.
 `v(ν'! ν''!) + val₆(ν) ≤ γ_p |ν| - |j|`. -/
 lemma leastValLE_six_of_isNearPair (D : Data P) {p : ℕ} [Fact p.Prime] [PadicPlace p]
     {J : Type} [Fintype J] {w : J → D.E} {c : J → ℕ} (hw : IsTightFrame w c D.M)
-    (h_nonsplit : chiK P.d p ≠ 1) (hk : p ≤ D.k) {Φ₀ : Finset D.Φ} {e : D.Φ → ℕ}
+    (hk : p ≤ D.k) {Φ₀ : Finset D.Φ} {e : D.Φ → ℕ}
     (he : ∀ τ ∈ Φ₀, D.IsNearPair p τ (e τ)) (j : D.Φ → ℕ) :
     P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 6
       (powerDegree p Φ₀ e j + partnerDegree (P.partner D.towerExp p) Φ₀ e j)
@@ -575,7 +576,7 @@ lemma leastValLE_six_of_isNearPair (D : Data P) {p : ℕ} [Fact p.Prime] [PadicP
   obtain ⟨ϖ, lam, hϖ, h_lam_unit, h_normal⟩ :=
     D.exists_hasNormalForm_resolutionForms (p := p) hw h_inert
   exact (P.cmCurve.leastValLE_six_of_isCouplingFamily h_inert (D.norm_resolutionForms_le_one hw)
-    hϖ h_lam_unit h_normal (D.isCouplingFamily_of_isNearPair h_nonsplit hk he) j).2
+    hϖ h_lam_unit h_normal (D.isCouplingFamily_of_isNearPair hk he) j).2
 
 /-- Let `D` be admissible data for the parameters `P`, with the CM field `E = D.E` and its places
 `τ ∈ D.Φ`, and `p ≤ k = D.k` a prime that does not split in `ℚ(√-d)`, `d = P.d`, with `ℂ` read in
@@ -602,18 +603,18 @@ lemma leastValLE_twelve_localPrimeSumTotal_of_le (D : Data P) {p : ℕ} [hp : Fa
   have h_mem {τ : D.Φ} {e' : ℕ} (h_near : D.IsNearPair p τ e') : τ ∈ Φ₀ :=
     mem_filter.2 ⟨mem_univ τ, e', h_near⟩
   have h_exponent (τ : D.Φ) (e' : ℕ) (h_near : D.IsNearPair p τ e') : e' = e τ :=
-    h_near.exponent_unique hp.out h_nonsplit hk (he τ (h_mem h_near))
+    h_near.exponent_unique hp.out hk (he τ (h_mem h_near))
   have h_floor (τ : D.Φ) (e' : ℕ) (h_near : D.IsNearPair p τ e') : j τ = l (τ, ()) / p ^ e' := by
     rw [h_exponent τ e' h_near, hj_mem τ (h_mem h_near)]
   set ν' : D.Φ × Unit →₀ ℕ := powerDegree p Φ₀ e j
   set ν'' : D.Φ × Unit →₀ ℕ := partnerDegree (P.partner D.towerExp p) Φ₀ e j
   obtain ⟨η, h_decomp⟩ :=
-    exists_add_of_le (D.powerDegree_add_partnerDegree_le_of_isNearPair hl h_nonsplit hk he hj_mem)
+    exists_add_of_le (D.powerDegree_add_partnerDegree_le_of_isNearPair hl hk he hj_mem)
   set γ : ℝ := gammaPrime P.d p
   let v (ν : D.Φ × Unit →₀ ℕ) : ℝ := ∑ x : D.Φ × Unit, (padicValNat p (ν x)! : ℝ)
   have h_couple : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 6 (ν' + ν'')
       (γ * (ν' + ν'').degree - ∑ τ ∈ Φ₀, (j τ : ℝ) - v ν' - v ν'') :=
-    D.leastValLE_six_of_isNearPair hw h_nonsplit hk he j
+    D.leastValLE_six_of_isNearPair hw hk he j
   -- The last six copies supply the remaining degree `η` at the rate `γ`.
   have h_twelve : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 l
       (γ * l.degree - ∑ τ : D.Φ, (j τ : ℝ) - v ν' - v ν'' - v η) := by
