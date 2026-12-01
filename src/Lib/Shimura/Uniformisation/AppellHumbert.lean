@@ -308,6 +308,39 @@ private lemma New.exists_const_logDeriv {V : Type*} [NormedAddCommGroup V] [Norm
   field_simp
   ring
 
+/-- Let `V` be a finite-dimensional complex space, `L` a `ℤ`-submodule of `V`, `q` a bilinear form
+and `B` a real-complex form on `V`. Let `σ : V → ℂ` have no zero, satisfy
+`σ (2l) = σ l ^ 4 * exp (q l l)` for `l ∈ L`, and satisfy
+`σ (z + l) = σ z * exp (B l z) * σ l / σ 0` for all `l ∈ L` and `z : V`. Then
+`σ l ^ 4 = exp (B l l) ^ 2 * σ 0 ^ 4` for `l ∈ L`. -/
+private lemma New.pow_four_eq_mul_of_double_eq {V : Type*} [FinComplexSpace V]
+    {L : Submodule ℤ V} {σ : V → ℂ} {q : V →L[ℂ] V →L[ℂ] ℂ} {B : RealComplexForm V}
+    (σ_ne : ∀ z : V, σ z ≠ 0) (σ_double : ∀ l ∈ L, σ (l + l) = σ l ^ 4 * exp (q l l))
+    (σ_add : ∀ l ∈ L, ∀ z : V, σ (z + l) = σ z * exp (B l z) * σ l / σ 0) {l : V} (hl : l ∈ L) :
+    σ l ^ 4 = exp (B l l) ^ 2 * σ 0 ^ 4 := by
+  -- Compare the two formulas for `σ (2m)` at `m = 0`, `2l` and `l`, and eliminate `exp (q l l)`.
+  have h_sq (m : V) (hm : m ∈ L) : σ m ^ 2 * σ 0 * exp (q m m) = exp (B m m) := by
+    have h_two : σ m ^ 4 * exp (q m m) = σ m * exp (B m m) * σ m / σ 0 :=
+      (σ_double m hm).symm.trans (σ_add m hm m)
+    field_simp [σ_ne] at h_two
+    linear_combination h_two
+  have h_zero : σ 0 ^ 3 = 1 := by
+    have h := h_sq 0 L.zero_mem
+    simp only [map_zero, exp_zero, mul_one] at h
+    linear_combination h
+  have h_double : σ l ^ 8 * σ 0 * exp (q l l) ^ 6 = exp (B l l) ^ 4 := by
+    have h_sq_double := h_sq (l + l) (L.add_mem hl hl)
+    simp only [σ_double l hl, map_add, _root_.add_apply, exp_add] at h_sq_double
+    linear_combination h_sq_double
+  refine mul_right_cancel₀ (pow_ne_zero 4 (exp_ne_zero (B l l))) ?_
+  calc σ l ^ 4 * exp (B l l) ^ 4
+      = σ l ^ 4 * (σ l ^ 8 * σ 0 * exp (q l l) ^ 6) * (σ 0 ^ 3) ^ 3 := by
+        rw [h_double, h_zero, one_pow, mul_one]
+    _ = (σ l ^ 2 * σ 0 * exp (q l l)) ^ 6 * σ 0 ^ 4 := by ring
+    _ = exp (B l l) ^ 2 * σ 0 ^ 4 * exp (B l l) ^ 4 := by
+        rw [h_sq l hl]
+        ring
+
 /-- Let `σ` have no zero, satisfy `σ (2l) = σ l ^ 4 * exp (q l l)` on `L` for a bilinear form `q`,
 and have the factor of automorphy `exp (B l z) * σ l / σ 0`, with `Re B` symmetric. Then `B` and
 `l ↦ σ l / σ 0 / exp (B l l / 2)` are Appell–Humbert data. -/
@@ -319,29 +352,8 @@ private lemma New.isAppellHumbert_of_double_eq {V : Type*} [FinComplexSpace V] {
     IsAppellHumbert (L := L) B fun l : V ↦ σ l / σ 0 / exp (B l l / 2) := by
   have exp_half (z : ℂ) : exp z = exp (z / 2) ^ 2 := by rw [sq, ← exp_add, add_halves]
   refine ⟨hB_symm, fun l hl ↦ ?_, fun l _ m hm ↦ ?_⟩
-  · -- Compare the two formulas for `σ (2m)` at `m = 0`, `2l` and `l`, and eliminate `exp (q l l)`.
-    have h_sq (m : V) (hm : m ∈ L) : σ m ^ 2 * σ 0 * exp (q m m) = exp (B m m) := by
-      have h_two : σ m ^ 4 * exp (q m m) = σ m * exp (B m m) * σ m / σ 0 :=
-        (σ_double m hm).symm.trans (σ_add m hm m)
-      field_simp [σ_ne] at h_two
-      linear_combination h_two
-    have h_zero : σ 0 ^ 3 = 1 := by
-      have h := h_sq 0 L.zero_mem
-      simp only [map_zero, exp_zero, mul_one] at h
-      linear_combination h
-    have h_double : σ l ^ 8 * σ 0 * exp (q l l) ^ 6 = exp (B l l) ^ 4 := by
-      have h_sq_double := h_sq (l + l) (L.add_mem hl hl)
-      simp only [σ_double l hl, map_add, _root_.add_apply, exp_add] at h_sq_double
-      linear_combination h_sq_double
-    have h_four : σ l ^ 4 = exp (B l l) ^ 2 * σ 0 ^ 4 := by
-      refine mul_right_cancel₀ (pow_ne_zero 4 (exp_ne_zero (B l l))) ?_
-      calc σ l ^ 4 * exp (B l l) ^ 4
-          = σ l ^ 4 * (σ l ^ 8 * σ 0 * exp (q l l) ^ 6) * (σ 0 ^ 3) ^ 3 := by
-            rw [h_double, h_zero, one_pow, mul_one]
-        _ = (σ l ^ 2 * σ 0 * exp (q l l)) ^ 6 * σ 0 ^ 4 := by ring
-        _ = exp (B l l) ^ 2 * σ 0 ^ 4 * exp (B l l) ^ 4 := by
-            rw [h_sq l hl]
-            ring
+  · have h_four : σ l ^ 4 = exp (B l l) ^ 2 * σ 0 ^ 4 :=
+      New.pow_four_eq_mul_of_double_eq σ_ne σ_double σ_add hl
     refine norm_eq_one_of_pow_eq_one ?_ four_ne_zero
     rw [div_pow, div_pow, h_four, exp_half (B l l)]
     field_simp [σ_ne]
