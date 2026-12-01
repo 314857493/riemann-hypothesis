@@ -63,7 +63,7 @@ lemma eventually_notMem_star_notMem (ℓ : ℕ) [NeZero ℓ] (S : Finset (FinPla
   exact ⟨h, by simpa using h_star, h_ℓ⟩
 
 omit [IsCMField E] [HasQuadSubfield d E] in
-/-- Let `E` be a number field containing a primitive `m`-th root of unity `ζ` for a nonzero `m`,
+/-- Let `E` be a number field containing a primitive `m`-th root of unity `ζ`,
 let `p` be a prime, and let `S` be a finite set of finite places of `E` containing every place
 whose prime ideal contains `p`. If `#S * λ(m) < φ(m)`, where `λ = ArithmeticFunction.carmichael`
 and `φ = Nat.totient`, then `p ∣ m`. -/
