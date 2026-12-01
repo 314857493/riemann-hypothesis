@@ -383,7 +383,7 @@ lemma pow_mul_mainSecondMoment_div_le {E : Type} [Field E] [CMType E] {𝔰 : Sh
       grw [← pow_mul, pow_le_pow_right₀ hτ (by norm_num : 10 ≤ 4 * 3)]
 
 /-- Let `E` be a CM field with a primitive root of unity of order `5040`, `𝔰 : Shape`, and
-`S : Filling E 𝔰` be admissible (`S.IsAdmissible`). Let `c`, `c' : S.Classes` and `γ`, `γ' : S.G E`
+`S : Filling E 𝔰`. Let `c`, `c' : S.Classes` and `γ`, `γ' : S.G E`
 have cell ranks `j`, `j' : Fin (𝔰.ϱ + 2)` (`S.HasCellRank j γ` and `S.HasCellRank j' γ'`), not lie
 in the same link class (`¬S.InSameLinkClass γ γ'`), and have link corank `S.linkCorank γ γ' = 0`.
 Suppose `1 ≤ S.tailScale`, `𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' + (j - 𝔰.ϱ)`, and
@@ -394,7 +394,7 @@ S.levelGauge j c c' γ * S.levelGauge j' c c' γ'`. Then there exist `η`, `D : 
 `S.tailScale ^ (𝔰.k - finrank E (commonLink γ γ') + 6) * D / η ^ 𝔰.k ≤
 S.identitySecondMoment / S.tailScale ^ 10`. -/
 private lemma exists_gain_and_secondMoment_of_linkCorank_eq_zero {E : Type} [Field E] [CMType E]
-    {𝔰 : Shape} {S : Filling E 𝔰} [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+    {𝔰 : Shape} {S : Filling E 𝔰} [HasPrimitiveRoot5040 E]
     {c c' : S.Classes} {γ γ' : S.G E} {j j' : Fin (𝔰.ϱ + 2)}
     (hτ : 1 ≤ S.tailScale) (h_class : ¬S.InSameLinkClass γ γ') (h_cell : S.HasCellRank j γ)
     (h_cell' : S.HasCellRank j' γ')
