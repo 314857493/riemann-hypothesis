@@ -301,8 +301,8 @@ lemma algebraMap_mem_hodgeFil_iff_xi_pow_dvd {M : ℕ} :
 lemma algebraMap_mem_hodgeFil_one_iff : ↑y ∈ hodgeFil 1 ↔ thetaBdR y = 0 := by
   simpa [thetaBdR_eq_zero_iff] using algebraMap_mem_hodgeFil_iff_xi_pow_dvd (y := y) (M := 1)
 
-/-- An element of Q̄_p lies in every step `n ≤ 0` of the filtration, and in a step `n > 0` only if
-it is zero. -/
+/-- An element of Q̄_p lies in every step `n ≤ 0` of the filtration, and in a step `n > 0` if and
+only if it is zero. -/
 lemma coe_mem_hodgeFil_iff {x : PadicAlgCl p} : ↑x ∈ hodgeFil n ↔ 0 < n → x = 0 := by
   refine ⟨fun hx hn ↦ ?_, fun hx ↦ ?_⟩
   · -- `x` lies in `hodgeFil 1`, so its residue `x` vanishes
