@@ -139,8 +139,9 @@ lemma lineLevi_inv_mul_lAdelic_mul_levi (u c : (𝔸 E)ˣ) (g : G E s) (h : G E 
 
 end
 
-/-- For any partner space `T` of rank `card m`, taking the zero term along the line of `X`
-intertwines `pairWeil` at `(k, lineLevi X (c, h))` with characters `(b, b' * upsilonU1)` with
+/-- For a partner space `T` of rank `card m`, characters `b`, `b'`, elements `k ∈ G(T)`, an idele
+`c`, `h ∈ G(V)` and a Schwartz function `φ` on `Hom(T, V')`, taking the zero term along the line of
+`X` intertwines `pairWeil` at `(k, lineLevi X (c, h))` with characters `(b, b' * upsilonU1)` with
 `pairWeil` at `(k, h)` with characters `(b, b')`, scaled by
 `(b.spaceChar (card m) c)⁻¹ * (√|c| ^ card m)⁻¹`. -/
 private lemma homTarget_zeroTerm_pairWeil_lineLevi {m : Type} [Fintype m] [DecidableEq m]
@@ -152,9 +153,10 @@ private lemma homTarget_zeroTerm_pairWeil_lineLevi {m : Type} [Fintype m] [Decid
   simpa [lineLevi] using X.homTarget_zeroTerm_pairWeil T b b' _ h _
     (X.actsOnFrame_levi (.scalar _ c⁻¹) h) (iCoord_levi_iAdelic X _ h) k φ
 
-/-- For any partner space `T` of rank `card m`, taking the zero term along the line of `A`
-intertwines `pairWeil` at `(A.levi (scalar u, g), k)` with characters `(b * upsilonU1, b')` with
-`pairWeil` at `(g, k)` with characters `(b, b')`, scaled by
+/-- For a partner space `T` of rank `card m`, characters `b`, `b'`, an idele `u`, elements
+`g ∈ G(W)`, `k ∈ G(T)` and a Schwartz function `φ` on `Hom(W', T)`, taking the zero term along the
+line of `A` intertwines `pairWeil` at `(A.levi (scalar u, g), k)` with characters
+`(b * upsilonU1, b')` with `pairWeil` at `(g, k)` with characters `(b, b')`, scaled by
 `(b'.spaceChar (card m) u)⁻¹ * √|u| ^ card m`. -/
 private lemma homSource_zeroTerm_pairWeil_levi {m : Type} [Fintype m] [DecidableEq m]
     {σ : m → ℤˣ} (T : Space E m σ) (b b' : AutChar E) (u : (𝔸 E)ˣ) (g : G E s) (k : G E σ)
