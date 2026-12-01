@@ -1268,6 +1268,8 @@ private lemma New.Variety.projSpace.hodgeTateMap_map_lineProductMap_eq_zero_iff 
       (map_zero (H.map genericCoeff q (d + d + 2)))).trans (map_zero restrictToPairs)).symm
   rw [η_reg (N := _ ⋙ freeAb.obj (projSpace k d)) ξ x_zero, map_zero]
 
+-- Keeps definitional checks from unfolding the Ext groups.
+seal CategoryTheory.Abelian.Ext in
 /-- Let `k` be a field of characteristic zero with an embedding in `ℚ̄_p`, and let `z` be a
 `k`-point of projective `d`-space. The Hodge–Tate map `hodgeTateMap d` does not kill the class
 `pointClass d z` of `z` in the degree-`d` Hodge cohomology of projective `d`-space. -/
