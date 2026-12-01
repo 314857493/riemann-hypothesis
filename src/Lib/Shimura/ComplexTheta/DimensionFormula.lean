@@ -389,9 +389,9 @@ private lemma pairingMean_eq_zero_of_eq_zero {n : ℕ}
 
 omit hp in
 /-- Let `(B, χ)` be Appell–Humbert data for a full-rank lattice `L` in `V`, and let `s` and `t` be
-`n`-tuples of theta functions of type `(B, χ)`. If the pairing mean of `t` with the shift of `s` by
-each chosen coset representative of `B.dualLattice / L` vanishes at `0`, then for every `b : V` and
-`a ∈ B.dualLattice`, the Fourier coefficient of `pairingIntegrand t s b` at the character
+`n`-tuples of theta functions of type `(B, χ)`. If the pairing mean of the shift of `s` by each
+chosen coset representative of `B.dualLattice / L` with `t` vanishes at `0`, then for every `b : V`
+and `a ∈ B.dualLattice`, the Fourier coefficient of `pairingIntegrand t s b` at the character
 `x ↦ 𝐞 (B.riemannForm x a)` vanishes. -/
 private lemma IsAppellHumbert.quotMean_pairingIntegrand_eq_zero {n : ℕ}
     {s t : Fin n → B.thetaSpace χ}
