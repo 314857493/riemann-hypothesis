@@ -707,6 +707,43 @@ private lemma map_mem_conjProIwahori_iff {σ : F →+* F} (hσ : ∀ x : F, v (�
   simp [← map_inv, ← hσ (x _ _ - 1), mul_left_comm (_ ^ j), hσ, ← map_zpow, mul_assoc,
     mem_proIwahori, zpow_ne_zero]
 
+/-- Let `F` be a valued field, let `N : ℕ`, let `t : Fin N → Fˣ` have strictly increasing valuations
+`v (t i)`, let `σ : F →+* F` preserve `v` and act surjectively on `GL (Fin N) F`, and let
+`g : GL (Fin N) F`. For `b : ℕ` and `k` in the pro-`p` Iwahori subgroup `I₁`, if the twisted
+conjugate `diag(t)⁻¹ * (k⁻¹ * g * σ(k))` lies in `diag(t)⁻ʲ I₁ diag(t)ʲ` for every integer `j` with
+`0 ≤ j ≤ b`, then some `k'` in `I₁` puts its twisted conjugate in `diag(t)⁻ʲ I₁ diag(t)ʲ` for every
+integer `j` with `0 ≤ j ≤ b + 1`. -/
+private lemma exists_twistedConj_mem_conjProIwahori_succ
+    (ht : StrictMono fun i : Fin N ↦ v (t i : F)) {σ : F →+* F} (hσ : ∀ x : F, v (σ x) = v x)
+    (hσ_surj : Function.Surjective (GeneralLinearGroup.map (n := Fin N) σ)) (b : ℕ)
+    (k : proIwahori)
+    (hk : ∀ j : ℤ, 0 ≤ j → j ≤ b → twistedConj t g σ k ∈ conjProIwahori t j) :
+    ∃ k' : proIwahori, ∀ j : ℤ, 0 ≤ j → j ≤ b + 1 →
+      twistedConj t g σ k' ∈ conjProIwahori t j := by
+  -- Write `twistedConj t g σ k = u σ(z)` with `u` upper unitriangular in `I₁` and `σ(z)` in
+  -- `diag(t) I₁ diag(t)⁻¹`.
+  obtain ⟨u, hu, hu_conj⟩ : ∃ u ∈ unitriangular id F ⊓ proIwahori,
+      (diagGL t)⁻¹ * (u⁻¹ * twistedConj t g σ k) * diagGL t ∈ proIwahori :=
+    exists_unipotent_conj_mem_proIwahori ht.monotone (hk 0 le_rfl (by lia))
+  obtain ⟨z, hz⟩ : ∃ z : GL (Fin N) F, GeneralLinearGroup.map σ z = u⁻¹ * twistedConj t g σ k :=
+    hσ_surj _
+  have hu_mem (j : ℕ) : u ∈ conjProIwahori t j := by
+    simpa [← map_pow] using conj_unitriangular_mem_proIwahori (pow_mem ht.monotone j) hu
+  have hz_mem (j : ℕ) (hj : j ≤ b + 1) : z ∈ conjProIwahori t (j + -1) := by
+    rw [← map_mem_conjProIwahori_iff hσ, hz]
+    cases j with
+    | zero =>
+      -- for the index `-1`, membership is conjugation by `diag(t)⁻¹`, which is `hu_conj`
+      simpa [_root_.zpow_neg_one] using hu_conj
+    | succ j =>
+      -- `σ(z) = u⁻¹ * twistedConj t g σ k` and both factors lie in `diag(t)⁻ʲ I₁ diag(t)ʲ`
+      rw [Nat.cast_succ, add_neg_cancel_right]
+      exact mul_mem (inv_mem (hu_mem j)) (hk j (by lia) (by lia))
+  -- For `k' = k z⁻¹` one has `twistedConj t g σ k' = (t⁻¹ z t) u`.
+  refine ⟨k * ⟨z, hz_mem 1 (by lia)⟩⁻¹, fun j hj₀ hj ↦ ?_⟩
+  lift j to ℕ using hj₀
+  simpa [hz, mul_assoc, _root_.zpow_add] using proIwahori.mul_mem (hz_mem j (by lia)) (hu_mem j)
+
 /-- Let `v (t i)` increase strictly, let `σ` keep the valuation and act surjectively on
 `GL (Fin N) F`, and let `g` lie in `I₁ diag(t) I₁`. Then for all `a b : ℕ` some `k` in `I₁` has
 `diag(t)⁻¹ * (k⁻¹ * g * σ(k))` in `diag(t)⁻ʲ I₁ diag(t)ʲ` for every integer `j` with
@@ -727,30 +764,8 @@ private lemma exists_twistedConj_mem_conjProIwahori (ht : StrictMono fun i : Fin
   have h_widen (b : ℕ) (k : proIwahori)
       (hk : ∀ j : ℤ, 0 ≤ j → j ≤ b → twistedConj t g σ k ∈ conjProIwahori t j) :
       ∃ k' : proIwahori, ∀ j : ℤ, 0 ≤ j → j ≤ b + 1 →
-        twistedConj t g σ k' ∈ conjProIwahori t j := by
-    -- Write `twistedConj t g σ k = u σ(z)` with `u` upper unitriangular in `I₁` and `σ(z)` in
-    -- `diag(t) I₁ diag(t)⁻¹`.
-    obtain ⟨u, hu, hu_conj⟩ : ∃ u ∈ unitriangular id F ⊓ proIwahori,
-        (diagGL t)⁻¹ * (u⁻¹ * twistedConj t g σ k) * diagGL t ∈ proIwahori :=
-      exists_unipotent_conj_mem_proIwahori ht.monotone (hk 0 le_rfl (by lia))
-    obtain ⟨z, hz⟩ : ∃ z : GL (Fin N) F, GeneralLinearGroup.map σ z = u⁻¹ * twistedConj t g σ k :=
-      hσ_surj _
-    have hu_mem (j : ℕ) : u ∈ conjProIwahori t j := by
-      simpa [← map_pow] using conj_unitriangular_mem_proIwahori (pow_mem ht.monotone j) hu
-    have hz_mem (j : ℕ) (hj : j ≤ b + 1) : z ∈ conjProIwahori t (j + -1) := by
-      rw [← map_mem_conjProIwahori_iff hσ, hz]
-      cases j with
-      | zero =>
-        -- for the index `-1`, membership is conjugation by `diag(t)⁻¹`, which is `hu_conj`
-        simpa [_root_.zpow_neg_one] using hu_conj
-      | succ j =>
-        -- `σ(z) = u⁻¹ * twistedConj t g σ k` and both factors lie in `diag(t)⁻ʲ I₁ diag(t)ʲ`
-        rw [Nat.cast_succ, add_neg_cancel_right]
-        exact mul_mem (inv_mem (hu_mem j)) (hk j (by lia) (by lia))
-    -- For `k' = k z⁻¹` one has `twistedConj t g σ k' = (t⁻¹ z t) u`.
-    refine ⟨k * ⟨z, hz_mem 1 (by lia)⟩⁻¹, fun j hj₀ hj ↦ ?_⟩
-    lift j to ℕ using hj₀
-    simpa [hz, mul_assoc, _root_.zpow_add] using proIwahori.mul_mem (hz_mem j (by lia)) (hu_mem j)
+        twistedConj t g σ k' ∈ conjProIwahori t j :=
+    exists_twistedConj_mem_conjProIwahori_succ ht hσ hσ_surj b k hk
   -- Shifting, from `[-a, b + 1]` to `[-a - 1, b]`: `y = t (twistedConj t g σ k) t⁻¹` lies in `I₁`,
   -- and `twistedConj t g σ (k y) = σ(y)`.
   have h_shift (a b : ℕ) (k : proIwahori)

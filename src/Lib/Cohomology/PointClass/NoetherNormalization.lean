@@ -705,13 +705,11 @@ lemma IsCoordsWithUnit.exists_descend_of_injective (hξ : IsCoordsWithUnit L ξ 
     rw [← hj, ← Category.assoc]
     exact ht_over
   let y : PointsIn Y A := ⟨homMk x h_x_over⟩
-  have hx : IsCoordsWithUnit (((hyperplaneBundle ι).pull Limits.prod.fst).pull j) y v :=
-    ⟨ht, i, hv⟩
-  -- The image of `y` under `φ` has coordinates `g i • φ ∘ v = g`, as `ξ` has.
-  have hx_map : IsCoordsWithUnit (((hyperplaneBundle ι).pull Limits.prod.fst).pull j)
-      (PointsIn.map φ y) g := by
-    simpa [← Units.smul_def, h_coord] using hx.map_unit_smul φ hgi_unit.unit
-  exact ⟨_, hx, hξ.ext hx_map⟩
+  refine ⟨y, ⟨ht, i, hv⟩, ULift.down_injective (OverMorphism.ext ?_)⟩
+  -- The two points have the same image under the closed immersion.
+  apply (cancel_mono j).mp
+  change ξ.down.left ≫ j = (q ≫ x) ≫ j
+  rwa [Category.assoc]
 
 /-- Spreading out. Let ξ be a point over a field F with coordinates g, and let v_i ≠ 0 for some v
 satisfying the homogeneous relations of g. Then there are a k-algebra D, a point y over D, a map j :

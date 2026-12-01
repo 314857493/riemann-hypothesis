@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 import Lib.General.LinearAlgebra.MatrixPolynomials
@@ -75,15 +76,13 @@ def spanStabilizer (J X : Matrix n n E) : Subgroup (U J) where
     exact ⟨r * t, by
       rw [Subgroup.coe_mul, Units.val_mul, mul_assoc, ht, ← mul_assoc, hr, mul_assoc]⟩
   inv_mem' {γ} hγ := by
-    -- The matrices `M` with `M * X = X * r` for some `r` form a subalgebra,
-    -- which contains the inverses of its invertible elements.
-    let S : Subalgebra E (Matrix n n E) :=
-      { carrier := {M | ∃ r, M * X = X * r}
-        mul_mem' := fun ⟨r, hr⟩ ⟨t, ht⟩ ↦ ⟨r * t, by rw [mul_assoc, ht, ← mul_assoc, hr, mul_assoc]⟩
-        add_mem' := fun ⟨r, hr⟩ ⟨t, ht⟩ ↦ ⟨r + t, by rw [add_mul, hr, ht, mul_add]⟩
-        algebraMap_mem' c := ⟨algebraMap E _ c, by simp [Algebra.algebraMap_eq_smul_one]⟩ }
-    simpa [S, Subgroup.coe_inv, ← Matrix.inv_eq_left_inv γ.val.inv_mul] using
-      nonsing_inv_mem (S := S) hγ
+    obtain ⟨r, hr⟩ := hγ
+    -- The inverse of γ is a polynomial in γ, and the same polynomial in r acts on the columns.
+    obtain ⟨p, hp⟩ : (γ : Matrix n n E)⁻¹ ∈ (aeval (R := E) (γ : Matrix n n E)).range :=
+      nonsing_inv_mem ⟨Polynomial.X, aeval_X _⟩
+    refine ⟨aeval r p, ?_⟩
+    rw [Subgroup.coe_inv, ← Matrix.inv_eq_left_inv γ.val.inv_mul, ← hp]
+    exact Matrix.aeval_mul_eq_mul_aeval hr p
 
 variable {J X Y : Matrix n n E}
 
