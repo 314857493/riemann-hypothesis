@@ -246,39 +246,30 @@ lemma prod_pow_diagramWeight_eq (hF : FitsRanks n n' κ) (ρ : Φ → ℕ → NN
     rw [hP_smul, hP_sum]
     exact congrArg (· ^ _) (prod_congr rfl fun i hi ↦ hP_single τ ((mem_range.mp hi).trans h.isLt))
 
-/-- Let `z τ` be complex `n' τ × n τ` matrices, and assume `FitsRanks n n' κ`: at each `τ`,
-`#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`. There are numbers `ρ τ i ≥ 0` (in the
-proof, the squares of the sorted singular values of `z τ`) with two properties. (a)
-`∑ i < #(n τ), ρ τ i` is at most `∑ a b, ‖z τ a b‖ ^ 2`. (b) For every complex coordinate vector `ξ`
-on `WeylIndexFamily n κ`, the squared Gram norm `weylNormSq` of the Schur matrix image
-`schur κ z *ᵥ ξ` is at most `∏ τ, ∏ i < #(n τ), ρ τ i ^ λ(τ, i)` times `weylNormSq ξ`, where
+/-- Let `Φ` be a finite type, `n` and `n'` families of finite index types, and `κ` a weight with
+`FitsRanks n n' κ`: at each `τ`, `#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`.
+Let `z τ` be complex `n' τ × n τ` matrices and `ρ τ i ≥ 0` numbers such that for each `τ` and
+finite subset `A` of `n τ`, the product over `A` of the eigenvalues of `(z τ)ᴴ * z τ` is at most
+`∏ i < #A, ρ τ i`. Then for every complex coordinate vector `ξ` on `WeylIndexFamily n κ`, the
+squared Gram norm `weylNormSq` of `schur κ z *ᵥ ξ` is at most
+`∏ τ, ∏ i < #(n τ), ρ τ i ^ λ(τ, i)` times `weylNormSq ξ`, where
 `λ(τ, i) = diagramWeight (rankAt n') κ (τ, i)` is the sum of `κ τ h` over `i < h < #(n' τ)`. -/
-lemma weylNormSq_schur_le (hF : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' τ) (n τ) ℂ) :
-    ∃ ρ : Φ → ℕ → NNReal,
-      -- (a)
-      (∀ τ : Φ, (range (rankAt n τ)).sum (ρ τ) ≤ ∑ a : n' τ, ∑ b : n τ, ‖z τ a b‖ ^ 2) ∧
-      -- (b)
-      ∀ ξ : WeylIndexFamily n κ → ℂ,
-        weylNormSq (schur κ z *ᵥ ξ) ≤
-          (∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i)) *
-            weylNormSq ξ := by
-  -- Write `zᴴ z = U D Uᴴ` with `U` unitary and `D` diagonal with entries `d ≥ 0`; the `ρ τ i` are
-  -- these eigenvalues, sorted. On tensors a column of height `h` contributes at most
-  -- `ρ τ 0 ⋯ ρ τ (h - 1)`.
+private lemma weylNormSq_schur_le_of_prod_eigenvalues_le (hF : FitsRanks n n' κ)
+    (z : ∀ τ : Φ, Matrix (n' τ) (n τ) ℂ) (ρ : Φ → ℕ → NNReal)
+    (h_prod : ∀ (τ : Φ) (A : Finset (n τ)),
+      ∏ a ∈ A, (⟨(z τ).isHermitian_conjTranspose_mul_self.eigenvalues a,
+        (z τ).eigenvalues_conjTranspose_mul_self_nonneg a⟩ : NNReal) ≤
+      ∏ i ∈ range #A, ρ τ i)
+    (ξ : WeylIndexFamily n κ → ℂ) :
+    weylNormSq (schur κ z *ᵥ ξ) ≤
+      (∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i)) *
+        weylNormSq ξ := by
+  -- Write `zᴴ z = U D Uᴴ` with `U` unitary and `D` diagonal with entries `d ≥ 0`. On tensors a
+  -- column of height `h` contributes at most `ρ τ 0 ⋯ ρ τ (h - 1)`.
   have h_herm (τ : Φ) : ((z τ)ᴴ * z τ).IsHermitian := (z τ).isHermitian_conjTranspose_mul_self
   let d (τ : Φ) (a : n τ) : NNReal :=
     ⟨(h_herm τ).eigenvalues a, (z τ).eigenvalues_conjTranspose_mul_self_nonneg a⟩
   have hd (τ : Φ) (a : n τ) : d τ a = (h_herm τ).eigenvalues a := rfl
-  have h_enum (τ : Φ) : ∃ ρ : ℕ → NNReal,
-      ∑ i ∈ range #(univ : Finset (n τ)), ρ i = ∑ a : n τ, d τ a ∧
-        ∀ A ⊆ (univ : Finset (n τ)), ∏ a ∈ A, d τ a ≤ ∏ i ∈ range #A, ρ i :=
-    exists_enum_prod_le (d τ) univ
-  choose ρ h_sum h_prod using h_enum
-  refine ⟨ρ, fun τ ↦ ?_, fun ξ ↦ ?_⟩
-  · have h_trace : ∑ a, (d τ a : ℝ) = ∑ a, ∑ b, ‖z τ a b‖ ^ 2 := by
-      simpa [← ofReal_inj, hd, conj_mul'] using
-        (h_herm τ).trace_eq_sum_eigenvalues.symm.trans sum_comm
-    exact le_of_le_of_eq (mod_cast (h_sum τ).le) h_trace
   let D (τ : Φ) : Matrix (n τ) (n τ) ℂ := diagonal fun a : n τ ↦ (d τ a : ℂ)
   let U (τ : Φ) : Matrix (n τ) (n τ) ℂ := (h_herm τ).eigenvectorUnitary
   have h_spec (τ : Φ) : U τ * (D τ * star (U τ)) = (z τ)ᴴ * z τ := by
@@ -305,17 +296,50 @@ lemma weylNormSq_schur_le (hF : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' 
         schur_conjTranspose_weylGram_schur hF, smul_mulVec, G]
     _ ≤ c * (N * weylNormSq ξ) := by
       rw [← h_norm]
-      exact mul_le_mul_of_nonneg_left (dotProduct_weylGram_schur_diagonal_le d ρ
-        (fun τ A ↦ h_prod τ A (subset_univ A)) η) (mod_cast c.coe_nonneg)
+      exact mul_le_mul_of_nonneg_left (dotProduct_weylGram_schur_diagonal_le d ρ h_prod η)
+        (mod_cast c.coe_nonneg)
   have h_le : c * N ≤
       ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) := by
     rw [prod_pow_diagramWeight_eq hF]
-    exact mul_le_mul' (prod_le_prod fun τ _ ↦ pow_le_pow_left' (h_prod τ univ subset_rfl) _) le_rfl
+    exact mul_le_mul' (prod_le_prod fun τ _ ↦ pow_le_pow_left' (h_prod τ univ) _) le_rfl
   calc weylNormSq (schur κ z *ᵥ ξ)
     _ ≤ c * (N * weylNormSq ξ) := mod_cast h_bound
     _ ≤ _ := by
       rw [← mul_assoc, ← NNReal.coe_mul]
       exact mul_le_mul_of_nonneg_right (mod_cast h_le) (weylNormSq_nonneg ξ)
+
+/-- Let `z τ` be complex `n' τ × n τ` matrices, and assume `FitsRanks n n' κ`: at each `τ`,
+`#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`. There are numbers `ρ τ i ≥ 0` (in the
+proof, the squares of the sorted singular values of `z τ`) with two properties. (a)
+`∑ i < #(n τ), ρ τ i` is at most `∑ a b, ‖z τ a b‖ ^ 2`. (b) For every complex coordinate vector `ξ`
+on `WeylIndexFamily n κ`, the squared Gram norm `weylNormSq` of the Schur matrix image
+`schur κ z *ᵥ ξ` is at most `∏ τ, ∏ i < #(n τ), ρ τ i ^ λ(τ, i)` times `weylNormSq ξ`, where
+`λ(τ, i) = diagramWeight (rankAt n') κ (τ, i)` is the sum of `κ τ h` over `i < h < #(n' τ)`. -/
+lemma weylNormSq_schur_le (hF : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' τ) (n τ) ℂ) :
+    ∃ ρ : Φ → ℕ → NNReal,
+      -- (a)
+      (∀ τ : Φ, (range (rankAt n τ)).sum (ρ τ) ≤ ∑ a : n' τ, ∑ b : n τ, ‖z τ a b‖ ^ 2) ∧
+      -- (b)
+      ∀ ξ : WeylIndexFamily n κ → ℂ,
+        weylNormSq (schur κ z *ᵥ ξ) ≤
+          (∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i)) *
+            weylNormSq ξ := by
+  -- The `ρ τ i` are the eigenvalues `d ≥ 0` of `zᴴ z`, sorted.
+  have h_herm (τ : Φ) : ((z τ)ᴴ * z τ).IsHermitian := (z τ).isHermitian_conjTranspose_mul_self
+  let d (τ : Φ) (a : n τ) : NNReal :=
+    ⟨(h_herm τ).eigenvalues a, (z τ).eigenvalues_conjTranspose_mul_self_nonneg a⟩
+  have hd (τ : Φ) (a : n τ) : d τ a = (h_herm τ).eigenvalues a := rfl
+  have h_enum (τ : Φ) : ∃ ρ : ℕ → NNReal,
+      ∑ i ∈ range #(univ : Finset (n τ)), ρ i = ∑ a : n τ, d τ a ∧
+        ∀ A ⊆ (univ : Finset (n τ)), ∏ a ∈ A, d τ a ≤ ∏ i ∈ range #A, ρ i :=
+    exists_enum_prod_le (d τ) univ
+  choose ρ h_sum h_prod using h_enum
+  refine ⟨ρ, fun τ ↦ ?_,
+    weylNormSq_schur_le_of_prod_eigenvalues_le hF z ρ fun τ A ↦ h_prod τ A (subset_univ A)⟩
+  have h_trace : ∑ a, (d τ a : ℝ) = ∑ a, ∑ b, ‖z τ a b‖ ^ 2 := by
+    simpa [← ofReal_inj, hd, conj_mul'] using
+      (h_herm τ).trace_eq_sum_eigenvalues.symm.trans sum_comm
+  exact le_of_le_of_eq (mod_cast (h_sum τ).le) h_trace
 
 end New
 
