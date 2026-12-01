@@ -132,8 +132,8 @@ private lemma New.identDistrib_tsum_block {Γ S : Subgroup G} [DiscreteTopology 
   · refine identDistrib_tsum_cutoff (le_refl Γ) (fun γ y ↦ ?_) (hm D) hk
     change γ • y ∈ D ↔ y ∈ D
     rw [hD, hD]
-    simpa only [Equiv.coe_mulRight, mul_smul] using
-      (Equiv.mulRight γ).exists_congr_right (q := fun δ : Γ ↦ δ • y ∈ C)
+    exact ⟨fun ⟨δ, h⟩ ↦ ⟨δ * γ, by simpa [mul_smul] using h⟩,
+      fun ⟨δ, h⟩ ↦ ⟨δ * γ⁻¹, by simpa [mul_smul] using h⟩⟩
   · refine identDistrib_tsum_cutoff hS (fun s y ↦ ?_) (hm C) hk
     let γ := Subgroup.inclusion hS s
     refine ⟨fun hy ↦ ?_, fun hy ↦ (hC γ y hy).2 s.property⟩
