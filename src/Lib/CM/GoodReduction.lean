@@ -138,10 +138,13 @@ lemma QuadField.not_lattice_le_comap_half (L : PeriodPair) {a : ℂ} (ha : a.re 
   norm_cast at h_parity
   lia
 
-/-- If `L' = c L` for lattices `L`, `L'` and `c ≠ 0`, then `℘_{L'}(c z) = c⁻² ℘_L(z)`. -/
-lemma weierstrassP_mul_eq_of_mul_mem_iff {L L' : PeriodPair} {c : ℂ} (hc : c ≠ 0)
+/-- If `L' = c L` for lattices `L`, `L'`, then `℘_{L'}(c z) = c⁻² ℘_L(z)`. -/
+lemma weierstrassP_mul_eq_of_mul_mem_iff {L L' : PeriodPair} {c : ℂ}
     (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x ∈ L.lattice) (z : ℂ) :
     ℘[L'] (c * z) = ℘[L] z * (c ^ 2)⁻¹ := by
+  have hc : c ≠ 0 := by
+    intro hc
+    exact L.ω₁_div_two_notMem_lattice ((hL' _).1 (by simp [hc]))
   let e : L.lattice ≃ L'.lattice := (Equiv.mulLeft₀ c hc).subtypeEquiv fun x ↦ (hL' x).symm
   have he (l : L.lattice) : (e l : ℂ) = c * l := rfl
   rw [weierstrassP, weierstrassP, ← e.tsum_eq, ← tsum_mul_right]
@@ -207,7 +210,7 @@ lemma QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal [PrimeSevenModEigh
   have h_mem (z : ℂ) : c * z ∈ (L c).lattice ↔ z ∈ (L 1).lattice := by
     simp [mem_iff, mem_scaledIdeal]
   have h_g₂_eq : (L c).g₂ = 12 * ℘[L c] (c * (l / 2)) ^ 2 - 4 := by
-    rw [g₂_eq_of_mul_mem_iff c.ne_zero h_mem, weierstrassP_mul_eq_of_mul_mem_iff c.ne_zero h_mem]
+    rw [g₂_eq_of_mul_mem_iff c.ne_zero h_mem, weierstrassP_mul_eq_of_mul_mem_iff h_mem]
     grind [c.ne_zero]
   let C : CMLattice d :=
     { periodPair := L c
