@@ -563,19 +563,13 @@ lemma q_eq_iff_chiK_ne_neg_one (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal) [Pr
   have hinert := fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime (finrank_eq_two d) p
   rw [hchar _ _ hD] at hinert
   rw [ne_eq, hinert]
-  rcases span_eq_or_exists_span_eq_mul w hw with ⟨h_span, hq⟩ | ⟨_, _, hq, _⟩
+  rcases span_eq_or_exists_span_eq_mul w hw with ⟨h_span, hq⟩ | ⟨J, hJ, hq, _⟩
   · simp [hq, hp.out.pow_eq_iff, h_span, w.isPrime]
   · refine iff_of_true hq fun hprime ↦ ?_
-    have hmax : (span {(p : 𝓞 (QuadField d))}).IsMaximal :=
-      hprime.isMaximal (by simp [hp.out.ne_zero])
-    have h_eq := hmax.eq_of_le w.isPrime.ne_top (by simpa using hw)
-    have h_norm : (span {(p : 𝓞 (QuadField d))}).absNorm = p ^ 2 := by
-      rw [pow_two]
-      exact_mod_cast absNorm_span_eq_mul_star d p
-    change w.asIdeal.absNorm = p at hq
-    rw [← h_eq, h_norm] at hq
-    have := hp.out.one_lt
-    nlinarith
+    -- In this Dedekind domain the nonzero prime ideal `(p)` would be irreducible.
+    have hirr : Irreducible (span {(p : 𝓞 (QuadField d))}) :=
+      (Ideal.prime_of_isPrime (by simp [hp.out.ne_zero]) hprime).irreducible
+    simpa [Ideal.isUnit_iff, w.isPrime.ne_top, J.isPrime.ne_top] using hirr.isUnit_or_isUnit hJ
 
 /-- Let `d ≡ 3 mod 4` and let `w` be a place of `K = ℚ(√-d)` over the prime `p`. Write `u.q` for
 the absolute norm of a place `u`. There is a place `J` such that
