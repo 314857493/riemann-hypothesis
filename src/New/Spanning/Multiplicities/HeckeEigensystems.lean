@@ -353,9 +353,10 @@ lemma hasHeckePolynomial_of_mem_eigenPart {p : FinPlace D.E × ℕ → ℂ} {y :
     rw [← D.coe_heckeOperator_apply V hw, (D.mem_eigenPart V).1 hy, coe_smul]
 
 
-/-- For distinct eigensystems `q` and `e`, there is an element `S` of `D.heckeAlgebra` together
-with a scalar function `c` such that `c q = 1`, `c e = 0`, and on every hermitian space `V` the
-operator `S` acts on `D.eigenPart V d` by scalar multiplication by `c d`. -/
+/-- For data `D` and distinct eigensystems `q` and `e`, there is an element `S` of
+`D.heckeAlgebra` together with a scalar function `c` such that `c q = 1`, `c e = 0`, and for every
+eigensystem `d` and every hermitian space `V`, the operator `S` acts on `D.eigenPart V d` by scalar
+multiplication by `c d`. -/
 private lemma exists_hecke_sep_eigenPart {q e : FinPlace D.E × ℕ → ℂ} (hne : q ≠ e) :
     ∃ (S : D.heckeAlgebra) (c : (FinPlace D.E × ℕ → ℂ) → ℂ),
       c q = 1 ∧ c e = 0 ∧
