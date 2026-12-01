@@ -73,13 +73,13 @@ variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]}
 
 /-- If `u x` is, after reindexing by `blockEquiv`, the block `ρ` plus the characters `ξ e`, then so
 is its extension to `O[X j][G]` (`polyAction`, and `polyChar` for the characters). -/
-lemma polyAction_eq_reindex {r : Type} [Fintype r] [DecidableEq r] {t : ℕ}
-    (blockEquiv : r ⊕ Fin t ≃ σ) {x : Y} {ρ : G →* Matrix r r O} {ξ : Fin t → G →* O}
+lemma polyAction_eq_reindex {r ι : Type} [Fintype r] [DecidableEq r] [DecidableEq ι]
+    (blockEquiv : r ⊕ ι ≃ σ) {x : Y} {ρ : G →* Matrix r r O} {ξ : ι → G →* O}
     (hu : ∀ g : G, u x g = reindex blockEquiv blockEquiv
-      (fromBlocks (ρ g) 0 0 (diagonal fun e : Fin t ↦ ξ e g)))
+      (fromBlocks (ρ g) 0 0 (diagonal fun e : ι ↦ ξ e g)))
     (c : (MvPolynomial J O)[G]) :
     polyAction J (u x) c = reindex blockEquiv blockEquiv
-      (fromBlocks (polyAction J ρ c) 0 0 (diagonal fun e : Fin t ↦ polyChar J (ξ e) c)) := by
+      (fromBlocks (polyAction J ρ c) 0 0 (diagonal fun e : ι ↦ polyChar J (ξ e) c)) := by
   rw [← Equiv.symm_apply_eq]
   ext1 (i | i) (j | j)
   · simp [polyAction, hu, lift_apply, Finsupp.sum, Matrix.sum_apply]
