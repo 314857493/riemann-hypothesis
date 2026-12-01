@@ -127,20 +127,17 @@ lemma smul_X_smul_mem_of_forall_form {z : G → n → O}
     rw [map_smul, map_sub, smul_sub, h_form Ψ hΨ hΨ_τ, sub_self]
   simpa [smul_sub] using sub_mem h_rel (smul_of_tower_mem T C (h_tie j))
 
-/-- Let `O` be a discrete valuation ring, `G` a type with decidable equality, `J` a finite linearly
-ordered type, `n` a finite type, `s : Finset G`, `Φ : (n → O) →ₗ[O] s → MvPolynomial J O`, and
-`z : G → n → O`. Let `N`, `K : Submodule (MvPolynomial J O) (s → MvPolynomial J O)` satisfy `N ≤ K`,
-let `p : O` be nonzero, `τ`, `τ'`, `φ`, `φ' : J → G`, `C : O`, `I : Finset J`, and `A : Set G`.
-Suppose `Φ (p • w) ∈ N` for all `w : n → O`, `Φ (z (τ j)) - X j • Φ (z (φ j)) ∈ N` and
-`Φ (z (τ' j)) - X j • Φ (z (φ' j)) ∈ N` for all `j : J`, and for every `j ∈ I` and `i < j`, either
-`i ∈ I` or `X i • u ∈ N` for all `u : s → MvPolynomial J O`. Suppose further that for every
-`K' : Submodule (MvPolynomial J O) (s → MvPolynomial J O)` with `K ≤ K'`,
-`formsMod Φ z K' p ≤ formsMod Φ z N p ⊓ .pi A ⊥`, and that for every `j ∈ I` and
-`c ∈ formsMod Φ z N p ⊓ .pi A ⊥`, if `c (τ i) = c (τ' i)` for all `i < j` and
-`c (φ i) = c (φ' i)` for all `i < j` with `i ∈ I`, then `C • c (τ j) = C • c (τ' j)`. Then there
-exists `T : Submodule (MvPolynomial J O) (s → MvPolynomial J O)` with `K ≤ T` such that
-`Φ (z (φ j) - z (φ' j)) ∈ T` for all `j ∈ I` and `d * ∏ j ∈ I, C • X j ∈ fittingIdeal K` for all
-`d ∈ fittingIdeal T`. -/
+/-- Let `O` be a discrete valuation ring, `R = MvPolynomial J O` the polynomial ring in variables
+`X j`, `Φ : O^n → R^s`, and put `y g = Φ (z g)` and `v j = Φ (z (φ j) - z (φ' j))`. Let `N ≤ K`
+be submodules of `R^s` and `p ≠ 0` in `O` with `Φ (p • O^n) ⊆ N`. Suppose that modulo `N`,
+`y (τ j) = X j • y (φ j)` and `y (τ' j) = X j • y (φ' j)` for every `j`, and every `i` below a
+member of `I` lies in `I` or has `X i • R^s ⊆ N`. Let `Z = formsMod Φ z N p` be the module of the
+functions `Ψ ∘ z` on `G` for linear `Ψ : O^n → O / p` vanishing on `Φ⁻¹ N`, and let `Z₀` be its
+part vanishing on `A ⊆ G`. Suppose every enlargement `K' ≥ K` has its forms `formsMod Φ z K' p`
+in `Z₀`, and `Z₀` satisfies the triangle condition for `I` with `C : O`: for `j ∈ I` and `c ∈ Z₀`,
+if `c (τ i) = c (τ' i)` for all `i < j` and `c (φ i) = c (φ' i)` for those `i < j` in `I`, then
+`C • c (τ j) = C • c (τ' j)`. Then adding the vectors `v j`, `j ∈ I`, to `K` gives a submodule
+`T ≥ K` whose Fitting ideal times `∏ j ∈ I, C • X j` lies in that of `K`. -/
 private lemma exists_ge_mul_prod_X_mem_fittingIdeal [DecidableEq G] [Finite J] {z : G → n → O}
     {N K : Submodule (MvPolynomial J O) (s → MvPolynomial J O)} {p : O} {τ τ' φ φ' : J → G}
     {C : O} {I : Finset J} {A : Set G} (hp : p ≠ 0) (hNK : N ≤ K)
