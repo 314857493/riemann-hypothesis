@@ -124,8 +124,9 @@ variable {s' o u V γ e a F}
 /-- For signs `s` on `n`, a finite type `n'`, a positive-first ordering `o : n → ℤ`
 (`IsPosFirstOrder`), integers `γ₀` and `e₀`, a Harish-Chandra parameter `l` on `n` that orders
 indices of equal sign as `o` does, a Harish-Chandra parameter `l'` on `n'`, and weights `ν` on `n'`
-and `μ` on `n`, if a polynomial `P` in `n' × n` variables is a joint highest vector (`IsJointHighest`)
-for the standard dual pair `std 1 s γ₀ e₀` with parameters `l'` and `-l` and weights `ν` and `μ`,
+and `μ` on `n`, if a polynomial `P` in `n' × n` variables is a joint highest vector
+(`IsJointHighest`) for the standard dual pair `std 1 s γ₀ e₀` with parameters `l'` and `-l` and
+weights `ν` and `μ`,
 then `P` is `K`-highest of weight `μ` for `toHCParam 1 (-o)` under the swapped oscillator action
 `(std 1 s γ₀ e₀).swap.oscRows`. -/
 private lemma isKHighest_swap_oscRows_of_isJointHighest {γ₀ e₀ : ℤ} (ho : IsPosFirstOrder s o)
