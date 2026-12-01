@@ -93,10 +93,11 @@ structure SieveSystem (u : C → U) (ι : U → C) (n : ℕ) (J : ℕ → (ℕ �
 variable {u : C → U} {ι : U → C} {n : ℕ} {J : ℕ → (ℕ → U) → (ℕ → U) → ℂ} {ψ : C → ℂ} {B₀ : ℝ}
   {Λ : ℕ → (ℕ → U) → ℝ} {β : C → ℝ}
 
-/-- Bounds on the norms of finitely many complex factors `f v` and of one more factor `a` multiply
-to a bound on the norm of their product. -/
-lemma norm_prod_mul_le_prod_mul {f : τ → ℂ} {g : τ → ℝ} {a : ℂ} {b : ℝ}
-    (hf : ∀ v : τ, ‖f v‖ ≤ g v) (ha : ‖a‖ ≤ b) : ‖(∏ v : τ, f v) * a‖ ≤ (∏ v : τ, g v) * b :=
+/-- Bounds on the norms of finitely many factors `f v` and of one more factor `a` in a normed
+commutative ring `K` with `‖1‖ = 1` multiply to a bound on the norm of their product. -/
+lemma norm_prod_mul_le_prod_mul {K : Type*} [NormedCommRing K] [NormOneClass K]
+    {f : τ → K} {g : τ → ℝ} {a : K} {b : ℝ} (hf : ∀ v : τ, ‖f v‖ ≤ g v) (ha : ‖a‖ ≤ b) :
+    ‖(∏ v : τ, f v) * a‖ ≤ (∏ v : τ, g v) * b :=
   norm_mul_le_of_le ((norm_prod_le univ f).trans (by gcongr with v; exact hf v)) ha
 
 /-- Schur's product theorem for finitely many kernels: the entrywise product of positive
