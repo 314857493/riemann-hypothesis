@@ -64,10 +64,7 @@ lemma New.integral_comp_quotientMk {G E : Type*} [Group G] [TopologicalSpace G]
       Set.ext fun y ↦ by simp [eq_comm (b := (a : G ⧸ J)), QuotientGroup.eq]
     simp [map_apply h_meas (measurableSet_singleton _), h_coset]
   have h_count : ∫ q : G ⧸ J, f q ∂count = ∑' q : G ⧸ J, f q := by
-    by_cases hf : Integrable f count
-    · simp [integral_countable hf]
-    · rw [integral_undef hf, tsum_eq_zero_of_not_summable]
-      rwa [← summable_norm_iff, ← integrable_count_iff]
+    simpa [count] using integral_sum_dirac (f := f) (c := 1) (x := id) fun _ ↦ ENNReal.one_ne_top
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   rw [← integral_map h_meas.aemeasurable measurable_from_top.aestronglyMeasurable, h_map,
