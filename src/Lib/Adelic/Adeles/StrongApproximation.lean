@@ -565,15 +565,14 @@ open MeasureTheory Measure Complex QuotientAddGroup NumberField Finset Circle
 
 namespace New
 
-/-- Smooth an integrable function `F` on the adeles by a continuous function `η` on `𝔸 E ⧸ E` with
-`|η| ≤ 1`. The Fourier coefficient at `ξ : E` of `z ↦ ∫ η(z + x) F(x) dx` (a mean `quotMean` over
-`𝔸 E ⧸ E`: the integral, for the Haar probability measure `addHaarMeasure ⊤`, of the value at a lift
-`q.out` of each class `q`) is the coefficient of `η` times the Fourier transform
-`∫ ψ(-ξ x) F(x) dx`. Here `ψ = stdAddChar E` is the standard character and `ratAdeles E` the image
-of `E` in the adeles. -/
+/-- Smooth an integrable function `F` on the adeles by a continuous function `η` on `𝔸 E ⧸ E`. The
+Fourier coefficient at `ξ : E` of `z ↦ ∫ η(z + x) F(x) dx` (a mean `quotMean` over `𝔸 E ⧸ E`: the
+integral, for the Haar probability measure `addHaarMeasure ⊤`, of the value at a lift `q.out` of
+each class `q`) is the coefficient of `η` times the Fourier transform `∫ ψ(-ξ x) F(x) dx`. Here
+`ψ = stdAddChar E` is the standard character and `ratAdeles E` the image of `E` in the adeles. -/
 lemma IsDualFamily.quotMean_stdAddChar_mul_integral {E : Type*} [Field E] [NumberField E]
     [IsTotallyComplex E] [PlaceEmbedding E] {F : 𝔸 E → ℝ} (hF : Integrable F)
-    {η : C(𝔸 E ⧸ ratAdeles E, ℝ)} (hη_le : ∀ q : 𝔸 E ⧸ ratAdeles E, ‖η q‖ ≤ 1) (ξ : E) :
+    {η : C(𝔸 E ⧸ ratAdeles E, ℝ)} (ξ : E) :
     (quotMean (ratAdeles E) fun z : 𝔸 E ↦
         stdAddChar E (toAdele ξ * z) * ∫ x : 𝔸 E, (η ↑(z + x) * F x : ℂ)) =
       (quotMean (ratAdeles E) fun z : 𝔸 E ↦ stdAddChar E (toAdele ξ * z) * ofReal (η z)) *
@@ -584,12 +583,13 @@ lemma IsDualFamily.quotMean_stdAddChar_mul_integral {E : Type*} [Field E] [Numbe
     have h_per : IsContPeriodic (ratAdeles E) fun y : 𝔸 E ↦ ofReal (η ↑(y + x)) :=
       ⟨by fun_prop, by simp +contextual [← eq_zero_iff]⟩
     simpa [ψ, mul_comm] using (mul_quotMean_translate h_per ξ (-x)).symm
-  -- `F` is integrable and the other factors are measurable and bounded by one
+  -- `F` is integrable and the other factors are measurable and bounded on the compact quotient
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn η.continuous.continuousOn
   have h_int : Integrable (fun p : (𝔸 E ⧸ ratAdeles E) × 𝔸 E ↦ ψ p.1.out * η (p.1 + p.2) * F p.2)
       ((addHaarMeasure ⊤).prod volume) :=
-    (hF.comp_snd _).ofReal.bdd_mul (c := 1)
+    (hF.comp_snd _).ofReal.bdd_mul (c := C)
       ((isDualFamily_ratAdeles.periodic ξ).integrable_out.aestronglyMeasurable.comp_fst.mul
-        (by fun_prop)) (.of_forall fun p ↦ by simpa [ψ, norm_coe] using hη_le _)
+        (by fun_prop)) (.of_forall fun p ↦ by simpa [ψ, norm_coe] using hC _ (Set.mem_univ _))
   -- exchange the mean over `z` and the integral over `x`, then apply `h_shift`
   simp only [ψ, quotMean, mk_add, out_eq'] at h_shift ⊢
   simp only [← integral_const_mul, ← mul_assoc]
@@ -597,29 +597,29 @@ lemma IsDualFamily.quotMean_stdAddChar_mul_integral {E : Type*} [Field E] [Numbe
   simp only [integral_mul_const, h_shift]
 
 /-- Upper bound for `∫ η F` by Fourier inversion on `𝔸 E ⧸ E`. Let `F` be integrable on the adeles
-and `η` continuous on `𝔸 E ⧸ E` with values in `[0, 1]`. If `S` bounds the finite sums over `ξ : E`
-of the absolute values of the Fourier transform `∫ ψ(-ξ x) F(x) dx`, then `∫ η F ≤ (∫ η) S`. Here
+and `η` continuous and nonnegative on `𝔸 E ⧸ E`. If `S` bounds the finite sums over `ξ : E` of the
+absolute values of the Fourier transform `∫ ψ(-ξ x) F(x) dx`, then `∫ η F ≤ (∫ η) S`. Here
 `ψ = stdAddChar E` is the standard character, `ratAdeles E` is the image of `E` under the diagonal
 embedding `toAdele`, and `addHaarMeasure ⊤` is the Haar probability measure on the quotient. -/
 lemma IsDualFamily.integral_mul_le_of_sum_norm_le {E : Type*} [Field E] [NumberField E]
     [IsTotallyComplex E] [PlaceEmbedding E] {S : ℝ} {F : 𝔸 E → ℝ} (hF : Integrable F)
     (hS : ∀ Y : Finset E, ∑ ξ ∈ Y, ‖∫ x : 𝔸 E, stdAddChar E (toAdele ξ * -x) * ofReal (F x)‖ ≤ S)
-    {η : C(𝔸 E ⧸ ratAdeles E, ℝ)} (hη_nonneg : ∀ q : 𝔸 E ⧸ ratAdeles E, 0 ≤ η q)
-    (hη_le : ∀ q : 𝔸 E ⧸ ratAdeles E, ‖η q‖ ≤ 1) :
+    {η : C(𝔸 E ⧸ ratAdeles E, ℝ)} (hη_nonneg : ∀ q : 𝔸 E ⧸ ratAdeles E, 0 ≤ η q) :
     ∫ x : 𝔸 E, η x * F x ≤ (∫ q : 𝔸 E ⧸ ratAdeles E, η q ∂addHaarMeasure ⊤) * S := by
   set J : ℝ := ∫ q : 𝔸 E ⧸ ratAdeles E, η q ∂addHaarMeasure ⊤ with hJ
   have hJ_nonneg : 0 ≤ J := integral_nonneg hη_nonneg
   -- `G` is `F` smoothed by `η`: a continuous periodic function with `G 0 = ∫ η F`.
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn η.continuous.continuousOn
   let G (z : 𝔸 E) : ℂ := ∫ x : 𝔸 E, η ↑(z + x) * F x
   have hG_per : IsContPeriodic (ratAdeles E) G := by
-    refine ⟨continuous_of_dominated (by fun_prop) (fun z ↦ .of_forall fun x ↦ ?_) hF.norm
-      (.of_forall (by fun_prop)), by simp +contextual [G, ← eq_zero_iff]⟩
-    grw [norm_mul, norm_real, hη_le, one_mul, norm_real]
+    refine ⟨continuous_of_dominated (by fun_prop) (fun z ↦ .of_forall fun x ↦ ?_)
+      (hF.norm.const_mul C) (.of_forall (by fun_prop)), by simp +contextual [G, ← eq_zero_iff]⟩
+    grw [norm_mul, norm_real, hC _ (Set.mem_univ _), norm_real]
   let coeff (ξ : E) (f : 𝔸 E → ℂ) : ℂ :=
     quotMean (ratAdeles E) fun z : 𝔸 E ↦ stdAddChar E (toAdele ξ * z) * f z
   have coeff_G (ξ : E) : coeff ξ G =
       coeff ξ (fun z ↦ η z) * ∫ x : 𝔸 E, stdAddChar E (toAdele ξ * -x) * ofReal (F x) :=
-    quotMean_stdAddChar_mul_integral hF hη_le ξ
+    quotMean_stdAddChar_mul_integral hF ξ
   have coeff_η (ξ : E) : ‖coeff ξ fun z ↦ η z‖ ≤ J :=
     (norm_integral_le_integral_norm _).trans (by simp [hJ, norm_coe, abs_of_nonneg, hη_nonneg])
   have h_sum_le (Y : Finset E) : ∑ ξ ∈ Y, ‖coeff ξ G‖ ≤ J * S := by
@@ -656,31 +656,32 @@ private lemma mul_le_integral_count_mul_add {E : Type*} [Field E] [NumberField E
 
 /-- Lower bound for `∫ η F` by folding the integral over `E`. Let `F ≥ 0` be integrable on `𝔸 E`
 (for its `volume` measure, which is also used for `∫ x, η x * F x`), let `T` be a finite subset of
-the image `ratAdeles E` of `E`, and let `η` be continuous on `𝔸 E ⧸ E` with values in `[0, 1]` and
-positive integral; `η x` for `x : 𝔸 E` means `η` evaluated at the class of `x`. If every class at
-which `η` is not zero contains a point `u` with `c ≤ ∑ t ∈ T, F (t + u)`, then `(∫ η) * c ≤ ∫ η F`,
-where `∫ η` is taken for the Haar probability measure `addHaarMeasure ⊤` on the quotient. -/
+the image `ratAdeles E` of `E`, and let `η` be continuous and nonnegative on `𝔸 E ⧸ E`; `η x` for
+`x : 𝔸 E` means `η` evaluated at the class of `x`. If every class at which `η` is not zero contains
+a point `u` with `c ≤ ∑ t ∈ T, F (t + u)`, then `(∫ η) * c ≤ ∫ η F`, where `∫ η` is taken for the
+Haar probability measure `addHaarMeasure ⊤` on the quotient. -/
 lemma IsDualFamily.mul_le_integral_mul_of_le_sum {E : Type*} [Field E] [NumberField E]
     [IsTotallyComplex E] [PlaceEmbedding E] {c : ℝ} {F : 𝔸 E → ℝ} (hF : Integrable F)
     (hF_nonneg : 0 ≤ F) {T : Finset (ratAdeles E)} {η : C(𝔸 E ⧸ ratAdeles E, ℝ)}
-    (hη_nonneg : ∀ q : 𝔸 E ⧸ ratAdeles E, 0 ≤ η q) (hη_le : ∀ q : 𝔸 E ⧸ ratAdeles E, ‖η q‖ ≤ 1)
-    (hη_pos : 0 < ∫ q : 𝔸 E ⧸ ratAdeles E, η q ∂addHaarMeasure ⊤)
+    (hη_nonneg : ∀ q : 𝔸 E ⧸ ratAdeles E, 0 ≤ η q)
     (hη_supp : ∀ x : 𝔸 E, η x ≠ 0 → ∃ u : 𝔸 E, x - u ∈ ratAdeles E ∧ c ≤ ∑ t ∈ T, F (t + u)) :
     (∫ q : 𝔸 E ⧸ ratAdeles E, η q ∂addHaarMeasure ⊤) * c ≤ ∫ x : 𝔸 E, η x * F x := by
   -- `μ` computes integrals over `𝔸 E ⧸ E` and has total mass one.
   set μ : Measure (𝔸 E) := (ratAdeles E).quotMeasure
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn η.continuous.continuousOn
   have hJ_eq : ∫ q : 𝔸 E ⧸ ratAdeles E, η q ∂addHaarMeasure ⊤ = ∫ x : 𝔸 E, η x ∂μ := by
     simpa [μ, quotMean, integral_complex_ofReal, average_eq_integral] using
       (average_quotMeasure_eq_quotMean (ratAdeles E) volume (F := fun y ↦ ofReal (η y))
         ⟨by fun_prop, by simp +contextual [← eq_zero_iff]⟩).symm
-  have hη_int : Integrable (fun x : 𝔸 E ↦ η x) μ := .of_integral_ne_zero (hη_pos.trans_eq hJ_eq).ne'
+  have hη_int : Integrable (fun x : 𝔸 E ↦ η x) μ :=
+    .of_bound (by fun_prop) C (.of_forall fun x ↦ hC _ (Set.mem_univ _))
   have hη_add (g : ratAdeles E) (x : 𝔸 E) : η (g + x : 𝔸 E) = η x := by simp [(eq_zero_iff _).2]
   obtain ⟨h_int, h_fold⟩ :
       Integrable (fun p : 𝔸 E × ratAdeles E ↦ η p.1 * F (p.2 + p.1)) (μ.prod count) ∧
         ∫ x : 𝔸 E, ∫ g : ratAdeles E, η x * F (g + x) ∂count ∂μ = ∫ x : 𝔸 E, η x * F x := by
     simpa only [Function.comp_def, AddSubgroup.vadd_def, vadd_eq_add, hη_add] using
       (measurePreserving_addOrbitMeasure (H := ratAdeles E) (ν := count)).fubini
-        (hF.bdd_mul (by fun_prop) (.of_forall fun x ↦ hη_le x))
+        (hF.bdd_mul (c := C) (by fun_prop) (.of_forall fun x ↦ hC x (Set.mem_univ _)))
   -- The inner sum over `E` is at least `η x * c`.
   have h_inner (x : 𝔸 E) (hx : Integrable (fun g : ratAdeles E ↦ η x * F (g + x)) count) :
       η x * c ≤ ∫ g : ratAdeles E, η x * F (g + x) ∂count :=
@@ -715,8 +716,6 @@ lemma IsDualFamily.sum_le_of_fourier {E : Type*} [Field E] [NumberField E] [IsTo
       (isOpenMap_coe W isOpen_setOfPred_eventually_nhds)
       (Set.singleton_subset_iff.2 ⟨0, h_lsc m (by simpa using hm), mk_zero _⟩)
   have hη_nonneg (q : 𝔸 E ⧸ ratAdeles E) : 0 ≤ η q := (hη_mem q).1
-  have hη_le (q : 𝔸 E ⧸ ratAdeles E) : ‖η q‖ ≤ 1 := by
-    simpa [abs_of_nonneg, hη_nonneg] using (hη_mem q).2
   have hη_sum (x : 𝔸 E) (hx : η x ≠ 0) :
       ∃ u : 𝔸 E, x - u ∈ ratAdeles E ∧ m ≤ ∑ t ∈ T, F (t + u) := by
     obtain ⟨u, hu, hux⟩ : ∃ u ∈ W, (u : 𝔸 E ⧸ ratAdeles E) = x := hη_supp (subset_closure hx)
@@ -726,8 +725,8 @@ lemma IsDualFamily.sum_le_of_fourier {E : Type*} [Field E] [NumberField E] [IsTo
     hη_compact hη_nonneg (by simp [hη_one rfl])
   refine le_of_mul_le_mul_left ?_ hJ_pos
   calc J * m ≤ ∫ x : 𝔸 E, η x * F x :=
-      mul_le_integral_mul_of_le_sum hF hF_nonneg hη_nonneg hη_le hJ_pos hη_sum
-    _ ≤ J * S := integral_mul_le_of_sum_norm_le hF hS hη_nonneg hη_le
+      mul_le_integral_mul_of_le_sum hF hF_nonneg hη_nonneg hη_sum
+    _ ≤ J * S := integral_mul_le_of_sum_norm_le hF hS hη_nonneg
 
 end New
 end OneSidedPoisson
