@@ -238,12 +238,13 @@ private lemma exists_ne_one_and_frobeniusAlgEquivOfAlgebraic_apply_eq
 
 omit hμ_trivial in
 include hμ in
-/-- Let `E'/E` be a step with `μ` (`New.IsStep`), let `w` be a finite place of `E`, and let `u` be
-the unique place of `E'` above `w`, with residue field extension of degree `[E' : E]` compatible
-with `𝓞 E → 𝓞 E'`. For an index type `n`, let `K` be the subgroup of `Gf E' n` whose component at
-`u` lies in `GL n 𝒪_u`. Let `σ : Gal(E'/E)` fix `u` and induce an automorphism
-`φ : Gal(ResField u / ResField w)` of order `[E' : E]` on the residue field. Let `S` be a class
-function on `GalSemidirect (ResField w) (ResField u) n` that descends (`New.DescendsTo`) to
+/-- Let `E'/E` be a step (`New.IsStep`) with a character `μ : (𝔸f E)ˣ →* ℂˣ`, let `w` be a finite
+place of `E`, and let `u` be the unique place of `E'` above `w`, with residue field extension of
+degree `[E' : E]` compatible with `𝓞 E → 𝓞 E'`. For an index type `n`, let `K` be the subgroup of
+`Gf E' n` whose component at `u` is integral at `u` (`intGL n Valued.v.integer`). Let
+`σ : Gal(E'/E)` fix `u` and induce an automorphism `φ : Gal(ResField u / ResField w)` of order
+`[E' : E]` on the residue field. Let `S` be a class function on
+`GalSemidirect (ResField w) (ResField u) n` that descends (`New.DescendsTo`) to
 `Ξ : Hall (ResField w)`. Suppose the indicator functions of `K` (pulled back along `baseChangeGf` on
 `Gf E n`) and `K` form a matching pair above `{w}` at level `K` (`New.IsMatchingPairAbove`). Then
 the inflated complex conjugates `inflateConj Ξ.evalGL ∘ Gf.atPlace w` and
