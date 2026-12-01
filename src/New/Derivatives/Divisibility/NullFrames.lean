@@ -74,7 +74,8 @@ lemma New.dvd_sum_pow_mul_of_root_dvd {p : ℕ} [Fact p.Prime] {O n : Type*} [Co
 
 /-- The value of the form with coefficients `∑ a, x a * y a k` on a row `u` is the pairing of `x`
 with the combination of the vectors `y · k` given by `u`. -/
-lemma New.dotProduct_sum_mul {O n : Type*} [CommRing O] [Fintype n] {h : ℕ} (u : Fin h → O)
+lemma New.dotProduct_sum_mul {O n : Type*} [NonUnitalCommSemiring O] [Fintype n] {h : ℕ}
+    (u : Fin h → O)
     (x : n → O) (y : n → ℕ → O) :
     (u ⬝ᵥ fun k : Fin h ↦ ∑ a : n, x a * y a k) =
       ∑ a : n, x a * (u ⬝ᵥ fun k : Fin h ↦ y a k) := by
