@@ -52,10 +52,10 @@ lemma encard_le_of_encard_range_le {α β : Type} {A : Set α} {R : α → α �
   rw [ENNReal.tsum_set_one]
   exact h_class B hB a ha h_pairs
 
-/-- Let `E` be a CM field with a primitive 5040-th root of unity. Let `K` and `K'` be modules of
-vectors of finite adeles over the ring `Ô E` of integral finite adeles, with `K ∩ K'` of finite
-index in `K'`. Attach to each element of `A` a family `f a`, indexed by `ι`, of vectors of `K'`. If
-every nonempty subset of `A` whose families are congruent modulo `K` has at most `x` elements, then
+/-- Let `E` be a CM field and let `K` and `K'` be submodules of vectors of finite adeles over
+`Ô E`. Assume `K ∩ K'` has finite index in `K'`. For each `a` in the set `A`, let `f a` be a family
+of vectors in `K'` indexed by the finite type `ι`. Fix a bound `x : ℝ≥0∞`. If every nonempty
+subset of `A` whose families are congruent modulo `K` has at most `x` elements, then
 `A` has at most `[K' : K ∩ K'] ^ card ι * x` elements. -/
 lemma encard_le_of_colouring {E : Type} [Field E] [CMType E]
     {α ι σ : Type} [Fintype ι] {A : Set α} (f : α → ι → σ → 𝔸f E)
