@@ -63,7 +63,7 @@ namespace New
 
 open NumberField Matrix stdLattice Prod Weil
 
-variable (E : Type _) [Field E] [CMType E] [WeilData E] {n : Type _} [DecidableEq n]
+variable (E : Type _) [Field E] [CMType E] {n : Type _} [DecidableEq n]
   (p : Type _) [Fintype p] [DecidableEq p] {m q : Type _} [DecidableEq q] [Fintype m]
 
 /-- The sign function on two copies of p that is +1 on the first copy and −1 on the second. -/
@@ -75,7 +75,7 @@ coordinates. The frame is `(1/√2) (1, −1; 1, 1)` at every infinite place and
 the finite places, with `c` the integral unit `New.Weil.normNegOne` (`c̄ c = −1`) and
 `ϵ = stdLattice.traceOneAdele` (`ϵ + ϵ̄ = 1`). -/
 @[simps J]
-noncomputable def hyperbolicSpace : Space E (p ⊕ p) (hyperbolicSigns p) :=
+noncomputable def hyperbolicSpace [WeilData E] : Space E (p ⊕ p) (hyperbolicSigns p) :=
   -- The identities at the finite places use `star c * c = -1` and `ϵ + star ϵ = 1`, for the chosen
   -- integral adeles `c` of norm `-1` and `ϵ` of trace `1`.
   let c := normNegOne.val.val
@@ -127,7 +127,8 @@ def Exchange.IsOrthoIntegral {E : Type _} [Field E] [NumberField E] (M : Matrix 
   ∀ (i : m) (k : n), (M i k).2 ∈ Ô E
 
 /-- The adelic frame `x` of hyperbolic space is orthonormal at infinity and integral. -/
-lemma Exchange.isOrthoIntegral_hyperbolicSpace_x : IsOrthoIntegral (hyperbolicSpace E p).x.val := by
+lemma Exchange.isOrthoIntegral_hyperbolicSpace_x [WeilData E] :
+    IsOrthoIntegral (hyperbolicSpace E p).x.val := by
   -- The entries are integral; at the infinite places the diagonal entries of
   -- `(1/√2)² (2 · 1)` are `2⁻¹ + 2⁻¹ = 1`.
   have h_half : (2⁻¹ : ℂ) + 2⁻¹ = 1 := by norm_num
@@ -138,7 +139,7 @@ lemma Exchange.isOrthoIntegral_hyperbolicSpace_x : IsOrthoIntegral (hyperbolicSp
 
 /-- The inverse `x⁻¹` of the adelic frame of hyperbolic space is orthonormal at infinity and
 integral. -/
-lemma Exchange.isOrthoIntegral_hyperbolicSpace_x_inv :
+lemma Exchange.isOrthoIntegral_hyperbolicSpace_x_inv [WeilData E] :
     IsOrthoIntegral (hyperbolicSpace E p).x⁻¹.val := by
   have h_half : (2⁻¹ : ℂ) + 2⁻¹ = 1 := by norm_num
   refine ⟨fun w ↦ ?_, ?_⟩
@@ -153,19 +154,17 @@ form with signs `+1` on the first `p` and `−1` on the last `p` coordinates. Bo
 `x⁻¹` are orthonormal at infinity and integral: at each infinite place `w` the complex matrix `M_w`
 of components satisfies `M_wᴴ M_w = 1` (unitary for the standard definite form), and every entry has
 finite part in `Ô E`. -/
-lemma Exchange.isOrthoIntegral_hyperbolicSpace :
+lemma Exchange.isOrthoIntegral_hyperbolicSpace [WeilData E] :
     IsOrthoIntegral (hyperbolicSpace E p).x.val ∧ IsOrthoIntegral (hyperbolicSpace E p).x⁻¹.val :=
   ⟨isOrthoIntegral_hyperbolicSpace_x, isOrthoIntegral_hyperbolicSpace_x_inv⟩
 
 namespace Exchange.IsOrthoIntegral
 
-omit [WeilData E] in
 /-- The diagonal Gram matrix `stdForm E s` is orthonormal at infinity and
 integral (`IsOrthoIntegral`). -/
 lemma of_stdForm [Fintype n] (s : n → ℤˣ) : IsOrthoIntegral (stdForm E s) := by
   simp [stdForm, apply_ite, ← Int.cast_mul, diagonal_apply]
 
-omit [WeilData E] in
 /-- The identity matrix over the adeles is orthonormal at infinity and
 integral (`IsOrthoIntegral`). -/
 lemma one [Fintype n] :
@@ -174,10 +173,6 @@ lemma one [Fintype n] :
 variable {A : Matrix m n (𝔸 E)} (hA : IsOrthoIntegral A)
 
 include hA
-
-section
-
-omit [WeilData E]
 
 /-- The first half of `IsOrthoIntegral A`: `A_wᴴ A_w = 1` at each infinite place `w`, where `A_w` is
 the complex matrix `A.map (evalInf w)`. -/
@@ -225,8 +220,6 @@ lemma of_eq_submatrix_mul {C : Matrix p q (𝔸 E)} (e : p → n) (hC : IsOrthoI
     (he : e.Injective := by simp [Function.Injective]) : IsOrthoIntegral B := by
   rw [h_eq]
   exact (hA.submatrix_cols e he).mul hC
-
-end
 
 end Exchange.IsOrthoIntegral
 
