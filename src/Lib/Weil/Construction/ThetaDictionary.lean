@@ -276,8 +276,8 @@ which `Ô` is self-dual. For a rational vector `γ` in `Eⁿ` put
 If `γ` and `γ'` lie in the lattice `𝔞₀ⁿ = idealLattice E n`, that is, their finite images are
 integral, then `χ (γ + γ') = χ γ * χ γ' * exp (π i {γ, γ'})`. Here `{γ, γ'} = Im (u* u') / π` is
 the Riemann form `ratRiemannForm γ γ'`, with `u`, `u'` the real images of `γ`, `γ'`. -/
-lemma semichar_finiteImage_add {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n]
-    [DecidableEq n] {γ γ' : n → E} (hγ : γ ∈ idealLattice E n) (hγ' : γ' ∈ idealLattice E n) :
+lemma semichar_finiteImage_add {γ γ' : n → E}
+    (hγ : γ ∈ idealLattice E n) (hγ' : γ' ∈ idealLattice E n) :
     semichar (finiteImage (γ + γ')) =
       semichar (finiteImage γ) * semichar (finiteImage γ') *
         exp (Real.pi * I * ratRiemannForm γ γ') := by
