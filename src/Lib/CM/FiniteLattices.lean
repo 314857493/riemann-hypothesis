@@ -118,8 +118,7 @@ lemma finite_range_latticeModule :
     (Set.range fun C : CMLattice d ↦ C.latticeModule).Finite := by
   -- Take a representative CM lattice `B 𝒞` in each ideal class `𝒞`; every CM lattice
   -- is a 4th root of unity times one of these.
-  obtain ⟨C₀, -⟩ := QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal (d := d) 1
-  obtain ⟨B, hB, -⟩ := C₀.exists_forall_isInClass
+  choose B hB using exists_isInClass (d := d)
   refine (Set.finite_range fun p : rootsOfUnity 4 ℂ × ClassGroup (𝓞 (QuadField d)) ↦
     QuadField.scaledIdeal d (p.1.val, 1) * (B p.2).latticeModule).subset ?_
   rintro _ ⟨C, rfl⟩

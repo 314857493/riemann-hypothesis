@@ -672,6 +672,12 @@ def IsInClass (𝒞 : ClassGroup (𝓞 (QuadField d))) : Prop :=
   ∃ (c : ℂˣ) (𝔞 : (FractionalIdeal (𝓞 (QuadField d))⁰ (QuadField d))ˣ),
     ClassGroup.mk (QuadField d) 𝔞 = 𝒞 ∧ C.latticeModule = scaledIdeal d (c, 𝔞)
 
+/-- Each ideal class `𝒞` of `ℚ(√-d)` has a fractional ideal homothetic to some CM lattice `D`. -/
+lemma exists_isInClass (𝒞 : ClassGroup (𝓞 (QuadField d))) : ∃ D : CMLattice d, D.IsInClass 𝒞 := by
+  refine ClassGroup.induction (QuadField d) (fun 𝔟 ↦ ?_) 𝒞
+  obtain ⟨D, u, hD⟩ := QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal 𝔟
+  exact ⟨D, u, 𝔟, rfl, hD⟩
+
 /-- There is a family of CM lattices indexed by the ideal classes, with the lattice of index `𝒞`
 a multiple of an ideal in the class `𝒞` (`IsInClass`), that contains the given lattice `C`. -/
 lemma exists_forall_isInClass : ∃ D : ClassGroup (𝓞 (QuadField d)) → CMLattice d,
@@ -679,11 +685,7 @@ lemma exists_forall_isInClass : ∃ D : ClassGroup (𝓞 (QuadField d)) → CMLa
     ∃ 𝒞 : ClassGroup (𝓞 (QuadField d)), D 𝒞 = C := by
   obtain ⟨⟨c, 𝔞⟩, hC⟩ := C.exists_latticeModule_eq_scaledIdeal
   classical
-  have h_choice (𝒞 : ClassGroup (𝓞 (QuadField d))) : ∃ D : CMLattice d, D.IsInClass 𝒞 := by
-    refine ClassGroup.induction (QuadField d) (fun 𝔟 ↦ ?_) 𝒞
-    obtain ⟨D, u, hD⟩ := QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal 𝔟
-    exact ⟨D, u, 𝔟, rfl, hD⟩
-  choose D hD using h_choice
+  choose D hD using exists_isInClass (d := d)
   -- Replace the datum in the class of `C` by `C`.
   refine ⟨Function.update D (ClassGroup.mk (QuadField d) 𝔞) C, ?_, _, Function.update_self ..⟩
   exact (Function.forall_update_iff D fun 𝒞 D' ↦ D'.IsInClass 𝒞).2
