@@ -171,13 +171,12 @@ abbrev posFockVector :
   polyVector (realSigns E (homSigns (n' := a) (blockSigns j) 1)) ∘ₗ
     (renameRowsCols id (j ∘ inl)).toLinearMap
 
-/-- For a linear form `L` on polynomials and exponents `w`, the value of `L` at `P` with each
-variable `x` multiplied by `s ^ w x` is differentiable in `s`. -/
-lemma differentiable_apply_bind₁_pow_smul {σ : Type} (L : MvPolynomial σ ℂ →ₗ[ℂ] ℂ) (w : σ → ℕ)
-    (P : MvPolynomial σ ℂ) :
+/-- For a `ℂ`-linear map `L` from polynomials to a normed `ℂ`-space `N` and exponents `w`, the
+value of `L` at `P` with each variable `x` multiplied by `s ^ w x` is differentiable in `s`. -/
+lemma differentiable_apply_bind₁_pow_smul {σ N : Type*} [NormedAddCommGroup N] [NormedSpace ℂ N]
+    (L : MvPolynomial σ ℂ →ₗ[ℂ] N) (w : σ → ℕ) (P : MvPolynomial σ ℂ) :
     Differentiable ℂ fun s : ℂ ↦ L (aeval (fun x : σ ↦ s ^ w x • X (R := ℂ) x) P) := by
-  simp only [aeval_def, eval₂_eq, algebraMap_eq, C_mul', smul_pow, prod_smul,
-    map_sum, map_smul, smul_eq_mul]
+  simp only [aeval_def, eval₂_eq, algebraMap_eq, C_mul', smul_pow, prod_smul, map_sum, map_smul]
   fun_prop
 
 /-- Fix `j : m ⊕ l ≃ n`, with signs `blockSigns j` equal to `+1` on `m` and `-1` on `l`, and fix
