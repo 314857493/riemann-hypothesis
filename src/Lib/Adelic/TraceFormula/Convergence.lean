@@ -311,7 +311,8 @@ omit [Nonempty n] in
 /-- For a hermitian space `V`, an adelic point `x`, a cusp frame `A` of size `δ` for `V.move x`,
 and a rational point `γ` in the unitary group `U V.J` that does not stabilise the isotropic
 subspace spanned by the columns of `A.isotropicCols`, there exist lattice vectors `y` and `y'` of
-`V.move x` whose archimedean norms have product at most `δ` and satisfy `⟨y', γ y⟩ ≠ 0`. -/
+`V.move x` whose archimedean norms have product at most `δ` and satisfy `⟨y', γ y⟩ ≠ 0` for the
+hermitian form `V.J`. -/
 private lemma exists_lattice_vecs_dotProduct_ne_zero {x : G E s} {δ : ℝ}
     (A : (V.move x).CuspFrame δ) {γ : U V.J} (hγ : γ ∉ spanStabilizer V.J A.isotropicCols) :
     ∃ y y' : n → E, y ∈ (V.move x).baseLattice ∧ y' ∈ (V.move x).baseLattice ∧
