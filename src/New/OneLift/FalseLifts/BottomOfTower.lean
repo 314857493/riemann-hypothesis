@@ -430,7 +430,7 @@ lemma exists_fixed_forall_linearMap_eq_of_finite {k J V : Type*} [Field k] [Char
   have mem_T {u : V} : u ∈ T ↔ ∃ h : J, ρ h f = u := h_fin.mem_toFinset
   have h_card : (#T : k) ≠ 0 := mod_cast card_ne_zero.2 ⟨ρ 1 f, mem_T.2 ⟨1, rfl⟩⟩
   have h_maps (g : J) : ∀ u ∈ T, ρ g u ∈ T := by
-    simpa [mem_T] using fun k : J ↦ ⟨g * k, by simp⟩
+    simpa [mem_T] using fun j : J ↦ ⟨g * j, by simp⟩
   refine ⟨(#T : k)⁻¹ • ∑ u ∈ T, u, fun h ↦ ?_, fun L c hL ↦ ?_⟩
   · -- `ρ h` permutes the translates, with inverse `ρ h⁻¹`.
     have h_perm : ∑ u ∈ T, ρ h u = ∑ u ∈ T, u :=
