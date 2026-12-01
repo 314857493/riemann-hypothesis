@@ -672,7 +672,7 @@ def IsInClass (𝒞 : ClassGroup (𝓞 (QuadField d))) : Prop :=
   ∃ (c : ℂˣ) (𝔞 : (FractionalIdeal (𝓞 (QuadField d))⁰ (QuadField d))ˣ),
     ClassGroup.mk (QuadField d) 𝔞 = 𝒞 ∧ C.latticeModule = scaledIdeal d (c, 𝔞)
 
-/-- Each ideal class has a representative CM lattice. -/
+/-- Each class `𝒞` has a fractional ideal homothetic to some CM lattice `D`. -/
 lemma exists_isInClass (𝒞 : ClassGroup (𝓞 (QuadField d))) : ∃ D : CMLattice d, D.IsInClass 𝒞 := by
   refine ClassGroup.induction (QuadField d) (fun 𝔟 ↦ ?_) 𝒞
   obtain ⟨D, u, hD⟩ := QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal 𝔟
