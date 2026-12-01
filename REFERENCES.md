@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 74
+- compared, place confirmed: 75
 - not compared, no place given: 7
 - place confirmed at second hand: 34
-- work found, no place given: 112
+- work found, no place given: 111
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -22,7 +22,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Akin, Buchsbaum, Weyman, Schur functors and Schur complexes | work found, no place given | `Lib/GLn/SchurModule/TensorModel` |
 | Arthur and Clozel (1989) | compared, place confirmed | `Lib/Adelic/TraceFormula/TraceComparison` |
 | Atiyah-Wall in Cassels-Fröhlich (1967) | place confirmed at second hand | `Lib/ClassField/GaloisCohomology/KummerCyclicClasses` |
-| Atiyah–Bott, holomorphic Lefschetz formula | work found, no place given | `Lib/Cohomology/WoodsHole` |
+| M. F. Atiyah, R. Bott, A Lefschetz fixed point formula for elliptic complexes II, Ann. of Math. 88 (1968) 451–491, formula (4.9) on p. 458 (self-maps, h-forms; bundle version Thm 4.12, pp. 458–459) | compared, place confirmed | `Lib/Cohomology/WoodsHole` |
 | B. Conrad, Lifting global representations with local properties | compared, place confirmed | `Lib/ClassField/Avatar/LocalGlobalCompatibility` |
 | B. Gross, On the periods of abelian varieties | work found, no place given | `Lib/CM/ChowlaSelberg` |
 | B. Mazur, A. Wiles, Class fields of abelian extensions of Q | work found, no place given | `Lib/Cyclotomic/OddSha` |
