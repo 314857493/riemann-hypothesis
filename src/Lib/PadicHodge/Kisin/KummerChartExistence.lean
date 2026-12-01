@@ -366,15 +366,17 @@ structure KummerChart.IsChartFor (Γ : Type) [Group Γ] [𝒥 : OverGp Γ p] (k 
 
 /-- Let `p` be a prime (`ThePrime p`), let `G` be a group equipped with an open-image homomorphism
 `𝒥.toGp : G →* Gp p` (`OverGp G p`), and let `K = localFieldOf G` be the subfield of `ℚ̄_p` fixed
-by `𝒥.toGp.range`, equipped with `L : IsLocalGalois 𝒥.toGp.range K (intQpBar p)`. Suppose the
-residue field of `valRingBelow K (intQpBar p)` has cardinality `p ^ f` (`f : ℕ+`), `π` is an
-irreducible element of `valRingBelow K (intQpBar p)` with
-`(p : valRingBelow K (intQpBar p)) ∣ π ^ e` for some `e : ℕ`, every element of `𝒥.toGp.range` fixes
-`WittFq f` (`FixesLambda f`), `κ : valRingBelow K (intQpBar p) →+* valRingCp p` is a ring
-homomorphism agreeing with the inclusion `PadicAlgCl p → ℂ_[p]`, and
-`ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf` satisfies `theta (ev X) = κ π`. Then for every
-`x : valRingBelow K (intQpBar p)`, there exists `n : (WittFq f)⟦X⟧` with `theta (ev n) = κ x`. -/
+by `𝒥.toGp.range`, equipped with `L : IsLocalGalois 𝒥.toGp.range K (intQpBar p)` so that
+`valRingBelow K (intQpBar p)` is a discrete valuation ring. Suppose the residue field of
+`valRingBelow K (intQpBar p)` has cardinality `p ^ f` (`f : ℕ+`), `π` is an irreducible element of
+`valRingBelow K (intQpBar p)` with `(p : valRingBelow K (intQpBar p)) ∣ π ^ e` for some `e : ℕ`,
+every element of `𝒥.toGp.range` fixes `WittFq f` (`FixesLambda f`),
+`κ : valRingBelow K (intQpBar p) →+* valRingCp p` is a ring homomorphism agreeing with the inclusion
+`PadicAlgCl p → ℂ_[p]`, and `ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf` satisfies `theta (ev X) = κ π`.
+Then for every `x : valRingBelow K (intQpBar p)`, there exists `n : (WittFq f)⟦X⟧` with
+`theta (ev n) = κ x`. -/
 private lemma exists_theta_ev_eq_valRingBelow {G : Type} [Group G] [𝒥 : OverGp G p]
+    [IsDiscreteValuationRing (valRingBelow (localFieldOf G) (intQpBar p))]
     (L : IsLocalGalois 𝒥.toGp.range (localFieldOf G) (intQpBar p)) {e : ℕ} {f : ℕ+}
     (h_card : Nat.card (IsLocalRing.ResidueField (valRingBelow (localFieldOf G) (intQpBar p))) =
       p ^ f.val)
@@ -387,10 +389,9 @@ private lemma exists_theta_ev_eq_valRingBelow {G : Type} [Group G] [𝒥 : OverG
     {ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf} (h_evX : theta (ev X) = κ π)
     (x : valRingBelow (localFieldOf G) (intQpBar p)) :
     ∃ n : (WittFq f)⟦X⟧, theta (ev n) = κ x := by
-  have h_dvr := L.isDiscreteValuationRing
   -- `O_C` is `π`-adically separated, since `p ∣ π ^ e`
   have h_sep : IsHausdorff (span {κ π}) OC := by
-    refine ⟨fun y h ↦ eq_of_forall_pow_dvd_sub ↑p fun m ↦ ?_⟩
+    refine ⟨fun y h ↦ eq_of_forall_pow_dvd_sub ↑p fun n ↦ ?_⟩
     grw [← map_natCast κ, h_dvd, map_pow, ← pow_mul,
       (TauCeti.sModEq_span_singleton_pow_iff ..).mp (h _)]
   -- `θ` maps `Λ` into the integers of `K` (by `τ`), and every integer of `K` is a Teichmüller
