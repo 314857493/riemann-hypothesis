@@ -76,20 +76,23 @@ private lemma pow_frobExp_mul_ceilLogLifts_le_sqrt_b {P : Parameters} (D : Data 
 /-- Let `T` be a Frobenius cycle with `N` letters: a cycle of `N` ring maps from a local ring `W`,
 each congruent modulo the prime `p = T.p` to the `P`-th power of the one before, with
 `P = p ^ T.frobExp`; put `q = P ^ N`, the size of the residue field. Let `13 ≤ p < D.x₁`, let
-`0 < T.frobExp ≤ r`, where `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`,
+`T.frobExp ≤ r`, where `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`,
 let `N` be at most the number of infinite places, and let `D.m ≤ T.frobExp * N`. With `k = D.k`,
 `a = D.a` and `θ = 1 / (m ^ 2 f)` for the numerical parameters `m = D.m`, `f = D.f` of the data, the
 size conditions `IsLargeDegree` then hold: `0 < r`, `2 r ≤ k`, `0 < θ ≤ 1`, `a ^ 4 ≤ q` and
 `(N k log q / θ) ^ 5 P ^ (3 r) ≤ a`. -/
 theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : Type}
     [CommRing W] [IsLocalRing W] [CommRing O] (T : FrobeniusCycle N W O) (h13 : 13 ≤ T.p)
-    (hp : T.p < D.x₁) (hfrobExp_pos : 0 < T.frobExp)
+    (hp : T.p < D.x₁)
     (hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p)
     (hN_le : N ≤ Fintype.card D.Φ) (hm_le : D.m ≤ T.frobExp * N) :
     T.IsLargeDegree D.k D.a (D.ceilLogLifts T.p) (1 / (D.m ^ 2 * D.f)) := by
   have : Fact T.p.Prime := ⟨T.prime⟩
   have hq : T.q = T.p ^ (T.frobExp * N) := (pow_mul _ _ _).symm
   have h_logX₁ : 0 < D.logX₁ := HasLogBound.pos D
+  have hm_pos : 0 < D.m := by exact_mod_cast (HasLogBound.pos D : (0 : ℝ) < D.m)
+  have hfrobExp_pos : 0 < T.frobExp :=
+    Nat.pos_of_ne_zero fun hf ↦ (not_le_of_gt hm_pos) (by simpa [hf] using hm_le)
   refine
     { block_pos := hfrobExp_pos.trans_le hfrobExp_le
       two_mul_block_le := D.nat_le_of_hasLogBound
@@ -433,7 +436,7 @@ theorem IsMarked.isOntoUpToColength_scaledHeckeOperator {P : Parameters} {p : �
     have h13 : 13 ≤ p := P.thirteen_le_of_chiK_ne_one Fact.out h_nonsplit
     rw [← hT_p] at h13 hp_lt
     simpa only [hT_p] using
-      D.isLargeDegree_of_le_card T h13 hp_lt hfrobExp_pos hfrobExp_le orderOf_le_card_univ hm
+      D.isLargeDegree_of_le_card T h13 hp_lt hfrobExp_le orderOf_le_card_univ hm
   have h_cost : 3 * T.divisorConstant D.k D.a (D.ceilLogLifts p) ≤
       12 * D.heckeScalingExponent l / (D.m * p) := by
     simpa only [hT_p, h_exponent] using
