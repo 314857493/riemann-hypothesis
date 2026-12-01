@@ -186,7 +186,9 @@ lemma analyticAt_entireL (s : ℂ) : AnalyticAt ℂ (entireL χ) s := by
   split_ifs with hχ
   exacts [differentiable_LFunctionTrivChar₁ N, differentiable_LFunction hχ]
 
-/-- Away from `s = 1`, removing the possible pole preserves nonvanishing. -/
+/-- Away from `s = 1`, removing the possible pole preserves nonvanishing: for a Dirichlet character
+`χ` and a complex number `s ≠ 1`, the entire function `entireL χ`, which is `L(s, χ)` or
+`(s - 1) L(s, χ)`, is nonzero at `s` if and only if `L(s, χ)` is. -/
 lemma entireL_ne_zero_iff (hs : s ≠ 1) : entireL χ s ≠ 0 ↔ χ.LFunction s ≠ 0 := by
   rw [entireL]
   split_ifs with hχ
