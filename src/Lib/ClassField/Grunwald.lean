@@ -879,6 +879,31 @@ private lemma New.GaloisRep.IsGrunwaldChar.inertiaGroup_le_ker_symmetrize {E : T
     hν.abelianLift_artinMap_locIdele u x hu hx,
     hν.abelianLift_artinMap_locIdele (star u) _ hu_star hx_star, one_mul]
 
+/-- Let `ν` be a character of `Gal(Ω/E)`, let the place `A` of `Ω` lie above the finite place `w`
+of `E`, and let `stepField ν` have prime degree `p` over `E`. If some `g₀` in the decomposition
+group of `A` has `symmetrize ν g₀ ≠ 1`, then exactly one place of `stepField ν` lies above `w`. -/
+private lemma New.GaloisRep.exists_forall_below_eq_iff {E : Type} [Field E]
+    [EmbeddedNumberField E] [CMType E] {w : FinPlace E} {A : ClosurePlace} {p : ℕ}
+    {ν : QZChar Gal(Ω/E)} (hA : IsPlaceOver A w) (hp : p.Prime)
+    (h_deg : Module.finrank E (stepField ν) = p) {g₀ : Gal(Ω/E)}
+    (hg₀ : g₀ ∈ decompGroup Gal(Ω/E) A) (hg₀_ne : toHom (symmetrize ν) g₀ ≠ 1) :
+    ∃ u₁ : FinPlace (stepField ν), ∀ u' : FinPlace (stepField ν), u'.below E = w ↔ u' = u₁ := by
+  -- (number of places above `w`) * (index of the kernel in the decomposition group) = `p`, and
+  -- `g₀` shows that the index is not `1`
+  have h_index : (ker (symmetrize ν)).relIndex (decompGroup Gal(Ω/E) A) ≠ 1 := fun h_one ↦
+    hg₀_ne (Subgroup.relIndex_eq_one.mp h_one hg₀)
+  have h_count : {u' : FinPlace (stepField ν) | u'.below E = w}.ncard = 1 := by
+    have h_prime_mul : ({u' : FinPlace (stepField ν) | u'.below E = w}.ncard *
+        (ker (symmetrize ν)).relIndex (decompGroup Gal(Ω/E) A)).Prime := by
+      rwa [hA.ncard_above_mul_relIndex_eq_finrank (ker (symmetrize ν)), h_deg]
+    rcases Nat.prime_mul_iff.mp h_prime_mul with ⟨-, h_index_eq_one⟩ | ⟨-, h_ncard_eq_one⟩
+    · exact absurd h_index_eq_one h_index
+    · exact h_ncard_eq_one
+  obtain ⟨u₁, h_set_eq⟩ : ∃ u₁ : FinPlace (stepField ν),
+      {u' : FinPlace (stepField ν) | u'.below E = w} = {u₁} :=
+    Set.ncard_eq_one.mp h_count
+  exact ⟨u₁, fun u' ↦ by simpa using Set.ext_iff.mp h_set_eq u'⟩
+
 /-- Grunwald's theorem for CM extensions of prime degree. Let `E` be a CM field with Weil data. Let
 `w` be a split finite place of `E` (one that differs from its conjugate) lying below the place `A`
 of `Ω`. Let `χ ≠ 1` be a character of `E_wˣ` that is killed by the prime `p` and kills the
@@ -915,22 +940,9 @@ lemma New.GaloisRep.exists_isStepOfLocalChar {E : Type} [Field E] [EmbeddedNumbe
   obtain ⟨h_step, h_deg⟩ :
       IsStep (stepField ν) (ideleChar ν) ∧ Module.finrank E (stepField ν) = p :=
     isStep_stepField ν hp hν.nsmul_eq_zero h_sym_ne fun hB hu ↦ h_unram hB (.inr hu)
-  -- (number of places above `w`) * (index of the kernel in the decomposition group) = `p`, and
-  -- `g₀` shows that the index is not `1`: so `u` is the only place above `w`
-  have h_index : (ker (symmetrize ν)).relIndex (decompGroup Gal(Ω/E) A) ≠ 1 := fun h_one ↦
-    hx₀ (hg₀_eq.symm.trans (Subgroup.relIndex_eq_one.mp h_one hg₀))
-  have h_count : {u' : FinPlace (stepField ν) | u'.below E = w}.ncard = 1 := by
-    have h_prime_mul : ({u' : FinPlace (stepField ν) | u'.below E = w}.ncard *
-        (ker (symmetrize ν)).relIndex (decompGroup Gal(Ω/E) A)).Prime := by
-      rwa [hA.ncard_above_mul_relIndex_eq_finrank (ker (symmetrize ν)), h_deg]
-    rcases Nat.prime_mul_iff.mp h_prime_mul with ⟨-, h_index_eq_one⟩ | ⟨-, h_ncard_eq_one⟩
-    · exact absurd h_index_eq_one h_index
-    · exact h_ncard_eq_one
-  obtain ⟨u₁, h_set_eq⟩ : ∃ u₁ : FinPlace (stepField ν),
-      {u' : FinPlace (stepField ν) | u'.below E = w} = {u₁} :=
-    Set.ncard_eq_one.mp h_count
-  have h_unique (u' : FinPlace (stepField ν)) : u'.below E = w ↔ u' = u₁ := by
-    simpa using Set.ext_iff.mp h_set_eq u'
+  -- `g₀` shows that the kernel does not contain the decomposition group; as the degree is prime,
+  -- `u` is the only place above `w`
+  obtain ⟨u₁, h_unique⟩ := exists_forall_below_eq_iff hA hp h_deg hg₀ h_sym_g₀_ne
   obtain rfl : u = u₁ := (h_unique u).mp hu_below
   have hu_split : u.IsSplit := fun hu_fix ↦ hw (by rw [← hu_below, ← below_star, hu_fix])
   -- the relative different is prime to the places fixed by conjugation, where `symmetrize ν` is
