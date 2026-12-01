@@ -261,9 +261,8 @@ lemma intVacuum_eq_sum_smul_vacElem {V : Space (E P s) n ε} {Y : Type} [Fintype
     module
   simp only [h_term, ← Finset.sum_smul, ← Finset.mul_sum, h_sum, inv_mul_cancel₀ hM, one_smul]
 
-variable {V : Space (E P s) n ε} [V.IsStd] [PadicPlace p]
+variable {V : Space (E P s) n ε} [PadicPlace p]
 
-omit [V.IsStd] in
 /-- Let `V` be a hermitian space over `E = P.E s` with signs `ε`, and `F` a vector of its Weil model
 `𝒮 V`. The operator `V.finHeisenbergOp x` takes the translate of `F` by `y` to a multiple of the
 translate of `F` by `x + y`, and the scalar lies in the valuation ring `embValRing` of the embedding
@@ -310,7 +309,7 @@ function of `F` in Fock's coordinates divided by the Gaussian, is entire and fix
 translations by the lattice `b 𝔞₀ⁿ`. Then `intVacuum V` is `∑ a j • V.ϱ (finVec (y j)) F`, with
 coefficients `a j` in `embValRing` (integral under `ιₚ`) and points `y j` with `b y j` in the
 standard lattice `Ô E ^ n`. -/
-lemma exists_intVacuum_eq_sum_of_isThetaFunction {b : ℕ} (hb : p.Coprime b) {F : 𝒮 V}
+lemma exists_intVacuum_eq_sum_of_isThetaFunction [V.IsStd] {b : ℕ} (hb : p.Coprime b) {F : 𝒮 V}
     (hF_value : V.θ F = 1)
     (hF_theta : IsThetaFunction ((b : P.E s) • idealLattice (P.E s) n) (entireTheta F)) :
     ∃ (J : Type) (_ : Fintype J) (y : J → n → 𝔸f (P.E s)) (a : J → embValRing),
@@ -395,7 +394,7 @@ lemma exists_isVacuumExpansion {P : Parameters} {s : ℕ} {n : Type} (p : ℕ) [
   simp [monomialSection, resolutionShift]
 
 variable {P : Parameters} {s : ℕ} {n : Type} {p : ℕ} [Fact p.Prime] [Fintype n] [DecidableEq n]
-  {ε : n → ℤˣ} {V : Space (E P s) n ε} [V.IsStd] [PadicPlace p]
+  {ε : n → ℤˣ} {V : Space (E P s) n ε} [PadicPlace p]
 
 variable (V) in
 /-- Let `V` be a space of rank `n` over `E = P.E s` with signs `ε`, and `μ` a family of linear
@@ -431,7 +430,6 @@ lemma map_linearSeries_smul_dagger_resolutionVectors {I : Type} (w : I → P.E s
   simp only [linearSeries, map_sum, MvPowerSeries.smul_eq_C_mul, map_mul, MvPowerSeries.map_C,
     MvPowerSeries.map_X, h_coeff]
 
-omit [V.IsStd] in
 /-- Let `δ ≠ 0` have norm `N`. Suppose the theta function of `g` at `c z` is a product of the
 translates `twistedTranslate 1 (t i)` of `θ` along the forms `δ̄ u† z`. Here `u` runs over the
 vectors `resolutionVectors w b i`, which for `i = (i', c')` have `w i' / b` in coordinate `c'` and
@@ -464,7 +462,6 @@ lemma mem_thetaMultiples_of_jetSeries_eq_prod {δ : 𝓞 P.K} {N : ℕ} (hδ_ne 
   rw [PowerSeries.map_subst (hasSubst_linearSeries _),
     map_linearSeries_smul_dagger_resolutionVectors w b hk]
 
-omit [V.IsStd] in
 /-- Given a vacuum expansion `h_exp` of `intVacuum V` along a tight frame `w` of length `b²`
 (with `p` coprime to `b`), a generator `V.finHeisenbergOp x (intVacuum V)` of `standardData V δ`
 (where `δ ≠ 0` has norm `N` and `δ x` is integral above `p`) lies in `thetaMultiples` for the
@@ -521,7 +518,7 @@ forming a resolution of the identity (`IsResolution u m`), with each `finiteImag
 the places above `p`. For these, the Taylor series of the theta function of `f` at
 `δ̄ (areaScale / cmPeriod) z`, read in `ℂ_p` through `ιₚ`, is `(∏ θ(u_j† z) ^ m j) ^ N` times an
 integral series in the parameters of the curve at the forms `u_j† z`. -/
-lemma exists_jetSeries_map_eq_thetaProd_pow_mul {δ : 𝓞 P.K} {N : ℕ} (hδ_ne : δ ≠ 0)
+lemma exists_jetSeries_map_eq_thetaProd_pow_mul [V.IsStd] {δ : 𝓞 P.K} {N : ℕ} (hδ_ne : δ ≠ 0)
     (hN : δ * conj (δ : ℂ) = N) {f : 𝒮 V} (hf : f ∈ standardData V δ) :
     ∃ (J : Type) (_ : Fintype J) (u : J → n → P.E s) (m : J → ℕ),
       IsResolution u m ∧
