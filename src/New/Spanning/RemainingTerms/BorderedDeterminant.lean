@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Ring.IsFormallyReal
-import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 public import New.Spanning.Unfolding.Link
 import Lib.Adelic.Adeles.StrongApproximation
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
