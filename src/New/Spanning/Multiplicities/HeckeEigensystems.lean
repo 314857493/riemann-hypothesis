@@ -368,7 +368,7 @@ private lemma exists_hecke_sep_eigenPart {q e : FinPlace D.E × ℕ → ℂ} (hn
     inv_mul_cancel₀ (sub_ne_zero.2 hx), by simp, fun d s V y hy ↦ ?_⟩
   simp only [SetLike.val_smul, Subalgebra.coe_sub, OneMemClass.coe_one, OperatorFamily.smul_apply,
     OperatorFamily.sub_apply, OperatorFamily.one_apply, LinearMap.smul_apply, LinearMap.sub_apply,
-    Module.End.one_apply, (D.mem_eigenPart V).1 hy x, ← sub_smul, smul_smul]
+    one_apply_eq_self, (D.mem_eigenPart V).1 hy x, ← sub_smul, smul_smul]
 
 open scoped Classical in
 /-- For an eigensystem `q` and a finite set `F` of eigensystems, one member `T` of the Hecke algebra
