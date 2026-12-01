@@ -124,10 +124,6 @@ noncomputable def TestFunction.setIndicator {V : Set Y} (hV_open : IsOpen V)
     (LocallyConstant.indicator 1 ⟨hV_compact.isClosed, hV_open⟩).isLocallyConstant,
     HasCompactSupport.intro hV_compact fun _ hy ↦ indicator_of_notMem hy _, subset_univ _⟩
 
-/-- The characteristic function of `V`, as a test function, is `V.indicator 1`. -/
-lemma TestFunction.setIndicator_apply {V : Set Y} (hV_open : IsOpen V) (hV_compact : IsCompact V)
-    (y : Y) : (setIndicator hV_open hV_compact).val y = V.indicator 1 y := rfl
-
 end Space
 
 /-- A test function on a closed subset `C` of a locally compact Hausdorff non-archimedean group is

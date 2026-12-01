@@ -253,16 +253,6 @@ lemma IsCouplingFamily.isLowestTerm_pderiv_couplingSum {pr : ℕ → Φ → Φ} 
     he.eq_of_partner_eq τ hτ τ₁ hτ₁ a h_le ha_odd (congrArg Prod.fst h_pair)
   exact hd_eq rfl
 
-/-- A series with constant term `1` has lowest term `1 = 1 z ^ 0` for the total degree:
-`IsLowestTerm w f m c` says that, in `w`-weight at most that of `m`, the coefficients of `f` are
-those of `c z ^ m`, here with all weights `1`, `m = 0` and `c = 1`. -/
-lemma isLowestTerm_zero_one {X R : Type} [CommRing R] {f : MvPowerSeries X R}
-    (hf : f.constantCoeff = 1) : IsLowestTerm 1 f 0 1 := by
-  intro d hd
-  obtain rfl : d = 0 := by
-    simpa [Finsupp.degree_eq_weight_one, ← Pi.one_def, ← Finsupp.degree_eq_zero_iff] using hd
-  simp [hf]
-
 /-- Let `Ξ = ∑ l a b • Γ_a ^ p ^ b` be the coupling sum over odd `a`, where `Γ_a` is the sum of all
 `z_τ ^ p ^ a * z_(pr a τ)`, with units `l a 0`, and let `Ξ_τ = ∂Ξ / ∂z_(τ⁺)`, `τ⁺ = pr (e τ) τ`, for
 `τ` in a coupling family `Φ₀` (each `z_τ ^ p ^ e τ * z_(τ⁺)` has `e τ` odd and strictly lowest

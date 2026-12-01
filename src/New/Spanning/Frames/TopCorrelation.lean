@@ -55,8 +55,8 @@ namespace New.Floors
 open Matrix MeasureTheory Measure Set ENNReal SemilocalField FloorGroups InnerProductSpace
   ComplexOrder Function PlaceData Filter Finset
 
-lemma sum_sum_mul_integral {X j : Type} [MeasurableSpace X] [Fintype j] {μ : Measure X}
-    (R : Matrix j j ℂ) {f : j → j → X → ℂ} (hf : ∀ a b : j, Integrable (f a b) μ) :
+lemma sum_sum_mul_integral {𝕜 X j : Type*} [RCLike 𝕜] [MeasurableSpace X] [Fintype j]
+    {μ : Measure X} (R : Matrix j j 𝕜) {f : j → j → X → 𝕜} (hf : ∀ a b : j, Integrable (f a b) μ) :
     ∑ a : j, ∑ b : j, R a b * ∫ x : X, f a b x ∂μ =
       ∫ x : X, ∑ a : j, ∑ b : j, R a b * f a b x ∂μ := by
   simp (disch := fun_prop) only [← integral_const_mul, ← integral_finsetSum]

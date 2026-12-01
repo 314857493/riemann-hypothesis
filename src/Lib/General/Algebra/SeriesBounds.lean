@@ -307,19 +307,6 @@ lemma eq_of_pow_eq_pow_of_constantCoeff_eq_one {f g : ℂ_[p]⟦X⟧} {m : ℕ} 
 
 namespace IsSeriesGenerator
 
-/-- Let `B = 𝒪[[T]]` (`IsSeriesGenerator B T`: `T = X + ⋯` and `B` is the ring of all integral
-series in `T`), let `f` be a series with integral coefficients (an element of the range of
-`seriesToCp`) and `h ∈ B` without constant term. Then `f(h) ∈ B`. -/
-lemma subst_mem {B : Subring ℂ_[p]⟦X⟧} {T : ℂ_[p]⟦X⟧} (hB : IsSeriesGenerator B T)
-    {f h : ℂ_[p]⟦X⟧} (hf : f ∈ seriesToCp.range) (hh : h ∈ B) (hh_zero : constantCoeff h = 0) :
-    f.subst h ∈ B := by
-  obtain ⟨G, rfl⟩ : ∃ G : (valRingCp p)⟦X⟧, seriesToCp G = f := hf
-  obtain ⟨F, rfl⟩ := (hB.mem_iff h).1 hh
-  have hF : constantCoeff F = 0 := by
-    simpa [constantCoeff_subst_of_constantCoeff_zero' hB.constantCoeff_eq_zero,
-      constantCoeff_seriesToCp] using hh_zero
-  exact (hB.mem_iff _).2 ⟨G.subst F, (subst_seriesToCp_subst hB.constantCoeff_eq_zero hF G).symm⟩
-
 /-- Let `B = 𝒪[[T]]` (`IsSeriesGenerator B T`), `c ≠ 0`, `v(c) ≥ 1 / (p - 1)`, that is,
 `‖c‖ ≤ p ^ (-1 / (p - 1))`, and `g(0) = 0`. If `exp (c g) = 1 + c H` with `H ∈ B`, where `exp` is
 `expSubst`, then `g ∈ B`. -/

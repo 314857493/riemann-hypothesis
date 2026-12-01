@@ -390,10 +390,11 @@ such that `𝔪.places ∪ R = 𝔪'.places`, a finite index type `ι`, and a fu
 over `𝔪.ResidueRing`, multiplying `𝔪.liftFn Ψ` by the box indicator `boxIndicator ι R` gives the
 lift at `𝔪'` of `Ψ` composed with the reduction map `factor h`. -/
 private lemma liftFn_mul_boxIndicator {ι : Type _} [Fintype ι] {𝔪' : Modulus E}
-    (h : 𝔪'.ideal ≤ 𝔪.ideal) {R : Set (FinPlace E)} (h_sub : 𝔪.places ⊆ 𝔪'.places)
+    (h : 𝔪'.ideal ≤ 𝔪.ideal) {R : Set (FinPlace E)}
     (h_union : 𝔪.places ∪ R = 𝔪'.places) (Ψ : (ι → 𝔪.ResidueRing) → ℂ) :
     𝔪.liftFn Ψ * boxIndicator ι R =
       𝔪'.liftFn fun x : ι → 𝔪'.ResidueRing ↦ Ψ (factor h ∘ x) := by
+  have h_sub : 𝔪.places ⊆ 𝔪'.places := h_union ▸ Set.subset_union_left
   funext x
   have h_int : (∀ i : ι, idem 𝔪'.places * x i ∈ Ô E) ↔
       (∀ i : ι, idem 𝔪.places * x i ∈ Ô E) ∧ x ∈ integralBox ι R := by
@@ -428,7 +429,7 @@ lemma modDatum_factor {𝔪' : Modulus E} (h : 𝔪'.ideal ≤ 𝔪.ideal) (Ψ :
     𝔪'.isConjDisjoint_places.mono Set.sdiff_subset (Set.preimage_mono Set.sdiff_subset)
   have h_lift : 𝔪.liftFn (Ψ ∘ vecToMatrix) * boxIndicator (n' × n) R =
       𝔪'.liftFn ((fun X : Matrix n' n 𝔪'.ResidueRing ↦ Ψ (X.map (factor h))) ∘ vecToMatrix) :=
-    liftFn_mul_boxIndicator h h_sub h_union (Ψ ∘ vecToMatrix)
+    liftFn_mul_boxIndicator h h_union (Ψ ∘ vecToMatrix)
   rw [modDatum, modDatum, ← h_lift, ← h_union,
     schrodingerOp_union _ h_conj disjoint_sdiff_self_right,
     schrodingerOp_boxIndicator h_diff, projOn_vacElem]

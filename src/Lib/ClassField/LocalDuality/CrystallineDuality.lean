@@ -683,7 +683,7 @@ lemma Period.card_quotient_span_localFieldOf :
 
 /-- For an additive map `f` and a subgroup `H` of its source, the size of the range of `f` divides
 the size of the image of `H` times the index of `H`. -/
-lemma Period.card_range_dvd_card_map_mul_index {A B : Type} [AddCommGroup A] [AddCommGroup B]
+lemma Period.card_range_dvd_card_map_mul_index {A B : Type*} [AddGroup A] [AddGroup B]
     (f : A →+ B) (H : AddSubgroup A) : Nat.card f.range ∣ Nat.card (H.map f) * H.index := by
   calc Nat.card f.range = f.ker.index := (index_ker f).symm
     _ ∣ (f.ker ⊓ H).index := index_dvd_of_le inf_le_left

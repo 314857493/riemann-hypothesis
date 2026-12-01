@@ -279,9 +279,9 @@ noncomputable def partnerPowerSum (pr : ℕ → Φ → Φ) (e : ℕ) (y : Φ × 
     MvPowerSeries (Φ × c) (valRingCp p) :=
   ∑ x : Φ × c with (pr e x.1, x.2) = y, X x ^ p ^ e
 
-/-- The derivatives of a `p ^ e`-th power vanish modulo `p`, for `e > 0`. -/
-lemma dvd_pderiv_pow_pow {σ : Type} (G : MvPowerSeries σ (valRingCp p)) {e : ℕ} (he : e ≠ 0)
-    (y : σ) : C (p : valRingCp p) ∣ pderiv y (G ^ p ^ e) := by
+/-- The derivatives of an `n ^ e`-th power vanish modulo `n`, for `e > 0`. -/
+lemma dvd_pderiv_pow_pow {R σ : Type*} [CommSemiring R] (G : MvPowerSeries σ R) {n e : ℕ}
+    (he : e ≠ 0) (y : σ) : C (n : R) ∣ pderiv y (G ^ n ^ e) := by
   rw [Derivation.leibniz_pow, nsmul_eq_mul, Nat.cast_pow, map_natCast]
   exact (dvd_pow_self _ he).mul_right _
 

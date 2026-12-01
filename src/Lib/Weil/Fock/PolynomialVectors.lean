@@ -41,19 +41,19 @@ Known; see `Lib.Weil.Fock.OscillatorPair` for sources.
 
 @[expose] public section
 
-/-- A sesquilinear form B on complex polynomials vanishes if B(1, 1) = 0 and multiplication by each
-variable X_j on either side moves to the derivative ∂_j on the other side:
-B(Q, P X_j) = B(∂_j Q, P) and B(Q X_j, P) = B(Q, ∂_j P). -/
-private lemma MvPolynomial.sesqForm_apply_eq_zero_of_mul_X_eq_pderiv {σ : Type*}
-    (B : MvPolynomial σ ℂ →ₗ⋆[ℂ] MvPolynomial σ ℂ →ₗ[ℂ] ℂ) (h_one : B 1 1 = 0)
-    (h_right : ∀ (j : σ) (P Q : MvPolynomial σ ℂ),
+/-- A sesquilinear form B on polynomials over a commutative star semiring `S` vanishes if
+B(1, 1) = 0 and multiplication by each variable X_j on either side moves to the derivative ∂_j on
+the other side: B(Q, P X_j) = B(∂_j Q, P) and B(Q X_j, P) = B(Q, ∂_j P). -/
+private lemma MvPolynomial.sesqForm_apply_eq_zero_of_mul_X_eq_pderiv {S σ : Type*} [CommSemiring S]
+    [StarRing S] (B : MvPolynomial σ S →ₗ⋆[S] MvPolynomial σ S →ₗ[S] S) (h_one : B 1 1 = 0)
+    (h_right : ∀ (j : σ) (P Q : MvPolynomial σ S),
       B Q (P * MvPolynomial.X j) = B (MvPolynomial.pderiv j Q) P)
-    (h_left : ∀ (j : σ) (P Q : MvPolynomial σ ℂ),
+    (h_left : ∀ (j : σ) (P Q : MvPolynomial σ S),
       B (Q * MvPolynomial.X j) P = B Q (MvPolynomial.pderiv j P))
-    (Q P : MvPolynomial σ ℂ) :
+    (Q P : MvPolynomial σ S) :
     B Q P = 0 := by
   -- First `B Q 1 = 0` by induction on `Q`; then induction on `P`.
-  have h_left_one (Q : MvPolynomial σ ℂ) : B Q 1 = 0 := by
+  have h_left_one (Q : MvPolynomial σ S) : B Q 1 = 0 := by
     induction Q using MvPolynomial.induction_on with
     | C a => simp [MvPolynomial.C_eq_smul_one, h_one]
     | add Q R hQ hR => simp [hQ, hR]

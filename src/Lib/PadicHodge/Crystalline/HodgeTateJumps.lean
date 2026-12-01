@@ -835,6 +835,7 @@ variable [Module.Finite ℤ_[p] R]
 /-- The ℤ_p-algebra maps R → ℂ_p, finitely many as R is finite over ℤ_p, form a `Fintype`. -/
 instance : Fintype (R →ₐ[ℤ_[p]] ℂ_[p]) := ofFinite _
 
+omit [Algebra.IsAlgebraic ℤ_[p] R] in
 /-- A domain R that is finite free over ℤ_p has rank_{ℤ_p} R embeddings into ℂ_p over ℤ_p. -/
 @[simp]
 lemma card_algHom_eq_finrank : Fintype.card (R →ₐ[ℤ_[p]] ℂ_[p]) = finrank ℤ_[p] R := by

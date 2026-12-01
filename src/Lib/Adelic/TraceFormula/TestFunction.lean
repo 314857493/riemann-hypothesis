@@ -124,18 +124,20 @@ end Group
 
 section Radical
 
-variable {n k : Type} [Fintype n] [DecidableEq n] [CommRing k] (T : Finset n)
-
 /-- The diagonal projector on the coordinates in `T`. -/
-noncomputable def coordProjector : Matrix n n k := diagonal fun i : n ↦ if i ∈ T then 1 else 0
+noncomputable def coordProjector {n k : Type*} [DecidableEq n] [Zero k] [One k] (T : Finset n) :
+    Matrix n n k :=
+  diagonal fun i : n ↦ if i ∈ T then 1 else 0
 
-lemma isIdempotentElem_coordProjector : IsIdempotentElem (coordProjector (k := k) T) := by
+lemma isIdempotentElem_coordProjector {n k : Type*} [Fintype n] [DecidableEq n] [NonAssocSemiring k]
+    (T : Finset n) : IsIdempotentElem (coordProjector (k := k) T) := by
   simp [IsIdempotentElem, coordProjector, ← ite_and]
 
 /-- A ring homomorphism `f`, applied entrywise, takes the element `1 + ε Z (1 - ε)` of the unipotent
 radical (`radicalHom`), with `ε` the diagonal projector on the coordinates in `T`, to the element
 attached in the same way to `T` and `f(Z)`. -/
-lemma map_radicalHom_coordProjector {k' : Type} [CommRing k'] (f : k →+* k') (Z : Matrix n n k) :
+lemma map_radicalHom_coordProjector {n k k' : Type} [Fintype n] [DecidableEq n] [CommRing k]
+    [CommRing k'] (T : Finset n) (f : k →+* k') (Z : Matrix n n k) :
     GeneralLinearGroup.map f (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)) =
       radicalHom (isIdempotentElem_coordProjector T) (ofAdd (Z.map f)) := by
   ext1

@@ -53,10 +53,10 @@ namespace New
 
 /-- The dot product of a vector `a` with the tensor product of finitely many vector-valued integrals
 `∫ f v` is one integral over the product space, if each `f v` is integrable. -/
-lemma dotProduct_prod_integral {T X : Type} [Fintype T] [DecidableEq T] [MeasurableSpace X]
-    (μ : Measure X) [SigmaFinite μ] {I : T → Type} [∀ v : T, Fintype (I v)]
-    {f : ∀ v : T, X → EuclideanSpace ℂ (I v)} (hf : ∀ v : T, Integrable (f v) μ)
-    (a : (∀ v : T, I v) → ℂ) :
+lemma dotProduct_prod_integral {𝕜 : Type*} [RCLike 𝕜] {T X : Type} [Fintype T] [DecidableEq T]
+    [MeasurableSpace X] (μ : Measure X) [SigmaFinite μ] {I : T → Type} [∀ v : T, Fintype (I v)]
+    {f : ∀ v : T, X → EuclideanSpace 𝕜 (I v)} (hf : ∀ v : T, Integrable (f v) μ)
+    (a : (∀ v : T, I v) → 𝕜) :
     a ⬝ᵥ (fun i : ∀ v : T, I v ↦ ∏ v : T, (∫ s : X, f v s ∂μ) (i v)) =
       ∫ q : T → X, a ⬝ᵥ (fun i : ∀ v : T, I v ↦ ∏ v : T, f v (q v) (i v))
         ∂Measure.pi fun _ : T ↦ μ := by

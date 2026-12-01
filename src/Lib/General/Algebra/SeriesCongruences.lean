@@ -267,7 +267,8 @@ lemma dvd_sum_pow_sub_sum {p : ℕ} [Fact p.Prime] {π : R} (hπ : π ∣ (p : R
 /-- Substitution of series `Z x` without constant term for finitely many variables `x` is continuous
 in the topology of coefficientwise convergence. -/
 lemma continuous_subst_of_constantCoeff_eq_zero [Finite σ] [TopologicalSpace R]
-    [IsTopologicalRing R] {Z : σ → MvPowerSeries τ R} (hZ : ∀ x : σ, constantCoeff (Z x) = 0) :
+    [IsTopologicalSemiring R] {Z : σ → MvPowerSeries τ R}
+    (hZ : ∀ x : σ, constantCoeff (Z x) = 0) :
     Continuous fun F : MvPowerSeries σ R ↦ F.subst Z := by
   -- Each coefficient of `F.subst Z` is a linear form in finitely many coefficients of `F`.
   have h_fin (n : ℕ) : {d : σ →₀ ℕ | d.degree ≤ n}.Finite := Finsupp.finite_of_degree_le n
