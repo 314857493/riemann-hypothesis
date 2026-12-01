@@ -153,11 +153,11 @@ theorem exists_dilation {T : ℝ} (hT : 1 ≤ T) :
         norm_le_insert' _ 1
     _ ≤ 1 + 𝔰.r ^ 2 * (‖u.val.val‖ / T) := by grw [norm_one, l2_opNorm_le_of_apply h_entry, sq]
 
-/-- Let `S` be a subgroup of `𝔰.G₁` cut out by asking that the entries at the positions `P` be
-those of `1`, and let the Bessel subgroup `New.Shape.Form.besselS` normalise `S`. Every element
-`t ∈ besselS` has an element `z` in the normaliser of `S` with norm at most `1 + 𝔰.r ^ 2` such
-that every homomorphism `χ` from the normaliser of `S` to a commutative group takes the same value
-at `t` and at `z`. -/
+/-- For a shape `𝔰`, let `S` be a subgroup of `𝔰.G₁` cut out by asking that the entries at the
+positions `P` be those of `1`, and let the Bessel subgroup `New.Shape.Form.besselS` normalise `S`.
+Every element `t ∈ besselS` has an element `z` in the normaliser of `S` with norm at most
+`1 + 𝔰.r ^ 2` such that every homomorphism `χ` from the normaliser of `S` to a commutative group
+takes the same value at `t` and at `z`. -/
 private lemma exists_normalizer_norm_le_and_map_eq {S : Subgroup 𝔰.G₁}
     {P : 𝔰.BesselIndex → 𝔰.BesselIndex → Prop}
     (hS : ∀ {u : 𝔰.G₁}, u ∈ S ↔
@@ -212,7 +212,10 @@ lemma measurePreserving_conj_bessel {S : Subgroup 𝔰.G₁} {P : 𝔰.BesselInd
   let ball (r : ℝ) : Set S := {y | ‖y.val.val.val‖ ≤ r}
   let C : ℝ := 1 + 𝔰.r ^ 2
   have h_bound (t : besselS) : χ (inclusion h_norm t) * μ (ball 2) ≤ μ (ball (C * 2 * C)) := by
-    obtain ⟨z, hz, h_map⟩ := exists_normalizer_norm_le_and_map_eq hS h_norm t.property
+    obtain ⟨z, hz, h_map⟩ : ∃ z : normalizer (S : Set 𝔰.G₁), ‖z.val.val.val‖ ≤ C ∧
+        ∀ {M : Type} [CommGroup M] (χ : normalizer (S : Set 𝔰.G₁) →* M),
+          χ ⟨t, h_norm t.property⟩ = χ z :=
+      exists_normalizer_norm_le_and_map_eq hS h_norm t.property
     have h_scale : χ (inclusion h_norm t) = χ z := h_map χ
     -- `z` has norm at most `C`, so conjugation by it maps `ball 2` into `ball (C * 2 * C)`.
     have h_maps : ball 2 ⊆ conj z ⁻¹' ball (C * 2 * C) := fun y hy ↦
