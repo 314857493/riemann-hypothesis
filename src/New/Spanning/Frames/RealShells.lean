@@ -451,10 +451,11 @@ lemma isShell_dyadicShell
 /-- For `1 ≤ ρ ≤ L`, the powers of `π`, `ρ` and `L` that remain in `formConst_mul_lintegral_le`
 compare: `π ^ k ρ ^ (9999 n) L ^ (8 · 10 ^ 8 n ^ 4) π ^ (2 (k - 5) ϱ)` is at most
 `π ^ ((2 ϱ + 1) k) L ^ (10 ^ 9 n ^ 4)`. -/
-private lemma pi_pow_mul_pow_le (one_le_ρ : 1 ≤ ρ) (one_le_L : 1 ≤ L) (hL : ρ ≤ L) :
+private lemma pi_pow_mul_pow_le (one_le_ρ : 1 ≤ ρ) (hL : ρ ≤ L) :
     π ^ 𝔰.k * ρ ^ (9999 * 𝔰.n) * L ^ (2 * (400000000 * 𝔰.n ^ 4)) *
         π ^ (2 * ((𝔰.k - 5) * 𝔰.ϱ)) ≤
       π ^ ((2 * 𝔰.ϱ + 1) * 𝔰.k) * L ^ (1000000000 * 𝔰.n ^ 4) := by
+  have one_le_L : 1 ≤ L := one_le_ρ.trans hL
   have one_le_π : 1 ≤ π := one_le_two.trans two_le_pi
   calc
     _ ≤ π ^ 𝔰.k * L ^ (9999 * 𝔰.n) * L ^ (2 * (400000000 * 𝔰.n ^ 4)) *
@@ -495,7 +496,7 @@ private lemma formConst_mul_shellBound_le [Nonempty I] (hF : IsCutBessel F rep �
     ac_rfl
   rw [normalize]
   -- `haarRatio`, `card I` and the volumes cancel: it remains to compare powers of `π`, `ρ` and `L`.
-  have h_powers := pi_pow_mul_pow_le (𝔰 := 𝔰) one_le_ρ one_le_L hL
+  have h_powers := pi_pow_mul_pow_le (𝔰 := 𝔰) one_le_ρ hL
   have t_pow : t ^ s = t ^ (10 ^ 8 * 𝔰.n ^ 4) * t ^ r := by rw [← pow_add, ← hr]
   rw [t_pow]
   rw [scaledVolumeRatio]
