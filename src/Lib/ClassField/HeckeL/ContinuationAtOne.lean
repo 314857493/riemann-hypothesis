@@ -403,16 +403,10 @@ lemma exists_continuousAlgHom_mixedEmbedding_eq (w : InfinitePlace K) :
     else (evalAlgHom _ _ ⟨w, not_isReal_iff_isComplex.mp hw⟩).comp (AlgHom.snd ℝ _ _)
   have h_coord (x : K) : coord (mixedEmbedding K x) = w.embedding x := by
     by_cases hw : w.IsReal <;> simp [coord, hw]
-  let p : mixedEmbedding.mixedSpace K →ₐ[ℝ] ℂ :=
-    .comp (if w.embedding = Φ w then AlgHom.id ℝ ℂ else conjAe) coord
-  refine ⟨⟨p, p.toLinearMap.continuous_of_finiteDimensional⟩, fun x ↦ ?_⟩
-  by_cases h_eq : w.embedding = Φ w
-  · simp [p, h_eq, h_coord]
-  · -- `w.embedding` is `Φ w` or its conjugate, since `Φ w` induces the place `w`.
-    have h_conj : w.embedding = ComplexEmbedding.conjugate (Φ w) := by
-      simpa [mk_Φ, h_eq] using embedding_mk_eq (Φ w)
-    simp only [p, ite_eq_right h_eq]
-    simp [h_coord, h_conj]
+  obtain ⟨σ, -, hσ⟩ := exists_measurePreserving_algEquiv_of_mk_eq w.embedding (Φ w) (by simp)
+  let p := σ.toAlgHom.comp coord
+  exact ⟨⟨p, p.toLinearMap.continuous_of_finiteDimensional⟩, fun x ↦
+    (congrArg σ (h_coord x)).trans (hσ x)⟩
 
 open Units in
 /-- Let `ψ` satisfy `IsHeckeOfType ψ n`. There is a finite idele `d`, a level of `ψ`, such that
