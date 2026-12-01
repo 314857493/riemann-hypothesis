@@ -54,7 +54,7 @@ open CategoryTheory TensorProduct Functor Period PadicTest AlgebraTensorModule W
 
 variable {p : ℕ} [ThePrime p] {S : Type} [CommRing S] [Algebra Ainf S] [Algebra ℤ_[p] S]
   [IsScalarTower ℤ_[p] Ainf S] (b : Type*) [CommRing b] [Algebra (ZMod p) b]
-  (K : Type) [CommRing K] [Algebra S K] [Module.Flat S K] [Algebra ℤ_[p] K]
+  (K : Type) [CommRing K] [Algebra S K] [Algebra ℤ_[p] K]
   [IsScalarTower ℤ_[p] S K] {Ψ : PadicTest ⥤ ModuleCat K}
   (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ)
 
@@ -151,7 +151,6 @@ noncomputable def primitivePeriodMap :
         whiskerRight (wittLocConstToPeriodAlg S) (tensorWith K K)) ≫
     whiskerRight primitiveMap (asModules (periodAlg S) ⋙ tensorWith K K) ≫ θ.hom
 
-omit [Module.Flat S K] in
 /-- `primitivePeriodMap K θ` sends `a ⊗ x` to `θ (a ⊗ 1 ⊗ x')`, where `x'` is the image of `x`
 under the map of Witt vectors induced by `locConstToTilt`, and `1 ⊗ x'` is taken in the completion
 (`wittToPeriodAlg`). -/
