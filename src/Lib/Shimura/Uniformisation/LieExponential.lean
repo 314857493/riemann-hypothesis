@@ -89,10 +89,10 @@ lemma New.hasStrictFDerivAt_chart_add {G V : Type*} [AddCommGroup G] [FinComplex
   · simpa [ContinuousLinearMap.one_def] using on_axis (.inr ℂ V V) (by simp [ψ_zero])
 
 /-- Multiples in a chart: as long as `n • b` is small, `n • ψ b` stays in the set `C` on which `ψ`
-inverts `φ`, and its coordinate is `n • b` up to a relative error `ε`. Here `φ 0 = 0`, `ψ 0 = 0`,
+inverts `φ`, and its coordinate is `n • b` up to a relative error `ε`. Here `φ 0 = 0`,
 addition read in the chart stays in `C` near `0`, and its strict derivative at `0` is addition. -/
 lemma New.exists_chart_nsmul_approx {G V : Type*} [AddCommGroup G] [FinComplexSpace V] {φ : G → V}
-    {ψ : V → G} (h0 : φ 0 = 0) (ψ_zero : ψ 0 = 0) {C : Set G} (zero_mem : 0 ∈ C)
+    {ψ : V → G} (h0 : φ 0 = 0) {C : Set G} (zero_mem : 0 ∈ C)
     (hC : ∀ x ∈ C, ψ (φ x) = x) (add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C)
     (add_deriv :
       HasStrictFDerivAt (𝕜 := ℂ) (fun p : V × V ↦ φ (ψ p.1 + ψ p.2))
@@ -101,6 +101,7 @@ lemma New.exists_chart_nsmul_approx {G V : Type*} [AddCommGroup G] [FinComplexSp
     ∃ r > (0 : ℝ), ∀ (b : V) (n : ℕ),
       (1 + ε) * ‖(n : ℝ) • b‖ < r →
       ‖φ (n • ψ b) - (n : ℝ) • b‖ ≤ ε * ‖(n : ℝ) • b‖ ∧ n • ψ b ∈ C := by
+  have ψ_zero : ψ 0 = 0 := by simpa only [h0] using hC 0 zero_mem
   -- Strict differentiability of addition in the chart, between `(φ x, b)` and `(φ x, 0)`.
   obtain ⟨r, r_pos, hr⟩ := Metric.eventually_nhds_iff.mp ((add_deriv.isLittleO.def hε).and
     (continuousAt_fst add_mem_C))
@@ -204,13 +205,13 @@ private lemma New.isExpLimit_add {G V : Type*} [AddCommGroup G] [TopologicalSpac
     rw [hC_inv _ hn, smul_add]
 
 /-- The main estimate. Let `C` be a closed set containing `0` on which `ψ` inverts `φ` and `φ` is
-continuous, with `φ 0 = 0`, `ψ 0 = 0`, addition read in the chart staying in `C` near `0` and having
+continuous, with `φ 0 = 0`, addition read in the chart staying in `C` near `0` and having
 strict derivative `(v, w) ↦ v + w` at `0`. If `x` is an exponential limit of a small `v`, then `x`
 lies in the chart and `φ x = v` up to a relative error `ε`. -/
 private lemma New.eventually_norm_sub_le_of_isExpLimit {G V : Type*} [AddCommGroup G]
     [TopologicalSpace G]
     [FinComplexSpace V] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0)
-    (ψ_zero : ψ 0 = 0) {C : Set G} (zero_mem : (0 : G) ∈ C) (C_closed : IsClosed C)
+    {C : Set G} (zero_mem : (0 : G) ∈ C) (C_closed : IsClosed C)
     (hC_inv : ∀ x ∈ C, ψ (φ x) = x) (hC_cont : ∀ x ∈ C, ContinuousAt φ x)
     (add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C)
     (add_deriv :
@@ -219,7 +220,7 @@ private lemma New.eventually_norm_sub_le_of_isExpLimit {G V : Type*} [AddCommGro
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ v : V in 𝓝 0, ∀ {x : G}, IsExpLimit ψ v x → ψ (φ x) = x ∧ ‖φ x - v‖ ≤ ε * ‖v‖ := by
   obtain ⟨r, r_pos, multiples⟩ :=
-    exists_chart_nsmul_approx h0 ψ_zero zero_mem hC_inv add_mem_C add_deriv hε
+    exists_chart_nsmul_approx h0 zero_mem hC_inv add_mem_C add_deriv hε
   -- Pass to the limit along the ultrafilter: `C` is closed and `φ` is continuous on it.
   have small : ∀ᶠ v : V in 𝓝 0, (1 + ε) * ‖v‖ < r :=
     (tendsto_norm_zero.const_mul _).eventually_lt_const (by simpa using r_pos)
@@ -351,7 +352,7 @@ lemma New.exists_lie_exponential {G V : Type*} [AddCommGroup G] [TopologicalSpac
     isExpLimit_add h0 ψ_zero hC_inv add_mem_C add_deriv hx hy
   have isExp_approx {ε : ℝ} (hε : 0 < ε) :
       ∀ᶠ v : V in 𝓝 0, ∀ {x : G}, IsExpLimit ψ v x → ψ (φ x) = x ∧ ‖φ x - v‖ ≤ ε * ‖v‖ :=
-    eventually_norm_sub_le_of_isExpLimit h0 ψ_zero (mem_of_mem_nhds C_nhds) C_closed hC_inv
+    eventually_norm_sub_le_of_isExpLimit h0 (mem_of_mem_nhds C_nhds) C_closed hC_inv
       (fun x hx ↦ (hC hx).right) add_mem_C add_deriv hε
   -- Compactness gives the homomorphism `e` whose graph is the relation `IsExpLimit ψ`.
   obtain ⟨e, hf, isExp_eq⟩ :=
