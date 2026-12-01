@@ -334,11 +334,11 @@ private lemma realHeisenberg_β_eq_fourierChar (x : p → ℂ) (b : EuclideanSpa
   simp only [Finset.sum_div]
   exact congrArg _ (sum_congr rfl fun i _ ↦ by ring)
 
-/-- Let `h` be a mixed model for signatures `ε'` on `ι'` and `ε` on `ι` over `ℂ ^ p`, and let
-`G : EuclideanSpace ℂ p → fockSpace ε'` be continuous and integrable. Put
-`k b = h.K (-π i b)` (via `h.K.toLpLin 2 ⊤`). If `b ↦ realHeisenbergOp (k b) (fourier G b)` is
-integrable, then for every `x : p → ℂ` the integral of
-`h.slice x (realHeisenbergOp (k b) (fourier G b))` over `b` equals `h.slice x (G (.toLp 2 x))`. -/
+/-- Let `h` be a mixed model for signatures `ε'` on `ι'` and `ε` on `ι` over `ℂ ^ p`, and let `G`
+be a continuous integrable function on `ℂ ^ p` with values in the large Fock space `fockSpace ε'`.
+Let `k b = h.K (-π i b)`. If the Heisenberg translates by `k b` of the Fourier transform `Ĝ b` are
+integrable in `b`, then for every `x : p → ℂ` the integral over `b` of their slices at `x` equals
+the slice at `x` of `G` at `x`. -/
 private lemma MixedModel.integral_slice_realHeisenbergOp_fourier
     {G : EuclideanSpace ℂ p → fockSpace ε'} (hG_cont : Continuous G) (hG_int : Integrable G)
     (hF_int : Integrable fun b : EuclideanSpace ℂ p ↦
