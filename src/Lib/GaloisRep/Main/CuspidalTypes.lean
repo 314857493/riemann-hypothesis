@@ -228,6 +228,43 @@ lemma exists_isCuspidalType (N : ℕ) [NeZero N] :
     have hk_entries : ∀ i j : Fin N, v ((mat k - 1) i j) ≤ .exp (-2) := hk.right
     simpa [expUnit_eq_one_iff] using h_small hk_entries
 
+/-- If an open subgroup `H` of `Gf E n` contains every element of `stdLevel E n` that is trivial at
+the places of `S`, and each `w ∈ S` has `w` or `star w` in `B`, then there are exponents `k w` such
+that every element of `stdLevel E n` lying in `localCongruence n w (k w)` at each `w ∈ B` belongs
+to `H`. Indeed, the compact image of `stdLevel E n ∖ H` in the components at `B` misses `1`, hence
+misses a box of neighbourhoods of `1`. -/
+lemma exists_stdLevel_localCongruence_le [IsCMField E] {H : Subgroup (Gf E n)} (hH : H.IsOpen)
+    {S B : Finset (FinPlace E)} (hS : stdLevel E n ⊓ trivialOn n S ≤ H)
+    (hB : ∀ w ∈ S, w ∈ B ∨ star w ∈ B) :
+    ∃ k : B → ℕ, ∀ g ∈ stdLevel E n,
+      (∀ w : B, g.atPlace w.val ∈ localCongruence n w.val (k w)) → g ∈ H := by
+  let comp (g : Gf E n) (w : B) : GL n (LocField w.val) := g.atPlace w
+  have h_closed : IsClosed (comp '' (stdLevel E n \ H)) :=
+    ((isCompact_stdLevel.diff hH).image
+      (continuous_pi fun w : B ↦ continuous_atPlace w.val)).isClosed
+  -- An integral point that is `1` at every place of `B` is `1` at every place of `S`, since `w`
+  -- or `star w` lies in `B`; so it lies in `stdLevel E n ⊓ trivialOn n S ≤ H`.
+  have h_one : 1 ∉ comp '' (stdLevel E n \ H) := by
+    rintro ⟨g, ⟨hg_int, hg_not⟩, hg_one⟩
+    have hg_B (w : FinPlace E) (hw : w ∈ B) : g.atPlace w = 1 := congrFun hg_one ⟨w, hw⟩
+    refine hg_not (hS ⟨hg_int, ?_⟩)
+    suffices hg_S : ∀ w ∈ S, g.atPlace w = 1 by simpa [trivialOn] using hg_S
+    intro w hw
+    rcases hB w hw with hw_B | hw_star
+    · exact hg_B w hw_B
+    · grind [atPlace_star_eq_one_iff]
+  obtain ⟨t, ht, h_box⟩ : ∃ t : (w : B) → Set (GL n (LocField w.val)),
+      (∀ w : B, IsOpen (t w) ∧ (1 : (w : B) → GL n (LocField w.val)) w ∈ t w) ∧
+      Set.univ.pi t ⊆ (comp '' (stdLevel E n \ H))ᶜ :=
+    isOpen_pi_iff'.mp h_closed.isOpen_compl 1 h_one
+  have h_exists_k (w : B) :
+      ∃ m : ℕ, (localCongruence n w.val m : Set (GL n (LocField w.val))) ⊆ t w :=
+    (eventually_localCongruence_subset ((ht w).1.mem_nhds (ht w).2)).exists
+  choose k hk using h_exists_k
+  refine ⟨k, fun g hg h_near ↦ ?_⟩
+  by_contra hg_not
+  exact h_box (fun w _ ↦ hk w (h_near w)) ⟨g, ⟨hg, hg_not⟩, rfl⟩
+
 /-- Let `H` be an open subgroup of the finite adelic unitary group `Gf E n` that contains every
 element of `stdLevel E n` (the stabiliser of the standard lattice) that is trivial at each place of
 `S`, and suppose each `w ∈ S` has `w` or its conjugate in `B`. Then for every `N : 𝓞 E` there is a
@@ -241,39 +278,9 @@ lemma exists_levelGU_invTransposeGL_le [IsCMField E] {H : Subgroup (Gf E n)} (hH
       N ∣ 𝔑 ∧
       (∀ w : FinPlace E, 𝔑 ∈ w.asIdeal ↔ N ∈ w.asIdeal ∨ w ∈ B) ∧
       ∀ u : Gf E n, invTransposeGL u.val ∈ levelGU n 𝔑 → u ∈ H := by
-  -- By compactness there are exponents `k w` such that an integral point lying in
-  -- `localCongruence n w (k w)` at every `w ∈ B` belongs to `H`: the compact image of
-  -- `stdLevel ∖ H` in the components at `B` misses `1`, hence misses a box of neighbourhoods of
-  -- `1`.
-  obtain ⟨k, hk⟩ :
-      ∃ k : B → ℕ, ∀ g ∈ stdLevel E n,
-        (∀ w : B, g.atPlace w.val ∈ localCongruence n w.val (k w)) → g ∈ H := by
-    let comp (g : Gf E n) (w : B) : GL n (LocField w.val) := g.atPlace w
-    have h_closed : IsClosed (comp '' (stdLevel E n \ H)) :=
-      ((isCompact_stdLevel.diff hH).image
-        (continuous_pi fun w : B ↦ continuous_atPlace w.val)).isClosed
-    -- An integral point that is `1` at every place of `B` is `1` at every place of `S`, since `w`
-    -- or `star w` lies in `B`; so it lies in `stdLevel E n ⊓ trivialOn n S ≤ H`.
-    have h_one : 1 ∉ comp '' (stdLevel E n \ H) := by
-      rintro ⟨g, ⟨hg_int, hg_not⟩, hg_one⟩
-      have hg_B (w : FinPlace E) (hw : w ∈ B) : g.atPlace w = 1 := congrFun hg_one ⟨w, hw⟩
-      refine hg_not (hS ⟨hg_int, ?_⟩)
-      suffices hg_S : ∀ w ∈ S, g.atPlace w = 1 by simpa [trivialOn] using hg_S
-      intro w hw
-      rcases hB w hw with hw_B | hw_star
-      · exact hg_B w hw_B
-      · grind [atPlace_star_eq_one_iff]
-    obtain ⟨t, ht, h_box⟩ : ∃ t : (w : B) → Set (GL n (LocField w.val)),
-        (∀ w : B, IsOpen (t w) ∧ (1 : (w : B) → GL n (LocField w.val)) w ∈ t w) ∧
-        Set.univ.pi t ⊆ (comp '' (stdLevel E n \ H))ᶜ :=
-      isOpen_pi_iff'.mp h_closed.isOpen_compl 1 h_one
-    have h_exists_k (w : B) :
-        ∃ m : ℕ, (localCongruence n w.val m : Set (GL n (LocField w.val))) ⊆ t w :=
-      (eventually_localCongruence_subset ((ht w).1.mem_nhds (ht w).2)).exists
-    choose k hk using h_exists_k
-    refine ⟨k, fun g hg h_near ↦ ?_⟩
-    by_contra hg_not
-    exact h_box (fun w _ ↦ hk w (h_near w)) ⟨g, ⟨hg, hg_not⟩, rfl⟩
+  -- Choose exponents `k w` such that an integral point in `localCongruence n w (k w)` at every
+  -- `w ∈ B` belongs to `H`.
+  obtain ⟨k, hk⟩ := exists_stdLevel_localCongruence_le hH hS hB
   -- A positive power of `∏ w ^ (k w + 1)` is principal, generated by `y`; take `𝔑 = N * y`.
   obtain ⟨m, hm, y, hy⟩ :
       ∃ m ≠ 0, ∃ y : 𝓞 E, (∏ w : B, w.val.asIdeal ^ (k w + 1)) ^ m = span {y} :=
@@ -433,6 +440,81 @@ lemma New.GaloisRep.jump_eq_zero_of_jump_eq_zero_of_trace_eq_one {ℓ : ℕ} [Th
       sum_piMatrixUnit]
   simp only [← v_eq, map_sum, ψ_I, Finset.sum_const_zero, LinearMap.zero_apply]
 
+/-- For a prime `ℓ`, a number field `E` embedded in `ℂ`, a finite index type `m`, a natural number
+`b`, and positive integers `d : Fin b → ℕ`, let `ρ : (E →+* ℂ) → PadicRep Gal(Ω/E) ℓ` be a family of
+continuous representations and let `σ : GalRep ℓ E m` be a continuous representation with
+non-degenerate trace form whose trace at every `g : Gal(Ω/E)` is
+`∑ τ : E →+* ℂ, trace ((ρ τ).rep g)`. Let `s : Gal(Ω/E) →* PiMatrix (PadicAlgCl ℓ) d` and
+`ℚ̄_ℓ`-algebra maps `f` and `f'` out of `PiMatrix (PadicAlgCl ℓ) d` satisfy `f (s g) = (σ g).val`
+for all `g` and `trace (f' (piMatrixUnit i)) = 1` for all `i : Fin b`, and let `incl` and `proj` be
+matrices with `proj * incl = 1` and `(σ g).val * incl = incl * f' (s g)` for all `g`. Given a jump
+family `J : (E →+* ℂ) → Multiset ℤ`, a finite place `w` of `E`, and a polynomial
+`P : (PadicAlgCl ℓ)[X]`, if `IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P` holds
+for every embedding `τ : E →+* ℂ`, then `IsSphericalAbove (.toHomUnits (.comp f' s)) OccursIn J w P`
+holds as well. -/
+private lemma New.GaloisRep.isSphericalAbove_of_trace_eq_sum_retract {ℓ : ℕ} [ThePrime ℓ]
+    [PadicIso ℓ] {E m : Type} [Field E] [EmbeddedNumberField E] [Fintype m] [DecidableEq m] {b : ℕ}
+    {d : Fin b → ℕ} [∀ i : Fin b, NeZero (d i)] {ρ : (E →+* ℂ) → PadicRep Gal(Ω/E) ℓ}
+    (ρ_cont : ∀ τ : E →+* ℂ, Continuous (ρ τ).rep) {σ : GalRep ℓ E m} (σ_cont : Continuous σ)
+    (σ_ss : IsTraceNondeg σ)
+    (σ_trace : ∀ g : Gal(Ω/E), (σ g).val.trace = ∑ τ : E →+* ℂ, ((ρ τ).rep g).val.trace)
+    {s : Gal(Ω/E) →* PiMatrix (PadicAlgCl ℓ) d}
+    (f : PiMatrix (PadicAlgCl ℓ) d →ₐ[PadicAlgCl ℓ] Matrix m m (PadicAlgCl ℓ))
+    (f' : PiMatrix (PadicAlgCl ℓ) d →ₐ[PadicAlgCl ℓ]
+      Matrix (Fin (∑ i, d i)) (Fin (∑ i, d i)) (PadicAlgCl ℓ))
+    (hf : ∀ g : Gal(Ω/E), f (s g) = (σ g).val)
+    (f'_trace : ∀ i : Fin b, (f' (piMatrixUnit i)).trace = 1)
+    {incl : Matrix m (Fin (∑ i, d i)) (PadicAlgCl ℓ)}
+    {proj : Matrix (Fin (∑ i, d i)) m (PadicAlgCl ℓ)}
+    (h_proj_incl : proj * incl = 1)
+    (intertwine : ∀ g : Gal(Ω/E), (σ g).val * incl =
+      incl * ((.toHomUnits (.comp f' s) : GalRep ℓ E (Fin (∑ i, d i))) g).val)
+    {J : (E →+* ℂ) → Multiset ℤ} {w : FinPlace E} {P : (PadicAlgCl ℓ)[X]}
+    (h_spherical : ∀ τ : E →+* ℂ, IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P) :
+    IsSphericalAbove (.toHomUnits (.comp f' s) : GalRep ℓ E (Fin (∑ i, d i))) OccursIn J w P := by
+  classical
+  let r : GalRep ℓ E (Fin (∑ i, d i)) := .toHomUnits (.comp f' s)
+  -- Fix a place `A` over `w`.
+  intro A hA
+  -- The clauses for each `ρ τ` at `A`.
+  have hρ_at (τ : E →+* ℂ) :
+      IsGoodAt (ρ τ).rep A ∧
+      JumpsRelAt (ρ τ).rep A OccursIn (Set.indicator {τ} J) ∧
+      ∀ s : Gal(Ω/E), IsFrob A w.q s⁻¹ → PolyKillsAt (ρ τ).rep A s P :=
+    h_spherical τ hA
+  choose hρ_good hρ_jumps hρ_poly using hρ_at
+  -- The clauses for `σ`, by `local_clauses_of_trace_limit` for a family with one member: an element
+  -- of `J τ` is a jump of `ρ τ`, so the sum of the multiplicities is not `0`.
+  have σ_limit : IsTraceLimit σ A (pure ()) 1 fun _ ↦ ρ :=
+    { continuous_limit := σ_cont
+      isTraceNondeg := σ_ss
+      continuous_approx := fun _ ↦ ρ_cont
+      isGoodAt_approx := fun _ τ ↦ hρ_good τ
+      finite_or_hasJumpsAt := .inl inferInstance
+      tendstoUniformly_trace := by simp [σ_trace, tendstoUniformly_iff] }
+  obtain ⟨σ_good, (σ_jump : JumpsRelAt σ A OccursIn J), σ_poly⟩ :=
+    local_clauses_of_trace_limit σ_limit (R := OccursIn) (J := J) (fun _ τ ↦ hρ_jumps τ)
+    fun τ u x n h_occ h_tendsto hu_count hn_zero ↦ by
+      have h_count_ne : (Set.indicator {τ} J τ).count u ≠ 0 := by simpa using hu_count
+      -- the limit `n = 0` is the sum of the natural numbers `x () τ'`, so each of them is `0`
+      have hx_zero : x () τ = 0 := by simp_all [Tendsto, ← Nat.cast_sum]
+      exact h_occ () τ h_count_ne hx_zero
+  -- Finite type and killing polynomials pass to the retract `r`.
+  obtain ⟨(r_finite : IsFiniteTypeAt σ A → IsFiniteTypeAt r A), -, r_poly⟩ :=
+    local_clauses_of_retract (A := A) (c := 1) (i := 1) (φ := .id _) (hi := by simp) (hφ := by simp)
+      (hφ_open := .id) (hS := univ_mem) (h_comm := fun g _ ↦ intertwine g) (hP := h_proj_incl)
+  replace r_poly (s : Gal(Ω/E)) (Q : (PadicAlgCl ℓ)[X]) :
+      PolyKillsAt σ A s Q → PolyKillsAt r A s Q :=
+    r_poly s ⟨⟩
+  refine ⟨?_, ?_, fun s hs ↦ ?_⟩
+  · obtain ⟨σ_finite, σ_inertia⟩ := (isGoodAt_iff ..).mp σ_good
+    exact (isGoodAt_iff ..).mpr ⟨r_finite σ_finite, fun s hs ↦ r_poly s _ (σ_inertia s hs)⟩
+  · -- A jump of `σ` is a jump of its retract `r`.
+    intro L γ g hg u hu
+    exact mt (jump_eq_zero_of_jump_eq_zero_of_trace_eq_one f f' hf f'_trace) (σ_jump hg u hu)
+  · refine r_poly s _ (σ_poly .refl (fun _ τ ↦ ⟨.refl, hρ_poly τ s hs⟩) ?_)
+    simp [σ_trace, Finset.mul_sum, tendstoUniformly_iff]
+
 /-- Suppose that for each embedding `τ` there is a continuous `ρ` which, at `F`-almost all places
 `w`, is unramified or crystalline, has every member of `J τ` among its jumps at `τ`, and has
 geometric Frobenius killed by `P w`. (`Set.indicator {τ} J` is `J τ` at `τ` and the empty multiset,
@@ -478,46 +560,10 @@ lemma New.GaloisRep.exists_rep_span_diagonal {ℓ : ℕ} [ThePrime ℓ] [PadicIs
   · -- `r g = proj * σ g * incl`
     refine .congr (f := fun g ↦ proj * ((σ g).val * incl)) (by fun_prop) fun g ↦ ?_
     simp [intertwine, ← proj.mul_assoc, h_proj_incl]
-  -- Fix `w` where the clauses hold for every `ρ τ`, and a place `A` over `w`.
-  filter_upwards [eventually_all.mpr hρ] with w h_spherical A hA
-  -- The clauses for each `ρ τ` at `A`.
-  have hρ_at (τ : E →+* ℂ) :
-      IsGoodAt (ρ τ).rep A ∧
-      JumpsRelAt (ρ τ).rep A OccursIn (Set.indicator {τ} J) ∧
-      ∀ s : Gal(Ω/E), IsFrob A w.q s⁻¹ → PolyKillsAt (ρ τ).rep A s (P w) :=
-    h_spherical τ hA
-  choose hρ_good hρ_jumps hρ_poly using hρ_at
-  -- The clauses for `σ`, by `local_clauses_of_trace_limit` for a family with one member: an element
-  -- of `J τ` is a jump of `ρ τ`, so the sum of the multiplicities is not `0`.
-  have σ_limit : IsTraceLimit σ A (pure ()) 1 fun _ ↦ ρ :=
-    { continuous_limit := σ_cont
-      isTraceNondeg := σ_ss
-      continuous_approx := fun _ ↦ ρ_cont
-      isGoodAt_approx := fun _ τ ↦ hρ_good τ
-      finite_or_hasJumpsAt := .inl inferInstance
-      tendstoUniformly_trace := by simp [σ_trace, tendstoUniformly_iff] }
-  obtain ⟨σ_good, (σ_jump : JumpsRelAt σ A OccursIn J), σ_poly⟩ :=
-    local_clauses_of_trace_limit σ_limit (R := OccursIn) (J := J) (fun _ τ ↦ hρ_jumps τ)
-    fun τ u x n h_occ h_tendsto hu_count hn_zero ↦ by
-      have h_count_ne : (Set.indicator {τ} J τ).count u ≠ 0 := by simpa using hu_count
-      -- the limit `n = 0` is the sum of the natural numbers `x () τ'`, so each of them is `0`
-      have hx_zero : x () τ = 0 := by simp_all [Tendsto, ← Nat.cast_sum]
-      exact h_occ () τ h_count_ne hx_zero
-  -- Finite type and killing polynomials pass to the retract `r`.
-  obtain ⟨(r_finite : IsFiniteTypeAt σ A → IsFiniteTypeAt r A), -, r_poly⟩ :=
-    local_clauses_of_retract (A := A) (c := 1) (i := 1) (φ := .id _) (hi := by simp) (hφ := by simp)
-      (hφ_open := .id) (hS := univ_mem) (h_comm := fun g _ ↦ intertwine g) (hP := h_proj_incl)
-  replace r_poly (s : Gal(Ω/E)) (Q : (PadicAlgCl ℓ)[X]) :
-      PolyKillsAt σ A s Q → PolyKillsAt r A s Q :=
-    r_poly s ⟨⟩
-  refine ⟨?_, ?_, fun s hs ↦ ?_⟩
-  · obtain ⟨σ_finite, σ_inertia⟩ := (isGoodAt_iff ..).mp σ_good
-    exact (isGoodAt_iff ..).mpr ⟨r_finite σ_finite, fun s hs ↦ r_poly s _ (σ_inertia s hs)⟩
-  · -- A jump of `σ` is a jump of its retract `r`.
-    intro L γ g hg u hu
-    exact mt (jump_eq_zero_of_jump_eq_zero_of_trace_eq_one f f' hf f'_trace) (σ_jump hg u hu)
-  · refine r_poly s _ (σ_poly .refl (fun _ τ ↦ ⟨.refl, hρ_poly τ s hs⟩) ?_)
-    simp [σ_trace, Finset.mul_sum, tendstoUniformly_iff]
+  -- Fix `w` where the clauses hold for every `ρ τ`.
+  filter_upwards [eventually_all.mpr hρ] with w h_spherical
+  exact isSphericalAbove_of_trace_eq_sum_retract ρ_cont σ_cont σ_ss σ_trace f f' hf f'_trace
+    h_proj_incl intertwine h_spherical
 
 end MultiplicityFreeSum
 

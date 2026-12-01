@@ -1,5 +1,8 @@
 module
 
+import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
+import TauCeti.NumberTheory.LocalField.Padic
+import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.RingTheory.RootsOfUnity.LocalRing
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.NumberTheory.CoefficientRings
@@ -37,13 +40,11 @@ variable {ℓ : ℕ} [ThePrime ℓ]
 lemma norm_pow_natDegree_minpoly_le {x : PadicAlgCl ℓ} (hx : ‖x‖ < 1) :
     ‖x‖ ^ (minpoly ℚ_[ℓ] x).natDegree ≤ ‖(ℓ : PadicAlgCl ℓ)‖ := by
   -- `‖x‖ ^ d` is the norm of the constant coefficient, an element of `ℚ_ℓ` of norm less than `1`.
-  have h_pos : (minpoly ℚ_[ℓ] x).natDegree ≠ 0 :=
-    (minpoly.natDegree_pos (Algebra.IsIntegral.isIntegral x)).ne'
-  have h_coeff : ‖x‖ ^ (minpoly ℚ_[ℓ] x).natDegree = ‖(minpoly ℚ_[ℓ] x).coeff 0‖ := by
-    rw [← PadicAlgCl.spectralNorm_eq, spectralNorm.spectralNorm_eq_norm_coeff_zero_rpow, one_div,
-      Real.rpow_inv_natCast_pow (norm_nonneg _) h_pos]
+  have h_coeff := NormedAlgebra.norm_pow_natDegree_minpoly_eq_norm_coeff_zero ℚ_[ℓ]
+    (Algebra.IsAlgebraic.isAlgebraic x)
   have h_lt : ‖(minpoly ℚ_[ℓ] x).coeff 0‖ < (ℓ : ℝ) ^ (0 : ℤ) := by
-    simpa [← h_coeff] using pow_lt_one₀ (norm_nonneg x) hx h_pos
+    simpa [← h_coeff] using pow_lt_one₀ (norm_nonneg x) hx
+      (minpoly.natDegree_pos (Algebra.IsIntegral.isIntegral x)).ne'
   rw [h_coeff, ← map_natCast (algebraMap ℚ_[ℓ] (PadicAlgCl ℓ)), PadicAlgCl.norm_extends]
   simpa using (Padic.norm_lt_pow_iff_norm_le_pow_sub_one _ 0).1 h_lt
 
@@ -71,37 +72,23 @@ lemma addVal_ell_le_finrank (O : CoeffRing ℓ) (K : IntermediateField ℚ_[ℓ]
 `ℚ_ℓ`. -/
 lemma natDegree_minpoly_le_of_pow_eq_one {k : ℕ} [NeZero k] {ζ : PadicAlgCl ℓ}
     (hζ : ζ ^ (ℓ ^ k - 1) = 1) : (minpoly ℚ_[ℓ] ζ).natDegree ≤ k := by
-  -- The conjugates of `ζ` are among the `ζ ^ ℓ ^ j`, which depend only on `j` modulo `k`.
-  have h_frob : Function.IsPeriodicPt (· ^ ℓ) k ζ := by
-    simp only [Function.IsPeriodicPt, Function.IsFixedPt, pow_iterate]
-    rw [← Nat.sub_add_cancel (Nat.one_le_pow k ℓ (NeZero.pos ℓ)), pow_succ, hζ, one_mul]
-  have h_roots : (minpoly ℚ_[ℓ] ζ).rootSet (PadicAlgCl ℓ) ⊆
-      Set.range fun j : Fin k ↦ ζ ^ ℓ ^ j.val := by
-    intro y hy
-    obtain ⟨σ, rfl⟩ : ∃ σ : Gp ℓ, σ ζ = y := minpoly.exists_algEquiv_of_root'
-      (Algebra.IsAlgebraic.isAlgebraic ζ) (aeval_eq_zero_of_mem_rootSet hy)
-    obtain ⟨j, hj⟩ : ∃ j : ℕ, σ ζ = ζ ^ ℓ ^ j := exists_apply_eq_pow not_dvd_pow_sub_one hζ σ
-    refine ⟨⟨j % k, Nat.mod_lt j (NeZero.pos k)⟩, ?_⟩
-    simpa [pow_iterate, hj] using h_frob.iterate_mod_apply j
-  calc (minpoly ℚ_[ℓ] ζ).natDegree = ((minpoly ℚ_[ℓ] ζ).rootSet (PadicAlgCl ℓ)).ncard := by
-        rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card,
-          card_rootSet_eq_natDegree (Algebra.IsSeparable.isSeparable _ ζ) (IsAlgClosed.splits _)]
-    _ ≤ (Set.range fun j : Fin k ↦ ζ ^ ℓ ^ j.val).ncard := Set.ncard_le_ncard h_roots
-    _ ≤ k := by simpa [Nat.card_coe_set_eq] using Finite.card_range_le fun j : Fin k ↦ ζ ^ ℓ ^ j.val
+  -- The `(ℓ ^ k - 1)`-st roots of unity lie in the degree-`k` unramified extension.
+  let U := TauCeti.unramifiedExtension ℚ_[ℓ] (PadicAlgCl ℓ) k
+  have h_mem : ζ ∈ U := by
+    change ζ ∈ TauCeti.unramifiedExtension ℚ_[ℓ] (PadicAlgCl ℓ) k
+    rw [TauCeti.unramifiedExtension_eq_adjoin_setOf_pow_eq_one (NeZero.ne k)]
+    exact subset_adjoin _ _ (by simpa [Padic.natCard_residueField] using hζ)
+  have h_degree : finrank ℚ_[ℓ] U = k := TauCeti.finrank_unramifiedExtension (NeZero.ne k)
+  have : FiniteDimensional ℚ_[ℓ] U := .of_finrank_pos (h_degree.symm ▸ NeZero.pos k)
+  simpa only [U.minpoly_eq, h_degree] using minpoly.natDegree_le (A := ℚ_[ℓ]) (⟨ζ, h_mem⟩ : U)
 
 /-- If a coefficient ring `O`, the ring of integers of a finite Galois extension of `ℚ_ℓ`, holds a
 primitive `m`-th root of unity `ζ` of `ℚ̄_ℓ` and `m` is prime to `ℓ`, then the residue field of
 `O` has at least `m` elements. -/
 lemma le_card_residueField_of_isPrimitiveRoot {O : CoeffRing ℓ} {m : ℕ} (hm : ¬ℓ ∣ m) {ζ : ↑O}
     (hζ : IsPrimitiveRoot (ζ : PadicAlgCl ℓ) m) : m ≤ Nat.card (ResidueField O) := by
-  have : Finite (ResidueField O) := Ring.HasFiniteQuotients.finiteQuotient (not_a_field O)
-  have hm_unit : IsUnit (m : ↑O) := by
-    have h : IsUnit (m : ℤ_[ℓ]) :=
-      PadicInt.isUnit_iff.mpr (PadicInt.norm_natCast_eq_one_iff.mpr
-        ((Nat.Prime.coprime_iff_not_dvd Fact.out).mpr hm))
-    simpa only [map_natCast] using h.map (algebraMap ℤ_[ℓ] O)
-  have hζO : IsPrimitiveRoot ζ m :=
-    .of_map_of_injective (f := O.val.val) hζ Subtype.val_injective
+  have hm_unit : IsUnit (m : ↑O) := isUnit_natCast_of_not_dvd hm
+  have hζO : IsPrimitiveRoot ζ m := .coe_submonoidClass_iff.1 hζ
   exact (hζO.map_residue hm_unit).eq_orderOf.le.trans orderOf_le_card
 
 variable (ℓ) in
@@ -113,6 +100,38 @@ lemma exists_mul_add_one_lt_pow_sub_one (a : ℕ) : ∃ k : ℕ, 0 < k ∧ a * k
   calc a * (j * 2) + 1 + 1 < (j + 1) ^ 2 := by grind
     _ ≤ (ℓ ^ j) ^ 2 := Nat.pow_le_pow_left (Nat.lt_pow_self (Fact.out : ℓ.Prime).one_lt) 2
     _ = ℓ ^ (j * 2) := (pow_mul ℓ j 2).symm
+
+/-- Let `K₀` be a finite Galois extension of `ℚ_ℓ` and `k ≠ 0`. Adjoining to `K₀` a primitive root
+of unity of order `ℓ ^ k - 1` gives a coefficient ring containing the elements of `K₀` of norm at
+most `1`, with ramification index at most `k` times the degree of `K₀` and with at least
+`ℓ ^ k - 1` elements in its residue field. -/
+private lemma exists_coeffRing_pow_sub_one_le_card_residueField
+    (K₀ : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ)) (k : ℕ) [NeZero k] :
+    ∃ O : CoeffRing ℓ,
+      (∀ x : PadicAlgCl ℓ, ‖x‖ ≤ 1 → x ∈ K₀.toIntermediateField →
+        x ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ))) ∧
+      addVal O (ℓ : ↑O) ≤ (finrank ℚ_[ℓ] K₀ * k : ℕ) ∧ ℓ ^ k - 1 ≤ Nat.card (ResidueField O) := by
+  obtain ⟨ζ, hζ, h_norm⟩ :=
+    exists_isPrimitiveRoot_norm_eq_one (ℓ := ℓ) (ℓ ^ k - 1)
+  have hζ_int : IsIntegral ℚ_[ℓ] ζ := Algebra.IsIntegral.isIntegral ζ
+  have : IsCyclotomicExtension {ℓ ^ k - 1} ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ :=
+    hζ.intermediateField_adjoin_isCyclotomicExtension ℚ_[ℓ]
+  have : FiniteDimensional ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ := adjoin.finiteDimensional hζ_int
+  have : IsGalois ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ := IsCyclotomicExtension.isGalois {ℓ ^ k - 1} _ _
+  let K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ) := ⟨K₀.toIntermediateField ⊔ ℚ_[ℓ]⟮ζ⟯⟩
+  obtain ⟨O, hO⟩ : ∃ O : CoeffRing ℓ, ∀ x : PadicAlgCl ℓ,
+      x ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField :=
+    ⟨⟨_, K, rfl⟩, fun x ↦ Iff.rfl⟩
+  have hζ_mem : ζ ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) := (hO ζ).2
+    ⟨h_norm.le,
+      (le_sup_right : ℚ_[ℓ]⟮ζ⟯ ≤ K.toIntermediateField) (mem_adjoin_simple_self _ ζ)⟩
+  have h_deg : finrank ℚ_[ℓ] K ≤ finrank ℚ_[ℓ] K₀ * k :=
+    (finrank_sup_le _ _).trans <| Nat.mul_le_mul_left _ <|
+      (adjoin.finrank hζ_int).trans_le (natDegree_minpoly_le_of_pow_eq_one hζ.pow_eq_one)
+  refine ⟨O, fun x hx_norm hx_mem ↦ (hO x).2
+    ⟨hx_norm, (le_sup_left : K₀.toIntermediateField ≤ K.toIntermediateField) hx_mem⟩, ?_, ?_⟩
+  · exact (addVal_ell_le_finrank O K.1 fun x hx ↦ ((hO x).1 hx).2).trans (Nat.cast_le.2 h_deg)
+  · exact le_card_residueField_of_isPrimitiveRoot not_dvd_pow_sub_one (ζ := ⟨ζ, hζ_mem⟩) hζ
 
 variable (ℓ) in
 /-- For every natural number `c` and every coefficient ring, that is, the ring of integers of a
@@ -130,30 +149,12 @@ lemma frequently_lt_card_residueField (c : ℕ) :
   obtain ⟨k, hk_pos, hk⟩ : ∃ k : ℕ, 0 < k ∧ c * (d * k) + 1 < ℓ ^ k - 1 := by
     simpa only [← mul_assoc] using exists_mul_add_one_lt_pow_sub_one ℓ (c * d)
   have : NeZero k := ⟨hk_pos.ne'⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl ℓ) (ℓ ^ k - 1)
-  have hζ_int : IsIntegral ℚ_[ℓ] ζ := Algebra.IsIntegral.isIntegral ζ
-  have : IsCyclotomicExtension {ℓ ^ k - 1} ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ :=
-    hζ.intermediateField_adjoin_isCyclotomicExtension ℚ_[ℓ]
-  have : FiniteDimensional ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ := adjoin.finiteDimensional hζ_int
-  have : IsGalois ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ := IsCyclotomicExtension.isGalois {ℓ ^ k - 1} _ _
-  let K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ) := ⟨K₀.toIntermediateField ⊔ ℚ_[ℓ]⟮ζ⟯⟩
-  obtain ⟨O, hO⟩ : ∃ O : CoeffRing ℓ, ∀ x : PadicAlgCl ℓ,
-      x ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField :=
-    ⟨⟨_, K, rfl⟩, fun x ↦ Iff.rfl⟩
-  have hζ_mem : ζ ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) := (hO ζ).2
-    ⟨(hζ.isOfFinOrder (NeZero.ne _)).norm_eq_one.le,
-      (le_sup_right : ℚ_[ℓ]⟮ζ⟯ ≤ K.toIntermediateField) (mem_adjoin_simple_self _ ζ)⟩
-  have h_deg : finrank ℚ_[ℓ] K ≤ d * k :=
-    (finrank_sup_le _ _).trans <| Nat.mul_le_mul_left d <|
-      (adjoin.finrank hζ_int).trans_le (natDegree_minpoly_le_of_pow_eq_one hζ.pow_eq_one)
+  obtain ⟨O, hO, h_addVal, h_card⟩ := exists_coeffRing_pow_sub_one_le_card_residueField K₀ k
   refine ⟨O, ?_, ?_⟩
   · rintro x ⟨hx_norm, hx_mem⟩
-    exact (hO x).2 ⟨hx_norm, (le_sup_left : K₀.toIntermediateField ≤ K.toIntermediateField) hx_mem⟩
-  have h_addVal : addVal O (ℓ : ↑O) ≤ (d * k : ℕ) :=
-    (addVal_ell_le_finrank O K.1 fun x hx ↦ ((hO x).1 hx).2).trans (Nat.cast_le.2 h_deg)
+    exact hO x hx_norm hx_mem
   calc c * addVal O (ℓ : ↑O) + 1 ≤ c * (d * k : ℕ) + 1 := by gcongr
     _ < (ℓ ^ k - 1 : ℕ) := by exact_mod_cast hk
-    _ ≤ Nat.card (ResidueField O) := Nat.cast_le.2 <|
-      le_card_residueField_of_isPrimitiveRoot not_dvd_pow_sub_one (ζ := ⟨ζ, hζ_mem⟩) hζ
+    _ ≤ Nat.card (ResidueField O) := Nat.cast_le.2 h_card
 
 end New.Selmer

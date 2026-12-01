@@ -89,10 +89,10 @@ lemma New.hasStrictFDerivAt_chart_add {G V : Type*} [AddCommGroup G] [FinComplex
   · simpa [ContinuousLinearMap.one_def] using on_axis (.inr ℂ V V) (by simp [ψ_zero])
 
 /-- Multiples in a chart: as long as `n • b` is small, `n • ψ b` stays in the set `C` on which `ψ`
-inverts `φ`, and its coordinate is `n • b` up to a relative error `ε`. Here `φ 0 = 0`, `ψ 0 = 0`,
+inverts `φ`, and its coordinate is `n • b` up to a relative error `ε`. Here `φ 0 = 0`,
 addition read in the chart stays in `C` near `0`, and its strict derivative at `0` is addition. -/
 lemma New.exists_chart_nsmul_approx {G V : Type*} [AddCommGroup G] [FinComplexSpace V] {φ : G → V}
-    {ψ : V → G} (h0 : φ 0 = 0) (ψ_zero : ψ 0 = 0) {C : Set G} (zero_mem : 0 ∈ C)
+    {ψ : V → G} (h0 : φ 0 = 0) {C : Set G} (zero_mem : 0 ∈ C)
     (hC : ∀ x ∈ C, ψ (φ x) = x) (add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C)
     (add_deriv :
       HasStrictFDerivAt (𝕜 := ℂ) (fun p : V × V ↦ φ (ψ p.1 + ψ p.2))
@@ -101,6 +101,7 @@ lemma New.exists_chart_nsmul_approx {G V : Type*} [AddCommGroup G] [FinComplexSp
     ∃ r > (0 : ℝ), ∀ (b : V) (n : ℕ),
       (1 + ε) * ‖(n : ℝ) • b‖ < r →
       ‖φ (n • ψ b) - (n : ℝ) • b‖ ≤ ε * ‖(n : ℝ) • b‖ ∧ n • ψ b ∈ C := by
+  have ψ_zero : ψ 0 = 0 := by simpa only [h0] using hC 0 zero_mem
   -- Strict differentiability of addition in the chart, between `(φ x, b)` and `(φ x, 0)`.
   obtain ⟨r, r_pos, hr⟩ := Metric.eventually_nhds_iff.mp ((add_deriv.isLittleO.def hε).and
     (continuousAt_fst add_mem_C))
@@ -163,6 +164,12 @@ private lemma tendsto_norm_natCast_hyperfilter :
     Tendsto (fun n : ℕ ↦ ‖(n : ℝ)‖) (hyperfilter ℕ) atTop :=
   tendsto_norm_atTop_atTop.comp (tendsto_natCast_atTop_iff.mpr Nat.hyperfilter_le_atTop)
 
+/-- Along the hyperfilter, multiplying the rescaled vector `n⁻¹ • v` by `n` recovers `v`. -/
+private lemma eventually_natCast_smul_inv_smul {V : Type*} [MulAction ℝ V] (v : V) :
+    (fun n : ℕ ↦ (n : ℝ) • ((n : ℝ)⁻¹ • v)) =ᶠ[hyperfilter ℕ] fun _ ↦ v := by
+  filter_upwards [(eventually_ne_atTop 0).filter_mono Nat.hyperfilter_le_atTop] with n hn
+  exact smul_inv_smul₀ (Nat.cast_ne_zero.mpr hn) v
+
 /-- For a map `ψ : V → G`, `x` is an exponential limit of `v` when some sequence `b` has
 `n • b n → v` and `n • ψ (b n) → x`, both along the hyperfilter of `ℕ`. -/
 private def New.IsExpLimit {G V : Type*} [AddCommGroup G] [TopologicalSpace G] [FinComplexSpace V]
@@ -198,13 +205,13 @@ private lemma New.isExpLimit_add {G V : Type*} [AddCommGroup G] [TopologicalSpac
     rw [hC_inv _ hn, smul_add]
 
 /-- The main estimate. Let `C` be a closed set containing `0` on which `ψ` inverts `φ` and `φ` is
-continuous, with `φ 0 = 0`, `ψ 0 = 0`, addition read in the chart staying in `C` near `0` and having
+continuous, with `φ 0 = 0`, addition read in the chart staying in `C` near `0` and having
 strict derivative `(v, w) ↦ v + w` at `0`. If `x` is an exponential limit of a small `v`, then `x`
 lies in the chart and `φ x = v` up to a relative error `ε`. -/
 private lemma New.eventually_norm_sub_le_of_isExpLimit {G V : Type*} [AddCommGroup G]
     [TopologicalSpace G]
     [FinComplexSpace V] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0)
-    (ψ_zero : ψ 0 = 0) {C : Set G} (zero_mem : (0 : G) ∈ C) (C_closed : IsClosed C)
+    {C : Set G} (zero_mem : (0 : G) ∈ C) (C_closed : IsClosed C)
     (hC_inv : ∀ x ∈ C, ψ (φ x) = x) (hC_cont : ∀ x ∈ C, ContinuousAt φ x)
     (add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C)
     (add_deriv :
@@ -213,7 +220,7 @@ private lemma New.eventually_norm_sub_le_of_isExpLimit {G V : Type*} [AddCommGro
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ v : V in 𝓝 0, ∀ {x : G}, IsExpLimit ψ v x → ψ (φ x) = x ∧ ‖φ x - v‖ ≤ ε * ‖v‖ := by
   obtain ⟨r, r_pos, multiples⟩ :=
-    exists_chart_nsmul_approx h0 ψ_zero zero_mem hC_inv add_mem_C add_deriv hε
+    exists_chart_nsmul_approx h0 zero_mem hC_inv add_mem_C add_deriv hε
   -- Pass to the limit along the ultrafilter: `C` is closed and `φ` is continuous on it.
   have small : ∀ᶠ v : V in 𝓝 0, (1 + ε) * ‖v‖ < r :=
     (tendsto_norm_zero.const_mul _).eventually_lt_const (by simpa using r_pos)
@@ -269,9 +276,37 @@ private lemma New.isExpLimit_fderiv_apply {G V P : Type*} [AddCommGroup G] [Topo
   have near : ∀ᶠ n : ℕ in hyperfilter ℕ, ψ (φ (γ (‖(n : ℝ)‖⁻¹ • z))) = γ (‖(n : ℝ)‖⁻¹ • z) :=
     (tendsto_norm_natCast_hyperfilter.inv_tendsto_atTop.zero_smul_const z).eventually
       (γ_cont.eventually (by rwa [map_zero]))
-  filter_upwards [near, tendsto_norm_natCast_hyperfilter.eventually_ne_atTop 0] with n ψφγ n_ne
-  -- For `n ≠ 0`, `n • ψ (φ (γ (n⁻¹ • z))) = n • γ (n⁻¹ • z) = γ (n • n⁻¹ • z) = γ z`.
-  simp_all [← map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ]
+  filter_upwards [near, eventually_natCast_smul_inv_smul z] with n ψφγ hscale
+  simp only [Real.norm_natCast] at ψφγ
+  simpa [← map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, ψφγ, h0] using congrArg γ hscale
+
+/-- Let `G` be compact, let the relation `IsExpLimit ψ` be additive, and for `v` near `0` let
+`IsExpLimit ψ v x` imply `ψ (φ x) = x` and `‖φ x - v‖ ≤ ‖v‖`, with `ψ 0 = 0`. Then
+`IsExpLimit ψ` is the graph of an additive map `e : V →+ G`. -/
+private lemma New.exists_addMonoidHom_isExpLimit {G V : Type*} [AddCommGroup G]
+    [TopologicalSpace G] [CompactSpace G] [FinComplexSpace V] {φ : G → V} {ψ : V → G}
+    (ψ_zero : ψ 0 = 0)
+    (isExp_add : ∀ {v w : V} {x y : G},
+      IsExpLimit ψ v x → IsExpLimit ψ w y → IsExpLimit ψ (v + w) (x + y))
+    (isExp_approx : ∀ᶠ v : V in 𝓝 0, ∀ {x : G},
+      IsExpLimit ψ v x → ψ (φ x) = x ∧ ‖φ x - v‖ ≤ 1 * ‖v‖) :
+    ∃ e : V →+ G, (∀ v : V, IsExpLimit ψ v (e v)) ∧
+      ∀ {v : V} {x : G}, IsExpLimit ψ v x → e v = x := by
+  -- Compactness gives the limit of the sequence `n • ψ (n⁻¹ • v)` along the hyperfilter.
+  let f (v : V) : G := (Ultrafilter.map (fun n : ℕ ↦ n • ψ ((n : ℝ)⁻¹ • v)) (hyperfilter ℕ)).lim
+  have hf (v : V) : IsExpLimit ψ v (f v) :=
+    ⟨fun n ↦ (n : ℝ)⁻¹ • v, (eventually_natCast_smul_inv_smul v).tendsto,
+      Ultrafilter.le_nhds_lim _⟩
+  -- Uniqueness: `IsExpLimit ψ 0 y` forces `y = 0`; apply this to `y = x + f (-v)`.
+  have isExp_unique {v : V} {x : G} (h : IsExpLimit ψ v x) : x = -f (-v) := by
+    have h_sum : IsExpLimit ψ 0 (x + f (-v)) := by simpa using isExp_add h (hf (-v))
+    obtain ⟨h_inv, h_est⟩ := isExp_approx.self_of_nhds h_sum
+    have h_φ_zero : φ (x + f (-v)) = 0 := by simpa using h_est
+    rw [h_φ_zero, ψ_zero] at h_inv
+    exact eq_neg_of_add_eq_zero_left h_inv.symm
+  have isExp_eq {v : V} {x : G} (h : IsExpLimit ψ v x) : f v = x :=
+    (isExp_unique (hf v)).trans (isExp_unique h).symm
+  exact ⟨.mk' f fun v w ↦ isExp_eq (isExp_add (hf v) (hf w)), hf, isExp_eq⟩
 
 /-- The exponential map. Let `G` be a compact commutative topological group and `φ : G → V` a chart
 at `0`: `φ 0 = 0`, and `φ`, `ψ` are inverse to each other near `0`, with `φ` continuous near `0` and
@@ -317,25 +352,11 @@ lemma New.exists_lie_exponential {G V : Type*} [AddCommGroup G] [TopologicalSpac
     isExpLimit_add h0 ψ_zero hC_inv add_mem_C add_deriv hx hy
   have isExp_approx {ε : ℝ} (hε : 0 < ε) :
       ∀ᶠ v : V in 𝓝 0, ∀ {x : G}, IsExpLimit ψ v x → ψ (φ x) = x ∧ ‖φ x - v‖ ≤ ε * ‖v‖ :=
-    eventually_norm_sub_le_of_isExpLimit h0 ψ_zero (mem_of_mem_nhds C_nhds) C_closed hC_inv
+    eventually_norm_sub_le_of_isExpLimit h0 (mem_of_mem_nhds C_nhds) C_closed hC_inv
       (fun x hx ↦ (hC hx).right) add_mem_C add_deriv hε
-  -- Existence: take `b n = n⁻¹ • v` and the limit of the ultrafilter in the compact group `G`.
-  have h_exists (v : V) : ∃ x : G, IsExpLimit ψ v x := by
-    let b (n : ℕ) : V := id (0 + (n : ℝ)⁻¹ • v) - id 0
-    -- The image of the hyperfilter under `n ↦ n • ψ (b n)` converges, as `G` is compact.
-    exact ⟨(Ultrafilter.map (fun n ↦ n • ψ (b n)) (hyperfilter ℕ)).lim, b,
-      (hasFDerivAt_id 0).lim v tendsto_norm_natCast_hyperfilter, Ultrafilter.le_nhds_lim _⟩
-  choose f hf using h_exists
-  -- Uniqueness: `IsExpLimit ψ 0 y` forces `y = 0`; apply this to `y = x + f (-v)`.
-  have isExp_unique {v : V} {x : G} (h : IsExpLimit ψ v x) : x = -f (-v) := by
-    have h_sum : IsExpLimit ψ 0 (x + f (-v)) := by simpa using isExp_add h (hf (-v))
-    obtain ⟨h_inv, h_est⟩ := (isExp_approx one_pos).self_of_nhds h_sum
-    have h_φ_zero : φ (x + f (-v)) = 0 := by simpa using h_est
-    rw [h_φ_zero, ψ_zero] at h_inv
-    exact eq_neg_of_add_eq_zero_left h_inv.symm
-  have isExp_eq {v : V} {x : G} (h : IsExpLimit ψ v x) : f v = x :=
-    (isExp_unique (hf v)).trans (isExp_unique h).symm
-  let e : V →+ G := .mk' f fun v w ↦ isExp_eq (isExp_add (hf v) (hf w))
+  -- Compactness gives the homomorphism `e` whose graph is the relation `IsExpLimit ψ`.
+  obtain ⟨e, hf, isExp_eq⟩ :=
+    exists_addMonoidHom_isExpLimit (φ := φ) ψ_zero isExp_add (isExp_approx one_pos)
   have e_chart : ∀ᶠ v : V in 𝓝 0, ψ (φ (e v)) = e v :=
     (isExp_approx one_pos).mono fun v h ↦ (h (hf v)).left
   have e_deriv : HasFDerivAt (φ ∘ e) (.id ℂ V) 0 := by
@@ -772,11 +793,11 @@ lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
     rw [← hxy]
     simpa [comp_nsmul] using e.range.nsmul_index_mem _
   · -- Holomorphic at `z`: `e w` is the translate of `e (-z + w)` by `e z`.
-    simpa [← comp_left, comp_add] using (h_shift z).comp_hom (translation (e z)).left
+    simpa [← comp_left, comp_translation] using (h_shift z).comp_hom (translation (e z)).left
   · -- Immersive at `z`: the translate `w ↦ e (-z + w)` by `-e z` is still constant to first order
     -- in the direction `v`, and in the chart it has derivative `1` at `z`.
     have h_still : IsFirstOrderConst (fun w ↦ (e (-z + w)).left) z v := by
-      simpa [IsFirstOrderConst, ← comp_left, add_comm, comp_add] using
+      simpa [IsFirstOrderConst, ← comp_left, add_comm, comp_translation] using
         hv.comp_hom (translation (-e z)).left
     have he_deriv_at : HasFDerivAt (φ ∘ e) (.id ℂ _) (-z + z) := by simpa using he_deriv
     have h_deriv : HasFDerivAt (φ ∘ fun w ↦ e (-z + w)) (.id ℂ _) z :=

@@ -66,11 +66,11 @@ open MvPolynomial
       (∏ x : X, c x ^ D x) • MvPolynomial.X () ^ D.degree := by
     simp only [linSubst, aeval_monomial]
     simp [prod_fintype, smul_pow, prod_smul, prod_pow_eq_pow_sum, degree_eq_sum]
-  have h_chain : jet ℂ_[p] (monomial D 1) (g.subst (linearSeries c)) =
-      jet ℂ_[p] (linSubst (fun _ : Unit ↦ c) (monomial D 1)) g :=
+  have h_chain : jetPairing (monomial D 1) (g.subst (linearSeries c)) =
+      jetPairing (linSubst (fun _ : Unit ↦ c) (monomial D 1)) g :=
     jet_subst_linearSeries (fun _ : Unit ↦ c) (monomial D 1) g
-  rw [h_monomial, X_pow_eq_monomial, map_smul, LinearMap.smul_apply, jet_monomial,
-    jet_monomial] at h_chain
+  rw [h_monomial, X_pow_eq_monomial, map_smul, LinearMap.smul_apply, jetPairing_monomial,
+    jetPairing_monomial] at h_chain
   rw [eq_div_iff (Finset.prod_ne_zero_iff.2 fun x _ ↦ mod_cast factorial_ne_zero (D x)), mul_comm]
   simpa [prod_fintype, PowerSeries.coeff] using h_chain
 
@@ -189,7 +189,9 @@ lemma norm_conj_pow_sub_partner_le {P : Parameters} {s p : ℕ} [Fact p.Prime] [
     ‖ιₚ (conj (Φ τ y)) ^ p ^ e - ιₚ (Φ (P.partner s p e τ) y)‖ ≤ ‖ιₚ (piPrime P.d p)‖ := by
   -- Write `y = α / N` with `N` prime to `p`, use the congruence for `conj α`, and cancel the unit
   -- `N ^ p ^ e ≡ N`.
-  obtain ⟨N, α, hN, hα⟩ : ∃ (N : ℕ) (α : 𝓞 (P.E s)), p.Coprime N ∧ N * y = α := hy.exists_mul_eq
+  obtain ⟨N, hN, h_integral⟩ := isIntegralAbove_iff_exists_coprime_denominator.mp hy
+  let α : 𝓞 (P.E s) := ⟨(N : P.E s) * y, h_integral⟩
+  have hα : N * y = (α : P.E s) := rfl
   let a : valRingCp p := ⟨ιₚ (conj (Φ τ y)), hy.norm_conj_le_one _⟩
   let b : valRingCp p := ⟨ιₚ (Φ (P.partner s p e τ) y), hy.norm_le_one (ιₚ.comp _)⟩
   have h_int : piPrimeInt P.d ∣ (N * a) ^ p ^ e - N * b := by
@@ -296,6 +298,50 @@ open MvPowerSeries WithPiTopology
 namespace New
 variable {p : ℕ} [Fact p.Prime]
 
+/-- Let `p` be a prime and `π ∣ p`, let `T = ∑ λ_{e j} (z ^ p ^ e * z) ^ p ^ j` over `e ∈ S` and
+`j`, with `λ_{e j} = l e j`, and let `partner e` be a self-map of the set `Φ` of places with
+`Γ_e = coupling partner e = ∑ z_(τ,c) ^ p ^ e * z_(partner e τ,c)` summed over `(τ, c)` in `Φ × n`.
+If series `L_i` (indexed by `J`) without constant term and multiplicities `m_i` satisfy
+`∑ m_i L_i ^ p ^ e * L_i ≡ Γ_e` modulo `π` for `e ∈ S`, then `∑ m_i T(L_i)` is
+`couplingSum S partner l = ∑ λ_{e j} Γ_e ^ p ^ j` modulo `π`. -/
+private lemma dvd_sum_mul_subst_tsum_sub_couplingSum {Φ n J : Type} [Fintype Φ] [Fintype n]
+    [Fintype J] {S : Set ℕ} {partner : ℕ → Φ → Φ} {l : ℕ → ℕ → valRingCp p} {π : valRingCp p}
+    (hπ : π ∣ p) {L : J → MvPowerSeries (Φ × n) (valRingCp p)}
+    (hL : ∀ i : J, constantCoeff (L i) = 0) {m : J → ℕ}
+    (hΓ : ∀ e ∈ S, C π ∣ ∑ i : J, m i * (L i ^ p ^ e * L i) - coupling partner e) :
+    C π ∣ ∑ i : J, m i *
+        PowerSeries.subst (L i)
+          (∑' x : S × ℕ, l x.1 x.2 • (PowerSeries.X ^ p ^ (x.1 : ℕ) * PowerSeries.X) ^ p ^ x.2 :
+            PowerSeries (valRingCp p)) -
+      couplingSum S partner l := by
+  have h_sum (i : J) :
+      HasSum (fun x : S × ℕ ↦ l x.1 x.2 • (L i ^ p ^ (x.1 : ℕ) * L i) ^ p ^ x.2)
+        (PowerSeries.subst (L i)
+          (∑' x : S × ℕ, l x.1 x.2 • (PowerSeries.X ^ p ^ (x.1 : ℕ) * PowerSeries.X) ^ p ^ x.2 :
+            PowerSeries (valRingCp p))) := by
+    have h_subst : PowerSeries.HasSubst (L i) := .of_constantCoeff_zero (hL i)
+    -- Substitution is continuous, so it maps the sum term by term.
+    have h_cont : Continuous (PowerSeries.substAlgHom (R := valRingCp p) h_subst) := by
+      rw [PowerSeries.coe_substAlgHom]
+      exact continuous_subst_of_constantCoeff_eq_zero fun _ ↦ hL i
+    rw [← PowerSeries.coe_substAlgHom h_subst]
+    simpa only [Function.comp_def, map_smul, map_pow, map_mul, PowerSeries.substAlgHom_X] using
+      (summable_smul_X_pow_mul_X_pow S l).hasSum.map _ h_cont
+  -- Term by term: `p ^ j`-th powers are additive modulo `π`.
+  refine C_dvd_of_hasSum ((hasSum_sum fun i _ ↦ (h_sum i).mul_left _).sub hasSum_couplingSum) ?_
+  rintro ⟨⟨e, he⟩, j⟩
+  -- A sum with multiplicities is a sum over the pairs `(i, k)` with `k < m i`.
+  have h_add : C π ∣
+      (∑ i, m i * (L i ^ p ^ e * L i)) ^ p ^ j - ∑ i, m i * (L i ^ p ^ e * L i) ^ p ^ j := by
+    simpa [Fintype.sum_sigma] using dvd_sum_pow_sub_sum (mod_cast map_dvd C hπ) .univ
+      (fun x : Σ i, Fin (m i) ↦ L x.1 ^ p ^ e * L x.1) j
+  have h_diff : C π ∣ ∑ i, m i * (L i ^ p ^ e * L i) ^ p ^ j - coupling partner e ^ p ^ j := by
+    simpa only [sub_sub_sub_cancel_left] using
+      ((hΓ e he).trans (sub_dvd_pow_sub_pow _ _ (p ^ j))).sub h_add
+  -- The common factor `λ_{e j}` comes out of the sum.
+  simp only [smul_eq_C_mul, mul_left_comm _ (C (l e j)), ← Finset.mul_sum, ← mul_sub]
+  exact h_diff.mul_left _
+
 /-- Let `π ∣ p`, let `Ξ` be a series in one variable congruent to
 `∑ λ_{e j} (z ^ p ^ e * z) ^ p ^ j` modulo `π`, the sum over `e ∈ S` and `j` with
 `λ_{e j} = l e j`, and let `partner e` be a self-map of the set `Φ` of places, with
@@ -318,31 +364,9 @@ lemma dvd_sum_subst_sub_couplingSum {Φ n J : Type} [Fintype Φ] [Fintype n] [Fi
     obtain ⟨G, hG⟩ : C π ∣ Ξ - T := hΞ
     exact ⟨PowerSeries.subst (L i) G, by rw [← PowerSeries.subst_sub (h_subst i), hG,
       ← smul_eq_C_mul, ← smul_eq_C_mul, PowerSeries.subst_smul (h_subst i)]⟩
-  have h_sum (i : J) :
-      HasSum (fun x : S × ℕ ↦ l x.1 x.2 • (L i ^ p ^ (x.1 : ℕ) * L i) ^ p ^ x.2)
-        (T.subst (L i)) := by
-    -- Substitution is continuous, so it maps the sum `T` term by term.
-    have h_cont : Continuous (PowerSeries.substAlgHom (R := valRingCp p) (h_subst i)) := by
-      rw [PowerSeries.coe_substAlgHom]
-      exact continuous_subst_of_constantCoeff_eq_zero fun _ ↦ hL i
-    rw [← PowerSeries.coe_substAlgHom (h_subst i)]
-    simpa only [Function.comp_def, map_smul, map_pow, map_mul, PowerSeries.substAlgHom_X] using
-      (summable_smul_X_pow_mul_X_pow S l).hasSum.map _ h_cont
   -- Term by term: `p ^ j`-th powers are additive modulo `π`.
-  have h_tsum_congr : C π ∣ ∑ i, m i * T.subst (L i) - couplingSum S partner l := by
-    refine C_dvd_of_hasSum ((hasSum_sum fun i _ ↦ (h_sum i).mul_left _).sub hasSum_couplingSum) ?_
-    rintro ⟨⟨e, he⟩, j⟩
-    -- A sum with multiplicities is a sum over the pairs `(i, k)` with `k < m i`.
-    have h_add : C π ∣
-        (∑ i, m i * (L i ^ p ^ e * L i)) ^ p ^ j - ∑ i, m i * (L i ^ p ^ e * L i) ^ p ^ j := by
-      simpa [Fintype.sum_sigma] using dvd_sum_pow_sub_sum (mod_cast map_dvd C hπ) .univ
-        (fun x : Σ i, Fin (m i) ↦ L x.1 ^ p ^ e * L x.1) j
-    have h_diff : C π ∣ ∑ i, m i * (L i ^ p ^ e * L i) ^ p ^ j - coupling partner e ^ p ^ j := by
-      simpa only [sub_sub_sub_cancel_left] using
-        ((hΓ e he).trans (sub_dvd_pow_sub_pow _ _ (p ^ j))).sub h_add
-    -- The common factor `λ_{e j}` comes out of the sum.
-    simp only [smul_eq_C_mul, mul_left_comm _ (C (l e j)), ← Finset.mul_sum, ← mul_sub]
-    exact h_diff.mul_left _
+  have h_tsum_congr : C π ∣ ∑ i, m i * T.subst (L i) - couplingSum S partner l :=
+    dvd_sum_mul_subst_tsum_sub_couplingSum hπ hL hΓ
   have h_sum_replace : C π ∣
       ∑ i, (m i : MvPowerSeries (Φ × n) (valRingCp p)) * (Ξ.subst (L i) - T.subst (L i)) :=
     Finset.dvd_sum fun i _ ↦ (h_replace i).mul_left _

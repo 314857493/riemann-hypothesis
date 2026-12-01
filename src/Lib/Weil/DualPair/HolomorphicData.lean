@@ -121,6 +121,33 @@ def rapidOfLevel : Submodule ℂ (G E s → ℂ) :=
 
 variable {s' o u V γ e a F}
 
+/-- For signs `s` on `n`, a finite type `n'`, a positive-first ordering `o : n → ℤ`
+(`IsPosFirstOrder`), integers `γ₀` and `e₀`, a Harish-Chandra parameter `l` on `n` that orders
+indices of equal sign as `o` does, a Harish-Chandra parameter `l'` on `n'`, and weights `ν` on `n'`
+and `μ` on `n`, if a polynomial `P` in `n' × n` variables is a joint highest vector
+(`IsJointHighest`) for the standard dual pair `std 1 s γ₀ e₀` with parameters `l'` and `-l` and
+weights `ν` and `μ`,
+then `P` is `K`-highest of weight `μ` for `toHCParam 1 (-o)` under the swapped oscillator action
+`(std 1 s γ₀ e₀).swap.oscRows`. -/
+private lemma isKHighest_swap_oscRows_of_isJointHighest {γ₀ e₀ : ℤ} (ho : IsPosFirstOrder s o)
+    {P : MvPolynomial (n' × n) ℂ} {l' : HCParam (1 : n' → ℤˣ)} {ν : n' → ℤ} {l : HCParam s}
+    {μ : n → ℤ} (hl_order : ∀ a b : n, s a = s b → o a < o b → l a < l b)
+    (hP : (std (R := n') 1 s γ₀ e₀).IsJointHighest l' (-l) P ν μ) :
+    (toHCParam 1 (-o)).IsKHighest (std 1 s γ₀ e₀).swap.oscRows μ P := by
+  obtain ⟨weight, killed⟩ := hP.isKHighest_cols
+  refine ⟨weight, fun a b _ (h_neg_lt : -o b < -o a) ↦ ?_⟩
+  have hab : o a < o b := neg_lt_neg_iff.mp h_neg_lt
+  by_cases hs : s a = s b
+  · exact killed a b hs (neg_lt_neg (hl_order a b hs hab))
+  -- As positive indices come first, `s a = 1` and `s b = -1`; then `E a b` is a sum of second
+  -- derivatives, which vanish by `IsTermwiseHarmonic`.
+  obtain ⟨ha, hb⟩ : s a = 1 ∧ s b = -1 := by
+    have h_first : s b = 1 → s a = -1 → o b < o a := ho.2 b a
+    grind [units_eq_one_or (s a), units_eq_one_or (s b)]
+  have h_second (c : n') : MvPolynomial.pderiv (c, a) (MvPolynomial.pderiv (c, b) P) = 0 :=
+    hP.isTermwiseHarmonic_swap a b c hs
+  simp [swap_oscRows_E, pairSign, raiseOp, lowerOp, ne_of_apply_ne s hs, ha, hb, h_second]
+
 /-- Let the second group be definite, let o put positive indices first, and let each parameter l w
 order indices of equal sign as o does. Suppose that at each infinite place w the polynomial P w is a
 joint highest vector (`IsJointHighest`) for the standard dual pair data `std 1 s (γ w) (-e w)`,
@@ -145,20 +172,8 @@ lemma prod_mem_holomorphicData (ho : IsPosFirstOrder s o)
     (std 1 s (γ w) (-e w)).swap
   -- `P w` is killed by all `E a b` with `o a < o b`, also when the signs of `a` and `b` differ.
   have highest (w : InfinitePlace E) :
-      (toHCParam 1 (-o)).IsKHighest (pair w).oscRows (u w) (P w) := by
-    obtain ⟨weight, killed⟩ := (hP w).isKHighest_cols
-    refine ⟨weight, fun a b _ (h_neg_lt : -o b < -o a) ↦ ?_⟩
-    have hab : o a < o b := neg_lt_neg_iff.mp h_neg_lt
-    by_cases hs : s a = s b
-    · exact killed a b hs (neg_lt_neg (hl_order w a b hs hab))
-    -- As positive indices come first, `s a = 1` and `s b = -1`; then `E a b` is a sum of second
-    -- derivatives, which vanish by `IsTermwiseHarmonic`.
-    obtain ⟨ha, hb⟩ : s a = 1 ∧ s b = -1 := by
-      have h_first : s b = 1 → s a = -1 → o b < o a := ho.2 b a
-      grind [units_eq_one_or (s a), units_eq_one_or (s b)]
-    have h_second (c : n') : MvPolynomial.pderiv (c, a) (MvPolynomial.pderiv (c, b) (P w)) = 0 :=
-      (hP w).isTermwiseHarmonic_swap a b c hs
-    simp [pair, swap_oscRows_E, pairSign, raiseOp, lowerOp, ne_of_apply_ne s hs, ha, hb, h_second]
+      (toHCParam 1 (-o)).IsKHighest (pair w).oscRows (u w) (P w) :=
+    isKHighest_swap_oscRows_of_isJointHighest ho (hl_order w) (hP w)
   -- At each place the first group acts on Fock space by a continuous representation `ρ w` whose
   -- derivative on polynomial vectors is this action of matrices.
   let ρ (w : InfinitePlace E) :

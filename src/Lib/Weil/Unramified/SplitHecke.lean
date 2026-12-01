@@ -5,6 +5,7 @@ public import Aesop.BuiltinRules
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.LinearAlgebra.PolynomialFamily
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.Adelic.Unitary.Defs
 import Lib.Adelic.Adeles.StrongApproximation
@@ -74,6 +75,15 @@ variable (n w) in
 /-- The subgroup of K₀ of elements whose components away from w and w̄ are 1. -/
 noncomputable abbrev maxCompactAt : Subgroup (Gf E n) := stdLevel E n ⊓ supportedOn n {w}
 
+/-- At a split place the standard compact subgroup supported there is the image of
+`GL_n(O_w)`. -/
+lemma map_localIntGL_ofSplitPlace (hw : w.IsSplit) :
+    (localIntGL n w).map (ofSplitPlace hw) = maxCompactAt n w := by
+  have h_comap : (stdLevel E n).comap (ofSplitPlace hw) = localIntGL n w := by
+    ext x
+    exact ofSplitPlace_mem_stdLevel hw x
+  rw [← h_comap, Subgroup.map_comap_eq, range_ofSplitPlace, inf_comm]
+
 /-- The Hecke operator `T_{w,j}` at a split place `w`: the operator of the double coset of
 `diag (ϖ 1_j, 1)` in `GL_n(E_w)`, acting through the embedding `ofSplitPlace hw` of `GL_n(E_w)` in
 the finite adelic unitary group. -/
@@ -114,7 +124,7 @@ lemma levelSpace_le_sphericalAt {S : Finset (FinPlace E)} (hw : w ∉ S) (hw' : 
 /-- At a split place, spherical means fixed by `GL_n(O_w)` acting through `New.ofSplitPlace`. -/
 lemma mem_sphericalAt_iff (hw : w.IsSplit) :
     v ∈ sphericalAt π w ↔ v ∈ levelSpace (π.comp (ofSplitPlace hw)) (localIntGL n w) := by
-  simp [inf_comm (stdLevel E n), ← range_ofSplitPlace hw]
+  simp [sphericalAt, ← map_localIntGL_ofSplitPlace hw, Subgroup.mem_map]
 
 /-- A semilinear map `L` that intertwines, on `v`, the actions of the elements supported at
 `w, w̄` intertwines the Hecke operators `T_{w,j}` on `v`. -/
@@ -147,9 +157,7 @@ lemma heckeSplit_star (hw : w.IsSplit) (j : ℕ) (hv : v ∈ sphericalAt π w) :
   -- the conjugate transpose inverse; `heckeFun_comp` asks for the facts below.
   let φ : GL n (LocField (star w)) →* GL n (LocField w) :=
     (atPlace w).comp (ofSplitPlace (n := n) hw.star)
-  have h_right_inv : ∀ (g : GL n (LocField w)) (k : localIntGL n w),
-      (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) (g * k)⁻¹ =
-        (basicDoubleCoset n w j).indicator 1 g⁻¹ := by simp
+  have h_right_inv := indicator_basicDoubleCoset_mul_inv (A := A) (n := n) (w := w) j
   have h_finite : HasFiniteCosets (localIntGL n (star w))
     ((basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A)) := by simp
   -- `φ` is onto: the groups embedded at `w` and at `w̄` have the same image.
@@ -318,15 +326,15 @@ lemma IsUnitary.le_span_joint_eigenvectors [Module ℂ W] {π : Representation �
     {B : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ} (hB : IsUnitary π B) {S : Set (FinPlace E)}
     (h_split : ∀ w ∈ S, w.IsSplit) (h_star : ∀ w ∈ S, star w ∈ S)
     {U : Submodule ℂ W} [Module.Finite ℂ U] (hU : ∀ w ∈ S, U ≤ sphericalAt π w)
-    (h_stable : ∀ w ∈ S, ∀ (hw : w.IsSplit) (j : ℕ), ∀ x ∈ U, heckeSplit π hw j x ∈ U) :
+    (h_stable : ∀ w (hw : w ∈ S) (j : ℕ), ∀ x ∈ U, heckeSplit π (h_split w hw) j x ∈ U) :
     U ≤ Submodule.span ℂ {x ∈ U | ∃ c : FinPlace E → ℕ → ℂ,
-      ∀ w ∈ S, ∀ (hw : w.IsSplit) (j : ℕ), heckeSplit π hw j x = c w j • x} := by
+      ∀ w (hw : w ∈ S) (j : ℕ), heckeSplit π (h_split w hw) j x = c w j • x} := by
   -- If the span were proper, the commuting operators `T_{w̄,i}` on `U` would have a joint
   -- generalised eigenspace not contained in it. But `T_{w̄,i}` is adjoint to `T_{w,i}` and commutes
   -- with it, so each vector of that space is a joint eigenvector of the `T_{w,i}`.
   classical
   let T' (w : S) (i : ℕ) : Module.End ℂ W := heckeSplit π (h_split w w.property).star i
-  have h_stable' (w : S) (i : ℕ) : ∀ x ∈ U, T' w i x ∈ U := h_stable _ (h_star w w.property) _ i
+  have h_stable' (w : S) (i : ℕ) : ∀ x ∈ U, T' w i x ∈ U := h_stable _ (h_star w w.property) i
   have h_comm' (w u : S) (i j : ℕ) : ∀ x ∈ U, T' w i (T' u j x) = T' u j (T' w i x) := fun x hx ↦
     heckeSplit_comm _ _ i j (hU _ (h_star w w.property) hx) (hU _ (h_star u u.property) hx)
   rw [← U.comap_subtype_eq_top]
@@ -334,9 +342,10 @@ lemma IsUnitary.le_span_joint_eigenvectors [Module ℂ W] {π : Representation �
   obtain ⟨c, h_not_le, -⟩ := exists_eigenvector_of_commute (fun a : S × ℕ ↦ T' a.1 a.2)
     (fun a ↦ h_stable' a.1 a.2) (fun a b ↦ h_comm' a.1 b.1 a.2 b.2) h_ne
   refine h_not_le fun x hx ↦ Submodule.subset_span ⟨x.property,
-    fun w i ↦ if hwS : w ∈ S then star (c (⟨w, hwS⟩, i)) else 0, fun w hwS hw i ↦ ?_⟩
+    fun w i ↦ if hwS : w ∈ S then star (c (⟨w, hwS⟩, i)) else 0, fun w hwS i ↦ ?_⟩
   -- A power of `T_{w̄,i} - c (w, i)` kills `x`: apply `eigenvector_of_pow_adjoint` on `U`.
-  let T_U : Module.End ℂ U := (heckeSplit π hw i).restrict (h_stable w hwS hw i)
+  have hw : w.IsSplit := h_split w hwS
+  let T_U : Module.End ℂ U := (heckeSplit π hw i).restrict (h_stable w hwS i)
   let T'_U : Module.End ℂ U := (T' ⟨w, hwS⟩ i).restrict (h_stable' ⟨w, hwS⟩ i)
   obtain ⟨k, hk⟩ : ∃ k : ℕ, ((T'_U - c (⟨w, hwS⟩, i) • 1) ^ k) x = 0 :=
     (Module.End.mem_maxGenEigenspace ..).1 ((Submodule.mem_iInf _).1 hx (⟨w, hwS⟩, i))
@@ -365,9 +374,9 @@ lemma IsUnitary.le_span_hecke_eigenvectors [Module ℂ W] {π : Representation �
     U ≤ Submodule.span ℂ {x ∈ U | ∃ c : Subtype p × ℕ → ℂ,
       ∀ i : Subtype p × ℕ, heckeSplit π (hp i.fst i.fst.property).left i.snd x = c i • x} := by
   refine (hB.le_span_joint_eigenvectors (S := {w | p w}) (fun w hw ↦ (hp w hw).left)
-    (fun w hw ↦ (hp w hw).right) hU fun w hw _ ↦ h_stable w hw).trans (Submodule.span_mono ?_)
+    (fun w hw ↦ (hp w hw).right) hU h_stable).trans (Submodule.span_mono ?_)
   rintro x ⟨hx, c, hc⟩
-  exact ⟨hx, fun (w, j) ↦ c w j, fun (w, j) ↦ hc w w.property _ j⟩
+  exact ⟨hx, fun (w, j) ↦ c w j, fun (w, j) ↦ hc w w.property j⟩
 
 end SplitHecke
 
@@ -546,13 +555,8 @@ theorem heckeSplit_mem_of_heckePolyOp (N : Submodule ℂ (Module.End ℂ W))
       have h_zero : N.mkQ (heckePolyOp π hw (-U)) = 0 :=
         (Submodule.Quotient.mk_eq_zero N).mpr (hN_mem (-U))
       simpa [a, hw, mul_smul, heckePolyOp, heckePolyEval] using h_zero
-    have h_a_zero : a i = 0 := by
-      -- test with a linear form `f`: the polynomial `∑ f (a j) X ^ j` vanishes everywhere
-      refine (Module.forall_dual_apply_eq_zero_iff ℂ (a i)).mp fun f ↦ ?_
-      have h_poly : (∑ j ∈ range (Fintype.card n + 1), f (a j) • .X ^ j : ℂ[X]) = 0 :=
-        Polynomial.funext fun U ↦ by
-          simpa [Polynomial.eval_finsetSum, mul_comm] using congrArg f (h_eval U)
-      simpa [Polynomial.coeff_X_pow, hi] using congrArg (·.coeff i) h_poly
+    have h_a_zero : a i = 0 :=
+      TauCeti.eq_zero_of_forall_sum_range_pow_smul_eq_zero h_eval (Finset.mem_range.mp hi)
     -- the factor, a power of `q`, is nonzero
     have h_mkQ : N.mkQ (heckeSplit π hw i) = 0 :=
       (smul_eq_zero.mp h_a_zero).resolve_left (by simp [w.q_bounds])

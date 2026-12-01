@@ -6,7 +6,6 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 public import Lib.GaloisRep.BaseChange.Defs
 import Lib.Adelic.Adeles.AdditiveCharacter
-import Lib.General.LinearAlgebra.MatrixPolynomials
 
 /-!
 # Hilbert 90 for GL_n and units under tame actions on Artinian, finite or profinite rings
@@ -175,28 +174,23 @@ lemma isProfiniteRing_intAdeles {E : Type*} [Field E] [NumberField E] : IsProfin
     simp [dvd_def, Subtype.ext_iff, eq_comm]
   simpa only [key] using existsUnique_eq'
 
+/-- An additive map preserves eventual congruence to a fixed value modulo a natural number. -/
+private lemma eventually_natCast_dvd_map_sub {α : Type*} {l : Filter α} (f : R →+ B)
+    {u : α → R} {x : R} {M : ℕ} (h : ∀ᶠ i in l, (M : R) ∣ u i - x) :
+    ∀ᶠ i in l, (M : B) ∣ f (u i) - f x := by
+  filter_upwards [h] with i ⟨c, hc⟩
+  exact ⟨f c, by simpa [← nsmul_eq_mul] using congrArg f hc⟩
+
 /-- If `R` is profinite (`New.IsProfiniteRing`) and `B` is an additive retract of `R`, through
 additive maps `i : B → R` and `r : R → B` with `r (i x) = x`, then `B` is profinite. -/
 lemma IsProfiniteRing.of_retract (hR : IsProfiniteRing R) (i : B →+ R) (r : R →+ B)
     (hri : ∀ x : B, r (i x) = x) : IsProfiniteRing B := by
-  -- The limit of `x` in `B` is `r` of the limit of `i ∘ x` in `R`. Both maps are additive, so they
-  -- preserve divisibility by a natural number.
   intro x
   obtain ⟨L, hL, h_unique⟩ := hR (i ∘ x)
-  -- `r` carries `M ∣ i (x N) - L` to `M ∣ x N - r L`
-  have h_dvd_r (M N : ℕ) (h_dvd : (M : R) ∣ i (x N) - L) : (M : B) ∣ x N - r L := by
-    obtain ⟨c, hc⟩ := h_dvd
-    refine ⟨r c, ?_⟩
-    simpa [hri, ← nsmul_eq_mul] using congrArg r hc
-  -- `i` carries `M ∣ x N - y` to `M ∣ i (x N) - i y`
-  have h_dvd_i (M N : ℕ) (y : B) (h_dvd : (M : B) ∣ x N - y) : (M : R) ∣ i (x N) - i y := by
-    obtain ⟨c, hc⟩ := h_dvd
-    refine ⟨i c, ?_⟩
-    simpa [← nsmul_eq_mul] using congrArg i hc
-  refine ⟨r L, fun M hM ↦ (hL M hM).mono fun N ↦ h_dvd_r M N, fun y hy ↦ ?_⟩
-  -- a limit `y` of `x` gives the limit `i y` of `i ∘ x`
-  have hiy : i y = L := h_unique (i y) fun M hM ↦ (hy M hM).mono fun N ↦ h_dvd_i M N y
-  rw [← hiy, hri y]
+  refine ⟨r L, fun M hM ↦ ?_, fun y hy ↦ ?_⟩
+  · simpa only [Function.comp_apply, hri] using eventually_natCast_dvd_map_sub r (hL M hM)
+  · have hiy : i y = L := h_unique (i y) fun M hM ↦ eventually_natCast_dvd_map_sub i (hy M hM)
+    rw [← hiy, hri]
 
 omit [DecidableEq n] in
 /-- If `R` is profinite (`New.IsProfiniteRing`), so is every ring `B` that is isomorphic as an
@@ -426,6 +420,28 @@ lemma IsTameAtLevel.exists_fixed_separating (h_tame : IsTameAtLevel σ p m)
     (hP.mem_or_mem_of_mul_eq_zero h_zero).resolve_left (P.primeCompl.pow_mem hdP l)
   exact P.mem_of_dvd ha_dvd ha_mem
 
+/-- For a commutative ring `R`, finite index types `n` and `ι`, an ideal `P` of `R`, scalars
+`s`, and a family `M` of `n × n` matrices over `R` indexed by `ι`, if for every `f : n → ι` the
+matrix whose column `j` is column `j` of `M (f j)` has determinant in `P`, then the determinant
+of `∑ i, s i • M i` lies in `P`. -/
+private lemma det_sum_smul_mem_of_forall_col_det_mem {ι : Type*} [Fintype ι] (s : ι → R)
+    (M : ι → Matrix n n R) {P : Ideal R}
+    (hM : ∀ f : n → ι, (of fun i j : n ↦ M (f j) i j).det ∈ P) :
+    (∑ i : ι, s i • M i).det ∈ P := by
+  rw [← det_transpose]
+  -- The rows of the transpose are sums, so the multilinear `det` expands into a sum over the
+  -- choices `f j` of one summand `s (f j) • (M (f j))ᵀ j` for each row `j`.
+  have h_rows : (∑ i, s i • M i)ᵀ = fun j : n ↦ ∑ i, s i • (M i)ᵀ j :=
+    funext₂ fun j l ↦ by simp [Matrix.sum_apply, Finset.sum_apply]
+  rw [h_rows]
+  change detRowAlternating (fun j : n ↦ ∑ i, s i • (M i)ᵀ j) ∈ P
+  rw [← AlternatingMap.coe_multilinearMap, MultilinearMap.map_sum]
+  refine sum_mem fun f _ ↦ ?_
+  rw [MultilinearMap.map_smul_univ]
+  refine P.smul_mem _ ?_
+  have h_mem : (of fun i j : n ↦ M (f j) i j).det ∈ P := hM f
+  rwa [← det_transpose] at h_mem
+
 /-- Let `σ` be tame at level `m`: `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e` has trace
 `∑ i < p, (σ ^ i) e ≡ 1 mod m`, and for `0 < i < p` every prime modulo which `σ ^ i` is the identity
 contains `m`. Let `τ v = c * σ v` be a `σ`-semilinear map of period `p` on `n × n` matrices over
@@ -443,21 +459,12 @@ lemma IsTameAtLevel.exists_fixed_det_notMem (h_tame : IsTameAtLevel σ p m) {c :
   obtain ⟨k, s, G, hG⟩ : ∃ (k : ℕ) (s : Fin k → R) (G : Fin k → fixedPoints τ),
       ∑ i : Fin k, s i • (G i : Matrix n n R) = r • 1 :=
     Submodule.mem_span_set'.mp (h_span 1)
-  have h_det : (∑ i, s i • (G i).val)ᵀ.det ∈ P := by
-    -- The rows of the transpose are sums, so the multilinear `det` expands into a sum over the
-    -- choices `f j` of one summand `s (f j) • (G (f j))ᵀ j` for each row `j`.
-    have h_rows : (∑ i, s i • (G i).val)ᵀ = fun j : n ↦ ∑ i, s i • (G i).valᵀ j :=
-      funext₂ fun j l ↦ by simp [Matrix.sum_apply, Finset.sum_apply]
-    rw [h_rows]
-    change detRowAlternating (fun j : n ↦ ∑ i, s i • (G i).valᵀ j) ∈ P
-    rw [← AlternatingMap.coe_multilinearMap, MultilinearMap.map_sum]
-    refine sum_mem fun f _ ↦ ?_
-    rw [MultilinearMap.map_smul_univ]
-    refine P.smul_mem _ ?_
-    have h_fixed : τ (of fun i j : n ↦ (G (f j)).val i j) = of fun i j : n ↦ (G (f j)).val i j :=
-      (hτ _).trans <| ext fun i j ↦ congrFun₂ ((hτ _).symm.trans (G (f j)).prop) i j
-    have h_mem : (of fun (i j) ↦ (G (f j) : Matrix n n R) i j).det ∈ P := h_all _ h_fixed
-    rwa [← det_transpose] at h_mem
+  have h_det : (∑ i, s i • (G i).val).det ∈ P :=
+    det_sum_smul_mem_of_forall_col_det_mem s (fun i ↦ (G i).val) fun f ↦ by
+      have h_fixed : τ (of fun i j : n ↦ (G (f j)).val i j) =
+          of fun i j : n ↦ (G (f j)).val i j :=
+        (hτ _).trans <| ext fun i j ↦ congrFun₂ ((hτ _).symm.trans (G (f j)).prop) i j
+      exact h_all _ h_fixed
   -- but the determinant of `r • 1` is a power of `r`, which lies outside `P`
   have h_pow : r ^ Fintype.card n ∈ P := by simpa [hG] using h_det
   exact P.primeCompl.pow_mem hr (Fintype.card n) h_pow
