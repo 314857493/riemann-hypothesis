@@ -90,22 +90,14 @@ private lemma heckeFun_iwahoriDoubleCoset_eq_card_smul [IsSmoothRep ρ] {t : Fin
   set f : GL (Fin N) (LocField w) → ℂ := (iwahoriDoubleCoset t).indicator 1
   have hf : IsHeckeFunction proIwahori f := isHeckeFunction_doubleCoset isOpen_proIwahori (diagGL t)
   -- The `r c * t` represent the cosets of the double coset, each once.
-  have h_distinct : Set.InjOn
-      (fun c ↦ (↑(r c * diagGL t) : GL (Fin N) (LocField w) ⧸ proIwahori)) (univ : Finset C) :=
-    fun c _ d _ hcd ↦
-      (h_unique (r c) (hr_mem c)).unique (by simp [one_mem]) (QuotientGroup.eq.mp hcd)
-  have h_cover (g : GL (Fin N) (LocField w)) (hg : f g ≠ 0) :
-      ∃ c ∈ (univ : Finset C), (↑(r c * diagGL t) : GL (Fin N) (LocField w) ⧸ proIwahori) = g := by
-    obtain ⟨k, hk, l, hl, rfl⟩ : ∃ k ∈ proIwahori, ∃ l ∈ proIwahori, g = k * diagGL t * l :=
-      mem_doubleCoset.mp (Set.mem_of_indicator_ne_zero hg)
-    obtain ⟨c, hc, -⟩ := h_unique k hk
-    exact ⟨c, mem_univ c,
-      (QuotientGroup.eq.mpr hc).symm.trans (QuotientGroup.mk_mul_of_mem _ hl).symm⟩
-  have hf_one (c : C) : f (r c * diagGL t) = 1 :=
-    Set.indicator_of_mem (mem_doubleCoset.mpr ⟨r c, hr_mem c, 1, one_mem _, (mul_one _).symm⟩) 1
   have h_sum : heckeFun ρ proIwahori f x = ∑ c : C, ρ (r c) (ρ (diagGL t) x) := by
-    rw [(heckeFun_eq_sum (fun g k ↦ (hf.right g k.val k.prop).left) hx h_distinct h_cover).2]
-    simp [hf_one]
+    have hs := heckeCoset_eq_sum (t := diagGL t) (s := univ) (r := fun c ↦ r c * diagGL t) hx
+      (fun c _ ↦ (DoubleCoset.mul_mem_doubleCoset_iff (hr_mem c)).2 (mem_doubleCoset_self _ _ _))
+      (fun c _ d _ h ↦ (h_unique (r c) (hr_mem c)).unique (by simp [one_mem]) h)
+      (fun k hk ↦ by
+        obtain ⟨c, hc, -⟩ := h_unique k hk
+        exact ⟨c, mem_univ c, by simpa using inv_mem hc⟩)
+    simpa [heckeCoset, f] using hs
   -- The left side is fixed by `K`, so it equals its mean.
   calc heckeFun ρ proIwahori f x
       = compactMean ρ proIwahori (heckeFun ρ proIwahori f x) :=
