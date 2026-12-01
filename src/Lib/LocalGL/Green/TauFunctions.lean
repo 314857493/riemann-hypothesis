@@ -517,25 +517,29 @@ private lemma rankInner_greenCuspidal_mulMoebius_one {L : Type*} [Field L] [Alge
 open scoped Classical in
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
 (`IsFaithfulMulChar`), let `L` be a finite field extension of `k` embedded in `K`, and let `P` and
-`S` be monic irreducible polynomials over `k` of degree `finrank k L` with nonzero constant terms.
-If `χ` and `ξ` are multiplicative characters of `L` whose names `charName T χ` and `charName T ξ`
-map into `K` as roots of `P` and `S`, then `rankInner P.natDegree (greenTau T P) (greenTau T S)`
-is `1` if `P = S` and `0` otherwise. -/
+`S` be monic irreducible polynomials over `k` with `S.coeff 0 ≠ 0` and `S.natDegree = finrank k L`.
+Let `χ` and `ξ` be multiplicative characters of `L` whose names `charName T χ` and `charName T ξ`
+map into `K` as roots of `P` and `S`, and suppose that for every multiplicative character `η` of
+`L`, the mean over `z : Lˣ` of `conj (χ z) * η z` is `1` if
+`algebraMap L K (charName T χ).val = algebraMap L K (charName T η).val` and `0` otherwise. Writing
+`θ = thetaChar T (Nat.card L) (algebraMap L K (charName T χ).val)`, the rank-`finrank k L` inner
+product of `(-1 : ℂ) ^ finrank k L • rankPart (finrank k L) (greenCuspidal k θ)` with
+`greenTau T S` is `1` if `P = S` and `0` otherwise. -/
 private lemma rankInner_greenTau_eq_ite_of_roots {L : Type*} [Field L] [Finite L] [Algebra k L]
-    [Algebra L K] [IsScalarTower k L K] {S : k[X]} (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0)
-    (hm : P.Monic) (h_deg : P.natDegree = finrank k L) (hS : Irreducible S) (hS0 : S.coeff 0 ≠ 0)
-    (hSm : S.Monic) (hS_deg : S.natDegree = finrank k L) {χ ξ : MulChar L ℂ}
+    [Algebra L K] [IsScalarTower k L K] {S : k[X]} (hP : Irreducible P) (hm : P.Monic)
+    (hS : Irreducible S) (hS0 : S.coeff 0 ≠ 0) (hSm : S.Monic)
+    (hS_deg : S.natDegree = finrank k L) {χ ξ : MulChar L ℂ}
     (hχ : P.aeval (algebraMap L K (charName T χ).val) = 0)
-    (hξ : S.aeval (algebraMap L K (charName T ξ).val) = 0) :
-    rankInner P.natDegree (greenTau T P) (greenTau T S) = if P = S then 1 else 0 := by
+    (hξ : S.aeval (algebraMap L K (charName T ξ).val) = 0)
+    (h_orth : ∀ η : MulChar L ℂ, finMean (fun z : Lˣ ↦ conj (χ z) * η z) =
+      if algebraMap L K (charName T χ).val = algebraMap L K (charName T η).val then 1 else 0) :
+    rankInner (finrank k L)
+        ((-1 : ℂ) ^ finrank k L • rankPart (finrank k L)
+          (greenCuspidal k (thetaChar T (Nat.card L) (algebraMap L K (charName T χ).val))))
+        (greenTau T S) =
+      if P = S then 1 else 0 := by
   let j (η : MulChar L ℂ) : K := algebraMap L K (charName T η).val
   let θ (η : MulChar L ℂ) : MulChar K ℂ := thetaChar T (Nat.card L) (j η)
-  -- Orthogonality of the characters of `Lˣ`.
-  have h_orth (η : MulChar L ℂ) :
-      finMean (fun z : Lˣ ↦ conj (χ z) * η z) = if j χ = j η then 1 else 0 := by
-    have h_j_iff : j χ = j η ↔ χ = η := by
-      simp only [j, (algebraMap L K).injective.eq_iff, Units.val_inj, EmbeddingLike.apply_eq_iff_eq]
-    simp only [finMean_conj_mul_eq_ite, h_j_iff]
   -- The eigenvalues of multiplication by `u` are the conjugates of `u`.
   have h_eigen (u : L) : (mulLeft k u).charpoly.aroots K =
       .map (fun i : ℕ ↦ algebraMap L K u ^ Nat.card k ^ i) (.range (finrank k L)) :=
@@ -544,8 +548,7 @@ private lemma rankInner_greenTau_eq_ite_of_roots {L : Type*} [Field L] [Finite L
   -- `0`, so the second term drops; in the first, `θ χ` and `θ ξ` restrict to `χ` and `ξ` on `L`
   -- (`thetaChar_charName`), and `h_eigen`, `h_orth` give the number of `i` with
   -- `j χ = j ξ ^ q ^ i`, `q = Nat.card k`.
-  rw [← count_aroots_eq_ite hP hm hχ hS hSm, greenTau_eq hP h0 hχ, greenTau_eq hS hS0 hξ, h_deg,
-    ← natCard_eq_pow_finrank]
+  rw [← count_aroots_eq_ite hP hm hχ hS hSm, greenTau_eq hS hS0 hξ]
   -- The two signs `(-1) ^ deg P` cancel.
   have h_left :
       rankInner (finrank k L)
@@ -606,21 +609,26 @@ lemma rankInner_greenTau (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) (hm : P.Mon
     have hy0 : φ (.root S) ≠ 0 := fun h ↦ hS0 (by simpa [h, aeval_def] using hy)
     exact ⟨(charName T).symm (.mk0 _ hy0), by simp [j, hy]⟩
   obtain ⟨χ, hχ⟩ := h_root hP h0 h_deg
+  -- Orthogonality of the characters of `Lˣ`.
+  have h_orth (ξ : MulChar L ℂ) :
+      finMean (fun z : Lˣ ↦ conj (χ z) * ξ z) = if j χ = j ξ then 1 else 0 := by
+    have h_j_iff : j χ = j ξ ↔ χ = ξ := by
+      simp only [j, (algebraMap L K).injective.eq_iff, Units.val_inj, EmbeddingLike.apply_eq_iff_eq]
+    simp only [finMean_conj_mul_eq_ite, h_j_iff]
+  -- `greenCuspidal k (θ χ)` is cuspidal, so pairing with it obeys the Leibniz rule on the product
+  -- `B.mulMoebius * constOne` (`rankInner_mul_of_isCuspidal`).
+  have h_pair (B : Hall k) := rankInner_greenCuspidal_mulMoebius_one (L := L) (θ χ) B
+  rw [greenTau_eq hP h0 hχ, h_deg, ← natCard_eq_pow_finrank]
   refine ⟨fun S hS hSm hS0 ↦ ?_, fun h1 ↦ ?_⟩
   · obtain hS_deg | hS_deg := ne_or_eq S.natDegree (finrank k L)
     · -- `greenTau T S` lives in another rank.
-      simp [h_deg, ne_of_apply_ne natDegree (h_deg.trans_ne hS_deg.symm), hS_deg.symm, greenTau,
-        rankInner]
+      simp [ne_of_apply_ne natDegree (h_deg.trans_ne hS_deg.symm), hS_deg.symm, greenTau, rankInner]
     obtain ⟨ξ, hξ⟩ := h_root hS hS0 hS_deg
-    exact rankInner_greenTau_eq_ite_of_roots hP h0 hm h_deg hS hS0 hSm hS_deg hχ hξ
-  · -- `greenCuspidal k (θ χ)` is cuspidal, so pairing with it obeys the Leibniz rule on the product
-    -- `constOne.mulMoebius * constOne` (`rankInner_mul_of_isCuspidal`). The left side vanishes by
-    -- `moebius_mul_constOne`, and so does the mean of `χ`, which is not trivial since `P` does not
-    -- vanish at `1`.
-    rw [greenTau_eq hP h0 hχ, h_deg, ← natCard_eq_pow_finrank]
-    have h_ne : χ ≠ 1 := fun h_eq ↦ h1 (by simpa [h_eq, j, aeval_def] using hχ)
-    have h_mean : finMean (fun z : Lˣ ↦ conj (χ z)) = 0 := by
-      simpa [h_ne] using finMean_conj_mul_eq_ite χ 1
+    exact rankInner_greenTau_eq_ite_of_roots hP hm hS hS0 hSm hS_deg hχ hξ h_orth
+  · -- For `B = constOne` the left side of `h_pair` vanishes by `moebius_mul_constOne`, and so does
+    -- the mean of `χ`, which is not trivial since `P` does not vanish at `1`.
+    have h_ne : j χ ≠ j 1 := fun h_eq ↦ h1 (by simpa [h_eq, j, aeval_def] using hχ)
+    have h_mean : finMean (fun z : Lˣ ↦ conj (χ z)) = 0 := by simpa [h_ne] using h_orth 1
     have h_left :
         rankInner (finrank k L) (greenCuspidal k (θ χ)) (constOne.mulMoebius * constOne) = 0 := by
       simp [mulMoebius.eq_unfold, moebius_mul_constOne, rankInner, Hall.one_apply, finrank_pos.ne']
@@ -632,8 +640,7 @@ lemma rankInner_greenTau (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) (hm : P.Mon
     have h_inner : rankInner (finrank k L) (greenCuspidal k (θ χ)) constOne = 0 := by
       have h_rank_zero : rankInner 0 (constOne : Hall k) (constOne : Hall k).mulMoebius = 1 := by
         simp [mulMoebius.eq_unfold, moebius_eq_one_of_dim_eq_zero, rankInner]
-      have h_pair_one :=
-        rankInner_greenCuspidal_mulMoebius_one (L := L) (θ χ) (constOne : Hall k)
+      have h_pair_one := h_pair constOne
       rw [h_left, h_first, h_rank_zero, zero_mul, zero_add, one_mul] at h_pair_one
       exact h_pair_one.symm
     -- `skew` pairs with the block averages of `constOne`, which are `constOne`
