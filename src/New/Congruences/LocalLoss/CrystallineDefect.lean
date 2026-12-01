@@ -212,17 +212,17 @@ lemma New.Selmer.notMem_bPlaces_of_coefficientEmbedding_eq_pow {P : Parameters} 
     (smul_eq_pow_of_coefficientEmbedding_eq_pow hζ hg₂₁ ξ hξ) hℓ hb_pos hb_lt
     (h_short.trans_lt (mul_lt_l₀ D.towerExp))
 
-/-- Let `P : Parameters`, `D : Data P`, and `ℓ : ℕ` be a prime with a fixed `p`-adic isomorphism
-`PadicIso ℓ`. Let `Γ : Type` be a topological group over `Gp ℓ` (`𝒥 : OverGp Γ ℓ`) and
+/-- Let `P : Parameters`, `D : Data P`, and `ℓ : ℕ` be a prime with a fixed `ℓ`-adic isomorphism
+`PadicIso ℓ`. Let `Γ : Type` be a group with a topology over `Gp ℓ` (`𝒥 : OverGp Γ ℓ`) and
 `e : D.E →+* PadicAlgCl ℓ` be an embedding such that `𝒥.toGp` is its completion group
 (`IsCompletionGroup e 𝒥.toGp`). Let `k : KummerChart ⟨Γ⟩` satisfy
 `k.e * k.f = 𝒥.toGp.range.index`, be unramified when `¬ℓ ∣ D.cyclotomicConductor`, and admit
 `F ∈ 𝒥.toGp.range` with `IsFrob (intQpBar ℓ) (ℓ ^ k.f.val) F`. Let `O : CoeffRing ℓ` and `ζ : ↑O`
-be a primitive `(ℓ ^ k.f.val - 1)`-th root of unity (`IsPrimitiveRoot ζ (ℓ ^ k.f.val - 1)`). Then
-there exist `ζ' : k.LetterRoot (Γ := ⟨Γ⟩) O`, `T : ℂ_[ℓ] → Prop`, and `s : ℂ_[ℓ] → ℤˣ` such that
-`LettersReadThick k (fun g : Gp ℓ ↦ coefficientEmbedding O g ζ')
-(fun g : Gp ℓ ↦ InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
-(fun g : Gp ℓ ↦ cmSign (complexEmbeddingOf e g)) (D.k * D.t) D.halfGap T s`. -/
+be a primitive `(ℓ ^ k.f.val - 1)`-th root of unity. Then for the letter root `ζ'` given by `ζ`,
+some predicate `T : ℂ_[ℓ] → Prop`, and some sign `s : ℂ_[ℓ] → ℤˣ`, the letters
+`g ↦ coefficientEmbedding O g ζ'` satisfy the clauses of `LettersReadThick` for the predicate
+"the infinite place of `complexEmbeddingOf e g` lies in `D.bPlaces`" and the CM signs
+`cmSign (complexEmbeddingOf e g)`, with `Q = D.k * D.t` and `h₂ = D.halfGap`. -/
 private lemma New.Selmer.lettersReadThick_of_isPrimitiveRoot {P : Parameters} {D : Data P} {ℓ : ℕ}
     [hp : ThePrime ℓ] [PadicIso ℓ] {Γ : Type} [Group Γ] [𝒥 : OverGp Γ ℓ] [TopologicalSpace Γ]
     {e : D.E →+* PadicAlgCl ℓ} (h_group : IsCompletionGroup e 𝒥.toGp) {k : KummerChart ⟨Γ⟩}
