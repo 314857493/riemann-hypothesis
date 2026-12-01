@@ -753,16 +753,28 @@ lemma IsProperOver.injective_map_residue {ℓ n : ℕ} {W : CommRingCat ⥤ Type
   refine .of_comp (f := map ⟨ZMod ℓ⟩ w n) fun x y hxy ↦ h_inj ?_
   rwa [← h_fac, map_comp, map_comp]
 
-variable {ℓ n : ℕ} {W : CommRingCat ⥤ Type 1} [ThePrime ℓ] {R S T : CommRingCat} {s : W ⟶ reprBy R}
+/-- Base change along `s : W ⟶ reprBy R` is a functor: composing the base-change transitions along
+ring maps `f : B ⟶ C` (`hf : b ≫ f = c`) and `g : C ⟶ E` (`hg : c ≫ g = e`) gives the
+transition along their composite `k = f ≫ g` (`h`). -/
+private lemma baseChangeTransition_comp_eq {W : CommRingCat ⥤ Type 1} {R B C E : CommRingCat}
+    {s : W ⟶ reprBy R} {b : R ⟶ B} {c : R ⟶ C} {e : R ⟶ E} {f : B ⟶ C} {g : C ⟶ E}
+    {k : B ⟶ E} {hf : b ≫ f = c} {hg : c ≫ g = e} (h : f ≫ g = k) :
+    baseChangeTransition s g hg ≫ baseChangeTransition s f hf =
+      baseChangeTransition s k (by rw [← h, ← Category.assoc, hf, hg]) := by
+  subst h
+  exact ((baseChangeFunctor s).map_comp _ _).symm
 
-/-- Let `W` be proper over `R` (`hs`), `ℓ` a prime invertible in `R` (`hℓ`), and `T` an
-algebraically closed field extending a field `S` over `R` via `a : R ⟶ S`. For an `S`-subalgebra
-`A` of `T` with an `S`-algebra map `β : A →ₐ[S] S`, pulling back a degree-`n` class `x` on `W_A`
-with coefficients `ℤ/ℓ` to `W_S` along `β` and then to `W_T` along `S → T` gives the same class as
-pulling `x` directly to `W_T` along `A ↪ T`. -/
-private lemma IsProperOver.map_baseChangeTransition_comp_section (hs : IsProperOver s)
-    (hℓ : IsUnit (ℓ : R)) {a : R ⟶ S} [Algebra S T] (hS : IsField S) (hT : IsField T)
-    (hT_aic : IsAbsIntegrallyClosed T) (A : Subalgebra S T) (β : A →ₐ[S] S)
+/-- Let `W` be proper over `R` through `s` (`hs`), `ℓ` a prime invertible in `R` (`hℓ`), and `T` an
+algebraically closed field extending a field `S` over `R` via `a : R ⟶ of S`, where `W_B` denotes
+the base change of `W` along a map `R → B` (here `W_S` along `a`, `W_A` along `a` followed by
+`S → A`, and `W_T` along `a` followed by `S → T`). For an `S`-subalgebra `A` of `T` with an
+`S`-algebra map `β : A →ₐ[S] S`, pulling back a degree-`n` class `x` on `W_A` with coefficients
+`ℤ/ℓ` to `W_S` along `β` and then to `W_T` along `S → T` gives the same class as pulling `x`
+directly to `W_T` along `A ↪ T`. -/
+private lemma IsProperOver.map_baseChangeTransition_comp_section {ℓ n : ℕ}
+    {W : CommRingCat ⥤ Type 1} [ThePrime ℓ] {R : CommRingCat} {s : W ⟶ reprBy R}
+    (hs : IsProperOver s) (hℓ : IsUnit (ℓ : R)) {S T : Type} [Field S] [Field T] [Algebra S T]
+    [IsAlgClosed T] {a : R ⟶ of S} (A : Subalgebra S T) (β : A →ₐ[S] S)
     (x : H (freeAb.obj (testIncl ⋙ baseChangeOf s (a ≫ ofHom (algebraMap S A))))
       (locConstCoeff ⟨ZMod ℓ⟩) n) :
     TestCohomology.map ⟨ZMod ℓ⟩ (baseChangeTransition s (ofHom (algebraMap S T)) (a := a) rfl) n
@@ -773,21 +785,12 @@ private lemma IsProperOver.map_baseChangeTransition_comp_section (hs : IsProperO
       TestCohomology.map ⟨ZMod ℓ⟩
         (baseChangeTransition s (ofHom A.val.toRingHom) (a := a ≫ ofHom (algebraMap S A)) rfl)
         n x := by
-  let hS_field : Field S := hS.toField
-  let hT_field : Field T := hT.toField
-  have hT_closed : IsAlgClosed T := hT_aic.isAlgClosed
-  let α : S ⟶ of A := ofHom (algebraMap S A)
+  let α : of S ⟶ of A := ofHom (algebraMap S A)
   let fib {B : CommRingCat} (b : R ⟶ B) : CommRingCat ⥤ Type 1 := Variety.baseChangeOf s b
   let inc : fib (a ≫ ofHom (algebraMap S T)) ⟶ fib (a ≫ α) :=
     baseChangeTransition s (ofHom A.val.toRingHom) rfl
   let sec : fib a ⟶ fib (a ≫ α) :=
     baseChangeTransition s (ofHom β.toRingHom) (congr(a ≫ ofHom $(β.comp_algebraMap)))
-  have h_tri {B C E : CommRingCat} {b : R ⟶ B} {c : R ⟶ C} {e : R ⟶ E} {f : B ⟶ C} {g : C ⟶ E}
-      {k : B ⟶ E} {hf : b ≫ f = c} {hg : c ≫ g = e} (h : f ≫ g = k) :
-      baseChangeTransition s g hg ≫ baseChangeTransition s f hf =
-        baseChangeTransition s k (by rw [← h, ← Category.assoc, hf, hg]) := by
-    subst h
-    exact ((baseChangeFunctor s).map_comp _ _).symm
   -- Take a valuation ring `V ⊇ A` of `T` whose maximal ideal contains the kernel of `β`.
   obtain ⟨V, hV, h_ker⟩ : ∃ V : ValuationSubring T, A.toSubring ≤ V.toSubring ∧
       A.toSubring.subtype '' RingHom.ker β ⊆ V.nonunits :=
@@ -802,18 +805,22 @@ private lemma IsProperOver.map_baseChangeTransition_comp_section (hs : IsProperO
     apply hs.injective_map_residue hℓ
     simp only [← map_comp]
     congr 2
-    -- Both sides are transitions (`h_tri`), along the two ring maps `A → κ(V)` in question.
+    -- Both sides are transitions (`baseChangeTransition_comp_eq`), along the two ring maps
+    -- `A → κ(V)` in question.
     have h_res : ofHom β.toRingHom ≫ (α ≫ i) ≫ ofHom (residue V) = i ≫ ofHom (residue V) :=
       CommRingCat.hom_ext (RingHom.ext fun c ↦ Ideal.Quotient.eq.mpr (V.coe_mem_nonunits_iff.mp
         (h_ker ⟨_, (RingHom.sub_mem_ker_iff _).mpr (β.commutes _), rfl⟩)))
-    exact ((Category.assoc ..).symm.trans (congrArg (· ≫ sec) (h_tri rfl))).trans
-      ((h_tri h_res).trans (h_tri rfl).symm)
+    exact ((Category.assoc ..).symm.trans
+      (congrArg (· ≫ sec) (baseChangeTransition_comp_eq rfl))).trans
+      ((baseChangeTransition_comp_eq h_res).trans (baseChangeTransition_comp_eq rfl).symm)
   -- Pull this equality back to the generic fibre `W_T` of `W_V`.
   let gen : fib (a ≫ ofHom (algebraMap S T)) ⟶ fib (a ≫ α ≫ i) :=
     baseChangeTransition s (ofHom V.subtype) rfl
   calc _ = map _ gen n (map _ toS n (map _ sec n x)) := map_comp gen toS _
     _ = map _ gen n (map _ toA n x) := congrArg _ h_agree
     _ = map _ inc n x := (map_comp gen toA x).symm
+
+variable {ℓ n : ℕ} {W : CommRingCat ⥤ Type 1} [ThePrime ℓ] {R S T : CommRingCat} {s : W ⟶ reprBy R}
 
 /-- Invariance under extension of algebraically closed fields. Let `W` be a functor on rings that is
 proper over `R` (`hs`: closed diagonal and a valuative criterion over valuation rings of
@@ -849,16 +856,10 @@ lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ 
     congr(a ≫ ofHom $((β t).comp_algebraMap))
   let sec (t : Finset T) : fib a ⟶ fib (a ≫ α t) :=
     baseChangeTransition s (ofHom (β t).toRingHom) (h_section t)
-  -- Base change is a functor: transitions compose, along the composite `k` of the ring maps, and
-  -- the transition along an identity is the identity. Equalities of transitions below are reduced
-  -- by `h_tri` and `h_one` to equalities of ring maps, which the kernel checks far faster than
-  -- pointwise equalities of maps of functors.
-  have h_tri {B C E : CommRingCat} {b : R ⟶ B} {c : R ⟶ C} {e : R ⟶ E} {f : B ⟶ C} {g : C ⟶ E}
-      {k : B ⟶ E} {hf : b ≫ f = c} {hg : c ≫ g = e} (h : f ≫ g = k) :
-      baseChangeTransition s g hg ≫ baseChangeTransition s f hf =
-        baseChangeTransition s k (by rw [← h, ← Category.assoc, hf, hg]) := by
-    subst h
-    exact ((baseChangeFunctor s).map_comp _ _).symm
+  -- Base change is a functor: transitions compose (`baseChangeTransition_comp_eq`), and the
+  -- transition along an identity is the identity. Equalities of transitions below are reduced by
+  -- `baseChangeTransition_comp_eq` and `h_one` to equalities of ring maps, which the kernel checks
+  -- far faster than pointwise equalities of maps of functors.
   have h_one {B : CommRingCat} {b : R ⟶ B} {k : B ⟶ B} {hk : b ≫ k = b} (h : k = 𝟙 B) :
       baseChangeTransition s k hk = 𝟙 _ := by
     subst h
@@ -872,16 +873,18 @@ lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ 
       (hg : ∀ x, g x = 0 → x = 0) : Function.Injective g := (injective_iff_map_eq_zero g).mpr hg
   refine ⟨injective_of_eq_zero _ fun x hx ↦ ?_, fun y ↦ ?_⟩
   · -- A class that dies on `W_T` dies on some `W_(A t)`; pull back along the section.
-    have h_inc_prj : inc ∅ ≫ prj ∅ = baseChangeTransition s φ rfl := h_tri rfl
+    have h_inc_prj : inc ∅ ≫ prj ∅ = baseChangeTransition s φ rfl :=
+      baseChangeTransition_comp_eq rfl
     obtain ⟨t, f, ht⟩ := h_dies ∅ (map _ (prj ∅) n x) ((map_comp (inc ∅) (prj ∅) x).symm.trans
       ((congrArg (fun u ↦ map _ u n x) h_inc_prj).trans hx))
     -- `tr` is the transition `W_(A t) ⟶ W_(A ∅)`; `sec t` is a section of `prj t = tr ≫ prj ∅`.
     let tr : fib (a ≫ α t) ⟶ fib (a ≫ α ∅) :=
       baseChangeTransition s (ofHom (Subalgebra.inclusion (adjoin_mono f.le)).toRingHom) rfl
-    have h_tr : tr ≫ prj ∅ = prj t := h_tri rfl
+    have h_tr : tr ≫ prj ∅ = prj t := baseChangeTransition_comp_eq rfl
     have h_ret : α t ≫ ofHom (β t).toRingHom = 𝟙 S :=
       CommRingCat.hom_ext (RingHom.ext (β t).commutes)
-    have h_sec : sec t ≫ prj t = 𝟙 (fib a) := (h_tri rfl).trans (h_one h_ret)
+    have h_sec : sec t ≫ prj t = 𝟙 (fib a) :=
+      (baseChangeTransition_comp_eq rfl).trans (h_one h_ret)
     rw [← TestCohomology.map_id_apply x]
     exact map_eq_zero_of_factors (w := sec t) (v := tr ≫ prj ∅)
       ((congrArg (sec t ≫ ·) h_tr).trans h_sec) ((map_comp tr (prj ∅) x).trans ht)
@@ -889,7 +892,7 @@ lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ 
     -- gives its preimage on `W_S` (`IsProperOver.map_baseChangeTransition_comp_section`).
     obtain ⟨t, x, rfl⟩ : ∃ t x, map ⟨ZMod ℓ⟩ (inc t) n x = y := h_comes y
     exact ⟨map _ (sec t) n x,
-      hs.map_baseChangeTransition_comp_section hℓ hS hT hT_aic (A t) (β t) x⟩
+      hs.map_baseChangeTransition_comp_section hℓ (A t) (β t) x⟩
 
 /-- If every element of `I` divides `b`, then the points at which `b` becomes a unit lie among
 the points at which every element of `I` becomes a unit. -/
