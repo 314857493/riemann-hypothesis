@@ -432,7 +432,12 @@ lemma besselKernel_mul_mul_inv {side : FullOrCut} {σ τ : S.G E}
   -- Expand the product of the two translated coordinates as a sum over pairs.
   trans (M *ᵥ S.besselFn side y) i * star ((N *ᵥ S.besselFn side ((S.ratToInf γ)⁻¹ * y)) j)
   · simp [besselKernel, hM, hN, mul_assoc]
-  · simp [besselKernel, mulVec, dotProduct, sum_prod_type, Fintype.sum_mul_sum, mul_mul_mul_comm]
+  · simp only [besselKernel]
+    -- The identity holds for any two vectors; naming them keeps `simp` out of the arguments of
+    -- `besselFn`.
+    generalize S.besselFn side y = u
+    generalize S.besselFn side ((S.ratToInf γ)⁻¹ * y) = v
+    simp [mulVec, dotProduct, sum_prod_type, Fintype.sum_mul_sum, mul_mul_mul_comm]
 
 open scoped Classical in
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
