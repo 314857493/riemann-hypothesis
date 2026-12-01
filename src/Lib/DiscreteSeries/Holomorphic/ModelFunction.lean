@@ -614,7 +614,7 @@ parameter for the signs `ε` with gap `500 n³ + A`; (b) for every `g` in the un
 Here `dsCoeff` is the normalised integral of Flensted-Jensen and `holMinors` the quotient of
 principal minors of weight `w`. -/
 theorem dsCoeff_eq_holMinors {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {o : n → ℤ}
-    (ho : IsPosFirstOrder ε o) [Nonempty n] (A γ : ℕ) (w : n → ℤ) (hw_dom : IsKDominant ε o w)
+    (ho : IsPosFirstOrder ε o) (A γ : ℕ) (w : n → ℤ) (hw_dom : IsKDominant ε o w)
     (hw_gap : HasHolGap ε w γ) (hγ : 500 * Fintype.card n ^ 3 + A + Fintype.card n + 1 < γ) :
     let l : HCParam ε := 2 * w + twoRho (-o) ⊤
     l.HasLargeGap A ∧ ∀ g : USign ε, l.dsCoeff g = holMinors ε w g := by
