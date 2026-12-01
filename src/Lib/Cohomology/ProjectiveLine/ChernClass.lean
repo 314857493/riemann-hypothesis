@@ -426,12 +426,12 @@ lemma TorsionCoeff.mulClass_naturality [HasFlatValues S] (ξ : TotalH P (tateMod
 /-- Let `C` be a category, `A` a commutative ring in which a prime `ℓ` is invertible
 (`InvertsPrime A ℓ`), `g : C ⥤ TestOver A` a functor, and `Θ : Theory g` a theory along `g` (an
 `ℓ`-torsion coefficient `F = Θ.functor` with Zariski descent that behaves well on closed loci). Let
-`J` be a compatible family of ideals `J_c` of the rings `g(c)`, and let `U = relFreeAb J.topLocus`
-(`ℤ` modulo `ℤ[V]`, where `V` is the locus where `J` is the unit ideal). For every class `ξ` in
-`Ext²(U, 𝕋)` (where `𝕋 = tateModule g` is the Tate module), there exists a class `v` in total
-`Ext(F_J ⊗ U, F)` (where `F_J = J.zerosCoeff F`) such that for every functor `N : AbFunctor C` with
-flat values and every class `z` in total `Ext(N, F)`, the product `Θ.mulClass ξ.toTotalH z` equals
-the Yoneda composite of `(z ∘ J.toZerosCoeff F) ⊗ U` with `v`. -/
+`J` be a compatible family of ideals `J_c` of the rings `g(c)`, for `c` in `C`, and let
+`U = relFreeAb J.topLocus` (`ℤ` modulo `ℤ[V]`, where `V` is the locus where `J` is the unit ideal).
+For every class `ξ` in `Ext²(U, 𝕋)` (where `𝕋 = tateModule g` is the Tate module), there exists a
+class `v` in total `Ext(F_J ⊗ U, F)` (where `F_J = J.zerosCoeff F`) such that for every functor
+`N : AbFunctor C` with flat values and every class `z` in total `Ext(N, F)`, the product
+`Θ.mulClass ξ.toTotalH z` equals the Yoneda composite of `(J.toZerosCoeff F ∘ z) ⊗ U` with `v`. -/
 private lemma Theory.exists_mulClass_eq_comp_toZerosCoeff (Θ : Theory g)
     (J : IdealFamily (ringOf g)) (ξ : H (relFreeAb J.topLocus) (tateModule g) 2) :
     ∃ v : TotalH ((abTensor.flip.obj (relFreeAb J.topLocus)).obj (J.zerosCoeff Θ.functor))
@@ -499,7 +499,12 @@ lemma Theory.mulClass_congr_of_eq_on_zeros [HasFlatValues S] [HasFlatValues S'] 
   -- F_J = `J.zerosCoeff Θ.functor` and U = `relFreeAb J.topLocus`. So z · ξ depends only on the
   -- image of z with coefficients F_J, and there the pull-backs along a and a' agree.
   let Φ : AbFunctor C ⥤ AbFunctor C := abTensor.flip.obj (relFreeAb J.topLocus)
-  obtain ⟨v, h_dot⟩ := Θ.exists_mulClass_eq_comp_toZerosCoeff J ξ
+  obtain ⟨v, h_dot⟩ :
+      ∃ v : TotalH (Φ.obj (J.zerosCoeff Θ.functor)) Θ.functor,
+        ∀ (N : AbFunctor C) [HasFlatValues N] (z : TotalH N Θ.functor),
+          Θ.mulClass ξ.toTotalH z =
+            TotalH.comp (.map Φ (z.comp (.homClass (J.toZerosCoeff Θ.functor)))) v :=
+    Θ.exists_mulClass_eq_comp_toZerosCoeff J ξ
   -- The inclusion of ker (a - a') is bijective where J = 0, a dense locus for F_J, and it
   -- equalizes a and a'.
   have h_ker : IsCohomEquiv (J.zerosCoeff Θ.functor) (kerComplex (a - a')).f :=
