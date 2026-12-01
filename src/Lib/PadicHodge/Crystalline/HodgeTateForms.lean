@@ -113,10 +113,10 @@ instance : Module.Finite ℂ_[p] (T →ₛₗ[toRingHom γ] ℂ_[p]) := by
 /-- For a prime `p`, let `T` be a finite `R`-module with a representation `ρ` of `Γ`, let
 `toGp : Γ → Gp p` have open image (`OverGp Γ p`), and let `γ : R → ℂ_[p]` be a `ℤ_[p]`-algebra
 map. Let `f` be a finite `ℂ_[p]`-linearly independent family of `γ`-semilinear maps `T → ℂ_[p]`
-indexed by `κ`, with each `f i` of Hodge–Tate weight `k i` (`hodgeTateMaps ρ γ (k i)`). If a
-linear combination `∑ i, c i • f i` has Hodge–Tate weight `u`, then for every `i`, the
-coefficient `c i` satisfies `(cyclotomicGp g ^ (-u + k i)).val • g • c i = c i` for `g : Gp p`
-near `1`, where `cyclotomicGp` is the `p`-adic cyclotomic character. -/
+indexed by `κ`, with each `f i` of weight `k i` (`hodgeTateMaps ρ γ (k i)`). If a linear
+combination `∑ i, c i • f i` has weight `u`, then for every `i`,
+`χ(g) ^ (k i - u) • g • c i = c i` for `g` near `1` in `Gp p`, where `χ` is the cyclotomic
+character. -/
 private lemma eventually_cyclotomicGp_zpow_smul_eq_of_sum_mem_hodgeTateMaps {κ : Type*} [Fintype κ]
     {k : κ → ℤ} {f : κ → T →ₛₗ[toRingHom γ] ℂ_[p]} (h_indep : LinearIndependent ℂ_[p] f)
     (hf : ∀ i : κ, f i ∈ hodgeTateMaps ρ γ (k i)) {u : ℤ} {c : κ → ℂ_[p]}
