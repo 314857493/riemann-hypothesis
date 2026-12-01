@@ -71,9 +71,11 @@ open NumberField Matrix Real Finset UpperHalfPlane Function Prod ComplexConjugat
 /-- An integer vector `u` with gap `1` for the signs `s` (`u i + 1 ≤ u j` whenever `s i = 1` and
 `s j = -1`) is separated by an integer `A`: its entries at the signs `+1` are less than `A`, those
 at the signs `-1` are at least `A`. -/
-lemma New.Rows.exists_int_separating {n : Type} [Fintype n] [Nonempty n] {s : n → ℤˣ} {u : n → ℤ}
+lemma New.Rows.exists_int_separating {n : Type} [Fintype n] {s : n → ℤˣ} {u : n → ℤ}
     (hu : HasHolGap s u 1) :
     ∃ A : ℤ, (∀ k : n, s k = 1 → u k + 1 ≤ A) ∧ ∀ k : n, s k = -1 → A ≤ u k := by
+  cases isEmpty_or_nonempty n
+  · exact ⟨0, fun k ↦ isEmptyElim k, fun k ↦ isEmptyElim k⟩
   -- at a maximum `m` of `s * u`, take `u m + 1` if `s m = 1` and `u m` if `s m = -1`
   obtain ⟨m, hm⟩ := Finite.exists_max fun k : n ↦ s k * u k
   obtain h_sign | h_sign := Int.units_eq_one_or (s m)
@@ -257,7 +259,7 @@ private lemma New.Rows.sum_mul_le_of_split {n : Type} [Fintype n] {s : n → ℤ
 
 /-- If the real numbers `L k` sum to `0` and have the signs `s k`, and the integer vector `u` has
 gap `1` for `s`, then `∑ L k * u k` is at most minus the sum of `L k` over the signs `+1`. -/
-lemma New.Rows.sum_mul_le_of_sign_mul_nonneg {n : Type} [Fintype n] [Nonempty n] {s : n → ℤˣ}
+lemma New.Rows.sum_mul_le_of_sign_mul_nonneg {n : Type} [Fintype n] {s : n → ℤˣ}
     {u : n → ℤ} {L : n → ℝ} (hu : HasHolGap s u 1) (sum_L : ∑ k : n, L k = 0)
     (h_sign : ∀ k : n, 0 ≤ (s k : ℝ) * L k) :
     ∑ k : n, L k * u k ≤ -∑ k : n with s k = 1, L k := by
