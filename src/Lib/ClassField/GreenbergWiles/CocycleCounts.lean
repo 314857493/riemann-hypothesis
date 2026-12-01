@@ -329,9 +329,9 @@ private noncomputable def liftedActionRep {G R : Type} [Group G] [TopologicalSpa
 /-- Let `G` act on `Ω` as the Galois group of `K`, let `V` be a discrete `R`-module over `G`, let
 `U` be an open normal subgroup of `G` acting trivially on `V` (`h_triv`), and let
 `W := liftedActionRep h_triv` be the lifted action of `G ⧸ U` on `V`. Let `I ⊆ U` (`hI`), let `τ`
-be a Higman trace for `W` (`∑ δ, W δ (τ (W δ⁻¹ a)) = a` for all `a : V`), and let
-`r : V.trivializedCocycles (PlaceAboveLevel N) I →+ J` be an additive homomorphism into an additive
-group `J` (for a nonzero level `N`) such that every element of `r.ker` has cocycle vanishing on `U`
+be a Higman trace for `W` (`∑ δ, W δ (τ (W δ⁻¹ a)) = a` for all `a : V`), and for a level
+`N` let `r : V.trivializedCocycles (PlaceAboveLevel N) I →+ J` be an additive homomorphism
+into an additive group `J` such that every element of `r.ker` has cocycle vanishing on `U`
 (`h_vanish`), and `r.ker` contains all trivialised cocycles with zero cocycle component
 (`h_zero_ker`) as well as every constant trivialisation of a coboundary
 `a ↦ (fun _ ↦ a, fun g ↦ V.ρ g a - a)` (`h_cob_ker`). Then projecting to the cocycle component
@@ -340,7 +340,7 @@ gives a surjective homomorphism `p : r.ker →+ (coboundaryMap V.ρ).toAddMonoid
 `G ⧸ U`-equivariant functions from the `U`-orbits of `PlaceAboveLevel N` to `V`. -/
 private lemma exists_coboundary_map_ker_surjective {G K R J : Type} [Group G] [TopologicalSpace G]
     [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R]
-    [AddCommGroup J] {N : ℕ} [NeZero N] {V : DiscreteModule R G} {I : Set G}
+    [AddCommGroup J] {N : ℕ} {V : DiscreteModule R G} {I : Set G}
     {U : OpenNormalSubgroup G} (h_triv : ∀ g ∈ U, ∀ a : V, V.ρ g a = a) (hI : ∀ g ∈ I, g ∈ U)
     (τ : V →+ V)
     (hτ : ∀ a : V, ∑ δ : G ⧸ (U.toOpenSubgroup : Subgroup G),
