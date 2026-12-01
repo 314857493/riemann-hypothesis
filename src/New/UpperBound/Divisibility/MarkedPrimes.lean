@@ -469,10 +469,14 @@ open Finset Real Nat
 
 variable {P : Parameters} {D : Data P} {p : ℕ} [q : Fact p.Prime] {j : ℕ}
 
-/-- For data `D`, a lift index `j < D.m`, a prime `p` satisfying `D.HasLogUpper p D.logX₁`, a
-marked set `Λ` of finite places of `D.E` (`D.IsMarked Λ`), and a place `σ` in `placesInducing Λ`,
-the product of `D.ceilLogLifts p` with the number of low columns `D.lowColumns j σ` is at most
-`D.a / p / D.m`, plus `D.a / D.x₁` when `σ ∈ D.aPlaces`. -/
+/-- For data `D` with `m = D.m` lifts, let `j < m`, let `p < x₁` (`D.HasLogUpper p D.logX₁`) be a
+prime, let `Λ` be a marked set of primes of `D.E` (disjoint from its conjugate, with primes induced
+by a-places, and `p < x₁` exceptional), and let `σ` be a place inducing a prime of `Λ`
+(`placesInducing Λ`). Let `r = D.ceilLogLifts p` be least with `m ≤ p ^ r`, and let
+`D.lowColumns j σ` be the number of low columns (height below `D.n (j + 1)` and other than `1`) in
+`D.columnCount` at `σ`. Then `r` times `D.lowColumns j σ` is at most `D.a / p / m`, plus
+`D.a / D.x₁` when `σ` is an a-place (`σ ∈ D.aPlaces`), where `D.a` and `D.x₁` are the scales of
+`D`. -/
 private lemma IsMarked.ceilLogLifts_mul_lowColumns_le (hj : j < D.m) [PadicPlace p]
     [D.HasLogUpper p D.logX₁] {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) {σ : D.Φ}
     (hσ : σ ∈ placesInducing Λ) :
@@ -511,8 +515,11 @@ lemma IsMarked.card_mul_transferExponent_add_sum_lowColumns_le (hj : j < D.m) [P
   have hp_size : D.HasLogUpper p D.logX₁ :=
     D.hasLogUpper_of_le_of_nonneg hΛ.isSmallNonsplit.1.le p.cast_nonneg
   have hp : 0 < p := q.out.pos
-  grw [cast_sum, mul_sum, sum_le_sum fun _ hσ ↦ hΛ.ceilLogLifts_mul_lowColumns_le hj hσ,
-    ← le_loss, hΛ.card_le, transferExponent]
+  have h_place (σ : D.Φ) (hσ : σ ∈ placesInducing Λ) :
+      D.ceilLogLifts p * (D.lowColumns j σ : ℝ) ≤ D.a / p / D.m + ite (σ ∈ D.aPlaces) (D.a / D.x₁)
+        0 :=
+    hΛ.ceilLogLifts_mul_lowColumns_le hj hσ
+  grw [cast_sum, mul_sum, sum_le_sum h_place, ← le_loss, hΛ.card_le, transferExponent]
   -- What remains once the sums over the a-places cancel holds by orders of magnitude.
   suffices (D.f ^ 2 * D.ceilLogLifts p * (D.n D.m + D.ceilLogLifts p) * p +
       #(placesInducing Λ) * D.a / D.m : ℝ) ≤ D.f * D.a * D.logB ^ 2 / D.m by
