@@ -81,10 +81,8 @@ namespace New
 open Module LinearMap Fintype Function QuotientAddGroup ValuationRing
 
 variable {V : Type} [FinComplexSpace V]
-  {L : Submodule ℤ V} [IsFullRankLattice L] {B : ThetaTori.LatticeForm L}
-  {χ : V → ℂ} [hB : IsAppellHumbert B χ] [hp : IsPosRiemann B]
+  {L : Submodule ℤ V} {B : ThetaTori.LatticeForm L} {χ : V → ℂ} [hB : IsAppellHumbert B χ]
 
-omit [IsFullRankLattice L] hp in
 include hB in
 /-- For Appell–Humbert data `(B, χ)`, `B.thetaShift (-s) (B.thetaShift s x) = x` for every `s : V`
 and `x : V → ℂ`. -/
@@ -92,7 +90,6 @@ private lemma IsAppellHumbert.thetaShift_neg_thetaShift (s : V) (x : V → ℂ) 
     B.thetaShift (-s) (B.thetaShift s x) = x := by
   simpa using hB.thetaShift_thetaShift (-s) s (f := x)
 
-omit [IsFullRankLattice L] hp in
 /-- If `t`, `u`, and `v` in `B.dualLattice` satisfy `(t + u - v).val ∈ L`, then for theta
 functions `f` and `x` in `B.thetaSpace χ` and any `z : V`,
 `B.thetaShift (-u) x z • B.thetaShift t (B.thetaShift u f) =
@@ -120,6 +117,8 @@ private lemma IsAppellHumbert.thetaShift_smul_thetaShift_of_sub_mem
     simpa using congrArg (B.thetaShift t) (hB.thetaShift_neg_thetaShift (-u) x).symm
   rw [hκ f f.property, hx, map_smul, hB.thetaShift_neg_thetaShift, Pi.smul_apply, smul_eq_mul,
     smul_smul, mul_comm]
+
+variable [IsFullRankLattice L] [hp : IsPosRiemann B]
 
 /-- Schur orthogonality for the translates of theta functions. Let translation by every point of
 the dual lattice permute the points `a s`, `s ∈ T`, of the dual lattice modulo `L`. With
