@@ -52,8 +52,7 @@ end HaarUnique
 /-!
 ## Integrals over subgroups
 
-Integrals over a subgroup `M` of a topological abelian group `V`, for a translation-invariant Borel
-measure `ν`.
+Integrals over a subgroup `M` of a topological group `V`, for a left-invariant Borel measure `ν`.
 -/
 
 section SubgroupIntegral
@@ -62,7 +61,7 @@ open MeasureTheory AddSubgroup Set
 
 namespace New
 
-variable {V X : Type*} [AddCommGroup V] [MeasurableSpace V] {ν : Measure V} [ν.IsAddLeftInvariant]
+variable {V X : Type*} [AddGroup V] [MeasurableSpace V] {ν : Measure V} [ν.IsAddLeftInvariant]
   {M L : AddSubgroup V} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [TopologicalSpace V] [IsTopologicalAddGroup V] [BorelSpace V]
 
