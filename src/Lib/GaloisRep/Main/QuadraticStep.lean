@@ -67,10 +67,11 @@ omit [IsCMField E] [HasQuadSubfield d E] in
 let `p` be a prime, and let `S` be a finite set of finite places of `E` containing every place
 whose prime ideal contains `p`. If `#S * λ(m) < φ(m)`, where `λ = ArithmeticFunction.carmichael`
 and `φ = Nat.totient`, then `p ∣ m`. -/
-private lemma dvd_of_card_mul_carmichael_lt_totient {m p : ℕ} [NeZero m] [Fact p.Prime] {ζ : E}
+private lemma dvd_of_card_mul_carmichael_lt_totient {m p : ℕ} [Fact p.Prime] {ζ : E}
     (hζ : IsPrimitiveRoot ζ m) {S : Finset (FinPlace E)}
     (hS : ∀ v : FinPlace E, (p : 𝓞 E) ∈ v.asIdeal → v ∈ S)
     (hk : #S * ArithmeticFunction.carmichael m < m.totient) : p ∣ m := by
+  have : NeZero m := ⟨by rintro rfl; simp at hk⟩
   classical
   -- If `p` does not divide `m`, each prime of `ℚ(ζ_m)` above `p` has residue degree at most the
   -- Carmichael exponent `λ(m)`, giving `φ(m) ≤ #S * λ(m)`.
@@ -111,7 +112,7 @@ lemma IsSplitPrimeToDisc.exists_place_above_ne [U : HasPrimitiveRoot5040 E]
   have hS : ∀ v : FinPlace E, (u.q : 𝓞 E) ∈ v.asIdeal →
       v ∈ ({a, b, star a, star b} : Finset (FinPlace E)) := fun v hv ↦ by
     grind [=_ below_star, star_star, (h_over (v.below _)).mpr (by simpa using hv)]
-  have h_dvd (m e : ℕ) [NeZero m] (hm : 5040 = e * m)
+  have h_dvd (m e : ℕ) (hm : 5040 = e * m)
       (hk : 4 * ArithmeticFunction.carmichael m < m.totient) : u.q ∣ m :=
     dvd_of_card_mul_carmichael_lt_totient (hζ.pow (by lia) hm) hS
       (lt_of_le_of_lt (Nat.mul_le_mul_right _ card_le_four) hk)
