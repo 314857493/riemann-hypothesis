@@ -214,7 +214,6 @@ private lemma secondMoment_non_coset_le [HasPrimitiveRoot5040 E] [S.IsAdmissible
         (S.levelPrime 0 ^ Core.numInfPlaces E : ℕ)) ^ 𝔰.k * S.mainSecondMoment +
         (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) := by
   have hb : 1 ≤ S.b := S.one_le_b
-  have hb_pos : 0 < S.b := zero_lt_one.trans_le hb
   have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   let linkBound : ℝ := (S.b ^ (2 * Core.numInfPlaces E) /
