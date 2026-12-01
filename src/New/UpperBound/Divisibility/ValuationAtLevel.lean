@@ -192,22 +192,18 @@ lemma projOn_translateDatum_mem_standardData (x : D.Translations) (j : ℕ) (δ 
       (idem_mul_mem_Ô.1 hx_box w hw_box)
   · simp
 
-/-- Let `j < m`, and let `D.liftKernel ϑ j` be the theta kernel from `X_j` to `X_{j+1}` for the tame
-character `ϑ`. Take the Heisenberg translate `D.translateDatum x j` of the integral vacuum of
-`Hom (X_j, X_{j+1})`, and put on it (`schrodingerOpAt`), at the set `Σ_N = D.nonInducedPlaces` of
-places above `N`, the function `directDatum`: the indicator of the integral matrices whose last
-column is the last basis vector modulo `N`. The kernel of this datum multiplies the `N`-adic gauge
-(`weylGauge`, the largest absolute value of a coordinate) by at most `N ^ (f b)`, where `f` is the
-number of infinite places of `E` and `b` the weight. -/
-lemma schrodingerOpAt_directDatum_mem_raises (x : D.Translations) {j : ℕ} (hj : j < D.m) :
-    schrodingerOpAt (P := D.nonInducedPlaces) directDatum (D.translateDatum x j) ∈
-      (D.liftKernel ϑ j).raises (p := D.N) (1 : Gf D.E (D.X j)) (1 : Gf D.E (D.X (j + 1)))
-        (D.N ^ (D.f * D.b)) := by
-  -- By Fourier expansion modulo `N`, `c = N ^ (2 f n_{j+1} n_j)` times the datum `Θ` is an integral
-  -- combination of translates whose poles above `N` are simple and lie at the induced places. These
-  -- are cleared by a `δ` with `1 ≤ ‖ιₚ (δ̄ d)‖`, so `c • Θ` is a standard datum for `δ`. It loses
-  -- nothing, because the loss of such a datum is at most a power of `‖ιₚ (δ̄ d)‖⁻¹`.
-  obtain ⟨δ, hδ_norm, hδ_mem⟩ := D.exists_mem_inducedPlace_one_le_norm
+/-- Let `δ` in the integers of `K` lie in every induced place above `N`, and let `Θ` be the
+function `directDatum` put at the places above `N` on the translate `D.translateDatum x j`.
+Then `c • Θ`, with `c` the norm of `N` to the power the number of entries of `Hom (X_j, X_{j+1})`,
+is a standard datum for `δ`. -/
+private lemma smul_schrodingerOpAt_directDatum_mem_standardData (x : D.Translations) (j : ℕ)
+    {δ : 𝓞 P.K}
+    (hδ_mem : ∀ σ : D.Φ, algebraMap (𝓞 P.K) (𝓞 D.E) δ ∈ (D.inducedPlace σ).asIdeal) :
+    ((absNorm (span {(D.N : 𝓞 D.E)}) ^ Fintype.card (D.X (j + 1) × D.X j) : ℕ) : ℂ) •
+        (schrodingerOpAt (P := D.nonInducedPlaces) directDatum (D.translateDatum x j)).val ∈
+      Parameters.standardData (D.homX j) δ := by
+  -- By Fourier expansion modulo `N`, `c • Θ` is an integral combination of translates whose poles
+  -- above `N` are cleared by `δ`.
   obtain ⟨𝔪, hS, h𝔪⟩ : ∃ 𝔪 : Modulus D.E,
       𝔪.places = Set.range ((↑) : D.nonInducedPlaces → FinPlace D.E) ∧
       (univ.inf fun w : D.nonInducedPlaces ↦ w.val.asIdeal) ≤ 𝔪.ideal :=
@@ -244,9 +240,30 @@ lemma schrodingerOpAt_directDatum_mem_raises (x : D.Translations) {j : ℕ} (hj 
     exact (isAdmissibleCombination_schrodingerOp_of_reduction _ 𝔪 (B := 0) hN_mem hΨ id rfl
       (d := algebraMap _ _ δ') (by simpa using eq_zero_iff_mem.2 hδ'_mem)).smul_mem (by simp)
       h_translate
+  exact h_std
+
+/-- Let `j < m`, and let `D.liftKernel ϑ j` be the theta kernel from `X_j` to `X_{j+1}` for the tame
+character `ϑ`. Take the Heisenberg translate `D.translateDatum x j` of the integral vacuum of
+`Hom (X_j, X_{j+1})`, and put on it (`schrodingerOpAt`), at the set `Σ_N = D.nonInducedPlaces` of
+places above `N`, the function `directDatum`: the indicator of the integral matrices whose last
+column is the last basis vector modulo `N`. The kernel of this datum multiplies the `N`-adic gauge
+(`weylGauge`, the largest absolute value of a coordinate) by at most `N ^ (f b)`, where `f` is the
+number of infinite places of `E` and `b` the weight. -/
+lemma schrodingerOpAt_directDatum_mem_raises (x : D.Translations) {j : ℕ} (hj : j < D.m) :
+    schrodingerOpAt (P := D.nonInducedPlaces) directDatum (D.translateDatum x j) ∈
+      (D.liftKernel ϑ j).raises (p := D.N) (1 : Gf D.E (D.X j)) (1 : Gf D.E (D.X (j + 1)))
+        (D.N ^ (D.f * D.b)) := by
+  -- By Fourier expansion modulo `N`, `c = N ^ (2 f n_{j+1} n_j)` times the datum `Θ` is an integral
+  -- combination of translates whose poles above `N` are simple and lie at the induced places. These
+  -- are cleared by a `δ` with `1 ≤ ‖ιₚ (δ̄ d)‖`, so `c • Θ` is a standard datum for `δ`. It loses
+  -- nothing, because the loss of such a datum is at most a power of `‖ιₚ (δ̄ d)‖⁻¹`.
+  obtain ⟨δ, hδ_norm, hδ_mem⟩ := D.exists_mem_inducedPlace_one_le_norm
+  set Θ := schrodingerOpAt (P := D.nonInducedPlaces) directDatum (D.translateDatum x j)
+  let c : ℕ := absNorm (span {(D.N : 𝓞 D.E)}) ^ Fintype.card (D.X (j + 1) × D.X j)
   have hδ_ne : δ ≠ 0 := fun hδ ↦ by norm_num [hδ] at hδ_norm
   rw [← inv_smul_smul₀ (a := (c : ℂ)) (by simp [c, NeZero.ne]) Θ]
-  refine smul_mem_raises _ (mem_raises_of_standardData hδ_ne h_std) ?_
+  refine smul_mem_raises _ (mem_raises_of_standardData hδ_ne
+    (D.smul_schrodingerOpAt_directDatum_mem_standardData x j hδ_mem)) ?_
   -- The exponent `2 f n_{j+1} n_j` is at most `2 f n_m² ≤ f b`.
   unfold c
   grw [norm_star_piMBar_le_one, ← hδ_norm, absNorm_span_natCast, RingOfIntegers.rank,
