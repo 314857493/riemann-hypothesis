@@ -638,8 +638,8 @@ over all letters `j` of the `r`-th powers of the inverse Teichmüller lifts `k.l
 vanishes in `k.S`. -/
 private lemma sum_letterTeich_inv_pow {r : ℕ} (hr₀ : r ≠ 0) (hr : r < Fintype.card k.Letter) :
     ∑ j : k.Letter, k.letterTeich j⁻¹ ^ r = 0 := by
-  -- The character `j ↦ k.letterTeich j⁻¹ ^ r` of the cyclic group `k.Letter` is nontrivial for
-  -- `0 < r < Fintype.card k.Letter`, so its values sum to zero.
+  -- Orthogonality of characters of the cyclic group `k.Letter`, of order `q` say: for `0 < r < q`
+  -- the character `j ↦ letterTeich j⁻¹ ^ r` is not trivial, so its values sum to zero.
   refine sum_hom_units_eq_zero (k.letterTeich.comp invMonoidHom ^ r) fun h_triv ↦ ?_
   have hr_lt : r < Nat.card k.Letter := by simpa using hr
   obtain ⟨j, hj⟩ : ∃ j : k.Letter, j ^ r ≠ 1 := exists_pow_ne_one_of_isCyclic hr₀ hr_lt
