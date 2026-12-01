@@ -66,7 +66,7 @@ open PowerSeries WithPiTopology ComplexConjugate
 namespace New
 
 /-- The series `f(a z)` depends continuously on `a`, coefficient by coefficient. -/
-lemma continuous_rescale {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+lemma continuous_rescale {R : Type*} [CommSemiring R] [TopologicalSpace R] [ContinuousMul R]
     (f : R⟦X⟧) : Continuous fun a : R ↦ rescale a f := by
   refine continuous_iff_continuousAt.2 fun a ↦ (tendsto_iff_coeff_tendsto _ _ _ _).2 fun n ↦ ?_
   simp only [coeff_rescale]

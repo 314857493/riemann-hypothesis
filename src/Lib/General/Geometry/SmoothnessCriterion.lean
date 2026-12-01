@@ -73,9 +73,10 @@ lemma New.Variety.exists_etale_away_of_faithful {A S V : Type*} [CommRing A] [Is
   change IsUnit (algHom A S V (π (q.aeval P.x)))
   simpa [y, Polynomial.aeval_algHom_apply] using q_unit
 
-/-- The differentials of elements of `B` span the relative cotangent space at a `k`-point. -/
+/-- The differentials of elements of `B` span the relative cotangent space over a `B`-algebra
+`k`. -/
 lemma New.Variety.span_tmul_differential {R B : Type*} (k : Type*) [CommRing R] [CommRing B]
-    [Field k] [Algebra R B] [Algebra B k] :
+    [CommRing k] [Algebra R B] [Algebra B k] :
     Submodule.span k (Set.range (TensorProduct.mk B k Ω[B⁄R] 1 ∘ D R B)) = ⊤ := by
   simp [Set.range_comp, ← Submodule.baseChange_span, span_range_derivation]
 

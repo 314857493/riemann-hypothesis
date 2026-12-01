@@ -119,10 +119,12 @@ lemma isotropicShear_mem_supportedOn {A : Set (FinPlace E)} {z : 𝔸f E} (hz : 
   simp [Gf.atPlace, coe_isotropicShear, hzw, Matrix.one_apply, apply_ite (fun y : 𝔸f E ↦ y w)]
 
 omit [CMType E] [WeilData E] in
-/-- For matrices over a commutative ring, the entry `(p, k)` of `M * E_{r i}(a) * N`, with
-`E_{r i}(a)` the matrix with the single entry `a` at `(r, i)`, is `M p r * a * N i k`. -/
-lemma mul_single_mul_apply {R : Type*} [CommRing R] (M : Matrix m m R) (r : m) (i : n) (a : R)
-    (N : Matrix n n R) (p : m) (k : n) : (M * single r i a * N) p k = M p r * a * N i k := by
+/-- For square matrices `M` and `N` over a non-unital non-associative semiring `R` and `a : R`,
+the entry `(p, k)` of `M * E_{r i}(a) * N`, with `E_{r i}(a)` the matrix with the single entry `a`
+at `(r, i)`, is `M p r * a * N i k`. -/
+lemma mul_single_mul_apply {R : Type*} [NonUnitalNonAssocSemiring R] (M : Matrix m m R) (r : m)
+    (i : n) (a : R) (N : Matrix n n R) (p : m) (k : n) :
+    (M * single r i a * N) p k = M p r * a * N i k := by
   rw [Matrix.mul_apply, Finset.sum_eq_single i]
   · rw [mul_single_apply_same]
   · intro c _ hc
@@ -132,7 +134,7 @@ lemma mul_single_mul_apply {R : Type*} [CommRing R] (M : Matrix m m R) (r : m) (
 omit [DecidableEq n] [CMType E] [WeilData E] in
 /-- Let `u` embed `n` into `m`, and let `F` be the matrix with entry `1` at the places `(u k, k)`
 and `0` elsewhere. The pairing of `F` with a matrix `M`, read as vectors, is `∑ k, M (u k) k`. -/
-lemma star_frame_dotProduct {R : Type*} [CommRing R] [StarRing R] (u : n ↪ m)
+lemma star_frame_dotProduct {R : Type*} [NonAssocSemiring R] [StarRing R] (u : n ↪ m)
     (M : Matrix m n R) :
     star (matrixToVec (of fun r k ↦ if r = u k then (1 : R) else 0)) ⬝ᵥ matrixToVec M =
       ∑ k, M (u k) k := by

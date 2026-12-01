@@ -445,7 +445,7 @@ lemma gradeOf_stringReversal : ∀ i : ι, Y.gradeOf (Y.stringReversal i) = -Y.g
 /-- For the graded Gram matrix `Gr` over `E` with any constant `M`, a ring homomorphism
 `f : E →+* R` and a matrix `A` over `R`, the entry (i, p) of f(Gr) times `A` is
 f(Gr(i, σi)) · A(σi, p), where σ is the dual index `New.Grading.stringReversal`. -/
-lemma map_gradedGram_mul_apply {R κ : Type} {M : E} [CommRing R] (f : E →+* R) (A : Matrix ι κ R) :
+lemma map_gradedGram_mul_apply {R κ : Type} {M : E} [Semiring R] (f : E →+* R) (A : Matrix ι κ R) :
     ∀ (i : ι) (p : κ), ((gradedGram Y.indexEquiv M).map f * A) i p =
       f (gradedGram Y.indexEquiv M i (Y.stringReversal i)) * A (Y.stringReversal i) p := by
   simp [gradedGram, Matrix.mul_apply, reindex_equiv Y.indexEquiv, apply_ite f, ← Fin.rev_eq_iff,

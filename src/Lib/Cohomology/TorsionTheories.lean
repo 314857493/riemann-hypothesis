@@ -943,6 +943,7 @@ lemma shortExact_nsmul_abCoker :
   have h_flat : Module.Flat ℤ (N.obj c) := HasFlatValues.flat c
   exact (HasUniqueDiv.of_isTorsionFree ℤ _).nsmul_right_injective NeZero.out
 
+omit [NeZero ℓ] in
 /-- For a coefficient `M` along `g` and a functor `N` with flat values, pull-back along the quotient
 map `N → N / ℓN` is onto, from the total cohomology of `N / ℓN` to that of `N`, both with
 coefficients `M.functor`. -/
@@ -1062,7 +1063,8 @@ lemma IdealFamily.isCohomEquiv_constToZeros (hΘ : Θ.functor = locConstAlong g)
       exact congrArg _ (h_const B f hf).symm
     exact (hF (h_loc.whisker φ)).preimage _
 
-/-- For a coefficient `M` along `g` (`M.functor` is `ℓ`-torsion with Zariski descent, `ℓ ≠ 0`), let
+omit [NeZero ℓ] in
+/-- For a coefficient `M` along `g` (`M.functor` is `ℓ`-torsion with Zariski descent), let
 L(c) be the group of locally constant functions Spec g(c) → ℤ/ℓ, and let `oneLocConst : ℤ → L` send
 the generator to the constant function 1. Then pull-back along `oneLocConst`, from total Ext(L,
 M.functor) to total Ext(ℤ, M.functor), is surjective. -/

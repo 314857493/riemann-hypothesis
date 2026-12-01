@@ -137,8 +137,8 @@ lemma prod_dvd_pow_sum_card {O I : Type*} [CommMonoid O] [DecidableRel fun y z :
 
 /-- Cancelling a power of `w ≠ 0` in a divisibility: if `w ^ m` divides `w ^ d * x`, then
 `w ^ (m - d)` divides `x`, with truncated subtraction. -/
-lemma pow_sub_dvd_of_pow_dvd_pow_mul {O : Type} [CommRing O] [IsDomain O] {w x : O} (hw : w ≠ 0)
-    {m d : ℕ} (h_dvd : w ^ m ∣ w ^ d * x) : w ^ (m - d) ∣ x := by
+lemma pow_sub_dvd_of_pow_dvd_pow_mul {O : Type*} [CommMonoidWithZero O] [IsCancelMulZero O]
+    {w x : O} (hw : w ≠ 0) {m d : ℕ} (h_dvd : w ^ m ∣ w ^ d * x) : w ^ (m - d) ∣ x := by
   obtain hmd | hdm := le_total m d
   · simp [Nat.sub_eq_zero_of_le hmd]
   · rwa [← Nat.add_sub_cancel' hdm, pow_add, mul_dvd_mul_iff_left (pow_ne_zero d hw)] at h_dvd

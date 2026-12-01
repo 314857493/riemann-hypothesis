@@ -62,8 +62,9 @@ section AbsoluteFrobenius
 
 open CategoryTheory AlgebraicGeometry CommRingCat LineBundle Spec
 
-/-- If `Spec B` maps to the spectrum of a field `k` of characteristic `l`, then `l = 0` in `B`. -/
-lemma natCast_eq_zero_of_over_charP {k : Type} [Field k] {l : ℕ} {B : CommRingCat} [CharP k l]
+/-- If `Spec B` maps to the spectrum of a commutative ring `k` of characteristic `l`, then `l = 0`
+in `B`. -/
+lemma natCast_eq_zero_of_over_charP {k : Type} [CommRing k] {l : ℕ} {B : CommRingCat} [CharP k l]
     (s : Spec B ⟶ Spec ⟨k⟩) : (l : B) = 0 := by
   rw [← map_natCast (preimage s).hom, CharP.cast_eq_zero, map_zero]
 

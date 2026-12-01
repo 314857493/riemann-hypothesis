@@ -545,14 +545,14 @@ lemma relIndex_mul_finrank_levelSpace {K K' : Subgroup (Gf E n)} [IsLevel K] [Is
     Nat.cast_mul, mul_assoc, card_classes_eq_classSum K_free, card_classes_eq_classSum K'_free,
     classSum_one_of_le h_le]
 
-/-- If a set `S` spans a vector space and an endomorphism `f` with image `W` maps `S` into `T`,
-then the elements of `W` that lie in `T` span `W`. -/
-lemma span_setOf_mem_eq_top_of_eq_range {V : Type*} [AddCommGroup V] [Module ℂ V]
-    {f : Module.End ℂ V} {W : Submodule ℂ V} (hW : W = f.range) {S T : Set V}
-    (hS : span ℂ S = ⊤) (h_maps : Set.MapsTo f S T) :
-    span ℂ {φ : W | φ.val ∈ T} = ⊤ := by
+/-- If a set `S` spans a module and an endomorphism `f` with image `W` maps `S` into `T`, then
+the elements of `W` that lie in `T` span `W`. -/
+lemma span_setOf_mem_eq_top_of_eq_range {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    {f : Module.End R V} {W : Submodule R V} (hW : W = f.range) {S T : Set V}
+    (hS : span R S = ⊤) (h_maps : Set.MapsTo f S T) :
+    span R {φ : W | φ.val ∈ T} = ⊤ := by
   subst hW
-  have h_image : span ℂ (f.rangeRestrict '' S) = ⊤ := by
+  have h_image : span R (f.rangeRestrict '' S) = ⊤ := by
     rw [span_image, hS, Submodule.map_top, LinearMap.range_rangeRestrict]
   refine eq_top_mono (span_mono ?_) h_image
   rintro _ ⟨φ, hφ, rfl⟩

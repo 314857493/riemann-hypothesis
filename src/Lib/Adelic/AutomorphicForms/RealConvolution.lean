@@ -564,6 +564,22 @@ open MeasureTheory ENNReal New
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {s : n → ℤˣ} {V : Space E n s} {e : GInf E s → ℂ}
 
+/-- For integrable measurable `e` and measurable `W i` with `∑' i, ‖W i x‖ₑ ≤ M < ⊤` for all `x`,
+right convolution by `e` commutes at every `g` with their countable sum. -/
+lemma New.tsum_realConv_eq (he : Integrable e) (he_meas : Measurable e) {ι : Type*} [Countable ι]
+    {W : ι → G E s → ℂ} (hW_meas : ∀ i, Measurable (W i)) {M : ℝ≥0∞} (hM : M ≠ ⊤)
+    (h_le : ∀ g : G E s, ∑' i : ι, ‖W i g‖ₑ ≤ M) (g : G E s) :
+    ∑' i : ι, realConv e (W i) g = realConv e (fun x ↦ ∑' i : ι, W i x) g := by
+  simp only [realConv, ← tsum_mul_left]
+  refine (hasSum_integral_of_lintegral_tsum_lt_top ?_).tsum_eq
+  calc ∫⁻ x : GInf E s, ∑' i : ι, ‖e x * W i (g * (x, 1))‖ₑ
+      ≤ ∫⁻ x : GInf E s, ‖e x‖ₑ * M := by
+        simp only [eNorm_mul, ENNReal.tsum_mul_left]
+        grw [h_le]
+    _ < ⊤ := by
+        rw [lintegral_mul_const' _ _ hM]
+        exact mul_lt_top he.hasFiniteIntegral hM.lt_top
+
 /-- Let `W i` be countably many measurable functions on `G` with `∑ i, ‖W i‖` bounded, whose sum is
 left invariant under the rational points `V.Γ` and right invariant under the open subgroup `K` of
 the finite points. Then the sum of the right convolutions of the `W i` with the idempotent kernel
@@ -579,19 +595,9 @@ theorem New.Space.exists_form_eq_tsum_of_fixesLeft (he : IsIdempotentKernel e)
   -- The series is the convolution with `e` of the bounded sum of the `W i`.
   have h_bounded (g : G E s) : ‖∑' i : ι, W i g‖ ≤ M.toReal := by
     simpa using toReal_mono hM (eNorm_tsum_le_tsum_eNorm.trans (h_le g))
-  -- Convolve term by term: the kernel is integrable and the sum of the norms is at most `M`.
-  have h_termwise (g : G E s) :
-      ∑' i : ι, realConv e (W i) g = realConv e (fun x : G E s ↦ ∑' i : ι, W i x) g := by
-    have := he.continuous.measurable
-    simp only [realConv, ← tsum_mul_left]
-    refine (hasSum_integral_of_lintegral_tsum_lt_top ?_).tsum_eq
-    calc ∫⁻ x : GInf E s, ∑' i : ι, ‖e x * W i (g * (x, 1))‖ₑ
-        ≤ ∫⁻ x : GInf E s, ‖e x‖ₑ * M := by
-          simp only [eNorm_mul, ENNReal.tsum_mul_left]
-          grw [h_le]
-      _ < ⊤ := by
-          rw [lintegral_mul_const' _ _ hM]
-          exact mul_lt_top he.integrable.hasFiniteIntegral hM.lt_top
+  -- Convolve term by term.
+  have h_termwise (g : G E s) : ∑' i, realConv e (W i) g = realConv e (fun x ↦ ∑' i, W i x) g :=
+    tsum_realConv_eq he.integrable he.continuous.measurable hW_meas hM h_le g
   simp only [h_termwise]
   exact exists_form_eq_realConv K ⟨by fun_prop, M.toReal, h_bounded⟩ h_invariant h_level he
 

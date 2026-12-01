@@ -40,7 +40,7 @@ variable {O : Type} [CommRing O] [DVR O]
 
 /-- Pointwise application of a coefficient map onto the elements killed by `a` identifies the
 image of a submodule of functions with the `a`-torsion of the corresponding submodule. -/
-lemma range_restrict_compLeft_eq_torsionBy {O B G I : Type*} [CommRing O] [AddCommGroup B]
+lemma range_restrict_compLeft_eq_torsionBy {O B G I : Type*} [CommRing O] [AddCommMonoid B]
     [Module O B] {a : O} (f : QuotSpan a →ₗ[O] B)
     (onto : ∀ y : B, a • y = 0 → ∃ x, f x = y)
     {W : Submodule O (G → I → QuotSpan a)} {V : Submodule O (G → I → B)}
