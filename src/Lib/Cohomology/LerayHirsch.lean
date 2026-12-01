@@ -287,10 +287,10 @@ lemma Devissage.allBijective_of_allBijective_sigma_reprBy {A B : C ⥤ Ab → �
     exact hf.bijectiveUpTo_quotient h_exact
       (allBijective_iff_forall_bijectiveUpTo.mp (h_sum ι c) (r + 1)) (ih _)
 
-/-- For a category `D`, a family `Y` of set-valued functors on `D` indexed by `ι`, and an
-abelian-group-valued functor `K` on `D`, sending a total cohomology class in
-`TotalH (freeAb (sigma Y)) K` to its pull-backs `pullbackAlong (freeAb.map (sigma.ι Y c))` along
-the summand inclusions `c` is injective. -/
+/-- Let `Y` be a family, indexed by `ι`, of set-valued functors on a category `D`, and let `K` be
+an abelian-group-valued functor on `D`. Then a total cohomology class on the free abelian functor
+of the disjoint union of the `Y c`, with coefficients in `K`, is determined by its restrictions to
+the summands `Y c`. -/
 private lemma injective_pullbackAlong_sigma {D : Type 1} [Category D] {ι : Type 1}
     (Y : ι → D ⥤ Type 1) (K : AbFunctor D) :
     Injective fun (x : TotalH (freeAb (sigma Y)) K) c ↦
