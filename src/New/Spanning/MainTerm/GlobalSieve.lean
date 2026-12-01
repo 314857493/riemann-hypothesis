@@ -419,17 +419,14 @@ end
 end ExtendToAdeles
 
 omit [WeilData E] [T.StarStable] in
-/-- Let `E` be a CM field, `𝔰 : Shape`, `S : Filling E 𝔰`, and `T : Finset (FinPlace E)`. Let
-`r : InfinitePlace E → ℝ` satisfy `0 < r v` for every `v : InfinitePlace E`. Let
-`β : (InfinitePlace E → ℂ) × LocProd T → ℝ` and `ε`, `M : ℝ` satisfy `0 ≤ M` and
-`∑ y ∈ X, β (ratPoint T (fun v : InfinitePlace E ↦ 2 * π * .I / Φ v S.deltaE / r v) y) ≤ ε` for
-every `X : Finset E` of nonzero elements of `ratIntegralOff T`. Let
-`F : (InfinitePlace E → ℂ) × LocProd T → ℝ` be integrable and nonnegative such that
-`‖∫ x : (InfinitePlace E → ℂ) × LocProd T, S.globalChar T (ξ * x) * F x‖ ≤ β ξ * M` for every unit
-`ξ : (InfinitePlace E → ℂ) × LocProd T`. Then for every `Y : Finset E`,
-`∑ y ∈ Y, ‖∫ z : 𝔸 E, New.stdAddChar E (toAdele y * -z) * (extendToAdeles T r F z : ℂ)‖ ≤
-volÔ E / (∏ v : InfinitePlace E, r v ^ 2) *
-(ε * M + ∫ x : (InfinitePlace E → ℂ) × LocProd T, F x)`. -/
+/-- Let `T` be a finite set of finite places of the CM field `E`, let `S : Filling E 𝔰`, and let
+`r v > 0` at every infinite place `v` of `E`. Let `ε` bound the sums of `β` over finite sets of
+nonzero `T`-integers `y` at the points `ratPoint T (fun v ↦ 2 * π * .I / Φ v S.deltaE / r v) y`.
+Let `F ≥ 0` be integrable with Fourier transform against `S.globalChar T` at each unit `ξ` of
+modulus at most `β ξ * M`, where `0 ≤ M`. Then for every finite set `Y ⊆ E`, the sum over `y ∈ Y`
+of the norms of the adelic Fourier transform of `extendToAdeles T r F` at `y` is at most
+`volÔ E / (∏ v, r v ^ 2)` times `ε * M + ∫ F`, with `volÔ E` the volume of the integral finite
+adeles. -/
 private lemma sum_norm_integral_stdAddChar_mul_extendToAdeles_le {r : InfinitePlace E → ℝ}
     (hr : ∀ v : InfinitePlace E, 0 < r v) {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
     (hβ : ∀ X : Finset E, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, y ∈ ratIntegralOff T) →
