@@ -630,6 +630,30 @@ lemma finite_support_countTerm_definite (hN : IsNeat n 𝔑) (a : heckeAlgebra n
     exact mem_iUnion.mpr ⟨j, (y, μ), ⟨left_ne_zero_of_mul h_ne, mem_univ μ⟩, rfl⟩
   exact finite_of_finite_preimage h_triples (support_countTerm_subset_range_orbit a w)
 
+/-- Let the level `𝔑` be neat. A definite frame `g` lies in exactly one coset `y x_j K`, where
+`x_j = j.frame` is the frame of the definite class `j` and `K = levelGU n 𝔑`: if `S j` is the
+finite set of the `y : GL n E` with `j.coset y = g K`, for each definite class `j`, then the
+cardinalities of the sets `S j` add up to `1`. -/
+private lemma sum_card_eq_one_of_isSignedFrame [Fintype (DefiniteClass n 𝔑)] (hN : IsNeat n 𝔑)
+    {g : GL n (𝔸f E)} (hg : IsSignedFrame g 1) {S : DefiniteClass n 𝔑 → Finset (GL n E)}
+    (hS : ∀ (j : DefiniteClass n 𝔑) (y : GL n E), y ∈ S j ↔ j.coset y = QuotientGroup.mk g) :
+    ∑ j : DefiniteClass n 𝔑, (1 : ℂ) * (S j).card = 1 := by
+  classical
+  obtain ⟨i, y, h_coset⟩ := (isSignedFrame_one_iff (𝔑 := 𝔑) g).mp hg
+  have h_mem (j : DefiniteClass n 𝔑) (z : GL n E) : z ∈ S j ↔ j = i ∧ z = y := by
+    rw [hS, ← h_coset]
+    exact ⟨eq_and_eq_of_coset_eq hN, fun ⟨hj, hz⟩ ↦ by rw [hj, hz]⟩
+  have h_S (j : DefiniteClass n 𝔑) : S j = if j = i then {y} else ∅ := by
+    ext z
+    rw [h_mem]
+    split_ifs with hj
+    · simp only [Finset.mem_singleton, hj, true_and]
+    · simp only [Finset.notMem_empty, iff_false, not_and]
+      exact fun h _ ↦ hj h
+  simp only [h_S, apply_ite Finset.card, Finset.card_singleton, Finset.card_empty, one_mul,
+    apply_ite Nat.cast, Nat.cast_one, Nat.cast_zero, Finset.sum_ite_eq', Finset.mem_univ,
+    ↓reduceIte]
+
 variable [Module.Finite ℂ W]
 
 /-- Let `ξ` be a representation of `GL_n(E)` on a finite-dimensional complex space `W`, and let the
@@ -661,22 +685,6 @@ lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (hN : IsNeat n 𝔑
       S j g = ∅ :=
     Finset.eq_empty_of_forall_notMem fun y hy ↦
       hg ((isSignedFrame_one_iff g).mpr ⟨j, y, (Set.Finite.mem_toFinset _).mp hy⟩)
-  have h_count (g : GL n (𝔸f E)) (hg : IsSignedFrame g 1) :
-      ∑ j : DefiniteClass n 𝔑, (1 : ℂ) * (S j g).card = 1 := by
-    obtain ⟨i, y, h_coset⟩ := (isSignedFrame_one_iff (𝔑 := 𝔑) g).mp hg
-    have h_mem (j : DefiniteClass n 𝔑) (z : GL n E) : z ∈ S j g ↔ j = i ∧ z = y := by
-      rw [Set.Finite.mem_toFinset, Set.mem_ofPred, ← h_coset]
-      exact ⟨eq_and_eq_of_coset_eq hN, fun ⟨hj, hz⟩ ↦ by rw [hj, hz]⟩
-    have h_S (j : DefiniteClass n 𝔑) : S j g = if j = i then {y} else ∅ := by
-      ext z
-      rw [h_mem]
-      split_ifs with hj
-      · simp only [Finset.mem_singleton, hj, true_and]
-      · simp only [Finset.notMem_empty, iff_false, not_and]
-        exact fun h _ ↦ hj h
-    simp only [h_S, apply_ite Finset.card, Finset.card_singleton, Finset.card_empty, one_mul,
-      apply_ite Nat.cast, Nat.cast_one, Nat.cast_zero, Finset.sum_ite_eq', Finset.mem_univ,
-      ↓reduceIte]
   -- The representatives are the frames `x_j`; the twists `σ` and `s` are identities.
   let σ : GL n (𝔸f E) ≃* GL n (𝔸f E) := 1
   have h_weighted : Module.Finite ℂ (definiteForms 𝔑 ξ) ∧
@@ -684,7 +692,9 @@ lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (hN : IsNeat n 𝔑
         ∑ j : DefiniteClass n 𝔑, 1 * ∑ᶠ y : GL n E, cosetFn (levelGU n 𝔑) a.val
           (j.frame⁻¹ * σ (toFinGL y) * σ j.frame) * (1 * ξ y).trace ℂ W :=
     trace_eq_weighted_sum (definiteForms 𝔑 ξ).subtype (subtype_injective _) (range_subtype _)
-      frame (fun _ ↦ 1) S h_mem_S h_S_eq_empty (fun g hg ↦ h_count g (not_not.mp hg)) σ rfl
+      frame (fun _ ↦ 1) S h_mem_S h_S_eq_empty
+        (fun g hg ↦ sum_card_eq_one_of_isSignedFrame hN (not_not.mp hg)
+          (S := fun j ↦ S j g) fun j y ↦ Set.Finite.mem_toFinset _) σ rfl
       fun _ ↦ rfl
   rw [finsum_eq_sum_of_fintype]
   exact ⟨h_weighted.1, h_weighted.2.trans (Finset.sum_congr rfl fun j _ ↦ by
