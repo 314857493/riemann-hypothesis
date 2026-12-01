@@ -56,7 +56,7 @@ lemma encard_le_of_encard_range_le {α β : Type} {A : Set α} {R : α → α �
 `A` a family `f a`, indexed by `ι`, of elements of `K'`. If every nonempty subset of `A` whose
 families are congruent modulo `K` has at most `x` elements, then `A` has at most
 `[K' : K ⊓ K'] ^ card ι * x` elements. -/
-lemma encard_le_of_colouring {R M α ι : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+lemma encard_le_of_colouring {R M α ι : Type*} [Ring R] [AddCommGroup M] [Module R M]
     [Fintype ι] {A : Set α} (f : α → ι → M) {K K' : Submodule R M}
     (h_index : K.toAddSubgroup.relIndex K'.toAddSubgroup ≠ 0)
     (hf : ∀ a ∈ A, ∀ i : ι, f a i ∈ K') {x : ℝ≥0∞}
