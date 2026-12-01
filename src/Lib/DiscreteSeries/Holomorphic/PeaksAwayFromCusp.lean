@@ -359,7 +359,7 @@ Suppose `1 - τ * ∑ (x l, o l < a)` is positive for every `a`, `y - η = 1 - (
 `exp ((log (1 - τ * ∑ (x l, o l < o k + 1)) - log (1 - τ * ∑ (x l, o l < o k))) / 2)`. Then
 `‖diagChar u b‖ ≤ exp (2 * B * η) / √y`. -/
 private lemma New.Rows.norm_diagChar_le_of_log_ratio {n : Type} [Fintype n] [DecidableEq n]
-    [Nonempty n] {s : n → ℤˣ} {o u : n → ℤ} {x : n → ℝ} {b : Matrix n n ℂ} {B η y τ : ℝ}
+    {s : n → ℤˣ} {o u : n → ℤ} {x : n → ℝ} {b : Matrix n n ℂ} {B η y τ : ℝ}
     (ho : IsPosFirstOrder s o) (hu : HasHolGap s u 1) (hB : ∀ i : n, |(u i : ℝ)| ≤ B)
     (hB₂ : 2 ≤ B) (hx : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (sum_x : ∑ k : n, x k = 0)
     (hpos : ∀ a : ℤ, 0 < 1 - τ * ∑ l : n with o l < a, x l)
