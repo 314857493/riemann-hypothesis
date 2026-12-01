@@ -77,7 +77,7 @@ lemma characterModule_add_apply {X : Type*} [AddCommGroup X] (f f' : CharacterMo
 
 /-- A character `f : X → ℚ/ℤ` of an `O`-module `X` that kills all scalar multiples of the members of
 a spanning set is zero. -/
-lemma characterModule_eq_zero_of_span {O X : Type*} [CommRing O] [AddCommGroup X] [Module O X]
+lemma characterModule_eq_zero_of_span {O X : Type*} [Semiring O] [AddCommGroup X] [Module O X]
     {s : Set X} (hs : Submodule.span O s = ⊤) {f : CharacterModule X}
     (hf : ∀ t : O, ∀ u ∈ s, f (t • u) = 0) : f = 0 := by
   ext u

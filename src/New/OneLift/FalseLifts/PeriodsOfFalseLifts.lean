@@ -40,8 +40,8 @@ periods assume `2 r + 2 N + 3 < n`.
   `W ⊕ ℍ^N` vanish, for data that are the vacuum off the places of the level.
 * From descents to periods, for `I_n = I_N ⊕ I_l`:
   `New.Rows.integral_conj_pairTheta_mul_algFormCoeff_eq_zero` absorbs the kernel of `W` and applies
-  `New.SiegelWeil.integral_blockEmb_eq_zero_of_descentsVanish`, which takes a Fourier coefficient
-  and varies the datum.
+  `New.SiegelWeil.integral_definiteBlockEmb_eq_zero_of_descentsVanish`, which takes a Fourier
+  coefficient and varies the datum.
 * The theorem `New.Rows.stdClassSum_gramForm_eq_zero` writes the periods over the block `I_l` as
   class sums `New.stdClassSum`.
 * Two uses: `New.Rows.stdClassSum_period_eq_zero` for point forms, and
@@ -261,7 +261,7 @@ lemma integral_pairTheta_mul_eq_zero_of_descentsVanish {s : r → ℤˣ} (W : Sp
     ∫ h₂ : G E (1 : l → ℤˣ), pairTheta W (stdSpace E l) a b φ (g, h₂) *
       y (blockEmb (e := ε) elim_one_one.symm (h₁, h₂)) ∂(stdSpace E l).quotMeasure = 0 := by
   -- Absorb the theta kernel of `W` into `y` and apply
-  -- `integral_blockEmb_eq_zero_of_descentsVanish`.
+  -- `integral_definiteBlockEmb_eq_zero_of_descentsVanish`.
   let diag : G E 1 × G E 1 →* G E 1 := blockEmb (e := ε) elim_one_one.symm
   -- Complete `φ` by a datum `φ''` on the first block whose kernel is not zero at `(g, h₁)`.
   obtain ⟨φ'', hφ'', hc''⟩ :=
@@ -304,8 +304,8 @@ lemma integral_pairTheta_mul_eq_zero_of_descentsVanish {s : r → ℤˣ} (W : Sp
       pairTheta (hyperbolicSum N W) _ _ 1 Φ' (.sum (g', g), h) * y h
     rw [h_kernel, mul_assoc]
   have h_period : ∫ h₂, y₂ (diag (h₁, h₂)) ∂(stdSpace E l).quotMeasure = 0 :=
-    integral_blockEmb_eq_zero_of_descentsVanish (.mul (by fun_prop) hy.continuous) hy₂_rat
-      hy₂_level ε _ hy₂_desc h₁
+    integral_definiteBlockEmb_eq_zero_of_descentsVanish (.mul (by fun_prop) hy.continuous) hy₂_rat
+      hy₂_level ε hy₂_desc h₁
   -- Kernels multiply in the sum `I_n = I_N ⊕ I_l` too.
   have h_factor (h₂ : G E 1) : ϑ (diag (h₁, h₂)) =
       pairTheta W (stdSpace E N) a b⁻¹ φ'' (g, h₁) *

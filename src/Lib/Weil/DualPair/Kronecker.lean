@@ -46,7 +46,7 @@ noncomputable def New.U.kroneckerHom [CommRing R] [StarRing R] {S K : Matrix n n
 
 /-- Applying a ring homomorphism `f` entrywise commutes with the Kronecker product:
 (A ⊗ B).map f = A.map f ⊗ B.map f. -/
-lemma New.map_kronecker {a b c d R S : Type*} [Ring R] [Ring S] (f : R →+* S) (A : Matrix a b R)
-    (B : Matrix c d R) :
+lemma New.map_kronecker {a b c d R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    (f : R →+* S) (A : Matrix a b R) (B : Matrix c d R) :
     (A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f := by
   aesop

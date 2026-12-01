@@ -319,6 +319,12 @@ lemma DescentPair.exists_invariant_pairing_eq_innerAt {E r n : Type} [Field E] [
   exact ⟨(stdLevelIndex O.levelGroup : ℂ) • smoothPairing _ _, fun _ _ ↦ rfl,
     fun _ _ _ ↦ by simp only [LinearMap.smul_apply, smoothPairing_formTranslation]⟩
 
+/-- The complement of a conjugation-closed set of places is itself closed under conjugation. -/
+lemma star_notMem_conjClosure {E : Type} [Field E] [CMType E]
+    {S : Set (FinPlace E)} {w : FinPlace E} (hw : w ∉ S.conjClosure) :
+    star w ∉ S.conjClosure := by
+  simpa [Set.conjClosure, and_comm] using hw
+
 /-- Let w ≠ w̄ be a finite place such that w and w̄ are off the level, that is, outside the places
 of M and Q and their conjugates. The operator H_w(X) = `O.heckePolyOnForms` on forms on V is the
 polynomial ∑ (−X)^i q^{i(i−1)/2} T_{w,i} in the Hecke operators at w, q the norm of w. Its adjoint
@@ -327,10 +333,11 @@ X' = σ⁻¹(conj(σX)). -/
 lemma LevelPlaces.LevelForm.innerAt_heckePolyOnForms {E r n : Type} [Field E] [CMType E]
     [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair E r n}
     (σ : ℂ ≃+* ℂ) (φ φ' : O.FormV) {w : FinPlace E} (hw : star w ≠ w)
-    (hw_off : w ∉ O.places.conjClosure) (hw_star_off : star w ∉ O.places.conjClosure) (X : ℂ) :
+    (hw_off : w ∉ O.places.conjClosure) (X : ℂ) :
     innerAt σ (O.heckePolyOnForms hw hw_off X φ) φ' =
       innerAt σ φ
-        (O.heckePolyOnForms (star_injective.ne hw) hw_star_off (σ.symm (star (σ X))) φ') := by
+        (O.heckePolyOnForms (star_injective.ne hw) (star_notMem_conjClosure hw_off)
+          (σ.symm (star (σ X))) φ') := by
   obtain ⟨B, hB_eq, hB_inv⟩ := O.exists_invariant_pairing_eq_innerAt σ
   rw [hB_eq, hB_eq]
   exact heckePolyOp_adjoint hw B (mem_sphericalAt φ hw_off) (mem_sphericalAt φ' hw_off) hB_inv X
@@ -498,10 +505,9 @@ lemma exists_adjoint_heckePolyOnForms_comm {w : FinPlace E} (hw : star w ≠ w)
       (∀ x y : O.FormV, innerAt σ (O.heckePolyOnForms hw hw_off X x) y = innerAt σ x (A' y)) ∧
       ∀ x : O.FormV,
         O.heckePolyOnForms hw hw_off X (A' x) = A' (O.heckePolyOnForms hw hw_off X x) := by
-  have hw_star_off : star w ∉ O.places.conjClosure := by
-    simpa [Set.conjClosure, and_comm] using hw_off
+  have hw_star_off : star w ∉ O.places.conjClosure := star_notMem_conjClosure hw_off
   exact ⟨O.heckePolyOnForms (star_injective.ne hw) hw_star_off (σ.symm (star (σ X))),
-    fun x y ↦ innerAt_heckePolyOnForms σ x y hw hw_off hw_star_off X,
+    fun x y ↦ innerAt_heckePolyOnForms σ x y hw hw_off X,
     O.heckePolyOnForms_comm hw hw_off (star_injective.ne hw) hw_star_off X _⟩
 
 omit [WeilData E] in

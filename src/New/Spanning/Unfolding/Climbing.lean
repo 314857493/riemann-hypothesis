@@ -636,7 +636,8 @@ lemma pairOccursInColumnsAt_of_forall_mul_vecMul_eq [Fintype ι]
 
 /-- Let `w` vanish up to the index `i` and `x` above it. The vector `cons 0 (init x)` is `x` shifted
 up by one index, so only one term remains in the sum of the products `w (b + 1) * x b`. -/
-lemma dotProduct_cons_zero_init {R : Type*} [CommRing R] {w x : Fin (n + 1) → R} {i : Fin n}
+lemma dotProduct_cons_zero_init {R : Type*} [NonUnitalCommSemiring R] {w x : Fin (n + 1) → R}
+    {i : Fin n}
     (hw : ∀ b < i.succ, w b = 0) (hx : ∀ b > i.castSucc, x b = 0) :
     w ⬝ᵥ cons 0 (init x) = x i.castSucc * w i.succ := by
   rw [dotProduct, sum_univ_succ, cons_zero, mul_zero, zero_add,
