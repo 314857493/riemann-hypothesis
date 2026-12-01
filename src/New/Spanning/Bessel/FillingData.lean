@@ -326,7 +326,7 @@ lemma rank_sq_mul_log_le :
 Bessel function `F` is fixed by convolution with `deg * c_l`, then each coordinate of `F` is fixed
 by right convolution with the kernel `l.dsKernel`, carried over from `USign ε` by the frame. -/
 lemma _root_.New.IsBesselFunction.integral_dsKernel_mul_eq_of_convolve_eq {𝔰 : Shape}
-    {ε : 𝔰.BesselIndex → ℤˣ} [SignFrame 𝔰.J₁ ε] [IsHermitianInvolution 𝔰.J₁] {I : Type}
+    {ε : 𝔰.BesselIndex → ℤˣ} [SignFrame 𝔰.J₁ ε] {I : Type}
     [Fintype I] [DecidableEq I] {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
     {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBesselFunction rep F) {l : HCParam ε} {A : ℕ}
     (h_gap : l.HasLargeGap A)
