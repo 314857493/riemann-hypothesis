@@ -56,7 +56,7 @@ lemma exists_unitary_mul_posSemidef {X : Type} [Fintype X] [DecidableEq X] {a : 
 open Norms.Frobenius
 
 variable {n m X S : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X]
-  [DecidableEq X] [Group S] {ε : n → ℤˣ} (l : HCParam ε) {η : m → ℤˣ} (k : HCParam η)
+  [DecidableEq X] [Monoid S] {ε : n → ℤˣ} (l : HCParam ε) {η : m → ℤˣ} (k : HCParam η)
   (j : S →* USign ε × USign η) (τ : X → m) (B : ℝ) {M : ℕ} (e : X ⊕ Fin M ≃ n) (φ : S → ℂ)
 
 /-! ### The setting of Laplace's method -/
