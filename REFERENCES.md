@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 80
+- compared, place confirmed: 81
 - not compared, no place given: 7
 - place confirmed at second hand: 32
-- work found, no place given: 108
+- work found, no place given: 107
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -151,7 +151,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | L. Clozel, M. Harris, R. Taylor, Automorphy for some l-adic lifts ... | compared, place confirmed | `Lib/GaloisRep/TaylorWiles` |
 | Labesse, Changement de base CM et séries discrètes (2011) | compared, place confirmed | `Lib/Adelic/TraceFormula/TraceComparison` |
 | Lang, Algebraic Number Theory | work found, no place given | `Lib/ClassField/HeckeL/ContinuationAtOne` |
-| Laurent, Linear forms in two logarithms and interpolation determinants, 1994 | work found, no place given | `New/Reduction/Lattices/TwistedLattice` |
+| Laurent, Linear forms in two logarithms and interpolation determinants, Acta Arith. 66 (1994) 181–199, §5, Lemma 5 (p. 189) | compared, place confirmed | `New/Reduction/Lattices/TwistedLattice` |
 | Leray, Hirsch (names only) | not compared, no place given | `Lib/Cohomology/LerayHirsch` |
 | Lubin-Tate, Formal complex multiplication in local fields | work found, no place given | `Lib/CM/FormalGroup/FormalParameter` |
 | M. Eberl, Kummer's congruence | work found, no place given | `Lib/Cyclotomic/Voronoi` |
