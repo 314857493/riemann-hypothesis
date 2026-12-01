@@ -300,8 +300,9 @@ lemma exists_rat_place_of_prime {p : ℕ} (hp : p.Prime) :
 
 variable [NumberField K] [NumberField L]
 
-variable (K) [TopologicalSpace Γ] [G : IsProGalois Γ K Ω] [Algebra.IsAlgebraic K Ω]
+variable (K) [TopologicalSpace Γ] [G : IsProGalois Γ K Ω]
 
+variable [Algebra.IsAlgebraic K Ω] in
 instance : Algebra.IsAlgebraic (𝓞 K) Ω :=
   IsFractionRing.comap_isAlgebraic_iff.mpr (inferInstance : Algebra.IsAlgebraic K Ω)
 
@@ -310,6 +311,7 @@ instance : IsGaloisGroup Γ (𝓞 K) (𝓞 Ω) := by
     IsIntegralClosure.isFractionRing_of_algebraic (𝓞 K) (𝓞 Ω) (by simp)
   exact G.of_isFractionRing ..
 
+variable [Algebra.IsAlgebraic K Ω] in
 /-- For `Ω / K` algebraic, a valuation subring `A` whose valuation is not `1` at some nonzero `x`
 lies over a prime of `K`. -/
 lemma exists_isPlaceOver_of_val_ne_one {x : Ω} (hx : x ≠ 0) (hx_val : A x ≠ 1) :
@@ -369,7 +371,7 @@ include h
 
 /-- The Galois group acts transitively on the places over `v`: if `A` lies over `v` (the section
 hypothesis `h : IsPlaceOver A v`) and so does `A'`, then `g • A = A'` for some `g` in `Γ`. Here
-`Γ` is a profinite Galois group of `Ω / K` (`G : IsProGalois Γ K Ω`) and `Ω / K` is algebraic. -/
+`Γ` is a profinite Galois group of `Ω / K` (`G : IsProGalois Γ K Ω`). -/
 lemma IsPlaceOver.exists_smul (hA' : IsPlaceOver A' v) : ∃ g : Γ, g • A = A' := by
   -- Some `g` carries the centre of `A` in `𝓞 Ω` to that of `A'`, both over `v`. Then `g • A` and
   -- `A'` lie over the same prime of any finite extension `F` of `K` in `Ω`, so they agree on `F`.
