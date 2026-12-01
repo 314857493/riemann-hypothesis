@@ -111,16 +111,19 @@ lemma exists_seriesToCp_eq_and_C_dvd_sub {p : ℕ} [Fact p.Prime] {π : valRingC
   exact h n
 
 section Numbers
-variable {p : ℕ} [Fact p.Prime] {d : ℕ} [PrimeSevenModEight d]
+variable {p d : ℕ} [PrimeSevenModEight d]
 
 /-- For a prime `d ≡ 7` mod `8` the Legendre symbol `chiK d p = (p / d)` vanishes at `p = d`. -/
-lemma chiK_eq_zero_of_ramified (hd : p = d) : chiK d p = 0 :=
-  (chiK_cases d p).elim (·.2) fun h ↦ absurd hd h.1
+lemma chiK_eq_zero_of_ramified (hd : p = d) : chiK d p = 0 := by
+  subst p
+  exact (chiK_cases d d).elim (·.2) fun h ↦ h.1.elim rfl
 
 /-- A ramified prime is non-split and has prime norm equal to the rational prime. -/
 private lemma not_split_and_primeNorm_of_ramified (hd : p = d) :
     chiK d p ≠ 1 ∧ primeNorm d p = p := by
   simp [primeNorm, chiK_eq_zero_of_ramified hd]
+
+variable [Fact p.Prime]
 
 /-- Let `d ≡ 7` mod `8` be a prime. A prime `p` with Legendre symbol `chiK d p = (p / d) ≠ 1` is
 ramified in `ℚ(√-d)`, with norm `q_p = primeNorm d p = p`, or inert, with `(p / d) = -1` and
