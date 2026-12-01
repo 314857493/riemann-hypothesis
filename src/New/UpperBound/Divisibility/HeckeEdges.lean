@@ -651,11 +651,10 @@ lemma exists_weylIndex_equiv {P : Parameters} {D : Data P} {N : ℕ} [NeZero N] 
     ← prod_mul_distrib, mul_comm]
   simp only [hψ, kroneckerPi, of_apply, hJ_fst, hJ_snd]
 
-/-- At an infinite place `τ` in `S`, the Schur matrix of `γ` embedded by `Φ τ ∘ conj` is the Schur
-matrix of an invertible matrix over `embValRing`, mapped into `ℂ`. At an a-place this follows from
-the integrality hypothesis `hγ`. At the other places the weight `D.columnCount τ` on `D.X 0` has
-one row of length `0` (see `exists_schur_eq_symPowMatrix`), so the Schur matrix does not depend on
-its argument. -/
+/-- Let `γ` be an invertible matrix over `E = D.E` that lies in `GL(O_v)` for the conjugate `v` of
+each prime induced by an a-place (`D.aPlaces`) in `S`. Then at each infinite place `τ` in `S`, the
+Schur matrix of `γ` embedded by `Φ τ ∘ conj`, for the weight `D.columnCount τ`, is the Schur matrix
+of an invertible matrix over `embValRing`, mapped into `ℂ`. -/
 private lemma exists_schur_eq_map_at {P : Parameters} {D : Data P} {p : ℕ} [Fact p.Prime]
     [PadicPlace p] {S : D.Φ → Prop} {γ : GL (D.X 0) D.E}
     (hγ : ∀ τ ∈ D.aPlaces, S τ →
@@ -700,7 +699,11 @@ lemma exists_schur_eq_map {P : Parameters} {D : Data P} {p : ℕ} [Fact p.Prime]
       schur (fun τ : Subtype S ↦ D.columnCount τ)
           (fun τ : Subtype S ↦ γ.val.map ((Φ τ.val).comp conj)) =
         m.val.map embValRing.subtype := by
-  choose m hm using exists_schur_eq_map_at hγ
+  have h_place (τ : Subtype S) : ∃ m : GL (D.X 0) embValRing,
+      schur (fun _ : Unit ↦ D.columnCount τ) (fun _ ↦ γ.val.map ((Φ τ.val).comp conj)) =
+        schur (fun _ : Unit ↦ D.columnCount τ) fun _ ↦ m.val.map embValRing.subtype :=
+    exists_schur_eq_map_at hγ τ
+  choose m hm using h_place
   obtain ⟨M, hM⟩ : IsUnit (schur (fun τ : Subtype S ↦ D.columnCount τ) fun τ ↦ (m τ).val) := by
     simpa [weylRep] using (Group.isUnit m).map (weylRep (fun τ : Subtype S ↦ D.columnCount τ) 0)
   refine ⟨M, Matrix.ext fun i j ↦ ?_⟩
