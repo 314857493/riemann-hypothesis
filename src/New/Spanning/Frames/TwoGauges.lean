@@ -94,11 +94,12 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
   exact h_size _ _
 
 omit [IsHermitianUnit T.splitGram] in
-/-- For a size structure `S : Size T`, matrices `M`, `M'` over `𝔰.BesselIndex`, a unit `r : Aˣ`,
-vectors `ω`, `ζ`, `ζ'`, `ω₀'`, `f'`, and scalars `α`, `μ`, suppose that `α` has size `kα`, `r⁻¹ μ`
-has size `kμ`, `M' f'` has size `c`, `r⁻¹ (M ζ - M' ζ')` has size `c`, and
-`r⁻¹ (M (ω - α ζ) - M' ω₀')` has size `k₀`. If `k` is at least each of `k₀`, `kα + c`, and
-`kμ + c`, then `r⁻¹ (M ω - M' (α ζ' + (ω₀' - μ f')))` has size `k + 2`. -/
+/-- For a form `T` of shape `𝔰` over `A`, a size structure `S : Size T`, a size `c : ℕ`, matrices
+`M`, `M'` over `𝔰.BesselIndex`, a unit `r : Aˣ`, vectors `ω`, `ζ`, `ζ'`, `ω₀'`, `f'`, and scalars
+`α`, `μ`, suppose that `α` has size `kα`, `r⁻¹ μ` has size `kμ`, `M' f'` has size `c`,
+`r⁻¹ (M ζ - M' ζ')` has size `c`, and `r⁻¹ (M (ω - α ζ) - M' ω₀')` has size `k₀`. If `k` is at least
+each of `k₀`, `kα + c`, and `kμ + c`, then `r⁻¹ (M ω - M' (α ζ' + (ω₀' - μ f')))` has size
+`k + 2`. -/
 private lemma diff_decomp_mem_vecsOfSize {M M' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A}
     {ω ζ ζ' ω₀' f' : 𝔰.BesselIndex → A} {α μ : A} {kα kμ k₀ k : ℕ}
     (hα : α ∈ S.ofSize kα) (hμ : r⁻¹.val * μ ∈ S.ofSize kμ) (hf' : M' *ᵥ f' ∈ S.vecsOfSize c)
@@ -117,7 +118,8 @@ private lemma diff_decomp_mem_vecsOfSize {M M' : Matrix 𝔰.BesselIndex 𝔰.Be
     smul_mem_vecsOfSize hμ hf'
   rw [h_terms]
   exact sub_mem_vecsOfSize (mem_vecsOfSize_mono hω₀ (by omega))
-    (sub_mem_vecsOfSize (mem_vecsOfSize_mono h_dual_term hkα) (mem_vecsOfSize_mono h_frame_term hkμ))
+    (sub_mem_vecsOfSize (mem_vecsOfSize_mono h_dual_term hkα)
+      (mem_vecsOfSize_mono h_frame_term hkμ))
 
 omit [IsHermitianUnit T.splitGram] in
 /-- Let g, g' be isometries and r a self-adjoint unit of size 1. Write Y^(l) for the vectors
