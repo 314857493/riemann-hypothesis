@@ -721,8 +721,8 @@ lemma kernelBound_nonneg (hb : 0 ≤ S.b) (v : NumberField.InfinitePlace E) :
   positivity
 
 omit [HasPrimitiveRoot5040 E] in
-/-- For an admissible filling datum `S` of shape `𝔰` over `E` and `j ≤ 𝔰.ϱ + 1`, the secondary
-factor `(((2 * S.frameBoxRadius ^ 2) ^ (min 𝔰.ϱ j + 1) * S.N ^ j) ^ f) ^ min 𝔰.ϱ j`, where
+/-- For an admissible filling datum `S` of shape `𝔰` over `E` and `j ≤ 𝔰.ϱ + 1`, the power
+`(((2 * S.frameBoxRadius ^ 2) ^ (min 𝔰.ϱ j + 1) * S.N ^ j) ^ f) ^ min 𝔰.ϱ j`, where
 `f = numInfPlaces E`, is at most `S.tailScale`. -/
 private lemma pow_frameBoxRadius_mul_N_pow_le_tailScale :
     (((2 * S.frameBoxRadius ^ 2) ^ (min 𝔰.ϱ j + 1) * S.N ^ j.val) ^ numInfPlaces E) ^
@@ -757,7 +757,6 @@ lemma prod_kernelBound_le (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCe
     ∏ v : NumberField.InfinitePlace E, S.kernelBound j γ v ≤
       S.tailScale * (S.b ^ 13 / S.M ^ 2) ^ (min 𝔰.ϱ j * 𝔰.k * numInfPlaces E) *
         (√(S.minorNorm j γ))⁻¹ ^ 𝔰.k := by
-  have hb : 2 ≤ S.b := two_le_b
   have hN : 0 < S.N := S.N_prime.pos
   set P : ℝ := ∏ v, ‖Φ v (leadingMinor (S.frameProducts γ) j)‖ with hP
   -- The minor is a nonzero integer of `E`.
@@ -782,7 +781,7 @@ lemma prod_kernelBound_le (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCe
         rw [prod_mul_distrib, prod_pow, prod_pow, Finset.prod_div_distrib, Finset.prod_div_distrib,
           Finset.prod_const, Finset.prod_const, card_univ]
     _ ≤ S.tailScale * (((S.b ^ 13 / S.M ^ 2) ^ min 𝔰.ϱ j * S.N ^ (j - 𝔰.ϱ)) ^
-          numInfPlaces E / P) ^ 𝔰.k := by grw [h_small]
+          numInfPlaces E / P) ^ 𝔰.k := by have := S.b_pos; grw [h_small]
     _ = _ := by
         rw [h_sqrt, inv_div]
         ring
