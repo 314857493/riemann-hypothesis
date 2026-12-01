@@ -466,7 +466,9 @@ instance : D.HasLogLower (ofNat(2) ^ D.ϱ) (10 * D.logB) where
     -- Take logarithms and replace log 2 by a rational lower bound, which `D.le_of_hasLogBound` can
     -- compare.
     suffices h : 10 * D.logB ≤ D.ϱ * Real.log 2 by simpa [← le_log_iff_exp_le] using h
-    grw [← log_two_gt_d9]
+    -- A bound with small numerals: the exponent of a numeral `A` is `A` itself.
+    have h_log_two : (1 / 2 : ℝ) < Real.log 2 := by linarith [log_two_gt_d9]
+    grw [← h_log_two]
     norm_num
     exact D.le_of_hasLogBound
 

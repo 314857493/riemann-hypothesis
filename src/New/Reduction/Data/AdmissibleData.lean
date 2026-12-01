@@ -104,15 +104,15 @@ structure New.Data (P : Parameters) where
   exp_logX₁ : exp logX₁ = natX₁
   /-- `logB = log b`. -/
   exp_logB : exp logB = natB
-  /-- `log log b ≥ 10¹² c`, where `c = P.constantBound` bounds the constants that depend on `P`
+  /-- `log log b ≥ 100 c`, where `c = P.constantBound` bounds the constants that depend on `P`
   only. -/
-  constantBound_le : 1e12 * P.constantBound ≤ log logB
+  constantBound_le : 100 * P.constantBound ≤ log logB
   /-- `(log b) ^ 100 ≤ x`. -/
   mul_log_logB_le_logX : 100 * log logB ≤ logX
-  /-- `x ^ 10⁶ ≤ x₁`. -/
-  logX_le_logX₁ : 1e6 * logX ≤ logX₁
-  /-- `x₁ ^ 10⁶ ≤ b`. -/
-  logX₁_le_logB : 1e6 * logX₁ ≤ logB
+  /-- `x ^ 1000 ≤ x₁`. -/
+  logX_le_logX₁ : 1000 * logX ≤ logX₁
+  /-- `x₁ ^ 100 ≤ b`. -/
+  logX₁_le_logB : 100 * logX₁ ≤ logB
   /-- `(log x₁) ^ 6 ≤ log b`. -/
   log_logX₁_le_log_logB : 6 * log logX₁ ≤ log logB
   /-- The number `m` of lifts in the chain. -/
