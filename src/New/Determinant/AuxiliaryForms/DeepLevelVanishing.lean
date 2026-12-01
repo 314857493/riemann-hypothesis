@@ -499,20 +499,16 @@ lemma New.Exchange.realConv_translatedCoeff_mul
   -- The products stay in the group, where `(inl u)⁻¹ * inl u` cancels.
   simp [translatedCoeff, mul_assoc, -Subgroup.coe_mul, -MulMemClass.coe_mul]
 
-/-- Let `P : Parameters`, `D : Data P`, `n : Type` be a finite nonempty type with decidable
-equality, `s : n → ℤˣ`, `A : ℕ`, and `β`, `m`, `v`, `S : ℝ` satisfy `16 ≤ β`, `0 ≤ v`, `0 ≤ S`, and
-`0 ≤ m`. Let `l : NumberField.InfinitePlace D.E → HCParam s` and
-`l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))`, with
-`(l w).HasLargeGap (4 * A)` for every `w : NumberField.InfinitePlace D.E`. Let
-`ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))` satisfy `‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β`
-for every `w : NumberField.InfinitePlace D.E`. Let `y : G D.E s → ℂ`, `x : G D.E s`, and
-`u : GInf D.E s`, and suppose
-`‖realConv (fun r : GInf D.E s ↦ translatedCoeff l' (inl s 1 ∘ u * ω) ω (inl s 1 ∘ r)) y x‖ ≤
-(∏ w : NumberField.InfinitePlace D.E, (2 * (‖((inl s 1 ∘ u * ω) w :
-Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ * ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) ^ 2) ^ A *
-(16 ^ A * v)) * S * (10 / m)`. Then
-`‖typeKernel l s u * realConv (fun r : GInf D.E s ↦ translatedCoeff l' ω ω (inl s 1 ∘ r)) y
-(x * (u, 1))‖ ≤ typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m)`. -/
+/-- Let the parameters `l w` have large gaps for `4 A` and let `ω` satisfy `‖ω w‖ ^ 2 ≤ β` at
+every infinite place `w` of `D.E`, with `16 ≤ β` and `0 ≤ v`, `0 ≤ S`, `0 ≤ m`. Let
+`y : G D.E s → ℂ`, `x : G D.E s`, `u : GInf D.E s`, and `l'` be Harish–Chandra parameters on
+`s ⊕ᵥ 1`. If the convolution of `y` at `x` with `translatedCoeff l'` for
+`((inl s 1 ∘ u) * ω, ω)` has norm at most
+`(∏ w, (2 * (‖((inl s 1 ∘ u) * ω) w‖ * ‖ω w‖) ^ 2) ^ A * (16 ^ A * v)) * S * (10 / m)`, then
+`typeKernel l s u` times the convolution of `y` at `x * (u, 1)` with `translatedCoeff l'` for
+`(ω, ω)` has norm at most
+`typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m)`, with `D.f` the number
+of infinite places. -/
 private lemma New.Exchange.norm_typeKernel_mul_realConv_translatedCoeff_le
     {l : NumberField.InfinitePlace D.E → HCParam s}
     {l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
