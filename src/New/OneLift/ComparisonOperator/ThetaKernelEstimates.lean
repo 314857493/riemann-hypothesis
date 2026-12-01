@@ -499,57 +499,51 @@ lemma modKernel_expect_traceChar {a b : AutChar E} {γ γ' : InfinitePlace E →
   simp [modKernel, pairTheta, mul_comm (conj _), h_real, expect, NNRat.smul_def, ← hv,
     div_eq_inv_mul, phase_cancel]
 
-/-- Let `S`, `T` be hermitian spaces over `E` with signs `s`, `s'`, let `g`, `h` be points of their
-adelic unitary groups, and let `a`, `b` be characters of the unitary adeles of `E` with weights `γ`,
-`γ'` and tame parts `ψ`, `ψ'` (`HasWeight`). The class `WeilData E` fixes an imaginary element `j`
-of `E` and a finite idele `α` that makes `Ô E` self-dual for the pairing `ψ_f(j α ᾱ z z')`. Let
-`c ≠ 0` be such that `c α z` is integral for every `z` in `Ô E` that vanishes modulo `𝔪`. Let `λ` be
-the first minimum of `Hom (S, T)` with the points moved by `g` and `h`, let `m > 0` satisfy
-`m |Φ w c| ≤ √(2π Im (Φ w j)) λ` at all infinite places `w`, and let `q` exceed the number of
-complex variables. Let `Q` be homogeneous of degree `d` under real scalings, with Fock vector `v`.
-
-For a function `Ψ` on matrices modulo `𝔪`, the theta kernel `modKernel S T a b 𝔪 Ψ Q` sends a pair
-of points `p` to `θ(ω_{a,b}(p)(v ⊗ Ψ ⊗ vac))`: the theta functional of the datum made of `v` at the
-infinite places, `Ψ` at the places dividing `𝔪` and the vacuum elsewhere, moved by the Weil action
-twisted by `a` and `b`. Then some `Ψ` has the property that, for all real points `u`, `u'`, this
-kernel at `(g u, h u')` is within `(100 (d + 2q) / m²) ^ q (‖u‖ ‖u'‖) ^ (3q) |⟨v, v⟩|` of
-`⟨v, Ω(u, u') v⟩`. Here `Ω` is the real Weil representation `realPairWeil γ γ'`, on the Fock space
-for the signs `(τ, (i, k)) ↦ s' i * s k`, and `‖u‖ = maxOpNorm u` is the largest operator norm of
-`u` at a place. -/
-theorem exists_norm_modKernel_sub_fockInner_le [Nonempty n] [Nonempty n']
-    {a b : AutChar E} {γ γ' : InfinitePlace E → ℤ}
-    {ψ ψ' : (w : FinPlace E) → MulChar (ResField w) ℂ} {𝔪 : Modulus E} {g : G E s}
-    (ha : a.HasWeight γ ψ) (hb : b.HasWeight γ' ψ') {c : E} (hc_ne : c ≠ 0)
-    (hc : ∀ z : Ô E, 𝔪.reduction z = 0 → (c : 𝔸f E) * (α.val * z.val) ∈ Ô E) (h : G E s') (m : ℝ)
-    (q : ℕ) (hm_pos : 0 < m)
-    (hm : ∀ w : InfinitePlace E, m * ‖Φ w c‖ ≤
-      √(2 * Real.pi * (Φ w j).im) * ((S.move g).hom (T.move h)).firstMinimum)
-    (hq : Fintype.card (InfinitePlace E × n' × n) < q)
-    (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ) {v : fockSpace (realSigns E (homSigns s s'))}
-    (hv : v = polyVector (realSigns E (homSigns s s')) Q) (d : ℕ)
-    (hQ : ∀ (r : ℝ) (x : InfinitePlace E × n' × n → ℂ), Q.eval (r • x) = r ^ d * Q.eval x) :
-    ∃ Ψ : Matrix n' n 𝔪.ResidueRing → ℂ, ∀ (u : GInf E s) (u' : GInf E s'),
-      ‖modKernel S T a b 𝔪 Ψ Q (g * (u, 1)) (h * (u', 1)) -
-          fockInner v (realPairWeil γ γ' (u, u') v)‖ ≤
-        maxOpNorm u' ^ (3 * q) * (100 * (d + 2 * q) / m ^ 2) ^ q * ‖fockInner v v‖ *
-          maxOpNorm u ^ (3 * q) := by
+/-- Let `S` and `T` be hermitian spaces over `E` with signs `s : n → ℤˣ` and `s' : n' → ℤˣ`, let
+`𝔪` be a modulus of `E`, let `p : G E (homSigns s s')`, and set `V = (S.hom T).move p`. Let `c : E`
+satisfy `c α z ∈ Ô E` for every `z : Ô E` with `𝔪.reduction z = 0` (`hc`), where `α` is the finite
+idele fixed by `WeilData E`. Let `m > 0` (`hm_pos`), let `q : ℕ`, let
+`L = {y : n' × n → E | c • y ∈ V.baseLattice ∧ y ≠ 0}`, and set
+`len y = ‖WithLp.toLp 2 (realCoord (V.vecAtPoint y))‖` for `y : n' × n → E`. Suppose `m ≤ len y`
+for all `y : L` (`h_far`) and `y ↦ (len y)⁻¹ ^ (2 * q)` is summable on `L` (`h_summable`). Let `Q`
+be a polynomial in `InfinitePlace E × n' × n` homogeneous of degree `d` under real scalings (`hQ`)
+with Fock vector `v` (`hv`), and let `γ γ' : InfinitePlace E → ℤ`, `u : GInf E s`, and
+`u' : GInf E s'`. Then the average over `t : Matrix n n' 𝔪.ResidueRing` of
+`θ(ω(p)(w ⊗ Ψ_t ⊗ vac)) * conj (θ(ω(p)(v ⊗ Ψ_t ⊗ vac)))`, where `θ = (S.hom T).θ`,
+`ω = (S.hom T).ω`, `Ψ_t = traceChar t`, and `w = realPairWeil γ γ' (u, u') v`, differs from
+`fockInner v w` in norm by at most
+`‖σ‖ ^ (dim + 2 * q) * (fockInner v v).re * (4 * (d + dim + q)) ^ q *`
+`∑' y : L, (len y)⁻¹ ^ (2 * q)`, where `dim = Fintype.card (InfinitePlace E × n' × n)` and
+`σ = pairHomInf (u, u')`. -/
+private lemma norm_mean_theta_sub_fockInner_le [Nonempty n] [Nonempty n'] {𝔪 : Modulus E}
+    (p : G E (homSigns s s')) {c : E}
+    (hc : ∀ z : Ô E, 𝔪.reduction z = 0 → (c : 𝔸f E) * (α.val * z.val) ∈ Ô E) {m : ℝ}
+    (hm_pos : 0 < m) {q : ℕ}
+    (h_far : ∀ y : {y : n' × n → E | c • y ∈ ((S.hom T).move p).baseLattice ∧ y ≠ 0},
+      m ≤ ‖WithLp.toLp 2 (realCoord (((S.hom T).move p).vecAtPoint y))‖)
+    (h_summable :
+      Summable (fun y : {y : n' × n → E | c • y ∈ ((S.hom T).move p).baseLattice ∧ y ≠ 0} ↦
+        ‖WithLp.toLp 2 (realCoord (((S.hom T).move p).vecAtPoint y))‖⁻¹ ^ (2 * q)))
+    {Q : MvPolynomial (InfinitePlace E × n' × n) ℂ} {v : fockSpace (realSigns E (homSigns s s'))}
+    (hv : v = polyVector (realSigns E (homSigns s s')) Q) {d : ℕ}
+    (hQ : ∀ (r : ℝ) (x : InfinitePlace E × n' × n → ℂ), Q.eval (r • x) = r ^ d * Q.eval x)
+    {γ γ' : InfinitePlace E → ℤ} (u : GInf E s) (u' : GInf E s') :
+    ‖(∑ t : Matrix n n' 𝔪.ResidueRing,
+          (S.hom T).θ ((S.hom T).ω p (modDatum S T 𝔪 (traceChar t) (realPairWeil γ γ' (u, u') v))) *
+          conj ((S.hom T).θ ((S.hom T).ω p (modDatum S T 𝔪 (traceChar t) v)))) /
+          card (Matrix n n' 𝔪.ResidueRing) -
+        fockInner v (realPairWeil γ γ' (u, u') v)‖ ≤
+      ‖(pairHomInf (u, u') :
+          Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ)‖ ^
+          (card (InfinitePlace E × n' × n) + 2 * q) *
+        (fockInner v v).re * (4 * ((d + card (InfinitePlace E × n' × n) : ℕ) + q)) ^ q *
+        ∑' y : {y : n' × n → E | c • y ∈ ((S.hom T).move p).baseLattice ∧ y ≠ 0},
+          ‖WithLp.toLp 2 (realCoord (((S.hom T).move p).vecAtPoint y))‖⁻¹ ^ (2 * q) := by
   classical
-  -- Take for `Ψ` the mean of the characters `traceChar t`, weighted by the conjugates of their
-  -- kernels at `(g, h)`. Its kernel is a mean of products of thetas, hence a sum of terms `term y`
-  -- over rational `y`. The term `y = 0` is the Fock coefficient; the others live on an
-  -- `m`-separated set and decay fast.
-  refine ⟨𝔼 t, conj (modKernel S T a b 𝔪 (traceChar t) Q g h) • traceChar t, fun u u' ↦ ?_⟩
-  let p : G E (homSigns s s') := G.onHom (g, h)
+  -- The mean over `t` of the products of thetas is a sum over rational vectors.
   let V : Space E (n' × n) (homSigns s s') := (S.hom T).move p
-  rw [show (S.move g).hom (T.move h) = V by
-    simp [V, p, move, Space.hom, Units.ext_iff, mul_kronecker_mul, G.onHom]] at hm
   let L : Set (n' × n → E) := {y | c • y ∈ V.baseLattice ∧ y ≠ 0}
   let len (y : n' × n → E) : ℝ := ‖WithLp.toLp 2 (realCoord (V.vecAtPoint y))‖
-  obtain ⟨h_far, h_summable, h_tsum⟩ : (∀ y : L, m ≤ len y) ∧
-      Summable (fun y : L ↦ (len y)⁻¹ ^ (2 * q)) ∧
-      ∑' y : L, (len y)⁻¹ ^ (2 * q) ≤ (5 / m) ^ (2 * q) :=
-    tsum_inv_norm_realCoord_pow_le V hc_ne hm_pos hm hq
-  -- The mean over `t` of the products of thetas is a sum over rational vectors.
   let w : fockSpace (realSigns E (homSigns s s')) := realPairWeil γ γ' (u, u') v
   let φ (t : Matrix n n' 𝔪.ResidueRing) (f : fockSpace (realSigns E (homSigns s s'))) :
     𝒮 (S.hom T) :=
@@ -592,12 +586,68 @@ theorem exists_norm_modKernel_sub_fockInner_le [Nonempty n] [Nonempty n']
       _ ≤ _ := norm_fockInner_realHeisenbergOp_le σ hv hQ le_rfl (hm_pos.trans_le (h_far y))
   have h_zero : term 0 = fockInner v w := by
     simp [term_eq, x, χ, finCoord, ← ZeroMemClass.zero_def, realCoord.eq_unfold, ← Pi.zero_def]
-  rw [modKernel_expect_traceChar T ha hb g h Q hv u u', ← h_zero]
+  rw [← h_zero]
+  exact h_rest.norm_le_of_bounded (h_summable.hasSum.mul_left _) term_le
+
+/-- Let `S`, `T` be hermitian spaces over `E` with signs `s`, `s'`, let `g`, `h` be points of their
+adelic unitary groups, and let `a`, `b` be characters of the unitary adeles of `E` with weights `γ`,
+`γ'` and tame parts `ψ`, `ψ'` (`HasWeight`). The class `WeilData E` fixes an imaginary element `j`
+of `E` and a finite idele `α` that makes `Ô E` self-dual for the pairing `ψ_f(j α ᾱ z z')`. Let
+`c ≠ 0` be such that `c α z` is integral for every `z` in `Ô E` that vanishes modulo `𝔪`. Let `λ` be
+the first minimum of `Hom (S, T)` with the points moved by `g` and `h`, let `m > 0` satisfy
+`m |Φ w c| ≤ √(2π Im (Φ w j)) λ` at all infinite places `w`, and let `q` exceed the number of
+complex variables. Let `Q` be homogeneous of degree `d` under real scalings, with Fock vector `v`.
+
+For a function `Ψ` on matrices modulo `𝔪`, the theta kernel `modKernel S T a b 𝔪 Ψ Q` sends a pair
+of points `p` to `θ(ω_{a,b}(p)(v ⊗ Ψ ⊗ vac))`: the theta functional of the datum made of `v` at the
+infinite places, `Ψ` at the places dividing `𝔪` and the vacuum elsewhere, moved by the Weil action
+twisted by `a` and `b`. Then some `Ψ` has the property that, for all real points `u`, `u'`, this
+kernel at `(g u, h u')` is within `(100 (d + 2q) / m²) ^ q (‖u‖ ‖u'‖) ^ (3q) |⟨v, v⟩|` of
+`⟨v, Ω(u, u') v⟩`. Here `Ω` is the real Weil representation `realPairWeil γ γ'`, on the Fock space
+for the signs `(τ, (i, k)) ↦ s' i * s k`, and `‖u‖ = maxOpNorm u` is the largest operator norm of
+`u` at a place. -/
+theorem exists_norm_modKernel_sub_fockInner_le [Nonempty n] [Nonempty n']
+    {a b : AutChar E} {γ γ' : InfinitePlace E → ℤ}
+    {ψ ψ' : (w : FinPlace E) → MulChar (ResField w) ℂ} {𝔪 : Modulus E} {g : G E s}
+    (ha : a.HasWeight γ ψ) (hb : b.HasWeight γ' ψ') {c : E} (hc_ne : c ≠ 0)
+    (hc : ∀ z : Ô E, 𝔪.reduction z = 0 → (c : 𝔸f E) * (α.val * z.val) ∈ Ô E) (h : G E s') (m : ℝ)
+    (q : ℕ) (hm_pos : 0 < m)
+    (hm : ∀ w : InfinitePlace E, m * ‖Φ w c‖ ≤
+      √(2 * Real.pi * (Φ w j).im) * ((S.move g).hom (T.move h)).firstMinimum)
+    (hq : Fintype.card (InfinitePlace E × n' × n) < q)
+    (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ) {v : fockSpace (realSigns E (homSigns s s'))}
+    (hv : v = polyVector (realSigns E (homSigns s s')) Q) (d : ℕ)
+    (hQ : ∀ (r : ℝ) (x : InfinitePlace E × n' × n → ℂ), Q.eval (r • x) = r ^ d * Q.eval x) :
+    ∃ Ψ : Matrix n' n 𝔪.ResidueRing → ℂ, ∀ (u : GInf E s) (u' : GInf E s'),
+      ‖modKernel S T a b 𝔪 Ψ Q (g * (u, 1)) (h * (u', 1)) -
+          fockInner v (realPairWeil γ γ' (u, u') v)‖ ≤
+        maxOpNorm u' ^ (3 * q) * (100 * (d + 2 * q) / m ^ 2) ^ q * ‖fockInner v v‖ *
+          maxOpNorm u ^ (3 * q) := by
+  classical
+  -- Take for `Ψ` the mean of the characters `traceChar t`, weighted by the conjugates of their
+  -- kernels at `(g, h)`. Its kernel is a mean of products of thetas;
+  -- `norm_mean_theta_sub_fockInner_le` bounds its distance from the Fock coefficient by a sum over
+  -- an `m`-separated lattice.
+  refine ⟨𝔼 t, conj (modKernel S T a b 𝔪 (traceChar t) Q g h) • traceChar t, fun u u' ↦ ?_⟩
+  let p : G E (homSigns s s') := G.onHom (g, h)
+  let V : Space E (n' × n) (homSigns s s') := (S.hom T).move p
+  rw [show (S.move g).hom (T.move h) = V by
+    simp [V, p, move, Space.hom, Units.ext_iff, mul_kronecker_mul, G.onHom]] at hm
+  let L : Set (n' × n → E) := {y | c • y ∈ V.baseLattice ∧ y ≠ 0}
+  let len (y : n' × n → E) : ℝ := ‖WithLp.toLp 2 (realCoord (V.vecAtPoint y))‖
+  obtain ⟨h_far, h_summable, h_tsum⟩ : (∀ y : L, m ≤ len y) ∧
+      Summable (fun y : L ↦ (len y)⁻¹ ^ (2 * q)) ∧
+      ∑' y : L, (len y)⁻¹ ^ (2 * q) ≤ (5 / m) ^ (2 * q) :=
+    tsum_inv_norm_realCoord_pow_le V hc_ne hm_pos hm hq
+  set dim : ℕ := card (InfinitePlace E × n' × n)
+  let σ : USign (realSigns E (homSigns s s')) := pairHomInf (u, u')
+  let normσ : ℝ := ‖(σ : Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ)‖
+  rw [modKernel_expect_traceChar T ha hb g h Q hv u u']
   -- Sum the bounds of the terms, use `dim ≤ q`, and collect the constants: `100 = 4 * 5 ^ 2`.
-  calc ‖mean - term 0‖
+  calc _
       ≤ normσ ^ (dim + 2 * q) * (fockInner v v).re * (4 * ((d + dim : ℕ) + q)) ^ q *
           ∑' y : L, (len y)⁻¹ ^ (2 * q) :=
-        h_rest.norm_le_of_bounded (h_summable.hasSum.mul_left _) term_le
+        norm_mean_theta_sub_fockInner_le T p hc hm_pos h_far h_summable hv hQ u u'
     _ ≤ (maxOpNorm u * maxOpNorm u') ^ (q + 2 * q) * ‖fockInner v v‖ * (4 * ((d + q : ℕ) + q)) ^ q *
         (5 / m) ^ (2 * q) := by
       have one_le : 1 ≤ normσ := U.one_le_norm σ

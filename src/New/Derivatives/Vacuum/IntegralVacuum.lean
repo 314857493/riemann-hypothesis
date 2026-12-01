@@ -281,6 +281,35 @@ lemma sq_q₁_pow_card_infinitePlace_le (P : Parameters) (s : ℕ) :
   grw [hf, ← pow_mul, Nat.cast_pow, h_exp]
   exact one_le_pow₀ NeZero.one_le
 
+/-- Let `F` be a theta product for `P.cmCurve` with period `P.cmPeriod` in the standard space of
+rank one over `P.E s`, and let `M` bound the modulus of every conjugate `σ` over `K` of
+`twistedTranslate 1 (x * P.cmPeriod) θ 0`, for every `x ∈ K`. Then for every finite point `z` and
+every `σ`, `σ (F (finVec z))` has modulus at most `exp M ^ (q₁ * q₁)`, where `q₁ = P.q₁ s`. -/
+private lemma norm_gal_thetaProduct_le {P : Parameters} {s : ℕ} {M : ℝ}
+    {F : 𝒮 (stdSpace (P.E s) Unit)}
+    (hF : IsThetaProduct (stdSpace (P.E s) Unit) P.cmCurve P.cmPeriod 1 F)
+    (hM : ∀ (σ : Gal(ℂ/K P)) (x : K P),
+      ‖σ (P.cmCurve.twistedTranslate 1 (x * P.cmPeriod) P.cmCurve.θ 0)‖ ≤ M)
+    (σ : Gal(ℂ/K P)) (z : Unit → 𝔸f (P.E s)) :
+    ‖σ (F (finVec z))‖ ≤ rexp M ^ (P.q₁ s * P.q₁ s) := by
+  set N : ℕ := P.q₁ s
+  let V : Space (P.E s) Unit 1 := stdSpace (P.E s) Unit
+  obtain ⟨γ, hγ⟩ : ∃ γ : Unit → P.E s, ratShift γ (entireTheta F) 0 = F (finVec z) :=
+    (V.range_apply_finVec_eq_range_ratShift_entireTheta hF.mem_finitePart).le ⟨z, rfl⟩
+  -- A value of `F` is a product of `N²` torsion values of `θ`.
+  have h_theta : F (finVec z) = V.θ (V.ϱ (finVec (finiteImage (-γ))) F) := by
+    rw [← entireTheta_zero, V.entireTheta_rho, neg_neg, hγ]
+  calc ‖σ (F (finVec z))‖
+    _ = ∏ k : Fin N, ‖σ (zetaCoordThetaTranslate P.cmCurve P.cmPeriod k (-γ ()) 0)‖ ^ N := by
+      rw [h_theta, hF.theta_translate, map_prod, norm_prod]
+      refine Finset.prod_congr rfl fun k _ ↦ ?_
+      rw [Fintype.prod_unique, map_pow, norm_pow]
+      rfl
+    _ ≤ ∏ _k : Fin N, rexp M ^ N := by
+      gcongr
+      exact (hM σ _).trans (by linarith [add_one_le_exp M])
+    _ = rexp M ^ (N * N) := by simp [← pow_mul]
+
 /-- The integral vacuum in rank one: a nonzero multiple of the vacuum has values at the finite
 points `finVec x` that are integral (`ιₚ` is the map to the `p`-adic complex numbers) and whose
 conjugates over `K` have modulus at most `exp (C q₁²)`, with `C` independent of `s`. -/
@@ -300,23 +329,6 @@ lemma exists_mul_vacElem_integral_bounded (P : Parameters) : ∃ C : ℕ, ∀ s 
   -- The vector `F` is the theta product for the lattice of `cmCurve` with the period `cmPeriod`.
   obtain ⟨F, hF : IsThetaProduct V P.cmCurve P.cmPeriod 1 F⟩ := exists_isThetaProduct_cmCurve V
   obtain ⟨c, hc_ne, Γ, _, a, b, h_card, hc⟩ := hF.exists_smul_vacElem_eq_sum
-  -- A value of `F` is a product of `N²` torsion values of `θ`.
-  have h_value (σ : Gal(ℂ/K P)) (z : Unit → 𝔸f (P.E s)) :
-      ‖σ (F (finVec z))‖ ≤ rexp M ^ (N * N) := by
-    obtain ⟨γ, hγ⟩ : ∃ γ : Unit → P.E s, ratShift γ (entireTheta F) 0 = F (finVec z) :=
-      (V.range_apply_finVec_eq_range_ratShift_entireTheta hF.mem_finitePart).le ⟨z, rfl⟩
-    have h_theta : F (finVec z) = V.θ (V.ϱ (finVec (finiteImage (-γ))) F) := by
-      rw [← entireTheta_zero, V.entireTheta_rho, neg_neg, hγ]
-    calc ‖σ (F (finVec z))‖
-      _ = ∏ k : Fin N, ‖σ (zetaCoordThetaTranslate P.cmCurve P.cmPeriod k (-γ ()) 0)‖ ^ N := by
-        rw [h_theta, hF.theta_translate, map_prod, norm_prod]
-        refine Finset.prod_congr rfl fun k _ ↦ ?_
-        rw [Fintype.prod_unique, map_pow, norm_pow]
-        rfl
-      _ ≤ ∏ _k : Fin N, rexp M ^ N := by
-        gcongr
-        exact (hM σ _).trans (by linarith [add_one_le_exp M])
-      _ = rexp M ^ (N * N) := by simp [← pow_mul]
   refine ⟨c, hc_ne, fun p _ _ x ↦ ?_, fun σ x ↦ ?_⟩
   · exact V.norm_mul_vacElem_le_one_of_eq_sum (hF.norm_le_one p) hc x
   · calc ‖σ (c * V.vacElem (finVec x))‖
@@ -326,7 +338,8 @@ lemma exists_mul_vacElem_integral_bounded (P : Parameters) : ∃ C : ℕ, ∀ s 
         exact (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ ↦
           V.norm_map_finHeisenbergOp_rho_finVec_apply σ (a k) b x F)
       _ ≤ card Γ * rexp M ^ (N * N) :=
-        (sum_le_sum fun k _ ↦ h_value σ _).trans_eq (by simp)
+        (sum_le_sum fun k _ ↦
+          show _ ≤ rexp M ^ (N * N) from norm_gal_thetaProduct_le hF hM σ _).trans_eq (by simp)
       _ ≤ rexp N ^ (2 * N) * rexp ⌈M⌉₊ ^ (N * N) := by
         grw [h_card, sq_q₁_pow_card_infinitePlace_le P s, ← Nat.le_ceil M]
       _ = rexp ((⌈M⌉₊ + 2 : ℕ) * N ^ 2) := by

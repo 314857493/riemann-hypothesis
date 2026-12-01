@@ -501,7 +501,7 @@ lemma enorm_amplitudeSum_le_orbitBound_top (hT : S.IsStable T)
   have ω_box (y : NumberField.InfinitePlace E → 𝔰.G₁) (v : NumberField.InfinitePlace E)
       (hy : ω y ≠ 0) (h_cut : InCut (y v) S.b) : y v ∈ frameBox S.frameBoxRadius := by
     simpa only [mul_one] using
-      hω_partition.mem_frameBox hy zero_le_one (h_cut.trans_eq (mul_one _).symm)
+      hω_partition.mem_frameBox hy (h_cut.trans_eq (mul_one _).symm)
   -- In each double coset choose a representative, one with `IsNearRepresentative` if there is one.
   choose ρ hρ using fun q : DoubleCoset.Quotient (G := S.G E) (S.classUnipotent₀ c)
     (S.classUnipotent c') ↦

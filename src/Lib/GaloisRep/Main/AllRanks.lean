@@ -56,7 +56,11 @@ Frobenii `s` at places `w` (`New.mostFrobenii`).
 These replace base change to `GL_n` (Labesse), Galois representations with local–global
 compatibility (Shin, Chenevier–Harris, Barnet-Lamb–Gee–Geraghty–Taylor) and the local Langlands
 correspondence. Local polynomials kill but need not be characteristic. No Weil–Deligne
-representation is built.
+representation is built. For Chenevier–Harris: G. Chenevier, M. Harris, Construction of
+automorphic Galois representations, II, Cambridge J. Math. 1 (2013) 53–73, Thm 3.2.3
+(pp. 66–67); there for GL_n over a CM field, with local–global compatibility at places not above ℓ
+only up to Frobenius semisimplification and the partial order ≺ (part (a′), Remark 4.3); full
+compatibility is due to Caraiani.
 
 Plan. `Lib.Shimura`: models of signature `(1, n - 1)`, the congruence relation and, for odd `n`,
 eigenvalues of forms with a cuspidal type in cohomology. `Lib.Cohomology`: base change, fixed point

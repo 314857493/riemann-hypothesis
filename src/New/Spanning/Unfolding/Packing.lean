@@ -90,11 +90,14 @@ have norm at most `frameBoxRadius * R`. -/
 lemma IsBoxPartitionOfUnity.mem_frameBox {c : S.Classes}
     {ω : (NumberField.InfinitePlace E → 𝔰.G₁) → ℝ≥0∞}
     (hω : S.IsBoxPartitionOfUnity c ω) {y : NumberField.InfinitePlace E → 𝔰.G₁} (hy : ω y ≠ 0)
-    {v : NumberField.InfinitePlace E} {R : ℝ} (hR : 0 ≤ R)
+    {v : NumberField.InfinitePlace E} {R : ℝ}
     (h_size : besselLength (y v) ≤ S.b ^ (6 * 𝔰.n + 2) * R) :
       y v ∈ frameBox (S.frameBoxRadius * R) := by
   intro a
   have hb : 1 ≤ S.b := S.one_le_b
+  have hb_pos : 0 < S.b := zero_lt_one.trans_le hb
+  have hR : 0 ≤ R :=
+    nonneg_of_mul_nonneg_right ((besselLength_nonneg (y v)).trans h_size) (pow_pos hb_pos _)
   grw [hω.mem_frameBox_besselLength y v hy a, h_size, frameBoxRadius, ← mul_assoc, ← pow_add]
   -- Exponents of `b`: `27 + 6 n + 2 ≤ 37 n`.
   gcongr
@@ -107,11 +110,11 @@ fixing the frame, times the indicator of the reduced points. If it is not zero a
 most `frameBoxRadius * R`, where `frameBoxRadius = b ^ (37 n)`. -/
 lemma mem_frameBox_of_classCutoff_ne_zero [HasPrimitiveRoot5040 E] [S.IsAdmissible] {c : S.Classes}
     {y : NumberField.InfinitePlace E → 𝔰.G₁} (hy : S.classCutoff c y ≠ 0)
-    {v : NumberField.InfinitePlace E} {R : ℝ} (hR : 0 ≤ R)
+    {v : NumberField.InfinitePlace E} {R : ℝ}
     (h_size : besselLength (y v) ≤ S.b ^ (6 * 𝔰.n + 2) * R) :
       y v ∈ frameBox (S.frameBoxRadius * R) := by
   rw [classCutoff] at hy
-  exact (isBoxPartitionOfUnity_reducedIndicator c).mem_frameBox (right_ne_zero_of_mul hy) hR h_size
+  exact (isBoxPartitionOfUnity_reducedIndicator c).mem_frameBox (right_ne_zero_of_mul hy) h_size
 
 /-- If the cutoff of the class `c` is not zero at `y` and all components of `y` have length at most
 `S.b ^ (6 n + 2)` with `n = 𝔰.n` (`InCut`), then `y` lies in the set `boxedPoints` of reduced points
@@ -426,7 +429,7 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
           · have h_large : 23 ≤ 𝔰.n := by linarith [S.ten_pow_five_le_varrho]
             nlinarith
   rw [image_eq_range, ← h_image, h_inj.encard_image]
-  grw [encard_le_of_separated (inv_pos.2 hNρ) (add_pos hρ hρ).le h_sep h_ball, h_ratio]
+  grw [encard_le_of_separated (inv_pos.2 hNρ) h_sep h_ball, h_ratio]
 
 /-- Let `k p` be classes and `γ p` rational elements with `p ↦ (k p, γ p)` injective, and let `B`
 be a nonempty set of indices with `k a = k b` and `(γ a)⁻¹ * γ b` in `S.classUnipotent₀ (k a)` for
@@ -488,7 +491,7 @@ lemma tsum_le_of_le_classCutoff_mul {c : S.Classes} {s : S.ResidueGL} {α : Type
       ((S.ratToInf (γ p))⁻¹ * y) v ∈ frameBox (S.frameBoxRadius * R) := by
     have h_pos : 0 < S.classCutoff (k p) ((S.ratToInf (γ p))⁻¹ * y) * x :=
       (pos_iff_ne_zero.2 hp).trans_le (h_le p hp)
-    exact mem_frameBox_of_classCutoff_ne_zero (left_ne_zero_of_mul h_pos.ne') (by positivity)
+    exact mem_frameBox_of_classCutoff_ne_zero (left_ne_zero_of_mul h_pos.ne')
       (h_size p hp v)
   rw [← tsum_subtype_support]
   generalize w.support = A at *

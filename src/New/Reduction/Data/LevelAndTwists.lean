@@ -210,9 +210,6 @@ instance {u : Bool} : D.HasLogBound u (P.bigOmega D.towerExp) (if u then 0 else 
     have h_sum : 0 ≤ ∑ w ∈ primitiveRoots P.q₀ ℂ,
         |Real.log ‖(Polynomial.cyclotomic P.q₀ ℂ).derivative.eval w‖| :=
       Finset.sum_nonneg fun w _ ↦ abs_nonneg _
-    have h_const : (0 : ℝ) ≤ P.vacuumBoundConst := P.vacuumBoundConst.cast_nonneg
-    have h_q₀ : (0 : ℝ) ≤ P.q₀ := P.q₀.cast_nonneg
-    have h_d : (0 : ℝ) ≤ P.d := P.d.cast_nonneg
     have h_le : |chowlaSelbergConst P.d| + 6 ≤ P.constantBound := by
       rw [constantBound]
       linarith

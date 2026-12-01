@@ -631,6 +631,35 @@ lemma M_div_b_le_levelPrime_sq (i : Fin 2) : S.M / S.b ≤ (S.levelPrime i : ℝ
   · grw [h_le 1]
   · grw [mul_comm, h_le 0]
 
+/-- For admissible filling data `S` of shape `𝔰` over a CM field `E` with `f` infinite places,
+parameter `b = S.b`, level `M = S.M`, and index `i : Fin 2`, let `meetBound` be the product of the
+level prime `p_i = S.levelPrime i` over the chosen places above `p_i` and their conjugates. Then
+`(b ^ (2 f) / meetBound) ^ k * 𝒟_main ≤ b⁻³⁰ 𝒟_id`, where `k = 𝔰.k`, `𝒟_main = S.mainSecondMoment`,
+and `𝒟_id = S.identitySecondMoment`. -/
+private lemma pow_div_prod_levelPrime_mul_mainSecondMoment_le [hS : S.IsAdmissible] (i : Fin 2) :
+    (S.b ^ (2 * Core.numInfPlaces E) /
+        (∏ _ : S.chosenPlaces i × Bool, S.levelPrime i : ℕ)) ^ 𝔰.k * S.mainSecondMoment ≤
+      (S.b ^ 30)⁻¹ * S.identitySecondMoment := by
+  -- With `m = k f`, `meetBound ≥ (M / b)^f` and `𝒟_main ≤ (M / b⁶)^m 𝒟_id`, the sums over links
+  -- give at most `(b³ / M)^m (M / b⁶)^m 𝒟_id = b^(-3m) 𝒟_id ≤ b⁻³⁰ 𝒟_id`.
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
+  set meetBound : ℕ := ∏ _ : S.chosenPlaces i × Bool, S.levelPrime i with h_meetBound_def
+  have hM : (0 : ℝ) < S.M := Nat.cast_pos.2 (two_pos.trans_le two_le_M)
+  have h_meetBound_ge : (S.M / S.b) ^ Core.numInfPlaces E ≤ meetBound := by
+    grw [h_meetBound_def, prod_const, card_univ, Fintype.card_prod, S.card_chosenPlaces,
+        Fintype.card_bool,
+      Nat.cast_pow, pow_mul', M_div_b_le_levelPrime_sq]
+  have h_exp : 30 ≤ 3 * (𝔰.k * Core.numInfPlaces E) := by
+    linarith [S.forty_le_k_mul_numInfPlaces]
+  calc _ ≤ (S.b ^ (2 * Core.numInfPlaces E) / (S.M / S.b) ^ Core.numInfPlaces E) ^ 𝔰.k *
+        ((S.M / S.b ^ 6) ^ (𝔰.k * Core.numInfPlaces E) * S.identitySecondMoment) := by
+        grw [hS.mainSecondMoment_le, ← h_meetBound_ge]
+    _ = (S.b ^ (3 * (𝔰.k * Core.numInfPlaces E)))⁻¹ * S.identitySecondMoment := by
+      simp only [div_pow]
+      field
+    _ ≤ (S.b ^ 30)⁻¹ * S.identitySecondMoment := by grw [pow_le_pow_right₀ S.one_le_b h_exp]
+
 /-- The second moment near the Bessel subgroup. Let `E` contain a primitive `5040`-th root of unity
 and let the filling `S` be admissible (`IsAdmissible`). Let `Ω` be the set of `s` that coincide with
 an element of `R̄₀` at the chosen places above `p_i`. Then the second moment over `Ω` of the terms
@@ -648,30 +677,15 @@ theorem secondMoment_compl_besselS_le [HasPrimitiveRoot5040 E] [hS : S.IsAdmissi
   have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   set Ω : Set S.ResidueGL := {s | ∃ t ∈ S.reducedImage besselS, s i = t i}
-  set meetBound : ℕ := ∏ _ : S.chosenPlaces i × Bool, S.levelPrime i with h_meetBound_def
+  set meetBound : ℕ := ∏ _ : S.chosenPlaces i × Bool, S.levelPrime i
   have h_meetBound_ne : meetBound ≠ 0 :=
     prod_ne_zero_iff.2 fun _ _ ↦ (S.levelPrime_prime_and_ne i).1.ne_zero
   -- Every `s ∈ Ω` meets at the `f` chosen places above `p_i` and at their conjugates.
   have h_meet : ∀ s ∈ Ω, meetBound ≤ S.meetNorm s := fun s ⟨t, ht, hs⟩ ↦
     prod_levelPrime_le_meetNorm_of_eq ht hs
-  -- With `m = k f`, `meetBound ≥ (M / b)^f` and `𝒟_main ≤ (M / b⁶)^m 𝒟_id`, the sums over links
-  -- give at most `(b³ / M)^m (M / b⁶)^m 𝒟_id = b^(-3m) 𝒟_id ≤ b⁻³⁰ 𝒟_id`.
   have h_links : (S.b ^ (2 * Core.numInfPlaces E) / meetBound) ^ 𝔰.k * S.mainSecondMoment ≤
-      (S.b ^ 30)⁻¹ * S.identitySecondMoment := by
-    have hM : (0 : ℝ) < S.M := Nat.cast_pos.2 (two_pos.trans_le two_le_M)
-    have h_meetBound_ge : (S.M / S.b) ^ Core.numInfPlaces E ≤ meetBound := by
-      grw [h_meetBound_def, prod_const, card_univ, Fintype.card_prod, S.card_chosenPlaces,
-          Fintype.card_bool,
-        Nat.cast_pow, pow_mul', M_div_b_le_levelPrime_sq]
-    have h_exp : 30 ≤ 3 * (𝔰.k * Core.numInfPlaces E) := by
-      linarith [S.forty_le_k_mul_numInfPlaces]
-    calc _ ≤ (S.b ^ (2 * Core.numInfPlaces E) / (S.M / S.b) ^ Core.numInfPlaces E) ^ 𝔰.k *
-          ((S.M / S.b ^ 6) ^ (𝔰.k * Core.numInfPlaces E) * S.identitySecondMoment) := by
-          grw [hS.mainSecondMoment_le, ← h_meetBound_ge]
-      _ = (S.b ^ (3 * (𝔰.k * Core.numInfPlaces E)))⁻¹ * S.identitySecondMoment := by
-        simp only [div_pow]
-        field
-      _ ≤ (S.b ^ 30)⁻¹ * S.identitySecondMoment := by grw [pow_le_pow_right₀ S.one_le_b h_exp]
+      (S.b ^ 30)⁻¹ * S.identitySecondMoment :=
+    pow_div_prod_levelPrime_mul_mainSecondMoment_le i
   have h_sqrt : √(secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω) ≤
       2 * (S.b ^ 15)⁻¹ * √S.identitySecondMoment :=
     calc _ ≤ √((S.b ^ (2 * Core.numInfPlaces E) / meetBound) ^ 𝔰.k * S.mainSecondMoment) +

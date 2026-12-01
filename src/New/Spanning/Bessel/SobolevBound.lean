@@ -671,6 +671,56 @@ lemma New.RealPlace.norm_convolutionWeight_le {𝔰 : Shape} {R : ℝ} (hR : 0 <
     grw [norm_div, norm_mul, entry_le, inv_entry_le]
     simp [abs_of_pos hR, hR.ne', ← sq]
 
+/-- Let `𝔰 : Shape`, `I : Type` be a finite type, and `R : ℝ` satisfy `0 < R`. Let
+`V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)`,
+`ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ`, `i : List 𝔰.ConvolutionDerivIndex`,
+`γ : ℝ → 𝔰.G₁`, `X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ`, `t : ℝ`, and `y : 𝔰.G₁`. Suppose that
+for every curve `γ' : ℝ → 𝔰.G₁` and matrix `Y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ` such that
+`s ↦ (γ' s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)` (for `s : ℝ`) has derivative `γ' t * Y` at `t`,
+the composite `V (i.map Prod.fst) ∘ γ'` has derivative
+`∑ a : 𝔰.BesselIndex, ∑ b : 𝔰.BesselIndex, Y a b • V ((a, b) :: i.map Prod.fst) (γ' t)` at `t`.
+Suppose further that for all `a`, `b`, `c`, `d : 𝔰.BesselIndex`,
+`ψ (((a, b), c, d) :: i) y = ψ i y * (y⁻¹.val a d * y.val c b / R ^ 2)`, and that
+`s ↦ (γ s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)` (for `s : ℝ`) has derivative `γ t * X` at `t`.
+Then `s ↦ ψ i y • V (i.map Prod.fst) (γ s * y)` (for `s : ℝ`) has derivative
+`∑ l : 𝔰.ConvolutionDerivIndex, (R ^ 2 • X) l.2.2 l.2.1 • ψ (l :: i) y •
+V ((l :: i).map Prod.fst) (γ t * y)` at `t`. -/
+private lemma New.RealPlace.hasDerivAt_smul_comp_mul_right {𝔰 : Shape} {I : Type} [Fintype I]
+    {R : ℝ} (hR : 0 < R)
+    {V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)}
+    {ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ}
+    {i : List 𝔰.ConvolutionDerivIndex} {γ : ℝ → 𝔰.G₁}
+    {X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ} {t : ℝ} {y : 𝔰.G₁}
+    (V_deriv : ∀ (γ' : ℝ → 𝔰.G₁) (Y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ),
+      HasDerivAt (fun s : ℝ ↦ (γ' s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)) (γ' t * Y) t →
+      HasDerivAt (V (i.map Prod.fst) ∘ γ')
+        (∑ a : 𝔰.BesselIndex, ∑ b : 𝔰.BesselIndex,
+          Y a b • V ((a, b) :: i.map Prod.fst) (γ' t)) t)
+    (ψ_cons : ∀ (a b c d : 𝔰.BesselIndex),
+      ψ (((a, b), c, d) :: i) y = ψ i y * (y⁻¹.val a d * y.val c b / R ^ 2))
+    (hγ : HasDerivAt (fun s : ℝ ↦ (γ s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)) (γ t * X) t) :
+    HasDerivAt (fun s : ℝ ↦ ψ i y • V (i.map Prod.fst) (γ s * y))
+      (∑ l : 𝔰.ConvolutionDerivIndex,
+        (R ^ 2 • X) l.2.2 l.2.1 • ψ (l :: i) y • V ((l :: i).map Prod.fst) (γ t * y)) t := by
+  let Y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := y⁻¹ * X * y
+  have log_deriv : HasDerivAt (fun s ↦ ((γ s * y : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ))
+      ((γ t * y : 𝔰.G₁) * Y) t := by simpa [Y, mul_assoc] using hγ.mul_const _
+  -- The entries of `Y = y⁻¹ * X * y` bring the new factors of the weights.
+  have Y_apply (a b : 𝔰.BesselIndex) :
+      ψ i y * Y a b = ∑ c, ∑ d, (R ^ 2 • X) d c * ψ (((a, b), c, d) :: i) y := by
+    have hR' : (R : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (ofReal_ne_zero.2 hR.ne')
+    simp only [Y, ψ_cons, InvMemClass.coe_inv, coe_units_inv, Matrix.mul_apply,
+      Finset.sum_mul, Finset.mul_sum, Matrix.smul_apply, real_smul, ofReal_pow]
+    refine Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun d _ ↦ ?_
+    rw [mul_div_assoc', mul_div_assoc', mul_assoc ((R : ℂ) ^ 2), mul_div_cancel_left₀ _ hR']
+    ring
+  have F'_eq : ψ i y • ∑ a, ∑ b, Y a b • V ((a, b) :: i.map Prod.fst) (γ t * y) =
+      ∑ l : 𝔰.ConvolutionDerivIndex,
+        (R ^ 2 • X) l.2.2 l.2.1 • ψ (l :: i) y • V ((l :: i).map Prod.fst) (γ t * y) := by
+    simp only [sum_prod_type, List.map_cons, Finset.smul_sum, smul_smul, Y_apply,
+      Finset.sum_smul]
+  exact ((V_deriv (fun s ↦ γ s * y) Y log_deriv).fun_const_smul (ψ i y)).congr_deriv F'_eq
+
 /-- Let `V w` be bounded continuous functions on `G₁` such that along a curve `γ` in `G₁` with
 `γ' = γ X` the derivative of `V w ∘ γ` is `∑ X a b • V ((a, b) :: w) ∘ γ`. Since
 `g e^X y = g y e^(y⁻¹ X y)`, a derivative of `g ↦ ∫ ψ i y • V w (g y)` is a sum of such integrals in
@@ -708,23 +758,9 @@ lemma New.RealPlace.hasDerivWords_integral {𝔰 : Shape} {I : Type} [Fintype I]
   have t₀_mem : t₀ ∈ N := h_curve.self_of_nhds
   have coeff_le (t : ℝ) (ht : t ∈ N) (l : 𝔰.ConvolutionDerivIndex) : ‖coeff t l‖ ≤ R ^ 2 * C := by
     grw [norm_apply_le_l2_opNorm, norm_smul, ht.2, Real.norm_of_nonneg (by positivity)]
-  have T_deriv (y : 𝔰.G₁) (t : ℝ) (ht : t ∈ N) : HasDerivAt (fun t ↦ T i (γ t) y) (F' t y) t := by
-    let Y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := y⁻¹ * X t * y
-    have log_deriv : HasDerivAt (fun s ↦ ((γ s * y : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ))
-        ((γ t * y : 𝔰.G₁) * Y) t := by simpa [Y, mul_assoc] using ht.1.mul_const _
-    -- The entries of `Y = y⁻¹ * X t * y` bring the new factors of the weights.
-    have Y_apply (a b : 𝔰.BesselIndex) :
-        ψ i y * Y a b = ∑ c, ∑ d, coeff t ((a, b), c, d) * ψ (((a, b), c, d) :: i) y := by
-      have hR' : (R : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (ofReal_ne_zero.2 hR.ne')
-      simp only [Y, coeff, ψ_cons, InvMemClass.coe_inv, coe_units_inv, Matrix.mul_apply,
-        Finset.sum_mul, Finset.mul_sum, Matrix.smul_apply, real_smul, ofReal_pow]
-      refine Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun d _ ↦ ?_
-      rw [mul_div_assoc', mul_div_assoc', mul_assoc ((R : ℂ) ^ 2), mul_div_cancel_left₀ _ hR']
-      ring
-    have F'_eq : ψ i y • ∑ a, ∑ b, Y a b • V ((a, b) :: i.map Prod.fst) (γ t * y) = F' t y := by
-      simp only [F', T, sum_prod_type, List.map_cons, Finset.smul_sum, smul_smul, Y_apply,
-        Finset.sum_smul]
-    exact ((V_deriv _ (fun s ↦ γ s * y) Y t log_deriv).fun_const_smul (ψ i y)).congr_deriv F'_eq
+  have T_deriv (y : 𝔰.G₁) (t : ℝ) (ht : t ∈ N) : HasDerivAt (fun t ↦ T i (γ t) y) (F' t y) t :=
+    hasDerivAt_smul_comp_mul_right hR (fun γ' Y h ↦ V_deriv _ γ' Y t h)
+      (fun a b c d ↦ ψ_cons a b c d i y) ht.1
   choose M hM using fun w ↦ (V_bounded w).bounded
   have hC : 0 ≤ C := (norm_nonneg _).trans t₀_mem.2
   have F'_le (y : 𝔰.G₁) (t : ℝ) (ht : t ∈ N) :

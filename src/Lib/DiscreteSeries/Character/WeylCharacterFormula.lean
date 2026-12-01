@@ -553,6 +553,47 @@ lemma prod_weightMinors_toSquareBlock (k : maxCompactU ε) :
     _ = weightMinors ν A :=
       (weightMinors_eq_det_zpow_mul_prod k.val.val.det_ne_zero _ _ h_bounds).symm
 
+/-- Let `ε` be signs on a finite type `n`, `K = U(diag ε) ∩ U(n)`, and `ν : HCParam ε` a parameter.
+Let `R` be a continuous matrix representation of `K` on a finite index type `ι` whose only commuting
+matrices are scalars. If `New.weightMinors ν` is a matrix coefficient `k ↦ w ⬝ᵥ R k *ᵥ v` of `R` for
+vectors `v` and `w` on `ι`, then the normalised conjugation mean `New.HCParam.kTypeChar ν` equals
+the trace of `R` at every element `k` of `K`. -/
+private lemma kTypeChar_eq_trace_of_coeff {ι : Type} [Fintype ι] [DecidableEq ι]
+    (R : maxCompactU ε →* Matrix ι ι ℂ) (h_cont : Continuous fun k : maxCompactU ε ↦ R k)
+    {v w : ι → ℂ} (h_coeff : ∀ k : maxCompactU ε, w ⬝ᵥ R k *ᵥ v = weightMinors ν k)
+    (h_comm : ∀ A : Matrix ι ι ℂ, (∀ k : maxCompactU ε, A * R k = R k * A) →
+      A ∈ Set.range (scalar ι)) :
+    ∀ k : maxCompactU ε, ν.kTypeChar k = (R k).trace := by
+  -- The mean `A` of `R g (v wᵀ) R g⁻¹` over `K` commutes with `R`, hence is a scalar `z`;
+  -- `h_mean L` says that `L A` is the mean of `L (R g (v wᵀ) R g⁻¹)` for a linear map `L`.
+  obtain ⟨A, hA, h_mean⟩ :=
+    exists_intertwining_mean (haarK ε) R R (vecMulVec v w) (by fun_prop)
+  obtain ⟨z, rfl⟩ : A ∈ Set.range (scalar ι) := h_comm A hA
+  have h_one : w ⬝ᵥ v = 1 := by simpa using h_coeff 1
+  -- Apply the functionals `X ↦ tr (X R k)` and `X ↦ wᵀ X v` to the mean; the second takes the
+  -- value `z` on the scalar, because `wᵀ v = weightMinors ν 1 = 1`.
+  have h_integral (k : maxCompactU ε) :
+      ∫ g, weightMinors ν (g⁻¹ * k * g).val ∂haarK ε = z * (R k).trace := by
+    have h_trace_conj (g : maxCompactU ε) :
+        (R g * vecMulVec v w * R g⁻¹ * R k).trace = weightMinors ν (g⁻¹ * k * g).val := by
+      rw [← h_coeff]
+      simp [mul_vecMulVec, vecMulVec_mul, ← dotProduct_mulVec, dotProduct_comm (_ *ᵥ _)]
+    simpa [h_trace_conj, ← smul_one_eq_diagonal] using
+      h_mean (traceLinearMap _ ℂ ℂ ∘ₗ .mulRight ℂ (R k))
+  have h_norm : ν.kTypeNormSq = z := by
+    -- the functional `X ↦ wᵀ X v`
+    let coeffMap : Matrix ι ι ℂ →ₗ[ℂ] ℂ :=
+      (dotProductBilin ℂ ℂ w).comp ((mulVecBilin ℂ ℂ).flip v)
+    have h_normSq (g : maxCompactU ε) :
+        coeffMap (R g * vecMulVec v w * R g⁻¹) = (‖weightMinors ν g‖ ^ 2 : ℝ) := by
+      simp [coeffMap, mul_vecMulVec, vecMulVec_mul, vecMulVec_mulVec, ← dotProduct_mulVec,
+        weightMinors_unitary_inv, conj_mul', h_coeff]
+    rw [kTypeNormSq, ← integral_complex_ofReal,
+      ← show coeffMap (scalar _ z) = z by simp [coeffMap, ← smul_one_eq_diagonal, h_one],
+      ← h_mean coeffMap]
+    simp [h_normSq]
+  exact fun k ↦ by simp [↓h_integral, ← h_norm, ne_of_gt, kTypeChar]
+
 /-- Suppose that, with respect to numberings `p τ` of the blocks `{i | ε i = τ}`, the weight `ν` is
 a constant `e τ` plus the partition `New.diagramWeight` of `κ` (whose `k`th part is the sum of the
 `κ τ h` with `k < h < #block`). Here `New.HCParam.kTypeChar ν` is the function `g ↦ (∫ y,
@@ -589,40 +630,15 @@ lemma kTypeChar_diagTorusK_eq_trace_schur {κ : ℤˣ → ℕ → ℕ} {e : ℤ�
     simp [R, blocks, toParabolic, weylRep, Units.smul_def, blockHom, toSquareBlock_def]
     -- `try` is needed as the discharger is run on other side conditions as well
     fun_prop (disch := try exact fun k ↦ .inl (blocks k _).det_ne_zero)
-  -- The mean `A` of `R g (v wᵀ) R g⁻¹` over `K` commutes with `R`, hence is a scalar `z`;
-  -- `h_mean L` says that `L A` is the mean of `L (R g (v wᵀ) R g⁻¹)` for a linear map `L`.
-  obtain ⟨A, hA, h_mean⟩ :=
-    exists_intertwining_mean (haarK ε) R R (vecMulVec v w) (by fun_prop)
-  obtain ⟨z, rfl⟩ : A ∈ Set.range (scalar (WeylIndexFamily m κ)) :=
+  have h_comm (A : Matrix (WeylIndexFamily m κ) (WeylIndexFamily m κ) ℂ)
+      (hA : ∀ k : maxCompactU ε, A * R k = R k * A) :
+      A ∈ Set.range (scalar (WeylIndexFamily m κ)) :=
     mem_range_scalar_of_commute_schur fun g hg ↦ by
       obtain ⟨y, -, rfl⟩ := exists_maxCompactU_of_blocks g hg
       -- the two sides differ from those of `A * R y = R y * A` by a nonzero scalar
       simpa [R, weylRep, Units.smul_def, GeneralLinearGroup.det_ne_zero, zpow_ne_zero] using! hA y
-  have h_one : w ⬝ᵥ v = 1 := by simpa using h_coeff 1
-  -- Apply the functionals `X ↦ tr (X R k)` and `X ↦ wᵀ X v` to the mean; the second takes the
-  -- value `z` on the scalar, because `wᵀ v = weightMinors ν 1 = 1`.
-  have h_integral (k : maxCompactU ε) :
-      ∫ g, weightMinors ν (g⁻¹ * k * g).val ∂haarK ε = z * (R k).trace := by
-    have h_trace_conj (g : maxCompactU ε) :
-        (R g * vecMulVec v w * R g⁻¹ * R k).trace = weightMinors ν (g⁻¹ * k * g).val := by
-      rw [← h_coeff]
-      simp [mul_vecMulVec, vecMulVec_mul, ← dotProduct_mulVec, dotProduct_comm (_ *ᵥ _)]
-    simpa [h_trace_conj, ← smul_one_eq_diagonal] using
-      h_mean (traceLinearMap _ ℂ ℂ ∘ₗ .mulRight ℂ (R k))
-  have h_norm : ν.kTypeNormSq = z := by
-    -- the functional `X ↦ wᵀ X v`
-    let coeffMap : Matrix (WeylIndexFamily m κ) (WeylIndexFamily m κ) ℂ →ₗ[ℂ] ℂ :=
-      (dotProductBilin ℂ ℂ w).comp ((mulVecBilin ℂ ℂ).flip v)
-    have h_normSq (g : maxCompactU ε) :
-        coeffMap (R g * vecMulVec v w * R g⁻¹) = (‖weightMinors ν g‖ ^ 2 : ℝ) := by
-      simp [coeffMap, mul_vecMulVec, vecMulVec_mul, vecMulVec_mulVec, ← dotProduct_mulVec,
-        weightMinors_unitary_inv, conj_mul', h_coeff]
-    rw [kTypeNormSq, ← integral_complex_ofReal,
-      ← show coeffMap (scalar _ z) = z by simp [coeffMap, ← smul_one_eq_diagonal, h_one],
-      ← h_mean coeffMap]
-    simp [h_normSq]
-  have h_trace (k : maxCompactU ε) : ν.kTypeChar k = (R k).trace := by
-    simp [↓h_integral, ← h_norm, ne_of_gt, kTypeChar]
+  have h_trace (k : maxCompactU ε) : ν.kTypeChar k = (R k).trace :=
+    kTypeChar_eq_trace_of_coeff R h_cont h_coeff h_comm k
   have h_blocks (τ : ℤˣ) :
       (blocks (diagTorusK x) τ : Matrix (m τ) (m τ) ℂ) = diagonal fun a : m τ ↦ (x a : ℂ) := by
     ext

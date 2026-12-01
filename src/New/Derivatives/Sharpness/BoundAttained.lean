@@ -453,6 +453,59 @@ lemma norm_map_mul_intVacuum_le {P : Parameters} (D : Data P) {l : D.Φ → ℕ}
   exact (mul_le_mul h_int h_vac (norm_nonneg _) (exp_nonneg _)).trans
     (by rw [← exp_add]; exact Real.exp_le_exp.2 h_exponent)
 
+/-- For a prime `p` with a `p`-adic place (`PadicPlace p`), giving the embedding `ιₚ : ℂ → ℂ_[p]`,
+a finite index type `ι`, a real number `S`, natural numbers `m₀ ≠ 0` and `k`, nonzero families
+`L, F : ι → ℕ`, and complex numbers `c₀ ≠ 0`, `a`, `b`, if
+`p ^ (-(S + 2 * ∑ i, v_p(L i) - ∑ i, v_p(F i))) * ‖ιₚ (m₀ ^ k * c₀)‖ ≤ ‖ιₚ (a * b)‖` (where
+`v_p = padicValNat p`), then
+`p ^ (-S) ≤ ‖ιₚ (a / ((m₀ ^ k * ∏ i, L i ^ 2 : ℕ) * c₀) * (∏ i, F i : ℕ) * b)‖`. -/
+private lemma rpow_neg_le_norm_div_mul_prod {ι : Type} [Fintype ι] (p : ℕ) [hp : Fact p.Prime]
+    [PadicPlace p] {S : ℝ} {m₀ k : ℕ} (hm₀ : m₀ ≠ 0) {c₀ a b : ℂ} (hc₀ : c₀ ≠ 0)
+    {L F : ι → ℕ} (hL : ∀ i : ι, L i ≠ 0) (hF : ∀ i : ι, F i ≠ 0)
+    (h_coeff : (p : ℝ) ^ (-(S + 2 * ∑ i : ι, (padicValNat p (L i) : ℝ) -
+        ∑ i : ι, (padicValNat p (F i) : ℝ))) * ‖(ιₚ ((m₀ : ℂ) ^ k * c₀) : ℂ_[p])‖ ≤
+      ‖(ιₚ (a * b) : ℂ_[p])‖) :
+    (p : ℝ) ^ (-S) ≤ ‖(ιₚ (a / ((m₀ ^ k * ∏ i : ι, L i ^ 2 : ℕ) * c₀) *
+      (∏ i : ι, F i : ℕ) * b) : ℂ_[p])‖ := by
+  -- Multiply by `∏ i, F i` and divide by `(m₀ ^ k * ∏ i, L i ^ 2) * c₀`.
+  let valLoss : ℝ := ∑ i : ι, (padicValNat p (L i) : ℝ)
+  let valFactorial : ℝ := ∑ i : ι, (padicValNat p (F i) : ℝ)
+  set scaledVac : ℂ := (m₀ : ℂ) ^ k * c₀ with h_scaledVac
+  have hp_pos : (0 : ℝ) < p := mod_cast hp.out.pos
+  have h_normVac : 0 < ‖(ιₚ scaledVac : ℂ_[p])‖ := by
+    have h_ne : scaledVac ≠ 0 := mul_ne_zero (pow_ne_zero _ (Nat.cast_ne_zero.2 hm₀)) hc₀
+    exact norm_pos_iff.2 fun h ↦ h_ne (ιₚ.injective (h.trans ιₚ.map_zero'.symm))
+  have h_factor :
+      ((m₀ ^ k * ∏ i : ι, L i ^ 2 : ℕ) : ℂ) * c₀ = scaledVac * (∏ i : ι, L i : ℕ) ^ 2 := by
+    push_cast [h_scaledVac, Finset.prod_pow]
+    ring
+  have h_normLoss : ‖(ιₚ (∏ i : ι, L i : ℕ) : ℂ_[p])‖ = p ^ (-valLoss) :=
+    norm_natCast_prod_eq_rpow_neg_sum hL
+  have h_normFactorial : ‖(ιₚ (∏ i : ι, F i : ℕ) : ℂ_[p])‖ = p ^ (-valFactorial) :=
+    norm_natCast_prod_eq_rpow_neg_sum hF
+  calc (p : ℝ) ^ (-S)
+      = (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) *
+          (p ^ (-(S + 2 * valLoss - valFactorial)) * ‖(ιₚ scaledVac : ℂ_[p])‖) := by
+        rw [mul_inv, ← rpow_natCast, ← rpow_mul hp_pos.le, ← rpow_neg hp_pos.le]
+        have h_cancel : ‖(ιₚ scaledVac : ℂ_[p])‖⁻¹ * ‖(ιₚ scaledVac : ℂ_[p])‖ = 1 :=
+          inv_mul_cancel₀ h_normVac.ne'
+        calc (p : ℝ) ^ (-S)
+            = ((p : ℝ) ^ (-(-valLoss * (2 : ℕ))) * p ^ (-valFactorial) *
+                p ^ (-(S + 2 * valLoss - valFactorial))) *
+                (‖(ιₚ scaledVac : ℂ_[p])‖⁻¹ * ‖(ιₚ scaledVac : ℂ_[p])‖) := by
+              rw [h_cancel, mul_one, ← rpow_add hp_pos, ← rpow_add hp_pos]
+              congr 1
+              push_cast
+              ring
+          _ = _ := by ring
+    _ ≤ (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) *
+          ‖(ιₚ (a * b) : ℂ_[p])‖ := by
+        gcongr
+    _ = _ := by
+        rw [← h_normLoss, ← h_normFactorial, h_factor]
+        simp only [map_mul, map_div₀, map_pow, norm_mul, norm_div, norm_pow]
+        ring
+
 /-- Sharpness. Let `D` be admissible data for the parameters `P`, with `K = ℚ(√-d)` for the prime
 `d = P.d` and `E = D.E = P.E D.towerExp` the extension of `K` by the roots of unity of order
 `q₁ = D.q₁`. For degrees `l` with `κ ≤ l ≤ κ + x ^ 42` at the weights `κ = D.weight` there is a
@@ -474,7 +527,7 @@ theorem exists_rpow_neg_localPrimeSumTotal_le_norm_coeff {P : Parameters} (D : D
             (P.vacuumScale D.towerExp ^ 12 / t * (∏ τ : D.Φ, (l τ)!) *
             coeff γ (D.twelveTaylor (D.indicatorDatum 𝔪 y₀)))‖ := by
   -- Take `t = M ^ (12 f) c₀ ∏ B_τ ^ 2` for a nonzero value `c₀` of the integral vacuum; combine
-  -- the reduction with the bound for `val₁₂(l)`.
+  -- the reduction with the bound for `val₁₂(l)`, then rescale by `rpow_neg_le_norm_div_mul_prod`.
   obtain ⟨y, hy⟩ := exists_intVacuum_ne_zero (V := D.twelveSpace)
   -- a tight frame with multiplicities at least `6 f b` and a unit linear form at every prime
   obtain ⟨J, _, w, c, hw, hc, h_unit⟩ := D.exists_isTightFrame
@@ -484,7 +537,7 @@ theorem exists_rpow_neg_localPrimeSumTotal_le_norm_coeff {P : Parameters} (D : D
     mul_ne_zero (Nat.cast_ne_zero.2 (mul_ne_zero (pow_ne_zero _ (NeZero.ne D.M))
       (Finset.prod_ne_zero_iff.2 fun τ _ ↦ pow_ne_zero 2 (D.lossProduct_ne_zero _)))) hy
   refine ⟨intFactor * c₀, ht, D.norm_map_mul_intVacuum_le (fun τ ↦ (hl τ).2) y,
-    fun 𝔪 h𝔪 p hp _ ↦ ?_⟩
+    fun 𝔪 h𝔪 p _ _ ↦ ?_⟩
   obtain ⟨ν, rfl⟩ : ∃ ν : D.Φ × Unit →₀ ℕ, (fun τ ↦ ν (τ, ())) = l :=
     ⟨equivFunOnFinite.symm fun x ↦ l x.1, rfl⟩
   obtain ⟨i₀, hi₀⟩ := h_unit p
@@ -503,46 +556,8 @@ theorem exists_rpow_neg_localPrimeSumTotal_le_norm_coeff {P : Parameters} (D : D
     simpa only [sum_prod_type, Fintype.sum_unique, PUnit.default_eq_unit] using
       D.leastValLE_twelve ⟨fun τ ↦ (hl τ).1, fun τ ↦ (hl τ).2⟩ hw (i₀ := i₀) fun x ↦ hi₀ x.1
   obtain ⟨γ, y₀, hγ, h_coeff⟩ := D.exists_le_norm_coeff_indicatorDatum hw h_degree h_leastVal h𝔪 y
-  refine ⟨γ, y₀, hγ, ?_⟩
-  -- Multiply by `l!` and divide by `t`.
-  set scaledVac : ℂ := D.M ^ (D.f * 12) * c₀ with h_scaledVac
-  have hp_pos : (0 : ℝ) < p := mod_cast hp.out.pos
-  have h_normVac : 0 < ‖(ιₚ scaledVac : ℂ_[p])‖ := by
-    have h_ne : scaledVac ≠ 0 :=
-      mul_ne_zero (pow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne D.M))) hy
-    exact norm_pos_iff.2 fun h ↦ h_ne (ιₚ.injective (h.trans ιₚ.map_zero'.symm))
-  have h_factor :
-      intFactor * c₀ = scaledVac * (∏ τ : D.Φ, D.lossProduct (ν (τ, ())) : ℕ) ^ 2 := by
-    push_cast [h_scaledVac, intFactor, Finset.prod_pow]
-    ring
-  have h_normLoss : ‖(ιₚ (∏ τ : D.Φ, D.lossProduct (ν (τ, ())) : ℕ) : ℂ_[p])‖ = p ^ (-valLoss) :=
-    norm_natCast_prod_eq_rpow_neg_sum fun τ ↦ D.lossProduct_ne_zero _
-  have h_normFactorial : ‖(ιₚ (∏ τ : D.Φ, (ν (τ, ()))! : ℕ) : ℂ_[p])‖ = p ^ (-valFactorial) :=
-    norm_natCast_prod_eq_rpow_neg_sum fun τ ↦ factorial_ne_zero _
-  calc (p : ℝ) ^ (-D.localPrimeSumTotal p)
-      = (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) *
-          (p ^ (-(D.localPrimeSumTotal p + 2 * valLoss - valFactorial)) *
-            ‖(ιₚ scaledVac : ℂ_[p])‖) := by
-        rw [mul_inv, ← rpow_natCast, ← rpow_mul hp_pos.le, ← rpow_neg hp_pos.le]
-        have h_cancel : ‖(ιₚ scaledVac : ℂ_[p])‖⁻¹ * ‖(ιₚ scaledVac : ℂ_[p])‖ = 1 :=
-          inv_mul_cancel₀ h_normVac.ne'
-        calc (p : ℝ) ^ (-D.localPrimeSumTotal p)
-            = ((p : ℝ) ^ (-(-valLoss * (2 : ℕ))) * p ^ (-valFactorial) *
-                p ^ (-(D.localPrimeSumTotal p + 2 * valLoss - valFactorial))) *
-                (‖(ιₚ scaledVac : ℂ_[p])‖⁻¹ * ‖(ιₚ scaledVac : ℂ_[p])‖) := by
-              rw [h_cancel, mul_one, ← rpow_add hp_pos, ← rpow_add hp_pos]
-              congr 1
-              push_cast
-              ring
-          _ = _ := by ring
-    _ ≤ (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) *
-          ‖ιₚ (P.vacuumScale D.towerExp ^ 12 * coeff γ
-            (D.twelveTaylor (D.indicatorDatum 𝔪 y₀)))‖ := by
-        gcongr
-    _ = _ := by
-        rw [← h_normLoss, ← h_normFactorial, h_factor]
-        simp only [map_mul, map_div₀, map_pow, norm_mul, norm_div, norm_pow]
-        ring
+  exact ⟨γ, y₀, hγ, rpow_neg_le_norm_div_mul_prod p (NeZero.ne D.M) hy
+    (fun τ ↦ D.lossProduct_ne_zero _) (fun τ ↦ factorial_ne_zero _) h_coeff⟩
 
 end Data
 

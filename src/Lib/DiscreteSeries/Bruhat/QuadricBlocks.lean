@@ -219,6 +219,70 @@ lemma measurePreserving_join_coordinates {κ₂ : Type} [Fintype κ₂] (e : κ�
     (volume_preserving_prodAssoc.comp measurePreserving_swap)).prod (.id skewMeasure)).comp
     ((measurePreserving_prodAssoc volume volume skewMeasure).symm _)
 
+/-- Let `A` be a star ring with place structure, `l` an s-finite kernel disintegrating volume on
+`A^B` along the unit form, and `T` a Hermitian form on `A^κ` split orthogonally by a bijection
+`e : κ₂ ⊕ B ≃ κ` into a form `T₂` on `A^κ₂` and the unit block on `A^B`. For a skew index `β`,
+define the kernel `ζ` sending `y` on `Fin 2 ⊕ κ₂` to `l` at `β` minus the quadric index of `y` for
+the hyperbolic plane plus `T₂`, and let `join`, assumed measurable, recombine coordinates along the
+induced bijection `ε : (Fin 2 ⊕ κ₂) ⊕ B ≃ Fin 2 ⊕ κ`. Then pushing forward `volume ⊗ₘ ζ` along
+`join` gives `quadricMeasure T β`. -/
+private lemma IsDisintegration.map_compProd_quadricMeasure [DecidableEq B] [DecidableEq κ]
+    {κ₂ : Type} [Fintype κ₂] {l : Kernel (skewAdjoint A) (B → A)} [IsSFiniteKernel l]
+    (hl : IsDisintegration volume (1 : Matrix B B A) l) {T : Matrix κ κ A} (hT : Tᴴ = T)
+    (e : κ₂ ⊕ B ≃ κ)
+    (h_orth : ∀ (i : B) (k : κ), T (e (inr i)) k = (1 : Matrix κ κ A) (e (inr i)) k)
+    (β : skewAdjoint A)
+    (h_join : Measurable fun p : (Fin 2 ⊕ κ₂ → A) × (B → A) ↦
+      (p.1 ⊕ᵥ p.2) ∘ ((Equiv.sumAssoc ..).trans (.sumCongr (.refl _) e)).symm) :
+    (volume ⊗ₘ l.comap
+        (fun y ↦ β - quadricIndex (star y ⬝ᵥ planeSumGram (T.submatrix (e ∘ inl) (e ∘ inl)) *ᵥ y))
+        (by fun_prop)).map
+      (fun p : (Fin 2 ⊕ κ₂ → A) × (B → A) ↦
+        (p.1 ⊕ᵥ p.2) ∘ ((Equiv.sumAssoc ..).trans (.sumCongr (.refl _) e)).symm) =
+      quadricMeasure T β := by
+  classical
+  let T₂ : Matrix κ₂ κ₂ A := T.submatrix (e ∘ inl) (e ∘ inl)
+  have hT₂ : T₂ᴴ = T₂ := by rw [conjTranspose_submatrix, hT]
+  have h_split : T.submatrix e e = fromBlocks T₂ 0 0 1 :=
+    submatrix_eq_fromBlocks_one_of_orthonormal hT e h_orth
+  let ε : (Fin 2 ⊕ κ₂) ⊕ B ≃ Fin 2 ⊕ κ := (Equiv.sumAssoc ..).trans (.sumCongr (.refl _) e)
+  let join (p : (Fin 2 ⊕ κ₂ → A) × (B → A)) : Fin 2 ⊕ κ → A := (p.1 ⊕ᵥ p.2) ∘ ε.symm
+  have h_chart (t : A) (w : κ₂ → A) (z : B → A) (a : skewAdjoint A) :
+      flatChart T β ((t, (w ⊕ᵥ z) ∘ e.symm), a) =
+        join (flatChart T₂ (β - quadricIndex (star z ⬝ᵥ 1 *ᵥ z)) ((t, w), a), z) :=
+    flatChart_sumElim_comp_symm h_split β t w z a
+  obtain ⟨q, _, hq⟩ : ∃ q : Kernel (skewAdjoint A) (Fin 2 ⊕ κ₂ → A), IsSFiniteKernel q ∧
+      ∀ b : skewAdjoint A, q b = quadricMeasure T₂ b :=
+    exists_kernel_eq_map (volume.prod skewMeasure) (measurable_flatChart (T := T₂))
+  have h_dis : IsDisintegration volume (planeSumGram T₂) q := by
+    rw [funext hq]
+    exact isDisintegration_quadricMeasure hT₂
+  let ζ : Kernel (Fin 2 ⊕ κ₂ → A) (B → A) :=
+    l.comap (fun y ↦ β - quadricIndex (star y ⬝ᵥ planeSumGram T₂ *ᵥ y)) (by fun_prop)
+  refine ext_of_lintegral _ fun f hf ↦ ?_
+  -- Join `z` in the block and `w` outside it to one vector of A^κ.
+  let coords (p : (B → A) × (A × (κ₂ → A)) × skewAdjoint A) : (A × (κ → A)) × skewAdjoint A :=
+    ((p.2.1.1, (p.2.1.2 ⊕ᵥ p.1) ∘ e.symm), p.2.2)
+  have h_coords : MeasurePreserving coords
+      (volume.prod (volume.prod skewMeasure)) (volume.prod skewMeasure) :=
+    measurePreserving_join_coordinates e
+  have h_meas : Measurable fun x : (A × (κ → A)) × skewAdjoint A ↦ f (flatChart T β x) := by
+    fun_prop
+  calc
+    ∫⁻ x, f x ∂(volume ⊗ₘ ζ).map join = ∫⁻ y, ∫⁻ z, f (join (y, z)) ∂ζ y ∂volume := by
+      rw [lintegral_map hf h_join, lintegral_compProd (f := fun p ↦ f (join p)) (hf.comp h_join)]
+    _ = ∫⁻ z, ∫⁻ y, f (join (y, z)) ∂q (β - quadricIndex (star z ⬝ᵥ 1 *ᵥ z)) ∂volume :=
+      h_dis.lintegral_lintegral_comm hl β (hf.comp h_join)
+    _ = ∫⁻ z, ∫⁻ x, f (flatChart T β (coords (z, x))) ∂volume.prod skewMeasure ∂volume := by
+      refine lintegral_congr fun z ↦ ?_
+      rw [hq, lintegral_map (by fun_prop) (by fun_prop)]
+      exact lintegral_congr fun ⟨⟨t, w⟩, a⟩ ↦ congrArg f (h_chart t w z a).symm
+    _ = ∫⁻ x, f x ∂quadricMeasure T β := by
+      have h_pullback : Measurable fun p ↦ f (flatChart T β (coords p)) :=
+        h_meas.comp h_coords.measurable
+      rw [← lintegral_prod _ h_pullback.aemeasurable, h_coords.lintegral_comp h_meas,
+        lintegral_map hf (by fun_prop)]
+
 /-- Let the measures l(b) on A^B, for skew b, disintegrate the volume along x ↦ x*x, so l(b) is the
 fibre measure on x*x = δ⁻¹b with δ the skew unit of the place, and let each give mass at most M to
 the box of S (vectors with all coordinates in S). For a hermitian form T on A^κ, let `blk` inject B
@@ -235,51 +299,15 @@ theorem IsDisintegration.isSolvedIn_quadricMeasure [DecidableEq B] [DecidableEq 
     IsSolvedIn (inr ∘ blk) (quadricMeasure T β) S M := by
   -- Split `T` as `T₂` plus the block. In `flatChart` the part `z` in the block is free, and the
   -- rest lies on a quadric of the plane plus `T₂`. Exchange the roles of the two parts.
-  classical
   obtain ⟨κ₂, _, e, rfl⟩ := exists_equiv_comp_inr_eq h_inj
   let T₂ : Matrix κ₂ κ₂ A := T.submatrix (e ∘ inl) (e ∘ inl)
-  have hT₂ : T₂ᴴ = T₂ := by rw [conjTranspose_submatrix, hT]
-  have h_split : T.submatrix e e = fromBlocks T₂ 0 0 1 :=
-    submatrix_eq_fromBlocks_one_of_orthonormal hT e h_orth
   let ε : (Fin 2 ⊕ κ₂) ⊕ B ≃ Fin 2 ⊕ κ := (Equiv.sumAssoc ..).trans (.sumCongr (.refl _) e)
   let join (p : (Fin 2 ⊕ κ₂ → A) × (B → A)) : Fin 2 ⊕ κ → A := (p.1 ⊕ᵥ p.2) ∘ ε.symm
   have h_join : Measurable join := (measurePreserving_sumElim_comp_symm ε).measurable
-  have h_chart (t : A) (w : κ₂ → A) (z : B → A) (a : skewAdjoint A) :
-      flatChart T β ((t, (w ⊕ᵥ z) ∘ e.symm), a) =
-        join (flatChart T₂ (β - quadricIndex (star z ⬝ᵥ 1 *ᵥ z)) ((t, w), a), z) :=
-    flatChart_sumElim_comp_symm h_split β t w z a
-  obtain ⟨q, _, hq⟩ : ∃ q : Kernel (skewAdjoint A) (Fin 2 ⊕ κ₂ → A), IsSFiniteKernel q ∧
-      ∀ b : skewAdjoint A, q b = quadricMeasure T₂ b :=
-    exists_kernel_eq_map (volume.prod skewMeasure) (measurable_flatChart (T := T₂))
-  have h_dis : IsDisintegration volume (planeSumGram T₂) q := by
-    rw [funext hq]
-    exact isDisintegration_quadricMeasure hT₂
   let ζ : Kernel (Fin 2 ⊕ κ₂ → A) (B → A) :=
     l.comap (fun y ↦ β - quadricIndex (star y ⬝ᵥ planeSumGram T₂ *ᵥ y)) (by fun_prop)
-  have h_map : (volume ⊗ₘ ζ).map join = quadricMeasure T β := by
-    refine ext_of_lintegral _ fun f hf ↦ ?_
-    -- Join `z` in the block and `w` outside it to one vector of A^κ.
-    let coords (p : (B → A) × (A × (κ₂ → A)) × skewAdjoint A) : (A × (κ → A)) × skewAdjoint A :=
-      ((p.2.1.1, (p.2.1.2 ⊕ᵥ p.1) ∘ e.symm), p.2.2)
-    have h_coords : MeasurePreserving coords
-        (volume.prod (volume.prod skewMeasure)) (volume.prod skewMeasure) :=
-      measurePreserving_join_coordinates e
-    have h_meas : Measurable fun x : (A × (κ → A)) × skewAdjoint A ↦ f (flatChart T β x) := by
-      fun_prop
-    calc
-      ∫⁻ x, f x ∂(volume ⊗ₘ ζ).map join = ∫⁻ y, ∫⁻ z, f (join (y, z)) ∂ζ y ∂volume := by
-        rw [lintegral_map hf h_join, lintegral_compProd (f := fun p ↦ f (join p)) (hf.comp h_join)]
-      _ = ∫⁻ z, ∫⁻ y, f (join (y, z)) ∂q (β - quadricIndex (star z ⬝ᵥ 1 *ᵥ z)) ∂volume :=
-        h_dis.lintegral_lintegral_comm hl β (hf.comp h_join)
-      _ = ∫⁻ z, ∫⁻ x, f (flatChart T β (coords (z, x))) ∂volume.prod skewMeasure ∂volume := by
-        refine lintegral_congr fun z ↦ ?_
-        rw [hq, lintegral_map (by fun_prop) (by fun_prop)]
-        exact lintegral_congr fun ⟨⟨t, w⟩, a⟩ ↦ congrArg f (h_chart t w z a).symm
-      _ = ∫⁻ x, f x ∂quadricMeasure T β := by
-        have h_pullback : Measurable fun p ↦ f (flatChart T β (coords p)) :=
-          h_meas.comp h_coords.measurable
-        rw [← lintegral_prod _ h_pullback.aemeasurable, h_coords.lintegral_comp h_meas,
-          lintegral_map hf (by fun_prop)]
+  have h_map : (volume ⊗ₘ ζ).map join = quadricMeasure T β :=
+    hl.map_compProd_quadricMeasure hT e h_orth β h_join
   exact ⟨_, inferInstance, ε, ζ, rfl, inferInstance, ⟨h_join, h_map⟩, fun _ ↦ h_mass _⟩
 
 end Place

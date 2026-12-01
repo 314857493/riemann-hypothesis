@@ -714,7 +714,7 @@ subgroup of the standard compact subgroup of `G_f`. For fixed `x` there is a for
 bounded automorphic function fixed by `e`) of level `K` whose conjugate is the kernel
 `g ↦ ∑_γ (e ⊗ 1_K)(x γ g)`, the sum over the rational points. -/
 theorem New.Space.exists_kernel_form {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
-    [Nonempty n] {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ} {B : ℕ}
+    {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ} {B : ℕ}
     (he : IsCuspKernel B e) (x : G E s) (K : Subgroup (Gf E n)) [hK : IsLevel K] :
     ∃ k : levelSpace (V.formRep e) K, ∀ g : G E s, starRingEnd ℂ (k.val g) =
       ∑' γ : V.Γ, e (x * γ * g).1 * Set.indicator K 1 (x * γ * g).2 :=

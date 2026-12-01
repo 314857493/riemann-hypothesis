@@ -45,13 +45,22 @@ namespace New.Seesaw
 
 open NumberField MeasureTheory Matrix Space
 
+/-- For `σ : ι ⊕ Unit ≃ X`, pulling the constant signs `1` on `X` back along `σ` gives
+the constant signs `1` on the `ι` block and the sign `1` on the `Unit` block. -/
+lemma one_comp_eq_one_elim_one {ι X : Type} (σ : ι ⊕ Unit ≃ X) :
+    (1 : X → ℤˣ) ∘ σ = (1 : ι → ℤˣ) ⊕ᵥ 1 := by
+  funext i
+  cases i <;> rfl
+
 variable {E ι X : Type} [Field E] [CMType E] [Fintype ι] [Fintype X] [DecidableEq X] [DecidableEq ι]
 
-/-- The archimedean component of `diag((y, k), 1) = G.blockEmb hσ ((y, k), 1)` at a place `τ` is the
-block matrix `diag(y τ, 1)`, reindexed along `σ` (`GL.blockScalar`). -/
-lemma val_fst_blockEmb_one {σ : ι ⊕ Unit ≃ X} (hσ : (1 : X → ℤˣ) ∘ σ = (1 : ι → ℤˣ) ⊕ᵥ 1)
+/-- At a place `τ`, the archimedean component of
+`G.blockEmb (one_comp_eq_one_elim_one σ) ((y, k), 1)` is the block matrix `diag(y τ, 1)`,
+reindexed along `σ` (`GL.blockScalar`). -/
+lemma val_fst_blockEmb_one (σ : ι ⊕ Unit ≃ X)
     (y : GInf E (1 : ι → ℤˣ)) (k : Gf E ι) (τ : InfinitePlace E) :
-    ((G.blockEmb hσ ((y, k), (1 : G E (1 : Unit → ℤˣ)))).1 τ : GL X ℂ).val =
+    ((G.blockEmb (one_comp_eq_one_elim_one σ)
+      ((y, k), (1 : G E (1 : Unit → ℤˣ)))).1 τ : GL X ℂ).val =
       GL.blockScalar (fun _ : InfinitePlace E ↦ σ) (fun w : InfinitePlace E ↦ (y w : GL ι ℂ).val) 1
         τ := by
   ext a b
@@ -59,9 +68,8 @@ lemma val_fst_blockEmb_one {σ : ι ⊕ Unit ≃ X} (hσ : (1 : X → ℤˣ) ∘
     rw [← G.adeleMatrix_fst] <;> simp [G.blockEmb, GL.blockScalar]
 
 /-- The block embedding sends a finite point `(1, k)` of the block to a finite point. -/
-lemma fst_blockEmb_one_one {σ : ι ⊕ Unit ≃ X}
-    (hσ : (1 : X → ℤˣ) ∘ σ = (1 : ι → ℤˣ) ⊕ᵥ 1) (k : Gf E ι) :
-    (G.blockEmb hσ ((1, k), (1 : G E (1 : Unit → ℤˣ)))).1 = 1 := by
+lemma fst_blockEmb_one_one (σ : ι ⊕ Unit ≃ X) (k : Gf E ι) :
+    (G.blockEmb (one_comp_eq_one_elim_one σ) ((1, k), (1 : G E (1 : Unit → ℤˣ)))).1 = 1 := by
   ext τ : 2
   simp [val_fst_blockEmb_one, GL.blockScalar]
 
@@ -86,19 +94,20 @@ variable {κ : InfinitePlace E → ℕ → ℕ} {e : InfinitePlace E → ℤ}
 /-- Let `ψ` be an algebraic form, `t` a linear functional and `ψ_t = algFormCoeff 1 t ψ` the
 function `(x, g) ↦ t (ρ(x⁻¹) ψ(g))`. For a finite point `u` of rank one, the restriction
 `h ↦ ψ_t(diag(h, u))` to a block is automorphic on the smaller standard space. Here
-`diag = G.blockEmb hσ`. -/
-lemma isAutomorphic_algFormCoeff_blockEmb {σ : ι ⊕ Unit ≃ X}
-    (hσ : (1 : X → ℤˣ) ∘ σ = (1 : ι → ℤˣ) ⊕ᵥ 1)
+`diag = G.blockEmb (one_comp_eq_one_elim_one σ)`. -/
+lemma isAutomorphic_algFormCoeff_blockEmb (σ : ι ⊕ Unit ≃ X)
     (t : (WeylIndex X κ → ℂ) →ₗ[ℂ] ℂ) (ψ : AlgForm X κ e) (u : Gf E Unit) :
     (stdSpace E ι).IsAutomorphic
-      fun h : G E (1 : ι → ℤˣ) ↦ algFormCoeff 1 t ψ (G.blockEmb hσ (h, 1, u)) := by
-  let j : G E (1 : ι → ℤˣ) × G E (1 : Unit → ℤˣ) →* G E (1 : X → ℤˣ) := G.blockEmb hσ
+      fun h : G E (1 : ι → ℤˣ) ↦
+        algFormCoeff 1 t ψ (G.blockEmb (one_comp_eq_one_elim_one σ) (h, 1, u)) := by
+  let j : G E (1 : ι → ℤˣ) × G E (1 : Unit → ℤˣ) →* G E (1 : X → ℤˣ) :=
+    G.blockEmb (one_comp_eq_one_elim_one σ)
   obtain ⟨h_cont, h_rat, K', h_level⟩ := (stdSpace E X).isAutomorphic_algFormCoeff (L := t) ψ
   -- `jf` is the block embedding `k ↦ diag(k, 1)` on finite points.
   let jf : Gf E ι →* Gf E X :=
     (MonoidHom.snd _ _).comp (j.comp (((MonoidHom.inr _ _).prod 1)))
   have jf_cont : Continuous fun k : Gf E ι ↦ (j ((1, k), 1)).2 := by fun_prop
-  have j_fin (k : Gf E ι) : j ((1, k), 1) = (1, jf k) := Prod.ext (fst_blockEmb_one_one hσ k) rfl
+  have j_fin (k : Gf E ι) : j ((1, k), 1) = (1, jf k) := Prod.ext (fst_blockEmb_one_one σ k) rfl
   refine ⟨by fun_prop, fun γ hγ g ↦ ?_, K'.comap jf jf_cont, fun k hk g ↦ ?_⟩
   · -- `diag(γ, 1)` is a rational point
     have hγ_rat : j (γ, 1) ∈ (stdSpace E X).Γ := by simpa [j]
@@ -113,27 +122,29 @@ lemma isAutomorphic_algFormCoeff_blockEmb {σ : ι ⊕ Unit ≃ X}
 /-- Suppose every intertwiner from weight `(κ, e)` to weight `(κ₀, e₀)` is a multiple of `A`
 (`SpansBranchingMaps`). Then so is a matrix `B` with `B ρ(diag(y, 1)) = ρ₀(y) B` for all `y` in the
 archimedean group of the block. Here `ρ` and `ρ₀` are the representations `conjWeylMatrix` of
-weights `(κ, e)` and `(κ₀, e₀)`, and `diag(y, 1)` is the archimedean part of `G.blockEmb hσ`. -/
-lemma exists_eq_smul_of_intertwines {σ : ι ⊕ Unit ≃ X} (hσ : (1 : X → ℤˣ) ∘ σ = (1 : ι → ℤˣ) ⊕ᵥ 1)
+weights `(κ, e)` and `(κ₀, e₀)`, and `diag(y, 1)` is the archimedean part of
+`G.blockEmb (one_comp_eq_one_elim_one σ)`. -/
+lemma exists_eq_smul_of_intertwines (σ : ι ⊕ Unit ≃ X)
     {A B : Matrix (WeylIndex ι κ₀) (WeylIndex X κ) ℂ}
     (hA : SpansBranchingMaps (fun _ : InfinitePlace E ↦ σ) e₀ e A)
     (hB : ∀ y : GInf E (1 : ι → ℤˣ),
-      B * conjWeylMatrix κ e (G.blockEmb hσ ((y, (1 : Gf E ι)), (1 : G E (1 : Unit → ℤˣ)))).1 =
+      B * conjWeylMatrix κ e
+          (G.blockEmb (one_comp_eq_one_elim_one σ)
+            ((y, (1 : Gf E ι)), (1 : G E (1 : Unit → ℤˣ)))).1 =
         conjWeylMatrix κ₀ e₀ y * B) :
     ∃ C : ℂ, B = C • A := by
   -- `conjWeylMatrix` acts through complex conjugation: apply `hB` to the conjugate `y` of `g`.
   refine hA B fun g hg ↦ ?_
   let y : InfinitePlace E → USign (1 : ι → ℤˣ) :=
     fun τ ↦ ⟨(g τ).map (starRingEnd ℂ), map_conj_mem_uSign_one (hg τ)⟩
-  let d : GInf E (1 : X → ℤˣ) := (G.blockEmb hσ ((y, (1 : Gf E ι)), (1 : G E (1 : Unit → ℤˣ)))).1
+  let d : GInf E (1 : X → ℤˣ) :=
+    (G.blockEmb (one_comp_eq_one_elim_one σ) ((y, (1 : Gf E ι)), (1 : G E (1 : Unit → ℤˣ)))).1
   -- The conjugate `x` of `d = diag(y, 1)` is `diag(g, 1)`, as the conjugate of `y` is `g`.
   let x : InfinitePlace E → GL X ℂ := fun τ ↦ (d τ : GL X ℂ).map (starRingEnd ℂ)
   have hx (τ : InfinitePlace E) : (x τ).val =
       GL.blockScalar (fun _ : InfinitePlace E ↦ σ) (fun w ↦ (g w).val) 1 τ := by
     rw [GeneralLinearGroup.val_map_apply, val_fst_blockEmb_one]
-    ext a b
-    obtain ⟨a | a, rfl⟩ := σ.surjective a <;> obtain ⟨b | b, rfl⟩ := σ.surjective b <;>
-      simp [GL.blockScalar, y]
+    simp [GL.blockScalar, ← submatrix_map, fromBlocks_map, Function.comp_def, y]
   have hy : (fun τ ↦ (y τ : GL ι ℂ).map (starRingEnd ℂ)) = g := by
     ext
     simp [y]
@@ -184,12 +195,12 @@ lemma integral_algFormCoeff_blockEmb {s : ι → ℤˣ}
   -- The average `B` of `ρ₀(x) M R(x⁻¹)` intertwines `R` with `ρ₀`.
   obtain ⟨B, hB_comm, hB_int⟩ :=
     exists_intertwining_mean volume (conjWeylMatrix κ₀ e₀) R M (by fun_prop)
-  obtain ⟨C, hC⟩ : ∃ C : ℂ, B = C • A := exists_eq_smul_of_intertwines hσ hA hB_comm
+  obtain ⟨C, hC⟩ : ∃ C : ℂ, B = C • A := exists_eq_smul_of_intertwines σ hA hB_comm
   refine ⟨C, fun ψ Φ u L K hK hΦ hΦ_eq ↦ ?_⟩
   -- The restriction `h ↦ ψ_t(diag(h, u))` is automorphic, so the integral over `Γ \ G` is the class
   -- integral of the archimedean integrals, divided by the index `stdLevelIndex K`.
   have h_prod : (stdSpace E ι).IsAutomorphic fun h ↦ Φ h * algFormCoeff 1 t ψ (j (h, 1, u)) :=
-    hΦ.map₂ (isAutomorphic_algFormCoeff_blockEmb hσ t ψ u) fun a b ↦ a * b
+    hΦ.map₂ (isAutomorphic_algFormCoeff_blockEmb σ t ψ u) fun a b ↦ a * b
   rw [integral_eq_classIntegral_of_isLevel h_prod hK, eq_comm, div_eq_inv_mul, mul_assoc,
     ← classIntegral_const_mul]
   congr with g

@@ -737,6 +737,43 @@ lemma New.Exchange.IsEquivariantLift.exists_linear_partialMean
     mul_inv_cancel_left]
 
 open scoped Pointwise in
+/-- Let `g` fix the frame of the adapted splitting `D` at all places outside `S`, the set of finite
+places outside `𝔠.ramifiedPlaces` and its conjugate, and let `ν` have matrix `1 + u c` at
+`𝔠.ramifiedPlaces`, where `u` is the isotropic vector of `A`. Suppose that
+`D.lCoord = (removePlanes b W).lCoord * A.iCoord` (`h_coord`). Then the dual block of the frame
+`D` read at the ramified places is the components there of `D.lCoord * (ν * g)`. -/
+private lemma dualL_adaptedFrame_eq_map_lCoord_mul (D : X.Splitting W₁ b) [IsBaseAdapted D]
+    (A : X.Splitting (hyperbolicSum b W) Unit)
+    (hA : D.kAdelic = A.iAdelic * (removePlanes b W).kAdelic)
+    (h_coord : D.lCoord = (removePlanes b W).lCoord * A.iCoord)
+    {S : Set (FinPlace E)} (hS : S = (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ)
+    {g ν : G E r} (hg : g ∈ D.frameStabilizer (1 - idemAdele S.conjClosure))
+    {c : Matrix Unit m (𝔸 E)} {N : Matrix m m (𝔸 E)}
+    (hν : ν.adeleMatrix =
+      1 + (star (idemAdele (star (𝔠.ramifiedPlaces : Set (FinPlace E))) : 𝔸 E) •
+        (A.kAdelic * c :) - (idemAdele (star (𝔠.ramifiedPlaces : Set (FinPlace E))) : 𝔸 E) • N)) :
+    (adaptedFrame 𝔠.readsAt D).dualL =
+      (D.lCoord * (ν * g).adeleMatrix).map (componentsAt 𝔠) := by
+  let e : 𝔸 E := idemAdele S.conjClosure
+  have lCoord_g : (1 - e) • D.lCoord = (1 - e) • (D.lCoord * g.adeleMatrix) := by
+    -- conjugate-transpose `g * (1 - e) • k = (1 - e) • k` and use that `g` is unitary
+    have h_conj : (g.adeleMatrix * (1 - e) • D.kAdelic)ᴴ * (stdForm E r * g.adeleMatrix) =
+        ((1 - e) • D.kAdelic)ᴴ * (stdForm E r * g.adeleMatrix) := by
+      rw [mem_frameStabilizer.1 hg]
+    rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc g.adeleMatrixᴴ,
+      conjTranspose_adeleMatrix_mul_stdForm_mul_adeleMatrix] at h_conj
+    simpa only [e, conjTranspose_smul, star_sub, star_one, star_idemAdele_conjClosure,
+      Matrix.smul_mul,
+      ← Matrix.mul_assoc, lCoord] using h_conj
+  rw [h_coord]
+  funext i j ⟨u, hu⟩
+  have h_entry : (D.lCoord i j).2 u = ((D.lCoord * g.adeleMatrix) i j).2 u := by
+    simpa [e, hS, 𝔠.star_notMem, hu] using congrArg (fun Y ↦ (Y i j).2 u) lCoord_g
+  -- at `u` the matrix of `ν` is `1 + A.kAdelic * c`, and `A.iCoord * A.kAdelic = 0`
+  simpa [lCoord.eq_1 D, componentsAt, adaptedFrame, 𝔠.star_notMem, hu, hν, hA,
+    Matrix.mul_assoc, add_mul, Matrix.sub_mul, Matrix.mul_add, Matrix.mul_sub] using h_entry
+
+open scoped Pointwise in
 /-- Invariance under shears. Let `𝒟` be an equivariant lift on `M` and `f = 𝒟 Ψ₀`, where `Ψ₀ ∈ M` is
 the standard datum of the adapted splitting `D` (frame orthonormal at infinity and integral at the
 finite places): `y ↦ χ⁻¹(det (dualL y))` on integral `y` with unit determinant, 0 elsewhere, for the
@@ -764,28 +801,11 @@ lemma New.Exchange.IsEquivariantLift.shearInvariant_stdColDatum
   -- shear. The maps `y ↦ y + k w dualL y` along the line `k` of `A` fix `Λ`, so the shear fixes its
   -- value at `Ψ` (`map_shear_stdColDatum_eq`).
   intro ν c N hc hν
-  -- At `𝔠.ramifiedPlaces`, neither `g` nor `ν` changes the coordinates that the datum reads.
-  let e : 𝔸 E := idemAdele S.conjClosure
-  have lCoord_g : (1 - e) • D.lCoord = (1 - e) • (D.lCoord * g.adeleMatrix) := by
-    -- conjugate-transpose `g * (1 - e) • k = (1 - e) • k` and use that `g` is unitary
-    have h_conj : (g.adeleMatrix * (1 - e) • D.kAdelic)ᴴ * (stdForm E r * g.adeleMatrix) =
-        ((1 - e) • D.kAdelic)ᴴ * (stdForm E r * g.adeleMatrix) := by
-      rw [mem_frameStabilizer.1 hg]
-    rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc g.adeleMatrixᴴ,
-      conjTranspose_adeleMatrix_mul_stdForm_mul_adeleMatrix] at h_conj
-    simpa only [e, conjTranspose_smul, star_sub, star_one, star_idemAdele_conjClosure,
-      Matrix.smul_mul,
-      ← Matrix.mul_assoc, lCoord] using h_conj
   have h_coord : D.lCoord = (removePlanes b W).lCoord * A.iCoord := lCoord_eq_lCoord_mul_iCoord hA
+  -- At `𝔠.ramifiedPlaces`, neither `g` nor `ν` changes the coordinates that the datum reads.
   have L'_eq :
-      (adaptedFrame 𝔠.readsAt D).dualL = (D.lCoord * (ν * g).adeleMatrix).map (componentsAt 𝔠) := by
-    rw [h_coord]
-    funext i j ⟨u, hu⟩
-    have h_entry : (D.lCoord i j).2 u = ((D.lCoord * g.adeleMatrix) i j).2 u := by
-      simpa [e, hS, 𝔠.star_notMem, hu] using congrArg (fun Y ↦ (Y i j).2 u) lCoord_g
-    -- at `u` the matrix of `ν` is `1 + A.kAdelic * c`, and `A.iCoord * A.kAdelic = 0`
-    simpa [lCoord.eq_1 D, componentsAt, adaptedFrame, 𝔠.star_notMem, hu, hν, hA,
-      Matrix.mul_assoc, add_mul, Matrix.sub_mul, Matrix.mul_add, Matrix.mul_sub] using h_entry
+      (adaptedFrame 𝔠.readsAt D).dualL = (D.lCoord * (ν * g).adeleMatrix).map (componentsAt 𝔠) :=
+    dualL_adaptedFrame_eq_map_lCoord_mul D A hA h_coord hS hg hν
   let Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ :=
     stdColDatum 𝔠.semilocalChar (adaptedFrame 𝔠.readsAt D).dualL
   let k : Matrix m Unit (LocProd 𝔠.ramifiedPlaces) :=
@@ -815,6 +835,70 @@ lemma New.Exchange.IsEquivariantLift.shearInvariant_stdColDatum
     _ = _ := by rw [inv_mul_cancel_left]
 
 end PartialMeans
+
+/-- For a CM field `E` with `WeilData E`, weights `μ : NumberField.InfinitePlace E → ℤ` at the
+infinite places, a split tame character `𝔠 : SplitTameChar E μ`, a splitting `D` of a
+hermitian space `X` (indices `m`, signs `r`) over `W₁` (indices `n`, signs `s`) along `b` hyperbolic
+planes, and a hermitian space `V'` of index `b` and signs `t'`, let `f` be an automorphic function
+on `U(X)` that vanishes at self-dual lattices for `V'` (`D.VanishesAtSelfDual V' f`). Let
+`T : Matrix b b E` be skew-hermitian (`Tᴴ = -T`) with `T.det ≠ 0` such that
+`(invDifferentIdele E)⁻¹ • T` is primitive at `𝔠.ramifiedPlaces`. Write `S` for the complement of
+the conjugation closure of `𝔠.ramifiedPlaces`. If a point `x : G E r` acts on the frame of `D` by
+`idemAdele S.conjClosure • γ + (1 - idemAdele S.conjClosure) • 1` for a matrix
+`γ : Matrix b b (𝔸 E)` whose Gram matrix `siegelBracket T γ` is primitive over
+`closureIntegers S`, then the Fourier coefficient `D.centerCoeff T f x` vanishes. -/
+private lemma centreCoeff_eq_zero_of_unimodular_on_compl
+    {E : Type} [Field E] [CMType E] [H : WeilData E] {n b m : Type}
+    [Fintype n] [DecidableEq n] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
+    {s : n → ℤˣ} {r : m → ℤˣ} {μ : NumberField.InfinitePlace E → ℤ} (𝔠 : SplitTameChar E μ)
+    {X : Space E m r} {W₁ : Space E n s} (D : X.Splitting W₁ b)
+    {t' : b → ℤˣ} (V' : Space E b t') {f : G E r → ℂ} (h_aut : IsAutFunction X f)
+    (h_van : D.VanishesAtSelfDual V' f) {T : Matrix b b E} (hT : Tᴴ = -T) (hdet : T.det ≠ 0)
+    (hP : IsPrimitiveMatrix O (((invDifferentIdele E)⁻¹.val • T.map toAdele).map (componentsAt 𝔠)))
+    {x : G E r} {γ : Matrix b b (𝔸 E)}
+    (hx : D.ActsOnFrame x
+      (idemAdele ((𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ).conjClosure • γ +
+        (1 - idemAdele ((𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ).conjClosure) • 1))
+    (hγ : IsPrimitiveMatrix (closureIntegers (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ)
+      (siegelBracket T γ)) :
+    D.centerCoeff T f x = 0 := by
+  set S : Set (FinPlace E) := (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ
+  obtain ⟨C_int, C', C'_int, hC'⟩ := hγ
+  -- Let `τ` be the normalised index `invDifferentIdele⁻¹ T`, and write `x` as a point
+  -- `D.radicalElement l z * D.levi (q₀, g)` of the parabolic.
+  let τ : GL b (𝔸 E) :=
+    (invDifferentIdele E)⁻¹ • (GeneralLinearGroup.mkOfDetNeZero T hdet).map toAdele
+  have hτ : τ.valᴴ = τ := by simp [τ, hT, Units.smul_def, star_invDifferentIdele_inv,
+    Matrix.map_neg]
+  obtain ⟨l, z, q₀, g, rfl, hq₀, -⟩ := D.exists_eq_radicalElement_mul_levi hx
+  -- The Gram matrix `siegelBracket T q₀` is `siegelBracket T γ` on `S` and `τ` off `S`, so it is
+  -- unimodular at all finite places.
+  let e : 𝔸 E := idemAdele S.conjClosure
+  let Q : Matrix b b (𝔸 E) := e • siegelBracket T γ + (1 - e) • τ.val
+  have Q_prim : IsPrimitiveMatrix (Ô E) (Q.map snd) := by
+    have τ_inv_int := ((isPrimitiveMatrix_iff_mem_intGL (τ.map _)).1 hP).isIntMatrix_inv
+    refine ⟨𝔠.isIntMatrix_glue_hermitian (S := S) rfl hτ C_int hP.1, _,
+        𝔠.isIntMatrix_glue_hermitian (S := S) rfl ?_ C'_int τ_inv_int, ?_⟩
+    -- the inverse glues `C'` and `τ⁻¹`: show that `τ⁻¹` is hermitian and compute the product
+    · simp [hτ, conjTranspose_nonsing_inv]
+    · simp [Q, e, ← coe_snd, ← Matrix.map_mul, sub_mul, hC', mul_add, add_mul, smul_smul, mul_sub]
+  have Q_eq : Q = siegelBracket T q₀.val := by
+    simp [Q, e, S, hq₀, siegelBracket, τ, mul_comm, smul_smul, Units.smul_def, mul_sub, add_mul,
+      mul_add]
+  have Q_herm : (Q.map snd)ᴴ = Q.map snd := by
+    simp [Q, e, ← conjTranspose_map _ snd_star, siegelBracket, hτ, hT, mul_assoc,
+      star_invDifferentIdele_inv, Matrix.map_neg]
+  -- a unimodular hermitian matrix over `Ô E` has an integral orthonormal basis `k`
+  obtain ⟨k, k_int, h_orth⟩ := exists_orthonormal_Ô ⟨Q_herm, isPrimitiveMatrix_iff.1 Q_prim⟩
+  -- With `T = j • β` and `q₀ = scaleIdele • q`, the columns of `q * k` are orthonormal for `β`.
+  obtain ⟨β, rfl⟩ : ∃ β : Matrix b b E, H.j • β = T := MulAction.surjective₀ H.j_ne_zero T
+  obtain ⟨q, rfl⟩ : ∃ q : GL b (𝔸 E), scaleIdele E • q = q₀ := MulAction.surjective _ q₀
+  have δ_eq : (scaleIdele E).1 * (toAdele H.j * star (scaleIdele E).1) = invDifferentIdele E := by
+    simp [invDifferentIdele, mul_left_comm, mul_assoc]
+  have hβ_det : β.det ≠ 0 := by simpa [j_ne_zero] using hdet
+  have h_orth_β : k.valᴴ * ((q.valᴴ * (β.map toAdele * q.val)).map Prod.snd * k.val) = 1 := by
+    simpa [Q_eq, siegelBracket, δ_eq, Units.smul_def, map_smul', smul_smul, mul_assoc] using h_orth
+  exact D.centreCoeff_eq_zero_of_orthonormal V' h_aut h_van hβ_det k_int h_orth_β l z g
 
 /-- Self-dual lattices suffice. Let `𝒟` be an equivariant lift on `M` (a linear map from data at the
 ramified places `S = 𝔠.ramifiedPlaces` to functions on `U(X)`, automorphic and `S`-equivariant on
@@ -870,45 +954,10 @@ theorem New.Exchange.IsEquivariantLift.apply_eq_zero_of_areMatched
   have h_level : HasLevel f (stdLevel E m ⊓ supportedOn m S) :=
     supportedOn_compl.substr (h_lift.invariant_off _ h_frame)
   have hg₀_supp : g₀ ∈ supportedOn m S := supportedOn_compl.ge hg₀
-  refine centreCoeff_eq_zero_of_unimodular h_level h_aut A _ hD_frame hdet (.star 𝔠.nonempty)
+  exact centreCoeff_eq_zero_of_unimodular h_level h_aut A _ hD_frame hdet (.star 𝔠.nonempty)
     (h_lift.shearInvariant_stdColDatum D h_frame T A hD_frame rfl)
     (h_lift.shearInvariant_stdColDatum D h_frame T A.symm hD_frame rfl)
-    (fun x γ hx hγ ↦ ?_) (mem_frameStabilizer_of_mem_supportedOn hg₀_supp)
-  obtain ⟨C_int, C', C'_int, hC'⟩ := hγ
-  -- Let `τ` be the normalised index `invDifferentIdele⁻¹ T`, and write `x` as a point
-  -- `D.radicalElement l z * D.levi (q₀, g)` of the parabolic.
-  let τ : GL b (𝔸 E) :=
-    (invDifferentIdele E)⁻¹ • (GeneralLinearGroup.mkOfDetNeZero T hdet).map toAdele
-  have hτ : τ.valᴴ = τ := by simp [τ, hT, Units.smul_def, star_invDifferentIdele_inv,
-    Matrix.map_neg]
-  obtain ⟨l, z, q₀, g, rfl, hq₀, -⟩ := D.exists_eq_radicalElement_mul_levi hx
-  -- The Gram matrix `siegelBracket T q₀` is `siegelBracket T γ` on `S` and `τ` off `S`, so it is
-  -- unimodular at all finite places.
-  let e : 𝔸 E := idemAdele S.conjClosure
-  let Q : Matrix b b (𝔸 E) := e • siegelBracket T γ + (1 - e) • τ.val
-  have Q_prim : IsPrimitiveMatrix (Ô E) (Q.map snd) := by
-    have τ_inv_int := ((isPrimitiveMatrix_iff_mem_intGL (τ.map _)).1 hP).isIntMatrix_inv
-    refine ⟨𝔠.isIntMatrix_glue_hermitian (S := S) rfl hτ C_int hP.1, _,
-        𝔠.isIntMatrix_glue_hermitian (S := S) rfl ?_ C'_int τ_inv_int, ?_⟩
-    -- the inverse glues `C'` and `τ⁻¹`: show that `τ⁻¹` is hermitian and compute the product
-    · simp [hτ, conjTranspose_nonsing_inv]
-    · simp [Q, e, ← coe_snd, ← Matrix.map_mul, sub_mul, hC', mul_add, add_mul, smul_smul, mul_sub]
-  have Q_eq : Q = siegelBracket T q₀.val := by
-    simp [Q, e, S, hq₀, siegelBracket, τ, mul_comm, smul_smul, Units.smul_def, mul_sub, add_mul,
-      mul_add]
-  have Q_herm : (Q.map snd)ᴴ = Q.map snd := by
-    simp [Q, e, ← conjTranspose_map _ snd_star, siegelBracket, hτ, hT, mul_assoc,
-      star_invDifferentIdele_inv, Matrix.map_neg]
-  -- a unimodular hermitian matrix over `Ô E` has an integral orthonormal basis `k`
-  obtain ⟨k, k_int, h_orth⟩ := exists_orthonormal_Ô ⟨Q_herm, isPrimitiveMatrix_iff.1 Q_prim⟩
-  -- With `T = j • β` and `q₀ = scaleIdele • q`, the columns of `q * k` are orthonormal for `β`.
-  obtain ⟨β, rfl⟩ : ∃ β : Matrix b b E, H.j • β = T := MulAction.surjective₀ H.j_ne_zero T
-  obtain ⟨q, rfl⟩ : ∃ q : GL b (𝔸 E), scaleIdele E • q = q₀ := MulAction.surjective _ q₀
-  have δ_eq : (scaleIdele E).1 * (toAdele H.j * star (scaleIdele E).1) = invDifferentIdele E := by
-    simp [invDifferentIdele, mul_left_comm, mul_assoc]
-  have hβ_det : β.det ≠ 0 := by simpa [j_ne_zero] using hdet
-  have h_orth_β : k.valᴴ * ((q.valᴴ * (β.map toAdele * q.val)).map Prod.snd * k.val) = 1 := by
-    simpa [Q_eq, siegelBracket, δ_eq, Units.smul_def, map_smul', smul_smul, mul_assoc] using h_orth
-  exact D.centreCoeff_eq_zero_of_orthonormal V' h_aut h_van hβ_det k_int h_orth_β l z g
+    (fun _ _ hx hγ ↦ centreCoeff_eq_zero_of_unimodular_on_compl 𝔠 D V' h_aut h_van hT hdet hP hx hγ)
+    (mem_frameStabilizer_of_mem_supportedOn hg₀_supp)
 
 end StandardCoefficients

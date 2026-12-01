@@ -387,6 +387,52 @@ private lemma pairingMean_eq_zero_of_eq_zero {n : ℕ}
       (isBounded_iff_forall_norm_le.mpr ⟨1, Set.forall_mem_range.mpr h_bound⟩) b 0
   simpa [pairingMean_neg, h_zero, conj_mul', sq, norm_exp] using congrArg norm h_const
 
+omit hp in
+/-- Let `(B, χ)` be Appell–Humbert data for a full-rank lattice `L` in `V`, and let `s` and `t` be
+`n`-tuples of theta functions of type `(B, χ)`. If the pairing mean of the shift of `s` by each
+chosen coset representative of `B.dualLattice / L` with `t` vanishes at `0`, then for every `b : V`
+and `a ∈ B.dualLattice`, the Fourier coefficient of `pairingIntegrand t s b` at the character
+`x ↦ 𝐞 (B.riemannForm x a)` vanishes. -/
+private lemma IsAppellHumbert.quotMean_pairingIntegrand_eq_zero {n : ℕ}
+    {s t : Fin n → B.thetaSpace χ}
+    (ht : ∀ q : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
+      pairingMean (thetaShiftEnd q.out ∘ s) t 0 = 0)
+    (b : V) (a : B.dualLattice) :
+    quotMean L.toAddSubgroup (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 := by
+  -- The chosen representative of the class of `a` is `a + l` with `l ∈ L`.
+  obtain ⟨⟨l, hl : (l : V) ∈ L⟩, out_eq⟩ := mk_out_eq_add (L.submoduleOf _).toAddSubgroup a
+  have inner_zero : pairingMean (thetaShiftEnd (a + l) ∘ s) t 0 = 0 := by
+    rw [← out_eq]
+    exact ht _
+  have shifted : pairingMean t (thetaShiftEnd (a + l) ∘ s) (b - a) = 0 :=
+    pairingMean_eq_zero_of_eq_zero inner_zero (b - a)
+  -- Translating `s i` by `a + l` gives `χ l`, a phase and the translate by `a`; moving that past
+  -- the translation by `x` gives the character `𝐞 (E(x, a))` (`thetaShift_comm`), and evaluating
+  -- at `b - a` moves the argument back to `b`.
+  have h_term (x : V) (i : Fin n) :
+      B.thetaShift x ((thetaShiftEnd (a + l) ∘ s) i : V → ℂ) (b - a) =
+        exp (-(Real.pi * I * B.riemannForm a l)) * χ l * 𝐞 (B.riemannForm x a) *
+          exp (-(B a (b - a) + B a a / 2)) * B.thetaShift x (s i) b := by
+    rw [Function.comp_apply, LinearMap.coe_restrict_apply, Submodule.coe_add,
+      hB.thetaShift_add_eq_smul_of_mem (s i).prop (a : V) hl, map_smul, Pi.smul_apply,
+      hB.thetaShift_comm x (a : V), Pi.smul_apply, thetaShift_apply_apply (a := (a : V)),
+      sub_add_cancel, smul_eq_mul, smul_eq_mul]
+    ring
+  -- So the integrand is `c` times `𝐞 (E(x, a))` times the integrand for `s` at `b`.
+  let c : ℂ := exp (linearPartForm B (b - a) (b - a) / 2) * exp (-(B a (b - a) + B a a / 2)) *
+      (exp (-(Real.pi * I * B.riemannForm a l)) * χ l) / exp (linearPartForm B b b / 2)
+  have hc_ne : c ≠ 0 := by simp [c, hB.ne_zero hl]
+  have h_integrand : pairingIntegrand t (thetaShiftEnd (a + l) ∘ s) (b - a) =
+      fun x ↦ c * (𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) := by
+    funext x
+    simp only [pairingIntegrand, h_term, c, mul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    field_simp
+  have h_mean : c * quotMean L.toAddSubgroup
+      (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 := by
+    rwa [← quotMean_const_mul, ← h_integrand]
+  exact (mul_eq_zero.mp h_mean).resolve_left hc_ne
+
 /-- Upper bound for the dimension. Let `(B, χ)` be Appell–Humbert data with positive Riemann form
 for a full-rank lattice `L` in `V`. If there are `n` linearly independent theta functions `s i` of
 type `(B, χ)`, then there is an injective `ℂ`-linear map from `n`-tuples of such theta functions to
@@ -419,41 +465,8 @@ lemma IsAppellHumbert.exists_injective_to_dual_quotient {n : ℕ} {s : Fin n →
   -- coefficient of `pairingIntegrand t s b` at the character of `a`; changing `a` by an element of
   -- `L` only changes the factor.
   have coef_zero (b : V) (a : B.dualLattice) :
-      quotMean L.toAddSubgroup (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) =
-        0 := by
-    -- The chosen representative of the class of `a` is `a + l` with `l ∈ L`.
-    obtain ⟨⟨l, hl : (l : V) ∈ L⟩, out_eq⟩ := mk_out_eq_add (L.submoduleOf _).toAddSubgroup a
-    have inner_zero : pairingMean (thetaShiftEnd (a + l) ∘ s) t 0 = 0 := by
-      rw [← out_eq]
-      exact congrFun ht _
-    have shifted : pairingMean t (thetaShiftEnd (a + l) ∘ s) (b - a) = 0 :=
-      pairingMean_eq_zero_of_eq_zero inner_zero (b - a)
-    -- Translating `s i` by `a + l` gives `χ l`, a phase and the translate by `a`; moving that past
-    -- the translation by `x` gives the character `𝐞 (E(x, a))` (`thetaShift_comm`), and evaluating
-    -- at `b - a` moves the argument back to `b`.
-    have h_term (x : V) (i : Fin n) :
-        B.thetaShift x ((thetaShiftEnd (a + l) ∘ s) i : V → ℂ) (b - a) =
-          exp (-(Real.pi * I * B.riemannForm a l)) * χ l * 𝐞 (B.riemannForm x a) *
-            exp (-(B a (b - a) + B a a / 2)) * B.thetaShift x (s i) b := by
-      rw [Function.comp_apply, LinearMap.coe_restrict_apply, Submodule.coe_add,
-        hB.thetaShift_add_eq_smul_of_mem (s i).prop (a : V) hl, map_smul, Pi.smul_apply,
-        hB.thetaShift_comm x (a : V), Pi.smul_apply, thetaShift_apply_apply (a := (a : V)),
-        sub_add_cancel, smul_eq_mul, smul_eq_mul]
-      ring
-    -- So the integrand is `c` times `𝐞 (E(x, a))` times the integrand for `s` at `b`.
-    let c : ℂ := exp (linearPartForm B (b - a) (b - a) / 2) * exp (-(B a (b - a) + B a a / 2)) *
-        (exp (-(Real.pi * I * B.riemannForm a l)) * χ l) / exp (linearPartForm B b b / 2)
-    have hc_ne : c ≠ 0 := by simp [c, hB.ne_zero hl]
-    have h_integrand : pairingIntegrand t (thetaShiftEnd (a + l) ∘ s) (b - a) =
-        fun x ↦ c * (𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) := by
-      funext x
-      simp only [pairingIntegrand, h_term, c, mul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      field_simp
-    have h_mean : c * quotMean L.toAddSubgroup
-        (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 := by
-      rwa [← quotMean_const_mul, ← h_integrand]
-    exact (mul_eq_zero.mp h_mean).resolve_left hc_ne
+      quotMean L.toAddSubgroup (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 :=
+    hB.quotMean_pairingIntegrand_eq_zero (congrFun ht) b a
   -- So `pairingIntegrand t s` vanishes, which says that `∑ i, conj (t i y) • s i = 0`.
   ext i y
   have relation : ∑ i, conj ((t i : V → ℂ) y) • s i = 0 := by

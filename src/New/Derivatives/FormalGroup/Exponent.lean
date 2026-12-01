@@ -111,16 +111,19 @@ lemma exists_seriesToCp_eq_and_C_dvd_sub {p : ℕ} [Fact p.Prime] {π : valRingC
   exact h n
 
 section Numbers
-variable {p : ℕ} [Fact p.Prime] {d : ℕ} [PrimeSevenModEight d]
+variable {p d : ℕ} [PrimeSevenModEight d]
 
 /-- For a prime `d ≡ 7` mod `8` the Legendre symbol `chiK d p = (p / d)` vanishes at `p = d`. -/
-lemma chiK_eq_zero_of_ramified (hd : p = d) : chiK d p = 0 :=
-  (chiK_cases d p).elim (·.2) fun h ↦ absurd hd h.1
+lemma chiK_eq_zero_of_ramified (hd : p = d) : chiK d p = 0 := by
+  subst p
+  exact (chiK_cases d d).elim (·.2) fun h ↦ h.1.elim rfl
 
 /-- A ramified prime is non-split and has prime norm equal to the rational prime. -/
 private lemma not_split_and_primeNorm_of_ramified (hd : p = d) :
     chiK d p ≠ 1 ∧ primeNorm d p = p := by
   simp [primeNorm, chiK_eq_zero_of_ramified hd]
+
+variable [Fact p.Prime]
 
 /-- Let `d ≡ 7` mod `8` be a prime. A prime `p` with Legendre symbol `chiK d p = (p / d) ≠ 1` is
 ramified in `ℚ(√-d)`, with norm `q_p = primeNorm d p = p`, or inert, with `(p / d) = -1` and
@@ -390,6 +393,33 @@ lemma norm_coeff_exponentSeries_sub_le {ϖ : ℂ_[p]} (hp : chiK d p ≠ 1) {n :
   · exact norm_sub_le_of_norm_one_sub_mul_sub_le (norm_piPrime_lt_one d)
       (norm_piPrime_pow_div_le hp hn) a.property h_eq
 
+omit C in
+/-- For a prime `d ≡ 7 mod 8`, the ramified prime `p = d` with `primeNorm d p = p`, and elements
+`x : ℂ_[p]` and `l, c, half` in `valRingCp p` with `2 * half = 1`, `piPrimeInt d ∣ 1 - c`, and
+`(1 - π_p ^ 2 / q_p) x ≡ l c` modulo `π_p = piPrime d p` (read in `ℂ_[p]` through the embedding
+`ιₚ : ℂ →+* ℂ_[p]` fixed by `PadicPlace p`, where `q_p = primeNorm d p`), we have
+`x ≡ l (c - half)` modulo `π_p`, that is, `‖x - (l * (c - half)).val‖ ≤ ‖ιₚ (piPrime d p)‖`. -/
+private lemma norm_sub_mul_sub_le_of_ramified {x : ℂ_[p]} {l c half : valRingCp p}
+    (hd : p = d) (hq : primeNorm d p = p) (hc : piPrimeInt d ∣ 1 - c) (h_half : 2 * half = 1)
+    (hl : ‖(1 - ιₚ (piPrime d p) ^ 2 / primeNorm d p) * x - (l * c).val‖ ≤ ‖ιₚ (piPrime d p)‖) :
+    ‖x - (l * (c - half)).val‖ ≤ ‖ιₚ (piPrime d p)‖ := by
+  -- In degree `2` the factor is `2`: from `2 x ≡ λ c` and `c ≡ 1` follows `x ≡ λ (c - 1 / 2)`.
+  have h_factor : 1 - ιₚ (piPrime d p) ^ 2 / primeNorm d p = 2 := by
+    rw [hq, piPrime_sq_of_ramified hd, neg_div, div_self (NeZero.ne _), sub_neg_eq_add,
+      one_add_one_eq_two]
+  have h_double : ‖2 * x - (l * c).val‖ ≤ ‖ιₚ (piPrime d p)‖ := by
+    simpa only [h_factor] using hl
+  have h_one : ‖(l * (1 - c)).val‖ ≤ ‖ιₚ (piPrime d p)‖ :=
+    valRingCp.dvd_iff_norm_le.1 (hc.mul_left l)
+  have h_eq : x - (l * (c - half)).val =
+      half.val * ((2 * x - (l * c).val) + (l * (1 - c)).val) := by
+    have h_coe : 2 * half.val = 1 := congrArg Subtype.val h_half
+    push_cast
+    linear_combination -(x - l * c) * h_coe
+  rw [h_eq, norm_mul]
+  exact (mul_le_of_le_one_left (norm_nonneg _) half.property).trans
+    ((IsUltrametricDist.norm_add_le_max _ _).trans (max_le h_double h_one))
+
 /-- Let `p = d`, so that `π_p = piPrimeInt d` is `√-d`, `q_p = primeNorm d p` is `p` and
 `ρ_p = varpiValuation d p` is `1 / (2 p - 2)`. Let `‖ϖ‖ = p ^ (-ρ_p)` and `T(ϖ z) = ϖ Y` with
 `Y ∈ 𝒪[[z]]` and `[z ^ 2] Y ^ 2 ≡ 1` modulo `π_p`, and let `half` be the inverse of `2` in `𝒪`. Then
@@ -415,25 +445,8 @@ lemma exists_seriesToCp_eq_exponentSeries_of_ramified {ϖ : ℂ_[p]} {Y : (valRi
   intro n
   rw [coeff_smul, map_sub, coeff_smul, coeff_X_pow, smul_eq_mul, smul_eq_mul]
   obtain rfl | hn := eq_or_ne n 2
-  · -- In degree `2` the factor is `2`: from `2 x ≡ λ c` and `c ≡ 1` follows `x ≡ λ (c - 1 / 2)`.
-    rw [ite_eq_left rfl, mul_one]
-    set x : ℂ_[p] := coeff 2 (C.exponentSeries ϖ)
-    set c : valRingCp p := coeff 2 (Y ^ 2)
-    have h_factor : 1 - ιₚ (piPrime d p) ^ 2 / primeNorm d p = 2 := by
-      rw [hq, piPrime_sq_of_ramified hd, neg_div, div_self (NeZero.ne _), sub_neg_eq_add,
-        one_add_one_eq_two]
-    have h_double : ‖2 * x - (l * c).val‖ ≤ ‖ιₚ (piPrime d p)‖ := by
-      simpa only [h_factor] using hl 2
-    have h_one : ‖(l * (1 - c)).val‖ ≤ ‖ιₚ (piPrime d p)‖ :=
-      valRingCp.dvd_iff_norm_le.1 (hY_two.mul_left l)
-    have h_eq : x - (l * (c - half)).val =
-        half.val * ((2 * x - (l * c).val) + (l * (1 - c)).val) := by
-      have h_coe : 2 * half.val = 1 := congrArg Subtype.val h_half
-      push_cast
-      linear_combination -(x - l * c) * h_coe
-    rw [h_eq, norm_mul]
-    exact (mul_le_of_le_one_left (norm_nonneg _) half.property).trans
-      ((IsUltrametricDist.norm_add_le_max _ _).trans (max_le h_double h_one))
+  · rw [ite_eq_left rfl, mul_one]
+    exact norm_sub_mul_sub_le_of_ramified hd hq hY_two h_half (hl 2)
   · rw [ite_eq_right hn, mul_zero, sub_zero]
     exact C.norm_coeff_exponentSeries_sub_le hp (by omega) (hl n)
 

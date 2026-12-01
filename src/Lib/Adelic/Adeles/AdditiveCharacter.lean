@@ -264,6 +264,15 @@ lemma Φ_mk_eq_or_star_eq {E : Type*} [Field E] [PlaceEmbedding E] (φ : E →+*
     Φ (InfinitePlace.mk φ) = φ ∨ star (Φ (InfinitePlace.mk φ)) = φ :=
   mk_eq_iff.mp (mk_Φ _)
 
+/-- If the complex embeddings `φ` and `ψ` induce the same infinite place, the identity or complex
+conjugation carries `φ` to `ψ` by a volume-preserving `ℝ`-algebra automorphism of `ℂ`. -/
+lemma exists_measurePreserving_algEquiv_of_mk_eq {K : Type*} [Field K] (φ ψ : K →+* ℂ)
+    (h : InfinitePlace.mk φ = InfinitePlace.mk ψ) :
+    ∃ σ : ℂ ≃ₐ[ℝ] ℂ, MeasurePreserving σ ∧ ∀ x : K, σ (φ x) = ψ x := by
+  rcases mk_eq_iff.mp h with h | h
+  · exact ⟨AlgEquiv.refl, MeasurePreserving.id _, fun x ↦ DFunLike.congr_fun h x⟩
+  · exact ⟨Complex.conjAe, Complex.conjLIE.measurePreserving, fun x ↦ DFunLike.congr_fun h x⟩
+
 variable (E : Type*) [Field E] [PlaceEmbedding E] [NumberField E] (m n : Type*)
   {B I : Type*} [AddCommGroup B] [AddCommGroup I] [TopologicalSpace B]
   (f : I →+ B) (C : Set B) [MeasureSpace B]
@@ -396,18 +405,13 @@ lemma exists_mixedEquiv :
       MeasurePreserving e ∧ ∀ x : E, e (mixedEmbedding E x) = fun v : InfinitePlace E ↦ Φ v x := by
   -- No real places, so Minkowski space is its complex factor; conjugate at places where needed.
   have : IsEmpty {v : InfinitePlace E // v.IsReal} := ⟨by simp [isComplex]⟩
-  let σ (v : InfinitePlace E) : ℂ ≃ₗᵢ[ℝ] ℂ := if v.embedding = Φ v then 1 else Complex.conjLIE
+  choose σ hσ hΦ using fun v : InfinitePlace E ↦
+    exists_measurePreserving_algEquiv_of_mk_eq v.embedding (Φ v) (by simp)
   let ι : {v : InfinitePlace E // v.IsComplex} ≃ InfinitePlace E := .subtypeUnivEquiv isComplex
-  refine ⟨.uniqueProd ≪≫ₗ .funCongrLeft ℝ ℂ ι.symm ≪≫ₗ .piCongrRight fun v ↦ (σ v).toLinearEquiv,
-    (volume_preserving_pi fun v ↦ (σ v).measurePreserving).comp <|
+  exact ⟨.uniqueProd ≪≫ₗ .funCongrLeft ℝ ℂ ι.symm ≪≫ₗ .piCongrRight fun v ↦ (σ v).toLinearEquiv,
+    (volume_preserving_pi hσ).comp <|
       (volume_preserving_arrowCongr' ι (.refl ℂ) (.id _)).comp ⟨measurable_snd, by simp [volume]⟩,
-    fun x ↦ funext fun v ↦ ?_⟩
-  by_cases hv : v.embedding = Φ v
-  · simp [σ, ι, hv]
-  · have h_conj : v.embedding = ComplexEmbedding.conjugate (Φ v) := by
-      simpa [mk_Φ, hv] using embedding_mk_eq (Φ v)
-    simp [σ, ι, hv]
-    simp [h_conj]
+    fun x ↦ funext fun v ↦ hΦ v x⟩
 
 open scoped Classical in
 /-- Let `K` be a number field and `φ : K → V` a ring homomorphism. Let `e` be a volume-preserving

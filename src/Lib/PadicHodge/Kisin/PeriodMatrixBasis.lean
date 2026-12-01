@@ -991,6 +991,51 @@ private lemma IsChartOf.exists_map_mul_smul_eq (hc : IsChartOf c 𝒥.toGp) {e :
   -- the two sides agree up to unfolding instances
   rfl
 
+/-- Let `c` be a chart of `𝒥.toGp : Γ → G_p` (`hc`), let `M` over `Bmax` have invariant columns in
+the basis `e`, let `U` over `BPlus` be `(E τ) ^ a M`, let the map of matrices over `BPlus` to
+matrices over `Bmax` be injective (`h_inj`) and let `v = μ / (E τ)`. Then
+`φ U = v ^ a • (U * F)` for a matrix `F` with entries in `c.bicommutant` that has a left inverse:
+`F` is `(φ E) ^ a` times the transition matrix `M⁻¹ φ M`. -/
+private lemma IsChartOf.exists_frob_of_hasInvariantColumns (hc : IsChartOf c 𝒥.toGp)
+    {e : Basis ι ℤ_[p] T} {M : GL ι Bmax} (hM : HasInvariantColumns ρ e M.val)
+    {U : Matrix ι ι BPlus} (hU : (ofId BPlus Bmax).mapMatrix U = (c.E * tau) ^ a • M.val)
+    (h_inj : Injective
+      ((ofId BPlus Bmax).mapMatrix : Matrix ι ι BPlus →ₐ[BPlus] Matrix ι ι Bmax))
+    {v : Ainfˣ} (hv : c.E * tau * v = mu) :
+    ∃ F F' : Matrix ι ι BPlus, (∀ i j : ι, F i j ∈ c.bicommutant) ∧
+      F' * F = 1 ∧ U.map frobEnd = v ^ a • (U * F) := by
+  let incl : Matrix ι ι BPlus →ₐ[BPlus] Matrix ι ι Bmax := (ofId BPlus Bmax).mapMatrix
+  have incl_inj : Injective incl := h_inj
+  replace hU : incl U = (c.E * tau) ^ a • M.val := hU
+  obtain ⟨w, hw_mem, hw⟩ : ∃ w ∈ c.bicommutant, w * Chart.ainfToBPlus (c.φ c.E) = 1 :=
+    c.exists_bicommutant_mul_phi_E_eq_one
+  -- The Frobenius matrix of `U` is `φ E ^ a • X`, with `X = M⁻¹ φ M` and left inverse
+  -- `w ^ a • X'`.
+  obtain ⟨X, hX_mem, hX⟩ :
+      ∃ X : Matrix ι ι BPlus, (∀ i l : ι, X i l ∈ c.bicommutant) ∧
+        incl X = M.val⁻¹ * (frobTwist 1 M).val :=
+    hc.exists_transition_matrix hM (hM.frobTwist 1)
+  obtain ⟨X', -, hX'⟩ :
+      ∃ X' : Matrix ι ι BPlus, (∀ i l : ι, X' i l ∈ c.bicommutant) ∧
+        incl X' = (frobTwist 1 M).val⁻¹ * M.val :=
+    hc.exists_transition_matrix (hM.frobTwist 1) hM
+  have hX'X : X' * X = 1 := incl_inj <| by
+    rw [map_mul, map_one, hX, hX', mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units M),
+      nonsing_inv_mul _ (isUnits_det_units _)]
+  refine ⟨Chart.ainfToBPlus (c.φ c.E) ^ a • X, w ^ a • X', ?_, ?_, incl_inj ?_⟩
+  · simp [hX_mem, mul_mem, pow_mem]
+  · rw [smul_mul_smul, ← mul_pow, hw, hX'X, one_pow, one_smul]
+  · -- `φ (E τ) = φ E * μ = φ E * v * E τ`
+    refine (map_smul_eq_pow_smul_matrixAction a hU _).trans ?_
+    -- both sides are `(φ E · E τ v) ^ a` times `φ M`
+    suffices h : (frobEnd c.E.val * (c.E.val * (tau * v.val))) ^ a •
+          matrixAction (.ofAdd 1, 1) M.val =
+        v.val ^ a • Chart.ainfToBPlus (frobEnd c.E.val) ^ a • (c.E.val * tau) ^ a •
+          matrixAction (.ofAdd 1, 1) M.val by
+      simpa [Units.smul_def, hU, hX, ← hv, φ, FrobGal.smul_def, mul_assoc,
+        AlgHom.map_smul_of_tower] using h
+    module
+
 /-- Let `c` be a chart of `𝒥.toGp : Γ → G_p` (`hc`), let `ρ` be crystalline with Hodge–Tate jumps at
 the identity embedding in `[-a, b]`, and let `e` be a `ℤ_p`-basis of `T`. Then there are an
 invertible matrix `M` over `Bmax`, whose columns (in the basis `e`) are invariant under
@@ -1011,50 +1056,20 @@ lemma IsChartOf.exists_isPeriodMatrixOf (hc : IsChartOf c 𝒥.toGp) (h : IsCrys
   let incl : Matrix ι ι BPlus →ₐ[BPlus] Matrix ι ι Bmax := (ofId BPlus Bmax).mapMatrix
   have incl_inj : Injective incl := map_injective injective_BPlus_Bmax
   obtain ⟨v, hv⟩ : ∃ v : Ainfˣ, c.E * tau * v = mu := c.associated_E_mul_tau_mu
-  obtain ⟨w, hw_mem, hw⟩ : ∃ w ∈ c.bicommutant, w * Chart.ainfToBPlus (c.φ c.E) = 1 :=
-    c.exists_bicommutant_mul_phi_E_eq_one
   obtain ⟨M, hM⟩ := h.exists_hasInvariantColumns e
   obtain ⟨⟨U, hU⟩, U', hU'⟩ :
       (∃ U : Matrix ι ι BPlus, incl U = (c.E * tau) ^ a • M.val) ∧
         ∃ U' : Matrix ι ι BPlus, incl U' = (c.E * tau) ^ b • M.inv :=
     c.exists_map_eq_pow_smul_of_hasInvariantColumns a b hM hab
-  -- The Frobenius matrix of `U` is `φ E ^ a • X`, with `X = M⁻¹ φ M` and left inverse
-  -- `w ^ a • X'`.
-  obtain ⟨X, hX_mem, hX⟩ :
-      ∃ X : Matrix ι ι BPlus, (∀ i l : ι, X i l ∈ c.bicommutant) ∧
-        incl X = M.val⁻¹ * (frobTwist 1 M).val :=
-    hc.exists_transition_matrix hM (hM.frobTwist 1)
-  obtain ⟨X', -, hX'⟩ :
-      ∃ X' : Matrix ι ι BPlus, (∀ i l : ι, X' i l ∈ c.bicommutant) ∧
-        incl X' = (frobTwist 1 M).val⁻¹ * M.val :=
-    hc.exists_transition_matrix (hM.frobTwist 1) hM
-  have hX'X : X' * X = 1 := incl_inj <| by
-    rw [map_mul, map_one, hX, hX', mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units M),
-      nonsing_inv_mul _ (isUnits_det_units _)]
   -- The four fields of `IsPeriodMatrix`, then those of `IsPeriodMatrixOf`.
   have h_exists_inv : ∃ W : Matrix ι ι BPlus, U * W = (c.E * tau) ^ (a + b) • 1 :=
     ⟨U', incl_inj <| by simp [hU, hU', pow_add, mul_comm, smul_smul, AlgHom.map_smul_of_tower]⟩
-  have h_exists_frob : ∃ F F' : Matrix ι ι BPlus, (∀ i j : ι, F i j ∈ c.bicommutant) ∧
-      F' * F = 1 ∧ U.map frobEnd = v ^ a • (U * F) := by
-    refine ⟨Chart.ainfToBPlus (c.φ c.E) ^ a • X, w ^ a • X', ?_, ?_, incl_inj ?_⟩
-    · simp [hX_mem, mul_mem, pow_mem]
-    · rw [smul_mul_smul, ← mul_pow, hw, hX'X, one_pow, one_smul]
-    · -- `φ (E τ) = φ E * μ = φ E * v * E τ`
-      refine (map_smul_eq_pow_smul_matrixAction a hU _).trans ?_
-      -- both sides are `(φ E · E τ v) ^ a` times `φ M`
-      suffices h : (frobEnd c.E.val * (c.E.val * (tau * v.val))) ^ a •
-            matrixAction (.ofAdd 1, 1) M.val =
-          v.val ^ a • Chart.ainfToBPlus (frobEnd c.E.val) ^ a • (c.E.val * tau) ^ a •
-            matrixAction (.ofAdd 1, 1) M.val by
-        simpa [Units.smul_def, hU, hX, ← hv, φ, FrobGal.smul_def, mul_assoc,
-          AlgHom.map_smul_of_tower] using h
-      module
   exact ⟨M, U, v,
     { hasInvariantColumns := hM
       E_mul_tau_mul := hv
       isPeriodMatrix :=
         { exists_mul_eq_smul_one := h_exists_inv
-          exists_frob := h_exists_frob
+          exists_frob := IsChartOf.exists_frob_of_hasInvariantColumns a hc hM hU incl_inj hv
           exists_gal := IsChartOf.exists_map_mul_smul_eq a hc hM hU
           extendToBPlus_stable := fun f y ↦ hc.exists_mulVec_extendToBPlus_eq_smul a hM hU f }
       map_eq_smul := hU }⟩

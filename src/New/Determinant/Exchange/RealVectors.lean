@@ -81,32 +81,26 @@ variable {E n a b m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Decid
   [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
   {s : n → ℤˣ} {r : m → ℤˣ} {X : Space E m r} {W₁ : Space E n s}
 
-/-- Let `τ ≥ 0` be smooth, compactly supported and nonzero at some `y`, and let `v` be a Schwartz
-vector for `(W₁, V')`. Then there are a complex number `κ` and a Schwartz vector `Λ` for `(X, V')`
-whose slice at each `x` is `τ x • κ` times `realWeil 1 v`, and whose slice at `0` for `D.symm`, the
-splitting with the two isotropic frames exchanged, is `v`. -/
-lemma exists_isSchwartzVector_realSlice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D] {t' : a → ℤˣ}
-    (V' : Space E a t') (τ : (InfinitePlace E × a × b → ℂ) → ℝ) (hτ : ContDiff ℝ ∞ τ)
-    {v : fockSpace (realSigns E (homSigns s t'))} (hv : IsSchwartzVector v)
-    (hsupp : HasCompactSupport τ) (hτ₀ : 0 ≤ τ) (y : InfinitePlace E × a × b → ℂ) (hy : τ y ≠ 0) :
-    ∃ (κ : ℂ) (Λ : fockSpace (realSigns E (homSigns r t'))),
-      IsSchwartzVector Λ ∧
-      realSlice D.symm V' 0 Λ = v ∧
-      ∀ x : InfinitePlace E × a × b → ℂ,
-        (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v := by
-  -- Choose `κ` so that `τ κ` and the Gaussian slices of the vacuum have the same integral. The
-  -- slice at `0` for `D.symm` is the integral of all slices, so the section `τ κ • v` gives `v`.
-  have hpos : 0 < ∫ x, τ x ∂normalizedVolume _ :=
-    hτ.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hsupp hτ₀ hy
+/-- For a CM field `E` with Weil data, finite index types `a`, `b`, `m`, `n`, Hermitian spaces
+`X : Space E m r`, `W₁ : Space E n s`, and `V' : Space E a t'` with sign vectors `r`, `s`, and
+`t'`, a base-adapted splitting `D : X.Splitting W₁ b`, a function
+`τ : (InfinitePlace E × a × b → ℂ) → ℝ`, a scalar `κ : ℂ`, and Fock vectors `v` for `(W₁, V')` and
+`Λ` for `(X, V')`, let `𝓜` be the mixed model of `isAdapted_homSource D V'`. If
+`∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ` and
+`𝓜.slice x Λ = (τ x • κ) • realWeil 1 v` for every `x`, then `realSlice D.symm V' 0 Λ = v`, where
+`D.symm` is the splitting with the two isotropic frames exchanged. -/
+private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D]
+    {t' : a → ℤˣ} (V' : Space E a t') {τ : (InfinitePlace E × a × b → ℂ) → ℝ} {κ : ℂ}
+    {v : fockSpace (realSigns E (homSigns s t'))} {Λ : fockSpace (realSigns E (homSigns r t'))}
+    (hκ : ∫ x, (isAdapted_homSource D V').mixedModel.slice x Fock.vacVector 0
+        ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ)
+    (hslice : ∀ x : InfinitePlace E × a × b → ℂ,
+      (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v) :
+    realSlice D.symm V' 0 Λ = v := by
+  -- The slice at `0` for `D.symm` is the integral of all slices, so the section `τ κ • v` gives
+  -- `v`. It is enough to compare the two vectors after tensoring with zero terms.
   set 𝓜 := (isAdapted_homSource D V').mixedModel
-  obtain ⟨κ, hκ⟩ : ∃ κ : ℂ,
-      ∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) *
-        κ :=
-    ⟨_, (mul_div_cancel₀ _ (ofReal_ne_zero.2 hpos.ne')).symm⟩
-  obtain ⟨Λ, hΛ, hslice⟩ := 𝓜.exists_isSchwartzVector_slice_eq (hτ.smul_const κ) hsupp.smul_right
-    (u := fun _ ↦ 1) contDiff_const hv
-  -- It is enough to compare the two vectors after tensoring with zero terms.
-  refine ⟨κ, Λ, hΛ, eq_of_integrated_zeroTerm_eq (isAdapted_homSource D.symm V') fun f ↦ ?_, hslice⟩
+  refine eq_of_integrated_zeroTerm_eq (isAdapted_homSource D.symm V') fun f ↦ ?_
   -- Both sides are integrals of slices for `volume`, which is a multiple of the Haar measure
   -- `vacuumMeasure` moved by `star g`, for the change of frame `g`.
   let g : GL (a × b) (𝔸 E) := adaptedHomBasis b V'
@@ -172,6 +166,32 @@ lemma exists_isSchwartzVector_realSlice_eq (D : X.Splitting W₁ b) [IsBaseAdapt
     simp [ψ, g, adelicSum]
   simp only [h_lhs, h_rhs]
   exact h
+
+/-- Let `τ ≥ 0` be smooth, compactly supported and nonzero at some `y`, and let `v` be a Schwartz
+vector for `(W₁, V')`. Then there are a complex number `κ` and a Schwartz vector `Λ` for `(X, V')`
+whose slice at each `x` is `τ x • κ` times `realWeil 1 v`, and whose slice at `0` for `D.symm`, the
+splitting with the two isotropic frames exchanged, is `v`. -/
+lemma exists_isSchwartzVector_realSlice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D] {t' : a → ℤˣ}
+    (V' : Space E a t') (τ : (InfinitePlace E × a × b → ℂ) → ℝ) (hτ : ContDiff ℝ ∞ τ)
+    {v : fockSpace (realSigns E (homSigns s t'))} (hv : IsSchwartzVector v)
+    (hsupp : HasCompactSupport τ) (hτ₀ : 0 ≤ τ) (y : InfinitePlace E × a × b → ℂ) (hy : τ y ≠ 0) :
+    ∃ (κ : ℂ) (Λ : fockSpace (realSigns E (homSigns r t'))),
+      IsSchwartzVector Λ ∧
+      realSlice D.symm V' 0 Λ = v ∧
+      ∀ x : InfinitePlace E × a × b → ℂ,
+        (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v := by
+  -- Choose `κ` so that `τ κ` and the Gaussian slices of the vacuum have the same integral. Then
+  -- `realSlice_symm_zero_eq_of_slice_eq` gives the slice at `0` for `D.symm`.
+  have hpos : 0 < ∫ x, τ x ∂normalizedVolume _ :=
+    hτ.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hsupp hτ₀ hy
+  set 𝓜 := (isAdapted_homSource D V').mixedModel
+  obtain ⟨κ, hκ⟩ : ∃ κ : ℂ,
+      ∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) *
+        κ :=
+    ⟨_, (mul_div_cancel₀ _ (ofReal_ne_zero.2 hpos.ne')).symm⟩
+  obtain ⟨Λ, hΛ, hslice⟩ := 𝓜.exists_isSchwartzVector_slice_eq (hτ.smul_const κ) hsupp.smul_right
+    (u := fun _ ↦ 1) contDiff_const hv
+  exact ⟨κ, Λ, hΛ, realSlice_symm_zero_eq_of_slice_eq D V' hκ hslice, hslice⟩
 
 /-- Taking the slice at `0` is onto on Schwartz vectors. Every Schwartz vector `v` (all moments
 finite) in the Fock space `PairFock E s t'` of `(W₁, V')` is the slice at `0` of a Schwartz vector

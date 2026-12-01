@@ -425,11 +425,11 @@ lemma le_span_isSphericalOff (M : Submodule ℂ (V.forms κ))
   let T : Set (FinPlace E) := {w | w.IsSplit ∧ w ∉ S ∧ star w ∉ S}
   have h_star : ∀ w ∈ T, star w ∈ T :=
     fun w ⟨hw, hS, hS_star⟩ ↦ ⟨hw.star, hS_star, by rwa [star_star]⟩
-  have h_span : M ≤ span ℂ {f ∈ M | ∃ t : FinPlace E → ℕ → ℂ, ∀ w ∈ T, ∀ (hw : w.IsSplit) (j : ℕ),
-      heckeSplit (V.formTranslation κ) hw j f = t w j • f} :=
+  have h_span : M ≤ span ℂ {f ∈ M | ∃ t : FinPlace E → ℕ → ℂ,
+      ∀ w (hw : w ∈ T) (j : ℕ), heckeSplit (V.formTranslation κ) hw.left j f = t w j • f} :=
     hB.le_span_joint_eigenvectors (fun w (hw : w ∈ T) ↦ hw.left) h_star
       (fun w ⟨_, hS, hS_star⟩ ↦ h_level.trans (levelSpace_le_sphericalAt hS hS_star))
-      fun w ⟨_, hS, hS_star⟩ hw ↦ h_hecke w hw hS hS_star
+      fun w ⟨hw, hS, hS_star⟩ ↦ h_hecke w hw hS hS_star
   refine h_span.trans (span_le.2 ?_)
   -- A nonzero joint eigenvector has at `w` the Hecke polynomial formed from its eigenvalues.
   rintro f ⟨hf, t, h_eigen⟩
@@ -440,7 +440,7 @@ lemma le_span_isSphericalOff (M : Submodule ℂ (V.forms κ))
   have h_poly (w : FinPlace E) (hw : star w ≠ w) (hS : w ∉ S) (hS_star : star w ∉ S) :
       HasHeckePolyAt f.val w hw (heckePoly w.q (Fintype.card n) (t w)) :=
     (hasHeckePolyAt_iff hw).2 ⟨levelSpace_le_sphericalAt hS hS_star (h_level hf), t w, rfl,
-      h_eigen w ⟨hw, hS, hS_star⟩ hw⟩
+      h_eigen w ⟨hw, hS, hS_star⟩⟩
   exact subset_span ⟨hf, _, by simpa using hf_ne, h_fixed, h_poly⟩
 
 end New

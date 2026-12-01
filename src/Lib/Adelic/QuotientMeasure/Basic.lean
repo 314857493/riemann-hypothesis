@@ -45,9 +45,11 @@ Known result: Invariant integration on a quotient (Weil's formula), unfolding an
 Here the quotient integral is integration against a measurable weight of total mass one on each
 orbit, so no orbit space or section is needed to define it; existence is proved for proper actions
 and for discrete subgroups. Source: O. Kallenberg, Invariant measures and disintegrations with
-applications to Palm and related kernels, Probab. Theory Related Fields 139 (2007) 285-310 (as
-cited in D. Gentner, G. Last, Math. Z. 267 (2011), §2); for the classical form, N. Bourbaki,
-Intégration VII, 1963.
+applications to Palm and related kernels, Probab. Theory Related Fields 139 (2007) 285-310, §2:
+Lemma 2.1 and proper actions (pp. 287–288), the kernel (1) and Thm 2.4 (p. 289); there the weight
+is normalised through a left Haar measure, while for existence here ν is right-invariant, so that
+the orbit integrals can be made exactly one; see also D. Gentner, G. Last, Math. Z. 267 (2011), §2;
+for the classical form, N. Bourbaki, Intégration VII, 1963.
 -/
 
 @[expose] public section
@@ -548,6 +550,12 @@ open MeasureTheory Set Measure NeZero
 
 namespace New
 
+/-- Haar measure on a compact topological group is right invariant. -/
+instance {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
+    [IsHaarMeasure μ] [CompactSpace G] : IsMulRightInvariant μ :=
+  isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
+
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [IsHaarMeasure μ]
@@ -586,9 +594,6 @@ lemma isMulRightInvariant_of_finite_covolume (_h_finite : IsFiniteMeasure (Γ.qu
   have h_one : modularCharacterFun g = 1 := by
     simpa [ne, ENNReal.mul_eq_right, -withDensity_apply] using h_scale
   rw [h_mod, h_one, one_smul]
-
-instance [CompactSpace G] : IsMulRightInvariant μ :=
-  isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
 
 instance [IsMulRightInvariant μ] : IsInvInvariant μ := by
   -- The two measures agree on the symmetric set `K₀ ∪ K₀⁻¹` of positive finite measure.
