@@ -332,7 +332,7 @@ lemma coeff_prod_copySubst_rescale {X K I R : Type} [Fintype X] [Fintype K] [Fin
 omit [Fintype Φ] in
 /-- The monomial `z' ^ ν'` times the product, over `τ ∈ Φ₀`, of `j τ` copies of `z''_(τ⁺)`, where
 `τ⁺ = pr (e τ) τ`, is `z' ^ ν' * z'' ^ ν''` with `ν'' = partnerDegree pr Φ₀ e j`. -/
-lemma monomial_mul_prod_X_partner {R : Type} [CommRing R] (pr : ℕ → Φ → Φ) (Φ₀ : Finset Φ)
+lemma monomial_mul_prod_X_partner {R : Type*} [CommSemiring R] (pr : ℕ → Φ → Φ) (Φ₀ : Finset Φ)
     (e j : Φ → ℕ) (ν' : Φ × Unit →₀ ℕ) :
     MvPolynomial.monomial (ν'.mapDomain fun x : Φ × Unit ↦ (x, 0)) (1 : R) *
         ∏ i ∈ Φ₀.sigma fun τ : Φ ↦ range (j τ), .X ((pr (e i.1) i.1, ()), (1 : Fin 2)) =
