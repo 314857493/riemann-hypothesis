@@ -468,24 +468,23 @@ lemma Gauge.sectionPoint_mem_vecsOfSize_of_isNear {y n ν : T.G} (hp : Γ.IsHead
   rw [orbitPoint_weylElem_mul, mulVec_single_one]
   exact mem_ofSize_mono (Γ.mul_mem_ofSize h_unit (h_col k))
 
-/-- Integration over the Heisenberg group along a section. Let φ be a measurable function on X'
-with integral at most B over the vectors of size j + 5 of X', and let c be a unit. Then the integral
-for `heisenbergMeasure a` of φ(y_X) over the n for which y = `sectionPoint a c n` has size j is at
-most |c⁻¹|^(r + 1/2) Λ^(j+3) Λ^(99 𝔰.n (j+7)) B. Here
+/-- If φ is measurable and has integral at most B over the vectors of size j + 5 of X', then for a
+unit c the integral of φ(y_X) for `heisenbergMeasure a` over the n for which
+y = `sectionPoint a c n` has size j is at most |c⁻¹|^(r + 1/2) Λ^(j+3) Λ^(99 𝔰.n (j+7)) B. Here
 y_X = `F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y` is the vector of the products of the basis vectors
 of X' with y; |c⁻¹|^(r + 1/2) is `F.floorModulus a c⁻¹`, with |c| = `modulus c` and r the rank of
-the vector part of the Heisenberg group of floor a; and Λ = `Γ.loss`. -/
+the vector part of the Heisenberg group of floor a; Λ = `Γ.loss`; and `𝔰.n` = ϱ + 1 is the number
+of vectors in the frame (e_1, …, e_ϱ, z). -/
 lemma Gauge.lintegral_indicator_sectionPoint_le {φ : (F.FreeIndex → A) → ℝ≥0∞} (c : Aˣ)
     (hB : ∫⁻ w : F.FreeIndex → A in Γ.vecsOfSize (j + 5), φ w ≤ B)
     (hφ : Measurable φ := by fun_prop) :
     ∫⁻ n : T.G, (Γ.vecsOfSize j).indicator
       (fun y ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y)) (sectionPoint a c.val n)
         ∂heisenbergMeasure a ≤
-      F.floorModulus a c⁻¹ * (Γ.loss ^ (j + 3) * (Γ.loss ^ (99 * 𝔰.n * (j + 7)) * B)) := by
+      1 * (F.floorModulus a c⁻¹ * (Γ.loss ^ (j + 3) * (Γ.loss ^ (99 * 𝔰.n * (j + 7)) * B))) := by
   -- Integrate over the Heisenberg group at the scale `-1 / c`.
-  refine (lintegral_heisenbergMeasure_le (C := 1) (j := j + 1) (-c)⁻¹
-    (setLIntegral_orthonormalPart_le (.inl rfl) hB) (fun t h_ne ↦ ?_)
-    (by simp [floorModulus])).trans_eq (one_mul _)
+  refine lintegral_heisenbergMeasure_le (j := j + 1) (-c)⁻¹
+    (setLIntegral_orthonormalPart_le (.inl rfl) hB) (fun t h_ne ↦ ?_) (by simp [floorModulus])
   obtain ⟨μ, hμ⟩ := exists_sectionPoint_heisenbergElem_eq (T := T) c.val t
   have h_size : sectionPoint a c.val (heisenbergElem (T := T) a t) ∈ Γ.vecsOfSize j :=
     mem_of_indicator_ne_zero h_ne
@@ -517,7 +516,7 @@ lemma Gauge.setLIntegral_sectionMeasure_le {φ : (F.FreeIndex → A) → ℝ≥0
   have h_heisenberg : ∫⁻ n : T.G, (Γ.vecsOfSize j).indicator
       (fun y ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y)) (sectionPoint a c.val n)
         ∂heisenbergMeasure a ≤
-      F.floorModulus a c⁻¹ * (Γ.loss ^ (j + 3) * (Γ.loss ^ (99 * 𝔰.n * (j + 7)) * B)) :=
+      1 * (F.floorModulus a c⁻¹ * (Γ.loss ^ (j + 3) * (Γ.loss ^ (99 * 𝔰.n * (j + 7)) * B))) :=
     lintegral_indicator_sectionPoint_le c hB hφ
   rw [← lintegral_indicator measurableSet_vecsOfSize, sectionMeasure, lintegral_smul_measure,
     lintegral_map (.indicator (by fun_prop) measurableSet_vecsOfSize) (by fun_prop)]
