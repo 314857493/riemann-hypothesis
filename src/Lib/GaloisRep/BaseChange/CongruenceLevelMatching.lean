@@ -47,6 +47,8 @@ Known; see `Lib.GaloisRep.BaseChange.PrimeDegreeTransfer` for sources.
 
 @[expose] public section
 
+open IsDedekindDomain (FiniteAdeleRing)
+
 /-!
 ## Matching pairs at a congruence level over a profinite ring
 
@@ -654,8 +656,8 @@ lemma mem_localLevel_congruenceLevel {m : Ô E'} {k : 𝔸f E'} (hmk : m * k = 1
       ∀ i j : n, idem (placesAbove E' S) * k * (g.val.val - 1) i j ∈ Ô E' := by
   -- The congruence makes `g` integral (multiply by `m`), and the entries of `g⁻¹` at `u` are
   -- conjugate to those of `g` at `star u`.
-  simp only [mem_congruenceLevel, mem_localLevel, mul_assoc, idem_mul_mem_Ô, finAdele_mul_apply,
-    ← atPlace_sub_one_apply, forall_and, mem_intGL]
+  simp only [mem_congruenceLevel, mem_localLevel, mul_assoc, idem_mul_mem_Ô,
+    FiniteAdeleRing.mul_apply, ← atPlace_sub_one_apply, forall_and, mem_intGL]
   -- What is left is integrality of `g` and `g⁻¹` and the congruence, at each place above `S`. The
   -- congruence implies the rest; it matches the right side up to the order of the quantifiers.
   have h_swap : (∀ u ∈ placesAbove E' S, ∀ i j : n, k u * ((g.atPlace u).val - 1) i j ∈ LocInt u) ↔
@@ -665,7 +667,7 @@ lemma mem_localLevel_congruenceLevel {m : Ô E'} {k : 𝔸f E'} (hmk : m * k = 1
   have h_int (u : FinPlace E') (hu : u ∈ placesAbove E' S) (i j : n) :
       (g.atPlace u).val i j ∈ LocInt u := by
     have hm_int : (m : 𝔸f E') u ∈ LocInt u := mem_Ô.1 m.prop u
-    simpa [← mul_assoc, ← finAdele_mul_apply, hmk, sub_eq_add_neg, add_mem_cancel_right,
+    simpa [← mul_assoc, ← FiniteAdeleRing.mul_apply, hmk, sub_eq_add_neg, add_mem_cancel_right,
       Matrix.one_apply, ite_mem] using mul_mem hm_int (h_cong u hu i j)
   refine ⟨h_int, fun u hu i j ↦ ?_⟩
   have h_int_star : (g.atPlace (star u)).val j i ∈ LocInt (star u) :=
@@ -839,6 +841,25 @@ lemma comap_localLevel_congruenceLevel_le {H : Subgroup (Gf E n)} {m : Ô E'} {k
     rw [smul_smul, hmk, one_smul, sub_sub_self]
   exact h_mem_of_congr Y hY_int g hg_int h_eq
 
+/-- If the place `u` of `E'` divides the integer `C`, then for every integral adele `e` and every
+natural number `N`, the valuation at `u` of `e u * (N * C)` is less than `1`. -/
+private lemma valuation_mul_natCast_mul_lt_one (e : Ô E') (N : ℕ) {C : ℕ} {u : FinPlace E'}
+    (hCu : (C : 𝓞 E') ∈ u.asIdeal) :
+    v (e.val u) * (v (N : LocField u) * v (C : LocField u)) < 1 := by
+  have hC_lt : v (C : LocField u) < 1 := by
+    have h1 : v ((algebraMap (𝓞 E') (Ô E') (C : 𝓞 E')).val u) < 1 :=
+      reduceAt_eq_zero.1
+        ((reduceAt_algebraMap u (C : 𝓞 E')).trans (algebraMap_ResField_eq_zero.2 hCu))
+    rw [coe_algebraMap_Ô] at h1
+    change v (evalAt u (algebraMap E' (𝔸f E') ((C : 𝓞 E') : E'))) < 1 at h1
+    rwa [RingOfIntegers.coe_eq_algebraMap, map_natCast, map_natCast, map_natCast] at h1
+  have hN_le : v (N : LocField u) ≤ 1 := by
+    have h1 : v (evalAt u ((N : Ô E') : 𝔸f E')) ≤ 1 := mem_Ô.1 (N : Ô E').prop u
+    rwa [SubringClass.coe_natCast, map_natCast] at h1
+  calc v (e.val u) * (v (N : LocField u) * v (C : LocField u))
+    _ ≤ 1 * (1 * v (C : LocField u)) := mul_le_mul' (mem_Ô.1 e.prop u) (mul_le_mul' hN_le le_rfl)
+    _ < 1 := by rwa [one_mul, one_mul]
+
 include hσ hμ
 
 /-- For a step `E' / E` and `σ ≠ 1` there is an integer `C ≠ 0` with the following property. Let
@@ -876,26 +897,15 @@ lemma exists_isTameAtLevel_intAdeleMap :
     simpa [hi_pos.ne'] using h_pow.injective.ne (a₁ := ⟨i, hi_lt⟩) (a₂ := ⟨0, finrank_pos⟩)
   have hi_mem : σ ^ i ∈ (P.under (𝓞 E')).inertia Gal(E'/E) := by
     intro y
-    -- The image of `(σ ^ i) • y - y` in the integral adeles is `(σ ^ i) ȳ - ȳ` for the image `ȳ`
-    -- of `y`, which is in `P`.
-    have h_pow_val (k : ℕ) (a : Ô E') :
-        ((intAdeleMap σ ^ k) a).val = (adeleMap (σ : E' →+* E') ^ k) a.val := by
-      induction k with
-      | zero => rfl
-      | succ k ih =>
-        rw [pow_succ', pow_succ']
-        exact congrArg (adeleMap (σ : E' →+* E')) ih
-    have h_smul : ((σ ^ i • y : 𝓞 E') : E') = (σ ^ i) (y : E') := rfl
-    have h_map : algebraMap (𝓞 E') (Ô E') ((σ ^ i) • y - y) =
-        (intAdeleMap σ ^ i) (algebraMap (𝓞 E') (Ô E') y) - algebraMap (𝓞 E') (Ô E') y := by
+    -- The diagonal embedding into the integral adeles commutes with the Galois action.
+    have h_map : algebraMap (𝓞 E') (Ô E') ((σ ^ i) • y) =
+        (intAdeleMap σ ^ i) (algebraMap (𝓞 E') (Ô E') y) := by
       apply Subtype.ext
-      rw [AddSubgroupClass.coe_sub, h_pow_val, adeleMap_gal_pow, coe_algebraMap_Ô,
-        coe_algebraMap_Ô, RingOfIntegers.coe_eq_algebraMap ((σ ^ i) • y - y), map_sub,
-        ← RingOfIntegers.coe_eq_algebraMap ((σ ^ i) • y),
-        ← RingOfIntegers.coe_eq_algebraMap y, h_smul, map_sub,
-        adeleMap_algebraMap ((σ ^ i : Gal(E'/E)) : E' →+* E') (y : E')]
+      rw [RingHom.coe_pow, intAdeleMap_iterate, adeleMap_gal_pow, coe_algebraMap_Ô,
+        coe_algebraMap_Ô, adeleMap_algebraMap]
       rfl
-    exact mem_comap.2 (mem_of_eq_of_mem h_map (hP _))
+    apply mem_comap.2
+    simpa only [map_sub, h_map] using hP (algebraMap (𝓞 E') (Ô E') y)
   have h_inertia : ∀ g : Gal(E'/E), g ∈ (P.under (𝓞 E')).inertia Gal(E'/E) :=
     (bijective_pow_of_ne_one_of_prime_finrank hi_ne).surjective.forall.2 fun j ↦ pow_mem hi_mem j
   -- So `u` contains `σ • x - x` and its norm `C`; in particular `u` is a place.
@@ -975,25 +985,13 @@ lemma exists_isBaseChangeLevel {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
     refine h_tame (e * m) hem_fixed fun u hCu h_inertia ↦ ?_
     have huA : u ∉ A := fun hu ↦
       (hA_unram u hu).exists_notMem_inertia.elim fun τ hτ ↦ hτ (h_inertia τ)
-    rw [reduceAt_eq_zero, MulMemClass.coe_mul, finAdele_mul_apply, map_mul]
+    rw [reduceAt_eq_zero, MulMemClass.coe_mul, FiniteAdeleRing.mul_apply, map_mul]
     have hm_u : m.val u = (N : LocField u) * (C : LocField u) := by
       rw [← hm, adeleOneOn]
       change evalAt u ((N : 𝔸f E') * C) + idem A u * evalAt u (1 - (N : 𝔸f E') * C) = _
       rw [idem_of_notMem huA, zero_mul, add_zero, map_mul, map_natCast, map_natCast]
-    have hC_lt : v (C : LocField u) < 1 := by
-      have h1 : v ((algebraMap (𝓞 E') (Ô E') (C : 𝓞 E')).val u) < 1 :=
-        reduceAt_eq_zero.1
-          ((reduceAt_algebraMap u (C : 𝓞 E')).trans (algebraMap_ResField_eq_zero.2 hCu))
-      rw [coe_algebraMap_Ô] at h1
-      change v (evalAt u (algebraMap E' (𝔸f E') ((C : 𝓞 E') : E'))) < 1 at h1
-      rwa [RingOfIntegers.coe_eq_algebraMap, map_natCast, map_natCast, map_natCast] at h1
-    have hN_le : v (N : LocField u) ≤ 1 := by
-      have h1 : v (evalAt u ((N : Ô E') : 𝔸f E')) ≤ 1 := mem_Ô.1 (N : Ô E').prop u
-      rwa [SubringClass.coe_natCast, map_natCast] at h1
     rw [hm_u, map_mul]
-    calc v (e.val u) * (v (N : LocField u) * v (C : LocField u))
-      _ ≤ 1 * (1 * v (C : LocField u)) := mul_le_mul' (mem_Ô.1 e.prop u) (mul_le_mul' hN_le le_rfl)
-      _ < 1 := by rwa [one_mul, one_mul]
+    exact valuation_mul_natCast_mul_lt_one e N hCu
   refine ⟨congruenceLevel n k,
     { le_localIntGL := fun u g hg ↦ (mem_congruenceLevel.1 hg).left
       isMatchingLevel := isMatchingLevel_congruenceLevel hmk hm_star hk_fixed h_tame_m h_idele

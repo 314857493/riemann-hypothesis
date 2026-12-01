@@ -67,21 +67,10 @@ lemma IsOrthogonalLift.exists_basis_orthogonal {v : Matrix (𝔰.MiddleIndex ⊕
   have h_det : ((eStarCols E j)ᴴ * S.ratGram * u.toCols₁).det ≠ 0 := by simp [h_dual]
   obtain ⟨r, y, h⟩ := exists_isKernelExtension h_det h_le
   refine ⟨r, y, h.hasLeftInv, mul_eq_zero_of_colSpan_le_ker h.colSpan_fromCols.le, ?_⟩
-  have h_right : u.toCols₁ᴴ * S.ratGram * eStarCols E j = 1 := by
-    simpa [Matrix.mul_assoc, Floors.IsHermitianUnit.conjTranspose_eq] using congrArg conjTranspose
-      h_dual
-  have h_range : φ.range = ⊤ := by
-    refine LinearMap.range_eq_top.2 fun x ↦ ⟨eStarCols E j *ᵥ x, ?_⟩
-    rw [mulVecLin_apply, mulVec_mulVec, h_right, one_mulVec]
-  have h_ker : Module.finrank E φ.ker = card (IndexNotBelow j ⊕ Fin r) := by
-    rw [card_eq_finrank_colSpan h.hasLeftInv, h.colSpan_fromCols]
-  calc
-    card 𝔰.BesselIndex = Module.finrank E (𝔰.BesselIndex → E) :=
-      (Module.finrank_fintype_fun_eq_card E).symm
-    _ = Module.finrank E φ.range + Module.finrank E φ.ker :=
-      φ.finrank_range_add_finrank_ker.symm
-    _ = card (IndexNotBelow j ⊕ Fin r) + card (IndexNotBelow j) := by
-      rw [h_range, finrank_top, h_ker, Module.finrank_fintype_fun_eq_card, add_comm]
+  have h_cols : HasLeftInv u.toCols₁ := ⟨_, h_dual⟩
+  rw [h.hasLeftInv.card_eq_finrank_colSpan, h.colSpan_fromCols, h_cols.card_eq_finrank_colSpan,
+    colSpan, finrank_range_mulVecLin, add_comm]
+  exact (S.rank_add_finrank_ker_perp u.toCols₁).symm
 
 section Classes
 
@@ -332,32 +321,37 @@ end Classes
 
 variable [Fintype τ]
 
-/-- Let `γ` be a rational element of cell rank `j` whose adelic form
-`k = S.translateByClassReps c c' γ` keeps the standard lattice `Λ₀` and has the image `t` under the
-reduction map `S.reduction` to the finite group `S.ResidueGL`. Let the columns of `v` be a basis of
-the link of `γ`, and let `A` be the span of the isotropic `e₁, …, e_ϱ`. Let `w` be the product of
-three lattice indices: `isotropicRowsIndex j k`, the same for `k⁻¹`, and `torsionIndex k`. Then for
-some invertible finite-adelic `e` the columns of `v e` have integral lifts, and the squared
-discriminant `linkDiscSq` of their lattice, times `w ^ 2`, is at most the square of
-`S.minorNorm j γ`, which is `Nm (S.subframeMinor j γ) / N ^ (2 f)` for `-N` the norm of the last
-frame vector and `f` the number of infinite places. Moreover `w ≠ 0`, that is, the three indices are
-finite. -/
-lemma exists_lifts_linkDiscSq_le [HasPrimitiveRoot5040 E] [DecidableEq τ]
-    {t : S.ResidueGL} (hγ : γ ∈ S.termsOver c t c')
-    (hj : S.HasCellRank j γ) {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
-    (hv : HasLeftInv v) (hL : colSpan v = link γ) :
-    let k : S.GFin := S.translateByClassReps c c' γ
-    let w : ℝ := S.isotropicRowsIndex j k * S.isotropicRowsIndex j k⁻¹ * S.torsionIndex k
-    ∃ e : GL τ (𝔸f E),
-      HasIntegralLifts c γ (finAdeleMatrix v * e.val) ∧
-      S.linkDiscSq v e * w ^ 2 ≤ S.minorNorm j γ ^ 2 ∧
-      w ≠ 0 := by
-  -- Pass to the unimodular lattice `(Λ ∩ I^⊥)/(Λ ∩ I)`, and take for `v e` the lattice of the
-  -- vectors whose lifts have integral classes.
-  intro k w
-  obtain ⟨u, hu⟩ : ∃ u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E,
-      IsOrthogonalLift j γ v u :=
-    exists_orthogonal_lift hj hL
+/-- For a CM field `E` containing a primitive 5040th root of unity (`HasPrimitiveRoot5040 E`),
+filling data `S : Filling E 𝔰`, class `c : S.Classes`, cell rank `j : Fin (𝔰.ϱ + 2)`, rational
+element `γ : S.G E`, finite type `τ`, left-invertible matrix
+`v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E`, and an orthogonal lift
+`u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E` of `v` at cell rank `j` for `γ`
+(`IsOrthogonalLift j γ v u`: its columns are orthogonal to the isotropic spaces `A = ⟨e₁, …, e_ϱ⟩`
+and `γ A`, its first columns are dual to the `e*_b` for `b ≥ j` and killed by `linkMatrix γ`, and
+its remaining columns are orthogonal to those `e*_b` and sent by `linkMatrix γ` to the columns of
+`v`), there exist a quotient rank `r : ℕ` with
+`card 𝔰.BesselIndex = card (IndexNotBelow j ⊕ Fin r) + card (IndexNotBelow j)`, an invertible
+finite-adelic matrix `a : GL (IndexNotBelow j) (𝔸f E)`, quotient-basis matrices
+`B : Matrix 𝔰.BesselIndex (Fin r) (𝔸f E)` and `q : Matrix (Fin r) 𝔰.BesselIndex (𝔸f E)`, and
+`e : GL τ (𝔸f E)` such that the class coordinates
+`ι₀ a := S.classCoord c * finAdeleMatrix u.toCols₁ * a.val` of the first columns of `u` are
+integral over `Ô E`, `(B, q)` is a quotient basis (`IsQuotientBasis`) for
+`(S.latticeMiddle (𝔸f E)).splitGram` and `ι₀ a`, `classOf c q u.toCols₂ * e.val` is primitive over
+`Ô E`, and `finAdeleMatrix v * e.val` has integral lifts (`HasIntegralLifts c γ`). -/
+private lemma IsOrthogonalLift.exists_quotientBasis_and_hasIntegralLifts
+    [HasPrimitiveRoot5040 E] [DecidableEq τ]
+    {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
+    {u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E}
+    (hu : IsOrthogonalLift j γ v u) (hv : HasLeftInv v) :
+    ∃ (r : ℕ) (a : GL (IndexNotBelow j) (𝔸f E))
+      (B : Matrix 𝔰.BesselIndex (Fin r) (𝔸f E)) (q : Matrix (Fin r) 𝔰.BesselIndex (𝔸f E))
+      (e : GL τ (𝔸f E)),
+      card 𝔰.BesselIndex = card (IndexNotBelow j ⊕ Fin r) + card (IndexNotBelow j) ∧
+      IsIntMatrix (Ô E) (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) ∧
+      IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
+        (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q ∧
+      IsPrimitiveMatrix (Ô E) (classOf c q u.toCols₂ * e.val) ∧
+      HasIntegralLifts c γ (finAdeleMatrix v * e.val) := by
   obtain ⟨r, y, ⟨l, hl⟩, hy_orth, h_card⟩ : ∃ (r : ℕ) (y : Matrix 𝔰.BesselIndex (Fin r) E),
       HasLeftInv (fromCols u.toCols₁ y) ∧ u.toCols₁ᴴ * S.ratGram * fromCols u.toCols₁ y = 0 ∧
         card 𝔰.BesselIndex = card (IndexNotBelow j ⊕ Fin r) + card (IndexNotBelow j) :=
@@ -394,10 +388,48 @@ lemma exists_lifts_linkDiscSq_le [HasPrimitiveRoot5040 E] [DecidableEq τ]
       preimageLattice (Ô E) (classOf c q u.toCols₂) = colLattice (Ô E) e.val ∧
         IsPrimitiveMatrix (Ô E) (classOf c q u.toCols₂ * e.val) :=
     exists_preimageLattice_eq_colLattice h_inv
+  have h_lift_int : IsIntMatrix (Ô E) (S.classCoord c * finAdeleMatrix u * (w' * e.val)) := by
+    rw [← Matrix.mul_assoc, ← h_rep, Matrix.mul_assoc]
+    obtain ⟨hn_int, -⟩ := h_prim
+    exact hq.isIntMatrix_basis.mul hn_int
+  have h_lift_image :
+      finAdeleMatrix (linkMatrix γ * u) * (w' * e.val) = finAdeleMatrix v * e.val := by
+    rw [← Matrix.mul_assoc, h_image]
+  exact ⟨r, a, B, q, e, h_card, hι_int, hq, h_prim,
+    ⟨IndexNotBelow j ⊕ τ, inferInstance, u, w' * e.val, hu.orthogonal, h_lift_int, h_lift_image⟩⟩
+
+/-- Let `γ` be a rational element of cell rank `j` whose adelic form
+`k = S.translateByClassReps c c' γ` keeps the standard lattice `Λ₀` and has the image `t` under the
+reduction map `S.reduction` to the finite group `S.ResidueGL`. Let the columns of `v` be a basis of
+the link of `γ`, and let `A` be the span of the isotropic `e₁, …, e_ϱ`. Let `w` be the product of
+three lattice indices: `isotropicRowsIndex j k`, the same for `k⁻¹`, and `torsionIndex k`. Then for
+some invertible finite-adelic `e` the columns of `v e` have integral lifts, and the squared
+discriminant `linkDiscSq` of their lattice, times `w ^ 2`, is at most the square of
+`S.minorNorm j γ`, which is `Nm (S.subframeMinor j γ) / N ^ (2 f)` for `-N` the norm of the last
+frame vector and `f` the number of infinite places. Moreover `w ≠ 0`, that is, the three indices are
+finite. -/
+lemma exists_lifts_linkDiscSq_le [HasPrimitiveRoot5040 E] [DecidableEq τ]
+    {t : S.ResidueGL} (hγ : γ ∈ S.termsOver c t c')
+    (hj : S.HasCellRank j γ) {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
+    (hv : HasLeftInv v) (hL : colSpan v = link γ) :
+    let k : S.GFin := S.translateByClassReps c c' γ
+    let w : ℝ := S.isotropicRowsIndex j k * S.isotropicRowsIndex j k⁻¹ * S.torsionIndex k
+    ∃ e : GL τ (𝔸f E),
+      HasIntegralLifts c γ (finAdeleMatrix v * e.val) ∧
+      S.linkDiscSq v e * w ^ 2 ≤ S.minorNorm j γ ^ 2 ∧
+      w ≠ 0 := by
+  -- Pass to the unimodular lattice `(Λ ∩ I^⊥)/(Λ ∩ I)` and take for `v e` the lattice of vectors
+  -- whose lifts have integral classes (`exists_quotientBasis_and_hasIntegralLifts`).
+  intro k w
+  obtain ⟨u, hu⟩ : ∃ u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E,
+      IsOrthogonalLift j γ v u :=
+    exists_orthogonal_lift hj hL
+  obtain ⟨r, a, _, q, e, h_card, hι_int, hq, h_prim, h_lifts⟩ :=
+    hu.exists_quotientBasis_and_hasIntegralLifts (c := c) hv
   have hk_int : IsIntMatrix (Ô E) (framePair k) :=
     isIntMatrix_framePair (termsOver.isIntMatrix_translateByClassReps hγ)
   have h_rank : card (Fin r) = card (IndexBelow j ⊕ IndexBelow j) + card τ := by
-    have h_link : card τ = card 𝔰.κ + 1 := by rw [card_eq_finrank_colSpan hv, hL, finrank_link]
+    have h_link : card τ = card 𝔰.κ + 1 := by rw [hv.card_eq_finrank_colSpan, hL, finrank_link]
     have h_levels : card (IndexBelow j) + card (IndexNotBelow j) = 𝔰.ϱ := by
       rw [← card_sum, card_congr (sumCompl fun a : Fin 𝔰.ϱ ↦ a.val < j), Fintype.card_fin]
     simp only [card_sum, Fintype.card_unit, Fintype.card_fin] at h_card ⊢
@@ -407,7 +439,9 @@ lemma exists_lifts_linkDiscSq_le [HasPrimitiveRoot5040 E] [DecidableEq τ]
   obtain ⟨h_eq, h_span⟩ : S.linkDiscSq v e * latticeIndex ^ 2 = S.minorNorm j γ ^ 2 ∧
       ∀ x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ, (q * isotropicFramePair k).col x ∈ colSpan (q * listPair j k) :=
     hu.linkDiscSq_mul_sq_eq hq hj hk_int h_rank h_prim
-  have h_frames : (ι₀ * a.val)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram * framePair k = 0 := by
+  have h_frames :
+      (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram *
+        framePair k = 0 := by
     rw [← classCoord_mul_framePair (c := c) (c' := c')]
     exact classCoord_orthogonal hu.toCols₁_mul_framePair a
   have h_dvd : S.isotropicRowsIndex j k * S.isotropicRowsIndex j k⁻¹ * S.torsionIndex k ∣
@@ -426,15 +460,7 @@ lemma exists_lifts_linkDiscSq_le [HasPrimitiveRoot5040 E] [DecidableEq τ]
         S.isotropicRowsIndex j k * S.isotropicRowsIndex j k⁻¹ * S.torsionIndex k ≤
           latticeIndex :=
     ne_zero_and_le_of_dvd h_index_ne h_dvd
-  have h_lift_int : IsIntMatrix (Ô E) (S.classCoord c * finAdeleMatrix u * (w' * e.val)) := by
-    rw [← Matrix.mul_assoc, ← h_rep, Matrix.mul_assoc]
-    obtain ⟨hn_int, -⟩ := h_prim
-    exact hq.isIntMatrix_basis.mul hn_int
-  have h_lift_image :
-      finAdeleMatrix (linkMatrix γ * u) * (w' * e.val) = finAdeleMatrix v * e.val := by
-    rw [← Matrix.mul_assoc, h_image]
-  refine ⟨e, ⟨IndexNotBelow j ⊕ τ, inferInstance, u, w' * e.val, hu.orthogonal, h_lift_int,
-    h_lift_image⟩, ?_, ?_⟩
+  refine ⟨e, h_lifts, ?_, ?_⟩
   · unfold w
     rw [← h_eq, linkDiscSq]
     gcongr
