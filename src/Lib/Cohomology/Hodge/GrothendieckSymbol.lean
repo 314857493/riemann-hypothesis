@@ -1016,10 +1016,11 @@ lemma IsPointSum.map_eq_pointClass {d : ℕ} {z : X (CommAlgCat.of k k)}
     HodgeH.map (π (offPoints {z})) ξ₀ = pointClass d z := by
   rw [h_mult.map_eq_smul_pointClass, Pi.one_apply, one_smul]
 
-/-- On a separated `X`, let `ξ` be a relative class on `(X, U)` with multiplicities `n` at a set
-`s` of `k`-points (`IsPointSum s n ξ`). Suppose `ξ` is the sum of the pull-backs of classes `x` on
-`(X, A)` and `y` on `(X, B)`, where `B = offPoints t'` for a set `t'` of `k`-points. Then `x` has
-the same multiplicities `n` on `t = s \ t'`. -/
+/-- Over a field `k`, on a separated `X`, let `ξ` be a relative class on `(X, U)` with
+multiplicities `n` at a set `s` of `k`-points (`IsPointSum s n ξ`). Suppose `ξ` is the sum of the
+pull-backs of classes `x` on `(X, A)` and `y` on `(X, B)`, where `B` is the complement
+`offPoints t'` of a set `t'` of `k`-points. Then `x` has the same multiplicities `n` on
+`t = s \ t'`. -/
 private lemma IsPointSum.of_eq_add {s t : Set (X (CommAlgCat.of k k))}
     {n : X.obj (CommAlgCat.of k k) → k} (h_mult : IsPointSum s n ξ)
     {A B : Subfunctor X} {l : U ≤ A.preimage (𝟙 X)} {l' : U ≤ B.preimage (𝟙 X)}
@@ -1027,8 +1028,8 @@ private lemma IsPointSum.of_eq_add {s t : Set (X (CommAlgCat.of k k))}
     (t' : Set (X (CommAlgCat.of k k)))
     (h_sum : ξ = .map (map (𝟙 X) (U := A) l) x + .map (map (𝟙 X) (U := B) l') y)
     (hB : B = offPoints t') (ht : t = s \ t') : IsPointSum t n x := by
-  -- A class with support `t'` vanishes on the chart at a point `w ∉ t'`, as that chart misses
-  -- `t'`; so the other summand has the multiplicity of `ξ` at `w`.
+  -- In such a sum, a class with support `t'` vanishes on the chart at a point `w ∉ t'`, as that
+  -- chart misses `t'`; so the other summand has the multiplicity of `ξ` at `w`.
   subst hB ht
   rintro w ⟨hw, hw'⟩
   obtain ⟨a, g, ha, cut, h_le_chart, local_eq⟩ := h_mult w hw
