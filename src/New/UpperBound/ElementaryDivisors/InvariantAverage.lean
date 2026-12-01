@@ -696,7 +696,7 @@ section Trace
 
 /-- An endomorphism of a finite free module with values in `J` times the module has its trace in
 the ideal `J`. -/
-lemma trace_mem_of_forall_mem_smul_top {O : Type} [CommRing O] {M : Type*} [AddCommGroup M]
+lemma trace_mem_of_forall_mem_smul_top {O : Type*} [CommSemiring O] {M : Type*} [AddCommMonoid M]
     [Module O M] [Free O M] [Module.Finite O M] {J : Ideal O} {f : End O M}
     (hf : ∀ v : M, f v ∈ J • (⊤ : Submodule O M)) : trace O M f ∈ J := by
   have h_dual (l : Dual O M) : J • (⊤ : Submodule O M) ≤ Submodule.comap l J :=
