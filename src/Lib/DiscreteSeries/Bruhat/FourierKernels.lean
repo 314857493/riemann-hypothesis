@@ -426,14 +426,15 @@ omit [Fintype B] in
 /-- For a place `P` on `A`, finite index types `κ`, `ι`, `B'`, `η`, `η'`, an index type `B`, and
 coordinate bijections `e : (η ⊕ ι) ⊕ B ≃ κ` and `e' : (η' ⊕ ι) ⊕ B' ≃ κ` sharing the same inner
 indices (`e' ∘ inl ∘ inr = e ∘ inl ∘ inr`), suppose `out : B' → η` locates the `B'`-block of `e'`
-among the outer indices of `e` (`e (inl (inl (out i))) = e' (inr i)` for all `i : B'`). Let `ζ`
-and `ζ'` be s-finite kernels such that `blockChart e` carries `(volume × volume) ⊗ ζ` to `ρ` and
-`blockChart e'` carries `(volume × volume) ⊗ ζ'` to `ρ'`, and let `R, R' : Set A` with `R'`
-measurable and `M, M' : ℝ≥0∞` bound the fibre masses: `ζ q (coordinateBox B R) ≤ M` for all `q`
-and `ζ' q' (coordinateBox B' R') ≤ M'` for all `q'`. If `J : Matrix κ κ A` agrees with the identity
-matrix on the rows indexed by `e ∘ inl ∘ inr` and `e' ∘ inr`, then for any unit `ξ : Aˣ`,
-`FourierSqNormLe J ξ ρ' ρ (coordinateBox κ R') (coordinateBox κ R)` holds with constant
-`volume R' ^ card η' * M' * (volume R ^ card η * M) * (P.kernelBound / P.modulus ξ) ^ card ι`. -/
+among the outer indices of `e` (`e (inl (inl (out i))) = e' (inr i)` for all `i : B'`). Let `ρ`
+and `ρ'` be measures on `κ → A`, and let `ζ` and `ζ'` be s-finite kernels such that `blockChart e`
+carries `(volume × volume) ⊗ ζ` to `ρ` and `blockChart e'` carries `(volume × volume) ⊗ ζ'` to
+`ρ'`. Let `R, R' : Set A` with `R'` measurable and `M, M' : ℝ≥0∞` bound the fibre masses:
+`ζ q (coordinateBox B R) ≤ M` for all `q` and `ζ' q' (coordinateBox B' R') ≤ M'` for all `q'`. If
+`J : Matrix κ κ A` agrees with the identity matrix on the rows indexed by `e ∘ inl ∘ inr` and
+`e' ∘ inr`, then for any unit `u : Aˣ`,
+`FourierSqNormLe J u ρ' ρ (coordinateBox κ R') (coordinateBox κ R)` holds with constant
+`volume R' ^ card η' * M' * (volume R ^ card η * M) * (P.kernelBound / P.modulus u) ^ card ι`. -/
 private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
     {η η' : Type} [Fintype η] [Fintype η']
     (e : (η ⊕ ι) ⊕ B ≃ κ) (e' : (η' ⊕ ι) ⊕ B' ≃ κ)
@@ -449,10 +450,13 @@ private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
     (h_orth : ∀ (i : ι ⊕ B') (k : κ),
       J (((e ∘ inl ∘ inr) ⊕ᵥ (e' ∘ inr)) i) k =
         (1 : Matrix κ κ A) (((e ∘ inl ∘ inr) ⊕ᵥ (e' ∘ inr)) i) k)
-    (ξ : Aˣ) :
-    FourierSqNormLe J ξ ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
+    (u : Aˣ) :
+    FourierSqNormLe J u ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
       (volume R' ^ card η' * M' * (volume R ^ card η * M) *
-        (P.kernelBound / P.modulus ξ) ^ card ι) := by
+        (P.kernelBound / P.modulus u) ^ card ι) := by
+  -- As the blocks are disjoint and the rows of J at the block of `v` are those of the identity, the
+  -- fibre variables of `v` and of `y` are not paired. So the kernel is a Fourier kernel in the
+  -- inner coordinates times phases, and Cauchy–Schwarz handles the rest.
   intro φ hφ_meas hφ_int hφ_supp
   -- With the outer coordinates `y'` of `v` fixed, their term `a y'` of the product is a function
   -- of `y`. The term of the block of `v` involves only the outer coordinates of `y`.
@@ -461,21 +465,21 @@ private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
   -- `f y'` is φ times that phase, and `H` the square norm, in the outer coordinates of `y`, of the
   -- Fourier transform in the inner ones of the integral of `f y'` over the block of `y`.
   let f (y' : η' → A) (p : ((η → A) × (ι → A)) × (B → A)) : ℂ :=
-    P.ψ (ξ * a y' p) * φ (blockChart e p)
+    P.ψ (u * a y' p) * φ (blockChart e p)
   let H (q' : (η' → A) × (ι → A)) : ℝ≥0∞ := ∫⁻ y : η → A,
-    ‖∫ w : ι → A, P.ψ (ξ * star q'.2 ⬝ᵥ w) * ∫ z : B → A, f q'.1 ((y, w), z) ∂ζ (y, w)‖ₑ ^ 2
-  let c : ℝ≥0∞ := (P.kernelBound / P.modulus ξ) ^ card ι
-  let T (v : κ → A) : ℝ≥0∞ := ‖∫ y : κ → A, P.ψ (ξ * star v ⬝ᵥ J *ᵥ y) * φ y ∂ρ‖ₑ ^ 2
+    ‖∫ w : ι → A, P.ψ (u * star q'.2 ⬝ᵥ w) * ∫ z : B → A, f q'.1 ((y, w), z) ∂ζ (y, w)‖ₑ ^ 2
+  let c : ℝ≥0∞ := (P.kernelBound / P.modulus u) ^ card ι
+  let T (v : κ → A) : ℝ≥0∞ := ‖∫ y : κ → A, P.ψ (u * star v ⬝ᵥ J *ᵥ y) * φ y ∂ρ‖ₑ ^ 2
   have h_chart_meas : Measurable (blockChart e) := h_chart.measurable
   have h_box (p : ((η → A) × (ι → A)) × (B → A)) (hp : φ (blockChart e p) ≠ 0) :
       p ∈ (coordinateBox η R ×ˢ coordinateBox ι R) ×ˢ coordinateBox B R :=
     (preimage_blockChart_coordinateBox e R).subset (hφ_supp _ hp)
   have hH_meas : Measurable H :=
-    measurable_lintegral_fourier_integral_kernel (ξ : A) (f := f) (by fun_prop)
+    measurable_lintegral_fourier_integral_kernel (u : A) (f := f) (by fun_prop)
   have h_schwarz (p' : ((η' → A) × (ι → A)) × (B' → A)) :
       T (blockChart e' p') ≤ volume (coordinateBox η R) * H p'.1 :=
     enorm_integral_fourier_sq_le h_chart hφ_meas hφ_int (fun p hp ↦ (mem_prod.1 (h_box p hp).1).1)
-      ξ (blockChart e' p') _ (b := fun y : η → A ↦ star p'.2 ⬝ᵥ y ∘ out)
+      u (blockChart e' p') _ (b := fun y : η → A ↦ star p'.2 ⬝ᵥ y ∘ out)
       (star_blockChart_dotProduct_mulVec e e' h_inner' h_out h_orth p')
   -- Plancherel's inequality in the inner coordinates, Cauchy–Schwarz in the block of `y`.
   have h_plancherel (y' : η' → A) :
@@ -487,13 +491,13 @@ private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
         p.2 ∈ coordinateBox B R := by
       obtain ⟨-, h_mem⟩ := h_box p (right_ne_zero_of_mul hp)
       exact h_mem
-    grw [lintegral_lintegral_fourier_integral_kernel_le ξ (by fun_prop) hf_int h_supp h_mass,
+    grw [lintegral_lintegral_fourier_integral_kernel_le u (by fun_prop) hf_int h_supp h_mass,
       ← h_chart.lintegral_comp (by fun_prop)]
     simp only [f, c, enorm_psi_mul, le_refl]
   have : SFinite ρ := by
     rw [← h_chart.map_eq]
     infer_instance
-  have h_transform : Measurable T := measurable_enorm_integral_fourier_sq hφ_meas J ξ
+  have h_transform : Measurable T := measurable_enorm_integral_fourier_sq hφ_meas J u
   calc ∫⁻ v : κ → A in coordinateBox κ R', T v ∂ρ'
     _ = ∫⁻ p' : ((η' → A) × (ι → A)) × (B' → A) in
           (coordinateBox η' R' ×ˢ coordinateBox ι R') ×ˢ coordinateBox B' R',
@@ -526,9 +530,7 @@ theorem IsSolvedIn.fourierSqNormLe [DecidableEq ι] [DecidableEq κ] (h' : IsSol
     FourierSqNormLe J ξ ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
       (volume R' ^ (card κ - card ι - card B') * M' * (volume R ^ (card κ - card ι - card B) * M) *
         (P.kernelBound / P.modulus ξ) ^ card ι) := by
-  -- As the blocks are disjoint and the rows of J at the block of `v` are those of the identity, the
-  -- fibre variables of `v` and of `y` are not paired. So the kernel is a Fourier kernel in the
-  -- inner coordinates times phases, and Cauchy–Schwarz handles the rest.
+  -- Build compatible block charts for `ρ'` and `ρ` sharing the inner coordinates and locate `blk'`.
   have h_inj' : Function.Injective (inner ⊕ᵥ blk') := by
     simpa [Sum.elim_comp_map] using
       h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, inl_injective⟩)
