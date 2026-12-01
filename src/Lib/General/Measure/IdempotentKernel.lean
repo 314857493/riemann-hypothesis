@@ -207,7 +207,7 @@ open scoped Topology in
 the identity. -/
 lemma _root_.MeasureTheory.Integrable.tendsto_integral_norm_mul_left_sub
     {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
-    [BorelSpace G] [R1Space G] [NormedAddCommGroup V] {μ : Measure G}
+    [BorelSpace G] [NormedAddCommGroup V] {μ : Measure G}
     [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
     {f : G → V} (hf : Integrable f μ) :
     Filter.Tendsto (fun u : G ↦ ∫ x : G, ‖f (u⁻¹ * x) - f x‖ ∂μ) (𝓝 1) (𝓝 0) := by
