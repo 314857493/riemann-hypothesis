@@ -628,12 +628,12 @@ private lemma integral_peak_mul_holMinorsPi
   exact integrable_mul_holMinorsPi h_rank ho u₃_dom u₁_dom u₃_gap u₁_gap u₃_le
     ((φ_hol g₁).continuous.fun_mul hA) prod_le
 
-/-- For a lift index `j : D.LiftIndex` and a point `g₁ : New.G D.E (1 ⊕ᵥ -1)` of the carrier
-unitary group, the target function on `GInf D.E (D.signsW j)` sending `h` to the integral over
-`h' : GInf D.E (1 ⊕ᵥ -1)` of `carrierForm D.E D.m (g₁ * (h', 1))` times the matrix coefficient
-`polyMatrixCoeff` of `paddedMinorProd j` (with weights `fun _ ↦ D.m` and
-`fun w ↦ D.m - #(DetIndex j w)`) at `(h', (G.sum ((h, 1), 1)).1)` and
-`holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'`. -/
+/-- For data `D : Data P`, a lift index `j : D.LiftIndex`, and a point
+`g₁ : New.G D.E (1 ⊕ᵥ -1)` of the carrier unitary group, the target function on
+`GInf D.E (D.signsW j)` sending `h` to the integral over `h' : GInf D.E (1 ⊕ᵥ -1)` of
+`carrierForm D.E D.m (g₁ * (h', 1))` times the matrix coefficient `polyMatrixCoeff` of
+`paddedMinorProd j` (with weights `fun _ ↦ D.m` and `fun w ↦ D.m - #(DetIndex j w)`) at
+`(h', (G.sum ((h, 1), 1)).1)` and `holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'`. -/
 private noncomputable def approxTarget (g₁ : New.G D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ))
     (h : GInf D.E (D.signsW j)) : ℂ :=
   ∫ h', carrierForm D.E D.m (g₁ * (h', 1)) *
@@ -641,16 +641,19 @@ private noncomputable def approxTarget (g₁ : New.G D.E (1 ⊕ᵥ -1 : D.Carrie
       (paddedMinorProd j) h' (G.sum ((h, 1), 1)).1 *
     holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'
 
-/-- Let `j : D.LiftIndex`, let `o : D.CarrierIndex → ℤ` be a positive-first ordering (`ho`), and
-suppose `carrierForm D.E D.m` lies in `rapidOfLevel S N` for every `N` (`φ_level`), where
-`S = signedSpace D.E (1 ⊕ᵥ -1)`. Let `g₁ : New.G D.E (1 ⊕ᵥ -1)` be a peak of `carrierForm D.E D.m`
-(`g₁_peak`) with `(√(5 * D.b * √D.b))⁻¹ ≤ (S.move g₁).firstMinimum` (`g₁_min`), suppose the rank
-bounds `h_rank` and `h_rank'` and the dominance and gap bounds `u₁_dom` and `u₁_gap` for
-`flatKernelWeight D` hold, and suppose `approxTarget j g₁` satisfies the integrability `hF₀_int`,
-the identity-value formula `hF₀_one`, and positivity `hJ_pos` of the `L²` integral `J` of
-`holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j)`. Then for every `g : New.G D.E (D.signsW j)` with
-`(√(5 * D.b * D.b ^ 23))⁻¹ ≤ ((D.spaceW j).move g).firstMinimum` (`hg`), there is
-`c : ChoiceIndex j → ℂ` such that for all `h : GInf D.E (D.signsW j)`,
+/-- For data `D : Data P`, let `j : D.LiftIndex`, let `o : D.CarrierIndex → ℤ` be a
+positive-first ordering for `1 ⊕ᵥ -1`, and suppose `carrierForm D.E D.m` lies in
+`rapidOfLevel S N` for every `N`, where `S = signedSpace D.E (1 ⊕ᵥ -1)`. Let
+`g₁ : New.G D.E (1 ⊕ᵥ -1)` be a peak of `carrierForm D.E D.m` with
+`(√(5 * D.b * √D.b))⁻¹ ≤ (S.move g₁).firstMinimum`. Suppose `card D.CarrierIndex ≤ D.t`,
+`card (D.RowIndex ⊕ PadIndex j) ≤ D.t`, and at every `w : D.Φ` the weight `flatKernelWeight D w`
+is `o`-dominant with holomorphic gap `300 * nStar D`. Write `c_P` for `polyMatrixCoeff` of
+`paddedMinorProd j` (with weights `fun _ ↦ D.m` and `fun w ↦ D.m - #(DetIndex j w)`) and
+`J = ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2`. Suppose `0 < J`, the integrand
+of `approxTarget j g₁ h` is integrable for every `h : GInf D.E (D.signsW j)`, and
+`approxTarget j g₁ 1 = J * (carrierForm D.E D.m g₁ * c_P 1 1)`. Then for every
+`g : New.G D.E (D.signsW j)` with `(√(5 * D.b * D.b ^ 23))⁻¹ ≤ ((D.spaceW j).move g).firstMinimum`,
+there is `c : ChoiceIndex j → ℂ` such that for all `h : GInf D.E (D.signsW j)`,
 `‖∑ i : ChoiceIndex j, c i * choiceFn j i (g * (h, 1)) - approxTarget j g₁ h‖ ≤`
 `2 * (D.b ^ (19 * nStar D))⁻¹ * ‖approxTarget j g₁ 1‖ * maxOpNorm h ^ (6 * nStar D)`. -/
 private lemma exists_choiceFn_approx_at
@@ -681,6 +684,10 @@ private lemma exists_choiceFn_approx_at
     ∃ c : ChoiceIndex j → ℂ, ∀ h : GInf D.E (D.signsW j),
       ‖∑ i : ChoiceIndex j, c i * choiceFn j i (g * (h, 1)) - approxTarget j g₁ h‖ ≤
         2 * (D.b ^ (19 * nStar D))⁻¹ * ‖approxTarget j g₁ 1‖ * maxOpNorm h ^ (6 * nStar D) := by
+  -- Away from the cusps a theta kernel is close to `c_P`
+  -- (`exists_datum_norm_modKernel_sub_polyMatrixCoeff_le`), and the same integral with the kernel
+  -- in place of `c_P` is a combination of the `choiceFn j i`. The peak bound for the integral of
+  -- the difference has the same factors `|φ°(g₁)|` and `J`, so it is small against `|F₀ 1|`.
   let φ := carrierForm D.E D.m
   let S := signedSpace D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ)
   let cP := polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) (fun _ ↦ D.m) (fun w ↦ D.m - card (DetIndex j w))
