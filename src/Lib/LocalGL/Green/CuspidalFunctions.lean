@@ -629,8 +629,9 @@ lemma exists_conj_mulLeft_eq {L : Type*} [Field L] [Finite L] [Algebra k L] {g :
   exact ⟨t.symm.restrictScalars k, algebraMap _ L (AdjoinRoot.root P),
     ext fun x ↦ (t.symm_apply_eq.mpr (t.map_smul _ x).symm).trans (AEval'.X_smul_of g x)⟩
 
-/-- Let `k` be a finite field and `L` a finite extension of `k`. Conjugating multiplication by
-`z : L` by a `k`-linear automorphism `e` of `L` preserves its similarity class. -/
+omit [Finite k] in
+/-- Let `k` be a field and `L` a finite field over `k`. Conjugating multiplication by `z : L` by a
+`k`-linear automorphism `e` of `L` preserves its similarity class. -/
 private lemma simClassOf_conjAlgEquiv_lmul {L : Type*} [Field L] [Finite L] [Algebra k L]
     (e : L ≃ₗ[k] L) (z : L) :
     simClassOf (((e.conjAlgEquiv k).toAlgHom.comp (Algebra.lmul k L)) z) =
