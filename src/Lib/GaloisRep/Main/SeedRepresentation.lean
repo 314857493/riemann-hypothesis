@@ -692,6 +692,71 @@ private lemma New.GaloisRep.asAlgebraHom_heckeSum_eq_smul {E : Type} {d : ℕ} [
   rw [asAlgebraHom_heckeSum (w, j) hψ_mem.right, h_eig, map_smul, hψ_cen]
   simp [smul_smul]
 
+open Classical in
+/-- Let `ℓ` be a prime with an `ℓ`-adic isomorphism `ιℓ`, `E` a CM field with quadratic subfield
+`QuadField d` and a CM base `Ψ : CMBase E` whose distinguished embedding is `τ₀`, and `D` PEL data
+of nonzero rank `D.rank` with neat level, `D.β = betaK d`, good at every safe place, with a safe
+place `v`. Let `m μ : ℕ`, let `s₀ : QuadField d →+* ℂ`, let `(ω, A₀)` be an algebraic Hecke
+character of `QuadField d` with `A₀ s₀ = μ` whose base change to `E` is unramified at every safe
+place, let `t : SafePlace D.level → ℕ → ℂ` assign complex values `t w j` to each safe place `w` and
+`j : ℕ`, and let `P` be a family of polynomials matching `heckePoly` of `t w` at every safe place
+`w`. Suppose that for a jump family `jumps₀ : (E →+* ℂ) → Multiset ℤ`, whenever `τ₀` restricts to
+`s₀`, every `z ∈ jumps₀ τ₀` satisfies `0 ≤ z + μ` and `(z + μ).toNat` occurs in weight `m + 1` for
+the twisted eigenvalues `t w j * (ω (uniformizerNorm w))⁻¹ ^ j`, and that every complex embedding
+inducing a safe place restricts to `s₀` on `QuadField d`. Then there is a continuous `ℓ`-adic
+representation `ρ'` satisfying `IsSphericalAbove` at every safe place `w`, with jumps
+`Set.indicator {τ₀} jumps₀` and Hecke polynomial `(P w).map ιℓ`. -/
+private lemma New.GaloisRep.exists_padicRep_of_pel_twist {ℓ : ℕ} {E : Type} {d : ℕ}
+    [ThePrime ℓ] [PadicIso ℓ] [Field E] [Ψ : CMBase E] [EmbeddedNumberField E]
+    [HasQuadSubfield d E] {D : PEL E} [NeZero D.rank] (h_neat : IsNeat (Fin D.rank) D.level)
+    (hD_β : D.β = algebraMap (𝓞 (QuadField d)) (𝓞 E) (QuadField.betaK d))
+    (hD_good : ∀ w : FinPlace E, IsSafe D.level w → D.IsGoodAt w.asIdeal) {v : FinPlace E}
+    (hv_safe : IsSafe D.level v) {m μ : ℕ} {s₀ : QuadField d →+* ℂ} {τ₀ : E →+* ℂ}
+    (hv₀ : Ψ.Φ Ψ.v₀ = τ₀) {A₀ : (QuadField d →+* ℂ) → ℤ} (hμ : A₀ s₀ = μ)
+    {ω : (𝔸f (QuadField d))ˣ →* ℂ}
+    (hω : (ω.toHomUnits, Multiplicative.ofAdd A₀) ∈ algHeckeChars (QuadField d))
+    (h_unr : ∀ w : FinPlace E, IsSafe D.level w →
+      New.CharUnramifiedAt (AlgHeckeChar.baseChange (E := E)
+        ⟨(ω.toHomUnits, Multiplicative.ofAdd A₀), hω⟩).val.1 w)
+    {P : FinPlace E → Polynomial ℂ} {t : SafePlace D.level → ℕ → ℂ}
+    (ht_poly : ∀ w : SafePlace D.level,
+      P w.val.val = heckePoly w.val.val.q (Fintype.card (Fin D.rank)) (t w))
+    (jumps₀ : (E →+* ℂ) → Multiset ℤ)
+    (h_occurs : ∀ z ∈ jumps₀ τ₀, τ₀.comp (algebraMap (QuadField d) E) = s₀ →
+      0 ≤ z + (μ : ℤ) ∧
+        OccursInWeight D.rank m.succ
+          (fun (w : SafePlace D.level) (j : ℕ) ↦ t w j * (ω (uniformizerNorm w.val))⁻¹ ^ j)
+          (z + (μ : ℤ)).toNat)
+    (h_s₀ : ∀ w : FinPlace E, IsSafe D.level w → ∀ s : E →+* ℂ,
+      inducedPrime s = w → s.comp (algebraMap (QuadField d) E) = s₀) :
+    ∃ ρ' : PadicRep Gal(Ω/E) ℓ,
+      Continuous ρ'.rep ∧
+      ∀ w : FinPlace E, IsSafe D.level w →
+        IsSphericalAbove ρ'.rep OccursIn (Set.indicator {τ₀} jumps₀) w ((P w).map ιℓ) := by
+  let θ (w : SafePlace D.level) (j : ℕ) : ℂ := t w j * (ω (uniformizerNorm w.val))⁻¹ ^ j
+  -- `J`: the jumps at `τ₀` shifted by `μ` if `τ₀` lies over `s₀`, and no condition otherwise.
+  let J : Multiset ℤ :=
+    ((jumps₀ τ₀).map (· + (μ : ℤ))).filter fun _ ↦ τ₀.comp (algebraMap ..) = s₀
+  have hJ (u : ℤ) (hu : u ∈ J) : 0 ≤ u ∧ OccursInWeight D.rank m.succ θ u.toNat := by
+    obtain ⟨⟨z, hz, rfl⟩, hs₀⟩ : (∃ z ∈ jumps₀ τ₀, z + (μ : ℤ) = u) ∧
+        τ₀.comp (algebraMap (QuadField d) E) = s₀ := by simpa [J] using hu
+    exact h_occurs z hz hs₀
+  -- The cohomology of a PEL model for `D` gives a representation with the eigenvalues `θ`.
+  obtain ⟨ρ, hρ, hρ_sph⟩ := exists_padicRep_of_pel h_neat hD_β hD_good hv_safe m θ J
+    (fun u hu ↦ (hJ u hu).1) fun h hh ↦ (hJ h hh).2
+  -- Twisting by the base change of `ω` removes the shift `μ` and the factor `ω`.
+  obtain ⟨ρ', hρ', h_twist⟩ := exists_twist_algHeckeChar (.baseChange ⟨_, hω⟩) μ hρ
+  refine ⟨ρ', hρ', fun w hw A hA ↦ ?_⟩
+  obtain ⟨h_unr', h_jump, h_poly⟩ :=
+    h_twist w (by simp +contextual [h_s₀ w hw, hμ, AlgHeckeChar.baseChange]) (h_unr w hw)
+      (hρ_sph ⟨⟨w, hw.1.isSplit_of_below⟩, hw⟩) hA
+  rw [ht_poly ⟨⟨w, hw.1.isSplit_of_below⟩, hw⟩, Fintype.card_fin, map_heckePoly]
+  refine ⟨h_unr', h_jump.congr hA ?_, h_poly⟩
+  -- At an embedding inducing `w` the type of the twist is `μ`, which cancels the shift in `J`.
+  simp +contextual [J, h_s₀ w hw, hμ, hv₀, AlgHeckeChar.baseChange, apply_ite, algebraMap_toAlgebra,
+    Pi.single_apply]
+  lia
+
 /-- The representation for one embedding. Under the hypotheses of
 `New.GaloisRep.exists_rep_of_cuspidal_type` other than the free jumps, for each complex embedding
 `τ₀` of `E` some continuous representation satisfies `IsSphericalAbove` at the places of the
@@ -795,39 +860,26 @@ private lemma New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding {ℓ :
   have hθ (w : SafePlace D.level) (j : ℕ) :
       (rightRegular ..).asAlgebraHom (heckeSum _ ℂ w.val j) ψ = θ w j • ψ :=
     asAlgebraHom_heckeSum_eq_smul hψ_mem hψ_cen L hL ht_eig w j
-  -- `J`: the jumps at `τ₀` shifted by `μ` if `τ₀` lies over `s₀`, and no condition otherwise.
-  let J : Multiset ℤ :=
-    ((jumps κ D.rank τ₀).map (· + (μ : ℤ))).filter fun _ ↦ τ₀.comp (algebraMap ..) = s₀
-  have hJ (u : ℤ) (hu : u ∈ J) : 0 ≤ u ∧ OccursInWeight D.rank m.succ θ u.toNat := by
-    obtain ⟨⟨z, hz, rfl⟩, hs₀⟩ : (∃ z ∈ jumps κ D.rank τ₀, z + (μ : ℤ) = u) ∧
-        τ₀.comp (algebraMap (QuadField d) E) = s₀ := by simpa [J] using hu
-    exact ⟨h_nonneg hs₀ hz, h_occurs hs₀ hz hv₀ (fun u hu h ↦ hΨ u hu (by rw [h, hv₀, hs₀])) h_neat
+  -- Each shifted jump at `τ₀` is nonnegative and occurs in weight `m + 1` for `θ`.
+  have h_occurs_J (z : ℤ) (hz : z ∈ jumps κ D.rank τ₀)
+      (hs₀ : τ₀.comp (algebraMap (QuadField d) E) = s₀) :
+      0 ≤ z + (μ : ℤ) ∧ OccursInWeight D.rank m.succ θ (z + (μ : ℤ)).toNat :=
+    ⟨h_nonneg hs₀ hz, h_occurs hs₀ hz hv₀ (fun u hu h ↦ hΨ u hu (by rw [h, hv₀, hs₀])) h_neat
       ⟨hψ_mem, ⟨_, _, _, _, h_test⟩, hθ⟩⟩
-  -- The cohomology of a PEL model for `D` gives a representation with the eigenvalues `θ`.
-  have hv_safe : IsSafe D.level v := hF_good.left
-  obtain ⟨ρ, hρ, hρ_sph⟩ := exists_padicRep_of_pel h_neat hD_β hD_good hv_safe m θ J
-    (fun u hu ↦ (hJ u hu).1) fun h hh ↦ (hJ h hh).2
-  -- Twisting by the base change of `ω` removes the shift `μ` and the factor `ω`.
-  obtain ⟨ρ', hρ', h_twist⟩ := exists_twist_algHeckeChar (.baseChange ⟨_, hω⟩) μ hρ
+  obtain ⟨-, -, hv_below⟩ := hv
+  -- An embedding that induces the safe place `w` restricts to `s₀`.
+  have h_s₀ (w : FinPlace E) (hw : IsSafe D.level w) (s : E →+* ℂ) (hs : inducedPrime s = w) :
+      s.comp (algebraMap (QuadField d) E) = s₀ :=
+    comp_algebraMap_eq_of_isSafe hw (h_good w hw).left hv_below hε hs
+  -- Obtain `ρ'` from the PEL model twisted by the base change of `ω`.
+  obtain ⟨ρ', hρ', hρ'_safe⟩ := exists_padicRep_of_pel_twist h_neat hD_β hD_good hF_good.left
+    hv₀ hμ hω h_unr ht_poly (jumps κ D.rank) h_occurs_J h_s₀
   -- Almost all places of prime norm are safe; `hF_good` covers `v` and `w'`.
   have h_ev : ∀ᶠ w in (mostFrobenii E).map (·.place), IsSafe D.level w :=
     eventually_mostFrobenii (h_far w₁) fun y ⟨⟨_, _, hyd⟩, h_off⟩ ↦
       isSafe_of_notMem_image_below h𝔑_mem (isSplitPrimeToDisc_below_of_prime_norm y.prime_q hyd)
         h_off
-  refine ⟨ρ', hρ', (Filter.eventually_sup.mpr ⟨h_ev, hF_good⟩).mono fun w hw A hA ↦ ?_⟩
-  obtain ⟨-, -, hv_below⟩ := hv
-  -- An embedding that induces the safe place `w` restricts to `s₀`.
-  have h_s₀ (s : E →+* ℂ) (hs : inducedPrime s = w) : s.comp (algebraMap (QuadField d) E) = s₀ :=
-    comp_algebraMap_eq_of_isSafe hw (h_good w hw).left hv_below hε hs
-  obtain ⟨h_unr', h_jump, h_poly⟩ :=
-    h_twist w (by simp +contextual [h_s₀, hμ, AlgHeckeChar.baseChange]) (h_unr w hw)
-      (hρ_sph ⟨⟨w, hw.1.isSplit_of_below⟩, hw⟩) hA
-  rw [ht_poly ⟨⟨w, hw.1.isSplit_of_below⟩, hw⟩, Fintype.card_fin, map_heckePoly]
-  refine ⟨h_unr', h_jump.congr hA ?_, h_poly⟩
-  -- At an embedding inducing `w` the type of the twist is `μ`, which cancels the shift in `J`.
-  simp +contextual [J, h_s₀, hμ, hv₀, AlgHeckeChar.baseChange, apply_ite, algebraMap_toAlgebra,
-    Pi.single_apply]
-  lia
+  exact ⟨ρ', hρ', (Filter.eventually_sup.mpr ⟨h_ev, hF_good⟩).mono hρ'_safe⟩
 
 /-- A weak form of a case of the theorem on Galois representations attached to cohomological
 cuspidal forms, in odd rank `a`. Let `f` be a form of weight `κ` on the definite unitary group,

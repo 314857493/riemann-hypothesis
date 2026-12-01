@@ -203,6 +203,23 @@ def parabolic : Subgroup (GL n R) where
   one_mem' := blockTriangular_one
   inv_mem' := by simp_all [blockTriangular_inv_of_blockTriangular]
 
+/-- For the order `False < True` on propositions, the level `· ∉ s` of `j` is below that of `i`
+exactly when `j` is in `s` and `i` is not. -/
+lemma notMem_lt_notMem_iff {α : Type*} {s : Set α} {i j : α} :
+    (j ∉ s) < (i ∉ s) ↔ j ∈ s ∧ i ∉ s := by
+  grind [lt_iff_le_not_ge, le_Prop_eq]
+
+/-- With the indices in `s` as the first block, a matrix is block upper triangular exactly when
+every entry with row outside `s` and column in `s` vanishes. -/
+lemma blockTriangular_notMem_iff {α β : Type*} [Zero β] (M : Matrix α α β) (s : Set α) :
+    M.BlockTriangular (· ∉ s) ↔ ∀ i ∉ s, ∀ j ∈ s, M i j = 0 := by
+  constructor
+  · intro h i hi j hj
+    exact h (notMem_lt_notMem_iff.2 ⟨hj, hi⟩)
+  · intro h i j hij
+    obtain ⟨hj, hi⟩ := notMem_lt_notMem_iff.1 hij
+    exact h i hi j hj
+
 /-- The homomorphism sending a block upper triangular invertible matrix to its diagonal block of
 level a. -/
 def blockHom (a : α) : parabolic (R := R) lev →* GL {i : n // lev i = a} R :=

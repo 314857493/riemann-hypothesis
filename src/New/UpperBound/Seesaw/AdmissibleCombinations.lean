@@ -196,7 +196,6 @@ lemma eq_rev_iff_of_odd (hs : Odd s) (c : Fin s) : c = c.rev ↔ c = ⟨s / 2, b
 lemma ne_rev_of_not_odd (hs : ¬ Odd s) (c : Fin s) : c ≠ c.rev := by
   obtain ⟨k, rfl⟩ := Nat.not_odd_iff_even.mp hs
   intro h
-  have hc : (c : ℕ) < k + k := c.isLt
   rw [Fin.ext_iff, Fin.val_rev] at h
   omega
 
@@ -483,6 +482,16 @@ private lemma rev_lt_half_iff {s : ℕ} (a : Fin s) (ha : a ≠ a.rev) :
   rw [Fin.val_rev]
   omega
 
+/-- For `a ≠ a.rev` the signs `stringSign s a` and `stringSign s a.rev` are opposite. -/
+private lemma stringSign_mul_rev (a : Fin s) (ha : a ≠ a.rev) :
+    ((stringSign s a : ℤ) : ℂ) * ((stringSign s a.rev : ℤ) : ℂ) = -1 := by
+  simp only [stringSign, rev_lt_half_iff a ha]
+  by_cases h_lt : (a : ℕ) < (s + 1) / 2
+  · simp only [h_lt, ↓reduceIte, Units.val_neg, Units.val_one, Int.reduceNeg, Int.cast_neg,
+      Int.cast_one, not_true_eq_false, mul_one]
+  · simp only [h_lt, ↓reduceIte, Units.val_one, Int.cast_one, not_false_eq_true,
+      Units.val_neg, Int.reduceNeg, Int.cast_neg, mul_neg, mul_one]
+
 /-- A complex frame for a string of `s` vectors `e_b`, with `σ = stringSign s`. Column `b` is
 `(σ b • e_b + e_{s - 1 - b}) / √2`. At the middle index `b = s - 1 - b` these two terms cancel,
 as `σ b = -1`, and `e_b / √N` is added. -/
@@ -490,6 +499,32 @@ def stringFrame (s N : ℕ) : Matrix (Fin s) (Fin s) ℂ :=
   of fun a b : Fin s ↦
     (if a = b then ((stringSign s b / √2 : ℝ) : ℂ) else 0) +
       if a = b.rev then ((√2⁻¹ + if a = b then √N⁻¹ else 0 : ℝ) : ℂ) else 0
+
+variable (N) in
+/-- The entries of `stringFrame s N`: column `b` has `stringSign s b / √2` in row `b` and `1 / √2`
+in row `b.rev`, with `1 / √N` added if `b = b.rev`. -/
+private lemma stringFrame_apply (i b : Fin s) : stringFrame s N i b =
+    (if i = b then ((stringSign s b : ℤ) : ℂ) * ((√2⁻¹ : ℝ) : ℂ) else 0) +
+      if i = b.rev then ((√2⁻¹ : ℝ) : ℂ) + (if b = b.rev then ((√N⁻¹ : ℝ) : ℂ) else 0)
+      else 0 := by
+  by_cases hi : i = b
+  · subst i
+    simp only [stringFrame, of_apply, div_eq_mul_inv, Complex.ofReal_mul,
+      Complex.ofReal_intCast, Real.sqrt_inv, Complex.ofReal_inv]
+    split_ifs <;> simp only [Complex.ofReal_add, Complex.ofReal_inv, add_zero]
+  · by_cases hj : i = b.rev
+    · have hb : b ≠ b.rev := fun e ↦ hi (hj.trans e.symm)
+      simp only [stringFrame, of_apply, ite_eq_right hi, ite_eq_left hj, ite_eq_right hb,
+        add_zero]
+    · simp only [stringFrame, of_apply, ite_eq_right hi, ite_eq_right hj]
+
+variable (N) in
+/-- The entries of `stringFrame s N` are real. -/
+private lemma star_stringFrame_apply (i b : Fin s) :
+    star (stringFrame s N i b) = stringFrame s N i b := by
+  simp only [stringFrame, Complex.ofReal_div, Complex.ofReal_intCast, Real.sqrt_inv,
+    Complex.ofReal_add, Complex.ofReal_inv, of_apply, star_add, apply_ite star, star_div₀,
+    star_intCast, Complex.star_def, Complex.conj_ofReal, star_zero, star_inv₀]
 
 /-- On a string of `s` vectors `e_b`, take the form that pairs `e_b` and `e_{s - 1 - b}` to `1`, or
 to `-N` if they are equal, with `N` a positive integer. Let `σ = stringSign s` be `-1` at the first
@@ -513,38 +548,19 @@ lemma gram_stringFrame_eq_signMatrix {s N : ℕ} (hN : 0 < N) :
     simp only [Real.sqrt_inv, Complex.ofReal_inv, ← mul_inv, ← Complex.ofReal_mul,
       Nat.cast_nonneg, Real.mul_self_sqrt, Complex.ofReal_natCast, ne_eq, Nat.cast_eq_zero,
       hN.ne', not_false_eq_true, inv_mul_cancel₀, r]
-  have hσ_rev (a : Fin s) (ha : a ≠ a.rev) : σ a * σ a.rev = -1 := by
-    simp only [σ, stringSign, rev_lt_half_iff a ha]
-    by_cases h_lt : (a : ℕ) < (s + 1) / 2
-    · simp only [h_lt, ↓reduceIte, Units.val_neg, Units.val_one, Int.reduceNeg, Int.cast_neg,
-        Int.cast_one, not_true_eq_false, mul_one]
-    · simp only [h_lt, ↓reduceIte, Units.val_one, Int.cast_one, not_false_eq_true,
-        Units.val_neg, Int.reduceNeg, Int.cast_neg, mul_neg, mul_one]
+  have hσ_rev (a : Fin s) (ha : a ≠ a.rev) : σ a * σ a.rev = -1 := stringSign_mul_rev a ha
   -- A column has two possible nonzero entries. At a fixed point of reversal they coincide.
   let revCoeff (b : Fin s) : ℂ := t + if b = b.rev then r else 0
   have h_col (b i : Fin s) : stringFrame s N i b =
-      (if i = b then σ b * t else 0) + if i = b.rev then revCoeff b else 0 := by
-    by_cases hi : i = b
-    · subst i
-      simp only [stringFrame, of_apply, revCoeff, σ, t, r, div_eq_mul_inv, Complex.ofReal_mul,
-        Complex.ofReal_intCast, Real.sqrt_inv, Complex.ofReal_inv]
-      split_ifs <;> simp only [Complex.ofReal_add, Complex.ofReal_inv, add_zero]
-    · by_cases hj : i = b.rev
-      · have hb : b ≠ b.rev := fun e ↦ hi (hj.trans e.symm)
-        simp only [stringFrame, of_apply, ite_eq_right hi, ite_eq_left hj, ite_eq_right hb,
-          revCoeff, t, add_zero]
-      · simp only [stringFrame, of_apply, ite_eq_right hi, ite_eq_right hj]
-  have h_star (i b : Fin s) : star (stringFrame s N i b) = stringFrame s N i b := by
-    simp only [stringFrame, Complex.ofReal_div, Complex.ofReal_intCast, Real.sqrt_inv,
-      Complex.ofReal_add, Complex.ofReal_inv, of_apply, star_add, apply_ite star, star_div₀,
-      star_intCast, Complex.star_def, Complex.conj_ofReal, star_zero, star_inv₀]
+      (if i = b then σ b * t else 0) + if i = b.rev then revCoeff b else 0 :=
+    stringFrame_apply N i b
   ext a b
   suffices h_entry : ∑ i : Fin s, stringFrame s N i a *
       ((if i = i.rev then -(N : ℂ) else 1) * stringFrame s N i.rev b) = if a = b then σ a else 0 by
     rw [Matrix.mul_assoc]
-    simpa only [← Fin.rev_eq_iff, Matrix.mul_apply, conjTranspose_apply, h_star, of_apply,
-      ite_mul, neg_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
-      mul_ite, mul_neg, signMatrix, diagonal_apply] using h_entry
+    simpa only [← Fin.rev_eq_iff, Matrix.mul_apply, conjTranspose_apply, star_stringFrame_apply,
+      of_apply, ite_mul, neg_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+      ↓reduceIte, mul_ite, mul_neg, signMatrix, diagonal_apply] using h_entry
   simp only [h_col a, add_mul, Finset.sum_add_distrib, ite_mul, zero_mul,
     Fintype.sum_ite_eq', Fin.rev_rev]
   by_cases hab : a = b
@@ -746,6 +762,15 @@ lemma of_sum {s : Finset α} {c : α → ℂ} (hc : ∀ i ∈ s, (d : ℂ) * c i
   · exact (sum_indicator_index (h := fun _ x ↦ ‖σ x‖) _
       (fun _ _ ↦ by rw [map_zero, norm_zero])).trans_le (hB hp σ)
   · exact (sum_indicator_index (h := fun _ a ↦ a • v _) _ (fun _ _ ↦ zero_smul ℂ _)).symm
+
+variable (v) in
+/-- The mean `∑ i, (Fintype.card α : ℂ)⁻¹ • v i` is an admissible combination of size `1`,
+with denominator `d` away from `n`, if `Fintype.card α` divides `d * n ^ k`. -/
+lemma of_mean [Fintype α] [Nonempty α] {k : ℕ}
+    (h_card : Fintype.card α ∣ d * n ^ k) :
+    IsAdmissibleCombination v (Finset.univ : Finset α) n d p 1
+      (∑ i, (Fintype.card α : ℂ)⁻¹ • v i) :=
+  of_sum (fun _ _ ↦ div_mem_integralAway h_card) fun _ σ ↦ by simp
 
 /-- A single term `c • v x` with `x ∈ A` is an admissible combination of size `1` if `d · c` is
 integral away from `n` and, under `p`, all conjugates `σ c` have absolute value at most `1`. -/
@@ -1135,21 +1160,15 @@ lemma isAdmissibleCombination_schrodingerOp_of_reduction {g : 𝓞 E} {q : ℕ} 
   have hy (b : n → 𝔪.ResidueRing) : y b ∈ translations n q (star (d : 𝔸f E)) :=
     star_idem_smul_mem_translations 𝔪 hd (z b)
   let c : ℂ := (card (n → 𝔪.ResidueRing) : ℂ)⁻¹
-  have hc_int : ↑(absNorm (span {g}) ^ card n) * c ∈ integralAway q :=
-    div_mem_integralAway (card_residueRing_pi_dvd 𝔪 hg)
   have h_point (a : n → 𝔪.ResidueRing) :
       IsAdmissibleCombination (fun y ↦ V.finHeisenbergOp y v) (translations n q (star (d : 𝔸f E))) q
         (absNorm (span {g}) ^ card n) p 1 (δ a) := by
     let w (b : n → 𝔪.ResidueRing) : 𝒮 V := 𝔪.primAddChar (-a ⬝ᵥ b) • V.finHeisenbergOp (y b) v
     have h_mean : δ a = ∑ b : n → 𝔪.ResidueRing, c • w b := by
       simp only [δ, c, w, y, 𝔪.schrodingerOp_single_eq_mean_translate_projOn V u a hz, huv]
-    have h_comb : IsAdmissibleCombination w (Finset.univ : Finset (n → 𝔪.ResidueRing)) q
-        (absNorm (span {g}) ^ card n) p 1 (δ a) := by
-      simpa only [h_mean] using .of_sum (fun _ _ ↦ hc_int) (fun _ σ ↦ by
-        simpa only [c, one_div, map_one, norm_one] using
-          (sum_norm_div_card (n → 𝔪.ResidueRing) σ 1).le)
-    exact h_comb.of_eq_isOfFinOrder_smul fun b _ ↦
-      ⟨𝔪.primAddChar (-a ⬝ᵥ b), h_root _, y b, hy b, rfl⟩
+    rw [h_mean]
+    exact (IsAdmissibleCombination.of_mean w (card_residueRing_pi_dvd 𝔪 hg)).of_eq_isOfFinOrder_smul
+      fun b _ ↦ ⟨𝔪.primAddChar (-a ⬝ᵥ b), h_root _, y b, hy b, rfl⟩
   have h_sum : V.schrodingerOp 𝔪.places (𝔪.liftFn Ψ) u = ∑ a : n → 𝔪.ResidueRing, Ψ a • δ a := by
     conv_lhs => rw [pi_eq_sum_univ' Ψ]
     simp only [map_sum, map_smul, sum_apply, smul_apply, δ]

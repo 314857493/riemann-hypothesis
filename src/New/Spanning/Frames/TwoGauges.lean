@@ -94,6 +94,34 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
   exact h_size _ _
 
 omit [IsHermitianUnit T.splitGram] in
+/-- For a form `T` of shape `𝔰` over `A`, a size structure `S : Size T`, a size `c : ℕ`, matrices
+`M`, `M'` over `𝔰.BesselIndex`, a unit `r : Aˣ`, vectors `ω`, `ζ`, `ζ'`, `ω₀'`, `f'`, and scalars
+`α`, `μ`, suppose that `α` has size `kα`, `r⁻¹ μ` has size `kμ`, `M' f'` has size `c`,
+`r⁻¹ (M ζ - M' ζ')` has size `c`, and `r⁻¹ (M (ω - α ζ) - M' ω₀')` has size `k₀`. If `k` is at least
+each of `k₀`, `kα + c`, and `kμ + c`, then `r⁻¹ (M ω - M' (α ζ' + (ω₀' - μ f')))` has size
+`k + 2`. -/
+private lemma diff_decomp_mem_vecsOfSize {M M' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A}
+    {ω ζ ζ' ω₀' f' : 𝔰.BesselIndex → A} {α μ : A} {kα kμ k₀ k : ℕ}
+    (hα : α ∈ S.ofSize kα) (hμ : r⁻¹.val * μ ∈ S.ofSize kμ) (hf' : M' *ᵥ f' ∈ S.vecsOfSize c)
+    (hζ : r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') ∈ S.vecsOfSize c)
+    (hω₀ : r⁻¹.val • (M *ᵥ (ω - α • ζ) - M' *ᵥ ω₀') ∈ S.vecsOfSize k₀)
+    (hk₀ : k₀ ≤ k) (hkα : kα + c ≤ k) (hkμ : kμ + c ≤ k) :
+    r⁻¹.val • (M *ᵥ ω - M' *ᵥ (α • ζ' + (ω₀' - μ • f'))) ∈ S.vecsOfSize (k + 2) := by
+  have h_terms : r⁻¹.val • (M *ᵥ ω - M' *ᵥ (α • ζ' + (ω₀' - μ • f'))) =
+      r⁻¹.val • (M *ᵥ (ω - α • ζ) - M' *ᵥ ω₀') -
+        (-α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') - (r⁻¹.val * μ) • M' *ᵥ f') := by
+    simp only [mulVec_add, mulVec_sub, mulVec_smul]
+    module
+  have h_dual_term : -α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') ∈ S.vecsOfSize (kα + c) :=
+    smul_mem_vecsOfSize (neg_mem_ofSize hα) hζ
+  have h_frame_term : (r⁻¹.val * μ) • M' *ᵥ f' ∈ S.vecsOfSize (kμ + c) :=
+    smul_mem_vecsOfSize hμ hf'
+  rw [h_terms]
+  exact sub_mem_vecsOfSize (mem_vecsOfSize_mono hω₀ (by omega))
+    (sub_mem_vecsOfSize (mem_vecsOfSize_mono h_dual_term hkα)
+      (mem_vecsOfSize_mono h_frame_term hkμ))
+
+omit [IsHermitianUnit T.splitGram] in
 /-- Let g, g' be isometries and r a self-adjoint unit of size 1. Write Y^(l) for the vectors
 orthogonal to e_0, …, e_(l-1) modulo the span of these. Assume that the class of
 e_a = `Pi.single (inl a) 1` in Y^(a) has lifts f, f' with g⁻¹ f and g'⁻¹ f' of size c. Assume also
@@ -141,21 +169,8 @@ lemma GaugesDifferLe.of_succ {g' : T.G} {t : ℕ} (hr_star : star r.val = r)
   refine ⟨α • ζ' + (ω₀' - μ • f'), fun k hk ↦ ?_, ?_⟩
   · rw [Pi.add_apply, hω₀'.sub_smul hf' k hk]
     simp [hω₀, hζ' k hk]
-  · set M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := g⁻¹.val.val
-    set M' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := g'⁻¹.val.val
-    have h_terms : r⁻¹.val • (M *ᵥ ω - M' *ᵥ (α • ζ' + (ω₀' - μ • f'))) =
-        r⁻¹.val • (M *ᵥ ω₀ - M' *ᵥ ω₀') -
-          (-α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') - (r⁻¹.val * μ) • M' *ᵥ f') := by
-      simp only [hω₀, mulVec_add, mulVec_sub, mulVec_smul]
-      module
-    have h_dual_term : -α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') ∈ S.vecsOfSize (c + i + 3 + c) :=
-      smul_mem_vecsOfSize (neg_mem_ofSize hα_size) hζ_agree
-    have h_frame_term :
-        (r⁻¹.val * μ) • M' *ᵥ f' ∈ S.vecsOfSize (c + (c + i + 3 + c + 1 + t) + 6 + c) :=
-      smul_mem_vecsOfSize hμ_size hf'_len
-    rw [h_terms]
-    exact mem_vecsOfSize_mono (sub_mem_vecsOfSize (mem_vecsOfSize_mono hω₀_agree)
-      (sub_mem_vecsOfSize (mem_vecsOfSize_mono h_dual_term) h_frame_term))
+  · exact mem_vecsOfSize_mono (diff_decomp_mem_vecsOfSize hα_size hμ_size hf'_len hζ_agree
+      hω₀_agree (k := c + (c + i + 3 + c + 1 + t) + 6 + c) (by omega) (by omega) (by omega))
 
 omit [IsHermitianUnit T.splitGram] in
 /-- Let g, g' be isometries, r a self-adjoint unit of size 1 and j ≤ ϱ. For each a < j, let the

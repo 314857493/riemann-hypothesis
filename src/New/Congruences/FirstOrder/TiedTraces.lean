@@ -754,6 +754,51 @@ lemma lineRep_mul_eq_self (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.plac
   simpa [← localFormRep_apply_eq_lineRep hQ hg₀] using B_fixed g₀ hg₀
 
 omit [V.IsStd] [WeilData E] in
+/-- For forms of weight `κ` on a space `V` of rank `n`, let the auxiliary places `Q.place i` be
+off the base level `D`, let `P` be a local choice at `Q.place j` for an index `j`, with uniformiser
+`ϖ` and Frobenius element `φ`, let `q` be the order of the residue field at `Q.place j`, and let
+`a` be a character. Let `U' = B 1` be `p(Ũ)` after the norm over the stabiliser of the line, where
+`p = (X - q ^ t) H`, `Ũ = a(φ) U`, and `U` is the Hecke operator of `diag (ϖ, 1, …, 1)`. Let `F`
+be an invariant positive-definite scalar product for `V.formTranslation κ`, and let `x` be a base
+eigensystem whose Hecke polynomial at `Q.place j`, scaled by `1 / a(φ)`, is a chain of `t + 1`
+roots `1, q, …, q ^ t` times a divisor of `H`. Then every base-level form `w` in `x` is orthogonal
+under `F` to `(Nm U') y` for every form `y` of level `Q.place`, where `Nm` is the sum over
+`∏ GL_n(𝔽_{Q.place i})`. -/
+private lemma pairing_norm_mul_eq_zero_of_hasRootChain
+    (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+    (hB : ∀ (f : ZMod (ℓ ^ ν) → ℤ) (y : D.formsOfLevel Q.place), ((B f).val y : V.forms κ) =
+      aevalHecke V κ P a p ((weightedSum (D.lineRep Q j) P.indLine f).val y))
+    {H : EllAdicIntegers[X]} {t : ℕ}
+    (hp : p = (X - C ((Q.place j).q ^ t : EllAdicIntegers)) * H)
+    {F : V.forms κ →ₗ⋆[ℂ] V.forms κ →ₗ[ℂ] ℂ} (hF : IsUnitary (V.formTranslation κ) F)
+    {x : D.Eigensystem Q.place} (hx : x.val ∈ D.Eigensystem ![])
+    (h_chain : HasRootChain (x.val.heckePolyAt (Q.place j)) (H.map (algebraMap EllAdicIntegers ℂ))
+      (Q.place j).q (algebraMap EllAdicIntegers ℂ (a (Q.frobData j).frob))⁻¹ (t + 1))
+    {w : V.forms κ} (hw : w ∈ x.val.val ⊓ D.formsOfLevel ![]) (y : D.formsOfLevel Q.place) :
+    F w (((∑ g : (j : J) → GL (Fin (card n)) (ResField (Q.place j)), D.residueRep Q g) *
+      B 1).val y).val = 0 := by
+  obtain ⟨-, -, -, h_sys⟩ := hQ j
+  obtain ⟨F_pos, F_inv⟩ := hF
+  have unitary : IsUnitary (localFormRep V κ (Q.apart.star_ne j j)).ρ F :=
+    ⟨F_pos, fun _ _ _ ↦ F_inv ..⟩
+  rcases eq_or_ne w 0 with rfl | w_ne
+  · simp
+  obtain ⟨w_sph, ev, poly_eq, w_eigen⟩ := hasHeckePolyAt_iff_localFormRep.1
+    (hasHeckePolyAt_of_mem_eigenformsAt (h_sys _ hx hw) (Q.apart.star_ne j j))
+  have orth_B : F w ((B 1).val y).val = 0 := by
+    rw [hB, aevalHecke, ← aeval_map_algebraMap ℂ]
+    simpa [hp, H.map_comp] using pairing_aeval_heckeCoset_eq_zero unitary w_sph w_ne poly_eq
+      w_eigen P.v_ϖ (((isUnit _).map a).map _).ne_zero h_chain
+      (weightedSum_indLine_mem_levelSpace hQ P 1 y)
+  have term (g : ∀ j, GL (Fin (card n)) (ResField (Q.place j))) :
+      F w ((D.residueRep Q g).val ((B 1).val y)).val = 0 := by
+    have w_fixed : ((D.residueRep Q g).val ⟨w, formsOfLevel_base_le _ hw.2⟩).val = w :=
+      congrArg Subtype.val (mem_formsOfLevel_empty_iff_residueRep_fixed.1 hw.2 g)
+    rw [← w_fixed]
+    exact (F_inv ..).trans orth_B
+  simp [term]
+
+omit [V.IsStd] [WeilData E] in
 /-- Let the auxiliary places `w i = Q.place i` be off the base level (`hQ`), and let `P` be a local
 choice at `w j` for an index `j`, with uniformiser `ϖ` and Frobenius element `φ`, and let `q` be the
 order of the residue field at `w j`. Let `U' = B 1` be `p(Ũ)` after the norm over the stabiliser of
@@ -772,10 +817,7 @@ lemma heckeAction_mul_norm_mul_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
         (Q.place j).q (algebraMap EllAdicIntegers ℂ (a (Q.frobData j).frob))⁻¹ (t + 1)) :
     heckeAction δ * (∑ g : (j : J) → GL (Fin (card n)) (ResField (Q.place j)), D.residueRep Q g) *
       B 1 = 0 := by
-  obtain ⟨-, -, -, h_sys⟩ := hQ j
-  obtain ⟨F, F_pos, F_inv⟩ := V.exists_isUnitary_formTranslation κ
-  have unitary : IsUnitary (localFormRep V κ (Q.apart.star_ne j j)).ρ F :=
-    ⟨F_pos, fun _ _ _ ↦ F_inv ..⟩
+  obtain ⟨F, hF⟩ := V.exists_isUnitary_formTranslation κ
   -- The values of `S = Nm U'` have base level. We show that `δ S y` is orthogonal to all `δ w` with
   -- `w` of base level, hence to itself.
   let S : D.integralEnd Q.place := (∑ g, D.residueRep Q g) * B 1
@@ -786,23 +828,8 @@ lemma heckeAction_mul_norm_mul_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
   -- `U'` by the chain lemma, and the finite groups fix it.
   have orth (x : D.Eigensystem Q.place) (hx : x.val ∈ D.Eigensystem ![]) (hδ : δ.val x ≠ 0)
       (w : V.forms κ) (hw : w ∈ x.val.val ⊓ D.formsOfLevel ![]) (y : D.formsOfLevel Q.place) :
-      F w (S.val y).val = 0 := by
-    rcases eq_or_ne w 0 with rfl | w_ne
-    · simp
-    obtain ⟨w_sph, ev, poly_eq, w_eigen⟩ := hasHeckePolyAt_iff_localFormRep.1
-      (hasHeckePolyAt_of_mem_eigenformsAt (h_sys _ hx hw) (Q.apart.star_ne j j))
-    have orth_B : F w ((B 1).val y).val = 0 := by
-      rw [hB, aevalHecke, ← aeval_map_algebraMap ℂ]
-      simpa [hp, H.map_comp] using pairing_aeval_heckeCoset_eq_zero unitary w_sph w_ne poly_eq
-        w_eigen P.v_ϖ (((isUnit _).map a).map _).ne_zero (h_chain x hx hδ)
-        (weightedSum_indLine_mem_levelSpace hQ P 1 y)
-    have term (g : ∀ j, GL (Fin (card n)) (ResField (Q.place j))) :
-        F w ((D.residueRep Q g).val ((B 1).val y)).val = 0 := by
-      have w_fixed : ((D.residueRep Q g).val ⟨w, formsOfLevel_base_le _ hw.2⟩).val = w :=
-        congrArg Subtype.val (mem_formsOfLevel_empty_iff_residueRep_fixed.1 hw.2 g)
-      rw [← w_fixed]
-      exact (F_inv ..).trans orth_B
-    simp [S, term]
+      F w (S.val y).val = 0 :=
+    pairing_norm_mul_eq_zero_of_hasRootChain hQ hB hp hF hx (h_chain x hx hδ) hw y
   have comm : Commute (heckeAction δ) S :=
     .mul_right (.sum_right _ _ _ fun g _ ↦ commute_heckeAction_residueRep Q hQ δ g)
       (localOperators.commute_heckeAction hB_mem δ)
@@ -818,7 +845,7 @@ lemma heckeAction_mul_norm_mul_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
     · simp [diagOp_apply _ ξ hw.1, hδ]
     · simp [diagOp_apply _ ξ hw.1, comm.eq, orth ξ ⟨f, ⟨hf, hf_base⟩, hf_ne⟩ hδ w hw]
   by_contra δS_ne
-  exact (F_pos _ δS_ne).ne' (orth_base (S_base y))
+  exact (hF.1 _ δS_ne).ne' (orth_base (S_base y))
 
 end OnePlace
 

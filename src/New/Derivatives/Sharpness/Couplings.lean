@@ -23,7 +23,7 @@ series over `ℂ_[p]`.
 * `New.IsCouplingFamily.norm_coeff_pairExponent`: the valuation of the coefficient of
   `z' ^ ν' * z'' ^ ν''` in `F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` for `F = W exp (κ Ξ)`, where `κ` is a
   scalar of negative valuation.
-* `New.CMLattice.leastValLE_six_of_isCouplingFamily`: at an inert prime `p > 2` the least valuation
+* `New.CMLattice.leastValLE_six_of_isCouplingFamily`: at an inert prime `p` the least valuation
   `val₆` on six copies satisfies `val₆(ν) ≤ -|j|` and `v(ν'! ν''!) + val₆(ν) ≤ γ_p |ν| - |j|`, where
   `ν = ν' + ν''` and `γ_p = gammaPrime d p = 1 / (p - 1) - varpiValuation d p`.
 
@@ -464,12 +464,13 @@ lemma norm_pow_div_of_inert {ϖ : ℂ_[p]} (h_inert : chiK d p = -1)
     _ = p ^ (1 - 1 / (p - 1) : ℝ) := by
         rw [h_exponent, ← Real.rpow_add_one hp_pos.ne', neg_add_eq_sub]
 
-/-- Let `d` be a prime `≡ 7 mod 8` and let the prime `p > 2` be inert in `ℚ(√-d)`. If `ϖ ∈ ℂ_[p]`
+/-- Let `d` be a prime `≡ 7 mod 8` and let the prime `p` be inert in `ℚ(√-d)`. If `ϖ ∈ ℂ_[p]`
 has valuation `ρ_p = varpiValuation d p = 1 / (p² - 1)`, then `ϖ ^ (p + 1) / p` has negative
 valuation, that is, norm greater than `1`. -/
 lemma one_lt_norm_pow_div_of_inert {ϖ : ℂ_[p]} (h_inert : chiK d p = -1)
-    (hp : 2 < p) (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p)) : 1 < ‖ϖ ^ (p + 1) / p‖ := by
-  have hp_two : (2 : ℝ) < p := mod_cast hp
+    (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p)) : 1 < ‖ϖ ^ (p + 1) / p‖ := by
+  have hp_ne_two : p ≠ 2 := fun h ↦ by simp [h, QuadField.chiK_two] at h_inert
+  have hp_two : (2 : ℝ) < p := mod_cast (Fact.out : p.Prime).two_le.lt_of_ne' hp_ne_two
   rw [norm_pow_div_of_inert h_inert hϖ]
   refine Real.one_lt_rpow (by linarith) (sub_pos.2 ?_)
   rw [div_lt_one (by linarith)]
@@ -521,7 +522,7 @@ of the normalized theta function `C.θ` and of the function `C.translatedY` of `
 `z + t`. Let `Θ = C.thetaProd μ m = ∏ θ(μ_i z) ^ m i` for integral linear forms `μ_i`. The ring
 `C.multiSeriesRing μ` consists of the integral series in the `y(μ_i z)`.
 
-Let `p > 2` be inert, and let `Θ` have the normal form `Θ(ϖ z) = W exp (ϖ ^ (p + 1) / p * ∑ l a b •
+Let `p` be inert, and let `Θ` have the normal form `Θ(ϖ z) = W exp (ϖ ^ (p + 1) / p * ∑ l a b •
 Γ_a ^ p ^ b)` with `W` integral, `a` odd in the sum, `Γ_a` the sum of all
 `z_τ ^ p ^ a * z_(pr a τ)`, `v(ϖ) = ρ_p = varpiValuation d p` and with `l a 0` a unit for odd `a`.
 For a coupling family (odd `e τ`, each coupling `z_τ ^ p ^ e τ * z_(τ⁺)`, `τ ∈ Φ₀`,
@@ -533,7 +534,7 @@ valuation of a coefficient of degree `ν` in a product `∏ (H_c Θ)(z_c)` over 
 `|j| = ∑ j τ` and `ν''! = ∏ (ν'' x)!`. -/
 lemma leastValLE_partnerDegree_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
     [Fintype J] [Fintype Φ] {μ : J → Φ × Unit → ℂ_[p]} {m : J → ℕ} {pr : ℕ → Φ → Φ} {ϖ : ℂ_[p]}
-    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1) (hp : 2 < p)
+    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1)
     (hμ : ∀ (i : J) (x : Φ × Unit), ‖μ i x‖ ≤ 1) (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p))
     (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0))
     (hΘ : HasNormalForm (partnerExponents d p) pr ϖ l (C.thetaProd μ m))
@@ -547,7 +548,7 @@ lemma leastValLE_partnerDegree_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
   set ν' : Φ × Unit →₀ ℕ := powerDegree p Φ₀ e j
   set ν'' : Φ × Unit →₀ ℕ := partnerDegree pr Φ₀ e j
   set ρ : ℝ := varpiValuation d p
-  have hp_pos : (0 : ℝ) < p := by positivity
+  have hp_pos : (0 : ℝ) < p := cast_pos.2 (Fact.out : p.Prime).pos
   rw [partnerExponents_of_inert h_inert] at hΘ
   obtain ⟨W, hW : (C.thetaProd μ m).rescale (fun _ : Φ × Unit ↦ ϖ) = seriesToCp W *
       expSubst ((ϖ ^ (p + 1) / p) • seriesToCp (couplingSum {a : ℕ | Odd a} pr l))⟩ := hΘ
@@ -563,7 +564,7 @@ lemma leastValLE_partnerDegree_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
   have h_scaled : ‖∏ x : Φ × Unit, ((ν'' x)! : ℂ_[p])‖ * ‖coeff (pairExponent ν' ν'')
       (∏ c : Fin 6, copySubst (couplingSubst δ c) ((C.thetaProd μ m).rescale fun _ ↦ ϖ))‖ =
         ‖ϖ ^ (p + 1) / p‖ ^ ∑ τ ∈ Φ₀, j τ :=
-    he.norm_coeff_pairExponent hl (one_lt_norm_pow_div_of_inert h_inert hp hϖ)
+    he.norm_coeff_pairExponent hl (one_lt_norm_pow_div_of_inert h_inert hϖ)
       hW_unit hU_const hW hδ_zero h_prod j
   -- Undoing the scaling by `ϖ` lowers the valuation by `ρ_p |ν|`.
   set G : MvPowerSeries ((Φ × Unit) × Fin 2) ℂ_[p] :=
@@ -590,7 +591,7 @@ lemma leastValLE_partnerDegree_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
     leastValLE_of_copySubst (norm_couplingSubst_le_one hδ_le) (fun _ ↦ one_mem _) h_le
 
 /-- Couplings. Let `C` be a CM lattice for a prime `d ≡ 7 mod 8`, let `θ` be the series over `ℂ_[p]`
-of its normalized theta function `C.θ`, let `p > 2` be inert in `ℚ(√-d)`, let the linear forms `μ`
+of its normalized theta function `C.θ`, let `p` be inert in `ℚ(√-d)`, let the linear forms `μ`
 be integral, and let the theta product `Θ = C.thetaProd μ m = ∏ θ(μ_i z) ^ m i` have the normal form
 `Θ(ϖ z) = W exp (ϖ ^ (p + 1) / p * ∑ l a b • Γ_a ^ p ^ b)` with `W` integral, `a` odd in the sum,
 `Γ_a` the sum of all `z_τ ^ p ^ a * z_(pr a τ)`, `v(ϖ) = ρ_p = varpiValuation d p` and `l a 0` a
@@ -604,7 +605,7 @@ six copies, with `H_c` in the ring `C.multiSeriesRing μ` of integral series in 
 `γ_p = gammaPrime d p = 1 / (p - 1) - ρ_p = p / (p² - 1)`. -/
 lemma leastValLE_six_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
     [Fintype J] [Fintype Φ] {μ : J → Φ × Unit → ℂ_[p]} {m : J → ℕ} {pr : ℕ → Φ → Φ} {ϖ : ℂ_[p]}
-    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1) (hp : 2 < p)
+    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1)
     (hμ : ∀ (i : J) (x : Φ × Unit), ‖μ i x‖ ≤ 1) (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p))
     (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0))
     (hΘ : HasNormalForm (partnerExponents d p) pr ϖ l (C.thetaProd μ m))
@@ -621,7 +622,7 @@ lemma leastValLE_six_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
   set sumJ : ℝ := ∑ τ ∈ Φ₀, (j τ : ℝ) with h_sumJ
   have h_val : C.LeastValLE μ m 6 (ν' + ν'') (sumJ / (p - 1) - sumJ - ρ * (ν' + ν'').degree -
       ∑ x : Φ × Unit, (padicValNat p (ν'' x)! : ℝ)) :=
-    C.leastValLE_partnerDegree_of_isCouplingFamily h_inert hp hμ hϖ hl hΘ he j
+    C.leastValLE_partnerDegree_of_isCouplingFamily h_inert hμ hϖ hl hΘ he j
   have h_degree : ((ν' + ν'').degree : ℝ) = ν'.degree + sumJ := by
     simp [ν'', sumJ, degree_partnerDegree]
   refine ⟨h_val.mono ?_, h_val.mono ?_⟩
@@ -638,7 +639,8 @@ lemma leastValLE_six_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
   · -- `v(ν'!) ≤ |ν'| / (p - 1)` and `|ν| = |ν'| + |j|`
     have h_legendre : ∑ x : Φ × Unit, (padicValNat p (ν' x)! : ℝ) ≤ ν'.degree / (p - 1) := by
       rw [Finsupp.degree_eq_sum, cast_sum, Finset.sum_div]
-      exact sum_le_sum fun x _ ↦ (padicValNat_factorial_mem_Icc (Nat.lt_pow_self (by lia))).2
+      exact sum_le_sum fun x _ ↦
+        (padicValNat_factorial_mem_Icc (Nat.lt_pow_self (Fact.out : p.Prime).one_lt)).2
     rw [gammaPrime, sub_mul, one_div_mul_eq_div, h_degree, add_div]
     linarith
 

@@ -511,33 +511,10 @@ lemma exists_map_norm_eq_of_abelianLift_artinAt_eq_one [IsGalois K L]
     rw [isLocalNormEverywhere_def]
     constructor
     · intro v
-      rw [isFiniteLocalNorm_iff]
       obtain ⟨w, rfl⟩ := FinPlace.comap_surjective (algebraMap K L) v
       obtain ⟨y, hy⟩ := exists_localNorm_of_abelianLift_artinAt (χ := χ) (hx (w.below K))
-      let u := w.below K
-      -- The two completion algebra structures agree because both extend the same field map.
-      let P (a : Algebra (LocField u) (LocField w)) : Prop :=
-        letI := a
-        localNorm K w y = y.map (Algebra.norm (LocField u))
-      have h_local : P ((locMap (algebraMap K L) (rfl : w.comap (algebraMap K L) = u)).toAlgebra) :=
-        (IsPlaceOver.finite_and_localNorm_eq_norm K w).2 y
-      have h_alg : (locMap (algebraMap K L) (rfl : w.comap (algebraMap K L) = u)).toAlgebra =
-          IsDedekindDomain.HeightOneSpectrum.adicCompletionExtensionAlgebra K L u w := by
-        refine Algebra.algebra_ext _ _ fun z ↦ ?_
-        rw [RingHom.algebraMap_toAlgebra,
-          IsDedekindDomain.HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]
-        exact RingHom.congr_fun
-          (IsDedekindDomain.HeightOneSpectrum.eq_adicCompletionExtension_of_continuous K L u w
-            (continuous_locMap _ _) (fun a ↦ locMap_algebraMap _ _ a)) z
-      rw [h_alg] at h_local
-      change localNorm K w y = y.map (Algebra.norm (LocField u)) at h_local
-      -- Use the local norm witness at `w` and the identity at all other places over `u`.
-      let t : {w : FinPlace L // w.asIdeal.LiesOver u.asIdeal} := ⟨w, inferInstance⟩
-      refine ⟨Pi.mulSingle t y, ?_⟩
-      rw [finprod_eq_single _ t fun w' hw' ↦ by simp [Pi.mulSingle_eq_of_ne hw'],
-        Pi.mulSingle_eq_same]
-      exact Units.ext ((Algebra.coe_normUnits _ _).trans
-        (congrArg Units.val (h_local.symm.trans hy)))
+      rw [isFiniteLocalNorm_def]
+      exact hy ▸ localNorm_mem_range_normUnits (K := K) w y
     · intro v
       -- No real place becomes complex, so the norm at a place above `v` is surjective.
       rw [isInfiniteLocalNorm_def]

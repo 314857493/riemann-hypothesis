@@ -123,7 +123,7 @@ private lemma New.identDistrib_tsum_block {Γ S : Subgroup G} [DiscreteTopology 
     [MulAction Γ Y] {μ : Measure G} [IsHaarMeasure μ] {C D : Set Y}
     (hS : S ≤ Γ) (hC : ∀ γ : Γ, ∀ y ∈ C, γ • y ∈ C ↔ (γ : G) ∈ S)
     (hD : ∀ y : Y, y ∈ D ↔ ∃ γ : Γ, γ • y ∈ C) {E : Type*} [AddCommMonoid E]
-    [TopologicalSpace E] [T2Space E] [MeasurableSpace E] {k : Y → G → E}
+    [TopologicalSpace E] [MeasurableSpace E] {k : Y → G → E}
     (hm : ∀ T : Set Y, Measurable fun x ↦ ∑' y : T, k y x)
     (hk : ∀ (γ : Γ) (y : Y) (x : G), k (γ • y) ((γ : G) * x) = k y x) :
     IdentDistrib (fun x ↦ ∑' y : D, k y x) (fun x ↦ ∑' y : D, k y x)

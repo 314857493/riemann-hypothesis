@@ -481,6 +481,48 @@ private lemma IsExponent.eventually_apply_diagGL_pow_eq_zero (hl : IsExponent ρ
           fun a b hab ↦ .inl (h_dom hab.le)
       _ = 0 := by rw [h_perm, mul_zero]
 
+/-- Let `F` be a field with valuation `v`, `N : ℕ`, `ρ` a smooth representation of `GL_N(F)`, `ϖ` a
+uniformiser with `v ϖ = exp (-1)`, and `θ : Fin N → Fˣ →* ℂˣ` a family of characters. Let `x` be
+fixed by `New.proIwahori`, let the integral torus act on `x` by `τ` (`hτ`), and let each
+permutation matrix whose permutation preserves `τ` on units scale `x` (`hP`). Let `l` be an
+exponent for `torusChar θ` whose characters `θ i` agree with `τ` on units (`hθτ`), and let `s` be
+strictly dominant (`hs`). If `l` does not vanish at some `w ∈ cyclicSpan ρ.ρ x` (`hw`, `hw_ne`),
+then `l x ≠ 0`. -/
+private lemma IsExponent.apply_ne_zero_of_ne_zero_on_cyclicSpan (hl : IsExponent ρ (torusChar θ) l)
+    (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpace ρ.ρ proIwahori)
+    (hτ : ∀ t : Fin N → Fˣ, diagGL t ∈ intGL (Fin N) 𝒪[F] → ρ (diagGL t) x = τ t • x)
+    (hP : ∀ σ : Perm (Fin N),
+      (∀ (i : Fin N) (ε : Fˣ), v ε.val = 1 → τ (mulSingle i ε) = τ (mulSingle (σ i) ε)) →
+      ∃ c : ℂ, ρ (permGL σ) x = c • x)
+    (hθτ : ∀ (i : Fin N) (ε : Fˣ), v ε.val = 1 → θ i ε = τ (mulSingle i ε))
+    {s : Fin N → Fˣ} (hs : StrictMono fun i : Fin N ↦ v (s i).val)
+    {w : ρ} (hw : w ∈ cyclicSpan ρ.ρ x) (hw_ne : l w ≠ 0) :
+    l x ≠ 0 := by
+  intro hlx_zero
+  -- Then `l` kills all permuted vectors: where it does not, the permutation preserves `τ` on
+  -- units, so it acts on `x` by a scalar (`hP`).
+  have h_perm_zero (σ : Perm (Fin N)) : l (ρ (permGL σ) x) = 0 := by
+    by_contra h
+    -- move the diagonal unit past `permGL σ` and compare `IsExponent.apply_diagGL_unit`, `hθτ`
+    -- and `hτ`
+    have h_type : ∀ (i : Fin N) (ε : Fˣ), v ε.val = 1 →
+        τ (mulSingle i ε) = τ (mulSingle (σ i) ε) := by
+      intro i ε hε
+      have h_comm : l (ρ (diagGL (mulSingle (σ i) ε) * permGL σ) x) =
+          l (ρ (permGL σ * diagGL (mulSingle (σ i) ε ∘ ⇑σ)) x) := by rw [diagGL_mul_permGL]
+      simpa [hτ, hε, h, hθτ, hl.apply_diagGL_unit, apply_ite, mulSingle_comp_equiv,
+        mulSingle_apply, diagGL_mem_intGL, normAbsChar] using h_comm.symm
+    obtain ⟨c, hc⟩ := hP σ h_type
+    simp [hc, hlx_zero] at h
+  -- So `l` kills `ρ (diagGL (s ^ n)) z` for `z` in `cyclicSpan ρ.ρ x` and large `n`.
+  have h_vanish (z : ρ) (hz : z ∈ cyclicSpan ρ.ρ x) :
+      ∀ᶠ n in Filter.atTop, l (ρ (diagGL (s ^ n)) z) = 0 :=
+    hl.eventually_apply_diagGL_pow_eq_zero hϖ hx hs h_perm_zero hz
+  -- for the mean of `w` the value is `torusChar θ (s ^ n) * l w ≠ 0`
+  obtain ⟨n, hn⟩ := (h_vanish _ (compactMean_mem_cyclicSpan (K := proIwahori) 1 hw)).exists
+  -- (`map_pow` is kept out so that `hl` applies to `diagGL (s ^ n)`)
+  simp [hl (pow_mem hs.monotone n), hw_ne, -map_pow] at hn
+
 omit [CompactSpace 𝒪[F]] in
 /-- Let `s` be strictly dominant. Every torus element `t` becomes dominant when multiplied by a
 power of `s`: `t * s ^ k` is dominant for some `k`, in the form that
@@ -605,31 +647,8 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
     rw [← hθ ⟨t, ht⟩]
     exact congrArg Subtype.val (hy_eigen ⟨t, ht⟩)
   obtain ⟨w, hw, w_ne, hl⟩ := y_eig.exists_isExponent hB hy
-  have hwx : B w x ≠ 0 := by
-    intro hwx_zero
-    -- Then `B w` kills all permuted vectors: where it does not, the permutation preserves `τ` on
-    -- units, so it acts on `x` by a scalar (`hP`).
-    have h_perm_zero (σ : Perm (Fin N)) : B w (ρ (permGL σ) x) = 0 := by
-      by_contra h
-      -- move the diagonal unit past `permGL σ` and compare `IsExponent.apply_diagGL_unit`, `hθτ`
-      -- and `hτ`
-      have h_type : ∀ (i : Fin N) (ε : Fˣ), v ε.val = 1 →
-          τ (mulSingle i ε) = τ (mulSingle (σ i) ε) := by
-        intro i ε hε
-        have h_comm : B w (ρ (diagGL (mulSingle (σ i) ε) * permGL σ) x) =
-            B w (ρ (permGL σ * diagGL (mulSingle (σ i) ε ∘ ⇑σ)) x) := by rw [diagGL_mul_permGL]
-        simpa [hτ, hε, h, hθτ, hl.apply_diagGL_unit, apply_ite, mulSingle_comp_equiv,
-          mulSingle_apply, diagGL_mem_intGL, normAbsChar] using h_comm.symm
-      obtain ⟨c, hc⟩ := hP σ h_type
-      simp [hc, hwx_zero] at h
-    -- So `B w` kills `ρ (diagGL (s ^ n)) z` for `z` in `cyclicSpan ρ.ρ x` and large `n`.
-    have h_vanish (z : ρ) (hz : z ∈ cyclicSpan ρ.ρ x) :
-        ∀ᶠ n in Filter.atTop, B w (ρ (diagGL (s ^ n)) z) = 0 :=
-      hl.eventually_apply_diagGL_pow_eq_zero hϖ hx hs h_perm_zero hz
-    -- for the mean of `w` the value is `torusChar θ (s ^ n) * B w w ≠ 0`
-    obtain ⟨n, hn⟩ := (h_vanish _ (compactMean_mem_cyclicSpan (K := proIwahori) 1 hw)).exists
-    -- (`map_pow` is kept out so that `hl` applies to `diagGL (s ^ n)`)
-    simp [hl (pow_mem hs.monotone n), w_ne, -map_pow] at hn
+  have hwx : B w x ≠ 0 :=
+    hl.apply_ne_zero_of_ne_zero_on_cyclicSpan hϖ hx hτ hP hθτ hs hw w_ne
   obtain ⟨σ, ⟨l, exp_l, l_ne⟩, anti⟩ := hl.exists_sorted hϖ hx hτ hP hwx
   -- `l` is an eigenfunctional that is nonzero on the fixed vectors of `cyclicSpan ρ.ρ x`
   let l' : levelSpace ρ.ρ proIwahori →ₗ[ℂ] ℂ := l.domRestrict (levelSpace ρ.ρ proIwahori)

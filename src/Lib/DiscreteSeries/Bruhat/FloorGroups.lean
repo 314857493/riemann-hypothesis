@@ -455,7 +455,6 @@ lemma partialUnitriangularGroup_inf_floorGroup_last :
     obtain hlt | heq := Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj)
     · exact hf i j hlt
     · have h_top : 𝔰.top = 𝔰.ϱ := rfl
-      have h_n : 𝔰.n = 𝔰.ϱ + 1 := rfl
       have hjj := floorOf_level_cases j
       by_cases hi : floorOf i < 𝔰.top
       · exact floorGroup_apply_row hf i j hi (by lia)

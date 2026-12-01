@@ -343,18 +343,19 @@ private lemma New.norm_inv_realFrameGram_mul_gramSection_le {𝔰 : Shape} {M R 
   exact (isBoundedInCell_of_inv_le_gramDiscReal (h_disc.trans_eq h_disc_eq.symm) hnM h_entry
     ((pow_le_pow_right₀ hM (by dsimp only [Shape.n]; omega)).trans h_pow_le)).norm_inv_le
 
-/-- Let `Z` lie in the open cell, `w ∈ besselU`, `1 ≤ R` and `8 * (ϱ + 1) ≤ R`, and let `Z⁻¹` and
+/-- Let `Z` lie in the open cell, `w ∈ besselU` and `8 * (ϱ + 1) ≤ R`, and let `Z⁻¹` and
 `(realFrameGram (w * gramSection Z))⁻¹` have norm at most `R`. If the frame vectors at `z` and at
 `w * (gramSection Z * z)` have norm at most `R`, then each column of `z⁻¹` at a dual vector
 `eStar a` has norm at most `R ^ 4`. -/
 private lemma New.norm_inv_apply_eStar_le {𝔰 : Shape} {R : ℝ} {Z : 𝔰.FrameMatrix}
-    {w z : 𝔰.G₁} (hZ_mem : Z ∈ 𝔰.openCell) (hw : w ∈ besselU) (hR : 1 ≤ R)
+    {w z : 𝔰.G₁} (hZ_mem : Z ∈ 𝔰.openCell) (hw : w ∈ besselU)
     (hϱR : 8 * (𝔰.ϱ + 1) ≤ R) (hZ_inv : ‖Z⁻¹‖ ≤ R)
     (hZ'_norm : ‖(realFrameGram (w * gramSection Z))⁻¹‖ ≤ R)
     (hy : ∀ a : Fin (𝔰.ϱ + 1), ‖frameVector (w * (gramSection Z * z)) a‖ ≤ R)
     (hz : ∀ a : Fin (𝔰.ϱ + 1), ‖frameVector z a‖ ≤ R) (a : Fin 𝔰.ϱ) :
     ‖WithLp.toLp 2 fun x : 𝔰.BesselIndex ↦ z⁻¹.val x (eStar a)‖ ≤ R ^ 4 := by
   -- A column has norm at most `(ϱ + 1) R ^ 2 + ϱ R ^ 3 / 2 ≤ R ^ 4`.
+  have hR : 1 ≤ R := by linarith [Nat.cast_nonneg (α := ℝ) 𝔰.ϱ]
   have hR0 : 0 ≤ R := zero_le_one.trans hR
   have h_count : 𝔰.ϱ + 1 + 𝔰.ϱ * R / 2 ≤ R ^ 2 := by nlinarith only [hϱR, hR]
   rw [inv_apply_eStar_eq_sum_frameVector hZ_mem hw]
@@ -413,7 +414,7 @@ lemma New.norm_le_of_besselLength_gramSection_mul_le {𝔰 : Shape} {M R : ℝ} 
   -- hence each column of `z⁻¹` at a dual vector has norm at most `R ^ 4`
   have h_col (a : Fin 𝔰.ϱ) :
       ‖WithLp.toLp 2 fun x : 𝔰.BesselIndex ↦ z⁻¹.val x (eStar a)‖ ≤ R ^ 4 :=
-    norm_inv_apply_eStar_le hZ_mem hw hR hϱR hZ_inv hZ'_norm
+    norm_inv_apply_eStar_le hZ_mem hw hϱR hZ_inv hZ'_norm
       (fun i ↦ (hy_frame i).trans hMR) (fun i ↦ (hz i).trans hMR) a
   have hz_box : z ∈ frameBox (R ^ 4) :=
     fun a ↦ (hz a).trans (hMR.trans (le_self_pow₀ hR four_ne_zero))
@@ -486,11 +487,12 @@ lemma New.inv_pow_div_gramDiscReal_le {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameM
   (inv_div _ _).trans_le (div_le_self hZ.le (one_le_pow₀ hρ_one))
 
 /-- Let `0 < 𝗀(Z)`, where 𝗀(Z) = |det Z|² − |D_ϱ|² is `gramDiscReal`, D_ϱ the leading principal
-minor of order ϱ. Let `n ≤ ρ` and `1 ≤ ρ` with `n = ϱ + 1`, and let the entries of `Z` have norm at
+minor of order ϱ. Let `n ≤ ρ` with `n = ϱ + 1`, and let the entries of `Z` have norm at
 most `ρ ^ 2`. Then `ρ ≤ ρ ^ (9 n) / 𝗀(Z)`. -/
 lemma New.le_pow_div_gramDiscReal {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameMatrix} (hZ : 0 < gramDiscReal Z)
-    (hρ_n : 𝔰.n ≤ ρ) (hρ_one : 1 ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
+    (hρ_n : 𝔰.n ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
     ρ ≤ ρ ^ (9 * 𝔰.n) / gramDiscReal Z := by
+  have hρ_one : 1 ≤ ρ := le_trans (by exact_mod_cast Nat.succ_pos 𝔰.ϱ) hρ_n
   rw [le_div_iff₀ hZ]
   calc ρ * gramDiscReal Z ≤ ρ * ρ ^ (8 * 𝔰.n) :=
         mul_le_mul_of_nonneg_left (gramDiscReal_le_pow hZ hρ_n hZρ) (zero_le_one.trans hρ_one)
@@ -939,7 +941,7 @@ lemma New.BesselSystem.exists_isOpenCellBound {𝔰 : Shape} {B : ℝ} {f : ℕ}
       ((mul_le_mul (hy a) (hγy c) (norm_nonneg _) (zero_le_one.trans hρ_one)).trans_eq (sq ρ).symm)
   set Z : 𝔰.FrameMatrix := realFrameGram γ
   let M : ℝ := ρ ^ (9 * 𝔰.n) / gramDiscReal Z
-  have hρM : ρ ≤ M := le_pow_div_gramDiscReal hγ hρ_n hρ_one hZρ
+  have hρM : ρ ≤ M := le_pow_div_gramDiscReal hγ hρ_n hZρ
   have hZM (a c : Fin (𝔰.ϱ + 1)) : ‖Z a c‖ ≤ M ^ 2 :=
     (hZρ a c).trans (pow_le_pow_left₀ (zero_le_one.trans hρ_one) hρM 2)
   obtain ⟨s, hs, t, h_meas, h_fixer, h_shift⟩ : ∃ s ∈ besselS, ∃ t : 𝔰.FixerFactors → 𝔰.G₁,

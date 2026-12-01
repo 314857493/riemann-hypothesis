@@ -68,7 +68,6 @@ lemma coverMultiplicity_smul (p : S) (t : H ⧸ J) :
   -- Left translation by `p⁻¹` carries the classes counted at `p • t` to those counted at `t`.
   let _ : MulAction S (S ⧸ A.subgroupOf S) := inferInstance
   let _ : SMul S (S ⧸ A.subgroupOf S) := SemigroupAction.toSMul
-  let _ : HSMul S (S ⧸ A.subgroupOf S) (S ⧸ A.subgroupOf S) := instHSMul
   rw [coverMultiplicity, coverMultiplicity, ← ncard_smul_set p⁻¹,
     ← image_smul_comm (QuotientGroup.mk (s := A.subgroupOf S)) p⁻¹ _ fun _ ↦ rfl]
   congr 2
@@ -99,10 +98,8 @@ lemma coverMultiplicity_eq_index_stabilizer {C : Set (H ⧸ J)} (hC : InjOn (orb
   set Z : Subgroup S := stabilizer S t
   let _ : MulAction S (H ⧸ J) := inferInstance
   let _ : SMul S (H ⧸ J) := SemigroupAction.toSMul
-  let _ : HSMul S (H ⧸ J) (H ⧸ J) := instHSMul
   let _ : MulAction Z (S ⧸ A.subgroupOf S) := inferInstance
   let _ : SMul Z (S ⧸ A.subgroupOf S) := SemigroupAction.toSMul
-  let _ : HSMul Z (S ⧸ A.subgroupOf S) (S ⧸ A.subgroupOf S) := instHSMul
   -- The classes counted at `t` are the `Z`-orbit of the trivial class in `S ⧸ (S ⊓ A)`.
   have h_classes : mk '' {r : S | r⁻¹ • t ∈ T} = orbit Z ((1 : S) : S ⧸ A.subgroupOf S) := by
     refine Subset.antisymm ?_ ?_
@@ -402,6 +399,78 @@ lemma integral_withDensity_mul_eq_mul {α : GInf E ε → ENNReal} (hα : Measur
   rw [volume_eq_prod, ← prod_withDensity hα hψ.coe_nnreal_ennreal, integral_prod_mul,
     integral_withDensity_eq_integral_smul hψ]
 
+/-- Given a grading `Y` of the hermitian space `V`, a level `A` in `Gf E ι`, a left-invariant
+s-finite measure `η` on `Y.besselFin` giving `Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on
+`G E ε` whose integral over every `Y.besselGroup`-orbit for the Haar measure `haar` is one, and a
+function `a` on `GInf E ε`, let `α g = ∫⁻ u, β (g, u) ∂η`. For any level `J`, finite cut
+`T ⊆ Gf E ι ⧸ J` stable under `Y.besselFin ⊓ A`, continuous `Y.ratBessel`-left-invariant integrable
+function `f` on `G E ε`, and function `b` on `Gf E ι ⧸ J` such that
+`m t = coverMultiplicity Y.besselFin A T t` is nonzero wherever `f ≠ 0` and the integral of
+`r ↦ f (r * t)` over `Y.besselGroup` for `Y.besselMeasure`, at every `t` whose finite part maps into
+`T`, equals `stdLevelIndex J * (a t.1 * b t.2)`, the quotient integral of `f` over `G E ε` modulo
+`Y.ratBessel` equals `(∫ g, a g ∂volume.withDensity α) * ∑ t ∈ T, (m t)⁻¹ * b t`. -/
+private lemma integral_eq_sum_over_cut_of_cutoff (A : Subgroup (Gf E ι)) [IsLevel A]
+    (a : GInf E ε → ℂ) {η : Measure Y.besselFin} [SFinite η] [IsMulLeftInvariant η]
+    (hη : η (A.subgroupOf Y.besselFin) = 1) {β : G E ε → ENNReal} (hβ_meas : Measurable β)
+    (hβ : ∀ g : G E ε, ∫⁻ r : Y.besselGroup, β (r * g) ∂haar = 1)
+    {J : Subgroup (Gf E ι)} [hJ : IsLevel J] {T : Finset (Gf E ι ⧸ J)} {f : G E ε → ℂ}
+    (b : Gf E ι ⧸ J → ℂ) (hf_cont : Continuous f) (hf_rat : Y.ratBessel.FixesLeft f)
+    (hf_int : Integrable f Y.ratBessel.quotMeasure)
+    (hT_stable : ∀ p : Y.besselFin, ↑p ∈ A → ∀ t : Gf E ι ⧸ J, t ∈ T ↔ p • t ∈ T)
+    (hf_supp : ∀ g : G E ε, f g ≠ 0 → coverMultiplicity Y.besselFin A T g.2 ≠ 0)
+    (h_period : ∀ t : G E ε, ↑t.2 ∈ T → ∫ r : Y.besselGroup, f (r * t) ∂Y.besselMeasure =
+      stdLevelIndex J * (a t.1 * b t.2)) :
+    ∫ g : G E ε, f g ∂Y.ratBessel.quotMeasure =
+      (∫ g : GInf E ε, a g ∂volume.withDensity (fun g ↦ ∫⁻ u : Y.besselFin, β (g, u) ∂η)) *
+        ∑ t ∈ T, (coverMultiplicity Y.besselFin A T t : ℂ)⁻¹ * b t := by
+  -- From the cutoff `β` we build a weight `α g.1 * ψ g.2` whose integral over each orbit is `1` on
+  -- `U = {coverMultiplicity ≠ 0}` and `0` off it. Unfolding in stages turns the integral into the
+  -- weighted integral of the period; this factors, and the finite part is a sum over `T`.
+  let α (g : GInf E ε) : ENNReal := ∫⁻ u : Y.besselFin, β (g, u) ∂η
+  have hα_meas : Measurable α :=
+    (hβ_meas.comp (measurable_fst.prodMk (measurable_subtypeVal.comp measurable_snd))
+      ).lintegral_prod_right'
+  have : DiscreteTopology (Gf E ι ⧸ J) := discreteTopology hJ.isOpen
+  let _ : MulAction Y.besselFin (Gf E ι ⧸ J) := inferInstance
+  let _ : SMul Y.besselFin (Gf E ι ⧸ J) := SemigroupAction.toSMul
+  let _ : HSMul Y.besselFin (Gf E ι ⧸ J) (Gf E ι ⧸ J) := instHSMul
+  let ψ : Gf E ι ⧸ J → NNReal :=
+    indicator T fun t ↦ (coverMultiplicity Y.besselFin A T t : NNReal)⁻¹
+  have hψ_meas : Measurable fun g : Gf E ι ↦ ψ g :=
+    ((continuous_of_discreteTopology (f := ψ)).comp QuotientGroup.continuous_mk).measurable
+  let w (g : G E ε) : ENNReal := α g.1 * ψ g.2
+  have hw_meas : Measurable w :=
+    (hα_meas.comp measurable_fst).mul (hψ_meas.coe_nnreal_ennreal.comp measurable_snd)
+  let U : Set (G E ε) := {g | coverMultiplicity Y.besselFin A T g.2 ≠ 0}
+  have hU : MeasurableSet U :=
+    (isOpen_ne_fun
+      ((continuous_of_discreteTopology (f := coverMultiplicity Y.besselFin A T)).comp
+        (QuotientGroup.continuous_mk.comp continuous_snd))
+      continuous_const).measurableSet
+  have h_orbit (t : G E ε) : ∫⁻ r : Y.besselGroup, w (r * t) ∂haar = U.indicator 1 t :=
+    calc
+      _ = ∫⁻ u : Y.besselFin, ψ (u⁻¹ • (t.2 : Gf E ι ⧸ J)) ∂η :=
+        lintegral_besselGroup_cutoff_mul hβ_meas hβ η hψ_meas.coe_nnreal_ennreal t
+      _ = _ := lintegral_indicator_inv_coverMultiplicity hη hT_stable t.2
+  have h_index : stdLevelIndex J ≠ 0 := isCompact_stdLevel.relIndex_ne_zero hJ.isOpen
+  have h_finite_part : ∫ g : Gf E ι, ψ g • b g = (stdLevelIndex J : ℂ)⁻¹ *
+      ∑ t ∈ T, (coverMultiplicity Y.besselFin A T t : ℂ)⁻¹ * b t :=
+    (integral_indicator_smul_quotient T _ b).trans (by
+      simp only [NNReal.coe_inv, NNReal.coe_natCast, Complex.ofReal_inv, Complex.ofReal_natCast])
+  calc
+    _ = ∫ t : G E ε, ∫ r : Y.besselGroup, f (r * t) ∂Y.besselMeasure ∂volume.withDensity w :=
+      integral_quotMeasure_eq_integral_withDensity hw_meas hU h_orbit hf_cont.measurable hf_rat
+        hf_int fun g hg ↦ not_imp_comm.1 (hf_supp g) hg
+    -- The weight vanishes unless `t.2 ∈ T`, where `h_period` gives the period.
+    _ = ∫ t : G E ε, (stdLevelIndex J : ℂ) * (a t.1 * b t.2) ∂volume.withDensity w := by
+      refine integral_congr_ae ((ae_withDensity_iff hw_meas).2 (.of_forall fun t ht ↦ ?_))
+      exact h_period t (by_contra fun h ↦ ht (by
+        simp only [w, ψ, indicator_of_notMem h, ENNReal.coe_zero, mul_zero]))
+    _ = stdLevelIndex J * ((∫ g, a g ∂volume.withDensity α) * ∫ g : Gf E ι, ψ g • b g) := by
+      rw [integral_const_mul, integral_withDensity_mul_eq_mul hα_meas hψ_meas a fun g ↦ b g]
+    _ = _ := by
+      rw [h_finite_part, mul_left_comm, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 h_index)]
+
 /-- Let `Y` be a grading of the hermitian space `V`, with Bessel subgroup `Y.besselGroup` of
 `G E ε`, finite part `Y.besselFin` and rational points `Y.ratBessel`. Given a level `A` and a
 function `a` on `GInf E ε`, there is a constant `κ` with the following property. For every level
@@ -427,11 +496,8 @@ lemma _root_.New.Grading.exists_integral_eq_sum_over_cut (A : Subgroup (Gf E ι)
         stdLevelIndex J * (a t.1 * b t.2)),
       ∫ g : G E ε, f g ∂Y.ratBessel.quotMeasure =
         κ * ∑ t ∈ T, (coverMultiplicity Y.besselFin A T t : ℂ)⁻¹ * b t := by
-  -- From a cutoff `β` for `Y.besselGroup` acting on `G E ε` we build a weight `α g.1 * ψ g.2`
-  -- whose integral over each orbit is `1` on `U = {coverMultiplicity ≠ 0}` and `0` off it.
-  -- Unfolding in stages turns the integral into the weighted integral of the period; this
-  -- factors, and the finite part is a sum over `T`.
-  -- `η` is the Haar measure on `Y.besselFin` that gives `Y.besselFin ⊓ A` mass one.
+  -- Choose the Haar measure `η` on `Y.besselFin` giving `Y.besselFin ⊓ A` mass one and a cutoff `β`
+  -- for `Y.besselGroup` on `G E ε`, then apply `integral_eq_sum_over_cut_of_cutoff`.
   have : ContinuousMul Y.besselGroup :=
     ⟨((continuous_subtypeVal.comp continuous_fst).mul
       (continuous_subtypeVal.comp continuous_snd)).subtype_mk _⟩
@@ -445,52 +511,10 @@ lemma _root_.New.Grading.exists_integral_eq_sum_over_cut (A : Subgroup (Gf E ι)
   obtain ⟨β, hβ_meas, hβ⟩ : ∃ β : G E ε → ENNReal, Measurable β ∧
       ∀ g : G E ε, ∫⁻ r : Y.besselGroup, β (r * g) ∂haar = 1 :=
     (hasCutoff_of_proper : HasCutoff (haar : Measure Y.besselGroup) (G E ε)).out
-  let α (g : GInf E ε) : ENNReal := ∫⁻ u : Y.besselFin, β (g, u) ∂η
-  have hα_meas : Measurable α :=
-    (hβ_meas.comp (measurable_fst.prodMk (measurable_subtypeVal.comp measurable_snd))
-      ).lintegral_prod_right'
-  refine ⟨∫ g, a g ∂volume.withDensity α, ?_⟩
-  intro J hJ T f b hf_cont hf_rat hf_int hT_stable hf_supp h_period
-  have : DiscreteTopology (Gf E ι ⧸ J) := discreteTopology hJ.isOpen
-  let _ : MulAction Y.besselFin (Gf E ι ⧸ J) := inferInstance
-  let _ : SMul Y.besselFin (Gf E ι ⧸ J) := SemigroupAction.toSMul
-  let _ : HSMul Y.besselFin (Gf E ι ⧸ J) (Gf E ι ⧸ J) := instHSMul
-  let ψ : Gf E ι ⧸ J → NNReal :=
-    indicator T fun t ↦ (coverMultiplicity Y.besselFin A T t : NNReal)⁻¹
-  have hψ_meas : Measurable fun g : Gf E ι ↦ ψ g :=
-    ((continuous_of_discreteTopology (f := ψ)).comp QuotientGroup.continuous_mk).measurable
-  let w (g : G E ε) : ENNReal := α g.1 * ψ g.2
-  have hw_meas : Measurable w :=
-    (hα_meas.comp measurable_fst).mul (hψ_meas.coe_nnreal_ennreal.comp measurable_snd)
-  let U : Set (G E ε) := {g | coverMultiplicity Y.besselFin A T g.2 ≠ 0}
-  have hU : MeasurableSet U :=
-    (isOpen_ne_fun
-      ((continuous_of_discreteTopology (f := coverMultiplicity Y.besselFin A T)).comp
-        (QuotientGroup.continuous_mk.comp continuous_snd))
-      continuous_const).measurableSet
-  have h_orbit (t : G E ε) : ∫⁻ r : Y.besselGroup, w (r * t) ∂haar = U.indicator 1 t :=
-    calc
-      _ = ∫⁻ u : Y.besselFin, ψ (u⁻¹ • (t.2 : Gf E ι ⧸ J)) ∂η :=
-        lintegral_besselGroup_cutoff_mul hβ_meas hβ η hψ_meas.coe_nnreal_ennreal t
-      _ = _ := lintegral_indicator_inv_coverMultiplicity haarMeasure_self hT_stable t.2
-  have h_index : stdLevelIndex J ≠ 0 := isCompact_stdLevel.relIndex_ne_zero hJ.isOpen
-  have h_finite_part : ∫ g : Gf E ι, ψ g • b g = (stdLevelIndex J : ℂ)⁻¹ *
-      ∑ t ∈ T, (coverMultiplicity Y.besselFin A T t : ℂ)⁻¹ * b t :=
-    (integral_indicator_smul_quotient T _ b).trans (by
-      simp only [NNReal.coe_inv, NNReal.coe_natCast, Complex.ofReal_inv, Complex.ofReal_natCast])
-  calc
-    _ = ∫ t : G E ε, ∫ r : Y.besselGroup, f (r * t) ∂Y.besselMeasure ∂volume.withDensity w :=
-      integral_quotMeasure_eq_integral_withDensity hw_meas hU h_orbit hf_cont.measurable hf_rat
-        hf_int fun g hg ↦ not_imp_comm.1 (hf_supp g) hg
-    -- The weight vanishes unless `t.2 ∈ T`, where `h_period` gives the period.
-    _ = ∫ t : G E ε, (stdLevelIndex J : ℂ) * (a t.1 * b t.2) ∂volume.withDensity w := by
-      refine integral_congr_ae ((ae_withDensity_iff hw_meas).2 (.of_forall fun t ht ↦ ?_))
-      exact h_period t (by_contra fun h ↦ ht (by
-        simp only [w, ψ, indicator_of_notMem h, ENNReal.coe_zero, mul_zero]))
-    _ = stdLevelIndex J * ((∫ g, a g ∂volume.withDensity α) * ∫ g : Gf E ι, ψ g • b g) := by
-      rw [integral_const_mul, integral_withDensity_mul_eq_mul hα_meas hψ_meas a fun g ↦ b g]
-    _ = _ := by
-      rw [h_finite_part, mul_left_comm, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 h_index)]
+  exact ⟨∫ g : GInf E ε, a g ∂volume.withDensity (fun g ↦ ∫⁻ u : Y.besselFin, β (g, u) ∂η),
+    fun b hf_cont hf_rat hf_int hT_stable hf_supp h_period ↦
+      integral_eq_sum_over_cut_of_cutoff A a haarMeasure_self hβ_meas hβ b hf_cont hf_rat hf_int
+        hT_stable hf_supp h_period⟩
 
 end Bessel
 

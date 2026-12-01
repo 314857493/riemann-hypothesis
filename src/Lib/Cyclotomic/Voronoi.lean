@@ -336,6 +336,41 @@ private lemma two_mul_bernoulliGroupDet_dvd_stickelbergerWitness {O : Type*} [Co
   -- The core is the last factor of the witness.
   simpa only [stickelbergerWitness, Nat.cast_mul] using (h_Y.mul_left _).mul_left _
 
+/-- For `N, e ≥ 1`, `c ≡ 1 [MOD N]`, and a Dirichlet character `χ` mod `N` with
+`χ (-1) = -(-1) ^ e` valued in an integral domain `O` of characteristic `0`, there is `w` in `O`
+such that `(c ^ (e + 1) - 1) * X ≡ 2 * w * ∑ a ∈ range (N * m), ⌊c * a / (N * m)⌋ * (a ^ e * χ a)`
+modulo `m` for every `m ≥ 1` coprime to `c`, where
+`X = stickelbergerWitness N e (stickelbergerCore N e)`. -/
+private lemma exists_natCast_dvd_stickelbergerWitness_sub_mul_sum (he : e ≠ 0) {c : ℕ}
+    (hc_mod : c ≡ 1 [MOD N]) {O : Type*} [CommRing O] [IsDomain O] [CharZero O]
+    (χ : DirichletCharacter O N) (hχ : χ (-1) = -(-1) ^ e) :
+    ∃ w : O, ∀ (m : ℕ) [NeZero m], m.Coprime c →
+      (m : O) ∣
+        (c ^ (e + 1) - 1) * (stickelbergerWitness N e (stickelbergerCore N e) : O) -
+          2 * w * ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) := by
+  have h_sum_dvd :
+      ((e + 2 : ℕ) : O) * ∑ a : ZMod N, χ a * (TauCeti.primorialBernoulli N (e + 1) a : O) ∣
+        (((e + 2 : ℕ) : O) * TauCeti.bernoulliGroupDet N (e + 1)) :=
+    mul_dvd_mul_left _ (sum_mul_primorialBernoulli_dvd_bernoulliGroupDet N e he χ hχ)
+  have h_dvd_X :
+      2 * (((e + 2 : ℕ) : O) *
+          ∑ a : ZMod N, χ a * (TauCeti.primorialBernoulli N (e + 1) a : O)) ∣
+        (stickelbergerWitness N e (stickelbergerCore N e) : O) :=
+    (mul_dvd_mul_left 2 h_sum_dvd).trans
+      (two_mul_bernoulliGroupDet_dvd_stickelbergerWitness N e)
+  obtain ⟨u, hu⟩ := h_dvd_X
+  refine ⟨u * (primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e), fun m _ hm ↦ ?_⟩
+  obtain ⟨v, hv⟩ : (m : O) ∣
+      primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e *
+          ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
+        (c ^ (e + 1) - 1) *
+          ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) :=
+    voronoi_congruence_bernoulli N e χ hm hc_mod
+  refine ⟨-2 * u * v, ?_⟩
+  rw [hu]
+  push_cast at hv ⊢
+  linear_combination -2 * u * hv
+
 /-- For `N, e ≥ 1` there is an integer `1 ≤ X ≤ 2^{(N+e+3)^6}` with the Stickelberger property
 `New.OddPart.IsStickelbergerBound N e X`, namely a divisibility condition for each prime together
 with a congruence for the Stickelberger sums. It comes from Tau Ceti's Bernoulli group determinant
@@ -354,29 +389,9 @@ lemma exists_isStickelbergerBound (he : e ≠ 0) :
   let X : ℕ := stickelbergerWitness N e Y
   refine ⟨X, ?_, stickelbergerWitness_le N e he,
     fun {l} hl ↦ exists_modEq_one_coprime_dvd_of_prime N e hl Y,
-    fun {c} hc_mod O _ _ _ χ hχ ↦ ?_⟩
-  · simpa [X, Y, stickelbergerWitness, stickelbergerCore, tsub_eq_zero_iff_le, add_assoc, hN,
-      he] using hdet_ne
-  · have h_sum_dvd :
-        ((e + 2 : ℕ) : O) * ∑ a : ZMod N, χ a * (TauCeti.primorialBernoulli N (e + 1) a : O) ∣
-          (((e + 2 : ℕ) : O) * TauCeti.bernoulliGroupDet N (e + 1)) :=
-      mul_dvd_mul_left _ (sum_mul_primorialBernoulli_dvd_bernoulliGroupDet N e he χ hχ)
-    have h_dvd_X :
-        2 * (((e + 2 : ℕ) : O) *
-            ∑ a : ZMod N, χ a * (TauCeti.primorialBernoulli N (e + 1) a : O)) ∣ (X : O) :=
-      (mul_dvd_mul_left 2 h_sum_dvd).trans
-        (two_mul_bernoulliGroupDet_dvd_stickelbergerWitness N e)
-    obtain ⟨u, hu⟩ := h_dvd_X
-    refine ⟨u * (primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e), fun m _ hm ↦ ?_⟩
-    obtain ⟨v, hv⟩ : (m : O) ∣
-        primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e *
-            ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
-          (c ^ (e + 1) - 1) *
-            ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) :=
-      voronoi_congruence_bernoulli N e χ hm hc_mod
-    refine ⟨-2 * u * v, ?_⟩
-    rw [hu]
-    push_cast at hv ⊢
-    linear_combination -2 * u * hv
+    fun hc_mod _ _ _ _ χ hχ ↦
+      exists_natCast_dvd_stickelbergerWitness_sub_mul_sum N e he hc_mod χ hχ⟩
+  simpa [X, Y, stickelbergerWitness, stickelbergerCore, tsub_eq_zero_iff_le, add_assoc, hN,
+    he] using hdet_ne
 
 end New.OddPart

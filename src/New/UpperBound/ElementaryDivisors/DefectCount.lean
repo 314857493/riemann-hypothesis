@@ -97,16 +97,12 @@ instance [Finite (IsLocalRing.ResidueField W)] (τ : Fin k → ℕ) :
     (parahoric (k := k) W τ).FiniteIndex :=
   finiteIndex_of_le (ker_le_comap (GeneralLinearGroup.map (IsLocalRing.residue W)) _)
 
-/-- Over a finite field of order `q`, the index of the lower triangular subgroup of `GL_k`
-counts the full flags. Its factor for `l < k` is `(q ^ (l + 1) - 1) / (q - 1)`. -/
-lemma index_borel_eq [Finite K] :
-    ((parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ))).index : ℝ) =
-      ∏ l : Fin k, ((Nat.card K : ℝ) ^ (l.val + 1) - 1) / (Nat.card K - 1) := by
+/-- Over a finite field `K`, the lower triangular subgroup of `GL_k(K)`, written as the block
+triangular group of `OrderDual.toDual`, has `∏ i, (|K| - 1) * |K| ^ i` elements. -/
+private lemma natCard_blockTriangularGroup_toDual [Finite K] :
+    (Nat.card (TauCeti.blockTriangularGroup K (OrderDual.toDual : Fin k → (Fin k)ᵒᵈ)) : ℝ) =
+      ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val := by
   let b : Fin k → (Fin k)ᵒᵈ := OrderDual.toDual
-  let B := TauCeti.blockTriangularGroup K b
-  have hB : parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ)) = B := by
-    ext g
-    simp [B, b, parabolic, BlockTriangular]
   -- The diagonal blocks are singletons. Below the diagonal, row `i` has `i` free entries.
   have h_diag (i : (Fin k)ᵒᵈ) :
       (Nat.card (GL {j : Fin k // b j = i} K) : ℝ) = Nat.card K - 1 := by
@@ -122,11 +118,23 @@ lemma index_borel_eq [Finite K] :
       Nat.card_sigma]
     change (∑ i : Fin k, (Set.Iio i).ncard) = _
     simp [← Finset.coe_Iio]
-  have h_card : (Nat.card B : ℝ) =
-      ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val := by
-    rw [TauCeti.natCard_blockTriangularGroup, h_entries, Nat.cast_mul, Nat.cast_prod,
-      Nat.cast_pow, prod_mul_distrib, prod_pow_eq_pow_sum]
-    simp [h_diag]
+  change (Nat.card (TauCeti.blockTriangularGroup K b) : ℝ) = _
+  rw [TauCeti.natCard_blockTriangularGroup, h_entries, Nat.cast_mul, Nat.cast_prod,
+    Nat.cast_pow, prod_mul_distrib, prod_pow_eq_pow_sum]
+  simp [h_diag]
+
+/-- Over a finite field of order `q`, the index of the lower triangular subgroup of `GL_k`
+counts the full flags. Its factor for `l < k` is `(q ^ (l + 1) - 1) / (q - 1)`. -/
+lemma index_borel_eq [Finite K] :
+    ((parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ))).index : ℝ) =
+      ∏ l : Fin k, ((Nat.card K : ℝ) ^ (l.val + 1) - 1) / (Nat.card K - 1) := by
+  let b : Fin k → (Fin k)ᵒᵈ := OrderDual.toDual
+  let B := TauCeti.blockTriangularGroup K b
+  have hB : parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ)) = B := by
+    ext g
+    simp [B, b, parabolic, BlockTriangular]
+  have h_card : (Nat.card B : ℝ) = ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val :=
+    natCard_blockTriangularGroup_toDual
   have hq : 1 < (Nat.card K : ℝ) := Nat.one_lt_cast.2 Finite.one_lt_card
   have h_index : (B.index : ℝ) * Nat.card B = Nat.card (GL (Fin k) K) := by
     exact_mod_cast B.index_mul_card

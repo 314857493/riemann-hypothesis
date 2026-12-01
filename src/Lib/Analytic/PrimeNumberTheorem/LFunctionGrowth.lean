@@ -75,10 +75,12 @@ lemma norm_sub_ite_le {p : Prop} [Decidable p] (hs : 1 / 2 ≤ s.re) :
     linarith
   · simp
 
-/-- For `re z ≥ 1 / 2` and `z ≠ 1`, the factor `‖z - 1‖ / ‖z‖` times the bound
+/-- For `re z ≥ 1 / 2`, the factor `‖z - 1‖ / ‖z‖` times the bound
 `‖z - 1‖⁻¹ + 1 + ‖z‖ / re z` is at most `8 ‖z‖`. -/
-private lemma norm_sub_one_div_mul_le {z : ℂ} (hz : 1 / 2 ≤ z.re) (hz_pos : 0 < z.re)
-    (hz1 : z ≠ 1) : ‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re) ≤ 8 * ‖z‖ := by
+private lemma norm_sub_one_div_mul_le {z : ℂ} (hz : 1 / 2 ≤ z.re) (hz_pos : 0 < z.re) :
+    ‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re) ≤ 8 * ‖z‖ := by
+  rcases eq_or_ne z 1 with rfl | hz1
+  · simp
   have hz_norm : 1 / 2 ≤ ‖z‖ := hz.trans (re_le_norm z)
   have h_sub : ‖z - 1‖ ≤ ‖z‖ := by simpa using norm_sub_ite_le (p := True) hz
   have hz1_pos : 0 < ‖z - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hz1)
@@ -107,7 +109,7 @@ lemma norm_regularL_le_linear (hs : 1 / 2 ≤ s.re) : ‖regularL χ s‖ ≤ 8 
     · have h_eq : regularL χ z = (z - 1) / z * χ.LFunction z := by
         simp [regularL, entireL, hχ, LFunctionTrivChar₁, Function.update_of_ne hz1]
         ring
-      have h_inv := norm_sub_one_div_mul_le hz hz_pos hz1
+      have h_inv := norm_sub_one_div_mul_le hz hz_pos
       calc
         ‖regularL χ z‖ = ‖z - 1‖ / ‖z‖ * ‖χ.LFunction z‖ := by rw [h_eq, norm_mul, norm_div]
         _ ≤ ‖z - 1‖ / ‖z‖ * (N * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)) := by

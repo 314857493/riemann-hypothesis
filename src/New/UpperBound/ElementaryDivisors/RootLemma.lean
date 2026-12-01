@@ -1004,6 +1004,54 @@ lemma coeff_mergedCoeff_aeval_mainSubst {T : FrobeniusCycle N W R} {D : T.RootAt
     simp only [map_add, mergedCoeff_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add,
       Pi.add_apply, hp, hp']
 
+/-- Let the weights `c` have bounded increments along the root `D`, with slope `D.slope c > 0`,
+let each term of `f` have `w`-adic order plus `c`-weight at least `l + c · α` for
+`w = T.sqrtPrime`, and suppose that `w ^ (l + 1)` does not divide the coefficient of `x ^ α` in
+`f`. Then the reduction modulo `w ^ (l + 1)` of `D.mergedCoeff α` of the image of `f` under
+`D.mainSubst - D.crossSubst` is not zero and has degree at most the weight of `α` for
+`D.poleOrder`. -/
+private lemma HasBoundedIncrements.map_mergedCoeff_ne_zero_and_natDegree_le [NeZero N]
+    {T : FrobeniusCycle N W R} {D : T.RootAt k} {c : Fin k × ZMod N → ℝ}
+    (hc : D.HasBoundedIncrements c) (h_slope : 0 < D.slope c)
+    {f : MvPolynomial (Fin k × ZMod N) R} {α : Fin k × ZMod N →₀ ℕ} {l : ℕ}
+    (hf : f ∈ gaussFiltration (adicFiltration T.sqrtPrime) c (l + weight c α))
+    (h_not_dvd : ¬T.sqrtPrime ^ (l + 1) ∣ f.coeff α) :
+    (D.mergedCoeff α (aeval (D.mainSubst - D.crossSubst) f)).map
+        (Ideal.Quotient.mk (Ideal.span {T.sqrtPrime ^ (l + 1)})) ≠ 0 ∧
+      ((D.mergedCoeff α (aeval (D.mainSubst - D.crossSubst) f)).map
+        (Ideal.Quotient.mk (Ideal.span {T.sqrtPrime ^ (l + 1)}))).natDegree ≤
+          weight D.poleOrder α := by
+  let p : MvPolynomial (Fin k × ZMod N) (MvPolynomial Unit R) :=
+    aeval (D.mainSubst - D.crossSubst) f
+  let Φ : Polynomial (R ⧸ Ideal.span {T.sqrtPrime ^ (l + 1)}) :=
+    (D.mergedCoeff α p).map (Ideal.Quotient.mk _)
+  change Φ ≠ 0 ∧ Φ.natDegree ≤ weight D.poleOrder α
+  obtain ⟨h_infinity, h_cross⟩ :
+      p ∈ T.iteratedGaussFiltration c (-D.slope c) D.poleOrder (l + weight c α) ∧ p - aeval
+        D.mainSubst f ∈
+        T.iteratedGaussFiltration c (-D.slope c) D.poleOrder (l + weight c α + 20⁻¹) :=
+    hc.aeval_mem_and_sub_mem_iteratedGaussFiltration hf
+  have h_merge_weight : c (D.varX D.letter) - D.poleOrder (D.varX D.letter) * -D.slope c =
+      c (D.varY D.letter) - D.poleOrder (D.varY D.letter) * -D.slope c := by
+    simp only [poleOrder_varX, frobPower_letter, mul_one, mul_neg, card_mul_slope, neg_sub,
+      sub_sub_cancel, poleOrder_varY, cast_zero, zero_mul, neg_zero, sub_zero]
+  -- Modulo `w ^ (l + 1)` the coefficient of `t ^ (q ν')` is the coefficient of `x ^ α` in `f`.
+  have h_top : T.sqrtPrime ^ (l + 1) ∣ (D.mergedCoeff α p).coeff (weight D.poleOrder α) - f.coeff
+    α := by
+    rw [← coeff_mergedCoeff_aeval_mainSubst (D := D), ← Polynomial.coeff_sub, ← mergedCoeff_sub]
+    exact pow_dvd_coeff_mergedCoeff _ h_cross h_merge_weight (by linarith)
+  have Φ_ne : Φ ≠ 0 := by
+    refine fun hΦ ↦ h_not_dvd ((dvd_sub_right ?_).1 h_top)
+    rw [← eq_zero_iff_dvd, ← Polynomial.coeff_map]
+    exact (congrArg (fun q : Polynomial _ ↦ q.coeff (weight D.poleOrder α)) hΦ).trans
+      (Polynomial.coeff_zero _)
+  have Φ_deg : Φ.natDegree ≤ weight D.poleOrder α := by
+    refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ ?_
+    have h_gap : weight D.poleOrder α * D.slope c < j * D.slope c := by gcongr
+    rw [Polynomial.coeff_map, eq_zero_iff_dvd]
+    exact pow_dvd_coeff_mergedCoeff j h_infinity h_merge_weight (by linarith)
+  exact ⟨Φ_ne, Φ_deg⟩
+
 /-- Zeros against degree. Let `w = T.sqrtPrime`, a square root of the prime `T.p` in `R`, let
 `i = D.letter` and let `q = D.card = P ^ N` be the number of residue classes of `W`. In each letter
 `s`, `X_s = D.varX s` and `Y_s = D.varY s` are the variables with the indices `a = D.fst`,
@@ -1031,31 +1079,9 @@ lemma HasBoundedIncrements.weight_zeroOrder_mul_card_le [NeZero N]
   let Φ : Polynomial (R ⧸ Ideal.span {T.sqrtPrime ^ (l + 1)}) :=
     (D.mergedCoeff α p).map (Ideal.Quotient.mk _)
   have h_slope : 0 < D.slope c := hc.slope_pos
-  obtain ⟨h_infinity, h_cross⟩ :
-      p ∈ T.iteratedGaussFiltration c (-D.slope c) D.poleOrder (l + weight c α) ∧ p - aeval
-        D.mainSubst f ∈
-        T.iteratedGaussFiltration c (-D.slope c) D.poleOrder (l + weight c α + 20⁻¹) :=
-    hc.aeval_mem_and_sub_mem_iteratedGaussFiltration
-      (by simpa only [map_one, AlgHom.one_apply] using h_least 1 (one_mem _))
-  have h_merge_weight : c (D.varX D.letter) - D.poleOrder (D.varX D.letter) * -D.slope c =
-      c (D.varY D.letter) - D.poleOrder (D.varY D.letter) * -D.slope c := by
-    simp only [poleOrder_varX, frobPower_letter, mul_one, mul_neg, card_mul_slope, neg_sub,
-      sub_sub_cancel, poleOrder_varY, cast_zero, zero_mul, neg_zero, sub_zero]
-  -- Modulo `w ^ (l + 1)` the coefficient of `t ^ (q ν')` is the coefficient of `x ^ α` in `f`.
-  have h_top : T.sqrtPrime ^ (l + 1) ∣ (D.mergedCoeff α p).coeff (weight D.poleOrder α) - f.coeff
-    α := by
-    rw [← coeff_mergedCoeff_aeval_mainSubst (D := D), ← Polynomial.coeff_sub, ← mergedCoeff_sub]
-    exact pow_dvd_coeff_mergedCoeff _ h_cross h_merge_weight (by linarith)
-  have Φ_ne : Φ ≠ 0 := by
-    refine fun hΦ ↦ h_not_dvd ((dvd_sub_right ?_).1 h_top)
-    rw [← eq_zero_iff_dvd, ← Polynomial.coeff_map]
-    exact (congrArg (fun q : Polynomial _ ↦ q.coeff (weight D.poleOrder α)) hΦ).trans
-      (Polynomial.coeff_zero _)
-  have Φ_deg : Φ.natDegree ≤ weight D.poleOrder α := by
-    refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ ?_
-    have h_gap : weight D.poleOrder α * D.slope c < j * D.slope c := by gcongr
-    rw [Polynomial.coeff_map, eq_zero_iff_dvd]
-    exact pow_dvd_coeff_mergedCoeff j h_infinity h_merge_weight (by linarith)
+  obtain ⟨Φ_ne, Φ_deg⟩ : Φ ≠ 0 ∧ Φ.natDegree ≤ weight D.poleOrder α :=
+    hc.map_mergedCoeff_ne_zero_and_natDegree_le h_slope
+      (by simpa only [map_one, AlgHom.one_apply] using h_least 1 (one_mem _)) h_not_dvd
   have Φ_zero (r : W) : Polynomial.X ^ weight D.zeroOrder α ∣
       Φ.taylor (((Ideal.Quotient.mk _).comp (T.embedding D.letter)) r) := by
     refine Polynomial.X_pow_dvd_iff.2 fun j hj ↦ ?_

@@ -297,6 +297,32 @@ private lemma PlaceData.IntermediateGroup.exists_besselVector_mul_star_eq {u : T
   refine ⟨d, hS, ?_⟩
   simp [h_left, h_right, mul_comm (P.ψ _), mul_assoc, Complex.conj_mul']
 
+/-- For a place datum `F` on `T`, an intermediate subgroup `Z` with
+`F.congruenceSubgroup ≤ Z ≤ unitaryLevel integers 1 T.splitGram`, elements `y`, `x` of `T.G`, and
+`u` in the Bessel unipotent group `T.besselU`, the extended Bessel character
+`extendedBesselChar F.levelUnit` of `u y x (u y)⁻¹`, restricted to `u y ∈ Z`, equals the sum over
+the cosets `c` of `F.congruenceSubgroup` in `Z` of the coefficient
+`Z.besselVector (y * x) c * star (Z.besselVector y c)` on the set of elements that carry
+`y * c.out⁻¹` into `F.congruenceSubgroup`. -/
+private lemma PlaceData.IntermediateGroup.indicator_extendedBesselChar_eq_sum {u : T.G}
+    (hu : u ∈ T.besselU) :
+    Set.indicator Z (fun z : T.G ↦ extendedBesselChar F.levelUnit (z * x * z⁻¹)) (u * y) =
+      ∑ c : Z.Cosets,
+        ({v : T.G | v * (y * c.out.val⁻¹) ∈ F.congruenceSubgroup}).indicator
+          (fun _ ↦ Z.besselVector (y * x) c * star (Z.besselVector y c)) u := by
+  classical
+  by_cases huy : u * y ∈ Z.val
+  · -- `u` lies in exactly one coset set; there the characters of `u⁻¹` in the two factors cancel.
+    obtain ⟨d, hS, h_cancel⟩ := Z.exists_besselVector_mul_star_eq (x := x) hu huy
+    simpa [huy, hS, Set.indicator] using h_cancel.symm
+  · -- `u` lies in no coset set, as K(g) ≤ `Z`.
+    obtain ⟨h_lower, -⟩ : F.congruenceSubgroup ≤ Z.val ∧ Z.val ≤ unitaryLevel integers 1
+      T.splitGram :=
+      Z.prop
+    have hS (c : Z.Cosets) : u ∉ {v : T.G | v * (y * c.out.val⁻¹) ∈ F.congruenceSubgroup} :=
+      fun hc ↦ huy (by simpa [mul_assoc] using mul_mem (h_lower hc) c.out.prop)
+    simp [huy, hS]
+
 /-- The inverse modulus of a unit `u` is its generalised index `genIndex u` (the inverse of the
 factor by which `u` scales Haar measure), written as the square of its square root. -/
 theorem IntegralPlace.inv_modulus_eq_sqrt_genIndex_sq (u : Aˣ) :
@@ -449,21 +475,8 @@ theorem unipotentMass_mul_inner_besselVector (y x : T.G) :
     measurable_mul_const _ measurableSet_unitaryLevel
   have h_integrand (u : T.G) (hu : u ∈ T.besselU) :
       Set.indicator Z (fun z : T.G ↦ extendedBesselChar F.levelUnit (z * x * z⁻¹)) (u * y) =
-        ∑ c : Z.Cosets, (S c).indicator (fun _ ↦ a c) u := by
-    by_cases huy : u * y ∈ Z.val
-    · -- `u` lies in exactly one `S d`; there the characters of `u⁻¹` in the two factors cancel.
-      obtain ⟨d, hS, h_cancel⟩ :=
-        IntermediateGroup.exists_besselVector_mul_star_eq Z (x := x) hu huy
-      have hS' : ∀ c : Z.Cosets, u ∈ S c ↔ c = d := hS
-      have h_cancel' : a d = extendedBesselChar F.levelUnit (u * y * x * (u * y)⁻¹) := h_cancel
-      simpa [huy, hS', Set.indicator] using h_cancel'.symm
-    · -- `u` lies in no `S c`, as K(g) ≤ `Z`.
-      obtain ⟨h_lower, -⟩ : F.congruenceSubgroup ≤ Z.val ∧ Z.val ≤ unitaryLevel integers 1
-        T.splitGram :=
-        Z.prop
-      have hS (c : Z.Cosets) : u ∉ S c := fun hc ↦
-        huy (by simpa [mul_assoc] using mul_mem (h_lower hc) c.out.prop)
-      simp [huy, hS]
+        ∑ c : Z.Cosets, (S c).indicator (fun _ ↦ a c) u :=
+    Z.indicator_extendedBesselChar_eq_sum hu
   have h_ae : ∀ᵐ u : T.G ∂ν, Set.indicator Z
     (fun z : T.G ↦ extendedBesselChar F.levelUnit (z * x * z⁻¹)) (u * y) =
       ∑ c : Z.Cosets, (S c).indicator (fun _ ↦ a c) u :=

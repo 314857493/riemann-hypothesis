@@ -127,6 +127,30 @@ lemma finite_setOf_levelMultiples_add_le {r : ℝ} (w : InfinitePlace E → ℂ)
     congrFun hx (InfinitePlace.mk φ), ← add_sub_cancel_right (l.val _) (w _)]
   exact norm_sub_le_of_le (hl _) (norm_le_pi_norm w _)
 
+/-- For an admissible filling datum `S` of shape `𝔰` over a CM field `E` and any tuple `w` of
+complex numbers over the infinite places of `E`, some `l` in `S.levelMultiples` makes every
+coordinate of `l + w` have modulus at most `S.b ^ 26`. -/
+private lemma exists_levelMultiples_add_norm_le [S.IsAdmissible] (w : InfinitePlace E → ℂ) :
+    ∃ l : S.levelMultiples, ∀ v : InfinitePlace E, ‖(l.val + w) v‖ ≤ S.b ^ 26 := by
+  -- Every tuple is within `M (2 f) ^ 2 |ϖ| ≤ b ^ 26` of a tuple in `S.levelMultiples`, where
+  -- `M = S.M` is the level, `ϖ = S.deltaE` and `f = numInfPlaces E`.
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  have h_ne : S.deltaE ≠ 0 := mod_cast S.deltaE_ne_zero
+  have h_different : S.deltaE ∈ differentIdeal ℤ (𝓞 E) := by simp [S.span_deltaE]
+  obtain ⟨a, ha_int, ha_near⟩ :=
+    exists_principal_near_of_mem_differentIdeal h_ne h_different (fun v ↦ -w v / S.M) 0
+  rw [zero_sub, neg_mem_iff, algebraMap_mem_Ô] at ha_int
+  refine ⟨⟨fun v ↦ Φ v (S.M * a), mem_levelMultiples.2 ⟨⟨a, ha_int⟩, rfl⟩⟩, fun v ↦ ?_⟩
+  have hM_ne : (S.M : ℂ) ≠ 0 := by simp [Nat.Prime.ne_zero]
+  have h_places : 2 * (numInfPlaces E : ℝ) ≤ S.b := by linarith [S.numInfPlaces_le_div]
+  calc ‖Φ v (S.M * a) + w v‖ = ‖(S.M : ℂ)‖ * ‖-w v / S.M - Φ v a‖ := by
+        rw [← norm_mul, ← norm_neg, map_mul, map_natCast]
+        congr 1
+        field
+    _ ≤ S.b ^ 23 * (S.b ^ 2 * S.b) := by
+        grw [ha_near, RCLike.norm_natCast, M_le_b_pow, IsAdmissible.norm_deltaE_le, h_places]
+    _ = S.b ^ 26 := by ring
+
 variable (S) in
 /-- Let `S : Filling E 𝔰`, the data of the filling theorem over `E`, satisfy the standing hypotheses
 `S.IsAdmissible`, which bound the data by powers of `b = S.b`. Then there is a set `D` with
@@ -134,28 +158,12 @@ variable (S) in
 for each infinite place, modulo `M 𝓞_E`. -/
 lemma exists_isResidueDomain [S.IsAdmissible] :
     ∃ D : Set (InfinitePlace E → ℂ), S.IsResidueDomain D := by
-  have hb : 1000 ≤ S.b := S.thousand_le_b
   have : Countable (𝓞 E) := RingOfIntegers.coe_injective.countable
   have : Countable S.levelMultiples := (countable_range _).to_subtype
   let B : Set (InfinitePlace E → ℂ) := {w | ∀ v, ‖w v‖ ≤ S.b ^ 26}
-  -- Every tuple is within `M (2 f) ^ 2 |ϖ| ≤ b ^ 26` of a tuple in `S.levelMultiples`, where
-  -- `M = S.M` is the level, `ϖ = S.deltaE` and `f = numInfPlaces E`.
-  have h_nonempty (w : InfinitePlace E → ℂ) : ∃ l : S.levelMultiples, l.val + w ∈ B := by
-    have h_ne : S.deltaE ≠ 0 := mod_cast S.deltaE_ne_zero
-    have h_different : S.deltaE ∈ differentIdeal ℤ (𝓞 E) := by simp [S.span_deltaE]
-    obtain ⟨a, ha_int, ha_near⟩ :=
-      exists_principal_near_of_mem_differentIdeal h_ne h_different (fun v ↦ -w v / S.M) 0
-    rw [zero_sub, neg_mem_iff, algebraMap_mem_Ô] at ha_int
-    refine ⟨⟨fun v ↦ Φ v (S.M * a), mem_levelMultiples.2 ⟨⟨a, ha_int⟩, rfl⟩⟩, fun v ↦ ?_⟩
-    have hM_ne : (S.M : ℂ) ≠ 0 := by simp [Nat.Prime.ne_zero]
-    have h_places : 2 * (numInfPlaces E : ℝ) ≤ S.b := by linarith [S.numInfPlaces_le_div]
-    calc ‖Φ v (S.M * a) + w v‖ = ‖(S.M : ℂ)‖ * ‖-w v / S.M - Φ v a‖ := by
-          rw [← norm_mul, ← norm_neg, map_mul, map_natCast]
-          congr 1
-          field
-      _ ≤ S.b ^ 23 * (S.b ^ 2 * S.b) := by
-          grw [ha_near, RCLike.norm_natCast, M_le_b_pow, IsAdmissible.norm_deltaE_le, h_places]
-      _ = S.b ^ 26 := by ring
+  -- Every tuple lies within `S.b ^ 26` of some element of `S.levelMultiples`.
+  have h_nonempty (w : InfinitePlace E → ℂ) : ∃ l : S.levelMultiples, l.val + w ∈ B :=
+    exists_levelMultiples_add_norm_le w
   -- Only finitely many integers have bounded conjugates.
   have h_finite (w : InfinitePlace E → ℂ) : {l : S.levelMultiples | l.val + w ∈ B}.Finite :=
     finite_setOf_levelMultiples_add_le w

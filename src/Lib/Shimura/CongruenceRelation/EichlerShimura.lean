@@ -137,7 +137,7 @@ along `frobInvPow hg (e i)` (sending `(x, ω)` to `(u i x, ω ∘ frobInvPow hg 
 `h_char` showing points of `U₀` have characteristic `p`, the locus where the Frobenius-twisted maps
 `frobEnd h_char (e i * f) ≫ U₀.ι ≫ μ i` cancel with weights `m` is cohomologically dense for
 `ℤ/ℓ`-coefficients. -/
-private lemma isCohomDense_relationLocus [IsProper W.hom] {g : Γ}
+private lemma isCohomDense_relationLocus {g : Γ}
     (hg : IsFrob A (p ^ f) g) {I : Type} [Fintype I] (u : I → (W ⟶ Y)) (e : I → ℕ) (m : I → ℤ)
     (h_cong : CongruenceRelation m (algebraMap R Ω ⁻¹' A.nonunits) p (fun i : I ↦ e i * f) u) :
     letI := valRingAlgebra hR
@@ -158,8 +158,8 @@ private lemma isCohomDense_relationLocus [IsProper W.hom] {g : Γ}
   let μ (i : I) : geomPoints R A W ⟶ geomPoints R A Y :=
     (geomPoints R A).map (u i) ≫ baseChangeTransition _ (ofHom (σ i)) (h_σ_alg i)
   let F (i : I) : U₀.toFunctor ⟶ geomPoints R A Y := frobEnd h_char (e i * f) ≫ U₀.ι ≫ μ i
-  -- by properness it is enough to treat points `x` at which the `F i` coincide whenever they do
-  -- at some geometric point `z` (`h_coinc`)
+  -- By properness of `Y`, it is enough to treat points `x` at which the `F i` coincide
+  -- whenever they do at some geometric point `z` (`h_coinc`)
   refine ((isProperOver_pointsToBase _).baseChange _).isCohomDense_of_coincidences F
     fun {k} hk_field hk_closed z B x h_coinc ↦ ?_
   -- at `z = (w, ω)`, with `w` the `W`-component `z.val.val.fst`:

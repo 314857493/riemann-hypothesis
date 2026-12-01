@@ -419,31 +419,30 @@ end
 end ExtendToAdeles
 
 omit [WeilData E] [T.StarStable] in
-/-- One-sided Poisson summation over the infinite places and a finite set `T` of finite places. Let
-the elements of `V` be integral off `T`, read as points (`ratPoint`) scaled by `r > 0` at infinity.
-Let `F ≥ 0` be integrable and lower semicontinuous at these points. Let its Fourier transform at
-each unit `ξ` have modulus at most `β ξ * M` with `0 ≤ M`. Let `ε` bound the finite sums of `β` over
-nonzero `T`-integers, scaled by `2πi / (Φ v ϖ * r v)`. Then the sum of `F` over the points is at
-most `volÔ E / ∏ v, r v ^ 2` times `ε * M + ∫ F`, with `volÔ E` the volume of the integral finite
-adeles. -/
-lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → ℝ}
-  (hr : ∀ v : InfinitePlace E, 0 < r v)
-    {V : Finset Eˣ} (hV : ∀ t ∈ V, (t : E) ∈ ratIntegralOff T)
-    {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
+/-- Let `T` be a finite set of finite places of the CM field `E`, let `S : Filling E 𝔰` for a
+shape `𝔰`, and let `r v > 0` at every infinite place `v` of `E`. Let `ε` bound the sums of `β`
+over finite sets of nonzero `T`-integers `y` at the points
+`ratPoint T (fun v ↦ 2 * π * .I / Φ v S.deltaE / r v) y`. Let `F ≥ 0` be integrable with Fourier
+transform against `S.globalChar T` at each unit `ξ` of modulus at most `β ξ * M`, where `0 ≤ M`.
+Then for every finite set `Y ⊆ E`, the sum over `y ∈ Y` of the norms of the adelic Fourier
+transform of `extendToAdeles T r F` at `y` is at most `volÔ E / (∏ v, r v ^ 2)` times
+`ε * M + ∫ F`, with `volÔ E` the volume of the integral finite adeles. -/
+private lemma sum_norm_integral_stdAddChar_mul_extendToAdeles_le {r : InfinitePlace E → ℝ}
+    (hr : ∀ v : InfinitePlace E, 0 < r v) {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
     (hβ : ∀ X : Finset E, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, y ∈ ratIntegralOff T) →
       ∑ y ∈ X, β (ratPoint T (fun v : InfinitePlace E ↦ 2 * π * .I / Φ v S.deltaE / r v) y) ≤ ε)
     {F : (InfinitePlace E → ℂ) × LocProd T → ℝ} (hF : Integrable F) (hF_nonneg : 0 ≤ F)
-    (hM_nonneg : 0 ≤ M) (hF_lsc : ∀ t ∈ V,
-      LowerSemicontinuousAt F (ratPoint T (fun v : InfinitePlace E ↦ (r v : ℂ)) (t : E)))
+    (hM_nonneg : 0 ≤ M)
     (hF_hat : ∀ ξ : (InfinitePlace E → ℂ) × LocProd T, IsUnit ξ →
-      ‖∫ x : (InfinitePlace E → ℂ) × LocProd T, S.globalChar T (ξ * x) * F x‖ ≤ β ξ * M) :
-    ∑ t ∈ V, F (ratPoint T (fun v : InfinitePlace E ↦ (r v : ℂ)) (t : E)) ≤
+      ‖∫ x : (InfinitePlace E → ℂ) × LocProd T, S.globalChar T (ξ * x) * F x‖ ≤ β ξ * M)
+    (Y : Finset E) :
+    ∑ y ∈ Y, ‖∫ z : 𝔸 E, New.stdAddChar E (toAdele y * -z) * (extendToAdeles T r F z : ℂ)‖ ≤
       volÔ E / (∏ v : InfinitePlace E, r v ^ 2) *
         (ε * M + ∫ x : (InfinitePlace E → ℂ) × LocProd T, F x) := by
   classical
-  -- Apply Poisson summation on the adeles to the extension `G` of `F`. Its transform `FG y` at
-  -- `y / ϖ` is zero unless `y` is a `T`-integer, and then it is `c` times the transform `FF y` of
-  -- `F` at the matching frequency `f y`.
+  -- The transform `FG y` of `G = extendToAdeles T r F` at `y / ϖ` is zero unless `y` is a
+  -- `T`-integer, and then it is `c` times the transform `FF y` of `F` at the matching frequency
+  -- `f y`.
   set c : ℝ := volÔ E / ∏ v, r v ^ 2
   let G : 𝔸 E → ℝ := extendToAdeles T r F
   let f : E → (InfinitePlace E → ℂ) × LocProd T := ratPoint T fun v ↦
@@ -479,10 +478,33 @@ lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → �
         exact hF_hat (f y) (h_unit (ne_of_mem_erase hy))
       _ ≤ _ := by grw [← mul_sum, ← sum_mul, h_freq, mul_add, add_comm]
   -- The frequencies are reindexed by `y ↦ y / ϖ`.
-  have h_all (Y : Finset E) :
-      ∑ y ∈ Y, ‖∫ z, New.stdAddChar E (toAdele y * -z) * (G z : ℂ)‖ ≤ c * (ε * M + ∫ x, F x) := by
-    simpa [FG, S.deltaE_ne_zero] using
-      h_bound (Y.map (Equiv.mulRight₀ _ S.deltaE_ne_zero).toEmbedding)
+  simpa [FG, S.deltaE_ne_zero] using
+    h_bound (Y.map (Equiv.mulRight₀ _ S.deltaE_ne_zero).toEmbedding)
+
+omit [WeilData E] [T.StarStable] in
+/-- One-sided Poisson summation over the infinite places and a finite set `T` of finite places. Let
+the elements of `V` be integral off `T`, read as points (`ratPoint`) scaled by `r > 0` at infinity.
+Let `F ≥ 0` be integrable and lower semicontinuous at these points. Let its Fourier transform at
+each unit `ξ` have modulus at most `β ξ * M` with `0 ≤ M`. Let `ε` bound the finite sums of `β` over
+nonzero `T`-integers, scaled by `2πi / (Φ v ϖ * r v)`. Then the sum of `F` over the points is at
+most `volÔ E / ∏ v, r v ^ 2` times `ε * M + ∫ F`, with `volÔ E` the volume of the integral finite
+adeles. -/
+lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → ℝ}
+  (hr : ∀ v : InfinitePlace E, 0 < r v)
+    {V : Finset Eˣ} (hV : ∀ t ∈ V, (t : E) ∈ ratIntegralOff T)
+    {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
+    (hβ : ∀ X : Finset E, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, y ∈ ratIntegralOff T) →
+      ∑ y ∈ X, β (ratPoint T (fun v : InfinitePlace E ↦ 2 * π * .I / Φ v S.deltaE / r v) y) ≤ ε)
+    {F : (InfinitePlace E → ℂ) × LocProd T → ℝ} (hF : Integrable F) (hF_nonneg : 0 ≤ F)
+    (hM_nonneg : 0 ≤ M) (hF_lsc : ∀ t ∈ V,
+      LowerSemicontinuousAt F (ratPoint T (fun v : InfinitePlace E ↦ (r v : ℂ)) (t : E)))
+    (hF_hat : ∀ ξ : (InfinitePlace E → ℂ) × LocProd T, IsUnit ξ →
+      ‖∫ x : (InfinitePlace E → ℂ) × LocProd T, S.globalChar T (ξ * x) * F x‖ ≤ β ξ * M) :
+    ∑ t ∈ V, F (ratPoint T (fun v : InfinitePlace E ↦ (r v : ℂ)) (t : E)) ≤
+      volÔ E / (∏ v : InfinitePlace E, r v ^ 2) *
+        (ε * M + ∫ x : (InfinitePlace E → ℂ) × LocProd T, F x) := by
+  -- Apply Poisson summation on the adeles to the extension `G` of `F`.
+  let G : 𝔸 E → ℝ := extendToAdeles T r F
   let ι : Eˣ ↪ ratAdeles E :=
     ⟨fun t ↦ ⟨toAdele (t : E), t, rfl⟩, fun t ↦ by simp [toAdele, Units.val_inj]⟩
   calc
@@ -491,7 +513,8 @@ lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → �
       exact sum_congr rfl fun t ht ↦ (extendToAdeles_toAdele T (hV t ht)).symm
     _ ≤ _ := IsDualFamily.sum_le_of_fourier (integrable_extendToAdeles T hr hF)
       (Set.indicator_nonneg fun z _ ↦ hF_nonneg _) (V.map ι) (forall_mem_map.2 fun t ht ↦
-        lowerSemicontinuousAt_extendToAdeles T (hV t ht) (hF_lsc t ht)) h_all
+        lowerSemicontinuousAt_extendToAdeles T (hV t ht) (hF_lsc t ht))
+      (S.sum_norm_integral_stdAddChar_mul_extendToAdeles_le T hr hβ hF hF_nonneg hM_nonneg hF_hat)
 
 /-- A head is a sequence of entries on which the forms of the sieve are evaluated. Here each entry
 is a unit at every infinite place together with a unit of the product of the completions at `T`. -/

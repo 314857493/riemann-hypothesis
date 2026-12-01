@@ -338,7 +338,7 @@ Then `normalizedRep O R`, the twist of `R` by `normalizingAvatar O`, satisfies `
 the jumps `normalizedJumps O` and the properties of a conjugate self-dual representation of level
 `S`, and inertia at the chosen places acts through the roots of
 `scaledTypePoly O c i * (X - 1) ^ t'`, with `t' = O.rankDiff = card n - card r`. -/
-lemma isRepOfType_normalizedRep [Nonempty n] {ϑ : D.Twist}
+lemma isRepOfType_normalizedRep {ϑ : D.Twist}
     {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} (h_lift : IsLiftSetting O c ϑ)
     {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} {H : FinPlace D.E → ℂ[X]}
       {R : GalRep ℓ D.E n}
@@ -352,6 +352,7 @@ lemma isRepOfType_normalizedRep [Nonempty n] {ϑ : D.Twist}
     IsRepOfType O O.rankDiff (normalizedJumps O)
       (fun i : O.ChosenIndex ↦ scaledTypePoly O c i * (X - 1) ^ O.rankDiff) S
       (normalizedRep O R) := by
+  have : Nonempty n := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt O.rank_lt)
   have h_type_R : IsRepOfType O (Fintype.card n) (jumps (O.columnCount, O.detExp) (Fintype.card n))
       (fun i : O.ChosenIndex ↦ scaledTypePoly O c i * (X - 1) ^ O.rankDiff) S R :=
     isRepOfType_of_hasProductLabel h_lift f.property h_eig h_att h_sph h_lab
@@ -567,7 +568,7 @@ its Hecke polynomials. Then the normalised representation `normalizedRep O R` is
 of a type (`IsRepOfType`): it is conjugate self-dual with jumps `normalizedJumps O` and level `ϑ.Q`,
 `S` and their conjugates, and inertia at the chosen places acts through the roots of
 `scaledTypePoly O c i * (X - 1) ^ O.rankDiff`. -/
-theorem IsFormOfType.isRepOfType_normalizedRep [Nonempty n] {ϑ : D.Twist}
+theorem IsFormOfType.isRepOfType_normalizedRep {ϑ : D.Twist}
     {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} {S : Set (FinPlace D.E)}
     {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} {H : FinPlace D.E → ℂ[X]}
     (hf : IsFormOfType O c S f H) (h_lift : IsLiftSetting O c ϑ)
@@ -614,7 +615,7 @@ Then there are jumps `J` and base data `B` of that weight with three properties.
   `scaledTypePoly O c i` (`c i` with roots scaled according to `(O.tamePart _)⁻¹`) times
   `(X - 1) ^ O.rankDiff`. Each `g` in the inertia above `ϑ.Q` and its conjugate satisfies
   `(R g - ϑ.invAvatar g) (R g - 1) = 0`. -/
-lemma exists_baseLevel [Nonempty n] {ϑ : D.Twist}
+lemma exists_baseLevel {ϑ : D.Twist}
     {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} (h_lift : IsLiftSetting O c ϑ)
     (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q) :
     ∃ J : (D.E →+* ℂ) → Multiset ℤ,
@@ -637,6 +638,7 @@ lemma exists_baseLevel [Nonempty n] {ϑ : D.Twist}
         ∀ g ∈ inertiaAbove (Set.conjClosure ϑ.Q),
           ((R g).val - ϑ.invAvatar g • 1) * ((R g).val - 1) = 0 := by
   classical
+  have : Nonempty n := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt O.rank_lt)
   -- Let `π` act on forms through the components at the places `O.places` only. The space `Y`
   -- consists of the forms with the level and character of `O` under `π` that the idempotent `ρ` of
   -- the labels `c` fixes.

@@ -133,7 +133,7 @@ lemma IsTameExponent.pow_apply_charName [IsFaithfulMulChar K T]
     have h_cong : t ^ k - algebraMap (𝓞 E) (𝓞 Ω) x ∈ centerPrime Ω A := mem_centerPrime.2 h_sym
     simpa [← hx, hw.commutes, sub_eq_zero] using hw.centrePrime_le_ker h_cong
   rw [← thetaChar_charName T χ, ← h_res]
-  exact (thetaChar_apply_pow T Finite.one_lt_card (algebraMap_pow_card_pred_eq_one _)
+  exact (thetaChar_apply_pow T (algebraMap_pow_card_pred_eq_one _)
     (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow h_exp.level_ne_zero w.one_lt_q))
     (by rwa [card_ResField]) hw.map_eq).symm
 
@@ -238,7 +238,7 @@ section LabelCompatibility
 open NumberField Polynomial Ideal Finset Function Module Fin New QZChar
 
 /-- Mapping `y ↦ X - C (g y)` over the roots in `K` of `∏ i, (X - C (α i)) ^ e i`. -/
-private lemma prod_map_aroots_prod_X_sub_C_pow {ι k K L : Type*} [Fintype ι] [Field k] [Field K]
+lemma Polynomial.prod_map_aroots_prod_X_sub_C_pow {ι k K L : Type*} [Fintype ι] [Field k] [Field K]
     [Algebra k K] [CommRing L] (α : ι → k) (e : ι → ℕ) (g : K → L) :
     (((∏ i : ι, (X - C (α i)) ^ e i).aroots K).map fun y ↦ X - C (g y)).prod =
       ∏ i : ι, (X - C (g (algebraMap k K (α i)))) ^ e i := by
@@ -406,7 +406,6 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
     obtain ⟨μ, u, ⟨_, h_step⟩, h_inert⟩ := exists_inertStep hw hA hp
     obtain ⟨h_unram, h_ram, hq⟩ := h_inert
     obtain ⟨_⟩ := h_step.nonempty_weilData
-    have : IsStep (stepField μ) (ideleChar μ) := h_step.isStep
     have hAu : IsPlaceOver A u := h_step.isPlaceOver
     have h_below : u.below E = w := (h_step.below_eq_iff u).2 rfl
     obtain ⟨j₀, h_res⟩ := GaloisRep.exists_resField_hom w

@@ -314,24 +314,10 @@ lemma DescentPair.exists_invariant_pairing_eq_innerAt {E r n : Type} [Field E] [
       ∀ (g : Gf E n) (x y : (stdSpace E n).forms (O.columnCount, O.detExp)),
         B ((stdSpace E n).formTranslation (O.columnCount, O.detExp) g x)
           ((stdSpace E n).formTranslation (O.columnCount, O.detExp) g y) = B x y := by
-  -- By definition `innerAt σ` is the restriction of `smoothPairing` for the Gram form `G`, times
-  -- the index of the level.
-  let G : (WeylIndex n O.columnCount → ℂ)
-    →ₛₗ[(↑σ⁻¹ : ℂ →+* ℂ).comp ((starRingEnd ℂ).comp (σ : ℂ →+* ℂ))]
-      (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] ℂ :=
-    Matrix.toLinearMapₛₗ₂' ℂ _ (RingHom.id ℂ) weylGramOver
-  have hG (γ : U (stdSpace E n).J) (u v : WeylIndex n O.columnCount → ℂ) :
-      G ((stdSpace E n).weightRep O.columnCount O.detExp γ u)
-        ((stdSpace E n).weightRep O.columnCount O.detExp γ v) =
-        G u v := by
-    -- After applying `σ` this is the invariance of `gramForm` on `σ`-conjugates.
-    apply σ.injective
-    simpa [G, Int.cast_comm, Matrix.toLinearMapₛₗ₂'_apply, gramForm_apply, dotProduct,
-      Matrix.mulVec, Finset.mul_sum] using gramForm_map_weightRep σ γ u v
-  refine ⟨(stdLevelIndex O.levelGroup : ℂ) • smoothPairing (κ := (O.columnCount, O.detExp)) G hG,
-    fun φ φ' ↦ ?_, fun g x y ↦ by simp only [LinearMap.smul_apply, smoothPairing_formTranslation]⟩
+  -- The restriction identifies the scaled smooth pairing, which is invariant under translation.
   unfold LevelPlaces.LevelForm.innerAt
-  rfl
+  exact ⟨(stdLevelIndex O.levelGroup : ℂ) • smoothPairing _ _, fun _ _ ↦ rfl,
+    fun _ _ _ ↦ by simp only [LinearMap.smul_apply, smoothPairing_formTranslation]⟩
 
 /-- Let w ≠ w̄ be a finite place such that w and w̄ are off the level, that is, outside the places
 of M and Q and their conjugates. The operator H_w(X) = `O.heckePolyOnForms` on forms on V is the

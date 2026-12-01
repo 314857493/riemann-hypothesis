@@ -104,6 +104,11 @@ structure FrobeniusCycle (N : ℕ) (W R : Type) [CommRing W] [IsLocalRing W] [Co
 
 namespace FrobeniusCycle
 
+/-- The Frobenius exponent is positive because the corresponding prime power is at least five. -/
+lemma frobExp_pos {N : ℕ} {W R : Type} [CommRing W] [IsLocalRing W] [CommRing R]
+    (T : FrobeniusCycle N W R) : 0 < T.frobExp :=
+  Nat.pos_of_ne_zero fun h ↦ by simpa [h] using T.five_le_P
+
 variable {k N : ℕ} {W R R' : Type} [CommRing W] [IsLocalRing W] [CommRing R] [CommRing R']
   (φ : R →+* R') [NeZero N] (T : FrobeniusCycle N W R) (n r : ℕ) (i : ZMod N) (a a' : Fin k)
   (g : GL (Fin k) W) (s : ZMod N) (x : Fin k × ZMod N)

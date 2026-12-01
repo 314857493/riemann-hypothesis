@@ -122,6 +122,9 @@ lemma _root_.New.towerDeg_eq (s : ℕ) : towerDeg s = 3 * l₀ s * 2 ^ s := by
 /-- The order `q₁ = q₀ * towerDeg s` of the root of unity `ζ` that generates `E` over `K`. -/
 abbrev q₁ : ℕ := P.q₀ * towerDeg s
 
+/-- The order of the root of unity generating the tower is a multiple of the base modulus. -/
+lemma q₀_dvd_q₁ : P.q₀ ∣ P.q₁ s := P.q₀.dvd_mul_right (towerDeg s)
+
 private lemma toTauCeti_q₁ : P.toTauCeti.q₁ s = P.q₁ s := by
   rw [TauCeti.OneSidedBound.Parameters.q₁_def, TauCeti.OneSidedBound.towerDeg_eq]; rfl
 

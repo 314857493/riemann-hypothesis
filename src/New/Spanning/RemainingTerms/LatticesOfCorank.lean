@@ -42,6 +42,43 @@ open Matrix ENNReal Finset Fintype DoubleCoset Subgroup
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 
+/-- Let `A` be finite and nonempty with elements mapped by `a` into `Gf E κ`, let `f` be a real
+function on `S.Classes` and `b` a real number. If for every `u` the sum of `f` over the classes of
+the translates `u * a φ`, `φ ∈ A`, is at most `card A * b`, then the sum of `f` over all classes is
+at most `card S.Classes * b`. -/
+private lemma sum_classes_le_of_sum_translates_le_real {A : Type} [Fintype A] [Nonempty A]
+    (a : A → Gf E 𝔰.κ) (f : S.Classes → ℝ) {b : ℝ}
+    (h_translates : ∀ u : Gf E 𝔰.κ, ∑ φ : A, f ⟦u * a φ⟧ ≤ card A * b) :
+    ∑ c : S.Classes, f c ≤ card S.Classes * b := by
+  -- The defect `δ = b - f` is a function on the double cosets.
+  let δ (g : Gf E 𝔰.κ) : ℝ := b - f ⟦g⟧
+  have δ_inv : ∀ γ ∈ stdRatPoints, ∀ k ∈ S.sourceLevel, ∀ g : Gf E 𝔰.κ, δ (γ * g * k) = δ g := by
+    intro γ hγ k hk g
+    have same_class : (⟦g⟧ : S.Classes) = ⟦γ * g * k⟧ :=
+      Quotient.sound (DoubleCoset.rel_iff.mpr ⟨γ, hγ, k, hk, rfl⟩)
+    simp only [δ, same_class]
+  have δ_fixed : S.sourceLevel ≤ rightStabilizer δ := fun k hk g ↦ by
+    simpa using δ_inv 1 (one_mem _) k hk g
+  have δ_smooth : δ ∈ smoothInvariants stdRatPoints :=
+    ⟨fun γ hγ g ↦ by simpa using δ_inv γ hγ 1 (one_mem _) g,
+      isOpen_mono δ_fixed S.isLevel_sourceLevel.isOpen⟩
+  -- The sum of the translates of `δ` is nonnegative, and the integral is translation invariant.
+  have translates_nonneg (g : Gf E 𝔰.κ) : 0 ≤ ∑ φ : A, δ (g * a φ) := by
+    simpa [δ] using h_translates g
+  have integral_nonneg : 0 ≤ ∑ _φ : A, classIntegral stdRatPoints S.sourceLevel δ :=
+    calc 0 ≤ classIntegral stdRatPoints S.sourceLevel fun g ↦ ∑ φ : A, δ (g * a φ) := by
+          -- The integral is a weighted sum of values with nonnegative weights.
+          refine mul_nonneg (by simp) (finsum_nonneg fun q ↦ mul_nonneg (by simp) ?_)
+          exact translates_nonneg q.out
+      _ = ∑ _φ : A, classIntegral stdRatPoints S.sourceLevel δ :=
+          classIntegral_sum univ (fun _ ↦ AddMonoidHom.id ℝ) a (fun _ ↦ δ_smooth) fun _ ↦ rfl
+  -- As `S.sourceLevel` fixes `δ`, its integral is the sum of `b - f c` over the classes `c`.
+  have integral_eq :
+      classIntegral stdRatPoints S.sourceLevel δ = ∑ c : S.Classes, (b - f c) := by
+    rw [classIntegral_eq_classSum δ_fixed, classSum_sourceLevel_eq_sum]
+    exact sum_congr rfl fun c _ ↦ congrArg (fun d : S.Classes ↦ b - f d) c.out_eq
+  simpa [integral_eq, Fintype.card_pos] using integral_nonneg
+
 /-- Let `A` be finite and nonempty with elements mapped by `a` into the finite adelic unitary group
 `Gf E κ`, and let `f` be a function on `S.Classes`, the double cosets of this group under the
 rational points and the level. If for every `u` the sum of `f` over the classes of the translates
@@ -57,38 +94,13 @@ lemma sum_classes_le_of_sum_translates_le {A : Type} [Fintype A] [Nonempty A] (a
     simpa using
       sum_ne_top.mp (ne_top_of_le_ne_top ofReal_ne_top (h_translates (g / a φ))) φ (mem_univ φ)
   lift f to S.Classes → NNReal using f_ne_top
-  -- The defect `δ = b - f` is a function on the double cosets.
-  let δ (g : Gf E 𝔰.κ) : ℝ := b - f ⟦g⟧
-  have δ_inv : ∀ γ ∈ stdRatPoints, ∀ k ∈ S.sourceLevel, ∀ g : Gf E 𝔰.κ, δ (γ * g * k) = δ g := by
-    intro γ hγ k hk g
-    have same_class : (⟦g⟧ : S.Classes) = ⟦γ * g * k⟧ :=
-      Quotient.sound (DoubleCoset.rel_iff.mpr ⟨γ, hγ, k, hk, rfl⟩)
-    simp only [δ, same_class]
-  have δ_fixed : S.sourceLevel ≤ rightStabilizer δ := fun k hk g ↦ by
-    simpa using δ_inv 1 (one_mem _) k hk g
-  have δ_smooth : δ ∈ smoothInvariants stdRatPoints :=
-    ⟨fun γ hγ g ↦ by simpa using δ_inv γ hγ 1 (one_mem _) g,
-      isOpen_mono δ_fixed S.isLevel_sourceLevel.isOpen⟩
-  -- The sum of the translates of `δ` is nonnegative, and the integral is translation invariant.
-  have translates_nonneg (g : Gf E 𝔰.κ) : 0 ≤ ∑ φ : A, δ (g * a φ) := by
+  have h_real : ((∑ c : S.Classes, f c : NNReal) : ℝ) ≤ card S.Classes * b := by
+    rw [NNReal.coe_sum]
+    refine sum_classes_le_of_sum_translates_le_real a (fun c ↦ (f c : ℝ)) fun g ↦ ?_
     have h_real : ((∑ φ : A, f ⟦g * a φ⟧ : NNReal) : ℝ) ≤ card A * b :=
       (le_ofReal_iff_toReal_le coe_ne_top (by positivity)).mp
         ((ofNNReal_finsetSum _ _).trans_le (h_translates g))
-    simpa [δ] using h_real
-  have integral_nonneg : 0 ≤ ∑ _φ : A, classIntegral stdRatPoints S.sourceLevel δ :=
-    calc 0 ≤ classIntegral stdRatPoints S.sourceLevel fun g ↦ ∑ φ : A, δ (g * a φ) := by
-          -- The integral is a weighted sum of values with nonnegative weights.
-          refine mul_nonneg (by simp) (finsum_nonneg fun q ↦ mul_nonneg (by simp) ?_)
-          exact translates_nonneg q.out
-      _ = ∑ _φ : A, classIntegral stdRatPoints S.sourceLevel δ :=
-          classIntegral_sum univ (fun _ ↦ AddMonoidHom.id ℝ) a (fun _ ↦ δ_smooth) fun _ ↦ rfl
-  -- As `S.sourceLevel` fixes `δ`, its integral is the sum of `b - f c` over the classes `c`.
-  have integral_eq :
-      classIntegral stdRatPoints S.sourceLevel δ = ∑ c : S.Classes, (b - f c : ℝ) := by
-    rw [classIntegral_eq_classSum δ_fixed, classSum_sourceLevel_eq_sum]
-    exact sum_congr rfl fun c _ ↦ congrArg (fun d : S.Classes ↦ b - (f d : ℝ)) c.out_eq
-  have h_real : ((∑ c : S.Classes, f c : NNReal) : ℝ) ≤ card S.Classes * b := by
-    simpa [integral_eq, Fintype.card_pos] using integral_nonneg
+    simpa using h_real
   rw [← ofNNReal_finsetSum]
   exact (le_ofReal_iff_toReal_le coe_ne_top (by positivity)).mpr h_real
 

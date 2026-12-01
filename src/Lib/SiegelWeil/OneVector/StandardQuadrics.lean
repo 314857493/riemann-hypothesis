@@ -356,7 +356,6 @@ lemma IntegralPlace.exists_integral_hyperbolicBlock (σ ν : Type) [Fintype σ] 
     ∃ C : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A,
       Cᴴ * C = hyperbolicGram σ 1 ∧ IsIntMatrix P.integers C := by
   obtain ⟨c, hc_mem, hc⟩ := P.isAdelic.exists_norm_neg_one
-  have hτ := P.element_add_star
   -- For each index in `σ`, replace the orthonormal vectors `x`, `y` by
   -- `x + c y`, `τ̄ x - τ c y`, where `τ = P.element` has trace one.
   let C' : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A :=

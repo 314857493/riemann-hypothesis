@@ -69,20 +69,21 @@ def New.Variety.ThetaNull.IsLocalCombination {Z : Scheme} {J X : Type} (Q : Type
   ∀ (j : J) (s : Z), ∃ U : Z.Opens, s ∈ U ∧ ∃ (e : Q → J) (c : PointFn Z), IsRegularOn c U ∧
     ∀ a : X, LandsIn (ξ a) U → c (CommRingCat.of ℂ) (ξ a) * ∑ q : Q, m a (e q) = w a j
 
-/-- Let the points `ξ a` separate `Z`, with homogeneous coordinates `m a` for the linear system
-`M`. If each of the families `w` and `m` is a local combination of the other, then the `w a` are
-homogeneous coordinates of the `ξ a` for a linear system `N` in the class of `M`. -/
-lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q : Type*}
-    [Fintype J] [Fintype Q] {M : LineBundle Z J} {ξ : X → (Spec (CommRingCat.of ℂ) ⟶ Z)}
-    {m w : X → J → ℂ} (hξ : IsSeparatingFamily ξ) (hM : M.IsLinearSystem)
-    (hm : ∀ a : X, M.IsHomogeneousCoords (ξ a) (m a))
-    (h_wm : IsLocalCombination Q ξ w m) (h_mw : IsLocalCombination Q ξ m w) :
-    ∃ N : LineBundle Z J,
-      N.IsLinearSystem ∧ (∀ a : X, N.IsHomogeneousCoords (ξ a) (w a)) ∧
-        N.picClass = M.picClass := by
-  -- Each `w · j` defines a section `σ j` of `M` on a finer cover. By `h_mw` these sections have
-  -- no common zero, so they are the coordinates of a map `f` to projective space, and the
-  -- pull-back of the hyperplane bundle along `f` is the required linear system.
+/-- Let `Z` be a scheme, `ξ a` (`a : X`) complex points separating `Z`, and `m a` homogeneous
+coordinates of `ξ a` for a linear system `M : LineBundle Z J`. If `w` is a local combination of
+`m` indexed by `Q`, then there is a line bundle `L` on `Z` indexed by `J × (J → Z)` in the
+Picard class of `M`, with global sections `σ j` (`j : J`), such that whenever `ξ a` lands in
+chart `k` of `L`, `m a k.fst ≠ 0` and `σ j k (ξ a) = w a j / m a k.fst`. -/
+private lemma New.Variety.ThetaNull.exists_sections_of_isLocalCombination
+    {Z : Scheme} {J X : Type} {Q : Type*} [Fintype J] [Fintype Q] {M : LineBundle Z J}
+    {ξ : X → (Spec (CommRingCat.of ℂ) ⟶ Z)} {m w : X → J → ℂ} (hξ : IsSeparatingFamily ξ)
+    (hM : M.IsLinearSystem) (hm : ∀ a : X, M.IsHomogeneousCoords (ξ a) (m a))
+    (h_wm : IsLocalCombination Q ξ w m) :
+    ∃ (L : LineBundle Z (J × (J → Z))) (σ : J → (J × (J → Z)) → PointFn Z),
+      L.picClass = M.picClass ∧ (∀ j : J, L.IsSection (σ j)) ∧
+      (∀ (k : J × (J → Z)) (a : X), LandsIn (ξ a) (L.opens k) → m a k.fst ≠ 0) ∧
+      ∀ (j : J) (k : J × (J → Z)) (a : X), LandsIn (ξ a) (L.opens k) →
+        σ j k (CommRingCat.of ℂ) (ξ a) = w a j / m a k.fst := by
   choose U hU e c hc h_sum using h_wm
   have h_cover (j : J) : ⨆ s : Z, U j s = ⊤ := top_unique fun s _ ↦
     TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hU j s⟩
@@ -122,6 +123,24 @@ lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q :
       simp [L_transition, M_transition, σ_val, m_ne, ha_i, ha_k, field]
     exact hξ.pointFn_ext ((σ_reg j i).mono inf_le_left)
       (((L.regular i k).mul (σ_reg j k)).mono (by simp)) h_agree A t (landsIn_inf.mpr ⟨hi, hk⟩)
+  exact ⟨L, σ, by simp [L], σ_section, m_ne, σ_val⟩
+
+/-- Let the points `ξ a` separate `Z`, with homogeneous coordinates `m a` for the linear system
+`M`. If each of the families `w` and `m` is a local combination of the other, then the `w a` are
+homogeneous coordinates of the `ξ a` for a linear system `N` in the class of `M`. -/
+lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q : Type*}
+    [Fintype J] [Fintype Q] {M : LineBundle Z J} {ξ : X → (Spec (CommRingCat.of ℂ) ⟶ Z)}
+    {m w : X → J → ℂ} (hξ : IsSeparatingFamily ξ) (hM : M.IsLinearSystem)
+    (hm : ∀ a : X, M.IsHomogeneousCoords (ξ a) (m a))
+    (h_wm : IsLocalCombination Q ξ w m) (h_mw : IsLocalCombination Q ξ m w) :
+    ∃ N : LineBundle Z J,
+      N.IsLinearSystem ∧ (∀ a : X, N.IsHomogeneousCoords (ξ a) (w a)) ∧
+        N.picClass = M.picClass := by
+  -- Each `w · j` defines a section `σ j` of `M` on a finer cover. By `h_mw` these sections have
+  -- no common zero, so they are the coordinates of a map `f` to projective space, and the
+  -- pull-back of the hyperplane bundle along `f` is the required linear system.
+  obtain ⟨L, σ, hL_pic, σ_section, m_ne, σ_val⟩ :=
+    exists_sections_of_isLocalCombination hξ hM hm h_wm
   -- No common zero: near a point of `L.opens k`, the function `1` is a combination of the `σ j k`.
   have σ_ne (k : J × (J → Z)) (K : Type) [Field K] (t : Spec (CommRingCat.of K) ⟶ Z)
       (ht : LandsIn t (L.opens k)) : ∃ j : J, σ j k (CommRingCat.of K) t ≠ 0 := by
@@ -129,7 +148,7 @@ lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q :
     have h_reg : (c' * ∑ q : Q, σ (e' q) k).IsRegularOn (L.opens k ⊓ V) := by
       intro A B φ u hu
       obtain ⟨hu_L, hu_V⟩ := landsIn_inf.mp hu
-      simp [hc' φ u hu_V, σ_reg _ k φ u hu_L]
+      simp [hc' φ u hu_V, (σ_section _).1 k φ u hu_L]
     -- At `ξ a` the combination is `(c' * ∑ q, w a (e' q)) / m a k.fst`, and `h_sum'` says that the
     -- numerator is `m a k.fst`.
     have h_agree (a : X) (ha : LandsIn (ξ a) (L.opens k ⊓ V)) :
@@ -147,7 +166,7 @@ lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q :
           ((ProjSpace.hyperplaneBundle J).pull f).IsHomogeneousCoords t fun j : J ↦ σ j k A t :=
     L.exists_picClass_eq_pull_hyperplane (𝟙 Z) σ_section fun k K _ t ↦ σ_ne k K (t ≫ 𝟙 Z)
   refine ⟨_, ProjSpace.isLinearSystem_hyperplaneBundle.pull f, fun a ↦ ?_,
-    by simpa [L] using h_class.symm⟩
+    h_class.symm.trans hL_pic⟩
   -- In a chart `k` containing `ξ a` the vector `w a / m a k.fst` gives coordinates; scale it by
   -- the unit `m a k.fst`.
   obtain ⟨k, hk⟩ := L.exists_landsIn (ξ a)

@@ -212,40 +212,31 @@ lemma New.Selmer.notMem_bPlaces_of_coefficientEmbedding_eq_pow {P : Parameters} 
     (smul_eq_pow_of_coefficientEmbedding_eq_pow hζ hg₂₁ ξ hξ) hℓ hb_pos hb_lt
     (h_short.trans_lt (mul_lt_l₀ D.towerExp))
 
-/-- Let `𝒥.toGp : Γ → G_ℓ` be an open embedding onto the elements of `G_ℓ = Gal(ℚ̄_ℓ / ℚ_ℓ)` that
-fix `e E`, where `E = D.E`, and put `Q = D.k * D.t`. For `O` large there are a Kummer chart of `Γ`
-(a subring `W(𝔽_{ℓ^f})⟦z⟧` of `A_inf` adapted to `Γ`, of ramification `k.e` and with `f = k.f`) `k`,
-an element `ζ` of `O` with `ζ ^ (ℓ ^ f - 1) = 1`, a predicate `T` and a sign `s` on `ℂ_ℓ` with the
-following properties, the clauses of `LettersReadThick`. The degree `k.e * k.f` is `[G_ℓ : Γ]` and
-`k.e ≤ h₂ = D.halfGap`. Write `g ζ` for `coefficientEmbedding O g ζ` and
-`σ = complexEmbeddingOf e g`. The place of `σ` lies in the set `D.bPlaces` of places of weight
-`D.natB` if and only if `T (g ζ)`, and the sign `cmSign σ` of `σ` for the CM type is `s (g ζ)`; this
-holds for every `g` if `Q < ℓ`, and otherwise for the `g` at b-places. The chart is unramified with
-`7 ≤ ℓ`, or else `ℓ ≤ Q` and `s` is constant. For `ℓ ≤ Q` no three values with `T` follow one
-another at distances `≤ log_ℓ h₂³` along `z ↦ z ^ ℓ`. -/
-lemma New.Selmer.eventually_exists_lettersReadThick {P : Parameters} {D : Data P} {ℓ : ℕ}
+/-- Let `P : Parameters`, `D : Data P`, and `ℓ : ℕ` be a prime with a fixed `ℓ`-adic isomorphism
+`PadicIso ℓ`. Let `Γ : Type` be a group with a topology over `Gp ℓ` (`𝒥 : OverGp Γ ℓ`) and
+`e : D.E →+* PadicAlgCl ℓ` be an embedding such that `𝒥.toGp` is its completion group
+(`IsCompletionGroup e 𝒥.toGp`). Let `k : KummerChart ⟨Γ⟩` satisfy
+`k.e * k.f = 𝒥.toGp.range.index`, be unramified when `¬ℓ ∣ D.cyclotomicConductor`, and admit
+`F ∈ 𝒥.toGp.range` with `IsFrob (intQpBar ℓ) (ℓ ^ k.f.val) F`. Let `O : CoeffRing ℓ` and `ζ : ↑O`
+be a primitive `(ℓ ^ k.f.val - 1)`-th root of unity. Then for the letter root `ζ'` given by `ζ`,
+some predicate `T : ℂ_[ℓ] → Prop`, and some sign `s : ℂ_[ℓ] → ℤˣ`, the letters
+`g ↦ coefficientEmbedding O g ζ'` satisfy the clauses of `LettersReadThick` for the predicate
+"the infinite place of `complexEmbeddingOf e g` lies in `D.bPlaces`" and the CM signs
+`cmSign (complexEmbeddingOf e g)`, with `Q = D.k * D.t` and `h₂ = D.halfGap`. -/
+private lemma New.Selmer.lettersReadThick_of_isPrimitiveRoot {P : Parameters} {D : Data P} {ℓ : ℕ}
     [hp : ThePrime ℓ] [PadicIso ℓ] {Γ : Type} [Group Γ] [𝒥 : OverGp Γ ℓ] [TopologicalSpace Γ]
-    {e : D.E →+* PadicAlgCl ℓ} (h_group : IsCompletionGroup e 𝒥.toGp) :
-    ∀ᶠ O : CoeffRing ℓ in Filter.atTop,
-      ∃ (k : KummerChart ⟨Γ⟩) (ζ : k.LetterRoot (Γ := ⟨Γ⟩) O) (T : ℂ_[ℓ] → Prop) (s : ℂ_[ℓ] → ℤˣ),
-        LettersReadThick k (fun g : Gp ℓ ↦ coefficientEmbedding O g ζ)
-          (fun g : Gp ℓ ↦ InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
-          (fun g : Gp ℓ ↦ cmSign (complexEmbeddingOf e g)) (D.k * D.t) D.halfGap T s := by
-  -- The letter of `g` is `g ζ`, with `ζ` a primitive `(ℓ^f - 1)`-th root of unity. If `ℓ` is prime
-  -- to the conductor, the chart is unramified and the letter determines the embedding of `g`.
-  -- Otherwise `ℓ` is small and all b-place embeddings have the same sign.
-  obtain ⟨k, -, h_index : k.e * k.f = 𝒥.toGp.range.index,
-      h_unram : inertiaGroup (Gp ℓ) (intQpBar ℓ) ≤ 𝒥.toGp.range → k.IsUnramified,
-      F, hF_mem : F ∈ 𝒥.toGp.range, hF : IsFrob (intQpBar ℓ) (ℓ ^ k.f.val) F⟩ :=
-    exists_kummerChart Γ
+    {e : D.E →+* PadicAlgCl ℓ} (h_group : IsCompletionGroup e 𝒥.toGp) {k : KummerChart ⟨Γ⟩}
+    (h_index : k.e * k.f = 𝒥.toGp.range.index)
+    (h_un : ¬ℓ ∣ D.cyclotomicConductor → k.IsUnramified)
+    {F : Gp ℓ} (hF_mem : F ∈ 𝒥.toGp.range) (hF : IsFrob (intQpBar ℓ) (ℓ ^ k.f.val) F)
+    {O : CoeffRing ℓ} {ζ : ↑O} (hζ : IsPrimitiveRoot ζ (ℓ ^ k.f.val - 1)) :
+    ∃ (ζ' : k.LetterRoot (Γ := ⟨Γ⟩) O) (T : ℂ_[ℓ] → Prop) (s : ℂ_[ℓ] → ℤˣ),
+      LettersReadThick k (fun g : Gp ℓ ↦ coefficientEmbedding O g ζ')
+        (fun g : Gp ℓ ↦ InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
+        (fun g : Gp ℓ ↦ cmSign (complexEmbeddingOf e g)) (D.k * D.t) D.halfGap T s := by
   have h_small (h_cond : ℓ ∣ D.cyclotomicConductor) : ℓ ≤ D.k * D.t :=
     (le_of_dvd one_le (hp.out.dvd_of_dvd_pow (h_cond.trans P.q₁_mul_d_dvd_q₂))).trans
       D.nat_le_of_hasLogBound
-  -- If `ℓ` is prime to the conductor, inertia fixes `E`, so the chart is unramified.
-  have h_un (h_cond : ¬ℓ ∣ D.cyclotomicConductor) : k.IsUnramified :=
-    h_unram fun g hg ↦ (h_group.2 g).mpr
-      (fixes_emb_of_fixes_rootsOfUnity (apply_eq_self_of_mem_inertiaGroup h_cond hg))
-  filter_upwards [eventually_exists_isPrimitiveRoot (ℓ ^ k.f.val - 1)] with O ⟨ζ, hζ⟩
   have h_root : ζ ^ Nat.card (k.Letter (Γ := ⟨Γ⟩)) = 1 := by
     simp [KummerChart.Letter, Nat.card_units, card_flatFq, hζ.pow_eq_one]
   let letter (g : Gp ℓ) : ℂ_[ℓ] := coefficientEmbedding O g ζ
@@ -257,7 +248,7 @@ lemma New.Selmer.eventually_exists_lettersReadThick {P : Parameters} {D : Data P
   -- `z` is read at a chosen `g` with `reads z g`.
   let reads (z : ℂ_[ℓ]) (g : Gp ℓ) : Prop :=
     if ℓ ∣ D.cyclotomicConductor then .mk (complexEmbeddingOf e g) ∈ D.bPlaces else letter g = z
-  refine ⟨k, ⟨ζ, h_root⟩, fun z ↦ ∃ g : Gp ℓ,
+  refine ⟨⟨ζ, h_root⟩, fun z ↦ ∃ g : Gp ℓ,
     .mk (complexEmbeddingOf e g) ∈ D.bPlaces ∧ letter g = z,
     fun z ↦ cmSign (complexEmbeddingOf e (Classical.epsilon (reads z))),
     ⟨h_index, ?_, fun g hg ↦ ?_, fun g hg ↦ ?_, ?_, ?_⟩⟩
@@ -295,6 +286,39 @@ lemma New.Selmer.eventually_exists_lettersReadThick {P : Parameters} {D : Data P
     rintro hℓ z a ha b hb ⟨g₀, h_mem₀, rfl⟩ ⟨g₁, h_mem₁, hg₁⟩ ⟨g₂, h_mem₂, hg₂⟩
     exact notMem_bPlaces_of_coefficientEmbedding_eq_pow h_group hF_mem hF hℓ hζ ha hb hg₁ hg₂
       h_mem₀ h_mem₂ h_mem₁
+
+/-- Let `𝒥.toGp : Γ → G_ℓ` be an open embedding onto the elements of `G_ℓ = Gal(ℚ̄_ℓ / ℚ_ℓ)` that
+fix `e E`, where `E = D.E`, and put `Q = D.k * D.t`. For `O` large there are a Kummer chart of `Γ`
+(a subring `W(𝔽_{ℓ^f})⟦z⟧` of `A_inf` adapted to `Γ`, of ramification `k.e` and with `f = k.f`) `k`,
+an element `ζ` of `O` with `ζ ^ (ℓ ^ f - 1) = 1`, a predicate `T` and a sign `s` on `ℂ_ℓ` with the
+following properties, the clauses of `LettersReadThick`. The degree `k.e * k.f` is `[G_ℓ : Γ]` and
+`k.e ≤ h₂ = D.halfGap`. Write `g ζ` for `coefficientEmbedding O g ζ` and
+`σ = complexEmbeddingOf e g`. The place of `σ` lies in the set `D.bPlaces` of places of weight
+`D.natB` if and only if `T (g ζ)`, and the sign `cmSign σ` of `σ` for the CM type is `s (g ζ)`; this
+holds for every `g` if `Q < ℓ`, and otherwise for the `g` at b-places. The chart is unramified with
+`7 ≤ ℓ`, or else `ℓ ≤ Q` and `s` is constant. For `ℓ ≤ Q` no three values with `T` follow one
+another at distances `≤ log_ℓ h₂³` along `z ↦ z ^ ℓ`. -/
+lemma New.Selmer.eventually_exists_lettersReadThick {P : Parameters} {D : Data P} {ℓ : ℕ}
+    [hp : ThePrime ℓ] [PadicIso ℓ] {Γ : Type} [Group Γ] [𝒥 : OverGp Γ ℓ] [TopologicalSpace Γ]
+    {e : D.E →+* PadicAlgCl ℓ} (h_group : IsCompletionGroup e 𝒥.toGp) :
+    ∀ᶠ O : CoeffRing ℓ in Filter.atTop,
+      ∃ (k : KummerChart ⟨Γ⟩) (ζ : k.LetterRoot (Γ := ⟨Γ⟩) O) (T : ℂ_[ℓ] → Prop) (s : ℂ_[ℓ] → ℤˣ),
+        LettersReadThick k (fun g : Gp ℓ ↦ coefficientEmbedding O g ζ)
+          (fun g : Gp ℓ ↦ InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
+          (fun g : Gp ℓ ↦ cmSign (complexEmbeddingOf e g)) (D.k * D.t) D.halfGap T s := by
+  -- The letter of `g` is `g ζ`, with `ζ` a primitive `(ℓ^f - 1)`-th root of unity. If `ℓ` is prime
+  -- to the conductor, the chart is unramified and the letter determines the embedding of `g`.
+  -- Otherwise `ℓ` is small and all b-place embeddings have the same sign.
+  obtain ⟨k, -, h_index : k.e * k.f = 𝒥.toGp.range.index,
+      h_unram : inertiaGroup (Gp ℓ) (intQpBar ℓ) ≤ 𝒥.toGp.range → k.IsUnramified,
+      F, hF_mem : F ∈ 𝒥.toGp.range, hF : IsFrob (intQpBar ℓ) (ℓ ^ k.f.val) F⟩ :=
+    exists_kummerChart Γ
+  -- If `ℓ` is prime to the conductor, inertia fixes `E`, so the chart is unramified.
+  have h_un (h_cond : ¬ℓ ∣ D.cyclotomicConductor) : k.IsUnramified :=
+    h_unram fun g hg ↦ (h_group.2 g).mpr
+      (fixes_emb_of_fixes_rootsOfUnity (apply_eq_self_of_mem_inertiaGroup h_cond hg))
+  filter_upwards [eventually_exists_isPrimitiveRoot (ℓ ^ k.f.val - 1)] with O ⟨ζ, hζ⟩
+  exact ⟨k, New.Selmer.lettersReadThick_of_isPrimitiveRoot h_group h_index h_un hF_mem hF hζ⟩
 
 /-- Let `j : Γ → Gp ℓ` identify `Γ` with the completion group of an embedding `e` of `D.E`
 (`IsCompletionGroup e j`). If `ℓ ≡ 1` modulo `D.cyclotomicConductor`, then all of `Gp ℓ` fixes the

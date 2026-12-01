@@ -80,8 +80,11 @@ correspondences. No trace is computed here. The statement is that if a combinati
 kills the Hodge classes of degree at most the dimension d under the Hodge–Tate map λ_h, then the z^h
 coefficients of the local terms det(1−zA)/det(1−A) at simple coincidences add up to zero. Source:
 M. F. Atiyah, R. Bott, A Lefschetz fixed point formula for elliptic complexes II, Ann. of Math. 88
-(1968) 451-491; G. Kondyrev, A. Prikhodko, Holomorphic Atiyah-Bott formula for correspondences,
-Arnold Math. J. (2022); SGA5 III 6.12.
+(1968) 451-491, formula (4.9) with (4.10), p. 458, for a single map with transversal fixed points
+(bundle version Thm 4.12, pp. 458–459); there the local term of weight h is tr Λ^h A / det(1−A),
+which differs from the z^h coefficient above by the sign (−1)^h; G. Kondyrev, A. Prikhodko,
+Holomorphic Atiyah-Bott formula for correspondences, Arnold Math. J. (2022), for correspondences;
+SGA5 III 6.12.
 -/
 
 @[expose] public section

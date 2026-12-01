@@ -690,30 +690,19 @@ private lemma sphereDensity_mul_complementaryBall_bound (h4 : 4 ≤ L)
     _ ≤ L ^ (2 * (99 * n * (j + 1))) := pow_le_pow_right₀ (by linarith) h_exp
     _ = (L ^ 2) ^ (99 * n * (j + 1)) := pow_mul ..
 
-/-- Let n = `𝔰.n` = ϱ + 1; the shape 𝔰 enters only through this number. Let C be a matrix with
-s + 1 + 3 n ≤ L columns and rank at most 3 n, and let L ≥ 4. The kernel of C contains orthonormal
-vectors, the columns of a matrix O, such that for every j the integral of (36 / |Oᴴ u|²)^s over the
-u with entries of modulus at most L^j is at most (L²)^(99 n (j+1)). -/
-lemma exists_orthonormal_ker_lintegral_le {𝔰 : Shape} {s : ℕ} {L : ℝ} {m ι : Type}
-    [Fintype m] [Fintype ι] [DecidableEq ι] (C : Matrix m ι ℂ)
-    (hcard : card ι = s + 1 + 3 * 𝔰.n) (h4 : 4 ≤ L) (hrank : C.rank ≤ 3 * 𝔰.n) (hL : card ι ≤ L) :
-    ∃ (D : Finset ι) (O : Matrix ι D ℂ),
-      C * O = 0 ∧ Oᴴ * O = 1 ∧
-      ∀ j : ℕ,
-        ∫⁻ u : ι → ℂ in {u : ι → ℂ | ∀ i : ι, ‖u i‖ ≤ L ^ j},
-            (ENNReal.ofReal (‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ / 36))⁻¹ ^ s ≤
-          (ENNReal.ofReal L ^ 2) ^ (99 * 𝔰.n * (j + 1)) := by
-  -- The columns of `O` are `s + 1` columns of a unitary matrix `Q`. Pass to the basis `Q`; of the
-  -- coordinates in `D` keep only `|Oᴴ u|²`, of law `μ`. The integral splits as a product.
-  obtain ⟨Q, D, D_card, hCO⟩ : ∃ (Q : unitaryGroup ι ℂ) (D : Finset ι),
-      D.card = s + 1 ∧ C * Q.val.submatrix id ((↑) : D → ι) = 0 :=
-    exists_unitary_mul_submatrix_eq_zero C (by lia)
+/-- Let `Q` be a unitary matrix and `O` the matrix of its columns in a set `D` of `s + 1` indices,
+out of `s + 1 + 3 n ≤ L` (`n = 𝔰.n`, `L ≥ 4`). For every `j` the integral of `(36 / |Oᴴ u|²)^s`
+over the `u` with entries of modulus at most `L^j` is at most `(L²)^(99 n (j+1))`. -/
+private lemma setLIntegral_inv_normSq_le {ι : Type} [Fintype ι] [DecidableEq ι]
+    (Q : unitaryGroup ι ℂ) {D : Finset ι} (D_card : D.card = s + 1)
+    (hcard : card ι = s + 1 + 3 * 𝔰.n) (h4 : 4 ≤ L) (hL : card ι ≤ L) (j : ℕ) :
+    ∫⁻ u : ι → ℂ in {u : ι → ℂ | ∀ i : ι, ‖u i‖ ≤ L ^ j},
+        (ENNReal.ofReal (‖star ((Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u) ⬝ᵥ
+          (Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u‖ / 36))⁻¹ ^ s ≤
+      (ENNReal.ofReal L ^ 2) ^ (99 * 𝔰.n * (j + 1)) := by
+  -- Pass to the basis `Q`; of the coordinates in `D` keep only `|Oᴴ u|²`, of law `μ`. The
+  -- integral splits as a product.
   set O : Matrix ι D ℂ := Q.val.submatrix id (↑)
-  have hO : Oᴴ * O = 1 := by
-    have hQ : Q.valᴴ * Q.val = 1 := Unitary.star_mul_self_of_mem Q.property
-    rw [conjTranspose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, hQ]
-    exact submatrix_one _ Subtype.val_injective
-  refine ⟨D, O, hCO, hO, fun j ↦ ?_⟩
   have : Nonempty D := (D.card_pos.1 (by lia)).coe_sort
   have hL_pos : 0 < L := by linarith
   let μ : Measure ℝ :=
@@ -755,6 +744,30 @@ lemma exists_orthonormal_ker_lintegral_le {𝔰 : Shape} {s : ℕ} {L : ℝ} {m 
       rw [hB, ← ofReal_mul (by positivity), ← ofReal_mul (by positivity), ← ofReal_pow hL_pos.le,
         ← ofReal_pow (by positivity)]
       exact ofReal_le_ofReal (sphereDensity_mul_complementaryBall_bound h4 (Nat.succ_pos _) j)
+
+/-- Let n = `𝔰.n` = ϱ + 1; the shape 𝔰 enters only through this number. Let C be a matrix with
+s + 1 + 3 n ≤ L columns and rank at most 3 n, and let L ≥ 4. The kernel of C contains orthonormal
+vectors, the columns of a matrix O, such that for every j the integral of (36 / |Oᴴ u|²)^s over the
+u with entries of modulus at most L^j is at most (L²)^(99 n (j+1)). -/
+lemma exists_orthonormal_ker_lintegral_le {𝔰 : Shape} {s : ℕ} {L : ℝ} {m ι : Type}
+    [Fintype m] [Fintype ι] [DecidableEq ι] (C : Matrix m ι ℂ)
+    (hcard : card ι = s + 1 + 3 * 𝔰.n) (h4 : 4 ≤ L) (hrank : C.rank ≤ 3 * 𝔰.n) (hL : card ι ≤ L) :
+    ∃ (D : Finset ι) (O : Matrix ι D ℂ),
+      C * O = 0 ∧ Oᴴ * O = 1 ∧
+      ∀ j : ℕ,
+        ∫⁻ u : ι → ℂ in {u : ι → ℂ | ∀ i : ι, ‖u i‖ ≤ L ^ j},
+            (ENNReal.ofReal (‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ / 36))⁻¹ ^ s ≤
+          (ENNReal.ofReal L ^ 2) ^ (99 * 𝔰.n * (j + 1)) := by
+  -- The columns of `O` are `s + 1` columns of a unitary matrix `Q`.
+  obtain ⟨Q, D, D_card, hCO⟩ : ∃ (Q : unitaryGroup ι ℂ) (D : Finset ι),
+      D.card = s + 1 ∧ C * Q.val.submatrix id ((↑) : D → ι) = 0 :=
+    exists_unitary_mul_submatrix_eq_zero C (by lia)
+  set O : Matrix ι D ℂ := Q.val.submatrix id (↑)
+  have hO : Oᴴ * O = 1 := by
+    have hQ : Q.valᴴ * Q.val = 1 := Unitary.star_mul_self_of_mem Q.property
+    rw [conjTranspose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, hQ]
+    exact submatrix_one _ Subtype.val_injective
+  exact ⟨D, O, hCO, hO, fun j ↦ setLIntegral_inv_normSq_le Q D_card hcard h4 hL j⟩
 
 /-- The box size `ρ` is at least 4, being at least 8 times the rank. -/
 lemma RealPlaceSizes.four_le (hF : RealPlaceSizes 𝔰 ρ s b) : 4 ≤ ρ := by

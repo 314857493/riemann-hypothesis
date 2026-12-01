@@ -499,6 +499,51 @@ lemma New.Exchange.realConv_translatedCoeff_mul
   -- The products stay in the group, where `(inl u)⁻¹ * inl u` cancels.
   simp [translatedCoeff, mul_assoc, -Subgroup.coe_mul, -MulMemClass.coe_mul]
 
+/-- Let the parameters `l w` have large gaps for `4 A` and let `ω` satisfy `‖ω w‖ ^ 2 ≤ β` at
+every infinite place `w` of `D.E`, with `16 ≤ β` and `0 ≤ v`, `0 ≤ S`, `0 ≤ m`. Let
+`y : G D.E s → ℂ`, `x : G D.E s`, `u : GInf D.E s`, and `l'` be Harish–Chandra parameters on
+`s ⊕ᵥ 1`. If the convolution of `y` at `x` with `translatedCoeff l'` for
+`((inl s 1 ∘ u) * ω, ω)` has norm at most
+`(∏ w, (2 * (‖((inl s 1 ∘ u) * ω) w‖ * ‖ω w‖) ^ 2) ^ A * (16 ^ A * v)) * S * (10 / m)`, then
+`typeKernel l s u` times the convolution of `y` at `x * (u, 1)` with `translatedCoeff l'` for
+`(ω, ω)` has norm at most
+`typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m)`, with `D.f` the number
+of infinite places. -/
+private lemma New.Exchange.norm_typeKernel_mul_realConv_translatedCoeff_le
+    {l : NumberField.InfinitePlace D.E → HCParam s}
+    {l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
+    (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
+    (hβ₁₆ : 16 ≤ β) {ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))}
+    (hω : ∀ w : NumberField.InfinitePlace D.E,
+      ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β)
+    {y : G D.E s → ℂ} {x : G D.E s} {v S : ℝ} (hv : 0 ≤ v) (hS : 0 ≤ S) (hm : 0 ≤ m)
+    (u : GInf D.E s)
+    (h_conv : ‖realConv (fun r : GInf D.E s ↦
+        translatedCoeff l' (inl s 1 ∘ u * ω) ω (inl s 1 ∘ r)) y x‖ ≤
+      (∏ w : NumberField.InfinitePlace D.E,
+        (2 * (‖((inl s 1 ∘ u * ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))) w :
+            Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ *
+          ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) ^ 2) ^ A * (16 ^ A * v)) * S * (10 / m)) :
+    ‖typeKernel l s u *
+        realConv (fun r : GInf D.E s ↦ translatedCoeff l' ω ω (inl s 1 ∘ r)) y (x * (u, 1))‖ ≤
+      typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) := by
+  calc ‖typeKernel l s u *
+        realConv (fun r : GInf D.E s ↦ translatedCoeff l' ω ω (inl s 1 ∘ r)) y (x * (u, 1))‖
+    _ ≤ (∏ w, ‖dsKernel (l w) (u w)‖ *
+          ((2 * (‖((inl s 1 ∘ u * ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))) w :
+              Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ *
+            ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) ^ 2) ^ A * 16 ^ A) * v) *
+        (S * (10 / m)) := by
+      grw [norm_mul, realConv_translatedCoeff_mul, h_conv]
+      simp [typeKernel, prod_mul_distrib, mul_assoc]
+    _ ≤ (∏ w, (l w).formalDegree * (2 / ‖(u w : Matrix n n ℂ)‖) ^ (2 * A) *
+        (2 * β) ^ (3 * A) * v) * (S * (10 / m)) := by
+      gcongr (∏ w, ?_ * _) * _ with w
+      exact norm_dsKernel_mul_pow_le (h_gap w) hβ₁₆ (hω w) (u w)
+    _ = typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) := by
+      simp only [typeKernelMajorant, prod_mul_distrib, prod_const, card_univ]
+      ring
+
 /-- Let `y` be a form on `V` of type `l` and of the deep level `D.gridLevelGen`, bounded by `S` and
 orthogonal to `x ↦ φ ((x ⊕ 1) ω)` for all forms `φ` on `V ⊕ ⟨1⟩` of type `l'` and deep level. Assume
 the size conditions for the deep level, large gaps of the parameters, bounded entries of `l`, that
@@ -557,19 +602,9 @@ lemma New.Exchange.norm_le_half_of_le_firstMinimum {l : NumberField.InfinitePlac
     grw [← fun w ↦ (div_le_iff₀' (by bound)).2 (h_pair w)]
     simp [div_pow]
   have integrand_le (u : GInf D.E s) : ‖typeKernel l s u * realConv (ψ ω) y (x * (u, 1))‖ ≤
-      typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) := by
-    calc ‖typeKernel l s u * realConv (ψ ω) y (x * (u, 1))‖
-      _ ≤ (∏ w, ‖dsKernel (l w) (u w)‖ * (growth (inl s 1 ∘ u * ω) w * 16 ^ A) * v) *
-          (S * (10 / m)) := by
-        grw [norm_mul, realConv_translatedCoeff_mul, (conv_bound (inl s 1 ∘ u * ω)).2]
-        simp [typeKernel, prod_mul_distrib, mul_assoc]
-      _ ≤ (∏ w, (l w).formalDegree * (2 / ‖(u w : Matrix n n ℂ)‖) ^ (2 * A) *
-          (2 * β) ^ (3 * A) * v) * (S * (10 / m)) := by
-        gcongr (∏ w, ?_ * _) * _ with w
-        exact norm_dsKernel_mul_pow_le (h_gap w) hβ₁₆ (hω w) (u w)
-      _ = typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) := by
-        simp only [typeKernelMajorant, prod_mul_distrib, prod_const, card_univ]
-        ring
+      typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) :=
+    norm_typeKernel_mul_realConv_translatedCoeff_le h_gap hβ₁₆ hω v_pos.le S_nonneg
+      (by linarith) u (conv_bound (inl s 1 ∘ u * ω)).2
   -- Integrate: the constants of `η_ge`, `integrand_le` and `integral_major` cancel.
   have average_le : (v / β ^ N) ^ D.f * ‖y x‖ ≤
       m / (16 * β) / (β ^ N * (2 * β) ^ (3 * A)) ^ D.f *

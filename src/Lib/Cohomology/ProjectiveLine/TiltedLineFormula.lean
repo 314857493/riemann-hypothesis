@@ -688,6 +688,50 @@ lemma etaAt_swap (x : TotalH (abTensor S (freeAb (projLineAlong g))) Θ.functor)
     simpa [h_eta_base, h_x_base] using h_sum q (basePt g)
   simpa [h_diag] using h_sum q r
 
+/-- Let `Θ` be a theory along `g` with coefficient `F`, and let `η` be `etaClass` of the line.
+Let `x` be a class in total Ext(S ⊗ ℤ[ℙ¹], F) whose pull-back to the base point of the line is
+zero. Then the slice `sliceEquiv x` times `η`, on the category of points of the line, equals the
+restriction of `x` composed with `η` at the tautological point (`Θ.cupClass`). -/
+private lemma mulClass_sliceEquiv_of_pullbackAlong_basePt_eq_zero
+    (x : TotalH (abTensor S (freeAb (projLineAlong g))) Θ.functor)
+    (h_inf : pullbackAlong (tensorPoint (freeAbSectionMap (basePt g)) S) x = 0) :
+    Θ.onElements.mulClass (S := elementsProj (projLineAlong g) ⋙ S)
+        (etaClass (elementsProj (projLineAlong g) ⋙ g)).toTotalH (sliceEquiv x) =
+      comp (TotalH.map (restrictAlong (elementsProj (projLineAlong g))) x) Θ.cupClass.toTotalH := by
+  refine sliceEquiv.injective ?_
+  -- `etaAt_swap` over pairs of points of the line exchanges the two tautological points `a`, `b`.
+  let π₁ : (projLineAlong g).Elements ⥤ C := elementsProj (projLineAlong g)
+  let π₂ : (projLineAlong (π₁ ⋙ g)).Elements ⥤ (projLineAlong g).Elements :=
+    elementsProj (projLineAlong (π₁ ⋙ g))
+  let a : (projLineAlong (π₂ ⋙ π₁ ⋙ g)).sections :=
+    ⟨fun X ↦ (π₂.obj X).val, fun f ↦ (π₂.map f).map_val⟩
+  let b : (projLineAlong (π₂ ⋙ π₁ ⋙ g)).sections := ⟨fun X ↦ X.val, fun f ↦ f.map_val⟩
+  let x' : TotalH (abTensor (π₂ ⋙ π₁ ⋙ S) (freeAb (projLineAlong (π₂ ⋙ π₁ ⋙ g))))
+      Θ.onElements.onElements.functor :=
+    TotalH.map (restrictAlong π₂) (TotalH.map (restrictAlong π₁) x)
+  -- Evaluation at the base point commutes with the two restrictions, and it kills `x`.
+  have h_inf' : pullbackAlong
+      (tensorPoint (freeAbSectionMap (basePt (π₂ ⋙ π₁ ⋙ g))) (π₂ ⋙ π₁ ⋙ S)) x' = 0 := by
+    have h_restrict : TotalH.map (restrictAlong π₂) (TotalH.map (restrictAlong π₁)
+        (pullbackAlong (tensorPoint (freeAbSectionMap (basePt g)) S) x)) = 0 := by
+      rw [h_inf, map_zero, map_zero]
+    -- `using!`: the restricted base point and evaluation there agree with those of the
+    -- restricted line only up to unfolding definitions.
+    simpa -dsimp [map_pullbackAlong] using! h_restrict
+  -- Restriction respects products, and it takes `η` at a point to `η` at that point.
+  have h_cup : TotalH.map (restrictAlong π₂)
+        (comp (TotalH.map (restrictAlong π₁) x) Θ.cupClass.toTotalH) =
+      comp x' (Θ.onElements.onElements.etaAt (freeAbSectionMap a)).toTotalH :=
+    (map_comp _).trans (congrArg (comp x') (Θ.onElements.map_etaAt_onElements _ _))
+  refine (Θ.onElements.sliceEquiv_mulClass (S := π₁ ⋙ S) (sliceEquiv x)).trans ?_
+  have h_first :
+      comp (TotalH.map (restrictAlong π₂) (sliceEquiv x)) Θ.onElements.cupClass.toTotalH =
+        comp (pullbackAlong (tensorPoint (freeAbSectionMap a) (π₂ ⋙ π₁ ⋙ S)) x')
+          (Θ.onElements.onElements.etaAt (freeAbSectionMap b)).toTotalH :=
+    congrArg (fun ξ ↦ comp ξ Θ.onElements.cupClass.toTotalH) map_pullbackAlong
+  exact h_first.trans ((etaAt_swap Θ.onElements.onElements x' h_inf' a b).trans
+    ((comp_assoc ..).trans (congrArg (pullbackAlong _) h_cup.symm)))
+
 /-- For a theory `Θ` along `g` and `S` with flat values, the projective line formula
 (`New.Variety.IsLerayHirschBasis` of `Θ.lineBasis`, the two classes η and 1 indexed by `Bool`) holds
 at `S` under two conditions. First, `h_inj`: the product y ↦ y · η is injective, where `η`
@@ -716,40 +760,8 @@ lemma isLerayHirschBasis_lineBasis_of_injective
     -- One inclusion holds as `η` vanishes at the base point.
     have h_comp (v : TotalH S Θ.functor) : at_inf (Θ.mulClass (etaClass g).toTotalH v) = 0 :=
       (Θ.mulClass_eq_comp_etaAt _ _ rfl v).trans (Θ.comp_etaAt_basePt v)
-    refine .of_comp_of_mem_range (funext h_comp) fun x h_inf ↦ h_image x (sliceEquiv.injective ?_)
-    -- If `x` vanishes at the base point, `etaAt_swap` over pairs of points of the line exchanges
-    -- the two tautological points `a`, `b`; this is the criterion `h_image`.
-    let π₁ : (projLineAlong g).Elements ⥤ C := elementsProj (projLineAlong g)
-    let π₂ : (projLineAlong (π₁ ⋙ g)).Elements ⥤ (projLineAlong g).Elements :=
-      elementsProj (projLineAlong (π₁ ⋙ g))
-    let a : (projLineAlong (π₂ ⋙ π₁ ⋙ g)).sections :=
-      ⟨fun X ↦ (π₂.obj X).val, fun f ↦ (π₂.map f).map_val⟩
-    let b : (projLineAlong (π₂ ⋙ π₁ ⋙ g)).sections := ⟨fun X ↦ X.val, fun f ↦ f.map_val⟩
-    let x' : TotalH (abTensor (π₂ ⋙ π₁ ⋙ S) (freeAb (projLineAlong (π₂ ⋙ π₁ ⋙ g))))
-        Θ.onElements.onElements.functor :=
-      TotalH.map (restrictAlong π₂) (TotalH.map (restrictAlong π₁) x)
-    -- Evaluation at the base point commutes with the two restrictions, and it kills `x`.
-    have h_inf' : pullbackAlong
-        (tensorPoint (freeAbSectionMap (basePt (π₂ ⋙ π₁ ⋙ g))) (π₂ ⋙ π₁ ⋙ S)) x' = 0 := by
-      have h_restrict :
-          TotalH.map (restrictAlong π₂) (TotalH.map (restrictAlong π₁) (at_inf x)) = 0 := by
-        rw [show at_inf x = 0 from h_inf, map_zero, map_zero]
-      -- `using!`: the restricted base point and evaluation there agree with those of the
-      -- restricted line only up to unfolding definitions.
-      simpa -dsimp [at_inf, map_pullbackAlong] using! h_restrict
-    -- Restriction respects products, and it takes `η` at a point to `η` at that point.
-    have h_cup : TotalH.map (restrictAlong π₂)
-          (comp (TotalH.map (restrictAlong π₁) x) Θ.cupClass.toTotalH) =
-        comp x' (Θ.onElements.onElements.etaAt (freeAbSectionMap a)).toTotalH :=
-      (map_comp _).trans (congrArg (comp x') (Θ.onElements.map_etaAt_onElements _ _))
-    refine (Θ.onElements.sliceEquiv_mulClass (S := π₁ ⋙ S) (sliceEquiv x)).trans ?_
-    have h_first :
-        comp (TotalH.map (restrictAlong π₂) (sliceEquiv x)) Θ.onElements.cupClass.toTotalH =
-          comp (pullbackAlong (tensorPoint (freeAbSectionMap a) (π₂ ⋙ π₁ ⋙ S)) x')
-            (Θ.onElements.onElements.etaAt (freeAbSectionMap b)).toTotalH :=
-      congrArg (fun ξ ↦ comp ξ Θ.onElements.cupClass.toTotalH) map_pullbackAlong
-    exact h_first.trans ((etaAt_swap Θ.onElements.onElements x' h_inf' a b).trans
-      ((comp_assoc ..).trans (congrArg (pullbackAlong _) h_cup.symm)))
+    exact .of_comp_of_mem_range (funext h_comp) fun x h_inf ↦
+      h_image x (mulClass_sliceEquiv_of_pullbackAlong_basePt_eq_zero Θ x h_inf)
   -- Restriction `r` from the points of the line to the base point undoes the pull-back, and it
   -- corresponds to `at_inf` under `sliceEquiv`.
   let r {N : AbFunctor C} : TotalH (elementsProj (projLineAlong g) ⋙ N)

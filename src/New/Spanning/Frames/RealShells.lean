@@ -157,13 +157,14 @@ lemma isCut_complexData (hF : IsCutBessel F rep ρ s b F₀ f) : hF.complexData.
   have h_size : besselLength x ≤ ρ := hF.rho_eq.ge.trans' (hF.inCut_of_ne_zero x hx)
   exact RealPlace.exists_norm_le_of_besselLength_le h_size
 
-/-- For the gauge of size `L`, a number has size `i` if its modulus is at most `L ^ i`. -/
+/-- For the gauge of size `L`, a number has size `i` if and only if its modulus is at most
+`L ^ i`. -/
 lemma mem_ofSize_gauge (hF : IsCutBessel F rep ρ s b F₀ f) (hL : ρ ≤ L) {i : ℕ} {z : ℂ} :
     z ∈ (hF.gauge hL).ofSize i ↔ ‖z‖ ≤ L ^ i :=
   Iff.rfl
 
-/-- For the gauge of size `L`, the list `p` is a head of length `j` if the products of its first
-`l ≤ j` entries have inverse modulus at most `L`. -/
+/-- For the gauge of size `L`, the list `p` is a head of length `j` if and only if the products
+of its first `l ≤ j` entries have inverse modulus at most `L`. -/
 lemma isHead_gauge_iff (hF : IsCutBessel F rep ρ s b F₀ f) (hL : ρ ≤ L) :
     (hF.gauge hL).IsHead j p ↔ ∀ l ≤ j, ‖(∏ a ∈ range l, p a).val‖⁻¹ ≤ L := by
   simp only [IsHead, hF.mem_ofSize_gauge, Units.val_inv_eq_inv_val, norm_inv, pow_one]

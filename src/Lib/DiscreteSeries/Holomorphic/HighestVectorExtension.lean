@@ -1066,8 +1066,7 @@ private theorem IsHolOfWeight.integral_circle_mul_conj_weightMinors
       weightMinors_diagonal_mul (GeneralLinearGroup.det_ne_zero k.val.val)
         fun i ↦ zpow_ne_zero _ (Circle.coe_ne_zero _)
     have h_conj : conj (θ.toCircle : ℂ) = (θ.toCircle : ℂ)⁻¹ :=
-      eq_inv_of_mul_eq_one_left (by
-        rw [Complex.conj_mul', Circle.norm_coe, Complex.ofReal_one, one_pow])
+      θ.toCircle.coe_inv_eq_conj.symm
     rw [h_mul, map_mul, map_prod, ← prod_inv_distrib]
     congr 1
     refine Finset.prod_congr rfl fun i _ ↦ ?_

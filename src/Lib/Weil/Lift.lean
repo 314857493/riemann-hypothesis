@@ -145,6 +145,72 @@ theorem New.sign_eq_of_ne_zero_of_lt {N : ℕ} {k : ℤˣ → ℕ → ℕ}
   rcases Int.units_eq_one_or η with rfl | rfl <;> rcases Int.units_eq_one_or μ with rfl | rfl <;>
     grind
 
+/-- Rows and columns of the staircase layers. Let `o c` be the place of the column `c` among the
+columns of its sign, let `k η p` count the minors of size `p` and sign `η`, with no two of opposite
+sign that together exceed `card n` (`hk_fit`), and let `ν` be the vacuum weight plus their
+contribution (`hν`). Let `u η` number the rows in the order of `η • l'`, reversed for `-η`, and let
+the layer `t = (η, p, copy)` have at place `i` the row `ρ t i`, the one with `u η (ρ t i) = i`, and
+the column `κ t i`, the one of sign `η` with `o (κ t i) = i`. Then `ρ`, `κ` satisfy `New.IsLayering`
+for the rows with weight `ν`, and `κ`, `ρ` for the columns with weight `New.staircaseWeight`. -/
+private theorem New.isLayering_staircase {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    [DecidableEq n] {s : r → ℤˣ} {γ γ' : ℤ} {ν : n → ℤ} {l : r → ℤ} {l' : n → ℤ} {o : r → ℕ}
+    (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) {k : ℤˣ → ℕ → ℕ}
+    (hk_fit : ∀ i j : ℕ, card n < i + j → k 1 i = 0 ∨ k (-1) j = 0)
+    (hν : ∀ a : n, ν a = (FockDualPair.std (R := n) 1 s γ γ').vacuumWeight 1 +
+      ∑ η : ℤˣ, η.val * ∑ j ∈ Ioo (decreasingPosition (η.val • l') a) (card n), k η j)
+    {u : ℤˣ → n ≃ Fin (card n)}
+    (hu : ∀ (η : ℤˣ) (a : n), decreasingPosition (η.val • l') a = u η a)
+    (hu_rev : ∀ (a : n) (η : ℤˣ), u (-η) a = (u η a).rev)
+    {ρ : (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) → Fin t.2.1 → n}
+    {κ : (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) → Fin t.2.1 → r}
+    (hρ : ∀ (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) (b : n),
+      ρ t i = b ↔ u t.1 b = i.val)
+    (hκ : ∀ (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) (d : r),
+      κ t i = d ↔ s d = t.1 ∧ o d = i) :
+    IsLayering (FockDualPair.std 1 s γ γ') l' ν ρ κ ∧
+      IsLayering (FockDualPair.std 1 s γ γ').swap (-l) (staircaseWeight n s o k γ') κ ρ := by
+  have h_at (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) :
+      u t.1 (ρ t i) = i.val ∧ s (κ t i) = t.1 ∧ o (κ t i) = i := by simp [← hρ, ← hκ]
+  have h_rows : IsLayering (FockDualPair.std 1 s γ γ') l' ν ρ κ := by
+    refine ⟨fun t i j h_row ↦ ?_, ?_, fun t i a _ h_out ↦ ?_, fun a ↦ ?_⟩
+    · exact Fin.ext (by rw [← (h_at t i).left, h_row, (h_at t j).left])
+    · -- Layers that share a row have the same sign.
+      rintro ⟨η, p, copy⟩ ⟨μ, q, copy'⟩ i j i' j' h_row
+      set a : n := ρ ⟨η, p, copy⟩ i
+      have h_lt : u η a < p.val := ((hρ _ i a).1 rfl).trans_lt i.is_lt
+      have h_lt' : u μ a < q.val := ((hρ _ j a).1 h_row.symm).trans_lt j.is_lt
+      simpa [h_at] using
+        sign_eq_of_ne_zero_of_lt (x := (u · a)) hk_fit (hu_rev a) copy.pos.ne' copy'.pos.ne' h_lt
+          h_lt'
+    · -- A row further out has a smaller place, so it is in the layer too.
+      have h_lt : t.1 * l' (ρ t i) < t.1 * l' a := by simpa [h_at, mul_sub, pairSign] using h_out
+      have h_le : (u t.1 a : ℕ) ≤ u t.1 (ρ t i) := by
+        simpa only [← hu, decreasingPosition] using card_le_card fun b ↦ by simpa using h_lt.trans
+      exact ⟨⟨u t.1 a, (h_le.trans_eq (h_at t i).left).trans_lt i.is_lt⟩, (hρ t _ a).2 rfl⟩
+    · -- The row `a` lies in the layers of sign `η` that have the place `u η a`.
+      simp_rw [hν, hu, ← sum_sigma_filter_eq_sum_mul_sum_Ioo, hρ, FockDualPair.varSign, pairSign,
+        h_at]
+      simp
+  -- The same for the columns; the condition on signs is trivial, as all rows have sign `1`.
+  have h_cols :
+      IsLayering (FockDualPair.std 1 s γ γ').swap (-l) (staircaseWeight n s o k γ') κ ρ := by
+    refine ⟨fun t i j h_col ↦ ?_, by simp, fun t i c h_sign h_out ↦ ?_, fun c ↦ ?_⟩
+    · exact Fin.ext (by rw [← (h_at t i).right.right, h_col, (h_at t j).right.right])
+    · obtain ⟨-, h_sign_layer, h_place_layer⟩ := h_at t i
+      have h_lt : s c * l (κ t i) < s c * l c := by simpa [h_sign, mul_add, pairSign] using h_out
+      have h_le : o c ≤ o (κ t i) := by
+        simpa only [ho] using card_le_card (monotone_filter_right _ (by grind))
+      exact ⟨⟨o c, by lia⟩, (hκ t _ c).2 ⟨h_sign.trans h_sign_layer, rfl⟩⟩
+    · -- Only the layers of sign `s c` contain the column `c`, each with the sign `-s c`.
+      have h_count : -(s c * ∑ j ∈ Ioo (o c) (card n), k (s c) j : ℤ) =
+          ∑ η : ℤˣ, (if s c = η then -(s c).val else 0) * ∑ j ∈ Ioo (o c) (card n), k η j := by
+        simp only [ite_mul, zero_mul, Fintype.sum_ite_eq, neg_mul]
+      rw [staircaseWeight, sub_eq_add_neg, h_count,
+        ← sum_sigma_filter_eq_sum_mul_sum_Ioo _ k fun _ ↦ o c]
+      refine congrArg _ (sum_congr rfl fun t _ ↦ ?_)
+      by_cases h_sign : s c = t.1 <;> simp [hκ, h_sign, pairSign]
+  exact ⟨h_rows, h_cols⟩
+
 /-- Order the rows by decreasing `η • l'` and the columns of sign `η` by decreasing `η • l` (`l`,
 `l'` injective); `decreasingPosition (η • l') a` is the place of the row `a` and `o c` the place of
 the column `c`. Take the product over `η = ±1` and `p < card n` of the `k η p`-th power of the minor
@@ -189,46 +255,7 @@ theorem New.isJointHighest_prod_det_pow_staircaseWeight {r n : Type} [Fintype r]
       fun b ↦ by rw [symm_apply_eq, Fin.ext_iff, eq_comm], fun d ↦ ?_⟩
     simp only [Subtype.coe_eq_iff, symm_apply_eq, Fin.ext_iff, hf, exists_prop, eq_comm (a := o d)]
   choose ρ κ hρ hκ using h_place
-  have h_at (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) :
-      u t.1 (ρ t i) = i.val ∧ s (κ t i) = t.1 ∧ o (κ t i) = i := by simp [← hρ, ← hκ]
-  have h_rows : IsLayering (FockDualPair.std 1 s γ γ') l' ν ρ κ := by
-    refine ⟨fun t i j h_row ↦ ?_, ?_, fun t i a _ h_out ↦ ?_, fun a ↦ ?_⟩
-    · exact Fin.ext (by rw [← (h_at t i).left, h_row, (h_at t j).left])
-    · -- Layers that share a row have the same sign.
-      rintro ⟨η, p, copy⟩ ⟨μ, q, copy'⟩ i j i' j' h_row
-      set a : n := ρ ⟨η, p, copy⟩ i
-      have h_lt : u η a < p.val := ((hρ _ i a).1 rfl).trans_lt i.is_lt
-      have h_lt' : u μ a < q.val := ((hρ _ j a).1 h_row.symm).trans_lt j.is_lt
-      simpa [h_at] using
-        sign_eq_of_ne_zero_of_lt (x := (u · a)) hk_fit (hu_rev a) copy.pos.ne' copy'.pos.ne' h_lt
-          h_lt'
-    · -- A row further out has a smaller place, so it is in the layer too.
-      have h_lt : t.1 * l' (ρ t i) < t.1 * l' a := by simpa [h_at, mul_sub, pairSign] using h_out
-      have h_le : (u t.1 a : ℕ) ≤ u t.1 (ρ t i) := by
-        simpa only [← hu, decreasingPosition] using card_le_card fun b ↦ by simpa using h_lt.trans
-      exact ⟨⟨u t.1 a, (h_le.trans_eq (h_at t i).left).trans_lt i.is_lt⟩, (hρ t _ a).2 rfl⟩
-    · -- The row `a` lies in the layers of sign `η` that have the place `u η a`.
-      simp_rw [hν, hu, ← sum_sigma_filter_eq_sum_mul_sum_Ioo, hρ, FockDualPair.varSign, pairSign,
-        h_at]
-      simp
-  -- The same for the columns; the condition on signs is trivial, as all rows have sign `1`.
-  have h_cols :
-      IsLayering (FockDualPair.std 1 s γ γ').swap (-l) (staircaseWeight n s o k γ') κ ρ := by
-    refine ⟨fun t i j h_col ↦ ?_, by simp, fun t i c h_sign h_out ↦ ?_, fun c ↦ ?_⟩
-    · exact Fin.ext (by rw [← (h_at t i).right.right, h_col, (h_at t j).right.right])
-    · obtain ⟨-, h_sign_layer, h_place_layer⟩ := h_at t i
-      have h_lt : s c * l (κ t i) < s c * l c := by simpa [h_sign, mul_add, pairSign] using h_out
-      have h_le : o c ≤ o (κ t i) := by
-        simpa only [ho] using card_le_card (monotone_filter_right _ (by grind))
-      exact ⟨⟨o c, by lia⟩, (hκ t _ c).2 ⟨h_sign.trans h_sign_layer, rfl⟩⟩
-    · -- Only the layers of sign `s c` contain the column `c`, each with the sign `-s c`.
-      have h_count : -(s c * ∑ j ∈ Ioo (o c) (card n), k (s c) j : ℤ) =
-          ∑ η : ℤˣ, (if s c = η then -(s c).val else 0) * ∑ j ∈ Ioo (o c) (card n), k η j := by
-        simp only [ite_mul, zero_mul, Fintype.sum_ite_eq, neg_mul]
-      rw [staircaseWeight, sub_eq_add_neg, h_count,
-        ← sum_sigma_filter_eq_sum_mul_sum_Ioo _ k fun _ ↦ o c]
-      refine congrArg _ (sum_congr rfl fun t _ ↦ ?_)
-      by_cases h_sign : s c = t.1 <;> simp [hκ, h_sign, pairSign]
+  obtain ⟨h_rows, h_cols⟩ := isLayering_staircase ho hk_fit hν hu hu_rev hρ hκ
   refine h_rows.isJointHighest_of_eq_prod_det h_cols ?_
   -- The `(i, j)` entry of the block of `t` is the variable at row `ρ t i` and column `κ t j`.
   simp_rw [staircaseBlock, ← Fin.prod_const, ← Fintype.prod_sigma', hu, ← hρ, ← hκ]

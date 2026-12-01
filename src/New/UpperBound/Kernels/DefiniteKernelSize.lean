@@ -142,8 +142,8 @@ lemma modKernelScale_ne_zero {P : Parameters} (D : Data P) (d : ℕ) :
 /-- Let `Q` be homogeneous of degree `d`. Take `s` times the datum (`vacuumDatum`) that is `Ψ` at
 the places dividing `𝔪` and elsewhere the vacuum, and translate it (`pairWeil`) by the adelic points
 `(1, g)`, `(1, h)` with trivial real parts and finite parts `g`, `h`. The pairing `Q(∂) F (0)`
-(`jet`) of `Q` with the Taylor series `F` of its theta function at scale `t` is `s * t ^ d` times
-the theta kernel `modKernelStdSpace`. -/
+(`jetPairing`) of `Q` with the Taylor series `F` of its theta function at scale `t` is `s * t ^ d`
+times the theta kernel `modKernelStdSpace`. -/
 lemma jet_jetSeries_pairWeil_vacuumDatum {P : Parameters} {D : Data P} {d : ℕ} {a b : AutChar D.E}
     {𝔪 : Modulus D.E} {Ψ : Matrix N L 𝔪.ResidueRing → ℂ}
     {Q : MvPolynomial (InfinitePlace D.E × N × L) ℂ} (hQ : Q.IsHomogeneous d) (g : Gf D.E L)

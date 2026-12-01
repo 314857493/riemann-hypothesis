@@ -539,6 +539,22 @@ lemma New.Selmer.TriangleEntry.isTameGeneratorFamily {ℓ : ℕ} {E : Type} [The
       fun j : J ↦ (f j).frobeniusDatum.frob := fun j ↦
   ⟨(f j).isNuSplitPlace.1, (f j).isNuSplitPlace.2, _, (f j).frobeniusDatum.isPlaceOver, rfl⟩
 
+/-- Let `E` be a CM field containing a primitive `5040`-th root of unity, let `P i` be finite
+places of `E` indexed by a linear order `J`, and let `j : J`. The union of a set `A` of places with
+the closure under conjugation of all the `P i` lies in the union of `A` with the closures of the
+`P i` for `j ≤ i` and of the `P i` for `i < j`. -/
+private lemma New.Selmer.union_conjClosure_range_subset {E : Type} [Field E]
+    [CMFieldWithRoot5040 E] {J : Type} [LinearOrder J] (A : Set (FinPlace E))
+    (P : J → FinPlace E) (j : J) :
+    A ∪ Set.conjClosure (.range P) ⊆
+      A ∪ Set.conjClosure (.range fun i : Set.Ici j ↦ P i) ∪
+        Set.conjClosure (.range fun i : Set.Iio j ↦ P i) := by
+  have h_range : Set.range P =
+      (Set.range fun i : Set.Ici j ↦ P i) ∪ .range fun i : Set.Iio j ↦ P i := by
+    simp [← Set.image_eq_range P, ← Set.image_union, Set.union_comm (.Ici j)]
+  simp only [h_range, Set.conjClosure, Set.preimage_union, Set.subset_def, Set.mem_union]
+  tauto
+
 /-- Let the entries `f j`, of exponents `ty j`, be indexed by a finite linear order `J`, and suppose
 that each may follow the earlier ones with test element `g j`, loss `n` and Frobenius data in `W`.
 Let `z` be an even class of exponent `ty j`: a cocycle on `Gal(Ω/E)` in `(O/ℓ^ν)(-ty j)`, written as
@@ -559,17 +575,11 @@ lemma New.Selmer.TriangleEntry.nsmul_tameGenerator_eq_zero_of_mayFollow {ℓ : �
     n • z (f j).frobeniusDatum.isPlaceOver.tameGenerator = 0 := by
   -- As `z` kills the earlier tame generators, it is unramified at the earlier places, so the
   -- reciprocity law of the `j`-th Kummer map applies at the places from `j` on.
-  have h_range : (Set.range fun i : J ↦ (f i).frobeniusDatum.place) =
-      (Set.range fun i : Set.Ici j ↦ (f i).frobeniusDatum.place) ∪ .range fun i : Set.Iio j ↦
-        (f i).frobeniusDatum.place := by
-    simp [← Set.image_eq_range fun i : J ↦ (f i).frobeniusDatum.place, ← Set.image_union,
-      Set.union_comm (.Ici j)]
   have h_subset : placesDividing E ℓ ∪ Set.conjClosure
     (.range fun i : J ↦ (f i).frobeniusDatum.place) ⊆
       placesDividing E ℓ ∪ Set.conjClosure (.range fun i : Set.Ici j ↦ (f i).frobeniusDatum.place) ∪
-        Set.conjClosure (.range fun i : Set.Iio j ↦ (f i).frobeniusDatum.place) := by
-    simp only [h_range, Set.conjClosure, Set.preimage_union, Set.subset_def, Set.mem_union]
-    tauto
+        Set.conjClosure (.range fun i : Set.Iio j ↦ (f i).frobeniusDatum.place) :=
+    union_conjClosure_range_subset _ _ j
   obtain ⟨hz_mem, hz_even⟩ := hz
   have h_tame : ∀ i : Set.Iio j × Bool,
       z (withConjInv (fun i : Set.Iio j ↦ (f i).frobeniusDatum.isPlaceOver.tameGenerator.val) i) =

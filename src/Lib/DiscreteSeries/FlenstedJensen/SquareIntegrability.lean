@@ -831,6 +831,50 @@ theorem conjTranspose_mul_signMatrix_mul_curve (g : USign ε) (t : ℝ) :
     module
   · simp [inverse_non_unit _ hu]
 
+/-- Let `n` be a nonempty finite type and `A` a complex `n × n` matrix with operator norm `‖A‖ < 1`.
+For `t ∈ [0, 1]`, the curve `γ s = 1 + s • A * (1 - ((s - 1) / 2) • A)⁻¹` (where the ring inverse of
+a non-unit is `0`) is differentiable at `t`, with `‖γ t‖ ≤ 3` and derivative `γ'` satisfying
+`‖γ'‖ ≤ 4 * ‖A‖`. -/
+private lemma exists_hasDerivAt_curve {A : Matrix n n ℂ} (hA : ‖A‖ < 1)
+    {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    let u (s : ℝ) : Matrix n n ℂ := 1 - ((s - 1) * 2⁻¹) • A
+    ∃ γ' : Matrix n n ℂ,
+      HasDerivAt (fun s ↦ 1 + s • A * (u s)⁻¹ʳ) γ' t ∧
+      ‖1 + t • A * (u t)⁻¹ʳ‖ ≤ 3 ∧ ‖γ'‖ ≤ 4 * ‖A‖ := by
+  intro u
+  rcases ht with ⟨ht₀, ht₁⟩
+  have small : ‖((t - 1) * 2⁻¹) • A‖ ≤ 2⁻¹ := by
+    grw [norm_smul, hA, norm_eq_abs]
+    grind
+  -- `u t` is a unit `w` with `‖w⁻¹‖ ≤ 2`, by the geometric series.
+  let w : (Matrix n n ℂ)ˣ := Units.oneSub _ (small.trans_lt two_inv_lt_one)
+  have hγ : 1 + t • A * (u t)⁻¹ʳ = 1 + t • (A * w⁻¹) := by simp [← inverse_unit, u, w]
+  have norm_inv_le : ‖w⁻¹.val‖ ≤ 2 := by
+    refine (tsum_geometric_le_of_norm_lt_one _ (small.trans_lt two_inv_lt_one)).trans ?_
+    grw [small]
+    bound
+  -- The derivative of `γ` at `t`, from that of the inverse at the unit `w`.
+  let γ' : Matrix n n ℂ := t • (2 : ℝ)⁻¹ • (A * (w⁻¹ * (A * w⁻¹))) + A * w⁻¹
+  have hγ' : HasDerivAt (fun s ↦ 1 + s • A * (u s)⁻¹ʳ) γ' t := by
+    have hw : u t = w.val := by simp [u, w]
+    have h_u : HasDerivAt u (-((2 : ℝ)⁻¹ • A)) t := by
+      simpa [u] using ((((hasDerivAt_id t).sub_const 1).mul_const 2⁻¹).smul_const A).const_sub 1
+    have h_inv : HasDerivAt (fun s ↦ (u s)⁻¹ʳ) ((2 : ℝ)⁻¹ • (w⁻¹.val * (A * w⁻¹.val))) t := by
+      simpa [Function.comp_def, mul_assoc] using
+        (hasFDerivAt_ringInverse (𝕜 := ℝ) w).comp_hasDerivAt_of_eq t h_u hw.symm
+    -- the product rule, then the derivative is rearranged into `γ'`
+    refine ((((hasDerivAt_id t).smul_const A).mul h_inv).const_add 1).congr_deriv ?_
+    rw [hw, inverse_unit, one_smul, id, smul_mul_assoc, mul_smul_comm, add_comm]
+  have norm_γ : ‖1 + t • A * (u t)⁻¹ʳ‖ ≤ 3 := by
+    grw [hγ, norm_add_le, norm_smul, norm_mul_le, norm_inv_le, hA, norm_of_nonneg ht₀, ht₁]
+    norm_num
+  have norm_γ' : ‖γ'‖ ≤ 4 * ‖A‖ := by
+    grw [norm_add_le, norm_smul, norm_smul, norm_mul_le, norm_mul_le, norm_mul_le, norm_inv_le,
+      norm_inv_le, norm_of_nonneg ht₀, ht₁]
+    norm_num
+    nlinarith [norm_nonneg A]
+  exact ⟨γ', hγ', norm_γ, norm_γ'⟩
+
 /-- For l = 2λ a parameter of gap 500n³+B with all |l_a| ≤ L, and x, g in U(diag ε):
 |c_λ(xg) − c_λ(x)| ≤ 100(n+L+1)⁵‖g−1‖, in the operator norm. -/
 theorem norm_dsCoeff_sub_le [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L) (x g : USign ε) :
@@ -848,38 +892,12 @@ theorem norm_dsCoeff_sub_le [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L)
     (conjTranspose_mul_signMatrix_mul_curve g t)
   have deriv_le : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∃ D : ℂ,
       HasDerivAt (fun t ↦ l.dsCoeff (x * γ t :)) D t ∧ ‖D‖ ≤ 100 * (card n + L + 1) ^ 5 * ‖A‖ := by
-    rintro t ⟨ht₀, ht₁⟩
-    have small : ‖((t - 1) * 2⁻¹) • A‖ ≤ 2⁻¹ := by
-      grw [norm_smul, hA, norm_eq_abs]
-      grind
-    -- `u t` is a unit `w` with `‖w⁻¹‖ ≤ 2`, by the geometric series.
-    let w : (Matrix n n ℂ)ˣ := Units.oneSub _ (small.trans_lt two_inv_lt_one)
-    have hγ : (γ t).val.val = 1 + t • (A * w⁻¹) := by simp [γ, ← inverse_unit, u, w]
-    have norm_inv_le : ‖w⁻¹.val‖ ≤ 2 := by
-      refine (tsum_geometric_le_of_norm_lt_one _ (small.trans_lt two_inv_lt_one)).trans ?_
-      grw [small]
-      bound
-    -- The derivative of `γ` at `t`, from that of the inverse at the unit `w`.
-    let γ' : Matrix n n ℂ := t • (2 : ℝ)⁻¹ • (A * (w⁻¹ * (A * w⁻¹))) + A * w⁻¹
-    have hγ' : HasDerivAt (fun t ↦ (x * γ t).val.val) (x * γ') t := by
-      have hw : u t = w.val := by simp [u, w]
-      have h_u : HasDerivAt u (-((2 : ℝ)⁻¹ • A)) t := by
-        simpa [u] using ((((hasDerivAt_id t).sub_const 1).mul_const 2⁻¹).smul_const A).const_sub 1
-      have h_inv : HasDerivAt (fun s ↦ (u s)⁻¹ʳ) ((2 : ℝ)⁻¹ • (w⁻¹.val * (A * w⁻¹.val))) t := by
-        simpa [Function.comp_def, mul_assoc] using
-          (hasFDerivAt_ringInverse (𝕜 := ℝ) w).comp_hasDerivAt_of_eq t h_u hw.symm
-      -- the product rule, then the derivative is rearranged into `x * γ'`
-      refine
-        (((((hasDerivAt_id t).smul_const A).mul h_inv).const_add 1).const_mul x.1.1).congr_deriv ?_
-      rw [hw, inverse_unit, one_smul, id, smul_mul_assoc, mul_smul_comm, add_comm]
-    have norm_γ : ‖(γ t).val.val‖ ≤ 3 := by
-      grw [hγ, norm_add_le, norm_smul, norm_mul_le, norm_inv_le, hA, norm_of_nonneg ht₀, ht₁]
-      norm_num
-    have norm_γ' : ‖γ'‖ ≤ 4 * ‖A‖ := by
-      grw [norm_add_le, norm_smul, norm_smul, norm_mul_le, norm_mul_le, norm_mul_le, norm_inv_le,
-        norm_inv_le, norm_of_nonneg ht₀, ht₁]
-      norm_num
-      nlinarith [norm_nonneg A]
+    intro t ht
+    obtain ⟨γ', hγ', norm_γ, norm_γ'⟩ :
+        ∃ γ' : Matrix n n ℂ, HasDerivAt (fun s ↦ (γ s).val.val) γ' t ∧
+          ‖(γ t).val.val‖ ≤ 3 ∧ ‖γ'‖ ≤ 4 * ‖A‖ :=
+      exists_hasDerivAt_curve hA ht
+    have hγ' : HasDerivAt (fun t ↦ (x * γ t).val.val) (x * γ') t := hγ'.const_mul x.1.1
     have direction : x * γ' = (x * γ t).val * ((γ t)⁻¹.val.val * γ') := by simp [mul_assoc]
     refine ⟨_, hasDerivAt_curve l.dsCoeffSmooth (hγ'.congr_deriv direction), ?_⟩
     calc _ ≤ (card n + 1) ^ 4 * (card n + L + 1) * ‖(γ t)⁻¹.val.val * γ'‖ :=

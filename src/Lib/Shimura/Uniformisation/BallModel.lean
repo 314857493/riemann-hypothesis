@@ -946,6 +946,117 @@ private lemma eval_localTerm_eq_mul_det {ν : ℕ} {z : GL D.Index E} {j : D.Ind
     star_inv₀, mul_comm t]
   ring
 
+/-- Let `f` be an analytic family for `D`, let `β : Matrix D.Index D.Index E`, set
+`H := β.map (Φ v₀)`, and let `u₀` be a positive vector for `H` (`a := star u₀ ⬝ᵥ H *ᵥ u₀ > 0`) such
+that `J₀ := formReflection H u₀` is a reflection (`IsReflection J₀`, of the form `u wᵀ - 1` with
+`w ⬝ᵥ u = 2`). Suppose `f.frame` satisfies `IsSignedFrameFor f.frame J₀ β` (`f.frame` is a frame for
+the Hermitian matrix `β`, `β` is positive definite at every infinite place `v ≠ v₀`, and `H * J₀` is
+positive definite). Let `χ : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index` be a ball chart with
+`a * (χ y).fst = y ⬝ᵥ H *ᵥ u₀` for all `y` and `χ.symm (1, 0) = star u₀`, and suppose
+`0 ∈ f.domain` and the period map `(f.torus b).realEquiv` agrees with `ballPeriod E χ H (1, b)` for
+all `b ∈ f.domain`. For `ν : ℕ` marked vectors `P₀ : Fin ν → RealVectors E D.Index`, let `o` be the
+moduli point with frame `f.frame`, reflection `J₀`, and marked vectors `P₀`. For
+`g : GUPlus E D.Index`, `α : Fin ν → 𝓞 E`, `z : GL D.Index E`, and an index `j : D.Index`, if
+`z.val.charpoly` is separable, `J₀ = markedReflection z j`, and `z` is a level isomorphism at
+`levelGU D.Index D.level` from the translate `o.act g α` to `o`, then there is a complex linear map
+`K` on `BallBase D.Index × (Fin ν → BallFibre E D.Index)` such that `z` is a level isomorphism from
+`(f.ballPoint P₀ q).act g α` to `f.ballPoint P₀ (K q)` for `q` near `0`, and
+`(localTerm α z.val.charpoly j).eval t = (localTerm α z.val.charpoly j).eval 0 * (1 - t • K).det`
+for all `t : ℂ`. -/
+private lemma AnalyticFamily.exists_linear_isLevelIso {ν : ℕ} (f : AnalyticFamily D)
+    (χ : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index)
+    {β : Matrix D.Index D.Index E} {u₀ : D.Index → ℂ} {P₀ : Fin ν → RealVectors E D.Index}
+    (hsig : IsSignedFrameFor f.frame (formReflection (β.map (Φ v₀)) u₀) β)
+    (hJ₀ : IsReflection (formReflection (β.map (Φ v₀)) u₀))
+    (hu₀ : 0 < star u₀ ⬝ᵥ β.map (Φ v₀) *ᵥ u₀)
+    (he : ∀ y : D.Index → ℂ, (star u₀ ⬝ᵥ β.map (Φ v₀) *ᵥ u₀) * (χ y).fst = y ⬝ᵥ β.map (Φ v₀) *ᵥ u₀)
+    (he₀ : χ.symm (1, 0) = star u₀) (h0 : 0 ∈ f.domain)
+    (hf : ∀ b ∈ f.domain, ⇑(f.torus b).realEquiv = ⇑(ballPeriod E χ (β.map (Φ v₀)) (1, b)))
+    {g : GUPlus E D.Index} {α : Fin ν → NumberField.RingOfIntegers E} {z : GL D.Index E}
+    {j : D.Index} (hz : z.val.charpoly.Separable)
+    (h_refl : formReflection (β.map (Φ v₀)) u₀ = markedReflection z j)
+    (h_iso : (ModuliPoint.act
+      ⟨f.frame, formReflection (β.map (Φ v₀)) u₀, P₀, ⟨β, hsig⟩, hJ₀⟩ g α).IsLevelIso
+      (levelGU D.Index D.level) z
+      ⟨f.frame, formReflection (β.map (Φ v₀)) u₀, P₀, ⟨β, hsig⟩, hJ₀⟩) :
+    ∃ K : Module.End ℂ (BallBase D.Index × (Fin ν → BallFibre E D.Index)),
+      (∀ᶠ q in 𝓝 0, ((f.ballPoint P₀ q).act g α).IsLevelIso (levelGU D.Index D.level) z
+        (f.ballPoint P₀ (K q))) ∧
+      ∀ t : ℂ, (localTerm α z.val.charpoly j).eval t = (localTerm α z.val.charpoly j).eval 0 *
+        (1 - t • K).det := by
+  -- An automorphism `z` preserves the line of `u₀`, so it acts linearly on the coordinates of the
+  -- ball and on the periods.
+  -- The automorphism `z` is a similitude of `β`, `zᴴ β z = c • β` (`hsim`), and all its
+  -- eigenvalues at all places have square norm `c` (`hnorm`).
+  obtain ⟨c, hc⟩ := div_mem g.property.left h_iso.mem_level.left
+  have h_frame : IsScalarFrame (f.frame⁻¹ * toFinGL z * f.frame)⁻¹ c := by
+    simpa [← mul_assoc, ModuliPoint.act] using hc
+  obtain ⟨hsim, hnorm⟩ := hsig.similitude_and_root_norm h_frame h_iso.reflection_eq
+  -- `u₀` is an eigenvector of `z` at `v₀`, for the root `μ` with index `j`.
+  obtain ⟨i, heig, hi⟩ := (isReflection_markedReflection_and_exists_eq_iff hz).2 _ hJ₀
+    h_iso.reflection_eq
+  obtain rfl : j = i := ((hi j).1 h_refl).symm
+  set μ : ℂ := numberedRoots (Ψ.Φ v₀) z.val.charpoly j
+  have hμ : z.val.map (Φ v₀) *ᵥ u₀ = μ • u₀ := by
+    simpa [hu₀.ne', smul_comm μ, mulVec_smul, smul_mulVec, -vecMulVec_smul, ← mulVec_mulVec,
+      vecMulVec_mulVec, ← dotProduct_mulVec] using
+      congrArg (fun M : Matrix D.Index D.Index ℂ ↦ M *ᵥ u₀) heig
+  have hμ_norm : μ * star μ = c := hnorm v₀ μ (by simp [μ, roots_eq_map_numberedRoots hz])
+  have hc_ne : (c : ℂ) ≠ 0 := Rat.cast_ne_zero.mpr h_frame.1.ne'
+  have hμ_ne : μ ≠ 0 := left_ne_zero_of_mul (hμ_norm.trans_ne hc_ne)
+  have hform (x w : D.Index → ℂ) :
+      x ᵥ* (z.val.map (Φ v₀))ᴴ ⬝ᵥ β.map (Φ v₀) *ᵥ z.val.map (Φ v₀) *ᵥ w =
+        c * x ⬝ᵥ β.map (Φ v₀) *ᵥ w := by
+    simpa [↓map_conjTranspose_mul_mul, dotProduct_mulVec _ _ᴴ, smul_mulVec, ← mulVec_mulVec,
+      map_smul'] using congrArg (fun M : Matrix D.Index D.Index E ↦ x ⬝ᵥ M.map (Φ v₀) *ᵥ w) hsim
+  -- In the chart `χ` the complex conjugate of `z` preserves both factors (the second by `hform`),
+  -- so it is `star μ ⊕ N`; the eigenvalues of `N` are the conjugates of the other roots.
+  have h_first : χ.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' (1, 0) = (star μ, 0) := by
+    simp [hμ, he₀, ← star_mulVec, ← χ.symm_apply_eq.1 he₀, mulVec_transpose]
+  have h_second (w : BallBase D.Index) : (χ.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' (0, w)).fst = 0 := by
+    simpa [hμ, ← he (_ ᵥ* _), ← he (χ.symm _), hu₀.ne', hμ_ne, mulVec_smul, mulVec_transpose] using
+      hform (χ.symm (0, w)) u₀
+  obtain ⟨N, hN, hN_roots⟩ := exists_charpoly_roots_eq_erase (star μ) _ h_first h_second
+  -- `ᴴᵀ` is the entrywise conjugate after unfolding.
+  have h_roots : N.charpoly.roots = (z.val.charpoly.map (star (Φ v₀))).roots.erase (star μ) := by
+    rw [hN_roots, χ.charpoly_conj, charpoly_toLin',
+      show (z.val.map (Φ v₀))ᴴᵀ = z.val.map ⇑(star (Φ v₀)) from rfl, z.val.charpoly_map]
+  -- `fibreEnd μ N z a` is the action of `a • z` on periods; `ballEnd μ N z α` moves the base
+  -- point by `(star μ)⁻¹ • N`.
+  refine ⟨ballEnd μ N z α, ?_, eval_localTerm_eq_mul_det hz rfl hμ_ne
+    (fun r hr ↦ (hnorm v₀ r hr).trans hμ_norm.symm) h_roots⟩
+  have hnear : ∀ᶠ p in 𝓝 0, (ballEnd μ N z α p).fst ∈ f.domain ∧ p.fst ∈ f.domain :=
+    ((f.domain.isOpen.prod f.domain.isOpen).preimage (f := fun p ↦ ((ballEnd μ N z α p).fst, p.fst))
+      (by fun_prop)).mem_nhds (by simpa)
+  filter_upwards [hnear] with p ⟨hKp, hp⟩
+  -- The periods intertwine `a • z` and `fibreEnd μ N z a`: in the first coordinate this is
+  -- `hform`.
+  have h_Q_smul (a : E) (w : RealVectors E D.Index) :
+      (f.torus (ballEnd μ N z α p).fst).realEquiv (cmEmbedding a • z.val.map cmEmbedding *ᵥ w) =
+        fibreEnd μ N z a ((f.torus p.fst).realEquiv w) := by
+    have hconj (y : D.Index → ℂ) :
+        y ᵥ* (z.val.map (Φ v₀))ᴴ = χ.symm (star μ * (χ y).fst, N *ᵥ (χ y).snd) := by
+      simpa [← χ.eq_symm_apply, mulVec_transpose] using hN (χ y)
+    simp only [hf _ hKp, ballPeriod, ne_eq, Prod.smul_mk, smul_zero, ← Pi.smul_def, mk₂'_apply,
+      Pi.smul_apply, Pi.smul_apply', RingHom.pi_apply, map_cmEmbedding_mulVec_apply, mulVec_smul,
+      dotProduct_smul, smul_assoc, smul_smul, star_smul, star_def, map_smul, one_mul,
+      Prod.smul_fst, one_smul, hf _ hp, Prod.ext_iff, Prod.fst_sub, Prod.fst_add, Prod.snd_sub,
+      Prod.snd_add, Prod.smul_snd, zero_add]
+    simpa only [ballEnd, star_inv₀, star_def, map_smul, fibreEnd, ne_eq, mulLeft_mul, prodMap_apply,
+      LinearMap.smul_apply, toLin'_apply, coe_piMap, mulVec_mulVec, smul_eq_mul, mul_one,
+      star_mulVec, hconj, ContinuousLinearEquiv.apply_symm_apply, add_sub_cancel_right,
+      Prod.fst_sub, Prod.fst_add, coe_comp, Function.comp_apply, mulLeft_apply, Prod.snd_sub,
+      Prod.snd_add, zero_add, mulVec_sub, mulVec_smul, LinearMap.coe_smul, mul_eq_mul_left_iff,
+      fieldEq, map_eq_zero, funext_iff, Pi.sub_apply, Pi.smul_apply, implies_true, and_true,
+      Pi.map_apply, Prod.smul_mk, hμ_ne, not_false_eq_true, mul_inv_cancel₀, ← hμ_norm,
+      smul_dotProduct] using Or.inl (hform (star μ⁻¹ • χ.symm (1, p.fst)) _)
+  -- `IsPeriodMap.ratConj_eq`: a complex linear map of periods induced by `z` makes `z` conjugate
+  -- the reflections
+  refine ⟨h_iso.mem_level, (f.torus _).isPeriodMap.ratConj_eq (f.torus _).isPeriodMap
+    (fibreEnd μ N z 1) (by simp [← h_Q_smul]), ?_⟩
+  simpa [ballEnd, (f.torus _).realEquiv.eq_symm_apply.2 (h_Q_smul ..), mulVec_smul, mulVec_add,
+    ModuliPoint.act] using h_iso.sub_mem_lattice
+
 /-- An analytic family f around the point o, with A p = `f.ballPoint o.markedPoint p` its point at p
 with the vectors of o: A 0 = o, f meets every point with the frame of o, and an isomorphism from a
 translate of o to o acts linearly on the parameters near 0, with a determinant formula for its local
@@ -982,8 +1093,8 @@ theorem exists_isBallFamily {ν : ℕ} (o : ModuliPoint E D.Index ν) :
     ∃ f : AnalyticFamily D, IsBallFamily o f := by
   -- Let `β` be the form of the frame of `o`; the involution `o.reflection` is the reflection in a
   -- positive vector `u₀`. Positive lines form a ball, which carries the family of
-  -- `exists_analyticFamily_positiveBall`. An automorphism `z` preserves the line of `u₀`, so it
-  -- acts linearly on the coordinates of the ball and on the periods.
+  -- `exists_analyticFamily_positiveBall`. The linear action of an automorphism `z` is given by
+  -- `AnalyticFamily.exists_linear_isLevelIso`.
   obtain ⟨x₀, J₀, P₀, ⟨β, hsig⟩, hJ₀⟩ := o
   have hH : (β.map (Φ v₀)).IsHermitian := hsig.left.isHermitian_map
   have hdef : (β.map (Φ v₀) * J₀).PosDef := by simpa using hsig.right v₀
@@ -998,79 +1109,11 @@ theorem exists_isBallFamily {ν : ℕ} (o : ModuliPoint E D.Index ν) :
   obtain ⟨f, hU, rfl, hf⟩ :=
     exists_analyticFamily_positiveBall e (hstar.isPathConnected h0).isConnected hneg hsig rfl
   replace h0 : 0 ∈ f.domain := hU.ge h0
-  refine ⟨f, h0, by simp [hf _ h0, he₀],
+  exact ⟨f, h0, by simp [hf _ h0, he₀],
     f.exists_ballPoint_eq e hsig hneg hU fun b hb ↦ (hf b hb).left,
-    fun {g α z j} hz h_refl h_iso ↦ ?_⟩
-  -- The automorphism `z` is a similitude of `β`, `zᴴ β z = c • β` (`hsim`), and all its
-  -- eigenvalues at all places have square norm `c` (`hnorm`).
-  obtain ⟨c, hc⟩ := div_mem g.property.left h_iso.mem_level.left
-  have h_frame : IsScalarFrame (f.frame⁻¹ * toFinGL z * f.frame)⁻¹ c := by
-    simpa [← mul_assoc, ModuliPoint.act] using hc
-  obtain ⟨hsim, hnorm⟩ := hsig.similitude_and_root_norm h_frame h_iso.reflection_eq
-  -- `u₀` is an eigenvector of `z` at `v₀`, for the root `μ` with index `j`.
-  obtain ⟨i, heig, hi⟩ := (isReflection_markedReflection_and_exists_eq_iff hz).2 _ hJ₀
-    h_iso.reflection_eq
-  obtain rfl : j = i := ((hi j).1 h_refl).symm
-  set μ : ℂ := numberedRoots (Ψ.Φ v₀) z.val.charpoly j
-  have hμ : z.val.map (Φ v₀) *ᵥ u₀ = μ • u₀ := by
-    simpa [hu₀.ne', smul_comm μ, mulVec_smul, smul_mulVec, -vecMulVec_smul, ← mulVec_mulVec,
-      vecMulVec_mulVec, ← dotProduct_mulVec] using
-      congrArg (fun M : Matrix D.Index D.Index ℂ ↦ M *ᵥ u₀) heig
-  have hμ_norm : μ * star μ = c := hnorm v₀ μ (by simp [μ, roots_eq_map_numberedRoots hz])
-  have hc_ne : (c : ℂ) ≠ 0 := Rat.cast_ne_zero.mpr h_frame.1.ne'
-  have hμ_ne : μ ≠ 0 := left_ne_zero_of_mul (hμ_norm.trans_ne hc_ne)
-  have hform (x w : D.Index → ℂ) :
-      x ᵥ* (z.val.map (Φ v₀))ᴴ ⬝ᵥ β.map (Φ v₀) *ᵥ z.val.map (Φ v₀) *ᵥ w =
-        c * x ⬝ᵥ β.map (Φ v₀) *ᵥ w := by
-    simpa [↓map_conjTranspose_mul_mul, dotProduct_mulVec _ _ᴴ, smul_mulVec, ← mulVec_mulVec,
-      map_smul'] using congrArg (fun M : Matrix D.Index D.Index E ↦ x ⬝ᵥ M.map (Φ v₀) *ᵥ w) hsim
-  -- In the chart `e` the complex conjugate of `z` preserves both factors (the second by `hform`),
-  -- so it is `star μ ⊕ N`; the eigenvalues of `N` are the conjugates of the other roots.
-  have h_first : e.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' (1, 0) = (star μ, 0) := by
-    simp [hμ, he₀, ← star_mulVec, ← e.symm_apply_eq.1 he₀, mulVec_transpose]
-  have h_second (w : BallBase D.Index) : (e.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' (0, w)).fst = 0 := by
-    simpa [hμ, ← he (_ ᵥ* _), ← he (e.symm _), hu₀.ne', hμ_ne, mulVec_smul, mulVec_transpose] using
-      hform (e.symm (0, w)) u₀
-  obtain ⟨N, hN, hN_roots⟩ := exists_charpoly_roots_eq_erase (star μ) _ h_first h_second
-  -- `ᴴᵀ` is the entrywise conjugate after unfolding.
-  have h_roots : N.charpoly.roots = (z.val.charpoly.map (star (Φ v₀))).roots.erase (star μ) := by
-    rw [hN_roots, e.charpoly_conj, charpoly_toLin',
-      show (z.val.map (Φ v₀))ᴴᵀ = z.val.map ⇑(star (Φ v₀)) from rfl, z.val.charpoly_map]
-  -- `fibreEnd μ N z a` is the action of `a • z` on periods; `ballEnd μ N z α` moves the base
-  -- point by `(star μ)⁻¹ • N`.
-  refine ⟨ballEnd μ N z α, ?_, eval_localTerm_eq_mul_det hz rfl hμ_ne
-    (fun r hr ↦ (hnorm v₀ r hr).trans hμ_norm.symm) h_roots⟩
-  have hnear : ∀ᶠ p in 𝓝 0, (ballEnd μ N z α p).fst ∈ f.domain ∧ p.fst ∈ f.domain :=
-    ((f.domain.isOpen.prod f.domain.isOpen).preimage (f := fun p ↦ ((ballEnd μ N z α p).fst, p.fst))
-      (by fun_prop)).mem_nhds (by simpa)
-  filter_upwards [hnear] with p ⟨hKp, hp⟩
-  -- The periods intertwine `a • z` and `fibreEnd μ N z a`: in the first coordinate this is
-  -- `hform`.
-  have h_Q_smul (a : E) (w : RealVectors E D.Index) :
-      (f.torus (ballEnd μ N z α p).fst).realEquiv (cmEmbedding a • z.val.map cmEmbedding *ᵥ w) =
-        fibreEnd μ N z a ((f.torus p.fst).realEquiv w) := by
-    have hconj (y : D.Index → ℂ) :
-        y ᵥ* (z.val.map (Φ v₀))ᴴ = e.symm (star μ * (e y).fst, N *ᵥ (e y).snd) := by
-      simpa [← e.eq_symm_apply, mulVec_transpose] using hN (e y)
-    simp only [hf _ hKp, ballPeriod, ne_eq, Prod.smul_mk, smul_zero, ← Pi.smul_def, mk₂'_apply,
-      Pi.smul_apply, Pi.smul_apply', RingHom.pi_apply, map_cmEmbedding_mulVec_apply, mulVec_smul,
-      dotProduct_smul, smul_assoc, smul_smul, star_smul, star_def, map_smul, one_mul,
-      Prod.smul_fst, one_smul, hf _ hp, Prod.ext_iff, Prod.fst_sub, Prod.fst_add, Prod.snd_sub,
-      Prod.snd_add, Prod.smul_snd, zero_add]
-    simpa only [ballEnd, star_inv₀, star_def, map_smul, fibreEnd, ne_eq, mulLeft_mul, prodMap_apply,
-      LinearMap.smul_apply, toLin'_apply, coe_piMap, mulVec_mulVec, smul_eq_mul, mul_one,
-      star_mulVec, hconj, ContinuousLinearEquiv.apply_symm_apply, add_sub_cancel_right,
-      Prod.fst_sub, Prod.fst_add, coe_comp, Function.comp_apply, mulLeft_apply, Prod.snd_sub,
-      Prod.snd_add, zero_add, mulVec_sub, mulVec_smul, LinearMap.coe_smul, mul_eq_mul_left_iff,
-      fieldEq, map_eq_zero, funext_iff, Pi.sub_apply, Pi.smul_apply, implies_true, and_true,
-      Pi.map_apply, Prod.smul_mk, hμ_ne, not_false_eq_true, mul_inv_cancel₀, ← hμ_norm,
-      smul_dotProduct] using Or.inl (hform (star μ⁻¹ • e.symm (1, p.fst)) _)
-  -- `IsPeriodMap.ratConj_eq`: a complex linear map of periods induced by `z` makes `z` conjugate
-  -- the reflections
-  refine ⟨h_iso.mem_level, (f.torus _).isPeriodMap.ratConj_eq (f.torus _).isPeriodMap
-    (fibreEnd μ N z 1) (by simp [← h_Q_smul]), ?_⟩
-  simpa [ballEnd, (f.torus _).realEquiv.eq_symm_apply.2 (h_Q_smul ..), mulVec_smul, mulVec_add,
-    ModuliPoint.act] using h_iso.sub_mem_lattice
+    fun hz h_refl h_iso ↦
+      f.exists_linear_isLevelIso e hsig hJ₀ hu₀ he he₀ h0 (fun b hb ↦ (hf b hb).right)
+        hz h_refl h_iso⟩
 
 end New.Variety
 

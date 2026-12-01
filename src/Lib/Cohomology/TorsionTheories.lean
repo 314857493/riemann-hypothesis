@@ -990,6 +990,56 @@ lemma IdealFamily.constToZeros_zsmul_mk (c : C) (n : ℤ) :
   rfl
 
 omit [NeZero ℓ] in
+/-- Let `C` be a category, `A` a commutative ring in which a prime `ℓ` is invertible, `g` a functor
+from `C` to tests over `A`, `Θ` a theory whose coefficient is the locally constant `ℤ/ℓ`-valued
+functions along `g`, and `I` a family of ideals of the rings of `g`. For a functor `φ : C' ⥤ C`, a
+coefficient `F'` on `C'` with Zariski descent for the rings of `φ ⋙ g`, an object `c` of `C'`, and a
+section `s` over `c` of `φ ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topLocus))` killed by
+`φ.whiskerLeft I.constToZeros`, the section `s` is locally zero for `F'`
+(`New.Variety.locallyZero`). -/
+private lemma IdealFamily.mem_locallyZero_of_constToZeros_eq_zero
+    (hΘ : Θ.functor = locConstAlong g) (hF : HasZariskiDescent (ringOf (φ ⋙ g)) F')
+    (c : C') (s : (φ ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topLocus))).obj c)
+    (hn : (φ.whiskerLeft I.constToZeros) c s = 0) :
+    s ∈ locallyZero F' (φ ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topLocus))) c := by
+  -- The section is the class of a multiple `n` of the generator.
+  obtain ⟨s, rfl⟩ := Quot.exists_rep s
+  have h_mult : s ∈ AddSubgroup.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) :=
+    relFreeAb.mem_of_mk_mem (.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)) (by simp) s
+  obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 h_mult
+  -- The constant `n` dies where `I` does, so locally it is zero or `I` is everything.
+  have h_loc : IsZariskiLocallyTop (ringOf g)
+      (zeroSection (kerComplex (I.toZerosCoeff (locConstAlong g))).X₁ ⊔
+        I.topLocus.preimage (toUnit _)) := by
+    rw [← hΘ]
+    exact Θ.isZariskiLocallyTop_ker_toZerosCoeff I
+  have h_ker_n : (I.toZerosCoeff (locConstAlong g)).app (φ.obj c)
+      ⟨LocallyConstant.const _ (n : ZMod ℓ)⟩ = 0 :=
+    (I.constToZeros_zsmul_mk _ n).symm.trans hn
+  refine (hF (h_loc.whisker φ)).of_preimage_le (pointMap ⟨⟨.const _ n⟩, h_ker_n⟩)
+    fun B f hf ↦ ?_
+  by_cases hB : ⟨⟩ ∈ (I.topLocus.whisker φ).obj B
+  · -- where `I` is everything the relative group is zero
+    have h_rel_zero (x : (relFreeAb (I.topLocus.whisker φ)).obj B) : x = 0 :=
+      AddSubgroup.mem_bot.1 (relFreeAb.mem_of_mk_mem ⊥ (fun _ ↦ relFreeAb.mk_eq_zero hB) x)
+    exact congrArg (Quot.mk _) (h_rel_zero _)
+  · -- otherwise the ring has a maximal ideal; the value `n` of the constant there is `0`
+    obtain ⟨m, hm, -⟩ := exists_le_maximal (I.ideal (φ.obj B)) hB
+    have h_cast : (n : ZMod ℓ) = 0 :=
+      congrArg (fun t ↦ t.val.down.toFun ⟨m, hm.isPrime⟩) (hf.resolve_right hB)
+    obtain ⟨r, rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd ..).1 h_cast
+    refine (eq_zero_iff _).2 ⟨r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩, ?_⟩
+    -- both sides are `ℓ * r` times the generator at `B`, which `φ.map f` fixes
+    have h_map : (relFreeAb I.topLocus).map (φ.map f.down)
+        (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) = relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩ := rfl
+    change ℓ • (r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) =
+      ((relFreeAb I.topLocus).map (φ.map f.down)).hom
+        ((↑ℓ * r) • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)
+    refine Eq.trans ?_ (map_zsmul ((relFreeAb I.topLocus).map (φ.map f.down)).hom _ _).symm
+    refine (mul_smul (ℓ : ℤ) r (relFreeAb.mk (I.topLocus.whisker φ) (A := B) ⟨⟩)).symm.trans ?_
+    exact (congrArg ((↑ℓ * r : ℤ) • ·) h_map).symm
+
+omit [NeZero ℓ] in
 /-- Let `g` be a functor from a category `C` to tests over `A`, with a theory `Θ` whose coefficient
 is the locally constant `ℤ/ℓ`-valued functions, and `I` a family of ideals of the rings `g(c)`.
 Then for every functor `φ : C' ⥤ C` and every coefficient `F'` on `C'` with Zariski descent for the
@@ -1000,42 +1050,7 @@ lemma IdealFamily.isCohomEquiv_constToZeros (hΘ : Θ.functor = locConstAlong g)
     IsCohomEquiv F' (φ.whiskerLeft I.constToZeros) := by
   -- The map is locally injective and locally surjective, for sieves dense for `F'`
   -- (`LocalIso.isCohomEquiv`). It sends `n` times the generator to the constant function `n`.
-  refine LocalIso.isCohomEquiv ⟨fun c ↦ Quot.ind fun s hn ↦ ?_, fun c t ↦ ?_⟩
-  · -- Kernel: the section is the class of a multiple `n` of the generator.
-    have h_mult : s ∈ AddSubgroup.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) :=
-      relFreeAb.mem_of_mk_mem (.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)) (by simp) s
-    obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 h_mult
-    -- The constant `n` dies where `I` does, so locally it is zero or `I` is everything.
-    have h_loc : IsZariskiLocallyTop (ringOf g)
-        (zeroSection (kerComplex (I.toZerosCoeff (locConstAlong g))).X₁ ⊔
-          I.topLocus.preimage (toUnit _)) := by
-      rw [← hΘ]
-      exact Θ.isZariskiLocallyTop_ker_toZerosCoeff I
-    have h_ker_n : (I.toZerosCoeff (locConstAlong g)).app (φ.obj c)
-        ⟨LocallyConstant.const _ (n : ZMod ℓ)⟩ = 0 :=
-      (I.constToZeros_zsmul_mk _ n).symm.trans hn
-    refine (hF (h_loc.whisker φ)).of_preimage_le (pointMap ⟨⟨.const _ n⟩, h_ker_n⟩)
-      fun B f hf ↦ ?_
-    by_cases hB : ⟨⟩ ∈ (I.topLocus.whisker φ).obj B
-    · -- where `I` is everything the relative group is zero
-      have h_rel_zero (x : (relFreeAb (I.topLocus.whisker φ)).obj B) : x = 0 :=
-        AddSubgroup.mem_bot.1 (relFreeAb.mem_of_mk_mem ⊥ (fun _ ↦ relFreeAb.mk_eq_zero hB) x)
-      exact congrArg (Quot.mk _) (h_rel_zero _)
-    · -- otherwise the ring has a maximal ideal; the value `n` of the constant there is `0`
-      obtain ⟨m, hm, -⟩ := exists_le_maximal (I.ideal (φ.obj B)) hB
-      have h_cast : (n : ZMod ℓ) = 0 :=
-        congrArg (fun t ↦ t.val.down.toFun ⟨m, hm.isPrime⟩) (hf.resolve_right hB)
-      obtain ⟨r, rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd ..).1 h_cast
-      refine (eq_zero_iff _).2 ⟨r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩, ?_⟩
-      -- both sides are `ℓ * r` times the generator at `B`, which `φ.map f` fixes
-      have h_map : (relFreeAb I.topLocus).map (φ.map f.down)
-          (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) = relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩ := rfl
-      change ℓ • (r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) =
-        ((relFreeAb I.topLocus).map (φ.map f.down)).hom
-          ((↑ℓ * r) • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)
-      refine Eq.trans ?_ (map_zsmul ((relFreeAb I.topLocus).map (φ.map f.down)).hom _ _).symm
-      refine (mul_smul (ℓ : ℤ) r (relFreeAb.mk (I.topLocus.whisker φ) (A := B) ⟨⟩)).symm.trans ?_
-      exact (congrArg ((↑ℓ * r : ℤ) • ·) h_map).symm
+  refine LocalIso.isCohomEquiv ⟨I.mem_locallyZero_of_constToZeros_eq_zero φ Θ hΘ hF, fun c t ↦ ?_⟩
   · -- Cokernel: a locally constant function is constant near each maximal ideal, and constants
     -- are in the image.
     have h_loc : IsZariskiLocallyTop (ringOf g) (zeroSection (abCoker I.constToZeros)) := by
