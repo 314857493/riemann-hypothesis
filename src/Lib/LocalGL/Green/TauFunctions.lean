@@ -219,11 +219,14 @@ lemma exists_thetaChar_eq_pow (hQ : 2 ≤ Q) (hx : x ^ (Q - 1) = 1) :
 
 /-- Let `T` be a multiplicative character of the field `K`, and let `θ_x = thetaChar T Q x` be the
 character `T ^ j` of `K`, where `j = thetaExponent T Q x`.
-Suppose `Q ≥ 2`, `N ≠ 0`, `N = (Q − 1)m` and `x^{Q−1} = 1`. If `z ∈ K`
+Suppose `N ≠ 0`, `N = (Q − 1)m` and `x^{Q−1} = 1`. If `z ∈ K`
 satisfies `T(z) = exp(2πi/N)^a`, then `θ_x(z^m) = T(x)^a`. -/
-lemma thetaChar_apply_pow (hQ : 2 ≤ Q) (hx : x ^ (Q - 1) = 1) {a N : ℕ} (hN : N ≠ 0)
+lemma thetaChar_apply_pow (hx : x ^ (Q - 1) = 1) {a N : ℕ} (hN : N ≠ 0)
     (hN_eq : N = (Q - 1) * m) (hTz : T z = exp (2 * Real.pi * I / N) ^ a) :
     thetaChar T Q x (z ^ m) = (T ^ a) x := by
+  have hQ : 2 ≤ Q := by
+    have hQ_sub := left_ne_zero_of_mul (hN_eq.symm.trans_ne hN)
+    lia
   -- Write `thetaChar T Q x = T ^ e` with `T x = exp (2πi / (Q - 1)) ^ e`. The left side is
   -- `exp (2πi / N) ^ (a * e * m)`, the right side is `exp (2πi / (Q - 1)) ^ (e * a)`.
   obtain ⟨x, rfl⟩ : IsUnit x := IsUnit.of_pow_eq_one hx (by lia)
@@ -247,7 +250,7 @@ lemma thetaChar_mul (hQ : 2 ≤ Q) (hx : x ^ (Q - 1) = 1) (hy : y ^ (Q - 1) = 1)
   -- argument.
   obtain ⟨e, hθ, hTz⟩ := exists_thetaChar_eq_pow T hQ hz
   have h_symm {w : K} (hw : w ^ (Q - 1) = 1) : thetaChar T Q w z = thetaChar T Q z w := by
-    simpa [hθ] using thetaChar_apply_pow T hQ hw (by lia) (mul_one _).symm hTz
+    simpa [hθ] using thetaChar_apply_pow T hw (by lia) (mul_one _).symm hTz
   rw [h_symm hx, h_symm hy, h_symm (by rw [mul_pow, hx, hy, one_mul]), map_mul]
 
 /-- Change of Q. Let `T` be a multiplicative character of the field `K`, and let θ_x, formed with
@@ -266,8 +269,8 @@ lemma thetaChar_eq_apply_norm_pow (hQ : 2 ≤ Q) (hx : x ^ (Q - 1) = 1) {r a : �
     rw [hr, mul_comm, geom_sum_mul_of_one_le (by lia)]
   have hy : y ^ (Q' - 1) = 1 := by simp [← hxy, pow_right_comm x a, h_geom, pow_mul, hx]
   have h_left : thetaChar T Q' y z = (T ^ e) y := by
-    simpa using thetaChar_apply_pow T hQ' hy hQ'_sub_ne (mul_one _).symm hTz
-  rw [h_left, thetaChar_apply_pow T hQ hx hQ'_sub_ne h_geom hTz, ← hxy, map_pow]
+    simpa using thetaChar_apply_pow T hy hQ'_sub_ne (mul_one _).symm hTz
+  rw [h_left, thetaChar_apply_pow T hx hQ'_sub_ne h_geom hTz, ← hxy, map_pow]
 
 variable [IsFaithfulMulChar K T]
 
