@@ -277,6 +277,43 @@ lemma pow_mul_identitySecondMoment_le_of_add_le [S.IsAdmissible] {e places : ℕ
       mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hb h_budget) h_id
     _ ≤ S.mainSecondMoment := IsAdmissible.mul_identitySecondMoment_le
 
+/-- Let `S` be admissible and `numSieved` at most the number `f` of infinite places. The error
+term of the sieve, `b ^ (2403 𝔰.n⁹ f) * decayConst` times the constant of Siegel's step and of
+Poisson summation, is at most `b⁻¹⁰ b^(-6 𝔰.k numSieved)` times `mainSecondMoment` times
+`unipotentCovolume²`. -/
+private lemma scaledSiegelConst_mul_error_le [S.IsAdmissible] {numSieved : ℕ}
+    (h_numSieved : numSieved ≤ Core.numInfPlaces E) (hb : 1 ≤ S.b)
+    (h_id : 0 ≤ S.identitySecondMoment) :
+    S.scaledSiegelConst * (volÔ E ^ 𝔰.n * (Fintype.card S.BesselCoord / S.frameScaleProd) ^ 2 /
+        𝔰.openCellConst ^ Core.numInfPlaces E) *
+        (S.b ^ (2403 * 𝔰.n ^ 9 * Core.numInfPlaces E) * S.decayConst) ≤
+      S.b⁻¹ ^ 10 * ((S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.mainSecondMoment *
+        S.unipotentCovolume ^ 2) := by
+  -- The extra ten powers pay for the explicit factor `b⁻¹⁰` in the error bound.
+  let e : ℕ := 2403 * 𝔰.n ^ 9 * Core.numInfPlaces E + 𝔰.n ^ 9 * Core.numInfPlaces E +
+    2 * 𝔰.k * Core.numInfPlaces E + 10
+  have h_exp : e + 6 * 𝔰.k * numSieved ≤ 11 * (𝔰.k * Core.numInfPlaces E) := by
+    have h_rank : 512000 * 𝔰.n ^ 9 ≤ 𝔰.k := S.pow_le_k.trans_eq' (by ring)
+    dsimp [e]
+    linarith [Nat.mul_le_mul_right (Core.numInfPlaces E) h_rank,
+      Nat.mul_le_mul_left 𝔰.k h_numSieved,
+      show 0 < 𝔰.n ^ 9 * Core.numInfPlaces E from
+        Nat.mul_pos (by positivity) Fintype.card_pos]
+  calc
+    _ = S.b ^ (2403 * 𝔰.n ^ 9 * Core.numInfPlaces E) * (S.scaledSiegelConst *
+        (volÔ E ^ 𝔰.n * (Fintype.card S.BesselCoord / S.frameScaleProd) ^ 2 /
+          𝔰.openCellConst ^ Core.numInfPlaces E) * S.decayConst) := by ring
+    _ ≤ S.b ^ (2403 * 𝔰.n ^ 9 * Core.numInfPlaces E) * (S.b ^ (𝔰.n ^ 9 * Core.numInfPlaces E) *
+        (S.b ^ (2 * 𝔰.k * Core.numInfPlaces E) * S.identitySecondMoment *
+          S.unipotentCovolume ^ 2)) := by
+      grw [scaledSiegelConst_mul_decayConst_le, IsAdmissible.card_besselCoord_le]
+    _ = S.b⁻¹ ^ 10 * (S.b ^ e * S.identitySecondMoment * S.unipotentCovolume ^ 2) := by
+      simp only [e, pow_add, inv_pow]
+      field_simp
+    _ ≤ S.b⁻¹ ^ 10 * ((S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.mainSecondMoment *
+        S.unipotentCovolume ^ 2) := by
+      grw [pow_mul_identitySecondMoment_le_of_add_le h_exp]
+
 /-- Let `S` be admissible with size parameter `b`, `kPred = 𝔰.k - 1`, and let the number `numSieved`
 of places at which vectors are fixed be at most `f`, the number of infinite places. The theorem
 `sieve` bounds a sum of last entry densities over pairs of heads by `(∏ i, poissonConst i) * ((∏ v,
@@ -329,25 +366,7 @@ lemma sieve_constant_le [S.IsAdmissible] {kPred numSieved : ℕ} (hk : 𝔰.k = 
   -- The errors: they are at most `b ^ (O(n⁹ f))` times `dim` times the identity second moment,
   -- which is at most `b ^ (-11 𝔰.k f)` times the main second moment.
   have h_error : S.scaledSiegelConst * w * (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst) ≤
-      S.b⁻¹ ^ 10 * y := by
-    -- The extra ten powers pay for the explicit factor `b⁻¹⁰` in the error bound.
-    let e : ℕ := 2403 * 𝔰.n ^ 9 * f + 𝔰.n ^ 9 * f + 2 * 𝔰.k * f + 10
-    have h_exp : e + 6 * 𝔰.k * numSieved ≤ 11 * (𝔰.k * f) := by
-      have h_rank : 512000 * 𝔰.n ^ 9 ≤ 𝔰.k := S.pow_le_k.trans_eq' (by ring)
-      dsimp [e]
-      linarith [Nat.mul_le_mul_right f h_rank, Nat.mul_le_mul_left 𝔰.k h_numSieved,
-        show 0 < 𝔰.n ^ 9 * f from Nat.mul_pos (by positivity) Fintype.card_pos]
-    calc
-      _ = S.b ^ (2403 * 𝔰.n ^ 9 * f) * (S.scaledSiegelConst * w * S.decayConst) := by ring
-      _ ≤ S.b ^ (2403 * 𝔰.n ^ 9 * f) * (S.b ^ (𝔰.n ^ 9 * f) *
-          (S.b ^ (2 * 𝔰.k * f) * S.identitySecondMoment * S.unipotentCovolume ^ 2)) := by
-        grw [scaledSiegelConst_mul_decayConst_le, IsAdmissible.card_besselCoord_le]
-      _ = S.b⁻¹ ^ 10 * (S.b ^ e * S.identitySecondMoment * S.unipotentCovolume ^ 2) := by
-        simp only [e, pow_add, inv_pow]
-        field_simp
-      _ ≤ S.b⁻¹ ^ 10 * y := by
-        dsimp only [y]
-        grw [pow_mul_identitySecondMoment_le_of_add_le h_exp]
+      S.b⁻¹ ^ 10 * y := scaledSiegelConst_mul_error_le h_numSieved hb h_id
   calc
     _ = r ^ 2 * ((1 + S.b⁻¹ ^ 6) *
         (S.scaledSiegelConst * w * ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
