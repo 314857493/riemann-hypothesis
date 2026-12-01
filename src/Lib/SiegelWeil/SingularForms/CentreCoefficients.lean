@@ -916,24 +916,15 @@ lemma ShearInvariant.borderedCentreCoeff_eq (hD : D.kAdelic = A.iAdelic * B.kAde
     A.borderedCentreCoeff B T f g = A.partialMean B D T f g := by
   simp [borderedCentreCoeff_eq_quotMean hD hf, h_shear.partialMean_radicalCentre_mul hD hf hU]
 
-/-- Let the frame of D be the image of the frame of B, let f be automorphic, T a p×p matrix over E
-and U a nonempty set of finite places. Let f⁺(g) be the mean over adelic rows b, modulo rational
-ones, of the coefficient of f along D at T at n₋(b) g. Suppose f⁺ is invariant at all points z g,
-for z in the adelic centre of the radical for A, under the shears for U: the ν with matrix
-1 + ē·uc − e·a, where e is the idempotent of U, u the isotropic vector of A and cu = 0. Then the
-coefficient of f along the composite of A and B at 0 ⊕ T is invariant at g under the elements
-`A.radicalElement c z` of the adelic radical for A. -/
-lemma borderedCentreCoeff_radicalElement_mul (hD : D.kAdelic = A.iAdelic * B.kAdelic)
-  {f : G E s → ℂ}
-    (hf : IsAutFunction W f) {T : Matrix p p E} {U : Set (FinPlace E)} (hU : U.Nonempty)
-    {g : G E s} (h_shear : ∀ z : Matrix Unit Unit (𝔸 E),
-      A.ShearInvariant B D T f (idemAdele U) (A.radicalCenter z * g))
-    (z : Matrix Unit Unit (𝔸 E)) :
-    ∀ c : Matrix ((p ⊕ p) ⊕ n₂) Unit (𝔸 E),
-      A.borderedCentreCoeff B T f (A.radicalElement c z * g) = A.borderedCentreCoeff B T f g := by
-  let e : 𝔸 E := idemAdele U
-  -- By strong approximation it suffices to take `c = W₀.x⁻¹ Y + e • y` with `Y` rational.
-  refine (denseRange_rat_matrix_add hU W₀.x).eq fun ⟨Y, y⟩ ↦ ?_
+/-- Let `W` be a Hermitian space over `E` of signature `s`, let `A` split `W` as a line plus `W₀`,
+let `B` split `W₀` over `W₂` of isotropic rank `p`, let `f` be automorphic on `W`, and let `T` be
+a `p × p` matrix over `E`. For any rational column vector `Y` on `W₀` and any `g' : G E s`, the
+rational radical element `A.radicalElement (W₀.x⁻¹ Y) 0` leaves `A.borderedCentreCoeff B T f`
+invariant on the left at `g'`. -/
+private lemma borderedCentreCoeff_radicalElement_rat_mul {f : G E s → ℂ} (hf : IsAutFunction W f)
+    (T : Matrix p p E) (Y : Matrix ((p ⊕ p) ⊕ n₂) Unit E) (g' : G E s) :
+    A.borderedCentreCoeff B T f (A.radicalElement (W₀.x⁻¹.val * Y.map toAdele) 0 * g') =
+      A.borderedCentreCoeff B T f g' := by
   -- The rational point `A.radicalElement (W₀.x⁻¹ Y) 0` acts on the frame of `A.comp B` by a
   -- unipotent matrix `u` with `uᴴ (0 ⊕ T) u = 0 ⊕ T`.
   let Y₀ : Matrix ((p ⊕ p) ⊕ n₂) Unit (𝔸 E) := W₀.x⁻¹.val * Y.map toAdele
@@ -954,14 +945,35 @@ lemma borderedCentreCoeff_radicalElement_mul (hD : D.kAdelic = A.iAdelic * B.kAd
       rw [hB, Matrix.map_mul, Matrix.map_mul, ← conjTranspose_map_toAdele, W₀.map_J,
         conjTranspose_mul]
       simp only [Matrix.mul_assoc]
+  rw [borderedCentreCoeff,
+    centreCoeff_rat_mul _ hf _ (A.radicalElement_mem_Gamma Y (by simp)) u h_frame]
+  simp only [u, fromBlocks_conjTranspose, conjTranspose_one, conjTranspose_zero,
+    fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one,
+    add_zero, zero_add]
+
+/-- Let the frame of D be the image of the frame of B, let f be automorphic, T a p×p matrix over E
+and U a nonempty set of finite places. Let f⁺(g) be the mean over adelic rows b, modulo rational
+ones, of the coefficient of f along D at T at n₋(b) g. Suppose f⁺ is invariant at all points z g,
+for z in the adelic centre of the radical for A, under the shears for U: the ν with matrix
+1 + ē·uc − e·a, where e is the idempotent of U, u the isotropic vector of A and cu = 0. Then the
+coefficient of f along the composite of A and B at 0 ⊕ T is invariant at g under the elements
+`A.radicalElement c z` of the adelic radical for A. -/
+lemma borderedCentreCoeff_radicalElement_mul (hD : D.kAdelic = A.iAdelic * B.kAdelic)
+  {f : G E s → ℂ}
+    (hf : IsAutFunction W f) {T : Matrix p p E} {U : Set (FinPlace E)} (hU : U.Nonempty)
+    {g : G E s} (h_shear : ∀ z : Matrix Unit Unit (𝔸 E),
+      A.ShearInvariant B D T f (idemAdele U) (A.radicalCenter z * g))
+    (z : Matrix Unit Unit (𝔸 E)) :
+    ∀ c : Matrix ((p ⊕ p) ⊕ n₂) Unit (𝔸 E),
+      A.borderedCentreCoeff B T f (A.radicalElement c z * g) = A.borderedCentreCoeff B T f g := by
+  let e : 𝔸 E := idemAdele U
+  -- By strong approximation it suffices to take `c = W₀.x⁻¹ Y + e • y` with `Y` rational.
+  refine (denseRange_rat_matrix_add hU W₀.x).eq fun ⟨Y, y⟩ ↦ ?_
+  let Y₀ : Matrix ((p ⊕ p) ⊕ n₂) Unit (𝔸 E) := W₀.x⁻¹.val * Y.map toAdele
   have h_rat (g' : G E s) :
       A.borderedCentreCoeff B T f (A.radicalElement Y₀ 0 * g') =
-        A.borderedCentreCoeff B T f g' := by
-    rw [borderedCentreCoeff,
-      centreCoeff_rat_mul _ hf _ (A.radicalElement_mem_Gamma Y (by simp)) u h_frame]
-    simp only [u, fromBlocks_conjTranspose, conjTranspose_one, conjTranspose_zero,
-      fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one,
-      add_zero, zero_add]
+        A.borderedCentreCoeff B T f g' :=
+    borderedCentreCoeff_radicalElement_rat_mul hf T Y g'
   -- The centre of the radical for `A` pairs trivially with `0 ⊕ T`.
   have h_centre (M : Matrix Unit Unit (𝔸 E)) (g' : G E s) :
       A.borderedCentreCoeff B T f (A.radicalCenter M * g') = A.borderedCentreCoeff B T f g' := by
