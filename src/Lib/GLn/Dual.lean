@@ -763,6 +763,67 @@ lemma map_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n 
   simp [cartanProduct, ← mul_inclMatrix, ← map_inclMatrix f, schur_map hkp.fitsRanks,
     schur_map hkm.fitsRanks, dotProduct, mulVec, vecMulVec_apply]
 
+/-- Let `Φ` be a finite index type of factors, let `ε : N ⊕ m ≃ n` split the finite letter type
+`n` into `N` and `m`, and let weights `kp`, `km : Φ → ℕ → ℕ` satisfy `HasColumnsBelow n N kp` and
+`HasColumnsBelow n m km` (`card N ≤ card n` with no column of height `h` satisfying
+`card N ≤ h < card n`, and likewise for `m`, `km`). Over a field `K` of characteristic zero, let
+`u : Φ → GL N K` and `w : Φ → GL m K`, and let `y` and `η` be the images of the standard evaluation
+vectors `weylEval` (at `permArray` of `rowEquivFin`) under `schur kp (fun τ ↦ (u τ).val)` and
+`schur km (fun τ ↦ (w τ).val)`. Then the tensor product of
+`schur kp (fun _ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y` and
+`schur km (fun _ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η` (written `(vecMulVec _ _)ᵀ.vec`) lies in the image
+of `(mixedCartan n kp km).matrix.map (↑) *ᵥ ·`: it equals
+`(mixedCartan n kp km).matrix.map (↑) *ᵥ v` for some `v : WeylIndex n (mixedWeight n kp km) → K`.
+-/
+private lemma exists_mixedCartan_mulVec_eq_tensor_weylEval
+    (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
+    {K : Type} [Field K] [CharZero K] (u : Φ → GL N K) (w : Φ → GL m K) :
+    ∃ v : WeylIndex n (mixedWeight n kp km) → K,
+      (vecMulVec
+        (schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ
+          (schur kp (fun τ : Φ ↦ (u τ).val) *ᵥ weylEval (fun _ : Φ ↦ N) kp
+            (permArray fun (τ : Φ) (i : N) ↦ (rowEquivFin (fun _ : Φ ↦ N) τ i : ℕ))))
+        (schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ
+          (schur km (fun τ : Φ ↦ (w τ).val) *ᵥ weylEval (fun _ : Φ ↦ m) km
+            (permArray fun (τ : Φ) (i : m) ↦ (rowEquivFin (fun _ : Φ ↦ m) τ i : ℕ)))))ᵀ.vec =
+        (mixedCartan n kp km).matrix.map (↑) *ᵥ v := by
+  -- `δ` puts the letters of `N` first, in order, and those of `m` last, in reverse order;
+  -- `g τ` is the block matrix of `u τ` and `(w τ)ᵀ⁻¹`, with rows along `ε` and columns along `δ`.
+  have h_card : card N + card m = card n := by simp [← card_congr ε]
+  let δ : N ⊕ m ≃ n :=
+    (((equivFin N).sumCongr ((equivFin m).trans Fin.revPerm)).trans finSumFinEquiv).trans
+      ((finCongr h_card).trans (equivFin n).symm)
+  have h_unit (τ : Φ) : IsUnit (reindex ε δ (fromBlocks (u τ).val 0 0 (w τ).valᵀ⁻¹)) := by simp
+  let g (τ : Φ) : GL n K := (h_unit τ).unit
+  -- The tensor is the image under `mixedCartan` of the translate by `g` of the evaluation vector.
+  refine ⟨weylRep (mixedWeight n kp km) (mixedDetExp n km) g *ᵥ
+    weylEval (fun _ : Φ ↦ n) (mixedWeight n kp km)
+      (permArray fun (_ : Φ) (a : n) ↦ (equivFin n a).val), ?_⟩
+  rw [MixedCartanEmbedding.intertwines, MixedCartanEmbedding.top]
+  -- Each coordinate is a product of minors; compare the entries of the matrices, block by block.
+  -- The columns read lie in the block of `N`, or of `m`, because `kp` and `km` are
+  -- `HasColumnsBelow`.
+  ext
+  simp [hkp, hkm, g, inclMatrix, ← card_congr ε,
+    schur_mulVec_weylEval_of_schurDetExp_eq_zero,
+    inv_fromBlocks_zero₂₁_of_isUnit_iff, Matrix.one_apply, vecMulVec_apply, kronecker_mulVec_vec,
+    mul_vecMulVec, vecMulVec_mul, vecMul_transpose, weylEvalAt]
+  unfold weylEval nablaBasis tableauPoly minor
+  simp only [Function.comp_apply, map_prod, RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map,
+    of_apply, MvPolynomial.eval_X]
+  -- Each side is the product of the minors of the `N`-block and of the `m`-block, in the two
+  -- orders; `congr!` matches them entry by entry, and each entry is closed by the case split on
+  -- the block of `ε.symm`.
+  refine (mul_comm _ _).trans ?_
+  congr!
+  all_goals
+    simp [← ε.symm_apply_eq, permArray, reindex_equiv δ, δ]
+    rcases ε.symm _ with i | i
+    · simp
+      grind [univ.sum_eq_zero, Fin]
+    · simp
+      grind [univ.sum_eq_zero, Fin]
+
 /-- Let `ε : N ⊕ m ≃ n` split the letters. Let `kp` satisfy `HasColumnsBelow n N kp`:
 `card N ≤ card n` and `kp` has no columns of height `h` with `card N ≤ h < card n`; let `km`
 likewise satisfy `HasColumnsBelow n m km`. Let `K` be a field of characteristic zero, `y` a vector
@@ -780,7 +841,8 @@ lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [Decidable
       (vecMulVec (schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
         (schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
   -- Both sides are bilinear in `(y, η)`; `T` is the right side. By `ext_schur_weylEval` it suffices
-  -- to take for `y` and `η` the translates of evaluation vectors by invertible `u` and `w`.
+  -- to take for `y` and `η` the translates of evaluation vectors by invertible `u` and `w`, where
+  -- `exists_mixedCartan_mulVec_eq_tensor_weylEval` puts `T y η` in the image of `mixedCartan`.
   let T : (WeylIndexFamily (fun _ : Φ ↦ N) kp → K) →ₗ[K] (WeylIndexFamily (fun _ : Φ ↦ m) km → K)
     →ₗ[K]
       WeylIndex n kp × WeylIndex n km → K :=
@@ -803,43 +865,9 @@ lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [Decidable
   set η : WeylIndexFamily (fun _ : Φ ↦ m) km → K := schur km (fun τ : Φ ↦ (w τ).val) *ᵥ
     weylEval (fun _ : Φ ↦ m) km
       (permArray fun (τ : Φ) (i : m) ↦ (rowEquivFin (fun _ : Φ ↦ m) τ i : ℕ)) with hη
-  -- `δ` puts the letters of `N` first, in order, and those of `m` last, in reverse order;
-  -- `g τ` is the block matrix of `u τ` and `(w τ)ᵀ⁻¹`, with rows along `ε` and columns along `δ`.
-  have h_card : card N + card m = card n := by simp [← card_congr ε]
-  let δ : N ⊕ m ≃ n :=
-    (((equivFin N).sumCongr ((equivFin m).trans Fin.revPerm)).trans finSumFinEquiv).trans
-      ((finCongr h_card).trans (equivFin n).symm)
-  have h_unit (τ : Φ) : IsUnit (reindex ε δ (fromBlocks (u τ).val 0 0 (w τ).valᵀ⁻¹)) := by simp
-  let g (τ : Φ) : GL n K := (h_unit τ).unit
-  -- The tensor is the image under `mixedCartan` of the translate by `g` of the evaluation vector.
-  have h_range : T y η = (mixedCartan n kp km).matrix.map (↑) *ᵥ
-      weylRep (mixedWeight n kp km) (mixedDetExp n km) g *ᵥ
-        weylEval (fun _ : Φ ↦ n) (mixedWeight n kp km)
-          (permArray fun (_ : Φ) (a : n) ↦ (equivFin n a).val) := by
-    rw [MixedCartanEmbedding.intertwines, MixedCartanEmbedding.top]
-    -- Each coordinate is a product of minors; compare the entries of the matrices, block by block.
-    -- The columns read lie in the block of `N`, or of `m`, because `kp` and `km` are
-    -- `HasColumnsBelow`.
-    ext
-    simp [hy, hη, hkp, hkm, g, T, inclMatrix, ← card_congr ε,
-      schur_mulVec_weylEval_of_schurDetExp_eq_zero,
-      inv_fromBlocks_zero₂₁_of_isUnit_iff, Matrix.one_apply, vecMulVec_apply, kronecker_mulVec_vec,
-      mul_vecMulVec, vecMulVec_mul, vecMul_transpose, weylEvalAt]
-    unfold weylEval nablaBasis tableauPoly minor
-    simp only [Function.comp_apply, map_prod, RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map,
-      of_apply, MvPolynomial.eval_X]
-    -- Each side is the product of the minors of the `N`-block and of the `m`-block, in the two
-    -- orders; `congr!` matches them entry by entry, and each entry is closed by the case split on
-    -- the block of `ε.symm`.
-    refine (mul_comm _ _).trans ?_
-    congr!
-    all_goals
-      simp [← ε.symm_apply_eq, permArray, reindex_equiv δ, δ]
-      rcases ε.symm _ with i | i
-      · simp
-        grind [univ.sum_eq_zero, Fin]
-      · simp
-        grind [univ.sum_eq_zero, Fin]
+  obtain ⟨v, h_range⟩ : ∃ v : WeylIndex n (mixedWeight n kp km) → K,
+      T y η = (mixedCartan n kp km).matrix.map (↑) *ᵥ v :=
+    exists_mixedCartan_mulVec_eq_tensor_weylEval ε hkp hkm u w
   -- At `g = 1` the Schur matrices in `cartanProduct` are those of the inclusions of the letters.
   have h_one : cartanProduct ε 1 y η = (mixedCartanLeftInv n kp km).map (↑) *ᵥ T y η := by
     rw [cartanProduct_apply, h_T]
