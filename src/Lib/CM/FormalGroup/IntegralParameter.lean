@@ -40,7 +40,7 @@ class mod `m`, and the integrality of the solutions of a functional equation `Y(
   least two, a solution `Y = z + ⋯` of `Y(π z) / π = Y - Y ^ q + π E(Y)` is integral, by induction
   on the degree (`New.mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow`), and `Y - Y ^ q ≡ z` modulo
   `π` (`New.C_dvd_sub_pow_sub_X_of_rescale_eq`).
-* `New.dvd_coeff_sub_of_C_dvd_sub_pow_sub_X`: let `π` be a non-unit dividing `p` and `q > 1` a power
+* `New.dvd_coeff_sub_of_C_dvd_sub_pow_sub_X`: let `π` divide `p` and `q > 1` a power
   of `p`. If `Y(0) = 0` and `Y - Y ^ q ≡ z` modulo `π`, then `Y ≡ ∑ z ^ q ^ j` modulo `π`.
 
 Notions from other files:
@@ -66,19 +66,25 @@ section IntegralParameter
 
 open PowerSeries WithPiTopology
 
+attribute [local simp] PowerSeries.constantCoeff_subst_of_constantCoeff_zero'
+
 namespace New
 
 variable {p : ℕ} [Fact p.Prime]
 
+/-- The embedding `seriesToCp` coincides with `PowerSeries.map` along the inclusion. -/
 lemma seriesToCp_eq_map (g : (valRingCp p)⟦X⟧) :
     seriesToCp g = PowerSeries.map (valRingCp p).subtype g := rfl
 
+/-- The `n`-th power series coefficient commutes with the embedding `seriesToCp`. -/
 lemma coeff_seriesToCp (n : ℕ) (g : (valRingCp p)⟦X⟧) :
     coeff n (seriesToCp g) = (coeff n g : valRingCp p) := rfl
 
+/-- The constant coefficient of `seriesToCp g` is the coercion of `constantCoeff g`. -/
 lemma constantCoeff_seriesToCp (g : (valRingCp p)⟦X⟧) :
     constantCoeff (seriesToCp g) = (constantCoeff g : valRingCp p) := rfl
 
+/-- The derivative of `seriesToCp g` is `seriesToCp` of the derivative of `g`. -/
 lemma derivative_seriesToCp (g : (valRingCp p)⟦X⟧) :
     d⁄dX (seriesToCp g) = seriesToCp (d⁄dX g) :=
   (map_pderiv (valRingCp p).subtype () g).symm
@@ -92,18 +98,6 @@ structure IsSeriesGenerator (A : Subring ℂ_[p]⟦X⟧) (T : ℂ_[p]⟦X⟧) : 
   coeff_one : coeff 1 T = 1
   /-- The elements of `A` are the series `g(T)` with `g` integral. -/
   mem_iff (f : ℂ_[p]⟦X⟧) : f ∈ A ↔ ∃ g : (valRingCp p)⟦X⟧, f = subst T (seriesToCp g)
-
-/-- The series `f(T)` and `f` have the same constant term, if `T(0) = 0`. -/
-@[simp]
-lemma constantCoeff_subst_eq {T : ℂ_[p]⟦X⟧} (hT₀ : T.constantCoeff = 0) {f : ℂ_[p]⟦X⟧} :
-    constantCoeff (f.subst T) = f.constantCoeff :=
-  PowerSeries.constantCoeff_subst_of_constantCoeff_zero hT₀ f
-
-/-- Substituting `a X` in `f(T)` gives `f(T(a X))`, if `T(0) = 0`. -/
-lemma rescale_subst {a : ℂ_[p]} {T : ℂ_[p]⟦X⟧} (hT₀ : T.constantCoeff = 0) {f : ℂ_[p]⟦X⟧} :
-    rescale a (f.subst T) = f.subst (rescale a T) := by
-  rw [rescale_eq_subst, rescale_eq_subst,
-    subst_comp_subst_apply (.of_constantCoeff_zero' hT₀) (.of_constantCoeff_zero' (by simp))]
 
 /-- For integral series `F`, `G` and a series `T` with `F(0) = T(0) = 0`, the composite `G ∘ F`
 formed over `𝔬` satisfies `(G ∘ F)(T) = G(F(T))`. -/
@@ -147,6 +141,7 @@ lemma exists_subst_inverse (hB : IsSeriesGenerator B T) :
   · rw [hg, subst_comp_subst_apply hT hZ, hZT, X_subst]
   · rw [hg, subst_comp_subst_apply hZ hT, hTZ, X_subst]
 
+/-- If `T` generates `B` in the sense of `IsSeriesGenerator`, then `T` lies in `B`. -/
 lemma generator_mem (hB : IsSeriesGenerator B T) : T ∈ B := by
   exact (hB.mem_iff T).2
     ⟨X, by simp [seriesToCp_eq_map, subst_X (.of_constantCoeff_zero' hB.constantCoeff_eq_zero)]⟩
@@ -163,6 +158,8 @@ lemma smul_mem (hB : IsSeriesGenerator B T) {c : ℂ_[p]} {f : ℂ_[p]⟦X⟧} (
   exact (mul_le_of_le_one_left (norm_nonneg _) hc).trans (hf n)
 
 
+/-- If `T` generates `B` in the sense of `IsSeriesGenerator`, then the linear coefficient of every
+`f ∈ B` has norm at most one. -/
 lemma norm_coeff_one_le_one (hB : IsSeriesGenerator B T) {f : ℂ_[p]⟦X⟧} (hf : f ∈ B) :
     ‖f.coeff 1‖ ≤ 1 := by
   -- The linear coefficient of `f = g(T)` is that of the integral series `g`, as `T = X + ⋯`.
@@ -202,18 +199,27 @@ lemma exists_mul_eq_one (hB : IsSeriesGenerator B T) {f : ℂ_[p]⟦X⟧} (hf : 
   refine ⟨subst T (seriesToCp v), (hB.mem_iff _).2 ⟨v, rfl⟩, ?_⟩
   simp [← coe_substAlgHom (.of_constantCoeff_zero' hT₀), ← map_mul, hv]
 
+/-- Let `B = 𝒪[[T]]` (`IsSeriesGenerator B T`: `T = X + ⋯` and `B` is the ring of all integral
+series in `T`), let `f` be a series with integral coefficients (an element of the range of
+`seriesToCp`) and `h ∈ B` without constant term. Then `f(h) ∈ B`. -/
+lemma subst_mem (hB : IsSeriesGenerator B T)
+    {f h : ℂ_[p]⟦X⟧} (hf : f ∈ seriesToCp.range) (hh : h ∈ B) (hh_zero : constantCoeff h = 0) :
+    f.subst h ∈ B := by
+  obtain ⟨G, rfl⟩ : ∃ G : (valRingCp p)⟦X⟧, seriesToCp G = f := hf
+  obtain ⟨F, rfl⟩ := (hB.mem_iff h).1 hh
+  have hF : constantCoeff F = 0 := by
+    simpa [constantCoeff_subst_of_constantCoeff_zero' hB.constantCoeff_eq_zero,
+      constantCoeff_seriesToCp] using hh_zero
+  exact (hB.mem_iff _).2 ⟨G.subst F, (subst_seriesToCp_subst hB.constantCoeff_eq_zero hF G).symm⟩
+
 /-- Let `B = 𝔬[[T]]` be the ring of series in `T` over the valuation ring `𝔬` of `ℂ_[p]`. If
 `T(a X)` lies in `B`, then `B` is stable under `f ↦ f(a X)`. -/
 lemma rescale_mem (hB : IsSeriesGenerator B T) {a : ℂ_[p]} {f : ℂ_[p]⟦X⟧} (hT : rescale a T ∈ B)
     (hf : f ∈ B) : rescale a f ∈ B := by
-  -- If `T(a X) = u(T)` and `f = g(T)`, then `f(a X) = (g ∘ u)(T)`.
-  have hT₀ : constantCoeff T = 0 := hB.constantCoeff_eq_zero
-  obtain ⟨u, hu⟩ := (hB.mem_iff _).1 hT
+  -- Write `f = g(T)` with `g` integral, then substitute `T(a X)` into `g`.
   obtain ⟨g, rfl⟩ := (hB.mem_iff f).1 hf
-  have hu₀ : constantCoeff u = 0 := by
-    simpa [hT₀, constantCoeff_seriesToCp] using (congrArg constantCoeff hu).symm
-  refine (hB.mem_iff _).2 ⟨subst u g, ?_⟩
-  rw [rescale_subst hT₀, hu, subst_seriesToCp_subst hT₀ hu₀]
+  rw [rescale_subst hB.constantCoeff_eq_zero]
+  exact hB.subst_mem ⟨g, rfl⟩ hT (by simp [hB.constantCoeff_eq_zero])
 
 end IsSeriesGenerator
 
@@ -334,6 +340,8 @@ namespace New
 
 variable {p : ℕ} [Fact p.Prime] {m r n : ℕ} {f T : ℂ_[p]⟦X⟧}
 
+/-- The embedding `seriesToCp` of series over the valuation ring of `ℂ_[p]` into `ℂ_[p]⟦X⟧` is
+injective. -/
 lemma seriesToCp_injective : Function.Injective (seriesToCp : (valRingCp p)⟦X⟧ → ℂ_[p]⟦X⟧) :=
   map_injective (valRingCp p).subtype Subtype.coe_injective
 
@@ -341,9 +349,12 @@ lemma seriesToCp_injective : Function.Injective (seriesToCp : (valRingCp p)⟦X�
 noncomputable def congruencePart (m r : ℕ) (f : ℂ_[p]⟦X⟧) : ℂ_[p]⟦X⟧ :=
   mk fun n ↦ if n ≡ r [MOD m] then f.coeff n else 0
 
+/-- The `n`-th coefficient of `congruencePart m r f` is that of `f` if `n ≡ r` mod `m`, and `0`
+otherwise. -/
 lemma coeff_congruencePart (f : ℂ_[p]⟦X⟧) :
     coeff n (congruencePart m r f) = if n ≡ r [MOD m] then coeff n f else 0 := coeff_mk n _
 
+/-- Taking the part in degrees `≡ r` mod `m` is idempotent. -/
 lemma congruencePart_congruencePart (f : ℂ_[p]⟦X⟧) :
     congruencePart m r (congruencePart m r f) = congruencePart m r f := by
   ext n
@@ -425,8 +436,12 @@ def integralBelow (n : ℕ) : Subring ℂ_[p]⟦X⟧ where
     rw [HasAntidiagonal.mem_antidiagonal] at hij
     exact mul_mem (hf i (by omega)) (hg j (by omega))
 
+/-- A series lies in `integralBelow p n` if and only if its coefficients in degrees below `n` have
+norm at most one. -/
 lemma mem_integralBelow : f ∈ integralBelow p n ↔ ∀ k < n, ‖coeff k f‖ ≤ 1 := Iff.rfl
 
+/-- The series `X * f` lies in `integralBelow p (n + 1)` if and only if `f` lies in
+`integralBelow p n`. -/
 lemma X_mul_mem_integralBelow : X * f ∈ integralBelow p (n + 1) ↔ f ∈ integralBelow p n := by
   rw [mem_integralBelow, Nat.forall_lt_succ_left]
   simp [mem_integralBelow, coeff_succ_X_mul]
@@ -441,6 +456,7 @@ lemma subst_seriesToCp_mem_integralBelow (hT₀ : constantCoeff T = 0) (hT : T �
   exact finsum_induction (· ∈ valRingCp p) (zero_mem _) (fun _ _ ↦ add_mem)
     fun i ↦ mul_mem (SetLike.coe_mem (coeff i g)) (pow_mem hT i k hk)
 
+/-- The rings `integralBelow p n` decrease as `n` grows. -/
 lemma integralBelow_anti {k n : ℕ} (hkn : k ≤ n) : integralBelow p n ≤ integralBelow p k :=
   fun _ hf j hj ↦ hf j (hj.trans_le hkn)
 
@@ -611,12 +627,14 @@ lemma coeff_eq_of_sub_pow_eq_X {R : Type*} [CommRing R] [CharP R p] {S : R⟦X�
   · exact sum_eq_zero fun l _ ↦ ite_eq_right fun hl ↦ hn ⟨l, hl⟩
 
 open scoped Classical in
-/-- If `π` is a non-unit that divides `p`, `q = p ^ e` with `e ≠ 0`, `S(0) = 0` and
+/-- If `π` divides `p`, `q = p ^ e` with `e ≠ 0`, `S(0) = 0` and
 `S - S ^ q ≡ z` modulo `π`, then `S ≡ ∑ z ^ q ^ j` modulo `π`. -/
-lemma dvd_coeff_sub_of_C_dvd_sub_pow_sub_X {R : Type*} [CommRing R] {π : R} (hπ : ¬IsUnit π)
+lemma dvd_coeff_sub_of_C_dvd_sub_pow_sub_X {R : Type*} [CommRing R] {π : R}
     (hπp : π ∣ p) {S : R⟦X⟧} {e : ℕ} (he : e ≠ 0) (hS₀ : constantCoeff S = 0)
     (hS : C π ∣ S - S ^ p ^ e - X) (n : ℕ) :
     π ∣ coeff n S - if ∃ j : ℕ, n = (p ^ e) ^ j then 1 else 0 := by
+  by_cases hπ : IsUnit π
+  · exact hπ.dvd
   -- Reduce modulo `π`: the quotient has characteristic `p`, where the equation determines `S`.
   let φ : R →+* R ⧸ Ideal.span {π} := Ideal.Quotient.mk (Ideal.span {π})
   have hφ {x : R} : φ x = 0 ↔ π ∣ x := Ideal.Quotient.eq_zero_iff_dvd π x

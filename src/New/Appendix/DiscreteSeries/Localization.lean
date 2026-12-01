@@ -1,8 +1,9 @@
 module
 
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import TauCeti.Analysis.Matrix.Spectrum
+import New.Appendix.DiscreteSeries.Positions
 public import New.Appendix.DiscreteSeries.SteepParameters
 import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
@@ -143,13 +144,14 @@ lemma norm_sub_one_sq (g : USign ε) :
     _ = 2 * ‖y‖ ^ 2 - 2 * x.trace.re := by
       simp [frobenius_norm_sq_eq_sum_norm_sq, trace, re_sum, mul_sum, sum_sub_distrib]
 
+/-- Left multiplication by `signMatrix ε` preserves the Frobenius norm of a matrix. -/
 lemma norm_signMatrix_mul (A : Matrix n n ℂ) : ‖signMatrix ε * A‖ = ‖A‖ :=
   frobenius_norm_mul_of_unitary (by rw [conjTranspose_signMatrix, signMatrix_mul_self]) A
 
+/-- Conjugating `Aᴴ` by `signMatrix ε` preserves the Frobenius norm of `A`. -/
 lemma norm_signMatrix_mul_conjTranspose_mul_signMatrix (A : Matrix n n ℂ) :
     ‖signMatrix ε * Aᴴ * signMatrix ε‖ = ‖A‖ := by
-  rw [mul_assoc, norm_signMatrix_mul, ← conjTranspose_signMatrix (ε := ε), ← conjTranspose_mul,
-    frobenius_norm_conjTranspose, norm_signMatrix_mul]
+  rw [norm_signMatrix_conj, frobenius_norm_conjTranspose]
 
 /-- For `g` in `U(ε)`, the noncompact parts of `g⁻¹` and of `g` have the same Frobenius norm. -/
 lemma norm_noncompactPart_inv (g : USign ε) :
@@ -179,6 +181,27 @@ lemma norm_sub_one_le_norm_mul_self_sub_one {z : Matrix X X ℂ} (hz : z.PosSemi
     exact h_pos.trace_nonneg
   exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (real_le_real.1 (sub_nonneg.1 h_trace))
 
+/-- A matrix `a` with `‖aᴴ * a - 1‖ ≤ 6 r ^ 2` for `0 < r ≤ 1 / 6` is a unitary matrix `k₁` times
+a matrix `z₁` with `‖z₁ - 1‖ ≤ r`, in Frobenius norm. -/
+private lemma exists_unitary_mul_norm_sub_one_le {a : Matrix X X ℂ} {r : ℝ} (hr_pos : 0 < r)
+    (hr_small : r ≤ 6⁻¹) (h_gram : ‖aᴴ * a - 1‖ ≤ 6 * r ^ 2) :
+    ∃ k₁ ∈ unitaryGroup X ℂ, ∃ z₁ : Matrix X X ℂ, a = k₁ * z₁ ∧ ‖z₁ - 1‖ ≤ r := by
+  -- `a` is invertible as `aᴴ * a` is near `1`; its polar decomposition `a = k₁ * z₁` has
+  -- `aᴴ * a = z₁ * z₁`, and `z₁` is at least as close to `1` as `z₁ * z₁`.
+  have h_six : 6 * r ^ 2 ≤ r := by nlinarith
+  have ha_unit : IsUnit a := by
+    have h_small : ‖1 - aᴴ * a‖ < 1 := by linarith [norm_sub_rev (1 : Matrix X X ℂ) (aᴴ * a)]
+    have h_unit : IsUnit (aᴴ * a) := by simpa using isUnit_one_sub_of_norm_lt_one h_small
+    exact isUnit_of_mul_isUnit_right h_unit
+  obtain ⟨k₁, hk₁, z₁, hz₁, h_polar⟩ := exists_unitary_mul_posSemidef ha_unit
+  refine ⟨k₁, hk₁, z₁, h_polar, ?_⟩
+  have hk₁_inv : k₁ᴴ * k₁ = 1 := mem_unitaryGroup_iff'.1 hk₁
+  have h_sq : aᴴ * a = z₁ * z₁ := by
+    rw [h_polar, conjTranspose_mul, hz₁.isHermitian.eq, mul_assoc, ← mul_assoc k₁ᴴ, hk₁_inv,
+      one_mul]
+  rw [h_sq] at h_gram
+  linarith [norm_sub_one_le_norm_mul_self_sub_one hz₁]
+
 /-- The indicator function of the coordinates off `X`: under `e : X ⊕ Fin M ≃ n` it is `0` on the
 image of `X` and `1` on the image of `Fin M`. -/
 def offBlockIndicator (e : X ⊕ Fin M ≃ n) (i : n) : ℤ := (e.symm i).elim 0 1
@@ -187,6 +210,7 @@ def offBlockIndicator (e : X ⊕ Fin M ≃ n) (i : n) : ℤ := (e.symm i).elim 0
 abbrev onBlock (e : X ⊕ Fin M ≃ n) (A : Matrix n n ℂ) : Matrix X X ℂ :=
   A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)
 
+/-- The Frobenius norm of `onBlock e A` is at most the Frobenius norm of `A`. -/
 lemma norm_onBlock_le (e : X ⊕ Fin M ≃ n) (A : Matrix n n ℂ) : ‖onBlock e A‖ ≤ ‖A‖ := by
   rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
   simp only [frobenius_norm_sq_eq_sum_norm_sq, submatrix_apply, Function.comp_apply, ← e.sum_comp,
@@ -397,13 +421,33 @@ lemma apply_eq_zero_of_sub_one_eq_inclMatrix {α : Type*} {f : n → α} {c : α
   calc A i j = (A - 1) i j := by simp [show i ≠ j by grind]
     _ = 0 := by rw [hA, inclMatrix_mul_mul_conjTranspose_apply_eq_zero u h_outside]
 
+/-- Let `A - 1` be a matrix `u` on `ι` placed, by `inclMatrix`, in the rows and columns in the image
+of `σ`. If `f` takes the constant value `c` on the image of `σ`, then `diagonal f` acts by `c` on
+the left of `A - 1` and commutes with `A`. -/
+lemma diagonal_mul_sub_one_and_commute {ι : Type*} [Fintype ι] {f : n → ℂ} {c : ℂ} {σ : ι → n}
+    (hσ : ∀ x : ι, f (σ x) = c) {u : Matrix ι ι ℂ} {A : Matrix n n ℂ}
+    (hA : A - 1 = inclMatrix ℂ σ * (u * (inclMatrix ℂ σ)ᴴ)) :
+    diagonal f * (A - 1) = c • (A - 1) ∧ Commute (diagonal f) A := by
+  have h_left : diagonal f * inclMatrix ℂ σ = c • inclMatrix ℂ σ := by
+    ext i x
+    by_cases h : i = σ x <;> simp [inclMatrix, Matrix.one_apply, diagonal_mul, h, hσ]
+  have h_right : (inclMatrix ℂ σ)ᴴ * diagonal f = c • (inclMatrix ℂ σ)ᴴ := by
+    ext x j
+    by_cases h : j = σ x <;> simp [inclMatrix, Matrix.one_apply, mul_diagonal, h, hσ, eq_comm]
+  have h_mul_left : diagonal f * (A - 1) = c • (A - 1) := by
+    simp only [hA, ← Matrix.mul_assoc, h_left, Matrix.smul_mul]
+  have h_sub : Commute (diagonal f) (A - 1) := (commute_iff_eq _ _).2 <|
+    h_mul_left.trans (by simp only [hA, Matrix.mul_assoc, h_right, Matrix.mul_smul])
+  exact ⟨h_mul_left, by simpa using h_sub.add_right (.one_right _)⟩
+
 omit [DecidableEq X] in
 /-- Let `A - 1` be a matrix `u` on `X` placed, by `inclMatrix`, in the rows and columns in the image
 of `σ`, where the sign is `+1`. Then `A` is block diagonal for the signs `ε`. -/
 lemma mem_blockDiagAlg_of_sub_one_eq_inclMatrix {σ : X → n} (hσ_sign : ∀ x : X, ε (σ x) = 1)
     {u : Matrix X X ℂ} {A : Matrix n n ℂ} (hA : A - 1 = inclMatrix ℂ σ * (u * (inclMatrix ℂ σ)ᴴ)) :
     A ∈ blockDiagAlg ε :=
-  mem_blockDiagAlg.2 fun _ _ hij ↦ apply_eq_zero_of_sub_one_eq_inclMatrix hσ_sign hA hij
+  DiscreteSeries.mem_blockDiagAlg_iff_commute.2
+    (diagonal_mul_sub_one_and_commute (c := 1) (fun x ↦ by simp [hσ_sign x]) hA).2
 
 omit [Fintype n] [DecidableEq X] in
 /-- Let `A - 1` be a matrix `u` on `X` placed, by `inclMatrix`, in the rows and columns in the image
@@ -421,10 +465,8 @@ of `σ`, where the weight `w` is `0`. Then the diagonal matrix of `w` kills `A -
 lemma intDiagonal_mul_sub_one_eq_zero {w : n → ℤ} {σ : X → n} (hσ_weight : ∀ x : X, w (σ x) = 0)
     {u : Matrix X X ℂ} {A : Matrix n n ℂ} (hA : A - 1 = inclMatrix ℂ σ * (u * (inclMatrix ℂ σ)ᴴ)) :
     intDiagonal w * (A - 1) = 0 := by
-  ext i j
-  by_cases hi : w i = 0
-  · simp [diagonal_mul, hi]
-  · simp [diagonal_mul, sub_one_apply_eq_zero_of_weight_ne_zero hσ_weight hA i j hi]
+  simpa using (diagonal_mul_sub_one_and_commute (f := fun i ↦ (w i : ℂ)) (c := 0)
+    (fun x ↦ by simp [hσ_weight x]) hA).1
 
 omit [DecidableEq X] in
 /-- Let `g₀ ∈ U(ε)` be such that `g₀ - 1` is a matrix `x` on `X` placed, by `inclMatrix`, in the
@@ -482,12 +524,10 @@ lemma one_add_norm_sq_le_norm_det_one_add (A : Matrix n n ℂ) :
   convert one_add_sum_le_prod_one_add Finset.univ hA.eigenvalues_nonneg using 2
   · rw [← ofReal_inj, ← trace_star_mul_self_eq_norm_sq, hA.isHermitian.trace_eq_sum_eigenvalues]
     simp
-  · rw [show ‖(1 + Aᴴ * A).det‖ = ‖(Aᴴ * A).charpoly.eval (-1)‖ from by
-      rw [eval_charpoly, map_neg, map_one, ← neg_add', det_neg]
-      simp, hA.isHermitian.charpoly_eq, Polynomial.eval_prod, norm_prod]
-    exact prod_congr rfl fun i _ ↦ by
-      simpa [← neg_add', ← ofReal_one, ← ofReal_add] using
-        Complex.norm_of_nonneg (add_nonneg zero_le_one (hA.eigenvalues_nonneg i))
+  · rw [show (1 + Aᴴ * A).det = ((∏ i, (1 + hA.isHermitian.eigenvalues i) : ℝ) : ℂ) by
+        simpa using hA.isHermitian.det_one_sub_smul (-1 : ℂ)]
+    exact Complex.norm_of_nonneg
+      (prod_nonneg fun i _ ↦ add_nonneg zero_le_one (hA.eigenvalues_nonneg i))
 
 /-- The part of `gᴴ ε g = ε` that commutes with `ε` reads `aᴴ a = 1 + yᴴ y`, for the compact part
 `a = blockDiagPart ε g` and the noncompact part `y = noncompactPart ε g`. -/
@@ -568,11 +608,9 @@ lemma IsLaplaceDatum.norm_subOnePair_mul_intDiagonal_sq_le (hj : IsLaplaceDatum 
   -- Apply the bound for the rows to `g⁻¹ = ε gᴴ ε`.
   have h_inv : intDiagonal (offBlockIndicator e) * (subOnePair j s⁻¹).1 =
       signMatrix ε * ((subOnePair j s).1 * intDiagonal (offBlockIndicator e))ᴴ * signMatrix ε := by
-    simp only [map_inv, Prod.fst_inv, U.coe_inv (signMatrix_mul_self ε) (j s).1]
-    ext a b
-    rcases eq_or_ne a b with rfl | hab
-    · rcases units_eq_one_or (ε a) with ha | ha <;> simp [signMatrix, ha]
-    · simp [signMatrix, hab, mul_comm, mul_left_comm]
+    change _ = formAdjoint ε ε _
+    rw [formAdjoint_mul (η := ε), formAdjoint_intDiagonal, formAdjoint_sub_one]
+    simp only [map_inv, Prod.fst_inv]
   calc ‖(subOnePair j s).1 * intDiagonal (offBlockIndicator e)‖ ^ 2
       = ‖intDiagonal (offBlockIndicator e) * (subOnePair j s⁻¹).1‖ ^ 2 := by
         rw [h_inv, norm_signMatrix_mul_conjTranspose_mul_signMatrix]
@@ -661,20 +699,10 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le
     calc ‖aᴴ * a - 1‖ ≤ ‖intDiagonal (offBlockIndicator e) * (subOnePair j s).1‖ ^ 2 :=
           norm_onBlock_gram_sub_one_le e hj.sign_inl (j s).1
       _ ≤ 6 * r ^ 2 := by linarith [hj.norm_intDiagonal_mul_subOnePair_sq_le hB s]
-  have h_six : 6 * r ^ 2 ≤ r := by nlinarith
-  have ha_unit : IsUnit a := by
-    have h_small : ‖1 - aᴴ * a‖ < 1 := by linarith [norm_sub_rev (1 : Matrix X X ℂ) (aᴴ * a)]
-    have h_unit : IsUnit (aᴴ * a) := by simpa using isUnit_one_sub_of_norm_lt_one h_small
-    exact isUnit_of_mul_isUnit_right h_unit
-  -- Write `a = k₁ * z₁` with `k₁` unitary and `z₁` positive semidefinite.
-  obtain ⟨k₁, hk₁, z₁, hz₁, h_polar⟩ := exists_unitary_mul_posSemidef ha_unit
+  -- Write `a = k₁ * z₁` with `k₁` unitary and `z₁` within `r` of `1`.
+  obtain ⟨k₁, hk₁, z₁, h_polar, hz₁_near⟩ :=
+    exists_unitary_mul_norm_sub_one_le hr_pos hr_small h_gram
   have hk₁_inv : k₁ᴴ * k₁ = 1 := mem_unitaryGroup_iff'.1 hk₁
-  have hz₁_near : ‖z₁ - 1‖ ≤ r := by
-    have h_sq : aᴴ * a = z₁ * z₁ := by
-      rw [h_polar, conjTranspose_mul, hz₁.isHermitian.eq, mul_assoc, ← mul_assoc k₁ᴴ, hk₁_inv,
-        one_mul]
-    rw [h_sq] at h_gram
-    linarith [norm_sub_one_le_norm_mul_self_sub_one hz₁]
   obtain ⟨t, h_value, h_block, hy, hy'⟩ :
       ∃ t : S, l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧
         onBlock e (j t).1 = star k₁ * a ∧

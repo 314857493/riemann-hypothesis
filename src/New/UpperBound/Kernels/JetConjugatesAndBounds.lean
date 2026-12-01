@@ -268,9 +268,8 @@ theorem exists_map_schrodingerOp {P : Parameters} {s : ℕ} {n : Type} [Fintype 
   obtain ⟨c, u, h_vac, h_schrodinger⟩ := hL.scalesTranslations.exists_map_schrodingerOp hR
   refine ⟨c, fun hc ↦ ?_, u, h_vac, h_schrodinger⟩
   -- `L` is injective on the finite part, and the vacuum is a unit vector.
-  have h_zero : V.vacElem = 0 :=
+  exact V.vacElem_ne_zero <|
     hL.eq_zero_of_map_eq_zero vacElem_mem_finitePart (by rw [h_vac, hc, zero_smul])
-  simpa [h_zero] using V.dataInner_vacElem_vacElem
 
 end New.Parameters.IsJetConjugation
 
@@ -489,7 +488,7 @@ end ConjugatesOfJets
 ## Archimedean bounds for jets
 
 `New.Space.jetSeries V c f` is the Taylor series of the theta function of `f` at scale `c`.
-`New.jet ℂ Q` applies the differential operator `Q(∂)` at `0`.
+`jetPairing Q` applies the differential operator `Q(∂)` at `0`.
 -/
 
 namespace New
@@ -550,24 +549,17 @@ lemma norm_integral_normalizedVolume_le {ι : Type} [Fintype ι] {a C : ℝ}
   exact .of_integral_ne_zero ((integral_exp_neg_inv_mul_normalizedVolume ha).trans_ne
     (by positivity))
 
-/-- The vacuum `realVac y` has modulus `exp (-|y|² / 2)`. -/
-lemma norm_realVac {ι : Type} [Fintype ι] (y : ι → ℂ) :
-    ‖realVac y‖ = exp (-(∑ i : ι, ‖y i‖ ^ 2) / 2) := by
-  rw [realVac, star_dotProduct_self_eq_sum, Complex.norm_exp]
-  norm_cast
-
 /-- A factor `c` in the scale of the Taylor series can be moved into the differential operator: the
-jet along `Q` at scale `c * a` is the jet along `Q (c z)` at scale `a`. Here the jet `jet ℂ Q G` of
-a power series `G` along a polynomial `Q` is `Q(∂) G` at `0`, and `V.jetSeries a F` is the Taylor
-series at scale `a` of the theta function of `F`, a vector of the space `𝒮 V` on which the Weil
-representation acts. -/
+jet along `Q` at scale `c * a` is the jet along `Q (c z)` at scale `a`. Here `jetPairing Q G` is the
+jet of the power series `G` along `Q`, namely `Q(∂) G` at `0`. The series `V.jetSeries a F` is the
+Taylor series at scale `a` of the theta function of `F`, a vector of the space `𝒮 V` on which the
+Weil representation acts. -/
 lemma Parameters.jet_jetSeries_mul (V : Space (P.E s) (n' × n) (homSigns 1 1)) (c a : ℂ)
     (Q : MvPolynomial (P.Φ s × n' × n) ℂ) (F : 𝒮 V) :
-    jet ℂ Q (V.jetSeries (c * a) F) = jet ℂ (aeval (c • X) Q) (V.jetSeries a F) := by
+    jetPairing Q (V.jetSeries (c * a) F) = jetPairing (aeval (c • X) Q) (V.jetSeries a F) := by
   have h_scale : aeval (fun i ↦ (c * a) • X (R := ℂ) i) Q =
       aeval (fun i ↦ a • X i) (aeval (c • X (R := ℂ)) Q) := by
-    rw [Q.as_sum]
-    simp [monomial_eq, ← C_mul', mul_assoc]
+    simp [comp_aeval_apply, mul_smul]
   rw [jet_jetSeries_eq_theta, jet_jetSeries_eq_theta, h_scale]
 
 /-- Conjugates of jets as Gaussian integrals, on a space `V` whose signs `homSigns 1 1` are all
@@ -580,25 +572,59 @@ places, evaluated at `t ȳ`. -/
 lemma Parameters.map_jet_eq_integral {V : Space (P.E s) (n' × n) (homSigns 1 1)} {σ : Gal(ℂ/P.K)}
     {t : ℂ} {F F' : 𝒮 V} (h_conj : IsJetConjugate σ (placePerm s σ) (P.jetScale s) t F F')
     (Q : MvPolynomial (P.Φ s × n' × n) ℂ) :
-    σ (jet ℂ Q (V.jetSeries (P.jetScale s) F)) =
+    σ (jetPairing Q (V.jetSeries (P.jetScale s) F)) =
       ∫ y : P.Φ s × n' × n → ℂ,
         eval (t • star y) (rename (Prod.map (placePerm s σ) id) (Q.map (σ : ℂ →+* ℂ))) *
           realVac y * F' (realVec y) ∂normalizedVolume (P.Φ s × n' × n) := by
   set Q' := rename (Prod.map (placePerm s σ) id) (Q.map (σ : ℂ →+* ℂ))
   have h_rename : rename (Prod.map (placePerm s σ).symm id) Q' = Q.map (σ : ℂ →+* ℂ) := by
     simp [Q', Prod.map_comp_map]
-  have h_jet : σ (jet ℂ Q (V.jetSeries (P.jetScale s) F)) = jet ℂ Q' (V.jetSeries t F') :=
-    calc _ = jet ℂ (Q.map (σ : ℂ →+* ℂ))
+  have h_jet : σ (jetPairing Q (V.jetSeries (P.jetScale s) F)) = jetPairing Q' (V.jetSeries t F') :=
+    calc _ = jetPairing (Q.map (σ : ℂ →+* ℂ))
             ((V.jetSeries t F').rename (Prod.map (placePerm s σ).symm id)) := by
           rw [← h_conj]
-          exact map_jet (σ : ℂ →+* ℂ) _ _
-      _ = jet ℂ Q' (V.jetSeries t F') :=
+          exact map_jetPairing (σ : ℂ →+* ℂ) _ _
+      _ = jetPairing Q' (V.jetSeries t F') :=
           jet_rename ((placePerm s σ).symm.prodCongr 1).toEmbedding h_rename _
-  -- The jet is `θ` of an integrated operator, and the integrands agree monomial by monomial.
-  rw [h_jet, jet_jetSeries_eq_theta, theta_integrated]
-  congr! 2 with y
-  rw [polyVector_apply, Q'.as_sum]
-  simp [monomial_eq, ← C_mul', holomorphicCoord_eq, realSigns, pairSign]
+  exact h_jet.trans (jet_jetSeries_eq_integral (V := V) F' t Q')
+
+omit [DecidableEq n] [DecidableEq n'] in
+/-- For parameters `P`, level `s`, finite index types `n` and `n'`, an automorphism `σ` of `ℂ` over
+`P.K`, and complex numbers `c` and `t` with `‖σ c‖ ^ 2 / P.bigOmega s ≤ T` and
+`‖t‖ ^ 2 = (P.bigOmega s)⁻¹`, let `Q` be a polynomial in the variables `P.Φ s × n' × n` with
+`‖σ Q(z)‖ ≤ A * exp (w + L R)` whenever `∑ ‖σ z_i‖ ^ 2 ≤ T (2 L + 2) R`. Let `Q'` be obtained from
+`Q` by scaling the variables by `c`, conjugating the coefficients by `σ` and permuting the places by
+`placePerm s σ`. Then for every point `y`, the product of `Q'(t ȳ)` and the real vacuum `realVac y`
+has norm at most `A e^w exp (-|y|² / (2 L + 2))`. -/
+private lemma Parameters.norm_eval_rename_map_aeval_mul_realVac_le (σ : Gal(ℂ/P.K)) {c t : ℂ}
+    {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
+    (hT : ‖σ c‖ ^ 2 / P.bigOmega s ≤ T) (ht : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹)
+    (hQ : HasConjugateGrowth σ Q T L w A) (y : P.Φ s × n' × n → ℂ) :
+    ‖eval (t • star y) (rename (Prod.map (placePerm s σ) id)
+        (MvPolynomial.map (σ : ℂ →+* ℂ) (aeval (c • X) Q))) * realVac y‖ ≤
+      A * exp w * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) := by
+  let Q' : MvPolynomial (P.Φ s × n' × n) ℂ :=
+    rename (Prod.map (placePerm s σ) id) (MvPolynomial.map (σ : ℂ →+* ℂ) (aeval (c • X) Q))
+  let e : P.Φ s × n' × n ≃ P.Φ s × n' × n := (placePerm s σ).prodCongr 1
+  let z : P.Φ s × n' × n → ℂ := c • σ.symm ∘ (t • star y) ∘ e
+  set N : ℝ := ∑ i, ‖y i‖ ^ 2
+  have h_eval : eval (t • star y) Q' = σ (eval z Q) := by
+    unfold Q'
+    rw [Q.as_sum]
+    simp [z, e, monomial_eq, ← C_mul']
+  have hz : ∑ i, ‖σ (z i)‖ ^ 2 ≤ T * (2 * L + 2) * (N / (2 * L + 2)) :=
+    calc ∑ i, ‖σ (z i)‖ ^ 2 = ‖σ c‖ ^ 2 / P.bigOmega s * ∑ i, ‖y (e i)‖ ^ 2 := by
+          simp [z, mul_sum, mul_pow, ht, div_eq_mul_inv, mul_assoc]
+      _ ≤ T * N := by grw [e.sum_comp fun i ↦ ‖y i‖ ^ 2, hT]
+      _ = T * (2 * L + 2) * (N / (2 * L + 2)) := by field
+  calc ‖eval (t • star y) Q' * realVac y‖
+    _ ≤ A * exp (w + L * (N / (2 * L + 2))) * exp (-N / 2) := by
+        rw [norm_mul]
+        grw [h_eval, hQ z _ hz, norm_realVac]
+    _ = A * exp w * exp (-(2 * L + 2 : ℝ)⁻¹ * N) := by
+        simp only [mul_assoc, ← exp_add]
+        congr 2
+        field
 
 /-- Cauchy's estimate for the jets of one finite translate `ϱ(x) ω(g) (intVacuum V)` of the integral
 vacuum `intVacuum V` of a standard space `V` (all signs `+1`, the point the identity matrix), at
@@ -610,7 +636,8 @@ lemma Parameters.norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 
     (σ : Gal(ℂ/P.K)) {c : ℂ} {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
     (hT : ‖σ c‖ ^ 2 / P.bigOmega s ≤ T) (hQ : HasConjugateGrowth σ Q T L w A)
     (x : n' × n → 𝔸f (P.E s)) (g : Gf (P.E s) (n' × n)) :
-    ‖σ (jet ℂ Q (V.jetSeries (c * P.jetScale s) (V.ϱ (finVec x) (V.ω (1, g) (intVacuum V)))))‖ ≤
+    ‖σ (jetPairing Q (V.jetSeries (c * P.jetScale s)
+      (V.ϱ (finVec x) (V.ω (1, g) (intVacuum V)))))‖ ≤
       exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) *
         (2 * L + 2) ^ card (P.Φ s × n' × n) * A := by
   -- The conjugate jet is a Gaussian integral of a conjugate of `Q` against a bounded function.
@@ -626,27 +653,16 @@ lemma Parameters.norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 
   -- the polynomial and the vacuum `exp (-|y|² / 2)` multiply to `exp (-R)`.
   have h_integrand (y : P.Φ s × n' × n → ℂ) :
       ‖eval (t • star y) Q' * realVac y * Λ F (realVec y)‖ ≤
-        A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) := by
-    let e : P.Φ s × n' × n ≃ P.Φ s × n' × n := (placePerm s σ).prodCongr 1
-    let z : P.Φ s × n' × n → ℂ := c • σ.symm ∘ (t • star y) ∘ e
-    set N : ℝ := ∑ i, ‖y i‖ ^ 2
-    have h_eval : eval (t • star y) Q' = σ (eval z Q) := by
-      unfold Q'
-      rw [Q.as_sum]
-      simp [z, e, monomial_eq, ← C_mul']
-    have hz : ∑ i, ‖σ (z i)‖ ^ 2 ≤ T * (2 * L + 2) * (N / (2 * L + 2)) :=
-      calc ∑ i, ‖σ (z i)‖ ^ 2 = ‖σ c‖ ^ 2 / P.bigOmega s * ∑ i, ‖y (e i)‖ ^ 2 := by
-            simp [z, mul_sum, mul_pow, hΛ.norm_scale_sq, div_eq_mul_inv, mul_assoc]
-        _ ≤ T * N := by grw [e.sum_comp fun i ↦ ‖y i‖ ^ 2, hT]
-        _ = T * (2 * L + 2) * (N / (2 * L + 2)) := by field
+        A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) :=
     calc ‖eval (t • star y) Q' * realVac y * Λ F (realVec y)‖
-      _ ≤ A * exp (w + L * (N / (2 * L + 2))) * exp (-N / 2) * exp M := by
-          grw [norm_mul₃_le, hΛ.norm_map_intVacuum_le x g, h_eval, hQ z _ hz, norm_realVac]
-      _ = A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * N) := by
-          simp only [mul_assoc, ← exp_add]
-          congr 2
-          field
-  calc ‖σ (jet ℂ Q (V.jetSeries (c * P.jetScale s) F))‖
+      _ ≤ A * exp w * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) * exp M := by
+          rw [norm_mul]
+          grw [hΛ.norm_map_intVacuum_le x g,
+            P.norm_eval_rename_map_aeval_mul_realVac_le σ hT hΛ.norm_scale_sq hQ y]
+      _ = A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) := by
+          rw [exp_add]
+          ring
+  calc ‖σ (jetPairing Q (V.jetSeries (c * P.jetScale s) F))‖
     _ = ‖∫ y : P.Φ s × n' × n → ℂ, eval (t • star y) Q' * realVac y * Λ F (realVec y)
           ∂normalizedVolume (P.Φ s × n' × n)‖ := by
         rw [P.jet_jetSeries_mul, P.map_jet_eq_integral (hΛ.isJetConjugate F hF)]
@@ -732,7 +748,7 @@ lemma Parameters.norm_jet_le_of_isVacuumCombination
     {σ : ℂ ≃+* ℂ} {c : ℂ} (g : Gf (P.E s) n) (h : Gf (P.E s) n')
     {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
     (hA : 0 ≤ A) (hT : ‖σ c‖ ^ 2 / P.bigOmega s ≤ T) (hQ : HasConjugateGrowth σ Q T L w A) :
-    ‖σ (jet ℂ Q (jetSeries ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')) (c * P.jetScale s)
+    ‖σ (jetPairing Q (jetSeries ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')) (c * P.jetScale s)
         (pairWeil (stdSpace (P.E s) n) (stdSpace (P.E s) n') a b ((1, g), 1, h) f)))‖ ≤
       P.jetSizeBound s n n' B L w * A := by
   -- Expand `f` as a sum of translates of the integral vacuum and bound each one, replacing `σ` by
@@ -747,7 +763,7 @@ lemma Parameters.norm_jet_le_of_isVacuumCombination
   have hT' : ‖σ' c‖ ^ 2 / P.bigOmega s ≤ T := by rwa [← hσ' c]
   have hQ' : HasConjugateGrowth σ' Q T L w A := by simpa only [HasConjugateGrowth, hσ'] using hQ
   let J (x : n' × n → 𝔸f (P.E s)) : ℂ :=
-    jet ℂ Q (V.jetSeries (c * P.jetScale s) (W (V.finHeisenbergOp x (intVacuum V))))
+    jetPairing Q (V.jetSeries (c * P.jetScale s) (W (V.finHeisenbergOp x (intVacuum V))))
   have h_term (x : n' × n → 𝔸f (P.E s)) : ‖σ (J x)‖ ≤ C * A := by
     -- `W` is a scalar times `ω` at a finite point `k`, and `ω(k)` moves past the translation.
     -- The conjugates of the scalars have norm one.

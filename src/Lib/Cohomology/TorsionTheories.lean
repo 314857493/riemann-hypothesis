@@ -131,6 +131,32 @@ structure IsTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2)
     (E : Type 1) [Category.{0} E] (ψ : E ⥤ D) :
     map (restrictAlong ψ) (h D φ S).toTotalH = (h E (ψ ⋙ φ) (ψ ⋙ S)).toTotalH
 
+/-- Let `y₀`, `y₁` pass the degree-one classes `e₀`, `e₁` to `e₀'`, `e₁'` up to the sign
+`(-1) ^ a`, and let `y₂` pass `homClass v` to `homClass v'`. Then `y₀` passes the product of `e₀`,
+`e₁` and `v` to that of `e₀'`, `e₁'` and `v'`, ending at `y₃`: the two signs cancel. It is stated
+for arbitrary classes because, with the actual extension classes, every rewriting step is slow to
+check. -/
+private lemma comp_comp_mk₀_comm_of_sign_comm {D : Type 1} [Category.{0} D] {a : ℕ}
+    {A₀ A₁ A₂ A₃ B₀ B₁ B₂ B₃ : AbFunctor D} {y₀ : TotalH A₀ B₀} {y₁ : TotalH A₁ B₁}
+    {y₂ : TotalH A₂ B₂} {y₃ : TotalH A₃ B₃} {e₀ : H A₀ A₁ 1} {e₁ : H A₁ A₂ 1} {v : A₂ ⟶ A₃}
+    {e₀' : H B₀ B₁ 1} {e₁' : H B₁ B₂ 1} {v' : B₂ ⟶ B₃}
+    (h₀ : comp y₀ e₀'.toTotalH = (-1 : ℤ) ^ a • comp e₀.toTotalH y₁)
+    (h₁ : comp y₁ e₁'.toTotalH = (-1 : ℤ) ^ a • comp e₁.toTotalH y₂)
+    (h₂ : comp y₂ (homClass v') = comp (homClass v) y₃) :
+    comp y₀ (e₀'.comp (e₁'.comp (.mk₀ v') rfl) rfl).toTotalH =
+      comp (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH y₃ := by
+  have h_split {A₀ A₁ A₂ A₃ : AbFunctor D} (e₀ : H A₀ A₁ 1) (e₁ : H A₁ A₂ 1) (v : A₂ ⟶ A₃) :
+      (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH =
+        comp e₀.toTotalH (comp e₁.toTotalH (homClass v)) := by
+    rw [comp_of _ _ (rfl : 1 + 0 = 1), comp_of _ _ (rfl : 1 + 1 = 2)]
+  have h_zsmul (n : ℤ) {A B B' : AbFunctor D} (x : TotalH A B) (z : TotalH B B') :
+      comp (n • x) z = n • comp x z := by
+    rw [map_zsmul]
+    rfl
+  rw [h_split e₀ e₁ v, h_split e₀' e₁' v', comp_assoc, comp_assoc, comp_assoc_of_eq h₀,
+    h_zsmul, comp_assoc, comp_assoc_of_eq h₁, h_zsmul, comp_assoc, h₂, map_zsmul, smul_smul,
+    ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
+
 /-- Let `N` and `K` be functors with flat values and `ξ` a class in `Ext² (N, K)`. Then `ξ` can
 be tensored with every functor, flat or not, compatibly: there is a family of classes in
 `Ext² (S ⊗ φ^* N, S ⊗ φ^* K)`, for every functor `φ : D ⥤ C` and every `S` on `D`, that commutes
@@ -173,29 +199,9 @@ lemma exists_isTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2) :
     induction y using DirectSum.induction_on with
     | of a y =>
       -- y passes each extension class with the sign (-1) ^ a (`extClass_sign_comm`), and the two
-      -- signs cancel; it passes the map induced by u by `naturality`.
-      -- The computation is done first for arbitrary classes `e₀, e₁, v` and `e₀', e₁', v'`
-      -- (`h_pass`): with the actual extension classes every rewriting step is slow to check.
-      have h_split {A₀ A₁ A₂ A₃ : AbFunctor D} (e₀ : H A₀ A₁ 1) (e₁ : H A₁ A₂ 1) (v : A₂ ⟶ A₃) :
-          (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH =
-            comp e₀.toTotalH (comp e₁.toTotalH (homClass v)) := by
-        rw [comp_of _ _ (rfl : 1 + 0 = 1), comp_of _ _ (rfl : 1 + 1 = 2)]
-      have h_zsmul (n : ℤ) {A B B' : AbFunctor D} (x : TotalH A B) (z : TotalH B B') :
-          comp (n • x) z = n • comp x z := by
-        rw [map_zsmul]
-        rfl
-      have h_pass {A₀ A₁ A₂ A₃ B₀ B₁ B₂ B₃ : AbFunctor D} {y₀ : TotalH A₀ B₀} {y₁ : TotalH A₁ B₁}
-          {y₂ : TotalH A₂ B₂} {y₃ : TotalH A₃ B₃} {e₀ : H A₀ A₁ 1} {e₁ : H A₁ A₂ 1} {v : A₂ ⟶ A₃}
-          {e₀' : H B₀ B₁ 1} {e₁' : H B₁ B₂ 1} {v' : B₂ ⟶ B₃}
-          (h₀ : comp y₀ e₀'.toTotalH = (-1 : ℤ) ^ a • comp e₀.toTotalH y₁)
-          (h₁ : comp y₁ e₁'.toTotalH = (-1 : ℤ) ^ a • comp e₁.toTotalH y₂)
-          (h₂ : comp y₂ (homClass v') = comp (homClass v) y₃) :
-          comp y₀ (e₀'.comp (e₁'.comp (.mk₀ v') rfl) rfl).toTotalH =
-            comp (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH y₃ := by
-        rw [h_split e₀ e₁ v, h_split e₀' e₁' v', comp_assoc, comp_assoc, comp_assoc_of_eq h₀,
-          h_zsmul, comp_assoc, comp_assoc_of_eq h₁, h_zsmul, comp_assoc, h₂, map_zsmul, smul_smul,
-          ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
-      exact h_pass (extClass_sign_comm (h_ses_tensor φ h_exact) y)
+      -- signs cancel (`comp_comp_mk₀_comm_of_sign_comm`); it passes the map induced by u by
+      -- `naturality`.
+      exact comp_comp_mk₀_comm_of_sign_comm (extClass_sign_comm (h_ses_tensor φ h_exact) y)
         (extClass_sign_comm (h_ses_tensor φ h_exact₁) y)
         (naturality (abTensor.flip.map (φ.whiskerLeft u)) (DirectSum.of _ a y))
     | zero => simp only [map_zero, AddMonoidHom.zero_apply]
@@ -937,6 +943,7 @@ lemma shortExact_nsmul_abCoker :
   have h_flat : Module.Flat ℤ (N.obj c) := HasFlatValues.flat c
   exact (HasUniqueDiv.of_isTorsionFree ℤ _).nsmul_right_injective NeZero.out
 
+omit [NeZero ℓ] in
 /-- For a coefficient `M` along `g` and a functor `N` with flat values, pull-back along the quotient
 map `N → N / ℓN` is onto, from the total cohomology of `N / ℓN` to that of `N`, both with
 coefficients `M.functor`. -/
@@ -984,6 +991,56 @@ lemma IdealFamily.constToZeros_zsmul_mk (c : C) (n : ℤ) :
   rfl
 
 omit [NeZero ℓ] in
+/-- Let `C` be a category, `A` a commutative ring in which a prime `ℓ` is invertible, `g` a functor
+from `C` to tests over `A`, `Θ` a theory whose coefficient is the locally constant `ℤ/ℓ`-valued
+functions along `g`, and `I` a family of ideals of the rings of `g`. For a functor `φ : C' ⥤ C`, a
+coefficient `F'` on `C'` with Zariski descent for the rings of `φ ⋙ g`, an object `c` of `C'`, and a
+section `s` over `c` of `φ ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topLocus))` killed by
+`φ.whiskerLeft I.constToZeros`, the section `s` is locally zero for `F'`
+(`New.Variety.locallyZero`). -/
+private lemma IdealFamily.mem_locallyZero_of_constToZeros_eq_zero
+    (hΘ : Θ.functor = locConstAlong g) (hF : HasZariskiDescent (ringOf (φ ⋙ g)) F')
+    (c : C') (s : (φ ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topLocus))).obj c)
+    (hn : (φ.whiskerLeft I.constToZeros) c s = 0) :
+    s ∈ locallyZero F' (φ ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topLocus))) c := by
+  -- The section is the class of a multiple `n` of the generator.
+  obtain ⟨s, rfl⟩ := Quot.exists_rep s
+  have h_mult : s ∈ AddSubgroup.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) :=
+    relFreeAb.mem_of_mk_mem (.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)) (by simp) s
+  obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 h_mult
+  -- The constant `n` dies where `I` does, so locally it is zero or `I` is everything.
+  have h_loc : IsZariskiLocallyTop (ringOf g)
+      (zeroSection (kerComplex (I.toZerosCoeff (locConstAlong g))).X₁ ⊔
+        I.topLocus.preimage (toUnit _)) := by
+    rw [← hΘ]
+    exact Θ.isZariskiLocallyTop_ker_toZerosCoeff I
+  have h_ker_n : (I.toZerosCoeff (locConstAlong g)).app (φ.obj c)
+      ⟨LocallyConstant.const _ (n : ZMod ℓ)⟩ = 0 :=
+    (I.constToZeros_zsmul_mk _ n).symm.trans hn
+  refine (hF (h_loc.whisker φ)).of_preimage_le (pointMap ⟨⟨.const _ n⟩, h_ker_n⟩)
+    fun B f hf ↦ ?_
+  by_cases hB : ⟨⟩ ∈ (I.topLocus.whisker φ).obj B
+  · -- where `I` is everything the relative group is zero
+    have h_rel_zero (x : (relFreeAb (I.topLocus.whisker φ)).obj B) : x = 0 :=
+      AddSubgroup.mem_bot.1 (relFreeAb.mem_of_mk_mem ⊥ (fun _ ↦ relFreeAb.mk_eq_zero hB) x)
+    exact congrArg (Quot.mk _) (h_rel_zero _)
+  · -- otherwise the ring has a maximal ideal; the value `n` of the constant there is `0`
+    obtain ⟨m, hm, -⟩ := exists_le_maximal (I.ideal (φ.obj B)) hB
+    have h_cast : (n : ZMod ℓ) = 0 :=
+      congrArg (fun t ↦ t.val.down.toFun ⟨m, hm.isPrime⟩) (hf.resolve_right hB)
+    obtain ⟨r, rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd ..).1 h_cast
+    refine (eq_zero_iff _).2 ⟨r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩, ?_⟩
+    -- both sides are `ℓ * r` times the generator at `B`, which `φ.map f` fixes
+    have h_map : (relFreeAb I.topLocus).map (φ.map f.down)
+        (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) = relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩ := rfl
+    change ℓ • (r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) =
+      ((relFreeAb I.topLocus).map (φ.map f.down)).hom
+        ((↑ℓ * r) • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)
+    refine Eq.trans ?_ (map_zsmul ((relFreeAb I.topLocus).map (φ.map f.down)).hom _ _).symm
+    refine (mul_smul (ℓ : ℤ) r (relFreeAb.mk (I.topLocus.whisker φ) (A := B) ⟨⟩)).symm.trans ?_
+    exact (congrArg ((↑ℓ * r : ℤ) • ·) h_map).symm
+
+omit [NeZero ℓ] in
 /-- Let `g` be a functor from a category `C` to tests over `A`, with a theory `Θ` whose coefficient
 is the locally constant `ℤ/ℓ`-valued functions, and `I` a family of ideals of the rings `g(c)`.
 Then for every functor `φ : C' ⥤ C` and every coefficient `F'` on `C'` with Zariski descent for the
@@ -994,42 +1051,7 @@ lemma IdealFamily.isCohomEquiv_constToZeros (hΘ : Θ.functor = locConstAlong g)
     IsCohomEquiv F' (φ.whiskerLeft I.constToZeros) := by
   -- The map is locally injective and locally surjective, for sieves dense for `F'`
   -- (`LocalIso.isCohomEquiv`). It sends `n` times the generator to the constant function `n`.
-  refine LocalIso.isCohomEquiv ⟨fun c ↦ Quot.ind fun s hn ↦ ?_, fun c t ↦ ?_⟩
-  · -- Kernel: the section is the class of a multiple `n` of the generator.
-    have h_mult : s ∈ AddSubgroup.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) :=
-      relFreeAb.mem_of_mk_mem (.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)) (by simp) s
-    obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 h_mult
-    -- The constant `n` dies where `I` does, so locally it is zero or `I` is everything.
-    have h_loc : IsZariskiLocallyTop (ringOf g)
-        (zeroSection (kerComplex (I.toZerosCoeff (locConstAlong g))).X₁ ⊔
-          I.topLocus.preimage (toUnit _)) := by
-      rw [← hΘ]
-      exact Θ.isZariskiLocallyTop_ker_toZerosCoeff I
-    have h_ker_n : (I.toZerosCoeff (locConstAlong g)).app (φ.obj c)
-        ⟨LocallyConstant.const _ (n : ZMod ℓ)⟩ = 0 :=
-      (I.constToZeros_zsmul_mk _ n).symm.trans hn
-    refine (hF (h_loc.whisker φ)).of_preimage_le (pointMap ⟨⟨.const _ n⟩, h_ker_n⟩)
-      fun B f hf ↦ ?_
-    by_cases hB : ⟨⟩ ∈ (I.topLocus.whisker φ).obj B
-    · -- where `I` is everything the relative group is zero
-      have h_rel_zero (x : (relFreeAb (I.topLocus.whisker φ)).obj B) : x = 0 :=
-        AddSubgroup.mem_bot.1 (relFreeAb.mem_of_mk_mem ⊥ (fun _ ↦ relFreeAb.mk_eq_zero hB) x)
-      exact congrArg (Quot.mk _) (h_rel_zero _)
-    · -- otherwise the ring has a maximal ideal; the value `n` of the constant there is `0`
-      obtain ⟨m, hm, -⟩ := exists_le_maximal (I.ideal (φ.obj B)) hB
-      have h_cast : (n : ZMod ℓ) = 0 :=
-        congrArg (fun t ↦ t.val.down.toFun ⟨m, hm.isPrime⟩) (hf.resolve_right hB)
-      obtain ⟨r, rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd ..).1 h_cast
-      refine (eq_zero_iff _).2 ⟨r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩, ?_⟩
-      -- both sides are `ℓ * r` times the generator at `B`, which `φ.map f` fixes
-      have h_map : (relFreeAb I.topLocus).map (φ.map f.down)
-          (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) = relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩ := rfl
-      change ℓ • (r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) =
-        ((relFreeAb I.topLocus).map (φ.map f.down)).hom
-          ((↑ℓ * r) • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)
-      refine Eq.trans ?_ (map_zsmul ((relFreeAb I.topLocus).map (φ.map f.down)).hom _ _).symm
-      refine (mul_smul (ℓ : ℤ) r (relFreeAb.mk (I.topLocus.whisker φ) (A := B) ⟨⟩)).symm.trans ?_
-      exact (congrArg ((↑ℓ * r : ℤ) • ·) h_map).symm
+  refine LocalIso.isCohomEquiv ⟨I.mem_locallyZero_of_constToZeros_eq_zero φ Θ hΘ hF, fun c t ↦ ?_⟩
   · -- Cokernel: a locally constant function is constant near each maximal ideal, and constants
     -- are in the image.
     have h_loc : IsZariskiLocallyTop (ringOf g) (zeroSection (abCoker I.constToZeros)) := by
@@ -1041,7 +1063,8 @@ lemma IdealFamily.isCohomEquiv_constToZeros (hΘ : Θ.functor = locConstAlong g)
       exact congrArg _ (h_const B f hf).symm
     exact (hF (h_loc.whisker φ)).preimage _
 
-/-- For a coefficient `M` along `g` (`M.functor` is `ℓ`-torsion with Zariski descent, `ℓ ≠ 0`), let
+omit [NeZero ℓ] in
+/-- For a coefficient `M` along `g` (`M.functor` is `ℓ`-torsion with Zariski descent), let
 L(c) be the group of locally constant functions Spec g(c) → ℤ/ℓ, and let `oneLocConst : ℤ → L` send
 the generator to the constant function 1. Then pull-back along `oneLocConst`, from total Ext(L,
 M.functor) to total Ext(ℤ, M.functor), is surjective. -/

@@ -7,11 +7,12 @@ import Mathlib.GroupTheory.CosetCover
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.Invariant.Galois
 import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Lib.General.Geometry.ProjectiveSpace
 public import Lib.General.Geometry.EtaleCharts
 import Lib.General.Algebra.MultivariatePolynomials
+import Lib.General.Algebra.ValuativeIntegrality
 import Lib.General.Geometry.PointsOfProperSchemes
 import Lib.PadicComparison.Descent.TestCategory
 
@@ -137,17 +138,6 @@ lemma IsHomogeneousSolution.aeval_eq_zero_of_transcendental [Algebra B L] [IsSca
 
 lemma IsHomogeneousSolution.refl : IsHomogeneousSolution k v v := by tauto
 
-/-- An element of a field `L` that lies in every valuation ring containing the image of `f` is
-integral over that image. -/
-@[stacks 090P "part (1), for the integral closure of the image of a ring map"]
-lemma isIntegralElem_of_valuationSubring {f : A →+* L} {x : L}
-    (h : ∀ V : ValuationSubring L, (∀ a : A, f a ∈ V) → x ∈ V) :
-    f.IsIntegralElem x := by
-  -- The integral closure of `A` in `L` is the intersection of the valuation rings that contain it.
-  let algebraL : Algebra A L := f.toAlgebra
-  refine (integralClosure A L).toSubring.eq_iInf_of_isIntegrallyClosedIn.ge ?_
-  simpa using fun V hV ↦ h V fun a ↦ hV isIntegral_algebraMap
-
 /-! ### Noether normalisation -/
 
 /-- Λ is a Noether normalisation of g: the Λ_0, …, Λ_d are linear forms, the values Λ_j(g) have no
@@ -235,6 +225,57 @@ lemma aeval_eq_zero_of_eliminated_forms {m : ℕ} {f : MvPolynomial (Fin (d + 1)
     eq_zero_of_pow_eq_zero ((mul_eq_zero.mp h_pow).resolve_right (by simpa using hfa))
   simpa [hc] using congrFun h_prop j
 
+/-- Let `g` be a tuple, `χ : R →ₐ[k] K` a `k`-algebra map to a field `K` and `p` a tuple in `R`,
+let linear forms `Λ` have no non-trivial common zero on the cone of `g` over any field, and let
+`w` be a point of the cone with `Λ w = χ ∘ p`. If a valuation ring `V` contains the image of `χ`
+and each `w l` is a multiple of `w j` by an element of `V`, then `w j` has valuation at most one in
+`V`. -/
+private lemma valuation_le_one_of_no_common_zero
+    (h_no_common_zero : ∀ {K : Type} [Field K] [Algebra k K] (v : ι → K),
+      IsHomogeneousSolution k g v →
+      (∀ j : Fin (d + 1), (Λ j).val.aeval v = (0 : K)) → v = 0)
+    {K R : Type} [Field K] [Algebra k K] [CommRing R] [Algebra k R] (χ : R →ₐ[k] K)
+    (p : Fin (d + 1) → R) (w : ι → K) (hv : IsHomogeneousSolution k g w)
+    (h_val : evalForms Λ w = χ ∘ p) {V : ValuationSubring K}
+    (hV : ∀ a : R, χ.toRingHom a ∈ V) {j : ι} (x : ι → V) (hx : ∀ l : ι, x l • w j = w l) :
+    V.valuation (w j) ≤ 1 := by
+  -- Divide `w` by `w j`. If `w j ∉ V`, the quotient reduces to a common zero of `Λ` over the
+  -- residue field whose `j`-th coordinate is `1`, against `h_no_common_zero`.
+  algebraize [(χ.toRingHom.codRestrict V hV).comp (algebraMap k _)]
+  let incl : V →ₐ[k] K := AlgHom.mk V.subtype χ.commutes'
+  by_contra! h_big
+  have hvj : w j ≠ 0 := ne_zero_of_map h_big.ne_zero
+  have h_quot : incl ∘ x = (w j)⁻¹ • w :=
+    (eq_inv_smul_iff₀ hvj).mpr <| funext fun l ↦ (mul_comm _ _).trans (hx l)
+  let red : V →ₐ[k] IsLocalRing.ResidueField V :=
+    IsScalarTower.toAlgHom k V (IsLocalRing.ResidueField V)
+  have h_res {y : V} : red y = 0 ↔ V.valuation y < 1 := by simp [red, V.valuation_lt_one_iff]
+  -- the reduction of `x` lies on the cone, since `incl ∘ x` is a multiple of `w`
+  have h_ker (r : V) (hr : incl r = 0) : red r = 0 := by
+    rw [show r = 0 from Subtype.ext hr, map_zero]
+  have h_incl : IsHomogeneousSolution k g (incl ∘ x) := by
+    rw [h_quot]
+    exact hv.smul (AlgHom.id k K) (w j)⁻¹
+  have h_cone : IsHomogeneousSolution k g (red ∘ x) := .of_ker incl red h_ker h_incl
+  -- `Λ l x = (w j)⁻¹ * χ (p l)` has valuation less than one
+  have h_zero (l : Fin (d + 1)) : (Λ l).val.aeval (red ∘ x) = 0 := by
+    have h_incl_l : (((Λ l).val.aeval x : V) : K) = (w j)⁻¹ * χ (p l) := by
+      calc (((Λ l).val.aeval x : V) : K) = evalForms Λ (incl ∘ x) l :=
+            comp_aeval_apply x incl (Λ l).val
+        _ = ((w j)⁻¹ • evalForms Λ w) l := by rw [h_quot, evalForms_smul]
+        _ = (w j)⁻¹ * χ (p l) := by simp [h_val]
+    have h_le : V.valuation (χ (p l)) ≤ 1 := V.valuation_le_one ⟨χ (p l), hV (p l)⟩
+    have h_lt_one : V.valuation ((w j)⁻¹ * χ (p l)) < 1 := by
+      simpa [inv_mul_lt_one₀ h_big.pos] using h_le.trans_lt h_big
+    -- `Λ l (red ∘ x) = red (Λ l x)`
+    refine (comp_aeval_apply x red (Λ l).val).symm.trans ?_
+    rw [h_res, h_incl_l]
+    exact h_lt_one
+  have h_lt : V.valuation (x j) < 1 := h_res.mp (congrFun (h_no_common_zero _ h_cone h_zero) j)
+  -- but `x j = (w j)⁻¹ * w j = 1`
+  have h_xj : ((x j : V) : K) = 1 := (congrFun h_quot j).trans (inv_mul_cancel₀ hvj)
+  simp [h_xj] at h_lt
+
 /-- If linear forms `Λ` have no non-trivial common zero on the cone of a finite tuple `g` over any
 field, then a point `v` of the cone with `Λ v = φ ∘ p` has coordinates integral over the image of
 `φ`. -/
@@ -249,48 +290,14 @@ lemma isIntegralElem_of_no_common_zero [Finite ι]
   -- Show `v i ∈ V` for each valuation ring `V` that contains the image of `φ`. Divide `v` by a
   -- coordinate `v j` of largest valuation. If `v j ∉ V`, the quotient reduces to a common zero
   -- of `Λ` over the residue field whose `j`-th coordinate is `1`, against `h_no_common_zero`.
-  refine isIntegralElem_of_valuationSubring fun V hV ↦ ?_
+  refine (RingHom.isIntegralElem_iff_forall_valuationSubring _ _).2 fun V hV ↦ ?_
   -- largest valuation says that each `v l` is a multiple of `v j` by some `x l ∈ V`
   have h_nonempty : Nonempty ι := ⟨i⟩
   obtain ⟨j, hj⟩ : ∃ j : ι, ∀ l : ι, ∃ x : V, x • v j = v l := exists_max (V.valuation ∘ v)
   choose x hx using hj
-  algebraize [(φ.toRingHom.codRestrict V hV).comp (algebraMap k _)]
-  let incl : V →ₐ[k] K := AlgHom.mk V.subtype φ.commutes'
-  suffices h_vj_le : V.valuation (v j) ≤ 1 by
-    rw [← hx i]
-    exact mul_mem (x i).prop ((V.valuation_le_one_iff _).mp h_vj_le)
-  by_contra! h_big
-  have hvj : v j ≠ 0 := ne_zero_of_map h_big.ne_zero
-  have h_quot : incl ∘ x = (v j)⁻¹ • v :=
-    (eq_inv_smul_iff₀ hvj).mpr <| funext fun l ↦ (mul_comm _ _).trans (hx l)
-  let red : V →ₐ[k] IsLocalRing.ResidueField V :=
-    IsScalarTower.toAlgHom k V (IsLocalRing.ResidueField V)
-  have h_res {y : V} : red y = 0 ↔ V.valuation y < 1 := by simp [red, V.valuation_lt_one_iff]
-  -- the reduction of `x` lies on the cone, since `incl ∘ x` is a multiple of `v`
-  have h_ker (r : V) (hr : incl r = 0) : red r = 0 := by
-    rw [show r = 0 from Subtype.ext hr, map_zero]
-  have h_incl : IsHomogeneousSolution k g (incl ∘ x) := by
-    rw [h_quot]
-    exact hv.smul (AlgHom.id k K) (v j)⁻¹
-  have h_cone : IsHomogeneousSolution k g (red ∘ x) := .of_ker incl red h_ker h_incl
-  -- `Λ l x = (v j)⁻¹ * φ (p l)` has valuation less than one
-  have h_zero (l : Fin (d + 1)) : (Λ l).val.aeval (red ∘ x) = 0 := by
-    have h_incl_l : (((Λ l).val.aeval x : V) : K) = (v j)⁻¹ * φ (p l) := by
-      calc (((Λ l).val.aeval x : V) : K) = evalForms Λ (incl ∘ x) l :=
-            comp_aeval_apply x incl (Λ l).val
-        _ = ((v j)⁻¹ • evalForms Λ v) l := by rw [h_quot, evalForms_smul]
-        _ = (v j)⁻¹ * φ (p l) := by simp [h_val]
-    have h_le : V.valuation (φ (p l)) ≤ 1 := V.valuation_le_one ⟨φ (p l), hV (p l)⟩
-    have h_lt_one : V.valuation ((v j)⁻¹ * φ (p l)) < 1 := by
-      simpa [inv_mul_lt_one₀ h_big.pos] using h_le.trans_lt h_big
-    -- `Λ l (red ∘ x) = red (Λ l x)`
-    refine (comp_aeval_apply x red (Λ l).val).symm.trans ?_
-    rw [h_res, h_incl_l]
-    exact h_lt_one
-  have h_lt : V.valuation (x j) < 1 := h_res.mp (congrFun (h_no_common_zero _ h_cone h_zero) j)
-  -- but `x j = (v j)⁻¹ * v j = 1`
-  have h_xj : ((x j : V) : K) = 1 := (congrFun h_quot j).trans (inv_mul_cancel₀ hvj)
-  simp [h_xj] at h_lt
+  rw [← hx i]
+  exact mul_mem (x i).prop ((V.valuation_le_one_iff _).mp
+    (valuation_le_one_of_no_common_zero h_no_common_zero φ p v hv h_val hV x hx))
 
 /-- Noether normalisation. Let `g` be a non-zero tuple, indexed by a finite type `ι`, in a field `L`
 over a field `k` of characteristic zero. Then there are linear forms `Λ₀, …, Λ_d` over `k` with
@@ -670,10 +677,11 @@ lemma IsCoordsWithUnit.exists_descend_of_injective (hξ : IsCoordsWithUnit L ξ 
   have hv : IsUnit (v i) := by simp [hvi]
   obtain ⟨j, _, hj, rfl⟩ := hL.out.exists_isClosedImmersion
   obtain ⟨t, ht_over, ht⟩ := exists_isHomogeneousCoords (Opposite.unop ((specAlg k R).obj A)).hom hv
+  let q := Spec.map (CommRingCat.ofHom φ.hom.toRingHom)
   -- `ξ` and the image of `t` both have coordinates `g` and lie over the same point of `Spec R`.
-  have h_image : ξ.down.left ≫ j = Spec.map (CommRingCat.ofHom φ.hom.toRingHom) ≫ t := by
+  have h_image : ξ.down.left ≫ j = q ≫ t := by
     have h_coords_image : LineBundle.IsHomogeneousCoords ((hyperplaneBundle ι).pull Limits.prod.fst)
-        (Spec.map (CommRingCat.ofHom φ.hom.toRingHom) ≫ t) g :=
+        (q ≫ t) g :=
       h_coord ▸ (ht.map (isLinearSystem_hyperplaneBundle.pull _) hv _).smul hgi_unit
     refine isProjEmbedding_projSpace.eq_of_isHomogeneousCoords ?_ hξ.left h_coords_image
       (LineBundle.exists_landsIn _ _)
@@ -685,26 +693,23 @@ lemma IsCoordsWithUnit.exists_descend_of_injective (hξ : IsCoordsWithUnit L ξ 
       _ = u.left ≫ (t ≫ Limits.prod.snd) :=
         ξ.down.w.trans (u.w.symm.trans (congrArg (u.left ≫ ·) ht_over).symm)
       _ = _ := (assoc ..).symm
-  -- The ideal `J` cutting out the locus where `t` lies in `Y` is killed by `φ`, hence is zero.
-  obtain ⟨J, -, hJ⟩ := exists_ideal_le_ker_iff_factors j t
-  have h_ker_le : RingHom.ker φ.hom.toRingHom ≤ RingHom.ker (RingHom.id A) :=
-    ((RingHom.injective_iff_ker_eq_bot _).mp φ_inj).le.trans bot_le
-  have hJ0 : J ≤ RingHom.ker (RingHom.id A) :=
-    ((hJ φ.hom.toRingHom).mpr ⟨ξ.down.left, h_image⟩).trans h_ker_le
-  obtain ⟨x, rfl⟩ : ∃ x : Spec (CommRingCat.of A) ⟶ Y.left, x ≫ j = t := by
-    simpa using (hJ (RingHom.id A)).mp hJ0
+  -- Schematic dominance of `q` implies that `t` and `q ≫ t` have the same kernel ideal sheaf.
+  have : IsSchemeTheoreticallyDominant q := (isSchemeTheoreticallyDominant_SpecMap_iff _).mpr φ_inj
+  have h_ker : j.ker ≤ t.ker := by
+    rw [← q.ker_comp_of_isSchemeTheoreticallyDominant t, ← h_image]
+    exact Scheme.Hom.le_ker_comp _ _
+  obtain ⟨x, rfl⟩ : ∃ x : Spec (CommRingCat.of A) ⟶ Y.left, x ≫ j = t :=
+    ⟨IsClosedImmersion.lift j t h_ker, IsClosedImmersion.lift_fac j t h_ker⟩
   -- `x` lies over `Spec R`, since `x ≫ j` does
   have h_x_over : x ≫ Y.hom = (Opposite.unop ((specAlg k R).obj A)).hom := by
     rw [← hj, ← Category.assoc]
     exact ht_over
   let y : PointsIn Y A := ⟨homMk x h_x_over⟩
-  have hx : IsCoordsWithUnit (((hyperplaneBundle ι).pull Limits.prod.fst).pull j) y v :=
-    ⟨ht, i, hv⟩
-  -- The image of `y` under `φ` has coordinates `g i • φ ∘ v = g`, as `ξ` has.
-  have hx_map : IsCoordsWithUnit (((hyperplaneBundle ι).pull Limits.prod.fst).pull j)
-      (PointsIn.map φ y) g := by
-    simpa [← Units.smul_def, h_coord] using hx.map_unit_smul φ hgi_unit.unit
-  exact ⟨_, hx, hξ.ext hx_map⟩
+  refine ⟨y, ⟨ht, i, hv⟩, ULift.down_injective (OverMorphism.ext ?_)⟩
+  -- The two points have the same image under the closed immersion.
+  apply (cancel_mono j).mp
+  change ξ.down.left ≫ j = (q ≫ x) ≫ j
+  rwa [Category.assoc]
 
 /-- Spreading out. Let ξ be a point over a field F with coordinates g, and let v_i ≠ 0 for some v
 satisfying the homogeneous relations of g. Then there are a k-algebra D, a point y over D, a map j :
@@ -775,7 +780,7 @@ lemma IsCoordsWithUnit.exists_app_eq_algebraMap_of_isHomogeneousSolution
   -- The value at `ξ` lies in every valuation ring `V` over `k`: dividing by the coordinate of
   -- largest valuation shows that `ξ` comes from a point over `V`. So it is integral over `k`.
   have h_integral : (algebraMap k F).IsIntegralElem ((f.app _ ξ).down 0) := by
-    refine isIntegralElem_of_valuationSubring fun V hV ↦ ?_
+    refine (RingHom.isIntegralElem_iff_forall_valuationSubring _ _).2 fun V hV ↦ ?_
     have h_max : ∃ i : ι, ∀ l : ι, ∃ x : V, x • g i = g l := Finite.exists_max (V.valuation ∘ g)
     choose i w hw using h_max
     -- the inclusion of `V`, as a subalgebra of `F`

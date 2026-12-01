@@ -1,13 +1,13 @@
 # References
 
-Only some of the citations were compared with their sources. The table lists the 228 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
+Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 66
+- compared, place confirmed: 81
 - not compared, no place given: 7
-- place confirmed at second hand: 36
-- work found, no place given: 119
+- place confirmed at second hand: 32
+- work found, no place given: 107
 
-The citations of 122 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 68 of these files give places. They are listed at the end.
+The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
 | citation | state | files |
 |---|---|---|
@@ -20,10 +20,9 @@ The citations of 122 other files were not part of this check, nor were further c
 | A. Weil, Sur la formule de Siegel dans la théorie des groupes classiques | compared, place confirmed | `Lib/General/Measure/FibreMeasure` |
 | A. Weil, Sur la formule de Siegel dans la théorie des groupes classiques, Acta Math. 113 (1965) | compared, place confirmed | `Lib/Adelic/Reduction/FiniteVolume` |
 | Akin, Buchsbaum, Weyman, Schur functors and Schur complexes | work found, no place given | `Lib/GLn/SchurModule/TensorModel` |
-| Alon–Shapira, Lemma 4.1 | compared, place confirmed | `New/Reduction/Data/Existence` |
 | Arthur and Clozel (1989) | compared, place confirmed | `Lib/Adelic/TraceFormula/TraceComparison` |
 | Atiyah-Wall in Cassels-Fröhlich (1967) | place confirmed at second hand | `Lib/ClassField/GaloisCohomology/KummerCyclicClasses` |
-| Atiyah–Bott, holomorphic Lefschetz formula | work found, no place given | `Lib/Cohomology/WoodsHole` |
+| M. F. Atiyah, R. Bott, A Lefschetz fixed point formula for elliptic complexes II, Ann. of Math. 88 (1968) 451–491, formula (4.9) on p. 458 (self-maps, h-forms; bundle version Thm 4.12, pp. 458–459) | compared, place confirmed | `Lib/Cohomology/WoodsHole` |
 | B. Conrad, Lifting global representations with local properties | compared, place confirmed | `Lib/ClassField/Avatar/LocalGlobalCompatibility` |
 | B. Gross, On the periods of abelian varieties | work found, no place given | `Lib/CM/ChowlaSelberg` |
 | B. Mazur, A. Wiles, Class fields of abelian extensions of Q | work found, no place given | `Lib/Cyclotomic/OddSha` |
@@ -33,7 +32,6 @@ The citations of 122 other files were not part of this check, nor were further c
 | Bannai–Kobayashi, Integral structures on p-adic Fourier theory | work found, no place given | `New/Derivatives/FormalGroup/Exponent` |
 | Bannai–Kobayashi–Yasuda, The radius of convergence of the p-adic sigma function | work found, no place given | `New/Derivatives/FormalGroup/Exponent` |
 | Beauville, Theta functions, old and new | compared, place confirmed | `Lib/Weil/Construction/ThetaDictionary` |
-| Behrend, PNAS 32, 1946 | work found, no place given | `New/Reduction/Data/Existence` |
 | Benson–Doty, Schur–Weyl duality over finite fields, 2009 | work found, no place given | `New/UpperBound/ElementaryDivisors/AveragingMap`, `New/UpperBound/ElementaryDivisors/InvariantAverage` |
 | Bernstein, P-invariant distributions on GL(N), LNM 1041 (1984) | work found, no place given | `Lib/LocalGL/SphericalChainLemma` |
 | Bhatt, Scholze, Prismatic F-crystals and crystalline Galois representations (2023) | compared, place confirmed | `Lib/PadicHodge/RadiusLemma` |
@@ -42,7 +40,7 @@ The citations of 122 other files were not part of this check, nor were further c
 | Blake, A Deuring criterion for abelian varieties | compared, place confirmed | `Lib/CM/FormalGroup/InseparableDegree` |
 | Bluher, Formal groups, elliptic curves, and some theorems of Couveignes | compared, place confirmed | `Lib/CM/FormalGroup/InseparableDegree` |
 | Bombieri, Counting points on curves over finite fields, Sém. Bourbaki 430, 1973 | place confirmed at second hand | `New/Reduction/MainInequality` |
-| Bombieri–Gubler, Heights in Diophantine Geometry, 2006 | place confirmed at second hand | `New/Reduction/Lattices/Heights` |
+| Bombieri–Gubler, Heights in Diophantine Geometry (2006), [1.4.3 and Proposition 1.4.4, p. 10](https://assets.cambridge.org/97805218/46158/excerpt/9780521846158_excerpt.pdf#page=10) | compared, place confirmed | `New/Reduction/Lattices/Heights` |
 | Bombieri–Vaaler, On Siegel's lemma, Invent. Math. 73 (1983) | work found, no place given | `New/Spanning/RemainingTerms/SiegelLemma` |
 | Borel, Automorphic forms on reductive groups (Park City) | work found, no place given | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Bosch, Güntzer, Remmert, Non-Archimedean Analysis | work found, no place given | `Lib/General/Algebra/SeriesBounds`, `Lib/General/NumberTheory/GaussValuation` |
@@ -53,6 +51,7 @@ The citations of 122 other files were not part of this check, nor were further c
 | Böcherer, Über die Fourier-Jacobi-Entwicklung Siegelscher Eisensteinreihen, Math. Z. 183 (1983) | work found, no place given | `Lib/SiegelWeil/Reproduction` |
 | C. F. Gauss, Disquisitiones Arithmeticae | not compared, no place given | `Lib/CM/ChowlaSelberg` |
 | C. Greither, Class groups of abelian fields, and the main conjecture | compared, place confirmed | `Lib/Cyclotomic/OddSha` |
+| C. L. Siegel, [On Advanced Analytic Number Theory](https://mathweb.tifr.res.in/Documents/Publications/Lectures/tifr23.pdf#page=17), TIFR lecture notes 23 (first published 1961), TIFR reprint, Chapter I, §1, Theorem 1, p. 13 | compared, place confirmed | `Lib/CM/KroneckerLimit` |
 | C. L. Siegel, Über die analytische Theorie der quadratischen Formen | work found, no place given | `Lib/DiscreteSeries/Haar/GramFibre`, `Lib/DiscreteSeries/Haar/GramPolar` |
 | Carter, Finite groups of Lie type (1985) | work found, no place given | `Lib/LocalGL/Green/CuspidalFunctions` |
 | Coates–Sinnott, An analogue of Stickelberger's theorem for the higher K-groups, Invent. Math. 24 (1974) | place confirmed at second hand | `Lib/Cyclotomic/Kolyvagin/ReciprocityComponentBounds` |
@@ -73,7 +72,8 @@ The citations of 122 other files were not part of this check, nor were further c
 | E. Bombieri and J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983) | work found, no place given | `Lib/Adelic/Reduction/FiniteVolume` |
 | Edixhoven, van der Geer, Moonen, Abelian Varieties, (5.1)–(5.2) | compared, place confirmed | `Lib/Shimura/AbelianScheme/IsogenyFlatness` |
 | Edixhoven, van der Geer, Moonen, Abelian Varieties, ch. VI §1 | compared, place confirmed | `Lib/Shimura/AbelianScheme/IsogenyFlatness` |
-| Erez, Matchings of theta lifts associated to non-trivial automorphic characters of odd orthogonal groups, arXiv 2401.13469 | work found, no place given | `New/Determinant/Exchange/TheoremForPartners` |
+| Erez, Matchings of theta lifts associated to non-trivial automorphic characters of odd orthogonal groups, arXiv 2401.13469v1, Theorem 1.1 (§1.2) | compared, place confirmed | `New/Determinant/Exchange/TheoremForPartners` |
+| F. Chamizo, [A simple evaluation of a theta value, the Kronecker limit formula and a formula of Ramanujan](https://doi.org/10.1007/s11139-022-00586-0), Ramanujan J. 59 (2022), §3, Proposition 1, p. 949 | compared, place confirmed | `Lib/CM/KroneckerLimit` |
 | Faltings, Scholze, primitive comparison (no titles) | work found, no place given | `Lib/PadicComparison/Duality/GoodPairs` |
 | Faltings, p-adic Hodge theory, JAMS 1 (1988) | work found, no place given | `Lib/Cohomology/PointClass/LinearIndependence` |
 | Faltings; Scholze; Bhatt-Morrow-Scholze (no titles) | work found, no place given | `Lib/PadicComparison/CrystallineFrobenius` |
@@ -86,10 +86,10 @@ The citations of 122 other files were not part of this check, nor were further c
 | Fulton, Harris, Representation Theory, 1991 | compared, place confirmed | `Lib/GLn/Dual` |
 | G. B. Folland, Harmonic analysis in phase space (1989) | place confirmed at second hand | `Lib/Weil/Fock/OscillatorPair` |
 | G. Banaszak, W. Gajda, Euler systems for higher K-theory of number fields | work found, no place given | `Lib/Cyclotomic/Kolyvagin/DerivativeCocycles` |
-| G. Chenevier and M. Harris, Construction of automorphic Galois representations, II | work found, no place given | `Lib/GaloisRep/Main/AllRanks` |
+| G. Chenevier and M. Harris, Construction of automorphic Galois representations, II, Cambridge J. Math. 1 (2013), no. 1, 53–73, Theorem 3.2.3 (pp. 66–67) | compared, place confirmed | `Lib/GaloisRep/Main/AllRanks` |
 | G. Shimura, Introduction to the Arithmetic Theory of Automorphic Functions (1971) | place confirmed at second hand | `Lib/CM/ChowlaSelberg` |
 | Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second term identity), 2014 | work found, no place given | `New/Determinant/Exchange/TheoremForPartners` |
-| Gaudron, Pentes des fibrés vectoriels adéliques sur un corps global, 2006 | work found, no place given | `New/Reduction/Lattices/Heights` |
+| Gaudron, Pentes des fibrés vectoriels adéliques sur un corps global (2006 preprint, arXiv v1), [Definition 4.10, equation (29), p. 20](https://arxiv.org/pdf/math/0605408v1#page=20) | compared, place confirmed | `New/Reduction/Lattices/Heights` |
 | Gentner, Last, Math. Z. 267 (2011) | compared, place confirmed | `Lib/Adelic/QuotientMeasure/Basic` |
 | Godement, Série de Poincaré et Spitzenformen, exp. 10 | place confirmed at second hand | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Godement, The spectral decomposition of cusp forms, PSPM 9 (1966) 225-234 | place confirmed at second hand | `Lib/Adelic/AutomorphicForms/Cuspidality` |
@@ -100,7 +100,7 @@ The citations of 122 other files were not part of this check, nor were further c
 | Greenberg, Voight, Lattice methods for algebraic modular forms on classical groups (2014) | compared, place confirmed | `Lib/Adelic/Hecke/ClassSums`, `Lib/SiegelWeil/NeighbourLattices`, `New/UpperBound/Size/ArchimedeanSize` |
 | Grinberg, An Introduction to Algebraic Combinatorics | compared, place confirmed | `Lib/GLn/Dual` |
 | Gross, Algebraic modular forms, Israel J. Math. 113 (1999) | work found, no place given | `Lib/Weil/CompactLift/DefiniteThetaLift` |
-| Gross, Algebraic modular forms, Israel J. Math. 113 (1999) 61-93 | place confirmed at second hand | `Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms` |
+| Gross, Algebraic modular forms, Israel J. Math. 113 (1999) 61–93, (4.1) and Prop. 4.5 (pp. 68–69), (6.2) (p. 71) (forms and pairing; not the Harish-Chandra parameters) | compared, place confirmed | `Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms` |
 | H. L. Montgomery and R. C. Vaughan, Multiplicative number theory I. Classical theory (2007) | compared, place confirmed | `Lib/Analytic/PrimeNumberTheorem/Tauberian` |
 | H. Weyl, The Classical Groups (1939) | place confirmed at second hand | `Lib/DiscreteSeries/Character/WeylCharacterFormula` |
 | Harish-Chandra (no work named) | work found, no place given | `New/Appendix/DiscreteSeries/GaussianShape`, `New/Appendix/DiscreteSeries/OneMinor` |
@@ -134,7 +134,7 @@ The citations of 122 other files were not part of this check, nor were further c
 | K. Ireland, M. Rosen, A Classical Introduction to Modern Number Theory | work found, no place given | `Lib/Cyclotomic/Voronoi` |
 | K. Mahler and R. Godement, compactness criterion (no title given) | not compared, no place given | `Lib/Adelic/Reduction/FiniteVolume` |
 | K. Rubin, Kolyvagin's system of Gauss sums | work found, no place given | `Lib/Cyclotomic/Kolyvagin/DerivativeCocycles` |
-| Kallenberg, Invariant measures and disintegrations with applications to Palm and related kernels, PTRF 139 (2007) 285-310 | place confirmed at second hand | `Lib/Adelic/QuotientMeasure/Basic` |
+| Kallenberg, Invariant measures and disintegrations with applications to Palm and related kernels, PTRF 139 (2007) 285-310, §2: Lemma 2.1 and the definition of proper action (pp. 287–288), kernel (1) and Thm 2.4 (p. 289) | compared, place confirmed | `Lib/Adelic/QuotientMeasure/Basic` |
 | Kashiwara, Vergne, On the Segal–Shale–Weil representations and harmonic polynomials | compared, place confirmed | `Lib/Weil/DualPair/HolomorphicData` |
 | Kashiwara–Vergne 1978 | work found, no place given | `Lib/Weil/CompactLift/DefiniteThetaLift` |
 | Katz, Divisibilities, congruences, and Cartier duality | work found, no place given | `New/Derivatives/Sharpness/OneCurve` |
@@ -151,12 +151,12 @@ The citations of 122 other files were not part of this check, nor were further c
 | L. Clozel, M. Harris, R. Taylor, Automorphy for some l-adic lifts ... | compared, place confirmed | `Lib/GaloisRep/TaylorWiles` |
 | Labesse, Changement de base CM et séries discrètes (2011) | compared, place confirmed | `Lib/Adelic/TraceFormula/TraceComparison` |
 | Lang, Algebraic Number Theory | work found, no place given | `Lib/ClassField/HeckeL/ContinuationAtOne` |
-| Laurent, Linear forms in two logarithms and interpolation determinants, 1994 | work found, no place given | `New/Reduction/Lattices/TwistedLattice` |
+| Laurent, Linear forms in two logarithms and interpolation determinants, Acta Arith. 66 (1994) 181–199, §5, Lemma 5 (p. 189) | compared, place confirmed | `New/Reduction/Lattices/TwistedLattice` |
 | Leray, Hirsch (names only) | not compared, no place given | `Lib/Cohomology/LerayHirsch` |
 | Lubin-Tate, Formal complex multiplication in local fields | work found, no place given | `Lib/CM/FormalGroup/FormalParameter` |
 | M. Eberl, Kummer's congruence | work found, no place given | `Lib/Cyclotomic/Voronoi` |
 | M. Harris, D. Soudry, R. Taylor, l-adic representations ... I | work found, no place given | `Lib/GaloisRep/Main/ThetaLift` |
-| M. Jutila, On mean values of Dirichlet polynomials with real characters, Acta Arith. 27 (1975) | work found, no place given | `Lib/Analytic/QuadraticTwist` |
+| M. Jutila, On mean values of Dirichlet polynomials with real characters, Acta Arith. 27 (1975), Theorem 2, p. 193 | compared, place confirmed | `Lib/Analytic/QuadraticTwist` |
 | Mazur-Tate, no title given | work found, no place given | `New/Congruences/FirstOrder/AuxiliaryPrimeTie`, `New/Congruences/FitTwistsExist` |
 | Miller and Schmid, On the rapid decay of cuspidal automorphic forms, Adv. Math. 231 (2012) | work found, no place given | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Milne, Arithmetic Duality Theorems | work found, no place given | `Lib/General/Algebra/CartanMap` |
@@ -182,7 +182,7 @@ The citations of 122 other files were not part of this check, nor were further c
 | R. Taylor, A. Wiles, Ring-theoretic properties of certain Hecke algebras | work found, no place given | `New/Congruences/FirstOrder/TrianglePrimes` |
 | Raghuram, Notes on the arithmetic of Hecke L-functions, arXiv:2207.03399 | compared, place confirmed | `Lib/ClassField/Global/CMSplittingCharacters` |
 | Rallis, Injectivity properties of liftings associated to Weil representations | work found, no place given | `New/Determinant/Norms/AdjointThetaLift` |
-| Rallis, Langlands' functoriality and the Weil representation | work found, no place given | `Lib/Weil/Unramified/HeckeTransfer` |
+| Rallis, Langlands' functoriality and the Weil representation, Amer. J. Math. 104 (1982) 469–515, §6 I, pp. 500–501 (the homomorphism δ and Kernel(σ) for the pair (GL_r, GL_n)) | compared, place confirmed | `Lib/Weil/Unramified/HeckeTransfer` |
 | Ramachandra (no title given) | work found, no place given | `Lib/CM/GoodReduction`, `Lib/CM/Integrality/TorsionValues` |
 | Ramachandra, no title given | work found, no place given | `Lib/CM/GoodReduction`, `Lib/CM/Integrality/TorsionValues` |
 | Robert (no title given) | work found, no place given | `Lib/CM/GoodReduction`, `Lib/CM/Integrality/TorsionValues` |
@@ -197,7 +197,7 @@ The citations of 122 other files were not part of this check, nor were further c
 | SGA 4 XVII | place confirmed at second hand | `Lib/Cohomology/ProjectiveLine/TiltedLineFormula` |
 | SGA 4½ [Cycle] | compared, place confirmed | `Lib/Cohomology/ProjectiveLine/ConstantLineFormula` |
 | SGA 4½, Finitude / Dualité | compared, place confirmed | `Lib/PadicComparison/Duality/GoodPairs` |
-| SGA 5 VII (Jouanolou) | place confirmed at second hand | `Lib/Cohomology/ProjectiveLine/ConstantLineFormula` |
+| SGA 5 (LNM 589, 1977), Exp. VII (Jouanolou), Thm 2.2.1 and Cor. 2.2.4, pp. 287–289 (the ℙ¹ case is r = 1) | compared, place confirmed | `Lib/Cohomology/ProjectiveLine/ConstantLineFormula` |
 | SGA 5 VII (projective bundle formula) | place confirmed at second hand | `Lib/Cohomology/LerayHirsch` |
 | Satake, Caractérisation de l'espace des Spitzenformen, Sém. Cartan 10, exp. 9 bis | compared, place confirmed | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Scholze, p-adic Hodge theory for rigid-analytic varieties | work found, no place given | `Lib/Cohomology/ProjectiveLine/ConstantLineFormula` |
@@ -205,7 +205,6 @@ The citations of 122 other files were not part of this check, nor were further c
 | Serre, Galois Cohomology (1997) | work found, no place given | `Lib/ClassField/GaloisCohomology/KummerCyclicClasses` |
 | Serre, Local Fields | compared, place confirmed | `Lib/General/NumberTheory/PadicLimitsValuation` |
 | Serre, Local Fields, 1979 | compared, place confirmed | `Lib/ClassField/Places/LocalFields` |
-| Shapira, Behrend-type constructions for sets of linear equations, Acta Arith. 2006 | work found, no place given | `New/Reduction/Data/Existence` |
 | Shimura, Introduction to the arithmetic theory of automorphic functions (1971) | place confirmed at second hand | `Lib/CM/ChowlaSelberg` |
 | Shimura, Theta functions with complex multiplication, Duke 43 (1976) 673–696 | work found, no place given | `Lib/Weil/DualPair/GaloisLaw` |
 | Siegel, Über die analytische Theorie der quadratischen Formen | work found, no place given | `Lib/DiscreteSeries/Bessel/FrameFibre` |
@@ -213,13 +212,13 @@ The citations of 122 other files were not part of this check, nor were further c
 | Silverman, Advanced topics in the arithmetic of elliptic curves | place confirmed at second hand | `Lib/CM/FiniteLattices`, `Lib/CM/GoodReduction` |
 | Silverman, The Arithmetic of Dynamical Systems | place confirmed at second hand | `Lib/CM/Integrality/Doubling` |
 | Silverman, The Arithmetic of Elliptic Curves | compared, place confirmed | `Lib/CM/Integrality/IsogenyIntegrality`, `Lib/CM/Integrality/LogTheta` |
-| Snitz, Theta correspondence of automorphic characters (thesis), 2003 | work found, no place given | `New/Determinant/Exchange/TheoremForPartners` |
+| Snitz, Theta correspondence of automorphic characters, J. Number Theory 122 (2007), arXiv math/0509486v1, Main Theorem (§1.1) | compared, place confirmed | `New/Determinant/Exchange/TheoremForPartners` |
 | Springer, Sém. Bourbaki 441 (1973/74) | compared, place confirmed | `Lib/LocalGL/Green/CuspidalFunctions` |
 | Stacks Project, Tag 07ZA | compared, place confirmed | `Lib/General/Algebra/FittingIdealsAndLengths` |
 | Stacks Project, tag 09EE | compared, place confirmed | `Lib/ClassField/Places/LocalFields` |
 | Suslin–Voevodsky, Singular homology of abstract algebraic varieties, Invent. Math. 123 (1996) | compared, place confirmed | `Lib/Cohomology/PointClass/LinearIndependence` |
 | T. Barnet-Lamb, T. Gee, D. Geraghty, R. Taylor, Potential automorphy and change of weight | work found, no place given | `Lib/GaloisRep/Main/AllRanks` |
-| T. Tamagawa, On the zeta functions of a division algebra | work found, no place given | `Lib/General/LinearAlgebra/IntegralLattices` |
+| T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963) 387–405, §1, Lemma 10 and Theorem 2 (pp. 392–393); commutativity stated at the start of §2 (p. 395) | compared, place confirmed | `Lib/General/LinearAlgebra/IntegralLattices` |
 | Tadić, Classification of unitary representations in irreducible representations of general linear group, Ann. ENS 19 (1986) | work found, no place given | `Lib/LocalGL/SphericalChainLemma` |
 | Tate, Fourier analysis in number fields and Hecke's zeta-functions, 1950 | compared, place confirmed | `Lib/ClassField/HeckeL/ContinuationAtOne` |
 | The Stacks project, Section 0BF9 | compared, place confirmed | `Lib/Shimura/AbelianScheme/IsogenyFlatness` |
@@ -232,7 +231,7 @@ The citations of 122 other files were not part of this check, nor were further c
 | W. Banaszczyk, New bounds in some transference theorems in the geometry of numbers, Math. Ann. 296 (1993) | work found, no place given | `Lib/Adelic/Reduction/FirstMinimumShortBases` |
 | W. T. Gan, B. Gross, D. Prasad, Astérisque 346 (2012) | work found, no place given | `Lib/DiscreteSeries/Bruhat/FloorGroups` |
 | Wallach, On the constant term of a square integrable automorphic form, 1984 | work found, no place given | `Lib/Adelic/AutomorphicForms/Cuspidality` |
-| Weil, On a certain type of characters ... (1956) | work found, no place given | `Lib/ClassField/HeckeCharacter/AlgebraicValues` |
+| Weil, On a certain type of characters ..., Proc. Int. Symp. Algebraic Number Theory, Tokyo–Nikko 1955 (1956), p. 4 | compared, place confirmed | `Lib/ClassField/HeckeCharacter/AlgebraicValues` |
 | Weil, On a certain type of characters of the idèle-class group of an algebraic number-field | work found, no place given | `Lib/ClassField/Global/CMSplittingCharacters` |
 | Weil, Sur certains groupes d'opérateurs unitaires | work found, no place given | `Lib/Weil/Construction/ThetaJets` |
 | Welch 1974 | not compared, no place given | `New/Spanning/SecondMoment/FewTranslates` |
@@ -251,7 +250,6 @@ A star marks a file that gives places.
 - `Lib/Adelic/Unitary/WeakApproximation`*
 - `Lib/Analytic/Landau`*
 - `Lib/CM/FormalGroup/IntegralParameter`
-- `Lib/CM/KroneckerLimit`*
 - `Lib/CM/Sigma/Basic`*
 - `Lib/ClassField/Global/AlbertBrauerHasseNoether`*
 - `Lib/ClassField/Global/Chebotarev`

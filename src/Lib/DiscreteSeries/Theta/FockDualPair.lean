@@ -111,9 +111,6 @@ theorem Fock.canonical_commutation (η : R → ℤˣ) (a b : R) (P : MvPolynomia
 
 /-! ### Dual pair data and signs of the variables -/
 
-/-- The sign `σ * ε r * ε' c` of the variable in row `r` and column `c`, where `i = (r, c)`. -/
-def pairSign (σ : ℤˣ) (ε : R → ℤˣ) (ε' : C → ℤˣ) (i : R × C) : ℤˣ := σ * ε i.1 * ε' i.2
-
 /-- The data of a dual pair in Fock space for the signs `ε`, `ε'`: a sign `σ` (`globalSign`), two
 integers `γ` (`rowShift`) and `γ'` (`columnShift`), and a bijection from `R × C` to the index set
 `ι` of the variables. -/
@@ -235,9 +232,9 @@ end
 
 /-- For a sign `σ`, the factor that is `1` if `s = t` and `σ` if not is multiplicative along three
 signs `s`, `t`, `u`. -/
-theorem _root_.New.ite_units_eq_mul_ite_units_eq (σ s t u : ℤˣ) :
-    (if s = t then 1 else σ : ℂ) * (if t = u then 1 else σ : ℂ) =
-      (if s = u then 1 else σ : ℂ) := by
+theorem _root_.New.ite_units_eq_mul_ite_units_eq {A : Type*} [Ring A] (σ s t u : ℤˣ) :
+    (if s = t then 1 else σ : A) * (if t = u then 1 else σ : A) =
+      (if s = u then 1 else σ : A) := by
   -- There are only two signs, so this is a check of cases.
   rcases Int.units_eq_one_or σ with rfl | rfl <;> rcases Int.units_eq_one_or s with rfl | rfl <;>
     rcases Int.units_eq_one_or t with rfl | rfl <;> rcases Int.units_eq_one_or u with rfl | rfl <;>

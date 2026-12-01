@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.Padics.Factorial
 public import New.Derivatives.FormalGroup.ThetaProducts
 public import New.UpperBound.Size.ShortColumns
 import New.Reduction.Data.Sizes
@@ -35,7 +36,7 @@ Notions from other files:
 * `New.Data.summable_posPart_sub_weight`: the series in the predicted valuation `S_p` converges.
 * `New.Data.notMem_bPlaces_of_two_partners`: sparseness of the `b`-places along the powers of `-p`.
 * `New.Data.IsNearPair.exponent_unique`, `New.Data.IsNearPair.eq_and_eq_of_partner_eq`,
-  `New.Data.IsNearPair.end_ne_start`: for non-split `p ≤ k` no place occurs twice among the starts
+  `New.Data.IsNearPair.end_ne_start`: for `p ≤ k` no place occurs twice among the starts
   and ends of near pairs; two pairs that share a place contradict sparseness.
 * `New.Data.lossProduct`: a product `B` of `n♯ = ⌈6 b / k⌉` consecutive integers, the last ones up
   to `l` if `n♯ ≤ l`, with `v(n♯!) ≤ v(B)` and `v(l!) ≤ v((l - n♯)₊!) + v(B)`.
@@ -141,12 +142,19 @@ lemma IsNearPair.inert_and_odd {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h :
   obtain ⟨-, h_mem⟩ := mem_positivePartnerExponents.1 h.exponent_mem
   exact (mem_partnerExponents.1 h_mem).resolve_left h.ne_d
 
+/-- The prime `p` of a near pair is inert in the quadratic extension. -/
 lemma IsNearPair.inert {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) :
     chiK P.d p = -1 := h.inert_and_odd.1
 
+/-- The prime of a near pair does not split in the quadratic extension. -/
+lemma IsNearPair.nonsplit {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) :
+    chiK P.d p ≠ 1 := by norm_num [h.inert]
+
+/-- The exponent `e` of any near pair `(τ, e)` is an odd integer. -/
 lemma IsNearPair.odd {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) : Odd e :=
   h.inert_and_odd.2
 
+/-- The exponent `e` of any near pair `(τ, e)` is strictly positive. -/
 lemma IsNearPair.pos {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) : 0 < e :=
   h.odd.pos
 
@@ -160,22 +168,21 @@ lemma IsNearPair.pow_mul_mem {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D
     D.placeOfInt (-p) ^ e * τ ∈ D.bPlaces := by
   simpa only [h.partner_eq] using h.end_mem
 
-/-- For a prime `p ≤ D.k` that does not split in `K = ℚ(√-d)`, that is `χ_K(p) ≠ 1`, near pairs
-`(τ, e)`, `(τ, e')` with the same start have the same exponent. -/
+/-- For a prime `p ≤ D.k`, near pairs `(τ, e)`, `(τ, e')` with the same start have the same
+exponent. -/
 lemma IsNearPair.exponent_unique {D : Data P} {p : ℕ} {τ : D.Φ} {e e' : ℕ} (hp : p.Prime)
-    (h_nonsplit : chiK P.d p ≠ 1) (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
+    (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
     (h' : D.IsNearPair p τ e') : e = e' := by
   by_contra hne
   wlog hlt : e < e' generalizing e e' with h_symm
   · exact h_symm h' h (Ne.symm hne) (by lia)
   -- For `e < e'` the `b`-places `τ`, `-p ^ e τ`, `-p ^ e' τ` are a triple that sparseness excludes.
-  exact D.notMem_bPlaces_of_two_partners hp h_nonsplit hk τ e e' h.pos hlt
+  exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ e e' h.pos hlt
     (by linarith [h'.two_mul_lt]) h.start_mem h.pow_mul_mem h'.pow_mul_mem
 
-/-- For a prime `p ≤ k = D.k` that does not split in `K = ℚ(√-d)`, two near pairs `(τ, e)`,
-`(τ', e')` with the same end are equal. -/
+/-- For a prime `p ≤ k = D.k`, two near pairs `(τ, e)`, `(τ', e')` with the same end are equal. -/
 lemma IsNearPair.eq_and_eq_of_partner_eq {D : Data P} {p : ℕ} {τ τ' : D.Φ} {e e' : ℕ} (hp : p.Prime)
-    (h_nonsplit : chiK P.d p ≠ 1) (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
+    (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
     (h' : D.IsNearPair p τ' e')
     (h_end : P.partner D.towerExp p e τ = P.partner D.towerExp p e' τ') : τ = τ' ∧ e = e' := by
   suffices he : e = e' by
@@ -188,19 +195,19 @@ lemma IsNearPair.eq_and_eq_of_partner_eq {D : Data P} {p : ℕ} {τ τ' : D.Φ} 
   obtain rfl : τ = D.placeOfInt (-p) ^ (e' - e) * τ' := by
     apply mul_left_cancel (a := D.placeOfInt (-p) ^ e)
     rw [← h.partner_eq, h_end, h'.partner_eq, ← mul_assoc, pow_mul_pow_sub _ hlt.le]
-  exact D.notMem_bPlaces_of_two_partners hp h_nonsplit hk τ' (e' - e) e' (Nat.sub_pos_of_lt hlt)
+  exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ' (e' - e) e' (Nat.sub_pos_of_lt hlt)
     (Nat.sub_lt h'.pos h.pos) (by linarith [h'.two_mul_lt]) h'.start_mem h.start_mem h'.pow_mul_mem
 
-/-- For a prime `p ≤ D.k` that does not split in `K = ℚ(√-d)`, that is `χ_K(p) ≠ 1`, the end
-`-p ^ e τ` of a near pair `(τ, e)` is not the start `τ'` of a near pair `(τ', e')`. -/
+/-- For a prime `p ≤ D.k`, the end `-p ^ e τ` of a near pair `(τ, e)` is not the start `τ'`
+of a near pair `(τ', e')`. -/
 lemma IsNearPair.end_ne_start {D : Data P} {p : ℕ} {τ τ' : D.Φ} {e e' : ℕ} (hp : p.Prime)
-    (h_nonsplit : chiK P.d p ≠ 1) (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
+    (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
     (h' : D.IsNearPair p τ' e') : P.partner D.towerExp p e τ ≠ τ' := by
   -- Otherwise `τ`, `-p ^ e τ`, `p ^ (e + e') τ` are `b`-places; note that `e, e'` are odd.
   rintro rfl
   have h_end : D.placeOfInt (-p) ^ (e' + e) * τ ∈ D.bPlaces := by
     simpa only [pow_add, mul_assoc, h.partner_eq] using h'.pow_mul_mem
-  exact D.notMem_bPlaces_of_two_partners hp h_nonsplit hk τ e (e' + e) h.pos
+  exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ e (e' + e) h.pos
     (lt_add_of_pos_left e h'.pos) (by linarith [h.two_mul_lt, h'.two_mul_lt]) h.start_mem
       h.pow_mul_mem h_end
 
@@ -220,8 +227,7 @@ lemma padicValNat_mono_of_dvd {p : ℕ} [hp : Fact p.Prime] {a b : ℕ} (hab : a
 `v(n!) = ⌊n / p⌋ + v(⌊n / p⌋!)`. -/
 lemma padicValNat_factorial_eq_div_add {p : ℕ} [Fact p.Prime] (n : ℕ) :
     padicValNat p n ! = n / p + padicValNat p (n / p)! := by
-  rw [Nat.padicValNat_def, Nat.padicValNat_def, ← multiplicity_mul_div_factorial,
-    multiplicity_factorial_mul, add_comm]
+  simpa [add_comm] using TauCeti.padicValNat_factorial_eq_add_sum p n 1
 
 /-- For a prime `p`, the first term of Legendre's formula gives `n / p - 1 ≤ v(n!)`, with
 `v = padicValNat p` and `n / p` taken as real division. -/
@@ -349,14 +355,13 @@ lemma mul_sum_weight_sub_localPrimeSumTotal (D : Data P) (p : ℕ) [Fact p.Prime
   rw [localPrimeSumTotal, mul_sum, mul_sum, ← sum_sub_distrib]
   refine sum_congr rfl fun τ _ ↦ ?_
   have h_geom := hasSum_div_pow_positivePartnerExponents P.d p (D.weight τ : ℝ)
-  have h_sub_posPart (y z : ℝ) : y - (y - z)⁺ = min y z := by grind [posPart_def]
-  have h_min : D.partnerMinSum p τ = D.weight τ * gammaPrime P.d p / piPrimeValuation P.d p -
-      ∑' e : ℕ, if e ∈ positivePartnerExponents P.d p then
-        (D.weight τ / p ^ e - D.weight (D.placeOfInt (-p ^ e) * τ) : ℝ)⁺ else 0 := by
-    rw [← h_geom.tsum_eq, ← h_geom.summable.tsum_sub (D.summable_posPart_sub_weight p _ τ)]
-    exact tsum_congr fun e ↦ by simp [partnerMinTerm, partner, ite_sub_ite, h_sub_posPart]
-  rw [h_min, localPrimeSum]
-  field [(piPrimeValuation_pos P.d p).ne']
+  have h_sub : D.weight τ * gammaPrime P.d p / piPrimeValuation P.d p -
+      D.localPrimeSum p (D.weight τ) τ / piPrimeValuation P.d p = D.partnerMinSum p τ := by
+    rw [localPrimeSum, mul_div_cancel_left₀ _ (piPrimeValuation_pos P.d p).ne', ← h_geom.tsum_eq,
+      ← h_geom.summable.tsum_sub (D.summable_posPart_sub_weight p _ τ)]
+    exact tsum_congr fun _ ↦ by
+      simp [partnerMinTerm, partner, ite_sub_ite, ← inf_eq_sub_posPart_sub]
+  rw [← h_sub]; field [(piPrimeValuation_pos P.d p).ne']
 
 /-- Off the `b`-places the weight of a place is `a / x₁`. -/
 lemma weight_of_notMem (D : Data P) {τ : D.Φ} (hτ : τ ∉ D.bPlaces) :

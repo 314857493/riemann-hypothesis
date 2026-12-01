@@ -192,7 +192,7 @@ lemma exists_mk_reduceGL_pow_eq_mk_reduceGL_twistedNorm {σ : Gal(E'/E)} (hσ_u 
   | succ m ih =>
     obtain ⟨hN_int, h_pow⟩ := ih
     set N : GL n (LocField u) := (twistedNorm (galoisGf σ) m a).atPlace u
-    let σN : GL n (LocField u) := Matrix.GeneralLinearGroup.map (locMap σ hσ_u) N
+    let σN : GL n (LocField u) := Matrix.GeneralLinearGroup.map (locMap (σ : E' →+* E') hσ_u) N
     have hσN_int : σN ∈ intGL n Valued.v.integer := (map_locMap_mem_intGL_iff hσ_u).2 hN_int
     have hσN_reduce : reduceGL ⟨σN, hσN_int⟩ = (reduceGL ⟨N, hN_int⟩).map φ :=
       reduceGL_map_locMap hσ_u φ hσ N hσN_int
@@ -236,66 +236,37 @@ private lemma exists_ne_one_and_frobeniusAlgEquivOfAlgebraic_apply_eq
     simpa [sub_eq_zero, ← algebraMap_ResField_eq_zero]
   exact ⟨σ, hσ_ne, (h_unique _).1 (below_comap σ u), h_inertia, hσ⟩
 
-/-- Let `E'/E` be a step with `μ` (`New.IsStep`) and let `w` be split with `μ` trivial on its
-ideles. Let `u` be the only place above `w`, split, with residue field of degree `[E' : E]` over
-that of `w`, and let `Ξ` be a function on similarity classes of matrices over `ResField w`
-(`New.Hall`). If `S` on `GalSemidirect (ResField w) (ResField u) n` is a class function that
-descends to `Ξ` (so `S ⟨a, φ⟩ = Ξ.evalGL b` when `φ ≠ 1` and `⟨a, φ⟩ ^ orderOf φ` is `inl` of `b`
-mapped to `ResField u`), then for some `φ` in the residue Galois group the inflations of the complex
-conjugates of `Ξ` and of `S ⟨·, φ⟩` are matching local data (`New.IsLocalMatching`) above `{w}`.
-Here `GL n` at `w` and at `u` is embedded by `New.ofSplitPlace`, at level `≡ 1` mod the maximal
-ideal. -/
-lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n → ℂ}
-    (hS : IsClassFunction S) (h_lf : DescendsTo S Ξ) :
-    ∃ φ : Gal(ResField u/ResField w),
-      IsLocalMatching μ {w} (ofSplitPlace hw) (ofSplitPlace hu) (localCongruence n w 0)
-        (localCongruence n u 0) {()} (fun _ ↦ inflateConj Ξ.evalGL)
-        fun _ ↦ inflateConj fun g : GL n (ResField u) ↦ S ⟨g, φ⟩ := by
+omit hμ_trivial in
+include hμ in
+/-- Let `E'/E` be a step (`New.IsStep`) with a character `μ : (𝔸f E)ˣ →* ℂˣ`, let `w` be a finite
+place of `E`, and let `u` be the unique place of `E'` above `w`, with residue field extension of
+degree `[E' : E]` compatible with `𝓞 E → 𝓞 E'`. For an index type `n`, let `K` be the subgroup of
+`Gf E' n` whose component at `u` is integral at `u` (`intGL n Valued.v.integer`). Let
+`σ : Gal(E'/E)` fix `u` and induce a nontrivial automorphism `φ : Gal(ResField u / ResField w)`
+(`φ ≠ 1`) of order `[E' : E]` on the residue field. Let `S` be a class function on
+`GalSemidirect (ResField w) (ResField u) n` that descends (`New.DescendsTo`) to
+`Ξ : Hall (ResField w)`. Suppose the indicator functions of `K` (pulled back along `baseChangeGf` on
+`Gf E n`) and `K` form a matching pair above `{w}` at level `K` (`New.IsMatchingPairAbove`). Then
+the inflated complex conjugates `inflateConj Ξ.evalGL ∘ Gf.atPlace w` and
+`inflateConj (fun g ↦ S ⟨g, φ⟩) ∘ Gf.atPlace u` (for `g : GL n (ResField u)`) also form a matching
+pair above `{w}` at level `K`. -/
+private lemma isMatchingPairAbove_inflateConj {σ : Gal(E'/E)} {φ : Gal(ResField u/ResField w)}
+    {S : GalSemidirect (ResField w) (ResField u) n → ℂ} (hσ_u : u.comap σ = u)
+    (hσ : ∀ x : 𝓞 E',
+      φ (algebraMap (𝓞 E') (ResField u) x) = algebraMap (𝓞 E') (ResField u) (σ • x))
+    (h_order : orderOf φ = finrank E E') (hφ_ne : φ ≠ 1) (hS : IsClassFunction S)
+    (h_lf : DescendsTo S Ξ) :
+    let K : Subgroup (Gf E' n) := (intGL n Valued.v.integer).comap (Gf.atPlace u)
+    IsMatchingPairAbove σ μ {w} K (Set.indicator (K : Set (Gf E' n)) 1 ∘ baseChangeGf)
+        (Set.indicator (K : Set (Gf E' n)) 1) →
+      IsMatchingPairAbove σ μ {w} K (inflateConj Ξ.evalGL ∘ Gf.atPlace w)
+        (inflateConj (fun g : GL n (ResField u) ↦ S ⟨g, φ⟩) ∘ Gf.atPlace u) := by
   classical
-  -- Take for `φ` the Frobenius of the residue extension and for `σ` a Frobenius at `u` lifting
-  -- it. Reduction carries twisted conjugation and twisted norms to conjugation and powers in the
-  -- coset of `φ`, where `S` is a class function that lifts `Ξ`.
+  -- Reduction carries twisted conjugation and twisted norms to conjugation and powers in the coset
+  -- of `φ`, where `S` is a class function that lifts `Ξ`.
+  intro K h_pair
   obtain rfl : FinPlace.below E u = w := (h_unique u).2 rfl
-  let φ := frobeniusAlgEquivOfAlgebraic (ResField (u.below E)) (ResField u)
-  have h_order : orderOf φ = finrank E E' :=
-    (orderOf_frobeniusAlgEquivOfAlgebraic _ _).trans h_degree
-  have hφ_ne : φ ≠ 1 := by simpa [← h_order] using hμ.out.ne_one
-  obtain ⟨σ, hσ_ne, hσ_u, h_inertia, hσ⟩ :=
-    exists_ne_one_and_frobeniusAlgEquivOfAlgebraic_apply_eq h_unique (φ := φ) rfl hφ_ne
-  obtain ⟨h_retr, h_retr', h_level⟩ := isLocalRetraction_ofSplitPlace n h_unique hu hw
-  -- The place is unramified, so the level `m` of `exists_isBaseChangeLevel` is the maximal level
-  -- `K` at `u`. Hence cocycles split at `K` (`h_coh`), and the indicator functions of `K` form a
-  -- matching pair (`h_pair`).
-  let K : Subgroup (Gf E' n) := (intGL n Valued.v.integer).comap (Gf.atPlace u)
-  have h_unram : IsStepUnramifiedAt E' μ (u.below E) := fun u' hu' ↦ by
-    obtain rfl : u' = u := (h_unique u').1 hu'
-    exact ⟨⟨σ, h_inertia⟩, fun x hx ↦ by simp [hμ_trivial]⟩
-  obtain ⟨m, hm⟩ := exists_isBaseChangeLevel (n := n) hσ_ne isOpen_stdLevel
-  have hK : K = localLevel n (placesAbove E' {u.below E}) m := by
-    refine h_level.symm.trans (Subgroup.ext fun g ↦ forall₂_congr fun u' hu' ↦ ?_)
-    rw [hm.eq_localIntGL _ h_unram (by simp) u' hu']
-  obtain ⟨-, -, h_coh, -, h_pair⟩ := hm.isMatchingLevel {u.below E}
-  rw [← hK] at h_coh h_pair
-  refine ⟨φ, σ, hσ_ne, Gf.atPlace _, Gf.atPlace u,
-    ⟨fun _ ↦ ?_, h_retr, h_retr', Set.finite_singleton _, ?_⟩, ?_,
-    isOpen_localCongruence.preimage_of_continuous, K, ⟨fun _ hk ↦ hk.1, h_level.ge⟩, h_coh,
-    fun _ _ ↦ ⟨fun (k : Gf E' n) hk (δ : Gf E' n) ↦ ?_, fun P hP hPσ ↦ ?_⟩⟩
-  · -- Inflated functions are bi-invariant under the principal level, with compact support:
-    -- `inflateConj` vanishes off the integral matrices.
-    constructor <;>
-      exact ⟨(finite_quotient_image_of_isCompact isOpen_localCongruence
-        (isCompact_localIntGL _)).subset
-        fun q hq ↦ ⟨_, by by_contra h; exact hq (dite_eq_right h), q.out_eq⟩,
-        by simp +contextual [mem_localCongruence_zero, inflateConj,
-          mul_mem_cancel_right, ← MulMemClass.mk_mul_mk, mul_mem_cancel_left]⟩
-  · -- The principal level at `u` is stable under `σ`,
-    simp +contextual [hσ_u, reduceGL_map_locMap hσ_u φ hσ, EmbeddingLike.map_eq_one_iff, eq_ite_iff,
-      Matrix.GeneralLinearGroup.ext_iff, Matrix.one_apply, atPlace_galoisGf,
-      mem_localCongruence_zero, map_locMap_mem_intGL_iff]
-  · -- and its preimage over `E` is the principal level below.
-    simp +contextual [SetLike.ext_iff, reduceGL_map_locMap _ _ h_residue, eq_ite_iff,
-      Matrix.GeneralLinearGroup.ext_iff, Matrix.one_apply, atPlace_baseChangeGf,
-      mem_localCongruence_zero, map_locMap_mem_intGL_iff]
+  refine ⟨fun (k : Gf E' n) hk (δ : Gf E' n) ↦ ?_, fun P hP hPσ ↦ ?_⟩
   · -- Twisted conjugation by `x` is conjugation by `inl x⁻¹` on the coset of `φ`.
     have h_conj (δ x : GL n (ResField u)) : S ⟨x⁻¹ * δ * x.map φ, φ⟩ = S ⟨δ, φ⟩ := hS ⟨δ, φ⟩ (inl _)
     have h_inv (a : GL n (LocField u)) ha : reduceGL ⟨a⁻¹, inv_mem ha⟩ = (reduceGL ⟨a, ha⟩)⁻¹ :=
@@ -306,7 +277,7 @@ lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n �
       -SemidirectProduct.mk_eq_inl_mul_inr, inflateConj, atPlace_galoisGf, mul_mem_cancel_left,
       map_locMap_mem_intGL_iff, mul_mem_cancel_right, ← MulMemClass.mk_mul_mk]
   · -- Both functions vanish off `K`, so the root `z` for the indicator functions of `K` serves.
-    refine (h_pair P ?_ hPσ).elim fun z ⟨hz, h_root⟩ ↦
+    refine (h_pair.2 P ?_ hPσ).elim fun z ⟨hz, h_root⟩ ↦
       ⟨z, hz, fun γ (a : Gf E' n) hγ h_rt ↦ ⟨fun g hg h_eq ↦ ?_, fun δ hδ h_ne ↦ ?_⟩⟩
     · -- `P` comes from the supports of the indicators of `K`, which contain those of the inflations
       revert hP
@@ -338,6 +309,68 @@ lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n �
         by_contra h_not
         simp [h_not, inflateConj] at h_ne
       exact h_coset δ hδ (by simpa [K] using hδ_int)
+
+/-- Let `E'/E` be a step with `μ` (`New.IsStep`) and let `w` be split with `μ` trivial on its
+ideles. Let `u` be the only place above `w`, split, with residue field of degree `[E' : E]` over
+that of `w`, and let `Ξ` be a function on similarity classes of matrices over `ResField w`
+(`New.Hall`). If `S` on `GalSemidirect (ResField w) (ResField u) n` is a class function that
+descends to `Ξ` (so `S ⟨a, φ⟩ = Ξ.evalGL b` when `φ ≠ 1` and `⟨a, φ⟩ ^ orderOf φ` is `inl` of `b`
+mapped to `ResField u`), then for some `φ` in the residue Galois group the inflations of the complex
+conjugates of `Ξ` and of `S ⟨·, φ⟩` are matching local data (`New.IsLocalMatching`) above `{w}`.
+Here `GL n` at `w` and at `u` is embedded by `New.ofSplitPlace`, at level `≡ 1` mod the maximal
+ideal. -/
+lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n → ℂ}
+    (hS : IsClassFunction S) (h_lf : DescendsTo S Ξ) :
+    ∃ φ : Gal(ResField u/ResField w),
+      IsLocalMatching μ {w} (ofSplitPlace hw) (ofSplitPlace hu) (localCongruence n w 0)
+        (localCongruence n u 0) {()} (fun _ ↦ inflateConj Ξ.evalGL)
+        fun _ ↦ inflateConj fun g : GL n (ResField u) ↦ S ⟨g, φ⟩ := by
+  classical
+  -- Take for `φ` the Frobenius of the residue extension and for `σ` a Frobenius at `u` lifting
+  -- it; `isMatchingPairAbove_inflateConj` then transfers matching from the indicator of `K` to the
+  -- inflated functions.
+  obtain rfl : FinPlace.below E u = w := (h_unique u).2 rfl
+  let φ := frobeniusAlgEquivOfAlgebraic (ResField (u.below E)) (ResField u)
+  have h_order : orderOf φ = finrank E E' :=
+    (orderOf_frobeniusAlgEquivOfAlgebraic _ _).trans h_degree
+  have hφ_ne : φ ≠ 1 := by simpa [← h_order] using hμ.out.ne_one
+  obtain ⟨σ, hσ_ne, hσ_u, h_inertia, hσ⟩ :=
+    exists_ne_one_and_frobeniusAlgEquivOfAlgebraic_apply_eq h_unique (φ := φ) rfl hφ_ne
+  obtain ⟨h_retr, h_retr', h_level⟩ := isLocalRetraction_ofSplitPlace n h_unique hu hw
+  -- The place is unramified, so the level `m` of `exists_isBaseChangeLevel` is the maximal level
+  -- `K` at `u`. Hence cocycles split at `K` (`h_coh`), and the indicator functions of `K` form a
+  -- matching pair (`h_pair`).
+  let K : Subgroup (Gf E' n) := (intGL n Valued.v.integer).comap (Gf.atPlace u)
+  have h_unram : IsStepUnramifiedAt E' μ (u.below E) := fun u' hu' ↦ by
+    obtain rfl : u' = u := (h_unique u').1 hu'
+    exact ⟨⟨σ, h_inertia⟩, fun x hx ↦ by simp [hμ_trivial]⟩
+  obtain ⟨m, hm⟩ := exists_isBaseChangeLevel (n := n) hσ_ne isOpen_stdLevel
+  have hK : K = localLevel n (placesAbove E' {u.below E}) m := by
+    refine h_level.symm.trans (Subgroup.ext fun g ↦ forall₂_congr fun u' hu' ↦ ?_)
+    rw [hm.eq_localIntGL _ h_unram (by simp) u' hu']
+  obtain ⟨-, -, h_coh, h_pair⟩ := hm.isMatchingLevel {u.below E}
+  rw [← hK] at h_coh h_pair
+  refine ⟨φ, σ, hσ_ne, Gf.atPlace _, Gf.atPlace u,
+    ⟨fun _ ↦ ?_, h_retr, h_retr', Set.finite_singleton _, ?_⟩, ?_,
+    isOpen_localCongruence.preimage_of_continuous, K, ⟨fun _ hk ↦ hk.1, h_level.ge⟩, h_coh,
+    fun _ _ ↦ isMatchingPairAbove_inflateConj h_unique h_residue h_degree hσ_u hσ h_order hφ_ne hS
+      h_lf h_pair⟩
+  · -- Inflated functions are bi-invariant under the principal level, with compact support:
+    -- `inflateConj` vanishes off the integral matrices.
+    constructor <;>
+      exact ⟨(finite_quotient_image_of_isCompact isOpen_localCongruence
+        (isCompact_localIntGL _)).subset
+        fun q hq ↦ ⟨_, by by_contra h; exact hq (dite_eq_right h), q.out_eq⟩,
+        by simp +contextual [mem_localCongruence_zero, inflateConj,
+          mul_mem_cancel_right, ← MulMemClass.mk_mul_mk, mul_mem_cancel_left]⟩
+  · -- The principal level at `u` is stable under `σ`,
+    simp +contextual [hσ_u, reduceGL_map_locMap hσ_u φ hσ, EmbeddingLike.map_eq_one_iff, eq_ite_iff,
+      Matrix.GeneralLinearGroup.ext_iff, Matrix.one_apply, atPlace_galoisGf,
+      mem_localCongruence_zero, map_locMap_mem_intGL_iff]
+  · -- and its preimage over `E` is the principal level below.
+    simp +contextual [SetLike.ext_iff, reduceGL_map_locMap _ _ h_residue, eq_ite_iff,
+      Matrix.GeneralLinearGroup.ext_iff, Matrix.one_apply, atPlace_baseChangeGf,
+      mem_localCongruence_zero, map_locMap_mem_intGL_iff]
 
 /-- Let `E'` contain a primitive 5040th root of unity, `w` be split with `μ` trivial on its ideles,
 and `u` the only place above `w`, split, of residue degree `[E' : E]`. If the form `f` has the

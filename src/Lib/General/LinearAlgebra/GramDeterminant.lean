@@ -21,9 +21,8 @@ import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 * `New.norm_det_mul_det_gram_mul_det_le_one`: a bound on a Gram determinant times `conj (det u')`
   and `det u` in a nonarchimedean field when the inner products of the families transformed by `u'`
   and `u` have norm at most `1`.
-* `New.formGram`, `New.norm_det_formGram_le`, `New.norm_det_pairing_sq_le`: Gram matrices for a
-  form given by a matrix; a consequence of Hadamard's inequality and the Cauchy–Schwarz inequality
-  for determinants, for a positive semidefinite form.
+* `New.formGram`, `New.norm_det_formGram_le`: Gram matrices for a form given by a matrix and
+  Hadamard's inequality for a positive semidefinite form.
 
 Notions from other files:
 
@@ -107,14 +106,16 @@ end Gram
 
 section FormGram
 
-variable {I S : Type} [Fintype I] {G : Matrix I I ℂ}
+variable {I S : Type*} [Fintype I]
 
 /-- The matrix of the products `star (v i) ⬝ᵥ G *ᵥ v k` of a family `v` for the form `G`. -/
-noncomputable def formGram (G : Matrix I I ℂ) (v : S → I → ℂ) : Matrix S S ℂ :=
+def formGram {R : Type*} [NonUnitalNonAssocSemiring R] [Star R] (G : Matrix I I R)
+    (v : S → I → R) : Matrix S S R :=
   of fun i k ↦ star (v i) ⬝ᵥ G *ᵥ v k
 
 /-- The matrix `formGram G v` of a positive semidefinite form is positive semidefinite. -/
-lemma posSemidef_formGram (hG : G.PosSemidef) (v : S → I → ℂ) :
+lemma posSemidef_formGram {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
+    {G : Matrix I I R} (hG : G.PosSemidef) (v : S → I → R) :
     (formGram G v).PosSemidef := by
   have h_eq : formGram G v = (of v)ᵀᴴ * G * (of v)ᵀ := by
     exact Matrix.ext fun i k ↦ (Matrix.mul_mul_apply (of v)ᵀᴴ G (of v)ᵀ i k).symm
@@ -124,7 +125,8 @@ lemma posSemidef_formGram (hG : G.PosSemidef) (v : S → I → ℂ) :
 /-- For a positive semidefinite form `G`, if each diagonal product `star (v i) ⬝ᵥ G *ᵥ v i` of a
 family `v` of `n` vectors is at most `exp h`, then `‖det (formGram G v)‖ ≤ exp (n * h)`
 (Hadamard's inequality). -/
-lemma norm_det_formGram_le (hG : G.PosSemidef) {n : ℕ} {v : Fin n → I → ℂ} {h : ℝ}
+lemma norm_det_formGram_le {G : Matrix I I ℂ} (hG : G.PosSemidef) {n : ℕ} {v : Fin n → I → ℂ}
+    {h : ℝ}
     (hv : ∀ i : Fin n, (star (v i) ⬝ᵥ G *ᵥ v i).re ≤ exp h) :
     ‖(formGram G v).det‖ ≤ exp (n * h) := by
   calc ‖(formGram G v).det‖ ≤ ∏ i : Fin n, ‖formGram G v i i‖ :=
@@ -133,17 +135,6 @@ lemma norm_det_formGram_le (hG : G.PosSemidef) {n : ℕ} {v : Fin n → I → �
         gcongr with i
         simpa [formGram, Complex.re_eq_norm.mpr (hG.dotProduct_mulVec_nonneg (v i))] using hv i
     _ = exp (n * h) := by rw [Fin.prod_const, exp_natCast_mul]
-
-/-- The Cauchy–Schwarz inequality in the exterior power, where the product of `v₁ ∧ ⋯ ∧ vₙ` and
-`w₁ ∧ ⋯ ∧ wₙ` is `det (v_i* G w_k)`: for `G` positive semidefinite,
-`|det (v_i* G w_k)|² ≤ det (v_i* G v_k) det (w_i* G w_k)`. -/
-lemma norm_det_pairing_sq_le [Fintype S] [DecidableEq S] (hG : G.PosSemidef) (v w : S → I → ℂ) :
-    ‖(of fun i k : S ↦ star (v i) ⬝ᵥ G *ᵥ w k).det‖ ^ 2 ≤
-      ‖(formGram G v).det‖ * ‖(formGram G w).det‖ := by
-  -- The three matrices are blocks of the Gram matrix of the union of the two families.
-  have h_pos : (formGram G (Sum.elim v w)).PosSemidef := posSemidef_formGram hG _
-  rw [← fromBlocks_toBlocks (formGram G (Sum.elim v w))] at h_pos
-  exact norm_det_sq_le_of_posSemidef h_pos
 
 end FormGram
 

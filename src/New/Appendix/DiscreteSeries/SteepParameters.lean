@@ -7,7 +7,7 @@ public import Lib.General.LinearAlgebra.MatricesNearIdentity
 /-!
 # Steep parameters and the setting of Laplace's method
 
-This file begins the localization near the compact subgroups. It concerns a group `S` that maps to
+This file begins the localization near the compact subgroups. It concerns a monoid `S` that maps to
 `U(ε) × U(η)`, for two vectors of signs `ε` and `η`, together with the parameters of two discrete
 series. Let `μ` and `μ'` be the diagonal matrices of the weights of their lowest `K`-types. Among
 other properties, the function `φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))` of the image `(g, g')` of
@@ -56,7 +56,7 @@ lemma exists_unitary_mul_posSemidef {X : Type} [Fintype X] [DecidableEq X] {a : 
 open Norms.Frobenius
 
 variable {n m X S : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X]
-  [DecidableEq X] [Group S] {ε : n → ℤˣ} (l : HCParam ε) {η : m → ℤˣ} (k : HCParam η)
+  [DecidableEq X] [Monoid S] {ε : n → ℤˣ} (l : HCParam ε) {η : m → ℤˣ} (k : HCParam η)
   (j : S →* USign ε × USign η) (τ : X → m) (B : ℝ) {M : ℕ} (e : X ⊕ Fin M ≃ n) (φ : S → ℂ)
 
 /-! ### The setting of Laplace's method -/

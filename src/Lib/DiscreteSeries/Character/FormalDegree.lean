@@ -123,6 +123,44 @@ lemma lowerCount_dotProduct_lt_of_coeff_ne_zero [Nonempty n] {ε : n → ℤˣ} 
       push_cast
       linarith [pow_pos c_pos 3, pow_pos c_pos 5]
 
+/-- Let `ε : n → ℤˣ` be signs, let `o` strictly reverse the order of the injective parameter `l`,
+and let each exponent of the series `t` occur in `alternant ε μ` for some `μ` with `μ - a` in the
+positive root cone of `l`. Write `D = (-l).rootProd Ne` and `δ = (-l).lowerCount Ne`, let
+`b = a + k • δ`, and let `(k • δ, D ^ k)` lie in `leadingMonomials o`. If `β` is an exponent of
+`D ^ k` and `t (-β + γ) ≠ 0`, then some permutation `w` with `ε ∘ w = ε` gives
+`o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ b`, strictly unless `β ∘ w = k • δ`. -/
+private lemma exists_perm_dotProduct_comp_add_le {ε : n → ℤˣ} {l : HCParam ε} {o a b γ β : n → ℤ}
+    {k : ℕ} {t : (n → ℤ) → ℂ} (hl : l.Injective) (ho : ∀ i j : n, l j < l i → o i < o j)
+    (ht : ∀ γ : n → ℤ, t γ ≠ 0 →
+      ∃ μ : n → ℤ, (alternant ε μ).coeff γ ≠ 0 ∧ μ - a ∈ l.rootCone)
+    (hab : a + k • (-l).lowerCount Ne = b)
+    (h_mem : (Multiplicative.ofAdd (k • (-l).lowerCount Ne), (-l).rootProd Ne ^ k) ∈
+      leadingMonomials o)
+    (hc : ((-l).rootProd Ne ^ k).coeff β * t (-β + γ) ≠ 0) :
+    ∃ w : Perm n, ε ∘ w = ε ∧
+      o ⬝ᵥ γ ∘ w + (if β ∘ w = k • (-l).lowerCount Ne then 0 else 1) ≤ o ⬝ᵥ b := by
+  -- A non-zero term has `(-β + γ) ∘ w ∈ a + l.rootCone`, and `β ∘ w` is again an exponent of
+  -- `D ^ k`.
+  set D : ℂ[n → ℤ] := (-l).rootProd Ne
+  set δ : n → ℤ := (-l).lowerCount Ne
+  obtain ⟨-, level_lt⟩ := (mem_leadingMonomials_iff o).1 h_mem
+  obtain ⟨μ, μ_alt, μ_cone⟩ := ht (-β + γ) (right_ne_zero_of_mul hc)
+  obtain ⟨w, hw, rfl⟩ : ∃ w : Perm n, ε = ε ∘ w ∧ μ = (-β + γ) ∘ w := by
+    -- The alternant of `μ` has a term at `-β + γ`; invert its permutation.
+    rw [alternant_apply] at μ_alt
+    obtain ⟨v, -, hv⟩ := exists_ne_zero_of_sum_ne_zero μ_alt
+    obtain ⟨v_fixes, v_eq⟩ : ε ∘ v = ε ∧ μ ∘ v = -β + γ := by simp_all
+    exact ⟨v.symm, (v.eq_comp_symm _ _).2 v_fixes, (v.eq_comp_symm _ _).2 v_eq⟩
+  have cone_le : o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ β ∘ w + o ⬝ᵥ a := by
+    simpa [Pi.add_comp, Pi.neg_comp] using μ_cone o ho
+  have invariant : (D ^ k).coeff (β ∘ w) = 1 * (D ^ k).coeff β := by
+    refine (torusEval_comp_eq_mul_iff w).mp ?_ β
+    simp [D, torusEval_rootProd_noncompact_comp (l := -l) (neg_injective.comp hl) hw.symm]
+  have top_or_lt : β ∘ w = k • δ ∨ o ⬝ᵥ β ∘ w < o ⬝ᵥ k • δ :=
+    (level_lt _ (by simpa [invariant] using left_ne_zero_of_mul hc)).2
+  -- Add `cone_le` to the level bound for `β ∘ w`, which is strict unless `β ∘ w = k • δ`.
+  exact ⟨w, hw.symm, by grind [dotProduct_add]⟩
+
 /-- Let `o` strictly reverse and `b` strictly keep the order of the injective parameter `l`. Let
 `P = D ^ k · t` with `D = (-l).rootProd Ne`, where `t` is a formal series with `t a = 1` and each
 exponent of `t` occurs in `alternant ε μ` for some `μ` with `μ - a` in the positive root cone of `l`
@@ -140,27 +178,10 @@ lemma coeff_top_of_isConeSeriesMultiple {ε : n → ℤˣ} {l : HCParam ε} {o a
   simp_rw [coeff_P]
   have h_mem : (Multiplicative.ofAdd (k • δ), D ^ k) ∈ leadingMonomials o :=
     pow_mem (rootProd_mem_leadingMonomials (-l) Ne o fun i j h_lt ↦ ho j i (by simpa using h_lt)) k
-  obtain ⟨coeff_top, level_lt⟩ := (mem_leadingMonomials_iff o).1 h_mem
-  -- A non-zero term has `(-β + γ) ∘ w ∈ a + l.rootCone`, and `β ∘ w` is again an exponent of
-  -- `D ^ k`.
+  obtain ⟨coeff_top, -⟩ := (mem_leadingMonomials_iff o).1 h_mem
   have exists_perm_level_le (γ β : n → ℤ) (hc : (D ^ k).coeff β * t (-β + γ) ≠ 0) :
-      ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w + (if β ∘ w = k • δ then 0 else 1) ≤ o ⬝ᵥ b := by
-    obtain ⟨μ, μ_alt, μ_cone⟩ := ht (-β + γ) (right_ne_zero_of_mul hc)
-    obtain ⟨w, hw, rfl⟩ : ∃ w : Perm n, ε = ε ∘ w ∧ μ = (-β + γ) ∘ w := by
-      -- The alternant of `μ` has a term at `-β + γ`; invert its permutation.
-      rw [alternant_apply] at μ_alt
-      obtain ⟨v, -, hv⟩ := exists_ne_zero_of_sum_ne_zero μ_alt
-      obtain ⟨v_fixes, v_eq⟩ : ε ∘ v = ε ∧ μ ∘ v = -β + γ := by simp_all
-      exact ⟨v.symm, (v.eq_comp_symm _ _).2 v_fixes, (v.eq_comp_symm _ _).2 v_eq⟩
-    have cone_le : o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ β ∘ w + o ⬝ᵥ a := by
-      simpa [Pi.add_comp, Pi.neg_comp] using μ_cone o ho
-    have invariant : (D ^ k).coeff (β ∘ w) = 1 * (D ^ k).coeff β := by
-      refine (torusEval_comp_eq_mul_iff w).mp ?_ β
-      simp [D, torusEval_rootProd_noncompact_comp (l := -l) (neg_injective.comp hl) hw.symm]
-    have top_or_lt : β ∘ w = k • δ ∨ o ⬝ᵥ β ∘ w < o ⬝ᵥ k • δ :=
-      (level_lt _ (by simpa [invariant] using left_ne_zero_of_mul hc)).2
-    -- Add `cone_le` to the level bound for `β ∘ w`, which is strict unless `β ∘ w = k • δ`.
-    exact ⟨w, hw.symm, by grind [dotProduct_add]⟩
+      ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w + (if β ∘ w = k • δ then 0 else 1) ≤ o ⬝ᵥ b :=
+    exists_perm_dotProduct_comp_add_le hl ho ht hab h_mem hc
   refine ⟨?_, fun γ hγ ↦ ?_⟩
   · -- At `γ = b` only `β = k • δ` contributes: `o ⬝ᵥ b ∘ w ≤ o ⬝ᵥ b` forces `w = 1`.
     have only_top (β : n → ℤ) (hβ : β ≠ k • δ) : (D ^ k).coeff β * t (-β + b) = 0 := by
@@ -226,11 +247,12 @@ lemma lowestKType_add_lowerCount_eq (ε' : n → ℤˣ) (l : n → ℤ) :
 omit [DecidableEq n] in
 /-- Let `l` have gap `500 n³ + 10 n⁵`, let `2 κ = l + n - 1` and let `N = 4 n²`. Then
 `κ + N • (-l).lowerCount Ne` keeps the order of `l`. -/
-lemma add_smul_lowerCount_lt [Nonempty n] {ε : n → ℤˣ} {l : HCParam ε} {κ : n → ℤ}
+lemma add_smul_lowerCount_lt {ε : n → ℤˣ} {l : HCParam ε} {κ : n → ℤ}
     (hgap : l.HasGap (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ))
     (two_κ : ∀ a : n, l a + card n - 1 = 2 * κ a) (i j : n) (lt : l j < l i) :
     (κ + (4 * card n ^ 2) • (-l).lowerCount Ne) j <
       (κ + (4 * card n ^ 2) • (-l).lowerCount Ne) i := by
+  have : Nonempty n := ⟨i⟩
   have gap (i j : n) (ne : ε i ≠ ε j) :
       2 * (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ) ≤ |l i - l j| := hgap.gap i j ne
   set N : ℕ := 4 * card n ^ 2

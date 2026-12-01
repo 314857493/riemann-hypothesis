@@ -1,7 +1,7 @@
 module
 
-import Mathlib.Analysis.Matrix.Order
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import Lib.General.Groups.BesselGroups
 public import Lib.General.Measure.IntegralOperators
 
@@ -93,23 +93,19 @@ structure SieveSystem (u : C → U) (ι : U → C) (n : ℕ) (J : ℕ → (ℕ �
 variable {u : C → U} {ι : U → C} {n : ℕ} {J : ℕ → (ℕ → U) → (ℕ → U) → ℂ} {ψ : C → ℂ} {B₀ : ℝ}
   {Λ : ℕ → (ℕ → U) → ℝ} {β : C → ℝ}
 
-/-- Bounds on the norms of finitely many complex factors `f v` and of one more factor `a` multiply
-to a bound on the norm of their product. -/
-lemma norm_prod_mul_le_prod_mul {f : τ → ℂ} {g : τ → ℝ} {a : ℂ} {b : ℝ}
-    (hf : ∀ v : τ, ‖f v‖ ≤ g v) (ha : ‖a‖ ≤ b) : ‖(∏ v : τ, f v) * a‖ ≤ (∏ v : τ, g v) * b :=
+/-- Bounds on the norms of finitely many factors `f v` and of one more factor `a` in a normed
+commutative ring `K` with `‖1‖ = 1` multiply to a bound on the norm of their product. -/
+lemma norm_prod_mul_le_prod_mul {K : Type*} [NormedCommRing K] [NormOneClass K]
+    {f : τ → K} {g : τ → ℝ} {a : K} {b : ℝ} (hf : ∀ v : τ, ‖f v‖ ≤ g v) (ha : ‖a‖ ≤ b) :
+    ‖(∏ v : τ, f v) * a‖ ≤ (∏ v : τ, g v) * b :=
   norm_mul_le_of_le ((norm_prod_le univ f).trans (by gcongr with v; exact hf v)) ha
 
 /-- Schur's product theorem for finitely many kernels: the entrywise product of positive
 semidefinite kernels `A v` over `v ∈ s` and `B` is positive semidefinite. -/
 lemma posSemidef_prod_mul {σ κ : Type} {A : σ → κ → κ → ℂ} {B : κ → κ → ℂ}
     (hA : ∀ v : σ, (Matrix.of (A v)).PosSemidef) (hB : (Matrix.of B).PosSemidef) (s : Finset σ) :
-    (Matrix.of fun i j : κ ↦ (∏ v ∈ s, A v i j) * B i j).PosSemidef := by
-  classical
-  induction s using Finset.induction with
-  | empty => simpa only [prod_empty, one_mul] using hB
-  | insert v s hv ih =>
-    simp only [prod_insert hv, mul_assoc]
-    exact (hA v).hadamard ih
+    (Matrix.of fun i j : κ ↦ (∏ v ∈ s, A v i j) * B i j).PosSemidef :=
+  (TauCeti.posSemidef_schur_finset_prod (s := s) fun v _ ↦ hA v).hadamard hB
 
 /-- The component at the complex factor `v` of a head `p` with entries in `(τ → ℂˣ) × U`: the
 sequence `k ↦ (p k).1 v`. -/

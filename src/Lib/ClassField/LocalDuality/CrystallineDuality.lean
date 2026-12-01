@@ -141,6 +141,7 @@ section Projections
 
 variable {F K U Y}
 
+/-- The representation of a lattice in the class is admissible for `nearOne Γ ⊔ F`. -/
 lemma InClass.isAdmissible (h : InClass F K U Y) : IsAdmissible Y.ρ (nearOne Γ ⊔ F) := h.left
 
 /-- The jumps of a lattice in the class at the embedding `g` lie in `U g`. -/
@@ -521,8 +522,8 @@ lemma Period.exists_dual_reduction (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) {
     -- `x` is in the kernel when all values `b x y` are divisible by `ℓᵐ`, and a linear form all
     -- of whose values are divisible by `ℓᵐ` is `ℓᵐ` times a linear form
     have h_ker_iff : x ∈ r.ker ↔ ∀ y : L, ∃ a : ℤ_[ℓ], a * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
-      simp [u, ext_iff, hq_surj.forall, hr, zmodPowToUnits, (rootPowHom ..).property,
-        map_eq_zero_iff, ← RingHom.mem_ker, ker_toZModPow, mem_span_singleton]
+      simp [u, ext_iff, hq_surj.forall, hr, map_eq_zero_iff, zmodPowToUnits_injective,
+        Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
     have h_mult_iff : x ∈ pPowMultiples L' m ↔
         ∃ f : Dual ℤ_[ℓ] L, ∀ y : L, f y * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
       simp [b.symm.surjective.exists, ← b.injective.eq_iff, ext_iff, mul_comm (_ ^ m)]
@@ -682,7 +683,7 @@ lemma Period.card_quotient_span_localFieldOf :
 
 /-- For an additive map `f` and a subgroup `H` of its source, the size of the range of `f` divides
 the size of the image of `H` times the index of `H`. -/
-lemma Period.card_range_dvd_card_map_mul_index {A B : Type} [AddCommGroup A] [AddCommGroup B]
+lemma Period.card_range_dvd_card_map_mul_index {A B : Type*} [AddGroup A] [AddGroup B]
     (f : A →+ B) (H : AddSubgroup A) : Nat.card f.range ∣ Nat.card (H.map f) * H.index := by
   calc Nat.card f.range = f.ker.index := (index_ker f).symm
     _ ∣ (f.ker ⊓ H).index := index_dvd_of_le inf_le_left
