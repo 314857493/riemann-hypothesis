@@ -459,14 +459,10 @@ by roots of unity, then `z * a` is a sum of `N` of its elements. -/
 lemma mul_mem_nsmul (hz : IsSumOfRootsOfUnity N z) {a : R} {A : Set R} (h_zero : 0 ∈ A)
     (ha : ∀ c : R, IsOfFinOrder c → c * a ∈ A) : z * a ∈ N • A := by
   obtain ⟨s, h_card, h_root, rfl⟩ := hz
-  have h_mem (t : Multiset R) (ht : ∀ c ∈ t, IsOfFinOrder c) : t.sum * a ∈ t.card • A := by
-    induction t using Multiset.induction_on with
-    | empty => simp
-    | cons c t ih =>
-      obtain ⟨hc, ht'⟩ := Multiset.forall_mem_cons.1 ht
-      rw [Multiset.sum_cons, add_mul, Multiset.card_cons, succ_nsmul']
-      exact Set.add_mem_add (ha c hc) (ih ht')
-  exact Set.nsmul_subset_nsmul_right h_zero h_card (h_mem s h_root)
+  have h_mem : s.sum * a ∈ s.card • A := by
+    simpa [Multiset.sum_map_mul_right, Multiset.sum_replicate] using
+      Set.multiset_sum_mem_multiset_sum s (fun _ ↦ A) (· * a) fun c hc ↦ ha c (h_root c hc)
+  exact Set.nsmul_subset_nsmul_right h_zero h_card h_mem
 
 end
 
