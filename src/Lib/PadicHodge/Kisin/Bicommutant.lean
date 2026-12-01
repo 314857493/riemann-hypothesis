@@ -229,7 +229,8 @@ abbrev extendedCoord (i : c.adicBasis.Index) : BPlus →ₗ[c.S] BPlus :=
 
 /-- Density: an additive map `G` from B^+ to itself that keeps `amaxImage` (the image of A_max)
 and vanishes on the image of A_inf is zero at every `y`. -/
-lemma eq_zero_of_map_ainfToBPlus_eq_zero {y : BPlus} (G : BPlus →+ BPlus)
+lemma eq_zero_of_map_ainfToBPlus_eq_zero {F : Type*} [FunLike F BPlus BPlus]
+    [AddMonoidHomClass F BPlus BPlus] {y : BPlus} (G : F)
     (hG_amax : ∀ y ∈ amaxImage, G y ∈ amaxImage) (hG_ainf : ∀ a : Ainf, G (ainfToBPlus a) = 0) :
     G y = 0 := by
   -- From `p ^ m * y = ainfToBPlus a + p ^ (m + n) * w` we get `G y = p ^ n * G w` for every `n`.
