@@ -127,7 +127,7 @@ characteristic polynomial, and let `H` be a measurable function on the real grou
 most `∏_w ‖b_w‖` under right multiplication by `b`. If the real part of `γ` shifts `H` by `ℓ` on the
 left and every rational point that commutes with `γ` shifts it by a constant, then `ℓ` times the
 orbital integral of `e ⊗ φ` at `γ` (over `G` modulo the rational centraliser of `γ`) vanishes. -/
-lemma mul_orbitalIntegral_eq_zero [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
+lemma mul_orbitalIntegral_eq_zero (hB : 13 * card n ^ 3 ≤ B)
     (φ : TestFunction (Gf E n)) (he : IsCuspKernel B e) {γ : U V.J}
     (hγ : Irreducible (γ : GL n E).val.charpoly) {H : GInf E s → ℝ} {ℓ : ℝ} (hH : Measurable H)
     (h_lip : ∀ a b : GInf E s, |H (a * b) - H a| ≤ ∏ w : InfinitePlace E, ‖(b w : Matrix n n ℂ)‖)
@@ -135,6 +135,7 @@ lemma mul_orbitalIntegral_eq_zero [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
     (h_cent : ∀ t : U V.J, Commute γ t →
       ∃ r : ℝ, ∀ y : GInf E s, H ((V.ratEmbed t).1 * y) = r + H y) :
     ℓ * V.orbitalIntegral e φ γ = 0 := by
+  have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hγ
   -- Write `I_γ = tr (p p p γ)` for the projection `p(a, b) = e(a⁻¹ b)`; let `∂` multiply a kernel
   -- by `H b - H a`. On triples `(x, y, u)` the weights `a₁`, `a₂`, `a₃` are the increments of `H`
   -- along `x, x y, x y u, γ x`; they give `∂p p p`, `p ∂p p` and `p p ∂p`.
@@ -193,11 +194,12 @@ lemma mul_orbitalIntegral_eq_zero [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
 polynomial of the rational point `γ` is irreducible and its `i`-th complex root (`numberedRoots`)
 under the embedding `Φ w` at the infinite place `w` lies off the unit circle, then the orbital
 integral of `e ⊗ φ` at `γ` is zero. -/
-theorem orbitalIntegral_eq_zero [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
+theorem orbitalIntegral_eq_zero (hB : 13 * card n ^ 3 ≤ B)
     (φ : TestFunction (Gf E n)) (he : IsCuspKernel B e) {γ : U V.J}
     (hγ : Irreducible (γ : GL n E).val.charpoly) {w : InfinitePlace E} {i : n}
     (h_root : ‖numberedRoots (Φ w) (γ : GL n E).val.charpoly i‖ ≠ 1) :
     V.orbitalIntegral e φ γ = 0 := by
+  have : Nonempty n := ⟨i⟩
   -- Let `ℓ ≠ 0` be the logarithm of the modulus of the root, and `H y` the logarithm of the norm
   -- of the `i`-th row of `k y`, with `k` diagonalising `γ` at `w`. Then `H (γ y) = ℓ + H y`.
   let A : Matrix n n ℂ := ((V.ratEmbed γ).1 w).val.val
@@ -366,7 +368,7 @@ roots in the order `σ`. Suppose also that `x` conjugates the rational centralis
 does. Then on a space `V` of signs `s`, `V.classIntegral` of the class of `(x, y)` is `c` times the
 product over `w` of the integrals over `U(diag s)` of `dsKernel` at conjugates of
 `diag(z w ∘ σ w)`. -/
-theorem exists_classIntegral_eq [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
+theorem exists_classIntegral_eq (hB : 13 * card n ^ 3 ≤ B)
     (φ : TestFunction (Gf E n)) [HasPrimitiveRoot5040 E] {u : GL n (𝔸f E)} {y : GL n E}
     (hu : HasSignType 1 1 y {1} u) {z : InfinitePlace E → n ↪ Circle}
     (hz : ∀ (w : InfinitePlace E) (i : n), (z w i : ℂ) = numberedRoots (Φ w) y.val.charpoly i) :
@@ -377,6 +379,10 @@ theorem exists_classIntegral_eq [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
       V.classIntegral (typeKernel l s) φ y.val.charpoly (frameClass (x, y)) =
         (∏ w : InfinitePlace E, ∫ h : USign s,
           (toHCParam s (l w)).dsKernel (h⁻¹ * diagTorus s (z w ∘ σ w) * h)) * c := by
+  have hy_irr : Irreducible y.val.charpoly := by
+    obtain ⟨_, h_ell, -⟩ := hu
+    exact h_ell.irreducible_charpoly
+  have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hy_irr
   -- The constant is the finite orbital integral in the definite space `W₀` with frame `u`.
   obtain ⟨W₀, rfl, hy₀, -⟩ := exists_ratEmbed_eq_diagTorus (s := 1) (σ := 1) hu hz
   -- The centraliser is cut with `W₀.Γf`, which contains it, so that it is seen to be discrete.
@@ -418,8 +424,7 @@ theorem exists_classIntegral_eq [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
             (W.fact_embFin_injective.out.comp conj.symm.injective).injOn).symm
   have h_poly : γ.val.val.charpoly = y.val.charpoly := by simp [γ, conj]
   have h_irr : Irreducible γ.val.val.charpoly := by
-    obtain ⟨_, h_ell, -⟩ := hu
-    simpa only [h_poly] using h_ell.irreducible_charpoly
+    simpa only [h_poly] using hy_irr
   have h_embed : V.ratEmbed γ =
       g * (fun w ↦ diagTorus s (z w ∘ σ w), W₀.embFin ⟨y, hy₀⟩) * g⁻¹ := by
     rw [emb_conj, embf_eq, ← _root_.funext h_diag]
@@ -483,7 +488,7 @@ signs `s` in the order `σ` of the roots add up to the product of the real orbit
 `c`. These classes are `signedClasses`: classes of pairs `(x, y)` with `y` an elliptic isometry of
 characteristic polynomial `R`, with those signs on its eigenlines, of a form for which `x` is an
 orthonormal frame. -/
-theorem exists_tsum_signedClasses_eq [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
+theorem exists_tsum_signedClasses_eq (hB : 13 * card n ^ 3 ≤ B)
     (φ : TestFunction (Gf E n)) [HasPrimitiveRoot5040 E] (hE : Even (Core.numInfPlaces E))
     {R : E[X]} {z : InfinitePlace E → n ↪ Circle}
     (hz : ∀ (w : InfinitePlace E) (i : n), (z w i : ℂ) = numberedRoots (Φ w) R i) :
