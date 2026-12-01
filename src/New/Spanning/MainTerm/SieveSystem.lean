@@ -93,8 +93,8 @@ structure SieveSystem (u : C → U) (ι : U → C) (n : ℕ) (J : ℕ → (ℕ �
 variable {u : C → U} {ι : U → C} {n : ℕ} {J : ℕ → (ℕ → U) → (ℕ → U) → ℂ} {ψ : C → ℂ} {B₀ : ℝ}
   {Λ : ℕ → (ℕ → U) → ℝ} {β : C → ℝ}
 
-/-- Bounds on the norms of finitely many factors `f v` and of one more factor `a` multiply to a
-bound on the norm of their product. -/
+/-- Bounds on the norms of finitely many factors `f v` and of one more factor `a` in a normed
+commutative ring `K` with `‖1‖ = 1` multiply to a bound on the norm of their product. -/
 lemma norm_prod_mul_le_prod_mul {K : Type*} [NormedCommRing K] [NormOneClass K]
     {f : τ → K} {g : τ → ℝ} {a : K} {b : ℝ} (hf : ∀ v : τ, ‖f v‖ ≤ g v) (ha : ‖a‖ ≤ b) :
     ‖(∏ v : τ, f v) * a‖ ≤ (∏ v : τ, g v) * b :=
