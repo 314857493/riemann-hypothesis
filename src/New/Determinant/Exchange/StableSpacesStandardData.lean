@@ -737,6 +737,43 @@ lemma New.Exchange.IsEquivariantLift.exists_linear_partialMean
     mul_inv_cancel_left]
 
 open scoped Pointwise in
+/-- Let `g` fix the frame of the adapted splitting `D` at all places outside `S`, the set of finite
+places outside `𝔠.ramifiedPlaces` and its conjugate, and let `ν` have matrix `1 + u c` at
+`𝔠.ramifiedPlaces`, where `u` is the isotropic vector of `A`. Suppose that
+`D.lCoord = (removePlanes b W).lCoord * A.iCoord` (`h_coord`). Then the dual block of the frame
+`D` read at the ramified places is the components there of `D.lCoord * (ν * g)`. -/
+private lemma dualL_adaptedFrame_eq_map_lCoord_mul (D : X.Splitting W₁ b) [IsBaseAdapted D]
+    (A : X.Splitting (hyperbolicSum b W) Unit)
+    (hA : D.kAdelic = A.iAdelic * (removePlanes b W).kAdelic)
+    (h_coord : D.lCoord = (removePlanes b W).lCoord * A.iCoord)
+    {S : Set (FinPlace E)} (hS : S = (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ)
+    {g ν : G E r} (hg : g ∈ D.frameStabilizer (1 - idemAdele S.conjClosure))
+    {c : Matrix Unit m (𝔸 E)} {N : Matrix m m (𝔸 E)}
+    (hν : ν.adeleMatrix =
+      1 + (star (idemAdele (star (𝔠.ramifiedPlaces : Set (FinPlace E))) : 𝔸 E) •
+        (A.kAdelic * c :) - (idemAdele (star (𝔠.ramifiedPlaces : Set (FinPlace E))) : 𝔸 E) • N)) :
+    (adaptedFrame 𝔠.readsAt D).dualL =
+      (D.lCoord * (ν * g).adeleMatrix).map (componentsAt 𝔠) := by
+  let e : 𝔸 E := idemAdele S.conjClosure
+  have lCoord_g : (1 - e) • D.lCoord = (1 - e) • (D.lCoord * g.adeleMatrix) := by
+    -- conjugate-transpose `g * (1 - e) • k = (1 - e) • k` and use that `g` is unitary
+    have h_conj : (g.adeleMatrix * (1 - e) • D.kAdelic)ᴴ * (stdForm E r * g.adeleMatrix) =
+        ((1 - e) • D.kAdelic)ᴴ * (stdForm E r * g.adeleMatrix) := by
+      rw [mem_frameStabilizer.1 hg]
+    rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc g.adeleMatrixᴴ,
+      conjTranspose_adeleMatrix_mul_stdForm_mul_adeleMatrix] at h_conj
+    simpa only [e, conjTranspose_smul, star_sub, star_one, star_idemAdele_conjClosure,
+      Matrix.smul_mul,
+      ← Matrix.mul_assoc, lCoord] using h_conj
+  rw [h_coord]
+  funext i j ⟨u, hu⟩
+  have h_entry : (D.lCoord i j).2 u = ((D.lCoord * g.adeleMatrix) i j).2 u := by
+    simpa [e, hS, 𝔠.star_notMem, hu] using congrArg (fun Y ↦ (Y i j).2 u) lCoord_g
+  -- at `u` the matrix of `ν` is `1 + A.kAdelic * c`, and `A.iCoord * A.kAdelic = 0`
+  simpa [lCoord.eq_1 D, componentsAt, adaptedFrame, 𝔠.star_notMem, hu, hν, hA,
+    Matrix.mul_assoc, add_mul, Matrix.sub_mul, Matrix.mul_add, Matrix.mul_sub] using h_entry
+
+open scoped Pointwise in
 /-- Invariance under shears. Let `𝒟` be an equivariant lift on `M` and `f = 𝒟 Ψ₀`, where `Ψ₀ ∈ M` is
 the standard datum of the adapted splitting `D` (frame orthonormal at infinity and integral at the
 finite places): `y ↦ χ⁻¹(det (dualL y))` on integral `y` with unit determinant, 0 elsewhere, for the
@@ -764,28 +801,11 @@ lemma New.Exchange.IsEquivariantLift.shearInvariant_stdColDatum
   -- shear. The maps `y ↦ y + k w dualL y` along the line `k` of `A` fix `Λ`, so the shear fixes its
   -- value at `Ψ` (`map_shear_stdColDatum_eq`).
   intro ν c N hc hν
-  -- At `𝔠.ramifiedPlaces`, neither `g` nor `ν` changes the coordinates that the datum reads.
-  let e : 𝔸 E := idemAdele S.conjClosure
-  have lCoord_g : (1 - e) • D.lCoord = (1 - e) • (D.lCoord * g.adeleMatrix) := by
-    -- conjugate-transpose `g * (1 - e) • k = (1 - e) • k` and use that `g` is unitary
-    have h_conj : (g.adeleMatrix * (1 - e) • D.kAdelic)ᴴ * (stdForm E r * g.adeleMatrix) =
-        ((1 - e) • D.kAdelic)ᴴ * (stdForm E r * g.adeleMatrix) := by
-      rw [mem_frameStabilizer.1 hg]
-    rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc g.adeleMatrixᴴ,
-      conjTranspose_adeleMatrix_mul_stdForm_mul_adeleMatrix] at h_conj
-    simpa only [e, conjTranspose_smul, star_sub, star_one, star_idemAdele_conjClosure,
-      Matrix.smul_mul,
-      ← Matrix.mul_assoc, lCoord] using h_conj
   have h_coord : D.lCoord = (removePlanes b W).lCoord * A.iCoord := lCoord_eq_lCoord_mul_iCoord hA
+  -- At `𝔠.ramifiedPlaces`, neither `g` nor `ν` changes the coordinates that the datum reads.
   have L'_eq :
-      (adaptedFrame 𝔠.readsAt D).dualL = (D.lCoord * (ν * g).adeleMatrix).map (componentsAt 𝔠) := by
-    rw [h_coord]
-    funext i j ⟨u, hu⟩
-    have h_entry : (D.lCoord i j).2 u = ((D.lCoord * g.adeleMatrix) i j).2 u := by
-      simpa [e, hS, 𝔠.star_notMem, hu] using congrArg (fun Y ↦ (Y i j).2 u) lCoord_g
-    -- at `u` the matrix of `ν` is `1 + A.kAdelic * c`, and `A.iCoord * A.kAdelic = 0`
-    simpa [lCoord.eq_1 D, componentsAt, adaptedFrame, 𝔠.star_notMem, hu, hν, hA,
-      Matrix.mul_assoc, add_mul, Matrix.sub_mul, Matrix.mul_add, Matrix.mul_sub] using h_entry
+      (adaptedFrame 𝔠.readsAt D).dualL = (D.lCoord * (ν * g).adeleMatrix).map (componentsAt 𝔠) :=
+    dualL_adaptedFrame_eq_map_lCoord_mul D A hA h_coord hS hg hν
   let Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ :=
     stdColDatum 𝔠.semilocalChar (adaptedFrame 𝔠.readsAt D).dualL
   let k : Matrix m Unit (LocProd 𝔠.ramifiedPlaces) :=
