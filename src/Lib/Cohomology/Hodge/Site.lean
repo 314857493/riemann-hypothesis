@@ -121,7 +121,7 @@ section
 variable {α R S N : Type*} [Fintype α] [Semiring R] [Semiring S] [AddCommMonoid N] [Module S N]
   (g : R →+* S) (w : α → N)
 
-/-- For a ring map `g : R → S` and vectors `w_i` in an `S`-module `N`, the `g`-semilinear map
+/-- For a ring map `g : R →+* S` and vectors `w_i` in an `S`-module `N`, the `g`-semilinear map
 `R^α → N`, `(r_i) ↦ Σ g(r_i) w_i`. -/
 def semilinearOfBasis : (α → R) →ₛₗ[g] N :=
   ∑ i : α, LinearMap.toSpanSingleton S N (w i) ∘ₛₗ g.toSemilinearMap ∘ₛₗ LinearMap.proj i
