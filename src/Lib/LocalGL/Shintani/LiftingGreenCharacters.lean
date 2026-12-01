@@ -575,13 +575,14 @@ private lemma rankInner_greenCuspidal_mulMoebius_brauerLift {P : k[X]} {m : ℕ}
     rankInner m (greenCuspidal k θ).mulMoebius (brauerLift k θ) = 1 := by
   -- Transfer the sign and the Möbius factor to the Brauer lift. What remains is the
   -- inner product of the label character with itself.
-  have h_transfer := rankInner_neg_one_pow_smul_mulMoebius_labelChar T hL h_not_root_one
-    (brauerLift k θ)
-  rw [← greenCuspidal, ← h_labelChar_eq] at h_transfer
+  have h_transfer : rankInner m ((-1 : ℂ) ^ m • (labelChar T P).mulMoebius) (brauerLift k θ) =
+      rankInner m (labelChar T P) (labelChar T P) := by
+    rw [rankInner_neg_one_pow_smul_mulMoebius_labelChar T hL h_not_root_one,
+      ← greenCuspidal, ← h_labelChar_eq]
   have h_norm : rankInner m (labelChar T P) (labelChar T P) = 1 := by
     simpa using rankInner_labelChar T hL _ hL
-  rw [h_norm] at h_transfer
-  simpa [h_labelChar_eq, rankInner, rankPart, mulMoebius, ← mul_assoc, ← mul_pow] using h_transfer
+  simpa [h_labelChar_eq, rankInner, rankPart, mulMoebius, ← mul_assoc, ← mul_pow] using
+    h_transfer.trans h_norm
 
 /-- For a label `P` over `k`, the function `Ξ` of `P` formed over `k'` is Galois stable: its value
 at `σ(g)` is its value at `g`, as `σ` fixes the coefficients of `P`. -/
