@@ -338,13 +338,6 @@ lemma exists_reciprocity_character {A : ClosurePlace} {v : FinPlace K} (hA : IsP
     simpa [Units.ext_iff, hσ.cyclotomicCharMod_eq h_unit] using h_ker.le h_mem
   exact hl.coprime_iff_not_dvd.mp ha (h_order.trans (orderOf_dvd_of_pow_eq_one h_pow))
 
-/-- The local symbol `χ (Art_v x)` is trivial at almost all places: there `χ` is unramified and `x`
-is a unit. -/
-lemma finite_mulSupport_abelianLift_artinAt (χ : QZChar Γ) (x : Kˣ) :
-    (Function.mulSupport fun v : FinPlace K ↦
-      abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x)))).Finite :=
-  finite_mulSupport_artinAt χ (principalIdele x)
-
 /-- Let `c` be an element of an additive monoid whose order divides `i`. If, for every prime
 `l ∣ n`, no `a • n • c` with `a` prime to `l` vanishes, then `n ∣ i`. -/
 lemma _root_.dvd_of_addOrderOf_dvd_of_forall_nsmul_ne_zero {M : Type*} [AddMonoid M] {c : M}
@@ -470,7 +463,7 @@ lemma artin_reciprocity {ξ : QZChar Γ} {x : Kˣ} (U : OpenSubgroup Γ)
     abelianLift ξ (artinAt Γ v (ideleAt v (principalIdele x)))
   let n (v : FinPlace K) : ℕ := orderOf (s v)
   have hn (v : FinPlace K) : n v ≠ 0 := (isAddTorsion (s v).toAdd).addOrderOf_pos.ne'
-  have h_fin : (Function.mulSupport s).Finite := finite_mulSupport_abelianLift_artinAt ξ x
+  have h_fin : (Function.mulSupport s).Finite := finite_mulSupport_artinAt ξ (principalIdele x)
   let G : AddSubgroup (QZChar Γ) := reciprocityChars K
   have mem_G (χ : QZChar Γ) : χ ∈ G ↔ ∀ y : Kˣ, abelianLift χ (artinMap Γ (principalIdele y)) = 1 :=
     AddSubgroup.mem_iInf
