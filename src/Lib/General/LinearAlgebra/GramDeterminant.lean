@@ -125,7 +125,8 @@ lemma posSemidef_formGram {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
 /-- For a positive semidefinite form `G`, if each diagonal product `star (v i) ⬝ᵥ G *ᵥ v i` of a
 family `v` of `n` vectors is at most `exp h`, then `‖det (formGram G v)‖ ≤ exp (n * h)`
 (Hadamard's inequality). -/
-lemma norm_det_formGram_le {G : Matrix I I ℂ} (hG : G.PosSemidef) {n : ℕ} {v : Fin n → I → ℂ} {h : ℝ}
+lemma norm_det_formGram_le {G : Matrix I I ℂ} (hG : G.PosSemidef) {n : ℕ} {v : Fin n → I → ℂ}
+    {h : ℝ}
     (hv : ∀ i : Fin n, (star (v i) ⬝ᵥ G *ᵥ v i).re ≤ exp h) :
     ‖(formGram G v).det‖ ≤ exp (n * h) := by
   calc ‖(formGram G v).det‖ ≤ ∏ i : Fin n, ‖formGram G v i i‖ :=
