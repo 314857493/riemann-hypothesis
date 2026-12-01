@@ -128,8 +128,8 @@ lemma exists_injective_quotSpan_torsionBy {X : Type} [AddCommGroup X] [Module O 
   let w : torsionBy O X a := ⟨c • z, by simp [smul_smul, hb]⟩
   have h_ann : Ideal.span {a} = torsionOf O _ w := by
     ext t
-    simp [Ideal.mem_span_singleton, mem_torsionOf_iff, w, Subtype.ext_iff, smul_smul, hb,
-      mul_dvd_mul_iff_right hc]
+    have h_smul : t • w = 0 ↔ a * c ∣ t * c := by simp [w, Subtype.ext_iff, smul_smul, hb]
+    simp [mem_torsionOf_iff, h_smul, Ideal.mem_span_singleton, mul_dvd_mul_iff_right hc]
   let e := (quotEquivOfEq _ _ h_ann).trans (quotTorsionOfEquivSpanSingleton O _ w)
   exact ⟨(O ∙ w).subtype.comp e.toLinearMap, (O ∙ w).injective_subtype.comp e.injective⟩
 
