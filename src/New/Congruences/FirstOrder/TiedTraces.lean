@@ -781,13 +781,11 @@ private lemma pairing_norm_mul_eq_zero_of_hasRootChain
   obtain ⟨F_pos, F_inv⟩ := hF
   have unitary : IsUnitary (localFormRep V κ (Q.apart.star_ne j j)).ρ F :=
     ⟨F_pos, fun _ _ _ ↦ F_inv ..⟩
-  rcases eq_or_ne w 0 with rfl | w_ne
-  · simp
   obtain ⟨w_sph, ev, poly_eq, w_eigen⟩ := hasHeckePolyAt_iff_localFormRep.1
     (hasHeckePolyAt_of_mem_eigenformsAt (h_sys _ hx hw) (Q.apart.star_ne j j))
   have orth_B : F w ((B 1).val y).val = 0 := by
     rw [hB, aevalHecke, ← aeval_map_algebraMap ℂ]
-    simpa [hp, H.map_comp] using pairing_aeval_heckeCoset_eq_zero unitary w_sph w_ne poly_eq
+    simpa [hp, H.map_comp] using pairing_aeval_heckeCoset_eq_zero unitary w_sph poly_eq
       w_eigen P.v_ϖ (((isUnit _).map a).map _).ne_zero h_chain
       (weightedSum_indLine_mem_levelSpace hQ P 1 y)
   have term (g : ∀ j, GL (Fin (card n)) (ResField (Q.place j))) :
