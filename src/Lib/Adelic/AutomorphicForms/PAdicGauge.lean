@@ -721,7 +721,9 @@ lemma _root_.New.gramForm_mem_embValRing {g : Gf E n} {u v : WeylIndex n κ → 
   let x : WeylIndex n κ → ℂ_[l] :=
     weylRep κ e (fun τ ↦ transposeGL (a τ)) *ᵥ j.ιₚ.comp conj ∘ u
   let y : WeylIndex n κ → ℂ_[l] := weylRep κ e a⁻¹ *ᵥ j.ιₚ ∘ v
-  have hx : ‖x‖ ≤ 1 := by simpa only [weylGauge, map_inv_weightEmbedding_comp_conj] using hu
+  have hx : ‖x‖ ≤ 1 := by
+    change weylGauge (ι := ⟨j.ιₚ.comp conj⟩) κ e g u ≤ 1 at hu
+    simpa only [weylGauge, map_inv_weightEmbedding_comp_conj, x, a] using hu
   have hy : ‖y‖ ≤ 1 := by simpa [weylGauge, a, y, Pi.inv_def] using hv
   -- The two matrices cancel in the pairing, because they are adjoint for `G`.
   have h_pairing : x ⬝ᵥ G *ᵥ y = j.ιₚ (gramForm u v) :=
