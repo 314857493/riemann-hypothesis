@@ -65,19 +65,18 @@ section
 
 variable {P : Parameters} (D : Data P)
 
-/-- Let `u : U →ₗ[𝕜] V` be a linear map between finite-dimensional inner product spaces `U` and `V`
-over `ℝ` or `ℂ`, and `S` an endomorphism of `U` with `⟪u x, u y⟫ = a ⟪x, S y⟫` for all `x`, `y`.
-Then `(u.normDet : 𝕜) ^ 2`, the volume det(u* u), equals `a ^ finrank 𝕜 U * S.det`. -/
-lemma _root_.New.normDet_sq_eq_pow_mul_det {𝕜 U V : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup U] [InnerProductSpace 𝕜 U] [Module.Finite 𝕜 U]
-    [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [Module.Finite 𝕜 V]
-    (u : U →ₗ[𝕜] V) (S : End 𝕜 U) {a : 𝕜}
-    (h_gram : ∀ x y : U, inner 𝕜 (u x) (u y) = a * inner 𝕜 x (S y)) :
-    (u.normDet : 𝕜) ^ 2 = a ^ finrank 𝕜 U * S.det := by
+/-- Let `u : U →ₗ[ℂ] V` be a linear map between finite-dimensional complex inner product spaces `U`
+and `V`, and `S` an endomorphism of `U` with `⟪u x, u y⟫ = a ⟪x, S y⟫` for all `x`, `y`. Then
+`u.normDet ^ 2`, the volume det(u* u), equals `a ^ finrank ℂ U * S.det`. -/
+lemma _root_.New.normDet_sq_eq_pow_mul_det {U V : Type*} [NormedAddCommGroup U]
+    [InnerProductSpace ℂ U] [Module.Finite ℂ U] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [Module.Finite ℂ V] (u : U →ₗ[ℂ] V) (S : End ℂ U) {a : ℂ}
+    (h_gram : ∀ x y : U, inner ℂ (u x) (u y) = a * inner ℂ x (S y)) :
+    u.normDet ^ 2 = a ^ finrank ℂ U * S.det := by
   -- The hypothesis says `u* u = a S`; take determinants, using `det (u* u) = normDet u ^ 2`.
   have h_adjoint_comp : u.adjoint ∘ₗ u = a • S :=
-    ext fun y ↦ ext_inner_left 𝕜 fun x ↦ by simp [adjoint_inner_right, inner_smul_right, h_gram]
-  simpa [← map_pow, ← normDet_sq] using congrArg LinearMap.det h_adjoint_comp
+    ext fun y ↦ ext_inner_left ℂ fun x ↦ by simp [adjoint_inner_right, inner_smul_right, h_gram]
+  simpa [← normDet_sq] using congrArg LinearMap.det h_adjoint_comp
 
 /-- The volume `liftDeterminant ϑ j` = det(u* u) = `u.normDet ^ 2` of the lift u = `singleLift` at
 `j` for the twist ϑ^j, restricted to the good forms on U(W_j) (`New.Data.goodLift`). -/
