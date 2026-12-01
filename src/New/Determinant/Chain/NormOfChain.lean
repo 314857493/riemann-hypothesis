@@ -63,15 +63,14 @@ open Finset LinearMap Module
 
 section
 
-variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℂ U]
-  [NormedAddCommGroup V] [InnerProductSpace ℂ V] [Module.Finite ℂ V]
-
 variable {P : Parameters} (D : Data P)
 
 /-- Let `u : U →ₗ[ℂ] V` be a linear map between finite-dimensional complex inner product spaces `U`
 and `V`, and `S` an endomorphism of `U` with `⟪u x, u y⟫ = a ⟪x, S y⟫` for all `x`, `y`. Then
 `u.normDet ^ 2`, the volume det(u* u), equals `a ^ finrank ℂ U * S.det`. -/
-lemma _root_.New.normDet_sq_eq_pow_mul_det [Module.Finite ℂ U] (u : U →ₗ[ℂ] V) (S : End ℂ U) {a : ℂ}
+lemma _root_.New.normDet_sq_eq_pow_mul_det {U V : Type*} [NormedAddCommGroup U]
+    [InnerProductSpace ℂ U] [Module.Finite ℂ U] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [Module.Finite ℂ V] (u : U →ₗ[ℂ] V) (S : End ℂ U) {a : ℂ}
     (h_gram : ∀ x y : U, inner ℂ (u x) (u y) = a * inner ℂ x (S y)) :
     u.normDet ^ 2 = a ^ finrank ℂ U * S.det := by
   -- The hypothesis says `u* u = a S`; take determinants, using `det (u* u) = normDet u ^ 2`.
@@ -464,11 +463,12 @@ lemma HasSmallRatios.heightLe_inv_rpow_mul_prod_quotientRatio {D : Data P}
 
 open scoped Classical in
 /-- Let `f` be a representation of the group algebra of `D.chosenGL`, the product of the finite
-general linear groups at the chosen places, on a complex inner product space `U`. Let `c` be a good
-tuple family: one of the finitely many admissible labellings of the chosen places by polynomials
-over their residue fields. Then the range of the idempotent `tupleIdem D.RowIndex c` under `f` lies
-in the range of `New.Data.e₀`, the sum of these idempotents over all good tuple families. -/
-lemma range_tupleIdem_le {f : MonoidAlgebra ℂ D.chosenGL →ₐ[ℂ] End ℂ U}
+general linear groups at the chosen places, on a `ℂ`-module `U`. Let `c` be a good tuple family:
+one of the finitely many admissible labellings of the chosen places by polynomials over their
+residue fields. Then the range of the idempotent `tupleIdem D.RowIndex c` under `f` lies in the
+range of `New.Data.e₀`, the sum of these idempotents over all good tuple families. -/
+lemma range_tupleIdem_le {U : Type*} [AddCommMonoid U] [Module ℂ U]
+    {f : MonoidAlgebra ℂ D.chosenGL →ₐ[ℂ] End ℂ U}
     {c : (x : Σ i : Fin 2, D.ChosenPlace i) → Polynomial (ResField (D.chosenPlace x))}
     (hc : c ∈ D.goodTupleFamilies) :
     (f (tupleIdem D.RowIndex c)).range ≤ (f D.e₀).range := by
