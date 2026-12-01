@@ -759,9 +759,9 @@ namespace New
 
 open HasFiniteType Finset Nat
 
-variable {G G' W W' : Type*} [Group G] [Group G'] {Γ K : Subgroup G} {Γ' K' : Subgroup G'}
-  [AddCommGroup W] [Module ℚ W] [TopologicalSpace G] [TopologicalSpace G'] [HasFiniteType Γ K]
-  [HasFiniteType Γ' K'] {A : Type*} [Ring A] [Algebra ℚ A]
+variable {G G' W : Type*} [Group G] [Group G'] {Γ K : Subgroup G} {Γ' K' : Subgroup G'}
+  [AddCommMonoid W] [Module ℚ W] [TopologicalSpace G] [TopologicalSpace G'] [HasFiniteType Γ K]
+  [HasFiniteType Γ' K'] {A : Type*} [Semiring A] [Algebra ℚ A]
 
 /-- Class sums over `Γ \ G / K` and over `Γ' \ G' / K'` commute. -/
 lemma classSum_comm (f : G → G' → W) :
