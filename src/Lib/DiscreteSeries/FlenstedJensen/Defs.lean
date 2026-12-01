@@ -151,11 +151,12 @@ def haarK : Measure (maxCompactU ε) := Measure.haarMeasure ⊤
 /-- The continuous linear map that keeps the entries `(i, j)` of a matrix with `r i j` and puts `0`
 elsewhere. -/
 @[simp]
-def entryMask (r : n → n → Prop) [DecidableRel r] : Matrix n n ℂ →L[ℂ] Matrix n n ℂ :=
+def entryMask {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] (r : n → n → Prop)
+    [DecidableRel r] : Matrix n n 𝕜 →L[𝕜] Matrix n n 𝕜 :=
   LinearMap.toContinuousLinearMap
     ({ toFun Z := Matrix.of fun i j ↦ if r i j then Z i j else 0
        map_add' := by aesop
-       map_smul' := by aesop } : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ)
+       map_smul' := by aesop } : Matrix n n 𝕜 →ₗ[𝕜] Matrix n n 𝕜)
 
 /-- For signs ε, the continuous linear map that keeps the entries (i, j) of a matrix with ε_i=ε_j
 and puts zero elsewhere. -/
