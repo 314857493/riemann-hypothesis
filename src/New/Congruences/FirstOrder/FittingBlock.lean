@@ -1,5 +1,6 @@
 module
 
+import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.MvPolynomial.Comap -- shake: keep (`open ... hiding comap`)
 public import Mathlib.RingTheory.MvPolynomial.Basic -- shake: keep
@@ -441,16 +442,14 @@ lemma exists_apply_eq_ite_of_prod_dvd {Λ A E : Type} [CommRing Λ] [Ring A] [Al
     [Fintype E] [DecidableEq E] (η : E → A →ₐ[Λ] Λ) (a : A) {e : E} {c : Λ}
     (hc : ∏ k ∈ ({e}ᶜ : Finset E), (η e a - η k a) ∣ c) :
     ∃ q : A, ∀ e' : E, η e' q = if e' = e then c else 0 := by
-  obtain ⟨w, rfl⟩ : ∃ w : Λ, c = (∏ k ∈ {e}ᶜ, (η e a - η k a)) * w := hc
-  let P : Λ[X] := ∏ k ∈ {e}ᶜ, (X - Polynomial.C (η k a))
-  refine ⟨w • aeval a P, fun e' ↦ ?_⟩
-  have h_value : η e' (w • aeval a P) = w * ∏ k ∈ {e}ᶜ, (η e' a - η k a) := by
-    rw [map_smul, ← aeval_algHom_apply]
-    simp [P]
-  rw [h_value]
-  split_ifs with he
-  · rw [he, mul_comm]
-  · rw [prod_eq_zero (i := e') (by simpa using he) (sub_self _), mul_zero]
+  obtain ⟨w, rfl⟩ := hc
+  let v (k : E) := η k a
+  refine ⟨w • aeval a (Lagrange.nodal {e}ᶜ v), fun k ↦ ?_⟩
+  rw [map_smul, ← aeval_algHom_apply, Polynomial.coe_aeval_eq_eval, smul_eq_mul]
+  split_ifs with h
+  · rw [h, Lagrange.eval_nodal, mul_comm]
+  · have hk : k ∈ ({e}ᶜ : Finset E) := by simpa using h
+    rw [Lagrange.eval_nodal_at_node (v := v) hk, mul_zero]
 
 /-- An element of the Fitting ideal of the image `f N` is a linear combination of determinants of
 matrices `B i` whose rows are the images of elements `B' i j` of `N`. -/
