@@ -187,7 +187,7 @@ end GeometricPoints
 /-!
 ## Geometric reducedness of smooth morphisms and integral abelian varieties
 
-An étale algebra over a domain is reduced (`New.Variety.isReduced_of_etale`), and an
+An étale algebra over a reduced ring is reduced (`New.Variety.isReduced_of_etale`), and an
 abelian scheme over an algebraically closed field is integral. Here `New.IsAbelianScheme` asks a
 commutative group scheme to be smooth, proper and divisible (multiplication by each `m ≠ 0` is
 onto); divisibility takes the place of the usual connectedness of the fibres, and the instance
@@ -200,10 +200,10 @@ open CategoryTheory AlgebraicGeometry Algebra MorphismProperty TensorProduct Set
 
 namespace New.Variety
 
-/-- An étale algebra over an integral domain is reduced. Étaleness of `B` over the domain `A` is
+/-- An étale algebra over a reduced ring is reduced. Étaleness of `B` over the reduced ring `A` is
 an explicit hypothesis, from which the algebra structure is inferred. -/
-@[stacks 033B "for an étale algebra over a domain"]
-lemma isReduced_of_etale {A B : Type*} [CommRing A] [CommRing B] [IsDomain A] {alg : Algebra A B}
+@[stacks 033B "for an étale algebra over a reduced ring"]
+lemma isReduced_of_etale {A B : Type*} [CommRing A] [CommRing B] [IsReduced A] {alg : Algebra A B}
     (h_etale : Algebra.Etale A B) : IsReduced B := by
   -- Every étale algebra is smooth, and a smooth algebra over a reduced ring is reduced.
   exact TauCeti.isReduced_of_smooth A B
