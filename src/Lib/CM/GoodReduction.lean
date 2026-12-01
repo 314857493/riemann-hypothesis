@@ -724,6 +724,30 @@ section Family
 
 variable {D : ClassGroup (𝓞 (QuadField d)) → CMLattice d}
 
+/-- Let `d` be a prime `≡ 7 mod 8`, `ι : ℂ →+* ℂ_[p]` an embedding for a prime `p` with
+`‖ι (-48)‖ ≤ 1`, and `D 𝒞` a CM lattice in each ideal class `𝒞`, with its point `t` of order two.
+For `b = ω` or `ω̄`, where `ω = quadGen d = (1 + √-d) / 2`, the scaled discriminant `scaledDisc` of
+`D 𝒞` at `b t` has `‖ι (scaledDisc (b t))‖ ≤ 1`. -/
+private lemma norm_scaledDisc_mul_le_one {p : ℕ} [Fact p.Prime]
+    (hD : ∀ 𝒞 : ClassGroup (𝓞 (QuadField d)), (D 𝒞).IsInClass 𝒞)
+    (ι : ℂ →+* ℂ_[p]) (h48 : ‖ι (-48)‖ ≤ 1) (𝒞 : ClassGroup (𝓞 (QuadField d)))
+    (hb : b = quadGen d ∨ b = conj (quadGen d)) :
+    ‖ι ((D 𝒞).scaledDisc (b * (D 𝒞).t))‖ ≤ 1 := by
+  have h2 : ‖ι (2 ^ 12)‖ ≤ 1 := by
+    simpa [map_ofNat] using
+      pow_le_one₀ (n := 12) (norm_nonneg _) (IsUltrametricDist.norm_natCast_le_one ℂ_[p] 2)
+  obtain ⟨𝔤, h𝔤⟩ := exists_class_scaledDisc_mul (d := d) hb
+  let s (a : ℂ) (𝒞' : ClassGroup (𝓞 (QuadField d))) : ℂ_[p] :=
+    ι ((D 𝒞').scaledDisc (a * (D 𝒞').t))
+  let s₀ (𝒞' : ClassGroup (𝓞 (QuadField d))) : ℂ_[p] := ι ((D 𝒞').scaledDisc (D 𝒞').t)
+  have h_sum (𝒞') : ‖s b 𝒞' + s (1 - b) 𝒞' + s₀ 𝒞'‖ ≤ 1 := by
+    simpa only [s, s₀, ← map_add, ((D 𝒞').scaledDisc_sum_prod hb).1] using h48
+  have h_dual (𝒞') : ‖s b 𝒞' * s (1 - b) (𝔤 * 𝒞')‖ ≤ 1 := by
+    simpa only [s, ← map_mul, (h𝔤 (hD 𝒞') (hD _)).1] using h2
+  have h_step (𝒞') : s b (𝔤 * 𝒞') * s₀ (𝔤 * 𝒞') = -s b 𝒞' := by
+    simp only [s, s₀, ← map_mul, (h𝔤 (hD 𝒞') (hD _)).2, map_neg]
+  exact norm_le_one_of_finite_descent (𝔤 * ·) h_sum h_dual h_step 𝒞
+
 /-- Let `d` be a prime `≡ 7 mod 8`, `ι : ℂ →+* ℂ_[p]` an embedding for a prime `p`, and `D 𝒞` a CM
 lattice in each ideal class `𝒞`, with its point `t` of order two. Then
 `scaledDisc u = 288 ℘(u)² / ℘''(u) - 64` for the lattice of `D 𝒞` has `‖ι (scaledDisc t)‖ ≤ 1`. The
@@ -737,22 +761,9 @@ lemma norm_scaledDisc_le_one {p : ℕ} [Fact p.Prime] {d : ℕ} [PrimeSevenModEi
     ‖ι ((D 𝒞).scaledDisc (D 𝒞).t)‖ ≤ 1 := by
   have h48 : ‖ι (-48)‖ ≤ 1 := by
     simpa [map_ofNat] using IsUltrametricDist.norm_natCast_le_one ℂ_[p] 48
-  have h2 : ‖ι (2 ^ 12)‖ ≤ 1 := by
-    simpa [map_ofNat] using
-      pow_le_one₀ (n := 12) (norm_nonneg _) (IsUltrametricDist.norm_natCast_le_one ℂ_[p] 2)
   have h_int (b : ℂ) (hb : b = quadGen d ∨ b = conj (quadGen d)) :
-      ‖ι ((D 𝒞).scaledDisc (b * (D 𝒞).t))‖ ≤ 1 := by
-    obtain ⟨𝔤, h𝔤⟩ := exists_class_scaledDisc_mul (d := d) hb
-    let s (a : ℂ) (𝒞' : ClassGroup (𝓞 (QuadField d))) : ℂ_[p] :=
-      ι ((D 𝒞').scaledDisc (a * (D 𝒞').t))
-    let s₀ (𝒞' : ClassGroup (𝓞 (QuadField d))) : ℂ_[p] := ι ((D 𝒞').scaledDisc (D 𝒞').t)
-    have h_sum (𝒞') : ‖s b 𝒞' + s (1 - b) 𝒞' + s₀ 𝒞'‖ ≤ 1 := by
-      simpa only [s, s₀, ← map_add, ((D 𝒞').scaledDisc_sum_prod hb).1] using h48
-    have h_dual (𝒞') : ‖s b 𝒞' * s (1 - b) (𝔤 * 𝒞')‖ ≤ 1 := by
-      simpa only [s, ← map_mul, (h𝔤 (hD 𝒞') (hD _)).1] using h2
-    have h_step (𝒞') : s b (𝔤 * 𝒞') * s₀ (𝔤 * 𝒞') = -s b 𝒞' := by
-      simp only [s, s₀, ← map_mul, (h𝔤 (hD 𝒞') (hD _)).2, map_neg]
-    exact norm_le_one_of_finite_descent (𝔤 * ·) h_sum h_dual h_step 𝒞
+      ‖ι ((D 𝒞).scaledDisc (b * (D 𝒞).t))‖ ≤ 1 :=
+    norm_scaledDisc_mul_le_one hD ι h48 𝒞 hb
   have hω : quadGen d = quadGen d ∨ quadGen d = conj (quadGen d) := .inl rfl
   -- `s(t) = -48 - s(ω t) - s((1 - ω) t)`
   rw [eq_sub_of_add_eq' ((D 𝒞).scaledDisc_sum_prod hω).1, ← sub_sub, map_sub, map_sub]
