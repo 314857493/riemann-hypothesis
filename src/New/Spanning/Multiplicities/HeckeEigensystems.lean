@@ -50,8 +50,8 @@ variable {E n : Type} [Field E] [NumberField E] [NumberField.IsCMField E] [Finty
   [DecidableEq n] {S : Set (FinPlace E)}
 
 /-- A vector has level `K` (with trivial character) if and only if every element of `K` fixes it. -/
-lemma mem_levelSpace_iff_forall_apply_eq {G M : Type*} [Group G] [AddCommGroup M] [Module ℂ M]
-    {ρ : Representation ℂ G M} {K : Subgroup G} {y : M} :
+lemma mem_levelSpace_iff_forall_apply_eq {A G M : Type*} [CommSemiring A] [Group G]
+    [AddCommMonoid M] [Module A M] {ρ : Representation A G M} {K : Subgroup G} {y : M} :
     y ∈ levelSpace ρ K ↔ ∀ k ∈ K, ρ k y = y := by simp
 
 /-- Let `G_f = Gf E n` be the finite adelic unitary group over the CM field `E` in the variables
@@ -59,9 +59,9 @@ indexed by `n`, let `S` be a set of finite places of `E`, and let `H = trivialOn
 subgroup of the elements with component `1` at the places of `S`. In every representation `ρ` of
 `G_f`, an element `a` of the group algebra of `H` commutes with the action of each `k` that is
 supported at the places of `S` and their conjugates. -/
-lemma commute_asAlgebraHom_mapDomain_trivialOn {W : Type} [AddCommGroup W] [Module ℂ W]
-    (ρ : Representation ℂ (Gf E n) W) {k : Gf E n} (hk : k ∈ supportedOn n S)
-    (a : ℂ[trivialOn n S]) :
+lemma commute_asAlgebraHom_mapDomain_trivialOn {A W : Type*} [CommRing A] [AddCommGroup W]
+    [Module A W] (ρ : Representation A (Gf E n) W) {k : Gf E n} (hk : k ∈ supportedOn n S)
+    (a : A[trivialOn n S]) :
     Commute (ρ k) (ρ.asAlgebraHom (mapDomain (trivialOn n S).subtype a)) := by
   rw [asAlgebraHom_mapDomain]
   exact Representation.commute_asAlgebraHom_of_forall_commute _
@@ -70,17 +70,17 @@ lemma commute_asAlgebraHom_mapDomain_trivialOn {W : Type} [AddCommGroup W] [Modu
 /-- Let `G_f = Gf E n` be the finite adelic unitary group over the CM field `E` in the variables
 indexed by `n`, `S` a set of finite places of `E`, and `H = trivialOn n S` the subgroup of the
 elements with component `1` at the places of `S`. Let `J` be a subgroup of the maximal compact group
-`K₀ = stdLevel E n` that contains `K₀ ∩ H`. If an element `a` of `ℂ[H]` keeps the vectors fixed by
-`K₀ ∩ H` in every representation of `H`, then its image in `ℂ[G_f]` keeps the vectors fixed by `J`
-in every representation of `G_f`. -/
-lemma mapDomain_mem_universalLevelAlgebra {J : Subgroup (Gf E n)} (hJ_le : J ≤ stdLevel E n)
-    (hJ_ge : stdLevel E n ⊓ trivialOn n S ≤ J) {a : ℂ[trivialOn n S]}
-    (ha : a ∈ universalLevelAlgebra ℂ ((stdLevel E n).subgroupOf (trivialOn n S))) :
-    mapDomain (trivialOn n S).subtype a ∈ universalLevelAlgebra ℂ J := by
+`K₀ = stdLevel E n` that contains `K₀ ∩ H`. If an element `a` of `A[H]` keeps the vectors fixed by
+`K₀ ∩ H` in every representation of `H` over a commutative ring `A`, then its image in `A[G_f]`
+keeps the vectors fixed by `J` in every representation of `G_f`. -/
+lemma mapDomain_mem_universalLevelAlgebra {A : Type*} [CommRing A] {J : Subgroup (Gf E n)}
+    (hJ_le : J ≤ stdLevel E n) (hJ_ge : stdLevel E n ⊓ trivialOn n S ≤ J) {a : A[trivialOn n S]}
+    (ha : a ∈ universalLevelAlgebra A ((stdLevel E n).subgroupOf (trivialOn n S))) :
+    mapDomain (trivialOn n S).subtype a ∈ universalLevelAlgebra A J := by
   refine mem_universalLevelAlgebra.2 fun W _ _ ρ ↦ mem_levelAlgebra.2 fun y hy ↦
     mem_levelSpace_iff_forall_apply_eq.2 fun k hk ↦ ?_
   rw [mem_levelSpace_iff_forall_apply_eq] at hy
-  set T : End ℂ W := ρ.asAlgebraHom (mapDomain (trivialOn n S).subtype a) with hT
+  set T : End A W := ρ.asAlgebraHom (mapDomain (trivialOn n S).subtype a) with hT
   -- Split `k ∈ J` as `u v` with `u` at `S` and `v ∈ K₀ ∩ H`; then `v` and `u` lie in `J`.
   obtain ⟨u, hu, v, hv, rfl, h_int⟩ := exists_supportedOn_mul_trivialOn S k
   have hv_int : v ∈ stdLevel E n := (h_int (hJ_le hk)).right
