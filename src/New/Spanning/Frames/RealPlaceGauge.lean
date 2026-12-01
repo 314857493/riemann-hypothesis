@@ -691,15 +691,19 @@ private lemma sphereDensity_mul_complementaryBall_bound (h4 : 4 ≤ L)
     _ = (L ^ 2) ^ (99 * n * (j + 1)) := pow_mul ..
 
 /-- Let `Q` be a unitary matrix and `O` the matrix of its columns in a set `D` of `s + 1` indices,
-out of `s + 1 + 3 n ≤ L` (`n = 𝔰.n`, `L ≥ 4`). For every `j` the integral of `(36 / |Oᴴ u|²)^s`
+out of `s + 1 + 3 n ≤ L` (`n = 𝔰.n`). For every `j` the integral of `(36 / |Oᴴ u|²)^s`
 over the `u` with entries of modulus at most `L^j` is at most `(L²)^(99 n (j+1))`. -/
 private lemma setLIntegral_inv_normSq_le {ι : Type} [Fintype ι] [DecidableEq ι]
     (Q : unitaryGroup ι ℂ) {D : Finset ι} (D_card : D.card = s + 1)
-    (hcard : card ι = s + 1 + 3 * 𝔰.n) (h4 : 4 ≤ L) (hL : card ι ≤ L) (j : ℕ) :
+    (hcard : card ι = s + 1 + 3 * 𝔰.n) (hL : card ι ≤ L) (j : ℕ) :
     ∫⁻ u : ι → ℂ in {u : ι → ℂ | ∀ i : ι, ‖u i‖ ≤ L ^ j},
         (ENNReal.ofReal (‖star ((Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u) ⬝ᵥ
           (Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u‖ / 36))⁻¹ ^ s ≤
       (ENNReal.ofReal L ^ 2) ^ (99 * 𝔰.n * (j + 1)) := by
+  have hn : 1 ≤ 𝔰.n := by simp [Shape.n]
+  have h_cols : (4 : ℝ) ≤ card ι := by
+    exact_mod_cast (show 4 ≤ card ι by omega)
+  have h4 : 4 ≤ L := h_cols.trans hL
   -- Pass to the basis `Q`; of the coordinates in `D` keep only `|Oᴴ u|²`, of law `μ`. The
   -- integral splits as a product.
   set O : Matrix ι D ℂ := Q.val.submatrix id (↑)
@@ -746,12 +750,12 @@ private lemma setLIntegral_inv_normSq_le {ι : Type} [Fintype ι] [DecidableEq �
       exact ofReal_le_ofReal (sphereDensity_mul_complementaryBall_bound h4 (Nat.succ_pos _) j)
 
 /-- Let n = `𝔰.n` = ϱ + 1; the shape 𝔰 enters only through this number. Let C be a matrix with
-s + 1 + 3 n ≤ L columns and rank at most 3 n, and let L ≥ 4. The kernel of C contains orthonormal
+s + 1 + 3 n ≤ L columns and rank at most 3 n. The kernel of C contains orthonormal
 vectors, the columns of a matrix O, such that for every j the integral of (36 / |Oᴴ u|²)^s over the
 u with entries of modulus at most L^j is at most (L²)^(99 n (j+1)). -/
 lemma exists_orthonormal_ker_lintegral_le {𝔰 : Shape} {s : ℕ} {L : ℝ} {m ι : Type}
     [Fintype m] [Fintype ι] [DecidableEq ι] (C : Matrix m ι ℂ)
-    (hcard : card ι = s + 1 + 3 * 𝔰.n) (h4 : 4 ≤ L) (hrank : C.rank ≤ 3 * 𝔰.n) (hL : card ι ≤ L) :
+    (hcard : card ι = s + 1 + 3 * 𝔰.n) (hrank : C.rank ≤ 3 * 𝔰.n) (hL : card ι ≤ L) :
     ∃ (D : Finset ι) (O : Matrix ι D ℂ),
       C * O = 0 ∧ Oᴴ * O = 1 ∧
       ∀ j : ℕ,
@@ -767,7 +771,7 @@ lemma exists_orthonormal_ker_lintegral_le {𝔰 : Shape} {s : ℕ} {L : ℝ} {m 
     have hQ : Q.valᴴ * Q.val = 1 := Unitary.star_mul_self_of_mem Q.property
     rw [conjTranspose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, hQ]
     exact submatrix_one _ Subtype.val_injective
-  exact ⟨D, O, hCO, hO, fun j ↦ setLIntegral_inv_normSq_le Q D_card hcard h4 hL j⟩
+  exact ⟨D, O, hCO, hO, fun j ↦ setLIntegral_inv_normSq_le Q D_card hcard hL j⟩
 
 /-- The box size `ρ` is at least 4, being at least 8 times the rank. -/
 lemma RealPlaceSizes.four_le (hF : RealPlaceSizes 𝔰 ρ s b) : 4 ≤ ρ := by
@@ -981,7 +985,7 @@ lemma RealPlaceSizes.exists_isCommonBound (hF : RealPlaceSizes 𝔰 ρ s b) (hρ
           ∫⁻ u in {u | ∀ i, ‖u i‖ ≤ L ^ j},
               (ENNReal.ofReal (‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ / 36))⁻¹ ^ s ≤
             (ENNReal.ofReal L ^ 2) ^ (99 * 𝔰.n * (j + 1)) :=
-    exists_orthonormal_ker_lintegral_le C hF.card_freeIndex_complexData (hF.four_le.trans hρ)
+    exists_orthonormal_ker_lintegral_le C hF.card_freeIndex_complexData
       rank_le (hF.card_freeIndex_complexData_le.trans hρ)
   have h_ker (t : D → ℂ) : C *ᵥ O *ᵥ t = 0 := by rw [mulVec_mulVec, hCO, zero_mulVec]
   have hv : v * O = 0 := Matrix.ext_iff_mulVec.2 fun t ↦ by
