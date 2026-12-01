@@ -118,28 +118,28 @@ lemma New.Kernel.omega_mem_raises_iff {K : Subgroup (Gf (P.E s) n)}
 
 end Raises
 
-/-- The weight of the row `i` for diagonal matrices `u τ` over `ℂ_[p]` and exponents `e τ`: the
-product over the places `τ` of `‖det (diagonal (u τ))‖ ^ e τ` and of the `‖u τ b‖` over the boxes of
-the filling `i τ`, where `b` is the index in the box. -/
-noncomputable def New.diagonalWeight {p : ℕ} [Fact p.Prime]
+/-- The weight of the row `i` for diagonal matrices `u τ` over a normed field `K` and exponents
+`e τ`: the product over the places `τ` of `‖det (diagonal (u τ))‖ ^ e τ` and of the `‖u τ b‖` over
+the boxes of the filling `i τ`, where `b` is the index in the box. -/
+noncomputable def New.diagonalWeight {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ)
-    (u : NumberField.InfinitePlace (P.E s) → n → ℂ_[p]) (i : WeylIndex n κ) : ℝ :=
+    (u : NumberField.InfinitePlace (P.E s) → n → K) (i : WeylIndex n κ) : ℝ :=
   ∏ τ : NumberField.InfinitePlace (P.E s),
     (∏ b : n, ‖u τ b‖) ^ e τ *
       ∏ h : Fin (card n), ∏ j : Fin (κ τ h), ∏ t : Fin h, ‖u τ ((i τ).val h j t)‖
 
 omit [DecidableEq n] in
-lemma New.diagonalWeight_nonneg {p : ℕ} [Fact p.Prime]
+lemma New.diagonalWeight_nonneg {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ)
-    (u : NumberField.InfinitePlace (P.E s) → n → ℂ_[p]) (i : WeylIndex n κ) :
+    (u : NumberField.InfinitePlace (P.E s) → n → K) (i : WeylIndex n κ) :
     0 ≤ diagonalWeight e u i := by
   unfold diagonalWeight
   positivity
 
 omit [DecidableEq n] in
-lemma New.diagonalWeight_one {p : ℕ} [Fact p.Prime]
+lemma New.diagonalWeight_one {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ) (i : WeylIndex n κ) :
-    diagonalWeight e (1 : NumberField.InfinitePlace (P.E s) → n → ℂ_[p]) i = 1 := by
+    diagonalWeight e (1 : NumberField.InfinitePlace (P.E s) → n → K) i = 1 := by
   simp [diagonalWeight]
 
 /-- If `d` maps to `diagonal (u τ)` at every infinite place `τ` under
