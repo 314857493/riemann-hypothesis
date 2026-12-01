@@ -637,7 +637,7 @@ times the volume of `[U(0)]`, where `B |c| ^ 2` is `L_*(k)` times the equal rank
 `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i, ν)| ^ 2` for `ν = 𝔠.character` and
 `S = 𝔠.ramifiedPlaces`. -/
 lemma exists_thetaLarge_eq_mul_quotMeasure (μ : InfinitePlace E → ℤ) {k : ℕ} (hm : card m = 2 * k)
-    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] [Nonempty p] (X : Space E n s)
+    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] (X : Space E n s)
     (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
     (h_planes : 1 + negCount s = card p)
     {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
@@ -647,6 +647,7 @@ lemma exists_thetaLarge_eq_mul_quotMeasure (μ : InfinitePlace E → ℤ) {k : �
         B * ‖c‖ ^ 2 = lValueProdInt 𝔠 k * equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v ∧
         ∀ g : G E (1 : m → ℤˣ), thetaLarge J J 𝔠 y (stdColDatum 𝔠.semilocalChar 1) g =
           c * (stdSpace E Empty).quotMeasure.real Set.univ := by
+  have : Nonempty p := Fintype.card_pos_iff.mp (by omega)
   let Z : Space E Empty 1 := stdSpace E Empty
   obtain ⟨B, y, hy, h_all⟩ := exchange_of_matches J Z μ J (emptySum Empty m) X A hv
     isSchwartzVector_vacVector (by simp [negCount_one_and_neg_one]) ⟨k, hm⟩ (by simp [h_planes])
@@ -684,7 +685,7 @@ theta kernel of `(J, J)` with both characters `γ = ν⁻¹ υ ^ k` and datum `y
 the Weil data on norm-one ideles, `I(v)` is the theta integral at `v` and `χ⁻¹(det)`, and
 `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i, ν)| ^ 2`. -/
 lemma exists_quotMeasure_mul_eq_mul_integral_pairTheta (μ : InfinitePlace E → ℤ) {k : ℕ}
-    (hm : card m = 2 * k) (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] [Nonempty p]
+    (hm : card m = 2 * k) (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p]
     (X : Space E n s)
     (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
     (h_planes : 1 + negCount s = card p)
@@ -697,6 +698,7 @@ lemma exists_quotMeasure_mul_eq_mul_integral_pairTheta (μ : InfinitePlace E →
         ∀ g : G E (1 : m → ℤˣ), (stdSpace E Empty).quotMeasure.real Set.univ * ξ =
           c * ∫ h : G E (1 : m → ℤˣ), pairTheta J J γ γ
             (localDatum J J y (stdColDatum 𝔠.semilocalChar 1) 𝔠.readsAt) (h, g) ∂J.quotMeasure := by
+  have : Nonempty p := Fintype.card_pos_iff.mp (by omega)
   let Z : Space E Empty 1 := stdSpace E Empty
   obtain ⟨C, x, -, h_all⟩ := exchange_of_matches J J μ Z
     (sumEmpty m Empty) X A hv hy (by simp [negCount_one_and_neg_one]) ⟨k, hm⟩ (by simp [h_planes])
@@ -733,7 +735,7 @@ is one number `D`. Here
 ramified places, `χ = 𝔠.semilocalChar`, and `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i,
 ν)| ^ 2` for `ν = 𝔠.character` and `S = 𝔠.ramifiedPlaces`. -/
 lemma exists_equalRankThetaRatio_sq_eq (μ : InfinitePlace E → ℤ) {k : ℕ} (hm : card m = 2 * k)
-    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] [Nonempty p] (X : Space E n s)
+    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] (X : Space E n s)
     (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
     (h_planes : 1 + negCount s = card p)
     {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
@@ -777,7 +779,7 @@ definite space of rank `2 k`, with `k ≤ μ` at every infinite place, let `X` h
 an equal rank ratio that is one number `C ≠ 0` for all tame characters of weight `μ`. -/
 lemma exists_equalRankThetaRatio_const_ne_zero (μ : InfinitePlace E → ℤ) {k : ℕ}
     (hm : card m = 2 * k) (hμ : ∀ w : InfinitePlace E, k ≤ μ w) {p : Type} [Fintype p]
-    [DecidableEq p] [Nonempty p] (X : Space E n s)
+    [DecidableEq p] (X : Space E n s)
     (A : (hyperbolicSum Unit X).Splitting (stdSpace E m) p) [IsBaseAdapted A]
     (h_planes : 1 + negCount s = card p) (h_rank : card n = 2 * k + 2 * negCount s) :
     ∃ v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s),
