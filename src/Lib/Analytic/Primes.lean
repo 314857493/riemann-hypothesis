@@ -201,21 +201,20 @@ lemma New.norm_le_of_term_le_majorant (ha : ∀ n : ℕ, 0 ≤ a n)
       gcongr
       linarith
 
-/-- The `re z ≥ 1 / U` tail case of `New.norm_sub_mul_sum_term_le`. Let `a : ℕ → ℝ` satisfy
-`0 ≤ a n` and have Dirichlet series `F z / z` at `1 + z` for `0 < z.re`, with `‖F z‖ ≤ 2` on
-`‖z‖ ≤ X⁻¹`. Let `b : ℕ → ℂ` have absolute series sum `C ≤ X` at `1 + (-4⁻¹)`, where `200 ≤ X`,
-`X ^ 2 ≤ U`, and `‖(a n : ℂ)‖ ≤ ‖b n‖` whenever `Real.log n ∈ Set.Icc U (U + X ^ 2)`. Let
-`z : ℂ` satisfy `‖z‖ ≤ 200⁻¹` and `U⁻¹ ≤ z.re`, and let `E`, `t : ℝ` satisfy `t ≤ X ^ 2` and
-`2 - (U + t) * z.re ≤ E`. Suppose every `n : ℕ` with
-`Real.log n * (U⁻¹ - z.re) ≤ (U + t) * (U⁻¹ - z.re)` satisfies the majorant term bound
-`‖term (fun n ↦ (a n : ℂ)) (1 + z) n‖ ≤ rexp E *` times
-`‖term (fun n ↦ (a n : ℂ)) (1 + U⁻¹) n‖ + ‖term b (1 + -4⁻¹) n‖`.
-Then `‖F z - z * ∑ n ∈ .range ⌈rexp U⌉₊, term (fun n ↦ (a n : ℂ)) (1 + z) n‖ ≤ rexp E * (3 * U)`.
--/
+/-- Let `a : ℕ → ℝ` satisfy `0 ≤ a n` for every `n : ℕ` and let `F : ℂ → ℂ` be such that `a` has
+Dirichlet series `F w / w` at `1 + w` for every `w : ℂ` with `0 < w.re`, with `‖F w‖ ≤ 2` for
+every `w : ℂ` with `‖w‖ ≤ X⁻¹`. Let `b : ℕ → ℂ` have absolute series sum `C ≤ X` at `1 + (-4⁻¹)`,
+where `200 ≤ X`, `X ^ 2 ≤ U`, `0 < U`, and `‖(a n : ℂ)‖ ≤ ‖b n‖` for every `n : ℕ` with
+`Real.log n ∈ Set.Icc U (U + X ^ 2)`. Let `z : ℂ` satisfy `‖z‖ ≤ 200⁻¹` and `U⁻¹ ≤ z.re`, and let
+`E`, `t : ℝ` satisfy `t ≤ X ^ 2` and `2 - (U + t) * z.re ≤ E`. Suppose every `n : ℕ` with
+`Real.log n * (U⁻¹ - z.re) ≤ (U + t) * (U⁻¹ - z.re)` satisfies
+`‖term (fun k ↦ (a k : ℂ)) (1 + z) n‖ ≤ rexp E * (‖term (fun k ↦ (a k : ℂ)) (1 + U⁻¹) n‖ +
+‖term b (1 + -4⁻¹) n‖)`. Then
+`‖F z - z * ∑ n ∈ .range ⌈rexp U⌉₊, term (fun k ↦ (a k : ℂ)) (1 + z) n‖ ≤ rexp E * (3 * U)`. -/
 private lemma New.norm_sub_mul_sum_term_le_of_inv_le_re (ha : ∀ n : ℕ, 0 ≤ a n)
     (h_series : ∀ z : ℂ, 0 < z.re → LSeriesHasSum (fun n : ℕ ↦ (a n : ℂ)) (1 + z) (F z / z))
     (hF : ∀ z : ℂ, ‖z‖ ≤ X⁻¹ → ‖F z‖ ≤ 2) (hC : HasSum (fun n : ℕ ↦ ‖term b (1 + -4⁻¹) n‖) C)
-    (hCX : C ≤ X) (hX : 200 ≤ X) (hU : X ^ 2 ≤ U)
+    (hCX : C ≤ X) (hX : 200 ≤ X) (hU : X ^ 2 ≤ U) (hU_pos : 0 < U)
     (h_window : ∀ n : ℕ, Real.log n ∈ Set.Icc U (U + X ^ 2) → ‖(a n : ℂ)‖ ≤ ‖b n‖) {z : ℂ}
     {E t : ℝ} (hz_small : ‖z‖ ≤ 200⁻¹) (ht_le : t ≤ X ^ 2) (hE : 2 - (U + t) * z.re ≤ E)
     (h_right : U⁻¹ ≤ z.re)
@@ -224,8 +223,7 @@ private lemma New.norm_sub_mul_sum_term_le_of_inv_le_re (ha : ∀ n : ℕ, 0 ≤
         (‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + (U⁻¹ : ℝ)) n‖ + ‖term b (1 + -4⁻¹) n‖)) :
     ‖F z - z * ∑ n ∈ .range ⌈rexp U⌉₊, term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n‖ ≤
       rexp E * (3 * U) := by
-  -- For `re z ≥ 1 / U`, `F z - z P` is `z` times the tail `n ≥ e ^ U` of the series.
-  have hU_pos : 0 < U := by nlinarith
+  -- If `re z ≥ 1 / U`, then `F z - z P` is `z` times the tail `n ≥ e ^ U` of the series.
   set P : ℂ := ∑ n ∈ .range ⌈rexp U⌉₊, term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n
   have h_pos : 0 < z.re := (inv_pos.2 hU_pos).trans_le h_right
   have h_tail : ‖F z / z - P‖ ≤ rexp E * (3 * U) := by
@@ -310,8 +308,8 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
       ‖F z - z * P‖ ≤ ‖F z‖ + ‖z‖ * ‖P‖ := by grw [norm_sub_le, norm_mul]
       _ ≤ 2 + 200⁻¹ * (rexp E * (3 * U)) := by grw [hF z hz.le, hz_small, hP]
       _ ≤ rexp E * (3 * U) := by nlinarith only [E.one_le_exp hE_nonneg, hU, hX]
-  · exact norm_sub_mul_sum_term_le_of_inv_le_re ha h_series hF hC hCX hX hU h_window hz_small ht_le
-      hE h_right h_term_le_sum
+  · exact norm_sub_mul_sum_term_le_of_inv_le_re ha h_series hF hC hCX hX hU hU_pos h_window hz_small
+      ht_le hE h_right h_term_le_sum
 
 end Circle
 
