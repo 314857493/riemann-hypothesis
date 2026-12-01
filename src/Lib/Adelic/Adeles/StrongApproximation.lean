@@ -584,12 +584,11 @@ lemma IsDualFamily.quotMean_stdAddChar_mul_integral {E : Type*} [Field E] [Numbe
       ⟨by fun_prop, by simp +contextual [← eq_zero_iff]⟩
     simpa [ψ, mul_comm] using (mul_quotMean_translate h_per ξ (-x)).symm
   -- `F` is integrable and the other factors are measurable and bounded on the compact quotient
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn η.continuous.continuousOn
   have h_int : Integrable (fun p : (𝔸 E ⧸ ratAdeles E) × 𝔸 E ↦ ψ p.1.out * η (p.1 + p.2) * F p.2)
       ((addHaarMeasure ⊤).prod volume) :=
-    (hF.comp_snd _).ofReal.bdd_mul (c := C)
+    (hF.comp_snd _).ofReal.bdd_mul (c := ‖η‖)
       ((isDualFamily_ratAdeles.periodic ξ).integrable_out.aestronglyMeasurable.comp_fst.mul
-        (by fun_prop)) (.of_forall fun p ↦ by simpa [ψ, norm_coe] using hC _ (Set.mem_univ _))
+        (by fun_prop)) (.of_forall fun p ↦ by simpa [ψ, norm_coe] using η.norm_coe_le_norm _)
   -- exchange the mean over `z` and the integral over `x`, then apply `h_shift`
   simp only [ψ, quotMean, mk_add, out_eq'] at h_shift ⊢
   simp only [← integral_const_mul, ← mul_assoc]
@@ -609,12 +608,11 @@ lemma IsDualFamily.integral_mul_le_of_sum_norm_le {E : Type*} [Field E] [NumberF
   set J : ℝ := ∫ q : 𝔸 E ⧸ ratAdeles E, η q ∂addHaarMeasure ⊤ with hJ
   have hJ_nonneg : 0 ≤ J := integral_nonneg hη_nonneg
   -- `G` is `F` smoothed by `η`: a continuous periodic function with `G 0 = ∫ η F`.
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn η.continuous.continuousOn
   let G (z : 𝔸 E) : ℂ := ∫ x : 𝔸 E, η ↑(z + x) * F x
   have hG_per : IsContPeriodic (ratAdeles E) G := by
     refine ⟨continuous_of_dominated (by fun_prop) (fun z ↦ .of_forall fun x ↦ ?_)
-      (hF.norm.const_mul C) (.of_forall (by fun_prop)), by simp +contextual [G, ← eq_zero_iff]⟩
-    grw [norm_mul, norm_real, hC _ (Set.mem_univ _), norm_real]
+      (hF.norm.const_mul ‖η‖) (.of_forall (by fun_prop)), by simp +contextual [G, ← eq_zero_iff]⟩
+    grw [norm_mul, norm_real, η.norm_coe_le_norm _, norm_real]
   let coeff (ξ : E) (f : 𝔸 E → ℂ) : ℂ :=
     quotMean (ratAdeles E) fun z : 𝔸 E ↦ stdAddChar E (toAdele ξ * z) * f z
   have coeff_G (ξ : E) : coeff ξ G =
@@ -668,20 +666,19 @@ lemma IsDualFamily.mul_le_integral_mul_of_le_sum {E : Type*} [Field E] [NumberFi
     (∫ q : 𝔸 E ⧸ ratAdeles E, η q ∂addHaarMeasure ⊤) * c ≤ ∫ x : 𝔸 E, η x * F x := by
   -- `μ` computes integrals over `𝔸 E ⧸ E` and has total mass one.
   set μ : Measure (𝔸 E) := (ratAdeles E).quotMeasure
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn η.continuous.continuousOn
   have hJ_eq : ∫ q : 𝔸 E ⧸ ratAdeles E, η q ∂addHaarMeasure ⊤ = ∫ x : 𝔸 E, η x ∂μ := by
     simpa [μ, quotMean, integral_complex_ofReal, average_eq_integral] using
       (average_quotMeasure_eq_quotMean (ratAdeles E) volume (F := fun y ↦ ofReal (η y))
         ⟨by fun_prop, by simp +contextual [← eq_zero_iff]⟩).symm
   have hη_int : Integrable (fun x : 𝔸 E ↦ η x) μ :=
-    .of_bound (by fun_prop) C (.of_forall fun x ↦ hC _ (Set.mem_univ _))
+    .of_bound (by fun_prop) ‖η‖ (.of_forall fun x ↦ η.norm_coe_le_norm _)
   have hη_add (g : ratAdeles E) (x : 𝔸 E) : η (g + x : 𝔸 E) = η x := by simp [(eq_zero_iff _).2]
   obtain ⟨h_int, h_fold⟩ :
       Integrable (fun p : 𝔸 E × ratAdeles E ↦ η p.1 * F (p.2 + p.1)) (μ.prod count) ∧
         ∫ x : 𝔸 E, ∫ g : ratAdeles E, η x * F (g + x) ∂count ∂μ = ∫ x : 𝔸 E, η x * F x := by
     simpa only [Function.comp_def, AddSubgroup.vadd_def, vadd_eq_add, hη_add] using
       (measurePreserving_addOrbitMeasure (H := ratAdeles E) (ν := count)).fubini
-        (hF.bdd_mul (c := C) (by fun_prop) (.of_forall fun x ↦ hC x (Set.mem_univ _)))
+        (hF.bdd_mul (c := ‖η‖) (by fun_prop) (.of_forall fun x ↦ η.norm_coe_le_norm x))
   -- The inner sum over `E` is at least `η x * c`.
   have h_inner (x : 𝔸 E) (hx : Integrable (fun g : ratAdeles E ↦ η x * F (g + x)) count) :
       η x * c ≤ ∫ g : ratAdeles E, η x * F (g + x) ∂count :=
