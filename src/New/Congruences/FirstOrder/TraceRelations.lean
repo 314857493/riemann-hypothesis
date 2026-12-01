@@ -256,8 +256,10 @@ lemma ribetCocycles.mem_selmerModule [Fintype Y] {u : Y → AbsGal D →* Matrix
   ext
   simp [← hv]
 
-/-- For a conjugate self-dual representation `u` of twist `t`, duality expresses the trace at
-`withConjInv f (j, false) ^ i * g` as `cyclotomicInv ^ (t - 1)` times the trace at
+/-- For a conjugate self-dual representation `u` of twist `t`, a family `f : K → AbsGal D`, an
+index `j : K`, a natural number `i`, and a Galois element `g : AbsGal D`, duality expresses the
+trace of `u` at `withConjInv f (j, false) ^ i * g` as
+`cyclotomicInv ℓ D.E O (withConjInv f (j, false) ^ i * g) ^ (t - 1)` times the trace at
 `f j ^ i * (conjGal g)⁻¹`. -/
 private lemma IsConjSelfDual.trace_withConjInv_pow_mul {u : GalRep ℓ D.E n}
     (hu : IsConjSelfDual t u) (f : K → AbsGal D) (j : K) (i : ℕ) (g : AbsGal D) :
@@ -266,52 +268,6 @@ private lemma IsConjSelfDual.trace_withConjInv_pow_mul {u : GalRep ℓ D.E n}
         (u (f j ^ i * (conjGal g)⁻¹)).val.trace := by
   simpa [idOrConjInv, cyclotomicInv, trace_mul_comm _⁻¹, O.val.smul_def] using
     hu.trace_conj ((f j)⁻¹ ^ i * conjGal g)
-
-/-- When `cyclotomicInv` at `withConjInv φ (j, false)` is `1` modulo `ℓ ^ ν`, duality carries the
-trace of `G(u x (withConjInv φ (j, false))) * u x g` to `cyclotomicInv g ^ (t - 1)` times the trace
-at `φ j` and `(conjGal g)⁻¹`, up to an error whose constant polynomial lies in the trace ideal `𝒥`.
--/
-private lemma exists_aeval_withConjInv_trace_eq
-    {S : Subalgebra O (Y → MvPolynomial K (PadicAlgCl ℓ))}
-    {𝒥 : Submodule S (Y → MvPolynomial K (PadicAlgCl ℓ))} {u : Y → GalRep ℓ D.E n}
-    (hu : ∀ x : Y, IsConjSelfDual t (u x))
-    (h_smul_trace : ∀ g : AbsGal D,
-      (fun x : Y ↦ MvPolynomial.C ((ℓ ^ ν : ↑O) • (u x g).val.trace)) ∈ 𝒥)
-    {j : K} (hχφ : ∀ i : ℕ, (ℓ ^ ν : ↑O) ∣ cyclotomicInv ℓ D.E O (withConjInv φ (j, false)) ^ i - 1)
-    (G : O[X]) (g : AbsGal D) :
-    ∃ err : Y → PadicAlgCl ℓ,
-      (fun x : Y ↦ MvPolynomial.C (err x)) ∈ 𝒥 ∧
-      ∀ x : Y, (aeval (u x (withConjInv φ (j, false))).val G * u x g).trace =
-        cyclotomicInv ℓ D.E O g ^ (t - 1) •
-          ((aeval (u x (φ j)).val G * u x (conjGal g)⁻¹).trace + err x) := by
-  let g' : AbsGal D := (conjGal g)⁻¹
-  let χ : AbsGal D →* O := cyclotomicInv ℓ D.E O
-  have h_cong : ∀ i : ℕ, ∃ a : ↑O, χ (withConjInv φ (j, false)) ^ i - 1 = ℓ ^ ν * a := hχφ
-  choose d hd using h_cong
-  have h_φ (i : ℕ) (x : Y) : ((u x (withConjInv φ (j, false))).val ^ i * u x g).trace =
-      ((1 + ℓ ^ ν * d ((t - 1) * i)) * χ g ^ (t - 1)) • ((u x (φ j)).val ^ i * u x g').trace := by
-    simpa [χ, g', mul_pow, ← pow_mul', ← hd] using
-      (hu x).trace_withConjInv_pow_mul (O := O) φ j i g
-  -- expand `G` in powers and apply `h_φ` to each of them; `err` collects the multiples of `ℓ ^ ν`
-  let err (x : Y) : PadicAlgCl ℓ := ∑ i ∈ range (G.natDegree + 1),
-    (d ((t - 1) * i) * G.coeff i) • (ℓ ^ ν : ↑O) • (u x (φ j ^ i * g')).val.trace
-  refine ⟨err, ?_, fun x ↦ ?_⟩
-  · have h_expand : (fun x : Y ↦ (.C (err x) : MvPolynomial K (PadicAlgCl ℓ))) =
-        ∑ i ∈ range (G.natDegree + 1), (d ((t - 1) * i) * G.coeff i) •
-          fun x : Y ↦ .C ((ℓ ^ ν : ↑O) • (u x (φ j ^ i * g')).val.trace) := by
-      funext x
-      simp [err, Subalgebra.smul_def, MvPolynomial.smul_eq_C_mul]
-    rw [h_expand]
-    refine sum_mem fun i _ ↦ ?_
-    rw [Algebra.smul_def]
-    exact 𝒥.smul_mem ⟨_, S.algebraMap_mem _⟩ (h_smul_trace (φ j ^ i * g'))
-  · simp only [err, aeval_eq_sum_range, sum_mul, trace_sum, smul_mul_assoc, trace_smul, h_φ,
-      smul_add, smul_sum, smul_smul, ← sum_add_distrib, map_mul, map_pow, Units.val_mul,
-      Units.val_pow_eq_pow_val, χ, g']
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [← add_smul]
-    congr 1
-    ring
 
 /-- Let every `u x` be conjugate self-dual with twist `t`. Let `w j` be new places with tame
 generators `τ j` and elements `φ j` that fix the `ℓ ^ ν`-th roots of unity. Let `𝒥` be a trace
@@ -334,15 +290,46 @@ lemma isTraceIdeal_withConjInv (hw : IsTameGeneratorFamily ν w τ φ)
   let k : K × Bool := (j, false)
   let g' : AbsGal D := (conjGal g)⁻¹
   let χ : AbsGal D →* O := cyclotomicInv ℓ D.E O
+  have h_dual (f : K → AbsGal D) (i : ℕ) (x : Y) :
+      (u x (withConjInv f k ^ i * g)).val.trace =
+        χ (withConjInv f k ^ i * g) ^ (t - 1) • (u x (f j ^ i * g')).val.trace :=
+    (hu x).trace_withConjInv_pow_mul (O := O) f j i g
   obtain ⟨hχτ : χ (withConjInv τ k) = 1, hχφ⟩ := hw.cyclotomicInv_withConjInv_eq_one_and_dvd O k
+  have h_cong : ∀ i : ℕ, ∃ a : ↑O, χ (withConjInv φ k) ^ i - 1 = ℓ ^ ν * a := hχφ
+  choose d hd using h_cong
   have h_one (x : Y) : (u x g).val.trace = χ g ^ (t - 1) • (u x g').val.trace := by
-    simpa [χ, g'] using (hu x).trace_withConjInv_pow_mul (O := O) τ j 0 g
+    simpa using h_dual τ 0 x
   have h_τ (x : Y) : ((u x (withConjInv τ k)).val * u x g).trace =
       χ g ^ (t - 1) • ((u x (τ j)).val * u x g').trace := by
-    simpa [k, χ, g', hχτ] using (hu x).trace_withConjInv_pow_mul (O := O) τ j 1 g
+    simpa [hχτ] using h_dual τ 1 x
+  have h_φ (i : ℕ) (x : Y) : ((u x (withConjInv φ k)).val ^ i * u x g).trace =
+      ((1 + ℓ ^ ν * d ((t - 1) * i)) * χ g ^ (t - 1)) • ((u x (φ j)).val ^ i * u x g').trace := by
+    simpa [mul_pow, ← pow_mul', ← hd] using h_dual φ i x
+  have h_smul (c : ↑O) {f : Y → MvPolynomial K (PadicAlgCl ℓ)} (hf : f ∈ 𝒥) :
+      c • f ∈ 𝒥 := by
+    rw [Algebra.smul_def]
+    exact 𝒥.smul_mem ⟨_, S.algebraMap_mem c⟩ hf
+  -- expand `G` in powers and apply `h_φ` to each of them; `err` collects the multiples of `ℓ ^ ν`
   let G : O[X] := (X - 1) * H j
-  obtain ⟨err, h_err, h_G⟩ :=
-    exists_aeval_withConjInv_trace_eq (φ := φ) hu h𝒥.smul_trace_mem hχφ G g
+  let err (x : Y) : PadicAlgCl ℓ := ∑ i ∈ range (G.natDegree + 1),
+    (d ((t - 1) * i) * G.coeff i) • (ℓ ^ ν : ↑O) • (u x (φ j ^ i * g')).val.trace
+  have h_G (x : Y) : (aeval (u x (withConjInv φ k)).val G * u x g).trace =
+      χ g ^ (t - 1) • ((aeval (u x (φ j)).val G * u x g').trace + err x) := by
+    simp only [err, aeval_eq_sum_range, sum_mul, trace_sum, smul_mul_assoc, trace_smul, h_φ,
+      smul_add, smul_sum, smul_smul, ← sum_add_distrib, map_mul, map_pow, Units.val_mul,
+      Units.val_pow_eq_pow_val]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [← add_smul]
+    congr 1
+    ring
+  have h_err : (fun x : Y ↦ MvPolynomial.C (err x)) ∈ 𝒥 := by
+    have h_expand : (fun x : Y ↦ (.C (err x) : MvPolynomial K (PadicAlgCl ℓ))) =
+        ∑ i ∈ range (G.natDegree + 1), (d ((t - 1) * i) * G.coeff i) •
+          fun x : Y ↦ .C ((ℓ ^ ν : ↑O) • (u x (φ j ^ i * g')).val.trace) := by
+      funext x
+      simp [err, Subalgebra.smul_def, MvPolynomial.smul_eq_C_mul]
+    rw [h_expand]
+    exact sum_mem fun i _ ↦ h_smul _ (h𝒥.smul_trace_mem (φ j ^ i * g'))
   have h_X_err : (fun x : Y ↦ MvPolynomial.X j * MvPolynomial.C (err x)) ∈ 𝒥 :=
     𝒥.smul_mem ⟨_, h𝒥.X_mem j⟩ h_err
   -- `rel a b γ`: the trace of the relation that ties `a` to `b`, multiplied by `γ`
@@ -353,12 +340,11 @@ lemma isTraceIdeal_withConjInv (hw : IsTameGeneratorFamily ν w τ φ)
       χ g ^ (t - 1) • (rel (τ j) (φ j) g' - fun x : Y ↦ .X j * .C (err x)) := by
     funext x
     simp only [rel, sub_mul, one_mul, trace_sub, h_one x, h_τ, h_G, Pi.smul_apply, Pi.sub_apply,
-      Subalgebra.smul_def, smul_eq_mul, MvPolynomial.smul_eq_C_mul, map_sub, map_add, map_mul,
-      k, g', χ]
+      Subalgebra.smul_def, smul_eq_mul, MvPolynomial.smul_eq_C_mul, map_sub, map_add, map_mul]
     ring
   change rel (withConjInv τ k) (withConjInv φ k) g ∈ 𝒥
-  rw [h_new, Algebra.smul_def]
-  exact 𝒥.smul_mem ⟨_, S.algebraMap_mem _⟩ (sub_mem h_old h_X_err)
+  rw [h_new]
+  exact h_smul _ (sub_mem h_old h_X_err)
 
 /-- A subalgebra over the integers of `ℚ̄_ℓ`, read as a subalgebra over a coefficient ring. -/
 abbrev restrictToCoeffRing {A : Type} [CommRing A] [Algebra (PadicAlgCl ℓ) A]
