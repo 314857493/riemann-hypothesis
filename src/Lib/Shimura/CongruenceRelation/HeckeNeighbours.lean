@@ -750,7 +750,7 @@ lemma IsTwistedReduction.exists_comp_eq_smul [IsAlgClosed k] {V : ValuationSubri
   simpa [ha, ← hg'.pointEquiv_comp, ← map_smul, ← ModuleObj.comp_smul] using h_frob
 
 /-- Rigidity for two twisted reductions `g₁ : x₀ ⟶ x₁` and `g₂ : x₀ ⟶ x₂` of maps from `y` that
-respect the level points: if they are linear isogenies with multiplier `l ^ n`, `l ^ n` kills the
+respect the level points: if they are isogenies with multiplier `l ^ n`, `l ^ n` kills the
 kernel of `g₂`, `x₁`, `x₂` are rigid with the same map `𝓞 E → k`, `D.β - b` is coprime to its
 conjugate (`h_cop`), and `(star D.β - b) ^ n` times each of `g₁`, `g₂` factors through the other,
 then `x₂ = x₁`, and some `j : x₂ ⟶ x₁` with `g₂ ≫ j = g₁` respects the maps to the family. -/
@@ -762,7 +762,7 @@ lemma IsTwistedReduction.eq_of_conj_pow_smul_factors [IsAlgClosed k] {V : Valuat
     {hx₂ : x₂.IsPullbackAlong (specMap ((iterateFrobenius k l f₂).comp π)) y₂}
     {ψ₁ : y.groupScheme ⟶ y₁.groupScheme} {ψ₂ : y.groupScheme ⟶ y₂.groupScheme}
     {g₁ : x₀.groupScheme ⟶ x₁.groupScheme} {g₂ : x₀.groupScheme ⟶ x₂.groupScheme}
-    [IsIsogeny g₁] [IsIsogeny g₂] [IsLinear g₁] [IsLinear g₂]
+    [IsIsogeny g₁] [IsIsogeny g₂]
     (hg₁ : IsTwistedReduction hx₀ hx₁ ψ₁ g₁) (hg₂ : IsTwistedReduction hx₀ hx₂ ψ₂ g₂)
     (e : y.FullLevelStructure) (e₁ : y₁.FullLevelStructure) (e₂ : y₂.FullLevelStructure)
     (h_level₁ : ∀ s ∈ D.levelTorsion, e.torsionPoint s ≫ ψ₁ = e₁.torsionPoint s)
@@ -778,6 +778,8 @@ lemma IsTwistedReduction.eq_of_conj_pow_smul_factors [IsAlgClosed k] {V : Valuat
     (hν' : g₂ ≫ ν' = (star D.β - b) ^ n • g₁) :
     ∃ j : x₂.groupScheme ⟶ x₁.groupScheme,
       g₂ ≫ j = g₁ ∧ x₂ = x₁ ∧ j.left ≫ x₁.toFamily.left = x₂.toFamily.left := by
+  have : IsLinear g₁ := hg₁.isLinear
+  have : IsLinear g₂ := hg₂.isLinear
   obtain ⟨j, hj_add, hj⟩ :=
     exists_factor_of_conj_pow_smul_factors h_cop h_rigid₁ hg₁_cls hg₂_cls h_killed₂ hν hν'
   -- `j` respects the level points, so rigidity applies
@@ -896,7 +898,6 @@ private lemma exists_comp_eq_and_eq_of_sectionCount_eq [IsAlgClosed k] {d₀ : �
     {g : ∀ B : Submodule (ResField w.val) (D.Index → ResField w.val),
       x₀.groupScheme ⟶ (x B).groupScheme}
     [∀ B : Submodule (ResField w.val) (D.Index → ResField w.val), IsIsogeny (g B)]
-    [∀ B : Submodule (ResField w.val) (D.Index → ResField w.val), IsLinear (g B)]
     (hg : ∀ B : Submodule (ResField w.val) (D.Index → ResField w.val),
       IsTwistedReduction hx₀ (hx B) (ψ B) (g B))
     (hg_cls : ∀ B : Submodule (ResField w.val) (D.Index → ResField w.val),
@@ -1020,8 +1021,6 @@ lemma New.Variety.UniversalFamily.exists_ne_bot_factorsThrough_sup {E k : Type} 
     simpa [h_exp] using pow_sub_mul_pow _ B.finrank_le
   choose x hx g hg hg_cls hg_isog using fun B ↦
     exists_isTwistedReduction_isIsogeny hπ hx₀ (ψ B) (hψ_cls B) (h_split B)
-  have hg_lin (B : Submodule (ResField w.val) (D.Index → ResField w.val)) : IsLinear (g B) :=
-    (hg B).isLinear
   -- The torsion sections in the kernel of `ψ C`: the `w`-part is `C`, and `l ^ m ⊥` kills them all.
   have h_ker_res (C : Submodule (ResField w.val) (D.Index → ResField w.val))
       (v : D.Index → ResField w.val) : e.fullStructure.torsionPoint (σ v) ≫ ψ C = 0 ↔ v ∈ C :=
