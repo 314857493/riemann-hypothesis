@@ -47,8 +47,9 @@ Notions from other files:
 
 Known result: the unramified theta correspondence for GL_n, stated for operators. Compare R. Howe,
 θ-series and invariant theory, Corvallis 1979; S. Rallis, Langlands' functoriality and the Weil
-representation, Amer. J. Math. 104 (1982); S. Kudla, On the local theta-correspondence, Invent.
-Math. 83 (1986).
+representation, Amer. J. Math. 104 (1982) 469–515, §6 I, pp. 500–501, there for the pair
+(GL_r, GL_n) and the whole Hecke algebras (normalisations not compared with those here);
+S. Kudla, On the local theta-correspondence, Invent. Math. 83 (1986).
 -/
 
 @[expose] public section
