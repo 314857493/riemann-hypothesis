@@ -4,10 +4,10 @@ Everyone with a merged pull request in this repository, by number of merged pull
 
 - [sqrt-of-2](https://github.com/sqrt-of-2): [1273 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Asqrt-of-2)
 - [Deicyde](https://github.com/Deicyde): [993 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ADeicyde)
-- [alkor2000](https://github.com/alkor2000): [741 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Aalkor2000)
+- [alkor2000](https://github.com/alkor2000): [747 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Aalkor2000)
 - [dga471](https://github.com/dga471): [586 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Adga471)
+- [CollinYuanjieRen](https://github.com/CollinYuanjieRen): [366 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ACollinYuanjieRen)
 - [weiwensangsang](https://github.com/weiwensangsang): [366 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Aweiwensangsang)
-- [CollinYuanjieRen](https://github.com/CollinYuanjieRen): [365 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ACollinYuanjieRen)
 - [cannonballgamesstudio](https://github.com/cannonballgamesstudio): [204 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Acannonballgamesstudio)
 - [gathre](https://github.com/gathre): [180 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Agathre)
 - [rohanarun](https://github.com/rohanarun): [179 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Arohanarun)
