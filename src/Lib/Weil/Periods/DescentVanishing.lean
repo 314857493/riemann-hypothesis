@@ -45,9 +45,9 @@ matrix, Witt's theorem writes them as integrals modulo a stabiliser.
   blocks of ranks `n₁` and `n₂`. Let `o₁` be the frame of `V″` and `I(h)` the period over `[U(V°)]`
   of the right translate by `h`. The vanishing of a Fourier coefficient of the descents makes `I`,
   times a weight, orthogonal to every additive character of the frame `h⁻¹ o₁` that ignores
-  its components at the places of `T` and their conjugates, hence, by Stone–Weierstrass, to every continuous
-  function of these characters. On the support of the weight `I` is such a function, so it vanishes
-  there.
+  its components at the places of `T` and their conjugates, hence, by Stone–Weierstrass, to every
+  continuous function of these characters. On the support of the weight `I` is such a function,
+  so it vanishes there.
 
 Notions from other files:
 * `New.𝒮`: the Banach space of data on which the Weil representation of a hermitian space acts;
@@ -368,9 +368,9 @@ end New.Space.Splitting
 ## Vanishing of periods over a block subgroup
 
 `stdSpace E n` is the definite space with Gram matrix `1`, and `(stdSpace E n).Γ` is its group of
-rational points. `(stdSpace ..).quotMeasure` is the measure on the quotient by it. `definiteBlockEmb`
-is the block-diagonal embedding of `U(n₁) × U(n₂)` in `U(n)`. The three groups are those of `V″`,
-`V°` and `V = V″ ⊕ V°`.
+rational points. `(stdSpace ..).quotMeasure` is the measure on the quotient by it.
+`definiteBlockEmb` is the block-diagonal embedding of `U(n₁) × U(n₂)` in `U(n)`. The three groups
+are those of `V″`, `V°` and `V = V″ ⊕ V°`.
 
 The Fourier coefficient at the unit matrix is unfolded and integrated over `[U(n₂)]`
 (`DescentsVanish.integral_frameChar_mul_blockPeriod_eq_zero`). Then the datum is varied, and the
