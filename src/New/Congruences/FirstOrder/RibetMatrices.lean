@@ -55,9 +55,9 @@ The monoid algebra `Λ[G]`, `Λ = O[X j]`, acts through every representation and
 
 section SetUp
 
-variable {O L Y G J σ W : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ]
-  [Monoid G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
-  (𝒥 : Submodule S (Y → MvPolynomial J L))
+section
+
+variable {O G J : Type} [CommSemiring O] [Monoid G]
 
 /-- The action of `O[X j][G]` that extends a representation `ρ` of `G` over `O`. -/
 noncomputable def polyAction (J : Type) {n : Type} [Fintype n] [DecidableEq n]
@@ -135,6 +135,12 @@ lemma polyActionAtZero_coordRows {n ι : Type} [Fintype n] [DecidableEq n] (ρ :
     (m : ι → O) (j : ι) :
     polyActionAtZero J ρ (coordRows J ι m j) = m j • 1 := by
   rw [coordRows_apply, map_smul, map_one]
+
+end
+
+variable {O L Y G J σ W : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ]
+  [Monoid G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
+  (𝒥 : Submodule S (Y → MvPolynomial J L))
 
 /-- The row `r` as the element `∑ r i (gen i - 1)` of `O[X j][G]`. -/
 noncomputable def rowValue (J : Type) {ι : Type} [Fintype ι] (gen : ι → G) :

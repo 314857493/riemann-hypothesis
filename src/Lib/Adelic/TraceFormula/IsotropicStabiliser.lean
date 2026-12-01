@@ -28,7 +28,11 @@ open Matrix Polynomial
 
 namespace New
 
-variable {E n : Type} [Field E] [Fintype n] [DecidableEq n]
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+section
+
+variable {E : Type*} [CommRing E]
 
 /-- If `γ * A = A * r` and `s * A = 0`, then `γ + A * s` has the characteristic polynomial of
 `γ`. In words: `γ` keeps the span of the columns of `A`, and the added matrix has values in this
@@ -44,25 +48,7 @@ lemma charpoly_add_mul_of_mul_eq_zero {γ A r s : Matrix n n E} (h_keeps : γ * 
   have h_eq : r.charpoly * (γ + A * s).charpoly = r.charpoly * γ.charpoly := by
     rw [← charpoly_fromBlocks_zero₂₁ r s, ← charpoly_fromBlocks_zero₂₁ r s, ← h_left, ← h_right,
       charpoly_mul_comm]
-  exact mul_left_cancel₀ r.charpoly_monic.ne_zero h_eq
-
-/-- An invertible matrix `γ` with `γ * X = X * r`, where `X ≠ 0` and `r` is singular, has a
-reducible characteristic polynomial. -/
-lemma not_irreducible_charpoly_of_mul_eq_mul {γ X r : Matrix n n E} (hγ : γ.det ≠ 0) (hX : X ≠ 0)
-    (h_keeps : γ * X = X * r) (hr : r.det = 0) : ¬Irreducible γ.charpoly := by
-  intro h_irred
-  -- The polynomial of `r`, taken at `γ`, kills `X`. So it has a common factor with the
-  -- polynomial of `γ`, hence equals it, and then `γ` is singular.
-  have h_kills : aeval γ r.charpoly * X = 0 := by
-    rw [← aeval_semiconj h_keeps.symm, aeval_self_charpoly, mul_zero]
-  have h_dvd : γ.charpoly ∣ r.charpoly := by
-    by_contra h_not_dvd
-    have h_unit : IsUnit (aeval γ r.charpoly) :=
-      isUnit_aeval_iff_isCoprime.2 (h_irred.coprime_iff_not_dvd.2 h_not_dvd)
-    exact hX (h_unit.mul_right_eq_zero.1 h_kills)
-  have h_eq : r.charpoly = γ.charpoly :=
-    eq_of_monic_of_dvd_of_natDegree_le γ.charpoly_monic r.charpoly_monic h_dvd (by simp)
-  exact hγ (by rw [det_eq_sign_charpoly_coeff, ← h_eq, ← det_eq_sign_charpoly_coeff, hr])
+  exact r.charpoly_monic.isRegular.left h_eq
 
 variable [StarRing E]
 
@@ -175,24 +161,6 @@ lemma orthogonal_mul (h : IsIsotropicFrame J X Y) {γ : U J} (hγ : γ ∈ spanS
     _ = rᴴ * (Xᴴ * (J * Y)) := by rw [hr]; simp [β, mul_assoc]
     _ = 0 := by rw [h.orthogonal, mul_zero]
 
-/-- In an isotropic frame `(J, X, Y)`, the matrix `X ≠ 0` is singular, since its columns span an
-isotropic subspace for the nondegenerate form `J`. -/
-lemma det_eq_zero (h : IsIsotropicFrame J X Y) (hX : X ≠ 0) : X.det = 0 := by
-  by_contra h_ne
-  have h_unit : IsUnit Xᴴ := ((isUnit_iff_isUnit_det X).2 (Ne.isUnit h_ne)).star
-  have h_zero : J * X = 0 := h_unit.mul_right_eq_zero.1 h.isotropic
-  exact hX (h.isUnit.mul_right_eq_zero.1 h_zero)
-
-/-- In an isotropic frame `(J, X, Y)` with `X ≠ 0`, an isometry that keeps the isotropic subspace
-spanned by the columns of `X` has a reducible characteristic polynomial. -/
-lemma not_irreducible_charpoly (h : IsIsotropicFrame J X Y) (hX : X ≠ 0) {γ : U J}
-    (hγ : γ ∈ spanStabilizer J X) : ¬Irreducible (γ : Matrix n n E).charpoly := by
-  obtain ⟨c, hc⟩ := h.exists_mul_mul_eq_of_orthogonal_right
-  have h_keeps : γ * X = X * (c * (γ * X)) := (hc _ (h.mem_spanStabilizer_iff.1 hγ)).symm
-  have h_singular : (c * (γ * X)).det = 0 := by simp [h.det_eq_zero hX]
-  exact not_irreducible_charpoly_of_mul_eq_mul (GeneralLinearGroup.det_ne_zero (γ : GL n E))
-    hX h_keeps h_singular
-
 /-- In an isotropic frame `(J, X, Y)` (a nondegenerate hermitian `J`, the columns of `X` spanning
 an isotropic subspace `A` and those of `Y` its orthogonal `A^⊥`), let the isometry `γ` keep `A`
 and let the isometry `ν` lie in the unipotent radical of the stabiliser of `A`, that is, `(ν, 1)`
@@ -241,5 +209,51 @@ lemma charpoly_radical_mul (h : IsIsotropicFrame J X Y) {ν γ : U J}
   rw [← h_first, ← h_second, h_sum, Subgroup.coe_mul, Units.val_mul]
 
 end IsIsotropicFrame
+
+end
+
+section
+
+variable {E : Type*} [Field E]
+
+/-- An invertible matrix `γ` with `γ * X = X * r`, where `X ≠ 0` and `r` is singular, has a
+reducible characteristic polynomial. -/
+lemma not_irreducible_charpoly_of_mul_eq_mul {γ X r : Matrix n n E} (hγ : γ.det ≠ 0) (hX : X ≠ 0)
+    (h_keeps : γ * X = X * r) (hr : r.det = 0) : ¬Irreducible γ.charpoly := by
+  intro h_irred
+  -- The polynomial of `r`, taken at `γ`, kills `X`. So it has a common factor with the
+  -- polynomial of `γ`, hence equals it, and then `γ` is singular.
+  have h_kills : aeval γ r.charpoly * X = 0 := by
+    rw [← aeval_semiconj h_keeps.symm, aeval_self_charpoly, mul_zero]
+  have h_dvd : γ.charpoly ∣ r.charpoly := by
+    by_contra h_not_dvd
+    have h_unit : IsUnit (aeval γ r.charpoly) :=
+      isUnit_aeval_iff_isCoprime.2 (h_irred.coprime_iff_not_dvd.2 h_not_dvd)
+    exact hX (h_unit.mul_right_eq_zero.1 h_kills)
+  have h_eq : r.charpoly = γ.charpoly :=
+    eq_of_monic_of_dvd_of_natDegree_le γ.charpoly_monic r.charpoly_monic h_dvd (by simp)
+  exact hγ (by rw [det_eq_sign_charpoly_coeff, ← h_eq, ← det_eq_sign_charpoly_coeff, hr])
+
+variable [StarRing E] {J X Y : Matrix n n E}
+
+/-- In an isotropic frame `(J, X, Y)`, the matrix `X ≠ 0` is singular, since its columns span an
+isotropic subspace for the nondegenerate form `J`. -/
+lemma IsIsotropicFrame.det_eq_zero (h : IsIsotropicFrame J X Y) (hX : X ≠ 0) : X.det = 0 := by
+  by_contra h_ne
+  have h_unit : IsUnit Xᴴ := ((isUnit_iff_isUnit_det X).2 (Ne.isUnit h_ne)).star
+  have h_zero : J * X = 0 := h_unit.mul_right_eq_zero.1 h.isotropic
+  exact hX (h.isUnit.mul_right_eq_zero.1 h_zero)
+
+/-- In an isotropic frame `(J, X, Y)` with `X ≠ 0`, an isometry that keeps the isotropic subspace
+spanned by the columns of `X` has a reducible characteristic polynomial. -/
+lemma IsIsotropicFrame.not_irreducible_charpoly (h : IsIsotropicFrame J X Y) (hX : X ≠ 0)
+    {γ : U J} (hγ : γ ∈ spanStabilizer J X) : ¬Irreducible (γ : Matrix n n E).charpoly := by
+  obtain ⟨c, hc⟩ := h.exists_mul_mul_eq_of_orthogonal_right
+  have h_keeps : γ * X = X * (c * (γ * X)) := (hc _ (h.mem_spanStabilizer_iff.1 hγ)).symm
+  have h_singular : (c * (γ * X)).det = 0 := by simp [h.det_eq_zero hX]
+  exact not_irreducible_charpoly_of_mul_eq_mul (GeneralLinearGroup.det_ne_zero (γ : GL n E))
+    hX h_keeps h_singular
+
+end
 
 end New
