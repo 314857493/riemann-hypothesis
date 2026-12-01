@@ -177,6 +177,33 @@ lemma actsOnFrame_submatrix_ratCoordMatrix (D : U.Splitting V₀ {i // 0 < wt i}
   refine Eq.trans ?_ (kAdelic_mul_submatrix D hD cols h_cols).symm
   simp [cols, ← mul_inclMatrix, ratCoordMatrix_eq, Matrix.mul_assoc, kAdelic, hD, map_inclMatrix]
 
+/-- For weights `wt : n → ℤ`, let `A` agree with `C` in the columns `l` of positive weight
+`wt l > 0`, and let `C` agree with the identity at the entries `(i, l)` with
+`wt i ≤ min 0 (wt l)`. Then the entries `(i, l)` of `A` with `wt i ≤ 0 < wt l` vanish, and the
+block of `A` in positive weights has determinant `det C`. -/
+private lemma det_submatrix_of_hasDegreeGe {R : Type*} [CommRing R] {A C : Matrix n n R}
+    (hC : HasDegreeGe 0 wt 0 (A - C)) (h_uni : HasDegreeGe wt (0 ⊓ wt) 1 (C - 1)) :
+    (∀ i l : n, wt i < 1 → 0 < wt l → A i l = 0) ∧
+      (A.submatrix (val : {i // 0 < wt i} → n) val).det = C.det := by
+  have h_col (i l : n) (hl : 0 < wt l) : A i l = C i l :=
+    sub_eq_zero.1 (hC i l (by simpa))
+  have h_one (i l : n) (hi : wt i ≤ 0) (hil : wt i ≤ wt l) : C i l = (1 : Matrix n n R) i l :=
+    sub_eq_zero.1 (h_uni i l (Int.lt_add_one_of_le (le_inf hi hil)))
+  have h_zero (i l : n) (hi : wt i < 1) (hl : 0 < wt l) : C i l = 0 := by
+    rw [h_one i l (by omega) (by omega), one_apply_ne (ne_of_apply_ne wt (by omega))]
+  -- `C` is block triangular, with a unitriangular block in weights `≤ 0`.
+  have h_low : (C.toSquareBlockProp fun i ↦ ¬0 < wt i).det = 1 :=
+    det_eq_one_of_unitriangular (lev := fun i ↦ -wt i.val) fun a b hab ↦ by
+      simp [toSquareBlockProp_def, h_one a b (not_lt.1 a.property) (neg_le_neg_iff.1 hab),
+        Matrix.one_apply, Subtype.ext_iff]
+  refine ⟨fun i l hi hl ↦ (h_col i l hl).trans (h_zero i l hi hl), ?_⟩
+  calc (A.submatrix (val : {i // 0 < wt i} → n) val).det
+      = (C.toSquareBlockProp fun i ↦ 0 < wt i).det :=
+        congrArg det (Matrix.ext fun i l ↦ h_col i l l.property)
+    _ = C.det := by
+        rw [twoBlockTriangular_det C (0 < wt ·) fun i hi l ↦ h_zero i l (by omega), h_low,
+          mul_one]
+
 /-- Let `D` be a Witt splitting of `U` over `V₀` whose frame `k` is the basis vectors of positive
 weight. Its zero term `D.zeroTerm : 𝒮(U) → 𝒮(V₀)` sends `f` to `y ↦` the mean of the theta function
 of `f` at `ιy + kb` over `b` in `𝔸^p` modulo `E^p`. Let `C` agree with `g` (in rational coordinates)
@@ -195,24 +222,7 @@ lemma zeroTerm_omega_of_inclMatrix [WeilData E] (D : U.Splitting V₀ {i // 0 < 
   -- Apply `D.zeroTerm_omega`: `g` acts on the isotropic frame by the block `M` of positive weights
   -- of `U.ratCoordMatrix g`, of determinant `u`, and on `V₀` by `g₀` modulo the frame.
   let M : Matrix {i // 0 < wt i} {i // 0 < wt i} (𝔸 E) := (U.ratCoordMatrix g).submatrix val val
-  have h_col (i l : n) (hl : 0 < wt l) : U.ratCoordMatrix g i l = C i l :=
-    sub_eq_zero.1 (hC i l (by simpa))
-  have h_one (i l : n) (hi : wt i ≤ 0) (hil : wt i ≤ wt l) : C i l = (1 : Matrix n n (𝔸 E)) i l :=
-    sub_eq_zero.1 (h_uni i l (Int.lt_add_one_of_le (le_inf hi hil)))
-  have h_zero (i l : n) (hi : wt i < 1) (hl : 0 < wt l) : C i l = 0 := by
-    rw [h_one i l (by omega) (by omega), one_apply_ne (ne_of_apply_ne wt (by omega))]
-  -- `C` is block triangular, with a unitriangular block in weights `≤ 0`.
-  have h_low : (C.toSquareBlockProp fun i ↦ ¬0 < wt i).det = 1 :=
-    det_eq_one_of_unitriangular (lev := fun i ↦ -wt i.val) fun a b hab ↦ by
-      simp [toSquareBlockProp_def, h_one a b (not_lt.1 a.property) (neg_le_neg_iff.1 hab),
-        Matrix.one_apply, Subtype.ext_iff]
-  have h_det : M.det = u.val :=
-    calc
-      _ = (C.toSquareBlockProp fun i ↦ 0 < wt i).det :=
-        congrArg det (Matrix.ext fun i l ↦ h_col i l l.property)
-      _ = C.det := by
-        rw [twoBlockTriangular_det C (0 < wt ·) fun i hi l ↦ h_zero i l (by omega), h_low, mul_one]
-      _ = u.val := hu
+  obtain ⟨h_tri, h_det⟩ := det_submatrix_of_hasDegreeGe hC h_uni
   -- The defect `Δ` has nonzero rows only in positive weight, so `U.x⁻¹ * Δ` is `D.kAdelic` times a
   -- matrix and has no `V₀`-coordinate.
   have h_mid : D.iCoord * (g.adeleMatrix * D.iAdelic) = g₀.adeleMatrix := by
@@ -227,10 +237,8 @@ lemma zeroTerm_omega_of_inclMatrix [WeilData E] (D : U.Splitting V₀ {i // 0 < 
     rw [← h_iCoord, ← sub_eq_zero]
     simpa [Δ, Space.ratMap, Matrix.mul_sub, Matrix.sub_mul, iAdelic, Matrix.mul_assoc,
       ratCoordMatrix_eq] using congrArg (· * V₀.x.val) hΔ
-  have h_acts : D.ActsOnFrame g M :=
-    actsOnFrame_submatrix_ratCoordMatrix D hD fun i l hi hl ↦
-      (h_col i l hl).trans (h_zero i l hi hl)
-  simpa using D.zeroTerm_omega g₀ h_mid h_acts (Unitary.toUnits u) h_det f
+  have h_acts : D.ActsOnFrame g M := actsOnFrame_submatrix_ratCoordMatrix D hD h_tri
+  simpa using D.zeroTerm_omega g₀ h_mid h_acts (Unitary.toUnits u) (h_det.trans hu) f
 
 end New.Seesaw
 
@@ -254,11 +262,6 @@ variable {E ι ι' X X' : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq �
   {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {V : Space E ι ε} {V' : Space E ι' ε'} (Y : Grading V N X s)
   (Y' : Grading V' N X' s') (d : ι' → ℤ) [WeilData E]
   (α : (n : Type) → [Fintype n] → AutChar E) (f : 𝒮 (V.hom V'))
-
-omit [WeilData E] in
-lemma Space.ratCoordMatrix_mem_ratMatrices {γ : G E ε} (hγ : γ ∈ V.Γ) :
-    V.ratCoordMatrix γ ∈ ratMatrices E ι ι :=
-  mem_ratMatrices.2 (mem_Gamma_iff_ratCoordMatrix.1 hγ)
 
 omit [WeilData E] in
 /-- If `γ` and `δ` are rational points of U(V) and U(V′) and `w` is a rational map `V → V'`, then
@@ -299,13 +302,6 @@ def unfoldStep (W : Y.besselGroup → ℂ) (h : G E ε') : ℂ :=
   ∫ r : Y.besselGroup, W r * Y.constTermAtStringMap Y' α f r h ∂Y.besselMeasure
 
 variable {d α f Y} {W : Y.besselGroup → ℂ} {Y' : Grading V' N X' (s - 1)}
-
-omit [WeilData E] in
-/-- Row `i` of a graded Gram matrix vanishes outside the column of the dual index
-`Y.stringReversal i`. -/
-lemma gradedGram_apply_eq_zero (Y : Grading V N X s) (M : E) {i k : ι}
-    (hik : Y.stringReversal i ≠ k) : gradedGram Y.indexEquiv M i k = 0 := by
-  simpa [hik] using Y.map_gradedGram_mul_apply (M := M) (RingHom.id E) 1 i k
 
 omit [WeilData E] in
 /-- For weights `d` odd under the string reversal of `Y'`, the Gram matrix of `Hom (V, V')` pairs

@@ -2,6 +2,7 @@ module
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import Lib.Weil.Construction.FiniteMultiplier
+public import Lib.Adelic.Adeles.LocalFactors
 public import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.Unitary.CongruenceLevels
@@ -26,7 +27,6 @@ of a ring.
   `E` contains a primitive root of unity of order `5040`, so it is unramified over its maximal real
   subfield at all finite places). Then the class sum in rank `j + 1` of the number of lattice
   vectors of norm `1` is the mass in rank `j`.
-* `New.idealZeta`: the sum ζ_R(s) of [R : I]^(−s) over the ideals I of finite index of a ring R.
 * `New.lintegral_le_idealZeta_mul`: let ζ_R(μ) ≤ 2. An integral is at most ζ_R(μ)·V if almost every
   point x of the domain lies in some set S(I), for an ideal I of finite index, with
   [R : I]^μ · f(x) · (measure of S(I)) ≤ V, for the integrand f.
@@ -35,6 +35,7 @@ of a ring.
 
 Notions from other files:
 * `New.stdSpace`: the definite space `I_n`, the sum of `n` norms with its standard lattice.
+* `New.idealZeta`: the sum ζ_R(s) of [R : I]^(−s) over the ideals I of finite index of a ring R.
 
 ## Relation to the literature
 
@@ -71,10 +72,8 @@ lemma mem_stdRatPoints_iff {g : Gf E κ} :
   refine ⟨?_, fun h_entries ↦ ?_⟩
   · rintro ⟨γ, rfl⟩ i j
     simp [stdSpace_embFin]
-  · -- The matrix `M` of rational preimages of the entries is unitary, as its image `g` is.
-    choose M hM using h_entries
-    obtain ⟨γ, -, hγ⟩ := mem_range_map (J := 1) (g := g) (by simp)
-      (algebraMap E (𝔸f E)).injective isUnit_one (by simp) (M := .of M) (ext hM)
+  · obtain ⟨γ, hγ⟩ := exists_map_eq_of_entries (by simp) (algebraMap E (𝔸f E)).injective
+      isUnit_one (by simp) g h_entries
     exact ⟨γ, (Subtype.ext (stdSpace_embFin γ)).trans hγ⟩
 
 variable (E κ)
@@ -120,16 +119,14 @@ def normOneLatticeVectors (g : Gf E κ) : Set (κ → E) :=
 private lemma replicateCol_gram_eq_one {R : Type*} [CommRing R] [StarRing R] {x : κ → R}
     (hx : star x ⬝ᵥ x = 1) :
     (replicateCol Unit x)ᴴ * (1 : Matrix κ κ R) * replicateCol Unit x = 1 := by
-  simpa [← ext_iff, Matrix.mul_apply, dotProduct] using hx
+  rw [gram_replicateCol, one_mulVec, hx, map_one]
 
 /-- Witt's theorem for vectors: the unitary group over `E` moves any vector of norm `1` to any
 other. -/
 private lemma exists_mulVec_eq_of_star_dotProduct_eq_one {x y : κ → E} (hx : star x ⬝ᵥ x = 1)
     (hy : star y ⬝ᵥ y = 1) : ∃ γ : U (1 : Matrix κ κ E), γ.val.val *ᵥ x = y := by
-  obtain ⟨γ, hγ⟩ := witt exists_isUnit_sub_star (by simp) isUnit_one
-    ⟨_, replicateCol_gram_eq_one hx⟩ ⟨_, replicateCol_gram_eq_one hy⟩
-    ((replicateCol_gram_eq_one hx).trans (replicateCol_gram_eq_one hy).symm)
-  exact ⟨γ, congrFun (congrArg transpose hγ) ()⟩
+  exact witt_vec exists_isUnit_sub_star (by simp) isUnit_one
+    (fun h ↦ by simp [h] at hx) (fun h ↦ by simp [h] at hy) (by simp [hx, hy])
 
 /-- Witt's theorem for integral vectors, with `E` stably unramified: the stabiliser `stdLevel E κ`
 of the standard lattice moves any integral vector of norm `1` to any other. -/
@@ -235,11 +232,6 @@ open MeasureTheory Measure ENNReal Fintype AddSubgroup Set NumberField AddChar C
 
 variable {A n : Type} [CommRing A] {R : Subring A} {μ e : ℕ} {E : Type _} [Field E] [NumberField E]
 
-/-- The ideal zeta sum ∑ [R : I]^(−s) over the ideals I of finite index in R, for a natural
-number s, with values in [0, ∞]. -/
-noncomputable def idealZeta (R : Subring A) (s : ℕ) : ℝ≥0∞ :=
-  ∑' I : {I : Ideal R // I.cardQuot ≠ 0}, (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ s
-
 /-- A number whose positive power is at most `1 + 2⁻¹ ^ e` is at most `2`. -/
 lemma le_two_of_pow_le_ofReal {x : ℝ≥0∞}
     (h_pow : x ^ (μ + 1) ≤ ENNReal.ofReal (1 + 2⁻¹ ^ e)) : x ≤ 2 := by
@@ -307,6 +299,37 @@ trivial, has finite index. -/
 lemma cardQuot_conductorIdeal_ne_zero (b : 𝔸f E) : (conductorIdeal b).cardQuot ≠ 0 :=
   isCompact_Ô.relIndex_ne_zero_add (isOpen_characterKernel b)
 
+/-- Let `b` be a self-adjoint finite adele, `Γ` a finite adele and
+`F w = ψ_f(b (w* w - Γ) / 2)`. Unless every entry of `d` lies in `characterKernel b`, the
+autocorrelation `∫_{Ô^n} conj (F w) F (w + d) dw` vanishes. -/
+private lemma integral_conj_mul_gauss_add_eq_zero [Fintype n] (b : selfAdjoint (𝔸f E))
+    (Γ : 𝔸f E) {d : n → 𝔸f E}
+    (hdK : d ∉ univ.pi fun _ : n ↦ (characterKernel b.val : Set (𝔸f E))) :
+    ∫ w in (stdLattice E n : Set (n → 𝔸f E)),
+      starRingEnd ℂ (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ) *
+        (ψf E ((2⁻¹ : E) * (b.val * (star (w + d) ⬝ᵥ (w + d) - Γ))) : ℂ) = 0 := by
+  classical
+  -- Translating `w` by `star v` in the entry `i` multiplies the integral by `ψf E (b * d i * v)`
+  -- and keeps the lattice.
+  let F (w : n → 𝔸f E) : ℂ := ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ)))
+  let corr (d : n → 𝔸f E) : ℂ :=
+    ∫ w in (stdLattice E n : Set (n → 𝔸f E)), starRingEnd ℂ (F w) * F (w + d)
+  change corr d = 0
+  by_contra h_ne
+  refine hdK fun i _ v ↦ ?_
+  suffices (ψf E (b * d i * v) : ℂ) * corr d = corr d from
+    Circle.ext ((mul_eq_right₀ h_ne).1 this)
+  let t : n → 𝔸f E := star (v : 𝔸f E) • Pi.single i 1
+  have integrand_eq (w : n → 𝔸f E) :
+      (ψf E (b * d i * v) : ℂ) * (starRingEnd ℂ (F w) * F (w + d)) =
+        starRingEnd ℂ (F (t + w)) * F (t + w + d) := by
+    rw [← ψf_inv_two_mul_add_star]
+    simp [t, F, ← coe_inv_eq_conj, ← Circle.coe_mul, ← map_neg_eq_inv, ← map_add_eq_mul]
+    ring_nf
+  simp only [corr, ← integral_const_mul, integrand_eq]
+  exact setIntegral_add_left_eq_self_of_mem (fun w ↦ starRingEnd ℂ (F w) * F (w + d))
+    (smul_mem_stdLattice (star_mem_Ô v.property) (single_mem_intVectors i))
+
 /-- Let `E` be a CM field. Take a self-adjoint finite adele `b`, a finite adele `Γ`, and
 `I = conductorIdeal b`, the largest ideal of `Ô` on which `v ↦ ψ_f(b v)` is trivial. Then the Gauss
 sum `G = ∫_{Ô^n} ψ_f(b (w* w - Γ) / 2) dw` satisfies
@@ -325,24 +348,10 @@ lemma gauss_sum_sq_le [Fintype n] (b : selfAdjoint (𝔸f E)) (Γ : 𝔸f E) :
   let F (w : n → 𝔸f E) : ℂ := ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ)))
   have F_cont : Continuous F := continuous_ψf.subtypeVal.comp (by fun_prop)
   let corr (d : n → 𝔸f E) : ℂ := ∫ w in L, starRingEnd ℂ (F w) * F (w + d)
-  -- Translating `w` by `star v` in the entry `i` multiplies `corr d` by `ψf E (b * d i * v)`
-  -- and keeps `L`; so `corr d = 0` unless all `d i` are in `K`.
+  -- `corr d = 0` unless all `d i` are in `K`.
   let Kn : Set (n → 𝔸f E) := univ.pi fun _ : n ↦ (K : Set (𝔸f E))
-  have corr_eq_zero (d : n → 𝔸f E) (hdK : d ∉ Kn) : corr d = 0 := by
-    by_contra h_ne
-    refine hdK fun i _ v ↦ ?_
-    suffices (ψf E (b * d i * v) : ℂ) * corr d = corr d from
-      Circle.ext ((mul_eq_right₀ h_ne).1 this)
-    let t : n → 𝔸f E := star (v : 𝔸f E) • Pi.single i 1
-    have integrand_eq (w : n → 𝔸f E) :
-        (ψf E (b * d i * v) : ℂ) * (starRingEnd ℂ (F w) * F (w + d)) =
-          starRingEnd ℂ (F (t + w)) * F (t + w + d) := by
-      rw [← ψf_inv_two_mul_add_star]
-      simp [t, F, ← coe_inv_eq_conj, ← Circle.coe_mul, ← map_neg_eq_inv, ← map_add_eq_mul]
-      ring_nf
-    simp only [corr, ← integral_const_mul, integrand_eq]
-    exact setIntegral_add_left_eq_self_of_mem (fun w ↦ starRingEnd ℂ (F w) * F (w + d))
-      (smul_mem_stdLattice (star_mem_Ô v.property) (single_mem_intVectors i))
+  have corr_eq_zero (d : n → 𝔸f E) (hdK : d ∉ Kn) : corr d = 0 :=
+    integral_conj_mul_gauss_add_eq_zero b Γ hdK
   have sq_eq : starRingEnd ℂ (∫ w in L, F w) * ∫ w in L, F w = ∫ d in L, corr d := by
     -- Fubini, and translation by `w ∈ L` in the inner integral
     rw [← integral_conj, ← integral_mul_const, ← integral_integral_swap]

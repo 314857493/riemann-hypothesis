@@ -4,6 +4,7 @@ import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 public import Lib.DiscreteSeries.Bruhat.QuadricBlocks
 import Lib.DiscreteSeries.Bruhat.FloorMeasures
 import Lib.General.Measure.IdempotentKernel
@@ -378,13 +379,9 @@ lemma IsSolvedIn.exists_blockChart (h : IsSolvedIn blk ρ R M)
     ((volume_measurePreserving_piCongrLeft (fun _ : η ⊕ ι ↦ A) f.symm).symm _).comp
       measurePreserving_sumElim
   have h_base : MeasurePreserving (Prod.map join id)
-      ((volume.prod volume) ⊗ₘ ζ.comap join h_join.measurable) (volume ⊗ₘ ζ) := by
-    refine ⟨h_join.measurable.prodMap measurable_id, ext_of_lintegral _ fun F hF ↦ ?_⟩
-    have h_meas : Measurable join := h_join.measurable
-    rw [lintegral_map hF (by fun_prop), Measure.lintegral_compProd (by fun_prop),
-      Measure.lintegral_compProd hF,
-      ← h_join.lintegral_comp hF.lintegral_kernel_prod_right']
-    simp only [Kernel.comap_apply, Prod.map_apply, id_eq]
+      ((volume.prod volume) ⊗ₘ ζ.comap join h_join.measurable) (volume ⊗ₘ ζ) :=
+    ⟨h_join.measurable.prodMap measurable_id, by
+      rw [Measure.map_prodMap_compProd_comap _ _ h_join.measurable, h_join.map_eq]⟩
   refine ⟨η, inferInstance, e, ζ.comap join h_join.measurable, inferInstance, funext hj, rfl, ?_,
     ?_, fun q ↦ h_mass (join q)⟩
   · rw [← card_congr e, card_sum, card_sum]
@@ -425,6 +422,98 @@ theorem IsSolvedIn.setLIntegral_le (h : IsSolvedIn blk ρ R M) (hR : MeasurableS
       simp only [lintegral_const, restrict_apply_univ, volume_coordinateBox, h_card]
       ring
 
+omit [Fintype B] in
+/-- For a place `P` on `A`, finite index types `κ`, `ι`, `B'`, `η`, `η'`, an index type `B`, and
+coordinate bijections `e : (η ⊕ ι) ⊕ B ≃ κ` and `e' : (η' ⊕ ι) ⊕ B' ≃ κ` sharing the same inner
+indices (`e' ∘ inl ∘ inr = e ∘ inl ∘ inr`), suppose `out : B' → η` locates the `B'`-block of `e'`
+among the outer indices of `e` (`e (inl (inl (out i))) = e' (inr i)` for all `i : B'`). Let `ρ`
+and `ρ'` be measures on `κ → A`, and let `ζ` and `ζ'` be s-finite kernels such that `blockChart e`
+carries `(volume × volume) ⊗ ζ` to `ρ` and `blockChart e'` carries `(volume × volume) ⊗ ζ'` to
+`ρ'`. Let `R, R' : Set A` with `R'` measurable and `M, M' : ℝ≥0∞` bound the fibre masses:
+`ζ q (coordinateBox B R) ≤ M` for all `q` and `ζ' q' (coordinateBox B' R') ≤ M'` for all `q'`. If
+`J : Matrix κ κ A` agrees with the identity matrix on the rows indexed by `e ∘ inl ∘ inr` and
+`e' ∘ inr`, then for any unit `u : Aˣ`,
+`FourierSqNormLe J u ρ' ρ (coordinateBox κ R') (coordinateBox κ R)` holds with constant
+`volume R' ^ card η' * M' * (volume R ^ card η * M) * (P.kernelBound / P.modulus u) ^ card ι`. -/
+private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
+    {η η' : Type} [Fintype η] [Fintype η']
+    (e : (η ⊕ ι) ⊕ B ≃ κ) (e' : (η' ⊕ ι) ⊕ B' ≃ κ)
+    {ζ : Kernel ((η → A) × (ι → A)) (B → A)} [IsSFiniteKernel ζ]
+    {ζ' : Kernel ((η' → A) × (ι → A)) (B' → A)} [IsSFiniteKernel ζ']
+    (h_inner' : e' ∘ inl ∘ inr = e ∘ inl ∘ inr)
+    {out : B' → η} (h_out : ∀ i : B', e (inl (inl (out i))) = e' (inr i))
+    (h_chart : MeasurePreserving (blockChart e) ((volume.prod volume) ⊗ₘ ζ) ρ)
+    (h_chart' : MeasurePreserving (blockChart e') ((volume.prod volume) ⊗ₘ ζ') ρ')
+    (h_mass : ∀ q : (η → A) × (ι → A), ζ q (coordinateBox B R) ≤ M)
+    (h_mass' : ∀ q : (η' → A) × (ι → A), ζ' q (coordinateBox B' R') ≤ M')
+    (hR' : MeasurableSet R')
+    (h_orth : ∀ (i : ι ⊕ B') (k : κ),
+      J (((e ∘ inl ∘ inr) ⊕ᵥ (e' ∘ inr)) i) k =
+        (1 : Matrix κ κ A) (((e ∘ inl ∘ inr) ⊕ᵥ (e' ∘ inr)) i) k)
+    (u : Aˣ) :
+    FourierSqNormLe J u ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
+      (volume R' ^ card η' * M' * (volume R ^ card η * M) *
+        (P.kernelBound / P.modulus u) ^ card ι) := by
+  -- As the blocks are disjoint and the rows of J at the block of `v` are those of the identity, the
+  -- fibre variables of `v` and of `y` are not paired. So the kernel is a Fourier kernel in the
+  -- inner coordinates times phases, and Cauchy–Schwarz handles the rest.
+  intro φ hφ_meas hφ_int hφ_supp
+  -- With the outer coordinates `y'` of `v` fixed, their term `a y'` of the product is a function
+  -- of `y`. The term of the block of `v` involves only the outer coordinates of `y`.
+  let a (y' : η' → A) (p : ((η → A) × (ι → A)) × (B → A)) : A :=
+    star y' ⬝ᵥ (J *ᵥ blockChart e p) ∘ e' ∘ inl ∘ inl
+  -- `f y'` is φ times that phase, and `H` the square norm, in the outer coordinates of `y`, of the
+  -- Fourier transform in the inner ones of the integral of `f y'` over the block of `y`.
+  let f (y' : η' → A) (p : ((η → A) × (ι → A)) × (B → A)) : ℂ :=
+    P.ψ (u * a y' p) * φ (blockChart e p)
+  let H (q' : (η' → A) × (ι → A)) : ℝ≥0∞ := ∫⁻ y : η → A,
+    ‖∫ w : ι → A, P.ψ (u * star q'.2 ⬝ᵥ w) * ∫ z : B → A, f q'.1 ((y, w), z) ∂ζ (y, w)‖ₑ ^ 2
+  let c : ℝ≥0∞ := (P.kernelBound / P.modulus u) ^ card ι
+  let T (v : κ → A) : ℝ≥0∞ := ‖∫ y : κ → A, P.ψ (u * star v ⬝ᵥ J *ᵥ y) * φ y ∂ρ‖ₑ ^ 2
+  have h_chart_meas : Measurable (blockChart e) := h_chart.measurable
+  have h_box (p : ((η → A) × (ι → A)) × (B → A)) (hp : φ (blockChart e p) ≠ 0) :
+      p ∈ (coordinateBox η R ×ˢ coordinateBox ι R) ×ˢ coordinateBox B R :=
+    (preimage_blockChart_coordinateBox e R).subset (hφ_supp _ hp)
+  have hH_meas : Measurable H :=
+    measurable_lintegral_fourier_integral_kernel (u : A) (f := f) (by fun_prop)
+  have h_schwarz (p' : ((η' → A) × (ι → A)) × (B' → A)) :
+      T (blockChart e' p') ≤ volume (coordinateBox η R) * H p'.1 :=
+    enorm_integral_fourier_sq_le h_chart hφ_meas hφ_int (fun p hp ↦ (mem_prod.1 (h_box p hp).1).1)
+      u (blockChart e' p') _ (b := fun y : η → A ↦ star p'.2 ⬝ᵥ y ∘ out)
+      (star_blockChart_dotProduct_mulVec e e' h_inner' h_out h_orth p')
+  -- Plancherel's inequality in the inner coordinates, Cauchy–Schwarz in the block of `y`.
+  have h_plancherel (y' : η' → A) :
+      ∫⁻ w' : ι → A, H (y', w') ≤ c * (M * ∫⁻ y : κ → A, ‖φ y‖ₑ ^ 2 ∂ρ) := by
+    have hf_int : Integrable (f y') ((volume.prod volume) ⊗ₘ ζ) :=
+      (h_chart.integrable_comp_of_integrable hφ_int).bdd_mul (c := 1)
+        (Measurable.aestronglyMeasurable (by fun_prop)) (by simp [norm_psi])
+    have h_supp (p : ((η → A) × (ι → A)) × (B → A)) (hp : f y' p ≠ 0) :
+        p.2 ∈ coordinateBox B R := by
+      obtain ⟨-, h_mem⟩ := h_box p (right_ne_zero_of_mul hp)
+      exact h_mem
+    grw [lintegral_lintegral_fourier_integral_kernel_le u (by fun_prop) hf_int h_supp h_mass,
+      ← h_chart.lintegral_comp (by fun_prop)]
+    simp only [f, c, enorm_psi_mul, le_refl]
+  have : SFinite ρ := by
+    rw [← h_chart.map_eq]
+    infer_instance
+  have h_transform : Measurable T := measurable_enorm_integral_fourier_sq hφ_meas J u
+  calc ∫⁻ v : κ → A in coordinateBox κ R', T v ∂ρ'
+    _ = ∫⁻ p' : ((η' → A) × (ι → A)) × (B' → A) in
+          (coordinateBox η' R' ×ˢ coordinateBox ι R') ×ˢ coordinateBox B' R',
+          T (blockChart e' p') ∂(volume.prod volume) ⊗ₘ ζ' := by
+      rw [← h_chart'.setLIntegral_comp_preimage (measurableSet_coordinateBox κ hR') h_transform,
+        preimage_blockChart_coordinateBox]
+    _ ≤ volume (coordinateBox η R) * (M' * (c * (M * ∫⁻ y : κ → A, ‖φ y‖ₑ ^ 2 ∂ρ) *
+          volume (coordinateBox η' R'))) :=
+      setLIntegral_le_of_le_comp_fst (measurableSet_coordinateBox η' hR')
+        (measurableSet_coordinateBox ι hR') (measurableSet_coordinateBox B' hR') h_mass' hH_meas
+        h_schwarz h_plancherel
+    _ = volume R' ^ card η' * M' * (volume R ^ card η * M) *
+          c * ∫⁻ y : κ → A, ‖φ y‖ₑ ^ 2 ∂ρ := by
+      rw [volume_coordinateBox, volume_coordinateBox]
+      ring
+
 /-- Let ρ be solved in the block `blk`, meaning it is the volume in the other coordinates times an
 s-finite kernel of block measures, each of mass at most M on the box of R (vectors with all
 coordinates in R). Let ρ' be solved likewise in `blk'` with M' and a measurable R', and let the
@@ -441,10 +530,7 @@ theorem IsSolvedIn.fourierSqNormLe [DecidableEq ι] [DecidableEq κ] (h' : IsSol
     FourierSqNormLe J ξ ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
       (volume R' ^ (card κ - card ι - card B') * M' * (volume R ^ (card κ - card ι - card B) * M) *
         (P.kernelBound / P.modulus ξ) ^ card ι) := by
-  -- As the blocks are disjoint and the rows of J at the block of `v` are those of the identity, the
-  -- fibre variables of `v` and of `y` are not paired. So the kernel is a Fourier kernel in the
-  -- inner coordinates times phases, and Cauchy–Schwarz handles the rest.
-  intro φ hφ_meas hφ_int hφ_supp
+  -- Build compatible block charts for `ρ'` and `ρ` sharing the inner coordinates and locate `blk'`.
   have h_inj' : Function.Injective (inner ⊕ᵥ blk') := by
     simpa [Sum.elim_comp_map] using
       h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, inl_injective⟩)
@@ -458,61 +544,9 @@ theorem IsSolvedIn.fourierSqNormLe [DecidableEq ι] [DecidableEq κ] (h' : IsSol
   have h_outer : ∀ i : B', ∃ k : η, e (inl (inl k)) = e' (inr i) :=
     exists_inl_inl_eq_of_injective e h_inj
   choose out h_out using h_outer
-  -- With the outer coordinates `y'` of `v` fixed, their term `a y'` of the product is a function
-  -- of `y`. The term of the block of `v` involves only the outer coordinates of `y`.
-  let a (y' : η' → A) (p : ((η → A) × (ι → A)) × (B → A)) : A :=
-    star y' ⬝ᵥ (J *ᵥ blockChart e p) ∘ e' ∘ inl ∘ inl
-  -- `f y'` is φ times that phase, and `H` the square norm, in the outer coordinates of `y`, of the
-  -- Fourier transform in the inner ones of the integral of `f y'` over the block of `y`.
-  let f (y' : η' → A) (p : ((η → A) × (ι → A)) × (B → A)) : ℂ :=
-    P.ψ (ξ * a y' p) * φ (blockChart e p)
-  let H (q' : (η' → A) × (ι → A)) : ℝ≥0∞ := ∫⁻ y : η → A,
-    ‖∫ w : ι → A, P.ψ (ξ * star q'.2 ⬝ᵥ w) * ∫ z : B → A, f q'.1 ((y, w), z) ∂ζ (y, w)‖ₑ ^ 2
-  let c : ℝ≥0∞ := (P.kernelBound / P.modulus ξ) ^ card ι
-  let T (v : κ → A) : ℝ≥0∞ := ‖∫ y : κ → A, P.ψ (ξ * star v ⬝ᵥ J *ᵥ y) * φ y ∂ρ‖ₑ ^ 2
-  have h_chart_meas : Measurable (blockChart e) := h_chart.measurable
-  have h_box (p : ((η → A) × (ι → A)) × (B → A)) (hp : φ (blockChart e p) ≠ 0) :
-      p ∈ (coordinateBox η R ×ˢ coordinateBox ι R) ×ˢ coordinateBox B R :=
-    (preimage_blockChart_coordinateBox e R).subset (hφ_supp _ hp)
-  have hH_meas : Measurable H :=
-    measurable_lintegral_fourier_integral_kernel (ξ : A) (f := f) (by fun_prop)
-  have h_schwarz (p' : ((η' → A) × (ι → A)) × (B' → A)) :
-      T (blockChart e' p') ≤ volume (coordinateBox η R) * H p'.1 :=
-    enorm_integral_fourier_sq_le h_chart hφ_meas hφ_int (fun p hp ↦ (mem_prod.1 (h_box p hp).1).1)
-      ξ (blockChart e' p') _ (b := fun y : η → A ↦ star p'.2 ⬝ᵥ y ∘ out)
-      (star_blockChart_dotProduct_mulVec e e' h_inner' h_out h_orth p')
-  -- Plancherel's inequality in the inner coordinates, Cauchy–Schwarz in the block of `y`.
-  have h_plancherel (y' : η' → A) :
-      ∫⁻ w' : ι → A, H (y', w') ≤ c * (M * ∫⁻ y : κ → A, ‖φ y‖ₑ ^ 2 ∂ρ) := by
-    have hf_int : Integrable (f y') ((volume.prod volume) ⊗ₘ ζ) :=
-      (h_chart.integrable_comp_of_integrable hφ_int).bdd_mul (c := 1)
-        (Measurable.aestronglyMeasurable (by fun_prop)) (by simp [norm_psi])
-    have h_supp (p : ((η → A) × (ι → A)) × (B → A)) (hp : f y' p ≠ 0) :
-        p.2 ∈ coordinateBox B R := by
-      obtain ⟨-, h_mem⟩ := h_box p (right_ne_zero_of_mul hp)
-      exact h_mem
-    grw [lintegral_lintegral_fourier_integral_kernel_le ξ (by fun_prop) hf_int h_supp h_mass,
-      ← h_chart.lintegral_comp (by fun_prop)]
-    simp only [f, c, enorm_psi_mul, le_refl]
-  have : SFinite ρ := by
-    rw [← h_chart.map_eq]
-    infer_instance
-  have h_transform : Measurable T := measurable_enorm_integral_fourier_sq hφ_meas J ξ
-  calc ∫⁻ v : κ → A in coordinateBox κ R', T v ∂ρ'
-    _ = ∫⁻ p' : ((η' → A) × (ι → A)) × (B' → A) in
-          (coordinateBox η' R' ×ˢ coordinateBox ι R') ×ˢ coordinateBox B' R',
-          T (blockChart e' p') ∂(volume.prod volume) ⊗ₘ ζ' := by
-      rw [← h_chart'.setLIntegral_comp_preimage (measurableSet_coordinateBox κ hR') h_transform,
-        preimage_blockChart_coordinateBox]
-    _ ≤ volume (coordinateBox η R) * (M' * (c * (M * ∫⁻ y : κ → A, ‖φ y‖ₑ ^ 2 ∂ρ) *
-          volume (coordinateBox η' R'))) :=
-      setLIntegral_le_of_le_comp_fst (measurableSet_coordinateBox η' hR')
-        (measurableSet_coordinateBox ι hR') (measurableSet_coordinateBox B' hR') h_mass' hH_meas
-        h_schwarz h_plancherel
-    _ = volume R' ^ (card κ - card ι - card B') * M' * (volume R ^ (card κ - card ι - card B) * M) *
-          c * ∫⁻ y : κ → A, ‖φ y‖ₑ ^ 2 ∂ρ := by
-      rw [volume_coordinateBox, volume_coordinateBox, h_card, h_card']
-      ring
+  rw [← h_card, ← h_card']
+  exact fourierSqNormLe_of_blockCharts e e' h_inner' h_out h_chart h_chart' h_mass h_mass' hR'
+    h_orth ξ
 
 end Place
 

@@ -136,7 +136,7 @@ theorem IntegralPlace.extendedBesselChar_besselS_mul {x y u : T.G} {g : Aˣ} (hx
   · rw [extendedBesselChar_eq_zero hy, mul_zero, extendedBesselChar_eq_zero]
     rintro ⟨v, hv, hvxy⟩
     exact hy ⟨x⁻¹ * (v * u⁻¹) * x,
-      by simpa using (besselS_le_normalizer_besselU (inv_mem hx) _).1 (mul_mem hv (inv_mem hu)),
+      (besselS_le_normalizer_besselU (inv_mem hx) _).1 (mul_mem hv (inv_mem hu)),
       by simpa [mul_assoc] using mul_mem (inv_mem hux) hvxy⟩
 
 /-- The function χ_g = `extendedBesselChar g` is invariant under right translation by the principal
@@ -261,8 +261,6 @@ theorem PlaceData.exists_mem_congruenceSubgroup_of_inner_ne_zero (Z : F.Intermed
 theorem PlaceData.IntermediateGroup.isOpen : Z.val.IsOpen :=
   isOpen_mono Z.prop.1 unitaryLevel_open_compact.1
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- Let K(g) ≤ Z ≤ K, with K(g) = `F.congruenceSubgroup`. For `y` in `Z` there is exactly one coset
 `c` of K(g) in `Z` whose chosen representative `c.out` satisfies `y * c.out⁻¹ ∈ K(g)`. -/
 theorem PlaceData.IntermediateGroup.exists_forall_mul_inv_mem_congruenceSubgroup_iff_eq
@@ -272,8 +270,32 @@ theorem PlaceData.IntermediateGroup.exists_forall_mul_inv_mem_congruenceSubgroup
   refine ⟨⟦⟨y, hy⟩⟧, fun c ↦ Iff.symm ?_⟩
   calc c = ⟦⟨y, hy⟩⟧ ↔ rightRel (F.congruenceSubgroup.subgroupOf Z) c.out ⟨y, hy⟩ :=
          Quotient.eq_mk_iff_out
-    _ ↔ ⟨y, hy⟩ * c.out⁻¹ ∈ F.congruenceSubgroup.subgroupOf Z.val := rightRel_apply
+    _ ↔ ⟨y, hy⟩ * c.out⁻¹ ∈ F.congruenceSubgroup.subgroupOf Z.val := by rw [rightRel_apply]
     _ ↔ y * c.out.val⁻¹ ∈ F.congruenceSubgroup := mem_subgroupOf
+
+/-- Let `u` lie in the Bessel unipotent group with `u * y` in `Z`. Then exactly one coset `d`
+satisfies `u * (y * d.out⁻¹) ∈ F.congruenceSubgroup`, and at `d` the coordinate of
+`Z.besselVector (y * x)` times the conjugate coordinate of `Z.besselVector y` is χ_g(u y x (u y)⁻¹),
+where χ_g = `extendedBesselChar F.levelUnit`. -/
+private lemma PlaceData.IntermediateGroup.exists_besselVector_mul_star_eq {u : T.G}
+    (hu : u ∈ T.besselU) (huy : u * y ∈ Z.val) :
+    ∃ d : Z.Cosets, (∀ c : Z.Cosets, u * (y * c.out.val⁻¹) ∈ F.congruenceSubgroup ↔ c = d) ∧
+      Z.besselVector (y * x) d * star (Z.besselVector y d) =
+        extendedBesselChar F.levelUnit (u * y * x * (u * y)⁻¹) := by
+  obtain ⟨d, hS⟩ : ∃ d : Z.Cosets,
+      ∀ c : Z.Cosets, u * (y * c.out.val⁻¹) ∈ F.congruenceSubgroup ↔ c = d := by
+    simpa [mul_assoc] using Z.exists_forall_mul_inv_mem_congruenceSubgroup_iff_eq huy
+  have hu_mem : u * (y * d.out.val⁻¹) ∈ F.congruenceSubgroup := (hS d).2 rfl
+  have h_right : Z.besselVector y d = P.ψ (F.levelUnit⁻¹.val * simpleRootSum u⁻¹) :=
+    extendedBesselChar_eq (inv_mem hu) (hu_mem)
+  have h_left : Z.besselVector (y * x) d =
+      P.ψ (F.levelUnit⁻¹.val * simpleRootSum u⁻¹) * extendedBesselChar F.levelUnit
+        (u * y * x * (u * y)⁻¹) := by
+    rw [← extendedBesselChar_mul_of_mem_unitaryLevel hu_mem,
+      ← extendedBesselChar_besselU_mul (inv_mem hu)]
+    simp [IntermediateGroup.besselVector, mul_assoc]
+  refine ⟨d, hS, ?_⟩
+  simp [h_left, h_right, mul_comm (P.ψ _), mul_assoc, Complex.conj_mul']
 
 /-- The inverse modulus of a unit `u` is its generalised index `genIndex u` (the inverse of the
 factor by which `u` scales Haar measure), written as the square of its square root. -/
@@ -430,20 +452,11 @@ theorem unipotentMass_mul_inner_besselVector (y x : T.G) :
         ∑ c : Z.Cosets, (S c).indicator (fun _ ↦ a c) u := by
     by_cases huy : u * y ∈ Z.val
     · -- `u` lies in exactly one `S d`; there the characters of `u⁻¹` in the two factors cancel.
-      obtain ⟨d, hS⟩ : ∃ d : Z.Cosets, ∀ c : Z.Cosets, u ∈ S c ↔ c = d := by
-        simpa [S, mul_assoc] using Z.exists_forall_mul_inv_mem_congruenceSubgroup_iff_eq huy
-      have hu_mem : u * (y * d.out.val⁻¹) ∈ F.congruenceSubgroup := (hS d).2 rfl
-      have h_right : Z.besselVector y d = P.ψ (F.levelUnit⁻¹.val * simpleRootSum u⁻¹) :=
-        extendedBesselChar_eq (inv_mem hu) (hu_mem)
-      have h_left : Z.besselVector (y * x) d =
-          P.ψ (F.levelUnit⁻¹.val * simpleRootSum u⁻¹) * extendedBesselChar F.levelUnit
-            (u * y * x * (u * y)⁻¹) := by
-        rw [← extendedBesselChar_mul_of_mem_unitaryLevel hu_mem,
-          ← extendedBesselChar_besselU_mul (inv_mem hu)]
-        simp [IntermediateGroup.besselVector, mul_assoc]
-      have h_cancel : a d = extendedBesselChar F.levelUnit (u * y * x * (u * y)⁻¹) := by
-        simp [a, h_left, h_right, mul_comm (P.ψ _), mul_assoc, Complex.conj_mul']
-      simpa [huy, hS, Set.indicator] using h_cancel.symm
+      obtain ⟨d, hS, h_cancel⟩ :=
+        IntermediateGroup.exists_besselVector_mul_star_eq Z (x := x) hu huy
+      have hS' : ∀ c : Z.Cosets, u ∈ S c ↔ c = d := hS
+      have h_cancel' : a d = extendedBesselChar F.levelUnit (u * y * x * (u * y)⁻¹) := h_cancel
+      simpa [huy, hS', Set.indicator] using h_cancel'.symm
     · -- `u` lies in no `S c`, as K(g) ≤ `Z`.
       obtain ⟨h_lower, -⟩ : F.congruenceSubgroup ≤ Z.val ∧ Z.val ≤ unitaryLevel integers 1
         T.splitGram :=
@@ -647,7 +660,7 @@ theorem enorm_integral_extendedBesselChar_eq_enorm_mul :
     calc
       _ = ∫ z : T.G, f z ∂(ν ∗ₘ θ) := by rw [← integral_indicator Z.isOpen.measurableSet, h_conv]
       _ = ∫ y : T.G, ∫ u : T.G, f (u * y) ∂ν ∂θ :=
-        (integral_mconv h_int).trans (integral_integral_swap (h_int.comp_measurable measurable_mul))
+        integral_mconv_symm h_int
       _ = ∫ y : T.G, F.unipotentMass.toReal * ⟪Z.besselVector y, Z.besselVector (y * x)⟫_ℂ ∂θ := by
         simp only [unipotentMass_mul_inner_besselVector Z, f, ν]
       _ = F.unipotentMass.toReal * F.partialCorrelation 0 (frameCorrelation Z.besselVector 1) 1
