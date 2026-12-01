@@ -74,7 +74,7 @@ section TraceFormDefs
 
 open Matrix
 
-variable {k G n : Type} [Field k] [Group G] [Fintype n] [DecidableEq n]
+variable {k G n : Type} [Field k] [Monoid G] [Fintype n] [DecidableEq n]
 
 /-- The trace form is non-degenerate on the span of the matrices `r g`: any `x` in that span with
 `tr (x * r g) = 0` for all `g` is zero. -/
