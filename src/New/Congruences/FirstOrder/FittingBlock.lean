@@ -425,14 +425,12 @@ lemma exists_forall_eq_one_and_forall_eq_zero {Λ A B E I : Type*} [CommSemiring
     (h_each : ∀ x : I, ∃ k : A, (∀ e : E, η e k = 1) ∧ ψ x k = 0) :
     ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x : I, ψ x k = 0 := by
   classical
-  suffices ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x ∈ univ, ψ x k = 0 by simpa
-  -- Multiply the given elements.
-  induction (univ : Finset I) using Finset.induction_on with
-  | empty => exact ⟨1, by simp⟩
-  | insert x s _ ih =>
-    obtain ⟨k, hkη, hkψ⟩ : ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x' ∈ s, ψ x' k = 0 := ih
-    obtain ⟨k', hk'η, hk'ψ⟩ : ∃ k' : A, (∀ e : E, η e k' = 1) ∧ ψ x k' = 0 := h_each x
-    exact ⟨k * k', by simp [hkη, hk'η], by simp +contextual [hkψ, hk'ψ]⟩
+  choose k hη hψ using h_each
+  -- Multiply the witnesses in any order. For each map, its own factor vanishes.
+  refine ⟨((univ : Finset I).toList.map k).prod, fun e ↦ ?_, fun x ↦ ?_⟩
+  · simp [map_list_prod, List.map_map, Function.comp_def, hη]
+  · rw [map_list_prod, List.map_map]
+    exact List.prod_eq_zero (List.mem_map.mpr ⟨x, by simp, hψ x⟩)
 
 /-- Let `η k` be finitely many characters of `A` and `a : A`. If `c` is a multiple of the product of
 the differences `η e a - η k a` over `k ≠ e`, then some element of `A` is `c` on the character `η e`
