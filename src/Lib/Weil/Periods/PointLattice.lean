@@ -154,14 +154,6 @@ lemma conj_mem_stdLevel_of_mapsTo_lattice
     ⟨V.ratCoordMatrixFin g⁻¹ *ᵥ z, by simp [ratCoordMatrixFin, Gf.coe_inv, mul_assoc]⟩
   exact h y (mulVec_mem_lattice_mul.1 hz)
 
-/-- The matrix of a finite point `g` in rational coordinates preserves the Gram matrix of `V`. -/
-lemma ratCoordMatrixFin_isometry (g : Gf E ι) :
-    (V.ratCoordMatrixFin g)ᴴ * V.J.map (algebraMap E (𝔸f E)) * V.ratCoordMatrixFin g =
-      V.J.map (algebraMap E (𝔸f E)) :=
-  -- By definition this matrix is `(V.xFin * g) * V.xFin⁻¹`.
-  gram_mul_of_gram_eq (x := V.xFin * g.val) (gram_xFin_mul_eq_one g)
-    (gram_inv_of_gram_eq V.gram_xFin)
-
 end Space
 
 end
