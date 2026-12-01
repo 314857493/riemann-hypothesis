@@ -325,8 +325,8 @@ lemma star_notMem_conjClosure {E : Type} [Field E] [CMType E]
     star w ∉ S.conjClosure := by
   simpa [Set.conjClosure, and_comm] using hw
 
-/-- Let `w ≠ star w` be a finite place outside the level and its conjugate. Its conjugate
-`star w` then also lies outside both sets. The operator H_w(X) = `O.heckePolyOnForms` on forms on V is the
+/-- Let w ≠ w̄ be a finite place such that w and w̄ are off the level, that is, outside the places
+of M and Q and their conjugates. The operator H_w(X) = `O.heckePolyOnForms` on forms on V is the
 polynomial ∑ (−X)^i q^{i(i−1)/2} T_{w,i} in the Hecke operators at w, q the norm of w. Its adjoint
 for the σ-conjugate pairing `New.LevelPlaces.LevelForm.innerAt` is H_{w̄}(X'), with
 X' = σ⁻¹(conj(σX)). -/
