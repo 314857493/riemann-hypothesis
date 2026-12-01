@@ -357,9 +357,9 @@ lemma IsTranslationLift.pow (hΦ : IsTranslationLift L z Φ) (k : ℕ) :
       isSectionLift_pullSections (f := 𝟙 A.left) (RingHom.id R) (by simp) (.refl L)
   | succ k ih => simpa [succ_nsmul, pow_succ] using ih.mul hΦ
 
-/-- Let global functions on `A` be constant on the fibres over `R` (`h_const`). If `Φ` and `Ψ` are
-endomorphisms of `L.H0 R` lifting the translations by sections `z` and `w` of `A` on the line
-bundle `L`, and `k • w = 0` for a natural number `k`, then `Φ ^ k` commutes with `Ψ`. -/
+/-- Let global functions on `A` be constant on the fibres over `R` (`HasConstFunctions A.hom`). If
+`Φ` and `Ψ` are endomorphisms of `L.H0 R` lifting the translations by sections `z` and `w` of `A`
+on the line bundle `L`, and `k • w = 0` for a natural number `k`, then `Φ ^ k` commutes with `Ψ`. -/
 private lemma IsTranslationLift.commute_pow_of_nsmul_eq_zero
     {w : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A} {Ψ : Module.End R ↥(L.H0 R)} {k : ℕ}
     (hΦ : IsTranslationLift L z Φ) (h_const : HasConstFunctions A.hom)
@@ -594,6 +594,7 @@ lemma IsThetaStructure.card_nsmul_eq_zero_of_isTranslationLift (h : IsThetaStruc
   choose U hU U_coord using h_law
   have h_comm (s : H) :
       (Ψ ^ card H) (coordSection hN s) = U s ((Ψ ^ card H) (coordSection hN 0)) := by
+    -- Evaluate the commutation at `coordSection hN 0`.
     simpa [U_coord] using LinearMap.congr_fun
       (hΨ.commute_pow_of_nsmul_eq_zero h_const (hU s) (by simp [← map_nsmul])).eq
       (coordSection hN 0)
