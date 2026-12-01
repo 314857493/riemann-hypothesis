@@ -590,13 +590,13 @@ lemma Parameters.map_jet_eq_integral {V : Space (P.E s) (n' × n) (homSigns 1 1)
   exact h_jet.trans (jet_jetSeries_eq_integral (V := V) F' t Q')
 
 omit [DecidableEq n] [DecidableEq n'] in
-/-- For parameters `P`, level `s`, finite index types `n` and `n'`, an automorphism
-`σ : Gal(ℂ/P.K)`, scalars `c`, `t : ℂ` with `‖σ c‖ ^ 2 / P.bigOmega s ≤ T` and
-`‖t‖ ^ 2 = (P.bigOmega s)⁻¹`, and a polynomial `Q` on `P.Φ s × n' × n` with
-`HasConjugateGrowth σ Q T L w A`, let `Q'` be obtained from `Q` by scaling the variables by `c`,
-conjugating coefficients by `σ`, and permuting places by `placePerm s σ`. Then for every
-`y : P.Φ s × n' × n → ℂ`, the product of `Q'(t • star y)` and `realVac y` has norm at most
-`A * exp w * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2)`. -/
+/-- For parameters `P`, level `s`, finite index types `n` and `n'`, an automorphism `σ` of `ℂ` over
+`P.K`, and complex numbers `c` and `t` with `‖σ c‖ ^ 2 / P.bigOmega s ≤ T` and
+`‖t‖ ^ 2 = (P.bigOmega s)⁻¹`, let `Q` be a polynomial in the variables `P.Φ s × n' × n` with
+`‖σ Q(z)‖ ≤ A * exp (w + L R)` whenever `∑ ‖σ z_i‖ ^ 2 ≤ T (2 L + 2) R`. Let `Q'` be obtained from
+`Q` by scaling the variables by `c`, conjugating the coefficients by `σ` and permuting the places by
+`placePerm s σ`. Then for every point `y`, the product of `Q'(t ȳ)` and the real vacuum `realVac y`
+has norm at most `A e^w exp (-|y|² / (2 L + 2))`. -/
 private lemma Parameters.norm_eval_rename_map_aeval_mul_realVac_le (σ : Gal(ℂ/P.K)) {c t : ℂ}
     {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
     (hT : ‖σ c‖ ^ 2 / P.bigOmega s ≤ T) (ht : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹)
