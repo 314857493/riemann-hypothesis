@@ -1277,6 +1277,13 @@ lemma New.Variety.projSpace.hodgeTateMap_pointClass_ne_zero {p : ℕ} {k : Type}
   -- Induct on `d`, pulling the class of `affinePoint 0 0` back along `lineProductMap k d`; `η`
   -- lifts `hodgeTateMap 1` of the class of `[1 : 0]` (`hη`), and `x × η = 0` forces `x = 0`.
   obtain ⟨η, hη, η_reg⟩ := exists_hodgeTateMap_pointClass_line (k := k)
+  -- The pull-back of the class of `affinePoint 0 0` is killed by `hodgeTateMap (d + 1)` exactly if
+  -- the class of `z` is killed by `hodgeTateMap d`.
+  have key_iff {d} (z : (projSpace k d).obj (of k k)) :
+      hodgeTateMap (d + 1)
+          (.map (freeAb.map (lineProductMap k d)) (pointClass (d + 1) (affinePoint 0 0))) = 0 ↔
+        hodgeTateMap d (pointClass d z) = 0 :=
+    hodgeTateMap_map_lineProductMap_eq_zero_iff hη η_reg z
   induction d with
   | succ d ih =>
     rw [pointClass_eq_pointClass_affinePoint z]
@@ -1285,11 +1292,9 @@ lemma New.Variety.projSpace.hodgeTateMap_pointClass_ne_zero {p : ℕ} {k : Type}
         hodgeTateMap (d + 1)
           (.map (freeAb.map (lineProductMap k d)) (pointClass (d + 1) (affinePoint 0 0))) = 0 := by
       rw [hodgeTateMap_map, h_zero, map_zero]
-    exact ih (affinePoint 0 0)
-      ((hodgeTateMap_map_lineProductMap_eq_zero_iff hη η_reg _).1 h_pullback_zero)
+    exact ih (affinePoint 0 0) ((key_iff _).1 h_pullback_zero)
   | zero =>
-    -- Here `lineProductMap k 0` has a section `σ`, so
-    -- `hodgeTateMap_map_lineProductMap_eq_zero_iff` would give `η = 0`.
+    -- Here `lineProductMap k 0` has a section `σ`, so `key_iff` would give `η = 0`.
     intro h
     let σ : projSpace k 1 ⟶ MonoidalCategory.tensorObj (projSpace k 0) (projSpace k 1) :=
       lift (constMap (affinePoint 0 0)) (𝟙 _)
@@ -1297,8 +1302,7 @@ lemma New.Variety.projSpace.hodgeTateMap_pointClass_ne_zero {p : ℕ} {k : Type}
       ext _ ⟨⟩
       exact mk_eq_mk_iff_cross_mul.2 (by simp)
     have η_zero : η = 0 := by
-      have h_pullback := congrArg (PairH.map (freeAb.map σ))
-        ((hodgeTateMap_map_lineProductMap_eq_zero_iff hη η_reg z).2 h)
+      have h_pullback := congrArg (PairH.map (freeAb.map σ)) ((key_iff z).2 h)
       -- Since `σ` is a section, the left side is `hodgeTateMap 1` of the class of `[1 : 0]`, the
       -- restriction of `η`.
       erw [← hodgeTateMap_map, ← HodgeH.map_comp, ← freeAb.map_comp, σ_mul, freeAb.map_id, H.map_id,
