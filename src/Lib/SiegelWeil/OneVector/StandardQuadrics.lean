@@ -104,14 +104,15 @@ lemma measurableSet_coordinateBox (κ : Type) [Finite κ] (u : Aˣ) :
   rw [h_eq]
   exact .iInter fun i ↦ isCompact_O.measurableSet.preimage (by fun_prop)
 
-/-- The displacement of the first hyperbolic block for a skew change `x`,
-using a row `r` representing the content `c` of the paired block. -/
+/-- The displacement `star (τ * δ⁻¹ * x * c⁻¹) • star r`, where `τ = P.element` and
+`δ = P.skewUnit`. -/
 private def quadricShift (c : Aˣ) (r : σ → A) (x : skewAdjoint A) : σ → A :=
   star (P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val) • star r
 
 omit [DecidableEq σ] in
-/-- Pairing `quadricShift c r x` with a vector `v` satisfying `r ⬝ᵥ v = c` produces the hermitian
-contribution `δ⁻¹ x` (`δ = P.skewUnit`). -/
+/-- If `r ⬝ᵥ v = c`, then
+`star (quadricShift c r x) ⬝ᵥ v + star v ⬝ᵥ quadricShift c r x = δ⁻¹ * x`,
+where `δ = P.skewUnit`. -/
 private lemma quadricShift_hermitian_pair (c : Aˣ) (v r : σ → A) (hrv : r ⬝ᵥ v = c.val)
     (x : skewAdjoint A) :
     star (quadricShift c r x) ⬝ᵥ v + star v ⬝ᵥ quadricShift c r x =
