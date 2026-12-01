@@ -643,8 +643,7 @@ lemma IsComparisonOperator.exists_normDet_sq_mul_det_eq {j : D.LiftIndex}
 `ϑ`, an isomorphism `ι : PrimePadicIso` of `ℂ` with `ℚ̄_l` whose prime `l = ι.prime` is coprime to
 `ϑ.normQ`, and an endomorphism `Λ` on the range of `D.goodLift ϑ j` such that `Λ (pr y)` is
 integral at `ι` for every integral form `y` orthogonal to the false lifts (where `pr` is the
-orthogonal projection onto the lifts), the determinant of `Λ * liftCompression U ϑ` has norm at
-most `1` at `ι`. -/
+orthogonal projection onto the lifts), the determinant of `Λ pr U_ϑ` has norm at most `1` at `ι`. -/
 private lemma IsComparisonOperator.norm_padic_det_mul_liftCompression_le_one {j : D.LiftIndex}
     {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} (hU : IsComparisonOperator j U)
     (ϑ : D.Twist) (ι : PrimePadicIso) (hι : (ι.prime : ℕ).Coprime ϑ.normQ)
