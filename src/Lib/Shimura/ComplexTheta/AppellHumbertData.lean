@@ -194,7 +194,8 @@ lemma thetaShift_apply_apply (a z : V) :
   rfl
 
 /-- A real linear form φ with 𝐞(φ x) = 1 for every x is zero. -/
-lemma eq_zero_of_forall_fourierChar_eq_one {W : Type*} [AddCommGroup W] [Module ℝ W] (φ : W →ₗ[ℝ] ℝ)
+lemma eq_zero_of_forall_fourierChar_eq_one {W : Type*} [AddCommMonoid W] [Module ℝ W]
+    (φ : W →ₗ[ℝ] ℝ)
     (h_exp : ∀ x : W, (𝐞 (φ x) : ℂ) = 1) :
     φ = 0 := by
   by_contra h_ne
