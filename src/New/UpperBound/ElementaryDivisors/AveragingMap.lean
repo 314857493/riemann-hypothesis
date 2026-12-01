@@ -580,8 +580,9 @@ of sizes `r` and `k - r`, and let `l : ZMod N → Dual O (MvPolynomial (Fin k ×
 family of linear forms such that `l i` is invariant under conjugation by `g` through
 `T.embedding i` (`conjSubst`) for every `i : ZMod N`. For a letter `j : ZMod N`, vectors
 `b`, `h`, `h' : Exponents N k n → O`, and an exponent `α : Fin k × Fin k →₀ ℕ`, the coefficient of
-`α` in the `g`-conjugate of `∑ β, (h' β * b β) • T.contractOtherCopies r ℓ l j 1 h β` equals the
-sum over `β` of `(T.contractOtherCopies r ℓ l j g h β).coeff α` times
+`α` in the `g`-conjugate of
+`∑ β : Exponents N k n, (h' β * b β) • T.contractOtherCopies r ℓ l j 1 h β` equals the sum over
+`β : Exponents N k n` of `(T.contractOtherCopies r ℓ l j g h β).coeff α` times
 `h' ⬝ᵥ (b * T.letterRep n g⁻¹ *ᵥ Pi.single β 1)`. -/
 private lemma coeff_conjSubst_sum_smul_contractOtherCopies {r ℓ : ℕ}
     {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)} {j : ZMod N} {g : GL (Fin k) W}
