@@ -64,9 +64,12 @@ lemma commute_offPlace_ofSplitPlace (hw : w.IsSplit) (g : Gf E n) (x : GL n (Loc
 
 section Algebraic
 
-variable (hw : w.IsSplit) {K : Subgroup (Gf E n)} {J : Subgroup (GL n (LocField w))}
-  {R M : Type} [CommRing R] [AddCommGroup M] [Module R M] (ρ : Representation R (Gf E n) M)
-  [IsLevel K]
+variable (hw : w.IsSplit) {K : Subgroup (Gf E n)} {J : Subgroup (GL n (LocField w))} [IsLevel K]
+
+section
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  (ρ : Representation R (Gf E n) M)
 
 /-- The action of an element through its part off `w`. -/
 abbrev offRep : Representation R (Gf E n) M := ρ.comp (offPlace hw)
@@ -91,6 +94,12 @@ lemma commute_localRep_offRep (x : GL n (LocField w)) (a : R[Gf E n]) :
     Commute (localRep hw ρ x) ((offRep hw ρ).asAlgebraHom a) :=
   Representation.commute_asAlgebraHom_of_forall_commute _
       (fun g ↦ (commute_offPlace_ofSplitPlace hw g x).symm.map ρ) a
+
+end
+
+section
+
+variable {R M : Type} [CommRing R] [AddCommGroup M] [Module R M] (ρ : Representation R (Gf E n) M)
 
 /-- Let `a` be a combination of group elements whose components at the split place `w` lie in
 `GL_n(𝒪_w)`. On vectors that are spherical at `w` (fixed by the maximal compact subgroup there),
@@ -205,6 +214,8 @@ lemma coe_offAction_mul_localAction_apply (hK : maxCompactAt n w ≤ K) (hJ : J 
       rw [(commute_offAction_localAction hw ρ hK hJ a u).eq, mul_apply_eq_comp,
         coe_localAction_apply, coe_offAction_apply]
     _ = _ := by rw [map_mul, mul_apply_eq_comp, asAlgebraHom_mapDomain, asAlgebraHom_mapDomain]
+
+end
 
 end Algebraic
 
