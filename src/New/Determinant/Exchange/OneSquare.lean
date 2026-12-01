@@ -396,14 +396,16 @@ lemma integrable_downIntegrand (h𝔪 : Nonempty 𝔪.places) (hf₁ : f₁ ∈ 
     exists_integrable_kernel_bound (A := A') hf₁ hf₂ ν₀ (K := K) h_le fun v ↦ by fun_prop
   exact (h_bound w (hw N)).left
 
-/-- If a kernel factors as `K₁ x * K₂ y`, its integral against `f₁ x * f₂ y` is the product of
-the two separate integrals. In both directions of the square the factors are `modKernel` at the
-two polynomial data. -/
-private lemma integral_prod_mul_of_kernel_eq_mul {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
-    {μ : Measure X} {ν : Measure Y} [SFinite μ] [SFinite ν] (f₁ : X → ℂ) (f₂ : Y → ℂ)
+/-- Let `μ` and `ν` be s-finite measures on `X` and `Y`, with functions `F₁ : X → ℂ` and
+`F₂ : Y → ℂ`. Suppose a kernel `K : X → Y → ℂ` factors as `K x y = K₁ x * K₂ y`, where
+`K₁ : X → ℂ` and `K₂ : Y → ℂ`. The integral of `F₁ x * F₂ y * K x y` against `μ.prod ν` is
+`(∫ x, K₁ x * F₁ x ∂μ) * (∫ y, K₂ y * F₂ y ∂ν)`. -/
+private lemma integral_prod_mul_of_kernel_eq_mul {X Y : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} [SFinite μ] [SFinite ν]
+    (F₁ : X → ℂ) (F₂ : Y → ℂ)
     {K : X → Y → ℂ} {K₁ : X → ℂ} {K₂ : Y → ℂ} (hK : ∀ x y, K x y = K₁ x * K₂ y) :
-    ∫ g : X × Y, f₁ g.1 * f₂ g.2 * K g.1 g.2 ∂μ.prod ν =
-      (∫ x, K₁ x * f₁ x ∂μ) * (∫ y, K₂ y * f₂ y ∂ν) := by
+    ∫ g : X × Y, F₁ g.1 * F₂ g.2 * K g.1 g.2 ∂μ.prod ν =
+      (∫ x, K₁ x * F₁ x ∂μ) * (∫ y, K₂ y * F₂ y ∂ν) := by
   rw [← integral_prod_mul]
   refine integral_congr_ae (.of_forall fun ⟨x, y⟩ ↦ ?_)
   dsimp only
@@ -433,6 +435,7 @@ lemma integral_upIntegrand {a₁ a₂ b₁ b₂ : AutChar E} (hb : b₂ * ν₀ 
           (modDatum U₂ A 𝔪 (Pi.single x.toCols₂ 1) (polyVector (realSigns E (homSigns s₂ s')) P₂))
           f₂ h ∂A.quotMeasure := by
   rw [integral_prod_symm _ h_int]
+  -- `modKernel` is by definition the theta kernel at the datum of a polynomial.
   exact integral_congr_ae (.of_forall fun h ↦ integral_prod_mul_of_kernel_eq_mul f₁ f₂
     (fun g₁ g₂ ↦ modKernel_single_sum_left A U₁ U₂ ν₀ hb x P₁ P₂ g₁ g₂ h))
 
@@ -459,6 +462,7 @@ lemma integral_downIntegrand {a₁ a₂ b₁ b₂ : AutChar E} (hb : b₁ * ν�
           (modDatum A' U₂ 𝔪 (Pi.single y.toRows₂ 1) (polyVector (realSigns E (homSigns s s₂)) P₂))
           f₂ h ∂A'.quotMeasure := by
   rw [integral_prod_symm _ h_int]
+  -- `modKernel` is by definition the theta kernel at the datum of a polynomial.
   exact integral_congr_ae (.of_forall fun h ↦ integral_prod_mul_of_kernel_eq_mul f₁ f₂
     (fun g₁ g₂ ↦ modKernel_single_sum_right A' U₁ U₂ ν₀ hb y P₁ P₂ h g₁ g₂))
 
