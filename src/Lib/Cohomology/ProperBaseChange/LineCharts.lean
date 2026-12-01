@@ -299,6 +299,28 @@ lemma exists_common_lift_of_isIdempotentElem (hts : (t * s : D) = 1)
   · rw [Algebra.cast, ← mk_algebraMap, h_snd]
     simp [hy, n, IsIdempotentElem.pow_succ_eq, smul_def', h_ϖ (algebraMap A C)]
 
+/-- Let `S₀` be a commutative `R₁`-algebra over a commutative ring `R₀` (with scalar tower
+`R₀ → R₁ → S₀`), let `M` be an `R₁`-submodule of `S₀` containing `1`, `c`, and `g`, and let
+`ϖ : R₀`. Then for every natural number `m`, the product `(1 + ϖ • c) ^ m * (1 + ϖ • g)` expands
+to first order in `ϖ` as `1 + ϖ • (g + m • c + ϖ • Φ)` for some `Φ ∈ M ^ (m + 1)`. -/
+private lemma exists_pow_one_add_smul_mul_eq {R₀ R₁ S₀ : Type*} [CommRing R₀] [CommRing R₁]
+    [CommRing S₀] [Algebra R₀ R₁] [Algebra R₀ S₀] [Algebra R₁ S₀] [IsScalarTower R₀ R₁ S₀]
+    {M : Submodule R₁ S₀} {c g : S₀} (h_one : (1 : S₀) ∈ M) (hc : c ∈ M) (hg : g ∈ M)
+    (ϖ : R₀) (m : ℕ) :
+    ∃ Φ ∈ M ^ (m + 1), (1 + ϖ • c) ^ m * (1 + ϖ • g) = 1 + ϖ • (g + m • c + ϖ • Φ) := by
+  induction m with
+  | zero => exact ⟨0, by simp⟩
+  | succ m ih =>
+    obtain ⟨Φ, hΦ, ih⟩ := ih
+    refine ⟨Φ * (1 + ϖ • c) + c * (g + m • c), add_mem ?_ ?_, ?_⟩
+    · exact mul_mem_mul hΦ (add_mem h_one (smul_of_tower_mem _ ϖ hc))
+    · -- `1 ∈ M ^ m` raises `c * (g + m • c) ∈ M ^ 2` to the degree `m + 2`
+      have h_mem : 1 ^ m * c * (g + m • c) ∈ M ^ m * M * M :=
+        mul_mem_mul (mul_mem_mul (pow_mem_pow _ h_one m) hc) (add_mem hg (nsmul_mem hc m))
+      rwa [one_pow, one_mul, ← pow_succ, ← pow_succ] at h_mem
+    · simp only [pow_succ', mul_assoc, ih]
+      algebra
+
 /-- Let `D = B[1 / t] = C[1 / s]` with `t * s = 1` be integral over `A[t, s]`, where `A` is an
 absolutely integrally closed local domain in which `ℓ` is a unit. Let `ϖ` be a non-unit of `A` and
 `w ^ ℓ = 1 + ϖ G` in `D`. Then there are `a ∈ B`, `b ∈ C` and `c ∈ D` such that
@@ -332,19 +354,8 @@ lemma exists_pow_eq_mul_of_local (hts : (t * s : D) = 1)
   have hc : c ∈ T N := smul_of_tower_mem _ u (add_mem hG (hL hy))
   -- Binomial expansion to first order in `ϖ`.
   have h_binom (m : ℕ) : ∃ Φ ∈ T N ^ (m + 1),
-      (1 + ϖ • c) ^ m * (1 + ϖ • κ G) = 1 + ϖ • (κ G + m • c + ϖ • Φ) := by
-    induction m with
-    | zero => exact ⟨0, by simp⟩
-    | succ m ih =>
-      obtain ⟨Φ, hΦ, ih⟩ := ih
-      refine ⟨Φ * (1 + ϖ • c) + c * (κ G + m • c), add_mem ?_ ?_, ?_⟩
-      · exact mul_mem_mul hΦ (add_mem h_one (smul_of_tower_mem _ ϖ hc))
-      · -- `1 ∈ T N ^ m` raises `c * (κ G + m • c) ∈ T N ^ 2` to the degree `m + 2`
-        have h_mem : 1 ^ m * c * (κ G + m • c) ∈ T N ^ m * T N * T N :=
-          mul_mem_mul (mul_mem_mul (pow_mem_pow _ h_one m) hc) (add_mem hG (nsmul_mem hc m))
-        rwa [one_pow, one_mul, ← pow_succ, ← pow_succ] at h_mem
-      · simp only [pow_succ', mul_assoc, ih]
-        algebra
+      (1 + ϖ • c) ^ m * (1 + ϖ • κ G) = 1 + ϖ • (κ G + m • c + ϖ • Φ) :=
+    exists_pow_one_add_smul_mul_eq h_one hc hG ϖ m
   obtain ⟨Φ, hΦ, h_expand⟩ := h_binom ℓ
   -- `Φ` and `L a * L b` lie in the spans of `N ^ (ℓ + 1)` and `P * Q`, hence in the span of `e`.
   let Ψ : MvPolynomial e D := Φ - (L fun k : e ↦ a k) * L fun k : e ↦ b k
