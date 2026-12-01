@@ -62,7 +62,7 @@ determinant of `pr T` on the range of `u`, times `u.normDet ^ 2 = det (u* u)`, i
 lemma normDet_sq_mul_det_compression {U V : Type}
     [NormedAddCommGroup U] [InnerProductSpace ℂ U] [Module.Finite ℂ U]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [Module.Finite ℂ V]
-    (T : End ℂ V) {u : U →ₗ[ℂ] V} (hu : Injective u) :
+    (T : End ℂ V) {u : U →ₗ[ℂ] V} (hu : Function.Injective u) :
     u.normDet ^ 2 * (u.range.orthogonalProjectionOnto.toLinearMap ∘ₗ T.domRestrict u.range).det =
       (u.adjoint ∘ₗ T ∘ₗ u).det := by
   -- `u*` kills the orthogonal complement of the range, so `u* u (u⁻¹ pr T u) = u* T u`.
