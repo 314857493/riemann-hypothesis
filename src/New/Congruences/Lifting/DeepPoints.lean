@@ -367,14 +367,15 @@ lemma SidePairing.isScaledCupCoboundary_of_jumps_nonpos (P : S.SidePairing S') {
       (h_window i) h_nonpos (hx i) (hx' i) (hx (i.stepBack 1)) (hx'_no_pole (i.stepBack 1)))
     (by omega)
 
-/-- Let `P` be a pairing of the lattices of the sides `S` and `S'`, and `P.tateDualSide` the side on
-the Tate dual of their tensor product that carries the pairing. At every letter `i` of the chart `k`
-let `p ^ κ * E ^ a`, with `E` the distinguished element of `k`, kill the cokernels of `S`, `S'` and
-`P.tateDualSide`, let `p` divide no nonzero integer within `n ≥ a + max a η + max η W` of `0` or
-`± b i`, let the jumps of `S` and `S'` lie in `[-η, η]` or in the opposite far windows
-`∓ε i • [b i, b i + W]` for `ε i = ±1`, and suppose no jump of `S` or `S'` lies in `[-a, 0)`. Then
-for `H ≥ 3 κ + 2 (4 a + 4 η + W) k.differentBound` the cup product of the cocycles of `c` and
-`p ^ H • c'` is a continuous coboundary. -/
+/-- For a prime `p`, let `P` be a pairing of the lattices of the sides `S` and `S'`, and
+`P.tateDualSide` the side on the Tate dual of their tensor product that carries the pairing. At
+every letter `i` of the chart `k` let `p ^ κ * E ^ a`, with `E` the distinguished element of `k`,
+kill the cokernels of `S`, `S'` and `P.tateDualSide`, let `p` divide no nonzero integer within
+`n ≥ a + max a η + max η W` of `0` or `± b i`, let the jumps of `S` and `S'` lie in `[-η, η]` or
+in the opposite far windows `∓ε i • [b i, b i + W]` for `ε i = ±1`, and suppose no jump of `S` or
+`S'` lies in `[-a, 0)`. Then for `H ≥ 3 κ + 2 (4 a + 4 η + W) k.differentBound` and elements `c`
+and `c'` of the parameter lattices of `S` and `S'`, the cup product of the cocycles that `S` and
+`S'` attach to `c` and `p ^ H • c'` is a continuous coboundary. -/
 private lemma SidePairing.isScaledCupCoboundary_of_no_gap_jump (P : S.SidePairing S')
     {a κ η H W n : ℕ} {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
     (h_kill_tateDual : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ a)
