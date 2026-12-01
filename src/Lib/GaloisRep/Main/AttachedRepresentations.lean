@@ -250,12 +250,9 @@ lemma GaloisRep.Attached.trace_eq [PadicIso ℓ] {G : Type} [Group G] [Topologic
     {j' : G → Gal(Ω/E)} {σ : G →* GL n (PadicAlgCl ℓ)} (hρ : Attached P ρ j) (hσ : Attached P σ j')
     (x : H) {y : G} (hxy : j x = j' y) : (ρ x).val.trace = (σ y).val.trace := by
   -- The localized Frobenius filter is nontrivial by Chebotarev, so its limits are unique.
-  have h_coeff (i : ℕ) : (ρ x).val.charpoly.coeff i = (σ y).val.charpoly.coeff i :=
-    tendsto_nhds_unique (hρ.tendsto_charpoly_coeff x i)
-      (by simpa only [hxy] using hσ.tendsto_charpoly_coeff y i)
-  have h_char : (ρ x).val.charpoly = (σ y).val.charpoly :=
-    AddMonoidAlgebra.ext <| Finsupp.ext h_coeff
-  simp [h_char, trace_eq_sum_roots_charpoly]
+  rcases isEmpty_or_nonempty n with _ | _
+  · simp
+  · exact tendsto_nhds_unique (hρ.tendsto_trace x) (by simpa only [hxy] using hσ.tendsto_trace y)
 
 end New
 
