@@ -277,33 +277,41 @@ theorem theta_lineTerm_levi (hn : 2 ∣ card n) {u : (𝔸 E)ˣ} (hu : u = 1 ∨
   rw [h_move, ← mul_assoc, h_factor, mul_right_comm]
 
 omit [IsBaseAdapted A] in
-/-- For a CM field `E` with Weil data, splittings `A` of `W'` over `W` and `X` of `V'` over `V`
-with `card n` even, a character `ν`, a Schwartz function `f` on `W'.hom V'`, points `g : G E s`,
-`h : G E t`, `k : maxCompact E t'`, and an idele `a : (𝔸 E)ˣ`, the sum over `ξ ∈ E` of
-`lineValue ν A X f g true (toAdele ξ * poissonVariable E true a) h k` multiplied by
-`ν.baseChange.val a * |a| ^ (e + 1)` equals the corresponding sum for `false` multiplied by
-`ν.baseChange.val a * |a| ^ (e + 0)`, where `e = card r - card n / 2` and `|a| = ideleAbs a`. -/
+/-- Poisson's formula on the line over all `ξ ∈ E`. Let `E` be a CM field with Weil data, let `A`
+and `X` split a hyperbolic plane off `W'` and `V'`, and let `rk W = card n` be even. For a
+character `ν`, a Schwartz function `f` on `W'.hom V'`, points `g`, `h`, `k` of `U(W)`, `U(V)` and
+the maximal compact subgroup of `U(V')`, and an idele `a`, the sum over `ξ ∈ E` of `lineValue` in
+the `β = true` model at `ξ a`, times `|a|`, equals the sum over `ξ ∈ E` of `lineValue` in the
+`β = false` model at `ξ ā⁻¹`. -/
 private lemma tsum_lineValue_poisson_all (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G E s}
     {h : G E t} {k : maxCompact E t'} (a : (𝔸 E)ˣ) :
-    let e : ℤ := card r - card n / 2
-    ν.baseChange.val a * (∑' ξ : E, lineValue ν A X f g true
-        (toAdele ξ * poissonVariable E true a) h k) * (ideleAbs a ^ (e + 1 : ℝ) : ℝ) =
-      ν.baseChange.val a * (∑' ξ : E, lineValue ν A X f g false
-        (toAdele ξ * poissonVariable E false a) h k) * (ideleAbs a ^ (e + 0 : ℝ) : ℝ) := by
-  intro e
-  let F : 𝒮 (W'.hom V') := pairWeil W' V' (rankTwist ν⁻¹ n') (rankTwist ν⁻¹ n')
-    (A.levi (Matrix.GeneralLinearGroup.scalar Unit 1, g), lineLevi X (a, h) * k) f
-  have h_levi (β : Bool) :
-      (ideleAbs a ^ (card r + 1) : ℝ) * ∑' ξ : E, θ (W.hom V) (lineTerm A X β (toAdele ξ) F) =
-        ν.baseChange.val a * (∑' ξ : E, lineValue ν A X f g β
-          (toAdele ξ * poissonVariable E β a) h k) * (ideleAbs a ^ (e + cond β 1 0 : ℝ) : ℝ) := by
-    simp only [← tsum_mul_left, ← tsum_mul_right]
-    refine tsum_congr fun ξ ↦ ?_
-    simpa only [mul_one] using theta_lineTerm_levi A X hn (.inl rfl) f g β (toAdele ξ) a h k
-  -- `tsum_lineTerm` is Poisson's formula for the line terms of `F`.
-  calc _ = (ideleAbs a ^ (card r + 1) : ℝ) *
-        ∑' ξ : E, θ (W.hom V) (lineTerm A X true (toAdele ξ) F) := (h_levi true).symm
-    _ = _ := by rw [tsum_lineTerm A X false]; exact h_levi false
+    (∑' ξ : E, lineValue ν A X f g true (toAdele ξ * a) h k) * ideleAbs a =
+      ∑' ξ : E, lineValue ν A X f g false (toAdele ξ * poissonVariable E false a) h k := by
+  let e : ℤ := card r - card n / 2
+  -- Apply `tsum_lineTerm` to the translate of `f` by the Levi point of `a`.
+  have h_poisson :
+      ν.baseChange.val a * (∑' ξ : E, lineValue ν A X f g true
+          (toAdele ξ * poissonVariable E true a) h k) * (ideleAbs a ^ (e + 1 : ℝ) : ℝ) =
+        ν.baseChange.val a * (∑' ξ : E, lineValue ν A X f g false
+          (toAdele ξ * poissonVariable E false a) h k) * (ideleAbs a ^ (e + 0 : ℝ) : ℝ) := by
+    let F : 𝒮 (W'.hom V') := pairWeil W' V' (rankTwist ν⁻¹ n') (rankTwist ν⁻¹ n')
+      (A.levi (Matrix.GeneralLinearGroup.scalar Unit 1, g), lineLevi X (a, h) * k) f
+    have h_levi (β : Bool) :
+        (ideleAbs a ^ (card r + 1) : ℝ) * ∑' ξ : E, θ (W.hom V) (lineTerm A X β (toAdele ξ) F) =
+          ν.baseChange.val a * (∑' ξ : E, lineValue ν A X f g β
+            (toAdele ξ * poissonVariable E β a) h k) * (ideleAbs a ^ (e + cond β 1 0 : ℝ) : ℝ) := by
+      simp only [← tsum_mul_left, ← tsum_mul_right]
+      refine tsum_congr fun ξ ↦ ?_
+      simpa only [mul_one] using theta_lineTerm_levi A X hn (.inl rfl) f g β (toAdele ξ) a h k
+    -- `tsum_lineTerm` is Poisson's formula for the line terms of `F`.
+    calc _ = (ideleAbs a ^ (card r + 1) : ℝ) *
+          ∑' ξ : E, θ (W.hom V) (lineTerm A X true (toAdele ξ) F) := (h_levi true).symm
+      _ = _ := by rw [tsum_lineTerm A X false]; exact h_levi false
+  have h_ne : (ν.baseChange.val a : ℂ) * (ideleAbs a ^ (e : ℝ) : ℝ) ≠ 0 :=
+    mul_ne_zero (Circle.coe_ne_zero _) (ofReal_ne_zero.2 (rpow_pos_of_pos ideleAbs_pos _).ne')
+  rw [rpow_add_one ideleAbs_pos.ne', add_zero, ofReal_mul, poissonVariable_true] at h_poisson
+  -- Cancel the common factor `ν̃(a) |a| ^ e`.
+  exact mul_left_cancel₀ h_ne (by linear_combination h_poisson)
 
 omit [IsBaseAdapted A] in
 /-- Poisson's formula on the line. Let `E` be a CM field with Weil data, let `A` and `X` split a
@@ -316,7 +324,6 @@ theorem tsum_lineValue_poisson (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G
     {k : maxCompact E t'} (h_zero : ∀ β : Bool, lineValue ν A X f g β 0 h k = 0) (a : (𝔸 E)ˣ) :
     (∑' ξ : Eˣ, lineValue ν A X f g true (toAdele ξ.val * a) h k) * ideleAbs a =
       ∑' ξ : Eˣ, lineValue ν A X f g false (toAdele ξ.val * poissonVariable E false a) h k := by
-  let e : ℤ := card r - card n / 2
   -- The sums over `Eˣ` are sums over `E`.
   have h_units (β : Bool) :
       ∑' ξ : Eˣ, lineValue ν A X f g β (toAdele ξ.val * poissonVariable E β a) h k =
@@ -324,19 +331,10 @@ theorem tsum_lineValue_poisson (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G
     Units.val_injective.tsum_eq
       (f := fun ξ : E ↦ lineValue ν A X f g β (toAdele ξ * poissonVariable E β a) h k)
       fun ξ hξ ↦ Ne.isUnit fun hξ_zero ↦ hξ (by simp [hξ_zero, h_zero])
-  -- Apply `tsum_lineTerm` to the translate of `f` by the Levi point of `a`.
-  have h_poisson :
-      ν.baseChange.val a * (∑' ξ : E, lineValue ν A X f g true
-          (toAdele ξ * poissonVariable E true a) h k) * (ideleAbs a ^ (e + 1 : ℝ) : ℝ) =
-        ν.baseChange.val a * (∑' ξ : E, lineValue ν A X f g false
-          (toAdele ξ * poissonVariable E false a) h k) * (ideleAbs a ^ (e + 0 : ℝ) : ℝ) :=
-    tsum_lineValue_poisson_all A X hn a
-  have h_ne : (ν.baseChange.val a : ℂ) * (ideleAbs a ^ (e : ℝ) : ℝ) ≠ 0 :=
-    mul_ne_zero (Circle.coe_ne_zero _) (ofReal_ne_zero.2 (rpow_pos_of_pos ideleAbs_pos _).ne')
-  rw [← h_units, ← h_units, rpow_add_one ideleAbs_pos.ne', add_zero, ofReal_mul,
-    poissonVariable_true] at h_poisson
-  -- Cancel the common factor `ν̃(a) |a| ^ e`.
-  exact mul_left_cancel₀ h_ne (by linear_combination h_poisson)
+  have h_true := h_units true
+  rw [poissonVariable_true] at h_true
+  rw [h_true, h_units false]
+  exact tsum_lineValue_poisson_all A X hn a
 
 variable (ν) in
 /-- The integrand of Tate's integral `𝒵(x)` at `p = ((a, h), k)`, for an idele `a`, a point `h` of
