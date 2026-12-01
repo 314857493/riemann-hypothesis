@@ -299,7 +299,7 @@ section Values
 open Matrix.Module
 
 variable {E n O B : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E]
-  [CommRing O] [CommRing B] [Algebra O B]
+  [Semiring O] [AddCommMonoid B] [Module O B]
 
 /-- The values of a function at `g` (coordinates `(true, i)`) and at `g^{-c} = (conjGal g)⁻¹`
 (coordinates `(false, i)`). -/
@@ -317,7 +317,7 @@ for the following conditions: unramified outside `P ∪ Q`, and for each `v ∈ 
 the decomposition group at the chosen place `A v` is that of a cocycle obeying `K`
 (`localCocycles`). -/
 lemma mem_selmerZ1_of_mem_selmerModule {E n O B : Type} [Field E] [EmbeddedNumberField E]
-    [NumberField.IsCMField E] [Fintype n] [CommRing O] [CommRing B] [Algebra O B] [DecidableEq n]
+    [NumberField.IsCMField E] [Fintype n] [CommRing O] [AddCommGroup B] [Module O B] [DecidableEq n]
     [TopologicalSpace B] [DiscreteTopology B] {ρ : Gal(Ω/E) →* Matrix n n O}
     {S P Q : Set (FinPlace E)} {K L : Set (Gal(Ω/E) →₀ Matrix n n O)} {z : Gal(Ω/E) → n → B}
     {A : FinPlace E → ClosurePlace} {hρ : Continuous (Function.uncurry
@@ -342,7 +342,7 @@ section Eligible
 open Matrix Module Set
 
 variable {ℓ : ℕ} {E ι O : Type} [Field E]
-  [EmbeddedNumberField E] [NumberField.IsCMField E] [CommRing O]
+  [EmbeddedNumberField E] [NumberField.IsCMField E]
   {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {S₀ J : Finset (FinPlace E)} {N : ℕ}
   {P₀ : FinPlace E} {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
 
@@ -378,6 +378,8 @@ structure IsNewAuxiliaryPrime (i : ι) (P : FinPlace E) (l : AuxPrimeData E (ℓ
     (x v).1.character l.frob = if v = P₀ then Multiplicative.ofAdd 1 else 1
   /-- `V i` holds at the Frobenius element `φ` and at `φ^{-c}`. -/
   apply_idOrConjInv_frob (b : Bool) : V i (idOrConjInv b l.frob)
+
+variable [CommRing O]
 
 open scoped Classical in
 /-- Let `J` be a set of tied primes (`IsTiedPrimes`): primes of `E` outside `S₀`, no one of them
