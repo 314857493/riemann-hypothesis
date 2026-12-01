@@ -298,12 +298,12 @@ open MvPowerSeries WithPiTopology
 namespace New
 variable {p : ℕ} [Fact p.Prime]
 
-/-- Let `p` be a prime, `π ∣ p` in `valRingCp p`, `Φ`, `n`, `J` finite index types, `S ⊆ ℕ`,
-`partner : ℕ → Φ → Φ`, and `l : ℕ → ℕ → valRingCp p`. Write `Γ_e = coupling partner e` and
-`T = ∑' (e, j), l e j • (X ^ p ^ e * X) ^ p ^ j` over `e ∈ S` and `j : ℕ`. If power series
-`L : J → MvPowerSeries (Φ × n) (valRingCp p)` without constant term and multiplicities `m : J → ℕ`
-satisfy `∑ m_i L_i ^ p ^ e * L_i ≡ Γ_e (mod π)` for every `e ∈ S`, then `∑ m_i T(L_i)` is congruent
-to `couplingSum S partner l` modulo `π`. -/
+/-- Let `p` be a prime and `π ∣ p`, let `T = ∑ λ_{e j} (z ^ p ^ e * z) ^ p ^ j` over `e ∈ S` and
+`j`, with `λ_{e j} = l e j`, and let `partner e` be a self-map of the set `Φ` of places with
+`Γ_e = coupling partner e = ∑ z_(τ,c) ^ p ^ e * z_(partner e τ,c)` summed over `(τ, c)` in `Φ × n`.
+If series `L_i` (indexed by `J`) without constant term and multiplicities `m_i` satisfy
+`∑ m_i L_i ^ p ^ e * L_i ≡ Γ_e` modulo `π` for `e ∈ S`, then `∑ m_i T(L_i)` is
+`couplingSum S partner l = ∑ λ_{e j} Γ_e ^ p ^ j` modulo `π`. -/
 private lemma dvd_sum_mul_subst_tsum_sub_couplingSum {Φ n J : Type} [Fintype Φ] [Fintype n]
     [Fintype J] {S : Set ℕ} {partner : ℕ → Φ → Φ} {l : ℕ → ℕ → valRingCp p} {π : valRingCp p}
     (hπ : π ∣ p) {L : J → MvPowerSeries (Φ × n) (valRingCp p)}
