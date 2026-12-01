@@ -888,12 +888,12 @@ lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval [DecidableEq Φ]
   have h_mem : (i τ).val k j s ∈ A := (sum_tableauWeight_le i τ A).2 h_ge k j s (by simp [A])
   exact h_le.not_gt (by simpa [A] using h_mem)
 
-/-- Let `m` be a finite type with `1 < card m`, let `q : σ ≃ m` be a bijection, and let `k : ℕ → ℕ`
-have `k 1 = a` and `k h = 0` for `1 < h < card m` (a one-row diagram of length `a`), with
-`∑ h ∈ range (card m), h * k h = a`. Then there is a bijection `φ` from the basis indices
-`WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k)` to the degree-`a` monomials `Monomials σ a` such
-that each basis vector `nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i` is the monomial `φ i` evaluated
-at the first-column variables `X (⟨(), q b⟩, 0)` (`b : σ`). -/
+/-- Let `a` be a natural number, let `m` and `σ` be finite types with `1 < |m|` and a bijection
+`q : σ ≃ m`, and let `k` be column multiplicities with `k 1 = a` and `k h = 0` for `1 < h < |m|`
+whose diagram has `a` boxes. Then there is a bijection `φ` from the one-place basis indices
+(`WeylIndexFamily`) for row type `m` and multiplicities `k` to the degree-`a` monomials in `σ`
+(`Monomials`) such that for each index `i`, the basis vector `nablaBasis` at `i` is the monomial
+`φ i` evaluated at the first-column variables `X (⟨(), q b⟩, 0)` for `b : σ`. -/
 private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m] [DecidableEq m]
     [Fintype σ] [DecidableEq σ] {k : ℕ → ℕ} (q : σ ≃ m) (h_card : 1 < Fintype.card m)
     (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0)
@@ -902,6 +902,8 @@ private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m
       ∀ i : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k),
         nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i =
           aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial (φ i) 1) := by
+  -- Only columns of height `1` count, so each basis vector is a monomial of degree `a` in the
+  -- first column of variables, and all such monomials occur.
   -- The exponent at `b` counts entries equal to `q b`. The total degree is the number of boxes.
   let φ (i : WeylIndexFamily (fun _ : Unit ↦ m) fun () ↦ k) : Monomials σ a :=
     ⟨∑ h, ∑ j, ∑ s, Finsupp.single (q.symm ((i ()).val h j s)) 1, by
@@ -950,7 +952,8 @@ private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m
     have h_ne : ∀ i, (φ i : σ →₀ ℕ) ≠ d := fun i h_eq ↦ h_miss ⟨i, Subtype.ext h_eq⟩
     -- With the coefficients computed, `h_coeff` reads `0 = 1`.
     simp [hφ, rename_aeval, aeval_X_left_apply, h_ne] at h_coeff
-  exact ⟨.ofBijective φ ⟨h_inj, h_surj⟩, hφ⟩
+  have h_bij : Function.Bijective φ := ⟨h_inj, h_surj⟩
+  exact ⟨.ofBijective φ h_bij, hφ⟩
 
 /-- One place (Φ = Unit) with a row type m of size |m| > 1, and column multiplicities k with
 k(1) = a and k(h) = 0 for 1 < h < |m|: the shape is one row of length a. `New.WeylIndexFamily`
@@ -966,9 +969,7 @@ lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintyp
       ∀ (c : ℂ) (z : Matrix m m ℂ) (i j : WeylIndexFamily (fun _ : Unit ↦ m) fun _ : Unit ↦ k),
         c ^ a * schur (fun () ↦ k) (fun _ ↦ z) i j =
           symPowMatrix a (c • zᵀ.submatrix q q) (φ j) (φ i) := by
-  -- Only columns of height `1` count, so each basis vector is a monomial of degree `a` in the
-  -- first column of variables, and all such monomials occur. In this basis `schur` is the matrix
-  -- of a linear substitution on forms of degree `a`.
+  -- In this basis `schur` is the matrix of a linear substitution on forms of degree `a`.
   have h_size : ∑ h ∈ range (card m), h * k h = a := by grind [sum_eq_ite 1]
   obtain ⟨φ, hφ⟩ :
       ∃ φ : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k) ≃ Monomials σ a,
@@ -976,7 +977,8 @@ lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintyp
           nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i =
             aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial (φ i) 1) :=
     exists_equiv_nablaBasis_one_row q h_card h_k_eq h_size
-  refine ⟨φ, fun c z i j ↦ ?_⟩
+  refine ⟨φ, ?_⟩
+  intro c z i j
   -- The scalar `c` comes out of the Schur matrix as `c ^ a` (`schur_smul`).
   have h_scalar : c ^ a * schur (fun () ↦ k) (fun _ ↦ z) i j =
       schur (fun () ↦ k) (fun () ↦ c • z) i j := by simp [schur_smul, h_size]
