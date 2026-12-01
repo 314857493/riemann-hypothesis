@@ -71,6 +71,7 @@ open Pi Fintype Polynomial Nat Group Submodule ComplexOrder
 
 attribute [local instance low] Fintype.ofFinite
 
+-- Ring homomorphisms are additive and multiplicative: the direct instances are tried first.
 attribute [local instance 1100] RingHomClass.toAddMonoidHomClass MonoidHomClass.toMulHomClass
 
 namespace New.Patching.BaseLevel
@@ -358,7 +359,7 @@ lemma heckeAction_pow_apply {A δ₀ : D.heckeAlgebra Q.place} {n₀ : EllAdicIn
     simp only [Algebra.smul_def]
     ring
   have kill : (heckeAction (v * s * (δ₀ - algebraMap _ _ n₀))).val y = 0 := by
-    simp [map_mul, hy, Algebra.algebraMap_eq_smul_one]
+    simp [map_mul, hy]
   rw [split, map_add, map_smul, AddMemClass.coe_add, FormEnd.add_apply, kill, add_zero]
   rfl
 

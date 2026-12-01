@@ -1,5 +1,6 @@
 module
 
+import New.UpperBound.Seesaw.StandardLines
 public import New.UpperBound.Seesaw.NeighbourVacuum
 public import New.UpperBound.Seesaw.EdgePairEvaluation
 
@@ -73,39 +74,16 @@ lemma inv_xFin_mulVec_mem_of_spansLattice {E : Type} [Field E] [CMType E]
     (h_string : ∀ b : Fin m, vec (Y.indexEquiv (Sum.inr b)) =
       if 2 * b.val + 1 = m then u * (↑π⁻¹ * x (Sum.inr ()) + c) else 0) :
     V.xFin⁻¹.val *ᵥ vec ∈ stdLattice E n := by
-  have := Fintype.ofFinite n₀
-  obtain ⟨k, hk, h_point⟩ : ∃ k ∈ intGL n (Ô E),
-      V.xFin.val = gradedLatticeBasis Y.indexEquiv a π u * k.val := hL
-  -- The coordinates of `vec` in `gradedLatticeBasis`: `x` on `n₀`, `π̄ * x e` at the glue vector,
-  -- `c` at the middle vector of the string, and `0` elsewhere.
-  let y : (n₀ ⊕ Unit) ⊕ Fin m → 𝔸f E :=
-    (x ∘ Sum.inl ⊕ᵥ fun _ ↦ star (π : 𝔸f E) * x (Sum.inr ())) ⊕ᵥ
-      fun b ↦ if 2 * b.val + 1 = m then c else 0
-  have hy_int : y ∘ Y.indexEquiv.symm ∈ stdLattice E n := fun j ↦ by
-    obtain ⟨(i | i) | b, rfl⟩ := Y.indexEquiv.surjective j <;>
-      simp [y, hx_int, hx_last, hc, ite_mem]
-  have h_cancel : star (↑π⁻¹ : 𝔸f E) * star (π : 𝔸f E) = 1 := by simp [← star_mul]
-  have h_basis : vec = gradedLatticeBasis Y.indexEquiv a π u *ᵥ (y ∘ Y.indexEquiv.symm) := by
-    funext j
-    obtain ⟨i, rfl⟩ := Y.indexEquiv.surjective j
-    simp only [gradedLatticeBasis, ite_eq_left hm, reindex_apply, submatrix_mulVec_equiv]
-    rcases i with (i | i) | b
-    · simp [y, h_gradeZero, fromBlocks_mulVec, mulVec_diagonal]
-    · simp [y, h_gradeZero, fromBlocks_mulVec, mulVec_diagonal, ← mul_assoc, h_cancel]
-    · -- Only the middle vector of the string is fixed by the reversal, and there the glue vector
-      -- contributes `u (π̄ π)⁻¹ π̄ x e = u π⁻¹ x e`.
-      have h_middle : b = b.rev ↔ 2 * b.val + 1 = m := by grind
-      have h_glue : (u : 𝔸f E) * (↑π⁻¹ * star (↑π⁻¹ : 𝔸f E)) * (star (π : 𝔸f E) * x (Sum.inr ())) =
-          u * (↑π⁻¹ * x (Sum.inr ())) := by
-        linear_combination u * ↑π⁻¹ * x (Sum.inr ()) * h_cancel
-      by_cases hb : 2 * b.val + 1 = m <;>
-        simp [y, h_string, fromBlocks_mulVec, mulVec, dotProduct, h_middle,
-          hb, mul_add, h_glue]
-  -- The point of `V` is `gradedLatticeBasis * k` with `k` integral and integrally invertible.
-  have h_inv : V.xFin⁻¹.val * gradedLatticeBasis Y.indexEquiv a π u = k⁻¹.val := by
-    rw [Units.inv_mul_eq_iff_eq_mul, Units.eq_mul_inv_iff_mul_eq, h_point]
-  rw [h_basis, mulVec_mulVec, h_inv]
-  exact IsIntMatrix.mulVec (mem_intGL.1 hk).2 hy_int
+  let := Fintype.ofFinite n₀
+  have h_mem : vec ∈ V.lattice 1 := by
+    refine hL.mem_lattice_iff.2 ⟨fun i ↦ by simpa [h_gradeZero] using hx_int i,
+      by simpa [hm, h_gradeZero] using hx_last, fun b ↦ ?_⟩
+    by_cases hb : b = b.rev
+    · rw [ite_eq_left hb, h_string, ite_eq_left (eq_rev_iff.1 hb), h_gradeZero]
+      simpa [lineIdele, hm, ← mul_assoc, ← Submonoid.coe_mul] using hc
+    · simp [lineIdele, hm, hb, h_string, eq_rev_iff.not.1 hb]
+  change ∀ i, (V.xFin⁻¹.val *ᵥ vec) i ∈ Ô E
+  simpa [Space.mem_lattice] using h_mem
 
 end GluedLattice
 
@@ -170,7 +148,7 @@ this basis is the identity on `X' ⊕ Unit` and scales the string vectors by `u 
 the rows of the point at `X' ⊕ Unit` are integral. -/
 lemma _root_.New.Grading.isIntMatrix_gradeZeroRows [Finite X'] {a π : (𝔸f E)ˣ} {u : unitary (𝔸f E)}
     (hL : Y'.SpansLattice a π u) (h_even : ¬Odd m') : IsIntMatrix (Ô E) Y'.gradeZeroRows := by
-  have := Fintype.ofFinite X'
+  let := Fintype.ofFinite X'
   obtain ⟨k, hk, h_point⟩ : ∃ k ∈ intGL ι' (Ô E),
       V'.xFin.val = gradedLatticeBasis Y'.indexEquiv a π u * k.val := hL
   intro l j
@@ -188,7 +166,7 @@ inverse point at these basis vectors, since the form of `V'` is `1` on them. -/
 lemma _root_.New.Grading.conjTranspose_gradeZeroRows
     [Finite X'] (Y' : Grading V' N (X' ⊕ Unit) m') :
     Y'.gradeZeroRowsᴴ = V'.xFin⁻¹.val * inclMatrix (𝔸f E) (Y'.indexEquiv ∘ Sum.inl) := by
-  have := Fintype.ofFinite X'
+  let := Fintype.ofFinite X'
   -- The inverse of the point is its adjoint times the Gram matrix, which is `1` on `X' ⊕ Unit`.
   simp [gradeZeroRows, inv_eq_left_inv V'.gram_xFin, ← Matrix.ext_iff, Matrix.mul_apply, Y'.gram_eq,
     gradedGram, inclMatrix, Matrix.one_apply, reindex_equiv Y'.indexEquiv]
@@ -257,7 +235,7 @@ of the columns of `neighbourMatrix`, and `R` consists of the rows of the point o
 these maps only move vectors of the strings. -/
 lemma conjTranspose_latticeLift_mulVec_stackedStringMapFin [Finite X'] :
     (D.latticeLift P π u κ)ᴴ *ᵥ stackedStringMapFin Y Y' Y'' = 0 := by
-  have := Fintype.ofFinite X'
+  let := Fintype.ofFinite X'
   -- `Bᴴ` first restricts a map to `X' ⊕ Unit`. There the shift vanishes, as the two string maps
   -- only move vectors of the strings.
   have h_vanish : (stackedStringMap Y Y' Y'').map Prod.snd *
@@ -491,7 +469,8 @@ lemma latticeUnitary_mulVec_conjTranspose_latticeLift_mulVec (hP : IsSplitLevel 
     ← U.inv_val_eq_conjTranspose]
   exact smul_inv_smul (latticeUnitary (X' ⊕ Unit) hπ hκ) _
 
-/-- Let `P` contain one place of each conjugate pair above the prime `N` (`hP`), let `N = π π̄` with
+omit [Fact N.Prime] in
+/-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄` with
 `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling factors
 with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele `β` and
 its conjugate (`hκ`). Suppose that, for a unitary adele `u`, the matrix `latticeLift` built from the

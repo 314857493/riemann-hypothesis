@@ -4,12 +4,12 @@ public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import Aesop.BuiltinRules
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Speed
 import Lib.General.LinearAlgebra.MinorProducts
+import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 /-!
 # Gram determinants
@@ -21,9 +21,8 @@ import Lib.General.LinearAlgebra.MinorProducts
 * `New.norm_det_mul_det_gram_mul_det_le_one`: a bound on a Gram determinant times `conj (det u')`
   and `det u` in a nonarchimedean field when the inner products of the families transformed by `u'`
   and `u` have norm at most `1`.
-* `New.formGram`, `New.norm_det_formGram_le`, `New.norm_det_pairing_sq_le`: Gram matrices for a
-  form given by a matrix; a consequence of Hadamard's inequality and the Cauchy–Schwarz inequality
-  for determinants, for a positive semidefinite form.
+* `New.formGram`, `New.norm_det_formGram_le`: Gram matrices for a form given by a matrix and
+  Hadamard's inequality for a positive semidefinite form.
 
 Notions from other files:
 
@@ -91,17 +90,17 @@ lemma norm_det_mul_det_gram_mul_det_le_one {F : Type} [NormedField F] [IsUltrame
     (ι : ℂ →+* F) {φ : S → H} {u u' : Matrix S S ℂ}
     (h_inner : ∀ a b : S, ‖ι ⟪∑ c : S, u' a c • φ c, ∑ c : S, u b c • φ c⟫_ℂ‖ ≤ 1) :
     ‖ι (starRingEnd ℂ u'.det)‖ * ‖ι (gram ℂ φ).det‖ * ‖ι u.det‖ ≤ 1 := by
-  -- The matrix of the inner products has entries, hence determinant, in the ring of integers.
-  have h_mem (z : F) : z ∈ (valuation (K := F)).integer ↔ ‖z‖ ≤ 1 := .rfl
   have h_entry (a b : S) :
       (u'ᴴᵀ * (gram ℂ φ * uᵀ)) a b = ⟪∑ c : S, u' a c • φ c, ∑ c : S, u b c • φ c⟫_ℂ := by
     simp only [← star_dotProduct_gram_mulVec, Matrix.mul_apply, dotProduct, mulVec,
       Matrix.transpose_apply, Matrix.conjTranspose_apply, Pi.star_apply]
-  have h_int : ι (u'ᴴᵀ * (gram ℂ φ * uᵀ)).det ∈ (valuation (K := F)).integer := by
-    rw [ι.map_det, det_apply']
-    refine sum_mem fun σ _ ↦ mul_mem (intCast_mem _ _) (prod_mem fun b _ ↦ ?_)
-    simpa [h_mem, h_entry] using h_inner (σ b) b
-  simpa [h_mem, mul_assoc] using h_int
+  have h_det : ‖(ι.mapMatrix (u'ᴴᵀ * (gram ℂ φ * uᵀ))).det‖ ≤ 1 :=
+    Matrix.abv_det_le_one_of_isNonarchimedean (abv := NormedField.toAbsoluteValue F)
+      IsUltrametricDist.isNonarchimedean_norm fun a b ↦ by
+        simpa only [NormedField.toAbsoluteValue_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
+          h_entry] using h_inner a b
+  rw [← ι.map_det] at h_det
+  simpa [mul_assoc] using h_det
 
 end Gram
 
@@ -117,9 +116,7 @@ noncomputable def formGram (G : Matrix I I ℂ) (v : S → I → ℂ) : Matrix S
 lemma posSemidef_formGram (hG : G.PosSemidef) (v : S → I → ℂ) :
     (formGram G v).PosSemidef := by
   have h_eq : formGram G v = (of v)ᵀᴴ * G * (of v)ᵀ := by
-    rw [Matrix.mul_assoc]
-    ext i k
-    simp [formGram, Matrix.mul_apply, dotProduct, mulVec]
+    exact Matrix.ext fun i k ↦ (Matrix.mul_mul_apply (of v)ᵀᴴ G (of v)ᵀ i k).symm
   rw [h_eq]
   exact hG.conjTranspose_mul_mul_same _
 
@@ -135,17 +132,6 @@ lemma norm_det_formGram_le (hG : G.PosSemidef) {n : ℕ} {v : Fin n → I → �
         gcongr with i
         simpa [formGram, Complex.re_eq_norm.mpr (hG.dotProduct_mulVec_nonneg (v i))] using hv i
     _ = exp (n * h) := by rw [Fin.prod_const, exp_natCast_mul]
-
-/-- The Cauchy–Schwarz inequality in the exterior power, where the product of `v₁ ∧ ⋯ ∧ vₙ` and
-`w₁ ∧ ⋯ ∧ wₙ` is `det (v_i* G w_k)`: for `G` positive semidefinite,
-`|det (v_i* G w_k)|² ≤ det (v_i* G v_k) det (w_i* G w_k)`. -/
-lemma norm_det_pairing_sq_le [Fintype S] [DecidableEq S] (hG : G.PosSemidef) (v w : S → I → ℂ) :
-    ‖(of fun i k : S ↦ star (v i) ⬝ᵥ G *ᵥ w k).det‖ ^ 2 ≤
-      ‖(formGram G v).det‖ * ‖(formGram G w).det‖ := by
-  -- The three matrices are blocks of the Gram matrix of the union of the two families.
-  have h_pos : (formGram G (Sum.elim v w)).PosSemidef := posSemidef_formGram hG _
-  rw [← fromBlocks_toBlocks (formGram G (Sum.elim v w))] at h_pos
-  exact norm_det_sq_le_of_posSemidef h_pos
 
 end FormGram
 

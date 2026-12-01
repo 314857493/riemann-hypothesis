@@ -26,9 +26,8 @@ Throughout, a *string* of a grading is the block of basis vectors outside the de
 `DoubleLiftData` records two successive steps `Y → Y' → Y''` where the first step makes the string
 one shorter and the second, unless the string is already empty, makes it shorter by one.
 
-* `New.Seesaw.zeroTermFin`: the finite part of the zero term. It obeys the law of the zero term for
-  finite points of the parabolic subgroup (`New.Seesaw.zeroTermFin_omega`) and is not zero at the
-  vacuum (`New.Seesaw.zeroTermFin_vacElem_ne_zero`).
+* `New.Seesaw.zeroTermFin`: the finite part of the zero term. It is not zero at the vacuum
+  (`New.Seesaw.zeroTermFin_vacElem_ne_zero`).
 * `New.Seesaw.GradeZeroPart`, `New.Seesaw.GradeZeroPart.splitting`: the part of grade zero, and the
   splitting it gives.
 * `New.Seesaw.DoubleLiftData`: the part of grade zero of `V⁻ ⊕ V''` is `X⁻ ⊕ X''` plus hyperbolic
@@ -126,10 +125,8 @@ lemma exists_zeroTermFin_ne_zero (D : V.Splitting V₀ p) :
   have h_value : zeroTermFin D (V.ω (1, g.2) V.vacElem) = c • V₀.vacElem := by
     rw [zeroTermFin_eq D hg_def, rep_apply_apply, ← slice_zero]
     simp [mk_one_one, hc, vacuumFn]
-  have h_vac : V₀.vacElem = 0 := (smul_eq_zero.1 (h_value.symm.trans h_zero)).resolve_left hc_ne
-  simpa [h_vac] using V₀.dataInner_vacElem_vacElem
+  exact (smul_ne_zero hc_ne V₀.vacElem_ne_zero) (h_value.symm.trans h_zero)
 
-unseal finitePart in
 /-- Let `D` be a splitting of `V` over `V₀`, with isotropic frame `k` indexed by `p`. The finite
 part `zeroTermFin D : 𝒮 V → 𝒮 V₀` of the zero term along `k` sends `V.finitePart`, the span of the
 finite Heisenberg translates of the vacuum, into `V₀.finitePart`. -/
@@ -519,17 +516,12 @@ lemma zeroTermLattice_eq_map_of_le (D : V.Splitting V₀ p) {g : Gf E n₀}
   le_antisymm (fun _ hw ↦ (mem_map_stdLattice_iff_selfDualAddChar g).2 fun x hx ↦
     (mem_zeroTermLattice_iff_selfDualAddChar D).1 hw x (h_le hx)) h_le
 
+omit [WeilData E] in
 /-- For `g` unitary and `Λ` the standard lattice, `g Λ ∩ Λ` has finite index in `g Λ`. -/
 lemma relIndex_map_stdLattice_ne_zero (g : Gf E n) :
     (stdLattice E n).relIndex
-      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) ≠ 0 := by
-  -- The index is the squared norm of the nonzero number `finMultiplier g`.
-  intro h_zero
-  have h_norm : ‖finMultiplier g‖ ^ 2 = (stdLattice E n).relIndex
-      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) := by
-    rw [norm_finMultiplier_sq, AddSubgroup.relIndex_comap]
-    rfl
-  simp [h_zero, finMultiplier_ne_zero] at h_norm
+      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) ≠ 0 :=
+  (isCompact_stdLattice.image (continuous_const_smul g)).relIndex_ne_zero_add isOpen_stdLattice
 
 /-- Let `D` be a splitting of `V` over `V₀`, with embedding `i = D.iFin` and isotropic frame
 `k = D.isotropicBasisFin`. Let `L' = zeroTermLattice D` be the lattice of the `w` with
@@ -636,36 +628,36 @@ section
 
 omit [WeilData E]
 
-/-- The Gram matrix pairs weight `a` only with weight `-a`, so it intertwines the projections to the
-positive and to the negative weights. -/
-lemma GradeZeroPart.proj_pos_mul_J (Z : GradeZeroPart V V'' w) :
-    (diagonal fun i : ι ↦ if 0 < w i then 1 else 0) * V.J =
-      V.J * diagonal fun i : ι ↦ if w i < 0 then 1 else 0 := by
-  ext a b
-  by_cases hab : w a + w b = 0
-  · simp [show 0 < w a ↔ w b < 0 by omega]
-  · simp [by_contra fun h_ne ↦ hab (Z.grade_add_eq_zero _ _ h_ne)]
+/-- The Gram matrix of `V` vanishes at two indices whose weights are not opposite. -/
+lemma GradeZeroPart.J_eq_zero_of_add_ne_zero (Z : GradeZeroPart V V'' w) {a b : ι}
+    (hab : w a + w b ≠ 0) : V.J a b = 0 :=
+  by_contra fun h_ne ↦ hab (Z.grade_add_eq_zero a b h_ne)
 
-/-- The inverse of the Gram matrix of `V` vanishes at two indices of positive weight. -/
-lemma GradeZeroPart.inv_J_apply_eq_zero_of_pos (Z : GradeZeroPart V V'' w) {a b : ι} (ha : 0 < w a)
-    (hb : 0 < w b) : V.J⁻¹ a b = 0 := by
-  set P : Matrix ι ι E := diagonal fun i : ι ↦ if 0 < w i then 1 else 0 with hP
-  set Q : Matrix ι ι E := diagonal fun i : ι ↦ if w i < 0 then 1 else 0 with hQ
-  have h_conj : V.J⁻¹ * P = Q * V.J⁻¹ := calc
-    V.J⁻¹ * P = V.J⁻¹ * (P * V.J * V.J⁻¹) := by simp [Matrix.mul_assoc]
-    _ = Q * V.J⁻¹ := by simp [show P * V.J = V.J * Q from Z.proj_pos_mul_J, Matrix.mul_assoc]
-  simpa [hP, hQ, hb, ha.not_gt] using congr_fun₂ h_conj a b
+/-- Conjugation by the Gram matrix exchanges a diagonal function of the weights with its
+reflection across zero. -/
+lemma GradeZeroPart.diagonal_eq_conj (Z : GradeZeroPart V V'' w) (f : ℤ → E) :
+    diagonal (fun i ↦ f (w i)) = V.J * diagonal (fun i ↦ f (-w i)) * V.J⁻¹ := by
+  have h : diagonal (fun i ↦ f (w i)) * V.J = V.J * diagonal (fun i ↦ f (-w i)) := by
+    ext a b
+    by_cases hab : w a + w b = 0
+    · simp [show w a = -w b by omega, mul_comm]
+    · simp [Z.J_eq_zero_of_add_ne_zero hab]
+  simp [← h, Matrix.mul_assoc]
 
-/-- There are as many basis indices of positive weight as of negative weight. -/
-lemma GradeZeroPart.card_pos_eq_card_neg (Z : GradeZeroPart V V'' w) :
-    Fintype.card {i : ι // 0 < w i} = Fintype.card {i : ι // w i < 0} := by
-  -- The two projections are conjugate by `V.J`, so they have the same trace.
-  set P : Matrix ι ι E := diagonal fun i : ι ↦ if 0 < w i then 1 else 0 with hP
-  set Q : Matrix ι ι E := diagonal fun i : ι ↦ if w i < 0 then 1 else 0 with hQ
-  have h_trace : trace P = trace Q := calc
-    trace P = trace (P * V.J * V.J⁻¹) := by simp [Matrix.mul_assoc]
-    _ = trace Q := by simp [show P * V.J = V.J * Q from Z.proj_pos_mul_J, trace_mul_comm _ V.J⁻¹]
-  simpa [hP, hQ, card_subtype] using h_trace
+/-- The inverse Gram matrix, too, pairs only opposite weights. -/
+lemma GradeZeroPart.inv_J_apply_eq_zero_of_add_ne_zero (Z : GradeZeroPart V V'' w) {a b : ι}
+    (hab : w a + w b ≠ 0) : V.J⁻¹ a b = 0 := by
+  -- Project onto the weight of the column and take the (a, b) entry.
+  have h := congrArg (V.J⁻¹ * ·) (Z.diagonal_eq_conj (fun t ↦ if t = w b then 1 else 0))
+  simpa [← Matrix.mul_assoc, show -w a ≠ w b by omega] using congr_fun₂ h a b
+
+/-- Weight multiplicities are invariant under reflection across zero. -/
+lemma GradeZeroPart.card_weight_eq_card_neg_weight (Z : GradeZeroPart V V'' w) (p : ℤ → Prop)
+    [DecidablePred p] :
+    Fintype.card {i : ι // p (w i)} = Fintype.card {i : ι // p (-w i)} := by
+  -- The traces of the conjugate projections count the indices on each side.
+  have h := congrArg trace (Z.diagonal_eq_conj (fun t ↦ if p t then 1 else 0))
+  simpa [Matrix.trace_conj V.isUnit_J, card_subtype] using h
 
 end
 
@@ -681,7 +673,8 @@ def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
     grind [→ Z.grade_add_eq_zero]
   gram_ll := by
     simpa [Matrix.mul_assoc, V.isHermitian_J.inv.eq, ← ext_iff, inclMatrix, Matrix.mul_apply,
-      Matrix.one_apply] using fun a ha b hb ↦ Z.inv_J_apply_eq_zero_of_pos ha hb
+      Matrix.one_apply] using fun a ha b hb ↦
+        Z.inv_J_apply_eq_zero_of_add_ne_zero (a := a) (b := b) (by omega)
   gram_lk := by
     simp [Matrix.mul_assoc, V.isHermitian_J.inv.eq, inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply,
       Matrix.one_apply]
@@ -700,8 +693,8 @@ def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
         ← card_congr (.sigmaFiberEquiv (SignType.sign ∘ w))]
     have h_zero : Fintype.card {i : ι // w i = 0} = Fintype.card ι'' := by
       simp [card_subtype, ← Z.mem_range_index, ← card_range Z.index]
-    have h_pos_neg : Fintype.card {i : ι // 0 < w i} = Fintype.card {i : ι // w i < 0} :=
-      Z.card_pos_eq_card_neg
+    have h_pos_neg : Fintype.card {i : ι // 0 < w i} = Fintype.card {i : ι // w i < 0} := by
+      simpa using Z.card_weight_eq_card_neg_weight (0 < ·)
     omega
 
 /-- If `V''` is the weight-zero part of `V`, all weights are even and `Y'` has a string of even
@@ -1012,6 +1005,14 @@ variable (Y Y' Y'')
 
 /-! ### The two kinds of pairs -/
 
+omit [Fintype X] [Fintype X₀] in
+/-- The Gram matrix of `V⁻ ⊕ V''` pairs two basis vectors only if their grades add up to zero. -/
+lemma flipSum_grade_add_eq_zero : ∀ a b : ι ⊕ ι'', (flipSum V V'').J a b ≠ 0 →
+    (Y.gradeOf ⊕ᵥ Y''.gradeOf) a + (Y.gradeOf ⊕ᵥ Y''.gradeOf) b = 0 := by
+  simp [↓reindex_equiv Y.indexEquiv, ↓reindex_equiv Y''.indexEquiv, Y.gram_eq, Y''.gram_eq,
+    flipSpace, gradedGram]
+  grind
+
 /-- The pair data for strings of lengths s (odd, s ≠ 1), s − 1 and s − 2, with
 `Y'.genericConst = Y.genericConst` and `card ι + card ι''` even: one hyperbolic plane, spanned by
 the middle vectors z of Y and z' of Y'', is removed. -/
@@ -1044,10 +1045,7 @@ def middleDoubleLift (h_string : HasConsecutiveStrings Y Y' Y'') (h_card : Even 
             conjTranspose_fromCols_eq_fromRows_conjTranspose, flipSpace, gradedGram, hyperbolicSum,
             ← Matrix.ext_iff, Matrix.mul_apply, Matrix.one_apply]
           grind [Y.N_ne_zero_and_star_eq]
-        grade_add_eq_zero := by
-          simp [↓reindex_equiv Y.indexEquiv, ↓reindex_equiv Y''.indexEquiv, Y.gram_eq, Y''.gram_eq,
-            flipSpace, gradedGram]
-          grind }
+        grade_add_eq_zero := flipSum_grade_add_eq_zero Y Y'' }
     toHasConsecutiveStrings := h_string
     even_card_add := h_card
     embX := MonoidHom.id (G E (1 : X₀ → ℤˣ))
@@ -1090,10 +1088,7 @@ def lastDoubleLift (h_string : HasConsecutiveStrings Y Y' Y'') (h_card : Even (c
           simp [j, Y.gram_eq, Y''.gram_eq, apply_ite star, flipSpace, gradedGram, hyperbolicSum,
             ← Matrix.ext_iff, Matrix.mul_apply, Matrix.one_apply]
           grind [Y.N_ne_zero_and_star_eq]
-        grade_add_eq_zero := by
-          simp [↓reindex_equiv Y.indexEquiv, ↓reindex_equiv Y''.indexEquiv, Y.gram_eq, Y''.gram_eq,
-            flipSpace, gradedGram]
-          grind }
+        grade_add_eq_zero := flipSum_grade_add_eq_zero Y Y'' }
     toHasConsecutiveStrings := h_string
     even_card_add := h_card
     -- `k` acts on `X₀` and fixes the last basis vector.

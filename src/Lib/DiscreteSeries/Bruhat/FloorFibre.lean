@@ -199,8 +199,7 @@ lemma leFiberMeasure_floorQuadric (b : Fin 𝔰.n) (t₀ : ℝ) :
       ((2 : ENNReal)⁻¹ • (complexBasis 𝔰).floorQuadricMeasure b (skewOfLevel t₀)) := by
   have h_herm : (hyperbolicGram (FloorPairs b 0) (1 : Matrix {i // i ≠ 𝔰.k₀} {i // i ≠ 𝔰.k₀} ℂ))ᴴ =
       hyperbolicGram (FloorPairs b 0) 1 := by
-    simp [fromBlocks_conjTranspose, conjTranspose_fromRows_eq_fromCols_conjTranspose,
-      conjTranspose_fromCols_eq_fromRows_conjTranspose]
+    simp [conjTranspose_hyperbolicGram]
   have h_smul (μ : Measure _) : ((2 : ENNReal)⁻¹ • μ).map ((complexBasis 𝔰).floorBasis b *ᵥ ·) =
       (2 : ENNReal)⁻¹ • μ.map ((complexBasis 𝔰).floorBasis b *ᵥ ·) := by
     simp (disch := fun_prop) only [Measure.map_smul]
@@ -373,9 +372,7 @@ lemma leFiberMeasure_heisenbergMeasure (a : Fin 𝔰.ϱ) :
   have h_zero : ψ 0 = (fun u : 𝔰.G₁ ↦ u.val.val *ᵥ Pi.single (eStar a) 1) ∘
       TraceOne.heisenbergElem a := by
     funext p
-    have h_orth : star (inclMatrix ℂ Subtype.val *ᵥ p.1) ⬝ᵥ 𝔰.J₁ *ᵥ Pi.single (eStar a) 1 = 0 := by
-      simp [inclMatrix_val_mulVec]
-    rw [Function.comp_apply, heisenbergElem_mulVec, h_orth]
+    rw [Function.comp_apply, heisenbergElem_mulVec_single_eStar]
     simp [ψ, q, dualPoint]
   have h_norm (t : ℝ) (p : (S → ℂ) × skewAdjoint ℂ) : (star (ψ t p) ⬝ᵥ 𝔰.J₁ *ᵥ ψ t p).re = t := by
     have h_re : (t / 2 + p.2 - q p.1 : ℂ).re = t / 2 -

@@ -15,6 +15,7 @@ public import Lib.GaloisRep.Main.Defs
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.General.NumberTheory.PadicLimitsValuation
 public import Lib.ClassField.HeckeL.EulerProduct
+public import Lib.ClassField.Local.ArtinMap
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.Global.NormTheorems
@@ -25,6 +26,7 @@ import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
 import Lib.PadicHodge.Crystalline.Regularity
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # p-adic avatars of Hecke characters and local conditions for twists and characters
@@ -128,7 +130,8 @@ lemma exists_avatar :
       Units.map (adeleExtension (ιℓ.toRingHom.comp σ)).toMonoidHom ^ θ.infinityType σ
   have hψ_cont (θ : AlgHeckeChar K) : Continuous (ψ θ) := by
     -- `θ` has open kernel, and the embeddings `adeleExtension` are continuous.
-    refine .mul (.of_isOpen_ker _ (isOpen_mono (fun x hx ↦ ?_) θ.property.1)) ?_
+    refine .mul
+      (MonoidHom.continuous_of_isOpen_ker _ (isOpen_mono (fun x hx ↦ ?_) θ.property.1)) ?_
     · simp [MonoidHom.mem_ker.1 hx]
     · simp only [MonoidHom.coe_finsetProd, Finset.prod_fn]
       exact continuous_finsetProd _ fun σ _ ↦ (continuous_adeleExtension _).units_map.zpow _
@@ -730,10 +733,10 @@ lemma exists_period_of_character [TopologicalSpace Γ]
     (CoeffRing.eventually_mem ha_near.le).exists
   -- `a₀` is `a` as an element of `O`
   let a₀ : O.val := 1 - ⟨1 - a, hO⟩
+  -- The valuation of p in O bounds the nilpotence exponent of 1 - a₀ modulo p.
   have h_nilp : ∃ n : ℕ, (p : O.val) ∣ (1 - a₀) ^ n := by
-    obtain ⟨n, hn⟩ :=
-      exists_pow_lt_of_lt_one (norm_pos_iff.mpr (NeZero.ne (p : PadicAlgCl p))) ha_near
-    exact ⟨n, by simpa [a₀, O.dvd_iff_norm_le] using hn.le⟩
+    refine ⟨_, dvd_pow_addVal_of_not_isUnit (NeZero.ne (p : O.val)) ?_⟩
+    exact fun hu ↦ ha_near.ne (by simpa [a₀] using (O.isUnit_iff_norm_eq_one _).1 hu)
   obtain ⟨y, hy, h_line, h_weil⟩ := exists_unramified_period a₀ h_nilp
   refine ⟨O, y, hy, fun s k hs ↦ (h_weil s k hs).1, U, U.mem_nhds_one, fun g hg ↦ ?_⟩
   obtain ⟨o, ho⟩ : ∃ o : O.val, toGp g • y = 1 ⊗ₜ o * y := h_line (1, toGp g)
