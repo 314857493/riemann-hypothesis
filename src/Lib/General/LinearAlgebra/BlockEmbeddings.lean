@@ -162,12 +162,6 @@ lemma eq_inclMatrix_mul_iff [DecidableEq r] (u : r ↪ n) :
   · have h_ne (k : r) : i ≠ u k := fun h ↦ hi ⟨k, h.symm⟩
     simp [inclMatrix, Matrix.mul_apply, hi, h_ne]
 
-/-- For the order `False < True` on propositions, the level `· ∉ s` of `j` is below that of `i`
-exactly when `j` is in `s` and `i` is not. -/
-lemma notMem_lt_notMem_iff {α : Type*} {s : Set α} {i j : α} :
-    (j ∉ s) < (i ∉ s) ↔ j ∈ s ∧ i ∉ s := by
-  grind [lt_iff_le_not_ge, le_Prop_eq]
-
 attribute [local instance] Prop.linearOrder
 
 /-- An invertible matrix is block upper triangular, for the image of `u` as first block, exactly
@@ -175,12 +169,10 @@ when it keeps the span of the basis vectors indexed by `u`, the columns of `incl
 lemma mem_parabolic_iff_mul_inclMatrix [DecidableEq r] (u : r ↪ n) {x : GL n R} :
     x ∈ parabolic (· ∉ range u) ↔
       x.val * inclMatrix R u = inclMatrix R u * ((inclMatrix R u)ᵀ * (x.val * inclMatrix R u)) := by
-  have h_entry (i : n) (j : r) : (x.val * inclMatrix R u) i j = x.val i (u j) := by
-    simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-  simp only [inclMatrix_transpose_mul, eq_inclMatrix_mul_iff, h_entry]
-  refine ⟨fun hx i hi j ↦ hx (notMem_lt_notMem_iff.2 ⟨mem_range_self j, hi⟩), fun hx i j hij ↦ ?_⟩
-  obtain ⟨⟨j, rfl⟩, hi⟩ := notMem_lt_notMem_iff.1 hij
-  exact hx i hi j
+  rw [inclMatrix_transpose_mul, eq_inclMatrix_mul_iff, mul_inclMatrix]
+  change x.val.BlockTriangular (· ∉ range u) ↔ _
+  simpa only [Set.forall_mem_range, submatrix_apply, id_eq] using
+    blockTriangular_notMem_iff x.val (range u)
 
 /-- The opposite parabolic: the image under g ↦ (gᵀ)⁻¹ of the block upper triangular group
 `New.parabolic` for the level function that is false on the image of u and true elsewhere. -/
@@ -197,10 +189,9 @@ lemma mem_rangeParabolic_iff (u : r ↪ n) {x : GL n R} :
   have h_val : (invTransposeGL.symm x⁻¹).val = x.valᵀ :=
     congrArg (fun y : GL n R ↦ y.valᵀ) (inv_inv x)
   change (invTransposeGL.symm x⁻¹).val.BlockTriangular (· ∉ range u) ↔ _
-  rw [h_val]
-  refine ⟨fun hx i j hj ↦ hx (notMem_lt_notMem_iff.2 ⟨mem_range_self i, hj⟩), fun hx k j hjk ↦ ?_⟩
-  obtain ⟨⟨i, rfl⟩, hk⟩ := notMem_lt_notMem_iff.1 hjk
-  exact hx i k hk
+  rw [h_val, blockTriangular_notMem_iff]
+  simp only [Set.forall_mem_range]
+  exact ⟨fun h i j hj ↦ h j hj i, fun h j hj i ↦ h i j hj⟩
 
 /-- For x in the opposite parabolic (entries with row in the image of u and column outside it
 vanish), the rows of x T indexed by u are the u-block of x times the rows of T indexed by u; here
