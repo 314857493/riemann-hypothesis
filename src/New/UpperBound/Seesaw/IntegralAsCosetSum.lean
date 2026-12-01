@@ -368,10 +368,11 @@ otherwise. Let `f` vanish off `U` and be measurable, left invariant (`FixesLeft`
 `Y.ratBessel` and integrable on the quotient of `G E ε` by it. Then the integral of `f` over this
 quotient is the `w`-weighted integral over `t` of the period of `r ↦ f (r * t)` over `Y.besselGroup`
 modulo `Y.ratBessel`. -/
-lemma integral_quotMeasure_eq_integral_withDensity {w : G E ε → ENNReal} (hw : Measurable w)
+lemma integral_quotMeasure_eq_integral_withDensity {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F] {w : G E ε → ENNReal} (hw : Measurable w)
     {U : Set (G E ε)} (hU : MeasurableSet U)
     (h_orbit : ∀ t : G E ε, ∫⁻ r : Y.besselGroup, w (r * t) ∂haar = U.indicator 1 t)
-    {f : G E ε → ℂ} (hf_meas : Measurable f) (hf_rat : Y.ratBessel.FixesLeft f)
+    {f : G E ε → F} (hf_meas : Measurable f) (hf_rat : Y.ratBessel.FixesLeft f)
     (hf_int : Integrable f Y.ratBessel.quotMeasure) (hf_supp : ∀ g : G E ε, g ∉ U → f g = 0) :
     ∫ g : G E ε, f g ∂Y.ratBessel.quotMeasure =
       ∫ t : G E ε, ∫ r : Y.besselGroup, f (r * t) ∂Y.besselMeasure ∂volume.withDensity w := by
@@ -392,8 +393,9 @@ lemma integral_quotMeasure_eq_integral_withDensity {w : G E ε → ENNReal} (hw 
 
 /-- For a product weight `α g.1 * ψ g.2` on `G E ε = GInf E ε × Gf E ι`, the weighted integral of a
 product function `a g.1 * b g.2` is the product of the weighted integrals over the two factors. -/
-lemma integral_withDensity_mul_eq_mul {α : GInf E ε → ENNReal} (hα : Measurable α)
-    {ψ : Gf E ι → NNReal} (hψ : Measurable ψ) (a : GInf E ε → ℂ) (b : Gf E ι → ℂ) :
+lemma integral_withDensity_mul_eq_mul {𝕜 : Type*} [RCLike 𝕜] {α : GInf E ε → ENNReal}
+    (hα : Measurable α) {ψ : Gf E ι → NNReal} (hψ : Measurable ψ) (a : GInf E ε → 𝕜)
+    (b : Gf E ι → 𝕜) :
     ∫ t : G E ε, a t.1 * b t.2 ∂volume.withDensity (fun g : G E ε ↦ α g.1 * ψ g.2) =
       (∫ g : GInf E ε, a g ∂volume.withDensity α) * ∫ g : Gf E ι, ψ g • b g := by
   rw [volume_eq_prod, ← prod_withDensity hα hψ.coe_nnreal_ennreal, integral_prod_mul,
