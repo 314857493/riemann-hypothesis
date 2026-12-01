@@ -1,7 +1,5 @@
 module
 
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.TotallySplit
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
 public import Lib.General.Algebra.CohomologyBaseChange
 import Lib.Cohomology.Etale.DenseSubfunctors
