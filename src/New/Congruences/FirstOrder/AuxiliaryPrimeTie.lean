@@ -439,19 +439,20 @@ lemma sum_mul_residueRep_apply_eq_smul (h_offLevel : ∀ j : J, D.IsOffLevel (�
       rw [smul_comm c, smul_comm d, smul_smul, ← _root_.pow_succ']
 
 open Finset in
-/-- For a ring `R`, a ring homomorphism `σ : D.integralEnd Q.place →+* R` on the integral
-endomorphisms of forms of `D` (with stabiliser-order multiple `c`) at auxiliary places `Q` indexed
-by a finite type `J`, a family of Galois representations `N` twisting by a character `a`
-(`hN : IsGalRepTwist N a`), polynomials `H : J → EllAdicIntegers[X]`, Hecke operators
-`A, δ₀ : D.heckeAlgebra Q.place`, a scalar `n₀ : EllAdicIntegers`, and `i : ℕ`, put
-`δ = c² • (A * δ₀)` and `n₁ = n₀ * c²`. Suppose `𝒩, Y : Finset J → D.integralEnd Q.place` satisfy:
-`heckeAction s` commutes with `𝒩 S` for all `s` and `S`, `σ` kills
-`∑ S, 𝒩 Sᶜ * heckeAction (F.coeff (∑ j ∈ S, .single j 1))` for every `F ∈ tiedIdeal Q hN H`, and
-`σ (heckeAction δ ^ i * 𝒩 S) = σ (Y S * ∑ g, D.residueRep Q g)` for every `S : Finset J`. If
-`𝒟 : MvPolynomial J (D.heckeAlgebra Q.place)` satisfies `(δ₀ - n₀) * 𝒟 ∈ tiedIdeal Q hN H`, then
-`σ (n₁ ^ (i + 1) • (heckeAction (A ^ (i + 1)) * G)) = σ G'`, where
+/-- For a base level `D` for a hermitian space `V` (with index type `n`) and weight `κ`, where `c`
+is the common multiple of the stabiliser orders in `D`, let `R` be a ring and
+`σ : D.integralEnd Q.place →+* R` a ring homomorphism at auxiliary places `Q` indexed by a finite
+type `J`. Let `N` be a family of Galois representations twisting by a character `a`
+(`hN : IsGalRepTwist N a`), `H : J → EllAdicIntegers[X]`, `A, δ₀ : D.heckeAlgebra Q.place`,
+`n₀ : EllAdicIntegers`, and `i : ℕ`, and put `δ = c² • (A * δ₀)` and `n₁ = n₀ * c²`. Write `Nm`
+for `∑ g, D.residueRep Q g` with `g` ranging over `∏ j : J, GL_n(ResField (Q.place j))`. Suppose
+`𝒩, Y : Finset J → D.integralEnd Q.place` satisfy: `heckeAction s` commutes with `𝒩 S` for all `s`
+and `S`, `σ` kills `∑ S, 𝒩 Sᶜ * heckeAction (F.coeff (∑ j ∈ S, .single j 1))` for every
+`F ∈ tiedIdeal Q hN H`, and `σ (heckeAction δ ^ i * 𝒩 S) = σ (Y S * Nm)` for every `S : Finset J`.
+If `𝒟 : MvPolynomial J (D.heckeAlgebra Q.place)` satisfies `(δ₀ - n₀) * 𝒟 ∈ tiedIdeal Q hN H`,
+then `σ (n₁ ^ (i + 1) • (heckeAction (A ^ (i + 1)) * G)) = σ G'`, where
 `G = ∑ S, 𝒩 Sᶜ * heckeAction (𝒟.coeff (∑ j ∈ S, .single j 1))` and
-`G' = ∑ S, Y Sᶜ * ((∑ g, D.residueRep Q g) * heckeAction (δ * 𝒟.coeff (∑ j ∈ S, .single j 1)))`. -/
+`G' = ∑ S, Y Sᶜ * (Nm * heckeAction (δ * 𝒟.coeff (∑ j ∈ S, .single j 1)))`. -/
 private lemma map_smul_heckeAction_pow_mul_sum_eq {R : Type} [Ring R]
     (σ : D.integralEnd Q.place →+* R) (hN : IsGalRepTwist N a) {H : J → EllAdicIntegers[X]}
     (A δ₀ : D.heckeAlgebra Q.place) (n₀ : EllAdicIntegers) (i : ℕ)
@@ -480,6 +481,7 @@ private lemma map_smul_heckeAction_pow_mul_sum_eq {R : Type} [Ring R]
   have mul_G (s : D.heckeAlgebra Q.place) : heckeAction s * G =
       ∑ S, 𝒩 Sᶜ * heckeAction ((.C s * 𝒟).coeff (∑ j ∈ S, .single j 1)) := by
     simp only [G, coef, mul_sum, MvPolynomial.coeff_C_mul, map_mul, ← mul_assoc, (comm _ _).eq]
+  -- Under `σ`, `n₁ ^ (i + 1) A ^ (i + 1) G ≡ δ ^ (i + 1) G = (δ ^ i 𝒩) (δ 𝒟) ≡ ∑ Y Sᶜ Nm δ 𝒟_S`.
   have congr_ideal : σ (n₁ ^ (i + 1) • (heckeAction (A ^ (i + 1)) * G)) =
       σ (heckeAction δ ^ (i + 1) * G) := by
     obtain ⟨v, hv⟩ := sub_dvd_pow_sub_smul_pow Q A δ₀ n₀ (i + 1)
@@ -537,9 +539,9 @@ theorem smul_top_coeff_mem_ellIntegralForms (hQ : ∀ j : J, D.IsOffLevel (ℓ :
     d • c • ((heckeAction (A ^ (Fintype.card J + 1) * 𝒟.coeff (∑ j : J, .single j 1))).val y :
       V.forms κ) ∈ ellIntegralForms := by
   -- Put `δ = c² A δ₀`, `n₁ = n₀ c²` and `i₀ = i + 1`, and let `G` be the coefficient of `∏ α j` in
-  -- `𝒩 𝒟`. Modulo `ℓ ^ ν / (2 n!)`, a multiple of `n₁ ^ i₀`, we have
-  -- `n₁ ^ i₀ A ^ i₀ G ≡ δ ^ i₀ G = (δ ^ i 𝒩) (δ 𝒟) ≡ ∑ Y Sᶜ Nm δ 𝒟_S`. Apply both sides to
-  -- the integral form `u = Ψ (d l)`, whose norm is `d c l`, and cancel `n₁ ^ i₀`.
+  -- `𝒩 𝒟`. Modulo `ℓ ^ ν / (2 n!)`, a multiple of `n₁ ^ i₀`, `map_smul_heckeAction_pow_mul_sum_eq`
+  -- gives `n₁ ^ i₀ A ^ i₀ G ≡ G'`. Apply both sides to the integral form `u = Ψ (d l)`, whose norm
+  -- is `d c l`, and cancel `n₁ ^ i₀`.
   set i : ℕ := Fintype.card J
   let δ : D.heckeAlgebra Q.place := c ^ 2 • (A * δ₀)
   let n₁ : EllAdicIntegers := n₀ * c ^ 2
