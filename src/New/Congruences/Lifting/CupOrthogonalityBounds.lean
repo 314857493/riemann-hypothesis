@@ -496,13 +496,15 @@ lemma TameChart.differentBound_le_one (d : TameChart Γ) : d.differentBound ≤ 
 lemma noMultipleNear_of_add_lt {q n b : ℕ} (h_lt : b + n < q) : NoMultipleNear q n b :=
   fun _ hy_ne hy_near h_dvd ↦ hy_ne (Int.eq_zero_of_abs_lt_dvd h_dvd (by grind))
 
-/-- Over a tame chart `d` with ramification index `d.e ≤ p ^ r ^ 2`, if monic polynomials
-`q, q' ∈ ℤ_[p][X]` of degree at most `N` lie in `K d.tameGen` and `K d.tameGen⁻¹`, and the jump
-sets `U, U'` lie in opposite windows `[-η, η] ∪ ∓ε [b, b + W]` with
-`b + η + max η W + r² (N + 1)² + 2 < p`, then for any pairing `P` of a lattice `Y` in
+/-- For a coefficient ring `O`, a filter `F` on `Γ`, predicates `K : Γ → O[X] → Prop`, a tame chart
+`d` with ramification index `d.e ≤ p ^ r ^ 2`, a root `ζ` in `d.LetterRoot O`, natural numbers `r`,
+`N`, `η`, `W`, `b` and a sign `ε : ℤˣ`, suppose monic polynomials `q, q' ∈ ℤ_[p][X]` of degree at
+most `N` lie in `K d.tameGen` and `K d.tameGen⁻¹`, the jump sets `U, U'` lie at each embedding in
+`[-η, η]` and the opposite far windows `∓ε [b, b + W]`, and
+`b + η + max η W + r ^ 2 * (N + 1) ^ 2 + 2 < p`. Then for any pairing `P` of a lattice `Y` in
 `InClass F K U` with `L` in `InClass F (fun s ↦ K s⁻¹) U'` that are crystalline over `d.subgroup`,
-the cup product of a crystalline cocycle of `Y` with `p ^ (3 r² (N + 1)² + 8 η + 2 W)` times a
-crystalline cocycle of `L` is a continuous coboundary. -/
+and any crystalline cocycles `c` of `Y` and `x` of `L`, the cup product of `c` with
+`p ^ (3 r² (N + 1)² + 8 η + 2 W)` times `x` is a continuous coboundary. -/
 private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
     (ζ : d.LetterRoot O) {F : Filter Γ} {K : Γ → O[X] → Prop}
     {Y : GalLattice O Γ} (hY : InClass F K U Y) (hL : InClass F (fun s : Γ ↦ K s⁻¹) U' L)
@@ -544,8 +546,10 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
   have cost_le {n : ℕ} (hn : n ≤ N * N + N) : r ^ 2 * (n + 1) ≤ r ^ 2 * (N + 1) ^ 2 :=
     Nat.mul_le_mul_left _ (by linarith)
   have h_gap : NoMultipleNear p (η + max η W) b := noMultipleNear_of_add_lt (by omega)
-  -- The three cokernels are killed by `p ^ (r ^ 2 * (N + 1) ^ 2)` via
-  -- `TameChart.killsCokernel_of_isKilledBy`.
+  -- Apply `isScaledCupCoboundary_of_killsCokernel` with `a = 0` and `κ = r ^ 2 * (N + 1) ^ 2`.
+  -- The three cokernels are killed by `p ^ κ` thanks to `TameChart.killsCokernel_of_isKilledBy`,
+  -- which asks for a monic `q` killing the tame generator, `e ≤ p ^ r ^ 2` and
+  -- `r ^ 2 * (q.natDegree + 1) ≤ κ`.
   refine P.isScaledCupCoboundary_of_killsCokernel (a := 0) (κ := r ^ 2 * (N + 1) ^ 2)
     (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) (fun _ ↦ h_gap) (by simp) h_window h_window'
     (.inl (by simp)) ?_ c x
@@ -576,8 +580,7 @@ lemma hasCupExponent_of_isTameType [TopologicalSpace Γ] (ho : IsOpenEmbedding �
     (hp : b + η + max η W + r ^ 2 * (N + 1) ^ 2 + 2 < p) :
     HasCupExponent (InClass F K U) L (3 * (r ^ 2 * (N + 1) ^ 2) + (8 * η + 2 * W)) := by
   -- Take a tame chart `d` of ramification index `e = lcm (p ^ i - 1)`, `1 ≤ i ≤ r`, over which all
-  -- lattices of the class become crystalline, and apply
-  -- `TameChart.isScaledCupCoboundary_of_isKilledBy`.
+  -- lattices of the class become crystalline.
   have r_le : r ≤ r ^ 2 * (N + 1) ^ 2 :=
     (Nat.le_self_pow two_ne_zero r).trans (Nat.le_mul_of_pos_right _ (by positivity))
   obtain ⟨d, he⟩ : ∃ d : TameChart Γ, d.e = (Icc 1 r).lcm fun i : ℕ ↦ p ^ i - 1 :=
