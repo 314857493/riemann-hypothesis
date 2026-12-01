@@ -250,6 +250,10 @@ lemma leFiberMeasure_frameVector (b : Fin 𝔰.n) :
         (𝔰.J₁ (𝔰.besselFrame b) (𝔰.besselFrame b)).re)
       ((2 : ENNReal)⁻¹ • (complexBasis 𝔰).floorQuadricMeasure b) := by
   have h_low (i : {i : 𝔰.BesselIndex // floorOf i < b}) : floorOf i.1 < 𝔰.ϱ := i.2.trans_le b.is_le
+  have h_linear : LeFibreMeasure volume volume
+      (fun (y : 𝔰.BesselIndex → ℂ) (i : {i : 𝔰.BesselIndex // floorOf i < b}) ↦ (𝔰.J₁ *ᵥ y) i) 0
+      (floorVolume b) :=
+    leFiberMeasure_floorVolume b
   have h_orth :
       (fun i : {i : 𝔰.BesselIndex // floorOf i < b} ↦ 𝔰.J₁ i.val (𝔰.besselFrame b)) = 0 := by
     funext i
@@ -260,7 +264,7 @@ lemma leFiberMeasure_frameVector (b : Fin 𝔰.n) :
       skewOfLevel (𝔰.J₁ (𝔰.besselFrame b) (𝔰.besselFrame b)).re :=
     skewUnitMul_eq_skewOfLevel _ _
   rw [h_orth, h_level]
-  exact (leFiberMeasure_floorVolume b).trans (leFiberMeasure_floorQuadric b _) (by fun_prop)
+  exact h_linear.trans (leFiberMeasure_floorQuadric b _) (by fun_prop)
 
 /-- The vector `e*_a + v + μ e_a`, for `p = (μ, v)` with `v` in the span `V_(a+1)` of the basis
 vectors of floor greater than `a`. -/
