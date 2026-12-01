@@ -248,65 +248,55 @@ lemma prod_pow_diagramWeight_eq (hF : FitsRanks n n' κ) (ρ : Φ → ℕ → NN
 
 /-- Let `Φ` be a finite type, `n` and `n'` families of finite index types, and `κ` a weight with
 `FitsRanks n n' κ`: at each `τ`, `#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`.
-Let `z τ` be complex `n' τ × n τ` matrices and `ρ τ i ≥ 0` numbers such that for each `τ` and
-finite subset `A` of `n τ`, the product over `A` of the eigenvalues of `(z τ)ᴴ * z τ` is at most
-`∏ i < #A, ρ τ i`. Then for every complex coordinate vector `ξ` on `WeylIndexFamily n κ`, the
-squared Gram norm `weylNormSq` of `schur κ z *ᵥ ξ` is at most
-`∏ τ, ∏ i < #(n τ), ρ τ i ^ λ(τ, i)` times `weylNormSq ξ`, where
-`λ(τ, i) = diagramWeight (rankAt n') κ (τ, i)` is the sum of `κ τ h` over `i < h < #(n' τ)`. -/
-private lemma weylNormSq_schur_le_of_prod_eigenvalues_le (hF : FitsRanks n n' κ)
-    (z : ∀ τ : Φ, Matrix (n' τ) (n τ) ℂ) (ρ : Φ → ℕ → NNReal)
-    (h_prod : ∀ (τ : Φ) (A : Finset (n τ)),
-      ∏ a ∈ A, (⟨(z τ).isHermitian_conjTranspose_mul_self.eigenvalues a,
-        (z τ).eigenvalues_conjTranspose_mul_self_nonneg a⟩ : NNReal) ≤
-      ∏ i ∈ range #A, ρ τ i)
+Let `z τ` be complex `n' τ × n τ` matrices, `d τ a ≥ 0` and `ρ τ i ≥ 0` numbers with
+`∏ a ∈ A, d τ a ≤ ∏ i < #A, ρ τ i` for every finite subset `A` of `n τ`, and `U τ` unitary
+matrices such that `(z τ)ᴴ * z τ = U τ * D τ * (U τ)ᴴ`, where `D τ` is diagonal with entries
+`d τ a`. Then for every complex coordinate vector `ξ` on `WeylIndexFamily n κ`, the squared Gram
+norm `weylNormSq (schur κ z *ᵥ ξ)` is at most `c * (N * weylNormSq ξ)`, where
+`c = ∏ τ, (∏ a, d τ a) ^ schurDetExp n n' κ τ` and
+`N = ∏ τ, ∏ h < #(n τ), (∏ i < h, ρ τ i) ^ κ τ h`. -/
+private lemma weylNormSq_schur_le_of_unitary_diag (hF : FitsRanks n n' κ)
+    (z : ∀ τ : Φ, Matrix (n' τ) (n τ) ℂ) (d : ∀ τ : Φ, n τ → NNReal) (ρ : Φ → ℕ → NNReal)
+    (U : ∀ τ : Φ, unitaryGroup (n τ) ℂ)
+    (h_spec : ∀ τ : Φ,
+      (U τ : Matrix (n τ) (n τ) ℂ) *
+        (diagonal (fun a : n τ ↦ (d τ a : ℂ)) * star (U τ : Matrix (n τ) (n τ) ℂ)) =
+      (z τ)ᴴ * z τ)
+    (h_prod : ∀ (τ : Φ) (A : Finset (n τ)), ∏ a ∈ A, d τ a ≤ ∏ i ∈ range #A, ρ τ i)
     (ξ : WeylIndexFamily n κ → ℂ) :
-    weylNormSq (schur κ z *ᵥ ξ) ≤
-      (∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i)) *
-        weylNormSq ξ := by
-  -- Write `zᴴ z = U D Uᴴ` with `U` unitary and `D` diagonal with entries `d ≥ 0`. On tensors a
-  -- column of height `h` contributes at most `ρ τ 0 ⋯ ρ τ (h - 1)`.
-  have h_herm (τ : Φ) : ((z τ)ᴴ * z τ).IsHermitian := (z τ).isHermitian_conjTranspose_mul_self
-  let d (τ : Φ) (a : n τ) : NNReal :=
-    ⟨(h_herm τ).eigenvalues a, (z τ).eigenvalues_conjTranspose_mul_self_nonneg a⟩
-  have hd (τ : Φ) (a : n τ) : d τ a = (h_herm τ).eigenvalues a := rfl
+    (weylNormSq (schur κ z *ᵥ ξ) : ℂ) ≤
+      (∏ τ : Φ, (∏ a : n τ, d τ a) ^ schurDetExp n n' κ τ : NNReal) *
+        ((∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h : NNReal) *
+          weylNormSq ξ) := by
   let D (τ : Φ) : Matrix (n τ) (n τ) ℂ := diagonal fun a : n τ ↦ (d τ a : ℂ)
-  let U (τ : Φ) : Matrix (n τ) (n τ) ℂ := (h_herm τ).eigenvectorUnitary
-  have h_spec (τ : Φ) : U τ * (D τ * star (U τ)) = (z τ)ᴴ * z τ := by
-    simpa [mul_assoc, U, D, hd, Function.comp_def] using (h_herm τ).spectral_theorem.symm
   -- The columns of height `#(n τ)` give powers of `det (zᴴ z)`, the product of all eigenvalues.
   let c : NNReal := ∏ τ : Φ, (∏ a : n τ, d τ a) ^ schurDetExp n n' κ τ
+  have h_det_single (τ : Φ) : ((z τ)ᴴ * z τ).det = ∏ a : n τ, (d τ a : ℂ) := by
+    rw [← h_spec τ, det_mul, det_mul, mul_left_comm, ← det_mul,
+      mem_unitaryGroup_iff.1 (U τ).2, det_one, mul_one, det_diagonal]
   have h_det : ∏ τ : Φ, ((z τ)ᴴ * z τ).det ^ schurDetExp n n' κ τ = c := by
-    simp [c, hd, (h_herm _).det_eq_prod_eigenvalues]
+    simp [c, h_det_single]
   -- By `schur_conjTranspose_weylGram_schur`, conjugation by `schur κ U` passes inside `schur κ`.
   let G : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ := weylGramOver
-  let η : WeylIndexFamily n κ → ℂ := schur κ (star U) *ᵥ ξ
+  let η : WeylIndexFamily n κ → ℂ := schur κ (fun τ ↦ star (U τ : Matrix (n τ) (n τ) ℂ)) *ᵥ ξ
   have h_form (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) : star η ⬝ᵥ (G * schur κ g) *ᵥ η =
-      star ξ ⬝ᵥ (G * schur κ fun τ ↦ U τ * (g τ * star (U τ))) *ᵥ ξ := by
+      star ξ ⬝ᵥ (G * schur κ fun τ ↦
+        (U τ : Matrix (n τ) (n τ) ℂ) * (g τ * star (U τ : Matrix (n τ) (n τ) ℂ))) *ᵥ ξ := by
     simp [η, G, star_mulVec_dotProduct, schur_conjTranspose_weylGram_schur, mul_assoc,
       ← star_eq_conjTranspose (star _)]
   have h_norm : (weylNormSq η : ℂ) = weylNormSq ξ := by
-    simpa [U, G, coe_weylNormSq] using h_form fun _ ↦ 1
+    simpa [G, coe_weylNormSq] using h_form fun _ ↦ 1
   let N : NNReal := ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h
   -- Pass from `ξ` and `zᴴ z` to `η` and the diagonal `D`.
-  have h_bound : (weylNormSq (schur κ z *ᵥ ξ) : ℂ) ≤ c * (N * weylNormSq ξ) := calc
+  calc (weylNormSq (schur κ z *ᵥ ξ) : ℂ)
     _ = c * star η ⬝ᵥ (G * schur κ D) *ᵥ η := by
       rw [h_form D, ← h_det]
-      simp [h_spec, coe_weylNormSq, star_mulVec_dotProduct,
+      simp [D, h_spec, coe_weylNormSq, star_mulVec_dotProduct,
         schur_conjTranspose_weylGram_schur hF, smul_mulVec, G]
     _ ≤ c * (N * weylNormSq ξ) := by
       rw [← h_norm]
       exact mul_le_mul_of_nonneg_left (dotProduct_weylGram_schur_diagonal_le d ρ h_prod η)
         (mod_cast c.coe_nonneg)
-  have h_le : c * N ≤
-      ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) := by
-    rw [prod_pow_diagramWeight_eq hF]
-    exact mul_le_mul' (prod_le_prod fun τ _ ↦ pow_le_pow_left' (h_prod τ univ) _) le_rfl
-  calc weylNormSq (schur κ z *ᵥ ξ)
-    _ ≤ c * (N * weylNormSq ξ) := mod_cast h_bound
-    _ ≤ _ := by
-      rw [← mul_assoc, ← NNReal.coe_mul]
-      exact mul_le_mul_of_nonneg_right (mod_cast h_le) (weylNormSq_nonneg ξ)
 
 /-- Let `z τ` be complex `n' τ × n τ` matrices, and assume `FitsRanks n n' κ`: at each `τ`,
 `#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`. There are numbers `ρ τ i ≥ 0` (in the
@@ -324,7 +314,9 @@ lemma weylNormSq_schur_le (hF : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' 
         weylNormSq (schur κ z *ᵥ ξ) ≤
           (∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i)) *
             weylNormSq ξ := by
-  -- The `ρ τ i` are the eigenvalues `d ≥ 0` of `zᴴ z`, sorted.
+  -- Write `zᴴ z = U D Uᴴ` with `U` unitary and `D` diagonal with entries `d ≥ 0`; the `ρ τ i` are
+  -- these eigenvalues, sorted. On tensors a column of height `h` contributes at most
+  -- `ρ τ 0 ⋯ ρ τ (h - 1)`.
   have h_herm (τ : Φ) : ((z τ)ᴴ * z τ).IsHermitian := (z τ).isHermitian_conjTranspose_mul_self
   let d (τ : Φ) (a : n τ) : NNReal :=
     ⟨(h_herm τ).eigenvalues a, (z τ).eigenvalues_conjTranspose_mul_self_nonneg a⟩
@@ -334,12 +326,30 @@ lemma weylNormSq_schur_le (hF : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' 
         ∀ A ⊆ (univ : Finset (n τ)), ∏ a ∈ A, d τ a ≤ ∏ i ∈ range #A, ρ i :=
     exists_enum_prod_le (d τ) univ
   choose ρ h_sum h_prod using h_enum
-  refine ⟨ρ, fun τ ↦ ?_,
-    weylNormSq_schur_le_of_prod_eigenvalues_le hF z ρ fun τ A ↦ h_prod τ A (subset_univ A)⟩
-  have h_trace : ∑ a, (d τ a : ℝ) = ∑ a, ∑ b, ‖z τ a b‖ ^ 2 := by
-    simpa [← ofReal_inj, hd, conj_mul'] using
-      (h_herm τ).trace_eq_sum_eigenvalues.symm.trans sum_comm
-  exact le_of_le_of_eq (mod_cast (h_sum τ).le) h_trace
+  refine ⟨ρ, fun τ ↦ ?_, fun ξ ↦ ?_⟩
+  · have h_trace : ∑ a, (d τ a : ℝ) = ∑ a, ∑ b, ‖z τ a b‖ ^ 2 := by
+      simpa [← ofReal_inj, hd, conj_mul'] using
+        (h_herm τ).trace_eq_sum_eigenvalues.symm.trans sum_comm
+    exact le_of_le_of_eq (mod_cast (h_sum τ).le) h_trace
+  let D (τ : Φ) : Matrix (n τ) (n τ) ℂ := diagonal fun a : n τ ↦ (d τ a : ℂ)
+  let U (τ : Φ) : unitaryGroup (n τ) ℂ := (h_herm τ).eigenvectorUnitary
+  have h_spec (τ : Φ) : (U τ : Matrix (n τ) (n τ) ℂ) *
+      (D τ * star (U τ : Matrix (n τ) (n τ) ℂ)) = (z τ)ᴴ * z τ := by
+    simpa [mul_assoc, U, D, hd, Function.comp_def] using (h_herm τ).spectral_theorem.symm
+  let c : NNReal := ∏ τ : Φ, (∏ a : n τ, d τ a) ^ schurDetExp n n' κ τ
+  let N : NNReal := ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h
+  have h_bound : (weylNormSq (schur κ z *ᵥ ξ) : ℂ) ≤ c * (N * weylNormSq ξ) :=
+    weylNormSq_schur_le_of_unitary_diag hF z d ρ U h_spec
+      (fun τ A ↦ h_prod τ A (subset_univ A)) ξ
+  have h_le : c * N ≤
+      ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) := by
+    rw [prod_pow_diagramWeight_eq hF]
+    exact mul_le_mul' (prod_le_prod fun τ _ ↦ pow_le_pow_left' (h_prod τ univ subset_rfl) _) le_rfl
+  calc weylNormSq (schur κ z *ᵥ ξ)
+    _ ≤ c * (N * weylNormSq ξ) := mod_cast h_bound
+    _ ≤ _ := by
+      rw [← mul_assoc, ← NNReal.coe_mul]
+      exact mul_le_mul_of_nonneg_right (mod_cast h_le) (weylNormSq_nonneg ξ)
 
 end New
 
