@@ -1,7 +1,6 @@
 module
 
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
-import TauCeti.MeasureTheory.Measure.Count.Basic
 public import Lib.Adelic.QuotientMeasure.Basic
 
 /-!
