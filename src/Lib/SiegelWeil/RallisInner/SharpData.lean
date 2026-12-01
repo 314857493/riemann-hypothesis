@@ -839,6 +839,51 @@ lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
     simp [h_conj, mul_pow]
     field
 
+/-- Let `w` be a split place with conjugate `w̄`, let `ν` have weight `l` and tame part `ψ`, trivial
+at `w` and `w̄`, and let `k > 1`. For `z : ℤ` let `γ_z` be the unitary point with component
+`ϖ_w ^ z` at `w`, its conjugate inverse at `w̄` and `1` elsewhere, where `ϖ_w` is the uniformizer
+at `w`. Then `∑_z vacuumCoeff (2 k) (ν υ ^ k) γ_z` is the product over `u ∈ {w, w̄}` of
+`(1 - ε_u q_u ^ (-k)) / (1 - ν̃(ϖ_u)⁻¹ q_u ^ (-k))`. Here `υ` is the splitting character
+(`upsilonU1` on `U(1)`), `ε_u = placeSign u`, `q_u` is the norm of `u`, and
+`ν̃(ϖ_u) = ν.baseChange.atUniformizer u`. -/
+private lemma hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
+    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} {k : ℕ} (hν : ν.HasWeight l ψ)
+    (hw : w.IsSplit) (hψ : ψ w = 1) (hψ_star : ψ (star w) = 1) (hk : 1 < k) :
+    HasSum (fun z : ℤ ↦ vacuumCoeff (2 * k) (ν * upsilonU1 ^ k)
+        (ofSplitPlace hw (diagGL fun _ : Unit ↦ uniformizer w ^ z)))
+      ((1 - placeSign w / w.q ^ k) / (1 - (ν.baseChange.atUniformizer w)⁻¹ / w.q ^ k) *
+        ((1 - placeSign (star w) / (star w).q ^ k) /
+          (1 - (ν.baseChange.atUniformizer (star w))⁻¹ / (star w).q ^ k))) := by
+  -- The ratios of the two geometric series.
+  let ξ (u : FinPlace E) : ℂ := ν.baseChange.atUniformizer u / u.q ^ k
+  have norm_lt (u : FinPlace E) : ‖ξ u‖ < 1 := by simp [ξ, field, one_lt_pow₀, hk.ne_zero]
+  have geometric (u : FinPlace E) : HasSum (fun i : ℕ ↦ ξ u ^ i) (1 - ξ u)⁻¹ :=
+    hasSum_geometric_of_norm_lt_one (norm_lt u)
+  have at_star := hν.atUniformizer_star hψ hψ_star
+  have h_coeff (z : ℤ) : vacuumCoeff (2 * k) (ν * upsilonU1 ^ k)
+      (ofSplitPlace hw (diagGL fun _ : Unit ↦ uniformizer w ^ z)) =
+      ξ (star w) ^ z.toNat * ξ w ^ (-z).toNat :=
+    vacuumCoeff_ofSplitPlace_uniformizer_zpow hν hw hψ hψ_star k z
+  -- By `placeSign_factor_mul` the numerators multiply to `1 - x ^ 2` with `x = (w.q ^ k)⁻¹`,
+  -- and `x ^ 2` is the product of the two ratios.
+  have numerator : (1 - placeSign w / w.q ^ k) *
+      (1 - placeSign (star w) / (star w).q ^ k) = 1 - ξ (star w) * ξ w := by
+    have h_ne : ν.baseChange.atUniformizer w ≠ 0 := Units.ne_zero _
+    rw [mul_comm, q_star, div_eq_mul_inv, div_eq_mul_inv, placeSign_factor_mul hw]
+    simp [ξ, at_star, q_star, field]
+  have denominator : (1 - (ν.baseChange.atUniformizer w)⁻¹ / w.q ^ k) *
+      (1 - (ν.baseChange.atUniformizer (star w))⁻¹ / (star w).q ^ k) =
+      (1 - ξ (star w)) * (1 - ξ w) := by simp [ξ, at_star, q_star]
+  have sum_eq : (1 - ξ (star w) * ξ w) / ((1 - ξ (star w)) * (1 - ξ w)) =
+      (1 - ξ (star w))⁻¹ + (1 - ξ w)⁻¹ * ξ w := by
+    field_simp [fun u ↦ (isUnit_one_sub_of_norm_lt_one (norm_lt u)).ne_zero]
+    ring
+  rw [div_mul_div_comm, numerator, denominator, sum_eq, funext h_coeff]
+  -- The terms with `z ≥ 0` and those with `z < 0` form one geometric series each.
+  refine .of_nat_of_neg_add_one (by simpa using geometric (star w)) ?_
+  have h_toNat (i : ℕ) : (-1 + -(i : ℤ)).toNat = 0 := by omega
+  simpa [pow_succ, add_nonneg, h_toNat] using (geometric w).mul_right (ξ w)
+
 open scoped Classical in
 /-- Let `ν` have weight `l` and tame part `ψ`, trivial at the place `w` and at its conjugate `w̄`,
 and let `k > 1`.
@@ -877,34 +922,9 @@ lemma exists_hasSum_vacuumCoeff_at_place {l : InfinitePlace E → ℤ}
   refine ⟨ℤ, r, fun g ↦ by
     simp [r, mem_localIntGL_unit_iff, localLevel, add_eq_zero_iff_eq_neg, -det_unique,
       GeneralLinearGroup.det_ne_zero], ?_⟩
-  -- The ratios of the two geometric series.
-  let ξ (u : FinPlace E) : ℂ := ν.baseChange.atUniformizer u / u.q ^ k
-  have norm_lt (u : FinPlace E) : ‖ξ u‖ < 1 := by simp [ξ, field, one_lt_pow₀, hk.ne_zero]
-  have geometric (u : FinPlace E) : HasSum (fun i : ℕ ↦ ξ u ^ i) (1 - ξ u)⁻¹ :=
-    hasSum_geometric_of_norm_lt_one (norm_lt u)
-  have at_star := hν.atUniformizer_star hψ hψ_star
-  have h_coeff (z : ℤ) : vacuumCoeff (2 * k) (ν * upsilonU1 ^ k) (r z).val =
-      ξ (star w) ^ z.toNat * ξ w ^ (-z).toNat :=
-    vacuumCoeff_ofSplitPlace_uniformizer_zpow hν hw hψ hψ_star k z
-  -- By `placeSign_factor_mul` the numerators multiply to `1 - x ^ 2` with `x = (w.q ^ k)⁻¹`,
-  -- and `x ^ 2` is the product of the two ratios.
-  have numerator : (1 - placeSign w / w.q ^ k) *
-      (1 - placeSign (star w) / (star w).q ^ k) = 1 - ξ (star w) * ξ w := by
-    have h_ne : ν.baseChange.atUniformizer w ≠ 0 := Units.ne_zero _
-    rw [mul_comm, q_star, div_eq_mul_inv, div_eq_mul_inv, placeSign_factor_mul hw]
-    simp [ξ, at_star, q_star, field]
-  have denominator : (1 - (ν.baseChange.atUniformizer w)⁻¹ / w.q ^ k) *
-      (1 - (ν.baseChange.atUniformizer (star w))⁻¹ / (star w).q ^ k) =
-      (1 - ξ (star w)) * (1 - ξ w) := by simp [ξ, at_star, q_star]
-  have sum_eq : (1 - ξ (star w) * ξ w) / ((1 - ξ (star w)) * (1 - ξ w)) =
-      (1 - ξ (star w))⁻¹ + (1 - ξ w)⁻¹ * ξ w := by
-    field_simp [fun u ↦ (isUnit_one_sub_of_norm_lt_one (norm_lt u)).ne_zero]
-    ring
-  rw [prod_pair (Ne.symm hw), div_mul_div_comm, numerator, denominator, sum_eq, funext h_coeff]
-  -- The terms with `z ≥ 0` and those with `z < 0` form one geometric series each.
-  refine .of_nat_of_neg_add_one (by simpa using geometric (star w)) ?_
-  have h_toNat (i : ℕ) : (-1 + -(i : ℤ)).toNat = 0 := by omega
-  simpa [pow_succ, add_nonneg, h_toNat] using (geometric w).mul_right (ξ w)
+  -- The sum over `ℤ` splits into two geometric series.
+  rw [prod_pair (Ne.symm hw)]
+  exact hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow hν hw hψ hψ_star hk
 
 variable {l : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
 
