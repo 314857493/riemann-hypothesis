@@ -770,13 +770,15 @@ def gauge (α : Aˣ := 1) (hα : α.val ∈ integers := by simp)
 include h in
 /-- At a large lattice datum `F`, let `g` be an integral self-conjugate unit of `A`, `a < 𝔰.ϱ`,
 `v` a vector on floors strictly above `a`, and `β` a skew-adjoint element of `A`. If `g⁻¹ * β` is
-integral and the extension of `v` by zero has the form `g • w` for an integral vector `w`, then
-`P.heisenbergElem a (v, β)` lies in the congruence subgroup `unitaryLevel integers g T.splitGram`.
--/
+integral, the extension of `v` by zero has the form `g • w` for an integral vector `w`, and
+`P.element * g * star w ⬝ᵥ T.splitGram *ᵥ w` is integral, then `P.heisenbergElem a (v, β)` lies in
+the congruence subgroup `unitaryLevel integers g T.splitGram`. -/
 private lemma heisenbergElem_mem_unitaryLevel (hg : g.val ∈ integers ∧ star g.val = g)
     (a : Fin 𝔰.ϱ) {v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A} {β : skewAdjoint A}
     {w : 𝔰.BesselIndex → A} (hw : g • w = inclMatrix A Subtype.val *ᵥ v)
-    (hw_int : w ∈ intVectors integers 𝔰.BesselIndex) (hβ : g⁻¹.val * (β : A) ∈ integers) :
+    (hw_int : w ∈ intVectors integers 𝔰.BesselIndex)
+    (h_form : P.element * g * star w ⬝ᵥ T.splitGram *ᵥ w ∈ integers)
+    (hβ : g⁻¹.val * (β : A) ∈ integers) :
     P.heisenbergElem (T := T) a (v, β) ∈ unitaryLevel integers g T.splitGram := by
   -- With `e = e_a`, the Eichler map minus `1`, divided by `g`, is
   -- `(w - s e) h(e, ·) - e h(w, ·)` with `s` integral.
@@ -785,9 +787,6 @@ private lemma heisenbergElem_mem_unitaryLevel (hg : g.val ∈ integers ∧ star 
   let s : A := P.element * g * star w ⬝ᵥ T.splitGram *ᵥ w - g⁻¹.val * (β : A)
   have hJ : IsIntMatrix integers T.splitGram := h.isUnimodular_splitGram.isIntMatrix
   have he : e ∈ intVectors integers 𝔰.BesselIndex := single_mem_intVectors _
-  have h_form : P.element * g * star w ⬝ᵥ T.splitGram *ᵥ w ∈ integers :=
-    mul_mem (mul_mem data_normalised.1 hg_mem)
-      (h.star_dotProduct_splitGram_mulVec_mem hw_int hw_int)
   have hs : s ∈ integers := sub_mem h_form hβ
   have hws : w - s • e ∈ intVectors integers 𝔰.BesselIndex :=
     fun i ↦ sub_mem (hw_int i) (mul_mem hs (he i))
@@ -847,7 +846,8 @@ lemma exists_mul_heisenbergElem_mem_unitaryLevel_iff
   · -- Take `u = 1`: `P.heisenbergElem a (v, β)` already lies in the congruence subgroup.
     rintro ⟨hw_int, hβ⟩
     refine ⟨1, S.one_mem, ?_⟩
-    simpa only [one_mul] using h.heisenbergElem_mem_unitaryLevel ⟨hg_mem, hg_star⟩ a hw hw_int hβ
+    simpa only [one_mul] using
+      h.heisenbergElem_mem_unitaryLevel ⟨hg_mem, hg_star⟩ a hw hw_int (h_form hw_int) hβ
 
 /-- For a large lattice datum, an integral self-conjugate unit `g` of `A`, `a < ϱ` and a subgroup
 `S` of the unipotent group `unipotentBelow a` of the floors below `a`, the set `S·K(g)` has mass
