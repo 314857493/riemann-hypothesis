@@ -52,17 +52,18 @@ lemma encard_le_of_encard_range_le {α β : Type} {A : Set α} {R : α → α �
   rw [ENNReal.tsum_set_one]
   exact h_class B hB a ha h_pairs
 
-/-- Let `K` and `K'` be submodules with `K ⊓ K'` of finite index in `K'`. Attach to each element of
-`A` a family `f a`, indexed by `ι`, of elements of `K'`. If every nonempty subset of `A` whose
-families are congruent modulo `K` has at most `x` elements, then `A` has at most
-`[K' : K ⊓ K'] ^ card ι * x` elements. -/
-lemma encard_le_of_colouring {R M α ι : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    [Fintype ι] {A : Set α} (f : α → ι → M) {K K' : Submodule R M}
-    (h_index : K.toAddSubgroup.relIndex K'.toAddSubgroup ≠ 0)
+/-- Let `E` be a CM field and let `K` and `K'` be submodules of vectors of finite adeles over
+`Ô E`. Assume `K ∩ K'` has finite index in `K'`. For each `a` in the set `A`, let `f a` be a family
+of vectors in `K'` indexed by the finite type `ι`. Fix a bound `x : ℝ≥0∞`. If every nonempty
+subset of `A` whose families are congruent modulo `K` has at most `x` elements, then
+`A` has at most `[K' : K ∩ K'] ^ card ι * x` elements. -/
+lemma encard_le_of_colouring {E : Type} [Field E] [CMType E]
+    {α ι σ : Type} [Fintype ι] {A : Set α} (f : α → ι → σ → 𝔸f E)
+    {K K' : Submodule (Ô E) (σ → 𝔸f E)} (h_index : submoduleIndex K K' ≠ 0)
     (hf : ∀ a ∈ A, ∀ i : ι, f a i ∈ K') {x : ℝ≥0∞}
     (h_class : ∀ B : Set α, B ⊆ A → ∀ a₀ ∈ B,
       (∀ a ∈ B, ∀ b ∈ B, ∀ i : ι, f a i - f b i ∈ K) → B.encard ≤ x) :
-    A.encard ≤ ENNReal.ofReal (K.toAddSubgroup.relIndex K'.toAddSubgroup ^ card ι) * x := by
+    A.encard ≤ ENNReal.ofReal (submoduleIndex K K' ^ card ι) * x := by
   rw [← ENNReal.tsum_set_one]
   refine tsum_le_relIndex_pow_mul f h_index hf (fun _ ↦ 1) x fun B hB a ha h_pairs ↦ ?_
   rw [ENNReal.tsum_set_one]
