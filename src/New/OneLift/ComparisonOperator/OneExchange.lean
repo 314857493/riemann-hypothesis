@@ -100,15 +100,15 @@ def rowStabilizer (φ : R →+* S) (w : Matrix c N S) (e : r ↪ N) : Subgroup (
 open scoped Classical in
 /-- The function of an N×r matrix σ equal to χ(det of the rows e of σ) if
 `w * σ.map φ = w * inclMatrix S e`, and 0 otherwise. -/
-def columnDatum (χ : MulChar R ℂ) (φ : R →+* S) (w : Matrix c N S) (e : r ↪ N)
-    (σ : Matrix N r R) : ℂ :=
+def columnDatum {K : Type*} [CommMonoidWithZero K] (χ : MulChar R K) (φ : R →+* S)
+    (w : Matrix c N S) (e : r ↪ N) (σ : Matrix N r R) : K :=
   if w * map σ φ = w * inclMatrix S e then χ (submatrix σ e id).det else 0
 
 open scoped Classical in
 /-- If the columns of `z` outside the image of `e` are those of the identity, the datum on the
 selected columns is `χ z.det` when `w * z.map φ = w`, and zero otherwise. -/
-lemma columnDatum_submatrix_of_fixesColsOff (χ : MulChar R ℂ) (φ : R →+* S)
-    (w : Matrix c N S) {e : r ↪ N} {z : Matrix N N R} (hz : FixesColsOff e z) :
+lemma columnDatum_submatrix_of_fixesColsOff {K : Type*} [CommMonoidWithZero K] (χ : MulChar R K)
+    (φ : R →+* S) (w : Matrix c N S) {e : r ↪ N} {z : Matrix N N R} (hz : FixesColsOff e z) :
     columnDatum χ φ w e (z.submatrix id e) = if w * z.map φ = w then χ z.det else 0 := by
   obtain ⟨u, rfl⟩ : ∃ u : Matrix N r R, z = 1 + u * (inclMatrix R e)ᵀ :=
     ⟨(z - 1) * inclMatrix R e, by
@@ -133,8 +133,8 @@ open scoped Classical in
 the image of e and satisfy w · φ(A) = w, let F be left invariant under H, and let z be an N × N
 matrix. Then `columnDatum` of the columns e of z, times F(y) if z has the columns of 1 off e and 0
 otherwise, equals χ(det z) F(z⁻¹ y) if z lies in H, and 0 otherwise. -/
-lemma columnDatum_mul_ite_eq_ite_mem_rowStabilizer (χ : MulChar R ℂ) (φ : R →+* S)
-    (w : Matrix c N S) (e : r ↪ N) {F : Matrix N a R → ℂ}
+lemma columnDatum_mul_ite_eq_ite_mem_rowStabilizer {K : Type*} [CommMonoidWithZero K]
+    (χ : MulChar R K) (φ : R →+* S) (w : Matrix c N S) (e : r ↪ N) {F : Matrix N a R → K}
     (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix N a R, F (A.val * y) = F y) (y : Matrix N a R)
     (z : Matrix N N R) :
     columnDatum χ φ w e (z.submatrix id e) * (if FixesColsOff e z then F y else 0) =
@@ -494,30 +494,31 @@ lemma fixesLeft_modKernelStdSpace {s : n → ℤˣ} {𝔪 : Modulus E} {α β : 
 
 section
 
-variable {R S r a c : Type} [CommRing R] [CommRing S] [Fintype r] [DecidableEq r]
+variable {R S r a c : Type} {K : Type*} [CommRing R] [CommRing S] [CommSemiring K]
+  [Fintype r] [DecidableEq r]
 
 /-- The twisted left translate `x ↦ χ (det A) * Ψ (A⁻¹ * x)` of a function `Ψ` on `b × a` matrices
 over `R` by an invertible matrix `A` in `GL_b(R)`. -/
-private def twistedTranslate (χ : MulChar R ℂ) (A : GL b R) (Ψ : Matrix b a R → ℂ) :
-    Matrix b a R → ℂ :=
+private def twistedTranslate (χ : MulChar R K) (A : GL b R) (Ψ : Matrix b a R → K) :
+    Matrix b a R → K :=
   χ A.val.det • fun x ↦ Ψ (A⁻¹.val * x)
 
 /-- The matrix datum `x ↦ χ (det x″) * F (x″⁻¹ * x′)` for a block matrix `x = (x′ | x″)` with
 `x′ : Matrix b a R` and `x″ : Matrix b b R`. -/
-private def fullDatum (χ : MulChar R ℂ) (F : Matrix b a R → ℂ) (x : Matrix b (a ⊕ b) R) : ℂ :=
+private def fullDatum (χ : MulChar R K) (F : Matrix b a R → K) (x : Matrix b (a ⊕ b) R) : K :=
   χ x.toCols₂.det * F (x.toCols₂⁻¹ * x.toCols₁)
 
 /-- The restricted matrix datum for a block matrix `x = (x′ | x″)`: with `σ` the columns `e` of
 `x″`, its value is `columnDatum χ φ w e σ * F x′` if `x″` has the columns of `1` outside the image
 of `e`, and `0` otherwise. -/
-private def rowStabilizerDatum [DecidableEq R] (χ : MulChar R ℂ) (φ : R →+* S) (w : Matrix c b S)
-    (e : r ↪ b) (F : Matrix b a R → ℂ) (x : Matrix b (a ⊕ b) R) : ℂ :=
+private def rowStabilizerDatum [DecidableEq R] (χ : MulChar R K) (φ : R →+* S) (w : Matrix c b S)
+    (e : r ↪ b) (F : Matrix b a R → K) (x : Matrix b (a ⊕ b) R) : K :=
   columnDatum χ φ w e (x.toCols₂.submatrix id e) *
     if FixesColsOff e x.toCols₂ then F x.toCols₁ else 0
 
 /-- The full datum `fullDatum χ F` is invariant under `twistedTranslate χ A` for every `A` in
 `GL_b(R)`. -/
-private lemma twistedTranslate_fullDatum (χ : MulChar R ℂ) (F : Matrix b a R → ℂ) (A : GL b R) :
+private lemma twistedTranslate_fullDatum (χ : MulChar R K) (F : Matrix b a R → K) (A : GL b R) :
     twistedTranslate χ A (fullDatum χ F) = fullDatum χ F := by
   -- The twist cancels the factor `χ (det A)⁻¹` that the translation adds to `χ (det x″)`.
   ext x
@@ -532,8 +533,8 @@ open scoped Classical in
 /-- If `F` is left invariant under `H = rowStabilizer φ w e`, then `twistedTranslate χ A` of
 `rowStabilizerDatum χ φ w e F` at `x = (x′ | x″)` equals `fullDatum χ F x` when `x″` is the matrix
 of an element `Z` in `GL_b(R)` with `A⁻¹ * Z ∈ H`, and `0` otherwise. -/
-private lemma twistedTranslate_rowStabilizerDatum [DecidableEq R] (χ : MulChar R ℂ) {φ : R →+* S}
-    {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → ℂ}
+private lemma twistedTranslate_rowStabilizerDatum [DecidableEq R] (χ : MulChar R K) {φ : R →+* S}
+    {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → K}
     (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y)
     (A : GL b R) (x : Matrix b (a ⊕ b) R) :
     twistedTranslate χ A (rowStabilizerDatum χ φ w e F) x =
@@ -554,8 +555,8 @@ private lemma twistedTranslate_rowStabilizerDatum [DecidableEq R] (χ : MulChar 
 
 /-- If `F` is left invariant under `rowStabilizer φ w e`, then `rowStabilizerDatum χ φ w e F` is
 invariant under `twistedTranslate χ A` for every `A` in `rowStabilizer φ w e`. -/
-private lemma twistedTranslate_rowStabilizerDatum_of_mem [DecidableEq R] (χ : MulChar R ℂ)
-    {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → ℂ}
+private lemma twistedTranslate_rowStabilizerDatum_of_mem [DecidableEq R] (χ : MulChar R K)
+    {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → K}
     (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y)
     {A : GL b R} (hA : A ∈ rowStabilizer φ w e) :
     twistedTranslate χ A (rowStabilizerDatum χ φ w e F) = rowStabilizerDatum χ φ w e F := by
@@ -570,9 +571,9 @@ private lemma twistedTranslate_rowStabilizerDatum_of_mem [DecidableEq R] (χ : M
 `H`, then `fullDatum χ F` equals the sum of
 `twistedTranslate χ q.out (rowStabilizerDatum χ φ w e F)` over all cosets `q` in
 `GL_b(R) ⧸ H`. -/
-private lemma fullDatum_eq_sum_twistedTranslate [DecidableEq R] (χ : MulChar R ℂ)
+private lemma fullDatum_eq_sum_twistedTranslate [DecidableEq R] (χ : MulChar R K)
     {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} [Fintype (GL b R ⧸ rowStabilizer φ w e)]
-    {F : Matrix b a R → ℂ}
+    {F : Matrix b a R → K}
     (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y) :
     fullDatum χ F =
       ∑ q : GL b R ⧸ rowStabilizer φ w e,
