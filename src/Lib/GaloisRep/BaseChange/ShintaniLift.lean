@@ -242,8 +242,8 @@ include hμ in
 place of `E`, and let `u` be the unique place of `E'` above `w`, with residue field extension of
 degree `[E' : E]` compatible with `𝓞 E → 𝓞 E'`. For an index type `n`, let `K` be the subgroup of
 `Gf E' n` whose component at `u` is integral at `u` (`intGL n Valued.v.integer`). Let
-`σ : Gal(E'/E)` fix `u` and induce an automorphism `φ : Gal(ResField u / ResField w)` of order
-`[E' : E]` on the residue field. Let `S` be a class function on
+`σ : Gal(E'/E)` fix `u` and induce a nontrivial automorphism `φ : Gal(ResField u / ResField w)`
+(`φ ≠ 1`) of order `[E' : E]` on the residue field. Let `S` be a class function on
 `GalSemidirect (ResField w) (ResField u) n` that descends (`New.DescendsTo`) to
 `Ξ : Hall (ResField w)`. Suppose the indicator functions of `K` (pulled back along `baseChangeGf` on
 `Gf E n`) and `K` form a matching pair above `{w}` at level `K` (`New.IsMatchingPairAbove`). Then
@@ -254,7 +254,8 @@ private lemma isMatchingPairAbove_inflateConj {σ : Gal(E'/E)} {φ : Gal(ResFiel
     {S : GalSemidirect (ResField w) (ResField u) n → ℂ} (hσ_u : u.comap σ = u)
     (hσ : ∀ x : 𝓞 E',
       φ (algebraMap (𝓞 E') (ResField u) x) = algebraMap (𝓞 E') (ResField u) (σ • x))
-    (h_order : orderOf φ = finrank E E') (hS : IsClassFunction S) (h_lf : DescendsTo S Ξ) :
+    (h_order : orderOf φ = finrank E E') (hφ_ne : φ ≠ 1) (hS : IsClassFunction S)
+    (h_lf : DescendsTo S Ξ) :
     let K : Subgroup (Gf E' n) := (intGL n Valued.v.integer).comap (Gf.atPlace u)
     IsMatchingPairAbove σ μ {w} K (Set.indicator (K : Set (Gf E' n)) 1 ∘ baseChangeGf)
         (Set.indicator (K : Set (Gf E' n)) 1) →
@@ -265,7 +266,6 @@ private lemma isMatchingPairAbove_inflateConj {σ : Gal(E'/E)} {φ : Gal(ResFiel
   -- of `φ`, where `S` is a class function that lifts `Ξ`.
   intro K h_pair
   obtain rfl : FinPlace.below E u = w := (h_unique u).2 rfl
-  have hφ_ne : φ ≠ 1 := by simpa [← h_order] using hμ.out.ne_one
   refine ⟨fun (k : Gf E' n) hk (δ : Gf E' n) ↦ ?_, fun P hP hPσ ↦ ?_⟩
   · -- Twisted conjugation by `x` is conjugation by `inl x⁻¹` on the coset of `φ`.
     have h_conj (δ x : GL n (ResField u)) : S ⟨x⁻¹ * δ * x.map φ, φ⟩ = S ⟨δ, φ⟩ := hS ⟨δ, φ⟩ (inl _)
@@ -353,8 +353,8 @@ lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n �
   refine ⟨φ, σ, hσ_ne, Gf.atPlace _, Gf.atPlace u,
     ⟨fun _ ↦ ?_, h_retr, h_retr', Set.finite_singleton _, ?_⟩, ?_,
     isOpen_localCongruence.preimage_of_continuous, K, ⟨fun _ hk ↦ hk.1, h_level.ge⟩, h_coh,
-    fun _ _ ↦ isMatchingPairAbove_inflateConj h_unique h_residue h_degree hσ_u hσ h_order hS h_lf
-      h_pair⟩
+    fun _ _ ↦ isMatchingPairAbove_inflateConj h_unique h_residue h_degree hσ_u hσ h_order hφ_ne hS
+      h_lf h_pair⟩
   · -- Inflated functions are bi-invariant under the principal level, with compact support:
     -- `inflateConj` vanishes off the integral matrices.
     constructor <;>
