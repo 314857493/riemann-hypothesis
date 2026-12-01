@@ -6,7 +6,6 @@ import Mathlib.FieldTheory.PurelyInseparable.Exponent
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.Invariant.Galois
 import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
