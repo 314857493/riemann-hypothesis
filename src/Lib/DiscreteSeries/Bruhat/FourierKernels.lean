@@ -422,39 +422,38 @@ theorem IsSolvedIn.setLIntegral_le (h : IsSolvedIn blk ρ R M) (hR : MeasurableS
       simp only [lintegral_const, restrict_apply_univ, volume_coordinateBox, h_card]
       ring
 
-/-- Let ρ be solved in the block `blk`, meaning it is the volume in the other coordinates times an
-s-finite kernel of block measures, each of mass at most M on the box of R (vectors with all
-coordinates in R). Let ρ' be solved likewise in `blk'` with M' and a measurable R', and let the
-inner coordinates and both blocks be pairwise disjoint. If the rows of J at the inner indices and at
-`blk'` are those of the identity, then for a unit ξ the kernel ψ(ξ v* J y), with ψ the character of
-the place, multiplies square norms from the box of R with ρ to the box of R' with ρ' by at most
-(c / |ξ|) per inner coordinate (c = `kernelBound`, |·| = `modulus`), times M, M' and the volume of R
-(resp. R') raised to the number of coordinates outside the inner ones and `blk` (resp. `blk'`). -/
-theorem IsSolvedIn.fourierSqNormLe [DecidableEq ι] [DecidableEq κ] (h' : IsSolvedIn blk' ρ' R' M')
-    (h : IsSolvedIn blk ρ R M) (hR' : MeasurableSet R')
-    (h_inj : Function.Injective (inner ⊕ᵥ (blk' ⊕ᵥ blk))) {J : Matrix κ κ A}
+omit [Fintype B] in
+/-- For a place `P` on `A`, finite index types `κ`, `ι`, `B'`, `η`, `η'`, an index type `B`, and
+coordinate bijections `e : (η ⊕ ι) ⊕ B ≃ κ` and `e' : (η' ⊕ ι) ⊕ B' ≃ κ` sharing the same inner
+indices (`e' ∘ inl ∘ inr = e ∘ inl ∘ inr`), suppose `out : B' → η` locates the `B'`-block of `e'`
+among the outer indices of `e` (`e (inl (inl (out i))) = e' (inr i)` for all `i : B'`). Let `ζ`
+and `ζ'` be s-finite kernels such that `blockChart e` carries `(volume × volume) ⊗ ζ` to `ρ` and
+`blockChart e'` carries `(volume × volume) ⊗ ζ'` to `ρ'`, and let `R, R' : Set A` with `R'`
+measurable and `M, M' : ℝ≥0∞` bound the fibre masses: `ζ q (coordinateBox B R) ≤ M` for all `q`
+and `ζ' q' (coordinateBox B' R') ≤ M'` for all `q'`. If `J : Matrix κ κ A` agrees with the identity
+matrix on the rows indexed by `e ∘ inl ∘ inr` and `e' ∘ inr`, then for any unit `ξ : Aˣ`,
+`FourierSqNormLe J ξ ρ' ρ (coordinateBox κ R') (coordinateBox κ R)` holds with constant
+`volume R' ^ card η' * M' * (volume R ^ card η * M) * (P.kernelBound / P.modulus ξ) ^ card ι`. -/
+private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
+    {η η' : Type} [Fintype η] [Fintype η']
+    (e : (η ⊕ ι) ⊕ B ≃ κ) (e' : (η' ⊕ ι) ⊕ B' ≃ κ)
+    {ζ : Kernel ((η → A) × (ι → A)) (B → A)} [IsSFiniteKernel ζ]
+    {ζ' : Kernel ((η' → A) × (ι → A)) (B' → A)} [IsSFiniteKernel ζ']
+    (h_inner' : e' ∘ inl ∘ inr = e ∘ inl ∘ inr)
+    {out : B' → η} (h_out : ∀ i : B', e (inl (inl (out i))) = e' (inr i))
+    (h_chart : MeasurePreserving (blockChart e) ((volume.prod volume) ⊗ₘ ζ) ρ)
+    (h_chart' : MeasurePreserving (blockChart e') ((volume.prod volume) ⊗ₘ ζ') ρ')
+    (h_mass : ∀ q : (η → A) × (ι → A), ζ q (coordinateBox B R) ≤ M)
+    (h_mass' : ∀ q : (η' → A) × (ι → A), ζ' q (coordinateBox B' R') ≤ M')
+    (hR' : MeasurableSet R')
     (h_orth : ∀ (i : ι ⊕ B') (k : κ),
-      J ((inner ⊕ᵥ blk') i) k = (1 : Matrix κ κ A) ((inner ⊕ᵥ blk') i) k) (ξ : Aˣ) :
+      J (((e ∘ inl ∘ inr) ⊕ᵥ (e' ∘ inr)) i) k =
+        (1 : Matrix κ κ A) (((e ∘ inl ∘ inr) ⊕ᵥ (e' ∘ inr)) i) k)
+    (ξ : Aˣ) :
     FourierSqNormLe J ξ ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
-      (volume R' ^ (card κ - card ι - card B') * M' * (volume R ^ (card κ - card ι - card B) * M) *
+      (volume R' ^ card η' * M' * (volume R ^ card η * M) *
         (P.kernelBound / P.modulus ξ) ^ card ι) := by
-  -- As the blocks are disjoint and the rows of J at the block of `v` are those of the identity, the
-  -- fibre variables of `v` and of `y` are not paired. So the kernel is a Fourier kernel in the
-  -- inner coordinates times phases, and Cauchy–Schwarz handles the rest.
   intro φ hφ_meas hφ_int hφ_supp
-  have h_inj' : Function.Injective (inner ⊕ᵥ blk') := by
-    simpa [Sum.elim_comp_map] using
-      h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, inl_injective⟩)
-  obtain ⟨η', _, e', ζ', _, h_inner', rfl, h_card', h_chart', h_mass'⟩ :=
-    h'.exists_blockChart h_inj'
-  have h_inj_blk : Function.Injective (inner ⊕ᵥ blk) := by
-    simpa [Sum.elim_comp_map] using
-      h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, inr_injective⟩)
-  obtain ⟨η, _, e, ζ, _, rfl, rfl, h_card, h_chart, h_mass⟩ := h.exists_blockChart h_inj_blk
-  -- The block of `v` consists of outer coordinates of `y`.
-  have h_outer : ∀ i : B', ∃ k : η, e (inl (inl k)) = e' (inr i) :=
-    exists_inl_inl_eq_of_injective e h_inj
-  choose out h_out using h_outer
   -- With the outer coordinates `y'` of `v` fixed, their term `a y'` of the product is a function
   -- of `y`. The term of the block of `v` involves only the outer coordinates of `y`.
   let a (y' : η' → A) (p : ((η → A) × (ι → A)) × (B → A)) : A :=
@@ -506,10 +505,46 @@ theorem IsSolvedIn.fourierSqNormLe [DecidableEq ι] [DecidableEq κ] (h' : IsSol
       setLIntegral_le_of_le_comp_fst (measurableSet_coordinateBox η' hR')
         (measurableSet_coordinateBox ι hR') (measurableSet_coordinateBox B' hR') h_mass' hH_meas
         h_schwarz h_plancherel
-    _ = volume R' ^ (card κ - card ι - card B') * M' * (volume R ^ (card κ - card ι - card B) * M) *
+    _ = volume R' ^ card η' * M' * (volume R ^ card η * M) *
           c * ∫⁻ y : κ → A, ‖φ y‖ₑ ^ 2 ∂ρ := by
-      rw [volume_coordinateBox, volume_coordinateBox, h_card, h_card']
+      rw [volume_coordinateBox, volume_coordinateBox]
       ring
+
+/-- Let ρ be solved in the block `blk`, meaning it is the volume in the other coordinates times an
+s-finite kernel of block measures, each of mass at most M on the box of R (vectors with all
+coordinates in R). Let ρ' be solved likewise in `blk'` with M' and a measurable R', and let the
+inner coordinates and both blocks be pairwise disjoint. If the rows of J at the inner indices and at
+`blk'` are those of the identity, then for a unit ξ the kernel ψ(ξ v* J y), with ψ the character of
+the place, multiplies square norms from the box of R with ρ to the box of R' with ρ' by at most
+(c / |ξ|) per inner coordinate (c = `kernelBound`, |·| = `modulus`), times M, M' and the volume of R
+(resp. R') raised to the number of coordinates outside the inner ones and `blk` (resp. `blk'`). -/
+theorem IsSolvedIn.fourierSqNormLe [DecidableEq ι] [DecidableEq κ] (h' : IsSolvedIn blk' ρ' R' M')
+    (h : IsSolvedIn blk ρ R M) (hR' : MeasurableSet R')
+    (h_inj : Function.Injective (inner ⊕ᵥ (blk' ⊕ᵥ blk))) {J : Matrix κ κ A}
+    (h_orth : ∀ (i : ι ⊕ B') (k : κ),
+      J ((inner ⊕ᵥ blk') i) k = (1 : Matrix κ κ A) ((inner ⊕ᵥ blk') i) k) (ξ : Aˣ) :
+    FourierSqNormLe J ξ ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
+      (volume R' ^ (card κ - card ι - card B') * M' * (volume R ^ (card κ - card ι - card B) * M) *
+        (P.kernelBound / P.modulus ξ) ^ card ι) := by
+  -- As the blocks are disjoint and the rows of J at the block of `v` are those of the identity, the
+  -- fibre variables of `v` and of `y` are not paired. So the kernel is a Fourier kernel in the
+  -- inner coordinates times phases, and Cauchy–Schwarz handles the rest.
+  have h_inj' : Function.Injective (inner ⊕ᵥ blk') := by
+    simpa [Sum.elim_comp_map] using
+      h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, inl_injective⟩)
+  obtain ⟨η', _, e', ζ', _, h_inner', rfl, h_card', h_chart', h_mass'⟩ :=
+    h'.exists_blockChart h_inj'
+  have h_inj_blk : Function.Injective (inner ⊕ᵥ blk) := by
+    simpa [Sum.elim_comp_map] using
+      h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, inr_injective⟩)
+  obtain ⟨η, _, e, ζ, _, rfl, rfl, h_card, h_chart, h_mass⟩ := h.exists_blockChart h_inj_blk
+  -- The block of `v` consists of outer coordinates of `y`.
+  have h_outer : ∀ i : B', ∃ k : η, e (inl (inl k)) = e' (inr i) :=
+    exists_inl_inl_eq_of_injective e h_inj
+  choose out h_out using h_outer
+  rw [← h_card, ← h_card']
+  exact fourierSqNormLe_of_blockCharts e e' h_inner' h_out h_chart h_chart' h_mass h_mass' hR'
+    h_orth ξ
 
 end Place
 
