@@ -982,12 +982,14 @@ lemma neighbourCosetRep_mem_neighbourLattice {π : (𝔸f E)ˣ} {β : Ô E} {δ 
       neighbourCosetRep a ∈ neighbourLattice X' hπ hκ :=
   add_mem (neighbourTranslation_mem_neighbourLattice hP hπ hκ a.1) a.2.out.property.1
 
-/-- For a prime `N`, a finite set `P` of places with `N = π π̄` split and squarefree
-(`IsSplitSquarefree`), row factors `κ` equal to `1` above `N` (`IsScalingAtM`), a matrix `z`,
-residues `y` modulo `N` at `P`, and a class `q` in `AwayLatticeQuotient`, let `e` be the
-idempotent of `P` and its conjugate places. Then `z - neighbourCosetRep (y, q)` lies in
-`stdLattice` if and only if `e • (-z + neighbourTranslation X X'' y)` and
-`-q.out.val + (z - e • z)` both lie in `stdLattice`. -/
+/-- For a prime `N` and a finite set `P` of places with `N = π π̄` split and squarefree
+(`IsSplitSquarefree`), let `z` be a matrix indexed by `PairIndex X X'' × X'`, let `y` be residues
+modulo `N` at `P` and `q` a class in `AwayLatticeQuotient`, with `κ` the factors scaling the rows
+at the places dividing `β` and `β̄`, each `1` or an adele `δ` of norm one that is `1` above `N`
+(`IsScalingAtM`), and let `e` be the idempotent of `P` and its conjugate places. Then
+`z - neighbourCosetRep (y, q)` is integral (`stdLattice`) if and only if the part above `N` of
+`neighbourTranslation X X'' y - z` is integral and `z - e • z` differs from a representative of
+`q` by an integral matrix. -/
 private lemma sub_neighbourCosetRep_mem_stdLattice_iff {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E}
     {κ : PairIndex X X'' → 𝔸f E} [DecidableEq X] [DecidableEq X''] [Fact N.Prime]
     (hπ : IsSplitSquarefree P (N : E) π) {hκ : IsScalingAtM N β δ κ}
