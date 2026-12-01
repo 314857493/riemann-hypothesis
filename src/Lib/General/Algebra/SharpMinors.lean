@@ -53,7 +53,7 @@ def maximalMinors (A : Matrix r k Λ) (a : Λ) : Set Λ :=
 
 /-- The kernel of `A` on `B ^ k`, for an `O`-module `B`: the vectors `w` such that
 `∑ j, A i j • w j = 0` for every row index `i`. -/
-def matrixKernel (A : Matrix r k O) (B : Type*) [AddCommGroup B] [Module O B] :
+def matrixKernel (A : Matrix r k O) (B : Type*) [AddCommMonoid B] [Module O B] :
     Submodule O (k → B) :=
   ⨅ i : r, LinearMap.ker (∑ j : k, A i j • LinearMap.proj j : (k → B) →ₗ[O] B)
 
@@ -67,7 +67,7 @@ lemma image_maximalMinors (A : Matrix r k Λ) (a : Λ) (ev : Λ →+* O) :
 
 omit [DecidableEq k] in
 /-- A vector lies in `matrixKernel A B` exactly if every row of `A` sends it to `0`. -/
-lemma mem_matrixKernel {A : Matrix r k O} {B : Type*} [AddCommGroup B] [Module O B] {w : k → B} :
+lemma mem_matrixKernel {A : Matrix r k O} {B : Type*} [AddCommMonoid B] [Module O B] {w : k → B} :
     w ∈ matrixKernel A B ↔ ∀ i : r, ∑ j : k, A i j • w j = 0 := by
   simp [matrixKernel]
 
