@@ -28,13 +28,13 @@ open Matrix Polynomial
 
 namespace New
 
-variable {E n : Type} [Field E] [Fintype n] [DecidableEq n]
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- If `γ * A = A * r` and `s * A = 0`, then `γ + A * s` has the characteristic polynomial of
 `γ`. In words: `γ` keeps the span of the columns of `A`, and the added matrix has values in this
 span and maps it to `0`. -/
-lemma charpoly_add_mul_of_mul_eq_zero {γ A r s : Matrix n n E} (h_keeps : γ * A = A * r)
-    (h_zero : s * A = 0) : (γ + A * s).charpoly = γ.charpoly := by
+lemma charpoly_add_mul_of_mul_eq_zero {E : Type*} [CommRing E] {γ A r s : Matrix n n E}
+    (h_keeps : γ * A = A * r) (h_zero : s * A = 0) : (γ + A * s).charpoly = γ.charpoly := by
   -- The two products of the same two block matrices are block triangular, with the diagonal
   -- blocks `r`, `γ + A * s` and `r`, `γ`.
   have h_left : fromBlocks 1 0 A 1 * fromBlocks r s (-(A * r)) γ
@@ -44,11 +44,12 @@ lemma charpoly_add_mul_of_mul_eq_zero {γ A r s : Matrix n n E} (h_keeps : γ * 
   have h_eq : r.charpoly * (γ + A * s).charpoly = r.charpoly * γ.charpoly := by
     rw [← charpoly_fromBlocks_zero₂₁ r s, ← charpoly_fromBlocks_zero₂₁ r s, ← h_left, ← h_right,
       charpoly_mul_comm]
-  exact mul_left_cancel₀ r.charpoly_monic.ne_zero h_eq
+  exact r.charpoly_monic.isRegular.left h_eq
 
 /-- An invertible matrix `γ` with `γ * X = X * r`, where `X ≠ 0` and `r` is singular, has a
 reducible characteristic polynomial. -/
-lemma not_irreducible_charpoly_of_mul_eq_mul {γ X r : Matrix n n E} (hγ : γ.det ≠ 0) (hX : X ≠ 0)
+lemma not_irreducible_charpoly_of_mul_eq_mul {E : Type*} [Field E] {γ X r : Matrix n n E}
+    (hγ : γ.det ≠ 0) (hX : X ≠ 0)
     (h_keeps : γ * X = X * r) (hr : r.det = 0) : ¬Irreducible γ.charpoly := by
   intro h_irred
   -- The polynomial of `r`, taken at `γ`, kills `X`. So it has a common factor with the
@@ -64,7 +65,9 @@ lemma not_irreducible_charpoly_of_mul_eq_mul {γ X r : Matrix n n E} (hγ : γ.d
     eq_of_monic_of_dvd_of_natDegree_le γ.charpoly_monic r.charpoly_monic h_dvd (by simp)
   exact hγ (by rw [det_eq_sign_charpoly_coeff, ← h_eq, ← det_eq_sign_charpoly_coeff, hr])
 
-variable [StarRing E]
+section
+
+variable {E : Type*} [CommRing E] [StarRing E]
 
 /-- The stabiliser in the unitary group `U J` of the span of the columns of `X`: the isometries
 `γ` of `J` with `γ * X = X * r` for some matrix `r`. -/
@@ -128,7 +131,13 @@ structure IsIsotropicFrame (J X Y : Matrix n n E) : Prop where
   `Y * (e * v)`, that is, the columns of `Y` span `A^⊥`. -/
   spans : ∃ e b : Matrix n n E, Y * e + b * (Xᴴ * J) = 1
 
+end
+
 namespace IsIsotropicFrame
+
+section
+
+variable {E : Type*} [CommRing E] [StarRing E] {J X Y : Matrix n n E}
 
 /-- In an isotropic frame `(J, X, Y)`, every vector orthogonal to the columns of `X` is a
 combination of those of `Y`, with coefficients given by one matrix `e`: `Xᴴ J v = 0` implies
@@ -175,6 +184,12 @@ lemma orthogonal_mul (h : IsIsotropicFrame J X Y) {γ : U J} (hγ : γ ∈ spanS
     _ = rᴴ * (Xᴴ * (J * Y)) := by rw [hr]; simp [β, mul_assoc]
     _ = 0 := by rw [h.orthogonal, mul_zero]
 
+end
+
+section
+
+variable {E : Type*} [Field E] [StarRing E] {J X Y : Matrix n n E}
+
 /-- In an isotropic frame `(J, X, Y)`, the matrix `X ≠ 0` is singular, since its columns span an
 isotropic subspace for the nondegenerate form `J`. -/
 lemma det_eq_zero (h : IsIsotropicFrame J X Y) (hX : X ≠ 0) : X.det = 0 := by
@@ -193,12 +208,15 @@ lemma not_irreducible_charpoly (h : IsIsotropicFrame J X Y) (hX : X ≠ 0) {γ :
   exact not_irreducible_charpoly_of_mul_eq_mul (GeneralLinearGroup.det_ne_zero (γ : GL n E))
     hX h_keeps h_singular
 
+end
+
 /-- In an isotropic frame `(J, X, Y)` (a nondegenerate hermitian `J`, the columns of `X` spanning
 an isotropic subspace `A` and those of `Y` its orthogonal `A^⊥`), let the isometry `γ` keep `A`
 and let the isometry `ν` lie in the unipotent radical of the stabiliser of `A`, that is, `(ν, 1)`
 is in the dilation group of `X`: `ν` fixes `A` and is the identity on `A^⊥` modulo `A`. Then
 `ν * γ` has the characteristic polynomial of `γ`. -/
-lemma charpoly_radical_mul (h : IsIsotropicFrame J X Y) {ν γ : U J}
+lemma charpoly_radical_mul {E : Type*} [CommRing E] [StarRing E] {J X Y : Matrix n n E}
+    (h : IsIsotropicFrame J X Y) {ν γ : U J}
     (hν : (ν, 1) ∈ dilationGroup X) (hγ : γ ∈ spanStabilizer J X) :
     ((ν * γ : U J) : Matrix n n E).charpoly = (γ : Matrix n n E).charpoly := by
   -- The matrix `N = ν - 1` maps the space into `A^⊥`, `A^⊥` into `A` and `A` to `0`. With the
