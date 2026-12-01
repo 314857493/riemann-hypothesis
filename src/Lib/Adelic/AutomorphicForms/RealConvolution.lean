@@ -564,7 +564,8 @@ open MeasureTheory ENNReal New
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {s : n → ℤˣ} {V : Space E n s} {e : GInf E s → ℂ}
 
-/-- Right convolution commutes with a countable sum whose sum of norms is uniformly bounded. -/
+/-- For integrable measurable `e` and measurable `W i` with `∑' i, ‖W i x‖ₑ ≤ M < ⊤` for all `x`,
+right convolution by `e` commutes at every `g` with their countable sum. -/
 lemma New.tsum_realConv_eq (he : Integrable e) (he_meas : Measurable e) {ι : Type*} [Countable ι]
     {W : ι → G E s → ℂ} (hW_meas : ∀ i, Measurable (W i)) {M : ℝ≥0∞} (hM : M ≠ ⊤)
     (h_le : ∀ g : G E s, ∑' i : ι, ‖W i g‖ₑ ≤ M) (g : G E s) :
@@ -594,7 +595,10 @@ theorem New.Space.exists_form_eq_tsum_of_fixesLeft (he : IsIdempotentKernel e)
   -- The series is the convolution with `e` of the bounded sum of the `W i`.
   have h_bounded (g : G E s) : ‖∑' i : ι, W i g‖ ≤ M.toReal := by
     simpa using toReal_mono hM (eNorm_tsum_le_tsum_eNorm.trans (h_le g))
-  simp only [tsum_realConv_eq he.integrable he.continuous.measurable hW_meas hM h_le]
+  -- Convolve term by term.
+  have h_termwise (g : G E s) : ∑' i, realConv e (W i) g = realConv e (fun x ↦ ∑' i, W i x) g :=
+    tsum_realConv_eq he.integrable he.continuous.measurable hW_meas hM h_le g
+  simp only [h_termwise]
   exact exists_form_eq_realConv K ⟨by fun_prop, M.toReal, h_bounded⟩ h_invariant h_level he
 
 /-- **Poincaré series.** Let the sum of countably many measurable `W i`, with `∑ i, ‖W i‖` bounded,

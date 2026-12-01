@@ -159,11 +159,11 @@ lemma realConv_partialKernel {k : GInf E s → ℂ} (φ : TestFunction (Gf E n))
     realConv k (fun g : G E s ↦ V.partialKernel k φ Z g x) =
       fun g : G E s ↦ V.partialKernel k φ Z g x := by
   ext g
-  let W (γ : U V.J) (u : G E s) := V.kernelTerm k φ (Z.indicator 1) u γ x
-  have hk : Measurable k := he.continuous.measurable
-  have hW (γ : U V.J) : Measurable (W γ) := by dsimp only [W]; fun_prop
-  change realConv k (fun u ↦ ∑' γ, W γ u) g = ∑' γ, W γ g
-  rw [← tsum_realConv_eq he.integrable he.continuous.measurable hW ENNReal.ofReal_ne_top hT]
+  let W (γ : U V.J) (u y : G E s) := V.kernelTerm k φ (Z.indicator 1) u γ y
+  have hW (γ) : Measurable fun u ↦ W γ u x :=
+    (V.measurable_kernelTerm φ _ γ he.continuous.measurable).of_uncurry_right (f := W γ)
+  simp only [partialKernel]
+  rw [← tsum_realConv_eq he.integrable he.continuous.measurable hW ENNReal.ofReal_ne_top hT g]
   exact tsum_congr fun γ ↦ V.integral_mul_kernelTerm φ he (Z.indicator 1) g γ x
 
 /-- The matrices `A.isotropicCols` and `A.perpCols` of a cusp frame `A` of size `δ` for `V.move x`
