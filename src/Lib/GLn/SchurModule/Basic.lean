@@ -624,29 +624,29 @@ lemma map_fockPairing :
   simp [fockPairing, map_jetPairing, h_coe]
 
 /-- For a commutative ring `R`, index type `Φ`, finite row types `n τ` and `n' τ`, a family `z` of
-`n' τ × n τ` matrices over `R`, a polynomial `q` in the rows `n' τ`, an index `τ` in `Φ`, a row
-`a` of `n τ`, and a column `k`, the partial derivative of `rowSubst z q` with respect to
-`(⟨τ, a⟩, k)` is `∑ b : n' τ, z τ b a • rowSubst z (q.pderiv (⟨τ, b⟩, k))`. -/
-private lemma pderiv_rowSubst (q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) (a : n τ) (k : ℕ) :
-    (rowSubst z q).pderiv (⟨τ, a⟩, k) =
-      ∑ b : n' τ, z τ b a • rowSubst z (q.pderiv (⟨τ, b⟩, k)) := by
+`n' τ × n τ` matrices over `R`, a polynomial `Q` in the rows `n' τ`, an index `τ` in `Φ`, a row
+`a` of `n τ`, and a column `k`, the partial derivative of `rowSubst z Q` with respect to
+`(⟨τ, a⟩, k)` is `∑ b : n' τ, z τ b a • rowSubst z (Q.pderiv (⟨τ, b⟩, k))`. -/
+private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) (a : n τ) (k : ℕ) :
+    (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
+      ∑ b : n' τ, z τ b a • rowSubst z (Q.pderiv (⟨τ, b⟩, k)) := by
   classical
-  -- By induction on `q` (Leibniz rule).
-  induction q using MvPolynomial.induction_on with
+  -- By induction on `Q` (Leibniz rule).
+  induction Q using MvPolynomial.induction_on with
   | C r => simp [rowSubst]
-  | add q₁ q₂ h₁ h₂ => simp [h₁, h₂, sum_add_distrib, smul_add]
-  | mul_X q j h_q =>
-    -- The Leibniz rule for `rowSubst z q * rowSubst z (X j)`; the derivative of `rowSubst z (X j)`
+  | add Q₁ Q₂ h₁ h₂ => simp [h₁, h₂, sum_add_distrib, smul_add]
+  | mul_X Q j h_Q =>
+    -- The Leibniz rule for `rowSubst z Q * rowSubst z (X j)`; the derivative of `rowSubst z (X j)`
     -- is an entry of `z`.
     obtain ⟨⟨τ', b'⟩, k'⟩ := j
     have h_X : rowSubst z (X (⟨τ', b'⟩, k')) = ∑ d : n τ', z τ' b' d • X (⟨τ', d⟩, k') := by
       simp [rowSubst]
-    -- Both sides are `z τ b' a • rowSubst z q` if `τ' = τ` and `k' = k`, and `0` otherwise;
+    -- Both sides are `z τ b' a • rowSubst z Q` if `τ' = τ` and `k' = k`, and `0` otherwise;
     -- `aesop` matches the dependent pairs.
-    suffices h : (rowSubst z q * ∑ x : n τ',
+    suffices h : (rowSubst z Q * ∑ x : n τ',
           if (τ' = τ ∧ x ≍ a) ∧ k' = k then z τ' b' x • 1 else 0) =
-        ∑ x : n' τ, if (τ' = τ ∧ b' ≍ x) ∧ k' = k then z τ x a • rowSubst z q else 0 by
-      simpa [h_q, mul_sum (ι := n' _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add, h_X]
+        ∑ x : n' τ, if (τ' = τ ∧ b' ≍ x) ∧ k' = k then z τ x a • rowSubst z Q else 0 by
+      simpa [h_Q, mul_sum (ι := n' _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add, h_X]
         using h
     aesop (add simp ite_and)
 
