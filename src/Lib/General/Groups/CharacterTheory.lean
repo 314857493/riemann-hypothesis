@@ -471,7 +471,7 @@ lemma IsIrreducibleChar.classInner_self (hχ : IsIrreducibleChar χ) : classInne
 /-- For a finite group `G`, a simple finite-dimensional complex representation `W` of `G`, and
 a class function `φ : G → ℂ` (`IsClassFunction φ`), there is a scalar `c : ℂ` such that
 `∑ x : G, conj (W.character x) * φ (x * y) = c * W.character y` for every `y : G`. -/
-private lemma exists_sum_conj_character_mul_eq_mul [Fintype G] (W : FDRep ℂ G)
+private lemma exists_sum_conj_character_mul_eq_mul (W : FDRep ℂ G)
     [CategoryTheory.Simple W] {φ : G → ℂ} (hφ : IsClassFunction φ) :
     ∃ c : ℂ, ∀ y : G, ∑ x : G, conj (W.character x) * φ (x * y) = c * W.character y := by
   classical
