@@ -78,9 +78,9 @@ namespace New.ThetaTori.IsHermitianAction
 
 open MeasureTheory Complex NNReal Function Finset LinearMap Ideal Filter FiniteDimensional
 
-variable {V R : Type} [FinComplexSpace V] [CommRing R] [StarRing R] [IsDomain R]
+variable {V R : Type} [FinComplexSpace V] [CommRing R] [StarRing R]
   {L : Submodule ℤ V} {B : LatticeForm L} {F : R →+* V →L[ℂ] V} {f : V → ℂ}
-  {β c d : R} [IsFullRankLattice L]
+  {β c d : R}
   (h : IsHermitianAction L B F β) {v : Valuation ℂ ℝ≥0} [NeZero c] [NeZero d] {A : LatticeForm L}
 
 /-- The action of `a` on the points of `V` of finite order modulo `L`: `x ↦ F a x`, again of finite
@@ -91,10 +91,6 @@ abbrev torsionAction (a : R) (x : torsionPoints L) : torsionPoints L :=
 include h
 
 /-! ### Normalised translations, sizes and torsion points -/
-
-section
-
-omit [IsDomain R] [IsFullRankLattice L]
 
 /-- The commutator of the normalised translations by `x` and `y` is `exp (2 π i E(x, y))`, where
 `E` is the Riemann form of `B`. -/
@@ -125,9 +121,7 @@ lemma sizeAt_add (x w : torsionPoints L) :
 lemma sizeAt_eq_normShift (x : torsionPoints L) : B.sizeAt v f x = v (h.normShift x f 0) := by
   simpa [normalizedShift, canonicalMultiplier] using h.sizeAt_add x 0
 
-end
-
-variable [Module.Finite ℤ R]
+variable [IsDomain R] [IsFullRankLattice L] [Module.Finite ℤ R]
 
 /-- A point `a` of `c⁻¹ L` (the vectors that `F c` maps into `L`) has finite order modulo `L`. -/
 lemma mem_torsionPoints (a : divLattice L F c) : (a : V) ∈ torsionPoints L := by
