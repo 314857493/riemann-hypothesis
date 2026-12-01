@@ -59,18 +59,14 @@ lemma mem_parabolic_iff_blockTriangular {α : Type} [LinearOrder α] {lev : n �
 `e_i`. -/
 lemma mem_parabolic_ne : g ∈ parabolic (· ≠ i) ↔ ∀ j ≠ i, g j i = 0 := by
   rw [mem_parabolic_iff_blockTriangular]
-  refine ⟨fun hg j hj ↦ hg (prop_lt_iff_not_and.2 ⟨not_not.2 rfl, hj⟩), fun hg a b h_lt ↦ ?_⟩
-  obtain ⟨rfl, ha⟩ : b = i ∧ a ≠ i := by simpa [prop_lt_iff_not_and] using h_lt
-  exact hg a ha
+  simpa using blockTriangular_notMem_iff g.val ({i} : Set n)
 
 /-- An element `g` lies in `parabolic (· = i)`, the block triangular matrices for the levels
 `(· = i)`, exactly when `g i j = 0` for all `j ≠ i`: the group is the stabiliser of the hyperplane
 spanned by the `e_j`, `j ≠ i`. -/
 lemma mem_parabolic_eq : g ∈ parabolic (· = i) ↔ ∀ j ≠ i, g i j = 0 := by
   rw [mem_parabolic_iff_blockTriangular]
-  refine ⟨fun hg j hj ↦ hg (prop_lt_iff_not_and.2 ⟨hj, rfl⟩), fun hg a b h_lt ↦ ?_⟩
-  obtain ⟨hb, rfl⟩ : b ≠ i ∧ a = i := prop_lt_iff_not_and.1 h_lt
-  exact hg b hb
+  simpa using blockTriangular_notMem_iff g.val ({i}ᶜ : Set n)
 
 omit [Fintype n] in
 /-- A vector is a multiple of `e_i` exactly when its other coordinates vanish. -/
