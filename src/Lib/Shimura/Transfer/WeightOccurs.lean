@@ -10,7 +10,7 @@ public import Lib.General.Combinatorics
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.DiscreteSeries.Character.WeylCharacterFormula
 import Lib.GLn.SchurModule.SchurNorm
-import Lib.General.NumberTheory.FrobeniusOrbits
+import Lib.General.Algebra.IntegerPowerProducts
 import Lib.Shimura.TraceFormula.MarkedDefiniteSums
 import Lib.Shimura.Transfer.MarkedPairs
 
@@ -179,6 +179,48 @@ lemma New.Variety.sum_basis_comp_mul_prod_rootCoeffEval_eq {E : Type} [Field E] 
         simp only [h_sum_marked, h_const, pow_add, ← mul_sum, map_mul]
         ring
 
+/-- Let `f` be an element of `heckeAlgebra (Fin a) ℂ 𝔑` whose unweighted marked orbit sum
+`countTerm True f 1` has finite support, and let `q σ` be integer polynomials in `a` variables for
+each complex embedding `σ : E →+* ℂ`. If the marked orbit sum weighted by the `X ^ d` coefficient of
+`localTerm (2 * α)` vanishes for every `α : Fin (∑ σ, (q σ).totalDegree + 1) → 𝓞 E`, then the
+marked orbit sum weighted by the `X ^ d` coefficient of the Lagrange factor times
+`∏ σ, rootCoeffEval (lieRoots P r_k σ) (q σ)` vanishes as well, where `P` is the characteristic
+polynomial of the class and `r_k = numberedRoots (Φ v₀) P k` its marked root. -/
+private lemma New.Variety.finsum_countTerm_lagrange_mul_prod_eq_zero {E : Type} [Field E]
+    [CMBase E] {a : ℕ} {q : (E →+* ℂ) → MvPolynomial (Fin a) ℤ} {𝔑 : 𝓞 E}
+    {f : heckeAlgebra (Fin a) ℂ 𝔑} {d : ℕ} (h_fin : (countTerm True f 1).support.Finite)
+    (h_sum : ∀ α : Fin (∑ σ : E →+* ℂ, (q σ).totalDegree + 1) → 𝓞 E,
+      ∑ᶠ c, countTerm True f (fun P μ ↦ (localTerm (2 * α) P μ).coeff d) c = 0) :
+    ∑ᶠ c, countTerm True f (fun P k ↦
+      ((Lagrange.basis univ (numberedRoots (Φ v₀) P) k).comp
+        (X * C (numberedRoots (Φ v₀) P k)) *
+        ∏ σ : E →+* ℂ, rootCoeffEval (lieRoots P (numberedRoots (Φ v₀) P k) σ) (q σ)).coeff d)
+      c = 0 := by
+  classical
+  let lagrange (P : E[X]) (k : Fin a) : ℂ[X] :=
+    (Lagrange.basis univ (numberedRoots (Φ v₀) P) k).comp (X * C (numberedRoots (Φ v₀) P k))
+  simp_rw [finsum_countTerm_eq_sum _ h_fin, ← sum_coe_sort h_fin.toFinset] at h_sum ⊢
+  -- A class `c` has a characteristic polynomial `P c` and a marked root, numbered `μ c`. Now
+  -- `h_sum` says that the linear form `L` (multiply by the Lagrange factor, take the `X ^ d`
+  -- coefficient, sum over classes) kills the products `∏ (1 - σ (2 α) t)`, `t` in `lieRoots`, for
+  -- all `α`; by `map_prod_rootCoeffEval_eq_zero` it then kills the products of the `q σ`.
+  -- `c.val.out` is a triple (frame, element `y`, marked index), as in `countTerm`
+  let P (c : h_fin.toFinset) : E[X] := c.val.out.snd.fst.val.charpoly
+  let μ (c : h_fin.toFinset) : Fin a := c.val.out.snd.snd
+  let L : (h_fin.toFinset → ℂ[X]) →ₗ[ℂ] ℂ :=
+    dotProductBilin ℂ ℂ (fun c : h_fin.toFinset ↦ countTerm True f 1 c) ∘ₗ
+      (lcoeff ℂ d).compLeft h_fin.toFinset ∘ₗ mulLeft ℂ fun c ↦ lagrange (P c) (μ c)
+  have h_card (c : h_fin.toFinset) (σ : E →+* ℂ) :
+      (lieRoots (P c) (numberedRoots (Φ v₀) (P c) (μ c)) σ).card = a := by
+    simp [P, lieRoots, card_roots_eq_natDegree]
+  have h_degree (σ : E →+* ℂ) :
+      (q σ).totalDegree ≤ Fintype.card (Fin (∑ τ, (q τ).totalDegree + 1)) := by
+    simp [sum_eq_add_sum_subtype_ne _ σ, add_assoc]
+  change L (fun c ↦ ∏ σ, rootCoeffEval
+    (lieRoots (P c) (numberedRoots (Φ v₀) (P c) (μ c)) σ) (q σ)) = 0
+  exact map_prod_rootCoeffEval_eq_zero h_degree algebraicIndependent_embedding_two_mul h_card L
+    h_sum
+
 /-- Comparison of trace formulas, for `a` odd and `𝔑` neat. Let the trace of `ξ y⁻¹` at regular `y`
 be the product of the values of `q σ` at the eigenvalues of `σ y` (`q` as in
 `sum_basis_comp_mul_prod_rootCoeffEval_eq`), and let `f` be regular of cuspidal type `χ` at `w₀`. If
@@ -232,30 +274,9 @@ lemma New.Variety.trace_definiteForms_rep_eq_zero_of_isNullHecke {E : Type} [Fie
           trace_definiteForms_eq_finsum_countTerm ξ hN h_reg h_weight
       _ = _ :=
           (finsum_countTerm_marked_eq_definite hN (by simpa using ha) h_reg hχ h_type w h_both).symm
-  rw [h_trace]
   -- Both sums run over the finite set `h_fin.toFinset`, and the constant `mult` cancels.
-  simp_rw [finsum_countTerm_eq_sum _ h_fin, ← sum_coe_sort h_fin.toFinset, w, mul_div_assoc',
-    ← sum_div, div_eq_zero_iff, h_mult, or_false] at h_sum ⊢
-  -- A class `c` has a characteristic polynomial `P c` and a marked root, numbered `μ c`. Now
-  -- `h_sum` says that the linear form `L` (multiply by the Lagrange factor, take the `X ^ d`
-  -- coefficient, sum over classes) kills the products `∏ (1 - σ (2 α) t)`, `t` in `lieRoots`, for
-  -- all `α`; by `map_prod_rootCoeffEval_eq_zero` it then kills the products of the `q σ`.
-  -- `c.val.out` is a triple (frame, element `y`, marked index), as in `countTerm`
-  let P (c : h_fin.toFinset) : E[X] := c.val.out.snd.fst.val.charpoly
-  let μ (c : h_fin.toFinset) : Fin a := c.val.out.snd.snd
-  let L : (h_fin.toFinset → ℂ[X]) →ₗ[ℂ] ℂ :=
-    dotProductBilin ℂ ℂ (fun c : h_fin.toFinset ↦ countTerm True f 1 c) ∘ₗ
-      (lcoeff ℂ d).compLeft h_fin.toFinset ∘ₗ mulLeft ℂ fun c ↦ lagrange (P c) (μ c)
-  have h_card (c : h_fin.toFinset) (σ : E →+* ℂ) :
-      (lieRoots (P c) (numberedRoots (Φ v₀) (P c) (μ c)) σ).card = a := by
-    simp [P, lieRoots, card_roots_eq_natDegree]
-  have h_degree (σ : E →+* ℂ) :
-      (q σ).totalDegree ≤ Fintype.card (Fin (∑ τ, (q τ).totalDegree + 1)) := by
-    simp [sum_eq_add_sum_subtype_ne _ σ, add_assoc]
-  change L (fun c ↦ ∏ σ, rootCoeffEval
-    (lieRoots (P c) (numberedRoots (Φ v₀) (P c) (μ c)) σ) (q σ)) = 0
-  exact map_prod_rootCoeffEval_eq_zero h_degree algebraicIndependent_embedding_two_mul h_card L
-    h_sum
+  simpa [h_trace, finsum_countTerm_eq_sum _ h_fin, w, lagrange, mul_div_assoc', ← sum_div,
+    h_mult] using finsum_countTerm_lagrange_mul_prod_eq_zero h_fin h_sum
 
 /-- `φ` is a definite form of level `𝔑` with coefficients in `ξ`, a test vector, and an
 eigenvector of the Hecke operators at the safe places with eigenvalues `θ`. -/

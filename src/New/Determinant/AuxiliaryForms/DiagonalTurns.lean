@@ -242,6 +242,18 @@ lemma gridChar_subdiag (ϑ : D.MFoldTwist) (c : Bool) (l : ℕ) :
     gridChar ϑ c l (D.GridIndex true j (j + 1)) = gridChar ϑ c l (D.GridIndex false (j + 1) j) := by
   simp only [gridChar, card_congr (D.subdiagEquiv j)]
 
+/-- On the diagonal, the rank in grid `Y` is odd and grid `Ỹ` has one more dimension.
+Thus adjoining the diagonal line preserves the rounded-up half-rank and increases the
+rounded-down half-rank by one. -/
+private lemma diagonal_half_ranks (j : ℕ) :
+    (card (D.GridIndex true j j) + 1) / 2 = (card (D.GridIndex false j j) + 1) / 2 ∧
+    card (D.GridIndex true j j) / 2 = card (D.GridIndex false j j) / 2 + 1 := by
+  have h_card : card (D.GridIndex true j j) = card (D.GridIndex false j j) + 1 := by
+    simpa only [card_sum, card_unit] using (card_congr (D.gridDiagEquiv j)).symm
+  have h_parity := D.card_gridIndex_mod_two false j j
+  change card (D.GridIndex false j j) % 2 = (j + j + 1) % 2 at h_parity
+  omega
+
 /-- The kernel of the edge from `Ỹ^j_j = Y^j_j ⊕ E ẽ_j` to `Ỹ^(j+1)_j`, at the points `h ⊕ u ^ j`
 (with `u = flipScalar`) and `g`, is the product of the kernel `columnLineKernel` of the line at `g`
 and the kernel of the edge from `Y^j_j` to `S = Y^(j+1)_j` at `h` and `subdiagMap g`. The matrix `X`
@@ -271,11 +283,7 @@ lemma modKernel_eq_columnLineKernel_mul (ϑ : D.MFoldTwist) (hj : j < D.m)
   -- The characters agree by the parities of the ranks, as `D.t` is odd.
   have h_char : gridChar ϑ false j (D.GridIndex true j j) =
       gridChar ϑ false j (D.GridIndex false j j) * 1 := by
-    obtain ⟨t, ht⟩ := D.t_odd
-    have h_rank : (card (D.GridIndex true j j) + 1) / 2 =
-        (card (D.GridIndex false j j) + 1) / 2 := by
-      simp only [card_gridIndex, ht, Bool.toNat_true, Bool.toNat_false]
-      grind
+    have h_rank := (diagonal_half_ranks (D := D) j).1
     simp [gridChar, h_rank]
   -- The point mass at `X` is the product of the point masses at its two blocks of columns.
   have h_datum := single_one_eq_mul_of_coordinates X (fun Y ↦ (Y.submatrix ι e).toCols₁)
@@ -322,11 +330,7 @@ lemma rowLineKernel_mul_modKernel (ϑ : D.MFoldTwist) (hj : j < D.m)
   -- The characters differ by `υ` by the parities of the ranks, as `D.t` is odd.
   have h_char : gridChar ϑ true j (D.GridIndex true (j + 1) (j + 1)) =
       gridChar ϑ true j (D.GridIndex false (j + 1) (j + 1)) * WeilData.upsilonU1 := by
-    obtain ⟨t, ht⟩ := D.t_odd
-    have h_rank : card (D.GridIndex true (j + 1) (j + 1)) / 2 =
-        card (D.GridIndex false (j + 1) (j + 1)) / 2 + 1 := by
-      simp only [card_gridIndex, ht, Bool.toNat_true, Bool.toNat_false]
-      grind
+    have h_rank := (diagonal_half_ranks (D := D) (j + 1)).2
     simp [gridChar, h_rank, mul_assoc, pow_succ]
   -- The point mass at `X` is the product of the point masses at its two blocks of rows.
   have h_datum := single_one_eq_mul_of_coordinates X (fun Y ↦ (Y.submatrix e ι).toRows₁)
@@ -481,6 +485,15 @@ lemma char_diagonalCorner (ϑ : D.MFoldTwist) : (D.diagonalCorner j).char ϑ =
     (edgeChar ϑ (columnEdge false j j) * edgeChar ϑ (rowEdge false j j))⁻¹ := by
   simp [Corner.char, edgeChar, IsVerticalEdge]
 
+/-- For `S = Y^(j+1)_j` the number of columns modulo `𝔪`, the modulus `gridModulus ϑ`, is at most
+`vectorCountBound ϑ`. -/
+lemma card_column_le_vectorCountBound (hj : j < D.m) (ϑ : D.MFoldTwist) :
+    card (Matrix (D.GridIndex false (j + 1) j) Unit (gridModulus ϑ).ResidueRing) ≤ vectorCountBound
+      ϑ :=
+  (card_congr Matrix.of.symm).trans_le <| by
+    simpa [vectorCountBound] using Nat.pow_le_pow_right Fintype.card_pos
+      (D.card_gridIndex_le hj hj.le)
+
 /-- If the kernel from the line with column `v` is `c` times the Fourier transform of the kernels to
 the line with rows `v'`, the same holds for their `periodPairing`, the integral of such a kernel
 against a form `φ` on `Ỹ^(j+1)_j` and a form `y` on `Y^(j+1)_j` translated by the point `z` of the
@@ -600,9 +613,7 @@ lemma exists_transfersPeriods_diagonal (hj : j < D.m) :
         ((D.diagonalCorner j).columnFourier (ψ ϑ) (Ψ' ϑ) S v') := by
     simp only [edges_downPath, edges_rightPath] at hΨ' ⊢
     obtain ⟨Ψ, hΨ, h_match⟩ := (isTurn_diagonalCorner hj q ϑ).exists_isPathDatum (hΨ' ϑ) σ (ψ ϑ)
-    exact ⟨Ψ, hΨ.mono (Nat.mul_le_mul_right _ ((card_congr Matrix.of.symm).trans_le <| by
-      simpa [vectorCountBound] using Nat.pow_le_pow_right Fintype.card_pos
-        (D.card_gridIndex_le hj hj.le))), h_match⟩
+    exact ⟨Ψ, hΨ.mono (Nat.mul_le_mul_right _ (card_column_le_vectorCountBound hj ϑ)), h_match⟩
   choose Ψ hΨ h_match using h_exists_matched
   refine ⟨Ψ, hΨ, fun Ξ hΞ ↦ isProportional_of_columnPeriod hj fun z p ↦ ?_⟩
   obtain ⟨β, hβ⟩ := hΞ.exists_rowPeriod_eq_mul hj z (τ p)

@@ -9,7 +9,6 @@ import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Rigidity.RepresentationsAndCasimirs
 import Lib.Adelic.Adeles.AdditiveCharacter
-import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.General.Analysis.HolomorphicIntegrals
 
 /-!
@@ -120,7 +119,7 @@ abbrev smoothMatrixFunctions.restrictU : smoothMatrixFunctions n E →ₗ[ℂ] U
 
 /-- Smooth functions on `U(diag ε)`: the restrictions to the group of the smooth functions on all
 matrices. -/
-abbrev SmoothU : Submodule ℂ (USign ε → E) := LinearMap.range (restrictU ε E)
+def SmoothU : Submodule ℂ (USign ε → E) := LinearMap.range (restrictU ε E)
 
 /-! ### The action induced on the range of a linear map -/
 

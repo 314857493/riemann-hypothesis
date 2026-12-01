@@ -127,17 +127,12 @@ lemma pow_mul_identitySecondMoment_le_mul_mainSecondMoment [hS : S.IsAdmissible]
     (places : Finset (S.chosenPlaces 0)) :
     S.b ^ (5 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment ≤
       (S.b ^ (6 * 𝔰.k))⁻¹ ^ #places * S.mainSecondMoment := by
-  have hb : 1 ≤ S.b := S.one_le_b
-  have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   have h_places : #places ≤ Core.numInfPlaces E :=
     places.card_le_univ.trans_eq (S.card_chosenPlaces 0)
-  rw [inv_pow, le_inv_mul_iff₀ (by positivity)]
-  calc _ ≤ (S.b ^ (6 * 𝔰.k)) ^ Core.numInfPlaces E *
-        (S.b ^ (5 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment) := by
-        gcongr
-        exact one_le_pow₀ hb
-    _ = S.b ^ (11 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment := by ring
-    _ ≤ S.mainSecondMoment := hS.mul_identitySecondMoment_le
+  apply pow_mul_identitySecondMoment_le_of_add_le
+  calc _ ≤ 5 * (𝔰.k * Core.numInfPlaces E) + 6 * 𝔰.k * Core.numInfPlaces E :=
+        Nat.add_le_add_left (Nat.mul_le_mul_left _ h_places) _
+    _ = _ := by ring
 
 /-- For each chosen place `w` above `p₀`, let `vectors w` be a nonzero vector of the span of the
 frame modulo `w`. If its Boolean is `true`, it is taken modulo the conjugate of `w` instead. Let `s`
@@ -205,6 +200,37 @@ lemma div_levelPrime_pow_mul_mainSecondMoment_le :
       field
     _ ≤ _ := by grw [← div_eq_inv_mul, h_eight]
 
+/-- Suppose `Ω` avoids scalar cosets, is disjoint from `reducedImage besselS`, and satisfies
+`p₀ ^ f ≤ S.meetNorm s` for every `s ∈ Ω`. Then the second moment of the full amplitude sum over `Ω`
+is at most `2 * ((b ^ (2 * f) / p₀ ^ f) ^ k * 𝒟_main + b ^ (-30) * 𝒟_id)`. -/
+private lemma secondMoment_non_coset_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+    {Ω : Set S.ResidueGL}
+    (h_avoid : S.AvoidsScalarCosets Ω)
+    (h_off : ∀ s ∈ Ω, s ∉ S.reducedImage besselS)
+    (h_meet : ∀ s ∈ Ω,
+      (S.levelPrime 0 ^ Core.numInfPlaces E : ℕ) ≤ S.meetNorm s) :
+    secondMoment (S.amplitudeSum .full Set.univ) Ω ≤
+      2 * ((S.b ^ (2 * Core.numInfPlaces E) /
+        (S.levelPrime 0 ^ Core.numInfPlaces E : ℕ)) ^ 𝔰.k * S.mainSecondMoment +
+        (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) := by
+  have hb : 1 ≤ S.b := S.one_le_b
+  have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
+  have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
+  let linkBound : ℝ := (S.b ^ (2 * Core.numInfPlaces E) /
+    (S.levelPrime 0 ^ Core.numInfPlaces E : ℕ)) ^ 𝔰.k * S.mainSecondMoment
+  have h_link_nonneg : 0 ≤ linkBound := by
+    dsimp [linkBound]
+    positivity
+  calc _ = secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω :=
+        secondMoment_univ_eq_secondMoment_compl_besselS h_off
+    _ ≤ (√linkBound + (S.b ^ 15)⁻¹ * √S.identitySecondMoment) ^ 2 := by
+      rw [← Real.sqrt_le_left (by positivity)]
+      exact sqrt_secondMoment_compl_besselS_le h_avoid h_link_nonneg
+        (linkSecondMoment_le_of_le_meetNorm
+          (pow_ne_zero _ (S.levelPrime_prime_and_ne 0).1.ne_zero) h_meet)
+    _ ≤ 2 * (linkBound + (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) := by
+      grw [add_sq_le, mul_pow, Real.sq_sqrt h_link_nonneg, Real.sq_sqrt h_id_nonneg]
+
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
 (`IsAdmissible`). Let `D_X = sourceDim` be the number of pairs of a class and a coordinate, and
 suppose `‖P_s‖² ≤ 2 D_X` for all `s`. At each of the `f` chosen places `w` above `p₀`, `vectors w`
@@ -243,17 +269,13 @@ lemma secondMoment_fixer_univ_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
     have h_avoid : S.AvoidsScalarCosets Ω := fun ζ h_int _ _ s hs h ↦ hs.2 ⟨⟨ζ, h_int⟩, h⟩
     have h_off : ∀ s ∈ Ω, s ∉ S.reducedImage besselS :=
       fun s hs h ↦ hs.2 ⟨1, inScalarCoset_one h⟩
-    calc _ = secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω := by
-          rw [← secondMoment_eq_sum_secondMoment_singleton,
-            secondMoment_univ_eq_secondMoment_compl_besselS h_off]
-      _ ≤ (√linkBound + (S.b ^ 15)⁻¹ * √S.identitySecondMoment) ^ 2 := by
-        rw [← Real.sqrt_le_left (by positivity)]
-        exact sqrt_secondMoment_compl_besselS_le h_avoid (by positivity)
-          (linkSecondMoment_le_of_le_meetNorm
-          (pow_ne_zero _ (S.levelPrime_prime_and_ne 0).1.ne_zero)
-          fun s hs ↦ levelPrime_pow_le_meetNorm_of_mem_fixer hs.1)
-      _ ≤ 2 * (linkBound + (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) := by
-        grw [add_sq_le, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt h_id_nonneg]
+    have h_non_coset : secondMoment (S.amplitudeSum .full Set.univ) Ω ≤
+        2 * (linkBound + (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) :=
+      S.secondMoment_non_coset_le h_avoid h_off
+        fun s hs ↦ levelPrime_pow_le_meetNorm_of_mem_fixer hs.1
+    calc _ = secondMoment (S.amplitudeSum .full Set.univ) Ω :=
+          (secondMoment_eq_sum_secondMoment_singleton _ Ω).symm
+      _ ≤ 2 * (linkBound + (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) := h_non_coset
       _ ≤ target / 2 := by linarith [h_links, h_id]
   calc _ = ∑ s : S.ResidueGL with s ∈ S.fixer univ vectors ∧ ∃ ζ : Ô E, S.InScalarCoset ζ s, β s +
         ∑ s : S.ResidueGL with s ∈ Ω, β s := by
@@ -438,30 +460,41 @@ lemma sum_not_isOpenElement_le {V : Type*} [NormedAddCommGroup V]
       exact le_of_eq (by field)
 
 /-- If `M ≤ (1 + 4 x) C + x M` with `0 ≤ x ≤ 1/10` and `C ≥ 0`, then `M ≤ (1 + 9 x) C`. -/
-lemma le_one_add_nine_mul_of_le_add {x C M : ℝ} (hx₀ : 0 ≤ x) (hx : x ≤ 1 / 10) (hC : 0 ≤ C)
+lemma le_one_add_nine_mul_of_le_add {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {x C M : R} (hx₀ : 0 ≤ x) (hx : x ≤ 1 / 10) (hC : 0 ≤ C)
     (h : M ≤ (1 + 4 * x) * C + x * M) : M ≤ (1 + 9 * x) * C := by
   -- `(1 - x) (1 + 9 x) - (1 + 4 x) = x (4 - 9 x)`
   have h_gain : 0 ≤ x * (4 - 9 * x) * C := mul_nonneg (mul_nonneg hx₀ (by linarith)) hC
   have h_mul : (1 - x) * M ≤ (1 - x) * ((1 + 9 * x) * C) := by linarith
   exact le_of_mul_le_mul_left h_mul (by linarith)
 
-/-- Let the filling `S` over the CM field `E` be admissible (`IsAdmissible`) and assume Weil data on
-`E`, which include a primitive `5040`-th root of unity. If `s ↦ ‖P_s‖²` has positive type, that is,
-`‖P_(x⁻¹ y)‖² = ⟪u x, u y⟫` for vectors `u x` of an inner product space, and `‖P_1‖² ≤ 2 D_X`, then
-`∑ ‖P_s‖² ≤ (1 + 9 b⁻⁴) 𝒟_main`. -/
-theorem sum_secondMoment_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℂ V] [WeilData E] (u : S.ResidueGL → V)
+open scoped Classical in
+/-- For an admissible filling `S` of shape `𝔰` over a CM field `E` with `WeilData E` and
+`1000 ≤ S.b`, let `V` be a complex inner product space, let
+`β s = secondMoment (S.amplitudeSum .full Set.univ) {s}`, and suppose `u : S.ResidueGL → V`
+satisfies `⟪u a, u b⟫_ℂ = β (a⁻¹ * b)` for all `a b : S.ResidueGL` and `β 1 ≤ 2 * S.sourceDim`. If
+`places : Finset (S.chosenPlaces 0)` and `vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w`
+maximize, over all `places' : Finset (S.chosenPlaces 0)` and
+`vectors' : ∀ w : S.chosenPlaces 0, S.FrameVector w`, the quantity
+`(S.b ^ (6 * 𝔰.k)) ^ #places' * ∑ s : S.ResidueGL with s ∈ S.fixer places' vectors', β s`, then
+`∑ s : S.ResidueGL with s ∈ S.fixer places vectors, β s` is at most
+`(1 + 9 / S.b ^ 4) * ((S.b ^ (6 * 𝔰.k))⁻¹ ^ #places * S.mainSecondMoment)`. -/
+private lemma sum_secondMoment_fixer_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [WeilData E] (u : S.ResidueGL → V) (hb : 1000 ≤ S.b)
     (h_posType : ∀ a b : S.ResidueGL,
-      ⟪u a, u b⟫_ℂ = (secondMoment (S.amplitudeSum .full Set.univ) {a⁻¹ * b} :
-      ℝ))
-    (h_one : secondMoment (S.amplitudeSum .full Set.univ) {1} ≤ 2 * S.sourceDim) :
-    ∑ s : S.ResidueGL, secondMoment (S.amplitudeSum .full Set.univ) {s} ≤
-      (1 + 9 / S.b ^ 4) * S.mainSecondMoment := by
-  classical
-  -- Choose places and vectors maximizing `stabFactor ^ #places` times the sum over the fixer.
-  -- Comparison with the empty set of places shows that it suffices to bound the sum for this
-  -- choice.
-  have hb : 1000 ≤ S.b := S.thousand_le_b
+      ⟪u a, u b⟫_ℂ = (secondMoment (S.amplitudeSum .full Set.univ) {a⁻¹ * b} : ℝ))
+    (h_one : secondMoment (S.amplitudeSum .full Set.univ) {1} ≤ 2 * S.sourceDim)
+    (places : Finset (S.chosenPlaces 0)) (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w)
+    (h_max_weighted : ∀ places' vectors',
+      (S.b ^ (6 * 𝔰.k)) ^ #places' *
+          ∑ s : S.ResidueGL with s ∈ S.fixer places' vectors',
+            secondMoment (S.amplitudeSum .full Set.univ) {s} ≤
+        (S.b ^ (6 * 𝔰.k)) ^ #places *
+          ∑ s : S.ResidueGL with s ∈ S.fixer places vectors,
+            secondMoment (S.amplitudeSum .full Set.univ) {s}) :
+    ∑ s : S.ResidueGL with s ∈ S.fixer places vectors,
+        secondMoment (S.amplitudeSum .full Set.univ) {s} ≤
+      (1 + 9 / S.b ^ 4) * ((S.b ^ (6 * 𝔰.k))⁻¹ ^ #places * S.mainSecondMoment) := by
   have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   let β (s : S.ResidueGL) : ℝ := secondMoment (S.amplitudeSum .full Set.univ) {s}
   have h_nonneg (s : S.ResidueGL) : 0 ≤ β s := secondMoment_nonneg
@@ -469,22 +502,6 @@ theorem sum_secondMoment_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
   let fixerMass (places : Finset (S.chosenPlaces 0))
       (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w) : ℝ :=
     ∑ s : S.ResidueGL with s ∈ S.fixer places vectors, β s
-  have : Nonempty (∀ w : S.chosenPlaces 0, S.FrameVector w) := ⟨fun _ ↦ (true, ⟨1, one_ne_zero⟩)⟩
-  obtain ⟨places, vectors, h_max_weighted⟩ : ∃ places vectors, ∀ places' vectors',
-      stabFactor ^ #places' * fixerMass places' vectors' ≤
-        stabFactor ^ #places * fixerMass places vectors := by
-    simpa only [Prod.exists, Prod.forall, Function.uncurry_apply_pair] using Finite.exists_max
-      (Function.uncurry fun places vectors ↦ stabFactor ^ #places * fixerMass places vectors)
-  suffices h_fixer_bound : fixerMass places vectors ≤
-      (1 + 9 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment) by
-    calc _ = stabFactor ^ #(∅ : Finset (S.chosenPlaces 0)) * fixerMass ∅ vectors := by
-          simp [fixerMass, β, mem_fixer]
-      _ ≤ stabFactor ^ #places * fixerMass places vectors := h_max_weighted ∅ vectors
-      _ ≤ stabFactor ^ #places *
-          ((1 + 9 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment)) := by gcongr
-      _ = (1 + 9 / S.b ^ 4) * S.mainSecondMoment := by
-        rw [inv_pow]
-        field
   -- If every place is fixed, positive type bounds each term by its value at the identity.
   obtain rfl | h_places := eq_or_ne places univ
   · calc _ = secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ vectors) :=
@@ -524,6 +541,46 @@ theorem sum_secondMoment_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
   simp only [div_eq_mul_inv _ (S.b ^ 4)] at h_open_nonopen ⊢
   exact le_one_add_nine_mul_of_le_add (by positivity) (by grw [← hb]; norm_num) (by positivity)
     h_open_nonopen
+
+/-- Let the filling `S` over the CM field `E` be admissible (`IsAdmissible`) and assume Weil data on
+`E`, which include a primitive `5040`-th root of unity. If `s ↦ ‖P_s‖²` has positive type, that is,
+`‖P_(x⁻¹ y)‖² = ⟪u x, u y⟫` for vectors `u x` of an inner product space, and `‖P_1‖² ≤ 2 D_X`, then
+`∑ ‖P_s‖² ≤ (1 + 9 b⁻⁴) 𝒟_main`. -/
+theorem sum_secondMoment_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [WeilData E] (u : S.ResidueGL → V)
+    (h_posType : ∀ a b : S.ResidueGL,
+      ⟪u a, u b⟫_ℂ = (secondMoment (S.amplitudeSum .full Set.univ) {a⁻¹ * b} :
+      ℝ))
+    (h_one : secondMoment (S.amplitudeSum .full Set.univ) {1} ≤ 2 * S.sourceDim) :
+    ∑ s : S.ResidueGL, secondMoment (S.amplitudeSum .full Set.univ) {s} ≤
+      (1 + 9 / S.b ^ 4) * S.mainSecondMoment := by
+  classical
+  -- Choose places and vectors maximizing `stabFactor ^ #places` times the sum over the fixer.
+  -- Comparison with the empty set of places shows that it suffices to bound the sum for this
+  -- choice (`sum_secondMoment_fixer_le`).
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  let β (s : S.ResidueGL) : ℝ := secondMoment (S.amplitudeSum .full Set.univ) {s}
+  set stabFactor : ℝ := S.b ^ (6 * 𝔰.k)
+  let fixerMass (places : Finset (S.chosenPlaces 0))
+      (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w) : ℝ :=
+    ∑ s : S.ResidueGL with s ∈ S.fixer places vectors, β s
+  have : Nonempty (∀ w : S.chosenPlaces 0, S.FrameVector w) := ⟨fun _ ↦ (true, ⟨1, one_ne_zero⟩)⟩
+  obtain ⟨places, vectors, h_max_weighted⟩ : ∃ places vectors, ∀ places' vectors',
+      stabFactor ^ #places' * fixerMass places' vectors' ≤
+        stabFactor ^ #places * fixerMass places vectors := by
+    simpa only [Prod.exists, Prod.forall, Function.uncurry_apply_pair] using Finite.exists_max
+      (Function.uncurry fun places vectors ↦ stabFactor ^ #places * fixerMass places vectors)
+  have h_fixer_bound : fixerMass places vectors ≤
+      (1 + 9 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment) :=
+    sum_secondMoment_fixer_le u hb h_posType h_one places vectors h_max_weighted
+  calc _ = stabFactor ^ #(∅ : Finset (S.chosenPlaces 0)) * fixerMass ∅ vectors := by
+        simp [fixerMass, β, mem_fixer]
+    _ ≤ stabFactor ^ #places * fixerMass places vectors := h_max_weighted ∅ vectors
+    _ ≤ stabFactor ^ #places *
+        ((1 + 9 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment)) := by gcongr
+    _ = (1 + 9 / S.b ^ 4) * S.mainSecondMoment := by
+      rw [inv_pow]
+      field
 
 end Filling
 

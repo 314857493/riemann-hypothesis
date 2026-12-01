@@ -151,6 +151,11 @@ lemma mk_algebraMap_surjective :
   rintro ⟨x⟩
   exact (exists_sub_mem_Ô x).imp fun a ha ↦ (eq_iff_sub_mem.mpr ha).symm
 
+/-- For an algebraic integer `a` of `E`, the value `𝐞 (tr a) = exp (2πi Tr_{E/ℚ} a)` is one. -/
+lemma fourierChar_trace_eq_one {a : E} (ha : IsIntegral ℤ a) : 𝐞 (trace ℚ E a) = 1 :=
+  -- the trace of an algebraic integer is an integer
+  fourierChar_eq_one_iff.mpr ⟨trace ℤ (𝓞 E) ⟨a, ha⟩, mod_cast (coe_trace_int ⟨a, ha⟩).symm⟩
+
 /-- The standard additive character of the finite adeles: ψ_f(x) = exp(2πi Tr_{E/ℚ}(a)) for any
 a in E with x − a integral. -/
 def ψf : AddChar (𝔸f E) Circle :=
@@ -161,9 +166,7 @@ def ψf : AddChar (𝔸f E) Circle :=
       (((mk' (Ô E).toAddSubgroup).comp (algebraMap E (𝔸f E))).liftOfSurjective
         (mk_algebraMap_surjective E)
         ⟨AddMonoidHom.mk' (fun a : E ↦ 𝐞 (trace ℚ E a)) (by aesop (add simp map_add_eq_mul)),
-          fun a ha ↦ fourierChar_eq_one_iff.mpr
-            ⟨trace ℤ (𝓞 E) ⟨a, algebraMap_mem_Ô.1 (by aesop)⟩,
-              mod_cast (coe_trace_int ⟨a, algebraMap_mem_Ô.1 (by aesop)⟩).symm⟩⟩)
+          fun a ha ↦ fourierChar_trace_eq_one E (algebraMap_mem_Ô.1 (by aesop))⟩)
       (mk' (Ô E).toAddSubgroup)
 
 /-- The standard additive character of `New.𝔸 E` (the adele ring when E is totally complex): the
@@ -193,6 +196,7 @@ instance : IsAddHaarMeasure (volume (α := LocField w)) := isAddHaarMeasure_addH
 @[simp]
 lemma volume_LocInt : volume (LocInt w : Set (LocField w)) = 1 := addHaarMeasure_self
 
+/-- The number `volÔ E` is nonzero. -/
 @[simp]
 lemma volÔ_ne_zero : volÔ E ≠ 0 := by simp [volÔ, discr_ne_zero]
 
@@ -260,6 +264,15 @@ lemma Φ_mk_eq_or_star_eq {E : Type*} [Field E] [PlaceEmbedding E] (φ : E →+*
     Φ (InfinitePlace.mk φ) = φ ∨ star (Φ (InfinitePlace.mk φ)) = φ :=
   mk_eq_iff.mp (mk_Φ _)
 
+/-- If the complex embeddings `φ` and `ψ` induce the same infinite place, the identity or complex
+conjugation carries `φ` to `ψ` by a volume-preserving `ℝ`-algebra automorphism of `ℂ`. -/
+lemma exists_measurePreserving_algEquiv_of_mk_eq {K : Type*} [Field K] (φ ψ : K →+* ℂ)
+    (h : InfinitePlace.mk φ = InfinitePlace.mk ψ) :
+    ∃ σ : ℂ ≃ₐ[ℝ] ℂ, MeasurePreserving σ ∧ ∀ x : K, σ (φ x) = ψ x := by
+  rcases mk_eq_iff.mp h with h | h
+  · exact ⟨AlgEquiv.refl, MeasurePreserving.id _, fun x ↦ DFunLike.congr_fun h x⟩
+  · exact ⟨Complex.conjAe, Complex.conjLIE.measurePreserving, fun x ↦ DFunLike.congr_fun h x⟩
+
 variable (E : Type*) [Field E] [PlaceEmbedding E] [NumberField E] (m n : Type*)
   {B I : Type*} [AddCommGroup B] [AddCommGroup I] [TopologicalSpace B]
   (f : I →+ B) (C : Set B) [MeasureSpace B]
@@ -290,11 +303,25 @@ class IsCovolOneLattice (Λ : AddSubgroup B) extends DiscreteTopology Λ, Compac
   /-- Some compact set meets every coset of `Λ`. -/
   exists_compact_cover (Λ) : Λ.IsCocompact
 
+variable {f} in
+/-- If the range of `f` is a covolume-one lattice, there is a compact set into which every point
+can be translated by the image of an element of the source of `f`. -/
+lemma IsCovolOneLattice.exists_compact_cover_of_range (Λ : AddSubgroup B) [IsCovolOneLattice Λ]
+    (hf : f.range = Λ) :
+    ∃ K : Set B, IsCompact K ∧ ∀ x : B, ∃ y : I, f y + x ∈ K := by
+  obtain ⟨K, hK, h_cover⟩ := IsCovolOneLattice.exists_compact_cover Λ
+  refine ⟨K, hK, fun x ↦ ?_⟩
+  obtain ⟨g, hg, hx⟩ := h_cover x
+  obtain ⟨y, rfl⟩ := AddMonoidHom.mem_range.mp (hf.symm ▸ hg)
+  exact ⟨y, hx⟩
+
 variable {E m n f C}
 
+/-- A vector of adeles lies in `ratVectors E n` iff every entry lies in `ratAdeles E`. -/
 lemma mem_ratVectors {x : n → 𝔸 E} : x ∈ ratVectors E n ↔ ∀ i : n, x i ∈ ratAdeles E := by
   simp [ratVectors, ratAdeles, funext_iff, Classical.skolem]
 
+/-- A matrix of adeles lies in `ratMatrices E m n` iff every entry lies in `ratAdeles E`. -/
 lemma mem_ratMatrices {x : Matrix m n (𝔸 E)} :
     x ∈ ratMatrices E m n ↔ ∀ (i : m) (j : n), x i j ∈ ratAdeles E := by
   simp [ratMatrices, ratAdeles, ← ext_iff, Classical.skolem, of.exists_congr_left]
@@ -378,18 +405,13 @@ lemma exists_mixedEquiv :
       MeasurePreserving e ∧ ∀ x : E, e (mixedEmbedding E x) = fun v : InfinitePlace E ↦ Φ v x := by
   -- No real places, so Minkowski space is its complex factor; conjugate at places where needed.
   have : IsEmpty {v : InfinitePlace E // v.IsReal} := ⟨by simp [isComplex]⟩
-  let σ (v : InfinitePlace E) : ℂ ≃ₗᵢ[ℝ] ℂ := if v.embedding = Φ v then 1 else Complex.conjLIE
+  choose σ hσ hΦ using fun v : InfinitePlace E ↦
+    exists_measurePreserving_algEquiv_of_mk_eq v.embedding (Φ v) (by simp)
   let ι : {v : InfinitePlace E // v.IsComplex} ≃ InfinitePlace E := .subtypeUnivEquiv isComplex
-  refine ⟨.uniqueProd ≪≫ₗ .funCongrLeft ℝ ℂ ι.symm ≪≫ₗ .piCongrRight fun v ↦ (σ v).toLinearEquiv,
-    (volume_preserving_pi fun v ↦ (σ v).measurePreserving).comp <|
+  exact ⟨.uniqueProd ≪≫ₗ .funCongrLeft ℝ ℂ ι.symm ≪≫ₗ .piCongrRight fun v ↦ (σ v).toLinearEquiv,
+    (volume_preserving_pi hσ).comp <|
       (volume_preserving_arrowCongr' ι (.refl ℂ) (.id _)).comp ⟨measurable_snd, by simp [volume]⟩,
-    fun x ↦ funext fun v ↦ ?_⟩
-  by_cases hv : v.embedding = Φ v
-  · simp [σ, ι, hv]
-  · have h_conj : v.embedding = ComplexEmbedding.conjugate (Φ v) := by
-      simpa [mk_Φ, hv] using embedding_mk_eq (Φ v)
-    simp [σ, ι, hv]
-    simp [h_conj]
+    fun x ↦ funext fun v ↦ hΦ v x⟩
 
 open scoped Classical in
 /-- Let `K` be a number field and `φ : K → V` a ring homomorphism. Let `e` be a volume-preserving

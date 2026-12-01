@@ -155,9 +155,10 @@ is the ring of integers of `ℚ̄_ℓ`. Let the `u x` be conjugate self-dual, an
 have the trace of the twisted main summand `ψ (R x)` plus the characters `O(-e)`, `e < t`. Let each
 `x ∈ 𝓧` have, over all large `O`, a model `R₀`, `ψ'`, `ζ'` with a property `Good x O R₀ ψ'`; here
 `IsTwistedLattice` says that `R₀` is a lattice in `R x`, that `ψ'` is `ψ` with values in `O`, and
-that the inertial element `γ x` acts on `ψ' R₀` by the scalar `ζ'`, with `ζ' - 1` a unit. Then over every large `O` there are such models `R₀ x`, `ψ' x`, `ζ' x`, whose twisted
-lattices span all matrices, and lattices `u' x` in all `u x` that are block diagonal for `x ∈ 𝓧`:
-the twisted lattice, then the characters. -/
+that the inertial element `γ x` acts on `ψ' R₀` by the scalar `ζ'`, with `ζ' - 1` a unit. Then over
+every large `O` there are such models `R₀ x`, `ψ' x`, `ζ' x`, whose twisted lattices span all
+matrices, and lattices `u' x` in all `u x` that are block diagonal for `x ∈ 𝓧`: the twisted lattice,
+then the characters. -/
 lemma eventually_exists_twistedLattice_and_block_lattices [PadicIso ℓ] {t : ℕ}
     {u : Y → GalRep ℓ D.E n} (hu : ∀ x : Y, IsConjSelfDual t (u x))
     {ψ : AbsGal D →* PadicAlgCl ℓ} {𝓧 : Set Y}
@@ -188,7 +189,8 @@ lemma eventually_exists_twistedLattice_and_block_lattices [PadicIso ℓ] {t : �
   -- twisting multiplies the matrices by units, which does not change their span
   have h_span_twist (x : 𝓧) : Submodule.span O (.range (twistRep (.id O) (ψ' x) (R₀ x))) = ⊤ :=
     Basis.units_smul_span_eq_top (w := (ψ' x).toHomUnits) (h_span x _ (h_tw x).isLatticeIn).1
-  obtain ⟨u', hu', hu'_block⟩ := exists_blockDiagonal_lattices (fun x ↦ (hu x).nondeg) h_lat h_trace
+  obtain ⟨u', hu', hu'_block⟩ :=
+    exists_blockDiagonal_lattices (𝓧 := 𝓧) (fun x ↦ (hu x).nondeg) (fun x ↦ h_lat x) h_trace
     (fun x ↦ (h_tw x).isLatticeIn) (fun x ↦ (h_tw x).twist_eq) h_span_twist ϵ
   exact ⟨R₀, ψ', ζ', u', fun x ↦ ⟨h_tw x, h_good x⟩, h_span_twist, hu', hu'_block⟩
 
@@ -253,23 +255,29 @@ lemma exists_length_le_loss_add_crystallineSelmerLength {ν : ℕ} {w : K → Fi
     rw [← map_sum]
     exact normLength_mono
       (crystallineColength_le_sum_dualDefect hu_cl (fun v ↦ hT_cl v (some e)) ν)
-  -- The local defect and the Selmer length are both finite; choose the truncation after fixing their sum.
+  -- The local defect and the Selmer length are both finite; choose the truncation after fixing
+  -- their sum.
   have h_ne {a : ℕ∞} {b : ℝ≥0∞} (hb : b ≠ ⊤) (hab : O.normLength a ≤ b) : a ≠ ⊤ :=
     fun ha ↦ hb (by simpa [ha, normLength_top] using hab)
   obtain ⟨b₀, hb₀⟩ : ∃ b₀ : ℕ, b₀ = lossT + crystallineSelmerLength T Q γ :=
     ENat.ne_top_iff_exists.1 <| WithTop.add_ne_top.2
       ⟨h_ne (by finiteness) (le_self_add.trans h_loc), h_ne h_fin h_selT⟩
-  have hℓ_ne : (ℓ : ↑O) ≠ 0 := ne_zero_pow one_ne_zero (NeZero.ne _)
-  have hℓ_unit : ¬IsUnit (ℓ : ↑O) := fun h ↦ by
-    simpa [IsDiscreteValuationRing.addVal_eq_zero_iff.2 h] using normLength_addVal_pow (O := O) 1
-  -- Only the level `ℓ ^ (b₀ + 1)` is needed to control all the divisible coefficients.
-  have h_main : length O (ribetCocyclesVanishingOn u T (QuotSpan (ℓ ^ (b₀ + 1) : ↑O))
+  -- If O is ramified, each factor of ℓ accounts for several uniformizer steps. Normalising b₀
+  -- first gives the least power of ℓ whose valuation exceeds the length bound.
+  let m := ⌊(O.normLength b₀).toReal⌋₊ + 1
+  have h_prec : (b₀ : ℕ∞) < addVal O (ℓ ^ m : ↑O) := by
+    apply O.normLength_mono.reflect_lt
+    rw [normLength_addVal_pow]
+    apply (ENNReal.toReal_lt_toReal (by rw [CoeffRing.normLength_natCast]; finiteness) (by simp)).1
+    simpa only [ENNReal.toReal_natCast] using Nat.lt_succ_floor (O.normLength b₀).toReal
+  have h_main : length O (ribetCocyclesVanishingOn u T (QuotSpan (ℓ ^ m : ↑O))
       (.range (withConjInv τ)) γ) ≤ b₀ :=
-    ((length_ribetCocyclesVanishingOn_le hw hu_cont hu_unr hT_unr (b₀ + 1) γ).trans
-      (add_le_add (crystallineColength_le_sum_dualDefect hu_cl (fun v ↦ hT_cl v none) (b₀ + 1))
-        (length_selmerCocycles_le_crystallineSelmerLength _ Q (b₀ + 1) γ))).trans_eq hb₀.symm
-  exact ⟨b₀, lossT, length_ribetCocyclesVanishingOn_divisibleQuot_le u T _ γ hℓ_ne hℓ_unit
-    h_main, hb₀, h_loc⟩
+    ((length_ribetCocyclesVanishingOn_le hw hu_cont hu_unr hT_unr m γ).trans
+      (add_le_add (crystallineColength_le_sum_dualDefect hu_cl (fun v ↦ hT_cl v none) m)
+        (length_selmerCocycles_le_crystallineSelmerLength _ Q m γ))).trans_eq hb₀.symm
+  have h_eq := length_ribetCocyclesVanishingOn_divisibleQuot_eq_of_lt u T _ γ
+    (a := (ℓ ^ m : ↑O)) (NeZero.ne _) (h_main.trans_lt h_prec)
+  exact ⟨b₀, lossT, h_eq.trans_le h_main, hb₀, h_loc⟩
 
 /-- Ribet's element for conjugate self-dual representations, with `t' = V.rankDiff`, the difference
 `card n - card r` of the ranks of the descent pair `V`, and `r' = card r`. Let `V` with type
@@ -333,7 +341,7 @@ lemma ribet_columns {ν : ℕ} {w : K → FinPlace D.E} {τ φ : K → AbsGal D}
   -- `exists_isCommonRibetElement_addVal_le` over `O`, and add up the losses in its bound for `d`.
   obtain ⟨-, hψ : IsFromU1 (placesDividing D.E ℓ) Q ψ, -⟩ := id h_twist
   have : NeZero V.rankDiff := .of_pos hc.odd.2.pos
-  have ϵ : Sigma (SummandCoordIndex r (t := V.rankDiff)) ≃ n :=
+  let ϵ : Sigma (SummandCoordIndex r (t := V.rankDiff)) ≃ n :=
     equivOfCardEq (by simp! [V.rank_lt.le])
   have h_dual (x : Y) : IsConjSelfDual V.rankDiff (u x) := (h_type x).toIsConjSelfDual
   -- the models: at `π` the one of `h_sel`, with its Selmer bound; elsewhere those of `h_lat`

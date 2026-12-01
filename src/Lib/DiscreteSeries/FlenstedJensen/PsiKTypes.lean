@@ -11,7 +11,7 @@ import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.General.Analysis.MeanValueAndTaylor
 import Lib.General.LinearAlgebra.PolarDecomposition
 import Lib.General.Measure.IdempotentKernel
-import Lib.General.NumberTheory.FrobeniusOrbits
+import Lib.General.Algebra.IntegerPowerProducts
 
 /-!
 # First properties of c_λ and its K-types
@@ -239,6 +239,56 @@ theorem New.analyticAt_integral_conj_weightMinors_mul_dsCoeff (ν : n → ℤ) (
       have h_coeff := l.analyticAt_dsCoeff (x * k * b)
       fun_prop).analyticAt_integral (haarK ε)
 
+/-- For signs `ε` on a finite type `n`, an injective integer ordering `o`, weights `ν`, `Λ`, `μ`
+with `μ` dominant for `-o`, and `N = o · (ν - Λ)` in `ℕ`, let `j`, `k` lie in `maxCompactU ε`,
+`u` be a complex scalar, and `w`, `y`, `C`, `A` give a circle factorization `t⁻¹ y = A(s) t⁻¹ C`
+of `y` for `-o` and `μ` such that `w * A s` is accretive at `s` on the unit circle. Then with
+`t = diag (s ^ o)` and `m_w = weightMinors w`, the integrand
+`m_ν(k t j⁻¹) * u * conj (m_Λ(k t)) / m_μ(w tᴴ y t)` equals `m_ν(k t j⁻¹) / s ^ (o · ν)` times
+`s ^ N * u * conj (m_Λ(k)) / m_μ(w A(s)) / diagChar μ C`: the triangular factor of the circle
+factorization leaves the denominator as `diagChar μ C`. -/
+private lemma New.weightMinors_div_eq_circle_integrand {o ν Λ μ : n → ℤ} {N : ℕ} (ho : o.Injective)
+    (hμ : IsKDominant 1 (-o) μ) (hN : (N : ℤ) = o ⬝ᵥ (ν - Λ)) (j k : maxCompactU ε) (u : ℂ)
+    {w y C : Matrix n n ℂ} {A : ℂ → Matrix n n ℂ} (hy : IsCircleFactorization 1 (-o) μ y A C)
+    (s : Circle) (hA_acc : (w * A s).IsAccretive) :
+    let tK : maxCompactU ε := diagTorusK fun i : n ↦ s ^ o i
+    weightMinors ν (k * tK * j⁻¹).val * (u * conj (weightMinors Λ (k * tK).val) /
+      weightMinors μ (w * ((tK : Matrix n n ℂ)ᴴ * y * tK))) =
+    weightMinors ν ((k : Matrix n n ℂ) *
+        ((diagonal fun i : n ↦ (s : ℂ) ^ o i) * (j : Matrix n n ℂ)⁻¹)) *
+      (((s : ℂ) ^ (o ⬝ᵥ ν))⁻¹ *
+        ((s : ℂ) ^ N * (u * conj (weightMinors Λ k) / weightMinors μ (w * A s)) /
+          diagChar μ C)) := by
+  -- The triangular factor `t_s⁻¹ C t_s` comes out of the denominator as `diagChar`.
+  let T (s : Circle) : Matrix n n ℂ := diagonal fun i ↦ (s : ℂ) ^ o i
+  let t : Matrix n n ℂ := T s
+  let t' : Matrix n n ℂ := T s⁻¹
+  have h_factor : t' * y = A s * (t' * C) := by simpa [t', T] using hy.diagonal_mul_eq s
+  have h_diag : diagChar μ (t' * C * t) = diagChar μ C := by
+    simp [t, t', T, diagChar, zpow_ne_zero, mul_comm]
+  have h_denom : weightMinors μ (w * (t' * y * t)) =
+      weightMinors μ (w * A s) * diagChar μ C := by
+    rw [h_factor, mul_assoc (A s), ← mul_assoc w, ← h_diag]
+    simpa [t, t', T] using hμ.weightMinors_mul_borel (neg_injective.comp ho)
+      hA_acc.det_ne_zero (by simp)
+      (((isBorelMatrix_diagonal s).mul hy.isBorelMatrix).mul (isBorelMatrix_diagonal s⁻¹))
+  have h_num : conj (weightMinors Λ ((k : Matrix n n ℂ) * t)) =
+      conj (weightMinors Λ k) / (s : ℂ) ^ (o ⬝ᵥ Λ) := by
+    simp [t, T, conj_weightMinors, dotProduct, ← _root_.zpow_mul, ← zpow_sum_of_ne_zero,
+      ← s.coe_inv_eq_conj, Pi.star_def, GeneralLinearGroup.det_ne_zero, zpow_ne_zero,
+      div_eq_mul_inv, mul_comm]
+  have h_integrand : u * conj (weightMinors Λ ((k : Matrix n n ℂ) * t)) /
+      weightMinors μ (w * (t' * y * t)) =
+      ((s : ℂ) ^ (o ⬝ᵥ ν))⁻¹ *
+        ((s : ℂ) ^ N * (u * conj (weightMinors Λ k) / weightMinors μ (w * A s)) /
+          diagChar μ C) := by
+    have h_power : (s : ℂ) ^ N = (s : ℂ) ^ (o ⬝ᵥ ν) / (s : ℂ) ^ (o ⬝ᵥ Λ) := by
+      rw [← zpow_natCast, hN, dotProduct_sub, zpow_sub₀ s.coe_ne_zero]
+    simp only [h_num, h_denom, h_power]
+    field_simp [zpow_ne_zero, s.coe_ne_zero]
+  rw [← h_integrand]
+  simp [t, t', T, diagTorus, Pi.star_def, ← s.coe_inv_eq_conj, mul_assoc]
+
 /-- For θ in ℝ/ℤ let s = `θ.toCircle` and t = diag(s ^ o) in K. Let ν be K-dominant for injective
 `o`, μ dominant for `-o`, let `y` factor as t⁻¹ y = A(s) t⁻¹ C with `A` entire, `A 0 = 1`, `C`
 triangular (`IsCircleFactorization`), with `w * A s` accretive (Hermitian part positive definite) on
@@ -279,33 +329,9 @@ private theorem New.integral_circle_weightMinors_div {o ν Λ μ : n → ℤ} {N
         (fun _ ↦ mem_maxCompactU.1 j⁻¹.property) q hq
   -- `h_circle` evaluates the mean; it remains to match its two sides with those of the goal.
   refine .trans ?_ (h_circle.trans ?_)
-  · -- The triangular factor `t_s⁻¹ C t_s` comes out of the denominator as `diagChar`.
-    congr with θ
-    set s : Circle := θ.toCircle
-    let t : Matrix n n ℂ := T s
-    let t' : Matrix n n ℂ := T s⁻¹
-    have h_factor : t' * y = A s * (t' * C) := by simpa [t', T] using hy.diagonal_mul_eq s
-    have h_diag : diagChar μ (t' * C * t) = diagChar μ C := by
-      simp [t, t', T, diagChar, zpow_ne_zero, mul_comm]
-    have h_denom : weightMinors μ (w * (t' * y * t)) =
-        weightMinors μ (w * A s) * diagChar μ C := by
-      rw [h_factor, mul_assoc (A s), ← mul_assoc w, ← h_diag]
-      simpa [t, t', T] using hμ.weightMinors_mul_borel (neg_injective.comp ho)
-        (hA_acc s s.norm_coe.le).det_ne_zero (by simp)
-        (((isBorelMatrix_diagonal s).mul hy.isBorelMatrix).mul (isBorelMatrix_diagonal s⁻¹))
-    have h_num : conj (weightMinors Λ ((k : Matrix n n ℂ) * t)) =
-        conj (weightMinors Λ k) / (s : ℂ) ^ (o ⬝ᵥ Λ) := by
-      simp [t, T, conj_weightMinors, dotProduct, ← _root_.zpow_mul, ← zpow_sum_of_ne_zero,
-        ← s.coe_inv_eq_conj, Pi.star_def, GeneralLinearGroup.det_ne_zero, zpow_ne_zero,
-        div_eq_mul_inv, mul_comm]
-    have h_integrand : u * conj (weightMinors Λ ((k : Matrix n n ℂ) * t)) /
-        weightMinors μ (w * (t' * y * t)) = ((s : ℂ) ^ (o ⬝ᵥ ν))⁻¹ * q s := by
-      have h_power : (s : ℂ) ^ N = (s : ℂ) ^ (o ⬝ᵥ ν) / (s : ℂ) ^ (o ⬝ᵥ Λ) := by
-        rw [← zpow_natCast, hN, dotProduct_sub, zpow_sub₀ s.coe_ne_zero]
-      simp only [q, h_num, h_denom, h_power]
-      field_simp [zpow_ne_zero, s.coe_ne_zero]
-    rw [← h_integrand]
-    simp [t, t', T, diagTorus, Pi.star_def, ← s.coe_inv_eq_conj, mul_assoc]
+  · congr with θ
+    exact weightMinors_div_eq_circle_integrand ho hμ hN j k u hy θ.toCircle
+      (hA_acc θ.toCircle θ.toCircle.norm_coe.le)
   · -- At `s = 0`, `A 0 = 1`; either `ν = Λ` or both sides vanish.
     by_cases h_eq : ν = Λ
     · simp [q, hN_zero.2 h_eq, h_eq, hy.apply_zero, hy.weightMinors_eq, weightMinors_unitary_inv]
@@ -425,8 +451,8 @@ private theorem New.eventually_integral_conj_weightMinors_mul_dsCoeff (hg : l.Ha
   -- of `j` times a function of `k`.
   have h_average : ∫ p, H.uncurry p ∂(haarK ε).prod (haarK ε) =
       ∫ p, G p.1 p.1 1 * F p.2 * (if ν = l.lowestKType then 1 else 0) ∂(haarK ε).prod (haarK ε) :=
-    integral_eq_of_circle_mean (T := fun θ p ↦ p * (1, τ θ)) (Continuous.measurable (by fun_prop))
-      (fun θ ↦ measurePreserving_mul_right _ (1, τ θ))
+    integral_eq_of_probability_mean (T := fun θ p ↦ p * (1, τ θ))
+      (Continuous.measurable (by fun_prop)) (fun θ ↦ measurePreserving_mul_right _ (1, τ θ))
       hH_int fun (j, k) ↦ by simpa using h_mean j k
   have hc : c ≠ 0 := by simp [c, ne_of_gt]
   apply mul_right_cancel₀ hc

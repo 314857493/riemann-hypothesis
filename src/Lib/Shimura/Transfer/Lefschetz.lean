@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.NormTrace.Pi
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Data.Finset.Functor
 import Mathlib.RingTheory.PicardGroup
@@ -116,10 +117,7 @@ lemma relIndex_comap_one_sub_two_smul {x : GL n (𝔸f E)} {z B : Matrix n n E}
     change Algebra.norm ℂ ((Matrix.toLin' (B.map cmEmbedding)).det) = _
     rw [det_toLin', ← RingHom.mapMatrix_apply,
       ← cmEmbedding.map_det]
-    -- The norm on `InfinitePlace E → ℂ` is the determinant of multiplication in each coordinate.
-    change LinearMap.det (LinearMap.pi fun v ↦ mul ℂ ℂ (Φ v B.det) ∘ₗ LinearMap.proj v) = _
-    rw [det_pi]
-    simp
+    simp [TauCeti.Algebra.norm_pi]
   refine ⟨h_maps, fun h0 ↦ h_ne ?_, ?_⟩
   · simp [det_restrictScalars, h_det, h0]
   · -- The index is `det F * conj (det F)`; the embeddings pair off as `Φ v` and its conjugate.

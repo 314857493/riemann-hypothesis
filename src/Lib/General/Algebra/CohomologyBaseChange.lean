@@ -108,10 +108,8 @@ sends a morphism to its class in Ext^0. -/
 lemma push_homReprEquiv_symm (γ : K ⟶ N) (A : C) (x : (K.obj A)) :
     push (freeAb (reprBy A)) γ 0 (mk₀ ((homReprEquiv A K).symm x)) =
       mk₀ ((homReprEquiv A N).symm (γ A x)) := by
-  have h_natural (f : freeAb.obj (reprBy A) ⟶ K) :
-      homReprEquiv A N (f ≫ γ) = γ.app A (homReprEquiv A K f) := rfl
   have h_comp : (homReprEquiv A K).symm x ≫ γ = (homReprEquiv A N).symm (γ A x) := by
-    simp [AddEquiv.eq_symm_apply, h_natural]
+    simp [AddEquiv.eq_symm_apply, homReprEquiv_comp]
   exact (mk₀_comp_mk₀ _ _).trans (congrArg mk₀ h_comp)
 
 /-- The Yoneda isomorphism Φ(A) ≅ H^0(ℤ[h_A], Φ), as an S-linear map. -/
@@ -119,10 +117,15 @@ noncomputable def HasBaseChange.yonedaEquiv₀ (Φ : C ⥤ ModuleCat S) (A : C) 
     Φ.obj A ≃ₗ[S] H (freeAb.obj (reprBy A)) (moduleCoeff Φ) 0 :=
   AddEquiv.toLinearEquiv
     (show Φ.obj A ≃+ H (freeAb.obj (reprBy A)) (moduleCoeff Φ) 0 from
-      (addEquiv₀.trans ((homReprEquiv A (moduleCoeff Φ)).trans .ulift)).symm) fun s x ↦ by
-    -- A scalar acts on classes by pushing along an endomorphism of the coefficients.
-    rw [smul_eq_push]
-    exact (push_homReprEquiv_symm (CoeffAction.act s : End (moduleCoeff Φ)).asHom A (.up x)).symm
+      (addEquiv₀.trans ((homReprEquiv A (moduleCoeff Φ)).trans .ulift)).symm) fun s x ↦
+    -- A scalar acts on classes by pushing along an endomorphism of the coefficients; this is
+    -- `smul_eq_push`, which holds by definition.
+    (push_homReprEquiv_symm (CoeffAction.act s : End (moduleCoeff Φ)).asHom A (.up x)).symm
+
+/-- `yonedaEquiv₀` sends x to the class of the map ℤ[h_A] → Φ that corresponds to x. -/
+lemma HasBaseChange.yonedaEquiv₀_apply (Φ : C ⥤ ModuleCat S) (A : C) (x : Φ.obj A) :
+    yonedaEquiv₀ Φ A x = mk₀ ((homReprEquiv A (moduleCoeff Φ)).symm (ULift.up x)) :=
+  rfl
 
 /-- For every object A, the map M ⊗_S H^n(ℤ[h_A], Φ) → H^n(ℤ[h_A], M ⊗_S Φ) is bijective in
 every degree n (`AllBijective`), h_A the functor represented by A; no flatness of M is assumed. -/
@@ -138,7 +141,7 @@ lemma HasBaseChange.baseChangeMap_bijective_freeAb_reprBy (A : C) :
       induction x with
       | add => simp [*, mk₀_add]
       | tmul m x =>
-        rw [LinearEquiv.lTensor_tmul, baseChangeMap_tmul]
+        rw [LinearEquiv.lTensor_tmul, baseChangeMap_tmul, yonedaEquiv₀_apply]
         exact push_homReprEquiv_symm (tensorWith.mk T m Φ) A (ULift.up x)
     exact (bijective_iff_of_comm_sq h_square (e.lTensor M).bijective (mk₀_bijective _ _)).1
       e'.bijective
@@ -167,6 +170,25 @@ lemma HasBaseChange.baseChangeMap_lTensor_precompₗ {N N' : AbFunctor C} {a n n
   | add => simp [*]
   | tmul m x => simp [precompₗ, H.push]
 
+/-- M ⊗ (composition with a class e, `precompₗ`), as a map of abelian groups
+M ⊗_S H^n(N, Φ) → M ⊗_S H^(a+n)(N', Φ): the maps of `tensoredSeq`. -/
+noncomputable def HasBaseChange.lTensorPrecomp (M : Type) [AddCommGroup M] [Module S M]
+    (Φ : C ⥤ ModuleCat S) {N N' : AbFunctor C} {a n n' : ℕ} (e : H N' N a) (h : a + n = n') :
+    AddCommGrpCat.of (M ⊗[S] H N (moduleCoeff Φ) n) →+
+      AddCommGrpCat.of (M ⊗[S] H N' (moduleCoeff Φ) n') :=
+  -- Stated once for all N and n, with `exact_lTensorPrecomp`: applying `lTensor_exact` directly in
+  -- each field of `tensoredSeq` made the kernel unfold the group and module structures of the Ext
+  -- groups there each time.
+  ((precompₗ Φ e h).lTensor M).toAddMonoidHom
+
+/-- For M flat, `lTensorPrecomp` preserves exactness. -/
+lemma HasBaseChange.exact_lTensorPrecomp (M : Type) [AddCommGroup M] [Module S M] [Flat S M]
+    (Φ : C ⥤ ModuleCat S) {N₁ N₂ N₃ : AbFunctor C} {a b n₁ n₂ n₃ : ℕ} (e : H N₂ N₁ a)
+    (e' : H N₃ N₂ b) (h : a + n₁ = n₂) (h' : b + n₂ = n₃)
+    (hex : Exact (precompₗ Φ e h) (precompₗ Φ e' h')) :
+    Exact (lTensorPrecomp M Φ e h) (lTensorPrecomp M Φ e' h') :=
+  lTensor_exact M hex
+
 /-- For M flat, the long exact sequence of Ext(–, Φ) of a short exact sequence X, tensored
 with M. -/
 noncomputable def HasBaseChange.tensoredSeq (M : Type) [AddCommGroup M] [Module S M] [Flat S M]
@@ -174,15 +196,17 @@ noncomputable def HasBaseChange.tensoredSeq (M : Type) [AddCommGroup M] [Module 
   A n := .of (M ⊗[S] H X.X₃ (moduleCoeff Φ) n)
   B n := .of (M ⊗[S] H X.X₂ (moduleCoeff Φ) n)
   C n := .of (M ⊗[S] H X.X₁ (moduleCoeff Φ) n)
-  f n := ((precompₗ Φ (mk₀ X.g) n.zero_add).lTensor M).toAddMonoidHom
-  g n := ((precompₗ Φ (mk₀ X.f) n.zero_add).lTensor M).toAddMonoidHom
-  δ n := ((precompₗ Φ hX.extClass n.one_add).lTensor M).toAddMonoidHom
+  f n := lTensorPrecomp M Φ (mk₀ X.g) n.zero_add
+  g n := lTensorPrecomp M Φ (mk₀ X.f) n.zero_add
+  δ n := lTensorPrecomp M Φ hX.extClass n.one_add
   injective_f :=
     lTensor_preserves_injective_linearMap (precompₗ Φ (mk₀ X.g) _)
       (contravariant hX (moduleCoeff Φ)).injective_f
-  exact_f_g n := lTensor_exact M ((contravariant hX (moduleCoeff Φ)).exact_f_g n)
-  exact_g_delta n := lTensor_exact M ((contravariant hX (moduleCoeff Φ)).exact_g_delta n)
-  exact_delta_f n := lTensor_exact M ((contravariant hX (moduleCoeff Φ)).exact_delta_f n)
+  exact_f_g n := exact_lTensorPrecomp M Φ _ _ _ _ ((contravariant hX (moduleCoeff Φ)).exact_f_g n)
+  exact_g_delta n :=
+    exact_lTensorPrecomp M Φ _ _ _ _ ((contravariant hX (moduleCoeff Φ)).exact_g_delta n)
+  exact_delta_f n :=
+    exact_lTensorPrecomp M Φ _ _ _ _ ((contravariant hX (moduleCoeff Φ)).exact_delta_f n)
 
 /-- For M flat over S, with M a module over the S-algebra T, the maps M ⊗_S H^n(N, Φ) → H^n(N,
 M ⊗ Φ) admit dévissage in N (`New.Variety.Devissage`): the four and five lemmas apply to them along
@@ -197,9 +221,9 @@ lemma HasBaseChange.devissage [Flat S M] :
   have h_hom (X : ShortComplex (AbFunctor C)) (hX : X.ShortExact) :
       Hom (tensoredSeq M Φ hX) (contravariant hX (moduleCoeff (Φ ⋙ tensorWith T M)))
         base base base :=
-    { comm_f := fun _ x ↦ baseChangeMap_lTensor_precompₗ _ _ x
-      comm_g := fun _ x ↦ baseChangeMap_lTensor_precompₗ _ _ x
-      comm_delta := fun _ x ↦ baseChangeMap_lTensor_precompₗ _ _ x }
+    { comm_f := fun n x ↦ baseChangeMap_lTensor_precompₗ (mk₀ X.g) n.zero_add x
+      comm_g := fun n x ↦ baseChangeMap_lTensor_precompₗ (mk₀ X.f) n.zero_add x
+      comm_delta := fun n x ↦ baseChangeMap_lTensor_precompₗ hX.extClass n.one_add x }
   refine ⟨⟨fun hX ↦ (h_hom _ hX).four_lemma⟩, fun N hN ↦ ?_, fun X hX ↦ (h_hom X hX).five_lemma⟩
   -- For the zero functor both sides are trivial.
   have (F : AbFunctor C) (n : ℕ) : Subsingleton (H N F n) := subsingleton_of_id_eq_zero hN F n

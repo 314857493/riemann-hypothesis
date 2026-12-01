@@ -2,9 +2,10 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
+public import Lib.GLn.SchurModule.Basic
 public import Lib.General.LinearAlgebra.PolarDecomposition
 public import Lib.Shimura.ComplexTheta.DimensionFormula
-public import Lib.Weil.DualPair.Defs
+public import Lib.Weil.Construction.VacuumProjections
 public import Lib.Weil.MixedModel.RealTheta
 
 /-!
@@ -58,7 +59,7 @@ noncomputable section
 
 A weight `κ` gives the number `κ τ h` of columns of height `h` at the place `τ`.
 `New.WeylIndexFamily (fun τ ↦ n) κ` indexes the coordinates of weight `κ` in rank `n` at each place.
-`New.schur κ z` is the matrix of `z` in these coordinates. `New.jet R P F` is `P(∂) F` at `0`.
+`New.schur κ z` is the matrix of `z` in these coordinates. `jetPairing P F` is `P(∂) F` at `0`.
 -/
 
 namespace New
@@ -68,25 +69,6 @@ open NumberField MvPolynomial Nat Finsupp Finset Fock
 variable {E : Type} [Field E] [CMType E] [WeilData E]
   {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   {s : n → ℤˣ} (V : Space E n s)
-
-/-- The space `V` is standard: all its signs are `+1` and its point is the identity matrix. This
-describes the standard space `stdSpace E n` without fixing the form in which the signs are
-written. -/
-class Space.IsStd (V : Space E n s) where
-  /-- All signs at the infinite places are `+1`. -/
-  signs_eq_one : s = 1
-  /-- The point of `V` is the identity matrix. -/
-  point_eq_one : V.x = 1
-
-instance : (stdSpace E n).IsStd where
-  signs_eq_one := rfl
-  point_eq_one := rfl
-
-instance : ((stdSpace E n).hom (stdSpace E n')).IsStd where
-  signs_eq_one := rfl
-  point_eq_one := by
-    ext1
-    simp [Space.hom]
 
 /-- The series in which the coefficient of `z ^ α` is `a ^ |α| / α!` times the theta functional of
 `v ⊗ f`, where `v` is the Fock vector of the monomial `z ^ α`. If all signs of `V` are `+1` and `f`
@@ -104,18 +86,19 @@ def Space.jetSeries (a : ℂ) : 𝒮 V →ₗ[ℂ] MvPowerSeries (InfinitePlace 
 is the Fock vector of the polynomial `z ↦ P(a z)`. -/
 @[simp]
 lemma Space.jet_jetSeries_eq_theta (f : 𝒮 V) (P : MvPolynomial (InfinitePlace E × n) ℂ) (a : ℂ) :
-    jet ℂ P (V.jetSeries a f) =
+    jetPairing P (V.jetSeries a f) =
       V.θ
         (V.integrated (polyVector (realSigns E s) (aeval (fun i : InfinitePlace E × n ↦ a • X i) P))
           f) := by
   -- Both sides are additive in `P`, and on a monomial this is the definition of the coefficient:
-  -- the factorials of `jet` cancel those of `jetSeries`.
+  -- the factorials of `jetPairing` cancel those of `jetSeries`.
   induction P using MvPolynomial.induction_on' with
   | monomial d r =>
     have h_fact : (∏ x ∈ d.support, ((d x)! : ℂ)) ≠ 0 :=
       Finset.prod_ne_zero_iff.2 fun _ _ ↦ by exact_mod_cast factorial_ne_zero _
-    simp [jetSeries_apply, jet_monomial, aeval_monomial, Finsupp.prod, algebraMap_eq, smul_pow,
-      field, C_mul', prod_smul, prod_pow_eq_pow_sum, degree_apply, MvPowerSeries.coeff_apply]
+    simp [jetSeries_apply, jetPairing_monomial, aeval_monomial, Finsupp.prod, algebraMap_eq,
+      smul_pow, field, C_mul', prod_smul, prod_pow_eq_pow_sum, degree_apply,
+      MvPowerSeries.coeff_apply]
   | add P Q hP hQ => simp [hP, hQ]
 
 /-- The number of boxes in the columns of height below `N`, where `κ τ h` is the number of columns
@@ -128,8 +111,8 @@ entry at `(i', i)` is `P(∂) F` at `0`, for `P` the polynomial at `(i', i)` in 
 def schurJet {Φ R : Type} [Fintype Φ] [DecidableEq Φ] [CommRing R] (κ : Φ → ℕ → ℕ) :
     MvPowerSeries (Φ × n' × n) R →ₗ[R]
       Matrix (WeylIndexFamily (fun _ : Φ ↦ n') κ) (WeylIndexFamily (fun _ : Φ ↦ n) κ) R :=
-  -- `F` goes to the matrix of the `jet R P F`, with `P` an entry of `schur κ` at the variables
-  (LinearMap.mapMatrixLinear R ∘ₗ (jet R).flip).flip
+  -- `F` goes to the matrix of the `jetPairing P F`, with `P` an entry of `schur κ` at the variables
+  (LinearMap.mapMatrixLinear R ∘ₗ jetPairing.flip).flip
     (schur κ fun τ : Φ ↦ Matrix.of fun (b : n') (c : n) ↦ X (τ, b, c))
 
 end New
@@ -254,6 +237,35 @@ lemma finiteImage_smul_apply (c : E) (j : n) :
     finiteImage (c • γ) j = algebraMap E (𝔸f E) c * finiteImage γ j := by
   simp [finiteImage, mul_left_comm]
 
+/-- For a CM field `E` with `WeilData E`, a finite index type `n`, a rational vector `γ` in `Eⁿ`,
+a real-complex form `B` with `B l z = star l ⬝ᵥ z`, and a continuous linear map `b` multiplying
+each coordinate at an infinite place `τ` by `conj (Φ τ t)`, where `Φ τ` is the embedding of `E` at
+`τ` and `t = WeilData.traceOne`, the canonical multiplier of `B` and `b` at `-realImage γ` equals
+the real Heisenberg cocycle `(realHeisenberg fun _ ↦ 1).β (realImage (t • γ)) (realImage γ)`. -/
+private lemma canonicalMultiplier_neg_realImage_eq_realHeisenberg_beta
+    {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
+    (hb : ∀ (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n),
+      b u x = conj (Φ x.1 (WeilData.traceOne : E)) * u x)
+    {B : RealComplexForm (InfinitePlace E × n → ℂ)}
+    (hB : ∀ l z : InfinitePlace E × n → ℂ, B l z = star l ⬝ᵥ z) :
+    canonicalMultiplier B b (-realImage γ) =
+      (realHeisenberg fun _ ↦ 1).β (realImage ((traceOne : E) • γ)) (realImage γ) := by
+  set S : ℂ := ∑ p : InfinitePlace E × n,
+    Φ p.1 (traceOne : E) * (conj (realImage γ p) * realImage γ p) with hS
+  -- With `u = -realImage γ`, one has `B (b u) u = S` and `B u (b u) = conj S`.
+  have h_left : B (b (-realImage γ)) (-realImage γ) = S := by
+    simp [hS, hb, hB, dotProduct, mul_assoc]
+  have h_right : B (-realImage γ) (b (-realImage γ)) = conj S := by
+    simp [hS, hb, hB, dotProduct, mul_comm, mul_left_comm]
+  have h_form : (Real.pi : ℂ) * I * B.riemannForm (b (-realImage γ)) (-realImage γ) =
+      (S - conj S) / 2 := by
+    rw [riemannForm_def, h_left, h_right, sub_im, conj_im, sub_conj]
+    push_cast
+    field
+  rw [canonicalMultiplier, h_form]
+  simp [hS, realHeisenberg, dotProduct, signMatrix, realImage_smul_apply, mul_assoc, mul_comm,
+    mul_left_comm]
+
 /-- Let `B l z = l* z` and let `b` multiply the coordinates at each place `τ` (embedding `Φ τ`) by
 the conjugate of `τ(t)`, with `t = traceOne`. The semicharacter `ψ₀(t x* x / 2)`, with
 `ψ₀ = selfDualAddChar E`, at the finite image `x` of `γ` is the inverse of the canonical multiplier
@@ -268,22 +280,8 @@ lemma semichar_finiteImage {b : (InfinitePlace E × n → ℂ) →L[ℂ] Infinit
   -- The adelic cocycle is trivial on the rational vectors `t • γ` and `γ`, and it is the product
   -- of the real and the finite cocycle; these two are the factors of the statement.
   have real_part : canonicalMultiplier B b (-realImage γ) =
-      (realHeisenberg fun _ ↦ 1).β (realImage ((traceOne : E) • γ)) (realImage γ) := by
-    set S : ℂ := ∑ p : InfinitePlace E × n,
-      Φ p.1 (traceOne : E) * (conj (realImage γ p) * realImage γ p) with hS
-    -- With `u = -realImage γ`, one has `B (b u) u = S` and `B u (b u) = conj S`.
-    have h_left : B (b (-realImage γ)) (-realImage γ) = S := by
-      simp [hS, hb, hB, dotProduct, mul_assoc]
-    have h_right : B (-realImage γ) (b (-realImage γ)) = conj S := by
-      simp [hS, hb, hB, dotProduct, mul_comm, mul_left_comm]
-    have h_form : (Real.pi : ℂ) * I * B.riemannForm (b (-realImage γ)) (-realImage γ) =
-        (S - conj S) / 2 := by
-      rw [riemannForm_def, h_left, h_right, sub_im, conj_im, sub_conj]
-      push_cast
-      field
-    rw [canonicalMultiplier, h_form]
-    simp [hS, realHeisenberg, dotProduct, signMatrix, realImage_smul_apply, mul_assoc, mul_comm,
-      mul_left_comm]
+      (realHeisenberg fun _ ↦ 1).β (realImage ((traceOne : E) • γ)) (realImage γ) :=
+    canonicalMultiplier_neg_realImage_eq_realHeisenberg_beta γ hb hB
   have finite_part : semichar (finiteImage γ) = (stdLattice.finHeisenberg E n).β
       (finiteImage ((traceOne : E) • γ)) (finiteImage γ) := by
     refine congrArg (selfDualAddChar E) ?_
