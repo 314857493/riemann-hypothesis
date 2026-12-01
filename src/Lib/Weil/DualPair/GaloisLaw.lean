@@ -134,16 +134,15 @@ lemma v_eq_one_of_map_selfDualAddChar {t : 𝔸f E}
     simp_rw [mul_assoc t, ← hψ, map_eq_one_iff σ σ.injective]
   exact forall_valuation_eq_one_iff_mul_mem_Ô.2 h_dual w
 
-/-- If `R ∩ R̄ = ∅` and `b b̄` is a unit at every finite place, then `b` is the product of an adele
-of norm one and a unit `a` of the ring `Ô` of integral finite adeles that equals 1 at the places of
-`R` (`idem R` is the idempotent adele that is 1 exactly at `R`). -/
-lemma exists_unitary_mul_unit {b : 𝔸f E} {R : Set (FinPlace E)} (hR : R.IsConjDisjoint)
-    (hb : ∀ w : FinPlace E, Valued.v ((b * star b) w) = 1) :
-    ∃ (u : unitary (𝔸f E)) (a : (Ô E)ˣ), b = u.val * a.val ∧ idem R * a.val = idem R := by
-  -- A unit `x` of `Ô` has the norm of `b`. It is changed to a unit `a` of the same norm that is
-  -- `1` on `R`, and then `u = b / a`.
-  obtain ⟨x, hx⟩ : ∃ x : (Ô E)ˣ, star x.val.val * x.val.val = b * star b :=
-    exists_unit_star_mul_self_eq (star_mul_star b b) hb
+omit [WeilData E] in
+/-- Let `R` be a conjugate-disjoint set of finite places of the CM field `E`, and let `x` be a unit
+of the ring `Ô E` of integral finite adeles. Then there is a unit `a` of `Ô E` whose product with
+its conjugate equals that of `x` and which is one at every place of `R` (represented by the
+idempotent adele `idem R`). -/
+private lemma exists_unit_norm_eq_and_idem_mul_eq {R : Set (FinPlace E)} (hR : R.IsConjDisjoint)
+    (x : (Ô E)ˣ) :
+    ∃ a : (Ô E)ˣ, (a.val : 𝔸f E) * star (a.val : 𝔸f E) = (x.val : 𝔸f E) * star (x.val : 𝔸f E) ∧
+      idem R * a.val = idem R := by
   -- `cut y` is `1` on `R`, `y ȳ` on `R̄` and `y` elsewhere; it is multiplicative and has
   -- the same norm as `y`.
   let e : 𝔸f E := idem R
@@ -168,15 +167,33 @@ lemma exists_unitary_mul_unit {b : 𝔸f E} {R : Set (FinPlace E)} (hR : R.IsCon
   have h_inv : cut x.val * cut x⁻¹.val = 1 := by
     simp only [h_mul, ← Subring.coe_mul, x.mul_inv, Subring.coe_one]
     simp [cut]
-  let a : (Ô E)ˣ := .mkOfMulEqOne ⟨_, h_mem x.val.2⟩ ⟨_, h_mem x⁻¹.val.2⟩ (Subtype.ext h_inv)
+  exact ⟨.mkOfMulEqOne ⟨_, h_mem x.val.2⟩ ⟨_, h_mem x⁻¹.val.2⟩ (Subtype.ext h_inv),
+    h_norm x.val, h_cut_on x.val⟩
+
+/-- If `R ∩ R̄ = ∅` and `b b̄` is a unit at every finite place, then `b` is the product of an adele
+of norm one and a unit `a` of the ring `Ô` of integral finite adeles that equals 1 at the places of
+`R` (`idem R` is the idempotent adele that is 1 exactly at `R`). -/
+lemma exists_unitary_mul_unit {b : 𝔸f E} {R : Set (FinPlace E)} (hR : R.IsConjDisjoint)
+    (hb : ∀ w : FinPlace E, Valued.v ((b * star b) w) = 1) :
+    ∃ (u : unitary (𝔸f E)) (a : (Ô E)ˣ), b = u.val * a.val ∧ idem R * a.val = idem R := by
+  -- A unit `x` of `Ô` has the norm of `b`. It is changed to a unit `a` of the same norm that is
+  -- `1` on `R`, and then `u = b / a`.
+  obtain ⟨x, hx⟩ : ∃ x : (Ô E)ˣ, star x.val.val * x.val.val = b * star b :=
+    exists_unit_star_mul_self_eq (star_mul_star b b) hb
+  obtain ⟨a, ha_norm, ha_on⟩ : ∃ a : (Ô E)ˣ,
+      (a.val : 𝔸f E) * star (a.val : 𝔸f E) = (x.val : 𝔸f E) * star (x.val : 𝔸f E) ∧
+        idem R * a.val = idem R :=
+    exists_unit_norm_eq_and_idem_mul_eq hR x
   -- `a` has the norm of `x`, which is that of `b`, so `b / a` has norm `1`.
-  have h_norm_x : cut x.val * star (cut x.val) = b * star b := by rw [h_norm, mul_comm, hx]
-  have h_unitary : b * cut x⁻¹.val * star (b * cut x⁻¹.val) = 1 := by
+  have h_inv : (a.val : 𝔸f E) * a⁻¹.val = 1 := by exact_mod_cast a.mul_inv
+  have h_norm_x : (a.val : 𝔸f E) * star (a.val : 𝔸f E) = b * star b := by
+    rw [ha_norm, mul_comm, hx]
+  have h_unitary : b * a⁻¹.val * star (b * a⁻¹.val) = 1 := by
     rw [star_mul', mul_mul_mul_comm, ← h_norm_x, mul_mul_mul_comm, ← star_mul', h_inv, star_one,
       one_mul]
-  have h_eq : b = b * cut x⁻¹.val * cut x.val := by
-    rw [mul_assoc, mul_comm (cut x⁻¹.val), h_inv, mul_one]
-  exact ⟨⟨b * cut x⁻¹.val, (mul_comm _ _).trans h_unitary, h_unitary⟩, a, h_eq, h_cut_on _⟩
+  have h_eq : b = b * a⁻¹.val * a.val := by
+    rw [mul_assoc, mul_comm (a⁻¹.val : 𝔸f E), h_inv, mul_one]
+  exact ⟨⟨b * a⁻¹.val, (mul_comm _ _).trans h_unitary, h_unitary⟩, a, h_eq, ha_on⟩
 
 /-! ### Maps that scale finite translations -/
 
