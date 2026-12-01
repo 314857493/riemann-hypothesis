@@ -358,20 +358,21 @@ theorem integratedRep_eq_zero_of_notMem_rootCone (hg : l.HasLargeGap A)
     simp only [h_integrand, integral_const_mul, h_zero, mul_zero]
   simpa [h_self] using hu.pos w h_ne
 
-/-- Let `λ = l / 2` have gap `500 n³ + A`, let `π` be a representation of `U(diag ε)` with invariant
-positive form `B` and growth exponent `A` (`New.IsUnitaryRep`), and let `ρ` be its derivative along
-`ι`. Let `v` be `K`-highest of weight `Λ = New.HCParam.lowestKType l` and `x = ι v`. If
-`B x (π z x) > 0` for every positive definite `z` in `U(diag ε)`, then `Re B x (π(e_λ) x) > 0`,
-where `e_λ = New.HCParam.dsKernel l` is the function `g ↦ deg_λ · conj(c_λ(g))` and
-`π(e_λ) x = ∫ e_λ(g) π(g) x dg`. -/
-theorem re_integratedRep_dsKernel_pos (hg : l.HasLargeGap A) (hu : IsUnitaryRep A π B)
+omit [CompleteSpace X] in
+/-- Pointwise `K × K`-average positivity for `re_integratedRep_dsKernel_pos`:
+at every `g ∈ U(diag ε)`, the biaverage of
+`k ↦ B x (e_λ(k₁⁻¹ g k₂) • π (k₁⁻¹ g k₂) x)` over `K × K` has positive real part. -/
+private lemma re_biaverage_dsKernel_pos (hg : l.HasLargeGap A) (hu : IsUnitaryRep A π B)
     (hd : IsDerivedAction π ι ρ) (hv : l.IsKHighest ρ l.lowestKType v)
-    (h_pos : ∀ z : USign ε, z.val.val.PosDef → 0 < B (ι v) (π z (ι v))) :
-    0 < (B (ι v) (integratedRep π l.dsKernel (ι v))).re := by
-  -- Average the integrand over `g ↦ k₁⁻¹ g k₂`, `k₁, k₂ ∈ K`. At `g = κ z` the average is, by
-  -- `dsCoeff_polar`, `h_left` and `h_right`, a mean over `K` of positive numbers.
+    (h_pos : ∀ z : USign ε, z.val.val.PosDef → 0 < B (ι v) (π z (ι v))) (g : USign ε) :
+    0 < (∫ k : maxCompactU ε × maxCompactU ε,
+      B (ι v) (l.dsKernel (↑k.1⁻¹ * (g * k.2)) • π (↑k.1⁻¹ * (g * k.2)) (ι v))
+      ∂((haarK ε).prod (haarK ε))).re := by
+  -- At `g = κ z` the average is, by `dsCoeff_polar`, `h_left` and `h_right`, a mean over `K`
+  -- of positive numbers.
   set Λ : HCParam ε := l.lowestKType
   set x : X := ι v
+  let μ : Measure (maxCompactU ε × maxCompactU ε) := (haarK ε).prod (haarK ε)
   -- Averaging over `K` against `conj (weightMinors Λ)` in the second argument of `B`, or against
   -- `weightMinors Λ` in the first, multiplies `x` by `Λ.kTypeNormSq`.
   have h_right (w : X) (g : USign ε) :
@@ -384,40 +385,25 @@ theorem re_integratedRep_dsKernel_pos (hg : l.HasLargeGap A) (hu : IsUnitaryRep 
         Λ.kTypeNormSq * B x w := by
     simpa [← integral_conj, hu.conj_symm, hu.form_apply_eq_form_inv_apply _ w, -map_mul,
       RingHom.map_mul, conj_weightMinors] using congrArg conj (h_right w 1)
-  let μ : Measure (maxCompactU ε × maxCompactU ε) := (haarK ε).prod (haarK ε)
-  let Φ (g : USign ε) : ℂ := B x (l.dsKernel g • π g x)
-  have kernel_int : Integrable fun g : USign ε ↦ l.dsKernel g * (‖(g : Matrix n n ℂ)‖ : ℂ) ^ A :=
-    hg.integrable_dsKernel_mul_norm_pow A A.le_succ
-  have Φ_int : Integrable Φ := (B x).integrable_comp (integrable_smul_rep hu kernel_int x)
-  have h_invariant (k : maxCompactU ε × maxCompactU ε) :
-      Measure.map (fun g : USign ε ↦ ↑k.1⁻¹ * (g * k.2)) volume = volume :=
-    ((measurePreserving_mul_right _ k.2.val).mul_left _ (k.1⁻¹).val).map_eq
-  -- The average of `Φ` over `K × K` is integrable, with the same integral as `Φ`.
-  obtain ⟨avg_int, avg_eq⟩ := integral_skew_product h_invariant (Φ_int.comp_snd μ)
-  have h_avg : B x (integratedRep π l.dsKernel x) =
-      ∫ g : USign ε, ∫ k, Φ (↑k.1⁻¹ * (g * k.2)) ∂μ := by
-    rw [avg_eq]
-    simp [Φ, map_integratedRep hu kernel_int]
-  refine (re_integral_pos avg_int fun g ↦ ?_).trans_eq (congrArg re h_avg.symm)
-  change 0 < (∫ k, Φ (↑k.1⁻¹ * (g * k.2)) ∂μ).re
   obtain ⟨κ, z, hz, rfl, -⟩ := exists_polar g
   have conj_pos (u : USign ε) : (u.val.valᴴ * z.val.val * u.val.val).PosDef :=
     hz.conjTranspose_mul_mul_same (Matrix.mulVec_injective_iff_isUnit.2 u.val.isUnit)
-  -- `dsCoeff_polar` writes `Φ (k₁⁻¹ κ z k₂)` as the mean over `u ∈ K` of `Ψ (k₁, k₂) u`.
+  -- `dsCoeff_polar` writes the integrand as a mean over `u ∈ K` of `Ψ k u`.
   let Ψ (k : maxCompactU ε × maxCompactU ε) (u : maxCompactU ε) : ℂ :=
     l.formalDegree * (weightMinors Λ (u.val.val.valᴴ * κ.val.val.valᴴ * k.1) *
       weightMinors Λ (k.2.val.val.valᴴ * u) /
         weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) / Λ.kTypeNormSq) *
       B x (π (k.1⁻¹ * κ * z * k.2) x)
   have h_polar (k : maxCompactU ε × maxCompactU ε) :
-      ∫ u, Ψ k u ∂haarK ε = Φ (↑k.1⁻¹ * (κ * z * k.2)) := by
+      ∫ u, Ψ k u ∂haarK ε =
+        B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) := by
     have h_coeff : conj (l.dsCoeff ↑(↑k.1⁻¹ * (κ * z * k.2) : USign ε)) =
         (∫ u : maxCompactU ε, weightMinors Λ (u.val.val.valᴴ * κ.val.val.valᴴ * k.1) *
           weightMinors Λ (k.2.val.val.valᴴ * u) /
             weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) ∂haarK ε) / Λ.kTypeNormSq := by
       simpa [mul_assoc, maxCompactU.coe_inv, conj_weightMinors, ← integral_conj, hz.1.eq,
         RingHom.map_mul] using congrArg conj (dsCoeff_polar hg (k.1⁻¹ * κ) k.2⁻¹ hz)
-    simp only [Φ, Ψ, dsKernel, h_coeff, map_smul, smul_eq_mul]
+    simp only [Ψ, dsKernel, h_coeff, map_smul, smul_eq_mul]
     simp only [integral_mul_const, integral_const_mul, integral_div, mul_assoc]
   have Ψ_int : Integrable Ψ.uncurry (μ.prod (haarK ε)) :=
     integrable_of_compactSpace (by fun_prop (disch :=
@@ -442,8 +428,38 @@ theorem re_integratedRep_dsKernel_pos (hg : l.HasLargeGap A) (hu : IsUnitaryRep 
   -- Each factor on the right of `h_inner` is positive, `u⁻¹ z u` being positive definite.
   have h_inner_pos (u : maxCompactU ε) : 0 < ∫ k, Ψ k u ∂μ := by
     simp [h_inner, h_pos, conj_pos, -map_mul, maxCompactU.coe_inv, weightMinors_pos]
+  change 0 < (∫ k, B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) ∂μ).re
   simp_rw [← h_polar, integral_integral_swap Ψ_int]
   exact re_integral_pos Ψ_int.integral_prod_right fun u ↦ (pos_iff.1 (h_inner_pos u)).1
+
+/-- Let `λ = l / 2` have gap `500 n³ + A`, let `π` be a representation of `U(diag ε)` with invariant
+positive form `B` and growth exponent `A` (`New.IsUnitaryRep`), and let `ρ` be its derivative along
+`ι`. Let `v` be `K`-highest of weight `Λ = New.HCParam.lowestKType l` and `x = ι v`. If
+`B x (π z x) > 0` for every positive definite `z` in `U(diag ε)`, then `Re B x (π(e_λ) x) > 0`,
+where `e_λ = New.HCParam.dsKernel l` is the function `g ↦ deg_λ · conj(c_λ(g))` and
+`π(e_λ) x = ∫ e_λ(g) π(g) x dg`. -/
+theorem re_integratedRep_dsKernel_pos (hg : l.HasLargeGap A) (hu : IsUnitaryRep A π B)
+    (hd : IsDerivedAction π ι ρ) (hv : l.IsKHighest ρ l.lowestKType v)
+    (h_pos : ∀ z : USign ε, z.val.val.PosDef → 0 < B (ι v) (π z (ι v))) :
+    0 < (B (ι v) (integratedRep π l.dsKernel (ι v))).re := by
+  -- Average the integrand over `g ↦ k₁⁻¹ g k₂`, `k₁, k₂ ∈ K`; each fiber average has positive real
+  -- part by `re_biaverage_dsKernel_pos`.
+  let μ : Measure (maxCompactU ε × maxCompactU ε) := (haarK ε).prod (haarK ε)
+  let Φ (g : USign ε) : ℂ := B (ι v) (l.dsKernel g • π g (ι v))
+  have kernel_int : Integrable fun g : USign ε ↦ l.dsKernel g * (‖(g : Matrix n n ℂ)‖ : ℂ) ^ A :=
+    hg.integrable_dsKernel_mul_norm_pow A A.le_succ
+  have Φ_int : Integrable Φ := (B (ι v)).integrable_comp (integrable_smul_rep hu kernel_int (ι v))
+  have h_invariant (k : maxCompactU ε × maxCompactU ε) :
+      Measure.map (fun g : USign ε ↦ ↑k.1⁻¹ * (g * k.2)) volume = volume :=
+    ((measurePreserving_mul_right _ k.2.val).mul_left _ (k.1⁻¹).val).map_eq
+  -- The average of `Φ` over `K × K` is integrable, with the same integral as `Φ`.
+  obtain ⟨avg_int, avg_eq⟩ := integral_skew_product h_invariant (Φ_int.comp_snd μ)
+  have h_avg : B (ι v) (integratedRep π l.dsKernel (ι v)) =
+      ∫ g : USign ε, ∫ k, Φ (↑k.1⁻¹ * (g * k.2)) ∂μ := by
+    rw [avg_eq]
+    simp [Φ, map_integratedRep hu kernel_int]
+  exact (re_integral_pos avg_int (re_biaverage_dsKernel_pos hg hu hd hv h_pos)).trans_eq
+    (congrArg re h_avg.symm)
 
 /-! ### Rigidity of highest vectors -/
 
@@ -471,6 +487,43 @@ theorem IsUnitaryCasimirGe.exists_prodL2 {H₁ H₂ : Type*} [NormedAddCommGroup
       simp [casimir, P_apply, WithLp.ext_iff, Prod.ext_iff, Prod.fst_sum, Prod.snd_sum]
     rw [h_casimir, prod_norm_sq_eq_of_L2, mul_add, WithLp.prod_inner_apply, add_re]
     exact add_le_add (h₁.casimirValue_mul_le y.fst) (h₂.casimirValue_mul_le y.snd)
+
+attribute [-simp] Complex.coe_smul coe_inner Subtype.forall in
+/-- Let `l` have large gap `A` (`New.HCParam.HasLargeGap`). For a `gl n`-module `ρ₁` on `H₁` with
+`New.IsUnitaryCasimirGe l ρ₁` and a `K`-highest vector `x₀` of weight `New.HCParam.lowestKType l`,
+there is a componentwise `gl n`-module `P` on the orthogonal direct sum `H₁ ⊕ l.DsModule`
+(`New.IsUnitaryCasimirGe.exists_prodL2`) satisfying `New.IsUnitaryCasimirGe l P`, such that
+`(x₀, l.dsGenerator)` is `K`-highest of weight `l.lowestKType` and `(x₀, -⟪x₀, x₀⟫ • l.dsGenerator)`
+is orthogonal to every step `P.filtration ε (x₀, l.dsGenerator) s`. -/
+private lemma IsUnitaryCasimirGe.exists_prodL2_orthogonal_filtration {H₁ : Type*}
+    [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] {ρ₁ : GlModule n H₁}
+    (h₁ : IsUnitaryCasimirGe l ρ₁) (hg : l.HasLargeGap A) {x₀ : H₁}
+    (hx₀ : l.IsKHighest ρ₁ l.lowestKType x₀) :
+    ∃ P : GlModule n (WithLp 2 (H₁ × l.DsModule)),
+      (∀ (Y : Matrix n n ℂ) (w : WithLp 2 (H₁ × l.DsModule)),
+        P Y w = toLp 2 (ρ₁ Y w.fst, l.dsAction Y w.snd)) ∧
+      IsUnitaryCasimirGe l P ∧
+      l.IsKHighest P l.lowestKType (toLp 2 (x₀, l.dsGenerator)) ∧
+      ∀ s : ℕ, toLp 2 (x₀, (-inner ℂ x₀ x₀) • l.dsGenerator) ∈
+        (P.filtration ε (toLp 2 (x₀, l.dsGenerator)) s)ᗮ := by
+  obtain ⟨P, P_apply, P_unitary⟩ := h₁.exists_prodL2 hg.isUnitaryCasimirGe
+  let d (t : ℂ) : WithLp 2 (H₁ × l.DsModule) := toLp 2 (x₀, t • l.dsGenerator)
+  have highest (t : ℂ) : l.IsKHighest P l.lowestKType (d t) := by
+    have gen_highest := isKHighest_dsGenerator hg
+    simp_all [d, smul_smul, mul_comm, IsKHighest, WithLp.ext_iff]
+  -- A highest vector is orthogonal to lowered vectors, and `norm_dsGenerator` handles `d 1` itself.
+  have perp_zero : d (-inner ℂ x₀ x₀) ∈ (P.filtration ε (d 1) 0)ᗮ :=
+    (highest 1).filtration_le_of_word_mem (innerSLFlip ℂ _).ker
+      (by simp +contextual [P_unitary.inner_E_left, (highest _).2, -neg_smul,
+        Module.End.mem_invtSubmodule_iff_forall_mem_of_mem])
+      (by simp [d, hg.norm_dsGenerator, word])
+  -- Orthogonality to the step `0` of the filtration spreads to all steps.
+  have perp (s : ℕ) : d (-inner ℂ x₀ x₀) ∈ (P.filtration ε (d 1) s)ᗮ :=
+    mem_orthogonal_filtration_of_casimirK 0 P_unitary (highest 1) _ (highest _).casimirK_eq_smul
+      (by simp) perp_zero s
+  refine ⟨P, P_apply, P_unitary, ?_, ?_⟩
+  · simpa [d] using highest 1
+  · simpa [d] using perp
 
 attribute [-simp] Complex.coe_smul coe_inner Subtype.forall in
 omit [CompleteSpace X] [Nonempty n] in
@@ -548,27 +601,20 @@ theorem coeff_eq_dsCoeff_of_isKHighest (hg : l.HasLargeGap A) (hu : IsUnitaryRep
   have gen_apply (Y : Matrix n n ℂ) (u : M) (hu_mem : jι.rangeRestrict u ∈ σ.filtration 1 x 0) :
       (σ.generatedModule x Y ⟨jι.rangeRestrict u, hu_mem⟩ : H) = j (ι (ρ Y u)) :=
     congrArg Subtype.val (σ_apply Y u)
+  let x₀ : σ.filtration 1 x 0 := ⟨x, self_mem_filtration⟩
+  have hx₀ : l.IsKHighest (σ.generatedModule x) l.lowestKType x₀ := by
+    refine ⟨fun a ↦ Subtype.ext ?_, fun a b hε hlt ↦ Subtype.ext ?_⟩
+    · change σ.E a a x = _
+      simpa [x, GlModule.E, σ_apply] using congrArg jι.rangeRestrict (hv.1 a)
+    · change σ.E a b x = 0
+      simpa [x, GlModule.E, σ_apply] using congrArg jι.rangeRestrict (hv.2 a b hε hlt)
   -- the componentwise action `P` on the orthogonal sum of the two modules
-  obtain ⟨P, P_apply, P_unitary⟩ := gen_unitary.exists_prodL2 hg.isUnitaryCasimirGe
-  let d (t : ℂ) : WithLp 2 (σ.filtration 1 x 0 × l.DsModule) :=
-    toLp 2 (⟨x, self_mem_filtration⟩, t • l.dsGenerator)
-  have highest (t : ℂ) : l.IsKHighest P l.lowestKType (d t) := by
-    have gen_highest := isKHighest_dsGenerator hg
-    have gen_mk (Y : Matrix n n ℂ) (y : σ.filtration 1 x 0) :
-        σ.generatedModule x Y y = ⟨σ Y y.val, (σ.generatedModule x Y y).prop⟩ := rfl
-    simp_all [d, x, smul_smul, mul_comm, IsKHighest, WithLp.ext_iff]
-  -- A highest vector is orthogonal to lowered vectors, and `norm_dsGenerator` handles `d 1` itself.
-  have perp_zero : d (-inner ℂ x x) ∈ (P.filtration ε (d 1) 0)ᗮ :=
-    (highest 1).filtration_le_of_word_mem (innerSLFlip ℂ _).ker
-      (by simp +contextual [P_unitary.inner_E_left, (highest _).2, -neg_smul,
-        Module.End.mem_invtSubmodule_iff_forall_mem_of_mem])
-      (by simp [d, hg.norm_dsGenerator, word, ← norm_coe])
-  -- Orthogonality to the step `0` of the filtration spreads to all steps.
-  have perp (s : ℕ) : d (-inner ℂ x x) ∈ (P.filtration ε (d 1) s)ᗮ :=
-    mem_orthogonal_filtration_of_casimirK 0 P_unitary (highest 1) _ (highest _).casimirK_eq_smul
-      (by simp) perp_zero s
+  obtain ⟨P, P_apply, P_unitary, h_highest, perp⟩ :=
+    gen_unitary.exists_prodL2_orthogonal_filtration hg hx₀
+  let d₁ : WithLp 2 (σ.filtration 1 x 0 × l.DsModule) := toLp 2 (x₀, l.dsGenerator)
+  have h_inner_x₀ : inner ℂ x₀ x₀ = inner ℂ x x := rfl
   -- the coefficient map `(j (ι u), w) ↦ B (ι v) (π g (ι u)) - ⟪x, x⟫ * w g` is bounded, and by
-  -- `perp` it vanishes for `g = 1` on all that `d 1` generates; so it vanishes on `d 1` for every
+  -- `perp` it vanishes for `g = 1` on all that `d₁` generates; so it vanishes on `d₁` for every
   -- `g` (analytic vectors, `coeffMap_eq_zero`)
   let coef (g : USign ε) : WithLp 2 (σ.filtration 1 x 0 × l.DsModule) →ₗ[ℂ] ℂ :=
     { toFun w := B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g
@@ -590,22 +636,22 @@ theorem coeff_eq_dsCoeff_of_isKHighest (hg : l.HasLargeGap A) (hu : IsUnitaryRep
     grw [coef_apply, norm_sub_le, norm_mul, h_fst, hg.norm_apply_le_norm, WithLp.norm_snd_le,
       add_mul]
   have at_one (s : ℕ) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule))
-      (hw : w ∈ P.filtration ε (d 1) s) : coef 1 w = 0 := by
-    have h_inner : inner ℂ (d (-inner ℂ x x)) w = coef 1 w := by
-      have inner_fst : inner ℂ ⟨x, self_mem_filtration⟩ w.fst = B (ι v) (j.symm w.fst) := by
+      (hw : w ∈ P.filtration ε d₁ s) : coef 1 w = 0 := by
+    have h_inner : inner ℂ (toLp 2 (x₀, (-inner ℂ x x) • l.dsGenerator)) w = coef 1 w := by
+      have inner_fst : inner ℂ x₀ w.fst = B (ι v) (j.symm w.fst) := by
         rw [← inner_j, j.apply_symm_apply, coe_inner, coe_inner]
         rfl
       have inner_snd : inner ℂ l.dsGenerator w.snd = w.snd.val.val 1 := by
         rw [← hg.isDerivedAction_toL2_and_inner_toL2.2.1, map_one]
         rfl
-      simp [coef_apply, d, inner_fst, inner_snd, ↓inner_smul_left, sub_eq_add_neg]
+      simp [coef_apply, inner_fst, inner_snd, ↓inner_smul_left, sub_eq_add_neg]
     rw [← h_inner]
-    exact inner_left_of_mem_orthogonal hw (perp s)
-  have h_zero : coef g (d 1) = 0 :=
-    (highest 1).coeffMap_eq_zero P_unitary is_coef bounded at_one g
+    exact inner_left_of_mem_orthogonal hw (by simpa only [h_inner_x₀] using perp s)
+  have h_zero : coef g d₁ = 0 :=
+    h_highest.coeffMap_eq_zero P_unitary is_coef bounded at_one g
   have x_norm_sq : inner ℂ x x = B (ι v) (ι v) := inner_j (ι v) (ι v)
   rw [coef_apply, x_norm_sq] at h_zero
-  simpa [d, x, jι, sub_eq_zero] using h_zero
+  simpa [d₁, x₀, x, jι, sub_eq_zero] using h_zero
 
 /-- Let `λ = l / 2` have gap `500 n³ + A`, let `π`, `B` be as in `New.IsUnitaryRep` with
 exponent `A`, `ρ` the derivative of `π` along `ι`, and `‖g‖ ^ A • f g` integrable. Suppose (a)

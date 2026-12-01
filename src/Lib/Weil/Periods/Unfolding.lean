@@ -527,6 +527,29 @@ lemma exists_tsum_enorm_unfoldStep_mul_le (hW : Y.IsEquivariant W) {y : G E ε' 
     _ ≤ ∫⁻ _, c ∂Y.besselMeasure := lintegral_mono (bound h _)
     _ = c * Y.besselMeasure univ := lintegral_const _
 
+include Y' in
+/-- Fubini for the theta integral: for an equivariant `W` and an automorphic `y` of rapid decay,
+the integral over the Bessel group of `W r ∫ θ(ω(r, h) Φ) y(h) dh` equals the integral over `h` of
+`(∫ W(r) θ(ω(r, h) Φ) dr) y(h)`. -/
+private lemma integral_besselGroup_integral_swap
+    (hW : Y.IsEquivariant W) {y : G E ε' → ℂ} (hy : V'.IsAutomorphic y) (hy_rapid : V'.IsRapid y) :
+    ∫ r : Y.besselGroup, W r * ∫ h : G E ε',
+        θ (V.hom V') (twistedPairWeil α (r.val, h) Φ) * y h ∂V'.quotMeasure ∂Y.besselMeasure =
+      ∫ h : G E ε', (∫ r : Y.besselGroup, W r * θ (V.hom V') (twistedPairWeil α (r.val, h) Φ)
+        ∂Y.besselMeasure) * y h ∂V'.quotMeasure := by
+  have y_cont : Continuous y := hy.continuous
+  have W_cont : Continuous W := hW.continuous
+  have product_integrable : Integrable (Function.uncurry fun h (r : Y.besselGroup) ↦
+      W r * θ (V.hom V') (twistedPairWeil α (r.val, h) Φ) * y h)
+      (V'.quotMeasure.prod Y.besselMeasure) := by
+    obtain ⟨c, bound⟩ := exists_tsum_enorm_classTerm_mul_le Y' α Φ hW hy_rapid
+    refine ⟨(Continuous.measurable (by fun_prop)).aestronglyMeasurable,
+      .of_bounded_eNorm (C := c) coe_ne_top (.of_forall fun ⟨h, r⟩ ↦ ?_)⟩
+    rw [Function.uncurry_apply_pair, ← tsum_classTerm Y' α Φ, ← tsum_mul_right]
+    exact eNorm_tsum_le_tsum_eNorm.trans (bound h univ r)
+  simp only [← integral_const_mul, ← mul_assoc, ← integral_integral_swap product_integrable,
+    integral_mul_const]
+
 /-- Let `W` be a `ψ_U`-equivariant function on the Bessel group of `Y`, and let `y` be an
 automorphic function of rapid decay on `U(V')(𝔸)`. Write `Y.unfoldStep Y' α Φ W h` for the integral
 of `W r * Y.constTermAtStringMap Y' α Φ r h` over the Bessel group of `Y` modulo its rational
@@ -578,22 +601,7 @@ lemma integral_besselGroup_unfold (hW : Y.IsEquivariant W) {y : G E ε' → ℂ}
     val_injective V'.Γ.range_subtype k_meas k_smul stab_eq (fun q ↦ by simp [orbit_eq_univ])
     (.inl finite)
   simp only [k_sum, k_one] at integrable unfolded
-  have product_integrable : Integrable (Function.uncurry fun h (r : Y.besselGroup) ↦
-      W r * θ (V.hom V') (twistedPairWeil α (r.val, h) Φ) * y h)
-      (V'.quotMeasure.prod Y.besselMeasure) := by
-    have W_cont : Continuous W := hW.continuous
-    obtain ⟨c, bound⟩ := exists_tsum_enorm_classTerm_mul_le Y' α Φ hW hy_rapid
-    refine ⟨(Continuous.measurable (by fun_prop)).aestronglyMeasurable,
-      .of_bounded_eNorm (C := c) coe_ne_top (.of_forall fun ⟨h, r⟩ ↦ ?_)⟩
-    rw [Function.uncurry_apply_pair, ← tsum_classTerm Y' α Φ, ← tsum_mul_right]
-    exact eNorm_tsum_le_tsum_eNorm.trans (bound h univ r)
-  have fubini : ∫ r : Y.besselGroup, W r * ∫ h : G E ε',
-        θ (V.hom V') (twistedPairWeil α (r.val, h) Φ) * y h ∂V'.quotMeasure ∂Y.besselMeasure =
-      ∫ h : G E ε', (∫ r : Y.besselGroup, W r * θ (V.hom V') (twistedPairWeil α (r.val, h) Φ)
-        ∂Y.besselMeasure) * y h ∂V'.quotMeasure := by
-    simp only [← integral_const_mul, ← mul_assoc, ← integral_integral_swap product_integrable,
-      integral_mul_const]
-  exact ⟨integrable, fubini.trans unfolded⟩
+  exact ⟨integrable, (integral_besselGroup_integral_swap Y' α Φ hW hy hy_rapid).trans unfolded⟩
 
 end New.Grading
 

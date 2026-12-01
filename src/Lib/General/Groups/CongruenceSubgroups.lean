@@ -110,6 +110,14 @@ lemma New.DiscreteSeries.integrable_of_compactSpace [CompactSpace X]
 
 namespace New
 
+/-- A unit lifts along an injective monoid map if its value and inverse both lift. -/
+lemma exists_units_map_eq {M N : Type*} [Monoid M] [Monoid N] (f : M →* N)
+    (hf : Function.Injective f) {u : Nˣ} (hu : ↑u ∈ Set.range f)
+    (hv : ↑u⁻¹ ∈ Set.range f) : ∃ v : Mˣ, Units.map f v = u := by
+  obtain ⟨a, ha⟩ := hu
+  obtain ⟨b, hb⟩ := hv
+  exact ⟨⟨a, b, hf (by simp [ha, hb]), hf (by simp [ha, hb])⟩, Units.ext ha⟩
+
 section Matrices
 
 variable {m n R S : Type*} [DecidableEq n]
@@ -135,6 +143,15 @@ lemma signMatrix_one : signMatrix (n := n) 1 = 1 := by simp [signMatrix]
 lemma conjTranspose_signMatrix {ε : n → ℤˣ} : (signMatrix ε)ᴴ = signMatrix ε := by
   simp [signMatrix]
 
+/-- Pairing two one-column matrices under a form gives a one-by-one matrix whose entry
+is the pairing of the corresponding vectors. -/
+lemma gram_replicateCol {ι A : Type*} [Fintype ι] [Semiring A] [Star A]
+    (J : Matrix ι ι A) (x y : ι → A) :
+    (replicateCol Unit x)ᴴ * J * replicateCol Unit y =
+      Matrix.scalar Unit (star x ⬝ᵥ J *ᵥ y) := by
+  ext ⟨⟩ ⟨⟩
+  exact (dotProduct_mulVec (star x) J y).symm
+
 variable [Fintype n] [CommRing R] [CommRing S] {O : Subring R}
 
 /-- Multiplying M on the right by the inclusion matrix of u selects the columns u(j) of M. -/
@@ -146,6 +163,13 @@ lemma conjTranspose_inclMatrix_mul [StarRing R] {l : Type*} (u : l → n) (M : M
     (inclMatrix R u)ᴴ * M = M.submatrix u id := by
   rw [inclMatrix, conjTranspose_submatrix, conjTranspose_one]
   exact one_submatrix_mul u (Equiv.refl n) M
+
+/-- The basis columns selected by an injective map are orthonormal. -/
+lemma inclMatrix_gram_eq_one [StarRing R] [DecidableEq m] {e : m → n}
+    (he : ∀ i j, e i = e j → i = j) :
+    (inclMatrix R e)ᴴ * inclMatrix R e = 1 := by
+  rw [conjTranspose_inclMatrix_mul]
+  exact Matrix.submatrix_one e he
 
 /-- Multiplying by inclusion matrices on both sides selects a submatrix. -/
 lemma conjTranspose_inclMatrix_mul_mul_inclMatrix [StarRing R] {l p : Type*} [Fintype m]
@@ -202,13 +226,9 @@ def intGL (n : Type*) [Fintype n] [DecidableEq n] (O : Subring R) : Subgroup (GL
 lemma mem_intGL {g : GL n R} :
     g ∈ intGL n O ↔ (∀ i j : n, g i j ∈ O) ∧ ∀ i j : n, g⁻¹ i j ∈ O := by
   refine ⟨fun ⟨k, hk⟩ ↦ by simp [← hk, ← map_inv], fun ⟨h_val, h_inv⟩ ↦ ?_⟩
-  -- Lift `g` and its inverse to matrices over `O`; they are still inverse to each other.
-  let A : Matrix n n O := of fun i j ↦ ⟨g i j, h_val i j⟩
-  let B : Matrix n n O := of fun i j ↦ ⟨g⁻¹ i j, h_inv i j⟩
-  have hAB : (A * B).map O.subtype = (1 : Matrix n n O).map O.subtype := by
-    rw [Matrix.map_mul, one_map_ringHom]
-    exact g.mul_inv
-  exact ⟨.mkOfMulEqOne A B (map_injective O.subtype_injective hAB), Units.ext rfl⟩
+  exact exists_units_map_eq (u := g) O.subtype.mapMatrix.toMonoidHom
+    (Matrix.map_injective O.subtype_injective)
+    ⟨of fun i j ↦ (⟨g i j, h_val i j⟩ : O), rfl⟩ ⟨of fun i j ↦ (⟨g⁻¹ i j, h_inv i j⟩ : O), rfl⟩
 
 /-- The matrix over `O` with the entries of an element `k` of GL_n(O). -/
 def intGL.toMatrix (k : intGL n O) : Matrix n n O :=
@@ -268,14 +288,31 @@ section Unitary
 
 variable {m n R S : Type*} [Fintype n] [CommRing R] [CommRing S] [StarRing R] [StarRing S]
 
-/-- A ring map f that commutes with the involutions carries zᴴ B z to (f z)ᴴ (f B) (f z). -/
+/-- For a hermitian form, orthogonality is symmetric, also for frames of different widths. -/
+lemma gram_eq_zero_symm {p : Type*} {J : Matrix n n R} (hJ : J.IsHermitian)
+    {v : Matrix n m R} {w : Matrix n p R} (hvw : vᴴ * (J * w) = 0) : wᴴ * (J * v) = 0 := by
+  simpa [hJ.eq, Matrix.mul_assoc] using congrArg conjTranspose hvw
+
+/-- Orthogonality for a hermitian form `J` is symmetric. -/
+lemma orthogonal_symm {J : Matrix n n R} (hJ : Jᴴ = J) {ρ ρ' : Type} {x : Matrix n ρ R}
+    {y : Matrix n ρ' R} (h : xᴴ * J * y = 0) : yᴴ * J * x = 0 := by
+  rw [Matrix.mul_assoc] at h ⊢
+  exact gram_eq_zero_symm hJ h
+
+/-- A ring map f that commutes with the involutions carries zᴴ B z to (f z)ᴴ (f B) (f z),
+including for a rectangular matrix z. -/
 lemma map_conjTranspose_mul_mul (f : R →+* S) (hf : ∀ x : R, f (star x) = star (f x))
-    (z B : Matrix n n R) : (zᴴ * B * z).map f = (z.map f)ᴴ * B.map f * z.map f := by
+    (z : Matrix n m R) (B : Matrix n n R) :
+    (zᴴ * B * z).map f = (z.map f)ᴴ * B.map f * z.map f := by
   simp [conjTranspose_map _ hf]
 
 /-- The Gram matrix of XY for the form J is Yᴴ (Xᴴ J X) Y. -/
 lemma gram_mul {c : Type*} [Fintype m] (X : Matrix n m R) (J : Matrix n n R) (Y : Matrix m c R) :
     (X * Y)ᴴ * J * (X * Y) = Yᴴ * (Xᴴ * J * X) * Y := by simp [Matrix.mul_assoc]
+
+/-- The Gram matrix of a product for the standard hermitian form. -/
+lemma gram_mul_standard {c : Type*} [Fintype m] (X : Matrix n m R) (Y : Matrix m c R) :
+    (X * Y)ᴴ * (X * Y) = Yᴴ * (Xᴴ * X) * Y := by simp [Matrix.mul_assoc]
 
 variable [DecidableEq n]
 
@@ -357,6 +394,15 @@ lemma mem_range_map {f : R →+* S} (hf_star : ∀ x : R, f (star x) = star (f x
       mem_unitaryGroupOf_iff.mp g.prop]
   exact ⟨of hJ M (map_injective hf_inj h_form), rfl, Subtype.ext (Units.ext hM_map)⟩
 
+/-- A unitary matrix descends along an injective star-preserving map when each entry descends. -/
+lemma exists_map_eq_of_entries {f : R →+* S} (hf : ∀ x : R, f (star x) = star (f x))
+    (hinj : Injective f) {J : Matrix n n R} (hJ : IsUnit J) {J' : Matrix n n S}
+    (hJJ : J.map f = J') (g : U J') (h : ∀ i j, (g : Matrix n n S) i j ∈ f.range) :
+    ∃ k : U J, map f hf hJJ k = g := by
+  choose M hM using h
+  obtain ⟨k, -, hk⟩ := mem_range_map hf hinj hJ hJJ (M := .of M) (ext hM)
+  exact ⟨k, hk⟩
+
 /-- For x in GL_n(R) with xᴴJx = J', the isomorphism U(J') ≅ U(J), g ↦ x g x⁻¹. -/
 @[simps! apply_coe symm_apply_coe]
 def conj (x : GL n R) {J} {J' : Matrix n n R} (h : x.valᴴ * J * x = J') : U J' ≃* U J where
@@ -420,14 +466,10 @@ lemma U_one_mem_unitaryGroup (g : U (1 : Matrix n n ℂ)) :
   simpa [mem_unitaryGroup_iff', star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.prop
 
 instance : CompactSpace (U (1 : Matrix n n ℂ)) := by
-  -- The entries of a unitary matrix lie in the closed unit disc, so the group is the preimage of
-  -- a compact set of matrices under a closed embedding.
-  have h_compact : IsCompact
-      {g : U (1 : Matrix n n ℂ) | (g : Matrix n n ℂ) ∈ (Metric.closedBall 0 1).matrix} :=
+  -- Pull back Tau Ceti's compact set of unitary matrices along the closed embedding.
+  simpa [← isCompact_univ_iff, Set.preimage, U_one_mem_unitaryGroup] using
     (Matrix.unitaryGroupOf.isClosedEmbedding_val isUnit_one).isCompact_preimage
-        (isCompact_closedBall 0 1).matrix
-  simpa [← isCompact_univ_iff, mem_matrix, entry_norm_bound_of_unitary, U_one_mem_unitaryGroup]
-    using h_compact
+      (TauCeti.Matrix.isCompact_unitaryGroup (n := n) (𝕜 := ℂ))
 
 instance : CompactSpace (U (signMatrix (n := n) 1)) := signMatrix_one.substr inferInstance
 

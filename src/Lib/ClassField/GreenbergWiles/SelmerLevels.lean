@@ -94,7 +94,7 @@ lemma exists_isTameGeneratorFor (h : IsPlaceOver B v) : ∃ γ : G, IsTameGenera
   -- is transitive on these roots.
   have same_pow : ((ζ + y).toMul : Ω) ^ m = (y.toMul : Ω) ^ m :=
     mod_cast by simp [ζ, mul_pow, (isPrimitiveRoot_rootPowHom_one ..).pow_eq_one]
-  obtain ⟨h_galois, -, -⟩ := h.isLocalGalois_and_residueCard_eq_and_isUniformizer G
+  have h_galois := h.isLocalGalois_decompGroup G
   -- so some `γ` in inertia carries `y` to `ζ * y`
   obtain ⟨γ, hγ, hγy⟩ := h_galois.exists_inertia_smul_eq_of_pow_eq hπ_local (pos m) hy_pow same_pow
   have h_act : unitsRep (γ : G) y = ζ + y := Additive.toMul.injective (Units.ext hγy)
@@ -158,6 +158,16 @@ def selmerZ1 (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
       -- (c) the values at complex conjugations are zero
       Submodule.pi {c : Gal(Ω/K) | IsComplexConj c} ⊥)
 
+/-- Selmer cocycles remain Selmer cocycles when additional primes are allowed to ramify. -/
+lemma selmerZ1.mono (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
+    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → V)) :
+    Monotone (selmerZ1 V S A L) := by
+  rintro P Q hPQ x ⟨⟨hz, hunr⟩, hlocal⟩
+  refine ⟨⟨hz, ?_⟩, hlocal⟩
+  rintro g ⟨v, hv, hg⟩
+  have hv' : v ∉ S ∪ P := Set.notMem_subset (Set.union_subset_union_right S hPQ) hv
+  exact hunr g ⟨v, hv', hg⟩
+
 /-- Let `G` be a Galois group of `Ω` over a number field `K`, for instance an open subgroup of
 another such group, and `S` a finite set of primes of `K`. For a finite discrete `G`-module, only
 finitely many continuous cocycles vanish on the inertia group of every valuation subring of `Ω`
@@ -193,7 +203,7 @@ theorem finite_cocycles_unramified_outside (V : DiscreteModule R G) [Finite V]
   -- The decomposition group at each `w ∈ T` has finitely many continuous cocycles.
   have h_local (w : T) :
       Finite (Z1 ((V.restrictTo U).restrictTo (decompGroup U (placeOver w.val))).ρ) :=
-    (w.val.isPlaceOver_placeOver.isLocalGalois_and_residueCard_eq_and_isUniformizer U).1.finite_Z1 _
+    (w.val.isPlaceOver_placeOver.isLocalGalois_decompGroup U).finite_Z1 _
   -- `res` maps the unramified cocycles into a finite set, and is injective on them.
   refine (finite_univ.prod (.pi' h_local)).of_injOn (f := res) ?_ ?_
   · exact fun z ⟨⟨hz_cont, hz_mul⟩, _⟩ ↦

@@ -9,12 +9,12 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.Algebra.Ring.SubOnePow
 public import Lib.Shimura.GoodReduction.GaussSums
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import Lib.General.Topology
 import Lib.PadicComparison.Descent.TestCategory
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # Good reduction of theta tori from shift bounds on kernels of multiplications
@@ -190,6 +190,23 @@ private lemma averagedPullback_mem_thetaSpace (hd : star c = d) {t : V → ℂ}
     simpa [averagedPullback, funLeft] using
       h.normShift_sum_eq_char_smul d pullback_fixed 1 ⟨x, hx⟩ rfl
 
+omit [IsDomain R] [IsFullRankLattice L] [Module.Finite ℤ R] in
+/-- On theta functions with the canonical multiplier, the normalised translate by `y` equals the
+one by `a` whenever `a` lies in the dual lattice and `y - a ∈ L`. -/
+private lemma normShift_eq_of_sub_mem {a y : V} (ha : a ∈ B.dualLattice) (hy : y - a ∈ L)
+    {s : V → ℂ} (hs : s ∈ B.thetaSpace h.multiplier) :
+    h.normShift y s = h.normShift a s := by
+  have s_fixed : h.normShift (y - a) s = s :=
+    (mem_thetaSpace_iff_normalizedShift.mp hs).2 _ hy
+  have phase : B.riemannPhase (F β a) (y - a) = 1 :=
+    h.riemannPhase_eq_one ha (h.map_mem (star β) _ hy)
+  calc h.normShift y s = h.normShift (a + (y - a)) s := by rw [add_sub_cancel]
+    _ = h.normShift a (h.normShift (y - a) s) := by
+      simp only [normShift, h.isAppellHumbert.normalizedShift_normalizedShift
+        h.riemannForm_apply_beta_eq_sub,
+        phase, one_smul]
+    _ = h.normShift a s := by rw [s_fixed]
+
 /-- Let `d = star c`, and let `c` and `d` act as the identity on the dual lattice modulo `L`. For
 `a` in the dual lattice and a theta function `t` with the canonical multiplier, the averaged
 pull-back of the normalised translate of `t` by `a` is the normalised translate by `a` of the
@@ -201,18 +218,6 @@ private lemma averagedPullback_normShift_of_mem_dualLattice (hd : star c = d)
   -- On theta functions `normShift y` equals `normShift a` whenever `y - a ∈ L`, as for `y = c a`
   -- and `y = d a`. In between, `normShift (c a)` passes through the pull-back as `normShift (d a)`,
   -- which commutes with the terms of the sum.
-  have shift_eq (y : V) (hy : y - a ∈ L) {s : V → ℂ} (hs : s ∈ B.thetaSpace h.multiplier) :
-      h.normShift y s = h.normShift a s := by
-    have s_fixed : h.normShift (y - a) s = s :=
-      (mem_thetaSpace_iff_normalizedShift.mp hs).2 _ hy
-    have phase : B.riemannPhase (F β a) (y - a) = 1 :=
-      h.riemannPhase_eq_one ha (h.map_mem (star β) _ hy)
-    calc h.normShift y s = h.normShift (a + (y - a)) s := by rw [add_sub_cancel]
-      _ = h.normShift a (h.normShift (y - a) s) := by
-        simp only [normShift, h.isAppellHumbert.normalizedShift_normalizedShift
-          h.riemannForm_apply_beta_eq_sub,
-          phase, one_smul]
-      _ = h.normShift a s := by rw [s_fixed]
   have phase_one (z : h.MulKernel d) : B.riemannPhase (F d a) (F d z.out) = 1 := by
     refine h.riemannPhase_eq_one ha ?_
     rw [star_eq_iff_star_eq.mp hd]
@@ -225,13 +230,14 @@ private lemma averagedPullback_normShift_of_mem_dualLattice (hd : star c = d)
         h.normShift (F d a) (h.normShift (F d z.out) s) := by
     rw [h.normShift_comm (F d a), phase_one z, one_smul]
   calc h.averagedPullback c d (h.normShift a t)
-    _ = h.averagedPullback c d (h.normShift (F c a) t) := by rw [shift_eq _ (hc_dual a ha) ht]
+    _ = h.averagedPullback c d (h.normShift (F c a) t) := by
+      rw [h.normShift_eq_of_sub_mem ha (hc_dual a ha) ht]
     _ = h.normShift (F d a) (h.averagedPullback c d t) := by
       rw [averagedPullback_apply, averagedPullback_apply, LinearMap.sum_apply, LinearMap.sum_apply,
         map_sum, pull]
       exact Finset.sum_congr rfl fun z _ ↦ term_comm z
     _ = h.normShift a (h.averagedPullback c d t) :=
-      shift_eq _ (hd_dual a ha) (h.averagedPullback_mem_thetaSpace hd ht)
+      h.normShift_eq_of_sub_mem ha (hd_dual a ha) (h.averagedPullback_mem_thetaSpace hd ht)
 
 /-- Let `d = star c`, and let `c` and `d` act as the identity on the dual lattice modulo `L`. The
 averaged pull-back acts on the theta functions with the canonical multiplier as a scalar. -/
@@ -348,22 +354,18 @@ lemma sum_normShift_eq_zero (hd : star c = d) (hd_dual : ∀ a ∈ B.dualLattice
           ∑ k : h.MulKernel c, h.normShift (F c k.out) (h.normShift (F c z.out) t) := by
       simpa using h.normShift_sum_eq_char_smul c fixed 1
         ⟨(F c).inverse l, by simpa [divLattice]⟩ rfl
-    -- every term of the sum is the phase `B.riemannPhase (c k) (c z)` times
-    -- `u = normShift (c z) t`, so the sum is a multiple of `u`, and translation by `l` multiplies
-    -- `u` by `B.riemannPhase l (c z)`
-    have sum_fixed' : ∀ y : V,
-        B.riemannPhase l (F c z.out) * h.normShift (F c z.out) t y = h.normShift (F c z.out) t y ∨
-          ∑ i : h.MulKernel c, B.riemannPhase (F c i.out) (F c z.out) = 0 := by
-      simpa [← sum_mul, funext_iff, h.normShift_comm _ (F c z.out),
-        mem_thetaSpace_iff_normalizedShift.mp ht, hl] using sum_fixed
-    obtain ⟨h_sum_ne, h_val_ne⟩ :
-        ∑ i : h.MulKernel c, B.riemannPhase (F c i.out) (F c z.out) ≠ 0 ∧
-          h.normShift (F c z.out) t x ≠ 0 := by
-      simpa [← sum_mul, mem_thetaSpace_iff_normalizedShift.mp ht, h.normShift_comm _ (F c z.out)]
-        using hne
-    have phase_mul : B.riemannPhase l (F c z.out) * h.normShift (F c z.out) t x =
-        h.normShift (F c z.out) t x := (sum_fixed' x).resolve_right h_sum_ne
-    have phase_eq_one : B.riemannPhase l (F c z.out) = 1 := (mul_eq_right₀ h_val_ne).mp phase_mul
+    -- Factor the sum as a scalar multiple of the translated theta function.
+    let C := ∑ k : h.MulKernel c, B.riemannPhase (F c k.out) (F c z.out)
+    have factor : (∑ k : h.MulKernel c, h.normShift (F c k.out) (h.normShift (F c z.out) t)) =
+        C • h.normShift (F c z.out) t := by
+      simp [C, h.normShift_comm _ (F c z.out), mem_thetaSpace_iff_normalizedShift.mp ht,
+        Finset.sum_smul]
+    -- Translation by `l` scales the translated theta function by its commutator phase
+    -- `B.riemannPhase l (F c z.out)` and fixes the sum.
+    have phase_eq_one : B.riemannPhase l (F c z.out) = 1 := by
+      rw [factor, map_smul, h.normShift_comm, t_periodic l hl, smul_comm C, ← factor] at sum_fixed
+      apply (mul_eq_right₀ hne).mp
+      simpa only [Pi.smul_apply, smul_eq_mul, Finset.sum_apply] using congrFun sum_fixed x
     simpa [riemannForm_swap l, exp_neg, ← fourierChar_eq_one_iff, Circle.ext_iff] using phase_eq_one
   have h_dual_star : F (star c) (F c z.out) - F c z.out ∈ L := hd_dual _ dual_mem
   have cz_mem : F c z.out ∈ L := (L.sub_mem_iff_right killed).mp h_dual_star
@@ -456,16 +458,9 @@ omit h in
 of unity. Then `v (ζ - 1) ^ p ^ n ≤ v p`. -/
 theorem _root_.Valuation.map_sub_one_pow_le_of_pow_eq_one {v : Valuation ℂ ℝ≥0} {p n : ℕ}
     (hp : p.Prime) {ζ : ℂ} (hζ : ζ ^ p ^ n = 1) : v (ζ - 1) ^ p ^ n ≤ v p := by
-  -- In the valuation ring, the binomial theorem gives `ζ ^ p ^ n = 1 + (ζ - 1) ^ p ^ n + p * r`,
-  -- so `p` divides `(ζ - 1) ^ p ^ n`.
   let ζ₀ : v.integer := ⟨ζ, (valuation_eq_one_of_pow_eq_one (pow_ne_zero n hp.ne_zero) hζ).le⟩
-  have h_pow : ζ₀ ^ p ^ n = 1 := Subtype.ext (by simpa [ζ₀] using hζ)
-  obtain ⟨r, hr⟩ : ∃ r : v.integer,
-      (1 + (ζ₀ - 1)) ^ p ^ n = 1 ^ p ^ n + (ζ₀ - 1) ^ p ^ n + p * r :=
-    ⟨_, add_pow_prime_pow_eq' hp 1 (ζ₀ - 1) n⟩
-  have dvd : (p : v.integer) ∣ (ζ₀ - 1) ^ p ^ n := by
-    rw [add_sub_cancel, h_pow, one_pow] at hr
-    exact ⟨-r, by linear_combination -hr⟩
+  have dvd : (p : v.integer) ∣ (ζ₀ - 1) ^ p ^ n :=
+    hp.dvd_sub_one_pow_of_pow_eq_one (Subtype.ext (by simpa [ζ₀] using hζ))
   simpa [ζ₀, Algebra.algebraMap_ofSubring] using (Valuation.integer.integers v).le_of_dvd dvd
 
 omit h in
@@ -500,6 +495,56 @@ lemma mul_normShift_eq_mul_normShift_sub_sum (hd : star c = d) {μ : ℂ}
       mem_thetaSpace_iff_normalizedShift.mp hf, hg]
       using congrArg (fun s : V → ℂ ↦ h.normShift (F d q) (h.normShift (F d g) s) 0) (identity f hf)
   simp [← plain, ← moved, sub_mul]
+
+/-- For a hermitian action `h` of `R` on a lattice form `B` over `L` (acting on `V` through
+`F : R →+* V →L[ℂ] V`), elements `c d : R` with `star c = d`, and a valuation `v : Valuation ℂ ℝ≥0`,
+let `μ : ℂ` have `v μ = 1` and satisfy
+`(∑ z : h.MulKernel d, h.normShift (F d z.out)) (t ∘ F c ∘ (F d).inverse) = μ • t` for every theta
+function `t ∈ B.thetaSpace h.multiplier`. Let `f ∈ B.thetaSpace h.multiplier` have size function
+`B.sizeAt v f ∈ B.sizes v`, let `p n : ℕ`, let `w g : torsionPoints L` satisfy
+`(w : V) - h.torsionAction d g ∈ L`, `F c g ∈ L`, and `p ^ n • (g : V) ∈ L`, and let `ρ : ℝ≥0`
+bound `v (ζ - 1)` for every `p ^ n`-th root of unity `ζ : ℂ`. Then for every `q : torsionPoints L`,
+`B.sizeAt v f (h.torsionAction d q)` is at most the maximum of
+`B.sizeAt v f (h.torsionAction d q + w)` and `ρ * ⨆ x, B.sizeAt v f x`. -/
+private lemma sizeAt_torsionAction_le_max (hd : star c = d) {μ : ℂ} (v_μ : v μ = 1)
+    (identity : ∀ t ∈ B.thetaSpace h.multiplier,
+      (∑ z : h.MulKernel d, h.normShift (F d z.out)) (t ∘ F c ∘ (F d).inverse) = μ • t)
+    (hf : f ∈ B.thetaSpace h.multiplier) (hφ : B.sizeAt v f ∈ B.sizes v)
+    {w g : torsionPoints L} (g_eq : (w : V) - h.torsionAction d g ∈ L) (g_mem : F c g ∈ L)
+    {p n : ℕ} (hpg : p ^ n • (g : V) ∈ L) {ρ : ℝ≥0}
+    (v_sub_one : ∀ {ζ : ℂ}, ζ ^ p ^ n = 1 → v (ζ - 1) ≤ ρ) (q : torsionPoints L) :
+    B.sizeAt v f (h.torsionAction d q) ≤
+      max (B.sizeAt v f (h.torsionAction d q + w)) (ρ * ⨆ x, B.sizeAt v f x) := by
+  set φ : torsionPoints L → ℝ≥0 := B.sizeAt v f with φ_def
+  let T : torsionPoints L → torsionPoints L := h.torsionAction d
+  have killed (z : h.MulKernel d) : F d (F c z.out) ∈ L := by simp [action_comm _ c, h.map_mem]
+  let ζ (z : h.MulKernel d) : ℂ := B.riemannPhase (F c g) (F c z.out)
+  have root (z : h.MulKernel d) : ζ z ^ p ^ n = 1 := by
+    subst hd
+    simpa [ζ, action_comm c, ← exp_nsmul, mul_left_comm] using
+      h.riemannPhase_eq_one (h.riemannForm_integral _ hpg) (killed z)
+  -- compare the identity translated by `d q` with the one translated by `d g` and then `d q`
+  let E : ℂ := ∑ z, (ζ z - 1) * h.normShift (F c q) (h.normShift (F c z.out) f) 0
+  have diff :
+      μ * h.normShift (F d q) f 0 = μ * h.normShift (F d q) (h.normShift (F d g) f) 0 - E :=
+    h.mul_normShift_eq_mul_normShift_sub_sum hd identity hf g_mem q
+  have error : v E ≤ ρ * iSup φ := by
+    refine v.map_sum_le fun z _ ↦ (v.map_mul _ _).trans_le (mul_le_mul' (v_sub_one (root z)) ?_)
+    -- the term is the size of `f` at the torsion point `c q + c z`
+    let cz : torsionPoints L := ⟨F c z.out, h.mem_torsionPoints (c := d) ⟨F c z.out, killed z⟩⟩
+    calc v (h.normShift (F c q) (h.normShift (F c z.out) f) 0)
+      _ = φ (h.torsionAction c q + cz) := (h.sizeAt_add (h.torsionAction c q) cz).symm
+      _ ≤ iSup φ := le_iSup_of_mem_sizes hφ _
+  have h_sub : ((T q + w : torsionPoints L) : V) - (T q + T g : torsionPoints L) ∈ L := by
+    simpa using g_eq
+  calc φ (T q)
+    _ = v (μ * h.normShift (F d q) f 0) := by simp [φ_def, h.sizeAt_eq_normShift, v_μ, T]
+    _ ≤ max (v (μ * h.normShift (F d q) (h.normShift (F d g) f) 0)) (ρ * iSup φ) := by
+      grw [diff, v.map_sub, error]
+    _ = max (φ (T q + w)) (ρ * iSup φ) := by
+      rw [factorsThrough_mkQ_of_mem_sizes hφ (a := T q + w) (b := T q + T g)
+          (SModEq.sub_mem.mpr h_sub), φ_def, h.sizeAt_add]
+      simp [v_μ, T]
 
 /-- The constant `1` on the kernel of `c`. Let `c ≠ 0` and `d = star c` be distinct and coprime and
 act as the identity on the dual lattice of `B` modulo `L`; let `p` be a prime with `v p < 1`, let
@@ -543,35 +588,9 @@ lemma hasShiftBound_one_of_ker {A : LatticeForm L} {w : torsionPoints L} (hd : s
     change (w : V) - F d (F γ w) ∈ L
     simpa only [T, g, torsionAction, h_apply, sub_sub_cancel] using h.map_mem α _ hw
   have g_mem : F c g ∈ L := by simpa [g, action_comm c] using h.map_mem _ _ hw
-  have killed (z : h.MulKernel d) : F d (F c z.out) ∈ L := by simp [action_comm _ c, h.map_mem]
-  have step (q : torsionPoints L) : φ (T q) ≤ max (φ (T q + w)) (ρ * iSup φ) := by
-    let ζ (z : h.MulKernel d) : ℂ := B.riemannPhase (F c g) (F c z.out)
-    have root (z : h.MulKernel d) : ζ z ^ p ^ n = 1 := by
-      subst hd
-      simpa [ζ, g, action_comm c, ← exp_nsmul, mul_left_comm] using
-        h.riemannPhase_eq_one (h.riemannForm_integral _ (h.map_mem γ _ hpw)) (killed z)
-    -- compare the identity translated by `d q` with the one translated by `d g` and then `d q`
-    let E : ℂ := ∑ z, (ζ z - 1) * h.normShift (F c q) (h.normShift (F c z.out) f) 0
-    have diff :
-        μ * h.normShift (F d q) f 0 = μ * h.normShift (F d q) (h.normShift (F d g) f) 0 - E :=
-      h.mul_normShift_eq_mul_normShift_sub_sum hd identity hf g_mem q
-    have error : v E ≤ ρ * iSup φ := by
-      refine v.map_sum_le fun z _ ↦ (v.map_mul _ _).trans_le (mul_le_mul' (v_sub_one (root z)) ?_)
-      -- the term is the size of `f` at the torsion point `c q + c z`
-      let cz : torsionPoints L := ⟨F c z.out, h.mem_torsionPoints (c := d) ⟨F c z.out, killed z⟩⟩
-      calc v (h.normShift (F c q) (h.normShift (F c z.out) f) 0)
-        _ = φ (h.torsionAction c q + cz) := (h.sizeAt_add (h.torsionAction c q) cz).symm
-        _ ≤ iSup φ := le_iSup_of_mem_sizes hφ _
-    have h_sub : ((T q + w : torsionPoints L) : V) - (T q + T g : torsionPoints L) ∈ L := by
-      simpa using g_eq
-    calc φ (T q)
-      _ = v (μ * h.normShift (F d q) f 0) := by simp [φ_def, h.sizeAt_eq_normShift, v_μ, T]
-      _ ≤ max (v (μ * h.normShift (F d q) (h.normShift (F d g) f) 0)) (ρ * iSup φ) := by
-        grw [diff, v.map_sub, error]
-      _ = max (φ (T q + w)) (ρ * iSup φ) := by
-        rw [factorsThrough_mkQ_of_mem_sizes hφ (a := T q + w) (b := T q + T g)
-            (SModEq.sub_mem.mpr h_sub), φ_def, h.sizeAt_add]
-        simp [v_μ, T]
+  have hpg : p ^ n • (g : V) ∈ L := by simpa [g] using h.map_mem γ _ hpw
+  have step (q : torsionPoints L) : φ (T q) ≤ max (φ (T q + w)) (ρ * iSup φ) :=
+    h.sizeAt_torsionAction_le_max hd v_μ identity hf hφ g_eq g_mem hpg v_sub_one q
   -- Every torsion point is of the form `d q`, so `step` bounds the supremum; in the case
   -- `φ (T q) ≤ φ (T q + w)` use `φ (T q) ^ 2 ≤ φ (T q) * φ (T q + w)`.
   have sup_le : iSup φ ≤ max (NNReal.sqrt (⨆ x, φ x * φ (x + w))) (ρ * iSup φ) := by

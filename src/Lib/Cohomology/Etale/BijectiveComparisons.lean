@@ -129,6 +129,8 @@ the chains with `m` witnesses. -/
 def boundaryFromCoker (m : ℕ) : abCoker (boundary R (m + 1)) ⟶ freeAb.obj (witnessed R m) :=
   desc (α := boundary R (m + 1)) (boundary R m) (boundary_comp_boundary R m)
 
+/-- Composing `π (boundary R (m + 1))` with `boundaryFromCoker R m`
+equals `boundary R m`. -/
 lemma proj_comp_boundaryFromCoker (m : ℕ) :
     π (boundary R (m + 1)) ≫ boundaryFromCoker R m = boundary R m :=
   rfl
@@ -160,74 +162,84 @@ lemma proj_boundary_of_eq_zero {A : C} {t : (witnessed R 0).obj A}
   exact (eq_zero_iff _).2 ⟨of t', (boundary_apply t').trans
     (congrArg of (Subtype.ext (Prod.ext rfl (Subsingleton.elim _ _))))⟩
 
+/-- For a category `C`, functors `V`, `L : C ⥤ Type _`, a subfunctor `R` of `V ⊗ L`, a natural
+number `m`, and an object `A : C`, the component at `A` of the induced boundary map
+`boundaryFromCoker R m` from `Cₘ₊₁ / ∂Cₘ₊₂` to `Cₘ` is injective, where `Cₖ` denotes the chains on
+points with `k` witnesses. -/
+private lemma injective_boundaryFromCoker_app (A : C) :
+    Function.Injective ((boundaryFromCoker R m).app A) := by
+  -- Let `c` put a chosen witness (if there is one) in front of the others. It is a contraction,
+  -- `c ∂ t + ∂ c t = t`, so `c` induces a left inverse of `boundaryFromCoker`.
+  let prepend (m : ℕ) (t : (witnessed R m).obj A) (h : ∃ l, (t.val.1, l) ∈ R.obj A) :
+      (witnessed R (m + 1)).obj A :=
+    ⟨(t.val.1, cons h.choose t.val.2), cases h.choose_spec t.property⟩
+  let c m := lift fun t : (witnessed R m).obj A ↦
+    ∑ᶠ h : ∃ l, (t.val.1, l) ∈ R.obj A, of (prepend m t h)
+  have hc (m : ℕ) (t : (witnessed R m).obj A) (h : ∃ l, (t.val.1, l) ∈ R.obj A) :
+      c m (of t) = of (prepend m t h) := by
+    simp only [c, FreeAddCommGroup.lift_apply_of]
+    exact finsum_eq_single _ h fun g hne ↦ (hne (Subsingleton.elim g h)).elim
+  let d₁ : FreeAddCommGroup ((witnessed R (m + 2)).obj A) →+
+      FreeAddCommGroup ((witnessed R (m + 1)).obj A) := ((boundary R (m + 1)).app A).hom
+  let d₀ : FreeAddCommGroup ((witnessed R (m + 1)).obj A) →+
+      FreeAddCommGroup ((witnessed R m).obj A) := ((boundary R m).app A).hom
+  have h_contr (t : (witnessed R (m + 1)).obj A) :
+      d₁ (-c (m + 1) (of t)) = c m (d₀ (of t)) - of t := by
+    have h_wit : ∃ l, (t.val.1, l) ∈ R.obj A := ⟨_, t.property 0⟩
+    have h_zero :
+        (reindexWitness R (0 : Fin (m + 2)).succAbove).app A (prepend (m + 1) t h_wit) = t := by
+      apply Subtype.ext
+      refine Prod.ext rfl ?_
+      funext i
+      change cons (α := fun _ ↦ L.obj A) h_wit.choose t.val.2
+        ((0 : Fin (m + 2)).succAbove i) = t.val.2 i
+      simp
+    have h_succ (j : Fin (m + 1)) :
+        (reindexWitness R j.succ.succAbove).app A (prepend (m + 1) t h_wit) =
+          prepend m ((reindexWitness R j.succAbove).app A t) h_wit := by
+      apply Subtype.ext
+      refine Prod.ext rfl ?_
+      funext i
+      change cons (α := fun _ ↦ L.obj A) h_wit.choose t.val.2 (j.succ.succAbove i) =
+        cons (α := fun _ ↦ L.obj A) h_wit.choose (t.val.2 ∘ j.succAbove) i
+      refine Fin.cases ?_ (fun a ↦ ?_) i
+      · simp
+      · simp
+    have h_c (j : Fin (m + 1)) :
+        c m (of ((reindexWitness R j.succAbove).app A t)) =
+          of (prepend m ((reindexWitness R j.succAbove).app A t) h_wit) :=
+      hc m _ h_wit
+    have h_bd0 : d₀ (of t) =
+        ∑ j : Fin (m + 1), (-1 : ℤ) ^ j.val • of ((reindexWitness R j.succAbove).app A t) :=
+      boundary_apply t
+    have h_bd1 : d₁ (of (prepend (m + 1) t h_wit)) =
+        ∑ j : Fin (m + 2), (-1 : ℤ) ^ j.val •
+          of ((reindexWitness R j.succAbove).app A (prepend (m + 1) t h_wit)) :=
+      boundary_apply (prepend (m + 1) t h_wit)
+    rw [hc (m + 1) t h_wit, map_neg, h_bd1, h_bd0, map_sum]
+    rw [Fin.sum_univ_succ]
+    simp only [map_zsmul, h_c, h_zero, h_succ, Fin.val_zero, pow_zero, one_smul, Fin.val_succ,
+      pow_succ, mul_neg_one, neg_zsmul, Finset.sum_neg_distrib]
+    abel
+  have h_inv : (mk' d₁.range).comp ((c m).comp d₀) = mk' d₁.range :=
+    lift_ext _ _ fun t ↦ eq_iff_sub_mem.2 ⟨_, h_contr t⟩
+  exact Function.HasLeftInverse.injective ⟨fun x ↦ ⟦c m x⟧, Quot.ind (DFunLike.congr_fun h_inv)⟩
+
 /-- With `Cₘ` the chains on points with `m` witnesses, the sequence
 `0 → Cₘ₊₁/∂Cₘ₊₂ → Cₘ → Cₘ/∂Cₘ₊₁ → 0` is short exact. -/
 lemma shortExact_boundaryFromCoker :
     ∃ w : boundaryFromCoker R m ≫ π (boundary R m) = 0,
       (ShortComplex.mk (boundaryFromCoker R m) (π (boundary R m)) w).ShortExact := by
-  refine shortExact_of_app (fun A ↦ ?_) (fun A x ↦ ?_) fun _ ↦ mk_surjective
-  · -- Injectivity. Let `c` put a chosen witness (if there is one) in front of the others. It is a
-    -- contraction, `c ∂ t + ∂ c t = t`, so `c` induces a left inverse of `boundaryFromCoker`.
-    let prepend (m : ℕ) (t : (witnessed R m).obj A) (h : ∃ l, (t.val.1, l) ∈ R.obj A) :
-        (witnessed R (m + 1)).obj A :=
-      ⟨(t.val.1, cons h.choose t.val.2), cases h.choose_spec t.property⟩
-    let c m := lift fun t : (witnessed R m).obj A ↦
-      ∑ᶠ h : ∃ l, (t.val.1, l) ∈ R.obj A, of (prepend m t h)
-    have hc (m : ℕ) (t : (witnessed R m).obj A) (h : ∃ l, (t.val.1, l) ∈ R.obj A) :
-        c m (of t) = of (prepend m t h) := by
-      simp only [c, FreeAddCommGroup.lift_apply_of]
-      exact finsum_eq_single _ h fun g hne ↦ (hne (Subsingleton.elim g h)).elim
-    let d₁ : FreeAddCommGroup ((witnessed R (m + 2)).obj A) →+
-        FreeAddCommGroup ((witnessed R (m + 1)).obj A) := ((boundary R (m + 1)).app A).hom
-    let d₀ : FreeAddCommGroup ((witnessed R (m + 1)).obj A) →+
-        FreeAddCommGroup ((witnessed R m).obj A) := ((boundary R m).app A).hom
-    have h_contr (t : (witnessed R (m + 1)).obj A) :
-        d₁ (-c (m + 1) (of t)) = c m (d₀ (of t)) - of t := by
-      have h_wit : ∃ l, (t.val.1, l) ∈ R.obj A := ⟨_, t.property 0⟩
-      have h_zero :
-          (reindexWitness R (0 : Fin (m + 2)).succAbove).app A (prepend (m + 1) t h_wit) = t := by
-        apply Subtype.ext
-        refine Prod.ext rfl ?_
-        funext i
-        change cons (α := fun _ ↦ L.obj A) h_wit.choose t.val.2
-          ((0 : Fin (m + 2)).succAbove i) = t.val.2 i
-        simp
-      have h_succ (j : Fin (m + 1)) :
-          (reindexWitness R j.succ.succAbove).app A (prepend (m + 1) t h_wit) =
-            prepend m ((reindexWitness R j.succAbove).app A t) h_wit := by
-        apply Subtype.ext
-        refine Prod.ext rfl ?_
-        funext i
-        change cons (α := fun _ ↦ L.obj A) h_wit.choose t.val.2 (j.succ.succAbove i) =
-          cons (α := fun _ ↦ L.obj A) h_wit.choose (t.val.2 ∘ j.succAbove) i
-        refine Fin.cases ?_ (fun a ↦ ?_) i
-        · simp
-        · simp
-      have h_c (j : Fin (m + 1)) :
-          c m (of ((reindexWitness R j.succAbove).app A t)) =
-            of (prepend m ((reindexWitness R j.succAbove).app A t) h_wit) :=
-        hc m _ h_wit
-      have h_bd0 : d₀ (of t) =
-          ∑ j : Fin (m + 1), (-1 : ℤ) ^ j.val • of ((reindexWitness R j.succAbove).app A t) :=
-        boundary_apply t
-      have h_bd1 : d₁ (of (prepend (m + 1) t h_wit)) =
-          ∑ j : Fin (m + 2), (-1 : ℤ) ^ j.val •
-            of ((reindexWitness R j.succAbove).app A (prepend (m + 1) t h_wit)) :=
-        boundary_apply (prepend (m + 1) t h_wit)
-      rw [hc (m + 1) t h_wit, map_neg, h_bd1, h_bd0, map_sum]
-      rw [Fin.sum_univ_succ]
-      simp only [map_zsmul, h_c, h_zero, h_succ, Fin.val_zero, pow_zero, one_smul, Fin.val_succ,
-        pow_succ, mul_neg_one, neg_zsmul, Finset.sum_neg_distrib]
-      abel
-    have h_inv : (mk' d₁.range).comp ((c m).comp d₀) = mk' d₁.range :=
-      lift_ext _ _ fun t ↦ eq_iff_sub_mem.2 ⟨_, h_contr t⟩
-    exact Function.HasLeftInverse.injective ⟨fun x ↦ ⟦c m x⟧, Quot.ind (DFunLike.congr_fun h_inv)⟩
-  · -- Exactness in the middle: `boundaryFromCoker` has the same image as `boundary`.
-    exact (eq_zero_iff x).trans (.symm exists_mk)
+  refine shortExact_of_app injective_boundaryFromCoker_app (fun A x ↦ ?_) fun _ ↦ mk_surjective
+  -- Exactness in the middle: `boundaryFromCoker` has the same image as `boundary`.
+  exact (eq_zero_iff x).trans (.symm exists_mk)
 
+/-- Composing `boundaryFromCoker R m` with `π (boundary R m)` is zero. -/
 lemma boundaryFromCoker_comp_π : boundaryFromCoker R m ≫ π (boundary R m) = 0 :=
   shortExact_boundaryFromCoker.fst
 
+/-- The short complex formed by `boundaryFromCoker R m` and
+`π (boundary R m)` is short exact. -/
 lemma shortExact_boundaryFromCoker_π :
     ShortExact (ShortComplex.mk (boundaryFromCoker R m) (π (boundary R m))
       boundaryFromCoker_comp_π) :=
@@ -254,9 +266,13 @@ def universalClass : ∀ n : ℕ, H (relFreeAb U) (abCoker (boundary R n)) n
   | 0 => mk₀ (fromRel hU)
   | n + 1 => (universalClass n).comp shortExact_boundaryFromCoker_π.extClass rfl
 
+/-- At degree `0`, `universalClass hU 0` equals `mk₀ (fromRel hU)`. -/
 lemma universalClass_zero : universalClass hU 0 = mk₀ (fromRel hU) :=
   rfl
 
+/-- The universal class in degree `n + 1` is the universal class in
+degree `n` composed with the extension class of
+`shortExact_boundaryFromCoker_π`. -/
 lemma universalClass_succ (n : ℕ) :
     universalClass hU (n + 1) =
       (universalClass hU n).comp shortExact_boundaryFromCoker_π.extClass rfl :=
@@ -269,6 +285,8 @@ def cocycleClass : (abCoker (boundary R n) ⟶ F) →+ H (relFreeAb U) F n :=
   AddMonoidHom.mk' (fun y ↦ H.push (relFreeAb U) y n (universalClass hU n))
     (by simp [H.push, mk₀_add])
 
+/-- Evaluating `cocycleClass hU y` equals pushing `universalClass hU n`
+along `y`. -/
 lemma cocycleClass_apply (y : abCoker (boundary R n) ⟶ F) :
     cocycleClass hU y = push (relFreeAb U) y n (universalClass hU n) :=
   rfl
@@ -563,6 +581,8 @@ lemma Devissage.allBijective_freeAb_range_of_cech (h_dev : Devissage f)
 Ext^n(Z[−],F) for all n. -/
 def IsCover : Prop := IsCohomEquiv F (freeAb.map (Subfunctor.range p).ι)
 
+/-- If `p` is pointwise surjective, then `IsCover F p` holds for any
+`F : AbFunctor D`. -/
 lemma IsPointwiseSurjective.isCover {F : AbFunctor D} (hp : IsPointwiseSurjective p) :
     IsCover F p := by
   -- `range p` is all of `Y`, so its inclusion is an isomorphism
@@ -617,6 +637,16 @@ lemma isPullback_iff :
     exact (huniq z₁ ⟨rfl, rfl⟩).trans (huniq z₂ ⟨hq.symm, hv.symm⟩).symm
   · obtain ⟨z, ⟨hq, hv⟩, _⟩ := hu B w x hx
     exact ⟨z, hv, hq⟩
+
+/-- The preimage of a subfunctor, with its two natural maps, is a pullback of the inclusion. -/
+lemma isPullback_subfunctor_preimage.{w} {D : Type*} [Category D] {X Z : D ⥤ Type w}
+    (U : Subfunctor Z) (f : X ⟶ Z) :
+    IsPullback (U.fromPreimage f) (U.preimage f).ι U.ι f := by
+  rw [IsPullback.iff_app]
+  intro B
+  refine (Types.isPullback_iff ..).mpr ⟨rfl, fun _ _ h ↦ Subtype.ext h.2, ?_⟩
+  intro x w (hx : x.val = f.app B w)
+  exact ⟨⟨w, (hx ▸ x.property : f.app B w ∈ U.obj B)⟩, Subtype.ext hx.symm, rfl⟩
 
 /-- The fibre product of `u : W ⟶ Y` and `p : E ⟶ Y` with its two projections is a pull-back
 square. -/
@@ -838,6 +868,25 @@ lemma bijectiveUpTo_of_cech_pred (w : p' ≫ u = v ≫ c.functor.whiskerLeft p) 
     freeAb.hom_ext fun _ _ ↦ rfl
   exact (BijectiveUpTo.congr hp hp' (map_pull_eq_pull_map h_comm)).mpr h_range
 
+/-- Let `v : E' ⟶ c.functor ⋙ E`, with `p' : E' ⟶ Y'`, be the pull-back of `u` along `t`. If the
+comparison is bijective along the projection of the fibre of `u` over every point `t x`, then it is
+bijective along the projection of the fibre of `v` over every point `x` of `E A`. -/
+private lemma isBijective_snd_fiber_of_isPullback (t : E ⟶ Y)
+    (h_pb : IsPullback v p' (c.functor.whiskerLeft t) u)
+    (h_fibre : ∀ (A : C) (x : E.obj A),
+      c.IsBijective (freeAbMap (snd u (whiskerLeft c.functor (pointMap (t A x))))))
+    (A : C) (x : E A) :
+    c.IsBijective (freeAbMap (snd v (whiskerLeft _ (pointMap x)))) := by
+  have h_fibre_tx : c.IsBijective (freeAbMap (snd u (whiskerLeft _ (pointMap x ≫ t)))) := by
+    rw [pointMap_comp x t]
+    exact h_fibre A x
+  let i : c.functor ⋙ reprBy A ⟶ c.functor ⋙ E := whiskerLeft c.functor (pointMap x)
+  have h_pasted : IsPullback (snd v i) (fst v i ≫ p') (i ≫ whiskerLeft c.functor t) u :=
+    isPullback_fiberProd.paste_vert h_pb
+  exact h_fibre_tx.precomp_of_bijective _
+    (h_pasted.isoIsPullback_hom_fst _ _ isPullback_fiberProd)
+    fun B ↦ (Iso.app _ B).toEquiv.bijective
+
 /-- Let `u : Y' ⟶ c.functor ⋙ Y` and `t : E ⟶ Y`, and let `v : E' ⟶ c.functor ⋙ E`, with
 `p' : E' ⟶ Y'`, be the pull-back of `u` along `t`. Suppose that for every point `x` of `E A` the
 comparison is bijective in all degrees along the projection to `c.functor ⋙ reprBy A` of the fibre
@@ -854,17 +903,7 @@ lemma isBijective_of_fibers (t : E ⟶ Y) (h_pb : IsPullback v p' (c.functor.whi
   | zero => simp [BijectiveUpTo]
   | succ r ih =>
     -- The fibre of `v` over `x` is the fibre of `u` over `t x`, by pasting of pull-backs.
-    have h_fib (A : C) (x : E A) :
-        c.IsBijective (freeAbMap (snd v (whiskerLeft _ (pointMap x)))) := by
-      have h_fibre_tx : c.IsBijective (freeAbMap (snd u (whiskerLeft _ (pointMap x ≫ t)))) := by
-        rw [pointMap_comp x t]
-        exact h_fibre A x
-      let i : c.functor ⋙ reprBy A ⟶ c.functor ⋙ E := whiskerLeft c.functor (pointMap x)
-      have h_pasted : IsPullback (snd v i) (fst v i ≫ p') (i ≫ whiskerLeft c.functor t) u :=
-        isPullback_fiberProd.paste_vert h_pb
-      exact h_fibre_tx.precomp_of_bijective _
-        (h_pasted.isoIsPullback_hom_fst _ _ isPullback_fiberProd)
-        fun B ↦ (Iso.app _ B).toEquiv.bijective
+    have h_fib := isBijective_snd_fiber_of_isPullback t h_pb h_fibre
     let repr (x : E.Elements) : C ⥤ Type 1 := reprBy x.obj
     let fib (x : E.Elements) : C' ⥤ Type 1 := fiberProd v (whiskerLeft _ (pointMap x.val))
     let q : sigma repr ⟶ E := desc fun x ↦ pointMap x.val
@@ -965,12 +1004,9 @@ lemma HasUniversalPoints.isBijective (h_points : c.HasUniversalPoints u) :
 bijective in all degrees along the restricted map u⁻¹(U∘φ) → U∘φ. -/
 lemma HasUniversalPoints.isBijective_subfunctor (h_points : c.HasUniversalPoints u)
     (U : Subfunctor Y) :
-    c.IsBijective (freeAbMap (Y := toFunctor U) ((U.whisker c.functor).fromPreimage u)) := by
-  -- the map from the preimage of `U` to `U` is the base change of `u` along the inclusion
-  refine h_points.isBijective_of_isPullback (Subfunctor.ι _) U.ι (isPullback_iff.mpr ?_)
-  exact ⟨fun _ _ ↦ rfl, fun B w x (hx : x.val = u.app B w) ↦
-    ⟨⟨w, (hx ▸ x.property : u.app B w ∈ U.obj (c.functor.obj B))⟩,
-      ⟨rfl, Subtype.ext hx.symm⟩, fun _ ⟨hz, _⟩ ↦ Subtype.ext hz⟩⟩
+    c.IsBijective (freeAbMap (Y := toFunctor U) ((U.whisker c.functor).fromPreimage u)) :=
+  h_points.isBijective_of_isPullback (Subfunctor.ι _) U.ι
+    (isPullback_subfunctor_preimage (U.whisker c.functor) u)
 
 /-- With universal points, a subfunctor `U` of `Y` has the cohomology of `Y` for `F` if and only
 if its preimage `S` in `Y'` has the cohomology of `Y'` for `F'`. -/

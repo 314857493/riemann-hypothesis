@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Topology.Algebra.Group.Units
@@ -61,7 +62,7 @@ open Matrix MeasureTheory Measure ENNReal Fintype FloorGroups ComplexConjugate I
 
 variable {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
   {ι : Type} [Fintype ι] [DecidableEq ι] {m : ℕ} {𝔰 : Shape} (j : ℕ)
-  {T : 𝔰.Form A} [IsHermitianUnit T.splitGram]
+  {T : 𝔰.Form A} [H : IsHermitianUnit T.splitGram]
   {F : PlaceData ι T m} (p q : ℕ → Aˣ) {I : Type} [Fintype I]
   (W : T.G → EuclideanSpace ℂ I) (x : T.G) (Γ : Gauge F)
 
@@ -175,26 +176,20 @@ theorem frameGram_diag_mul {x : T.G} {b : Fin 𝔰.n}
     (h : x ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) (y : T.G) :
     T.frameGram (x * y : T.G) b b = T.frameGram y b b ∧
       T.frameGram (y * x : T.G) b b = T.frameGram y b b := by
-  set f : 𝔰.BesselIndex → A := Pi.single (𝔰.besselFrame b) 1
-  let mat (z : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := z
-  have h_mul (z z' : T.G) : mat (z * z') *ᵥ f = mat z *ᵥ mat z' *ᵥ f := by
-    simp [mat, mulVec_mulVec]
-  -- The entry is `h(f, z f)`, and `x` fixes the vector `f`.
-  have h_entry (z : T.G) :
-      T.frameGram z b b = star f ⬝ᵥ T.splitGram *ᵥ mat z *ᵥ f := by
-    simp only [f, mat, Shape.Form.frameGram, ← Pi.single_star, star_one, single_one_dotProduct,
-      mulVec_single_one]
-    rfl
-  obtain ⟨h_unitri, h_floor⟩ : x ∈ partialUnitriangularGroup (b + 1) ∧ x ∈ floorGroup b :=
-    Subgroup.mem_inf.1 h
-  have h_fix : mat x *ᵥ f = f :=
-    orbitPoint_eq_iff.1 ((mem_partialUnitriangularGroup_succ_iff h_floor).1 h_unitri)
+  -- The entry pairs the orbit points of the factors, and both `x` and `x⁻¹` fix the frame vector.
+  have h_one : orbitPoint b (1 : T.G) = Pi.single (𝔰.besselFrame b) 1 :=
+    orbitPoint_eq_iff.2 (one_mulVec _)
+  have h_fix {g : T.G} (hg : g ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) :
+      orbitPoint b g = orbitPoint b (1 : T.G) := by
+    exact ((mem_partialUnitriangularGroup_succ_iff (b := b) (s := g) hg.2).1 hg.1).trans h_one.symm
+  have entry (g k : T.G) := frameGram_eq_form_orbitPoint (σ := g) (τ := k) (b := b)
   constructor
-  · calc T.frameGram (x * y : T.G) b b
-        = star (mat x *ᵥ f) ⬝ᵥ T.splitGram *ᵥ mat x *ᵥ mat y *ᵥ f := by
-          rw [h_fix, h_entry, h_mul]
-      _ = T.frameGram y b b := by rw [U.form_mulVec_mulVec, h_entry]
-  · rw [h_entry, h_mul, h_fix, h_entry]
+  · have hxy := entry x y⁻¹
+    rw [h_fix h, ← entry 1 y⁻¹] at hxy
+    simpa only [inv_inv, one_mul] using hxy
+  · have hyx := entry y x⁻¹
+    rw [h_fix (inv_mem h), ← entry y 1] at hyx
+    simpa only [inv_inv, inv_one, mul_one] using hyx
 
 end
 
@@ -227,7 +222,8 @@ theorem PlaceData.partialGroupMeasure_top :
 compact set. -/
 lemma Gauge.isCompact_hasMatrixSize {j : ℕ} (Γ : Gauge F) :
     IsCompact {y : T.G | Γ.HasMatrixSize j (y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)} :=
-  isClosedEmbedding_unitary_coe.isCompact_preimage (Γ.isCompact_ofSize _).matrix
+  (Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit).isCompact_preimage
+    (Γ.isCompact_ofSize _).matrix
 
 /-- A cut Bessel function `W` vanishes off the points near at `j`, for every `j`: if `W x ≠ 0`, then
 `u x` lies in the box `F.boxSet` for some `u` in `partialUnitriangularGroup j`. -/
@@ -235,43 +231,34 @@ theorem PlaceData.IsCut.isNear_of_ne_zero (hk : F.IsCut W) (h : W x ≠ 0) : F.I
   obtain ⟨u, hu, hu_box⟩ : ∃ u ∈ T.besselU, u * x ∈ F.boxSet := hk.exists_mul_mem_box h
   exact ⟨u, mem_partialUnitriangularGroup_of_mem_besselU hu, hu_box⟩
 
+/-- The two floor variables separate after taking norms, giving one pivot integral for each. -/
+private lemma PlaceData.IsCut.lintegral_formTerm_le {W : T.G → EuclideanSpace ℂ I}
+    (hW : F.IsCut W) {ω : T.G → ℂ} (hω : ∀ y : T.G, ‖ω y‖ ≤ 1) (x g : T.G) :
+    ∫⁻ σ : T.G, ∫⁻ τ : T.G, ‖ω (σ * τ⁻¹) * F.partialCorrelationProduct (j + 1) W x
+      (weylRatio j p q) (σ * weylElem j p * τ⁻¹) (σ * g)‖ₑ ∂F.floorMeasure j ∂F.floorMeasure j ≤
+      F.pivotL1Norm j (frameCorrelation W 1) g (g * x) *
+      F.pivotL1Norm j (frameCorrelation W (weylRatio j p q)) ((weylElem j p)⁻¹ * g)
+        ((weylElem j p)⁻¹ * g * x) := by
+  have hW_meas := hW.stronglyMeasurable
+  have hχ (y : T.G) : ‖ω y‖ₑ ≤ 1 := by simpa [← ofReal_norm] using ofReal_le_one.2 (hω y)
+  simp only [eNorm_mul]
+  grw [hχ]
+  simp only [one_mul, pivotL1Norm, partialCorrelationProduct, eNorm_mul, eNorm_conj,
+    _root_.mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
+  exact (lintegral_lintegral_mul
+    (by apply Measurable.aemeasurable; fun_prop [partialCorrelation])
+    (by apply Measurable.aemeasurable; fun_prop [partialCorrelation])).le
+
 /-- Let W be a cut Bessel function and |ω| ≤ 1 everywhere. For every floor `j : ℕ`, all sequences of
 units `p q : ℕ → Aˣ` and every point x of the group, the L¹ norm 𝖥_j(x; ω) of the form integrand at
 x is at most the majorant `F.formMajorant j p q W x`. -/
 theorem PlaceData.IsCut.formIntegrandL1Norm_le_formMajorant {W : T.G → EuclideanSpace ℂ I} {x : T.G}
     (hW : F.IsCut W) {ω : T.G → ℂ} (hω_le : ∀ y : T.G, ‖ω y‖ ≤ 1) :
     F.formIntegrandL1Norm j p q W x ω ≤ F.formMajorant j p q W x := by
-  have hW_meas : StronglyMeasurable W := hW.stronglyMeasurable
   rw [formIntegrandL1Norm, formMajorant]
-  refine lintegral_mono fun g : T.G ↦ ?_
-  -- The integrands of the two factors `pivotL1Norm` in `formMajorant`.
-  let plain (σ : T.G) : ℝ≥0∞ :=
-    ‖F.partialCorrelation (j + 1) (frameCorrelation W 1) (σ * g) (σ * (g * x))‖ₑ
-  let twisted (τ : T.G) : ℝ≥0∞ :=
-    ‖F.partialCorrelation (j + 1) (frameCorrelation W (weylRatio j p q))
-      (τ * ((weylElem j p)⁻¹ * g))
-      (τ * ((weylElem j p)⁻¹ * g * x))‖ₑ
-  have h_integrand (σ τ : T.G) :
-      ‖ω (σ * τ⁻¹) * F.partialCorrelationProduct (j + 1) W x (weylRatio j p q)
-        (σ * weylElem j p * τ⁻¹)
-        (σ * g)‖ₑ ≤ plain σ * twisted τ := by
-    have hω : ‖ω (σ * τ⁻¹)‖ₑ ≤ 1 := by
-      rw [← ofReal_norm]
-      exact ofReal_le_one.2 (hω_le _)
-    grw [eNorm_mul, hω, one_mul]
-    simp [partialCorrelationProduct, plain, twisted, mul_assoc]
-  have h_plain_meas : Measurable plain := by fun_prop [partialCorrelation]
-  calc ‖F.formIntegrand j p q W x ω g‖ₑ
-    _ ≤ ∫⁻ σ : T.G, ∫⁻ τ : T.G, plain σ * twisted τ ∂F.floorMeasure j ∂F.floorMeasure j :=
-      (eNorm_integral_le_lintegral_eNorm _).trans <| lintegral_mono fun σ ↦
-        (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono (h_integrand σ))
-    _ = ∫⁻ σ : T.G, plain σ * ∫⁻ τ : T.G, twisted τ ∂F.floorMeasure j ∂F.floorMeasure j :=
-      lintegral_congr fun σ ↦ lintegral_const_mul' _ _ eNorm_ne_top
-    _ = (∫⁻ σ : T.G, plain σ ∂F.floorMeasure j) * ∫⁻ τ : T.G, twisted τ ∂F.floorMeasure j :=
-      lintegral_mul_const _ h_plain_meas
-    _ = F.pivotL1Norm j (frameCorrelation W 1) g (g * x) *
-        F.pivotL1Norm j (frameCorrelation W (weylRatio j p q)) ((weylElem j p)⁻¹ * g)
-          ((weylElem j p)⁻¹ * g * x) := by rw [pivotL1Norm, pivotL1Norm]
+  refine lintegral_mono fun g ↦ (eNorm_integral_le_lintegral_eNorm _).trans ?_
+  exact (lintegral_mono fun σ ↦ eNorm_integral_le_lintegral_eNorm _).trans
+    (hW.lintegral_formTerm_le hω_le x g)
 
 /-- Compact support of the orbital integrals, with a bound. Let W be a cut Bessel function, p a head
 of length ϱ for the gauge Γ, with Weyl element w_p = `weylElem 𝔰.ϱ p`, and x in
@@ -392,7 +379,7 @@ lemma Gauge.isPairingKernel_frameCorrelation (Γ : Gauge F) (hW : F.IsCut W) (j 
     rw [h_sum_left, h_sum_right, inner_smul_left, inner_smul_right, mul_sub, P.ψ.map_sub_eq_div,
       ← inv_eq_conj (P.norm_psi _), div_eq_mul_inv]
     ring
-  · simp [weylRatio, weylElem_mul_left_comm hσ, mul_assoc]
+  · exact (commute_weylRatio hσ).mul_inv_cancel
   · -- The kernel is bounded and lives on near points, whose mass on each floor is at most the
     -- finite number `V` given by `floorMassLe_one`.
     obtain ⟨V, hV_ne, hV⟩ : ∃ V : ℝ≥0∞, V ≠ ∞ ∧ ∀ a : Fin 𝔰.n, F.FloorMassLe a V 1 := by
@@ -573,21 +560,12 @@ lemma PlaceData.integrable_and_integral_succ_eq_mul_floorForm {W : T.G → Eucli
   -- As `‖χ‖ ≤ 1`, the integral of `‖formTerm‖` is at most that of `F.formMajorant`.
   have h_form_le : ∫⁻ z : ((T.G × T.G) × T.G) × T.G, ‖formTerm z‖ₑ ∂μ_form ≤
       ∫⁻ x : T.G, F.formMajorant b p q W x ∂F.groupMeasure := by
-    have hχ_le (y : T.G) : ‖χ y‖ₑ ≤ 1 := by
-      rw [← ofReal_norm]
-      exact ofReal_le_one.2 (hφ_le _)
     dsimp only [μ_form]
     have hF := h_form_meas.eNorm
     rw [lintegral_prod _ hF.aemeasurable, lintegral_prod _ hF.lintegral_prod_right'.aemeasurable,
       lintegral_prod _ hF.lintegral_prod_right'.lintegral_prod_right'.aemeasurable]
     refine lintegral_mono fun x ↦ lintegral_mono fun g ↦ ?_
-    simp only [formTerm, eNorm_mul]
-    grw [hχ_le]
-    -- The remaining double integral over floor `b` splits into the two factors `pivotL1Norm`.
-    simp only [one_mul, pivotL1Norm, partialCorrelationProduct, eNorm_mul, eNorm_conj,
-      _root_.mul_inv_rev,
-      inv_inv, mul_assoc, inv_mul_cancel_left]
-    exact (lintegral_lintegral_mul (by fun_prop) (by fun_prop)).le
+    exact hW.lintegral_formTerm_le (ω := χ) (fun y ↦ hφ_le _) x g
   have h_form_int : Integrable formTerm μ_form :=
     ⟨h_form_meas.aestronglyMeasurable, h_form_le.trans_lt h_fin.lt_top⟩
   have h_succ_int : Integrable succTerm μ_succ := h_law.integrable_iff.2 h_form_int

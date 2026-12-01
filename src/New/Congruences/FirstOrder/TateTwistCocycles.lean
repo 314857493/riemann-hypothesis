@@ -2,6 +2,7 @@ module
 
 public import New.Congruences.FirstOrder.EvenClasses
 public import New.Congruences.FirstOrder.FittingBlock
+public import New.Congruences.LocalLoss.Basic
 import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
 import Lib.PadicHodge.BlochKato
 
@@ -155,8 +156,48 @@ lemma apply_eq_zero_of_mem_obeying_crysRelations {e ν : ℕ}
       .single ⟨s * g * s⁻¹, h_dec'⟩ 1
     simpa [rel] using mem_obeying.1 h_crys _
       ⟨_, ⟨vℓ, rfl⟩, rel, fun y hy ↦ by simp [rel, h_zero y hy], rfl⟩
-  -- Compute `z (s⁻¹ * (s * g * s⁻¹)) = z (g * s⁻¹)` in two ways.
-  simpa [← mul_assoc, h_coc g, h_one, h_conj] using h_coc s⁻¹ (s * g * s⁻¹)
+  -- Conjugating by s transports the cocycle value by a unit, so zero is detected on either side.
+  exact ((Group.isUnit s).map (tateTwist ℓ E O e)).smul_eq_zero.mp <|
+    (cocycle_conj_eq_smul h_coc (γ := s) (g := g) (by rw [h_one, one_smul])).symm.trans h_conj
+
+/-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and exponents
+`0 < ty j < t`, form a triangle of primes for `g₀` up to `ℓ ^ h` (`IsPrimeTriangle`), and let
+`0 < e < t`. Let `z` be a cocycle for `O(-e)` modulo `ℓ ^ ν` that is unramified off `ℓ` and
+invariant under `conjGal`, whose value at `g₀` is killed by `cyclotomicInv g₀ ^ e - 1` and whose
+even part `z + z ∘ conjGal` is an even class that vanishes at the `φ j` with `ty j = e`. Then
+`ℓ ^ h` kills the value of `z` at every element of `Gal(Ω/E)`. -/
+private lemma pow_smul_apply_eq_zero_of_comp_conjGal_eq [Fintype J] [LinearOrder J] {ν : ℕ}
+    {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ} {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t}
+    {ty : J →o {k : Fin t // 0 < k.val}} (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+    (he : e.val ≠ 0) {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+    (hz_g₀ : (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
+    (hz_unr : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
+      (QuotSpan (ℓ ^ ν : ↑O)))
+    (hz_even : z + z ∘ conjGal ∈ evenClasses O ∅ ν e)
+    (hz_φ : ∀ j : J, (ty j).val = e → (z + z ∘ conjGal) (φ j) = 0)
+    (h_conj : z ∘ conjGal = z) (g : Gal(Ω/E)) : (ℓ ^ h : ↑O) • z g = 0 := by
+  -- At a test point `i` we have `4 z(i) = 2 z(φ j) = 0` for some `j` of type `e`.
+  let e' : {k : Fin t // 0 < k.val} := ⟨e, Nat.pos_of_ne_zero he⟩
+  obtain ⟨s, -, -, hs, hs_even⟩ := h_tri.exists_test_points
+  have h_points (i : Gal(Ω/E)) (hi : i ∈ s) : ((4 : ↑O) • z) i = 0 := by
+    obtain ⟨j, hj, h_read⟩ := hs_even e' i hi
+    calc ((4 : ↑O) • z) i = 2 • (z + z ∘ conjGal) i := by
+          rw [h_conj, Pi.smul_apply, Pi.add_apply]
+          module
+      _ = (z + z ∘ conjGal) (φ j) := (h_read O _ hz_even).symm
+      _ = 0 := hz_φ j (by simp [hj, e'])
+  -- With `d = cyclotomicInv g₀ ^ e - 1`, the cocycle `4 d z` vanishes at `g₀` and at the test
+  -- points, so it is zero, and `4 d` divides `ℓ ^ h`.
+  let d : ↑O := cyclotomicInv ℓ E O g₀ ^ e.val - 1
+  have h_kill : d • (4 : ↑O) • z = 0 := by
+    refine hs O e _ (Submodule.smul_mem _ d (Submodule.smul_mem _ 4 hz_unr)) ?_ fun i hi ↦ ?_
+    · rw [smul_smul, mul_comm, mul_smul, Pi.smul_apply, Pi.smul_apply, hz_g₀, smul_zero]
+    · rw [Pi.smul_apply, h_points i hi, smul_zero]
+  obtain ⟨a, ha⟩ : 4 * d ^ 2 ∣ (ℓ ^ h : ↑O) := h_tri.four_mul_sq_dvd O e'
+  calc (ℓ ^ h : ↑O) • z g = ((a * d) • d • (4 : ↑O) • z) g := by
+        simp only [ha, Pi.smul_apply]
+        module
+    _ = 0 := by rw [h_kill, smul_zero, Pi.zero_apply]
 
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and exponents
 `0 < ty j < t`, form a triangle of primes for `g₀` (`IsPrimeTriangle`). The following is used:
@@ -195,29 +236,41 @@ lemma relLength_torsionBy_le_length_shaOdd [Fintype J] [LinearOrder J] {ν : ℕ
     · simpa [oddPart, hS_loc z hz g hg] using h_van g (by simpa [shaLocalSet, he] using hg)
     · rw [h_eq]
       exact sub_mem (sub_mem h_sum (hS_unr z hz)) (hS_unr z hz)
-  · -- An even `z`: at a test point `i` we have `4 z(i) = 2 z(φ j) = 0` for some `j` of type `e`.
-    have h_conj : z ∘ conjGal = z := sub_eq_zero.1 h_ker
-    let e' : {k : Fin t // 0 < k.val} := ⟨e, Nat.pos_of_ne_zero he⟩
-    obtain ⟨s, -, -, hs, hs_even⟩ := h_tri.exists_test_points
-    have h_points (i : Gal(Ω/E)) (hi : i ∈ s) : ((4 : ↑O) • z) i = 0 := by
-      obtain ⟨j, hj, h_read⟩ := hs_even e' i hi
-      calc ((4 : ↑O) • z) i = 2 • (z + z ∘ conjGal) i := by
-            rw [h_conj, Pi.smul_apply, Pi.add_apply]
-            module
-        _ = (z + z ∘ conjGal) (φ j) := (h_read O _ (h_even z hz)).symm
-        _ = 0 := hS_φ z hz j (by simp [hj, e'])
-    -- With `d = cyclotomicInv g₀ ^ e - 1`, the cocycle `4 d z` vanishes at `g₀` and at the test
-    -- points, so it is zero, and `4 d` divides `ℓ ^ h`.
-    let d : ↑O := cyclotomicInv ℓ E O g₀ ^ e.val - 1
-    have h_kill : d • (4 : ↑O) • z = 0 := by
-      refine hs O e _ (hS_unr _ (S.smul_mem d (S.smul_mem 4 hz))) ?_ fun i hi ↦ ?_
-      · rw [smul_smul, mul_comm, mul_smul, Pi.smul_apply, Pi.smul_apply, hS_g₀ z hz, smul_zero]
-      · rw [Pi.smul_apply, h_points i hi, smul_zero]
-    obtain ⟨a, ha⟩ : 4 * d ^ 2 ∣ (ℓ ^ h : ↑O) := h_tri.four_mul_sq_dvd O e'
-    calc (ℓ ^ h : ↑O) • z g = ((a * d) • d • (4 : ↑O) • z) g := by
-          simp only [ha, Pi.smul_apply]
-          module
-      _ = 0 := by rw [h_kill, smul_zero, Pi.zero_apply]
+  · -- An even `z` is killed by `ℓ ^ h`, as the `φ j` read the even classes at the test points.
+    exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz) (hS_unr z hz)
+      (h_even z hz) (hS_φ z hz) (sub_eq_zero.1 h_ker) g
+
+/-- Let the places `w j`, with tame generators `τ j` and elements `φ j`, form a triangle of primes
+for `g₀` up to `ℓ ^ h`, let `ty j = e`, and let `z` be a cocycle with values in `(O/ℓ^ν)(-e)`,
+unramified off `ℓ`, the `w j` and their conjugates, that vanishes on `shaLocalSet ℓ E e`, and let
+the values of `z` at `(conjGal (τ i))⁻¹` and `(conjGal (φ i))⁻¹` be the negatives of those at
+`conjGal (τ i)` and `conjGal (φ i)` for every `i`. If `z` agrees at `τ i` and `(conjGal (τ i))⁻¹`
+for `i < j`, and at `φ i` and `(conjGal (φ i))⁻¹` for those `i < j` with `ty i = e`, then
+`ℓ ^ h • z` agrees at `τ j` and `(conjGal (τ j))⁻¹`. -/
+private lemma pow_smul_apply_eq_of_isPrimeTriangle [Fintype J] [LinearOrder J] {ν : ℕ}
+    {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ} {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t}
+    {ty : J →o {k : Fin t // 0 < k.val}} (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c) {j : J}
+    (hj : (ty j).val = e) {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+    (hz : z ∈ selmerModule (tateTwist ℓ E O e)
+      (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
+    (hzL : ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
+    (h_inv : ∀ i, z (conjGal (τ i))⁻¹ = -z (conjGal (τ i)) ∧
+      z (conjGal (φ i))⁻¹ = -z (conjGal (φ i)))
+    (h_prev : ∀ i < j, z (τ i) = z (conjGal (τ i))⁻¹ ∧
+      (i ∈ ({k : J | (ty k).val = e} : Finset J) → z (φ i) = z (conjGal (φ i))⁻¹)) :
+    (ℓ ^ h : ↑O) • z (τ j) = (ℓ ^ h : ↑O) • z (conjGal (τ j))⁻¹ := by
+  -- By `h_inv`, the values of `z` at `τ i` and `(conjGal (τ i))⁻¹` agree exactly when
+  -- `z + z ∘ conjGal` kills `τ i`, and likewise for `φ i`; the triangle is then
+  -- `IsPrimeTriangle.pow_smul_eq_zero` for the even part `z + z ∘ conjGal`.
+  obtain rfl : (ty j).val = e := hj
+  have h_even : z + z ∘ conjGal ∈ evenClasses O (Set.range w) ν (ty j).val :=
+    add_conjGal_mem_evenClasses (ty j).property.ne' hz hzL
+  simp only [h_inv] at h_prev ⊢
+  have h_prev' : ∀ i < j, (z + z ∘ conjGal) (τ i) = 0 ∧
+      (ty i = ty j → (z + z ∘ conjGal) (φ i) = 0) := by
+    simpa [eq_neg_iff_add_eq_zero, Subtype.ext_iff] using h_prev
+  have h_step : ℓ ^ h • (z + z ∘ conjGal) (τ j) = 0 := h_tri.pow_smul_eq_zero O j _ h_even h_prev'
+  simpa [← Nat.cast_smul_eq_nsmul O, eq_neg_iff_add_eq_zero] using h_step
 
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and monotone exponents
 `ty j`, form a triangle of primes for `g₀` up to `ℓ ^ h` (`IsPrimeTriangle`): among other clauses,
@@ -249,9 +302,9 @@ lemma hasTriangleCost_tateTwist [Fintype J] [LinearOrder J] {ν : ℕ} {w : J �
         length O (shaOdd ℓ E O e ν) ≤ b) :
     HasTriangleCost Z τ (fun j : J ↦ (conjGal (τ j))⁻¹) φ (fun j : J ↦ (conjGal (φ j))⁻¹)
       {j : J | (ty j).val = e} (ℓ ^ h) b := by
-  -- Take `L = shaLocalSet ℓ E e`. The triangle is `IsPrimeTriangle.pow_smul_eq_zero` for the even
-  -- part `z + z ∘ conjGal`. Modulo the cocycles vanishing on `L` the cost is at most the local
-  -- loss, and the rest costs at most the length of `shaOdd`.
+  -- Take `L = shaLocalSet ℓ E e`. The triangle is `pow_smul_apply_eq_of_isPrimeTriangle`, given
+  -- `h_inv`. Modulo the cocycles vanishing on `L` the cost is at most the local loss, and the rest
+  -- costs at most the length of `shaOdd`.
   open Matrix.Module in
   have h_coc {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)} (hz : z ∈ Z) :
       ∀ g g' : Gal(Ω/E), z (g * g') = z g + tateTwist ℓ E O e g • z g' :=
@@ -259,22 +312,13 @@ lemma hasTriangleCost_tateTwist [Fintype J] [LinearOrder J] {ν : ℕ} {w : J �
   have h_inv {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)} (hz : z ∈ Z) (j : J) :
       z (conjGal (τ j))⁻¹ = -z (conjGal (τ j)) ∧ z (conjGal (φ j))⁻¹ = -z (conjGal (φ j)) :=
     apply_withConjInv_false_eq_neg h_tri.isTameGeneratorFamily (h_coc hz) j
-  refine ⟨shaLocalSet ℓ E e, fun j hj z ⟨hz, hzL⟩ h_prev ↦ ?_,
+  refine ⟨shaLocalSet ℓ E e, fun j hj z ⟨hz, hzL⟩ h_prev ↦
+    pow_smul_apply_eq_of_isPrimeTriangle h_tri (mem_filter.1 hj).2 (hZ_sel hz) hzL (h_inv hz)
+      h_prev,
     fun S hS h_van ↦ h_loss_add_shaOdd.trans' (add_le_add ?_ ?_)⟩
-  · -- The triangle: by `h_inv`, the values of `z` at `τ i` and `(conjGal (τ i))⁻¹` agree exactly
-    -- when `z + z ∘ conjGal` kills `τ i`, and likewise for `φ i`.
-    obtain rfl : (ty j).val = e := (mem_filter.1 hj).2
-    have h_even : z + z ∘ conjGal ∈ evenClasses O (Set.range w) ν (ty j).val :=
-      add_conjGal_mem_evenClasses (ty j).property.ne' (hZ_sel hz) hzL
-    simp only [h_inv hz] at h_prev ⊢
-    have h_prev' : ∀ i < j, (z + z ∘ conjGal) (τ i) = 0 ∧
-        (ty i = ty j → (z + z ∘ conjGal) (φ i) = 0) := by
-      simpa [eq_neg_iff_add_eq_zero, Subtype.ext_iff] using h_prev
-    have h_step : ℓ ^ h • (z + z ∘ conjGal) (τ j) = 0 := h_tri.pow_smul_eq_zero O j _ h_even h_prev'
-    simpa [← Nat.cast_smul_eq_nsmul O, eq_neg_iff_add_eq_zero] using h_step
   · -- The loss: a cocycle that obeys the local crystalline relations vanishes on `L`.
-    exact relLength_le_of_mapsTo 1 (by simp) fun z hz h_loc g hg ↦
-      apply_eq_zero_of_mem_obeying_crysRelations (h_coc hz) h_loc hg
+    exact relLength_anti_right_of_inf_le fun z hz g hg ↦
+      apply_eq_zero_of_mem_obeying_crysRelations (h_coc hz.1) hz.2 hg
   · -- The cocycles in `S` kill the tame generators, so they are unramified off `ℓ`.
     have hS_tame z (hz : z ∈ S) : ∀ k : J × Bool, z (withConjInv τ k) = 0 := by
       rintro ⟨j, copy⟩

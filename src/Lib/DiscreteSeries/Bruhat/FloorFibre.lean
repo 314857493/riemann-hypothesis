@@ -199,8 +199,7 @@ lemma leFiberMeasure_floorQuadric (b : Fin 𝔰.n) (t₀ : ℝ) :
       ((2 : ENNReal)⁻¹ • (complexBasis 𝔰).floorQuadricMeasure b (skewOfLevel t₀)) := by
   have h_herm : (hyperbolicGram (FloorPairs b 0) (1 : Matrix {i // i ≠ 𝔰.k₀} {i // i ≠ 𝔰.k₀} ℂ))ᴴ =
       hyperbolicGram (FloorPairs b 0) 1 := by
-    simp [fromBlocks_conjTranspose, conjTranspose_fromRows_eq_fromCols_conjTranspose,
-      conjTranspose_fromCols_eq_fromRows_conjTranspose]
+    simp [conjTranspose_hyperbolicGram]
   have h_smul (μ : Measure _) : ((2 : ENNReal)⁻¹ • μ).map ((complexBasis 𝔰).floorBasis b *ᵥ ·) =
       (2 : ENNReal)⁻¹ • μ.map ((complexBasis 𝔰).floorBasis b *ᵥ ·) := by
     simp (disch := fun_prop) only [Measure.map_smul]
@@ -213,6 +212,30 @@ lemma leFiberMeasure_floorQuadric (b : Fin 𝔰.n) (t₀ : ℝ) :
     simp [← (complexBasis 𝔰).gram_floorBasis b, star_mulVec_dotProduct, ← Matrix.mul_assoc]
   exact .map ((leFiberMeasure_quadricMeasure h_herm t₀).congr (.of_forall h_form))
     (by fun_prop) (by fun_prop) (by fun_prop)
+
+/-- For a shape `𝔰` and a floor `b`, let `h` be the form with Gram matrix `𝔰.J₁` and `V_b` the
+span of the basis vectors of floor (`floorOf`) at least `b`, with Lebesgue measure
+`floorVolume b`. On the vectors `y` orthogonal for `h` to all basis vectors of floor less than
+`b`, `floorVolume b` is at most the fibre measure (`LeFibreMeasure`) over `0` of the map sending
+`y` to its products `(𝔰.J₁ *ᵥ y) i` with those basis vectors `i`. -/
+private lemma leFiberMeasure_floorVolume (b : Fin 𝔰.n) :
+    LeFibreMeasure volume volume
+      (fun (y : 𝔰.BesselIndex → ℂ) (i : {i : 𝔰.BesselIndex // floorOf i < b}) ↦ (𝔰.J₁ *ᵥ y) i) 0
+      (floorVolume b) := by
+  have h_compl : Set.range (Subtype.val : {i : 𝔰.BesselIndex // b ≤ floorOf i} → 𝔰.BesselIndex) =
+      (Set.range fun i : {i : 𝔰.BesselIndex // floorOf i < b} ↦ oppositeIndex i)ᶜ := by
+    rw [range_oppositeIndex_val, Subtype.range_coe_subtype]
+    ext i
+    simp [floorOf_oppositeIndex]
+  have h_coords : LeFibreMeasure volume volume
+      (fun (y : 𝔰.BesselIndex → ℂ) (i : {i : 𝔰.BesselIndex // floorOf i < b}) ↦
+        y (oppositeIndex i)) 0 (floorVolume b) := by
+    simpa [Function.comp_def] using leFiberMeasure_coords
+      (involutive_oppositeIndex.injective.comp Subtype.val_injective) Subtype.val_injective
+      h_compl 0
+  -- The product of `y` with a basis vector of a lower floor is the opposite coordinate of `y`.
+  exact h_coords.congr (.of_forall fun y ↦ funext fun i ↦
+    (splitGram_mulVec_apply (e := y) _ (i.2.trans_le b.is_le)).symm)
 
 /-- The frame vector `f_b` of floor `b`, the basis vector of index `besselFrame b`. The vectors
 `y` orthogonal for the form `h` of matrix `J₁` to the basis vectors of lower floors (`floorOf`)
@@ -229,21 +252,8 @@ lemma leFiberMeasure_frameVector (b : Fin 𝔰.n) :
   have h_low (i : {i : 𝔰.BesselIndex // floorOf i < b}) : floorOf i.1 < 𝔰.ϱ := i.2.trans_le b.is_le
   have h_linear : LeFibreMeasure volume volume
       (fun (y : 𝔰.BesselIndex → ℂ) (i : {i : 𝔰.BesselIndex // floorOf i < b}) ↦ (𝔰.J₁ *ᵥ y) i) 0
-      (floorVolume b) := by
-    have h_compl : Set.range (Subtype.val : {i : 𝔰.BesselIndex // b ≤ floorOf i} → 𝔰.BesselIndex) =
-        (Set.range fun i : {i : 𝔰.BesselIndex // floorOf i < b} ↦ oppositeIndex i)ᶜ := by
-      rw [range_oppositeIndex_val, Subtype.range_coe_subtype]
-      ext i
-      simp [floorOf_oppositeIndex]
-    have h_coords : LeFibreMeasure volume volume
-        (fun (y : 𝔰.BesselIndex → ℂ) (i : {i : 𝔰.BesselIndex // floorOf i < b}) ↦
-          y (oppositeIndex i)) 0 (floorVolume b) := by
-      simpa [Function.comp_def] using leFiberMeasure_coords
-        (involutive_oppositeIndex.injective.comp Subtype.val_injective) Subtype.val_injective
-        h_compl 0
-    -- The product of `y` with a basis vector of a lower floor is the opposite coordinate of `y`.
-    exact h_coords.congr
-      (.of_forall fun y ↦ funext fun i ↦ (splitGram_mulVec_apply (e := y) _ (h_low i)).symm)
+      (floorVolume b) :=
+    leFiberMeasure_floorVolume b
   have h_orth :
       (fun i : {i : 𝔰.BesselIndex // floorOf i < b} ↦ 𝔰.J₁ i.val (𝔰.besselFrame b)) = 0 := by
     funext i
@@ -373,9 +383,7 @@ lemma leFiberMeasure_heisenbergMeasure (a : Fin 𝔰.ϱ) :
   have h_zero : ψ 0 = (fun u : 𝔰.G₁ ↦ u.val.val *ᵥ Pi.single (eStar a) 1) ∘
       TraceOne.heisenbergElem a := by
     funext p
-    have h_orth : star (inclMatrix ℂ Subtype.val *ᵥ p.1) ⬝ᵥ 𝔰.J₁ *ᵥ Pi.single (eStar a) 1 = 0 := by
-      simp [inclMatrix_val_mulVec]
-    rw [Function.comp_apply, heisenbergElem_mulVec, h_orth]
+    rw [Function.comp_apply, heisenbergElem_mulVec_single_eStar]
     simp [ψ, q, dualPoint]
   have h_norm (t : ℝ) (p : (S → ℂ) × skewAdjoint ℂ) : (star (ψ t p) ⬝ᵥ 𝔰.J₁ *ᵥ ψ t p).re = t := by
     have h_re : (t / 2 + p.2 - q p.1 : ℂ).re = t / 2 -

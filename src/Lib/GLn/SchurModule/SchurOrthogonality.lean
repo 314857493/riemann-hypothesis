@@ -6,6 +6,7 @@ import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+public import Lib.Adelic.Unitary.Defs
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
 public import Lib.GLn.SchurModule.SchurMatrix
 import Lib.Adelic.Witt.WittTheorem
@@ -15,7 +16,6 @@ import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.GLn.SchurModule.GramMatrix
 import Lib.GLn.SchurModule.WeylKernel
 import Lib.General.LinearAlgebra.MinorProducts
-import Lib.Shimura.ComplexTheta.AppellHumbertData
 
 /-!
 # Algebraic representations of GL(n) on unitary groups: Schur orthogonality
@@ -31,6 +31,7 @@ hermitian Gram form, which is invariant when all signs are `1` (`New.gramForm_co
 
 * `New.conjWeylMatrix`, `New.conjWeylRep`: the conjugate action of weight `(κ, e)`, as matrices and
   as a representation: `g` acts by `New.weylRep κ e` at the entrywise complex conjugate of `g`.
+  `New.Space.weightRep` restricts this action to the rational points of a unitary group.
 * `New.gramForm`: the hermitian form `ξ* G η` of the Gram matrix `G = weylGramOver`.
 * `New.decreasingPosition`, `New.highestVector`: the order that a vector `l` puts on the rows, and
   the evaluation vector at the frame of that order.
@@ -90,6 +91,22 @@ s on coordinate vectors of weight κ, acting by the matrices `New.conjWeylMatrix
 def conjWeylRep : Representation ℂ (Φ → USign s) (WeylIndex n κ → ℂ) :=
   toLinAlgEquiv'.toMonoidHom.comp (conjWeylMatrix κ e)
 
+/-- The representation `New.conjWeylRep` acts on a coordinate vector as multiplication by the matrix
+`New.conjWeylMatrix`. -/
+lemma conjWeylRep_apply (x : Φ → USign s) (v : WeylIndex n κ → ℂ) :
+    conjWeylRep κ e x v = conjWeylMatrix κ e x *ᵥ v :=
+  rfl
+
+open NumberField Space in
+/-- The representation of the rational unitary group U(J)(E) on coordinate vectors of weight
+(κ, e), through its components at the infinite places and `New.conjWeylRep`. A component acts
+through its entrywise conjugate, which for signs all 1 is its inverse transpose. -/
+@[simps! -isSimp apply]
+def Space.weightRep {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ) {s : n → ℤˣ}
+    (V : Space E n s) : Representation ℂ (U V.J) (WeylIndex n κ → ℂ) :=
+  (conjWeylRep κ e).comp ((MonoidHom.fst (InfinitePlace E → USign s) (Gf E n)).comp V.ratEmbed)
+
 /-! ### Highest vector and Harish-Chandra parameter -/
 
 /-- For an integer vector l and an index i, the number of indices j with l_j > l_i. -/
@@ -114,6 +131,16 @@ def IsHCParam : Prop :=
   ∀ w : Φ,
     (l w).Injective ∧ ∀ i : n, ∃ p < Fintype.card n, l w i = hcParameter κ e (Fintype.card n) w p
 
+omit [DecidableEq n] in
+/-- A bijection with `Fin k` that numbers the entries of `l` in decreasing order gives their
+decreasing positions. The entries strictly above `l i` correspond to the positions before `e i`. -/
+lemma decreasingPosition_eq_of_bijective {l : n → ℤ} {k : ℕ} {e : n → Fin k}
+    (he : e.Bijective) (h_order : ∀ i j, l i < l j ↔ e j < e i) (i : n) :
+    decreasingPosition l i = e i := by
+  classical
+  rw [decreasingPosition, ← Fin.card_Iio (e i)]
+  exact card_bijective e he (by simp [h_order])
+
 variable {κ}
 
 /-- The sesquilinear form (ξ,η) ↦ ξ* G η on complex coordinate vectors of weight κ, conjugate
@@ -121,6 +148,7 @@ linear in ξ, with G the integer Gram matrix. -/
 def gramForm : (WeylIndex n κ → ℂ) →ₗ⋆[ℂ] (WeylIndex n κ → ℂ) →ₗ[ℂ] ℂ :=
   (dotProductBilin ℂ ℂ).compl₂ weylGramOver.mulVecLin ∘ₛₗ (starLinearEquiv ℂ).toLinearMap
 
+omit [DecidableEq n] in
 /-- The Gram form at `ξ` and `η` is `ξ* G η` for the Gram matrix `G = weylGramOver`. -/
 lemma gramForm_apply (ξ η : WeylIndex n κ → ℂ) : gramForm ξ η = star ξ ⬝ᵥ weylGramOver *ᵥ η := rfl
 
@@ -174,7 +202,7 @@ instance : Nonempty (WeylIndex n κ) := by
   by_contra! h_empty
   simpa [weylNormSq] using weylNormSq_weylEval_permArray (κ := κ) (rowEquivFin fun _ ↦ n)
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [DecidableEq n] in
 /-- For any integer labels `l w : n → ℤ` of the rows at each place `w`, `highestVector κ l` is the
 complex evaluation vector of weight `κ` at the array whose block `w` has entry 1 in row `a` exactly
 at column `#{j : l w j > l w a}`, and 0 elsewhere. This highest vector has real (integer)
@@ -186,7 +214,7 @@ lemma star_highestVector : star (highestVector κ l) = highestVector κ l := by
 
 /-- The form `gramForm` is hermitian: swapping the arguments conjugates the value. -/
 lemma conj_gramForm (ξ η : WeylIndex n κ → ℂ) : conj (gramForm ξ η) = gramForm η ξ :=
-  star_dotProduct_mulVec_comm weylGramOver_posDef.1 ξ η
+  weylGramOver_posDef.1.star_dotProduct_mulVec_comm ξ η
 
 open ComplexOrder in
 /-- The Gram form is non-degenerate: a vector is determined by its pairings with all vectors. -/

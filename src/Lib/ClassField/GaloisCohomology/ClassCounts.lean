@@ -15,8 +15,7 @@ infinite coefficient modules. This file relates the two. Let `π` be a map from 
 * `New.card_eq_card_map_mul_card_inf_B1`, `New.length_eq_length_map_add_length_inf_B1`: a group `W`
   of cocycles has `|W| = |π(W)| · |W ∩ B¹|`, and the same for lengths.
 * `New.card_B1_mul_card_invariants`: `|B¹| · |H⁰| = |M|` for a finite module `M`.
-* `New.card_inf_vanishingAt_eq_card_map`,
-  `New.length_inf_vanishingAt_eq_length_map`, `New.infVanishingAtEquivMap`: let `γ` act by a
+* `New.length_inf_vanishingAt_eq_length_map`, `New.infVanishingAtEquivMap`: let `γ` act by a
   scalar `ζ` with `ζ - 1` a unit. Then cocycles that vanish at `γ` (`New.vanishingAt`) meet `B¹`
   trivially. In a group `W ⊇ B¹` of cocycles, those that vanish at `γ` are isomorphic to the
   classes of `W`, so have as many elements and the same length.
@@ -24,7 +23,6 @@ infinite coefficient modules. This file relates the two. Let `π` be a map from 
   topological representation over `ℤ`, and the map from its continuous 1-cocycles onto its
   continuous cohomology `continuousCohomology 1`, with kernel `B¹` (`ker_classMap`), from Tau
   Ceti's comparison of the explicit `H¹` with Mathlib's.
-* `New.DiscreteModule.quotB1EquivH1`: the explicit `H¹ = Z¹ / B¹` is `continuousCohomology 1`.
 
 ## Relation to the literature
 
@@ -69,6 +67,7 @@ def coboundaryZ1 (hρ : ∀ m : M, Continuous fun g : G ↦ ρ g m) : M →ₗ[R
   (coboundaryMap ρ).codRestrict (Z1 ρ) fun m ↦
     ⟨(hρ m).sub continuous_const, fun g h ↦ by simp [map_sub]⟩
 
+/-- The value of the coboundary 1-cocycle `coboundaryZ1 hρ m` at `g` is `ρ g m - m`. -/
 lemma coe_coboundaryZ1_apply (hρ : ∀ m : M, Continuous fun g : G ↦ ρ g m) (m : M) (g : G) :
     (coboundaryZ1 hρ m : G → M) g = ρ g m - m :=
   rfl
@@ -103,6 +102,7 @@ variable (ρ) in
 def vanishingAt (γ : G) : Submodule R (Z1 ρ) :=
   LinearMap.ker ((LinearMap.proj γ).comp (Z1 ρ).subtype)
 
+/-- A 1-cocycle `z` lies in `vanishingAt ρ γ` iff its evaluation at `γ` is zero. -/
 @[simp]
 lemma mem_vanishingAt {γ : G} {z : Z1 ρ} : z ∈ vanishingAt ρ γ ↔ (z : G → M) γ = 0 :=
   Iff.rfl
@@ -186,14 +186,6 @@ def infVanishingAtEquivMap {W : AddSubgroup (Z1 ρ)} (hBW : (B1 ρ).toAddSubgrou
       obtain ⟨z, hz, rfl⟩ := AddSubgroup.mem_map.1 hy
       exact ⟨⟨z, hz⟩, rfl⟩⟩
 
-/-- Let `γ` act by a scalar `ζ` with `ζ - 1` a unit, and let `π` be an additive map on the cocycles
-with kernel `B¹`. For a group `W` of cocycles containing `B¹`, the members of `W` that vanish at
-`γ` are as many as the classes `π(W)`. -/
-theorem card_inf_vanishingAt_eq_card_map {W : AddSubgroup (Z1 ρ)}
-    (hBW : (B1 ρ).toAddSubgroup ≤ W) :
-    Nat.card ↥(W ⊓ (vanishingAt ρ γ).toAddSubgroup) = Nat.card (W.map π) :=
-  Nat.card_congr (infVanishingAtEquivMap hγ hζ hρ π hπ hBW).toEquiv
-
 end Normalised
 
 /-- Let `γ` act by a scalar `ζ` with `ζ - 1` a unit, and let `π` be an `R`-linear map on the
@@ -251,6 +243,8 @@ def classMap : Z1 A.ρ →+ continuousCohomology 1 A.toTopRep :=
       map_zero' := rfl
       map_add' _ _ := rfl }
 
+/-- The class map `A.classMap` from continuous 1-cocycles `Z1 A.ρ` to
+`continuousCohomology 1 A.toTopRep` is surjective. -/
 theorem classMap_surjective : Function.Surjective A.classMap := by
   refine (explicitH1AddEquivContinuousCohomology Γ A).surjective.comp <|
     (QuotientAddGroup.mk'_surjective _).comp fun z ↦ ⟨⟨z, ?_⟩, rfl⟩
@@ -267,12 +261,6 @@ theorem ker_classMap : A.classMap.ker = (B1 A.ρ).toAddSubgroup := by
     QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_addSubgroupOf,
     TauCeti.ContCohomology.mem_B1_iff, groupCohomology.IsCoboundary₁]
   rfl
-
-/-- The explicit `H¹`, continuous 1-cocycles modulo coboundaries, is Mathlib's
-`continuousCohomology 1`, as an additive equivalence. -/
-def quotB1EquivH1 : (Z1 A.ρ ⧸ B1 A.ρ) ≃+ continuousCohomology 1 A.toTopRep :=
-  QuotientAddGroup.liftEquiv (B1 A.ρ).toAddSubgroup A.classMap_surjective A.ker_classMap.symm
-
 
 end DiscreteModule
 

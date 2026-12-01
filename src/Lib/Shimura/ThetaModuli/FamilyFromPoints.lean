@@ -1,8 +1,10 @@
 module
 
+import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
+import TauCeti.AlgebraicGeometry.Group.Smooth
 public import Lib.Shimura.ThetaNormality.RiemannRelation
 public import Lib.Shimura.Uniformisation.TorusModel
 public import Lib.Adelic.Hecke.ClassSums
@@ -67,20 +69,21 @@ def New.Variety.ThetaNull.IsLocalCombination {Z : Scheme} {J X : Type} (Q : Type
   ∀ (j : J) (s : Z), ∃ U : Z.Opens, s ∈ U ∧ ∃ (e : Q → J) (c : PointFn Z), IsRegularOn c U ∧
     ∀ a : X, LandsIn (ξ a) U → c (CommRingCat.of ℂ) (ξ a) * ∑ q : Q, m a (e q) = w a j
 
-/-- Let the points `ξ a` separate `Z`, with homogeneous coordinates `m a` for the linear system
-`M`. If each of the families `w` and `m` is a local combination of the other, then the `w a` are
-homogeneous coordinates of the `ξ a` for a linear system `N` in the class of `M`. -/
-lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q : Type*}
-    [Fintype J] [Fintype Q] {M : LineBundle Z J} {ξ : X → (Spec (CommRingCat.of ℂ) ⟶ Z)}
-    {m w : X → J → ℂ} (hξ : IsSeparatingFamily ξ) (hM : M.IsLinearSystem)
-    (hm : ∀ a : X, M.IsHomogeneousCoords (ξ a) (m a))
-    (h_wm : IsLocalCombination Q ξ w m) (h_mw : IsLocalCombination Q ξ m w) :
-    ∃ N : LineBundle Z J,
-      N.IsLinearSystem ∧ (∀ a : X, N.IsHomogeneousCoords (ξ a) (w a)) ∧
-        N.picClass = M.picClass := by
-  -- Each `w · j` defines a section `σ j` of `M` on a finer cover. By `h_mw` these sections have
-  -- no common zero, so they are the coordinates of a map `f` to projective space, and the
-  -- pull-back of the hyperplane bundle along `f` is the required linear system.
+/-- Let `Z` be a scheme, `ξ a` (`a : X`) complex points separating `Z`, and `m a` homogeneous
+coordinates of `ξ a` for a linear system `M : LineBundle Z J`. If `w` is a local combination of
+`m` indexed by `Q`, then there is a line bundle `L` on `Z` indexed by `J × (J → Z)` in the
+Picard class of `M`, with global sections `σ j` (`j : J`), such that whenever `ξ a` lands in
+chart `k` of `L`, `m a k.fst ≠ 0` and `σ j k (ξ a) = w a j / m a k.fst`. -/
+private lemma New.Variety.ThetaNull.exists_sections_of_isLocalCombination
+    {Z : Scheme} {J X : Type} {Q : Type*} [Fintype J] [Fintype Q] {M : LineBundle Z J}
+    {ξ : X → (Spec (CommRingCat.of ℂ) ⟶ Z)} {m w : X → J → ℂ} (hξ : IsSeparatingFamily ξ)
+    (hM : M.IsLinearSystem) (hm : ∀ a : X, M.IsHomogeneousCoords (ξ a) (m a))
+    (h_wm : IsLocalCombination Q ξ w m) :
+    ∃ (L : LineBundle Z (J × (J → Z))) (σ : J → (J × (J → Z)) → PointFn Z),
+      L.picClass = M.picClass ∧ (∀ j : J, L.IsSection (σ j)) ∧
+      (∀ (k : J × (J → Z)) (a : X), LandsIn (ξ a) (L.opens k) → m a k.fst ≠ 0) ∧
+      ∀ (j : J) (k : J × (J → Z)) (a : X), LandsIn (ξ a) (L.opens k) →
+        σ j k (CommRingCat.of ℂ) (ξ a) = w a j / m a k.fst := by
   choose U hU e c hc h_sum using h_wm
   have h_cover (j : J) : ⨆ s : Z, U j s = ⊤ := top_unique fun s _ ↦
     TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hU j s⟩
@@ -120,6 +123,24 @@ lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q :
       simp [L_transition, M_transition, σ_val, m_ne, ha_i, ha_k, field]
     exact hξ.pointFn_ext ((σ_reg j i).mono inf_le_left)
       (((L.regular i k).mul (σ_reg j k)).mono (by simp)) h_agree A t (landsIn_inf.mpr ⟨hi, hk⟩)
+  exact ⟨L, σ, by simp [L], σ_section, m_ne, σ_val⟩
+
+/-- Let the points `ξ a` separate `Z`, with homogeneous coordinates `m a` for the linear system
+`M`. If each of the families `w` and `m` is a local combination of the other, then the `w a` are
+homogeneous coordinates of the `ξ a` for a linear system `N` in the class of `M`. -/
+lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q : Type*}
+    [Fintype J] [Fintype Q] {M : LineBundle Z J} {ξ : X → (Spec (CommRingCat.of ℂ) ⟶ Z)}
+    {m w : X → J → ℂ} (hξ : IsSeparatingFamily ξ) (hM : M.IsLinearSystem)
+    (hm : ∀ a : X, M.IsHomogeneousCoords (ξ a) (m a))
+    (h_wm : IsLocalCombination Q ξ w m) (h_mw : IsLocalCombination Q ξ m w) :
+    ∃ N : LineBundle Z J,
+      N.IsLinearSystem ∧ (∀ a : X, N.IsHomogeneousCoords (ξ a) (w a)) ∧
+        N.picClass = M.picClass := by
+  -- Each `w · j` defines a section `σ j` of `M` on a finer cover. By `h_mw` these sections have
+  -- no common zero, so they are the coordinates of a map `f` to projective space, and the
+  -- pull-back of the hyperplane bundle along `f` is the required linear system.
+  obtain ⟨L, σ, hL_pic, σ_section, m_ne, σ_val⟩ :=
+    exists_sections_of_isLocalCombination hξ hM hm h_wm
   -- No common zero: near a point of `L.opens k`, the function `1` is a combination of the `σ j k`.
   have σ_ne (k : J × (J → Z)) (K : Type) [Field K] (t : Spec (CommRingCat.of K) ⟶ Z)
       (ht : LandsIn t (L.opens k)) : ∃ j : J, σ j k (CommRingCat.of K) t ≠ 0 := by
@@ -127,7 +148,7 @@ lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q :
     have h_reg : (c' * ∑ q : Q, σ (e' q) k).IsRegularOn (L.opens k ⊓ V) := by
       intro A B φ u hu
       obtain ⟨hu_L, hu_V⟩ := landsIn_inf.mp hu
-      simp [hc' φ u hu_V, σ_reg _ k φ u hu_L]
+      simp [hc' φ u hu_V, (σ_section _).1 k φ u hu_L]
     -- At `ξ a` the combination is `(c' * ∑ q, w a (e' q)) / m a k.fst`, and `h_sum'` says that the
     -- numerator is `m a k.fst`.
     have h_agree (a : X) (ha : LandsIn (ξ a) (L.opens k ⊓ V)) :
@@ -145,7 +166,7 @@ lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q :
           ((ProjSpace.hyperplaneBundle J).pull f).IsHomogeneousCoords t fun j : J ↦ σ j k A t :=
     L.exists_picClass_eq_pull_hyperplane (𝟙 Z) σ_section fun k K _ t ↦ σ_ne k K (t ≫ 𝟙 Z)
   refine ⟨_, ProjSpace.isLinearSystem_hyperplaneBundle.pull f, fun a ↦ ?_,
-    by simpa [L] using h_class.symm⟩
+    h_class.symm.trans hL_pic⟩
   -- In a chart `k` containing `ξ a` the vector `w a / m a k.fst` gives coordinates; scale it by
   -- the unit `m a k.fst`.
   obtain ⟨k, hk⟩ := L.exists_landsIn (ξ a)
@@ -176,17 +197,6 @@ attribute [local instance low] Fintype.ofFinite
 variable {V ι κ : Type} [FinComplexSpace V] {S : Scheme} [IsReduced S] [IsLocallyNoetherian S]
   [Finite ι] {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
 
-omit [Finite ι] in
-/-- Homogeneous coordinates for a product of line bundles: if for each factor `l : K` the values
-`θ k (w l)`, `k : ι`, are homogeneous coordinates of `t` for `M l`, then the products
-`∏ l, θ (μ l) (w l)`, indexed by `μ : K → ι`, are homogeneous coordinates of `t` for the product
-bundle `LineBundle.pi M`. Here `V` is any type. -/
-lemma LineBundle.IsHomogeneousCoords.pi {K : Type} {X : Scheme} {t : Spec (CommRingCat.of ℂ) ⟶ X}
-    {V : Sort*} [Fintype K] {M : K → LineBundle X ι} {θ : ι → V → ℂ} {w : K → V}
-    (h : ∀ l : K, (M l).IsHomogeneousCoords t fun k : ι ↦ θ k (w l)) :
-    (LineBundle.pi M).IsHomogeneousCoords t fun μ : K → ι ↦ ∏ l : K, θ (μ l) (w l) := by
-  simp_all [IsHomogeneousCoords, landsIn_iInf, Finset.prod_ne_zero_iff, Finset.prod_mul_distrib]
-
 open HasRingHomProperty MorphismProperty Hom in
 omit [IsReduced S] in
 /-- A flat proper commutative group scheme A over a locally noetherian S is smooth if every point of
@@ -204,16 +214,14 @@ lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [
   obtain ⟨x, hyx, hx⟩ : ∃ x : A.left, y ⤳ x ∧ π x = t (closedPoint k) :=
     π.isClosedMap.specializingMap h_spec
   refine hyx.mem_open π.smoothLocus.is_open' ?_
-  -- The fibre along t is a reduced group over an algebraically closed field: its smooth locus is
-  -- dense, hence non-empty, and translations spread smoothness to the whole group.
+  -- The fibre is a reduced group scheme over an algebraically closed field.
   have h_geom : Smooth (pullback.snd π t) := by
-    have h_dense : Dense ((pullback.snd π t).smoothLocus : Set ↥(Limits.pullback π t)) :=
-      (pullback.snd π t).dense_smoothLocus_of_perfectField
-    -- The fibre is non-empty: it contains a point over `x`.
-    have h_nonempty : Nonempty (pullback.snd π t).smoothLocus :=
-      (h_dense.nonempty_iff.mpr (Pullback.exists_preimage_pullback x _ hx).nonempty).to_subtype
-    refine (pullbackAddObj t).property_of_isOpenImmersion _ (Opens.ι _) h_nonempty ?_
-    simp [π, ← smoothLocus_eq_top_iff, ← preimage_smoothLocus_eq]
+    let G := Over.mk (pullback.snd π t)
+    let : AddObj G := pullbackAddObj t
+    -- Write the group law multiplicatively on the same functor of points.
+    let : GrpObj G := GrpObj.ofRepresentableBy G (yonedaAddGrpObj G ⋙ AddGrpCat.toGrp)
+      (yonedaAddGrpObjRepresentableBy G)
+    exact TauCeti.AlgebraicGeometry.smooth_of_grpObj_of_isAlgClosed_of_isReduced _
   obtain ⟨U, hU, htU⟩ : ∃ V : S.Opens, IsAffineOpen V ∧ LandsIn t V := exists_isAffineOpen_landsIn t
   have hxU : π x ∈ U := by
     simpa only [hx] using landsIn_iff_mem.mp htU
@@ -253,9 +261,10 @@ lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [
           (Spec.map (π.appLE U W hWU) _))) h_fibre))
   exact h_alg_smooth.formallySmooth
 
+omit [IsReduced S] [Finite ι] in
 /-- Group and module laws by density. Let `V` be a finite-dimensional complex space, `O` a
-commutative ring and `S` reduced and locally noetherian with complex points `η i`, the finite
-subfamily `η ∘ j` being dense. Let `A` be flat and proper over `S` with a reduced geometric fibre at
+commutative ring and `S` locally noetherian with complex points `η i` and a dense subfamily
+`η ∘ j`. Let `A` be flat and proper over `S` with a reduced geometric fibre at
 a specialisation of every point, and let maps `e i : V → A(η i)` be such that all points `e i z`
 separate `A` and, for each `i`, the `e i v` separate the fibre of `A` over `η i`. If the addition,
 the zero and the action `F i` of `O` on `V` extend to morphisms `m`, `o` and `f c` of `A`, then `A`
@@ -713,7 +722,11 @@ lemma Variety.exists_maps_of_riemann_relation
   obtain ⟨G, hG, hG_pull⟩ := he_pairs.exists_map_of_coords
     (p := fun s ↦ Pi.lift fun l ↦ e s.1.1 (comb s.1.1 (doubledCoeffs p q l) s.2 s.1.2))
     hM (isProjEmbedding_pi (Pi.π _) (fun _ ↦ hN) (Pi.hom_ext _ _)) hM_coords
-    fun s ↦ .pi fun l ↦ by simpa [← comp_left, IsHomogeneousCoords.pull_iff] using he_coords _ _
+    fun s ↦ by
+      let z (l : (Bool ⊕ K) ⊕ Bool ⊕ K) := comb s.1.1 (doubledCoeffs p q l) s.2 s.1.2
+      refine IsHomogeneousCoords.pi (A := .of ℂ)
+        (v := fun l k ↦ (x s.1.1).thetaCoord k (z l)) fun l ↦ ?_
+      simpa [← comp_left, IsHomogeneousCoords.pull_iff] using he_coords s.1.1 (z l)
   refine ⟨fun l ↦ G ≫ Pi.π _ l, fun l i y z ↦ ?_, ?_⟩
   · rw [← assoc, hG ((i, y), z), Pi.lift_comp_π]
   · rw [← hM_class, ← hG_pull]

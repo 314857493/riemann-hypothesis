@@ -10,6 +10,7 @@ public import Lib.Adelic.Adeles.Basic
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Cohomology.Etale.Basic
 import Lib.General.Measure.HaarModulus
+import Lib.General.Topology
 
 /-!
 # Adelic frames over a CM field, torsion classes, period lattices and period maps
@@ -148,6 +149,8 @@ namespace New.Variety
 variable {E : Type} [Field E] [CMBase E] {n : Type} [Fintype n] [DecidableEq n]
   {β : Matrix n n E} (x : GL n (𝔸f E)) (z : GL n E) (J : Matrix n n ℂ)
 
+/-- `g` lies in `GUPlus E n` if and only if it lies in `GU E n`
+and every entry of `g⁻¹` lies in `Ô E`. -/
 lemma mem_GUPlus_iff {g : GL n (𝔸f E)} :
     g ∈ GUPlus E n ↔ g ∈ GU E n ∧ ∀ i j : n, (g⁻¹ : GL n (𝔸f E)) i j ∈ Ô E :=
   Iff.rfl
@@ -237,9 +240,11 @@ open Matrix Variety QuotientAddGroup
 
 variable {E n : Type} [Field E] [NumberField E] {x y : n → 𝔸f E} {h : Matrix n n (𝔸f E)}
 
+/-- Two adelic vectors have equal torsion class iff their difference has integral components. -/
 lemma torsionClass_eq_iff : torsionClass x = torsionClass y ↔ ∀ i : n, x i - y i ∈ Ô E :=
   eq_iff_sub_mem.trans (by aesop)
 
+/-- An adelic vector has vanishing torsion class iff all of its components are integral. -/
 @[simp]
 lemma torsionClass_eq_zero : torsionClass x = 0 ↔ ∀ i : n, x i ∈ Ô E :=
   torsionClass_eq_iff.trans (by simp)
@@ -497,24 +502,30 @@ lemma denseRange_toRealVectors : DenseRange (toRealVectors (E := E) (n := n)) :=
 /-- The lattice `classLattice g ⊥ Q` of rational vectors `y` with `g⁻¹ y` integral is discrete in
 `V`. -/
 instance : DiscreteTopology (classLattice g ⊥ Q) := by
-  -- A compact set `K` holds finitely many lattice points: they come from rational vectors in the
-  -- compact adelic set `Q⁻¹ K × g Ô ^ n`, and the rational vectors form a lattice
-  -- (`isCovolOneLattice_ratVectors`).
-  refine continuous_subtypeVal.discrete_of_tendsto_cofinite_cocompact
-    (tendsto_cofinite_cocompact_iff.mpr fun K hK ↦ ?_)
-  let f (p : V × (n → 𝔸f E)) (i : n) : (InfinitePlace E → ℂ) × 𝔸f E :=
-    (Q.symm p.fst i, ((g : Matrix n n (𝔸f E)) *ᵥ p.snd) i)
-  have h_compact : IsCompact (f '' K ×ˢ {x : n → 𝔸f E | ∀ i : n, x i ∈ Ô E}) :=
-    (hK.prod (isCompact_pi_infinite fun _ : n ↦ isCompact_Ô)).image_of_continuous _
-  refine isCovolOneLattice_ratVectors.finite_preimage h_compact
-    |>.image (fun y : n → E ↦ Q (toRealVectors y)) |>.preimage injOn_subtypeVal |>.subset ?_
-  rintro ⟨_, y, hy, rfl⟩ hy_mem
-  -- `y` comes from the pair `(Q y, g⁻¹ y)` of the compact set, since `g⁻¹ y` is integral.
-  have h_image : f (Q (toRealVectors y), frameCoords g y) =
-      (toAdele (E := E)).toAddMonoidHom.compLeft n y := by
-    aesop (add simp frameCoords)
-  exact ⟨y, ⟨(Q (toRealVectors y), frameCoords g y), ⟨hy_mem, torsionClass_eq_zero.mp hy⟩, h_image⟩,
-    rfl⟩
+  -- Restrict the finite coordinate to its compact integral box before projecting.
+  let K : Set (n → 𝔸f E) := {x | ∀ j, x j ∈ Ô E}
+  let _ : CompactSpace K := isCompact_iff_compactSpace.mp
+    (isCompact_pi_infinite fun _ : n ↦ isCompact_Ô)
+  let f (p : V × K) (j : n) : (InfinitePlace E → ℂ) × 𝔸f E :=
+    (Q.symm p.fst j, ((g : Matrix n n (𝔸f E)) *ᵥ p.snd.val) j)
+  have hf : Continuous f := by
+    dsimp only [f]
+    fun_prop
+  have h_inj : Function.Injective f := by
+    intro p q h
+    refine Prod.ext (Q.symm.injective (funext fun j ↦ congrArg Prod.fst (congrFun h j))) ?_
+    apply Subtype.ext
+    exact (Matrix.mulVec_injective_of_isUnit g.isUnit)
+      (funext fun j ↦ congrArg Prod.snd (congrFun h j))
+  let _ : DiscreteTopology (ratVectors E n) := isCovolOneLattice_ratVectors.toDiscreteTopology
+  have h_rat : IsDiscrete (ratVectors E n : Set (n → 𝔸 E)) := ⟨inferInstance⟩
+  have h_closed : IsClosed (ratVectors E n : Set (n → 𝔸 E)) :=
+    AddSubgroup.isClosed_of_discreteTopology
+  refine ((isDiscrete_image_of_isClosedMap (h_rat.preimage hf.continuousOn h_inj)
+    (h_closed.preimage hf) isClosedMap_fst_of_compactSpace).mono ?_).to_subtype
+  rintro _ ⟨y, hy, rfl⟩
+  refine ⟨(Q (toRealVectors y), ⟨frameCoords g y, torsionClass_eq_zero.mp hy⟩), ⟨y, ?_⟩, rfl⟩
+  aesop (add simp frameCoords)
 
 /-- A discrete `classLattice g S Q` is a full lattice in `V`: it spans `V` over `ℝ`. -/
 instance [DiscreteTopology (classLattice g S Q)] : IsZLattice ℝ (classLattice g S Q) := by
@@ -627,54 +638,59 @@ open Set Matrix New NumberField Pointwise
 
 variable {E n : Type} [Field E] [NumberField E] [Fintype n] (φ : (n → E) →ₗ[𝓞 E] AdelicTorsion E n)
 
+/-- For a number field `E` and finite index type `n`, an `𝓞 E`-linear map `f` from `E` to the
+torsion module `(𝔸f / Ô)ⁿ` (`AdelicTorsion E n`) is given by scalar multiplication by an adelic
+vector `a`: `torsionClass (x • a) = f x` for every `x` in `E`. -/
+private lemma New.Variety.exists_vector_torsionClass_eq (f : E →ₗ[𝓞 E] AdelicTorsion E n) :
+    ∃ a : n → 𝔸f E, ∀ x : E, torsionClass (x • a) = f x := by
+  -- `a` is found by compactness: the conditions `torsionClass (x • a) = f x` are closed on a
+  -- compact set, and any finitely many of them can be met by clearing denominators.
+  have h_lift (x : E) : ∃ a : n → 𝔸f E, torsionClass a = f x := Quot.exists_rep _
+  choose r hr using h_lift
+  -- `x ↦ torsionClass (r x)` is `𝓞 E`-linear
+  have h_smul (c : 𝓞 E) (y : E) : torsionClass (c • r y) = torsionClass (r (c • y)) := by
+    rw [map_smul, hr, hr, ← map_smul]
+  -- the condition on `a` for one `x`
+  let T (x : E) : Set (n → 𝔸f E) := {a | torsionClass (x • a) = torsionClass (r x)}
+  -- The compact set `C` is the coset of `r 1` modulo the integral vectors.
+  let C : Set (n → 𝔸f E) := r 1 +ᵥ {x : n → 𝔸f E | ∀ i : n, x i ∈ Ô E}
+  have h_compact : IsCompact C :=
+    (isCompact_pi_infinite fun _ : n ↦ isCompact_Ô (E := E)).vadd (r 1)
+  -- the complement of `T x` is the preimage under `a ↦ x • a` of the other classes, an open set
+  have h_closed (x : E) : IsClosed (T x) := isOpen_compl_iff.mp <|
+    (isOpen_preimage_torsionClass {torsionClass (r x)}ᶜ).preimage (by fun_prop)
+  have h_finite (u : Finset E) : (C ∩ ⋂ x ∈ u, T x).Nonempty := by
+    -- For a common denominator `m` of the finite set `u`, take `m • r m⁻¹`.
+    obtain ⟨m, hm⟩ :=
+      IsLocalization.exist_integer_multiples (nonZeroDivisors (𝓞 E)) u fun x : E ↦ x
+    let v : n → 𝔸f E := (m : 𝓞 E) • r ((m : 𝓞 E) : E)⁻¹
+    have h_coset : torsionClass v = torsionClass (r 1) := by simp [v, h_smul, Algebra.smul_def]
+    have h_cond (x : E) (hx : x ∈ u) : torsionClass (x • v) = torsionClass (r x) := by
+      obtain ⟨b, hb⟩ : ∃ b : 𝓞 E, algebraMap (𝓞 E) E b = (m : 𝓞 E) • x := hm x hx
+      -- `x • m = b` is integral, so the left side is the class of `r (b • m⁻¹) = r x`
+      rw [smul_comm, ← smul_assoc, ← hb, algebraMap_smul, h_smul]
+      simp [hb, Algebra.smul_def, ← division_def]
+    exact ⟨v, ⟨v - r 1, fun i ↦ torsionClass_eq_iff.mp h_coset i, add_sub_cancel (r 1) v⟩,
+      mem_biInter h_cond⟩
+  obtain ⟨a, -, ha⟩ := h_compact.inter_iInter_nonempty T h_closed h_finite
+  exact ⟨a, fun x ↦ (mem_iInter.mp ha x).trans (hr x)⟩
+
 /-- An `𝓞 E`-linear map `φ` from `Eⁿ` to the torsion module `(𝔸f / Ô)ⁿ` is given by a matrix
 `h` of finite adeles: `φ y` is the class of `h y`. Here `frameCoords 1 y` is `y` as an adelic
 vector. -/
 lemma New.Variety.exists_matrix_torsionClass_eq [DecidableEq n] :
     ∃ h : Matrix n n (𝔸f E), ∀ y : n → E, torsionClass (h *ᵥ frameCoords 1 y) = φ y := by
   -- Column `j` of the matrix is an adelic vector `a` with
-  -- `torsionClass (x • a) = φ (Pi.single j x)` for all `x`. It is found by compactness: these are
-  -- closed conditions on a compact set, and any finitely many of them can be met by clearing
-  -- denominators.
-  have h_lift (j : n) (x : E) : ∃ a : n → 𝔸f E, torsionClass a = φ (Pi.single j x) :=
-    Quot.exists_rep _
-  choose r hr using h_lift
-  -- `x ↦ torsionClass (r j x)` is `𝓞 E`-linear
-  have h_smul (j : n) (c : 𝓞 E) (y : E) :
-      torsionClass (c • r j y) = torsionClass (r j (c • y)) := by
-    rw [map_smul, hr, hr, ← map_smul, ← Pi.single_smul]
+  -- `torsionClass (x • a) = φ (Pi.single j x)` for all `x`.
   have h_column (j : n) :
-      ∃ a : n → 𝔸f E, ∀ x : E, torsionClass (x • a) = torsionClass (r j x) := by
-    -- the condition on `a` for one `x`
-    let T (x : E) : Set (n → 𝔸f E) := {a | torsionClass (x • a) = torsionClass (r j x)}
-    -- The compact set `C` is the coset of `r j 1` modulo the integral vectors.
-    let C : Set (n → 𝔸f E) := r j 1 +ᵥ {x : n → 𝔸f E | ∀ i : n, x i ∈ Ô E}
-    have h_compact : IsCompact C :=
-      (isCompact_pi_infinite fun _ : n ↦ isCompact_Ô (E := E)).vadd (r j 1)
-    -- the complement of `T x` is the preimage under `a ↦ x • a` of the other classes, an open set
-    have h_closed (x : E) : IsClosed (T x) := isOpen_compl_iff.mp <|
-      (isOpen_preimage_torsionClass {torsionClass (r j x)}ᶜ).preimage (by fun_prop)
-    have h_finite (u : Finset E) : (C ∩ ⋂ x ∈ u, T x).Nonempty := by
-      -- For a common denominator `m` of the finite set `u`, take `m • r j m⁻¹`.
-      obtain ⟨m, hm⟩ :=
-        IsLocalization.exist_integer_multiples (nonZeroDivisors (𝓞 E)) u fun x : E ↦ x
-      let v : n → 𝔸f E := (m : 𝓞 E) • r j ((m : 𝓞 E) : E)⁻¹
-      have h_coset : torsionClass v = torsionClass (r j 1) := by simp [v, h_smul, Algebra.smul_def]
-      have h_cond (x : E) (hx : x ∈ u) : torsionClass (x • v) = torsionClass (r j x) := by
-        obtain ⟨b, hb⟩ : ∃ b : 𝓞 E, algebraMap (𝓞 E) E b = (m : 𝓞 E) • x := hm x hx
-        -- `x • m = b` is integral, so the left side is the class of `r j (b • m⁻¹) = r j x`
-        rw [smul_comm, ← smul_assoc, ← hb, algebraMap_smul, h_smul]
-        simp [hb, Algebra.smul_def, ← division_def]
-      exact ⟨v, ⟨v - r j 1, fun i ↦ torsionClass_eq_iff.mp h_coset i, add_sub_cancel (r j 1) v⟩,
-        mem_biInter h_cond⟩
-    obtain ⟨a, -, ha⟩ := h_compact.inter_iInter_nonempty T h_closed h_finite
-    exact ⟨a, mem_iInter.mp ha⟩
+      ∃ a : n → 𝔸f E, ∀ x : E, torsionClass (x • a) = φ (Pi.single j x) :=
+    exists_vector_torsionClass_eq (φ.comp (LinearMap.single (𝓞 E) (fun _ : n ↦ E) j))
   choose a ha using h_column
   refine ⟨aᵀ, fun y ↦ ?_⟩
   -- `aᵀ` applied to `y` is `∑ j, y j • a j`; expand `y` in the standard basis.
   calc torsionClass (aᵀ *ᵥ frameCoords 1 y) = ∑ j : n, torsionClass (y j • a j) := by
         simp [← map_sum, mulVec_eq_sum, frameCoords, transpose_transpose a]
-    _ = ∑ j : n, φ (Pi.single j (y j)) := by simp only [ha, hr]
+    _ = ∑ j : n, φ (Pi.single j (y j)) := by simp only [ha]
     _ = φ y := by rw [← map_sum φ, Finset.univ_sum_single]
 
 end TorsionMatrix

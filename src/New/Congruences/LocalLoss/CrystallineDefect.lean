@@ -212,40 +212,31 @@ lemma New.Selmer.notMem_bPlaces_of_coefficientEmbedding_eq_pow {P : Parameters} 
     (smul_eq_pow_of_coefficientEmbedding_eq_pow hζ hg₂₁ ξ hξ) hℓ hb_pos hb_lt
     (h_short.trans_lt (mul_lt_l₀ D.towerExp))
 
-/-- Let `𝒥.toGp : Γ → G_ℓ` be an open embedding onto the elements of `G_ℓ = Gal(ℚ̄_ℓ / ℚ_ℓ)` that
-fix `e E`, where `E = D.E`, and put `Q = D.k * D.t`. For `O` large there are a Kummer chart of `Γ`
-(a subring `W(𝔽_{ℓ^f})⟦z⟧` of `A_inf` adapted to `Γ`, of ramification `k.e` and with `f = k.f`) `k`,
-an element `ζ` of `O` with `ζ ^ (ℓ ^ f - 1) = 1`, a predicate `T` and a sign `s` on `ℂ_ℓ` with the
-following properties, the clauses of `LettersReadThick`. The degree `k.e * k.f` is `[G_ℓ : Γ]` and
-`k.e ≤ h₂ = D.halfGap`. Write `g ζ` for `coefficientEmbedding O g ζ` and
-`σ = complexEmbeddingOf e g`. The place of `σ` lies in the set `D.bPlaces` of places of weight
-`D.natB` if and only if `T (g ζ)`, and the sign `cmSign σ` of `σ` for the CM type is `s (g ζ)`; this
-holds for every `g` if `Q < ℓ`, and otherwise for the `g` at b-places. The chart is unramified with
-`7 ≤ ℓ`, or else `ℓ ≤ Q` and `s` is constant. For `ℓ ≤ Q` no three values with `T` follow one
-another at distances `≤ log_ℓ h₂³` along `z ↦ z ^ ℓ`. -/
-lemma New.Selmer.eventually_exists_lettersReadThick {P : Parameters} {D : Data P} {ℓ : ℕ}
+/-- Let `P : Parameters`, `D : Data P`, and `ℓ : ℕ` be a prime with a fixed `ℓ`-adic isomorphism
+`PadicIso ℓ`. Let `Γ : Type` be a group with a topology over `Gp ℓ` (`𝒥 : OverGp Γ ℓ`) and
+`e : D.E →+* PadicAlgCl ℓ` be an embedding such that `𝒥.toGp` is its completion group
+(`IsCompletionGroup e 𝒥.toGp`). Let `k : KummerChart ⟨Γ⟩` satisfy
+`k.e * k.f = 𝒥.toGp.range.index`, be unramified when `¬ℓ ∣ D.cyclotomicConductor`, and admit
+`F ∈ 𝒥.toGp.range` with `IsFrob (intQpBar ℓ) (ℓ ^ k.f.val) F`. Let `O : CoeffRing ℓ` and `ζ : ↑O`
+be a primitive `(ℓ ^ k.f.val - 1)`-th root of unity. Then for the letter root `ζ'` given by `ζ`,
+some predicate `T : ℂ_[ℓ] → Prop`, and some sign `s : ℂ_[ℓ] → ℤˣ`, the letters
+`g ↦ coefficientEmbedding O g ζ'` satisfy the clauses of `LettersReadThick` for the predicate
+"the infinite place of `complexEmbeddingOf e g` lies in `D.bPlaces`" and the CM signs
+`cmSign (complexEmbeddingOf e g)`, with `Q = D.k * D.t` and `h₂ = D.halfGap`. -/
+private lemma New.Selmer.lettersReadThick_of_isPrimitiveRoot {P : Parameters} {D : Data P} {ℓ : ℕ}
     [hp : ThePrime ℓ] [PadicIso ℓ] {Γ : Type} [Group Γ] [𝒥 : OverGp Γ ℓ] [TopologicalSpace Γ]
-    {e : D.E →+* PadicAlgCl ℓ} (h_group : IsCompletionGroup e 𝒥.toGp) :
-    ∀ᶠ O : CoeffRing ℓ in Filter.atTop,
-      ∃ (k : KummerChart ⟨Γ⟩) (ζ : k.LetterRoot (Γ := ⟨Γ⟩) O) (T : ℂ_[ℓ] → Prop) (s : ℂ_[ℓ] → ℤˣ),
-        LettersReadThick k (fun g : Gp ℓ ↦ coefficientEmbedding O g ζ)
-          (fun g : Gp ℓ ↦ InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
-          (fun g : Gp ℓ ↦ cmSign (complexEmbeddingOf e g)) (D.k * D.t) D.halfGap T s := by
-  -- The letter of `g` is `g ζ`, with `ζ` a primitive `(ℓ^f - 1)`-th root of unity. If `ℓ` is prime
-  -- to the conductor, the chart is unramified and the letter determines the embedding of `g`.
-  -- Otherwise `ℓ` is small and all b-place embeddings have the same sign.
-  obtain ⟨k, -, h_index : k.e * k.f = 𝒥.toGp.range.index,
-      h_unram : inertiaGroup (Gp ℓ) (intQpBar ℓ) ≤ 𝒥.toGp.range → k.IsUnramified,
-      F, hF_mem : F ∈ 𝒥.toGp.range, hF : IsFrob (intQpBar ℓ) (ℓ ^ k.f.val) F⟩ :=
-    exists_kummerChart Γ
+    {e : D.E →+* PadicAlgCl ℓ} (h_group : IsCompletionGroup e 𝒥.toGp) {k : KummerChart ⟨Γ⟩}
+    (h_index : k.e * k.f = 𝒥.toGp.range.index)
+    (h_un : ¬ℓ ∣ D.cyclotomicConductor → k.IsUnramified)
+    {F : Gp ℓ} (hF_mem : F ∈ 𝒥.toGp.range) (hF : IsFrob (intQpBar ℓ) (ℓ ^ k.f.val) F)
+    {O : CoeffRing ℓ} {ζ : ↑O} (hζ : IsPrimitiveRoot ζ (ℓ ^ k.f.val - 1)) :
+    ∃ (ζ' : k.LetterRoot (Γ := ⟨Γ⟩) O) (T : ℂ_[ℓ] → Prop) (s : ℂ_[ℓ] → ℤˣ),
+      LettersReadThick k (fun g : Gp ℓ ↦ coefficientEmbedding O g ζ')
+        (fun g : Gp ℓ ↦ InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
+        (fun g : Gp ℓ ↦ cmSign (complexEmbeddingOf e g)) (D.k * D.t) D.halfGap T s := by
   have h_small (h_cond : ℓ ∣ D.cyclotomicConductor) : ℓ ≤ D.k * D.t :=
     (le_of_dvd one_le (hp.out.dvd_of_dvd_pow (h_cond.trans P.q₁_mul_d_dvd_q₂))).trans
       D.nat_le_of_hasLogBound
-  -- If `ℓ` is prime to the conductor, inertia fixes `E`, so the chart is unramified.
-  have h_un (h_cond : ¬ℓ ∣ D.cyclotomicConductor) : k.IsUnramified :=
-    h_unram fun g hg ↦ (h_group.2 g).mpr
-      (fixes_emb_of_fixes_rootsOfUnity (apply_eq_self_of_mem_inertiaGroup h_cond hg))
-  filter_upwards [eventually_exists_isPrimitiveRoot (ℓ ^ k.f.val - 1)] with O ⟨ζ, hζ⟩
   have h_root : ζ ^ Nat.card (k.Letter (Γ := ⟨Γ⟩)) = 1 := by
     simp [KummerChart.Letter, Nat.card_units, card_flatFq, hζ.pow_eq_one]
   let letter (g : Gp ℓ) : ℂ_[ℓ] := coefficientEmbedding O g ζ
@@ -257,15 +248,14 @@ lemma New.Selmer.eventually_exists_lettersReadThick {P : Parameters} {D : Data P
   -- `z` is read at a chosen `g` with `reads z g`.
   let reads (z : ℂ_[ℓ]) (g : Gp ℓ) : Prop :=
     if ℓ ∣ D.cyclotomicConductor then .mk (complexEmbeddingOf e g) ∈ D.bPlaces else letter g = z
-  refine ⟨k, ⟨ζ, h_root⟩, fun z ↦ ∃ g : Gp ℓ,
+  refine ⟨⟨ζ, h_root⟩, fun z ↦ ∃ g : Gp ℓ,
     .mk (complexEmbeddingOf e g) ∈ D.bPlaces ∧ letter g = z,
     fun z ↦ cmSign (complexEmbeddingOf e (Classical.epsilon (reads z))),
     ⟨h_index, ?_, fun g hg ↦ ?_, fun g hg ↦ ?_, ?_, ?_⟩⟩
   · -- The index `e f` counts the embeddings in an orbit, so it is at most the degree of `E`.
-    have h_card : Nat.card (D.E →+* ℂ) ≤ D.halfGap := by
-      simpa [Embeddings.card, finrank_eq_two_mul_card_infinitePlace] using D.nat_le_of_hasLogBound
-    grw [Nat.le_mul_of_pos_right k.e k.f.pos, h_index, h_group.index_eq_card_range,
-      Finite.card_subtype_le, h_card]
+    have h_degree : finrank ℚ D.E ≤ D.halfGap := by
+      simpa [finrank_eq_two_mul_card_infinitePlace] using D.nat_le_of_hasLogBound
+    grw [Nat.le_mul_of_pos_right k.e k.f.pos, h_index, h_group.index_le_finrank, h_degree]
   · -- The letters read whether `g` is a b-place: a `g` that is not a b-place has `Q < ℓ`, so its
     -- letter determines its embedding.
     refine ⟨fun h_thick ↦ ⟨g, h_thick, rfl⟩, fun ⟨g', h_thick, h_letter⟩ ↦ ?_⟩
@@ -296,6 +286,39 @@ lemma New.Selmer.eventually_exists_lettersReadThick {P : Parameters} {D : Data P
     rintro hℓ z a ha b hb ⟨g₀, h_mem₀, rfl⟩ ⟨g₁, h_mem₁, hg₁⟩ ⟨g₂, h_mem₂, hg₂⟩
     exact notMem_bPlaces_of_coefficientEmbedding_eq_pow h_group hF_mem hF hℓ hζ ha hb hg₁ hg₂
       h_mem₀ h_mem₂ h_mem₁
+
+/-- Let `𝒥.toGp : Γ → G_ℓ` be an open embedding onto the elements of `G_ℓ = Gal(ℚ̄_ℓ / ℚ_ℓ)` that
+fix `e E`, where `E = D.E`, and put `Q = D.k * D.t`. For `O` large there are a Kummer chart of `Γ`
+(a subring `W(𝔽_{ℓ^f})⟦z⟧` of `A_inf` adapted to `Γ`, of ramification `k.e` and with `f = k.f`) `k`,
+an element `ζ` of `O` with `ζ ^ (ℓ ^ f - 1) = 1`, a predicate `T` and a sign `s` on `ℂ_ℓ` with the
+following properties, the clauses of `LettersReadThick`. The degree `k.e * k.f` is `[G_ℓ : Γ]` and
+`k.e ≤ h₂ = D.halfGap`. Write `g ζ` for `coefficientEmbedding O g ζ` and
+`σ = complexEmbeddingOf e g`. The place of `σ` lies in the set `D.bPlaces` of places of weight
+`D.natB` if and only if `T (g ζ)`, and the sign `cmSign σ` of `σ` for the CM type is `s (g ζ)`; this
+holds for every `g` if `Q < ℓ`, and otherwise for the `g` at b-places. The chart is unramified with
+`7 ≤ ℓ`, or else `ℓ ≤ Q` and `s` is constant. For `ℓ ≤ Q` no three values with `T` follow one
+another at distances `≤ log_ℓ h₂³` along `z ↦ z ^ ℓ`. -/
+lemma New.Selmer.eventually_exists_lettersReadThick {P : Parameters} {D : Data P} {ℓ : ℕ}
+    [hp : ThePrime ℓ] [PadicIso ℓ] {Γ : Type} [Group Γ] [𝒥 : OverGp Γ ℓ] [TopologicalSpace Γ]
+    {e : D.E →+* PadicAlgCl ℓ} (h_group : IsCompletionGroup e 𝒥.toGp) :
+    ∀ᶠ O : CoeffRing ℓ in Filter.atTop,
+      ∃ (k : KummerChart ⟨Γ⟩) (ζ : k.LetterRoot (Γ := ⟨Γ⟩) O) (T : ℂ_[ℓ] → Prop) (s : ℂ_[ℓ] → ℤˣ),
+        LettersReadThick k (fun g : Gp ℓ ↦ coefficientEmbedding O g ζ)
+          (fun g : Gp ℓ ↦ InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
+          (fun g : Gp ℓ ↦ cmSign (complexEmbeddingOf e g)) (D.k * D.t) D.halfGap T s := by
+  -- The letter of `g` is `g ζ`, with `ζ` a primitive `(ℓ^f - 1)`-th root of unity. If `ℓ` is prime
+  -- to the conductor, the chart is unramified and the letter determines the embedding of `g`.
+  -- Otherwise `ℓ` is small and all b-place embeddings have the same sign.
+  obtain ⟨k, -, h_index : k.e * k.f = 𝒥.toGp.range.index,
+      h_unram : inertiaGroup (Gp ℓ) (intQpBar ℓ) ≤ 𝒥.toGp.range → k.IsUnramified,
+      F, hF_mem : F ∈ 𝒥.toGp.range, hF : IsFrob (intQpBar ℓ) (ℓ ^ k.f.val) F⟩ :=
+    exists_kummerChart Γ
+  -- If `ℓ` is prime to the conductor, inertia fixes `E`, so the chart is unramified.
+  have h_un (h_cond : ¬ℓ ∣ D.cyclotomicConductor) : k.IsUnramified :=
+    h_unram fun g hg ↦ (h_group.2 g).mpr
+      (fixes_emb_of_fixes_rootsOfUnity (apply_eq_self_of_mem_inertiaGroup h_cond hg))
+  filter_upwards [eventually_exists_isPrimitiveRoot (ℓ ^ k.f.val - 1)] with O ⟨ζ, hζ⟩
+  exact ⟨k, New.Selmer.lettersReadThick_of_isPrimitiveRoot h_group h_index h_un hF_mem hF hζ⟩
 
 /-- Let `j : Γ → Gp ℓ` identify `Γ` with the completion group of an embedding `e` of `D.E`
 (`IsCompletionGroup e j`). If `ℓ ≡ 1` modulo `D.cyclotomicConductor`, then all of `Gp ℓ` fixes the
@@ -515,13 +538,88 @@ lemma New.Selmer.normLength_dualDefect_le_defectBound_of_isTameType {P : Paramet
   have h_large : farWindowStart D i σ + 6 * (4 * D.t + (D.halfGap ^ 2 + 1)) +
       D.r ^ 2 * ((D.r + D.t) * D.r + 1) ^ 2 + 2 < D.levelPrime n := by
     grw [farWindowStart, sub_le, hi]
-    split_ifs <;> exact D.nat_lt_of_hasLogBound
+    split_ifs <;> exact D.nat_lt_of_hasLogBound (by scale_grind D)
   exact normLength_dualDefect_le_of_hasCupExponent hL.isPotentiallyCrystalline
     (by grw [show 8 * (D.halfGap ^ 2 + 1) + 2 * (4 * D.t) ≤
         150 * (D.halfGap ^ 2 + 1 + 4 * D.t + 1) by omega,
       two_mul_tame_exponent_le_defectBound D n hx_pos hx_le])
     (hasCupExponent_of_isTameType (Γ := ⟨Γ⟩) h_group.1
       (mem_range_of_modEq_one h_group (D.levelPrime_modEq_one n)) hL h_tame hU hU' (by omega))
+
+/-- The crystalline case of `New.Selmer.normLength_dualDefect_le_of_isSummandClass`: given a Kummer
+chart whose letters read thick places and CM signs, `normLength_dualDefect_le_of_crystallineSizes`
+bounds the dual defect of a summand `L c` by `[G_ℓ : Γ] · rank (L c) · defectBound D ℓ / x`, where
+`x` is `1` for the main summand and `D.t` for a character. -/
+private lemma New.Selmer.normLength_dualDefect_le_defectBound_of_crystalline {P : Parameters}
+    {ℓ : ℕ} {Γ : Type} {D : Data P} [ThePrime ℓ] [PadicIso ℓ] [Group Γ] [𝒥 : OverGp Γ ℓ]
+    [TopologicalSpace Γ] {e : D.E →+* PadicAlgCl ℓ} {r t : ℕ} {J : (D.E →+* ℂ) → Multiset ℤ}
+    (hJ : IsMainSummandWeights D r t J) (h_group : IsCompletionGroup e 𝒥.toGp)
+    {O : CoeffRing ℓ} {L : Option (Fin t) → GalLattice O Γ}
+    {U : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} {c : Option (Fin t)}
+    (h_rank : finrank O (L none) = r) (h_in : InClass ⊤ ⊥ U (L c))
+    {lift : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Gp ℓ}
+    (h_lift : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], coefficientEmbedding O (lift γ) = γ)
+    (h_count : ∀ (b : Option (Fin t)) (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (u : ℤ),
+      jump (L b).ρ γ u = Multiset.count u (b.elim (J (complexEmbeddingOf e (lift γ)))
+        fun c' : Fin t ↦ {↑c'}))
+    (hU : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], ∀ u ∈ U γ,
+      u ∈ J (complexEmbeddingOf e (lift γ)) ∨ ∃ c' < t, u = (c' : ℕ))
+    {i : ℕ} (hi : i ≤ D.m)
+    (h_win : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ],
+      FitsWindows (D.halfGap ^ 2 + 1) (-cmSign (complexEmbeddingOf e (lift γ)))
+          (farWindowStart D i (complexEmbeddingOf e (lift γ))) (4 * D.t) (U γ) ∧
+        FitsWindows (D.halfGap ^ 2 + 1) (cmSign (complexEmbeddingOf e (lift γ)))
+          (farWindowStart D i (complexEmbeddingOf e (lift γ))) (4 * D.t)
+          ((U γ).image fun u : ℤ ↦ -u - 1))
+    {k : KummerChart ⟨Γ⟩} {ζ : k.LetterRoot (Γ := ⟨Γ⟩) O} {T : ℂ_[ℓ] → Prop} {s : ℂ_[ℓ] → ℤˣ}
+    (h_reads : LettersReadThick k (fun g : Gp ℓ ↦ coefficientEmbedding O g ζ)
+      (fun g : Gp ℓ ↦ InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
+      (fun g : Gp ℓ ↦ cmSign (complexEmbeddingOf e g)) (D.k * D.t) D.halfGap T s)
+    (hx_pos : 0 < (if c = none then 1 else D.t : ℕ))
+    (hx_le : (if c = none then 1 else D.t : ℕ) ≤ D.t) :
+    O.normLength (dualDefect (InClass ⊤ ⊥ U) (L c).tateDual) ≤
+      𝒥.toGp.range.index *
+        ↑(finrank O (L c) * (defectBound D ℓ / (if c = none then 1 else D.t : ℕ))) := by
+  subst h_rank
+  let σ (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) : D.E →+* ℂ := complexEmbeddingOf e (lift γ)
+  -- The class of the dual is kept with its true jumps only.
+  let U' (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) : Finset ℤ :=
+    ((U γ).image fun u : ℤ ↦ -u - 1).filter (jump (L c).tateDual.ρ γ · ≠ 0)
+  have hU' (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) : ∀ u ∈ U' γ, jump (L c).tateDual.ρ γ u ≠ 0 :=
+    fun _ hu ↦ (mem_filter.1 hu).2
+  have h_dual' : InClass ⊤ ⊥ U' (L c).tateDual :=
+    h_in.dual.imp_right (by simp +contextual [U'])
+  have h_reads' : LettersReadThick k (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ γ ζ)
+      (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ InfinitePlace.mk (σ γ) ∈ D.bPlaces)
+      (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ cmSign (σ γ)) (D.k * D.t) D.halfGap T s :=
+    { h_reads with
+      thick_iff := fun γ hγ ↦ by simpa only [h_lift] using h_reads.thick_iff (lift γ) hγ
+      sign_eq := fun γ hγ ↦ by simpa only [h_lift] using h_reads.sign_eq (lift γ) hγ }
+  -- Apply `normLength_dualDefect_le_of_crystallineSizes` with `Q = k t`, `h = h₂`, `G = offWeight`,
+  -- `b = natB` and at most `μ = rank · m / (k x)` low jumps; `crystallineSizes_data` checks the
+  -- sizes of the data.
+  refine normLength_dualDefect_le_of_crystallineSizes (Γ := ⟨Γ⟩) (D.k * D.t) D.m D.halfGap
+    (finrank O (L c) * D.m / (D.k * (if c = none then 1 else D.t : ℕ)))
+    (crystallineSizes_data D hi) (fun γ ↦ (h_win γ).1)
+    (fun γ u hu ↦ (h_win γ).2 u (filter_subset _ _ hu)) h_dual' ?_
+    (two_mul_lt_mul_crystallineLoss_succ D.halfGap D.natB)
+    (lt_div_mul_add (crystallineSizes_data D hi).bound_pos)
+    (fun ⦃n⦄ hn hd ↦ cube_le_crystallineLoss_of_dvd hn hd)
+    ?_ h_group.1 k ζ h_reads'
+  · cases c with
+    | none =>
+      -- The main summand: the negative jumps are at most `-h₂ / 2`, and few jumps are low.
+      refine .inl ?_
+      simpa using hasFewLowJumps_tateDual_of_isMainSummandWeights h_in.isPotentiallyCrystalline
+        hJ (h_count none) hU hU'
+    | some c =>
+      -- A character: the only jump is `-c - 1`, which is low and negative.
+      exact .inr fun γ ↦ subset_Icc_of_jump_eq_single h_in.isPotentiallyCrystalline
+        (c.isLt.trans_le hJ.t_le) (h_count (some c)) (hU' γ)
+  · rw [finrank_linearMap_self]
+    refine le_trans ?_ (crystalline_bound_le_defectBound D ℓ (finrank O (L c)) hx_pos hx_le)
+    norm_cast
+    omega
 
 /-- The defect bound at one place above `ℓ`. Let `𝒥.toGp : Γ → G_ℓ` be an open embedding onto the
 elements of `G_ℓ = Gal(ℚ̄_ℓ / ℚ_ℓ)` that fix `e E`, where `E = D.E`; each `g` in `G_ℓ` gives a
@@ -559,14 +657,10 @@ lemma New.Selmer.normLength_dualDefect_le_of_isSummandClass {P : Parameters} {�
           𝒥.toGp.range.index *
             ↑(finrank O (L c) * (defectBound D ℓ / (if c = none then 1 else D.t : ℕ))) := by
   -- In the tame case the bound is `normLength_dualDefect_le_defectBound_of_isTameType`; in the
-  -- crystalline case it is `normLength_dualDefect_le_of_crystallineSizes`, with the sizes of the
-  -- data checked by `crystallineSizes_data`.
+  -- crystalline case it is `normLength_dualDefect_le_defectBound_of_crystalline`.
   filter_upwards [eventually_exists_lettersReadThick (D := D) h_group] with
     O h_chart L F K U ⟨h_type, h_jump, h_main, h_char, h_rank⟩ c h_in
-  subst h_rank
-  set x : ℕ := if c = none then 1 else D.t
   obtain ⟨i, hi, h_mem⟩ := hJ.low_or_high
-  obtain ⟨hx_le, hx_pos⟩ : x ≤ D.t ∧ 0 < x := by have := D.t_odd.pos; lia
   -- Every coefficient embedding is given by an element of `G_ℓ`.
   choose lift h_lift using
     (coefficientEmbedding_surjective : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], ∃ g : Gp ℓ,
@@ -587,8 +681,8 @@ lemma New.Selmer.normLength_dualDefect_le_of_isSummandClass {P : Parameters} {�
         FitsWindows (D.halfGap ^ 2 + 1) (cmSign (σ γ)) (farWindowStart D i (σ γ)) (4 * D.t)
           ((U γ).image fun u : ℤ ↦ -u - 1) :=
     fitsWindows_and_image_neg_sub_one hJ.t_le (h_mem (σ γ)) (hU γ)
-  have h_dual : InClass F (fun s : Γ ↦ K s⁻¹)
-      (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ (U γ).image fun u : ℤ ↦ -u - 1) (L c).tateDual := h_in.dual
+  set x : ℕ := if c = none then 1 else D.t
+  obtain ⟨hx_le, hx_pos⟩ : x ≤ D.t ∧ 0 < x := by have := D.t_odd.pos; lia
   obtain ⟨n, rfl, h_tame⟩ | ⟨rfl, rfl⟩ := h_type
   · -- Tame case, `ℓ = D.levelPrime n`. As `ℓ ≡ 1` modulo the conductor, all `g` read the same
     -- embedding.
@@ -597,43 +691,10 @@ lemma New.Selmer.normLength_dualDefect_le_of_isSummandClass {P : Parameters} {�
         (mem_range_of_modEq_one h_group (D.levelPrime_modEq_one n) _)
     simp only [σ, h_emb] at h_win
     simpa only [finrank_linearMap_self] using
-      normLength_dualDefect_le_defectBound_of_isTameType h_group h_dual h_tame hi
+      normLength_dualDefect_le_defectBound_of_isTameType h_group h_in.dual h_tame hi
         (fun γ ↦ (h_win γ).1) (fun γ ↦ (h_win γ).2) hx_pos hx_le
-  -- Crystalline case: `normLength_dualDefect_le_of_crystallineSizes` with `Q = k t`, `h = h₂`,
-  -- `G = offWeight`, `b = natB` and at most `μ = rank · m / (k x)` low jumps.
-  obtain ⟨k, ζ, T, s, h_reads⟩ := h_chart
-  -- The class of the dual is kept with its true jumps only.
-  let U' (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) : Finset ℤ :=
-    ((U γ).image fun u : ℤ ↦ -u - 1).filter (jump (L c).tateDual.ρ γ · ≠ 0)
-  have hU' (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) : ∀ u ∈ U' γ, jump (L c).tateDual.ρ γ u ≠ 0 :=
-    fun _ hu ↦ (mem_filter.1 hu).2
-  have h_dual' : InClass ⊤ ⊥ U' (L c).tateDual := h_dual.imp_right (by simp +contextual [U'])
-  have h_reads' : LettersReadThick k (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ γ ζ)
-      (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ InfinitePlace.mk (σ γ) ∈ D.bPlaces)
-      (fun γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦ cmSign (σ γ)) (D.k * D.t) D.halfGap T s :=
-    { h_reads with
-      thick_iff := fun γ hγ ↦ by simpa only [h_lift] using h_reads.thick_iff (lift γ) hγ
-      sign_eq := fun γ hγ ↦ by simpa only [h_lift] using h_reads.sign_eq (lift γ) hγ }
-  refine normLength_dualDefect_le_of_crystallineSizes (Γ := ⟨Γ⟩) (D.k * D.t) D.m D.halfGap
-    (finrank O (L c) * D.m / (D.k * x)) (crystallineSizes_data D hi) (fun γ ↦ (h_win γ).1)
-    (fun γ u hu ↦ (h_win γ).2 u (filter_subset _ _ hu)) h_dual' ?_
-    (two_mul_lt_mul_crystallineLoss_succ D.halfGap D.natB)
-    (lt_div_mul_add (crystallineSizes_data D hi).bound_pos)
-    (fun ⦃n⦄ hn hd ↦ cube_le_crystallineLoss_of_dvd hn hd)
-    ?_ h_group.1 k ζ h_reads'
-  · cases c with
-    | none =>
-      -- The main summand: the negative jumps are at most `-h₂ / 2`, and few jumps are low.
-      refine .inl ?_
-      simpa [x] using hasFewLowJumps_tateDual_of_isMainSummandWeights h_in.isPotentiallyCrystalline
-        hJ (h_count none) hU hU'
-    | some c =>
-      -- A character: the only jump is `-c - 1`, which is low and negative.
-      exact .inr fun γ ↦ subset_Icc_of_jump_eq_single h_in.isPotentiallyCrystalline
-        (c.isLt.trans_le hJ.t_le) (h_count (some c)) (hU' γ)
-  · rw [finrank_linearMap_self]
-    refine le_trans ?_ (crystalline_bound_le_defectBound D ℓ (finrank O (L c)) hx_pos hx_le)
-    norm_cast
-    omega
+  · obtain ⟨k, ζ, T, s, h_reads⟩ := h_chart
+    exact normLength_dualDefect_le_defectBound_of_crystalline hJ h_group h_rank h_in h_lift
+      h_count hU hi h_win h_reads hx_pos hx_le
 
 end OnePlaceDefect
