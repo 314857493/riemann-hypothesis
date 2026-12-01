@@ -406,7 +406,6 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
     obtain ⟨μ, u, ⟨_, h_step⟩, h_inert⟩ := exists_inertStep hw hA hp
     obtain ⟨h_unram, h_ram, hq⟩ := h_inert
     obtain ⟨_⟩ := h_step.nonempty_weilData
-    have : IsStep (stepField μ) (ideleChar μ) := h_step.isStep
     have hAu : IsPlaceOver A u := h_step.isPlaceOver
     have h_below : u.below E = w := (h_step.below_eq_iff u).2 rfl
     obtain ⟨j₀, h_res⟩ := GaloisRep.exists_resField_hom w
