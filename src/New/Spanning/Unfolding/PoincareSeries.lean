@@ -660,19 +660,9 @@ theorem mem_principalLevel_iff_mem_termsOver {S : Filling E 𝔰} {c : S.Classes
       (S.translateByClassReps c c' γ)⁻¹ * (m * k : S.latticeStabilizer) := by
     simp [hm, translateByClassReps, mul_assoc]
   have h_red : S.reduction (m * k) = s := by rw [map_mul, hm_red, hk, one_mul]
-  rw [h_elem]
-  constructor
-  · intro h_mem
-    obtain ⟨n, hn_red, hn⟩ : ∃ n : S.latticeStabilizer, S.reduction n = 1 ∧
-        (n : S.GFin) = (S.translateByClassReps c c' γ)⁻¹ * (m * k : S.latticeStabilizer) :=
-          mem_map.1 h_mem
-    have h_term : S.reduction (m * k * n⁻¹) = s := by
-      rw [map_mul, map_inv, hn_red, h_red, inv_one, mul_one]
-    exact ⟨m * k * n⁻¹, h_term, by simp [hn, mul_assoc]⟩
-  · rintro ⟨n, hn_red, hn⟩
-    have h_one : S.reduction (n⁻¹ * (m * k)) = 1 := by
-      rw [map_mul, map_inv, hn_red, h_red, inv_mul_cancel]
-    exact mem_map.2 ⟨n⁻¹ * (m * k), h_one, by simp [hn]⟩
+  -- The two coset tests differ by inversion in the principal level subgroup.
+  rw [h_elem, ← h_red, mem_termsOver_reduction_iff, ← S.principalLevel.inv_mem_iff,
+    _root_.mul_inv_rev, inv_inv]
 
 /-- Let the filling data S be admissible, let T be a set of rational points, c and c' classes with
 representatives h_c and h_c', and s a family of matrices over the residue fields of the chosen
