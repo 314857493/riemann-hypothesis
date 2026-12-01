@@ -982,6 +982,41 @@ lemma neighbourCosetRep_mem_neighbourLattice {π : (𝔸f E)ˣ} {β : Ô E} {δ 
       neighbourCosetRep a ∈ neighbourLattice X' hπ hκ :=
   add_mem (neighbourTranslation_mem_neighbourLattice hP hπ hκ a.1) a.2.out.property.1
 
+/-- For a prime `N` and a finite set `P` of places with `N = π π̄` split and squarefree
+(`IsSplitSquarefree`), let `z` be a matrix indexed by `PairIndex X X'' × X'`, let `y` be residues
+modulo `N` at `P` and `q` a class in `AwayLatticeQuotient`, with `κ` the factors scaling the rows
+at the places dividing `β` and `β̄`, each `1` or an adele `δ` of norm one that is `1` above `N`
+(`IsScalingAtM`), and let `e` be the idempotent of `P` and its conjugate places. Then
+`z - neighbourCosetRep (y, q)` is integral (`stdLattice`) if and only if the part above `N` of
+`neighbourTranslation X X'' y - z` is integral and `z - e • z` differs from a representative of
+`q` by an integral matrix. -/
+private lemma sub_neighbourCosetRep_mem_stdLattice_iff {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E}
+    {κ : PairIndex X X'' → 𝔸f E} [DecidableEq X] [DecidableEq X''] [Fact N.Prime]
+    (hπ : IsSplitSquarefree P (N : E) π) {hκ : IsScalingAtM N β δ κ}
+    (z : PairIndex X X'' × X' → 𝔸f E) (y : X' → P → ZMod N)
+    (q : AwayLatticeQuotient X' hπ hκ) :
+    let e : 𝔸f E := idem (P : Set (FinPlace E)).conjClosure
+    z - neighbourCosetRep (y, q) ∈ stdLattice E _ ↔
+      e • (-z + neighbourTranslation X X'' y) ∈ stdLattice E _ ∧
+        -q.out.val + (z - e • z) ∈ stdLattice E _ := by
+  intro e
+  have h_part : e • (z - neighbourCosetRep (y, q)) =
+      -(e • (-z + neighbourTranslation X X'' y)) := by
+    rw [neighbourCosetRep, smul_sub, smul_add, mem_vanishingAbove.1 q.out.property.2, smul_add,
+      smul_neg]
+    abel
+  have h_split : z - neighbourCosetRep (y, q) =
+      -(e • (-z + neighbourTranslation X X'' y)) + (-q.out.val + (z - e • z)) := by
+    rw [neighbourCosetRep, smul_add, smul_neg, idem_conjClosure_smul_neighbourTranslation hπ]
+    abel
+  refine ⟨fun h ↦ ?_, fun ⟨h_int, h_away⟩ ↦ ?_⟩
+  · have h_neg : -(e • (-z + neighbourTranslation X X'' y)) ∈ stdLattice E _ :=
+      by simpa only [← h_part] using smul_mem_stdLattice (idem_mem_Ô _) h
+    rw [h_split, add_mem_cancel_left h_neg] at h
+    exact ⟨neg_mem_iff.1 h_neg, h⟩
+  · rw [h_split]
+    exact add_mem (neg_mem h_int) h_away
+
 /-- Let the prime `N` be split as `P` and its conjugate, let `N = π π̄` with `π` a uniformiser on
 `P` and a unit elsewhere, and let `κ` be row factors that are `1` above `N` (`IsScalingAtM`). Then
 each `z` in `neighbourLattice` differs by a matrix with integral entries (`stdLattice`) from
@@ -1008,26 +1043,11 @@ lemma existsUnique_sub_neighbourCosetRep_mem {π : (𝔸f E)ˣ} {β : Ô E} {δ 
   have h_iff (y : X' → P → ZMod N) (q : AwayLatticeQuotient X' hπ hκ) :
       z - neighbourCosetRep (y, q) ∈ stdLattice E _ ↔
         e • (-z + neighbourTranslation X X'' y) ∈ stdLattice E _ ∧ q = z' := by
-    have h_part : e • (z - neighbourCosetRep (y, q)) =
-      -(e • (-z + neighbourTranslation X X'' y)) := by
-      rw [neighbourCosetRep, smul_sub, smul_add, mem_vanishingAbove.1 q.out.property.2, smul_add,
-        smul_neg]
-      abel
-    have h_split : z - neighbourCosetRep (y, q) =
-        -(e • (-z + neighbourTranslation X X'' y)) + (-q.out.val + (z - e • z)) := by
-      rw [neighbourCosetRep, smul_add, smul_neg, idem_conjClosure_smul_neighbourTranslation hπ]
-      abel
     have h_class : q = z' ↔ -q.out.val + (z - e • z) ∈ stdLattice E _ := by
       conv_lhs => rw [← q.out_eq', QuotientAddGroup.eq]
       rfl
     rw [h_class]
-    refine ⟨fun h ↦ ?_, fun ⟨h_int, h_away⟩ ↦ ?_⟩
-    · have h_neg : -(e • (-z + neighbourTranslation X X'' y)) ∈ stdLattice E _ :=
-        by simpa only [← h_part] using smul_mem_stdLattice (idem_mem_Ô _) h
-      rw [h_split, add_mem_cancel_left h_neg] at h
-      exact ⟨neg_mem_iff.1 h_neg, h⟩
-    · rw [h_split]
-      exact add_mem (neg_mem h_int) h_away
+    exact sub_neighbourCosetRep_mem_stdLattice_iff hπ z y q
   refine ⟨(y₀, z'), (h_iff _ _).2 ⟨hy₀, rfl⟩, fun ⟨y, q⟩ h ↦ ?_⟩
   obtain ⟨hy, hq⟩ := (h_iff y q).1 h
   exact Prod.ext (hy₀_unique y hy) hq
