@@ -17,10 +17,13 @@ import New.Congruences.Selmer.StickelbergerLine
 
 For Selmer data and Stickelberger systems there is an integer `s₀` such that, for each radius `r`
 with `0 < r` and `s₀ r < 1` and each large `N`, we find auxiliary primes `𝔮` and, for each datum and
-each system, a polynomial `P` in variables `X_𝔮`. At a point `x = (ζ_𝔮 - 1)_𝔮` given by `ℓ ^ N`-th
-roots of unity, `v(P(x))` bounds the normalised length of the twisted Selmer group of a datum `T`
-over `O` if `v(P(x)) < O.normLength β_T + 1`. For a system, `P(x)` is its twisted value. Here
-`v(ℓ) = 1`, and `O.normLength` scales lengths over `O` to this valuation. There is a point whose
+each system, a polynomial `P` in variables `X_𝔮`. Write `β_T = T.β` for the number of a datum `T`
+with coefficient ring `O`, and `β` for the number of a system.
+
+At a point `x = (ζ_𝔮 - 1)_𝔮` given by `ℓ ^ N`-th roots of unity, `v(P(x))` bounds the normalised
+length of the twisted Selmer group of `T` over sufficiently large coefficient rings `O' ⊇ O`
+if `v(P(x)) < O.normLength β_T + 1`. For a system, `P(x)` is its twisted value. Here `v(ℓ) = 1`,
+and `O.normLength` scales lengths over `O` to this valuation. There is a point whose
 coordinates have valuation at least `r` and where `v(P) ≤ O.normLength β_T + s₀ r` for a datum or
 `v(P) ≤ β + s₀ r` for a system. For a datum this point is taken on the line
 `X_{𝔮₀} = Y`, `X_𝔮 = s_𝔮 Y`, where `𝔮₀` is the first prime and the `s_𝔮` are the slopes of the
