@@ -529,8 +529,8 @@ variable (k k' : Type*) {K L : Type*}
 /-- For a basis `b` of a finite `k`-algebra `A` and an element `t` of `A`, the matrix of left
 multiplication by `t` in the basis `b` and left multiplication by `t` on `A` have the same
 similarity class. -/
-lemma simClassOf_leftMulMatrix {A : Type*} [Ring A] [Algebra k A] [Finite A] (b : Basis (Fin m) k A)
-    (t : A) :
+lemma simClassOf_leftMulMatrix {A ι : Type*} [Ring A] [Algebra k A] [Finite A] [Fintype ι]
+    [DecidableEq ι] (b : Basis ι k A) (t : A) :
     simClassOf (leftMulMatrix b t).toLin' = simClassOf (mulLeft k t) := by
   -- The coordinates in `b` turn multiplication by `t` into its matrix.
   have h_coords (x : A) :
