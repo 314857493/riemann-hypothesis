@@ -439,6 +439,69 @@ lemma sum_mul_residueRep_apply_eq_smul (h_offLevel : ∀ j : J, D.IsOffLevel (�
       rw [smul_comm c, smul_comm d, smul_smul, ← _root_.pow_succ']
 
 open Finset in
+/-- For a ring `R`, a ring homomorphism `σ : D.integralEnd Q.place →+* R` on the integral
+endomorphisms of forms of `D` (with stabiliser-order multiple `c`) at auxiliary places `Q` indexed
+by a finite type `J`, a family of Galois representations `N` twisting by a character `a`
+(`hN : IsGalRepTwist N a`), polynomials `H : J → EllAdicIntegers[X]`, Hecke operators
+`A, δ₀ : D.heckeAlgebra Q.place`, a scalar `n₀ : EllAdicIntegers`, and `i : ℕ`, put
+`δ = c² • (A * δ₀)` and `n₁ = n₀ * c²`. Suppose `𝒩, Y : Finset J → D.integralEnd Q.place` satisfy:
+`heckeAction s` commutes with `𝒩 S` for all `s` and `S`, `σ` kills
+`∑ S, 𝒩 Sᶜ * heckeAction (F.coeff (∑ j ∈ S, .single j 1))` for every `F ∈ tiedIdeal Q hN H`, and
+`σ (heckeAction δ ^ i * 𝒩 S) = σ (Y S * ∑ g, D.residueRep Q g)` for every `S : Finset J`. If
+`𝒟 : MvPolynomial J (D.heckeAlgebra Q.place)` satisfies `(δ₀ - n₀) * 𝒟 ∈ tiedIdeal Q hN H`, then
+`σ (n₁ ^ (i + 1) • (heckeAction (A ^ (i + 1)) * G)) = σ G'`, where
+`G = ∑ S, 𝒩 Sᶜ * heckeAction (𝒟.coeff (∑ j ∈ S, .single j 1))` and
+`G' = ∑ S, Y Sᶜ * ((∑ g, D.residueRep Q g) * heckeAction (δ * 𝒟.coeff (∑ j ∈ S, .single j 1)))`. -/
+private lemma map_smul_heckeAction_pow_mul_sum_eq {R : Type} [Ring R]
+    (σ : D.integralEnd Q.place →+* R) (hN : IsGalRepTwist N a) {H : J → EllAdicIntegers[X]}
+    (A δ₀ : D.heckeAlgebra Q.place) (n₀ : EllAdicIntegers) (i : ℕ)
+    {𝒩 Y : Finset J → D.integralEnd Q.place}
+    (comm : ∀ (s : D.heckeAlgebra Q.place) (S : Finset J), Commute (heckeAction s) (𝒩 S))
+    (tied : ∀ F ∈ tiedIdeal Q hN H,
+      σ (∑ S : Finset J, 𝒩 Sᶜ * heckeAction (F.coeff (∑ j ∈ S, .single j 1))) = 0)
+    (factor : ∀ S : Finset J,
+      σ (heckeAction (c ^ 2 • (A * δ₀)) ^ i * 𝒩 S) =
+        σ (Y S * ∑ g : (j : J) → GL (Fin (Fintype.card n)) (ResField (Q.place j)),
+          D.residueRep Q g))
+    {𝒟 : MvPolynomial J (D.heckeAlgebra Q.place)}
+    (h𝒟 : .C (δ₀ - algebraMap EllAdicIntegers (D.heckeAlgebra Q.place) n₀) * 𝒟 ∈
+      tiedIdeal Q hN H) :
+    σ ((n₀ * c ^ 2) ^ (i + 1) • (heckeAction (A ^ (i + 1)) *
+        ∑ S : Finset J, 𝒩 Sᶜ * heckeAction (𝒟.coeff (∑ j ∈ S, .single j 1)))) =
+      σ (∑ S : Finset J, Y Sᶜ *
+        ((∑ g : (j : J) → GL (Fin (Fintype.card n)) (ResField (Q.place j)), D.residueRep Q g) *
+          heckeAction ((c ^ 2 • (A * δ₀)) * 𝒟.coeff (∑ j ∈ S, .single j 1)))) := by
+  let δ : D.heckeAlgebra Q.place := c ^ 2 • (A * δ₀)
+  let n₁ : EllAdicIntegers := n₀ * c ^ 2
+  let coef (S : Finset J) : D.heckeAlgebra Q.place := 𝒟.coeff (∑ j ∈ S, .single j 1)
+  let G : D.integralEnd Q.place := ∑ S, 𝒩 Sᶜ * heckeAction (coef S)
+  let G' : D.integralEnd Q.place :=
+    ∑ S, Y Sᶜ * ((∑ g, D.residueRep Q g) * heckeAction (δ * coef S))
+  have mul_G (s : D.heckeAlgebra Q.place) : heckeAction s * G =
+      ∑ S, 𝒩 Sᶜ * heckeAction ((.C s * 𝒟).coeff (∑ j ∈ S, .single j 1)) := by
+    simp only [G, coef, mul_sum, MvPolynomial.coeff_C_mul, map_mul, ← mul_assoc, (comm _ _).eq]
+  have congr_ideal : σ (n₁ ^ (i + 1) • (heckeAction (A ^ (i + 1)) * G)) =
+      σ (heckeAction δ ^ (i + 1) * G) := by
+    obtain ⟨v, hv⟩ := sub_dvd_pow_sub_smul_pow Q A δ₀ n₀ (i + 1)
+    have mem : .C (δ ^ (i + 1) - n₁ ^ (i + 1) • A ^ (i + 1)) * 𝒟 ∈ tiedIdeal Q hN H := by
+      rw [hv, mul_comm _ v, map_mul, mul_assoc]
+      exact Ideal.mul_mem_left _ _ h𝒟
+    have kill : σ (heckeAction (δ ^ (i + 1) - n₁ ^ (i + 1) • A ^ (i + 1)) * G) = 0 := by
+      rw [mul_G, tied _ mem]
+    rw [map_sub, sub_mul, map_sub, sub_eq_zero, map_smul, smul_mul_assoc, map_pow _ δ] at kill
+    exact kill.symm
+  have congr_factor : σ (heckeAction δ ^ (i + 1) * G) = σ G' := by
+    rw [mul_sum, map_sum, map_sum]
+    refine sum_congr rfl fun S _ ↦ ?_
+    calc σ (heckeAction δ ^ (i + 1) * (𝒩 Sᶜ * heckeAction (coef S)))
+        = σ (heckeAction δ ^ i * 𝒩 Sᶜ * heckeAction (δ * coef S)) := by
+          rw [pow_succ, map_mul _ δ, mul_assoc, ← mul_assoc (heckeAction δ), (comm δ Sᶜ).eq]
+          simp only [mul_assoc]
+      _ = σ (Y Sᶜ * ((∑ g, D.residueRep Q g) * heckeAction (δ * coef S))) := by
+          rw [σ.map_mul, factor, ← σ.map_mul, mul_assoc]
+  exact congr_ideal.trans congr_factor
+
+open Finset in
 /-- The top coefficient `𝒟_J` clears denominators. Assume that the places `Q.place j` are off the
 level of `D`, and `N x` is the twist of `x.galRep` by a character `a` that is trivial at the tame
 generators. Let `c` be the common multiple of the stabiliser orders in `D`, let `ℓ ^ ν` divide
@@ -494,29 +557,8 @@ theorem smul_top_coeff_mem_ellIntegralForms (hQ : ∀ j : J, D.IsOffLevel (ℓ :
   rw [← map_nsmul] at factor Y_empty
   let G : D.integralEnd Q.place := ∑ S, 𝒩 Sᶜ * heckeAction (coef S)
   let G' : D.integralEnd Q.place := ∑ S, Y Sᶜ * ((∑ g, D.residueRep Q g) * heckeAction (δ * coef S))
-  have mul_G (s : D.heckeAlgebra Q.place) : heckeAction s * G =
-      ∑ S, 𝒩 Sᶜ * heckeAction ((.C s * 𝒟).coeff (∑ j ∈ S, .single j 1)) := by
-    simp only [G, coef, mul_sum, MvPolynomial.coeff_C_mul, map_mul, ← mul_assoc, (comm _ _).eq]
-  have congr_ideal : σ (n₁ ^ (i + 1) • (heckeAction (A ^ (i + 1)) * G)) =
-      σ (heckeAction δ ^ (i + 1) * G) := by
-    obtain ⟨v, hv⟩ := sub_dvd_pow_sub_smul_pow Q A δ₀ n₀ (i + 1)
-    have mem : .C (δ ^ (i + 1) - n₁ ^ (i + 1) • A ^ (i + 1)) * 𝒟 ∈ tiedIdeal Q hN H := by
-      rw [hv, mul_comm _ v, map_mul, mul_assoc]
-      exact Ideal.mul_mem_left _ _ h𝒟
-    have kill : σ (heckeAction (δ ^ (i + 1) - n₁ ^ (i + 1) • A ^ (i + 1)) * G) = 0 := by
-      rw [mul_G, tied _ mem]
-    rw [map_sub, sub_mul, map_sub, sub_eq_zero, map_smul, smul_mul_assoc, map_pow _ δ] at kill
-    exact kill.symm
-  have congr_factor : σ (heckeAction δ ^ (i + 1) * G) = σ G' := by
-    rw [mul_sum, map_sum, map_sum]
-    refine sum_congr rfl fun S _ ↦ ?_
-    calc σ (heckeAction δ ^ (i + 1) * (𝒩 Sᶜ * heckeAction (coef S)))
-        = σ (heckeAction δ ^ i * 𝒩 Sᶜ * heckeAction (δ * coef S)) := by
-          rw [pow_succ, map_mul _ δ, mul_assoc, ← mul_assoc (heckeAction δ), (comm δ Sᶜ).eq]
-          simp only [mul_assoc]
-      _ = σ (Y Sᶜ * ((∑ g, D.residueRep Q g) * heckeAction (δ * coef S))) := by
-          rw [σ.map_mul, factor, ← σ.map_mul, mul_assoc]
-  obtain ⟨W, hW⟩ := ker _ _ (congr_ideal.trans congr_factor)
+  obtain ⟨W, hW⟩ := ker _ _
+    (map_smul_heckeAction_pow_mul_sum_eq Q σ hN A δ₀ n₀ i comm tied factor h𝒟)
   obtain ⟨Ψ, hΨ⟩ : ∃ Ψ : D.integralEnd Q.place, ∀ z : D.formsOfLevel Q.place,
     z.val ∈ D.formsOfLevel ![] →
       ((∑ g, D.residueRep Q g) * Ψ).val z = c • z :=
