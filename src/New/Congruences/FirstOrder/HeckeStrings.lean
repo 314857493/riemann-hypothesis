@@ -289,7 +289,7 @@ lemma normalizingAvatar_eq_of_isFrob [PadicIso ℓ] {P : Parameters} {D : Data P
   simpa using normalizingAvatar_eq_of_isFrob_inv (O := O) hA hℓ 1 (s := s) (by rwa [pow_one])
 
 variable {P : Parameters} {D : Data P} {r n : Type} [Fintype n] [DecidableEq n] [PadicIso ℓ]
-  [Fintype r] [DecidableEq r] [Nonempty n]
+  [Fintype r] [DecidableEq r]
 
 /-- Let `f` be a nonzero form on the definite space V of highest weight `(O.columnCount, O.detExp)`:
 column numbers and a power of the determinant at each infinite place. Let `f` lie in the isotypic
@@ -306,6 +306,7 @@ lemma isRoot_hecke_chain {O : DescentPair D.E r n}
     {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i : ℕ} (hℓ : ↑ℓ ∉ w.asIdeal)
     (hS : HasHeckePolyAt f.val w hw S) (hi : i < O.rankDiff) :
     S.IsRoot (O.charW.frobValue r w * w.q ^ i) := by
+  have : Nonempty n := Fintype.card_pos_iff.mp O.rank_lt.pos
   -- A geometric Frobenius `s⁻¹` at `w` has eigenvalue one on the normalised representation, which
   -- makes `frobValue` a root of `S`; as `‖frobValue‖ ^ 2 = w.q ^ card r`, unitarity gives the whole
   -- chain (`Patching.isRoot_chain_of_norm`).
@@ -384,6 +385,7 @@ lemma eventually_exists_hasRootChain {O : DescentPair D.E r n}
         HasRootChain (x.heckePolyAt y.place) (e.map (algebraMap EllAdicIntegers ℂ)) y.place.q
           (ιℓ.symm (normalizingAvatar O y.frob).val)⁻¹ O.rankDiff ∧
         e.eval 1 = 1 := by
+  have : Nonempty n := Fintype.card_pos_iff.mp O.rank_lt.pos
   -- The product of the X − q^i, with image B under ι, divides the rescaled Hecke polynomial, with
   -- a quotient T. As `x.galRep` is attached to the Hecke polynomials,
   -- χ^n · ιT · B ≡ char (χ · `x.galRep`) ≡ S · B, where χ is the value of `normalizingAvatar`, and
@@ -459,7 +461,7 @@ lemma orthogonal_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P
     rwa [Set.mem_union, Set.mem_preimage, star_star, or_comm]
   have h_adj : inner ℂ (O.heckePolyOnForms hw hS X y) z =
       inner ℂ y (O.heckePolyOnForms (star_injective.ne hw) hS' (star X) z) :=
-    innerAt_heckePolyOnForms (.refl ℂ) y z hw hS hS' X
+    innerAt_heckePolyOnForms (.refl ℂ) y z hw hS X
   rw [inner_eq_zero_symm, h_adj, inner_eq_zero_symm]
   exact (mem_orthogonal Z y).1 hy _ (hZ_stable (star w) (star_injective.ne hw) hS' (star X) hz)
 

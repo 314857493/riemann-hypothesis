@@ -516,6 +516,29 @@ lemma GL.vecMul_schur_eq_iff (h_fits : FitsRanks n n' κ) (z : ∀ τ : Φ, Matr
   -- The determinant factor cancels, and `nablaCombination κ` is injective.
   rw [h_subst, isRegular_detPow.right.eq_iff, nablaCombination_injective.eq_iff]
 
+omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
+/-- For a commutative ring `R`, finite index type `Φ`, row families `n` and `n'`, column counts `κ`
+satisfying `FitsRanks n n' κ`, and an array `y` of size `(Σ τ, n τ) × ℕ` over `R`, the product over
+places `τ` and heights `k < rankAt n' τ` of the leading `k × k` minors of `yᵀ X` raised to `κ τ k`
+equals `D(y) • (weylKernel n κ y * D)`, where `X` is the matrix of polynomial indeterminates and
+`D = detPow R n (schurDetExp n n' κ)`. -/
+private lemma prod_det_pow_eq_eval_smul_weylKernel_mul (h_fits : FitsRanks n n' κ) :
+    ∏ τ : Φ, ∏ k ∈ range (rankAt n' τ),
+      (of fun s t : Fin k ↦ ∑ a : n τ, y (⟨τ, a⟩, s) • X (⟨τ, a⟩, ↑t)).det ^ κ τ k =
+    (detPow R n (schurDetExp n n' κ)).eval y •
+      (weylKernel n κ y * detPow R n (schurDetExp n n' κ)) := by
+  -- The minors of `yᵀ x` of size below `rankAt n τ` give the kernel in rank `n`, the minor of size
+  -- `rankAt n τ` is `det y * det x`, and the larger ones have exponent `0` by `h_fits`.
+  simp only [smul_eq_C_mul, detPow, minor, map_prod, map_pow, RingHom.map_det, weylKernel,
+    rowSubst_highestPoly, ← prod_mul_distrib]
+  congr with τ
+  -- split the product at `k = rankAt n τ`; the factors after that one are `1`
+  rw [← prod_range_mul_prod_Ico _ (h_fits τ).1, schurDetExp, mul_left_comm, ← mul_pow,
+    (Ico ..).prod_eq_ite (rankAt n τ) (by simp_all [FitsRanks, Ne.lt_of_le']),
+    ← (C.mapMatrix _).det_transpose, ← det_mul]
+  simp [-det_mul, ← (equivFin (n τ)).symm.sum_comp, Matrix.map]
+  rfl
+
 /-- Let `R` be a domain of characteristic zero, and assume `FitsRanks n n' κ`: at each place τ,
 |n_τ| ≤ |n'_τ| and `κ τ h = 0` for |n_τ| < h < |n'_τ|. For a family `z τ` of `n' τ × n τ` matrices
 and a Weyl module vector ξ, the polynomial `toPoly n' κ` of S_κ(z)ξ, where S_κ(z) = `schur κ z` is
@@ -532,21 +555,11 @@ lemma toPoly_schur (h_fits : FitsRanks n n' κ) [IsDomain R] [CharZero R]
   -- by `D y`: the left side becomes the kernel at `z y`, that is `highestPoly` of rank `n'` at
   -- `yᵀ zᵀ x`.
   let D : MatrixPoly (Σ τ : Φ, n τ) R := detPow R n (schurDetExp n n' κ)
-  -- The minors of `yᵀ x` of size below `rankAt n τ` give the kernel in rank `n`, the minor of size
-  -- `rankAt n τ` is `det y * det x`, and the larger ones have exponent `0` by `h_fits`.
   have h_minors (y : (Σ τ : Φ, n τ) × ℕ → R) :
       ∏ τ : Φ, ∏ k ∈ range (rankAt n' τ),
         (of fun s t : Fin k ↦ ∑ a : n τ, y (⟨τ, a⟩, s) • X (⟨τ, a⟩, ↑t)).det ^ κ τ k =
-      D.eval y • (weylKernel n κ y * D) := by
-    simp only [D, smul_eq_C_mul, detPow, minor, map_prod, map_pow, RingHom.map_det, weylKernel,
-      rowSubst_highestPoly, ← prod_mul_distrib]
-    congr with τ
-    -- split the product at `k = rankAt n τ`; the factors after that one are `1`
-    rw [← prod_range_mul_prod_Ico _ (h_fits τ).1, schurDetExp, mul_left_comm, ← mul_pow,
-      (Ico ..).prod_eq_ite (rankAt n τ) (by simp_all [FitsRanks, Ne.lt_of_le']),
-      ← (C.mapMatrix _).det_transpose, ← det_mul]
-    simp [-det_mul, ← (equivFin (n τ)).symm.sum_comp, Matrix.map]
-    rfl
+      D.eval y • (weylKernel n κ y * D) :=
+    prod_det_pow_eq_eval_smul_weylKernel_mul y h_fits
   suffices h_lin : toPoly n' κ ∘ₗ toLin' (schur κ z) =
       (rowSubst fun τ ↦ (z τ)ᵀ).toLinearMap ∘ₗ LinearMap.mulRight R D ∘ₗ toPoly n κ from
     LinearMap.congr_fun h_lin ξ

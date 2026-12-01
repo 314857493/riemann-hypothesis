@@ -768,6 +768,46 @@ def gauge (α : Aˣ := 1) (hα : α.val ∈ integers := by simp)
   exists_commonBound _ hx _ hz := h.exists_isCommonBound hα (fun _ ↦ rfl) hx hz
 
 include h in
+/-- At a large lattice datum `F`, let `g` be an integral self-conjugate unit of `A`, `a < 𝔰.ϱ`,
+`v` a vector on floors strictly above `a`, and `β` a skew-adjoint element of `A`. If `g⁻¹ * β` is
+integral, the extension of `v` by zero has the form `g • w` for an integral vector `w`, and
+`P.element * g * star w ⬝ᵥ T.splitGram *ᵥ w` is integral, then `P.heisenbergElem a (v, β)` lies in
+the congruence subgroup `unitaryLevel integers g T.splitGram`. -/
+private lemma heisenbergElem_mem_unitaryLevel (hg : g.val ∈ integers ∧ star g.val = g)
+    (a : Fin 𝔰.ϱ) {v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A} {β : skewAdjoint A}
+    {w : 𝔰.BesselIndex → A} (hw : g • w = inclMatrix A Subtype.val *ᵥ v)
+    (hw_int : w ∈ intVectors integers 𝔰.BesselIndex)
+    (h_form : P.element * g * star w ⬝ᵥ T.splitGram *ᵥ w ∈ integers)
+    (hβ : g⁻¹.val * (β : A) ∈ integers) :
+    P.heisenbergElem (T := T) a (v, β) ∈ unitaryLevel integers g T.splitGram := by
+  -- With `e = e_a`, the Eichler map minus `1`, divided by `g`, is
+  -- `(w - s e) h(e, ·) - e h(w, ·)` with `s` integral.
+  obtain ⟨hg_mem, hg_star⟩ := hg
+  let e : 𝔰.BesselIndex → A := Pi.single (inl a) 1
+  let s : A := P.element * g * star w ⬝ᵥ T.splitGram *ᵥ w - g⁻¹.val * (β : A)
+  have hJ : IsIntMatrix integers T.splitGram := h.isUnimodular_splitGram.isIntMatrix
+  have he : e ∈ intVectors integers 𝔰.BesselIndex := single_mem_intVectors _
+  have hs : s ∈ integers := sub_mem h_form hβ
+  have hws : w - s • e ∈ intVectors integers 𝔰.BesselIndex :=
+    fun i ↦ sub_mem (hw_int i) (mul_mem hs (he i))
+  have h_param : P.element * star (g • w) ⬝ᵥ T.splitGram *ᵥ (g • w) - (β : A) = g * s := by
+    simp [s, Units.smul_def, mulVec_smul, hg_star, mul_sub, mul_left_comm, mul_assoc]
+  have h_eichler : eichlerMap T.splitGram e (-(g • w)) (g * s) - 1 =
+      g • (vecMulVec (w - s • e) (star e ᵥ* T.splitGram) -
+        vecMulVec e (star w ᵥ* T.splitGram)) := by
+    ext i j
+    simp only [eichlerMap, Units.smul_def, star_neg, star_smul, hg_star, neg_vecMul, smul_vecMul,
+      Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, vecMulVec_apply, Pi.add_apply,
+      Pi.sub_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  refine h.isUnimodular_splitGram.mem_unitaryLevel hg_mem ?_
+  simp only [TraceOne.heisenbergElem, ← hw]
+  change IsIntMatrix integers (g⁻¹ • (eichlerMap T.splitGram e (-(g • w)) _ - 1))
+  rw [h_param, h_eichler, inv_smul_smul]
+  exact .sub (isIntMatrix_vecMulVec_star_vecMul hJ hws he)
+    (isIntMatrix_vecMulVec_star_vecMul hJ he hw_int)
+
+include h in
 /-- At a large lattice datum `F`, let `g` be an integral self-conjugate unit of `A`, `a < 𝔰.ϱ`, and
 `S` a subgroup of the unipotent group `unipotentBelow a` of the floors below `a`. Some `u ∈ S` moves
 the point `P.heisenbergElem a (v, β)` of the Heisenberg group of floor `a` into the congruence
@@ -803,32 +843,11 @@ lemma exists_mul_heisenbergElem_mem_unitaryLevel_iff
     replace hβ : g⁻¹.val * (β : A) - P.element * g * star w ⬝ᵥ T.splitGram *ᵥ w ∈ integers := by
       simpa [Units.smul_def, mulVec_smul, hg_star, mul_sub, mul_left_comm, mul_assoc] using hβ
     exact ⟨hw_int, by simpa using add_mem hβ (h_form hw_int)⟩
-  · -- Take `u = 1`: with `e = e_a`, the Eichler map minus `1`, divided by `g`, is
-    -- `(w - s e) h(e, ·) - e h(w, ·)` with `s` integral.
+  · -- Take `u = 1`: `P.heisenbergElem a (v, β)` already lies in the congruence subgroup.
     rintro ⟨hw_int, hβ⟩
-    let e : 𝔰.BesselIndex → A := Pi.single (inl a) 1
-    let s : A := P.element * g * star w ⬝ᵥ T.splitGram *ᵥ w - g⁻¹.val * (β : A)
-    have hJ : IsIntMatrix integers T.splitGram := h.isUnimodular_splitGram.isIntMatrix
-    have he : e ∈ intVectors integers 𝔰.BesselIndex := single_mem_intVectors _
-    have hs : s ∈ integers := sub_mem (h_form hw_int) hβ
-    have hws : w - s • e ∈ intVectors integers 𝔰.BesselIndex :=
-      fun i ↦ sub_mem (hw_int i) (mul_mem hs (he i))
-    have h_param : P.element * star (g • w) ⬝ᵥ T.splitGram *ᵥ (g • w) - (β : A) = g * s := by
-      simp [s, Units.smul_def, mulVec_smul, hg_star, mul_sub, mul_left_comm, mul_assoc]
-    have h_eichler : eichlerMap T.splitGram e (-(g • w)) (g * s) - 1 =
-        g • (vecMulVec (w - s • e) (star e ᵥ* T.splitGram) -
-          vecMulVec e (star w ᵥ* T.splitGram)) := by
-      ext i j
-      simp only [eichlerMap, Units.smul_def, star_neg, star_smul, hg_star, neg_vecMul, smul_vecMul,
-        Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, vecMulVec_apply, Pi.add_apply,
-        Pi.sub_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-    refine ⟨1, S.one_mem, h.isUnimodular_splitGram.mem_unitaryLevel hg_mem ?_⟩
-    simp only [one_mul, TraceOne.heisenbergElem, ← hw]
-    change IsIntMatrix integers (g⁻¹ • (eichlerMap T.splitGram e (-(g • w)) _ - 1))
-    rw [h_param, h_eichler, inv_smul_smul]
-    exact .sub (isIntMatrix_vecMulVec_star_vecMul hJ hws he)
-      (isIntMatrix_vecMulVec_star_vecMul hJ he hw_int)
+    refine ⟨1, S.one_mem, ?_⟩
+    simpa only [one_mul] using
+      h.heisenbergElem_mem_unitaryLevel ⟨hg_mem, hg_star⟩ a hw hw_int (h_form hw_int) hβ
 
 /-- For a large lattice datum, an integral self-conjugate unit `g` of `A`, `a < ϱ` and a subgroup
 `S` of the unipotent group `unipotentBelow a` of the floors below `a`, the set `S·K(g)` has mass

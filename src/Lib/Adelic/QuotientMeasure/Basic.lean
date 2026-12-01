@@ -12,6 +12,7 @@ import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sheaves.Presheaf
 public import Lib.Speed
 public import TauCeti.MeasureTheory.Measure.Count.Topology
+public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import Lib.General.Measure.IdempotentKernel
 
 /-!
@@ -419,10 +420,6 @@ noncomputable abbrev cosetProdEquiv : (G ⧸ N) × N ≃ G where
   left_inv x := by aesop
   right_inv x := by aesop
 
-instance : DiscreteTopology (Γ.subgroupOf N) :=
-  have h_cont : Continuous (Subtype.val : N → G) := continuous_subtypeVal
-  .preimage_of_continuous_injective Γ.carrier h_cont Subtype.val_injective
-
 instance : DiscreteTopology ↥(Γ ⊓ N) :=
   .of_subset (s := (Γ : Set G)) (inferInstanceAs (DiscreteTopology Γ)) (by simp)
 
@@ -550,6 +547,12 @@ open MeasureTheory Set Measure NeZero
 
 namespace New
 
+/-- Haar measure on a compact topological group is right invariant. -/
+instance {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
+    [IsHaarMeasure μ] [CompactSpace G] : IsMulRightInvariant μ :=
+  isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
+
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [IsHaarMeasure μ]
@@ -588,9 +591,6 @@ lemma isMulRightInvariant_of_finite_covolume (_h_finite : IsFiniteMeasure (Γ.qu
   have h_one : modularCharacterFun g = 1 := by
     simpa [ne, ENNReal.mul_eq_right, -withDensity_apply] using h_scale
   rw [h_mod, h_one, one_smul]
-
-instance [CompactSpace G] : IsMulRightInvariant μ :=
-  isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure μ
 
 instance [IsMulRightInvariant μ] : IsInvInvariant μ := by
   -- The two measures agree on the symmetric set `K₀ ∪ K₀⁻¹` of positive finite measure.

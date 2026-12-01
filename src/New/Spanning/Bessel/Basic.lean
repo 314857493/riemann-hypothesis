@@ -217,6 +217,27 @@ lemma norm_sum_rankOne_col {n : Type} [Fintype n] [DecidableEq n] (Z : Matrix n 
   ext
   simp [mulVec_eq_sum, inner]
 
+/-- For a shape `𝔰` with hyperbolic rank `𝔰.ϱ` and Gram matrix `𝔰.J₁`, a real bound `M`, and a
+complex matrix `A` indexed by `𝔰.BesselIndex`, if the columns of `A` at the basis vectors
+`.inl j`, `eStar j` (for `j : Fin 𝔰.ϱ`) and `𝔰.z` all have Euclidean norm at most `M`, then the
+operator norm of `A * (1 - 𝔰.J₁)` is at most `(4 * 𝔰.ϱ + 2) * M`. -/
+private lemma norm_mul_one_sub_J₁_le (A : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)
+    (h_frame : ∀ j : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl j))‖ ≤ M)
+    (h_dual : ∀ j : Fin 𝔰.ϱ, ‖toLp 2 (A · (eStar j))‖ ≤ M)
+    (h_last : ‖toLp 2 (A · 𝔰.z)‖ ≤ M) :
+    ‖A * (1 - 𝔰.J₁)‖ ≤ (4 * 𝔰.ϱ + 2) * M := by
+  -- The columns of `1 - J` are `0`, `2 z` and `± (e_j - e*_j)`.
+  grw [mul_sub, mul_one, ← norm_sum_rankOne_col, norm_sum_le]
+  suffices ∑ j : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl j)) - toLp 2 (A · (eStar j))‖ +
+      (‖toLp 2 (A · 𝔰.z) + toLp 2 (A · 𝔰.z)‖ +
+        ∑ j : Fin 𝔰.ϱ, ‖toLp 2 (A · (eStar j)) - toLp 2 (A · (.inl j))‖) ≤
+      (4 * 𝔰.ϱ + 2) * M by
+    simpa [↓norm_rankOne, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply, ← Pi.sub_def,
+      ← Pi.neg_def]
+  grw [norm_sub_le, norm_sub_le, norm_add_le, h_frame, h_frame, h_dual, h_dual, h_last]
+  simp
+  linarith
+
 /-- Let `1 ≤ M` and let `y` in `𝔰.G₁` be such that (a) `y` lies in `frameBox M`, that is, the
 vectors y⁻¹ e_a and y⁻¹ z have length at most `M`, and (b) the vectors y⁻¹ e*_a, the columns of y⁻¹
 at the indices `eStar a`, have length at most `M`. Then `‖y‖ + 1 ≤ 8 (ϱ + 1) M`. -/
@@ -233,21 +254,11 @@ theorem norm_add_one_le_of_mem_frameBox (h_box : y ∈ frameBox M) (hM_one : 1 �
     _ = A * y.val.val * 𝔰.J₁ := by simp [h_inv, mul_assoc, IsHermitianInvolution.mul_self]
     _ = 𝔰.J₁ := by simp [A]
   have h_one : 1 ≤ ‖A‖ := U.one_le_norm _
-  -- The columns of `1 - J` are `0`, `2 z` and `± (e_a - e*_a)`.
-  have h_cols : ‖A * (1 - 𝔰.J₁)‖ ≤ (4 * 𝔰.ϱ + 2) * M := by
-    obtain ⟨h_frame, h_last⟩ :
-        (∀ a : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl a))‖ ≤ M) ∧ ‖toLp 2 (A · 𝔰.z)‖ ≤ M := by
-      simpa [A, frameBox, frameVector, Fin.forall_fin_succ'] using h_box
-    grw [mul_sub, mul_one, ← norm_sum_rankOne_col, norm_sum_le]
-    suffices ∑ a : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl a)) - toLp 2 (A · (eStar a))‖ +
-        (‖toLp 2 (A · 𝔰.z) + toLp 2 (A · 𝔰.z)‖ +
-          ∑ a : Fin 𝔰.ϱ, ‖toLp 2 (A · (eStar a)) - toLp 2 (A · (.inl a))‖) ≤
-        (4 * 𝔰.ϱ + 2) * M by
-      simpa [↓norm_rankOne, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply, ← Pi.sub_def,
-        ← Pi.neg_def]
-    grw [norm_sub_le, norm_sub_le, norm_add_le, h_frame, h_frame, h_dual, h_dual, h_last]
-    simp
-    linarith
+  obtain ⟨h_frame, h_last⟩ :
+      (∀ a : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl a))‖ ≤ M) ∧ ‖toLp 2 (A · 𝔰.z)‖ ≤ M := by
+    simpa [A, frameBox, frameVector, Fin.forall_fin_succ'] using h_box
+  have h_cols : ‖A * (1 - 𝔰.J₁)‖ ≤ (4 * 𝔰.ϱ + 2) * M :=
+    norm_mul_one_sub_J₁_le A h_frame h_dual h_last
   have h_sq : ‖A‖ * ‖A‖ ≤ (1 + (4 * 𝔰.ϱ + 2) * M) * ‖A‖ := calc
     _ = ‖𝔰.J₁ + A * (1 - 𝔰.J₁) * star A‖ := by
       simp [← norm_self_mul_star, mul_sub, sub_mul, mul_assoc, h_form]

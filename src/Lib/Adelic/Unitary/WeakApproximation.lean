@@ -129,8 +129,9 @@ instance : Infinite (unitary E) := by
   -- The difference `y - star y = z - star z` is nonzero and does not depend on `k`.
   simpa [hz.ne_zero] using hkl
 
-/-- The Cayley transform `(1 - A) (1 + A)⁻¹` of a square matrix (`0` if `1 + A` is singular). -/
-noncomputable def _root_.New.cayleyTransform {K : Type*} [Field K] (A : Matrix n n K) :
+/-- The Cayley transform `(1 - A) (1 + A)⁻¹` of a square matrix
+(`0` if `1 + A` is not invertible). -/
+noncomputable def _root_.New.cayleyTransform {K : Type*} [CommRing K] (A : Matrix n n K) :
     Matrix n n K :=
   (1 - A) * (1 + A)⁻¹
 
@@ -150,7 +151,7 @@ lemma _root_.New.cayleyTransform_cayleyTransform {K : Type*} [Field K] (h_two : 
     by rw [cayleyTransform, inv_eq_right_inv h_add, h_sub]⟩
 
 /-- The two factors of the Cayley transform commute. -/
-lemma _root_.New.cayleyTransform_eq_inv_mul {K : Type*} [Field K] (A : Matrix n n K) :
+lemma _root_.New.cayleyTransform_eq_inv_mul {K : Type*} [CommRing K] (A : Matrix n n K) :
     cayleyTransform A = (1 + A)⁻¹ * (1 - A) := by
   have h_comm : Commute (1 - A) (1 + A) :=
     (Commute.one_left _).sub_left ((Commute.one_right A).add_right (Commute.refl A))

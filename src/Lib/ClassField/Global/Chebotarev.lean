@@ -48,14 +48,8 @@ private lemma New.IsFrob.isArithFrobAt_restrictNormal {K : Type} [Field K] [Numb
     (hτ : IsFrob (placeOver w) v.q τ) :
     IsArithFrobAt (𝓞 K) (τ.restrictNormal L) w.asIdeal := by
   intro x
-  have hx : (placeOver w).valuation (algebraMap L Ω x) ≤ 1 :=
-    w.isPlaceOver_placeOver.isEquiv.le_one_iff_le_one.2 (w.valuation_le_one x)
-  have h_sub : (placeOver w).valuation
-      (algebraMap L Ω ((τ.restrictNormal L • x - x ^ v.q : 𝓞 L) : L)) < 1 := by
-    simpa [map_sub, map_pow, AlgEquiv.restrictNormal_commutes] using
-      hτ.valuation_sub_pow_lt_one hx
   have h_mem : τ.restrictNormal L • x - x ^ v.q ∈ w.asIdeal :=
-    (w.isPlaceOver_placeOver (τ.restrictNormal L • x - x ^ v.q)).1 h_sub
+    w.isPlaceOver_placeOver.sub_pow_mem_asIdeal hτ (by simp [AlgEquiv.restrictNormal_commutes])
   simpa [← w.asIdeal.over_def v.asIdeal, FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
     using h_mem
 

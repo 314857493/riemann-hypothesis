@@ -174,7 +174,7 @@ multiplication by `u` times `∏ j, conj` of the `thetaChar` of `x ^ |k| ^ a j` 
 `labelChar` is the product of Green's `τ_Q` over the factors `Q` of `c`, and
 `mulMoebius B = B · μ`. -/
 lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomial.aeval x P = 0)
-    (hx_int : IsIntegral k' x) [FiniteDimensional k' k'⟮x⟯] [Finite k'⟮x⟯] {n : ℕ} {c : k'[X]}
+    (hx_int : IsIntegral k' x) [Finite k'⟮x⟯] {n : ℕ} {c : k'[X]}
     [IsFaithfulMulChar K T] (hc : IsLabel n c) (h_dvd : c ∣ P.map (algebraMap k k')) :
     ∃ b : ℕ, ∃ a : Fin b → ℕ,
       -- (a) the roots
@@ -550,27 +550,6 @@ lemma lift_detChar [IsScalarTower k k' K] {χ : MulChar k ℂ} {χ' : MulChar k'
       (thetaChar_eq_apply_norm_pow T one_lt_card (algebraMap_pow_card_pred_eq_one (charName T χ))
         one_lt_card natCard_eq_pow_finrank (pow_one _) (algebraMap_pow_card_pred_eq_one g.det)).symm
 
-/-- Let `P` be a label of degree `m` over `k` with `P(1) ≠ 0`, and suppose that `Ξ_P` is `(-1) ^ m`
-times the rank-`m` part of `greenCuspidal k θ`. Then the inner product in rank `m` of
-`greenCuspidal k θ` times `μ` with the Brauer lift of `θ` is `1`. -/
-private lemma rankInner_greenCuspidal_mulMoebius_brauerLift {P : k[X]} {m : ℕ} (hL : IsLabel m P)
-    (h_not_root_one : ¬P.IsRoot 1) {θ : K → ℂ}
-    (h_labelChar_eq : labelChar T P = (-1 : ℂ) ^ m • rankPart m (greenCuspidal k θ)) :
-    rankInner m (greenCuspidal k θ).mulMoebius (brauerLift k θ) = 1 := by
-  -- Move `μ` and the sign across, pass from the Brauer lift times `μ` to `greenCuspidal` by
-  -- multiplying with `constOne`, and use that `Ξ_P` has norm `1`.
-  calc rankInner m (greenCuspidal k θ).mulMoebius (brauerLift k θ)
-    _ = (-1) ^ m * rankInner m (labelChar T P) (brauerLift k θ).mulMoebius := by
-      rw [rankInner_mulMoebius_left]
-      simp [h_labelChar_eq, rankInner, rankPart, ← finMean_const_mul, ← mul_assoc, ← mul_pow]
-    _ = (-1) ^ m * rankInner m (labelChar T P) (greenCuspidal k θ) := by
-      rw [greenCuspidal, rankInner_labelChar_mul_constOne T hL h_not_root_one]
-    _ = rankInner m (labelChar T P) ((-1 : ℂ) ^ m • rankPart m (greenCuspidal k θ)) := by
-      simp [rankInner, rankPart, ← finMean_const_mul, mul_left_comm]
-    _ = 1 := by
-      rw [← h_labelChar_eq]
-      simpa using rankInner_labelChar T hL _ hL
-
 /-- Let `c` be a label of degree `m` over `k'` with `c(1) ≠ 0`, and `B` a class function. The inner
 product in rank `m` of `(-1) ^ m` times `Ξ_c μ` with `B` is the inner product of `Ξ_c` with
 `(-1) ^ m` times the rank-`m` part of `B μ` times the constant function `1`. -/
@@ -586,6 +565,24 @@ private lemma rankInner_neg_one_pow_smul_mulMoebius_labelChar {c : k'[X]} {m : �
       rw [rankInner_labelChar_mul_constOne T hc hc_one]
     _ = rankInner m (labelChar T c) ((-1 : ℂ) ^ m • rankPart m (B.mulMoebius * constOne)) := by
       simp [rankInner, rankPart, ← finMean_const_mul, mul_left_comm]
+
+/-- Let `P` be a label of degree `m` over `k` with `P(1) ≠ 0`, and suppose that `Ξ_P` is `(-1) ^ m`
+times the rank-`m` part of `greenCuspidal k θ`. Then the inner product in rank `m` of
+`greenCuspidal k θ` times `μ` with the Brauer lift of `θ` is `1`. -/
+private lemma rankInner_greenCuspidal_mulMoebius_brauerLift {P : k[X]} {m : ℕ} (hL : IsLabel m P)
+    (h_not_root_one : ¬P.IsRoot 1) {θ : K → ℂ}
+    (h_labelChar_eq : labelChar T P = (-1 : ℂ) ^ m • rankPart m (greenCuspidal k θ)) :
+    rankInner m (greenCuspidal k θ).mulMoebius (brauerLift k θ) = 1 := by
+  -- Transfer the sign and the Möbius factor to the Brauer lift. What remains is the
+  -- inner product of the label character with itself.
+  have h_transfer : rankInner m ((-1 : ℂ) ^ m • (labelChar T P).mulMoebius) (brauerLift k θ) =
+      rankInner m (labelChar T P) (labelChar T P) := by
+    rw [rankInner_neg_one_pow_smul_mulMoebius_labelChar T hL h_not_root_one,
+      ← greenCuspidal, ← h_labelChar_eq]
+  have h_norm : rankInner m (labelChar T P) (labelChar T P) = 1 := by
+    simpa using rankInner_labelChar T hL _ hL
+  simpa [h_labelChar_eq, rankInner, rankPart, mulMoebius, ← mul_assoc, ← mul_pow] using
+    h_transfer.trans h_norm
 
 /-- For a label `P` over `k`, the function `Ξ` of `P` formed over `k'` is Galois stable: its value
 at `σ(g)` is its value at `g`, as `σ` fixes the coefficients of `P`. -/

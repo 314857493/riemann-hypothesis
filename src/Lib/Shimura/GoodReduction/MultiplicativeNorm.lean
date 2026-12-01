@@ -354,22 +354,18 @@ lemma sum_normShift_eq_zero (hd : star c = d) (hd_dual : ∀ a ∈ B.dualLattice
           ∑ k : h.MulKernel c, h.normShift (F c k.out) (h.normShift (F c z.out) t) := by
       simpa using h.normShift_sum_eq_char_smul c fixed 1
         ⟨(F c).inverse l, by simpa [divLattice]⟩ rfl
-    -- every term of the sum is the phase `B.riemannPhase (c k) (c z)` times
-    -- `u = normShift (c z) t`, so the sum is a multiple of `u`, and translation by `l` multiplies
-    -- `u` by `B.riemannPhase l (c z)`
-    have sum_fixed' : ∀ y : V,
-        B.riemannPhase l (F c z.out) * h.normShift (F c z.out) t y = h.normShift (F c z.out) t y ∨
-          ∑ i : h.MulKernel c, B.riemannPhase (F c i.out) (F c z.out) = 0 := by
-      simpa [← sum_mul, funext_iff, h.normShift_comm _ (F c z.out),
-        mem_thetaSpace_iff_normalizedShift.mp ht, hl] using sum_fixed
-    obtain ⟨h_sum_ne, h_val_ne⟩ :
-        ∑ i : h.MulKernel c, B.riemannPhase (F c i.out) (F c z.out) ≠ 0 ∧
-          h.normShift (F c z.out) t x ≠ 0 := by
-      simpa [← sum_mul, mem_thetaSpace_iff_normalizedShift.mp ht, h.normShift_comm _ (F c z.out)]
-        using hne
-    have phase_mul : B.riemannPhase l (F c z.out) * h.normShift (F c z.out) t x =
-        h.normShift (F c z.out) t x := (sum_fixed' x).resolve_right h_sum_ne
-    have phase_eq_one : B.riemannPhase l (F c z.out) = 1 := (mul_eq_right₀ h_val_ne).mp phase_mul
+    -- Factor the sum as a scalar multiple of the translated theta function.
+    let C := ∑ k : h.MulKernel c, B.riemannPhase (F c k.out) (F c z.out)
+    have factor : (∑ k : h.MulKernel c, h.normShift (F c k.out) (h.normShift (F c z.out) t)) =
+        C • h.normShift (F c z.out) t := by
+      simp [C, h.normShift_comm _ (F c z.out), mem_thetaSpace_iff_normalizedShift.mp ht,
+        Finset.sum_smul]
+    -- Translation by `l` scales the translated theta function by its commutator phase
+    -- `B.riemannPhase l (F c z.out)` and fixes the sum.
+    have phase_eq_one : B.riemannPhase l (F c z.out) = 1 := by
+      rw [factor, map_smul, h.normShift_comm, t_periodic l hl, smul_comm C, ← factor] at sum_fixed
+      apply (mul_eq_right₀ hne).mp
+      simpa only [Pi.smul_apply, smul_eq_mul, Finset.sum_apply] using congrFun sum_fixed x
     simpa [riemannForm_swap l, exp_neg, ← fourierChar_eq_one_iff, Circle.ext_iff] using phase_eq_one
   have h_dual_star : F (star c) (F c z.out) - F c z.out ∈ L := hd_dual _ dual_mem
   have cz_mem : F c z.out ∈ L := (L.sub_mem_iff_right killed).mp h_dual_star

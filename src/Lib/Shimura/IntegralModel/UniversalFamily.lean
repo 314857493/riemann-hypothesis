@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.Algebra.CharP.Lemmas
 public import Lib.General.Geometry.GaloisCovers
 public import Lib.Shimura.HeckeTower.Model
 public import Lib.Shimura.Uniformisation.TorusModel
@@ -459,13 +460,13 @@ private lemma apply_mem_of_forall_apply_sectionLift_mem (hx : x.IsPullbackAlong 
   rwa [← hΘ.injective h_eq]
 
 /-- Let `y` over `O` be modelled by `a` on a complex torus, and let `x` over a local ring `B` be the
-pull-back of `y` along `b`, with global functions on `x.groupScheme` constant on fibres. Let `c ≠ 0`
-be a unit in `B`, and suppose that the coordinates of the pull-back to `x` of `N ^ (c ^ 2)` span its
-sections, where `N` is the line bundle of `y`. Then the coordinates of `x` span its sections over
-`B`. -/
+pull-back of `y` along `b`, with global functions on `x.groupScheme` constant on fibres. Let `c`
+be a natural number whose image in `B` is a unit. Suppose that the coordinates of the pull-back to
+`x` of `N ^ (c ^ 2)` span its sections, where `N` is the line bundle of `y`. Then the coordinates of
+`x` span its sections over `B`. -/
 lemma New.ThetaObject.TorusModel.span_coordSection_eq_top_of_isPullbackAlong
     (a : y.TorusModel Y) [IsLocalRing B] (hx : x.IsPullbackAlong (Spec.map b) y)
-    (h_cst : HasConstFunctions x.groupScheme.hom) {c : ℕ} (hc0 : c ≠ 0) (hc_unit : IsUnit (c : B))
+    (h_cst : HasConstFunctions x.groupScheme.hom) {c : ℕ} (hc_unit : IsUnit (c : B))
     (h_span : span B (range (coordSection (X := x.groupScheme)
       ((a.hasThetaCoords.pow (c ^ 2)).isLinearSystem.pull hx.schemeMap.left))) = ⊤) :
     span B (range (coordSection x.isProjEmbedding.isLinearSystem)) = ⊤ := by
@@ -483,6 +484,9 @@ lemma New.ThetaObject.TorusModel.span_coordSection_eq_top_of_isPullbackAlong
     simp [M, hx.lineBundle_eq_pull, ← pull_comp _, hx.isGroupBaseChange.nsmul_id_comp,
       ← Over.comp_left]
   let Q : (M y).H0 O →ₛₗ[b.hom] (M x).H0 B := pullSections _ hx.schemeMap.w hM_pull
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    simp at hc_unit
   -- Enumerate the `c`-torsion sections over `O` by `F`. The trace `trace j` is the sum of the
   -- translations by their images under a homomorphism `j`.
   let Tors : Type := {z : 𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme // c • z = 0}
@@ -562,13 +566,9 @@ lemma New.ThetaObject.TorusModel.hasSpanningCoords_of_specMap_comp_eq {E O W : T
         span B (range (coordSection (X := x.groupScheme) h)) = ⊤ :=
     (eventually_span_coordSection x.groupScheme x₀.isProjEmbedding
       hx₀.isGroupBaseChange.isPullback).exists_forall_of_atTop
-  -- `m + 1` and `m + 2` differ by `1`, so they are not both zero in `k`
-  obtain ⟨c, hmc, hc⟩ : ∃ c > m, (c : k) ≠ 0 := by
-    by_cases h_succ : ((m + 1 : ℕ) : k) = 0
-    · refine ⟨(m + 1).succ, Nat.lt_trans (Nat.lt_succ_self m) (Nat.lt_succ_self _), ?_⟩
-      rw [Nat.cast_succ, h_succ, zero_add]
-      exact one_ne_zero
-    · exact ⟨m + 1, Nat.lt_succ_self m, h_succ⟩
+  -- some prime `c > m` is not zero in `k`
+  obtain ⟨c, -, hmc, hc⟩ : ∃ c : ℕ, c.Prime ∧ m < c ∧ (c : k) ≠ 0 :=
+    TauCeti.exists_prime_lt_natCast_ne_zero k m
   -- the bundle `N ^ (c ^ 2)` of `y`, pulled back to `x`, is the one in Serre's theorem
   have h_pow_eq : (x₀.lineBundle.pull hx₀.schemeMap.left).pow (c ^ 2) =
       (y.lineBundle.pow (c ^ 2)).pull hx.schemeMap.left := by
@@ -579,7 +579,7 @@ lemma New.ThetaObject.TorusModel.hasSpanningCoords_of_specMap_comp_eq {E O W : T
     exact h_serre (c ^ 2) (by nlinarith)
   -- `c` is a unit in `k`, hence in `B`
   have hc_unit : IsUnit (c : B) := by simpa using hc.isUnit.map ϕ.hom
-  exact ⟨h_cst, a.span_coordSection_eq_top_of_isPullbackAlong hx h_cst hmc.ne_zero hc_unit
+  exact ⟨h_cst, a.span_coordSection_eq_top_of_isPullbackAlong hx h_cst hc_unit
     (h_span ((a.hasThetaCoords.pow (c ^ 2)).isLinearSystem.pull hx.schemeMap.left))⟩
 
 end RigidFibres

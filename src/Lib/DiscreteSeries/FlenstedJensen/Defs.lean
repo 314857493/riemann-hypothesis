@@ -7,6 +7,7 @@ import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.Topology.Algebra.Group.Units -- shake: keep (needed public by an exposed definition)
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Data.Finset.Basic
 public import Lib.DiscreteSeries.Haar.CayleyChart
 
 /-!
@@ -151,11 +152,12 @@ def haarK : Measure (maxCompactU ε) := Measure.haarMeasure ⊤
 /-- The continuous linear map that keeps the entries `(i, j)` of a matrix with `r i j` and puts `0`
 elsewhere. -/
 @[simp]
-def entryMask (r : n → n → Prop) [DecidableRel r] : Matrix n n ℂ →L[ℂ] Matrix n n ℂ :=
+def entryMask {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] (r : n → n → Prop)
+    [DecidableRel r] : Matrix n n 𝕜 →L[𝕜] Matrix n n 𝕜 :=
   LinearMap.toContinuousLinearMap
     ({ toFun Z := Matrix.of fun i j ↦ if r i j then Z i j else 0
        map_add' := by aesop
-       map_smul' := by aesop } : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ)
+       map_smul' := by aesop } : Matrix n n 𝕜 →ₗ[𝕜] Matrix n n 𝕜)
 
 /-- For signs ε, the continuous linear map that keeps the entries (i, j) of a matrix with ε_i=ε_j
 and puts zero elsewhere. -/
@@ -311,13 +313,8 @@ theorem twoRho_neg (r : n → n → Prop) [DecidableRel r] (i : n) (l : n → �
 `l i < l j`, plus one for `i` itself, is the number of all indices. -/
 theorem card_lt_add_card_gt_add_one {l : n → ℤ} (hl : l.Injective) (i : n) :
     #{j : n | l j < l i} + #{j : n | l i < l j} + 1 = Fintype.card n := by
-  classical
-  set below : Finset n := {j | l j < l i}
-  set above : Finset n := {j | l i < l j}
-  have h_disj : Disjoint below above := disjoint_filter.mpr fun j _ h_lt h_gt ↦ lt_asymm h_lt h_gt
-  have h_not : i ∉ below ∪ above := by simp [below, above]
-  have h_univ : insert i (below ∪ above) = univ := by grind [hl.eq_iff]
-  rw [← card_union_of_disjoint h_disj, ← card_insert_of_notMem h_not, h_univ, card_univ]
+  simpa [filter_image, card_image_of_injective _ hl] using
+    card_filter_lt_add_card_filter_gt_add_one (mem_image_of_mem l (mem_univ i))
 
 /-- `2(λ + ρ) = l + 2ρ`, where `2ρ = New.twoRho l ⊤` is the sum of the roots positive for `l`: for a
 parameter `l = 2λ` of some gap (distinct entries congruent to `n - 1` mod 2) the division by 2 in

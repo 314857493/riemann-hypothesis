@@ -366,6 +366,32 @@ lemma vacuumSum_union {A₁ A₂ : Set (FinPlace E)} (h_rank : 2 * card n < card
     rallisSeries_union h_rank h_disj hb ⟨1, by simp [one]⟩ fun _ _ _ ↦ rfl
   simpa only [one, rallisSeries_const, mul_one] using congrFun h_series 1
 
+omit [WeilData E] in
+/-- For a CM field `E`, a finite index type `n`, a set `A` of finite places of `E`, and a finite
+adelic unitary element `g : Gf E n`, for all large finite sets `R` of finite places (along
+`Filter.atTop`) the coset of `g` modulo `localLevel n A` lies in the range of the map sending a
+coset `q` modulo `localLevel n (A ∩ R)` to the coset of its representative `cosetRep q` modulo
+`localLevel n A`. -/
+private lemma eventually_mem_range_cosetRep_inter (g : Gf E n) :
+    ∀ᶠ R : Finset (FinPlace E) in Filter.atTop,
+      (g : Gf E n ⧸ localLevel n A) ∈
+        Set.range fun q : Gf E n ⧸ localLevel n (A ∩ R) ↦
+          ((cosetRep q).val : Gf E n ⧸ localLevel n A) := by
+  have h_finite : {w : FinPlace E | g.atPlace w ∉ localIntGL n w}.Finite :=
+    eventually_atPlace_mem_localIntGL
+  filter_upwards [Filter.eventually_ge_atTop h_finite.toFinset] with R hR
+  let r : supportedOn n (A ∩ R) := cosetRep (g : Gf E n ⧸ localLevel n (A ∩ R))
+  have hr : r.val⁻¹ * g ∈ localLevel n (A ∩ R) := QuotientGroup.eq.1 (mk_cosetRep _)
+  refine ⟨g, QuotientGroup.eq.2 fun w hw ↦ ?_⟩
+  change (r.val⁻¹ * g).atPlace w ∈ localIntGL n w
+  by_cases hw_mem : w ∈ A ∩ R
+  · exact hr w hw_mem
+  by_cases hw_star : star w ∈ A ∩ R
+  · exact atPlace_star_mem_iff.1 (hr _ hw_star)
+  · have hg : g.atPlace w ∈ localIntGL n w :=
+      by_contra fun h_not ↦ hw_mem ⟨hw, hR (h_finite.mem_toFinset.2 h_not)⟩
+    simpa [mem_supportedOn.1 r.property w hw_mem hw_star] using hg
+
 /-- Let `2 * card n < card m`, and let `b ∘ det` be trivial on the integral finite points supported
 on `A` and its conjugate (`IsUnramifiedOn`). Let `vacuumSum n (card m) b A` be the sum, over the
 cosets `q` in the finite adelic unitary group `Gf E n` of the points integral at `A`, of the vacuum
@@ -389,21 +415,8 @@ lemma tendsto_vacuumSum_inter (h_rank : 2 * card n < card m) (hb : IsUnramifiedO
     exact tsum_congr fun q ↦
       vacuumCoeff_cosetRep_mk hb _ (supportedOn_mono Set.inter_subset_left (cosetRep q).property)
   have h_exhaust (g : Gf E n) :
-      ∀ᶠ R : Finset (FinPlace E) in Filter.atTop, ↑g ∈ Set.range (incl R) := by
-    have h_finite : {w : FinPlace E | g.atPlace w ∉ localIntGL n w}.Finite :=
-      eventually_atPlace_mem_localIntGL
-    filter_upwards [Filter.eventually_ge_atTop h_finite.toFinset] with R hR
-    let r : supportedOn n (A ∩ R) := cosetRep (g : Gf E n ⧸ localLevel n (A ∩ R))
-    have hr : r.val⁻¹ * g ∈ localLevel n (A ∩ R) := QuotientGroup.eq.1 (mk_cosetRep _)
-    refine ⟨g, QuotientGroup.eq.2 fun w hw ↦ ?_⟩
-    change (r.val⁻¹ * g).atPlace w ∈ localIntGL n w
-    by_cases hw_mem : w ∈ A ∩ R
-    · exact hr w hw_mem
-    by_cases hw_star : star w ∈ A ∩ R
-    · exact atPlace_star_mem_iff.1 (hr _ hw_star)
-    · have hg : g.atPlace w ∈ localIntGL n w :=
-        by_contra fun h_not ↦ hw_mem ⟨hw, hR (h_finite.mem_toFinset.2 h_not)⟩
-      simpa [mem_supportedOn.1 r.property w hw_mem hw_star] using hg
+      ∀ᶠ R : Finset (FinPlace E) in Filter.atTop, ↑g ∈ Set.range (incl R) :=
+    eventually_mem_range_cosetRep_inter g
   simp only [← h_sum]
   refine tendsto_tsum_of_dominated_convergence (summable_norm_vacuumCoeff h_rank b A)
     (fun q ↦ ?_) (.of_forall fun R q ↦ norm_indicator_le_norm_self c q)

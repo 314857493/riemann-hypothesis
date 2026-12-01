@@ -114,11 +114,8 @@ lemma levelSpace_le_sphericalAt {S : Finset (FinPlace E)} (hw : w ∉ S) (hw' : 
     levelSpace π (stdLevel E n ⊓ trivialOn n S) ≤ sphericalAt π w := by
   -- An element supported at `w, w̄` has component 1 at the places of `S`.
   have h_supp : supportedOn n {w} ≤ trivialOn n S := by
-    intro g hg
-    have h_one : ∀ u : FinPlace E, u ≠ w → star u ≠ w → g.atPlace u = 1 := by simpa using hg
-    suffices h_S : ∀ u ∈ S, g.atPlace u = 1 by simpa [trivialOn] using h_S
-    exact fun u hu ↦ h_one u (ne_of_mem_of_not_mem hu hw)
-      (by simpa using star_injective.ne (ne_of_mem_of_not_mem hu hw'))
+    rw [← supportedOn_compl]
+    exact supportedOn_mono (Set.singleton_subset_iff.2 (by simp [Set.conjClosure, hw, hw']))
   exact levelSpace_anti (inf_le_inf_left (stdLevel E n) h_supp)
 
 /-- At a split place, spherical means fixed by `GL_n(O_w)` acting through `New.ofSplitPlace`. -/
@@ -326,15 +323,15 @@ lemma IsUnitary.le_span_joint_eigenvectors [Module ℂ W] {π : Representation �
     {B : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ} (hB : IsUnitary π B) {S : Set (FinPlace E)}
     (h_split : ∀ w ∈ S, w.IsSplit) (h_star : ∀ w ∈ S, star w ∈ S)
     {U : Submodule ℂ W} [Module.Finite ℂ U] (hU : ∀ w ∈ S, U ≤ sphericalAt π w)
-    (h_stable : ∀ w ∈ S, ∀ (hw : w.IsSplit) (j : ℕ), ∀ x ∈ U, heckeSplit π hw j x ∈ U) :
+    (h_stable : ∀ w (hw : w ∈ S) (j : ℕ), ∀ x ∈ U, heckeSplit π (h_split w hw) j x ∈ U) :
     U ≤ Submodule.span ℂ {x ∈ U | ∃ c : FinPlace E → ℕ → ℂ,
-      ∀ w ∈ S, ∀ (hw : w.IsSplit) (j : ℕ), heckeSplit π hw j x = c w j • x} := by
+      ∀ w (hw : w ∈ S) (j : ℕ), heckeSplit π (h_split w hw) j x = c w j • x} := by
   -- If the span were proper, the commuting operators `T_{w̄,i}` on `U` would have a joint
   -- generalised eigenspace not contained in it. But `T_{w̄,i}` is adjoint to `T_{w,i}` and commutes
   -- with it, so each vector of that space is a joint eigenvector of the `T_{w,i}`.
   classical
   let T' (w : S) (i : ℕ) : Module.End ℂ W := heckeSplit π (h_split w w.property).star i
-  have h_stable' (w : S) (i : ℕ) : ∀ x ∈ U, T' w i x ∈ U := h_stable _ (h_star w w.property) _ i
+  have h_stable' (w : S) (i : ℕ) : ∀ x ∈ U, T' w i x ∈ U := h_stable _ (h_star w w.property) i
   have h_comm' (w u : S) (i j : ℕ) : ∀ x ∈ U, T' w i (T' u j x) = T' u j (T' w i x) := fun x hx ↦
     heckeSplit_comm _ _ i j (hU _ (h_star w w.property) hx) (hU _ (h_star u u.property) hx)
   rw [← U.comap_subtype_eq_top]
@@ -342,9 +339,10 @@ lemma IsUnitary.le_span_joint_eigenvectors [Module ℂ W] {π : Representation �
   obtain ⟨c, h_not_le, -⟩ := exists_eigenvector_of_commute (fun a : S × ℕ ↦ T' a.1 a.2)
     (fun a ↦ h_stable' a.1 a.2) (fun a b ↦ h_comm' a.1 b.1 a.2 b.2) h_ne
   refine h_not_le fun x hx ↦ Submodule.subset_span ⟨x.property,
-    fun w i ↦ if hwS : w ∈ S then star (c (⟨w, hwS⟩, i)) else 0, fun w hwS hw i ↦ ?_⟩
+    fun w i ↦ if hwS : w ∈ S then star (c (⟨w, hwS⟩, i)) else 0, fun w hwS i ↦ ?_⟩
   -- A power of `T_{w̄,i} - c (w, i)` kills `x`: apply `eigenvector_of_pow_adjoint` on `U`.
-  let T_U : Module.End ℂ U := (heckeSplit π hw i).restrict (h_stable w hwS hw i)
+  have hw : w.IsSplit := h_split w hwS
+  let T_U : Module.End ℂ U := (heckeSplit π hw i).restrict (h_stable w hwS i)
   let T'_U : Module.End ℂ U := (T' ⟨w, hwS⟩ i).restrict (h_stable' ⟨w, hwS⟩ i)
   obtain ⟨k, hk⟩ : ∃ k : ℕ, ((T'_U - c (⟨w, hwS⟩, i) • 1) ^ k) x = 0 :=
     (Module.End.mem_maxGenEigenspace ..).1 ((Submodule.mem_iInf _).1 hx (⟨w, hwS⟩, i))
@@ -373,9 +371,9 @@ lemma IsUnitary.le_span_hecke_eigenvectors [Module ℂ W] {π : Representation �
     U ≤ Submodule.span ℂ {x ∈ U | ∃ c : Subtype p × ℕ → ℂ,
       ∀ i : Subtype p × ℕ, heckeSplit π (hp i.fst i.fst.property).left i.snd x = c i • x} := by
   refine (hB.le_span_joint_eigenvectors (S := {w | p w}) (fun w hw ↦ (hp w hw).left)
-    (fun w hw ↦ (hp w hw).right) hU fun w hw _ ↦ h_stable w hw).trans (Submodule.span_mono ?_)
+    (fun w hw ↦ (hp w hw).right) hU h_stable).trans (Submodule.span_mono ?_)
   rintro x ⟨hx, c, hc⟩
-  exact ⟨hx, fun (w, j) ↦ c w j, fun (w, j) ↦ hc w w.property _ j⟩
+  exact ⟨hx, fun (w, j) ↦ c w j, fun (w, j) ↦ hc w w.property j⟩
 
 end SplitHecke
 

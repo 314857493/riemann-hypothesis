@@ -727,6 +727,33 @@ lemma IntegralPlace.enorm_localDensity_le (h : P.IsDisintegration volume J l) (h
 
 end Inversion
 
+/-- Let `μ` on `X` and `ν` on `Y` be s-finite translation-invariant measures on additive groups,
+with `ν` also invariant under negation, and let `ι : Y → X` and `p : X → Y` be measurable maps
+with `p (ι y + x) = y + p x` for all `x : X` and `y : Y`. Then the map
+`(x, y) ↦ (ι (y - p x) + x, p x)` preserves `μ.prod ν`. -/
+private lemma measurePreserving_section_shear {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+    [MeasurableSpace X] [MeasurableSpace Y] [MeasurableAdd₂ X] [MeasurableAdd₂ Y]
+    [MeasurableNeg Y] {μ : Measure X} {ν : Measure Y} [SFinite μ] [SFinite ν]
+    [μ.IsAddLeftInvariant] [ν.IsAddLeftInvariant] [ν.IsNegInvariant] {ι : Y → X} {p : X → Y}
+    (hι : Measurable ι) (hp : Measurable p) (h_sec : ∀ (y : Y) (x : X), p (ι y + x) = y + p x) :
+    MeasurePreserving (fun q : X × Y ↦ (ι (q.2 - p q.1) + q.1, p q.1))
+      (μ.prod ν) (μ.prod ν) := by
+  -- The map is a composite of three shears and two swaps of the factors.
+  have shear₁ : MeasurePreserving (fun q : X × Y ↦ (q.1, q.2 - p q.1)) (μ.prod ν) (μ.prod ν) := by
+    simpa [sub_eq_add_neg] using TauCeti.measurePreserving_skew_add_right μ ν (0 : X) hp.neg
+  have shear₂ : MeasurePreserving (fun q : Y × X ↦ (q.1, ι q.1 + q.2)) (ν.prod μ) (ν.prod μ) := by
+    simpa [add_comm] using TauCeti.measurePreserving_skew_add_right ν μ (0 : Y) hι
+  have shear₃ : MeasurePreserving (fun q : X × Y ↦ (q.1, p q.1 - q.2)) (μ.prod ν) (μ.prod ν) :=
+    (MeasurePreserving.id μ).skew_product (g := fun x y ↦ p x - y) (by fun_prop)
+      (.of_forall fun x ↦ ν.map_sub_left_eq_self (p x))
+  have h_eq : (fun q : X × Y ↦ (ι (q.2 - p q.1) + q.1, p q.1)) =
+      (fun q ↦ (q.1, p q.1 - q.2)) ∘ Prod.swap ∘ (fun q ↦ (q.1, ι q.1 + q.2)) ∘
+        Prod.swap ∘ fun q ↦ (q.1, q.2 - p q.1) := by
+    ext q <;> simp [h_sec]
+  rw [h_eq]
+  exact shear₃.comp (measurePreserving_swap.comp
+    (shear₂.comp (measurePreserving_swap.comp shear₁)))
+
 /-- For s-finite, translation-invariant measures `μ` on `X` and `ν` on `Y` (additive groups, with
 `ν` also invariant under negation), let measurable maps `ι : Y → X` and `p : X → Y` satisfy
 `p (ι y + x) = y + p x`, and let `K` be a measurable set with `ν K = 1`. If
@@ -751,20 +778,8 @@ lemma integral_eq_mul_of_section {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
       right_inv _ := by simp [h_sub]
       measurable_toFun := by dsimp; fun_prop
       measurable_invFun := by dsimp; fun_prop }
-  have shear₁ : MeasurePreserving (fun q : X × Y ↦ (q.1, q.2 - p q.1)) (μ.prod ν) (μ.prod ν) := by
-    simpa [sub_eq_add_neg] using TauCeti.measurePreserving_skew_add_right μ ν (0 : X) hp.neg
-  have shear₂ : MeasurePreserving (fun q : Y × X ↦ (q.1, ι q.1 + q.2)) (ν.prod μ) (ν.prod μ) := by
-    simpa [add_comm] using TauCeti.measurePreserving_skew_add_right ν μ (0 : Y) hι
-  have shear₃ : MeasurePreserving (fun q : X × Y ↦ (q.1, p q.1 - q.2)) (μ.prod ν) (μ.prod ν) :=
-    (MeasurePreserving.id μ).skew_product (g := fun x y ↦ p x - y) (by fun_prop)
-      (.of_forall fun x ↦ ν.map_sub_left_eq_self (p x))
-  have he : MeasurePreserving e (μ.prod ν) (μ.prod ν) := by
-    have e_eq : ⇑e = (fun q ↦ (q.1, p q.1 - q.2)) ∘ Prod.swap ∘ (fun q ↦ (q.1, ι q.1 + q.2)) ∘
-        Prod.swap ∘ fun q ↦ (q.1, q.2 - p q.1) := by
-      ext q <;> simp [e, h_sec]
-    rw [e_eq]
-    exact shear₃.comp (measurePreserving_swap.comp
-      (shear₂.comp (measurePreserving_swap.comp shear₁)))
+  have he : MeasurePreserving e (μ.prod ν) (μ.prod ν) :=
+    measurePreserving_section_shear hι hp h_sec
   calc
     _ = ∫ q : X × Y, f q.1 * K.indicator 1 q.2 ∂μ.prod ν := by
       simp [integral_prod_mul f, integral_indicator hK, K_one, Measure.real, Set.univ_inter]

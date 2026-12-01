@@ -67,7 +67,7 @@ open MvPowerSeries Finset Nat
 namespace New
 
 section LowestTerm
-variable {X R : Type} [CommRing R]
+variable {X R : Type} [Semiring R]
 
 /-- `c z ^ m` is the lowest term of `f` for the weight `w`: in weight at most that of `m`, the
 coefficients of `f` are those of the monomial `c z ^ m` (here `c = 0` is allowed). -/
@@ -97,9 +97,19 @@ lemma IsLowestTerm.mul {w : X → ℕ} {f g : MvPowerSeries X R} {D D' : X →�
 
 end LowestTerm
 
+/-- A series with constant term `1` has lowest term `1 = 1 z ^ 0` for the total degree:
+`IsLowestTerm w f m c` says that, in `w`-weight at most that of `m`, the coefficients of `f` are
+those of `c z ^ m`, here with all weights `1`, `m = 0` and `c = 1`. -/
+lemma isLowestTerm_zero_one {X R : Type} [CommRing R] {f : MvPowerSeries X R}
+    (hf : f.constantCoeff = 1) : IsLowestTerm 1 f 0 1 := by
+  intro d hd
+  obtain rfl : d = 0 := by
+    simpa [Finsupp.degree_eq_weight_one, ← Pi.one_def, ← Finsupp.degree_eq_zero_iff] using hd
+  simp [hf]
+
 /-- If each factor `f i` has lowest term `c i * z ^ α i` for the weights `w`, then the product of
 the `f i` has lowest term `(∏ c i) * z ^ (∑ α i)`. -/
-lemma IsLowestTerm.prod {X R ι : Type} [CommRing R] {w : X → ℕ} {s : Finset ι}
+lemma IsLowestTerm.prod {X R ι : Type} [CommSemiring R] {w : X → ℕ} {s : Finset ι}
     {f : ι → MvPowerSeries X R} {α : ι → X →₀ ℕ} {c : ι → R}
     (hf : ∀ i ∈ s, IsLowestTerm w (f i) (α i) (c i)) :
     IsLowestTerm w (∏ i ∈ s, f i) (∑ i ∈ s, α i) (∏ i ∈ s, c i) := by
@@ -110,7 +120,7 @@ lemma IsLowestTerm.prod {X R ι : Type} [CommRing R] {w : X → ℕ} {s : Finset
     exact (hf i (mem_cons_self i s)).mul (ih fun j hj ↦ hf j (mem_cons_of_mem hj))
 
 /-- If `f` has lowest term `c * z ^ α`, then `f ^ k` has lowest term `c ^ k * z ^ (k • α)`. -/
-lemma IsLowestTerm.pow {X R : Type} [CommRing R] {w : X → ℕ} {f : MvPowerSeries X R}
+lemma IsLowestTerm.pow {X R : Type} [CommSemiring R] {w : X → ℕ} {f : MvPowerSeries X R}
     {α : X →₀ ℕ} {c : R} (hf : IsLowestTerm w f α c) (k : ℕ) :
     IsLowestTerm w (f ^ k) (k • α) (c ^ k) := by
   simpa using IsLowestTerm.prod (s := range k) fun _ _ ↦ hf
@@ -291,11 +301,8 @@ lemma constantCoeff_thetaProd {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : 
 
 /-- The series `Θ = ∏ θ(μ_j z) ^ m j` has lowest term `1` for the total degree. -/
 lemma isLowestTerm_thetaProd (C : CMLattice d) (μ : J → X → ℂ_[p]) (m : J → ℕ) :
-    IsLowestTerm (fun _ : X ↦ 1) (C.thetaProd μ m) 0 1 := by
-  intro β hβ
-  obtain rfl : β = 0 := by
-    simpa [← Finsupp.degree_eq_weight_one, Finsupp.degree_eq_zero_iff] using hβ
-  exact constantCoeff_thetaProd
+    IsLowestTerm (fun _ : X ↦ 1) (C.thetaProd μ m) 0 1 :=
+  isLowestTerm_zero_one constantCoeff_thetaProd
 
 /-- If `val_n(ν) ≤ r` and `r ≤ r'`, then `val_n(ν) ≤ r'`, where `val_n(ν)` is the least valuation
 of a coefficient of degree `ν` in a product `∏ (H_c Θ)(z_c)` over `n` copies of the variables. -/
@@ -503,20 +510,9 @@ lemma scaledThetaProd_mem (C : CMLattice d) (μ : J → X → ℂ_[p]) (m : J �
 scaled copies of `Θ = ∏ θ(μ_j z) ^ m j` has an inverse in `C.multiSeriesRing μ`. -/
 lemma exists_scaledThetaProd_mul_eq_one (C : CMLattice d) (μ : J → X → ℂ_[p]) (m : J → ℕ) {n : ℕ}
     {δ : Fin n → ℤ_[p]} (hδ : ∑ c : Fin n, δ c ^ 2 = 0) :
-    ∃ V ∈ C.multiSeriesRing μ, C.scaledThetaProd μ m δ * V = 1 := by
-  -- invert `u(z) = ∏ θ(δ_c z)` in one variable, put `μ_j z` for `z` and multiply over `j`
-  rw [scaledThetaProd_eq_prod_subst]
-  set u : PowerSeries ℂ_[p] :=
-    ∏ c : Fin n, (taylorVia ιₚ C.θ).rescale (algebraMap ℚ_[p] ℂ_[p] (δ c)) with hu_def
-  have hu : u ∈ C.integralSeriesRing := C.prod_rescale_theta_mem hδ
-  have hu₀ : PowerSeries.constantCoeff u = 1 := by simp [hu_def]
-  obtain ⟨v, hv, huv⟩ : ∃ v ∈ C.integralSeriesRing, u * v = 1 :=
-    C.isSeriesGenerator_translatedY.exists_mul_eq_one hu (by simp [hu₀])
-  have h_mul (i : J) : u.subst (linearSeries (μ i)) * v.subst (linearSeries (μ i)) = 1 := by
-    rw [← PowerSeries.coe_substAlgHom (hasSubst_linearSeries _), ← map_mul, huv, map_one]
-  refine ⟨∏ i : J, v.subst (linearSeries (μ i)) ^ m i,
-    prod_mem fun i _ ↦ pow_mem (subst_mem_multiSeriesRing μ hv i) _, ?_⟩
-  simp only [← prod_mul_distrib, ← mul_pow, h_mul, one_pow, prod_const_one]
+    ∃ V ∈ C.multiSeriesRing μ, C.scaledThetaProd μ m δ * V = 1 :=
+  C.exists_mul_eq_one_of_mem_multiSeriesRing (C.scaledThetaProd_mem μ m hδ)
+    (by rw [C.constantCoeff_scaledThetaProd, norm_one])
 
 /-- There are six `p`-adic integers `δ 0 = 1, δ 1, …, δ 5` such that the product
 `C.scaledThetaProd μ m δ` of the scaled copies `Θ(δ_c z)` of `Θ = ∏ θ(μ_j z) ^ m j` is a unit of

@@ -325,6 +325,39 @@ lemma act_comp_contractionPow (t : k) (h : ℕ) :
         fun _ _ f ↦ ext fun x ↦ congrArg ULift.up (h_smul f x.down)
     rw [contractionPow, ← TotalH.comp_assoc_of_sq h_comm, ih, comp_smul]
 
+/-- Scaling the module by `t` commutes with the contraction class up to the action of `t` on the
+coefficients: composing the class of `contractionCocycle` with the scaling followed by that
+action gives its pull-back along the scaling. -/
+private lemma comp_cohomClass_scaleModule (t : k) :
+    comp contractionCocycle.cohomClass
+        (.homClass ((toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff) : formCoeff ⟶ formCoeff) ≫
+          (toHodgeTest.whiskerLeft (CoeffAction.act t).asHom : formCoeff ⟶ formCoeff))) =
+      pullbackAlong (toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff))
+        contractionCocycle.cohomClass := by
+  set s : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff)
+  set m : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (CoeffAction.act t).asHom
+  refine contractionCocycle.cohomClass_naturality contractionCocycle s (s ≫ m)
+    fun (c d : HodgeTatePair) (f : c ⟶ d) ↦ ext fun x ↦ ?_
+  have h_smul (v : Fin c.rank → c.GenericRing) : f.snd (t • v) = t • f.snd v := by
+    simpa using f.snd.map_smulₛₗ (t • 1) v
+  -- Scaling is natural for the map on exterior forms.
+  have h_snd_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
+      exteriorMapSnd f.snd (exteriorMap (t • LinearMap.id) y) =
+        exteriorMap (t • LinearMap.id) (exteriorMapSnd f.snd y) :=
+    congrArg ULift.down (s.naturality_apply f (ULift.up y)).symm
+  -- contraction lowers the form degree by one, which costs one factor `t`
+  have h_contraction_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
+      contraction f.snd (exteriorMap (t • LinearMap.id) y) =
+        t • exteriorMap (t • LinearMap.id) (contraction f.snd y) := by
+    induction y using left_induction with
+    | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
+    | add y y' hy hy' => simp [hy, hy']
+    | ι_mul y v hy =>
+      -- Keep `ι (t • v)` intact so that the scaling hypotheses apply.
+      simp [hy, h_snd_scale, h_smul, -LinearMap.map_smul_of_tower]
+      module
+  exact congrArg ULift.up (h_contraction_scale x.down)
+
 /-- On pairs `(S, M)` of a `p`-adic test `S` and a free module `M = T^n` over `T = S[1/p]`, let `Λ`
 be `(S, M) ↦ ⋀_T M`. `contractionPow h` is the class in total Ext from `Λ` to `(S, M) ↦ T` given by
 the `h`-th Yoneda power of the contraction class in `Ext¹(Λ, Λ)`, followed by the projection of
@@ -348,28 +381,7 @@ lemma scaleModule_comp_contractionPow (t : k) (h : ℕ) :
     set s : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff)
     set m : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (CoeffAction.act t).asHom
     have h_comm : comp contractionCocycle.cohomClass (.homClass (s ≫ m)) =
-        pullbackAlong s contractionCocycle.cohomClass := by
-      refine contractionCocycle.cohomClass_naturality contractionCocycle s (s ≫ m)
-        fun (c d : HodgeTatePair) (f : c ⟶ d) ↦ ext fun x ↦ ?_
-      have h_smul (v : Fin c.rank → c.GenericRing) : f.snd (t • v) = t • f.snd v := by
-        simpa using f.snd.map_smulₛₗ (t • 1) v
-      -- Scaling is natural for the map on exterior forms.
-      have h_snd_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
-          exteriorMapSnd f.snd (exteriorMap (t • LinearMap.id) y) =
-            exteriorMap (t • LinearMap.id) (exteriorMapSnd f.snd y) :=
-        congrArg ULift.down (s.naturality_apply f (ULift.up y)).symm
-      -- contraction lowers the form degree by one, which costs one factor `t`
-      have h_contraction_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
-          contraction f.snd (exteriorMap (t • LinearMap.id) y) =
-            t • exteriorMap (t • LinearMap.id) (contraction f.snd y) := by
-        induction y using left_induction with
-        | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
-        | add y y' hy hy' => simp [hy, hy']
-        | ι_mul y v hy =>
-          -- Keep `ι (t • v)` intact so that the scaling hypotheses apply.
-          simp [hy, h_snd_scale, h_smul, -LinearMap.map_smul_of_tower]
-          module
-      exact congrArg ULift.up (h_contraction_scale x.down)
+        pullbackAlong s contractionCocycle.cohomClass := comp_cohomClass_scaleModule t
     calc pullbackAlong s (comp contractionCocycle.cohomClass (contractionPow h))
         = comp contractionCocycle.cohomClass (pullbackAlong s (t • contractionPow h)) := by
           rw [← comp_assoc_of_sq h_comm, ← pullbackAlong_pullbackAlong, act_comp_contractionPow]

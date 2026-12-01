@@ -344,6 +344,34 @@ theorem norm_sq_skewAddHerm_of_scale {t s t' s' : Matrix n n ℝ}
 
 variable [Fintype n]
 
+/-- For a finite index type `n` and linear maps `T₁`, `T₂` on `n × n` real matrices that scale the
+`(a, b)` entry by `2 / d` and `1 / d` respectively, with `d = 1` on the diagonal and `d = √2` off
+it, if `T₁.prodMap T₂` has nonzero determinant then composing it with `skewAddHerm` preserves
+Lebesgue measure. -/
+private lemma measurePreserving_prodMap_trans_skewAddHerm
+    {T₁ T₂ : Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ}
+    (hT₁ : ∀ (y : Matrix n n ℝ) (a b : n), T₁ y a b = 2 / (if a = b then 1 else √2) * y a b)
+    (hT₂ : ∀ (y : Matrix n n ℝ) (a b : n), T₂ y a b = 1 / (if a = b then 1 else √2) * y a b)
+    (h_ne : (T₁.prodMap T₂).det ≠ 0) :
+    MeasurePreserving (((T₁.prodMap T₂).equivOfDetNeZero h_ne).trans skewAddHerm) := by
+  refine HasGaussianIntegral.measurePreserving _ fun p ↦ ?_
+  let Z : Matrix n n ℂ := skewAddHerm (T₁ p.1, T₂ p.2)
+  have h_sq (a b : n) : ‖Z a b‖ ^ 2 + ‖Z b a‖ ^ 2 =
+      p.1 a b ^ 2 + p.2 a b ^ 2 + (p.1 b a ^ 2 + p.2 b a ^ 2) := by
+    rw [norm_sq_skewAddHerm_of_scale (hT₁ p.1) (hT₂ p.2),
+      norm_sq_skewAddHerm_of_scale (hT₁ p.1) (hT₂ p.2)]
+    ring
+  -- Sum over all `a`, `b`: each entry is counted twice on both sides.
+  have h_sum : ∑ a : n, ∑ b : n, (‖Z a b‖ ^ 2 + ‖Z b a‖ ^ 2) =
+      ∑ a : n, ∑ b : n, (p.1 a b ^ 2 + p.2 a b ^ 2 + (p.1 b a ^ 2 + p.2 b a ^ 2)) := by
+    simp only [h_sq]
+  change ∑ a : n, ∑ b : n, ‖Z a b‖ ^ 2 =
+    ∑ a : n, ∑ b : n, p.1 a b ^ 2 + ∑ a : n, ∑ b : n, p.2 a b ^ 2
+  simp only [Finset.sum_add_distrib, Finset.sum_comm (f := fun a b ↦ ‖Z b a‖ ^ 2),
+    Finset.sum_comm (f := fun a b ↦ p.1 b a ^ 2),
+    Finset.sum_comm (f := fun a b ↦ p.2 b a ^ 2)] at h_sum
+  linarith
+
 /-- The isomorphism `skewAddHerm`, `(t, s) ↦ S + T / 2`, onto the complex matrices of size `n`
 has Jacobian `2 ^ (-n)`; here `S` is the skew-hermitian matrix with coordinates `s` and `T` the
 hermitian one with coordinates `t`. -/
@@ -361,24 +389,8 @@ theorem lintegral_eq_comp_skewAddHerm {K : Matrix n n ℂ → ℝ≥0∞} (hK : 
     simp only [LinearMap.det_prodMap, hT₁_det, hT₂_det, ← Finset.prod_mul_distrib, h_entry]
     simp
   have h_ne : (T₁.prodMap T₂).det ≠ 0 := h_det.trans_ne (by positivity)
-  have h_iso : MeasurePreserving (((T₁.prodMap T₂).equivOfDetNeZero h_ne).trans skewAddHerm) := by
-    refine HasGaussianIntegral.measurePreserving _ fun p ↦ ?_
-    let Z : Matrix n n ℂ := skewAddHerm (T₁ p.1, T₂ p.2)
-    have h_sq (a b : n) : ‖Z a b‖ ^ 2 + ‖Z b a‖ ^ 2 =
-        p.1 a b ^ 2 + p.2 a b ^ 2 + (p.1 b a ^ 2 + p.2 b a ^ 2) := by
-      rw [norm_sq_skewAddHerm_of_scale (hT₁ p.1) (hT₂ p.2),
-        norm_sq_skewAddHerm_of_scale (hT₁ p.1) (hT₂ p.2)]
-      ring
-    -- Sum over all `a`, `b`: each entry is counted twice on both sides.
-    have h_sum : ∑ a : n, ∑ b : n, (‖Z a b‖ ^ 2 + ‖Z b a‖ ^ 2) =
-        ∑ a : n, ∑ b : n, (p.1 a b ^ 2 + p.2 a b ^ 2 + (p.1 b a ^ 2 + p.2 b a ^ 2)) := by
-      simp only [h_sq]
-    change ∑ a : n, ∑ b : n, ‖Z a b‖ ^ 2 =
-      ∑ a : n, ∑ b : n, p.1 a b ^ 2 + ∑ a : n, ∑ b : n, p.2 a b ^ 2
-    simp only [Finset.sum_add_distrib, Finset.sum_comm (f := fun a b ↦ ‖Z b a‖ ^ 2),
-      Finset.sum_comm (f := fun a b ↦ p.1 b a ^ 2),
-      Finset.sum_comm (f := fun a b ↦ p.2 b a ^ 2)] at h_sum
-    linarith
+  have h_iso : MeasurePreserving (((T₁.prodMap T₂).equivOfDetNeZero h_ne).trans skewAddHerm) :=
+    measurePreserving_prodMap_trans_skewAddHerm hT₁ hT₂ h_ne
   have hK' : Measurable fun p : Matrix n n ℝ × Matrix n n ℝ ↦ K (skewAddHerm p) :=
     hK.comp skewAddHerm.toLinearMap.continuous_of_finiteDimensional.measurable
   have h_subst : ∫⁻ Z : Matrix n n ℂ, K Z = ∫⁻ p, K (skewAddHerm (T₁.prodMap T₂ p)) :=

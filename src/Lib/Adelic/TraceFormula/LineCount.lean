@@ -2,13 +2,13 @@ module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Data.Finset.CastCard
-import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 public import Lib.General.Groups.BesselGroups
 
 /-!
@@ -59,18 +59,14 @@ lemma mem_parabolic_iff_blockTriangular {α : Type} [LinearOrder α] {lev : n �
 `e_i`. -/
 lemma mem_parabolic_ne : g ∈ parabolic (· ≠ i) ↔ ∀ j ≠ i, g j i = 0 := by
   rw [mem_parabolic_iff_blockTriangular]
-  refine ⟨fun hg j hj ↦ hg (prop_lt_iff_not_and.2 ⟨not_not.2 rfl, hj⟩), fun hg a b h_lt ↦ ?_⟩
-  obtain ⟨rfl, ha⟩ : b = i ∧ a ≠ i := by simpa [prop_lt_iff_not_and] using h_lt
-  exact hg a ha
+  simpa using blockTriangular_notMem_iff g.val ({i} : Set n)
 
 /-- An element `g` lies in `parabolic (· = i)`, the block triangular matrices for the levels
 `(· = i)`, exactly when `g i j = 0` for all `j ≠ i`: the group is the stabiliser of the hyperplane
 spanned by the `e_j`, `j ≠ i`. -/
 lemma mem_parabolic_eq : g ∈ parabolic (· = i) ↔ ∀ j ≠ i, g i j = 0 := by
   rw [mem_parabolic_iff_blockTriangular]
-  refine ⟨fun hg j hj ↦ hg (prop_lt_iff_not_and.2 ⟨hj, rfl⟩), fun hg a b h_lt ↦ ?_⟩
-  obtain ⟨hb, rfl⟩ : b ≠ i ∧ a = i := prop_lt_iff_not_and.1 h_lt
-  exact hg b hb
+  simpa using blockTriangular_notMem_iff g.val ({i}ᶜ : Set n)
 
 omit [Fintype n] in
 /-- A vector is a multiple of `e_i` exactly when its other coordinates vanish. -/
@@ -116,10 +112,8 @@ lemma det_updateCol_one (j : n) (z : n → F) : (updateCol 1 j z).det = z j := b
 /-- Every non-zero vector is the `i`-th column of an invertible matrix. -/
 lemma exists_col_eq (i : n) {z : n → F} (hz : z ≠ 0) :
     ∃ g : GL n F, (g : Matrix n n F).col i = z := by
-  -- Put `z` into a column `j` with `z j ≠ 0` of the identity, and exchange the columns `i`, `j`.
-  obtain ⟨j, hj⟩ : ∃ j : n, z j ≠ 0 := Function.ne_iff.1 hz
-  refine ⟨GeneralLinearGroup.mkOfDetNeZero (updateCol 1 j z) (by rwa [det_updateCol_one]) *
-    GeneralLinearGroup.swap F j i, by ext; simp⟩
+  simpa [Units.smul_def, smul_eq_mulVec, mulVec_single_one] using
+    TauCeti.exists_smul_eq_of_ne_zero (v := Pi.single i 1) (Function.ne_iff.2 ⟨i, by simp⟩) hz
 
 /-- A fibre of a surjective additive homomorphism has size `#A / #B`, viewed in `ℂ`. -/
 private lemma cast_card_fiber_of_surjective {A B : Type} [AddGroup A] [Fintype A] [AddGroup B]
@@ -159,14 +153,14 @@ private lemma card_normalized_forms_through {z : n → F} {j : n} (hj : j ≠ i)
 /-- For a vector `z` let `N z` be the number of forms `ξ` with `ξ e_i = 1` and `ξ z = 1`. The sum
 of `f z` over the pairs `(ξ, z)` with `ξ e_i = 1` and `ξ z = 1` is the sum of `N z • f z` over all
 vectors `z`. -/
-lemma sum_forms_sum_eq_sum_card_smul {W : Type} [AddCommMonoid W] (i : n) (f : (n → F) → W) :
+lemma sum_forms_sum_eq_sum_card_smul {W : Type*} [AddCommMonoid W] (i : n) (f : (n → F) → W) :
     ∑ ξ : n → F with ξ i = 1, ∑ z : n → F with ξ ⬝ᵥ z = 1, f z =
       ∑ z : n → F, #{ξ : n → F | ξ i = 1 ∧ ξ ⬝ᵥ z = 1} • f z := by
   simp [sum_comm' (t' := univ) (s' := fun z ↦ {ξ : n → F | ξ i = 1 ∧ ξ ⬝ᵥ z = 1})]
 
 /-- If a weight vanishes on the nonzero multiples of `eᵢ`, the incidence sum counts each
 remaining nonzero vector with the same multiplicity `qⁿ / q²`. -/
-private lemma sum_incidence_of_vanishing_on_line {W : Type} [AddCommGroup W] [Module ℂ W]
+private lemma sum_incidence_of_vanishing_on_line {W : Type*} [AddCommMonoid W] [Module ℂ W]
     (g : (n → F) → W) (hg : ∀ z, z ≠ 0 → (∀ j ≠ i, z j = 0) → g z = 0) :
     ∑ ξ : n → F with ξ i = 1, ∑ z : n → F with ξ ⬝ᵥ z = 1, g z =
       ((Fintype.card F : ℂ) ^ Fintype.card n / (Fintype.card F : ℂ) ^ 2) •

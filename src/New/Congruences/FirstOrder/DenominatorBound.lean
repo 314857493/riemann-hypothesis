@@ -240,7 +240,7 @@ polynomial of the twist of `R` by `ϑ.invAvatar` at the Frobenius has a value of
 `1`. -/
 lemma exists_eventually_hasRootChain_mostFrobeniiAt {P : Parameters} {D : Data P} {ℓ : ℕ}
     [ThePrime ℓ]
-    [PadicIso ℓ] {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] [Nonempty n]
+    [PadicIso ℓ] {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
     {O : DescentPair D.E r n} {ϑ : D.Twist} {ram : ENNReal}
     (hϑ : IsAuxTwist (badPlaces D ℓ) ϑ.Q ϑ.invAvatar ram)
     (B : BaseLevel (stdSpace D.E n) (O.columnCount, O.detExp) D.chosenGroupOrder)
@@ -319,7 +319,7 @@ norm `q`, with the variable rescaled by the normalising character, is the chain 
 `i < O.rankDiff`, times a divisor of an integral `e j` that has value `1` at `1` and does not depend
 on `x`. -/
 lemma exists_taylorWilesPlaces_hasRootChain {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ]
-    [PadicIso ℓ] {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] [Nonempty n]
+    [PadicIso ℓ] {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
     {O : DescentPair D.E r n} {ϑ : D.Twist}
     {c : ∀ i : O.ChosenIndex, (ResField (O.chosenPlace i))[X]} (hc : IsLiftSetting O c ϑ)
     {ram : ENNReal} (hϑ : IsAuxTwist (badPlaces D ℓ) ϑ.Q ϑ.invAvatar ram)
@@ -664,7 +664,7 @@ norm of `w` and `υ` the Frobenius value of `O.charW`), kills every nonzero form
 that lies in a system `x` which is a weak lift: at every Galois element the characteristic
 polynomial of the normalised representation of `x` has the root `1`. -/
 lemma exists_heckePolyOnForms_eq_zero {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ]
-    [PadicIso ℓ] {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] [Nonempty n]
+    [PadicIso ℓ] {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
     {O : DescentPair D.E r n} (B : BaseLevel (stdSpace D.E n) (O.columnCount, O.detExp)
       D.chosenGroupOrder) :
     ∃ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure),
@@ -940,7 +940,6 @@ lemma typeProjection_sub_starProjection_mem_of_isOrthogonalToFalseLifts {P : Par
       IsNonzeroIn v x → v ∉ M → IsWeakLift O x) :
     typeProjection O c (y - Z.starProjection y) ∈ M := by
   -- One Hecke polynomial kills the forms of base level whose systems are weak lifts.
-  have : Nonempty n := card_pos_iff.1 O.rank_lt.pos
   obtain ⟨h_aux, -⟩ := hϑ
   obtain ⟨B, h_base⟩ : ∃ B : BaseLevel (stdSpace D.E n) (O.columnCount, O.detExp)
     D.chosenGroupOrder,
@@ -1229,7 +1228,7 @@ theorem exists_operator_det_clearingBound {P : Parameters} {D : Data P} {ℓ : �
         →
         (Λ (Z.orthogonalProjectionOnto y') : O.FormV) ∈ integralForms (PadicPlace.ofIso ιℓ)) ∧
       ∀ y y' : O.FormV,
-        y ∈ integralForms ({ ιₚ := (PadicPlace.ofIso ιℓ).ιₚ.comp (starRingEnd ℂ) } : PadicPlace ℓ) →
+        y ∈ integralForms (PadicPlace.ofIso ιℓ).conj →
         y' ∈ integralForms (PadicPlace.ofIso ιℓ) → O.IsOrthogonalToFalseLifts E Zᗮ y' →
         ‖ιℓ (inner ℂ y (Λ (Z.orthogonalProjectionOnto y') : O.FormV))‖ ≤ 1 := by
   -- If no generator is nonzero, then `Z = ⊥` and the identity serves. Otherwise some generator

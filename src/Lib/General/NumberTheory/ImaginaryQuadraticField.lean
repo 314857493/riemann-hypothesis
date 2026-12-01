@@ -458,10 +458,12 @@ lemma chiK_cases (d p : ℕ) [hp : Fact p.Prime] [Fact d.Prime] :
 
 /-! ### Lifting the exponent at `2` -/
 
-/-- If `q ^ o ≡ 1 mod 2 ^ (s + 1)` and `o ≠ 0`, then `2 ^ s` divides `(q - 1) o` or `(q + 1) o`.
+/-- If `q ^ o ≡ 1 mod 2 ^ (s + 1)`, then `2 ^ s` divides `(q - 1) o` or `(q + 1) o`.
 This follows from lifting the exponent at `2`. -/
-lemma two_pow_dvd_or_of_pow_eq_one {q : ℤ} {o s : ℕ} (ho : 0 < o)
+lemma two_pow_dvd_or_of_pow_eq_one {q : ℤ} {o s : ℕ}
     (h_pow : (q : ZMod (2 ^ (s + 1))) ^ o = 1) : 2 ^ s ∣ (q - 1) * o ∨ 2 ^ s ∣ (q + 1) * o := by
+  rcases Nat.eq_zero_or_pos o with rfl | ho
+  · simp
   -- Let `e = ±1` be congruent to `q` modulo `4`. Lifting the exponent for `q ^ (2 o) - e ^ (2 o)`
   -- gives `s + 1 ≤ v₂ (q - e) + v₂ o + 1`.
   have h_dvd : (2 : ℤ) ^ (s + 1) ∣ q ^ (o * 2) - 1 :=
@@ -498,7 +500,7 @@ lemma two_pow_le_of_pow_eq_one {q : ℤ} (hq_one : 1 < q.natAbs) {o s : ℕ} (ho
     _ = |x| * o := by rw [abs_mul, Nat.abs_cast]
     _ ≤ (|q| + 1) * o := by gcongr
   zify
-  obtain h_dvd | h_dvd := two_pow_dvd_or_of_pow_eq_one ho h_pow
+  obtain h_dvd | h_dvd := two_pow_dvd_or_of_pow_eq_one h_pow
   · exact key (x := q - 1) (by grind) (by grind) h_dvd
   · exact key (x := q + 1) (by grind) (by grind) h_dvd
 
@@ -540,6 +542,7 @@ lemma span_eq_or_exists_span_eq_mul (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal
     have J_prime : Prime J := (irreducible_of_irreducible_absNorm norm_irreducible).prime
     exact .inr ⟨ofPrime J_prime, hJ, norm_w, norm_J⟩
 
+omit [Fact (d % 4 = 3)] in
 open TauCeti.Multiquadratic in
 /-- Let `d` be a prime `≡ 7 mod 8` and `w` a prime of `K = ℚ(√-d)` above the rational prime `p`.
 Then the absolute norm `w.q` of `w` is `p` if and only if the Legendre symbol
@@ -563,19 +566,13 @@ lemma q_eq_iff_chiK_ne_neg_one (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal) [Pr
   have hinert := fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime (finrank_eq_two d) p
   rw [hchar _ _ hD] at hinert
   rw [ne_eq, hinert]
-  rcases span_eq_or_exists_span_eq_mul w hw with ⟨h_span, hq⟩ | ⟨_, _, hq, _⟩
+  rcases span_eq_or_exists_span_eq_mul w hw with ⟨h_span, hq⟩ | ⟨J, hJ, hq, _⟩
   · simp [hq, hp.out.pow_eq_iff, h_span, w.isPrime]
   · refine iff_of_true hq fun hprime ↦ ?_
-    have hmax : (span {(p : 𝓞 (QuadField d))}).IsMaximal :=
-      hprime.isMaximal (by simp [hp.out.ne_zero])
-    have h_eq := hmax.eq_of_le w.isPrime.ne_top (by simpa using hw)
-    have h_norm : (span {(p : 𝓞 (QuadField d))}).absNorm = p ^ 2 := by
-      rw [pow_two]
-      exact_mod_cast absNorm_span_eq_mul_star d p
-    change w.asIdeal.absNorm = p at hq
-    rw [← h_eq, h_norm] at hq
-    have := hp.out.one_lt
-    nlinarith
+    -- In this Dedekind domain the nonzero prime ideal `(p)` would be irreducible.
+    have hirr : Irreducible (span {(p : 𝓞 (QuadField d))}) :=
+      (Ideal.prime_of_isPrime (by simp [hp.out.ne_zero]) hprime).irreducible
+    simpa [Ideal.isUnit_iff, w.isPrime.ne_top, J.isPrime.ne_top] using hirr.isUnit_or_isUnit hJ
 
 /-- Let `d ≡ 3 mod 4` and let `w` be a place of `K = ℚ(√-d)` over the prime `p`. Write `u.q` for
 the absolute norm of a place `u`. There is a place `J` such that

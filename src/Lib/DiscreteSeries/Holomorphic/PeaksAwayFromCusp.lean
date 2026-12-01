@@ -71,9 +71,11 @@ open NumberField Matrix Real Finset UpperHalfPlane Function Prod ComplexConjugat
 /-- An integer vector `u` with gap `1` for the signs `s` (`u i + 1 ≤ u j` whenever `s i = 1` and
 `s j = -1`) is separated by an integer `A`: its entries at the signs `+1` are less than `A`, those
 at the signs `-1` are at least `A`. -/
-lemma New.Rows.exists_int_separating {n : Type} [Fintype n] [Nonempty n] {s : n → ℤˣ} {u : n → ℤ}
+lemma New.Rows.exists_int_separating {n : Type} [Fintype n] {s : n → ℤˣ} {u : n → ℤ}
     (hu : HasHolGap s u 1) :
     ∃ A : ℤ, (∀ k : n, s k = 1 → u k + 1 ≤ A) ∧ ∀ k : n, s k = -1 → A ≤ u k := by
+  cases isEmpty_or_nonempty n
+  · exact ⟨0, fun k ↦ isEmptyElim k, fun k ↦ isEmptyElim k⟩
   -- at a maximum `m` of `s * u`, take `u m + 1` if `s m = 1` and `u m` if `s m = -1`
   obtain ⟨m, hm⟩ := Finite.exists_max fun k : n ↦ s k * u k
   obtain h_sign | h_sign := Int.units_eq_one_or (s m)
@@ -257,7 +259,7 @@ private lemma New.Rows.sum_mul_le_of_split {n : Type} [Fintype n] {s : n → ℤ
 
 /-- If the real numbers `L k` sum to `0` and have the signs `s k`, and the integer vector `u` has
 gap `1` for `s`, then `∑ L k * u k` is at most minus the sum of `L k` over the signs `+1`. -/
-lemma New.Rows.sum_mul_le_of_sign_mul_nonneg {n : Type} [Fintype n] [Nonempty n] {s : n → ℤˣ}
+lemma New.Rows.sum_mul_le_of_sign_mul_nonneg {n : Type} [Fintype n] {s : n → ℤˣ}
     {u : n → ℤ} {L : n → ℝ} (hu : HasHolGap s u 1) (sum_L : ∑ k : n, L k = 0)
     (h_sign : ∀ k : n, 0 ≤ (s k : ℝ) * L k) :
     ∑ k : n, L k * u k ≤ -∑ k : n with s k = 1, L k := by
@@ -335,7 +337,7 @@ lemma New.Rows.mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b)
 /-- Let `u` have gap `1` for the signs `s` and size at most `B` with `2 ≤ B`, and let `L` sum to
 `0`, with its sum over the signs `1` equal to `log (y - η)` for `1 < y` and `0 < η ≤ 1 / 2`. If all
 `s k * L k` have the same sign, then `(∑ L k * u k) / 2 ≤ 2 B η - (log y) / 2`. -/
-private lemma New.Rows.sum_mul_le_of_sum_pos_eq_log {n : Type} [Fintype n] [Nonempty n]
+private lemma New.Rows.sum_mul_le_of_sum_pos_eq_log {n : Type} [Fintype n]
     {s : n → ℤˣ} {u : n → ℤ} {L : n → ℝ} {B η y : ℝ} (hu : HasHolGap s u 1)
     (hB : ∀ i : n, |(u i : ℝ)| ≤ B) (hB₂ : 2 ≤ B) (sum_all : ∑ k : n, L k = 0)
     (sum_pos : ∑ k : n with s k = 1, L k = Real.log (y - η))
@@ -357,7 +359,7 @@ Suppose `1 - τ * ∑ (x l, o l < a)` is positive for every `a`, `y - η = 1 - (
 `exp ((log (1 - τ * ∑ (x l, o l < o k + 1)) - log (1 - τ * ∑ (x l, o l < o k))) / 2)`. Then
 `‖diagChar u b‖ ≤ exp (2 * B * η) / √y`. -/
 private lemma New.Rows.norm_diagChar_le_of_log_ratio {n : Type} [Fintype n] [DecidableEq n]
-    [Nonempty n] {s : n → ℤˣ} {o u : n → ℤ} {x : n → ℝ} {b : Matrix n n ℂ} {B η y τ : ℝ}
+    {s : n → ℤˣ} {o u : n → ℤ} {x : n → ℝ} {b : Matrix n n ℂ} {B η y τ : ℝ}
     (ho : IsPosFirstOrder s o) (hu : HasHolGap s u 1) (hB : ∀ i : n, |(u i : ℝ)| ≤ B)
     (hB₂ : 2 ≤ B) (hx : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (sum_x : ∑ k : n, x k = 0)
     (hpos : ∀ a : ℤ, 0 < 1 - τ * ∑ l : n with o l < a, x l)
@@ -410,7 +412,7 @@ isotropic. If `y - η = 1 - re t |v|²` with `1 < y` and `0 < η ≤ 1 / 2`, the
 with `h` in `USign s` (preserving `diag s`), `b` invertible and triangular for `o`
 (`IsBorelMatrix`), and `|b ^ u| ≤ exp (2 B η) / √y` (here `b ^ u` is `diagChar u b`, the product of
 the `b k k ^ u k`). -/
-lemma New.Rows.exists_unitary_mul_triangular {n : Type} [Fintype n] [DecidableEq n] [Nonempty n]
+lemma New.Rows.exists_unitary_mul_triangular {n : Type} [Fintype n] [DecidableEq n]
     {s : n → ℤˣ} {o u : n → ℤ} {B η y : ℝ} {v : n → ℂ} {t : ℂ} (ho : IsPosFirstOrder s o)
     (hu : HasHolGap s u 1) (hB : ∀ i : n, |(u i : ℝ)| ≤ B) (hB₂ : 2 ≤ B)
     (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0) (ht : y - η = 1 - t.re * ∑ i : n, ‖v i‖ ^ 2) (hy : 1 < y)
@@ -456,7 +458,7 @@ of `J = diag s` come first in `o`, let the weight `u` have gap `1` and size at m
 `1 - a (z - i) v v^* J` is `h b` (`h` preserves `J`, `b` is triangular for `o`) with
 `|b ^ u| ≤ exp (2 B η) / √(1 + im z η)`. -/
 lemma New.Rows.exists_unitary_mul_triangular_upperHalfPlane {n : Type} [Fintype n] [DecidableEq n]
-    [Nonempty n] {s : n → ℤˣ} {o u : n → ℤ} {B η : ℝ} {v : n → ℂ} {a : ℂ}
+    {s : n → ℤˣ} {o u : n → ℤ} {B η : ℝ} {v : n → ℂ} {a : ℂ}
     (ho : IsPosFirstOrder s o) (hu : HasHolGap s u 1) (hB : ∀ i : n, |(u i : ℝ)| ≤ B) (hB₂ : 2 ≤ B)
     (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0) (ha : a.re = 0)
     (hη_eq : η = a.im * ∑ i : n, ‖v i‖ ^ 2) (hη : 0 < η) (hη' : η ≤ 2⁻¹) (z : ℍ) :
@@ -603,7 +605,7 @@ The bound is that of Schwarz's lemma for the extension of `F` along the complexi
 `1 - a (z - i) y y^* J`, `im z > 0`. As a function of `q = exp (2 π i z)` on the unit disc it is
 bounded by `C exp 2`, vanishes at `0` and takes the value `F 1` at `q = exp (-2 π)`. -/
 lemma New.Rows.norm_le_of_transvection_invariant {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] [Nonempty n] {s : n → ℤˣ} {o : n → ℤ} {u : InfinitePlace E → n → ℤ}
+    [DecidableEq n] {s : n → ℤˣ} {o : n → ℤ} {u : InfinitePlace E → n → ℤ}
     {F : GInf E s → ℂ} {A C : ℝ} {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ}
     {t : GInf E s} (ho : IsPosFirstOrder s o)
     (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
@@ -735,7 +737,7 @@ exceeds half the supremum of `|F|`), the first minimum of the moved space `V.mov
 `(A A')^(-1/2)`. This first minimum is the length, in the norm of `archCoords`, of the shortest
 nonzero vector of `baseLattice`, cut off at `1`. -/
 theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] [Nonempty n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
+    [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
     {u : InfinitePlace E → n → ℤ} {F : G E s → ℂ} {g : G E s} (hg : IsPeak F g) (A A' : ℝ)
     {p : 𝓞 E} (ho : IsPosFirstOrder s o)
     (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)

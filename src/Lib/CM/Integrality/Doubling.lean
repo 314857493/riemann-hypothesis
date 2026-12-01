@@ -204,25 +204,21 @@ integral coefficients is `(c ^ 4 - 64) u ^ 5`. -/
 lemma norm_lt_one_of_doublingForms_lt_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
     {u v : ℂ_[p]} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) (h₀ : ‖u ^ 2 - v ^ 2‖ < 1)
     (h₁ : ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1) : ‖u‖ < 1 := by
-  have hc_mem : c ∈ valRingCp p := hc
-  have hu : u ∈ valRingCp p := hu
-  have hv : v ∈ valRingCp p := hv
-  let x : ℂ_[p] := c ^ 2 * u - 8 * v
-  let y : ℂ_[p] := (x * (c ^ 2 * u + 4 * v) - 64 * u ^ 2) * u
-  have hcu : c ^ 2 * u ∈ valRingCp p := mul_mem (pow_mem hc_mem 2) hu
-  have hx : x ∈ valRingCp p := sub_mem hcu (mul_mem (ofNat_mem _ 8) hv)
-  have hy : y ∈ valRingCp p :=
-    mul_mem (sub_mem (mul_mem hx (add_mem hcu (mul_mem (ofNat_mem _ 4) hv)))
-      (mul_mem (ofNat_mem _ 64) (pow_mem hu 2))) hu
-  have h_eq : (c ^ 4 - 64) * u ^ 5 =
-      x * (u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)) + y * (u ^ 2 - v ^ 2) := by
-    simp only [x, y]
+  let c' : valRingCp p := ⟨c, hc⟩
+  let u' : valRingCp p := ⟨u, hu⟩
+  let v' : valRingCp p := ⟨v, hv⟩
+  let x := c' ^ 2 * u' - 8 * v'
+  let y := (x * (c' ^ 2 * u' + 4 * v') - 64 * u' ^ 2) * u'
+  have h_eq : (c' ^ 4 - 64) * u' ^ 5 =
+      x * (u' * v' * (4 * u' ^ 2 + c' ^ 2 * u' * v' + 4 * v' ^ 2)) + y * (u' ^ 2 - v' ^ 2) := by
+    dsimp only [x, y]
     ring
   have h_lt : ‖(c ^ 4 - 64) * u ^ 5‖ < 1 := by
+    change ‖(((c' ^ 4 - 64) * u' ^ 5 : valRingCp p) : ℂ_[p])‖ < 1
     rw [h_eq]
     refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
-    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) hx).trans_lt h₁)
-    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) hy).trans_lt h₀)
+    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) x.property).trans_lt h₁)
+    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) y.property).trans_lt h₀)
   rw [norm_mul, h_disc, one_mul, norm_pow] at h_lt
   exact (pow_lt_one_iff_of_nonneg (norm_nonneg u) (by norm_num)).1 h_lt
 
@@ -230,14 +226,12 @@ lemma norm_lt_one_of_doublingForms_lt_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_
 pairs of maximum norm `1` to pairs of maximum norm `1`. -/
 lemma norm_doublingForms_eq_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
     {w : ℂ_[p] × ℂ_[p]} (hw : ‖w‖ = 1) : ‖doublingForms c w‖ = 1 := by
-  have hc_mem : c ∈ valRingCp p := hc
   obtain ⟨u, v⟩ := w
   have hu : u ∈ valRingCp p := (norm_fst_le (u, v)).trans hw.le
   have hv : v ∈ valRingCp p := (norm_snd_le (u, v)).trans hw.le
-  refine le_antisymm (max_le ?_ ?_) (not_lt.1 fun h_lt ↦ ?_)
-  · exact pow_mem (sub_mem (pow_mem hu 2) (pow_mem hv 2)) 2
-  · exact mul_mem (mul_mem hu hv) (add_mem (add_mem (mul_mem (ofNat_mem _ 4) (pow_mem hu 2))
-      (mul_mem (mul_mem (pow_mem hc_mem 2) hu) hv)) (mul_mem (ofNat_mem _ 4) (pow_mem hv 2)))
+  refine le_antisymm ?_ (not_lt.1 fun h_lt ↦ ?_)
+  · let w' := doublingForms (⟨c, hc⟩ : valRingCp p) (⟨u, hu⟩, ⟨v, hv⟩)
+    exact max_le w'.1.property w'.2.property
   -- Otherwise both coordinates of the pair have norm less than `1`.
   · obtain ⟨h₀, h₁⟩ : ‖(u ^ 2 - v ^ 2) ^ 2‖ < 1 ∧
         ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1 := max_lt_iff.1 h_lt

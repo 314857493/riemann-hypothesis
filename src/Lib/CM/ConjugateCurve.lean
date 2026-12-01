@@ -175,6 +175,28 @@ lemma exists_conjugate_factor_of_mem {z : ℂ} (hz : z + C'.t ∈ C'.Λ) :
     by simp [hθz, hθt], ?_, by rw [hμ₃, hr, div_mul_cancel₀ _ hGt]⟩
   rw [hμ₂, map_pow, ← mul_pow, hq, div_mul_cancel₀ _ hσt]
 
+/-- Let `σ` be a ring automorphism of `ℂ`, let `C`, `C'` be CM lattices with `C'.a₁ = σ C.a₁`, and
+let `z : ℂ` satisfy `z + C'.t ∉ C'.Λ`. Pulling back the curve coordinates of `z` on `C'` by `σ⁻¹`
+yields a point `w ∉ C.Λ` whose Weierstrass coordinates `(℘, ℘')` for `C.periodPair` satisfy
+`℘(w) = σ⁻¹ (C'.translatedX z) + ℘(C.t)` and `℘'(w) = σ⁻¹ (℘'(z + C'.t))`, where the right-hand
+`℘'` is for `C'.periodPair`. -/
+private lemma exists_weierstrassP_eq_of_conjugate (ha₁ : C'.a₁ = σ C.a₁) {z : ℂ}
+    (hz : z + C'.t ∉ C'.Λ) :
+    ∃ w ∉ C.Λ,
+      ℘[C.periodPair] w = σ.symm (C'.translatedX z) + ℘[C.periodPair] C.t ∧
+      ℘'[C.periodPair] w = σ.symm (℘'[C'.periodPair] (z + C'.t)) := by
+  -- Pull the point `(x, y)(z)` of the cubic of `C'` back by `σ`; it lies on the cubic of `C`.
+  -- In Weierstrass coordinates `(℘, ℘')` it is the image of some `w`.
+  apply C.exists_weierstrassP_eq_of_cubic
+  have h_curve : σ.symm (C'.translatedY z) ^ 2 +
+      C.a₁ * σ.symm (C'.translatedX z) * σ.symm (C'.translatedY z) =
+        σ.symm (C'.translatedX z) ^ 3 + σ.symm (C'.translatedX z) := by
+    simpa [ha₁] using congrArg σ.symm (C'.weierstrass_equation hz)
+  simp only [translatedY, ha₁, map_div₀, map_sub, map_mul, map_ofNat,
+    RingEquiv.symm_apply_apply] at h_curve
+  -- Express `g₂` and `g₃` through `a₁` and `℘(t)`.
+  grind [CMLattice, g₂_eq, g₃_eq]
+
 /-- The case `θ' z ≠ 0` of `exists_conjugate_point`, where `θ'` is the theta function `C'.θ`: let
 `σ` be an automorphism of `ℂ`, let `C`, `C'` be CM lattices with `C'.a₁ = σ C.a₁`, and let `z`
 satisfy `z + C'.t ∉ C'.Λ`, i.e. `z` is not congruent to the point `t` of order two of `C'`. Then for
@@ -186,21 +208,12 @@ lemma exists_conjugate_point_of_notMem (ha₁ : C'.a₁ = σ C.a₁) {z : ℂ} (
       C'.θ z = μ * σ (C.θ u) ∧
       C'.σ z ^ 2 = μ ^ 2 * σ (C.σ u ^ 2) ∧
       C'.translatedYThetaCube z = μ ^ 3 * σ (C.translatedYThetaCube u) := by
-  -- Pull the point `(x, y)(z)` of the cubic of `C'` back by `σ`; it lies on the cubic of `C`.
-  -- In Weierstrass coordinates `(℘, ℘')` it is the image of some `w`; take `u = w - C.t`.
+  -- Take `u = w - C.t`.
   obtain ⟨w, hw, hwx, hwy⟩ :
       ∃ w ∉ C.Λ,
         ℘[C.periodPair] w = σ.symm (C'.translatedX z) + ℘[C.periodPair] C.t ∧
-        ℘'[C.periodPair] w = σ.symm (℘'[C'.periodPair] (z + C'.t)) := by
-    apply C.exists_weierstrassP_eq_of_cubic
-    have h_curve : σ.symm (C'.translatedY z) ^ 2 +
-        C.a₁ * σ.symm (C'.translatedX z) * σ.symm (C'.translatedY z) =
-          σ.symm (C'.translatedX z) ^ 3 + σ.symm (C'.translatedX z) := by
-      simpa [ha₁] using congrArg σ.symm (C'.weierstrass_equation hz)
-    simp only [translatedY, ha₁, map_div₀, map_sub, map_mul, map_ofNat,
-      RingEquiv.symm_apply_apply] at h_curve
-    -- Express `g₂` and `g₃` through `a₁` and `℘(t)`.
-    grind [CMLattice, g₂_eq, g₃_eq]
+        ℘'[C.periodPair] w = σ.symm (℘'[C'.periodPair] (z + C'.t)) :=
+    exists_weierstrassP_eq_of_conjugate σ ha₁ hz
   -- By `sigma_sq_eq_and_translatedYThetaCube_eq`, `C.σ ^ 2 = xθ²` and `translatedYThetaCube = yθ³`
   -- at `u`, likewise for `C'` at `z`, and `x`, `y` are conjugate there.
   have hθz : C'.θ z ≠ 0 := by simpa using hz
@@ -641,12 +654,18 @@ lemma apply_mul_eq_zero_iff_of_transport {C D : CMLattice d} {a u u' μ : ℂ} {
   obtain ⟨N, hN⟩ := exists_forall_apply_mul_eq_pow_mul σ ha transport
   simp [hN hf hfg hg, hμ]
 
-/-- If `n ≠ 0`, the lattice of `C` is `2 n² w 𝓞_K` and the translate of `θ` by `2 n² s w` vanishes
+/-- If the lattice of `C` is `2 n² w 𝓞_K` and the translate of `θ` by `2 n² s w` vanishes
 at `n z`, then `z = (b - 2 n s) w` for some `b ∈ quadInt d`. -/
 lemma exists_quadInt_of_twistedTranslate_theta_eq_zero (C : CMLattice d) {n : ℤ} {s w z : ℂ}
-    (hn : n ≠ 0) (hΛ : ∀ {l : ℂ}, l ∈ C.latticeModule ↔ ∃ a ∈ quadInt d, 2 * n ^ 2 * w * a = l)
+    (hΛ : ∀ {l : ℂ}, l ∈ C.latticeModule ↔ ∃ a ∈ quadInt d, 2 * n ^ 2 * w * a = l)
     (hz : C.twistedTranslate 1 (s * (2 * n ^ 2 * w)) C.θ (n * z) = 0) :
     ∃ b ∈ quadInt d, z = (b - (n * s + n * s)) * w := by
+  have hn : n ≠ 0 := by
+    intro hn
+    obtain ⟨a, -, h_period⟩ := hΛ.1 C.two_t_mem
+    have h_double : C.t + C.t = 0 := by simpa [hn] using h_period.symm
+    have h_t : C.t = 0 := by linear_combination h_double / 2
+    exact C.t_notMem (h_t ▸ zero_mem C.Λ)
   replace hz : n * z + s * (2 * n ^ 2 * w) + C.t ∈ C.Λ := by simpa [thetaShift_apply] using hz
   -- Twice a point congruent to `C.t` modulo the lattice is a period.
   obtain ⟨b, hb, hb_eq⟩ : ∃ b ∈ quadInt d, 2 * n ^ 2 * w * b =
@@ -746,7 +765,7 @@ lemma exists_taylorVia_twistedTranslate_theta (hD : D.a₁ = σ C.a₁) (Ω : �
   obtain ⟨g, hg, hg_ser, -⟩ := transport h_sec
   obtain ⟨c, hc⟩ := C.exists_eq_const_mul_twistedTranslate_theta C (Int.cast_ne_zero.2 hn)
     (C.twistedTranslate_theta_comp_intCast_mul_mem hs hΩ) hg fun z hz ↦ by
-      obtain ⟨b, hb, rfl⟩ := C.exists_quadInt_of_twistedTranslate_theta_eq_zero hn hΛ hz
+      obtain ⟨b, hb, rfl⟩ := C.exists_quadInt_of_twistedTranslate_theta_eq_zero hΛ hz
       have h_pt (u : ℂ) :
           n * ((b - (n * s + n * s)) * u) + s * (2 * n ^ 2 * u) = n * b * u := by ring
       refine (apply_mul_eq_zero_iff_of_transport σ.symm hμ (sub_mem hb (add_mem hs hs))

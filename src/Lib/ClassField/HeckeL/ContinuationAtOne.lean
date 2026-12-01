@@ -8,6 +8,7 @@ import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.HeckeL.EulerProduct
 public import Lib.ClassField.HeckeL.IdelicThetaSum
@@ -354,9 +355,6 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
     obtain ⟨I, hI⟩ := FractionalIdeal.le_one_iff_exists_coeIdeal.mp
       ((ideleDivisor_le_one_iff x).mpr hx)
     simp [← hI, coeIdeal_inj]
-  have h_countable : Countable (Ideal (𝓞 K)) :=
-    .of_preimage_singleton fun N ↦
-      (Ring.HasFiniteQuotients.finite_absNorm_eq (S := 𝓞 K) N).countable
   -- Integrate term by term; the coefficients `χ I * N I ^ (-s)` sum to the Euler product.
   have h_value : ∫ x, Z x ∂μ = eulerProd (heckeCoeff ψ S) s * μ.real W := by
     simp only [h_Z]
@@ -403,16 +401,10 @@ lemma exists_continuousAlgHom_mixedEmbedding_eq (w : InfinitePlace K) :
     else (evalAlgHom _ _ ⟨w, not_isReal_iff_isComplex.mp hw⟩).comp (AlgHom.snd ℝ _ _)
   have h_coord (x : K) : coord (mixedEmbedding K x) = w.embedding x := by
     by_cases hw : w.IsReal <;> simp [coord, hw]
-  let p : mixedEmbedding.mixedSpace K →ₐ[ℝ] ℂ :=
-    .comp (if w.embedding = Φ w then AlgHom.id ℝ ℂ else conjAe) coord
-  refine ⟨⟨p, p.toLinearMap.continuous_of_finiteDimensional⟩, fun x ↦ ?_⟩
-  by_cases h_eq : w.embedding = Φ w
-  · simp [p, h_eq, h_coord]
-  · -- `w.embedding` is `Φ w` or its conjugate, since `Φ w` induces the place `w`.
-    have h_conj : w.embedding = ComplexEmbedding.conjugate (Φ w) := by
-      simpa [mk_Φ, h_eq] using embedding_mk_eq (Φ w)
-    simp only [p, ite_eq_right h_eq]
-    simp [h_coord, h_conj]
+  obtain ⟨σ, -, hσ⟩ := exists_measurePreserving_algEquiv_of_mk_eq w.embedding (Φ w) (by simp)
+  let p := σ.toAlgHom.comp coord
+  exact ⟨⟨p, p.toLinearMap.continuous_of_finiteDimensional⟩, fun x ↦
+    (congrArg σ (h_coord x)).trans (hσ x)⟩
 
 open Units in
 /-- Let `ψ` satisfy `IsHeckeOfType ψ n`. There is a finite idele `d`, a level of `ψ`, such that

@@ -334,8 +334,8 @@ lemma New.length_shaOdd_zero_le_addVal_classNumber (E : Type) [Field E] [NumberF
 
 /-- The last step of splitting by characters. Let `x` be odd: `x (conjGal g) = -x g`, where
 `conjGal g = c g c` for the complex conjugation `c`. Let finitely many maps `z ψ` satisfy
-`∑ ψ, z ψ (ι h) = φ(N) x (conjGal h) - φ(N) x h` for all `h`, `z ψ (ι (conjGal g)) = z ψ (ι g)`, and
-`conjGal (conjGal g) = g`. Then `4 φ(N)` kills `x`. -/
+`∑ ψ, z ψ (ι h) = φ(N) x (conjGal h) - φ(N) x h` for all `h` and
+`z ψ (ι (conjGal g)) = z ψ (ι g)` for all `ψ` and `g`. Then `4 φ(N)` kills `x`. -/
 private lemma four_mul_totient_smul_eq_zero_of_sum_eq {E : Type} [Field E] [NumberField E]
     [IsCMField E] [Algebra E Ω] {N l n : ℕ} {O : Type} [CommRing O]
     {x : Gal(Ω/E) → Unit → QuotSpan (l ^ n : O)} (hx_odd : ∀ g : Gal(Ω/E), x (conjGal g) = -x g)
@@ -343,15 +343,14 @@ private lemma four_mul_totient_smul_eq_zero_of_sum_eq {E : Type} [Field E] [Numb
     (h_sum : ∀ h : Gal(Ω/E), ∑ ψ : Ψ, z ψ (ι h) =
       ((φ N : ℕ) : QuotSpan (l ^ n : O)) * x (conjGal h) () -
         ((φ N : ℕ) : QuotSpan (l ^ n : O)) * x h ())
-    (h_even : ∀ (ψ : Ψ) (g : Gal(Ω/E)), z ψ (ι (conjGal g)) = z ψ (ι g))
-    (h_conj_conj : ∀ g : Gal(Ω/E), conjGal (conjGal g) = g) :
+    (h_even : ∀ (ψ : Ψ) (g : Gal(Ω/E)), z ψ (ι (conjGal g)) = z ψ (ι g)) :
     (4 * φ N) • x = 0 := by
   ext g u
   -- Compare `g` with `c = conjGal g`: `φ(N) (x c - x g) = φ(N) (x g - x c)`, and `x c = -x g`.
   have hx_sum : x g () + x (conjGal g) () = 0 := by rw [hx_odd g, Pi.neg_apply, add_neg_cancel]
   have h_even_sum : ∑ ψ : Ψ, z ψ (ι (conjGal g)) = ∑ ψ : Ψ, z ψ (ι g) :=
     Fintype.sum_congr _ _ fun ψ ↦ h_even ψ g
-  rw [h_sum, h_sum, h_conj_conj] at h_even_sum
+  rw [h_sum, h_sum, conjGal_conjGal] at h_even_sum
   change (4 * φ N) • x g () = 0
   simp only [nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
   linear_combination h_even_sum + 2 * ((φ N : ℕ) : QuotSpan (l ^ n : O)) * hx_sum
@@ -491,8 +490,7 @@ lemma New.exists_character_components {N : ℕ} [NeZero N] {E : Type} [Field E] 
         ((φ N : ℕ) : QuotSpan (l ^ n : O)) * x h () := by
     simp [cast_smul_eq_nsmul, z, T, σ, hS, cyclotomicPowDirichlet, ← sum_smul,
       ← mul_sum, sum_comm, fun g ↦ h_add 1 (ι g) g (conjGal g), smul_sub]
-  have h_conj_conj (g : Gal(Ω/E)) : conjGal (conjGal g) = g := hι.injective (by simp)
-  exact four_mul_totient_smul_eq_zero_of_sum_eq (h_minus he) h_sum h_even h_conj_conj
+  exact four_mul_totient_smul_eq_zero_of_sum_eq (h_minus he) h_sum h_even
 
 /-- The size of the integer in `New.exists_length_shaOdd_le`. Let `y = N + t + 3` and let
 `X e ≤ 2 ^ (N + e + 3) ^ 6` for `e ≠ 0`. Then the product over `0 < e < t` of `4 φ(N) · 4 (X e)²`,

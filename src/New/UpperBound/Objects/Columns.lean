@@ -355,8 +355,8 @@ completions at `P`, and `diagN (P := P) (N := N) n S` is `diag (1, …, 1, N)` a
 `P \ S`. For an embedding `ι` of `ℂ` into `ℂ_[N]` and `k ≤ k'`, the `N`-adic size of
 `detCharAt χ k'` at this matrix is at most that of `detCharAt χ k`, whatever the sizes of the two
 matrices. -/
-lemma norm_detCharAt_diagN_anti [h : IsSplitLevel P N] {ι : ℂ →+* ℂ_[N]} {χ : HeckeChar E}
-    {k k' : ℕ} (hk : k ≤ k') :
+lemma norm_detCharAt_diagN_anti [h : IsSplitLevel P N] {F : Type*} [FunLike F ℂ ℂ_[N]]
+    [RingHomClass F ℂ ℂ_[N]] {ι : F} {χ : HeckeChar E} {k k' : ℕ} (hk : k ≤ k') :
     ‖ι (detCharAt χ k' (diagN (P := P) (N := N) n S))‖ ≤
       ‖ι (detCharAt χ k (diagN (P := P) (N := N) n' S))‖ := by
   classical

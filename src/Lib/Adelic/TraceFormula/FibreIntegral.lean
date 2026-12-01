@@ -124,10 +124,6 @@ noncomputable def TestFunction.setIndicator {V : Set Y} (hV_open : IsOpen V)
     (LocallyConstant.indicator 1 ⟨hV_compact.isClosed, hV_open⟩).isLocallyConstant,
     HasCompactSupport.intro hV_compact fun _ hy ↦ indicator_of_notMem hy _, subset_univ _⟩
 
-/-- The characteristic function of `V`, as a test function, is `V.indicator 1`. -/
-lemma TestFunction.setIndicator_apply {V : Set Y} (hV_open : IsOpen V) (hV_compact : IsCompact V)
-    (y : Y) : (setIndicator hV_open hV_compact).val y = V.indicator 1 y := rfl
-
 end Space
 
 /-- A test function on a closed subset `C` of a locally compact Hausdorff non-archimedean group is
@@ -251,13 +247,14 @@ lemma TestFunction.exists_eq_sum_tensor {K : Subgroup Γ} (hK_open : IsOpen (K :
     h_notMem (h_finite.mem_toFinset.2 ⟨(g, y), hp, rfl⟩)).symm
 
 /-- **Uniqueness of Haar measure, with a parameter.** Let the group `Γ` have a compact open subgroup
-`K`, and let `Λ` be a linear form on the test functions (locally constant, of compact support) on
-`Γ × Y` that is invariant under left translations in the first variable and kills the functions
-that vanish on `Γ × X`. Then `Λ Ψ = 0` if the integral of `Ψ (·, y)` for a left Haar measure `μ`
-vanishes for each `y ∈ X`. -/
+`K`, and let `Λ` be a `ℂ`-linear map from the test functions (locally constant, of compact support)
+on `Γ × Y` to a `ℂ`-module `N` that is invariant under left translations in the first variable and
+kills the functions that vanish on `Γ × X`. Then `Λ Ψ = 0` if the integral of `Ψ (·, y)` for a left
+Haar measure `μ` vanishes for each `y ∈ X`. -/
 theorem TestFunction.map_eq_zero_of_integral_eq_zero [MeasurableSpace Γ] [BorelSpace Γ]
     {K : Subgroup Γ} (hK_open : IsOpen (K : Set Γ)) (hK_compact : IsCompact (K : Set Γ))
-    (μ : Measure Γ) [μ.IsHaarMeasure] {X : Set Y} {Λ : TestFunction (Γ × Y) →ₗ[ℂ] ℂ}
+    (μ : Measure Γ) [μ.IsHaarMeasure] {X : Set Y} {N : Type*} [AddCommGroup N] [Module ℂ N]
+    {Λ : TestFunction (Γ × Y) →ₗ[ℂ] N}
     (h_left : ∀ (a : Γ) (Ψ Ψ' : TestFunction (Γ × Y)),
       (∀ (g : Γ) (y : Y), Ψ'.val (g, y) = Ψ.val (a⁻¹ * g, y)) → Λ Ψ' = Λ Ψ)
     (h_zero : ∀ Ψ : TestFunction (Γ × Y), (∀ g : Γ, ∀ y ∈ X, Ψ.val (g, y) = 0) → Λ Ψ = 0)

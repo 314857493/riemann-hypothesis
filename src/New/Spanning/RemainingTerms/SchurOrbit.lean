@@ -721,6 +721,32 @@ lemma kernelBound_nonneg (hb : 0 ≤ S.b) (v : NumberField.InfinitePlace E) :
   positivity
 
 omit [HasPrimitiveRoot5040 E] in
+/-- For an admissible filling datum `S` of shape `𝔰` over `E` and `j ≤ 𝔰.ϱ + 1`, the power
+`(((2 * S.frameBoxRadius ^ 2) ^ (min 𝔰.ϱ j + 1) * S.N ^ j) ^ f) ^ min 𝔰.ϱ j`, where
+`f = numInfPlaces E`, is at most `S.tailScale`. -/
+private lemma pow_frameBoxRadius_mul_N_pow_le_tailScale :
+    (((2 * S.frameBoxRadius ^ 2) ^ (min 𝔰.ϱ j + 1) * S.N ^ j.val) ^ numInfPlaces E) ^
+        min 𝔰.ϱ j ≤ S.tailScale := by
+  have hb : 2 ≤ S.b := two_le_b
+  have h_exp : (37 * 𝔰.n * 2 + 1) * (min 𝔰.ϱ j + 1) + 60 * 𝔰.n * j ≤ 135 * 𝔰.n ^ 2 := by
+    have h_min : min 𝔰.ϱ j + 1 ≤ 𝔰.n := Nat.succ_le_succ (min_le_left 𝔰.ϱ j)
+    have h_le : j.val ≤ 𝔰.n := j.is_le
+    have h_sq : 𝔰.n ≤ 𝔰.n ^ 2 := Nat.le_self_pow two_ne_zero 𝔰.n
+    calc _ ≤ (37 * 𝔰.n * 2 + 1) * 𝔰.n + 60 * 𝔰.n * 𝔰.n := by gcongr
+      _ = 134 * 𝔰.n ^ 2 + 𝔰.n := by ring
+      _ ≤ 135 * 𝔰.n ^ 2 := by linarith
+  -- Here `frameBoxRadius = b ^ (37 n)`, `2 ≤ b` and `N ≤ b ^ (60 n)`.
+  have h_base : (2 * S.frameBoxRadius ^ 2) ^ (min 𝔰.ϱ j + 1) * S.N ^ j.val ≤
+      S.b ^ (135 * 𝔰.n ^ 2) := by
+    grw [frameBoxRadius, hb, N_le, ← pow_mul, ← pow_succ', ← pow_mul, ← pow_mul, ← pow_add]
+    exact pow_le_pow_right₀ S.one_le_b h_exp
+  calc _ ≤ ((S.b ^ (135 * 𝔰.n ^ 2)) ^ numInfPlaces E) ^ min 𝔰.ϱ j := by grw [h_base]
+    _ ≤ S.b ^ (135 * 𝔰.n ^ 2 * numInfPlaces E * 𝔰.ϱ) := by
+        rw [← pow_mul, ← pow_mul, ← mul_assoc]
+        exact pow_le_pow_right₀ S.one_le_b (by grw [min_le_left])
+    _ ≤ S.tailScale := pow_le_tailScale (by lia)
+
+omit [HasPrimitiveRoot5040 E] in
 /-- Let `γ` be a term of cell rank `j ≥ 1` over the block `(c, s, c')` and let `i = min ϱ j`. The
 number `kernelBound j γ v` bounds the integral over `X₀ ^ i` of the kernel of Schur's test at the
 place `v`. Its product over the `f` infinite places is at most
@@ -731,7 +757,6 @@ lemma prod_kernelBound_le (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCe
     ∏ v : NumberField.InfinitePlace E, S.kernelBound j γ v ≤
       S.tailScale * (S.b ^ 13 / S.M ^ 2) ^ (min 𝔰.ϱ j * 𝔰.k * numInfPlaces E) *
         (√(S.minorNorm j γ))⁻¹ ^ 𝔰.k := by
-  have hb : 2 ≤ S.b := two_le_b
   have hN : 0 < S.N := S.N_prime.pos
   set P : ℝ := ∏ v, ‖Φ v (leadingMinor (S.frameProducts γ) j)‖ with hP
   -- The minor is a nonzero integer of `E`.
@@ -742,24 +767,8 @@ lemma prod_kernelBound_le (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCe
       sqrt_sq (by positivity), pow_mul]
   have h_small : (((2 * S.frameBoxRadius ^ 2) ^ (min 𝔰.ϱ j + 1) * S.N ^ j.1) ^ numInfPlaces E / P) ^
       min 𝔰.ϱ j ≤ S.tailScale := by
-    have h_exp : (37 * 𝔰.n * 2 + 1) * (min 𝔰.ϱ j + 1) + 60 * 𝔰.n * j ≤ 135 * 𝔰.n ^ 2 := by
-      have h_min : min 𝔰.ϱ j + 1 ≤ 𝔰.n := Nat.succ_le_succ (min_le_left 𝔰.ϱ j)
-      have h_le : j.val ≤ 𝔰.n := j.is_le
-      have h_sq : 𝔰.n ≤ 𝔰.n ^ 2 := Nat.le_self_pow two_ne_zero 𝔰.n
-      calc _ ≤ (37 * 𝔰.n * 2 + 1) * 𝔰.n + 60 * 𝔰.n * 𝔰.n := by gcongr
-        _ = 134 * 𝔰.n ^ 2 + 𝔰.n := by ring
-        _ ≤ 135 * 𝔰.n ^ 2 := by linarith
-    -- Here `frameBoxRadius = b ^ (37 n)`, `2 ≤ b` and `N ≤ b ^ (60 n)`.
-    have h_base : (2 * S.frameBoxRadius ^ 2) ^ (min 𝔰.ϱ j + 1) * S.N ^ j.val ≤
-        S.b ^ (135 * 𝔰.n ^ 2) := by
-      grw [frameBoxRadius, hb, N_le, ← pow_mul, ← pow_succ', ← pow_mul, ← pow_mul, ← pow_add]
-      exact pow_le_pow_right₀ S.one_le_b h_exp
-    calc _ ≤ ((S.b ^ (135 * 𝔰.n ^ 2)) ^ numInfPlaces E) ^ min 𝔰.ϱ j := by
-          grw [← h_one_le, div_one, h_base]
-      _ ≤ S.b ^ (135 * 𝔰.n ^ 2 * numInfPlaces E * 𝔰.ϱ) := by
-          rw [← pow_mul, ← pow_mul, ← mul_assoc]
-          exact pow_le_pow_right₀ S.one_le_b (by grw [min_le_left])
-      _ ≤ S.tailScale := pow_le_tailScale (by lia)
+    grw [← h_one_le, div_one]
+    exact pow_frameBoxRadius_mul_N_pow_le_tailScale (S := S) (j := j)
   calc ∏ v : InfinitePlace E, S.kernelBound j γ v
       ≤ ∏ v : InfinitePlace E, ((2 * S.frameBoxRadius ^ 2) ^ (min 𝔰.ϱ j + 1) * S.N ^ j.val /
             ‖Φ v (leadingMinor (S.frameProducts γ) j)‖) ^ min 𝔰.ϱ j *
@@ -772,7 +781,7 @@ lemma prod_kernelBound_le (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCe
         rw [prod_mul_distrib, prod_pow, prod_pow, Finset.prod_div_distrib, Finset.prod_div_distrib,
           Finset.prod_const, Finset.prod_const, card_univ]
     _ ≤ S.tailScale * (((S.b ^ 13 / S.M ^ 2) ^ min 𝔰.ϱ j * S.N ^ (j - 𝔰.ϱ)) ^
-          numInfPlaces E / P) ^ 𝔰.k := by grw [h_small]
+          numInfPlaces E / P) ^ 𝔰.k := by have := S.b_pos; grw [h_small]
     _ = _ := by
         rw [h_sqrt, inv_div]
         ring

@@ -1016,6 +1016,36 @@ lemma IsPointSum.map_eq_pointClass {d : ℕ} {z : X (CommAlgCat.of k k)}
     HodgeH.map (π (offPoints {z})) ξ₀ = pointClass d z := by
   rw [h_mult.map_eq_smul_pointClass, Pi.one_apply, one_smul]
 
+/-- Over a field `k`, on a separated `X`, let `ξ` be a relative class on `(X, U)` with
+multiplicities `n` at a set `s` of `k`-points (`IsPointSum s n ξ`). Suppose `ξ` is the sum of the
+pull-backs of classes `x` on `(X, A)` and `y` on `(X, B)`, where `B` is the complement
+`offPoints t'` of a set `t'` of `k`-points. Then `x` has the same multiplicities `n` on
+`t = s \ t'`. -/
+private lemma IsPointSum.of_eq_add {s t : Set (X (CommAlgCat.of k k))}
+    {n : X.obj (CommAlgCat.of k k) → k} (h_mult : IsPointSum s n ξ)
+    {A B : Subfunctor X} {l : U ≤ A.preimage (𝟙 X)} {l' : U ≤ B.preimage (𝟙 X)}
+    {x : HodgeH (relFreeAb A) d} {y : HodgeH (relFreeAb B) d}
+    (t' : Set (X (CommAlgCat.of k k)))
+    (h_sum : ξ = .map (map (𝟙 X) (U := A) l) x + .map (map (𝟙 X) (U := B) l') y)
+    (hB : B = offPoints t') (ht : t = s \ t') : IsPointSum t n x := by
+  -- In such a sum, a class with support `t'` vanishes on the chart at a point `w ∉ t'`, as that
+  -- chart misses `t'`; so the other summand has the multiplicity of `ξ` at `w`.
+  subst hB ht
+  rintro w ⟨hw, hw'⟩
+  obtain ⟨a, g, ha, cut, h_le_chart, local_eq⟩ := h_mult w hw
+  have h_vanish : map _ h_le_chart ≫ map _ l' = 0 := by
+    refine hom_ext fun C σ ↦ mk_eq_zero fun K φ hK ↦ (mem_offPoints_iff hK).mp ?_
+    -- a point of the chart in `t'` is not `w`, so by `h_le_chart` and `l'` it lies in
+    -- `offPoints t'`
+    change X.map φ (X.map σ.down a.point) ∈ (offPoints t').obj K
+    rw [← X.map_comp_apply]
+    by_contra h_notMem
+    have hw_mem : w ∈ (offPoints t').obj (CommAlgCat.of k k) := by
+      aesop (add simp [mem_offPoints_iff, ComesFromPoints, toIsField])
+    obtain ⟨O, -, h_mem_O, hO_le⟩ := exists_isOpenSubfunctor_le_offPoints hw_mem hK h_notMem
+    tauto
+  exact ⟨a, g, ha, cut, _, by simpa [h_sum, h_vanish] using local_eq⟩
+
 /-- On a separated `X`, a class with support in a finite set `s` of `k`-points and
 multiplicities `n` maps to `∑ z ∈ s, n z • pointClass d z` in the Hodge cohomology of `X`. -/
 lemma IsPointSum.map_eq_sum_pointClass {s : Finset (X (CommAlgCat.of k k))}
@@ -1048,35 +1078,13 @@ lemma IsPointSum.map_eq_sum_pointClass {s : Finset (X (CommAlgCat.of k k))}
   obtain ⟨y : HodgeH .., hy : y.map (relFreeAb.map _ (by simp)) = _⟩ :=
     ((LongExactSeq.contravariant ((shortExact_triple ..).2.map_of_exact (restrictAlong _))
       _).exact_f_g d _).1 h_diff
-  -- In such a sum, a class with support `t'` vanishes on the chart at a point `w ∉ t'`, as that
-  -- chart misses `t'`; so the other summand has the multiplicity of `ξ` at `w`.
-  have h_isPointSum_of_eq_add {t : Set (X (CommAlgCat.of k k))} {A B : Subfunctor X}
-      {l : offPoints {z} ⊓ V ≤ A.preimage (𝟙 X)} {l' : offPoints {z} ⊓ V ≤ B.preimage (𝟙 X)}
-      {x : HodgeH (relFreeAb A) d} {y : HodgeH (relFreeAb B) d} (t' : Set (X (CommAlgCat.of k k)))
-      (h_sum : ξ = .map (map (𝟙 X) (U := A) l) x + .map (map (𝟙 X) (U := B) l') y)
-      (hB : B = offPoints t') (ht : t = ↑(insert z s) \ t') : IsPointSum t n x := by
-    subst hB ht
-    rintro w ⟨hw, hw'⟩
-    obtain ⟨a, g, ha, cut, h_le_chart, local_eq⟩ := h_mult w hw
-    have h_vanish : map _ h_le_chart ≫ map _ l' = 0 := by
-      refine hom_ext fun C σ ↦ mk_eq_zero fun K φ hK ↦ (mem_offPoints_iff hK).mp ?_
-      -- a point of the chart in `t'` is not `w`, so by `h_le_chart` and `l'` it lies in
-      -- `offPoints t'`
-      change X.map φ (X.map σ.down a.point) ∈ (offPoints t').obj K
-      rw [← X.map_comp_apply]
-      by_contra h_notMem
-      have hw_mem : w ∈ (offPoints t').obj (CommAlgCat.of k k) := by
-        aesop (add simp [mem_offPoints_iff, ComesFromPoints, toIsField])
-      obtain ⟨O, -, h_mem_O, hO_le⟩ := exists_isOpenSubfunctor_le_offPoints hw_mem hK h_notMem
-      tauto
-    exact ⟨a, g, ha, cut, _, by simpa [h_sum, h_vanish] using local_eq⟩
   obtain rfl := add_eq_of_eq_sub' hy
   -- The case of one point applies to `x`, the induction hypothesis to `y`.
-  have hx_sum : IsPointSum {z} n x := h_isPointSum_of_eq_add s rfl (by simp [V]) (by
+  have hx_sum : IsPointSum {z} n x := h_mult.of_eq_add s rfl (by simp [V]) (by
     ext w
     simp only [Set.mem_singleton_iff, Set.mem_sdiff, Finset.mem_coe, Finset.mem_insert]
     exact ⟨fun hw ↦ ⟨Or.inl hw, hw ▸ hz⟩, fun ⟨h, hns⟩ ↦ h.resolve_right hns⟩)
-  have hy_sum : IsPointSum s n y := h_isPointSum_of_eq_add {z} (add_comm ..) rfl (by
+  have hy_sum : IsPointSum s n y := h_mult.of_eq_add {z} (add_comm ..) rfl (by
     rw [Finset.coe_insert,
       Set.insert_sdiff_self_of_notMem (by simpa only [Finset.mem_coe] using hz)])
   simp [V, hz, ← ih hy_sum, ← hx_sum.map_eq_smul_pointClass, π_map]

@@ -265,6 +265,34 @@ lemma frobContraction_evalAtOne (r ℓ : ℕ) (z : O) :
   rw [frobContraction, Matrix.map_apply, tensorDual_evalAtOne, ZMod.card, Matrix.smul_apply,
     smul_eq_mul, ← h_one, Matrix.map_apply]
 
+omit [NeZero N] in
+/-- The substitution that conjugates the generic matrix of each letter `j` by `g` through
+`T.embedding j` (`conjSubst`) sends the variable `X (s, b, c)` to the `(b, c)` entry of the
+conjugate `T.letterConj g⁻¹ s` of the generic matrix of the letter `s`. -/
+private lemma aeval_conjSubst_X_eq_letterConj (g : GL (Fin k) W) (s : ZMod N) (b c : Fin k) :
+    aeval (R := O) (fun v : ZMod N × Fin k × Fin k ↦
+        rename (fun u : Fin k × Fin k ↦ (v.1, u)) (conjSubst (T.embedding v.1) g (X v.2)))
+        (X (s, b, c)) =
+      (T.map C).letterConj g⁻¹ s (of fun b' c' : Fin k ↦ X (s, b', c')) b c := by
+  have h_lhs : aeval (R := O) (fun v : ZMod N × Fin k × Fin k ↦
+      rename (fun u : Fin k × Fin k ↦ (v.1, u)) (conjSubst (T.embedding v.1) g (X v.2)))
+      (X (s, b, c)) = ∑ b' : Fin k, ∑ c' : Fin k,
+      C (T.embedding s (g⁻¹.val b b')) * C (T.embedding s (g.val c' c)) * X (s, b', c') := by
+    rw [show aeval (R := O) (fun v : ZMod N × Fin k × Fin k ↦
+        rename (fun u : Fin k × Fin k ↦ (v.1, u)) (conjSubst (T.embedding v.1) g (X v.2)))
+        (X (s, b, c)) =
+        rename (fun u : Fin k × Fin k ↦ (s, u)) (conjSubst (T.embedding s) g (X (b, c))) from
+        aeval_X _ _,
+      conjSubst, linSubst, aeval_X, map_sum, sum_prod_type]
+    refine sum_congr rfl fun b' _ ↦ sum_congr rfl fun c' _ ↦ ?_
+    rw [map_smul, rename_X, kroneckerMap_apply, transpose_apply, smul_eq_C_mul, C_mul]
+  rw [h_lhs, sum_comm, letterConj, MonoidHom.coe_mk, OneHom.coe_mk, inv_inv, Matrix.mul_apply]
+  refine sum_congr rfl fun c' _ ↦ ?_
+  rw [Matrix.mul_apply, sum_mul]
+  refine sum_congr rfl fun b' _ ↦ ?_
+  rw [Matrix.map_apply, Matrix.map_apply, of_apply, mul_right_comm]
+  rfl
+
 /-- Let `T` be a Frobenius cycle, with ring maps `T.embedding j : W →+* O` for the letters
 `j ∈ ℤ/N`, and let `ρ(g) = T.letterRep n g` be the matrix of `g ∈ GL_k(W)` on polynomials of degree
 `n` in each of `N` groups of `k` variables. For a family `ψ` of factors,
@@ -305,21 +333,8 @@ lemma letterRep_mul_frobContraction {r ℓ : ℕ} {g : GL (Fin k) W} (hg : g ∈
       exact Finset.prod_congr rfl fun j _ ↦ hm j _
   let T' : FrobeniusCycle N W (MvPolynomial (ZMod N × Fin k × Fin k) O) := T.map C
   have h_entry (s : ZMod N) (b c : Fin k) :
-      conj (X (s, b, c)) = T'.letterConj g⁻¹ s (of fun b' c' : Fin k ↦ X (s, b', c')) b c := by
-    have h_lhs : conj (X (s, b, c)) = ∑ b' : Fin k, ∑ c' : Fin k,
-        C (T.embedding s (g⁻¹.val b b')) * C (T.embedding s (g.val c' c)) * X (s, b', c') := by
-      rw [show conj (X (s, b, c)) =
-          rename (fun u : Fin k × Fin k ↦ (s, u)) (conjSubst (T.embedding s) g (X (b, c))) from
-          aeval_X _ _,
-        conjSubst, linSubst, aeval_X, map_sum, sum_prod_type]
-      refine sum_congr rfl fun b' _ ↦ sum_congr rfl fun c' _ ↦ ?_
-      rw [map_smul, rename_X, kroneckerMap_apply, transpose_apply, smul_eq_C_mul, C_mul]
-    rw [h_lhs, sum_comm, letterConj, MonoidHom.coe_mk, OneHom.coe_mk, inv_inv, Matrix.mul_apply]
-    refine sum_congr rfl fun c' _ ↦ ?_
-    rw [Matrix.mul_apply, sum_mul]
-    refine sum_congr rfl fun b' _ ↦ ?_
-    rw [Matrix.map_apply, Matrix.map_apply, of_apply, mul_right_comm]
-    rfl
+      conj (X (s, b, c)) = T'.letterConj g⁻¹ s (of fun b' c' : Fin k ↦ X (s, b', c')) b c :=
+    T.aeval_conjSubst_X_eq_letterConj g s b c
   have h_frame : (fun (s : ZMod N) (d : ℕ) ↦
       T'.letterConj g s ((T.frobGenericMatrix s d).map conj.toRingHom)) =
         T.conjFrobGenericMatrix g := by

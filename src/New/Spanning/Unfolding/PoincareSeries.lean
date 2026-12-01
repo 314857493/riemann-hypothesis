@@ -660,19 +660,9 @@ theorem mem_principalLevel_iff_mem_termsOver {S : Filling E 𝔰} {c : S.Classes
       (S.translateByClassReps c c' γ)⁻¹ * (m * k : S.latticeStabilizer) := by
     simp [hm, translateByClassReps, mul_assoc]
   have h_red : S.reduction (m * k) = s := by rw [map_mul, hm_red, hk, one_mul]
-  rw [h_elem]
-  constructor
-  · intro h_mem
-    obtain ⟨n, hn_red, hn⟩ : ∃ n : S.latticeStabilizer, S.reduction n = 1 ∧
-        (n : S.GFin) = (S.translateByClassReps c c' γ)⁻¹ * (m * k : S.latticeStabilizer) :=
-          mem_map.1 h_mem
-    have h_term : S.reduction (m * k * n⁻¹) = s := by
-      rw [map_mul, map_inv, hn_red, h_red, inv_one, mul_one]
-    exact ⟨m * k * n⁻¹, h_term, by simp [hn, mul_assoc]⟩
-  · rintro ⟨n, hn_red, hn⟩
-    have h_one : S.reduction (n⁻¹ * (m * k)) = 1 := by
-      rw [map_mul, map_inv, hn_red, h_red, inv_mul_cancel]
-    exact mem_map.2 ⟨n⁻¹ * (m * k), h_one, by simp [hn]⟩
+  -- The two coset tests differ by inversion in the principal level subgroup.
+  rw [h_elem, ← h_red, mem_termsOver_reduction_iff, ← S.principalLevel.inv_mem_iff,
+    _root_.mul_inv_rev, inv_inv]
 
 /-- Let the filling data S be admissible, let T be a set of rational points, c and c' classes with
 representatives h_c and h_c', and s a family of matrices over the residue fields of the chosen
@@ -695,6 +685,50 @@ theorem amplitudeSum_apply_eq_integral_tsum {S : Filling E 𝔰} [S.IsAdmissible
     exact (le_tsum _ c').trans_lt (tsum_amplitudeMajorant_lt_top T c s)
   simpa only [amplitudeSum, amplitude, PiLp.smul_apply] using
     tsum_integral_apply (by fun_prop) h_fin i
+
+open scoped Classical in
+/-- Let the hermitian space `V` with grading `Y` and central element `η` fit the admissible filling
+data `S` via `X` (with infinite-place parameters `l` and `kw`), let `c` and `c'` be classes of
+`S`, let `i'` be a Bessel coordinate, and let `k` in `New.stdLevel` have reduction `s` at the
+chosen places. Then at `(x, X.classPoint c)` for any infinite-place point `x`, the `k`-translate of
+the Poincaré series `X.poincareMap` of the basis vector at `(c', i')` equals the sum over rational
+`γ` in `S.termsOver c s c'` of the cutoff `S.classCutoff c'` times the full Bessel function
+`S.besselFn .full` at `(S.ratToInf γ)⁻¹ * X.realHomeomorph x` and `i'`. -/
+private lemma formRep_poincareMap_classPoint {S : Filling E 𝔰} {V : Space E 𝔰.BesselIndex ε}
+    {l : NumberField.InfinitePlace E → HCParam ε} {kw : NumberField.InfinitePlace E → ℕ → ℕ}
+    {Y : Grading V S.N 𝔰.κ (2 * 𝔰.ϱ + 1)} {η : Gf E 𝔰.κ} {X : S.Fits V l kw Y η} [S.IsAdmissible]
+    (c c' : S.Classes) (i' : S.BesselCoord) {k : stdLevel E 𝔰.BesselIndex} {s : S.ResidueGL}
+    (hs : stdLevel.reduceFamily (fun w : Σ j : Fin 2, S.chosenPlaces j ↦ (w.snd : FinPlace E)) k =
+      Sigma.uncurry s)
+    (x : GInf E ε) :
+    (V.formRep (typeKernel l ε) (k : Gf E 𝔰.BesselIndex)
+      (X.poincareMap (EuclideanSpace.single (c', i') 1) : V.Form (typeKernel l ε)))
+        (x, X.classPoint c) =
+      ∑' γ : ↥(Set.univ ∩ S.termsOver c s c'),
+        (S.classCutoff c' ((S.ratToInf γ)⁻¹ * X.realHomeomorph x)).toReal •
+          S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i' := by
+  -- At `(x, x_c)` the term `γ⁻¹` of the series survives exactly when `γ` lies over `(c, s, c')`.
+  obtain ⟨hk_mem, hk_red⟩ := (X.reduction_finiteEquiv_iff k s).2 ⟨k.property, hs⟩
+  have h_one : (S.classRep c)⁻¹ * S.classRep c ∈ S.principalLevel := by simp
+  have h_term (γ : S.G E) :
+      X.cutBessel (c', i') ((X.ratEquiv γ⁻¹ : New.G E ε) * ((x, X.classPoint c) * (1, k.val))) =
+        if γ ∈ S.termsOver c s c' then
+          (S.classCutoff c' ((S.ratToInf γ)⁻¹ * X.realHomeomorph x)).toReal •
+            S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i' else 0 := by
+    rw [cutBessel_ratEquiv_mul]
+    simp [← mem_principalLevel_iff_mem_termsOver c' h_one hk_red γ, classPoint, mul_assoc]
+  calc
+    _ = ∑' γ : S.G E,
+        X.cutBessel (c', i')
+          ((X.ratEquiv γ⁻¹ : New.G E ε) * ((x, X.classPoint c) * (1, k.val))) := by
+      change (X.poincareMap (.single (c', i') 1)).val ((x, X.classPoint c) * (1, k.val)) = _
+      rw [X.coe_poincareMap]
+      simp [poincareSeries, ← ((Equiv.inv (S.G E)).trans X.ratEquiv.toEquiv).tsum_eq]
+    _ = _ := by
+      rw [_root_.tsum_subtype (Set.univ ∩ S.termsOver c s c') (fun γ : S.G E ↦
+        (S.classCutoff c' ((S.ratToInf γ)⁻¹ * X.realHomeomorph x)).toReal •
+          S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i')]
+      simp only [h_term, Set.univ_inter, Set.indicator]
 
 open scoped Classical in
 /-- Let the hermitian space V fit the admissible filling data S, and let 𝒫a be the Poincaré series
@@ -727,28 +761,8 @@ theorem petersson_poincare {S : Filling E 𝔰} {V : Space E 𝔰.BesselIndex ε
   have h_value (x : GInf E ε) : z (x, X.classPoint c) =
       ∑' γ : ↥(Set.univ ∩ S.termsOver c s c'),
         (S.classCutoff c' ((S.ratToInf γ)⁻¹ * X.realHomeomorph x)).toReal •
-          S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i' := by
-    obtain ⟨hk_mem, hk_red⟩ := (X.reduction_finiteEquiv_iff k s).2 ⟨k.property, hs⟩
-    have h_one : (S.classRep c)⁻¹ * S.classRep c ∈ S.principalLevel := by simp
-    have h_term (γ : S.G E) :
-        X.cutBessel (c', i') ((X.ratEquiv γ⁻¹ : New.G E ε) * ((x, X.classPoint c) * (1, k.val))) =
-          if γ ∈ S.termsOver c s c' then
-            (S.classCutoff c' ((S.ratToInf γ)⁻¹ * X.realHomeomorph x)).toReal •
-              S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i' else 0 := by
-      rw [cutBessel_ratEquiv_mul]
-      simp [← mem_principalLevel_iff_mem_termsOver c' h_one hk_red γ, classPoint, mul_assoc]
-    calc
-      _ = ∑' γ : S.G E,
-          X.cutBessel (c', i')
-            ((X.ratEquiv γ⁻¹ : New.G E ε) * ((x, X.classPoint c) * (1, k.val))) := by
-        change (X.poincareMap (.single (c', i') 1)).val ((x, X.classPoint c) * (1, k.val)) = _
-        rw [X.coe_poincareMap]
-        simp [poincareSeries, ← ((Equiv.inv (S.G E)).trans X.ratEquiv.toEquiv).tsum_eq]
-      _ = _ := by
-        rw [_root_.tsum_subtype (Set.univ ∩ S.termsOver c s c') (fun γ : S.G E ↦
-          (S.classCutoff c' ((S.ratToInf γ)⁻¹ * X.realHomeomorph x)).toReal •
-            S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i')]
-        simp only [h_term, Set.univ_inter, Set.indicator]
+          S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i' :=
+    formRep_poincareMap_classPoint c c' i' hs x
   calc
     _ = ∫ g : New.G E ε, star (z g) * X.poincareSeries (.single (c, i) 1) g ∂V.Γ.quotMeasure := by
       rw [← X.coe_poincareMap]

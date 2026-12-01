@@ -1030,6 +1030,38 @@ lemma norm_eq_one_of_inner_eq_dsCoeff {u : HCParam (1 : 𝔰.κ → ℤˣ)}
     exact_mod_cast h2
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg v) two_ne_zero).1 h_sq
 
+/-- Let `rep` be a continuous unitary representation of `H` on `ℂ^I`, `v` a unit vector of `ℂ^I`
+such that `⟪v, rep k v⟫` is the coefficient of the parameter `u` at each `k` in `H`, `x` a point of
+`G₁`, and `l = 2λ` a parameter with coefficient `c_λ = l.dsCoeffInFrame` and large gap. Let `π` be
+the representation of `R = 𝖴 H` that is `rep` on `H` and the character `g ↦ exp (σ - conj σ)`,
+`σ = simpleRootSum g`, on `𝖴`, and let `W = besselAverage l rep x v`. Then the period
+`∫_R c_λ(x⁻¹ s x) ⟪v, π(s)⁻¹ v⟫ ds`, written with `l.laplaceIntegrand`, is `⟪v, W(x)⟫`. -/
+private lemma integral_laplaceIntegrand_eq_inner_besselAverage (h_cont : Continuous rep)
+    (h_gap : l.HasLargeGap excess) {u : HCParam (1 : 𝔰.κ → ℤˣ)}
+    (hv : ∀ k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), ⟪v, (besselValueRep rep k).val v⟫_ℂ = u.dsCoeff k)
+    (hv_norm : ‖v‖ = 1) :
+    ∫ s : 𝔰.besselGraph, l.laplaceIntegrand u (besselPairHom x)
+      (fun s' : 𝔰.besselGraph ↦ simpleRootSum s'.val.fst - conj (simpleRootSum s'.val.fst)) s
+      ∂𝔰.besselGraphMeasure = ⟪v, besselAverage l rep x v x⟫_ℂ := by
+  -- The period is `⟪v, W x⟫`, as `conj c_u(h) = conj ⟪v, π(h) v⟫ = ⟪v, π(h)⁻¹ v⟫`.
+  rw [besselAverage, ← integral_inner (integrable_besselIntegrand x h_cont hv_norm h_gap x)]
+  refine integral_congr_ae (.of_forall fun s ↦ ?_)
+  have h_fst : (besselPairHom (ε := ε) x s).fst = frameEquiv (x⁻¹ * (s.val.fst * x)) := by
+    change frameEquiv (x⁻¹ * s.val.fst * x) = _
+    rw [mul_assoc]
+  have h_snd : u.dsCoeff (besselPairHom (ε := ε) x s).snd =
+      ⟪v, (besselValueRep rep s.val.snd).val v⟫_ℂ := (hv s.val.snd).symm
+  have h_exp : cexp (-(simpleRootSum s.val.fst - conj (simpleRootSum s.val.fst))) =
+      wave (-simpleRootSum s.val.fst) := by
+    rw [wave]
+    congr 1
+    rw [map_neg]
+    ring
+  dsimp only [laplaceIntegrand, besselIntegrand]
+  rw [h_fst, ← dsCoeffInFrame, h_snd, conj_inner_besselValueRep, h_exp, inner_smul_right,
+    inner_smul_right]
+  ring
+
 /-- Let `rep` be a continuous unitary representation of `H` on `ℂ^I`, `v` a vector of `ℂ^I` such
 that `⟪v, rep k v⟫` is the coefficient of the parameter `u` at each `k` in `H`, and `l = 2λ` a
 parameter with coefficient `c_λ = l.dsCoeffInFrame` and large gap. Let `π` be the representation of
@@ -1051,27 +1083,10 @@ lemma besselBallVolume_le_of_period (h_cont : Continuous rep) (h_gap : l.HasLarg
         ∫⁻ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure) := by
   have hv_norm : ‖v‖ = 1 := norm_eq_one_of_inner_eq_dsCoeff hv
   have h_deg : 0 ≤ l.formalDegree := (formalDegree_pos h_gap).le
-  -- The period is `⟪v, W x⟫`, as `conj c_u(h) = conj ⟪v, π(h) v⟫ = ⟪v, π(h)⁻¹ v⟫`.
   have h_inner : ∫ s : 𝔰.besselGraph, l.laplaceIntegrand u (besselPairHom x)
       (fun s' : 𝔰.besselGraph ↦ simpleRootSum s'.val.fst - conj (simpleRootSum s'.val.fst)) s
-      ∂𝔰.besselGraphMeasure = ⟪v, besselAverage l rep x v x⟫_ℂ := by
-    rw [besselAverage, ← integral_inner (integrable_besselIntegrand x h_cont hv_norm h_gap x)]
-    refine integral_congr_ae (.of_forall fun s ↦ ?_)
-    have h_fst : (besselPairHom (ε := ε) x s).fst = frameEquiv (x⁻¹ * (s.val.fst * x)) := by
-      change frameEquiv (x⁻¹ * s.val.fst * x) = _
-      rw [mul_assoc]
-    have h_snd : u.dsCoeff (besselPairHom (ε := ε) x s).snd =
-        ⟪v, (besselValueRep rep s.val.snd).val v⟫_ℂ := (hv s.val.snd).symm
-    have h_exp : cexp (-(simpleRootSum s.val.fst - conj (simpleRootSum s.val.fst))) =
-        wave (-simpleRootSum s.val.fst) := by
-      rw [wave]
-      congr 1
-      rw [map_neg]
-      ring
-    dsimp only [laplaceIntegrand, besselIntegrand]
-    rw [h_fst, ← dsCoeffInFrame, h_snd, conj_inner_besselValueRep, h_exp, inner_smul_right,
-      inner_smul_right]
-    ring
+      ∂𝔰.besselGraphMeasure = ⟪v, besselAverage l rep x v x⟫_ℂ :=
+    integral_laplaceIntegrand_eq_inner_besselAverage x h_cont h_gap hv hv_norm
   have h_nonneg :
       0 ≤ l.formalDegree * ∫ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ ^ 2 ∂besselQuotMeasure :=
     mul_nonneg h_deg (integral_nonneg fun y ↦ sq_nonneg _)

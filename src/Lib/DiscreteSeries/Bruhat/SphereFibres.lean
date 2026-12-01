@@ -32,12 +32,12 @@ namespace New.Floors
 
 open MeasureTheory Measure ProbabilityTheory Matrix Real Fintype Set RealPlace
 
-/-- If the entries of a vector of ℂ^κ have modulus at most R, then its squared norm is at most
-|κ| R². -/
-lemma re_star_dotProduct_self_le {κ : Type} [Fintype κ] {y : κ → ℂ} {R : ℝ}
-    (h_le : ∀ i : κ, ‖y i‖ ≤ R) : (star y ⬝ᵥ y).re ≤ card κ * R ^ 2 :=
-  calc (star y ⬝ᵥ y).re = ∑ i : κ, ‖y i‖ ^ 2 := by
-        simp [dotProduct, Complex.conj_mul', ← Complex.ofReal_pow]
+/-- For `𝕜` equal to `ℝ` or `ℂ`, if the entries of a vector of `𝕜^κ` have modulus at most `R`, then
+its squared norm is at most `|κ| R²`. -/
+lemma re_star_dotProduct_self_le {κ 𝕜 : Type*} [Fintype κ] [RCLike 𝕜] {y : κ → 𝕜} {R : ℝ}
+    (h_le : ∀ i : κ, ‖y i‖ ≤ R) : RCLike.re (star y ⬝ᵥ y) ≤ card κ * R ^ 2 :=
+  calc RCLike.re (star y ⬝ᵥ y) = ∑ i : κ, ‖y i‖ ^ 2 := by
+        simp [dotProduct, RCLike.star_def, RCLike.norm_sq_eq_def]
     _ ≤ ∑ _ : κ, R ^ 2 := by
         gcongr with i
         exact h_le i

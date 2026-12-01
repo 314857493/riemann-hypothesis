@@ -40,7 +40,7 @@ variable {O : Type} [CommRing O] [DVR O]
 
 /-- Pointwise application of a coefficient map onto the elements killed by `a` identifies the
 image of a submodule of functions with the `a`-torsion of the corresponding submodule. -/
-lemma range_restrict_compLeft_eq_torsionBy {O B G I : Type*} [CommRing O] [AddCommGroup B]
+lemma range_restrict_compLeft_eq_torsionBy {O B G I : Type*} [CommRing O] [AddCommMonoid B]
     [Module O B] {a : O} (f : QuotSpan a →ₗ[O] B)
     (onto : ∀ y : B, a • y = 0 → ∃ x, f x = y)
     {W : Submodule O (G → I → QuotSpan a)} {V : Submodule O (G → I → B)}
@@ -126,13 +126,12 @@ lemma exists_injective_quotSpan_torsionBy {X : Type} [AddCommGroup X] [Module O 
     simp [hb] at h_tors
   -- The element `w = c z` is killed exactly by the multiples of `a`, so `t ↦ t w` embeds `O / a`.
   let w : torsionBy O X a := ⟨c • z, by simp [smul_smul, hb]⟩
-  let mulW : O →ₗ[O] torsionBy O X a := LinearMap.toSpanSingleton O _ w
-  have h_ker : Ideal.span {a} = LinearMap.ker mulW := by
+  have h_ann : Ideal.span {a} = torsionOf O _ w := by
     ext t
     have h_smul : t • w = 0 ↔ a * c ∣ t * c := by simp [w, Subtype.ext_iff, smul_smul, hb]
-    simp [mulW, h_smul, Ideal.mem_span_singleton, mul_dvd_mul_iff_right hc]
-  let e := (quotEquivOfEq _ _ h_ker).trans mulW.quotKerEquivRange
-  exact ⟨mulW.range.subtype.comp e.toLinearMap, mulW.range.injective_subtype.comp e.injective⟩
+    simp [mem_torsionOf_iff, h_smul, Ideal.mem_span_singleton, mul_dvd_mul_iff_right hc]
+  let e := (quotEquivOfEq _ _ h_ann).trans (quotTorsionOfEquivSpanSingleton O _ w)
+  exact ⟨(O ∙ w).subtype.comp e.toLinearMap, (O ∙ w).injective_subtype.comp e.injective⟩
 
 /-- Let `X` be a torsion module over a discrete valuation ring. If the length of the `a`-torsion
 is less than the valuation of `a`, then `a` kills all of `X`. -/

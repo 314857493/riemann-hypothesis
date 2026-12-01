@@ -13,6 +13,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.Topology.Algebra.Module.Span
 public import Lib.Adelic.QuotientMeasure.Basic
 
 /-!
@@ -33,9 +34,9 @@ measure.
 * `New.IsDualFamily.eq_zero_of_quotMean_mul_eq_zero`: a periodic function vanishes if its Fourier
   coefficients vanish at the characters that respect its quasi-periods (`New.RespectsQuasiPeriods`).
 * `New.exists_pow_mul_norm_fourier_le`: for smooth `c` and `q`, with `c` supported in a compact set
-  `K`, for `0 < ‖a‖ ≤ 1` and every `M`, the norm of the Fourier transform of `c · exp (q / a)` at
-  `b` is at most a constant times the supremum over `K` of `‖exp (q / a)‖` divided by
-  `(‖a‖ * (1 + ‖b‖)) ^ M`.
+  `K`, for `‖a‖ ≤ 1` and every `M`, the norm of the Fourier transform of `c · exp (q / a)` at
+  `b`, multiplied by `(‖a‖ * (1 + ‖b‖)) ^ M`, is bounded by a constant times any bound for
+  `‖exp (q / a)‖` on `K`.
 
 ## Relation to the literature
 
@@ -195,10 +196,9 @@ private lemma dense_toLp_span_char [hχ : IsDualFamily B₀ χ]
       (by simpa using fun i ↦ ⟨-i, star_c i⟩) (by simpa using h_separates)
   let μ : Measure (B ⧸ B₀) := .addHaarMeasure ⊤
   let toL2 : C(B ⧸ B₀, ℂ) →L[ℂ] Lp ℂ 2 μ := toLp 2 μ ℂ
-  -- The span of the image of `c` is the image of its dense span.
-  rw [top_le_iff, ← dense_iff_topologicalClosure_eq_top, range_comp, ← toL2.coe_coe,
-    span_image, map_coe]
-  exact (toLp_denseRange ℂ μ ℂ (by simp)).dense_image toL2.continuous h_dense
+  rw [top_le_iff, ← dense_iff_topologicalClosure_eq_top]
+  exact (toLp_denseRange ℂ μ ℂ (by simp)).dense_span_range_comp
+    (f := toL2.toLinearMap) toL2.continuous h_dense
 
 /-- Fourier inversion for a dual family `χ` of characters of `B` modulo `B₀` (characters `χ i`
 trivial on `B₀`, with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`): if `F` is
@@ -324,15 +324,17 @@ lemma New.norm_fourier_le_of_forall_notMem_eq_zero {K : Set V} (hK : IsCompact K
     simpa using h_bound x hx
 
 /-- One integration by parts in the direction `v = ‖b‖⁻¹ • b`: for smooth `c, q : V → ℂ` with `c`
-vanishing off a compact set `K`, and any `a ≠ 0`, `‖a‖ * (1 + ‖b‖)` times the norm of the Fourier
+vanishing off a compact set `K`, and any `a : ℂ`, `‖a‖ * (1 + ‖b‖)` times the norm of the Fourier
 transform of `c * exp (q / a)` at `b` is at most the norm of the Fourier transform of
 `(a * (I * c + ∂_v c) + c * ∂_v q) * exp (q / a)` at `b`. -/
 private lemma New.mul_norm_fourier_le_of_contDiff {K : Set V} (hK : IsCompact K) {c q : V → ℂ}
     (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q) (h_zero : ∀ x : V, x ∉ K → c x = 0)
-    (b : V) {a : ℂ} (ha : a ≠ 0) :
+    (b : V) {a : ℂ} :
     ‖a‖ * (1 + ‖b‖) * ‖𝓕 (fun x : V ↦ c x * Complex.exp (q x / a)) b‖ ≤
       ‖𝓕 (fun x : V ↦ (a * (I * c x + fderiv ℝ c x (‖b‖⁻¹ • b)) +
         c x * fderiv ℝ q x (‖b‖⁻¹ • b)) * Complex.exp (q x / a)) b‖ := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
   let v : V := ‖b‖⁻¹ • b
   let F : 𝓢(V, ℂ) := HasCompactSupport.toSchwartzMap
     (f := fun x ↦ c x * (q x / a).exp)
@@ -363,7 +365,7 @@ private lemma New.mul_norm_fourier_le_of_contDiff {K : Set V} (hK : IsCompact K)
 /-- Let `T` be a proper real normed space and `V` a finite-dimensional real inner product space.
 Let `c` and `q` be smooth functions on `T × V`, with `c (s, x) = 0` for `x` off the compact set `K`.
 For each `M` there is a `C` such that, for
-`‖s‖ ≤ 1`, `‖a‖ ≤ 1`, `a ≠ 0` and every bound `D` of `‖exp (q (s, ·) / a)‖` on `K`, the Fourier
+`‖s‖ ≤ 1`, `‖a‖ ≤ 1` and every bound `D` of `‖exp (q (s, ·) / a)‖` on `K`, the Fourier
 transform of `c (s, ·) * exp (q (s, ·) / a)` at any `b`, times `(‖a‖ * (1 + ‖b‖)) ^ M`, has norm at
 most `C * D`. Proof: induction on `M`, for all such parameter spaces `T`. One integration by
 parts in the direction `v` of `b` gives a function of the same kind, with `v` and `a` as further
@@ -372,7 +374,7 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
     [NormedSpace ℝ T] [ProperSpace T] {K : Set V} (hK : IsCompact K) (M : ℕ)
     {c q : T × V → ℂ} (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q)
     (h_zero : ∀ (s : T) (x : V), x ∉ K → c (s, x) = 0) :
-    ∃ C : ℝ, ∀ (b : V) (s : T) (a : ℂ) (D : ℝ), ‖s‖ ≤ 1 → ‖a‖ ≤ 1 → a ≠ 0 →
+    ∃ C : ℝ, ∀ (b : V) (s : T) (a : ℂ) (D : ℝ), ‖s‖ ≤ 1 → ‖a‖ ≤ 1 →
       (∀ x ∈ K, ‖Complex.exp (q (s, x) / a)‖ ≤ D) →
       (‖a‖ * (1 + ‖b‖)) ^ M *
         ‖𝓕 (fun x : V ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖ ≤ C * D := by
@@ -381,7 +383,7 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
     -- Bound the integral by the supremum of the integrand times the volume of `K`.
     obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ p ∈ Metric.closedBall (0 : T) 1 ×ˢ K, ‖c p‖ ≤ B :=
       ((isCompact_closedBall 0 1).prod hK).exists_bound_of_continuousOn hc.continuous.continuousOn
-    refine ⟨B * volume.real K, fun b s a D hs ha_le ha_ne hD ↦ ?_⟩
+    refine ⟨B * volume.real K, fun b s a D hs ha_le hD ↦ ?_⟩
     simpa [mul_right_comm] using norm_fourier_le_of_forall_notMem_eq_zero hK
       (fun x hx ↦ by simp [h_zero s x hx])
       (fun x hx ↦ norm_mul_le_of_le (hB (s, x) ⟨mem_closedBall_zero_iff.2 hs, hx⟩) (hD x hx)) b
@@ -398,7 +400,7 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
       simp [c', h_near.fderiv_eq, h_zero s x hx]
     obtain ⟨C, hC⟩ :=
       ih (c := c') (q := fun ((s, _), x) ↦ q (s, x)) (by fun_prop) (by fun_prop) h_supp
-    refine ⟨C, fun b s a D hs ha_le ha_ne hD ↦ ?_⟩
+    refine ⟨C, fun b s a D hs ha_le hD ↦ ?_⟩
     let v : V := ‖b‖⁻¹ • b
     -- Absorb one factor `‖a‖ * (1 + ‖b‖)` by integration by parts, then apply `ih` to `c'`.
     have h_param : ‖(s, v, a)‖ ≤ 1 := by
@@ -411,7 +413,7 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
       _ ≤ (‖a‖ * (1 + ‖b‖)) ^ M *
           ‖𝓕 (fun x : V ↦ c' ((s, v, a), x) * Complex.exp (q (s, x) / a)) b‖ := by
         gcongr
-        exact mul_norm_fourier_le_of_contDiff hK (by fun_prop) (by fun_prop) (h_zero s) b ha_ne
-      _ ≤ C * D := hC b (s, v, a) a D h_param ha_le ha_ne hD
+        exact mul_norm_fourier_le_of_contDiff hK (by fun_prop) (by fun_prop) (h_zero s) b
+      _ ≤ C * D := hC b (s, v, a) a D h_param ha_le hD
 
 end NonstationaryPhase

@@ -808,6 +808,31 @@ lemma projReal_eq_self_of_mem_finitePart (hf : f ∈ V.finitePart) : V.projReal 
   -- `projReal` commutes with ϱ_f(z) and fixes the vacuum.
   simp [integrated_finHeisenbergOp, projReal_vacElem]
 
+/-- For any finite adelic vector `z`, the map `x ↦ V.ϱ (finVec x) (V.finHeisenbergOp z V.vacElem)`
+on finite adelic vectors `x` is locally constant. -/
+private lemma isLocallyConstant_rho_finVec_finHeisenbergOp_vacElem (z : n → 𝔸f E) :
+    IsLocallyConstant fun x : n → 𝔸f E ↦ V.ϱ (finVec x) (V.finHeisenbergOp z V.vacElem) := by
+  refine (iff_eventually_eq _).mpr fun x ↦ ?_
+  -- For `x - d` in the lattice, `V.finHeisenbergOp (x - d)` fixes the vacuum; composing the three
+  -- Heisenberg operators gives a vector independent of `d`, times `selfDualAddChar E` of a
+  -- continuous phase.
+  let phase (d : n → 𝔸f E) : 𝔸f E :=
+    traceOneAdele * half * star (x - d) ⬝ᵥ (x - d) + traceOneAdele * half * star z ⬝ᵥ z +
+      half * star (x - d) ⬝ᵥ z + half * star (z + (x - d)) ⬝ᵥ d
+  have h_rho_eq (d : n → 𝔸f E) (hd : x - d ∈ stdLattice E n) :
+      V.ϱ (finVec d) (V.finHeisenbergOp z V.vacElem) =
+        selfDualAddChar E (phase d) • V.ϱ (finVec (x + z)) V.vacElem := by
+    nth_rw 1 [← finHeisenbergOp_vacElem hd]
+    have h_sum : d + (z + (x - d)) = x + z := by ring
+    simp only [finHeisenbergOp, rho_finVec_rho_finVec, semichar, map_smul, _root_.smul_apply,
+      smul_smul, ← AddChar.map_add_eq_mul, phase, add_assoc, h_sum]
+  -- The lattice is open and `selfDualAddChar E` is locally constant.
+  have h_phase : IsLocallyConstant fun d : n → 𝔸f E ↦ selfDualAddChar E (phase d) :=
+    isLocallyConstant_selfDualAddChar.comp_continuous (by fun_prop)
+  filter_upwards [h_phase.eventually_eq x,
+    (isOpen_stdLattice.preimage (continuous_sub_left x)).mem_nhds (by simp)] with d hd hd_mem
+  rw [h_rho_eq d hd_mem, hd, h_rho_eq x (by simp)]
+
 /-- For f in the finite part, the map x ↦ ϱ(x)f on finite adelic vectors x is locally constant. -/
 lemma isLocallyConstant_rho_finVec (hf_mem : f ∈ V.finitePart) :
     IsLocallyConstant fun x : n → 𝔸f E ↦ V.ϱ (finVec x) f := by
@@ -817,27 +842,7 @@ lemma isLocallyConstant_rho_finVec (hf_mem : f ∈ V.finitePart) :
   | smul c f₁ _ h₁ => simpa [map_smul, Function.comp_def] using h₁.comp fun v : 𝒮 V ↦ c • v
   | mem _ h_gen =>
     obtain ⟨z, rfl⟩ := h_gen
-    refine (iff_eventually_eq _).mpr fun x ↦ ?_
-    -- For `x - d` in the lattice, `V.finHeisenbergOp (x - d)` fixes the vacuum; composing the three
-    -- Heisenberg operators gives a vector independent of `d`, times `selfDualAddChar E` of a
-    -- continuous phase.
-    let phase (d : n → 𝔸f E) : 𝔸f E :=
-      traceOneAdele * half * star (x - d) ⬝ᵥ (x - d) + traceOneAdele * half * star z ⬝ᵥ z +
-        half * star (x - d) ⬝ᵥ z + half * star (z + (x - d)) ⬝ᵥ d
-    have h_rho_eq (d : n → 𝔸f E) (hd : x - d ∈ stdLattice E n) :
-        V.ϱ (finVec d) (V.finHeisenbergOp z V.vacElem) =
-          selfDualAddChar E (phase d) • V.ϱ (finVec (x + z)) V.vacElem := by
-      nth_rw 1 [← finHeisenbergOp_vacElem hd]
-      have h_sum : d + (z + (x - d)) = x + z := by ring
-      simp only [finHeisenbergOp, rho_finVec_rho_finVec, semichar, map_smul, _root_.smul_apply,
-        smul_smul,
-        ← AddChar.map_add_eq_mul, phase, add_assoc, h_sum]
-    -- The lattice is open and `selfDualAddChar E` is locally constant.
-    have h_phase : IsLocallyConstant fun d : n → 𝔸f E ↦ selfDualAddChar E (phase d) :=
-      isLocallyConstant_selfDualAddChar.comp_continuous (by fun_prop)
-    filter_upwards [h_phase.eventually_eq x,
-      (isOpen_stdLattice.preimage (continuous_sub_left x)).mem_nhds (by simp)] with d hd hd_mem
-    rw [h_rho_eq d hd_mem, hd, h_rho_eq x (by simp)]
+    exact isLocallyConstant_rho_finVec_finHeisenbergOp_vacElem z
 
 /-- The finite part is stable under the projection P^S = `projOn` S. -/
 lemma projOn_mem_finitePart {S : Set (FinPlace E)} (hf : f ∈ V.finitePart) :
