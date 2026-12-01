@@ -547,8 +547,9 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_adjoint_comp_sq_le [HasPrimitiveRoot
   set one : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := 1
   have h_triangle : hilbertSchmidtNorm (P.adjoint ∘ₗ P) ≤ hilbertSchmidtNorm (P.adjoint ∘ₗ P - one)
     + hilbertSchmidtNorm one := by
-    simpa [hilbertSchmidtNorm] using norm_add_le (hilbertSchmidtVector (P.adjoint ∘ₗ P - one))
-      (hilbertSchmidtVector one)
+    simpa only [hilbertSchmidtNorm, sub_add_cancel] using
+      map_add_le_add (TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ _ _)
+        (P.adjoint ∘ₗ P - one) one
   have h_near : hilbertSchmidtNorm (P.adjoint ∘ₗ P - one) ≤ hilbertSchmidtNorm one / 3 := by
     refine le_of_pow_le_pow_left₀ (n := 2) (by decide)
       (div_nonneg (hilbertSchmidtNorm_nonneg _) zero_le_three) ?_
@@ -652,7 +653,7 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le [
         hilbertSchmidtVector (S.besselTranslate s ∘ₗ ∑ t : G i, x.coeff t • P' (φ t)) := by
       simp only [f, h_mem, ite_true, h_left hs, ← End.mul_eq_comp, mul_sum, mul_smul_comm, map_sum,
         map_smul]
-    rw [h_sum, ← hilbertSchmidtNorm, hilbertSchmidtNorm_besselTranslate_comp hs]
+    rw [h_sum, norm_hilbertSchmidtVector, hilbertSchmidtNorm_besselTranslate_comp hs]
   have h_conv : ∑ s : S.ResidueGL, ‖∑ t : G i, x.coeff t • f (s * φ t)‖ ^ 2 ≤
       ∑ s : S.ResidueGL, ‖f s‖ ^ 2 := by
     calc ∑ s : S.ResidueGL, ‖∑ t : G i, x.coeff t • f (s * φ t)‖ ^ 2
@@ -670,7 +671,7 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le [
     _ ≤ ∑ s : S.ResidueGL, ‖∑ t : G i, x.coeff t • f (s * φ t)‖ ^ 2 := by grw [← subset_univ]
     _ ≤ ∑ s : S.ResidueGL, ‖f s‖ ^ 2 := h_conv
     _ = ∑ s : S.ResidueGL with s ∈ Ω, hilbertSchmidtNorm (P' s) ^ 2 := by
-      simp [f, sum_filter, apply_ite (‖·‖), ite_pow, hilbertSchmidtNorm]
+      simp [f, sum_filter, apply_ite (‖·‖), ite_pow, norm_hilbertSchmidtVector]
     _ ≤ (S.b ^ 12)⁻¹ * S.identitySecondMoment :=
       hP.sum_hilbertSchmidtNorm_sub_besselTranslate_sq_le i
 
@@ -1158,8 +1159,8 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_asAlgebraHom_comp_sq_le [WeilData E]
     refine le_of_pow_le_pow_left₀ (n := 2) (by decide) (by positivity) ?_
     calc
       _ = S.sourceDim * hilbertSchmidtNorm P' ^ 2 := by
-        rw [mul_pow, ← hilbertSchmidtNorm_one_sq_eq_sourceDim, hilbertSchmidtNorm,
-          hilbertSchmidtNorm]
+        rw [mul_pow, norm_hilbertSchmidtVector, norm_hilbertSchmidtVector,
+          hilbertSchmidtNorm_one_sq_eq_sourceDim]
       _ ≤ S.sourceDim * (S.sourceDim / S.b ^ 12) := by
         grw [hP.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le hρ i hx]
       _ ≤ S.sourceDim * (S.sourceDim / S.b ^ 8) := by gcongr <;> linarith
