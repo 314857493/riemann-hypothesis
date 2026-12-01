@@ -64,8 +64,8 @@ local instance : IsScalarTower ℤ_[p] (ZMod p) b := .of_compHom ..
 
 /-- Let `q` and `π` be additive maps on `X` with kernel the multiples of `m`, and `q` onto. If
 `π ∘ j` is a reduction modulo `m` (onto, with kernel the multiples of `m`), then so is `q ∘ j`. -/
-lemma IsReductionMod.comp_of_exact_of_comp {W X Y Z : Type*} [SMul ℕ W] [AddCommGroup X]
-    [AddCommGroup Y] [AddCommGroup Z] {m : ℕ} {q : X →+ Y} {π : X →+ Z} {j : W → X}
+lemma IsReductionMod.comp_of_exact_of_comp {W X Y Z : Type*} [SMul ℕ W] [AddGroup X]
+    [AddGroup Y] [AddGroup Z] {m : ℕ} {q : X →+ Y} {π : X →+ Z} {j : W → X}
     (hq : IsReductionMod m q) (hπ : Function.Exact (fun x : X ↦ m • x) π)
     (hj : IsReductionMod m (π ∘ j)) :
     IsReductionMod m (q ∘ j) := by
