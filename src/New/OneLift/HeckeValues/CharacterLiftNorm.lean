@@ -249,11 +249,12 @@ lemma LValueData.index_rangeParabolic_incl (w : FinPlace E) :
   simpa only [natCard_GL_unit_resField, Nat.card_units, X.index_stabilizer_inclMatrix_col,
     card_ResField] using index_rangeParabolic_mul_card_GL (R := ResField w) X.descentPair.incl
 
-/-- The pairing `fockPairing ℂ P Q = P(∂) Q (0)` of two polynomials is unchanged when the variables
-are renamed along an injective map. -/
-lemma fockPairing_rename_rename {σ τ : Type} (e : σ ↪ τ) (P Q : MvPolynomial σ ℂ) :
-    fockPairing ℂ (P.rename e) (Q.rename e) = fockPairing ℂ P Q := by
-  change jetPairing (P.rename e) (Q.rename e : MvPolynomial τ ℂ) = jetPairing P Q
+/-- The pairing `fockPairing R P Q = P(∂) Q (0)` of two polynomials over a commutative ring `R`
+is unchanged when the variables are renamed along an injective map. -/
+lemma fockPairing_rename_rename {R σ τ : Type} [CommRing R] (e : σ ↪ τ)
+    (P Q : MvPolynomial σ R) :
+    fockPairing R (P.rename e) (Q.rename e) = fockPairing R P Q := by
+  change jetPairing (P.rename e) (Q.rename e : MvPolynomial τ R) = jetPairing P Q
   rw [← MvPowerSeries.rename_coe, jet_rename e rfl]
 
 /-- Let `X` be lift data and `κ = X.descentPair.columnCount` the weight with one row of length
