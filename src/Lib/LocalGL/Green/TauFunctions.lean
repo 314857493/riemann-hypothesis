@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
+import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Tactic.Linter.Style
@@ -605,7 +606,8 @@ lemma rankInner_greenTau (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) (hm : P.Mon
   let θ (χ : MulChar L ℂ) : MulChar K ℂ := thetaChar T (.card L) (j χ)
   have h_root {S : k[X]} (hS : Irreducible S) (hS0 : S.coeff 0 ≠ 0)
       (hS_deg : S.natDegree = finrank k L) : ∃ ξ : MulChar L ℂ, S.aeval (j ξ) = 0 := by
-    obtain ⟨y, hy⟩ := hS.exists_aeval_eq_zero_of_natDegree_dvd_finrank (L := L) hS_deg.dvd
+    obtain ⟨y, hy⟩ : ∃ y : L, S.aeval y = 0 :=
+      hS.exists_aeval_eq_zero_of_natDegree_dvd_finrank hS_deg.dvd
     have hy0 : y ≠ 0 := fun h ↦ hS0 (by simpa [h, aeval_def] using hy)
     exact ⟨(charName T).symm (.mk0 _ hy0), by simp [j, hy]⟩
   obtain ⟨χ, hχ⟩ := h_root hP h0 h_deg
