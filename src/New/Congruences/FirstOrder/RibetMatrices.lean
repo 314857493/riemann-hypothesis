@@ -50,13 +50,13 @@ attribute [local instance] algebraMvPolynomial
 
 /-! ### The set-up of Ribet's method to first order
 
-The group algebra `Λ[G]`, `Λ = O[X j]`, acts through every representation and character over `O`
+The monoid algebra `Λ[G]`, `Λ = O[X j]`, acts through every representation and character over `O`
 (`polyAction`, `polyChar`). -/
 
 section SetUp
 
 variable {O L Y G J σ W : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ]
-  [Group G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
+  [Monoid G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
   (𝒥 : Submodule S (Y → MvPolynomial J L))
 
 /-- The action of `O[X j][G]` that extends a representation `ρ` of `G` over `O`. -/
@@ -73,7 +73,7 @@ lemma polyAction_single {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matr
       c • (Algebra.ofId O (MvPolynomial J O)).mapMatrix (ρ g) := by
   simp [polyAction]
 
-/-- The action of a polynomial in a group element `g` is that polynomial in the matrix `ρ g`. -/
+/-- The action of a polynomial in an element `g` of `G` is that polynomial in the matrix `ρ g`. -/
 lemma polyAction_aeval {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matrix n n O) (g : G)
     (P : O[X]) :
     polyAction J ρ (aeval (MonoidAlgebra.single g (1 : MvPolynomial J O)) P) =
@@ -116,7 +116,7 @@ lemma polyChar_coordRows {ι : Type} (ξ : G →* O) (m : ι → O) (j : ι) :
     polyChar J ξ (coordRows J ι m j) = MvPolynomial.C (m j) := by
   rw [coordRows_apply, AlgHom.map_smul_of_tower, map_one, MvPolynomial.C_eq_smul_one]
 
-/-- At `X j = 0` the group element `g` acts as the matrix `ρ g`. -/
+/-- At `X j = 0` an element `g` of `G` acts as the matrix `ρ g`. -/
 lemma polyActionAtZero_single {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matrix n n O)
     (g : G) :
     polyActionAtZero J ρ (MonoidAlgebra.single g 1) = ρ g := by
@@ -267,7 +267,7 @@ end SetUp
 
 section TiedRows
 
-variable {O Y G J σ : Type} [CommRing O] [Fintype σ] [DecidableEq σ] [Group G]
+variable {O Y G J σ : Type} [CommRing O] [Fintype σ] [DecidableEq σ] [Monoid G]
   (u : Y → G →* Matrix σ σ O)
 
 variable {ι : Type} [Fintype ι] {gen : ι → G} {z : G → ι → O} {p : O} {τ φ : J × Bool → G}
@@ -314,7 +314,7 @@ lemma mem_tiedRows_of_forall_eq_zero {r : ι → (MvPolynomial J O)[G]}
     r ∈ tiedRows u gen p τ φ ε ρ₀ :=
   mem_tiedRows_of_polyAction_eq u (zero_mem _) (by simpa only [map_zero] using h_zero)
 
-/-- The cocycle rule. Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, with
+/-- The cocycle rule. Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`, with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). Then the row of
 `z (g h) - z g` minus `g` times the row of `z h` is tied, as every `u x` kills its element. -/
 lemma coordRows_cocycle_mem_tiedRows (hz : AreCoordinates u gen z) (g h : G) :
@@ -363,7 +363,7 @@ end TiedRows
 section TiedRelations
 
 variable {O L Y G J σ : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ]
-  [Group G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
+  [Monoid G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
   (𝒥 : Submodule S (Y → MvPolynomial J L))
 
 variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]}
@@ -391,7 +391,7 @@ lemma polyAction_rowValue_normalizerRow {ι : Type} [Fintype ι] {gen : ι → G
   simp [normalizerRow, tiedNormalizer, polyAction_rowValue_coordRows_of_areCoordinates u hz,
     AlgHom.map_smul_of_tower]
 
-/-- The multiples of `ρ₀`. Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`,
+/-- The multiples of `ρ₀`. Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`,
 with `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). Put
 `ρ₀ = n + (1 - n) (a - 1)` with `n = c₁ (γ - 1)` (`tiedNormalizer`) in `O[X j][G]`, the variables
 `X j` being indexed by `J`, and let `c₁ z γ + (1 - n) z a` be its row (`normalizerRow`). Then
@@ -407,10 +407,10 @@ lemma sub_one_smul_normalizerRow_mem_tiedRows {ι : Type} [Fintype ι] {gen : ι
   intro x
   simp only [map_smul, smul_eq_mul, map_mul, polyAction_rowValue_normalizerRow u hz]
 
-/-- Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, and let the generators
+/-- Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`, and let the generators
 `gen` with index in `W'` be the `δ w`. Suppose that the polynomial `o w * (X - 1)` kills every
 `u x (δ w)`. Then the row whose only entry, at `w`, is the value of the polynomial `o w` at `δ w` in
-the group algebra `O[X j][G]` is tied, as every `u x` kills its element. -/
+the monoid algebra `O[X j][G]` is tied, as every `u x` kills its element. -/
 lemma single_mem_tiedRows {W' κ' : Type} [Fintype W'] [DecidableEq W'] [Fintype κ'] [DecidableEq κ']
     {gen : W' ⊕ κ' → G} {δ : W' → G} (h_gen : ∀ w : W', gen (inl w) = δ w)
     {o : W' → O[X]} (hδ_poly : ∀ (w : W') (x : Y), aeval (u x (δ w)) (o w * (X - 1)) = 0) (w : W') :
@@ -467,7 +467,7 @@ lemma tie_mem_traceLeftIdeal (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ
   simpa only [trace_sub, trace_smul, map_sub, smul_eq_mul, map_mul, h_X,
     C_algebraMap_trace] using h𝒥.trace_relation_mem g k
 
-/-- Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`. If the `S`-module `𝒥`
+/-- Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`. If the `S`-module `𝒥`
 of families `Y → L[X j]` contains the traces under the `u x` of the `p g` and of the ties times `g`,
 for `g : G`, then the tie ideal lies in the sum of `I ρ₀` and the left ideal spanned by the `r` with
 the traces of all `r g` in `𝒥` (`traceLeftIdeal`). -/

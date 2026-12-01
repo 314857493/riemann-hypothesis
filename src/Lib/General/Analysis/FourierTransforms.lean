@@ -13,6 +13,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.Topology.Algebra.Module.Span
 public import Lib.Adelic.QuotientMeasure.Basic
 
 /-!
@@ -195,10 +196,9 @@ private lemma dense_toLp_span_char [hχ : IsDualFamily B₀ χ]
       (by simpa using fun i ↦ ⟨-i, star_c i⟩) (by simpa using h_separates)
   let μ : Measure (B ⧸ B₀) := .addHaarMeasure ⊤
   let toL2 : C(B ⧸ B₀, ℂ) →L[ℂ] Lp ℂ 2 μ := toLp 2 μ ℂ
-  -- The span of the image of `c` is the image of its dense span.
-  rw [top_le_iff, ← dense_iff_topologicalClosure_eq_top, range_comp, ← toL2.coe_coe,
-    span_image, map_coe]
-  exact (toLp_denseRange ℂ μ ℂ (by simp)).dense_image toL2.continuous h_dense
+  rw [top_le_iff, ← dense_iff_topologicalClosure_eq_top]
+  exact (toLp_denseRange ℂ μ ℂ (by simp)).dense_span_range_comp
+    (f := toL2.toLinearMap) toL2.continuous h_dense
 
 /-- Fourier inversion for a dual family `χ` of characters of `B` modulo `B₀` (characters `χ i`
 trivial on `B₀`, with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`): if `F` is

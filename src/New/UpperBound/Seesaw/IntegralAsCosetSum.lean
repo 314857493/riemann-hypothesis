@@ -498,9 +498,6 @@ lemma _root_.New.Grading.exists_integral_eq_sum_over_cut (A : Subgroup (Gf E ι)
         κ * ∑ t ∈ T, (coverMultiplicity Y.besselFin A T t : ℂ)⁻¹ * b t := by
   -- Choose the Haar measure `η` on `Y.besselFin` giving `Y.besselFin ⊓ A` mass one and a cutoff `β`
   -- for `Y.besselGroup` on `G E ε`, then apply `integral_eq_sum_over_cut_of_cutoff`.
-  have : ContinuousMul Y.besselGroup :=
-    ⟨((continuous_subtypeVal.comp continuous_fst).mul
-      (continuous_subtypeVal.comp continuous_snd)).subtype_mk _⟩
   have : NeZero (haar : Measure Y.besselGroup) :=
     ⟨fun h ↦ isOpen_univ.measure_ne_zero (haar : Measure Y.besselGroup)
       ⟨(1 : Y.besselGroup), trivial⟩ (by rw [h]; rfl)⟩

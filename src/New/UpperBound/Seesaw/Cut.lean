@@ -266,8 +266,8 @@ def cutSum : ∀ k : ℕ, k ≤ 2 * D.ϱ + 2 → ((∀ i : ℕ, Gf D.E (D.Y i) �
 
 /-- A ℂ-linear map `L : M → M'` commutes with `cutSum ϑ k`: the sum of `S` over `Ω_0 × ⋯ × Ω_{k-1}`,
 `Ω_i = cutPoints ϑ i`, with each term divided by the multiplicities of its coordinates. -/
-lemma map_cutSum (L : M →ₗ[ℂ] M') (k : ℕ) (hk : k ≤ 2 * D.ϱ + 2)
-    (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) :
+lemma map_cutSum {F : Type*} [FunLike F M M'] [LinearMapClass F ℂ M M'] (L : F) (k : ℕ)
+    (hk : k ≤ 2 * D.ϱ + 2) (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) :
     L (cutSum ϑ k hk S) =
       cutSum ϑ k hk fun c : ∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i ↦ L (S c) := by
   induction k generalizing S with

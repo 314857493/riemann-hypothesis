@@ -45,8 +45,8 @@ open CategoryTheory Function TensorProduct Ideal RingTheory.Sequence MvPolynomia
 
 /-- Let `N` be an `R`-module, `B` an `R`-algebra and `a ∈ R`. The map `N ⊗ B → N ⊗ B[1/a]`, induced
 by the localization of `B` at the image of `a`, becomes bijective after tensoring with `R[1/a]`. -/
-lemma bijective_lTensor_lTensor_toAlgHom_away {R B : Type} [CommRing R] [CommRing B] [Algebra R B]
-    (N : Type*) [AddCommGroup N] [Module R N] (a : R) :
+lemma bijective_lTensor_lTensor_toAlgHom_away {R B : Type*} [CommSemiring R] [CommSemiring B]
+    [Algebra R B] (N : Type*) [AddCommMonoid N] [Module R N] (a : R) :
     Bijective
       (((IsScalarTower.toAlgHom R B (Away (algebraMap R B a))).toLinearMap.lTensor N).lTensor
         (Away a)) := by
