@@ -521,8 +521,8 @@ private lemma Modulus.modKernel_flip_single {c : (Ô E)ˣ}
         (flipPoly t s P) h (g * (1, 𝔪.flipScalar m)) := by
   classical
   -- The scalar `u` carries a translate of the vacuum to `C` times the datum of `Pi.single v 1`;
-  -- `h_flip` flips the kernel of that translate, and `flipCoords_map_vacTranslate` identifies the
-  -- flipped translate as the datum of `ρ ↦ ψ (ρ * v).trace`.
+  -- `h_flip` flips the kernel of that translate, and the flipped translate is the datum of the
+  -- character `ρ ↦ ψ (tr (ρ v))`.
   let u : Gf E m := scalarFin m (divStar (star 𝔪.generator))
   let l : G E t := (1, scalarFin m (divStar (star α)))
   obtain ⟨v, rfl⟩ := 𝔪.reduction_surjective.comp_left.comp_left v
@@ -582,8 +582,7 @@ lemma Modulus.exists_modKernel_flip (c : (Ô E)ˣ) (hc : star (c : 𝔸f E) * c 
             (matrixFourier (𝔪.primAddChar.mulShift (𝔪.reduction (-star c))) D) (flipPoly t s P) h
             (g * (1, 𝔪.flipScalar m)) := by
   classical
-  -- Obtain the translation factor `C` and the adjoint flip factor `z`, handle the indicator of one
-  -- class `v` via `modKernel_flip_single`, and extend to general `D` by linearity.
+  -- By linearity take for `D` the indicator of one class `v` (`modKernel_flip_single`).
   obtain ⟨C, hC_norm, hC⟩ := 𝔪.exists_pairWeil_vacTranslate S V a b
   -- The scalar `l = ᾱ / α` links the points of `T` and `V` as the flip requires.
   let l : G E t := (1, scalarFin m (divStar (star α)))
