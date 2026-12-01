@@ -553,10 +553,11 @@ lemma prod_weightMinors_toSquareBlock (k : maxCompactU ε) :
     _ = weightMinors ν A :=
       (weightMinors_eq_det_zpow_mul_prod k.val.val.det_ne_zero _ _ h_bounds).symm
 
-/-- Let `R` be a continuous matrix representation of `K = U(diag ε) ∩ U(n)` on a finite index type
-`ι` whose only commuting matrices are scalars. If `New.weightMinors ν` is a matrix coefficient
-`k ↦ w ⬝ᵥ R k *ᵥ v` of `R` for vectors `v` and `w` on `ι`, then the normalised conjugation mean
-`New.HCParam.kTypeChar ν` equals the trace of `R` at every element `k` of `K`. -/
+/-- Let `ε` be signs on a finite type `n`, `K = U(diag ε) ∩ U(n)`, and `ν : HCParam ε` a parameter.
+Let `R` be a continuous matrix representation of `K` on a finite index type `ι` whose only commuting
+matrices are scalars. If `New.weightMinors ν` is a matrix coefficient `k ↦ w ⬝ᵥ R k *ᵥ v` of `R` for
+vectors `v` and `w` on `ι`, then the normalised conjugation mean `New.HCParam.kTypeChar ν` equals
+the trace of `R` at every element `k` of `K`. -/
 private lemma kTypeChar_eq_trace_of_coeff {ι : Type} [Fintype ι] [DecidableEq ι]
     (R : maxCompactU ε →* Matrix ι ι ℂ) (h_cont : Continuous fun k : maxCompactU ε ↦ R k)
     {v w : ι → ℂ} (h_coeff : ∀ k : maxCompactU ε, w ⬝ᵥ R k *ᵥ v = weightMinors ν k)
