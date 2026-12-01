@@ -103,21 +103,30 @@ private lemma pullbackAlong_cross_sectionEquiv {k : Type} [Field k] {c c' p : Ho
   rfl
 
 /-- Let `k` be a field, let `c'` and `c` be tests in `HodgeTest k`, and let
-`p : HodgeTest k := ⟨c'.baseAlg ⊗ c.baseAlg, c'.Index ⊕ₗ c.Index⟩`. Suppose `l : c' ⟶ p` and
-`q : c ⟶ p` have base algebra maps `l.fst = ofHom includeLeft` and `q.fst = ofHom includeRight`,
-and module maps satisfying `l.snd (Pi.single i 1) = Pi.single (Sum.inl i) 1` for all `i : c'.Index`
-and `q.snd (Pi.single i 1) = Pi.single (Sum.inr i) 1` for all `i : c.Index`. Then for every test
-`B : HodgeTest k`, the map `pointMap (Y := reprBy c' ⊗ reprBy c) (⟨l⟩, ⟨q⟩) B` is bijective (so
-`p` is the coproduct of `c'` and `c`). -/
+`p : HodgeTest k := ⟨c'.baseAlg ⊗ c.baseAlg, c'.Index ⊕ₗ c.Index⟩`. Suppose `l₂` and `q₂` are
+semilinear module maps over `includeLeft` and `includeRight` satisfying
+`l₂ (Pi.single i 1) = Pi.single (Sum.inl i) 1` for all `i : c'.Index` and
+`q₂ (Pi.single i 1) = Pi.single (Sum.inr i) 1` for all `i : c.Index`, and set
+`l : c' ⟶ p := ⟨ofHom includeLeft, l₂⟩` and `q : c ⟶ p := ⟨ofHom includeRight, q₂⟩`. Then for
+every test `B : HodgeTest k`, the map `pointMap (Y := reprBy c' ⊗ reprBy c) (⟨l⟩, ⟨q⟩) B` is
+bijective (so `p` is the coproduct of `c'` and `c`). -/
 private lemma bijective_pointMap_coprod {k : Type} [Field k] {c' c : HodgeTest k}
-    {l : c' ⟶ ⟨c'.baseAlg ⊗ c.baseAlg, c'.Index ⊕ₗ c.Index⟩}
-    {q : c ⟶ ⟨c'.baseAlg ⊗ c.baseAlg, c'.Index ⊕ₗ c.Index⟩}
-    (hl_fst : l.fst = ofHom includeLeft) (hq_fst : q.fst = ofHom includeRight)
-    (hl : ∀ i : c'.Index, l.snd (Pi.single i 1) = Pi.single (Sum.inl i) 1)
-    (hq : ∀ i : c.Index, q.snd (Pi.single i 1) = Pi.single (Sum.inr i) 1)
+    {l₂ : (c'.Index → c'.baseAlg) →ₛₗ[((includeLeft :
+      c'.baseAlg →ₐ[k] c'.baseAlg ⊗[k] c.baseAlg) : c'.baseAlg →+* c'.baseAlg ⊗[k] c.baseAlg)]
+      (c'.Index ⊕ₗ c.Index → c'.baseAlg ⊗[k] c.baseAlg)}
+    {q₂ : (c.Index → c.baseAlg) →ₛₗ[((includeRight :
+      c.baseAlg →ₐ[k] c'.baseAlg ⊗[k] c.baseAlg) : c.baseAlg →+* c'.baseAlg ⊗[k] c.baseAlg)]
+      (c'.Index ⊕ₗ c.Index → c'.baseAlg ⊗[k] c.baseAlg)}
+    (hl : ∀ i : c'.Index, l₂ (Pi.single i 1) = Pi.single (Sum.inl i) 1)
+    (hq : ∀ i : c.Index, q₂ (Pi.single i 1) = Pi.single (Sum.inr i) 1)
     (B : HodgeTest k) :
-    Bijective (pointMap (Y := reprBy c' ⊗ reprBy c) (⟨l⟩, ⟨q⟩) B) := by
+    Bijective (pointMap (Y := reprBy c' ⊗ reprBy c)
+      ((⟨⟨ofHom includeLeft, l₂⟩⟩, ⟨⟨ofHom includeRight, q₂⟩⟩) :
+        (reprBy c' ⊗ reprBy c) ⟨c'.baseAlg ⊗ c.baseAlg, c'.Index ⊕ₗ c.Index⟩) B) := by
+  -- A map from `p` is a ring map from the tensor product and the images of the basis vectors.
   let p : HodgeTest k := ⟨c'.baseAlg ⊗ c.baseAlg, c'.Index ⊕ₗ c.Index⟩
+  let l : c' ⟶ p := ⟨ofHom includeLeft, l₂⟩
+  let q : c ⟶ p := ⟨ofHom includeRight, q₂⟩
   refine (bijective_iff_existsUnique _).2 fun ⟨⟨f⟩, ⟨g⟩⟩ ↦ ?_
   -- `χ` is the ring map out of `A' ⊗ A` with the two given restrictions.
   obtain ⟨χ, ⟨hχ_left, hχ_right⟩, hχ_unique⟩ := existsUnique_tensor_desc f.fst g.fst
@@ -126,15 +135,12 @@ private lemma bijective_pointMap_coprod {k : Type} [Field k] {c' c : HodgeTest k
   let φ : p ⟶ B := ⟨χ, semilinearOfBasis _ v⟩
   have hφ (j : p.Index) : φ.snd (Pi.single j 1) = v j := semilinearOfBasis_single ..
   have hφ_left : l ≫ φ = f :=
-    HodgeTest.hom_ext ((congrArg (· ≫ χ) hl_fst).trans hχ_left)
-      fun i ↦ (congrArg φ.snd (hl i)).trans (hφ _)
+    HodgeTest.hom_ext hχ_left fun i ↦ (congrArg φ.snd (hl i)).trans (hφ _)
   have hφ_right : q ≫ φ = g :=
-    HodgeTest.hom_ext ((congrArg (· ≫ χ) hq_fst).trans hχ_right)
-      fun i ↦ (congrArg φ.snd (hq i)).trans (hφ _)
+    HodgeTest.hom_ext hχ_right fun i ↦ (congrArg φ.snd (hq i)).trans (hφ _)
   refine ⟨⟨φ⟩, Prod.ext (congrArg ULift.up hφ_left) (congrArg ULift.up hφ_right), ?_⟩
   rintro ⟨ψ⟩ ⟨⟩
-  refine congrArg ULift.up (HodgeTest.hom_ext
-    (hχ_unique _ ⟨congrArg (· ≫ ψ.fst) hl_fst.symm, congrArg (· ≫ ψ.fst) hq_fst.symm⟩) ?_)
+  refine congrArg ULift.up (HodgeTest.hom_ext (hχ_unique _ ⟨rfl, rfl⟩) ?_)
   rintro (i | i)
   · exact ((hφ (.inl i)).trans (congrArg ψ.snd (hl i))).symm
   · exact ((hφ (.inr i)).trans (congrArg ψ.snd (hq i))).symm
@@ -172,7 +178,7 @@ lemma exists_basis_forms_lerayHirsch {k : Type} [Field k] (c : HodgeTest k) :
   -- `p` is the coproduct of `c'` and `c` (`bijective_pointMap_coprod`).
   let z : (reprBy c' ⊗ reprBy c) p := (⟨l⟩, ⟨q⟩)
   have h_coprod (B : HodgeTest k) : Bijective (pointMap z B) :=
-    bijective_pointMap_coprod rfl rfl hl hq B
+    bijective_pointMap_coprod hl hq B
   -- So pulling back along `ℤ[h_p] → ℤ[h_c' × h_c] → ℤ[h_c'] ⊗ ℤ[h_c]` is bijective on classes.
   let π :
       freeAb.obj (reprBy p) ⟶ (abTensor.obj (freeAb.obj (reprBy c'))).obj (freeAb.obj (reprBy c)) :=
