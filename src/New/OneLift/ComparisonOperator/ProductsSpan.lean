@@ -397,18 +397,15 @@ lemma exists_isPeak_carrierForm {o : D.CarrierIndex → ℤ} (ho : IsPosFirstOrd
 noncomputable abbrev paddedSpace : Space D.E (D.RowIndex ⊕ PadIndex j) (padSigns j) :=
   (D.spaceW j).sum ((stdSpace D.E (Fin j)).neg.sum (stdSpace D.E (Fin (2 * D.m + (D.m - j)))))
 
-/-- For `g` in the group of `W_j = D.spaceW j`, the first minimum (cut off at `1`) of `W_j` moved by
-`g` is at most that of the padded space `W̃ = paddedSpace j` moved by `G.sum (g, 1)`. So extending
-`g` by `1` to `W̃` does not lower the first minimum. -/
-lemma firstMinimum_le_paddedSpace (g : New.G D.E (D.signsW j)) :
-    ((D.spaceW j).move g).firstMinimum ≤ ((paddedSpace j).move (G.sum (g, 1))).firstMinimum := by
-  have h_pad : 1 ≤ (((stdSpace D.E (Fin j)).neg.sum
-      (stdSpace D.E (Fin (2 * D.m + (D.m - j))))).move 1).firstMinimum := by
-    rw [← G.sum.map_one]
-    -- Both summands are definite, so both have first minimum at least `1`.
-    exact (le_inf (Space.one_le_firstMinimum fun _ _ ↦ rfl)
-      (Space.one_le_firstMinimum fun _ _ ↦ rfl)).trans inf_le_firstMinimum_sum
-  grw [← inf_le_firstMinimum_sum, ← h_pad, inf_of_le_left Space.firstMinimum_le_one]
+/-- Extending `g` by `1` on the two definite summands of `paddedSpace j` preserves the first
+minimum, cut off at `1`. -/
+lemma firstMinimum_paddedSpace (g : New.G D.E (D.signsW j)) :
+    ((paddedSpace j).move (G.sum (g, 1))).firstMinimum = ((D.spaceW j).move g).firstMinimum := by
+  rw [Rows.firstMinimum_sum, ← G.sum.map_one, Rows.firstMinimum_sum]
+  rw [Space.firstMinimum_move_eq_one (V := (stdSpace D.E (Fin j)).neg) (fun _ _ ↦ rfl),
+    Space.firstMinimum_move_eq_one (V := stdSpace D.E (Fin (2 * D.m + (D.m - j))))
+      (fun _ _ ↦ rfl), inf_idem]
+  exact inf_eq_left.2 Space.firstMinimum_le_one
 
 /-- Step 1 of the proof that products span. Let `1 ≤ j ≤ m`, let `W_j` be the diagonal space with
 signs `D.signsW j`, let `W̃ = paddedSpace j` be its sum with a definite space of each sign, and let
@@ -534,7 +531,7 @@ lemma inv_pow_le_firstMinimum_mul {g₁ : New.G D.E (1 ⊕ᵥ -1 : D.CarrierInde
     (D.b ^ 13)⁻¹ ≤ ((signedSpace D.E (1 ⊕ᵥ -1)).move g₁).firstMinimum *
       ((paddedSpace j).move (G.sum (g, 1))).firstMinimum := by
   have h_pos : 0 < ((signedSpace D.E (1 ⊕ᵥ -1)).move g₁).firstMinimum := Space.firstMinimum_pos
-  grw [← firstMinimum_le_paddedSpace, ← h_g, ← h_g₁]
+  grw [firstMinimum_paddedSpace, ← h_g, ← h_g₁]
   exact D.le_of_hasLogBound
 
 /-- Let `S` be the space with index set `D.CarrierIndex` of `3 m` elements, and let `W̃` be the
@@ -601,66 +598,103 @@ lemma integral_mul_polyMatrixCoeff_paddedMinorProd {o : D.CarrierIndex → ℤ}
   simp only [h_integrand] at h_int ⊢
   simpa [m₁, m₂, m₃] using h_hol.integral_mul_conj_holMinorsPi ho h_dom₃ h_int
 
-/-- There is a bounded function `F₀` on the real group of `W_j` with `F₀ 1 ≠ 0` such that, at every
-adelic `g` off the cusps, in the sense that the lattice of `W_j` moved by `g` has first minimum at
-least `(5 b ^ 24) ^ (-1 / 2)`, some combination `F` of the `choiceFn j i` has `|F (g h) - F₀ h| ≤ 2
-b ^ (-19 n_*) |F₀ 1| |h| ^ (6 n_*)` for all real `h`. Here `|h| = maxOpNorm h`, `b = D.b` is the
-large scale of the data, and `n_* = nStar D = 2 f t ^ 3`, with `f` the number of infinite places and
-`t = 5 r`. -/
-theorem exists_choiceFn_approx : ∃ (F₀ : GInf D.E (D.signsW j) → ℂ) (C : ℝ),
-    F₀ 1 ≠ 0 ∧
-    (∀ h : GInf D.E (D.signsW j), ‖F₀ h‖ ≤ C) ∧
-    ∀ g : New.G D.E (D.signsW j), (√(5 * D.b * D.b ^ 23))⁻¹ ≤ ((D.spaceW j).move g).firstMinimum →
-      ∃ c : ChoiceIndex j → ℂ, ∀ h : GInf D.E (D.signsW j),
-        ‖∑ i : ChoiceIndex j, c i * choiceFn j i (g * (h, 1)) - F₀ h‖ ≤
-          2 * (D.b ^ (19 * nStar D))⁻¹ * ‖F₀ 1‖ * maxOpNorm h ^ (6 * nStar D) := by
-  -- With a peak `g₁` of `φ°` put `F₀ h = ∫ φ°(g₁ h') c_P(h', h) m_u₁(h') dh'`. Its value at `1` is
-  -- `c_P(1, 1) φ°(g₁) J` with `J = ∫ |m_u₃|²`. Away from the cusps a theta kernel is close to `c_P`
+/-- Let `g₁` be a peak of the carrier form and `A` a continuous function on `GInf D.E (1 ⊕ᵥ -1)`
+with `‖A h'‖ ≤ c * maxOpNorm h' ^ (6 * nStar D)`. Then the carrier form at `g₁ * (h', 1)` times
+`A h'` times `holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'` is integrable over
+`GInf D.E (1 ⊕ᵥ -1)`, and the norm of its integral is at most
+`2 * ‖carrierForm D.E D.m g₁‖ * c * D.b ^ nStar D` times the integral of
+`‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2`. -/
+private lemma integral_peak_mul_holMinorsPi
+    (g₁ : New.G D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ))
+    (hg₁ : IsPeak (carrierForm D.E D.m) g₁)
+    {A : GInf D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ) → ℂ} {c : ℝ}
+    (hA : Continuous A) (hA_le : ∀ h', ‖A h'‖ ≤ c * maxOpNorm h' ^ (6 * nStar D)) :
+    MeasureTheory.Integrable (fun h' ↦ carrierForm D.E D.m (g₁ * (h', 1)) * A h' *
+      holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h') ∧
+    ‖∫ h', carrierForm D.E D.m (g₁ * (h', 1)) * A h' *
+      holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'‖ ≤
+      2 * ‖carrierForm D.E D.m g₁‖ * c * D.b ^ nStar D *
+        ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2 := by
+  -- The weights `u₁`, `u₃` satisfy the hypotheses of `integrable_mul_holMinorsPi`.
+  obtain ⟨_, o, ho, φ_hol⟩ :=
+    carrierForm_mem_rapidOfLevel_and_isAdelicHol D.m_even (isTameFor_twistedChiMPow (c := 2) j 1)
+  obtain ⟨h_rank, _⟩ := card_carrierIndex_le_and_card_sum_padIndex_le j
+  obtain ⟨u₁_dom, u₁_gap, u₃_dom, u₃_gap, u₃_le⟩ :=
+    flatKernelWeight_antiholomorphicWeight_bounds j o
+  have prod_le (h' : GInf D.E (1 ⊕ᵥ -1)) :
+      ‖carrierForm D.E D.m (g₁ * (h', 1)) * A h'‖ ≤
+        2 * ‖carrierForm D.E D.m g₁‖ * c * maxOpNorm h' ^ (6 * nStar D) := by
+    grw [norm_mul, hg₁.norm_le, hA_le, ← mul_assoc]
+  exact integrable_mul_holMinorsPi h_rank ho u₃_dom u₁_dom u₃_gap u₁_gap u₃_le
+    ((φ_hol g₁).continuous.fun_mul hA) prod_le
+
+/-- For data `D : Data P`, a lift index `j : D.LiftIndex`, and a point
+`g₁ : New.G D.E (1 ⊕ᵥ -1)` of the carrier unitary group, the target function on
+`GInf D.E (D.signsW j)` sending `h` to the integral over `h' : GInf D.E (1 ⊕ᵥ -1)` of
+`carrierForm D.E D.m (g₁ * (h', 1))` times the matrix coefficient `polyMatrixCoeff` of
+`paddedMinorProd j` (with weights `fun _ ↦ D.m` and `fun w ↦ D.m - #(DetIndex j w)`) at
+`(h', (G.sum ((h, 1), 1)).1)` and `holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'`. -/
+private noncomputable def approxTarget (g₁ : New.G D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ))
+    (h : GInf D.E (D.signsW j)) : ℂ :=
+  ∫ h', carrierForm D.E D.m (g₁ * (h', 1)) *
+    polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) (fun _ ↦ D.m) (fun w ↦ D.m - card (DetIndex j w))
+      (paddedMinorProd j) h' (G.sum ((h, 1), 1)).1 *
+    holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'
+
+/-- For data `D : Data P`, let `j : D.LiftIndex`, let `o : D.CarrierIndex → ℤ` be a
+positive-first ordering for `1 ⊕ᵥ -1`, and suppose `carrierForm D.E D.m` lies in
+`rapidOfLevel S N` for every `N`, where `S = signedSpace D.E (1 ⊕ᵥ -1)`. Let
+`g₁ : New.G D.E (1 ⊕ᵥ -1)` be a peak of `carrierForm D.E D.m` with
+`(√(5 * D.b * √D.b))⁻¹ ≤ (S.move g₁).firstMinimum`. Suppose `card D.CarrierIndex ≤ D.t`,
+`card (D.RowIndex ⊕ PadIndex j) ≤ D.t`, and at every `w : D.Φ` the weight `flatKernelWeight D w`
+is `o`-dominant with holomorphic gap `300 * nStar D`. Write `c_P` for `polyMatrixCoeff` of
+`paddedMinorProd j` (with weights `fun _ ↦ D.m` and `fun w ↦ D.m - #(DetIndex j w)`) and
+`J = ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2`. Suppose `0 < J`, the integrand
+of `approxTarget j g₁ h` is integrable for every `h : GInf D.E (D.signsW j)`, and
+`approxTarget j g₁ 1 = J * (carrierForm D.E D.m g₁ * c_P 1 1)`. Then for every
+`g : New.G D.E (D.signsW j)` with `(√(5 * D.b * D.b ^ 23))⁻¹ ≤ ((D.spaceW j).move g).firstMinimum`,
+there is `c : ChoiceIndex j → ℂ` such that for all `h : GInf D.E (D.signsW j)`,
+`‖∑ i : ChoiceIndex j, c i * choiceFn j i (g * (h, 1)) - approxTarget j g₁ h‖ ≤`
+`2 * (D.b ^ (19 * nStar D))⁻¹ * ‖approxTarget j g₁ 1‖ * maxOpNorm h ^ (6 * nStar D)`. -/
+private lemma exists_choiceFn_approx_at
+    {o : D.CarrierIndex → ℤ} (ho : IsPosFirstOrder (1 ⊕ᵥ -1) o)
+    (φ_level : ∀ N, carrierForm D.E D.m ∈
+      rapidOfLevel (signedSpace D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ)) N)
+    (g₁ : New.G D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ))
+    (g₁_peak : IsPeak (carrierForm D.E D.m) g₁)
+    (g₁_min : (√(5 * D.b * √D.b))⁻¹ ≤
+      ((signedSpace D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ)).move g₁).firstMinimum)
+    (h_rank : card D.CarrierIndex ≤ D.t)
+    (h_rank' : card (D.RowIndex ⊕ PadIndex j) ≤ D.t)
+    (u₁_dom : ∀ w : D.Φ, IsKDominant (1 ⊕ᵥ -1) o (flatKernelWeight D w))
+    (u₁_gap : ∀ w : D.Φ, HasHolGap (1 ⊕ᵥ -1) (flatKernelWeight D w) (300 * nStar D))
+    (hF₀_int : ∀ h : GInf D.E (D.signsW j),
+      MeasureTheory.Integrable fun h' ↦ carrierForm D.E D.m (g₁ * (h', 1)) *
+        polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) (fun _ ↦ D.m)
+          (fun w ↦ D.m - card (DetIndex j w)) (paddedMinorProd j) h' (G.sum ((h, 1), 1)).1 *
+        holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h')
+    (hF₀_one : approxTarget j g₁ 1 =
+      (∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2) *
+        (carrierForm D.E D.m g₁ *
+          polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) (fun _ ↦ D.m)
+            (fun w ↦ D.m - card (DetIndex j w)) (paddedMinorProd j) 1 1))
+    (hJ_pos : 0 < ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2)
+    {g : New.G D.E (D.signsW j)}
+    (hg : (√(5 * D.b * D.b ^ 23))⁻¹ ≤ ((D.spaceW j).move g).firstMinimum) :
+    ∃ c : ChoiceIndex j → ℂ, ∀ h : GInf D.E (D.signsW j),
+      ‖∑ i : ChoiceIndex j, c i * choiceFn j i (g * (h, 1)) - approxTarget j g₁ h‖ ≤
+        2 * (D.b ^ (19 * nStar D))⁻¹ * ‖approxTarget j g₁ 1‖ * maxOpNorm h ^ (6 * nStar D) := by
+  -- Away from the cusps a theta kernel is close to `c_P`
   -- (`exists_datum_norm_modKernel_sub_polyMatrixCoeff_le`), and the same integral with the kernel
-  -- in place of `c_P` is a combination of the `choiceFn j i`. The bound `h_bound` for the integral
-  -- of the difference has the same factors `|φ°(g₁)|` and `J`, so it is small against `|F₀ 1|`.
+  -- in place of `c_P` is a combination of the `choiceFn j i`. The peak bound for the integral of
+  -- the difference has the same factors `|φ°(g₁)|` and `J`, so it is small against `|F₀ 1|`.
   let φ := carrierForm D.E D.m
   let S := signedSpace D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ)
-  obtain ⟨φ_level, o, ho, φ_hol⟩ : (∀ N, φ ∈ rapidOfLevel S N) ∧
-      ∃ o, IsPosFirstOrder (1 ⊕ᵥ -1) o ∧ IsAdelicHol o (fun _ ↦ 0 ⊕ᵥ 3 * D.m) φ :=
-    carrierForm_mem_rapidOfLevel_and_isAdelicHol D.m_even (isTameFor_twistedChiMPow (c := 2) j 1)
-  obtain ⟨g₁, g₁_peak, g₁_min⟩ :
-      ∃ g₁, IsPeak φ g₁ ∧ (√(5 * D.b * √D.b))⁻¹ ≤ (S.move g₁).firstMinimum :=
-    exists_isPeak_carrierForm D ho φ_level φ_hol
   let cP := polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) (fun _ ↦ D.m) (fun w ↦ D.m - card (DetIndex j w))
     (paddedMinorProd j)
-  obtain ⟨cP_ne, B, cP_le⟩ : cP 1 1 ≠ 0 ∧ ∃ B : ℝ, ∀ h h', ‖cP h h'‖ ≤ B :=
-    polyMatrixCoeff_paddedMinorProd_ne_zero_and_bounded j _ _
   let m₁ := holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D)
   let J : ℝ := ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2
   let ι (h : GInf D.E (D.signsW j)) : GInf D.E (padSigns j) := (G.sum ((h, 1), 1)).1
-  let F₀ (h : GInf D.E (D.signsW j)) : ℂ := ∫ h', φ (g₁ * (h', 1)) * cP h' (ι h) * m₁ h'
-  -- The weights `u₁`, `u₃` satisfy the hypotheses of `integrable_mul_holMinorsPi`.
-  obtain ⟨h_rank, h_rank'⟩ := card_carrierIndex_le_and_card_sum_padIndex_le j
-  obtain ⟨u₁_dom, u₁_gap, u₃_dom, u₃_gap, u₃_le⟩ :=
-    flatKernelWeight_antiholomorphicWeight_bounds j o
-  have J_pos : 0 < J := integral_norm_holMinorsPi_sq_pos h_rank ho u₃_dom u₃_gap
-  have h_bound {A : GInf D.E (1 ⊕ᵥ -1) → ℂ} {c : ℝ} (hA : Continuous A)
-      (hA_le : ∀ h', ‖A h'‖ ≤ c * maxOpNorm h' ^ (6 * nStar D)) :
-      MeasureTheory.Integrable (fun h' ↦ φ (g₁ * (h', 1)) * A h' * m₁ h') ∧
-      ‖∫ h', φ (g₁ * (h', 1)) * A h' * m₁ h'‖ ≤ 2 * ‖φ g₁‖ * c * D.b ^ nStar D * J := by
-    have prod_le (h' : GInf D.E (1 ⊕ᵥ -1)) :
-        ‖φ (g₁ * (h', 1)) * A h'‖ ≤ 2 * ‖φ g₁‖ * c * maxOpNorm h' ^ (6 * nStar D) := by
-      grw [norm_mul, g₁_peak.norm_le, hA_le, ← mul_assoc]
-    exact integrable_mul_holMinorsPi h_rank ho u₃_dom u₁_dom u₃_gap u₁_gap u₃_le
-      ((φ_hol g₁).continuous.fun_mul hA) prod_le
-  have F₀_bound (h : GInf D.E (padSigns j)) :
-      MeasureTheory.Integrable (fun h' ↦ φ (g₁ * (h', 1)) * cP h' h * m₁ h') ∧
-      ‖∫ h', φ (g₁ * (h', 1)) * cP h' h * m₁ h'‖ ≤ 2 * ‖φ g₁‖ * B * D.b ^ nStar D * J :=
-    h_bound (by fun_prop [polyMatrixCoeff]) fun h' ↦ (cP_le h' h).trans
-      (le_mul_of_one_le_right ((norm_nonneg _).trans (cP_le 1 1))
-        (one_le_pow₀ (one_le_maxOpNorm h')))
-  have F₀_one : F₀ 1 = J * (φ g₁ * cP 1 1) := by
-    simpa [F₀, ι, J, cP, m₁, φ, mk_one_one] using
-      integral_mul_polyMatrixCoeff_paddedMinorProd j ho (φ_hol g₁) (fun _ ↦ D.m) (F₀_bound 1).1
-  refine ⟨F₀, 2 * ‖φ g₁‖ * B * D.b ^ nStar D * J,
-    by simp [F₀_one, J_pos.ne', g₁_peak.ne_zero, cP_ne, φ], fun h ↦ (F₀_bound (ι h)).2,
-    fun g hg ↦ ?_⟩
   -- Away from the cusps the kernel `θ Ψ` of some datum `Ψ` is close to `c_P`.
   let θ (Ψ : Matrix (D.RowIndex ⊕ PadIndex j) D.CarrierIndex (D.untwistedModulus 2).ResidueRing →
     ℂ) :=
@@ -677,30 +711,83 @@ theorem exists_choiceFn_approx : ∃ (F₀ : GInf D.E (D.signsW j) → ℂ) (C :
     exists_sum_choiceFn_eq_integral j ho φ_level
       (integrable_holMinorsPi h_rank ho u₁_dom u₁_gap) g₁ Ψ
   refine ⟨c, fun h ↦ ?_⟩
-  -- The difference is the integral of `φ° (θ Ψ - c_P) m_u₁`, to which `h_bound` applies.
+  -- The difference is the integral of `φ° (θ Ψ - c_P) m_u₁`, to which the peak bound applies.
   let A (h' : GInf D.E (1 ⊕ᵥ -1)) : ℂ :=
     θ Ψ (g₁ * (h', 1)) (G.sum (g, 1) * (ι h, 1)) - cP h' (ι h)
   let ε : ℝ := (D.b ^ (20 * nStar D))⁻¹ * maxOpNorm (ι h) ^ (6 * nStar D) * ‖cP 1 1‖
   have A_le (h' : GInf D.E (1 ⊕ᵥ -1)) : ‖A h'‖ ≤ ε * maxOpNorm h' ^ (6 * nStar D) :=
     (θ_near h' (ι h)).trans_eq (by ring)
-  obtain ⟨diff_int, diff_le⟩ := h_bound (by fun_prop [polyMatrixCoeff, modKernel]) A_le
-  have h_diff : ∑ i, c i * choiceFn j i (g * (h, 1)) - F₀ h =
+  obtain ⟨diff_int, diff_le⟩ :=
+    integral_peak_mul_holMinorsPi j g₁ g₁_peak (by fun_prop [polyMatrixCoeff, modKernel]) A_le
+  have h_diff : ∑ i, c i * choiceFn j i (g * (h, 1)) - approxTarget j g₁ h =
       ∫ h', φ (g₁ * (h', 1)) * A h' * m₁ h' := by
     have h_point : G.sum (g * (h, 1), 1) = G.sum (g, 1) * (ι h, 1) := by
       simp [ι, G.sum, Pi.mul_def, ← map_mul]
-    rw [sum_eq, h_point, sub_eq_iff_eq_add,
-      ← MeasureTheory.integral_add diff_int (F₀_bound (ι h)).1]
-    simp [A, ← add_mul, ← mul_add]
-  have norm_one : ‖F₀ 1‖ = J * (‖φ g₁‖ * ‖cP 1 1‖) := by simp [F₀_one, abs_of_pos J_pos]
-  calc ‖∑ i, c i * choiceFn j i (g * (h, 1)) - F₀ h‖
+    rw [sum_eq, h_point, sub_eq_iff_eq_add, approxTarget,
+      ← MeasureTheory.integral_add diff_int (hF₀_int h)]
+    simp [A, φ, m₁, cP, ι, ← add_mul, ← mul_add]
+  have norm_one : ‖approxTarget j g₁ 1‖ = J * (‖φ g₁‖ * ‖cP 1 1‖) := by
+    simp [hF₀_one, abs_of_pos hJ_pos, J, φ, cP]
+  calc ‖∑ i, c i * choiceFn j i (g * (h, 1)) - approxTarget j g₁ h‖
     _ ≤ 2 * ‖φ g₁‖ * ε * D.b ^ nStar D * J := by rwa [h_diff]
     _ ≤ 2 * ‖φ g₁‖ * ((D.b ^ (20 * nStar D))⁻¹ * maxOpNorm h ^ (6 * nStar D) * ‖cP 1 1‖) *
         D.b ^ nStar D * J := by
       unfold ε
       grw [maxOpNorm_sum_one_le j h]
-    _ = 2 * (D.b ^ (19 * nStar D))⁻¹ * ‖F₀ 1‖ * maxOpNorm h ^ (6 * nStar D) := by
+    _ = 2 * (D.b ^ (19 * nStar D))⁻¹ * ‖approxTarget j g₁ 1‖ * maxOpNorm h ^ (6 * nStar D) := by
       rw [norm_one, ← inv_pow_twenty_mul_pow_nStar D]
       ring
+
+/-- There is a bounded function `F₀` on the real group of `W_j` with `F₀ 1 ≠ 0` such that, at every
+adelic `g` off the cusps, in the sense that the lattice of `W_j` moved by `g` has first minimum at
+least `(5 b ^ 24) ^ (-1 / 2)`, some combination `F` of the `choiceFn j i` has `|F (g h) - F₀ h| ≤ 2
+b ^ (-19 n_*) |F₀ 1| |h| ^ (6 n_*)` for all real `h`. Here `|h| = maxOpNorm h`, `b = D.b` is the
+large scale of the data, and `n_* = nStar D = 2 f t ^ 3`, with `f` the number of infinite places and
+`t = 5 r`. -/
+theorem exists_choiceFn_approx : ∃ (F₀ : GInf D.E (D.signsW j) → ℂ) (C : ℝ),
+    F₀ 1 ≠ 0 ∧
+    (∀ h : GInf D.E (D.signsW j), ‖F₀ h‖ ≤ C) ∧
+    ∀ g : New.G D.E (D.signsW j), (√(5 * D.b * D.b ^ 23))⁻¹ ≤ ((D.spaceW j).move g).firstMinimum →
+      ∃ c : ChoiceIndex j → ℂ, ∀ h : GInf D.E (D.signsW j),
+        ‖∑ i : ChoiceIndex j, c i * choiceFn j i (g * (h, 1)) - F₀ h‖ ≤
+          2 * (D.b ^ (19 * nStar D))⁻¹ * ‖F₀ 1‖ * maxOpNorm h ^ (6 * nStar D) := by
+  -- With a peak `g₁` of `φ°` put `F₀ = approxTarget j g₁`. Its value at `1` is
+  -- `c_P(1, 1) φ°(g₁) J` with `J = ∫ |m_u₃|²`. Away from the cusps `exists_choiceFn_approx_at`
+  -- approximates `F₀` by a combination of the `choiceFn j i`.
+  let φ := carrierForm D.E D.m
+  let S := signedSpace D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ)
+  obtain ⟨φ_level, o, ho, φ_hol⟩ : (∀ N, φ ∈ rapidOfLevel S N) ∧
+      ∃ o, IsPosFirstOrder (1 ⊕ᵥ -1) o ∧ IsAdelicHol o (fun _ ↦ 0 ⊕ᵥ 3 * D.m) φ :=
+    carrierForm_mem_rapidOfLevel_and_isAdelicHol D.m_even (isTameFor_twistedChiMPow (c := 2) j 1)
+  obtain ⟨g₁, g₁_peak, g₁_min⟩ :
+      ∃ g₁, IsPeak φ g₁ ∧ (√(5 * D.b * √D.b))⁻¹ ≤ (S.move g₁).firstMinimum :=
+    exists_isPeak_carrierForm D ho φ_level φ_hol
+  let cP := polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) (fun _ ↦ D.m) (fun w ↦ D.m - card (DetIndex j w))
+    (paddedMinorProd j)
+  obtain ⟨cP_ne, B, cP_le⟩ : cP 1 1 ≠ 0 ∧ ∃ B : ℝ, ∀ h h', ‖cP h h'‖ ≤ B :=
+    polyMatrixCoeff_paddedMinorProd_ne_zero_and_bounded j _ _
+  let m₁ := holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D)
+  let J : ℝ := ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2
+  let ι (h : GInf D.E (D.signsW j)) : GInf D.E (padSigns j) := (G.sum ((h, 1), 1)).1
+  let F₀ : GInf D.E (D.signsW j) → ℂ := approxTarget j g₁
+  obtain ⟨h_rank, h_rank'⟩ := card_carrierIndex_le_and_card_sum_padIndex_le j
+  obtain ⟨u₁_dom, u₁_gap, u₃_dom, u₃_gap, u₃_le⟩ :=
+    flatKernelWeight_antiholomorphicWeight_bounds j o
+  have J_pos : 0 < J := integral_norm_holMinorsPi_sq_pos h_rank ho u₃_dom u₃_gap
+  have F₀_bound (h : GInf D.E (padSigns j)) :
+      MeasureTheory.Integrable (fun h' ↦ φ (g₁ * (h', 1)) * cP h' h * m₁ h') ∧
+      ‖∫ h', φ (g₁ * (h', 1)) * cP h' h * m₁ h'‖ ≤ 2 * ‖φ g₁‖ * B * D.b ^ nStar D * J :=
+    integral_peak_mul_holMinorsPi j g₁ g₁_peak (by fun_prop [polyMatrixCoeff])
+      fun h' ↦ (cP_le h' h).trans
+        (le_mul_of_one_le_right ((norm_nonneg _).trans (cP_le 1 1))
+          (one_le_pow₀ (one_le_maxOpNorm h')))
+  have F₀_one : F₀ 1 = J * (φ g₁ * cP 1 1) := by
+    simpa [F₀, approxTarget, ι, J, cP, m₁, φ, mk_one_one] using
+      integral_mul_polyMatrixCoeff_paddedMinorProd j ho (φ_hol g₁) (fun _ ↦ D.m) (F₀_bound 1).1
+  exact ⟨F₀, 2 * ‖φ g₁‖ * B * D.b ^ nStar D * J,
+    by simp [F₀_one, J_pos.ne', g₁_peak.ne_zero, cP_ne, φ], fun h ↦ (F₀_bound (ι h)).2,
+    fun g hg ↦ exists_choiceFn_approx_at j ho φ_level g₁ g₁_peak g₁_min h_rank h_rank' u₁_dom
+      u₁_gap (fun h ↦ (F₀_bound (ι h)).1) F₀_one J_pos hg⟩
 
 end NaturalFormNear
 

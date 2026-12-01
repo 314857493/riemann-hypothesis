@@ -124,7 +124,7 @@ lemma norm_natCast_le_norm_sub_of_pow_eq_one {x y : PadicAlgCl ℓ} {N : ℕ} :
   -- Roots of unity closer than `N` in the valuation are equal.
   have h_val : intQpBar ℓ (x - y) < intQpBar ℓ N :=
     lt_of_not_ge fun h_le ↦ h_lt.not_ge ((valuation_intQpBar_le_iff _ _).1 h_le)
-  exact hxy (eq_of_pow_eq_one_of_val_sub_lt hx hy h_val)
+  exact hxy (eq_of_pow_eq_of_val_sub_lt (hx.trans hy.symm) (by rw [hy, map_one]) h_val)
 
 @[fun_prop]
 lemma continuous_cyclotomicInv : Continuous (cyclotomicInv ℓ D.E (PadicAlgCl ℓ)) :=
@@ -167,14 +167,11 @@ lemma avatar_conjGal_mul_frob {a : AutChar D.E} {e : NumberField.InfinitePlace D
   have value_mul : coeff (star x.place) * coeff x.place = (x.place.q : ℂ) ^ (k - 2 * j) := by
     have bc_star : a.baseChange.atUniformizer (star x.place) =
       (a.baseChange.atUniformizer x.place)⁻¹ := atUniformizer_star hψ hψ_star
-    have value (v : FinPlace D.E) :
-        coeff v = a.baseChange.atUniformizer v * (υ.atUniformizer v ^ k)⁻¹ *
-          (√v.q : ℂ) ^ (k - 2 * j) := by
-      simp [coeff, HeckeChar.atUniformizer, heckeCoeff, toAlgebraic]
     have bc_ne : a.baseChange.atUniformizer x.place ≠ 0 := Units.ne_zero _
     have υ_cancel : υ.atUniformizer (star x.place) * υ.atUniformizer x.place = 1 := by
       rw [mul_comm, upsilon_atUniformizer_mul_star]
-    simp [value, bc_star, υ_cancel, field, sq, ← mul_zpow, ← Complex.ofReal_mul]
+    simp [coeff, ha.heckeCoeff_toAlgebraic, bc_star, υ_cancel, field, sq, ← mul_zpow,
+      ← Complex.ofReal_mul]
   have cyc_eq : (cyclotomicCharIn (PadicAlgCl ℓ) Ω ℓ x.frob).val =
       (x.place.q : PadicAlgCl ℓ)⁻¹ := by
     simp [← cyclotomicInv_frob x hℓ, cyclotomicInv]
@@ -401,10 +398,8 @@ lemma length_selmerCocycles_le_crystallineSelmerLength {n : Type} [Fintype n] [D
         (crysRelations ρ ∪ {Finsupp.single γ 1}) (QuotSpan (ℓ ^ M : ↑O)) := by
     rintro z ⟨⟨hz_obey, hz_const⟩, hzγ⟩
     refine ⟨mem_obeying.2 ?_, hz_const⟩
-    rintro f (hf | hf | rfl)
-    · exact mem_obeying.1 hz_obey f (.inl hf)
-    · exact mem_obeying.1 hz_obey f (.inr hf)
-    · simpa using hzγ
+    rw [← Set.union_assoc, Set.forall_mem_union]
+    exact ⟨mem_obeying.1 hz_obey, by simpa using hzγ⟩
   exact (length_mono h_sub).trans (length_le_divisibleSelmerLength (NeZero.ne _))
 
 omit [PadicIso ℓ] in
@@ -534,7 +529,7 @@ lemma normalizingAvatar_eq_of_isFrob_inv {O : DescentPair D.E r n} {w : FinPlace
   have h_unr : CharUnramifiedAt θ.val.1 w :=
     HasWeight.charUnramifiedAt_toAlgebraic (by simp) (by simp) _ _
   rw [avatar_localArtin _ hA (.inl hℓ) h_art, h_unr.apply_locIdele_eq_zpow z, hz]
-  simp [θ, ← h_unif]
+  simp [← h_unif]
 
 variable (O : DescentPair D.E r n) (k : ℕ) (J : (D.E →+* ℂ) → Multiset ℤ)
   (c : ∀ i : O.ChosenIndex, (ResField (O.chosenPlace i))[X]) (S : Set (FinPlace D.E))
@@ -708,8 +703,8 @@ lemma frequently_isSplit_notMem_places (O : DescentPair D.E r n) :
   classical
   -- Places of prime norm are split and infinite in number; finitely many lie in
   -- `O.places.conjClosure`.
-  exact frequently_prime_q.mp ((eventually_notMem_star_notMem 1 O.places.toFinset).mono
-    fun w h_off h_prime ↦ ⟨isSplit_of_q_prime h_prime, by grind⟩)
+  exact frequently_prime_q.mp (O.places.toFinite.conjClosure.eventually_cofinite_notMem.mono
+    fun w hw hq ↦ ⟨isSplit_of_q_prime hq, hw⟩)
 
 end AptTuples
 

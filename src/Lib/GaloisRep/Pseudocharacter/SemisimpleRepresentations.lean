@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Etale.Weakly
@@ -268,6 +269,15 @@ variable (k) in
 /-- The span of ρ(G) in B is semiprime: any x in it with x ρ(g) x = 0 for all g is zero. -/
 def HasSemiprimeSpan : Prop := ∀ x ∈ span k (Set.range ρ), (∀ g : G, x * ρ g * x = 0) → x = 0
 
+omit [Module.Finite k B] in
+/-- In a semiprime component, the sandwich condition forces the projected element to vanish. -/
+private lemma component_eq_zero {A : Type} [Ring A] [Algebra k A] {σ : G →* B} {x : B}
+    (hx : x ∈ span k (Set.range σ)) (hz : ∀ g, x * σ g * x = 0)
+    (f : B →ₐ[k] A) (h : HasSemiprimeSpan k (f.toMonoidHom.comp σ)) : f x = 0 := by
+  apply h _ ?_ fun g ↦ by simpa [MonoidHom.comp_apply] using congrArg f (hz g)
+  change f.toLinearMap x ∈ span k (range (f.toLinearMap ∘ σ))
+  simpa only [range_comp] using apply_mem_span_image_of_mem_span f.toLinearMap hx
+
 /-! ### The Wedderburn decomposition and its consequences -/
 
 /-- The Wedderburn–Artin theorem for the span of `ρ ∘ f`. Let `ρ : G →* B` have semiprime span and
@@ -360,12 +370,9 @@ lemma IsTraceNondeg.exists_conj_of_trace_eq [CharZero k]
   -- algebra maps `F₁`, `F₂` of equal trace, and `exists_piMatrix_retract` intertwines these.
   let pair : G →* Matrix n n k × B := ((coeHom (Matrix n n k)).comp r).prod ρ
   have pair_semiprime : HasSemiprimeSpan k pair := by
-    rintro ⟨x, y⟩ h_mem h_zero
-    obtain ⟨x_mem, y_mem⟩ :
-        x ∈ span k (range ((coeHom (Matrix n n k)).comp r)) ∧ y ∈ span k (range ρ) :=
-      span_prod_le _ _ (span_mono (range_pair_subset ..) h_mem)
-    exact Prod.ext (hr.hasSemiprimeSpan x x_mem fun g ↦ congrArg Prod.fst (h_zero g))
-      (hρ y y_mem fun g ↦ congrArg Prod.snd (h_zero g))
+    intro x hx hz
+    exact Prod.ext (component_eq_zero hx hz (AlgHom.fst k _ _) hr.hasSemiprimeSpan)
+      (component_eq_zero hx hz (AlgHom.snd k _ _) hρ)
   obtain ⟨b, d, _, s, F, -, s_span, hF⟩ :=
     exists_wedderburn pair (.id G) pair_semiprime ⟨by simp⟩
   let F₁ : PiMatrix k d →ₐ[k] Matrix n n k := (AlgHom.fst k (Matrix n n k) B).comp F
@@ -474,17 +481,10 @@ lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k] [IsAlgC
   have hsemi : HasSemiprimeSpan k ρ := by
     intro x hx h_zero
     funext i
-    -- the matrix component of `x i` lies in the span of `r i G`
-    have hspan : (x i).fst ∈ span k (Set.range ((Units.coeHom (Matrix m m k)).comp (r i))) := by
-      refine span_mono ?_ (apply_mem_span_image_of_mem_span (LinearMap.fst k _ _ ∘ₗ .proj i) hx)
-      rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
-      exact ⟨g, rfl⟩
-    have h_mat : (x i).fst = 0 := (h_nondeg i).hasSemiprimeSpan (x i).fst hspan fun g ↦ by
-      simpa [ρ] using congrArg (fun y ↦ (y i).fst) (h_zero g)
+    refine Prod.ext (component_eq_zero hx h_zero
+      ((AlgHom.fst k _ _).comp (Pi.evalAlgHom k _ i)) (h_nondeg i).hasSemiprimeSpan) ?_
     -- at `g = 1` the character components give `(x i).snd j ^ 2 = 0`
-    have h_chars : (x i).snd = 0 :=
-      funext fun j ↦ by simpa [ρ] using congrArg (fun y ↦ (y i).snd j) (h_zero 1)
-    exact Prod.ext h_mat h_chars
+    exact funext fun j ↦ by simpa [ρ] using congrArg (fun y ↦ (y i).snd j) (h_zero 1)
   -- Wedderburn: `ρ = F ∘ s`, where `s G` spans a product `PiMatrix k d` of matrix algebras and `F`
   -- is an algebra map on it.
   obtain ⟨b, d, hd, s, F, -, hs, hF⟩ : ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
@@ -563,15 +563,16 @@ lemma Selmer.IsLatticeIn.charpoly_eq_map (h_lattice : IsLatticeIn r u) (g : G) :
   rw [← h_conj, hP g]
   simpa using charpoly_map (u g) (O.val.val : O.val →+* PadicAlgCl ℓ)
 
-/-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
-every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
-there is a representation `u` with entries in `O` that is a lattice in `r`
-(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
-lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-    (hr : Continuous r) :
-    ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
-  -- Auerbach's lemma conjugates `r` to `s` with entries of norm at most 1. By Baire's theorem the
-  -- entries lie in fixed rings `O _` on a nonempty open set; finitely many translates cover `G`.
+/-- Conjugate a continuous representation `r : G →* GL n (PadicAlgCl ℓ)` on a compact
+group `G` via Auerbach's lemma to an equivalent continuous representation `s` whose matrix
+entries all have norm at most `1`. -/
+private lemma exists_conj_continuous_norm_le_one {ℓ : ℕ} [Fact ℓ.Prime] {G n : Type*}
+    [Group G] [TopologicalSpace G] [CompactSpace G]
+    [Fintype n] [DecidableEq n] (r : G →* GL n (PadicAlgCl ℓ)) (hr : Continuous r) :
+    ∃ (s : G →* GL n (PadicAlgCl ℓ)) (P : GL n (PadicAlgCl ℓ)),
+      (∀ g : G, (P⁻¹).val * (r g).val * P.val = (s g).val) ∧
+      (∀ (g : G) (p : n × n), ‖s g p.fst p.snd‖ ≤ 1) ∧
+      (∀ p : n × n, Continuous fun g : G ↦ s g p.fst p.snd) := by
   -- The family of linear forms `v ↦ (r g v) i`, for `⟨i, g⟩` in the compact space `Σ _ : n, G`.
   let forms (x : Σ _ : n, G) : Module.Dual (PadicAlgCl ℓ) (n → PadicAlgCl ℓ) :=
     .proj x.fst ∘ₗ (r x.snd).val.toLin'
@@ -601,6 +602,18 @@ lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] 
     suffices Continuous fun g : G ↦ (P.val * (r g).val * (P⁻¹).val) p.fst p.snd by
       simpa [s] using this
     fun_prop
+  refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, hs_cont⟩
+
+/-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
+every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
+there is a representation `u` with entries in `O` that is a lattice in `r`
+(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
+lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+    (hr : Continuous r) :
+    ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
+  -- Auerbach's lemma conjugates `r` to `s` with entries of norm at most 1. By Baire's theorem the
+  -- entries lie in fixed rings `O _` on a nonempty open set; finitely many translates cover `G`.
+  obtain ⟨s, P, h_conj_s, hs_norm, hs_cont⟩ := exists_conj_continuous_norm_le_one r hr
   -- The values of an entry lie in the closure of a countable set `D p`, hence in the field that
   -- `D p` generates, as what fixes `D p` fixes its closure; finitely many generators suffice.
   choose D hD_count hD_dense using fun p : n × n ↦ (isCompact_range (hs_cont p)).isSeparable
@@ -646,8 +659,8 @@ lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] 
     { toFun := fun x ↦ of fun i j ↦ ⟨s x i j, h_mem x i j⟩
       map_one' := by simp [← ext_iff, Subtype.ext_iff, Matrix.one_apply, apply_ite]
       map_mul' x y := by simp [← ext_iff, Subtype.ext_iff, Matrix.mul_apply] }
-  -- `(P⁻¹)⁻¹ * r g * P⁻¹ = s g`, whose entries are those of `u g`
-  exact ⟨u, P⁻¹, fun g ↦ by ext i j; simp [u, s]⟩
+  -- `P⁻¹ * r g * P = s g` (`h_conj_s`), whose entries are those of `u g`
+  exact ⟨u, P, fun g ↦ by ext i j; simp [u, ← h_conj_s g]⟩
 
 end New
 

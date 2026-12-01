@@ -77,32 +77,24 @@ lemma exists_smul_eq_zero_of_mem_selmerModule (ρ : Gal(Ω/E) → Matrix n n O) 
     (L : Set (Gal(Ω/E) →₀ Matrix n n O)) (z : selmerModule ρ S L (DivisibleQuot O)) :
     ∃ a : O, a ≠ 0 ∧ a • z = 0 := by
   obtain ⟨z, hz⟩ := z
-  choose d hd_ne hd using exists_smul_eq_zero_divisibleQuot (O := O)
   obtain ⟨-, -, -, h_const⟩ := mem_selmerModule_iff.1 hz
-  -- The product of the denominators `d y` of all coordinates `y` of all values of `z`.
-  let a : O := ∏ u ∈ h_const.range_finite.toFinset, ∏ i : n, d (u i)
-  have ha : a ≠ 0 := by simp [a, Finset.prod_ne_zero_iff, hd_ne]
-  have h_smul (g : Gal(Ω/E)) (i : n) : a • z g i = 0 := by
-    obtain ⟨c, hc⟩ : d (z g i) ∣ a :=
-      calc d (z g i) ∣ ∏ j : n, d (z g j) := Finset.dvd_prod_of_mem _ (Finset.mem_univ i)
-        _ ∣ a := Finset.dvd_prod_of_mem (fun u : n → DivisibleQuot O ↦ ∏ j : n, d (u j)) (by simp)
-    rw [hc, mul_comm, mul_smul, hd, smul_zero]
-  exact ⟨a, ha, Subtype.ext (funext₂ h_smul)⟩
+  have := h_const.range_finite.to_subtype
+  obtain ⟨a, ha, h⟩ := exists_common_denominator (fun p : Set.range z × n ↦ p.1.val p.2)
+  exact ⟨a, ha, Subtype.ext (funext₂ fun g i ↦ h (⟨z g, g, rfl⟩, i))⟩
 
 /-- Let `O` be a discrete valuation ring with valuation `v = addVal O` and let `a ∈ O` be nonzero.
 Consider the Selmer groups of locally constant cocycles for `ρ` that are unramified outside `S` and
 obey the relations `L`. If the group with coefficients in `QuotSpan a = O / a` has length less than
-`v(a)`, then the group with coefficients in `DivisibleQuot O = Frac(O) / O` is no longer than it,
+`v(a)`, then the group with coefficients in `DivisibleQuot O = Frac(O) / O` has the same length,
 because `a` kills the second group. -/
-lemma length_selmerModule_divisibleQuot_le (ρ : Gal(Ω/E) → Matrix n n O) (S : Set (FinPlace E))
-    (L : Set (Gal(Ω/E) →₀ Matrix n n O)) {a : O} (ha : a ≠ 0)
+lemma length_selmerModule_divisibleQuot_eq_of_lt (ρ : Gal(Ω/E) → Matrix n n O)
+    (S : Set (FinPlace E)) (L : Set (Gal(Ω/E) →₀ Matrix n n O)) {a : O} (ha : a ≠ 0)
     (h_lt : length O (selmerModule ρ S L (QuotSpan a)) < addVal O a) :
-    length O (selmerModule ρ S L (DivisibleQuot O)) ≤
+    length O (selmerModule ρ S L (DivisibleQuot O)) =
       length O (selmerModule ρ S L (QuotSpan a)) := by
   rw [← length_torsionBy_selmerModule_divisibleQuot ρ S L ha] at h_lt ⊢
-  have h_top : torsionBy O (selmerModule ρ S L (DivisibleQuot O)) a = ⊤ := by_contra fun h_ne ↦
-    h_lt.not_ge (addVal_le_length_torsionBy (exists_smul_eq_zero_of_mem_selmerModule ρ S L) h_ne)
-  rw [h_top, length_top]
+  rw [torsionBy_eq_top_of_length_lt_addVal (exists_smul_eq_zero_of_mem_selmerModule ρ S L) h_lt,
+    length_top]
 
 end Levels
 
@@ -380,8 +372,8 @@ lemma divisibleLength_pointChar_le {O : Type} [CommRing O] [PadicIntegerRing O �
     rw [twistedSelmer, coe_twistRep_pointChar]
     exact hP O' e _
   rw [twistedSelmer] at h_level
-  exact (length_selmerModule_divisibleQuot_le _ _ _ (NeZero.ne _)
-    (h_level.trans_lt h_lt)).trans h_level
+  exact (length_selmerModule_divisibleQuot_eq_of_lt _ _ _ (NeZero.ne _)
+    (h_level.trans_lt h_lt)).trans_le h_level
 
 open scoped Classical in
 /-- The choice of the polynomial `P` of a Selmer datum `T` over a coefficient ring `O`, the ring of
@@ -464,7 +456,7 @@ lemma twistedLengthLe_pointChar {O : CoeffRing ℓ} (T : SelmerDatum ℓ S₀ g�
   filter_upwards [eventually_ge_atTop O, CoeffRing.eventually_exists_toIntQpBar_eq ζ]
     with O' hO ⟨ζ', hζ'⟩
   obtain rfl : (fun v ↦ O'.toIntQpBar (ζ' v)) = ζ := funext hζ'
-  have hζ'_pow (v : σ) : ζ' v ^ q = 1 := Subtype.ext (by simpa using hζ v)
+  have hζ'_pow (v : σ) : ζ' v ^ q = 1 := Subtype.ext (hζ v)
   let value : O'.val := P.eval₂ (inclusion hO).toRingHom fun v ↦ ζ' v - 1
   have h_val : O'.normLength (addVal O'.val value) =
       ellVal (MvPolynomial.eval (fun v ↦ O'.toIntQpBar (ζ' v) - 1) (P.map O.toIntQpBar)).val := by
@@ -625,7 +617,7 @@ lemma nonempty_twistPolynomials_of_isTiedPrimes (T : ∀ i : ι, SelmerDatum ℓ
   exact ⟨{
     auxPrimes := J
     auxiliary := h_primes.auxiliary
-    two_mul_card_le := by simpa using h_card hc
+    two_mul_card_le := h_card hc
     primeChar := lam
     isFromU1_primeChar v := (h_primes.isAuxPrimeDataAt v v.property).toIsFromU1
     exists_eq_ofAdd_one := h_inertia
