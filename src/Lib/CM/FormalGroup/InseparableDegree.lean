@@ -218,6 +218,39 @@ lemma isTorsion_t_div {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : α ≠ 0) {�
   exact ⟨2 * ν, mul_ne_zero two_ne_zero fun hν_zero ↦ by simp [hν_zero, hα₀] at hν,
     by simpa only [h_eq] using C.mul_mem_of_quadInt (conj_mem_quadInt hα) C.two_t_mem⟩
 
+/-- Let `C` be a CM lattice for `quadInt d` with sigma function `σ` and torsion point `t`, let
+`α ≠ 0` in `quadInt d` have the norm `ν`, and let the polynomial `R` be an integral even expansion
+of `σ(α z) ^ 2` in degree `2 ν`. Then `R` has a coefficient that is a unit at the chosen place
+`ιₚ : ℂ →+* ℂ_[p]` in a degree at most `ν`. -/
+private lemma exists_norm_coeff_eq_one {α : ℂ} {ν : ℕ} (h_isog : C.IsIsogeny C.periodPair α ν)
+    (hα : α ∈ quadInt d) (hα₀ : α ≠ 0) (hν : α * conj α = ν) {R : Polynomial ℂ}
+    (hR : C.IsIntegralEvenExpansion (p := p) (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) R) :
+    ∃ i ≤ ν, ‖ιₚ (R.coeff i)‖ = 1 := by
+  -- At `t / α` the torsion value of `σ(α z) ^ 2` is that of `σ ^ 2` at `t`, which is a unit.
+  let m (i : ℕ) : ℂ := C.torsionValue (2 * ν) (C.monomialSection (2 * ν - 2 * i, i, 0)) (C.t / α)
+  have h_value : C.torsionValue 2 (C.σ ^ 2) C.t =
+      ∑ i ∈ Finset.range (ν + 1), R.coeff i * m i := calc
+    _ = C.torsionValue (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) (C.t / α) := by
+      rw [C.torsionValue_comp_isogeny h_isog, mul_div_cancel₀ C.t hα₀]
+    _ = ∑ i ∈ Finset.range (ν + 1), R.coeff i * m i := by
+      simp only [m, torsionValue_eq, hR.eq_sum, Nat.mul_div_cancel_left ν two_pos,
+        Finset.sum_mul, mul_assoc]
+  -- The monomials have integral torsion values, so the largest term has a unit coefficient.
+  have hm (i : ℕ) (hi : i ≤ ν) : ‖ιₚ (m i)‖ ≤ 1 := by
+    have h_deg : monomialDeg (2 * ν - 2 * i, i, 0) = 2 * ν := by lia
+    simpa only [h_deg] using C.hasIntegralValues_monomialSection (2 * ν - 2 * i, i, 0) _
+      (C.isTorsion_t_div hα hα₀ hν)
+  obtain ⟨i, hi, h_le⟩ : ∃ i ∈ Finset.range (ν + 1),
+      ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ ≤ ‖ιₚ (R.coeff i * m i)‖ :=
+    IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty Finset.nonempty_range_add_one _
+  have hi_le : i ≤ ν := Finset.mem_range_succ_iff.1 hi
+  refine ⟨i, hi_le, (hR.norm_coeff_le_one i).antisymm ?_⟩
+  calc
+    1 = ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ := by
+      rw [← map_sum, ← h_value, C.norm_torsionValue_sigma_sq_t]
+    _ ≤ ‖ιₚ (R.coeff i)‖ * ‖ιₚ (m i)‖ := by rwa [← norm_mul, ← map_mul]
+    _ ≤ ‖ιₚ (R.coeff i)‖ := mul_le_of_le_one_right (norm_nonneg _) (hm i hi_le)
+
 /-- Let `α ≠ 0` lie in the ring of integers `quadInt d` and have the norm `ν`. As Taylor series over
 `ℂ_[p]`, `σ(α z) ^ 2 = θ ^ (2 ν) R(x)` with `x` the series of `C.translatedX`, for a polynomial `R`
 whose coefficients are integral at the place `ιₚ` and which has a unit coefficient in a degree at
@@ -243,32 +276,8 @@ lemma exists_rescale_sigma_sq_eq {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : �
   obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ,
       C.IsIntegralEvenExpansion (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) R :=
     C.exists_polynomial_of_even (C.comp_mul_mem_sections h_isog h_sec) h_le h_even
-  refine ⟨R, hR.norm_coeff_le_one, ?_,
+  exact ⟨R, hR.norm_coeff_le_one, C.exists_norm_coeff_eq_one h_isog hα hα₀ hν hR,
     by rw [← hR.taylorVia_eq, taylorVia, taylorVia, taylorAtZero_comp_mul, rescale_map]⟩
-  -- At `t / α` the torsion value of `σ(α z) ^ 2` is that of `σ ^ 2` at `t`, which is a unit.
-  let m (i : ℕ) : ℂ := C.torsionValue (2 * ν) (C.monomialSection (2 * ν - 2 * i, i, 0)) (C.t / α)
-  have h_value : C.torsionValue 2 (C.σ ^ 2) C.t =
-      ∑ i ∈ Finset.range (ν + 1), R.coeff i * m i := calc
-    _ = C.torsionValue (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) (C.t / α) := by
-      rw [C.torsionValue_comp_isogeny h_isog, mul_div_cancel₀ C.t hα₀]
-    _ = ∑ i ∈ Finset.range (ν + 1), R.coeff i * m i := by
-      simp only [m, torsionValue_eq, hR.eq_sum, Nat.mul_div_cancel_left ν two_pos,
-        Finset.sum_mul, mul_assoc]
-  -- The monomials have integral torsion values, so the largest term has a unit coefficient.
-  have hm (i : ℕ) (hi : i ≤ ν) : ‖ιₚ (m i)‖ ≤ 1 := by
-    have h_deg : monomialDeg (2 * ν - 2 * i, i, 0) = 2 * ν := by lia
-    simpa only [h_deg] using C.hasIntegralValues_monomialSection (2 * ν - 2 * i, i, 0) _
-      (C.isTorsion_t_div hα hα₀ hν)
-  obtain ⟨i, hi, h_le⟩ : ∃ i ∈ Finset.range (ν + 1),
-      ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ ≤ ‖ιₚ (R.coeff i * m i)‖ :=
-    IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty Finset.nonempty_range_add_one _
-  have hi_le : i ≤ ν := Finset.mem_range_succ_iff.1 hi
-  refine ⟨i, hi_le, (hR.norm_coeff_le_one i).antisymm ?_⟩
-  calc
-    1 = ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ := by
-      rw [← map_sum, ← h_value, C.norm_torsionValue_sigma_sq_t]
-    _ ≤ ‖ιₚ (R.coeff i)‖ * ‖ιₚ (m i)‖ := by rwa [← norm_mul, ← map_mul]
-    _ ≤ ‖ιₚ (R.coeff i)‖ := mul_le_of_le_one_right (norm_nonneg _) (hm i hi_le)
 
 omit [PrimeSevenModEight d] in
 /-- The Taylor series of `σ ^ 2` is `x θ ^ 2`. Here `σ` is the sigma function of the lattice, `θ`
