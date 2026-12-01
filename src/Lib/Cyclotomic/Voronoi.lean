@@ -41,7 +41,12 @@ sum, where w does not depend on m. This holds for every character ψ with ψ(-1)
 values in a domain of characteristic 0. In addition, for every prime l, some c ≡ 1 mod N prime to l
 has (c ^ e - 1) (c ^ (e + 1) - 1) ∣ X. Source: K. Ireland, M. Rosen, A Classical Introduction to
 Modern Number Theory, 2nd ed. 1990; for the untwisted statement also M. Eberl, Kummer's congruence,
-Archive of Formal Proofs 2024.
+Archive of Formal Proofs 2024, theory `Voronoi_Congruence`, theorem `voronoi_congruence` (after
+H. Cohen, Number Theory II, Prop. 9.5.20). There, for even k ≥ 2, n > 0, a prime to n, and the
+Bernoulli number B_k written in lowest terms as N_k / D_k, (a^k − 1) N_k ≡ k a^(k−1) D_k ·
+∑_{m=1}^{n−1} m^(k−1) ⌊m a / n⌋ mod n, whereas `New.OddPart.voronoi_congruence_bernoulli` is twisted
+by a character χ mod N, takes c ≡ 1 mod N and uses the primorial-scaled values
+`TauCeti.primorialBernoulli`.
 -/
 
 @[expose] public section
