@@ -148,13 +148,13 @@ lemma isPullback_fst_comp_add {S : Scheme.{0}} {A B Z : Over S} [AddObj A] [AddO
     simp [← h_eq, AddGrpObj.sub_comp, comp_add]
   exact ⟨square.lift (b - c ≫ fst A Z) c h_sq, by simp [comp_add]⟩
 
-/-- Let f : A → B be a surjective, quasi-compact homomorphism of abelian schemes over Spec R, and
+/-- Let f : A → B be a surjective homomorphism of abelian schemes over Spec R, and
 u : Spec D → B a flat map over Spec R, where D is an R-algebra and Spec D → Spec R is surjective.
 If the pull-back g : X → Spec D of f along u is flat, then f is flat, by descent along the fpqc
 cover m (a, d) = f a + u d of B. -/
 lemma flat_left_of_isPullback_flat {R : Type} [CommRing R] {A B : Over (Spec ⟨R⟩)}
     [IsAbelianScheme A] [IsAbelianScheme B] (f : A ⟶ B) [IsAdditive f]
-    (hf_surj : Surjective f.left) (hf_qc : QuasiCompact f.left) {D : Type} [CommRing D]
+    (hf_surj : Surjective f.left) {D : Type} [CommRing D]
     [Algebra R D] (u : specOver R D ⟶ B) (u_flat : Flat u.left)
     (D_surj : Surjective (specOver R D).hom) {X : Scheme.{0}} {j : X ⟶ A.left}
     {g : X ⟶ (specOver R D).left} (h_pb : IsPullback j g f.left u.left) (hg : Flat g) :
@@ -167,7 +167,8 @@ lemma flat_left_of_isPullback_flat {R : Type} [CommRing R] {A B : Over (Spec ⟨
     simpa [m, v, add_comm, ↓← comp_left, comp_add] using
       comp (β_ A _).hom.left _ (hg := fst_comp_add_snd_comp_left_mem f u_flat inferInstance)
   have m_qc : QuasiCompact m.left :=
-    fst_comp_add_snd_comp_left_mem u hf_qc (quasiCompact_of_compactSpace (map _))
+    fst_comp_add_snd_comp_left_mem u (inferInstance : QuasiCompact f.left)
+      (quasiCompact_of_compactSpace (map _))
   -- Translation by the first factor identifies the pull-backs of `f` along `v` and along `m`.
   have translated :
       IsPullback (pullback.snd f v)
@@ -292,7 +293,7 @@ lemma isIsogeny_of_locallyQuasiFinite {R : Type} [CommRing R] [IsLocalRing R]
     flat_of_isPullback_of_map_maximalIdeal_eq f f_fin u u_flat max_eq h_pb
   -- Descend along the cover of `B` by the translates of `u`.
   have f_flat : Flat f.left :=
-    flat_left_of_isPullback_flat f hf_surj inferInstance u u_flat D_surj h_pb (Spec_iff.2 φ_flat)
+    flat_left_of_isPullback_flat f hf_surj u u_flat D_surj h_pb (Spec_iff.2 φ_flat)
   -- `IsIsogeny f` collects the instances: `f` additive, finite (`f_fin`), flat and surjective
   exact .mk
 
