@@ -127,6 +127,47 @@ lemma smul_X_smul_mem_of_forall_form {z : G → n → O}
     rw [map_smul, map_sub, smul_sub, h_form Ψ hΨ hΨ_τ, sub_self]
   simpa [smul_sub] using sub_mem h_rel (smul_of_tower_mem T C (h_tie j))
 
+/-- Let `O` be a discrete valuation ring, `R = MvPolynomial J O` the polynomial ring in variables
+`X j`, `Φ : O^n → R^s`, and put `y g = Φ (z g)` and `v j = Φ (z (φ j) - z (φ' j))`. Let `N ≤ K`
+be submodules of `R^s` and `p ≠ 0` in `O` with `Φ (p • O^n) ⊆ N`. Suppose that modulo `N`,
+`y (τ j) = X j • y (φ j)` and `y (τ' j) = X j • y (φ' j)` for every `j`, and every `i` below a
+member of `I` lies in `I` or has `X i • R^s ⊆ N`. Let `Z = formsMod Φ z N p` be the module of the
+functions `Ψ ∘ z` on `G` for linear `Ψ : O^n → O / p` vanishing on `Φ⁻¹ N`, and let `Z₀` be its
+part vanishing on `A ⊆ G`. Suppose every enlargement `K' ≥ K` has its forms `formsMod Φ z K' p`
+in `Z₀`, and `Z₀` satisfies the triangle condition for `I` with `C : O`: for `j ∈ I` and `c ∈ Z₀`,
+if `c (τ i) = c (τ' i)` for all `i < j` and `c (φ i) = c (φ' i)` for those `i < j` in `I`, then
+`C • c (τ j) = C • c (τ' j)`. Then adding the vectors `v j`, `j ∈ I`, to `K` gives a submodule
+`T ≥ K` whose Fitting ideal times `∏ j ∈ I, C • X j` lies in that of `K`. -/
+private lemma exists_ge_mul_prod_X_mem_fittingIdeal [DecidableEq G] [Finite J] {z : G → n → O}
+    {N K : Submodule (MvPolynomial J O) (s → MvPolynomial J O)} {p : O} {τ τ' φ φ' : J → G}
+    {C : O} {I : Finset J} {A : Set G} (hp : p ≠ 0) (hNK : N ≤ K)
+    (h_tri : ∀ j ∈ I, ∀ c ∈ formsMod Φ z N p ⊓ .pi A ⊥,
+      (∀ i < j, c (τ i) = c (τ' i) ∧ (i ∈ I → c (φ i) = c (φ' i))) →
+      C • c (τ j) = C • c (τ' j))
+    (hN_smul_p : ∀ w : n → O, Φ (p • w) ∈ N)
+    (hτ : ∀ j : J, Φ (z (τ j)) - X (R := O) j • Φ (z (φ j)) ∈ N)
+    (hτ' : ∀ j : J, Φ (z (τ' j)) - X (R := O) j • Φ (z (φ' j)) ∈ N)
+    (hI : ∀ j ∈ I, ∀ i < j, i ∈ I ∨ ∀ u : s → MvPolynomial J O, X (R := O) i • u ∈ N)
+    (sol_le : ∀ {K' : Submodule (MvPolynomial J O) (s → MvPolynomial J O)},
+      K ≤ K' → formsMod Φ z K' p ≤ formsMod Φ z N p ⊓ .pi A ⊥) :
+    ∃ T ≥ K, ↑I ⊆ (fun j ↦ Φ (z (φ j) - z (φ' j))) ⁻¹' T ∧
+      ∀ d ∈ fittingIdeal T, d * ∏ j ∈ I, C • X j ∈ fittingIdeal K := by
+  let v : J → s → MvPolynomial J O := fun j ↦ Φ (z (φ j) - z (φ' j))
+  have h_diff (i : J) : Φ (z (τ i) - z (τ' i)) - X (R := O) i • v i ∈ K := by
+    simpa [v, smul_sub, sub_sub_sub_comm] using hNK (sub_mem (hτ i) (hτ' i))
+  have h_step (j : J) (hj : j ∈ I) (T : Submodule (MvPolynomial J O) (s → MvPolynomial J O))
+      (hKT : K ≤ T) (hvT : ↑I ∩ Set.Iio j ⊆ v ⁻¹' T) : (C • X (R := O) j) • v j ∈ T := by
+    have h_lt (i : J) (hij : i < j) : X (R := O) i • v i ∈ T := by
+      rcases hI j hj i hij with hi | hX
+      · exact T.smul_mem (X i) (hvT ⟨hi, hij⟩)
+      · exact hKT (hNK (hX (v i)))
+    refine smul_X_smul_mem_of_forall_form hp (fun w ↦ hKT (hNK (hN_smul_p w)))
+      (fun i ↦ hKT (h_diff i))
+      h_lt fun Ψ hΨ hΨ_τ ↦ ?_
+    exact h_tri j hj (Ψ ∘ z) (sol_le hKT (mem_formsMod.2 ⟨Ψ, hΨ, rfl⟩)) fun i hij ↦
+      ⟨hΨ_τ i hij, fun hi ↦ Ψ.sub_mem_ker_iff.1 (hΨ (hvT ⟨hi, hij⟩))⟩
+  exact fittingIdeal.exists_ge_mul_prod_mem (fun j ↦ C • X j) h_step
+
 /-- Let `O` be a discrete valuation ring, `R` the polynomial ring over `O` in the variables `X j`,
 let `Φ : O^n → R^s` and put `y g = Φ (z g)`. Suppose `p ≠ 0` and `Φ (p • O^n) ⊆ N`. Suppose that
 modulo `N`, the basis vector of `R^s` at each `g ∈ s` is `y g`, and `y (τ j) = X j • y (φ j)` and
@@ -171,22 +212,9 @@ lemma exists_mul_prod_X_mem_fittingIdeal [DecidableEq G] [Finite J] {z : G → n
     exact hΨ (hK' (hA fun _ h ↦ h g hg))
   -- Second stage: `T` adds the vectors `v j`, for `j ∈ I` in increasing order.
   let v : J → s → MvPolynomial J O := fun j ↦ Φ (z (φ j) - z (φ' j))
-  have h_diff (i : J) : Φ (z (τ i) - z (τ' i)) - X (R := O) i • v i ∈ K := by
-    simpa [v, smul_sub, sub_sub_sub_comm] using hNK (sub_mem (hτ i) (hτ' i))
-  have h_step (j : J) (hj : j ∈ I) (T : Submodule (MvPolynomial J O) (s → MvPolynomial J O))
-      (hKT : K ≤ T) (hvT : ↑I ∩ Set.Iio j ⊆ v ⁻¹' T) : (C • X (R := O) j) • v j ∈ T := by
-    have h_lt (i : J) (hij : i < j) : X (R := O) i • v i ∈ T := by
-      rcases hI j hj i hij with hi | hX
-      · exact T.smul_mem (X i) (hvT ⟨hi, hij⟩)
-      · exact hKT (hNK (hX (v i)))
-    refine smul_X_smul_mem_of_forall_form hp (fun w ↦ hKT (hNK (hN_smul_p w)))
-      (fun i ↦ hKT (h_diff i))
-      h_lt fun Ψ hΨ hΨ_τ ↦ ?_
-    exact h_tri j hj (Ψ ∘ z) (sol_le hKT (mem_formsMod.2 ⟨Ψ, hΨ, rfl⟩)) fun i hij ↦
-      ⟨hΨ_τ i hij, fun hi ↦ Ψ.sub_mem_ker_iff.1 (hΨ (hvT ⟨hi, hij⟩))⟩
   obtain ⟨T, hKT, hvT, hFittT⟩ :
       ∃ T ≥ K, ↑I ⊆ v ⁻¹' T ∧ ∀ d ∈ fittingIdeal T, d * ∏ j ∈ I, C • X j ∈ fittingIdeal K :=
-    fittingIdeal.exists_ge_mul_prod_mem (fun j ↦ C • X j) h_step
+    exists_ge_mul_prod_X_mem_fittingIdeal hp hNK h_tri hN_smul_p hτ hτ' hI sol_le
   -- Third stage: `T₀` adds the vectors of polynomials without constant term.
   let T₀ : Submodule (MvPolynomial J O) (s → MvPolynomial J O) :=
     T ⊔ RingHom.ker (constantCoeff : MvPolynomial J O →+* O) • ⊤
