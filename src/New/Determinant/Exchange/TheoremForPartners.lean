@@ -96,7 +96,8 @@ open Matrix MeasureTheory NumberField Fintype Fock CoordChange Weil Seesaw
 variable {E : Type} [Field E] [CMType E] [WeilData E] {n r b : Type} [Fintype n] [DecidableEq n]
   [Fintype r] [DecidableEq r] [Fintype b] [DecidableEq b] {s : n → ℤˣ} {t : r → ℤˣ} {u : b → ℤˣ}
 
-/-- The second character `b` contributes the constant factor `b(det g)⁻¹` to the theta integral. -/
+/-- For spaces `W` and `V`, characters `a` and `b`, a Schwartz function `f` on `W.hom V`, and
+`g ∈ G`, the theta integral of `f` at `g` for `(a, b)` is `b(det g)⁻¹` times that for `(a, 1)`. -/
 private lemma thetaIntegral_eq_inv_mul (W : Space E n s) (V : Space E r t) (a b : AutChar E)
     (f : 𝒮 (W.hom V)) (g : G E s) :
     thetaIntegral W V a b f g = (b.val g.det : ℂ)⁻¹ * thetaIntegral W V a 1 f g := by
