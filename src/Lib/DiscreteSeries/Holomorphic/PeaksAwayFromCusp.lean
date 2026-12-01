@@ -737,7 +737,7 @@ exceeds half the supremum of `|F|`), the first minimum of the moved space `V.mov
 `(A A')^(-1/2)`. This first minimum is the length, in the norm of `archCoords`, of the shortest
 nonzero vector of `baseLattice`, cut off at `1`. -/
 theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] [Nonempty n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
+    [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
     {u : InfinitePlace E → n → ℤ} {F : G E s → ℂ} {g : G E s} (hg : IsPeak F g) (A A' : ℝ)
     {p : 𝓞 E} (ho : IsPosFirstOrder s o)
     (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
