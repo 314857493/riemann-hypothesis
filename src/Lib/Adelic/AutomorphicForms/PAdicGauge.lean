@@ -267,12 +267,11 @@ lemma weylGauge_le_one_iff_forall_rep [IsLevel K] {p : ℕ} [Fact p.Prime] [Padi
     weylGauge_embFin, weylGauge_le_one_iff _ (hr_int c)]
   exact h c
 
-variable [HasFiniteType stdRatPoints K] [Fact (χ =ᶠ[nhds 1] 1)]
-
 /-- For a level K (an open subgroup of the stabiliser of the standard lattice) and χ with values of
 finite order, the delta form attached to χ, x, v (the form supported on the double coset of x that
 is made from the vector v) has, at every point g, gauge at ι at most the gauge of v at x. -/
-lemma Rows.weylGauge_deltaForm_le [hK : IsLevel K] (hχ : ∀ k : K, IsOfFinOrder (χ k)) {p : ℕ}
+lemma Rows.weylGauge_deltaForm_le [Fact (χ =ᶠ[nhds 1] 1)] [hK : IsLevel K]
+    (hχ : ∀ k : K, IsOfFinOrder (χ k)) {p : ℕ}
     [Fact p.Prime] [PadicPlace p] {x : Gf E n} {v : WeylIndex n κ → ℂ} {g : Gf E n} :
     weylGauge κ e g ((deltaForm stdEmbFin ((stdSpace E n).weightRep κ e) χ x v).val.val g) ≤
       weylGauge κ e x v := by
@@ -293,6 +292,8 @@ lemma Rows.weylGauge_deltaForm_le [hK : IsLevel K] (hχ : ∀ k : K, IsOfFinOrde
         _ = weylGauge κ e x v := weylGauge_embFin x γ⁻¹
     simp [weylGauge_smul, h_norm, h_gauge]
   · simp [weylGauge]
+
+variable [HasFiniteType stdRatPoints K] [Fact (χ =ᶠ[nhds 1] 1)]
 
 /-- Let `χ` be a character of the subgroup `K` with values of finite order, trivial near `1`, where
 `K` has finite type for the rational points (so there are finitely many double cosets of the
