@@ -486,11 +486,12 @@ lemma New.inv_pow_div_gramDiscReal_le {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameM
   (inv_div _ _).trans_le (div_le_self hZ.le (one_le_pow₀ hρ_one))
 
 /-- Let `0 < 𝗀(Z)`, where 𝗀(Z) = |det Z|² − |D_ϱ|² is `gramDiscReal`, D_ϱ the leading principal
-minor of order ϱ. Let `n ≤ ρ` and `1 ≤ ρ` with `n = ϱ + 1`, and let the entries of `Z` have norm at
+minor of order ϱ. Let `n ≤ ρ` with `n = ϱ + 1`, and let the entries of `Z` have norm at
 most `ρ ^ 2`. Then `ρ ≤ ρ ^ (9 n) / 𝗀(Z)`. -/
 lemma New.le_pow_div_gramDiscReal {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameMatrix} (hZ : 0 < gramDiscReal Z)
-    (hρ_n : 𝔰.n ≤ ρ) (hρ_one : 1 ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
+    (hρ_n : 𝔰.n ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
     ρ ≤ ρ ^ (9 * 𝔰.n) / gramDiscReal Z := by
+  have hρ_one : 1 ≤ ρ := le_trans (by exact_mod_cast Nat.succ_pos 𝔰.ϱ) hρ_n
   rw [le_div_iff₀ hZ]
   calc ρ * gramDiscReal Z ≤ ρ * ρ ^ (8 * 𝔰.n) :=
         mul_le_mul_of_nonneg_left (gramDiscReal_le_pow hZ hρ_n hZρ) (zero_le_one.trans hρ_one)
@@ -939,7 +940,7 @@ lemma New.BesselSystem.exists_isOpenCellBound {𝔰 : Shape} {B : ℝ} {f : ℕ}
       ((mul_le_mul (hy a) (hγy c) (norm_nonneg _) (zero_le_one.trans hρ_one)).trans_eq (sq ρ).symm)
   set Z : 𝔰.FrameMatrix := realFrameGram γ
   let M : ℝ := ρ ^ (9 * 𝔰.n) / gramDiscReal Z
-  have hρM : ρ ≤ M := le_pow_div_gramDiscReal hγ hρ_n hρ_one hZρ
+  have hρM : ρ ≤ M := le_pow_div_gramDiscReal hγ hρ_n hZρ
   have hZM (a c : Fin (𝔰.ϱ + 1)) : ‖Z a c‖ ≤ M ^ 2 :=
     (hZρ a c).trans (pow_le_pow_left₀ (zero_le_one.trans hρ_one) hρM 2)
   obtain ⟨s, hs, t, h_meas, h_fixer, h_shift⟩ : ∃ s ∈ besselS, ∃ t : 𝔰.FixerFactors → 𝔰.G₁,
