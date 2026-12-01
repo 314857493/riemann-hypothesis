@@ -325,7 +325,7 @@ theorem IsKDominant.weightMinors_mul_borel (ho : o.Injective) (hw : IsKDominant 
       · simp [ho h_eq] at hij
       · exact hb_borel.left h_gt
     · exact mem_blockDiagAlg.mp hb i j h_sign
-  -- So `x * b` has the same minors as its diagonal part times `x`, for which
+  -- So `x * b` has the same minors as `d * x`, with `d` the diagonal part of `b`, for which
   -- `weightMinors_diagonal_mul` gives the character.
   rw [weightMinors_mul_eq_diagonal_mul ho hb_borel.left h_block,
     weightMinors_diagonal_mul hx (hb_borel.diag_ne_zero ho), mul_comm, diagChar]
