@@ -383,10 +383,7 @@ lemma mem_hodgeFil_zero_and_mem_valueField_zero_of_fixed
     (h_fixed : ∀ g : k.subgroup, x = toGp (g : Γ) • x) :
     x ∈ hodgeFil 0 ∧ x ∈ valueField 0 := by
   -- Tate–Sen: a fixed element of `BdR` is a constant `c` in the fixed field of `toGp Γ'`.
-  obtain ⟨c, hc⟩ : ∃ c : localFieldOf k.subgroup,
-      x - algebraMap (localFieldOf k.subgroup) BdR c ∈ (⊥ : Submodule BdRPlus BdR) :=
-    BdR.exists_sub_mem_of_smul_sub_mem _ ⊥ fun g ↦ sub_eq_zero.mpr (h_fixed g).symm
-  rw [sub_eq_zero.mp ((Submodule.mem_bot BdRPlus).mp hc)]
+  obtain ⟨c, rfl⟩ := BdR.exists_eq_of_forall_smul_eq k.subgroup fun g ↦ (h_fixed g).symm
   exact ⟨algebraMap_mem_hodgeFil_zero, (valueField 0).algebraMap_mem c⟩
 
 /-- The retraction `k.coord₀ : A_inf → S` sends `1` to `1`. -/
