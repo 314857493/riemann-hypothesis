@@ -615,7 +615,7 @@ lemma leftMul_apply (h : Gf E n) (x : n × r → 𝔸f E) :
 lemma matrixAt_leftMul (w : FinPlace E) (h : Gf E n) (x : n × r → 𝔸f E) :
     matrixAt w (leftMul E r n h x) = (h.atPlace w).val * matrixAt w x := Matrix.map_mul
 
-/-- An element `k` of the maximal level preserves the matrices that are integral at `S`. -/
+/-- An element `k` of the maximal level preserves and reflects integrality at `S`. -/
 lemma leftMul_mem_integralBox_iff {S : Set (FinPlace E)} (k : stdLevel E n) {x : n × r → 𝔸f E} :
     leftMul E r n k x ∈ integralBox (n × r) S ↔ x ∈ integralBox (n × r) S := by
   have h_le (k : stdLevel E n) {x : n × r → 𝔸f E} (hx : x ∈ integralBox (n × r) S) :

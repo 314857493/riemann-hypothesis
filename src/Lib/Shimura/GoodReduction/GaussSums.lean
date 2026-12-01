@@ -143,7 +143,7 @@ omit [StarRing R] [IsDomain R] [Module.Finite ℤ R] [NeZero a] in
 lemma map_divLattice_mem (z : divLattice L F a) : F a z ∈ L := z.prop
 
 omit [IsDomain R] [Module.Finite ℤ R] [NeZero a] in
-/-- The chosen representative of a class in a⁻¹L / L lies in L only for the zero class. -/
+/-- The chosen representative of a class in a⁻¹L / L lies in L exactly for the zero class. -/
 lemma out_mem_iff_eq_zero (z : h.MulKernel a) : z.out.val ∈ L ↔ z = 0 := by
   conv_rhs => rw [← out_eq' z, eq_zero_iff]
   rfl
