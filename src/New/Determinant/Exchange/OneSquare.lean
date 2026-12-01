@@ -964,11 +964,8 @@ number `c` with `‖c‖ ^ 2 = C * lValueProd S (ν i) t ≠ 0`, such that
 dividing `𝔪 i`, and `lValueProd S ν t = ∏_{w ∈ S} q_w ^ (t ^ 2) ∏_{1 ≤ z ≤ t} |L^S(z, ν)| ^ 2`, with
 `q_w` the residue cardinality and `L^S(z, ν)` the Euler product of the base change of `ν` outside
 `S ∪ S̄`. -/
-theorem equivariant_and_exists_sum_eq_of_areMatched {E n n' n₁ n₂ : Type} [Field E] [CMType E]
-    [WeilData E] [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
-    [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
-    {s : n → ℤˣ} {s' : n' → ℤˣ} {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ}
-    (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂) {I : Type*}
+theorem equivariant_and_exists_sum_eq_of_areMatched (A' : Space E n s) (A : Space E n' s')
+    (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂) {I : Type*}
     {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
     {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
     {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}
