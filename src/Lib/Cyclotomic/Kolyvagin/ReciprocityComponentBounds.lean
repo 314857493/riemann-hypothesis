@@ -619,7 +619,7 @@ section ComponentBound
 open NeZero ZMod Selmer Ideal.Quotient Function QZ Finset Nat HasEnoughRootsOfUnity
 
 variable {O : Type} [CommRing O]
-  {N l e X ν : ℕ} [NeZero N] [L : Fact l.Prime] [PadicIntegerRing O l] {ψ : DirichletCharacter O N}
+  {N l e X ν : ℕ} [NeZero N] [L : Fact l.Prime] {ψ : DirichletCharacter O N}
 
 /-- If neither of the open subgroups `U`, `V` contains the Galois group over `ℚ(ζ_m)`, then some
 Frobenius element at a place above a prime `q ≡ 1 mod m` lies outside both. -/
@@ -678,7 +678,6 @@ private lemma sum_range_eq_sum_units_add_multiples {A : Type*} [AddCommMonoid A]
         .mul_right ((isUnit_iff_coprime x N).1 h_unit) (L.out.coprime_pow_of_not_dvd h_dvd)
       exact ⟨.inl (unitOfCoprime x h_cop), by simpa [mod_eq_iff_lt, NeZero.ne] using hx⟩
 
-omit [PadicIntegerRing O l] in
 /-- The sum `∑ ⌊a x / (N lⁿ⁺¹)⌋ x ^ e ψ(x)` over `x < N lⁿ⁺¹` splits into its part over the units
 modulo `N lⁿ⁺¹` and `l ^ e ψ(l)` times the same sum at level `N lⁿ`. -/
 lemma sum_range_eq_sum_units_add (a n : ℕ) :
@@ -698,7 +697,6 @@ lemma sum_range_eq_sum_units_add (a n : ℕ) :
   simp only [F, h_floor, mul_sum, Nat.cast_mul, map_mul]
   exact congrArg _ (sum_congr rfl fun y _ ↦ by ring)
 
-omit [PadicIntegerRing O l] in
 /-- For an odd pair `(e, ψ)` (meaning `ψ (-y) = -((-1) ^ e * ψ y)` for all `y : ZMod N`), the sum
 of `floorDiff a (u / (N lⁿ)) u ^ e ψ(u)` over the units `u` modulo `N lⁿ` reduces modulo `lⁿ` to
 `2 * ∑ u, ⌊a u / (N lⁿ)⌋ u ^ e ψ(u)`, since `floorDiff` is a difference of two integer parts and
@@ -720,6 +718,8 @@ private lemma sum_floorDiff_eq_two_mul_sum_div (h_odd : ∀ y : ZMod N, -((-1) ^
     two_mul]
   nth_rw 2 [← neg_bijective.sum_comp]
   simp [← h_odd, ← mul_assoc, ← mul_pow, h_char]
+
+variable [PadicIntegerRing O l]
 
 /-- Let `O` be a ring with `PadicIntegerRing O l` for a prime `l`, let `N ≠ 0`, let `e ≠ 0`, let
 `ψ : DirichletCharacter O N` satisfy `ψ (-1) = -(-1) ^ e`, and let `X` satisfy
