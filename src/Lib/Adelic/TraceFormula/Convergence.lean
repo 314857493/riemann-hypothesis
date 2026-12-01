@@ -46,10 +46,10 @@ noncomputable section
 
 namespace New
 
-/-- If the sum of the moduli of the terms of a complex family is at most `T ≥ 0`, then so is the
-modulus of the sum. -/
-lemma norm_tsum_le_of_tsum_enorm_le {I : Type*} {f : I → ℂ} {T : ℝ} (hT : 0 ≤ T)
-    (h : ∑' i : I, ‖f i‖ₑ ≤ ENNReal.ofReal T) : ‖∑' i : I, f i‖ ≤ T :=
+/-- If the sum of the norms of the terms of a family in a normed additive group is at most `T ≥ 0`,
+then so is the norm of the sum. -/
+lemma norm_tsum_le_of_tsum_enorm_le {I E : Type*} [NormedAddCommGroup E] {f : I → E} {T : ℝ}
+    (hT : 0 ≤ T) (h : ∑' i : I, ‖f i‖ₑ ≤ ENNReal.ofReal T) : ‖∑' i : I, f i‖ ≤ T :=
   ENNReal.toReal_le_of_le_ofReal hT (eNorm_tsum_le_tsum_eNorm.trans h)
 
 /-- An order of decay of `13 n³` leaves `4 n³` to spare over the order `8 n² + 1` that the bound for
