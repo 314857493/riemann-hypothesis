@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 76
+- compared, place confirmed: 77
 - not compared, no place given: 7
 - place confirmed at second hand: 34
-- work found, no place given: 110
+- work found, no place given: 109
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -86,7 +86,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Fulton, Harris, Representation Theory, 1991 | compared, place confirmed | `Lib/GLn/Dual` |
 | G. B. Folland, Harmonic analysis in phase space (1989) | place confirmed at second hand | `Lib/Weil/Fock/OscillatorPair` |
 | G. Banaszak, W. Gajda, Euler systems for higher K-theory of number fields | work found, no place given | `Lib/Cyclotomic/Kolyvagin/DerivativeCocycles` |
-| G. Chenevier and M. Harris, Construction of automorphic Galois representations, II | work found, no place given | `Lib/GaloisRep/Main/AllRanks` |
+| G. Chenevier and M. Harris, Construction of automorphic Galois representations, II, Cambridge J. Math. 1 (2013), no. 1, 53–73, Theorem 3.2.3 (pp. 66–67) | compared, place confirmed | `Lib/GaloisRep/Main/AllRanks` |
 | G. Shimura, Introduction to the Arithmetic Theory of Automorphic Functions (1971) | place confirmed at second hand | `Lib/CM/ChowlaSelberg` |
 | Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second term identity), 2014 | work found, no place given | `New/Determinant/Exchange/TheoremForPartners` |
 | Gaudron, Pentes des fibrés vectoriels adéliques sur un corps global (2006 preprint, arXiv v1), [Definition 4.10, equation (29), p. 20](https://arxiv.org/pdf/math/0605408v1#page=20) | compared, place confirmed | `New/Reduction/Lattices/Heights` |
