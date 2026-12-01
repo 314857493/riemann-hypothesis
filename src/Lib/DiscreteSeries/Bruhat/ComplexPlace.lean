@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform -- shake: keep (needed public by an exposed definition)
@@ -88,7 +89,7 @@ instance complexPlace : Place ℂ := by
     (star_skewUnit := by norm_num [neg_div]) (measurePreserving_split := ⟨by fun_prop, ?split⟩)
     (modulus_star_and_neg := by norm_num)
     (map_mulVec_volume := by norm_num +contextual
-                               [Fock.map_mulVec_addHaar_eq_smul, ENNReal.inv_pow])
+                               [TauCeti.map_mulVec_addHaar_eq_smul, ENNReal.inv_pow])
     (ae_isUnit := by simpa using ae_ne volume 0)
     (exists_locallyIntegrable_bound := ⟨(‖·‖⁻¹), ?int, by norm_num [ENNReal.inv_pow]⟩)
     (norm_psi := by norm_num)
@@ -252,18 +253,16 @@ lemma measurable_cellDensity {l : ℕ} : Measurable (cellDensity 𝔰 l) := by
   delta cellDensity
   measurability
 
-/-- For `1 < ‖c‖` the boost `w = cellChart 𝔰 ϱ c` has `h(z, w z) = c`: this is the entry at
+/-- For `1 ≤ ‖c‖` the boost `w = cellChart 𝔰 ϱ c` has `h(z, w z) = c`: this is the entry at
 (`top`, `top`) of the matrix `realFrameGram` of products of the frame with its translate by `w`,
 `top` being the position of `z`. -/
-lemma realFrameGram_cellChart {c : ℂ} (hc : 1 < ‖c‖) :
+lemma realFrameGram_cellChart {c : ℂ} (hc : 1 ≤ ‖c‖) :
     realFrameGram (cellChart 𝔰 𝔰.ϱ c) 𝔰.top 𝔰.top = c := by
-  simp [cellChart_top_of_one_le hc.le, cellBoost, U.of, middleGram, splitGram, frameGram,
+  simp [cellChart_top_of_one_le hc, cellBoost, U.of, middleGram, splitGram, frameGram,
     Matrix.mul_apply]
 
 /-! ### The top floor: Cartan decomposition and the hyperboloid -/
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- Cartan decomposition of `U(V_ϱ)`, the isometry group of the form `middleGram 1` (diagonal: 1 on
 X₀, indexed by κ, and −1 at z). Let `σ` fix the basis vectors of the floors below the top
 (`σ ∈ floorGroup ϱ`) and let `c = h(z, σ z)`, the last diagonal entry of `realFrameGram σ`, have
@@ -278,12 +277,9 @@ lemma cartan_decomposition {c : ℂ} {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ :
   have h_entry : σ.val.val 𝔰.z 𝔰.z = -c := by
     simp [apply_eq_one_apply_of_mem_floorGroup hσ, ← hZ, middleGram, frameGram, splitGram,
       Matrix.mul_apply]
-  have h_gram : (σ.val.valᴴ * (𝔰.middleGram (1 : ℂ)).splitGram * σ.val.val) 𝔰.z 𝔰.z =
-      (𝔰.middleGram (1 : ℂ)).splitGram 𝔰.z 𝔰.z := congr_fun₂ (mem_unitaryGroupOf_iff.1 σ.2) 𝔰.z 𝔰.z
   have h_col : ∑ i : 𝔰.κ, (‖v i‖ : ℂ) ^ 2 = ‖c‖ ^ 2 - 1 := by
-    simpa [apply_eq_one_apply_of_mem_floorGroup hσ, h_entry, add_neg_eq_iff_eq_add, middleGram,
-      splitGram,
-      Matrix.mul_apply, Matrix.one_apply, conj_mul', neg_add_eq_sub] using h_gram
+    simpa [v, h_entry, dotProduct, conj_mul', sub_eq_iff_eq_add, neg_add_eq_sub] using
+      lastColumn_norm_of_mem_floorGroup hσ
   obtain ⟨u, hu⟩ : ∃ u : U 1, u.val.val *ᵥ (√(‖c‖ ^ 2 - 1) • Pi.single 𝔰.k₀ 1) = v :=
     exists_unitary_mulVec_eq _
       (by simp [← ofReal_mul, hc, h_col, dotProduct, Pi.single_apply, le_of_lt, conj_mul'])

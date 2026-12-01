@@ -92,9 +92,9 @@ omit [StarRing R] [IsDomain R] [Module.Finite ℤ R] in
 lemma action_comm (r s : R) (x : V) : F r (F s x) = F s (F r x) := by
   simpa using DFunLike.congr_fun (congrArg F (mul_comm r s)) x
 
-omit [StarRing R] in
-/-- A nonzero element of the domain `R`, finite over `ℤ`, acts injectively on `V`. -/
-lemma action_injective : (⇑(F a)).Injective := by
+omit [StarRing R] [Module.Finite ℤ R] in
+/-- A nonzero element of the domain `R`, algebraic over `ℤ`, acts injectively on `V`. -/
+lemma action_injective [Algebra.IsAlgebraic ℤ R] : (⇑(F a)).Injective := by
   -- `a` divides a nonzero integer `r`, and `F r` is multiplication by `r` on a complex space.
   obtain ⟨b, r, hr, hab⟩ := exists_smul_eq_mul ℤ 1 (NeZero.ne a)
   intro x y hxy
@@ -104,10 +104,11 @@ lemma action_injective : (⇑(F a)).Injective := by
     simpa [hxy, action_comm a, ← Int.cast_smul_eq_zsmul ℂ] using h_key
   exact sub_eq_zero.mp ((smul_eq_zero.mp h_smul).resolve_left (Int.cast_ne_zero.mpr hr))
 
-omit [StarRing R] in
-/-- A nonzero element of `R` acts invertibly on the finite-dimensional space `V`. -/
+omit [StarRing R] [Module.Finite ℤ R] in
+/-- A nonzero element of the domain `R`, algebraic over `ℤ`, acts invertibly on the
+finite-dimensional complex space `V`. -/
 @[simp]
-lemma action_isInvertible : (F a).IsInvertible :=
+lemma action_isInvertible [Algebra.IsAlgebraic ℤ R] : (F a).IsInvertible :=
   ⟨(ofInjectiveEndo _ (action_injective a)).toContinuousLinearEquiv, rfl⟩
 
 namespace IsHermitianAction
@@ -161,9 +162,10 @@ lemma riemannForm_apply_beta_eq_sub (h : IsHermitianAction L B F β) (u w : V) :
 
 /-- For hermitian data `h`, the canonical multiplier of `F β` (`h.multiplier`) and `B` are
 Appell–Humbert data (`New.IsAppellHumbert`). -/
-lemma isAppellHumbert (h : IsHermitianAction L B F β) : IsAppellHumbert B h.multiplier := by
-  grind [isAppellHumbert_canonicalMultiplier, riemannForm_apply_beta_eq_sub, IsHermitianAction,
-    conj_re]
+lemma isAppellHumbert (h : IsHermitianAction L B F β) : IsAppellHumbert B h.multiplier :=
+  isAppellHumbert_canonicalMultiplier h.riemannForm_apply_beta_eq_sub
+    (fun x y ↦ by rw [h.conj_symm x y, conj_re])
+    (fun u hu w hw ↦ h.riemannForm_integral _ (h.map_mem β u hu) _ hw)
 
 /-- Let `x` lie in the dual lattice of `B` (`E(x, l)` is an integer for `l ∈ L`, `E` the Riemann
 form) and let `F (star a) y ∈ L`. Then the phase `exp (2πi E(F a x, y))` is `1`. -/
@@ -371,8 +373,6 @@ private lemma exp_mul_sub_eq_of_sub_mem {c κ : R} (hκ : κ = c - star c) (x : 
 
 variable [IsFullRankLattice L] [IsDomain R] [Module.Finite ℤ R]
 
--- `seal Finset.sum` keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- For hermitian data `h` and `κ = c - star c ≠ 0`, with `α = star β * κ - c`: the Poincaré
 kernel `K(c̄ x, c x)` is the sum over `l ∈ L` of the Gauss sums
 `∑ z, exp (B z (F (κ α) z)) * exp (B w (F (κ c) w))`, `w = l + x + z`, over representatives `z` of
@@ -397,7 +397,8 @@ private lemma hasSum_poincareSeries_mulKernel {c κ : R} [NeZero κ] (hκ : κ =
   have h_reindexed : HasSum (fun p : L × h.MulKernel κ ↦
       B.poincareTerm h.multiplier (F (star c) x) (F c x) (e_mul (e_rep p)))
       (B.poincareSeries h.multiplier (F (star c) x) (F c x)) :=
-    (e_rep.trans e_mul).hasSum_iff.mpr (h_summable _ _).hasSum
+    -- elaborated without the expected type, which `?f ∘ e` would only match by unfolding `HasSum`
+    ((e_rep.trans e_mul).hasSum_iff.mpr (h_summable _ _).hasSum :)
   refine h_reindexed.prod_fiberwise fun l ↦ (hasSum_fintype _).congr_fun fun z ↦ ?_
   -- The term of index `κ w`, `w = z.out + l`, is `exp (B w (F (κ α) w)) * exp (B v (F (κ c) v))`,
   -- `v = w + x`: compare the exponents.
@@ -422,12 +423,12 @@ lemma isSelfAdjoint_quotMean_pow (c : R) {κ : R} [NeZero κ] (hκ : κ = c - st
   -- sum over `h.MulKernel κ` times a Gaussian integral over `V`, divided by the covolume of `L`.
   -- The integral is `1 / conj (det (M κ) * det c̄)`, with `M κ` the matrix of `B x (κ y)`; the
   -- Gauss sum and `det (M κ)` have real fourth powers.
+  have : DiscreteTopology L.toAddSubgroup := (inferInstance : DiscreteTopology L)
   borelize V
   -- `μ` is Lebesgue measure on `V` in the coordinates `e` of a basis `b`, divided by `π ^ dim V`.
   let b : Basis (Fin (finrank ℂ V)) ℂ V := finBasis ℂ V
   let e : (Fin (finrank ℂ V) → ℂ) ≃L[ℂ] V := b.equivFun.symm.toContinuousLinearEquiv
   let μ : Measure V := (normalizedVolume _).map e
-  have : DiscreteTopology L.toAddSubgroup := inferInstanceAs (DiscreteTopology L)
   have : IsFiniteMeasure (L.toAddSubgroup.quotMeasure μ) :=
     isFiniteMeasure_addOrbitMeasure μ isCocompact_of_isFullRankLattice
   -- `M a` is the matrix of the form `(x, y) ↦ B x (a y)` in the basis `b`.

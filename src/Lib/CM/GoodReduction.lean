@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.CM.Sigma.Basic
 import Lib.CM.Sigma.ThetaSections
 import Lib.General.NumberTheory.SUnitsAndClassNumber
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
 
 /-!
 # CM lattices as multiples of fractional ideals, and good reduction of CM curves
@@ -128,12 +129,12 @@ lemma QuadField.not_lattice_le_comap_half (L : PeriodPair) {a : ℂ} (ha : a.re 
   intro h_le
   have h_add_one : ∀ z ∈ L.lattice, (a / 2 + 1) * z ∈ L.lattice := fun z hz ↦ by
     simpa [add_one_mul] using L.lattice.add_mem (h_le hz) hz
-  obtain ⟨(N : ℕ), -, hN⟩ := exists_isIsogeny_of_mul_mem_lattice (a := a / 2) fun _ hz ↦ h_le hz
-  obtain ⟨(N' : ℕ), -, hN'⟩ := exists_isIsogeny_of_mul_mem_lattice h_add_one
-  have h_normSq : (normSq a : ℂ) = 2 ^ 2 * N := by simpa [mul_conj, ne_of_gt, field] using hN
+  obtain ⟨(N : ℕ), hN⟩ := exists_isIsogeny_of_mul_mem_lattice (a := a / 2) fun _ hz ↦ h_le hz
+  obtain ⟨(N' : ℕ), hN'⟩ := exists_isIsogeny_of_mul_mem_lattice h_add_one
+  have h_normSq : (normSq a : ℂ) = 2 ^ 2 * N := by simpa [mul_conj, field] using hN.mul_conj_eq
   have h_parity : (2 ^ 2 * N + 2 ^ 2 + 2 : ℂ) = 2 ^ 2 * N' := by
     rw [← h_normSq]
-    simpa [mul_conj, ha, quadGen, normSq_add, -map_add, ne_of_gt, field] using hN'
+    simpa [mul_conj, ha, quadGen, normSq_add, -map_add, field] using hN'.mul_conj_eq
   norm_cast at h_parity
   lia
 
@@ -177,7 +178,7 @@ lemma QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal [PrimeSevenModEigh
   -- `𝔠` is a lattice `L 1` in `ℂ`. Neither `ω / 2` nor `ω̄ / 2` preserves it, so some `t = l / 2`,
   -- `l ∈ L 1`, has `ω t, ω̄ t ∉ L 1`. Then `℘''(t) ≠ 0`, and scaling the lattice makes
   -- `℘''(t) = 2`.
-  have b : Basis (Fin 2) ℤ 𝔠.val :=
+  let b : Basis (Fin 2) ℤ 𝔠.val :=
     finBasisOfFinrankEq ℤ 𝔠 (by rw [fractionalIdeal_rank, rank, finrank_eq_two])
   let L (c : ℂˣ) : PeriodPair := ⟨c * b 0, c * b 1, linearIndependent_mul_basis b c⟩
   have mem_iff (c : ℂˣ) (z : ℂ) : z ∈ (L c).lattice ↔ z ∈ scaledIdeal d (c, 𝔠) := by
@@ -197,7 +198,8 @@ lemma QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal [PrimeSevenModEigh
   have h_ne : 3 * ℘[L 1] (l / 2) ^ 2 - (L 1).g₂ / 4 ≠ 0 := by
     have h_cubic : 4 * ℘[L 1] (l / 2) ^ 3 - (L 1).g₂ * ℘[L 1] (l / 2) - (L 1).g₃ = 0 := by
       rw [← (L 1).derivWeierstrassP_sq _ ht,
-        (derivWeierstrassP_eq_zero_iff (L 1) ht).2 (by rwa [add_halves]), zero_pow two_ne_zero]
+        ((L 1).derivWeierstrassP_eq_zero_iff (l / 2)).2 (by rwa [two_mul, add_halves]),
+        zero_pow two_ne_zero]
     -- a common root of the cubic and its derivative `12 x² - g₂` would kill its discriminant
     grind [weierstrass_disc_ne_zero (L 1)]
   lift c to ℂˣ using (ne_zero_pow four_ne_zero (hc.trans_ne h_ne)).isUnit
@@ -348,7 +350,8 @@ lemma scaledDisc_congr (hu₁ : u₁ ∉ L.lattice) (h_sub : u₁ - u₂ ∈ L.l
 lemma IsOrderTwo.weierstrassP_cubic_eq_zero (hu : L.IsOrderTwo u) :
     4 * ℘[L] u ^ 3 - L.g₂ * ℘[L] u - L.g₃ = 0 := by
   rw [← L.derivWeierstrassP_sq u hu.notMem,
-    (derivWeierstrassP_eq_zero_iff L hu.notMem).2 hu.add_self_mem, zero_pow two_ne_zero]
+    (L.derivWeierstrassP_eq_zero_iff u).2 (by simpa [two_mul] using hu.add_self_mem),
+    zero_pow two_ne_zero]
 
 /-- If `u₁`, `u₂`, `u₃` are points of order two whose sum is a period, then `℘(u₁) ≠ ℘(u₂)`. -/
 lemma IsOrderTwo.weierstrassP_ne (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u₂)
@@ -506,15 +509,15 @@ end PeriodPair
 namespace New
 
 open PeriodPair QuadField Submodule
-variable {p : ℕ} [Fact p.Prime] {x y : ℂ_[p]}
+variable {K : Type*} [NormedField K] [IsUltrametricDist K] {x y : K}
 
-/-- The difference of two integral elements of `ℂ_[p]` is integral. -/
+/-- The difference of two integral elements of an ultrametric normed field is integral. -/
 lemma norm_sub_le_one (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) : ‖x - y‖ ≤ 1 := by
   simpa [sub_eq_add_neg] using
     (IsUltrametricDist.norm_add_le_max x (-y)).trans (max_le hx (by rwa [norm_neg]))
 
-/-- If two elements `x, y` of `ℂ_[p]` have an integral sum and a product of norm `> 1`, then the
-norm of that product is `‖x‖²` (the two norms are equal). -/
+/-- If two elements `x, y` of an ultrametric normed field have an integral sum and a product of
+norm `> 1`, then the norm of that product is `‖x‖²` (the two norms are equal). -/
 lemma norm_sq_eq_of_norm_add_le_one (h_add : ‖x + y‖ ≤ 1) (h_mul : 1 < ‖x * y‖) :
     ‖x‖ ^ 2 = ‖x * y‖ := by
   have h_eq : ‖x‖ = ‖y‖ := by
@@ -524,31 +527,27 @@ lemma norm_sq_eq_of_norm_add_le_one (h_add : ‖x + y‖ ≤ 1) (h_mul : 1 < ‖
     exact h_mul.not_ge ((mul_le_of_le_one_left (norm_nonneg y) h_add.1).trans h_add.2)
   simp [h_eq, sq]
 
-/-- Let `s, s', s₀` be functions with values in `ℂ_[p]` on a finite group such that, for all `c`,
-`s(c) + s'(c) + s₀(c)` and `s(c) s'(g c)` are integral and `s(g c) s₀(g c) = -s(c)`. Then `s` is
-integral: a norm `‖s(c)‖ > 1` would be replaced by its square root at each step `c ↦ g c`, and the
-steps return to `c`. -/
-lemma norm_le_one_of_cycle {G : Type*} [Group G] [Finite G] (g : G) {s s' s₀ : G → ℂ_[p]}
-    (h_sum : ∀ c : G, ‖s c + s' c + s₀ c‖ ≤ 1) (h_dual : ∀ c : G, ‖s c * s' (g * c)‖ ≤ 1)
-    (h_step : ∀ c : G, s (g * c) * s₀ (g * c) = -s c) (c : G) : ‖s c‖ ≤ 1 := by
-  have halve (c : G) (hc : 1 < ‖s c‖) : ‖s (g * c)‖ ^ 2 = ‖s c‖ := by
-    have hs' : ‖s' (g * c)‖ ≤ 1 := by
-      nlinarith [norm_mul (s c) (s' (g * c)), h_dual c, norm_nonneg (s' (g * c))]
-    have h_add : ‖s (g * c) + s₀ (g * c)‖ ≤ 1 := by
-      simpa [add_right_comm _ (s' _)] using norm_sub_le_one (h_sum (g * c)) hs'
-    have h_mul : 1 < ‖s (g * c) * s₀ (g * c)‖ := by rwa [h_step, norm_neg]
+/-- Suppose the sums `s c + s' c + s₀ c` and products `s c * s' (next c)` have norm at most one
+and `s (next c) * s₀ (next c) = -s c` for every `c` in a finite type. Then every `s c` has norm
+at most one. Otherwise the successor of a point of least norm above one would have smaller norm
+still above one. -/
+lemma norm_le_one_of_finite_descent {ι : Type*} [Finite ι] (next : ι → ι) {s s' s₀ : ι → K}
+    (h_sum : ∀ c : ι, ‖s c + s' c + s₀ c‖ ≤ 1) (h_dual : ∀ c : ι, ‖s c * s' (next c)‖ ≤ 1)
+    (h_step : ∀ c : ι, s (next c) * s₀ (next c) = -s c) (c : ι) : ‖s c‖ ≤ 1 := by
+  have halve (c : ι) (hc : 1 < ‖s c‖) : ‖s (next c)‖ ^ 2 = ‖s c‖ := by
+    have hs' : ‖s' (next c)‖ ≤ 1 := by
+      nlinarith [norm_mul (s c) (s' (next c)), h_dual c, norm_nonneg (s' (next c))]
+    have h_add : ‖s (next c) + s₀ (next c)‖ ≤ 1 := by
+      simpa [add_right_comm _ (s' _)] using norm_sub_le_one (h_sum (next c)) hs'
+    have h_mul : 1 < ‖s (next c) * s₀ (next c)‖ := by rwa [h_step, norm_neg]
     rw [norm_sq_eq_of_norm_add_le_one h_add h_mul, h_step, norm_neg]
   by_contra! hc
-  have iterate (i : ℕ) : ‖s (g ^ i * c)‖ ^ 2 ^ i = ‖s c‖ := by
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      have h_gt : 1 < ‖s (g ^ i * c)‖ :=
-        lt_of_pow_lt_pow_left₀ (2 ^ i) (norm_nonneg _) (by rwa [one_pow, ih])
-      rw [pow_succ' g, mul_assoc, pow_succ' 2, pow_mul, halve _ h_gt, ih]
-  -- At `i = orderOf g` this says `‖s c‖ ^ 2 ^ i = ‖s c‖`.
-  exact (lt_self_pow₀ hc (Nat.one_lt_two_pow (orderOf_pos g).ne')).ne'
-    (by simpa only [pow_orderOf_eq_one, one_mul] using iterate (orderOf g))
+  obtain ⟨i, hi, hmin⟩ := Set.exists_min_image {j | 1 < ‖s j‖} (fun j ↦ ‖s j‖)
+    (Set.toFinite _) ⟨c, hc⟩
+  have hsq := halve i hi
+  have hnext : 1 < ‖s (next i)‖ :=
+    lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by rwa [one_pow, hsq])
+  exact (hmin _ hnext).not_gt (hsq ▸ lt_self_pow₀ hnext (by decide : 1 < 2))
 
 namespace CMLattice
 variable {d : ℕ} (C : CMLattice d) {D : CMLattice d} {b : ℂ}
@@ -748,7 +747,7 @@ lemma norm_scaledDisc_le_one {p : ℕ} [Fact p.Prime] {d : ℕ} [PrimeSevenModEi
       simpa only [s, ← map_mul, (h𝔤 (hD 𝒞') (hD _)).1] using h2
     have h_step (𝒞') : s b (𝔤 * 𝒞') * s₀ (𝔤 * 𝒞') = -s b 𝒞' := by
       simp only [s, s₀, ← map_mul, (h𝔤 (hD 𝒞') (hD _)).2, map_neg]
-    exact norm_le_one_of_cycle 𝔤 h_sum h_dual h_step 𝒞
+    exact norm_le_one_of_finite_descent (𝔤 * ·) h_sum h_dual h_step 𝒞
   have hω : quadGen d = quadGen d ∨ quadGen d = conj (quadGen d) := .inl rfl
   -- `s(t) = -48 - s(ω t) - s((1 - ω) t)`
   rw [eq_sub_of_add_eq' ((D 𝒞).scaledDisc_sum_prod hω).1, ← sub_sub, map_sub, map_sub]
@@ -793,10 +792,10 @@ lemma norm_disc_eq_one {p : ℕ} [Fact p.Prime] {d : ℕ} (C : CMLattice d) [Pri
 
 end CMLattice
 
-/-- For a prime `p`, an element of `ℂ_[p]` of the form `x u + y v` with `x, y` integral and
+/-- In an ultrametric normed field, an element of the form `x u + y v` with `x, y` integral and
 `‖u‖, ‖v‖ < 1` has norm `< 1`. -/
-lemma norm_lt_one_of_eq_mul_add_mul {p : ℕ} [Fact p.Prime] {x y : ℂ_[p]} (hx : ‖x‖ ≤ 1)
-    (hy : ‖y‖ ≤ 1) {u v z : ℂ_[p]} (hz : z = x * u + y * v) (hu : ‖u‖ < 1) (hv : ‖v‖ < 1) :
+lemma norm_lt_one_of_eq_mul_add_mul {x y : K} (hx : ‖x‖ ≤ 1)
+    (hy : ‖y‖ ≤ 1) {u v z : K} (hz : z = x * u + y * v) (hu : ‖u‖ < 1) (hv : ‖v‖ < 1) :
     ‖z‖ < 1 := by
   subst hz
   refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)

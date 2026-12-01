@@ -70,8 +70,7 @@ lemma conjTranspose_eichler_mul_mul {n m : Type} [Fintype n] [DecidableEq n] [Fi
     (1 + g • (x * (uᴴ * J) - (u + x * (τ • (uᴴ * J * u) - s)) * (xᴴ * J)))ᴴ * J *
       (1 + g • (x * (uᴴ * J) - (u + x * (τ • (uᴴ * J * u) - s)) * (xᴴ * J))) = J := by
   -- Expand: the products through `xᴴ J u`, `xᴴ J x`, `uᴴ J x` vanish, and the rest cancels.
-  have hux : uᴴ * J * x = 0 := by
-    simpa [Matrix.mul_assoc, hJ] using congrArg conjTranspose hxu
+  have hux : uᴴ * J * x = 0 := orthogonal_symm hJ hxu
   have h_zero (v : Matrix m n E) : xᴴ * (J * (u * v)) = 0 ∧ xᴴ * (J * (x * v)) = 0 ∧
       uᴴ * (J * (x * v)) = 0 := by
     simp only [← Matrix.mul_assoc, hxu, hxx, hux, Matrix.zero_mul, and_self]
@@ -343,8 +342,7 @@ lemma exists_classUnipotent_frameMatrix_eq [HasPrimitiveRoot5040 E] (c : S.Class
     rw [frameMatrix_unitriangular hu_unip _ j j.le_last, Matrix.add_apply,
       single_apply_of_row_ne a.castSucc_ne_last, add_zero]
   | cast i =>
-    have h_star : 𝔰.besselFrame j ≠ eStar a := by
-      induction j using Fin.lastCases <;> simp
+    have h_star := (𝔰.eStar_ne_besselFrame a j).symm
     have h_range : 𝔰.besselFrame j ∉ range 𝔰.indexX₀ := by
       induction j using Fin.lastCases <;> simp
     have h_diag : Sum.inl i = 𝔰.besselFrame j ↔ i.castSucc = j := by
@@ -466,6 +464,21 @@ open NumberField Matrix Set ENNReal
 
 namespace New.Filling
 
+/-- Let `g` and `γ` be upper unitriangular and `a < b`. If `γ l b` is the entry of `1` for every
+`l` strictly between `a` and `b`, then the entry `(a, b)` of `g γ` is `γ a b + g a b`. -/
+private lemma mul_apply_eq_add_of_unitriangular {R : Type*} [CommRing R] {n : ℕ}
+    (g γ : unitriangular (id : Fin n → Fin n) R) {a b : Fin n} (hab : a < b)
+    (h_low : ∀ l : Fin n, a < l → l < b →
+      (γ : GL (Fin n) R) l b = (1 : Matrix (Fin n) (Fin n) R) l b) :
+    ((g * γ : unitriangular (id : Fin n → Fin n) R) : GL (Fin n) R) a b =
+      (γ : GL (Fin n) R) a b + (g : GL (Fin n) R) a b := by
+  -- Below row `a`, column `b` of γ agrees with the identity. Compare their products by `g`.
+  have h_diff := mul_apply_sub_mul_apply_of_unitriangular (u := g.val) (A := γ.val.val) (B := 1)
+    (i := a) (l := b) g.property fun k hak ↦
+      (lt_or_ge k b).elim (h_low k hak) (fun hbk ↦ γ.property k b hbk)
+  rw [Matrix.mul_one, Matrix.one_apply_ne hab.ne, sub_zero] at h_diff
+  exact sub_eq_iff_eq_add.mp h_diff
+
 /-- Reduction of unitriangular matrices. Let `L` be an additive submonoid of the ring `R`, and let
 every element of `R` have exactly one translate by `L` in `D`. Let `Γ` be a group of upper
 unitriangular matrices whose entries above the diagonal lie in `L` and which contains the elementary
@@ -484,12 +497,7 @@ lemma existsUnique_mul_unitriangular_mem {R : Type*} [CommRing R] {n : ℕ}
   let entry (g : unitriangular (id : Fin n → Fin n) R) (p : {p : Fin n × Fin n // p.1 < p.2}) : R :=
     (g : GL (Fin n) R) p.val.1 p.val.2
   let deg (p : {p : Fin n × Fin n // p.1 < p.2}) : ℕ := p.val.2.val - p.val.1.val
-  have entry_injective : entry.Injective := by
-    intro g g' h
-    ext a b
-    obtain hba | hab : b ≤ a ∨ a < b := le_or_gt b a
-    · exact (g.property a b hba).trans (g'.property a b hba).symm
-    · exact congrFun h ⟨(a, b), hab⟩
+  have entry_injective : entry.Injective := (unitriangularEquiv (id : Fin n → Fin n) R).injective
   have h_elementary : ∀ p : {p : Fin n × Fin n // p.1 < p.2}, ∀ l ∈ L,
       ∃ γ : Γ, entry γ p = l ∧ ∀ q ≠ p, deg q ≤ deg p → entry γ q = entry 1 q := by
     rintro ⟨⟨a, b⟩, hab⟩ l hl
@@ -505,21 +513,11 @@ lemma existsUnique_mul_unitriangular_mem {R : Type*} [CommRing R] {n : ℕ}
       (∀ q : {p : Fin n × Fin n // p.1 < p.2}, deg q < deg p → entry γ q = entry 1 q) →
         ∀ g : unitriangular (id : Fin n → Fin n) R, entry (g * γ) p = entry γ p + entry g p := by
     rintro γ ⟨⟨a, b⟩, hab⟩ h_low g
-    -- In `∑ l, g a l * γ l b` only the terms `l = a` and `l = b` can be nonzero.
-    have h_zero (l : Fin n) (hl : l ≠ a ∧ l ≠ b) :
-        (g : GL (Fin n) R) a l * (γ : GL (Fin n) R) l b = 0 := by
-      obtain hla | hal : l < a ∨ a < l := hl.left.lt_or_gt
-      · rw [g.property a l hla.le, one_apply_ne hla.ne', zero_mul]
-      obtain hbl | hlb : b < l ∨ l < b := hl.right.symm.lt_or_gt
-      · rw [γ.val.property l b hbl.le, one_apply_ne hbl.ne', mul_zero]
+    exact mul_apply_eq_add_of_unitriangular (a := a) (b := b) g γ hab fun l hal hlb ↦ by
       have h_degree : b.val - l.val < b.val - a.val := by omega
       have h_entry : (γ : GL (Fin n) R) l b = (1 : Matrix (Fin n) (Fin n) R) l b :=
         h_low ⟨(l, b), hlb⟩ h_degree
-      rw [h_entry, one_apply_ne hlb.ne, mul_zero]
-    change ∑ l : Fin n, (g : GL (Fin n) R) a l * (γ : GL (Fin n) R) l b =
-      (γ : GL (Fin n) R) a b + (g : GL (Fin n) R) a b
-    rw [Fintype.sum_eq_add a b hab.ne h_zero, g.property a a le_rfl, γ.val.property b b le_rfl,
-      one_apply_eq, one_apply_eq, one_mul, mul_one]
+      exact h_entry
   have h_box (γ : Γ) : entry (x * γ) ∈ univ.pi (fun _ ↦ D) ↔
       ∀ a b : Fin n, a < b → (x * γ : GL (Fin n) R) a b ∈ D :=
     ⟨fun h a b hab ↦ h ⟨(a, b), hab⟩ trivial, fun h p _ ↦ h p.val.1 p.val.2 p.property⟩
