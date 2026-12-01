@@ -693,18 +693,18 @@ private lemma New.GaloisRep.asAlgebraHom_heckeSum_eq_smul {E : Type} {d : ℕ} [
   simp [smul_smul]
 
 open Classical in
-/-- Let `ℓ` be a prime with a `p`-adic isomorphism `ιℓ`, `E` a CM field with quadratic subfield
-`QuadField d` and a CM base `Ψ : CMBase E` whose distinguished embedding is `τ₀` (`hv₀`), and `D`
-PEL data of nonzero rank `D.rank` with neat level (`h_neat`), `D.β = betaK d` (`hD_β`), good at
-every safe place (`hD_good`), with a safe place `v` (`hv_safe`). Let `s₀ : QuadField d →+* ℂ`, let
-`(ω, A₀)` be an algebraic Hecke character of `QuadField d` (`hω`) with `A₀ s₀ = μ` (`hμ`) whose
-base change to `E` is unramified at every safe place (`h_unr`), and let `P` be a family of
-polynomials matching `heckePoly` of `t w` at every safe place `w` (`ht_poly`). Suppose that for a
-jump family `jumps₀ : (E →+* ℂ) → Multiset ℤ`, whenever `τ₀` restricts to `s₀`, every
-`z ∈ jumps₀ τ₀` satisfies `0 ≤ z + μ` and `(z + μ).toNat` occurs in weight `m + 1` for the twisted
-eigenvalues `t w j * (ω (uniformizerNorm w))⁻¹ ^ j` (`h_occurs`), and that every complex embedding
-inducing a safe place restricts to `s₀` on `QuadField d` (`h_s₀`). Then there is a continuous
-`ℓ`-adic representation `ρ'` satisfying `IsSphericalAbove` at every safe place `w`, with jumps
+/-- Let `ℓ` be a prime with an `ℓ`-adic isomorphism `ιℓ`, `E` a CM field with quadratic subfield
+`QuadField d` and a CM base `Ψ : CMBase E` whose distinguished embedding is `τ₀`, and `D` PEL data
+of nonzero rank `D.rank` with neat level, `D.β = betaK d`, good at every safe place, with a safe
+place `v`. Let `m μ : ℕ`, let `s₀ : QuadField d →+* ℂ`, let `(ω, A₀)` be an algebraic Hecke
+character of `QuadField d` with `A₀ s₀ = μ` whose base change to `E` is unramified at every safe
+place, let `t : SafePlace D.level → ℕ → ℂ` assign complex values `t w j` to each safe place `w` and
+`j : ℕ`, and let `P` be a family of polynomials matching `heckePoly` of `t w` at every safe place
+`w`. Suppose that for a jump family `jumps₀ : (E →+* ℂ) → Multiset ℤ`, whenever `τ₀` restricts to
+`s₀`, every `z ∈ jumps₀ τ₀` satisfies `0 ≤ z + μ` and `(z + μ).toNat` occurs in weight `m + 1` for
+the twisted eigenvalues `t w j * (ω (uniformizerNorm w))⁻¹ ^ j`, and that every complex embedding
+inducing a safe place restricts to `s₀` on `QuadField d`. Then there is a continuous `ℓ`-adic
+representation `ρ'` satisfying `IsSphericalAbove` at every safe place `w`, with jumps
 `Set.indicator {τ₀} jumps₀` and Hecke polynomial `(P w).map ιℓ`. -/
 private lemma New.GaloisRep.exists_padicRep_of_pel_twist {ℓ : ℕ} {E : Type} {d : ℕ}
     [ThePrime ℓ] [PadicIso ℓ] [Field E] [Ψ : CMBase E] [EmbeddedNumberField E]
@@ -860,17 +860,18 @@ private lemma New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding {ℓ :
   have hθ (w : SafePlace D.level) (j : ℕ) :
       (rightRegular ..).asAlgebraHom (heckeSum _ ℂ w.val j) ψ = θ w j • ψ :=
     asAlgebraHom_heckeSum_eq_smul hψ_mem hψ_cen L hL ht_eig w j
-  -- Obtain `ρ'` from the PEL model twisted by the base change of `ω`
-  -- (`exists_padicRep_of_pel_twist`), using that each shifted jump occurs for `θ` and every
-  -- embedding inducing a safe place restricts to `s₀`.
+  -- Each shifted jump at `τ₀` is nonnegative and occurs in weight `m + 1` for `θ`.
   have h_occurs_J (z : ℤ) (hz : z ∈ jumps κ D.rank τ₀)
       (hs₀ : τ₀.comp (algebraMap (QuadField d) E) = s₀) :
       0 ≤ z + (μ : ℤ) ∧ OccursInWeight D.rank m.succ θ (z + (μ : ℤ)).toNat :=
     ⟨h_nonneg hs₀ hz, h_occurs hs₀ hz hv₀ (fun u hu h ↦ hΨ u hu (by rw [h, hv₀, hs₀])) h_neat
       ⟨hψ_mem, ⟨_, _, _, _, h_test⟩, hθ⟩⟩
+  obtain ⟨-, -, hv_below⟩ := hv
+  -- An embedding that induces the safe place `w` restricts to `s₀`.
   have h_s₀ (w : FinPlace E) (hw : IsSafe D.level w) (s : E →+* ℂ) (hs : inducedPrime s = w) :
       s.comp (algebraMap (QuadField d) E) = s₀ :=
-    comp_algebraMap_eq_of_isSafe hw (h_good w hw).left hv.2.2 hε hs
+    comp_algebraMap_eq_of_isSafe hw (h_good w hw).left hv_below hε hs
+  -- Obtain `ρ'` from the PEL model twisted by the base change of `ω`.
   obtain ⟨ρ', hρ', hρ'_safe⟩ := exists_padicRep_of_pel_twist h_neat hD_β hD_good hF_good.left
     hv₀ hμ hω h_unr ht_poly (jumps κ D.rank) h_occurs_J h_s₀
   -- Almost all places of prime norm are safe; `hF_good` covers `v` and `w'`.
