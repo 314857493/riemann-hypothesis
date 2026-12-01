@@ -238,7 +238,7 @@ lemma inner_kernel_form {K : Subgroup (Gf E n)} [hK : IsLevel K] (he : IsCuspKer
 /-- The kernel for the characteristic function of the level: if `e` is a cusp kernel, `K` a level
 and `b` an orthonormal basis of the forms of type `e` and level `K`, then
 `∑_γ (e ⊗ 1_K)(g⁻¹ γ g') = vol K ∑_i b_i(g) conj(b_i(g'))`. -/
-theorem tsum_kernel_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n]
+theorem tsum_kernel_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K]
     (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℂ (levelSpace (V.formRep e) K)) (g g' : G E s) :
     ∑' γ : V.Γ, e (g⁻¹ * γ * g').1 * Set.indicator K 1 (g⁻¹ * γ * g').2 =

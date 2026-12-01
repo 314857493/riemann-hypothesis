@@ -113,7 +113,7 @@ lemma conjCount_conj {u y : E} (h_eq : π u = π y) (s t : E) :
 function on `E'`, and `χ` a class function on `E`. Then the inner product of `χ` with the induction
 of `h` equals the inner product of `χ ∘ ρ` with `h`. Here `induceClassFn π ρ h` at `s` is the index
 of ker(π∘ρ) times the mean over t ∈ E' of h(t)·#{x ∈ ker π : xρ(t)x⁻¹ = s}. -/
-lemma classInner_induceClassFn_of_surjective [Finite Γ] (h_surj : Surjective (π.comp ρ)) {χ : E → ℂ}
+lemma classInner_induceClassFn_of_surjective (h_surj : Surjective (π.comp ρ)) {χ : E → ℂ}
     (hχ : IsClassFunction χ) : classInner χ (induceClassFn π ρ h) = classInner (χ ∘ ρ) h := by
   classical
   -- The sum over `s` of `conj (χ s) * conjCount π s t` is `#π.ker * conj (χ t)`, and both `π.ker`
@@ -152,7 +152,7 @@ lemma classInner_induceClassFn_of_surjective [Finite Γ] (h_surj : Surjective (�
 
 /-- Let `π ∘ ρ` be onto. If `h` is a `Z`-linear combination of characters of `E'`, then so is its
 induction `induceClassFn π ρ h` to `E`. -/
-lemma induceClassFn_mem_virtualChars [Finite Γ] {Z : Type*} [CommSemiring Z] [Algebra Z ℂ]
+lemma induceClassFn_mem_virtualChars {Z : Type*} [CommSemiring Z] [Algebra Z ℂ]
     (h_surj : Surjective (π.comp ρ)) (h_virtual : h ∈ virtualChars Z E') :
     induceClassFn π ρ h ∈ virtualChars Z E := by
   classical
