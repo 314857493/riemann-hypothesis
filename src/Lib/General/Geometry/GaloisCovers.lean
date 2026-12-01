@@ -7,11 +7,10 @@ import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.CategoryTheory.ExtremalEpi
 import Mathlib.RingTheory.Artinian.Instances
 import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.RingTheory.Invariant.Free
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Baire.BaireMeasurable
 import TauCeti.Analysis.Analytic.Uniqueness
-import TauCeti.RingTheory.Invariant.Free
 public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 public import Lib.Cohomology.Etale.Basic
