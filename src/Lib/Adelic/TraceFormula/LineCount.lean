@@ -2,13 +2,13 @@ module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Data.Finset.CastCard
-import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 public import Lib.General.Groups.BesselGroups
 
 /-!
@@ -112,10 +112,8 @@ lemma det_updateCol_one (j : n) (z : n → F) : (updateCol 1 j z).det = z j := b
 /-- Every non-zero vector is the `i`-th column of an invertible matrix. -/
 lemma exists_col_eq (i : n) {z : n → F} (hz : z ≠ 0) :
     ∃ g : GL n F, (g : Matrix n n F).col i = z := by
-  -- Put `z` into a column `j` with `z j ≠ 0` of the identity, and exchange the columns `i`, `j`.
-  obtain ⟨j, hj⟩ : ∃ j : n, z j ≠ 0 := Function.ne_iff.1 hz
-  refine ⟨GeneralLinearGroup.mkOfDetNeZero (updateCol 1 j z) (by rwa [det_updateCol_one]) *
-    GeneralLinearGroup.swap F j i, by ext; simp⟩
+  simpa [Units.smul_def, smul_eq_mulVec, mulVec_single_one] using
+    TauCeti.exists_smul_eq_of_ne_zero (v := Pi.single i 1) (Function.ne_iff.2 ⟨i, by simp⟩) hz
 
 /-- A fibre of a surjective additive homomorphism has size `#A / #B`, viewed in `ℂ`. -/
 private lemma cast_card_fiber_of_surjective {A B : Type} [AddGroup A] [Fintype A] [AddGroup B]
