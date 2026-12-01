@@ -119,8 +119,9 @@ lemma isotropicShear_mem_supportedOn {A : Set (FinPlace E)} {z : 𝔸f E} (hz : 
   simp [Gf.atPlace, coe_isotropicShear, hzw, Matrix.one_apply, apply_ite (fun y : 𝔸f E ↦ y w)]
 
 omit [CMType E] [WeilData E] in
-/-- The entry `(p, k)` of `M * E_{r i}(a) * N`, with `E_{r i}(a)` the matrix with the single entry
-`a` at `(r, i)`, is `M p r * a * N i k`. -/
+/-- For square matrices `M` and `N` over a non-unital non-associative semiring `R` and `a : R`,
+the entry `(p, k)` of `M * E_{r i}(a) * N`, with `E_{r i}(a)` the matrix with the single entry `a`
+at `(r, i)`, is `M p r * a * N i k`. -/
 lemma mul_single_mul_apply {R : Type*} [NonUnitalNonAssocSemiring R] (M : Matrix m m R) (r : m)
     (i : n) (a : R) (N : Matrix n n R) (p : m) (k : n) :
     (M * single r i a * N) p k = M p r * a * N i k := by
