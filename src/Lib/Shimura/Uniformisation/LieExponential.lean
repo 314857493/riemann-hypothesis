@@ -89,7 +89,7 @@ lemma New.hasStrictFDerivAt_chart_add {G V : Type*} [AddCommGroup G] [FinComplex
   · simpa [ContinuousLinearMap.one_def] using on_axis (.inr ℂ V V) (by simp [ψ_zero])
 
 /-- Multiples in a chart: as long as `n • b` is small, `n • ψ b` stays in the set `C` on which `ψ`
-inverts `φ`, and its coordinate is `n • b` up to a relative error `ε`. Here `φ 0 = 0`, `ψ 0 = 0`,
+inverts `φ`, and its coordinate is `n • b` up to a relative error `ε`. Here `φ 0 = 0`,
 addition read in the chart stays in `C` near `0`, and its strict derivative at `0` is addition. -/
 lemma New.exists_chart_nsmul_approx {G V : Type*} [AddCommGroup G] [FinComplexSpace V] {φ : G → V}
     {ψ : V → G} (h0 : φ 0 = 0) {C : Set G} (zero_mem : 0 ∈ C)
@@ -205,7 +205,7 @@ private lemma New.isExpLimit_add {G V : Type*} [AddCommGroup G] [TopologicalSpac
     rw [hC_inv _ hn, smul_add]
 
 /-- The main estimate. Let `C` be a closed set containing `0` on which `ψ` inverts `φ` and `φ` is
-continuous, with `φ 0 = 0`, `ψ 0 = 0`, addition read in the chart staying in `C` near `0` and having
+continuous, with `φ 0 = 0`, addition read in the chart staying in `C` near `0` and having
 strict derivative `(v, w) ↦ v + w` at `0`. If `x` is an exponential limit of a small `v`, then `x`
 lies in the chart and `φ x = v` up to a relative error `ε`. -/
 private lemma New.eventually_norm_sub_le_of_isExpLimit {G V : Type*} [AddCommGroup G]
