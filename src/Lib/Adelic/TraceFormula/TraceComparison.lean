@@ -488,7 +488,7 @@ signs `s` in the order `σ` of the roots add up to the product of the real orbit
 `c`. These classes are `signedClasses`: classes of pairs `(x, y)` with `y` an elliptic isometry of
 characteristic polynomial `R`, with those signs on its eigenlines, of a form for which `x` is an
 orthonormal frame. -/
-theorem exists_tsum_signedClasses_eq [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
+theorem exists_tsum_signedClasses_eq (hB : 13 * card n ^ 3 ≤ B)
     (φ : TestFunction (Gf E n)) [HasPrimitiveRoot5040 E] (hE : Even (Core.numInfPlaces E))
     {R : E[X]} {z : InfinitePlace E → n ↪ Circle}
     (hz : ∀ (w : InfinitePlace E) (i : n), (z w i : ℂ) = numberedRoots (Φ w) R i) :
