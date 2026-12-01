@@ -3,8 +3,6 @@ module
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Algebra.Module.ZLattice.Determinant
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
-import TauCeti.Algebra.Module.ZLattice.Basic
-import TauCeti.Algebra.Module.ZLattice.Covolume
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.RingTheory.PiTensorProduct
