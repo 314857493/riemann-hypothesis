@@ -189,7 +189,7 @@ ideles. A continuous character `lg` of `E_Pˣ` that kills the `T`-units extends 
 character of the idele classes which on `T`-ideles is `lg` of the component at `P`. -/
 lemma New.Selmer.exists_ideleClassChar_of_local {E : Type*} [Field E] [NumberField E]
     {T : Set (FinPlace E)} (h_gen : principalIdele.range ⊔ idelesUnitOff T = ⊤) {P : FinPlace E}
-    {C : Type*} [CommGroup C] [TopologicalSpace C] [IsTopologicalGroup C] {lg : (LocField P)ˣ →* C}
+    {C : Type*} [Group C] [TopologicalSpace C] [IsTopologicalGroup C] {lg : (LocField P)ˣ →* C}
     (hlg_cont : Continuous lg) (hlg_unit : ∀ x ∈ T.unit E, lg (ideleAt P (principalIdele x)) = 1) :
     ∃ θ : (𝔸f E)ˣ →* C,
       Continuous θ ∧
@@ -410,7 +410,7 @@ open scoped Classical in
 
 /-- The character `g ↦ ∏ j, y j ^ h j g` of `G`, for characters `h j` to `ℤ/q` and `q`-th roots of
 unity `y j`. -/
-@[simps] def pointChar {G O σ : Type} [CommRing O] [Fintype σ] [Monoid G] {q : ℕ} [NeZero q]
+@[simps] def pointChar {G O σ : Type*} [CommMonoid O] [Fintype σ] [Monoid G] {q : ℕ} [NeZero q]
     (h : σ → G →* Multiplicative (ZMod q)) (y : σ → O) (hy : ∀ j : σ, y j ^ q = 1) : G →* O where
   toFun g := ∏ j : σ, y j ^ (h j g).toAdd.val
   map_one' := by simp
@@ -429,7 +429,7 @@ character to `ℤ / ℓ ^ N`) and a slope `(x v).2 i` for each datum `i`. One se
 the primes chosen for datum `i` are those with a nonzero slope, and there the Frobenius elements
 satisfy the given condition `U i` (typically: they act trivially on the datum `i`). -/
 structure IsTiedPrimes (ℓ : ℕ) {E ι O : Type} [Field E]
-    [EmbeddedNumberField E] [NumberField.IsCMField E] [CommRing O]
+    [EmbeddedNumberField E] [NumberField.IsCMField E] [Zero O]
     (S₀ : Finset (FinPlace E)) (U : ι → Gal(Ω/E) → Prop) (W : Set Gal(Ω/E)) (N : ℕ)
     (P₀ : FinPlace E) (J : Finset (FinPlace E))
     (x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)) : Prop where
@@ -460,7 +460,7 @@ structure IsTiedPrimes (ℓ : ℕ) {E ι O : Type} [Field E]
 conjugate satisfy the chosen condition. -/
 lemma IsTiedPrimes.apply_idOrConjInv_of_slope_ne_zero {ℓ : ℕ} {E ι O : Type} [Field E]
     [EmbeddedNumberField E] [NumberField.IsCMField E]
-    [CommRing O] {S₀ : Finset (FinPlace E)} {U : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {N : ℕ}
+    [Zero O] {S₀ : Finset (FinPlace E)} {U : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {N : ℕ}
     {P₀ : FinPlace E} {J : Finset (FinPlace E)}
     {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} (hJ : IsTiedPrimes ℓ S₀ U W N P₀ J x)
     {v : FinPlace E} (hv : v ∈ J) {i : ι} (h_slope : (x v).2 i ≠ 0) (b : Bool) :
@@ -474,7 +474,7 @@ lemma IsTiedPrimes.apply_idOrConjInv_of_slope_ne_zero {ℓ : ℕ} {E ι O : Type
 `γ_v = (x v).1.tameGenerator` and `φ_v = (x v).1.frob`; at `v̄` the elements are `γ_v^{-c}` and
 `φ_v^{-c}`. -/
 def tieRelations {E ι O n : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E]
-    [CommRing O] [DecidableEq n] {q : ℕ}
+    [Ring O] [DecidableEq n] {q : ℕ}
     (J : Finset (FinPlace E)) (x : FinPlace E → AuxPrimeData E q × (ι → O)) (i : ι) :
     Set (Gal(Ω/E) →₀ Matrix n n O) :=
   Set.range fun p : J × Bool ↦

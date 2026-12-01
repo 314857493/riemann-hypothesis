@@ -36,7 +36,7 @@ open IsDiscreteValuationRing Matrix Module Submodule Fintype Ideal LinearMap
 
 namespace New.Selmer
 
-variable {O : Type} [CommRing O] [DVR O]
+variable {O : Type} [CommRing O]
 
 /-- Pointwise application of a coefficient map onto the elements killed by `a` identifies the
 image of a submodule of functions with the `a`-torsion of the corresponding submodule. -/
@@ -63,6 +63,10 @@ lemma range_restrict_compLeft_eq_torsionBy {O B G I : Type*} [CommRing O] [AddCo
 variable (O) in
 /-- The divisible module K/O, where K = Frac(O). -/
 abbrev DivisibleQuot : Type := FractionRing O ⧸ (1 : Submodule O (FractionRing O))
+
+section
+
+variable [IsDomain O]
 
 /-- Division by `a`, from O/a to K/O: the class of t goes to the class of t/a. -/
 noncomputable def divQuot (a : O) : QuotSpan a →ₗ[O] DivisibleQuot O :=
@@ -110,6 +114,10 @@ lemma exists_common_denominator {ι : Type*} [Finite ι] (x : ι → DivisibleQu
   refine ⟨a, nonZeroDivisors.coe_ne_zero a, fun i ↦ ?_⟩
   rw [← hf i, ← Submodule.Quotient.mk_smul]
   exact (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 (ha i))
+
+end
+
+variable [DVR O]
 
 /-- A torsion element `z` over a discrete valuation ring that survives multiplication by `a`
 gives an embedded copy of `O / a` in the `a`-torsion of its module. -/
