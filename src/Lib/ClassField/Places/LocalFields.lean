@@ -166,10 +166,8 @@ lemma New.IsLocalGalois.frobenius_spec {Γ K Ω : Type*} [Group Γ] [Topological
   · open scoped Pointwise in
     have hmul := Ideal.topologicalClosure_zpowers_mul_inertia_eq_stabilizer_of_isArithFrobAt
       (R := valRingBelow K A) (G := Γ) Q (h_arith_iff.mp hφ)
-    have hg_stab : g ∈ MulAction.stabilizer Γ Q := Ideal.ext fun x ↦ by
-      rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, IsLocalRing.mem_maximalIdeal,
-        IsLocalRing.mem_maximalIdeal]
-      exact not_congr (isUnit_map_iff (MulSemiringAction.toRingAut Γ B g⁻¹) x)
+    have hg_stab : g ∈ MulAction.stabilizer Γ Q :=
+      IsLocalRing.map_ringEquiv_maximalIdeal (MulSemiringAction.toRingAut Γ B g)
     open scoped Pointwise in
     obtain ⟨s, hs, i, hi, rfl⟩ :
         g ∈ ((Subgroup.zpowers φ).topologicalClosure : Set Γ) * (Q.inertia Γ : Set Γ) :=
