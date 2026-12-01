@@ -52,7 +52,8 @@ instance : DiscreteTopology (principalAdeleUnits E) := by
   exact (h_discrete.mono h_subset).to_subtype
 
 @[simp]
-lemma piUnits_val_apply_ne_zero (a : (ι → ℂ)ˣ) (x : ι) : a.val x ≠ 0 := (a.isUnit.apply x).ne_zero
+lemma piUnits_val_apply_ne_zero {R : Type*} [MonoidWithZero R] [Nontrivial R] (a : (ι → R)ˣ)
+    (x : ι) : a.val x ≠ 0 := (a.isUnit.apply x).ne_zero
 
 /-- The coordinatewise logarithmic moduli send Haar measure on the complex torus to
 an additive Haar measure. -/
