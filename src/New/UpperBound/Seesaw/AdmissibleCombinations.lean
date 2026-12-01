@@ -196,7 +196,6 @@ lemma eq_rev_iff_of_odd (hs : Odd s) (c : Fin s) : c = c.rev ↔ c = ⟨s / 2, b
 lemma ne_rev_of_not_odd (hs : ¬ Odd s) (c : Fin s) : c ≠ c.rev := by
   obtain ⟨k, rfl⟩ := Nat.not_odd_iff_even.mp hs
   intro h
-  have hc : (c : ℕ) < k + k := c.isLt
   rw [Fin.ext_iff, Fin.val_rev] at h
   omega
 
