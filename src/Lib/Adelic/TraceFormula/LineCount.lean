@@ -153,14 +153,14 @@ private lemma card_normalized_forms_through {z : n → F} {j : n} (hj : j ≠ i)
 /-- For a vector `z` let `N z` be the number of forms `ξ` with `ξ e_i = 1` and `ξ z = 1`. The sum
 of `f z` over the pairs `(ξ, z)` with `ξ e_i = 1` and `ξ z = 1` is the sum of `N z • f z` over all
 vectors `z`. -/
-lemma sum_forms_sum_eq_sum_card_smul {W : Type} [AddCommMonoid W] (i : n) (f : (n → F) → W) :
+lemma sum_forms_sum_eq_sum_card_smul {W : Type*} [AddCommMonoid W] (i : n) (f : (n → F) → W) :
     ∑ ξ : n → F with ξ i = 1, ∑ z : n → F with ξ ⬝ᵥ z = 1, f z =
       ∑ z : n → F, #{ξ : n → F | ξ i = 1 ∧ ξ ⬝ᵥ z = 1} • f z := by
   simp [sum_comm' (t' := univ) (s' := fun z ↦ {ξ : n → F | ξ i = 1 ∧ ξ ⬝ᵥ z = 1})]
 
 /-- If a weight vanishes on the nonzero multiples of `eᵢ`, the incidence sum counts each
 remaining nonzero vector with the same multiplicity `qⁿ / q²`. -/
-private lemma sum_incidence_of_vanishing_on_line {W : Type} [AddCommGroup W] [Module ℂ W]
+private lemma sum_incidence_of_vanishing_on_line {W : Type*} [AddCommMonoid W] [Module ℂ W]
     (g : (n → F) → W) (hg : ∀ z, z ≠ 0 → (∀ j ≠ i, z j = 0) → g z = 0) :
     ∑ ξ : n → F with ξ i = 1, ∑ z : n → F with ξ ⬝ᵥ z = 1, g z =
       ((Fintype.card F : ℂ) ^ Fintype.card n / (Fintype.card F : ℂ) ^ 2) •
