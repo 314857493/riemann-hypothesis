@@ -799,7 +799,7 @@ elements of `A` and of `S` are continuous cocycles orthogonal to `H` under the c
 from `b` modulo `ℓᵐ`, then `[S : S ∩ A]` divides `[Z_f(L') : H ∩ Z_f(L')]`.
 
 One divisibility in Bloch–Kato duality for crystalline classes. -/
-lemma Period.IsPotentiallyCrystalline.relIndex_dvd_of_orthogonal [IsTopologicalGroup Γ]
+lemma Period.IsPotentiallyCrystalline.relIndex_dvd_of_orthogonal
     (hj : IsOpenEmbedding 𝒥.toGp)
     (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
     (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)
