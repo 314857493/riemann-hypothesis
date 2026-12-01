@@ -445,6 +445,33 @@ private lemma kronecker_mem_blockDiagAlg {A : Matrix n' n' ℂ} {B : Matrix n n 
     simp [mem_blockDiagAlg.1 hB b j h_col]
   · simp [mem_blockDiagAlg.1 hA a i h_row]
 
+/-- For finite index types `n` and `n'` with signs `s` and `s'`, an element `x` of
+`U (signMatrix s)`, and an element `y` of `U (signMatrix s')` that is block diagonal for `s'`, the
+real multiplier of `pairHom s' s (x, y)` is
+`(det x⁻) ^ p' * (det x⁺) ^ q' / ((det y⁻) ^ p * (det y⁺) ^ q)`, where `det x⁺`, `det x⁻` are the
+principal minors of `x` on the `+1` and `-1` signs of `s` (and similarly for `y` and `s'`), and
+`(p, q)`, `(p', q')` are the counts of `+1` and `-1` signs of `s` and `s'`. -/
+private lemma realMultiplier_pairHom (x : U (signMatrix s)) (y : U (signMatrix s'))
+    (hy : (y : Matrix n' n' ℂ) ∈ blockDiagAlg s') :
+    realMultiplier (pairHom s' s (x, y)) =
+      principalMinor x (s · = -1) ^ card {i : n' // s' i = 1} *
+        principalMinor x (s · = 1) ^ card {i : n' // s' i = -1} /
+        (principalMinor y (s' · = -1) ^ card {i : n // s i = 1} *
+          principalMinor y (s' · = 1) ^ card {i : n // s i = -1}) := by
+  -- `realMultiplier` is the negative minor of `(y ⊗ₖ x⁻¹ᵀ)⁻¹`, that of `1 ⊗ₖ xᵀ` divided by that of
+  -- `y ⊗ₖ 1`.
+  have hy_mem : (y : Matrix n' n' ℂ) ⊗ₖ 1 ∈ blockDiagAlg (homSigns s s') :=
+    kronecker_mem_blockDiagAlg hy (one_mem _)
+  have hy_ne : principalMinor ((y : Matrix n' n' ℂ) ⊗ₖ 1) (homSigns s s' · = -1) ≠ 0 := by
+    simpa [pairHom] using U.principalMinor_sign_ne_zero (-1) (pairHom s' s (1, y))
+  rw [realMultiplier, ← U.principalMinor_coe_inv,
+    eq_div_of_mul_eq hy_ne (principalMinor_mul_blockDiag hy_mem _ (-1)).symm]
+  -- Group the rows and the columns by their sign.
+  simp [← map_inv, ← mul_kronecker_mul, principalMinor_kronecker_one, one_kronecker,
+    principalMinor_blockDiagonal, pairHom, pairSign,
+    ← prod_fiberwise' s fun c ↦ principalMinor y (s' · * c = -1),
+    ← prod_fiberwise' s' fun c ↦ principalMinor x (c * s · = -1)]
+
 /-- The maximal compact subgroups act by a substitution and the character of the vacuum. Let `x`,
 `y` be block diagonal for the signs `s`, `s'` of signatures `(p, q)`, `(p', q')`. The scalar
 is the product over the places of
@@ -479,24 +506,12 @@ lemma realPairWeil_polyVector {x : GInf E s} {y : GInf E s'}
     have h_zero : ((y w : Matrix n' n' ℂ) ⊗ₖ (x w : Matrix n n ℂ)⁻¹ᵀ) c c' = 0 :=
       mem_blockDiagAlg.1 (h_place w) c c' h_sign
     simpa [pairHomInf, pairHom, blockDiagonal_apply] using fun _ ↦ mul_eq_zero.1 h_zero
-  -- `realMultiplier` is the negative minor of `(y ⊗ₖ x⁻¹ᵀ)⁻¹`, that of `1 ⊗ₖ xᵀ` divided by that of
-  -- `y ⊗ₖ 1`.
   have hΔ (w : NumberField.InfinitePlace E) : realMultiplier (pairHom s' s (x w, y w)) =
       principalMinor (x w) (s · = -1) ^ card {i : n' // s' i = 1} *
         principalMinor (x w) (s · = 1) ^ card {i : n' // s' i = -1} /
         (principalMinor (y w) (s' · = -1) ^ card {i : n // s i = 1} *
-          principalMinor (y w) (s' · = 1) ^ card {i : n // s i = -1}) := by
-    have hy_mem : (y w : Matrix n' n' ℂ) ⊗ₖ 1 ∈ blockDiagAlg (homSigns s s') :=
-      kronecker_mem_blockDiagAlg (hy w) (one_mem _)
-    have hy_ne : principalMinor ((y w : Matrix n' n' ℂ) ⊗ₖ 1) (homSigns s s' · = -1) ≠ 0 := by
-      simpa [pairHom] using U.principalMinor_sign_ne_zero (-1) (pairHom s' s (1, y w))
-    rw [realMultiplier, ← U.principalMinor_coe_inv,
-      eq_div_of_mul_eq hy_ne (principalMinor_mul_blockDiag hy_mem _ (-1)).symm]
-    -- Group the rows and the columns by their sign.
-    simp [← map_inv, ← mul_kronecker_mul, principalMinor_kronecker_one, one_kronecker,
-      principalMinor_blockDiagonal, pairHom, pairSign,
-      ← prod_fiberwise' s fun c ↦ principalMinor (y w) (s' · * c = -1),
-      ← prod_fiberwise' s' fun c ↦ principalMinor (x w) (c * s · = -1)]
+          principalMinor (y w) (s' · = 1) ^ card {i : n // s i = -1}) :=
+    realMultiplier_pairHom (x w) (y w) (hy w)
   -- The multiplier of `pairHomInf (x, y)` is the product of those at the places.
   have h_multiplier : realMultiplier (pairHomInf (x, y)) =
       ∏ w : NumberField.InfinitePlace E, realMultiplier (pairHom s' s (x w, y w)) :=

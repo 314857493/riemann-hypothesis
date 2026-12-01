@@ -654,12 +654,18 @@ lemma apply_mul_eq_zero_iff_of_transport {C D : CMLattice d} {a u u' μ : ℂ} {
   obtain ⟨N, hN⟩ := exists_forall_apply_mul_eq_pow_mul σ ha transport
   simp [hN hf hfg hg, hμ]
 
-/-- If `n ≠ 0`, the lattice of `C` is `2 n² w 𝓞_K` and the translate of `θ` by `2 n² s w` vanishes
+/-- If the lattice of `C` is `2 n² w 𝓞_K` and the translate of `θ` by `2 n² s w` vanishes
 at `n z`, then `z = (b - 2 n s) w` for some `b ∈ quadInt d`. -/
 lemma exists_quadInt_of_twistedTranslate_theta_eq_zero (C : CMLattice d) {n : ℤ} {s w z : ℂ}
-    (hn : n ≠ 0) (hΛ : ∀ {l : ℂ}, l ∈ C.latticeModule ↔ ∃ a ∈ quadInt d, 2 * n ^ 2 * w * a = l)
+    (hΛ : ∀ {l : ℂ}, l ∈ C.latticeModule ↔ ∃ a ∈ quadInt d, 2 * n ^ 2 * w * a = l)
     (hz : C.twistedTranslate 1 (s * (2 * n ^ 2 * w)) C.θ (n * z) = 0) :
     ∃ b ∈ quadInt d, z = (b - (n * s + n * s)) * w := by
+  have hn : n ≠ 0 := by
+    intro hn
+    obtain ⟨a, -, h_period⟩ := hΛ.1 C.two_t_mem
+    have h_double : C.t + C.t = 0 := by simpa [hn] using h_period.symm
+    have h_t : C.t = 0 := by linear_combination h_double / 2
+    exact C.t_notMem (h_t ▸ zero_mem C.Λ)
   replace hz : n * z + s * (2 * n ^ 2 * w) + C.t ∈ C.Λ := by simpa [thetaShift_apply] using hz
   -- Twice a point congruent to `C.t` modulo the lattice is a period.
   obtain ⟨b, hb, hb_eq⟩ : ∃ b ∈ quadInt d, 2 * n ^ 2 * w * b =
@@ -759,7 +765,7 @@ lemma exists_taylorVia_twistedTranslate_theta (hD : D.a₁ = σ C.a₁) (Ω : �
   obtain ⟨g, hg, hg_ser, -⟩ := transport h_sec
   obtain ⟨c, hc⟩ := C.exists_eq_const_mul_twistedTranslate_theta C (Int.cast_ne_zero.2 hn)
     (C.twistedTranslate_theta_comp_intCast_mul_mem hs hΩ) hg fun z hz ↦ by
-      obtain ⟨b, hb, rfl⟩ := C.exists_quadInt_of_twistedTranslate_theta_eq_zero hn hΛ hz
+      obtain ⟨b, hb, rfl⟩ := C.exists_quadInt_of_twistedTranslate_theta_eq_zero hΛ hz
       have h_pt (u : ℂ) :
           n * ((b - (n * s + n * s)) * u) + s * (2 * n ^ 2 * u) = n * b * u := by ring
       refine (apply_mul_eq_zero_iff_of_transport σ.symm hμ (sub_mem hb (add_mem hs hs))

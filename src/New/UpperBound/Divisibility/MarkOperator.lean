@@ -90,11 +90,8 @@ theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : 
   have : Fact T.p.Prime := ⟨T.prime⟩
   have hq : T.q = T.p ^ (T.frobExp * N) := (pow_mul _ _ _).symm
   have h_logX₁ : 0 < D.logX₁ := HasLogBound.pos D
-  have hm_pos : 0 < D.m := by exact_mod_cast (HasLogBound.pos D : (0 : ℝ) < D.m)
-  have hfrobExp_pos : 0 < T.frobExp :=
-    Nat.pos_of_ne_zero fun hf ↦ (not_le_of_gt hm_pos) (by simpa [hf] using hm_le)
   refine
-    { block_pos := hfrobExp_pos.trans_le hfrobExp_le
+    { block_pos := T.frobExp_pos.trans_le hfrobExp_le
       two_mul_block_le := D.nat_le_of_hasLogBound
       proportion_pos := one_div_pos.2 (HasLogBound.pos D)
       proportion_le_one := D.le_of_hasLogBound
@@ -128,12 +125,12 @@ theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : 
       _ ≤ (D.a : ℝ) := D.le_of_hasLogBound
 
 /-- For a Frobenius cycle with `N = ℓ + ℓ` letters, prime `p = T.p` and `P = p ^ T.frobExp`, where
-`0 < T.frobExp ≤ r` and `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`, the
+`T.frobExp ≤ r` and `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`, the
 divisor constant `c = T.divisorConstant D.k a r = N a (P ^ (-2 r) + r ^ 2 / (k P))` for `k = D.k`
 and `a = D.a` satisfies `3 c ≤ 12 a ℓ / (m p)`, with `m = D.m`. -/
 theorem three_mul_divisorConstant_le {P : Parameters} (D : Data P) {N ℓ : ℕ} {W O : Type}
     [CommRing W] [IsLocalRing W] [CommRing O] (T : FrobeniusCycle N W O)
-    (hfrobExp_pos : 0 < T.frobExp) (hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p) (hℓ : ℓ + ℓ = N) :
+    (hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p) (hℓ : ℓ + ℓ = N) :
     3 * T.divisorConstant D.k D.a (D.ceilLogLifts T.p) ≤ 12 * (D.a * ℓ : ℕ) / (D.m * T.p) := by
   -- Each of the two terms of the bracket in `T.divisorConstant` is at most `1 / (m p)`.
   have : Fact T.p.Prime := ⟨T.prime⟩
@@ -141,12 +138,12 @@ theorem three_mul_divisorConstant_le {P : Parameters} (D : Data P) {N ℓ : ℕ}
   have hp_pos : (0 : ℝ) < T.p := mod_cast T.prime.pos
   have hm_pos : (0 : ℝ) < D.m := HasLogBound.pos D
   have hk_pos : (0 : ℝ) < D.k := HasLogBound.pos D
-  have hp_le : T.p ≤ T.P := Nat.le_self_pow hfrobExp_pos.ne' T.p
+  have hp_le : T.p ≤ T.P := Nat.le_self_pow T.frobExp_pos.ne' T.p
   have hP_pos : (0 : ℝ) < T.P := hp_pos.trans_le (mod_cast hp_le)
   have h_first : D.m * T.p ≤ T.P ^ (2 * r) :=
     calc D.m * T.p ≤ T.p ^ r * T.p ^ r :=
           Nat.mul_le_mul (le_pow_clog T.prime.one_lt D.m)
-            (Nat.le_self_pow (hfrobExp_pos.trans_le hfrobExp_le).ne' T.p)
+            (Nat.le_self_pow (T.frobExp_pos.trans_le hfrobExp_le).ne' T.p)
       _ = T.p ^ (2 * r) := by rw [two_mul, pow_add]
       _ ≤ T.P ^ (2 * r) := Nat.pow_le_pow_left hp_le _
   have h_second : (r ^ 2 / (D.k * T.P) : ℝ) ≤ 1 / (D.m * T.p) := by
@@ -427,7 +424,6 @@ theorem IsMarked.isOntoUpToColength_scaledHeckeOperator {P : Parameters} {p : �
     simp only [hT_ι, hT_even, coe_letterEmbedding, embeddingToward]
   have h_exponent : heckeScalingExponent l = D.a * #{i : ZMod N | T.isEven i} :=
     heckeScalingExponent_eq_mul_card_isEven ht_inj ht_range hT_even
-  have hfrobExp_pos : 0 < T.frobExp := h_odd.pos.trans_eq hT_o₀.symm
   have hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p := by
     simpa only [hT_o₀, hT_p] using h_orbits.o₀_le_ceilLogLifts
   have h_large : T.IsLargeDegree D.k D.a (D.ceilLogLifts p) (1 / (D.m ^ 2 * D.f)) := by
@@ -440,7 +436,7 @@ theorem IsMarked.isOntoUpToColength_scaledHeckeOperator {P : Parameters} {p : �
   have h_cost : 3 * T.divisorConstant D.k D.a (D.ceilLogLifts p) ≤
       12 * D.heckeScalingExponent l / (D.m * p) := by
     simpa only [hT_p, h_exponent] using
-      D.three_mul_divisorConstant_le T hfrobExp_pos hfrobExp_le T.card_isEven_add_self
+      D.three_mul_divisorConstant_le T hfrobExp_le T.card_isEven_add_self
   -- The constant of the Frobenius cycle is at most the stated one.
   obtain ⟨h_stable, i, hi, h_index⟩ :
       IsOntoUpToColength (p : embValRing) D.integralSourceForms j₀ (hΛ.scaledHeckeOperator ⟨l, hl⟩)

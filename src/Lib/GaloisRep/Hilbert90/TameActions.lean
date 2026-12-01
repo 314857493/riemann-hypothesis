@@ -420,6 +420,28 @@ lemma IsTameAtLevel.exists_fixed_separating (h_tame : IsTameAtLevel σ p m)
     (hP.mem_or_mem_of_mul_eq_zero h_zero).resolve_left (P.primeCompl.pow_mem hdP l)
   exact P.mem_of_dvd ha_dvd ha_mem
 
+/-- For a commutative ring `R`, finite index types `n` and `ι`, an ideal `P` of `R`, scalars
+`s`, and a family `M` of `n × n` matrices over `R` indexed by `ι`, if for every `f : n → ι` the
+matrix whose column `j` is column `j` of `M (f j)` has determinant in `P`, then the determinant
+of `∑ i, s i • M i` lies in `P`. -/
+private lemma det_sum_smul_mem_of_forall_col_det_mem {ι : Type*} [Fintype ι] (s : ι → R)
+    (M : ι → Matrix n n R) {P : Ideal R}
+    (hM : ∀ f : n → ι, (of fun i j : n ↦ M (f j) i j).det ∈ P) :
+    (∑ i : ι, s i • M i).det ∈ P := by
+  rw [← det_transpose]
+  -- The rows of the transpose are sums, so the multilinear `det` expands into a sum over the
+  -- choices `f j` of one summand `s (f j) • (M (f j))ᵀ j` for each row `j`.
+  have h_rows : (∑ i, s i • M i)ᵀ = fun j : n ↦ ∑ i, s i • (M i)ᵀ j :=
+    funext₂ fun j l ↦ by simp [Matrix.sum_apply, Finset.sum_apply]
+  rw [h_rows]
+  change detRowAlternating (fun j : n ↦ ∑ i, s i • (M i)ᵀ j) ∈ P
+  rw [← AlternatingMap.coe_multilinearMap, MultilinearMap.map_sum]
+  refine sum_mem fun f _ ↦ ?_
+  rw [MultilinearMap.map_smul_univ]
+  refine P.smul_mem _ ?_
+  have h_mem : (of fun i j : n ↦ M (f j) i j).det ∈ P := hM f
+  rwa [← det_transpose] at h_mem
+
 /-- Let `σ` be tame at level `m`: `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e` has trace
 `∑ i < p, (σ ^ i) e ≡ 1 mod m`, and for `0 < i < p` every prime modulo which `σ ^ i` is the identity
 contains `m`. Let `τ v = c * σ v` be a `σ`-semilinear map of period `p` on `n × n` matrices over
@@ -437,21 +459,12 @@ lemma IsTameAtLevel.exists_fixed_det_notMem (h_tame : IsTameAtLevel σ p m) {c :
   obtain ⟨k, s, G, hG⟩ : ∃ (k : ℕ) (s : Fin k → R) (G : Fin k → fixedPoints τ),
       ∑ i : Fin k, s i • (G i : Matrix n n R) = r • 1 :=
     Submodule.mem_span_set'.mp (h_span 1)
-  have h_det : (∑ i, s i • (G i).val)ᵀ.det ∈ P := by
-    -- The rows of the transpose are sums, so the multilinear `det` expands into a sum over the
-    -- choices `f j` of one summand `s (f j) • (G (f j))ᵀ j` for each row `j`.
-    have h_rows : (∑ i, s i • (G i).val)ᵀ = fun j : n ↦ ∑ i, s i • (G i).valᵀ j :=
-      funext₂ fun j l ↦ by simp [Matrix.sum_apply, Finset.sum_apply]
-    rw [h_rows]
-    change detRowAlternating (fun j : n ↦ ∑ i, s i • (G i).valᵀ j) ∈ P
-    rw [← AlternatingMap.coe_multilinearMap, MultilinearMap.map_sum]
-    refine sum_mem fun f _ ↦ ?_
-    rw [MultilinearMap.map_smul_univ]
-    refine P.smul_mem _ ?_
-    have h_fixed : τ (of fun i j : n ↦ (G (f j)).val i j) = of fun i j : n ↦ (G (f j)).val i j :=
-      (hτ _).trans <| ext fun i j ↦ congrFun₂ ((hτ _).symm.trans (G (f j)).prop) i j
-    have h_mem : (of fun (i j) ↦ (G (f j) : Matrix n n R) i j).det ∈ P := h_all _ h_fixed
-    rwa [← det_transpose] at h_mem
+  have h_det : (∑ i, s i • (G i).val).det ∈ P :=
+    det_sum_smul_mem_of_forall_col_det_mem s (fun i ↦ (G i).val) fun f ↦ by
+      have h_fixed : τ (of fun i j : n ↦ (G (f j)).val i j) =
+          of fun i j : n ↦ (G (f j)).val i j :=
+        (hτ _).trans <| ext fun i j ↦ congrFun₂ ((hτ _).symm.trans (G (f j)).prop) i j
+      exact h_all _ h_fixed
   -- but the determinant of `r • 1` is a power of `r`, which lies outside `P`
   have h_pow : r ^ Fintype.card n ∈ P := by simpa [hG] using h_det
   exact P.primeCompl.pow_mem hr (Fintype.card n) h_pow

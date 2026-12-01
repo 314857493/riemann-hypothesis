@@ -439,10 +439,9 @@ def congruencePrecision (k : ℕ) : ℕ := 5 * (N * T.multinomialExponent k)
 /-- For rank `k ≥ 2` one has `N c₀ ≥ 2`, where `N` is the number of letters and
 `c₀ = T.multinomialExponent k = k ^ 2 * (frobExp * N)` with `P = p ^ frobExp`. -/
 lemma two_le_mul_multinomialExponent (hk : 2 ≤ k) : 2 ≤ N * T.multinomialExponent k := by
-  have h_frobExp : 0 < T.frobExp := Nat.pos_of_ne_zero fun h ↦ by simpa [h] using T.five_le_P
   have hN : 0 < N := NeZero.pos N
   calc 2 ≤ k ^ 2 := hk.trans (Nat.le_self_pow two_ne_zero k)
-    _ ≤ k ^ 2 * (T.frobExp * N) := Nat.le_mul_of_pos_right _ (Nat.mul_pos h_frobExp hN)
+    _ ≤ k ^ 2 * (T.frobExp * N) := Nat.le_mul_of_pos_right _ (Nat.mul_pos T.frobExp_pos hN)
     _ ≤ N * T.multinomialExponent k := Nat.le_mul_of_pos_left _ hN
 
 omit [NeZero N] in
