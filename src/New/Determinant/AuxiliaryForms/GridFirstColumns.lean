@@ -221,6 +221,46 @@ private lemma exists_mul_mem_principalLevel (D : Data P) (ϑ : D.MFoldTwist)
         (normQ_mem_and_notMem_of_mem_Q D ϑ.toTwist.toTameChar hw).2]
   exact Gf.supportedOn_le_trivialOn_of_disjoint h_disjoint.conjClosure_right.symm hv_supp
 
+/-- Let `P : Parameters`, `D : Data P`, `g : GInf D.E (D.gridSigns true 0 0 0)`,
+`φ : D.gridLevelForms 0`, and `ϑ : D.MFoldTwist`. Let
+`y : (D.gridSpace 0 false 0 0).Form (D.gridKernel false 0 0 false)` be invariant under the level
+`levelOf (D.levelPlaces ϑ).placeAt ⊥` for the representation
+`ρ = (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 false)`, and let
+`u : Gf D.E (D.GridIndex false 0 0)` lie in `D.chosenLevel`. Then the period
+`diagonalPeriodForm 1 zero_le g` of `conjForm D.gridKernel_zero_true_eq_star (ρ u y)` and `φ`
+equals `diagonalPeriodForm ϑ zero_le g (conjForm D.gridKernel_zero_true_eq_star y) φ`. -/
+private lemma diagonalPeriodForm_conjForm_formRep_eq (D : Data P)
+    (g : GInf D.E (D.gridSigns true 0 0 0)) (φ : D.gridLevelForms 0) (ϑ : D.MFoldTwist)
+    {y : (D.gridSpace 0 false 0 0).Form (D.gridKernel false 0 0 false)}
+    (hy : y ∈ levelSpace ((D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 false))
+      (levelOf (D.levelPlaces ϑ).placeAt ⊥))
+    {u : Gf D.E (D.GridIndex false 0 0)} (hu : u ∈ D.chosenLevel) :
+    diagonalPeriodForm 1 zero_le g
+      (conjForm D.gridKernel_zero_true_eq_star
+        ((D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 false) u y)) φ =
+      diagonalPeriodForm ϑ zero_le g (conjForm D.gridKernel_zero_true_eq_star y) φ := by
+  -- Translation by `J_M` does not change the period of the conjugate of `y` and `φ`.
+  let ρ := (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 false)
+  lift u to stdLevel D.E (D.GridIndex false 0 0) using levelOf_le_stdLevel hu
+  obtain ⟨v, huv, hv⟩ := D.exists_mul_mem_principalLevel ϑ u hu
+  -- So `v` fixes `y`, and `(u * v, 1)` fixes `φ`.
+  calc diagonalPeriodForm 1 zero_le g (conjForm D.gridKernel_zero_true_eq_star (ρ u y)) φ
+    _ = diagonalPeriodForm ϑ zero_le g ((D.gridSpace 0 false 0 0).formRep
+          (D.gridKernel false 0 0 true) (u * v).val
+          (conjForm D.gridKernel_zero_true_eq_star y)) φ := by
+      have h_form : conjForm D.gridKernel_zero_true_eq_star (ρ u y) =
+          (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 true) (u * v).val
+            (conjForm D.gridKernel_zero_true_eq_star y) := by
+        have h_uv : ρ u y = ρ (u * v).val y := by
+          rw [Subgroup.coe_mul, map_mul, mul_apply_eq_comp,
+            (hy ⟨v.val, hv⟩).trans (one_smul ℂ y)]
+        rw [h_uv, ← formRep_conjForm D.gridKernel_zero_true_eq_star]
+      have h_diag : diagonalPeriodForm 1 zero_le g = diagonalPeriodForm ϑ zero_le g := by
+        simp only [diagonalPeriodForm, pow_zero]
+      rw [h_diag, h_form]
+    _ = _ := by rw [← diagonalPeriodForm_formRep D ϑ (u * v).val
+      (conjForm D.gridKernel_zero_true_eq_star y), formRep_block_one_eq_self D φ huv]
+
 /-- The period with a form `φ` on `Ỹ^0_0`, as a functional of the forms `y` on `Y₀`, is a Petersson
 product. The chosen places are the prime divisors of `π_M = D.piM`, and `J_M = D.chosenLevel` is the
 group of integral points that reduce to `1` at them. The family `(D.levelPlaces ϑ).placeAt` adds the
@@ -240,7 +280,8 @@ lemma exists_petersson_eq_diagonalPeriodForm (D : Data P)
           diagonalPeriodForm ϑ zero_le g (conjForm D.gridKernel_zero_true_eq_star y) φ := by
   -- `periodRepr φ` represents the functional `conjPeriod φ`, the conjugate of the period, on the
   -- finite-dimensional space of forms of level `J_M`. For `y` of level `𝔪₀`, translation by `J_M`
-  -- changes neither side of the identity, so `y` may be replaced by its mean over `J_M`.
+  -- changes neither side of the identity (`diagonalPeriodForm_conjForm_formRep_eq`), so `y` may be
+  -- replaced by its mean over `J_M`.
   let ρ := (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 false)
   have he_cusp : IsCuspKernel 0 (D.gridKernel false 0 0 false) :=
     (isConjKernelPair_gridKernel ⟨D.m.zero_le, D.m.zero_le⟩ false).left
@@ -270,27 +311,10 @@ lemma exists_petersson_eq_diagonalPeriodForm (D : Data P)
     have h_fix : ρ u (periodRepr φ).val = (periodRepr φ).val :=
       ((periodRepr φ).property ⟨u, hu⟩).trans (one_smul ℂ (periodRepr φ).val)
     simpa [ρ, h_fix] using! inner_formRep u (periodRepr φ).val y
-  -- Translation by `J_M` does not change the period of the conjugate of `y` and `φ`.
   have h_period (u : Gf D.E (D.GridIndex false 0 0)) (hu : u ∈ D.chosenLevel) :
-      conjPeriod φ (ρ u y) = star (diagonalPeriodForm ϑ zero_le g (conjForm he_star y) φ) := by
-    lift u to stdLevel D.E (D.GridIndex false 0 0) using levelOf_le_stdLevel hu
-    obtain ⟨v, huv, hv⟩ := D.exists_mul_mem_principalLevel ϑ u hu
-    -- So `v` fixes `y`, and `(u * v, 1)` fixes `φ`.
-    calc conjPeriod φ (ρ u y)
-      _ = star (diagonalPeriodForm ϑ zero_le g ((D.gridSpace 0 false 0 0).formRep
-            (D.gridKernel false 0 0 true) (u * v).val (conjForm he_star y)) φ) := by
-        have h_form : conjForm he_star (ρ u y) =
-            (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 true) (u * v).val
-              (conjForm he_star y) := by
-          have h_uv : ρ u y = ρ (u * v).val y := by
-            rw [Subgroup.coe_mul, map_mul, mul_apply_eq_comp,
-              (hy ⟨v.val, hv⟩).trans (one_smul ℂ y)]
-          rw [h_uv, ← formRep_conjForm he_star]
-        have h_diag : diagonalPeriodForm 1 zero_le g = diagonalPeriodForm ϑ zero_le g := by
-          simp only [diagonalPeriodForm, pow_zero]
-        rw [conjPeriod_apply, h_diag, h_form]
-      _ = _ := by rw [← diagonalPeriodForm_formRep D ϑ (u * v).val (conjForm he_star y),
-        formRep_block_one_eq_self D φ huv]
+      conjPeriod φ (ρ u y) = star (diagonalPeriodForm ϑ zero_le g (conjForm he_star y) φ) :=
+    (conjPeriod_apply φ (ρ u y)).trans
+      (congrArg star (diagonalPeriodForm_conjForm_formRep_eq D g φ ϑ hy hu))
   calc
     _ = innerₛₗ ℂ (periodRepr φ).val (compactMean ρ D.chosenLevel y) :=
       (map_compactMean_of_const _ h_petersson).symm
