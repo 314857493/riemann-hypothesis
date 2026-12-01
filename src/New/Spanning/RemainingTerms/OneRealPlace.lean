@@ -709,6 +709,31 @@ lemma RealPlace.differenceX₀_eq_add (hδ : (subframeBlock hi Z).det ≠ 0) {γ
   rw [differenceX₀, differenceX₀, Matrix.mul_sub, Matrix.mul_sub, h_part, h_part, h_shift,
     Matrix.add_mul, Matrix.mul_assoc Aᴴ, h_rows, add_sub_right_comm]
 
+/-- Let `i ≤ ϱ`, let `c` be a vector on the `i + 1` indices of the subframe at level `i`, and let
+`x'` be its image under the inclusion of the subframe. If `γ` takes the combination `x'` of the
+frame to the combination `x`, then the block of `Z = realFrameGram γ` at the indices of the subframe
+takes `c` to `(0, …, 0, -x 𝔰.top)`. -/
+private lemma RealPlace.subframeBlock_mulVec_eq_single (hi_le : i ≤ 𝔰.ϱ)
+    (hZ : realFrameGram γ = Z) {x x' : Fin 𝔰.n → ℂ} {c : Fin (i + 1) → ℂ}
+    (h_frames : γ.val.val *ᵥ 𝔰.frameCols *ᵥ x' = 𝔰.frameCols *ᵥ x)
+    (hc : inclMatrix ℂ (subframeIndex hi_le) *ᵥ c = x') :
+    subframeBlock hi_le Z *ᵥ c = Pi.single (last i) (-x 𝔰.top) := by
+  have hZx' : Z *ᵥ x' = Pi.single 𝔰.top (-x 𝔰.top) := by
+    have h_inverse : γ⁻¹.val.val *ᵥ 𝔰.frameCols *ᵥ x = 𝔰.frameCols *ᵥ x' := by
+      simpa [mulVec_mulVec, ← Units.val_mul, ← Subgroup.coe_mul] using
+        congrArg (γ⁻¹.val.val *ᵥ ·) h_frames.symm
+    simpa only [← hZ, realFrameGram, Filling.frameGram_inv, conjTranspose_conjTranspose] using
+      (conjTranspose_realFrameGram_mulVec h_inverse).1
+  rw [← hc, mulVec_mulVec, mul_inclMatrix] at hZx'
+  ext l
+  -- The block is made of the rows of the subframe in `Z.submatrix id (subframeIndex hi_le)`.
+  change (Z.submatrix id (subframeIndex hi_le) *ᵥ c) (subframeIndex hi_le l) = _
+  rw [hZx']
+  cases l using lastCases
+  · simp
+  · rw [subframeIndex_castSucc, Pi.single_eq_of_ne (castSucc_ne_last _),
+      Pi.single_eq_of_ne (castSucc_ne_last _)]
+
 /-- Let norm-one pairs occur for `γ ∈ G₁` from level `i ≤ ϱ`, with matrix `Z` of products of the two
 frames. The spans of the two frames share a vector `f x` that is a combination `c` of the image of
 the subframe, with coefficient `1` at `γ z`. The coefficient `x z` of `z` has modulus `1`, and the
@@ -742,22 +767,8 @@ lemma RealPlace.exists_common_vector_of_normOnePairOccursFrom (hi_le : i ≤ �
         (subframeIndex_injective hi_le).eq_iff]
     · obtain ⟨h_le, h_ne⟩ : i ≤ b ∧ b ≠ 𝔰.top := le_and_ne_top_of_notMem_range hi_le hb
       simp_all [inclMatrix, mulVec, dotProduct, eq_comm]
-  have h_block_mulVec : subframeBlock hi_le Z *ᵥ c = Pi.single (last i) (-x 𝔰.top) := by
-    have hZx' : Z *ᵥ x' = Pi.single 𝔰.top (-x 𝔰.top) := by
-      have h_inverse : γ⁻¹.val.val *ᵥ 𝔰.frameCols *ᵥ x = 𝔰.frameCols *ᵥ x' := by
-        simpa [mulVec_mulVec, ← Units.val_mul, ← Subgroup.coe_mul] using
-          congrArg (γ⁻¹.val.val *ᵥ ·) h_frames.symm
-      simpa only [← hZ, realFrameGram, Filling.frameGram_inv, conjTranspose_conjTranspose] using
-        (conjTranspose_realFrameGram_mulVec h_inverse).1
-    rw [← hc, mulVec_mulVec, mul_inclMatrix] at hZx'
-    ext l
-    -- The block is made of the rows of the subframe in `Z.submatrix id (subframeIndex hi_le)`.
-    change (Z.submatrix id (subframeIndex hi_le) *ᵥ c) (subframeIndex hi_le l) = _
-    rw [hZx']
-    cases l using lastCases
-    · simp
-    · rw [subframeIndex_castSucc, Pi.single_eq_of_ne (castSucc_ne_last _),
-        Pi.single_eq_of_ne (castSucc_ne_last _)]
+  have h_block_mulVec : subframeBlock hi_le Z *ᵥ c = Pi.single (last i) (-x 𝔰.top) :=
+    RealPlace.subframeBlock_mulVec_eq_single hi_le hZ h_frames hc
   refine ⟨x, c, hx, by simpa [c] using hx'_top, ?_, h_block_mulVec⟩
   rw [← mulVec_mulVec, ← mulVec_mulVec, hc, h_frames]
 
