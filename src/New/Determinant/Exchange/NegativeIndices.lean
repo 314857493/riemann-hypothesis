@@ -30,8 +30,8 @@ measure. Here `New.Exchange.negCount s` is the number of signs `-1`.
   integrand over a compact subgroup is an invariant functional on Fock space, which is zero.
 * `New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero`: let a compact group act by bounded operators
   `ρ g` on a Banach space, and let `W` be a stable subspace of finite dimension in which only `0` is
-  fixed. Then an invariant bounded functional `l` vanishes at every vector of `W` with continuous
-  orbit: the mean of the orbit is a fixed vector of `W`.
+  fixed. Then an invariant continuous `ℂ`-linear map `l` vanishes at every vector of `W` with
+  continuous orbit: the mean of the orbit is a fixed vector of `W`.
 
 Notions from other files:
 * `thetaIntegral S T α β f`: the integral over `[U(T)]` of the theta kernel of the datum `f`.
@@ -233,15 +233,16 @@ lemma New.Exchange.eval_eq_zero_of_rotation_fixed {τ : InfinitePlace E}
         simp [h_circle, Circle.norm_coe, RCLike.mul_conj, Measure.real]
     _ = 0 := by simp [integral_comp_toCircle_eq_apply_zero g_diff.differentiableOn, g]
 
-/-- Let a compact group act by bounded operators `ρ g` on a Banach space, and let `W` be a stable
-subspace of finite dimension in which only `0` is fixed. Then an invariant bounded functional `l`
-vanishes at every vector of `W` with continuous orbit: the mean of the orbit is a fixed vector of
-`W`. -/
-lemma New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero {G V : Type*} [Group G]
+/-- Let a compact group act by bounded operators `ρ g` on a Banach space `V`, and let `W` be a
+stable subspace of finite dimension in which only `0` is fixed. Then an invariant continuous
+`ℂ`-linear map `l` from `V` to a Banach space `Y` vanishes at every vector of `W` with
+continuous orbit: the mean of the orbit is a fixed vector of `W`. -/
+lemma New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero {G V Y : Type*} [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [NormedAddCommGroup V]
-    [NormedSpace ℂ V] [CompleteSpace V] (ρ : G →* V →L[ℂ] V) {W : Submodule ℂ V}
+    [NormedSpace ℂ V] [CompleteSpace V] [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+    (ρ : G →* V →L[ℂ] V) {W : Submodule ℂ V}
     [FiniteDimensional ℂ W] (h_stable : ∀ g : G, ∀ w ∈ W, ρ g w ∈ W)
-    (h_fixed : ∀ w ∈ W, (∀ g : G, ρ g w = w) → w = 0) {l : V →L[ℂ] ℂ}
+    (h_fixed : ∀ w ∈ W, (∀ g : G, ρ g w = w) → w = 0) {l : V →L[ℂ] Y}
     (l_inv : ∀ (g : G) (v : V), l (ρ g v) = l v) {v : V} (hv : v ∈ W)
     (h_cont : Continuous fun g : G ↦ ρ g v) : l v = 0 := by
   borelize G
