@@ -110,7 +110,7 @@ lemma New.Selmer.exists_crysCocycles_pow_smul_eq_coboundary {ℓ : ℕ} [ThePrim
 on `L.tateDual` are coboundaries (`IsCupOrthogonal`), given the surjectivity, kernel, equivariance
 and cocycle-continuity properties of the reduction `τ` modulo `ℓ ^ m`. -/
 private lemma New.Selmer.isCupOrthogonal_of_comesFromClass {ℓ : ℕ} [ThePrime ℓ] {R Γ d : Type}
-    [CommRing R] [PadicIntegerRing R ℓ] [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+    [CommRing R] [PadicIntegerRing R ℓ] [Group Γ] [TopologicalSpace Γ]
     [Fintype d] [DecidableEq d] [𝒥 : OverGp Γ ℓ]
     {σ : Γ →* Matrix d d R} {F : Filter Γ} {K : Γ → Polynomial R → Prop}
     {U : (R →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} {m : ℕ}
