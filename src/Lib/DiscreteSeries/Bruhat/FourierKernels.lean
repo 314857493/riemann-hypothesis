@@ -494,9 +494,7 @@ private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
     grw [lintegral_lintegral_fourier_integral_kernel_le u (by fun_prop) hf_int h_supp h_mass,
       ← h_chart.lintegral_comp (by fun_prop)]
     simp only [f, c, enorm_psi_mul, le_refl]
-  have : SFinite ρ := by
-    rw [← h_chart.map_eq]
-    infer_instance
+  have : SFinite ρ := h_chart.sfinite
   have h_transform : Measurable T := measurable_enorm_integral_fourier_sq hφ_meas J u
   calc ∫⁻ v : κ → A in coordinateBox κ R', T v ∂ρ'
     _ = ∫⁻ p' : ((η' → A) × (ι → A)) × (B' → A) in
