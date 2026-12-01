@@ -610,7 +610,6 @@ lemma negCount_signsW (j : D.LiftIndex) : negCount (D.signsW j) = D.m - j := by
 private lemma colsPlus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex)
     {i : ℕ} (hi : D.posRank j < i) : (D.descentPair ϑ j).colsPlus τ i = 0 := by
   have h_far := D.targetParameter_add_liftWeight_gap j τ (i - 1)
-  have h_gap : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   rw [ite_eq_right (by omega)] at h_far
   dsimp only [descentPair]
   rw [Int.toNat_eq_zero]
