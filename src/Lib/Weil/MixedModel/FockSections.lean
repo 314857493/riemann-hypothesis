@@ -207,7 +207,7 @@ lemma exists_norm_fourier_coherent_le {d : EuclideanSpace ℂ p → ℂ} (d_smoo
   obtain ⟨q, exp_q, q_smooth, q_homog⟩ := exists_smooth_exponent_coherent (ε' := ε') hA
   -- Non-stationary phase, for the functions `d x * exp (q (s, x) / a)`.
   obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ (b : EuclideanSpace ℂ p) (s : (ι → ℂ) × (ι' → ℂ)) (a : ℂ) (D : ℝ),
-      ‖s‖ ≤ 1 → ‖a‖ ≤ 1 → a ≠ 0 → (∀ x ∈ tsupport d, ‖cexp (q (s, x) / a)‖ ≤ D) →
+      ‖s‖ ≤ 1 → ‖a‖ ≤ 1 → (∀ x ∈ tsupport d, ‖cexp (q (s, x) / a)‖ ≤ D) →
         (‖a‖ * (1 + ‖b‖)) ^ M *
           ‖FourierTransform.fourier (fun x ↦ d x * cexp (q (s, x) / a)) b‖ ≤ C * D :=
     exists_pow_mul_norm_fourier_le d_supp M (d_smooth.comp contDiff_snd) q_smooth
@@ -240,7 +240,7 @@ lemma exists_norm_fourier_coherent_le {d : EuclideanSpace ℂ p → ℂ} (d_smoo
       simpa [abs_of_pos ρ_pos] using inv_le_one_of_one_le₀ (one_le_pow₀ (n := 2) h_one_le)
     -- (`↓` applies the homogeneity of `q` before the default simp lemmas)
     simpa [f, ↓q_homog _ ρ_pos] using
-      hC b (ρ⁻¹ • (y, w)) ((ρ : ℂ)⁻¹ ^ 2) (D / ρ ^ m) h_point h_param (by simp [ρ_pos.ne'])
+      hC b (ρ⁻¹ • (y, w)) ((ρ : ℂ)⁻¹ ^ 2) (D / ρ ^ m) h_point h_param
         (by simpa only [q_homog _ ρ_pos] using h_gauss)
   -- The choice `m = 2 * M + n` makes the powers of `ρ` match.
   calc
