@@ -651,10 +651,12 @@ lemma exists_weylIndex_equiv {P : Parameters} {D : Data P} {N : ℕ} [NeZero N] 
     ← prod_mul_distrib, mul_comm]
   simp only [hψ, kroneckerPi, of_apply, hJ_fst, hJ_snd]
 
-/-- Let `γ` be an invertible matrix over `E = D.E` that lies in `GL(O_v)` for the conjugate `v` of
-each prime induced by an a-place (`D.aPlaces`) in `S`. Then at each infinite place `τ` in `S`, the
-Schur matrix of `γ` embedded by `Φ τ ∘ conj`, for the weight `D.columnCount τ`, is the Schur matrix
-of an invertible matrix over `embValRing`, mapped into `ℂ`. -/
+/-- Let `S` be a set of infinite places of `E = D.E`. A place `τ` has a chosen complex embedding
+`Φ τ`, and with `ιₚ : ℂ → ℂ_p` it induces a prime `inducedPlace τ` above `p`. Let `γ` be an
+invertible matrix over `E` that lies in `GL(O_v)` for the conjugate `v` of each prime induced by an
+a-place (`D.aPlaces`) in `S`. Then at each infinite place `τ` in `S`, the Schur matrix of `γ`
+embedded by `Φ τ ∘ conj`, for the weight `D.columnCount τ`, is the Schur matrix of an invertible
+matrix over `embValRing`, mapped into `ℂ`. -/
 private lemma exists_schur_eq_map_at {P : Parameters} {D : Data P} {p : ℕ} [Fact p.Prime]
     [PadicPlace p] {S : D.Φ → Prop} {γ : GL (D.X 0) D.E}
     (hγ : ∀ τ ∈ D.aPlaces, S τ →
