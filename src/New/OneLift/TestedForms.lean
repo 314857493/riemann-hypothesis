@@ -505,7 +505,7 @@ lemma exists_adjoint_heckePolyOnForms_comm {w : FinPlace E} (hw : star w ≠ w)
       (∀ x y : O.FormV, innerAt σ (O.heckePolyOnForms hw hw_off X x) y = innerAt σ x (A' y)) ∧
       ∀ x : O.FormV,
         O.heckePolyOnForms hw hw_off X (A' x) = A' (O.heckePolyOnForms hw hw_off X x) := by
-  have hw_star_off := star_notMem_conjClosure hw_off
+  have hw_star_off : star w ∉ O.places.conjClosure := star_notMem_conjClosure hw_off
   exact ⟨O.heckePolyOnForms (star_injective.ne hw) hw_star_off (σ.symm (star (σ X))),
     fun x y ↦ innerAt_heckePolyOnForms σ x y hw hw_off X,
     O.heckePolyOnForms_comm hw hw_off (star_injective.ne hw) hw_star_off X _⟩
