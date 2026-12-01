@@ -114,20 +114,25 @@ abbrev HodgeTest.withIndex : CommAlg k ⥤ HodgeTest k where
   obj A := ⟨A, ι⟩
   map a := ⟨a, { toFun x := a ∘ x, map_add' := by simp, map_smul' := by aesop }⟩
 
-variable {ι} {A B : CommAlg k} (f : A ⟶ B) (a) (v : ι → M')
+variable {ι} {A B : CommAlg k} (f : A ⟶ B)
 
-/-- For a ring map a: T → T' and vectors v_i in M', the a-semilinear map T^ι → M', (t_i) ↦ Σ
-a(t_i) v_i. -/
-def semilinearOfBasis {ι T T' M' : Type*} [Fintype ι] [Semiring T] [Semiring T'] [AddCommMonoid M']
-    [Module T' M'] (a : T →+* T') (v : ι → M') : (ι → T) →ₛₗ[a] M' :=
-  ∑ i : ι, LinearMap.toSpanSingleton T' M' (v i) ∘ₛₗ a.toSemilinearMap ∘ₛₗ LinearMap.proj i
+section
 
-/-- The map `semilinearOfBasis a v` sends the `i`-th standard basis vector to `v i`. -/
+variable {α R S N : Type*} [Fintype α] [Semiring R] [Semiring S] [AddCommMonoid N] [Module S N]
+  (g : R →+* S) (w : α → N)
+
+/-- For a ring map `g : R → S` and vectors `w_i` in an `S`-module `N`, the `g`-semilinear map
+`R^α → N`, `(r_i) ↦ Σ g(r_i) w_i`. -/
+def semilinearOfBasis : (α → R) →ₛₗ[g] N :=
+  ∑ i : α, LinearMap.toSpanSingleton S N (w i) ∘ₛₗ g.toSemilinearMap ∘ₛₗ LinearMap.proj i
+
+/-- The map `semilinearOfBasis g w` sends the `i`-th standard basis vector to `w i`. -/
 @[simp]
-lemma semilinearOfBasis_single {ι T T' M' : Type*} [Fintype ι] [DecidableEq ι] [Semiring T]
-    [Semiring T'] [AddCommMonoid M'] [Module T' M'] (a : T →+* T') (v : ι → M') (i : ι) :
-    semilinearOfBasis a v (single i 1) = v i := by
+lemma semilinearOfBasis_single [DecidableEq α] (i : α) :
+    semilinearOfBasis g w (single i 1) = w i := by
   simp [semilinearOfBasis, single_apply]
+
+end
 
 /-- The functor sending a pair (A, M) to the square-zero extension A ⊕ M, as a k-algebra. -/
 def HodgeTest.sqZeroExt : HodgeTest k ⥤ CommAlg k where
