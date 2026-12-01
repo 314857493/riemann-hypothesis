@@ -52,8 +52,7 @@ end HaarUnique
 /-!
 ## Integrals over subgroups
 
-Integrals over a subgroup `M` of a topological group `V`, for a translation-invariant Borel
-measure `ν`.
+Integrals over a subgroup `M` of a topological group `V`, for a left-invariant Borel measure `ν`.
 -/
 
 section SubgroupIntegral
