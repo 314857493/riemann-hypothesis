@@ -754,12 +754,13 @@ lemma lineRep_mul_eq_self (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.plac
   simpa [← localFormRep_apply_eq_lineRep hQ hg₀] using B_fixed g₀ hg₀
 
 omit [V.IsStd] [WeilData E] in
-/-- Let the auxiliary places `Q.place i` be off the base level `D`, let `P` be a local choice at
-`Q.place j` with uniformiser `ϖ` and Frobenius element `φ`, and let `q` be the order of the residue
-field at `Q.place j`. Let `U' = B 1` be `p(Ũ)` after the norm over the stabiliser of the line,
-where `p = (X - q ^ t) H`, `Ũ = a(φ) U`, and `U` is the Hecke operator of `diag (ϖ, 1, …, 1)`. Let
-`F` be an invariant positive-definite scalar product for `V.formTranslation κ`, and let `x` be a
-base eigensystem whose Hecke polynomial at `Q.place j`, scaled by `1 / a(φ)`, is a chain of `t + 1`
+/-- For forms of weight `κ` on a space `V` of rank `n`, let the auxiliary places `Q.place i` be
+off the base level `D`, let `P` be a local choice at `Q.place j` for an index `j`, with uniformiser
+`ϖ` and Frobenius element `φ`, let `q` be the order of the residue field at `Q.place j`, and let
+`a` be a character. Let `U' = B 1` be `p(Ũ)` after the norm over the stabiliser of the line, where
+`p = (X - q ^ t) H`, `Ũ = a(φ) U`, and `U` is the Hecke operator of `diag (ϖ, 1, …, 1)`. Let `F`
+be an invariant positive-definite scalar product for `V.formTranslation κ`, and let `x` be a base
+eigensystem whose Hecke polynomial at `Q.place j`, scaled by `1 / a(φ)`, is a chain of `t + 1`
 roots `1, q, …, q ^ t` times a divisor of `H`. Then every base-level form `w` in `x` is orthogonal
 under `F` to `(Nm U') y` for every form `y` of level `Q.place`, where `Nm` is the sum over
 `∏ GL_n(𝔽_{Q.place i})`. -/
