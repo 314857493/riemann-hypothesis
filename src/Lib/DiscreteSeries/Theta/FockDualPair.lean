@@ -525,7 +525,7 @@ makes them a normed group. -/
 scoped instance : NormedAddCommGroup (MvPolynomial ι ℂ) :=
   Core.toNormedAddCommGroup
     (cd :=
-      ⟨⟨⟨(fockPairing ℂ <| map (starRingEnd ℂ) ·)⟩,
+      ⟨⟨⟨(fockPairing ℂ <| MvPolynomial.map (starRingEnd ℂ) ·)⟩,
           -- conjugate symmetry
           by simp [map_fockPairing, fockPairing_comm, map_leftInverse conj_conj _],
           -- `0 ≤ re ⟪P, P⟫`
