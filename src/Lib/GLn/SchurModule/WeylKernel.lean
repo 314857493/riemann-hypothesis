@@ -555,6 +555,11 @@ lemma toPoly_schur (h_fits : FitsRanks n n' κ) [IsDomain R] [CharZero R]
   -- by `D y`: the left side becomes the kernel at `z y`, that is `highestPoly` of rank `n'` at
   -- `yᵀ zᵀ x`.
   let D : MatrixPoly (Σ τ : Φ, n τ) R := detPow R n (schurDetExp n n' κ)
+  have h_minors (y : (Σ τ : Φ, n τ) × ℕ → R) :
+      ∏ τ : Φ, ∏ k ∈ range (rankAt n' τ),
+        (of fun s t : Fin k ↦ ∑ a : n τ, y (⟨τ, a⟩, s) • X (⟨τ, a⟩, ↑t)).det ^ κ τ k =
+      D.eval y • (weylKernel n κ y * D) :=
+    prod_det_pow_eq_eval_smul_weylKernel_mul y h_fits
   suffices h_lin : toPoly n' κ ∘ₗ toLin' (schur κ z) =
       (rowSubst fun τ ↦ (z τ)ᵀ).toLinearMap ∘ₗ LinearMap.mulRight R D ∘ₗ toPoly n κ from
     LinearMap.congr_fun h_lin ξ
@@ -562,8 +567,7 @@ lemma toPoly_schur (h_fits : FitsRanks n n' κ) [IsDomain R] [CharZero R]
   change toPoly n' κ (schur κ z *ᵥ weylEval n κ y) =
     rowSubst (fun τ ↦ (z τ)ᵀ) (toPoly n κ (weylEval n κ y) * D)
   rw [← smul_right_inj hy, ← map_smul, ← map_smul, schur_mulVec_weylEval h_fits, toPoly_weylEval,
-    toPoly_weylEval, ← prod_det_pow_eq_eval_smul_weylKernel_mul y h_fits, ← rowSubst_highestPoly,
-    rowSubst_rowSubst, weylKernel]
+    toPoly_weylEval, ← h_minors, ← rowSubst_highestPoly, rowSubst_rowSubst, weylKernel]
   simp [mul_comm (z ..)]
   rfl
 
