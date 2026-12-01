@@ -64,7 +64,7 @@ section UniversalTwist
 
 open Finset
 
-variable {G R σ : Type} [Monoid G] [CommRing R] [Fintype σ] {q : ℕ}
+variable {G σ : Type} {R : Type*} [Monoid G] [CommSemiring R] [Fintype σ] {q : ℕ}
   (h : σ → G →* Multiplicative (ZMod q))
 
 /-- The polynomial `ψ_X(g) = ∏ (1 + X_j) ^ (h_j g)` attached to homomorphisms `h_j : G → ℤ / q`;
@@ -73,7 +73,7 @@ def universalChar (g : G) : MvPolynomial σ R :=
   ∏ j : σ, (1 + X j) ^ (h j g).toAdd.val
 
 /-- `aeval x` sends `universalChar g` to `∏ j, (1 + x j) ^ (h j g).toAdd.val`. -/
-lemma aeval_universalChar {A : Type*} [CommRing A] [Algebra R A] (x : σ → A) (g : G) :
+lemma aeval_universalChar {A : Type*} [CommSemiring A] [Algebra R A] (x : σ → A) (g : G) :
     aeval x (universalChar (R := R) h g) = ∏ j : σ, (1 + x j) ^ (h j g).toAdd.val := by
   simp [universalChar]
 
@@ -99,9 +99,9 @@ open scoped Classical in
 /-- Let `ℓ` be prime and `N ≠ 0`. Let `J` be a finite set of primes of the CM field `E` with data
 `d` as in `IsTiedPrimes`: each `w ∈ J` carries an anticyclotomic character `h_w = (d w).1.character`
 of `Gal(Ω/E)` to `ℤ / ℓ ^ N`. Let `ψ_X = ∏ (1 + X_w) ^ h_w` be the polynomial over a commutative
-ring `R` in variables `X_w`, `w ∈ J`. If `h_v(g) = 1 ∈ ℤ / ℓ ^ N` and the other `h_w` vanish at `g`,
-then `ψ_X` is `1 + X_v` at `idOrConjInv b g`, that is, at `g` and at `(c g c)⁻¹` for the complex
-conjugation `c`. -/
+semiring `R` in variables `X_w`, `w ∈ J`. If `h_v(g) = 1 ∈ ℤ / ℓ ^ N` and the other `h_w` vanish at
+`g`, then `ψ_X` is `1 + X_v` at `idOrConjInv b g`, that is, at `g` and at `(c g c)⁻¹` for the
+complex conjugation `c`. -/
 lemma IsTiedPrimes.universalChar_eq_one_add_X (hJ : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN : N ≠ 0)
     {g : Gal(Ω/E)} (v : J)
     (hg : ∀ w ∈ J, (d w).1.character g = if w = v then Multiplicative.ofAdd 1 else 1) (b : Bool) :

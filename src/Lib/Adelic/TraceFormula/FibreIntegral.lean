@@ -197,16 +197,13 @@ right translation in the first variable. -/
 lemma TestFunction.exists_isOpen_subgroup_forall_mul_right_eq (Ψ : TestFunction (Γ × Y)) :
     ∃ S : Subgroup Γ, IsOpen (S : Set Γ) ∧
       ∀ o ∈ S, ∀ (g : Γ) (y : Y), Ψ.val (g * o, y) = Ψ.val (g, y) := by
-  let S : Subgroup Γ :=
-    { carrier := {o : Γ | ∀ (g : Γ) (y : Y), Ψ.val (g * o, y) = Ψ.val (g, y)}
-      one_mem' := fun g y ↦ by rw [mul_one]
-      mul_mem' := fun ha hb g y ↦ by rw [← mul_assoc, hb, ha]
-      inv_mem' := fun {a} ha g y ↦ by rw [← ha, inv_mul_cancel_right] }
+  let S := rightStabilizer fun (g : Γ) (y : Y) ↦ Ψ.val (g, y)
   have h_const : IsLocallyConstant fun (o : Γ) (p : Γ × Y) ↦ Ψ.val (p.1 * o, p.2) :=
     schwartzBruhat.isLocallyConstant_curry Ψ.property (fun (o : Γ) (p : Γ × Y) ↦ (p.1 * o, p.2))
       (fun (o : Γ) (p : Γ × Y) ↦ (p.1 * o⁻¹, p.2)) (fun o p ↦ by rw [mul_inv_cancel_right])
-  refine ⟨S, S.isOpen_of_mem_nhds (g := 1) ?_, fun o ho ↦ ho⟩
-  filter_upwards [h_const.eventually_eq 1] with o ho g y using by simpa using congrFun ho (g, y)
+  refine ⟨S, S.isOpen_of_mem_nhds (g := 1) ?_, fun _ ho g ↦ congrFun (ho g)⟩
+  filter_upwards [h_const.eventually_eq 1] with o ho g using
+    funext fun y ↦ by simpa using congrFun ho (g, y)
 
 /-- If `Γ` has a compact open subgroup `K`, every test function on `Γ × Y` is a finite sum of
 products `(g, y) ↦ 1_{a O} g * ψ y`, for one compact open subgroup `O`, cosets `a O` and test

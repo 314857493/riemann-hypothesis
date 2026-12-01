@@ -538,7 +538,7 @@ structure IsLocalEquation {J : Type} (c : J → AdelicTorsion E D.Index) {B : Ty
 elements not vanishing at `o` to units, and let `g` divide each `χ (θ j T - T)`. If `a` vanishes
 along the `θ j`, `j ∈ s`, then `g ^ #s` divides `χ a`. -/
 lemma pow_card_dvd_of_sections {O S B J : Type*} [CommRing O] [IsDomain O] [CommRing S]
-    [Algebra O S] [Algebra.FiniteType O S] [Algebra O k] [CommRing B] {o : S →ₐ[O] k} {T : S}
+    [Algebra O S] [Algebra.FiniteType O S] [Algebra O k] [CommSemiring B] {o : S →ₐ[O] k} {T : S}
     (hT : ∀ v : S →ₐ[O] k[ε], (∀ a : S, (v a).fst = o a) → (v T).snd = 0 → ∀ a : S, (v a).snd = 0)
     {θ : J → S →ₐ[O] O} (hθ : θ.Injective) (hθo : ∀ (j : J) (a : S), algebraMap O k (θ j a) = o a)
     {χ : S →+* B} (hχ : ∀ a : S, o a ≠ 0 → IsUnit (χ a)) {g : B}
@@ -583,7 +583,7 @@ element of `S`. Let `χ` send the elements not vanishing at `o` to units, and le
 divide `g` for each `θ j` through `o`. Some `F` vanishes along all `θ j`, and `χ F` divides
 `g ^ N`, where `N` is the number of sections through `o`. -/
 lemma exists_dvd_pow_card_of_sections {O S B J : Type*} [CommRing O] [CommRing S]
-    [Algebra O S] [Algebra O k] [CommRing B] [Finite J] {o : S →ₐ[O] k} {T : S}
+    [Algebra O S] [Algebra O k] [CommSemiring B] [Finite J] {o : S →ₐ[O] k} {T : S}
     (θ : J → S →ₐ[O] O) {χ : S →+* B} (hχ : ∀ a : S, o a ≠ 0 → IsUnit (χ a)) {g : B}
     (hg : ∀ j : J, (∀ a : S, algebraMap O k (θ j a) = o a) →
       χ (algebraMap O S (θ j T) - T) ∣ g) :

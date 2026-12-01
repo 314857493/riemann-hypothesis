@@ -94,7 +94,7 @@ lemma New.Variety.prod_map_tauHecke_mem_spanOn {E : Type} [Field E] [NumberField
 of the operators `heckeSum`, with eigenvalues `θ`, by the product of the eigenvalues of its
 letters. -/
 lemma New.Variety.asAlgebraHom_prod_map_tauHecke_apply {E : Type} [Field E] [NumberField E]
-    [IsCMField E] {a d₀ : ℕ} [HasQuadSubfield d₀ E] {W : Type} [AddCommGroup W] [Module ℂ W]
+    [IsCMField E] {a d₀ : ℕ} [HasQuadSubfield d₀ E] {W : Type*} [AddCommMonoid W] [Module ℂ W]
     {𝔑 : 𝓞 E} {π : Representation ℂ (GL (Fin a) (𝔸f E)) W} {φ : W} {θ : SafePlace 𝔑 → ℕ → ℂ}
     (h_eig : ∀ (w : SafePlace 𝔑) (j : ℕ), π.asAlgebraHom (heckeSum (Fin a) ℂ w.val j) φ = θ w j • φ)
     (L : List (SafePlace 𝔑 × ℕ)) :

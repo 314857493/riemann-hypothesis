@@ -140,8 +140,8 @@ lemma star_nextDatum [DecidableEq R] (p : Matrix n a R → ℂ) :
 
 /-- If `f g = χ (det g) v` for all invertible `g`, the sum of `χ⁻¹ (det u) f u` over all square
 matrices `u` is `v` times the order of the general linear group. -/
-lemma sum_inv_det_mul_eq_card_mul [DecidableEq R] (χ : MulChar R ℂ) {f : Matrix a a R → ℂ} {v : ℂ}
-    (hf : ∀ g : GL a R, f g.val = χ g.val.det * v) :
+lemma sum_inv_det_mul_eq_card_mul [DecidableEq R] {K : Type*} [Field K] (χ : MulChar R K)
+    {f : Matrix a a R → K} {v : K} (hf : ∀ g : GL a R, f g.val = χ g.val.det * v) :
     ∑ u : Matrix a a R, χ⁻¹ u.det * f u = Fintype.card (GL a R) * v := by
   have h_ne (g : GL a R) : χ g.val.det ≠ 0 := ((isUnits_det_units g).map χ).ne_zero
   calc _ = ∑ g : GL a R, χ⁻¹ g.val.det * f g.val := by

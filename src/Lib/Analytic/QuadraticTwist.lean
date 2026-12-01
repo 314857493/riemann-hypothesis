@@ -325,12 +325,14 @@ theorem eventually_rpow_lt_thetaTailIntegral (hδ : 0 < δ) (H : ℝ) :
 
 end ThreeLines
 
-lemma norm_jacobiSym_le_one (v : ℤ) (m : ℕ) : ‖(J(v | m) : ℂ)‖ ≤ 1 := by
+lemma norm_jacobiSym_le_one {R : Type*} [SeminormedRing R] [NormOneClass R] (v : ℤ) (m : ℕ) :
+    ‖(J(v | m) : R)‖ ≤ 1 := by
   obtain h | h | h := trichotomy v m <;> simp [h]
 
-lemma norm_mul_jacobiSym_le_one {α : ℕ → ℂ} (hα : ∀ n : ℕ, ‖α n‖ ≤ 1) (v n : ℕ) :
+lemma norm_mul_jacobiSym_le_one {R : Type*} [SeminormedRing R] [NormOneClass R] {α : ℕ → R}
+    (hα : ∀ n : ℕ, ‖α n‖ ≤ 1) (v n : ℕ) :
     ‖α n * J(-v | ordCompl[2] n)‖ ≤ 1 := by
-  grw [norm_mul, hα, norm_jacobiSym_le_one, mul_one]
+  grw [norm_mul_le, hα, norm_jacobiSym_le_one, mul_one]
 
 /-- For `b ≠ 0` the Jacobi symbol `(·/b)` is a Dirichlet character modulo `b`: it is built by
 twisting with one Legendre symbol at a time. -/
