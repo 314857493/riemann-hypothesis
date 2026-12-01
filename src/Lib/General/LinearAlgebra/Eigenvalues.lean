@@ -467,13 +467,13 @@ lemma exists_eigenvector_and_forall_eigenvalue_eq [IsAlgClosed K] [FiniteDimensi
 /-- Let `A : J → End K V` and `A' : I' → End K V'` be commuting families of operators on
 finite-dimensional spaces `V` and `V'` over an algebraically closed field `K`, and let
 `s : End K V'`, `k : I → J`, `j : I → I'`, `b : J`, `i : I'`, and `θ : I → K`. Suppose that `A b`
-preserves and has non-zero trace on the joint generalised `θ`-eigenspace of the `A (k a)` (via
-`h_stable` and `h_trace_ne`), and let `Q` be a set of pairs of operators containing `(A b, A' i)`
-that is stable under left multiplication by `(A (k a), A' (j a))` and satisfies
-`tr (t.2 * s) = c * tr t.1` for all `t ∈ Q`, where `c ≠ 0`. Then there is `y : End K V'` commuting
-with `A'` such that `y * A' i ≠ 0`, the range of `y` lies in `maxGenEigenspace (A' (j a)) (θ a)`
-for every `a : I`, and it lies in `maxGenEigenspace (A' a - A' a') 0` whenever
-`s * A' a = A' a' * s`. -/
+preserves and has non-zero trace on the joint generalised `θ`-eigenspace of the `A (k a)` for
+`a : I` (via `h_stable` and `h_trace_ne`), and let `Q` be a set of pairs of operators containing
+`(A b, A' i)` that is stable under left multiplication by the pairs `(A (k a), A' (j a))` for all
+`a : I` and satisfies `tr (t.2 * s) = c * tr t.1` for all `t ∈ Q`, where `c ≠ 0`. Then there is
+`y : End K V'` commuting with `A'` such that `y * A' i ≠ 0`, the range of `y` lies in
+`maxGenEigenspace (A' (j a)) (θ a)` for every `a : I`, and it lies in
+`maxGenEigenspace (A' a - A' a') 0` for all `a a' : I'` with `s * A' a = A' a' * s`. -/
 private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [FiniteDimensional K V]
     [FiniteDimensional K V'] {J : Sort*} {A : J → End K V} {A' : I' → End K V'}
     (hA : ∀ a a' : J, Commute (A a) (A a')) (hA' : ∀ a a' : I', Commute (A' a) (A' a')) (k : I → J)
