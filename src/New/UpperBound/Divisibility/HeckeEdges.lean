@@ -651,6 +651,41 @@ lemma exists_weylIndex_equiv {P : Parameters} {D : Data P} {N : ℕ} [NeZero N] 
     ← prod_mul_distrib, mul_comm]
   simp only [hψ, kroneckerPi, of_apply, hJ_fst, hJ_snd]
 
+/-- At an infinite place `τ` in `S`, the Schur matrix of `γ` embedded by `Φ τ ∘ conj` is the Schur
+matrix of an invertible matrix over `embValRing`, mapped into `ℂ`. At an a-place this follows from
+the integrality hypothesis `hγ`. At the other places the weight `D.columnCount τ` on `D.X 0` has
+one row of length `0` (see `exists_schur_eq_symPowMatrix`), so the Schur matrix does not depend on
+its argument. -/
+private lemma exists_schur_eq_map_at {P : Parameters} {D : Data P} {p : ℕ} [Fact p.Prime]
+    [PadicPlace p] {S : D.Φ → Prop} {γ : GL (D.X 0) D.E}
+    (hγ : ∀ τ ∈ D.aPlaces, S τ →
+      localGL (star (inducedPlace τ)) γ ∈ localIntGL (D.X 0) (star (inducedPlace τ)))
+    (τ : Subtype S) :
+    ∃ m : GL (D.X 0) embValRing,
+      schur (fun _ : Unit ↦ D.columnCount τ) (fun _ ↦ γ.val.map ((Φ τ.val).comp conj)) =
+        schur (fun _ : Unit ↦ D.columnCount τ) fun _ ↦ m.val.map embValRing.subtype := by
+  by_cases hτ : τ.val ∈ D.aPlaces
+  · -- The embedding `Φ τ ∘ conj` maps the valuation ring of its prime `v` into `embValRing`.
+    let v : FinPlace D.E := placeOfEmb (weightEmbedding ιₚ τ.val)
+    have h_star : star (inducedPlace τ.val) = v := (placeOfEmb_comp_star _).symm
+    obtain ⟨m, hm⟩ : γ ∈ intGL (D.X 0) (valuationRingAt v).toSubring := by
+      rw [← localGL_mem_localIntGL_iff, ← h_star]
+      exact hγ τ hτ τ.property
+    let ι : valuationRingAt v →+* embValRing :=
+      ((Φ τ.val).comp conj).restrict _ _ fun _ ↦ (isEquiv_placeOfEmb _).le_one_iff_le_one.2
+    refine ⟨GeneralLinearGroup.map ι m, ?_⟩
+    rw [← hm]
+    rfl
+  · -- In degree `0` the Schur matrix does not depend on its argument: take the scalar `0`.
+    let q : D.X 0 ≃ Fin D.k := Fintype.equivFinOfCardEq (by simp [D.card_X 0, Data.n])
+    obtain ⟨ψ, hψ⟩ := exists_schur_eq_symPowMatrix q (ite_eq_right hτ)
+    have h_const (z : Matrix (D.X 0) (D.X 0) ℂ)
+      (i j : WeylIndex (D.X 0) fun _ : Unit ↦ D.columnCount τ) :
+        schur (fun _ : Unit ↦ D.columnCount τ) (fun _ ↦ z) i j = symPowMatrix 0 0 (ψ j)
+          (ψ i) := by
+      simpa using hψ 0 z i j
+    exact ⟨1, Matrix.ext fun i j ↦ (h_const _ i j).trans (h_const _ i j).symm⟩
+
 /-- Let `S` be a set of infinite places of `E = D.E`. A place `τ` has a chosen complex embedding
 `Φ τ`, and with `ιₚ : ℂ → ℂ_p` it induces a prime `inducedPlace τ` above `p`. Let `γ` be an
 invertible matrix over `E` that lies in `GL(O_v)` for the conjugate `v` of each prime induced by an
@@ -665,31 +700,7 @@ lemma exists_schur_eq_map {P : Parameters} {D : Data P} {p : ℕ} [Fact p.Prime]
       schur (fun τ : Subtype S ↦ D.columnCount τ)
           (fun τ : Subtype S ↦ γ.val.map ((Φ τ.val).comp conj)) =
         m.val.map embValRing.subtype := by
-  have h_place (τ : Subtype S) : ∃ m : GL (D.X 0) embValRing,
-      schur (fun _ : Unit ↦ D.columnCount τ) (fun _ ↦ γ.val.map ((Φ τ.val).comp conj)) =
-        schur (fun _ : Unit ↦ D.columnCount τ) fun _ ↦ m.val.map embValRing.subtype := by
-    by_cases hτ : τ.val ∈ D.aPlaces
-    · -- The embedding `Φ τ ∘ conj` maps the valuation ring of its prime `v` into `embValRing`.
-      let v : FinPlace D.E := placeOfEmb (weightEmbedding ιₚ τ.val)
-      have h_star : star (inducedPlace τ.val) = v := (placeOfEmb_comp_star _).symm
-      obtain ⟨m, hm⟩ : γ ∈ intGL (D.X 0) (valuationRingAt v).toSubring := by
-        rw [← localGL_mem_localIntGL_iff, ← h_star]
-        exact hγ τ hτ τ.property
-      let ι : valuationRingAt v →+* embValRing :=
-        ((Φ τ.val).comp conj).restrict _ _ fun _ ↦ (isEquiv_placeOfEmb _).le_one_iff_le_one.2
-      refine ⟨GeneralLinearGroup.map ι m, ?_⟩
-      rw [← hm]
-      rfl
-    · -- In degree `0` the Schur matrix does not depend on its argument: take the scalar `0`.
-      let q : D.X 0 ≃ Fin D.k := Fintype.equivFinOfCardEq (by simp [D.card_X 0, Data.n])
-      obtain ⟨ψ, hψ⟩ := exists_schur_eq_symPowMatrix q (ite_eq_right hτ)
-      have h_const (z : Matrix (D.X 0) (D.X 0) ℂ)
-        (i j : WeylIndex (D.X 0) fun _ : Unit ↦ D.columnCount τ) :
-          schur (fun _ : Unit ↦ D.columnCount τ) (fun _ ↦ z) i j = symPowMatrix 0 0 (ψ j)
-            (ψ i) := by
-        simpa using hψ 0 z i j
-      exact ⟨1, Matrix.ext fun i j ↦ (h_const _ i j).trans (h_const _ i j).symm⟩
-  choose m hm using h_place
+  choose m hm using exists_schur_eq_map_at hγ
   obtain ⟨M, hM⟩ : IsUnit (schur (fun τ : Subtype S ↦ D.columnCount τ) fun τ ↦ (m τ).val) := by
     simpa [weylRep] using (Group.isUnit m).map (weylRep (fun τ : Subtype S ↦ D.columnCount τ) 0)
   refine ⟨M, Matrix.ext fun i j ↦ ?_⟩
