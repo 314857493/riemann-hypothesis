@@ -50,7 +50,7 @@ namespace New
 open Matrix MeasureTheory ENNReal Norms.L2Operator Fintype CStarRing Set DiscreteSeries
   InnerProductSpace
 
-variable {𝔰 : Shape} {I : Type} {ε : 𝔰.BesselIndex → ℤˣ} [Fintype I] [DecidableEq I]
+variable {𝔰 : Shape} {I : Type} {ε : 𝔰.BesselIndex → ℤˣ} [Fintype I]
   [p : UnitarySignFrame 𝔰 ε]
 
 section Kernels
@@ -181,7 +181,6 @@ private lemma hasDerivAt_convolve_bump_comp_frameEquiv {E : Type*} [NormedAddCom
     simp only [h_conv, Function.comp_apply, LinearMap.sum_apply, LinearMap.smul_apply, map_sum,
       map_smul, Finset.sum_apply, Pi.smul_apply]
 
-omit [DecidableEq I] in
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter of large gap with entries bounded by `L`,
 `c_λ = l.dsCoeffInFrame` the coefficient on `G₁` of its discrete series, `deg = l.formalDegree` the
 formal degree, and `r = 𝔰.r` the size of the matrices of `G₁`. To each word `w` in the matrix units
@@ -252,6 +251,8 @@ theorem exists_derivative_kernels (h_gap : l.HasLargeGap A)
     exact hasDerivAt_convolve_bump_comp_frameEquiv F_cont (bump w) hZ
 
 end Kernels
+
+variable [DecidableEq I]
 
 /-- Let `l = 2λ` satisfy `l.HasLargeGap A` (gap `500 r³ + A`), with coefficient `c_λ` on `G₁` and
 formal degree `deg`. Let `rep` be a unitary representation of `U(κ)` on `ℂ^I`. Let `F` be a Bessel
