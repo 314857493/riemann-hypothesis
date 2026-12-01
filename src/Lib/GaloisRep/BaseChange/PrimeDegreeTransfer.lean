@@ -229,9 +229,9 @@ structure IsHeckeEigenvector (L : Subgroup G) (F : ι → G → ℂ) (θ : ι �
 
 end LocalOperators
 
-/-- A group `G` with a map `a` to the finite adelic unitary group acts on the forms of weight `κ`
+/-- A monoid `G` with a map `a` to the finite adelic unitary group acts on the forms of weight `κ`
 by right translation through `a`. -/
-noncomputable abbrev localFormTranslation (κ : Weight E) {G : Type*} [Group G]
+noncomputable abbrev localFormTranslation (κ : Weight E) {G : Type*} [Monoid G]
     (a : G →* Gf E n) : Representation ℂ G ((stdSpace E n).forms κ) :=
   ((stdSpace E n).formTranslation κ).comp a
 
