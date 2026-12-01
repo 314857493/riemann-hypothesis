@@ -449,8 +449,8 @@ non-degenerate trace form whose trace at every `g : Gal(Ω/E)` is
 for all `g` and `trace (f' (piMatrixUnit i)) = 1` for all `i : Fin b`, and let `incl` and `proj` be
 matrices with `proj * incl = 1` and `(σ g).val * incl = incl * f' (s g)` for all `g`. Given a jump
 family `J : (E →+* ℂ) → Multiset ℤ`, a finite place `w` of `E`, and a polynomial
-`Q : (PadicAlgCl ℓ)[X]`, if `IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w Q` holds
-for every embedding `τ : E →+* ℂ`, then `IsSphericalAbove (.toHomUnits (.comp f' s)) OccursIn J w Q`
+`P : (PadicAlgCl ℓ)[X]`, if `IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P` holds
+for every embedding `τ : E →+* ℂ`, then `IsSphericalAbove (.toHomUnits (.comp f' s)) OccursIn J w P`
 holds as well. -/
 private lemma New.GaloisRep.isSphericalAbove_of_trace_eq_sum_retract {ℓ : ℕ} [ThePrime ℓ]
     [PadicIso ℓ] {E m : Type} [Field E] [EmbeddedNumberField E] [Fintype m] [DecidableEq m] {b : ℕ}
@@ -469,17 +469,18 @@ private lemma New.GaloisRep.isSphericalAbove_of_trace_eq_sum_retract {ℓ : ℕ}
     (h_proj_incl : proj * incl = 1)
     (intertwine : ∀ g : Gal(Ω/E), (σ g).val * incl =
       incl * ((.toHomUnits (.comp f' s) : GalRep ℓ E (Fin (∑ i, d i))) g).val)
-    {J : (E →+* ℂ) → Multiset ℤ} {w : FinPlace E} {Q : (PadicAlgCl ℓ)[X]}
-    (h_spherical : ∀ τ : E →+* ℂ, IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w Q) :
-    IsSphericalAbove (.toHomUnits (.comp f' s) : GalRep ℓ E (Fin (∑ i, d i))) OccursIn J w Q := by
+    {J : (E →+* ℂ) → Multiset ℤ} {w : FinPlace E} {P : (PadicAlgCl ℓ)[X]}
+    (h_spherical : ∀ τ : E →+* ℂ, IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P) :
+    IsSphericalAbove (.toHomUnits (.comp f' s) : GalRep ℓ E (Fin (∑ i, d i))) OccursIn J w P := by
   classical
   let r : GalRep ℓ E (Fin (∑ i, d i)) := .toHomUnits (.comp f' s)
+  -- Fix a place `A` over `w`.
   intro A hA
   -- The clauses for each `ρ τ` at `A`.
   have hρ_at (τ : E →+* ℂ) :
       IsGoodAt (ρ τ).rep A ∧
       JumpsRelAt (ρ τ).rep A OccursIn (Set.indicator {τ} J) ∧
-      ∀ g : Gal(Ω/E), IsFrob A w.q g⁻¹ → PolyKillsAt (ρ τ).rep A g Q :=
+      ∀ s : Gal(Ω/E), IsFrob A w.q s⁻¹ → PolyKillsAt (ρ τ).rep A s P :=
     h_spherical τ hA
   choose hρ_good hρ_jumps hρ_poly using hρ_at
   -- The clauses for `σ`, by `local_clauses_of_trace_limit` for a family with one member: an element
@@ -502,16 +503,16 @@ private lemma New.GaloisRep.isSphericalAbove_of_trace_eq_sum_retract {ℓ : ℕ}
   obtain ⟨(r_finite : IsFiniteTypeAt σ A → IsFiniteTypeAt r A), -, r_poly⟩ :=
     local_clauses_of_retract (A := A) (c := 1) (i := 1) (φ := .id _) (hi := by simp) (hφ := by simp)
       (hφ_open := .id) (hS := univ_mem) (h_comm := fun g _ ↦ intertwine g) (hP := h_proj_incl)
-  replace r_poly (g : Gal(Ω/E)) (R : (PadicAlgCl ℓ)[X]) :
-      PolyKillsAt σ A g R → PolyKillsAt r A g R :=
-    r_poly g ⟨⟩
-  refine ⟨?_, ?_, fun g hg ↦ ?_⟩
+  replace r_poly (s : Gal(Ω/E)) (Q : (PadicAlgCl ℓ)[X]) :
+      PolyKillsAt σ A s Q → PolyKillsAt r A s Q :=
+    r_poly s ⟨⟩
+  refine ⟨?_, ?_, fun s hs ↦ ?_⟩
   · obtain ⟨σ_finite, σ_inertia⟩ := (isGoodAt_iff ..).mp σ_good
-    exact (isGoodAt_iff ..).mpr ⟨r_finite σ_finite, fun g hg ↦ r_poly g _ (σ_inertia g hg)⟩
+    exact (isGoodAt_iff ..).mpr ⟨r_finite σ_finite, fun s hs ↦ r_poly s _ (σ_inertia s hs)⟩
   · -- A jump of `σ` is a jump of its retract `r`.
     intro L γ g hg u hu
     exact mt (jump_eq_zero_of_jump_eq_zero_of_trace_eq_one f f' hf f'_trace) (σ_jump hg u hu)
-  · refine r_poly g _ (σ_poly .refl (fun _ τ ↦ ⟨.refl, hρ_poly τ g hg⟩) ?_)
+  · refine r_poly s _ (σ_poly .refl (fun _ τ ↦ ⟨.refl, hρ_poly τ s hs⟩) ?_)
     simp [σ_trace, Finset.mul_sum, tendstoUniformly_iff]
 
 /-- Suppose that for each embedding `τ` there is a continuous `ρ` which, at `F`-almost all places
