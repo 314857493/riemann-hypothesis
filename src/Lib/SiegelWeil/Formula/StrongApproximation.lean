@@ -74,7 +74,8 @@ lemma New.Exchange.exists_torus_mul_quasiReflection_fixes {D : G E s → ℂ}
     (R : Set (FinPlace E)) (v : m → E) (σ : Eˣ)
     (hσ : σ + star (σ : E) = star v ⬝ᵥ W₀.J *ᵥ v) :
     ∃ a : GL Unit (𝔸 E), ∀ g : G E s,
-      D (closurePart R (H.levi (a, W₀.ratEmbed (quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ))) * g)
+      D (closurePart R (H.levi (a,
+        W₀.ratEmbed (quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ))) * g)
         = D g := by
   -- A product of three radical points has such a Levi component.
   let ρ : U W₀.J := quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ
