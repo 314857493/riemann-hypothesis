@@ -645,7 +645,6 @@ a form of type `e` for `V`, that is, a bounded automorphic function fixed by rig
 isotropic subspaces vanish. -/
 theorem Space.IsForm.isCuspidal (hF : V.IsForm e F) (he : IsCuspKernel B e) : V.IsCuspidal F := by
   refine ⟨hF.continuous, hF.rat_mul, fun g X hX_ne hX ↦ ?_⟩
-  have : Nonempty n := (Function.ne_iff.1 hX_ne).nonempty
   obtain ⟨T, hT⟩ := hF.bounded
   have h_inv : ((V.move g).Γ ⊓ (V.move g).radical X).FixesLeft fun x : G E s ↦ F (g * x) :=
     fun γ hγ ↦ Space.fixesLeft_move hF.rat_mul g γ hγ.1
