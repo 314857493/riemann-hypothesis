@@ -638,6 +638,8 @@ and `a'` of `E` with `a ≠ 0`, then `u` is rational (`u = algebraMap ℚ (𝔸f
 private lemma exists_eq_algebraMap_of_finAdeleIncl_mul_eq {u : 𝔸f ℚ} {a a' : E} (ha : a ≠ 0)
     (h : finAdeleIncl ℚ E u * algebraMap E (𝔸f E) a = algebraMap E (𝔸f E) a') :
     ∃ s : ℚ, u = algebraMap ℚ (𝔸f ℚ) s := by
+  -- One coordinate of `a` in a basis of `E / ℚ` is not zero; comparing that coordinate of both
+  -- sides gives `u` as a quotient of two rationals.
   let b : Basis (Free.ChooseBasisIndex ℤ (𝓞 E)) ℚ E := integralBasis E
   obtain ⟨k, hk⟩ : ∃ k : Free.ChooseBasisIndex ℤ (𝓞 E), b.repr a k ≠ 0 := by
     simpa [b.ext_elem_iff] using ha
