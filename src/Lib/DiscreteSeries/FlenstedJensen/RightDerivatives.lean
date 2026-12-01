@@ -1,9 +1,15 @@
 module
 
-public import Mathlib.Analysis.Calculus.VectorField
-public import Lib.DiscreteSeries.Haar.TotalMass
+public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.Algebra.Algebra.Field
+import Mathlib.Analysis.Calculus.VectorField
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Rigidity.RepresentationsAndCasimirs
-public import Lib.General.Analysis.HolomorphicIntegrals
+import Lib.Adelic.Adeles.AdditiveCharacter
+import Lib.General.Analysis.HolomorphicIntegrals
 
 /-!
 # Right derivatives and bump convolution for smooth functions on U(p,q)
@@ -113,7 +119,7 @@ abbrev smoothMatrixFunctions.restrictU : smoothMatrixFunctions n E →ₗ[ℂ] U
 
 /-- Smooth functions on `U(diag ε)`: the restrictions to the group of the smooth functions on all
 matrices. -/
-abbrev SmoothU : Submodule ℂ (USign ε → E) := LinearMap.range (restrictU ε E)
+def SmoothU : Submodule ℂ (USign ε → E) := LinearMap.range (restrictU ε E)
 
 /-! ### The action induced on the range of a linear map -/
 

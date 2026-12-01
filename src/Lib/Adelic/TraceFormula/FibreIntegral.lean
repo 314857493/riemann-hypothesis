@@ -1,7 +1,12 @@
 module
 
-public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
+import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
+import Mathlib.Topology.LocallyConstant.Algebra
+import Mathlib.Topology.Separation.CompletelyRegular
+import Mathlib.Topology.Separation.Connected
 public import Lib.Adelic.TraceFormula.TestFunction
+import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
 
 /-!
 # Integration over the fibres of a conjugation map
@@ -67,10 +72,13 @@ variable {Y Z : Type} [TopologicalSpace Y] [TopologicalSpace Z]
 def TestFunction.eval (x : Y) : TestFunction Y →ₗ[ℂ] ℂ :=
   (LinearMap.proj x).comp (TestFunction Y).subtype
 
+/-- `TestFunction.eval x f` is the value `f.val x`. -/
 lemma TestFunction.eval_apply (x : Y) (f : TestFunction Y) : eval x f = f.val x := rfl
+/-- A test function is locally constant. -/
 lemma TestFunction.isLocallyConstant (f : TestFunction Y) : IsLocallyConstant f.val :=
   f.property.1
 
+/-- A test function has compact support. -/
 lemma TestFunction.hasCompactSupport (f : TestFunction Y) : HasCompactSupport f.val :=
   f.property.2.1
 
@@ -79,18 +87,14 @@ lemma TestFunction.integrable [MeasurableSpace Y] [OpensMeasurableSpace Y] (f : 
     (μ : Measure Y) [IsFiniteMeasureOnCompacts μ] : Integrable f.val μ :=
   (isLocallyConstant f).continuous.integrable_of_hasCompactSupport (hasCompactSupport f)
 
-variable [T2Space Y] [T2Space Z]
-
 /-- The product `(y, z) ↦ a y * b z` of two test functions. -/
 def TestFunction.tensor (a : TestFunction Y) (b : TestFunction Z) : TestFunction (Y × Z) :=
   ⟨fun p : Y × Z ↦ a.val p.1 * b.val p.2,
     ((isLocallyConstant a).comp_continuous continuous_fst).mul
       ((isLocallyConstant b).comp_continuous continuous_snd),
-    HasCompactSupport.intro ((hasCompactSupport a).isCompact.prod (hasCompactSupport b).isCompact)
-      fun p hp ↦ by
-      rcases not_and_or.1 hp with ha | hb
-      · rw [image_eq_zero_of_notMem_tsupport ha, zero_mul]
-      · rw [image_eq_zero_of_notMem_tsupport hb, mul_zero],
+    ((hasCompactSupport a).isCompact.prod (hasCompactSupport b).isCompact).of_isClosed_subset
+      (isClosed_tsupport _) (by
+        simpa only [smul_eq_mul, mul_comm] using TauCeti.tsupport_snd_smul_fst_subset b.val a.val),
     subset_univ _⟩
 
 /-- The product of the test functions `a` and `b` takes the value `a y * b z` at `(y, z)`. -/
@@ -99,8 +103,8 @@ lemma TestFunction.tensor_apply (a : TestFunction Y) (b : TestFunction Z) (y : Y
 
 /-- The test function `z ↦ Ψ (y, z)`. -/
 def TestFunction.partialApply (Ψ : TestFunction (Y × Z)) (y : Y) : TestFunction Z :=
-  ⟨fun z : Z ↦ Ψ.val (y, z),
-    schwartzBruhat.comp Ψ.2 Prod.snd (fun _ ↦ rfl) (mapsTo_univ _ _) (by fun_prop) continuous_snd⟩
+  ⟨fun z : Z ↦ Ψ.val (y, z), (isLocallyConstant Ψ).comp_continuous (.prodMk_right y),
+    by exact HasCompactSupport.comp_prodMk_right (hasCompactSupport Ψ) y, subset_univ _⟩
 
 /-- For a test function `Ψ` on `Y × Z`, the function `y ↦ Ψ (y, z)` is integrable for every measure
 that is finite on compact sets. -/
@@ -108,7 +112,10 @@ lemma TestFunction.integrable_prodMk_left [MeasurableSpace Y] [OpensMeasurableSp
     (Ψ : TestFunction (Y × Z)) (μ : Measure Y) [IsFiniteMeasureOnCompacts μ] (z : Z) :
     Integrable (fun y : Y ↦ Ψ.val (y, z)) μ :=
   TestFunction.integrable ⟨fun y : Y ↦ Ψ.val (y, z),
-    schwartzBruhat.comp Ψ.2 Prod.fst (fun _ ↦ rfl) (mapsTo_univ _ _) (by fun_prop) continuous_fst⟩ μ
+    (isLocallyConstant Ψ).comp_continuous (.prodMk_left z),
+    HasCompactSupport.comp_prodMk_left (hasCompactSupport Ψ) z, subset_univ _⟩ μ
+
+variable [T2Space Y] [T2Space Z]
 
 /-- The characteristic function of a compact open set. -/
 noncomputable def TestFunction.setIndicator {V : Set Y} (hV_open : IsOpen V)
@@ -123,66 +130,20 @@ lemma TestFunction.setIndicator_apply {V : Set Y} (hV_open : IsOpen V) (hV_compa
 
 end Space
 
-section Extension
-
-/-- In a locally compact non-archimedean group, a compact open set lies between any compact set and
-any open set containing it. -/
-lemma exists_isCompact_isOpen_superset_subset {G : Type} [Group G] [TopologicalSpace G]
-    [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] {S U : Set G} (hS : IsCompact S)
-    (hU : IsOpen U) (hSU : S ⊆ U) : ∃ V : Set G, IsOpen V ∧ IsCompact V ∧ S ⊆ V ∧ V ⊆ U := by
-  -- Take `V = S M` for a small compact open subgroup `M`.
-  obtain ⟨N, hN, hSN⟩ := compact_open_separated_mul_right hS hU hSU
-  obtain ⟨N', hN'_compact, hN'⟩ := exists_compact_mem_nhds (1 : G)
-  obtain ⟨M, hM⟩ : ∃ M : OpenSubgroup G, (M : Set G) ⊆ N ∩ N' :=
-    NonarchimedeanGroup.is_nonarchimedean (N ∩ N') (inter_mem hN hN')
-  have hM_compact : IsCompact (M : Set G) :=
-    hN'_compact.of_isClosed_subset M.isClosed (hM.trans inter_subset_right)
-  exact ⟨S * (M : Set G), M.isOpen.mul_left, hS.mul hM_compact, subset_mul_left S M.one_mem,
-    (mul_subset_mul_left (hM.trans inter_subset_left)).trans hSN⟩
-
-/-- A compact open subset of a closed subset `C` of a locally compact Hausdorff non-archimedean
-group is cut out by a compact open subset of the group. -/
-lemma exists_isCompact_isOpen_preimage_eq {G : Type} [Group G] [TopologicalSpace G]
-    [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] {C : Set G} (hC : IsClosed C)
-    {A : Set C} (hA_open : IsOpen A) (hA_compact : IsCompact A) :
-    ∃ V : Set G, IsOpen V ∧ IsCompact V ∧ ∀ x : C, (x : G) ∈ V ↔ x ∈ A := by
-  have h_rest : IsClosed (Subtype.val '' Aᶜ) := hC.isClosedMap_subtypeVal _ hA_open.isClosed_compl
-  have h_disjoint : Disjoint (Subtype.val '' A) (Subtype.val '' Aᶜ) :=
-    disjoint_image_of_injective Subtype.val_injective disjoint_compl_right
-  obtain ⟨V, hV_open, hV_compact, h_subset_V, hV_subset⟩ :=
-    exists_isCompact_isOpen_superset_subset (hA_compact.image continuous_subtypeVal)
-      h_rest.isOpen_compl h_disjoint.subset_compl_right
-  exact ⟨V, hV_open, hV_compact, fun x ↦
-    ⟨fun hx ↦ by_contra fun h_notMem ↦ hV_subset hx ⟨x, h_notMem, rfl⟩,
-      fun hx ↦ h_subset_V ⟨x, hx, rfl⟩⟩⟩
-
 /-- A test function on a closed subset `C` of a locally compact Hausdorff non-archimedean group is
 the restriction of a test function on the group. -/
 theorem TestFunction.exists_extension {G : Type} [Group G] [TopologicalSpace G]
     [NonarchimedeanGroup G] [T2Space G] [WeaklyLocallyCompactSpace G] {C : Set G} (hC : IsClosed C)
     (F : TestFunction C) : ∃ f : TestFunction G, ∀ x : C, f.val x = F.val x := by
-  classical
-  -- `F` takes finitely many values; extend its part on each level set and add up.
-  obtain ⟨hF_const, hF_compact, -⟩ := F.property
-  have h_part (c : ℂ) : ∃ a : TestFunction G, ∀ x : C, a.val x = if F.val x = c then c else 0 := by
-    rcases eq_or_ne c 0 with rfl | hc
-    · exact ⟨0, fun x ↦ (ite_self 0).symm⟩
-    have h_level : IsCompact {x : C | F.val x = c} :=
-      hF_compact.isCompact.of_isClosed_subset (hF_const.isClosed_fiber c) fun x hx ↦
-        subset_tsupport _ (ne_of_eq_of_ne hx hc)
-    obtain ⟨V, hV_open, hV_compact, hV⟩ :=
-      exists_isCompact_isOpen_preimage_eq hC (hF_const.isOpen_fiber c) h_level
-    exact ⟨c • setIndicator hV_open hV_compact, fun x ↦ by
-      simp [setIndicator_apply, indicator_apply, hV x]⟩
-  choose a ha using h_part
-  obtain ⟨values, h_values⟩ := hF_compact.isCompact.elim_finite_subcover _ hF_const.isOpen_fiber
-    fun x _ ↦ mem_iUnion.2 ⟨F.val x, rfl⟩
-  refine ⟨∑ c ∈ values, a c, fun x ↦ ?_⟩
-  suffices F.val x ∉ values → F.val x = 0 by simpa [ha, ite_eq_left_iff, eq_comm]
-  exact fun h_notMem ↦ image_eq_zero_of_notMem_tsupport fun hx ↦
-    h_notMem (by simpa using h_values hx)
-
-end Extension
+  let F' : LocallyConstant.compactlySupported ℂ C ℂ :=
+    ⟨⟨F.val, TestFunction.isLocallyConstant F⟩,
+      LocallyConstant.mem_compactlySupported.2 (TestFunction.hasCompactSupport F)⟩
+  obtain ⟨f, hf⟩ := LocallyConstant.compactlySupported.restrict_surjective hC F'
+  refine ⟨⟨f.val, f.val.isLocallyConstant, LocallyConstant.mem_compactlySupported.1 f.property,
+    subset_univ _⟩, fun x ↦ ?_⟩
+  change f.val x = F'.val x
+  simpa only [LocallyConstant.compactlySupported.restrict_apply] using
+    congrArg (fun g : LocallyConstant.compactlySupported ℂ C ℂ ↦ g.val x) hf
 
 /-! ### Invariant distributions -/
 open New.TestFunction
@@ -232,9 +193,9 @@ end Mean
 section Haar
 
 variable {Γ : Type} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [T2Space Γ]
-  {Y : Type} [TopologicalSpace Y] [T2Space Y]
+  {Y : Type} [TopologicalSpace Y]
 
-omit [T2Space Γ] [T2Space Y] in
+omit [T2Space Γ] in
 /-- There is an open subgroup of `Γ` whose elements fix a given test function `Ψ` on `Γ × Y` under
 right translation in the first variable. -/
 lemma TestFunction.exists_isOpen_subgroup_forall_mul_right_eq (Ψ : TestFunction (Γ × Y)) :
@@ -359,7 +320,7 @@ variable {G Γ : Type} [Group G] [TopologicalSpace G]
 
 /-- The integral of `Ψ` over the orbit `{(g h, h⁻¹ y h) | h ∈ H}` of `(g, y)`, for a measure `ν` on
 `H`; here `h` acts on `y` through `j`. -/
-noncomputable def fibreIntegral (j : Γ →ₜ* G) {H : Subgroup Γ} (ν : Measure H)
+noncomputable def fiberIntegral (j : Γ →ₜ* G) {H : Subgroup Γ} (ν : Measure H)
     (Ψ : TestFunction (Γ × G)) (g : Γ) (y : G) : ℂ :=
   ∫ h : H, Ψ.val (g * h, (j h)⁻¹ * y * j h) ∂ν
 
@@ -367,16 +328,16 @@ noncomputable def fibreIntegral (j : Γ →ₜ* G) {H : Subgroup Γ} (ν : Measu
 over the `H`-orbit of `(g, y)`. -/
 def IsImage (j : Γ →ₜ* G) {H : Subgroup Γ} (ν : Measure H) (X : Set G) (Ψ : TestFunction (Γ × G))
     (f : TestFunction G) : Prop :=
-  ∀ g : Γ, ∀ y ∈ X, f.val (j g * y * (j g)⁻¹) = fibreIntegral j ν Ψ g y
+  ∀ g : Γ, ∀ y ∈ X, f.val (j g * y * (j g)⁻¹) = fiberIntegral j ν Ψ g y
 
 variable {j : Γ →ₜ* G} {H : Subgroup Γ} {ν : Measure H} {C X : Set G}
   {Ψ Ψ' : TestFunction (Γ × G)} {f f' : TestFunction G} {I : TestFunction G →ₗ[ℂ] ℂ}
 
-/-- The integral `fibreIntegral j ν Ψ g y` of a test function `Ψ` over the orbit
+/-- The integral `fiberIntegral j ν Ψ g y` of a test function `Ψ` over the orbit
 `{(g h, h⁻¹ y h) | h ∈ H}` is locally constant in `(g, y)`. -/
-lemma isLocallyConstant_fibreIntegral [IsTopologicalGroup G] [IsTopologicalGroup Γ]
+lemma isLocallyConstant_fiberIntegral [IsTopologicalGroup G] [IsTopologicalGroup Γ]
     (Ψ : TestFunction (Γ × G)) :
-    IsLocallyConstant fun p : Γ × G ↦ fibreIntegral j ν Ψ p.1 p.2 := by
+    IsLocallyConstant fun p : Γ × G ↦ fiberIntegral j ν Ψ p.1 p.2 := by
   -- The integrand, as a function of `h`, is itself locally constant in `(g, y)`.
   let orbit : Γ × G → Γ → Γ × G := fun p h ↦ (p.1 * h, (j h)⁻¹ * p.2 * j h)
   have h_const : IsLocallyConstant fun (p : Γ × G) (h : Γ) ↦ Ψ.val (orbit p h) :=
@@ -386,16 +347,14 @@ lemma isLocallyConstant_fibreIntegral [IsTopologicalGroup G] [IsTopologicalGroup
 
 /-- If the integral of `Ψ` over the orbit `{(g h, h⁻¹ y h) | h ∈ H}` is not zero, then `g y g⁻¹` is
 `g' y' g'⁻¹` for a point `(g', y')` in the support of `Ψ`. -/
-lemma mem_image_tsupport_of_fibreIntegral_ne_zero {g : Γ} {y : G}
-    (h_ne : fibreIntegral j ν Ψ g y ≠ 0) :
+lemma mem_image_tsupport_of_fiberIntegral_ne_zero {g : Γ} {y : G}
+    (h_ne : fiberIntegral j ν Ψ g y ≠ 0) :
     j g * y * (j g)⁻¹ ∈ (fun p : Γ × G ↦ j p.1 * p.2 * (j p.1)⁻¹) '' tsupport Ψ.val := by
-  obtain ⟨h, hΨ⟩ : ∃ h : H, Ψ.val (g * h, (j h)⁻¹ * y * j h) ≠ 0 := by
-    by_contra! h_all
-    exact h_ne (by simp only [fibreIntegral, h_all, integral_zero])
+  obtain ⟨h, hΨ⟩ := exists_ne_zero_of_integral_ne_zero h_ne
   exact ⟨(g * h, (j h)⁻¹ * y * j h), subset_tsupport _ hΨ, by simp [mul_assoc]⟩
 
 lemma IsImage.smul (hf : IsImage j ν X Ψ f) (c : ℂ) : IsImage j ν X (c • Ψ) (c • f) :=
-  fun g y hy ↦ by simp [hf g y hy, fibreIntegral, integral_const_mul]
+  fun g y hy ↦ by simp [hf g y hy, fiberIntegral, integral_const_mul]
 
 /-- Let `f` be an image of `Ψ` (its value at `g y g⁻¹`, for `y ∈ X`, is the integral of `Ψ` over the
 `H`-orbit of `(g, y)`), and let `Ψ'` be the left translate of `Ψ` by `a` in the first variable. Then
@@ -408,15 +367,15 @@ lemma IsImage.conjugate [IsTopologicalGroup G] [T2Space G] (hf : IsImage j ν X 
     simp [mul_assoc]
   calc (TestFunction.conjugate j a f).val (j g * y * (j g)⁻¹)
       = f.val (j (a⁻¹ * g) * y * (j (a⁻¹ * g))⁻¹) := by rw [conjugate_apply, h_conj]
-    _ = fibreIntegral j ν Ψ (a⁻¹ * g) y := hf (a⁻¹ * g) y hy
-    _ = fibreIntegral j ν Ψ' g y := by simp only [fibreIntegral, h_left, mul_assoc]
+    _ = fiberIntegral j ν Ψ (a⁻¹ * g) y := hf (a⁻¹ * g) y hy
+    _ = fiberIntegral j ν Ψ' g y := by simp only [fiberIntegral, h_left, mul_assoc]
 
 /-- Let `X` be a slice, so that `H` conjugates `X` into itself. If `Ψ` vanishes on `Γ × X`, then its
 integrals over the `H`-orbits in `Γ × X` vanish, that is, `0` is an image of `Ψ`. -/
 lemma IsSlice.isImage_zero (hX : IsSlice j H C X) (h_zero : ∀ g : Γ, ∀ y ∈ X, Ψ.val (g, y) = 0) :
     IsImage j ν X Ψ 0 := by
   intro g y hy
-  simp [fibreIntegral, fun h : H ↦ h_zero (g * h) _ ((hX.conj_mem_iff y hy h).2 h.property)]
+  simp [fiberIntegral, fun h : H ↦ h_zero (g * h) _ ((hX.conj_mem_iff y hy h).2 h.property)]
 
 /-- Let `X` be a slice of `C`, so that `C` consists of the conjugates of the elements of `X`. Two
 images `f` and `f'` of `Ψ` agree on `C`, since both are given there by the integrals of `Ψ` over
@@ -436,9 +395,9 @@ variable [IsTopologicalGroup Γ] [BorelSpace Γ] [ν.IsHaarMeasure]
 /-- For a left Haar measure `ν` on `H`, the integral of `Ψ` over the orbit
 `{(g h, h⁻¹ y h) | h ∈ H}` does not change when `(g, y)` is replaced by another point
 `(g a, a⁻¹ y a)` of the orbit. -/
-lemma fibreIntegral_mul_conj (Ψ : TestFunction (Γ × G)) (g : Γ) (y : G) (a : H) :
-    fibreIntegral j ν Ψ (g * a) ((j a)⁻¹ * y * j a) = fibreIntegral j ν Ψ g y := by
-  simpa [fibreIntegral, mul_assoc] using
+lemma fiberIntegral_mul_conj (Ψ : TestFunction (Γ × G)) (g : Γ) (y : G) (a : H) :
+    fiberIntegral j ν Ψ (g * a) ((j a)⁻¹ * y * j a) = fiberIntegral j ν Ψ g y := by
+  simpa [fiberIntegral, mul_assoc] using
     integral_mul_left_eq_self (μ := ν) (fun h : H ↦ Ψ.val (g * h, (j h)⁻¹ * y * j h)) a
 
 /-- For a closed subgroup `H` and a Haar measure `ν` on it, a test function on `Γ × G` is integrable
@@ -460,34 +419,34 @@ lemma IsImage.add [IsTopologicalGroup G] [T2Space G]
     [T2Space Γ] (hH : IsClosed (H : Set Γ)) (hf : IsImage j ν X Ψ f)
     (hf' : IsImage j ν X Ψ' f') : IsImage j ν X (Ψ + Ψ') (f + f') := by
   intro g y hy
-  simp only [Submodule.coe_add, Pi.add_apply, hf g y hy, hf' g y hy, fibreIntegral]
+  simp only [Submodule.coe_add, Pi.add_apply, hf g y hy, hf' g y hy, fiberIntegral]
   exact (integral_add (integrable_mul_conj hH Ψ g y) (integrable_mul_conj hH Ψ' g y)).symm
 
 /-- Let `X` be a slice. The integral of `Ψ` over the `H`-orbit of `(g, g⁻¹ x g)` is the same for all
 `g` that conjugate `x` into `X`, since two such `g` differ by an element of `H`. -/
-lemma IsSlice.fibreIntegral_conj_eq (hX : IsSlice j H C X) (Ψ : TestFunction (Γ × G)) {x : G}
+lemma IsSlice.fiberIntegral_conj_eq (hX : IsSlice j H C X) (Ψ : TestFunction (Γ × G)) {x : G}
     {g g' : Γ} (hg : (j g)⁻¹ * x * j g ∈ X) (hg' : (j g')⁻¹ * x * j g' ∈ X) :
-    fibreIntegral j ν Ψ g' ((j g')⁻¹ * x * j g') = fibreIntegral j ν Ψ g ((j g)⁻¹ * x * j g) := by
+    fiberIntegral j ν Ψ g' ((j g')⁻¹ * x * j g') = fiberIntegral j ν Ψ g ((j g)⁻¹ * x * j g) := by
   have h_conj : (j (g⁻¹ * g'))⁻¹ * ((j g)⁻¹ * x * j g) * j (g⁻¹ * g') = (j g')⁻¹ * x * j g' := by
     simp [mul_assoc]
   have h_mem : g⁻¹ * g' ∈ H := (hX.conj_mem_iff _ hg (g⁻¹ * g')).1 (by rwa [h_conj])
-  rw [← fibreIntegral_mul_conj Ψ g ((j g)⁻¹ * x * j g) ⟨g⁻¹ * g', h_mem⟩, h_conj,
+  rw [← fiberIntegral_mul_conj Ψ g ((j g)⁻¹ * x * j g) ⟨g⁻¹ * g', h_mem⟩, h_conj,
     mul_inv_cancel_left]
 
 /-- Let `X` be a slice of `C` (the conjugates of `X` make up `C`, and nearby points of `C` are
 conjugated into `X` by elements near `1`), and for each `x ∈ C` let `g x` conjugate `x` into `X` (no
 continuity of `g` is assumed). The integral of `Ψ` over the `H`-orbit of `(g x, (g x)⁻¹ x (g x))` is
 a locally constant function of `x`. -/
-lemma IsSlice.isLocallyConstant_fibreIntegral_conj [IsTopologicalGroup G] (hX : IsSlice j H C X)
+lemma IsSlice.isLocallyConstant_fiberIntegral_conj [IsTopologicalGroup G] (hX : IsSlice j H C X)
     (Ψ : TestFunction (Γ × G)) {g : C → Γ} (hg : ∀ x : C, (j (g x))⁻¹ * x * j (g x) ∈ X) :
-    IsLocallyConstant fun x : C ↦ fibreIntegral j ν Ψ (g x) ((j (g x))⁻¹ * x * j (g x)) := by
+    IsLocallyConstant fun x : C ↦ fiberIntegral j ν Ψ (g x) ((j (g x))⁻¹ * x * j (g x)) := by
   -- A point `x` near `x₀` is conjugated into `X` by some `g x₀ * o` with `o` near `1`, and the
   -- integral over the orbit is locally constant in `(o, x)`.
   refine (IsLocallyConstant.iff_eventually_eq _).2 fun x₀ ↦ ?_
   let Φ : Γ × C → ℂ := fun p ↦
-    fibreIntegral j ν Ψ (g x₀ * p.1) ((j (g x₀ * p.1))⁻¹ * p.2 * j (g x₀ * p.1))
+    fiberIntegral j ν Ψ (g x₀ * p.1) ((j (g x₀ * p.1))⁻¹ * p.2 * j (g x₀ * p.1))
   have hΦ : IsLocallyConstant Φ :=
-    (isLocallyConstant_fibreIntegral Ψ).comp_continuous
+    (isLocallyConstant_fiberIntegral Ψ).comp_continuous
       (f := fun p : Γ × C ↦ (g x₀ * p.1, (j (g x₀ * p.1))⁻¹ * p.2 * j (g x₀ * p.1))) (by fun_prop)
   obtain ⟨O, hO, V, hV, hΦ_near⟩ :
       ∃ O ∈ 𝓝 (1 : Γ), ∃ V ∈ 𝓝 x₀, O ×ˢ V ⊆ {p : Γ × C | Φ p = Φ (1, x₀)} :=
@@ -500,8 +459,8 @@ lemma IsSlice.isLocallyConstant_fibreIntegral_conj [IsTopologicalGroup G] (hX : 
     h_tendsto.eventually (hX.eventually_exists_conj_mem O hO _ (hg x₀))
   filter_upwards [hV, h_section] with x hx ⟨o, ho, hox⟩
   have h_mem : (j (g x₀ * o))⁻¹ * x * j (g x₀ * o) ∈ X := by simpa [mul_assoc] using hox
-  calc fibreIntegral j ν Ψ (g x) ((j (g x))⁻¹ * x * j (g x))
-      = Φ (o, x) := hX.fibreIntegral_conj_eq Ψ h_mem (hg x)
+  calc fiberIntegral j ν Ψ (g x) ((j (g x))⁻¹ * x * j (g x))
+      = Φ (o, x) := hX.fiberIntegral_conj_eq Ψ h_mem (hg x)
     _ = Φ (1, x₀) := hΦ_near (mk_mem_prod ho hx)
     _ = _ := by simp only [Φ, mul_one]
 
@@ -521,24 +480,24 @@ theorem IsSlice.exists_isImage (hX : IsSlice j H C X) (ν : Measure H) [ν.IsHaa
   -- Choose `g x` conjugating `x ∈ C` into `X`, and integrate over the orbit of
   -- `(g x, (g x)⁻¹ x (g x))`.
   choose g hg using fun x : C ↦ (hX.mem_iff x).1 x.property
-  let F : C → ℂ := fun x ↦ fibreIntegral j ν Ψ (g x) ((j (g x))⁻¹ * x * j (g x))
+  let F : C → ℂ := fun x ↦ fiberIntegral j ν Ψ (g x) ((j (g x))⁻¹ * x * j (g x))
   have hF_compact : HasCompactSupport F := by
     let S : Set G := (fun p : Γ × G ↦ j p.1 * p.2 * (j p.1)⁻¹) '' tsupport Ψ.val
     have hS_compact : IsCompact S := (hasCompactSupport Ψ).isCompact.image (by fun_prop)
     have h_support (x : C) (h_ne : F x ≠ 0) : (x : G) ∈ S := by
-      simpa [S, mul_assoc] using mem_image_tsupport_of_fibreIntegral_ne_zero h_ne
+      simpa [S, mul_assoc] using mem_image_tsupport_of_fiberIntegral_ne_zero h_ne
     exact HasCompactSupport.of_support_subset_isCompact
       (hX.isClosed.isClosedEmbedding_subtypeVal.isCompact_preimage hS_compact) h_support
   let F' : TestFunction C :=
-    ⟨F, hX.isLocallyConstant_fibreIntegral_conj Ψ hg, hF_compact, subset_univ _⟩
+    ⟨F, hX.isLocallyConstant_fiberIntegral_conj Ψ hg, hF_compact, subset_univ _⟩
   obtain ⟨f, hf⟩ : ∃ f : TestFunction G, ∀ x : C, f.val x = F x := exists_extension hX.isClosed F'
   refine ⟨f, fun a y hy ↦ ?_⟩
   have h_conj : (j a)⁻¹ * (j a * y * (j a)⁻¹) * j a = y := by group
   have h_mem : (j a)⁻¹ * (j a * y * (j a)⁻¹) * j a ∈ X := by rwa [h_conj]
   let x : C := ⟨j a * y * (j a)⁻¹, (hX.mem_iff _).2 ⟨a, h_mem⟩⟩
   calc f.val x = F x := hf x
-    _ = fibreIntegral j ν Ψ a ((j a)⁻¹ * x * j a) := hX.fibreIntegral_conj_eq Ψ h_mem (hg x)
-    _ = fibreIntegral j ν Ψ a y := by rw [h_conj]
+    _ = fiberIntegral j ν Ψ a ((j a)⁻¹ * x * j a) := hX.fiberIntegral_conj_eq Ψ h_mem (hg x)
+    _ = fiberIntegral j ν Ψ a y := by rw [h_conj]
 
 /-! ### Step 2: invariant distributions on images -/
 

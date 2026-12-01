@@ -1,8 +1,16 @@
 module
 
-public import Lib.General.LinearAlgebra.MatrixPolynomials
-public import Lib.PadicHodge.Crystalline.HodgeTateJumps
-public import Lib.PadicHodge.Crystalline.Regularity
+public import Aesop.BuiltinRules
+import Mathlib.Topology.Algebra.Valued.LocallyCompact
+import Mathlib.Topology.Connected.Separation
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+public import Lib.ClassField.Places.DecompositionCompletion
+public import Lib.PadicHodge.Crystalline.Basic
+import Lib.ClassField.Places.DecompositionCyclotomic
+import Lib.General.LinearAlgebra.MatrixPolynomials
+import Lib.PadicHodge.Crystalline.HodgeTateForms
+import Lib.PadicHodge.Crystalline.HodgeTateJumps
+import Lib.PadicHodge.Crystalline.Regularity
 
 /-!
 # Local conditions on ℓ-adic Galois representations and their passage to retracts
@@ -187,14 +195,14 @@ lemma isFrob_iff {q : ℕ} {s : decompGroup Gal(Ω/E) A} :
   -- The Frobenius congruence is a closed condition on `x`: the integers are open and the open
   -- unit ball is closed. So it passes from the dense image of `e` to all of `PadicAlgCl ℓ`.
   let g : Gp ℓ := Period.OverGp.toGp s
-  have h_closed : IsClosed {x : PadicAlgCl ℓ | ‖x‖₊ ≤ 1 → g • x - x ^ q ∈ Metric.ball 0 1} :=
-    isClosed_imp (Valued.isOpen_integer (PadicAlgCl ℓ))
-      ((IsUltrametricDist.isClosed_ball (0 : PadicAlgCl ℓ) 1).preimage (by fun_prop))
+  have h_closed : IsClosed {x : PadicAlgCl ℓ | ‖x‖₊ ≤ 1 → g • x - x ^ q ∈ Metric.ball 0 1} := by
+    simpa [Metric.mem_closedBall, dist_zero_right, ← NNReal.coe_le_coe] using
+      isClosed_frobenius_congruence (F := PadicAlgCl ℓ) (continuous_const_smul g) q
   -- Both valuations are read off from the norm of `PadicAlgCl ℓ`; `Metric.mem_ball` stays folded,
   -- as the closedness argument above is stated with the open unit ball.
   calc IsFrob (intQpBar ℓ) q g
       ↔ ∀ x : PadicAlgCl ℓ, ‖x‖₊ ≤ 1 → g • x - x ^ q ∈ Metric.ball 0 1 := by
-        simp [IsFrob, isLocalGalois_padic.mem_decompGroup, ← mem_ball_zero_iff, -Metric.mem_ball]
+        simp [isFrob_intQpBar_iff, ← mem_ball_zero_iff, -Metric.mem_ball, ← NNReal.coe_le_coe]
     _ ↔ ∀ x : Ω, ‖e x‖₊ ≤ 1 → g (e x) - e x ^ q ∈ Metric.ball 0 1 :=
         ⟨fun h_all x ↦ h_all (e x), isClosed_property (denseRange_emb_padicAlgCl e) h_closed⟩
     _ ↔ IsFrob ((intQpBar ℓ).comap e) q s.val := by

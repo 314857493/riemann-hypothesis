@@ -1,9 +1,15 @@
 module
 
-public import Lib.Adelic.Reduction.DefiniteClassSums
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.MeasureTheory.Integral.Pi
 public import Lib.GLn.SchurModule.SchurOrthogonality
 public import Lib.GaloisRep.Main.Defs
 public import Lib.Weil.Construction.ThetaJets
+import Lib.Adelic.Reduction.DefiniteClassSums
+import Lib.Adelic.Unitary.RationalPoints
+import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
+import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
+import Lib.GLn.SchurModule.WeylKernel
 
 /-!
 # Algebraic forms on definite unitary groups, their pairing and Harish-Chandra parameters
@@ -102,13 +108,6 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ) {s : n → ℤˣ}
   {p : ℕ} [Fact p.Prime] [ι : PadicPlace p]
 
-/-- The representation of the rational unitary group U(J)(E) on coordinate vectors of weight
-(κ, e), through its components at the infinite places and `New.conjWeylRep`. A component acts
-through its entrywise conjugate, which for signs all 1 is its inverse transpose. -/
-@[simps! -isSimp apply]
-def Space.weightRep (V : Space E n s) : Representation ℂ (U V.J) (WeylIndex n κ → ℂ) :=
-  (conjWeylRep κ e).comp ((MonoidHom.fst (InfinitePlace E → USign s) (Gf E n)).comp V.ratEmbed)
-
 variable (n) in
 /-- Smooth algebraic forms of weight (κ, e) on the standard space `New.stdSpace E n`: functions φ on
 the finite adelic unitary group with φ(γg) = ρ(γ)φ(g) for rational γ whose stabiliser under right
@@ -167,6 +166,7 @@ the entries of l (a unit vector for ⟨·,·⟩ = `New.gramForm` when each l w i
 noncomputable abbrev ofAlgForm (s : n → ℤˣ) : ↥(AlgForm n κ e) →ₗ[ℂ] G E s → ℂ :=
   algFormCoeff (E := E) (e := e) s (gramForm (n := n) (highestVector κ l))
 
+/-- Shows that any standard space `V` of sign `1` equals `stdSpace E n`. -/
 lemma Space.IsStd.eq_stdSpace (V : Space E n 1) [IsStd V] : V = stdSpace E n := ext point_eq_one
 
 /-- Induction principle for standard spaces (all signs `1`, point the identity matrix). To prove a
@@ -250,6 +250,15 @@ def smoothPairing
     (fun φ ψ₁ ψ₂ ↦ by simp [classIntegral_add, ← Pi.add_def, hB])
     (fun c φ ψ ↦ by simp)
 
+/-- The value of `New.smoothPairing` at two forms is the integral of their pointwise pairing. -/
+lemma smoothPairing_apply
+    (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
+      B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v')
+    (φ φ' : V.forms κ) :
+    smoothPairing B hB φ φ' =
+      classIntegral V.Γf (stdLevel E n) fun g : Gf E n ↦ B (φ.val g) (φ'.val g) :=
+  rfl
+
 /-- The pairing `New.smoothPairing` of forms of weight κ on the definite space V, by a form `B`
 invariant under `New.Space.weightRep`, is unchanged when both forms are translated on the right by
 the same finite adelic point `a`. -/
@@ -260,6 +269,7 @@ lemma smoothPairing_formTranslation
     smoothPairing B hB (V.formTranslation κ a φ) (V.formTranslation κ a φ') =
       smoothPairing B hB φ φ' := by
   -- The integral over Γ\G_f does not change under right translation of the integrand.
+  rw [smoothPairing_apply, smoothPairing_apply]
   exact classIntegral_map_mul_right (.id ℂ) a (pairing_mem_smoothInvariants hB φ φ') fun g ↦ by simp
 
 end SmoothFormPairing
@@ -296,6 +306,18 @@ lemma isHCParam_hcParameter (n : Type) [Fintype n] (κ : Φ → ℕ → ℕ) (e 
       hcParameter κ e (Fintype.card n) w (Fintype.equivFin n i) := by
   simp [IsHCParam, Function.Injective, hcParameter_strictAnti.injective.eq_iff, Fin.val_inj]
 
+/-- In rank `N`, for `p + 1 < N`, entries `p` and `p + 1` of the parameter `New.hcParameter`
+differ by twice the number `κ w (p + 1)` of columns of height `p + 1`, plus two. -/
+lemma hcParameter_sub_succ {N p : ℕ} (w : Φ) (hp : p + 1 < N) :
+    hcParameter κ e N w p - hcParameter κ e N w (p + 1) = 2 * κ w (p + 1) + 2 := by
+  classical
+  have h_row : diagramWeight (fun _ ↦ N) κ (w, p) =
+      diagramWeight (fun _ ↦ N) κ (w, p + 1) + κ w (p + 1) := by
+    rw [GL.diagramWeight_eq_succ_add, ite_eq_left hp]
+  simp only [hcParameter, h_row]
+  push_cast
+  ring
+
 /-- Let L be a sequence of integers with L(p) − L(p+1) = 2κ_w(p+1) + 2 whenever p + 1 < N. If L
 agrees with `New.hcParameter κ e N w` at one index q < N, then it agrees with it at every p < N.
 That sequence is the decreasing parameter for rank N, and it has these same steps. -/
@@ -310,12 +332,8 @@ lemma hcParameter_eq_of_steps (w : Φ) (L : ℕ → ℤ)
     induction p with
     | zero => rfl
     | succ p ih =>
-      have h_row : diagramWeight (fun _ ↦ N) κ (w, p) =
-          diagramWeight (fun _ ↦ N) κ (w, p + 1) + κ w (p + 1) := by
-        rw [GL.diagramWeight_eq_succ_add, ite_eq_left hp]
-      have h_param : hcParameter κ e N w p = hcParameter κ e N w (p + 1) + 2 * κ w (p + 1) + 2 := by
-        grind [hcParameter]
-      linarith [ih (Nat.lt_of_succ_lt hp), h_step p hp]
+      linarith [ih (Nat.lt_of_succ_lt hp), h_step p hp,
+        hcParameter_sub_succ (κ := κ) (e := e) w hp]
   intro p hp
   linarith [diff_const p hp, diff_const q hq]
 
@@ -410,6 +428,8 @@ section
 
 omit [DecidableEq Φ]
 
+/-- Shows that for `h : IsHCParam κ e l` and any place `w`, the family `l w` is
+injective. -/
 lemma IsHCParam.injective (h : IsHCParam κ e l) (w : Φ) : (l w).Injective := (h w).1
 
 /-- Here `hcParameter κ e N w p` = 2μ_p + N − 1 − 2p is entry p of twice μ + ρ in rank N, for the
@@ -425,9 +445,8 @@ lemma IsHCParam.eq_hcParameter (h : IsHCParam κ e l) (w : Φ) (i : n) :
     simpa [Fin.exists_iff] using (h w).2
   have hv_inj : v.Injective := fun j k hjk ↦ h.injective w (by rw [hv j, hv k, hjk])
   have hv_bij : v.Bijective := (bijective_iff_injective_and_card v).2 ⟨hv_inj, by simp⟩
-  have h_position : decreasingPosition (l w) i = v i := by
-    rw [decreasingPosition, ← Fin.card_Iio (v i)]
-    exact card_bijective v hv_bij (by simp [hv, hcParameter_strictAnti.lt_iff_gt])
+  have h_position := decreasingPosition_eq_of_bijective (l := l w) hv_bij
+    (fun j k ↦ by simp [hv, hcParameter_strictAnti.lt_iff_gt]) i
   rw [h_position, hv]
 
 /-- For a parameter `l` of `(κ, e)`, every position q < |n| is taken: some index i is at position q

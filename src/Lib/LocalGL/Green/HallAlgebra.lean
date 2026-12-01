@@ -1,14 +1,23 @@
 module
 
-public import Mathlib.Algebra.AffineMonoid.UniqueSums
-public import Mathlib.Algebra.Module.PID
-public import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
-public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.PiTensorProduct
-public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.Topology.Sheaves.Presheaf
+public import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+public import Mathlib.RingTheory.Coalgebra.IsFrobenius
+public import Mathlib.RingTheory.HopfAlgebra.Basic
+public import Mathlib.RingTheory.SimpleRing.Principal
+public import Mathlib.RingTheory.TotallySplit
+import Mathlib.Algebra.AffineMonoid.UniqueSums
+import Mathlib.Algebra.Module.PID
+import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Lib.General.Groups.BesselGroups
 public import Lib.General.Groups.CharacterTheory
+import TauCeti.LinearAlgebra.Charpoly.Quotient
 
 /-!
 # Hall algebra of class functions: induction product, Mackey formula, Frobenius reciprocity
@@ -91,6 +100,7 @@ variable {k}
 by choosing a basis of V. -/
 def simClassOf : SimClass k := Quot.mk _ ⟨finrank k V, (finBasis k V).equivFun.conj g⟩
 
+/-- The similarity class of the representative `c.out.2` is the class `c` itself. -/
 @[simp]
 lemma simClassOf_out : simClassOf c.out.2 = c := (sound ⟨_, rfl⟩).symm.trans c.out_eq
 
@@ -195,6 +205,8 @@ lemma simClassOf_eq_iff :
   · rintro ⟨e, he⟩
     exact ⟨b.symm ≪≫ₗ e ≪≫ₗ c, by simp [DFunLike.ext_iff, he]⟩
 
+/-- Endomorphisms conjugate by a linear isomorphism `e` (that is, `e ∘ g = g' ∘ e`)
+have the same similarity class. -/
 lemma simClassOf_eq_of_equiv (e : V ≃ₗ[k] V') (he : ∀ x : V, e (g x) = g' (e x)) :
     simClassOf g = simClassOf g' :=
   simClassOf_eq_iff.mpr ⟨e, he⟩
@@ -206,6 +218,7 @@ lemma exists_equiv_simClassOf_out (g : End k V) :
       e ((simClassOf g).out.2 x) = g (e x) :=
   simClassOf_eq_iff.mp (simClassOf_out (simClassOf g))
 
+/-- The dimension of `simClassOf g` equals the finite rank of `V` over `k`. -/
 @[simp]
 lemma dim_simClassOf : (simClassOf g).dim = finrank k V :=
   SimClass.dim_mk (k := k) _
@@ -408,7 +421,12 @@ lemma simClassOf_eq_dualMap : simClassOf g = simClassOf g.dualMap := by
     E ≪≫ₗ piCongrRight (fun i ↦ toDual _ (hL i)) ≪≫ₗ lsum k _ k ≪≫ₗ E.dualMap
   -- Multiplication by `X` is self-adjoint for these pairings, so `D` carries `g` to its transpose.
   refine simClassOf_eq_of_equiv D ?_
-  simp [D, toDual, LinearMap.ext_iff, E, ← AEval'.X_smul_of]
+  simp only [toDual, trans_apply, ← X_smul_of, LinearEquiv.restrictScalars_apply,
+    LinearEquiv.map_smul, LinearMap.lsum_apply, piCongrRight_apply, Pi.smul_apply,
+    linearEquivOfInjective_apply, map_sum, LinearMap.ext_iff, LinearMap.coe_sum, Finset.sum_apply,
+    LinearEquiv.dualMap_apply, coe_comp, coe_proj, Function.comp_apply, Function.eval, compr₂_apply,
+    mul_apply_apply, Algebra.smul_mul_assoc, LinearMap.dualMap_apply, Algebra.mul_smul_comm,
+    implies_true, D, E]
 
 open scoped Classical in
 /-- For finite `k`, the induction product makes the class functions a commutative ring. -/
@@ -425,8 +443,11 @@ instance : CommRing (Hall k) := by
     have h_sums_sub (W : StableSubspace g) :=
       sum_comap (g := W.endOnSub) W.val.subtype (congrFun rfl)
     have h_sums_quot (W : StableSubspace g) :=
-      sum_comap (g := g) (g' := W.endOnQuot) W.val.mkQ (by aesop)
-    simp_all [mul_assoc, sum_comm, sum_filter, finsum_eq_sum_of_fintype, sum_mul, mul_sum]
+      sum_comap (g := g) (g' := W.endOnQuot) W.val.mkQ (by intro; rfl)
+    simp_all only [ker_subtype, bot_le, filter_true, range_subtype, Subtype.coe_le_coe, sum_filter,
+      Subtype.forall, ker_mkQ, range_mkQ, le_top, Hall.mul_simClassOf, finsum_eq_sum_of_fintype,
+      Subtype.coe_eta, simClassOf_endOnSub_comap, sum_mul, ite_mul, mul_assoc, zero_mul, sum_comm,
+      simClassOf_endOnQuot_comap, mul_sum]
     -- For `U ≤ W`, the quotient of `W` by `U` is the image of `W` in the quotient by `U`.
     congr!
     apply simClassOf_endOnQuot ((mkQ _).submoduleComap _) ?h_comm _ ?h_surj
@@ -641,8 +662,16 @@ lemma blockAverage_mul :
   let φ : (Σ P : StableSubspace a × StableSubspace b, S P × ((W →ₗ[k] V) ⧸ S P)) →
       Σ x : W →ₗ[k] V, StableSubspace (blockTriangularEnd a b x)
     | ⟨⟨A, B⟩, y, s⟩ => ⟨a ∘ₗ s.out - s.out ∘ₗ b + y,
-      comap (LinearEquiv.skewProd 1 1 s.out).1 (g' := blockTriangularEnd a b y) (by simp; grind)
-        ⟨.prod B A, by aesop⟩⟩
+      comap (LinearEquiv.skewProd 1 1 s.out).toLinearMap (g' := blockTriangularEnd a b y)
+        (by
+          rintro ⟨w, v⟩
+          simp only [coprod_apply, LinearMap.prod_apply, LinearMap.coe_add, Function.prod_apply,
+            Pi.add_apply, LinearMap.sub_apply, coe_comp, Function.comp_apply, LinearMap.zero_apply,
+            Prod.mk_add_mk, add_zero, LinearEquiv.coe_coe, LinearEquiv.skewProd_apply,
+            one_apply_eq_self, map_add, Prod.mk.injEq, true_and]
+          grind)
+        ⟨.prod B A, fun _ hx ↦
+          ⟨add_mem (B.prop _ hx.1) (zero_mem _), add_mem (y.prop hx.1) (A.prop _ hx.2)⟩⟩⟩
   have mem_φ (P : StableSubspace a × StableSubspace b) (y : S P) (s : (W →ₗ[k] V) ⧸ S P) (w : W)
       (v : V) : (w, v) ∈ (φ ⟨P, y, s⟩).snd.val ↔ w ∈ P.snd.val ∧ v + s.out w ∈ P.fst.val := by
     simp [φ, comap]
@@ -655,12 +684,10 @@ lemma blockAverage_mul :
     have hA (v : V) : v ∈ A.val ↔ v ∈ A'.val := by simpa using mem_iff 0 v
     obtain rfl : A = A' := Subtype.ext (SetLike.ext hA)
     -- at `v = -s w` the left side holds for `w ∈ B`, and at `v = -s' w` the right side for `w ∈ B'`
-    have h_left (w : W) (hw : w ∈ B.val) : w ∈ B'.val ∧ -s.out w + s'.out w ∈ A.val := by
-      have h_mem : w ∈ B.val ∧ -s.out w + s.out w ∈ A.val := ⟨hw, by simp⟩
-      exact (mem_iff w (-s.out w)).1 h_mem
-    have h_right (w : W) (hw : w ∈ B'.val) : w ∈ B.val := by
-      have h_mem : w ∈ B'.val ∧ -s'.out w + s'.out w ∈ A.val := ⟨hw, by simp⟩
-      exact ((mem_iff w (-s'.out w)).2 h_mem).1
+    have h_left (w : W) (hw : w ∈ B.val) : w ∈ B'.val ∧ -s.out w + s'.out w ∈ A.val :=
+      (mem_iff w (-s.out w)).1 ⟨hw, by simp⟩
+    have h_right (w : W) (hw : w ∈ B'.val) : w ∈ B.val :=
+      ((mem_iff w (-s'.out w)).2 ⟨hw, by simp⟩).1
     obtain rfl : B = B' :=
       Subtype.ext (SetLike.ext fun w ↦ ⟨fun hw ↦ (h_left w hw).left, h_right w⟩)
     -- `-s w + s' w ∈ A` for `w ∈ B`: the two classes agree
@@ -746,21 +773,8 @@ omit [Finite k] in
 /-- For an `a`-stable subspace `U`, the characteristic polynomial of `a` is the product of those of
 its restriction to `U` and of the induced map on `V ⧸ U`. -/
 lemma charpoly_endOnSub_mul_endOnQuot (U : StableSubspace a) :
-    U.endOnSub.charpoly * U.endOnQuot.charpoly = a.charpoly := by
-  -- In a basis of `V` made of a basis of `U` and lifts of a basis of `V ⧸ U`, the matrix of `a`
-  -- is block upper triangular, with the matrices of `U.endOnSub` and `U.endOnQuot` on the diagonal.
-  let bU := chooseBasis k U.val
-  let bQ := chooseBasis k (V ⧸ U.val)
-  let M := toMatrix (bU.sumQuot bQ) (bU.sumQuot bQ) a
-  have h_block :
-      M = .fromBlocks (toMatrix bU bU U.endOnSub) M.toBlocks₁₂ 0 (toMatrix bQ bQ U.endOnQuot) := by
-    -- For the lower right block, `bQ j` is the class of the lifted basis vector. (Without
-    -- `-Basis.sumQuot_inr` the reversed rewrite loops.)
-    ext (i | i) (j | j) <;>
-      simp [M, U.property, endOnSub, restrict_apply, (mk_eq_zero _).2, Matrix.toBlocks₁₂, endOnQuot,
-        ← Basis.sumQuot_inr bU bQ, -Basis.sumQuot_inr, toMatrix_apply]
-  have h_charpoly : a.charpoly = M.charpoly := (charpoly_toMatrix a _).symm
-  rw [h_charpoly, h_block, Matrix.charpoly_fromBlocks_zero₂₁, charpoly_toMatrix, charpoly_toMatrix]
+    U.endOnSub.charpoly * U.endOnQuot.charpoly = a.charpoly :=
+  (LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ U.val a U.prop).symm
 
 end MackeyFormula
 
@@ -805,6 +819,41 @@ lemma classInner_evalGL [DecidableEq ι] :
     finMean_equiv Matrix.GeneralLinearGroup.toLin.toEquiv]
   rfl
 
+/-- An automorphism `g` of `K ^ m` that maps a subspace `U` into a subspace `Y` of the same
+dimension maps `U` onto `Y`. -/
+private lemma smul_eq_of_forall_mem {K : Type*} [Field K] {m : ℕ} (g : (End K (Fin m → K))ˣ)
+    {U Y : Submodule K (Fin m → K)} (h : ∀ x ∈ U, g.val x ∈ Y) (hd : finrank K Y = finrank K U) :
+    g • U = Y :=
+  eq_of_le_of_finrank_eq (map_le_iff_le_comap.2 h)
+    (((toLinearEquiv g).finrank_map_eq U).trans hd.symm)
+
+/-- Two subspaces of `K ^ m` have the same dimension if and only if they lie in one orbit of the
+automorphisms of `K ^ m`. -/
+private lemma finrank_eq_iff_mem_orbit {K : Type*} [Field K] {m : ℕ}
+    (U Y : Submodule K (Fin m → K)) :
+    finrank K Y = finrank K U ↔ Y ∈ orbit (End K (Fin m → K))ˣ U := by
+  refine ⟨fun hY ↦ ?_, ?_⟩
+  · obtain ⟨g, hg⟩ := exists_linearEquiv_restrict_eq (.ofFinrankEq U Y hY.symm)
+    exact ⟨ofLinearEquiv g, smul_eq_of_forall_mem _ (fun x hx ↦ by simp [← hg ⟨x, hx⟩]) hY⟩
+  · rintro ⟨g, rfl⟩
+    exact (toLinearEquiv g).finrank_map_eq U
+
+/-- A sum over the dimensions `p ≤ n` is a sum over the subspaces `U` of `k ^ n`, where the term of
+`U` is the term of its dimension divided by the number of subspaces of that dimension. -/
+private lemma sum_range_eq_sum_submodule (M : ℕ → ℂ) :
+    ∑ p ∈ .range (n + 1), M p = ∑ U : Submodule k (Fin n → k),
+      M (finrank k U) /
+        #(univ.filter fun Y : Submodule k (Fin n → k) ↦ finrank k Y = finrank k U) := by
+  let d (U : Submodule k (Fin n → k)) : ℕ := finrank k U
+  show ∑ p ∈ .range (n + 1), M p = ∑ U, M (d U) / #{Y | d Y = d U}
+  have image_d : Finset.range (n + 1) = univ.image d := by
+    refine Subset.antisymm (fun p hp ↦ ?_) (by simp [subset_iff, (finrank_le _).trans, d])
+    obtain ⟨f, hf⟩ : ∃ f : (Fin p → k) →ₗ[k] Fin n → k, Function.Injective f :=
+      finrank_le_iff_exists_linearMap.1 (by simpa [Nat.lt_succ_iff] using hp)
+    exact mem_image.2 ⟨_, mem_univ _, (finrank_range_of_inj hf).trans (finrank_fin_fun k)⟩
+  rw [sum_comp (fun p ↦ M p / (#{Y | d Y = p} : ℂ)) d]
+  exact sum_congr image_d (by simp [field])
+
 /-- `Hall k` is the space of complex functions on similarity classes of matrices over the finite
 field k, with product given by parabolic induction. In it, `rankInner n (A * B) X`, the
 GL_n(k)-average of conj(A * B)·X, equals ∑_{p+q=n} `rankInner p A (skew q B X)`. Here `skew q B X`
@@ -816,19 +865,9 @@ lemma rankInner_mul_eq_sum_skew :
   -- Expand `A * B` as a sum over pairs `(g, U)`, `U` a `g`-stable subspace, and sum first over `g`
   -- in the stabiliser of `U`, which is the group of block triangular matrices for `U ⊕ Z`.
   let d (U : Submodule k (Fin n → k)) : ℕ := finrank k U
-  have smul_eq (g : (End k (Fin n → k))ˣ) {U Y : Submodule k (Fin n → k)} (h : ∀ x ∈ U, g.val x ∈ Y)
-      (hd : d Y = d U) : g • U = Y :=
-    eq_of_le_of_finrank_eq (map_le_iff_le_comap.2 h)
-      (((toLinearEquiv g).finrank_map_eq U).trans hd.symm)
   -- A sum over dimensions `p ≤ n` is a sum over subspaces, each weighted by `1 / #{dim = p}`.
-  have image_d : Finset.range (n + 1) = univ.image d := by
-    refine Subset.antisymm (fun p hp ↦ ?_) (by simp [subset_iff, (finrank_le _).trans, d])
-    obtain ⟨f, hf⟩ : ∃ f : (Fin p → k) →ₗ[k] Fin n → k, Function.Injective f :=
-      finrank_le_iff_exists_linearMap.1 (by simpa [Nat.lt_succ_iff] using hp)
-    exact mem_image.2 ⟨_, mem_univ _, (finrank_range_of_inj hf).trans (finrank_fin_fun k)⟩
-  have sum_dim (M : ℕ → ℂ) : ∑ p ∈ .range (n + 1), M p = ∑ U, M (d U) / #{Y | d Y = d U} := by
-    rw [sum_comp (fun p ↦ M p / (#{Y | d Y = p} : ℂ)) d]
-    exact sum_congr image_d (by simp [field])
+  have sum_dim (M : ℕ → ℂ) : ∑ p ∈ .range (n + 1), M p = ∑ U, M (d U) / #{Y | d Y = d U} :=
+    sum_range_eq_sum_submodule n M
   rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk, rankInner, finMean_eq, sum_dim]
   -- Expanding the product, the left side is a sum over the pairs `(g, U)`.
   suffices h_pairs : (∑ x : Σ g : (End k (Fin n → k))ˣ, StableSubspace g.val,
@@ -840,16 +879,9 @@ lemma rankInner_mul_eq_sum_skew :
   let pairs : (Σ U : Submodule k (Fin n → k), stabilizer (End k (Fin n → k))ˣ U) ≃
       Σ g : (End k (Fin n → k))ˣ, StableSubspace g.val :=
     { toFun x := ⟨x.snd, x.fst, map_le_iff_le_comap.1 x.snd.property.le⟩
-      invFun y := ⟨y.snd.val, y.fst, smul_eq y.fst y.snd.property rfl⟩ }
+      invFun y := ⟨y.snd.val, y.fst, smul_eq_of_forall_mem y.fst y.snd.property rfl⟩ }
   rw [← pairs.sum_comp, Fintype.sum_sigma, sum_div]
   congr with U
-  -- The orbit of `U` consists of the subspaces of the same dimension.
-  have mem_orbit (Y : Submodule k (Fin n → k)) : d Y = d U ↔ Y ∈ orbit (End k (Fin n → k))ˣ U := by
-    refine ⟨fun hY ↦ ?_, ?_⟩
-    · obtain ⟨g, hg⟩ := exists_linearEquiv_restrict_eq (.ofFinrankEq U Y hY.symm)
-      exact ⟨ofLinearEquiv g, smul_eq _ (fun x hx ↦ by simp [← hg ⟨x, hx⟩]) hY⟩
-    · rintro ⟨g, rfl⟩
-      exact (toLinearEquiv g).finrank_map_eq U
   -- The stabiliser of `U` is parametrised by the three blocks.
   obtain ⟨Z, hZ⟩ : ∃ Z, IsCompl U Z := U.exists_isCompl
   let e : (Z × U) ≃ₗ[k] Fin n → k := Z.prodEquivOfIsCompl U hZ.symm
@@ -864,13 +896,13 @@ lemma rankInner_mul_eq_sum_skew :
   let blocks : (End k U)ˣ × (End k Z)ˣ × (Z →ₗ[k] U) ≃ stabilizer (End k (Fin n → k))ˣ U :=
     { toFun := fun (a, b, x) ↦
         ⟨congrLinearEquiv e (ofLinearEquiv (.skewProd (toLinearEquiv b) (toLinearEquiv a) x)),
-          smul_eq _ (fun u hu ↦ skewProd_mem a b x ⟨u, hu⟩) rfl⟩
+          smul_eq_of_forall_mem _ (fun u hu ↦ skewProd_mem a b x ⟨u, hu⟩) rfl⟩
       invFun := fun ⟨g, hg⟩ ↦
         (ofLinearEquiv ((toLinearEquiv g).ofSubmodules U U (map_eq g hg)),
           congrLinearEquiv (U.quotientEquivOfIsCompl Z hZ)
             (ofLinearEquiv (Quotient.equiv U U (toLinearEquiv g) (map_eq g hg))),
           U.projectionOnto Z hZ ∘ₗ domRestrict g Z)
-      left_inv := by aesop_cat
+      left_inv _ := by ext <;> simp [e]
       right_inv _ := by
         ext : 2
         simp [e, LinearMap.ext_iff]
@@ -878,7 +910,8 @@ lemma rankInner_mul_eq_sum_skew :
   -- Orbit-stabiliser: the order of the group is `#{dim = d U}` times that of the stabiliser, so
   -- the term of `U` is the weight times an average over the stabiliser.
   rw [← card_orbit_mul_card_stabilizer_eq_card_group _ U,
-    Fintype.card_of_subtype {Y | d Y = d U} fun Y ↦ (mem_filter_univ Y).trans (mem_orbit Y),
+    Fintype.card_of_subtype {Y | d Y = d U} fun Y ↦
+      (mem_filter_univ Y).trans (finrank_eq_iff_mem_orbit U Y),
     Nat.cast_mul, div_mul_eq_div_div_swap, ← finMean_eq, finMean_equiv blocks fun _ ↦ rfl]
   -- For the element with blocks `a`, `b`, `x`, the restriction to `U` is `a`, the map on the
   -- quotient is similar to `b`, and the whole map to `blockTriangularEnd a b x`.

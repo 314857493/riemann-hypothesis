@@ -1,5 +1,8 @@
 module
 
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.TotallySplit
 public import Lib.PadicHodge.Kisin.PeriodMatrixBasis
 
 /-!
@@ -168,6 +171,40 @@ lemma map_mulVec_comp_eq_zero_of_eq_mul_smul {Q ρ C : Matrix d d Ainf} {m : Fro
   simpa [hC, ← Pi.zero_def, comp_def, map_mulVec, h_map_smul] using
     congrArg (fun v ↦ ρ.map π *ᵥ toRingHom FrobGal OFlat m ∘ v) ha
 
+/-- Let `Q B` be a left multiple of the Frobenius twist of `Q`, and let `a` be in the kernel of
+the reduction `π(Q)`. For every `n` there is a matrix `C` over `S` such that `π(Q)` kills
+`π(C) a ^ p ^ n` and `K · π(det C)` divides `K ^ p ^ n`, where `K = π(det B) · k`. -/
+private lemma exists_dvd_pow_and_mulVec_pow_eq_zero {Q ρ : Matrix d d Ainf}
+    {B : Matrix d d c.S} {a : d → OFlat}
+    (hφ : Q * B.map (↑) = ρ * ((Multiplicative.ofAdd 1, 1) : FrobGal) • Q)
+    (ha : Q.map π *ᵥ a = 0) (k : OFlat) (n : ℕ) :
+    ∃ C : Matrix d d c.S,
+      (π : Ainf →+* OFlat).domRestrict c.S B.det * k *
+          (π : Ainf →+* OFlat).domRestrict c.S (det C) ∣
+        ((π : Ainf →+* OFlat).domRestrict c.S B.det * k) ^ p ^ n ∧
+      Q.map π *ᵥ C.map ((π : Ainf →+* OFlat).domRestrict c.S) *ᵥ a ^ p ^ n = 0 := by
+  let R : c.S →+* OFlat := π.domRestrict c.S
+  have hR_apply (x : c.S) : R x = (x : Ainf).coeff 0 := rfl
+  let K : OFlat := R B.det * k
+  change ∃ C : Matrix d d c.S,
+    K * R (det C) ∣ K ^ p ^ n ∧ Q.map π *ᵥ C.map R *ᵥ a ^ p ^ n = 0
+  induction n with
+  | zero =>
+    exact ⟨1, by simpa [R.map_one, show (1 : Matrix d d c.S).map R = 1 from R.mapMatrix.map_one]⟩
+  | succ n ih =>
+    obtain ⟨C, hCK, hCa⟩ := ih
+    -- the Frobenius `(ofAdd 1, 1)` acts on `OFlat` as `frobEnd` and commutes with `R`
+    have h_frob_a (y : OFlat) : ((.ofAdd 1, 1) : FrobGal) • y = frobEnd y := rfl
+    have hR_phi (x : c.S) : R (c.φ x) = frobEnd (R x) := rfl
+    have hCa_succ : Q.map π *ᵥ (B * C.map c.φ).map R *ᵥ a ^ p ^ (n + 1) = 0 := by
+      simpa [pow_mul, Pi.pow_def, comp_def, pow_succ, ← OFlat.frobEnd_apply, ← mul_assoc,
+        map_mulVec, ← hR_apply, hR_phi, h_frob_a] using
+        map_mulVec_comp_eq_zero_of_eq_mul_smul hφ hCa
+    refine ⟨B * C.map c.φ, ?_, hCa_succ⟩
+    grw [det_mul, map_mul, pow_succ, pow_mul, ← hCK, mul_pow,
+      ← pow_dvd_pow K (Fact.out : 1 < p), Dvd.intro _ (refl K)]
+    simp [map_det, comp_def, ← mul_assoc, pow_succ, ← OFlat.frobEnd_apply, hR_phi]
+
 /-- Let `Q` over `Ainf` be `p`-saturated over `S` (`p` divides every entry of `Q t`, for `t` over
 `S`, only if `p` divides every entry of `t`), with `Q B` a left multiple of the Frobenius twist of
 `Q`, `p ∤ det B`, and `Q` a left multiple of `(1, g) • Q` for each `g` in `Gp p` fixing `S` (`g`
@@ -204,25 +241,9 @@ lemma not_dvd_det_of_frobenius {Q ρ : Matrix d d Ainf} {B : Matrix d d c.S}
     ((add_right_injective M).nat_tendsto_atTop.eventually h_eventually).exists
   choose n s hs using approx
   -- `C = B · φ B ⋯ φⁿ⁻¹ B` carries `a ^ p ^ n` to the kernel, and `K · det C ∣ K ^ p ^ n`.
-  have ⟨C, hCK, hCa⟩ : ∃ C : Matrix d d c.S,
-      K * R (det C) ∣ K ^ p ^ n ∧ Q.map π *ᵥ C.map R *ᵥ a ^ p ^ n = 0 := by
-    clear hs
-    induction n with
-    | zero =>
-      exact ⟨1, by simpa [R.map_one, show (1 : Matrix d d c.S).map R = 1 from R.mapMatrix.map_one]⟩
-    | succ n ih =>
-      obtain ⟨C, hCK, hCa⟩ := ih
-      -- the Frobenius `(ofAdd 1, 1)` acts on `OFlat` as `frobEnd` and commutes with `R`
-      have h_frob_a (y : OFlat) : ((.ofAdd 1, 1) : FrobGal) • y = frobEnd y := rfl
-      have hR_phi (x : c.S) : R (c.φ x) = frobEnd (R x) := rfl
-      have hCa_succ : Q.map π *ᵥ (B * C.map c.φ).map R *ᵥ a ^ p ^ (n + 1) = 0 := by
-        simpa [pow_mul, Pi.pow_def, comp_def, pow_succ, ← OFlat.frobEnd_apply, ← mul_assoc,
-          map_mulVec, ← hR_apply, hR_phi, h_frob_a] using
-          map_mulVec_comp_eq_zero_of_eq_mul_smul hφ hCa
-      refine ⟨B * C.map c.φ, ?_, hCa_succ⟩
-      grw [det_mul, map_mul, pow_succ, pow_mul, ← hCK, mul_pow,
-        ← pow_dvd_pow K (Fact.out : 1 < p), Dvd.intro _ (refl K)]
-      simp [map_det, comp_def, ← mul_assoc, pow_succ, ← OFlat.frobEnd_apply, hR_phi]
+  obtain ⟨C, hCK, hCa⟩ : ∃ C : Matrix d d c.S,
+      K * R (det C) ∣ K ^ p ^ n ∧ Q.map π *ᵥ C.map R *ᵥ a ^ p ^ n = 0 :=
+    exists_dvd_pow_and_mulVec_pow_eq_zero hφ ha (R N.det) n
   -- Let `ψ` be the component `M + n` of the reduction, that is `θ ∘ φ ^ (-(M + n))` modulo `p`.
   -- This component of `Q C s` vanishes; by `exists_frobE_dvd_sub_of_dvd` the vanishing passes
   -- through `S`-linear maps `A_inf → S`, so `ψ` kills `N C s`.
@@ -270,12 +291,12 @@ lemma mul_smul_mul_smul_eq_smul_map_of_mul_eq {U Z : Matrix d d BPlus} {Q : Matr
 /-- Let `c` be a chart, let `E` be the image of its series X^e A + p (ξ times a unit),
 `τ = [ε^{1/p}] - 1`, and `B⁺ = A_max[1/p]`. Let `U`, `U'` over `B⁺` satisfy `U U' = (E τ) ^ h`. If
 every solution of `U Y = E ^ h X` with `X` over `A_inf` and `Y` over `B⁺` has `X = Q L` for some `L`
-over `A_inf`, then `U = Q Y` for some `Y` over `B⁺`. -/
-lemma map_dvd_of_forall_mul_eq_smul_map {U U' : Matrix d d BPlus} {Q : Matrix d d Ainf} {h : ℕ}
+over `A_inf`, then `Q L = τ ^ h` for some `L` and `Q` divides `U` over `B⁺`. -/
+lemma exists_mul_eq_tau_pow_and_map_dvd {U U' : Matrix d d BPlus} {Q : Matrix d d Ainf} {h : ℕ}
     (hUU' : U * U' = (c.E * tau) ^ h • 1)
     (hQ : ∀ {X : Matrix d d Ainf} {Y : Matrix d d BPlus},
       U * Y = c.E.val ^ h • X.map ainfToBPlus → ∃ L : Matrix d d Ainf, Q * L = X) :
-    Q.map ainfToBPlus ∣ U := by
+    ∃ L : Matrix d d Ainf, Q * L = tau ^ h • 1 ∧ Q.map ainfToBPlus ∣ U := by
   obtain ⟨t, ht⟩ : ∃ t : Ainf, mu = c.E * tau * t := c.associated_E_mul_tau_mu.dvd
   obtain ⟨q, -, hqp⟩ : ∃ q ∈ c.bicommutant, q * p = 1 := c.exists_bicommutant_mul_p_eq_one
   have hUU'_eq : U * U' = c.E.val ^ h • (tau ^ h • (1 : Matrix d d Ainf)).map ainfToBPlus := by
@@ -301,7 +322,7 @@ lemma map_dvd_of_forall_mul_eq_smul_map {U U' : Matrix d d BPlus} {Q : Matrix d 
     rw [hX, mul_smul_comm]
   obtain ⟨γ, hγ⟩ := hQ h_sol
   -- Divide by `p ^ n` and rewrite the error term using `Q L = τ ^ h`.
-  refine ⟨q ^ n • γ.map ainfToBPlus + (t * c.E) ^ h • L.map ainfToBPlus * U.map w, ?_⟩
+  refine ⟨L, hL, q ^ n • γ.map ainfToBPlus + (t * c.E) ^ h • L.map ainfToBPlus * U.map w, ?_⟩
   simp [mul_add, ← Matrix.map_mul, *, -map_pow, mul_sub, ← mul_assoc, smul_smul, ← mul_pow,
     map_smul']
 
@@ -490,10 +511,7 @@ lemma IsPeriodMatrix.exists_frame {U : Matrix d d BPlus} {h : ℕ} {v : Ainfˣ}
   have hQ {X : Matrix d d Ainf} {Y : Matrix d d BPlus}
       (hY : U * Y = c.E.val ^ h • X.map ainfToBPlus) : ∃ L : Matrix d d Ainf, Q * L = X :=
     exists_mul_eq_of_mul_eq_smul hQ₀ hdvd hp hY
-  have hUU'_eq : U * U' = c.E.val ^ h • (tau ^ h • (1 : Matrix d d Ainf)).map ainfToBPlus := by
-    simp [-map_pow, *, map_smul', smul_smul, ← mul_pow]
-  obtain ⟨L, hL⟩ := hQ hUU'_eq
-  obtain ⟨Y, rfl⟩ : Q.map ainfToBPlus ∣ U := map_dvd_of_forall_mul_eq_smul_map hUU' hQ
+  obtain ⟨L, hL, Y, rfl⟩ := exists_mul_eq_tau_pow_and_map_dvd hUU' hQ
   -- Cancel `Q` in `Q Y Z = E ^ h Q`, as `det Q ≠ 0`.
   have h_det_eq : (Q.map ainfToBPlus).det = ainfToBPlus Q.det := (ainfToBPlus.map_det Q).symm
   have h_regular : IsLeftRegular (Q.map ainfToBPlus).det := by

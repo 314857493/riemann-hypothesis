@@ -1,12 +1,16 @@
 module
 
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Analysis.Matrix.LDL
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 public import Aesop.BuiltinRules
-public import Mathlib.Algebra.Order.Archimedean.Real.Hom
-public import Mathlib.Analysis.CStarAlgebra.Hom
-public import Mathlib.RingTheory.SimpleRing.Principal
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.Algebra.Order.Archimedean.Real.Hom
+import Mathlib.Analysis.CStarAlgebra.Hom
+import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.General.Groups.CongruenceSubgroups
 
 /-!
@@ -47,12 +51,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {P Q : Matrix ι ι ℂ}
 /-- If `P` and `Q - P` are positive semidefinite complex square matrices, that is `0 ≤ P ≤ Q` in
 the Loewner order, then `|det P| ≤ |det Q|`. -/
 lemma New.norm_det_le_norm_det_of_posSemidef (hP : P.PosSemidef) (h_le : (Q - P).PosSemidef) :
-    ‖P.det‖ ≤ ‖Q.det‖ := by
-  have h_det : P.det ≤ Q.det := hP.det_le_det h_le
-  have hnorm {z : ℂ} (hz : 0 ≤ z) : ‖z‖ = z.re := by
-    simpa using congrArg Complex.re (RCLike.norm_of_nonneg' hz)
-  rw [hnorm hP.det_nonneg, hnorm (hP.det_nonneg.trans h_det)]
-  exact (Complex.le_def.1 h_det).1
+    ‖P.det‖ ≤ ‖Q.det‖ :=
+  CStarAlgebra.norm_le_norm_of_le_of_nonneg (hP.det_le_det h_le) hP.det_nonneg
 
 /-- Cauchy–Schwarz inequality for determinants: if the complex block matrix with rows `(P, A)` and
 `(B, Q)`, all blocks square of the same size, is positive semidefinite, then
@@ -72,13 +72,6 @@ lemma New.norm_det_sq_le_of_posSemidef {A B : Matrix ι ι ℂ} (h : (fromBlocks
     norm_det_le_norm_det_of_posSemidef (hQ_pos.inv.posSemidef.mul_mul_conjTranspose_same A) h_schur
   have h_left : ‖(A * Q⁻¹ * Aᴴ).det‖ = ‖A.det‖ ^ 2 / ‖Q.det‖ := by simp [field]
   rwa [h_left, div_le_iff₀ (norm_pos_iff.2 hQ)] at h_det
-
-/-- Gram–Schmidt for a positive definite matrix `G`: there is a lower triangular matrix `Γ` whose
-columns are orthonormal for `G`. -/
-lemma New.exists_lowerTriangular_conjTranspose_mul_mul_eq_one {m : ℕ}
-    {G : Matrix (Fin m) (Fin m) ℂ} (hG : G.PosDef) :
-    ∃ Γ : Matrix (Fin m) (Fin m) ℂ, (∀ a b : Fin m, a < b → Γ a b = 0) ∧ Γᴴ * G * Γ = 1 :=
-  PosDef.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one (n := OrderDual (Fin m)) hG
 
 end PosSemidefDet
 
@@ -109,20 +102,20 @@ noncomputable def principalMinor (y : Matrix n n ℂ) (p : n → Prop) [Decidabl
 
 variable {x b : Matrix n n ℂ} {p : n → Prop} [DecidablePred p] {ε : n → ℤˣ} (g : USign ε)
 
+/-- The norm of the determinant of a complex square matrix is at most its operator norm raised
+to the power of the number of indices. -/
+theorem norm_det_le_norm_pow : ‖x.det‖ ≤ ‖x‖ ^ card n := by
+  simpa only [ContinuousLinearMap.det, coe_toEuclideanCLM_eq_toEuclideanLin, toEuclideanLin,
+    LinearMap.det_toLpLin, finrank_euclideanSpace, l2_opNorm_toEuclideanCLM] using
+    (toEuclideanCLM (n := n) (𝕜 := ℂ) x).norm_det_le_opNorm_pow
+
 /-- The absolute value of the principal minor of a complex square matrix `x` on the indices
 satisfying `p` is at most `‖x‖ ^ k`, where `‖x‖` is the operator norm and `k` is the number of
 these indices. -/
 theorem norm_principalMinor_le_pow : ‖principalMinor x p‖ ≤ ‖x‖ ^ card {i // p i} := by
-  -- `Aᴴ * A ≤ ‖x‖ ^ 2` in the Loewner order; taking determinants gives the square of the claim.
-  have h_le :
-      (x.toBlock p p)ᴴ * x.toBlock p p ≤ (algebraMap ℝ (Matrix n n ℂ) (‖x‖ ^ 2)).toBlock p p :=
-    ((le_add_of_nonneg_right (posSemidef_conjTranspose_mul_self _).nonneg).trans_eq
-      (toBlock_mul_eq_add p p p (star x) x).symm).trans
-      ((star_mul_le_algebraMap_norm_sq (a := x)).submatrix _)
-  refine le_of_sq_le_sq ?_ (by positivity)
-  simpa [sq, mul_pow, principalMinor, toSquareBlockProp, algebraMap_eq_diagonal,
-    toBlock_diagonal_self] using
-    norm_det_le_norm_det_of_posSemidef (x.toBlock p p).posSemidef_conjTranspose_mul_self h_le
+  exact (norm_det_le_norm_pow (x := x.toSquareBlockProp p)).trans
+    (pow_le_pow_left₀ (norm_nonneg _) (l2_opNorm_submatrix_le x
+      Subtype.val_injective Subtype.val_injective) _)
 
 -- lets `aesop` reduce an equality of two determinants to an equality of the two matrices
 attribute [local aesop 1%] congr
@@ -178,6 +171,7 @@ theorem jacobi_complementary_minor (hx : x.det ≠ 0) :
   rw [eq_div_iff hx, mul_comm]
   simpa [principalMinor, toSquareBlockProp, toBlock, Function.comp_def] using h.symm
 
+/-- The principal minor map on complex matrices is continuous. -/
 @[fun_prop]
 theorem continuous_principalMinor : Continuous fun y : Matrix n n ℂ ↦ principalMinor y p := by
   simp only [principalMinor_eq_det]
@@ -185,19 +179,25 @@ theorem continuous_principalMinor : Continuous fun y : Matrix n n ℂ ↦ princi
 
 /-! ### Special cases, products and reindexing -/
 
+/-- When the predicate `p` holds for all indices, the principal minor equals the determinant. -/
 theorem principalMinor_of_forall (hp : ∀ i : n, p i) : principalMinor x p = x.det := by
   simp [principalMinor_eq_det, hp]
 
+/-- When the predicate `p` holds for no indices, the principal minor equals 1. -/
 theorem DiscreteSeries.principalMinor_of_forall_not (hp : ∀ i : n, ¬p i) :
     principalMinor x p = 1 := by
   simp [principalMinor_eq_det, hp]
 
+/-- Every principal minor of the identity matrix is `1`. -/
 @[simp]
 theorem principalMinor_one : principalMinor 1 p = 1 := by simp
 
+/-- A principal minor of the transpose equals the same principal minor of the matrix. -/
 @[simp]
 theorem principalMinor_transpose : principalMinor xᵀ p = principalMinor x p := det_transpose _
 
+/-- A principal minor of the conjugate transpose is the complex conjugate of the same principal
+minor of the matrix. -/
 @[simp]
 theorem principalMinor_conjTranspose : principalMinor xᴴ p = conj (principalMinor x p) :=
   det_conjTranspose _
@@ -213,6 +213,8 @@ theorem principalMinor_mul (h_zero : ∀ i j k : n, p i → ¬p j → p k → x 
     aesop (add simp [Matrix.mul_apply, Matrix.ext_iff.symm]) (add simp sum_eq_zero)
   simp [principalMinor, toBlock_mul_eq_add p p, ← det_mul, h_cross, toSquareBlockProp]
 
+/-- Principal minors are invariant under reindexing both rows and columns by an equivalence
+`e`. -/
 theorem principalMinor_submatrix (e : m ≃ n) :
     principalMinor (x.submatrix e e) (fun i : m ↦ p (e i)) = principalMinor x p :=
   det_submatrix_equiv_self e.subtypeEquivOfSubtype (x.toSquareBlockProp p)
@@ -248,9 +250,6 @@ theorem U.principalMinor_compl :
     rw [← coe_units_inv, ← InvMemClass.coe_inv, principalMinor_coe_inv]
   rw [← h_inv, jacobi_complementary_minor g.val.det_ne_zero, mul_div_cancel₀ _ g.val.det_ne_zero]
 
-theorem norm_det_le_norm_pow : ‖x.det‖ ≤ ‖x‖ ^ card n := by
-  simpa using norm_principalMinor_le_pow (x := x) (p := fun _ ↦ True)
-
 end New
 
 end PrincipalMinors
@@ -285,6 +284,7 @@ instance : IsHermitianInvolution (n := n) 1 where
   isHermitian := by simp
   mul_self := by simp
 
+/-- A hermitian involution has nonzero determinant. -/
 theorem IsHermitianInvolution.det_ne_zero [IsHermitianInvolution J] : J.det ≠ 0 :=
   det_ne_zero_of_left_inverse mul_self
 
@@ -346,8 +346,10 @@ theorem norm_fromBlocks_zero_zero {m : Type*} [Fintype m] [DecidableEq m]
 variable {J : Matrix n n ℂ}
   [IsHermitianInvolution (n := n) J] (g : U J)
 
+/-- A hermitian involution is a unit. -/
 theorem IsHermitianInvolution.isUnit : IsUnit J := .of_mul_eq_one _ mul_self
 
+/-- A hermitian involution is a unitary matrix. -/
 theorem IsHermitianInvolution.mem_unitary : J ∈ unitary (Matrix n n ℂ) := by
   simp [Unitary.mem_iff, isHermitian.star_eq, mul_self]
 
@@ -360,22 +362,13 @@ theorem U.norm_det : ‖g.val.val.det‖ = 1 :=
 
 /-- For a hermitian involution `J` and `g` in `U J`, the group of `g` with `gᴴ * J * g = J`, the
 inverse of `g` has the operator norm of `g`. -/
-theorem U.norm_inv : ‖g⁻¹.val.val‖ = ‖g.val.val‖ := by
-  -- `g⁻¹ = J * gᴴ * J` with `J` unitary, and the conjugate transpose keeps the operator norm
-  have hJ : J ∈ unitary (Matrix n n ℂ) := IsHermitianInvolution.mem_unitary
-  calc
-    ‖g⁻¹.val.val‖ = ‖J * g.val.valᴴ * J‖ := by rw [coe_inv mul_self]
-    _ = ‖J * g.val.valᴴ‖ := norm_mul_mem_unitary (J * g.val.valᴴ) hJ
-    _ = ‖g.val.valᴴ‖ := norm_mem_unitary_mul g.val.valᴴ hJ
-    _ = ‖g.val.val‖ := l2_opNorm_conjTranspose g.val.val
+theorem U.norm_inv : ‖g⁻¹.val.val‖ = ‖g.val.val‖ :=
+  Matrix.norm_val_inv_of_mem_unitaryGroupOf IsHermitianInvolution.mem_unitary g.property
 
 /-- For a hermitian involution `J` in positive dimension, every element of `U J`, the group of `g`
 with `gᴴ * J * g = J`, has operator norm at least `1`. -/
-theorem U.one_le_norm [Nonempty n] : 1 ≤ ‖g.val.val‖ := by
-  refine (one_le_sq_iff₀ (norm_nonneg _)).1 ?_
-  calc
-    (1 : ℝ) = ‖g⁻¹.val.val * g.val.val‖ := by simp
-    _ ≤ ‖g.val.val‖ ^ 2 := (norm_mul_le _ _).trans_eq (by rw [norm_inv g, pow_two])
+theorem U.one_le_norm [Nonempty n] : 1 ≤ ‖g.val.val‖ :=
+  Matrix.one_le_norm_val_of_mem_unitaryGroupOf IsHermitianInvolution.mem_unitary g.property
 
 end UnitaryNorm
 

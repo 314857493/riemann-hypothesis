@@ -1,6 +1,12 @@
 module
 
-public import Mathlib.Algebra.AffineMonoid.UniqueSums
+import TauCeti.RingTheory.AdicCompletion.DiscreteValuationRing
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import Mathlib.Algebra.AffineMonoid.UniqueSums
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.PicardGroup
+import TauCeti.RingTheory.Perfectoid.Integral.Tilt
+import TauCeti.RingTheory.WittVector.RegularSequence
 public import Lib.PadicHodge.PeriodRings.Ainf
 
 /-!
@@ -26,8 +32,8 @@ ring. It deduces that `A`, `B⁺` and `B` are domains.
   `p` times a unit.
 * `New.Period.thetaBPlus`: `θ` extends to `A`, with `X ↦ 0`, and to a map from `B⁺` onto `ℂ_[p]`
   (`New.Period.thetaBPlus_surjective`).
-* `New.Period.BdRPlus.prime_xi`: `ξ` is prime in `B_dR⁺`, so `B_dR⁺` is a discrete valuation ring
-  with uniformiser `ξ`.
+* `New.Period.BPlus.isRegular_xi` shows that `ξ` is a non-zero-divisor in `B⁺`. The ideal `(ξ)` is
+  maximal, so the completion `B_dR⁺` is a discrete valuation ring with uniformiser `ξ`.
 * `New.Period.exists_Ainf_eq_of_contraction`: let `V ⊆ B⁺` (`New.Period.BPlus`) lie in the image
   `New.Period.amaxImage` of the period ring `A`, and let every `v ∈ V` satisfy `ξ ^ n v = u φ(w)`
   for some `w ∈ V`, with `u ∈ A_inf` fixed and `φ` the Frobenius. Then `p ^ (n + 1) V` lies in the
@@ -118,7 +124,7 @@ abbrev OC.toPadicIntAlgHom [Algebra ℤ_[p] R] (f : R →+* OC) : R →ₐ[ℤ_[
     have h_mem (b : ℤ_[p]) : algebraMap ℤ_[p] ℂ_[p] b ∈ valRingCp p := by
       have h_norm : ‖algebraMap ℤ_[p] ℂ_[p] b‖ ≤ 1 :=
         (norm_algebraMap' ℂ_[p] (b : ℚ_[p])).trans_le b.property
-      simpa
+      exact mem_valRingCp.mpr h_norm
     -- It agrees with `f` on the natural numbers, which approximate any `b` modulo `p ^ n`.
     have h_eq :
         f.comp (algebraMap ℤ_[p] R) =
@@ -133,20 +139,14 @@ lemma p_mul_X : p * Amax.xiDivP = xi :=
 
 /-- The prime p is not a zero divisor in the period ring A, so A is p-torsion free. -/
 lemma Amax.p_mem_nonZeroDivisors : ↑p ∈ Amax⁰ := by
-  -- The ring obtained by adjoining a root of `p X - ξ` has no `p`-torsion, and this passes to its
-  -- `p`-adic completion.
+  -- The zeroth Witt coordinate of `ξ` is nonzero, and Fontaine's map sends `ξ` to zero.
+  have h_pair : RingTheory.Sequence.IsWeaklyRegular Ainf [(p : Ainf), xi] := by
+    exact (WittVector.isRegular_natCast_cons_singleton_of_map_eq_zero xi
+      (mem_nonZeroDivisors_of_ne_zero constantCoeff_xi_ne_zero) theta theta_xi).toIsWeaklyRegular
   have h_reg : IsSMulRegular (AdjoinRoot (C (p : Ainf) * .X - C xi)) p := by
-    refine .of_right_eq_zero_of_smul fun y hy ↦ ?_
-    obtain ⟨f, rfl⟩ := mk_surjective y
-    have h_dvd : C (p : Ainf) * .X - C xi ∣ C (p : Ainf) * f :=
-      mk_eq_zero.mp ((nsmul_eq_mul p _).symm.trans hy)
-    -- `p` is prime in the polynomial ring: it divides `p X - ξ`, or `p X - ξ` divides `f`
-    rcases (prime_C_iff.mpr Ainf.prime_p).left_dvd_or_dvd_right_of_dvd_mul h_dvd with
-      hp_dvd | h_dvd_f
-    · -- impossible: on constant coefficients, `p` would divide `ξ`
-      have h_const : (p : Ainf) ∣ xi := by simpa using map_dvd constantCoeff hp_dvd
-      exact absurd h_const not_p_dvd_xi
-    · exact mk_eq_zero.mpr h_dvd_f
+    simpa only [IsSMulRegular, Algebra.smul_def, map_natCast, ← nsmul_eq_mul] using
+      h_pair.isSMulRegular_adjoinRoot_C_mul_X_sub_C
+  -- Regularity of `p` passes to the `p`-adic completion.
   refine mem_nonZeroDivisors_iff_left.mpr fun x hx ↦ ?_
   exact (isSMulRegular_completion h_reg).right_eq_zero_of_smul ((nsmul_eq_mul p x).trans hx)
 
@@ -323,7 +323,8 @@ def thetaBPlus : BPlus →ₐ[ℚ_[p]] ℂ_[p] :=
 
 /-- On `A_inf`, `θ` of the period ring A is Fontaine's `θ`. -/
 @[simp]
-lemma thetaAmax_algebraMap : thetaAmax a = theta a := by grind [thetaAmax]
+lemma thetaAmax_algebraMap : thetaAmax a = theta a :=
+  (exists_lift theta 0 (by simp)).choose_spec.1 a
 
 /-- On A, `θ` of B⁺ is `θ` of A followed by the inclusion of `O_C` into `ℂ_p`. -/
 @[simp]
@@ -376,41 +377,33 @@ lemma exists_reduction_mod_p :
     ∃ F : Amax →+* (Ainf ⧸ span {(p : Ainf), xi})[X],
       (∀ P : Ainf[X], F (aeval xiDivP P) = P.map (mk (span {↑p, xi}))) ∧
       ∀ y : Amax, ↑p ∣ y ↔ F y = 0 := by
-  let R : Type := (Ainf ⧸ span {(p : Ainf), xi})[X]
-  -- `p` and `ξ` vanish in `A_inf / (p, ξ)`, hence in `R`
-  have h_zero {c : Ainf} (hc : c ∈ span {(p : Ainf), xi}) : algebraMap Ainf R c = 0 := by
-    rw [Polynomial.algebraMap_apply, Quotient.algebraMap_eq, eq_zero_iff_mem.mpr hc, map_zero]
-  have h_p_zero : (p : R) = 0 := by
-    rw [← map_natCast (algebraMap Ainf R) p, h_zero (subset_span (by simp))]
-  have h_xi : algebraMap Ainf R xi = p * .X := by
-    rw [h_zero (subset_span (by simp)), h_p_zero, zero_mul]
-  -- `R` is killed by `p`, so it is `p`-adically complete, and the universal property of `A` applies
-  have h_complete : IsAdicComplete (span {(p : R)}) R := by
-    rw [h_p_zero, Set.singleton_zero, span_zero]
-    infer_instance
-  obtain ⟨F, hF_alg, hF_X⟩ :
-      ∃ F : Amax →+* R, (∀ c : Ainf, F c = algebraMap Ainf R c) ∧ F xiDivP = .X :=
-    exists_lift (algebraMap Ainf R) .X h_xi
-  have hF (P : Ainf[X]) : F (aeval xiDivP P) = P.map (mk (span {↑p, xi})) := by
-    simp [R, hF_alg, hF_X, aeval_def, eval₂_eq_sum, sum, Polynomial.map]
-  refine ⟨F, hF, fun y ↦ ⟨?_, fun hy ↦ ?_⟩⟩
-  · rintro ⟨c, rfl⟩
-    rw [map_mul, map_natCast, h_p_zero, zero_mul]
-  -- write `y = P(X) + p c`; if `F y = 0` then the reduction of `P` vanishes
-  obtain ⟨P, c, hc⟩ : ∃ (P : Ainf[X]) (c : Amax), y - aeval xiDivP P = p ^ 1 * c :=
-    exists_p_pow_dvd_sub_aeval y 1
-  obtain rfl : y = aeval xiDivP P + p * c := by linear_combination hc
-  have h_map_zero : P.map (mk (span {↑p, xi})) = 0 := by
-    rwa [map_add, map_mul, map_natCast, h_p_zero, zero_mul, add_zero, hF] at hy
-  -- so every coefficient of `P` lies in `(p, ξ)`
-  have hP_map : P ∈ (span {(p : Ainf), xi}).map C :=
-    mem_map_C_iff.mpr fun i ↦ eq_zero_iff_mem.mp (by rw [← coeff_map, h_map_zero, coeff_zero])
-  have hP_mem : P ∈ span {↑p, C xi} := by rwa [map_span, image_pair, map_natCast] at hP_map
-  obtain ⟨a, b, rfl⟩ : ∃ a b : Ainf[X], a * p + b * C xi = P := mem_span_pair.mp hP_mem
-  -- and `ξ = p X` is divisible by `p` in `Amax`
-  refine ⟨aeval xiDivP a + aeval xiDivP b * xiDivP + c, ?_⟩
-  rw [map_add, map_mul, map_mul, map_natCast, aeval_C]
-  linear_combination -aeval xiDivP b * p_mul_X (p := p)
+  let f := C (p : Ainf) * X - C xi
+  let I : Ideal Ainf := span {↑p, xi}
+  let J : Ideal Ainf[X] := span {f}
+  let K : Ideal Ainf[X] := span {↑p}
+  -- Modulo p, the relation pX − ξ imposes exactly ξ = 0 on the coefficients.
+  have heq : J ⊔ K = I.map C := by
+    rw [sup_comm, ← span_insert, map_span, image_pair, map_natCast]
+    rw [show f = -(C xi - (p : Ainf[X]) * X) by simp [f], span_insert, span_singleton_neg,
+      ← span_insert, span_pair_sub_left_mul]
+  let B := AdjoinRoot f
+  let P : Ideal B := span {↑p}
+  have hP : P ^ 1 = K.map (mk J) := (pow_one P).trans (by simp [P, K, map_span]; rfl)
+  -- Passing to the double quotient gives A_inf[X]/(p, pX − ξ), then (A_inf/(p, ξ))[X].
+  let e := (quotEquivOfEq hP).trans <| (DoubleQuot.quotQuotEquivQuotSup J K).trans <|
+    (quotEquivOfEq heq).trans I.polynomialQuotientEquivQuotientPolynomial.symm
+  let π := AdicCompletion.evalₐ P 1
+  refine ⟨e.toRingHom.comp π.toRingHom, fun g ↦ ?_, fun y ↦ ?_⟩
+  · change e (π (aeval xiDivP g)) = _
+    have hg : aeval xiDivP g = (AdicCompletion.of P B (AdjoinRoot.mk f g) : Amax) := by
+      change aeval (algebraMap B (AdicCompletion P B) (AdjoinRoot.root f)) g =
+        algebraMap B (AdicCompletion P B) (AdjoinRoot.mk f g)
+      rw [← AdjoinRoot.aeval_eq, aeval_algebraMap_apply]
+    rw [hg, AdicCompletion.evalₐ_of]
+    exact I.polynomialQuotientEquivQuotientPolynomial_symm_mk g
+  · change (p : Amax) ∣ y ↔ e (π y) = 0
+    refine Iff.trans ?_ (map_eq_zero_iff e e.injective).symm
+    simpa [π, P, B, f, Amax] using! Adic.pow_dvd_iff_evalₐ_eq_zero y 1
 
 /-- Let `f` be a monic polynomial over `A_inf` and `X = ξ / p` (`xiDivP`). If `p ^ m` divides
 `f(X) y` in the period ring A, then it divides `y`. -/
@@ -482,7 +475,9 @@ lemma mem_span_pow_of_p_pow_dvd {a : Ainf} {m : ℕ} (h_dvd : (p : Amax) ^ m ∣
     obtain ⟨c, hc⟩ :
         ∃ c : Ainf, thetaAmax (a : Amax) = thetaAmax ((p : Amax) ^ (m + 1)) * theta c :=
       theta_surjective.exists.mp (map_dvd thetaAmax h_dvd)
-    have h_theta : theta (a - p ^ (m + 1) * c) = 0 := by aesop
+    have h_theta : theta (a - p ^ (m + 1) * c) = 0 := by
+      simpa only [map_sub, map_mul, map_pow, map_natCast, sub_eq_zero, thetaAmax_algebraMap]
+          using hc
     obtain ⟨w, hw⟩ : xi ∣ a - p ^ (m + 1) * c := theta_eq_zero_iff_xi_dvd.mp h_theta
     obtain rfl : a = xi * w + p * (p ^ m * c) := by linear_combination hw
     -- as `ξ = p X` and `p` is regular, `p ^ m` divides `X w`, hence `w`
@@ -504,8 +499,9 @@ end New.Period.Amax
 * `New.Period.thetaBPlus_eq_zero_iff`, `New.Period.thetaBdR_eq_zero_iff`: on `B⁺` and on
   `B_dR⁺` the kernel of `θ` is generated by `ξ`.
 * `New.Period.BdRPlus.isUnit_iff`: the units of `B_dR⁺` are the `x` with `θ x ≠ 0`.
-* `New.Period.BdRPlus.prime_xi`: `ξ` is prime in `B_dR⁺`, which is a discrete valuation ring;
-  `A`, `B⁺` and `B` are domains.
+* The quotient of `B⁺` by `(ξ)` is `ℂ_[p]`, and `New.Period.BPlus.isRegular_xi` gives regularity
+  of `ξ`. The completion criteria make `B_dR⁺` a domain and a discrete valuation ring. This gives
+  the domain instances for `B⁺`, `A` and `B`.
 -/
 
 section BdRPlus
@@ -829,7 +825,9 @@ open scoped Classical in
 /-- The isomorphism of `ℚ_p`-algebras `B⁺ ⧸ span {ξ} ≃ₐ[ℚ_[p]] ℂ_[p]` induced by the surjective
 map `θ : B⁺ → ℂ_p`, whose kernel is generated by `ξ`. -/
 def thetaEquiv :=
-  (quotientEquivAlgOfEq ℚ_[p] (by aesop (add simp mem_span_singleton) : span {↑xi} = _)).trans
+  (quotientEquivAlgOfEq ℚ_[p] (show span {(xi : BPlus)} = _ from by
+    ext y
+    rw [mem_span_singleton, RingHom.mem_ker, thetaBPlus_eq_zero_iff])).trans
     (quotientKerAlgEquivOfSurjective thetaBPlus_surjective)
 
 /-- The ring homomorphism `θ` from `B_dR⁺` to `ℂ_p`: the projection to `B⁺ / ξ B⁺` followed by
@@ -895,33 +893,23 @@ lemma thetaBdR_eq_zero_iff : thetaBdR x = 0 ↔ ↑xi ∣ x := by
     rw [hx, dvd_add_left (dvd_mul_right _ _), h_dvd_y]
   rw [h_theta, h_dvd, thetaBPlus_eq_zero_iff]
 
+local instance : (span {(xi : BPlus)}).IsMaximal :=
+  Ideal.Quotient.maximal_of_isField _
+    (thetaEquiv.toRingEquiv.toMulEquiv.isField (Field.toIsField _))
+
 /-- An element `x` of `B_dR⁺` is a unit if and only if `θ x ≠ 0`. -/
 @[simp]
 lemma BdRPlus.isUnit_iff : IsUnit x ↔ thetaBdR x ≠ 0 := by
-  constructor
-  · intro hx_unit
-    exact (hx_unit.map thetaBdR).ne_zero
-  · intro hx
-    -- if `θ b = (θ x)⁻¹`, then `x * b ≡ 1` modulo `ξ`; by `ξ`-adic completeness `x * b` is a unit
-    obtain ⟨b, hb⟩ : ∃ b : BPlus, thetaBPlus b = (thetaBdR x)⁻¹ := thetaBPlus_surjective _
-    have h_theta : thetaBdR (x * b - 1) = 0 := by
-      rw [map_sub, map_mul, map_one, thetaBdR_algebraMap_BPlus, hb, mul_inv_cancel₀ hx, sub_self]
-    have h_dvd : (xi : BdRPlus) ∣ x * b - 1 := thetaBdR_eq_zero_iff.mp h_theta
-    -- The `ξ`-adic completeness of `B_dR⁺` is given explicitly.
-    have h_unit : IsUnit (x * b) :=
-      @isUnit_of_dvd_sub _ _ _ _ _ isAdicComplete isUnit_one h_dvd
-    exact isUnit_of_mul_isUnit_left h_unit
+  rw [Ne, thetaBdR_eq_zero_iff]
+  exact AdicCompletion.isUnit_iff_not_dvd_of_isMaximal_span x
 
 /-- Every nonzero element of `B_dR⁺` is a power of `ξ` times a unit. -/
 lemma BdRPlus.exists_associated_xi_pow (hx : x ≠ 0) : ∃ n : ℕ, Associated (xi ^ n : BdRPlus) x := by
-  -- `x = ξ ^ n * u` with `ξ ∤ u`, that is, `θ u ≠ 0`: so `u` is a unit
-  have h_not_dvd : ¬∀ m : ℕ, (xi : BdRPlus) ^ m ∣ x :=
-    fun h_all ↦ hx (Adic.eq_zero_of_forall_pow_dvd h_all)
-  obtain ⟨n, u, rfl, hu⟩ := exists_eq_pow_mul_of_not_forall_dvd (xi : BdRPlus) x h_not_dvd
-  have hu_unit : IsUnit u := by
-    rw [isUnit_iff, Ne, thetaBdR_eq_zero_iff]
-    exact hu
-  exact ⟨n, associated_mul_unit_right _ _ hu_unit⟩
+  -- Write `xi` in `BdRPlus` as the image of `algebraMap Ainf BPlus xi` first: otherwise Lean finds
+  -- this identification by unifying through the derived instances of `BdRPlus`, which is slow.
+  rw [Algebra.cast, IsScalarTower.algebraMap_apply Ainf BPlus BdRPlus]
+  exact AdicCompletion.exists_associated_pow_of_isMaximal_span (R := BPlus)
+    (r := algebraMap Ainf BPlus xi) hx
 
 open scoped Classical in
 instance [FaithfulSMul R BPlus] : FaithfulSMul R BdRPlus := by
@@ -940,22 +928,25 @@ instance [FaithfulSMul R BPlus] : FaithfulSMul R BdRPlus := by
 lemma BdRPlus.prime_xi : Prime (xi : BdRPlus) := by
   simp [Prime, Ainf.prime_xi.ne_zero, -isUnit_map_iff]
 
-instance : IsDomain BdRPlus := by
-  have h_nontrivial : Nontrivial BdRPlus := ⟨xi, 0, prime_xi.ne_zero⟩
-  -- nonzero `x`, `y` are associated to powers of `ξ`, so `x * y` is too, and `ξ` is not nilpotent
-  have h_noZeroDivisors : NoZeroDivisors BdRPlus := by
-    refine ⟨?_⟩
-    by_contra! ⟨x, y, hxy, hx, hy⟩
-    obtain ⟨m, hm⟩ := exists_associated_xi_pow hx
-    obtain ⟨n, hn⟩ := exists_associated_xi_pow hy
-    have h_assoc : Associated ((xi : BdRPlus) ^ m * xi ^ n) (x * y) := hm.mul_mul hn
-    -- `A_inf → B_dR⁺` is injective, and `ξ ≠ 0` in the domain `A_inf`
-    simp [hxy, ← map_pow, ← map_mul, Ainf.prime_xi.ne_zero] at h_assoc
-  exact NoZeroDivisors.to_isDomain _
+/-- The element `ξ` is regular in `B⁺`. In `Amax` we have `ξ = p X`; multiplication by the
+monic variable `X` detects divisibility by every power of `p`. -/
+lemma BPlus.isRegular_xi : IsRegular (xi : BPlus) := by
+  have hX : xiDivP ∈ nonZeroDivisors Amax := by
+    refine mem_nonZeroDivisors_iff_left.mpr fun y hy ↦ Adic.eq_zero_of_forall_pow_dvd fun m ↦ ?_
+    exact p_pow_dvd_of_dvd_aeval_mul (f := (X : Ainf[X])) monic_X y m (by simp [hy])
+  apply isRegular_iff_mem_nonZeroDivisors.mpr
+  rw [show (xi : BPlus) = algebraMap Amax BPlus (xi : Amax) from
+    IsScalarTower.algebraMap_apply Ainf Amax BPlus xi]
+  apply IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : Amax))
+  rw [← p_mul_X]
+  exact mul_mem p_mem_nonZeroDivisors hX
+
+instance : IsDomain BdRPlus :=
+  AdicCompletion.isDomain_of_isMaximal_span (R := BPlus) (r := (xi : BPlus)) BPlus.isRegular_xi
 
 instance : IsDiscreteValuationRing BdRPlus :=
-  .ofHasUnitMulPowIrreducibleFactorization
-    ⟨(xi : BdRPlus), prime_xi.irreducible, exists_associated_xi_pow⟩
+  AdicCompletion.isDiscreteValuationRing_of_isMaximal_span (R := BPlus) (r := (xi : BPlus))
+    BPlus.isRegular_xi
 
 instance : IsDomain BPlus := .of_faithfulSMul _ BdRPlus
 
@@ -998,7 +989,7 @@ open algebraMap Ideal New.Period.Amax IsScalarTower Algebra
 rings the multiples of `ξ` are the kernel of `θ`. -/
 lemma New.Period.xi_pow_dvd_of_algebraMap_BPlus_dvd {p : ℕ} [ThePrime p] {a : Ainf} {n : ℕ}
     (h_dvd : (xi : BPlus) ^ n ∣ a) : xi ^ n ∣ a := by
-  have hξ_reg : (xi : BPlus) ∈ nonZeroDivisors BPlus := by simpa using Ainf.prime_xi.ne_zero
+  have hξ_reg := isRegular_iff_mem_nonZeroDivisors.mp BPlus.isRegular_xi
   have h_one (b : Ainf) (hb : (xi : BPlus) ∣ b) : xi ∣ b := by
     rw [← thetaBPlus_eq_zero_iff, thetaBPlus_ainf] at hb
     exact theta_eq_zero_iff_xi_dvd.mp (by simpa using hb)
@@ -1054,9 +1045,8 @@ lemma New.Period.exists_Ainf_eq_of_contraction {p : ℕ} [ThePrime p] (V : Set B
           _ = _ := by simp [z', hy v hv, ← IsScalarTower.algebraMap_apply]
       -- So `u φ c = ξ ^ n d` with `d` in `A_inf`; cancel `ξ ^ n`.
       obtain ⟨d, hd⟩ : xi ^ n ∣ u * frobEnd c := xi_pow_dvd_of_algebraMap_BPlus_dvd ⟨_, h_mul⟩
-      have hξ_ne : (xi : BPlus) ^ n ≠ 0 := pow_ne_zero n (by simpa using Ainf.prime_xi.ne_zero)
-      rw [hd, algebraMap.coe_mul, algebraMap.coe_pow, mul_right_inj' hξ_ne] at h_mul
-      exact ⟨d, z', injective_Amax_BPlus h_mul⟩
+      rw [hd, algebraMap.coe_mul, algebraMap.coe_pow] at h_mul
+      exact ⟨d, z', injective_Amax_BPlus ((BPlus.isRegular_xi.pow n).left h_mul)⟩
   choose a z ha using h_approx
   -- For `k ≤ l`, `p ^ k` divides `a k - a l` in `Amax`, which puts it in `(p, ξ) ^ k`.
   have h_cauchy {k l : ℕ} (hk : k ≤ l) : a k - a l ∈ span {↑p, xi} ^ k := by

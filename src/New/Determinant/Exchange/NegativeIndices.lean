@@ -1,6 +1,16 @@
 module
 
+import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.Matrix.Order
+import Mathlib.RingTheory.PicardGroup
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 public import Lib.Weil.Periods.DescentVanishing
+import Lib.Adelic.Witt.WittTheorem
+import Lib.Cohomology.Etale.Basic
+import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
+import Lib.General.Analysis.MeanValueAndTaylor
 
 /-!
 # Theta coefficients vanish off negative forms
@@ -67,14 +77,9 @@ lemma New.Exchange.exists_unitary_mulVec_eq_single {i : n} (hs_pos : s i = 1) {x
     rw [← hv, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
   have i_length : star (basisFun ℂ n i) ⬝ᵥ signMatrix s *ᵥ basisFun ℂ n i = 1 := by
     simp [signMatrix, hs_pos]
-  obtain ⟨u, hu⟩ : ∃ u : U (signMatrix s),
-      u.val.val * replicateCol Unit (x *ᵥ v) = replicateCol Unit (basisFun ℂ n i) := by
-    refine witt ⟨.I, by simp⟩ hs_herm IsHermitianInvolution.isUnit
-      (.of_ne_zero fun h ↦ by simp [h] at x_length) (.of_ne_zero ((basisFun ℂ n).ne_zero i)) ?_
-    ext
-    simp only [conjTranspose_replicateCol, ← replicateRow_vecMul,
-      replicateRow_mul_replicateCol_apply, ← dotProduct_mulVec, x_length, i_length]
-  exact ⟨u, v, by simpa [← replicateCol_mulVec] using hu⟩
+  obtain ⟨u, hu⟩ := witt_vec ⟨.I, by simp⟩ hs_herm IsHermitianInvolution.isUnit
+    (fun h ↦ by simp [h] at x_length) ((basisFun ℂ n).ne_zero i) (x_length.trans i_length.symm)
+  exact ⟨u, v, by simpa [mulVec_mulVec] using hu⟩
 
 /-- Let `s` have `card b` more negative signs than `t`, and let the positive basis vector `i` be in
 the span of the columns of `x`. There is a unit vector `r`, supported on the negative signs of `s`,
@@ -169,7 +174,7 @@ lemma New.Exchange.realPairWeil_rotation_polyVector {τ : InfinitePlace E} {N : 
       funext fun k ↦ by simpa [mulVec_diagonal, eq_comm (a := (0 : ℂ))] using r_supp k
     -- a rank one update of the identity
     have c_det : (1 + (conj η - 1) • vecMulVec (star r) r).det = η⁻¹ := by
-      rw [← smul_vecMulVec, vecMulVec_eq Unit, det_one_add_mul_comm]
+      rw [TauCeti.det_one_add_smul_vecMulVec]
       simp [r_unit, eq_inv_of_mul_eq_one_right hη]
     simp [hc, principalMinor_eq_det, mul_vecMulVec, neg_r, c_det]
   rw [realPairWeil_polyVector (hx := by simp) (hy := mulSingle_mem_blockDiagAlg τ c_mem),
@@ -407,7 +412,7 @@ lemma New.Exchange.integral_theta_pairWeil_stabilizer_eq_zero {s : n → ℤˣ} 
       · change (p.1 τ' : Matrix n n ℂ) * atRealPlace x' τ' = atRealPlace x' τ'
         obtain rfl | h_ne := eq_or_ne τ' τ
         · simp [p, w, hcx, Matrix.mul_assoc]
-        · simp [p, w, h_ne]
+        · simp [p, h_ne]
       · have hp_fin : (G.adeleMatrix p).map Prod.snd = 1 := by ext; simp [p, w, mul_assoc]
         exact (congrArg (· * x'.map Prod.snd) hp_fin).trans (Matrix.one_mul _)
     have hpC : (⟨p, hpS⟩ : S) ∈ C := ⟨(mulSingle τ c, 1), ⟨by simpa, by simp⟩, rfl⟩
@@ -449,7 +454,7 @@ place, not of the form `-cᴴ c` (`RepresentedBy` fails). (d) The sum over the r
 absolute values of the terms of the unfolded theta integral is integrable (`HasIntegrableTerms`).
 The theta integral `thetaIntegral X Y δ δ f` integrates the kernel of `f` over `[U(Y)]`, in the Weil
 representation of `(X, Y)` in which `δ` is the character of `U(1)` for both spaces: the first fixes
-the action of `U(Y)`, the second that of `U(X)`. Then `centreCoeff` at `H.j • T` of this function on
+the action of `U(Y)`, the second that of `U(X)`. Then `centerCoeff` at `H.j • T` of this function on
 `U(X)`, its Fourier coefficient along the centre of the unipotent radical of `D`, vanishes at `g`.
 -/
 lemma New.Exchange.centreCoeff_eq_zero_of_not_representedBy {r : m → ℤˣ} {ν : AutChar E}
@@ -460,7 +465,7 @@ lemma New.Exchange.centreCoeff_eq_zero_of_not_representedBy {r : m → ℤˣ} {�
     (h_negCount : Fintype.card b + negCount t = negCount s)
     (hδ : δ = ν * H.upsilonU1 ^ Fintype.card b) (hT_unit : IsUnit T)
     (hT_not_neg : ¬RepresentedBy (-1) (T.map toAdele)) (h_int : D.HasIntegrableTerms Y δ δ f g) :
-    D.centreCoeff (H.j • T) (thetaIntegral X Y δ δ f) g = 0 := by
+    D.centerCoeff (H.j • T) (thetaIntegral X Y δ δ f) g = 0 := by
   -- If no rational frame has Gram matrix `T` the coefficient is an empty sum. Otherwise it is the
   -- integral of the term of one frame `x` modulo the rational stabiliser of `x`. The mean of the
   -- term over a compact subgroup `C` of the adelic stabiliser `S` gives an invariant functional
@@ -504,7 +509,7 @@ lemma New.Exchange.centreCoeff_eq_zero_of_not_representedBy {r : m → ℤˣ} {�
   have h_scale (k : C) : (haar : Measure S).map (· * (k : S)) = (1 : NNReal) • haar := by
     simp [haar_map_mul_right_of_isCompact hC]
   -- unfolding: the coefficient is the integral of the term modulo the rational stabiliser
-  have h_unfold : D.centreCoeff (H.j • (xᴴ * Y.J * x))
+  have h_unfold : D.centerCoeff (H.j • (xᴴ * Y.J * x))
         (fun k ↦ ∫ h, pairTheta X Y δ δ f (k, h) * 1 ∂Y.quotMeasure) g =
       ∫ h, D.thetaTerm Y δ δ f g x h * 1 ∂(Y.ratStabilizer x).quotMeasure :=
     (D.centreCoeff_eq_integral_ratStabilizer h_int continuous_const h_fixesLeft_one hT_unit).right

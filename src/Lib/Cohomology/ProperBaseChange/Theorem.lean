@@ -1,8 +1,15 @@
 module
 
+import Mathlib.RingTheory.FreeCommRing
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.RegularLocalRing.Defs
+import Mathlib.RingTheory.Valuation.LocalSubring
 public import Lib.Cohomology.Etale.ProperFunctors
 public import Lib.Cohomology.ProjectiveLine.ChernClass
 public import Lib.Cohomology.ProperBaseChange.SubringSplitting
+import Lib.Cohomology.Etale.DenseSubfunctors
+import Lib.General.Algebra.MultivariatePolynomials
 
 /-!
 # Proper base change over AIC valuation rings and its consequences for ℤ/ℓ-cohomology
@@ -109,16 +116,12 @@ lemma New.Variety.absIntegrallyClosedSubrings.exists_cocone_iSup {Λ : Ab} {F : 
       IsFilteredColimit ((quotientFunctor J γ ⋙ locConstSpec Λ).mapCocone m) := by
   let φ (B : c) : Subring F := B.val.val
   have h_mem (B : c) : γ.range ≤ φ B ∧ IsAbsIntegrallyClosed (φ B) := B.val.prop
-  -- An element of the union lies in all large members, hence so do finitely many elements.
+  -- An element of the union lies in all sufficiently large members.
   have h_ev (x : ↥(iSup φ)) : ∀ᶠ B : c in atTop, x.val ∈ φ B := by
     obtain ⟨B, hB⟩ := (mem_iSup_of_directed hc.directed).mp x.prop
     exact eventually_atTop.mpr ⟨B, fun B' hBB' ↦ hBB' hB⟩
-  have h_aic : IsAbsIntegrallyClosed ↥(iSup φ) := by
-    refine ⟨fun p ↦ ?_⟩
-    obtain ⟨B, hB⟩ : ∃ B : c, ∀ y ∈ p.coeffs, (y : F) ∈ φ B :=
-      (p.coeffs.eventually_all.mpr fun y _ ↦ h_ev y).exists
-    exact (h_mem B).2.exists_root_of_coeffs_subset_range (f := inclusion (le_iSup φ B))
-      fun y hy ↦ ⟨⟨y, hB y hy⟩, rfl⟩
+  have h_aic : IsAbsIntegrallyClosed ↥(iSup φ) :=
+    IsAbsIntegrallyClosed.iSup_of_directed hc.directed fun B ↦ (h_mem B).2
   let S : absIntegrallyClosedSubrings γ :=
     ⟨iSup φ, le_iSup_of_le hne.some (h_mem hne.some).1, h_aic⟩
   -- It is enough that `S / J S` is the colimit of the rings `B / J B`; check this on elements.
@@ -136,6 +139,12 @@ lemma New.Variety.absIntegrallyClosedSubrings.exists_cocone_iSup {Λ : Ab} {F : 
     let f' : φ B' := ⟨f.val, hfB'⟩
     refine ⟨B', hBB'.hom, eq_zero_iff_mem.mpr (mem_of_dvd _ ⟨f', ?_⟩ (mem_map_of_mem _ ha))⟩
     exact Subtype.ext hf_val
+
+/-- The absolutely integrally closed subrings of the residue field of `q`, over `D` through `ξ`:
+the rings `B` that the value maps below are indexed by. -/
+abbrev New.Variety.ResiduePlace.Subrings {Y : PointFunctor} {D P : CommRingCat}
+    (s : Y ⟶ reprBy D) (ξ : Y.obj P) (q : Ideal P) [q.IsMaximal] :=
+  absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp (baseRingMap s ξ).hom)
 
 section ValueMap
 
@@ -162,7 +171,7 @@ private lemma New.Variety.ResiduePlace.residueValue_apply {C : CommRingCat}
 /-- For a place `x` that is finite on `B` and kills `J`, the restriction of `residueValue x` to `B`
 kills the ideal `J B`. -/
 private lemma New.Variety.ResiduePlace.extendedIdeal_le_ker_residueValue_comp
-    {B : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp (baseRingMap s ξ).hom)}
+    {B : Subrings s ξ q}
     {C : CommRingCat} (x : (placesFiniteOn z J B.val).toFunctor.obj C) :
     extendedIdeal J ((algebraMap P q.ResidueField).comp (baseRingMap s ξ).hom) B ≤
       RingHom.ker ((residueValue x.val).comp (B.val.inclusion x.prop.right)) :=
@@ -177,7 +186,7 @@ of `t` to the value of `x` at `t` (`ResiduePlace.baseRingMap_valueMap_mk`). -/
 @[no_expose]
 def New.Variety.ResiduePlace.valueMap {Y : PointFunctor} {D P : CommRingCat} {s : Y ⟶ reprBy D}
     {ξ : Y.obj P} {q : Ideal P} [q.IsMaximal] (z : ValuativeLift s ξ) (J : Ideal D)
-    (B : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp (baseRingMap s ξ).hom)) :
+    (B : Subrings s ξ q) :
     (placesFiniteOn z J B.val).toFunctor ⟶ reprBy ((quotientFunctor J _).obj B) where
   app C := ↾fun x ↦ ⟨ofHom (lift _ ((residueValue x.val).comp (B.val.inclusion x.prop.right))
     (extendedIdeal_le_ker_residueValue_comp x))⟩
@@ -201,7 +210,7 @@ value `c`. -/
 lemma New.Variety.ResiduePlace.baseRingMap_valueMap_mk {Y : PointFunctor} {D P : CommRingCat}
     {s : Y ⟶ reprBy D} {ξ : Y.obj P} {z : ValuativeLift s ξ} {q : Ideal P} [q.IsMaximal]
     {J : Ideal D}
-    (B : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp (baseRingMap s ξ).hom))
+    (B : Subrings s ξ q)
     {C : CommRingCat} {x : (placesFiniteOn z J B.val).toFunctor.obj C} {t : P} {c : C}
     (ht : algebraMap P q.ResidueField t ∈ B.val) (h_graph : (t, c) ∈ placeGraph x.val.val) :
     baseRingMap (B := C) (valueMap z J B) x
@@ -221,7 +230,7 @@ lemma New.Variety.ResiduePlace.isAcyclicOver_of_mem_or_inv_mem {Λ : Ab} {Y : Po
     {D P : CommRingCat}
     [IsAbsIntegrallyClosed D] [PreValuationRing D] {s : Y ⟶ reprBy D} {ξ : Y.obj P}
     {z : ValuativeLift s ξ} {q : Ideal P} [hq : q.IsMaximal] {J : Ideal D} [hJ : J.IsPrime]
-    {B : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp (baseRingMap s ξ).hom)}
+    {B : Subrings s ξ q}
     (hB : ∀ x : q.ResidueField, x ∈ B.val ∨ x⁻¹ ∈ B.val)
     {v : (placesFiniteOn z J B.val).toFunctor ⟶ reprBy ((quotientFunctor J _).obj B)}
     (hv : ∀ {C : CommRingCat} {x : (placesFiniteOn z J B.val).toFunctor.obj C} {t : P} {c : C}
@@ -296,19 +305,15 @@ zero in positive degree) of the maps `v B` commute with enlarging `B`. Here
 for `B`, and `quotientFunctor J _ ⋙ locConstSpec Λ` sends `B` to the locally constant functions on
 the spectrum of `B / J B`. -/
 private lemma New.Variety.ResiduePlace.antitoneFamily_map_locConstClass_eq_of_baseRingMap_eq
-    {v : ∀ B : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp
-      (baseRingMap s ξ).hom),
+    {v : ∀ B : Subrings s ξ q,
       (placesFiniteOn z J B.val).toFunctor ⟶ reprBy ((quotientFunctor J _).obj B)}
-    (hv : ∀ (B : absIntegrallyClosedSubrings
-      ((algebraMap P q.ResidueField).comp (baseRingMap s ξ).hom))
+    (hv : ∀ (B : Subrings s ξ q)
       {C : CommRingCat} {x : (placesFiniteOn z J B.val).toFunctor.obj C} {t : P} {c : C}
       (ht : algebraMap P q.ResidueField t ∈ B.val), (t, c) ∈ placeGraph x.val.val →
         baseRingMap (B := C) (v B) x
           (Ideal.Quotient.mk _ ⟨algebraMap P q.ResidueField t, ht⟩) = c)
-    (h_anti : Antitone fun B : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp
-      (baseRingMap s ξ).hom) ↦ placesFiniteOn z J B.val)
-    (n : ℕ) {B B' : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp
-      (baseRingMap s ξ).hom)}
+    (h_anti : Antitone fun B : Subrings s ξ q ↦ placesFiniteOn z J B.val)
+    (n : ℕ) {B B' : Subrings s ξ q}
     (l : B ⟶ B') (f : (quotientFunctor J _ ⋙ locConstSpec Λ).obj B) :
     (TestCohomology.antitoneFamily h_anti Λ n).map l (locConstClass (mapOnTests (v B)) n f) =
       locConstClass (mapOnTests (v B')) n ((quotientFunctor J _ ⋙ locConstSpec Λ).map l f) := by
@@ -324,8 +329,7 @@ private lemma New.Variety.ResiduePlace.antitoneFamily_map_locConstClass_eq_of_ba
 /-- If `B₃` is the ring generated by `B₁` and `B₂`, the places that are finite on `B₃` are those
 that are finite on both `B₁` and `B₂`. -/
 private lemma New.Variety.ResiduePlace.placesFiniteOn_eq_inf_of_isSplitting
-    {B B₁ B₂ B₃ : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp
-      (baseRingMap s ξ).hom)}
+    {B B₁ B₂ B₃ : Subrings s ξ q}
     (h_split : IsSplitting B B₁ B₂ B₃) :
     placesFiniteOn z J B₃.val = placesFiniteOn z J B₁.val ⊓ placesFiniteOn z J B₂.val := by
   -- After unfolding, both sides say that the place kills `J` and is finite on `B₁` and on `B₂`.
@@ -335,8 +339,7 @@ private lemma New.Variety.ResiduePlace.placesFiniteOn_eq_inf_of_isSplitting
 /-- If every valuation ring over `B` contains `B₁` or `B₂`, then among the places that are finite on
 `B` and kill `J`, those that are finite on `B₁` or on `B₂` are dense (coefficients `Λ`). -/
 private lemma New.Variety.ResiduePlace.isCohomDense_placesFiniteOn_sup_of_isSplitting
-    {B B₁ B₂ B₃ : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp
-      (baseRingMap s ξ).hom)}
+    {B B₁ B₂ B₃ : Subrings s ξ q}
     (h_split : IsSplitting B B₁ B₂ B₃) :
     IsCohomDense (locConstCoeff Λ)
       (((placesFiniteOn z J B₁.val ⊔ placesFiniteOn z J B₂.val).preimage
@@ -358,19 +361,15 @@ over `B₃` the comparison map `locConstClass` is injective in degree `0` and su
 degree below `n`. Then a class `y` of degree `n` (coefficients `Λ`) over `B` whose restrictions to
 `B₁` and `B₂` come from locally constant functions comes from a locally constant function itself. -/
 private lemma New.Variety.ResiduePlace.exists_locConstClass_eq_of_isSplitting
-    {v : ∀ B : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp
-      (baseRingMap s ξ).hom),
+    {v : ∀ B : Subrings s ξ q,
       (placesFiniteOn z J B.val).toFunctor ⟶ reprBy ((quotientFunctor J _).obj B)}
-    (hv : ∀ (B : absIntegrallyClosedSubrings
-      ((algebraMap P q.ResidueField).comp (baseRingMap s ξ).hom))
+    (hv : ∀ (B : Subrings s ξ q)
       {C : CommRingCat} {x : (placesFiniteOn z J B.val).toFunctor.obj C} {t : P} {c : C}
       (ht : algebraMap P q.ResidueField t ∈ B.val), (t, c) ∈ placeGraph x.val.val →
         baseRingMap (B := C) (v B) x
           (Ideal.Quotient.mk _ ⟨algebraMap P q.ResidueField t, ht⟩) = c)
-    (h_anti : Antitone fun B : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp
-      (baseRingMap s ξ).hom) ↦ placesFiniteOn z J B.val)
-    {B B₁ B₂ B₃ : absIntegrallyClosedSubrings ((algebraMap P q.ResidueField).comp
-      (baseRingMap s ξ).hom)}
+    (h_anti : Antitone fun B : Subrings s ξ q ↦ placesFiniteOn z J B.val)
+    {B B₁ B₂ B₃ : Subrings s ξ q}
     (h_split : IsSplitting B B₁ B₂ B₃)
     (h_exact : IsMayerVietorisExact (quotientFunctor J _ ⋙ locConstSpec Λ)
       h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le)
@@ -449,8 +448,7 @@ lemma New.Variety.ResiduePlace.exists_isAcyclicOver_placesFiniteOn {ℓ : ℕ} [
     {D P : CommRingCat} [IsAbsIntegrallyClosed D] [PreValuationRing D] {s : Y ⟶ reprBy D}
       {ξ : Y.obj P}
     (z : ValuativeLift s ξ) (hℓ : IsUnit (ℓ : D)) {q : Ideal P} [q.IsMaximal] (J : Ideal D)
-    [J.IsPrime] (B : absIntegrallyClosedSubrings
-      ((algebraMap P q.ResidueField).comp (baseRingMap s ξ).hom)) :
+    [J.IsPrime] (B : Subrings s ξ q) :
     ∃ σ : ((placesFiniteOn z J B.val).whisker testIncl).toFunctor ⟶
         testIncl ⋙ reprBy ((quotientFunctor J _).obj B),
       IsAcyclicOver σ ⟨ZMod ℓ⟩ := by
@@ -528,7 +526,7 @@ other and the prime `ℓ` is invertible; let `s : Y → h_A` and let `z` be a va
 `ξ ∈ Y(P)`. Then the inclusion into `killingPlaces z q` of those of its places that lie over the
 closed fibre of `Y` (the points whose structure map kills the maximal ideal of `A`) induces
 isomorphisms on cohomology with coefficients `ZMod ℓ` on test rings. -/
-lemma New.Variety.ResiduePlace.isTestCohomEquiv_closedFibre_killingPlaces {ℓ : ℕ} [ThePrime ℓ]
+lemma New.Variety.ResiduePlace.isTestCohomEquiv_closedFiber_killingPlaces {ℓ : ℕ} [ThePrime ℓ]
     {A : Type} [CommRing A]
     [IsAbsIntegrallyClosedLocal A] [PreValuationRing A] {Y : PointFunctor} {P : CommRingCat}
     {s : Y ⟶ reprBy ⟨A⟩}
@@ -591,7 +589,7 @@ other and the prime `ℓ` is a unit; let `s : Y → h_A` and let `z` be a valuat
 Then the inclusion of the preimage of the closed fibre of `Y` (the points where the maximal ideal of
 `A` maps to `0`) into the space of places induces isomorphisms on cohomology with coefficients
 `ZMod ℓ` on test rings. -/
-lemma New.Variety.ResiduePlace.isTestCohomEquiv_closedFibre {ℓ : ℕ} [ThePrime ℓ] {A : Type}
+lemma New.Variety.ResiduePlace.isTestCohomEquiv_closedFiber {ℓ : ℕ} [ThePrime ℓ] {A : Type}
     [CommRing A]
     [IsAbsIntegrallyClosedLocal A] [PreValuationRing A] {Y : PointFunctor} {P : CommRingCat}
     {s : Y ⟶ reprBy ⟨A⟩} {ξ : Y.obj P} (z : ValuativeLift s ξ) (hℓ : IsUnit (ℓ : A)) :
@@ -625,7 +623,7 @@ lemma New.Variety.ResiduePlace.isTestCohomEquiv_closedFibre {ℓ : ℕ} [ThePrim
       have h_idem : IsIdempotentElem (y * t) := by grind [IsIdempotentElem]
       have h_compl : 1 - y * t ∈ q := (hq (y * t) h_idem).resolve_left h_notMem
       simpa using J.add_mem (hqJ h_compl) (J.mul_mem_left y htJ)
-    exact isTestCohomEquiv_closedFibre_killingPlaces z hℓ q
+    exact isTestCohomEquiv_closedFiber_killingPlaces z hℓ q
 
 /-- Proper base change. Let `A` be an absolutely integrally closed local domain that is a valuation
 ring (`PreValuationRing`: of any two elements one divides the other) and in which the prime `ℓ` is
@@ -656,7 +654,7 @@ lemma New.Variety.IsProperOver.proper_base_change {ℓ : ℕ} [ThePrime ℓ] {Y 
     · -- The cover stays dense on the closed fibre.
       rintro _ ⟨_, hy⟩ ⟨x, ⟨⟩⟩
       exact ⟨⟨x, hy⟩, rfl⟩
-    · exact (isTestCohomEquiv_closedFibre z hℓ).bij
+    · exact (isTestCohomEquiv_closedFiber z hℓ).bij
     -- The fibre powers of the cover are proper, so the induction hypothesis applies to them.
     -- `s'` is the structure map to `h_A` of the `m`-th fibre power of the cover.
     let s' := cech.proj (placeSpaceMap z) m 0 ≫ placeSpaceMap z ≫ s
@@ -732,7 +730,7 @@ lemma IsProperOver.injective_map_residue {ℓ n : ℕ} {W : CommRingCat ⥤ Type
         n) := by
   -- By proper base change, restriction to the closed fibre `X₀` of `W_A` (the points that kill the
   -- maximal ideal) is injective, and the inclusion of `X₀` factors through `res : W_κ ⟶ W_A`.
-  let pr : baseChangeOf s a ⟶ reprBy (of A) := fibreProd.snd s (reprMap a)
+  let pr : baseChangeOf s a ⟶ reprBy (of A) := fiberProd.snd s (reprMap a)
   let X₀ : Subfunctor (baseChangeOf s a) := zeroPoints pr (maximalIdeal A)
   let res : baseChangeOf s (a ≫ ofHom (residue A)) ⟶ baseChangeOf s a :=
     baseChangeTransition s (ofHom (residue A)) rfl
@@ -746,7 +744,7 @@ lemma IsProperOver.injective_map_residue {ℓ n : ℕ} {W : CommRingCat ⥤ Type
   -- `w` keeps the point of `W` and replaces the ring map `A → B` by `fromResidue y`.
   let w : X₀.toFunctor ⟶ baseChangeOf s (a ≫ ofHom (residue A)) :=
     { app B := ↾fun y ↦
-        ⟨((fibreProd.fst s (reprMap a)).app B y.val, ⟨fromResidue y⟩), y.val.property⟩
+        ⟨((fiberProd.fst s (reprMap a)).app B y.val, ⟨fromResidue y⟩), y.val.property⟩
       naturality B B' f := by
         -- Both sides have the same point of `W`, and their ring maps agree on each residue class.
         ext y
@@ -754,6 +752,73 @@ lemma IsProperOver.injective_map_residue {ℓ n : ℕ} {W : CommRingCat ⥤ Type
   have h_fac : w ≫ res = X₀.ι := rfl
   refine .of_comp (f := map ⟨ZMod ℓ⟩ w n) fun x y hxy ↦ h_inj ?_
   rwa [← h_fac, map_comp, map_comp]
+
+/-- Base change along `s : W ⟶ reprBy R` is a functor: composing the base-change transitions along
+ring maps `f : B ⟶ C` (`hf : b ≫ f = c`) and `g : C ⟶ E` (`hg : c ≫ g = e`) gives the
+transition along their composite `k = f ≫ g` (`h`). -/
+private lemma baseChangeTransition_comp_eq {W : CommRingCat ⥤ Type 1} {R B C E : CommRingCat}
+    {s : W ⟶ reprBy R} {b : R ⟶ B} {c : R ⟶ C} {e : R ⟶ E} {f : B ⟶ C} {g : C ⟶ E}
+    {k : B ⟶ E} {hf : b ≫ f = c} {hg : c ≫ g = e} (h : f ≫ g = k) :
+    baseChangeTransition s g hg ≫ baseChangeTransition s f hf =
+      baseChangeTransition s k (by rw [← h, ← Category.assoc, hf, hg]) := by
+  subst h
+  exact ((baseChangeFunctor s).map_comp _ _).symm
+
+/-- Let `W` be proper over `R` through `s` (`hs`), `ℓ` a prime invertible in `R` (`hℓ`), and `T` an
+algebraically closed field extending a field `S` over `R` via `a : R ⟶ of S`, where `W_B` denotes
+the base change of `W` along a map `R → B` (here `W_S` along `a`, `W_A` along `a` followed by
+`S → A`, and `W_T` along `a` followed by `S → T`). For an `S`-subalgebra `A` of `T` with an
+`S`-algebra map `β : A →ₐ[S] S`, pulling back a degree-`n` class `x` on `W_A` with coefficients
+`ℤ/ℓ` to `W_S` along `β` and then to `W_T` along `S → T` gives the same class as pulling `x`
+directly to `W_T` along `A ↪ T`. -/
+private lemma IsProperOver.map_baseChangeTransition_comp_section {ℓ n : ℕ}
+    {W : CommRingCat ⥤ Type 1} [ThePrime ℓ] {R : CommRingCat} {s : W ⟶ reprBy R}
+    (hs : IsProperOver s) (hℓ : IsUnit (ℓ : R)) {S T : Type} [Field S] [Field T] [Algebra S T]
+    [IsAlgClosed T] {a : R ⟶ of S} (A : Subalgebra S T) (β : A →ₐ[S] S)
+    (x : H (freeAb.obj (testIncl ⋙ baseChangeOf s (a ≫ ofHom (algebraMap S A))))
+      (locConstCoeff ⟨ZMod ℓ⟩) n) :
+    TestCohomology.map ⟨ZMod ℓ⟩ (baseChangeTransition s (ofHom (algebraMap S T)) (a := a) rfl) n
+        (TestCohomology.map ⟨ZMod ℓ⟩
+          (baseChangeTransition s (ofHom β.toRingHom)
+            (a := a ≫ ofHom (algebraMap S A)) (b := a) (congr(a ≫ ofHom $(β.comp_algebraMap))))
+          n x) =
+      TestCohomology.map ⟨ZMod ℓ⟩
+        (baseChangeTransition s (ofHom A.val.toRingHom) (a := a ≫ ofHom (algebraMap S A)) rfl)
+        n x := by
+  let α : of S ⟶ of A := ofHom (algebraMap S A)
+  let fib {B : CommRingCat} (b : R ⟶ B) : CommRingCat ⥤ Type 1 := Variety.baseChangeOf s b
+  let inc : fib (a ≫ ofHom (algebraMap S T)) ⟶ fib (a ≫ α) :=
+    baseChangeTransition s (ofHom A.val.toRingHom) rfl
+  let sec : fib a ⟶ fib (a ≫ α) :=
+    baseChangeTransition s (ofHom β.toRingHom) (congr(a ≫ ofHom $(β.comp_algebraMap)))
+  -- Take a valuation ring `V ⊇ A` of `T` whose maximal ideal contains the kernel of `β`.
+  obtain ⟨V, hV, h_ker⟩ : ∃ V : ValuationSubring T, A.toSubring ≤ V.toSubring ∧
+      A.toSubring.subtype '' RingHom.ker β ⊆ V.nonunits :=
+    image_subset_nonunits_valuationSubring _ (RingHom.ker_ne_top β)
+  let i : of A ⟶ of V := ofHom (Subring.inclusion hV)
+  let toA : fib (a ≫ α ≫ i) ⟶ fib (a ≫ α) := baseChangeTransition s i rfl
+  let toS : fib (a ≫ α ≫ i) ⟶ fib a := baseChangeTransition s (α ≫ i) rfl
+  -- As `c - β c` lies in that kernel, `A → V` and `A → S → V` agree in the residue field of `V`.
+  -- So `x` and its pull-back along the section have the same image on the fibre over that field,
+  -- hence on `W_V` by `injective_map_residue`.
+  have h_agree : map ⟨ZMod ℓ⟩ toS n (map _ sec n x) = map _ toA n x := by
+    apply hs.injective_map_residue hℓ
+    simp only [← map_comp]
+    congr 2
+    -- Both sides are transitions (`baseChangeTransition_comp_eq`), along the two ring maps
+    -- `A → κ(V)` in question.
+    have h_res : ofHom β.toRingHom ≫ (α ≫ i) ≫ ofHom (residue V) = i ≫ ofHom (residue V) :=
+      CommRingCat.hom_ext (RingHom.ext fun c ↦ Ideal.Quotient.eq.mpr (V.coe_mem_nonunits_iff.mp
+        (h_ker ⟨_, (RingHom.sub_mem_ker_iff _).mpr (β.commutes _), rfl⟩)))
+    exact ((Category.assoc ..).symm.trans
+      (congrArg (· ≫ sec) (baseChangeTransition_comp_eq rfl))).trans
+      ((baseChangeTransition_comp_eq h_res).trans (baseChangeTransition_comp_eq rfl).symm)
+  -- Pull this equality back to the generic fibre `W_T` of `W_V`.
+  let gen : fib (a ≫ ofHom (algebraMap S T)) ⟶ fib (a ≫ α ≫ i) :=
+    baseChangeTransition s (ofHom V.subtype) rfl
+  calc _ = map _ gen n (map _ toS n (map _ sec n x)) := map_comp gen toS _
+    _ = map _ gen n (map _ toA n x) := congrArg _ h_agree
+    _ = map _ inc n x := (map_comp gen toA x).symm
 
 variable {ℓ n : ℕ} {W : CommRingCat ⥤ Type 1} [ThePrime ℓ] {R S T : CommRingCat} {s : W ⟶ reprBy R}
 
@@ -780,7 +845,7 @@ lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ 
   let A (t : Finset T) : Subalgebra S T := adjoin S t
   let α (t : Finset T) : S ⟶ of (A t) := ofHom (algebraMap S (A t))
   have (t : Finset T) : Algebra.FiniteType S (A t) := .adjoin_of_finite t.finite_toSet
-  have β (t : Finset T) : A t →ₐ[S] S := (nullstellensatz_exists_le_ker bot_ne_top).choose
+  let β (t : Finset T) : A t →ₐ[S] S := (nullstellensatz_exists_le_ker bot_ne_top).choose
   -- The maps `W_T ⟶ W_(A t) ⟶ W_S`, and the section `W_S ⟶ W_(A t)` given by the point `β t`;
   -- `fib b` is `W_B`.
   let fib {B : CommRingCat} (b : R ⟶ B) : CommRingCat ⥤ Type 1 := Variety.baseChangeOf s b
@@ -791,16 +856,10 @@ lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ 
     congr(a ≫ ofHom $((β t).comp_algebraMap))
   let sec (t : Finset T) : fib a ⟶ fib (a ≫ α t) :=
     baseChangeTransition s (ofHom (β t).toRingHom) (h_section t)
-  -- Base change is a functor: transitions compose, along the composite `k` of the ring maps, and
-  -- the transition along an identity is the identity. Equalities of transitions below are reduced
-  -- by `h_tri` and `h_one` to equalities of ring maps, which the kernel checks far faster than
-  -- pointwise equalities of maps of functors.
-  have h_tri {B C E : CommRingCat} {b : R ⟶ B} {c : R ⟶ C} {e : R ⟶ E} {f : B ⟶ C} {g : C ⟶ E}
-      {k : B ⟶ E} {hf : b ≫ f = c} {hg : c ≫ g = e} (h : f ≫ g = k) :
-      baseChangeTransition s g hg ≫ baseChangeTransition s f hf =
-        baseChangeTransition s k (by rw [← h, ← Category.assoc, hf, hg]) := by
-    subst h
-    exact ((baseChangeFunctor s).map_comp _ _).symm
+  -- Base change is a functor: transitions compose (`baseChangeTransition_comp_eq`), and the
+  -- transition along an identity is the identity. Equalities of transitions below are reduced by
+  -- `baseChangeTransition_comp_eq` and `h_one` to equalities of ring maps, which the kernel checks
+  -- far faster than pointwise equalities of maps of functors.
   have h_one {B : CommRingCat} {b : R ⟶ B} {k : B ⟶ B} {hk : b ≫ k = b} (h : k = 𝟙 B) :
       baseChangeTransition s k hk = 𝟙 _ := by
     subst h
@@ -814,47 +873,26 @@ lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ 
       (hg : ∀ x, g x = 0 → x = 0) : Function.Injective g := (injective_iff_map_eq_zero g).mpr hg
   refine ⟨injective_of_eq_zero _ fun x hx ↦ ?_, fun y ↦ ?_⟩
   · -- A class that dies on `W_T` dies on some `W_(A t)`; pull back along the section.
-    have h_inc_prj : inc ∅ ≫ prj ∅ = baseChangeTransition s φ rfl := h_tri rfl
+    have h_inc_prj : inc ∅ ≫ prj ∅ = baseChangeTransition s φ rfl :=
+      baseChangeTransition_comp_eq rfl
     obtain ⟨t, f, ht⟩ := h_dies ∅ (map _ (prj ∅) n x) ((map_comp (inc ∅) (prj ∅) x).symm.trans
       ((congrArg (fun u ↦ map _ u n x) h_inc_prj).trans hx))
     -- `tr` is the transition `W_(A t) ⟶ W_(A ∅)`; `sec t` is a section of `prj t = tr ≫ prj ∅`.
     let tr : fib (a ≫ α t) ⟶ fib (a ≫ α ∅) :=
       baseChangeTransition s (ofHom (Subalgebra.inclusion (adjoin_mono f.le)).toRingHom) rfl
-    have h_tr : tr ≫ prj ∅ = prj t := h_tri rfl
+    have h_tr : tr ≫ prj ∅ = prj t := baseChangeTransition_comp_eq rfl
     have h_ret : α t ≫ ofHom (β t).toRingHom = 𝟙 S :=
       CommRingCat.hom_ext (RingHom.ext (β t).commutes)
-    have h_sec : sec t ≫ prj t = 𝟙 (fib a) := (h_tri rfl).trans (h_one h_ret)
+    have h_sec : sec t ≫ prj t = 𝟙 (fib a) :=
+      (baseChangeTransition_comp_eq rfl).trans (h_one h_ret)
     rw [← TestCohomology.map_id_apply x]
     exact map_eq_zero_of_factors (w := sec t) (v := tr ≫ prj ∅)
       ((congrArg (sec t ≫ ·) h_tr).trans h_sec) ((map_comp tr (prj ∅) x).trans ht)
-  · -- A class on `W_T` comes from some `x` on `W_(A t)`. Take a valuation ring `V ⊇ A t` of `T`
-    -- whose maximal ideal contains the kernel of `β t`.
+  · -- A class on `W_T` comes from some `x` on `W_(A t)`, and pulling back along the section `β t`
+    -- gives its preimage on `W_S` (`IsProperOver.map_baseChangeTransition_comp_section`).
     obtain ⟨t, x, rfl⟩ : ∃ t x, map ⟨ZMod ℓ⟩ (inc t) n x = y := h_comes y
-    obtain ⟨V, hV, h_ker⟩ : ∃ V : ValuationSubring T, (A t).toSubring ≤ V.toSubring ∧
-        (A t).toSubring.subtype '' RingHom.ker (β t) ⊆ V.nonunits :=
-      image_subset_nonunits_valuationSubring _ (RingHom.ker_ne_top (β t))
-    let i : of (A t) ⟶ of V := ofHom (Subring.inclusion hV)
-    let toA : fib (a ≫ α t ≫ i) ⟶ fib (a ≫ α t) := baseChangeTransition s i rfl
-    let toS : fib (a ≫ α t ≫ i) ⟶ fib a := baseChangeTransition s (α t ≫ i) rfl
-    -- As `c - β t c` lies in that kernel, `A t → V` and `A t → S → V` agree in the residue field of
-    -- `V`. So `x` and its pull-back along the section have the same image on the fibre over that
-    -- field, hence on `W_V` by `injective_map_residue`.
-    have h_agree : map ⟨ZMod ℓ⟩ toS n (map _ (sec t) n x) = map _ toA n x := by
-      apply hs.injective_map_residue hℓ
-      simp only [← map_comp]
-      congr 2
-      -- Both sides are transitions (`h_tri`), along the two ring maps `A t → κ(V)` in question.
-      have h_res : ofHom (β t).toRingHom ≫ (α t ≫ i) ≫ ofHom (residue V) = i ≫ ofHom (residue V) :=
-        CommRingCat.hom_ext (RingHom.ext fun c ↦ Ideal.Quotient.eq.mpr (V.coe_mem_nonunits_iff.mp
-          (h_ker ⟨_, (RingHom.sub_mem_ker_iff _).mpr ((β t).commutes _), rfl⟩)))
-      exact ((Category.assoc ..).symm.trans (congrArg (· ≫ sec t) (h_tri rfl))).trans
-        ((h_tri h_res).trans (h_tri rfl).symm)
-    -- Pull this equality back to the generic fibre `W_T` of `W_V`.
-    let gen : fib (a ≫ φ) ⟶ fib (a ≫ α t ≫ i) := baseChangeTransition s (ofHom V.subtype) rfl
-    refine ⟨map _ (sec t) n x, ?_⟩
-    calc _ = map _ gen n (map _ toS n (map _ (sec t) n x)) := map_comp gen toS _
-      _ = map _ gen n (map _ toA n x) := congrArg _ h_agree
-      _ = map _ (inc t) n x := (map_comp gen toA x).symm
+    exact ⟨map _ (sec t) n x,
+      hs.map_baseChangeTransition_comp_section hℓ (A t) (β t) x⟩
 
 /-- If every element of `I` divides `b`, then the points at which `b` becomes a unit lie among
 the points at which every element of `I` becomes a unit. -/
@@ -876,13 +914,13 @@ vanishes on the points of `W_T` at which `b` becomes a unit and on those at whic
 unit, then it vanishes on the points at which `b + c` becomes a unit. -/
 private lemma map_unitPoints_ι_add_eq_zero {T : TestRing} {a : R ⟶ of T.obj}
     {x : H (freeAb.obj (testIncl ⋙ baseChangeOf s a)) (locConstCoeff ⟨ZMod ℓ⟩) n} {b c : T.obj}
-    (hb : map ⟨ZMod ℓ⟩ (unitPoints (fibreProd.snd s (reprMap a)) {b}).ι n x = 0)
-    (hc : map ⟨ZMod ℓ⟩ (unitPoints (fibreProd.snd s (reprMap a)) {c}).ι n x = 0) :
-    map ⟨ZMod ℓ⟩ (unitPoints (fibreProd.snd s (reprMap a)) {b + c}).ι n x = 0 := by
+    (hb : map ⟨ZMod ℓ⟩ (unitPoints (fiberProd.snd s (reprMap a)) {b}).ι n x = 0)
+    (hc : map ⟨ZMod ℓ⟩ (unitPoints (fiberProd.snd s (reprMap a)) {c}).ι n x = 0) :
+    map ⟨ZMod ℓ⟩ (unitPoints (fiberProd.snd s (reprMap a)) {b + c}).ι n x = 0 := by
   -- An idempotent `e` with `b ∣ e * c` and `c ∣ (1 - e) * b` cuts the points where `b + c` is a
   -- unit into two disjoint pieces, on one of which `c` is a unit and on the other `b`. By
   -- Mayer–Vietoris a class there is determined by its restrictions to the two pieces.
-  let U : Set T.obj → Subfunctor (baseChangeOf s a) := unitPoints (fibreProd.snd s (reprMap a))
+  let U : Set T.obj → Subfunctor (baseChangeOf s a) := unitPoints (fiberProd.snd s (reprMap a))
   obtain ⟨e, he, h_bc, h_cb⟩ : ∃ e : T.obj, IsIdempotentElem e ∧ b ∣ e * c ∧ c ∣ (1 - e) * b :=
     T.property.isComparableRing b c
   -- `P d` is the set of points at which `(1 - d) * (b + c)` is a unit.
@@ -900,15 +938,15 @@ private lemma map_unitPoints_ι_add_eq_zero {T : TestRing} {a : R ⟶ of T.obj}
   -- A point of `U {b + c}` that kills `d` lies in `P d`, and the points that kill `e` or `1 - e`
   -- are dense.
   have h_mem_piece {B : CommRingCat} (y : (baseChangeOf s a).obj B) (d : T.obj)
-      (hy : IsUnit (baseRingMap (fibreProd.snd s (reprMap a)) y (b + c)))
-      (hd : baseRingMap (fibreProd.snd s (reprMap a)) y d = 0) : y ∈ (P d).obj B := by
+      (hy : IsUnit (baseRingMap (fiberProd.snd s (reprMap a)) y (b + c)))
+      (hd : baseRingMap (fiberProd.snd s (reprMap a)) y d = 0) : y ∈ (P d).obj B := by
     rintro _ rfl
     rwa [map_mul, map_sub, map_one, hd, sub_zero, one_mul]
   have h_dense : IsCohomDense (locConstCoeff ⟨ZMod ℓ⟩)
       (((P e ⊔ P (1 - e)).preimage (U {b + c}).ι).whisker testIncl) := by
     -- the structure map `T → B` of a point, as a morphism of test rings
     let toT : testIncl ⋙ (U {b + c}).toFunctor ⟶ reprBy T :=
-      .mk fun _ ↦ ↾fun y ↦ ⟨⟨baseRingMap (fibreProd.snd s (reprMap a)) y.val⟩⟩
+      .mk fun _ ↦ ↾fun y ↦ ⟨⟨baseRingMap (fiberProd.snd s (reprMap a)) y.val⟩⟩
     refine .of_preimage_le (hasPartitions_locConstCoeff.isCohomDense_partition (A := T) _ he)
       toT fun _ y k ↦ ?_
     exact k.imp (h_mem_piece y.val e (y.property _ rfl))
@@ -933,7 +971,7 @@ private lemma map_unitPoints_ι_add_eq_zero {T : TestRing} {a : R ⟶ of T.obj}
 private def unitVanishingIdeal (T : TestRing) (a : R ⟶ of T.obj)
     (x : H (freeAb.obj (testIncl ⋙ baseChangeOf s a)) (locConstCoeff ⟨ZMod ℓ⟩) n) :
     Ideal T.obj where
-  carrier := {b : T.obj | map ⟨ZMod ℓ⟩ (unitPoints (fibreProd.snd s (reprMap a)) {b}).ι n x = 0}
+  carrier := {b : T.obj | map ⟨ZMod ℓ⟩ (unitPoints (fiberProd.snd s (reprMap a)) {b}).ι n x = 0}
   add_mem' hb hc := map_unitPoints_ι_add_eq_zero hb hc
   -- no point makes `0` a unit except over the zero ring
   zero_mem' := hasPartitions_locConstCoeff.eq_zero_of_zero_ring (by simp [unitPoints]) ..
@@ -950,11 +988,11 @@ private lemma exists_notMem_map_unitPoints_ι_eq_zero_of_map_residue_eq_zero (hs
     (hP : map ⟨ZMod ℓ⟩
       (baseChangeTransition s (ofHom (algebraMap T.obj P.asIdeal.ResidueField)) (a := a) rfl) n
       x = 0) :
-    ∃ b ∉ P.asIdeal, map ⟨ZMod ℓ⟩ (unitPoints (fibreProd.snd s (reprMap a)) {b}).ι n x = 0 := by
+    ∃ b ∉ P.asIdeal, map ⟨ZMod ℓ⟩ (unitPoints (fiberProd.snd s (reprMap a)) {b}).ι n x = 0 := by
   -- The class vanishes over the local ring at `P` by `injective_map_residue`, so on `U M` for the
   -- complement `M` of `P`; by continuity it vanishes on `U t` for a finite `t ⊆ M`; take
   -- `b = ∏ t`.
-  let U : Set T.obj → Subfunctor (baseChangeOf s a) := unitPoints (fibreProd.snd s (reprMap a))
+  let U : Set T.obj → Subfunctor (baseChangeOf s a) := unitPoints (fiberProd.snd s (reprMap a))
   let M : Submonoid T.obj := P.asIdeal.primeCompl
   obtain ⟨h_aic_local, h_valuation, -⟩ := T.property.exists_valuationSubring_atPrime P.asIdeal
   let loc : baseChangeOf s (a ≫ ofHom (algebraMap T.obj (Localization M))) ⟶ baseChangeOf s a :=
@@ -963,16 +1001,16 @@ private lemma exists_notMem_map_unitPoints_ι_eq_zero_of_map_residue_eq_zero (hs
   have h_loc : map ⟨ZMod ℓ⟩ loc n x = 0 := hs.injective_map_residue hℓ (by simpa [← map_comp])
   -- `loc` is the pull-back of the localisation map, whose image holds the points inverting `M`.
   obtain ⟨w, h_fac⟩ : ∃ w, w ≫ loc = (U M).ι := by
-    let pr : baseChangeOf s a ⟶ reprBy (of T.obj) := fibreProd.snd s (reprMap a)
-    have h_pb : IsPullback (fibreProd.snd ..) loc (reprMap (ofHom (algebraMap ..))) pr :=
-      isPullback_fibreProd.of_bot rfl isPullback_fibreProd
+    let pr : baseChangeOf s a ⟶ reprBy (of T.obj) := fiberProd.snd s (reprMap a)
+    have h_pb : IsPullback (fiberProd.snd ..) loc (reprMap (ofHom (algebraMap ..))) pr :=
+      isPullback_fiberProd.of_bot rfl isPullback_fiberProd
     let toImage := fromPreimage _ pr ≫ homOfLe (unitPoints_le_range_reprMap (Localization M) M)
     exact ⟨_, h_pb.lift_snd _ (U M).ι
       ((Category.assoc ..).trans
         (toImage ≫= IsIso.inv_hom_id_assoc (toRange (uliftCoyoneda.map _)) (ι _)))⟩
   have h_rep (I : Set T.obj) : IsRelAffine (U I).ι :=
     isRelAffine_ι_of_forall_map_mem_iff fun y ↦
-      ⟨∅, baseRingMap (fibreProd.snd s (reprMap a)) y '' I, by simp [U, unitPoints]⟩
+      ⟨∅, baseRingMap (fiberProd.snd s (reprMap a)) y '' I, by simp [U, unitPoints]⟩
   have h_anti_U : Antitone U := fun _I _I' h_le _C _y hy c hc ↦ hy c (h_le hc)
   -- `U M` is the intersection of the `U t`, so its cohomology is the filtered colimit of theirs
   have h_cont := ((hs.baseChange a).isCohomContinuous
@@ -1025,7 +1063,7 @@ lemma IsProperOver.isOpen_zero_set_and_eq_zero (hs : IsProperOver s) (hℓ : IsU
   -- If `x` vanishes at every prime, the zero locus of `J` is empty, so `1 ∈ J`; and `1` is a
   -- unit at every point.
   have h_empty : zeroLocus (J : Set T.obj) = ∅ := compl_univ_iff.mp (hz.symm.trans h_univ)
-  have h_one : map ⟨ZMod ℓ⟩ (unitPoints (fibreProd.snd s (reprMap a)) {1}).ι n x = 0 :=
+  have h_one : map ⟨ZMod ℓ⟩ (unitPoints (fiberProd.snd s (reprMap a)) {1}).ι n x = 0 :=
     (eq_top_iff_one J).mp (zeroLocus_empty_iff_eq_top.mp h_empty)
   rw [← TestCohomology.map_id_apply x]
   exact map_eq_zero_of_factors (lift_ι (𝟙 _) fun _ _ ↦ by simp [unitPoints]) h_one
@@ -1123,7 +1161,7 @@ ideals `I` is zero is proper over `A`: a universal point `a` of `X_A`, taken mod
 private lemma isProperOver_botLocusBaseChange {p : X ⟶ reprBy (CommRingCat.of ℤ)}
     (hX : IsProperOver p) :
     IsProperOver ((botLocusBaseChange I p).ι ≫
-      fibreProd.snd p (reprMap (zIsInitial.to (of A)))) := by
+      fiberProd.snd p (reprMap (zIsInitial.to (of A)))) := by
   let XA : CommRingCat ⥤ Type 1 := baseChangeOf p (zIsInitial.to (of A))
   let W : Subfunctor XA := botLocusBaseChange I p
   obtain ⟨h_sep, T, a, ha⟩ := hX.baseChange (zIsInitial.to (of A))
@@ -1167,7 +1205,7 @@ lemma IdealFamily.isDetectedAtPoints_of_proper [InvertsPrime A ℓ]
   -- claims then come from `IsProperOver.isOpen_zero_set_and_eq_zero` and
   -- `IsProperOver.isTestCohomEquiv_field_extension`.
   let W : Subfunctor (baseChangeOf p (zIsInitial.to (of A))) := botLocusBaseChange I p
-  let s : W.toFunctor ⟶ reprBy (of A) := W.ι ≫ fibreProd.snd p (reprMap (zIsInitial.to (of A)))
+  let s : W.toFunctor ⟶ reprBy (of A) := W.ι ≫ fiberProd.snd p (reprMap (zIsInitial.to (of A)))
   have hs : IsProperOver s := isProperOver_botLocusBaseChange I hX
   -- `κ` compares `ℤ/ℓ` on all tests with `F` through `β`; `Wc c = W_c`, and `U c` is the part of
   -- `h_c` where `I = 0`.

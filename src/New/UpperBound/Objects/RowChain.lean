@@ -1,6 +1,7 @@
 module
 
 public import New.UpperBound.Objects.Rows
+public import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
 
 /-!
 # The chain of theta lifts ι_μ along the spaces Y_j: level, character and 𝖦-equivariance
@@ -104,6 +105,13 @@ lemma isArrow_datumY (ϑ : D.TameChar) {j : ℕ} (hj : j < D.m) :
   -- tensored with a finite datum is an arrow both ways.
   (paramsCorrespond_paramY hj).isEdge_jointHarmonic.isArrow _ _ (pointDatumY ϑ j).prop
 
+/-- For j < m the datum `New.Data.datumY` ϑ j of lift j + 1 is an arrow from forms on Y_j to forms
+on Y_(j+1). -/
+lemma isArrow_thetaKernelY_datumY (ϑ : D.TameChar) {j : ℕ} (hj : j < D.m) :
+    IsArrow (thetaKernelY ϑ j) (typeKernel (D.paramY j) (D.signsY j))
+      (typeKernel (D.paramY (j + 1)) (D.signsY (j + 1))) (datumY ϑ j) :=
+  (isArrow_datumY ϑ hj).left
+
 /-- For j < m the datum `New.Data.datumY` ϑ j of lift j + 1 is an arrow for the swapped Weil
 representation, from forms of the conjugate type on Y_(j+1) to forms of the conjugate type on
 Y_j. -/
@@ -132,7 +140,7 @@ def lastResidueLevel (ϑ : D.TameChar) :
 
 /-- A family lies in `New.Data.lastResidueLevel` if and only if it is 1 at the chosen places above
 p₀, p₁ and block upper triangular at the places of Q. -/
-lemma mem_lastResidueLevel (ϑ : D.TameChar) {g : LevelReductionsY ϑ D.m} :
+lemma mem_lastResidueLevel {ϑ : D.TameChar} {g : LevelReductionsY ϑ D.m} :
     g ∈ lastResidueLevel ϑ ↔
       (∀ x : (D.levelPlaces ϑ).ChosenIndex, g (Sum.inl x) = 1) ∧
       ∀ x : (D.levelPlaces ϑ).TwistIndex, g (Sum.inr x) ∈ parabolic (blockNumber D.m) := by
@@ -143,7 +151,7 @@ lemma mem_lastResidueLevel (ϑ : D.TameChar) {g : LevelReductionsY ϑ D.m} :
 lemma eq_one_of_mem_lastResidueLevel (ϑ : D.TameChar) {g : LevelReductionsY ϑ D.m}
     (hg : g ∈ lastResidueLevel ϑ) (x : (D.levelPlaces ϑ).ChosenIndex) :
     g (Sum.inl x) = 1 :=
-  ((mem_lastResidueLevel ϑ).mp hg).left x
+  (mem_lastResidueLevel.mp hg).left x
 
 /-- For a tame character ϑ, the component of a family in `New.Data.lastResidueLevel` at any level
 place (a chosen place above p₀, p₁ or a place of the modulus Q of ϑ) is block upper triangular for
@@ -152,7 +160,7 @@ lemma mem_parabolic_of_mem_lastResidueLevel (ϑ : D.TameChar) {g : LevelReductio
     (hg : g ∈ lastResidueLevel ϑ)
     (x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex) :
     g x ∈ parabolic (blockNumber D.m) := by
-  obtain ⟨h_one, h_tri⟩ := (mem_lastResidueLevel ϑ).mp hg
+  obtain ⟨h_one, h_tri⟩ := mem_lastResidueLevel.mp hg
   cases x with
   | inl x =>
     rw [h_one x]
@@ -298,7 +306,7 @@ lemma formRep_lowerChainUpTo_eq_lowerChainUpTo_smul (ϑ : D.TameChar) {j : ℕ} 
           (liftY ϑ j (lowerChainUpTo ϑ j y))
       _ = c_last • liftY ϑ j ((D.spaceY j).formRep (typeKernel (D.paramY j) (D.signsY j))
             (liftResidue g').val (lowerChainUpTo ϑ j y)) :=
-        formRep_liftY ϑ j (isArrow_datumY ϑ hj).left hk (reduceFamily_liftResidue g') h_incl
+        formRep_liftY ϑ j (isArrow_thetaKernelY_datumY ϑ hj) hk (reduceFamily_liftResidue g') h_incl
           (lowerChainUpTo ϑ j y)
       _ = c_last • liftY ϑ j (lowerChainUpTo ϑ j (c_init • D.principalRep (D.spaceY 0) s y)) := by
         rw [ih (Nat.le_of_succ_le hj) _ g' (reduceFamily_liftResidue g') hA_tri h_first]
@@ -424,7 +432,9 @@ lemma lowerChain_principalRep (ϑ : D.TameChar) (s : D.chosenGL)
   have h_row (x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex) (a b : D.Y D.m)
       (ha : blockNumber D.m a ≠ 0) : g x a b = if a = b then 1 else 0 := by
     cases x with
-    | inl x => exact extendGL_apply_of_notMem_range _ (s x) (by rwa [← blockNumber_eq_zero_iff]) b
+    | inl x =>
+        exact (BlockIndex.firstBlock D.m).coe_extendGL_apply_of_notMem_left (s x)
+          (by rwa [← blockNumber_eq_zero_iff]) b
     | inr x => rfl
   have h_first (x : (D.levelPlaces ϑ).ChosenIndex) :
       (g (Sum.inl x)).val.submatrix (BlockIndex.firstBlock D.m) (BlockIndex.firstBlock D.m) =

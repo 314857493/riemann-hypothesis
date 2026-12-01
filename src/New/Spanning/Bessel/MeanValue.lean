@@ -1,8 +1,14 @@
 module
 
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Bessel.FrameFibre
-public import Lib.DiscreteSeries.Bruhat.ComplexPlace
 public import New.Spanning.Bessel.GramSection
+import Lib.Adelic.Adeles.AdditiveCharacter
+import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
+import Lib.DiscreteSeries.Bruhat.ComplexPlace
+import Lib.DiscreteSeries.Haar.TotalMass
 
 /-!
 # The mean value inequality over the Gram matrix of two frames
@@ -14,7 +20,7 @@ the matrix `Z` of the products of `e` with `γ e`, over the open set `Ω = New.S
 invertible `Z` whose inverse has last diagonal entry of absolute value less than `1`.
 
 On the frames `y = γ e` the fibre measure of the Gram map is compared with Haar measure in
-`New.LeGramFibre.mconv_fixerHaar_le`. This file bounds the same fibre measure from below, by `dZ`
+`New.LeGramFiber.mconv_fixerHaar_le`. This file bounds the same fibre measure from below, by `dZ`
 times a measure on the frames whose products with `e` form the matrix `Z`. Such a frame is `y' Z`
 with `y'` dual to `e`. The first `ϱ` vectors of `y'` are moved by `𝖴⁰`, and the part of the last one
 in `X₀ = ℂ ^ κ` runs over a sphere.
@@ -94,7 +100,7 @@ theorem lintegral_fixerHaar_eq_inv {φ : 𝔰.G₁ → ℝ≥0∞} (hφ : Measur
     mem_besselS_of_mem_besselFixer (mem_besselFixer_of_mem_besselH (toBesselH_mem h⁻¹))
   rw [← ((measurePreserving_conj_bessel mem_besselU0_iff_apply besselS_le_normalizer_besselU0
     h_mem).comp (measurePreserving_inv 𝔰.besselHaar₀)).lintegral_comp (by fun_prop)]
-  simp [mul_assoc]
+  simp
 
 /-! ### Tuples dual to the frame -/
 
@@ -139,6 +145,7 @@ def dualFrameOfGram (T : 𝔰.FrameMatrix) : Matrix 𝔰.BesselIndex (Fin (𝔰.
       -Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ (fun a : Fin 𝔰.ϱ ↦ T a.castSucc 𝔰.top) +
         𝔰.definiteCols *ᵥ √(1 + (T 𝔰.top 𝔰.top).re) • Pi.single 𝔰.k₀ 1)
 
+/-- The dual frame assignment map constructed from the Gram matrix is continuous. -/
 @[fun_prop]
 theorem continuous_dualFrameOfGram : Continuous (dualFrameOfGram (𝔰 := 𝔰)) := by
   unfold dualFrameOfGram
@@ -201,10 +208,12 @@ def sphereMass (k : ℕ) (r : ℝ) : ℝ≥0∞ :=
 theorem sphereMass_of_pos {k : ℕ} {r : ℝ} (hr : 0 < r) :
     sphereMass k r = ENNReal.ofReal (sphereDensity k r / 2) := Set.indicator_of_mem hr _
 
+/-- The sphere mass function `sphereMass k` is measurable on the real line. -/
 @[fun_prop]
 theorem measurable_sphereMass (k : ℕ) : Measurable (sphereMass k) :=
   Measurable.indicator (by fun_prop) measurableSet_Ioi
 
+/-- The sphere mass function `sphereMass k` is continuous at every positive radius `r`. -/
 theorem continuousAt_sphereMass {k : ℕ} {r : ℝ} (hr : 0 < r) : ContinuousAt (sphereMass k) r := by
   have h_cont : Continuous fun x : ℝ ↦ ENNReal.ofReal (sphereDensity k x / 2) :=
     continuous_ofReal.comp (by fun_prop)
@@ -503,11 +512,11 @@ matrix of the hermitian form that defines `G₁`. The measure `gramSectionMeasur
 `ϱ`. The image `l` of this measure under `g ↦ g e` is at most the fibre measure `dY / dT` of the
 Gram map `Y ↦ T = Yᴴ J₁ Y` over the Gram matrix `T₀` of `e`. Here `dY` is Lebesgue measure on the
 matrices `Y` of the size of `e`, and `dT` is Lebesgue measure in the real coordinates of `T`
-(`hermOfReal`). By the definition of `LeGramFibre` this means: if `K ≥ 0` is lower semicontinuous
+(`hermOfReal`). By the definition of `LeGramFiber` this means: if `K ≥ 0` is lower semicontinuous
 and `∫_{T(Y) ∈ S} K dY ≤ C vol(S)` for all open `S` inside some neighbourhood of `T₀`, then
 `∫ K dl ≤ C`. -/
 theorem leGramFibre_gramSectionMeasure :
-    LeGramFibre 𝔰.J₁ 𝔰.frameCols (gramSectionMeasure 𝔰) := by
+    LeGramFiber 𝔰.J₁ 𝔰.frameCols (gramSectionMeasure 𝔰) := by
   -- The tuples with `Z` in the open cell have the coordinates `tuple t (Z, s)`, with the density
   -- `density t (Z, s)` for `dt` and `μ = dZ ds`. At the coordinates `t₀` of the Gram matrix of `e`
   -- the point is `s γ_Z e` and the sphere has the squared radius `oneSubNormSqInvCorner Z`.
@@ -562,7 +571,7 @@ theorem leGramFibre_gramSectionMeasure :
     rw [gramSectionMeasure, Measure.map_map (by fun_prop) (by fun_prop),
       ← withDensity_congr_ae h_density]
     exact Measure.map_congr (withDensity_absolutelyContinuous μ (density t₀) h_point)
-  rw [LeGramFibre, h_law]
+  rw [LeGramFiber, h_law]
   exact .of_coordinates (ψ := tuple) (w := density) (by fun_prop) (by fun_prop) (by fun_prop)
     Filter.univ_mem (fun t _ ↦ h_fibre t) h_cont h_le
 

@@ -4,9 +4,10 @@ public import Aesop.BuiltinRules
 public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.CategoryTheory.Limits.Indization.LocallySmall -- shake: keep (its global `unif_hint` for `(F ⋙ G).obj X`; `sectionLift` callers need it)
 public import Lib.Cohomology.Etale.RelativeChains
-public import Lib.Cohomology.LerayHirsch
 public import Lib.General.Algebra.CohomologyBaseChange
-public import Lib.PadicComparison.HodgeTate.ExtCocycles
+import Lib.Cohomology.Etale.DenseSubfunctors
+import Lib.Cohomology.LerayHirsch
+import Lib.PadicComparison.HodgeTate.ExtCocycles
 
 /-!
 # Tensoring degree-two classes; cohomology theories with ℓ-torsion coefficients
@@ -130,6 +131,32 @@ structure IsTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2)
     (E : Type 1) [Category.{0} E] (ψ : E ⥤ D) :
     map (restrictAlong ψ) (h D φ S).toTotalH = (h E (ψ ⋙ φ) (ψ ⋙ S)).toTotalH
 
+/-- Let `y₀`, `y₁` pass the degree-one classes `e₀`, `e₁` to `e₀'`, `e₁'` up to the sign
+`(-1) ^ a`, and let `y₂` pass `homClass v` to `homClass v'`. Then `y₀` passes the product of `e₀`,
+`e₁` and `v` to that of `e₀'`, `e₁'` and `v'`, ending at `y₃`: the two signs cancel. It is stated
+for arbitrary classes because, with the actual extension classes, every rewriting step is slow to
+check. -/
+private lemma comp_comp_mk₀_comm_of_sign_comm {D : Type 1} [Category.{0} D] {a : ℕ}
+    {A₀ A₁ A₂ A₃ B₀ B₁ B₂ B₃ : AbFunctor D} {y₀ : TotalH A₀ B₀} {y₁ : TotalH A₁ B₁}
+    {y₂ : TotalH A₂ B₂} {y₃ : TotalH A₃ B₃} {e₀ : H A₀ A₁ 1} {e₁ : H A₁ A₂ 1} {v : A₂ ⟶ A₃}
+    {e₀' : H B₀ B₁ 1} {e₁' : H B₁ B₂ 1} {v' : B₂ ⟶ B₃}
+    (h₀ : comp y₀ e₀'.toTotalH = (-1 : ℤ) ^ a • comp e₀.toTotalH y₁)
+    (h₁ : comp y₁ e₁'.toTotalH = (-1 : ℤ) ^ a • comp e₁.toTotalH y₂)
+    (h₂ : comp y₂ (homClass v') = comp (homClass v) y₃) :
+    comp y₀ (e₀'.comp (e₁'.comp (.mk₀ v') rfl) rfl).toTotalH =
+      comp (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH y₃ := by
+  have h_split {A₀ A₁ A₂ A₃ : AbFunctor D} (e₀ : H A₀ A₁ 1) (e₁ : H A₁ A₂ 1) (v : A₂ ⟶ A₃) :
+      (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH =
+        comp e₀.toTotalH (comp e₁.toTotalH (homClass v)) := by
+    rw [comp_of _ _ (rfl : 1 + 0 = 1), comp_of _ _ (rfl : 1 + 1 = 2)]
+  have h_zsmul (n : ℤ) {A B B' : AbFunctor D} (x : TotalH A B) (z : TotalH B B') :
+      comp (n • x) z = n • comp x z := by
+    rw [map_zsmul]
+    rfl
+  rw [h_split e₀ e₁ v, h_split e₀' e₁' v', comp_assoc, comp_assoc, comp_assoc_of_eq h₀,
+    h_zsmul, comp_assoc, comp_assoc_of_eq h₁, h_zsmul, comp_assoc, h₂, map_zsmul, smul_smul,
+    ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
+
 /-- Let `N` and `K` be functors with flat values and `ξ` a class in `Ext² (N, K)`. Then `ξ` can
 be tensored with every functor, flat or not, compatibly: there is a family of classes in
 `Ext² (S ⊗ φ^* N, S ⊗ φ^* K)`, for every functor `φ : D ⥤ C` and every `S` on `D`, that commutes
@@ -172,29 +199,9 @@ lemma exists_isTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2) :
     induction y using DirectSum.induction_on with
     | of a y =>
       -- y passes each extension class with the sign (-1) ^ a (`extClass_sign_comm`), and the two
-      -- signs cancel; it passes the map induced by u by `naturality`.
-      -- The computation is done first for arbitrary classes `e₀, e₁, v` and `e₀', e₁', v'`
-      -- (`h_pass`): with the actual extension classes every rewriting step is slow to check.
-      have h_split {A₀ A₁ A₂ A₃ : AbFunctor D} (e₀ : H A₀ A₁ 1) (e₁ : H A₁ A₂ 1) (v : A₂ ⟶ A₃) :
-          (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH =
-            comp e₀.toTotalH (comp e₁.toTotalH (homClass v)) := by
-        rw [comp_of _ _ (rfl : 1 + 0 = 1), comp_of _ _ (rfl : 1 + 1 = 2)]
-      have h_zsmul (n : ℤ) {A B B' : AbFunctor D} (x : TotalH A B) (z : TotalH B B') :
-          comp (n • x) z = n • comp x z := by
-        rw [map_zsmul]
-        rfl
-      have h_pass {A₀ A₁ A₂ A₃ B₀ B₁ B₂ B₃ : AbFunctor D} {y₀ : TotalH A₀ B₀} {y₁ : TotalH A₁ B₁}
-          {y₂ : TotalH A₂ B₂} {y₃ : TotalH A₃ B₃} {e₀ : H A₀ A₁ 1} {e₁ : H A₁ A₂ 1} {v : A₂ ⟶ A₃}
-          {e₀' : H B₀ B₁ 1} {e₁' : H B₁ B₂ 1} {v' : B₂ ⟶ B₃}
-          (h₀ : comp y₀ e₀'.toTotalH = (-1 : ℤ) ^ a • comp e₀.toTotalH y₁)
-          (h₁ : comp y₁ e₁'.toTotalH = (-1 : ℤ) ^ a • comp e₁.toTotalH y₂)
-          (h₂ : comp y₂ (homClass v') = comp (homClass v) y₃) :
-          comp y₀ (e₀'.comp (e₁'.comp (.mk₀ v') rfl) rfl).toTotalH =
-            comp (e₀.comp (e₁.comp (.mk₀ v) rfl) rfl).toTotalH y₃ := by
-        rw [h_split e₀ e₁ v, h_split e₀' e₁' v', comp_assoc, comp_assoc, comp_assoc_of_eq h₀,
-          h_zsmul, comp_assoc, comp_assoc_of_eq h₁, h_zsmul, comp_assoc, h₂, map_zsmul, smul_smul,
-          ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
-      exact h_pass (extClass_sign_comm (h_ses_tensor φ h_exact) y)
+      -- signs cancel (`comp_comp_mk₀_comm_of_sign_comm`); it passes the map induced by u by
+      -- `naturality`.
+      exact comp_comp_mk₀_comm_of_sign_comm (extClass_sign_comm (h_ses_tensor φ h_exact) y)
         (extClass_sign_comm (h_ses_tensor φ h_exact₁) y)
         (naturality (abTensor.flip.map (φ.whiskerLeft u)) (DirectSum.of _ a y))
     | zero => simp only [map_zero, AddMonoidHom.zero_apply]
@@ -202,7 +209,7 @@ lemma exists_isTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2) :
   · intro D instD φ S instS
     -- exact functors respect Yoneda products, extension classes and `mk₀`; then both sides are the
     -- same class, written with `abTensor.flip` or `abTensor`
-    let Φ := restrictAlong φ ⋙ abTensor.obj S
+    let Φ : AbFunctor C ⥤ AbFunctor D := restrictAlong φ ⋙ abTensor.obj S
     simp only [TotalH.map_map]
     let α : H N N₁ 1 := h_exact.extClass
     let β : H N₁ (kerComplex g₁).X₁ 1 := h_exact₁.extClass
@@ -274,7 +281,11 @@ lemma surjective_restrict_of_quotient_sieve {A : C'} {R : Subfunctor (reprBy A)}
   have hv_equiv : IsCohomEquiv (φ ⋙ F) (freeAb.map v) := by
     -- `v` sends `g : b ⟶ φ.obj d` to `f` exactly when `q ≫ g = φ.map f`
     exact .of_bijective fun d ↦ (bijective_iff_existsUnique _).mpr fun f ↦
-      (Equiv.ulift.existsUnique_congr fun g ↦ by aesop).mpr (h_factor _ f.property)
+      (Equiv.ulift.existsUnique_congr fun g ↦ by
+        refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext (congrArg ULift.up ?_)⟩
+        · subst h
+          exact (φ.map_preimage _).symm
+        · exact (congrArg φ.preimage h).trans (φ.preimage_map _)).mpr (h_factor _ f.property)
   -- it suffices to be onto after pulling back along `v`
   refine (Surjective.of_comp_iff' (hv_equiv n) _).mp ?_
   cases n with
@@ -316,10 +327,10 @@ lemma map_eq_zero_of_dies_along_quotient_sieve {A : C'} {R : Subfunctor (reprBy 
     (isBijective_reprBy_iff.mp h_acyclic).1
   -- so it suffices to check `F.map q x` under each `g`, and `q ≫ g` lies in `R`
   refine h_sec.injective (freeAb.hom_ext fun d g ↦ ?_)
-  rw [homOfValue_app]
+  rw [homOfValue_app, homOfValue_app]
   have h_zero : (φ ⋙ F).map (φ.preimage (q ≫ g.down)) x = 0 :=
     h_dies d _ (h_mem _ g.down (φ.map_preimage _).symm)
-  erw [AddMonoidHom.map_zero]
+  refine Eq.trans ?_ (map_zero (F.map g.down).hom).symm
   change F.map g.down (F.map q x) = 0
   simpa using h_zero
 
@@ -466,8 +477,9 @@ lemma bijective_totalH_iff_isBijective {α : N' ⟶ c.functor ⋙ N} :
     calc
       TotalH.comp (.homClass α)
         (TotalH.comp (TotalH.map (restrictAlong c.functor) (.of _ n x)) (.homClass c.coeffHom))
-      _ = TotalH.comp (.homClass α)
-          (.of _ n (H.push _ c.coeffHom n (x.mapExactFunctor (restrictAlong c.functor)))) := by
+      _ = TotalH.comp (.homClass α) (.of _ n (H.push _ c.coeffHom n
+            (x.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C')
+              (restrictAlong c.functor)))) := by
         rw [TotalH.map_of, of_comp_homClass]
         rfl
       _ = .of _ n (c.pull α n x) := pullbackAlong_of ..
@@ -608,13 +620,19 @@ def IdealFamily.whisker (φ : C' ⥤ C) : IdealFamily (φ ⋙ ι) where
 non-empty exactly at the objects c with I_c = 0. -/
 def IdealFamily.botLocus : Subfunctor (onePointFunctor C) where
   obj c := {_x : (onePointFunctor C).obj c | I.ideal c = ⊥}
-  map f := by simp_all [← I.map_eq f]
+  map f := by
+    intro x hx
+    change I.ideal _ = ⊥ at hx ⊢
+    rw [← I.map_eq f, hx, Ideal.map_bot]
 
 /-- For a compatible family of ideals I, the subfunctor of the one-point functor that is
 non-empty exactly at the objects c where I_c is the unit ideal. -/
 def IdealFamily.topLocus : Subfunctor (onePointFunctor C) where
   obj c := {_x : (onePointFunctor C).obj c | I.ideal c = ⊤}
-  map f := by grind [I.map_eq f, Ideal.map_top]
+  map f := by
+    intro x hx
+    change I.ideal _ = ⊤ at hx ⊢
+    rw [← I.map_eq f, hx, Ideal.map_top]
 
 /-- Let `I` be a compatible family of ideals of the rings `ι c`, for `ι` a functor on the category
 `C`. Off the closed locus of `I c` the family becomes the unit ideal: if `m` does not contain
@@ -692,8 +710,8 @@ lemma TestOver.exists_quotient (B : TestOver A) (I : Ideal ((ringOf (𝟭 (TestO
   let D : TestOver A :=
     ⟨CommAlgCat.of A (B.obj ⧸ radical J), B.property.quotient J.radical_isRadical⟩
   let π : B ⟶ D := ⟨ofHom (Quotient.mkₐ ..)⟩
-  refine ⟨D, π, mk_ker (I := J.radical), Ideal.Quotient.mk_surjective (I := J.radical), fun E f hf ↦ ?_,
-    map_mk_eq_bot_of_le (I := J) (J := J.radical) le_radical⟩
+  refine ⟨D, π, mk_ker (I := J.radical), Ideal.Quotient.mk_surjective (I := J.radical),
+    fun E f hf ↦ ?_, map_mk_eq_bot_of_le (I := J) (J := J.radical) le_radical⟩
   -- a map to a reduced ring that kills `I` kills its radical, so it factors through `π`
   have h_kill : I.map ((ringOf (𝟭 (TestOver A))).map f).hom = ⊥ := hf
   have h_reduced : (⊥ : Ideal ((ringOf (𝟭 (TestOver A))).obj E)).IsRadical :=
@@ -752,8 +770,8 @@ def Theory.locallyConstant : Theory (𝟭 (TestOver A)) where
     -- The maps that kill `I` are those through the quotient `π` by the radical of `I`, and locally
     -- constant functions lift along `π`.
     obtain ⟨D, π, -, h_surj, h_univ, h_kill⟩ := B.exists_quotient I
-    refine surjective_restrict_of_quotient_sieve (F := locConstAlong (𝟭 _)) (𝟭 _) π @h_univ ?_
-      (IsCohomEquiv.of_isIso _).bij ?_
+    refine surjective_restrict_of_quotient_sieve (F := TestOver.toTest A ⋙ locConstCoeff ⟨ZMod ℓ⟩)
+      (𝟭 _) π @h_univ ?_ (IsCohomEquiv.of_isIso _).bij ?_
     · rintro E _ k (rfl : π ≫ k = _)
       exact (killingMaps ..).map k h_kill
     · exact ULift.map_surjective.2 (comapAddMonoidHom_surjective_of_isComparableRing _
@@ -807,7 +825,7 @@ protected def TorsionCoeff.onElements : TorsionCoeff (elementsProj X ⋙ g) wher
 C, along the projection to C. -/
 def Theory.onElements : Theory (elementsProj X ⋙ g) :=
   ⟨TorsionCoeff.onElements Θ.toTorsionCoeff,
-    fun a I n ↦
+    fun a I n ↦ show Surjective (H.map (elementsProj X ⋙ Θ.functor) _ n) from
       (((hasUniversalPoints_reprBy_elements a).isBijective_subfunctor
           (killingMaps (ringOf g) I) n).2.comp
         (Θ.restrict_surjective ((Variety.elementsProj X).obj a) I n)).forall.mpr
@@ -859,11 +877,13 @@ lemma Theory.isCohomDense_botLocus : IsCohomDense (I.zerosCoeff Θ.functor) I.bo
           (homReprEquiv c (I.zerosCoeff Θ.functor)).symm z = u :=
         (homReprEquiv c (I.zerosCoeff Θ.functor)).symm.surjective u
       obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective z
-      simp only [H.map, bilinearComp_apply_apply, mk₀_comp_mk₀, mk₀_eq_zero_iff] at hx ⊢
+      have h_zero {M' Z : AbFunctor C} (v : M' ⟶ Z) : (mk₀ v : H M' Z 0) = 0 ↔ v = 0 :=
+        mk₀_eq_zero_iff v
+      simp only [H.map, bilinearComp_apply_apply, mk₀_comp_mk₀, h_zero] at hx ⊢
       -- `x` dies in `I.zerosCoeff Θ.functor` where `I` is zero, and there `I.zerosCoeff Θ.functor`
       -- is `Θ.functor`
       apply (homReprEquiv c (I.zerosCoeff Θ.functor)).injective
-      erw [AddEquiv.apply_symm_apply, map_zero]
+      refine (AddEquiv.apply_symm_apply _ _).trans (Eq.trans ?_ (map_zero _).symm)
       refine (eq_zero_iff x).2 ?_
       change ∀ (d : C) (f : c ⟶ d), I.ideal d = ⊥ → Θ.functor.map f x = 0
       intro d f hd
@@ -1062,7 +1082,8 @@ lemma TorsionCoeff.pullbackAlong_oneLocConst_surjective :
   let q := relFreeAb.π (I.whisker g).topLocus
   let r := abCoker.π (ℓ • 𝟙 (relFreeAb (I.whisker g).topLocus))
   let s := g.whiskerLeft I.constToZeros
-  refine (pullbackAlong_pullbackAlong (f := oneLocConst) (g.whiskerLeft (I.toZerosCoeff _)) y).trans ?_
+  refine (pullbackAlong_pullbackAlong (f := oneLocConst)
+      (g.whiskerLeft (I.toZerosCoeff _)) y).trans ?_
   exact ((pullbackAlong_pullbackAlong (f := q) r (pullbackAlong s y)).trans
     (pullbackAlong_pullbackAlong (f := q ≫ r) s y)).symm
 

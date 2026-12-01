@@ -1,7 +1,10 @@
 module
 
-public import Mathlib.Analysis.Distribution.TemperateGrowth
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.Distribution.TemperateGrowth
+import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Weil.Fock.Basic
+import Lib.General.Analysis.HolomorphicIntegrals
 
 /-!
 # Moments on Fock space, approximation by polynomial vectors, bounds for functionals
@@ -233,8 +236,6 @@ lemma pow_mul_realVac_mul_realVac_mul_exp_le (y w : ι → ℂ) :
   -- Completing the square bounds the bracket by the Gaussian at `u`, `u i = ‖y i‖ - ‖w i‖`.
   let u : ι → ℂ := fun i ↦ ‖y i‖ - ‖w i‖
   -- In the coordinates, `‖realVac x‖ = exp (-∑ ‖x i‖² / 2)`, and `|ζ(y)* ζ(w)| ≤ ∑ ‖y i‖ ‖w i‖`.
-  have h_norm_realVac (x : ι → ℂ) : ‖realVac x‖ = rexp (-(∑ i, ‖x i‖ ^ 2) / 2) := by
-    simp [realVac, norm_exp, star_dotProduct_self_eq_sum, neg_div, -ofReal_pow]
   have h_s_le : ‖Star.star (holomorphicCoord ε y) ⬝ᵥ holomorphicCoord ε w‖ ≤ ∑ i,
     ‖y i‖ * ‖w i‖ := by
     grw [dotProduct, norm_sum_le]
@@ -247,7 +248,7 @@ lemma pow_mul_realVac_mul_realVac_mul_exp_le (y w : ι → ℂ) :
   have h_sq :
       ‖realVac w‖ * ‖realVac y‖ * rexp ‖Star.star (holomorphicCoord ε y) ⬝ᵥ holomorphicCoord ε w‖ ≤
         ‖realVac u‖ := by
-    simp only [h_norm_realVac, ← Real.exp_add, Real.exp_le_exp]
+    simp only [norm_realVac, ← Real.exp_add, Real.exp_le_exp]
     linarith only [h_s_le, h_sum_u]
   have h_tri : 1 + ‖w‖ ≤ (‖u‖ + 1) * (1 + ‖y‖) := by
     have h_norm_w_le : ‖w‖ ≤ ‖y‖ + ‖u‖ := by
@@ -366,7 +367,7 @@ lemma exists_tendsto_fockMoment (hv : Exchange.IsSchwartzVector v) :
   refine (fockMoment_integral_le N).trans_eq ?_
   rw [lintegral_prod _ (by fun_prop)]
   simp (disch := positivity) only [fockMoment_eq, smul_one_sub_partialKernelOp_apply,
-    G, g, s, ← smul_sub, ← mul_sub, norm_smul, norm_mul, norm_sub_rev (NormedSpace.exp _),
+    s, ← smul_sub, ← mul_sub, norm_smul, norm_mul, norm_sub_rev (NormedSpace.exp _),
     norm_of_nonneg]
 
 /-! ### The Weil representation -/
@@ -378,15 +379,6 @@ lemma one_add_enorm_mulVec_le {p : Type*} [Fintype p] (A : Matrix ι p ℂ) (y :
     1 + ‖A *ᵥ y‖ₑ ≤ (1 + ‖A‖ₑ) * (1 + ‖y‖ₑ) := by
   grw [eNorm_eq_nnNorm, linfty_opNNNorm_mulVec, mul_one_add, ENNReal.coe_mul]
   bound
-
-/-- The Weil operator of `u` as an integral: `realWeil u v` is `realMultiplier u` times
-`∫ v(y) realHeisenbergOp (u y) vacVector dy`. This is the definition of the Weil representation. -/
-private lemma realWeil_eq_integral (u : USign ε) (v : fockSpace ε) :
-    realWeil u v = realMultiplier u • ∫ y : ι → ℂ,
-      v y • realHeisenbergOp ((u : Matrix ι ι ℂ) *ᵥ y) (vacVector : fockSpace ε)
-        ∂normalizedVolume ι := by
-  rw [realWeil, weilRep]
-  rfl
 
 /-- The Weil representation of `u` multiplies the `N`-th moment `fockMoment N v` = ∫ (1 + ‖y‖)ᴺ
 |v(y)| dy in [0, ∞] (sup norm ‖y‖, Lebesgue measure divided by π^|ι|) by at most
@@ -411,7 +403,9 @@ lemma fockMoment_realWeil_le (u : USign ε) :
   calc
     fockMoment N (realWeil u v) = ‖realMultiplier u‖ₑ * fockMoment N
         (∫ y, v y • realHeisenbergOp ((u : Matrix ι ι ℂ) *ᵥ y) (vacVector : fockSpace ε)
-          ∂normalizedVolume ι) := by rw [realWeil_eq_integral, fockMoment_smul]
+          ∂normalizedVolume ι) := by
+      rw [realWeil, weilRep]
+      exact fockMoment_smul ..
     _ ≤ ‖realMultiplier u‖ₑ * ∫⁻ y, fockMoment N
         (v y • realHeisenbergOp ((u : Matrix ι ι ℂ) *ᵥ y) (vacVector : fockSpace ε))
           ∂normalizedVolume ι := by

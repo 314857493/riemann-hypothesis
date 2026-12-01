@@ -1,10 +1,23 @@
 module
 
-public import Mathlib.Analysis.LocallyConvex.Barrelled
-public import Mathlib.Data.Finset.Functor
-public import Lib.Adelic.Unitary.RationalPoints
-public import Lib.Weil.Construction.FiniteCocycle
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
+import Mathlib.Analysis.LocallyConvex.Barrelled
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import Mathlib.Data.Finset.Functor
+import Mathlib.Topology.Algebra.ProperConstSMul
+import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 public import Lib.Weil.Fock.Basic
+public import Lib.General.Analysis.FourierTransforms
+public import Lib.General.Analysis.HolomorphicIntegrals
+public import Lib.Weil.Construction.FiniteMultiplier
+import Lib.Adelic.Adeles.StrongApproximation
+import Lib.Adelic.Unitary.GramMatrix
+import Lib.Adelic.Unitary.RationalPoints
+import Lib.Base
+public import Lib.Weil.Construction.FiniteCocycle -- shake: keep (needed public by an exposed definition)
 
 /-!
 # The adelic Weil representation on 𝒮(V) and its theta functional
@@ -176,16 +189,31 @@ section
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] (g : G E s)
 
-/-- The adelic unitary group `G E s` acts on 𝔸^n through `G.toUnitary`, by its matrix. -/
-instance : DistribMulAction (G E s) (n → 𝔸 E) := .compHom _ toUnitary.toMonoidHom
+/-- The adelic unitary group `G E s` acts on 𝔸^n by its matrix `G.adeleMatrix`. The action and its
+continuity and measurability are declared on `n → 𝔸 E` itself: the coordinatewise instances for
+function types would otherwise be tried first and look for an action of `G E s` on `𝔸 E`. -/
+instance : SMul (G E s) (n → 𝔸 E) := ⟨fun g x ↦ g.adeleMatrix *ᵥ x⟩
 
 @[simp]
 lemma smul_eq_adeleMatrix_mulVec (x : n → 𝔸 E) : g • x = g.adeleMatrix *ᵥ x := rfl
+
+instance : DistribMulAction (G E s) (n → 𝔸 E) where
+  one_smul _ := by simp
+  mul_smul _ _ _ := by simp [G.adeleMatrix_mul, mulVec_mulVec]
+  smul_zero _ := mulVec_zero _
+  smul_add _ _ _ := mulVec_add _ _ _
 
 instance : ContinuousSMul (G E s) (n → 𝔸 E) := by
   refine ⟨?_⟩
   simp only [smul_eq_adeleMatrix_mulVec]
   fun_prop
+
+instance : ContinuousConstSMul (G E s) (n → 𝔸 E) := by
+  refine ⟨fun g ↦ ?_⟩
+  simp only [smul_eq_adeleMatrix_mulVec]
+  fun_prop
+
+instance : MeasurableConstSMul (G E s) (n → 𝔸 E) := ⟨fun g ↦ (continuous_const_smul g).measurable⟩
 
 end
 
@@ -270,6 +298,21 @@ def vacElem : 𝒮 V := IsVacuum.vacElem
 
 end Space
 
+/-- The space `V` is standard: all its signs are `+1` and its point is the identity matrix. This
+describes the standard space `stdSpace E n` without fixing the form in which the signs are
+written. -/
+class Space.IsStd {E : Type} [Field E] [CMType E] {n : Type} [Fintype n] [DecidableEq n]
+    {s : n → ℤˣ} (V : Space E n s) where
+  /-- All signs at the infinite places are `+1`. -/
+  signs_eq_one : s = 1
+  /-- The point of `V` is the identity matrix. -/
+  point_eq_one : V.x = 1
+
+instance {E : Type} [Field E] [CMType E] {n : Type} [Fintype n] [DecidableEq n] :
+    (stdSpace E n).IsStd where
+  signs_eq_one := rfl
+  point_eq_one := rfl
+
 /-! ### Real and finite coordinates -/
 
 /-- The additive map from complex vectors indexed by pairs (infinite place τ, coordinate i) to 𝔸^n
@@ -292,11 +335,14 @@ for a finite adelic vector x. -/
 def finVec (x : n → 𝔸f E) (i : n) : (InfinitePlace E → ℂ) × 𝔸f E := ((0, α.val * x i) : 𝔸 E)
 
 omit [Fintype n] [DecidableEq n] in
+@[simp]
+lemma finVec_zero : finVec (0 : n → 𝔸f E) = 0 := by simp [funext_iff, finVec]
+
+omit [Fintype n] [DecidableEq n] in
 /-- An adelic vector `y` is the real vector of its archimedean coordinates plus its finite part. -/
 lemma realVec_realCoord_add : realVec (realCoord y) + (fun i : n ↦ (0, (y i).2)) = y := by
   -- The real part is `κ * (y / κ)` with `κ = scaleIdele E`, and `κ ≠ 0` at every infinite place.
-  have h_ne (w : InfinitePlace E) : (scaleIdele E).val.1 w ≠ 0 := by
-    grind [conj_scaleIdele_mul]
+  have h_ne (w : InfinitePlace E) : (scaleIdele E).val.1 w ≠ 0 := Units.ne_zero _
   ext <;> simp [realVec, realCoord, mul_div_cancel₀ _ (h_ne _)]
 
 /-- Along `adelicSum`, real coordinates `y` with zero finite part give the adelic vector
@@ -380,6 +426,10 @@ lemma dataInner_vacElem_vacElem : V.dataInner V.vacElem V.vacElem = 1 := by
   have h_eval : V.dataInner V.vacElem V.vacElem =
       (Heisenberg.IsVacuum.vacElem : Model (adelicHeisenberg E s)) 0 := modelInner_vacElem ..
   simp [h_eval, vacuumFn]
+
+/-- The vacuum is nonzero because its inner square is one. -/
+lemma vacElem_ne_zero : V.vacElem ≠ 0 := fun h ↦ by
+  simpa [h] using V.dataInner_vacElem_vacElem
 
 /-- The Heisenberg matrix coefficient of `vacElem` at `y` is the vacuum function `New.vacuumFn` at
 `y`. -/
@@ -475,7 +525,7 @@ lemma mem_ratVectors_iff {y : n → 𝔸 E} : y ∈ V.ratVectors ↔ V.x *ᵥ y 
 instance : CompactSpace ((n → 𝔸 E) ⧸ V.ratVectors) := by
   -- Multiplication by `V.x⁻¹` carries the lattice `ratVectors E n`, which is cocompact, onto
   -- `V.ratVectors`.
-  have e : ((n → 𝔸 E) ⧸ New.ratVectors E n) ≃ₜ ((n → 𝔸 E) ⧸ V.ratVectors) := by
+  let e : ((n → 𝔸 E) ⧸ New.ratVectors E n) ≃ₜ ((n → 𝔸 E) ⧸ V.ratVectors) := by
     refine Homeomorph.Quotient.congr (.smul V.x⁻¹) ?_
     simp [QuotientAddGroup.leftRel_eq, mem_ratVectors_iff, mulVec_neg, Units.smul_def, mulVec_add]
   exact e.compactSpace

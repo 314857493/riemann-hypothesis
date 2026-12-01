@@ -1,10 +1,19 @@
 module
 
-public import Lib.SiegelWeil.Formula.StrongApproximation
-public import Lib.SiegelWeil.Tower.LargeSideConstantTerm
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.CategoryTheory.Countable
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 public import New.Determinant.Exchange.EquivariantDifference
-public import New.Determinant.Exchange.NegativeIndices
 public import New.Determinant.Exchange.StableSpacesStandardData
+public import Lib.SiegelWeil.Tower.FiniteTateIntegral
+public import Lib.Weil.DualPair.FiniteAction
+import Lib.Adelic.Reduction.DefiniteClassSums
+import Lib.Adelic.Unitary.RationalPoints
+import Lib.ClassField.HeckeCharacter.TameModulus
+import Lib.SiegelWeil.Formula.StrongApproximation
+import Lib.SiegelWeil.Tower.LargeSideConstantTerm
+import New.Determinant.Exchange.NegativeIndices
 
 /-!
 # Parabolic theta terms, equal ranks, and the exchange identity for the large triple
@@ -229,7 +238,7 @@ Schwartz–Bruhat with support in a set `Ω`. Suppose that the signs `t'` repres
 places, the Gram matrix of every `x` with non-zero real slice of `v`, but do not represent `T`. Then
 the Fourier coefficient at `j • T` of the theta integral of `v ⊗ Φ` vanishes at
 `D.radicalElement c z * D.levi (q, g)`. Here `j` is the purely imaginary element of the Weil data,
-and `centreCoeff T F p` is the mean of ψ(tr TM) F(z(M) p) over adelic matrices M modulo rational
+and `centerCoeff T F p` is the mean of ψ(tr TM) F(z(M) p) over adelic matrices M modulo rational
 ones, with z(M) in the centre of the unipotent radical. -/
 lemma centreCoeff_thetaIntegral_localDatum_eq_zero (hπ : ReadsAt A π) (β γ : AutChar E)
     (hΦ : Φ ∈ schwartzBruhat Ω)
@@ -238,14 +247,14 @@ lemma centreCoeff_thetaIntegral_localDatum_eq_zero (hπ : ReadsAt A π) (β γ :
     (hv : IsSchwartzVector v) (c : Matrix n b (𝔸 E)) (z : Matrix b b (𝔸 E)) (q : GL b (𝔸 E))
     (g : G E s) {t' : b → ℤˣ} {T : Matrix b b E} (hT : ¬RepresentedBy t' (T.map toAdele))
     (h_slice : SlicesVanishOutside D V t' v) :
-    D.centreCoeff ((j : E) • T) (thetaIntegral X V β γ (localDatum X V v Φ hπ))
+    D.centerCoeff ((j : E) • T) (thetaIntegral X V β γ (localDatum X V v Φ hπ))
       (D.radicalElement c z * D.levi (q, g)) = 0 := by
   -- The coefficient is a sum over the `x` with Gram matrix `T`, and each term is zero.
   set f : 𝒮 (X.hom V) := localDatum X V v Φ hπ with hf
   set p : G E r := D.radicalElement c z * D.levi (q, g) with hp
   have h_int : D.HasIntegrableTerms V β γ f p :=
     hasIntegrableTerms_localDatum_of_eq_stdDatum W₁ D V hπ β γ hΦ hΦ_std hv c z q g
-  have h_sum : D.centreCoeff ((j : E) • T) (thetaIntegral X V β γ f) p =
+  have h_sum : D.centerCoeff ((j : E) • T) (thetaIntegral X V β γ f) p =
       ∑' x : {x : Matrix a b E | xᴴ * V.J * x = T},
         ∫ k : G E t, D.thetaTerm V β γ f p x.val k ∂V.quotMeasure := by
     unfold thetaIntegral
@@ -320,7 +329,7 @@ lemma thetaTerm_eq_and_centreCoeff_eq_zero {P : Finset (FinPlace E)} {A : Set (F
     -- (c)
     ∀ (t' : b → ℤˣ) (T : Matrix b b E), ¬RepresentedBy t' (T.map toAdele) →
       SlicesVanishOutside D V t' v →
-      D.centreCoeff ((j : E) • T) (thetaIntegral X V β' γ f) p = 0 := by
+      D.centerCoeff ((j : E) • T) (thetaIntegral X V β' γ f) p = 0 := by
   exact ⟨⟨hasIntegrableTerms_localDatum_of_eq_stdDatum W₁ D V hπ β' γ hΦ hΦ_std hv c z q g,
       fun x x' Y hx hY ↦ thetaTerm_localDatum_of_eq_stdDatum W₁ D V hπ γ hΦ hΦ_std hβ' c z g hx hY⟩,
     fun t' T ↦ centreCoeff_thetaIntegral_localDatum_eq_zero W₁ D V hπ β' γ hΦ hΦ_std hv c z q g⟩
@@ -500,22 +509,19 @@ lemma exists_blockSumOne_mul_mem_stdLevel {Y : GL b (𝔸 E)} {k : GL b (𝔸f E
   let Yk : Gf E b := ⟨Y.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)) * k, hY⟩
   let w : Gf E b × Gf E n := (y.2⁻¹ * Yk, y'.2⁻¹)
   let Z : Matrix (b ⊕ n) b (𝔸f E) := fun j i ↦ (u⁻¹ * U.blockSumOne w).val.val j (Sum.inl i)
-  let Z₀ : Matrix (b ⊕ n) b (𝔸f E) := fromRows 1 0
   have hZ_int : IsIntMatrix (Ô E) Z := by
     simpa [Z, w, Yk, G.sum, U.sum, blockGL, IsIntMatrix, ← fromCols_fromRows_eq_fromBlocks,
       Matrix.mul_assoc, fromRows_map, fromCols_mul_fromRows] using h_int.mul hk.isIntMatrix
-  have hZ_orth : Zᴴ * (1 : Matrix (b ⊕ n) (b ⊕ n) (𝔸f E)) * Z = 1 :=
-    (congrArg toBlocks₁₁ (mem_unitaryGroupOf_iff.1 (u⁻¹ * U.blockSumOne w).prop)).trans
-        (by simp [← fromBlocks_one])
-  have hZ₀_int : IsIntMatrix (Ô E) Z₀ := by simp [Z₀, IsIntMatrix, ite_mem, Matrix.one_apply]
-  have hZ₀_orth : Z₀ᴴ * (1 : Matrix (b ⊕ n) (b ⊕ n) (𝔸f E)) * Z₀ = 1 := by
-    simp [Z₀, conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows]
-  obtain ⟨g₀, hg₀, h_cols⟩ : ∃ g₀ ∈ stdLevel E (b ⊕ n), g₀.val.val * Z = Z₀ :=
-    witt_Ô_of_orthonormal hZ_orth hZ₀_orth hZ_int hZ₀_int
-  obtain ⟨w', hw'⟩ : ∃ w' : Gf E n, U.blockSumOne (1, w') = g₀ * (u⁻¹ * U.blockSumOne w) :=
+  obtain ⟨d, hd, hd_cols⟩ := exists_stdLevel_eq_columns (u⁻¹ * U.blockSumOne w)
+    (Function.Embedding.inl : b ↪ b ⊕ n) hZ_int
+  have h_cols : ((d⁻¹ * (u⁻¹ * U.blockSumOne w)).val.val).toCols₁ = fromRows 1 0 := by
+    change d⁻¹.val.val * Z = _
+    rw [show Z = d.val.val.toCols₁ from Matrix.ext fun i j ↦ (hd_cols i j).symm]
+    exact (congrArg toCols₁ d.val.inv_val).trans (by ext (i | i) j : 1 <;> simp [Matrix.one_apply])
+  obtain ⟨w', hw'⟩ : ∃ w' : Gf E n, U.blockSumOne (1, w') = d⁻¹ * (u⁻¹ * U.blockSumOne w) :=
     (New.U.mem_range_sum_right fromBlocks_one isUnit_one).mpr h_cols
   refine ⟨(1, w') / w, ?_⟩
-  rwa [map_div, hw', ← mul_assoc, mul_div_cancel_right, inv_mul_cancel_right]
+  simpa [map_div, hw', ← mul_assoc] using (inv_mem hd)
 
 open scoped Classical in
 /-- Let `x` in `GL_b(𝔸_f)` have integral entries. The vector of `𝒮(Hom(W₁, V' ⊕ W₁))` given at the
@@ -826,6 +832,15 @@ lemma adeleMatrix_inv_sum_mul_mul_fromRows (y : G E t') (y' : G E s) (k : G E (t
       k⁻¹.adeleMatrix * fromRows (y⁻¹.adeleMatrix * Y) (0 : Matrix n b (𝔸 E)) := by
   simp [← map_inv, Matrix.mul_assoc, fromBlocks_mul_fromRows]
 
+/-- For the pair `(W₁, V')`, the theta functional `thetaOnRealData` for the character `𝔠` and for
+its inverse differ by the factor `𝔠.character (det y) ^ 2`. -/
+private lemma thetaOnRealData_twist_of_character (y : G E t') (β : AutChar E)
+    (f : 𝒮 (W₁.hom V')) (c : Matrix b n (𝔸 E)) (g : G E s) (φ : PairFock E s t') :
+    thetaOnRealData W₁ V' (rankTwist 𝔠.character n) β f c (g, y) φ =
+      (𝔠.character.val y.det : ℂ) ^ 2 *
+        thetaOnRealData W₁ V' (rankTwist 𝔠.character⁻¹ n) β f c (g, y) φ := by
+  simp [thetaOnRealData, rankTwist, pairWeil, sq, mul_assoc]
+
 open scoped Classical in
 /-- Let `D` split `X` as `W₁`, of even rank `n`, plus a hyperbolic space, let `lFrame` be the
 L-block of the dual frame at the ramified places of `𝔠`, and let
@@ -936,12 +951,7 @@ lemma exists_integral_thetaTerm_eq_of_periods {σ' : b ⊕ b ⊕ n ≃ m} {v : P
       invOnUnits 𝔠.semilocalChar (evalPlaces 𝔠.ramifiedPlaces (star x.det)) :=
     eq_of_div_eq_one (𝔠.invOnUnits_mul_finPart_div_star_eq_one det_unit)
   -- the two functionals of `(W₁, V')` differ by the factor `ν (det y) ^ 2`
-  have h_twist (β : AutChar E) (f : 𝒮 (W₁.hom V')) (c' : Matrix b n (𝔸 E)) (φ : PairFock E s t') :
-      thetaOnRealData W₁ V' (rankTwist 𝔠.character n) β f c' (g, y) φ =
-        (𝔠.character.val y.det : ℂ) ^ 2 * thetaOnRealData W₁ V' (rankTwist 𝔠.character⁻¹ n) β f c'
-          (g, y) φ := by
-    simp [thetaOnRealData, rankTwist, pairWeil, sq, mul_assoc]
-  rw [abs_inf, det_inf, ← cut_star, h_twist]
+  rw [abs_inf, det_inf, ← cut_star, thetaOnRealData_twist_of_character]
   simp [HeckeChar.finPart, rankTwist, AutChar.spaceChar, AutChar.baseChange_toUnits, det_y, κ₀, hN,
     B, G.adeleMatrix, Matrix.mul_assoc]
   field (disch := simp)
@@ -964,7 +974,7 @@ lemma hasIntegrableTerms_and_centreCoeff_thetaLarge_eq_zero (σ' : b ⊕ b ⊕ n
         (localDatum X (V'.sum W₁) v Φ 𝔠.readsAt) p ∧
       ∀ T : Matrix b b E, ¬RepresentedBy t' (T.map toAdele) →
         SlicesVanishOutside D (V'.sum W₁) t' v →
-        D.centreCoeff ((j : E) • T) (thetaLarge X (V'.sum W₁) 𝔠 v Φ) p = 0 := by
+        D.centerCoeff ((j : E) • T) (thetaLarge X (V'.sum W₁) 𝔠 v Φ) p = 0 := by
   obtain ⟨ε, -, h_std⟩ := (adaptedFrame 𝔠.readsAt D).exists_stdRowDatum_eq_stdDatum
     (χ := 𝔠.semilocalChar) σ'
   obtain ⟨⟨h_int, -⟩, h_zero⟩ := thetaTerm_eq_and_centreCoeff_eq_zero W₁ D (V'.sum W₁) 𝔠.readsAt
@@ -990,7 +1000,7 @@ lemma hasIntegrableTerms_and_centreCoeff_thetaSmall_eq_zero {v' : PairFock E r t
         (localDatum X V' v' (fun y : Matrix b m (LocProd 𝔠.ramifiedPlaces) ↦ Ψ yᵀ) 𝔠.readsAt.star) p
           ∧
       ∀ T : Matrix b b E, ¬RepresentedBy t' (T.map toAdele) →
-        D.centreCoeff ((j : E) • T) (thetaSmall X V' 𝔠 v' Ψ) p = 0 := by
+        D.centerCoeff ((j : E) • T) (thetaSmall X V' 𝔠 v' Ψ) p = 0 := by
   obtain ⟨⟨h_int, -⟩, h_zero⟩ := thetaTerm_eq_and_centreCoeff_eq_zero W₁ D V' 𝔠.readsAt.star
     (upsilonU1 ^ card b) 𝔠.semilocalChar 1 (fromRows 1 0)
       (stdColDatum_mem_schwartzBruhat 𝔠.semilocalChar
@@ -1025,11 +1035,11 @@ lemma exists_centreCoeff_eq_mul_of_isPeriodIdentity {σ' : b ⊕ b ⊕ n ≃ m}
       ∃ C : ℂ, ‖C‖ = K * ‖I₀‖ ∧
       ∀ (T : Matrix b b E) (c : Matrix n b (𝔸 E)) (z : Matrix b b (𝔸 E)) (q : GL b (𝔸 E))
           (g : G E s), IsSelfDualTestPair V' T q →
-        D.centreCoeff ((j : E) • T)
+        D.centerCoeff ((j : E) • T)
             (thetaLarge X (V'.sum W₁) 𝔠 v
               (stdRowDatum σ' 𝔠.semilocalChar (adaptedFrame 𝔠.readsAt D).dualL))
             (D.radicalElement c z * D.levi (q, g)) =
-          C * D.centreCoeff ((j : E) • T)
+          C * D.centerCoeff ((j : E) • T)
             (thetaSmall X V' 𝔠 v' (stdColDatum 𝔠.semilocalChar (adaptedFrame 𝔠.readsAt D).dualL))
             (D.radicalElement c z * D.levi (q, g)) := by
   -- In case (a) each coefficient is the integral of one term of the theta kernel. The integral for
@@ -1146,8 +1156,8 @@ lemma exists_thetaLarge_eq_smul_of_isPeriodIdentity [IsBaseAdapted D₁] {σ' : 
   have hF' : IsAutFunction X F' := (𝔠.readsAt.star.isTargetBounded hv'
     (stdColDatum_mem_schwartzBruhat 𝔠.semilocalChar hz₀).transpose_mem_schwartzBruhat
     ).isAutFunction_thetaIntegral
-  calc D.centreCoeff ((j : E) • T) (𝒟 (stdColDatum 𝔠.semilocalChar z₀)) p
-      = D.centreCoeff ((j : E) • T) F p - C * D.centreCoeff ((j : E) • T) F' p := by
+  calc D.centerCoeff ((j : E) • T) (𝒟 (stdColDatum 𝔠.semilocalChar z₀)) p
+      = D.centerCoeff ((j : E) • T) F p - C * D.centerCoeff ((j : E) • T) F' p := by
         simpa only [h_diff₀, mul_one] using
           D.centreCoeff_mul_right_sub_smul hF hF' C 1 ((j : E) • T) p
     _ = 0 := sub_eq_zero.2 (coeff_eq T c y q g hT)

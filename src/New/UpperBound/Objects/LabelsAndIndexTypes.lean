@@ -2,6 +2,7 @@ module
 
 public import Lib.LocalGL.Green.LabelCharacters
 public import New.Reduction.Data.LevelAndTwists
+import Lib.General.NumberTheory.FrobeniusOrbits
 
 /-!
 # Good labels, index types of hermitian spaces, the group 𝖦 and idempotent e₀
@@ -47,8 +48,6 @@ noncomputable section
 namespace New
 
 open Polynomial Finset Nat
-
-attribute [local instance low] Fintype.ofFinite
 
 variable {k : Type*} [Field k] [Finite k] {c : k[X]} {r : ℕ}
 

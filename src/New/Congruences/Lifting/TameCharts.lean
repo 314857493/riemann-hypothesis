@@ -1,6 +1,15 @@
 module
 
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.FieldTheory.Galois.Profinite
+import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.NumberTheory.Padics.Complex.Basic
 public import New.Congruences.Lifting.CupProductBound
+public import Lib.PadicComparison.Descent.TestCategory
+import Lib.ClassField.Places.TameInertia
+import Lib.PadicHodge.Crystalline.Regularity
+import Lib.PadicHodge.Kisin.FrameTheorem
+import New.Congruences.Lifting.HodgeExpansion
 
 /-!
 # Tame Kummer charts and the power of p that kills cokernels of Kisin modules
@@ -95,15 +104,10 @@ restriction to `Γ'` is crystalline. Let `μ : W(C^♭) ⊗ L → B_dR` be a cry
 lemma conjForm_mem_crysForms {p : ℕ} [ThePrime p] [Γ : GroupOverGp p] {d : TameChart Γ}
     {O : d.Coeffs} {L : d.JumpLattice O}
     {μ : L.Functional} (hμ : μ ∈ L.crysForms) (g : Γ) : conjForm μ g ∈ L.crysForms := by
-  obtain ⟨h_equiv, l, hl⟩ : μ ∈ L.forms ∧ ∃ l : L.Carrier →ₗ[ℤ_[p]] Bmax,
-      ∀ t : L.Carrier, μ (DiagTensor.mk 1 t) = algebraMap Bmax BdR (l t) := hμ
-  have h_normal : ∀ h ∈ d.subgroup, g * h * g⁻¹ ∈ d.subgroup := fun h hh ↦ d.normal.conj_mem h hh g
+  obtain ⟨h_equiv, l, hl⟩ := hμ
   -- The values of the conjugate form on `1 ⊗ L` come from the conjugate `t ↦ g⁻¹ l(g t)` of `l`.
-  let l' : L.Carrier →ₗ[ℤ_[p]] Bmax :=
-    DistribSMul.toLinearMap ℤ_[p] Bmax (toGp g)⁻¹ ∘ₗ l ∘ₗ overZp L.ρ g
-  have hl' (t : L.Carrier) : conjForm μ g (DiagTensor.mk 1 t) = algebraMap Bmax BdR (l' t) := by
-    simp [l', hl]
-  exact ⟨conjForm_mem_forms h_normal h_equiv, l', hl'⟩
+  exact ⟨conjForm_mem_forms (fun h hh ↦ d.normal.conj_mem h hh g) h_equiv,
+    DistribSMul.toLinearMap ℤ_[p] Bmax (toGp g)⁻¹ ∘ₗ l ∘ₗ overZp L.ρ g, fun t ↦ by simp [hl]⟩
 
 /-- Let `d` be a tame chart for a group `Γ → G_p`, with subgroup `Γ'` and inertia element
 `s = d.tameGen`. Let `O` be a finite free `ℤ_p`-algebra and `L` a finite free `O`-module with an
@@ -126,8 +130,7 @@ lemma sum_coeff_smul_conjForm_apply_eq_zero {p : ℕ} [ThePrime p] [Γ : GroupOv
     ∑ k ∈ range (q.natDegree + 1), q.coeff k • conjForm μ (d.tameGen ^ k) x = 0 := by
   -- The conjugates of `μ` define linear forms `ℓ g` on `Bmax ⊗ L` with `ℓ 1 ∘ β ^ k = ℓ (s ^ k)`,
   -- so `q(β) = 0` gives a relation among the `ℓ (s ^ k)`, which is carried back to the `μ_k`.
-  obtain ⟨hμ_equiv, l, hl⟩ : μ ∈ L.forms ∧ ∃ l : L.Carrier →ₗ[ℤ_[p]] Bmax,
-      ∀ t : L.Carrier, μ (DiagTensor.mk 1 t) = algebraMap Bmax BdR (l t) := hμ_crys
+  obtain ⟨hμ_equiv, l, hl⟩ := hμ_crys
   have h_crys : IsPotentiallyCrystalline L.ρ := L.inClass.isPotentiallyCrystalline
   let ℓ (g : Γ) : Bmax ⊗[ℤ_[p]] L.Carrier →ₗ[Bmax] Bmax :=
     (DistribSMul.toLinearMap ℤ_[p] Bmax (toGp g)⁻¹ ∘ₗ l ∘ₗ overZp L.ρ g).liftBaseChange Bmax
@@ -170,10 +173,8 @@ lemma sum_coeff_smul_conjForm_apply_eq_zero {p : ℕ} [ThePrime p] [Γ : GroupOv
       basisValues (∑ k ∈ range (q.natDegree + 1), q.coeff k • conjForm μ (d.tameGen ^ k)) =
         basisValues 0 := by
     ext i
-    have h_rel (t : L.Carrier) : algebraMap Bmax BdR
-        ((∑ k ∈ range (q.natDegree + 1), q.coeff k • ℓ (d.tameGen ^ k)) (1 ⊗ₜ t)) = 0 := by
-      simp [hℓ_rel]
-    simpa [basisValues, algebraMap.smul, hℓ_tmul] using h_rel _
+    simpa [basisValues, algebraMap.smul, hℓ_tmul] using
+      congrArg (algebraMap Bmax BdR) (LinearMap.congr_fun hℓ_rel (1 ⊗ₜ _))
   simpa using apply_eq_of_mem_fracSpan _ 0 h_values (kisinAinf_le_fracSpan hx_mem)
 
 /-- Let `Γ` be a group over `G_p = Gal(ℚ̄_p/ℚ_p)` with a tame chart `d`: this gives an element
@@ -306,10 +307,7 @@ lemma aeval_tameMultiplier_pow_mul_mem_liftIdeal {p : ℕ} [ThePrime p] [Γ : Gr
     algebraMap (WittFq d.f) Ainf (aeval (d.tameMultiplier ^ (k + 1)) Q) * (p ^ t * d.z.val ^ k) ∈
       S.liftIdeal r 0 i := by
   -- Lift `(p ^ t * z ^ (k + 1) - r * u) * c` to the extension, apply `Q(s)` and divide by `z`.
-  obtain ⟨u, hu⟩ : ∃ u : d.S, ∀ y ∈ S.trivialLattice.stdOrdersPart 0 i,
-      ∃ x ∈ S.extensionLattice.stdOrdersPart 0 i,
-        S.projTrivial.wittMap x = (p ^ t * d.z ^ (k + 1) - r • u).val • y :=
-    S.exists_lift_of_mem_liftIdeal h_mem
+  obtain ⟨u, hu⟩ := S.exists_lift_of_mem_liftIdeal (f := p ^ t * d.z ^ (k + 1)) h_mem
   -- Write `u = w + z * v` with `w ∈ Λ`; then `s ^ j` sends `u` to `w + ξ ^ j * z * s ^ j v`.
   obtain ⟨w, v, rfl⟩ := d.exists_eq_const_add_z_mul u
   let ξ : Ainf := algebraMap (WittFq d.f) Ainf d.tameMultiplier
@@ -392,9 +390,7 @@ lemma killsCokernel_of_isKilledBy {p : ℕ} [ThePrime p] [Γ : GroupOverGp p]
   -- one step at a time. With `Q = q * (X - 1)`, the step from `k` is free if
   -- `Q(tameMultiplier ^ k)` is a unit and costs a factor `p ^ m` if not; at most `deg Q` steps are
   -- costly.
-  obtain ⟨ν, hzν, hν_le⟩ : ∃ ν : ℕ, (∀ i : Letter, d.z.val ^ ν ∈ S.liftIdeal (p ^ (κ + 1)) 0 i) ∧
-      (p - 1) * ν ≤ d.e * (n + κ) :=
-    exists_z_pow_mem_liftIdeal h_jumps κ
+  obtain ⟨ν, hzν, hν_le⟩ := exists_z_pow_mem_liftIdeal h_jumps κ
   have hν : ν < d.e := by nlinarith [NeZero.pos d.e, (by omega : n + κ < p - 1)]
   let Q : ℤ_[p][X] := q * (X - Polynomial.C 1)
   have hQ_kills : aeval (linearFrob S.extensionLattice.ρ d.tameGen 0) Q = 0 := by
@@ -430,12 +426,8 @@ lemma killsCokernel_of_isKilledBy {p : ℕ} [ThePrime p] [Γ : GroupOverGp p]
     · -- Free step: `Q(tameMultiplier ^ (k + 1))` is a unit.
       have h_unit : IsUnit (algebraMap (WittFq d.f) Ainf (aeval (d.tameMultiplier ^ (k + 1)) Q)) :=
         (isUnit_of_coeff_zero_ne_zero _ h_bad).map _
-      have h_mul : algebraMap (WittFq d.f) Ainf (aeval (d.tameMultiplier ^ (k + 1)) Q) *
-          (p ^ t * d.z.val ^ k) ∈ S.liftIdeal (p ^ (κ + 1)) 0 i :=
+      exact ih hk.le t ht <| (Ideal.unit_mul_mem_iff_mem _ h_unit).1 <|
         aeval_tameMultiplier_pow_mul_mem_liftIdeal hQ_kills (eval_mul_X_sub_C 1) h_ideal
-      have h_lower : p ^ t * d.z.val ^ k ∈ S.liftIdeal (p ^ (κ + 1)) 0 i :=
-        (Ideal.unit_mul_mem_iff_mem _ h_unit).1 h_mul
-      exact ih hk.le t ht h_lower
 
 end TameChart
 
@@ -458,10 +450,10 @@ lemma exists_normal_fixer_index_coprime {p e : ℕ} [hp : ThePrime p] {f : ℕ+}
       (∀ g : Gp p, g ∈ U ↔ FixesLambda f g ∧ g ϖ = ϖ) ∧ U.Normal ∧ U.index.Coprime p := by
   -- `U` is the stabiliser of `ϖ` in the fixer `V` of the `N`-th roots of unity, `N = p ^ f - 1`.
   -- The exponent of `G_p / U` divides `f * N`, which is prime to `p`.
-  have hN : ¬p ∣ p ^ f.val - 1 := not_dvd_pow_sub_one
+  set N : ℕ := p ^ f.val - 1
+  have hN : ¬p ∣ N := not_dvd_pow_sub_one
   have ϖ_ne : ϖ ≠ 0 :=
     ne_zero_pow (ne_zero_of_dvd_ne_zero (NeZero.ne _) he) (hϖ.trans_ne (NeZero.ne _))
-  set N : ℕ := p ^ f.val - 1
   have quot_pow (g : Gp p) : (g ϖ / ϖ) ^ N = 1 := by
     obtain ⟨m, hm⟩ := he
     simp [hm, hϖ, pow_mul, div_pow, ← map_pow, hp.out.ne_zero]
@@ -473,43 +465,31 @@ lemma exists_normal_fixer_index_coprime {p e : ℕ} [hp : ThePrime p] {f : ℕ+}
     ⟨MulAction.stabilizer (Gp p) ϖ, isLocalGalois_padic.isOpen_stabilizer ϖ⟩
   have mem_U {g : Gp p} : g ∈ U ↔ g ∈ V ∧ g ϖ = ϖ := .rfl
   -- An element `n` of `U` fixes `ϖ` and the root of unity `g⁻¹ ϖ / ϖ`, so it fixes `g⁻¹ ϖ`.
-  have U_normal : U.Normal := by
-    refine ⟨fun n hn g ↦ ?_⟩
-    obtain ⟨hn_V, hn_ϖ⟩ := mem_U.mp hn
-    have h_fix : n (g.symm ϖ / ϖ) = g.symm ϖ / ϖ := mem_V.mp hn_V _ (quot_pow g.symm)
-    refine mem_U.mpr ⟨(MonoidHom.normal_ker _).conj_mem n hn_V g, ?_⟩
-    simpa [← g.eq_symm_apply, hn_ϖ, ϖ_ne] using h_fix
+  have U_normal : U.Normal := ⟨fun n hn g ↦ mem_U.mpr
+    ⟨(MonoidHom.normal_ker _).conj_mem n hn.1 g, by
+      simpa [← g.eq_symm_apply, (mem_U.mp hn).2, ϖ_ne] using
+        mem_V.mp hn.1 _ (quot_pow g.symm)⟩⟩
   -- An element of `V` multiplies `ϖ` by the root of unity `g ϖ / ϖ`, which it fixes.
   have pow_mem_U {g : Gp p} (hg : g ∈ V) : g ^ N ∈ U := by
-    have pow_apply_varpi (n : ℕ) : (g ^ n) ϖ = (g ϖ / ϖ) ^ n * ϖ := by
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        rw [pow_succ', AlgEquiv.mul_apply, ih, map_mul, map_pow, mem_V.mp hg _ (quot_pow g),
-          pow_succ, mul_assoc, div_mul_cancel₀ _ ϖ_ne]
-    exact mem_U.mpr ⟨pow_mem hg N, by rw [pow_apply_varpi, quot_pow, one_mul]⟩
+    have hpow : ∀ n, (g ^ n) ϖ = (g ϖ / ϖ) ^ n * ϖ := Nat.rec (by simp) fun n ih ↦ by
+      rw [pow_succ', AlgEquiv.mul_apply, ih, map_mul, map_pow, mem_V.mp hg _ (quot_pow g),
+        pow_succ, mul_assoc, div_mul_cancel₀ _ ϖ_ne]
+    exact mem_U.mpr ⟨pow_mem hg N, by rw [hpow, quot_pow, one_mul]⟩
   -- Every `g` raises a root of unity `ζ` to some power `p ^ n`, and `p ^ f ≡ 1`, so `g ^ f ∈ V`.
-  have pow_mem_V (g : Gp p) : g ^ f.val ∈ V := by
-    refine mem_V.mpr fun ζ hζ ↦ ?_
-    obtain ⟨n, hn⟩ : ∃ n : ℕ, g ζ = ζ ^ p ^ n := exists_apply_eq_pow hN hζ g
-    have pow_apply (j : ℕ) : (g ^ j) ζ = ζ ^ (p ^ j) ^ n := by
-      induction j with
-      | zero => simp
-      | succ j ih =>
-        rw [pow_succ, AlgEquiv.mul_apply, hn, map_pow, ih, ← pow_mul, pow_succ, mul_pow]
-    have h_mod : (p ^ f.val) ^ n ≡ 1 ^ n [MOD N] := (Nat.modEq_sub one_le).pow n
-    rw [pow_apply, pow_eq_pow_of_modEq h_mod hζ, one_pow, pow_one]
+  have pow_mem_V (g : Gp p) : g ^ f.val ∈ V := mem_V.mpr fun ζ hζ ↦ by
+    obtain ⟨n, hn⟩ := exists_apply_eq_pow hN hζ g
+    have hpow : ∀ j, (g ^ j) ζ = ζ ^ (p ^ j) ^ n := Nat.rec (by simp) fun j ih ↦ by
+      rw [pow_succ, AlgEquiv.mul_apply, hn, map_pow, ih, ← pow_mul, pow_succ, mul_pow]
+    rw [hpow, pow_eq_pow_of_modEq ((Nat.modEq_sub one_le).pow n) hζ, one_pow, pow_one]
   -- `f * N` kills the finite group `G_p / U`, whose order then divides a power of `f * N`.
-  have h_exp (x : Gp p ⧸ U.toSubgroup) : x ^ (f.val * N) = 1 := by
+  have h_pgroup : IsPGroup (f * N) (Gp p ⧸ U.toSubgroup) := fun x ↦ ⟨1, by
     obtain ⟨g, rfl⟩ := mk_surjective x
-    rw [← mk_pow, eq_one_iff, pow_mul]
-    exact pow_mem_U (pow_mem_V g)
-  have h_pgroup : IsPGroup (f * N) (Gp p ⧸ U.toSubgroup) := fun x ↦ ⟨1, by simpa using h_exp x⟩
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, U.index ∣ (f * N) ^ m := by
+    rw [pow_one, ← mk_pow, eq_one_iff, pow_mul]
+    exact pow_mem_U (pow_mem_V g)⟩
+  obtain ⟨m, hm⟩ : ∃ m, U.index ∣ (f * N) ^ m := by
     simpa [Subgroup.index_eq_card] using h_pgroup.exists_card_dvd_pow
-  have h_coprime : p.Coprime (f * N) := hp.out.coprime_iff_not_dvd.2 (hp.out.not_dvd_mul hf hN)
-  refine ⟨U, fun g ↦ ?_, U_normal, .of_dvd_left hm (h_coprime.symm.pow_left m)⟩
-  rw [mem_U, mem_V, fixes_roots_iff_fixesLambda]
+  exact ⟨U, fun g ↦ by rw [mem_U, mem_V, fixes_roots_iff_fixesLambda], U_normal, .of_dvd_left hm
+    ((hp.out.coprime_iff_not_dvd.2 (hp.out.not_dvd_mul hf hN)).symm.pow_left m)⟩
 
 /-- A chart is given by constants `W(𝔽_{p^f})`, an exponent `e` and an element `ϖ^♭` of the tilt of
 `O_{ℂ_p}`, with coordinate `z = [ϖ^♭]`. If `ϖ ^ e = p`, some chart with the given `f` and `e` has
@@ -528,7 +508,7 @@ lemma exists_inertia_smul_z_eq_teichmuller {p : ℕ} [ThePrime p] (c : Chart)
     ∃ s ∈ inertiaGroup (Gp p) (intQpBar p), s • c.z.val = teichmuller p x := by
   have h_trans {a b : PadicAlgCl p} {n : ℕ} (hn : 0 < n) (ha : a ^ n = p) (hb : b ^ n = a ^ n) :
       ∃ g ∈ inertiaGroup (Gp p) (intQpBar p), g • a = b :=
-    isLocalGalois_padic.exists_inertia_smul_eq_of_pow_eq isUniformiser_ell hn (by simpa) hb
+    isLocalGalois_padic.exists_inertia_smul_eq_of_pow_eq isUniformizer_ell hn (by simpa) hb
   rw [c.z_eq_teichmuller]
   exact exists_smul_teichmuller_eq _ h_trans c.varpiFlat x c.e (by simp [hc_untilt_pow])
     (hx_untilt_pow.trans hc_untilt_pow.symm)

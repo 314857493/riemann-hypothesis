@@ -1,7 +1,15 @@
 module
 
-public import Mathlib.RingTheory.Ideal.MinimalPrime.Colon
-public import Lib.Cohomology.PointClass.ProjectiveNonvanishing
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.Ideal.MinimalPrime.Colon
+import Mathlib.RingTheory.TotallySplit
+public import Lib.Cohomology.Hodge.FixedPointFormula
+public import Lib.Cohomology.PointClass.ProjectiveSpace
+public import Lib.PadicComparison.HodgeTate.Map
+import Lib.Cohomology.Etale.DenseSubfunctors
+import Lib.Cohomology.PointClass.ProjectiveNonvanishing
+import Lib.General.Algebra.MultivariatePolynomials
+import Lib.General.Geometry.GeometricPoints
 
 /-!
 # The Hodge–Tate map keeps classes of points on a projective variety linearly independent
@@ -77,6 +85,25 @@ structure New.Variety.IsGenericChart {k : Type} [Field k] {R : CommRingCat} [Alg
   /-- `z` lies on the cone of the generic point. -/
   isHomogeneousSolution : IsHomogeneousSolution k (κ ∘ w) v
 
+/-- In a reduced `k`-algebra `A` of finite type, below the kernel of a point `ζ : A →ₐ[k] k` lies
+a minimal prime `q` that is the annihilator of an element `γ`. Its residue map `ψ` has kernel
+inside `ker ζ`, kills exactly the `x` with `x * γ = 0`, and does not kill `γ`. -/
+private lemma New.Variety.exists_residueField_algHom_ker_le {k A : Type} [Field k] [CommRing A]
+    [Algebra k A] [Algebra.FiniteType k A] [IsReduced A] (ζ : A →ₐ[k] k) :
+    ∃ (q : Ideal A) (_ : q.IsPrime) (γ : A) (ψ : A →ₐ[k] q.ResidueField),
+      ker ψ ≤ ker ζ ∧ (∀ x : A, ψ x = 0 ↔ x * γ = 0) ∧ ψ γ ≠ 0 := by
+  have h_noetherian : IsNoetherianRing A := FiniteType.isNoetherianRing k A
+  have h_ker_prime : (ker ζ).IsPrime := ker_isPrime ζ
+  obtain ⟨q, hq, hζ⟩ : ∃ q ∈ (colon (⊥ : Ideal A) {1}).minimalPrimes, q ≤ ker ζ :=
+    exists_minimalPrimes_le fun x hx ↦ by simp_all
+  have h_q_prime : q.IsPrime := Ideal.IsMinimalPrime.isPrime hq
+  obtain ⟨γ, hγ⟩ := Submodule.exists_eq_colon_of_mem_minimalPrimes hq
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : A →ₐ[k] q.ResidueField, q = ker ψ :=
+    ⟨algHom .., q.ker_algebraMap_residueField.symm⟩
+  have hψ_iff (x : A) : ψ x = 0 ↔ x * γ = 0 := by simpa [hψ] using Ideal.ext_iff.mp hγ x
+  refine ⟨q, h_q_prime, γ, ψ, hψ ▸ hζ, hψ_iff, ?_⟩
+  simpa [hψ_iff, ← sq] using hψ_iff 1
+
 /-- Let `k` be a field of characteristic zero and an `R`-algebra, and let `Y` be a scheme over
 `Spec R` with an atlas of dimension `d` on its points (`HasAtlas`), projectively embedded by the
 line bundle `L` with sections indexed by the finite type `ι` (`IsProjEmbedding`, which includes
@@ -94,26 +121,16 @@ lemma New.Variety.exists_generic_chart {k : Type} [Field k] [CharZero k] {R : Co
         (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1)
       (v : ι → k), IsGenericChart L z c κ w Λ v := by
   obtain ⟨a, ζ, w₀, rfl, hw₀⟩ := exists_chart_coords (d := d) L z (toIsField _)
-  -- `a.coordRing` is reduced and noetherian: a minimal prime `q` below `ζ` is the annihilator of
-  -- some `γ`.
+  -- `a.coordRing` is reduced, so a minimal prime `q` below `ζ` is the annihilator of some `γ`
+  -- (`exists_residueField_algHom_ker_le`).
   have h_reduced : IsReduced a.coordRing := isReduced_of_etale a.etale
-  have h_noetherian : IsNoetherianRing a.coordRing := FiniteType.isNoetherianRing k a.coordRing
-  have h_ker_prime : (ker ζ.hom').IsPrime := ker_isPrime ζ.hom'
-  obtain ⟨q, hq, hζ⟩ : ∃ q ∈ (colon (⊥ : Ideal a.coordRing) {1}).minimalPrimes, q ≤ ker ζ.hom' :=
-    exists_minimalPrimes_le fun x hx ↦ by simp_all
-  have h_q_prime : q.IsPrime := Ideal.IsMinimalPrime.isPrime hq
-  obtain ⟨γ, hγ⟩ := Submodule.exists_eq_colon_of_mem_minimalPrimes hq
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : a.coordRing →ₐ[k] q.ResidueField, q = ker ψ :=
-    ⟨algHom .., q.ker_algebraMap_residueField.symm⟩
-  have hψ_iff (x : a.coordRing) : ψ x = 0 ↔ x * γ = 0 := by simpa [hψ] using Ideal.ext_iff.mp hγ x
-  rw [hψ] at hζ
-  have ⟨_, i, hi⟩ := hw₀
+  obtain ⟨q, _, γ, ψ, hζ, hψ_iff, hψγ⟩ := exists_residueField_algHom_ker_le ζ.hom'
+  let ⟨_, i, hi⟩ := hw₀
   have h_ψw_ne : (fun i : ι ↦ ψ (w₀ i)) ≠ 0 := ne_iff.mpr ⟨i, (hi.map ψ).ne_zero⟩
   obtain ⟨n, Λ, hΛ_ne, hΛ⟩ := exists_isNoetherNormalization (k := k) h_ψw_ne
   -- Invert `β`, the product of `γ` and the value of `Λ 0`. Neither factor is in `q` (`γ * γ ≠ 0`),
   -- so `ψ` factors through a map `κ`, which is injective since inverting `γ` kills `q`.
   let β : a.coordRing := γ * evalForms Λ w₀ 0
-  have hψγ : ψ γ ≠ 0 := by simpa [hψ_iff, ← sq] using hψ_iff 1
   have h_unit_β : IsUnit (ψ β) := by simp [β, comp_aeval_apply, hΛ_ne, hψγ]
   obtain ⟨κ, hκψ⟩ : ∃ κ : of k (Localization.Away β) ⟶ of k q.ResidueField,
       toAway β ≫ κ = ofHom ψ := (exists_toAway_comp_iff β (ofHom ψ)).mpr h_unit_β
@@ -172,7 +189,7 @@ lemma New.Variety.injective_aeval_of_isNoetherNormalization {k A F ι : Type} [F
 constant term. If an open `V` contains `η`, then for some `q`, every field point `x` of `Y` lies in
 `V` when its `L`-coordinates `v` lie on the cone of `κ ∘ w` (homogeneous polynomials vanishing at
 `κ ∘ w` vanish at `v`) and satisfy `Λ v = [1 : q]`. -/
-lemma New.Variety.exists_fibre_mem_of_isOpenSubfunctor {k : Type} [Field k] [CharZero k]
+lemma New.Variety.exists_fiber_mem_of_isOpenSubfunctor {k : Type} [Field k] [CharZero k]
     {R : CommRingCat} [Algebra R.carrier k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type}
     [Finite ι] {L : LineBundle Y.left ι} [Fact (L.IsProjEmbedding Y.hom)] {A : CommAlg k} {F : Type}
     [Field F] [Algebra k F] {κ : A ⟶ of k F} (hκ : Function.Injective κ) {w : ι → A} {n : ℕ}
@@ -328,7 +345,7 @@ lemma New.Variety.exists_etale_projection {k : Type} [Field k] [CharZero k] {R :
     (h_alg.isAlgebraic r).exists_coeff_ne_zero_and_aeval_eq_zero (mem_nonZeroDivisors_of_ne_zero hr)
   have h_memU : PointsIn.map κ c.point ∈ U.locus.obj (of k F) := ⟨⟨χ⟩, hχ⟩
   obtain ⟨q, h_fibre⟩ :=
-    exists_fibre_mem_of_isOpenSubfunctor hκ hw₁ h_root (hw.comp κ) U.isOpenSubfunctor h_memU
+    exists_fiber_mem_of_isOpenSubfunctor hκ hw₁ h_root (hw.comp κ) U.isOpenSubfunctor h_memU
   -- As `κ` is injective, `w` satisfies the equations of `κ ∘ w`.
   have hw_hom : IsHomogeneousSolution k (κ ∘ w) w :=
     .of_ker κ.hom' 1 (fun r hr ↦ (map_eq_zero_iff κ.hom' hκ).mp hr) .refl
@@ -389,7 +406,7 @@ lemma New.Variety.isChartCovered_graph_projection {k : Type} [Field k]
   have h_unit : IsUnit (evalForms Λ (CommAlg.toAway g ∘ v') i) := by
     rw [show evalForms Λ (CommAlg.toAway g ∘ v') = (toAway g).hom' ∘ evalForms Λ v' from
       evalForms_map Λ (toAway g).hom' v']
-    exact (exists_toAway_comp_iff g (toAway g)).mp ⟨𝟙 _, rfl⟩
+    exact IsLocalization.Away.algebraMap_isUnit g
   -- The chart `a.away g` lifts to `Γ`, and it contains `x` since `ζ g` is a unit.
   refine ⟨(a.away g).comap (Γ.ι ≫ fst (algPointsOf k R Y) (projSpace k n))
       ⟨(_, _), (hΓ ..).mpr ⟨_, span_eq_top_of_isUnit i h_unit, hv'.comp _, rfl⟩⟩ rfl,
@@ -406,20 +423,14 @@ lemma New.Variety.isOpenSubfunctor_fieldLocus_eq_imp_mem {k : Type} [CommRing k]
     IsOpenSubfunctor
       (fieldLocus fun (K : CommAlg k) (x : W.obj K) ↦ u.app K x = u'.app K x → x ∈ V.obj K) := by
   refine isOpenSubfunctor_fieldLocus fun A x ↦ ?_
-  obtain ⟨J, hJ⟩ : ∃ J : Ideal A, ∀ (B : CommAlg k) (φ : A ⟶ B),
-      X.map φ (u.app A x) = X.map φ (u'.app A x) ↔ J ≤ ker φ.hom :=
-    IsSeparatedFunctor.exists_ideal A (u.app A x) (u'.app A x)
+  obtain ⟨J, hJ⟩ := IsSeparatedFunctor.exists_ideal_coincidence u u' x
   obtain ⟨I, hI⟩ : ∃ I : Ideal A, ∀ (B : CommAlg k) (φ : A ⟶ B),
       W.map φ x ∈ V.obj B ↔ I.map φ.hom = ⊤ := hV A x
   -- Over a field: `φ` kills `J` exactly at a coincidence, and does not kill `I` exactly on `V`.
   refine ⟨I ⊔ J, fun K φ hK ↦ ?_⟩
-  let h_field : Field K := hK.toField
-  have h_coin : u.app K (W.map φ x) = u'.app K (W.map φ x) ↔ J ≤ ker φ.hom := by
-    rw [u.naturality_apply, u'.naturality_apply]
-    exact hJ K φ
-  have h_mem : W.map φ x ∈ V.obj K ↔ ¬I ≤ ker φ.hom := by
-    rw [hI K φ, ← isAtom_top.ne_bot_iff_eq le_top, Ne, I.map_eq_bot_iff_le_ker]
-  rw [h_coin, h_mem, sup_le_iff, not_and]
+  have h_mem : W.map φ x ∈ V.obj K ↔ ¬I ≤ ker φ.hom :=
+    (hI K φ).trans (map_eq_top_iff_not_le_ker_of_isField I φ hK)
+  rw [hJ K φ, h_mem, sup_le_iff, not_and]
   exact imp_not_comm
 
 /-- A point `x` with coordinates `v` on the cone of `g`, the coordinates of a field point `η`,
@@ -584,10 +595,9 @@ lemma New.Variety.exists_map_separating_class {p : ℕ} {k : Type} [Field k] [Em
     have hψ : (ψ ≫ SqZeroExt.fst) ≫ structureMap = ψ := by
       refine U.lift_unique (π := SqZeroExt.fst) fst_surjective_and_kerIdeal_sq_eq_bot (by rfl)
         fun i ↦ ?_
-      have h_coord := mk_eq_mk_iff_cross_mul (v := ψ ∘ _).mp hy i.succ 0
-      simp [hw₁, hU] at h_coord ⊢
-      rw [h_coord]
-      rfl
+      have h_coord : ψ (evalForms Λ w i.succ) = algebraMap k _ (q i) := by
+        simpa [hw₁, hU] using mk_eq_mk_iff_cross_mul (v := ψ ∘ _).mp hy i.succ 0
+      simp [hU, h_coord]
     let A := of k (DualNumber k)
     let σ : A ⟶ A := SqZeroExt.fst ≫ structureMap
     let α := pointMap C.point

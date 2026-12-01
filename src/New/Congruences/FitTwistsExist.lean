@@ -1,10 +1,17 @@
 module
 
-public import New.Congruences.FirstOrder.DenominatorBound
-public import New.Congruences.GaloisRepresentations.RowsFromEigensystems
-public import New.Congruences.Selmer.TwistingTheorem
-public import New.Determinant.Chain.NormOfChain
-public import New.OneLift.HeckeValues.CentralAction
+import Mathlib.Data.Rat.Cast.OfScientific
+public import New.Congruences.FirstOrder.TraceRelations
+public import New.Determinant.Twist.FitTwists
+import New.Congruences.FirstOrder.DenominatorBound
+import New.Congruences.GaloisRepresentations.AttachedRepresentations
+import New.Congruences.GaloisRepresentations.RowsFromEigensystems
+import New.Congruences.Selmer.ClassSums
+import New.Congruences.Selmer.TwistingTheorem
+import New.Determinant.Chain.NormOfChain
+import New.OneLift.HeckeValues.CentralAction
+import New.Reduction.Data.Sizes
+import New.UpperBound.Size.Estimates
 
 /-!
 # All data have regular families of m-fold twists
@@ -146,7 +153,7 @@ lemma New.Selmer.sum_localDefectBound_mul_log_le {P : Parameters} (D : Data P) (
       ((D.natB + 30 * D.halfGap ^ 3) ^ (60 * D.halfGap ^ 3)) ^ D.halfGap ^ 3 : ℕ) ≤
         exp 180 * D.b * D.logB := by
     push_cast
-    exact D.le_of_hasLogBound
+    exact D.le_of_hasLogBound (by scale_grind D)
   calc ∑ l ∈ T, (localDefectBound D l : ℝ) * log l = 4 * D.f * ∑ l ∈ T,
          (defectBound D l : ℝ) * log l := by
         simp [localDefectBound, mul_sum, mul_assoc]
@@ -285,7 +292,7 @@ lemma New.Selmer.isRepOfType_one {P : Parameters} {D : Data P} {ℓ : ℕ} [TheP
       trace_conj := by simp
       local_conditions v _ A _ :=
         ⟨h_finite A, h_jumps A, fun _ ↦ isGoodAt_iff.2 ⟨h_finite A, fun s _ ↦ h_kills A s⟩⟩
-      labelled i A s a _ := ?_ }
+      labeled i A s a _ := ?_ }
   -- the only root of the label `X - 1` is `1`
   rw [← C_1, aroots_X_sub_C]
   simpa using h_kills A s
@@ -538,6 +545,6 @@ lemma New.exists_isRegularFamily {P : Parameters} (D : Data P) :
     ((isNegligible_twistError D).sum_mul_log_le T hT).trans D.le_of_hasLogBound
   exact ⟨θ,
     { coprime := h_coprime
-      height_le j p s hp := HeightLe.of_le h_ratio_height_budget fun κ ↦ h_ratio κ j p s hp
+      height_le j p s hp := .of_le h_ratio_height_budget fun κ ↦ h_ratio κ j p s hp
       exists_denominator_bound j := ⟨_, sum_clearingBound_add_padicValNat_le D, fun κ ↦
         h_denominators κ j⟩ }⟩

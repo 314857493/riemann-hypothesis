@@ -1,10 +1,24 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
-public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
-public import Mathlib.Topology.Germ
-public import Lib.DiscreteSeries.FlenstedJensen.FlagDensities
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import Mathlib.RingTheory.TotallySplit
+import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
+import Mathlib.Topology.Germ
+import TauCeti.Topology.Instances.Matrix
+public import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
+public import Lib.General.Analysis.GaussianIntegral
+public import Lib.General.Analysis.HolomorphicIntegrals
+import Lib.DiscreteSeries.FlenstedJensen.FlagDensities
+import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.General.Analysis.MeanValueAndTaylor
+import Lib.General.LinearAlgebra.PolarDecomposition
 
 /-!
 # Flensted-Jensen's integral, analyticity of c_λ and its Casimir eigenvalue
@@ -74,17 +88,6 @@ open Matrix MeasureTheory Finset ComplexConjugate ComplexOrder DiscreteSeries No
   ContinuousMap
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l : HCParam ε}
-
-omit [DecidableEq n] in
-/-- For an integer vector `l`, the sum `2ρ = twoRho l ⊤` of all roots that are positive for `l` has
-its entries in the strict order of those of `l`. -/
-theorem twoRho_lt_twoRho {l : n → ℤ} {a b : n} (hab : l a < l b) : twoRho l ⊤ a < twoRho l ⊤ b := by
-  -- both sides are sums of signs of differences of entries of `l`; compare them term by term
-  have h_sum (i : n) : twoRho l ⊤ i =
-      ∑ j : n, ((if l j < l i then 1 else 0) - (if l i < l j then 1 else 0)) := by
-    simp [twoRho, ← sum_boole, sum_sub_distrib]
-  rw [h_sum, h_sum]
-  exact sum_lt_sum (fun j _ ↦ by split_ifs <;> lia) ⟨a, mem_univ a, by split_ifs <;> lia⟩
 
 @[fun_prop]
 theorem DiscreteSeries.analyticAt_matrix_inv {s : Matrix n n ℂ} (hs : s.det ≠ 0) :
@@ -295,9 +298,10 @@ theorem splittingIntegrand_mul_borel {h : ℕ} (hl : l.HasGap h) {g p r y b : Ma
   -- The characters combine because `Λ = (λ + ρ) - 2 ρ_c` with `λ + ρ = paramAddRho l`.
   have h_char : diagChar l.lowestKType b =
       diagChar (paramAddRho l) b * diagChar (-twoRho l fun i j ↦ ε i = ε j) b := by
-    simp [lowestKType, zpow_sub₀, hb.diag_ne_zero h_inj, div_eq_mul_inv, prod_mul_distrib, diagChar]
+    change diagChar (paramAddRho l - twoRho l _) b = _
+    rw [sub_eq_add_neg, diagChar_add _ _ (hb.diag_ne_zero h_inj)]
   have h_ne : diagChar (paramAddRho l) b ≠ 0 :=
-    prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hb.diag_ne_zero h_inj i)
+    diagChar_ne_zero _ (hb.diag_ne_zero h_inj)
   simp only [HCParam.splittingIntegrand, h_p_factor, h_r_factor, h_denom, h_char, map_mul,
     ← Complex.mul_conj']
   field_simp [h_ne, (map_ne_zero conj).2 h_ne]
@@ -538,15 +542,6 @@ theorem splitCoeff_mul_mul_conjTranspose {h : ℕ} (hl : l.HasGap h) {p q z : Ma
   rw [splitCoeff_eq_flenstedJensen hl ha ha_acc]
   exact flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose hl ha ha_acc hp hq hz rfl
 
-/-- Let `l = 2λ` be a parameter of gap `h`: its entries are distinct and congruent to `card n - 1`
-mod 2, and `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`. Then for every `g` in `U(diag ε)`,
-`l.splitCoeff g = l.dsCoeff g`. Here `splitCoeff` is Flensted-Jensen's integral at `(a, a⁻¹ g)` for
-a block diagonal `a` with `a⁻¹ g` accretive (and `0` if there is none), and `dsCoeff` is
-`c_λ(g) = Ξ(a, a⁻¹ g)` with `a` the block diagonal part of `g`. -/
-theorem splitCoeff_eq_dsCoeff {h : ℕ} (hl : l.HasGap h) (g : USign ε) :
-    l.splitCoeff g = l.dsCoeff g :=
-  splitCoeff_eq_flenstedJensen hl (blockDiagPart_mem _) (isAccretive_blockDiagPart_inv_mul g).2
-
 /-- The coefficient in any splitting. Let `l = 2λ` be a parameter of gap `m`: its entries are
 distinct and congruent to `card n - 1` mod 2, and `|λ i - λ j| ≥ m` whenever `ε i ≠ ε j`. Let `g` in
 `U(diag ε)` be a product `p z qᴴ` with `p`, `q` block diagonal (commuting with `diag ε`) and `z`
@@ -562,11 +557,9 @@ theorem dsCoeff_eq_integral_of_eq_mul_mul_conjTranspose {m : ℕ} (hl : l.HasGap
       (∫ k : maxCompactU ε, weightMinors l.lowestKType (p * k) *
           conj (weightMinors l.lowestKType (q * k)) /
           weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * z * k) ∂haarK ε) /
-        l.lowestKType.kTypeNormSq := by
-  obtain ⟨hp_det, hq_det⟩ : p.det ≠ 0 ∧ q.det ≠ 0 := by
-    simpa [h_split, hz.det_ne_zero] using GeneralLinearGroup.det_ne_zero (g : GL n ℂ)
-  rw [← splitCoeff_eq_dsCoeff hl, h_split]
-  exact splitCoeff_mul_mul_conjTranspose hl hp hq hp_det hq_det hz
+        l.lowestKType.kTypeNormSq :=
+  flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose hl (blockDiagPart_mem _) (by simp)
+    hp hq hz h_split
 
 end New
 

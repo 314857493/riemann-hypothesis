@@ -1,11 +1,15 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Stirling
+import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 public import New.Reduction.PrimeSums
 public import New.Spanning.Unfolding.FillingAdmissible
-public import New.UpperBound.Divisibility.ChainDatumExpansion
 public import New.UpperBound.Objects.RowChain
 public import New.UpperBound.Size.Estimates
+import Lib.General.LinearAlgebra.MatrixNormBounds
+import New.Reduction.Data.Sizes
+import New.UpperBound.Divisibility.ChainDatumExpansion
+import New.UpperBound.Divisibility.ChainValuation
 
 /-!
 # Archimedean size of the composite lift, and passage to target forms by the good projection
@@ -65,7 +69,7 @@ open Finset Real
 
 namespace New.Data
 
-open Parameters Stirling
+open Parameters
 
 /-! ### The level compensates the excess -/
 
@@ -80,14 +84,7 @@ lemma jetSize_sub_mainPrimeSum_le {P : Parameters} (D : Data P) :
     D.jetSize D.a - D.mainPrimeSum ≤
       D.a * ((∑ τ : D.Φ, log (D.weight τ)) / D.f + log (D.M * D.rootDisc / (2 * Real.pi))) +
         (1 + log D.a / 2) := by
-  have stirling : log D.a.factorial ≤ D.a * log D.a - D.a + (1 + log D.a / 2) := by
-    have ha : 1 ≤ D.a := D.nat_le_of_hasLogBound
-    have h_seq : log D.a.factorial ≤
-        1 - log 2 / 2 + D.a * (log D.a - 1) + 2⁻¹ * (log 2 + log D.a) := by
-      -- The logarithm of the Stirling sequence is antitone, so it is at most its value at `1`.
-      simpa [log_stirlingSeq_formula, log_div, log_mul, log_sqrt, (HasLogBound.pos D).ne', ha]
-        using log_stirlingSeq'_antitone D.a.pred.zero_le
-    linarith
+  have stirling := Real.log_factorial_le D.a
   -- We have `log Ω = -1 - c₁ + log (2π / rd_E)`, with `c₁` the real part of `logDerivMean P.d 1 1`.
   have period : log (D.M / P.bigOmega D.towerExp) =
       1 + (logDerivMean P.d 1 1).re + log (D.M * D.rootDisc / (2 * Real.pi)) := by
@@ -116,7 +113,7 @@ lemma mul_jetSize_sub_mainPrimeSum_sub_le {P : Parameters} (D : Data P) :
     grw [← D.log_N_mem_Icc_logLevelTarget.1, logLevelTarget, New.Parameters.logLevelMin]
     linarith
   have h_stirling : D.m * (1 + log D.a / 2) ≤ D.a * D.logB := D.le_of_hasLogBound
-  have h_size : G ≤ 23 * D.logB := le_of_abs_le D.abs_log_M_mul_rootDisc_le
+  have h_size : G ≤ 23 * D.logB := D.log_M_mul_rootDisc_mem_Icc.2
   have h_log : 0 ≤ D.logB := (HasLogBound.pos D).le
   calc D.m * (D.jetSize D.a - D.mainPrimeSum) - D.a * log D.N
       ≤ D.m * (D.a * (w + G) + (1 + log D.a / 2)) -
@@ -248,7 +245,10 @@ lemma sqrt_weylNormSq_jetMap_le {P : Parameters} (D : Data P) (σ : ℂ ≃+* �
     grw [D.diagramWeight_le_rowMainLength_add_rowSlack hj, D.rowMainLength_add_rowSlack_le]
     simp only [n, sum_const, card_univ, card_range, nsmul_eq_mul]
     push_cast
-    exact D.le_of_hasLogBound
+    refine D.le_of_hasLogBound (h_exp := ?_)
+    clear_aux_decl
+    clear * - D
+    scale_grind D
   have h_kernel : √(weylNormSq (σ ∘ (D.liftKernel TameChar.one j).jetMap
       ((D.liftKernel TameChar.one j).ω (g, g') (D.translateDatum t j)) ξ)) ≤
       exp (const + (count + (lengths + D.rowSizeSum j) / 2)) * √(weylNormSq (σ ∘ ξ)) := by
@@ -349,6 +349,17 @@ lemma chainSize_sub_le {P : Parameters} (D : Data P) :
 
 /-! ### The terms and the restriction -/
 
+/-- The number of tuples of standard classes at the levels of a chain is at most
+`exp (D.x ^ 30) ^ D.m`: each lift has at most `exp (D.x ^ 30)` standard classes. -/
+private lemma card_chainStdClasses_le {P : Parameters} (D : Data P) :
+    (Fintype.card (∀ j : Fin D.m, StdClasses (D.levelX j)) : ℝ) ≤ exp (D.x ^ 30) ^ D.m := by
+  have h_classes (j : Fin D.m) :
+      (Fintype.card (StdClasses (D.levelX j)) : ℝ) ≤ exp (D.x ^ 30) := by
+    rw [← Nat.card_eq_fintype_card]
+    exact D.card_stdClasses_le_exp (principalLevel_le_levelX ..)
+      (by grw [card_X, D.n_mono j.isLt.le])
+  grw [Fintype.card_pi, Nat.cast_prod, h_classes, prod_const, card_univ, Fintype.card_fin]
+
 /-- Let `X_j`, `Y_m` be the hermitian spaces over the CM field `E = D.E` of the chain of `m = D.m`
 theta lifts; `Gf` denotes finite adelic points of their unitary groups and `D.FormX j` the forms on
 `X_j`. Let `Ψ` be a weak chain datum for the trivial twist: coefficients of translates of the vacuum
@@ -381,14 +392,7 @@ lemma weylNormSq_restrictedChain_le {P : Parameters} {D : Data P} {Ψ : D.Transl
     apply_kernelProduct_le_prod_mul _ (fun j _ ↦ size j) (fun _ ↦ exp_nonneg _)
       (fun _ ↦ D.sqrt_weylNormSq_jetMap_le σ t) (fun g ↦ sqrt_le_sqrt (hB g)) p
   have h_coeff : ∑ t ∈ Ψ.support, ‖σ (Ψ t)‖ ≤ exp (D.x ^ 60) := hΨ.sum_norm_le rfl σ
-  have h_count : (Fintype.card (∀ j : Fin D.m, StdClasses (D.levelX j)) : ℝ) ≤
-      exp (D.x ^ 30) ^ D.m := by
-    have h_classes (j : Fin D.m) :
-        (Fintype.card (StdClasses (D.levelX j)) : ℝ) ≤ exp (D.x ^ 30) := by
-      rw [← Nat.card_eq_fintype_card]
-      exact D.card_stdClasses_le_exp (principalLevel_le_levelX ..)
-        (by grw [card_X, D.n_mono j.isLt.le])
-    grw [Fintype.card_pi, Nat.cast_prod, h_classes, prod_const, card_univ, Fintype.card_fin]
+  have h_count := D.card_chainStdClasses_le
   -- The value of the chain at `diag (y, 1)` is a sum over classes and translations.
   have h_chain :
       size D.m (ψ.val (D.borderU y)) ≤ exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * R) := by
@@ -489,8 +493,8 @@ lemma lowerChain_goodProjTranslate_apply {P : Parameters} {D : Data P} (ϑ : D.T
         (g * firstBlockLift ϑ (t * s)) := by
   -- Expand the action of `e₀` as a sum over `𝖦`; the lift turns the action of `t * s` into right
   -- translation by `firstBlockLift ϑ (t * s)` (`lowerChain_principalRep`).
-  simp [asAlgebraHom_eq_sum, ← mul_apply_eq_comp, ← map_mul, lowerChain_principalRep, smul_sum,
-    mul_smul]
+  simp [Representation.asAlgebraHom_eq_sum, ← mul_apply_eq_comp, ← map_mul, lowerChain_principalRep,
+    smul_sum, mul_smul]
 
 /-- Passage to the good part keeps integrality. Let `j : ℂ → ℂ_l` be a ring homomorphism; a form is
 integral at `j` if each value `φ(g)`, mapped by `j` and moved by `g⁻¹`, has coordinates of `l`-adic

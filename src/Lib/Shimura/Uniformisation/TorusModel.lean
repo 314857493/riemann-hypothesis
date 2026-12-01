@@ -1,11 +1,18 @@
 module
 
-public import Lib.Shimura.AbelianScheme.IsogenyFlatness
-public import Lib.Shimura.ArcExtension
+import Mathlib.Algebra.Order.Star.Rat
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.Valuation.Integral
 public import Lib.Shimura.ThetaModuli.ThetaFamilyRigidity
-public import Lib.Shimura.Uniformisation.AppellHumbert
-public import Lib.Shimura.Uniformisation.BallModel
-public import Lib.Shimura.Uniformisation.LieExponential
+public import Lib.Shimura.Uniformisation.HolomorphicFamilies
+import Lib.Adelic.Adeles.StrongApproximation
+import Lib.Shimura.AbelianScheme.IsogenyFlatness
+import Lib.Shimura.AbelianScheme.Pairings
+import Lib.Shimura.ArcExtension
+import Lib.Shimura.Uniformisation.AppellHumbert
+import Lib.Shimura.Uniformisation.BallModel
+import Lib.Shimura.Uniformisation.LieExponential
 
 /-!
 # Objects modelled on complex tori and their homomorphisms as rational matrices
@@ -129,9 +136,13 @@ lemma ThetaTori.PeriodMap.multiplier_eq_of_pullback {A : Over (Spec (CommRingCat
     hY.hasFieldCoords z
   have h_pull {M : LineBundle A.left D.dualTorsion} {χ : W → ℂ} {θ : W → D.dualTorsion → ℂ}
       (hM : HasThetaCoords (ι := D.dualTorsion) u.lattice (atGeneric u.expMap) M B' χ θ) :
-      HasThetaCoords Y.periodLattice (fun z : V ↦ (e z).left) M (B'.pullForm F) (χ ∘ F) (θ ∘ F) :=
-    hM.pull F (f := 𝟙 _) (fun z ↦ congrArg CommaMorphism.left (hF z))
+      HasThetaCoords Y.periodLattice (fun z : V ↦ (e z).left) M (B'.pullForm F) (χ ∘ F)
+        (θ ∘ F) := by
+    -- `atGeneric_eq`, `comp_id` and `pull_id` are rewritten: the kernel is slow to unfold them.
+    have h := hM.pull F (f := 𝟙 _) (e' := fun z ↦ (e z).left) (fun z ↦ by
+      rw [Category.comp_id, atGeneric_eq]; exact congrArg Over.Hom.left (hF z))
       fun l hl ↦ by rw [u.eq_zero_iff, hF, h_kill l hl]
+    rwa [LineBundle.pull_id] at h
   -- Evaluation along `e` sends sections of `N` to functions on `V`, and the coordinates to
   -- `Y.thetaCoord`.
   obtain ⟨ev, h_ev, h_ev_coord, -⟩ := exists_theta_evaluation hY
@@ -230,8 +241,12 @@ lemma ThetaTori.PeriodMap.exists_uniformisation_of_isSeparatingFamily
   -- (`h_riem`), and so do their multipliers on `Y.periodLattice` (`hχ'`).
   have hF_mem : ∀ l ∈ Y.periodLattice, F l ∈ u.lattice := fun l hl ↦ by
     rw [u.eq_zero_iff, hF, h_kill l hl]
-  have h_pull : HasThetaCoords Y.periodLattice (atGeneric e) N (B'.pullForm F) (χ' ∘ F) (θ' ∘ F) :=
-    hu.pull F (f := 𝟙 _) (fun z ↦ congrArg CommaMorphism.left (hF z)) hF_mem
+  have h_pull :
+      HasThetaCoords Y.periodLattice (atGeneric e) N (B'.pullForm F) (χ' ∘ F) (θ' ∘ F) := by
+    -- `atGeneric_eq`, `comp_id` and `pull_id` are rewritten: the kernel is slow to unfold them.
+    have h := hu.pull F (f := 𝟙 _) (e' := atGeneric e) (fun z ↦ by
+      rw [Category.comp_id, atGeneric_eq, atGeneric_eq]; exact congrArg Over.Hom.left (hF z)) hF_mem
+    rwa [LineBundle.pull_id] at h
   -- `N ⊗ N⁻¹` has a frame, as the class of `N` is equal to itself.
   obtain ⟨w, h_frame⟩ := picClass_eq_iff.mp (rfl : N.picClass = N.picClass)
   obtain ⟨h_riem, hχ', -⟩ := h_pull.riemannForm_eq_of_isFrame hY h_frame (hY.holomorphicAt hN)
@@ -497,6 +512,29 @@ private lemma intAction_realEquiv (Y : PeriodMap D g ℓ V) (c : 𝓞 E) (w : Re
     Y.intAction c (Y.realEquiv w) = Y.realEquiv (cmEmbedding c.val • w) := by
   rw [intAction_apply, ContinuousLinearEquiv.symm_apply_apply]
 
+/-- Shows that `Y.intAction c` preserves the uniformisation lattice of a torus model. -/
+private lemma intAction_mem_lattice (m : y.TorusModel Y) (c : 𝓞 E) :
+    ∀ l ∈ m.uniformisation.lattice, Y.intAction c l ∈ m.uniformisation.lattice := by
+  simpa [m.lattice_eq] using Y.intAction_mem_periodLattice c
+
+/-- Shows that `m.θ` pulled back along `Y.intAction c` gives theta coordinates for the
+pulled-back line bundle along `(c • 𝟙 y.groupScheme).left`. -/
+private lemma pull_hasThetaCoords_intAction (m : y.TorusModel Y) (c : 𝓞 E) :
+    HasThetaCoords m.uniformisation.lattice (atGeneric m.uniformisation.expMap)
+      (y.lineBundle.pull (c • 𝟙 y.groupScheme).left)
+      (Y.automorphyForm.pullForm (Y.intAction c)) (m.χ ∘ Y.intAction c)
+      (m.θ ∘ Y.intAction c) := by
+  -- `Y.intAction c` lifts the action of `c` on `y.groupScheme`, read at the generic point.
+  have h_generic (v : V) :
+      atGeneric m.uniformisation.expMap (Y.intAction c v) =
+        atGeneric m.uniformisation.expMap v ≫ (c • 𝟙 y.groupScheme).left := by
+    obtain ⟨w, rfl⟩ := Y.realEquiv.surjective v
+    have h_eq : m.uniformisation.expMap (Y.intAction c (Y.realEquiv w)) =
+        m.uniformisation.expMap (Y.realEquiv w) ≫ (c • 𝟙 y.groupScheme) := by
+      rw [intAction_realEquiv, m.equivariant, ModuleObj.comp_smul, Category.comp_id]
+    rw [atGeneric, atGeneric, ← Over.comp_left, Category.assoc, h_eq]
+  exact m.hasThetaCoords.pull (Y.intAction c) h_generic (intAction_mem_lattice m c)
+
 /-- Let `m` model the object `y` on the torus of the polarised period map `Y`. On the period lattice
 `m.uniformisation.lattice`, the multiplier `m.χ` of the theta coordinates is χ(l) = exp(πi·e(βl,
 l)). Here e is the Riemann form of B = `Y.automorphyForm`, and β = `D.β` ∈ `𝓞 E` acts on V through
@@ -507,22 +545,13 @@ lemma multiplier_eq_canonicalMultiplier (l : V) (hl : l ∈ m.uniformisation.lat
   -- at the identity of `y.groupScheme`), so their multipliers agree: `χ(l)² χ(βl) = χ(l + βl)`. The
   -- cocycle rule expands the right side as `χ(l) χ(βl) exp(πi e(βl, l))`; cancel `χ(l) χ(βl)`.
   let F : 𝓞 E →+* V →L[ℂ] V := Y.intAction
-  have hF (c : 𝓞 E) : ∀ l ∈ m.uniformisation.lattice, F c l ∈ m.uniformisation.lattice := by
-    simpa [m.lattice_eq] using Y.intAction_mem_periodLattice c
-  -- `F c` lifts the action of `c` on `y.groupScheme`, read at the generic point.
-  have h_generic (c : 𝓞 E) (v : V) :
-      atGeneric m.uniformisation.expMap (F c v) =
-        atGeneric m.uniformisation.expMap v ≫ (c • 𝟙 y.groupScheme).left := by
-    obtain ⟨w, rfl⟩ := Y.realEquiv.surjective v
-    have h_eq : m.uniformisation.expMap (F c (Y.realEquiv w)) =
-        m.uniformisation.expMap (Y.realEquiv w) ≫ (c • 𝟙 y.groupScheme) := by
-      rw [intAction_realEquiv, m.equivariant, ModuleObj.comp_smul, Category.comp_id]
-    rw [atGeneric, atGeneric, ← Over.comp_left, Category.assoc, h_eq]
+  have hF_mem : ∀ l ∈ m.uniformisation.lattice, F D.β l ∈ m.uniformisation.lattice :=
+    intAction_mem_lattice m D.β
   have h_pull (c : 𝓞 E) : HasThetaCoords m.uniformisation.lattice
     (atGeneric m.uniformisation.expMap)
       (y.lineBundle.pull (c • 𝟙 y.groupScheme).left) (Y.automorphyForm.pullForm (F c)) (m.χ ∘ F c)
         (m.θ ∘ F c) :=
-    m.hasThetaCoords.pull (F c) (h_generic c) (hF c)
+    pull_hasThetaCoords_intAction m c
   have h_cls :
       ((y.lineBundle.mul y.lineBundle).mul
           (y.lineBundle.pull (D.β • 𝟙 y.groupScheme).left)).picClass =
@@ -539,10 +568,10 @@ lemma multiplier_eq_canonicalMultiplier (l : V) (hl : l ∈ m.uniformisation.lat
   have h_add : m.χ (F (D.β + 1) l) = m.χ l * m.χ (F D.β l) * canonicalMultiplier Y.automorphyForm
     (F D.β) l := by
     simpa [F, add_comm l, canonicalMultiplier] using
-      m.hasThetaCoords.isAppellHumbert.semicharacter l hl _ (hF D.β l hl)
+      m.hasThetaCoords.isAppellHumbert.semicharacter l hl _ (hF_mem l hl)
   have h_ne : m.χ l * m.χ (F D.β l) ≠ 0 :=
     mul_ne_zero (m.hasThetaCoords.isAppellHumbert.ne_zero hl)
-      (m.hasThetaCoords.isAppellHumbert.ne_zero (hF D.β l hl))
+      (m.hasThetaCoords.isAppellHumbert.ne_zero (hF_mem l hl))
   have h_eq :
       m.χ l * m.χ (F D.β l) * m.χ l =
         m.χ l * m.χ (F D.β l) * canonicalMultiplier Y.automorphyForm (F D.β) l := by
@@ -833,9 +862,10 @@ lemma exists_isIsogenyOfMatrix (z : GL D.Index E) (hz : ratConj z ℓ = ℓ')
   -- Pull the theta coordinates of `x'` back along `F`.
   have h_pull :
       HasThetaCoords m.uniformisation.lattice (fun v : V ↦ atGeneric m'.uniformisation.expMap (F v))
-        (x'.lineBundle.pull (𝟙 x'.groupScheme.left)) (Y'.automorphyForm.pullForm F) (m'.χ ∘ F)
-          (m'.θ ∘ F) :=
-    m'.hasThetaCoords.pull F (fun _ ↦ .symm (comp_id _)) h_lat
+        x'.lineBundle (Y'.automorphyForm.pullForm F) (m'.χ ∘ F) (m'.θ ∘ F) := by
+    -- `pull_id` is rewritten: the kernel is slow to unfold `x'.lineBundle.pull (𝟙 _)`.
+    have h := m'.hasThetaCoords.pull F (fun _ ↦ .symm (comp_id _)) h_lat
+    rwa [LineBundle.pull_id] at h
   -- Corrected by an exponential factor, they are theta coordinates of `x'.lineBundle` of type
   -- `(μ • Y.automorphyForm, m.χ ^ μ)`.
   obtain ⟨θ₀, h_coords⟩ : ∃ θ₀ : V → D.dualTorsion → ℂ, HasThetaCoords m.uniformisation.lattice

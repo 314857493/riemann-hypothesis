@@ -1,9 +1,17 @@
 module
 
 public import Lib.ClassField.HeckeCharacter.AlgebraicValues
-public import Lib.ClassField.HeckeCharacter.SplitTameCharacters
-public import Lib.PadicHodge.Characters
 public import Lib.PadicHodge.Limit.CrystallineLimit
+public import Lib.GaloisRep.Main.Defs
+public import Lib.GaloisRep.Main.LocalConditions
+import Lib.ClassField.Global.AlbertBrauerHasseNoether
+import Lib.ClassField.HeckeCharacter.SplitTameCharacters
+import Lib.ClassField.HeckeL.ContinuationAtOne
+import Lib.ClassField.Places.TameInertia
+import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
+import Lib.PadicHodge.Characters
+import Lib.PadicHodge.Crystalline.HodgeTateJumps
+import Lib.PadicHodge.Crystalline.Regularity
 
 /-!
 # Base change of U(1) and Hecke characters, their L-functions and parallel twists
@@ -65,10 +73,6 @@ section AutCharLFunction
 open WeilData Finset Complex Real Variety
 
 variable {E : Type _} [Field E] [CMType E] {e : NumberField.InfinitePlace E → ℤ} (ν : AutChar E)
-
-lemma WeilData.charUnramifiedAt_upsilon [SplittingChar E] (v : FinPlace E) :
-    CharUnramifiedAt υ.finPart v := by
-  simp_all [CharUnramifiedAt, HeckeChar.finPart, upsilon_eq_atUniformizer_zpow v]
 
 /-- The Euler product of the character `x ↦ ν (x / x̄)` of `E`, without the factors at `S ∪ S̄`.
 It is the partial Hecke `L`-function if `S ∪ S̄` contains the ramified places. -/
@@ -199,6 +203,16 @@ def toAlgebraic : AlgHeckeChar E :=
       refine prod_congr rfl fun w _ ↦ ?_
       congr 1
       simp +arith)
+
+omit hψ_w hψ_star in
+/-- At a chosen uniformiser, the algebraic Hecke character of `ν` has the base-change value
+times the inverse `k`-th power of the splitting character and the `(k - 2 * j)`-th power of
+`√q_w`. -/
+lemma heckeCoeff_toAlgebraic (v : FinPlace E) :
+    heckeCoeff (h.toAlgebraic k j).val.fst ∅ v =
+      ν.baseChange.atUniformizer v * (υ.atUniformizer v ^ k)⁻¹ *
+        (√v.q : ℂ) ^ (k - 2 * j) := by
+  simp [HeckeChar.atUniformizer, heckeCoeff, toAlgebraic]
 
 /-- The algebraic character made from `ν` is unramified at `w` if the tame part of `ν` is trivial at
 `w` and at `w̄` (the section hypotheses `hψ_w`, `hψ_star`). -/

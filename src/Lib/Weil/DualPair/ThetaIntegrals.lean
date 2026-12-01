@@ -1,9 +1,16 @@
 module
 
+import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 public import Lib.SiegelWeil.SingularForms.CentreCoefficients
-public import Lib.Weil.DualPair.FiniteAction
-public import Lib.Weil.DualPair.KernelDecay
 public import Lib.Weil.DualPair.MixedModel
+public import Lib.Weil.DualPair.ShortIsotropicVectors
+import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.Weil.DualPair.FiniteAction
+import Lib.Weil.DualPair.KernelDecay
+import Lib.Weil.DualPair.ThetaLiftConvergence
+import Lib.Weil.DualPair.WeilAction
 
 /-!
 # Terms of theta kernels at rational matrices and basic laws of theta integrals
@@ -160,19 +167,12 @@ lemma theta_homSlice_rho_ratMap {y : Matrix n' n E} (hy : y * D.k = 0) :
     θ (S₀.hom T) (D.homSlice T (T.x⁻¹.val * x.map toAdele)
         (ϱ (S.hom T) (matrixToVec (T.ratMap S y)) f)) =
       θ (S₀.hom T) (D.homSlice T (T.x⁻¹.val * x.map toAdele) f) := by
-  -- By `homSlice_rho` the operator acts on the term through the rational map `y * D.i`, which
-  -- `θ` does not see, and the value of the additive character at a rational point, which is `1`.
-  have h_k : T.ratMap S y * D.kAdelic = 0 := by
-    rw [kAdelic, ratMap_mul_toAdele, hy, Matrix.map_zero _ (map_zero toAdele), Matrix.mul_zero]
-  have h_i : matrixToVec (T.ratMap S y * D.iAdelic) =
-      (S₀.hom T).vecAtPoint (matrixToVec (y * D.i)) := by
-    rw [iAdelic, ratMap_mul_ratMap, vecAtPoint_hom]
-  have h_rat : ((T.x⁻¹.val * (y * D.l).map toAdele)ᴴ * stdForm E s' *
-      (T.x⁻¹.val * x.map toAdele + T.x⁻¹.val * x.map toAdele)).trace =
-        toAdele (2 * ((y * D.l)ᴴ * T.J * x).trace) := by
-    rw [Matrix.mul_add, gram_at_point_eq_map, trace_add, ← AddMonoidHom.map_trace, two_mul, map_add]
-  rw [homSlice_rho, h_k, lAdelic, ratMap_mul_toAdele, h_i, add_zero, add_zero, h_rat, ← map_mul,
-    stdAddChar_toAdele]
+  -- By `homSlice_rho`, the operator acts via the rational map `y * D.i` (invisible to `θ`)
+  -- and the additive character at a rational point (which is `1`).
+  rw [homSlice_rho, kAdelic, iAdelic, lAdelic, ratMap_mul_toAdele, ratMap_mul_ratMap,
+    ratMap_mul_toAdele, hy, Matrix.map_zero _ (map_zero toAdele), Matrix.mul_zero, add_zero,
+    add_zero, ← vecAtPoint_hom, Matrix.mul_add, gram_at_point_eq_map, trace_add,
+    ← AddMonoidHom.map_trace, ← map_add, ← map_mul, stdAddChar_toAdele]
   simp [theta_apply, rho_apply, apply_vecAtPoint]
 
 /-- The rational maps `z (c • (D.k | D.i))ᴴ S.J` kill the isotropic frame `D.k`, so their Heisenberg
@@ -241,9 +241,8 @@ lemma exists_tsum_thetaTerm_schrodingerOp_le {P : Set (FinPlace E)} (hP : Set.Is
       ∑' x : Matrix n' p E, ‖D.thetaTerm T a b
         (integrated (S.hom T) v (schrodingerOp (S.hom T) P Ψ (vacElem (S.hom T)))) g x k‖ₑ ≤ C := by
   -- A sum over finitely many `x` is the value of a functional `ℓ = ∑ u_x θ(·[x])` with phases
-  -- `u_x`. The decay estimate `exists_norm_pairWeil_schrodingerOp_mul_pow_le`, with `N = 0`,
-  -- `ρ = 1` and `H` the height of `k`, turns the bound `|C| ‖f‖ H ^ B` for `ℓ ∘ ω` into a bound
-  -- free of `H` at the datum `F`.
+  -- `u_x`. Apply `exists_norm_pairWeil_schrodingerVacuum_le` at the height of `k`.
+  -- The decay from the short pair cancels the growth of the functional.
   obtain ⟨C, B, h_sum⟩ : ∃ (C : ℝ) (B : ℕ), ∀ (f : 𝒮 (S.hom T)) (k : G E s'),
       ∑' x : Matrix n' p E, ‖D.thetaTerm T a b f g x k‖ₑ ≤
         ENNReal.ofReal (|C| * ‖f‖ * T.height k ^ B) := D.exists_tsum_thetaTerm_le T a b g
@@ -253,17 +252,8 @@ lemma exists_tsum_thetaTerm_schrodingerOp_le {P : Set (FinPlace E)} (hP : Set.Is
       ((d : E) • D.k.fromCols D.i).col j ∈ (S.move g).latticeBall Z :=
     exists_smul_col_mem_latticeBall g (D.k.fromCols D.i)
   set F : 𝒮 (S.hom T) := integrated (S.hom T) v (schrodingerOp (S.hom T) P Ψ (vacElem (S.hom T)))
-  obtain ⟨K, h_bound⟩ : ∃ K : ℝ, ∀ (k : G E s') (ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ),
-      (∀ f : 𝒮 (S.hom T), ‖ℓ (pairWeil S T a b (g, k) f)‖ ≤ |C| * ‖f‖ * T.height k ^ B) →
-      (2 < T.height k → ∃ (x : Matrix n' Unit E) (c : Matrix n (p ⊕ n₀) E) (r r' : ℝ),
-        IsShortPair g k ℓ Ψ x c r r' (Z * (2 / T.height k))) →
-      ‖ℓ (pairWeil S T a b (g, k) F)‖ ≤ K := by
-    obtain ⟨K, h_decay⟩ := exists_norm_pairWeil_schrodingerOp_mul_pow_le (p := Unit) (q := p ⊕ n₀)
-      (S := S) (T := T)
-      (Ψ := Ψ) a b hP vacElem_mem_finitePart 0 B |C| Z
-    refine ⟨K * (Fock.fockMoment (0 + B) v).toReal, fun k ℓ hℓ h_ex ↦ ?_⟩
-    simpa using h_decay v g k ℓ 1 (T.height k) (hv (0 + B)) le_rfl (height_pos k)
-      (by simpa using hℓ) (by simpa using h_ex)
+  obtain ⟨K, h_bound⟩ := exists_norm_pairWeil_schrodingerVacuum_le (p := Unit) (q := p ⊕ n₀)
+    (S := S) (T := T) (Ψ := Ψ) a b hP B |C| Z (hv B)
   refine ⟨K.toNNReal, fun k ↦ tsum_le_of_sum_le' bot_le fun t ↦ ?_⟩
   let ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ := ∑ x ∈ t, u (D.thetaTerm T a b F g x k) •
     θ (S₀.hom T) ∘L D.homSlice T (T.x⁻¹.val * x.map toAdele)
@@ -305,7 +295,8 @@ lemma exists_tsum_thetaTerm_schrodingerOp_le {P : Set (FinPlace E)} (hP : Set.Is
   calc ∑ x ∈ t, ‖D.thetaTerm T a b F g x k‖ₑ
     _ = ENNReal.ofReal ‖ℓ (pairWeil S T a b (g, k) F)‖ := by
       rw [h_sum_eq, h_phase, Complex.norm_of_nonneg (by positivity)]
-    _ ≤ ENNReal.ofReal K := ofReal_le_ofReal (h_bound k ℓ h_growth h_pair)
+    _ ≤ ENNReal.ofReal K := ofReal_le_ofReal
+      (h_bound g k ℓ (T.height k) (height_pos k) h_growth h_pair)
 
 /-- Let `D` split `S` over `S₀`, let `Ψ` be Schwartz–Bruhat above a set `P` of finite places
 disjoint from its conjugate, and let `v` be a Fock vector whose moments `fockMoment N v` are all
@@ -413,22 +404,13 @@ map. -/
 lemma exists_linear_thetaIntegral (α β : AutChar E) :
     ∃ Λ : 𝒮 (S.hom T) →ₗ[ℂ] G E s → ℂ, ∀ {f : 𝒮 (S.hom T)}, IsTargetBounded S T f →
       Λ f = thetaIntegral S T α β f := by
-  -- Integration is linear on the subspace of integrable functions; extend it to a linear form
-  -- `I` on all functions and apply `I` to the kernel, which is linear in `f`.
   let L : Submodule ℂ (G E s' → ℂ) := .ofLinearComb {u | Integrable u T.quotMeasure}
-    ⟨0, integrable_zero (G E s') ℂ T.quotMeasure⟩ fun _ hu _ hv a b ↦ (hu.smul a).add (hv.smul b)
-  let int : L →ₗ[ℂ] ℂ :=
-    { toFun u := ∫ h, (u : G E s' → ℂ) h ∂T.quotMeasure
-      map_add' u v := integral_add u.property v.property
-      map_smul' c u := integral_smul c (u : G E s' → ℂ) }
-  obtain ⟨I, hI⟩ := int.exists_extend
-  use .pi fun g ↦ I ∘ₗ .pi fun h ↦ θ (S.hom T) ∘L pairWeil S T α β (g, h)
-  intro f ⟨B, C, h_bound⟩
-  funext g
-  -- under `IsTargetBounded S T f` the kernel is bounded in `h`, hence integrable
-  have h_int : Integrable (fun h ↦ pairTheta S T α β f (g, h)) T.quotMeasure :=
-    .of_bound (by fun_prop) _ (.of_forall (h_bound α β g))
-  exact LinearMap.congr_fun hI ⟨_, h_int⟩
+    ⟨0, integrable_zero _ _ _⟩ fun _ hu _ hv a b ↦ (hu.smul a).add (hv.smul b)
+  obtain ⟨I, hI⟩ := (⟨⟨fun u ↦ ∫ h, u.1 h ∂T.quotMeasure, fun u v ↦ integral_add u.2 v.2⟩,
+    fun c u ↦ integral_smul c u.val⟩ : L →ₗ[ℂ] ℂ).exists_extend
+  refine ⟨.pi fun g ↦ I ∘ₗ .pi fun h ↦ θ (S.hom T) ∘L pairWeil S T α β (g, h),
+    fun ⟨_, _, h_bound⟩ ↦ funext fun g ↦ LinearMap.congr_fun hI
+      ⟨_, .of_bound (by fun_prop) _ (.of_forall (h_bound α β g))⟩⟩
 
 /-- The product of the local fields at the nonempty set `𝔠.ramifiedPlaces` is nontrivial. -/
 instance : Nontrivial (LocProd 𝔠.ramifiedPlaces) := Pi.nontrivial_at 𝔠.nonempty.coe_sort.some

@@ -1,10 +1,15 @@
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.WithLp
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
-public import Lib.General.Analysis.FourierTransforms
-public import Lib.General.Analysis.MeanValueAndTaylor
+public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Analysis.Fourier.Continuous
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Distribution.TemperateGrowth
+import Mathlib.Analysis.Fourier.Inversion
 public import Lib.Weil.Fock.WeightedNorms
+import Lib.General.Analysis.FourierTransforms
+import Lib.General.Analysis.MeanValueAndTaylor
 
 /-!
 # Mixed Schrödinger–Fock models and rapid sections with prescribed values
@@ -156,16 +161,6 @@ open MeasureTheory Function ContinuousLinearMap Real Complex Heisenberg IsVacuum
 variable {ι ι' : Type} [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
   {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {p : Type} [Fintype p] [DecidableEq p] (h : MixedModel ε' ε p)
 
-/-- The coherent state at `a`, the translate of the vacuum by `a`, takes at `w` the value of the
-bicharacter at `(a, w)` times the vacuum at `w - a`, both exponentials. -/
-private lemma realHeisenbergOp_vacVector_apply {ι' : Type} [Fintype ι'] [DecidableEq ι']
-    {ε' : ι' → ℤˣ} (a w : ι' → ℂ) :
-    (realHeisenbergOp a vacVector : fockSpace ε') w =
-      cexp ((star w ⬝ᵥ signMatrix ε' *ᵥ a - star a ⬝ᵥ signMatrix ε' *ᵥ w) / 2) *
-        cexp (-(star (w - a) ⬝ᵥ (w - a)) / 2) := by
-  rw [heisenbergOp_apply]
-  rfl
-
 omit [DecidableEq ι] [DecidableEq p] in
 /-- Let `A x` be a smooth family of real-linear maps from `ℂ ^ ι` to `ℂ ^ ι'`. The value at `w` of
 the coherent state at `A x y` (the translate `realHeisenbergOp (A x y) vacVector` of the vacuum) is
@@ -183,7 +178,8 @@ lemma exists_smooth_exponent_coherent {A : EuclideanSpace ℂ p → (ι → ℂ)
     -(star (w - a) ⬝ᵥ (w - a)) / 2
   refine ⟨fun ((y, w), x) ↦ e (A x y) w, fun y w x ↦ ?_, ?_, ?_⟩
   · change cexp (e (A x y) w) = realHeisenbergOp (A x y) vacVector w
-    rw [realHeisenbergOp_vacVector_apply, ← Complex.exp_add]
+    simp only [e, Complex.exp_add, heisenbergOp_apply]
+    rfl
   · simp only [e, dotProduct, Pi.star_apply, RCLike.star_def, mulVec, Pi.sub_apply, star_sub]
     fun_prop
   · intro r hr t x
@@ -401,8 +397,8 @@ lemma MixedModel.exists_isSchwartzVector_slice_eq {τ : (p → ℂ) → ℂ} (h�
           simp [k, ← mulVec_smul, mulVec_neg]
         simp only [F, χ, h_kb, h_slice_heisOp_K, Circle.smul_def, map_smul,
           realHeisenberg_β_eq_fourierChar]
-      _ = h.slice x (∫ b, χ b • Ĝ y b) := (h.slice x).integral_comp_comm
-        (Ĝ_int.mono (by fun_prop) (.of_forall fun b ↦ by simp))
+      _ = h.slice x (∫ b, χ b • Ĝ y b) :=
+        (h.slice x).integral_comp_comm (Ĝ_int.fourierChar_smul (by fun_prop))
       _ = _ := by rw [← fourierInv_eq, fourierInv_fourier_eq (by fun_prop) (G_int y) Ĝ_int]
   rw [← integral_comp_comm _ F_int, integral_prod _ (by fun_prop),
     integral_congr_ae (F_int.prod_right_ae.mono h_inv)]

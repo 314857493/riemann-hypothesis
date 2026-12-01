@@ -1,9 +1,20 @@
 module
 
+public import Mathlib.Analysis.Matrix.PosDef
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Data.Rat.Cast.OfScientific
+import Mathlib.Tactic.Monotonicity.Lemmas
 public import New.OneLift.ComparisonOperator.GluedForms
 public import New.OneLift.ComparisonOperator.ProductsSpan
-public import New.OneLift.FalseLifts.PeriodsOfFalseLifts
-public import New.Spanning.SecondMoment.SpanningTheorem
+public import New.Determinant.Twist.FitTwists
+public import New.OneLift.ComparisonOperator.FirstFactors
+public import New.OneLift.ComparisonOperator.ThreeExchanges
+import Lib.General.LinearAlgebra.MatrixNormBounds
+import New.OneLift.FalseLifts.PeriodsOfFalseLifts
+import New.Spanning.Multiplicities.EqualMultiplicities
+import New.Spanning.SecondMoment.SpanningTheorem
+import New.UpperBound.Kernels.ThetaLiftGauge
+import New.UpperBound.Size.Estimates
 
 /-!
 # The first factors and the gluing maps
@@ -345,43 +356,24 @@ sum, over the classes `h` of level `J_Λ` and `h°` of level `J (ϖ²)`, of the 
 class of `(h, h°) 𝗀` formed from the product vector `φ″ (h) · ζ (h°)` (`productForm`). Here `𝗀`
 is the matrix of `glueLattice j ϑ i`, `M = D.M`, and `l₁` is
 `DividedSplitting.denominatorExponent`, the exponent that repays the denominators of `𝗀`. -/
-@[simps -isSimp] def glue : FormTuples j →ₗ[ℂ] (D.descentPair ϑ j).FormV where
-  toFun ζ := (D.M ^ (splittingV j ϑ).denominatorExponent : ℂ) • ∑ b :
-    ChoiceIndex j × D.SecondFactorClasses,
+def glue : FormTuples j →ₗ[ℂ] (D.descentPair ϑ j).FormV :=
+  (D.M ^ (splittingV j ϑ).denominatorExponent : ℂ) • ∑ b : ChoiceIndex j × D.SecondFactorClasses,
     stdClassSum (gluingLevel j ϑ b.1.1) fun h : Gf D.E (FirstFactorIndex j) ↦
-      (splittingV j ϑ).productForm (glueLattice j ϑ b.1) (h, b.2.out) (firstFactor j ϑ b.1 h) (ζ b)
-  map_add' x y := by
-    have h_sum_add {K : Subgroup (Gf D.E (FirstFactorIndex j))} [IsLevel K]
-        (f g : Gf D.E (FirstFactorIndex j) → (D.descentPair ϑ j).FormV) :
-        stdClassSum K (fun h ↦ f h + g h) = stdClassSum K f + stdClassSum K g := by
-      simp only [classSum, finsum_eq_sum_of_fintype, smul_add, sum_add_distrib]
-    rw [← smul_add, ← sum_add_distrib]
-    refine congrArg _ (sum_congr rfl fun b _ ↦ ?_)
-    have h_pt (h : Gf D.E (FirstFactorIndex j)) :
-        (splittingV j ϑ).productForm (glueLattice j ϑ b.1) (h, b.2.out) (firstFactor j ϑ b.1 h)
-            ((x + y) b) =
+      (splittingV j ϑ).productForm (glueLattice j ϑ b.1) (h, b.2.out) (firstFactor j ϑ b.1 h) ∘ₗ
+        PiLp.projₗ 2 _ b
+
+/-- Evaluate the gluing map by evaluating each product form in its class sum. -/
+lemma glue_apply (ζ : FormTuples j) :
+    glue j ϑ ζ = (D.M ^ (splittingV j ϑ).denominatorExponent : ℂ) •
+      ∑ b : ChoiceIndex j × D.SecondFactorClasses,
+        stdClassSum (gluingLevel j ϑ b.1.1) fun h : Gf D.E (FirstFactorIndex j) ↦
           (splittingV j ϑ).productForm (glueLattice j ϑ b.1) (h, b.2.out) (firstFactor j ϑ b.1 h)
-            (x b) +
-          (splittingV j ϑ).productForm (glueLattice j ϑ b.1) (h, b.2.out) (firstFactor j ϑ b.1 h)
-            (y b) :=
-      map_add _ (x b : WeylIndex _ (D.descentPair ϑ j).colsMinus → ℂ) (y b)
-    exact (congrArg (stdClassSum _) (funext h_pt)).trans (h_sum_add _ _)
-  map_smul' a x := by
-    have h_sum_smul {K : Subgroup (Gf D.E (FirstFactorIndex j))} [IsLevel K]
-        (f : Gf D.E (FirstFactorIndex j) → (D.descentPair ϑ j).FormV) :
-        stdClassSum K (fun h ↦ a • f h) = a • stdClassSum K f := by
-      simp only [classSum, finsum_eq_sum_of_fintype, smul_comm a, smul_sum]
-    rw [RingHom.id_apply, smul_comm a]
-    congr 1
-    rw [smul_sum]
-    refine sum_congr rfl fun b _ ↦ ?_
-    have h_pt (h : Gf D.E (FirstFactorIndex j)) :
-        (splittingV j ϑ).productForm (glueLattice j ϑ b.1) (h, b.2.out) (firstFactor j ϑ b.1 h)
-            ((a • x) b) =
-          a • (splittingV j ϑ).productForm (glueLattice j ϑ b.1) (h, b.2.out)
-            (firstFactor j ϑ b.1 h) (x b) :=
-      map_smul _ a (x b : WeylIndex _ (D.descentPair ϑ j).colsMinus → ℂ)
-    exact (congrArg (stdClassSum _) (funext h_pt)).trans (h_sum_smul _)
+            (ζ b) := by
+  let eval : (FormTuples j →ₗ[ℂ] (D.descentPair ϑ j).FormV) →ₗ[ℂ] _ := LinearMap.applyₗ ζ
+  change eval (glue j ϑ) = _
+  unfold glue
+  refine (map_smul eval _ _).trans (congrArg _ ((map_sum eval _ _).trans ?_))
+  exact sum_congr rfl fun b _ ↦ map_classSum eval _
 
 /-- The period is a sum of slices. Let `φ` be a form on `V_j = V″ ⊕ V°` and `ζ` a tuple of forms on
 `V°`. The inner product of `ζ` with the adjoint of the gluing map `glue j ϑ` at `φ` is `M ^ l₁`
@@ -610,6 +602,11 @@ lemma card_secondFactorIndex_le : card D.SecondFactorIndex ≤ D.t := by
   rw [Fintype.card_sum, Fintype.card_fin, D.card_rowIndex]
   grind [D.hundred_mul_m_add_nine_lt_k, D.r_add_one, D.t_eq_five_mul_r]
 
+variable (D) in
+private lemma card_secondFactorIndex_le_two_mul_n : card D.SecondFactorIndex ≤ 2 * D.n D.m := by
+  have ht : D.t ≤ 6 * D.r := by rw [D.t_eq_five_mul_r]; omega
+  exact (card_secondFactorIndex_le D).trans (ht.trans (D.six_mul_r_le_n.trans (by omega)))
+
 /-- The diagram `μ⁻` has few boxes: at each place it has at most `D.gap` columns of each height, and
 the heights are below the rank of `V°`, which is at most `t`. -/
 lemma sum_mul_colsMinus_le :
@@ -667,8 +664,7 @@ first component, contains `J (ϖ²)`. -/
 lemma principalLevel_le_gluingLevel (i : ChoiceIndex j) :
     principalLevel (FirstFactorIndex j) (D.piM ^ 2) ≤ gluingLevel j 1 i.1 := by
   -- At the trivial twist the modulus of the level unfolds to `ϖ²`.
-  with_unfolding_all
-    exact Modulus.principalLevel_le_levelOfSubgroup (D.ideal_untwistedModulus_eq_span.ge (by simp))
+  exact Modulus.principalLevel_le_levelOfSubgroup (D.ideal_untwistedModulus_eq_span.ge (by simp))
 
 /-- The bound `(M ^ l₁)² · exp b · (n · exp b · G)² ≤ exp (f m b log² b)`. Here `M = D.M` is the
 principal level, `l₁ = DividedSplitting.denominatorExponent` the exponent of `M` in the denominator
@@ -707,8 +703,7 @@ lemma M_pow_denominatorExponent_sq_mul_le_exp :
         grind [Fintype.card_fin, D.six_mul_r_le_n, D.hundred_mul_m_add_nine_lt_k, D.r_add_one])
     have h_second :
         Nat.card (StdClasses (principalLevel D.SecondFactorIndex (D.piM ^ 2))) ≤ exp D.b :=
-      card_stdClasses_le_exp_of_le le_rfl (by
-        grind [card_secondFactorIndex_le D, D.six_mul_r_le_n, D.t_eq_five_mul_r])
+      card_stdClasses_le_exp_of_le le_rfl (card_secondFactorIndex_le_two_mul_n D)
     nth_grw 1 [← h_flat]
     grw [← h_second]
     -- What is left counts the matrices, the two sets of classes and the selections of rows.
@@ -723,7 +718,8 @@ lemma M_pow_denominatorExponent_sq_mul_le_exp :
       card D.Φ * (D.halfGap * ((2 * D.m : ℕ) * (card D.FlatIndex : ℝ)))) + D.b +
       (D.b + log D.chosenGroupOrder))) ≤ D.f * D.m * D.b * D.logB ^ 2 := by
     simpa [ha, he, hL, D.t_eq_five_mul_r, card_firstFactorIndex j, add_assoc] using
-      D.le_of_hasLogBound
+      D.le_of_hasLogBound (by scale_grind D)
+  have h_flat_pos : 0 < card D.FlatIndex := Fintype.card_pos
   grw [h_exponent, h_card, h_ring]
   refine le_exp_of_log_le ?_
   grw [← h_size, ← h_rows]
@@ -898,7 +894,6 @@ lemma sum_slice_eq_zero_of_mem_falseLiftsAt {w : FinPlace D.E} {hw : star w ≠ 
       (cartanProduct (splittingV j ϑ).ε 1 y (star (kernelVector (D.descentPair ϑ j) b
         (D.descentPair ϑ j).chosenModulusSq Ψ (D.descentPair ϑ j).colsMinus g c.out)))
       (Ξ (U.block (splittingV j ϑ).ε (h, c.out) * L.point)) = 0 := by
-  classical
   obtain ⟨⟨hΞ_range, hΞ_ker⟩, hΞ_orth⟩ := hΞ
   have h_gap : 2 * card D.RowIndex + 2 * card (FirstFactorIndex j) + 3 < card
     (D.RowIndex ⊕ Fin D.t) := by
@@ -918,7 +913,7 @@ lemma sum_slice_eq_zero_of_mem_falseLiftsAt {w : FinPlace D.E} {hw : star w ≠ 
   have h_small (h' : Gf D.E D.SecondFactorIndex) :
       classAut stdRatPoints (principalLevel D.SecondFactorIndex (D.piM ^ 2)) h' = ⊥ :=
     D.classAut_eq_bot_of_le_chosenLevel (D.principalLevel_le_chosenLevel ⟨_, sq _⟩)
-      (by grind [card_secondFactorIndex_le D, D.six_mul_r_le_n, D.t_eq_five_mul_r]) h'
+      (card_secondFactorIndex_le_two_mul_n D) h'
   -- The inner product with a form supported on one class is the pairing with the value there.
   simpa [↓h_small, classSum, ↓ finsum_eq_sum_of_fintype, DividedSplitting.productForm,
     inner_classForm] using! h_period
@@ -948,7 +943,7 @@ lemma thetaKernelPairing_adjoint_glue_eq_zero {w : FinPlace D.E} {hw : star w �
     by_cases hi : i' = i
     · simp only [η, ite_eq_left hi]
       exact sum_slice_eq_zero_of_mem_falseLiftsAt j ϑ hΞ (glueLattice j ϑ i') h _ _ _ g
-    · simp [η, hi]
+    · simp only [η, hi, ↓reduceIte, map_zero]
       exact Finset.sum_eq_zero fun _ _ ↦ rfl
   refine star_eq_zero.1 ?_
   calc star (thetaKernelPairing j (fun c ↦ (glue j ϑ).adjoint Ξ (i, c)) g)

@@ -1,9 +1,14 @@
 module
 
-public import Lib.GaloisRep.LocalGlobal.IwahoriCompatibility
+import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import Lib.GaloisRep.TaylorWiles
 public import Lib.LocalGL.SphericalChainLemma
 public import New.Congruences.FirstOrder.OnePrime
+public import Lib.LocalGL.Iwahori.SphericalExponents
+import Lib.GaloisRep.LocalGlobal.IwahoriCompatibility
+import Lib.General.LinearAlgebra.Eigenvalues
+import Lib.General.NumberTheory.FrobeniusOrbits
+import Lib.LocalGL.Iwahori.QuadraticRelation
 
 /-!
 # Tied traces and the dictionary at one auxiliary place
@@ -57,9 +62,6 @@ open Pi Fintype Polynomial Nat Group Submodule ComplexOrder
 
 attribute [local instance low] Fintype.ofFinite
 
--- Ring homomorphisms are additive and multiplicative: the direct instances are tried first.
-attribute [local instance 1100] RingHomClass.toAddMonoidHomClass MonoidHomClass.toMulHomClass
-
 namespace New.Patching.TaylorWilesPlaces
 
 open Valued
@@ -78,10 +80,6 @@ structure LocalChoice (Q : TaylorWilesPlaces E J m) (j : J) where
   /-- The logarithm modulo `m` on the units of the residue field, to the base the residue of
   `tameUnit`. -/
   ind : (ResField (Q.place j))ˣ →* Multiplicative (ZMod m)
-  /-- `ϖ` is a uniformiser. -/
-  v_ϖ : v ϖ.val = .exp (-1)
-  /-- `tameUnit` is a unit of the ring of integers. -/
-  v_tameUnit : v tameUnit.val = 1
   /-- The Artin symbol of `ϖ` is the class of `φ`. -/
   localArtin_ϖ : localArtin Gal(Ω/E) (Q.frobData j).valuationSubring (Q.place j) ϖ =
     ⟦⟨(Q.frobData j).frob, inv_mem_iff.1 (Q.frobData j).isFrob_inv.1⟩⟧
@@ -99,8 +97,8 @@ residue field, to the base the residue of that unit. -/
 lemma nonempty_localChoice (Q : TaylorWilesPlaces E J m) (j : J) : Nonempty (Q.LocalChoice j) := by
   obtain ⟨z, z_tame⟩ : ∃ z : (LocField (Q.place j))ˣ, (Q.frobData j).isPlaceOver.IsTameUnit z :=
     (Q.frobData j).isPlaceOver.exists_isTameUnit
-  obtain ⟨hz, art_z, gen_z, v_z⟩ := z_tame
-  obtain ⟨ϖ, v_ϖ, art_ϖ⟩ := (Q.frobData j).isPlaceOver.exists_localArtin_eq
+  obtain ⟨hz, art_z, gen_z⟩ := z_tame
+  obtain ⟨ϖ, -, art_ϖ⟩ := (Q.frobData j).isPlaceOver.exists_localArtin_eq
     (Q.frobData j).isFrob_inv 1
   obtain ⟨ind, h_ind⟩ : ∃ ind : (ResField (Q.place j))ˣ →* Multiplicative (ZMod m),
       ind (residueUnit z.val) = .ofAdd 1 := by
@@ -109,11 +107,16 @@ lemma nonempty_localChoice (Q : TaylorWilesPlaces E J m) (j : J) : Nonempty (Q.L
       eq_residueUnit rfl rfl
     rw [← residue_eq]
     exact exists_residue_log (Q.dvd_q_sub_one j) gen_z
-  exact ⟨ϖ, z, ind, v_ϖ, v_z, art_ϖ, art_z, h_ind⟩
+  exact ⟨ϖ, z, ind, art_ϖ, art_z, h_ind⟩
 
 namespace LocalChoice
 
 variable {Q : TaylorWilesPlaces E J m} {j : J} (P : Q.LocalChoice j) {N : ℕ} [NeZero N]
+
+/-- The Artin symbol of the chosen element is a geometric Frobenius, so it is a uniformiser. -/
+lemma v_ϖ : v P.ϖ.val = .exp (-1) := by
+  simpa using (Q.frobData j).isPlaceOver.valuation_eq_of_localArtin_frob_pow (m := 1)
+    (by simpa using (Q.frobData j).isFrob_inv) P.localArtin_ϖ
 
 /-- The logarithm `ind₁ g = ind g₁₁` of the first entry, on the stabiliser in `GL_N(𝔽_w)` of the
 line of the first basis vector. -/
@@ -214,12 +217,12 @@ lemma mem_levelSpace_proIwahori (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (
       (congrArg Subtype.val (hy _ (entry_one _) det_one))
   simpa using fixed
 
-/-- Let `V` be the standard hermitian space, assume the auxiliary places are off the base
+/-- Assume the auxiliary places are off the base
 level, and let `P` be a local choice at `w = Q.place j`: it has a
 logarithm `P.ind` modulo `ℓ ^ ν` on `𝔽_wˣ`, and `P.indLine g = P.ind g₁₁`. A form `y` of weight `κ`
 on which the stabiliser of the line in `GL_n(𝔽_w)` acts by `ψ ∘ P.indLine` is fixed by `proIwahori`,
 and the parahoric subgroup of the line in `GL_n(E_w)` acts on it by `k ↦ ψ (P.ind k₁₁)`. -/
-lemma mem_parahoricEigenspace_line (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j)) [V.IsStd]
+lemma mem_parahoricEigenspace_line (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     {j : J} (P : Q.LocalChoice j) (ψ : AddChar (ZMod (ℓ ^ ν)) ℂ) {y : D.formsOfLevel Q.place}
     (hy : ∀ k : residueLineStabilizer (ResField (Q.place j)) (card n),
       (D.lineRep Q j k).val y = ψ (P.indLine k).toAdd • y) :
@@ -234,12 +237,12 @@ lemma mem_parahoricEigenspace_line (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![
   rw [localFormRep_apply_eq_lineRep hQ hk, hy, MonoidHom.comp_apply, entry]
   simp
 
-/-- Let `V` be the standard hermitian space, assume the auxiliary places are off the base
+/-- Assume the auxiliary places are off the base
 level, and let `P` be a local choice at `w = Q.place j`: it has a
 logarithm `P.ind` modulo `ℓ ^ ν` on `𝔽_wˣ`, and `P.indDet = P.ind ∘ det`. A form `y` of weight `κ`
 on which `GL_n(𝔽_w)` acts by `ψ ∘ P.indDet` is fixed by `proIwahori`, and the maximal compact
 subgroup of `GL_n(E_w)` (level function `0`) acts on it by `k ↦ ψ (P.ind (det k))`. -/
-lemma mem_parahoricEigenspace_det (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j)) [V.IsStd]
+lemma mem_parahoricEigenspace_det (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     {j : J} (P : Q.LocalChoice j) (ψ : AddChar (ZMod (ℓ ^ ν)) ℂ) {y : D.formsOfLevel Q.place}
     (hy : ∀ k : GL (Fin (card n)) (ResField (Q.place j)),
       (D.placeRep Q j k).val y = ψ (P.indDet k).toAdd • y) :
@@ -268,7 +271,8 @@ omit [Nonempty n] [DecidableEq J] [V.IsStd] in
 function that sends a system of level `L` to its `j`-th Hecke eigenvalue at `w.place`, a complex
 number moved to `PadicAlgCl ℓ` by the fixed isomorphism `ιℓ`, lies in the Hecke algebra, which is
 a ring of such `ℓ`-adic functions on systems. -/
-lemma heckeEigenvalues_mem_heckeAlgebra (w : FrobeniusDatum E) (hw : D.IsOffLevel (ℓ := ℓ) L w.place)
+lemma heckeEigenvalues_mem_heckeAlgebra (w : FrobeniusDatum E)
+    (hw : D.IsOffLevel (ℓ := ℓ) L w.place)
     (j : ℕ) :
     (fun x : D.Eigensystem L ↦ ιℓ (x.val.heckeEigenvalues w.place j)) ∈ D.heckeAlgebra L := by
   obtain ⟨-, -, hℓ, h_sys⟩ := hw
@@ -377,7 +381,7 @@ lemma exists_indicator_isCongruent (hN : IsGalRepTwist N a)
   let A : D.heckeAlgebra L := 1 - ∏ y : Cong, (1 - inv y • sepProd)
   have A_apply (x : D.Eigensystem L) :
       A.val x = 1 - ∏ y : Cong, (1 - (sepProd.val y.val)⁻¹ * sepProd.val x) := by
-    simp [A, inv]
+    simp [A]
     rfl
   refine ⟨A, fun x hx ↦ ?_, fun x hx ↦ by simp [A_apply, h_zero x hx]⟩
   rw [A_apply, prod_eq_zero (mem_univ (⟨x, hx⟩ : Cong))
@@ -517,7 +521,7 @@ lemma tameTrace_smul_eq_diamond_sub_one (hQ : ∀ j : J, D.IsOffLevel (ℓ := �
       (fun i : Fin (card n) ↦
         ψ (P.ind (residueUnit (diagGL (mulSingle i P.tameUnit)).val.det)).toAdd)
       (x.val.galRep θ.frob).val (x.val.galRep γ).val :=
-    isParahoricCompatible_galRep θ.isPlaceOver P.v_ϖ P.localArtin_ϖ θ.isFrob_inv P.v_tameUnit
+    isParahoricCompatible_galRep θ.isPlaceOver P.localArtin_ϖ θ.isFrob_inv
       P.localArtin_tameUnit (by simp) hℓ hx (coe_eq_zero.not.2 y_ne) 0 eigen (by simp)
   have killed : aeval (x.val.galRep γ).val (X - C (ιℓ (ψ 1))) = 0 :=
     compat.aeval_inertia_eq_zero _ fun i ↦ by simp [← Units.coe_prod, P.ind_tameUnit]
@@ -579,8 +583,7 @@ lemma tameTrace_smul_eq_aevalHecke (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![
   have frob : ιℓ.symm (T * (N x.val g).val).trace • aevalHecke V κ P a p y.val =
       ιℓ.symm (aeval (x.val.galRep θ.frob).val pTwist * T * (N x.val g).val).trace • y.val := by
     simpa only [map_map, iota_comp, aeval_map_algebraMap] using
-      hecke_eq_frob_on_parahoricEigenspace θ.isPlaceOver P.v_ϖ P.localArtin_ϖ θ.isFrob_inv
-        P.v_tameUnit
+      hecke_eq_frob_on_parahoricEigenspace θ.isPlaceOver P.localArtin_ϖ θ.isFrob_inv
         P.localArtin_tameUnit (by simp) hℓ hx (fun s ↦ ψ (P.ind (residueUnit s)).toAdd)
         (ψ.val_isUnit _).ne_zero large_order (pTwist.map (algebraMap _ ℂ))
         (mem_parahoricEigenspace_line hQ P ψ hy)
@@ -623,7 +626,8 @@ lemma weightedSum_indDet_mul_tameTrace (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
 by `a`, which is `1` at the tame generators (`hN`, `ha`). The norm over `GL_n(𝔽_w)` at
 `w = Q.place i` kills `tr[(γ - 1) g]`, where `γ` is the tame generator at `w` and `traceElement` is
 the trace of the `N x` as an element of the Hecke algebra. -/
-lemma norm_mul_traceElement_tameGenerator_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+lemma norm_mul_traceElement_tameGenerator_eq_zero
+    (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     (hN : IsGalRepTwist N a) (ha : ∀ j : J, a (Q.frobData j).isPlaceOver.tameGenerator = 1)
     (i : J) (g : Gal(Ω/E)) :
     (∑ k : GL (Fin (card n)) (ResField (Q.place i)), D.residueRep Q (mulSingle i k)) *

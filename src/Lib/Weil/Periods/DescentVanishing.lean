@@ -1,9 +1,30 @@
 module
 
-public import Mathlib.Analysis.Complex.Tietze
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.Analysis.Complex.Tietze
+import Mathlib.RingTheory.PicardGroup
+import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
+import Mathlib.Topology.Compactness.Paracompact
+import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
+public import Mathlib.Topology.TietzeExtension
 public import Lib.Adelic.QuotientMeasure.UnfoldingInStages
 public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
 public import Lib.Weil.DualPair.ThetaIntegrals
+public import Lib.Weil.DualPair.ThetaLiftConvergence
+public import Lib.Weil.DualPair.WeilAction
+import Lib.Adelic.AutomorphicForms.RealConvolution
+import Lib.Adelic.QuotientMeasure.IwasawaUnfolding
+import Lib.Adelic.Reduction.DefiniteClassSums
+import Lib.Adelic.Unitary.RationalPoints
+import Lib.Adelic.Unitary.WeakApproximation
+import Lib.Adelic.Witt.WittTheorem
+import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.Weil.Construction.CanonicalTheta
+import Lib.Weil.DualPair.FiniteAction
 
 /-!
 # Vanishing theta descents for unitary groups: Fourier coefficients and periods
@@ -35,8 +56,8 @@ Notions from other files:
 * `New.pairTheta W V a b f`: the theta kernel on `U(W)(𝔸) × U(V)(𝔸)` of a datum `f` on `Hom(W, V)`,
   twisted by the characters `a`, `b` of `U(1)`. `New.pairThetaKer` bundles it, and `New.Space.lift`
   for `(pairThetaKer W V a b).swap` integrates a function on `U(V)(𝔸)` against it.
-* `New.Space.Splitting.radicalCentre`: the parametrisation of the centre of the unipotent radical by
-  adelic `p × p` matrices; `centreCoeff T F g` is the mean of `ψ (tr (T M)) * F (z M * g)` over the
+* `New.Space.Splitting.radicalCenter`: the parametrisation of the centre of the unipotent radical by
+  adelic `p × p` matrices; `centerCoeff T F g` is the mean of `ψ (tr (T M)) * F (z M * g)` over the
   `M` modulo rational matrices, `z` being this parametrisation.
 * `New.WeilData.upsilonU1`: the restriction of the splitting character υ to the norm-one ideles.
 
@@ -88,8 +109,8 @@ lemma DescentsVanish.comp_mul_right {V : Space E m t} {S : Set (FinPlace E)} {Y 
     simpa using ((pairThetaKer W V a 1).swap.lift_omega_left hY h₀⁻¹ (φ := f)).symm
   -- The datum `ω(1, h₀⁻¹) f` is again vacuum above `S`, as `h₀` is integral there.
   rw [h_move]
-  exact h_vanish _ (projOn_pairWeil hf (1, h₀⁻¹) fun w hw ↦
-    G.onHom_atPlace_mem (by simp) (by simpa using inv_mem (hh₀ w hw)))
+  exact h_vanish _ (projOn_pairWeil hf (1, h₀⁻¹)
+    (G.onHom_mem_localLevel (one_mem _) (inv_mem hh₀)))
 
 /-- To show that all descents of `Y` by data that are vacua off a set `Σ` of places vanish, it is
 enough to test special data. Here `V` is definite, `A` is a set of finite places disjoint from its
@@ -117,7 +138,12 @@ lemma DescentsVanish.of_schrodingerOp {V : Space E m 1} {A : Set (FinPlace E)}
   rw [hL, Pi.zero_apply]
   refine map_eq_zero_of_map_integrated_eq_zero (W.hom V) hf fun P x hx ↦ ?_
   -- `ρ(x) vacElem` is a multiple of the image of `vacElem` under an operator `schrodingerOp A Ψ`.
-  have hx_idem : idem A.conjClosure • x = x := by aesop (add simp idem_apply)
+  have hx_idem : idem A.conjClosure • x = x := by
+    ext i w
+    by_cases hw : w ∈ A.conjClosure
+    · simp [hw]
+    · have h_zero : x i w = 0 := hx i w (Or.inl hw)
+      simp [hw, h_zero]
   have h_multiple : (W.hom V).finHeisenbergOp x (vacElem (W.hom V)) = stdLattice.semichar x •
       schrodingerOp (W.hom V) A (schrodingerAct A x (boxIndicator (m × n) A))
         (vacElem (W.hom V)) := by
@@ -189,10 +215,10 @@ variable {E n n₀ m p : Type} [Field E] [CMType E] [H : WeilData E] [Fintype n]
   {s₀ : n₀ → ℤˣ} {t : m → ℤˣ} {W : Space E n s} {W₀ : Space E n₀ s₀} (D : W.Splitting W₀ p)
   {V : Space E m t} {a b : AutChar E} {f : 𝒮 (W.hom V)} {g : G E s} {y : G E t → ℂ}
 
-/-- By definition `radicalCentre z` is the element `radicalElement` of the unipotent radical with
+/-- By definition `radicalCenter z` is the element `radicalElement` of the unipotent radical with
 zero vector and central part `-2 j z`. -/
 lemma radicalCentre_apply (z : Matrix p p (𝔸 E)) :
-    D.radicalCentre z = D.radicalElement 0 (-toAdele (H.j * 2 : E) • z) :=
+    D.radicalCenter z = D.radicalElement 0 (-toAdele (H.j * 2 : E) • z) :=
   rfl
 
 /-- The theta kernel of the datum `f` at `(g, h)` is the sum of its terms `D.thetaTerm` over the
@@ -201,11 +227,11 @@ lemma hasSum_thetaTerm (h : G E t) :
     HasSum (fun x : Matrix m p E ↦ D.thetaTerm V a b f g x h) (pairTheta W V a b f (g, h)) :=
   D.hasSum_theta_homSlice V (pairWeil W V a b (g, h) f)
 
-/-- Multiplying `g` on the left by the central unipotent element `radicalCentre z` multiplies the
+/-- Multiplying `g` on the left by the central unipotent element `radicalCenter z` multiplies the
 term of the frame `x` in the theta kernel by `ψ (tr (-j β z))`, where `β` is the Gram matrix of `x`
 and `ψ` the standard additive character of the adeles. -/
 lemma thetaTerm_radicalCentre_mul (z : Matrix p p (𝔸 E)) (x : Matrix m p E) (h : G E t) :
-    D.thetaTerm V a b f (D.radicalCentre z * g) x h =
+    D.thetaTerm V a b f (D.radicalCenter z * g) x h =
       stdAddChar E ((-H.j • (xᴴ * V.J * x)).map toAdele * z).trace * D.thetaTerm V a b f g x h := by
   have h_scalar : toAdele (2⁻¹ : E) * -toAdele (H.j * 2 : E) = toAdele (-H.j) := by
     simp [← map_neg, ← map_mul, mul_comm H.j]
@@ -214,8 +240,8 @@ lemma thetaTerm_radicalCentre_mul (z : Matrix p p (𝔸 E)) (x : Matrix m p E) (
         ((-H.j • (xᴴ * V.J * x)).map toAdele * z).trace := by
     rw [Matrix.map_smul' _ _ _ (map_mul toAdele), Matrix.smul_mul, Matrix.smul_mul, trace_smul,
       trace_smul, trace_mul_comm z, smul_eq_mul, smul_eq_mul, ← mul_assoc, h_scalar]
-  have h_split : pairWeil W V a b (D.radicalCentre z * g, h) f =
-      pairWeil W V a b (D.radicalCentre z, 1) (pairWeil W V a b (g, h) f) := by
+  have h_split : pairWeil W V a b (D.radicalCenter z * g, h) f =
+      pairWeil W V a b (D.radicalCenter z, 1) (pairWeil W V a b (g, h) f) := by
     simp [rep_apply_apply]
   rw [thetaTerm, h_split, radicalCentre_apply, homSlice_radicalElement, gram_at_point_eq_map,
     h_phase]
@@ -238,19 +264,26 @@ lemma fixesLeft_thetaTerm_mul (hΓ : V.Γ.FixesLeft y) (x : Matrix m p E) :
   obtain ⟨γ, hγ, rfl⟩ := mem_ratStabilizer.mp hk
   simpa only [hγ] using D.thetaTerm_mul_ratEmbed_mul hΓ γ x h
 
+/-- The term `D.thetaTerm V a b f g x h` of the theta kernel varies continuously with `h`. -/
+@[fun_prop]
+lemma continuous_thetaTerm (x : Matrix m p E) :
+    Continuous fun h : G E t ↦ D.thetaTerm V a b f g x h := by
+  unfold thetaTerm
+  fun_prop
+
 /-- Let `y` be continuous on `U(V)(𝔸)`, and let the terms of the theta kernel at `g` be absolutely
-integrable against `y`. Then the theta lift of `y` at `radicalCentre z * g` is the sum over all
+integrable against `y`. Then the theta lift of `y` at `radicalCenter z * g` is the sum over all
 rational frames `x` of `ψ (tr (-j β(x) z))` times the integral over `[U(V)]` of the term of `x` at
 `g` against `y`, where `β(x)` is the Gram matrix of `x`. -/
 lemma integral_pairTheta_radicalCentre_mul (h_int : D.HasIntegrableTerms V a b f g y)
     (hy : Continuous y) (z : Matrix p p (𝔸 E)) :
-    ∫ h : G E t, pairTheta W V a b f (D.radicalCentre z * g, h) * y h ∂V.quotMeasure =
+    ∫ h : G E t, pairTheta W V a b f (D.radicalCenter z * g, h) * y h ∂V.quotMeasure =
       ∑' x : Matrix m p E, stdAddChar E ((-H.j • (xᴴ * V.J * x)).map toAdele * z).trace *
         ∫ h : G E t, D.thetaTerm V a b f g x h * y h ∂V.quotMeasure := by
   -- Expand the kernel into its terms, each the term at `g` times a number `χ x` of modulus one,
   -- and exchange sum and integral.
   let χ (x : Matrix m p E) : ℂ := stdAddChar E ((-H.j • (xᴴ * V.J * x)).map toAdele * z).trace
-  have h_expand (h : G E t) : pairTheta W V a b f (D.radicalCentre z * g, h) * y h =
+  have h_expand (h : G E t) : pairTheta W V a b f (D.radicalCenter z * g, h) * y h =
       ∑' x : Matrix m p E, χ x * (D.thetaTerm V a b f g x h * y h) := by
     simp_rw [← (D.hasSum_thetaTerm h).tsum_eq, D.thetaTerm_radicalCentre_mul, ← tsum_mul_right,
       mul_assoc, χ]
@@ -258,7 +291,7 @@ lemma integral_pairTheta_radicalCentre_mul (h_int : D.HasIntegrableTerms V a b f
       ∫ h, ∑' x : Matrix m p E, χ x * (D.thetaTerm V a b f g x h * y h) ∂V.quotMeasure :=
     (hasSum_integral_of_lintegral_tsum_lt_top
       (by simpa [← ofReal_norm, χ, Circle.norm_coe] using h_int) -- since `|χ x| = 1`
-      fun x ↦ .const_mul (by fun_prop [thetaTerm]) (χ x)).tsum_eq
+      fun x ↦ .const_mul (by fun_prop) (χ x)).tsum_eq
   simp_rw [h_expand, ← h_swap, integral_const_mul, χ]
 
 /-- Let `D` split `W`, and take the theta kernel of the datum `f` twisted by the characters `a`,
@@ -269,23 +302,24 @@ unipotent radical, at `j β` and `g`, of the theta lift of `y` is the sum, over 
 the imaginary element of `E` given by `WeilData`. -/
 lemma centreCoeff_integral_eq_tsum (h_int : D.HasIntegrableTerms V a b f g y)
     (hy : Continuous y) (β : Matrix p p E) :
-    D.centreCoeff (H.j • β)
+    D.centerCoeff (H.j • β)
         (fun k : G E s ↦ ∫ h : G E t, pairTheta W V a b f (k, h) * y h ∂V.quotMeasure) g =
       ∑' x : {x : Matrix m p E | xᴴ * V.J * x = β},
         ∫ h : G E t, D.thetaTerm V a b f g (x : Matrix m p E) h * y h ∂V.quotMeasure := by
   have h_summable :
       Summable fun x : Matrix m p E ↦ ∫ h, D.thetaTerm V a b f g x h * y h ∂V.quotMeasure :=
-    (hasSum_integral_of_lintegral_tsum_lt_top h_int (by fun_prop [thetaTerm])).summable
-  -- With the character of `j • β` from `centreCoeff`, the frequency of `x` is zero exactly when
+    (hasSum_integral_of_lintegral_tsum_lt_top h_int (by fun_prop)).summable
+  -- With the character of `j • β` from `centerCoeff`, the frequency of `x` is zero exactly when
   -- `x` has Gram matrix `β`. So the right side is the mean over `z` of a sum over all `x`.
   have h_freq (x : Matrix m p E) : -H.j • (xᴴ * V.J * x) + H.j • β = 0 ↔
       x ∈ {x : Matrix m p E | xᴴ * V.J * x = β} := by
     simp [neg_add_eq_zero, WeilData.j_ne_zero]
-  rw [isDualFamily_ratMatrices.tsum_coeff_eq_quotMean _ h_freq h_summable, centreCoeff]
+  rw [isDualFamily_ratMatrices.tsum_coeff_eq_quotMean _ h_freq h_summable, centerCoeff]
   congr with z
   -- The means over `z` have the same integrand: the characters of `j β` and of `x` multiply.
   simp_rw [D.integral_pairTheta_radicalCentre_mul h_int hy, ← tsum_mul_left,
-    isDualFamily_ratMatrices.add_left, mul_assoc, mul_left_comm]
+    isDualFamily_ratMatrices.add_left]
+  exact tsum_congr fun x ↦ by ring
 
 /-- Unfolding. Let `y` be continuous on `U(V)(𝔸)` and left invariant under the rational points, and
 let the terms of the theta kernel at `g` be absolutely integrable against `y`. Let `x` be a rational
@@ -296,7 +330,7 @@ lemma centreCoeff_eq_integral_ratStabilizer (h_int : D.HasIntegrableTerms V a b 
     (hy : Continuous y) (hΓ : V.Γ.FixesLeft y) {x : Matrix m p E}
     (h_gram : IsUnit (xᴴ * V.J * x)) :
     Integrable (fun h : G E t ↦ D.thetaTerm V a b f g x h * y h) (V.ratStabilizer x).quotMeasure ∧
-    D.centreCoeff (H.j • (xᴴ * V.J * x))
+    D.centerCoeff (H.j • (xᴴ * V.J * x))
         (fun k : G E s ↦ ∫ h : G E t, pairTheta W V a b f (k, h) * y h ∂V.quotMeasure) g =
       ∫ h : G E t, D.thetaTerm V a b f g x h * y h ∂(V.ratStabilizer x).quotMeasure := by
   -- By Witt's theorem the frames with the Gram matrix of `x` form one orbit of `U V.J`, and the
@@ -305,7 +339,7 @@ lemma centreCoeff_eq_integral_ratStabilizer (h_int : D.HasIntegrableTerms V a b 
   obtain ⟨h_integrable, -, h_sum⟩ := integral_tsum_orbit_of_lt_top_or_integrable (Γ := V.Γ)
     (μ := volume)
     (S := V.ratStabilizer x) (D := {z : Matrix m p E | zᴴ * V.J * z = xᴴ * V.J * x})
-    V.ratEmbed_injective rfl (fun z ↦ by fun_prop [thetaTerm]) (D.thetaTerm_mul_ratEmbed_mul hΓ)
+    V.ratEmbed_injective rfl (fun z ↦ by fun_prop) (D.thetaTerm_mul_ratEmbed_mul hΓ)
     rfl (gram_eq_iff_mem_orbit h_gram) (.inl h_int)
   exact ⟨h_integrable, h_sum⟩
 
@@ -321,7 +355,7 @@ lemma centreCoeff_eq_integral_stabilizer (h_int : D.HasIntegrableTerms V a b f g
     (hS : ∀ k : G E t, k ∈ S ↔ ∃ γ : U V.J, (γ : Matrix m m E) * x₀ = x₀ ∧ V.ratEmbed γ = k) :
     (S.FixesLeft fun h : G E t ↦ D.thetaTerm V a b f g x₀ h * y h) ∧
     Integrable (fun h : G E t ↦ D.thetaTerm V a b f g x₀ h * y h) S.quotMeasure ∧
-    D.centreCoeff (H.j • (x₀ᴴ * V.J * x₀))
+    D.centerCoeff (H.j • (x₀ᴴ * V.J * x₀))
         (fun k : G E s ↦ ∫ h : G E t, pairTheta W V a b f (k, h) * y h ∂V.quotMeasure) g =
       ∫ h : G E t, D.thetaTerm V a b f g x₀ h * y h ∂S.quotMeasure := by
   obtain rfl : S = V.ratStabilizer x₀ := S.ext fun k ↦ (hS k).trans mem_ratStabilizer.symm
@@ -350,12 +384,15 @@ namespace New.SiegelWeil
 open Matrix MeasureTheory Measure WeilData Space Gf Exchange G Splitting Subgroup
   ContinuousMap AddChar
 
-/-- A continuous function `f` on a compact space that depends only on the image under a continuous
-map `p` to a normal Hausdorff space is a continuous function of `p`. -/
-lemma exists_continuousMap_comp_eq {K X : Type*} [TopologicalSpace K] [CompactSpace K]
-    [TopologicalSpace X] [T4Space X] (p : C(K, X)) (f : C(K, ℂ))
+universe uX uY
+
+/-- A continuous map from a compact space into a Tietze extension space descends through a
+continuous map `p` to a normal Hausdorff space if it is constant on the fibres of `p`. -/
+lemma exists_continuousMap_comp_eq {K : Type*} {X : Type uX} {Y : Type uY}
+    [TopologicalSpace K] [CompactSpace K] [TopologicalSpace X] [T4Space X]
+    [TopologicalSpace Y] [TietzeExtension.{uX, uY} Y] (p : C(K, X)) (f : C(K, Y))
     (h_fibre : ∀ a b : K, p a = p b → f a = f b) :
-    ∃ χ : C(X, ℂ), ∀ a : K, χ (p a) = f a := by
+    ∃ χ : C(X, Y), ∀ a : K, χ (p a) = f a := by
   -- `f` descends to the compact image of `p`, and Tietze's theorem extends it to `X`.
   let q : C(K, Set.range p) := ⟨Set.rangeFactorization p, p.continuous.subtype_mk _⟩
   have hq : Topology.IsQuotientMap q :=
@@ -495,28 +532,17 @@ omit [Fintype n₂] [DecidableEq n₂] in
 lemma exists_movedFrame_eq [WeilData E] {h : G E (1 : n → ℤˣ)}
     (h_weight : frameWeight (movedFrame o h) ≠ 0) :
     ∃ γ : G E (1 : n → ℤˣ), γ.2 ∈ stdLevel E n ∧ movedFrame o γ = movedFrame o h := by
-  -- The finite parts `X` of `o₁` and `X'` of `h⁻¹ o₁` are integral orthonormal frames, so Witt's
-  -- theorem over `Ô` gives an integral `d` with `d X = X'`.
-  let X : Matrix n n₁ (𝔸f E) := inclMatrix (𝔸f E) (o ∘ .inl)
-  let X' : Matrix n n₁ (𝔸f E) := h⁻¹.2.val.val * X
-  have hX_gram : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1 := by
-    simp [X, inclMatrix, Matrix.mul_apply, ← ext_iff, Matrix.one_apply]
-  have hX'_gram : X'ᴴ * (1 : Matrix n n (𝔸f E)) * X' = 1 :=
-    (U.gram_invariant h⁻¹.2 X X).trans hX_gram
-  have hX_int : IsIntMatrix (Ô E) X := by
-    simp [X, IsIntMatrix, inclMatrix, ite_mem, Matrix.one_apply]
-  have hX'_int : IsIntMatrix (Ô E) X' := by
-    simpa [movedFrame, firstFrame, X, X', IsIntMatrix, inclMatrix, Matrix.mul_apply,
-      Matrix.one_apply] using frameWeight_ne_zero_iff.1 h_weight
-  obtain ⟨d, hd_mem, hdX⟩ := witt_Ô_of_orthonormal hX_gram hX'_gram hX_int hX'_int
+  obtain ⟨d, hd_mem, hdX⟩ := exists_stdLevel_eq_columns h⁻¹.2
+    (Function.Embedding.inl.trans o.toEmbedding) (by
+      simpa [movedFrame, firstFrame, IsIntMatrix, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+        using frameWeight_ne_zero_iff.1 h_weight)
   -- Take `γ⁻¹` with the infinite part of `h⁻¹` and the finite part `d`.
   let γInv : G E (1 : n → ℤˣ) := (h⁻¹.1, d)
   have h_frame : γInv.adeleMatrix * firstFrame E o = h⁻¹.adeleMatrix * firstFrame E o := by
     ext i j : 1
-    suffices γInv.adeleMatrix i (o (.inl j)) = h⁻¹.adeleMatrix i (o (.inl j)) by
-      simpa [firstFrame, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-    refine Prod.ext rfl ?_
-    simpa [γInv, X, X', inclMatrix, Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hdX i j
+    simpa [firstFrame, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using
+      (show γInv.adeleMatrix i (o (.inl j)) = h⁻¹.adeleMatrix i (o (.inl j)) from
+        Prod.ext rfl (hdX i j))
   exact ⟨γInv⁻¹, inv_mem hd_mem, by rw [movedFrame, inv_inv, h_frame, movedFrame]⟩
 
 /-- The characters `ψ_u` separate frames away from `T` and its conjugates: two frames with the same
@@ -542,6 +568,11 @@ lemma smul_eq_of_frameChar_eq [WeilData E] {T : Set (FinPlace E)} {x x' : Matrix
 /-- The invariant measure on `U(n₂)(𝔸) \ U(n)(𝔸)`, carried by `U(n)(𝔸)`. -/
 noncomputable abbrev blockQuotMeasure : Measure (G E (1 : n → ℤˣ)) :=
   cosetMeasure volume volume (secondBlock (E := E) o hs)
+
+/-- The block-diagonal embedding `blockEmb hs` is continuous. -/
+@[fun_prop]
+lemma continuous_blockEmb : Continuous (blockEmb (E := E) hs) :=
+  (isClosedEmbedding_blockEmb hs).continuous
 
 /-- The embedding of the second block is a closed embedding of `U(n₂)(𝔸)` in `U(n)(𝔸)`. -/
 lemma isClosedEmbedding_secondBlock : Topology.IsClosedEmbedding (secondBlock (E := E) o hs) :=
@@ -726,7 +757,7 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
       (mem_map_Gamma_secondBlock o hs)).right
   have h_zero : ∫ g, A.thetaTerm V υ 1 f g₀ x₀ g * Y g ∂ν = 0 := by
     rw [← h_coeff, h_killed]
-    simp [centreCoeff]
+    simp [centerCoeff]
   -- The term of `x₀` is `c · ψ_u(x) · vac[α₀ x]` with `c = c₁ c₂ ≠ 0`: the Levi element contributes
   -- the factor `c₁` and moves the frame to `α₀ x`.
   obtain ⟨c₂, hc₂_ne, h_theta⟩ : ∃ c₂ ≠ (0 : ℂ), ∀ y : Matrix n n₁ (𝔸 E),

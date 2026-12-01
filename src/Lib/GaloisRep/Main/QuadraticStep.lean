@@ -1,9 +1,14 @@
 module
 
-public import Mathlib.NumberTheory.LSeries.PrimesInAP
-public import Mathlib.NumberTheory.SumTwoSquares
-public import Lib.Adelic.Reduction.FirstMinimumShortBases
+import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
+import Mathlib.NumberTheory.LSeries.PrimesInAP
+import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 public import Lib.ClassField.Grunwald
+import Lib.Adelic.Reduction.FirstMinimumShortBases
+import Lib.ClassField.Global.CMSplittingCharacters
+import Lib.ClassField.Places.TameInertia
+import Lib.General.NumberTheory.FrobeniusOrbits
 
 /-!
 # Split places over ℚ(√−d) and quadratic steps with prescribed splitting
@@ -65,33 +70,26 @@ lemma IsSplitPrimeToDisc.exists_place_above_ne [U : HasPrimitiveRoot5040 E]
     {u : FinPlace (QuadField d)} (hu : IsSplitPrimeToDisc u) (a b : FinPlace E) :
     ∃ v : FinPlace E, v.below (QuadField d) = u ∧ v ≠ a ∧ star v ≠ a ∧ v ≠ b ∧ star v ≠ b := by
   classical
-  -- Otherwise only `a`, `b` and their conjugates lie over `p = u.q`. For `m = 80 = 16 * 5` and
-  -- `m = 63 = 9 * 7`, if `p ∤ m` then `ℚ(ζ_m)` has at most four primes over `p`, unramified of
-  -- degree dividing the exponent of `(ℤ/m)ˣ`, too small to sum to `φ(m)`; so `p` divides both.
+  -- If p does not divide m, each prime of ℚ(ζ_m) above p has residue degree at most the
+  -- Carmichael exponent λ(m). At most four such primes would give φ(m) ≤ 4λ(m).
+  -- Both 80 and 63 violate this bound and they are coprime.
   by_contra h_none
   obtain ⟨ζ, hζ⟩ := U.exists_primitive_root
   obtain ⟨-, hp, h_over⟩ := hu.isSplit_and_prime_q
   have : Fact u.q.Prime := ⟨hp⟩
-  have h_dvd (m₁ m₂ e : ℕ) (k : ℕ+) [NeZero (m₁ * m₂)] (hcop : m₁.Coprime m₂)
-      (hm : 5040 = e * (m₁ * m₂)) (hk : 4 * (k : ℕ) < m₁.totient * m₂.totient)
-      (h_exp₁ : ∀ x : ZMod m₁, IsUnit x → x ^ (k : ℕ) = 1)
-      (h_exp₂ : ∀ x : ZMod m₂, IsUnit x → x ^ (k : ℕ) = 1) : u.q ∣ m₁ * m₂ := by
+  have h_dvd (m e : ℕ) [NeZero m] (hm : 5040 = e * m)
+      (hk : 4 * ArithmeticFunction.carmichael m < m.totient) : u.q ∣ m := by
     by_contra h_not
-    obtain ⟨K, hK⟩ : ∃ K : IntermediateField ℚ E, IsCyclotomicExtension {m₁ * m₂} ℚ K :=
+    obtain ⟨K, hK⟩ : ∃ K : IntermediateField ℚ E, IsCyclotomicExtension {m} ℚ K :=
       ⟨_, (hζ.pow (by lia) hm).intermediateField_adjoin_isCyclotomicExtension _⟩
-    have h_pow : (u.q : ZMod (m₁ * m₂)) ^ (k : ℕ) = 1 := by
-      apply (ZMod.chineseRemainder hcop).injective
-      have ⟨hu₁, hu₂⟩ := Prod.isUnit_iff.mp
-        ((ZMod.isUnit_prime_of_not_dvd hp h_not).map (ZMod.chineseRemainder hcop).toRingHom)
-      rw [map_pow, map_one]
-      exact Prod.ext (h_exp₁ _ hu₁) (h_exp₂ _ hu₂)
-    have h_sum : (m₁ * m₂).totient =
-        ((span {(u.q : ℤ)}).primesOver (𝓞 K)).ncard * orderOf (u.q : ZMod (m₁ * m₂)) := by
-      rw [← finrank (m₁ * m₂) K, ← RingOfIntegers.rank,
-        ← sum_ramification_inertia_eq_finrank (span {(u.q : ℤ)})]
-      simp [ramificationIdx_eq_of_not_dvd _ K _ h_not, inertiaDeg_eq_of_not_dvd _ K _ h_not]
-    rw [← Nat.totient_mul hcop] at hk
-    grw [h_sum, orderOf_le_of_pow_eq_one k.pos h_pow,
+    obtain ⟨x, hx⟩ := ZMod.isUnit_prime_of_not_dvd hp h_not
+    have h_order : orderOf (u.q : ZMod m) ≤ ArithmeticFunction.carmichael m := by
+      rw [← hx, orderOf_units, ArithmeticFunction.carmichael_eq_exponent']
+      exact Monoid.orderOf_le_exponent Monoid.ExponentExists.of_finite x
+    have h_sum : m.totient =
+        ((span {(u.q : ℤ)}).primesOver (𝓞 K)).ncard * orderOf (u.q : ZMod m) :=
+      (TauCeti.NumberField.ncard_primesOver_mul_orderOf_eq_totient (K := K) u.q h_not).symm
+    grw [h_sum, h_order,
       ncard_le_ncard (t := ↑(({a, b, star a, star b} : Finset (FinPlace E)).image
         fun v ↦ (v.below K).asIdeal)) ?_, ncard_coe_finset, card_image_le, card_le_four] at hk
     · exact hk.false
@@ -100,28 +98,17 @@ lemma IsSplitPrimeToDisc.exists_place_above_ne [U : HasPrimitiveRoot5040 E]
         ⟨P, hP.1, ne_bot_of_mem_primesOver (by simpa using hp.ne_zero) hP⟩
       exact mem_image_of_mem _ (by
         grind [=_ below_star, star_star, (h_over (v.below _)).mpr (by simpa using hP.2.over.le)])
-  have h_euler {m k : ℕ} (hm : m.totient = k) (x : ZMod m) (hx : IsUnit x) : x ^ k = 1 := by
-    simpa [hm] using congrArg Units.val (ZMod.pow_totient hx.unit)
-  have h_exp_sixteen (x : ZMod 16) (hx : IsUnit x) : x ^ 4 = 1 := by
-    obtain ⟨t, ht⟩ := Nat.coprime_two_right.mp
-      (((ZMod.isUnit_iff_coprime x.val 16).mp (by simpa using hx)).coprime_dvd_right (by norm_num))
-    obtain ⟨s, hs⟩ := even_iff_two_dvd.mp (Nat.even_mul_succ_self t)
-    have h_eq : (2 * t + 1) ^ 4 = 16 * (t ^ 4 + 2 * t ^ 3 + t ^ 2 + s) + 1 := by
-      zify at hs ⊢; linear_combination 8 * hs
-    rw [← ZMod.natCast_zmod_val x, ht, ← Nat.cast_pow, h_eq]
-    simp [show (16 : ZMod 16) = 0 from rfl]
-  have hφ_sixteen : (16 : ℕ).totient = 8 := by
-    rw [show (16 : ℕ) = 2 ^ 4 from rfl, Nat.totient_prime_pow Nat.prime_two (by norm_num)]; norm_num
-  have hφ_five : (5 : ℕ).totient = 4 := Nat.totient_prime (by norm_num)
-  have hφ_nine : (9 : ℕ).totient = 6 := by
-    rw [show (9 : ℕ) = 3 ^ 2 from rfl, Nat.totient_prime_pow (by norm_num : Nat.Prime 3) two_pos]
-    norm_num
-  have hφ_seven : (7 : ℕ).totient = 6 := Nat.totient_prime (by norm_num)
-  exact hp.not_dvd_one (Nat.dvd_gcd
-    (h_dvd 16 5 63 4 (by norm_num) rfl (by simp [hφ_sixteen, hφ_five])
-      h_exp_sixteen (h_euler hφ_five))
-    (h_dvd 9 7 80 6 (by norm_num) rfl (by simp [hφ_nine, hφ_seven])
-      (h_euler hφ_nine) (h_euler hφ_seven)))
+  have h80 : 4 * ArithmeticFunction.carmichael 80 < Nat.totient 80 := by
+    rw [show 80 = 2 ^ 4 * 5 by decide, ArithmeticFunction.carmichael_mul (by decide),
+      ArithmeticFunction.carmichael_two_pow_of_ne_two (by decide),
+      ArithmeticFunction.carmichael_of_prime (by decide : Nat.Prime 5)]
+    decide
+  have h63 : 4 * ArithmeticFunction.carmichael 63 < Nat.totient 63 := by
+    rw [show 63 = 3 ^ 2 * 7 by decide, ArithmeticFunction.carmichael_mul (by decide),
+      ArithmeticFunction.carmichael_pow_of_prime_ne_two 2 (by decide : Nat.Prime 3) (by decide),
+      ArithmeticFunction.carmichael_of_prime (by decide : Nat.Prime 7)]
+    decide
+  exact hp.not_dvd_one (Nat.dvd_gcd (h_dvd 80 63 rfl h80) (h_dvd 63 80 rfl h63))
 
 end SplitPlaceCount
 
@@ -192,7 +179,8 @@ private noncomputable def sqrtSign (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c �
     by_cases h : g c = c
     · simp [ε, h]
     · dsimp only [ε]; rw [ite_eq_right h]; simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
-  MonoidHom.mk' ε fun g h ↦ Units.ext <| Int.cast_injective (α := Ω) <| mul_right_cancel₀ hc_ne <| by
+  MonoidHom.mk' ε fun g h ↦
+      Units.ext <| Int.cast_injective (α := Ω) <| mul_right_cancel₀ hc_ne <| by
     calc ((ε (g * h) : ℤ) : Ω) * c = g (h c) := hε (g * h)
       _ = g (((ε h : ℤ) : Ω) * c) := by rw [hε h]
       _ = ((ε h : ℤ) : Ω) * (((ε g : ℤ) : Ω) * c) := by simp [hε g]
@@ -248,18 +236,18 @@ private lemma mem_ker_sqrtChar_iff (hb : b ^ 2 = algebraMap E Ω x) (hb_ne : b �
 
 private lemma symmetrise_sqrtChar_eq_zero_iff [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
     (hb_ne : b ≠ 0) (g : Gal(Ω/E)) :
-    (symmetrise (sqrtChar hb hb_ne)).val g = 0 ↔
+    (symmetrize (sqrtChar hb hb_ne)).val g = 0 ↔
       sqrtSign hb hb_ne g * sqrtSign hb hb_ne (conjGal g) = 1 := by
   rw [← ofAdd_eq_one]
   change Multiplicative.ofAdd (Multiplicative.toAdd (signToQZ (sqrtSign hb hb_ne g)) +
     Multiplicative.toAdd (signToQZ (sqrtSign hb hb_ne (conjGal g)))) = 1 ↔ _
   rw [ofAdd_add, ofAdd_toAdd, ofAdd_toAdd, ← map_mul, signToQZ_eq_one_iff]
 
-/-- `symmetrise (sqrtChar hb hb_ne)` vanishes at `g` iff `g` fixes `c * b * cmConj b`. -/
+/-- `symmetrize (sqrtChar hb hb_ne)` vanishes at `g` iff `g` fixes `c * b * cmConj b`. -/
 private lemma symmetrise_sqrtChar_apply_eq_zero_iff [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
     (hb_conj : cmConj b ^ 2 = algebraMap E Ω (star x)) (hb_ne : b ≠ 0) {a : E} (ha : a ≠ 0)
     (g : Gal(Ω/E)) :
-    (symmetrise (sqrtChar hb hb_ne)).val g = 0 ↔
+    (symmetrize (sqrtChar hb hb_ne)).val g = 0 ↔
       g (algebraMap E Ω a * b * cmConj b) = algebraMap E Ω a * b * cmConj b := by
   rw [symmetrise_sqrtChar_eq_zero_iff, sqrtSign_conjGal hb hb_conj hb_ne]
   have h_act : g (algebraMap E Ω a * b * cmConj b) =
@@ -277,9 +265,9 @@ private lemma exists_mul_mem_ker_symmetrise_inf_ker [IsCMField E] (hb : b ^ 2 = 
     (hb_ne : b ≠ 0) {n : ℕ} {P : FinPlace E} (hnP : ↑n ∉ P.asIdeal)
     {σ : decompGroup Gal(Ω/E) (placeOver P)}
     (hσ_inertia : σ ∈ inertiaGroup (decompGroup Gal(Ω/E) (placeOver P)) (placeOver P))
-    (hσ_sym : (symmetrise (sqrtChar hb hb_ne)).val σ ≠ 0) {H : Subgroup Gal(Ω/E)}
+    (hσ_sym : (symmetrize (sqrtChar hb hb_ne)).val σ ≠ 0) {H : Subgroup Gal(Ω/E)}
     (hH : inertiaAbove {v : FinPlace E | ↑n ∉ v.asIdeal ∧ v.q ≤ P.q} ⊆ H) (g : Gal(Ω/E)) :
-    ∃ h ∈ H, g * h ∈ ker (symmetrise (sqrtChar hb hb_ne)) ⊓ ker (sqrtChar hb hb_ne) := by
+    ∃ h ∈ H, g * h ∈ ker (symmetrize (sqrtChar hb hb_ne)) ⊓ ker (sqrtChar hb hb_ne) := by
   let s := sqrtSign hb hb_ne
   let Ψ : Gal(Ω/E) →* ℤˣ × ℤˣ := s.prod (s.comp conjGal)
   have hσH : (σ : Gal(Ω/E)) ∈ H := hH ⟨P, ⟨hnP, le_rfl⟩, _, P.isPlaceOver_placeOver, hσ_inertia⟩
@@ -364,7 +352,8 @@ lemma exists_real_twist {E : Type*} [Field E] [NumberField E] [IsCMField E] [Has
   let π := Ideal.Quotient.mk (w.asIdeal ^ k)
   have hπα : π α * π (star α) = -1 := by
     rw [← _root_.map_mul, hα]
-    exact eq_neg_of_add_eq_zero_left (by simpa [π] using Ideal.Quotient.eq_zero_iff_mem.mpr (hD w hw))
+    exact eq_neg_of_add_eq_zero_left
+        (by simpa [π] using Ideal.Quotient.eq_zero_iff_mem.mpr (hD w hw))
   have hπs : π s = π (if star w < w then α else 1) := Ideal.Quotient.eq.mpr (h_mod w hw)
   have hπs' : π (star s) = π (if w < star w then star α else 1) :=
     Ideal.Quotient.eq.mpr (h_mod_star w hw)
@@ -394,7 +383,7 @@ lemma IsSplitPrimeToDisc.of_mem {D : ℕ} [Fact (D % 4 = 3)] {v : FinPlace (Quad
   · exact ⟨1, by simpa using neg_mem hc, -1, -1, by simp⟩
 
 /-- A `ℚ/ℤ`-valued character `χ` of `Gal(Ω/E)` and a natural number `D` form a quadratic step over
-`E` for the integer `n`. Here `symmetrise χ` is `g ↦ χ g + χ gᶜ`, with `gᶜ` the conjugate of `g` by
+`E` for the integer `n`. Here `symmetrize χ` is `g ↦ χ g + χ gᶜ`, with `gᶜ` the conjugate of `g` by
 complex conjugation, and `stepField χ`, the fixed field of its kernel, contains `ℚ(√-D)`. -/
 structure IsQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMField E]
     [HasPrimitiveRoot5040 E] (n : ℕ) (χ : QZChar Gal(Ω/E)) (D : ℕ)
@@ -402,22 +391,22 @@ structure IsQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMFiel
   /-- `stepField χ`, with the idele character of `χ`, is a step over `E`. -/
   isStep : IsStep (stepField χ) (ideleChar χ)
   /-- For some `m`, every subgroup that contains the inertia groups at the places prime to `n` of
-  norm at most `m` generates `Gal(Ω/E)` together with `ker (symmetrise χ) ⊓ ker χ`. -/
+  norm at most `m` generates `Gal(Ω/E)` together with `ker (symmetrize χ) ⊓ ker χ`. -/
   exists_mul_mem_of_inertiaAbove_subset : ∃ m : ℕ, ∀ H : Subgroup Gal(Ω/E),
     inertiaAbove {x : FinPlace E | ↑n ∉ x.asIdeal ∧ x.q ≤ m} ⊆ H →
-    ∀ g : Gal(Ω/E), ∃ h ∈ H, g * h ∈ ker (symmetrise χ) ⊓ ker χ
+    ∀ g : Gal(Ω/E), ∃ h ∈ H, g * h ∈ ker (symmetrize χ) ⊓ ker χ
   /-- The places of `stepField χ` over `n` lie over split places of `QuadField D` prime to `D`. -/
   isSplitPrimeToDisc_below : ∀ u : FinPlace (stepField χ), ↑n ∈ u.asIdeal →
     IsSplitPrimeToDisc (u.below (QuadField D))
   /-- At a place over `n`, the decomposition group fixes `stepField χ`. -/
   decompGroup_le_ker_symmetrise : ∀ {A : ClosurePlace} {w : FinPlace E}, IsPlaceOver A w →
-    ↑n ∈ w.asIdeal → decompGroup Gal(Ω/E) A ≤ ker (symmetrise χ)
+    ↑n ∈ w.asIdeal → decompGroup Gal(Ω/E) A ≤ ker (symmetrize χ)
   /-- At a place over `n`, the inertia group fixes `stepField χ`, and `χ` vanishes on it. -/
   inertiaGroup_le_ker_inf : ∀ {A : ClosurePlace} {w : FinPlace E}, IsPlaceOver A w →
-    ↑n ∈ w.asIdeal → inertiaGroup Gal(Ω/E) A ≤ ker (symmetrise χ) ⊓ ker χ
+    ↑n ∈ w.asIdeal → inertiaGroup Gal(Ω/E) A ≤ ker (symmetrize χ) ⊓ ker χ
   /-- At a split place over `n`, the same holds for the whole decomposition group. -/
   decompGroup_le_ker_inf_of_isSplit : ∀ {A : ClosurePlace} {w : FinPlace E}, IsPlaceOver A w →
-    ↑n ∈ w.asIdeal → w.IsSplit → decompGroup Gal(Ω/E) A ≤ ker (symmetrise χ) ⊓ ker χ
+    ↑n ∈ w.asIdeal → w.IsSplit → decompGroup Gal(Ω/E) A ≤ ker (symmetrize χ) ⊓ ker χ
 
 /-- For `E` a CM field containing a primitive 5040th root of unity (`HasPrimitiveRoot5040 E`) and
 `n ≠ 0`, there are a `ℚ/ℤ`-valued character `χ` of `Gal(Ω/E)` and `D ≡ 3 (mod 4)` forming a
@@ -454,21 +443,21 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
     simpa using hy.trans_ne (show algebraMap E Ω (-D : 𝓞 E) ≠ 0 by simp [NeZero.ne])
   have hb_ne : b ≠ 0 := right_ne_zero_of_mul (left_ne_zero_of_mul hy_ne)
   let χ : QZChar Gal(Ω/E) := sqrtChar hb hb_ne
-  have h_sym (g : Gal(Ω/E)) : (symmetrise χ).val g = 0 ↔ g y = y :=
+  have h_sym (g : Gal(Ω/E)) : (symmetrize χ).val g = 0 ↔ g y = y :=
     symmetrise_sqrtChar_apply_eq_zero_iff hb hb_conj hb_ne (by simp [hi, ht]) g
   have h_dec {A : ClosurePlace} {w : FinPlace E} (hA : IsPlaceOver A w)
-      (hw : 2 ∈ w.asIdeal ∨ ↑n ∈ w.asIdeal) : decompGroup Gal(Ω/E) A ≤ ker (symmetrise χ) :=
+      (hw : 2 ∈ w.asIdeal ∨ ↑n ∈ w.asIdeal) : decompGroup Gal(Ω/E) A ≤ ker (symmetrize χ) :=
     fun g hg ↦ (h_sym g).mpr <|
       apply_sqrt_eq_self_of_mem_pow hA (hk w) hg hy (u := 1) (by simpa [add_comm] using hD w hw)
   obtain ⟨h_local, -, h_unif⟩ :=
-    P.isPlaceOver_placeOver.isLocalGalois_and_residueCard_eq_and_isUniformiser Gal(Ω/E)
+    P.isPlaceOver_placeOver.isLocalGalois_and_residueCard_eq_and_isUniformizer Gal(Ω/E)
   obtain ⟨σ, hσ_inertia, hσ⟩ := h_local.exists_inertia_smul_eq_of_pow_eq
     (h_unif (π := .mk0 ((-D : 𝓞 E) : E) (by simp [NeZero.ne]))
-      (P.isPlaceOver_placeOver.isUniformiser_iff.mpr hP))
+      (P.isPlaceOver_placeOver.isUniformizer_iff.mpr hP))
     two_pos hy (neg_sq y)
-  have hσ_sym : (symmetrise χ).val σ ≠ 0 :=
+  have hσ_sym : (symmetrize χ).val σ ≠ 0 :=
     mt (h_sym σ).mp (hσ.trans_ne (by simpa [neg_eq_self] using hy_ne))
-  have h_sym_ne : symmetrise χ ≠ 0 := fun h_zero ↦ hσ_sym (by simp [h_zero])
+  have h_sym_ne : symmetrize χ ≠ 0 := fun h_zero ↦ hσ_sym (by simp [h_zero])
   obtain ⟨h_step, -⟩ := isStep_stepField χ prime_two (two_nsmul_sqrtChar hb hb_ne) h_sym_ne
     fun hA hw g hg ↦ h_dec hA (.inl hw) hg.1
   let y' : stepField χ := ⟨y, fun g ↦ (h_sym _).mp g.prop⟩
