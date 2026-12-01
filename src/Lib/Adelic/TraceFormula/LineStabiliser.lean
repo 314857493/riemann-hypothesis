@@ -852,8 +852,8 @@ lemma keepsLineMod_of_mem_doubleCoset
     keepsLineMod_lineElement (.inr h_corner)
   exact h_left.mul_residue_eq_zero (keepsLineMod_of_mem hj') (.inl h_zero)
 
-lemma spanOn_mono {G : Type} [Group G] {D D' : Set G} (h_sub : D ⊆ D') :
-    spanOn ℂ D ≤ spanOn ℂ D' :=
+lemma spanOn_mono {k G : Type*} [CommRing k] [Group G] {D D' : Set G} (h_sub : D ⊆ D') :
+    spanOn k D ≤ spanOn k D' :=
   Submodule.span_mono (Set.image_mono h_sub)
 
 variable (w i) in
