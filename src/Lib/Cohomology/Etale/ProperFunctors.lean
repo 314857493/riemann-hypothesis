@@ -724,6 +724,17 @@ lemma baseChange (h : IsProperOver s) (φ : D ⟶ T) : IsProperOver (fiberProd.s
   -- `reprBy T` is proper over itself; apply `of_isPullback` to the fibre product.
   exact isProperOver_id_reprBy.of_isPullback isProperOver_id_reprBy isPullback_fiberProd h φ rfl
 
+/-- A point map to a proper functor has cohomologically dense image if each valuative point
+admits a lift that agrees with it over the fraction field. Separatedness gives agreement over
+the valuation ring itself. -/
+private lemma hasCohomDenseImage_pointMap_of_generic_lifts (h : IsProperOver s) (a : Z.obj T)
+    (h_lift : ∀ {K : Type} [Field K] [IsAlgClosed K] (O : ValuationSubring K) (y : Z.obj (of O)),
+      ∃ u : T ⟶ of O, Z.map (ofHom O.subtype) (Z.map u a) = Z.map (ofHom O.subtype) y) :
+    HasCohomDenseImage Λ (pointMap a) := by
+  refine (h.isRelAffine_pointMap a).hasCohomDenseImage_of_lifts fun O y ↦ ?_
+  obtain ⟨u, hu⟩ := h_lift O y
+  exact ⟨⟨u⟩, h.injective_map_valuationSubring O hu⟩
+
 /-- Let `c : Y ⟶ Z` be a map over `D`, with `Y` and `Z` proper over `D`, that is onto on points in
 every algebraically closed field. Then `c` has dense image, for locally constant `Λ`-valued
 coefficients. -/
@@ -735,7 +746,7 @@ lemma hasCohomDenseImage_of_surjective (h : IsProperOver s) (hY : IsProperOver (
   -- `Z` is separated. The atlas has dense image and factors through `c`.
   obtain ⟨T, a, ha⟩ := hY.valuative_cover
   have h_dense : HasCohomDenseImage Λ (pointMap (c.app T a)) := by
-    refine (h.isRelAffine_pointMap _).hasCohomDenseImage_of_lifts fun {K} _ _ O y ↦ ?_
+    refine h.hasCohomDenseImage_pointMap_of_generic_lifts _ fun {K} _ _ O y ↦ ?_
     obtain ⟨x, hx⟩ := h_surj K (Z.map (ofHom O.subtype) y)
     have hx_mem (d : D) : baseRingMap (c ≫ s) x d ∈ O := by
       have h_base : baseRingMap (c ≫ s) x = baseRingMap s y ≫ ofHom O.subtype :=
@@ -745,9 +756,7 @@ lemma hasCohomDenseImage_of_surjective (h : IsProperOver s) (hY : IsProperOver (
           _ = baseRingMap s y ≫ ofHom O.subtype := baseRingMap_map ..
       simp [h_base]
     obtain ⟨u, hu⟩ := ha O x hx_mem
-    have h_generic : Z.map (ofHom O.subtype) (Z.map u (c.app T a)) = Z.map (ofHom O.subtype) y := by
-      rw [← hx, ← hu, NatTrans.naturality_apply, map_comp_apply]
-    exact ⟨⟨u⟩, h.injective_map_valuationSubring O h_generic⟩
+    exact ⟨u, by rw [← hx, ← hu, NatTrans.naturality_apply, map_comp_apply]⟩
   exact h_dense.mono fun A _ ⟨u, hu⟩ ↦ ⟨_, (c.naturality_apply _ a).trans hu⟩
 
 /-- Let `Z` be proper over `D` via `s`. Then there are a ring `P`, a point `ξ ∈ Z(P)` and a
@@ -827,11 +836,9 @@ lemma isCohomContinuous (h : IsProperOver s) : IsCohomContinuous Λ Z := by
   -- valuation ring comes from `a` generically, hence integrally since `Z` is separated.
   obtain ⟨T, a, ha⟩ := h.valuative_cover
   have h_dense : HasCohomDenseImage Λ (pointMap a) := by
-    refine (h.isRelAffine_pointMap a).hasCohomDenseImage_of_lifts fun O y ↦ ?_
+    refine h.hasCohomDenseImage_pointMap_of_generic_lifts a fun O y ↦ ?_
     obtain ⟨u, hu⟩ := ha O (Z.map (ofHom O.subtype) y) (by simp)
-    have h_generic : Z.map (ofHom O.subtype) (Z.map u a) = Z.map (ofHom O.subtype) y := by
-      rwa [← map_comp_apply]
-    exact ⟨⟨u⟩, h.injective_map_valuationSubring O h_generic⟩
+    exact ⟨u, by rwa [← map_comp_apply]⟩
   exact .of_hasCohomDenseImage (h.isRelAffine_pointMap a) h_dense
 
 end New.Variety.IsProperOver
