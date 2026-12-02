@@ -275,13 +275,21 @@ private lemma Parameters.exists_finPlace_mul_eq_span (P : Parameters) {s p : ℕ
   -- the inert case would give `p = p ^ 2`
   exacts [by nlinarith only [hI_norm, h_inert, hp.one_lt], ⟨I, J, h_two⟩]
 
+namespace Parameters
+
+section PrincipalLevelPrimes
+
+variable (P : Parameters) (s : ℕ) {W L : ℝ} (hW : 0 < W)
+  (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
+  (h_window : ∀ U ∈ Set.Icc (10 * L) (11 * L), ∃ p : ℕ,
+    p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W))
+
+include hW h_classNumber_le h_window
+
 /-- Let `0 < W` and `(2 h + 2) W ≤ L`, with `h` the class number of `K`. If each window
 `[U, U + W]` with `10 L ≤ U ≤ 11 L` holds the logarithm of a prime `≡ 1` modulo `P.q₂ s ^ 2`,
 there are `h + 1` distinct primes of the principal level (`P.IsPrincipalLevelPrime s L`). -/
-private lemma Parameters.exists_injective_isPrincipalLevelPrime (P : Parameters) (s : ℕ)
-    {W L : ℝ} (hW : 0 < W) (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
-    (h_window : ∀ U ∈ Set.Icc (10 * L) (11 * L), ∃ p : ℕ,
-      p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W)) :
+private lemma exists_injective_isPrincipalLevelPrime :
     ∃ p : Fin (classNumber P.K + 1) → ℕ,
       p.Injective ∧ ∀ i, P.IsPrincipalLevelPrime s L (p i) := by
   -- one prime from each of the `h + 1` disjoint windows starting at `10 L + 2 i W`
@@ -307,10 +315,7 @@ private lemma Parameters.exists_injective_isPrincipalLevelPrime (P : Parameters)
 If each window `[U, U + W]` with `10 L ≤ U ≤ 11 L` holds the logarithm of a prime `≡ 1` modulo
 `q₂² = P.q₂ s ^ 2`, there are two distinct such primes `p₀`, `p₁` in `[b ^ 10, b ^ 11]`,
 `b = exp L`, whose product is the norm `α ᾱ` of an integer `α` of `K`. -/
-lemma Parameters.exists_prime_pair_norm (P : Parameters) (s : ℕ) {W L : ℝ} (hW : 0 < W)
-    (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
-    (h_window : ∀ U ∈ Set.Icc (10 * L) (11 * L), ∃ p : ℕ,
-      p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W)) :
+lemma exists_prime_pair_norm :
     ∃ (p₀ p₁ : ℕ) (α : 𝓞 P.K),
       p₀ ≠ p₁ ∧
       P.IsPrincipalLevelPrime s L p₀ ∧
@@ -328,6 +333,10 @@ lemma Parameters.exists_prime_pair_norm (P : Parameters) (s : ℕ) {W L : ℝ} (
     exists_ne_isPrincipal_mul (I := I) (J := J) fun i ↦ ⟨p i, (hIJ i).symm⟩
   exact ⟨p i, p j, α, h_inj.ne hij, h_level i, h_level j,
     by simp [← absNorm_span_eq_mul_star, ← hα, hI, hJ]⟩
+
+end PrincipalLevelPrimes
+
+end Parameters
 
 /-- A prime `N ≡ 1` modulo `4` is a sum `a ^ 2 + b ^ 2` of two squares (Fermat), hence the norm
 `y ȳ` of `y = a + b i` in the CM field `E = P.E s`, which contains `i`. -/
