@@ -213,28 +213,32 @@ theorem weightMinors_diagonal (hd : ∀ i : n, d i ≠ 0) :
 
 /-! ### Invertible triangular matrices -/
 
-theorem IsBorelMatrix.mul (hb : IsBorelMatrix o b) (hb' : IsBorelMatrix o b') :
+namespace IsBorelMatrix
+
+theorem mul (hb : IsBorelMatrix o b) (hb' : IsBorelMatrix o b') :
     IsBorelMatrix o (b * b') := ⟨hb.1.mul hb'.1, by simp [hb.2, hb'.2]⟩
 
-theorem IsBorelMatrix.inv (hb : IsBorelMatrix o b) : IsBorelMatrix o b⁻¹ := by
+theorem inv (hb : IsBorelMatrix o b) : IsBorelMatrix o b⁻¹ := by
   let _ : Invertible b := b.invertibleOfIsUnitDet hb.2.isUnit
   exact ⟨blockTriangular_inv_of_blockTriangular hb.1, by simp [hb.2]⟩
 
-theorem IsBorelMatrix.diag_ne_zero (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n) :
+theorem diag_ne_zero (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n) :
     b i i ≠ 0 :=
   prod_ne_zero_iff.1 ((hb.1.det_eq_prod_diag ho).symm.trans_ne hb.2) i
     (mem_univ i)
 
 /-- For injective `o`, diagonal entries of matrices with `New.IsBorelMatrix o` multiply. -/
-theorem IsBorelMatrix.mul_apply_diag (ho : o.Injective) (hb : IsBorelMatrix o b)
+theorem mul_apply_diag (ho : o.Injective) (hb : IsBorelMatrix o b)
     (hb' : IsBorelMatrix o b') (i : n) : (b * b') i i = b i i * b' i i :=
   Fintype.sum_eq_single i (by grind [IsBorelMatrix, BlockTriangular])
 
-theorem IsBorelMatrix.inv_apply_diag (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n) :
+theorem inv_apply_diag (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n) :
     b⁻¹ i i = (b i i)⁻¹ := by
   -- Compare diagonal entries in `b⁻¹ * b = 1`.
   refine eq_inv_of_mul_eq_one_left ?_
   rw [← mul_apply_diag ho hb.inv hb, nonsing_inv_mul _ hb.2.isUnit, Matrix.one_apply_eq]
+
+end IsBorelMatrix
 
 end New
 

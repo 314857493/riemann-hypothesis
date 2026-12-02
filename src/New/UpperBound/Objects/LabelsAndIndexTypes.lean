@@ -58,8 +58,10 @@ def IsPrimitivePolynomial (r : ℕ) (c : k[X]) : Prop :=
   IsLabel r c ∧ Irreducible c ∧
     ∃ ξ : AlgebraicClosure k, c.aeval ξ = 0 ∧ IsPrimitiveRoot ξ (Nat.card k ^ r - 1)
 
+namespace IsPrimitivePolynomial
+
 /-- If there is a primitive polynomial of degree `r` over `k`, then `|k| ^ r ≥ 2`. -/
-lemma IsPrimitivePolynomial.two_le_card_pow (hc : IsPrimitivePolynomial r c) :
+lemma two_le_card_pow (hc : IsPrimitivePolynomial r c) :
     2 ≤ Nat.card k ^ r := by
   obtain ⟨⟨-, -, h_deg, h_coeff⟩, h_irr, ξ, h_root, -⟩ := hc
   obtain ⟨-, h_two_le⟩ := root_pow_card_pow_pred_eq_one h_irr h_coeff h_root
@@ -70,7 +72,7 @@ irreducible polynomial of degree `r` with `c(0) ≠ 0` that has a root of order 
 algebraic closure of `k`. If `M ^ 2` divides `|k| - 1` and `a` is an `M`-th root of unity of `k`,
 then `c.scaleRoots a`, whose roots are those of `c` multiplied by `a`, is again a primitive
 polynomial of degree `r`. -/
-lemma IsPrimitivePolynomial.scaleRoots {c : k[X]} (a : kˣ) {r M : ℕ} (ha : (a : k) ^ M = 1)
+lemma scaleRoots (a : kˣ) {M : ℕ} (ha : (a : k) ^ M = 1)
     (hM : M ^ 2 ∣ Nat.card k - 1) (hc : IsPrimitivePolynomial r c) :
     IsPrimitivePolynomial r (c.scaleRoots a) := by
   have h_two_le : 2 ≤ Nat.card k ^ r := hc.two_le_card_pow
@@ -91,7 +93,7 @@ lemma IsPrimitivePolynomial.scaleRoots {c : k[X]} (a : kˣ) {r M : ℕ} (ha : (a
 
 /-- With `q = |k|`, the product of the roots of a primitive polynomial of degree `r` is
 `ξ ^ (1 + q + ⋯ + q ^ (r - 1))` for each root `ξ`. -/
-lemma IsPrimitivePolynomial.pow_geom_sum_eq_prod_aroots (hc : IsPrimitivePolynomial r c)
+lemma pow_geom_sum_eq_prod_aroots (hc : IsPrimitivePolynomial r c)
     {ξ : AlgebraicClosure k} (hξ : c.aeval ξ = 0) :
     ξ ^ ∑ i ∈ range r, Nat.card k ^ i = (c.aroots (AlgebraicClosure k)).prod := by
   -- The roots of `c` are the conjugates `ξ ^ q ^ i` for `i < r`.
@@ -101,7 +103,7 @@ lemma IsPrimitivePolynomial.pow_geom_sum_eq_prod_aroots (hc : IsPrimitivePolynom
 
 /-- The norm of a generator is a generator: the product of the roots of a primitive polynomial has
 order `|k| - 1`. -/
-lemma IsPrimitivePolynomial.isPrimitiveRoot_prod_aroots (hc : IsPrimitivePolynomial r c) :
+lemma isPrimitiveRoot_prod_aroots (hc : IsPrimitivePolynomial r c) :
     IsPrimitiveRoot (c.aroots (AlgebraicClosure k)).prod (Nat.card k - 1) := by
   -- With `q = |k|`, the product is `ξ ^ e` for a root `ξ` of order `q ^ r - 1` and the
   -- geometric sum `e`, and `e * (q - 1) = q ^ r - 1`.
@@ -113,12 +115,14 @@ lemma IsPrimitivePolynomial.isPrimitiveRoot_prod_aroots (hc : IsPrimitivePolynom
 /-- The product of the roots of a primitive polynomial has order `|k| - 1`, and it is one and the
 same power of every root. This power is the norm from the field with `|k| ^ r` elements to `k`; see
 `New.IsPrimitivePolynomial.pow_geom_sum_eq_prod_aroots` for the exponent. -/
-lemma IsPrimitivePolynomial.isPrimitiveRoot_prod_aroots_and_exists_pow_eq
+lemma isPrimitiveRoot_prod_aroots_and_exists_pow_eq
     (hc : IsPrimitivePolynomial r c) :
     IsPrimitiveRoot (c.aroots (AlgebraicClosure k)).prod (Nat.card k - 1) ∧
     ∃ e : ℕ, ∀ ξ ∈ c.aroots (AlgebraicClosure k), ξ ^ e = (c.aroots (AlgebraicClosure k)).prod :=
   ⟨hc.isPrimitiveRoot_prod_aroots, ∑ i ∈ range r, Nat.card k ^ i,
     fun _ hξ ↦ hc.pow_geom_sum_eq_prod_aroots (mem_aroots.1 hξ).2⟩
+
+end IsPrimitivePolynomial
 
 /-- The polynomial `c` is an allowed polynomial: a label of degree `r` over `k` that has no root `x`
 in `k` with `x ^ M = 1`. -/
