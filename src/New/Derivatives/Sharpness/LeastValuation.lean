@@ -302,15 +302,19 @@ def LeastValLE (C : CMLattice d) (μ : J → X → ℂ_[p]) (m : J → ℕ) (n :
     ∃ α : Fin n → X →₀ ℕ, ∑ c : Fin n, α c = ν ∧
       (p : ℝ) ^ (-r) ≤ ∏ c : Fin n, ‖coeff (α c) (H c * C.thetaProd μ m)‖
 
+section LeastVal
+
+variable {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → ℕ} {n : ℕ}
+
 /-- The series `Θ = ∏ θ(μ_j z) ^ m j` has constant term `1`, because `θ(0) = 1`. -/
-lemma constantCoeff_thetaProd {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → ℕ} :
+lemma constantCoeff_thetaProd :
     constantCoeff (C.thetaProd μ m) = 1 := by
   simp [thetaProd, PowerSeries.constantCoeff_subst_of_constantCoeff_zero]
 
 /-- If `val_n(ν) ≤ r` and `r ≤ r'`, then `val_n(ν) ≤ r'`, where `val_n(ν)` is the least valuation
 of a coefficient of degree `ν` in a product `∏ (H_c Θ)(z_c)` over `n` copies of the variables. -/
-lemma LeastValLE.mono {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → ℕ} {n : ℕ} {ν : X →₀ ℕ}
-    {r r' : ℝ} (hν : C.LeastValLE μ m n ν r) (hr : r ≤ r') : C.LeastValLE μ m n ν r' := by
+lemma LeastValLE.mono {ν : X →₀ ℕ} {r r' : ℝ} (hν : C.LeastValLE μ m n ν r) (hr : r ≤ r') :
+    C.LeastValLE μ m n ν r' := by
   obtain ⟨H, hH, α, hα, h_le⟩ := hν
   refine ⟨H, hH, α, hα, le_trans ?_ h_le⟩
   gcongr
@@ -319,14 +323,13 @@ lemma LeastValLE.mono {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → �
 /-- `C.LeastValLE μ m n 0 0`: in degree `0`, some product `∏ (H_c Θ)(z_c)` over `n` copies `z_c` of
 the variables, with `Θ = C.thetaProd μ m`, has a coefficient of valuation at most `0`: take all
 `H_c = 1`. -/
-lemma leastValLE_zero {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → ℕ} {n : ℕ} :
+lemma leastValLE_zero :
     C.LeastValLE μ m n 0 0 :=
   ⟨fun _ ↦ 1, fun _ ↦ one_mem _, fun _ ↦ 0, sum_const_zero, by simp [constantCoeff_thetaProd]⟩
 
 /-- Least valuations are subadditive: if `val_n(ν) ≤ r` and `val_n'(ν') ≤ r'`, then
 `val_(n+n')(ν + ν') ≤ r + r'`. -/
-lemma LeastValLE.add {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → ℕ} {n n' : ℕ}
-    {ν ν' : X →₀ ℕ} {r r' : ℝ} (hν : C.LeastValLE μ m n ν r)
+lemma LeastValLE.add {n' : ℕ} {ν ν' : X →₀ ℕ} {r r' : ℝ} (hν : C.LeastValLE μ m n ν r)
     (hν' : C.LeastValLE μ m n' ν' r') : C.LeastValLE μ m (n + n') (ν + ν') (r + r') := by
   obtain ⟨H, hH, α, rfl, h_le⟩ := hν
   obtain ⟨H', hH', α', rfl, h_le'⟩ := hν'
@@ -343,8 +346,8 @@ coefficient of `z' ^ γ` in the result has `p`-adic valuation at most `r`, then
 `C.LeastValLE μ m n ν r` holds for the degree `ν` that adds up the copies of each variable in `γ`:
 some coefficient of degree `ν` in some product `∏ (H'_c Θ)(z_c)` over `n` copies `z_c` of the
 variables, with `H'_c ∈ C.multiSeriesRing μ`, has valuation at most `r`. -/
-lemma leastValLE_of_copySubst {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → ℕ} {n : ℕ} {r : ℝ}
-    {K : Type} [Fintype K] {A : Fin n → K → ℂ_[p]} (hA : ∀ (c : Fin n) (k : K), ‖A c k‖ ≤ 1)
+lemma leastValLE_of_copySubst {r : ℝ} {K : Type} [Fintype K] {A : Fin n → K → ℂ_[p]}
+    (hA : ∀ (c : Fin n) (k : K), ‖A c k‖ ≤ 1)
     {H : Fin n → MvPowerSeries X ℂ_[p]} (hH : ∀ c : Fin n, H c ∈ C.multiSeriesRing μ)
     {γ : X × K →₀ ℕ}
     (hγ : (p : ℝ) ^ (-r) ≤ ‖coeff γ (∏ c : Fin n, copySubst (A c) (H c * C.thetaProd μ m))‖) :
@@ -372,9 +375,9 @@ for integers `δ_c` of `ℂ_p`, the coefficient of `z ^ ν` in `∏ (H_c Θ)(δ_
 at most `r`, then `C.LeastValLE μ m n ν r` holds: some coefficient of degree `ν` in some product
 `∏ (H'_c Θ)(z_c)` over `n` copies `z_c` of the variables, with `H'_c ∈ C.multiSeriesRing μ`, has
 valuation at most `r`. -/
-lemma leastValLE_of_rescale {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → ℕ} {n : ℕ}
-    {ν : X →₀ ℕ} {r : ℝ} {δ : Fin n → ℂ_[p]} (hδ : ∀ c : Fin n, ‖δ c‖ ≤ 1)
-    {H : Fin n → MvPowerSeries X ℂ_[p]} (hH : ∀ c : Fin n, H c ∈ C.multiSeriesRing μ)
+lemma leastValLE_of_rescale {ν : X →₀ ℕ} {r : ℝ} {δ : Fin n → ℂ_[p]}
+    (hδ : ∀ c : Fin n, ‖δ c‖ ≤ 1) {H : Fin n → MvPowerSeries X ℂ_[p]}
+    (hH : ∀ c : Fin n, H c ∈ C.multiSeriesRing μ)
     (hν : (p : ℝ) ^ (-r) ≤
       ‖coeff ν (∏ c : Fin n, (H c * C.thetaProd μ m).rescale fun _ : X ↦ δ c)‖) :
     C.LeastValLE μ m n ν r := by
@@ -391,8 +394,7 @@ of degree `ν` in some product `∏ (H_c Θ)(z_c)` over `n` copies `z_c` of the 
 `H_c ∈ C.multiSeriesRing μ`, has `p`-adic valuation at most `r`. Then the same holds with each `H_c`
 a monomial `∏ y(μ_j z) ^ e c j` of degree at most `|ν|`; the coefficient is the product of the
 coefficients of `z ^ α c` in `H_c Θ`, and `linearSeries (μ j)` is the form `μ_j z`. -/
-lemma LeastValLE.exists_monomial {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → ℕ} {n : ℕ}
-    {ν : X →₀ ℕ} {r : ℝ} (hν : C.LeastValLE μ m n ν r) :
+lemma LeastValLE.exists_monomial {ν : X →₀ ℕ} {r : ℝ} (hν : C.LeastValLE μ m n ν r) :
     ∃ (α : Fin n → X →₀ ℕ) (e : Fin n → J →₀ ℕ),
       ∑ c : Fin n, α c = ν ∧
       (∀ c : Fin n, (e c).degree ≤ ν.degree) ∧
@@ -414,6 +416,8 @@ lemma LeastValLE.exists_monomial {C : CMLattice d} {μ : J → X → ℂ_[p]} {m
     obtain ⟨G, hG⟩ : ∃ G : MvPowerSeries J (valRingCp p), (seriesToCp G).subst y = H c :=
       C.mem_multiSeriesRing_iff.1 (hH c)
     simpa only [hG] using he_max (α c) G
+
+end LeastVal
 
 /-- Let `θ` and `y` be the Taylor series of `C.θ` and `C.translatedY`, read in `ℂ_p` through the
 place `ιₚ`, for a lattice `C` with multiplication by the integers of `ℚ(√-d)`: `C.θ` is its
