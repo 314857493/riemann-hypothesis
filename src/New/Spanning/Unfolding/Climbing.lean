@@ -361,7 +361,9 @@ lemma mem_congruenceGL_iff_isIntMatrix_scaleAt {κ : Type*} [Fintype κ] [Decida
   have h_row : IsIntMatrix (Ô E) (scaleAt p⁻¹.val o * (k.val.val - 1)) := by
     simpa +contextual [Matrix.mul_assoc, ← star_mul] using
       hM.mul (isIntMatrix_scaleAt (star_mem_Ô hp_int) o)
-  obtain ⟨h_sub, h_congr⟩ := (isIntMatrix_scaleAt_inv_mul_iff hp_int).1 h_row
+  obtain ⟨h_sub, h_congr⟩ : IsIntMatrix (Ô E) (k.val.val - 1) ∧
+      ∀ j, (k.val.val - 1) o j ∈ Ô E ∙ p.val :=
+    (isIntMatrix_scaleAt_inv_mul_iff hp_int).1 h_row
   exact ⟨mem_stdLevel.2 (by simpa [IsIntMatrix] using h_sub.add .one), fun _ ↦ h_congr⟩
 
 /-- An element `x` of the large unitary group lies in the stabilizer of the lattice iff `x - 1` is
