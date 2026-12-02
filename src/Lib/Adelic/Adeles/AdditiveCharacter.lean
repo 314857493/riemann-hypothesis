@@ -415,11 +415,11 @@ lemma exists_mixedEquiv :
 
 /-- For a totally complex number field `E`, its integral basis maps under the embeddings `Φ w`
 to an `ℝ`-basis of `InfinitePlace E → ℂ`. -/
-lemma exists_basis_integralBasis_embeddings :
+lemma exists_basis_Φ :
     ∃ d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ),
-      ∀ i, d i = fun w ↦ Φ w (integralBasis E i) := by
+      ∀ i, d i = fun w ↦ Φ w (RingOfIntegers.basis E i).val := by
   obtain ⟨e, -, he⟩ := exists_mixedEquiv (E := E)
-  exact ⟨(mixedEmbedding.latticeBasis E).map e, fun i ↦ by simp [he]⟩
+  exact ⟨(mixedEmbedding.latticeBasis E).map e, by simp [he]⟩
 
 open scoped Classical in
 /-- Let `K` be a number field and `φ : K → V` a ring homomorphism. Let `e` be a volume-preserving

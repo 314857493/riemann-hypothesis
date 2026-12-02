@@ -314,19 +314,20 @@ lemma exists_eq_Φ_of_forall_sum_re_rat {z : InfinitePlace E → ℂ}
   -- coordinates of `z`. Pairing `z` with the trace-dual basis shows that they are rational.
   let ι : Type _ := Module.Free.ChooseBasisIndex ℤ (𝓞 E)
   let v : Module.Basis ι ℚ E := integralBasis E
-  obtain ⟨β, hβ⟩ := exists_basis_integralBasis_embeddings (E := E)
+  obtain ⟨β, hβ⟩ := exists_basis_Φ (E := E)
   let c : ι → ℝ := β.repr z
-  have hz (w : InfinitePlace E) : z w = ∑ i, c i * Φ w (v i) := by
-    simpa [c, v, hβ, -integralBasis_apply] using congrFun (β.sum_repr z).symm w
+  have hz (w : InfinitePlace E) : z w = ∑ i : ι, c i * Φ w (v i) := by
+    simpa [c, v, hβ, ← integralBasis_apply] using (congrFun (β.sum_repr z) w).symm
   have h_pair (b : E) :
       ∑ w : InfinitePlace E, 2 * (Φ w b * z w).re = ∑ i : ι, c i * trace ℚ E (b * v i) := by
     simp only [hz, trace_eq_sum_Φ, mul_sum, Complex.re_sum, map_mul, mul_left_comm (Φ _ b),
       Complex.re_ofReal_mul, mul_left_comm (2 : ℝ)]
     exact sum_comm
-  choose q hq using fun j ↦ h_trace (v.traceDual j)
-  have hc j : c j = q j := by
-    simpa [apply_ite] using (h_pair _).symm.trans (hq j)
-  exact ⟨∑ i : ι, q i * v i, funext fun w ↦ by simp [hz, hc]⟩
+  have h_rat (j : ι) : ∃ q : ℚ, c j = q := by
+    have h_coord : ∑ i : ι, c i * trace ℚ E (v.traceDual j * v i) = c j := by simp [apply_ite]
+    simpa only [h_pair, h_coord] using h_trace (v.traceDual j)
+  choose q hq using h_rat
+  exact ⟨∑ i : ι, q i * v i, funext fun w ↦ by simp [hz, hq]⟩
 
 /-- For `E` totally complex, an adele `x` with `ψ (a x) = 1` for all `a` in `E` lies in the diagonal
 image `ratAdeles E` of `E`. Here `ψ = stdAddChar E` is the standard additive character. -/
