@@ -195,7 +195,7 @@ variable {l : ℕ} {ω ω' o : 𝔰.BesselIndex → A}
 
 /-- The vector ω is orthogonal to the e_b, b < l. The product ⟨e_b, ω⟩ is the coordinate of ω at
 e*_b. -/
-def IsOrthogonalBelow {A : Type} [Zero A] {𝔰 : Shape} (l : ℕ) (ω : 𝔰.BesselIndex → A) : Prop :=
+def IsOrthogonalBelow {A : Type} [Zero A] (l : ℕ) (ω : 𝔰.BesselIndex → A) : Prop :=
   ∀ b : Fin 𝔰.ϱ, b.val < l → ω (eStar b) = 0
 
 /-- The vectors ω and ω' differ by an element of the span of the e_b, b < l, for l ≤ ϱ: they are two
@@ -219,23 +219,21 @@ lemma exists_eq_inl_of_level_lt {k : 𝔰.BesselIndex} (hk : level k < l) (hl : 
 namespace CongrBelow
 
 /-- Congruence modulo the e_b, b < l, is reflexive. -/
-lemma refl {A : Type} {𝔰 : Shape} (l : ℕ) (ω : 𝔰.BesselIndex → A) :
-    CongrBelow l ω ω :=
+lemma refl {A : Type} (l : ℕ) (ω : 𝔰.BesselIndex → A) : CongrBelow l ω ω :=
   fun _ _ ↦ rfl
 
 /-- Congruence modulo the e_b, b < l, is symmetric. -/
-lemma symm {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' : 𝔰.BesselIndex → A}
-    (h : CongrBelow l ω ω') : CongrBelow l ω' ω :=
+lemma symm {A : Type} {ω ω' : 𝔰.BesselIndex → A} (h : CongrBelow l ω ω') : CongrBelow l ω' ω :=
   fun k hk ↦ (h k hk).symm
 
 /-- Congruence modulo the e_b, b < l, is transitive. -/
-lemma trans {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' ω'' : 𝔰.BesselIndex → A}
+lemma trans {A : Type} {ω ω' ω'' : 𝔰.BesselIndex → A}
     (h : CongrBelow l ω ω') (h' : CongrBelow l ω' ω'') : CongrBelow l ω ω'' :=
   fun k hk ↦ (h' k hk).trans (h k hk)
 
 /-- For l ≤ ϱ, two vectors that are congruent modulo the e_b, b < l, have the same coordinate at
 every e*_b. -/
-lemma apply_eStar {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' : 𝔰.BesselIndex → A}
+lemma apply_eStar {A : Type} {ω ω' : 𝔰.BesselIndex → A}
     (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ) (b : Fin 𝔰.ϱ) :
     ω' (eStar b) = ω (eStar b) :=
   h (eStar b) (hl.trans (le_level_eStar b))
@@ -244,19 +242,19 @@ end CongrBelow
 
 /-- For l ≤ ϱ, a vector congruent modulo the e_b, b < l, to a vector orthogonal to these e_b is
 orthogonal to them as well. -/
-lemma IsOrthogonalBelow.of_congrBelow {A : Type} [Zero A] {𝔰 : Shape} {l : ℕ}
-    {ω ω' : 𝔰.BesselIndex → A} (hω : IsOrthogonalBelow l ω) (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ) :
+lemma IsOrthogonalBelow.of_congrBelow {A : Type} [Zero A] {ω ω' : 𝔰.BesselIndex → A}
+    (hω : IsOrthogonalBelow l ω) (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ) :
     IsOrthogonalBelow l ω' :=
   fun b hb ↦ (h.apply_eStar hl b).trans (hω b hb)
 
 /-- A multiple of a vector orthogonal to the e_b, b < l, is orthogonal to them. -/
-lemma IsOrthogonalBelow.smul {R : Type*} {A : Type} [Zero A] [SMulZeroClass R A] {𝔰 : Shape}
-    {l : ℕ} {ω : 𝔰.BesselIndex → A} (hω : IsOrthogonalBelow l ω) (c : R) :
+lemma IsOrthogonalBelow.smul {R : Type*} {A : Type} [Zero A] [SMulZeroClass R A]
+    {ω : 𝔰.BesselIndex → A} (hω : IsOrthogonalBelow l ω) (c : R) :
     IsOrthogonalBelow l (c • ω) :=
   fun b hb ↦ by rw [Pi.smul_apply, hω b hb, smul_zero]
 
 /-- Congruence modulo the e_b, b < l, is kept under multiplication by a scalar. -/
-lemma CongrBelow.smul {R : Type*} {A : Type} [SMul R A] {𝔰 : Shape} {l : ℕ}
+lemma CongrBelow.smul {R : Type*} {A : Type} [SMul R A]
     {ω ω' : 𝔰.BesselIndex → A} (h : CongrBelow l ω ω') (c : R) :
     CongrBelow l (c • ω) (c • ω') :=
   fun k hk ↦ by rw [Pi.smul_apply, Pi.smul_apply, h k hk]
@@ -273,7 +271,7 @@ lemma IsOrthogonalBelow.mulVec (hω : IsOrthogonalBelow l ω) (hs : s ∈ partia
 
 omit [StarRing A] in
 private lemma CongrBelow.dotProduct_eq (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ)
-    {v : 𝔰.BesselIndex → A} (hv : ∀ b : Fin 𝔰.ϱ, b.val < l → v (inl b) = 0) :
+    (hv : ∀ b : Fin 𝔰.ϱ, b.val < l → v (inl b) = 0) :
     v ⬝ᵥ ω' = v ⬝ᵥ ω := by
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   obtain hk | hk := le_or_gt l (level k)
@@ -622,7 +620,7 @@ lemma det_mem_ofSize (Z : Matrix (Fin j) (Fin j) A) (hj : j ≤ 𝔰.ϱ) (hZ : S
 /-- For the sizes `S`: let `Z` be a square matrix of order `j + 1`, where `j ≤ 𝔰.ϱ` and ϱ is the
 number of hyperbolic planes. If the last row `Z (last j)` has size 9 and the other rows have size 7,
 then `Z.det` has size `9 * (j + 1)`. -/
-lemma det_mem_ofSize_of_last_row {j : ℕ} (Z : Matrix (Fin (j + 1)) (Fin (j + 1)) A) (hj : j ≤ 𝔰.ϱ)
+lemma det_mem_ofSize_of_last_row (Z : Matrix (Fin (j + 1)) (Fin (j + 1)) A) (hj : j ≤ 𝔰.ϱ)
     (h_rows : S.HasMatrixSize 7 (Z.submatrix castSucc id)) (h_last : Z (last j) ∈ S.vecsOfSize 9) :
     Z.det ∈ S.ofSize (9 * (j + 1)) := by
   -- Expand along the last row: each term has size 9 + 8 j, and the sum costs one more.
@@ -644,7 +642,7 @@ lemma det_mem_ofSize_of_last_row {j : ℕ} (Z : Matrix (Fin (j + 1)) (Fin (j + 1
 be the adjoint of Y for J, that is, J X = Yᴴ J. Sizes are those of `S`, and a vector has size i if
 all its entries do. If the rows n of Y with J n b ≠ 0 have size i, then the entries of the column b
 of X have size i + 4. -/
-lemma adjoint_apply_mem_ofSize {T : 𝔰.Form A} {i : ℕ} [IsHermitianUnit T.splitGram] {S : Size T}
+lemma adjoint_apply_mem_ofSize {T : 𝔰.Form A} [IsHermitianUnit T.splitGram] {S : Size T}
     {X Y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A}
     (hXY : T.splitGram * X = Yᴴ * T.splitGram) (a b : 𝔰.BesselIndex)
     (hY : ∀ n : 𝔰.BesselIndex, T.splitGram n b ≠ 0 → Y n ∈ S.vecsOfSize i) :
@@ -663,8 +661,7 @@ lemma adjoint_apply_mem_ofSize {T : 𝔰.Form A} {i : ℕ} [IsHermitianUnit T.sp
 
 /-- If the matrix of x, an element of the unitary group of J = `T.splitGram`, has size i, then the
 matrix of x⁻¹ has size i + 4, since J x⁻¹ = xᴴ J. -/
-lemma HasMatrixSize.inv [IsHermitianUnit T.splitGram]
-    {x : T.G} {S : Size T} (h : S.HasMatrixSize i x.val.val) :
+lemma HasMatrixSize.inv [IsHermitianUnit T.splitGram] (h : S.HasMatrixSize i x.val.val) :
     S.HasMatrixSize (i + 4) x⁻¹.val.val :=
   fun a b ↦ adjoint_apply_mem_ofSize (U.form_mul_inv_eq x) a b fun n _ ↦ h n
 
