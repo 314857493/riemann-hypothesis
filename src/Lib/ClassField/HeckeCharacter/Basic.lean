@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 import Mathlib.NumberTheory.MulChar.Duality
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Star.Unitary
 public import Lib.ClassField.Places.Ideles
@@ -411,20 +412,24 @@ lemma norm_unitary_fst (v : InfinitePlace E) : ‖(u : 𝔸 E).fst v‖ = 1 := b
     congrFun (congrArg Prod.fst (star_mul_self_of_mem u.property)) v
   exact norm_of_mem_unitary (mem_iff_star_mul_self.mpr h_mul)
 
+/-- Every complex embedding sends a unitary element to the unit circle. If the element is integral,
+Kronecker's theorem gives it finite order. -/
+lemma isOfFinOrder_of_isIntegral_unitary (γ : unitary E) (h : IsIntegral ℤ (γ : E)) :
+    IsOfFinOrder (γ : E) := by
+  obtain ⟨n, hn, h_pow⟩ := NumberField.Embeddings.pow_eq_one_of_norm_eq_one E ℂ h
+    fun φ ↦ norm_map_unitary φ γ
+  exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, h_pow⟩
+
 /-- Kronecker's theorem in a CM field `E`: an algebraic integer `γ` of `E` with `γ γ̄ = 1` satisfies
 `γ ^ n = 1`, where `n = torsionOrder E` is the number of roots of unity in `E`. -/
 lemma pow_torsionOrder_eq_one (γ : unitary E) (h : IsIntegral ℤ (γ : E)) :
     (γ : E) ^ torsionOrder E = 1 := by
-  -- Read γ as a unit of the ring of integers; it has absolute value 1 at every infinite place,
-  -- so it is a torsion unit.
-  let γ_int : 𝓞 E := ⟨γ, h⟩
-  have h_unitary : γ_int ∈ unitary (𝓞 E) :=
-    mem_iff_star_mul_self.mpr (Subtype.ext (star_mul_self_of_mem γ.property))
-  let ε : (𝓞 E)ˣ := toUnits ⟨γ_int, h_unitary⟩
-  have h_tors : ε ∈ torsion E :=
-    (mem_torsion E).mpr fun w ↦ (w.norm_embedding_eq _).symm.trans (norm_map_unitary _ γ)
-  have h_pow : (⟨ε, h_tors⟩ : torsion E) ^ torsionOrder E = 1 := pow_card_eq_one'
-  exact congrArg (fun x : torsion E ↦ ((x.val : 𝓞 E) : E)) h_pow
+  have h_fin : IsOfFinOrder (γ : E) := isOfFinOrder_of_isIntegral_unitary γ h
+  have : NeZero (orderOf (γ : E)) := ⟨h_fin.orderOf_pos.ne'⟩
+  -- Its order divides the order of the torsion subgroup of the units of the ring of integers.
+  have h_dvd : orderOf (γ : E) ∣ torsionOrder E :=
+    NumberField.Units.dvd_torsionOrder_of_isPrimitiveRoot (IsPrimitiveRoot.orderOf (γ : E))
+  exact orderOf_dvd_iff_pow_eq_one.mp h_dvd
 
 /-- If `ψ` is trivial outside `S`, the product of the `ψ_w(u mod w)` over all finite places is the
 finite product over `S`, with `u mod w` written as the unit `New.reduceU1 w u`. -/

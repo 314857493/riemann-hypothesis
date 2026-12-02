@@ -195,8 +195,7 @@ lemma chiMLocal_zpow_mul_pow_eq_one {ψ : (w : FinPlace D.E) → MulChar (ResFie
 Then γ is a power of ζ = `P.ζ D.towerExp`, the primitive root of unity of order q₁. -/
 lemma exists_zeta_pow_eq_of_isIntegral {γ : unitary D.E} (hγ : IsIntegral ℤ (γ : D.E)) :
     ∃ k : ℕ, P.ζ D.towerExp ^ k = γ :=
-  (exists_zeta_pow_eq <| isOfFinOrder_iff_pow_eq_one.2
-    ⟨_, NeZero.pos _, pow_torsionOrder_eq_one γ hγ⟩).imp fun _ hk ↦ hk.right
+  (exists_zeta_pow_eq (isOfFinOrder_of_isIntegral_unitary γ hγ)).imp fun _ hk ↦ hk.right
 
 /-- For every k, the product ∏_v γ_v^{w₀(v)} over the infinite places v of E is 1 at γ = ζ^k. Here
 γ_v = `New.Φ v γ` is the image of γ under the complex embedding chosen at v, and
