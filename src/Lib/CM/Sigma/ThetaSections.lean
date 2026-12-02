@@ -63,9 +63,11 @@ for the sigma function used here and for sources.
 
 @[expose] public section
 
+open Complex ComplexConjugate
+
 section CurveTheta
 
-open Complex PeriodPair ComplexConjugate Set
+open PeriodPair Set
 
 namespace New.CMLattice
 
@@ -573,7 +575,7 @@ t + Λ.
 
 namespace New.CMLattice
 
-open Submodule Complex ComplexConjugate Function IsAppellHumbert
+open Submodule Function IsAppellHumbert
 
 variable {d : ℕ} (C : CMLattice d)
 
