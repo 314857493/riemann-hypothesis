@@ -179,7 +179,6 @@ instance isAppellHumbert_hermitianForm : IsAppellHumbert L.hermitianForm (sigmaS
       rw [← half_mem_lattice_iff_even]
       push_cast
       ring_nf
-    have hk_odd : ¬ Even k := by fin_cases hk <;> simp
     have h_parity : ((if Even (a + c) ∧ Even (b + d) then 1 else -1) : ℂ) =
         (if Even a ∧ Even b then 1 else -1) * (if Even c ∧ Even d then 1 else -1) *
           (if Even ((c * b - d * a) * k) then 1 else -1) := by
@@ -246,7 +245,6 @@ lemma addSubgroupOf_dualLattice_nsmul_eq_range (L : PeriodPair) (m : ℕ) [NeZer
       exact_mod_cast h_periods
     have hk_sq : (k : ℂ) * k = 1 := by fin_cases hk <;> simp
     refine mem_lattice.2 ⟨k * b, -k * a, ?_⟩
-    have hk_sq : (k : ℂ) * k = 1 := by fin_cases hk <;> simp
     change ((k * b : ℤ) : ℂ) * L.ω₁ + ((-k * a : ℤ) : ℂ) * L.ω₂ = m • x
     push_cast
     linear_combination (m • x) * hk_sq - (k : ℂ) * h_expand
