@@ -198,13 +198,16 @@ theorem IsBoundedMeasurable.convolve_assoc (hF : IsBoundedMeasurable F) (hx : In
 
 section Translates
 
+variable (hν : orbitMeasure ρ volume = ν) (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
+  (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y)
+
+include hν hc hF hF_left
+
 omit [CompleteSpace E] [SFinite ν] in
 /-- Let `F` be bounded and strongly measurable, with `F (s * y) = c s • F y` for `s` in the subgroup
 `S`, where `|c g| = 1` for all `g : G`. Then a right translation does not change the distribution
 of `‖F‖` for the measure `ν` on `G` that integrates over `S \ G` (`New.orbitMeasure`). -/
-theorem IsBoundedMeasurable.identDistrib_norm_translate (hν : orbitMeasure ρ volume = ν)
-    (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
-    (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y) (g : G) :
+theorem IsBoundedMeasurable.identDistrib_norm_translate (g : G) :
     ProbabilityTheory.IdentDistrib (fun y : G ↦ ‖F (y * g)‖) (fun y : G ↦ ‖F y‖) ν ν := by
   rw [← hν]
   refine identDistrib_orbitMeasure_mul_right g (fun (s : S) y ↦ ?_)
@@ -214,9 +217,7 @@ theorem IsBoundedMeasurable.identDistrib_norm_translate (hν : orbitMeasure ρ v
 omit [CompleteSpace E] [SFinite ν] in
 /-- If `F` is bounded, strongly measurable, `ν`-integrable, and transforms under `S` by factors
 `c s` of modulus one, then every right translate `y ↦ F (y * a)` is `ν`-integrable. -/
-private lemma IsBoundedMeasurable.integrable_translate (hν : orbitMeasure ρ volume = ν)
-    (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
-    (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y) (hF_int : Integrable F ν) (a : G) :
+private lemma IsBoundedMeasurable.integrable_translate (hF_int : Integrable F ν) (a : G) :
     Integrable (fun y : G ↦ F (y * a)) ν :=
   (integrable_norm_iff
     (hF.comp (measurable_mul_const a)).stronglyMeasurable.aestronglyMeasurable).1
@@ -226,9 +227,7 @@ omit [CompleteSpace E] in
 /-- If `x` is integrable and `F` is bounded, transforms under `S` by factors `c s` of modulus one
 and is integrable for the measure `ν` of `S \ G`, then `(a, y) ↦ x a⁻¹ • F (y * a)` is integrable
 for `volume.prod ν`. -/
-theorem IsBoundedMeasurable.integrable_prod_translate (hν : orbitMeasure ρ volume = ν)
-    (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
-    (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y) (hF_int : Integrable F ν)
+theorem IsBoundedMeasurable.integrable_prod_translate (hF_int : Integrable F ν)
     (hx : Integrable x) :
     Integrable (fun p : G × G ↦ x p.1⁻¹ • F (p.2 * p.1)) (volume.prod ν) := by
   have hF_meas : StronglyMeasurable F := hF.stronglyMeasurable
@@ -244,10 +243,8 @@ theorem IsBoundedMeasurable.integrable_prod_translate (hν : orbitMeasure ρ vol
 factors `c s` of modulus one, and let `x` be integrable. Then the `ν`-pairing with a bounded
 strongly measurable function `h` commutes with the convolution `F * x` (`New.convolve`):
 `∫ ⟪h y, (F * x) y⟫ ∂ν = ∫ x a⁻¹ * (∫ ⟪h y, F (y * a)⟫ ∂ν) da`. -/
-theorem IsBoundedMeasurable.integral_inner_convolve (hν : orbitMeasure ρ volume = ν)
-    (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
-    (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y) (hF_int : Integrable F ν)
-    (hx : Integrable x) {h : G → E} (hh : IsBoundedMeasurable h) :
+theorem IsBoundedMeasurable.integral_inner_convolve (hF_int : Integrable F ν) (hx : Integrable x)
+    {h : G → E} (hh : IsBoundedMeasurable h) :
     ∫ y : G, ⟪h y, convolve F x y⟫_ℂ ∂ν =
       ∫ a : G, x a⁻¹ * ∫ y : G, ⟪h y, F (y * a)⟫_ℂ ∂ν := by
   obtain ⟨h_meas, C, hC⟩ := hh
@@ -266,9 +263,7 @@ omit [CompleteSpace E] [SFinite ν] in
 /-- Let `F` be bounded and strongly measurable, with `F (s * y) = c s • F y` for `s` in the subgroup
 `S`, where `|c g| = 1` for all `g : G`. Then the `ν`-integral of `⟪F (y * a), F (y * b)⟫` depends
 only on `a⁻¹ * b`: it is the integral of `⟪F y, F (y * (a⁻¹ * b))⟫`. -/
-theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (hν : orbitMeasure ρ volume = ν)
-    (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
-    (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y) (a b : G) :
+theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (a b : G) :
     ∫ y : G, ⟪F (y * a), F (y * b)⟫_ℂ ∂ν = ∫ y : G, ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ ∂ν := by
   have hF_meas : StronglyMeasurable F := hF.stronglyMeasurable
   have h_inv (u : S) (y : G) :
@@ -279,6 +274,7 @@ theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (hν : orbitMeas
   simpa [hν, mul_assoc] using (identDistrib_orbitMeasure_mul_right (ν := ρ) (μ := volume)
     a h_inv h_meas.measurable).integral_eq
 
+omit hν hc hF hF_left in
 /-- Let `ψ` be an idempotent kernel with `ψ 1 = d`, and let `k` be bounded and measurable with
 `k g = ∫ ψ t⁻¹ k (g t) dt` and `k g = ∫ ψ t k (t⁻¹ g) dt` for all `g`. Then `k` is `ψ / d` times
 `k 1`. -/
@@ -301,9 +297,7 @@ private lemma IsIdempotentKernel.eq_div_mul_apply_one (hψ : IsIdempotentKernel 
 under `S` by factors `c s` of modulus one and is integrable for the measure `ν` of `S \ G`. Then
 the inner product in `L²(ν)` of the right translates of `F` by `a` and `b` is `ψ (a⁻¹ b) / d`
 times the squared norm of `F`. -/
-theorem IsBoundedMeasurable.integral_inner_translate (hν : orbitMeasure ρ volume = ν)
-    (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F) {d : ℝ}
-    (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y) (hF_int : Integrable F ν)
+theorem IsBoundedMeasurable.integral_inner_translate (hF_int : Integrable F ν)
     (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hF_conv : convolve F ψ = F) (a b : G) :
     ∫ y : G, ⟪F (y * a), F (y * b)⟫_ℂ ∂ν = ψ (a⁻¹ * b) / d * (∫ y : G, ‖F y‖ ^ 2 ∂ν : ℝ) := by
   -- The coefficient `k` is reproduced by `ψ` on both sides, and `ψ * δ_t * ψ = (ψ t⁻¹ / d) ψ`;
