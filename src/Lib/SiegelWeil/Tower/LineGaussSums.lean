@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Adeles.LocalFactors
 public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
@@ -619,8 +620,7 @@ lemma exists_linear_centreCoeff (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Finty
   refine ⟨L, fun Ψ hΨ ↦ ⟨hL Ψ hΨ, fun z ↦ ?_⟩⟩
   -- Lift z to an adelic matrix N. The shear by z is the one of `centreCoeff_shear` for the central
   -- element `ν = H.radicalCenter (idemAdele S • N)`.
-  obtain ⟨N, rfl⟩ : ∃ N : Matrix p p (𝔸 E), N.map (componentsAt 𝔠) = z :=
-    ⟨z.map (0, adeleOfLocal _ ·), ext fun i j ↦ evalPlaces_adeleOfLocal _ (z i j)⟩
+  obtain ⟨N, rfl⟩ := Matrix.map_surjective (componentsAt_surjective 𝔠) z
   let e : 𝔸 E := idemAdele 𝔠.ramifiedPlaces
   have h_mat : (H.radicalCenter (e • N)).adeleMatrix = 1 +
       (e • (H.kAdelic * N * H.lCoord) - star e • (H.kAdelic * Nᴴ * H.lCoord)) := by
