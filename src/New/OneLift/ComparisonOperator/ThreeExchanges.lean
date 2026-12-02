@@ -135,8 +135,6 @@ the weight `D.liftWeight j v` of the `j`-th lift is at least `n + D.mainPairPoin
 lemma exponent_add_mainPairPoint_le_liftWeight (v : D.Φ) :
     j + (D.t - 11 * D.m - 1) / 2 + D.mainPairPoint ≤ D.liftWeight j v := by
   obtain ⟨j, -, hj_le⟩ := j
-  have hm_le : 100 * D.m ≤ D.k := D.hundred_mul_m_le_k
-  have h_w : D.k + D.t + 1 ≤ D.liftWeight j v := D.k_add_t_add_one_le_liftWeight j v
   grind [mainPairPoint]
 
 /-- If `w` is not a chosen place, raising `D.chiMLocal` to any integer power `n`
