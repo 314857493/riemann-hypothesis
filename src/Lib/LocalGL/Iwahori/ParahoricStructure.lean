@@ -581,12 +581,7 @@ lemma compactMean_mem_cyclicSpan [IsSmoothRep ρ] [CompactSpace K] (g : G) {x : 
       simpa using apply_mem_cyclicSpan k _ (apply_mem_cyclicSpan g x hx)
   simpa using h_zero
 
-end New
-
-namespace New
-
-variable {G V : Type*} [Group G] [AddCommGroup V] [Module ℂ V] (ρ : Representation ℂ G V)
-  [TopologicalSpace G] [IsTopologicalGroup G]
+variable (ρ)
 
 /-- The smooth vectors of `ρ`: the `x` fixed by all `g` in some neighbourhood of `1`. -/
 def smoothVectors : Submodule ℂ V where
