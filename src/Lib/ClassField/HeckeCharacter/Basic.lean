@@ -229,6 +229,7 @@ lemma finIdele_divStar_surjective {K : Type*} [Field K] [NumberField K] [IsCMFie
     Function.Surjective (divStar : (𝔸f K)ˣ →ₜ* unitary (𝔸f K)) := by
   intro u
   let σ := complexConj K
+  -- The adele map of complex conjugation is, by definition, the involution `star`.
   have h_star_mul : adeleMap σ u.val * u.val = 1 := Unitary.coe_star_mul_self u
   have h_norm : ∏ i ∈ Finset.range (orderOf σ), adeleMap (↑(σ ^ i) : K →+* K) u.val = 1 := by
     simpa [σ, orderOf_complexConj, Finset.range, AlgEquiv.aut_one] using h_star_mul
