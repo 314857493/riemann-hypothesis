@@ -79,10 +79,13 @@ section GenericPoint
 
 open CategoryTheory AlgebraicGeometry IsLocalRing PointFn Algebra Spec
 
+variable {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Countable R] [LocallyOfFiniteType s]
+
+include s
+
 /-- If `X` is locally of finite type over a countable ring, the ring of sections of `X` over an
 affine open `W` is countable. -/
-lemma countable_sections {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Countable R]
-    [LocallyOfFiniteType s] {W : X.Opens} (h : IsAffineOpen W) : Countable Γ(X, W) := by
+lemma countable_sections {W : X.Opens} (h : IsAffineOpen W) : Countable Γ(X, W) := by
   -- The ring of sections is of finite type over `R`, so a quotient of a polynomial ring in finitely
   -- many variables, whose elements are finitely supported families of coefficients.
   have h_ring : (preimage (h.fromSpec ≫ s)).hom.FiniteType := by
@@ -94,8 +97,7 @@ lemma countable_sections {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Coun
   exact hf.countable
 
 /-- Every residue field of a scheme locally of finite type over a countable ring is countable. -/
-lemma countable_residueField {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Countable R]
-    [LocallyOfFiniteType s] (z : X) : Countable (X.residueField z) := by
+lemma countable_residueField (z : X) : Countable (X.residueField z) := by
   -- In an affine neighbourhood of z, its stalk is a localisation of the ring of sections.
   obtain ⟨_, ⟨W, hW, rfl⟩, hz, -⟩ :=
     X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ z) isOpen_univ
@@ -109,14 +111,14 @@ lemma countable_residueField {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [
 values in a field `K` factors through the residue field of a point `z` of `X`, as `Spec` of a ring
 map `φ` (written `specMap φ`) followed by the canonical map to `X`, and this residue field is
 countable. -/
-lemma exists_countable_residue_point {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Countable R]
-    [LocallyOfFiniteType s] {K : Type} [Field K] (t : Spec (CommRingCat.of K) ⟶ X) :
+lemma exists_countable_residue_point {K : Type} [Field K] (t : Spec (CommRingCat.of K) ⟶ X) :
     ∃ z : X, ∃ φ : X.residueField z →+* K,
       specMap φ ≫ X.fromSpecResidueField z = t ∧ Countable (X.residueField z) := by
   let z : X := t (closedPoint K)
   exact ⟨z, (X.SpecToEquivOfField K t).2.hom, (X.SpecToEquivOfField K).left_inv t,
     countable_residueField s z⟩
 
+omit s in
 /-- For countably many analytic functions on a connected open set `N` and an open set `V` meeting
 `N`, some point of `N ∩ V` is a zero only of those functions that vanish on all of `N`. -/
 lemma exists_mem_forall_ne_zero_of_analyticOnNhd {P : Type} [FinComplexSpace P] {ι : Type*}
@@ -143,8 +145,7 @@ lemma exists_mem_forall_ne_zero_of_analyticOnNhd {P : Type} [FinComplexSpace P] 
 (`HolomorphicAt`: regular functions pull back to analytic ones). If `c ∈ U` lies in the closure of
 an open set `V`, there is `b ∈ V` such that the image point of `φ b` specialises to that of `φ e`
 for all `e` near `c`. -/
-lemma exists_mem_eventually_specializes {P : Type} [FinComplexSpace P] {U : Set P} {X : Scheme}
-    {R : CommRingCat} (s : X ⟶ Spec R) [Countable R] [LocallyOfFiniteType s]
+lemma exists_mem_eventually_specializes {P : Type} [FinComplexSpace P] {U : Set P}
     {φ : P → (Spec (CommRingCat.of ℂ) ⟶ X)} (hU : IsOpen U) (hφ : ∀ b ∈ U, HolomorphicAt φ b)
     {V : Set P} (hV : IsOpen V) {c : P} (hcV : c ∈ closure V) (hcU : c ∈ U) :
     ∃ b ∈ V, ∀ᶠ e in nhds c, φ b (closedPoint ℂ) ⤳ φ e (closedPoint ℂ) := by
@@ -181,8 +182,7 @@ lemma exists_mem_eventually_specializes {P : Type} [FinComplexSpace P] {U : Set 
 `X`, parametrised by a finite-dimensional complex space and holomorphic (regular functions pull back
 to analytic ones) on a connected open set `U`. There is `b ∈ U` such that the image point of
 `φ b` specialises to the image point of `φ c` for every `c ∈ U`. -/
-lemma exists_generic_member {P : Type} [FinComplexSpace P] {U : Set P} {X : Scheme}
-    {R : CommRingCat} (s : X ⟶ Spec R) [Countable R] [LocallyOfFiniteType s]
+lemma exists_generic_member {P : Type} [FinComplexSpace P] {U : Set P}
     {φ : P → (Spec (CommRingCat.of ℂ) ⟶ X)} (hU : IsOpen U)
     (h_conn : IsConnected U) (hφ : ∀ b ∈ U, HolomorphicAt φ b) :
     ∃ b ∈ U, ∀ c ∈ U, φ b (closedPoint ℂ) ⤳ φ c (closedPoint ℂ) := by
@@ -232,26 +232,29 @@ structure ReducedClosure {S : Scheme} {b : Spec (of ℂ) ⟶ S} {J A : Type} [Fi
 
 attribute [instance] ReducedClosure.isClosedImmersion
 
+namespace ReducedClosure
+
 -- `S` is the base scheme, `b` a complex point of it, and `F j a` a complex point of the factor
 -- `Z j` over `b`, for `j` in the finite set `J` and `a` in the index set `A`.
 variable {S : Scheme} {b : Spec (of ℂ) ⟶ S} {J A : Type} [Finite J] {Z : J → Over S}
-  {F : (j : J) → A → (Over.mk b ⟶ Z j)}
+  {F : (j : J) → A → (Over.mk b ⟶ Z j)} (C : ReducedClosure F)
 
 /-- A reduced closure is a reduced scheme. -/
-instance (C : ReducedClosure F) : AlgebraicGeometry.IsReduced C.scheme.left :=
+instance _root_.New.Variety.instIsReducedLeftSchemeScheme :
+    AlgebraicGeometry.IsReduced C.scheme.left :=
   C.isSeparatingFamily.1
 
 /-- The morphism from the closure `C.scheme` to the factor `Z j`: the inclusion into the product
 followed by the `j`-th projection. -/
-def ReducedClosure.proj (C : ReducedClosure F) (j : J) : C.scheme ⟶ Z j := C.incl ≫ Pi.π Z j
+def proj (j : J) : C.scheme ⟶ Z j := C.incl ≫ Pi.π Z j
 
 @[simp]
-lemma ReducedClosure.point_comp_proj (C : ReducedClosure F) (a : A) (j : J) :
+lemma point_comp_proj (a : A) (j : J) :
     C.point a ≫ C.proj j = F j a := by
   simp [proj, reassoc_of% point_incl]
 
 /-- Every family of tuples of complex points has a reduced closure. -/
-instance : Nonempty (ReducedClosure F) := by
+instance _root_.New.Variety.instNonemptyReducedClosure : Nonempty (ReducedClosure F) := by
   obtain ⟨Y, i, e, h_closed, he, h_sep⟩ :=
     exists_reduced_closure fun a : A ↦ (Pi.lift fun j : J ↦ F j a).left
   exact ⟨{ scheme := .mk (i ≫ (∏ᶜ Z).hom), incl := homMk i
@@ -261,7 +264,7 @@ instance : Nonempty (ReducedClosure F) := by
 
 /-- Two morphisms over `S` to a reduced closure `C.scheme` agree as soon as their composites with
 all projections `C.proj j` to the factors agree. -/
-lemma ReducedClosure.hom_ext (C : ReducedClosure F) {T : Over S} {f g : T ⟶ C.scheme}
+lemma hom_ext {T : Over S} {f g : T ⟶ C.scheme}
     (h : ∀ j : J, f ≫ C.proj j = g ≫ C.proj j) : f = g :=
   (mono_of_mono_left C.incl).right_cancellation f g (Pi.hom_ext _ _ h)
 
@@ -271,7 +274,7 @@ same set `A`. Maps `f j` from `C'` to the factors `Z j` that send the point `a` 
 `F j (σ a)` come from a map `g` to the closure `C`, and `g` sends the point `a` to the point
 `σ a`. Here `S` is the base scheme and `F j a` is a complex point of `Z j` over the fixed complex
 point `b` of `S`, with `j` in the finite set `J` and `a` in `A`. -/
-lemma ReducedClosure.exists_lift (C : ReducedClosure F) {J' : Type} [Finite J'] {Z' : J' → Over S}
+lemma exists_lift {J' : Type} [Finite J'] {Z' : J' → Over S}
     {F' : (j : J') → A → (Over.mk b ⟶ Z' j)} {C' : ReducedClosure F'}
     (σ : A → A) (f : (j : J) → (C'.scheme ⟶ Z j))
     (h : ∀ (a : A) (j : J), C'.point a ≫ f j = F j (σ a)) :
@@ -289,6 +292,8 @@ lemma ReducedClosure.exists_lift (C : ReducedClosure F) {J' : Type} [Finite J'] 
   have h_incl : g' ≫ C.incl = Pi.lift f := ext hg
   have h_proj (j : J) : g' ≫ C.proj j = f j := by simp [proj, reassoc_of% h_incl]
   exact ⟨g', h_proj, fun a ↦ C.hom_ext fun j ↦ by simp [h_proj, h]⟩
+
+end ReducedClosure
 
 /-- Chase–Harrison–Rosenberg. Let `B` be a finite `A`-algebra with `A → B` injective and `G` a
 finite group. Assume: (a) `σ` is a right action of `G` on `B` by `A`-algebra maps, that is

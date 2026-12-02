@@ -482,7 +482,12 @@ lemma TotalH.cup_comp_homClass_right (γ : G ⟶ G') :
 variable {K : AbFunctor C} (μ : abTensor F G ⟶ K) (x : H M F a) (y : H N G b)
 
 /-- For x in Ext^a(M,F), y in Ext^b(N,G), M and G of flat values, the product in Ext^{a+b}(M ⊗
-N, K): their external product pushed along μ: F ⊗ G → K. -/
+N, K): their external product pushed along μ: F ⊗ G → K.
+
+`cup μ x y h` is elaborated before it is compared with the type expected of it
+(`elab_without_expected_type`): its arguments determine `M`, `N`, `K` and `n`; see
+`New.Variety.TotalH.map`. -/
+@[elab_without_expected_type]
 def cup (h : b + a = n) : H ((abTensor.obj M).obj N) K n :=
   push ((abTensor.obj M).obj N) μ n
     ((y.mapExactFunctor (abTensor M)).comp (x.mapExactFunctor (abTensor.flip G)) h)
