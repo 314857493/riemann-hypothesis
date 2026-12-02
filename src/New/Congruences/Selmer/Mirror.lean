@@ -129,10 +129,15 @@ lemma mem_reductionKerInfConj_of_mem_inertiaGroup {P : FinPlace E} (hP : P ∉ S
 variable {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
   {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} {i : ι}
 
+section TiedPrimes
+
+variable (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
+include hp
+
 /-- Let `γ₀ = (x P₀).1.tameGenerator` be the tame generator at the first prime of `J`. Then `γ₀` and
 its conjugate lie in `U = T.reductionKer M N`, the kernel of the action on `T / ℓ ^ M` and on the
 `ℓ ^ N`-th roots of unity. -/
-lemma γ₀_mem_reductionKerInfConj (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) :
+lemma γ₀_mem_reductionKerInfConj :
     (x P₀).1.tameGenerator ∈ T.reductionKerInfConj M N := by
   obtain ⟨hP₀, -, -, hP₀_star⟩ := hp.auxiliary P₀ hp.first_mem
   have hP₀_data := hp.isAuxPrimeDataAt P₀ hp.first_mem
@@ -151,7 +156,7 @@ Here `J` is a set of auxiliary primes tied to one another (`IsTiedPrimes`): it l
 has a first prime `P₀`, whose Frobenius element lies in `W`, and each `v ∈ J` has data `(x v).1` and
 a slope `(x v).2 i` for each datum `i`; `V i` is a condition on the Frobenius elements at primes of
 nonzero slope. -/
-lemma γ₀_mul_mem_normalClosure_inertiaAbove (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) {h : Gal(Ω/E)}
+lemma γ₀_mul_mem_normalClosure_inertiaAbove {h : Gal(Ω/E)}
     (hh : h ∈ T.sahGroup) {R : Set (FinPlace E)} (hP₀R : P₀ ∈ R)
     (hS₀R : ∀ v ∈ S₀, v ∈ R ∧ star v ∈ R) :
     (x P₀).1.tameGenerator * h ∈
@@ -176,7 +181,7 @@ prime `P` with data `l` is a new auxiliary prime for datum `i`, lies outside `R 
 `l.frob ∈ X`.
 
 So `P` may be added to `J` with a nonzero slope for datum `i`. -/
-lemma exists_isNewAuxiliaryPrime (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
+lemma exists_isNewAuxiliaryPrime
     (hV : ∀ g : Gal(Ω/E), V i g ↔ reduceModPow ℓ M T.ρ g = 1) {h : Gal(Ω/E)}
     (hh : h ∈ T.sahGroup) (R : Finset (FinPlace E)) {X : Set Gal(Ω/E)}
     (hX : X ∈ nhds ((x P₀).1.tameGenerator * h)) :
@@ -222,6 +227,8 @@ lemma exists_isNewAuxiliaryPrime (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
       star_notMem_bad := hPS', notMem_placesDividing := hP₀, anticyclotomic := hl,
       char_frob_eq_one := h_self, char_frob_eq_ite := h_char, apply_idOrConjInv_frob := h_triv },
     hPR, hPR', hφX⟩
+
+end TiedPrimes
 
 /-! ### The form `Ψ` and the dual group -/
 

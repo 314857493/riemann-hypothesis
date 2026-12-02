@@ -129,7 +129,7 @@ satisfying `p`, the matrix `1 - D * (1 - x)` has the rows of `x` on `p` and the 
 theorem principalMinor_eq_det :
     principalMinor x p = (1 - diagonal (fun i : n ↦ if p i then 1 else 0) * (1 - x)).det := by
   -- The matrix is block triangular, with diagonal blocks the block of `x` on `p` and `1`.
-  set A : Matrix n n ℂ := 1 - diagonal (fun i ↦ if p i then 1 else 0) * (1 - x) with hA
+  set A : Matrix n n ℂ := 1 - diagonal (fun i ↦ if p i then 1 else 0) * (1 - x)
   have h_tri (i : n) (hi : ¬p i) (j : n) (hj : p j) : A i j = 0 := by
     aesop (add simp Matrix.one_apply)
   have h_on : A.toSquareBlockProp p = x.toSquareBlockProp p := by aesop

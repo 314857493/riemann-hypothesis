@@ -56,9 +56,13 @@ open CategoryTheory Period PadicTest MulSemiringAction AddCommGrpCat TotalH
 
 variable {p : ℕ} {k : Type} [Field k]
 
+namespace PadicTest
+
+variable [ThePrime p] (g : Gp p) (c : PadicTest)
+
 /-- The structure map `ℂ_p → R[1/p]` of the `g`-twist of a test `c` is `g` followed by the
 structure map of `c`. -/
-lemma PadicTest.genericStructureMap_twist [ThePrime p] (g : Gp p) (c : PadicTest) (z : ℂ_[p]) :
+lemma genericStructureMap_twist (z : ℂ_[p]) :
     (twist g c).genericStructureMap z = c.genericStructureMap (g • z) := by
   -- Ring maps out of the localization `ℂ_[p]` of `OC` at `p` are determined on `OC`.
   have h_eq : (twist g c).genericStructureMap =
@@ -70,11 +74,13 @@ lemma PadicTest.genericStructureMap_twist [ThePrime p] (g : Gp p) (c : PadicTest
 
 /-- The lift of the `g`-twist of a test `c` to its thickening is `g` followed by the lift for `c`:
 both lifts reduce to the structure map, and the lift is unique (`PadicTest.eq_uniqueLift`). -/
-lemma PadicTest.uniqueLift_comp_eq_uniqueLift_twist [ThePrime p] (g : Gp p) (c : PadicTest) :
+lemma uniqueLift_comp_eq_uniqueLift_twist :
     c.uniqueLift.comp (g.toAlgHom.restrictScalars ℤ_[p]) = (PadicTest.twist g c).uniqueLift := by
   refine (PadicTest.twist g c).eq_uniqueLift _ fun z ↦ ?_
   rw [c.genericStructureMap_twist, UniformSpace.Completion.algEquiv_smul_coe]
   exact c.thickeningProj_uniqueLift (g z)
+
+end PadicTest
 
 /-- For a `p`-adic test `c` with ring `R`, let `ι = mulMu` be the additive map from `K = R[1/p]` to
 `B = W(R♭)[1/p]/(ker θ)²` sending `θ(x)` to the class of `μx`, where `μ = [ε] − 1`. For `g ∈ G_p`,

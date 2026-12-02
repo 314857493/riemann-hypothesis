@@ -55,9 +55,11 @@ instance : DiscreteTopology (principalAdeleUnits E) := by
 lemma piUnits_val_apply_ne_zero {R : Type*} [MonoidWithZero R] [Nontrivial R] (a : (ι → R)ˣ)
     (x : ι) : a.val x ≠ 0 := (a.isUnit.apply x).ne_zero
 
+variable [Fintype ι]
+
 /-- The coordinatewise logarithmic moduli send Haar measure on the complex torus to
 an additive Haar measure. -/
-lemma isAddHaarMeasure_map_log_norm [Fintype ι] (μ : Measure (ι → ℂ)ˣ) [IsHaarMeasure μ] :
+lemma isAddHaarMeasure_map_log_norm (μ : Measure (ι → ℂ)ˣ) [IsHaarMeasure μ] :
     IsAddHaarMeasure (μ.map fun a : (ι → ℂ)ˣ ↦ fun x ↦ Real.log ‖a.val x‖) := by
   let L : Additive (ι → ℂ)ˣ →+ (ι → ℝ) :=
     { toFun := fun a x ↦ Real.log ‖a.toMul.val x‖
@@ -94,7 +96,7 @@ lemma isAddHaarMeasure_map_log_norm [Fintype ι] (μ : Measure (ι → ℂ)ˣ) [
 /-- An almost everywhere strongly measurable function on the real logarithmic coordinates is
 integrable for an additive Haar measure `ν` if and only if its pullback by the coordinatewise
 logarithmic modulus is integrable for a Haar measure `μ` on the complex torus. -/
-lemma integrable_comp_log_norm_iff [Fintype ι] {B : Type*} [SeminormedAddCommGroup B]
+lemma integrable_comp_log_norm_iff {B : Type*} [SeminormedAddCommGroup B]
     (μ : Measure (ι → ℂ)ˣ) [IsHaarMeasure μ] {ν : Measure (ι → ℝ)} [IsAddHaarMeasure ν]
     {F : (ι → ℝ) → B} (hF : AEStronglyMeasurable F ν) :
     Integrable (fun a : (ι → ℂ)ˣ ↦ F (fun x ↦ Real.log ‖a.val x‖)) μ ↔
@@ -114,7 +116,7 @@ lemma integrable_comp_log_norm_iff [Fintype ι] {B : Type*} [SeminormedAddCommGr
 
 /-- For a finite index type `ι`, the function `a ↦ ∏ x, (1 + (log |a x|) ^ 2)⁻¹` on the group
 `(ι → ℂ)ˣ` is integrable for any Haar measure `μ`. -/
-lemma integrable_prod_inv_one_add_log_sq [Fintype ι] {μ : Measure (ι → ℂ)ˣ} [IsHaarMeasure μ] :
+lemma integrable_prod_inv_one_add_log_sq {μ : Measure (ι → ℂ)ˣ} [IsHaarMeasure μ] :
     Integrable (fun a : (ι → ℂ)ˣ ↦ ∏ x : ι, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹) μ := by
   have hF : Integrable (fun t : ι → ℝ ↦ ∏ x, (1 + t x ^ 2)⁻¹) volume :=
     Integrable.fintype_prod fun _ ↦ integrable_inv_one_add_sq

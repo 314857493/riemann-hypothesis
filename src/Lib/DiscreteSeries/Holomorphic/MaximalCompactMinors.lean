@@ -196,9 +196,14 @@ deriving instance IsHaarMeasure, IsMulRightInvariant for haarK
 
 /-! ### Products with a block diagonal matrix -/
 
+section BlockDiagMul
+
+variable {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε)
+include hx
+
 /-- A block diagonal matrix `x`, an element of `blockDiagAlg ε`, is its own block diagonal part. -/
 @[simp]
-theorem blockDiagPart_of_mem {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) :
+theorem blockDiagPart_of_mem :
     blockDiagPart ε x = x := by
   ext i j
   by_cases h_sign : ε i = ε j <;> simp [blockDiagPart, h_sign, mem_blockDiagAlg.mp hx i j]
@@ -206,7 +211,7 @@ theorem blockDiagPart_of_mem {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) :
 /-- Taking the block diagonal part commutes with left multiplication by a block diagonal matrix
 `x`. -/
 @[simp]
-theorem blockDiagPart_mul_left {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) (y : Matrix n n ℂ) :
+theorem blockDiagPart_mul_left (y : Matrix n n ℂ) :
     blockDiagPart ε (x * y) = x * blockDiagPart ε y := by
   -- `x` commutes with `signMatrix ε`, so it comes out of the formula `blockDiagPart_eq`
   have hx_comm : signMatrix ε * x = x * signMatrix ε := mem_blockDiagAlg_iff_commute.mp hx
@@ -216,7 +221,7 @@ theorem blockDiagPart_mul_left {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε)
 /-- Taking the block diagonal part commutes with right multiplication by a block diagonal matrix
 `x`. -/
 @[simp]
-theorem blockDiagPart_mul_right {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) (y : Matrix n n ℂ) :
+theorem blockDiagPart_mul_right (y : Matrix n n ℂ) :
     blockDiagPart ε (y * x) = blockDiagPart ε y * x := by
   -- `x` commutes with `signMatrix ε`, so it comes out of the formula `blockDiagPart_eq`
   simp only [blockDiagPart_eq, Matrix.mul_assoc, (mem_blockDiagAlg_iff_commute.mp hx).eq,
@@ -225,8 +230,10 @@ theorem blockDiagPart_mul_right {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε
 /-- The inverse `x⁻¹` (`Matrix.inv`) of an element `x` of `blockDiagAlg ε` lies in
 `blockDiagAlg ε`. -/
 @[simp]
-theorem blockDiagAlg.inv_mem {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) :
+theorem blockDiagAlg.inv_mem :
     x⁻¹ ∈ blockDiagAlg ε := Matrix.nonsing_inv_mem hx
+
+end BlockDiagMul
 
 end MaximalCompact
 

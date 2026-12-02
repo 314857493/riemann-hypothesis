@@ -162,10 +162,15 @@ variable {n m X S : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m
   [DecidableEq X] [Group S] {ε : n → ℤˣ} {η : m → ℤˣ} {l : HCParam ε} {k : HCParam η} {τ : X → m}
   {B T ρ : ℝ} {M h : ℕ} {e : X ⊕ Fin M ≃ n} {j : S →* USign ε × USign η} {φ : S → ℂ}
 
+namespace IsLaplaceDatum
+
+variable (h_datum : IsLaplaceDatum l k j τ B e φ)
+include h_datum
+
 /-- Under `IsLaplaceDatum` the phase `φ` is imaginary, so the factor `exp (-φ s)` of
 `laplaceIntegrand` has modulus one, and the modulus at `s` is the product of the moduli of the
 discrete series coefficients at the two components of `j s`. -/
-lemma IsLaplaceDatum.norm_laplaceIntegrand (h_datum : IsLaplaceDatum l k j τ B e φ) (s : S) :
+lemma norm_laplaceIntegrand (s : S) :
     ‖l.laplaceIntegrand k j φ s‖ = ‖l.dsCoeff (j s).1‖ * ‖k.dsCoeff (j s).2‖ := by
   simp [laplaceIntegrand, Complex.norm_exp, h_datum.re_phase_eq_zero]
 
@@ -175,8 +180,8 @@ imaginary), let `T ≥ 1` and `T ρ = 10⁻¹³`, and let both doubled parameter
 `500 · (dimension)³ + h` with `h ≥ 10³⁰ T³`. If the noncompact parts `y`, `y'` of the components of
 `j s` (the entries that join indices of opposite signs) have `‖y‖² + ‖y'‖² ≥ ρ²` in the Frobenius
 norm, then `laplaceIntegrand` has modulus at most `exp (-100 T)` at `s`. -/
-lemma IsLaplaceDatum.norm_laplaceIntegrand_le_of_far (h_datum : IsLaplaceDatum l k j τ B e φ)
-    (hl : l.HasLargeGap h) (hk : k.HasLargeGap h) (hT : 1 ≤ T) (hρ : T * ρ = 1e-13)
+lemma norm_laplaceIntegrand_le_of_far (hl : l.HasLargeGap h) (hk : k.HasLargeGap h) (hT : 1 ≤ T)
+    (hρ : T * ρ = 1e-13)
     (hh : 10 ^ 30 * T ^ 3 ≤ h) {s : S}
     (h_far : ρ ^ 2 ≤ ‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2) :
     ‖l.laplaceIntegrand k j φ s‖ ≤ rexp (-100 * T) := by
@@ -193,6 +198,8 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_of_far (h_datum : IsLaplaceDatum l
         gcongr
         linarith [mul_nonneg (sq_nonneg y) (sq_nonneg y')]
     _ ≤ rexp (-100 * T) ^ 4 := inv_one_add_sq_pow_le_exp_pow_four hT hρ hh
+
+end IsLaplaceDatum
 
 /-- The matrix of the block sum `U.sum (signMatrix_sum ε η) g` of `g.1` in `U(ε)` and `g.2` in
 `U(η)` is the block diagonal matrix `fromBlocks g.1 0 0 g.2`. -/

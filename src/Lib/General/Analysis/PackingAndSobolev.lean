@@ -45,12 +45,13 @@ section Packing
 open Module MeasureTheory Measure Metric
 
 variable {V I : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {f : I → V} {m R A c : ℝ}
+  {f : I → V} {m R A c : ℝ} (hm : 0 < m)
+include hm
 
 /-- Packing bound: in a finite-dimensional real normed space `V`, if the points `f i`, for `i` in
 `S`, have pairwise distances at least `m > 0` and norms at most `R`, then `S` has
 at most `(1 + 2R/m) ^ finrank ℝ V` elements. -/
-lemma encard_le_of_separated (hm : 0 < m) {S : Set I}
+lemma encard_le_of_separated {S : Set I}
     (hf : S.Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖) (hf_le : ∀ i ∈ S, ‖f i‖ ≤ R) :
     S.encard ≤ ENNReal.ofReal ((1 + 2 * R / m) ^ finrank ℝ V) := by
   rcases S.eq_empty_or_nonempty with hS | ⟨i, hi⟩
@@ -75,7 +76,7 @@ lemma encard_le_of_separated (hm : 0 < m) {S : Set I}
 /-- Let points `f i` of a real normed space of finite dimension `d` have mutual distances at least
 `m > 0`, with `‖f i‖ ≤ R * u i`, `u i ≥ 1` and `R ≥ 0`. If `A > d` and `A ≤ c (A - d)`, then
 `∑ u i ^ (-A)` converges and is at most `(1 + 2R/m) ^ d * c`. -/
-lemma tsum_le_of_separated (hm : 0 < m) (hR : 0 ≤ R)
+lemma tsum_le_of_separated (hR : 0 ≤ R)
     (hf : Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖) {u : I → ℝ} (hu_one : ∀ i : I, 1 ≤ u i)
     (hu : ∀ i : I, ‖f i‖ ≤ R * u i) (hA : finrank ℝ V < A) (hc : A ≤ c * (A - finrank ℝ V)) :
     Summable (fun i : I ↦ u i ^ (-A)) ∧
@@ -100,7 +101,7 @@ lemma tsum_le_of_separated (hm : 0 < m) (hR : 0 ≤ R)
 /-- Let points `f i` of a real normed space of finite dimension `d` have norms and mutual
 distances at least `m > 0`. For a natural number `n ≥ d + 2`, `∑ ‖f i‖⁻¹ ^ n` converges and is
 at most `(5/m) ^ n`. -/
-lemma tsum_inv_pow_le_of_separated (hm : 0 < m) (hf : Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖)
+lemma tsum_inv_pow_le_of_separated (hf : Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖)
     (hf_ge : ∀ i : I, m ≤ ‖f i‖) {n : ℕ} (hn : finrank ℝ V + 2 ≤ n) :
     Summable (fun i : I ↦ ‖f i‖⁻¹ ^ n) ∧ ∑' i : I, ‖f i‖⁻¹ ^ n ≤ (5 / m) ^ n := by
   -- Take `u i = ‖f i‖ / m`, `R = m`, `A = n` and `c = 1 + n / 2` in `tsum_le_of_separated`.
