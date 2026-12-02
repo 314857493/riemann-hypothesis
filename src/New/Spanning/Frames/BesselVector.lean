@@ -208,6 +208,11 @@ theorem PlaceData.IntermediateGroup.le_unitaryLevel_one (Z : F.IntermediateGroup
     Z.val ≤ unitaryLevel integers 1 T.splitGram :=
   Z.prop.2
 
+/-- Every intermediate group normalises the principal congruence subgroup `K(g)`. -/
+theorem PlaceData.IntermediateGroup.le_normalizer_congruenceSubgroup :
+    Z.val ≤ Subgroup.normalizer F.congruenceSubgroup :=
+  Subgroup.le_normalizer_iff.2 fun _ hy _ hx ↦ conj_mem_unitaryLevel (Z.le_unitaryLevel_one hy) hx
+
 /-- The cosets K(g) a of K(g) = `F.congruenceSubgroup` in a group `Z` with K(g) ≤ Z ≤ K, for a in
 `Z`. -/
 def PlaceData.IntermediateGroup.Cosets (Z : F.IntermediateGroup) : Type :=
@@ -416,7 +421,7 @@ theorem setLIntegral_congruenceSubgroup_integral_sq :
       extendedBesselChar F.levelUnit (y * x * y⁻¹) = P.ψ
         (F.levelUnit⁻¹.val * simpleRootSum (1 : T.G)) := by
     have h_conj : y * x * y⁻¹ ∈ F.congruenceSubgroup :=
-      conj_mem_unitaryLevel (Z.le_unitaryLevel_one hy) hx
+      (Z.le_normalizer_congruenceSubgroup hy x).1 hx
     exact extendedBesselChar_eq (one_mem _) (by simpa using h_conj)
   have h_inner (x : T.G) (hx : x ∈ F.congruenceSubgroup) :
       ‖∫ y : T.G in Z, extendedBesselChar F.levelUnit (y * x * y⁻¹) ∂F.groupMeasure‖ₑ ^ 2 =

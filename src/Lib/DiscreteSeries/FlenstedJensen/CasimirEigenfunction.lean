@@ -177,22 +177,26 @@ section
 
 omit [DecidableEq n]
 
+variable {h : ℕ} (hl : l.HasGap h)
+
+include hl
+
 /-- For a parameter `l = 2λ` of gap `h`, the entries of `λ + ρ = paramAddRho l`, with ρ the half sum
 of the roots positive for `l`, are ordered as those of `l`. -/
-theorem HCParam.HasGap.paramAddRho_lt_iff {h : ℕ} (hl : l.HasGap h) {i j : n} :
+theorem HCParam.HasGap.paramAddRho_lt_iff {i j : n} :
     paramAddRho l i < paramAddRho l j ↔ l i < l j := by
   grind [paramAddRho, HasGap]
 
 /-- For a parameter `l = 2λ` of gap `h`, the weight `-(λ + ρ)` is dominant for the order `l` with
 all signs equal: its entries decrease as those of `l` increase. -/
-theorem HCParam.HasGap.isKDominant_neg_paramAddRho {h : ℕ} (hl : l.HasGap h) :
+theorem HCParam.HasGap.isKDominant_neg_paramAddRho :
     IsKDominant 1 l (-paramAddRho l) := by
   simp_all [IsKDominant, hl.paramAddRho_lt_iff, le_of_lt]
 
 /-- For a parameter l = 2λ of gap h, the weight Λ = λ+ρ−2ρ_c, with 2ρ_c the sum of the roots
 e_i − e_j with ε_i = ε_j that are positive for l, is K-dominant for the order −l: Λ_j ≤ Λ_i whenever
 ε_i = ε_j and l_j < l_i. -/
-theorem HCParam.HasGap.isKDominant_lowestKType {h : ℕ} (hl : l.HasGap h) :
+theorem HCParam.HasGap.isKDominant_lowestKType :
     IsKDominant ε (-l) l.lowestKType := by
   intro i j h_sign (h_lt : -l i < -l j)
   -- The entries of `l` are distinct and of one parity, so the numbers `l a` and `l a - 1` are all

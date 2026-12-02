@@ -57,7 +57,9 @@ Publ. 61 (2014).
 
 section EqualRankConstant
 
-open New Matrix WeilData Space Splitting G Gf MulAction Set
+namespace New.Exchange
+
+open Matrix WeilData Space Splitting G Gf MulAction Set
 
 variable {E n m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype m]
   [DecidableEq m] {s : n → ℤˣ} {s₀ : m → ℤˣ} {W : Space E n s} {W₀ : Space E m s₀}
@@ -68,7 +70,7 @@ variable {E n m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Decidable
 each quasi-reflection `ρ` of `W₀`, given by a vector `v` and a unit `σ` with `σ + σ̄ = ⟨v, v⟩`,
 there is a torus element `a` such that `D` is left invariant under the components on `R ∪ R̄`
 (`closurePart R`) of the Levi element `H.levi (a, ρ)`. -/
-lemma New.Exchange.exists_torus_mul_quasiReflection_fixes {D : G E s → ℂ}
+lemma exists_torus_mul_quasiReflection_fixes {D : G E s → ℂ}
     (h_rad : ∀ (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
       (g : G E s), D (H'.radicalElement c z * g) = D g)
     (R : Set (FinPlace E)) (v : m → E) (σ : Eˣ)
@@ -129,7 +131,7 @@ lemma New.Exchange.exists_torus_mul_quasiReflection_fixes {D : G E s → ℂ}
 off `W` with complement `W₀`. Then for each set `R` of finite places and each rational point `γ` of
 `W₀` it is left invariant under the components on `R ∪ R̄` (`closurePart R`) of a Levi element with
 `W₀`-block `γ`. -/
-lemma New.Exchange.exists_torus_mul_rational_fixes {D : G E s → ℂ}
+lemma exists_torus_mul_rational_fixes {D : G E s → ℂ}
     (h_rad : ∀ (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
       (g : G E s), D (H'.radicalElement c z * g) = D g)
     (R : Set (FinPlace E)) (γ : U W₀.J) :
@@ -170,7 +172,7 @@ A weak substitute for strong approximation for special unitary groups (Kneser, P
 constancy of `D` is concluded, for isotropic `W` and under the hypothesis on the torus. The
 approximation inputs of the proof are additive strong approximation in unipotent radicals and weak
 approximation in unitary groups. -/
-lemma New.Exchange.IsAutFunction.apply_eq_apply_one {S : Set (FinPlace E)}
+lemma IsAutFunction.apply_eq_apply_one {S : Set (FinPlace E)}
     {D : G E s → ℂ} (hD : IsAutFunction W D) (hS : S.Nonempty)
     (h_on : HasLevel D (Gf.supportedOn n S)) (hK : HasLevel D (stdLevel E n ⊓ Gf.trivialOn n S))
     -- invariance under the radical implies invariance under the torus on the Levi subgroup
@@ -241,5 +243,7 @@ lemma New.Exchange.IsAutFunction.apply_eq_apply_one {S : Set (FinPlace E)}
     _ = D (closurePart Tᶜ (H.levi (t, x))) := by
       rw [h_iw, map_mul, closurePart_radicalElement, h_rad]
     _ = D 1 := h_levi Tᶜ hT t x
+
+end New.Exchange
 
 end EqualRankConstant
