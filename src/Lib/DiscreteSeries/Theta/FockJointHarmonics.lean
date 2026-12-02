@@ -329,15 +329,18 @@ private theorem DiscreteSeries.sum_polarizationInnerSum_eq_zero
   rw [← inner_sum, sum_pderiv_pderiv_eq_zero h_harm a c d (mem_filter.1 hc).2 (mem_filter.1 hd).2,
     inner_zero_right]
 
+section CompactPrimitive
+
+variable [DecidableEq R] [DecidableEq C] {P : MvPolynomial ι ℂ} (hl : l.Injective)
+  (h_prim : T.oscRows.IsCompactPrimitive l P) (h_harm : T.swap.IsLaplaceHarmonic P)
+include hl h_prim h_harm
+
 /-- Let the entries of `l` be distinct, let `P` be killed by the compact raising operators of the
 rows for `l` and by the Laplacians of the columns. For rows `a`, `b` of equal sign, the
 polarisations `∑ X_bc ∂_ac P` over the columns `c` where `(a, c)` has sign `-s` and `∑ X_ac ∂_bc P`
 over those where it has sign `s` are orthogonal for the Fischer inner product. For `s = 1` and
 `a ≠ b` these are the two parts of `E a b P`. -/
-theorem DiscreteSeries.inner_polarization_eq_zero [DecidableEq R] [DecidableEq C]
-    {P : MvPolynomial ι ℂ} (hl : l.Injective)
-    (h_prim : T.oscRows.IsCompactPrimitive l P) (h_harm : T.swap.IsLaplaceHarmonic P) (s : ℤˣ)
-    {a b : R} (hab : ε a = ε b) :
+theorem DiscreteSeries.inner_polarization_eq_zero (s : ℤˣ) {a b : R} (hab : ε a = ε b) :
     ⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ = 0 := by
   -- The pairing in the claim is `polarizationInnerSum T P s a b`, which does not depend on `s`.
   -- The numbers `polarizationInnerSum T P 1 a b` are `≥ 0`, and their sum over the rows `b`
@@ -354,10 +357,8 @@ theorem DiscreteSeries.inner_polarization_eq_zero [DecidableEq R] [DecidableEq C
 rows for `l` and by the Laplacians of the columns. If the rows `a`, `b` have equal sign and
 `s * l b < s * l a`, then the polarisation `∑ X_ac ∂_bc P` over the columns `c` where `(b, c)` has
 sign `s` is zero. -/
-theorem DiscreteSeries.polarization_eq_zero_of_isCompactPrimitive [DecidableEq R] [DecidableEq C]
-    {P : MvPolynomial ι ℂ} (hl : l.Injective) (h_prim : T.oscRows.IsCompactPrimitive l P)
-    (h_harm : T.swap.IsLaplaceHarmonic P) {s : ℤˣ} {a b : R} (hab : ε a = ε b)
-    (h_lt : s * l b < s * l a) :
+theorem DiscreteSeries.polarization_eq_zero_of_isCompactPrimitive {s : ℤˣ} {a b : R}
+    (hab : ε a = ε b) (h_lt : s * l b < s * l a) :
     T.polarization P a b s = 0 := by
   -- The two parts of a raising operator are equal on `P`, and they are orthogonal.
   have pol_eq : T.polarization P b a (-s) = T.polarization P a b s := by
@@ -372,10 +373,7 @@ rows for `l` and by the Laplacians of the columns, and let `E a a` act on it by 
 the lowest `K`-type. Put `k = s * (Λ_a - v)`, where `v` is the weight of the vacuum in row `a`. If
 `k ≥ 0`, then `P` has degree `k` in the variables of sign `s` of row `a`, and it does not depend on
 the variables of sign `-s` of that row. -/
-theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive [DecidableEq R]
-    [DecidableEq C] {P : MvPolynomial ι ℂ}
-    (hl : l.Injective) (h_prim : T.oscRows.IsCompactPrimitive l P)
-    (h_harm : T.swap.IsLaplaceHarmonic P) {s : ℤˣ} {a : R}
+theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive {s : ℤˣ} {a : R}
     (h_wt : T.oscRows.E a a P = (l.lowestKType a : ℂ) • P) (h_nonneg : 0 ≤ s * T.relWeight l a) :
     T.polarization P a a s = ((s * T.relWeight l a : ℤ) : ℂ) • P ∧
       ∀ c : C, T.varSign (a, c) = -s → pderiv (T.varEquiv (a, c)) P = 0 := by
@@ -403,6 +401,8 @@ theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive [Decidabl
   exact inner_self_eq_zero.1
     ((sum_eq_zero_iff_of_nonneg fun c _ ↦ CStarModule.inner_self_nonneg).1 inner_eq.symm c
       (mem_filter.2 ⟨mem_univ c, hc⟩))
+
+end CompactPrimitive
 
 omit [Fintype R] in
 /-- If each mixed derivative `∂_ac ∂_bc Φ` with `ε a ≠ ε b` vanishes, then the Laplacians of the
