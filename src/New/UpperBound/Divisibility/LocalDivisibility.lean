@@ -143,6 +143,12 @@ variable {P : Parameters} {D : Data P} {p : ℕ} [hp : Fact p.Prime] [PadicPlace
 
 variable {ϑ : D.Twist} {Ψ : D.Translations →₀ ℂ}
 
+namespace IsWeakChainDatum
+
+variable (hΨ : IsWeakChainDatum ϑ Ψ) (hQ : p.Coprime ϑ.normQ)
+
+include hΨ hQ
+
 /-- Let `Ψ` be a weak chain datum for the twist `ϑ`: coefficients, subject to integrality and
 invariance conditions, of tuples `x` of translations. The datum `translateDatum x j` of the `j`-th
 theta lift is the normalised vacuum vector translated by `x j`. That it lies in
@@ -152,8 +158,7 @@ theta lift is the normalised vacuum vector translated by `x j`. That it lies in
 `p ≠ D.N`, and that `p` is prime to `ϑ.normQ`, the product of the norms of the places in the set Q
 of `ϑ`. Then `restrictedChain ϑ Ψ`, the combination with coefficients `Ψ` of chains of `D.m` lifts,
 sends an integral source form to a form of gauge at most `p ^ ∑ j < D.m, r j`. -/
-lemma IsWeakChainDatum.gaugeLe_restrictedChain_of_mem_raises (hΨ : IsWeakChainDatum ϑ Ψ)
-    (hQ : p.Coprime ϑ.normQ) (hN : p ≠ D.N) {r : ℕ → ℝ}
+lemma gaugeLe_restrictedChain_of_mem_raises (hN : p ≠ D.N) {r : ℕ → ℝ}
     (h_raises : ∀ x ∈ Ψ.support, ∀ j < D.m,
       D.translateDatum x j ∈ (D.liftKernel ϑ j).raises 1 1 (p ^ r j))
     {v : D.SourceForm} (hv : v ∈ D.integralSourceForms) :
@@ -167,9 +172,8 @@ of `ϑ` and different from the level `N` and from `d`, the prime parameter that 
 character `χ_K`. Then `restrictedChain ϑ Ψ`, the combination with coefficients `Ψ` of chains of `m`
 theta lifts, sends an integral source form `v` to an integral form: in `GaugeLe 1 1`, the first `1`
 is the base point, the second the bound on the `p`-adic gauge. -/
-lemma IsWeakChainDatum.gaugeLe_restrictedChain_one (hΨ : IsWeakChainDatum ϑ Ψ)
-    (hQ : p.Coprime ϑ.normQ) {v : D.SourceForm}
-    (hv : v ∈ D.integralSourceForms) (hN : p ≠ D.N) (hd : p ≠ P.d) :
+lemma gaugeLe_restrictedChain_one {v : D.SourceForm} (hv : v ∈ D.integralSourceForms)
+    (hN : p ≠ D.N) (hd : p ≠ P.d) :
     GaugeLe 1 1 (restrictedChain ϑ Ψ v) := by
   -- The data are standard for `δ = piMBar` and the scale is `star δ`, so each lift multiplies
   -- gauges by at most a power of `‖ιₚ d‖⁻¹ = 1`.
@@ -196,9 +200,8 @@ least `gain p - loss p - m * collisionSum p ∅`.
 
 Here `gain p` is the divisibility asked of the chain at `p` and `loss p = f a (log b)² / p`, times
 `m` if `p ≡ ±1` modulo `m`. -/
-lemma IsWeakChainDatum.gaugeLe_restrictedChain_collisionSum (hΨ : IsWeakChainDatum ϑ Ψ)
-    (hQ : p.Coprime ϑ.normQ)
-    {v : D.SourceForm} (hv : v ∈ D.integralSourceForms) (hp_small : D.IsSmallNonsplit p) :
+lemma gaugeLe_restrictedChain_collisionSum {v : D.SourceForm} (hv : v ∈ D.integralSourceForms)
+    (hp_small : D.IsSmallNonsplit p) :
     GaugeLe 1 (p ^ (D.m * D.collisionSum p ∅ + D.loss p - D.gain p)) (restrictedChain ϑ Ψ v) := by
   obtain ⟨hp_M, hp_N, -⟩ := hp_small.not_dvd_M_mul_N
   have hm_pos : (0 : ℝ) < D.m := HasLogBound.pos D
@@ -229,8 +232,7 @@ lemma IsWeakChainDatum.gaugeLe_restrictedChain_collisionSum (hΨ : IsWeakChainDa
 (`IsSmallNonsplit`) prime to the norm of the level of `ϑ`. For an integral source form `v` and
 `j_p = D.collisionExponent p = ⌈2 m f a / p⌉`, the image of `p ^ j_p • v` under the combination
 `restrictedChain ϑ Ψ` of chains of `m` theta lifts has valuation at least `gain p - loss p`. -/
-lemma IsWeakChainDatum.gaugeLe_pow_collisionExponent_smul (hΨ : IsWeakChainDatum ϑ Ψ)
-    (hQ : p.Coprime ϑ.normQ) {v : D.SourceForm} (hv : v ∈ D.integralSourceForms)
+lemma gaugeLe_pow_collisionExponent_smul {v : D.SourceForm} (hv : v ∈ D.integralSourceForms)
     (hp_small : D.IsSmallNonsplit p) :
     GaugeLe 1 (p ^ (D.loss p - D.gain p))
       (restrictedChain ϑ Ψ ((p : ℂ) ^ D.collisionExponent p • v)) := by
@@ -258,8 +260,7 @@ and let `Y` be the product of the scaled Hecke operators at its members. The res
 `Λ`. A full mark covers every conjugate pair and gives `C = 0`. Equivalently, the `p`-adic
 gauge is at most `p ^ (m * C + 2 * loss p - gain p)`. Here `gain p` is the divisibility asked of
 the chain. At an exceptional prime `loss p = f a (log b)² / p` since `p ≢ ±1` modulo `m`. -/
-theorem IsWeakChainDatum.gaugeLe_restrictedChain_of_isMarked (hΨ : IsWeakChainDatum ϑ Ψ)
-    (hQ : p.Coprime ϑ.normQ) {v : D.SourceForm} (hv : v ∈ D.integralSourceForms)
+theorem gaugeLe_restrictedChain_of_isMarked {v : D.SourceForm} (hv : v ∈ D.integralSourceForms)
     (hΛ : D.IsMarked Λ) :
     GaugeLe 1 (p ^ (D.m * D.collisionSum p (placesInducing Λ) + 2 * D.loss p - D.gain p))
       (restrictedChain ϑ Ψ (((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m) v)) := by
@@ -288,6 +289,8 @@ theorem IsWeakChainDatum.gaugeLe_restrictedChain_of_isMarked (hΨ : IsWeakChainD
       rw [sum_const, card_range, nsmul_eq_mul, mul_add, mul_div_cancel₀ _ hm_pos.ne']
       dsimp [C]
       ring
+
+end IsWeakChainDatum
 
 /-! ## The index of the image of the scaled Hecke operators -/
 
