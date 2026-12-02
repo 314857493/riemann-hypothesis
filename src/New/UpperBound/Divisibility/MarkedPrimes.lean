@@ -277,42 +277,46 @@ theorem IsExceptional.hasExceptionalOrbits (h : D.IsExceptional p) :
 
 /-! ### Properties of marked sets -/
 
+namespace IsMarked
+
+variable (h : D.IsMarked Λ)
+
+include h
+
 /-- A marked set has at most `f` primes, `f` being the number of infinite places of `E`: each of its
 primes is induced by one of them. -/
-lemma IsMarked.card_le (h : D.IsMarked Λ) : #Λ ≤ D.f :=
+lemma card_le : #Λ ≤ D.f :=
   card_le_card_of_surjOn inducedPlace fun l hl ↦
     (h.induced_by_aPlace l hl).imp fun τ hτ ↦ ⟨mem_univ τ, hτ.2⟩
 
 /-- For a marked set `Λ`, the prime `p` divides neither `D.M` nor `D.M * D.N`, and differs
 from `N`. -/
-lemma IsMarked.not_dvd_M_mul_N (h : D.IsMarked Λ) : ¬p ∣ D.M ∧ p ≠ D.N ∧ ¬p ∣ D.M * D.N :=
+lemma not_dvd_M_mul_N : ¬p ∣ D.M ∧ p ≠ D.N ∧ ¬p ∣ D.M * D.N :=
   h.isSmallNonsplit.not_dvd_M_mul_N
 
 /-- If `Λ` is a marked set above `p`, multiplying a place by the place named by `-p` conjugates the
 induced prime, because `p` is inert in `K`. -/
-lemma IsMarked.inducedPlace_placeOfInt_neg_mul (h : D.IsMarked Λ) (σ : D.Φ) :
+lemma inducedPlace_placeOfInt_neg_mul (σ : D.Φ) :
     inducedPlace (D.placeOfInt (-p) * σ) = star (inducedPlace σ) := by
   simpa using D.inducedPlace_neg_pow_mul_of_odd h.isExceptional.chiK_eq_neg_one odd_one σ
 
 /-- For a marked set `Λ` and odd `e`, multiplication by the place named by `-p ^ e` carries the
 places whose conjugate induced prime lies in `Λ` onto the places whose induced prime lies in `Λ`. -/
-lemma IsMarked.neg_pow_mul_mem_placesInducing_iff (h : D.IsMarked Λ) {e : ℕ} (he : Odd e)
-    {σ : D.Φ} :
+lemma neg_pow_mul_mem_placesInducing_iff {e : ℕ} (he : Odd e) {σ : D.Φ} :
     D.placeOfInt (-p ^ e) * σ ∈ placesInducing Λ ↔ σ ∈ placesInducingConj Λ := by
   simp [D.inducedPlace_neg_pow_mul_of_odd h.isExceptional.chiK_eq_neg_one he]
 
 /-- For a marked set `Λ` and odd `e`, multiplication by the place named by `-p ^ e` carries the
 places whose induced prime lies in `Λ` onto the places whose conjugate induced prime lies in `Λ`. -/
-lemma IsMarked.neg_pow_mul_mem_placesInducingConj_iff (h : D.IsMarked Λ) {e : ℕ} (he : Odd e)
-    {σ : D.Φ} :
+lemma neg_pow_mul_mem_placesInducingConj_iff {e : ℕ} (he : Odd e) {σ : D.Φ} :
     D.placeOfInt (-p ^ e) * σ ∈ placesInducingConj Λ ↔ σ ∈ placesInducing Λ := by
   simp [D.inducedPlace_neg_pow_mul_of_odd h.isExceptional.chiK_eq_neg_one he]
 
 /-- Let `Λ` be a marked set of primes of `E`: in particular each prime of `Λ` is induced by an
 a-place, and `p` is exceptional, so it is inert in `K` and `-p` has odd order modulo `q₀`. If
 `inducedPlace σ` or its conjugate lies in `Λ`, then `σ` is not a b-place. -/
-lemma IsMarked.notMem_bPlaces (h : D.IsMarked Λ) (σ : D.Φ)
-    (hσ : inducedPlace σ ∈ Λ ∨ star (inducedPlace σ) ∈ Λ) : σ ∉ D.bPlaces := by
+lemma notMem_bPlaces (σ : D.Φ) (hσ : inducedPlace σ ∈ Λ ∨ star (inducedPlace σ) ∈ Λ) :
+    σ ∉ D.bPlaces := by
   intro h_bPlace
   -- An a-place induces the prime of `σ` or its conjugate, so it lies on the `-p`-orbit of `σ`.
   obtain ⟨τ, h_aPlace, h_ind⟩ : ∃ τ ∈ D.aPlaces, inducedPlace τ = inducedPlace σ ∨
@@ -327,14 +331,12 @@ lemma IsMarked.notMem_bPlaces (h : D.IsMarked Λ) (σ : D.Φ)
 
 /-- At a place whose induced prime, or its conjugate, lies in a marked set, the weight is `a / x₁`,
 because such a place is not a b-place. -/
-lemma IsMarked.cast_weight_eq (h : D.IsMarked Λ) (σ : D.Φ)
-    (hσ : inducedPlace σ ∈ Λ ∨ star (inducedPlace σ) ∈ Λ) :
+lemma cast_weight_eq (σ : D.Φ) (hσ : inducedPlace σ ∈ Λ ∨ star (inducedPlace σ) ∈ Λ) :
     (D.weight σ : ℝ) = D.a / D.x₁ := by
   rw [cast_weight, ite_eq_right (h.notMem_bPlaces σ hσ)]
 
 /-- A subset of a marked set keeps the local hypotheses and the disjointness from conjugation. -/
-lemma IsMarked.of_subset {S : Finset (FinPlace D.E)} (h : D.IsMarked Λ) (hs : S ⊆ Λ) :
-    D.IsMarked S where
+lemma of_subset {S : Finset (FinPlace D.E)} (hs : S ⊆ Λ) : D.IsMarked S where
   star_notMem w hw hw' := h.star_notMem w (hs hw) (hs hw')
   isExceptional := h.isExceptional
   induced_by_aPlace w hw := h.induced_by_aPlace w (hs hw)
@@ -343,8 +345,8 @@ lemma IsMarked.of_subset {S : Finset (FinPlace D.E)} (h : D.IsMarked Λ) (hs : S
 /-- Multiplication by the place of `-p` pairs each place inducing a prime in `Λ` with a place
 inducing its conjugate. The two places have the same lift weight, so the sum of any function
 of the weight and the prime in `Λ` agrees on the two sides. -/
-lemma IsMarked.sum_placesInducing_eq_sum_placesInducingConj {B : Type*} [AddCommMonoid B]
-    (h : D.IsMarked Λ) (j : ℕ) (F : ℕ → FinPlace D.E → B) :
+lemma sum_placesInducing_eq_sum_placesInducingConj {B : Type*} [AddCommMonoid B] (j : ℕ)
+    (F : ℕ → FinPlace D.E → B) :
     ∑ τ ∈ placesInducing Λ, F (D.liftWeight j τ) (inducedPlace τ) =
       ∑ τ ∈ placesInducingConj Λ, F (D.liftWeight j τ) (star (inducedPlace τ)) := by
   classical
@@ -360,8 +362,8 @@ lemma IsMarked.sum_placesInducing_eq_sum_placesInducingConj {B : Type*} [AddComm
 
 /-- For a prime `l` in a marked set, summing `F` of the lift weight over the places inducing
 `l` gives the same result as summing over the places inducing its conjugate. -/
-lemma IsMarked.sum_inducedPlace_eq_sum_star {B : Type*} [AddCommMonoid B] (h : D.IsMarked Λ)
-    {l : FinPlace D.E} (hl : l ∈ Λ) (j : ℕ) (F : ℕ → B) :
+lemma sum_inducedPlace_eq_sum_star {B : Type*} [AddCommMonoid B] {l : FinPlace D.E} (hl : l ∈ Λ)
+    (j : ℕ) (F : ℕ → B) :
     ∑ τ : D.Φ with inducedPlace τ = l, F (D.liftWeight j τ) =
       ∑ τ : D.Φ with inducedPlace τ = star l, F (D.liftWeight j τ) := by
   have singleton := h.of_subset (singleton_subset_iff.2 hl)
@@ -371,22 +373,21 @@ lemma IsMarked.sum_inducedPlace_eq_sum_star {B : Type*} [AddCommMonoid B] (h : D
 /-- The balance `IsMarked.sum_placesInducing_eq_sum_placesInducingConj` as one sum over all infinite
 places `τ`: with `𝔩 = inducedPlace τ`, add `G (D.liftWeight j τ) 𝔩` if `𝔩 ∈ Λ` and subtract
 `G (D.liftWeight j τ) (star 𝔩)` if `star 𝔩 ∈ Λ`. The total is zero. -/
-lemma IsMarked.sum_inducedPlace_sub_star_eq_zero (h : D.IsMarked Λ) (j : ℕ)
-    (G : ℕ → FinPlace D.E → ℝ) :
+lemma sum_inducedPlace_sub_star_eq_zero (j : ℕ) (G : ℕ → FinPlace D.E → ℝ) :
     ∑ τ : D.Φ, ((if inducedPlace τ ∈ Λ then G (D.liftWeight j τ) (inducedPlace τ) else 0) -
       (if star (inducedPlace τ) ∈ Λ then G (D.liftWeight j τ) (star (inducedPlace τ)) else 0)) =
         0 := by
   simp [sum_sub_distrib, ← sum_filter, h.sum_placesInducing_eq_sum_placesInducingConj j G]
 
 /-- A prime of a marked set lies above `p`. -/
-lemma IsMarked.natCast_mem_asIdeal (h : D.IsMarked Λ) (hl : l ∈ Λ) : ↑p ∈ l.asIdeal := by
+lemma natCast_mem_asIdeal (hl : l ∈ Λ) : ↑p ∈ l.asIdeal := by
   obtain ⟨τ, -, rfl⟩ := h.induced_by_aPlace l hl
   exact D.p_mem_inducedPlace τ
 
 /-- For a marked set `Λ` (`D.IsMarked Λ`) and `l ∈ Λ`, `p` is a uniformiser at `l`: its `l`-adic
 valuation is `exp (-1)`. The reason is that the prime `p` of a marked set divides neither `q₁` nor
 `d`. -/
-lemma IsMarked.valuation_natCast_eq_exp_neg_one (h : D.IsMarked Λ) (hl : l ∈ Λ) :
+lemma valuation_natCast_eq_exp_neg_one (hl : l ∈ Λ) :
     l.valuation D.E p = WithZero.exp (-1) := by
   -- `l` lies above `p`, which is inert in `K` and so does not divide `q₁ * d`: it is unramified.
   rw [← map_natCast (algebraMap (NumberField.RingOfIntegers D.E) D.E), l.valuation_of_algebraMap]
@@ -395,14 +396,14 @@ lemma IsMarked.valuation_natCast_eq_exp_neg_one (h : D.IsMarked Λ) (hl : l ∈ 
 
 /-- Every prime `l` of a marked set `Λ` (disjoint from its complex conjugate, each prime induced by
 an a-place) is split (`l.IsSplit`): `l` differs from its complex conjugate. -/
-lemma IsMarked.isSplit (h : D.IsMarked Λ) (hl : l ∈ Λ) : l.IsSplit :=
+lemma isSplit (hl : l ∈ Λ) : l.IsSplit :=
   fun h_eq : star l = l ↦ h.star_notMem l hl (by rwa [h_eq])
 
 /-- Let `Λ` be a marked set of primes of `E` above `p` and `l ∈ Λ`. In the finite adelic unitary
 group with basis indexed by `D.X 0`, the group `maxCompactAt (D.X 0) l` of elements of the standard
 maximal compact subgroup that are trivial away from `l` and `star l` lies in `D.levelX 0`, the level
 that fixes the forms of `D.SourceForm`. -/
-lemma IsMarked.maxCompactAt_le_levelX (h : D.IsMarked Λ) (hl : l ∈ Λ) :
+lemma maxCompactAt_le_levelX (hl : l ∈ Λ) :
     maxCompactAt (D.X 0) l ≤ D.levelX 0 := by
   -- Neither `l` nor its conjugate contains `piM * piN`, whose norm `M * N` is prime to `p`.
   have h_notMem (v : FinPlace D.E) (hv : ↑p ∈ v.asIdeal) : D.piM * D.piN ∉ v.asIdeal := by
@@ -422,7 +423,7 @@ lemma IsMarked.maxCompactAt_le_levelX (h : D.IsMarked Λ) (hl : l ∈ Λ) :
 /-- The operator `p ^ A_𝔩 • T_{𝔩,𝔯}` on `D.SourceForm`, as an endomorphism over `embValRing`; here
 `T_{𝔩,𝔯}` is the Hecke operator at the marked prime `𝔩` of index `𝔯 = D.ceilLogLifts p`, which
 preserves `D.SourceForm`. -/
-noncomputable def IsMarked.scaledHeckeOperator (h : D.IsMarked Λ) (l : Λ) :
+noncomputable def scaledHeckeOperator (l : Λ) :
     Module.End embValRing D.SourceForm :=
   LinearMap.restrictScalars embValRing <|
     (p : ℂ) ^ heckeScalingExponent l.val •
@@ -433,6 +434,8 @@ noncomputable def IsMarked.scaledHeckeOperator (h : D.IsMarked Λ) (l : Λ) :
           -- `maxCompactAt_le_levelX`
           heckeSplit_mem_levelSpace _ (D.ceilLogLifts p)
             (levelSpace_anti (h.maxCompactAt_le_levelX l.property) hv) IsLevel.le hv
+
+end IsMarked
 
 /-! ### Collisions and full marks -/
 
