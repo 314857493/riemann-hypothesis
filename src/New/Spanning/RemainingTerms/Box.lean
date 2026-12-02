@@ -83,24 +83,19 @@ lemma encard_le_of_isIntegral_norm_le {α ι E : Type*} [Fintype ι] {A : Set α
     (hf : ∀ a ∈ A, ∀ i : ι, IsIntegral ℤ (f a i) ∧ ∀ v : InfinitePlace E, ‖Φ v (f a i)‖ ≤ r)
     (h_inj : InjOn f A) :
     A.encard ≤ ENNReal.ofReal ((1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2)) := by
-  classical
-  let S : Set (ι → 𝓞 E) := {v | ∀ i (w : InfinitePlace E), w (v i) ≤ r}
-  have hS : ∀ v ∈ S, ∀ i (w : InfinitePlace E), w (v i) ≤ r := fun _ hv ↦ hv
-  let g : α → ι → 𝓞 E := fun a i ↦ if ha : a ∈ A then ⟨f a i, (hf a ha i).1⟩ else 0
-  have h_maps : MapsTo g A S := fun a ha i w ↦ by
-    simp only [g, ha, ↓reduceDIte]
+  let g : A → ι → 𝓞 E := fun a i ↦ ⟨f a i, (hf a a.property i).1⟩
+  have hg : Function.Injective g := fun a b h ↦ Subtype.ext <| h_inj a.property b.property
+    (congrArg (fun v : ι → 𝓞 E ↦ fun i ↦ (v i : E)) h)
+  have h_bound : ∀ v ∈ range g, ∀ i (w : InfinitePlace E), w (v i) ≤ r := by
+    rintro _ ⟨a, rfl⟩ i w
     rw [← PlaceEmbedding.norm_apply]
-    exact (hf a ha i).2 w
-  have h_inj_g : InjOn g A := fun a ha b hb h_eq ↦ h_inj ha hb <| funext fun i ↦ by
-    simpa [g, ha, hb] using congrArg Subtype.val (congrFun h_eq i)
-  have hfin : S.Finite := NumberField.RingOfIntegers.finite_of_forall_infinitePlace_le hS
-  have h_enc : A.encard ≤ S.ncard :=
-    (Set.encard_le_encard_of_injOn h_maps h_inj_g).trans_eq hfin.cast_ncard_eq.symm
-  have h_real : (S.ncard : ℝ) ≤ (1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2) := by
+    exact (hf a a.property i).2 w
+  have h_real : ((range g).ncard : ℝ) ≤ (1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2) := by
     simpa only [Nat.card_eq_fintype_card, Core.numInfPlaces, mul_comm, mul_left_comm, mul_assoc]
-      using NumberField.RingOfIntegers.ncard_le_one_add_two_mul_pow hS
-  exact (ENat.toENNReal_le.mpr h_enc).trans <| by
-    simpa [ENat.toENNReal_coe, ENNReal.ofReal_natCast] using ENNReal.ofReal_le_ofReal h_real
+      using NumberField.RingOfIntegers.ncard_le_one_add_two_mul_pow h_bound
+  rw [encard_congr (Equiv.ofInjective g hg),
+    ← (NumberField.RingOfIntegers.finite_of_forall_infinitePlace_le h_bound).cast_ncard_eq]
+  simpa [ENat.toENNReal_coe, ENNReal.ofReal_natCast] using ENNReal.ofReal_le_ofReal h_real
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
   {D : Set (InfinitePlace E → ℂ)}
