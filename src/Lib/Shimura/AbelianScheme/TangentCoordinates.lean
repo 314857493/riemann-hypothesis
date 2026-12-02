@@ -413,14 +413,18 @@ private def sqZeroPairAlgHom {g : ℕ} [Algebra B C] [hψ : IsSqZeroExt ψ]
     hψ.mul_eq_zero (by simp [Fintype.linearCombination_apply, Algebra.smul_def, hL])
       (by simp [Fintype.linearCombination_apply, Algebra.smul_def, hL])⟩
 
+section TangentAction
+
+variable {g : ℕ} {z : Fin g → Γ(A.left, V)} (hz : IsEtaleChart A.hom V z)
+  (h_in : ∀ {C : CommRingCat} {φ : B ⟶ C}, LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V)
+include hz h_in
+
 omit [ModuleObj O A] in
 /-- Pulling a universal infinitesimal point over `B ⊕ B^{2g}` with basis coordinates `c` back along
 `sqZeroPairAlgHom L hL` recovers the unique `ψ`-infinitesimal point over `Spec C` with coordinates
 `L ∘ c`. -/
-private lemma IsEtaleChart.sqZeroPair_pullback_eq {g : ℕ}
-    {z : Fin g → Γ(A.left, V)} (hz : IsEtaleChart A.hom V z)
-    (h_in : ∀ {C : CommRingCat} {φ : B ⟶ C}, LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V)
-    [Algebra B C] [hψ : IsSqZeroExt ψ] {L : Fin g ⊕ Fin g → C}
+private lemma IsEtaleChart.sqZeroPair_pullback_eq [Algebra B C] [hψ : IsSqZeroExt ψ]
+    {L : Fin g ⊕ Fin g → C}
     (hL : ∀ i, ψ (L i) = 0) {c : Fin g → Fin g ⊕ Fin g}
     {Y : mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) ⟶ A}
     (hY : IsInfinitesimal (ofHom (fstHom B B (Fin g ⊕ Fin g → B)).toRingHom) Y)
@@ -442,9 +446,7 @@ private lemma IsEtaleChart.sqZeroPair_pullback_eq {g : ℕ}
 /-- Over an étale chart `(V, z)` containing all zero sections, pulling back the universal pair
 `Y .inl`, `Y .inr` over `B ⊕ B^{2g}` expresses `tangentCoords z (c • (y + y'))` as a `B`-linear
 form in `tangentCoords z y` and `tangentCoords z y'`. -/
-private lemma IsEtaleChart.tangentCoords_smul_add_eq_dotProduct {g : ℕ}
-    {z : Fin g → Γ(A.left, V)} (hz : IsEtaleChart A.hom V z)
-    (h_in : ∀ {C : CommRingCat} {φ : B ⟶ C}, LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V)
+private lemma IsEtaleChart.tangentCoords_smul_add_eq_dotProduct
     {Y : (Fin g → Fin g ⊕ Fin g) → (mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) ⟶ A)}
     (hY : ∀ c, IsInfinitesimal (ofHom (fstHom B B (Fin g ⊕ Fin g → B)).toRingHom) (Y c))
     (hY_coords : ∀ c, tangentCoords z (Y c) = inr ∘ (Pi.single · 1) ∘ c)
@@ -475,10 +477,7 @@ private lemma IsEtaleChart.tangentCoords_smul_add_eq_dotProduct {g : ℕ}
 /-- An étale chart `(V, z)` over `s : Spec B ⟶ S` containing all zero sections in which
 `tangentCoords z (c • (y + y'))` is given by `B`-linear forms `b c` is a Lie chart with action
 matrices `toCols₁ ∘ b`. -/
-private lemma IsLieChart.of_tangentCoords_smul_add {g : ℕ}
-    {z : Fin g → Γ(A.left, V)} (hz : IsEtaleChart A.hom V z)
-    (h_in : ∀ {C : CommRingCat} {φ : B ⟶ C}, LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V)
-    {b : O → Fin g → Fin g ⊕ Fin g → B}
+private lemma IsLieChart.of_tangentCoords_smul_add {b : O → Fin g → Fin g ⊕ Fin g → B}
     (h_coords_smul_add : ∀ (c : O) {C C' : CommRingCat} {φ : B ⟶ C} {ψ : C ⟶ C'}
       [IsSqZeroExt ψ] {y y' : mk (map φ ≫ s) ⟶ A}, IsInfinitesimal ψ y → IsInfinitesimal ψ y' →
         tangentCoords z (c • (y + y')) =
@@ -503,6 +502,8 @@ private lemma IsLieChart.of_tangentCoords_smul_add {g : ℕ}
         h_coords_smul_add 1 (comp_zero _) hx]
       simp [funext_iff, dotProduct]
     simpa using h_split
+
+end TangentAction
 
 /-- Coordinates at 0 exist. Let `A` be a commutative group scheme over `S` with an action of `O`,
 smooth of relative dimension `g`, and let `s : Spec B → S` with `B` local. Then there are an open
