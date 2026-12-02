@@ -602,6 +602,7 @@ private lemma frameImage_mulVec_translateByClassReps_eq_zero {y : 𝔰.BesselInd
 
 variable [HasPrimitiveRoot5040 E]
 
+omit [HasPrimitiveRoot5040 E] in
 /-- The adelic form of `mulVec_sub_mem_colSpan_isotropicFramePair`, in the coordinates of the
 lattice of `c`. Let `y` be a vector of `A ⊕ X₀` whose part in `X₀` is an adelic vector `v` of the
 lattice of `commonLink γ γ'`. If `y` is orthogonal to the frame of `γ`, then `(γ' γ⁻¹ - 1) y` lies
@@ -656,6 +657,7 @@ lemma sub_one_mulVec_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → 𝔸f E
   rw [h_image, classCoord_mul_isotropicFramePair]
   exact LinearMap.mem_range_self (isotropicFramePair (S.translateByClassReps c c' γ')).mulVecLin _
 
+omit [HasPrimitiveRoot5040 E] in
 /-- Let `γ` and `γ'` lie in `S.termsOver c s c'`: rational elements with `h_c⁻¹ γ h_c'` in `K` that
 reduce to `s`. Work in the coordinates in which the lattice `Λ` of `c` is that of the integral
 vectors and `γ'` acts by `k = S.translateByClassReps c c' γ'`. Take `v` in `S.commonPart c c' γ γ'`,
@@ -730,10 +732,12 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
   rw [hw_products, h_value]
   abel
 
+omit [HasPrimitiveRoot5040 E] in
 lemma pairLattice_eq_commonPart_inf :
     S.pairLattice c c' γ γ' = S.commonPart c c' γ γ' ⊓ S.termLattice c c' γ' := by
   rw [pairLattice, commonPart, inf_assoc]
 
+omit [HasPrimitiveRoot5040 E] in
 /-- **The index.** Let `γ`, `γ'` both lie in `S.termsOver c s c'`, with lattices `L_γ`, `L_γ'` given
 by `S.termLattice`. The part of `L_γ` in `commonLink γ γ'` is `S.commonPart c c' γ γ'`, and it
 contains the common lattice `L₁₂ = S.pairLattice c c' γ γ'`, the part of `L_γ ∩ L_γ'` in that space.
@@ -835,9 +839,11 @@ lemma one_le_pairDiscriminant (h_agrees : S.Agrees s) (h_over : γ ∈ S.termsOv
   exact one_le_mul_of_one_le_of_one_le (one_le_latticeDisc V)
     (one_le_genIndex hT_int.det_mem T.det.isUnit)
 
+omit [HasPrimitiveRoot5040 E] in
 lemma pairLattice_comm : S.pairLattice c c' γ γ' = S.pairLattice c c' γ' γ := by
   rw [pairLattice, pairLattice, commonLink_comm, inf_comm (S.termLattice c c' γ)]
 
+omit [HasPrimitiveRoot5040 E] in
 lemma pairDiscriminant_comm : S.pairDiscriminant c c' γ γ' = S.pairDiscriminant c c' γ' γ := by
   rw [pairDiscriminant, pairDiscriminant, commonLink_comm, pairLattice_comm]
 
