@@ -171,6 +171,25 @@ lemma apply_first_tameGenerator_eq_zero_of_mem_tiedSelmer (hp : IsTiedPrimes ℓ
   obtain ⟨-, -, h_obeys, -⟩ := mem_selmerModule_iff.1 hz
   simpa [hp.first_slope] using mem_obeying.1 h_obeys _ (.inr ⟨(⟨P₀, hp.first_mem⟩, side), rfl⟩)
 
+/-- Let `w` be an auxiliary prime away from `ℓ`, and let `v = w` or `v = star w` lie outside
+`T.places`. If a Selmer cocycle modulo `a ∣ ℓ ^ M` vanishes at the chosen tame generator of `w`
+and its conjugate inverse, it vanishes on inertia above `v`. -/
+lemma eq_zero_on_inertiaAbove_of_tame_pair {q : ℕ} {w v : FinPlace E} {l : AuxPrimeData E q}
+    {S : Set (FinPlace E)} {K : Set (Gal(Ω/E) →₀ Matrix n n O)} {c : Gal(Ω/E) → n → QuotSpan a}
+    (h_aux : IsAuxPrimeDataAt (placesDividing E ℓ) w l) (ha : a ∣ ℓ ^ M)
+    (hv : v ∉ T.places) (hw : v = w ∨ v = star w) (hc : c ∈ selmerModule T.ρ S K (QuotSpan a))
+    (h_zero : ∀ side, c (idOrConjInv side l.tameGenerator) = 0) :
+    ∀ g ∈ inertiaAbove {v}, c g = 0 := by
+  have h_unr : ∀ g ∈ inertiaAbove {v}, T.ρ g = 1 := by
+    rintro g ⟨u, rfl, hu⟩
+    exact T.unramified g ⟨u, hv, hu⟩
+  obtain ⟨-, -, h_tame : h_aux.isPlaceOver.tameGenerator = l.tameGenerator⟩ := h_aux.tame_gen
+  -- A cocycle that vanishes at the tame generator on the side of `v` is unramified at `v`.
+  obtain ⟨side, _, _, h_side⟩ := exists_conj_side_detects (nsmul_quot_eq_zero ha)
+    h_aux.isPlaceOver h_aux.notMem h_unr hw
+  rw [h_tame] at h_side
+  exact (h_side c hc (h_zero side)).1
+
 open scoped Classical in
 /-- Let `J` be a set of tied primes with first prime `P₀`, let `a ∣ ℓ ^ M`, and let `z` be in the
 Selmer group modulo `a` that may ramify at `S ∪ R ∪ R̄`, for `S = T.places`, and obeys the ties on
@@ -184,16 +203,8 @@ lemma mem_selmerModule_erase (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) (ha : a
   refine mem_selmerModule_of_eq_zero_on_inertiaAbove hz .rfl fun v hv ↦ ?_
   obtain ⟨hvS, hv₀⟩ : v ∉ T.places ∧ (v = P₀ ∨ v = star P₀) := by
     grind only [unionWithConj, = mem_union, = mem_image, = mem_erase, = Set.mem_sdiff, = mem_coe]
-  have h_aux : IsAuxPrimeDataAt (placesDividing E ℓ) P₀ (x P₀).1 :=
-    hp.isAuxPrimeDataAt P₀ hp.first_mem
-  have h_unr : ∀ g ∈ inertiaAbove {v}, T.ρ g = 1 :=
-    fun g ⟨u, hu, h_inertia⟩ ↦ T.unramified g ⟨u, by simp_all, h_inertia⟩
-  obtain ⟨-, -, h_tame : h_aux.isPlaceOver.tameGenerator = (x P₀).1.tameGenerator⟩ :=
-    h_aux.tame_gen
-  obtain ⟨side, B, -, h_side⟩ := exists_conj_side_detects (nsmul_quot_eq_zero ha)
-    h_aux.isPlaceOver h_aux.notMem h_unr hv₀
-  rw [h_tame] at h_side
-  exact (h_side z hz (T.apply_first_tameGenerator_eq_zero_of_mem_tiedSelmer hp hz side)).1
+  exact T.eq_zero_on_inertiaAbove_of_tame_pair (hp.isAuxPrimeDataAt P₀ hp.first_mem) ha hvS hv₀ hz
+    (T.apply_first_tameGenerator_eq_zero_of_mem_tiedSelmer hp hz)
 
 open scoped Classical in
 /-- The setting of global duality for the tied Selmer group modulo `a`: the module `T / a`, the
