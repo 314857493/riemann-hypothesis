@@ -39,32 +39,34 @@ open Matrix MvPolynomial Finset Fintype
 variable {Φ a L N : Type} [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N] [Fintype L]
   [DecidableEq L]
 
-/-- Let `Z` be a complex matrix with rows indexed by `L` and columns by `N`, and let `e` identify
-`L` with `a ⊕ N`. There are a matrix `Y` and a constant `γ` such that for all `X` the determinant
-of the square matrix `(X | Z)`, with columns ordered by `e`, is `γ * det (Y X)ᵀ`. -/
-lemma New.exists_det_fromCols_eq_mul_det (e : L ≃ a ⊕ N) (Z : Matrix L N ℂ) :
-    ∃ (Y : Matrix a L ℂ) (γ : ℂ), ∀ X : Matrix L a ℂ,
+/-- Let `Z` be a matrix over a field with rows indexed by `L` and columns by `N`, and let `e`
+identify `L` with `a ⊕ N`. There are a matrix `Y` and a constant `γ` such that for all `X` the
+determinant of the square matrix `(X | Z)`, with columns ordered by `e`, is `γ * det (Y X)ᵀ`. -/
+lemma New.exists_det_fromCols_eq_mul_det {K : Type*} [Field K]
+    (e : L ≃ a ⊕ N) (Z : Matrix L N K) :
+    ∃ (Y : Matrix a L K) (γ : K), ∀ X : Matrix L a K,
       ((fromCols X Z).submatrix id e).det = γ * (Y * X)ᵀ.det := by
-  -- Choose an invertible `(U₁ | U₂)` with `U₁ᴴ Z = 0` and put `Y = U₁ᴴ`. Then `(U₁ | U₂)ᴴ (X | Z)`
-  -- is block triangular; compare determinants.
+  -- Choose an invertible `(U₁ | U₂)` with `U₁ᵀ Z = 0`. Then `(U₁ | U₂)ᵀ (X | Z)` is
+  -- block triangular, so compare determinants.
   let colsZ : N ↪ L := Function.Embedding.inr.trans e.symm.toEmbedding
-  obtain ⟨V, -, hV⟩ : ∃ V ∈ intGL L (⊤ : Subring ℂ),
-      ∀ i : N, ∀ j ∉ Set.range colsZ, (Zᴴ * (V : Matrix L L ℂ)) i j = 0 :=
-    isValuationPair_top.exists_mul_clear_cols Zᴴ colsZ
-  let U₁ : Matrix L a ℂ := ((V : Matrix L L ℂ).submatrix id e.symm).toCols₁
-  let U₂ : Matrix L N ℂ := ((V : Matrix L L ℂ).submatrix id e.symm).toCols₂
+  obtain ⟨V, -, hV⟩ : ∃ V ∈ intGL L (⊤ : Subring K),
+      ∀ i : N, ∀ j ∉ Set.range colsZ, (Zᵀ * (V : Matrix L L K)) i j = 0 :=
+    isValuationPair_top.exists_mul_clear_cols Zᵀ colsZ
+  let U₁ : Matrix L a K := ((V : Matrix L L K).submatrix id e.symm).toCols₁
+  let U₂ : Matrix L N K := ((V : Matrix L L K).submatrix id e.symm).toCols₂
   have hV_eq : (fromCols U₁ U₂).submatrix id e = V := by simp [U₁, U₂]
-  have hZU : Zᴴ * U₁ = 0 := Matrix.ext fun i j ↦ hV i (e.symm (.inl j)) (by simp [colsZ])
-  have hUZ : U₁ᴴ * Z = 0 := conjTranspose_injective (by simpa using hZU)
-  refine ⟨U₁ᴴ, (U₂ᴴ * Z).det / star (V : Matrix L L ℂ).det, fun X ↦ ?_⟩
-  have h_block : (V : Matrix L L ℂ)ᴴ * (fromCols X Z).submatrix id e =
-      (fromBlocks (U₁ᴴ * X) 0 (U₂ᴴ * X) (U₂ᴴ * Z)).submatrix e e := by
-    rw [← hV_eq, ← hUZ, ← fromRows_mul_fromCols, ← conjTranspose_fromCols_eq_fromRows_conjTranspose]
+  have hZU : Zᵀ * U₁ = 0 := Matrix.ext fun i j ↦ hV i (e.symm (.inl j)) (by simp [colsZ])
+  have hUZ : U₁ᵀ * Z = 0 := transpose_injective (by simpa using hZU)
+  refine ⟨U₁ᵀ, (U₂ᵀ * Z).det / (V : Matrix L L K).det, fun X ↦ ?_⟩
+  have h_block : (V : Matrix L L K)ᵀ * (fromCols X Z).submatrix id e =
+      (fromBlocks (U₁ᵀ * X) 0 (U₂ᵀ * X) (U₂ᵀ * Z)).submatrix e e := by
+    rw [← hV_eq, ← hUZ, ← fromRows_mul_fromCols, ← transpose_fromCols]
     rfl
-  have h_det : star (V : Matrix L L ℂ).det * ((fromCols X Z).submatrix id e).det =
-      (U₁ᴴ * X).det * (U₂ᴴ * Z).det := by
-    simp [← det_conjTranspose, ← det_mul, h_block]
-  rw [det_transpose, div_mul_eq_mul_div, eq_div_iff (star_ne_zero.2 V.det_ne_zero)]
+  have h_det : (V : Matrix L L K).det * ((fromCols X Z).submatrix id e).det =
+      (U₁ᵀ * X).det * (U₂ᵀ * Z).det := by
+    rw [← det_transpose (V : Matrix L L K), ← det_mul, h_block]
+    simp
+  rw [det_transpose, div_mul_eq_mul_div, eq_div_iff V.det_ne_zero]
   linear_combination h_det
 
 namespace New.Rows

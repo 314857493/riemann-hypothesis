@@ -583,6 +583,7 @@ lemma exists_sum_discWeightIfRowVanishes_le [Fintype S.LatticeStabilizerCoset] (
       rw [subspaceDiscWeight, ite_eq_left h_rank, ENNReal.ofReal_inv_of_pos hi_pos,
         ENNReal.ofReal_natCast]
 
+omit [HasPrimitiveRoot5040 E] in
 /-- Let `u` be in the finite adelic unitary group `Gf E 𝔰.κ`, let `V` be a subspace of `E ^ 𝔰.κ`,
 and let `Λ = saturatedLattice u.1.val_inv V` be the lattice of adelic points of `V` in `u Ô ^ 𝔰.κ`.
 Here `𝔰.k = #𝔰.κ` is the size of the index set of the shape `𝔰`, and `𝔰.ϱ` is its number of

@@ -452,7 +452,9 @@ the preimages of `Γ` and `K` in `H`.
 
 section OrbitClassSum
 
-open MulAction DoubleCoset Function Finset New.HasFiniteType
+namespace New
+
+open MulAction DoubleCoset Function Finset HasFiniteType
 
 open Classical in
 /-- Let `ι` embed `H` with image the stabiliser of `e`, let `Δ`, `L` be the preimages of `Γ`, `K`,
@@ -460,7 +462,7 @@ with `(Δ, L)` of finite type (finitely many classes, finite stabilisers, `L` co
 `ι h = a⁻¹ g k` with `a ∈ Γ`, `k ∈ K`. Among the `γ ∈ Γ` with `g⁻¹ γ (ι d) ∈ K`, those with
 `γ • e = a • e` are as many as the elements of `Δ ∩ h L h⁻¹` if `Δ h L = Δ d L`, and there are none
 otherwise. -/
-lemma New.card_filter_smul_eq_ite_card_classAut {G H X : Type*} [Group G] [Group H] [MulAction G X]
+lemma card_filter_smul_eq_ite_card_classAut {G H X : Type*} [Group G] [Group H] [MulAction G X]
     [TopologicalSpace H] {Γ K : Subgroup G} {Δ L : Subgroup H} [HasFiniteType Δ L] {e : X}
     {ι : H →* G} (hι : Injective ι) (he : stabilizer G e = ι.range) (hΔ : Δ = Γ.comap ι)
     (hL : L = K.comap ι) {g a k : G} {h d : H} (ha : a ∈ Γ) (hk : k ∈ K) (hh : ι h = a⁻¹ * g * k)
@@ -487,7 +489,7 @@ lemma New.card_filter_smul_eq_ite_card_classAut {G H X : Type*} [Group G] [Group
 open Classical in
 /-- The class sum of the function that is `#(Γ ∩ g K g⁻¹)` on the double coset `Γ g₀ K` and `0`
 elsewhere is `1`: only the class of `g₀` contributes, and its weight cancels. -/
-lemma New.classSum_ite_card_classAut {G : Type*} [Group G] [TopologicalSpace G] {Γ K : Subgroup G}
+lemma classSum_ite_card_classAut {G : Type*} [Group G] [TopologicalSpace G] {Γ K : Subgroup G}
     [HasFiniteType Γ K] (g₀ : G) :
     classSum Γ K (fun g : G ↦ ((if DoubleCoset.mk Γ K g = DoubleCoset.mk Γ K g₀ then
       Nat.card (classAut Γ K g) else 0 : ℕ) : ℝ)) = 1 := by
@@ -501,7 +503,7 @@ with `(Δ, L)` of finite type (finitely many classes, finite stabilisers, `L` co
 `S = Γ e ∩ g K e`. Let `T h` be the set of `γ ∈ Γ` with `g⁻¹ γ (ι h) ∈ K`. Then the indicator of
 `S` is the sum, over the classes `d` of `(Δ, L)` and the `γ ∈ T d`, of point masses
 `1 / #(Δ ∩ d L d⁻¹)` at `γ • e`. -/
-lemma New.indicator_orbit_eq_sum {G H X : Type*} [Group G] [Group H] [MulAction G X]
+lemma indicator_orbit_eq_sum {G H X : Type*} [Group G] [Group H] [MulAction G X]
     [TopologicalSpace H] {Γ K : Subgroup G} {Δ L : Subgroup H} [HasFiniteType Δ L] {e : X}
     {ι : H →* G} (hι : Injective ι) (he : stabilizer G e = ι.range) (hΔ : Δ = Γ.comap ι)
     (hL : L = K.comap ι) {g : G} {S : Set X}
@@ -537,7 +539,7 @@ preimages of `Γ`, `K`; both pairs have finite type (finitely many classes, fini
 compact open levels). Then the class sum for `(Γ, K)` of the number of points of `Γ e ∩ g K e`,
 that is `∑ #(Γ e ∩ g K e) / #(Γ ∩ g K g⁻¹)` over `Γ \ G / K`, is the class sum of `1` for
 `(Δ, L)`. -/
-lemma New.classSum_card_orbit (G H : Type*) {X : Type*} [Group G] [Group H] [MulAction G X]
+lemma classSum_card_orbit (G H : Type*) {X : Type*} [Group G] [Group H] [MulAction G X]
     [TopologicalSpace G] [TopologicalSpace H] {Γ K : Subgroup G} {Δ L : Subgroup H}
     [HasFiniteType Γ K] [HasFiniteType Δ L] (e : X) (ι : H →* G) (hι : Injective ι)
     (he : stabilizer G e = ι.range) (hΔ : Δ = Γ.comap ι) (hL : L = K.comap ι) :
@@ -564,6 +566,8 @@ lemma New.classSum_card_orbit (G H : Type*) {X : Type*} [Group G] [Group H] [Mul
         exact sum_comm
     _ = ∑ d : DoubleCosets Δ L, w d := by simp only [card_T, classSum_ite_card_classAut, one_mul]
     _ = classSum Δ L 1 := by simp [classSum, finsum_eq_sum_of_fintype, w, Rat.smul_def]
+
+end New
 
 end OrbitClassSum
 
