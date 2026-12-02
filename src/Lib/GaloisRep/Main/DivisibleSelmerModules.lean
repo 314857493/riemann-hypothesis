@@ -49,11 +49,15 @@ variable {O : Type} [CommRing O]
   (ρ : Gal(Ω/E) → Matrix n n O) (S : Set (FinPlace E)) (L : Set (Gal(Ω/E) →₀ Matrix n n O))
   {B B' : Type} [AddCommGroup B] [Module O B] [AddCommGroup B'] [Module O B']
 
+section InjectiveCoeffMap
+
+variable {f : B →ₗ[O] B'} (hf : Function.Injective f)
+include hf
+
 /-- An injective map `f` of coefficient modules preserves and reflects the Selmer conditions:
 `f ∘ z` is in the Selmer module (the locally constant cocycles for `ρ` that are unramified outside
 the set `S` of finite places and obey the relations `L`) if and only if `z` is. -/
-lemma comp_mem_selmerModule_iff {f : B →ₗ[O] B'} (hf : Function.Injective f)
-    {z : Gal(Ω/E) → n → B} :
+lemma comp_mem_selmerModule_iff {z : Gal(Ω/E) → n → B} :
     (fun (g : Gal(Ω/E)) (i : n) ↦ f (z g i)) ∈ selmerModule ρ S L B' ↔
       z ∈ selmerModule ρ S L B := by
   have h_locallyConstant :
@@ -66,15 +70,17 @@ lemma comp_mem_selmerModule_iff {f : B →ₗ[O] B'} (hf : Function.Injective f)
 
 /-- The map of Selmer modules `z ↦ f ∘ z` induced by an injective map `f` of coefficient
 modules. -/
-def selmerModuleMapOfInjective {f : B →ₗ[O] B'} (hf : Function.Injective f) :
+def selmerModuleMapOfInjective :
     selmerModule ρ S L B →ₗ[O] selmerModule ρ S L B' :=
   ((f.compLeft n).compLeft Gal(Ω/E)).restrict fun (_ : Gal(Ω/E) → n → B) hz ↦
     (comp_mem_selmerModule_iff ρ S L hf).2 hz
 
 /-- An injective map of coefficient modules induces an injective map of Selmer modules. -/
-lemma selmerModuleMapOfInjective_injective {f : B →ₗ[O] B'} (hf : Function.Injective f) :
+lemma selmerModuleMapOfInjective_injective :
     Function.Injective (selmerModuleMapOfInjective ρ S L hf) :=
   fun _ _ h ↦ Subtype.ext (hf.comp_left.comp_left (congrArg Subtype.val h))
+
+end InjectiveCoeffMap
 
 /-- If `f` identifies `O / a` (that is, `QuotSpan a`) with the `a`-torsion of `B`, then composition
 with `f` maps the Selmer module (cocycles for `ρ` unramified outside `S` that obey the relations

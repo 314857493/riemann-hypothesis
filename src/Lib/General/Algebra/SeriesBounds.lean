@@ -209,39 +209,42 @@ lemma norm_coeff_subst_le_of_lt {f g : ℂ_[p]⟦X⟧} {l : ℕ} {r s : ℝ}
   rw [Finsupp.unique_single m] at hm ⊢
   exact hg _ (by simpa using hm.trans_lt hn)
 
-/-- A triangular system: let `x = X ^ 2 + ⋯` be integral below the degree `l` and `R` a polynomial.
-If the coefficients of `R(x)` below the degree `l` have norm at most `s`, then so do the
-coefficients `R_i` of `R` with `2 i < l`. -/
-lemma norm_coeff_le_of_aeval {x : ℂ_[p]⟦X⟧} {l : ℕ} {s : ℝ} (h_dvd : X ^ 2 ∣ x)
-    (h_two : coeff 2 x = 1) (hx : ∀ n < l, ‖coeff n x‖ ≤ 1) {R : Polynomial ℂ_[p]}
-    (hR : ∀ n < l, ‖coeff n (R.aeval x)‖ ≤ s) {i : ℕ} (hi : 2 * i < l) : ‖R.coeff i‖ ≤ s := by
-  -- Induction on `i`: in degree `2 i` only the powers `x ^ j` with `j ≤ i` contribute to `R(x)`,
-  -- and `x ^ i` has the coefficient `1` there.
+/-- If `x` starts with `X ^ 2`, the coefficient of degree `2 * i` in `R(x)` is `R.coeff i`
+plus the contributions from the lower powers of `x`. -/
+private lemma coeff_two_mul_aeval {A : Type*} [CommRing A] {x : A⟦X⟧} (h_dvd : X ^ 2 ∣ x)
+    (h_two : coeff 2 x = 1) (R : Polynomial A) (i : ℕ) :
+    coeff (2 * i) (R.aeval x) =
+      ∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) (x ^ j) + R.coeff i := by
   obtain ⟨u, rfl⟩ := h_dvd
   have hu : constantCoeff u = 1 := by simpa [coeff_X_pow_mul'] using h_two
   have hs : HasSubst (X ^ 2 * u) := .of_constantCoeff_zero' (by simp)
   have h_pow (j n : ℕ) :
       coeff n ((X ^ 2 * u) ^ j) = if 2 * j ≤ n then coeff (n - 2 * j) (u ^ j) else 0 := by
     rw [mul_pow, ← pow_mul, coeff_X_pow_mul']
-  induction i using Nat.strong_induction_on with | _ i ih => ?_
   have h_lead : coeff (2 * i) ((X ^ 2 * u) ^ i) = 1 := by simp [h_pow i, hu]
   have h_zero (j : ℕ) (hj : i < j) : coeff (2 * i) ((X ^ 2 * u) ^ j) = 0 := by
     rw [h_pow, ite_eq_right (by omega)]
-  have h_sum : coeff (2 * i) (R.aeval (X ^ 2 * u)) =
-      ∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) ((X ^ 2 * u) ^ j) + R.coeff i := by
-    rw [← subst_coe hs, coeff_subst' hs,
-      finsum_eq_sum_of_support_subset (s := Finset.range (i + 1)) _ fun j hj ↦ ?_,
-      Finset.sum_range_succ, h_lead]
-    · simp
-    · by_contra h_not
-      exact hj (by simp [h_zero j (by simpa using h_not)])
-  have h_lower : ‖∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) ((X ^ 2 * u) ^ j)‖ ≤ s := by
+  rw [← subst_coe hs, coeff_subst' hs,
+    finsum_eq_sum_of_support_subset (s := Finset.range (i + 1)) _ fun j hj ↦ ?_,
+    Finset.sum_range_succ, h_lead]
+  · simp
+  · by_contra h_not
+    exact hj (by simp [h_zero j (by simpa using h_not)])
+
+/-- A triangular system: let `x = X ^ 2 + ⋯` be integral below the degree `l` and `R` a polynomial.
+If the coefficients of `R(x)` below the degree `l` have norm at most `s`, then so do the
+coefficients `R_i` of `R` with `2 i < l`. -/
+lemma norm_coeff_le_of_aeval {x : ℂ_[p]⟦X⟧} {l : ℕ} {s : ℝ} (h_dvd : X ^ 2 ∣ x)
+    (h_two : coeff 2 x = 1) (hx : ∀ n < l, ‖coeff n x‖ ≤ 1) {R : Polynomial ℂ_[p]}
+    (hR : ∀ n < l, ‖coeff n (R.aeval x)‖ ≤ s) {i : ℕ} (hi : 2 * i < l) : ‖R.coeff i‖ ≤ s := by
+  induction i using Nat.strong_induction_on with | _ i ih => ?_
+  have h_lower : ‖∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) (x ^ j)‖ ≤ s := by
     refine norm_sum_le_of_forall_le_of_nonneg ((norm_nonneg _).trans (hR _ hi)) fun j hj ↦ ?_
     have hj_lt : j < i := Finset.mem_range.1 hj
-    have h_int : ‖coeff (2 * i) ((X ^ 2 * u) ^ j)‖ ≤ 1 :=
+    have h_int : ‖coeff (2 * i) (x ^ j)‖ ≤ 1 :=
       (norm_coeff_pow_le_of_lt hx j hi).trans_eq (one_pow j)
     grw [norm_mul, h_int, mul_one, ih j hj_lt (by omega)]
-  rw [eq_sub_of_add_eq' h_sum.symm, sub_eq_add_neg]
+  rw [eq_sub_of_add_eq' (coeff_two_mul_aeval h_dvd h_two R i).symm, sub_eq_add_neg]
   exact (norm_add_le_max _ _).trans (max_le (hR _ hi) (by rwa [norm_neg]))
 
 /-- If `v(c) ≥ 1 / (p - 1)`, that is, `‖c‖ ≤ p ^ (-1 / (p - 1))`, then `c ^ j / (j + 1)!` is

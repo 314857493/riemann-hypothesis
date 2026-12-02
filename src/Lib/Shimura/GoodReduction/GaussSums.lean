@@ -168,7 +168,7 @@ lemma riemannPhase_eq_one (h : IsHermitianAction L B F β) {a : R} (hx : x ∈ B
     (hy : F (star a) y ∈ L) :
     B.riemannPhase (F a x) y = 1 := by
   -- By adjointness the exponent is `2πi` times the integer `B.riemannForm x (F (star a) y)`.
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, B.riemannForm x (F (star a) y) = n := hx _ hy
+  obtain ⟨n, _⟩ : ∃ n : ℤ, B.riemannForm x (F (star a) y) = n := hx _ hy
   have h_adj : B.riemannForm (F a x) y = n := by grind [riemannForm_def, h.adjoint, star_star]
   simp [h_adj, mul_comm _ (n : ℂ)]
 
@@ -344,7 +344,7 @@ lemma poincareSeries_add (l : V) (hl : l ∈ L) :
 lemma isContPeriodic_poincareSeries [IsFullRankLattice L] (a : R) (w : V) :
     IsContPeriodic L.toAddSubgroup fun x : V ↦
       B.poincareSeries h.multiplier (F (star a) (x + w)) (F a (x + w)) := by
-  obtain ⟨-, h_cont, h_theta, -⟩ := h.isAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
+  obtain ⟨-, _, h_theta, -⟩ := h.isAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
     h.pos
   refine ⟨by fun_prop, fun l hl x ↦ ?_⟩
   -- Both arguments move by lattice vectors: use `poincareSeries_add` in the first, the theta
