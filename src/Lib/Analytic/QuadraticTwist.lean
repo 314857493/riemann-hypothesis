@@ -235,7 +235,7 @@ theorem norm_mollified_error_le_three_lines :
       let w := (s.re - 2⁻¹) / (2 - 2⁻¹)
       ‖gaussianMellin j s * χ.LFunction s * mollifier j (χ ·) T s - gaussianMellin j s ^ 2‖ ≤
         C * (max 1 (thetaTailIntegral j (χ ·) T)) ^ (2 * (1 - w)) * T ^ (-w) := by
-  obtain ⟨hΓ_diff, G, hG⟩ : DifferentiableOn ℂ (gaussianMellin j) {z : ℂ | 0 < z.re} ∧
+  obtain ⟨_, G, hG⟩ : DifferentiableOn ℂ (gaussianMellin j) {z : ℂ | 0 < z.re} ∧
       ∃ G : ℝ, ∀ z : ℂ, z.re ∈ Set.Icc 2⁻¹ 2 → ‖gaussianMellin j z‖ ≤ G :=
     gaussianMellin_differentiableOn_and_bdd
   set C : ℝ := 9 + G ^ 2
@@ -244,7 +244,6 @@ theorem norm_mollified_error_le_three_lines :
   have hχ_le (n : ℕ) : ‖χ n‖ ≤ 1 := χ.norm_le_one n
   let B := max 1 (thetaTailIntegral j (χ ·) T)
   have hB : 1 ≤ B := le_max_left _ _
-  have hB_pos : 0 < B := zero_lt_one.trans_le hB
   have hJ : thetaTailIntegral j (χ ·) T ≤ B := le_max_right _ _
   let Ψ (z : ℂ) : ℂ :=
     gaussianMellin j z * χ.LFunction z * mollifier j (χ ·) T z - gaussianMellin j z ^ 2
@@ -262,7 +261,7 @@ theorem norm_mollified_error_le_three_lines :
     grw [norm_mul_mollifier_sub_le hT hz, rpow_neg_one, div_eq_mul_inv,
       show 9 ≤ C from le_add_of_nonneg_right (sq_nonneg G)]
   -- `Γ_j`, `Γ_j L` and `𝓜` are holomorphic and bounded in the strip.
-  obtain ⟨h𝓜_diff, G₂, hG₂⟩ := mollifier_differentiableOn_and_bounded (j := j) hχ_le hT
+  obtain ⟨_, G₂, hG₂⟩ := mollifier_differentiableOn_and_bounded (j := j) hχ_le hT
   obtain ⟨G₁, hG₁⟩ : ∃ G₁ : ℝ, ∀ z : ℂ,
       z.re ∈ Set.Icc 2⁻¹ 2 → ‖mellin (gaussianTheta j (χ ·)) z‖ ≤ G₁ :=
     (mellin_differentiableOn_and_bounded (fun _ ↦ norm_gaussianTheta_char_le hχ_ne h_parity)
@@ -296,7 +295,7 @@ theorem eventually_rpow_lt_thetaTailIntegral (hδ : 0 < δ) (H : ℝ) :
       χ.IsPrimitive → χ ≠ 1 → χ (-1) = (-1) ^ j.val → q ≤ T ^ 2 →
       1 / 2 + 9 * δ ≤ s.re → |s.im| ≤ H → χ.LFunction s = 0 →
       T ^ (3 * δ) < thetaTailIntegral j (χ ·) T := by
-  obtain ⟨C, hC_pos, hC⟩ := norm_mollified_error_le_three_lines j
+  obtain ⟨C, _, hC⟩ := norm_mollified_error_le_three_lines j
   obtain ⟨c, hc_pos, hc⟩ :
       ∃ c > 0, ∀ s ∈ Set.Icc 2⁻¹ 1 ×ℂ Set.Icc (-H) H, c ≤ ‖gaussianMellin j s‖ :=
     exists_pos_le_norm_gaussianMellin (isCompact_Icc.reProdIm isCompact_Icc)
@@ -444,7 +443,7 @@ lemma exists_mul_abs_gaussianMonomial_mul_le {A : ℝ} (hA : 0 < A) :
     ∃ C > (0 : ℝ), ∀ u > (0 : ℝ), ∀ n m : ℕ+,
       u * |gaussianMonomial j (n * u)| * |gaussianMonomial j (m * u)| ≤
         C * u ^ (1 - 2 * A) * (n * m : ℝ) ^ (-A) := by
-  obtain ⟨C, hC_pos, hC⟩ := exists_abs_gaussianMonomial_le_rpow j hA
+  obtain ⟨C, _, hC⟩ := exists_abs_gaussianMonomial_le_rpow j hA
   refine ⟨C ^ 2, by positivity, fun u hu n m ↦ ?_⟩
   calc u * |gaussianMonomial j (n * u)| * |gaussianMonomial j (m * u)|
     _ ≤ u * (C * (n * u) ^ (-A)) * (C * (m * u) ^ (-A)) := by
@@ -485,9 +484,9 @@ lemma exists_summable_mul_norm_sum_jacobiSym_le (j : Fin 2) {δ : ℝ} (hδ : 0 
       u * |gaussianMonomial j (n * u)| * |gaussianMonomial j (m * u)| *
           ‖∑ v ∈ Ioc 0 ⌊T ^ 2⌋₊, (J(-v | ordCompl[2] (n * m : ℕ)) : ℂ)‖ ≤
         M (n, m) * (T ^ 2 * u ^ (-2 * δ)) := by
-  obtain ⟨C₁, hC₁_pos, hC₁⟩ :=
+  obtain ⟨C₁, _, hC₁⟩ :=
     exists_mul_abs_gaussianMonomial_mul_le j (A := 1 / 2 + δ) (by positivity)
-  obtain ⟨C₂, hC₂_pos, hC₂⟩ :=
+  obtain ⟨C₂, _, hC₂⟩ :=
     exists_mul_abs_gaussianMonomial_mul_le j (A := 3 / 2 + δ) (by positivity)
   obtain ⟨W, hW, hW_nonneg, hW_ge⟩ :=
     exists_summable_ge_of_isSquare_ordCompl (σ := 1 / 2 + δ) (by linarith)
