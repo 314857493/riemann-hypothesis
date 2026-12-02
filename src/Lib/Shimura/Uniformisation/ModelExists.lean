@@ -518,8 +518,8 @@ lemma exists_torusModel
   -- an integral basis of `E` is a real basis of `E ⊗ ℝ`
   obtain ⟨d, hd⟩ :
       ∃ d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ),
-        ∀ i : Module.Free.ChooseBasisIndex ℤ (𝓞 E), d i = cmEmbedding (basis E i).val :=
-    exists_mixedEquiv.imp' (mixedEmbedding.latticeBasis E).map (by aesop)
+        ∀ i, d i = cmEmbedding (basis E i).val :=
+    exists_basis_Φ
   obtain ⟨G, hG⟩ := exists_expMap_apply_cmEmbedding_eq_smul u d hd
   obtain ⟨Q, hQ, hP, h_lat⟩ := exists_realEquiv_of_cmAction e u d hd G hG
   have h_smul (c : 𝓞 E) (w : RealVectors E D.Index) :
