@@ -63,9 +63,11 @@ section Lemmas
 
 open Matrix Module Finsupp Finset CoeffRing Subalgebra RingHom
 
+variable {ℓ : ℕ} [ThePrime ℓ]
+
 /-- If the image of a complex number `x` under `ιℓ : ℂ ≃ ℚ̄_ℓ` has `ℓ`-adic valuation at most `c`,
 then the image of `x⁻¹` has norm at most `ℓ ^ c`. -/
-lemma norm_inv_le_exp_of_ellVal_le {ℓ : ℕ} [ThePrime ℓ] {ι : PadicIso ℓ} {x : ℂ} {c : ℝ≥0}
+lemma norm_inv_le_exp_of_ellVal_le {ι : PadicIso ℓ} {x : ℂ} {c : ℝ≥0}
     (h_val : ellVal (ιℓ x : PadicAlgCl ℓ) ≤ c) :
     ‖(ιℓ x⁻¹ : PadicAlgCl ℓ)‖ ≤ exp (c * log ℓ) := by
   have h_norm := exp_neg_mul_log_le_norm_of_ellVal_le h_val
@@ -75,8 +77,7 @@ lemma norm_inv_le_exp_of_ellVal_le {ℓ : ℕ} [ThePrime ℓ] {ι : PadicIso ℓ
 
 section General
 
-variable {ℓ : ℕ} [ThePrime ℓ] {E n : Type} [Field E] [CMFieldWithRoot5040 E] [Fintype n]
-  {O : CoeffRing ℓ}
+variable {E n : Type} [Field E] [CMFieldWithRoot5040 E] [Fintype n] {O : CoeffRing ℓ}
 
 /-- Let `u` be a Galois representation over a coefficient ring `O ≤ O'`, and let `ψ` be an
 `O'`-valued character that is trivial on the chosen decomposition groups above `ℓ`. A linear
@@ -156,7 +157,7 @@ group `Sel_Q(T ψ)`, of length `T.divisibleLength Q e ψ`, consists of the cocyc
 outside `S` that obey the images under `e` of the relations `T.classRelations`. If the set of linear
 relations `L` contains these images, then the module of cocycles for `ρ` unramified outside `S` that
 obey `L` is at most as long as `Sel_Q(T ψ)`, both with coefficients in `Frac(O) / O`. -/
-lemma divisibleSelmerLength_le_divisibleLength {ℓ : ℕ} [ThePrime ℓ] {E O n : Type} [Field E]
+lemma divisibleSelmerLength_le_divisibleLength {E O n : Type} [Field E]
     [CMFieldWithRoot5040 E] [CommRing O] [Fintype n] [DecidableEq n]
     {ρ : Gal(Ω/E) → Matrix n n O} {S : Set (FinPlace E)} {L : Set (Gal(Ω/E) →₀ Matrix n n O)}
     {O₀ : Type} [CommRing O₀] [PadicIntegerRing O₀ ℓ]
@@ -173,7 +174,7 @@ lemma divisibleSelmerLength_le_divisibleLength {ℓ : ℕ} [ThePrime ℓ] {E O n
 conditions above `ℓ` and an element `T.γ`, inertial at a place of `S₀`, that acts by a scalar. Let
 `Q` be auxiliary for `S₀`, so that neither `Q` nor `Q̄` meets `S₀`. A character `ψ` that comes by
 `x ↦ x / x̄` from an idele class character of modulus `Q` trivial above `ℓ` is trivial at `T.γ`. -/
-lemma SelmerDatum.apply_γ_eq_one {ℓ : ℕ} [ThePrime ℓ] {E O n : Type} [Field E]
+lemma SelmerDatum.apply_γ_eq_one {E O n : Type} [Field E]
     [CMFieldWithRoot5040 E] [CommRing O] [PadicIntegerRing O ℓ] [Fintype n] [DecidableEq n]
     {S₀ Q : Finset (FinPlace E)} {g₀ : Gal(Ω/E)} (T : SelmerDatum ℓ S₀ g₀ O n)
     {ψ : Gal(Ω/E) →* PadicAlgCl ℓ} (hQ : IsAuxiliary S₀ Q)
@@ -188,6 +189,8 @@ lemma SelmerDatum.apply_γ_eq_one {ℓ : ℕ} [ThePrime ℓ] {E O n : Type} [Fie
     exact hv_notMem (by rwa [star_star])
   exact hψ.eq_one_of_mem_inertiaAbove T.γ ⟨v, by simp [Set.conjClosure, hvQ, hv'Q], hγ⟩
 
+variable {P : Parameters} {D : Data P}
+
 /-- Let `D` be admissible data, with CM field `D.E`, primes `p₀, p₁` and level `D.N`;
 `badPlaces D ℓ` is the set of places dividing `ℓ p₀ p₁ D.N`. Let `R` be an `ℓ`-adic representation
 of the Galois group of `D.E`, and `T` a Selmer datum over `O` whose representation `T.ρ` is
@@ -199,8 +202,7 @@ large coefficient rings `O' ⊇ O` the character `ψ` has values in `O'` and `Se
 most `b`, where `O' / ℓ` has length `1`. Then for all large `O'` there is a lattice in `ψ R` on
 which `T.γ` acts by `T.ζ` and whose crystalline Selmer group for `Q` and `T.γ` has length at most
 `b`. -/
-lemma SelmerDatum.TwistedLengthLe.hasDivisibleSelmerLengthLe {ℓ : ℕ} [ThePrime ℓ] {P : Parameters}
-    {D : Data P} {n : Type} [Fintype n] [DecidableEq n]
+lemma SelmerDatum.TwistedLengthLe.hasDivisibleSelmerLengthLe {n : Type} [Fintype n] [DecidableEq n]
     {O : CoeffRing ℓ} {g₀ : AbsGal D} {T : SelmerDatum ℓ (badPlaces D ℓ) g₀ O n}
     {Q : Finset (FinPlace D.E)} {ψ : AbsGal D →* PadicAlgCl ℓ} {b : ℝ≥0∞}
     (hT_length : T.TwistedLengthLe Q ψ b) {R : GalRep ℓ D.E n} (h_lattice : IsLatticeIn R T.ρ)
@@ -245,8 +247,7 @@ lemma SelmerDatum.TwistedLengthLe.hasDivisibleSelmerLengthLe {ℓ : ℕ} [ThePri
 `4 v(p_i - 1) + 2 ^ (-ℓ)` is at most
 `twistError ℓ D = (4 D.f + 3) D.r v(D.chosenGroupOrder) + 2 ^ (-ℓ)`, where `v` is the `ℓ`-adic
 valuation with `v(ℓ) = 1`. -/
-lemma four_mul_ellVal_levelPrime_sub_one_add_le_twistError {ℓ : ℕ} [ThePrime ℓ] {P : Parameters}
-    {D : Data P} (i : Fin 2) :
+lemma four_mul_ellVal_levelPrime_sub_one_add_le_twistError (i : Fin 2) :
     4 * ellVal (D.levelPrime i - 1 : PadicAlgCl ℓ) + ((1 / 2) ^ ℓ : ℝ≥0) ≤ twistError ℓ D := by
   rw [twistError]
   push_cast
@@ -254,10 +255,11 @@ lemma four_mul_ellVal_levelPrime_sub_one_add_le_twistError {ℓ : ℕ} [ThePrime
   · exact_mod_cast D.nat_le_of_hasLogBound
   · simpa using ellVal_levelPrime_pow_sub_one_le D ℓ i ⟨le_rfl, D.nat_le_of_hasLogBound⟩
 
+variable [PadicIso ℓ]
+
 /-- For a tame character `τ` and `j : ℕ`, `(τ.pow j).invAvatar`, the `ℓ`-adic Galois character
 attached to the inverse of `τ ^ j`, is the `j`-th power of `τ.invAvatar`. -/
-lemma invAvatar_pow {ℓ : ℕ} [ThePrime ℓ] {P : Parameters} {D : Data P} [PadicIso ℓ]
-    (τ : D.TameChar) (j : ℕ) :
+lemma invAvatar_pow (τ : D.TameChar) (j : ℕ) :
     (τ.pow j).invAvatar = (τ.invAvatar : AbsGal D →* PadicAlgCl ℓ) ^ j := by
   ext g
   -- Both sides are computed on Artin symbols, which exhaust the abelianised Galois group.
@@ -269,8 +271,7 @@ character `τ.tamePart w` of the residue field at each finite place `w`, is supp
 `τ.invAvatar` be the `ℓ`-adic Galois character that class field theory and the fixed isomorphism
 `ℂ ≃ ℚ̄_ℓ` attach to the base change of `τ⁻¹` to `D.E`. If it is non-trivial at an element `g` of an
 inertia group above a place `w` of `τ.Q`, then the tame part of `τ` at `w` is non-trivial. -/
-lemma tamePart_ne_one_of_invAvatar_ne_one {ℓ : ℕ} [ThePrime ℓ] {P : Parameters} {D : Data P}
-    [PadicIso ℓ] (τ : D.TameChar) {w : FinPlace D.E}
+lemma tamePart_ne_one_of_invAvatar_ne_one (τ : D.TameChar) {w : FinPlace D.E}
     (hw : w ∈ τ.Q) {g : AbsGal D} (hg : g ∈ inertiaAbove ({w} : Set (FinPlace D.E)))
     (h_ne : (τ.invAvatar : AbsGal D →* PadicAlgCl ℓ) g ≠ 1) : τ.tamePart w ≠ 1 := by
   obtain ⟨w', rfl, _, hA, hgA⟩ := hg
@@ -294,8 +295,7 @@ ones. Its error term `(T i).β`, a sum of a global term and of local terms among
 valuation of `det((T i).ρ g₀ - 1)`, is at most `c` when `O / ℓ` is given length `1`. Finally
 `IsTorsionLevel T (c + 2)` holds: `c + 2` exceeds each such `β` by more than `1`, and the residue
 field of `O` has more than `2 rank(T i) len(O / ℓ ^ (c + 2)) + 1` elements. -/
-lemma exists_selmerData_isTorsionLevel {ℓ : ℕ} [ThePrime ℓ] {P : Parameters} {D : Data P}
-    [PadicIso ℓ] {I : Type} [Finite I] {r : I → Type}
+lemma exists_selmerData_isTorsionLevel {I : Type} [Finite I] {r : I → Type}
     [∀ i : I, Fintype (r i)] [∀ i : I, DecidableEq (r i)] {R : ∀ i : I, GalRep ℓ D.E (r i)}
     (hR : ∀ i : I, ∃ (t : ℕ) (J : (D.E →+* ℂ) → Multiset ℤ), IsMainSummandLike D t J (R i))
     {w : FinPlace D.E} (hw : D.IsChosen w) (hwℓ : w ∈ placesAboveM D \ placesDividing D.E ℓ)
