@@ -59,9 +59,7 @@ lemma exists_rescale_eq_theta_pow_mul {N n : ℕ} {G : ℂ → ℂ}
   -- The pull-back `G(a z)` is a section of degree `n N`; the height comparison bounds it by
   -- `h ^ (n N)`.
   have h_le (z : ℂ) : ‖ιₚ (G (a * z))‖ ≤ C.naiveHeight z ^ (n * N) :=
-    (hG_le (a * z)).trans <| by
-      rw [mul_comm n N, pow_mul]
-      exact pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h_isog z) n
+    C.norm_comp_mul_le_naiveHeight_pow h_isog hG_le z
   simpa only [taylorVia, taylorAtZero_comp_mul, rescale_map, pow_mul'] using
     C.exists_taylorVia_eq_theta_pow_mul (C.comp_mul_mem_sections h_isog hG_mem) h_le
 
