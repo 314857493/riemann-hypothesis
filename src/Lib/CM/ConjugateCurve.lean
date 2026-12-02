@@ -289,7 +289,8 @@ namespace New
 
 open CMLattice PowerSeries
 
-variable {d d' : ℕ} {C D : CMLattice d} {a : ℂ} [PrimeSevenModEight d] (σ : Gal(ℂ/QuadField d))
+variable {d d' : ℕ} {C D : CMLattice d} {C' D' : CMLattice d'} {a : ℂ} [PrimeSevenModEight d]
+  (σ : Gal(ℂ/QuadField d))
 
 /-! ### Conjugate isogenies -/
 
@@ -302,7 +303,7 @@ lattice) of degrees `2 N`, `N`, corresponding to the sections `D.σ (a * z) ^ 2`
 `a` takes the point `t` of `C` to a period of `D`. The series of `B` is `(θ' / σ θ) ^ N` (see
 `New.thetaQuotient`) times the conjugate series of `D.θ (a * z)`. And `A / B ^ 2` is
 `D'.σ ^ 2 / D'.θ ^ 2` taken at `σ a * z`. -/
-lemma exists_conj_isogeny_sections {C' D' : CMLattice d'} {N : ℕ} (hC : C'.a₁ = σ C.a₁)
+lemma exists_conj_isogeny_sections {N : ℕ} (hC : C'.a₁ = σ C.a₁)
     (hD : D'.a₁ = σ D.a₁) (ha : C.IsIsogeny D.periodPair a N) :
     ∃ A ∈ C'.sections (2 * N), ∃ B ∈ C'.sections N,
       A 0 = 0 ∧
@@ -343,7 +344,7 @@ lemma exists_conj_isogeny_sections {C' D' : CMLattice d'} {N : ℕ} (hC : C'.a�
 `a * conj a * area C = N * area D`), and let the invariants `a₁` of `C'`, `D'` be the
 `σ`-conjugates of those of `C`, `D`, for `σ` an automorphism of `ℂ` over `ℚ(√-d)`. Then `σ a`
 takes periods of `C'` to periods of `D'`. -/
-lemma conj_isogeny_mul_mem_lattice {C' D' : CMLattice d'} {N : ℕ} (hC : C'.a₁ = σ C.a₁)
+lemma conj_isogeny_mul_mem_lattice {N : ℕ} (hC : C'.a₁ = σ C.a₁)
     (hD : D'.a₁ = σ D.a₁) (ha : C.IsIsogeny D.periodPair a N) {l : ℂ} (hl : l ∈ C'.Λ) :
     σ a * l ∈ D'.Λ := by
   -- `hA_per`, `hB_per` are the quasi-periodicity of the sections `A`, `B` of `C'`.
@@ -359,7 +360,7 @@ lemma conj_isogeny_mul_mem_lattice {C' D' : CMLattice d'} {N : ℕ} (hC : C'.a�
 /-- Let `a` be an isogeny of degree `N` from `C` to `D`, and let the invariants `a₁` of `C'`, `D'`
 be the `σ`-conjugates of those of `C`, `D`. If `σ a` takes the point `t` of order two of `C'` to a
 period of `D'`, then `a` takes the point `t` of `C` to a period of `D`. -/
-lemma mul_t_mem_of_conj_isogeny_mul_t_mem {C' D' : CMLattice d'} {N : ℕ}
+lemma mul_t_mem_of_conj_isogeny_mul_t_mem {N : ℕ}
     (hC : C'.a₁ = σ C.a₁) (hD : D'.a₁ = σ D.a₁) (ha : C.IsIsogeny D.periodPair a N)
     (ht : σ a * C'.t ∈ D'.Λ) :
     a * C.t ∈ D.Λ := by
@@ -437,12 +438,13 @@ end CMLattice
 /-! ### The theta function of a conjugate datum -/
 
 omit [PrimeSevenModEight d] in
+variable (C) in
 /-- A section is fixed by its zeros up to a constant. Let `a ≠ 0` and let `g(z) = (T_u θ)(a z)`,
 with `θ` and the twisted translation `T_u` formed for a CM datum `E`, be a section of degree `m` of
 `C`. A section `f` of degree `m` of `C` that vanishes at the zeros of `g` is a constant multiple of
 `g`. -/
-lemma CMLattice.exists_eq_const_mul_twistedTranslate_theta (C : CMLattice d) {e m : ℕ}
-    (E : CMLattice e) {f : ℂ → ℂ} {u a : ℂ} (ha : a ≠ 0)
+lemma CMLattice.exists_eq_const_mul_twistedTranslate_theta {e m : ℕ}
+    (E : CMLattice e) {f : ℂ → ℂ} {u : ℂ} (ha : a ≠ 0)
     (hg : (fun z : ℂ ↦ E.twistedTranslate 1 u E.θ (a * z)) ∈ C.sections m) (hf : f ∈ C.sections m)
     (h_zero : ∀ z : ℂ, E.twistedTranslate 1 u E.θ (a * z) = 0 → f z = 0) :
     ∃ c : ℂ, ∀ z : ℂ, f z = c * E.twistedTranslate 1 u E.θ (a * z) := by
@@ -457,7 +459,7 @@ be the `σ`-conjugates of those of `C`, `D`, and let `σ a` be an isogeny from `
 degree `N` (the classes `PrimeSevenModEight` say that `d`, `d'` are primes ≡ 7 mod 8). Then the
 quotient `θ' / σ θ` of Taylor series of theta functions (`thetaQuotient`) for `D` and `D'`, taken
 at `σ a * z`, is the `N`-th power of that for `C` and `C'`. -/
-lemma rescale_thetaQuotient_of_conj_isogeny [PrimeSevenModEight d'] {C' D' : CMLattice d'} {N : ℕ}
+lemma rescale_thetaQuotient_of_conj_isogeny [PrimeSevenModEight d'] {N : ℕ}
     (hC : C'.a₁ = σ C.a₁) (hD : D'.a₁ = σ D.a₁) (ha : C.IsIsogeny D.periodPair a N) (ha₀ : a ≠ 0)
     (h_isog : C'.IsIsogeny D'.periodPair (σ a) N) :
     rescale (σ a) (thetaQuotient D σ D') = thetaQuotient C σ C' ^ N := by
@@ -535,7 +537,7 @@ lemma thetaQuotient_eq_one (hD : D.a₁ = σ C.a₁) : thetaQuotient C σ D = 1 
 
 /-- If `D.a₁ = σ C.a₁` for an automorphism `σ` of `ℂ` over `K`, the Taylor series at 0 of every
 monomial section of `D` is the `σ`-conjugate of that of `C`. -/
-lemma taylorAtZero_monomialSection_eq_taylorVia {C D : CMLattice d} (hD : D.a₁ = σ C.a₁)
+lemma taylorAtZero_monomialSection_eq_taylorVia (hD : D.a₁ = σ C.a₁)
     (j : ℕ × ℕ × ℕ) : taylorAtZero (D.monomialSection j) = taylorVia σ (C.monomialSection j) := by
   simpa [thetaQuotient_eq_one σ hD] using taylorAtZero_monomialSection σ hD j
 
@@ -571,7 +573,7 @@ lemma twistedTranslate_add_self_apply_zero {u : ℂ} (hu : C.θ u = 0) :
 /-- Let `N u` be a period of `C` for a natural number `N`, and let `l` be a period. Then the
 twisted translate `z ↦ exp (-π (z ū + |u|² / 2) / area Λ) * θ (z + u)` of the theta function by the
 point `u + 2 N l` is its twisted translate by `u`. -/
-lemma twistedTranslate_theta_add_two_mul (C : CMLattice d) {u l : ℂ} {N : ℕ}
+lemma twistedTranslate_theta_add_two_mul {u l : ℂ} {N : ℕ}
     (hu : (N : ℂ) * u ∈ C.Λ) (hl : l ∈ C.Λ) :
     C.twistedTranslate 1 (u + 2 * N * l) C.θ = C.twistedTranslate 1 u C.θ := by
   -- Moving by the period `2 N l` multiplies the translate by the multiplier there, which is `1`,
@@ -600,7 +602,7 @@ end
 /-- Let `e` and `m` be nonzero natural numbers such that `Ω e` and `m s Ω` are periods of `C`, and
 let `(s' - s) / (2 m e)` be integral. Then the translate of `θ` by `s' Ω` is its translate by
 `s Ω`. -/
-lemma twistedTranslate_theta_eq_of_isIntegral (C : CMLattice d) {Ω : ℂ} {e m : ℕ}
+lemma twistedTranslate_theta_eq_of_isIntegral {Ω : ℂ} {e m : ℕ}
     {s s' : QuadField d} (he : e ≠ 0) (hm : m ≠ 0) (hΩ : Ω * e ∈ C.Λ) (hs : (m : ℂ) * (s * Ω) ∈ C.Λ)
     (h_int : IsIntegral ℤ ((s' - s) / ((2 * m * e : ℕ) : QuadField d))) :
     C.twistedTranslate 1 (s' * Ω) C.θ = C.twistedTranslate 1 (s * Ω) C.θ := by
@@ -614,7 +616,7 @@ lemma twistedTranslate_theta_eq_of_isIntegral (C : CMLattice d) {Ω : ℂ} {e m 
 
 /-- Let `n` be an integer with `n s ∈ 𝓞_K`, and let `v` be a period of `C`. The translate of
 `θ` by `s v`, taken at `n z`, is a section of degree `n²`. -/
-lemma twistedTranslate_theta_comp_intCast_mul_mem (C : CMLattice d) {n : ℤ} {s v : ℂ}
+lemma twistedTranslate_theta_comp_intCast_mul_mem {n : ℤ} {s v : ℂ}
     (hs : n * s ∈ quadInt d) (hv : v ∈ C.Λ) :
     (fun z : ℂ ↦ C.twistedTranslate 1 (s * v) C.θ (n * z)) ∈ C.sections (1 * (n * n).natAbs) := by
   have h_per : n * (s * v) ∈ C.Λ := by simpa [mul_assoc] using C.mul_mem_of_quadInt hs hv
@@ -622,11 +624,12 @@ lemma twistedTranslate_theta_comp_intCast_mul_mem (C : CMLattice d) {n : ℤ} {s
     ⟨fun l hl ↦ by simpa using zsmul_mem hl n, by simp⟩
   simpa using C.twistedTranslate_comp_mem h_isog h_per
 
+variable {C D} in
 /-- Suppose that for all `m`, every section `f` of `D` of degree `m` has a `σ`-conjugate section of
 `C` with value `μ ^ m * σ (f u')` at `u`, `σ` being an automorphism of `ℂ` over `K`. Then for
 `a ∈ quadInt d` there is one `N` such that, for all `m` and all such `f`, every entire function with
 Taylor series conjugate to that of `f` takes the value `μ ^ (m N) * σ (f (a u'))` at `a u`. -/
-lemma exists_forall_apply_mul_eq_pow_mul {C D : CMLattice d} {a u u' μ : ℂ} (ha : a ∈ quadInt d)
+lemma exists_forall_apply_mul_eq_pow_mul {u u' μ : ℂ} (ha : a ∈ quadInt d)
     (transport : ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ D.sections m →
       ∃ g ∈ C.sections m, taylorAtZero g = taylorVia σ f ∧ g u = μ ^ m * σ (f u')) :
     ∃ N : ℕ, ∀ {m : ℕ} {f g : ℂ → ℂ}, f ∈ D.sections m → taylorAtZero g = taylorVia σ f →
@@ -641,11 +644,12 @@ lemma exists_forall_apply_mul_eq_pow_mul {C D : CMLattice d} {a u u' μ : ℂ} (
       map_eq_self_of_mem_quadInt σ ha]
   exact hG_val
 
+variable {C D} in
 /-- In the situation of `exists_forall_apply_mul_eq_pow_mul` (each section `f` of degree `m` of `D`
 gives a section of `C` with conjugate series and value `μ ^ m * σ (f u')` at `u`; `a ∈ quadInt d`)
 let `μ ≠ 0`. If the Taylor series of the entire function `g` is conjugate to that of the section `f`
 of `D`, then `g` vanishes at `a u` exactly when `f` vanishes at `a u'`. -/
-lemma apply_mul_eq_zero_iff_of_transport {C D : CMLattice d} {a u u' μ : ℂ} {m : ℕ} {f g : ℂ → ℂ}
+lemma apply_mul_eq_zero_iff_of_transport {u u' μ : ℂ} {m : ℕ} {f g : ℂ → ℂ}
     (hμ : μ ≠ 0) (ha : a ∈ quadInt d)
     (transport : ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ D.sections m →
       ∃ g ∈ C.sections m, taylorAtZero g = taylorVia σ f ∧ g u = μ ^ m * σ (f u'))
@@ -656,7 +660,7 @@ lemma apply_mul_eq_zero_iff_of_transport {C D : CMLattice d} {a u u' μ : ℂ} {
 
 /-- If the lattice of `C` is `2 n² w 𝓞_K` and the translate of `θ` by `2 n² s w` vanishes
 at `n z`, then `z = (b - 2 n s) w` for some `b ∈ quadInt d`. -/
-lemma exists_quadInt_of_twistedTranslate_theta_eq_zero (C : CMLattice d) {n : ℤ} {s w z : ℂ}
+lemma exists_quadInt_of_twistedTranslate_theta_eq_zero {n : ℤ} {s w z : ℂ}
     (hΛ : ∀ {l : ℂ}, l ∈ C.latticeModule ↔ ∃ a ∈ quadInt d, 2 * n ^ 2 * w * a = l)
     (hz : C.twistedTranslate 1 (s * (2 * n ^ 2 * w)) C.θ (n * z) = 0) :
     ∃ b ∈ quadInt d, z = (b - (n * s + n * s)) * w := by
@@ -676,6 +680,7 @@ lemma exists_quadInt_of_twistedTranslate_theta_eq_zero (C : CMLattice d) {n : �
   rw [zsmul_eq_mul] at hb_eq
   linear_combination -hb_eq
 
+variable {C D} in
 /-- `sections m` are the theta functions with form `m H` and multiplier `χ^m`;
 `twistedTranslate m y f` is `z ↦ exp(−mπ(zȳ + |y|²/2)/A) f(z + y)`, `A` the area of `Λ`; `quadInt d`
 is the image of `𝓞_K` in `ℂ`. Suppose the Taylor series of `C.θ` at 0 is the `σ`-conjugate of that
@@ -683,7 +688,7 @@ of `D.θ`. Suppose also that each degree-`m` section `f` of `D` gives a section 
 conjugate series and `g w = μ^m σ(f w')`, where `μ ≠ 0`. Let `n s ∈ quadInt d` and `2 n² w' ∈ D.Λ`.
 If `c` times the degree-1 translate of `C.θ` by `s 2n² w`, at `n z`, is a degree-`n²` section whose
 series is the conjugate of that of the translate of `D.θ` by `s 2n² w'` at `n z`, then `c = 1`. -/
-lemma eq_one_of_taylorVia_twistedTranslate_theta {C D : CMLattice d} {n : ℤ} {s w w' c μ : ℂ}
+lemma eq_one_of_taylorVia_twistedTranslate_theta {n : ℤ} {s w w' c μ : ℂ}
     (hμ : μ ≠ 0) (hs : n * s ∈ quadInt d) (hv : 2 * n ^ 2 * w' ∈ D.Λ)
     (hθ : taylorAtZero C.θ = taylorVia σ D.θ)
     (transport : ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ D.sections m →

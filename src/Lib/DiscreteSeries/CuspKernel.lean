@@ -58,15 +58,15 @@ open MeasureTheory Complex BoundedContinuousFunction
 
 namespace New.DiscreteSeries
 
-/-- An element `X` of a normed algebra that anticommutes with an element `U` within `1 / 2` of
-`1` is zero. -/
-lemma eq_zero_of_anticommute {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] {U X : A}
+/-- An element `X` of a normed ring over `ℝ` that anticommutes with an element `U` within `1 / 2`
+of `1` is zero. -/
+lemma eq_zero_of_anticommute {A : Type*} [NormedRing A] [NormedSpace ℝ A] {U X : A}
     (hU : ‖1 - U‖ ≤ 1 / 2) (h_anti : U * X = -(X * U)) : X = 0 := by
-  have h_two : (2 : ℂ) • X = (1 - U) * X + X * (1 - U) := by
+  have h_two : (2 : ℝ) • X = (1 - U) * X + X * (1 - U) := by
     simp [mul_sub, h_anti, two_smul, sub_mul]
-  have h_le : ‖(2 : ℂ) • X‖ ≤ 1 / 2 * ‖X‖ + ‖X‖ * (1 / 2) := by
+  have h_le : ‖(2 : ℝ) • X‖ ≤ 1 / 2 * ‖X‖ + ‖X‖ * (1 / 2) := by
     grw [h_two, norm_add_le, norm_mul_le, norm_mul_le, hU]
-  rw [norm_smul, norm_ofNat] at h_le
+  rw [norm_smul, Real.norm_ofNat] at h_le
   exact norm_le_zero_iff.mp (by linarith)
 
 /-- The product of an integrable function `k` with a translate of a bounded continuous function

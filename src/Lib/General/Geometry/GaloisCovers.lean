@@ -568,7 +568,7 @@ lemma IsGaloisCovering.isNilpotent_of_forall_mem {R : CommRingCat} {W Z : Over (
 
 /-- Let `Ω` be a Galois extension of a field `K`, both algebras over `A`. If all `A`-algebra maps
 `B → Ω` take the same value at `z`, this value lies in `K`. -/
-lemma mem_range_algebraMap_of_forall_apply_eq {A B K Ω : Type*} [CommRing A] [CommRing B]
+lemma mem_range_algebraMap_of_forall_apply_eq {A B K Ω : Type*} [CommSemiring A] [Semiring B]
     [Algebra A B] [Field K] [Field Ω] [Algebra K Ω] [IsGalois K Ω] [Algebra A K] [Algebra A Ω]
     [IsScalarTower A K Ω] (χ : B →ₐ[A] Ω) {z : B} (hz : ∀ x : B →ₐ[A] Ω, x z = χ z) :
     χ z ∈ Set.range (algebraMap K Ω) :=

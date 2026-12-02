@@ -94,8 +94,8 @@ lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
     Function.comp_apply]
   exact exists_congr fun b ↦ and_congr_right fun _ ↦ by omega
 
-/-- A doubled entry of the block has distance less than its length from the doubled centre,
-and parity opposite to its length. -/
+/-- An integer `y` is an entry of the doubled block `e + [d]` of length `d` and centre `e` if and
+only if its distance from `2 * e` is less than `d` and `y + d` is odd. -/
 lemma mem_centeredBlock_iff_abs_lt_and_odd {e y : ℤ} {d : ℕ} :
     y ∈ centeredBlock e d ↔ |y - 2 * e| < d ∧ Odd (y + d) := by
   simp only [centeredBlock, mem_image, mem_doubledBlock, Int.even_iff, Int.odd_iff]

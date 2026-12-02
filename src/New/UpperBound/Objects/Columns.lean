@@ -186,12 +186,11 @@ omit [WeilData E] [Fact N.Prime] in
 lemma embedGL_mem_supportedOn (g : GL n (LocProd P)) : embedGL g ∈ supportedOn n P :=
   ofSplitPlaces_mem_supportedOn star_notMem _
 
-include h
-
 section
 
 omit [WeilData E] [Fact N.Prime]
 
+include h in
 /-- The place set `P` is conjugate-disjoint (`Set.IsConjDisjoint`). -/
 lemma isConjDisjoint : Set.IsConjDisjoint (E := E) P := by grind [star_notMem]
 
@@ -224,13 +223,12 @@ lemma reduction_eq_iff_idem_mul_mem {x : O (F := LocProd P)} {c : P → ZMod N} 
     h.reduction x = c ↔ idem P * (u - residueOverN c) ∈ Ô E := by
   simp +contextual [hx, reduction_eq_iff, sub_div, idem_mul_mem_Ô, NeZero.ne]
 
-omit h in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`), and let `w` be in `P`. Let `ν` be an integral finite adele of norm one that
 is `1` away from `w` and `w̄`. Then there is a unit `x` of the integers at `P`, with reduction `1`
 modulo `N` at the places of `P` other than `w`, such that the scalar matrix `ν` is the unitary
 element `embedGL` supported above `N` whose component at `P` is the scalar matrix `x`. -/
-lemma exists_embedGL_scalar_eq_scalarFin [h : IsSplitLevel P N] {ν : unitary (𝔸f E)} (w : P)
+lemma exists_embedGL_scalar_eq_scalarFin {ν : unitary (𝔸f E)} (w : P)
     (h_int : ν.val ∈ Ô E) (h_supp : ∀ v : FinPlace E, v ≠ w.val → star v ≠ w.val → ν.val v = 1) :
     ∃ x : (O (F := LocProd P))ˣ, (∀ v : P, v ≠ w → h.reduction x v = 1) ∧
       h.embedGL (inclGL (scalar n x)) = scalarFin n ν := by
@@ -249,14 +247,14 @@ lemma exists_embedGL_scalar_eq_scalarFin [h : IsSplitLevel P N] {ν : unitary (�
   · simp +contextual (disch := grind) [Units.ext_iff, h_supp]
   · simp [x, Subtype.forall', embedGL, Units.ext_iff]
 
-omit h [DecidableEq n] [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`), so that `residueEquiv` identifies the residue fields at `P` with `ZMod N`.
 Let `f` be a function of matrices modulo `N`, and `h.liftFn f` the function of matrices at `P` that
 is `f` of the reduction on integral matrices and zero elsewhere. Evaluated on finite adelic matrices
 through their components at `P`, it is the residue datum of `f`: the value of `f` at the residues
 at `P` if the matrix is integral there, and zero otherwise. -/
-lemma liftFn_eq_residueDatum [h : IsSplitLevel P N] (f : Matrix n' n (P → ZMod N) → ℂ) :
+lemma liftFn_eq_residueDatum (f : Matrix n' n (P → ZMod N) → ℂ) :
     (h.liftFn f ∘ fun T : n' × n → 𝔸f E ↦ (vecToMatrix T).map (evalPlaces P)) =
     residueDatum (fun w : P ↦ w.val) fun T : (w : P) → Matrix n' n (ResField w.val) ↦
       f (of fun (i : n') (j : n) (w : P) ↦ residueEquiv w (T w i j)) := by
@@ -276,13 +274,12 @@ instance isSchwartzBruhat_liftFn (f : Matrix n' n (P → ZMod N) → ℂ) :
   simpa [liftFn_eq_residueDatum] using
     isSchwartzBruhat_residueDatum (w := fun w : P ↦ w.val) _ (by grind [star_notMem])
 
-omit h in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`). Let `f` be a function of matrices modulo `N`, and `h.liftFn f` the function of
 matrices at `P` that is `f` of the reduction on integral matrices and zero elsewhere. For invertible
 matrices `g` and `k` at `P`, the function `T ↦ h.liftFn f (k⁻¹ T g)` of finite adelic matrices, read
 through their components at `P`, is Schwartz–Bruhat at `P`. -/
-lemma isSchwartzBruhat_liftFn_mul [h : IsSplitLevel P N] (g : GL n (LocProd P))
+lemma isSchwartzBruhat_liftFn_mul (g : GL n (LocProd P))
     (f : Matrix n' n (P → ZMod N) → ℂ) (k : GL n' (LocProd P)) :
     IsSchwartzBruhat P fun T : n' × n → 𝔸f E ↦
       h.liftFn f (k⁻¹.val * (vecToMatrix T).map (evalPlaces P) * g.val) := by
@@ -295,7 +292,6 @@ lemma isSchwartzBruhat_liftFn_mul [h : IsSplitLevel P N] (g : GL n (LocProd P))
 
 end
 
-omit h in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`). Let `Ψ = liftFn f` be `f` of the reduction modulo `N` on integral matrices at
 `P` and zero elsewhere. Let `v` lie in the finite part of the Schwartz space of
@@ -306,7 +302,7 @@ into `(T ↦ Ψ (k⁻¹ T g)) ⊗ v`, times a scalar. The scalar is a quotient o
 `detCharAt χ l : x ↦ χ (det x) |det x| ^ (-l / 2)`, for `χ = c.spaceChar l` the base change of `c`
 divided by `υ ^ l`, with `υ` the splitting character: the value at `k` for `c = a`, `l = card n`,
 over the value at `g` for `c = b`, `l = card n'`. -/
-lemma pairWeilFinite_schrodingerOpAt [h : IsSplitLevel P N] (g : GL n (LocProd P))
+lemma pairWeilFinite_schrodingerOpAt (g : GL n (LocProd P))
     (f : Matrix n' n (P → ZMod N) → ℂ) (a b : AutChar E) (k : GL n' (LocProd P))
     (v : ((stdSpace E n).hom (stdSpace E n')).finitePart) :
     pairWeilFinite (stdSpace E n) (stdSpace E n') a b (h.embedGL g, h.embedGL k)
@@ -326,7 +322,7 @@ lemma pairWeilFinite_schrodingerOpAt [h : IsSplitLevel P N] (g : GL n (LocProd P
   congr 1
   simp [-atPlaces_embedGL, field]
 
-omit h [Fact N.Prime] in
+omit [Fact N.Prime] in
 /-- Suppose the base change of `a` is unramified at every place of `P`. Let
 `χ = a.spaceChar i` be this base change divided by the `i`-th power of the splitting character `υ`.
 The character `detCharAt χ k: x ↦ χ (det x) |det x| ^ (-k / 2)` of the invertible matrices at `P` is
@@ -348,15 +344,14 @@ section
 
 omit [WeilData E]
 
-omit h in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`). The character `detCharAt χ k` is `g ↦ χ (det g) |det g| ^ (-k / 2)` over the
 completions at `P`, and `diagN (P := P) (N := N) n S` is `diag (1, …, 1, N)` at `P ∩ S` and `1` at
 `P \ S`. For an embedding `ι` of `ℂ` into `ℂ_[N]` and `k ≤ k'`, the `N`-adic size of
 `detCharAt χ k'` at this matrix is at most that of `detCharAt χ k`, whatever the sizes of the two
 matrices. -/
-lemma norm_detCharAt_diagN_anti [h : IsSplitLevel P N] {ι : ℂ →+* ℂ_[N]} {χ : HeckeChar E}
-    {k k' : ℕ} (hk : k ≤ k') :
+lemma norm_detCharAt_diagN_anti {F : Type*} [FunLike F ℂ ℂ_[N]]
+    [RingHomClass F ℂ ℂ_[N]] {ι : F} {χ : HeckeChar E} {k k' : ℕ} (hk : k ≤ k') :
     ‖ι (detCharAt χ k' (diagN (P := P) (N := N) n S))‖ ≤
       ‖ι (detCharAt χ k (diagN (P := P) (N := N) n' S))‖ := by
   classical
@@ -393,13 +388,12 @@ lemma diagN_eq_sdiff_mul (S : Finset (FinPlace E)) :
       diagN (P := P) (N := N) n (P \ S) * diagN (P := P) (N := N) n S := by
   simp +contextual [diagN, ← map_mul, Pi.mul_def]
 
-omit h in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`). An adele is integral at `P` if it lies in the integral adeles `Ô E` after
 multiplication by `idem P`, the adele that is `1` at `P` and `0` elsewhere. If `N z` is integral at
 `P`, then `z - y / N` is integral at `P` for exactly one class `y` modulo `N`, and otherwise for
 none. -/
-lemma exists_sub_residueOverN_mem_iff [h : IsSplitLevel P N] (z : 𝔸f E) :
+lemma exists_sub_residueOverN_mem_iff (z : 𝔸f E) :
     ∃ b : P → ZMod N, ∀ y : P → ZMod N,
       idem P * (z - residueOverN y) ∈ Ô E ↔ idem P * ((N : 𝔸f E) * z) ∈ Ô E ∧ b = y := by
   -- `b` is the residue of `N z` at `P` when `N z` is integral there.

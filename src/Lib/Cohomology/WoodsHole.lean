@@ -92,13 +92,15 @@ SGA5 III 6.12.
 open CategoryTheory AlgebraicGeometry Polynomial Finset CartesianMonoidalCategory Functor
   MonoidalCategory
 
+variable {E k : Type} [Field E] [Field k] [Algebra E k]
+
 /-- Let `f g : W ⟶ X` be maps from a functor on `k`-algebras to a functor on `E`-algebras restricted
 to `k`-algebras, and `t` in `k`. Pulling the cross product `x × y` of two Hodge classes of `X` back
 along `scaledGraph t f g` (`w ↦ (f (s_t w), g w)`, where `s_t : (a, m) ↦ (a, t m)` scales the module
 part of `A ⊕ M`), after base change to `k`, gives the cup product of the scaled pull-back
 `s_t f^* x` and of `g^* y`, restricted to the diagonal of `W`. -/
-lemma New.Variety.map_scaledGraph_baseChange_cross {E k : Type} [Field E] [CharZero E] [Field k]
-    [CharZero k] [Algebra E k] {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
+lemma New.Variety.map_scaledGraph_baseChange_cross [CharZero E] [CharZero k]
+    {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
     (f g : W ⟶ restrictAlg E k ⋙ X) (t : k) {d q q' : ℕ} (e : q' + q = d)
     (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q') :
     H.map hodgeCoeff (freeAb.map (scaledGraph t f g)) d
@@ -127,9 +129,8 @@ lemma New.Variety.map_scaledGraph_baseChange_cross {E k : Type} [Field E] [CharZ
 expands as a polynomial in `t` of degree `d`, whose `t ^ j` coefficient is the diagonal pull-back of
 the cross product of `λ_{d - j} (g^* y)` and `λ_j (f^* x)` with the Koszul sign and binomial weight
 from `hodgeTateMap_cup`. -/
-private lemma New.Variety.hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} {E k : Type}
-    [Field E] [CharZero E] [Field k] [EmbeddedInQpBar p k] [Algebra E k]
-    {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
+private lemma New.Variety.hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} [CharZero E]
+    [EmbeddedInQpBar p k] {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
     (f g : W ⟶ restrictAlg E k ⋙ X) (t : k) {d q q' : ℕ} (e : q' + q = d)
     (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q') :
     hodgeTateMap (N := freeAb W) d
@@ -154,9 +155,8 @@ private lemma New.Variety.hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} {E
 /-- The weighted pull-back of a cross product along the scaled graphs is polynomial in the scale.
 Its coefficient of degree `h` vanishes when the weighted pull-backs of the first factor vanish
 under the weight-`h` Hodge–Tate map. -/
-private lemma New.Variety.exists_polynomial_scaledGraph_cross {p : ℕ} {E k : Type}
-    {d h : ℕ} {I : Type} [Field E] [CharZero E] [Field k] [EmbeddedInQpBar p k] [Algebra E k]
-    {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
+private lemma New.Variety.exists_polynomial_scaledGraph_cross {p d h : ℕ} {I : Type}
+    [CharZero E] [EmbeddedInQpBar p k] {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
     (f : I → (W ⟶ restrictAlg E k ⋙ X)) (g : W ⟶ restrictAlg E k ⋙ X) {b : I →₀ k}
     {q q' : ℕ} (e : q' + q = d) (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q')
     (h_wt : h ≤ d →
@@ -187,6 +187,9 @@ private lemma New.Variety.exists_polynomial_scaledGraph_cross {p : ℕ} {E k : T
     change b i * M j (v i j) * t ^ j = b i * (t ^ j * M j (v i j))
     ring
 
+variable {A : Type*} [CommRing A] [Algebra A E] {d : ℕ} {I : Type} {R : Subalgebra A E}
+  {W Y : Over (Spec (CommRingCat.of R))} {u : I → (W ⟶ Y)} {b : I →₀ k}
+
 /-- The vanishing half of the Woods Hole argument. Let `u i : W ⟶ Y` be maps over `R` and `b i ∈ k`
 almost all zero. Assume that `Y` over `E` (`algPointsOf E R Y`, the functor of `E`-algebra points of
 `Y`) has an atlas of dimension `d`, and that `h > d` or the sum of the `b i • λ_h ((u i)^* x)` is
@@ -197,10 +200,8 @@ every class `z` of `Y × Y`, the sum of the `b i · φ (λ_d (Φ t i z))` is pol
 with vanishing coefficient of degree `h`.
 Here `Φ t i z` is `z` pulled back along `(u i ∘ s_t, c)` (`New.Variety.scaledGraph`), with
 `s_t : (a, m) ↦ (a, t m)` on the square-zero extension `B ⊕ M` of a `k`-algebra `B`. -/
-lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p : ℕ} {A : Type*} {E k : Type}
-    {d h : ℕ} {I : Type} [CommRing A] [Field E] [CharZero E] [Algebra A E] [Field k]
-    [EmbeddedInQpBar p k] [Algebra E k] {R : Subalgebra A E}
-    {W Y : Over (Spec (CommRingCat.of R))} {u : I → (W ⟶ Y)} {b : I →₀ k}
+lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p h : ℕ} [CharZero E]
+    [EmbeddedInQpBar p k]
     (hY_atlas : HasAtlas d (algPointsOf E (CommRingCat.of R) Y))
     (h_null : h ≤ d → ∀ q : ℕ, q ≤ d →
       ∀ x : HodgeH (freeAb.obj ((algPoints E (CommRingCat.of R)).obj Y)) q,
@@ -245,10 +246,7 @@ lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p : ℕ} {A : Typ
 /-- Reducedness of the coincidences of `c` and `u i` from nonvanishing tangent polynomials:
 given an atlas `hW_atlas` of `W` over `k` and tangent polynomials `P` with `P(1) ≠ 0` at every
 coincidence in `S`, each `u i` and `c` have a finite coincidence set `s i` whose union is `S`. -/
-private lemma New.Variety.exists_coincidenceSet_of_isTangentPoly {A : Type*} {E k : Type}
-    {d : ℕ} {I : Type} [CommRing A] [Field E] [Field k] [IsAlgClosed k] [Algebra A E] [Algebra E k]
-    {R : Subalgebra A E}
-    {W Y : Over (Spec (CommRingCat.of R))} [IsSeparated Y.hom] {u : I → (W ⟶ Y)} {b : I →₀ k}
+private lemma New.Variety.exists_coincidenceSet_of_isTangentPoly [IsAlgClosed k] [IsSeparated Y.hom]
     (hW_atlas : HasAtlas d (algPointsOf k (CommRingCat.of R) W)) (c : W ⟶ Y)
     {S : Set (Σ _ : b.support, PointsIn W (CommAlgCat.of k k))}
     (hS_def : ∀ w : Σ _ : b.support, PointsIn W (CommAlgCat.of k k),
@@ -298,10 +296,8 @@ Hodge class `x` of `Y` over `E` of degree `q ≤ d`, read over `k`, with `λ_h` 
 `New.Variety.hodgeTateMap h`. Then `∑ b i [u i]` is `h`-null: for every `c : W ⟶ Y`, the local terms
 of weight `h` at the coincidences of `c` and the `u i` add up to zero (`New.Variety.IsNullFamily`).
 -/
-lemma New.Variety.ellAdicCohom.woods_hole {p : ℕ} {A : Type*} {E k : Type} {d h : ℕ} {I : Type}
-    [CommRing A] [Field E] [CharZero E] [Algebra A E] [Field k] [IsAlgClosed k]
-    [EmbeddedInQpBar p k] [Algebra E k] {R : Subalgebra A E}
-    {W Y : Over (Spec (CommRingCat.of R))} [IsProper Y.hom] {u : I → (W ⟶ Y)} {b : I →₀ k}
+lemma New.Variety.ellAdicCohom.woods_hole {p h : ℕ} [CharZero E] [IsAlgClosed k]
+    [EmbeddedInQpBar p k] [IsProper Y.hom]
     (hY_atlas : HasAtlas d (algPointsOf E (CommRingCat.of R) Y))
     (hW_atlas : HasAtlas d (algPointsOf k (CommRingCat.of R) W))
     (h_proj : HasProjEmbedding W.hom)

@@ -44,7 +44,8 @@ open Matrix MeasureTheory Measure ProbabilityTheory ENNReal Fintype Set Sum
 
 /-- Cauchy–Schwarz on the support: if g vanishes off S, then the square of its integral is at most
 μ(S) times the integral of its square over S. -/
-lemma enorm_integral_sq_le {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} {g : Y → ℂ} {S : Set Y}
+lemma enorm_integral_sq_le {Y E : Type*} [MeasurableSpace Y] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure Y} {g : Y → E} {S : Set Y}
     (hg_meas : AEStronglyMeasurable g μ) (hg_supp : ∀ y : Y, g y ≠ 0 → y ∈ S) :
     ‖∫ y : Y, g y ∂μ‖ₑ ^ 2 ≤ μ S * ∫⁻ y : Y in S, ‖g y‖ₑ ^ 2 ∂μ := by
   have h_supp : Function.support (fun y : Y ↦ ‖g y‖ₑ) ⊆ S :=
@@ -74,7 +75,9 @@ lemma setLIntegral_comp_fst_le {B : Set W} {F : W → ℝ≥0∞} (hB : Measurab
 /-- Cauchy–Schwarz in the fibres. Let each measure ζ(w) give mass at most M to V, and let f vanish
 unless its second variable lies in V. Integration over the fibres multiplies the square norm of f by
 at most M. -/
-lemma lintegral_enorm_integral_kernel_sq_le {f : W × Z → ℂ} (hf : Measurable f)
+lemma lintegral_enorm_integral_kernel_sq_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {f : W × Z → E}
+    (hf : Measurable f)
     (h_supp : ∀ p : W × Z, f p ≠ 0 → p.2 ∈ V) (h_fibre : ∀ w : W, ζ w V ≤ M) :
     ∫⁻ w : W, ‖∫ z : Z, f (w, z) ∂ζ w‖ₑ ^ 2 ∂ν ≤ M * ∫⁻ p : W × Z, ‖f p‖ₑ ^ 2 ∂ν ⊗ₘ ζ := by
   rw [Measure.lintegral_compProd (by fun_prop),
@@ -87,7 +90,9 @@ lemma lintegral_enorm_integral_kernel_sq_le {f : W × Z → ℂ} (hf : Measurabl
   grw [h_cs, h_fibre w, setLIntegral_le_lintegral]
 
 /-- The integral over the fibres of an integrable function is integrable. -/
-lemma integrable_integral_kernel {f : W × Z → ℂ} (hf_meas : Measurable f)
+lemma integrable_integral_kernel {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {f : W × Z → E}
+    (hf_meas : Measurable f)
     (hf_int : Integrable f (ν ⊗ₘ ζ)) : Integrable (fun w : W ↦ ∫ z : Z, f (w, z) ∂ζ w) ν := by
   obtain ⟨-, h_norm⟩ :=
     (Measure.integrable_compProd_iff hf_int.aestronglyMeasurable).1 hf_int
@@ -97,8 +102,10 @@ lemma integrable_integral_kernel {f : W × Z → ℂ} (hf_meas : Measurable f)
 /-- Cauchy–Schwarz in the first of three variables (y, w, z). If f vanishes unless y lies in S, then
 the square of its integral is at most μ(S) times the integral over y of the square of its integral
 over w and z. -/
-lemma enorm_integral_prod_compProd_sq_le {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} [SFinite μ]
-    {η : Kernel (Y × W) Z} [IsSFiniteKernel η] {f : (Y × W) × Z → ℂ} {S : Set Y}
+lemma enorm_integral_prod_compProd_sq_le {Y E : Type*} [MeasurableSpace Y] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    {μ : Measure Y} [SFinite μ] {η : Kernel (Y × W) Z} [IsSFiniteKernel η] {f : (Y × W) × Z → E}
+    {S : Set Y}
     (hf_meas : Measurable f) (hf_int : Integrable f ((μ.prod ν) ⊗ₘ η))
     (h_supp : ∀ p : (Y × W) × Z, f p ≠ 0 → p.1.1 ∈ S) :
     ‖∫ p : (Y × W) × Z, f p ∂(μ.prod ν) ⊗ₘ η‖ₑ ^ 2 ≤
@@ -494,9 +501,7 @@ private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
     grw [lintegral_lintegral_fourier_integral_kernel_le u (by fun_prop) hf_int h_supp h_mass,
       ← h_chart.lintegral_comp (by fun_prop)]
     simp only [f, c, enorm_psi_mul, le_refl]
-  have : SFinite ρ := by
-    rw [← h_chart.map_eq]
-    infer_instance
+  have : SFinite ρ := h_chart.sfinite
   have h_transform : Measurable T := measurable_enorm_integral_fourier_sq hφ_meas J u
   calc ∫⁻ v : κ → A in coordinateBox κ R', T v ∂ρ'
     _ = ∫⁻ p' : ((η' → A) × (ι → A)) × (B' → A) in

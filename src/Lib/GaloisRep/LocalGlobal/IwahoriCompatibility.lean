@@ -422,8 +422,8 @@ lemma GaloisRep.Attached.local_global_of_eigencharacter_of_pos
     (hμχ x).trans (hχD x (mem_zpowers _))
   have h_artin : artinAt Gal(Ω/E) (u.below E) x = s.val :=
     hA.artinAt_eq_of_localArtin_eq hx_artin
-  have hs_sym : s.val ∈ ker (symmetrize μ) := (h_artin ▸ hx_ker :)
-  have hs_μ : s.val ∈ ker μ := (h_artin ▸ hμw x :)
+  have hs_sym : s.val ∈ QZChar.ker (symmetrize μ) := (h_artin ▸ hx_ker :)
+  have hs_μ : s.val ∈ QZChar.ker μ := (h_artin ▸ hμw x :)
   let s' : Gal(Ω/stepField μ) := (stepField μ).fixingSubgroupEquiv ⟨s, fun z ↦ z.2 ⟨s, hs_sym⟩⟩
   -- The restricted element fixes the residue field at u, so its base Frobenius exponent
   -- is a multiple of the residue degree. Read the same element as a power at u.

@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import New.UpperBound.ElementaryDivisors.RootLemma
 
 /-!
@@ -142,11 +143,9 @@ def entryWeight (ℓ : ℕ) (a a' : Fin k) (i : ZMod N) (v : ZMod N × Fin k × 
 /-- The adjugate commutes with conjugation: if `A B = 1`, then `B adj(A M B) A = adj(M)`. -/
 lemma _root_.New.mul_adjugate_conj_mul {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     {A B : Matrix ι ι R} (hAB : A * B = 1) (M : Matrix ι ι R) :
-    B * (A * M * B).adjugate * A = M.adjugate :=
-  calc B * (A * M * B).adjugate * A
-      = B * B.adjugate * M.adjugate * (A.adjugate * A) := by
-        simp only [adjugate_mul_distrib, mul_assoc]
-    _ = M.adjugate := by simp [mul_adjugate, adjugate_mul, smul_smul, ← det_mul, hAB]
+    B * (A * M * B).adjugate * A = M.adjugate := by
+  rw [adjugate_mul_mul_of_mul_eq_one hAB, ← mul_assoc, ← mul_assoc,
+    mul_eq_one_comm.1 hAB, one_mul, mul_assoc, mul_eq_one_comm.1 hAB, mul_one]
 
 section
 

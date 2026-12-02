@@ -114,9 +114,7 @@ lemma ellVal_det_sub_one_le_card_mul {i : Fin 2} {μ : Multiset (PadicAlgCl ℓ)
       eval_one] using (det_aeval_neg_eq_prod_roots Z (-X - 1) :)
   rw [h_det]
   calc _ ≤ ((Z.charpoly.roots.map (· - 1)).map ellVal).sum :=
-        apply_prod_le_sum_map _ ellVal (by
-          simp only [ellVal, norm_one, one_ne_zero, ↓reduceIte, Real.logb_one, neg_zero,
-            ENNReal.ofReal_zero, Std.le_refl]) fun _ _ ↦ ellVal_mul_le
+        apply_prod_le_sum_map _ ellVal (ellVal_eq_zero_iff.2 norm_one.ge).le fun _ _ ↦ ellVal_mul_le
     _ ≤ _ := sum_le_card_nsmul _ _ (by simpa only [forall_mem_map_iff] using h_root)
     _ = card r * padicValNat ℓ D.chosenGroupOrder := by
       simp only [Multiset.map_map, Function.comp_apply, card_map, card_roots_eq_natDegree,

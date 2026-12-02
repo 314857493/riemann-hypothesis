@@ -30,8 +30,8 @@ measure. Here `New.Exchange.negCount s` is the number of signs `-1`.
   integrand over a compact subgroup is an invariant functional on Fock space, which is zero.
 * `New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero`: let a compact group act by bounded operators
   `ρ g` on a Banach space, and let `W` be a stable subspace of finite dimension in which only `0` is
-  fixed. Then an invariant bounded functional `l` vanishes at every vector of `W` with continuous
-  orbit: the mean of the orbit is a fixed vector of `W`.
+  fixed. Then an invariant continuous `ℂ`-linear map `l` vanishes at every vector of `W` with
+  continuous orbit: the mean of the orbit is a fixed vector of `W`.
 
 Notions from other files:
 * `thetaIntegral S T α β f`: the integral over `[U(T)]` of the theta kernel of the datum `f`.
@@ -233,15 +233,16 @@ lemma New.Exchange.eval_eq_zero_of_rotation_fixed {τ : InfinitePlace E}
         simp [h_circle, Circle.norm_coe, RCLike.mul_conj, Measure.real]
     _ = 0 := by simp [integral_comp_toCircle_eq_apply_zero g_diff.differentiableOn, g]
 
-/-- Let a compact group act by bounded operators `ρ g` on a Banach space, and let `W` be a stable
-subspace of finite dimension in which only `0` is fixed. Then an invariant bounded functional `l`
-vanishes at every vector of `W` with continuous orbit: the mean of the orbit is a fixed vector of
-`W`. -/
-lemma New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero {G V : Type*} [Group G]
+/-- Let a compact group act by bounded operators `ρ g` on a Banach space `V`, and let `W` be a
+stable subspace of finite dimension in which only `0` is fixed. Then an invariant continuous
+`ℂ`-linear map `l` from `V` to a Banach space `Y` vanishes at every vector of `W` with
+continuous orbit: the mean of the orbit is a fixed vector of `W`. -/
+lemma New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero {G V Y : Type*} [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [NormedAddCommGroup V]
-    [NormedSpace ℂ V] [CompleteSpace V] (ρ : G →* V →L[ℂ] V) {W : Submodule ℂ V}
+    [NormedSpace ℂ V] [CompleteSpace V] [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+    (ρ : G →* V →L[ℂ] V) {W : Submodule ℂ V}
     [FiniteDimensional ℂ W] (h_stable : ∀ g : G, ∀ w ∈ W, ρ g w ∈ W)
-    (h_fixed : ∀ w ∈ W, (∀ g : G, ρ g w = w) → w = 0) {l : V →L[ℂ] ℂ}
+    (h_fixed : ∀ w ∈ W, (∀ g : G, ρ g w = w) → w = 0) {l : V →L[ℂ] Y}
     (l_inv : ∀ (g : G) (v : V), l (ρ g v) = l v) {v : V} (hv : v ∈ W)
     (h_cont : Continuous fun g : G ↦ ρ g v) : l v = 0 := by
   borelize G
@@ -349,18 +350,19 @@ end Rotation
 
 open NumberField (InfinitePlace)
 
-/-- Right translation by an element of a compact subgroup preserves the left Haar measure of a
-locally compact group: the modular function is `1` on compact subgroups. -/
+/-- Right translation by an element of a compact subgroup preserves every left Haar measure of a
+second-countable locally compact group: the modular function is `1` on compact subgroups. -/
 lemma New.Exchange.haar_map_mul_right_of_isCompact {H : Type*} [Group H] [TopologicalSpace H]
     [IsTopologicalGroup H] [LocallyCompactSpace H] [SecondCountableTopology H]
-    [MeasurableSpace H] [BorelSpace H] {C : Subgroup H} (hC : IsCompact (C : Set H)) (k : C) :
-    (haar : Measure H).map (· * (k : H)) = haar := by
+    [MeasurableSpace H] [BorelSpace H] {μ : Measure H} [IsHaarMeasure μ]
+    {C : Subgroup H} (hC : IsCompact (C : Set H)) (k : C) :
+    μ.map (· * (k : H)) = μ := by
   -- both sides are Haar measures, and they agree on the compact neighbourhood `A * C`, which is
   -- stable under right translation by `k`
   obtain ⟨A, hA, hCA⟩ := exists_compact_superset hC
   let K : TopologicalSpace.PositiveCompacts H := ⟨⟨A * C, hA.mul hC⟩,
     (k : H) * k, subset_interior_mul_left (Set.mul_mem_mul (hCA k.prop) k.prop)⟩
-  have h_eq : (haar : Measure H).map (· * (k : H)) K = haar (K : Set H) := by
+  have h_eq : μ.map (· * (k : H)) K = μ (K : Set H) := by
     simp [K, Set.preimage, (measurableEmbedding_mulRight _).map_apply,
       ← QuotientGroup.preimage_image_mk_eq_mul]
   rw [haarMeasure_unique (map _ _) K, h_eq, ← haarMeasure_unique]

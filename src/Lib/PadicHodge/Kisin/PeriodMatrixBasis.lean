@@ -570,7 +570,6 @@ lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow (hU : c.IsPeriodMatrix U h
     (x : d → Ainf) (y : d → BPlus) (hy : U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x) (δ : Ainf)
     (l g : d → Ainf) (hl : l ᵥ* Q = δ • g) :
     ∃ N : ℕ, ∀ m : ℕ, ∃ z : Ainf, l ⬝ᵥ p ^ N • x - δ * z ∈ span {(p : Ainf), xi} ^ m := by
-  classical
   obtain ⟨u, -, hup⟩ := c.exists_bicommutant_mul_p_eq_one
   obtain ⟨N, hN⟩ := hU.exists_ainfToBPlus_eq_pow_mul
   obtain ⟨k, hk⟩ :=
@@ -702,7 +701,7 @@ variable {p : ℕ} [ThePrime p] {T Γ ι : Type} [AddCommGroup T] [Module ℤ_[p
 `ρ(g) * g M = M`, where `ρ(g)` is the matrix of `ρ g` in `e` and `g` acts on entries through
 `toGp`. -/
 def _root_.New.Period.HasInvariantColumns (ρ : Representation ℤ_[p] Γ T) (e : Basis ι ℤ_[p] T)
-    {B : Type} [CommRing B] [Algebra ℤ_[p] B] [SMul (Gp p) B] (M : Matrix ι ι B) : Prop :=
+    {B : Type} [Semiring B] [Algebra ℤ_[p] B] [SMul (Gp p) B] (M : Matrix ι ι B) : Prop :=
   ∀ g : Γ, (repMatrix ρ e g).map (algebraMap ℤ_[p] B) * M.map (toGp g • ·) = M
 
 /-- `U` over `BPlus` is the period matrix of `ρ` in the basis `e` made from the matrix `M` over

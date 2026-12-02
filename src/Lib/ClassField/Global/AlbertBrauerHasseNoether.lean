@@ -495,6 +495,22 @@ lemma isUnramifiedAtInfinitePlaces_of_mem_ker (hc : ∀ c : Γ, IsComplexConj c 
 open scoped AdicCompletionExtension in
 attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver in
 open TauCeti TauCeti.GlobalNumberFields in
+/-- If `χ` kills every complex conjugation, then `x` is a local norm from `L` at the infinite place
+`v` of `K`. -/
+private lemma isInfiniteLocalNorm_of_complexConj_mem_ker
+    (hc : ∀ c : Γ, IsComplexConj c → c ∈ ker χ) (x : Kˣ) (v : InfinitePlace K) :
+    IsInfiniteLocalNorm K L v x := by
+  -- No real place becomes complex, so the norm at a place above `v` is surjective.
+  rw [isInfiniteLocalNorm_def]
+  obtain ⟨w, hw⟩ := InfinitePlace.comap_surjective (k := K) (K := L) v
+  have : w.LiesOver v := hw ▸ inferInstance
+  have h_unram := isUnramifiedAtInfinitePlaces_of_mem_ker (L := L) hc
+  exact TauCeti.mem_range_normUnits_completion_of_finrank_eq_one K L v
+    ⟨⟨w, inferInstance⟩, (h_unram.isUnramified w).finrank_eq_one v⟩ _
+
+open scoped AdicCompletionExtension in
+attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver in
+open TauCeti TauCeti.GlobalNumberFields in
 /-- Hasse's norm theorem in prime degree. Let `L / K` be Galois of prime degree, cut out by `χ`, and
 let `χ` kill every complex conjugation. If `x` in `Kˣ` has trivial local symbol
 `χ (artinAt Γ v x)` at every finite place `v` of `K`, then `x` is the norm of some `z` in
@@ -515,14 +531,7 @@ lemma exists_map_norm_eq_of_abelianLift_artinAt_eq_one [IsGalois K L]
       obtain ⟨y, hy⟩ := exists_localNorm_of_abelianLift_artinAt (χ := χ) (hx (w.below K))
       rw [isFiniteLocalNorm_def]
       exact hy ▸ localNorm_mem_range_normUnits (K := K) w y
-    · intro v
-      -- No real place becomes complex, so the norm at a place above `v` is surjective.
-      rw [isInfiniteLocalNorm_def]
-      obtain ⟨w, hw⟩ := InfinitePlace.comap_surjective (k := K) (K := L) v
-      have : w.LiesOver v := hw ▸ inferInstance
-      have h_unram := isUnramifiedAtInfinitePlaces_of_mem_ker (L := L) hc
-      exact TauCeti.mem_range_normUnits_completion_of_finrank_eq_one K L v
-        ⟨⟨w, inferInstance⟩, (h_unram.isUnramified w).finrank_eq_one v⟩ _
+    · exact isInfiniteLocalNorm_of_complexConj_mem_ker hc x
   obtain ⟨z, hz⟩ := mem_normGroup_iff.1 h_norm
   exact ⟨z, Units.ext hz⟩
 

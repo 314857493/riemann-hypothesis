@@ -53,17 +53,18 @@ for sources.
 @[expose] public section
 
 open Filter in
-/-- Let `g` be a function on a complex normed space whose derivative has the derivative `D₂` at
+/-- Let `g` be a function between complex normed spaces whose derivative has the derivative `D₂` at
 `w₀`. Suppose that, for all large `k`, the derivative of `g` at `w₀ + k⁻¹ • a` vanishes in the
 direction `u + k⁻¹ • c`. Then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
-lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℂ F] {g : F → ℂ} {D₂ : F →L[ℂ] F →L[ℂ] ℂ} {w₀ a u c : F}
+lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [NormedAddCommGroup G] [NormedSpace ℂ G]
+    {g : F → G} {D₂ : F →L[ℂ] F →L[ℂ] G} {w₀ a u c : F}
     (hD₂ : HasFDerivAt (fderiv ℂ g) D₂ w₀)
     (h_zero : ∀ᶠ k : ℕ in atTop, fderiv ℂ g (w₀ + (k : ℂ)⁻¹ • a) (u + (k : ℂ)⁻¹ • c) = 0) :
     fderiv ℂ g w₀ c = -D₂ a u := by
   -- `δ t` is the derivative of `g` at `w₀ + t • a` in the direction `u + t • c`. It vanishes at
   -- `t = k⁻¹` for large `k`, so its derivative at `0` is zero.
-  let δ (t : ℂ) : ℂ := fderiv ℂ g (w₀ + t • a) (u + t • c)
+  let δ (t : ℂ) : G := fderiv ℂ g (w₀ + t • a) (u + t • c)
   have hδ : HasDerivAt δ (D₂ a u + fderiv ℂ g w₀ c) 0 :=
     ((hD₂.hasLineDerivAt a).clm_apply ((hasFDerivAt_id u).hasLineDerivAt c)).congr_deriv (by simp)
   -- Otherwise `δ` has no zero in a punctured neighbourhood of `0`.

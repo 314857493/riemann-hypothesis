@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.IsOpenUnits
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.Frames.FiberMeasures
 public import New.Spanning.Frames.TopCorrelation
@@ -96,7 +97,7 @@ lemma mul_inv_mem_besselH_of_orbitPoint_eq {A : Type} {𝔰 : Shape} [SemilocalF
     (hl' : l' ∈ T.floorGroup 𝔰.ϱ) (h_point : orbitPoint 𝔰.top l' = orbitPoint 𝔰.top l) :
     l' * l⁻¹ ∈ T.besselH := by
   simpa only [inv_inv] using partialUnitriangularGroup_inf_floorGroup_last.le
-    (inv_mul_mem_of_orbitPoint_eq (inv_mem hl') (inv_mem hl) (by simpa using h_point))
+    (inv_mul_mem_of_orbitPoint_eq (inv_mem hl') (inv_mem hl) h_point)
 
 /-- For `l` in the floor group G^(ϱ) = `T.floorGroup 𝔰.ϱ`, the fixer of the hyperbolic pairs,
 `fiberPairing Z p q` at `orbitPoint 𝔰.top l = l⁻¹ z` is the integral over `k` of the pairing of
@@ -236,9 +237,10 @@ lemma _root_.New.Floors.PlaceData.scaledOrbitalIntegral_mul_left {F : PlaceData 
 /-- Let the elements `β θ` of a group lie in distinct left cosets of a subgroup `K`, so that at most
 one `g * β θ` lies in `K`. If `c θ ≤ b` whenever `g * β θ ∈ K`, then the sum of the `c θ` over the
 `θ` with `g * β θ ∈ K` is at most `b`. -/
-lemma _root_.New.Floors.sum_indicator_mul_le_of_inv_mul_mem {G i : Type*} [Group G] [Fintype i]
-    {K : Subgroup G} {β : i → G} (h_sep : ∀ θ θ' : i, (β θ)⁻¹ * β θ' ∈ K → θ = θ') {g : G}
-    {c : i → ℝ≥0∞} {b : ℝ≥0∞} (h_le : ∀ θ : i, g * β θ ∈ K → c θ ≤ b) :
+lemma _root_.New.Floors.sum_indicator_mul_le_of_inv_mul_mem {G i α : Type*} [Group G] [Fintype i]
+    [AddCommMonoid α] [Preorder α] [CanonicallyOrderedAdd α] {K : Subgroup G} {β : i → G}
+    (h_sep : ∀ θ θ' : i, (β θ)⁻¹ * β θ' ∈ K → θ = θ') {g : G} {c : i → α} {b : α}
+    (h_le : ∀ θ : i, g * β θ ∈ K → c θ ≤ b) :
     ∑ θ : i, (K : Set G).indicator (fun _ : G ↦ c θ) (g * β θ) ≤ b := by
   by_cases h_mem : ∃ θ : i, g * β θ ∈ K
   · obtain ⟨θ, hθ⟩ := h_mem
@@ -386,11 +388,7 @@ lemma exists_section_orbitPoint {F : PlaceData ι T (m + 1)} [h : P.IsLargeLatti
       (nhds (orbitPoint 𝔰.top l)) (nhds z) :=
     Continuous.tendsto' (by fun_prop) _ _ (orbitPoint_eq_iff.1 rfl)
   have h_inv : ContinuousAt Ring.inverse (z (𝔰.besselFrame 𝔰.top)) := by
-    have hz_one : z (𝔰.besselFrame 𝔰.top) = (1 : Aˣ) := Pi.single_eq_same _ _
-    have h_units : Continuous fun a : Aˣ ↦ Ring.inverse (a : A) :=
-      Units.continuous_coe_inv.congr (by simp)
-    rw [hz_one]
-    exact h_open.continuousAt_iff.1 h_units.continuousAt
+    simpa [z] using IsOpenUnits.continuousAt_ringInverse (1 : Aˣ)
   have h_eichler : Tendsto (topEichler hu_dual hu_last) (nhds z) (nhds 1) := by
     rw [← topEichler_single hu_dual hu_last]
     exact continuousAt_topEichler hu_dual hu_last h_inv

@@ -569,7 +569,7 @@ lemma New.aeval_eq_of_forall_map_dvd_sub {K S A : Type} [Field K] [CommRing S] [
 
 /-- Each orbit of a permutation `τ` of a finite type has a representative `r a`, and the position
 `j a` of `a` on its orbit, counted from `r a`, grows by one modulo the period under `τ`. -/
-lemma New.exists_orbit_representatives {α : Type} [Finite α] (τ : α ≃ α) :
+lemma New.exists_orbit_representatives {α : Type*} [Finite α] (τ : α ≃ α) :
     ∃ (r : α → α) (j : α → ℕ),
       (∀ a : α, r (τ a) = r a) ∧
       (∀ a : α, j a < minimalPeriod τ (r a)) ∧
@@ -590,13 +590,13 @@ lemma New.exists_orbit_representatives {α : Type} [Finite α] (τ : α ≃ α) 
     rw [← hr (τ a), iterate_mod_minimalPeriod_eq, r_τ, iterate_succ_apply', ← hr a]
   exact iterate_injOn_Iio_minimalPeriod (j_lt (τ a)) (Nat.mod_lt _ (j_lt (τ a)).pos) h_iter
 
-/-- Transport along the orbits of `τ`. Let `θ a` read `B` in a star ring `A a`, with
+/-- Transport along the orbits of `τ`. Let `θ a` read `B` in a star semiring `A a`, with
 `θ (τ a) (T b) = u (τ a) * g a (θ a b)` for units `u`. If at each `a` some `b` with `θ a b` a unit
 and `y` in `Y a` make `star (θ a b) * (ι a y * θ a (T^[period of a] b))` self-adjoint, then some
 `y a`, `c a` make `ι a (y a) * θ a (T b)` a unit and `star (θ a b)` times it self-adjoint, at every
 `a`, whenever `θ a b = θ a (c a)` for all `a`. -/
-lemma New.exists_isSelfAdjoint_along_orbits {α B : Type} [Finite α] {A Y : α → Type}
-    [∀ a : α, CommRing (A a)] [∀ a : α, StarRing (A a)] [∀ a : α, Monoid (Y a)] (τ : α ≃ α)
+lemma New.exists_isSelfAdjoint_along_orbits {α B : Type*} [Finite α] {A Y : α → Type*}
+    [∀ a : α, Semiring (A a)] [∀ a : α, StarRing (A a)] [∀ a : α, Monoid (Y a)] (τ : α ≃ α)
     (θ : ∀ a : α, B → A a) (ι : ∀ a : α, Y a →* (A a)ˣ) (g : ∀ a : α, A a →+* A (τ a))
     {u : ∀ a : α, A a} (hu : ∀ a : α, IsUnit (u a)) {T : B → B}
     (hT : ∀ (a : α) (b : B), θ (τ a) (T b) = u (τ a) * g a (θ a b))

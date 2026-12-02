@@ -77,7 +77,7 @@ variable {E : Type} [Field E] [CMType E] {μ : InfinitePlace E → ℤ} {𝔠 : 
   [Fintype r] [DecidableEq r] [Fintype r'] [DecidableEq r'] {s : n → ℤˣ} {s' : n' → ℤˣ}
 variable {t : r → ℤˣ} {t' : r' → ℤˣ} {W : Space E n s} {W' : Space E n' s'} {V : Space E r t}
   {V' : Space E r' t'} {b : Type} {ν : AutChar E}
-  (A : W'.Splitting W Unit) (X : V'.Splitting V Unit) [IsBaseAdapted A]
+  (A : W'.Splitting W Unit) (X : V'.Splitting V Unit)
 
 /-- Adding `card b` hyperbolic planes to `W` multiplies the twisted character
 `rankTwist ν n = ν * upsilonU1 ^ (card n / 2)` by `upsilonU1 ^ card b`. -/
@@ -129,7 +129,7 @@ theorem pairWeil_stdRowDatum_eq_self [Fintype b] [DecidableEq b]
 variable (𝔠) in
 /-- The datum of the pair `(W', V')` with `v` at the real places and, at the places
 `𝔠.ramifiedPlaces`, the standard datum of `y` composed with the projection to `W`. -/
-abbrev planeDatum (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
+abbrev planeDatum [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
     (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) :
     𝒮 (W'.hom V') :=
   localDatum W' V' v (stdRowDatum σ' 𝔠.semilocalChar (y * (adaptedFrame 𝔠.readsAt A).dualI))
@@ -138,7 +138,7 @@ abbrev planeDatum (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
 variable (𝔠 V') in
 /-- The constant term along `A`, at the point `(u, g)` of the Levi subgroup, of the theta integral
 of `(W', V')` on `planeDatum 𝔠 A σ' v y`. -/
-abbrev planeConstantTerm (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
+abbrev planeConstantTerm [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
     (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) (u : (𝔸 E)ˣ) (g : G E s) : ℂ :=
   ∫ q : Matrix n Unit (𝔸 E) × Matrix Unit Unit (𝔸 E),
     thetaLarge W' V' 𝔠 v (stdRowDatum σ' 𝔠.semilocalChar (y * (adaptedFrame 𝔠.readsAt A).dualI))
@@ -147,7 +147,7 @@ abbrev planeConstantTerm (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
 /-- For every matrix `y` the datum `planeDatum 𝔠 A σ' v y` (`v` at the real places, the standard
 datum of `y` composed with the projection to `W` at the places `𝔠.ramifiedPlaces`) has zero source
 term at `0` along the splitting `A` of the plane of `W'`. -/
-theorem homSlice_zero_planeDatum (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
+theorem homSlice_zero_planeDatum [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
     (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) : A.homSlice V' 0 (planeDatum 𝔠 A σ' v y) = 0 := by
   set N : IntegralFrame (LocProd 𝔠.ramifiedPlaces) n' n Unit := adaptedFrame 𝔠.readsAt A
   -- The function is 0 at every `w` with `w * N.K = 0`: on its support the rows of `y * N.dualI` and
@@ -177,7 +177,7 @@ vector (all Fock moments finite), let `y` be a matrix over the completions at th
 `stdRowDatum σ 𝔠.semilocalChar y` at `𝔠.ramifiedPlaces` and the vacuum elsewhere is integrable. The
 measure is the quotient measure on `[U(V)]` times Haar measure on the cone (the maximal compact
 subgroup of `U(V')` times the real ideles). -/
-theorem integrable_theta_cone [IsBaseAdapted X]
+theorem integrable_theta_cone [IsBaseAdapted A] [IsBaseAdapted X]
     (σ : b ⊕ r ≃ n) (ψ : AutChar E) (β : Bool) {x : ℝ} (hx : 0 < x)
     {v : PairFock E s' t'} (hv : IsSchwartzVector v) (y : Matrix b n (LocProd 𝔠.ramifiedPlaces))
       (g : G E s) :
@@ -228,7 +228,6 @@ def lineValue (f : 𝒮 (W'.hom V')) (g : G E s) (β : Bool) (α : 𝔸 E) (h : 
   pairTheta W V (rankTwist ν⁻¹ n) (rankTwist ν⁻¹ n)
     (lineTerm A X β α (pairWeil W' V' (rankTwist ν⁻¹ n') (rankTwist ν⁻¹ n') (1, k) f)) (g, h)
 
-omit [IsBaseAdapted A] in
 /-- Let `rk W = card n` be even, and `u = 1` or `rk V = card n`. The Levi points `(u, g)` of `U(W')`
 and `(a, h)` of `U(V')` move the line by `a u`. Move `f` by these points and `k`, take its line term
 at `ξ` (`lineTerm A X β ξ`, a datum of `(W, V)`) and multiply the theta value of this term by the
@@ -276,7 +275,6 @@ theorem theta_lineTerm_levi (hn : 2 ∣ card n) {u : (𝔸 E)ˣ} (hu : u = 1 ∨
     simp [circleChar_inv_apply, field]
   rw [h_move, ← mul_assoc, h_factor, mul_right_comm]
 
-omit [IsBaseAdapted A] in
 /-- Poisson's formula on the line over all `ξ ∈ E`. Let `E` be a CM field with Weil data, let `A`
 and `X` split a hyperbolic plane off `W'` and `V'`, and let `rk W = card n` be even. For a
 character `ν`, a Schwartz function `f` on `W'.hom V'`, points `g`, `h`, `k` of `U(W)`, `U(V)` and
@@ -313,7 +311,6 @@ private lemma tsum_lineValue_poisson_all (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V
   -- Cancel the common factor `ν̃(a) |a| ^ e`.
   exact mul_left_cancel₀ h_ne (by linear_combination h_poisson)
 
-omit [IsBaseAdapted A] in
 /-- Poisson's formula on the line. Let `E` be a CM field with Weil data, let `A` and `X` split a
 hyperbolic plane off `W'` and `V'`, and let `rk W = card n` be even. Let
 `lineValue ν A X f g β α h k` be the theta kernel of `(W, V)` at `(g, h)` on the line term at `α` of
@@ -346,7 +343,6 @@ def zetaIntegrand (f : 𝒮 (W'.hom V')) (g : G E s) (u : (𝔸 E)ˣ) (x : ℝ)
     (∑' ξ : Eˣ, lineValue ν A X f g true (toAdele ξ.val * (p.1.1 * u : (𝔸 E)ˣ)) p.1.2 p.2) *
     (ideleAbs (p.1.1 * u) ^ x : ℝ)
 
-omit [IsBaseAdapted A] in
 /-- Let `rk W` be even and suppose that `lineValue` vanishes at `0` on both sides. Then Tate's
 integrand at `x` (for `β = true`) or `1 - x` (for `β = false`) is the sum over `ξ : Eˣ` of
 `ν̃(z) |z| ^ x` times `lineValue` on the side `β` at `z`, where `z` is `ξ` times the value at
@@ -378,7 +374,7 @@ theorem zetaIntegrand_eq_tsum (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G 
     ring
   · simp [poissonVariable_true]
 
-variable [IsBaseAdapted X]
+variable [IsBaseAdapted A] [IsBaseAdapted X]
 
 variable (W V 𝔠) in
 /-- The theta kernel of `(W, V)` at `(g, h)` on the standard datum of `y`, as a linear form in the
@@ -720,7 +716,6 @@ theorem exists_planeConstantTerm_eq_integral (A : W'.Splitting W Unit) (X : V'.S
       Integrable Θ (zetaMeasure V t') →
         planeConstantTerm 𝔠 V' A σ' v y u g =
           c * ∫ p : ((𝔸 E)ˣ × G E t) × maxCompact E t', Θ p ∂zetaMeasure V t' := by
-  classical
   obtain ⟨c, hc, h_unfold⟩ := exists_unfold_constant_term A X
   refine ⟨c, hc, ?_⟩
   intro μ 𝔠 v hv y g u hu Θ h_int

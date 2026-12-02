@@ -65,11 +65,12 @@ section LieExponential
 
 open Filter Topology Submodule AddSubgroup tangentConeAt Ultrafilter
 
-/-- Let `φ : G → V` be a chart at `0` of a commutative group `G` with inverse `ψ`: `ψ 0 = 0` and
-`φ ∘ ψ = id` near `0`. If addition read in the chart, `(v, w) ↦ φ (ψ v + ψ w)`, is analytic at `0`,
-then its strict derivative at `0` is `(v, w) ↦ v + w`: on each axis the map is `φ ∘ ψ`. -/
-lemma New.hasStrictFDerivAt_chart_add {G V : Type*} [AddCommGroup G] [FinComplexSpace V] {φ : G → V}
-    {ψ : V → G} (ψ_zero : ψ 0 = 0) (h_right : φ ∘ ψ =ᶠ[𝓝 0] id)
+/-- Let `φ : G → V` be a chart at `0` of a type `G` with addition and `0`, with inverse `ψ`:
+`ψ 0 = 0` and `φ ∘ ψ = id` near `0`. If addition read in the chart, `(v, w) ↦ φ (ψ v + ψ w)`, is
+analytic at `0`, then its strict derivative at `0` is `(v, w) ↦ v + w`: on each axis the map is
+`φ ∘ ψ`. -/
+lemma New.hasStrictFDerivAt_chart_add {G V : Type*} [AddZeroClass G] [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {φ : G → V} {ψ : V → G} (ψ_zero : ψ 0 = 0) (h_right : φ ∘ ψ =ᶠ[𝓝 0] id)
     (h_add : AnalyticAt ℂ (fun p : V × V ↦ φ (ψ p.1 + ψ p.2)) 0) :
     HasStrictFDerivAt (𝕜 := ℂ) (fun p : V × V ↦ φ (ψ p.1 + ψ p.2)) (ContinuousLinearMap.coprod 1 1)
       0 := by
@@ -91,8 +92,8 @@ lemma New.hasStrictFDerivAt_chart_add {G V : Type*} [AddCommGroup G] [FinComplex
 /-- Multiples in a chart: as long as `n • b` is small, `n • ψ b` stays in the set `C` on which `ψ`
 inverts `φ`, and its coordinate is `n • b` up to a relative error `ε`. Here `φ 0 = 0`,
 addition read in the chart stays in `C` near `0`, and its strict derivative at `0` is addition. -/
-lemma New.exists_chart_nsmul_approx {G V : Type*} [AddCommGroup G] [FinComplexSpace V] {φ : G → V}
-    {ψ : V → G} (h0 : φ 0 = 0) {C : Set G} (zero_mem : 0 ∈ C)
+lemma New.exists_chart_nsmul_approx {G V : Type*} [AddMonoid G] [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0) {C : Set G} (zero_mem : 0 ∈ C)
     (hC : ∀ x ∈ C, ψ (φ x) = x) (add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C)
     (add_deriv :
       HasStrictFDerivAt (𝕜 := ℂ) (fun p : V × V ↦ φ (ψ p.1 + ψ p.2))
@@ -567,7 +568,6 @@ lemma exists_holomorphic_chart (hd : SmoothOfRelativeDimension d A.hom) (x : Com
         HolomorphicAt (fun z : P ↦ (γ z).1) w →
         AnalyticAt ℂ (φ ∘ γ) w ∧
         ∀ v : P, IsFirstOrderConst (fun z : P ↦ (γ z).1) w v → fderiv ℂ (φ ∘ γ) w v = 0 := by
-  classical
   -- Near x the scheme is cut out of affine space ℂ^ι by equations F with onto derivative. The
   -- chart of the scheme is the chart c of the zeros of F (`exists_zero_set_chart`), applied to
   -- the coordinates of a point.

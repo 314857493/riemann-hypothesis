@@ -194,15 +194,14 @@ open CategoryTheory AlgebraicGeometry Limits MonoidalCategory CartesianMonoidalC
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {V ι κ : Type} [FinComplexSpace V] {S : Scheme} [IsReduced S] [IsLocallyNoetherian S]
-  [Finite ι] {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
+variable {V ι κ : Type} [FinComplexSpace V] {S : Scheme} {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
 
 open HasRingHomProperty MorphismProperty Hom in
-omit [IsReduced S] in
 /-- A flat proper commutative group scheme A over a locally noetherian S is smooth if every point of
 S specialises to the image of a point over an algebraically closed field along which the fibre of A
 is reduced. -/
-lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [IsProper A.hom]
+lemma smooth_of_allSpecializeTo_isReduced [IsLocallyNoetherian S] {A : Over S} [AddObj A]
+    [Flat A.hom] [IsProper A.hom]
     (h_reduced : AllSpecializeTo S fun t ↦ AlgebraicGeometry.IsReduced (Limits.pullback A.hom t)) :
     Smooth A.hom := by
   -- The smooth locus is open, so it suffices that every y specialises to a point x in it.
@@ -261,7 +260,6 @@ lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [
           (Spec.map (π.appLE U W hWU) _))) h_fibre))
   exact h_alg_smooth.formallySmooth
 
-omit [IsReduced S] [Finite ι] in
 /-- Group and module laws by density. Let `V` be a finite-dimensional complex space, `O` a
 commutative ring and `S` locally noetherian with complex points `η i` and a dense subfamily
 `η ∘ j`. Let `A` be flat and proper over `S` with a reduced geometric fibre at
@@ -270,7 +268,8 @@ separate `A` and, for each `i`, the `e i v` separate the fibre of `A` over `η i
 the zero and the action `F i` of `O` on `V` extend to morphisms `m`, `o` and `f c` of `A`, then `A`
 is an abelian scheme with an `O`-module structure, each `e i` is additive, and
 `c • e i z = e i (F i c z)`. -/
-lemma exists_isAbelianScheme (j : ι → κ) (hη : IsDenseFamily fun i : ι ↦ η (j i)) {O : Type}
+lemma exists_isAbelianScheme [IsLocallyNoetherian S] (j : ι → κ)
+    (hη : IsDenseFamily fun i : ι ↦ η (j i)) {O : Type}
     [CommRing O] {A : Over S} {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)}
     (he_sep : ∀ i : κ, IsSeparatingFamily fun v : V ↦ (lift (e i v) (𝟙 (Over.mk (η i)))).left)
     (h_sep : IsSeparatingFamily fun s : κ × V ↦ (e s.1 s.2).left) [Flat A.hom] [IsProper A.hom]
@@ -1021,7 +1020,8 @@ lemma Variety.exists_uniformisation_pullback_of_isSeparatingFamily {E : Type} [F
 
 end LevelCoordinates
 
-omit [IsLocallyNoetherian S] in
+variable [IsReduced S] [Finite ι]
+
 /-- The signature condition for `A`: at every point `s` of `S` with values in a local ring there are
 coordinates of `A` at `0` in which `𝓞 E` acts on the Lie algebra by matrices `m` with the signature
 given by `β` and `b` (`HasSignature`). `Φ v₀` is the embedding of `E` into `ℂ` at the base place
@@ -1062,7 +1062,8 @@ coordinates at the complex points `η i` are the theta functions of the theta to
 is, under the further hypotheses of the statement, the base of a theta family whose object at each
 `η i` is modelled on `x i`. Here `S` is reduced and locally noetherian, `V` is a finite-dimensional
 complex space, and `Φ v₀` is the embedding of `E` into `ℂ` at the base place `v₀`. -/
-theorem Variety.exists_thetaFamily_of_points (j : ι → κ) (hη : IsDenseFamily fun i : ι ↦ η (j i))
+theorem Variety.exists_thetaFamily_of_points [IsLocallyNoetherian S] (j : ι → κ)
+    (hη : IsDenseFamily fun i : ι ↦ η (j i))
     {E : Type} [Field E] [CMBase E] {D : PEL E} {R : CommRingCat} {π : S ⟶ Spec R}
     {φ : 𝓞 E →+* R} (hφ : Mono (specMap φ))
     (hη_base : ∀ (i : κ) (d : 𝓞 E), (preimage (η i ≫ π ≫ specMap φ)).hom d = Φ v₀ d.val)

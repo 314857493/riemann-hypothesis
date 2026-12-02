@@ -318,7 +318,7 @@ lemma New.norm_rpow_sum_cost_eq_prod_congruenceModulus {p : ℕ} [Fact p.Prime] 
 
 /-- Coordinate `a` of the new direction `k` for the place `τ` and the height `h`: the combination
 `∑ k' : Fin h, g τ h k k' * y τ a k'` of the given directions `y τ · k'`. -/
-def New.newDirection {Φ n R : Type} [CommRing R] (g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) R)
+def New.newDirection {Φ n R : Type} [Semiring R] (g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) R)
     (y : Φ → n → ℕ → R) (τ : Φ) (h : ℕ) (k : Fin h) (a : n) : R :=
   g τ h k ⬝ᵥ fun k' : Fin h ↦ y τ a k'
 
@@ -326,7 +326,7 @@ def New.newDirection {Φ n R : Type} [CommRing R] (g : Φ → ∀ h : ℕ, Matri
 They are indexed by `e ∈ S`, `σ`, the side of the pairing from `σ` to `pr e σ`, and the form
 (`none` for the pairing with direction `0` at the other place, taking `p ^ e`-th roots at the source
 and `p ^ e`-th powers at the partner; `some l` for the `l`-th entry of the row). -/
-def New.congruenceForm {O Φ n : Type*} [CommRing O] [Fintype n] (p : ℕ) (pr : ℕ → Φ → Φ)
+def New.congruenceForm {O Φ n : Type*} [Semiring O] [Fintype n] (p : ℕ) (pr : ℕ → Φ → Φ)
     (S : Finset ℕ) (root : ℕ → O → O) (y : Φ → n → ℕ → O) (τ : Φ) (h : ℕ) :
     S × Φ × PairingSide × Option (Fin h) → Fin h → O
   | (e, σ, .source, none) => fun k ↦ ∑ a : n, root e (y (pr e σ) a 0) * y τ a k

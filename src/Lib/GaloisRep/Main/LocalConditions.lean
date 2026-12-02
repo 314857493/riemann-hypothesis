@@ -244,7 +244,7 @@ section LocalTransfer
 open Matrix Topology New.Period
 
 /-- If `P' * P = 1`, then `P *ᵥ x = 0` only for `x = 0`. -/
-private lemma Matrix.eq_zero_of_mulVec_eq_zero_of_mul_eq_one {R m m' : Type*} [CommRing R]
+private lemma Matrix.eq_zero_of_mulVec_eq_zero_of_mul_eq_one {R m m' : Type*} [Semiring R]
     [Fintype m] [DecidableEq m] [Fintype m'] {P : Matrix m' m R} {P' : Matrix m m' R}
     (hP : P' * P = 1) {x : m → R} (hx : P *ᵥ x = 0) : x = 0 := by
   rw [← one_mulVec x, ← hP, ← mulVec_mulVec, hx, mulVec_zero]

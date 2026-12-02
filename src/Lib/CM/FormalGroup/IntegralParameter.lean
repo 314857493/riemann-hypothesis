@@ -199,18 +199,27 @@ lemma exists_mul_eq_one (hB : IsSeriesGenerator B T) {f : ℂ_[p]⟦X⟧} (hf : 
   refine ⟨subst T (seriesToCp v), (hB.mem_iff _).2 ⟨v, rfl⟩, ?_⟩
   simp [← coe_substAlgHom (.of_constantCoeff_zero' hT₀), ← map_mul, hv]
 
+/-- Let `B = 𝒪[[T]]` (`IsSeriesGenerator B T`: `T = X + ⋯` and `B` is the ring of all integral
+series in `T`), let `f` be a series with integral coefficients (an element of the range of
+`seriesToCp`) and `h ∈ B` without constant term. Then `f(h) ∈ B`. -/
+lemma subst_mem (hB : IsSeriesGenerator B T)
+    {f h : ℂ_[p]⟦X⟧} (hf : f ∈ seriesToCp.range) (hh : h ∈ B) (hh_zero : constantCoeff h = 0) :
+    f.subst h ∈ B := by
+  obtain ⟨G, rfl⟩ : ∃ G : (valRingCp p)⟦X⟧, seriesToCp G = f := hf
+  obtain ⟨F, rfl⟩ := (hB.mem_iff h).1 hh
+  have hF : constantCoeff F = 0 := by
+    simpa [constantCoeff_subst_of_constantCoeff_zero' hB.constantCoeff_eq_zero,
+      constantCoeff_seriesToCp] using hh_zero
+  exact (hB.mem_iff _).2 ⟨G.subst F, (subst_seriesToCp_subst hB.constantCoeff_eq_zero hF G).symm⟩
+
 /-- Let `B = 𝔬[[T]]` be the ring of series in `T` over the valuation ring `𝔬` of `ℂ_[p]`. If
 `T(a X)` lies in `B`, then `B` is stable under `f ↦ f(a X)`. -/
 lemma rescale_mem (hB : IsSeriesGenerator B T) {a : ℂ_[p]} {f : ℂ_[p]⟦X⟧} (hT : rescale a T ∈ B)
     (hf : f ∈ B) : rescale a f ∈ B := by
-  -- If `T(a X) = u(T)` and `f = g(T)`, then `f(a X) = (g ∘ u)(T)`.
-  have hT₀ : constantCoeff T = 0 := hB.constantCoeff_eq_zero
-  obtain ⟨u, hu⟩ := (hB.mem_iff _).1 hT
+  -- Write `f = g(T)` with `g` integral, then substitute `T(a X)` into `g`.
   obtain ⟨g, rfl⟩ := (hB.mem_iff f).1 hf
-  have hu₀ : constantCoeff u = 0 := by
-    simpa [hT₀, constantCoeff_seriesToCp] using (congrArg constantCoeff hu).symm
-  refine (hB.mem_iff _).2 ⟨subst u g, ?_⟩
-  rw [rescale_subst hT₀, hu, subst_seriesToCp_subst hT₀ hu₀]
+  rw [rescale_subst hB.constantCoeff_eq_zero]
+  exact hB.subst_mem ⟨g, rfl⟩ hT (by simp [hB.constantCoeff_eq_zero])
 
 end IsSeriesGenerator
 
@@ -334,7 +343,7 @@ variable {p : ℕ} [Fact p.Prime] {m r n : ℕ} {f T : ℂ_[p]⟦X⟧}
 /-- The embedding `seriesToCp` of series over the valuation ring of `ℂ_[p]` into `ℂ_[p]⟦X⟧` is
 injective. -/
 lemma seriesToCp_injective : Function.Injective (seriesToCp : (valRingCp p)⟦X⟧ → ℂ_[p]⟦X⟧) :=
-  map_injective (valRingCp p).subtype Subtype.coe_injective
+  PowerSeries.map_injective (valRingCp p).subtype Subtype.coe_injective
 
 /-- The part of `f` in degrees `≡ r` mod `m`. -/
 noncomputable def congruencePart (m r : ℕ) (f : ℂ_[p]⟦X⟧) : ℂ_[p]⟦X⟧ :=

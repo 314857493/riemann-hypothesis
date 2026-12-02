@@ -31,11 +31,12 @@ namespace New
 and `β` a cutoff, that is, a measurable weight with `∫_H β (h • x) dν = 1` for every `x`. A
 measurable `H`-invariant function `f` is integrable for the quotient measure `orbitMeasure ν μ`
 (the measure `μ` weighted by a chosen cutoff) if and only if `β • f` is integrable for `μ`. -/
-lemma IsCutoff.integrable_orbitMeasure_iff {H X : Type*} [Group H] [MeasurableSpace H]
+lemma IsCutoff.integrable_orbitMeasure_iff {H X E : Type*} [Group H] [MeasurableSpace H]
     [MeasurableInv H] [MeasurableSpace X] [MulAction H X] [MeasurableSMul₂ H X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     {ν : Measure H} [SFinite ν] [ν.IsInvInvariant]
     {μ : Measure X} [SFinite μ] [SMulInvariantMeasure H X μ]
-    {β : X → ENNReal} (hβ : IsCutoff ν β) {f : X → ℂ}
+    {β : X → ENNReal} (hβ : IsCutoff ν β) {f : X → E}
     (h_inv : ∀ (h : H) (x : X), f (h • x) = f x) (hf : Measurable f) :
     Integrable f (orbitMeasure ν μ) ↔ Integrable (fun x : X ↦ (β x).toReal • f x) μ := by
   have hβ_meas : Measurable β := hβ.1
@@ -48,11 +49,12 @@ Let the translates under `Λ` of the measurable weight `β` on `G` add up to one
 `β ν` compute integrals over `Λ \ G` and `Λ \ R`. If `F` on `R × G` is measurable, invariant under
 the diagonal action of `Λ` and integrable over `(Λ \ R) × G`, then
 `∫_{Λ \ G} ∫_R F = ∫_{Λ \ R} ∫_G F`. -/
-theorem integral_cutoff_swap {G Λ : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
-    [Group Λ] [Countable Λ] {R : Subgroup G}
+theorem integral_cutoff_swap {G Λ E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
+    [Group Λ] [Countable Λ] [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {R : Subgroup G}
     (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant]
     (ν : Measure R) [SFinite ν] [ν.IsMulLeftInvariant] (i : Λ →* R) {β : G → ENNReal}
-    (hβ : Measurable β) (hβ_one : ∀ x : G, ∑' l : Λ, β (i l * x) = 1) {F : R × G → ℂ}
+    (hβ : Measurable β) (hβ_one : ∀ x : G, ∑' l : Λ, β (i l * x) = 1) {F : R × G → E}
     (hF : Measurable F) (hF_inv : ∀ (l : Λ) (s : R) (x : G), F (i l * s, i l * x) = F (s, x))
     (h_int : Integrable (fun p : R × G ↦ (β p.1).toReal • F p) (ν.prod μ)) :
     ∫ x : G, (β x).toReal • ∫ s : R, F (s, x) ∂ν ∂μ =

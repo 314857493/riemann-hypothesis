@@ -53,7 +53,7 @@ noncomputable section
 
 /-- For an additive map χ from ℚ and a nonzero natural number n, n times the map x ↦ χ(x / n) is
 χ. -/
-theorem AddMonoidHom.nsmul_comp_mulRight_inv_natCast {G : Type*} [AddCommGroup G] (χ : ℚ →+ G)
+theorem AddMonoidHom.nsmul_comp_mulRight_inv_natCast {G : Type*} [AddCommMonoid G] (χ : ℚ →+ G)
     (n : ℕ) [NeZero n] : n • χ.comp (AddMonoidHom.mulRight (n : ℚ)⁻¹) = χ := by
   ext
   simp [← map_nsmul, mul_left_comm]

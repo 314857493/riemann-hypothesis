@@ -295,6 +295,54 @@ theorem HCParam.IsKHighest.isKDominant_of_isUnitaryRep (hu : IsUnitaryRep A π B
     simp_all [ρ.apply_apply_eq_swap_add_bracket, IsKHighest, sub_smul]
   simp_all [hu.pos (ι v) hv_ne]
 
+omit [CompleteSpace X] in
+/-- For `n ≥ 1`, let `l = 2λ` be a parameter for the signs `ε` with gap `500 n³ + A`, let `π` be a
+representation of `U(diag ε)` on `X` as in `New.IsUnitaryRep` with form `B` and derivative `ρ`
+along `ι`, and let `v` be `K`-highest of weight `ν`, where `ν` is `K`-dominant for the order `-l`
+(`ν b ≤ ν a` whenever `ε a = ε b` and `l b < l a`) and `ν - New.HCParam.lowestKType l` lies outside
+`New.HCParam.rootCone l`. Then for all `y` in `U(diag ε)` and `w` in `X`, the coefficient
+`g ↦ B (π y⁻¹ (π g w)) (ι v)` integrates to zero over `U(diag ε)` against
+`c_λ = New.HCParam.dsCoeff l`. -/
+private lemma integral_dsCoeff_mul_form_eq_zero (hg : l.HasLargeGap A) (hu : IsUnitaryRep A π B)
+    (hd : IsDerivedAction π ι ρ) {ν : n → ℤ} (hv : l.IsKHighest ρ ν v)
+    (hν : IsKDominant ε (-l) ν) (hν_cone : ν - l.lowestKType ∉ l.rootCone) (y : USign ε) (w : X) :
+    ∫ g : USign ε, l.dsCoeff g * B (π y⁻¹ (π g w)) (ι v) = 0 := by
+  -- `B` is an inner product for which `π` acts by isometries; so its coefficients are bounded.
+  obtain ⟨H, _, _, j, h_inner, h_norm⟩ := hu.exists_innerProductSpace
+  let T : ℂ := (toHCParam ε ν).kTypeNormSq
+  have h_vec (w : X) :
+      ∫ k : maxCompactU ε, conj (weightMinors ν k) * B (π k.val⁻¹ w) (ι v) ∂haarK ε =
+        T * B w (ι v) := by
+    simpa [T, hu.form_apply_eq_form_inv_apply] using
+      hv.integral_conj_weightMinors_mul hu hd hν (B w)
+  have h_psi (g : USign ε) :
+      ∫ k : maxCompactU ε, conj (weightMinors ν k) * l.dsCoeff ↑(y * k * g) ∂haarK ε = 0 :=
+    integral_conj_weightMinors_mul_dsCoeff_eq_zero hg y g hν hν_cone
+  -- Move the average over `K` from the coefficient to `dsCoeff`: `integral_conv` evaluates one
+  -- double integral with the average on the coefficient (`on_vec`) or on `dsCoeff` (`on_psi`).
+  have h_bdd : IsBoundedMeasurable fun g : USign ε ↦ B w (π g⁻¹ (ι v)) :=
+    .of_continuous ⟨‖j w‖ * ‖j (ι v)‖, fun g ↦ by grw [← h_inner, norm_inner_le_norm, h_norm]⟩
+  obtain ⟨on_vec, on_psi⟩ :=
+    integral_conv (fun k : maxCompactU ε ↦ (y * k.val)⁻¹) (ν := haarK ε)
+      (k := fun k : maxCompactU ε ↦ conj (weightMinors ν k))
+      (integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero])))
+      (hg.integrable l.dsGenerator) h_bdd
+  have h_exchange :
+      ∫ g : USign ε, l.dsCoeff g *
+        (∫ k : maxCompactU ε, conj (weightMinors ν k) *
+          B w (π ((y * k)⁻¹ * g)⁻¹ (ι v)) ∂haarK ε) =
+      ∫ g : USign ε, (∫ k : maxCompactU ε, conj (weightMinors ν k) *
+          l.dsCoeff ↑(y * k * g) ∂haarK ε) * B w (π g⁻¹ (ι v)) := by
+    simpa using on_vec.symm.trans on_psi
+  have h_average (g : USign ε) :
+      ∫ k : maxCompactU ε, conj (weightMinors ν k) *
+        B w (π ((y * k)⁻¹ * g)⁻¹ (ι v)) ∂haarK ε = T * B (π y⁻¹ (π g w)) (ι v) := by
+    simpa [hu.form_apply_eq_form_inv_apply, rep_apply_apply, mul_assoc, -map_mul] using
+      h_vec (π y⁻¹ (π g w))
+  simp only [h_average, h_psi, zero_mul, integral_zero, mul_left_comm (l.dsCoeff _),
+    integral_const_mul] at h_exchange
+  exact (mul_eq_zero.1 h_exchange).resolve_left (by simp [T, ne_of_gt])
+
 /-- Let `λ = l / 2` have gap `500 n³ + A`, let `π` be as in `New.IsUnitaryRep` with derivative `ρ`
 along `ι`, and let `v` be `K`-highest of weight `ν`. Suppose `ν - New.HCParam.lowestKType l` lies
 outside `New.HCParam.rootCone l`, the cone of integer vectors `β` with `o ⬝ᵥ β ≤ 0` for every
@@ -310,44 +358,10 @@ theorem integratedRep_eq_zero_of_notMem_rootCone (hg : l.HasLargeGap A)
   -- against any coefficient of `π y (ι v)` vanishes, and the form of
   -- `integratedRep π l.dsKernel (π y (ι v))` with itself is one of these.
   by_contra h_ne
-  -- `B` is an inner product for which `π` acts by isometries; so its coefficients are bounded.
-  obtain ⟨H, _, _, j, h_inner, h_norm⟩ := hu.exists_innerProductSpace
   have hν : IsKDominant ε (-l) ν :=
     hv.isKDominant_of_isUnitaryRep hu hd fun h_zero ↦ h_ne (by simp [h_zero])
-  let T : ℂ := (toHCParam ε ν).kTypeNormSq
-  have h_vec (w : X) :
-      ∫ k : maxCompactU ε, conj (weightMinors ν k) * B (π k.val⁻¹ w) (ι v) ∂haarK ε =
-        T * B w (ι v) := by
-    simpa [T, hu.form_apply_eq_form_inv_apply] using
-      hv.integral_conj_weightMinors_mul hu hd hν (B w)
-  have h_psi (g : USign ε) :
-      ∫ k : maxCompactU ε, conj (weightMinors ν k) * l.dsCoeff ↑(y * k * g) ∂haarK ε = 0 :=
-    integral_conj_weightMinors_mul_dsCoeff_eq_zero hg y g hν hν_cone
-  have h_zero (w : X) : ∫ g : USign ε, l.dsCoeff g * B (π y⁻¹ (π g w)) (ι v) = 0 := by
-    -- Move the average over `K` from the coefficient to `dsCoeff`: `integral_conv` evaluates one
-    -- double integral with the average on the coefficient (`on_vec`) or on `dsCoeff` (`on_psi`).
-    have h_bdd : IsBoundedMeasurable fun g : USign ε ↦ B w (π g⁻¹ (ι v)) :=
-      .of_continuous ⟨‖j w‖ * ‖j (ι v)‖, fun g ↦ by grw [← h_inner, norm_inner_le_norm, h_norm]⟩
-    obtain ⟨on_vec, on_psi⟩ :=
-      integral_conv (fun k : maxCompactU ε ↦ (y * k.val)⁻¹) (ν := haarK ε)
-        (k := fun k : maxCompactU ε ↦ conj (weightMinors ν k))
-        (integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero])))
-        (hg.integrable l.dsGenerator) h_bdd
-    have h_exchange :
-        ∫ g : USign ε, l.dsCoeff g *
-          (∫ k : maxCompactU ε, conj (weightMinors ν k) *
-            B w (π ((y * k)⁻¹ * g)⁻¹ (ι v)) ∂haarK ε) =
-        ∫ g : USign ε, (∫ k : maxCompactU ε, conj (weightMinors ν k) *
-            l.dsCoeff ↑(y * k * g) ∂haarK ε) * B w (π g⁻¹ (ι v)) := by
-      simpa using on_vec.symm.trans on_psi
-    have h_average (g : USign ε) :
-        ∫ k : maxCompactU ε, conj (weightMinors ν k) *
-          B w (π ((y * k)⁻¹ * g)⁻¹ (ι v)) ∂haarK ε = T * B (π y⁻¹ (π g w)) (ι v) := by
-      simpa [hu.form_apply_eq_form_inv_apply, rep_apply_apply, mul_assoc, -map_mul] using
-        h_vec (π y⁻¹ (π g w))
-    simp only [h_average, h_psi, zero_mul, integral_zero, mul_left_comm (l.dsCoeff _),
-      integral_const_mul] at h_exchange
-    exact (mul_eq_zero.1 h_exchange).resolve_left (by simp [T, ne_of_gt])
+  have h_zero (w : X) : ∫ g : USign ε, l.dsCoeff g * B (π y⁻¹ (π g w)) (ι v) = 0 :=
+    integral_dsCoeff_mul_form_eq_zero hg hu hd hv hν hν_cone y w
   let w : X := integratedRep π l.dsKernel (π y (ι v))
   have h_integrand (g : USign ε) : l.dsKernel g⁻¹ • B w (π g⁻¹ (π y (ι v))) =
       l.formalDegree * (l.dsCoeff g * B (π y⁻¹ (π g w)) (ι v)) := by

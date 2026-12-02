@@ -101,32 +101,6 @@ lemma apply_eq_of_inv_mul_mem (hy : y ∈ levelSpace ρ J) {g h : G} (h_mem : g�
     ρ h y = ρ g y := by
   rw [← mul_inv_cancel_left g h, map_mul, mul_apply_eq_comp, apply_of_mem_levelSpace hy h_mem]
 
-/-- Membership in `J t J` is unchanged by right multiplication with an element of `J`. -/
-lemma mul_mem_doubleCoset_iff_of_mem {g k : G} (hk : k ∈ J) :
-    g * k ∈ doubleCoset t J J ↔ g ∈ doubleCoset t J J := by
-  refine ⟨fun h ↦ ?_, fun h ↦ mul_mem_doubleCoset_of_mem_right h hk⟩
-  simpa only [mul_inv_cancel_right] using mul_mem_doubleCoset_of_mem_right h (inv_mem hk)
-
-/-- On a vector fixed by `J`, the operator of `J t J` is the sum over any family `r` in `J t J` that
-meets each coset `j t J` exactly once. -/
-lemma heckeCoset_eq_sum (hy : y ∈ levelSpace ρ J) {s : Finset ι} {r : ι → G}
-    (h_mem : ∀ a ∈ s, r a ∈ doubleCoset t J J)
-    (h_inj : ∀ a ∈ s, ∀ b ∈ s, (r a)⁻¹ * r b ∈ J → a = b)
-    (h_cover : ∀ j ∈ J, ∃ a ∈ s, (r a)⁻¹ * (j * t) ∈ J) :
-    heckeCoset ρ J t y = ∑ a ∈ s, ρ (r a) y := by
-  -- The indicator of `J t J` is right `J`-invariant, and the cosets `r a J` cover its support.
-  have h_right (g : G) (k : J) : (doubleCoset t J J).indicator (1 : G → R) (g * k) =
-      (doubleCoset t J J).indicator 1 g := by
-    classical simp [Set.indicator_apply, mul_mem_doubleCoset_iff_of_mem k.property]
-  have h_all (g : G) (hg : (doubleCoset t J J).indicator (1 : G → R) g ≠ 0) :
-      ∃ a ∈ s, (r a : G ⧸ J) = g := by
-    obtain ⟨j, hj, l, hl, rfl⟩ := mem_doubleCoset.1 (Set.mem_of_indicator_ne_zero hg)
-    obtain ⟨a, ha, h_coset⟩ := h_cover j hj
-    exact ⟨a, ha, QuotientGroup.eq.2 (by simpa only [mul_assoc] using mul_mem h_coset hl)⟩
-  rw [heckeCoset, (heckeFun_eq_sum h_right hy
-    (fun a ha b hb h_eq ↦ h_inj a ha b hb (QuotientGroup.eq.1 h_eq)) h_all).2]
-  exact sum_congr rfl fun a ha ↦ by simp [Set.indicator_of_mem (h_mem a ha)]
-
 end Module
 
 /-- In a unitary representation `ρ` of a group `G`, let `x` and `y` be fixed by the subgroup `J` and
@@ -852,8 +826,8 @@ lemma keepsLineMod_of_mem_doubleCoset
     keepsLineMod_lineElement (.inr h_corner)
   exact h_left.mul_residue_eq_zero (keepsLineMod_of_mem hj') (.inl h_zero)
 
-lemma spanOn_mono {G : Type} [Group G] {D D' : Set G} (h_sub : D ⊆ D') :
-    spanOn ℂ D ≤ spanOn ℂ D' :=
+lemma spanOn_mono {k G : Type*} [CommRing k] [Group G] {D D' : Set G} (h_sub : D ⊆ D') :
+    spanOn k D ≤ spanOn k D' :=
   Submodule.span_mono (Set.image_mono h_sub)
 
 variable (w i) in

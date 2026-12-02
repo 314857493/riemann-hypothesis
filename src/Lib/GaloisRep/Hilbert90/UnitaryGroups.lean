@@ -327,7 +327,8 @@ lemma unitary_hilbert90_at_level (hO : IsProfiniteRing O) {m c : O}
   have h_lev : k.valᴴ * k.val - 1 = m • (W + Wᴴ * k.val) := by
     simp [hk, hm_star, mul_add, add_mul, smul_add, smul_smul, add_left_comm, add_assoc,
       sub_eq_iff_eq_add']
-  refine ⟨of isUnit_one (k.val * g) (by simpa [conjTranspose_mul, Matrix.mul_assoc] using hg_frame),
+  refine ⟨U.of isUnit_one (k.val * g)
+      (by simpa [conjTranspose_mul, Matrix.mul_assoc] using hg_frame),
     W + k.val * V * (W + Wᴴ * k.val), ?_, ?_⟩
   · -- on matrices, `s * τ (k g) = (s * τ k) * τ g = k * g`
     simp [Units.ext_iff, U.map, ← mul_assoc, hk_cob, hg_fix, Subtype.ext_iff]

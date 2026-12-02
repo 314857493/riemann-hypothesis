@@ -215,7 +215,7 @@ section AdaptedStages
 
 open Matrix Space Splitting Fintype Equiv
 
-variable {E : Type} [Field E] [CMType E] [WeilData E]
+variable {E : Type} [Field E] [CMType E]
   {n m p q n₁ : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype p]
   [DecidableEq p] [Fintype q] [DecidableEq q] [Fintype n₁] [DecidableEq n₁]
   {s : n → ℤˣ} {t : m → ℤˣ} {V' : Space E m t} {V : Space E n s} (D : V'.Splitting V p)
@@ -227,7 +227,6 @@ instance [hD : IsBaseAdapted D] : IsBaseAdapted D.symm where
     convert hD.isOrthoIntegral.submatrix_cols (Sum.map Sum.swap id) using 1
     aesop
 
-omit [WeilData E] in
 /-- For an adapted splitting `D`, the adelic matrices `D.kAdelic` (the frame `k` in standard
 coordinates) and `D.lCoord` have integral entries: they lie in the ring `O` of adeles whose finite
 part lies in `Ô E`, the integral finite adeles. -/
@@ -241,6 +240,8 @@ lemma isIntMatrix_kAdelic_and_lCoord [hD : IsBaseAdapted D] :
   -- `D.lCoord` is `D.kAdelicᴴ` times the diagonal matrix of signs; `star` keeps integrality.
   exact ⟨fun i j ↦ by simpa [O] using h_k i j,
     fun i j ↦ by simpa [O, lCoord, stdForm] using star_mem_Ô (h_k j i)⟩
+
+variable [WeilData E]
 
 /-- Let `D` be an adapted splitting of `V'` over `V` with a single hyperbolic plane, given by
 `e : Unit ≃ p`. Then there is an adapted splitting indexed by `Unit` with the same embedding `i`,

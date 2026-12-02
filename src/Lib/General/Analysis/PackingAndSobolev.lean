@@ -27,7 +27,7 @@ then at the corner of a cube.
 * `New.tsum_inv_pow_le_of_separated`: if the points satisfy `‖f i‖ ≥ m` and `n ≥ d + 2`, then
   `∑ ‖f i‖⁻¹ ^ n ≤ (5/m)^n`.
 * `New.sobolev_trace`: if `‖g'‖ ≤ b` pointwise on `[0, ε]`, where `0 < ε ≤ 1`, then
-  `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g‖² + b²)`.
+  `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g‖² + b²)` (a lower integral, so `b` need not be measurable).
 * `New.sobolev_trace_cube`: its iteration over the coordinates of a cube `[0, ε] ^ D` and a
   parameter space, for functions `f i` indexed by the words `i` in a finite alphabet, where the
   norms of the partial derivatives of `f i` are bounded by `Λ ∑ l, ‖f (l :: i)‖`, the sum over the
@@ -133,7 +133,8 @@ open MeasureTheory Function Set ENNReal Fintype Measure
 
 /-- One-dimensional Sobolev trace inequality: let `g` take values in a real inner product space,
 let `0 < ε ≤ 1`, and suppose that at every `t ∈ [0, ε]` it has a derivative of norm at most `b t`.
-Then `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g t‖² + (b t)²) dt`. -/
+Then `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g t‖² + (b t)²) dt`, where the integral is the lower Lebesgue
+integral of the nonnegative integrand, with values in `[0, ∞]`; `b` need not be measurable. -/
 lemma New.sobolev_trace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : ℝ → E}
     {b : ℝ → ℝ} {ε : ℝ} (hε : 0 < ε) (hε_le : ε ≤ 1)
     (h_deriv : ∀ t ∈ Icc 0 ε, ∃ c : E, HasDerivAt g c t ∧ ‖c‖ ≤ b t) :

@@ -217,10 +217,11 @@ private structure IsFixedPair (b : heckeAlgebra n ℂ 𝔑) (α : Fin ν → �
   /-- Every vector of `p` is a solution of `P ≡ 2 α_j t.fst P` modulo the lattice. -/
   mem_solutionLattice (j : Fin ν) : p.markedPoint j ∈ solutionLattice p.frame t.fst (α j)
 
+variable {b : heckeAlgebra n ℂ 𝔑} {p p' : ModuliPoint E n ν} {t t' : GL n E × n}
+
 /-- An isomorphism `z` from `p` to `p'` carries a fixed pair `t` of `p` to the fixed pair
 `(z t.fst z⁻¹, t.snd)` of `p'`. -/
-private lemma IsFixedPair.conj {b : heckeAlgebra n ℂ 𝔑} {α : Fin ν → 𝓞 E}
-    {p p' : ModuliPoint E n ν} {z : GL n E} {t : GL n E × n}
+private lemma IsFixedPair.conj {α : Fin ν → 𝓞 E} {z : GL n E}
     (hz : p.IsLevelIso (levelGU n 𝔑) z p') (ht : IsFixedPair b α p t) :
     IsFixedPair b α p' (z * t.fst * z⁻¹, t.snd) := by
   have h_ne : heckeCosetFn b (invAutInFrame (z * t.fst * z⁻¹) p'.frame) ≠ 0 := by
@@ -245,8 +246,8 @@ private lemma IsFixedPair.conj {b : heckeAlgebra n ℂ 𝔑} {α : Fin ν → �
 let `z` fix the reflection of `p` and make the vectors of `p` solutions. Then exactly one pair `t`
 is fixed at `p` with `invAutInFrame t.fst p.frame` in `γ`: `t.fst` is `z` by neatness, and the mark
 `t.snd` is unique by regularity. -/
-private lemma existsUnique_isFixedPair (h_neat : IsNeat n 𝔑) {b : heckeAlgebra n ℂ 𝔑}
-    (h_reg : IsRegularHecke b) (α : Fin ν → 𝓞 E) {p : ModuliPoint E n ν}
+private lemma existsUnique_isFixedPair (h_neat : IsNeat n 𝔑)
+    (h_reg : IsRegularHecke b) (α : Fin ν → 𝓞 E)
     {γ : GL n (𝔸f E) ⧸ levelGU n 𝔑} (hγ : heckeCosetFn b γ ≠ 0) {z : GL n E}
     (hzγ : (invAutInFrame z p.frame : GL n (𝔸f E) ⧸ levelGU n 𝔑) = γ)
     (hzℓ : ratConj z p.reflection = p.reflection)
@@ -273,8 +274,7 @@ private lemma existsUnique_isFixedPair (h_neat : IsNeat n 𝔑) {b : heckeAlgebr
 /-- At a fixed pair `t` of `p`, the value at `1` of the local term at `2 α` is the number of
 solutions modulo the lattice: the Lagrange factor of `localTerm` is `1` at `1`, and the other
 factors multiply to `∏ j, ∏ σ, σ (det (1 - 2 α_j t.fst))`. -/
-private lemma eval_one_localTerm {b : heckeAlgebra n ℂ 𝔑} {α : Fin ν → 𝓞 E}
-    {p : ModuliPoint E n ν} {t : GL n E × n} (ht : IsFixedPair b α p t) :
+private lemma eval_one_localTerm {α : Fin ν → 𝓞 E} (ht : IsFixedPair b α p t) :
     (localTerm (2 * α) (t.fst : Matrix n n E).charpoly t.snd).eval 1 =
       Nat.card (∀ j : Fin ν, SolutionQuotient p.frame t.fst (α j)) := by
   simp [frameLattice_le_solutionLattice_and_card ht.heckeCosetFn_ne_zero, lieRoots, apply_ite,
@@ -286,7 +286,7 @@ private lemma eval_one_localTerm {b : heckeAlgebra n ℂ 𝔑} {α : Fin ν → 
 `z` exactly when `invAutInFrame z p.frame` lies in the coset `γ`, `z` fixes the reflection of `p`,
 and the vectors of `p` are solutions of `P ≡ 2 α_j z P` modulo the lattice. -/
 private lemma isLevelIso_act_iff {γ : GL n (𝔸f E) ⧸ levelGU n 𝔑} (hγ : γ.out ∈ GUPlus E n)
-    (α : Fin ν → 𝓞 E) {p : ModuliPoint E n ν} (z : GL n E) :
+    (α : Fin ν → 𝓞 E) (z : GL n E) :
     (act p ⟨γ.out, hγ⟩ (2 * α)).IsLevelIso (levelGU n 𝔑) z p ↔
       (invAutInFrame z p.frame : GL n (𝔸f E) ⧸ levelGU n 𝔑) = γ ∧
       ratConj z p.reflection = p.reflection ∧
@@ -296,8 +296,7 @@ private lemma isLevelIso_act_iff {γ : GL n (𝔸f E) ⧸ levelGU n 𝔑} (hγ :
     Matrix.map_sub, map_smul', sub_mulVec, smul_mulVec]
 
 /-- At a fixed pair `t` of `p`, the local term at `2 α` does not vanish at `1`. -/
-private lemma eval_one_localTerm_ne_zero {b : heckeAlgebra n ℂ 𝔑} {α : Fin ν → 𝓞 E}
-    {p : ModuliPoint E n ν} {t : GL n E × n} (ht : IsFixedPair b α p t) :
+private lemma eval_one_localTerm_ne_zero {α : Fin ν → 𝓞 E} (ht : IsFixedPair b α p t) :
     (localTerm (2 * α) (t.fst : Matrix n n E).charpoly t.snd).eval 1 ≠ 0 := by
   have h_det (j : Fin ν) : (1 - ((2 * α j : 𝓞 E) : E) • (t.fst : Matrix n n E)).det ≠ 0 :=
     (frameLattice_le_solutionLattice_and_card ht.heckeCosetFn_ne_zero (α j)).right.left
@@ -306,15 +305,14 @@ private lemma eval_one_localTerm_ne_zero {b : heckeAlgebra n ℂ 𝔑} {α : Fin
 
 /-- At a fixed pair `t` of `p`, the frame of `p` is signed for the reflection of `t.fst` marked by
 `t.snd`. -/
-private lemma IsFixedPair.isSignedFrame {b : heckeAlgebra n ℂ 𝔑} {α : Fin ν → 𝓞 E}
-    {p : ModuliPoint E n ν} {t : GL n E × n} (ht : IsFixedPair b α p t) :
+private lemma IsFixedPair.isSignedFrame {α : Fin ν → 𝓞 E} (ht : IsFixedPair b α p t) :
     IsSignedFrame p.frame (markedReflection t.fst t.snd) := by
   simpa only [← ht.reflection_eq] using p.isSignedFrame
 
 open scoped Classical in
 /-- A class `c` of marked triples whose term for `b` is non-zero is the class of a fixed pair: the
 pair of `c` at the point with the frame of `c`, the reflection of the pair, and the vectors `0`. -/
-private lemma exists_isFixedPair_of_countTerm_ne_zero {b : heckeAlgebra n ℂ 𝔑}
+private lemma exists_isFixedPair_of_countTerm_ne_zero
     (h_reg : IsRegularHecke b) (α : Fin ν → 𝓞 E) {ω : E[X] → n → ℂ}
     {c : MulAction.orbitRel.Quotient (GL n E) (MarkedTriple (levelGU n 𝔑) n)}
     (hc : countTerm True b ω c ≠ 0) :
@@ -333,8 +331,7 @@ private lemma exists_isFixedPair_of_countTerm_ne_zero {b : heckeAlgebra n ℂ �
 point of `p'` on level `i` is the point of `p` with its vectors replaced by solutions `u`, moved
 by a deck transformation `δ`. -/
 private lemma Model.point_mem_range_of_class_eq (i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E n))
-    {b : heckeAlgebra n ℂ 𝔑} {α : Fin ν → 𝓞 E} {p p' : ModuliPoint E n ν} {t t' : GL n E × n}
-    (ht : IsFixedPair b α p t) (ht' : IsFixedPair b α p' t')
+    {α : Fin ν → 𝓞 E} (ht : IsFixedPair b α p t) (ht' : IsFixedPair b α p' t')
     (h_cl : tripleClass 𝔑 p'.frame t' = tripleClass 𝔑 p.frame t) :
     X.point i p' ∈ Set.range fun u : (∀ j : Fin ν, SolutionQuotient p.frame t.fst (α j)) ×
       X.deckGroup i ↦
@@ -358,8 +355,7 @@ private lemma Model.point_mem_range_of_class_eq (i : Finset (nonZeroDivisors (�
 vectors replaced by solutions, moved by a deck transformation, then some fixed pair `t'` of `p'`
 has the class of triples of `t`. -/
 private lemma Model.exists_isFixedPair_of_point_eq
-    (i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E n))
-    {b : heckeAlgebra n ℂ 𝔑} {α : Fin ν → 𝓞 E} {p p' : ModuliPoint E n ν} {t : GL n E × n}
+    (i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E n)) {α : Fin ν → 𝓞 E}
     (ht : IsFixedPair b α p t) (u : (∀ j : Fin ν, SolutionQuotient p.frame t.fst (α j)) ×
       X.deckGroup i)
     (hu : X.point i {p with markedPoint j := (u.fst j).out} ≫ (X.deck i u.snd).asHom = X.point i
@@ -379,14 +375,12 @@ private lemma Model.exists_isFixedPair_of_point_eq
 and for all `α` the combination of the maps `X.leg i q ≫ X.mulMap α`, `q` a coset with coefficient
 the value of `b` at `q`, is `h`-null in the geometric sense (`New.Variety.IsNullFamily`, dimension
 `X.dimension`), then `b` is `h`-null in the sense of `New.Variety.IsNullHecke`. -/
-lemma Model.isNullHecke_of_isNullFamily [Nonempty n] (h_neat : IsNeat n 𝔑)
-    {b : heckeAlgebra n ℂ 𝔑} {h : ℕ}
+lemma Model.isNullHecke_of_isNullFamily [Nonempty n] (h_neat : IsNeat n 𝔑) {h : ℕ}
     (h_deep : ∀ᶠ i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E n) in Filter.atTop,
       ∀ α : Fin ν → 𝓞 E,
         IsNullFamily (fun q : GL n (𝔸f E) ⧸ levelGU n 𝔑 ↦ X.leg i ⟦q.out⟧ ≫ X.mulMap α)
           (heckeCosetFn b) X.dimension h) :
     IsNullHecke ν h b := by
-  classical
   -- Idea: on a deep level `i`, send each coincidence of `X.leg i ⟦1⟧` and
   -- `X.leg i ⟦c.out⟧ ≫ X.mulMap (2 * α)` to a class of triples (frame, `z`, mark). The fibre over a
   -- class has (number of solutions) · `|X.deckGroup i|` elements, and the number of solutions is

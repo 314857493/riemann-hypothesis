@@ -50,10 +50,12 @@ section ReducedClosure
 
 open CategoryTheory AlgebraicGeometry Scheme IdealSheafData IsLocalRing
 
+namespace New
+
 /-- Let `i : Y ⟶ Z` be a closed immersion and `f : X ⟶ Z` with `X` reduced. If the preimage under
 `f` of the image of `i` is dense in `X`, then `f` factors through `i`. -/
 @[stacks 0356 "'if' direction, with the preimage of the closed subscheme only assumed dense"]
-lemma New.exists_lift_of_dense_preimage {X Y Z : Scheme} [IsReduced X] (i : Y ⟶ Z)
+lemma exists_lift_of_dense_preimage {X Y Z : Scheme} [IsReduced X] (i : Y ⟶ Z)
     [IsClosedImmersion i] (f : X ⟶ Z) (h_dense : Dense (f ⁻¹' Set.range i)) :
     ∃ g : X ⟶ Y, g ≫ i = f := by
   -- The pull-back of the ideal of `i` has closed support containing a dense set, hence full
@@ -64,20 +66,20 @@ lemma New.exists_lift_of_dense_preimage {X Y Z : Scheme} [IsReduced X] (i : Y �
   have h_ker : i.ker ≤ f.ker := by simpa using (map_gc f).le_u (support_eq_top_iff.1 h_supp).le
   exact ⟨_, IsClosedImmersion.lift_fac i f h_ker⟩
 
+variable {Z : Type} {X : Scheme} (ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X))
+
 /-- The images of the complex points `ξ z : Spec ℂ ⟶ X` form a dense subset of `X`. -/
-abbrev New.IsDenseFamily {Z : Type} {X : Scheme} (ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X)) : Prop :=
+abbrev IsDenseFamily : Prop :=
   DenseRange fun z : Z ↦ ξ z (closedPoint ℂ)
 
 /-- `X` is reduced and the complex points `ξ z` are dense in it, so that regular functions are
 determined by their values at these points. -/
-def New.IsSeparatingFamily {Z : Type} {X : Scheme} (ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X)) :
-    Prop := AlgebraicGeometry.IsReduced X ∧ IsDenseFamily ξ
+def IsSeparatingFamily : Prop := AlgebraicGeometry.IsReduced X ∧ IsDenseFamily ξ
 
 /-- Reduced closure: complex points `ξ z : Spec ℂ ⟶ X` factor as `ξ z = i ∘ e z` through a closed
 immersion `i : Y ⟶ X`, with `Y` reduced and the points `e z` dense in `Y`
 (`IsSeparatingFamily e`). -/
-lemma New.exists_reduced_closure {Z : Type} {X : Scheme}
-    (ξ : Z → (Spec (CommRingCat.of ℂ) ⟶ X)) :
+lemma exists_reduced_closure :
     ∃ (Y : Scheme) (i : Y ⟶ X) (e : Z → (Spec (CommRingCat.of ℂ) ⟶ Y)),
       IsClosedImmersion i ∧ (∀ z : Z, e z ≫ i = ξ z) ∧ IsSeparatingFamily e := by
   -- Take the reduced closed subscheme on the closure of the points.
@@ -95,6 +97,8 @@ lemma New.exists_reduced_closure {Z : Type} {X : Scheme}
     refine I.subschemeι.isEmbedding.dense_iff.2 fun y ↦ closure_mono ?_ y.property
     exact Set.range_subset_iff.2 fun z ↦ ⟨e z (closedPoint ℂ), ⟨z, rfl⟩, h_pt z _⟩
   exact ⟨I.subscheme, I.subschemeι, e, inferInstance, he, h_red, h_dense⟩
+
+end New
 
 end ReducedClosure
 
@@ -211,8 +215,10 @@ section ArcExistence
 open CategoryTheory AlgebraicGeometry Spec Scheme Set Ideal IsLocalRing MvPolynomial
   IsLocalization.AtPrime CommRingCat ValuativeRel Valuation IsIntegrallyClosed LocalSubring
 
+namespace New
+
 /-- The extension of a prime ideal of `A` to a polynomial ring over `A` is prime. -/
-lemma New.isPrime_map_C_mvPolynomial {A σ : Type*} [CommRing A] (p : Ideal A) [p.IsPrime] :
+lemma isPrime_map_C_mvPolynomial {A σ : Type*} [CommRing A] (p : Ideal A) [p.IsPrime] :
     (p.map (C : A →+* MvPolynomial σ A)).IsPrime := by
   -- It is the kernel of the map to the polynomial ring over the domain `A ⧸ p`.
   rw [← p.mk_ker, ← ker_map]
@@ -220,7 +226,7 @@ lemma New.isPrime_map_C_mvPolynomial {A σ : Type*} [CommRing A] (p : Ideal A) [
 
 /-- A prime of a noetherian ring that is minimal over one element extends to a prime of height at
 most one in a polynomial ring in finitely many variables. -/
-lemma New.height_map_C_le_one {A σ : Type*} [CommRing A] [IsNoetherianRing A] [Finite σ] {x : A}
+lemma height_map_C_le_one {A σ : Type*} [CommRing A] [IsNoetherianRing A] [Finite σ] {x : A}
     {p : Ideal A} (hp : p ∈ (span {x} : Ideal A).minimalPrimes) :
     (p.map (C : A →+* MvPolynomial σ A)).height ≤ 1 := by
   obtain ⟨⟨hp_prime, hxp⟩, hp_min⟩ := hp
@@ -234,7 +240,7 @@ lemma New.height_map_C_le_one {A σ : Type*} [CommRing A] [IsNoetherianRing A] [
 
 /-- Let `p` be a prime of a noetherian domain `A` that is minimal over one element. A nonzero prime
 `J` of a polynomial ring over `A` that lies in the extension of `p` equals that extension. -/
-lemma New.eq_map_C_of_ne_bot_of_le_map_C {A σ : Type*} [CommRing A] [IsDomain A]
+lemma eq_map_C_of_ne_bot_of_le_map_C {A σ : Type*} [CommRing A] [IsDomain A]
     [IsNoetherianRing A] {x : A} {p : Ideal A} (hp : p ∈ (span {x} : Ideal A).minimalPrimes)
     {J : Ideal (MvPolynomial σ A)} [J.IsPrime] (hJ_ne : J ≠ ⊥) (hJ_le : J ≤ p.map C) :
     J = p.map C := by
@@ -256,7 +262,7 @@ lemma New.eq_map_C_of_ne_bot_of_le_map_C {A σ : Type*} [CommRing A] [IsDomain A
 /-- Let `V` be a valuation subring of a field in which every nonzero prime ideal contains the
 maximal ideal. Then the valuation of `V` is archimedean: every value is bounded by a
 power of any value above one. -/
-lemma New.exists_valuation_le_pow_of_maximalIdeal_le {K : Type*} [Field K] (V : ValuationSubring K)
+lemma exists_valuation_le_pow_of_maximalIdeal_le {K : Type*} [Field K] (V : ValuationSubring K)
     (hV : ∀ J : Ideal V, J.IsPrime → J ≠ ⊥ → maximalIdeal V ≤ J) (z : K)
     {y : K} (hy : 1 < V.valuation y) :
     ∃ n : ℕ, V.valuation z ≤ V.valuation y ^ n := by
@@ -281,7 +287,7 @@ lemma New.exists_valuation_le_pow_of_maximalIdeal_le {K : Type*} [Field K] (V : 
 
 /-- A valuation subring `V` of a field, in which every prime ideal with a nonzero element `c`
 contains the maximal ideal, is the ring of a valuation with values in `ℝ≥0`. -/
-lemma New.exists_nnreal_valuation {K : Type*} [Field K] (V : ValuationSubring K)
+lemma exists_nnreal_valuation {K : Type*} [Field K] (V : ValuationSubring K)
     (hV : ∀ J : Ideal V, J.IsPrime → ∀ c ∈ nonZeroDivisors V, c ∈ J → maximalIdeal V ≤ J) :
     ∃ v : Valuation K NNReal, v.valuationSubring = V := by
   -- The canonical valuation of the valuative relation of `V` is equivalent to that of `V`.
@@ -300,7 +306,7 @@ lemma New.exists_nnreal_valuation {K : Type*} [Field K] (V : ValuationSubring K)
 /-- Blowing up inside a valuation ring. Let `O ⟶ W` be a local map from a noetherian local ring to
 a valuation ring. Then `W` has a noetherian `O`-subalgebra `A` with a prime `p` that is minimal
 over one element and lies over the maximal ideal of `O`. -/
-lemma New.exists_subalgebra_minimalPrimes_span_singleton (O W : Type*) [CommRing O] [IsLocalRing O]
+lemma exists_subalgebra_minimalPrimes_span_singleton (O W : Type*) [CommRing O] [IsLocalRing O]
     [IsNoetherianRing O] [CommRing W] [IsDomain W] [ValuationRing W] [Algebra O W]
     [IsLocalHom (algebraMap O W)] :
     ∃ (A : Subalgebra O W) (x : A) (p : Ideal A), IsNoetherianRing A ∧
@@ -329,7 +335,7 @@ lemma New.exists_subalgebra_minimalPrimes_span_singleton (O W : Type*) [CommRing
 /-- Let `e` identify a ring `R` with a subring of a field `K`. Every prime `P` of `R` is the centre
 of a valuation subring `U` of `K` that contains `R`. -/
 @[stacks 00IA "for a prime of a subring"]
-lemma New.exists_valuationSubring_comap_maximalIdeal_eq {R K : Type*} [CommRing R] [Field K]
+lemma exists_valuationSubring_comap_maximalIdeal_eq {R K : Type*} [CommRing R] [Field K]
     {B : Subring K} (e : R ≃+* B) (P : Ideal R) [P.IsPrime] :
     ∃ (U : ValuationSubring K) (f : R →+* U),
       (∀ a : R, (f a : K) = e a) ∧ (maximalIdeal U).comap f = P := by
@@ -348,7 +354,7 @@ lemma New.exists_valuationSubring_comap_maximalIdeal_eq {R K : Type*} [CommRing 
 /-- Let `A` be a noetherian subring of a field `K` and `p` a prime of `A` that is minimal over one
 element. Then `A` lies in the ring of a valuation `v` of `K` with values in `ℝ≥0`, in such a way
 that `p` lies in the maximal ideal. -/
-lemma New.exists_nnreal_valuation_le_comap_maximalIdeal {A : Type*} (K : Type*) [CommRing A]
+lemma exists_nnreal_valuation_le_comap_maximalIdeal {A : Type*} (K : Type*) [CommRing A]
     [IsDomain A] [IsNoetherianRing A] [Field K] [Algebra A K] [FaithfulSMul A K] {x : A}
     {p : Ideal A} (hp : p ∈ (span {x} : Ideal A).minimalPrimes) :
     ∃ (v : Valuation K NNReal) (ψ : A →+* v.valuationSubring),
@@ -397,7 +403,7 @@ lemma New.exists_nnreal_valuation_le_comap_maximalIdeal {A : Type*} (K : Type*) 
 
 /-- If the image of the closed point of `Spec K` under `t` specializes to `s`, then `t` factors
 through the spectrum of the stalk at `s` via the corresponding map on stalks. -/
-lemma New.comp_fromSpecStalk_of_specializes {S : Scheme} {K : CommRingCat} [IsLocalRing K]
+lemma comp_fromSpecStalk_of_specializes {S : Scheme} {K : CommRingCat} [IsLocalRing K]
     (t : Spec K ⟶ S) {s : S} (h : t (closedPoint K) ⤳ s) :
     Spec.map (S.presheaf.stalkSpecializes h ≫ stalkClosedPointTo t) ≫ S.fromSpecStalk s = t := by
   rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk]
@@ -407,7 +413,7 @@ lemma New.comp_fromSpecStalk_of_specializes {S : Scheme} {K : CommRingCat} [IsLo
 dense. For every point `s` of `S` there are an index `i`, a valuation `v` of `ℂ` with values in
 `ℝ≥0` and a morphism `a` from the spectrum of its valuation ring `V` to `S` that restricts to `η i`
 along `Spec ℂ ⟶ Spec V` (the map `specMap` of the inclusion) and sends the closed point to `s`. -/
-lemma New.exists_valuative_arc_of_isDenseFamily {S : Scheme} {ι : Type} [IsLocallyNoetherian S]
+lemma exists_valuative_arc_of_isDenseFamily {S : Scheme} {ι : Type} [IsLocallyNoetherian S]
     [Finite ι] (η : ι → (Spec (of ℂ) ⟶ S)) (hη : IsDenseFamily η) (s : S) :
     ∃ (i : ι) (v : Valuation ℂ NNReal) (a : Spec (of v.valuationSubring) ⟶ S),
       specMap v.valuationSubring.subtype ≫ a = η i ∧
@@ -430,12 +436,14 @@ lemma New.exists_valuative_arc_of_isDenseFamily {S : Scheme} {ι : Type} [IsLoca
     CommRingCat.hom_ext (RingHom.ext fun a ↦ hψ (algebraMap O A a))
   refine ⟨i, v, Spec.map (ofHom φ) ≫ S.fromSpecStalk s, ?_, ?_⟩
   · rw [← map_comp_assoc, hφ]
-    exact New.comp_fromSpecStalk_of_specializes (η i) h_spec
+    exact comp_fromSpecStalk_of_specializes (η i) h_spec
   · -- `φ` is local, so the closed point goes to the closed point.
     have h_local : maximalIdeal O ≤ (maximalIdeal v.valuationSubring).comap φ :=
       fun y hy ↦ hp_le (h_max_le hy)
     -- in `local_hom_tfae`, item 4 (`maximalIdeal ≤ comap`) implies item 1 (`IsLocalHom`)
     have : IsLocalHom φ := ((local_hom_tfae φ).out 4 1).1 h_local
     exact (congrArg (S.fromSpecStalk s) Spec_closedPoint).trans fromSpecStalk_closedPoint
+
+end New
 
 end ArcExistence

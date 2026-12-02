@@ -236,6 +236,10 @@ lemma ellVal_le_add_iff (hy : ‖y‖ ≤ 1) :
 lemma ellVal_le_iff : ellVal x ≤ c ↔ ℓ ^ (-c.toReal) ≤ ‖x‖ := by
   simpa [ellVal] using ellVal_le_add_iff norm_one.le
 
+/-- The truncated valuation of `x` vanishes exactly when its norm is at least one. -/
+lemma ellVal_eq_zero_iff : ellVal x = 0 ↔ 1 ≤ ‖x‖ := by
+  simpa using (ellVal_le_iff (x := x) (c := 0))
+
 /-- An upper bound `c` for the normalised valuation of `x` gives the lower bound
 `exp (-(c * log ℓ))` for its norm. -/
 lemma exp_neg_mul_log_le_norm_of_ellVal_le (h : ellVal x ≤ c) :
@@ -249,9 +253,7 @@ When `‖y‖ ≥ 1` its valuation is zero, so the comparison asks whether `‖x
 lemma ellVal_le_ellVal_iff : ellVal x ≤ ellVal y ↔ min ‖y‖ 1 ≤ ‖x‖ := by
   obtain hy | hy := le_total ‖y‖ 1
   · simpa [min_eq_left hy] using (ellVal_le_add_iff (x := x) (c := 0) hy)
-  have zero_iff (z : PadicAlgCl ℓ) : ellVal z = 0 ↔ 1 ≤ ‖z‖ := by
-    simpa using (ellVal_le_iff (x := z) (c := 0))
-  simp [min_eq_right hy, (zero_iff y).2 hy, zero_iff]
+  simp [min_eq_right hy, ellVal_eq_zero_iff.2 hy, ellVal_eq_zero_iff]
 
 /-- For `x`, `y` in `intQpBar ℓ`, the valuation ring of ℚ̄_ℓ, `x` divides `y` exactly if
 v(x) ≤ v(y), where v = `ellVal` is the normalised valuation. -/

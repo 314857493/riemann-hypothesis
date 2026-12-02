@@ -568,7 +568,6 @@ lemma splitGram_col (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     implies_true, add_lt_iff_neg_left, not_lt_zero, or_true, inr.injEq, lt_self_iff_false,
     and_self, inl.injEq, IsEmpty.forall_iff, and_true, true_and]
 
-omit [StarRing A] in
 /-- Multiplying by the split Gram matrix reads the opposite row at a hyperbolic basis index. -/
 lemma splitGram_mul_apply_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (a : Fin 𝔰.ϱ)
     (j : 𝔰.BesselIndex) : (T.splitGram * M) (inl a) j = M (eStar a) j :=

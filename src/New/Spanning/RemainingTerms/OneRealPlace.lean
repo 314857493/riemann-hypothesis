@@ -99,10 +99,8 @@ lemma frameVolume_mul_left (hγ : γ ∈ besselU0) (y : 𝔰.G₁) :
     frameVolume (γ * y) = frameVolume y := by
   -- `γ⁻¹` fixes every frame vector, so it drops out of
   -- `(γ y)⁻¹ frameCols = y⁻¹ γ⁻¹ frameCols`.
-  have h_fix : γ⁻¹.val.val * 𝔰.frameCols = 𝔰.frameCols := by
-    obtain ⟨q, hq⟩ := mem_besselU0_iff_unipotentOf.1 (inv_mem hγ)
-    simp [val_unipotentOf_coe, hq, Matrix.sub_mul, Matrix.mul_assoc, Matrix.add_mul,
-      forall_fin_succ', inclMatrix_gram_eq_zero]
+  have h_fix : γ⁻¹.val.val * 𝔰.frameCols = 𝔰.frameCols :=
+    mul_frameCols_of_mem_besselU0 (inv_mem hγ)
   simp only [frameVolume, _root_.mul_inv_rev, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc,
     h_fix]
 
@@ -992,7 +990,7 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
         ENNReal.ofReal (C * (‖L₁.det‖⁻¹ ^ (2 * 𝔰.k) * ‖G.det‖⁻¹ ^ 𝔰.k)) := by
       have hC : 0 ≤ C := by positivity
       have hL₁_star : L₁ᴴ.det ≠ 0 := by simpa using hL₁
-      simpa [φ] using lintegral_norm_det_add_inv_pow_le hL₁_star c hG hC (by simpa using hk)
+      simpa [φ] using lintegral_norm_det_add_inv_pow_le hL₁_star c hG hC hk
     refine h_hua.trans (ENNReal.ofReal_le_ofReal ?_)
     calc
       _ = (2 ^ (i + 1) * ‖L.det‖ ^ 2) ^ i *

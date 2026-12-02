@@ -139,7 +139,7 @@ lemma ae_measureH_mem_besselH (F : PlaceData ι T m) : ∀ᵐ x : T.G ∂F.measu
   F.measureH_mem_and_invariant_and_le_one.left
 
 /-- The measure `F.measureH` is invariant under right translation by H = `besselH`. -/
-lemma measureH_mconv_dirac (F : PlaceData ι T m) {s : T.G} (hs : s ∈ besselH) :
+lemma measureH_mconv_dirac (hs : s ∈ besselH) :
     F.measureH ∗ₘ dirac s = F.measureH := by
   obtain ⟨-, h_right, -⟩ := F.measureH_mem_and_invariant_and_le_one
   exact h_right s hs
@@ -450,8 +450,7 @@ lemma measurePreserving_orbitPoint {F : PlaceData ι T m} (b : Fin 𝔰.n) :
 /-- For a floor `b : Fin 𝔰.n`, that is b ≤ ϱ, and s in G^(b) = `floorGroup b`, the map σ ↦ s σ⁻¹ f,
 with f the frame vector of floor b, carries the floor measure `F.floorMeasure b` to the quadric
 measure `F.floorQuadricMeasure b`. -/
-lemma measurePreserving_mulVec_orbitPoint {s : T.G} {F : PlaceData ι T m} (b : Fin 𝔰.n)
-    (hs : s ∈ floorGroup b) :
+lemma measurePreserving_mulVec_orbitPoint (hs : s ∈ floorGroup b) :
     MeasurePreserving (s *ᵥ orbitPoint b ·) (F.floorMeasure b) (F.floorQuadricMeasure b) := by
   -- `s` preserves `floorVolume b` and the form, hence the disintegration along the form.
   let M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := s
@@ -552,8 +551,7 @@ diagonal isometry that scales e_a by p_a / q_a for a < j. Left translation by it
 integral of a measurable Φ ≥ 0 for `F.quotientMeasureFrom 0`, the convolution of all the measures
 `F.floorMeasure a`, by the product over a < j of |p_a / q_a| ^ (k + 2 (ϱ - a)). Here k = `𝔰.k` and
 |·| is the `modulus` of the ring `A`, the factor by which a unit scales its volume. -/
-lemma lintegral_weylRatio_mul {Φ : T.G → ℝ≥0∞} {F : PlaceData ι T m} {p q : ℕ → Aˣ} (hj : j ≤ 𝔰.ϱ)
-    (hΦ : Measurable Φ) :
+lemma lintegral_weylRatio_mul {p q : ℕ → Aˣ} (hj : j ≤ 𝔰.ϱ) (hΦ : Measurable Φ) :
     ∫⁻ x : T.G, Φ (weylRatio j p q * x) ∂F.quotientMeasureFrom 0 =
       (∏ a ∈ Finset.range j, modulus (p a / q a).val ^ (𝔰.k + 2 * (𝔰.ϱ - a))) *
         ∫⁻ x : T.G, Φ x ∂F.quotientMeasureFrom 0 := by
@@ -600,8 +598,7 @@ vectors of floor below l, and let R^(l) = `partialUnitriangularGroup l` be the g
 isometries unitriangular on the first l frame vectors. If f ≥ 0 is measurable and left invariant
 under R^(l+1) ∩ S, its integral for the measure `F.floorMeasure l` on G^(l) does not change under
 right translation by an element s of R^(l) ∩ S. -/
-lemma lintegral_floorMeasure_mul_right {s : T.G} {S : Subgroup T.G} {f : T.G → ℝ≥0∞}
-    {F : PlaceData ι T m} (hS : floorGroup l ≤ S)
+lemma lintegral_floorMeasure_mul_right (hS : floorGroup l ≤ S)
     (hf_inv : (partialUnitriangularGroup (l + 1) ⊓ S).FixesLeft f)
     (hs : s ∈ partialUnitriangularGroup l ⊓ S) (hf : Measurable f := by fun_prop) :
     ∫⁻ x : T.G, f (x * s) ∂F.floorMeasure l = ∫⁻ x : T.G, f x ∂F.floorMeasure l := by
@@ -635,7 +632,7 @@ lemma lintegral_floorMeasure_mul_right {s : T.G} {S : Subgroup T.G} {f : T.G →
           ((measurePreserving_orbitPoint b).lintegral_comp hf₀).symm
       _ = ∫⁻ x : T.G, f x ∂F.floorMeasure l := (lintegral_floorMeasure_congr rfl hf_eq).symm
   · -- on the last floor G^(l) is H, under which `F.measureH` is right invariant
-    rw [floorMeasure_top, ← lintegral_mconv_dirac, F.measureH_mconv_dirac (by simpa using hγ)]
+    rw [floorMeasure_top, ← lintegral_mconv_dirac, F.measureH_mconv_dirac hγ]
   · -- above the last floor the group G^(l) is trivial
     have hγ_one : γ = 1 := by simpa [floorGroup_eq_bot h] using hγ
     simp [hγ_one]
@@ -652,8 +649,7 @@ lemma ae_partialGroupMeasure_mem {F : PlaceData ι T m} :
 /-- Let η_a = `heisenbergMeasure a` and θ_a = `F.floorMeasure a`. If l + i = ϱ + 2, the convolution
 (η_{ϱ+1}∗θ_{ϱ+1}) ∗ ⋯ ∗ (η_l∗θ_l) of i factors is invariant under right translation by every s in
 G^(l) = `floorGroup l`. -/
-lemma partialGroupMeasure_mconv_dirac {s : T.G} {F : PlaceData ι T m} (h : l + i = 𝔰.ϱ + 2)
-    (hs : s ∈ floorGroup l) :
+lemma partialGroupMeasure_mconv_dirac (h : l + i = 𝔰.ϱ + 2) (hs : s ∈ floorGroup l) :
     F.partialGroupMeasure l i ∗ₘ dirac s = F.partialGroupMeasure l i := by
   induction i generalizing l s with
   | zero =>
@@ -760,8 +756,7 @@ lemma partialGroupMeasure_ne_zero {F : PlaceData ι T m} : F.partialGroupMeasure
 Haar measure and equal `ρ ∗ ν`, with `ρ` carried by the subgroup `S`, right invariant under `S` and
 commuting with the unit mass at `s`. Then left translation by `s` does not change the `ν`-integral
 of a measurable `Φ ≥ 0` that is invariant under left translation by `S` (`S.FixesLeft Φ`). -/
-lemma lintegral_mul_left_eq_of_factor {ν ρ : Measure T.G} [SFinite ν] [SFinite ρ] {s : T.G}
-    {S : Subgroup T.G} {Φ : T.G → ℝ≥0∞} {F : PlaceData ι T m} [F.groupMeasure.IsHaarMeasure]
+lemma lintegral_mul_left_eq_of_factor [F.groupMeasure.IsHaarMeasure]
     (h_factor : F.groupMeasure = ρ ∗ₘ ν) (hρ_mem : ∀ᵐ y : T.G ∂ρ, y ∈ S)
     (hρ_right : ∀ t ∈ S, ρ ∗ₘ dirac t = ρ) (hs : dirac s ∗ₘ ρ = ρ ∗ₘ dirac s) (hΦ : Measurable Φ)
     (hΦ_inv : S.FixesLeft Φ) :
@@ -806,9 +801,8 @@ p_a e*_a and e*_a to e_a / p̄_a for a < j and fixes the other basis vectors. If
 and left invariant under G^(j) = `floorGroup j`, the isometries fixing the basis vectors of floor
 below j, then Φ(w g) and Φ(g) have the same integral for the convolution `F.partialGroupMeasure 0 j`
 over the floors below j. -/
-lemma lintegral_partialGroupMeasure_weylElem_inv_mul {Φ : T.G → ℝ≥0∞} {F : PlaceData ι T m}
-    [F.groupMeasure.IsHaarMeasure] (p : ℕ → Aˣ) (hΦ : Measurable Φ)
-    (hΦ_inv : (floorGroup j).FixesLeft Φ) (hj : j ≤ 𝔰.ϱ + 2 := by lia) :
+lemma lintegral_partialGroupMeasure_weylElem_inv_mul [F.groupMeasure.IsHaarMeasure] (p : ℕ → Aˣ)
+    (hΦ : Measurable Φ) (hΦ_inv : (floorGroup j).FixesLeft Φ) (hj : j ≤ 𝔰.ϱ + 2 := by lia) :
     ∫⁻ g : T.G, Φ ((weylElem j p)⁻¹ * g) ∂F.partialGroupMeasure 0 j =
       ∫⁻ g : T.G, Φ g ∂F.partialGroupMeasure 0 j := by
   -- Apply `lintegral_mul_left_eq_of_factor` to the floors `j, …, ϱ + 1` of `F.groupMeasure`; they
