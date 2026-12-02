@@ -566,6 +566,11 @@ lemma norm_dsCoeff_pow_four_le {h : ℕ} [hg : l.HasLargeGap h] (g : USign ε) :
     _ = (‖(blockDiagPart ε g).det‖ ^ 2)⁻¹ ^ h := by simp [sq, mul_pow]
     _ ≤ (1 + ‖y‖ ^ 2)⁻¹ ^ h := by gcongr
 
+namespace IsLaplaceDatum
+
+variable (hj : IsLaplaceDatum l k j τ B e φ) (hB : 1 ≤ B) (s : S)
+include hj hB
+
 /-- Let `l`, `k` be doubled Harish-Chandra parameters for the signs `ε`, `η`, and let
 `j : S →* U(ε) × U(η)` (`U(ε) = USign ε`) satisfy `IsLaplaceDatum` for the splitting
 `e : X ⊕ Fin M ≃ n` and the map `τ : X → m`. Then the weights `μ`, `μ'` of the lowest `K`-types of
@@ -575,8 +580,7 @@ is nonnegative, and at most `3 B` if `η` takes both signs. For `(g, g') = j s` 
 `g - 1 = (subOnePair j s).1` off `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`. Here
 `y = noncompactPart ε g` and `y' = noncompactPart η g'` keep the entries at indices of opposite
 signs. -/
-lemma IsLaplaceDatum.norm_intDiagonal_mul_subOnePair_sq_le (hj : IsLaplaceDatum l k j τ B e φ)
-    (hB : 1 ≤ B) (s : S) :
+lemma norm_intDiagonal_mul_subOnePair_sq_le :
     ‖intDiagonal (offBlockIndicator e) * (subOnePair j s).1‖ ^ 2 ≤
       6 * (‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2) := by
   -- Sum the row relations of `g` with the weights `-l.lowestKType`, those of `g'` with the weights
@@ -602,8 +606,7 @@ lemma IsLaplaceDatum.norm_intDiagonal_mul_subOnePair_sq_le (hj : IsLaplaceDatum 
 /-- In the setting of `IsLaplaceDatum.norm_intDiagonal_mul_subOnePair_sq_le`, let `(g, g') = j s`.
 The columns of `g - 1 = (subOnePair j s).1` off `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`,
 for the noncompact parts `y = noncompactPart ε g` and `y' = noncompactPart η g'`. -/
-lemma IsLaplaceDatum.norm_subOnePair_mul_intDiagonal_sq_le (hj : IsLaplaceDatum l k j τ B e φ)
-    (hB : 1 ≤ B) (s : S) :
+lemma norm_subOnePair_mul_intDiagonal_sq_le :
     ‖(subOnePair j s).1 * intDiagonal (offBlockIndicator e)‖ ^ 2 ≤
       6 * (‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2) := by
   -- Apply the bound for the rows to `g⁻¹ = ε gᴴ ε`.
@@ -620,6 +623,8 @@ lemma IsLaplaceDatum.norm_subOnePair_mul_intDiagonal_sq_le (hj : IsLaplaceDatum 
     _ = 6 * (‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2) := by
         rw [map_inv, Prod.fst_inv, Prod.snd_inv, norm_noncompactPart_inv,
           norm_noncompactPart_inv]
+
+end IsLaplaceDatum
 
 /-- Let `l`, `k` be doubled Harish-Chandra parameters for the signs `ε`, `η`, and let
 `j : S →* U(ε) × U(η)` satisfy `IsLaplaceDatum`. Its image then contains `U(X)`, placed by
