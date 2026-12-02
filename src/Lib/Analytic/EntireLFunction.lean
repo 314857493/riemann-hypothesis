@@ -2,9 +2,7 @@ module
 
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.LaplaceTransform.Elementary
-import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
-import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 public import Mathlib.Analysis.Meromorphic.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
@@ -15,19 +13,15 @@ public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 import TauCeti.Analysis.Contour.Residue.SimplePole
 
 /-!
-# Quadratic twists, polar functions and logarithmic derivatives of Dirichlet L-functions
+# Polar functions and logarithmic derivatives of Dirichlet L-functions
 
-This part shows that the twist of a Dirichlet character by the Legendre symbol of an odd prime not
-dividing the modulus is not principal. It defines `New.IsPolar`, the condition that a Laplace-type
-transform of an error term continues meromorphically with at most simple poles in the right
-half-plane. It also expresses `∑ χ(n) Λ(n) n^{-s}` through the logarithmic derivative of
-`New.entireL χ` and identifies the residues of that logarithmic derivative with the orders of the
-zeros of `New.entireL χ`.
+This part defines `New.IsPolar`, the condition that a Laplace-type transform of an error term
+continues meromorphically with at most simple poles in the right half-plane. It also expresses
+`∑ χ(n) Λ(n) n^{-s}` through the logarithmic derivative of `New.entireL χ` and identifies the
+residues of that logarithmic derivative with the orders of the zeros of `New.entireL χ`.
 
 ## Main definitions and results
 
-* `New.quadTwist_ne_one`: the twist of a character modulo `N` by the Legendre symbol `(·/d)`, for an
-  odd prime `d` prime to `N`, is not principal.
 * `New.IsPolar`: `∫₀^∞ E(v) e^{(1-s)v} dv` (the Laplace transform `TauCeti.HasLaplace` of
   `E(v) e^v`) converges for `re s > 2` and continues to a function of `s` meromorphic on `re s > 0`
   with at most simple poles of residue (trailing coefficient) `r ρ` there.
@@ -53,40 +47,7 @@ open ArithmeticFunction DirichletCharacter Complex Set Filter MeasureTheory Metr
 
 namespace New
 
-variable {N : ℕ} (χ : DirichletCharacter ℂ N) (d : ℕ) [Fact d.Prime]
-
-/-! ### The quadratic twist of a character -/
-
-/-- The twist of `χ` by the Legendre symbol takes the value `χ(n) (n/d)` at an integer `n`. -/
-lemma quadTwist_apply (n : ℤ) : quadTwist χ d n = χ n * legendreSym d n := by
-  -- Both sides vanish unless `n` is prime to `N` and to `d`; then the change of level keeps values.
-  rw [show (legendreSym d n : ℂ) = (chiK d).ringHomComp (algebraMap ℤ ℂ) n from rfl]
-  by_cases h_cop : IsCoprime n (N * d : ℕ)
-  · rw [quadTwist, MulChar.mul_apply, changeLevel_eq_cast_of_dvd' _ _ h_cop,
-      changeLevel_eq_cast_of_dvd' _ _ h_cop]
-  · rw [(apply_eq_zero_iff (quadTwist χ d) n).2 h_cop, zero_eq_mul, apply_eq_zero_iff,
-      apply_eq_zero_iff]
-    rwa [Nat.cast_mul, IsCoprime.mul_right_iff, not_and_or] at h_cop
-
-/-- Twisting by the Legendre character of an odd prime coprime to the conductor multiplies the
-conductor by that prime. -/
-lemma conductor_quadTwist (hd : d ≠ 2) (hχ : χ.conductor.Coprime d) :
-    (quadTwist χ d).conductor = χ.conductor * d := by
-  obtain rfl | hN := eq_zero_or_neZero N
-  · simp [conductor_eq_zero_iff_level_eq_zero.mpr]
-  have hε : (changeLevel (dvd_mul_left d N)
-      ((chiK d).ringHomComp (algebraMap ℤ ℂ))).conductor = d :=
-    conductor_changeLevel_quadraticChar (by norm_num) hd _
-  rw [quadTwist, conductor_mul_of_coprime, conductor_changeLevel, hε]
-  simpa only [conductor_changeLevel χ, hε] using hχ
-
-/-- For a Dirichlet character `χ` mod `N` and an odd prime `d` coprime to `N`, the twist of `χ` by
-the Legendre symbol `(·/d)`, a character mod `N * d`, is not principal. -/
-lemma quadTwist_ne_one (hd : d ≠ 2) (hN : N.Coprime d) : quadTwist χ d ≠ 1 := by
-  have : NeZero N := ⟨fun h ↦ (Fact.out : d.Prime).ne_one (by simpa [h] using hN)⟩
-  rw [ne_eq, eq_one_iff_conductor_eq_one,
-    conductor_quadTwist χ d hd (hN.of_dvd_left χ.conductor_dvd_level)]
-  simp [(Fact.out : d.Prime).ne_one]
+variable {N : ℕ} (χ : DirichletCharacter ℂ N)
 
 /-! ### Polar functions and Laplace integrals -/
 
