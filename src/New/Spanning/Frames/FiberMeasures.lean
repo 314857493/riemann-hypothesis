@@ -245,9 +245,11 @@ end TailBasis
 variable {A ι κ : Type} [SemilocalField A] [StarRing A] [P : IntegralPlace A] [Fintype ι]
   [DecidableEq ι] [Fintype κ] [DecidableEq κ] {𝔰 : Shape} {π : Aˣ} {N : A} {m : ℕ}
 
+namespace IntegralPlace
+
 /-- At a finite place and in rank at least two, the fiber measures `P.normFiberMeasure κ`
 disintegrate the volume of `κ → A` along the standard form `x ↦ x* x`. -/
-lemma IntegralPlace.isDisintegration_normFiberMeasure (h_rank : 2 ≤ card κ) :
+lemma isDisintegration_normFiberMeasure (h_rank : 2 ≤ card κ) :
     P.IsDisintegration volume (1 : Matrix κ κ A) (P.normFiberMeasure κ) := by
   obtain ⟨B, hB⟩ : ∃ B : Matrix κ (Fin 2 ⊕ Fin (card κ - 2)) A, Bᴴ * B = planeSumGram 1 :=
     P.exists_hyperbolic_basis h_rank
@@ -260,7 +262,7 @@ lemma IntegralPlace.isDisintegration_normFiberMeasure (h_rank : 2 ≤ card κ) :
 /-- For a basis `B` of the standard form with Gram matrix `planeSumGram 1`, the fiber measure
 `P.normFiberMeasure κ b` of `x ↦ x* x` is the image under `B` of the measure `P.quadricMeasure 1 b`
 of the flat chart. -/
-lemma IntegralPlace.normFiberMeasure_eq_map (h_rank : 2 ≤ card κ)
+lemma normFiberMeasure_eq_map (h_rank : 2 ≤ card κ)
     {B : Matrix κ (Fin 2 ⊕ Fin (card κ - 2)) A} (hB : Bᴴ * B = planeSumGram 1) (b : skewAdjoint A) :
     P.normFiberMeasure κ b = (P.quadricMeasure 1 b).map (B *ᵥ ·) :=
   (P.isDisintegration_normFiberMeasure h_rank).unique
@@ -272,7 +274,7 @@ this basis `flatChart 1 b` sends coordinates `p = ((t, w), a)`, with `a` skew, t
 quadric of norm `δ⁻¹ b` whenever `t` is a unit. The fiber measure `P.normFiberMeasure κ b` of
 `x ↦ x* x` is the image under `p ↦ B (flatChart 1 b p)` of the volume in `(t, w)` times
 `P.skewMeasure`, the Haar measure of the place on the skew elements. -/
-lemma IntegralPlace.normFiberMeasure_eq_map_flatChart (h_rank : 2 ≤ card κ)
+lemma normFiberMeasure_eq_map_flatChart (h_rank : 2 ≤ card κ)
     {B : Matrix κ (Fin 2 ⊕ Fin (card κ - 2)) A} (hB : Bᴴ * B = planeSumGram 1) (b : skewAdjoint A) :
     P.normFiberMeasure κ b = (volume.prod P.skewMeasure).map
       fun p : (A × (Fin (card κ - 2) → A)) × skewAdjoint A ↦ B *ᵥ flatChart 1 b p := by
@@ -284,7 +286,7 @@ lemma IntegralPlace.normFiberMeasure_eq_map_flatChart (h_rank : 2 ≤ card κ)
 /-- At the finite place `P`, if `κ` has at least two elements, the fiber measure
 `P.normFiberMeasure κ b` of `x ↦ x* x` on `κ → A` lives on the quadric `x* x = δ⁻¹ b`, where
 `δ = P.skewUnit`: almost every `x` satisfies this equation. -/
-lemma IntegralPlace.ae_normFiberMeasure_dotProduct_eq (h_rank : 2 ≤ card κ) (b : skewAdjoint A) :
+lemma ae_normFiberMeasure_dotProduct_eq (h_rank : 2 ≤ card κ) (b : skewAdjoint A) :
     ∀ᵐ x : κ → A ∂P.normFiberMeasure κ b, star x ⬝ᵥ x = (↑P.skewUnit⁻¹ : A) * b := by
   obtain ⟨B, hB⟩ := P.exists_hyperbolic_basis h_rank
   rw [P.normFiberMeasure_eq_map_flatChart h_rank hB,
@@ -301,7 +303,7 @@ every `x` for the fiber measure `P.normFiberMeasure 𝔰.κ (lastEntrySphereInde
 which lives on the sphere `x* x = t t̄ / N - N`, the vector `vectorOfLastEntry π t x = x - N⁻¹ t z`
 lies on the top quadric `lastVectorQuadric (latticeMiddleGram 𝔰 N)`, that of the vectors of norm
 `-N` in `X₀ ⊕ A z`. -/
-lemma IntegralPlace.ae_vectorOfLastEntry_mem_lastVectorQuadric (hN : π * star (π : A) = N)
+lemma ae_vectorOfLastEntry_mem_lastVectorQuadric (hN : π * star (π : A) = N)
     (h_rank : 2 ≤ card 𝔰.κ) (t : A) :
     ∀ᵐ x : 𝔰.κ → A ∂P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π t),
       vectorOfLastEntry π t x ∈ lastVectorQuadric (latticeMiddleGram 𝔰 N) := by
@@ -325,6 +327,8 @@ lemma IntegralPlace.ae_vectorOfLastEntry_mem_lastVectorQuadric (hN : π * star (
       _ = -N := by rw [h_sphere, sub_sub_cancel_left]
       _ = J 𝔰.z 𝔰.z := by simp [J, splitGram, latticeMiddleGram]
   exact ⟨h_vanish, h_norm⟩
+
+end IntegralPlace
 
 /-- Let `E` be a basis of `X₀ ⊕ A z` that begins with a hyperbolic pair: its Gram matrix for `T` is
 `planeSumGram S`, with `S` hermitian and `S * S = 1`. Then the flat chart of `E`, included in the
