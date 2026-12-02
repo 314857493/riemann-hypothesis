@@ -50,6 +50,7 @@ namespace New.Data
 section MarkedDefs
 
 open Finset
+open scoped Classical
 
 variable {P : Parameters} {D : Data P} {p : ℕ} [Fact p.Prime] [PadicPlace p]
   (Λ : Finset (FinPlace D.E))
@@ -80,17 +81,14 @@ structure IsFullMark extends D.IsMarked Λ where
 abbrev integralSourceForms : Submodule embValRing D.SourceForm :=
   (integralFormsAt D.SourceForm 1).comap (D.SourceForm.subtype.restrictScalars embValRing)
 
-open scoped Classical in
 /-- The places inducing a prime of `Λ`: the infinite places of `E` whose induced prime above `p`
 lies in `Λ`. -/
 abbrev placesInducing : Finset D.Φ := {σ : D.Φ | inducedPlace σ ∈ Λ}
 
-open scoped Classical in
 /-- The places inducing the conjugate of a prime of `Λ`: the infinite places of `E` whose induced
 prime above `p` is conjugate to a prime of `Λ`. -/
 abbrev placesInducingConj : Finset D.Φ := {σ : D.Φ | star (inducedPlace σ) ∈ Λ}
 
-open scoped Classical in
 /-- The number `A_𝔩`: the integer `D.a` times the number of a-places (places of class `1` modulo
 `q₀`) that induce the prime `𝔩` at `ι`. -/
 def heckeScalingExponent (l : FinPlace D.E) : ℕ := D.a * #{τ ∈ D.aPlaces | inducedPlace τ = l}
@@ -111,6 +109,7 @@ end MarkedDefs
 section MarkedPrimes
 
 open Finset Parameters Real Nat
+open scoped Classical
 
 variable {P : Parameters} {D : Data P} {p : ℕ} [hq : Fact p.Prime]
 
@@ -341,7 +340,6 @@ lemma IsMarked.of_subset {S : Finset (FinPlace D.E)} (h : D.IsMarked Λ) (hs : S
   induced_by_aPlace w hw := h.induced_by_aPlace w (hs hw)
   isSmallNonsplit := h.isSmallNonsplit
 
-open scoped Classical in
 /-- Multiplication by the place of `-p` pairs each place inducing a prime in `Λ` with a place
 inducing its conjugate. The two places have the same lift weight, so the sum of any function
 of the weight and the prime in `Λ` agrees on the two sides. -/
@@ -360,7 +358,6 @@ lemma IsMarked.sum_placesInducing_eq_sum_placesInducingConj {B : Type*} [AddComm
       simp [h.cast_weight_eq, h.inducedPlace_placeOfInt_neg_mul, hmem]
     simp [liftWeight_eq, Nat.cast_injective hw, h.inducedPlace_placeOfInt_neg_mul]
 
-open scoped Classical in
 /-- For a prime `l` in a marked set, summing `F` of the lift weight over the places inducing
 `l` gives the same result as summing over the places inducing its conjugate. -/
 lemma IsMarked.sum_inducedPlace_eq_sum_star {B : Type*} [AddCommMonoid B] (h : D.IsMarked Λ)
@@ -371,7 +368,6 @@ lemma IsMarked.sum_inducedPlace_eq_sum_star {B : Type*} [AddCommMonoid B] (h : D
   simpa [placesInducing, placesInducingConj, star_eq_iff_star_eq, eq_comm (a := star l)] using
     singleton.sum_placesInducing_eq_sum_placesInducingConj j (fun c _ ↦ F c)
 
-open scoped Classical in
 /-- The balance `IsMarked.sum_placesInducing_eq_sum_placesInducingConj` as one sum over all infinite
 places `τ`: with `𝔩 = inducedPlace τ`, add `G (D.liftWeight j τ) 𝔩` if `𝔩 ∈ Λ` and subtract
 `G (D.liftWeight j τ) (star 𝔩)` if `star 𝔩 ∈ Λ`. The total is zero. -/
