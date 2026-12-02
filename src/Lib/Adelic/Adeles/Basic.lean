@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import Lib.Speed
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
@@ -902,11 +903,8 @@ lemma v_star_apply : v (star x w) = v (x (star w)) := by simp
 
 /-- Conjugate places have residue fields of the same order. -/
 @[simp]
-lemma q_star : (star w).q = w.q := by
-  -- conjugation of `𝓞 E` induces a bijection of the quotients by the two prime ideals
-  rw [FinPlace.q, FinPlace.q, Ideal.absNorm_eq_natCard, Ideal.absNorm_eq_natCard]
-  exact Nat.card_eq_of_bijective _
-    ⟨quotientMap_injective, quotientMap_surjective starRingAut.surjective⟩
+lemma q_star : (star w).q = w.q :=
+  Ideal.absNorm_comap_of_ringEquiv starRingAut w.asIdeal
 
 /-- Complex conjugation carries the idempotent of a set of places to that of its conjugate. -/
 lemma star_idem (S : Set (FinPlace E)) : star (idem S : 𝔸f E) = idem (star ⁻¹' S) := by aesop
