@@ -43,6 +43,7 @@ open PowerSeries ComplexConjugate
 namespace New.CMLattice
 
 variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
+  {C' : CMLattice d} {a : ℂ}
 
 /-- Let multiplication by `a` be an isogeny of degree `N` from the lattice `Λ` of `C` to the lattice
 `Λ'` of `C'`, and let `G` be a section of degree `n` for `C'` (a theta function of that degree)
@@ -50,7 +51,7 @@ with `‖ιₚ (G w)‖ ≤ h'(w) ^ n` for all `w`, where `h'` is the naive heig
 of `G(a z)` (Taylor series at `0`, mapped to `ℂ_[p]` by `ιₚ`) is the `N n`-th power of that of
 `θ_Λ = C.θ` times an element of `C.integralSeriesRing`, the ring of integral power series in the
 series of `y_Λ = C.translatedY`. -/
-lemma exists_rescale_eq_theta_pow_mul {C' : CMLattice d} {a : ℂ} {N n : ℕ} {G : ℂ → ℂ}
+lemma exists_rescale_eq_theta_pow_mul {N n : ℕ} {G : ℂ → ℂ}
     (h_isog : C.IsIsogeny C'.periodPair a N) (hG_mem : G ∈ C'.sections n)
     (hG_le : ∀ w : ℂ, ‖ιₚ (G w)‖ ≤ C'.naiveHeight w ^ n) :
     ∃ u ∈ C.integralSeriesRing, (taylorVia ιₚ G).rescale (ιₚ a) = (taylorVia ιₚ C.θ ^ N) ^ n *
@@ -70,7 +71,7 @@ lemma exists_rescale_eq_theta_pow_mul {C' : CMLattice d} {a : ℂ} {N n : ℕ} {
 times an element of `C.integralSeriesRing`. That ring consists of the integral power series in the
 series of `y_Λ = C.translatedY`, where `y(z) = ½(℘′(z + t) − a₁ x(z))`, `x(z) = ℘(z + t) − ℘(t)` and
 `t` is the chosen point of order two. -/
-lemma exists_rescale_theta_eq_theta_pow_mul {C' : CMLattice d} {a : ℂ} {N : ℕ}
+lemma exists_rescale_theta_eq_theta_pow_mul {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) :
     ∃ v ∈ C.integralSeriesRing, (taylorVia ιₚ C'.θ).rescale (ιₚ a) = taylorVia ιₚ C.θ ^ N * v := by
   simpa only [pow_one] using
@@ -82,7 +83,7 @@ lemma exists_rescale_theta_eq_theta_pow_mul {C' : CMLattice d} {a : ℂ} {N : �
 `x(z) = ℘(z + t) − ℘(t)` for the chosen point `t` of order two of each lattice. Then the series of
 `y_Λ'(a z)` (Taylor series at `0`, mapped to `ℂ_[p]` by `ιₚ`) lies in `C.integralSeriesRing`, the
 ring of integral power series in the series of `y_Λ`. -/
-lemma rescale_translatedY_mem_integralSeriesRing {C' : CMLattice d} {a : ℂ} {N : ℕ}
+lemma rescale_translatedY_mem_integralSeriesRing {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) :
     (taylorVia ιₚ C'.translatedY).rescale (ιₚ a) ∈ C.integralSeriesRing := by
   -- The series of `θ_Λ'(a z)` is `θ_Λ ^ N R₁` and that of `(y θ³)_Λ'(a z)` is `θ_Λ ^ (3 N) R₃`,
@@ -117,7 +118,7 @@ lemma rescale_translatedY_mem_integralSeriesRing {C' : CMLattice d} {a : ℂ} {N
 integral at `p`: its image under the embedding `ιₚ : ℂ →+* ℂ_[p]` has norm at most `1`. This relies
 on both lattices carrying the normalisation of `CMLattice`, namely `℘''(t) = 2` at the chosen point
 `t` of order two, with `d` a prime congruent to 7 mod 8. -/
-lemma norm_le_one_of_mapsTo_lattice {C' : CMLattice d} {a : ℂ} (h_maps : ∀ x ∈ C.Λ, a * x ∈ C'.Λ) :
+lemma norm_le_one_of_mapsTo_lattice (h_maps : ∀ x ∈ C.Λ, a * x ∈ C'.Λ) :
     ‖ιₚ a‖ ≤ 1 := by
   -- The coefficient of `z` in the series of `y_Λ'(a z)`, which lies in `𝒪[[y_Λ]]`, is `ιₚ a`.
   obtain ⟨N, hN⟩ : ∃ N : ℕ, C.IsIsogeny C'.periodPair a N :=
