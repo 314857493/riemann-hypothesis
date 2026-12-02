@@ -19,8 +19,8 @@ images, preimages, sums of submodules and products of endomorphisms.
   it passes along linear maps, and the bounds multiply along chains and compositions.
 * `New.IsOntoUpToColength`, `New.IsOntoUpToColength.prod`: endomorphisms that keep `M` and are onto
   modulo `p ^ n` up to a colength dividing `p ^ l` with `l ≤ c`; the bounds `c` add under products.
-* `New.colengthDvd_range_mulVecLin_iff`: over a ring with total divisibility, the image of a square
-  matrix `A` has colength dividing `z` if and only if `det A` divides `z`.
+* `New.ColengthDvd.of_det_dvd`: over a ring with total divisibility, the image of a square matrix
+  `A` has colength dividing every multiple of `det A`, by Smith normal form.
 -/
 
 @[expose] public section
@@ -177,28 +177,15 @@ lemma colengthDvd_iInf_comap_span [PreValuationRing O] (f : ι → V →ₗ[O] O
     simpa only [Finset.iInf_insert, inf_comm, prod_insert hj, mul_comm] using
       ih.trans (colengthDvd_inf_comap_span _ (f j) (d j))
 
-/-- Over any commutative ring, if the image of `A` has colength dividing `z` in the full module,
-then `det A` divides `z`. -/
-lemma ColengthDvd.det_dvd [Fintype ι] [DecidableEq ι] {A : Matrix ι ι O}
-    (h : ColengthDvd ⊤ A.mulVecLin.range z) : A.det ∣ z := by
-  -- Index the standard basis by `Fin` to apply the colength bound.
-  let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
-  obtain ⟨m, hm, h_rows⟩ := h _ (fun k ↦ Pi.single (e.symm k) (1 : O)) (fun _ ↦ mem_top)
-  -- Choose a preimage under `A` for each row of `m` and use these as the columns of `B`.
-  choose v hv using h_rows
-  let B : Matrix ι ι O := of fun i j ↦ v (e j) i
-  have h_factor : A * B = (m.submatrix e e)ᵀ := by
-    ext i j
-    change (A *ᵥ v (e j)) i = m (e j) (e i)
-    simpa [Pi.single_apply, Equiv.eq_symm_apply, Finset.sum_apply] using congrFun (hv (e j)) i
-  refine dvd_trans ?_ hm
-  exact ⟨B.det, by simpa using (congrArg det h_factor).symm⟩
+/-- Suppose divisibility in `O` is total and the determinant of a square matrix `A` over `O`
+divides `z`. If the submodule `L` of `ι → O` contains the image of `A`, then `L` has colength
+dividing `z` in the sense of `ColengthDvd`: every finite family in `ι → O` is carried into `L` by a
+square matrix, of the size of the family, whose determinant divides `z`.
 
-/-- If divisibility in `O` is total, the image of a square matrix `A` has colength dividing `z`
-in the full module if and only if `det A` divides `z`. -/
-lemma colengthDvd_range_mulVecLin_iff [PreValuationRing O] [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι O) : ColengthDvd ⊤ A.mulVecLin.range z ↔ A.det ∣ z := by
-  refine ⟨ColengthDvd.det_dvd, fun h_dvd ↦ ?_⟩
+A consequence of the elementary divisor theorem (Smith normal form). -/
+lemma ColengthDvd.of_det_dvd [PreValuationRing O] [Fintype ι] [DecidableEq ι]
+    {A : Matrix ι ι O} {L : Submodule O (ι → O)} (h_dvd : A.det ∣ z)
+    (h_le : LinearMap.range A.mulVecLin ≤ L) : ColengthDvd (⊤ : Submodule O (ι → O)) L z := by
   -- Write `A = g · diag(d) · g'` with `g`, `g'` invertible. Let `S s` consist of the vectors `x`
   -- such that the `j`-th coordinate of `g⁻¹ x` is divisible by `d j` for all `j ∈ s`.
   obtain ⟨g, -, g', -, d, rfl⟩ := isValuationPair_top.smith_normal_form A
@@ -216,14 +203,7 @@ lemma colengthDvd_range_mulVecLin_iff [PreValuationRing O] [Fintype ι] [Decidab
       funext fun j ↦ by simpa [f, mulVec_diagonal] using (hw j).symm
     exact ⟨g'⁻¹.val *ᵥ w, by simp [h_diag]⟩
   have h_prod : ∏ j, d j ∣ z := .trans (by simp) h_dvd
-  exact ((h_chain univ).of_dvd h_prod).mono_right h_image
-
-/-- If divisibility in `O` is total, a submodule containing the image of a square matrix `A`
-has colength dividing any multiple of `det A` in the full module. -/
-lemma ColengthDvd.of_det_dvd [PreValuationRing O] [Fintype ι] [DecidableEq ι]
-    {A : Matrix ι ι O} {L : Submodule O (ι → O)} (h_dvd : A.det ∣ z)
-    (h_le : LinearMap.range A.mulVecLin ≤ L) : ColengthDvd (⊤ : Submodule O (ι → O)) L z :=
-  ((colengthDvd_range_mulVecLin_iff A).mpr h_dvd).mono_right h_le
+  exact ((h_chain univ).of_dvd h_prod).mono_right (h_image.trans h_le)
 
 /-- If divisibility in `O` is total, the submodule `a • O ^ ι` of `O ^ ι` has colength dividing
 `a ^ #ι` in the sense of `ColengthDvd`: every finite family in `O ^ ι` is carried into `a • O ^ ι`
