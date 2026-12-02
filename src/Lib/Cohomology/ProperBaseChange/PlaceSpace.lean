@@ -2,6 +2,7 @@ module
 
 public import Aesop.BuiltinRules
 public import Mathlib.Order.CompletePartialOrder
+import TauCeti.RingTheory.Valuation.Composite
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.Localization.Pi
 import Mathlib.RingTheory.SimpleRing.Principal
@@ -516,18 +517,8 @@ lemma isProperOver_placeSpace {Z : CommRingCat ⥤ Type 1} {D P : CommRingCat} {
   -- Valuative criterion: `x` comes from a local map `φ : j.valuationSubring → K`, and the preimage
   -- `O'` of `O` is a valuation ring inside `j.valuationSubring` that gives the lift.
   obtain ⟨j, φ, hφ : IsLocalHom φ, hx_eq⟩ := exists_isLocalHom_eq_projHom_comp x
-  let O' : Subring j.PlaceField := (O.toSubring.comap φ).map j.valuationSubring.subtype
-  have h_val (y : j.PlaceField) : y ∈ O' ∨ y⁻¹ ∈ O' := by
-    -- if `y ∉ j.valuationSubring`, then `y⁻¹ ∈ j.valuationSubring` and the claim for `y⁻¹` gives it
-    wlog hy : y ∈ j.valuationSubring generalizing y
-    · grind [j.valuationSubring.mem_or_inv_mem]
-    -- If `y ∉ O'` then `φ y ≠ 0`, so `y` is a unit of `j.valuationSubring` and `φ y⁻¹ ∈ O`.
-    refine or_iff_not_imp_left.mpr fun h_not ↦ ?_
-    have hφ_unit : IsUnit (φ ⟨y, hy⟩) := by aesop
-    obtain ⟨u, hu⟩ : IsUnit (⟨y, hy⟩ : j.valuationSubring) := hφ.map_nonunit _ hφ_unit
-    have h_inv_mem : (φ u)⁻¹ ∈ O :=
-      (O.mem_or_inv_mem _).resolve_left fun h_mem ↦ h_not ⟨u, h_mem, by simp [hu]⟩
-    exact ⟨↑u⁻¹, by simpa using h_inv_mem, by aesop⟩
+  -- Pull the target valuation back along `φ`, then compose it with the valuation of `j`.
+  let O' := j.valuationSubring.comapResidue (O.comap (ResidueField.lift φ))
   -- `O'` lies over `D`: the value of `x` at `baseRingMap s ξ d` is both its image under `φ`
   -- (`mem_fractionGraph_projHom`) and the image of `d` under the structure map of `x`
   -- (`baseRingMap_mem_placeGraph`), which lies in `O`.
@@ -537,12 +528,13 @@ lemma isProperOver_placeSpace {Z : CommRingCat ⥤ Type 1} {D P : CommRingCat} {
       exact j.mem_fractionGraph_projHom (baseRingMap s ξ d) (j.base_mem d)
     have h_value : baseRingMap (placeSpaceMap z ≫ s) x d = φ ⟨_, j.base_mem d⟩ :=
       placeGraph_unique (baseRingMap_mem_placeGraph d) h_graph
-    exact ⟨⟨_, j.base_mem d⟩, by simpa [← h_value] using hx d, rfl⟩
-  refine ⟨projHom ⟨_, ⟨O', h_val⟩, h_finite⟩ ≫ ofHom ((φ.comp _).codRestrict O ?_),
-    (hx_eq _ _ image_val_subset).symm⟩
+    exact ValuationSubring.mem_comapResidue_iff.mpr
+      ⟨j.base_mem d, by simpa [ValuationSubring.mem_comap, ← h_value] using hx d⟩
+  refine ⟨projHom ⟨_, O', h_finite⟩ ≫ ofHom ((φ.comp _).codRestrict O ?_),
+    (hx_eq _ _ ValuationSubring.comapResidue_le).symm⟩
   -- an element of `O'` comes from an element of `j.valuationSubring` that `φ` sends into `O`
-  rintro ⟨_, w, hw, rfl⟩
-  exact hw
+  intro a
+  exact (ValuationSubring.mem_comapResidue_iff.mp a.property).2
 
 /-- Let `q` be a maximal ideal of `P` and `x` a point of the space of places in a local ring `R`
 that kills `q`. There are a valuation ring `V` of `κ(q)` over `D` and a map `φ : V → R` such that
