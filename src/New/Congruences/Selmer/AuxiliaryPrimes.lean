@@ -118,15 +118,20 @@ are `ℓ^N`-th powers modulo `P`. The discrete logarithm at `P` then descends to
 
 section AnticyclotomicChar
 
+namespace New.Selmer
+
 open NeZero Nat Subgroup QuotientGroup MonoidHom Valued Multiplicative
 open scoped Pointwise
+
+section LocalLog
+
+variable {E : Type*} [Field E]
 
 /-- A discrete logarithm at `P`: let `P.q = 1 + q * k` and let the residue of the local unit `u`
 generate the units of the residue field. Then some character of `E_Pˣ` to `ℤ/q` sends `u` to the
 generator `1` and is trivial on every `t` with `t ≡ 1` or `t ^ k ≡ 1` modulo `P`. -/
-lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : FinPlace E}
-    {q k : ℕ} (hk : P.q = 1 + q * k) {u : (LocField P)ˣ}
-    (hu : u ∈ (LocInt P).unitGroup)
+lemma exists_discreteLog [NumberField E] {P : FinPlace E} {q k : ℕ} (hk : P.q = 1 + q * k)
+    {u : (LocField P)ˣ} (hu : u ∈ (LocInt P).unitGroup)
     (h_gen : ∀ z : (IsLocalRing.ResidueField (LocInt P))ˣ,
       z ∈ zpowers ((LocInt P).unitGroupToResidueFieldUnits ⟨u, hu⟩)) :
     ∃ lg : (LocField P)ˣ →* Multiplicative (ZMod q),
@@ -168,8 +173,7 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
 
 /-- Let `σ` be a Frobenius at a place above `P`, with `P.q = 1 + n * k`. If `σ` fixes an `n`-th root
 of a `T`-unit `u`, where `P ∉ T`, then `u ^ k ≡ 1` modulo `P`. -/
-lemma New.Selmer.valuation_pow_sub_one_lt_one_of_isFrob {E : Type*} [Field E]
-    [EmbeddedNumberField E]
+lemma valuation_pow_sub_one_lt_one_of_isFrob [EmbeddedNumberField E]
     {A : ClosurePlace} {P : FinPlace E} (hA : IsPlaceOver A P) {σ : Gal(Ω/E)} (hσ : IsFrob A P.q σ)
     {n k : ℕ} [NeZero n] (hk : P.q = 1 + n * k) {T : Set (FinPlace E)} (hPT : P ∉ T) {u : Eˣ}
     (hu : u ∈ T.unit E) {y : Ω} (hy : y ^ n = algebraMap E Ω u) (hy_fix : σ • y = y) :
@@ -187,7 +191,7 @@ lemma New.Selmer.valuation_pow_sub_one_lt_one_of_isFrob {E : Type*} [Field E]
 /-- Let the principal ideles and the `T`-ideles (those that are units off `T`) generate all finite
 ideles. A continuous character `lg` of `E_Pˣ` that kills the `T`-units extends to a continuous
 character of the idele classes which on `T`-ideles is `lg` of the component at `P`. -/
-lemma New.Selmer.exists_ideleClassChar_of_local {E : Type*} [Field E] [NumberField E]
+lemma exists_ideleClassChar_of_local [NumberField E]
     {T : Set (FinPlace E)} (h_gen : principalIdele.range ⊔ idelesUnitOff T = ⊤) {P : FinPlace E}
     {C : Type*} [Group C] [TopologicalSpace C] [IsTopologicalGroup C] {lg : (LocField P)ˣ →* C}
     (hlg_cont : Continuous lg) (hlg_unit : ∀ x ∈ T.unit E, lg (ideleAt P (principalIdele x)) = 1) :
@@ -218,6 +222,10 @@ lemma New.Selmer.exists_ideleClassChar_of_local {E : Type*} [Field E] [NumberFie
   exact ⟨θ, continuous_of_continuousAt_one _
     (hθ_cont_on.continuousAt ((isOpen_idelesUnitOff T).mem_nhds (one_mem _))), hθ_rat, hθ⟩
 
+end LocalLog
+
+variable {E : Type} [Field E] [EmbeddedNumberField E]
+
 /-- Let `E` be a CM field, `Ω` the algebraic closure of `ℚ` containing it, and `T` a set of finite
 places such that the ideles that are units off `T` (the `T`-ideles) and the principal ideles
 generate all finite ideles. Let `P ∉ T`, `P ≠ P̄`, have norm `1 + q * k`, and let a Frobenius
@@ -227,8 +235,8 @@ the value `1` at `hA.tameGenerator`, the generator of tame inertia at `A` fixed 
 `New.IsPlaceOver.tameGenerator`. It satisfies `χ (Art x) = θ (x / x̄)` for the Artin map `Art` and a
 character `θ` of the finite ideles that is trivial on `Eˣ` and on the `T`-ideles congruent to `1` at
 `P`. -/
-lemma New.Selmer.exists_anticyclotomicChar_of_frob_fixes_roots {E : Type} [Field E]
-    [EmbeddedNumberField E] [NumberField.IsCMField E] {q k : ℕ} [NeZero q] {T : Set (FinPlace E)}
+lemma exists_anticyclotomicChar_of_frob_fixes_roots [NumberField.IsCMField E] {q k : ℕ} [NeZero q]
+    {T : Set (FinPlace E)}
     (h_gen : principalIdele.range ⊔ idelesUnitOff T = ⊤) {s : Finset (Additive (T.unit E))}
     (hs : Submodule.span ℤ (s : Set (Additive (T.unit E))) = ⊤) {P : FinPlace E}
     (hk : P.q = 1 + q * k) (hPT : P ∉ T) (hP_ne_star : star P ≠ P)
@@ -288,9 +296,8 @@ lemma New.Selmer.exists_anticyclotomicChar_of_frob_fixes_roots {E : Type} [Field
 /-- Let `q` be a unit at all places off `T`, let the places of `R` lie off `T`, and let `y x` be a
 `q`-th root of `x`. Then an element of the normal closure of the inertia groups above `R` fixes the
 `q`-th roots of unity and the roots `y u` of each element `u` of a set `s` of `T`-units. -/
-lemma New.Selmer.mem_ker_inf_stabilizer_of_mem_normalClosure {E : Type} [Field E]
-    [EmbeddedNumberField E]
-    {q : ℕ} [NeZero q] {T R : Set (FinPlace E)} (hRT : ∀ w ∈ R, w ∉ T)
+lemma mem_ker_inf_stabilizer_of_mem_normalClosure {q : ℕ} [NeZero q] {T R : Set (FinPlace E)}
+    (hRT : ∀ w ∈ R, w ∉ T)
     (hq : ∀ (w : FinPlace E) (A : ClosurePlace), w ∉ T → IsPlaceOver A w → A (q : Ω) = 1)
     {y : E → Ω} (hy : ∀ x : E, y x ^ q = algebraMap E Ω x) (s : Finset (Additive (T.unit E)))
     {z : Gal(Ω/E)} (hz_mem : z ∈ normalClosure (inertiaAbove R)) :
@@ -318,9 +325,8 @@ of `R` that are outside `S ∪ S̄` and not above `ℓ`. Then there are a prime 
 norm and data `auxData`, made of a place `place` of `Ω`, elements `tameGenerator` and `frob` of
 `Gal(Ω/E)` and a `character` to `ℤ / ℓ ^ N`, such that (a) `frob ∈ W` and `character` is trivial at
 `frob`, and (b) `New.IsAuxPrimeDataAt` holds for every `T ⊆ S ∪ {v ∣ ℓ}`. -/
-lemma New.Selmer.exists_isAuxPrimeDataAt {E : Type} [Field E]
-    [EmbeddedNumberField E] [NumberField.IsCMField E] {ℓ : ℕ}
-    [ThePrime ℓ] (N : ℕ) (S : Finset (FinPlace E)) {R : Set (FinPlace E)} (hR_fin : R.Finite)
+lemma exists_isAuxPrimeDataAt [NumberField.IsCMField E] {ℓ : ℕ} [ThePrime ℓ] (N : ℕ)
+    (S : Finset (FinPlace E)) {R : Set (FinPlace E)} (hR_fin : R.Finite)
     {z : Gal(Ω/E)} {W : Set Gal(Ω/E)}
     (hz_mem : z ∈ normalClosure (inertiaAbove (R \ (Set.conjClosure S ∪ placesDividing E ℓ))))
     (hW : W ∈ nhds z) :
@@ -386,6 +392,8 @@ lemma New.Selmer.exists_isAuxPrimeDataAt {E : Type} [Field E]
     h_norm, hA, hτ, fun h ↦ hPT (hT'T (.inl h)), hP_ne_star, hA.tameGenerator.property, hχ_tg, rfl⟩
   -- an idele that is a unit off `T'.conjClosure ⊆ T` and `≡ 1` at `P` is killed by `θ`
   exact hθ_one a (idelesUnitOff_mono hT'T ha) (ha_one P ⟨rfl, fun h ↦ hPT (hT'T h)⟩)
+
+end New.Selmer
 
 end AnticyclotomicChar
 
