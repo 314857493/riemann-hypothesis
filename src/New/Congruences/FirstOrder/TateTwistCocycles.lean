@@ -163,6 +163,11 @@ lemma apply_eq_zero_of_mem_obeying_crysRelations {e ν : ℕ}
 variable [Fintype J] [LinearOrder J] {ν : ℕ} {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ}
   {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t} {ty : J →o {k : Fin t // 0 < k.val}}
 
+section EvenPartBound
+
+variable (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c) (he : e.val ≠ 0)
+include h_tri he
+
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and exponents
 `0 < ty j < t`, form a triangle of primes for `g₀` up to `ℓ ^ h` (`IsPrimeTriangle`), and let
 `0 < e < t`. Let `z` be a cocycle for `O(-e)` modulo `ℓ ^ ν` that is unramified off `ℓ` and
@@ -170,8 +175,7 @@ invariant under `conjGal`, whose value at `g₀` is killed by `cyclotomicInv g�
 even part `z + z ∘ conjGal` is an even class that vanishes at the `φ j` with `ty j = e`. Then
 `ℓ ^ h` kills the value of `z` at every element of `Gal(Ω/E)`. -/
 private lemma pow_smul_apply_eq_zero_of_comp_conjGal_eq
-    (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
-    (he : e.val ≠ 0) {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+    {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
     (hz_g₀ : (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
     (hz_unr : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
       (QuotSpan (ℓ ^ ν : ↑O)))
@@ -211,8 +215,8 @@ of cocycles for `O(-e)` modulo `ℓ^ν`, unramified off `ℓ` and zero on `shaLo
 values at `g₀` are killed by `cyclotomicInv g₀ ^ e - 1` and whose even parts vanish at the `φ j`
 with `ty j = e`. Then the length of `S` modulo its `ℓ^h`-torsion (`relLength`) is at most that of
 `shaOdd`, the cocycles with the same local conditions that change sign under `conjGal`. -/
-lemma relLength_torsionBy_le_length_shaOdd (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
-    (he : e.val ≠ 0) {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
+lemma relLength_torsionBy_le_length_shaOdd
+    {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
     (hS_g₀ : ∀ z ∈ S, (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
     (hS_unr : ∀ z ∈ S, z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
       (QuotSpan (ℓ ^ ν : ↑O)))
@@ -239,6 +243,8 @@ lemma relLength_torsionBy_le_length_shaOdd (h_tri : IsPrimeTriangle ν w τ φ g
   · -- An even `z` is killed by `ℓ ^ h`, as the `φ j` read the even classes at the test points.
     exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz) (hS_unr z hz)
       (h_even z hz) (hS_φ z hz) (sub_eq_zero.1 h_ker) g
+
+end EvenPartBound
 
 /-- Let the places `w j`, with tame generators `τ j` and elements `φ j`, form a triangle of primes
 for `g₀` up to `ℓ ^ h`, let `ty j = e`, and let `z` be a cocycle with values in `(O/ℓ^ν)(-e)`,
