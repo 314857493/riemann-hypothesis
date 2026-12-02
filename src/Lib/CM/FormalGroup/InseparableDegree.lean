@@ -1,11 +1,13 @@
 module
 
 import Mathlib.Order.CompletePartialOrder
+import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
 public import Lib.CM.FormalGroup.PrimeNotation
 public import Lib.CM.FormalGroup.IntegralParameter
 public import Lib.CM.Integrality.TorsionValues
+import Lib.CM.Integrality.LogTheta
 import Lib.CM.Integrality.Doubling
 import Lib.CM.Integrality.IntegralSections
 import Lib.CM.Integrality.IsogenyIntegrality
@@ -108,50 +110,44 @@ lemma reducedOrder_subst {T : ℂ_[p]⟦X⟧} (hT : T ∈ C.integralSeriesRing) 
     show map (residue (valRingCp p)) (subst u g) = subst (u.map _) (g.map _) from map_subst hu g,
     PowerSeries.order_subst (by simp [← coeff_zero_eq_constantCoeff_apply, hu₀]), mul_comm]
 
+/-- If the coefficients below degree `n` vanish and the coefficient at `n` has norm one,
+the reduced order of an integral series is `n`. -/
+private lemma reducedOrder_eq_of_norm_coeff_eq_one {f : ℂ_[p]⟦X⟧} (hf : f ∈ C.integralSeriesRing)
+    {n : ℕ} (hn : n ≤ f.order) (h_unit : ‖coeff n f‖ = 1) : C.reducedOrder f = n := by
+  obtain ⟨g, rfl⟩ := C.mem_integralSeriesRing.1 hf
+  have hy₀ := C.constantCoeff_taylorVia_translatedY (p := p)
+  have hy₁ := C.coeff_one_taylorVia_translatedY (p := p)
+  have hy : (taylorVia ιₚ C.translatedY : ℂ_[p]⟦X⟧).order = 1 :=
+    (order_eq_one_iff_of_constantCoeff_eq_zero hy₀).2 (by simp [hy₁])
+  -- Substitution by the parameter preserves the order and the coefficient in degree `n`.
+  rw [order_subst hy₀, hy, one_mul] at hn
+  rw [coeff_subst_eq_mul_pow hy₀ hn, hy₁, one_pow, mul_one, Algebra.algebraMap_self_apply] at h_unit
+  have hg : IsUnit (coeff n g) := isUnit_integer_iff_norm_eq_one.2 h_unit
+  rw [C.reducedOrder_subst_translatedY]
+  refine le_antisymm (order_le n (hg.map (residue (valRingCp p))).ne_zero) ?_
+  exact (hn.trans_eq (order_map_of_injective Subtype.val_injective g)).trans (le_order_map _)
+
 /-- A series in `C.integralSeriesRing = 𝒪[[y]]` whose constant coefficient has norm one has the
 reduced order (the order in `y` modulo the maximal ideal) zero. -/
 lemma reducedOrder_eq_zero {f : ℂ_[p]⟦X⟧} (hf : f ∈ C.integralSeriesRing)
     (hf₀ : ‖constantCoeff f‖ = 1) : C.reducedOrder f = 0 := by
-  obtain ⟨u, rfl⟩ := C.mem_integralSeriesRing.1 hf
-  rw [constantCoeff_subst_of_constantCoeff_zero' C.constantCoeff_taylorVia_translatedY] at hf₀
-  have hu : IsUnit u := isUnit_iff_constantCoeff.2 (isUnit_integer_iff_norm_eq_one.2 hf₀)
-  rw [reducedOrder_subst_translatedY, order_zero_of_isUnit (hu.map _)]
+  exact C.reducedOrder_eq_of_norm_coeff_eq_one hf (n := 0) (by simp) (by simpa using hf₀)
 
 /-- A series in `C.integralSeriesRing = 𝒪[[y]]` without constant term whose linear coefficient has
 norm one has the reduced order (the order in `y` modulo the maximal ideal) one. -/
 lemma reducedOrder_eq_one {T : ℂ_[p]⟦X⟧} (hT : T ∈ C.integralSeriesRing) (hT₀ : constantCoeff T = 0)
     (hT₁ : ‖coeff 1 T‖ = 1) : C.reducedOrder T = 1 := by
-  obtain ⟨u, rfl⟩ := C.mem_integralSeriesRing.1 hT
-  rw [constantCoeff_subst_of_constantCoeff_zero' C.constantCoeff_taylorVia_translatedY] at hT₀
-  rw [coeff_one_subst C.constantCoeff_taylorVia_translatedY, coeff_one_taylorVia_translatedY,
-    mul_one, Algebra.algebraMap_self_apply] at hT₁
-  rw [reducedOrder_subst_translatedY, ← Nat.cast_one, order_eq_nat]
-  have hu₁ : IsUnit (coeff 1 u) := isUnit_integer_iff_norm_eq_one.2 hT₁
-  simp [show constantCoeff u = 0 from Subtype.ext hT₀, hu₁]
+  exact C.reducedOrder_eq_of_norm_coeff_eq_one hT (n := 1)
+    (one_le_order_iff_constCoeff_eq_zero.2 hT₀) hT₁
 
 variable [PrimeSevenModEight d]
 
 /-- The Taylor series `x = y ^ 2 + ⋯` of `C.translatedX` has the reduced order (the order in `y`
 modulo the maximal ideal) two. -/
 lemma reducedOrder_translatedX : C.reducedOrder (taylorVia ιₚ C.translatedX) = 2 := by
-  set x : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedX
-  set y : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedY
-  have hx : x ∈ C.integralSeriesRing := C.taylorVia_translatedX_mem_integralSeriesRing
-  have hy : y ∈ C.integralSeriesRing := C.isSeriesGenerator_translatedY.generator_mem
-  -- The cubic reads `x u = y ^ 2` with the unit `u = 1 + x ^ 2 - a₁ y`.
-  let u : ℂ_[p]⟦X⟧ := 1 + x ^ 2 - ιₚ C.a₁ • y
-  have hu : u ∈ C.integralSeriesRing := sub_mem (add_mem (one_mem _) (pow_mem hx 2))
-    (C.isSeriesGenerator_translatedY.smul_mem C.norm_a₁_le_one hy)
-  have h_cubic : x * u = y * y := by
-    simp only [u, smul_eq_C_mul]
-    linear_combination -C.taylorVia_curve_eq ιₚ
-  have hu₀ : C.reducedOrder u = 0 := C.reducedOrder_eq_zero hu
-    (by simp [u, x, y, translatedX, constantCoeff_taylorVia, translatedY_zero])
-  have hy₁ : C.reducedOrder y = 1 := C.reducedOrder_eq_one hy
-    C.constantCoeff_taylorVia_translatedY (by simp [y])
-  calc
-    C.reducedOrder x = C.reducedOrder (x * u) := by rw [C.reducedOrder_mul hx hu, hu₀, add_zero]
-    _ = 2 := by rw [h_cubic, C.reducedOrder_mul hy hy, hy₁, one_add_one_eq_two]
+  apply C.reducedOrder_eq_of_norm_coeff_eq_one C.taylorVia_translatedX_mem_integralSeriesRing (n := 2)
+  · exact nat_le_order_iff.2 (X_pow_dvd_iff.1 C.X_sq_dvd_taylorVia_translatedX)
+  · simp [C.coeff_two_taylorVia_translatedX]
 
 /-- The number `o(α)`: the order in `y` of `y(α z)` modulo the maximal ideal of `𝒪`, where `y` is
 the Taylor series of `C.translatedY`. -/
