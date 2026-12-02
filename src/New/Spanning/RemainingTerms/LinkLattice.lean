@@ -169,11 +169,7 @@ columns of `u₁ a` in the basis of the lattice of `c`, by `S.classCoord c`, and
 entries lie in the ring `Ô E` of integral finite adeles. Then for every `k` in the finite-adelic
 unitary group, each of these columns lies in the `Ô E`-span `colLattice` of the columns
 `e₁, …, e_ϱ, k e₁, …, k e_ϱ` of `isotropicFramePair k`. -/
-lemma IsOrthogonalLift.col_mem_colLattice_isotropicFramePair {τ : Type} {S : Filling E 𝔰}
-    {c : S.Classes} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
-    {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
-    {u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E} {a : GL (IndexNotBelow j) (𝔸f E)}
-    (hu : IsOrthogonalLift j γ v u)
+lemma IsOrthogonalLift.col_mem_colLattice_isotropicFramePair (hu : IsOrthogonalLift j γ v u)
     (h_int : IsIntMatrix (Ô E) (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val)) (k : S.GFin)
     (x : IndexNotBelow j) :
     (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val).col x ∈
