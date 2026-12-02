@@ -369,12 +369,15 @@ def contractOtherCopies (r ℓ : ℕ) (l : ZMod N → Dual O (MvPolynomial (Fin 
   ∑ γ : Exponents N k n, (T.letterRep n g *ᵥ h) γ •
     tensorDualExcept l j (T.substitutionOperator r ℓ n (T.conjFrobGenericMatrix g) β γ)
 
+section ContractOtherCopies
+
+variable {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)} {j : ZMod N}
+
 /-- Let `g` be block diagonal with blocks of sizes `r` and `k - r`, and let each `l i` be invariant
 under `X ↦ g⁻¹ X g` through `T.embedding i` (`conjSubst`). Then a form `m` applied to the entries of
 `T.contractOtherCopies r ℓ l j g h` gives the translate by `g` of `T.frobContraction n r ℓ l' *ᵥ h`,
 where `l'` is `l` with `l j` replaced by `m` composed with the conjugation. -/
-lemma map_contractOtherCopies {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
-    {j : ZMod N} {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r))
+lemma map_contractOtherCopies {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r))
     (hl : ∀ (i : ZMod N) (ψ : MvPolynomial (Fin k × Fin k) O),
       l i (conjSubst (T.embedding i) g ψ) = l i ψ)
     (m : Dual O (MvPolynomial (Fin k × Fin k) O)) (h : Exponents N k n → O) (β : Exponents N k n) :
@@ -395,9 +398,8 @@ lemma map_contractOtherCopies {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial
 /-- The entries of `T.contractOtherCopies r ℓ l j 1 h` are the polynomials in the `j`-th generic
 matrix that are left when the forms `l i` are applied in the others. A form `m` applied to them
 gives `T.frobContraction`, with `m` at the place `j` and `l i` at the others, applied to `h`. -/
-lemma map_contractOtherCopies_one {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
-    {j : ZMod N} (m : Dual O (MvPolynomial (Fin k × Fin k) O)) (h : Exponents N k n → O)
-    (β : Exponents N k n) :
+lemma map_contractOtherCopies_one (m : Dual O (MvPolynomial (Fin k × Fin k) O))
+    (h : Exponents N k n → O) (β : Exponents N k n) :
     m (T.contractOtherCopies r ℓ l j 1 h β) = (T.frobContraction n r ℓ (update l j m) *ᵥ h) β := by
   rw [contractOtherCopies, conjFrobGenericMatrix_one, MonoidHom.map_one, one_mulVec,
     map_sum, frobContraction, mulVec, dotProduct]
@@ -410,8 +412,7 @@ in the translate of `h` by `g`, and applying the linear forms `l i` in all of th
 Let `g` be block diagonal with blocks of sizes `r` and `k - r`, and let each `l i` be invariant
 under `X ↦ g⁻¹ X g` through `T.embedding i` (`conjSubst`). Then `F_1(g⁻¹ X g)`, with the conjugation
 through `T.embedding j`, is the translate of `F_g(X)` by `g⁻¹`. -/
-lemma conjSubst_contractOtherCopies_one {r ℓ : ℕ}
-    {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)} {j : ZMod N} {g : GL (Fin k) W}
+lemma conjSubst_contractOtherCopies_one {g : GL (Fin k) W}
     (hg : g ∈ levi W (twoBlock k r))
     (hl : ∀ (i : ZMod N) (ψ : MvPolynomial (Fin k × Fin k) O),
       l i (conjSubst (T.embedding i) g ψ) = l i ψ)
@@ -431,6 +432,8 @@ lemma conjSubst_contractOtherCopies_one {r ℓ : ℕ}
   rw [h_lhs, ← h_mul, coeff_sum, mulVec, dotProduct]
   refine sum_congr rfl fun β _ ↦ ?_
   rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, h_frame]
+
+end ContractOtherCopies
 
 /-- Each polynomial `T.contractOtherCopies r ℓ l j 1 h β`, which is left in the `j`-th generic
 matrix when the forms `l i` are applied in the others, has total degree at most
