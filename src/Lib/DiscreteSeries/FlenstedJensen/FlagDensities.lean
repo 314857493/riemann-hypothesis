@@ -466,11 +466,14 @@ section UnitaryIntegrals
 
 open Matrix MeasureTheory Complex ComplexOrder Norms.L2Operator LinearMap Finset U
 
-variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ}
+variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ} (ho : o.Injective)
+
+include ho
+
 /-- Let `o` be injective, `B` its triangular group, `f` a real density on flags and `x`
 invertible. Then the integral of the positive part of `g ↦ f (x * g)` over `U(ε)` is that of the
 positive part of `f` over `U(n) ∩ x U(ε) B`. -/
-lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
+lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ε : n → ℤˣ)
     {f : Matrix n n ℂ → ℝ} (hf : IsFlagDensity o f) (x : GL n ℂ) :
     ∫⁻ g : USign ε, ENNReal.ofReal (f (x * g)) =
       ∫⁻ k in {k : USign (1 : n → ℤˣ) | (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit ε o},
@@ -488,7 +491,7 @@ lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ho : o.Injective) (ε : n �
 
 /-- Let `o` be injective, `F` a density on flags that is continuous on `GL n ℂ`, and `x`
 invertible. Then `g ↦ F (x * g)` is integrable on `U(ε)`. -/
-lemma integrable_mul_left_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
+lemma integrable_mul_left_of_isFlagDensity (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
     Integrable fun g : USign ε ↦ F (x * g) := by
   -- The integral of `‖F (x * g)‖` equals an integral over a part of the compact group `U(n)`.
@@ -503,7 +506,7 @@ lemma integrable_mul_left_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ)
 /-- Let `o` be injective, `B` its triangular group, `F` a density on flags that is continuous on
 `GL n ℂ`, and `x` invertible. Then the integral of `g ↦ F (x * g)` over `U(ε)` is that of `F` over
 `U(n) ∩ x U(ε) B`. -/
-lemma integral_mul_left_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
+lemma integral_mul_left_eq_setIntegral_openOrbit (ε : n → ℤˣ)
     {F : Matrix n n ℂ → ℂ} (hF_density : IsFlagDensity o F)
     (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
     ∫ g : USign ε, F (x * g) =
@@ -523,7 +526,7 @@ lemma integral_mul_left_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → 
 
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then `F` is
 integrable on `U(diag ε)`. -/
-lemma integrable_haar_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
+lemma integrable_haar_of_isFlagDensity (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
     Integrable fun g : USign ε ↦ F g := by
   simpa using integrable_mul_left_of_isFlagDensity ho ε hF_density hF_cont 1
@@ -532,7 +535,7 @@ lemma integrable_haar_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ) {F 
 that is continuous on `GL n ℂ`. Then the integral of `F` over `G` is its integral over the part of
 `U(n)` in `openOrbit ε o = G B`. Both groups carry their Haar measure `volume`, which in Cayley's
 chart has density `cayleyDensity (signMatrix ε) / volU (card n)`, the same rule for every `ε`. -/
-lemma integral_haar_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
+lemma integral_haar_eq_setIntegral_openOrbit (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
     ∫ g : USign ε, F g =
       ∫ k in {k : USign (1 : n → ℤˣ) | (k : Matrix n n ℂ) ∈ openOrbit ε o}, F k := by
@@ -541,7 +544,7 @@ lemma integral_haar_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤ�
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then `F` is
 integrable on `U(diag ε)`, and its integral is the integral over `U(n)` less the integral over the
 part of `U(n)` outside `openOrbit ε o`. -/
-lemma integral_eq_sub_setIntegral_compl_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
+lemma integral_eq_sub_setIntegral_compl_openOrbit (ε : n → ℤˣ)
     {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
     Integrable (fun g : USign ε ↦ F g) ∧
@@ -555,7 +558,7 @@ lemma integral_eq_sub_setIntegral_compl_openOrbit (ho : o.Injective) (ε : n →
 
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then its
 integral over `U(n)` is invariant under left translation by any invertible matrix. -/
-lemma integral_unitary_mul_left_of_density (ho : o.Injective) {F : Matrix n n ℂ → ℂ}
+lemma integral_unitary_mul_left_of_density {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
     ∫ k : USign (1 : n → ℤˣ), F (x * k) = ∫ k : USign (1 : n → ℤˣ), F k := by
   have h_mem (k : USign (1 : n → ℤˣ)) : (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit 1 o := by
