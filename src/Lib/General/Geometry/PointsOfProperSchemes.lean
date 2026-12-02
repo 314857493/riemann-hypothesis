@@ -299,26 +299,32 @@ lemma isOpenSubfunctor_of_landsIn {Z : Scheme}
     _ ↔ I.map (φ.hom : A →+* B) = ⊤ := hI B φ.hom
     _ ↔ I.map φ.hom = ⊤ := by rw [Ideal.map_coe]
 
+section AlgebraPoints
+
+variable {A B : CommAlg k}
+
 /-- A point of `W` with values in a `k`-algebra `A` lies over the composite
 `Spec A ⟶ Spec k ⟶ Spec R`, so it is also a point of the base change of `W` to `k`. -/
-lemma left_comp_hom {A : CommAlg k} (x : PointsIn W A) :
+lemma left_comp_hom (x : PointsIn W A) :
     x.down.left ≫ W.hom = specMap (algebraMap k A) ≫ specMap (algebraMap R k) :=
   x.down.w.trans (Spec.map_comp (CommRingCat.ofHom _) (CommRingCat.ofHom _))
 
-lemma PointsIn.eq_of_left_eq {A : CommAlg k} {x y : PointsIn W A}
+lemma PointsIn.eq_of_left_eq {x y : PointsIn W A}
     (h_left : x.down.left = y.down.left) : x = y :=
   ULift.down_injective (OverMorphism.ext h_left)
 
 /-- The image of a point `x` under `φ : A → B` has underlying morphism `Spec φ ≫ x`. -/
-lemma PointsIn.map_left {A B : CommAlg k} (φ : A ⟶ B) (x : PointsIn W A) :
+lemma PointsIn.map_left (φ : A ⟶ B) (x : PointsIn W A) :
     (x.map φ).down.left = specMap φ.hom ≫ x.down.left := rfl
 
 /-- A ring map `u : A → B` of `k`-algebras whose spectrum commutes with the structure maps to
 `Spec k` induces the same morphism of spectra as some map of `k`-algebras `A → B`. -/
-lemma exists_hom_specMap_eq {A B : CommAlg k} (u : CommRingCat.of A ⟶ CommRingCat.of B)
+lemma exists_hom_specMap_eq (u : CommRingCat.of A ⟶ CommRingCat.of B)
     (hu : Spec.map u ≫ specMap (algebraMap k A) = specMap (algebraMap k B)) :
     ∃ φ : A ⟶ B, specMap (φ.hom : A →+* B) = Spec.map u := by
   exact ⟨ofHom ⟨u.hom, ConcreteCategory.congr_hom (map_inj.1 ((Spec.map_comp ..).trans hu))⟩, rfl⟩
+
+end AlgebraPoints
 
 /-- If `W` is separated over `Spec R`, its functor of points on `k`-algebras is separated: the locus
 where two points of `W` with values in `A` agree is cut out by an ideal of `A`. -/
