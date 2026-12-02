@@ -318,8 +318,10 @@ lemma atPoint_picClass_pull {T : Over S'} {ι : Type} {N : LineBundle A.left ι}
   rw [Pic.atPoint, Pic.atPoint, h.pointEquiv_apply, ← Pic.pull_picClass, ← Pic.pull_comp]
   rfl
 
+include h
+
 /-- `p` commutes with multiplication by `m` in `O` on `A'` and on `A`. -/
-lemma smul_id_comp (h : IsGroupBaseChange (A := A) (B := A') b p) (m : O) :
+lemma smul_id_comp (m : O) :
     (m • 𝟙 A').left ≫ p.left = p.left ≫ (m • 𝟙 A).left := by
   -- the map `u ↦ (map b).map u ≫ p` is linear; apply this to `m • 𝟙 A'`
   have h_comm : (map b).map (m • 𝟙 A') ≫ p = p ≫ (m • 𝟙 A) := by
@@ -328,13 +330,13 @@ lemma smul_id_comp (h : IsGroupBaseChange (A := A) (B := A') b p) (m : O) :
   exact Over.left_comp_left_eq_of_map_comp_eq h_comm
 
 /-- `p` commutes with multiplication by a natural number `m` on `A'` and on `A`. -/
-lemma nsmul_id_comp (h : IsGroupBaseChange (A := A) (B := A') b p) (m : ℕ) :
+lemma nsmul_id_comp (m : ℕ) :
     (m • 𝟙 A').left ≫ p.left = p.left ≫ (m • 𝟙 A).left :=
   mod_cast h.smul_id_comp m
 
 /-- `p` carries translation by the pulled-back section `New.IsGroupBaseChange.pullSection` of `z` to
 translation by `z`. -/
-lemma translation_comp (h : IsGroupBaseChange (A := A) (B := A') b p) (z : 𝟙_ (Over S) ⟶ A) :
+lemma translation_comp (z : 𝟙_ (Over S) ⟶ A) :
     (translation (h.pullSection z)).left ≫ p.left = p.left ≫ (translation z).left := by
   -- `translation` adds a constant section to `𝟙`, and the map `u ↦ (map b).map u ≫ p` is additive
   have h_sec : h.pointEquiv (h.pullSection z) =
@@ -352,9 +354,8 @@ and let `F : map c ⟶ map b` be a natural map. An `O`-linear homomorphism `χ :
 `ψ : A' ⟶ B'` such that (a) read through `pointEquiv`, the `T`-point `u ≫ ψ` is `F`, then `u`,
 then `χ`; (b) `ψ` is additive and `O`-linear; (c) `ψ` sends the pull-back of a section `z` to the
 pull-back of `z ≫ χ`. -/
-lemma exists_hom_baseChange (h : IsGroupBaseChange (A := A) (B := A') b p) {c : S' ⟶ S}
-    {B' : Over S'} {B : Over S} [AddObj B'] [AddObj B] [ModuleObj O B'] [ModuleObj O B]
-    {q : (Over.map c).obj B' ⟶ B} (hB : IsGroupBaseChange c q)
+lemma exists_hom_baseChange {c : S' ⟶ S} {B' : Over S'} {B : Over S} [AddObj B'] [AddObj B]
+    [ModuleObj O B'] [ModuleObj O B] {q : (Over.map c).obj B' ⟶ B} (hB : IsGroupBaseChange c q)
     (F : Over.map c ⟶ Over.map b) (χ : A ⟶ B) [IsLinear χ] :
     ∃ ψ : A' ⟶ B',
       (∀ {T : Over S'} (u : T ⟶ A'), hB.pointEquiv (u ≫ ψ) = F.app T ≫ h.pointEquiv u ≫ χ) ∧

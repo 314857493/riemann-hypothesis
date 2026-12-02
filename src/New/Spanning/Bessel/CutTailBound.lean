@@ -532,7 +532,7 @@ private lemma convolve_const_smul {G E : Type*} [Group G] [MeasureSpace G] [Norm
 with `l.HasLargeGap A`, a continuous unitary representation `rep`, a unit vector `v`, and
 `x : 𝔰.G₁`. If `∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure ≠ 0`, then there exist `c : ℝ` and
 `F : C(𝔰.G₁, EuclideanSpace ℂ I)` such that `F y = c • W y` for all `y`, `IsBesselFunction rep F`,
-`Integrable F besselQuotMeasure`, `‖c‖ₑ ^ 2 * ∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure = card I`,
+`‖c‖ₑ ^ 2 * ∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure = card I`,
 `∫⁻ y, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I`, and
 `convolve F (fun g ↦ l.formalDegree * l.dsCoeffInFrame g) = F`. -/
 private lemma exists_normalized_besselAverage {x : 𝔰.G₁} {v : EuclideanSpace ℂ I}
@@ -541,7 +541,6 @@ private lemma exists_normalized_besselAverage {x : 𝔰.G₁} {v : EuclideanSpac
     ∃ (c : ℝ) (F : C(𝔰.G₁, EuclideanSpace ℂ I)),
       (∀ y : 𝔰.G₁, F y = c • besselAverage l rep x v y) ∧
       IsBesselFunction rep F ∧
-      Integrable F besselQuotMeasure ∧
       ‖c‖ₑ ^ 2 * ∫⁻ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure = card I ∧
       ∫⁻ y : 𝔰.G₁, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I ∧
       convolve F (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F := by
@@ -566,7 +565,7 @@ private lemma exists_normalized_besselAverage {x : 𝔰.G₁} {v : EuclideanSpac
   have hF_repr : convolve F e = F := by
     change convolve (fun y ↦ c • W y) e = fun y ↦ c • W y
     rw [convolve_const_smul, h_repr]
-  exact ⟨c, F, fun _ ↦ rfl, hF, hW_int.smul c, hc, hF_norm, hF_repr⟩
+  exact ⟨c, F, fun _ ↦ rfl, hF, hc, hF_norm, hF_repr⟩
 
 /-- The Bessel function and its cut. Fix a unitary matrix that takes the form of G₁ to the diagonal
 form with signs `ε` (the instance `UnitarySignFrame 𝔰 ε`). Let `l = 2λ` be a parameter for `ε` of
@@ -599,7 +598,7 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
   have h_ne_zero : ∫⁻ y, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure ≠ 0 := fun h ↦ by
     rw [h, mul_zero, mul_zero, nonpos_iff_eq_zero] at h_volume
     exact besselBallVolume_ne_zero x h_volume
-  obtain ⟨c, F, hF_eq, hF, hF_int, hc, hF_norm, hF_repr⟩ :=
+  obtain ⟨c, F, hF_eq, hF, hc, hF_norm, hF_repr⟩ :=
     exists_normalized_besselAverage h_gap h_cont hv h_ne_zero
   have hb_two : 2 ≤ b := by linarith
   have hb_pos : 0 < b := two_pos.trans_le hb_two
@@ -610,7 +609,6 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
     { isBesselFunction
         | .full => hF
         | .cut => hF.besselCut
-      integrable := hF_int
       lintegral_sq_full_eq := hF_norm
       lintegral_sq_cut_le :=
         (lintegral_mono fun y ↦ pow_le_pow_left' (enorm_besselCut_le y) 2).trans_eq hF_norm

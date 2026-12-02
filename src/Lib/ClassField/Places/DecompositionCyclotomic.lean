@@ -282,6 +282,19 @@ lemma pow_dvd_cyclotomicChar_sub_iff (r : ℕ) :
     l.cast ^ r ∣ (cyclotomicChar Ω l σ).val - q ↔ (cyclotomicCharMod Ω (l ^ r) σ).val = q := by
   simp [← Ideal.mem_span_singleton, ← ker_toZModPow, cyclotomicCharMod_prime_pow_eq, sub_eq_zero]
 
+/-- If the cyclotomic character modulo `N` takes the value `a` at `g`, then every divisor `m`
+of `N` divides `χ_l(g) - a` in `ℤ_[l]`. -/
+lemma dvd_cyclotomicChar_sub_of_mod_eq {m : ℕ} (hm : m ∣ N)
+    (h_mod : (cyclotomicCharMod Ω N g).val = a) :
+    (m : ℤ_[l]) ∣ (cyclotomicChar Ω l g).val - a := by
+  -- Up to a unit, `m` is a power of `l` in `ℤ_[l]`, and modulo that power the `l`-adic cyclotomic
+  -- character of `g` is `a`.
+  have hm_ne : (m : ℤ_[l]) ≠ 0 := Nat.cast_ne_zero.mpr (ne_zero_of_dvd_ne_zero (NeZero.ne N) hm)
+  have h_pow_dvd : (l : ℤ_[l]) ^ multiplicity l m ∣ (cyclotomicChar Ω l g).val - a :=
+    (pow_dvd_cyclotomicChar_sub_iff _).mpr
+      (cyclotomicCharMod_eq_of_dvd ((pow_multiplicity_dvd l m).trans hm) h_mod)
+  exact (PadicInt.unitCoeff_spec hm_ne).dvd.trans (by simpa [PadicInt.valuation] using h_pow_dvd)
+
 /-- Let `Ω` be algebraically closed of characteristic `0`, let `A` be a `ℤ_l`-module (here not the
 valuation subring) and `f : A → B` additive with image killed by `l ^ r` (`h_kill`). Then
 `f (χ_l(σ) • x) = χ_{l^r}(σ) • f x`, where `χ_l` is the `l`-adic and `χ_{l^r}` the mod `l ^ r`

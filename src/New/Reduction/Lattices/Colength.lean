@@ -19,8 +19,8 @@ images, preimages, sums of submodules and products of endomorphisms.
   it passes along linear maps, and the bounds multiply along chains and compositions.
 * `New.IsOntoUpToColength`, `New.IsOntoUpToColength.prod`: endomorphisms that keep `M` and are onto
   modulo `p ^ n` up to a colength dividing `p ^ l` with `l ≤ c`; the bounds `c` add under products.
-* `New.ColengthDvd.of_det_dvd`: over a valuation domain the image of a square matrix `A` has
-  colength dividing every multiple of `det A`, by the Smith normal form.
+* `New.ColengthDvd.of_det_dvd`: over a ring with total divisibility, the image of a square matrix
+  `A` has colength dividing every multiple of `det A`, by Smith normal form.
 -/
 
 @[expose] public section
@@ -138,7 +138,7 @@ lemma IsOntoUpToColength.prod {s : ℕ} {T : ι → End O V} {t : ι → ℝ} (L
     refine ⟨by grw [hL_map, ha_map], i + j, by simpa using add_le_add hi hj, ?_⟩
     simpa [pow_add] using ColengthDvd.comp ha_map ha hL
 
-/-! ### The image of a square matrix over a valuation domain -/
+/-! ### The image of a square matrix over a ring with total divisibility -/
 
 /-- Suppose divisibility in the commutative ring `O` is total. The vectors of a submodule `M` on
 which a linear form `f` takes values divisible by `a` have colength dividing `a` in `M`: every
@@ -167,7 +167,7 @@ lemma colengthDvd_inf_comap_span [PreValuationRing O] (M : Submodule O V) (f : V
 
 /-- The simultaneous divisibility conditions `d j ∣ f j x` on finitely many linear forms
 have colength dividing the product of the moduli. -/
-lemma colengthDvd_iInf_comap_span [IsDomain O] [ValuationRing O] (f : ι → V →ₗ[O] O) (d : ι → O)
+lemma colengthDvd_iInf_comap_span [PreValuationRing O] (f : ι → V →ₗ[O] O) (d : ι → O)
     (s : Finset ι) : ColengthDvd ⊤ (⨅ j ∈ s, Submodule.comap (f j) (Ideal.span {d j}))
       (∏ j ∈ s, d j) := by
   classical
@@ -177,13 +177,13 @@ lemma colengthDvd_iInf_comap_span [IsDomain O] [ValuationRing O] (f : ι → V �
     simpa only [Finset.iInf_insert, inf_comm, prod_insert hj, mul_comm] using
       ih.trans (colengthDvd_inf_comap_span _ (f j) (d j))
 
-/-- Let `O` be a valuation domain and `A` a square matrix over `O` indexed by `ι` whose determinant
+/-- Suppose divisibility in `O` is total and the determinant of a square matrix `A` over `O`
 divides `z`. If the submodule `L` of `ι → O` contains the image of `A`, then `L` has colength
 dividing `z` in the sense of `ColengthDvd`: every finite family in `ι → O` is carried into `L` by a
 square matrix, of the size of the family, whose determinant divides `z`.
 
-A consequence of the elementary divisor theorem (Smith normal form) over a valuation domain. -/
-lemma ColengthDvd.of_det_dvd [IsDomain O] [ValuationRing O] [Fintype ι] [DecidableEq ι]
+A consequence of the elementary divisor theorem (Smith normal form). -/
+lemma ColengthDvd.of_det_dvd [PreValuationRing O] [Fintype ι] [DecidableEq ι]
     {A : Matrix ι ι O} {L : Submodule O (ι → O)} (h_dvd : A.det ∣ z)
     (h_le : LinearMap.range A.mulVecLin ≤ L) : ColengthDvd (⊤ : Submodule O (ι → O)) L z := by
   -- Write `A = g · diag(d) · g'` with `g`, `g'` invertible. Let `S s` consist of the vectors `x`
@@ -205,20 +205,20 @@ lemma ColengthDvd.of_det_dvd [IsDomain O] [ValuationRing O] [Fintype ι] [Decida
   have h_prod : ∏ j, d j ∣ z := .trans (by simp) h_dvd
   exact ((h_chain univ).of_dvd h_prod).mono_right (h_image.trans h_le)
 
-/-- Over a valuation domain `O`, the submodule `a • O ^ ι` of `O ^ ι` has colength dividing
+/-- If divisibility in `O` is total, the submodule `a • O ^ ι` of `O ^ ι` has colength dividing
 `a ^ #ι` in the sense of `ColengthDvd`: every finite family in `O ^ ι` is carried into `a • O ^ ι`
 by a square matrix whose determinant divides `a ^ #ι`. -/
-lemma colengthDvd_top_smul_top [IsDomain O] [ValuationRing O] [Fintype ι] [DecidableEq ι] (a : O) :
+lemma colengthDvd_top_smul_top [PreValuationRing O] [Fintype ι] [DecidableEq ι] (a : O) :
     ColengthDvd (⊤ : Submodule O (ι → O)) (a • ⊤) (a ^ Fintype.card ι) := by
   refine .of_det_dvd (A := a • (1 : Matrix ι ι O)) (by simp) ?_
   rintro _ ⟨v, rfl⟩
   simpa [smul_mulVec] using smul_mem_pointwise_smul v a ⊤ mem_top
 
-/-- Over a valuation domain `O`, let `N` be a submodule of `V` and `s` a finite set of vectors. The
-colength of `N + z • V` in `N + span s` divides `z ^ #s`, in the sense of `ColengthDvd`: every
+/-- Suppose divisibility in `O` is total. For a submodule `N` and a finite set `s` of vectors,
+the colength of `N + z • V` in `N + span s` divides `z ^ #s`, in the sense of `ColengthDvd`: every
 finite family in `N + span s` is carried into `N + z • V` by a square matrix whose determinant
 divides `z ^ #s`. -/
-lemma colengthDvd_sup_span [IsDomain O] [ValuationRing O] (N : Submodule O V) (s : Finset V)
+lemma colengthDvd_sup_span [PreValuationRing O] (N : Submodule O V) (s : Finset V)
     (z : O) : ColengthDvd (N ⊔ span O (s : Set V)) (N ⊔ z • ⊤) (z ^ #s) := by
   -- Push the bound for `z • O ^ s` in `O ^ s` forward along the map to linear combinations of `s`.
   classical
