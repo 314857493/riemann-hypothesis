@@ -134,6 +134,14 @@ variable (E') in
 place of `S`. -/
 noncomputable def placesAbove : Set (FinPlace E') := FinPlace.below (L := E') E ⁻¹' S.conjClosure
 
+variable (E') in
+omit [CMType E'] in
+/-- If no place of `T` lies in `S` or its conjugate, the places of `E'` above `S` and its
+conjugate are disjoint from those above `T` and its conjugate. -/
+lemma disjoint_placesAbove {S T : Set (FinPlace E)} (h : Disjoint S.conjClosure T) :
+    Disjoint (placesAbove E' S) (placesAbove E' T) :=
+  h.conjClosure_right.preimage (FinPlace.below E)
+
 omit [CMType E] in
 /-- If `σ` pulls the place `u` back to `v`, the component of `σ g` at `u` is the image of the
 component of `g` at `v` under `locMap σ h`, the map of completions given by `σ`, where
@@ -624,7 +632,7 @@ lemma exists_remaining_places (H : ∀ w ∈ T, w ∉ S ∧ star w ∉ S)
   have h_disj : Disjoint S.conjClosure T := Set.disjoint_left.2 fun w hw hT ↦
     hw.elim (H w hT).1 (H w hT).2
   have h_notMem_S (u : FinPlace E') (hu : u ∈ placesAbove E' T) : u ∉ placesAbove E' S :=
-    Set.disjoint_right.1 h_disj.conjClosure_right (show u.below E ∈ T.conjClosure from hu)
+    Set.disjoint_right.1 (disjoint_placesAbove E' h_disj) hu
   have h_compl : (placesAbove E' S)ᶜ = placesAbove E' T ∪ placesAbove E' Y :=
     (union_sdiff_cancel (t := (placesAbove E' S)ᶜ) h_notMem_S).symm.trans
       (congrArg (placesAbove E' T ∪ ·) (Set.ext fun u ↦ (h_mem_Y u).symm))
