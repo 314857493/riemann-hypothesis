@@ -584,6 +584,11 @@ lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le [S.IsAdmissible] {T : 
   rw [sum_subtype (p := fun j : ι ↦ t j = t i) (F := inferInstance) _ (by simp)]
   simpa only [Subtype.prop (p := (t · = t i))] using h_top i
 
+section LinkSecondMoment
+
+variable [S.IsAdmissible] (Sg : Finset (S.chosenPlaces 0))
+  (D : ∀ w : S.chosenPlaces 0, S.FrameVector w)
+
 /-- Let `S` be an admissible filling of shape `𝔰` over a CM field `E` with Weil data, with size
 parameter `b = S.b`, and `Sg` a set of chosen places above the first level prime p₀
 (`S.chosenPlaces 0`). Take finitely many distinct classes `(c i, S.reduction (n i), c' i, σ i)`
@@ -595,8 +600,7 @@ amplitudes of the cut Bessel function at `u γ u'⁻¹` over the rational unipot
 this element lies over `(c, s, c')`. These sums, added over the heads with entries in `T₀`, have
 total square norm at most `(1 + b⁻⁴) b^(-6 𝔰.k |Sg|)` times
 `mainSecondMoment = sourceDim² / (besselDegree * mass)` times `unipotentCovolume²`. -/
-lemma sum_norm_sum_cosetAmplitude_sq_le [S.IsAdmissible] (Sg : Finset (S.chosenPlaces 0))
-    (D : ∀ w : S.chosenPlaces 0, S.FrameVector w) {ι : Type} [Fintype ι] {c c' : ι → S.Classes}
+lemma sum_norm_sum_cosetAmplitude_sq_le {ι : Type} [Fintype ι] {c c' : ι → S.Classes}
     {σ : ι → S.G E} {n : ι → S.latticeStabilizer} {t : ι → Eˣ}
     (h_inj : (fun i : ι ↦ (c i, c' i, S.reduction (n i), σ i)).Injective)
     (hσ : ∀ i : ι, σ i ∈ Shape.Form.floorGroup 𝔰.ϱ)
@@ -665,8 +669,7 @@ size parameter of `S`, `𝔰.k` is the rank of X₀, `mass` is the mass of the g
 Hermitian lattice of rank `𝔰.r`, and `unipotentCovolume` is an explicit number which, if `E`
 contains a primitive 5040th root of unity, is the integral of the cutoff `S.classCutoff c` over the
 real unipotent group, for every class `c` (`lintegral_classCutoff_eq_unipotentCovolume`). -/
-theorem linkSecondMoment_isOpenElement_le [S.IsAdmissible] (Sg : Finset (S.chosenPlaces 0))
-    (D : ∀ w : S.chosenPlaces 0, S.FrameVector w) :
+theorem linkSecondMoment_isOpenElement_le :
     linkSecondMoment {γ : S.G E | S.termDisc γ ≠ 0}
       {s : S.ResidueGL | s ∈ S.fixer Sg D ∧ S.IsOpenElement s} ≤
       .ofReal ((1 + (S.b ^ 4)⁻¹) * (S.b ^ (6 * 𝔰.k))⁻¹ ^ #Sg * S.mainSecondMoment *
@@ -717,6 +720,8 @@ theorem linkSecondMoment_isOpenElement_le [S.IsAdmissible] (Sg : Finset (S.chose
   simp only [ENNReal.ofReal_sum_of_nonneg fun j _ ↦ sq_nonneg ‖classSum j‖,
     ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   exact (F.sum_coe_sort _).symm
+
+end LinkSecondMoment
 
 end New.Filling
 
