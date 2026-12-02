@@ -95,6 +95,15 @@ lemma polyChar_single (ξ : G →* O) (g : G) (c : MvPolynomial J O) :
     polyChar J ξ (MonoidAlgebra.single g c) = c * .C (ξ g) := by
   simp [polyChar]
 
+/-- A character sends `P(g)` to the constant polynomial `P(ξ g)`. The tied row uses the character
+value at Frobenius, and the tame determinant uses `ξ g = 1`. -/
+private lemma polyChar_aeval (ξ : G →* O) (g : G) (P : O[X]) :
+    polyChar J ξ (aeval (MonoidAlgebra.single g (1 : MvPolynomial J O)) P) =
+      MvPolynomial.C (P.eval (ξ g)) := by
+  change (polyChar J ξ).restrictScalars O (aeval _ P) = _
+  rw [← aeval_algHom_apply, AlgHom.restrictScalars_apply, polyChar_single, one_mul]
+  exact aeval_algebraMap_apply_eq_algebraMap_eval (ξ g) P
+
 /-- Vectors over `O` as rows over `O[X j][G]`: the entries times the unit. -/
 noncomputable def coordRows (J ι : Type) : (ι → O) →ₗ[O] ι → (MvPolynomial J O)[G] :=
   (LinearMap.toSpanSingleton O (MvPolynomial J O)[G]
@@ -622,8 +631,7 @@ lemma tie_mem_map_tiedRows {t : ℕ} {ξ : Fin t → G →* O} [Fintype W] {δ :
   obtain ⟨c, hc⟩ : ∃ c : O, (ε k.1).eval (ξ e (φ k)) - 1 = p * c := hε
   have h_ε : polyChar J (ξ e)
       (aeval (MonoidAlgebra.single (φ k) (1 : MvPolynomial J O)) (ε k.1)) = 1 + .C p * .C c := by
-    rw [← map_mul, ← hc, map_sub, map_one, add_sub_cancel]
-    simp [polyChar_single, aeval_eq_sum_range, eval_eq_sum_range, MvPolynomial.smul_eq_C_mul]
+    rw [polyChar_aeval, ← map_mul, ← hc, map_sub, map_one, add_sub_cancel]
   refine ⟨_, add_mem (coordRows_tau_sub_mem_tiedRows u hz k) (smul_mem_tiedRows u
     ((.X k.1 : MvPolynomial J O) • coordRows J (W ⊕ ι') (c • z (φ k)))), ?_⟩
   rw [← A.map_smul, ← A.map_sub, LinearMap.comp_apply]
@@ -722,9 +730,8 @@ lemma det_map_polyChar_tame_rows {κ : Type} [Fintype κ] [DecidableEq κ] [Fint
   have h_blocks : P = fromBlocks (diagonal fun w ↦ .C ((o w).eval 1)) 0 P.toBlocks₂₁
       ((of fun k k' : κ ↦ L k (inr k')).map (polyChar J ξ)) := by
     ext1 (w | k) (w' | k')
-    · simp [hP, polyChar_single, hξδ, diagonal_apply, Pi.single_apply, eq_comm,
-        apply_ite (polyChar J ξ), aeval_eq_sum_range, MvPolynomial.smul_eq_C_mul,
-        eval_eq_sum_range]
+    · simp [hP, polyChar_aeval, hξδ, diagonal_apply, Pi.single_apply, eq_comm,
+        apply_ite (polyChar J ξ)]
     · simp [hP]
     · rfl
     · rfl
