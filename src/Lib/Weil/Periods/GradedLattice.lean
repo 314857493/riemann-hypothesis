@@ -55,12 +55,18 @@ the entries `(i, k)` with `w' i = w k` are kept and the others are replaced by `
 def degreeZeroPart (w' : ι' → ℤ) (w : ι → ℤ) (A : Matrix ι' ι R) : Matrix ι' ι R :=
   of fun i k ↦ if w' i = w k then A i k else 0
 
-lemma degreeZeroPart_apply (A : Matrix ι' ι R) (i : ι') (k : ι) :
+section DegreeZeroApply
+
+variable (A : Matrix ι' ι R)
+
+lemma degreeZeroPart_apply (i : ι') (k : ι) :
     degreeZeroPart w' w A i k = if w' i = w k then A i k else 0 := rfl
 
-lemma hasDegreeGe_degreeZeroPart (A : Matrix ι' ι R) :
+lemma hasDegreeGe_degreeZeroPart :
     HasDegreeGe w' w 0 (degreeZeroPart w' w A) :=
   fun i k h_lt ↦ by rw [degreeZeroPart_apply, ite_eq_right (by lia)]
+
+end DegreeZeroApply
 
 /-- If `A i k = 0` whenever `w' i < w k`, then removing the part of degree `0` from `A` leaves a
 matrix whose entries vanish whenever `w' i ≤ w k`. -/
