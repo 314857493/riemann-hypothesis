@@ -255,7 +255,7 @@ lemma PlaceData.IsCut.isNear_pair_of_pivot_ne_zero (hk : F.IsCut W) {d g z ρ : 
 `F.floorMeasure a`, and let `x` lie in `F.positions`. The inverse depth weight
 `F.invDepthWeight (a + 1) x` at `σ g` has integral over the `σ` of floor `a` at most Λ^(10⁴ n) times
 the inverse depth weight of length `a` at `g`. -/
-lemma Gauge.lintegral_invDepthWeight_floorMeasure_le {x : T.G} (Γ : Gauge F) (hx : x ∈ F.positions)
+lemma Gauge.lintegral_invDepthWeight_floorMeasure_le (hx : x ∈ F.positions)
     (a : Fin 𝔰.ϱ) (g : T.G) :
     ∫⁻ σ : T.G, F.invDepthWeight (a + 1) x (σ * g) ∂F.floorMeasure a ≤
       Γ.loss ^ (10 ^ 4 * 𝔰.n) * F.invDepthWeight a x g := by
@@ -281,7 +281,7 @@ lemma Gauge.lintegral_invDepthWeight_floorMeasure_le {x : T.G} (Γ : Gauge F) (h
 Λ = `Γ.loss`, let n = `𝔰.n` and `l + i ≤ ϱ`, and let `x` lie in `F.positions`. The inverse depth
 weight of length `l + i` at `σ g` has integral over the `σ` in the `i` floors from `l` on at most
 Λ^(10⁴ n i) times the inverse depth weight of length `l` at `g`. -/
-lemma Gauge.lintegral_invDepthWeight_descConv_le {x : T.G} (Γ : Gauge F) (hx : x ∈ F.positions)
+lemma Gauge.lintegral_invDepthWeight_descConv_le (hx : x ∈ F.positions)
     {l i : ℕ} (hi : l + i ≤ 𝔰.ϱ) (g : T.G) :
     ∫⁻ σ : T.G, F.invDepthWeight (l + i) x (σ * g) ∂descConv F.floorMeasure l i ≤
       (Γ.loss ^ (10 ^ 4 * 𝔰.n)) ^ i * F.invDepthWeight l x g := by
@@ -298,7 +298,7 @@ lemma Gauge.lintegral_invDepthWeight_descConv_le {x : T.G} (Γ : Gauge F) (hx : 
 weighted square of floor `l + i`, taken at the pair `σ g`, `σ g x`, has integral over `σ` against
 the convolution of the measures of the floors from `l` to `l + i` at most
 `F.weightedSquareSum k x l g`, of which it is one term once the recursion is unfolded. -/
-lemma PlaceData.IsPairingKernel.lintegral_weightedSquare_le_weightedSquareSum {x : T.G}
+lemma PlaceData.IsPairingKernel.lintegral_weightedSquare_le_weightedSquareSum
     {k : T.G → T.G → ℂ} {d : T.G} (hK : F.IsPairingKernel j k d) {l i : ℕ} (hi : l + i ≤ 𝔰.ϱ)
     (g : T.G) :
     ∫⁻ σ : T.G, F.weightedSquare (l + i) k x (σ * g) ∂descConv F.floorMeasure l (i + 1) ≤
@@ -408,7 +408,7 @@ with two properties. First, the matrix `t ν g` has size 1 for the gauge `Γ`. S
 the Heisenberg group with `n y` in `Γ.closeBelow a g`, some vector `v` differs from (t n₀ (t n)⁻¹ -
 1) e*_a by a combination of the e_b, b < a (`CongrBelow`), and has size 17 after division by the
 level unit `F.levelUnit`. -/
-lemma Gauge.exists_centre_of_isNear (Γ : Gauge F) (a : Fin 𝔰.ϱ) {g y n₀ ν₀ : T.G}
+lemma Gauge.exists_centre_of_isNear (a : Fin 𝔰.ϱ) {g y n₀ ν₀ : T.G}
     (h_near : F.IsNear (a + 1) g) (hn₀ : n₀ ∈ floorUnipotent a) (hν₀ : ν₀ ∈ unipotentBelow a)
     (hy₀ : g⁻¹ * (ν₀ * (n₀ * y)) ∈ Γ.positionsOfSize) :
     ∃ t ∈ partialUnitriangularGroup (a + 1) ⊓ floorGroup a, ∃ ν ∈ unipotentBelow (a + 1),
@@ -455,7 +455,7 @@ against `heisenbergMeasure l`, taken at `(g, n * y)`, is at most the step cost `
 times the integral of `Γ.cutSquare k (l + 1)` at `(σ * g, σ * y)` against `F.floorMeasure (l + 1)`.
 Below the top floor this is Parseval's formula; on the top floor it is Cauchy–Schwarz on
 H = `T.besselH`. -/
-lemma Gauge.lintegral_cutSquare_le (Γ : Gauge F) {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
+lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
     (hK : F.IsPairingKernel j k d) (hjl : j ≤ l) (hl : l ≤ 𝔰.ϱ) (g y : T.G) :
     ∫⁻ n : T.G, Γ.cutSquare k l g (n * y) ∂heisenbergMeasure l ≤
       Γ.climbConst l *
@@ -543,7 +543,7 @@ the product of all costs times the squared L² norm of the kernel.
 The factorization is a form of Weil's quotient integral formula for the unipotent group of the
 first `l` floors, with an s-finite measure `ρ` on the group in place of the invariant measure on
 cosets. -/
-lemma Gauge.exists_factor_cutSquare_le (Γ : Gauge F) [F.groupMeasure.IsHaarMeasure]
+lemma Gauge.exists_factor_cutSquare_le [F.groupMeasure.IsHaarMeasure]
     {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel j k d) (hjl : j ≤ l)
     (hl : l ≤ 𝔰.ϱ + 1) :
     ∃ ρ : Measure T.G, SFinite ρ ∧
@@ -601,7 +601,7 @@ lemma Gauge.exists_factor_cutSquare_le (Γ : Gauge F) [F.groupMeasure.IsHaarMeas
 position ball `Γ.positionsOfSize`, the squared modulus of the correlation above floor `l`, weighted
 by `F.depthWeight l`, has integral at most the product of the costs `Γ.floorConst` of the floors
 times the squared L² norm of the kernel. -/
-theorem Gauge.lintegral_weightedSquare_le (Γ : Gauge F) [F.groupMeasure.IsHaarMeasure]
+theorem Gauge.lintegral_weightedSquare_le [F.groupMeasure.IsHaarMeasure]
     {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel j k d) (hjl : j ≤ l)
     (hl : l ≤ 𝔰.ϱ) :
     ∫⁻ x : T.G in Γ.positionsOfSize, ∫⁻ g : T.G, F.weightedSquare l k x g
@@ -647,7 +647,7 @@ theorem Gauge.lintegral_weightedSquare_le (Γ : Gauge F) [F.groupMeasure.IsHaarM
 `Γ.positionsOfSize`, the integral of `F.weightedSquareIntegral j k` for `F.groupMeasure` is at most
 `𝔰.n` = ϱ + 1 times the product of the costs `Γ.floorConst l`, l < ϱ, times the squared L² norm of
 `k` for `F.quotientMeasureFrom 0` in each variable. -/
-theorem Gauge.lintegral_weightedSquareIntegral_le (Γ : Gauge F) [F.groupMeasure.IsHaarMeasure]
+theorem Gauge.lintegral_weightedSquareIntegral_le [F.groupMeasure.IsHaarMeasure]
     {k : T.G → T.G → ℂ} {d : T.G} (hK : F.IsPairingKernel j k d) (hj : j ≤ 𝔰.ϱ) :
     ∫⁻ x : T.G in Γ.positionsOfSize, F.weightedSquareIntegral j k x ∂F.groupMeasure ≤
       𝔰.n * ((∏ l ∈ range 𝔰.ϱ, Γ.floorConst l) *
@@ -733,8 +733,7 @@ Then `F.headDensity j p q` times ∫_S f d𝖬 is at most e times the squared no
 the correlation, times the product over l < ϱ of the `F.floorModulus l`,
 `P.kernelBound ^ (card F.FreeIndex * 𝔰.ϱ)`, Λ^(1500000 n³ + 1) and Λ'^(25000 n²), where
 Λ = `Γ.loss`, Λ' = `Γ'.loss` and n = ϱ + 1. -/
-theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq {p q : ℕ → Aˣ} {I : Type} [Fintype I]
-    {W : T.G → EuclideanSpace ℂ I} (Γ Γ' : Gauge F) (hW_cut : F.IsCut W) (hj : j ≤ 𝔰.ϱ)
+theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq (hW_cut : F.IsCut W) (hj : j ≤ 𝔰.ϱ)
     [F.groupMeasure.IsHaarMeasure] (hq : Γ.IsHead j q) {S : Set T.G} {e : ℝ≥0∞} {f : T.G → ℝ≥0∞}
     (hS : S ⊆ Γ'.positionsOfSize)
     (h_point : ∀ x ∈ S, f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x) :
