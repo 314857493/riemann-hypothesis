@@ -5,6 +5,7 @@ import Mathlib.Analysis.Matrix.Order
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 public import Lib.Weil.Periods.DescentVanishing
 import Lib.Adelic.Witt.WittTheorem
 import Lib.Cohomology.Etale.Basic
@@ -29,8 +30,8 @@ measure. Here `New.Exchange.negCount s` is the number of signs `-1`.
   integrand over a compact subgroup is an invariant functional on Fock space, which is zero.
 * `New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero`: let a compact group act by bounded operators
   `ρ g` on a Banach space, and let `W` be a stable subspace of finite dimension in which only `0` is
-  fixed. Then an invariant bounded functional `l` vanishes at every vector of `W` with continuous
-  orbit: the mean of the orbit is a fixed vector of `W`.
+  fixed. Then an invariant continuous `ℂ`-linear map `l` vanishes at every vector of `W` with
+  continuous orbit: the mean of the orbit is a fixed vector of `W`.
 
 Notions from other files:
 * `thetaIntegral S T α β f`: the integral over `[U(T)]` of the theta kernel of the datum `f`.
@@ -76,14 +77,9 @@ lemma New.Exchange.exists_unitary_mulVec_eq_single {i : n} (hs_pos : s i = 1) {x
     rw [← hv, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
   have i_length : star (basisFun ℂ n i) ⬝ᵥ signMatrix s *ᵥ basisFun ℂ n i = 1 := by
     simp [signMatrix, hs_pos]
-  obtain ⟨u, hu⟩ : ∃ u : U (signMatrix s),
-      u.val.val * replicateCol Unit (x *ᵥ v) = replicateCol Unit (basisFun ℂ n i) := by
-    refine witt ⟨.I, by simp⟩ hs_herm IsHermitianInvolution.isUnit
-      (.of_ne_zero fun h ↦ by simp [h] at x_length) (.of_ne_zero ((basisFun ℂ n).ne_zero i)) ?_
-    ext
-    simp only [conjTranspose_replicateCol, ← replicateRow_vecMul,
-      replicateRow_mul_replicateCol_apply, ← dotProduct_mulVec, x_length, i_length]
-  exact ⟨u, v, by simpa [← replicateCol_mulVec] using hu⟩
+  obtain ⟨u, hu⟩ := witt_vec ⟨.I, by simp⟩ hs_herm IsHermitianInvolution.isUnit
+    (fun h ↦ by simp [h] at x_length) ((basisFun ℂ n).ne_zero i) (x_length.trans i_length.symm)
+  exact ⟨u, v, by simpa [mulVec_mulVec] using hu⟩
 
 /-- Let `s` have `card b` more negative signs than `t`, and let the positive basis vector `i` be in
 the span of the columns of `x`. There is a unit vector `r`, supported on the negative signs of `s`,
@@ -178,7 +174,7 @@ lemma New.Exchange.realPairWeil_rotation_polyVector {τ : InfinitePlace E} {N : 
       funext fun k ↦ by simpa [mulVec_diagonal, eq_comm (a := (0 : ℂ))] using r_supp k
     -- a rank one update of the identity
     have c_det : (1 + (conj η - 1) • vecMulVec (star r) r).det = η⁻¹ := by
-      rw [← smul_vecMulVec, vecMulVec_eq Unit, det_one_add_mul_comm]
+      rw [TauCeti.det_one_add_smul_vecMulVec]
       simp [r_unit, eq_inv_of_mul_eq_one_right hη]
     simp [hc, principalMinor_eq_det, mul_vecMulVec, neg_r, c_det]
   rw [realPairWeil_polyVector (hx := by simp) (hy := mulSingle_mem_blockDiagAlg τ c_mem),
@@ -237,15 +233,16 @@ lemma New.Exchange.eval_eq_zero_of_rotation_fixed {τ : InfinitePlace E}
         simp [h_circle, Circle.norm_coe, RCLike.mul_conj, Measure.real]
     _ = 0 := by simp [integral_comp_toCircle_eq_apply_zero g_diff.differentiableOn, g]
 
-/-- Let a compact group act by bounded operators `ρ g` on a Banach space, and let `W` be a stable
-subspace of finite dimension in which only `0` is fixed. Then an invariant bounded functional `l`
-vanishes at every vector of `W` with continuous orbit: the mean of the orbit is a fixed vector of
-`W`. -/
-lemma New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero {G V : Type*} [Group G]
+/-- Let a compact group act by bounded operators `ρ g` on a Banach space `V`, and let `W` be a
+stable subspace of finite dimension in which only `0` is fixed. Then an invariant continuous
+`ℂ`-linear map `l` from `V` to a Banach space `Y` vanishes at every vector of `W` with
+continuous orbit: the mean of the orbit is a fixed vector of `W`. -/
+lemma New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero {G V Y : Type*} [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [NormedAddCommGroup V]
-    [NormedSpace ℂ V] [CompleteSpace V] (ρ : G →* V →L[ℂ] V) {W : Submodule ℂ V}
+    [NormedSpace ℂ V] [CompleteSpace V] [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+    (ρ : G →* V →L[ℂ] V) {W : Submodule ℂ V}
     [FiniteDimensional ℂ W] (h_stable : ∀ g : G, ∀ w ∈ W, ρ g w ∈ W)
-    (h_fixed : ∀ w ∈ W, (∀ g : G, ρ g w = w) → w = 0) {l : V →L[ℂ] ℂ}
+    (h_fixed : ∀ w ∈ W, (∀ g : G, ρ g w = w) → w = 0) {l : V →L[ℂ] Y}
     (l_inv : ∀ (g : G) (v : V), l (ρ g v) = l v) {v : V} (hv : v ∈ W)
     (h_cont : Continuous fun g : G ↦ ρ g v) : l v = 0 := by
   borelize G
@@ -353,18 +350,19 @@ end Rotation
 
 open NumberField (InfinitePlace)
 
-/-- Right translation by an element of a compact subgroup preserves the left Haar measure of a
-locally compact group: the modular function is `1` on compact subgroups. -/
+/-- Right translation by an element of a compact subgroup preserves every left Haar measure of a
+second-countable locally compact group: the modular function is `1` on compact subgroups. -/
 lemma New.Exchange.haar_map_mul_right_of_isCompact {H : Type*} [Group H] [TopologicalSpace H]
     [IsTopologicalGroup H] [LocallyCompactSpace H] [SecondCountableTopology H]
-    [MeasurableSpace H] [BorelSpace H] {C : Subgroup H} (hC : IsCompact (C : Set H)) (k : C) :
-    (haar : Measure H).map (· * (k : H)) = haar := by
+    [MeasurableSpace H] [BorelSpace H] {μ : Measure H} [IsHaarMeasure μ]
+    {C : Subgroup H} (hC : IsCompact (C : Set H)) (k : C) :
+    μ.map (· * (k : H)) = μ := by
   -- both sides are Haar measures, and they agree on the compact neighbourhood `A * C`, which is
   -- stable under right translation by `k`
   obtain ⟨A, hA, hCA⟩ := exists_compact_superset hC
   let K : TopologicalSpace.PositiveCompacts H := ⟨⟨A * C, hA.mul hC⟩,
     (k : H) * k, subset_interior_mul_left (Set.mul_mem_mul (hCA k.prop) k.prop)⟩
-  have h_eq : (haar : Measure H).map (· * (k : H)) K = haar (K : Set H) := by
+  have h_eq : μ.map (· * (k : H)) K = μ (K : Set H) := by
     simp [K, Set.preimage, (measurableEmbedding_mulRight _).map_apply,
       ← QuotientGroup.preimage_image_mk_eq_mul]
   rw [haarMeasure_unique (map _ _) K, h_eq, ← haarMeasure_unique]
@@ -416,7 +414,7 @@ lemma New.Exchange.integral_theta_pairWeil_stabilizer_eq_zero {s : n → ℤˣ} 
       · change (p.1 τ' : Matrix n n ℂ) * atRealPlace x' τ' = atRealPlace x' τ'
         obtain rfl | h_ne := eq_or_ne τ' τ
         · simp [p, w, hcx, Matrix.mul_assoc]
-        · simp [p, w, h_ne]
+        · simp [p, h_ne]
       · have hp_fin : (G.adeleMatrix p).map Prod.snd = 1 := by ext; simp [p, w, mul_assoc]
         exact (congrArg (· * x'.map Prod.snd) hp_fin).trans (Matrix.one_mul _)
     have hpC : (⟨p, hpS⟩ : S) ∈ C := ⟨(mulSingle τ c, 1), ⟨by simpa, by simp⟩, rfl⟩

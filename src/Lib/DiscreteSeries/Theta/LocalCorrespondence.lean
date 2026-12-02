@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Topology.Sheaves.Presheaf
 public import Lib.DiscreteSeries.Rigidity.KernelFixes
 public import Lib.Weil.Fock.OscillatorPair
+public import TauCeti.RingTheory.Derivation.Determinant
 import Lib.DiscreteSeries.Rigidity.HighestVectorsAndFiltration
 import Lib.DiscreteSeries.Theta.CasimirComparison
 import Lib.DiscreteSeries.Theta.FockJointHarmonics
@@ -90,43 +91,22 @@ variable {L : Type*} [Fintype L] {I : L → Type} [∀ t : L, Fintype (I t)]
   {ε : R → ℤˣ} {ε' : C → ℤˣ} {ι : Type} [Fintype ι] {T : FockDualPair ε ε' ι} {l ν : HCParam ε}
   {l' ν' : HCParam ε'} {ρ : (t : L) → I t → R} {κ : (t : L) → I t → C}
 
-/-- A derivation of a polynomial ring sends a finite product to the sum of the products in which
-one factor is replaced by its derivative. -/
-theorem derivation_apply_prod {α : Type*} [DecidableEq α]
-    (D : Derivation ℂ (MvPolynomial R ℂ) (MvPolynomial R ℂ)) (s : Finset α)
-    (f : α → MvPolynomial R ℂ) :
-    D (s.prod f) = ∑ i ∈ s, s.prod (update f i (D (f i))) := by
-  induction s using cons_induction with
-  | empty => simp
-  | cons a s ha ih =>
-    have h_tail : ∀ i ∈ s, (cons a s ha).prod (update f i (D (f i))) =
-        f a * s.prod (update f i (D (f i))) := fun i hi ↦ by grind
-    calc D ((cons a s ha).prod f) = D (f a) * s.prod f + f a * D (s.prod f) := by
-          simp [prod_cons, D.leibniz, mul_comm, add_comm, -cons_eq_insert]
-      _ = D (f a) * s.prod f + ∑ i ∈ s, f a * s.prod (update f i (D (f i))) := by rw [ih, mul_sum]
-      _ = ∑ i ∈ cons a s ha, (cons a s ha).prod (update f i (D (f i))) := by
-          rw [sum_cons, prod_cons, update_self, prod_update_of_notMem ha, sum_congr rfl h_tail]
-
-/-- If a derivation `D` acts on the columns of each matrix `M t` of polynomials through the matrix
-`N t` (column `i` goes to `∑ j, N t i j •` column `j`), then it multiplies `∏ t, det (M t)` by
-the sum of the traces of the `N t`. -/
-theorem derivation_prod_det (D : Derivation ℂ (MvPolynomial R ℂ) (MvPolynomial R ℂ))
-    (N M : (t : L) → Matrix (I t) (I t) (MvPolynomial R ℂ))
+/-- If a derivation `D` acts on the columns of each matrix `M t` over a commutative algebra
+through the matrix `N t` (column `i` goes to `∑ j, N t i j •` column `j`), then it multiplies
+`∏ t, det (M t)` by the sum of the traces of the `N t`. -/
+theorem derivation_prod_det {𝕜 A : Type*} [CommSemiring 𝕜] [CommRing A] [Algebra 𝕜 A]
+    (D : Derivation 𝕜 A A) (N M : (t : L) → Matrix (I t) (I t) A)
     (h_col : ∀ (t : L) (i k : I t), D (M t k i) = ∑ j : I t, N t i j • M t k j) :
     D (∏ t : L, det (M t)) = (∑ t : L, ∑ i : I t, N t i i) * ∏ t : L, det (M t) := by
-  -- Each determinant is an eigenvector of `D` with eigenvalue the trace of `N t`; by the Leibniz
-  -- rule the eigenvalues add up on the product.
-  have h_det {t : L} : D (M t).det = ∑ i : I t, N t i i • (M t).det := by
-    -- Expanding the determinant, `D` acts on one column at a time; replacing column `i` by a
-    -- combination of the columns scales the determinant by `N t i i`.
-    calc D (M t).det = ∑ i, ((M t).updateCol i fun k : I t ↦ ∑ j : I t, N t i j • M t k j).det := by
-          simp +contextual [det_apply', updateCol, update_apply, mul_sum, derivation_apply_prod,
-            h_col, sum_comm (α := I t)]
-      _ = ∑ i : I t, N t i i • (M t).det := by simp only [det_updateCol_sum]
+  have h_det {t : L} : D (M t).det = (∑ i : I t, N t i i) * (M t).det := by
+    rw [D.leibniz_det_of_map_eq_mul_sub_mul (P := (N t)ᵀ) (Q := 0) ?_]
+    · simp [Matrix.trace, mul_comm]
+    · ext k i
+      simpa [Matrix.mul_apply, smul_eq_mul, mul_comm] using h_col t i k
   induction (univ : Finset L) using cons_induction with
   | empty => simp
   | cons t s ht ih =>
-    simp only [prod_cons, D.leibniz, ih, h_det, sum_cons, _root_.smul_eq_mul, ← sum_mul]
+    simp only [prod_cons, D.leibniz, ih, h_det, sum_cons, _root_.smul_eq_mul]
     ring
 
 variable [DecidableEq R]
@@ -715,6 +695,46 @@ theorem integratedRep_oscRows_eq_zero (hp : OscillatorPair T π π') [Nonempty R
   rw [eq_unitaryLiePart_add_I_smul ε Y]
   simp [h_unitary]
 
+/-- Let `π`, `π'` be an oscillator pair for dual-pair data `T` on nonempty finite index sets `R`
+and `C` with variables `I` and signs `η : I → ℤˣ`, `ε : R → ℤˣ`, `ε' : C → ℤˣ`: commuting
+representations of `U(ε)` and `U(ε')` on `fockSpace η`, acting on the rows and columns. Let
+`Φ : MvPolynomial I ℂ` be a joint harmonic for `l : HCParam ε` and `l' : HCParam ε'`, and let
+`v : fockSpace η`. Write `smear_v α` for `smear (fun g ↦ π' g v) _ α 1`, the smearing of the orbit
+of `v` by `α : Bumps ε'` evaluated at `1`, and `proj y` for
+`integratedRep π l.dsKernel (polyVector η y)`. If a polynomial `y : MvPolynomial I ℂ` and a bump
+function `β : Bumps ε'` satisfy `smear_v β = proj y` and
+`integratedRep π' (fun g ↦ β.val.val g⁻¹) v = smear_v β`, then for every `Y : Matrix C C ℂ`,
+`smear_v (bumpDeriv Y β) = proj (T.swap.oscRows Y y)`. -/
+private lemma smear_bumpDeriv_eq_integratedRep_oscRows_swap (hp : OscillatorPair T π π')
+    [Nonempty R] [Nonempty C] (hΦ : IsJointHarmonic T l l' Φ) (v : fockSpace η)
+    (Y : Matrix C C ℂ) (y : MvPolynomial I ℂ) (β : Bumps ε')
+    (hβ : smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) β 1 =
+      integratedRep π l.dsKernel (polyVector η y))
+    (h_smear : integratedRep π' (fun g : USign ε' ↦ β.val.val g⁻¹) v =
+      smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) β 1) :
+    smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) (bumpDeriv Y β) 1 =
+      integratedRep π l.dsKernel (polyVector η (T.swap.oscRows Y y)) := by
+  -- Differentiate `π'(exp tZ) (π(e_λ) y)` at `t = 0` in two ways using `hβ` and `h_smear`; the
+  -- derivative moves onto `β` (`hasDerivAt_smear`). A general `Y` is `Z₁ + i Z₂` by
+  -- `eq_unitaryLiePart_add_I_smul`.
+  have hZ (Z : unitaryLie (signMatrix ε')) :
+      integratedRep π l.dsKernel (polyVector η (T.swap.oscRows Z y)) =
+        smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v)
+          (bumpDeriv (Z : Matrix C C ℂ) β) 1 := by
+    have h_orbit (g : USign ε') : π' g (integratedRep π l.dsKernel (polyVector η y)) =
+        smear (fun x : USign ε' ↦ π' x v) (hp.column_rep.unitary_rep.continuous v) β g := by
+      simp [← hβ, ← h_smear,
+        map_integratedRep hp.column_rep.unitary_rep (integrable_bump_inv_smul ..) (π' g)]
+    have h_right : HasDerivAt (fun t : ℝ ↦ π' (expU (t • Z))
+        (integratedRep π l.dsKernel (polyVector η y)))
+        (smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v)
+          (bumpDeriv Z.val β) 1) 0 := by
+      simpa [h_orbit] using
+        hasDerivAt_smear _ β (hp.column_rep.unitary_rep.continuous v) (hasDerivAt_expU Z 1 0)
+    exact (hp.isDerivedAction_integratedRep hΦ Z y).unique h_right
+  rw [eq_unitaryLiePart_add_I_smul ε' Y]
+  simp [map_add, hZ, -smear_apply]
+
 /-- Let `π`, `π'` be an oscillator pair for `T`: commuting representations of `U(ε)` and `U(ε')` on
 one Fock space, acting on the rows and columns. Let `R`, `C` be nonempty. Let `Φ` be a joint
 harmonic: `l`, `l'` match, and `Φ ≠ 0` is `K`-highest of the lowest `K`-type weights and termwise
@@ -756,23 +776,10 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
     obtain ⟨α, hα⟩ := h_top.ge (x := P) trivial
     exact ⟨α, hα.symm.trans (h_smear α).symm⟩
   refine hΦ.howe_argument _ ?_ ?_ ?_ ?_ ?_
-  · -- Stable under the columns: if `proj y = smearΦ β`, differentiate `π'(exp tZ) (proj y)` at
-    -- `t = 0` in two ways; the derivative moves onto `β` (`hasDerivAt_smear`). A general `Y` is
-    -- `Z₁ + i Z₂` by `eq_unitaryLiePart_add_I_smul`.
+  · -- Stable under the columns, by `smear_bumpDeriv_eq_integratedRep_oscRows_swap`.
     rintro Y y ⟨β, hβ⟩
-    have hZ (Z : unitaryLie (signMatrix ε')) :
-        proj (T.swap.oscRows Z y) = smearΦ (bumpDeriv (Z : Matrix C C ℂ) β) := by
-      have h_orbit (g : USign ε') : π' g (proj y) =
-          smear (fun x : USign ε' ↦ π' x (proj Φ)) (hrep.continuous (proj Φ)) β g := by
-        simp [← hβ, ← h_smear β, map_integratedRep hrep (integrable_bump_inv_smul ..) (π' g)]
-      have h_right : HasDerivAt (fun t : ℝ ↦ π' (expU (t • Z)) (proj y))
-          (smearΦ (bumpDeriv Z.val β)) 0 := by
-        simpa [smearΦ, h_orbit] using
-          hasDerivAt_smear _ β (hrep.continuous (proj Φ)) (hasDerivAt_expU Z 1 0)
-      exact (hp.isDerivedAction_integratedRep hΦ Z y).unique h_right
-    refine ⟨bumpDeriv Y β, ?_⟩
-    rw [eq_unitaryLiePart_add_I_smul ε' Y]
-    simp [map_add, hZ]
+    exact ⟨bumpDeriv Y β,
+      hp.smear_bumpDeriv_eq_integratedRep_oscRows_swap hΦ (proj Φ) Y y β hβ (h_smear β)⟩
   · -- Contains `Φ`: a bump function that reproduces `e_{λ'}` fixes `proj Φ`.
     obtain ⟨α, hα⟩ : ∃ α : Bumps ε', ∀ g : USign ε',
         ∫ x : USign ε', α.val.val x⁻¹ * l'.dsKernel (x⁻¹ * g) = l'.dsKernel g :=

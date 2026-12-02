@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform -- shake: keep (needed public by an exposed definition)
@@ -88,7 +89,7 @@ instance complexPlace : Place ℂ := by
     (star_skewUnit := by norm_num [neg_div]) (measurePreserving_split := ⟨by fun_prop, ?split⟩)
     (modulus_star_and_neg := by norm_num)
     (map_mulVec_volume := by norm_num +contextual
-                               [Fock.map_mulVec_addHaar_eq_smul, ENNReal.inv_pow])
+                               [TauCeti.map_mulVec_addHaar_eq_smul, ENNReal.inv_pow])
     (ae_isUnit := by simpa using ae_ne volume 0)
     (exists_locallyIntegrable_bound := ⟨(‖·‖⁻¹), ?int, by norm_num [ENNReal.inv_pow]⟩)
     (norm_psi := by norm_num)
@@ -215,15 +216,21 @@ on ℂ under c ↦ w_l(c)⁻¹ (`New.Floors.cellChart`). -/
 abbrev cellLaw (l : ℕ) : Measure 𝔰.G₁ :=
   (volume.withDensity (cellDensity 𝔰 l)).map fun c ↦ (cellChart 𝔰 l c)⁻¹
 
+section CellBoost
+
+variable {c : ℂ} (hc : 1 ≤ ‖c‖)
+
 /-- On the top floor and for 1 ≤ |c|, the chart is the boost at c. -/
-lemma cellChart_top_of_one_le {c : ℂ} (hc : 1 ≤ ‖c‖) :
+lemma cellChart_top_of_one_le :
     cellChart 𝔰 𝔰.ϱ c = cellBoost 𝔰 c hc := by
   simp [cellChart, norm_pos_iff.1 (one_pos.trans_le hc), min_eq_left hc]
 
 /-- For 1 ≤ |c| the boost at c fixes the basis vectors of the floors below the top, that is, it
 lies in `floorGroup ϱ`. -/
-lemma cellBoost_mem_floorGroup {c : ℂ} (hc : 1 ≤ ‖c‖) : cellBoost 𝔰 c hc ∈ floorGroup 𝔰.ϱ := by
+lemma cellBoost_mem_floorGroup : cellBoost 𝔰 c hc ∈ floorGroup 𝔰.ϱ := by
   simp +contextual [cellBoost, mem_floorGroup, Matrix.one_apply]
+
+end CellBoost
 
 /-- The chart of floor l takes its values in the group of floor l, which fixes the basis vectors
 of the floors below l. -/
@@ -252,18 +259,16 @@ lemma measurable_cellDensity {l : ℕ} : Measurable (cellDensity 𝔰 l) := by
   delta cellDensity
   measurability
 
-/-- For `1 < ‖c‖` the boost `w = cellChart 𝔰 ϱ c` has `h(z, w z) = c`: this is the entry at
+/-- For `1 ≤ ‖c‖` the boost `w = cellChart 𝔰 ϱ c` has `h(z, w z) = c`: this is the entry at
 (`top`, `top`) of the matrix `realFrameGram` of products of the frame with its translate by `w`,
 `top` being the position of `z`. -/
-lemma realFrameGram_cellChart {c : ℂ} (hc : 1 < ‖c‖) :
+lemma realFrameGram_cellChart {c : ℂ} (hc : 1 ≤ ‖c‖) :
     realFrameGram (cellChart 𝔰 𝔰.ϱ c) 𝔰.top 𝔰.top = c := by
-  simp [cellChart_top_of_one_le hc.le, cellBoost, U.of, middleGram, splitGram, frameGram,
+  simp [cellChart_top_of_one_le hc, cellBoost, U.of, middleGram, splitGram, frameGram,
     Matrix.mul_apply]
 
 /-! ### The top floor: Cartan decomposition and the hyperboloid -/
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- Cartan decomposition of `U(V_ϱ)`, the isometry group of the form `middleGram 1` (diagonal: 1 on
 X₀, indexed by κ, and −1 at z). Let `σ` fix the basis vectors of the floors below the top
 (`σ ∈ floorGroup ϱ`) and let `c = h(z, σ z)`, the last diagonal entry of `realFrameGram σ`, have
@@ -278,12 +283,9 @@ lemma cartan_decomposition {c : ℂ} {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ :
   have h_entry : σ.val.val 𝔰.z 𝔰.z = -c := by
     simp [apply_eq_one_apply_of_mem_floorGroup hσ, ← hZ, middleGram, frameGram, splitGram,
       Matrix.mul_apply]
-  have h_gram : (σ.val.valᴴ * (𝔰.middleGram (1 : ℂ)).splitGram * σ.val.val) 𝔰.z 𝔰.z =
-      (𝔰.middleGram (1 : ℂ)).splitGram 𝔰.z 𝔰.z := congr_fun₂ (mem_unitaryGroupOf_iff.1 σ.2) 𝔰.z 𝔰.z
   have h_col : ∑ i : 𝔰.κ, (‖v i‖ : ℂ) ^ 2 = ‖c‖ ^ 2 - 1 := by
-    simpa [apply_eq_one_apply_of_mem_floorGroup hσ, h_entry, add_neg_eq_iff_eq_add, middleGram,
-      splitGram,
-      Matrix.mul_apply, Matrix.one_apply, conj_mul', neg_add_eq_sub] using h_gram
+    simpa [v, h_entry, dotProduct, conj_mul', sub_eq_iff_eq_add, neg_add_eq_sub] using
+      lastColumn_norm_of_mem_floorGroup hσ
   obtain ⟨u, hu⟩ : ∃ u : U 1, u.val.val *ᵥ (√(‖c‖ ^ 2 - 1) • Pi.single 𝔰.k₀ 1) = v :=
     exists_unitary_mulVec_eq _
       (by simp [← ofReal_mul, hc, h_col, dotProduct, Pi.single_apply, le_of_lt, conj_mul'])
@@ -339,12 +341,17 @@ lemma star_dotProduct_hyperboloidPoint {Γ : ℝ} {c : ℂ} (hΓ : 0 ≤ Γ + �
       Matrix.one_apply, Pi.single_apply, conj_mul', mul_pow, inclMatrix] using this
   simp [sq_sqrt hΓ]
 
+section HyperboloidPolar
+
+variable (hk : 1 < 𝔰.k)
+include hk
+
 /-- Polar coordinates on the slice of X₀ ⊕ ℂz with coordinate c at z, for |κ| > 1: with r the
 squared norm of the part in X₀ and r = 2t + |c|², the integral over x ∈ X₀ of f(h(v, v), v) is,
 where v is (x, c) in the indices `MiddleIndex` of X₀ ⊕ ℂz, put by `inclMatrix` into the coordinates
 `BesselIndex` of the whole space, ∫ S((2t + |c|²)⁺) ∫ f(2t, `hyperboloidPoint (2t) (c, u)`) du dt, S
 being `sphereDensity k`. -/
-lemma lintegral_slice_eq_hyperboloid (hk : 1 < 𝔰.k) (c : ℂ)
+lemma lintegral_slice_eq_hyperboloid (c : ℂ)
     {f : ℂ × (𝔰.BesselIndex → ℂ) → ENNReal} (hf : Measurable f) :
     (∫⁻ x : 𝔰.κ → ℂ,
         let v : 𝔰.BesselIndex → ℂ :=
@@ -385,7 +392,7 @@ lemma lintegral_slice_eq_hyperboloid (hk : 1 < 𝔰.k) (c : ℂ)
 V_ϱ = X₀ ⊕ ℂz along h(v, v). The volume is extended by zero to the whole space, and integrating
 f(δ⁻¹β, v) against them and then over β = ri (Lebesgue in r) gives the integral of f(h(v, v), v);
 here δ = i/2, so δ⁻¹β = 2 Im β. -/
-lemma isDisintegration_hyperboloidMeasure (hk : 1 < 𝔰.k) :
+lemma isDisintegration_hyperboloidMeasure :
     complexPlace.IsDisintegration
       (volume.map (inclMatrix ℂ (inr ∘ inl : 𝔰.MiddleIndex → 𝔰.BesselIndex) *ᵥ ·))
       (𝔰.middleGram (1 : ℂ)).splitGram
@@ -422,7 +429,7 @@ basis indexed by κ and h(z, z) = −1, assuming `1 < 𝔰.k` (i.e. |κ| > 1). L
 `embedH`, have the Haar probability law. Then the map σ ↦ σ⁻¹z (`orbitPoint` at the top position)
 carries the law of w_ϱ(c)⁻¹h to `floorQuadricMeasure`, the image of `quadricMeasure` of that
 hyperboloid under the basis `complexBasis 𝔰`. -/
-lemma map_orbitPoint_cellLaw_top (hk : 1 < 𝔰.k) :
+lemma map_orbitPoint_cellLaw_top :
     (cellLaw 𝔰.ϱ ∗ₘ volume.map embedH).map (orbitPoint 𝔰.top) =
     (complexBasis 𝔰).floorQuadricMeasure 𝔰.top := by
   -- By uniqueness of disintegrations the right side is `hyperboloidMeasure (-1)`; the left side
@@ -458,6 +465,8 @@ lemma map_orbitPoint_cellLaw_top (hk : 1 < 𝔰.k) :
     have h_pos : (‖c‖ ^ 2 - 1)⁺ = 0 :=
       posPart_eq_zero.2 (sub_nonpos.2 (pow_le_one₀ (norm_nonneg c) (not_lt.1 hc)))
     simp [cellDensity, neg_add_eq_sub, h_pos, show 𝔰.k - 1 ≠ 0 by omega]
+
+end HyperboloidPolar
 
 instance : IsProbabilityMeasure (volume.map (embedH (𝔰 := 𝔰))) :=
   (isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance

@@ -94,7 +94,7 @@ lemma exists_isTameGeneratorFor (h : IsPlaceOver B v) : ∃ γ : G, IsTameGenera
   -- is transitive on these roots.
   have same_pow : ((ζ + y).toMul : Ω) ^ m = (y.toMul : Ω) ^ m :=
     mod_cast by simp [ζ, mul_pow, (isPrimitiveRoot_rootPowHom_one ..).pow_eq_one]
-  obtain ⟨h_galois, -, -⟩ := h.isLocalGalois_and_residueCard_eq_and_isUniformizer G
+  have h_galois := h.isLocalGalois_decompGroup G
   -- so some `γ` in inertia carries `y` to `ζ * y`
   obtain ⟨γ, hγ, hγy⟩ := h_galois.exists_inertia_smul_eq_of_pow_eq hπ_local (pos m) hy_pow same_pow
   have h_act : unitsRep (γ : G) y = ζ + y := Additive.toMul.injective (Units.ext hγy)
@@ -158,6 +158,16 @@ def selmerZ1 (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
       -- (c) the values at complex conjugations are zero
       Submodule.pi {c : Gal(Ω/K) | IsComplexConj c} ⊥)
 
+/-- Selmer cocycles remain Selmer cocycles when additional primes are allowed to ramify. -/
+lemma selmerZ1.mono (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
+    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → V)) :
+    Monotone (selmerZ1 V S A L) := by
+  rintro P Q hPQ x ⟨⟨hz, hunr⟩, hlocal⟩
+  refine ⟨⟨hz, ?_⟩, hlocal⟩
+  rintro g ⟨v, hv, hg⟩
+  have hv' : v ∉ S ∪ P := Set.notMem_subset (Set.union_subset_union_right S hPQ) hv
+  exact hunr g ⟨v, hv', hg⟩
+
 /-- Let `G` be a Galois group of `Ω` over a number field `K`, for instance an open subgroup of
 another such group, and `S` a finite set of primes of `K`. For a finite discrete `G`-module, only
 finitely many continuous cocycles vanish on the inertia group of every valuation subring of `Ω`
@@ -193,7 +203,7 @@ theorem finite_cocycles_unramified_outside (V : DiscreteModule R G) [Finite V]
   -- The decomposition group at each `w ∈ T` has finitely many continuous cocycles.
   have h_local (w : T) :
       Finite (Z1 ((V.restrictTo U).restrictTo (decompGroup U (placeOver w.val))).ρ) :=
-    (w.val.isPlaceOver_placeOver.isLocalGalois_and_residueCard_eq_and_isUniformizer U).1.finite_Z1 _
+    (w.val.isPlaceOver_placeOver.isLocalGalois_decompGroup U).finite_Z1 _
   -- `res` maps the unramified cocycles into a finite set, and is injective on them.
   refine (finite_univ.prod (.pi' h_local)).of_injOn (f := res) ?_ ?_
   · exact fun z ⟨⟨hz_cont, hz_mul⟩, _⟩ ↦
@@ -339,10 +349,14 @@ lemma mem_sUnits_of_nsmul_mem {r : DiscreteUnits Ω} {y : fixedSUnits N U} (hr :
     r ∈ sUnits N :=
   fun B hB ↦ by simpa [← hr, ne] using y.property.left B hB
 
+namespace SplitPlaces
+
+include s
+
 /-- Let `s : SplitPlaces m N I U ι` be split places for the open normal subgroup `U`, with chosen
 primes `s.v i` indexed by a type `ι`. If the valuation subring `B` lies over a chosen prime `s.v i`,
 then its decomposition group lies in `U`. -/
-lemma SplitPlaces.decompGroup_le (s : SplitPlaces m N I U ι) {i : ι}
+lemma decompGroup_le {i : ι}
     (h : IsPlaceOver B (s.v i)) : decompGroup G B ≤ U := by
   -- `U` is open and normal, and contains inertia and a conjugate of `s.φ i`, a Frobenius at `B`
   obtain ⟨g, rfl⟩ : ∃ g : G, g • s.valuationSubring i = B := (s.isPlaceOver i).exists_smul G h
@@ -356,7 +370,7 @@ to an open subgroup `B` that contains `U`. Let `Q` be an open normal subgroup of
 the places `(σ x)⁻¹ • s.valuationSubring i`, the primes below them in the fixed field of `B`, and
 the conjugated Frobenius elements. They form split places for `Q`, indexed by `ι × G ⧸ B`. Their
 inertia set is the preimage of `I` in `B`. -/
-def SplitPlaces.liftToSubgroup (B : OpenSubgroup G) (Q : OpenNormalSubgroup B.1) (hUB : U.1.1 ≤ B)
+def liftToSubgroup (B : OpenSubgroup G) (Q : OpenNormalSubgroup B.1) (hUB : U.1.1 ≤ B)
     (hUQ : U.1.1.subgroupOf B ≤ Q) (h_fix : ∀ g ∈ Q, cyclotomicCharMod Ω m g = 1) (σ : G ⧸ B.1 → G)
     (hσ : ∀ x : G ⧸ (B : Subgroup G), σ x = x) :
     SplitPlaces m N ((↑) ⁻¹' I) Q (ι × G ⧸ B.toSubgroup) := by
@@ -412,7 +426,7 @@ def SplitPlaces.liftToSubgroup (B : OpenSubgroup G) (Q : OpenNormalSubgroup B.1)
 /-- For split places `s : SplitPlaces m N I U ι`, with chosen primes indexed by a type `ι`, the set
 `I` (the union of the inertia groups above the primes that are not chosen and do not divide `N`)
 lies in `U` and is stable under conjugation. -/
-lemma SplitPlaces.mem_and_conj_mem (s : SplitPlaces m N I U ι) (g : G) (hg : g ∈ I) :
+lemma mem_and_conj_mem (g : G) (hg : g ∈ I) :
     g ∈ U ∧ ∀ t : G, t⁻¹ * g * t ∈ I := by
   obtain ⟨w, hN, hw, B, hB, hgB⟩ := (s.mem_inertia_iff g).1 hg
   -- The prime `w` is outside `N`, so its inertia lies in `U`; a conjugate of `g` is in the
@@ -421,6 +435,8 @@ lemma SplitPlaces.mem_and_conj_mem (s : SplitPlaces m N I U ι) (g : G) (hg : g 
   have h_conj : t⁻¹ * g * t⁻¹⁻¹ ∈ inertiaGroup G (t⁻¹ • B) := hgB.conj t⁻¹
   rw [inv_inv] at h_conj
   exact (s.mem_inertia_iff _).2 ⟨w, hN, hw, t⁻¹ • B, hB.smul _, h_conj⟩
+
+end SplitPlaces
 
 end IsLargeLevel
 

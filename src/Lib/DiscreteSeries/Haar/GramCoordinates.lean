@@ -90,6 +90,7 @@ theorem mul_joinCols {l : Type} [Fintype ι] (e : n₁ ⊕ n₂ ≃ n) (A : Matr
 def toCol (κ R : Type) [TopologicalSpace R] : (κ → R) ≃ₜ Matrix κ Unit R :=
   .piCongrRight fun _ ↦ (Homeomorph.funUnique Unit R).symm
 
+/-- Pointwise evaluation of the one-column matrix associated to a vector. -/
 @[simp]
 theorem toCol_apply {κ R : Type} [TopologicalSpace R] (v : κ → R) (i : κ) (u : Unit) :
     toCol κ R v i u = v i := rfl
@@ -103,9 +104,11 @@ theorem measurePreserving_toCol (κ R : Type) [Fintype κ] [TopologicalSpace R] 
 def toCorner (κ : Type) : ((κ → ℂ) × ℝ) ≃ₜ Matrix κ Unit ℂ × Matrix Unit Unit ℝ :=
   (toCol κ ℂ).prodCongr ((Homeomorph.funUnique Unit ℝ).symm.trans (toCol Unit ℝ))
 
+/-- Evaluation of `toCorner` on a vector and real scalar pair. -/
 theorem toCorner_apply {κ : Type} (v : κ → ℂ) (r : ℝ) :
     toCorner κ (v, r) = (toCol κ ℂ v, toCol Unit ℝ fun _ : Unit ↦ r) := rfl
 
+/-- The homeomorphism `toCorner` preserves volume. -/
 theorem measurePreserving_toCorner [Fintype n] : MeasurePreserving (toCorner n) :=
   (measurePreserving_toCol n ℂ).prod
     ((measurePreserving_toCol Unit ℝ).comp (volume_preserving_funUnique Unit ℝ).symm)
@@ -114,10 +117,12 @@ theorem measurePreserving_toCorner [Fintype n] : MeasurePreserving (toCorner n) 
 def joinCol (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) : Matrix ι n ℂ :=
   joinCols e (p.1, toCol ι ℂ p.2)
 
+/-- The entry of `joinCol e p` in a column `e (.inl a)` is the entry of `p.1` in column `a`. -/
 @[simp]
 theorem joinCol_inl (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) (i : ι) (a : n₁) :
     joinCol e p i (e (.inl a)) = p.1 i a := by simp [joinCol, joinCols]
 
+/-- The entry of `joinCol e p` in the column `e (.inr ())` is the entry of `p.2`. -/
 @[simp]
 theorem joinCol_inr (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) (i : ι) :
     joinCol e p i (e (.inr ())) = p.2 i := by simp [joinCol, joinCols]
@@ -211,10 +216,12 @@ def hermOfReal (t : Matrix n n ℝ) : Matrix n n ℂ := -I • skewOfReal t
 def gramCoords (J : Matrix ι ι ℂ) (Y : Matrix ι n ℂ) : Matrix n n ℝ :=
   skewCoords (I • (Yᴴ * J * Y))
 
+/-- The matrix `hermOfReal t` is hermitian: it equals its conjugate transpose. -/
 @[simp]
 theorem conjTranspose_hermOfReal (t : Matrix n n ℝ) : (hermOfReal t)ᴴ = hermOfReal t := by
   simp [hermOfReal, conjTranspose_smul]
 
+/-- The real coordinates `skewCoords` of `I • hermOfReal t` are `t`. -/
 @[simp]
 theorem skewCoords_I_smul_hermOfReal (t : Matrix n n ℝ) : skewCoords (I • hermOfReal t) = t := by
   simp [hermOfReal, smul_smul]
@@ -298,9 +305,12 @@ def skewAddHerm : (Matrix n n ℝ × Matrix n n ℝ) ≃ₗ[ℝ] Matrix n n ℂ 
       smul_smul (-I), neg_mul, I_mul_I, neg_neg, one_smul]
     module
 
+/-- Evaluation of `skewAddHerm` on a pair `(t, s)`: `skewOfReal s + 2⁻¹ • hermOfReal t`. -/
 theorem skewAddHerm_apply (t s : Matrix n n ℝ) :
     skewAddHerm (t, s) = skewOfReal s + (2⁻¹ : ℂ) • hermOfReal t := rfl
 
+/-- Evaluation of the inverse of `skewAddHerm` on `Z`: the pair
+`(skewCoords (I • (Z + Zᴴ)), skewCoords (2⁻¹ • (Z - Zᴴ)))`. -/
 theorem skewAddHerm_symm_apply (Z : Matrix n n ℂ) :
     skewAddHerm.symm Z = (skewCoords (I • (Z + Zᴴ)), skewCoords ((2⁻¹ : ℂ) • (Z - Zᴴ))) := rfl
 
@@ -334,6 +344,34 @@ theorem norm_sq_skewAddHerm_of_scale {t s t' s' : Matrix n n ℝ}
 
 variable [Fintype n]
 
+/-- For a finite index type `n` and linear maps `T₁`, `T₂` on `n × n` real matrices that scale the
+`(a, b)` entry by `2 / d` and `1 / d` respectively, with `d = 1` on the diagonal and `d = √2` off
+it, if `T₁.prodMap T₂` has nonzero determinant then composing it with `skewAddHerm` preserves
+Lebesgue measure. -/
+private lemma measurePreserving_prodMap_trans_skewAddHerm
+    {T₁ T₂ : Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ}
+    (hT₁ : ∀ (y : Matrix n n ℝ) (a b : n), T₁ y a b = 2 / (if a = b then 1 else √2) * y a b)
+    (hT₂ : ∀ (y : Matrix n n ℝ) (a b : n), T₂ y a b = 1 / (if a = b then 1 else √2) * y a b)
+    (h_ne : (T₁.prodMap T₂).det ≠ 0) :
+    MeasurePreserving (((T₁.prodMap T₂).equivOfDetNeZero h_ne).trans skewAddHerm) := by
+  refine HasGaussianIntegral.measurePreserving _ fun p ↦ ?_
+  let Z : Matrix n n ℂ := skewAddHerm (T₁ p.1, T₂ p.2)
+  have h_sq (a b : n) : ‖Z a b‖ ^ 2 + ‖Z b a‖ ^ 2 =
+      p.1 a b ^ 2 + p.2 a b ^ 2 + (p.1 b a ^ 2 + p.2 b a ^ 2) := by
+    rw [norm_sq_skewAddHerm_of_scale (hT₁ p.1) (hT₂ p.2),
+      norm_sq_skewAddHerm_of_scale (hT₁ p.1) (hT₂ p.2)]
+    ring
+  -- Sum over all `a`, `b`: each entry is counted twice on both sides.
+  have h_sum : ∑ a : n, ∑ b : n, (‖Z a b‖ ^ 2 + ‖Z b a‖ ^ 2) =
+      ∑ a : n, ∑ b : n, (p.1 a b ^ 2 + p.2 a b ^ 2 + (p.1 b a ^ 2 + p.2 b a ^ 2)) := by
+    simp only [h_sq]
+  change ∑ a : n, ∑ b : n, ‖Z a b‖ ^ 2 =
+    ∑ a : n, ∑ b : n, p.1 a b ^ 2 + ∑ a : n, ∑ b : n, p.2 a b ^ 2
+  simp only [Finset.sum_add_distrib, Finset.sum_comm (f := fun a b ↦ ‖Z b a‖ ^ 2),
+    Finset.sum_comm (f := fun a b ↦ p.1 b a ^ 2),
+    Finset.sum_comm (f := fun a b ↦ p.2 b a ^ 2)] at h_sum
+  linarith
+
 /-- The isomorphism `skewAddHerm`, `(t, s) ↦ S + T / 2`, onto the complex matrices of size `n`
 has Jacobian `2 ^ (-n)`; here `S` is the skew-hermitian matrix with coordinates `s` and `T` the
 hermitian one with coordinates `t`. -/
@@ -351,24 +389,8 @@ theorem lintegral_eq_comp_skewAddHerm {K : Matrix n n ℂ → ℝ≥0∞} (hK : 
     simp only [LinearMap.det_prodMap, hT₁_det, hT₂_det, ← Finset.prod_mul_distrib, h_entry]
     simp
   have h_ne : (T₁.prodMap T₂).det ≠ 0 := h_det.trans_ne (by positivity)
-  have h_iso : MeasurePreserving (((T₁.prodMap T₂).equivOfDetNeZero h_ne).trans skewAddHerm) := by
-    refine HasGaussianIntegral.measurePreserving _ fun p ↦ ?_
-    let Z : Matrix n n ℂ := skewAddHerm (T₁ p.1, T₂ p.2)
-    have h_sq (a b : n) : ‖Z a b‖ ^ 2 + ‖Z b a‖ ^ 2 =
-        p.1 a b ^ 2 + p.2 a b ^ 2 + (p.1 b a ^ 2 + p.2 b a ^ 2) := by
-      rw [norm_sq_skewAddHerm_of_scale (hT₁ p.1) (hT₂ p.2),
-        norm_sq_skewAddHerm_of_scale (hT₁ p.1) (hT₂ p.2)]
-      ring
-    -- Sum over all `a`, `b`: each entry is counted twice on both sides.
-    have h_sum : ∑ a : n, ∑ b : n, (‖Z a b‖ ^ 2 + ‖Z b a‖ ^ 2) =
-        ∑ a : n, ∑ b : n, (p.1 a b ^ 2 + p.2 a b ^ 2 + (p.1 b a ^ 2 + p.2 b a ^ 2)) := by
-      simp only [h_sq]
-    change ∑ a : n, ∑ b : n, ‖Z a b‖ ^ 2 =
-      ∑ a : n, ∑ b : n, p.1 a b ^ 2 + ∑ a : n, ∑ b : n, p.2 a b ^ 2
-    simp only [Finset.sum_add_distrib, Finset.sum_comm (f := fun a b ↦ ‖Z b a‖ ^ 2),
-      Finset.sum_comm (f := fun a b ↦ p.1 b a ^ 2),
-      Finset.sum_comm (f := fun a b ↦ p.2 b a ^ 2)] at h_sum
-    linarith
+  have h_iso : MeasurePreserving (((T₁.prodMap T₂).equivOfDetNeZero h_ne).trans skewAddHerm) :=
+    measurePreserving_prodMap_trans_skewAddHerm hT₁ hT₂ h_ne
   have hK' : Measurable fun p : Matrix n n ℝ × Matrix n n ℝ ↦ K (skewAddHerm p) :=
     hK.comp skewAddHerm.toLinearMap.continuous_of_finiteDimensional.measurable
   have h_subst : ∫⁻ Z : Matrix n n ℂ, K Z = ∫⁻ p, K (skewAddHerm (T₁.prodMap T₂ p)) :=

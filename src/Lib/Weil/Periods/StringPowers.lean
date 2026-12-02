@@ -157,10 +157,14 @@ lemma exists_stringSum_eq {y : ι → 𝔸f E} (hy : Y.stringProj y = y) :
     rw [stringProj_eq_self_iff.1 (stringProj_stringSum t) a, stringProj_eq_self_iff.1 hy a]
   · simp [stringSum_apply_inr, t, ← mul_assoc, ← map_mul, Y.powerCoeff_ne_zero b]
 
+section StringMapFin
+
+variable {Y' : Grading V' N X' (s - 1)} (hc : Y'.genericConst = Y.genericConst)
+include hc
+
 /-- For gradings with the same constant `c`, the map `Y.stringMapFin Y'`, the finite part of
 `Y.stringMap Y'`, sends `𝔢 ^ i` to `𝔢 ^ i`. -/
-lemma stringMapFin_stringPower {Y' : Grading V' N X' (s - 1)}
-    (hc : Y'.genericConst = Y.genericConst) (i : Fin s) :
+lemma stringMapFin_stringPower (i : Fin s) :
     Y.stringMapFin Y' (algebraMap E (𝔸f E) ∘ Y.stringPower i) =
       algebraMap E (𝔸f E) ∘ Y'.stringPower i := by
   funext k
@@ -172,8 +176,7 @@ lemma stringMapFin_stringPower {Y' : Grading V' N X' (s - 1)}
 /-- For gradings `Y` and `Y'` of string lengths `s` and `s - 1` with the same constant `c`, the map
 `Y.stringMapFin Y'`, the finite part of `Y.stringMap Y'`, acts on the sums `∑ t i • 𝔢 ^ i` as the
 projection `E[𝔢] / (𝔢 ^ s) → E[𝔢] / (𝔢 ^ (s - 1))`: it keeps `t i` for `i < s - 1`. -/
-lemma stringMapFin_stringSum {Y' : Grading V' N X' (s - 1)} (hc : Y'.genericConst = Y.genericConst)
-    (t : ℕ → 𝔸f E) :
+lemma stringMapFin_stringSum (t : ℕ → 𝔸f E) :
     Y.stringMapFin Y' (Y.stringSum t) = Y'.stringSum t := by
   calc Y.stringMapFin Y' (Y.stringSum t)
     _ = ∑ i ∈ Finset.range s, t i • algebraMap E (𝔸f E) ∘ Y'.stringPower i := by
@@ -184,6 +187,8 @@ lemma stringMapFin_stringSum {Y' : Grading V' N X' (s - 1)} (hc : Y'.genericCons
       -- The term for `i = s - 1` vanishes in `Y'`.
       refine (Finset.sum_subset (by simp) fun i _ hi ↦ ?_).symm
       simp [Y'.stringPower_eq_zero (show s - 1 ≤ i by simpa using hi)]
+
+end StringMapFin
 
 end New.Grading
 

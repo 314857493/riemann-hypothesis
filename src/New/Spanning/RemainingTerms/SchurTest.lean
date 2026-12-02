@@ -4,7 +4,7 @@ import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.RemainingTerms.OneRealPlace
 import New.Spanning.Unfolding.AmplitudeSums
-import New.Spanning.Unfolding.CutoffIntegral
+public import New.Spanning.Unfolding.CutoffIntegral
 import New.Spanning.Unfolding.Packing
 
 /-!
@@ -71,24 +71,19 @@ def schurIntegral (S : Filling E 𝔰) (c c' : S.Classes) (γ : S.G E) (i : ℕ)
 variable {S : Filling E 𝔰}
 
 omit [HasPrimitiveRoot5040 E] in
-/-- Let `S` be data of the filling theorem over the CM field `E`, let `γ` be a rational element of
-the unitary group and `y` a point at the infinite places. If the cut Bessel kernel of `γ`, the
-tensor of the cut Bessel functions at `y` and at `γ⁻¹ y`, is nonzero, then at every infinite place
-`v` both components lie in the cut. By definition `InCut g b` says exactly that
-`besselLength g ≤ b ^ (6 * 𝔰.n + 2)`. -/
-lemma inCut_of_besselKernel_ne_zero {γ : S.G E} {y : NumberField.InfinitePlace E → 𝔰.G₁}
-    (h_kernel : S.besselKernel .cut γ y ≠ 0) (v : NumberField.InfinitePlace E) :
-    InCut (y v) S.b ∧ InCut (((S.ratToInf γ)⁻¹ * y) v) S.b := by
-  -- All local factors at `y` and at `γ⁻¹ y` are nonzero, and each vanishes outside the cut.
-  rw [← eNorm_ne_zero, enorm_besselKernel, mul_ne_zero_iff, Finset.prod_ne_zero_iff,
-    Finset.prod_ne_zero_iff] at h_kernel
-  obtain ⟨h_at_y, h_at_γy⟩ := h_kernel
-  have h_factors : (S.besselSystem v).besselFn .cut (y v) ≠ 0 ∧
-      (S.besselSystem v).besselFn .cut (((S.ratToInf γ)⁻¹ * y) v) ≠ 0 :=
-    ⟨eNorm_ne_zero.1 (h_at_y v (Finset.mem_univ v)),
-      eNorm_ne_zero.1 (h_at_γy v (Finset.mem_univ v))⟩
-  exact h_factors.imp ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
-    ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
+/-- Where the cut amplitude integrand is nonzero, both points lie in the boxed set. -/
+lemma mem_boxedPoints_of_cut_integrand_ne_zero {c c' : S.Classes} {γ : S.G E}
+    {y : NumberField.InfinitePlace E → 𝔰.G₁}
+    (h : S.classCutoff c y * S.classCutoff c' ((S.ratToInf γ)⁻¹ * y) *
+      ‖S.besselKernel .cut γ y‖ₑ ≠ 0) :
+    y ∈ S.boxedPoints ∧ (S.ratToInf γ)⁻¹ * y ∈ S.boxedPoints := by
+  obtain ⟨h_cutoffs, h_norm⟩ := mul_ne_zero_iff.mp h
+  obtain ⟨hc, hc'⟩ := mul_ne_zero_iff.mp h_cutoffs
+  have h_kernel := eNorm_ne_zero.mp h_norm
+  exact ⟨mem_boxedPoints_of_classCutoff_ne_zero hc
+      (fun v ↦ (inCut_of_besselKernel_ne_zero h_kernel v).1),
+    mem_boxedPoints_of_classCutoff_ne_zero hc'
+      (fun v ↦ (inCut_of_besselKernel_ne_zero h_kernel v).2)⟩
 
 @[fun_prop]
 lemma measurable_boxCutoff {c : S.Classes} [S.IsAdmissible] : Measurable (S.boxCutoff c) :=
@@ -121,19 +116,12 @@ lemma amplitudeMajorant_sq_le {c c' : S.Classes} {γ : S.G E} [S.IsAdmissible] (
   by_cases h_zero :
       S.classCutoff c y * S.classCutoff c' ((S.ratToInf γ)⁻¹ * y) * ‖S.besselKernel .cut γ y‖ₑ = 0
   · simp [h_zero]
-  simp only [mul_eq_zero, eNorm_eq_zero, not_or] at h_zero
-  obtain ⟨⟨h_cutoff, h_cutoff'⟩, h_ker⟩ := h_zero
-  -- Where the integrand is nonzero, `y` and `γ⁻¹y` lie in `S.boxedPoints`, so there `boxCutoff`
-  -- equals `classCutoff`.
-  have h_box {d : S.Classes} {z : NumberField.InfinitePlace E → 𝔰.G₁}
-      (hz : S.classCutoff d z ≠ 0) (h_cut : ∀ v : NumberField.InfinitePlace E, InCut (z v) S.b) :
-      S.boxCutoff d z = S.classCutoff d z :=
-    Set.indicator_of_mem (mem_boxedPoints_of_classCutoff_ne_zero hz h_cut) _
-  have h_box_y : S.boxCutoff c y = S.classCutoff c y :=
-    h_box h_cutoff fun v ↦ (inCut_of_besselKernel_ne_zero h_ker v).1
+  obtain ⟨hy, hγy⟩ := mem_boxedPoints_of_cut_integrand_ne_zero h_zero
+  -- On the support of the integrand, the boxed cutoff equals the class cutoff.
+  have h_box_y : S.boxCutoff c y = S.classCutoff c y := Set.indicator_of_mem hy _
   have h_box_γy :
       S.boxCutoff c' ((S.ratToInf γ)⁻¹ * y) = S.classCutoff c' ((S.ratToInf γ)⁻¹ * y) :=
-    h_box h_cutoff' fun v ↦ (inCut_of_besselKernel_ne_zero h_ker v).2
+    Set.indicator_of_mem hγy _
   -- The volume ratios in the two weights `schurWeight` are inverse to each other, so the product of
   -- the two integrands is exactly the square of the integrand of `amplitudeMajorant`.
   have h_cancel :
@@ -284,7 +272,7 @@ lemma lintegral_boxCutoff_le_of_average {X : Type*} [MeasurableSpace X] [S.IsAdm
   let i : Γ →* G :=
     MonoidHom.mk' (fun k v ↦ ⟨S.ratToInf ((k : S.classUnipotent c) : S.G E) v,
         ratToInf_mem_besselU0 (Subgroup.mem_inf.1 (mem_subgroupOf.1 k.property)).2 v⟩)
-      fun k k' ↦ funext fun v ↦ Subtype.ext <| congrFun (map_mul S.ratToInf _ _) v
+      fun k k' ↦ funext fun v ↦ Subtype.ext <| congrFun (S.ratToInf.map_mul _ _) v
   let ι (u : G) : NumberField.InfinitePlace E → 𝔰.G₁ := fun v ↦ u v
   have ι_mul (k : Γ) (u : G) : ι (i k * u) = S.ratToInf k * ι u := rfl
   -- The `p`-weighted integral over an orbit is bounded by averaging over the translations `s x`.

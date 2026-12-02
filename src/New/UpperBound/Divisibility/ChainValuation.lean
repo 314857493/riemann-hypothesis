@@ -50,6 +50,8 @@ Notions from other files:
 
 noncomputable section
 
+open Finset
+
 namespace New.Data
 
 /-!
@@ -62,7 +64,7 @@ that the combination is jointly invariant under the levels.
 
 section StandardData
 
-open Finset Parameters Space
+open Parameters Space
 
 variable {P : Parameters} (D : Data P) {p : ℕ} [Fact p.Prime]
 
@@ -73,7 +75,7 @@ lemma natCast_notMem_and_star_notMem_piNPlaces_of_ne (hp : p ≠ D.N) {w : FinPl
   -- A place of `piNPlaces` contains `N`, and `N` is fixed by conjugation.
   suffices hN : ↑D.N ∉ w.asIdeal from
     ⟨hN, fun h ↦ hN (by simpa using D.isSplitLevel_piNPlaces.natCast_level_mem _ h)⟩
-  simp [w.natCast_mem_iff_dvd hw, Nat.prime_dvd_prime_iff_eq, Fact.out, hp]
+  exact fun hN ↦ hp ((w.natCast_prime_mem_iff_eq hw).mp hN)
 
 /-- Let x be an admissible tuple of translations for q (the `x_j` become integral at the places
 prime to q after multiplication by the image of `New.Data.piMBar`), and S a set of places such that
@@ -138,7 +140,7 @@ lemma exists_supported_translateDatum_eq {q : ℕ} {x : D.Translations}
   -- The set `S` is stable under conjugation, so the two parts compose with no phase.
   have h_orth : star (idem Sᶜ : 𝔸f D.E) * idem S = 0 := by
     ext w
-    by_cases h_mem : w ∈ S <;> simp_all [S, star_idem]
+    by_cases w ∈ S <;> simp_all [S, star_idem]
   -- The two parts of `x j` add up to `x j`, and the integral part fixes the vacuum.
   have h_comp := (D.homX j).finHeisenbergOp_finHeisenbergOp (x := idem S • x j) (y := idem Sᶜ • x j)
     (f := (D.homX j).vacElem)
@@ -205,7 +207,7 @@ end StandardData
 
 section ChainValuation
 
-open Finset Real
+open Real
 
 variable {P : Parameters} {D : Data P}
   {p : ℕ} [Fact p.Prime] [PadicPlace p]
@@ -284,7 +286,7 @@ end New.Data
 
 section RestrictionGauge
 
-open Matrix Finset Valued WithZero New IsSplitLevel Gf NeZero Fintype
+open Matrix Valued WithZero New IsSplitLevel Gf NeZero Fintype
 
 namespace New.Data
 

@@ -27,8 +27,8 @@ Letters used in comments, and the names in the code:
 
 * `New.Data`: the data; `New.Parameters.IsSparse` is the condition on the `b`-places. The scales and
   ranks are asked to lie in ranges only. The data with the exact values are
-  `New.Parameters.IsAdmissibleData`; they are admissible for large `x`
-  (`New.eventually_exists_data_of_isAdmissibleData`). Sizes are compared in the files `Magnitudes`
+  `New.Parameters.IsAdmissibleData`; at a large scale they give data
+  (`New.Parameters.IsAdmissibleData.exists_hasFields`). Sizes are compared in the files `Magnitudes`
   and `Sizes` of this folder.
 * `New.Parameters.logLevelMin_mem_Icc`: the lower end `N₋` of the range for the level has logarithm
   between `m log b` and `24 m log b`.
@@ -75,6 +75,10 @@ def New.Parameters.logLevelMin (P : Parameters) (s m : ℕ) (κ : P.Φ s → ℕ
   m * ((∑ τ : P.Φ s, log (κ τ)) / Core.numInfPlaces (P.E s)) +
     (m - 1) * log (M * rootDiscr (P.E s) / (2 * Real.pi)) - 15 / 2 * logB
 
+/-- The weight of an infinite place is `b` on `T` and `x * b / x₁` off `T`. -/
+def New.Parameters.placeWeight (P : Parameters) {s : ℕ} (T : Finset (P.Φ s)) (x x₁ b : ℕ)
+    (τ : P.Φ s) : ℕ := if τ ∈ T then b else x * b / x₁
+
 /-- The data for the parameters `P`: scales `x`, `x₁`, `b`, the number `m` of lifts, the rank `r`,
 the exponent `s` of the field `E = P.E s`, a sparse set of `b`-places with the weights that it
 determines, and primes `p₀`, `p₁`, `N` with integers of `K` and of `E` whose products with their
@@ -100,15 +104,15 @@ structure New.Data (P : Parameters) where
   exp_logX₁ : exp logX₁ = natX₁
   /-- `logB = log b`. -/
   exp_logB : exp logB = natB
-  /-- `log log b ≥ 10¹² c`, where `c = P.constantBound` bounds the constants that depend on `P`
+  /-- `log log b ≥ 100 c`, where `c = P.constantBound` bounds the constants that depend on `P`
   only. -/
-  constantBound_le : 1e12 * P.constantBound ≤ log logB
+  constantBound_le : 100 * P.constantBound ≤ log logB
   /-- `(log b) ^ 100 ≤ x`. -/
   mul_log_logB_le_logX : 100 * log logB ≤ logX
-  /-- `x ^ 10⁶ ≤ x₁`. -/
-  logX_le_logX₁ : 1e6 * logX ≤ logX₁
-  /-- `x₁ ^ 10⁶ ≤ b`. -/
-  logX₁_le_logB : 1e6 * logX₁ ≤ logB
+  /-- `x ^ 1000 ≤ x₁`. -/
+  logX_le_logX₁ : 1000 * logX ≤ logX₁
+  /-- `x₁ ^ 100 ≤ b`. -/
+  logX₁_le_logB : 100 * logX₁ ≤ logB
   /-- `(log x₁) ^ 6 ≤ log b`. -/
   log_logX₁_le_log_logB : 6 * log logX₁ ≤ log logB
   /-- The number `m` of lifts in the chain. -/
@@ -139,10 +143,6 @@ structure New.Data (P : Parameters) where
   towerDeg_le_card_bPlaces_mul : towerDeg towerExp ≤ bPlaces.card * logB
   /-- The `b`-places are sparse for the primes up to `k t`, where `k = r + 1 - m` and `t = 5 r`. -/
   sparse : P.IsSparse towerExp ((r + 1 - m) * (5 * r)) bPlaces
-  /-- The weight `κ(τ)` of a place. -/
-  weight : P.Φ towerExp → ℕ
-  /-- The weight is `b = a / x` at the `b`-places and `a / x₁` elsewhere, where `a = x b`. -/
-  weight_eq (τ : P.Φ towerExp) : weight τ = if τ ∈ bPlaces then natB else natX * natB / natX₁
   /-- The two primes `p₀`, `p₁` of the principal level. -/
   levelPrime : Fin 2 → ℕ
   /-- `p₀` and `p₁` are prime. -/
@@ -164,8 +164,10 @@ structure New.Data (P : Parameters) where
   /-- `N ≡ 1` modulo `q₂²`. -/
   N_modEq_one_q₂_sq : N ≡ 1 [MOD P.q₂ towerExp ^ 2]
   /-- `log N₋ ≤ log N ≤ log N₋ + √(log b)`, with `N₋` as in `New.Parameters.logLevelMin`. -/
-  log_N_mem : log N ∈ Icc (P.logLevelMin towerExp m weight (levelPrime 0 * levelPrime 1) logB)
-    (P.logLevelMin towerExp m weight (levelPrime 0 * levelPrime 1) logB + √logB)
+  log_N_mem :
+    let κ := P.placeWeight bPlaces natX natX₁ natB
+    log N ∈ Icc (P.logLevelMin towerExp m κ (levelPrime 0 * levelPrime 1) logB)
+      (P.logLevelMin towerExp m κ (levelPrime 0 * levelPrime 1) logB + √logB)
   /-- An integer `π_N` of `E` whose product with its complex conjugate is `N`. -/
   piN : 𝓞 (P.E towerExp)
   /-- `π_N` times its conjugate is `N`. -/
@@ -174,6 +176,15 @@ structure New.Data (P : Parameters) where
 namespace New.Data
 
 variable {P : Parameters} (D : Data P)
+
+/-- The weight `κ(τ)` determined by the scales and the set of `b`-places. -/
+def weight (self : Data P) : P.Φ self.towerExp → ℕ :=
+  P.placeWeight self.bPlaces self.natX self.natX₁ self.natB
+
+/-- The weight is `b = a / x` at the `b`-places and `a / x₁` elsewhere, where `a = x b`. -/
+lemma weight_eq (self : Data P) (τ : P.Φ self.towerExp) :
+    self.weight τ = if τ ∈ self.bPlaces then self.natB
+      else self.natX * self.natB / self.natX₁ := rfl
 
 /-- The length `x` of the prime sum, as a real number. -/
 abbrev x : ℝ := exp D.logX
