@@ -359,7 +359,7 @@ lemma hasCrysComparison_of_witt (b : FullSubcategory IsPerfectTorsionFree)
     rw [E.p_eq_zero_mod_pdIdeal, span_singleton_zero]
     infer_instance
   · -- `Hom(b, S^♭) = Hom(OC ⊗ W b, S) = Hom(W b, S) = Hom(T, S)`.
-    exact ((map_bijective.mpr (hk.comp_bijective _ c.isAdicComplete_prodRing)).comp
+    exact ((map_bijective.mpr (hk.comp_bijective _ (IsAdicComplete.pi_span_natCast p))).comp
       (pointMap_algBaseChange_unit_bijective ..)).comp
       (homTiltIso.app _).toEquiv.bijective
   · -- Almost descent (`isAcyclicOnPerfect_almostCoeff`) gives the comparison for the coefficients

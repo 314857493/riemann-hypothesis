@@ -287,10 +287,6 @@ instance : Category PadicTest :=
 
 instance : Nontrivial c.ProdRing := Pi.nontrivial_at c.nonempty.some
 
-/-- The ring S of a p-adic test is p-adically complete, since each of its factors is. -/
-instance isAdicComplete_prodRing : IsAdicComplete (span {(p : c.ProdRing)}) c.ProdRing :=
-  IsAdicComplete.pi_span_natCast p
-
 /-- The tilt S^♭ of the ring S of a p-adic test, the inverse limit of S/p along Frobenius. -/
 abbrev TiltRing : Type := PreTilt c.ProdRing p
 
