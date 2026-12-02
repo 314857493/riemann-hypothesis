@@ -161,6 +161,32 @@ theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G 
       rcases min_choice (2 * W.firstMinimum) 2⁻¹ with h_eq | h_eq <;>
         simp [h_eq, height, W, div_eq_mul_inv]
 
+/-- Let `Ω` contain a rational translate `γ g` of every `g` of height at most `2`. Then every `g`
+of height at most `2 ^ (k + 1)` has a rational `γ` and a list `l` of `k` real points of norm at
+most `2` with `γ g x⁻¹ ∈ Ω` for the product `x` of `l`, and `x` has operator norm at most `2 ^ k`
+at every infinite place. -/
+private lemma exists_reduction_of_height_le_two_pow {Ω : Set (G E t)}
+    (h_mahler : ∀ g : G E t, V.height g ≤ 2 → ∃ γ ∈ V.Γ, γ * g ∈ Ω) (k : ℕ) (g : G E t)
+    (hg : V.height g ≤ 2 ^ (k + 1)) :
+    ∃ γ ∈ V.Γ, ∃ l : List (GInf E t), l.length = k ∧ γ * g * (l.prod, 1)⁻¹ ∈ Ω ∧
+      (∀ τ : InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 ^ k) ∧
+      ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
+  induction k generalizing g with
+  | zero =>
+    obtain ⟨γ, hγ, h_mem⟩ := h_mahler g (by simpa using hg)
+    refine ⟨γ, hγ, [], rfl, by simpa [mul_def] using h_mem, fun τ ↦ ?_, by simp⟩
+    simpa using (IsStarProjection.one _).norm_le
+  | succ k ih =>
+    -- One halving step by `y`, then the induction hypothesis at `g y⁻¹`.
+    obtain ⟨y, hy_norm, hy_height⟩ := V.exists_height_mul_inv_le_max g
+    have h_height : V.height (g * (y, 1)⁻¹) ≤ 2 ^ (k + 1) :=
+      hy_height.trans (max_le (by linarith [pow_succ (2 : ℝ) (k + 1)])
+        (le_self_pow₀ one_le_two k.succ_ne_zero))
+    obtain ⟨γ, hγ, l, rfl, h_mem, hl_norm, hl_factors⟩ := ih _ h_height
+    refine ⟨γ, hγ, l ++ [y], by simp, by simpa [mul_assoc] using h_mem, fun τ ↦ ?_, ?_⟩
+    · simpa [pow_succ] using norm_mul_le_of_le (hl_norm τ) (hy_norm τ)
+    · simpa [or_imp, forall_and] using ⟨hl_factors, hy_norm⟩
+
 /-- Reduction theory with a height bound: there is a compact set `Ω` such that every `g` has a
 rational `γ` and a real point `x` with `γ g x⁻¹ ∈ Ω` and operator norm at most the height of `g`
 at every infinite place. Here `x` is the product of a list `l` of real points of norm at most `2`,
@@ -178,22 +204,8 @@ theorem _root_.New.Space.exists_reduction_norm_le_height (V : Space E n' t) :
   have h_reduce (k : ℕ) (g : G E t) (hg : V.height g ≤ 2 ^ (k + 1)) :
       ∃ γ ∈ V.Γ, ∃ l : List (GInf E t), l.length = k ∧ γ * g * (l.prod, 1)⁻¹ ∈ Ω ∧
         (∀ τ : InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 ^ k) ∧
-        ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
-    induction k generalizing g with
-    | zero =>
-      obtain ⟨γ, hγ, h_mem⟩ := h_mahler g (by simpa using hg)
-      refine ⟨γ, hγ, [], rfl, by simpa [mul_def] using h_mem, fun τ ↦ ?_, by simp⟩
-      simpa using (IsStarProjection.one _).norm_le
-    | succ k ih =>
-      -- One halving step by `y`, then the induction hypothesis at `g y⁻¹`.
-      obtain ⟨y, hy_norm, hy_height⟩ := V.exists_height_mul_inv_le_max g
-      have h_height : V.height (g * (y, 1)⁻¹) ≤ 2 ^ (k + 1) :=
-        hy_height.trans (max_le (by linarith [pow_succ (2 : ℝ) (k + 1)])
-          (le_self_pow₀ one_le_two k.succ_ne_zero))
-      obtain ⟨γ, hγ, l, rfl, h_mem, hl_norm, hl_factors⟩ := ih _ h_height
-      refine ⟨γ, hγ, l ++ [y], by simp, by simpa [mul_assoc] using h_mem, fun τ ↦ ?_, ?_⟩
-      · simpa [pow_succ] using norm_mul_le_of_le (hl_norm τ) (hy_norm τ)
-      · simpa [or_imp, forall_and] using ⟨hl_factors, hy_norm⟩
+        ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 :=
+    exists_reduction_of_height_le_two_pow h_mahler k g hg
   refine ⟨Ω, hΩ, fun g ↦ ?_⟩
   obtain ⟨k, h_le, h_lt⟩ := exists_nat_pow_near (one_le_height g) one_lt_two
   obtain ⟨γ, hγ, l, rfl, h_mem, hl_norm, hl_factors⟩ := h_reduce k g h_lt.le
@@ -243,8 +255,7 @@ theorem _root_.New.exists_norm_pairWeil_mul_real_le [WeilData E] (S : Space E n 
             (Fintype.card n * Fintype.card n') := by
   -- The operators are bounded on `Ξ`; at a real point the characters have modulus one and the
   -- multiplier is a product of minors of size at most `n n'`.
-  obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ z ∈ Ξ, ‖pairWeil S T a b z‖ ≤ C :=
-    (pairThetaKer S T a b).exists_norm_le_of_isCompact hΞ
+  obtain ⟨C, hC⟩ := (pairThetaKer S T a b).exists_norm_le_of_isCompact hΞ
   refine ⟨C * ‖(S.hom T).vacElem‖, fun z hz y y' ↦ ?_⟩
   have h_char : ‖pairWeil S T a b ((y, 1), (y', 1))‖ =
       ‖(S.hom T).ω (G.onHom ((y, 1), (y', 1)))‖ := by
@@ -341,11 +352,8 @@ lemma moderate_growth :
   -- under left multiplication by a rational pair `(γ, δ)`, and `K.ω (γ * g, δ * h)` is the product
   -- of `K.ω (γ * g, 1)` and `K.ω (1, δ * h)`, each bounded by
   -- `eventually_exists_norm_omega_le_mul_height_pow`.
-  obtain ⟨A, h_left, h_right⟩ : ∃ A : ℕ,
-      (∀ g : G E s, ∃ γ ∈ S.Γ, ‖K.swap.ω (1, γ * g)‖ ≤ 2 ^ A * S.height g ^ A) ∧
-      ∀ h : G E t, ∃ δ ∈ T.Γ, ‖K.ω (1, δ * h)‖ ≤ 2 ^ A * T.height h ^ A :=
-    ((K.swap.eventually_exists_norm_omega_le_mul_height_pow 1).and
-      (K.eventually_exists_norm_omega_le_mul_height_pow 1)).exists
+  obtain ⟨A, h_left, h_right⟩ := ((K.swap.eventually_exists_norm_omega_le_mul_height_pow 1).and
+    (K.eventually_exists_norm_omega_le_mul_height_pow 1)).exists
   refine ⟨‖K.θ‖ * 2 ^ A * 2 ^ A, A, fun g h φ ↦ ?_⟩
   obtain ⟨γ, hγ, hγ_le⟩ := h_left g
   obtain ⟨δ, hδ, hδ_le⟩ := h_right h
@@ -387,10 +395,7 @@ datum `φ`. -/
 lemma lift_omega_left (hy : S.IsAutomorphic y) (k : G E s) :
     lift K (K.ω (k, 1) φ) y = lift K φ fun g : G E s ↦ y (g * k⁻¹) := by
   funext h
-  have h_eq : lift K (K.ω (k, 1) φ) y (h * 1) =
-      lift K (K.ω (k⁻¹, 1) (K.ω (k, 1) φ)) (fun g : G E s ↦ y (g * k⁻¹)) h :=
-    K.lift_equivariant hy (K.ω (k, 1) φ) k⁻¹ 1 h
-  simpa [lift, rep_apply_apply] using h_eq
+  simpa [lift, rep_apply_apply] using K.lift_equivariant hy (K.ω (k, 1) φ) k⁻¹ 1 h
 
 end
 
@@ -441,8 +446,7 @@ continuous function on the group of `T`. -/
 lemma continuous_lift (hy : y ∈ S.rapidFunctions) : Continuous (lift K φ y) := by
   -- The value at `h` is the value at `1` of the lift with datum `K.ω (1, h) φ`, and the value at
   -- `1` is a continuous linear functional of the datum.
-  obtain ⟨L, hL⟩ : ∃ L : G E t → X →L[ℂ] ℂ, ∀ (ψ : X) (h : G E t), lift K ψ y h = L h ψ :=
-    K.exists_clm_lift hy
+  obtain ⟨L, hL⟩ := K.exists_clm_lift hy
   have h_value (h : G E t) : lift K φ y h = L 1 (K.ω (1, h) φ) := by
     rw [← hL, ← lift_mul_right, one_mul]
   have h_orbit : Continuous fun h : G E t ↦ K.ω (1, h) φ := by fun_prop
@@ -454,9 +458,7 @@ group of `T`: its norm is at most a constant times a power of the height. -/
 lemma isModerate_lift (hy : y ∈ S.rapidFunctions) : T.IsModerate (lift K φ y) := by
   -- The integrand is bounded by a constant times a power of the height of `h`, and the quotient
   -- `[S]` has finite volume.
-  obtain ⟨C, A, h_bound⟩ : ∃ (C : ℝ) (A : ℕ), ∀ (ψ : X) (g : G E s) (h : G E t),
-      ‖K.θ (K.ω (g, h) ψ) * y g‖ ≤ T.height h ^ A * |C| * ‖ψ‖ :=
-    K.exists_norm_theta_mul_le hy
+  obtain ⟨C, A, h_bound⟩ := K.exists_norm_theta_mul_le hy
   refine ⟨S.quotMeasure.real Set.univ * |C| * ‖φ‖, A, fun h ↦ ?_⟩
   calc ‖lift K φ y h‖
       = ‖∫ g : G E s, K.θ (K.ω (g, h) φ) * y g ∂S.quotMeasure‖ := rfl
@@ -468,8 +470,7 @@ lemma isModerate_lift (hy : y ∈ S.rapidFunctions) : T.IsModerate (lift K φ y)
 is linear in the datum. -/
 lemma isLinearMap_petersson_lift (hy : y ∈ S.rapidFunctions) (hy' : y' ∈ T.rapidFunctions) :
     IsLinearMap ℂ fun φ : X ↦ T.petersson y' (lift K φ y) := by
-  obtain ⟨L, hL⟩ : ∃ L : G E t → X →L[ℂ] ℂ, ∀ (φ : X) (h : G E t), lift K φ y h = L h φ :=
-    K.exists_clm_lift hy
+  obtain ⟨L, hL⟩ := K.exists_clm_lift hy
   obtain ⟨h_aut, h_decay⟩ := star_mem_rapidFunctions hy'
   have h_int (φ : X) : Integrable (fun h : G E t ↦ star (y' h) * L h φ) T.quotMeasure := by
     have h_rapid : T.IsRapid (lift K φ y * star y') := h_decay.mul (K.isModerate_lift hy)

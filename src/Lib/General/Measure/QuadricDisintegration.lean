@@ -205,16 +205,15 @@ lemma continuous_lintegral_of_compact_support {X Z : Type*} [TopologicalSpace X]
   exact continuous_ofReal.comp <| continuousOn_univ.1 <|
     continuousOn_integral_of_compact_support hk (by fun_prop) fun x y _ ↦ h_zero x y
 
-omit [MeasureSpace A] [Place A] in
-/-- Let F ≥ 0 be jointly continuous in a skew element x of A and y in Z, vanishing for y outside
-a compact set k, and let ζ be finite on compact sets. Then x ↦ ∫ F(x, y) dζ(y) is continuous and
-finite. -/
-lemma continuous_lintegral_and_lt_top {Z : Type*} [MeasurableSpace Z] {ζ : Measure Z}
-    [TopologicalSpace Z] [T2Space Z] [BorelSpace Z] [IsFiniteMeasureOnCompacts ζ] {k : Set Z}
-    {F : skewAdjoint A → Z → NNReal} (hk : IsCompact k) (hF : Continuous ↿F)
-    (h_supp : ∀ (x : skewAdjoint A) (y : Z), F x y ≠ 0 → y ∈ k) :
-    Continuous (fun x : skewAdjoint A ↦ ∫⁻ y : Z, F x y ∂ζ) ∧
-    ∀ x : skewAdjoint A, ∫⁻ y : Z, F x y ∂ζ < ∞ :=
+/-- Let `F` be nonnegative and jointly continuous in `x : X` and `y : Z`, vanishing for `y`
+outside a common compact set. If `ζ` is finite on compact sets, then `x ↦ ∫⁻ y, F x y ∂ζ` is
+continuous and finite. -/
+lemma continuous_lintegral_and_lt_top {X Z : Type*} [TopologicalSpace X]
+    [MeasurableSpace Z] {ζ : Measure Z} [TopologicalSpace Z] [T2Space Z] [BorelSpace Z]
+    [IsFiniteMeasureOnCompacts ζ] {k : Set Z} {F : X → Z → NNReal}
+    (hk : IsCompact k) (hF : Continuous ↿F) (h_supp : ∀ (x : X) (y : Z), F x y ≠ 0 → y ∈ k) :
+    Continuous (fun x : X ↦ ∫⁻ y : Z, F x y ∂ζ) ∧
+    ∀ x : X, ∫⁻ y : Z, F x y ∂ζ < ∞ :=
   ⟨continuous_lintegral_of_compact_support hk hF h_supp, fun x ↦
     lintegral_lt_top_of_hasCompactSupport (hF.uncurry_left x)
       (.of_support_subset_isCompact hk (h_supp x))⟩
@@ -650,7 +649,8 @@ lemma isDisintegration_quadricMeasure (hT : Tᴴ = T) :
   · -- The disintegration formula, in coordinates `x = (s, t, w)`, for fixed `w` and unit `t`.
     let Φ (x : Fin 2 ⊕ ι → A) := f (star x ⬝ᵥ planeSumGram T *ᵥ x, x)
     exact (measurePreserving_pair_sumElim.lintegral_comp (by fun_prop)).symm.trans <|
-      (lintegral_prod_symm' (fun r ↦ Φ (![r.1, r.2.1] ⊕ᵥ r.2.2)) (by fun_prop)).trans <|
+      (lintegral_prod_symm' (fun r : A × A × (ι → A) ↦ Φ (![r.1, r.2.1] ⊕ᵥ r.2.2))
+        (by fun_prop)).trans <|
       (lintegral_congr_of_ae_imp h_unit fun p hp ↦
         lintegral_form_eq_lintegral_flatChart hT hf hp.unit p.2).trans <|
       lintegral_lintegral_swap (by fun_prop)

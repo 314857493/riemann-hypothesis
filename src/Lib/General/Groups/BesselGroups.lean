@@ -21,6 +21,7 @@ The file also defines the Kronecker product of a finite family of matrices and t
 * `New.BesselIndex.level`, `New.Shape.besselFrame`, `New.Shape.Form.frameGram`: the levels of the
   basis vectors, the frame `(e₁, …, e_ϱ, z)`, and the products of the frame with its image under
   a matrix `γ`.
+* `New.Shape.besselIndexEquiv`: the labelling of the basis by `κ` and a string of length `2ϱ + 1`.
 * `New.parabolic`, `New.agreeWithOneOn`, `New.unitriangular`: the block upper triangular matrices
   for a level function, the invertible matrices that agree with the identity on the entries picked
   out by a relation, and the block upper triangular matrices with all diagonal blocks `1`.
@@ -130,6 +131,20 @@ block, 2ϱ−i for index i of the last block. -/
 def BesselIndex.level {ϱ : ℕ} {μ : Type} : SplitIndex ϱ μ → ℕ :=
   (fun a ↦ a) ⊕ᵥ ((fun _ ↦ ϱ) ⊕ᵥ fun a ↦ 2 * ϱ - a)
 
+/-- The bijection from κ plus a string of length 2ϱ + 1 to the basis indices
+`New.Shape.BesselIndex`: κ goes to the x_i, and the string index a goes to e_a if a < ϱ, to z if
+a = ϱ and to e*_{2ϱ−a} if a > ϱ (e and e* numbered from 0). -/
+def Shape.besselIndexEquiv : 𝔰.κ ⊕ Fin (2 * 𝔰.ϱ + 1) ≃ 𝔰.BesselIndex :=
+  -- The inverse sends `e_i` to `i`, keeps `κ`, sends `z` to `ϱ` and `e*_i` to `2 ϱ - i`.
+  Equiv.symm <|
+    Equiv.ofBijective
+        (Sum.elim (fun i ↦ Sum.inr ⟨i, by grind⟩)
+          (Sum.elim (Sum.elim Sum.inl fun _ ↦ Sum.inr ⟨𝔰.ϱ, by grind⟩) fun i ↦
+            Sum.inr ⟨2 * 𝔰.ϱ - i, by grind⟩)) <| by
+      -- an injection between finite sets of the same size
+      simp [↓Fintype.bijective_iff_injective_and_card, Function.Injective]
+      grind
+
 variable {n : Type*} [Fintype n] [DecidableEq n] {α : Type*} [LinearOrder α] (lev : n → α)
 
 /-- The index of the basis vector e*_a, in the last of the three blocks. -/
@@ -142,8 +157,31 @@ abbrev Floors.hyperbolicGram {μ : Type*} (σ : Type*) [DecidableEq σ] (T : Mat
     Matrix (σ ⊕ μ ⊕ σ) (σ ⊕ μ ⊕ σ) R :=
   fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (T.fromBlocks 0 0 0)
 
+/-- Conjugate transpose interchanges the identity blocks pairing the two copies of `σ`
+and takes the conjugate transpose of the middle block. -/
+lemma Floors.conjTranspose_hyperbolicGram [StarRing R] {μ σ : Type*} [DecidableEq σ]
+    (T : Matrix μ μ R) : (Floors.hyperbolicGram σ T)ᴴ = Floors.hyperbolicGram σ Tᴴ := by
+  simp [Floors.hyperbolicGram, fromBlocks_conjTranspose,
+    conjTranspose_fromCols_eq_fromRows_conjTranspose,
+    conjTranspose_fromRows_eq_fromCols_conjTranspose]
+
+/-- The two hyperbolic blocks swap the outer coordinates twice. Their product is block diagonal
+with middle block `T * U` and identity on each outer block. -/
+lemma Floors.hyperbolicGram_mul {μ σ : Type*} [Fintype μ] [Fintype σ] [DecidableEq σ]
+    (T U : Matrix μ μ R) :
+    Floors.hyperbolicGram σ T * Floors.hyperbolicGram σ U =
+      fromBlocks 1 0 0 (fromBlocks (T * U) 0 0 (1 : Matrix σ σ R)) := by
+  ext (i | i | i) (j | j | j) <;>
+    simp [Floors.hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
 /-- The indices of the frame (e₁, …, e_ϱ, z) among the basis indices. -/
 def Shape.besselFrame : Fin (𝔰.ϱ + 1) → 𝔰.BesselIndex := snoc Sum.inl 𝔰.z
+
+/-- The frame lists the first member of each hyperbolic pair and then z.
+It contains no dual member. -/
+@[simp] lemma Shape.eStar_ne_besselFrame (a : Fin 𝔰.ϱ) (b : Fin 𝔰.n) :
+    eStar a ≠ 𝔰.besselFrame b := by
+  induction b using Fin.lastCases <;> simp [Shape.besselFrame]
 
 /-- For N in R, the diagonal matrix on κ plus one point with entries 1 on κ and −N at the extra
 point. -/
@@ -164,6 +202,23 @@ def parabolic : Subgroup (GL n R) where
   mul_mem' := BlockTriangular.mul
   one_mem' := blockTriangular_one
   inv_mem' := by simp_all [blockTriangular_inv_of_blockTriangular]
+
+/-- For the order `False < True` on propositions, the level `· ∉ s` of `j` is below that of `i`
+exactly when `j` is in `s` and `i` is not. -/
+lemma notMem_lt_notMem_iff {α : Type*} {s : Set α} {i j : α} :
+    (j ∉ s) < (i ∉ s) ↔ j ∈ s ∧ i ∉ s := by
+  grind [lt_iff_le_not_ge, le_Prop_eq]
+
+/-- With the indices in `s` as the first block, a matrix is block upper triangular exactly when
+every entry with row outside `s` and column in `s` vanishes. -/
+lemma blockTriangular_notMem_iff {α β : Type*} [Zero β] (M : Matrix α α β) (s : Set α) :
+    M.BlockTriangular (· ∉ s) ↔ ∀ i ∉ s, ∀ j ∈ s, M i j = 0 := by
+  constructor
+  · intro h i hi j hj
+    exact h (notMem_lt_notMem_iff.2 ⟨hj, hi⟩)
+  · intro h i j hij
+    obtain ⟨hj, hi⟩ := notMem_lt_notMem_iff.1 hij
+    exact h i hi j hj
 
 /-- The homomorphism sending a block upper triangular invertible matrix to its diagonal block of
 level a. -/
@@ -217,6 +272,22 @@ lemma mem_agreeWithOneOn {r : n → n → Prop} {h_split : ∀ i k j : n, r i j 
 
 attribute [simp] mem_agreeWithOneOn
 
+/-- Multiplying on the left by an upper unitriangular `u` keeps the difference of the entries
+`(i, l)` of two matrices whose columns `l` agree below row `i`. -/
+lemma mul_apply_sub_mul_apply_of_unitriangular {N : ℕ} {u : GL (Fin N) R}
+    (hu : u ∈ unitriangular id R) {A B : Matrix (Fin N) (Fin N) R}
+    {i l : Fin N} (h_below : ∀ a : Fin N, i < a → A a l = B a l) :
+    (u.val * A) i l - (u.val * B) i l = A i l - B i l := by
+  have h_entry (a : Fin N) (ha : a ≤ i) :
+      u.val i a = (1 : Matrix (Fin N) (Fin N) R) i a :=
+    mem_agreeWithOneOn.mp hu i a ha
+  rw [Matrix.mul_apply, Matrix.mul_apply, ← sum_sub_distrib, sum_eq_single i _ (by simp)]
+  · simp [h_entry i le_rfl]
+  · intro a _ ha
+    obtain ha | ha := ha.lt_or_gt
+    · simp [h_entry a ha.le, ha.ne']
+    · simp [h_below a ha]
+
 /-- If `d` is block upper triangular and `u` is block upper unitriangular, both for the level
 function `lev`, then `d⁻¹ * u * d` is block upper unitriangular for `lev`. -/
 lemma conj_mem_unitriangular {lev : n → α} {u d : GL n R} (hd : d.val.BlockTriangular lev)
@@ -234,6 +305,26 @@ lemma det_eq_one_of_unitriangular {lev : n → α} {Z : Matrix n n R}
     (hZ : ∀ a b : n, lev b ≤ lev a → Z a b = (1 : Matrix n n R) a b) :
     Z.det = 1 :=
   (blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun a b h ↦ hZ a b (not_lt.1 h)).det_eq_one
+
+/-- The free entries of a block unitriangular matrix: the pairs `(i, j)` with `lev i < lev j`. -/
+abbrev FreeEntry (lev : n → α) : Type _ := {p : n × n // lev p.1 < lev p.2}
+
+/-- A matrix that is block unitriangular for the level function `lev` (equal to `1` at the entries
+`(i, j)` with `lev j ≤ lev i`) is the same as a choice of its free entries. -/
+def unitriangularEquiv (R : Type*) [CommRing R] : unitriangular lev R ≃ (FreeEntry lev → R) where
+  toFun u p := (u : GL n R) p.val.1 p.val.2
+  invFun a :=
+    let Z : Matrix n n R :=
+      of fun i j ↦ if h : lev i < lev j then a ⟨(i, j), h⟩ else (1 : Matrix n n R) i j
+    have hZ : ∀ i j : n, lev j ≤ lev i → Z i j = (1 : Matrix n n R) i j :=
+      fun _ _ hij ↦ dite_eq_right hij.not_gt
+    have h_det : IsUnit Z.det := by simp [det_eq_one_of_unitriangular hZ]
+    ⟨GeneralLinearGroup.mk'' Z h_det, hZ⟩
+  left_inv u := by
+    ext i j
+    change (if lev i < lev j then (u : GL n R) i j else (1 : Matrix n n R) i j) = (u : GL n R) i j
+    exact ite_eq_left_iff.2 fun hij ↦ (u.property i j (not_lt.1 hij)).symm
+  right_inv a := funext fun p ↦ dite_eq_left p.property
 
 /-! ### Minors, diagonal scalings, frame matrices and the unitary group -/
 

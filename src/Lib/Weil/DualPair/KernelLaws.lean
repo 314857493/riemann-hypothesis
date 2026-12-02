@@ -384,6 +384,34 @@ lemma exists_conj_modKernel_eq_mul_modKernel_neg :
 
 variable {S T a b 𝔪}
 
+omit [WeilData E] in
+/-- For a CM field `E`, moduli `𝔪` and `𝔪'` with `𝔪'.ideal ≤ 𝔪.ideal`, a set `R` of finite places
+such that `𝔪.places ∪ R = 𝔪'.places`, a finite index type `ι`, and a function `Ψ` on `ι`-tuples
+over `𝔪.ResidueRing`, multiplying `𝔪.liftFn Ψ` by the box indicator `boxIndicator ι R` gives the
+lift at `𝔪'` of `Ψ` composed with the reduction map `factor h`. -/
+private lemma liftFn_mul_boxIndicator {ι : Type _} [Fintype ι] {𝔪' : Modulus E}
+    (h : 𝔪'.ideal ≤ 𝔪.ideal) {R : Set (FinPlace E)}
+    (h_union : 𝔪.places ∪ R = 𝔪'.places) (Ψ : (ι → 𝔪.ResidueRing) → ℂ) :
+    𝔪.liftFn Ψ * boxIndicator ι R =
+      𝔪'.liftFn fun x : ι → 𝔪'.ResidueRing ↦ Ψ (factor h ∘ x) := by
+  have h_sub : 𝔪.places ⊆ 𝔪'.places := h_union ▸ Set.subset_union_left
+  funext x
+  have h_int : (∀ i : ι, idem 𝔪'.places * x i ∈ Ô E) ↔
+      (∀ i : ι, idem 𝔪.places * x i ∈ Ô E) ∧ x ∈ integralBox ι R := by
+    simp [← h_union, idem_mul_mem_Ô, mem_integralBox, or_imp, forall_and]
+  simp only [Pi.mul_apply, liftFn_apply, boxIndicator_apply]
+  by_cases hx : ∀ i : ι, idem 𝔪'.places * x i ∈ Ô E
+  · obtain ⟨hx_old, hx_new⟩ := h_int.1 hx
+    -- The parts of `x` at the two sets of places agree modulo `𝔪`.
+    have h_red (i : ι) : 𝔪.reduction ⟨idem 𝔪.places * x i, hx_old i⟩ =
+        factor h (𝔪'.reduction ⟨idem 𝔪'.places * x i, hx i⟩) := by
+      simpa using 𝔪.reduction_congr fun w hw ↦ by simp [hw, h_sub hw]
+    simp [dite_eq_left hx, dite_eq_left hx_old, ite_eq_left hx_new, h_red, Function.comp_def]
+  · -- Either `x` is not integral at `𝔪.places`, or it lies outside the box at `R`.
+    obtain hx_old | hx_new := not_and_or.1 (mt h_int.2 hx)
+    · rw [dite_eq_right hx, dite_eq_right hx_old, zero_mul]
+    · rw [dite_eq_right hx, ite_eq_right hx_new, mul_zero]
+
 /-- If the ideal 𝔪′ is contained in 𝔪, the datum modulo 𝔪′ given by the pullback of Ψ under
 reduction to O_E/𝔪 and by the real Fock vector v equals the datum modulo 𝔪 given by Ψ and v. -/
 lemma modDatum_factor {𝔪' : Modulus E} (h : 𝔪'.ideal ≤ 𝔪.ideal) (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ)
@@ -400,24 +428,8 @@ lemma modDatum_factor {𝔪' : Modulus E} (h : 𝔪'.ideal ≤ 𝔪.ideal) (Ψ :
   have h_diff : R.IsConjDisjoint :=
     𝔪'.isConjDisjoint_places.mono Set.sdiff_subset (Set.preimage_mono Set.sdiff_subset)
   have h_lift : 𝔪.liftFn (Ψ ∘ vecToMatrix) * boxIndicator (n' × n) R =
-      𝔪'.liftFn ((fun X : Matrix n' n 𝔪'.ResidueRing ↦ Ψ (X.map (factor h))) ∘ vecToMatrix) := by
-    funext x
-    have h_int : (∀ i : n' × n, idem 𝔪'.places * x i ∈ Ô E) ↔
-        (∀ i : n' × n, idem 𝔪.places * x i ∈ Ô E) ∧ x ∈ integralBox (n' × n) R := by
-      simp [← h_union, idem_mul_mem_Ô, mem_integralBox, or_imp, forall_and]
-    simp only [Pi.mul_apply, liftFn_apply, boxIndicator_apply]
-    by_cases hx : ∀ i : n' × n, idem 𝔪'.places * x i ∈ Ô E
-    · obtain ⟨hx_old, hx_new⟩ := h_int.1 hx
-      -- The parts of `x` at the two sets of places agree modulo `𝔪`.
-      have h_red (i : n' × n) : 𝔪.reduction ⟨idem 𝔪.places * x i, hx_old i⟩ =
-          factor h (𝔪'.reduction ⟨idem 𝔪'.places * x i, hx i⟩) := by
-        simpa using 𝔪.reduction_congr fun w hw ↦ by simp [hw, h_sub hw]
-      simp [dite_eq_left hx, dite_eq_left hx_old, ite_eq_left hx_new, h_red, vecToMatrix,
-        Matrix.map]
-    · -- Either `x` is not integral at `𝔪.places`, or it lies outside the box at `R`.
-      obtain hx_old | hx_new := not_and_or.1 (mt h_int.2 hx)
-      · rw [dite_eq_right hx, dite_eq_right hx_old, zero_mul]
-      · rw [dite_eq_right hx, ite_eq_right hx_new, mul_zero]
+      𝔪'.liftFn ((fun X : Matrix n' n 𝔪'.ResidueRing ↦ Ψ (X.map (factor h))) ∘ vecToMatrix) :=
+    liftFn_mul_boxIndicator h h_union (Ψ ∘ vecToMatrix)
   rw [modDatum, modDatum, ← h_lift, ← h_union,
     schrodingerOp_union _ h_conj disjoint_sdiff_self_right,
     schrodingerOp_boxIndicator h_diff, projOn_vacElem]

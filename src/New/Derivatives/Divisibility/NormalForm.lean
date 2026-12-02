@@ -5,6 +5,7 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Dvd
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import Lib.General.Algebra.IntegralPowerSeries
 import Lib.General.Algebra.SeriesBounds
 import Lib.General.Algebra.SeriesCongruences
@@ -183,13 +184,9 @@ lemma HasNormalForm.exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F
   obtain ⟨W, hW⟩ := hF
   have hZ_subst : HasSubst Z := hasSubst_of_constantCoeff_zero hZ
   have h_subst : HasSubst fun x : Φ × c ↦ seriesToCp (Z x) := hZ_subst.map _
-  have h_rescale : F.subst (fun x : Φ × c ↦ ϖ • seriesToCp (Z x)) =
-      (F.rescale fun _ ↦ ϖ).subst fun x : Φ × c ↦ seriesToCp (Z x) := by
-    rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X _) h_subst]
-    simp only [Pi.smul_apply', subst_smul h_subst, subst_X h_subst]
-  refine ⟨W.subst Z, ?_⟩
-  rw [h_rescale, hW, subst_mul h_subst, subst_expSubst (by simp [constantCoeff_couplingSum])
-    h_subst, subst_smul h_subst, map_subst hZ_subst, map_subst hZ_subst]
+  refine ⟨W.subst Z, (subst_rescale (fun _ ↦ ϖ) F h_subst).symm.trans ?_⟩
+  rw [hW, subst_mul h_subst, subst_expSubst (by simp [constantCoeff_couplingSum]) h_subst,
+    subst_smul h_subst, map_subst hZ_subst, map_subst hZ_subst]
 
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)` with `W`
 integral. Then, for integral `α`, the series `F(α z)` has the normal form with the same `ϖ` and with
@@ -197,7 +194,7 @@ integral. Then, for integral `α`, the series `F(α z)` has the normal form with
 lemma HasNormalForm.rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) :
     HasNormalForm S pr ϖ (fun e j : ℕ ↦ α ^ ((p ^ e + 1) * p ^ j) * l e j)
       (F.rescale fun _ : Φ × c ↦ (α : ℂ_[p])) := by
-  let Z : Φ × c → MvPowerSeries (Φ × c) (valRingCp p) := (fun _ : Φ × c ↦ α) • X
+  let Z : Φ × c → MvPowerSeries (Φ × c) (valRingCp p) := fun x ↦ α • X x
   have h_subst : (F.rescale fun _ ↦ (α : ℂ_[p])).rescale (fun _ ↦ ϖ) =
       F.subst fun x : Φ × c ↦ ϖ • seriesToCp (Z x) := by
     rw [rescale_rescale, rescale_eq_subst]
@@ -282,9 +279,9 @@ noncomputable def partnerPowerSum (pr : ℕ → Φ → Φ) (e : ℕ) (y : Φ × 
     MvPowerSeries (Φ × c) (valRingCp p) :=
   ∑ x : Φ × c with (pr e x.1, x.2) = y, X x ^ p ^ e
 
-/-- The derivatives of a `p ^ e`-th power vanish modulo `p`, for `e > 0`. -/
-lemma dvd_pderiv_pow_pow {σ : Type} (G : MvPowerSeries σ (valRingCp p)) {e : ℕ} (he : e ≠ 0)
-    (y : σ) : C (p : valRingCp p) ∣ pderiv y (G ^ p ^ e) := by
+/-- The derivatives of an `n ^ e`-th power vanish modulo `n`, for `e > 0`. -/
+lemma dvd_pderiv_pow_pow {R σ : Type*} [CommSemiring R] (G : MvPowerSeries σ R) {n e : ℕ}
+    (he : e ≠ 0) (y : σ) : C (n : R) ∣ pderiv y (G ^ n ^ e) := by
   rw [Derivation.leibniz_pow, nsmul_eq_mul, Nat.cast_pow, map_natCast]
   exact (dvd_pow_self _ he).mul_right _
 
@@ -345,7 +342,7 @@ lemma dvd_pderiv_couplingSum_sub (hS : 0 ∉ S) (y : Φ × c) :
   have h_deriv :
       HasSum (fun x : S × ℕ ↦ pderiv y (l x.1 x.2 • coupling pr x.1 ^ p ^ x.2))
         (pderiv y (couplingSum S pr l)) :=
-    hasSum_couplingSum.map (pderiv y).toLinearMap (continuous_pderiv y)
+    hasSum_couplingSum.map (pderiv y).toLinearMap.toAddMonoidHom (continuous_pderiv y)
   -- The second sum, written over the pairs `(e, j)` with zero terms for `j > 0`.
   have h_main : HasSum (fun x : S × ℕ ↦ if x.2 = 0 then l x.1 0 • partnerPowerSum pr x.1 y else 0)
       (∑' e : S, l e 0 • partnerPowerSum (p := p) pr e y) := by

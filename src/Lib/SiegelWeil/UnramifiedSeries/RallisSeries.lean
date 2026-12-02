@@ -316,6 +316,8 @@ lemma rallisSeries_const (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (c : �
   funext fun _ ↦ tsum_mul_right
 
 omit [WeilData E] in
+/-- If `b ∘ det` is unramified on the set `A` of finite places (`IsUnramifiedOn b n A`), then it is
+unramified on every subset `A'` of `A`. -/
 lemma IsUnramifiedOn.mono (hb : IsUnramifiedOn b n A) {A' : Set (FinPlace E)} (h_sub : A' ⊆ A) :
     IsUnramifiedOn b n A' :=
   fun k hk ↦ hb k (inf_le_inf_left (stdLevel E n) (supportedOn_mono h_sub) hk)
@@ -364,6 +366,32 @@ lemma vacuumSum_union {A₁ A₂ : Set (FinPlace E)} (h_rank : 2 * card n < card
     rallisSeries_union h_rank h_disj hb ⟨1, by simp [one]⟩ fun _ _ _ ↦ rfl
   simpa only [one, rallisSeries_const, mul_one] using congrFun h_series 1
 
+omit [WeilData E] in
+/-- For a CM field `E`, a finite index type `n`, a set `A` of finite places of `E`, and a finite
+adelic unitary element `g : Gf E n`, for all large finite sets `R` of finite places (along
+`Filter.atTop`) the coset of `g` modulo `localLevel n A` lies in the range of the map sending a
+coset `q` modulo `localLevel n (A ∩ R)` to the coset of its representative `cosetRep q` modulo
+`localLevel n A`. -/
+private lemma eventually_mem_range_cosetRep_inter (g : Gf E n) :
+    ∀ᶠ R : Finset (FinPlace E) in Filter.atTop,
+      (g : Gf E n ⧸ localLevel n A) ∈
+        Set.range fun q : Gf E n ⧸ localLevel n (A ∩ R) ↦
+          ((cosetRep q).val : Gf E n ⧸ localLevel n A) := by
+  have h_finite : {w : FinPlace E | g.atPlace w ∉ localIntGL n w}.Finite :=
+    eventually_atPlace_mem_localIntGL
+  filter_upwards [Filter.eventually_ge_atTop h_finite.toFinset] with R hR
+  let r : supportedOn n (A ∩ R) := cosetRep (g : Gf E n ⧸ localLevel n (A ∩ R))
+  have hr : r.val⁻¹ * g ∈ localLevel n (A ∩ R) := QuotientGroup.eq.1 (mk_cosetRep _)
+  refine ⟨g, QuotientGroup.eq.2 fun w hw ↦ ?_⟩
+  change (r.val⁻¹ * g).atPlace w ∈ localIntGL n w
+  by_cases hw_mem : w ∈ A ∩ R
+  · exact hr w hw_mem
+  by_cases hw_star : star w ∈ A ∩ R
+  · exact atPlace_star_mem_iff.1 (hr _ hw_star)
+  · have hg : g.atPlace w ∈ localIntGL n w :=
+      by_contra fun h_not ↦ hw_mem ⟨hw, hR (h_finite.mem_toFinset.2 h_not)⟩
+    simpa [mem_supportedOn.1 r.property w hw_mem hw_star] using hg
+
 /-- Let `2 * card n < card m`, and let `b ∘ det` be trivial on the integral finite points supported
 on `A` and its conjugate (`IsUnramifiedOn`). Let `vacuumSum n (card m) b A` be the sum, over the
 cosets `q` in the finite adelic unitary group `Gf E n` of the points integral at `A`, of the vacuum
@@ -387,26 +415,75 @@ lemma tendsto_vacuumSum_inter (h_rank : 2 * card n < card m) (hb : IsUnramifiedO
     exact tsum_congr fun q ↦
       vacuumCoeff_cosetRep_mk hb _ (supportedOn_mono Set.inter_subset_left (cosetRep q).property)
   have h_exhaust (g : Gf E n) :
-      ∀ᶠ R : Finset (FinPlace E) in Filter.atTop, ↑g ∈ Set.range (incl R) := by
-    have h_finite : {w : FinPlace E | g.atPlace w ∉ localIntGL n w}.Finite :=
-      eventually_atPlace_mem_localIntGL
-    filter_upwards [Filter.eventually_ge_atTop h_finite.toFinset] with R hR
-    let r : supportedOn n (A ∩ R) := cosetRep (g : Gf E n ⧸ localLevel n (A ∩ R))
-    have hr : r.val⁻¹ * g ∈ localLevel n (A ∩ R) := QuotientGroup.eq.1 (mk_cosetRep _)
-    refine ⟨g, QuotientGroup.eq.2 fun w hw ↦ ?_⟩
-    change (r.val⁻¹ * g).atPlace w ∈ localIntGL n w
-    by_cases hw_mem : w ∈ A ∩ R
-    · exact hr w hw_mem
-    by_cases hw_star : star w ∈ A ∩ R
-    · exact atPlace_star_mem_iff.1 (hr _ hw_star)
-    · have hg : g.atPlace w ∈ localIntGL n w :=
-        by_contra fun h_not ↦ hw_mem ⟨hw, hR (h_finite.mem_toFinset.2 h_not)⟩
-      simpa [mem_supportedOn.1 r.property w hw_mem hw_star] using hg
+      ∀ᶠ R : Finset (FinPlace E) in Filter.atTop, ↑g ∈ Set.range (incl R) :=
+    eventually_mem_range_cosetRep_inter g
   simp only [← h_sum]
   refine tendsto_tsum_of_dominated_convergence (summable_norm_vacuumCoeff h_rank b A)
     (fun q ↦ ?_) (.of_forall fun R q ↦ norm_indicator_le_norm_self c q)
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   exact tendsto_const_nhds.congr' ((h_exhaust g).mono fun R hR ↦ (Set.indicator_of_mem hR c).symm)
+
+open scoped Classical in
+omit [WeilData E] in
+/-- The finite set of finite places in `R` and their complex conjugates. -/
+private def finsetConjClosure (R : Finset (FinPlace E)) : Finset (FinPlace E) :=
+  R.image star ∪ R
+
+open scoped Classical in
+/-- The sum `vacuumSum n (card m) b (A ∩ ({w, star w} ∪ S))` equals
+`(∏ u ∈ {w, star w}, loc u) * vacuumSum n (card m) b (A ∩ S)` for a finite set `S` of finite
+places disjoint from `{w, star w}`. The equality holds when `2 * card n < card m`, `b ∘ det` is
+unramified on `A`, `star w ∈ A ↔ w ∈ A`, `loc u = 1` for each `u ∈ {w, star w}` outside `A`, and
+`vacuumSum n (card m) b {w, star w}` equals `∏ u ∈ {w, star w}, loc u` when `w ∈ A`. -/
+private lemma vacuumSum_inter_union_pair (h_rank : 2 * card n < card m) {w : FinPlace E}
+    (hwA : star w ∈ A ↔ w ∈ A) (hb : IsUnramifiedOn b n A) {loc : FinPlace E → ℂ}
+    {S : Finset (FinPlace E)} (h_disj : Disjoint {w, star w} S)
+    (h_off : ∀ u ∈ ({w, star w} : Finset (FinPlace E)), u ∉ A → loc u = 1)
+    (h_pair : w ∈ A → vacuumSum n (card m) b {w, star w} =
+      ∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u) :
+    vacuumSum n (card m) b (A ∩ ↑({w, star w} ∪ S)) =
+      (∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u) * vacuumSum n (card m) b (A ∩ S) := by
+  rw [Finset.coe_union, Finset.coe_pair, Set.inter_union_distrib_left]
+  by_cases hw_mem : w ∈ A
+  · have h_sub : {w, star w} ⊆ A := Set.pair_subset hw_mem (hwA.2 hw_mem)
+    have h_disj_conj : Disjoint ({w, star w} : Set (FinPlace E)).conjClosure (A ∩ S) := by
+      rw [Set.conjClosure_pair_star, ← Finset.coe_pair]
+      exact (Finset.disjoint_coe.2 h_disj).mono_right Set.inter_subset_right
+    have hb_union : IsUnramifiedOn b n ({w, star w} ∪ A ∩ S) :=
+      hb.mono (Set.union_subset h_sub Set.inter_subset_left)
+    rw [Set.inter_eq_right.2 h_sub, vacuumSum_union h_rank h_disj_conj hb_union, h_pair hw_mem]
+  · have hw_star : star w ∉ A := hwA.not.2 hw_mem
+    have h_one : ∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u = 1 :=
+      Finset.prod_eq_one (by simp [h_off, hw_mem, hw_star])
+    simp [h_one, Set.inter_insert_of_notMem hw_mem, hw_star]
+
+open scoped Classical in
+/-- For each finite set `R` of finite places, `vacuumSum n (card m) b (A ∩ finsetConjClosure R)`
+equals `∏ u ∈ finsetConjClosure R, loc u`. The equality holds when `2 * card n < card m`, `A` is
+stable under conjugation, `b ∘ det` is unramified on `A`, `loc` equals `1` outside `A`, and
+`vacuumSum n (card m) b {w, star w}` equals `∏ u ∈ {w, star w}, loc u` for each `w ∈ A`. -/
+private lemma vacuumSum_inter_finsetConjClosure (h_rank : 2 * card n < card m)
+    (hA : ∀ w : FinPlace E, star w ∈ A ↔ w ∈ A) (hb : IsUnramifiedOn b n A)
+    {loc : FinPlace E → ℂ} (h_off : ∀ w : FinPlace E, w ∉ A → loc w = 1)
+    (h_pair : ∀ w : FinPlace E, w ∈ A → vacuumSum n (card m) b {w, star w} =
+      ∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u)
+    (R : Finset (FinPlace E)) :
+    vacuumSum n (card m) b (A ∩ finsetConjClosure R) = ∏ u ∈ finsetConjClosure R, loc u := by
+  -- Add the places of `R` one by one.
+  induction R using Finset.induction with
+  | empty => simp [finsetConjClosure, vacuumSum_empty, Set.inter_empty]
+  | insert w R _ ih =>
+    have h_insert : finsetConjClosure (insert w R) = {w, star w} ∪ finsetConjClosure R := by
+      simp [finsetConjClosure]
+    have h_star : star w ∈ finsetConjClosure R ↔ w ∈ finsetConjClosure R := by
+      simp [finsetConjClosure, star_involutive.eq_iff, or_comm]
+    by_cases hw : w ∈ finsetConjClosure R
+    · have h_subset : {w, star w} ⊆ finsetConjClosure R := by
+        simp [Finset.insert_subset_iff, hw, h_star]
+      rwa [h_insert, Finset.union_eq_right.2 h_subset]
+    have h_disj : Disjoint {w, star w} (finsetConjClosure R) := by simp [hw, h_star]
+    rw [h_insert, Finset.prod_union h_disj, ← ih]
+    exact vacuumSum_inter_union_pair h_rank (hA w) hb h_disj (fun u _ ↦ h_off u) (h_pair w)
 
 open scoped Classical in
 /-- Let `vacuumSum n (card m) b A` be the sum, over the cosets `q` in `Gf E n` of the points
@@ -422,43 +499,12 @@ lemma vacuumSum_eq_of_hasProd (h_rank : 2 * card n < card m)
     (h_pair : ∀ w : FinPlace E, w ∈ A → vacuumSum n (card m) b {w, star w} =
       ∏ u ∈ ({w, star w} : Finset (FinPlace E)), loc u) :
     vacuumSum n (card m) b A = L := by
-  -- `T R` consists of the places of `R` and their conjugates; add the places of `R` one by one.
-  let T (R : Finset (FinPlace E)) : Finset (FinPlace E) := R.image star ∪ R
-  have h_mem (R : Finset (FinPlace E)) (u : FinPlace E) : u ∈ T R ↔ star u ∈ R ∨ u ∈ R := by
-    simp [T, star_involutive.eq_iff]
-  have h_finite (R : Finset (FinPlace E)) :
-      vacuumSum n (card m) b (A ∩ T R) = ∏ u ∈ T R, loc u := by
-    induction R using Finset.induction with
-    | empty => simp [T, vacuumSum_empty, Set.inter_empty]
-    | insert w R _ ih =>
-      have h_insert : T (insert w R) = {w, star w} ∪ T R := by simp [T]
-      have h_star : star w ∈ T R ↔ w ∈ T R := by simp [h_mem, or_comm]
-      by_cases hw : w ∈ T R
-      · have h_subset : {w, star w} ⊆ T R := by simp [Finset.insert_subset_iff, hw, h_star]
-        rwa [h_insert, Finset.union_eq_right.2 h_subset]
-      have h_disj : Disjoint {w, star w} (T R) := by simp [hw, h_star]
-      rw [h_insert, Finset.prod_union h_disj, ← ih, Finset.coe_union, Finset.coe_pair,
-        Set.inter_union_distrib_left]
-      by_cases hw_mem : w ∈ A
-      · have h_sub : {w, star w} ⊆ A := Set.pair_subset hw_mem ((hA w).2 hw_mem)
-        have h_closure : ({w, star w} : Set (FinPlace E)).conjClosure = {w, star w} := by
-          ext u
-          simp [star_involutive.eq_iff, or_comm]
-        have h_disj_conj : Disjoint ({w, star w} : Set (FinPlace E)).conjClosure (A ∩ T R) := by
-          rw [h_closure, ← Finset.coe_pair]
-          exact (Finset.disjoint_coe.2 h_disj).mono_right Set.inter_subset_right
-        have hb_union : IsUnramifiedOn b n ({w, star w} ∪ A ∩ T R) :=
-          hb.mono (Set.union_subset h_sub Set.inter_subset_left)
-        rw [Set.inter_eq_right.2 h_sub, vacuumSum_union h_rank h_disj_conj hb_union,
-          h_pair w hw_mem]
-      · have hw_star : star w ∉ A := (hA w).not.2 hw_mem
-        have h_one : ∏ u ∈ {w, star w}, loc u = 1 :=
-          Finset.prod_eq_one (by simp [h_off, hw_mem, hw_star])
-        simp [h_one, Set.inter_insert_of_notMem hw_mem, hw_star]
   -- Let `R` exhaust the places.
   have h_frequently : ∃ᶠ R : Finset (FinPlace E) in Filter.atTop,
       vacuumSum n (card m) b (A ∩ R) = ∏ u ∈ R, loc u :=
-    Filter.frequently_atTop.2 fun R ↦ ⟨T R, le_sup_right, h_finite R⟩
+    Filter.frequently_atTop.2 fun R ↦
+      ⟨finsetConjClosure R, Finset.subset_union_right,
+        vacuumSum_inter_finsetConjClosure h_rank hA hb h_off h_pair R⟩
   exact tendsto_nhds_unique_of_frequently_eq (tendsto_vacuumSum_inter h_rank hb) h_prod
     h_frequently
 

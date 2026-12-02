@@ -10,23 +10,24 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Baire.BaireMeasurable
-public import Lib.LocalGL.Green.TauFunctions
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.Analysis.Analytic.Uniqueness
+public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.Geometry.DenseComplexPoints
 import Lib.General.Algebra.ComplexEmbeddings
 import Lib.General.Geometry.GeometricPoints
 import Lib.General.Geometry.PointsOfProperSchemes
-import Lib.LocalGL.Green.CuspidalFunctions
 import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Complex points over countable rings, Zariski generic members and Galois coverings
 
 This file collects tools for passing between points of schemes over a countable ring and complex
-points, and for building Galois coverings from complex points: an injective character of the
-algebraic closure of a finite field, Zariski generic members of holomorphic families, reduced
-closures of families of complex points, and criteria for coverings to be étale or smooth.
+points, and for building Galois coverings from complex points: Zariski generic members of
+holomorphic families, reduced closures of families of complex points, and criteria for coverings
+to be étale or smooth.
 
 ## Main definitions and results
 
@@ -63,64 +64,6 @@ The étaleness criterion is that of Chase–Harrison–Rosenberg.
 @[expose] public section
 
 noncomputable section
-
-/-!
-## A faithful character of the units of the algebraic closure of a finite field
-
-`New.faithfulChar k` is chosen among the injective multiplicative characters from the algebraic
-closure of the finite field `k` to `ℂ`. `New.exists_injective_mulChar` shows that such a character
-exists, using Teichmüller lifts to Witt vectors, so the chosen character is injective
-(`New.faithfulChar_injective`).
--/
-
-section FaithfulChar
-
-open WittVector Algebra IsIntegral Function RingHom
-
-/-- The algebraic closure of a finite field has an injective multiplicative character to `ℂ`. -/
-theorem New.exists_injective_mulChar (k : Type*) [Field k] [Finite k] :
-    ∃ T : MulChar (AlgebraicClosure k) ℂ, Injective T := by
-  -- Teichmüller lifts are integral over `ℤ`, and the ring `R` of Witt vectors integral over
-  -- `ℤ` is a domain of characteristic zero, so it embeds in `ℂ`.
-  have : CharZero (WittVector (ringChar k) (AlgebraicClosure k)) :=
-    -- it contains the Witt vectors of the prime field, which are the `p`-adic integers
-    (charZero_iff (map_injective _ (ZMod.castHom_injective (AlgebraicClosure k)))).1
-      (toPadicInt (ringChar k)).charZero
-  let R := integralClosure ℤ (WittVector (ringChar k) (AlgebraicClosure k))
-  have h_int (x : AlgebraicClosure k) : teichmuller (ringChar k) x ∈ R := by
-    -- `k[x]` is finite, so its monoid algebra is integral over `ℤ`; map it to the Witt vectors.
-    have : Finite k[x] :=
-      Module.finite_iff_finite.1 (finite_adjoin_simple_of_isIntegral (R := k) (isIntegral x))
-    let x' : k[x] := ⟨x, self_mem_adjoin_singleton k x⟩
-    let toWitt : MonoidAlgebra ℤ k[x] →ₐ[ℤ] WittVector (ringChar k) (AlgebraicClosure k) :=
-      MonoidAlgebra.lift ℤ _ _ ((teichmuller (ringChar k)).domRestrict k[x])
-    have h_apply : toWitt (MonoidAlgebra.single x' 1) = teichmuller (ringChar k) x := by
-      simp [toWitt, x']
-    have h_single : _root_.IsIntegral ℤ (MonoidAlgebra.single x' (1 : ℤ)) := isIntegral _
-    rw [← h_apply]
-    exact h_single.map toWitt
-  let lift : MulChar (AlgebraicClosure k) R :=
-    { (teichmuller (ringChar k)).codRestrict R h_int with
-      map_nonunit' := by simp [Subtype.ext_iff] }
-  let emb : R →ₐ[ℤ] ℂ := IsAlgClosed.lift
-  -- The kernel of `emb` is a prime of `R` lying over `(0)`, and `R` is integral over `ℤ`.
-  have h_emb : Injective emb :=
-    (injective_iff_ker_eq_bot emb).2 (Ideal.eq_bot_of_liesOver_bot ℤ (Ideal.comap emb ⊥))
-  refine ⟨lift.ringHomComp emb.toRingHom, fun x y h ↦ ?_⟩
-  -- The coefficient `0` of the Teichmüller lift of `x` is `x`.
-  have h_lift : lift x = lift y := h_emb h
-  have h_coeff : (teichmuller (ringChar k) x).coeff 0 = (teichmuller (ringChar k) y).coeff 0 :=
-    congrArg (fun w : R ↦ (w : WittVector (ringChar k) (AlgebraicClosure k)).coeff 0) h_lift
-  simpa only [teichmuller_coeff_zero] using h_coeff
-
-/-- For a finite field `k` the character `faithfulChar k`, chosen among the multiplicative
-characters from the algebraic closure of `k` to `ℂ`, is injective, so it is faithful
-(`IsFaithfulMulChar`). -/
-instance New.faithfulChar_injective {k : Type*} [Field k] [Finite k] :
-    IsFaithfulMulChar (AlgebraicClosure k) (faithfulChar k) where
-  injective := Classical.epsilon_spec (exists_injective_mulChar k)
-
-end FaithfulChar
 
 namespace New.Variety
 
@@ -190,10 +133,10 @@ lemma exists_mem_forall_ne_zero_of_analyticOnNhd {P : Type} [FinComplexSpace P] 
       (eventually_countable_forall.2 fun i ↦ Filter.eventuallyEqSet_iff'.1 (hZ i))
   obtain ⟨b, hb_gen, hbN, hbV⟩ := h_dense.exists_mem_open (hN_open.inter hV) h_nonempty
   refine ⟨b, hbN, hbV, fun i e he hne ↦ ?_⟩
-  -- By the identity theorem `g i` is non-zero arbitrarily near `b`, hence at `b`.
-  have h_freq : ∃ᶠ x in nhds b, g i x ≠ 0 := Filter.not_eventually.1 fun h_zero ↦
-    hne ((hg i).eqOn_zero_of_preconnected_of_eventuallyEq_zero hN_conn hbN h_zero he)
-  exact ((hb_gen i).mp (hN_open.inter_closure ⟨hbN, h_freq.mem_closure⟩ : b ∈ closure (Z i))).2
+  -- The identity theorem makes the nonvanishing set dense in `N`.
+  have hb_closure : b ∈ closure (Z i) := hN_open.inter_closure
+    ⟨hbN, (hg i).subset_closure_setOf_ne_zero hN_conn he hne hbN⟩
+  exact ((hb_gen i).mp hb_closure).2
 
 /-- Let `X` be locally of finite type over a countable ring and `φ` a family of complex points of
 `X`, parametrised by a finite-dimensional complex space and holomorphic on the open set `U`
@@ -625,7 +568,7 @@ lemma IsGaloisCovering.isNilpotent_of_forall_mem {R : CommRingCat} {W Z : Over (
 
 /-- Let `Ω` be a Galois extension of a field `K`, both algebras over `A`. If all `A`-algebra maps
 `B → Ω` take the same value at `z`, this value lies in `K`. -/
-lemma mem_range_algebraMap_of_forall_apply_eq {A B K Ω : Type*} [CommRing A] [CommRing B]
+lemma mem_range_algebraMap_of_forall_apply_eq {A B K Ω : Type*} [CommSemiring A] [Semiring B]
     [Algebra A B] [Field K] [Field Ω] [Algebra K Ω] [IsGalois K Ω] [Algebra A K] [Algebra A Ω]
     [IsScalarTower A K Ω] (χ : B →ₐ[A] Ω) {z : B} (hz : ∀ x : B →ₐ[A] Ω, x z = χ z) :
     χ z ∈ Set.range (algebraMap K Ω) :=
@@ -660,7 +603,9 @@ lemma IsGaloisCovering.etale_of_isPullback {R : CommRingCat} {W Z : Over (Spec R
   let : Algebra F N := rightAlgebra
   have : Algebra.Etale F N := .of_equiv (commRight P F A)
   have : IsReduced N := isReduced_of_field F N
+  have : Module.Free F N := .of_divisionRing F N
   have : Module.Finite F N := finite_of_free F N
+  have : IsArtinianRing F := DivisionRing.instIsArtinianRing
   have : IsArtinianRing N := of_finite F N
   let (m : MaximalSpectrum N) : Field (N ⧸ m.asIdeal) := Quotient.field m.asIdeal
   let Ω (m : MaximalSpectrum N) : Type := AlgebraicClosure (N ⧸ m.asIdeal)
@@ -750,10 +695,8 @@ lemma IsGaloisCovering.smoothOfRelativeDimension_baseChange {R : CommRingCat} [I
   refine ⟨fun x ↦ ?_⟩
   -- Near `q x`, over an affine open `V`, the generic fibre of `Z` is étale over a polynomial ring
   -- over the function field; apply `etale_of_isPullback` with this ring as `P`.
-  obtain ⟨U, -, V, hV, hx, hVU, h_smooth⟩ :=
-    (smoothOfRelativeDimension_iff d (snd Z.hom ι)).1 inferInstance (q x)
-  have hU : U ≠ ⊥ := fun h ↦ by simpa [h] using hVU hx
-  obtain rfl : U = ⊤ := U.eq_bot_or_top.resolve_left hU
+  obtain ⟨⟨V, (hV : IsAffineOpen V)⟩, hx, h_smooth⟩ :=
+    SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_appLE_top (snd ..) d (q x)
   have hV' : IsAffineOpen (q ⁻¹ᵁ V) := hV.preimage q
   refine ⟨V, hV, q ⁻¹ᵁ V, hV', hx, le_rfl, etale_iff_isStandardSmoothOfRelativeDimension_zero.1 ?_⟩
   let P : Type := MvPolynomial (Fin d) Γ(Spec (of E), ⊤)

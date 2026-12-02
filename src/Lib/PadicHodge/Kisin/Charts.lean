@@ -289,6 +289,7 @@ pointwise and fixes θ(z) lies in the image of j. So the field fixed by all g th
 and fix θ(z) contains the field fixed by the image of j. -/
 def IsChartOf (j : Γ →* Gp p) : Prop := ∀ g : Gp p, c.FixesThetaZ g → g ∈ j.range
 
+/-- The element `z` is the Teichmüller lift `[ϖ♭]` of `c.varpiFlat`. -/
 lemma z_eq_teichmuller : c.z = teichmuller p c.varpiFlat := c.seriesMap_X
 
 /-- The exponent `e` of a chart is not zero. -/
@@ -305,6 +306,7 @@ lemma exists_z_dvd_xi_sub_p_mul : ∃ b : Ainf, c.z.val ∣ xi - p * b := by
   obtain ⟨b, hb⟩ := c.associated_xi
   exact ⟨b, by simp [← hb, add_mul, z, IsUnit.map, NeZero.ne]⟩
 
+/-- `p` does not divide `z` in `A_inf`. -/
 lemma not_p_dvd_z : ¬↑p ∣ c.z.val := by
   -- Otherwise `p` would divide `ξ - p * b`, hence `ξ`.
   intro h_dvd
@@ -378,8 +380,10 @@ lemma exists_eq_const_add_z_mul (s : c.S) :
 instance : c.maxIdeal.IsMaximal := by
   -- The maximal ideal of the power series ring is `(p, X)`; transport it along `c.seriesEquiv`.
   have h_const :
-      span {(p : WittFq c.f)} = (maximalIdeal (WittFq c.f)⟦X⟧).map PowerSeries.constantCoeff := by
-    rw [map_maximalIdeal_of_surjective _ constantCoeff_surj, (irreducible p).maximalIdeal_eq]
+      span {(p : WittFq c.f)} = (maximalIdeal (WittFq c.f)⟦X⟧).map PowerSeries.constantCoeff :=
+    (irreducible p).maximalIdeal_eq.symm.trans
+      (map_maximalIdeal_of_surjective (PowerSeries.constantCoeff : (WittFq c.f)⟦X⟧ →+* _)
+        constantCoeff_surj).symm
   have h_max : maximalIdeal (WittFq c.f)⟦X⟧ = span {X, C (p : WittFq c.f)} := by
     simpa using eq_span_insert_X_of_X_mem_of_span_eq prime_X.not_isUnit h_const
   have h_map : (maximalIdeal (WittFq c.f)⟦X⟧).map c.seriesEquiv = c.maxIdeal := by
@@ -800,6 +804,32 @@ lemma mem_of_fixed_thetaPhiInvS {K : Subalgebra ℚ_[p] ℂ_[p]} {y : PadicAlgCl
   exact (UniformSpace.Completion.algEquiv_smul_coe (g : Gp p) x').trans
     (congrArg (algebraMap (PadicAlgCl p) ℂ_[p]) h_fix)
 
+/-- Let `z ∈ O_C` and let `a` be a nonzero element of `ℤ_[p]`. If `a • z` is the value of some
+`s ∈ c.S` under `thetaPhiInv n`, then so is `z`: the retraction `c.coord₀` lets us divide by `a`
+inside `c.S`. -/
+private lemma exists_thetaPhiInv_eq_of_smul_eq {a : ℤ_[p]} (ha : a ∈ ℤ_[p]⁰) {z : OC} {s : c.S}
+    (hs : (thetaPhiInv n s.val : ℂ_[p]) = a • (z : ℂ_[p])) :
+    ∃ s' : c.S, (z : ℂ_[p]) = thetaPhiInv n s'.val := by
+  obtain ⟨α, hα⟩ : ∃ α : c.S, (thetaPhiInv n α.val : ℂ_[p]) = a • (1 : ℂ_[p]) :=
+    (c.thetaPhiInvS n).range.smul_mem (one_mem _) a
+  -- The value `a` of `α` divides the value `a • z` of `s`.
+  have dvd : thetaPhiInv n α.val ∣ thetaPhiInv n s.val := by
+    refine ⟨z, Subtype.ext ?_⟩
+    rw [MulMemClass.coe_mul, hs, hα, smul_one_mul]
+  -- The coordinate `c.coord₀` is the retraction (`coord₀_coe`).
+  obtain ⟨s', hs'⟩ : ∃ s' : c.S, thetaPhiInv n (s - α * s').val = 0 := by
+    simpa only [coord₀_coe, dvd_iff_coe_dvd, frobE_dvd_iff] using
+      c.exists_frobE_dvd_sub_of_dvd n c.coord₀ α s dvd
+  -- Cancelling `a`, the value of `s'` is `z`.
+  have h_mul : thetaPhiInv n s.val = thetaPhiInv n α.val * thetaPhiInv n s'.val := by
+    rw [← sub_eq_zero, ← map_mul, ← map_sub]
+    exact hs'
+  have h_smul : a • (z : ℂ_[p]) = a • (thetaPhiInv n s'.val : ℂ_[p]) := by
+    rw [← hs, h_mul, MulMemClass.coe_mul, hα, smul_one_mul]
+  refine ⟨s', ?_⟩
+  rw [← algebraMap_smul ℚ_[p] a, ← algebraMap_smul ℚ_[p] a] at h_smul
+  exact smul_right_injective ℂ_[p] (by simpa using ne_zero ha) h_smul
+
 /-- Let `c.S` be the image in A_inf of the chart's map Λ⟦X⟧ → A_inf, and let y ∈ O^♭ be fixed by
 every g ∈ G_p that fixes S pointwise. Then for every N and all large n, the N-th component of y in
 O_C/p equals the n-th component of the 0-th Witt component (an element of O^♭) of some s ∈ S. -/
@@ -841,28 +871,14 @@ lemma eventually_exists_coeff_eq_of_fixed {y : OFlat}
     mem_iUnion.mp ((Subalgebra.coe_iSup_of_directed mono.directed_le).le (adjoin_le le_rfl ax_mem))
   filter_upwards [Filter.eventually_ge_atTop n₀] with n hn
   obtain ⟨s, hs⟩ : ∃ s : c.S, (thetaPhiInv n s.val : ℂ_[p]) = a • (x : ℂ_[p]) := mono hn hn₀
-  obtain ⟨α, hα⟩ : ∃ α : c.S, (thetaPhiInv n α.val : ℂ_[p]) = a • (1 : ℂ_[p]) :=
-    (c.thetaPhiInvS n).range.smul_mem (one_mem _) a
-  -- `x = t - (t - x)` is integral, so the value `a` of `α` divides the value `a • x` of `s`.
+  -- `x = t - (t - x)` is integral, so we may divide `a • x` by `a` inside `S`.
   let x_int : OC :=
     t - ⟨(t : ℂ_[p]) - x, mem_valRingCp.mpr (x_near.trans (PadicComplex.norm_p_lt_one p)).le⟩
   have hx_int : (x_int : ℂ_[p]) = x := by simp [x_int]
-  have dvd : thetaPhiInv n α.val ∣ thetaPhiInv n s.val := by
-    refine ⟨x_int, Subtype.ext ?_⟩
-    rw [MulMemClass.coe_mul, hs, hα, hx_int, smul_one_mul]
-  -- The coordinate `c.coord₀` is the retraction (`coord₀_coe`).
-  obtain ⟨s', hs'⟩ : ∃ s' : c.S, thetaPhiInv n (s - α * s').val = 0 := by
-    simpa only [coord₀_coe, dvd_iff_coe_dvd, frobE_dvd_iff] using
-      c.exists_frobE_dvd_sub_of_dvd n c.coord₀ α s dvd
-  -- Cancelling `a`, the value of `s'` is `x`, which is congruent to `t` modulo `p`.
-  have h_mul : thetaPhiInv n s.val = thetaPhiInv n α.val * thetaPhiInv n s'.val := by
-    rw [← sub_eq_zero, ← map_mul, ← map_sub]
-    exact hs'
-  have h_smul : a • (x : ℂ_[p]) = a • (thetaPhiInv n s'.val : ℂ_[p]) := by
-    rw [← hs, h_mul, MulMemClass.coe_mul, hα, smul_one_mul]
-  have h_x_eq : (x : ℂ_[p]) = thetaPhiInv n s'.val := by
-    rw [← algebraMap_smul ℚ_[p] a, ← algebraMap_smul ℚ_[p] a] at h_smul
-    exact smul_right_injective ℂ_[p] (by simpa using ne_zero ha) h_smul
+  obtain ⟨s', h_x_eq⟩ :=
+    c.exists_thetaPhiInv_eq_of_smul_eq n ha (z := x_int) (by rw [hs, hx_int])
+  rw [hx_int] at h_x_eq
+  -- So the value of `s'` is `x`, which is congruent to `t` modulo `p`.
   have congr_p : ↑p ∣ t - thetaPhiInv n s'.val := by
     rw [valRingCp.dvd_iff_norm_le, AddSubgroupClass.coe_sub, ← h_x_eq]
     exact x_near.le

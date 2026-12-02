@@ -52,8 +52,13 @@ Notions from other files:
 
 ## Relation to the literature
 
-Known result: algebraic modular forms on definite unitary groups, their invariant pairing and
-Harish-Chandra parameters. Source: B. Gross, Algebraic modular forms, Israel J. Math. 113 (1999).
+Known result: algebraic modular forms on definite unitary groups and their invariant pairing.
+Source: B. Gross, Algebraic modular forms, Israel J. Math. 113 (1999) 61–93, (4.1) and Prop. 4.5
+(pp. 68–69) for the forms, (6.2) (p. 71) for the pairing; there for a reductive group over ℚ with
+finite arithmetic subgroups, with a positive definite rational inner product given by a weighted
+sum over classes, whereas `New.smoothPairing` takes any invariant B that is sesquilinear for a ring
+map σ : ℂ → ℂ, and normalises vol K₀ = 1 for the standard level K₀ = `New.stdLevel E n`.
+Gross does not treat the Harish-Chandra parameters, formal degrees or discrete-series coefficients.
 -/
 
 @[expose] public section
@@ -107,13 +112,6 @@ open NumberField Matrix Space
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ) {s : n → ℤˣ}
   {p : ℕ} [Fact p.Prime] [ι : PadicPlace p]
-
-/-- The representation of the rational unitary group U(J)(E) on coordinate vectors of weight
-(κ, e), through its components at the infinite places and `New.conjWeylRep`. A component acts
-through its entrywise conjugate, which for signs all 1 is its inverse transpose. -/
-@[simps! -isSimp apply]
-def Space.weightRep (V : Space E n s) : Representation ℂ (U V.J) (WeylIndex n κ → ℂ) :=
-  (conjWeylRep κ e).comp ((MonoidHom.fst (InfinitePlace E → USign s) (Gf E n)).comp V.ratEmbed)
 
 variable (n) in
 /-- Smooth algebraic forms of weight (κ, e) on the standard space `New.stdSpace E n`: functions φ on

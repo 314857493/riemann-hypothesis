@@ -145,6 +145,29 @@ instance {S : Filling E 𝔰} {c : S.Classes} :
 
 end Columns
 
+/-- Let `S` be filling data of shape `𝔰` over the CM field `E`, let `c` be a class, and let `ι` be a
+finite set. The image under `conjColumnsAtInfinity` of every `ι`-tuple of vectors of `X₀` lies in
+the `ℝ`-span of `S.columnLattice ι c`, as a nonzero integer multiple of the tuple has integral
+coordinates. -/
+private lemma range_conjColumnsAtInfinity_subset_span {E : Type} [Field E] [CMType E]
+    {𝔰 : Shape} {ι : Type} [Fintype ι] {S : Filling E 𝔰} {c : S.Classes} :
+    Set.range (conjColumnsAtInfinity E 𝔰 ι) ⊆
+      Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) := by
+  rintro _ ⟨q, rfl⟩
+  -- A common denominator of the finitely many coordinates makes them all integral.
+  obtain ⟨N, hN, h_mem⟩ : ∃ N : ℕ, N ≠ 0 ∧
+      ∀ x ∈ Set.range (S.classCoordX₀ c * finAdeleMatrix q).uncurry, (N : 𝔸f E) • x ∈ Ô E :=
+    exists_natCast_smul_mem_of_isCompact E (Set.finite_range _).isCompact
+      (isOpen_Ô.mem_nhds (zero_mem _))
+  have h_int : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix (N • q)) := fun a l ↦ by
+    simpa [Function.uncurry, Matrix.mul_apply, Finset.mul_sum, mul_left_comm] using
+      h_mem _ ⟨(a, l), rfl⟩
+  have h_point : conjColumnsAtInfinity E 𝔰 ι (N • q) ∈ S.columnLattice ι c :=
+    mem_columnLattice.2 ⟨N • q, h_int, rfl⟩
+  rw [SetLike.mem_coe, ← Submodule.smul_mem_iff _ (Nat.cast_ne_zero.2 hN : (N : ℝ) ≠ 0),
+    Nat.cast_smul_eq_nsmul, ← map_nsmul]
+  exact Submodule.subset_span h_point
+
 /-- Let `S` be filling data of shape `𝔰` over the CM field `E`, let `c` be a class of the definite
 unitary group of `X₀ = E ^ 𝔰.κ`, with lattice `Λ`, and let `ι` be a finite set. The subgroup
 `S.columnLattice ι c` is the image of the `ι`-tuples of vectors of `Λ ∩ X₀`, under the conjugates
@@ -153,52 +176,32 @@ spaces of `ι`-tuples of vectors of `ℂ ^ 𝔰.κ`. It spans this product over 
 lemma span_columnLattice {E : Type} [Field E] [CMType E] {𝔰 : Shape} {ι : Type} [Fintype ι]
     {S : Filling E 𝔰} {c : S.Classes} :
     Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) = ⊤ := by
-  -- Every tuple of vectors of `X₀` has a nonzero integer multiple in `Λ ∩ X₀`, so the span
-  -- contains the image of all such tuples, which is dense.
-  have h_range : Set.range (conjColumnsAtInfinity E 𝔰 ι) ⊆
-      Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) := by
-    rintro _ ⟨q, rfl⟩
-    -- A common denominator of the finitely many coordinates makes them all integral.
-    obtain ⟨N, hN, h_mem⟩ : ∃ N : ℕ, N ≠ 0 ∧
-        ∀ x ∈ Set.range (S.classCoordX₀ c * finAdeleMatrix q).uncurry, (N : 𝔸f E) • x ∈ Ô E :=
-      exists_natCast_smul_mem_of_isCompact E (Set.finite_range _).isCompact
-        (isOpen_Ô.mem_nhds (zero_mem _))
-    have h_int : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix (N • q)) := fun a l ↦ by
-      simpa [Function.uncurry, Matrix.mul_apply, Finset.mul_sum, mul_left_comm] using
-        h_mem _ ⟨(a, l), rfl⟩
-    have h_point : conjColumnsAtInfinity E 𝔰 ι (N • q) ∈ S.columnLattice ι c :=
-      mem_columnLattice.2 ⟨N • q, h_int, rfl⟩
-    rw [SetLike.mem_coe, ← Submodule.smul_mem_iff _ (Nat.cast_ne_zero.2 hN : (N : ℝ) ≠ 0),
-      Nat.cast_smul_eq_nsmul, ← map_nsmul]
-    exact Submodule.subset_span h_point
-  -- The span is closed and contains a dense set.
-  have h_dense :
-      Dense (Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) :
-        Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) :=
-    denseRange_conjColumnsAtInfinity.mono h_range
-  rw [← Submodule.dense_iff_topologicalClosure_eq_top.1 h_dense,
-    (Submodule.isClosed_of_finiteDimensional _).submodule_topologicalClosure_eq]
+  -- The span is closed and contains the dense image of the rational columns.
+  refine Submodule.eq_top_iff'.2 fun x ↦ denseRange_conjColumnsAtInfinity.induction_on x
+    (Submodule.isClosed_of_finiteDimensional _) ?_
+  -- Every tuple of vectors of `X₀` has a nonzero integer multiple in `Λ ∩ X₀`.
+  exact fun q ↦ range_conjColumnsAtInfinity_subset_span ⟨q, rfl⟩
 
-/-- Let the CM field `E` contain a primitive root of unity of order `5040`, hence a square root of
-`-1`. For an algebraic integer `x` of `E`, the sum over the infinite places `v` of the real parts of
-the images `Φ v x` under the chosen embeddings, which is half the trace of `x`, is an integer. -/
-lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {x : E}
-    (hx : IsIntegral ℤ x) :
-    ∃ n : ℤ, ∑ v : InfinitePlace E, (Φ v x).re = n := by
-  -- Let `i² = -1` in `E`, and let `t v` be the image of `x` under the embedding at `v` that sends
-  -- `i` to `I`. The sum of the `t v` is an algebraic integer equal to `(p - q I) / 2`, for the
-  -- traces `p` of `x` and `q` of `i x`. So its squared absolute value `(p² + q²) / 4` is an
-  -- integer, and `p` is even.
-  obtain ⟨i, hi, -⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one
-  have h_trace {y : E} (hy : IsIntegral ℤ y) :
-      ∃ n : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v y).re = n := by
-    obtain ⟨n, hn⟩ : ∃ n : ℤ, algebraMap ℤ ℚ n = Algebra.trace ℚ E y :=
-      IsIntegrallyClosed.isIntegral_iff.1 (Algebra.isIntegral_trace hy)
-    exact ⟨n, by rw [← trace_eq_sum_Φ, ← hn, eq_intCast, Rat.cast_intCast]⟩
-  obtain ⟨p, hp⟩ : ∃ p : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v x).re = p := h_trace hx
-  obtain ⟨q, hq⟩ : ∃ q : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v (i * x)).re = q :=
-    h_trace (i.property.mul hx)
+/-- For an algebraic integer `y` of the CM field `E`, the sum over the infinite places `v` of twice
+the real parts of the images `Φ v y` under the chosen embeddings is the trace of `y`, so it is an
+integer. -/
+lemma exists_int_eq_sum_two_mul_re {E : Type} [Field E] [CMType E] {y : E} (hy : IsIntegral ℤ y) :
+    ∃ n : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v y).re = n := by
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, algebraMap ℤ ℚ n = Algebra.trace ℚ E y :=
+    IsIntegrallyClosed.isIntegral_iff.1 (Algebra.isIntegral_trace hy)
+  exact ⟨n, by rw [← trace_eq_sum_Φ, ← hn, eq_intCast, Rat.cast_intCast]⟩
+
+/-- In a CM field `E` with chosen complex embeddings `Φ v` at the infinite places `v`, given an
+algebraic integer `x : E`, an element `i : 𝓞 E` with `i * i = -1`, and integers `p` and `q` equal
+to `∑ v, 2 * (Φ v x).re` and `∑ v, 2 * (Φ v (i * x)).re`, the complex number
+`((p : ℂ) - q * Complex.I) / 2` is integral over `ℤ`. -/
+private lemma isIntegral_sub_mul_I_div_two_of_sum_re {E : Type} [Field E] [CMType E] {x : E}
+    (hx : IsIntegral ℤ x) {i : 𝓞 E} (hi : i * i = -1) {p q : ℤ}
+    (hp : ∑ v : InfinitePlace E, 2 * (Φ v x).re = p)
+    (hq : ∑ v : InfinitePlace E, 2 * (Φ v (i * x)).re = q) :
+    IsIntegral ℤ (((p : ℂ) - q * Complex.I) / 2) := by
+  -- Let `t v` be the image of `x` under the embedding at `v` that sends `i` to `I`.
+  -- The sum of the `t v` is an algebraic integer equal to `(p - q I) / 2`.
   let t (v : InfinitePlace E) : ℂ := if Φ v i = Complex.I then Φ v x else star (Φ v x)
   have h_term (v : InfinitePlace E) : t v = (Φ v x).re - (Φ v (i * x)).re * Complex.I := by
     have h_sq : Φ v i ^ 2 = Complex.I ^ 2 := by
@@ -211,27 +214,54 @@ lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040
     unfold t
     split_ifs
     exacts [map_isIntegral_int _ hx, map_isIntegral_int (starRingEnd ℂ) (map_isIntegral_int _ hx)]
-  have h_sum : ∑ v : InfinitePlace E, t v = ((p : ℝ) - (q : ℝ) * Complex.I) / 2 := by
-    simp only [h_term, ← hp, ← hq, Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum]
+  have h_sum : ∑ v : InfinitePlace E, t v = ((p : ℂ) - q * Complex.I) / 2 := by
+    simp only [h_term, ← Complex.ofReal_intCast, ← hp, ← hq, Finset.sum_sub_distrib,
+      ← Finset.sum_mul, ← Finset.mul_sum]
     push_cast
     ring
+  rw [← h_sum]
+  exact h_int
+
+/-- For integers `p` and `q`, if the complex number `((p : ℂ) - q * Complex.I) / 2` is integral
+over `ℤ`, then `p` is even. -/
+private lemma even_of_isIntegral_sub_mul_I_div_two {p q : ℤ}
+    (h : IsIntegral ℤ (((p : ℂ) - q * Complex.I) / 2)) :
+    Even p := by
+  -- The squared absolute value `(p² + q²) / 4` of `(p - q I) / 2` is an integer, so `p` is even.
+  let z : ℂ := ((p : ℂ) - q * Complex.I) / 2
   have h_norm : IsIntegral ℤ (algebraMap ℚ ℂ ((p ^ 2 + q ^ 2) / 4)) := by
-    have h_eq : algebraMap ℚ ℂ ((p ^ 2 + q ^ 2) / 4) =
-        (∑ v : InfinitePlace E, t v) * starRingEnd ℂ (∑ v : InfinitePlace E, t v) := by
-      rw [h_sum, Complex.mul_conj, Complex.normSq_div]
-      simp [Complex.normSq_apply, sq]
-      norm_num
+    have h_eq : algebraMap ℚ ℂ ((p ^ 2 + q ^ 2) / 4) = z * starRingEnd ℂ z := by
+      rw [Complex.mul_conj]
+      simp [z, Complex.normSq_apply]
+      ring
     rw [h_eq]
-    exact h_int.mul (map_isIntegral_int (starRingEnd ℂ) h_int)
+    exact h.mul (map_isIntegral_int (starRingEnd ℂ) h)
   obtain ⟨m, hm⟩ : ∃ m : ℤ, algebraMap ℤ ℚ m = (p ^ 2 + q ^ 2) / 4 :=
     IsIntegrallyClosed.isIntegral_iff.1 h_norm.tower_bot_of_field
   have h_four : 4 * m = p ^ 2 + q ^ 2 := by
     rw [eq_intCast, eq_div_iff four_ne_zero, mul_comm] at hm
     exact_mod_cast hm
-  obtain ⟨n, rfl⟩ : Even p := by
-    obtain ⟨a, rfl | rfl⟩ := Int.even_or_odd' p
-    · exact even_two_mul a
-    · obtain ⟨b, rfl | rfl⟩ := Int.even_or_odd' q <;> lia
+  obtain ⟨a, rfl | rfl⟩ := Int.even_or_odd' p
+  · exact even_two_mul a
+  · obtain ⟨b, rfl | rfl⟩ := Int.even_or_odd' q <;> lia
+
+/-- Let the CM field `E` contain a primitive root of unity of order `5040`, hence a square root of
+`-1`. For an algebraic integer `x` of `E`, the sum over the infinite places `v` of the real parts of
+the images `Φ v x` under the chosen embeddings, which is half the trace of `x`, is an integer. -/
+lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {x : E}
+    (hx : IsIntegral ℤ x) :
+    ∃ n : ℤ, ∑ v : InfinitePlace E, (Φ v x).re = n := by
+  -- Let `i² = -1` in `E`. For the traces `p` of `x` and `q` of `i x`, the number `(p - q I) / 2`
+  -- is an algebraic integer, so `p` is even.
+  obtain ⟨i, hi, -⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i :=
+    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one
+  obtain ⟨p, hp⟩ : ∃ p : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v x).re = p :=
+    exists_int_eq_sum_two_mul_re hx
+  obtain ⟨q, hq⟩ : ∃ q : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v (i * x)).re = q :=
+    exists_int_eq_sum_two_mul_re (i.property.mul hx)
+  have h_int : IsIntegral ℤ (((p : ℂ) - q * Complex.I) / 2) :=
+    isIntegral_sub_mul_I_div_two_of_sum_re hx hi hp hq
+  obtain ⟨n, rfl⟩ : Even p := even_of_isIntegral_sub_mul_I_div_two h_int
   rw [← Finset.mul_sum] at hp
   push_cast at hp
   exact ⟨n, by linarith⟩

@@ -343,7 +343,8 @@ lemma principalLevel_le_levelOf (ha_mem : ∀ i : ι, a ∈ (w i).asIdeal) :
     principalLevel n a ≤ levelOf w H :=
   -- `a` vanishes in each residue field, so an element of the level reduces to `1 ∈ H`.
   fun _ hg ↦ mem_levelOf.2 ⟨hg.1, H.ker_le_comap _ <| funext fun i ↦
-    map_eq_one_of_mem_principalLevel hg (algebraMap_ResField_eq_zero.2 (ha_mem i))⟩
+    map_eq_one_of_mem_principalLevel hg
+      ((reduceAt_algebraMap (w i) a).trans (algebraMap_ResField_eq_zero.2 (ha_mem i)))⟩
 
 /-- For a finite family of places, the level `levelOf w H` is open in G_f. -/
 lemma isOpen_levelOf [Finite ι] : (levelOf w H).IsOpen := by
@@ -442,8 +443,8 @@ lemma char_eventually_eq_one {G : Type*} [Group G] [TopologicalSpace G] [Nonarch
   filter_upwards [K.mem_nhds_one] with k hk
   exact eq_one_of_forall_pow_mem_centeredArc_pi_div_two fun m _ ↦ by simpa using hK (pow_mem hk m)
 
-/-- For a finite commutative ring R, the group GL_n(R) has at most |R|^(n²) elements. -/
-lemma card_GL_le (R : Type*) [CommRing R] [Finite R] :
+/-- For a finite semiring R, the group GL_n(R) has at most |R|^(n²) elements. -/
+lemma card_GL_le (R : Type*) [Semiring R] [Finite R] :
     Nat.card (GL n R) ≤ Nat.card R ^ Fintype.card n ^ 2 :=
   (card_le_card_of_injective (β := Matrix n n R) _ Units.val_injective).trans_eq
     (by simp [Matrix, card_pi, sq, pow_mul])

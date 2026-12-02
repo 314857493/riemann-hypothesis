@@ -110,6 +110,14 @@ lemma New.DiscreteSeries.integrable_of_compactSpace [CompactSpace X]
 
 namespace New
 
+/-- A unit lifts along an injective monoid map if its value and inverse both lift. -/
+lemma exists_units_map_eq {M N : Type*} [Monoid M] [Monoid N] (f : M →* N)
+    (hf : Function.Injective f) {u : Nˣ} (hu : ↑u ∈ Set.range f)
+    (hv : ↑u⁻¹ ∈ Set.range f) : ∃ v : Mˣ, Units.map f v = u := by
+  obtain ⟨a, ha⟩ := hu
+  obtain ⟨b, hb⟩ := hv
+  exact ⟨⟨a, b, hf (by simp [ha, hb]), hf (by simp [ha, hb])⟩, Units.ext ha⟩
+
 section Matrices
 
 variable {m n R S : Type*} [DecidableEq n]
@@ -218,13 +226,9 @@ def intGL (n : Type*) [Fintype n] [DecidableEq n] (O : Subring R) : Subgroup (GL
 lemma mem_intGL {g : GL n R} :
     g ∈ intGL n O ↔ (∀ i j : n, g i j ∈ O) ∧ ∀ i j : n, g⁻¹ i j ∈ O := by
   refine ⟨fun ⟨k, hk⟩ ↦ by simp [← hk, ← map_inv], fun ⟨h_val, h_inv⟩ ↦ ?_⟩
-  -- Lift `g` and its inverse to matrices over `O`; they are still inverse to each other.
-  let A : Matrix n n O := of fun i j ↦ ⟨g i j, h_val i j⟩
-  let B : Matrix n n O := of fun i j ↦ ⟨g⁻¹ i j, h_inv i j⟩
-  have hAB : (A * B).map O.subtype = (1 : Matrix n n O).map O.subtype := by
-    rw [Matrix.map_mul, one_map_ringHom]
-    exact g.mul_inv
-  exact ⟨.mkOfMulEqOne A B (map_injective O.subtype_injective hAB), Units.ext rfl⟩
+  exact exists_units_map_eq (u := g) O.subtype.mapMatrix.toMonoidHom
+    (Matrix.map_injective O.subtype_injective)
+    ⟨of fun i j ↦ (⟨g i j, h_val i j⟩ : O), rfl⟩ ⟨of fun i j ↦ (⟨g⁻¹ i j, h_inv i j⟩ : O), rfl⟩
 
 /-- The matrix over `O` with the entries of an element `k` of GL_n(O). -/
 def intGL.toMatrix (k : intGL n O) : Matrix n n O :=
@@ -284,6 +288,17 @@ section Unitary
 
 variable {m n R S : Type*} [Fintype n] [CommRing R] [CommRing S] [StarRing R] [StarRing S]
 
+/-- For a hermitian form, orthogonality is symmetric, also for frames of different widths. -/
+lemma gram_eq_zero_symm {p : Type*} {J : Matrix n n R} (hJ : J.IsHermitian)
+    {v : Matrix n m R} {w : Matrix n p R} (hvw : vᴴ * (J * w) = 0) : wᴴ * (J * v) = 0 := by
+  simpa [hJ.eq, Matrix.mul_assoc] using congrArg conjTranspose hvw
+
+/-- Orthogonality for a hermitian form `J` is symmetric. -/
+lemma orthogonal_symm {J : Matrix n n R} (hJ : Jᴴ = J) {ρ ρ' : Type} {x : Matrix n ρ R}
+    {y : Matrix n ρ' R} (h : xᴴ * J * y = 0) : yᴴ * J * x = 0 := by
+  rw [Matrix.mul_assoc] at h ⊢
+  exact gram_eq_zero_symm hJ h
+
 /-- A ring map f that commutes with the involutions carries zᴴ B z to (f z)ᴴ (f B) (f z),
 including for a rectangular matrix z. -/
 lemma map_conjTranspose_mul_mul (f : R →+* S) (hf : ∀ x : R, f (star x) = star (f x))
@@ -294,6 +309,10 @@ lemma map_conjTranspose_mul_mul (f : R →+* S) (hf : ∀ x : R, f (star x) = st
 /-- The Gram matrix of XY for the form J is Yᴴ (Xᴴ J X) Y. -/
 lemma gram_mul {c : Type*} [Fintype m] (X : Matrix n m R) (J : Matrix n n R) (Y : Matrix m c R) :
     (X * Y)ᴴ * J * (X * Y) = Yᴴ * (Xᴴ * J * X) * Y := by simp [Matrix.mul_assoc]
+
+/-- The Gram matrix of a product for the standard hermitian form. -/
+lemma gram_mul_standard {c : Type*} [Fintype m] (X : Matrix n m R) (Y : Matrix m c R) :
+    (X * Y)ᴴ * (X * Y) = Yᴴ * (Xᴴ * X) * Y := by simp [Matrix.mul_assoc]
 
 variable [DecidableEq n]
 
@@ -374,6 +393,15 @@ lemma mem_range_map {f : R →+* S} (hf_star : ∀ x : R, f (star x) = star (f x
     rw [map_conjTranspose_mul_mul f hf_star, hM_map, hJ_map, ← star_eq_conjTranspose,
       mem_unitaryGroupOf_iff.mp g.prop]
   exact ⟨of hJ M (map_injective hf_inj h_form), rfl, Subtype.ext (Units.ext hM_map)⟩
+
+/-- A unitary matrix descends along an injective star-preserving map when each entry descends. -/
+lemma exists_map_eq_of_entries {f : R →+* S} (hf : ∀ x : R, f (star x) = star (f x))
+    (hinj : Injective f) {J : Matrix n n R} (hJ : IsUnit J) {J' : Matrix n n S}
+    (hJJ : J.map f = J') (g : U J') (h : ∀ i j, (g : Matrix n n S) i j ∈ f.range) :
+    ∃ k : U J, map f hf hJJ k = g := by
+  choose M hM using h
+  obtain ⟨k, -, hk⟩ := mem_range_map hf hinj hJ hJJ (M := .of M) (ext hM)
+  exact ⟨k, hk⟩
 
 /-- For x in GL_n(R) with xᴴJx = J', the isomorphism U(J') ≅ U(J), g ↦ x g x⁻¹. -/
 @[simps! apply_coe symm_apply_coe]

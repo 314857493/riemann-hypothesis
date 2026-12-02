@@ -40,11 +40,12 @@ section ClassCountBound
 
 open NumberField Matrix Fintype DoubleCoset Units
 
-/-- If the entries of `M` and `M'` have absolute values at most `a` and `b` under a complex
-embedding `φ`, then those of `M M'` have absolute value at most `#n · a b`. -/
-lemma New.Space.norm_map_mul_apply_le {E n : Type} [Field E] [Fintype n] (φ : E →+* ℂ)
-    {M M' : Matrix n n E} {a b : ℝ}
-    (hM : ∀ i j : n, ‖φ (M i j)‖ ≤ a) (hM' : ∀ i j : n, ‖φ (M' i j)‖ ≤ b) (i j : n) :
+/-- If `M` is an `m × n` matrix and `M'` is an `n × l` matrix over a semiring `E` whose entries
+have norms at most `a` and `b` under a ring homomorphism `φ : E →+* K` into a seminormed ring
+with multiplicative norm, then each entry of `M * M'` has norm at most `#n · a b`. -/
+lemma New.Space.norm_map_mul_apply_le {E K m n l : Type*} [Semiring E] [SeminormedRing K]
+    [NormMulClass K] [Fintype n] (φ : E →+* K) {M : Matrix m n E} {M' : Matrix n l E} {a b : ℝ}
+    (hM : ∀ i k, ‖φ (M i k)‖ ≤ a) (hM' : ∀ k j, ‖φ (M' k j)‖ ≤ b) (i : m) (j : l) :
     ‖φ ((M * M') i j)‖ ≤ card n * (a * b) := calc
   ‖φ ((M * M') i j)‖ ≤ ∑ k, ‖φ (M i k)‖ * ‖φ (M' k j)‖ := by
     simpa [Matrix.mul_apply] using norm_sum_le _ fun k ↦ φ (M i k) * φ (M' k j)
@@ -184,7 +185,7 @@ lemma New.Space.card_stdClasses_le {E : Type} [Field E] [CMType E] {N : ℕ} [Ne
   have h_card : (Set.univ : Set (StdClasses (stdLevel E n))).encard ≤
       ENNReal.ofReal ((1 + 2 * shortBasisConst E n N ^ 3) ^
         (card (Bool × n × n) * Core.numInfPlaces E * 2)) :=
-    Filling.encard_le_of_isIntegral_norm_le invariant (by positivity)
+    Filling.encard_le_of_isIntegral_norm_le invariant
       (fun g _ ⟨k, i, j⟩ ↦ ⟨h_invariant_int g k i j, h_invariant_le g k i j⟩)
       h_invariant_inj.injOn
   rw [← Set.ncard_univ, show 4 * Core.numInfPlaces E * card n ^ 2 =

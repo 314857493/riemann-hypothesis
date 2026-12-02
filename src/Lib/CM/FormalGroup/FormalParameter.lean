@@ -266,7 +266,7 @@ lemma exists_scaled_formalParam : ∃ (ϖ : ℂ_[p]) (Y : (valRingCp p)⟦X⟧),
   refine ⟨ϖ, Y, hϖ_norm, by rw [hTY, hY], h_dvd, ?_⟩
   obtain ⟨e, he, hqe⟩ := exists_primeNorm_eq_pow d p
   rw [hqe] at h_dvd ⊢
-  exact dvd_coeff_sub_of_C_dvd_sub_pow_sub_X not_isUnit_piPrimeInt (piPrimeInt_dvd_natCast d) he hY₀
+  exact dvd_coeff_sub_of_C_dvd_sub_pow_sub_X (piPrimeInt_dvd_natCast d) he hY₀
     h_dvd
 
 /-- Let `d` be a prime `≡ 7 mod 8` and `p` a prime with fixed `p`-adic place `ιₚ : ℂ → ℂ_p`. Suppose

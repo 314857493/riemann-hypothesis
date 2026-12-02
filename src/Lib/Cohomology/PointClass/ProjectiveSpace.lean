@@ -233,8 +233,7 @@ lemma span_range_cons_mul_eq_top [CharZero k] {u : Fin 2 → A} (hv : span (Set.
         Fin (d + 2) → A)) = ⊤ := by
   -- It suffices that no map `ψ` to a field kills all entries; if it kills the later entries,
   -- `isUnit_mul_sum_of_mul_eq_zero` says that it sends the first one to a unit.
-  rw [← (span _).map_id]
-  refine (map_eq_top_iff_forall_isField _ (𝟙 A)).mpr fun K ψ hK h_le ↦ ?_
+  refine (eq_top_iff_forall_isField _).mpr fun K ψ hK h_le ↦ ?_
   let fieldK : Field K := hK.toField
   rw [span_le, range_subset_iff] at h_le
   have h_first : ψ (u 0 * ∑ i : Fin (d + 1), v i) = 0 := h_le 0
@@ -408,6 +407,34 @@ private def New.Variety.CutsOutLocus.galoisCover {k ι G : Type} [Field k] {R : 
         ⟨(_, φ.hom.comp x.val.snd), fun σ ↦ (x.property.left σ).comp φ,
           unimodular.map φ (a := ⟨_⟩) x.property.right⟩
 
+/-- Let `f` be a `k`-algebra map from the polynomial ring `k[X₀, …, X_d]` to `B`, and write
+`f ∘ X` for the images of the variables. Let `m` be a prime of `A`, let `w` generate the unit
+ideal of `A`, and let `v` from `B` to the residue field of `m` be the reduction of a map of sets
+`s : B → A`, with `v ∘ f ∘ X` the reduction of `w`. If the forms `Λ` take `c` to `f ∘ X`, then for
+some `i` the entry `(v ∘ c) i` is nonzero, and so `s (c i) ∉ m`. -/
+private lemma New.Variety.CutsOutLocus.exists_coord_ne_zero_and_notMem {k ι : Type} [Field k]
+    {d : ℕ} {Λ : Fin (d + 1) → ↥(homogeneousSubmodule ι k 1)} {B : CommAlg k}
+    {f : MvPolynomial (Fin (d + 1)) k →ₐ[k] B} {c : ι → B} (hc : evalForms Λ c = f ∘ X)
+    {A : CommAlg k} (m : Ideal A) [hm : m.IsPrime] {w : Fin (d + 1) → A}
+    (hw : span (Set.range w) = ⊤) {s : B → A} {v : B →ₐ[k] m.ResidueField}
+    (hv : v ∘ f ∘ X = algebraMap A m.ResidueField ∘ w)
+    (hv_s : ∀ y : B, v y = algebraMap A m.ResidueField (s y)) :
+    ∃ i : ι, (v ∘ c) i ≠ 0 ∧ s (c i) ∉ m := by
+  -- `v ∘ c` does not vanish: otherwise the forms `Λ` vanish there, so the entries of `w` lie
+  -- in `m`.
+  have h_ne : v ∘ c ≠ 0 := by
+    intro h_zero
+    have h_forms : v ∘ f ∘ X = 0 := by
+      rw [← hc, ← evalForms_map, h_zero]
+      simpa only [zero_smul] using evalForms_smul Λ (u := (0 : m.ResidueField)) (v := 0)
+    rw [hv] at h_forms
+    have h_le : span (Set.range w) ≤ m := by
+      rw [span_le, Set.range_subset_iff]
+      exact fun j ↦ algebraMap_residueField_eq_zero.mp (congrFun h_forms j)
+    exact hm.ne_top (eq_top_mono h_le hw)
+  obtain ⟨i, hi⟩ := ne_iff.mp h_ne
+  exact ⟨i, hi, fun h_mem ↦ hi ((hv_s _).trans (algebraMap_residueField_eq_zero.mpr h_mem))⟩
+
 /-- Let `L` embed `Y` in projective space, and let `ξ` be an `F`-point of `Y` with coordinates `g`,
 some `g i` a unit. Take a prime `m` of a test ring `A`, i.e. `A` is reduced and absolutely
 integrally closed, and any `a, b` admit an idempotent `e` with `a ∣ e b` and `b ∣ (1 − e) a`. A
@@ -438,21 +465,10 @@ lemma New.Variety.CutsOutLocus.exists_cover_point_near_prime {k ι F G : Type} [
         ∀ y : B, v y = algebraMap A m.ResidueField (s y) :=
     h_lift (.of k m.ResidueField) (IsScalarTower.toAlgHom k A m.ResidueField)
       (isUnit_iff_ne_zero.mpr (mt algebraMap_residueField_eq_zero.mp ha))
-  -- In the residue field no `v ∘ b σ` vanishes: otherwise the forms `Λ` vanish there, so the
-  -- entries of `w` lie in `m`.
-  have h_ne (σ : G) : v ∘ b σ ≠ 0 := by
-    intro h_zero
-    have h_forms : v ∘ f ∘ X = 0 := by
-      rw [← hb_forms σ, ← evalForms_map, h_zero]
-      simpa only [zero_smul] using evalForms_smul Λ (u := (0 : m.ResidueField)) (v := 0)
-    rw [hv] at h_forms
-    have h_le : span (Set.range w) ≤ m := by
-      rw [span_le, Set.range_subset_iff]
-      exact fun j ↦ algebraMap_residueField_eq_zero.mp (congrFun h_forms j)
-    exact hm.ne_top (eq_top_mono h_le hw)
-  choose i hi using fun σ : G ↦ ne_iff.mp (h_ne σ)
-  have h_notMem (σ : G) : s (b σ (i σ)) ∉ m := fun h_mem ↦
-    hi σ ((hv_s _).trans (algebraMap_residueField_eq_zero.mpr h_mem))
+  -- In the residue field each `v ∘ b σ` has a nonzero entry, at an index `i σ`; the lift of that
+  -- entry does not lie in `m`.
+  choose i hi h_notMem using fun σ : G ↦
+    exists_coord_ne_zero_and_notMem (hb_forms σ) m hw hv hv_s
   refine ⟨a * ∏ σ : G, s (b σ (i σ)), m.primeCompl.mul_mem ha (prod_mem fun σ _ ↦ h_notMem σ),
     fun C ψ h_unit ↦ ?_⟩
   rw [map_mul, map_prod, IsUnit.mul_iff, IsUnit.prod_univ_iff] at h_unit

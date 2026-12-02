@@ -67,10 +67,10 @@ U(V') agree on matched ramified data up to a nonzero constant c, so theta lifts 
 Only |c|² is given, up to an uncomputed factor: it is sized by the conductor and the Hecke L-values
 at 1,…,e. Equal theta lifts of characters of complementary groups are known for trivial characters
 (Siegel–Weil) and for O(3), O(1) to Mp(2). Related work: Snitz, Theta correspondence of automorphic
-characters, J. Number Theory 122 (2007), arXiv math/0509486; Erez, Matchings of theta lifts
-associated to non-trivial automorphic characters of odd orthogonal groups, arXiv 2401.13469, 2024;
-Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second term identity) and the Rallis inner
-product formula, 2014.
+characters, J. Number Theory 122 (2007), arXiv math/0509486, Main Theorem (§1.1); Erez, Matchings of
+theta lifts associated to non-trivial automorphic characters of odd orthogonal groups, arXiv
+2401.13469, 2024, Theorem 1.1 (§1.2); Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second
+term identity) and the Rallis inner product formula, 2014.
 -/
 
 @[expose] public section
@@ -95,6 +95,15 @@ open Matrix MeasureTheory NumberField Fintype Fock CoordChange Weil Seesaw
 
 variable {E : Type} [Field E] [CMType E] [WeilData E] {n r b : Type} [Fintype n] [DecidableEq n]
   [Fintype r] [DecidableEq r] [Fintype b] [DecidableEq b] {s : n → ℤˣ} {t : r → ℤˣ} {u : b → ℤˣ}
+
+/-- For spaces `W` and `V`, characters `a` and `b`, a Schwartz function `f` on `W.hom V`, and
+`g ∈ G`, the theta integral of `f` at `g` for `(a, b)` is `b(det g)⁻¹` times that for `(a, 1)`. -/
+private lemma thetaIntegral_eq_inv_mul (W : Space E n s) (V : Space E r t) (a b : AutChar E)
+    (f : 𝒮 (W.hom V)) (g : G E s) :
+    thetaIntegral W V a b f g = (b.val g.det : ℂ)⁻¹ * thetaIntegral W V a 1 f g := by
+  rw [thetaIntegral, thetaIntegral, ← integral_const_mul]
+  congr with h
+  simpa using pairTheta_twist W V a 1 1 b f g h
 
 variable (E s u) in
 /-- Passing to adjoint maps: the change of coordinates that carries data for the pair `(U, W)` to
@@ -388,9 +397,7 @@ lemma exchange_of_matches (W : Space E n s) (U : Space E b u) (μ : InfinitePlac
   -- In `thetaLarge` the second character enters as its inverse at `det g`.
   calc thetaIntegral W V (rankTwist 𝔠.character⁻¹ n) 1 (localDatum W V v Φ 𝔠.readsAt) g
       = (rankTwist 𝔠.character⁻¹ n).val g.det * thetaLarge W V 𝔠 v Φ g := by
-        rw [thetaLarge, thetaIntegral, thetaIntegral, ← integral_const_mul]
-        congr with h
-        simp [pairTheta, pairWeil, pairChar_apply, field]
+        simp [thetaLarge, thetaIntegral_eq_inv_mul W V _ (rankTwist 𝔠.character⁻¹ n)]
     _ = c * ((rankTwist 𝔠.character⁻¹ n).val g.det *
           thetaSmall W (flipSpace U) 𝔠 (adjointDatum y) Ψ g) := by
         rw [h_eq, Pi.smul_apply, smul_eq_mul, mul_left_comm]
@@ -637,7 +644,7 @@ times the volume of `[U(0)]`, where `B |c| ^ 2` is `L_*(k)` times the equal rank
 `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i, ν)| ^ 2` for `ν = 𝔠.character` and
 `S = 𝔠.ramifiedPlaces`. -/
 lemma exists_thetaLarge_eq_mul_quotMeasure (μ : InfinitePlace E → ℤ) {k : ℕ} (hm : card m = 2 * k)
-    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] [Nonempty p] (X : Space E n s)
+    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] (X : Space E n s)
     (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
     (h_planes : 1 + negCount s = card p)
     {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
@@ -647,6 +654,7 @@ lemma exists_thetaLarge_eq_mul_quotMeasure (μ : InfinitePlace E → ℤ) {k : �
         B * ‖c‖ ^ 2 = lValueProdInt 𝔠 k * equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v ∧
         ∀ g : G E (1 : m → ℤˣ), thetaLarge J J 𝔠 y (stdColDatum 𝔠.semilocalChar 1) g =
           c * (stdSpace E Empty).quotMeasure.real Set.univ := by
+  have : Nonempty p := Fintype.card_pos_iff.mp (by omega)
   let Z : Space E Empty 1 := stdSpace E Empty
   obtain ⟨B, y, hy, h_all⟩ := exchange_of_matches J Z μ J (emptySum Empty m) X A hv
     isSchwartzVector_vacVector (by simp [negCount_one_and_neg_one]) ⟨k, hm⟩ (by simp [h_planes])
@@ -661,15 +669,9 @@ lemma exists_thetaLarge_eq_mul_quotMeasure (μ : InfinitePlace E → ℤ) {k : �
     h_exchange (stdColDatum 𝔠.semilocalChar 1) (stdColDatum 𝔠.semilocalChar 0) (.of_discrete _)
       (areMatched_stdRowDatum_stdColDatum (emptySum Empty m) (s := 0) nofun) g
   -- The second character enters both sides as its inverse at `det g`.
-  refine mul_left_cancel₀ (γ.val g.det).coe_ne_zero ?_
-  calc γ.val g.det * thetaIntegral J J γ γ f g = thetaIntegral J J γ 1 f g := by
-        rw [thetaIntegral, thetaIntegral, ← integral_const_mul]
-        congr with h
-        simp [pairTheta, pairWeil_apply, pairChar_apply, field]
-    _ = γ.val g.det * (c * Z.quotMeasure.real Set.univ) := by
-        rw [h_identity]
-        simp [pairTheta_source_zero, stdColDatum, IsIntMatrix, invOnUnits, IsIntegralUnit, Z, γ,
-          field]
+  change thetaIntegral J J γ γ f g = c * Z.quotMeasure.real Set.univ
+  rw [thetaIntegral_eq_inv_mul, h_identity]
+  simp [pairTheta_source_zero, stdColDatum, IsIntMatrix, invOnUnits, IsIntegralUnit, Z, γ, field]
 
 /-- The exchange identity for `(J, 0, J)`. Let `J` be positive definite of rank `2 k`, let
 `Y = H ⊕ X`, with `H` a hyperbolic plane, split adaptedly over `J` with `1 + q` planes, where `q`
@@ -684,7 +686,7 @@ theta kernel of `(J, J)` with both characters `γ = ν⁻¹ υ ^ k` and datum `y
 the Weil data on norm-one ideles, `I(v)` is the theta integral at `v` and `χ⁻¹(det)`, and
 `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i, ν)| ^ 2`. -/
 lemma exists_quotMeasure_mul_eq_mul_integral_pairTheta (μ : InfinitePlace E → ℤ) {k : ℕ}
-    (hm : card m = 2 * k) (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] [Nonempty p]
+    (hm : card m = 2 * k) (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p]
     (X : Space E n s)
     (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
     (h_planes : 1 + negCount s = card p)
@@ -697,6 +699,7 @@ lemma exists_quotMeasure_mul_eq_mul_integral_pairTheta (μ : InfinitePlace E →
         ∀ g : G E (1 : m → ℤˣ), (stdSpace E Empty).quotMeasure.real Set.univ * ξ =
           c * ∫ h : G E (1 : m → ℤˣ), pairTheta J J γ γ
             (localDatum J J y (stdColDatum 𝔠.semilocalChar 1) 𝔠.readsAt) (h, g) ∂J.quotMeasure := by
+  have : Nonempty p := Fintype.card_pos_iff.mp (by omega)
   let Z : Space E Empty 1 := stdSpace E Empty
   obtain ⟨C, x, -, h_all⟩ := exchange_of_matches J J μ Z
     (sumEmpty m Empty) X A hv hy (by simp [negCount_one_and_neg_one]) ⟨k, hm⟩ (by simp [h_planes])
@@ -733,7 +736,7 @@ is one number `D`. Here
 ramified places, `χ = 𝔠.semilocalChar`, and `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i,
 ν)| ^ 2` for `ν = 𝔠.character` and `S = 𝔠.ramifiedPlaces`. -/
 lemma exists_equalRankThetaRatio_sq_eq (μ : InfinitePlace E → ℤ) {k : ℕ} (hm : card m = 2 * k)
-    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] [Nonempty p] (X : Space E n s)
+    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] (X : Space E n s)
     (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
     (h_planes : 1 + negCount s = card p)
     {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
@@ -777,7 +780,7 @@ definite space of rank `2 k`, with `k ≤ μ` at every infinite place, let `X` h
 an equal rank ratio that is one number `C ≠ 0` for all tame characters of weight `μ`. -/
 lemma exists_equalRankThetaRatio_const_ne_zero (μ : InfinitePlace E → ℤ) {k : ℕ}
     (hm : card m = 2 * k) (hμ : ∀ w : InfinitePlace E, k ≤ μ w) {p : Type} [Fintype p]
-    [DecidableEq p] [Nonempty p] (X : Space E n s)
+    [DecidableEq p] (X : Space E n s)
     (A : (hyperbolicSum Unit X).Splitting (stdSpace E m) p) [IsBaseAdapted A]
     (h_planes : 1 + negCount s = card p) (h_rank : card n = 2 * k + 2 * negCount s) :
     ∃ v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s),
@@ -847,7 +850,8 @@ finite data given by functions on matrices over `O_E / 𝔪`. It is deduced from
 
 section ExchangeTheorem
 
-open RingHom Fintype Rows Modulus IsLinearMap
+open RingHom Fintype Rows Modulus
+open IsLinearMap hiding map_zero
 
 /-- The space character `α.spaceChar p` is the Hecke character `x ↦ α (x / x̄) υ x ^ (-p)`. In even
 rank `card N = p + q` those of `α` in rank `p` and of `α'` in rank `q` multiply to the inverse of
@@ -860,6 +864,101 @@ lemma spaceChar_mul_spaceChar_eq_iff {E : Type} [Field E] [CMType E] [WeilData E
     rw [h_card, AutChar.spaceChar_mul]
   rw [h_mul, ← map_inv, ← spaceChar_rankTwist h_even]
   simp only [AutChar.spaceChar, mul_left_inj, AutChar.baseChange_injective.eq_iff]
+
+/-- For a modulus `𝔪` and a tame character `𝔠` ramified exactly at `𝔪.places`, there is a
+reduction ring homomorphism `π : SemilocalField.O →+* 𝔪.ResidueRing` that is local, onto,
+compatible with `𝔠.semilocalChar` and `𝔪.reduction`, together with a continuous right inverse `ρ`
+of `evalPlaces 𝔠.ramifiedPlaces`. -/
+private lemma exists_semilocalModReduction {E : Type} [Field E] [CMType E]
+    {μ : NumberField.InfinitePlace E → ℤ} (𝔪 : Modulus E) (𝔠 : SplitTameChar E μ)
+    (h_ramified : (𝔠.ramifiedPlaces : Set (FinPlace E)) = 𝔪.places)
+    (h_reads : ReadsAt 𝔪.places (evalPlaces 𝔠.ramifiedPlaces)) :
+    ∃ (π : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces) →+* 𝔪.ResidueRing)
+      (ρ : LocProd 𝔠.ramifiedPlaces → 𝔸f E),
+      Continuous ρ ∧
+      (∀ y : LocProd 𝔠.ramifiedPlaces, evalPlaces 𝔠.ramifiedPlaces (ρ y) = y) ∧
+      IsLocalHom π ∧
+      Function.Surjective π ∧
+      (∀ u : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces), IsUnit u →
+        𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u)) ∧
+      ∀ (z : 𝔸f E) (hz : evalPlaces 𝔠.ramifiedPlaces z ∈ SemilocalField.O),
+        π ⟨evalPlaces 𝔠.ramifiedPlaces z, hz⟩ = 𝔪.reduction
+          ⟨idem 𝔪.places * z, (h_reads.mem_iff z).1 hz⟩ := by
+  -- `ρ` is a continuous section of the projection `evalPlaces 𝔠.ramifiedPlaces` to the components
+  -- at `𝔪`.
+  obtain ⟨ρ, hρ_cont, ev_ρ, ρ_ev⟩ := h_reads.exists_section.2
+  let ev : Ô E →+* SemilocalField.O := (evalPlaces 𝔠.ramifiedPlaces).restrict _ _ evalPlaces_mem_O
+  let sec (y : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces)) : Ô E :=
+    ⟨ρ y, by simpa [← ρ_ev, ev_ρ] using (h_reads.mem_iff (ρ y)).1 (by simp [ev_ρ])⟩
+  have h_sec : Function.RightInverse sec ev := fun y ↦ Subtype.ext (ev_ρ y)
+  -- Reduction modulo `𝔪` only sees these components, so it factors as `π ∘ ev`.
+  have h_ker : ker ev ≤ ker 𝔪.reduction := fun y hy ↦ by
+    rw [mem_ker, ← map_zero 𝔪.reduction]
+    exact 𝔪.reduction_congr fun w hw ↦
+      congrFun (congrArg Subtype.val hy) ⟨w, h_ramified.ge hw⟩
+  let π : SemilocalField.O →+* 𝔪.ResidueRing := ev.liftOfRightInverse sec h_sec ⟨𝔪.reduction, h_ker⟩
+  -- `π` is compatible with the residue maps, so it detects units; it is onto since
+  -- `𝔪.reduction` is onto.
+  have π_res (i : 𝔠.ramifiedPlaces) (u : SemilocalField.O) :
+      modulusResidue 𝔪 (h_ramified.le i.property) (π u) = residueAt i u :=
+    (modulusResidue_reduction 𝔪 (h_ramified.le i.property) (sec u)).trans
+      (congrArg (IsLocalRing.residue (LocInt i.val)) (Subtype.ext (congrFun (ev_ρ u) i)))
+  have π_local : IsLocalHom π := by
+    refine ⟨fun u hu ↦ isUnit_iff_residueAt_ne_zero.2 fun i ↦ ?_⟩
+    rw [← π_res]
+    exact (hu.map _).ne_zero
+  have π_surj : Function.Surjective π :=
+    𝔪.reduction_surjective.forall.2 fun y ↦ ⟨ev y, liftOfRightInverse_comp_apply ..⟩
+  -- On units both characters are the product of the residue characters `𝔠.tamePart`.
+  have π_char (u : SemilocalField.O) (hu : IsUnit u) :
+      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u) := calc
+    _ = ∏ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (residueAt i u) :=
+        𝔠.localChar_apply_of_isUnit _ u hu
+    _ = ∏ᶠ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (modulusResidue 𝔪 (h_ramified.le i.2) (π u)) := by
+        simp only [π_res, finprod_eq_prod_of_fintype]
+    _ = ∏ᶠ w : 𝔪.places, 𝔠.tamePart w (modulusResidue 𝔪 w.property (π u)) :=
+        finprod_comp_equiv (f := fun w : 𝔪.places ↦ 𝔠.tamePart w (modulusResidue 𝔪 w.2 (π u)))
+          (.subtypeEquivRight (Set.ext_iff.1 h_ramified))
+  refine ⟨π, ρ, hρ_cont, ev_ρ, π_local, π_surj, π_char, fun z hz ↦ ?_⟩
+  exact congrArg 𝔪.reduction (Subtype.ext (ρ_ev z))
+
+/-- Lifting a matrix function modulo `𝔪` to adeles agrees with lifting it along a compatible
+reduction `π : SemilocalField.O →+* 𝔪.ResidueRing` and evaluating at `𝔠.ramifiedPlaces`; the lifted
+local function is locally constant. -/
+private lemma liftFn_eq_and_isLocallyConstant_liftIntegralFn {E : Type} [Field E] [CMType E]
+    {μ : NumberField.InfinitePlace E → ℤ} (𝔪 : Modulus E) (𝔠 : SplitTameChar E μ)
+    (h_reads : ReadsAt 𝔪.places (evalPlaces 𝔠.ramifiedPlaces))
+    (π : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces) →+* 𝔪.ResidueRing)
+    (π_ev : ∀ (z : 𝔸f E) (hz : evalPlaces 𝔠.ramifiedPlaces z ∈ SemilocalField.O),
+      π ⟨evalPlaces 𝔠.ramifiedPlaces z, hz⟩ = 𝔪.reduction
+        ⟨idem 𝔪.places * z, (h_reads.mem_iff z).1 hz⟩)
+    {ρ : LocProd 𝔠.ramifiedPlaces → 𝔸f E} (hρ_cont : Continuous ρ)
+    (ev_ρ : ∀ y : LocProd 𝔠.ramifiedPlaces, evalPlaces 𝔠.ramifiedPlaces (ρ y) = y)
+    {n n' : Type} [Fintype n] [Fintype n'] (Φ : Matrix n' n 𝔪.ResidueRing → ℂ) :
+    𝔪.liftFn (Φ ∘ vecToMatrix) =
+        (fun y ↦ liftIntegralFn π Φ (vecToMatrix (evalPlaces 𝔠.ramifiedPlaces ∘ y))) ∧
+      IsLocallyConstant (liftIntegralFn π Φ) := by
+  -- Lifting from `𝔪.ResidueRing` to adeles is lifting along `π`, then reading the components.
+  have h_lift : 𝔪.liftFn (Φ ∘ vecToMatrix) = fun y ↦
+      liftIntegralFn π Φ (vecToMatrix (evalPlaces 𝔠.ramifiedPlaces ∘ y)) := by
+    ext y
+    rw [liftFn_apply, liftIntegralFn, mk'_apply]
+    have h_int : (∀ i : n' × n, idem 𝔪.places * y i ∈ Ô E) ↔
+        ∀ (i : n') (j : n), vecToMatrix (evalPlaces 𝔠.ramifiedPlaces ∘ y) i j ∈
+          SemilocalField.O := by
+      simp [vecToMatrix, h_reads.mem_iff]
+    by_cases h : ∀ i : n' × n, idem 𝔪.places * y i ∈ Ô E
+    · rw [dite_eq_left h, dite_eq_left (h_int.1 h)]
+      exact congrArg Φ (Matrix.ext fun i j ↦ (π_ev (y (i, j)) (h_int.1 h i j)).symm)
+    · rw [dite_eq_right h, dite_eq_right (mt h_int.2 h)]
+  refine ⟨h_lift, ?_⟩
+  classical
+  have h_schwartz : IsSchwartzBruhat 𝔪.places (𝔪.liftFn (Φ ∘ vecToMatrix)) :=
+    isSchwartzBruhat_liftFn 𝔪 (Φ ∘ vecToMatrix)
+  rw [h_lift] at h_schwartz
+  simpa [Function.comp_def, ev_ρ] using
+    h_schwartz.locally_constant.comp_continuous (f := fun y ↦ ρ ∘ matrixToVec y)
+      (by fun_prop [matrixToVec])
 
 variable {E : Type} [Field E] [CMType E] [WeilData E] {n a b : Type} [Fintype n] [DecidableEq n]
   [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] {s : n → ℤˣ} {t : a → ℤˣ} {t' : b → ℤˣ}
@@ -887,70 +986,15 @@ lemma exists_areMatched_modDatum_eq (σ : b ⊕ a ≃ n) {μ : NumberField.Infin
   -- `Φ'` and `Ψ'` are the lifts along the reduction `π` from the local integers to `𝔪.ResidueRing`.
   have h_reads : ReadsAt 𝔪.places (evalPlaces 𝔠.ramifiedPlaces) := by
     simpa only [h_ramified] using 𝔠.readsAt
-  -- `ρ` is a continuous section of the projection `evalPlaces 𝔠.ramifiedPlaces` to the components
-  -- at `𝔪`
-  obtain ⟨ρ, hρ_cont, ev_ρ, ρ_ev⟩ := h_reads.exists_section.2
-  let ev : Ô E →+* SemilocalField.O := (evalPlaces 𝔠.ramifiedPlaces).restrict _ _ evalPlaces_mem_O
-  let sec (y : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces)) : Ô E :=
-    ⟨ρ y, by simpa [← ρ_ev, ev_ρ] using (h_reads.mem_iff (ρ y)).1 (by simp [ev_ρ])⟩
-  have h_sec : Function.RightInverse sec ev := fun y ↦ Subtype.ext (ev_ρ y)
-  -- reduction modulo `𝔪` only sees these components, so it factors as `π ∘ ev`
-  have h_ker : ker ev ≤ ker 𝔪.reduction := fun y hy ↦ by
-    rw [mem_ker, ← map_zero 𝔪.reduction]
-    exact 𝔪.reduction_congr fun w hw ↦
-      congrFun (congrArg Subtype.val hy) ⟨w, h_ramified.ge hw⟩
-  let π : SemilocalField.O →+* 𝔪.ResidueRing := ev.liftOfRightInverse sec h_sec ⟨𝔪.reduction, h_ker⟩
-  -- `π` is compatible with the residue maps, so it detects units; it is onto since
-  -- `𝔪.reduction` is onto
-  have π_res (i : 𝔠.ramifiedPlaces) (u : SemilocalField.O) :
-      modulusResidue 𝔪 (h_ramified.le i.property) (π u) = residueAt i u :=
-    (modulusResidue_reduction 𝔪 (h_ramified.le i.property) (sec u)).trans
-      (congrArg (IsLocalRing.residue (LocInt i.val)) (Subtype.ext (congrFun (ev_ρ u) i)))
-  have π_local : IsLocalHom π := by
-    refine ⟨fun u hu ↦ isUnit_iff_residueAt_ne_zero.2 fun i ↦ ?_⟩
-    rw [← π_res]
-    exact (hu.map _).ne_zero
-  have π_surj : Function.Surjective π :=
-    𝔪.reduction_surjective.forall.2 fun y ↦ ⟨ev y, liftOfRightInverse_comp_apply ..⟩
-  -- on units both characters are the product of the residue characters `𝔠.tamePart`
-  have π_char (u : SemilocalField.O) (hu : IsUnit u) :
-      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u) := calc
-    _ = ∏ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (residueAt i u) :=
-        𝔠.localChar_apply_of_isUnit _ u hu
-    _ = ∏ᶠ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (modulusResidue 𝔪 (h_ramified.le i.2) (π u)) := by
-        simp only [π_res, finprod_eq_prod_of_fintype]
-    _ = ∏ᶠ w : 𝔪.places, 𝔠.tamePart w (modulusResidue 𝔪 w.property (π u)) :=
-        finprod_comp_equiv (f := fun w : 𝔪.places ↦ 𝔠.tamePart w (modulusResidue 𝔪 w.2 (π u)))
-          (.subtypeEquivRight (Set.ext_iff.1 h_ramified))
-  -- lifting from `𝔪.ResidueRing` to adeles is lifting along `π`, then reading the components
-  have π_ev (z : 𝔸f E) (hz : evalPlaces 𝔠.ramifiedPlaces z ∈ SemilocalField.O) :
-      π ⟨evalPlaces 𝔠.ramifiedPlaces z, hz⟩ = 𝔪.reduction
-        ⟨idem 𝔪.places * z, (h_reads.mem_iff z).1 hz⟩ :=
-    congrArg 𝔪.reduction (Subtype.ext (ρ_ev z))
-  have h_lift {n n' : Type} [Fintype n] [Fintype n'] (Φ : Matrix n' n 𝔪.ResidueRing → ℂ) :
-      𝔪.liftFn (Φ ∘ vecToMatrix) = fun y ↦
-        liftIntegralFn π Φ (vecToMatrix (evalPlaces 𝔠.ramifiedPlaces ∘ y)) := by
-    ext y
-    rw [liftFn_apply, liftIntegralFn, mk'_apply]
-    have h_int : (∀ i : n' × n, idem 𝔪.places * y i ∈ Ô E) ↔
-        ∀ (i : n') (j : n), vecToMatrix (evalPlaces 𝔠.ramifiedPlaces ∘ y) i j ∈
-          SemilocalField.O := by
-      simp [vecToMatrix, h_reads.mem_iff]
-    by_cases h : ∀ i : n' × n, idem 𝔪.places * y i ∈ Ô E
-    · rw [dite_eq_left h, dite_eq_left (h_int.1 h)]
-      exact congrArg Φ (Matrix.ext fun i j ↦ (π_ev (y (i, j)) (h_int.1 h i j)).symm)
-    · rw [dite_eq_right h, dite_eq_right (mt h_int.2 h)]
-  have h_locally_const : IsLocallyConstant (liftIntegralFn π Ψ) := by
-    have h_schwartz : IsSchwartzBruhat 𝔪.places (𝔪.liftFn (Ψ ∘ vecToMatrix)) :=
-      isSchwartzBruhat_liftFn 𝔪 (Ψ ∘ vecToMatrix)
-    rw [h_lift] at h_schwartz
-    simpa [Function.comp_def, ev_ρ] using
-      h_schwartz.locally_constant.comp_continuous (f := fun y ↦ ρ ∘ matrixToVec y)
-        (by fun_prop [matrixToVec])
-  refine ⟨liftIntegralFn π Φ, liftIntegralFn π Ψ, h_locally_const,
+  obtain ⟨π, ρ, hρ_cont, ev_ρ, π_local, π_surj, π_char, π_ev⟩ :=
+    exists_semilocalModReduction 𝔪 𝔠 h_ramified h_reads
+  have hΦ := liftFn_eq_and_isLocallyConstant_liftIntegralFn 𝔪 𝔠 h_reads π π_ev hρ_cont ev_ρ Φ
+  have hΨ := liftFn_eq_and_isLocallyConstant_liftIntegralFn 𝔪 𝔠 h_reads π π_ev hρ_cont ev_ρ Ψ
+  refine ⟨liftIntegralFn π Φ, liftIntegralFn π Ψ, hΨ.2,
     h_matched.lift_of_reduction π π_local π_surj π_char, fun x ↦ ?_, fun v ↦ ?_⟩
-  all_goals
-    rw [modDatum, h_lift, ← h_ramified, localDatum]
+  · rw [modDatum, hΦ.1, ← h_ramified, localDatum]
+    rfl
+  · rw [modDatum, hΨ.1, ← h_ramified, localDatum]
     rfl
 
 /-- Let `W`, `V`, `V'` have ranks `|n| = |b| + |a|` (split by `σ`), `|a| = |b| + 2e` and `|b|`. Let
@@ -1080,18 +1124,12 @@ theorem exchange_identity (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount 
   have h_char' : γ * α⁻¹ = α' := by rw [← h_char, mul_inv_cancel_comm]
   -- The twist law on both kernels, with the factor `d = α (det g)⁻¹`.
   let d : ℂ := (α.val g.det : ℂ)⁻¹
-  have h_left (h : G E t) : pairTheta W V γ α (modDatum W V 𝔪 Φ x) (g, h) =
-      d * pairTheta W V γ 1 (modDatum W V 𝔪 Φ x) (g, h) := by
-    simpa using pairTheta_twist W V γ 1 1 α (modDatum W V 𝔪 Φ x) g h
   have h_right (h : G E t') : pairTheta V' W α' γ (modDatum V' W 𝔪 Ψ v) (h, g) =
       d * pairTheta V' W γ γ (modDatum V' W 𝔪 Ψ v) (h, g) := by
     simpa [h_char', circleChar_inv_apply] using
       pairTheta_twist V' W γ γ α⁻¹ 1 (modDatum V' W 𝔪 Ψ v) h g
-  calc thetaIntegral W V γ α (modDatum W V 𝔪 Φ x) g
-      = d * thetaIntegral W V γ 1 (modDatum W V 𝔪 Φ x) g := by
-        simp only [thetaIntegral, h_left, MeasureTheory.integral_const_mul]
-    _ = c * ∫ h : G E t', pairTheta V' W α' γ (modDatum V' W 𝔪 Ψ v) (h, g) ∂V'.quotMeasure := by
-        simp only [h_base Φ Ψ h_matched g, h_right, MeasureTheory.integral_const_mul, mul_left_comm]
+  rw [thetaIntegral_eq_inv_mul W V γ α, h_base Φ Ψ h_matched g]
+  simp only [h_right, MeasureTheory.integral_const_mul, d, mul_left_comm]
 
 end ExchangeTheorem
 

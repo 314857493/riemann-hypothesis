@@ -5,6 +5,7 @@ import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.RingTheory.MvPolynomial.PoincareLemma
 public import Lib.Weil.Fock.PolynomialVectors
 public import Lib.DiscreteSeries.Theta.FockDualPair
 public import Lib.Weil.DualPair.Kronecker
@@ -127,29 +128,28 @@ noncomputable instance : Invertible (complexLinearPart u) :=
     simp [realMultiplier_ne_zero, GeneralLinearGroup.det_ne_zero]
 
 omit [DecidableEq ι] in
-/-- Induction for polynomials P with ∂_i∂_j P = 0 whenever r(i, j). A subspace S contains all of
-them if it contains 1 and contains X_j P whenever P ∈ S and ∂_i P = 0 for all i with r(i, j). -/
-lemma harmonic_induction {r : Rel ι ι} (S : Submodule ℂ (MvPolynomial ι ℂ)) (h_one : 1 ∈ S)
+/-- Induction for polynomials P over a field K of characteristic zero with ∂_i∂_j P = 0 whenever
+r(i, j). A subspace S contains all of them if it contains 1 and contains X_j P whenever P ∈ S and
+∂_i P = 0 for all i with r(i, j). -/
+lemma harmonic_induction {K : Type*} [Field K] [CharZero K] {r : Rel ι ι}
+    (S : Submodule K (MvPolynomial ι K)) (h_one : 1 ∈ S)
     (h_mul : ∀ j : ι, ∀ P ∈ S, (∀ i : ι, r i j → pderiv i P = 0) → X j * P ∈ S)
-    (P : MvPolynomial ι ℂ) (hP : ∀ i j : ι, r i j → pderiv i (pderiv j P) = 0) : P ∈ S := by
-  have h_comm (j : ι) (m : ℕ) (R : MvPolynomial ι ℂ) :
-      pderiv j (homogeneousComponent (m + 1) R) = homogeneousComponent m (pderiv j R) := by
-    simp [MvPolynomial.ext_iff, coeff_pderiv, coeff_homogeneousComponent]
+    (P : MvPolynomial ι K) (hP : ∀ i j : ι, r i j → pderiv i (pderiv j P) = 0) : P ∈ S := by
   -- It suffices to treat the homogeneous components, by induction on the degree. Euler's identity
   -- writes the component of degree `n + 1` through those of degree `n` of the derivatives.
   have h_comp (n : ℕ) : homogeneousComponent n P ∈ S := by
     induction n generalizing P with
     | zero => simpa [C_eq_smul_one] using S.smul_mem _ h_one
     | succ n ih =>
-      have h_euler : ((n + 1 : ℕ) : ℂ) • homogeneousComponent (n + 1) P =
+      have h_euler : ((n + 1 : ℕ) : K) • homogeneousComponent (n + 1) P =
           ∑ j : ι, X j * homogeneousComponent n (pderiv j P) := by
-        simp [← h_comm, (homogeneousComponent_mem (n + 1) P).sum_X_mul_pderiv,
-          ← Nat.cast_smul_eq_nsmul ℂ]
-      rw [← S.smul_mem_iff (NeZero.natCast_ne (n + 1) ℂ), h_euler]
+        simp [homogeneousComponent_pderiv, (homogeneousComponent_mem (n + 1) P).sum_X_mul_pderiv,
+          ← Nat.cast_smul_eq_nsmul K]
+      rw [← S.smul_mem_iff (NeZero.natCast_ne (n + 1) K), h_euler]
       have h_deriv (j i k : ι) (hik : r i k) : pderiv i (pderiv k (pderiv j P)) = 0 := by
         rw [pderiv_comm k j, pderiv_comm i j, hP i k hik, map_zero]
       refine sum_mem fun j _ ↦ h_mul j _ (ih _ (h_deriv j)) fun i hij ↦ ?_
-      cases n <;> simp [h_comm, hP i j hij]
+      cases n <;> simp [← homogeneousComponent_pderiv, hP i j hij]
   rw [← P.sum_homogeneousComponent]
   exact sum_mem fun n _ ↦ h_comp n
 

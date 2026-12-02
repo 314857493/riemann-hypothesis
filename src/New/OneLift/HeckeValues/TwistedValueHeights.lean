@@ -318,7 +318,6 @@ theorem CriticalPair.smul_apply_trivialLiftClassSum {ϑ : D.TameChar}
   simp only [← mul_classSum, ← classSum_mul]
   rw [integralAlgebraicPart, algPart, h_lift, norm_smul, Complex.ofReal_mul, mul_pow,
     ← Complex.mul_conj', map_pow, h_norm_eq, Fintype.card_fin]
-  dsimp only [Y]
   push_cast
   ring
 
@@ -376,7 +375,7 @@ lemma testColumn_injective (hq : q.HasEmptyRow (Fin (2 * p.z - 20))) {j : ℕ} (
     (i : (lValueData hp.hasLiftRank ϑ).ChosenIndex) :
     (testColumn hq hp ϑ x₀ i).mulVec.Injective := by
   intro v v' h_eq
-  simp only [testColumn, fromRows_mulVec] at h_eq
+  simp only [testColumn] at h_eq
   exact inclMatrix_mulVecLin_injective _ _ (funext fun k ↦ congrFun h_eq (.inr k))
 
 open MvPolynomial Ideal.Quotient Selmer Nat LevelPlaces in
@@ -761,10 +760,11 @@ lemma modKernel_div_apply {E r n : Type} [Field E] [CMType E] [WeilData E] [Fint
   congr 1
   simp
 
-/-- For an embedding `ι` of `ℂ` in a normed field and `ρ ≠ 0`, the bound
-`‖ι (V * ρ)‖ * a ≤ ‖ι y‖` is the bound `‖ι V‖ * a ≤ ‖ι (y / ρ)‖`. -/
-lemma norm_map_mul_le_iff_le_div {F : Type*} [NormedField F] (ι : ℂ →+* F) {V y ρ : ℂ} {a : ℝ}
-    (hρ : ρ ≠ 0) : ‖ι (V * ρ)‖ * a ≤ ‖ι y‖ ↔ ‖ι V‖ * a ≤ ‖ι (y / ρ)‖ := by
+/-- For a ring homomorphism `ι : E →+* F` from a division ring into a normed division ring and
+`ρ ≠ 0`, the bound `‖ι (V * ρ)‖ * a ≤ ‖ι y‖` is equivalent to `‖ι V‖ * a ≤ ‖ι (y / ρ)‖`. -/
+lemma norm_map_mul_le_iff_le_div {E F : Type*} [DivisionRing E] [NormedDivisionRing F]
+    (ι : E →+* F) {V y ρ : E} {a : ℝ} (hρ : ρ ≠ 0) :
+    ‖ι (V * ρ)‖ * a ≤ ‖ι y‖ ↔ ‖ι V‖ * a ≤ ‖ι (y / ρ)‖ := by
   have h_pos : 0 < ‖ι ρ‖ := norm_pos_iff.2 ((map_ne_zero ι).2 hρ)
   rw [map_mul, map_div₀, norm_mul, norm_div, le_div_iff₀ h_pos, mul_right_comm]
 
@@ -1223,7 +1223,7 @@ theorem heightLe_inv_heckeValueProd_div {θ : PrimePadicIso → D.MFoldTwist}
   · have h_one : heckeValueProd j 1 ≠ 0 := fun h ↦ h_ne (by simp [h])
     rw [h_eq, mul_div_cancel_right₀ _ h_one,
       show ((θ ι).powTwist j).normQ = (θ ι).normQ from rfl]
-    simp [mul_pow]
+    simp
     ring
 
 end New.Data

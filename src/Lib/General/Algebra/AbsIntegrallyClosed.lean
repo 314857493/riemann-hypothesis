@@ -46,6 +46,8 @@ class IsAbsIntegrallyClosed (A : Type*) [CommRing A] : Prop where
 
 variable {A B K : Type*} [CommRing A] [CommRing B] [Field K]
 
+/-- Identify `IsAbsIntegrallyClosed A` with `TauCeti.IsAbsolutelyIntegrallyClosed A`
+for any commutative ring `A`. -/
 private theorem isAbsIntegrallyClosed_iff_tauCeti :
     IsAbsIntegrallyClosed A ↔ TauCeti.IsAbsolutelyIntegrallyClosed A :=
   ⟨fun h ↦ ⟨h.exists_root⟩, fun h ↦ ⟨h.exists_root⟩⟩
@@ -111,6 +113,18 @@ lemma exists_pow_eq [hA : IsAbsIntegrallyClosed A] (n : ℕ) [hn : NeZero n] (a 
     ∃ x : A, x ^ n = a := by
   let := isAbsIntegrallyClosed_iff_tauCeti.mp hA
   exact TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a hn.pos
+
+/-- Units in an absolutely integrally closed ring admit roots of every positive order. -/
+lemma exists_nsmul_unit [IsAbsIntegrallyClosed A] {n : ℕ} (hn : n ≠ 0) (u : Additive Aˣ) :
+    ∃ v : Additive Aˣ, n • v = u := by
+  have : NeZero n := ⟨hn⟩
+  obtain ⟨v, hv⟩ := exists_pow_eq n (u.toMul : A)
+  exact ⟨.ofMul (.ofPow _ v hn hv), Units.ext hv⟩
+
+/-- The additively written units of an absolutely integrally closed ring are divisible. -/
+noncomputable instance [IsAbsIntegrallyClosed A] : DivisibleBy (Additive Aˣ) ℤ :=
+  @AddGroup.divisibleByIntOfDivisibleByNat _ _
+    (divisibleByOfSMulRightSurj _ _ fun hn u ↦ exists_nsmul_unit hn u)
 
 /-- In a nonzero absolutely integrally closed ring `A`, for `n > 1` and any `c`, `b` in `A`, the
 equation `x ^ n - c * x = b` has a solution `x` in `A`. -/

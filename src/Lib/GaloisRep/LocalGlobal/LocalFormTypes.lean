@@ -3,7 +3,7 @@ module
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.NumberTheory.MulChar.Lemmas
 public import Lib.Adelic.AutomorphicForms.HeckeEigenforms
-public import Lib.General.Geometry.GaloisCovers
+public import Lib.LocalGL.Green.TauFunctions
 public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.BlockEmbeddings
 import Lib.LocalGL.Green.LabelCharacters
@@ -352,7 +352,7 @@ lemma HasParahoricType.hasProductLabel {f : Gf E n → M → ℂ} {hw : w.IsSpli
     refine ⟨⟨e.extendGL _ x, fun _ ↦ ?_⟩, Units.ext (submatrix_extendGL e x)⟩
     grind [one_apply_ne, Function.Embedding.coe_extendGL_apply_of_notMem_left]
   have h_mean : finMean Φ = finMean fun p : parabolic b ↦ Φ (π p) :=
-    (finMean_comp_surjective π.toAdditive h_surj Φ).symm
+    (finMean_comp_surjective_mul π h_surj Φ).symm
   have h_sum_Φ : ∑ x : GL ρ (ResField w), Φ x = 0 := by
     rw [finMean, finMean, h_par_sum] at h_mean
     simpa [finsum_eq_sum_of_fintype] using h_mean

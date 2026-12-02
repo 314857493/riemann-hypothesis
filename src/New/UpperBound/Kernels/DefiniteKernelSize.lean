@@ -142,8 +142,8 @@ lemma modKernelScale_ne_zero {P : Parameters} (D : Data P) (d : ℕ) :
 /-- Let `Q` be homogeneous of degree `d`. Take `s` times the datum (`vacuumDatum`) that is `Ψ` at
 the places dividing `𝔪` and elsewhere the vacuum, and translate it (`pairWeil`) by the adelic points
 `(1, g)`, `(1, h)` with trivial real parts and finite parts `g`, `h`. The pairing `Q(∂) F (0)`
-(`jet`) of `Q` with the Taylor series `F` of its theta function at scale `t` is `s * t ^ d` times
-the theta kernel `modKernelStdSpace`. -/
+(`jetPairing`) of `Q` with the Taylor series `F` of its theta function at scale `t` is `s * t ^ d`
+times the theta kernel `modKernelStdSpace`. -/
 lemma jet_jetSeries_pairWeil_vacuumDatum {P : Parameters} {D : Data P} {d : ℕ} {a b : AutChar D.E}
     {𝔪 : Modulus D.E} {Ψ : Matrix N L 𝔪.ResidueRing → ℂ}
     {Q : MvPolynomial (InfinitePlace D.E × N × L) ℂ} (hQ : Q.IsHomogeneous d) (g : Gf D.E L)
@@ -197,20 +197,17 @@ lemma norm_modKernelScale_mul_modKernelStdSpace_le_one {P : Parameters} {D : Dat
   rw [← jet_eq, ← hQ₀]
   exact norm_jet_jetSeries_le_one (by simp [δ, ne]) (pairWeil_mem_standardData ha hb h_std hg hh) _
 
-/-- Growth of a homogeneous polynomial `Q` of degree `d` under an automorphism `σ` of `ℂ`: a bound
-`B` for `‖σ (Q z)‖` on the polydisc `‖σ (z i)‖ ≤ ρ` gives the bound `B * t ^ d` on the polydisc
-`‖σ (z i)‖ ≤ t * ρ`. -/
-lemma norm_map_eval_le_of_isHomogeneous {ι : Type*} {Q : MvPolynomial ι ℂ} {d : ℕ}
-    (hQ : Q.IsHomogeneous d) (σ : ℂ ≃+* ℂ) {ρ B : ℝ}
-    (hB : ∀ z : ι → ℂ, (∀ i : ι, ‖σ (z i)‖ ≤ ρ) → ‖σ (Q.eval z)‖ ≤ B) {t : ℝ} (ht : 0 < t)
-    {z : ι → ℂ} (hz : ∀ i : ι, ‖σ (z i)‖ ≤ t * ρ) :
+/-- Growth of a homogeneous polynomial `Q` of degree `d` under a ring equivalence `σ` from a
+commutative semiring `𝕜'` to `𝕜` (`ℝ` or `ℂ`): a bound `B` for `‖σ (Q z)‖` on the polydisc
+`‖σ (z i)‖ ≤ ρ` gives the bound `B * t ^ d` on the polydisc `‖σ (z i)‖ ≤ t * ρ`. -/
+lemma norm_map_eval_le_of_isHomogeneous {𝕜' 𝕜 ι : Type*} [CommSemiring 𝕜'] [RCLike 𝕜]
+    {Q : MvPolynomial ι 𝕜'} {d : ℕ} (hQ : Q.IsHomogeneous d) (σ : 𝕜' ≃+* 𝕜) {ρ B : ℝ}
+    (hB : ∀ z : ι → 𝕜', (∀ i : ι, ‖σ (z i)‖ ≤ ρ) → ‖σ (Q.eval z)‖ ≤ B) {t : ℝ} (ht : 0 < t)
+    {z : ι → 𝕜'} (hz : ∀ i : ι, ‖σ (z i)‖ ≤ t * ρ) :
     ‖σ (Q.eval z)‖ ≤ B * t ^ d := by
   -- Scale `z` by `u = σ⁻¹ (t⁻¹)`: this divides `σ z` by `t` and `σ (Q z)` by `t ^ d`.
-  let u : ℂ := σ.symm (t : ℂ)⁻¹
-  have h_eval : Q.eval (fun i ↦ u * z i) = u ^ d * Q.eval z := by
-    have h_comp : (eval z).comp C = RingHom.id ℂ := RingHom.ext fun _ ↦ eval_C _
-    simpa [aeval_eq_eval, -coe_aeval_eq_eval, h_comp] using
-      congrArg (aeval z) (isHomogeneous_iff_aeval_smul_X.1 hQ u (by simp [u, ht.ne']))
+  let u : 𝕜' := σ.symm (t : 𝕜)⁻¹
+  have h_eval : Q.eval (fun i ↦ u * z i) = u ^ d * Q.eval z := hQ.eval_smul u z
   have h_scaled : ‖σ (Q.eval fun i ↦ u * z i)‖ ≤ B :=
     hB _ fun i ↦ by simpa [u, abs_of_pos ht, inv_mul_le_iff₀ ht] using hz i
   rw [h_eval] at h_scaled
@@ -283,14 +280,7 @@ lemma M_pow_mul_card_mul_exp_le {P : Parameters} {D : Data P} {d : ℕ} {𝔪 : 
     norm_cast
     grw [le_abs_self P.constantBound, hd, hL, hN]
     refine D.le_of_hasLogBound (h_exp := ?_)
-    -- `scale_arith D` splits the `max`es into too many cases; distribute them instead
-    obtain ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩ := New.Data.scale_inequalities' D
-    simp only [Bool.false_eq_true, ↓reduceIte, Nat.cast_ofNat, ← max_add_add_right,
-      ← max_add_add_left, ← max_sub_sub_right, max_lt_iff]
-    constructorm* _ ∧ _
-    all_goals try simp only [max_def]
-    all_goals try split_ifs
-    all_goals linarith
+    scale_grind D
   grw [h_card, h_pow, ← exp_add, ← exp_add, h_log]
 
 /-- Let `L`, `N` have at most `D.gap = 2 * D.r ^ 8` elements and let `d ≤ D.M`. Let the automorphic

@@ -5,6 +5,7 @@ import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Separation.Connected
 public import Lib.Adelic.TraceFormula.TestFunction
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
 
 /-!
@@ -86,18 +87,14 @@ lemma TestFunction.integrable [MeasurableSpace Y] [OpensMeasurableSpace Y] (f : 
     (μ : Measure Y) [IsFiniteMeasureOnCompacts μ] : Integrable f.val μ :=
   (isLocallyConstant f).continuous.integrable_of_hasCompactSupport (hasCompactSupport f)
 
-variable [T2Space Y] [T2Space Z]
-
 /-- The product `(y, z) ↦ a y * b z` of two test functions. -/
 def TestFunction.tensor (a : TestFunction Y) (b : TestFunction Z) : TestFunction (Y × Z) :=
   ⟨fun p : Y × Z ↦ a.val p.1 * b.val p.2,
     ((isLocallyConstant a).comp_continuous continuous_fst).mul
       ((isLocallyConstant b).comp_continuous continuous_snd),
-    HasCompactSupport.intro ((hasCompactSupport a).isCompact.prod (hasCompactSupport b).isCompact)
-      fun p hp ↦ by
-      rcases not_and_or.1 hp with ha | hb
-      · rw [image_eq_zero_of_notMem_tsupport ha, zero_mul]
-      · rw [image_eq_zero_of_notMem_tsupport hb, mul_zero],
+    ((hasCompactSupport a).isCompact.prod (hasCompactSupport b).isCompact).of_isClosed_subset
+      (isClosed_tsupport _) (by
+        simpa only [smul_eq_mul, mul_comm] using TauCeti.tsupport_snd_smul_fst_subset b.val a.val),
     subset_univ _⟩
 
 /-- The product of the test functions `a` and `b` takes the value `a y * b z` at `(y, z)`. -/
@@ -106,8 +103,8 @@ lemma TestFunction.tensor_apply (a : TestFunction Y) (b : TestFunction Z) (y : Y
 
 /-- The test function `z ↦ Ψ (y, z)`. -/
 def TestFunction.partialApply (Ψ : TestFunction (Y × Z)) (y : Y) : TestFunction Z :=
-  ⟨fun z : Z ↦ Ψ.val (y, z),
-    schwartzBruhat.comp Ψ.2 Prod.snd (fun _ ↦ rfl) (mapsTo_univ _ _) (by fun_prop) continuous_snd⟩
+  ⟨fun z : Z ↦ Ψ.val (y, z), (isLocallyConstant Ψ).comp_continuous (.prodMk_right y),
+    by exact HasCompactSupport.comp_prodMk_right (hasCompactSupport Ψ) y, subset_univ _⟩
 
 /-- For a test function `Ψ` on `Y × Z`, the function `y ↦ Ψ (y, z)` is integrable for every measure
 that is finite on compact sets. -/
@@ -115,7 +112,10 @@ lemma TestFunction.integrable_prodMk_left [MeasurableSpace Y] [OpensMeasurableSp
     (Ψ : TestFunction (Y × Z)) (μ : Measure Y) [IsFiniteMeasureOnCompacts μ] (z : Z) :
     Integrable (fun y : Y ↦ Ψ.val (y, z)) μ :=
   TestFunction.integrable ⟨fun y : Y ↦ Ψ.val (y, z),
-    schwartzBruhat.comp Ψ.2 Prod.fst (fun _ ↦ rfl) (mapsTo_univ _ _) (by fun_prop) continuous_fst⟩ μ
+    (isLocallyConstant Ψ).comp_continuous (.prodMk_left z),
+    HasCompactSupport.comp_prodMk_left (hasCompactSupport Ψ) z, subset_univ _⟩ μ
+
+variable [T2Space Y] [T2Space Z]
 
 /-- The characteristic function of a compact open set. -/
 noncomputable def TestFunction.setIndicator {V : Set Y} (hV_open : IsOpen V)
@@ -123,10 +123,6 @@ noncomputable def TestFunction.setIndicator {V : Set Y} (hV_open : IsOpen V)
   ⟨V.indicator 1,
     (LocallyConstant.indicator 1 ⟨hV_compact.isClosed, hV_open⟩).isLocallyConstant,
     HasCompactSupport.intro hV_compact fun _ hy ↦ indicator_of_notMem hy _, subset_univ _⟩
-
-/-- The characteristic function of `V`, as a test function, is `V.indicator 1`. -/
-lemma TestFunction.setIndicator_apply {V : Set Y} (hV_open : IsOpen V) (hV_compact : IsCompact V)
-    (y : Y) : (setIndicator hV_open hV_compact).val y = V.indicator 1 y := rfl
 
 end Space
 
@@ -193,24 +189,21 @@ end Mean
 section Haar
 
 variable {Γ : Type} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [T2Space Γ]
-  {Y : Type} [TopologicalSpace Y] [T2Space Y]
+  {Y : Type} [TopologicalSpace Y]
 
-omit [T2Space Γ] [T2Space Y] in
+omit [T2Space Γ] in
 /-- There is an open subgroup of `Γ` whose elements fix a given test function `Ψ` on `Γ × Y` under
 right translation in the first variable. -/
 lemma TestFunction.exists_isOpen_subgroup_forall_mul_right_eq (Ψ : TestFunction (Γ × Y)) :
     ∃ S : Subgroup Γ, IsOpen (S : Set Γ) ∧
       ∀ o ∈ S, ∀ (g : Γ) (y : Y), Ψ.val (g * o, y) = Ψ.val (g, y) := by
-  let S : Subgroup Γ :=
-    { carrier := {o : Γ | ∀ (g : Γ) (y : Y), Ψ.val (g * o, y) = Ψ.val (g, y)}
-      one_mem' := fun g y ↦ by rw [mul_one]
-      mul_mem' := fun ha hb g y ↦ by rw [← mul_assoc, hb, ha]
-      inv_mem' := fun {a} ha g y ↦ by rw [← ha, inv_mul_cancel_right] }
+  let S := rightStabilizer fun (g : Γ) (y : Y) ↦ Ψ.val (g, y)
   have h_const : IsLocallyConstant fun (o : Γ) (p : Γ × Y) ↦ Ψ.val (p.1 * o, p.2) :=
     schwartzBruhat.isLocallyConstant_curry Ψ.property (fun (o : Γ) (p : Γ × Y) ↦ (p.1 * o, p.2))
       (fun (o : Γ) (p : Γ × Y) ↦ (p.1 * o⁻¹, p.2)) (fun o p ↦ by rw [mul_inv_cancel_right])
-  refine ⟨S, S.isOpen_of_mem_nhds (g := 1) ?_, fun o ho ↦ ho⟩
-  filter_upwards [h_const.eventually_eq 1] with o ho g y using by simpa using congrFun ho (g, y)
+  refine ⟨S, S.isOpen_of_mem_nhds (g := 1) ?_, fun _ ho g ↦ congrFun (ho g)⟩
+  filter_upwards [h_const.eventually_eq 1] with o ho g using
+    funext fun y ↦ by simpa using congrFun ho (g, y)
 
 /-- If `Γ` has a compact open subgroup `K`, every test function on `Γ × Y` is a finite sum of
 products `(g, y) ↦ 1_{a O} g * ψ y`, for one compact open subgroup `O`, cosets `a O` and test
@@ -251,13 +244,14 @@ lemma TestFunction.exists_eq_sum_tensor {K : Subgroup Γ} (hK_open : IsOpen (K :
     h_notMem (h_finite.mem_toFinset.2 ⟨(g, y), hp, rfl⟩)).symm
 
 /-- **Uniqueness of Haar measure, with a parameter.** Let the group `Γ` have a compact open subgroup
-`K`, and let `Λ` be a linear form on the test functions (locally constant, of compact support) on
-`Γ × Y` that is invariant under left translations in the first variable and kills the functions
-that vanish on `Γ × X`. Then `Λ Ψ = 0` if the integral of `Ψ (·, y)` for a left Haar measure `μ`
-vanishes for each `y ∈ X`. -/
+`K`, and let `Λ` be a `ℂ`-linear map from the test functions (locally constant, of compact support)
+on `Γ × Y` to a `ℂ`-module `N` that is invariant under left translations in the first variable and
+kills the functions that vanish on `Γ × X`. Then `Λ Ψ = 0` if the integral of `Ψ (·, y)` for a left
+Haar measure `μ` vanishes for each `y ∈ X`. -/
 theorem TestFunction.map_eq_zero_of_integral_eq_zero [MeasurableSpace Γ] [BorelSpace Γ]
     {K : Subgroup Γ} (hK_open : IsOpen (K : Set Γ)) (hK_compact : IsCompact (K : Set Γ))
-    (μ : Measure Γ) [μ.IsHaarMeasure] {X : Set Y} {Λ : TestFunction (Γ × Y) →ₗ[ℂ] ℂ}
+    (μ : Measure Γ) [μ.IsHaarMeasure] {X : Set Y} {N : Type*} [AddCommGroup N] [Module ℂ N]
+    {Λ : TestFunction (Γ × Y) →ₗ[ℂ] N}
     (h_left : ∀ (a : Γ) (Ψ Ψ' : TestFunction (Γ × Y)),
       (∀ (g : Γ) (y : Y), Ψ'.val (g, y) = Ψ.val (a⁻¹ * g, y)) → Λ Ψ' = Λ Ψ)
     (h_zero : ∀ Ψ : TestFunction (Γ × Y), (∀ g : Γ, ∀ y ∈ X, Ψ.val (g, y) = 0) → Λ Ψ = 0)

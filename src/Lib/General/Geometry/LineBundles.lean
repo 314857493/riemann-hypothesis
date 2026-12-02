@@ -217,6 +217,11 @@ def H0 : Submodule R (ι → PointFn X) where
     simp [IsSection, PointFn.IsRegularOn, HSMul.hSMul, SMul.smul]
     grind
 
+variable {L R} in
+/-- A global section in `H0` has regular components satisfying the transition equations. -/
+lemma H0.isSection_val (s : L.H0 R) : L.IsSection s.val :=
+  s.property.1
+
 end LineBundle
 
 end New
@@ -280,6 +285,11 @@ lemma landsIn_opensRange {R : CommRingCat} {c : Spec R ⟶ X} [IsOpenImmersion c
 
 /-- A morphism that factors through the inclusion of `U` lands in `U`. -/
 lemma landsIn_comp_incl {t : Y ⟶ U} : LandsIn (Y := Y) (t ≫ U.ι) U := by simp [LandsIn]
+
+/-- A morphism landing in an open subscheme factors through its inclusion. -/
+lemma LandsIn.exists_lift {t : Y ⟶ X} (ht : LandsIn t U) : ∃ t' : Y ⟶ U, t' ≫ U.ι = t :=
+  ⟨Y.topIso.inv ≫ t.resLE U ⊤ ht, by
+    rw [assoc, t.resLE_comp_ι ht, Scheme.toIso_inv_ι_assoc]⟩
 
 lemma landsIn_iInf {V : κ → X.Opens} (p : Y ⟶ X) [Finite κ] :
     LandsIn p (iInf V) ↔ ∀ a : κ, LandsIn p (V a) := by simp [LandsIn, ← coe_inj, coe_iInf]
@@ -350,10 +360,7 @@ lemma exists_hom_of_cover {V : κ → Y.Opens} (hV : IsOpenCover V)
     𝒰.ι_glueMorphisms G hG i
   refine ⟨𝒰.glueMorphisms G hG, fun i A t hi ↦ ?_⟩
   -- A point landing in `V i` factors through this member of the cover.
-  have ht : Set.range t ⊆ Set.range (V i).ι :=
-    Set.range_subset_iff.2 fun x ↦ ⟨⟨t x, hi (mem_top x)⟩, rfl⟩
-  let t' := IsOpenImmersion.lift (V i).ι t ht
-  have h_fac : t' ≫ (V i).ι = t := IsOpenImmersion.lift_fac _ _ _
+  obtain ⟨t', h_fac⟩ := hi.exists_lift
   calc
     t ≫ 𝒰.glueMorphisms G hG = t' ≫ G i := by rw [← h_fac, assoc, h_glue]
     _ = F₀ i t' := h_eval i t'
@@ -399,13 +406,19 @@ lemma ofSection_appLE {x : Spec A ⟶ Y} (p : Y ⟶ X) {W : Y.Opens} (h_le : W �
     (appLE_comp_appLE_assoc x p U W ⊤ h_le h (ΓSpecIso A).hom).symm
   simp [ofSection_eq h, ofSection_eq h_comp, h_eval]
 
+/-- An element `r` of a ring `B`, read as a global section of `Spec B`, has the value `φ r` at the
+point given by a ring map `φ : B ⟶ A`. -/
+lemma ofSection_ΓSpecIso_inv (φ : B ⟶ A) (r : B) :
+    ofSection ((ΓSpecIso B).inv r) A (Spec.map φ) = φ r := by
+  have h_eval : evalSection (Spec.map φ) landsIn_top = (ΓSpecIso B).hom ≫ φ :=
+    ΓSpecIso_naturality φ
+  rw [ofSection_eq landsIn_top, h_eval, CommRingCat.comp_apply, Iso.inv_hom_id_apply]
+
 /-- The function of a section `s` over `U` is regular on `U`. -/
 lemma isRegularOn_ofSection : (ofSection s).IsRegularOn U := by
   intro A B φ t ht
-  have h_eval : evalSection (Spec.map φ ≫ t) (ht.comp _) = evalSection t ht ≫ φ := by
-    rw [evalSection, evalSection, assoc, ← ΓSpecIso_naturality, appTop, app_eq_appLE]
-    exact (appLE_comp_appLE_assoc (Spec.map φ) t U ⊤ ⊤ ht le_rfl (ΓSpecIso B).hom).symm
-  simp [ofSection_eq (ht.comp _), ofSection_eq ht, h_eval]
+  rw [← ofSection_appLE t ht s landsIn_top, ofSection_eq ht, evalSection,
+    CommRingCat.comp_apply, ← ofSection_ΓSpecIso_inv φ, Iso.hom_inv_id_apply]
 
 /-- At a point that lands in `V`, a section over `U` and its restriction to `V` have the same
 value. -/
@@ -473,14 +486,6 @@ at `t ≫ p`. -/
 lemma ofSection_appTop (c : Γ(X, ⊤)) (A : CommRingCat) (t : Spec A ⟶ Y) :
     ofSection (p.appTop c) A t = ofSection c A (t ≫ p) := rfl
 
-/-- An element `r` of a ring `B`, read as a global section of `Spec B`, has the value `φ r` at the
-point given by a ring map `φ : B ⟶ A`. -/
-lemma ofSection_ΓSpecIso_inv (φ : B ⟶ A) (r : B) :
-    ofSection ((ΓSpecIso B).inv r) A (Spec.map φ) = φ r := by
-  have h_eval : evalSection (Spec.map φ) landsIn_top = (ΓSpecIso B).hom ≫ φ :=
-    ΓSpecIso_naturality φ
-  rw [ofSection_eq landsIn_top, h_eval, CommRingCat.comp_apply, Iso.inv_hom_id_apply]
-
 /-- A global section `c` of the open subscheme `U`, read as a section of `X` over `U`, has at
 `x ≫ U.ι` the value of `c` at `x`. -/
 lemma ofSection_topIso_hom (c : Γ(U, ⊤)) (x : Spec A ⟶ U.toScheme) :
@@ -531,9 +536,7 @@ lemma exists_ofSection_glue (p : Y ⟶ X) [Flat p] [Surjective p] [QuasiCompact 
   let T : Γ(𝔸, ⊤) := (ΓSpecIso _).inv (FreeCommRing.of 0)
   refine ⟨U.topIso.hom (d.appTop T), fun a A t ht hta ↦ ?_⟩
   -- Factor `t ≫ p` through `U`, and `t` through the fibre product.
-  obtain ⟨tU, htU⟩ : ∃ tU : Spec A ⟶ U.toScheme, tU ≫ U.ι = t ≫ p :=
-    ⟨_, IsOpenImmersion.lift_fac U.ι (t ≫ p)
-      (by simpa [Set.range_subset_iff] using fun y ↦ ht (mem_top y))⟩
+  obtain ⟨tU, htU⟩ := ht.exists_lift
   have value : tU ≫ d = specMap (FreeCommRing.lift ![f a A t]) := by
     rw [← lift_snd t tU htU.symm, assoc, fac,
       hq a A (Limits.pullback.lift t tU htU.symm) (by rwa [landsIn_preimage, lift_fst]), lift_fst]
@@ -587,7 +590,8 @@ lemma ext_of_dominant_of_isOpenCover (p : Y ⟶ X) [IsSchemeTheoreticallyDominan
     -- germs are values at the point `Spec 𝒪_x → Y`, where `h` applies
     change Y.presheaf.germ (p ⁻¹ᵁ U) x hx (p.app U s) = Y.presheaf.germ (p ⁻¹ᵁ U) x hx (p.app U s')
     rw [← ofSection_fromSpecStalk hx, ← ofSection_fromSpecStalk hx, app_eq_appLE,
-      ofSection_appLE p le_rfl s in_U, ofSection_appLE p le_rfl s' in_U, hs _ _ in_U, hs' _ _ in_U]
+      ofSection_appLE p le_rfl s in_U, ofSection_appLE p le_rfl s' in_U,
+      hs _ (Y.fromSpecStalk x ≫ p) in_U, hs' _ (Y.fromSpecStalk x ≫ p) in_U]
     exact h a _ _ in_U ha
   rw [← hs A t ht, ← hs' A t ht, sections_eq]
 
@@ -636,8 +640,13 @@ lemma isUnit_transition {i j : ι} {t : Spec A ⟶ X} (hi : LandsIn t (K.opens i
     (hj : LandsIn t (K.opens j)) : IsUnit (K.transition i j A t) :=
   IsUnit.of_mul_eq_one (K.transition j i A t) (transition_mul_transition K hi hj)
 
+/-- Pulling back along `q ≫ p` is pulling back along `p`, then along `q`. -/
 @[simp]
-lemma pull_comp : K.pull (q ≫ p) = (K.pull p).pull q := rfl
+lemma pull_comp : K.pull (q ≫ p) = (K.pull p).pull q := by
+  -- Deliberately not `rfl`: with a `rfl` proof the lemma is tagged `@[defeq]`, so `simp` rewrites
+  -- with it without recording a proof, and the kernel must then check the two pull-backs equal
+  -- for the concrete `p` and `q` by unfolding them to the structure sheaf.
+  cases K; rfl
 
 @[simp]
 lemma pull_id : K.pull (𝟙 X) = K := rfl
@@ -656,6 +665,31 @@ lemma IsSection.mul (hs : L.IsSection s) {r : κ → PointFn X} (hr : M.IsSectio
   obtain ⟨hc, hd⟩ : LandsIn t (L.opens c) ∧ LandsIn t (M.opens d) := by simpa using hj
   simp [hs.2 a c A t ha hc, hr.2 b d A t hb hd, mul_mul_mul_comm]
 
+/-- Let `π : Y ⟶ X` be flat, surjective and quasi-compact, let `w` be a section of the pullback of
+`M ⊗ L⁻¹` along `π` whose value at a point of `Y` depends only on its image in `X`, and let `s` be
+a section of `L`. For each chart `i` of `M`, the products `w (i, a) * s a` over the charts `a` of
+`L` descend to one function over `M.opens i` (they agree at points with the same image). -/
+private lemma exists_ofSection_eq_mul (π : Y ⟶ X) [Flat π] [Surjective π] [QuasiCompact π]
+    {w : κ × ι → PointFn Y} (hw : ((M.mul L.inv).pull π).IsSection w) (hs : L.IsSection s)
+    (h_fibre : ∀ (i : κ × ι) (B : CommRingCat) (t t' : Spec B ⟶ Y), t ≫ π = t' ≫ π →
+      LandsIn (t ≫ π) ((M.mul L.inv).opens i) → w i B t = w i B t') (i : κ) :
+    ∃ r : Γ(X, M.opens i), ∀ (a : ι) (B : CommRingCat) (t : Spec B ⟶ Y),
+      LandsIn (t ≫ π) (M.opens i) → LandsIn (t ≫ π) (L.opens a) →
+        ofSection r B (t ≫ π) = w (i, a) B t * s a B (t ≫ π) := by
+  have h_product := hw.mul (hs.pull π)
+  refine exists_ofSection_glue π (L.pull π).isOpenCover (fun a ↦ w (i, a) * (s a).pull π) ?_ ?_
+  · exact fun a ↦ (h_product.1 ((i, a), a)).mono (by simp [Scheme.Hom.preimage_inf])
+  · intro a b B t t' h_image hi ha hb
+    have ha' : LandsIn (t ≫ π) (L.opens a) := by simpa using ha
+    have hb' : LandsIn (t ≫ π) (L.opens b) := by simpa [h_image] using hb
+    -- With the chart of `M` fixed, the two transitions from `L` and `L.inv` cancel.
+    have h_agree := h_product.2 ((i, a), a) ((i, b), b) B t
+      (by simp [hi, ha']) (by simp [hi, hb'])
+    simp [PointFn.pull,
+      M.transition_self i B _ hi, one_mul, transition_mul_transition L hb' ha'] at h_agree
+    have h_same := h_fibre (i, b) B t t' h_image (by simp [hi, hb'])
+    simpa [← h_image, ← h_same] using h_agree
+
 /-- Let `π : Y ⟶ X` be flat, surjective and quasi-compact, and let `u` be a section of the
 pullback of `M ⊗ L⁻¹` along `π` whose value at a point of `Y` depends only on its image in `X`.
 Then the product of `u` with a section `s` of `L` descends to a section `r` of `M`, with `r i`
@@ -671,25 +705,8 @@ lemma exists_isSection_eq_mul (π : Y ⟶ X) [Flat π] [Surjective π] [QuasiCom
         LandsIn (t ≫ π) (M.opens i) → LandsIn (t ≫ π) (L.opens a) →
           r i A (t ≫ π) = u (i, a) A t * s a A (t ≫ π) := by
   have h_product := hu.mul (hs.pull π)
-  -- For fixed `i`, the products `u (i, a) * s a` agree at points with the same image, so they
-  -- descend to one function `r i` over `M.opens i`.
-  have h_descend (i : κ) : ∃ r : Γ(X, M.opens i),
-      ∀ (a : ι) (A : CommRingCat) (t : Spec A ⟶ Y),
-        LandsIn (t ≫ π) (M.opens i) → LandsIn (t ≫ π) (L.opens a) →
-          ofSection r A (t ≫ π) = u (i, a) A t * s a A (t ≫ π) := by
-    refine exists_ofSection_glue π (L.pull π).isOpenCover (fun a ↦ u (i, a) * (s a).pull π) ?_ ?_
-    · exact fun a ↦ (h_product.1 ((i, a), a)).mono (by simp [Scheme.Hom.preimage_inf])
-    · intro a b B t t' h_image hi ha hb
-      have ha' : LandsIn (t ≫ π) (L.opens a) := by simpa using ha
-      have hb' : LandsIn (t ≫ π) (L.opens b) := by simpa [h_image] using hb
-      -- With the chart of `M` fixed, the two transitions from `L` and `L.inv` cancel.
-      have h_agree := h_product.2 ((i, a), a) ((i, b), b) B t
-        (by simp [hi, ha']) (by simp [hi, hb'])
-      simp [PointFn.pull,
-        M.transition_self i B _ hi, one_mul, transition_mul_transition L hb' ha'] at h_agree
-      have h_same := h_fibre (i, b) B t t' h_image (by simp [hi, hb'])
-      simpa [← h_image, ← h_same] using h_agree
-  choose r hr using h_descend
+  -- For each `i`, the products `u (i, a) * s a` descend to a function `r i` over `M.opens i`.
+  choose r hr using exists_ofSection_eq_mul π hu hs h_fibre
   have r_sec : M.IsSection fun i : κ ↦ ofSection (r i) := by
     refine ⟨fun i ↦ isRegularOn_ofSection _, fun i j A t hi hj ↦ ?_⟩
     -- `r i = transition i j * r j` can be tested after composing with `π`, on the cover of

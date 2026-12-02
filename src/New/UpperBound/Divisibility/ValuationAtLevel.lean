@@ -58,6 +58,31 @@ open NumberField Finset Parameters Seesaw Ideal Quotient Space Kernel QuadField 
 
 variable {P : Parameters} (D : Data P) (ϑ : D.TameChar) [PadicPlace D.N]
 
+open scoped Classical in
+/-- Let `N` be the level prime, `b` the weight and `m` the number of lifts of `D`, let
+`g = diagPoint j S` and let `i ≤ 2 m`. At an infinite place `τ`, the component `(det g)_τ` (the
+finite part of `det (1, g)` sent to `ℂ_[N]` by `adeleExtension (ιₚ.comp (Φ τ))`) is `N⁻¹` if the
+conjugate induced prime `star (D.inducedPlace τ)` lies in `S` and `1` otherwise. As
+`D.liftWeight i τ ≤ 2 b`, the norm of `(det g)_τ` raised to `D.liftWeight i τ` is at most
+`N ^ (2 b)` in the first case and at most `1` in the second. -/
+lemma norm_adeleExtension_det_diagPoint_zpow_le {i : ℕ} (hi : i ≤ 2 * D.m) (j : ℕ)
+    (S : Finset (FinPlace D.E)) (τ : D.Φ) :
+    ‖adeleExtension (ιₚ.comp (Φ τ)) (G.det (s := 1) (1, D.diagPoint j S)).val.2‖ ^
+      (D.liftWeight i τ : ℤ) ≤
+      if star (D.inducedPlace τ) ∈ S then (D.N : ℝ) ^ (2 * D.b) else 1 := by
+  have h_det : adeleExtension (ιₚ.comp (Φ τ)) (G.det (s := 1) (1, D.diagPoint j S)).val.2 =
+      ((diagGL fun l : D.X j ↦ if l.isLeft then 1
+        else if star (D.inducedPlace τ) ∈ S then .mk0 ↑D.N NeZero.out else 1)⁻¹).val.det := by
+    -- `g` is unitary, so `det g` at `τ` is `det g⁻¹` at the conjugate embedding. The rewriting is
+    -- using the determinant formula for the unitary group.
+    rw [G.det_snd, ← star_star (det _), adeleExtension_star, ← det_conjTranspose,
+      ← U.inv_val_eq_conjTranspose, RingHom.map_det]
+    exact congrArg (fun g : GL (D.X j) ℂ_[D.N] ↦ g⁻¹.1.det) (D.map_adeleExtension_diagPoint j S τ)
+  rw [h_det]
+  split
+  · grw [← D.liftWeight_le_two_mul_b hi τ] <;> simp [norm_p_eq_inv, NeZero.one_le]
+  · simp
+
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.univ in
 open scoped Classical in
@@ -74,28 +99,10 @@ lemma norm_detCharAt_diagN_le {i : ℕ} (hi : i ≤ 2 * D.m) (k j : ℕ) (S : Fi
     ‖ιₚ (detCharAt (D.chainChar ϑ i).baseChange k
       (diagN (P := D.nonInducedPlaces) (N := D.N) (D.InitIndex j) S))‖ ≤
       ∏ τ : D.Φ, if star (D.inducedPlace τ) ∈ S then (D.N : ℝ) ^ (2 * D.b) else 1 := by
-  -- For `k = 0` the norm is a product over the infinite places `τ` of
-  -- `‖(det g)_τ‖ ^ D.liftWeight i τ`, where `g = diagPoint j S`, `(det g)_τ` is `N⁻¹` or `1`, and
-  -- `D.liftWeight i τ ≤ 2 b`.
-  have h_place (τ : D.Φ) :
-      ‖adeleExtension (ιₚ.comp (Φ τ)) (G.det (s := 1) (1, D.diagPoint j S)).val.2‖ ^
-        (D.liftWeight i τ : ℤ) ≤
-        if star (D.inducedPlace τ) ∈ S then (D.N : ℝ) ^ (2 * D.b) else 1 := by
-    have h_det : adeleExtension (ιₚ.comp (Φ τ)) (G.det (s := 1) (1, D.diagPoint j S)).val.2 =
-        ((diagGL fun l : D.X j ↦ if l.isLeft then 1
-          else if star (D.inducedPlace τ) ∈ S then .mk0 ↑D.N NeZero.out else 1)⁻¹).val.det := by
-      -- `g` is unitary, so `det g` at `τ` is `det g⁻¹` at the conjugate embedding. The rewriting is
-      -- using the determinant formula for the unitary group.
-      rw [G.det_snd, ← star_star (det _), adeleExtension_star, ← det_conjTranspose,
-        ← U.inv_val_eq_conjTranspose, RingHom.map_det]
-      exact congrArg (fun g : GL (D.X j) ℂ_[D.N] ↦ g⁻¹.1.det) (D.map_adeleExtension_diagPoint j S τ)
-    rw [h_det]
-    split
-    · grw [← D.liftWeight_le_two_mul_b hi τ] <;> simp [norm_p_eq_inv, NeZero.one_le]
-    · simp
   -- It suffices to take `k = 0`, where the character is `χ` at the determinant of the finite point.
-  -- As `χ` has weight `D.liftWeight i`, its norm there is the product of the factors bounded in
-  -- `h_place`.
+  -- As `χ` has weight `D.liftWeight i`, its norm there is the product over the infinite places `τ`
+  -- of `‖(det g)_τ‖ ^ D.liftWeight i τ`, where `g = diagPoint j S`; each factor is bounded in
+  -- `norm_adeleExtension_det_diagPoint_zpow_le`.
   grw [norm_detCharAt_diagN_anti (n' := D.InitIndex j) bot_le,
       ← atPlaces_embedGL (diagN (N := D.N) ..)]
   suffices ‖ιₚ ((D.chainChar ϑ i).baseChange.1 (detOn D.nonInducedPlaces (D.diagPoint j S).1))‖ ≤
@@ -112,7 +119,8 @@ lemma norm_detCharAt_diagN_le {i : ℕ} (hi : i ≤ 2 * D.m) (k j : ℕ) (S : Fi
     ext w
     simp [det_fst]
   refine (D.hasWeight_liftChar.norm_padic_eq_prod ιₚ _ h_arch).le.trans ?_
-  exact prod_le_prod₀ (by simp) fun τ _ ↦ by simpa using h_place τ
+  exact prod_le_prod₀ (by simp) fun τ _ ↦ by
+    simpa using D.norm_adeleExtension_det_diagPoint_zpow_le hi j S τ
 
 /-- Let `K = ℚ(√(-d))` with `d = P.d`, let `E ⊇ K` be the CM field and `N` the level prime of the
 admissible data `D` for `P`, and let `ιₚ : ℂ →+* ℂ_[N]` be the chosen embedding. There is an
@@ -184,22 +192,18 @@ lemma projOn_translateDatum_mem_standardData (x : D.Translations) (j : ℕ) (δ 
       (idem_mul_mem_Ô.1 hx_box w hw_box)
   · simp
 
-/-- Let `j < m`, and let `D.liftKernel ϑ j` be the theta kernel from `X_j` to `X_{j+1}` for the tame
-character `ϑ`. Take the Heisenberg translate `D.translateDatum x j` of the integral vacuum of
-`Hom (X_j, X_{j+1})`, and put on it (`schrodingerOpAt`), at the set `Σ_N = D.nonInducedPlaces` of
-places above `N`, the function `directDatum`: the indicator of the integral matrices whose last
-column is the last basis vector modulo `N`. The kernel of this datum multiplies the `N`-adic gauge
-(`weylGauge`, the largest absolute value of a coordinate) by at most `N ^ (f b)`, where `f` is the
-number of infinite places of `E` and `b` the weight. -/
-lemma schrodingerOpAt_directDatum_mem_raises (x : D.Translations) {j : ℕ} (hj : j < D.m) :
-    schrodingerOpAt (P := D.nonInducedPlaces) directDatum (D.translateDatum x j) ∈
-      (D.liftKernel ϑ j).raises (p := D.N) (1 : Gf D.E (D.X j)) (1 : Gf D.E (D.X (j + 1)))
-        (D.N ^ (D.f * D.b)) := by
-  -- By Fourier expansion modulo `N`, `c = N ^ (2 f n_{j+1} n_j)` times the datum `Θ` is an integral
-  -- combination of translates whose poles above `N` are simple and lie at the induced places. These
-  -- are cleared by a `δ` with `1 ≤ ‖ιₚ (δ̄ d)‖`, so `c • Θ` is a standard datum for `δ`. It loses
-  -- nothing, because the loss of such a datum is at most a power of `‖ιₚ (δ̄ d)‖⁻¹`.
-  obtain ⟨δ, hδ_norm, hδ_mem⟩ := D.exists_mem_inducedPlace_one_le_norm
+/-- Let `δ` in the integers of `K` lie in every induced place above `N`, and let `Θ` be the
+function `directDatum` put at the places above `N` on the translate `D.translateDatum x j`.
+Then `c • Θ`, with `c` the norm of `N` to the power the number of entries of `Hom (X_j, X_{j+1})`,
+is a standard datum for `δ`. -/
+private lemma smul_schrodingerOpAt_directDatum_mem_standardData (x : D.Translations) (j : ℕ)
+    {δ : 𝓞 P.K}
+    (hδ_mem : ∀ σ : D.Φ, algebraMap (𝓞 P.K) (𝓞 D.E) δ ∈ (D.inducedPlace σ).asIdeal) :
+    ((absNorm (span {(D.N : 𝓞 D.E)}) ^ Fintype.card (D.X (j + 1) × D.X j) : ℕ) : ℂ) •
+        (schrodingerOpAt (P := D.nonInducedPlaces) directDatum (D.translateDatum x j)).val ∈
+      Parameters.standardData (D.homX j) δ := by
+  -- By Fourier expansion modulo `N`, `c • Θ` is an integral combination of translates whose poles
+  -- above `N` are cleared by `δ`.
   obtain ⟨𝔪, hS, h𝔪⟩ : ∃ 𝔪 : Modulus D.E,
       𝔪.places = Set.range ((↑) : D.nonInducedPlaces → FinPlace D.E) ∧
       (univ.inf fun w : D.nonInducedPlaces ↦ w.val.asIdeal) ≤ 𝔪.ideal :=
@@ -236,9 +240,30 @@ lemma schrodingerOpAt_directDatum_mem_raises (x : D.Translations) {j : ℕ} (hj 
     exact (isAdmissibleCombination_schrodingerOp_of_reduction _ 𝔪 (B := 0) hN_mem hΨ id rfl
       (d := algebraMap _ _ δ') (by simpa using eq_zero_iff_mem.2 hδ'_mem)).smul_mem (by simp)
       h_translate
+  exact h_std
+
+/-- Let `j < m`, and let `D.liftKernel ϑ j` be the theta kernel from `X_j` to `X_{j+1}` for the tame
+character `ϑ`. Take the Heisenberg translate `D.translateDatum x j` of the integral vacuum of
+`Hom (X_j, X_{j+1})`, and put on it (`schrodingerOpAt`), at the set `Σ_N = D.nonInducedPlaces` of
+places above `N`, the function `directDatum`: the indicator of the integral matrices whose last
+column is the last basis vector modulo `N`. The kernel of this datum multiplies the `N`-adic gauge
+(`weylGauge`, the largest absolute value of a coordinate) by at most `N ^ (f b)`, where `f` is the
+number of infinite places of `E` and `b` the weight. -/
+lemma schrodingerOpAt_directDatum_mem_raises (x : D.Translations) {j : ℕ} (hj : j < D.m) :
+    schrodingerOpAt (P := D.nonInducedPlaces) directDatum (D.translateDatum x j) ∈
+      (D.liftKernel ϑ j).raises (p := D.N) (1 : Gf D.E (D.X j)) (1 : Gf D.E (D.X (j + 1)))
+        (D.N ^ (D.f * D.b)) := by
+  -- By Fourier expansion modulo `N`, `c = N ^ (2 f n_{j+1} n_j)` times the datum `Θ` is an integral
+  -- combination of translates whose poles above `N` are simple and lie at the induced places. These
+  -- are cleared by a `δ` with `1 ≤ ‖ιₚ (δ̄ d)‖`, so `c • Θ` is a standard datum for `δ`. It loses
+  -- nothing, because the loss of such a datum is at most a power of `‖ιₚ (δ̄ d)‖⁻¹`.
+  obtain ⟨δ, hδ_norm, hδ_mem⟩ := D.exists_mem_inducedPlace_one_le_norm
+  set Θ := schrodingerOpAt (P := D.nonInducedPlaces) directDatum (D.translateDatum x j)
+  let c : ℕ := absNorm (span {(D.N : 𝓞 D.E)}) ^ Fintype.card (D.X (j + 1) × D.X j)
   have hδ_ne : δ ≠ 0 := fun hδ ↦ by norm_num [hδ] at hδ_norm
   rw [← inv_smul_smul₀ (a := (c : ℂ)) (by simp [c, NeZero.ne]) Θ]
-  refine smul_mem_raises _ (mem_raises_of_standardData hδ_ne h_std) ?_
+  refine smul_mem_raises _ (mem_raises_of_standardData hδ_ne
+    (D.smul_schrodingerOpAt_directDatum_mem_standardData x j hδ_mem)) ?_
   -- The exponent `2 f n_{j+1} n_j` is at most `2 f n_m² ≤ f b`.
   unfold c
   grw [norm_star_piMBar_le_one, ← hδ_norm, absNorm_span_natCast, RingOfIntegers.rank,

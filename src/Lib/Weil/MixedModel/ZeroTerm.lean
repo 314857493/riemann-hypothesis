@@ -223,6 +223,15 @@ the image under its embedding ι of the frame k of the second. -/
 lemma comp_kAdelic : (D.comp D').kAdelic = D.kAdelic.fromCols (D.iAdelic * D'.kAdelic) := by
   simp [kAdelic, comp, fromCols_map, iAdelic, ratMap, Matrix.mul_assoc]
 
+/-- The adelic embedding of a composite splitting is the product of the two embeddings. -/
+lemma comp_iAdelic : (D.comp D').iAdelic = D.iAdelic * D'.iAdelic :=
+  (V.ratMap_mul_ratMap V₀ D.i D'.i).symm
+
+/-- The adelic frame `l` of a composite consists of the first `l` frame and the image of the
+second `l` frame under the first embedding. -/
+lemma comp_lAdelic : (D.comp D').lAdelic = D.lAdelic.fromCols (D.iAdelic * D'.lAdelic) := by
+  simp [lAdelic, comp, fromCols_map, iAdelic, ratMap, Matrix.mul_assoc]
+
 /-- Zero terms can be taken in stages. For splittings `D` of V over V₀ and `D'` of V₀ over V₁, the
 zero term of the composite splitting `D.comp D'` is the zero term of `D'` applied after that of `D`.
 Here the zero term along `k` is the map 𝒮(V) → 𝒮(V₀) sending f to y ↦ the mean of θ(ϱ(ιy + kb) f)
@@ -237,8 +246,7 @@ lemma zeroTerm_comp [WeilData E]
     (New.ratVectors E p) φ (Homeomorph.sumArrowHomeomorphProdArrow.continuous_invFun.comp
       continuous_swap) (by simp_all [φ, mem_ratVectors])
     fun b ↦ ⟨(b ∘ Sum.inr, b ∘ Sum.inl), Sum.elim_comp_inl_inr b⟩]
-  simp [φ, zeroTerm_apply, iAdelic, ratMap, comp, Matrix.mul_assoc, kAdelic, fromCols_map,
-    mulVec_add, add_right_comm, add_assoc]
+  simp [φ, zeroTerm_apply, comp_kAdelic, comp_iAdelic, mulVec_add, add_right_comm, add_assoc]
 
 /-- If the frame k′ of a second splitting D′ of V over V₀ has no l-coordinate in D and both
 splittings read off the same V₀-coordinate, then k′ is spanned by k, with its k-coordinates in D as
@@ -263,7 +271,8 @@ lemma zeroTerm_congr [WeilData E] (D : V.Splitting V₀ p) (D' : V.Splitting V�
   -- As `k` and `k'` are orthogonal, each has no `l`-coordinate in the other splitting, so each is
   -- spanned by the other.
   have hk_symm : D'.kᴴ * V.J * D.k = 0 := by
-    simpa [conjTranspose_J, Matrix.mul_assoc] using congrArg conjTranspose hk
+    rw [Matrix.mul_assoc] at hk ⊢
+    exact gram_eq_zero_symm V.conjTranspose_J hk
   have h_span : D.kAdelic * (D.kCoord * D'.kAdelic) = D'.kAdelic :=
     D.kAdelic_mul_kCoord_mul_kAdelic D' ((V.gram_at_point_eq_map D.k D'.k).trans (by simp [hk])) hiT
   have h_span_symm : D'.kAdelic * (D'.kCoord * D.kAdelic) = D.kAdelic :=
@@ -715,10 +724,9 @@ lemma zeroTerm_ne_zero : D.zeroTerm ≠ 0 := by
   intro h_zero
   have h_theta (f : 𝒮 V) : V.θ f = 0 := by
     simpa [slice, h_zero] using (D.hasSum_theta_slice f).tsum_eq.symm
-  have h_vac : V.vacElem = 0 := by
-    ext y
-    simpa [theta_rho] using h_theta (V.ϱ y V.vacElem)
-  simpa [h_vac] using V.dataInner_vacElem_vacElem
+  apply V.vacElem_ne_zero
+  ext y
+  simpa [theta_rho] using h_theta (V.ϱ y V.vacElem)
 
 /-- Let `D` be a Witt decomposition `V = (l E^p ⊕ k E^p) ⊥ ι V₀` over a CM field `E` with Weil data.
 Suppose `g` is adapted to `t` (`New.Space.Splitting.IsAdapted`): the columns of

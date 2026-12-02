@@ -81,32 +81,29 @@ namespace Splitting
 
 /-! ### The induced splittings and their frames -/
 
+omit [WeilData E] in
+/-- The Gram pairing in `V.hom T` of the Kronecker frames `A ⊗ (U J)ᵀ` and `B ⊗ (W J)ᵀ` is
+`(Aᴴ J_T B) ⊗ ((U J Wᴴ)ᴴ)ᵀ`. -/
+private lemma homSource_gram {m₁ m₂ : Type}
+    (A B : Matrix n' n' E) (U : Matrix m₁ n E) (W : Matrix m₂ n E) :
+    (A ⊗ₖ (U * V.J)ᵀ)ᴴ * (V.hom T).J * (B ⊗ₖ (W * V.J)ᵀ) =
+      (Aᴴ * T.J * B) ⊗ₖ ((U * V.J * Wᴴ)ᴴ)ᵀ := by
+  simp [conjTranspose_kronecker, conjTranspose_J, hom_J, Matrix.mul_assoc,
+    conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+
 /-- From a splitting (k, l, ι) of V over V₀, the splitting of Hom(V,T) over Hom(V₀,T) with
 frames J_T⁻¹⊗(k*J)ᵀ, 1⊗(l*J)ᵀ, 1⊗(J₀⁻¹ι*J)ᵀ; the first spans the maps killing k^⊥. -/
 def homSource : (V.hom T).Splitting (V₀.hom T) (n' × p) where
   k := T.J⁻¹ ⊗ₖ (D.kᴴ * V.J)ᵀ
   l := 1 ⊗ₖ (D.lᴴ * V.J)ᵀ
   i := 1 ⊗ₖ (V₀.J⁻¹ * D.iᴴ * V.J)ᵀ
-  gram_kk := by simp [conjTranspose_kronecker, conjTranspose_J, hom_J,
-    conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
-  gram_ll := by simp [conjTranspose_kronecker, conjTranspose_J, hom_J,
-    conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
-  gram_lk := by
-    rw [← conjTranspose_inj]
-    simp [-gram_kl, conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+  gram_kk := by simp [↓homSource_gram]
+  gram_ll := by simp [↓homSource_gram]
+  gram_lk := by simp [↓homSource_gram]
   gram_ii := by
-    rw [← conjTranspose_inj]
-    simp [conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
-  gram_ik := by
-    rw [← conjTranspose_inj]
-    simp [conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
-  gram_il := by
-    rw [← conjTranspose_inj]
-    simp [conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+    simp [↓homSource_gram, hom_J, Matrix.mul_assoc V₀.J⁻¹, ← Matrix.mul_assoc (D.iᴴ * V.J)]
+  gram_ik := by simp [↓homSource_gram, Matrix.mul_assoc V₀.J⁻¹]
+  gram_il := by simp [↓homSource_gram, Matrix.mul_assoc V₀.J⁻¹]
   card_eq := by
     simp [D.card_eq]
     ring

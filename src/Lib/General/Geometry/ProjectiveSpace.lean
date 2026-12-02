@@ -175,6 +175,11 @@ lemma IsHomogeneousCoords.landsIn_iff_isUnit (hv : L.IsHomogeneousCoords t v) (j
 lemma IsHomogeneousCoords.transition_eq_mul_inverse (hv : L.IsHomogeneousCoords t v)
     (hj : IsUnit (v j)) (k : ι) : L.transition j k A t = v k * (v j)⁻¹ʳ := (hv j).2 k hj
 
+/-- Multiplying the transition value by the unit coordinate `v j` gives `v k`. -/
+lemma IsHomogeneousCoords.transition_mul_eq (hv : L.IsHomogeneousCoords t v)
+    (hj : IsUnit (v j)) (k : ι) : L.transition j k A t * v j = v k :=
+  (Ring.eq_mul_inverse_iff_mul_eq _ _ _ hj).1 (hv.transition_eq_mul_inverse hj k)
+
 /-- A vector `v` is a vector of homogeneous coordinates of `t` once `t` lands in `U_j` exactly
 when `v j` is a unit, and `g_jk(t) = v_k/v_j` whenever `v j` is a unit. -/
 lemma IsHomogeneousCoords.intro (h_lands : ∀ j : ι, LandsIn t (L.opens j) ↔ IsUnit (v j))
@@ -241,11 +246,9 @@ global section of L: each g_ij is regular on U_i, and g_ij = g_ik g_kj on U_i �
 lemma IsLinearSystem.isSection (j : ι) {L : LineBundle X ι} (hL : L.IsLinearSystem) :
     L.IsSection fun i : ι ↦ L.transition i j := by
   refine ⟨fun i ↦ hL.isRegularOn_transition i j, fun i k A t hi hk ↦ ?_⟩
-  have h_unit : IsUnit (L.transition i k A t) := L.isUnit_transition hi hk
-  have h_ratio : L.transition k j A t = L.transition i j A t * (L.transition i k A t)⁻¹ʳ :=
-    (hL.isHomogeneousCoords_transition hi).transition_eq_mul_inverse h_unit j
   change L.transition i j A t = L.transition i k A t * L.transition k j A t
-  rw [h_ratio, mul_left_comm, Ring.mul_inverse_cancel _ h_unit, mul_one]
+  exact ((hL.isHomogeneousCoords_transition hi).transition_mul_eq
+    (L.isUnit_transition hi hk) j).symm.trans (mul_comm ..)
 
 /-- The pull-back of a linear system along a morphism is a linear system. -/
 lemma IsLinearSystem.pull (p : Y ⟶ X) (hL : L.IsLinearSystem) : (L.pull p).IsLinearSystem where
@@ -300,8 +303,8 @@ lemma map (hv : L.IsHomogeneousCoords t v) {R : CommRingCat} (hL : L.IsLinearSys
     L.IsHomogeneousCoords (Spec.map (R := A) (S := R) φ ≫ t) (φ ∘ v) := by
   -- In the chart i the vector v is v i times the coordinates g_ij, which are regular there.
   have h_chart : LandsIn t (L.opens i) := (hv.landsIn_iff_isUnit i).2 hi
-  have h_scale (j : ι) : v j = v i * L.transition i j A t := by
-    simp [hv.transition_eq_mul_inverse hi, mul_left_comm (v i), Ring.mul_inverse_cancel _ hi]
+  have h_scale (j : ι) : v j = v i * L.transition i j A t :=
+    (hv.transition_mul_eq hi j).symm.trans (mul_comm ..)
   have h_eq : φ ∘ v = φ (v i) • fun j : ι ↦ L.transition i j R (Spec.map φ ≫ t) :=
     funext fun j ↦ by simp [hL.isRegularOn_transition i j φ t h_chart, h_scale j]
   rw [h_eq]
@@ -523,8 +526,8 @@ lemma picClass_eq_of_isHomogeneousCoords {N : LineBundle X κ} {s : κ → ι �
   -- `N.transition b.2 a.2`.
   change s a.2 a.1 A t = L.transition a.1 b.1 A t * N.transition b.2 a.2 A t * s b.2 b.1 A t
   have hbL : LandsIn t (L.opens b.1) := hb.mono inf_le_left
-  rw [(h_coords b.1 A t hbL).transition_eq_mul_inverse (h_unit b A t hb), mul_assoc,
-    inverse_mul_cancel_right _ _ (h_unit b A t hb), h_trans a.2 _ _ A t (ha.mono inf_le_left) hbL]
+  rw [mul_assoc, (h_coords b.1 A t hbL).transition_mul_eq (h_unit b A t hb),
+    h_trans a.2 _ _ A t (ha.mono inf_le_left) hbL]
 
 /-- Let `s j` (`j : κ`, with `κ` finite) be sections of the line bundle `L` on `X`, where `s j i` is
 the function of `s j` on the chart `L.opens i`. Suppose that they have no common zero at the
@@ -786,11 +789,8 @@ lemma IsHomogeneousCoords.pi {A : CommRingCat} {t : Spec A ⟶ X} {v : (a : Λ) 
   refine .intro (fun j ↦ ?_) fun j k h_unit ↦ ?_
   · simp [landsIn_iInf, fun a : Λ ↦ (h a).landsIn_iff_isUnit]
   · have h_factor (a : Λ) : IsUnit (v a (j a)) := IsUnit.prod_univ_iff.1 h_unit a
-    have h_mul (a : Λ) : (N a).transition (j a) (k a) A t * v a (j a) = v a (k a) := by
-      rw [(h a).transition_eq_mul_inverse (h_factor a),
-        Ring.inverse_mul_cancel_right _ _ (h_factor a)]
     rw [Ring.eq_mul_inverse_iff_mul_eq _ _ _ h_unit]
-    simp [← prod_mul_distrib, h_mul]
+    simp [← prod_mul_distrib, fun a : Λ ↦ (h a).transition_mul_eq (h_factor a) (k a)]
 
 /-- The Segre product of a finite family of linear systems is a linear system. -/
 lemma IsLinearSystem.pi (h : ∀ a : Λ, (N a).IsLinearSystem) : (pi N).IsLinearSystem where

@@ -181,15 +181,12 @@ lemma convIndicator_mapDomain_liftResidue [hw : IsConjApart w]
       (mapDomain (fun s : ∀ i : ι, GL n (ResField (w i)) ↦ (liftResidue s).val) a)).val k.val =
       a.coeff (stdLevel.reduceFamily w k) := by
   classical
-  induction a using induction_linear with
-  | zero => simp
-  | add a b ha hb =>
-    simp [mapDomain_add, ha, hb]
-  | single s c =>
-    have h_iff : (liftResidue s).val⁻¹ * k.val ∈ levelOf w ⊥ ↔ s = stdLevel.reduceFamily w k := by
-      rw [← Subgroup.coe_inv, ← Subgroup.coe_mul, coe_mem_levelOf_bot, map_mul, map_inv,
-        reduceFamily_liftResidue, inv_mul_eq_one]
-    simp [convIndicator_single, Finsupp.single_apply, h_iff]
+  have h_coset (s : ∀ i : ι, GL n (ResField (w i))) :
+      (liftResidue s).val⁻¹ * k.val ∈ levelOf w ⊥ ↔ s = stdLevel.reduceFamily w k := by
+    rw [← Subgroup.coe_inv, ← Subgroup.coe_mul, coe_mem_levelOf_bot, map_mul, map_inv,
+      reduceFamily_liftResidue, inv_mul_eq_one]
+  conv_lhs => rw [← sum_coeff_single a, mapDomain_sum]
+  simp +contextual [Finsupp.sum, convIndicator_single, h_coset]
 
 /-- For places `w i`, none conjugate to another or to itself, the test function `convIndicator` of
 an element of the group algebra of their finite groups, lifted by the section `liftResidue` of
@@ -201,14 +198,9 @@ lemma convIndicator_mapDomain_liftResidue_of_notMem [hw : IsConjApart w]
     (a : ℂ[∀ i : ι, GL n (ResField (w i))]) {g : Gf E n} (hg : g ∉ stdLevel E n) :
     (convIndicator hK_open hK_compact
       (mapDomain (fun s : ∀ i : ι, GL n (ResField (w i)) ↦ (liftResidue s).val) a)).val g = 0 := by
-  induction a using induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [mapDomain_add, ha, hb]
-  | single s c =>
-    have h_notMem : (liftResidue s).val⁻¹ * g ∉ levelOf w ⊥ := fun h_mem ↦
-      hg (((stdLevel E n).mul_mem_cancel_left (inv_mem (liftResidue s).property)).1
-        (levelOf_le_stdLevel h_mem))
-    rw [mapDomain_single, convIndicator_single, ite_eq_right h_notMem]
+  refine convIndicator_mapDomain_eq_zero hK_open hK_compact a fun s _ h_mem ↦ ?_
+  exact hg (((stdLevel E n).mul_mem_cancel_left (inv_mem (liftResidue s).property)).1
+    (levelOf_le_stdLevel h_mem))
 
 variable [DecidableEq ι]
 

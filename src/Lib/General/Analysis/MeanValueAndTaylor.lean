@@ -4,16 +4,16 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 import TauCeti.Analysis.Analytic.TaylorSeries
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Deriv.Second
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.Geometry.Manifold.Algebra.SMul
-import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Speed
 import Lib.General.Measure.IdempotentKernel
+public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Circle means, Taylor series at zero, a power bound, and smooth matrix operations
@@ -30,8 +30,8 @@ The definition `New.taylorAtZero f` is the formal power series whose `n`-th coef
 
 * `New.taylorAtZero_mul`, `New.taylorAtZero_comp_mul`, `New.eq_of_taylorAtZero_eq`: Taylor series
   at 0 of products and of `z ↦ f (a * z)`; such a series determines an entire function.
-* `New.integral_eq_of_circle_mean`: an integral is unchanged when the integrand is replaced by its
-  mean over a family of measure preserving maps indexed by the circle `ℝ / ℤ`.
+* `New.integral_eq_of_probability_mean`: an integral is unchanged when the integrand is
+  averaged over measure preserving maps with respect to a probability measure.
 * `New.integral_comp_toCircle_eq_apply_zero`: the mean value property over the unit circle of a
   function holomorphic on the closed unit disc, for the Haar probability measure of `ℝ / ℤ`.
 * `New.le_of_halving`: let `c ≥ 0`. A function bounded above is at most `c` if each of its bounds
@@ -53,19 +53,21 @@ section CircleMean
 
 open MeasureTheory Real AddCircle
 
-/-- Averaging over a family of measure preserving maps. Let `μ` be s-finite. Let `T θ`, for `θ` in
-`ℝ / ℤ`, be jointly measurable maps that preserve `μ`. If `f` is integrable and the mean of
-`f (T θ x)` over `θ` is `g x` for every `x`, then `f` and `g` have the same integral. -/
-theorem New.integral_eq_of_circle_mean {G : Type*} [MeasurableSpace G] {μ : Measure G} [SFinite μ]
-    {f g : G → ℂ} {T : UnitAddCircle → G → G} (hT_meas : Measurable T.uncurry)
-    (hT : ∀ θ : UnitAddCircle, MeasurePreserving (T θ) μ μ) (hf : Integrable f μ)
-    (h_mean : ∀ x : G, ∫ θ : UnitAddCircle, f (T θ x) = g x) :
+/-- Averaging over a probability space of measure preserving maps leaves the integral unchanged.
+Suppose `μ` is s-finite and the maps `T θ` preserve `μ` and are jointly measurable.
+If `f` is integrable and `g x` is the average of `f (T θ x)`, then `f` and `g` have the same
+integral. -/
+theorem New.integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [MeasurableSpace Ω]
+    {μ : Measure G} [SFinite μ] {ν : Measure Ω} [IsProbabilityMeasure ν]
+    {f g : G → ℂ} {T : Ω → G → G} (hT_meas : Measurable T.uncurry)
+    (hT : ∀ θ : Ω, MeasurePreserving (T θ) μ μ) (hf : Integrable f μ)
+    (h_mean : ∀ x : G, ∫ θ : Ω, f (T θ x) ∂ν = g x) :
     ∫ x : G, f x ∂μ = ∫ x : G, g x ∂μ := by
   -- Fubini's theorem: average over `θ` last; each `T θ` preserves `μ`, so the inner integral is
   -- then the integral of `f`.
-  calc ∫ x : G, f x ∂μ = ∫ _ : UnitAddCircle, ∫ x : G, f x ∂μ := by simp [Measure.real]
-    _ = ∫ x : G, (∫ θ : UnitAddCircle, f (T θ x)) ∂μ :=
-      (integral_integral_skew_product (fun θ ↦ (hT θ).map_eq) (hf.comp_snd _) hT_meas).symm
+  calc ∫ x : G, f x ∂μ = ∫ _ : Ω, (∫ x : G, f x ∂μ) ∂ν := by simp
+    _ = ∫ x : G, (∫ θ : Ω, f (T θ x) ∂ν) ∂μ :=
+      (integral_integral_skew_product (fun θ ↦ (hT θ).map_eq) (hf.comp_snd ν) hT_meas).symm
     _ = ∫ x : G, g x ∂μ := by simp only [h_mean]
 
 /-- The mean value property: the mean over the unit circle of a function holomorphic on the closed
@@ -240,14 +242,9 @@ variable {X l m o : Type*}
 lemma exists_contDiff_eventuallyEq {Y : Type*} [FiniteDimensional ℝ X] [NormedAddCommGroup Y]
     [NormedSpace ℝ Y] {f : X → Y} {x : X} (hf : ContDiffAt ℝ ω f x) :
     ∃ g : X → Y, ContDiff ℝ ∞ g ∧ g =ᶠ[nhds x] f := by
-  -- Multiply `f` by a bump function supported in the neighbourhood of `x` where `f` is analytic.
-  have h_near : {y : X | ContDiffAt ℝ ω f y} ∈ nhds x := hf.eventually (by simp)
-  obtain ⟨b, -, (h_supp : tsupport b ⊆ {y : X | ContDiffAt ℝ ω f y})⟩ :=
-    (SmoothBumpFunction.nhds_basis_tsupport (I := modelWithCornersSelf ℝ X) x).mem_iff.1 h_near
-  refine ⟨fun y ↦ b y • f y, ?_, b.eventuallyEq_one.mono fun y (hy : b y = 1) ↦ by simp [hy]⟩
-  refine (contMDiff_of_tsupport fun y hy ↦ ?_).contDiff
-  have hf_y : ContDiffAt ℝ ω f y := h_supp (tsupport_smul_subset_left _ _ hy)
-  exact b.contMDiffAt.smul (hf_y.contMDiffAt.of_le le_top)
+  obtain ⟨s, hs, hfs⟩ := hf.contDiffOn (m := ∞) (by simp) (by simp)
+  obtain ⟨g, hg, _, hgf⟩ := hfs.exists_contDiff_eventuallyEq_of_finiteDimensional hs
+  exact ⟨g, hg, hgf⟩
 
 /-- Complex conjugation is smooth over `ℝ`, of every order `N`. -/
 @[fun_prop]

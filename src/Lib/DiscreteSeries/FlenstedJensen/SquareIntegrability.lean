@@ -457,6 +457,32 @@ theorem integral_mul_dsCoeff_translate (hg : l.HasLargeGap A) {w : USign ε → 
   -- cancel the constant `kTypeNormSq`
   simpa [mul_left_comm (w _), mul_assoc, integral_const_mul, ne_of_gt] using h_eq
 
+/-- Let `β` be a bump on `U(diag ε)` with `β(g) = b(g g*)² c_λ(g)` for a bump `b` at `0`, where
+`c_λ = l.dsCoeff` and `l` has gap 500n³+A. Then the smearing of `c_λ` by `β` is the multiple
+`∫ β(g⁻¹) c_λ(g) dg` of `c_λ`. -/
+private lemma smear_dsCoeffSmooth_eq_smul (hg : l.HasLargeGap A)
+    (b : ContDiffBump (0 : Matrix n n ℂ)) {β : Bumps ε}
+    (hβ : ∀ g : USign ε, β.val.val g = ↑(b (g * star g.val.val) ^ 2) * l.dsCoeff g) :
+    (smear l.dsCoeffSmooth.val) β =
+      ((∫ g : USign ε, β.val.val g⁻¹ * l.dsCoeff g) • l.dsCoeffSmooth).val := by
+  -- `g ↦ β g⁻¹` has the left `K`-type of `conj c_λ`, as `b (g⁻¹ g⁻¹*)` is left `K`-invariant in `g`
+  have h_type (g : USign ε) :
+      ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * β.1.1 (k.1⁻¹ * g)⁻¹ ∂haarK ε =
+        l.lowestKType.kTypeNormSq * β.val.val g⁻¹ := by
+    set c : ℂ := ↑(b (g⁻¹.val.val * star g⁻¹.val.val) ^ 2) with hc
+    have h_translate (k : maxCompactU ε) : β.1.1 (k.1⁻¹ * g)⁻¹ = c * l.dsCoeff ↑(g⁻¹ * k) := by
+      simp [hβ, hc, star, ← maxCompactU.coe_inv, mul_assoc]
+    have h_proj :
+        ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * l.dsCoeff ↑(g⁻¹ * k) ∂haarK ε =
+          l.lowestKType.kTypeNormSq * l.dsCoeff ↑g⁻¹ := by
+      simpa using integral_conj_weightMinors_lowestKType_mul_dsCoeff hg g⁻¹ 1
+    simp_rw [h_translate, mul_left_comm _ c]
+    rw [integral_const_mul, h_proj, hβ, mul_left_comm]
+  ext x
+  have hβ_int : Integrable fun g : USign ε ↦ β.val.val g⁻¹ := by
+    simpa using integrable_bump_inv_smul (E := ℂ) 1 β
+  simpa [mul_comm (dsCoeff ..)] using integral_mul_dsCoeff_translate hg hβ_int h_type x 1
+
 variable [Nonempty n]
 
 /-- Let the index type n be nonempty, and let l = 2λ have gap 500n³+A, where n is its cardinality.
@@ -483,25 +509,6 @@ theorem exists_smear_dsCoeffSmooth_eq (hg : l.HasLargeGap A) (f : l.DsModule) :
   obtain ⟨β, hβ⟩ : ∃ β : Bumps ε, ∀ g : USign ε,
       β.val.val g = ↑(b (g * star g.val.val) ^ 2) * l.dsCoeff g :=
     ⟨⟨⟨_, ⟨_, h_smooth⟩, funext fun g ↦ by simp [← hP_apply]⟩, h_supp⟩, fun _ ↦ rfl⟩
-  -- `g ↦ β g⁻¹` has the left `K`-type of `conj c_λ`, as `b (g⁻¹ g⁻¹*)` is left `K`-invariant in `g`
-  have h_type (g : USign ε) :
-      ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * β.1.1 (k.1⁻¹ * g)⁻¹ ∂haarK ε =
-        l.lowestKType.kTypeNormSq * β.val.val g⁻¹ := by
-    set c : ℂ := ↑(b (g⁻¹.val.val * star g⁻¹.val.val) ^ 2) with hc
-    have h_translate (k : maxCompactU ε) : β.1.1 (k.1⁻¹ * g)⁻¹ = c * l.dsCoeff ↑(g⁻¹ * k) := by
-      simp [hβ, hc, star, ← maxCompactU.coe_inv, mul_assoc]
-    have h_proj :
-        ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * l.dsCoeff ↑(g⁻¹ * k) ∂haarK ε =
-          l.lowestKType.kTypeNormSq * l.dsCoeff ↑g⁻¹ := by
-      simpa using integral_conj_weightMinors_lowestKType_mul_dsCoeff hg g⁻¹ 1
-    simp_rw [h_translate, mul_left_comm _ c]
-    rw [integral_const_mul, h_proj, hβ, mul_left_comm]
-  have h_smear : (smear l.dsCoeffSmooth.val) β =
-      ((∫ g : USign ε, β.val.val g⁻¹ * l.dsCoeff g) • l.dsCoeffSmooth).val := by
-    ext x
-    have hβ_int : Integrable fun g : USign ε ↦ β.val.val g⁻¹ := by
-      simpa using integrable_bump_inv_smul (E := ℂ) 1 β
-    simpa [mul_comm (dsCoeff ..)] using integral_mul_dsCoeff_translate hg hβ_int h_type x 1
   -- the factor is the integral of `b(…)² |c_λ(g)|² ≥ 0`, which is positive at `g = 1`
   have h_factor : ∫ g, β.val.val g⁻¹ * l.dsCoeff g ≠ 0 := by
     have h_pos : 0 < ∫ g : USign ε, ‖β.val.val g⁻¹ • l.dsCoeff g‖ :=
@@ -511,7 +518,8 @@ theorem exists_smear_dsCoeffSmooth_eq (hg : l.HasLargeGap A) (f : l.DsModule) :
     simpa [hβ, ↓dsCoeff_inv hg, ← ofReal_pow, ← ofReal_mul, mul_assoc, conj_mul',
       integral_complex_ofReal] using h_pos.ne'
   let S : Submodule ℂ (SmoothU ε ℂ) := (smear l.dsCoeffSmooth.val).range.submoduleOf (SmoothU ε ℂ)
-  have h_generator : l.dsCoeffSmooth ∈ S := (smul_mem_iff _ h_factor).1 ⟨β, h_smear⟩
+  have h_generator : l.dsCoeffSmooth ∈ S :=
+    (smul_mem_iff _ h_factor).1 ⟨β, smear_dsCoeffSmooth_eq_smul hg b hβ⟩
   refine mem_sInf.1 f.property S ⟨h_generator, ?_⟩
   rintro i j - v ⟨α, hα⟩
   exact ⟨_, rightDeriv_smear _ _ hα _⟩
@@ -675,7 +683,8 @@ theorem rightRegularL2_toL2_eq_smear (hg : l.HasLargeGap A) {y : l.DsModule} {α
     simpa using (integral_conv (· * g) (hw.inner_const 1) (integrable_bump_inv_smul (E := ℂ) 1 α)
       (.of_continuous ⟨1, norm_dsCoeff_le_one hg⟩)).1
   rw [hg.inner_smear_rightRegularL2_toL2_dsGenerator, ← toLp_toSimpleFunc w]
-  simpa [toL2, inner_toLp_rightRegularL2_toLp, -map_mul, ← hα, mul_left_comm, mul_comm,
+  simpa [toL2, inner_toLp_rightRegularL2_toLp, -map_mul, ← hα,
+    mul_left_comm (α.val.val _) (↑√l.formalDegree), mul_comm (conj (toSimpleFunc w _)),
     inner_smul_right_eq_smul, mul_assoc, integral_const_mul, ne_of_gt] using h_swap
 
 /-- The action `dsAction` of `gl n` on `U(𝔤) c_λ` is the derivative, along `toL2`, of right
@@ -822,6 +831,50 @@ theorem conjTranspose_mul_signMatrix_mul_curve (g : USign ε) (t : ℝ) :
     module
   · simp [inverse_non_unit _ hu]
 
+/-- Let `n` be a nonempty finite type and `A` a complex `n × n` matrix with operator norm `‖A‖ < 1`.
+For `t ∈ [0, 1]`, the curve `γ s = 1 + s • A * (1 - ((s - 1) / 2) • A)⁻¹` (where the ring inverse of
+a non-unit is `0`) is differentiable at `t`, with `‖γ t‖ ≤ 3` and derivative `γ'` satisfying
+`‖γ'‖ ≤ 4 * ‖A‖`. -/
+private lemma exists_hasDerivAt_curve {A : Matrix n n ℂ} (hA : ‖A‖ < 1)
+    {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    let u (s : ℝ) : Matrix n n ℂ := 1 - ((s - 1) * 2⁻¹) • A
+    ∃ γ' : Matrix n n ℂ,
+      HasDerivAt (fun s ↦ 1 + s • A * (u s)⁻¹ʳ) γ' t ∧
+      ‖1 + t • A * (u t)⁻¹ʳ‖ ≤ 3 ∧ ‖γ'‖ ≤ 4 * ‖A‖ := by
+  intro u
+  rcases ht with ⟨ht₀, ht₁⟩
+  have small : ‖((t - 1) * 2⁻¹) • A‖ ≤ 2⁻¹ := by
+    grw [norm_smul, hA, norm_eq_abs]
+    grind
+  -- `u t` is a unit `w` with `‖w⁻¹‖ ≤ 2`, by the geometric series.
+  let w : (Matrix n n ℂ)ˣ := Units.oneSub _ (small.trans_lt two_inv_lt_one)
+  have hγ : 1 + t • A * (u t)⁻¹ʳ = 1 + t • (A * w⁻¹) := by simp [← inverse_unit, u, w]
+  have norm_inv_le : ‖w⁻¹.val‖ ≤ 2 := by
+    refine (tsum_geometric_le_of_norm_lt_one _ (small.trans_lt two_inv_lt_one)).trans ?_
+    grw [small]
+    bound
+  -- The derivative of `γ` at `t`, from that of the inverse at the unit `w`.
+  let γ' : Matrix n n ℂ := t • (2 : ℝ)⁻¹ • (A * (w⁻¹ * (A * w⁻¹))) + A * w⁻¹
+  have hγ' : HasDerivAt (fun s ↦ 1 + s • A * (u s)⁻¹ʳ) γ' t := by
+    have hw : u t = w.val := by simp [u, w]
+    have h_u : HasDerivAt u (-((2 : ℝ)⁻¹ • A)) t := by
+      simpa [u] using ((((hasDerivAt_id t).sub_const 1).mul_const 2⁻¹).smul_const A).const_sub 1
+    have h_inv : HasDerivAt (fun s ↦ (u s)⁻¹ʳ) ((2 : ℝ)⁻¹ • (w⁻¹.val * (A * w⁻¹.val))) t := by
+      simpa [Function.comp_def, mul_assoc] using
+        (hasFDerivAt_ringInverse (𝕜 := ℝ) w).comp_hasDerivAt_of_eq t h_u hw.symm
+    -- the product rule, then the derivative is rearranged into `γ'`
+    refine ((((hasDerivAt_id t).smul_const A).mul h_inv).const_add 1).congr_deriv ?_
+    rw [hw, inverse_unit, one_smul, id, smul_mul_assoc, mul_smul_comm, add_comm]
+  have norm_γ : ‖1 + t • A * (u t)⁻¹ʳ‖ ≤ 3 := by
+    grw [hγ, norm_add_le, norm_smul, norm_mul_le, norm_inv_le, hA, norm_of_nonneg ht₀, ht₁]
+    norm_num
+  have norm_γ' : ‖γ'‖ ≤ 4 * ‖A‖ := by
+    grw [norm_add_le, norm_smul, norm_smul, norm_mul_le, norm_mul_le, norm_mul_le, norm_inv_le,
+      norm_inv_le, norm_of_nonneg ht₀, ht₁]
+    norm_num
+    nlinarith [norm_nonneg A]
+  exact ⟨γ', hγ', norm_γ, norm_γ'⟩
+
 /-- For l = 2λ a parameter of gap 500n³+B with all |l_a| ≤ L, and x, g in U(diag ε):
 |c_λ(xg) − c_λ(x)| ≤ 100(n+L+1)⁵‖g−1‖, in the operator norm. -/
 theorem norm_dsCoeff_sub_le [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L) (x g : USign ε) :
@@ -839,38 +892,12 @@ theorem norm_dsCoeff_sub_le [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L)
     (conjTranspose_mul_signMatrix_mul_curve g t)
   have deriv_le : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∃ D : ℂ,
       HasDerivAt (fun t ↦ l.dsCoeff (x * γ t :)) D t ∧ ‖D‖ ≤ 100 * (card n + L + 1) ^ 5 * ‖A‖ := by
-    rintro t ⟨ht₀, ht₁⟩
-    have small : ‖((t - 1) * 2⁻¹) • A‖ ≤ 2⁻¹ := by
-      grw [norm_smul, hA, norm_eq_abs]
-      grind
-    -- `u t` is a unit `w` with `‖w⁻¹‖ ≤ 2`, by the geometric series.
-    let w : (Matrix n n ℂ)ˣ := Units.oneSub _ (small.trans_lt two_inv_lt_one)
-    have hγ : (γ t).val.val = 1 + t • (A * w⁻¹) := by simp [γ, ← inverse_unit, u, w]
-    have norm_inv_le : ‖w⁻¹.val‖ ≤ 2 := by
-      refine (tsum_geometric_le_of_norm_lt_one _ (small.trans_lt two_inv_lt_one)).trans ?_
-      grw [small]
-      bound
-    -- The derivative of `γ` at `t`, from that of the inverse at the unit `w`.
-    let γ' : Matrix n n ℂ := t • (2 : ℝ)⁻¹ • (A * (w⁻¹ * (A * w⁻¹))) + A * w⁻¹
-    have hγ' : HasDerivAt (fun t ↦ (x * γ t).val.val) (x * γ') t := by
-      have hw : u t = w.val := by simp [u, w]
-      have h_u : HasDerivAt u (-((2 : ℝ)⁻¹ • A)) t := by
-        simpa [u] using ((((hasDerivAt_id t).sub_const 1).mul_const 2⁻¹).smul_const A).const_sub 1
-      have h_inv : HasDerivAt (fun s ↦ (u s)⁻¹ʳ) ((2 : ℝ)⁻¹ • (w⁻¹.val * (A * w⁻¹.val))) t := by
-        simpa [Function.comp_def, mul_assoc] using
-          (hasFDerivAt_ringInverse (𝕜 := ℝ) w).comp_hasDerivAt_of_eq t h_u hw.symm
-      -- the product rule, then the derivative is rearranged into `x * γ'`
-      refine
-        (((((hasDerivAt_id t).smul_const A).mul h_inv).const_add 1).const_mul x.1.1).congr_deriv ?_
-      rw [hw, inverse_unit, one_smul, id, smul_mul_assoc, mul_smul_comm, add_comm]
-    have norm_γ : ‖(γ t).val.val‖ ≤ 3 := by
-      grw [hγ, norm_add_le, norm_smul, norm_mul_le, norm_inv_le, hA, norm_of_nonneg ht₀, ht₁]
-      norm_num
-    have norm_γ' : ‖γ'‖ ≤ 4 * ‖A‖ := by
-      grw [norm_add_le, norm_smul, norm_smul, norm_mul_le, norm_mul_le, norm_mul_le, norm_inv_le,
-        norm_inv_le, norm_of_nonneg ht₀, ht₁]
-      norm_num
-      nlinarith [norm_nonneg A]
+    intro t ht
+    obtain ⟨γ', hγ', norm_γ, norm_γ'⟩ :
+        ∃ γ' : Matrix n n ℂ, HasDerivAt (fun s ↦ (γ s).val.val) γ' t ∧
+          ‖(γ t).val.val‖ ≤ 3 ∧ ‖γ'‖ ≤ 4 * ‖A‖ :=
+      exists_hasDerivAt_curve hA ht
+    have hγ' : HasDerivAt (fun t ↦ (x * γ t).val.val) (x * γ') t := hγ'.const_mul x.1.1
     have direction : x * γ' = (x * γ t).val * ((γ t)⁻¹.val.val * γ') := by simp [mul_assoc]
     refine ⟨_, hasDerivAt_curve l.dsCoeffSmooth (hγ'.congr_deriv direction), ?_⟩
     calc _ ≤ (card n + 1) ^ 4 * (card n + L + 1) * ‖(γ t)⁻¹.val.val * γ'‖ :=

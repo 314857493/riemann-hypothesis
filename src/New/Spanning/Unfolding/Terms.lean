@@ -28,9 +28,10 @@ algebraic integers.
   the unipotent character, the vectors common to the two flags of a term, and its cell rank.
 * `New.Filling.IsNear`: `γ` is near if some boxed point `y` (`New.Filling.boxedPoints`) has `γ⁻¹ y`
   boxed.
-* `New.Filling.map_termDisc_eq_norm`: a norm identity, which
-  makes `S.termDisc γ` real and nonnegative at every infinite place. So `S.termDisc γ` is totally
-  positive or zero (`New.Filling.termDisc_pos_or_eq_zero`).
+* `New.Filling.mul_dotProduct_comp_indexX₀_eq_sub` gives the norm identity over `E`.
+  `New.Filling.map_termDisc_eq_norm` uses its sum of squares at an infinite place to show
+  `S.termDisc γ` is real and nonnegative there. It is totally positive or zero
+  (`New.Filling.termDisc_pos_or_eq_zero`).
 * `New.Filling.IsNear.norm_frameProducts_le`, `New.Filling.IsNear.norm_map_leadingMinor_sq_le`: for
   a near term, the Gram entries and the leading minors are bounded by powers of the size parameter
   `S.b`.
@@ -262,27 +263,40 @@ lemma neg_mul_frameImage_mulVec_z_eq {D : E}
     -(S.N * (frameImage γ.val.val *ᵥ y) 𝔰.z) = D := by
   simpa [frameProducts_mulVec] using congrFun h_prod 𝔰.top
 
+/-- Let `S` be a filling over the CM field `E`, with the prime `N = S.N`, and let `γ ∈ S.G E`. Let
+`y = frameImage γ *ᵥ c` be a combination of the image `γ f` of the frame `f = (e_1, …, e_ϱ, z)`
+whose products with `f`, the vector `S.frameProducts γ *ᵥ c`, are `(0, …, 0, c')`. Let
+`y₀ = y ∘ 𝔰.indexX₀` be the part of `y` in the definite summand `X₀`, and `c_z = c 𝔰.top` the
+coefficient at `z`. Then `N ⟨y₀, y₀⟩ = c' c̄' - N² c_z c̄_z`. -/
+theorem mul_dotProduct_comp_indexX₀_eq_sub {γ : S.G E} {c : Fin (𝔰.ϱ + 1) → E} {c' : E}
+    (h_products : S.frameProducts γ *ᵥ c = Pi.single 𝔰.top c') :
+    S.N * (star ((frameImage γ *ᵥ c) ∘ 𝔰.indexX₀) ⬝ᵥ (frameImage γ *ᵥ c) ∘ 𝔰.indexX₀) =
+      c' * star c' - S.N ^ 2 * (c 𝔰.top * star (c 𝔰.top)) := by
+  set t : 𝔰.BesselIndex → E := frameImage γ.val.val *ᵥ c
+  have h_dual : ∀ a : Fin 𝔰.ϱ, t (eStar a) = 0 := frameImage_mulVec_eStar_eq_zero h_products
+  -- The translated vector has the norm of the original frame vector. Its dual coordinates vanish,
+  -- so only the definite part and the z-coordinate contribute.
+  have h_norm : star (t ∘ 𝔰.indexX₀) ⬝ᵥ (t ∘ 𝔰.indexX₀) - S.N * (star (t 𝔰.z) * t 𝔰.z) =
+      -(S.N * (star (c 𝔰.top) * c 𝔰.top)) := by
+    have h_form : star t ⬝ᵥ (S.ratMiddle E).splitGram *ᵥ t =
+        star (frameImage 1 *ᵥ c) ⬝ᵥ (S.ratMiddle E).splitGram *ᵥ frameImage 1 *ᵥ c :=
+      form_frameImage_mulVec γ c
+    rw [frameImage_one_mulVec] at h_form
+    simpa [middleGram, h_dual, dotProduct, mulVec, splitGram, Matrix.one_apply, sub_eq_add_neg,
+      mul_left_comm _ (S.N : E)] using h_form
+  have h_last : -(S.N * t 𝔰.z) = c' := neg_mul_frameImage_mulVec_z_eq h_products
+  rw [← h_last, star_neg, star_mul', star_natCast]
+  linear_combination (S.N : E) * h_norm
+
 /-- If `γ f · y` is orthogonal to `e₁, …, e_ϱ` and has product `D` with `z`, then at each
 infinite place `N` times the squared length of its `X₀`-part is `|D|² - N² |y_z|²`. -/
 lemma mul_sum_norm_sq_frameImage_mulVec_eq {D : E}
     (h_prod : S.frameProducts γ *ᵥ y = Pi.single 𝔰.top D) (v : InfinitePlace E) :
     S.N * ∑ i : 𝔰.κ, ‖Φ v ((frameImage γ.val.val *ᵥ y) (𝔰.indexX₀ i))‖ ^ 2 =
       ‖Φ v D‖ ^ 2 - (S.N * ‖Φ v (y 𝔰.top)‖) ^ 2 := by
-  set t : 𝔰.BesselIndex → E := frameImage γ.val.val *ᵥ y
-  have h_dual : ∀ a : Fin 𝔰.ϱ, t (eStar a) = 0 := frameImage_mulVec_eStar_eq_zero h_prod
-  -- `γ` is unitary, so `t` has the same norm as `frameImage 1 *ᵥ y`. Write this out at the place
-  -- `v`; the hyperbolic terms vanish by `h_dual`.
-  have h_norm : ∑ i : 𝔰.κ, ‖Φ v (t (𝔰.indexX₀ i))‖ ^ 2 - S.N * ‖Φ v (t 𝔰.z)‖ ^ 2 =
-      -(S.N * ‖Φ v (y 𝔰.top)‖ ^ 2) := by
-    have h_unitary : star t ⬝ᵥ (S.ratMiddle E).splitGram *ᵥ t =
-        star (frameImage 1 *ᵥ y) ⬝ᵥ (S.ratMiddle E).splitGram *ᵥ frameImage 1 *ᵥ y :=
-      form_frameImage_mulVec γ y
-    rw [frameImage_one_mulVec] at h_unitary
-    simpa [middleGram, h_dual, ← ofReal_inj, conj_mul', mul_left_comm _ (S.N : ℂ), sub_eq_add_neg,
-      dotProduct, mulVec, splitGram, Matrix.one_apply] using congrArg (Φ v) h_unitary
-  have h_D : ‖Φ v D‖ = S.N * ‖Φ v (t 𝔰.z)‖ := by simp [← neg_mul_frameImage_mulVec_z_eq h_prod, t]
-  rw [h_D]
-  linear_combination (S.N : ℝ) * h_norm
+  -- Each conjugate product in the field identity maps to a squared norm.
+  simpa [dotProduct, ← ofReal_inj, conj_mul', mul_conj', mul_pow] using
+    congrArg (Φ v) (mul_dotProduct_comp_indexX₀_eq_sub h_prod)
 
 /-- Let γ be any rational element of the unitary group, and let D_l be the leading minors of the
 matrix `S.frameProducts γ` of products of the frame (e₁, …, e_ϱ, z) with its image under γ. At every
@@ -481,7 +495,6 @@ lemma pow_le_tailScale {e : ℕ} (he : e ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces 
     rify at he hk
     grw [he, ← hk]
     -- `(2 ϱ + 2) ^ 9 = 2 ^ 9 (ϱ + 1) ^ 9`, and `10 ^ 5 ≤ 1000 * 2 ^ 9 / 4`
-    have h_pos : (0 : ℝ) ≤ (𝔰.ϱ + 1) ^ 9 * numInfPlaces E := by positivity
     have h_eq : (1000 : ℝ) * (2 * 𝔰.ϱ + 2) ^ 9 * numInfPlaces E / 4 =
         128000 * ((𝔰.ϱ + 1) ^ 9 * numInfPlaces E) := by ring
     rw [h_eq]

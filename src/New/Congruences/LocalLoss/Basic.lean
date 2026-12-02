@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.RingTheory.TotallySplit
 public import Lib.GaloisRep.Main.LocalConditions
+public import Lib.General.Algebra.FittingIdealsAndLengths
 public import Lib.General.NumberTheory.PadicLimitsValuation
 public import New.Reduction.Data.AdmissibleData
 import Lib.ClassField.Places.TameInertia
@@ -285,6 +286,41 @@ lemma notMem_bPlaces_of_short_arc {e : D.E →+* PadicAlgCl ℓ} {g g' g₁ : Gp
       cmSign (complexEmbeddingOf e g) * cmSign (complexEmbeddingOf e g'),
       h_ratio g₁ i h_act₁, h_ratio g n h_act⟩
 
+/-- If the prime `ℓ` divides `q₁`, then for `e : D.E → ℚ̄_ℓ` and `g`, `g'` in `Gp ℓ` the complex
+embeddings `complexEmbeddingOf e g` and `complexEmbeddingOf e g'` do not have opposite signs
+`cmSign`: otherwise `x = (1 + √-d) / 2` and `1 - x` would have the same norm `< 1`. -/
+private lemma cmSign_ne_neg_of_dvd_q₁ {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
+    (hℓ_q₁ : ℓ ∣ D.q₁) :
+    cmSign (complexEmbeddingOf e g) ≠ -cmSign (complexEmbeddingOf e g') := by
+  intro h_neg
+  -- `g * g'⁻¹` sends `x = (1 + √-d) / 2` to `1 - x`, so both have the same norm;
+  -- it is `< 1` as `ℓ` divides `x * (1 - x)`, against `x + (1 - x) = 1`.
+  set x : PadicAlgCl ℓ := e (P.betaKInE D.towerExp)
+  have sqrt_sum : complexEmbeddingOf e g (P.sqrtNegDInE D.towerExp) +
+      complexEmbeddingOf e g' (P.sqrtNegDInE D.towerExp) = 0 := by
+    rw [map_sqrtNegDInE_eq_cmSign_mul, map_sqrtNegDInE_eq_cmSign_mul, h_neg]
+    simp
+  -- apply `g ∘ ιℓ` to `sqrt_sum`
+  have x_conj : (g * g'⁻¹) x = 1 - x := by
+    have h_padic : 2 * x - 1 + (2 * (g * g'⁻¹) x - 1) = 0 := by
+      simpa [sqrtNegDInE, map_ofNat, complexEmbeddingOf] using
+        congrArg (fun w : ℂ ↦ g (ιℓ w)) sqrt_sum
+    linear_combination h_padic / 2
+  -- the Galois group acts on `PadicAlgCl ℓ` by isometries
+  have norm_eq : ‖1 - x‖ = ‖x‖ := by simp [← x_conj]
+  have x_mul : x * (1 - x) = ((P.d + 1) / 4 : ℕ) := by
+    simpa [map_ofNat] using congrArg
+      (fun w : NumberField.RingOfIntegers (P.E D.towerExp) ↦ e w)
+        (P.betaKInE_mul_one_sub D.towerExp)
+  have norm_mul_lt : ‖x‖ * ‖x‖ < 1 :=
+    calc
+      ‖x‖ * ‖x‖ = ‖(((P.d + 1) / 4 : ℕ) : PadicAlgCl ℓ)‖ := by rw [← x_mul, norm_mul, norm_eq]
+      _ < 1 := by
+        rw [← map_natCast (algebraMap ℚ_[ℓ] _), PadicAlgCl.norm_extends]
+        exact Padic.norm_natCast_lt_one_iff.2 (P.dvd_d_add_one_div_four_of_dvd_q₁ out hℓ_q₁)
+  have one_le : 1 ≤ ‖x‖ := by simpa [norm_eq] using dist_triangle_max 1 (1 - x) 0
+  exact (one_le_mul_of_one_le_of_one_le one_le one_le).not_gt norm_mul_lt
+
 /-- Let the prime `ℓ` divide `D.cyclotomicConductor = q₁ d`, let `e : E → ℚ̄_ℓ`, and let `g`, `g'`
 be in `Gp ℓ = Gal(ℚ̄_ℓ/ℚ_ℓ)`. Suppose the complex embeddings
 `complexEmbeddingOf e g = ι⁻¹ ∘ g⁻¹ ∘ e` and `ι⁻¹ ∘ g'⁻¹ ∘ e`, for the fixed `ι : ℂ ≃ ℚ̄_ℓ`, both
@@ -296,38 +332,13 @@ lemma cmSign_eq_of_mem_bPlaces {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
     (h_mem' : NumberField.InfinitePlace.mk (complexEmbeddingOf e g') ∈ D.bPlaces)
     (hℓ_cond : ℓ ∣ D.cyclotomicConductor) :
     cmSign (complexEmbeddingOf e g) = cmSign (complexEmbeddingOf e g') := by
-  -- Suppose the signs are opposite, and split by whether `ℓ` divides `q₁` or `ℓ = d`.
+  -- Suppose the signs are opposite; the case `ℓ ∣ q₁` is `cmSign_ne_neg_of_dvd_q₁`, and
+  -- otherwise `ℓ = d`.
   by_contra h_ne
   have h_neg : cmSign (complexEmbeddingOf e g) = -cmSign (complexEmbeddingOf e g') :=
     units_ne_iff_eq_neg.1 h_ne
   by_cases hℓ_q₁ : ℓ ∣ D.q₁
-  · -- `ℓ ∣ q₁`: `g * g'⁻¹` sends `x = (1 + √-d) / 2` to `1 - x`, so both have the same norm;
-    -- it is `< 1` as `ℓ` divides `x * (1 - x)`, against `x + (1 - x) = 1`.
-    set x : PadicAlgCl ℓ := e (P.betaKInE D.towerExp)
-    have sqrt_sum : complexEmbeddingOf e g (P.sqrtNegDInE D.towerExp) +
-        complexEmbeddingOf e g' (P.sqrtNegDInE D.towerExp) = 0 := by
-      rw [map_sqrtNegDInE_eq_cmSign_mul, map_sqrtNegDInE_eq_cmSign_mul, h_neg]
-      simp
-    -- apply `g ∘ ιℓ` to `sqrt_sum`
-    have x_conj : (g * g'⁻¹) x = 1 - x := by
-      have h_padic : 2 * x - 1 + (2 * (g * g'⁻¹) x - 1) = 0 := by
-        simpa [sqrtNegDInE, map_ofNat, complexEmbeddingOf] using
-          congrArg (fun w : ℂ ↦ g (ιℓ w)) sqrt_sum
-      linear_combination h_padic / 2
-    -- the Galois group acts on `PadicAlgCl ℓ` by isometries
-    have norm_eq : ‖1 - x‖ = ‖x‖ := by simp [← x_conj]
-    have x_mul : x * (1 - x) = ((P.d + 1) / 4 : ℕ) := by
-      simpa [map_ofNat] using congrArg
-        (fun w : NumberField.RingOfIntegers (P.E D.towerExp) ↦ e w)
-          (P.betaKInE_mul_one_sub D.towerExp)
-    have norm_mul_lt : ‖x‖ * ‖x‖ < 1 :=
-      calc
-        ‖x‖ * ‖x‖ = ‖(((P.d + 1) / 4 : ℕ) : PadicAlgCl ℓ)‖ := by rw [← x_mul, norm_mul, norm_eq]
-        _ < 1 := by
-          rw [← map_natCast (algebraMap ℚ_[ℓ] _), PadicAlgCl.norm_extends]
-          exact Padic.norm_natCast_lt_one_iff.2 (P.dvd_d_add_one_div_four_of_dvd_q₁ out hℓ_q₁)
-    have one_le : 1 ≤ ‖x‖ := by simpa [norm_eq] using dist_triangle_max 1 (1 - x) 0
-    exact (one_le_mul_of_one_le_of_one_le one_le one_le).not_gt norm_mul_lt
+  · exact cmSign_ne_neg_of_dvd_q₁ hℓ_q₁ h_neg
   · -- `ℓ = d`: `g' * g⁻¹` acts on `P.ζ` as some power `d ^ n`, so the ratio of the two places is
     -- both `-d ^ n` and `1` modulo `q₀` (b-places have class `-1`); but no power of `d` is `-1`.
     have ℓ_eq : ℓ = P.d :=
@@ -361,35 +372,6 @@ section Cocycles
 
 variable {O X G σ d : Type*} [CommRing O] [Group G] [Fintype σ] [DecidableEq σ] [Fintype d]
   [DecidableEq d] (u : X → G →* Matrix σ σ O) (ρ : G →* Matrix d d O)
-
-/-- The cocycles `c : G → B ^ d` for `ρ`, with values in any `O`-module `B`, that obey the linear
-relations among the families `(u x g - 1)_x`: for finitely supported `θ : G → O`, if
-`∑ θ g • (u x g - 1) = 0` for all `x`, then `∑ θ g • c g = 0`. -/
-def ribetCocyclesIn (B : Type*) [AddCommGroup B] [Module O B] : Submodule O (G → d → B) where
-  carrier := {c ∈ obeying (cocycleRelations ρ) B | ∀ θ : G →₀ O,
-    linearCombination O (fun (g : G) (x : X) ↦ u x g - 1) θ = 0 → linearCombination O c θ = 0}
-  zero_mem' := by simp
-  add_mem' := by
-    rintro c c' ⟨h_coc, h_rel⟩ ⟨h_coc', h_rel'⟩
-    refine ⟨add_mem h_coc h_coc', fun θ hθ ↦ ?_⟩
-    simpa [h_rel θ hθ, h_rel' θ hθ] using (bilinearCombination O O).map_add₂ c c' θ
-  smul_mem' := by
-    rintro s c ⟨h_coc, h_rel⟩
-    refine ⟨smul_mem _ s h_coc, fun θ hθ ↦ ?_⟩
-    exact ((bilinearCombination O O).map_smul₂ s c θ).trans (smul_eq_zero_of_right s (h_rel θ hθ))
-
-/-- The cocycles `c : G → (O / a) ^ d` for `ρ` that obey the linear relations among the families
-`(u x g - 1)_x`: the case `B = O / a` of `ribetCocyclesIn`. -/
-abbrev ribetCocycles (a : O) : Submodule O (G → d → QuotSpan a) :=
-  ribetCocyclesIn u ρ (QuotSpan a)
-
-variable {u ρ} in
-lemma mem_ribetCocycles {a : O} {c : G → d → QuotSpan a} :
-    c ∈ ribetCocycles u ρ a ↔
-      (∀ g h : G, c (g * h) = c g + ρ g • c h) ∧
-      ∀ θ : G →₀ O,
-        linearCombination O (fun (g : G) (x : X) ↦ u x g - 1) θ = 0 → linearCombination O c θ = 0 :=
-  and_congr_left' mem_obeying_cocycleRelations
 
 /-- For finite `X` and noetherian `O`, a cocycle `c : G → (O/a)^d` in `ribetCocycles u ρ a` extends
 to an equivariant map on a submodule: for some `k` there is a subrepresentation `Y` of (families of

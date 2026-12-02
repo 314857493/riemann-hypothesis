@@ -194,6 +194,38 @@ noncomputable def Letter.windowSteps (i : k.Letter) (σ : k.Letter → ℤˣ) (s
   (range (2 * J + 2)).sigma fun a ↦ twoWindows ((if a = 0 then s i else 0) + W)
     ((if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a))
 
+/-- Assume the size conditions `CutSizes`, `W ≥ 4`, `s i + W ≤ p n`, and that `s i` or
+`d = k.differentBound` is `0`. Then the steps of `i.windowSteps σ s β W J` at one level
+`a < 2 J + 2`, which are the `m` in two windows around `0` and `-σ j • β j` for `j = i.stepBack a`,
+cost at most `30 X` together. -/
+private lemma CutSizes.sum_cost_twoWindows_le {σ : k.Letter → ℤˣ} {s β : k.Letter → ℕ}
+    {W X δ κ b n J s₀ G : ℕ} (h_sizes : k.CutSizes s β W X δ κ b n J s₀ G) (hW : 4 ≤ W)
+    {i : k.Letter} (h_shift : s i + W ≤ p * n) (h_zero : s i = 0 ∨ k.differentBound = 0)
+    {a : ℕ} (ha : a ∈ range (2 * J + 2)) :
+    ∑ m ∈ twoWindows ((if a = 0 then s i else 0) + W)
+      ((if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a)), k.cost a m ≤ 30 * X := by
+  set centre : ℤ := (if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a) with h_centre
+  -- The shift `r` occurs only at the level `0`, where it is `0` or the steps cost only `v_p(m)`.
+  obtain ⟨r, hr, hr_le, hr_zero⟩ : ∃ r : ℕ, (if a = 0 then s i else 0) = r ∧
+      r ≤ min (s i) (s (i.stepBack a)) ∧ (r = 0 ∨ k.differentBound + 3 * a = 0) := by
+    obtain rfl | ha_pos := a.eq_zero_or_pos
+    · exact ⟨s i, rfl, (min_self (s i)).ge, h_zero⟩
+    · exact ⟨0, ite_eq_right ha_pos.ne', Nat.zero_le _, .inl rfl⟩
+  have h_far : β (i.stepBack a) + s (i.stepBack a) + W ≤ 2 * b := h_sizes.far_le _
+  have h_abs : |centre| = β (i.stepBack a) := by simp [h_centre, apply_ite]
+  have h_rest : (4 * (r + W) + 2) * (k.differentBound + 3 * a) ≤
+      5 * W * (6 * (J + 1 + k.differentBound)) := by
+    rw [mem_range] at ha
+    obtain rfl | h_free := hr_zero
+    · exact Nat.mul_le_mul (by omega) (by omega)
+    · simp [h_free]
+  have h_width : r + W ≤ p * n := by omega
+  have h_range : |centre| + (r + W : ℕ) ≤ (2 * b : ℕ) := by omega
+  rw [hr]
+  calc _ ≤ 8 * n + 2 * p.log (2 * b) + (4 * (r + W) + 2) * (k.differentBound + 3 * a) :=
+        sum_twoWindows_le (Fact.out : p.Prime) n (2 * b) h_width h_range
+    _ ≤ 30 * X := by linarith [h_sizes.le_cost, Nat.zero_le (k.differentBound * G)]
+
 /-- The steps `i.windowSteps σ s β W J` are the pairs `(a, m)` of a level `a < 2 J + 2` and an
 integer `m` near `0` or near `-σ j • β j`, where `j = i.stepBack a` and `σ j` is any sign; near
 means within `s i + W` at the level `0` and within `W` at the others. The step `(a, m)` costs
@@ -209,28 +241,8 @@ lemma CutSizes.sum_cost_windowSteps_le {σ : k.Letter → ℤˣ} {s β : k.Lette
   -- By `sum_twoWindows_le` each of the `2 J + 2` levels costs at most `30 X`.
   have h_level (a : ℕ) (ha : a ∈ range (2 * J + 2)) :
       ∑ m ∈ twoWindows ((if a = 0 then s i else 0) + W)
-        ((if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a)), k.cost a m ≤ 30 * X := by
-    set centre : ℤ := (if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a) with h_centre
-    -- The shift `r` occurs only at the level `0`, where it is `0` or the steps cost only `v_p(m)`.
-    obtain ⟨r, hr, hr_le, hr_zero⟩ : ∃ r : ℕ, (if a = 0 then s i else 0) = r ∧
-        r ≤ min (s i) (s (i.stepBack a)) ∧ (r = 0 ∨ k.differentBound + 3 * a = 0) := by
-      obtain rfl | ha_pos := a.eq_zero_or_pos
-      · exact ⟨s i, rfl, (min_self (s i)).ge, h_zero⟩
-      · exact ⟨0, ite_eq_right ha_pos.ne', Nat.zero_le _, .inl rfl⟩
-    have h_far : β (i.stepBack a) + s (i.stepBack a) + W ≤ 2 * b := h_sizes.far_le _
-    have h_abs : |centre| = β (i.stepBack a) := by simp [h_centre, apply_ite]
-    have h_rest : (4 * (r + W) + 2) * (k.differentBound + 3 * a) ≤
-        5 * W * (6 * (J + 1 + k.differentBound)) := by
-      rw [mem_range] at ha
-      obtain rfl | h_free := hr_zero
-      · exact Nat.mul_le_mul (by omega) (by omega)
-      · simp [h_free]
-    have h_width : r + W ≤ p * n := by omega
-    have h_range : |centre| + (r + W : ℕ) ≤ (2 * b : ℕ) := by omega
-    rw [hr]
-    calc _ ≤ 8 * n + 2 * p.log (2 * b) + (4 * (r + W) + 2) * (k.differentBound + 3 * a) :=
-          sum_twoWindows_le (Fact.out : p.Prime) n (2 * b) h_width h_range
-      _ ≤ 30 * X := by linarith [h_sizes.le_cost, Nat.zero_le (k.differentBound * G)]
+        ((if σ (i.stepBack a) = 1 then -1 else 1) * β (i.stepBack a)), k.cost a m ≤ 30 * X :=
+    h_sizes.sum_cost_twoWindows_le hW h_shift h_zero ha
   have h_sum : ∑ q ∈ i.windowSteps σ s β W J, k.cost q.1 q.2 ≤ (2 * J + 2) * (30 * X) := by
     simpa [Letter.windowSteps, sum_sigma] using sum_le_card_nsmul _ _ _ h_level
   linarith [h_sizes.cost_lt]
@@ -371,6 +383,49 @@ lemma mem_pointsOver_plainDepth_of_cutOrders {s β : k.Letter → ℕ} {η V W �
   simp only [plainDepth, standardDepth]
   omega
 
+/-- `S` has a point at the pivot of a long gap: let `S` have its jumps in `[-η, η]` and in far
+windows of width `V` at `β` with signs `σ`, with `σ = -1` at the pivot `i.stepBack t`, let the far
+window at the pivot satisfy `β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 b`, let the size
+conditions hold with `V + 4 η ≤ W`, and let the cut `i.stepBack l` be one at which the cokernel is
+killed. If the gap at the pivot is long, then `S` has a point at the pivot over `p ^ (κ + 4 δ)` of
+depth `2 b`, with orders `2 b` below `-N` for `N = s₀ + ω (1 + ⋯ + p ^ J)`. -/
+private lemma pointsOver_stepBack_nonempty_of_isLongGap {ε : k.Letter → ℤˣ}
+    {s β : k.Letter → ℕ} {η V W X δ κ b n J s₀ G ω N : ℕ} {σ : k.Letter → ℤˣ}
+    (hW : V + 4 * η ≤ W) (hU : ∀ i : k.Letter, FitsWindows η (σ i) (β i) V (S.jumpSet i))
+    (h_sizes : k.CutSizes s β W X δ κ b n J s₀ G) {i : k.Letter} {l t : ℕ}
+    (h_cut : (i.stepBack l).IsKillingCut s β W J G s₀ κ)
+    (h_gap : i.IsLongGap ε s β η V J s₀ ω l t) (h_pivot : σ (i.stepBack t) = -1)
+    (h_far_pivot : β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 * b)
+    (hN : s₀ + ω * ∑ a ∈ range (J + 1), p ^ a = N) (c : S.paramLattice) :
+    (S.pointsOver c (i.stepBack t) (κ + 4 * δ)
+      (JumpLattice.shiftedStdOrders (J + 1) fun u ↦ if u < -N then (2 * b : ℕ) else 0)
+      (JumpLattice.shiftedStdOrders (J + 1) fun _ ↦ (2 * b : ℕ))).Nonempty := by
+  -- The jumps at the `J + 1` letters from the pivot on are at most `ω`, the cokernel is killed at
+  -- the cut and at the pivot, and the far window of the pivot starts beyond `N`; this is
+  -- `pointsOver_nonempty_of_long_gap`.
+  obtain ⟨hk, hp, hs_cut, rfl, h_long, -, h_low, h_thin⟩ := h_gap
+  obtain ⟨he_one, -⟩ := hk.right
+  have h_jump (j : k.Letter) (u : ℤ) (hu : u ∈ S.jumpSet j) : u ≤ β j + W :=
+    (hU j).le_add (by omega) hu
+  have h_back (a : ℕ) : (i.stepBack t).stepBack a = i.stepBack (t + a) := by simp [pow_add]
+  have h_kill_cut : S.KillsCokernel ((i.stepBack t).stepBack (J + 1)) κ 0 := by
+    simpa only [h_back, hs_cut] using killsCokernel_of_isKillingCut h_sizes h_jump h_cut
+  have h_kill_pivot : S.KillsCokernel (i.stepBack t) 0 s₀ :=
+    killsCokernel_of_isUnramified 0 s₀ (fun j u hu ↦ (h_jump j u hu).trans
+      (by simpa using mod_cast h_sizes.far_le_of_five_le hp j)) hk hp
+  have h_small (a : ℕ) (ha : a < J + 1) : ∀ u ∈ S.jumpSet ((i.stepBack t).stepBack a), u ≤ ω := by
+    intro u hu
+    obtain rfl | ha_pos := a.eq_zero_or_pos
+    · exact (jump_le_of_fitsWindows (hU _) (.inl h_pivot) u hu).trans (mod_cast h_low)
+    · rw [h_back] at hu
+      have h_far_le : β (i.stepBack (t + a)) + V ≤ ω := h_thin (t + a) (by omega) (by omega)
+      obtain h_low_jump | h_pos | h_neg := low_or_far_of_fitsWindows (hU _) hu <;> omega
+  have h_three : 3 ≤ p ^ (J + 1) := (by omega : 3 ≤ p).trans (Nat.le_self_pow J.succ_ne_zero p)
+  have h_depth : 2 * b ≤ p ^ (J + 1) * δ := by simpa [he_one] using h_sizes.ramification_mul_le
+  rw [hN] at h_long
+  exact pointsOver_nonempty_of_long_gap hk h_three h_depth h_kill_cut h_kill_pivot h_small hN
+    (by omega) c
+
 /-- The stop at `i` when the nearest cut before it, `i.stepBack l` (`l` letters back), is followed
 by a long gap. Let `S` have its jumps in `[-η, η]` and in far windows of width `V` at `β` with signs
 `σ`. The long gap at the pivot `i.stepBack t`, `J + 1` letters after the cut, means that its far
@@ -394,33 +449,13 @@ lemma pointsOver_longGapDepth_nonempty {ε : k.Letter → ℤˣ} {s β : k.Lette
     (S.pointsOver c i H (stopOrders η l) (longGapDepth l t (2 * b))).Nonempty := by
   -- The long gap gives a point over `p ^ (κ + 4 δ)` of depth `2 b` at the pivot. Carry it to `i` by
   -- `φ ^ t`, and raise its depth from `0` to `1` at the levels between `t` and `l`.
-  obtain ⟨hk, hp, hs_cut, rfl, h_long, -, h_low, h_thin⟩ := h_gap
-  obtain ⟨he_one, h_free⟩ := hk.right
-  have h_jump (j : k.Letter) (u : ℤ) (hu : u ∈ S.jumpSet j) : u ≤ β j + W :=
-    (hU j).le_add (by omega) hu
-  have h_back (a : ℕ) : (i.stepBack t).stepBack a = i.stepBack (t + a) := by simp [pow_add]
-  have h_kill_cut : S.KillsCokernel ((i.stepBack t).stepBack (J + 1)) κ 0 := by
-    simpa only [h_back, hs_cut] using killsCokernel_of_isKillingCut h_sizes h_jump h_cut
-  have h_kill_pivot : S.KillsCokernel (i.stepBack t) 0 s₀ :=
-    killsCokernel_of_isUnramified 0 s₀ (fun j u hu ↦ (h_jump j u hu).trans
-      (by simpa using mod_cast h_sizes.far_le_of_five_le hp j)) hk hp
-  have h_small (a : ℕ) (ha : a < J + 1) : ∀ u ∈ S.jumpSet ((i.stepBack t).stepBack a), u ≤ ω := by
-    intro u hu
-    obtain rfl | ha_pos := a.eq_zero_or_pos
-    · exact (jump_le_of_fitsWindows (hU _) (.inl h_pivot) u hu).trans (mod_cast h_low)
-    · rw [h_back] at hu
-      have h_far_le : β (i.stepBack (t + a)) + V ≤ ω := h_thin (t + a) (by omega) (by omega)
-      obtain h_low_jump | h_pos | h_neg := low_or_far_of_fitsWindows (hU _) hu <;> omega
-  have h_far_pivot : β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 * b := h_sizes.far_le _
-  have h_three : 3 ≤ p ^ (J + 1) := (by omega : 3 ≤ p).trans (Nat.le_self_pow J.succ_ne_zero p)
-  have h_depth : 2 * b ≤ p ^ (J + 1) * δ := by simpa [he_one] using h_sizes.ramification_mul_le
   obtain ⟨N, hN⟩ : ∃ N : ℕ, s₀ + ω * ∑ a ∈ range (J + 1), p ^ a = N := ⟨_, rfl⟩
+  have h_far_pivot : β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 * b := h_sizes.far_le _
+  obtain ⟨x, hx⟩ :=
+    pointsOver_stepBack_nonempty_of_isLongGap hW hU h_sizes h_cut h_gap h_pivot h_far_pivot hN c
+  obtain ⟨hk, -, -, rfl, h_long, -, -, -⟩ := h_gap
   rw [hN] at h_long
-  obtain ⟨x, hx⟩ : Set.Nonempty (S.pointsOver c (i.stepBack t) (κ + 4 * δ)
-      (JumpLattice.shiftedStdOrders (J + 1) fun u ↦ if u < -N then (2 * b : ℕ) else 0)
-      (JumpLattice.shiftedStdOrders (J + 1) fun _ ↦ (2 * b : ℕ))) :=
-    pointsOver_nonempty_of_long_gap hk h_three h_depth h_kill_cut h_kill_pivot h_small hN
-      (by omega) c
+  obtain ⟨-, h_free⟩ := hk.right
   have h_cost := h_sizes.sum_cost_windowSteps_le (σ := σ) (by omega) h_shift (.inr h_free)
   -- The point `φ ^ t • x` at `i` has the exponents and depth of `x`, shifted up by `t` levels.
   refine pointsOver_nonempty_of_sum_cost_le (phi_pow_smul_mem_pointsOver (l := t) hx)

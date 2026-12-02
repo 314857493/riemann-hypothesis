@@ -423,6 +423,45 @@ open NumberField (InfinitePlace RingOfIntegers)
 
 variable {E : Type} [Field.{0} E] [CMType E] [WeilData E]
 
+/-- Let `c` be tame for `(𝔪, χ)`, and let `V = signedSpace E (1 ⊕ᵥ -1)`. For every point `g` of
+`Gf E` and every integer `N` of `E`, the theta kernel `modKernelStdSpace` with polynomial `1` at
+`g` lies in `rapidOfLevel V N`: it has level `stdLevel`, is rapidly decreasing, continuous and
+invariant under the rational points of `U(V)`. -/
+private lemma modKernelStdSpace_mem_rapidOfLevel {m : ℕ} {𝔪 : Modulus E} {c : AutChar E}
+    {χ : MulChar 𝔪.ResidueRing ℂ} (h_tame : IsTameFor 𝔪 c 0 χ) (N : RingOfIntegers E)
+    (g : Gf E (Fin (2 * m) ⊕ Fin m)) :
+    (fun x ↦ modKernelStdSpace
+      (signedSpace E (1 ⊕ᵥ -1) : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1))
+      (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x g) ∈
+      rapidOfLevel (signedSpace E (1 ⊕ᵥ -1)) N := by
+  let V : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1) := signedSpace E (1 ⊕ᵥ -1)
+  let θ (h : Gf E (Fin (2 * m) ⊕ Fin m)) (x : G E (1 ⊕ᵥ -1)) : ℂ :=
+    modKernelStdSpace V (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x h
+  change θ g ∈ rapidOfLevel V N
+  -- Destructure a copy, so that `h_tame` is still available for `apply_det` below.
+  obtain ⟨h𝔪, _⟩ := id h_tame
+  -- Level one: on `stdLevel` the factor `c (det k)⁻¹` cancels against `χ (det k)`.
+  have h_level : HasLevel (θ g) (⟨stdLevel E _, isOpen_stdLevel⟩ : OpenSubgroup _) := by
+    intro k hk x
+    change modKernel V (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1
+        (x * (1, k)) (1, g) =
+      modKernel V (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x (1, g)
+    rw [modKernel_mul_stdLevel_left (k := ⟨k, hk⟩)]
+    congr 1
+    ext y
+    simp only [Pi.smul_apply, smul_eq_mul, Matrix.det_mul, map_mul]
+    have hne : ((c.val (detFin (1 ⊕ᵥ -1) k) : Circle) : ℂ) ≠ 0 := Circle.coe_ne_zero _
+    rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩] at hne
+    rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩, mul_comm (χ y.det), ← mul_assoc,
+      inv_mul_cancel₀ hne, one_mul]
+  -- Rapid decay: `χ (det y) ≠ 0` makes `y` invertible.
+  have h_rapid : V.IsRapid (θ g) := isRapid_modKernel _ _ _ _ h𝔪
+    (fun y hy ↦ ⟨y⁻¹, y.nonsing_inv_mul (χ.apply_ne_zero_iff.1 hy)⟩) _ _
+  -- A theta kernel is continuous and invariant under the rational points.
+  have h_aut : V.IsAutomorphic (θ g) :=
+    ⟨by fun_prop [modKernel], (pairThetaKer ..).theta_rat_mul, _, h_level⟩
+  exact ⟨⟨h_aut, h_rapid⟩, fun ⟨k, hk⟩ ↦ funext (h_level k hk.1)⟩
+
 /-- Let `E` be a CM field and `m` a nonzero even natural number, and let `E` have a character `c` of
 `U(1)(𝔸)` of weight 0 that is tame for some `(𝔪, χ)`: its tame part is non-trivial exactly at the
 places of `𝔪 ≠ 1` and induces `χ`. The carrier `carrierForm E m` is the theta lift of the constant 1
@@ -455,29 +494,9 @@ lemma carrierForm_mem_rapidOfLevel_and_isAdelicHol {m : ℕ} [NeZero m] (hm_even
     -- the class sum is now a finite sum: read off the index type, the coefficients and the points
     exact ⟨_, _, _, _, h_class_sum⟩
   -- `hψ` is the weight instance that `isAdelicHol_pairTheta` needs.
-  let ⟨h𝔪, ψ, hψ, _⟩ := h_tame
-  have h_mem (N : RingOfIntegers E) (g : Gf E (Fin (2 * m) ⊕ Fin m)) : θ g ∈ rapidOfLevel V N := by
-    -- Level one: on `stdLevel` the factor `c (det k)⁻¹` cancels against `χ (det k)`.
-    have h_level : HasLevel (θ g) (⟨stdLevel E _, isOpen_stdLevel⟩ : OpenSubgroup _) := by
-      intro k hk x
-      change modKernel V (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1
-          (x * (1, k)) (1, g) =
-        modKernel V (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x (1, g)
-      rw [modKernel_mul_stdLevel_left (k := ⟨k, hk⟩)]
-      congr 1
-      ext y
-      simp only [Pi.smul_apply, smul_eq_mul, Matrix.det_mul, map_mul]
-      have hne : ((c.val (detFin (1 ⊕ᵥ -1) k) : Circle) : ℂ) ≠ 0 := Circle.coe_ne_zero _
-      rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩] at hne
-      rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩, mul_comm (χ y.det), ← mul_assoc,
-        inv_mul_cancel₀ hne, one_mul]
-    -- Rapid decay: `χ (det y) ≠ 0` makes `y` invertible.
-    have h_rapid : V.IsRapid (θ g) := isRapid_modKernel _ _ _ _ h𝔪
-      (fun y hy ↦ ⟨y⁻¹, y.nonsing_inv_mul (χ.apply_ne_zero_iff.1 hy)⟩) _ _
-    -- A theta kernel is continuous and invariant under the rational points.
-    have h_aut : V.IsAutomorphic (θ g) :=
-      ⟨by fun_prop [modKernel], (pairThetaKer ..).theta_rat_mul, _, h_level⟩
-    exact ⟨⟨h_aut, h_rapid⟩, fun ⟨k, hk⟩ ↦ funext (h_level k hk.1)⟩
+  let ⟨_, ψ, hψ, _⟩ := h_tame
+  have h_mem (N : RingOfIntegers E) (g : Gf E (Fin (2 * m) ⊕ Fin m)) : θ g ∈ rapidOfLevel V N :=
+    modKernelStdSpace_mem_rapidOfLevel h_tame N g
   let o : Fin (2 * m) ⊕ Fin m → ℤ := (fun i ↦ -1 - (i : ℤ)) ⊕ᵥ fun i ↦ (i : ℤ)
   have h_first : IsPosFirstOrder (1 ⊕ᵥ -1) o := by
     simp [o, IsPosFirstOrder, Injective]
@@ -622,16 +641,23 @@ abbrev enlargedPoint (i : ChoiceIndex j) (g : New.G D.E (D.signsW j)) :
     New.G D.E (n := FirstFactorIndex j) (padSigns j ⊕ᵥ 1) :=
   .sum (.sum (g, 1), (1, i.rowChoice.classRep))
 
+/-- The map placing the positive, then negative basis vectors of `W = E^{3m} ⊕ W'` is
+bijective. -/
+lemma bijective_signOrder : Bijective (regroupEquiv j ∘
+    Sum.map (D.rowIndexOfNumber ∘ (Fin.val : Fin (D.posRank j) → ℕ)) inr ⊕ᵥ
+      inr ∘ inl ∘ negIndex j) := by
+  refine (bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩
+  · simp [Injective, rowIndexOfNumber, negIndex, regroupEquiv]
+    -- different basis numbers give different vectors
+    grind [Equiv.injective]
+  · -- `↓` counts the indices before they are unfolded
+    simp [↓card_rowIndex]
+    grind
+
 /-- The list of the positive, then the negative basis vectors of `W = E^{3m} ⊕ W'`. -/
 def signOrder : (Fin (D.posRank j) ⊕ AddedIndex j) ⊕ Fin D.m ≃ D.CarrierIndex ⊕ FirstFactorIndex
   j :=
-  .ofBijective
-    (regroupEquiv j ∘ Sum.map (D.rowIndexOfNumber ∘ Fin.val) inr ⊕ᵥ inr ∘ inl ∘ negIndex j) <| by
-    -- an injection between sets of equal size; `↓` counts the indices before they are unfolded
-    simp [↓card_rowIndex, ↓bijective_iff_injective_and_card, Injective, rowIndexOfNumber, negIndex,
-      regroupEquiv]
-    -- different basis numbers give different vectors
-    grind [Equiv.injective]
+  .ofBijective _ (bijective_signOrder j)
 
 /-- The left side lists the signs of `W = E^{3m} ⊕ W'` with `W' = W_j ⊕ (E^j)⁻ ⊕ E^{3m-j} ⊕ W♭`:
 sign `1` on the `3m` indices `D.CarrierIndex` of `E^{3m}`, the signs `padSigns j` on the first three
@@ -921,7 +947,7 @@ lemma stdClassSum_thirdExchangeKernel_productDatum {a : Type}
     simp only [← modKernelBilin_apply]
     rw [← map_sum, modKernelBilin_apply]
   -- compare the two kernels argument by argument
-  congr! 1
+  congr 1
   · -- the first spaces
     ext1
     simp [GeneralLinearGroup.ext_iff, Space.reindex, Space.sum, regroupEquiv, Matrix.one_apply]
@@ -1021,8 +1047,8 @@ lemma stdClassSum_thirdExchangeKernel_productDatum {a : Type}
           (1 : Matrix (Fin (2 * D.m + (D.m - j))) (Fin (2 * D.m + (D.m - j))) (𝔸 D.E)) a b
          simp only [Matrix.one_apply, inr.injEq])
 
--- Keeps definitional checks from unfolding `Finset.prod`.
-seal Finset.prod in
+-- Keeps definitional checks from unfolding `Finset.prod` and `Finset.univ`.
+seal Finset.prod Finset.univ in
 /-- Let `D` be admissible data, `ϑ` a twist, `j` a lift index, `W_j = D.spaceW j`, and `V″` the
 standard definite space on `FirstFactorIndex j`, which contains the indices of `W_j`. Let `i` be a
 choice with matrix `Λ = i.matrix` modulo `ϖ²` (`ϖ` the product of the chosen places), and `w` rows
@@ -1058,6 +1084,8 @@ lemma stdClassSum_thirdExchangeKernel_eq_productDatum {a : Type} [Fintype a]
   -- the real group of `V″` fixes the polynomial of the kernel
   simpa using! realPairWeil_stackedDetProd (signOrder j) _ rfl (constantRows j i.rowChoice _) 1
 
+-- Keeps definitional checks from unfolding `Finset.prod` and `Finset.univ`.
+seal Finset.prod Finset.univ in
 /-- If `u * w` is the matrix `Λ` of `i`, the left side of the third exchange is the theta
 series `kernelClassSum` on `U(W_j)`: the class sum, at the level cut out by the rows `w`, of kernels
 with the vectors `leftSideSeries ϑ j i h`. -/

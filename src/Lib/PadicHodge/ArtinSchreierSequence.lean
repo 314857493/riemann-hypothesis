@@ -100,6 +100,40 @@ lemma eventually_coeff_smul_eq (x : OFlat) (g : Gp p) (n : ℕ) :
   rw [OFlat.coeff_smul_eq, OFlat.coeff_smul_eq, Ideal.Quotient.eq]
   simpa [mem_span_singleton, valRingCp.dvd_iff_norm_le, dist_eq_norm] using h_dist.le
 
+/-- For a prime `p` and the valuation topology on `C^♭`, the orbit map `g ↦ g • (x : CFlat)` of an
+integral element `x : OFlat` is continuous for the action of `Gp p`. -/
+private lemma continuous_smul_cFlat_of_oFlat (x : OFlat) :
+    letI : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
+      mk' (ValuationRing.valuation OFlat CFlat)
+    Continuous fun g : Gp p ↦ g • (x : CFlat) := by
+  let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
+    mk' (ValuationRing.valuation OFlat CFlat)
+  refine continuous_iff_continuousAt.mpr fun g s hs ↦ ?_
+  -- The type of this ball is left to Lean: written out, it is too slow to elaborate.
+  obtain ⟨γ, h_ball⟩ := mem_nhds.mp hs
+  -- The radius `γ` is the valuation of a fraction `c / e`; some coordinate of `c` is not zero.
+  obtain ⟨⟨c, e⟩, hγ⟩ : ∃ z : OFlat × OFlat⁰,
+      restrict₀ (MonoidWithZeroHom.ofClass
+        (Valued.v : Valuation CFlat (ValuationRing.ValueGroup OFlat CFlat)))
+        (IsLocalization.mk' CFlat z.1 z.2) = γ.val :=
+    ((restrict₀_surjective _).comp (mk'_surjective OFlat⁰)) γ.val
+  obtain ⟨n, hn⟩ :
+      ∃ n : ℕ, Perfection.coeff (ModP OC p) p n c ≠ Perfection.coeff (ModP OC p) p n 0 :=
+    not_forall.mp fun h_all ↦ γ.ne_zero <|
+      hγ.symm.trans (restrict₀_eq_zero_iff.2 (by simp [show c = 0 from ext h_all]))
+  refine (eventually_coeff_smul_eq x g n).mono fun h h_coeff ↦ ?_
+  -- Were `h • x` outside the ball, `c / e` would be an integral multiple of `h • x - g • x`,
+  -- whose `n`-th coordinate is zero; so that of `c` would be zero too.
+  refine h_ball ?_
+  rw [← hγ]
+  refine v.restrict_lt_iff.mpr (not_le.mp fun ⟨t, ht⟩ ↦ hn ?_)
+  have c_eq : t * (h • x - g • x) * e = c := by
+    simpa [eq_div_iff, Algebra.smul_def, ← map_mul, ← map_sub] using ht
+  rw [← c_eq, coeff_oFlat_mul, coeff_oFlat_mul]
+  have h_diff : Perfection.coeff (ModP OC p) p n (h • x - g • x) = 0 :=
+    (map_sub (Perfection.coeff (ModP OC p) p n) _ _).trans (sub_eq_zero.mpr h_coeff)
+  rw [h_diff, mul_zero, zero_mul, map_zero]
+
 /-- For the valuation topology on `C^♭`, the orbit map `g ↦ g • y` of each `y` is continuous. -/
 private lemma continuous_smul_cFlat (y : CFlat) :
     letI : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
@@ -108,32 +142,8 @@ private lemma continuous_smul_cFlat (y : CFlat) :
   let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
     mk' (ValuationRing.valuation OFlat CFlat)
   -- It is enough to treat an integral `x`, since every element is a quotient of two such.
-  have cont_int (x : OFlat) : Continuous fun g : Gp p ↦ g • (x : CFlat) := by
-    refine continuous_iff_continuousAt.mpr fun g s hs ↦ ?_
-    -- The type of this ball is left to Lean: written out, it is too slow to elaborate.
-    obtain ⟨γ, h_ball⟩ := mem_nhds.mp hs
-    -- The radius `γ` is the valuation of a fraction `c / e`; some coordinate of `c` is not zero.
-    obtain ⟨⟨c, e⟩, hγ⟩ : ∃ z : OFlat × OFlat⁰,
-        restrict₀ (MonoidWithZeroHom.ofClass
-          (Valued.v : Valuation CFlat (ValuationRing.ValueGroup OFlat CFlat)))
-          (IsLocalization.mk' CFlat z.1 z.2) = γ.val :=
-      ((restrict₀_surjective _).comp (mk'_surjective OFlat⁰)) γ.val
-    obtain ⟨n, hn⟩ :
-        ∃ n : ℕ, Perfection.coeff (ModP OC p) p n c ≠ Perfection.coeff (ModP OC p) p n 0 :=
-      not_forall.mp fun h_all ↦ γ.ne_zero <|
-        hγ.symm.trans (restrict₀_eq_zero_iff.2 (by simp [show c = 0 from ext h_all]))
-    refine (eventually_coeff_smul_eq x g n).mono fun h h_coeff ↦ ?_
-    -- Were `h • x` outside the ball, `c / e` would be an integral multiple of `h • x - g • x`,
-    -- whose `n`-th coordinate is zero; so that of `c` would be zero too.
-    refine h_ball ?_
-    rw [← hγ]
-    refine v.restrict_lt_iff.mpr (not_le.mp fun ⟨t, ht⟩ ↦ hn ?_)
-    have c_eq : t * (h • x - g • x) * e = c := by
-      simpa [eq_div_iff, Algebra.smul_def, ← map_mul, ← map_sub] using ht
-    rw [← c_eq, coeff_oFlat_mul, coeff_oFlat_mul]
-    have h_diff : Perfection.coeff (ModP OC p) p n (h • x - g • x) = 0 :=
-      (map_sub (Perfection.coeff (ModP OC p) p n) _ _).trans (sub_eq_zero.mpr h_coeff)
-    rw [h_diff, mul_zero, zero_mul, map_zero]
+  have cont_int (x : OFlat) : Continuous fun g : Gp p ↦ g • (x : CFlat) :=
+    continuous_smul_cFlat_of_oFlat x
   obtain ⟨⟨c, e⟩, rfl⟩ := mk'_surjective OFlat⁰ y
   have h_div :
       Continuous ((fun g : Gp p ↦ g • (c : CFlat)) / fun g ↦ g • ((e : OFlat) : CFlat)) :=
@@ -150,10 +160,11 @@ lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
   -- Unfold `WittCFlat` to the Witt vectors of `CFlat`, which the rest of the proof uses.
   unfold WittCFlat at *
   let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-    mk' (ValuationRing.valuation OFlat CFlat)
+    Valued.mk' (ValuationRing.valuation OFlat CFlat)
   -- `Z` is `(g • a - a) * d` as a Witt vector of continuous functions of `g`.
   let Z : WittVector p C(Gp p, CFlat) :=
-    (mk p (fun i ↦ (⟨fun g ↦ g • a.coeff i, continuous_smul_cFlat _⟩ : C(Gp p, CFlat))) - a) * d
+    (WittVector.mk p
+        (fun i ↦ (⟨fun g ↦ g • a.coeff i, continuous_smul_cFlat _⟩ : C(Gp p, CFlat))) - a) * d
   have eval_Z (g : Gp p) :
       Z.map (ContinuousMap.evalAlgHom ℤ _ g).toRingHom = (g • a - a) * d := by aesop
   have h_coeff (g : Gp p) (i : ℕ) : ((g • a - a) * d).coeff i = Z.coeff i g :=
@@ -175,7 +186,7 @@ lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
     exact ⟨⟨c, hc_max⟩, hc⟩
   filter_upwards [(Finset.range m).eventually_all.mpr fun i _ ↦ near_one i] with g hg
   choose! c hc using hg
-  refine ⟨mk p fun i ↦ c i, mem_wittOfMaxIdeal.mpr fun i ↦ (c i).prop, ?_⟩
+  refine ⟨WittVector.mk p fun i ↦ c i, mem_wittOfMaxIdeal.mpr fun i ↦ (c i).prop, ?_⟩
   -- Compare the first `m` coefficients: the `i`-th one of `(g • a - a) * d` is `Z.coeff i g`, and
   -- that of the Witt vector of the `c i` is `Z.coeff i g - Z.coeff i 1` (`hc`), with
   -- `Z.coeff i 1 = 0`.

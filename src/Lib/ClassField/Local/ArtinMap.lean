@@ -16,6 +16,7 @@ import Lib.ClassField.Local.InvariantMap
 import Lib.ClassField.LocalDuality.DualityInequality
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Local and global Artin maps, algebraic Hecke characters and tame inertia
@@ -583,6 +584,19 @@ lemma denseRange_localArtin : DenseRange (localArtin Γ A w) := by
     char_eq_zero_of_cyclicClass_eq_zero (k := LocField w) (A := intQpBar p) h_cyc g
   simp [abelianLift_mk, h_zero]
 
+/-- If `f` is locally constant on `Γ`, each of its values on the decomposition group at `A` is
+attained by a representative of a local Artin symbol. The local Artin map has dense range in the
+abelianisation of the decomposition group, and the quotient map sends each fibre to an open set. -/
+lemma exists_localArtin_eq_of_isLocallyConstant {C : Type*} {f : Γ → C}
+    (hf : IsLocallyConstant f) {g : Γ} (hg : g ∈ decompGroup Γ A) :
+    ∃ (x : (LocField w)ˣ) (s : decompGroup Γ A),
+      localArtin Γ A w x = s ∧ f s = f g := by
+  have hd : Dense ((↑) ⁻¹' Set.range (localArtin Γ A w) : Set (decompGroup Γ A)) :=
+    QuotientGroup.dense_preimage_mk.2 h.denseRange_localArtin
+  obtain ⟨s, ⟨x, hx⟩, hs⟩ :=
+    hd.exists_mem_open (hf.isOpen_fiber (f g)).preimage_val ⟨⟨g, hg⟩, rfl⟩
+  exact ⟨x, s, hx, hs⟩
+
 /-- The local Artin symbol of a uniformiser of `K_w` is the class of the inverse of a Frobenius
 element at `A`. This is the clause on uniformisers of the local reciprocity law, for completions of
 number fields. -/
@@ -903,7 +917,7 @@ lemma valuation_smul_div_sub_lt_one {G k E : Type} [Group G] [TopologicalSpace G
   -- and the products `φ ^ m * i` with `i` in inertia are dense.
   have h_cyc : ∀ g : G, cyclotomicCharMod E n g = 1 := by
     refine (L.denseRange_frob_pow_mul_inertia hφ).eq ?_
-      (.of_isOpen_ker _ isOpen_ker_cyclotomicCharMod.out)
+      ((cyclotomicCharMod E n).continuous_of_isOpen_ker isOpen_ker_cyclotomicCharMod.out)
     simp [cyclotomicCharMod_eq_one_of_mem_inertiaGroup _ hn_unit, hφ.cyclotomicCharMod_eq hn_unit,
       hq, ← val_inj, ZMod.natCast_self]
   -- Choose an `n`-th root of `u` and compare its Frobenius action with the Kummer ratio at `y`.
@@ -977,7 +991,7 @@ open Valuation
 
 variable {K : Type} [Field K] [NumberField K] {w : FinPlace K}
 variable [Algebra K Ω] {A : ClosurePlace}
-variable (h : IsPlaceOver A w) [IsGalois K Ω]
+variable (h : IsPlaceOver A w)
 
 include h
 
@@ -1097,8 +1111,12 @@ structure IsTameUnit (u : (LocField w)ˣ) : Prop where
   /-- Every unit of the residue field is a power of the residue of `u`. -/
   mem_zpowers_residue (z : (ResField w)ˣ) :
     z ∈ zpowers ((LocInt w).unitGroupToResidueFieldUnits ⟨u, mem_unitGroup⟩)
-  /-- `u` has valuation `1`. -/
-  valuation_eq_one : Valued.v u.val = 1
+
+variable {h} in
+/-- A tame unit has valuation one because it is a unit of the valuation ring. -/
+lemma IsTameUnit.valuation_eq_one {u : (LocField w)ˣ} (hu : h.IsTameUnit u) :
+    Valued.v u.val = 1 :=
+  (mem_unitGroup_iff ..).mp hu.mem_unitGroup
 
 /-- Let the valuation subring `A` of `Ω` lie over the finite place `w` of the number field `K`, with
 `Ω / K` Galois. Then some unit `u` of `K_w` lies in the valuation ring, has local Artin symbol equal
@@ -1135,7 +1153,7 @@ lemma exists_isTameUnit : ∃ u : (LocField w)ˣ, h.IsTameUnit u := by
   have card_le : Nat.card (ResField w)ˣ ≤ Nat.card (zpowers r) := by
     rw [Nat.card_zpowers, Nat.card_units, card_ResField]
     exact Nat.le_of_dvd (orderOf_pos r) (h_prim.dvd_of_pow_eq_one d root_eq)
-  exact ⟨u, hu_mem, hu_art, (eq_top_iff' _).mp (eq_top_of_le_card _ card_le), hu⟩
+  exact ⟨u, hu_mem, hu_art, (eq_top_iff' _).mp (eq_top_of_le_card _ card_le)⟩
 
 end IsPlaceOver
 

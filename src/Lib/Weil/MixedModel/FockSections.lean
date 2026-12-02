@@ -207,7 +207,7 @@ lemma exists_norm_fourier_coherent_le {d : EuclideanSpace ℂ p → ℂ} (d_smoo
   obtain ⟨q, exp_q, q_smooth, q_homog⟩ := exists_smooth_exponent_coherent (ε' := ε') hA
   -- Non-stationary phase, for the functions `d x * exp (q (s, x) / a)`.
   obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ (b : EuclideanSpace ℂ p) (s : (ι → ℂ) × (ι' → ℂ)) (a : ℂ) (D : ℝ),
-      ‖s‖ ≤ 1 → ‖a‖ ≤ 1 → a ≠ 0 → (∀ x ∈ tsupport d, ‖cexp (q (s, x) / a)‖ ≤ D) →
+      ‖s‖ ≤ 1 → ‖a‖ ≤ 1 → (∀ x ∈ tsupport d, ‖cexp (q (s, x) / a)‖ ≤ D) →
         (‖a‖ * (1 + ‖b‖)) ^ M *
           ‖FourierTransform.fourier (fun x ↦ d x * cexp (q (s, x) / a)) b‖ ≤ C * D :=
     exists_pow_mul_norm_fourier_le d_supp M (d_smooth.comp contDiff_snd) q_smooth
@@ -240,7 +240,7 @@ lemma exists_norm_fourier_coherent_le {d : EuclideanSpace ℂ p → ℂ} (d_smoo
       simpa [abs_of_pos ρ_pos] using inv_le_one_of_one_le₀ (one_le_pow₀ (n := 2) h_one_le)
     -- (`↓` applies the homogeneity of `q` before the default simp lemmas)
     simpa [f, ↓q_homog _ ρ_pos] using
-      hC b (ρ⁻¹ • (y, w)) ((ρ : ℂ)⁻¹ ^ 2) (D / ρ ^ m) h_point h_param (by simp [ρ_pos.ne'])
+      hC b (ρ⁻¹ • (y, w)) ((ρ : ℂ)⁻¹ ^ 2) (D / ρ ^ m) h_point h_param
         (by simpa only [q_homog _ ρ_pos] using h_gauss)
   -- The choice `m = 2 * M + n` makes the powers of `ρ` match.
   calc
@@ -334,6 +334,46 @@ private lemma realHeisenberg_β_eq_fourierChar (x : p → ℂ) (b : EuclideanSpa
   simp only [Finset.sum_div]
   exact congrArg _ (sum_congr rfl fun i _ ↦ by ring)
 
+/-- Let `h` be a mixed model for signatures `ε'` on `ι'` and `ε` on `ι` over `ℂ ^ p`, and let `G`
+be a continuous integrable function on `ℂ ^ p` with values in the large Fock space `fockSpace ε'`.
+Let `k b = h.K (-π i b)`. If the Heisenberg translates by `k b` of the Fourier transform `Ĝ b` are
+integrable in `b`, then for every `x : p → ℂ` the integral over `b` of their slices at `x` equals
+the slice at `x` of `G` at `x`. -/
+private lemma MixedModel.integral_slice_realHeisenbergOp_fourier
+    {G : EuclideanSpace ℂ p → fockSpace ε'} (hG_cont : Continuous G) (hG_int : Integrable G)
+    (hF_int : Integrable fun b : EuclideanSpace ℂ p ↦
+      realHeisenbergOp (((-π * Complex.I) • h.K.toLpLin 2 ⊤).toContinuousLinearMap b)
+        (FourierTransform.fourier G b))
+    (x : p → ℂ) :
+    ∫ b : EuclideanSpace ℂ p,
+      h.slice x (realHeisenbergOp (((-π * Complex.I) • h.K.toLpLin 2 ⊤).toContinuousLinearMap b)
+        (FourierTransform.fourier G b)) =
+      h.slice x (G (.toLp 2 x)) := by
+  let k : EuclideanSpace ℂ p →L[ℂ] WithLp ⊤ (ι' → ℂ) :=
+    ((-π * Complex.I) • h.K.toLpLin 2 ⊤).toContinuousLinearMap
+  let Ĝ : EuclideanSpace ℂ p → fockSpace ε' := FourierTransform.fourier G
+  have Ĝ_int : Integrable Ĝ :=
+    hF_int.mono hG_int.continuous_fourier.aestronglyMeasurable
+      (.of_forall fun b ↦ by simp [Ĝ, Rep.norm_map])
+  let χ (b : EuclideanSpace ℂ p) : Circle := fourierChar (inner ℝ b (.toLp 2 x))
+  have h_slice_heisOp_K (c : p → ℂ) (v : fockSpace ε') :
+      h.slice x (realHeisenbergOp (h.K *ᵥ c) v) =
+        (realHeisenberg 1).β (x + x) c • h.slice x v := by
+    simpa [two_mul] using h.slice_realHeisenbergOp x 0 0 c v
+  calc
+    _ = ∫ b, h.slice x (χ b • Ĝ b) := by
+      congr 1 with b : 1
+      -- `k b = K (-π i b)`, and the bicharacter at `(x + x, -π i b)` is the Fourier character
+      -- `χ b`: both are `exp (π i ∑ₖ (xₖ b̄ₖ + x̄ₖ bₖ))`.
+      have h_kb : (k b).ofLp = h.K *ᵥ ((-↑π * Complex.I) • b.ofLp) := by
+        simp [k, ← mulVec_smul, mulVec_neg]
+      change h.slice x (realHeisenbergOp (k b).ofLp (Ĝ b)) = _
+      simp only [χ, h_kb, h_slice_heisOp_K, Circle.smul_def, map_smul,
+        realHeisenberg_β_eq_fourierChar]
+    _ = h.slice x (∫ b, χ b • Ĝ b) :=
+      (h.slice x).integral_comp_comm (Ĝ_int.fourierChar_smul (by fun_prop))
+    _ = _ := by rw [← fourierInv_eq, fourierInv_fourier_eq hG_cont hG_int Ĝ_int]
+
 /-- Let `τ` be smooth with compact support on `ℂ ^ p`, let `u x` be elements of the unitary group
 `USign ε` of the signature `ε` whose matrices depend smoothly on `x`, and let `ξ` be a Schwartz
 vector of the small Fock space. Then some Schwartz vector `Φ` of the large Fock space has the value
@@ -380,26 +420,8 @@ lemma MixedModel.exists_isSchwartzVector_slice_eq {τ : (p → ℂ) → ℂ} (h�
   refine ⟨∫ z, F z ∂(normalizedVolume ι).prod volume, F_rap, fun x ↦ ?_⟩
   -- `realHeisenbergOp (k b)` multiplies the slice at `x` by the character of Fourier inversion.
   have h_inv (y : ι → ℂ) (hy : Integrable fun b ↦ F (y, b)) :
-      ∫ b, h.slice x (F (y, b)) = h.slice x (G y (.toLp 2 x)) := by
-    have Ĝ_int : Integrable (Ĝ y) :=
-      hy.mono (by fun_prop) (.of_forall fun b ↦ by simp [F, Rep.norm_map])
-    let χ (b : EuclideanSpace ℂ p) : Circle := fourierChar (inner ℝ b (.toLp 2 x))
-    have h_slice_heisOp_K (c : p → ℂ) (v : fockSpace ε') :
-        h.slice x (realHeisenbergOp (h.K *ᵥ c) v) =
-          (realHeisenberg 1).β (x + x) c • h.slice x v := by
-      simpa [two_mul] using h.slice_realHeisenbergOp x 0 0 c v
-    calc
-      _ = ∫ b, h.slice x (χ b • Ĝ y b) := by
-        congr 1 with b : 1
-        -- `k b = K (-π i b)`, and the bicharacter at `(x + x, -π i b)` is the Fourier character
-        -- `χ b`: both are `exp (π i ∑ₖ (xₖ b̄ₖ + x̄ₖ bₖ))`.
-        have h_kb : (k b).ofLp = h.K *ᵥ ((-↑π * Complex.I) • b.ofLp) := by
-          simp [k, ← mulVec_smul, mulVec_neg]
-        simp only [F, χ, h_kb, h_slice_heisOp_K, Circle.smul_def, map_smul,
-          realHeisenberg_β_eq_fourierChar]
-      _ = h.slice x (∫ b, χ b • Ĝ y b) :=
-        (h.slice x).integral_comp_comm (Ĝ_int.fourierChar_smul (by fun_prop))
-      _ = _ := by rw [← fourierInv_eq, fourierInv_fourier_eq (by fun_prop) (G_int y) Ĝ_int]
+      ∫ b, h.slice x (F (y, b)) = h.slice x (G y (.toLp 2 x)) :=
+    h.integral_slice_realHeisenbergOp_fourier (by fun_prop) (G_int y) hy x
   rw [← integral_comp_comm _ F_int, integral_prod _ (by fun_prop),
     integral_congr_ae (F_int.prod_right_ae.mono h_inv)]
   have h_slice_heisOp_I (w : ι → ℂ) (v : fockSpace ε') :

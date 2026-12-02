@@ -165,6 +165,7 @@ noncomputable def columnDetProd (i' : WeylIndex n' κ) :
   ∏ τ : Φ, ∏ h : Fin (card n'), ∏ j : Fin (κ τ h),
     (of fun b k : Fin h ↦ X (⟨h, k⟩, τ, (i' τ).val h j b)).det
 
+omit [DecidableEq n'] in
 /-- The polynomial `columnDetProd R i'` is compatible with change of the coefficient ring. -/
 lemma map_columnDetProd {R' : Type} [CommRing R'] (φ : R →+* R') (i' : WeylIndex n' κ) :
     (columnDetProd R i').map φ = columnDetProd R' i' := by
@@ -185,6 +186,7 @@ lemma isHomogeneous_det_directionVar {N : ℕ} (τ : Φ) (h : Fin N) (I : Fin h 
   refine IsHomogeneous.sum univ _ h fun σ _ ↦ ?_
   simpa only [map_intCast, of_apply] using (h_term σ).C_mul ((Equiv.Perm.sign σ : ℤ) : R)
 
+omit [DecidableEq n'] in
 /-- The product `columnDetProd R i'` of the determinants of the columns of `κ` is homogeneous. Its
 degree `boxes κ (card n')` is the number of boxes in the columns of height below `card n'`. -/
 lemma isHomogeneous_columnDetProd (i' : WeylIndex n' κ) :
@@ -269,7 +271,7 @@ lemma dvd_subst_coupling {α ι : Type} [Fintype α] [Fintype ι] (hπ : π ∣ 
     rw [h_expand]
     exact dvd_sum fun o _ ↦ dvd_sum fun q _ ↦ by
       simpa only [MvPowerSeries.smul_eq_C_mul] using (map_dvd _ (hz o q)).mul_right _
-  rw [subst_coupling (MvPowerSeries.hasSubst_of_constantCoeff_zero (by simp [linearSeries])),
+  rw [subst_coupling (MvPowerSeries.hasSubst_of_constantCoeff_zero (by simp)),
     ← dvd_sub_left h_comb, ← sum_sub_distrib]
   simpa only [← sub_mul] using dvd_sum fun x (_ : x ∈ univ) ↦ (h_pow x).mul_right _
 
@@ -316,11 +318,11 @@ diagrams `κ τ`, where `r` is the row that the filling `i'` puts into the box. 
 def fillingCharge {κ : Φ → ℕ → ℕ} (w : Φ → ℕ → n' → ℕ) (i' : WeylIndex n' κ) : ℕ :=
   ∑ τ : Φ, ∑ h : Fin (card n'), ∑ j : Fin (κ τ h), ∑ b : Fin h, w τ h ((i' τ).val h j b)
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [DecidableEq n'] in
 lemma fillingCharge_zero {κ : Φ → ℕ → ℕ} (i' : WeylIndex n' κ) :
     fillingCharge (0 : Φ → ℕ → n' → ℕ) i' = 0 := by simp [fillingCharge]
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [DecidableEq n'] in
 /-- The sum `fillingCharge w i'` of the exponents `w` over the filling `i'` depends only on the
 values `w τ h b` at the heights `h` that occur in `κ τ` (those with `κ τ h ≠ 0`). -/
 lemma fillingCharge_congr {κ : Φ → ℕ → ℕ} {w w' : Φ → ℕ → n' → ℕ}
@@ -575,11 +577,11 @@ partner `τ'` of `τ`, one of `w τ 1 b` and `w τ' h b` is positive if `τ ∈ 
 `τ' ∈ marked` (`IsChargeExponent`). The filling `i'` puts a row into each box of `κ`, and with the
 integral matrices `y_τ` it defines the product of minors `P_y = minorProd i' y`: over the columns,
 the minor of `z_τ y_τ` on the rows of the column and the first `h` columns. Let `B` be the number of
-boxes. Then the valuation of `jet` of `F` along `P_y`, plus the sum `fillingCharge w i'` of the
-exponents over the boxes, is at least `gammaPrime P.d p * B`, less `v(π_p) = piPrimeValuation P.d p`
-times the sum of `deductionTerm` over all places and the exponents `e ∈ I_p°` with `e ≤ ⌊log_p B⌋`,
-and less `f N ^ 3 (1 + ⌊log_p B⌋)`. Here `f` is the number of infinite places, `N` the number of
-rows, and only columns of height below `N` are counted. -/
+boxes. Then the valuation of the jet (`jetPairing`) of `F` along `P_y`, plus the sum
+`fillingCharge w i'` of the exponents over the boxes, is at least `gammaPrime P.d p * B`, less
+`v(π_p) = piPrimeValuation P.d p` times the sum of `deductionTerm` over all places and the exponents
+`e ∈ I_p°` with `e ≤ ⌊log_p B⌋`, and less `f N ^ 3 (1 + ⌊log_p B⌋)`. Here `f` is the number of
+infinite places, `N` the number of rows, and only columns of height below `N` are counted. -/
 theorem norm_jet_minorProd_le_of_isChargeExponent [DecidableEq n'] (hp : chiK P.d p ≠ 1)
     (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p))
     (hF : HasNormalForm (partnerExponents P.d p) (P.partner s p) ϖ l F)
@@ -616,7 +618,7 @@ theorem norm_jet_minorProd_le_of_isChargeExponent [DecidableEq n'] (hp : chiK P.
   -- Step 2: `G` is integral in degree `B`, as `π` divides the couplings of `z` for `e ∈ S`.
   have hG (d : DirectionVar (P.Φ s) n' N →₀ ℕ) (hd : d.degree = B) : ‖G.coeff d‖ ≤ 1 :=
     hF.norm_coeff_subst_le_one (P.norm_pow_succ_div_mul_piPrimeInt hp hϖ).le
-      (by simp [linearSeries]) (fun e he he_le ↦ dvd_subst_coupling_directionSubst_of_charges
+      (by simp) (fun e he he_le ↦ dvd_subst_coupling_directionSubst_of_charges
         hπ_dvd (hw e he) (h_pair e (by simpa [S] using And.intro he_le he))) hd.le
   -- Step 3: Legendre's bound for `G`, divided by the factor `c` of the chain rule.
   have h_legendre : ‖jetPairing (columnDetProd ℂ_[p] i') G‖ ≤
@@ -760,6 +762,7 @@ lemma exists_norm_le_norm_sum_mul_eval {ι σ : Type} [Fintype ι]
   refine ⟨y, (h_max t₁).trans_eq ?_⟩
   rw [h_eq, norm_mul, isUnit_integer_iff_norm_eq_one.1 h_unit, mul_one]
 
+omit [DecidableEq n'] in
 /-- Expansion of the product of minors `P_y(z) = minorProd i' y`: the entries of row `i'` of the
 Schur matrix of the variables `z_τ` are its coefficients in the family `nablaBasis i * detPow`
 evaluated at `y`. Here `nablaBasis i` is the product of minors for the filling `i`, and `detPow` is
@@ -789,6 +792,7 @@ lemma minorProd_eq_sum (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') �
       rw [smul_eval, ← map_nablaBasis C, ← map_detPow C, ← map_mul, ← map_eval, smul_eq_C_mul,
         mul_comm]
 
+omit [DecidableEq n'] in
 /-- An entry of the Schur matrix `schur κ z` may be replaced by a product of minors. Suppose
 `card n ≤ card n'` and that `κ` has no column of height strictly between the two (`FitsRanks`). Take
 a power series `F` and standard fillings `i'`, `i`. Let `P` be the polynomial entry of `schur κ z`

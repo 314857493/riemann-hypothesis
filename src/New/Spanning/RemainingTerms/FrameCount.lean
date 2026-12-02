@@ -395,6 +395,42 @@ lemma HasCellRank.sharedVectors_mul_of_mem_besselU0 {S : Filling E 𝔰}
     exact congrFun h_col (.inl a)
   · rfl
 
+/-- Let `γ` be near, and let `frameImage 1 *ᵥ w = frameImage γ *ᵥ x`, where the entries of `x`
+have norm at most `B` under `Φ v`. Then each entry of `w` has norm at most
+`S.b ^ (46 n²) * (B * S.b ^ (1 + 23 ϱ + 37 n))` under `Φ v`, where `n = ϱ + 1`. -/
+private lemma IsNear.norm_le_of_frameImage_one_mulVec_eq [S.IsAdmissible] {γ : S.G E}
+    (h_near : S.IsNear γ) (hb : 1 ≤ S.b) (v : InfinitePlace E)
+    {w x : Fin (𝔰.ϱ + 1) → E} (hw : frameImage 1 *ᵥ w = frameImage γ *ᵥ x)
+    {B : ℝ} (hx : ∀ i, ‖Φ v (x i)‖ ≤ B) (a : Fin (𝔰.ϱ + 1)) :
+    ‖Φ v (w a)‖ ≤ S.b ^ (46 * 𝔰.n ^ 2) * (B * S.b ^ (1 + 23 * 𝔰.ϱ + 37 * 𝔰.n)) := by
+  obtain ⟨y, hy, hγy⟩ := h_near
+  have h_box : y v ∈ frameBox S.frameBoxRadius := mem_frameBox_of_mem_boxedPoints hy v
+  set z : 𝔰.G₁ := ((S.ratToInf γ)⁻¹ * y) v
+  have hz_box : z ∈ frameBox S.frameBoxRadius := mem_frameBox_of_mem_boxedPoints hγy v
+  let s (i : Fin (𝔰.ϱ + 1)) : ℂ := S.basisScale v (𝔰.besselFrame i)
+  -- The vector `f w = γ f x` has length bounded at the boxed point `γ⁻¹ y` because `x` is; at the
+  -- boxed point `y` this bounds `w`.
+  have h_same : ∑ i, (Φ v (w i) / s i) • frameVector (y v) i =
+      ∑ i, (Φ v (x i) / s i) • frameVector z i := by
+    calc _ = .toLp 2 ((y v)⁻¹.val.val *ᵥ fun i : 𝔰.BesselIndex ↦
+            Φ v ((frameImage 1 *ᵥ w) i) / S.basisScale v i) := by
+          simpa only [map_one, inv_one, one_mul, OneMemClass.coe_one, Units.val_one] using
+            sum_smul_frameVector_eq (1 : S.G E) y v w
+      _ = _ := by
+        rw [hw]
+        exact (sum_smul_frameVector_eq γ y v x).symm
+  have h_size : besselLength (y v) ≤ S.b ^ (7 * 𝔰.n) :=
+    (inCut_of_mem_boxedPoints hy v).trans
+      (pow_le_pow_right₀ hb (by linarith [S.ten_pow_five_le_varrho]))
+  have h_coeff : ‖Φ v (w a)‖ / ‖s a‖ ≤ S.b ^ (46 * 𝔰.n ^ 2) *
+      (B * S.b ^ (1 + 23 * 𝔰.ϱ + 37 * 𝔰.n)) / ‖s a‖ :=
+    calc _ ≤ S.b ^ (46 * 𝔰.n ^ 2) * ‖∑ i, (Φ v (w i) / s i) • frameVector (y v) i‖ := by
+          rw [← norm_div]
+          exact norm_coeff_le_norm_sum_frameVector h_box h_size (fun i ↦ Φ v (w i) / s i) _
+      _ ≤ _ := by
+        grw [h_same, norm_sum_div_basisScale_smul_frameVector_le hz_box v hx a, ← mul_div_assoc]
+  rwa [div_le_div_iff_of_pos_right (norm_pos_iff.2 (S.basisScale_ne_zero v _))] at h_coeff
+
 /-- Let `S` satisfy the standing hypotheses `S.IsAdmissible` on the level and the sizes. Let `γ`
 have cell rank `j`. Let `γ` also be near. Let `Y` be the first `j` rows of `S.frameProducts γ`
 completed by rows of `1`. If `j ≤ k`, column `k` of `S.sharedVectors j γ` consists of the
@@ -405,8 +441,7 @@ lemma HasCellRank.norm_sharedVectors_le [S.IsAdmissible]
     {j : Fin (𝔰.ϱ + 2)} {γ : S.G E} (h : S.HasCellRank j γ) (h_near : S.IsNear γ)
     (v : InfinitePlace E) (a : Fin 𝔰.ϱ) (k : Fin (𝔰.ϱ + 1)) :
     ‖Φ v (S.sharedVectors j γ a k)‖ ≤ S.b ^ (182 * 𝔰.n ^ 2) := by
-  -- The vector is `γ f x = f w` with `x` a column of the adjugate of `Y`. At the boxed point
-  -- `γ⁻¹ y` its length is bounded because `x` is; at the boxed point `y` this bounds `w`.
+  -- The vector is `γ f x = f w` with `x` a column of the adjugate of `Y`.
   have hb : 1 ≤ S.b := S.one_le_b
   rw [sharedVectors, of_apply]
   split_ifs with hk
@@ -415,38 +450,13 @@ lemma HasCellRank.norm_sharedVectors_le [S.IsAdmissible]
   set Y : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E := paddedLeading j (S.frameProducts γ)
   have hY (i : Fin (𝔰.ϱ + 1)) : ‖Φ v (Y.adjugate i k)‖ ≤ S.b ^ ((2 + 134 * 𝔰.n) * 𝔰.ϱ) :=
     h_near.norm_adjugate_paddedLeading_le j v i k
-  obtain ⟨y, hy, hγy⟩ := h_near
-  have h_box : y v ∈ frameBox S.frameBoxRadius := mem_frameBox_of_mem_boxedPoints hy v
-  set z : 𝔰.G₁ := ((S.ratToInf γ)⁻¹ * y) v
-  have hz_box : z ∈ frameBox S.frameBoxRadius := mem_frameBox_of_mem_boxedPoints hγy v
   obtain ⟨w, hw⟩ : ∃ w : Fin (𝔰.ϱ + 1) → E,
       frameImage 1 *ᵥ w = frameImage γ *ᵥ Y.adjugate.col k :=
     h.exists_frameImage_one_mulVec_eq hk
   have h_entry : (frameImage γ.val.val * Y.adjugate) (.inl a) k = w a.castSucc := by
     change (frameImage γ.val.val *ᵥ Y.adjugate.col k) (.inl a) = _
     rw [← hw, frameImage_one_mulVec, Sum.elim_inl, Fin.init]
-  let s (i : Fin (𝔰.ϱ + 1)) : ℂ := S.basisScale v (𝔰.besselFrame i)
-  have h_same : ∑ i, (Φ v (w i) / s i) • frameVector (y v) i =
-      ∑ i, (Φ v (Y.adjugate i k) / s i) • frameVector z i := by
-    calc _ = .toLp 2 ((y v)⁻¹.val.val *ᵥ fun i : 𝔰.BesselIndex ↦
-            Φ v ((frameImage 1 *ᵥ w) i) / S.basisScale v i) := by
-          simpa only [map_one, inv_one, one_mul, OneMemClass.coe_one, Units.val_one] using
-            sum_smul_frameVector_eq (1 : S.G E) y v w
-      _ = _ := by
-        rw [hw]
-        exact (sum_smul_frameVector_eq γ y v (Y.adjugate.col k)).symm
-  have h_size : besselLength (y v) ≤ S.b ^ (7 * 𝔰.n) :=
-    (inCut_of_mem_boxedPoints hy v).trans
-      (pow_le_pow_right₀ hb (by linarith [S.ten_pow_five_le_varrho]))
-  have h_coeff : ‖Φ v (w a.castSucc)‖ / ‖s a.castSucc‖ ≤ S.b ^ (46 * 𝔰.n ^ 2) *
-      (S.b ^ ((2 + 134 * 𝔰.n) * 𝔰.ϱ) * S.b ^ (1 + 23 * 𝔰.ϱ + 37 * 𝔰.n)) / ‖s a.castSucc‖ :=
-    calc _ ≤ S.b ^ (46 * 𝔰.n ^ 2) * ‖∑ i, (Φ v (w i) / s i) • frameVector (y v) i‖ := by
-          rw [← norm_div]
-          exact norm_coeff_le_norm_sum_frameVector h_box h_size (fun i ↦ Φ v (w i) / s i) _
-      _ ≤ _ := by
-        grw [h_same, norm_sum_div_basisScale_smul_frameVector_le hz_box v hY a.castSucc,
-          ← mul_div_assoc]
-  rw [div_le_div_iff_of_pos_right (norm_pos_iff.2 (S.basisScale_ne_zero v _))] at h_coeff
+  have h_coeff := h_near.norm_le_of_frameImage_one_mulVec_eq hb v hw hY a.castSucc
   have h_exponent : 46 * 𝔰.n ^ 2 + ((2 + 134 * 𝔰.n) * 𝔰.ϱ + (1 + 23 * 𝔰.ϱ + 37 * 𝔰.n)) ≤
       182 * 𝔰.n ^ 2 := by lia
   grw [h_entry, h_coeff, ← pow_add, ← pow_add, pow_le_pow_right₀ hb h_exponent]
@@ -628,8 +638,7 @@ lemma conjTranspose_mul_isotropicRows_eq_neg {γ γ' : S.G E} {ξ : Matrix (Fin 
     ext
     simp [hD, hF, Matrix.mul_apply, splitGram, frameGram, Matrix.one_apply]
   have h_right : Fᴴ * S.ratGram * D = (isotropicRows (S.frameProducts γ))ᴴ * ξ := by
-    ext
-    simp [hD, hF, Matrix.mul_apply, splitGram, frameGram, Matrix.one_apply, apply_ite star]
+    simpa [Floors.IsHermitianUnit.conjTranspose_eq, Matrix.mul_assoc] using congrArg (·ᴴ) h_left
   have h_isotropic : Dᴴ * S.ratGram * D = 0 := by
     ext
     simp [hD, Matrix.mul_apply, splitGram]

@@ -54,15 +54,16 @@ lemma exists_conj_pow_mem_stdLevel {j : ℕ} {x : Gf D.E (D.Y j)}
   -- `u ≡ 1` are close to `1` by lifting the exponent.
   obtain ⟨n, hn⟩ := (ϑ.Q.eventually_all.2 fun w _ ↦ eventually_localCongruence_subset
     (((isOpen_localIntGL w).preimage (continuous_conj (x.atPlace w))).mem_nhds (by simp))).exists
-  refine ⟨n, fun u hu ↦ mem_stdLevel_iff.2 fun w ↦ ?_⟩
+  refine ⟨n, fun u hu ↦ ?_⟩
   have hu_int := mem_stdLevel_iff.1 (levelOf_le_stdLevel hu)
-  have h_onQ {w} (hw : w ∈ ϑ.Q) : ((x * u * x⁻¹) ^ ϑ.normQ ^ n).atPlace w ∈ localIntGL _ w := by
-    have := pow_pow_mem_localCongruence (D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl hw)).1
-      (mem_localCongruence_zero.2 ⟨hu_int w, congrFun (mem_levelOf.1 hu).2 (.inr ⟨w, hw⟩)⟩) n
-    simpa using hn w hw (by simpa using this)
-  by_cases hw : w ∈ ϑ.Q ∨ star w ∈ ϑ.Q
-  · exact hw.elim h_onQ fun hw ↦ atPlace_star_mem_iff.1 (h_onQ hw)
-  · simp [hx w hw, mul_mem, pow_mem (hu_int w)]
+  have h_off : (x * u * x⁻¹) ^ ϑ.normQ ^ n ∈
+      localLevel (D.Y j) (ϑ.Q : Set (FinPlace D.E)).conjClosureᶜ := by
+    intro w hw
+    simp [hx w hw, mul_mem, pow_mem (hu_int w)]
+  refine (mem_stdLevel_iff_of_integral_off h_off).2 fun w hw ↦ ?_
+  have := pow_pow_mem_localCongruence (D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl hw)).1
+    (mem_localCongruence_zero.2 ⟨hu_int w, congrFun (mem_levelOf.1 hu).2 (.inr ⟨w, hw⟩)⟩) n
+  simpa using hn w hw this
 
 /-- A cut for the `j`-th outer variable: a finite set `T` of classes of `G_j = Gf D.E (D.Y j)`
 modulo the level `levelY ϑ j`, used to write integrals over `R_j \ G_j` as finite sums. Here `R_j`
@@ -265,8 +266,8 @@ def cutSum : ∀ k : ℕ, k ≤ 2 * D.ϱ + 2 → ((∀ i : ℕ, Gf D.E (D.Y i) �
 
 /-- A ℂ-linear map `L : M → M'` commutes with `cutSum ϑ k`: the sum of `S` over `Ω_0 × ⋯ × Ω_{k-1}`,
 `Ω_i = cutPoints ϑ i`, with each term divided by the multiplicities of its coordinates. -/
-lemma map_cutSum (L : M →ₗ[ℂ] M') (k : ℕ) (hk : k ≤ 2 * D.ϱ + 2)
-    (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) :
+lemma map_cutSum {F : Type*} [FunLike F M M'] [LinearMapClass F ℂ M M'] (L : F) (k : ℕ)
+    (hk : k ≤ 2 * D.ϱ + 2) (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) :
     L (cutSum ϑ k hk S) =
       cutSum ϑ k hk fun c : ∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i ↦ L (S c) := by
   induction k generalizing S with

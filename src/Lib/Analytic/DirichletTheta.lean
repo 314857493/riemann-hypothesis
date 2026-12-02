@@ -6,6 +6,7 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.Complex.HalfPlaneIdentity
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.PiTensorProduct
@@ -249,18 +250,6 @@ lemma norm_mul_moebius_le_one (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (n : ℕ) : �
   grw [norm_mul, hc, one_mul, Complex.norm_intCast, ← Int.cast_abs, abs_moebius_le_one,
     Int.cast_one]
 
-/-- Riemann's formula for `1 / L`: if `re s > 1`, then the theta series `θ` with coefficients
-`χ(n) μ(n)` satisfies `∫_0^∞ θ(u) u ^ (s - 1/2) du / u = Γ_j(s) / L(s, χ)`, where `Γ_j` is the
-Mellin transform of the weight `w(z) = z ^ j e^(-π z²)`. -/
-lemma mellin_thetaSeries_moebius (χ : DirichletCharacter ℂ q) (hs : 1 < s.re) :
-    mellin (thetaSeries j fun n : ℕ ↦ χ n * μ n) (s - 2⁻¹) =
-      gaussianMellin j s / χ.LFunction s := by
-  have h_inv : χ.LFunction s * LSeries (fun n : ℕ ↦ χ n * μ n) s = 1 := by
-    rw [χ.LFunction_eq_LSeries hs]
-    exact DirichletCharacter.LSeries.mul_mu_eq_one χ hs
-  rw [mellin_thetaSeries (norm_mul_moebius_le_one fun n ↦ χ.norm_le_one n) hs,
-    eq_inv_of_mul_eq_one_right h_inv, div_eq_mul_inv]
-
 omit [NeZero q] in
 /-- If `Φ : ZMod q → ℂ` has parity `j` and vanishes at `0`, then the sum of `Φ(n) w(n t)` over `ℤ`,
 where `w(z) = z ^ j e^(-π z²)`, is twice the sum over `n ≥ 1` that defines `gaussianTheta`. -/
@@ -466,11 +455,9 @@ lemma mellin_gaussianTheta_char (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1)
       (fun _ ↦ norm_gaussianTheta_char_le hχ_ne hχ_parity) measurable_gaussianTheta).1
   have hg : DifferentiableOn ℂ g {z : ℂ | 0 < z.re} :=
     gaussianMellin_differentiableOn_and_bdd.1.mul (by fun_prop)
-  have h_near_two : f =ᶠ[nhds 2] g := .mono ((isOpen_re_gt 1).mem_nhds (by simp)) fun z hz ↦ by
+  have h_agree : EqOn f g {z : ℂ | 1 < z.re} := fun z hz ↦ by
     simp only [f, g, mellin_gaussianTheta (fun n ↦ χ.norm_le_one n) hz, χ.LFunction_eq_LSeries hz]
-  exact (hf.analyticOnNhd (isOpen_re_gt 0)).eqOn_of_preconnected_of_eventuallyEq
-    (hg.analyticOnNhd (isOpen_re_gt 0)) (convex_halfSpace_re_gt 0).isPreconnected
-    (by simp) h_near_two hs
+  exact hf.eqOn_of_eqOn_re_gt hg h_agree hs
 
 /-- **Riemann's formula.** For `χ ≠ 1` with `χ(-1) = (-1) ^ j` and `re s > 0` the
 identity `∫_0^∞ θ_χ(u) u ^ (s - 1/2) du / u = Γ_j(s) L(s, χ)` holds with absolute convergence

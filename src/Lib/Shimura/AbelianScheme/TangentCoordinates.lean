@@ -1,12 +1,12 @@
 module
 
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 public import Aesop.BuiltinRules
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 public import Lib.Shimura.AbelianScheme.Basic
 import Lib.General.Geometry.PointsOfProperSchemes
 
@@ -152,13 +152,11 @@ lemma IsSqZeroExt.isNilpotent_ker (hψ : IsSqZeroExt ψ) : IsNilpotent (RingHom.
 
 /-- For a square-zero extension ψ : C → C', the map Spec C' → Spec C is surjective. -/
 lemma IsSqZeroExt.surjective_specMap (hψ : IsSqZeroExt ψ) : Surjective (Spec.map ψ) := by
-  -- A surjection with nil kernel induces a homeomorphism of spectra.
-  have h_pow_mem (x : C') : ∃ n > 0, x ^ n ∈ ψ.hom.range := ⟨1, by simp [hψ.coe_surjective x]⟩
-  have h_ker_le (a : C) (ha : a ∈ RingHom.ker ψ.hom) : a ∈ nilradical C :=
-    ⟨2, by simp_all [hψ.mul_eq_zero, sq]⟩
-  have h_homeo : IsHomeomorph (PrimeSpectrum.comap ψ.hom) :=
-    PrimeSpectrum.isHomeomorph_comap ψ.hom h_pow_mem h_ker_le
-  exact ⟨h_homeo.surjective⟩
+  -- A square-zero extension makes `Spec.map ψ` a first-order thickening, which is surjective.
+  have h_thick : TauCeti.AlgebraicGeometry.IsFirstOrderThickening (Spec.map ψ) :=
+    (TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_iff ψ hψ.coe_surjective).2
+      (le_bot_iff.mp (Ideal.mul_le.2 fun _ ha _ hb ↦ hψ.mul_eq_zero ha hb))
+  infer_instance
 
 /-- For a square-zero extension ψ : C → C', a point y : Spec C → X lands in the open V if its
 restriction along Spec C' → Spec C does. -/
@@ -219,8 +217,29 @@ lemma exists_isEtaleChart (x : X) {d : ℕ} (hf : SmoothOfRelativeDimension d f)
     h_unique _ (AlgHom.ext fun a ↦ ConcreteCategory.congr_hom h_red a)
   rfl
 
+/-- The tangent coordinates `tangentCoords z` of the zero `C`-point of `A` are all zero. -/
 @[simp]
 lemma tangentCoords_zero : tangentCoords z (0 : mk t ⟶ A) = 0 := sub_self _
+
+/-- Let `q` be a square matrix over `B` with `q + ρ(b')·1 = m(b)`, whose columns are eigenvectors
+of every `m(a)` with eigenvalue `ρ(a)` and whose 2 × 2 minors vanish. If `φ : B → C` maps the
+trace of `q` to a unit of the local ring `C`, then `New.HasSignature` holds after applying `φ`. -/
+private lemma HasSignature.of_isUnit_map_trace [Fintype ι] [DecidableEq ι] {ρ : O →+* B} {b b' : O}
+    {m : O → Matrix ι ι B} {q : Matrix ι ι B} (hq : q + ρ b' • 1 = m b)
+    (h_col : ∀ (a : O) (i l : ι), ∑ j : ι, m a i j * q j l - ρ a * q i l = 0)
+    (h_minor : ∀ i j l : ι, q l l * q i j - q i l * q l j = 0) (φ : B ⟶ C) [IsLocalRing C]
+    (h_unit : IsUnit (∑ i, φ (q i i))) :
+    HasSignature (φ.hom.comp ρ) b b' fun a : O ↦ (m a).map φ := by
+  obtain ⟨l, -, c, hc⟩ := exists_of_isUnit_sum h_unit
+  -- The eigenvector is the `l`-th column of `q`, and `ξ` is the `l`-th row divided by `q l l`.
+  refine ⟨fun i ↦ φ (q i l), fun j ↦ ↑c⁻¹ * φ (q l j), l, ⟨c, hc⟩, fun a ↦ funext fun i ↦ ?_, ?_⟩
+  · simpa [mulVec, dotProduct, sub_eq_zero] using congrArg φ (h_col a i l)
+  · have h_entry (i j : ι) : φ (q i j) = φ (q i l) * (↑c⁻¹ * φ (q l j)) := by
+      have h_minor_φ : c * φ (q i j) = φ (q i l) * φ (q l j) := by
+        rw [hc, ← map_mul, ← map_mul, ← sub_eq_zero, ← map_sub, h_minor i j l, map_zero]
+      rw [← one_mul (φ (q i j)), ← c.inv_mul, mul_assoc, h_minor_φ]
+      ring
+    simpa [← hq, Matrix.map_add, map_smul', ← ext_iff, vecMulVec] using h_entry
 
 /-- Let `ρ : O → B` be a ring map, `b, b'` elements of `O`, and `m(a)` square matrices over `B`
 indexed by `ι`. `New.HasSignature` means that some vector `X` with a unit coordinate has
@@ -259,23 +278,16 @@ lemma HasSignature.of_points [Fintype ι] [DecidableEq ι]
       rw [h_rank n (k n) j, h_rank n j j]
       ring
     simp [sub_mul, Finset.sum_mul, ← h_eigen_b n (k n), h_comm]
-  -- The columns of `q` are eigenvectors of every `m a`, and the 2 × 2 minors of `q` vanish.
+  -- The columns of `q` are eigenvectors of every `m a`, and the 2 × 2 minors of `q` vanish; with
+  -- the unit trace this gives the signature in `C`.
   have h_col (a : O) (i l : ι) : ∑ j : ι, m a i j * q j l - ρ a * q i l = 0 :=
     h_inj _ fun n ↦ by simp [← mul_assoc, ← Finset.sum_mul, h_rank, h_eigen]
   have h_minor (i j l : ι) : q l l * q i j - q i l * q l j = 0 :=
     h_inj _ fun n ↦ by simp only [map_sub, map_mul, h_rank]; ring
   rw [sub_eq_zero.1 h_trace, map_sum] at h_unit
-  obtain ⟨l, -, c, hc⟩ := exists_of_isUnit_sum h_unit
-  -- The eigenvector is the `l`-th column of `q`, and `ξ` is the `l`-th row divided by `q l l`.
-  refine ⟨fun i ↦ φ (q i l), fun j ↦ ↑c⁻¹ * φ (q l j), l, ⟨c, hc⟩, fun a ↦ funext fun i ↦ ?_, ?_⟩
-  · simpa [mulVec, dotProduct, sub_eq_zero] using congrArg φ (h_col a i l)
-  · have h_entry (i j : ι) : φ (q i j) = φ (q i l) * (↑c⁻¹ * φ (q l j)) := by
-      have h_minor_φ : c * φ (q i j) = φ (q i l) * φ (q l j) := by
-        rw [hc, ← map_mul, ← map_mul, ← sub_eq_zero, ← map_sub, h_minor i j l, map_zero]
-      rw [← one_mul (φ (q i j)), ← c.inv_mul, mul_assoc, h_minor_φ]
-      ring
-    simpa [← hq, Matrix.map_add, map_smul', ← ext_iff, vecMulVec] using h_entry
+  exact HasSignature.of_isUnit_map_trace hq h_col h_minor φ h_unit
 
+/-- If a `C`-point `y` of `A` is infinitesimal for `ψ`, then so is `c • y` for every `c : O`. -/
 lemma IsInfinitesimal.smul (hy : IsInfinitesimal ψ y) (c : O) : IsInfinitesimal ψ (c • y) := by
   simp_all [IsInfinitesimal]
 
@@ -362,26 +374,24 @@ end IsEtaleChart
 variable [Fintype ι]
 
 /-- The functions z of a chart at 0 (`New.IsLieChart`) are étale coordinates on V. -/
-lemma IsLieChart.isEtaleChart {s : Spec B ⟶ S} {V : A.left.Opens} {z : ι → Γ(A.left, V)}
-    {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m) : IsEtaleChart A.hom V z := h_lie.1
+lemma IsLieChart.isEtaleChart {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m) :
+    IsEtaleChart A.hom V z := h_lie.1
 
 /-- For a chart at 0 over s : Spec B → S and the point t = Spec φ ≫ s of a ring map φ : B → C,
 the zero C-point of A lies in V. -/
-lemma IsLieChart.zero_landsIn {s : Spec B ⟶ S} {V : A.left.Opens} {z : ι → Γ(A.left, V)}
-    {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m) {φ : B ⟶ C} (ht : Spec.map φ ≫ s = t) :
+lemma IsLieChart.zero_landsIn {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m) {φ : B ⟶ C}
+    (ht : Spec.map φ ≫ s = t) :
     LandsIn (0 : mk t ⟶ A).left V := (h_lie.2 ht).1
 
 /-- For a chart at 0 over s, the point t = Spec φ ≫ s, and C-points y, x that are infinitesimal
 for a square-zero extension ψ: dz(y + x) = dz(y) + dz(x), where dz = `New.tangentCoords z`. -/
-lemma IsLieChart.tangentCoords_add {s : Spec B ⟶ S} {V : A.left.Opens} {z : ι → Γ(A.left, V)}
-    {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m) {φ : B ⟶ C} (ht : Spec.map φ ≫ s = t)
-    {ψ : C ⟶ C'} [IsSqZeroExt ψ] {y x : mk t ⟶ A} (hy : IsInfinitesimal ψ y)
-    (hx : IsInfinitesimal ψ x) :
+lemma IsLieChart.tangentCoords_add {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m)
+    {φ : B ⟶ C} (ht : Spec.map φ ≫ s = t) [IsSqZeroExt ψ] {y x : mk t ⟶ A}
+    (hy : IsInfinitesimal ψ y) (hx : IsInfinitesimal ψ x) :
     tangentCoords z (y + x) = tangentCoords z y + tangentCoords z x := ((h_lie.2 ht).2 hy).2 x hx
 
 /-- The four conditions of a chart at 0, each with its own quantifiers, give `New.IsLieChart`. -/
-lemma IsLieChart.of_isEtaleChart {s : Spec B ⟶ S} {V : A.left.Opens} {z : ι → Γ(A.left, V)}
-    {m : O → Matrix ι ι B} (h_chart : IsEtaleChart A.hom V z)
+lemma IsLieChart.of_isEtaleChart {m : O → Matrix ι ι B} (h_chart : IsEtaleChart A.hom V z)
     (h_zero : ∀ ⦃C : CommRingCat⦄ ⦃φ : B ⟶ C⦄ ⦃t : Spec C ⟶ S⦄, Spec.map φ ≫ s = t →
       LandsIn (0 : mk t ⟶ A).left V)
     (h_smul : ∀ ⦃C : CommRingCat⦄ ⦃φ : B ⟶ C⦄ ⦃t : Spec C ⟶ S⦄, Spec.map φ ≫ s = t →
@@ -396,7 +406,7 @@ lemma IsLieChart.of_isEtaleChart {s : Spec B ⟶ S} {V : A.left.Opens} {z : ι �
 
 /-- Given a `B`-algebra `C` and a vector `L : Fin g ⊕ Fin g → C` in the square-zero kernel of
 `ψ : C ⟶ C'`, the `B`-algebra map `B ⊕ B^{2g} → C` sending the basis vectors to `L`. -/
-private def sqZeroPairAlgHom {g : ℕ} [Algebra B C] {ψ : C ⟶ C'} [hψ : IsSqZeroExt ψ]
+private def sqZeroPairAlgHom {g : ℕ} [Algebra B C] [hψ : IsSqZeroExt ψ]
     (L : Fin g ⊕ Fin g → C) (hL : ∀ i, ψ (L i) = 0) :
     TrivSqZeroExt B (Fin g ⊕ Fin g → B) →ₐ[B] C :=
   liftEquivOfComm ⟨Fintype.linearCombination B L, fun v v' ↦
@@ -407,10 +417,10 @@ omit [ModuleObj O A] in
 /-- Pulling a universal infinitesimal point over `B ⊕ B^{2g}` with basis coordinates `c` back along
 `sqZeroPairAlgHom L hL` recovers the unique `ψ`-infinitesimal point over `Spec C` with coordinates
 `L ∘ c`. -/
-private lemma IsEtaleChart.sqZeroPair_pullback_eq {g : ℕ} {V : A.left.Opens}
+private lemma IsEtaleChart.sqZeroPair_pullback_eq {g : ℕ}
     {z : Fin g → Γ(A.left, V)} (hz : IsEtaleChart A.hom V z)
     (h_in : ∀ {C : CommRingCat} {φ : B ⟶ C}, LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V)
-    [Algebra B C] {ψ : C ⟶ C'} [hψ : IsSqZeroExt ψ] {L : Fin g ⊕ Fin g → C}
+    [Algebra B C] [hψ : IsSqZeroExt ψ] {L : Fin g ⊕ Fin g → C}
     (hL : ∀ i, ψ (L i) = 0) {c : Fin g → Fin g ⊕ Fin g}
     {Y : mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) ⟶ A}
     (hY : IsInfinitesimal (ofHom (fstHom B B (Fin g ⊕ Fin g → B)).toRingHom) Y)
@@ -432,7 +442,7 @@ private lemma IsEtaleChart.sqZeroPair_pullback_eq {g : ℕ} {V : A.left.Opens}
 /-- Over an étale chart `(V, z)` containing all zero sections, pulling back the universal pair
 `Y .inl`, `Y .inr` over `B ⊕ B^{2g}` expresses `tangentCoords z (c • (y + y'))` as a `B`-linear
 form in `tangentCoords z y` and `tangentCoords z y'`. -/
-private lemma IsEtaleChart.tangentCoords_smul_add_eq_dotProduct {g : ℕ} {V : A.left.Opens}
+private lemma IsEtaleChart.tangentCoords_smul_add_eq_dotProduct {g : ℕ}
     {z : Fin g → Γ(A.left, V)} (hz : IsEtaleChart A.hom V z)
     (h_in : ∀ {C : CommRingCat} {φ : B ⟶ C}, LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V)
     {Y : (Fin g → Fin g ⊕ Fin g) → (mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) ⟶ A)}
@@ -465,7 +475,7 @@ private lemma IsEtaleChart.tangentCoords_smul_add_eq_dotProduct {g : ℕ} {V : A
 /-- An étale chart `(V, z)` over `s : Spec B ⟶ S` containing all zero sections in which
 `tangentCoords z (c • (y + y'))` is given by `B`-linear forms `b c` is a Lie chart with action
 matrices `toCols₁ ∘ b`. -/
-private lemma IsLieChart.of_tangentCoords_smul_add {g : ℕ} {V : A.left.Opens}
+private lemma IsLieChart.of_tangentCoords_smul_add {g : ℕ}
     {z : Fin g → Γ(A.left, V)} (hz : IsEtaleChart A.hom V z)
     (h_in : ∀ {C : CommRingCat} {φ : B ⟶ C}, LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V)
     {b : O → Fin g → Fin g ⊕ Fin g → B}

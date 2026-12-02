@@ -98,23 +98,20 @@ omit [Countable Y] in
 /-- The sum over a stable subset has the same distribution for either choice of cutoff. -/
 private lemma New.identDistrib_tsum_cutoff {Γ S : Subgroup G} [DiscreteTopology S]
     [MulAction Γ Y] {μ : Measure G} [IsHaarMeasure μ] {T : Set Y} {E : Type*}
-    [AddCommMonoid E] [TopologicalSpace E] [T2Space E] [MeasurableSpace E]
+    [AddCommMonoid E] [TopologicalSpace E] [MeasurableSpace E]
     (hS : S ≤ Γ) (hT : ∀ (s : S) (y : Y), (Subgroup.inclusion hS s) • y ∈ T ↔ y ∈ T)
     {k : Y → G → E} (hm : Measurable fun x ↦ ∑' y : T, k y x)
     (hk : ∀ (γ : Γ) (y : Y) (x : G), k (γ • y) ((γ : G) * x) = k y x) :
     IdentDistrib (fun x ↦ ∑' y : T, k y x) (fun x ↦ ∑' y : T, k y x)
       (S.cutoffMeasure μ) (S.quotMeasure μ) := by
-  classical
   have : Countable S := countable_of_Lindelof_of_discrete
   have hβ := isCutoff_chosenCutoff (count : Measure S) (X := G)
   refine IsOrbitCutoff.identDistrib_cutoffMeasure ⟨hβ.1, hβ.2⟩ hm fun s x ↦ ?_
   let γ := Subgroup.inclusion hS s
-  change ∑' y : T, k y ((γ : G) * x) = ∑' y : T, k y x
-  rw [tsum_subtype T fun y ↦ k y ((γ : G) * x), ← (MulAction.toPerm γ).tsum_eq,
-    tsum_subtype T fun y ↦ k y x]
-  refine tsum_congr fun y ↦ ?_
-  have h_mem : γ • y ∈ T ↔ y ∈ T := hT s y
-  simp only [toPerm_apply, indicator, h_mem, hk γ y x]
+  -- Each element of the subgroup permutes the stable index set.
+  let e : Equiv.Perm T := (MulAction.toPerm γ).subtypePerm (hT s)
+  rw [← e.tsum_eq (fun y : T ↦ k y (s • x))]
+  exact tsum_congr fun y ↦ hk γ y x
 
 omit [Countable Y] in
 /-- The block sum is invariant under its stabilizer, and the sum over all its translates is
@@ -123,7 +120,7 @@ private lemma New.identDistrib_tsum_block {Γ S : Subgroup G} [DiscreteTopology 
     [MulAction Γ Y] {μ : Measure G} [IsHaarMeasure μ] {C D : Set Y}
     (hS : S ≤ Γ) (hC : ∀ γ : Γ, ∀ y ∈ C, γ • y ∈ C ↔ (γ : G) ∈ S)
     (hD : ∀ y : Y, y ∈ D ↔ ∃ γ : Γ, γ • y ∈ C) {E : Type*} [AddCommMonoid E]
-    [TopologicalSpace E] [T2Space E] [MeasurableSpace E] {k : Y → G → E}
+    [TopologicalSpace E] [MeasurableSpace E] {k : Y → G → E}
     (hm : ∀ T : Set Y, Measurable fun x ↦ ∑' y : T, k y x)
     (hk : ∀ (γ : Γ) (y : Y) (x : G), k (γ • y) ((γ : G) * x) = k y x) :
     IdentDistrib (fun x ↦ ∑' y : D, k y x) (fun x ↦ ∑' y : D, k y x)

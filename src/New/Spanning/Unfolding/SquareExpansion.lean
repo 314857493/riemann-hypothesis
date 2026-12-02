@@ -153,7 +153,7 @@ namespace Filling
 finite adelic element `h_c⁻¹ γ h_c'` lies in the Bessel subgroup. -/
 lemma translateByClassReps_mem_besselS {γ : S.G E} (hγ : γ ∈ besselS) (c c' : S.Classes) :
     S.translateByClassReps c c' γ ∈ besselS := by
-  obtain ⟨u, hu, η, rfl⟩ := exists_besselU_mul_toBesselH hγ S.isUnit_natCast_N
+  obtain ⟨u, hu, η, rfl⟩ := exists_besselU_mul_toBesselH hγ
   have h_rep (k : Gf E 𝔰.κ) : S.inclHFin k ∈ besselS :=
     mem_partialUnitriangularGroup_of_mem_floorGroup (inclHFin_mem_besselH k)
   -- The representatives `h_c`, `h_c'` are values of `inclHFin`.
@@ -226,7 +226,7 @@ lemma exists_scalar_mul_besselS {γ : S.G E} {c c' : S.Classes} {s : S.ResidueGL
     have hγ₀_val : (γ₀ : GL 𝔰.BesselIndex E).val = star ζ • (γ : GL 𝔰.BesselIndex E).val :=
       val_scalarIsometry_inv_mul _ hζ γ
     rw [hk₀_val, hk, coe_translateByClassReps, coe_translateByClassReps]
-    simp [hγ₀_val, Matrix.map_smul' _ _ _ (map_mul (algebraMap E (𝔸f E)))]
+    simp [hγ₀_val]
   have hk₀_mem : (k₀ : S.GFin) ∈ besselS := by
     simpa [hk₀] using translateByClassReps_mem_besselS hγ₀ c c'
   refine ⟨ζ, hζ, h_int, ⟨γ₀, hγ₀, (mul_inv_cancel_left _ γ).symm⟩, S.reduction k₀,
@@ -419,6 +419,21 @@ lemma exists_unitary_besselFn_mul {side : FullOrCut} {γ : S.G E} (hγ : γ ∈ 
     Complex.star_def, mul_conj', norm_inv, h_norm]
   simp [kroneckerPi_one]
 
+/-- If `σ` and `τ` act on the Bessel function by `M` and `N`, their translations on the two
+arguments of the Bessel kernel act by the Kronecker product of `M` and the conjugate of `N`. -/
+lemma besselKernel_mul_mul_inv {side : FullOrCut} {σ τ : S.G E}
+    {M N : Matrix S.BesselCoord S.BesselCoord ℂ}
+    (hM : ∀ y, S.besselFn side (S.ratToInf σ * y) = M *ᵥ S.besselFn side y)
+    (hN : ∀ y, S.besselFn side (S.ratToInf τ * y) = N *ᵥ S.besselFn side y)
+    (γ : S.G E) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
+    S.besselKernel side (σ * γ * τ⁻¹) (S.ratToInf σ * y) =
+      toEuclideanCLM (𝕜 := ℂ) (kronecker M (N.map star)) (S.besselKernel side γ y) := by
+  ext ⟨i, j⟩
+  -- Expand the product of the two translated coordinates as a sum over pairs.
+  trans (M *ᵥ S.besselFn side y) i * star ((N *ᵥ S.besselFn side ((S.ratToInf γ)⁻¹ * y)) j)
+  · simp [besselKernel, hM, hN, mul_assoc]
+  · simp [besselKernel, mulVec, dotProduct, sum_prod_type, Fintype.sum_mul_sum, mul_mul_mul_comm]
+
 open scoped Classical in
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
 (`IsAdmissible`). The classes `c` index the double cosets of the unitary group of `X₀`, with
@@ -439,20 +454,13 @@ lemma amplitudeSum_besselS_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {γ :
     S.amplitudeSum .full (S.ratMiddle E).besselS c s d (i, j) =
       if c' = d then S.unipotentCovolume * M i j else 0 := by
   -- Translation by `γ` moves the block `(c', 1, d)` to `(c, s, d)` and acts by `M ⊗ 1`.
-  let L := toEuclideanCLM (n := S.BesselCoord × S.BesselCoord) (𝕜 := ℂ) (kronecker M 1)
-  have hL (x : EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord)) (a b : S.BesselCoord) :
-      L x (a, b) = ∑ k : S.BesselCoord, M a k * x (k, b) := by
-    simp [L, mulVec, dotProduct, Matrix.one_apply, sum_prod_type]
-  have h_kernel (δ : S.G E) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
-      S.besselKernel .full (γ * δ * 1⁻¹) (S.ratToInf γ * y) = L (S.besselKernel .full δ y) := by
-    ext ⟨a, b⟩
-    simp [hL, besselKernel, mul_assoc, hM, mulVec, dotProduct, sum_mul]
-  have h_move : S.amplitudeSum .full (S.ratMiddle E).besselS c s d =
-      L (S.amplitudeSum .full (S.ratMiddle E).besselS c' 1 d) := by
+  have h_move : S.amplitudeSum .full (S.ratMiddle E).besselS c s d = toEuclideanCLM (𝕜 := ℂ)
+      (kronecker M 1) (S.amplitudeSum .full (S.ratMiddle E).besselS c' 1 d) := by
     simpa using amplitudeSum_mul_mul_inv isStable_besselS hγ hγ_over (one_mem _)
-      (S.classUnipotent d).one_mem.2 (by simp [hγ, mul_mem_cancel_left]) L h_kernel 1
-  rw [h_move, hL]
-  split_ifs with h <;> simp [h, amplitudeSum_besselS_one_eq_ite, apply_ite, mul_comm]
+      (S.classUnipotent d).one_mem.2 (by simp [hγ, mul_mem_cancel_left]) _
+      (besselKernel_mul_mul_inv (τ := 1) hM (N := 1) (by simp)) 1
+  split_ifs with h <;> simp [h_move, h, amplitudeSum_besselS_one_eq_ite, apply_ite,
+    mulVec, dotProduct, Matrix.one_apply, sum_prod_type, mul_comm]
 
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
 (`IsAdmissible`). For classes `c`, `d` and `s` in `ResidueGL`, a term lies over the block
@@ -495,19 +503,11 @@ lemma amplitudeSum_mul_inv_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {T : 
     S.amplitudeSum .full T c (s * t⁻¹) d (i, j) =
       ∑ k : S.BesselCoord, star (N j k) * S.amplitudeSum .full T c s d' (i, k) := by
   -- Translation by `δ⁻¹` on the right acts on the kernel by `1 ⊗ conj N`.
-  let L := toEuclideanCLM (n := S.BesselCoord × S.BesselCoord) (𝕜 := ℂ) (kronecker 1 (N.map star))
-  have hL (x : EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord)) (a b : S.BesselCoord) :
-      L x (a, b) = ∑ k : S.BesselCoord, star (N b k) * x (a, k) := by
-    simp [L, mulVec, dotProduct, Matrix.one_apply, sum_prod_type]
-  have h_kernel (γ : S.G E) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
-      S.besselKernel .full (1 * γ * δ⁻¹) (S.ratToInf 1 * y) = L (S.besselKernel .full γ y) := by
-    ext ⟨a, b⟩
-    simpa [hL, besselKernel, mul_assoc, hN, mulVec, dotProduct, mul_sum] using
-      Finset.sum_congr rfl fun _ _ ↦ mul_left_comm ..
-  have h_move : S.amplitudeSum .full T c (s * t⁻¹) d = L (S.amplitudeSum .full T c s d') := by
+  have h_move : S.amplitudeSum .full T c (s * t⁻¹) d =
+      toEuclideanCLM (𝕜 := ℂ) (kronecker 1 (N.map star)) (S.amplitudeSum .full T c s d') := by
     simpa using amplitudeSum_mul_mul_inv hT (one_mem _) (S.classUnipotent c).one_mem.2 hδ hδ_over
-      (by simpa using hT_mul_inv) L h_kernel s
-  rw [h_move, hL]
+      (by simpa using hT_mul_inv) _ (besselKernel_mul_mul_inv (σ := 1) (M := 1) (by simp) hN) s
+  simp [h_move, mulVec, dotProduct, Matrix.one_apply, sum_prod_type]
 
 /-! ### The expansion of the squares and the second moment near `R̄₀` -/
 
@@ -631,6 +631,35 @@ lemma M_div_b_le_levelPrime_sq (i : Fin 2) : S.M / S.b ≤ (S.levelPrime i : ℝ
   · grw [h_le 1]
   · grw [mul_comm, h_le 0]
 
+/-- For admissible filling data `S` of shape `𝔰` over a CM field `E` with `f` infinite places,
+parameter `b = S.b`, level `M = S.M`, and index `i : Fin 2`, let `meetBound` be the product of the
+level prime `p_i = S.levelPrime i` over the chosen places above `p_i` and their conjugates. Then
+`(b ^ (2 f) / meetBound) ^ k * 𝒟_main ≤ b⁻³⁰ 𝒟_id`, where `k = 𝔰.k`, `𝒟_main = S.mainSecondMoment`,
+and `𝒟_id = S.identitySecondMoment`. -/
+private lemma pow_div_prod_levelPrime_mul_mainSecondMoment_le [hS : S.IsAdmissible] (i : Fin 2) :
+    (S.b ^ (2 * Core.numInfPlaces E) /
+        (∏ _ : S.chosenPlaces i × Bool, S.levelPrime i : ℕ)) ^ 𝔰.k * S.mainSecondMoment ≤
+      (S.b ^ 30)⁻¹ * S.identitySecondMoment := by
+  -- With `m = k f`, `meetBound ≥ (M / b)^f` and `𝒟_main ≤ (M / b⁶)^m 𝒟_id`, the sums over links
+  -- give at most `(b³ / M)^m (M / b⁶)^m 𝒟_id = b^(-3m) 𝒟_id ≤ b⁻³⁰ 𝒟_id`.
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
+  set meetBound : ℕ := ∏ _ : S.chosenPlaces i × Bool, S.levelPrime i with h_meetBound_def
+  have hM : (0 : ℝ) < S.M := Nat.cast_pos.2 (two_pos.trans_le two_le_M)
+  have h_meetBound_ge : (S.M / S.b) ^ Core.numInfPlaces E ≤ meetBound := by
+    grw [h_meetBound_def, prod_const, card_univ, Fintype.card_prod, S.card_chosenPlaces,
+        Fintype.card_bool,
+      Nat.cast_pow, pow_mul', M_div_b_le_levelPrime_sq]
+  have h_exp : 30 ≤ 3 * (𝔰.k * Core.numInfPlaces E) := by
+    linarith [S.forty_le_k_mul_numInfPlaces]
+  calc _ ≤ (S.b ^ (2 * Core.numInfPlaces E) / (S.M / S.b) ^ Core.numInfPlaces E) ^ 𝔰.k *
+        ((S.M / S.b ^ 6) ^ (𝔰.k * Core.numInfPlaces E) * S.identitySecondMoment) := by
+        grw [hS.mainSecondMoment_le, ← h_meetBound_ge]
+    _ = (S.b ^ (3 * (𝔰.k * Core.numInfPlaces E)))⁻¹ * S.identitySecondMoment := by
+      simp only [div_pow]
+      field
+    _ ≤ (S.b ^ 30)⁻¹ * S.identitySecondMoment := by grw [pow_le_pow_right₀ S.one_le_b h_exp]
+
 /-- The second moment near the Bessel subgroup. Let `E` contain a primitive `5040`-th root of unity
 and let the filling `S` be admissible (`IsAdmissible`). Let `Ω` be the set of `s` that coincide with
 an element of `R̄₀` at the chosen places above `p_i`. Then the second moment over `Ω` of the terms
@@ -648,30 +677,15 @@ theorem secondMoment_compl_besselS_le [HasPrimitiveRoot5040 E] [hS : S.IsAdmissi
   have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   set Ω : Set S.ResidueGL := {s | ∃ t ∈ S.reducedImage besselS, s i = t i}
-  set meetBound : ℕ := ∏ _ : S.chosenPlaces i × Bool, S.levelPrime i with h_meetBound_def
+  set meetBound : ℕ := ∏ _ : S.chosenPlaces i × Bool, S.levelPrime i
   have h_meetBound_ne : meetBound ≠ 0 :=
     prod_ne_zero_iff.2 fun _ _ ↦ (S.levelPrime_prime_and_ne i).1.ne_zero
   -- Every `s ∈ Ω` meets at the `f` chosen places above `p_i` and at their conjugates.
   have h_meet : ∀ s ∈ Ω, meetBound ≤ S.meetNorm s := fun s ⟨t, ht, hs⟩ ↦
     prod_levelPrime_le_meetNorm_of_eq ht hs
-  -- With `m = k f`, `meetBound ≥ (M / b)^f` and `𝒟_main ≤ (M / b⁶)^m 𝒟_id`, the sums over links
-  -- give at most `(b³ / M)^m (M / b⁶)^m 𝒟_id = b^(-3m) 𝒟_id ≤ b⁻³⁰ 𝒟_id`.
   have h_links : (S.b ^ (2 * Core.numInfPlaces E) / meetBound) ^ 𝔰.k * S.mainSecondMoment ≤
-      (S.b ^ 30)⁻¹ * S.identitySecondMoment := by
-    have hM : (0 : ℝ) < S.M := Nat.cast_pos.2 (two_pos.trans_le two_le_M)
-    have h_meetBound_ge : (S.M / S.b) ^ Core.numInfPlaces E ≤ meetBound := by
-      grw [h_meetBound_def, prod_const, card_univ, Fintype.card_prod, S.card_chosenPlaces,
-          Fintype.card_bool,
-        Nat.cast_pow, pow_mul', M_div_b_le_levelPrime_sq]
-    have h_exp : 30 ≤ 3 * (𝔰.k * Core.numInfPlaces E) := by
-      linarith [S.forty_le_k_mul_numInfPlaces]
-    calc _ ≤ (S.b ^ (2 * Core.numInfPlaces E) / (S.M / S.b) ^ Core.numInfPlaces E) ^ 𝔰.k *
-          ((S.M / S.b ^ 6) ^ (𝔰.k * Core.numInfPlaces E) * S.identitySecondMoment) := by
-          grw [hS.mainSecondMoment_le, ← h_meetBound_ge]
-      _ = (S.b ^ (3 * (𝔰.k * Core.numInfPlaces E)))⁻¹ * S.identitySecondMoment := by
-        simp only [div_pow]
-        field
-      _ ≤ (S.b ^ 30)⁻¹ * S.identitySecondMoment := by grw [pow_le_pow_right₀ S.one_le_b h_exp]
+      (S.b ^ 30)⁻¹ * S.identitySecondMoment :=
+    pow_div_prod_levelPrime_mul_mainSecondMoment_le i
   have h_sqrt : √(secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω) ≤
       2 * (S.b ^ 15)⁻¹ * √S.identitySecondMoment :=
     calc _ ≤ √((S.b ^ (2 * Core.numInfPlaces E) / meetBound) ^ 𝔰.k * S.mainSecondMoment) +

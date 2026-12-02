@@ -62,7 +62,7 @@ determinant of `pr T` on the range of `u`, times `u.normDet ^ 2 = det (u* u)`, i
 lemma normDet_sq_mul_det_compression {U V : Type}
     [NormedAddCommGroup U] [InnerProductSpace ℂ U] [Module.Finite ℂ U]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [Module.Finite ℂ V]
-    (T : End ℂ V) {u : U →ₗ[ℂ] V} (hu : Injective u) :
+    (T : End ℂ V) {u : U →ₗ[ℂ] V} (hu : Function.Injective u) :
     u.normDet ^ 2 * (u.range.orthogonalProjectionOnto.toLinearMap ∘ₗ T.domRestrict u.range).det =
       (u.adjoint ∘ₗ T ∘ₗ u).det := by
   -- `u*` kills the orthogonal complement of the range, so `u* u (u⁻¹ pr T u) = u* T u`.
@@ -157,8 +157,6 @@ one. In the bound, `f = D.f` is the number of infinite places, `m = D.m` the num
 chain and `b = D.b`, with `log b = D.logB`, the weight at the infinite places in `D.bPlaces`. -/
 structure IsComparisonOperator (j : D.LiftIndex)
     (U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV) : Prop where
-  /-- The ratio of the twisted to the untwisted Hecke values of the lift is not `0`. -/
-  ratio_ne_zero (ϑ : D.Twist) : heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0
   /-- `⟨Θ_ϑ y', U_ϑ Θ_ϑ y⟩` is this ratio times `⟨y', U° y⟩`, for a positive definite operator `U°`
   on the good forms that does not depend on `ϑ`. The shape of the ratio is given by
   `exists_heckeValueProd_eq_mul_prod_ratio`. -/
@@ -197,6 +195,11 @@ lemma heckeValueProd_div_eq (j : D.LiftIndex) (ϑ : D.Twist) :
       (‖Rows.twistFactor j ϑ‖ : ℂ) ^ 2 = C / heckeValueProd j ϑ := exists_norm_twistFactor_sq_eq j
   have hC_ne : C ≠ 0 := fun h ↦ by simpa [h, twistFactor_ne_zero] using hC 1
   rw [hC, hC, div_div_div_cancel_left₀ _ _ hC_ne]
+
+/-- The twisted-to-untwisted Hecke-value ratio is nonzero at every twist. -/
+lemma heckeValueProd_div_ne_zero (j : D.LiftIndex) (ϑ : D.Twist) :
+    heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0 := by
+  simp [heckeValueProd_div_eq, twistFactor_ne_zero]
 
 /-- The adjoint of the gluing map `glue j ϑ` takes the lift of `y` at the twist `ϑ` to
 `c′_ϑ⁻¹ Θ° y`, where `c′_ϑ = twistFactor j ϑ` and `Θ° = periodLift j`. -/
@@ -462,6 +465,27 @@ lemma card_prod_mul_card_tightFrameIndex_mul_sq_le (j : D.LiftIndex) :
       ring_nf
     _ ≤ exp (2 * A) := exp_le_exp.2 (by linarith)
 
+/-- Let `c a` be coefficients with `‖σ (c a)‖ ≤ K` and `f a` tuples of forms with
+`formTupleNormSq σ (f a) ≤ h ^ 2`, `0 ≤ h`. Then every value `b` of `∑ a, c a • f a` satisfies
+`√(weylNormSq (σ ∘ _)) ≤ card ι * (K * h)`. -/
+private lemma sqrt_weylNormSq_sum_smul_apply_le {j : D.LiftIndex} (σ : ℂ ≃+* ℂ) {ι : Type*}
+    [Fintype ι] {c : ι → ℂ} {f : ι → FormTuples j} {K h : ℝ} (hc : ∀ a, ‖σ (c a)‖ ≤ K)
+    (hf : ∀ a, formTupleNormSq σ (f a) ≤ h ^ 2) (hh : 0 ≤ h)
+    (b : ChoiceIndex j × D.SecondFactorClasses) :
+    √(weylNormSq (σ ∘ (∑ a, c a • f a) b)) ≤ Fintype.card ι * (K * h) := by
+  have h_term (a : ι) : √(weylNormSq (σ ∘ (c a • f a b))) ≤ K * h := by
+    have h_single : weylNormSq (σ ∘ f a b) ≤ formTupleNormSq σ (f a) :=
+      single_le_sum (fun b _ ↦ weylNormSq_nonneg (σ ∘ f a b)) (mem_univ b)
+    calc √(weylNormSq (σ ∘ (c a • f a b)))
+      _ = ‖σ (c a)‖ * √(weylNormSq (σ ∘ f a b)) := by
+        rw [weylNormSq_comp_smul, sqrt_mul (sq_nonneg _), sqrt_sq (norm_nonneg _)]
+      _ ≤ K * √(h ^ 2) := by
+        refine mul_le_mul (hc a) (sqrt_le_sqrt (h_single.trans (hf a))) (by positivity)
+          (le_trans (norm_nonneg (σ (c a))) (hc a))
+      _ = K * h := by rw [sqrt_sq hh]
+  rw [WithLp.ofLp_sum, Finset.sum_apply, ← nsmul_eq_mul]
+  exact (sqrt_weylNormSq_sum_le σ univ _).trans (sum_le_card_nsmul _ _ _ fun a _ ↦ h_term a)
+
 /-- Let `φ` be a form on `V_j`, the target of the `j`-th lift at the trivial twist `1`, and
 `φ.normSqAt σ` the weighted sum over classes of the squared norms of its values after applying an
 automorphism `σ` of `ℂ`. The operator `U_1 = comparisonOp j 1`, a multiple of the gluing map
@@ -498,20 +522,9 @@ lemma normSqAt_comparisonOp_le (j : D.LiftIndex) (φ : (D.descentPair (1 : D.Twi
         ring
   have h_value (b : ChoiceIndex j × D.SecondFactorClasses) :
       √(weylNormSq (σ ∘ (∑ a : TightFrameIndex j, c a • f a) b)) ≤
-        Fintype.card (TightFrameIndex j) * (D.chosenGroupOrder * hk ^ 2) * √S := by
-    have h_term (a : TightFrameIndex j) :
-        √(weylNormSq (σ ∘ (c a • f a b))) ≤ D.chosenGroupOrder * hk ^ 2 * √S := by
-      have h_single : weylNormSq (σ ∘ f a b) ≤ formTupleNormSq σ (f a) :=
-        single_le_sum (fun b _ ↦ weylNormSq_nonneg (σ ∘ f a b)) (mem_univ b)
-      calc √(weylNormSq (σ ∘ (c a • f a b)))
-        _ = ‖σ (c a)‖ * √(weylNormSq (σ ∘ f a b)) := by
-          rw [weylNormSq_comp_smul, sqrt_mul (sq_nonneg _), sqrt_sq (norm_nonneg _)]
-        _ ≤ D.chosenGroupOrder * (√S * hk) * √(hk ^ 2) := by grw [h_coeff, h_single, h_norm a σ]
-        _ = _ := by
-          rw [sqrt_sq h_hook.le]
-          ring
-    rw [WithLp.ofLp_sum, Finset.sum_apply, mul_assoc, ← nsmul_eq_mul]
-    exact (sqrt_weylNormSq_sum_le σ univ _).trans (sum_le_card_nsmul _ _ _ fun a _ ↦ h_term a)
+        Fintype.card (TightFrameIndex j) * (D.chosenGroupOrder * hk ^ 2) * √S :=
+    (sqrt_weylNormSq_sum_smul_apply_le (h := hk) σ h_coeff (fun a ↦ h_norm a σ) h_hook.le
+      b).trans_eq (by ring)
   have h_tupleNormSq : formTupleNormSq σ (∑ a : TightFrameIndex j, c a • f a) ≤
       Fintype.card (ChoiceIndex j × D.SecondFactorClasses) *
         (Fintype.card (TightFrameIndex j) * (D.chosenGroupOrder * hk ^ 2)) ^ 2 * S := by
@@ -539,7 +552,6 @@ the primes that do not divide `ϑ.normQ`, and `U_1` multiplies norms by at most
 `exp (3 f m b log² b)`, with `f = D.f`, `m = D.m` and `b = D.b`. -/
 theorem isComparisonOperator_comparisonOp (j : D.LiftIndex) :
     IsComparisonOperator j (comparisonOp j) where
-  ratio_ne_zero ϑ := by simp [heckeValueProd_div_eq, twistFactor_ne_zero]
   exists_inner_eq := by
     -- Take `U° = n_Aut hk² |c′_1|⁻² Θ°* Θ°`; it is positive definite, as `Θ°` is injective.
     let scale : ℝ := D.chosenGroupOrder * hookNumberMinus j ^ 2 / ‖Rows.twistFactor j 1‖ ^ 2
@@ -627,6 +639,43 @@ lemma IsComparisonOperator.exists_normDet_sq_mul_det_eq {j : D.LiftIndex}
   rw [liftCompression, normDet_sq_mul_det_compression _ (by simp [singleLift_injective]), h_comp,
     LinearMap.det_smul, mul_comm]
 
+/-- For parameters `P`, data `D : Data P`, a lift index `j`, a comparison operator `U`, a twist
+`ϑ`, an isomorphism `ι : PrimePadicIso` of `ℂ` with `ℚ̄_l` whose prime `l = ι.prime` is coprime to
+`ϑ.normQ`, and an endomorphism `Λ` on the range of `D.goodLift ϑ j` such that `Λ (pr y)` is
+integral at `ι` for every integral form `y` orthogonal to the false lifts (where `pr` is the
+orthogonal projection onto the lifts), the determinant of `Λ pr U_ϑ` has norm at most `1` at `ι`. -/
+private lemma IsComparisonOperator.norm_padic_det_mul_liftCompression_le_one {j : D.LiftIndex}
+    {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} (hU : IsComparisonOperator j U)
+    (ϑ : D.Twist) (ι : PrimePadicIso) (hι : (ι.prime : ℕ).Coprime ϑ.normQ)
+    {Λ : End ℂ (D.goodLift ϑ j).range}
+    (hΛ_integral :
+      ∀ y ∈ integralForms ⟨(algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime]).comp ι.iso.toRingHom⟩,
+        (D.descentPair ϑ j).IsOrthogonalToFalseLifts D.e₀ (D.goodLift ϑ j).rangeᗮ y →
+          (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto y) : (D.descentPair ϑ j).FormV) ∈
+            integralForms ⟨(algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime]).comp ι.iso.toRingHom⟩) :
+    ‖ι.iso (Λ * liftCompression U ϑ).det‖ ≤ 1 := by
+  rw [← one_pow (finrank ℂ (D.goodLift ϑ j).range)]
+  refine norm_map_det_le_pow ι.iso.toRingHom _ fun α z hz ↦ ?_
+  let ιp : PadicPlace ι.prime := ⟨(algebraMap _ ℂ_[ι.prime]).comp ι.iso.toRingHom⟩
+  obtain ⟨c, -, h_int, h_least⟩ : ∃ c : ℂ, c ≠ 0 ∧ c • z.val ∈ integralForms ιp ∧
+      ∀ μ : ℂ, μ • c • z.val ∈ integralForms ιp → ‖ιp.ιₚ μ‖ ≤ 1 :=
+    DescentPair.exists_smul_mem_integralForms_maximal (Subtype.coe_ne_coe.2 hz.2) ιp
+  have h_image : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
+      (D.descentPair ϑ j).FormV) ∈ integralForms ιp :=
+    -- `U_ϑ (c • z)` is integral and orthogonal to the false lifts.
+    hΛ_integral _ (hU.mem_integralForms ϑ ι.prime ιp hι _ h_int)
+      (hU.isOrthogonalToFalseLifts ϑ (c • z))
+  have h_apply : Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ z.val)) = α • z :=
+    hz.apply_eq_smul
+  have h_eigen : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
+      (D.descentPair ϑ j).FormV) = α • c • z.val := by
+    rw [map_smul, map_smul, map_smul, h_apply, smul_comm α c]
+    rfl
+  rw [h_eigen] at h_image
+  -- The place `ιp` is `ι` followed by the isometric inclusion of `ℚ̄_l` into `ℂ_l`.
+  have h_norm : ‖algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime] (ι.iso α)‖ ≤ 1 := h_least α h_image
+  simpa using h_norm
+
 /-- Let `ϑ` be a twist, ramified at a finite set `Q` of places with product of norms `ϑ.normQ`, and
 `ι` an isomorphism of `ℂ` with `ℚ̄_l` for a prime `l` that does not divide `ϑ.normQ`. Let `U` be a
 comparison operator: `U_ϑ` takes lifts to forms orthogonal to the false lifts and keeps integrality
@@ -644,28 +693,9 @@ lemma IsComparisonOperator.norm_padic_det_liftCompression_le {j : D.LiftIndex}
   -- If `Λ` clears the denominator of the projection, then `Λ pr U_ϑ` keeps the integral lifts, so
   -- its eigenvalues are integral.
   obtain ⟨Λ, h_det, hΛ_integral⟩ := h_clears
-  have h_one : ‖ι.iso (Λ * liftCompression U ϑ).det‖ ≤ 1 ^ finrank ℂ (D.goodLift ϑ j).range := by
-    refine norm_map_det_le_pow ι.iso.toRingHom _ fun α z hz ↦ ?_
-    let ιp : PadicPlace ι.prime := ⟨(algebraMap _ ℂ_[ι.prime]).comp ι.iso.toRingHom⟩
-    obtain ⟨c, -, h_int, h_least⟩ : ∃ c : ℂ, c ≠ 0 ∧ c • z.val ∈ integralForms ιp ∧
-        ∀ μ : ℂ, μ • c • z.val ∈ integralForms ιp → ‖ιp.ιₚ μ‖ ≤ 1 :=
-      DescentPair.exists_smul_mem_integralForms_maximal (Subtype.coe_ne_coe.2 hz.2) ιp
-    have h_image : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
-        (D.descentPair ϑ j).FormV) ∈ integralForms ιp :=
-      -- `U_ϑ (c • z)` is integral and orthogonal to the false lifts.
-      hΛ_integral _ (hU.mem_integralForms ϑ ι.prime ιp hι _ h_int)
-        (hU.isOrthogonalToFalseLifts ϑ (c • z))
-    have h_apply : Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ z.val)) = α • z :=
-      hz.apply_eq_smul
-    have h_eigen : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
-        (D.descentPair ϑ j).FormV) = α • c • z.val := by
-      rw [map_smul, map_smul, map_smul, h_apply, smul_comm α c]
-      rfl
-    rw [h_eigen] at h_image
-    -- The place `ιp` is `ι` followed by the isometric inclusion of `ℚ̄_l` into `ℂ_l`.
-    have h_norm : ‖algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime] (ι.iso α)‖ ≤ 1 := h_least α h_image
-    simpa using h_norm
-  rw [map_mul, map_mul, norm_mul, one_pow] at h_one
+  have h_one : ‖ι.iso (Λ * liftCompression U ϑ).det‖ ≤ 1 :=
+    hU.norm_padic_det_mul_liftCompression_le_one ϑ ι hι hΛ_integral
+  rw [map_mul, map_mul, norm_mul] at h_one
   rw [finrank_range_goodLift] at h_det
   set d : ℕ := finrank ℂ (D.goodForms (D.spaceW j))
   have h_mul : exp (-(d * (D.r * β))) * ‖ι.iso (liftCompression U ϑ).det‖ ≤ 1 :=
@@ -705,6 +735,31 @@ lemma mFoldTwist_one_pow (j : ℕ) : (1 : D.MFoldTwist).pow j = (TameChar.one : 
   rw [TameChar.pow]
   congr 1 <;> exact one_pow j
 
+/-- Let `C ≠ 0` with `Θ_ϑ.normDet ^ 2 * det (pr U_ϑ) = C * ρ_ϑ ^ d` for all twists `ϑ`, where
+`U = comparisonOp j` and `ρ_ϑ` is the ratio of the values at `ϑ` and at `1` of `heckeValueProd j`.
+Then `Z_j (1) / Z_j (ξ) = det (pr U_{ξ^j}) / det (pr U_1) * ρ_{ξ^j}⁻¹ ^ d`. -/
+private lemma liftDeterminant_one_div_eq {j : D.LiftIndex} {C : ℂ} {d : ℕ} (hC : C ≠ 0)
+    (h_cancel : ∀ ϑ : D.Twist,
+      (D.goodLift ϑ j).normDet ^ 2 * (liftCompression (comparisonOp j) ϑ).det =
+        C * (heckeValueProd j ϑ / heckeValueProd j 1) ^ d)
+    (h_ratio : ∀ ϑ : D.Twist, heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0)
+    (hΔ_ne : ∀ ϑ : D.Twist, (liftCompression (comparisonOp j) ϑ).det ≠ 0)
+    (ξ : D.MFoldTwist) :
+    D.liftDeterminant 1 j / D.liftDeterminant ξ j =
+      (liftCompression (comparisonOp j) (ξ.powTwist j)).det /
+          (liftCompression (comparisonOp j) 1).det *
+        (heckeValueProd j (ξ.powTwist j) / heckeValueProd j 1)⁻¹ ^ d := by
+  set ρ : ℂ := heckeValueProd j (ξ.powTwist j) / heckeValueProd j 1
+  have h_twist : D.liftDeterminant ξ j * (liftCompression (comparisonOp j) (ξ.powTwist j)).det =
+      C * ρ ^ d :=
+    h_cancel (ξ.powTwist j)
+  have h_trivial : D.liftDeterminant 1 j * (liftCompression (comparisonOp j) 1).det = C := by
+    rw [liftDeterminant, mFoldTwist_one_pow]
+    exact (h_cancel 1).trans (by simp [(div_ne_zero_iff.1 (h_ratio 1)).2])
+  have hρ : ρ ≠ 0 := h_ratio (ξ.powTwist j)
+  rw [eq_div_of_mul_eq (hΔ_ne _) h_twist, eq_div_of_mul_eq (hΔ_ne _) h_trivial, inv_pow]
+  field [hΔ_ne, pow_ne_zero d hρ, hC]
+
 /-- The cost of one lift: for a family of twists `ξ_ι = θ ι` as in `IsRegularFamily`, the ratio
 `Z_j (1) / Z_j (ξ_ι ^ j)` has height at most `d k (log b · denominatorBudget - directionAmount)`.
 Here `d = D.targetDim` is the dimension of the good forms, `k = D.k = D.r + 1 - D.m`,
@@ -729,7 +784,7 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
     hU.exists_normDet_sq_mul_det_eq
   set A : ℝ := D.f * D.m * D.b * D.logB ^ 2
   let Δ (ϑ : D.Twist) : ℂ := (liftCompression (comparisonOp j) ϑ).det
-  have h_ratio : ∀ ϑ : D.Twist, heckeValueProd j ϑ / heckeValueProd j 1 ≠ 0 := hU.ratio_ne_zero
+  have h_ratio := heckeValueProd_div_ne_zero j
   have hΔ_ne (ϑ : D.Twist) : Δ ϑ ≠ 0 :=
     right_ne_zero_of_mul ((h_cancel ϑ).trans_ne (mul_ne_zero hC (pow_ne_zero d (h_ratio ϑ))))
   have h_arch (σ : ℂ ≃+* ℂ) : ‖σ (Δ 1)‖ ≤ exp (d * (3 * A)) := hU.norm_map_det_liftCompression_le σ
@@ -751,17 +806,6 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
       simpa [A, mul_sub, add_sub] using D.le_of_hasLogBound
     rw [← mul_add, ← mul_add]
     gcongr
-  · set ρ : ℂ := heckeValueProd j ((θ ι).powTwist j) / heckeValueProd j 1
-    have h_twist : D.liftDeterminant (θ ι) j * Δ ((θ ι).powTwist j) = C * ρ ^ d :=
-      h_cancel ((θ ι).powTwist j)
-    have h_trivial : D.liftDeterminant 1 j * Δ 1 = C := by
-      rw [liftDeterminant, mFoldTwist_one_pow]
-      exact (h_cancel 1).trans (by simp [(div_ne_zero_iff.1 (h_ratio 1)).2])
-    have hρ : ρ ≠ 0 := h_ratio ((θ ι).powTwist j)
-    have h_eq : D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j =
-        Δ ((θ ι).powTwist j) / Δ 1 * ρ⁻¹ ^ d := by
-      rw [eq_div_of_mul_eq (hΔ_ne _) h_twist, eq_div_of_mul_eq (hΔ_ne _) h_trivial, inv_pow]
-      field [hΔ_ne, pow_ne_zero d hρ]
-    rw [h_eq, Pi.mul_apply, Pi.pow_apply]
+  · rw [liftDeterminant_one_div_eq hC h_cancel h_ratio hΔ_ne (θ ι), Pi.mul_apply, Pi.pow_apply]
 
 end New.Data

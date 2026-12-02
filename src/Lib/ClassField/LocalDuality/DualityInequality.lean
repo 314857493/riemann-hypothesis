@@ -69,6 +69,64 @@ lemma Cohomology.char_eq_zero_of_cyclicClass_eq_zero {χ : QZChar Γ}
   -- `classOfInvariant` is injective
   exact (map_eq_zero_iff _ isClassOfInvariant_classOfInvariant.left).mp (hw.trans (h _))
 
+/-- Let `k` be a local field whose absolute Galois group `Γ` acts on an algebraically closed
+extension `Ω` with valuation subring `A` (`IsLocalGalois Γ k A`), let `U` be an open subgroup of
+`Γ`, let `M` and `N` be discrete `Γ`-modules over commutative rings `R` and `S`, and let
+`b : M × N → Ωˣ` be a `Γ`-equivariant biadditive pairing. Suppose `Y` is a subgroup of `Z1 N.ρ`
+containing the coboundaries and corestrictions of a subgroup `Y'` of `Z1 (N.restrictTo U).ρ`
+(`N.HoldsCorestrictions U Y' Y`). If a 1-cocycle `z : Z1 M.ρ` annihilates `Y` under the cup
+product `cupProduct (unitsModule Γ) M N b`, then its restriction
+`pairMapZ1 (subgroupIncl (U : Subgroup Γ)) .id _ z` to `U` annihilates `Y'` under the cup product
+over `U`. -/
+private lemma restrict_mem_pairingAnnihilator_of_holdsCorestrictions {U : OpenSubgroup Γ}
+    {Y : AddSubgroup ↥(Z1 N.ρ)} {Y' : AddSubgroup ↥(Z1 (N.restrictTo U).ρ)}
+    (hY : N.HoldsCorestrictions U Y' Y)
+    {b : (M.restrictTo (U : Subgroup Γ)).V →+ (N.restrictTo (U : Subgroup Γ)).V →+
+      (unitsModule (U : Subgroup Γ)).V}
+    (h_equivariant : ∀ (g : Γ) (x : M.V) (y : N.V),
+      (b ((M.ρ g) x)) ((N.ρ g) y) = ((unitsModule Γ).ρ g) ((b x) y))
+    {z : Z1 M.ρ}
+    (hz : z ∈ pairingAnnihilator (cupProduct (unitsModule Γ) M N b h_equivariant).flip Y) :
+    pairMapZ1 (subgroupIncl (U : Subgroup Γ)) .id (fun _ _ ↦ rfl) z ∈
+      pairingAnnihilator
+        (cupProduct (unitsModule U.toSubgroup) (M.restrictTo U.toSubgroup)
+          (N.restrictTo U.toSubgroup) b fun g : (U : Subgroup Γ) ↦ h_equivariant g).flip Y' := by
+  let z' : Z1 (M.restrictTo (U : Subgroup Γ)).ρ :=
+    pairMapZ1 (subgroupIncl (U : Subgroup Γ)) .id (fun _ _ ↦ rfl) z
+  intro y hy
+  -- `y` is the Shapiro image of a cocycle `F` in functions on `Γ ⧸ U` with sum in `Y`.
+  obtain ⟨F, rfl, hF : (N.sum U).mapZ1 F ∈ Y⟩ := hY.exists_corestriction y hy
+  -- Pair `z` with the Shapiro lift `F` of `y`, in functions on `Γ ⧸ U`.
+  let β : ((unitsModule Γ).funModule (U : Subgroup Γ)).H2 :=
+    cupProduct ((unitsModule Γ).funModule (U : Subgroup Γ)) M (N.funModule _)
+      (.mk' (fun m ↦ (b m).compLeft _) (by bound)) (by simp [funext_iff, h_equivariant]) z F
+  -- Its Shapiro image is the class to be killed; its sum over `Γ ⧸ U` vanishes by `hz`.
+  have h_shapiro_β :
+      shapiroH2 U β =
+        cupProduct (unitsModule (U : Subgroup Γ)) _ _ b (fun g ↦ h_equivariant g) z'
+          (N.shapiroZ1 U F) :=
+    -- Both are classes of cocycles that agree pointwise, by evaluating `F` at the trivial coset.
+    congrArg (Quotient.mk _)
+      (Subtype.ext (funext fun _ ↦ congrArg (b _) (N.funModule_apply_one U ..)))
+  have h_sum_β :
+      ((unitsModule Γ).sum _).mapH2 β =
+        cupProduct (unitsModule Γ) M N b h_equivariant z ((N.sum _).mapZ1 F) :=
+    -- The cocycles agree pointwise: the sum over the cosets commutes with the action.
+    congrArg (Quotient.mk _) (by
+      simp [← (sum ..).isIntertwining]
+      simp [sum])
+  -- The Shapiro image is the restriction of a class of invariant `s`, and the sum has
+  -- invariant `U.index • s`; so `U.index • s = 0` and the restriction vanishes.
+  obtain ⟨s, hs⟩ : ∃ s : QZ, (unitsModule Γ).resH2 U (classOfInvariant Γ k A s) = shapiroH2 U β :=
+    exists_resH2_classOfInvariant_eq U _
+  have h_index : classOfInvariant Γ k A (U.index • s) = 0 := by
+    rw [map_nsmul, ← mapH2_sum_eq_index_smul U _ _ hs, h_sum_β]
+    exact hz _ hF
+  have h_res : (unitsModule Γ).resH2 U (classOfInvariant Γ k A s) = 0 :=
+    resH2_classOfInvariant_eq_zero U ((map_eq_zero_iff _
+      isClassOfInvariant_classOfInvariant.left).mp h_index)
+  exact (hs.trans h_shapiro_β).symm.trans h_res
+
 /-- Let `k` be local, `i · [Γ : U]` act as the identity on `M`, `b : M × N → Ωˣ` an equivariant
 pairing, and let `X`, `Y` contain the coboundaries and corestrictions of `X'`, `Y'`. If `X'`
 contains the cup product annihilator of `Y'` over `U`, then `X` contains that of `Y`. -/
@@ -88,43 +146,12 @@ lemma DiscreteModule.HoldsCorestrictions.pairingAnnihilator_le {U : OpenSubgroup
         Y' ≤ X') :
     pairingAnnihilator (cupProduct (unitsModule Γ) M N b h_equivariant).flip Y ≤ X := by
   intro z hz
-  -- The restriction of `z` to `U` is orthogonal to `Y'`, hence lies in `X'`.
+  -- The restriction of `z` to `U` is orthogonal to `Y'`
+  -- (`restrict_mem_pairingAnnihilator_of_holdsCorestrictions`), hence lies in `X'`.
   let z' : Z1 (M.restrictTo (U : Subgroup Γ)).ρ :=
     pairMapZ1 (subgroupIncl (U : Subgroup Γ)) .id (fun _ _ ↦ rfl) z
-  have h_res_mem : z' ∈ X' := by
-    refine h_ann fun y hy ↦ ?_
-    -- `y` is the Shapiro image of a cocycle `F` in functions on `Γ ⧸ U` with sum in `Y`.
-    obtain ⟨F, rfl, hF : (N.sum U).mapZ1 F ∈ Y⟩ := hY.exists_corestriction y hy
-    -- Pair `z` with the Shapiro lift `F` of `y`, in functions on `Γ ⧸ U`.
-    let β : ((unitsModule Γ).funModule (U : Subgroup Γ)).H2 :=
-      cupProduct ((unitsModule Γ).funModule (U : Subgroup Γ)) M (N.funModule _)
-        (.mk' (fun m ↦ (b m).compLeft _) (by bound)) (by simp [funext_iff, h_equivariant]) z F
-    -- Its Shapiro image is the class to be killed; its sum over `Γ ⧸ U` vanishes by `hz`.
-    have h_shapiro_β :
-        shapiroH2 U β =
-          cupProduct (unitsModule (U : Subgroup Γ)) _ _ b (fun g ↦ h_equivariant g) z'
-            (N.shapiroZ1 U F) :=
-      -- Both are classes of cocycles that agree pointwise, by evaluating `F` at the trivial coset.
-      congrArg (Quotient.mk _)
-        (Subtype.ext (funext fun _ ↦ congrArg (b _) (N.funModule_apply_one U ..)))
-    have h_sum_β :
-        ((unitsModule Γ).sum _).mapH2 β =
-          cupProduct (unitsModule Γ) M N b h_equivariant z ((N.sum _).mapZ1 F) :=
-      -- The cocycles agree pointwise: the sum over the cosets commutes with the action.
-      congrArg (Quotient.mk _) (by
-        simp [← (sum ..).isIntertwining]
-        simp [sum])
-    -- The Shapiro image is the restriction of a class of invariant `s`, and the sum has
-    -- invariant `U.index • s`; so `U.index • s = 0` and the restriction vanishes.
-    obtain ⟨s, hs⟩ : ∃ s : QZ, (unitsModule Γ).resH2 U (classOfInvariant Γ k A s) = shapiroH2 U β :=
-      exists_resH2_classOfInvariant_eq U _
-    have h_index : classOfInvariant Γ k A (U.index • s) = 0 := by
-      rw [map_nsmul, ← mapH2_sum_eq_index_smul U _ _ hs, h_sum_β]
-      exact hz _ hF
-    have h_res : (unitsModule Γ).resH2 U (classOfInvariant Γ k A s) = 0 :=
-      resH2_classOfInvariant_eq_zero U ((map_eq_zero_iff _
-        isClassOfInvariant_classOfInvariant.left).mp h_index)
-    exact (hs.trans h_shapiro_β).symm.trans h_res
+  have h_res_mem : z' ∈ X' :=
+    h_ann (restrict_mem_pairingAnnihilator_of_holdsCorestrictions hY h_equivariant hz)
   -- A corestriction of it lies in `X`, and differs from `U.index • z` by a coboundary.
   obtain ⟨F, sh_F, hF : (M.sum U).mapZ1 F ∈ X⟩ := hX.exists_corestriction z' h_res_mem
   -- On `U`, at the trivial coset, `F` agrees with `z`; so `F` minus the constant lift of `z` is a
@@ -272,16 +299,18 @@ private lemma card_mul_card_le_of_isShortExact {M' M M'' : DiscreteModule R Γ}
   obtain ⟨π'_inj, dual_exact⟩ := cartierDual_injective_and_exact (Ω := Ω) s
   -- The part of `X` from `M''` is orthogonal to the image of `W`, and symmetrically, by
   -- adjointness of `π`, `ι` and their Cartier duals for `evalCup`.
-  have orth'' : comap π'.mapZ1 X ≤ pairingAnnihilator M''.evalCup.flip (map π.mapZ1 W) := by
+  have orth'' :
+      AddSubgroup.comap π'.mapZ1 X ≤ pairingAnnihilator M''.evalCup.flip (map π.mapZ1 W) := by
     rintro x hx _ ⟨w, hw, rfl⟩
     exact (evalCup_cartierDual_mapZ1 π x w).symm.trans (h hx w hw)
-  have orth' : map ι'.mapZ1 X ≤ pairingAnnihilator M'.evalCup.flip (comap ι.mapZ1 W) := by
+  have orth' :
+      map ι'.mapZ1 X ≤ pairingAnnihilator M'.evalCup.flip (AddSubgroup.comap ι.mapZ1 W) := by
     rintro _ ⟨x, hx, rfl⟩ w hw
     exact (evalCup_cartierDual_mapZ1 ι x w).trans (h hx (ι.mapZ1 w) hw)
   -- Count `X` and `W` by their two parts, pair the parts crosswise, and multiply the bounds.
   calc Nat.card X * Nat.card W
-      = (Nat.card (comap π'.mapZ1 X) * Nat.card (map π.mapZ1 W)) *
-          (Nat.card (map ι'.mapZ1 X) * Nat.card (comap ι.mapZ1 W)) := by
+      = (Nat.card (AddSubgroup.comap π'.mapZ1 X) * Nat.card (map π.mapZ1 W)) *
+          (Nat.card (map ι'.mapZ1 X) * Nat.card (AddSubgroup.comap ι.mapZ1 W)) := by
         rw [π'.card_eq_card_comap_mul_card_map π'_inj dual_exact X,
           ι.card_eq_card_comap_mul_card_map s.1 s.2.1 W]
         ring

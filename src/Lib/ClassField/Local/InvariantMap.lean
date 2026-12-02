@@ -79,7 +79,8 @@ lemma mem_zmultiples_of_index_prime [V.Normal] {β x : (unitsModule Γ).H2} (h_p
   obtain ⟨y, rfl⟩ := ((cyclicClass_spec ψ).1 β).mp hβ
   obtain ⟨z, rfl⟩ := ((cyclicClass_spec ψ).1 x).mp hx
   -- The symbol map kills the group `N` of norms.
-  let N : Subgroup kˣ := map (Units.map (Algebra.norm k : fixedFieldOf (ker ψ) →* k)) ⊤
+  let N : Subgroup kˣ :=
+    Subgroup.map (Units.map (Algebra.norm k : fixedFieldOf (QZChar.ker ψ) →* k)) ⊤
   let f : kˣ ⧸ N →* Multiplicative (unitsModule Γ).H2 :=
     lift N ((cyclicClass unitsRep ψ).comp (ofBase Γ Ω)).toMultiplicativeRight fun _ ⟨b, _, hb⟩ ↦
       (cyclicClass_eq_zero_iff_norm _).mpr ⟨b, hb⟩
@@ -89,7 +90,7 @@ lemma mem_zmultiples_of_index_prime [V.Normal] {β x : (unitsModule Γ).H2} (h_p
     have : NeZero l := ⟨h_prime.ne_zero⟩
     obtain ⟨qk_ne, qk_eq⟩ := cokerKerIndex_local_units L l (topEquiv (G := kˣ)).toAdditive
     have qK_eq := (cokerKerIndex_local_units h_ext.isLocalGalois l
-      (topEquiv (G := (fixedFieldOf (ker ψ))ˣ)).toAdditive).2
+      (topEquiv (G := (fixedFieldOf (QZChar.ker ψ))ˣ)).toAdditive).2
     rw [h_ext.card_quotient, Nat.cast_pow] at qK_eq
     have tate := tate_index_formula_norm l (finrank_fixedFieldOf (QZChar.ker ψ)) ⊤ ⊤
       (comap_top _).symm (fun _ _ _ ↦ mem_top _) (fun _ _ ↦ ⟨1, mem_top _⟩) qk_ne
@@ -148,6 +149,28 @@ lemma mem_zmultiples_of_resH2_eq_zero [V.Normal] {β x : (unitsModule Γ).H2}
 
 /-! ### The class attached to an element of `ℚ/ℤ` -/
 
+/-- If `χ` is unramified, `w` has order `n` and `(χ, w) = 0`, then `[Γ : ker χ]` divides `n`.
+Indeed `w` is then a norm from the fixed field of `ker χ`, and for unramified `χ` the order of a
+norm is a sum of `[Γ : ker χ]` equal integers. -/
+private lemma index_ker_dvd_of_cyclicClass_eq_zero {χ : QZChar Γ}
+    (hχ : inertiaGroup Γ A ≤ QZChar.ker χ) (w : (unitsModule Γ).H0) (n : ℤ)
+    (hn : ordRat k A w.val = n) (h : cyclicClass _ χ w = 0) :
+    ↑(QZChar.ker χ).index ∣ n := by
+  obtain ⟨y, hy⟩ := ((cyclicClass_spec χ).right w).mp h
+  -- `y` is fixed by inertia, so its order is an integer.
+  obtain ⟨j, hj⟩ : ∃ j : ℤ, ordRat k A y.val = j :=
+    exists_ordRat_eq_intCast fun g hg ↦ y.property ⟨g, hχ hg⟩
+  refine ⟨j, ?_⟩
+  qify
+  rw [← hn, ← hy]
+  dsimp only [corestrictH0, DiscreteModule.sum]
+  rw [Representation.IntertwiningMap.coe_mk, LinearMap.sum_apply, map_sum,
+    Finset.sum_eq_card_nsmul (b := (j : ℚ))]
+  · simp only [Finset.card_univ, Fintype.card_eq_nat_card, nsmul_eq_mul, index]
+  · intro x _
+    dsimp only [LinearMap.proj_apply]
+    simp [← hj, eq_iff, ↓L.ordRat_eq_zero, decompGroup.val_smul, L.mem_decompGroup]
+
 /-- Let `Γ = Gal(Ω/k)` with `Ω` algebraically closed of characteristic 0, and let `A` be stable
 under `Γ` with `A ∩ k` a discrete valuation ring with finite residue field (`IsLocalGalois Γ k A`).
 Then there is an additive map `b : ℚ/ℤ → H²(Γ, Ωˣ)` satisfying `IsClassOfInvariant`. That is, `b` is
@@ -162,39 +185,23 @@ lemma exists_isClassOfInvariant :
     ⟨_, L.exists_isUniformizer.choose_spec.ordRat_eq_one L⟩
   obtain ⟨φ₀, hφ₀⟩ := L.exists_isFrob
   let c := unramifiedCharOfFrobValue hφ₀
-  -- If `(χ, w) = 0` then `w` is a norm from the fixed field of `χ`. For unramified `χ`, the order
-  -- of a norm is a sum of `[Γ : ker χ]` equal integers.
-  have index_dvd {χ : QZChar Γ} (hχ : inertiaGroup Γ A ≤ QZChar.ker χ) (w : (unitsModule Γ).H0)
-      (n : ℤ) (hn : ordRat k A w.val = n) (h : cyclicClass _ χ w = 0) : ↑(ker χ).index ∣ n := by
-    obtain ⟨y, hy⟩ := ((cyclicClass_spec χ).right w).mp h
-    -- `y` is fixed by inertia, so its order is an integer.
-    obtain ⟨j, hj⟩ : ∃ j : ℤ, ordRat k A y.val = j :=
-      exists_ordRat_eq_intCast fun g hg ↦ y.property ⟨g, hχ hg⟩
-    refine ⟨j, ?_⟩
-    qify
-    rw [← hn, ← hy]
-    dsimp only [corestrictH0, DiscreteModule.sum]
-    rw [Representation.IntertwiningMap.coe_mk, LinearMap.sum_apply, map_sum,
-      Finset.sum_eq_card_nsmul (b := (j : ℚ))]
-    · simp only [Finset.card_univ, Fintype.card_eq_nat_card, nsmul_eq_mul, index]
-    · intro x _
-      dsimp only [LinearMap.proj_apply]
-      simp [← hj, eq_iff, ↓L.ordRat_eq_zero, decompGroup.val_smul, L.mem_decompGroup]
   refine ⟨((cyclicClass _).flip π).comp c,
     (injective_iff_map_eq_zero _).mpr fun r h ↦ ?_, fun χ hχ φ hφ w n hn ↦ ?_⟩
   · -- If `(c r, π) = 0`, the kernel of `c r` has index one, so `r = c r φ₀ = 0`.
     obtain ⟨hc_inertia, hc_frob⟩ := unramifiedCharOfFrobValue_spec hφ₀ r
-    have h_index : (ker (c r)).index ∣ 1 := Int.ofNat_dvd.mp (index_dvd hc_inertia π 1 hπ h)
-    have h_frob : φ₀ ∈ ker (c r) := (index_eq_one.mp (Nat.dvd_one.mp h_index)).ge (mem_top φ₀)
+    have h_index : (QZChar.ker (c r)).index ∣ 1 :=
+      Int.ofNat_dvd.mp (index_ker_dvd_of_cyclicClass_eq_zero hc_inertia π 1 hπ h)
+    have h_frob : φ₀ ∈ QZChar.ker (c r) :=
+      (index_eq_one.mp (Nat.dvd_one.mp h_index)).ge (mem_top φ₀)
     exact hc_frob.symm.trans h_frob
   -- All classes `(χ, w)` are split by `ker χ`, and `(χ, π)` generates the split classes.
   have h_split (w : (unitsModule Γ).H0) :
-      (unitsModule Γ).resH2 (ker χ) (cyclicClass _ χ w) = 0 := by
+      (unitsModule Γ).resH2 (QZChar.ker χ) (cyclicClass _ χ w) = 0 := by
     obtain ⟨y, rfl⟩ := (ofBase_bijective Γ).surjective w
     exact ((cyclicClass_spec χ).left _).mpr ⟨y.toMul, rfl⟩
   obtain ⟨j, hj⟩ : ∃ j : ℤ, j • cyclicClass _ χ π = cyclicClass _ χ w :=
     mem_zmultiples_of_resH2_eq_zero ⟨_, isOpen_ker χ⟩ (h_split π)
-      (fun n hn ↦ Int.ofNat_dvd.mp (index_dvd hχ (n • π) n
+      (fun n hn ↦ Int.ofNat_dvd.mp (index_ker_dvd_of_cyclicClass_eq_zero hχ (n • π) n
         (by rw [AddSubmonoidClass.coe_nsmul, map_nsmul, hπ, nsmul_eq_mul, mul_one,
           Int.cast_natCast])
         (by rw [map_nsmul]; exact hn)))
@@ -205,7 +212,8 @@ lemma exists_isClassOfInvariant :
       zsmul_eq_mul, mul_one, Int.cast_sub]
   have h_class_diff : cyclicClass _ χ (j • π - w) = 0 := by
     rw [map_sub, map_zsmul, hj, sub_self]
-  obtain ⟨i, hi⟩ : ↑(ker χ).index ∣ j - n := index_dvd hχ (j • π - w) _ h_ord_diff h_class_diff
+  obtain ⟨i, hi⟩ : ↑(QZChar.ker χ).index ∣ j - n :=
+    index_ker_dvd_of_cyclicClass_eq_zero hχ (j • π - w) _ h_ord_diff h_class_diff
   have χ_eq : c (χ.val φ) = χ := unramifiedCharOfFrobValue_eq hφ₀ hφ hχ
   rw [← hj]
   change (j • cyclicClass _ χ π) = n • cyclicClass _ (c (χ.val φ)) π
@@ -333,15 +341,15 @@ lemma classOfInvariant_bijective : Bijective (classOfInvariant Γ k A) := by
     exists_openNormalSubgroup_apply_eq (x_cont.comp continuous_swap)
   have hW_index : NeZero W.index := ⟨index_ne_zero_of_finite⟩
   let r : QZ := ofZMod W.index 1
+  -- The order of `r` is the order of `1` in `ZMod W.index`.
+  have hr : addOrderOf r = W.index :=
+    (addOrderOf_injective _ QZ.ofZMod_injective _).trans (ZMod.addOrderOf_one _)
   have r_split : (unitsModule Γ).resH2 W.toOpenSubgroup (classOfInvariant Γ k A r) = 0 :=
-    resH2_classOfInvariant_eq_zero _
-      (by rw [← map_nsmul, nsmul_eq_mul, mul_one, ZMod.natCast_self, map_zero])
-  -- `classOfInvariant` is injective, and `n • r` is the image of `n` in `ZMod W.index`.
+    resH2_classOfInvariant_eq_zero _ (hr ▸ addOrderOf_nsmul_eq_zero r)
+  -- `classOfInvariant` is injective, so it preserves the order of `r`.
   have r_order (n : ℕ) (h : n • classOfInvariant Γ k A r = 0) : W.index ∣ n := by
-    rw [← map_nsmul, map_eq_zero_iff _ isClassOfInvariant_classOfInvariant.left, ← map_nsmul,
-      nsmul_eq_mul, mul_one, map_eq_zero_iff _ QZ.ofZMod_injective,
-      ZMod.natCast_eq_zero_iff] at h
-    exact h
+    rwa [← hr, ← addOrderOf_injective (classOfInvariant Γ k A)
+      isClassOfInvariant_classOfInvariant.left r, addOrderOf_dvd_iff_nsmul_eq_zero]
   -- On `W`, `x (g, h) = x (g, 1) = g • x (1, 1)` is the coboundary of the constant `x (1, 1)`.
   have x_g_one (g : Γ) : x (g, 1) = unitsRep g (x (1, 1)) - x (1, 1) + x (1, 1) := by
     simpa using x_cocycle g 1 1

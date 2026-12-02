@@ -104,6 +104,11 @@ structure FrobeniusCycle (N : ℕ) (W R : Type) [CommRing W] [IsLocalRing W] [Co
 
 namespace FrobeniusCycle
 
+/-- The Frobenius exponent is positive because the corresponding prime power is at least five. -/
+lemma frobExp_pos {N : ℕ} {W R : Type} [CommRing W] [IsLocalRing W] [CommRing R]
+    (T : FrobeniusCycle N W R) : 0 < T.frobExp :=
+  Nat.pos_of_ne_zero fun h ↦ by simpa [h] using T.five_le_P
+
 variable {k N : ℕ} {W R R' : Type} [CommRing W] [IsLocalRing W] [CommRing R] [CommRing R']
   (φ : R →+* R') [NeZero N] (T : FrobeniusCycle N W R) (n r : ℕ) (i : ZMod N) (a a' : Fin k)
   (g : GL (Fin k) W) (s : ZMod N) (x : Fin k × ZMod N)
@@ -342,11 +347,8 @@ lemma polyAction_polyOfCoeffs (T : FrobeniusCycle N W R) {n : ℕ} {g : GL (Fin 
 /-- The matrix of `g` on forms for the Frobenius cycle `T.map φ`, obtained from `T` along the ring
 map `φ : R →+* R'`, is the entrywise image under `φ` of the matrix of `g` for `T`. -/
 lemma letterRep_map : (T.map φ).letterRep n g = (T.letterRep n g).map φ := by
-  have h_letterMatrix_map (s : ZMod N) :
-      (T.map φ).letterMatrix s g = (T.letterMatrix s g).map φ := rfl
-  ext β α
-  simp [h_letterMatrix_map, letterRep, kroneckerPi, symPowMatrix, linSubst, smul_eq_C_mul,
-    map_aeval_eq_aeval_map_map, -map_aeval, ← coeff_map]
+  simp only [letterRep_apply, ← kroneckerPi_map, ← symPowMatrix_map]
+  rfl
 
 @[simp]
 lemma one_add_val_sub_one_sub : 1 + (s - 1 - i).val = if s = i then N else (s - i).val := by
@@ -364,18 +366,18 @@ lemma five_mul_P_pow_le_q : 5 * T.P ^ s.val ≤ T.q :=
 
 lemma five_le_q : (5 : ℝ) ≤ T.q := mod_cast T.five_le_P.trans (Nat.le_self_pow (NeZero.ne N) T.P)
 
-/-- Let `a ≠ a'`. In the letter `s` let `u = T.rootVar a a' s` be the variable `(a', s)` if `s` is
-even and `(a, s)` if `s` is odd, and let `ū = T.rootVar a' a s` be the other of these two variables.
+/-- At the letter `s` write `u = T.rootVar a a' s` and `ū = T.rootVar a' a s`. For distinct rows,
+`u` has row `a'` at even letters and row `a` at odd letters, and `ū` has the opposite row.
 The defect of a monomial at the letter `i` along the root `(a, a')` is its weighted degree for the
 real weights `T.defectWeight i a a'`. These are `P ^ (1 + (s - 1 - i).val) / (q - 1)` at `u`,
 `-P ^ (s - i).val / (q - 1)` at `ū` and `0` at the other variables. The weight of `u` minus the
-weight of `ū` lies in `[0, 3 / 2]`. -/
-lemma defectWeight_sub_mem_Icc (T : FrobeniusCycle N W R) {i : ZMod N} {a a' : Fin k} (s : ZMod N)
-    (ha : a ≠ a') :
+weight of `ū` lies in `[0, 3 / 2]`. When the rows coincide, this difference is zero. -/
+lemma defectWeight_sub_mem_Icc (T : FrobeniusCycle N W R) {i : ZMod N} {a a' : Fin k} (s : ZMod N) :
     T.defectWeight i a a' (T.rootVar a a' s) - T.defectWeight i a a' (T.rootVar a' a s) ∈
       Set.Icc 0 (3 / 2) := by
+  obtain heq | h_ne := eq_or_ne (T.rootVar a a' s) (T.rootVar a' a s)
+  · norm_num [heq]
   have q_sub_one_pos : (0 : ℝ) < T.q - 1 := sub_pos.2 T.one_lt_q
-  have h_ne : T.rootVar a a' s ≠ T.rootVar a' a s := by grind [rootVar]
   have h_diff :
       T.defectWeight i a a' (T.rootVar a a' s) - T.defectWeight i a a' (T.rootVar a' a s) =
         (T.P ^ (1 + (s - 1 - i).val) + T.P ^ (s - i).val) / (T.q - 1) := by

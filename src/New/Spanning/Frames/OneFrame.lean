@@ -255,7 +255,7 @@ lemma PlaceData.IsCut.isNear_pair_of_pivot_ne_zero (hk : F.IsCut W) {d g z ρ : 
 `F.floorMeasure a`, and let `x` lie in `F.positions`. The inverse depth weight
 `F.invDepthWeight (a + 1) x` at `σ g` has integral over the `σ` of floor `a` at most Λ^(10⁴ n) times
 the inverse depth weight of length `a` at `g`. -/
-lemma Gauge.lintegral_invDepthWeight_floorMeasure_le {x : T.G} (Γ : Gauge F) (hx : x ∈ F.positions)
+lemma Gauge.lintegral_invDepthWeight_floorMeasure_le (hx : x ∈ F.positions)
     (a : Fin 𝔰.ϱ) (g : T.G) :
     ∫⁻ σ : T.G, F.invDepthWeight (a + 1) x (σ * g) ∂F.floorMeasure a ≤
       Γ.loss ^ (10 ^ 4 * 𝔰.n) * F.invDepthWeight a x g := by
@@ -281,7 +281,7 @@ lemma Gauge.lintegral_invDepthWeight_floorMeasure_le {x : T.G} (Γ : Gauge F) (h
 Λ = `Γ.loss`, let n = `𝔰.n` and `l + i ≤ ϱ`, and let `x` lie in `F.positions`. The inverse depth
 weight of length `l + i` at `σ g` has integral over the `σ` in the `i` floors from `l` on at most
 Λ^(10⁴ n i) times the inverse depth weight of length `l` at `g`. -/
-lemma Gauge.lintegral_invDepthWeight_descConv_le {x : T.G} (Γ : Gauge F) (hx : x ∈ F.positions)
+lemma Gauge.lintegral_invDepthWeight_descConv_le (hx : x ∈ F.positions)
     {l i : ℕ} (hi : l + i ≤ 𝔰.ϱ) (g : T.G) :
     ∫⁻ σ : T.G, F.invDepthWeight (l + i) x (σ * g) ∂descConv F.floorMeasure l i ≤
       (Γ.loss ^ (10 ^ 4 * 𝔰.n)) ^ i * F.invDepthWeight l x g := by
@@ -298,7 +298,7 @@ lemma Gauge.lintegral_invDepthWeight_descConv_le {x : T.G} (Γ : Gauge F) (hx : 
 weighted square of floor `l + i`, taken at the pair `σ g`, `σ g x`, has integral over `σ` against
 the convolution of the measures of the floors from `l` to `l + i` at most
 `F.weightedSquareSum k x l g`, of which it is one term once the recursion is unfolded. -/
-lemma PlaceData.IsPairingKernel.lintegral_weightedSquare_le_weightedSquareSum {x : T.G}
+lemma PlaceData.IsPairingKernel.lintegral_weightedSquare_le_weightedSquareSum
     {k : T.G → T.G → ℂ} {d : T.G} (hK : F.IsPairingKernel j k d) {l i : ℕ} (hi : l + i ≤ 𝔰.ϱ)
     (g : T.G) :
     ∫⁻ σ : T.G, F.weightedSquare (l + i) k x (σ * g) ∂descConv F.floorMeasure l (i + 1) ≤
@@ -408,7 +408,7 @@ with two properties. First, the matrix `t ν g` has size 1 for the gauge `Γ`. S
 the Heisenberg group with `n y` in `Γ.closeBelow a g`, some vector `v` differs from (t n₀ (t n)⁻¹ -
 1) e*_a by a combination of the e_b, b < a (`CongrBelow`), and has size 17 after division by the
 level unit `F.levelUnit`. -/
-lemma Gauge.exists_centre_of_isNear (Γ : Gauge F) (a : Fin 𝔰.ϱ) {g y n₀ ν₀ : T.G}
+lemma Gauge.exists_centre_of_isNear (a : Fin 𝔰.ϱ) {g y n₀ ν₀ : T.G}
     (h_near : F.IsNear (a + 1) g) (hn₀ : n₀ ∈ floorUnipotent a) (hν₀ : ν₀ ∈ unipotentBelow a)
     (hy₀ : g⁻¹ * (ν₀ * (n₀ * y)) ∈ Γ.positionsOfSize) :
     ∃ t ∈ partialUnitriangularGroup (a + 1) ⊓ floorGroup a, ∃ ν ∈ unipotentBelow (a + 1),
@@ -455,7 +455,7 @@ against `heisenbergMeasure l`, taken at `(g, n * y)`, is at most the step cost `
 times the integral of `Γ.cutSquare k (l + 1)` at `(σ * g, σ * y)` against `F.floorMeasure (l + 1)`.
 Below the top floor this is Parseval's formula; on the top floor it is Cauchy–Schwarz on
 H = `T.besselH`. -/
-lemma Gauge.lintegral_cutSquare_le (Γ : Gauge F) {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
+lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
     (hK : F.IsPairingKernel j k d) (hjl : j ≤ l) (hl : l ≤ 𝔰.ϱ) (g y : T.G) :
     ∫⁻ n : T.G, Γ.cutSquare k l g (n * y) ∂heisenbergMeasure l ≤
       Γ.climbConst l *
@@ -543,7 +543,7 @@ the product of all costs times the squared L² norm of the kernel.
 The factorization is a form of Weil's quotient integral formula for the unipotent group of the
 first `l` floors, with an s-finite measure `ρ` on the group in place of the invariant measure on
 cosets. -/
-lemma Gauge.exists_factor_cutSquare_le (Γ : Gauge F) [F.groupMeasure.IsHaarMeasure]
+lemma Gauge.exists_factor_cutSquare_le [F.groupMeasure.IsHaarMeasure]
     {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel j k d) (hjl : j ≤ l)
     (hl : l ≤ 𝔰.ϱ + 1) :
     ∃ ρ : Measure T.G, SFinite ρ ∧
@@ -601,7 +601,7 @@ lemma Gauge.exists_factor_cutSquare_le (Γ : Gauge F) [F.groupMeasure.IsHaarMeas
 position ball `Γ.positionsOfSize`, the squared modulus of the correlation above floor `l`, weighted
 by `F.depthWeight l`, has integral at most the product of the costs `Γ.floorConst` of the floors
 times the squared L² norm of the kernel. -/
-theorem Gauge.lintegral_weightedSquare_le (Γ : Gauge F) [F.groupMeasure.IsHaarMeasure]
+theorem Gauge.lintegral_weightedSquare_le [F.groupMeasure.IsHaarMeasure]
     {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel j k d) (hjl : j ≤ l)
     (hl : l ≤ 𝔰.ϱ) :
     ∫⁻ x : T.G in Γ.positionsOfSize, ∫⁻ g : T.G, F.weightedSquare l k x g
@@ -647,7 +647,7 @@ theorem Gauge.lintegral_weightedSquare_le (Γ : Gauge F) [F.groupMeasure.IsHaarM
 `Γ.positionsOfSize`, the integral of `F.weightedSquareIntegral j k` for `F.groupMeasure` is at most
 `𝔰.n` = ϱ + 1 times the product of the costs `Γ.floorConst l`, l < ϱ, times the squared L² norm of
 `k` for `F.quotientMeasureFrom 0` in each variable. -/
-theorem Gauge.lintegral_weightedSquareIntegral_le (Γ : Gauge F) [F.groupMeasure.IsHaarMeasure]
+theorem Gauge.lintegral_weightedSquareIntegral_le [F.groupMeasure.IsHaarMeasure]
     {k : T.G → T.G → ℂ} {d : T.G} (hK : F.IsPairingKernel j k d) (hj : j ≤ 𝔰.ϱ) :
     ∫⁻ x : T.G in Γ.positionsOfSize, F.weightedSquareIntegral j k x ∂F.groupMeasure ≤
       𝔰.n * ((∏ l ∈ range 𝔰.ϱ, Γ.floorConst l) *
@@ -679,6 +679,52 @@ lemma PlaceData.headDensity_sq_mul_eq_modulus (F : PlaceData ι T m) (p q : ℕ 
   rw [h_exp, pow_right_comm, h_sqrt, mul_pow, h_sqrt, ← h_units]
   simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow]
 
+/-- Let `T` be a form over a coefficient ring `A` with group `T.G`, let `Γ`, `Γ'` be gauges for
+the place datum `F`, let `j : ℕ`, let `p`, `q : ℕ → Aˣ` be sequences of units of `A`, and let `W`
+be a function on `T.G` such that `frameCorrelation W 1` is a pairing kernel at floor `0` with
+twist `1` and `frameCorrelation W (weylRatio j p q)` is a pairing kernel at floor `j` with twist
+`weylRatio j p q`. If `S ⊆ Γ'.positionsOfSize`, `e : ℝ≥0∞`, and `f : T.G → ℝ≥0∞` satisfies
+`f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x` for every `x ∈ S`, then
+`(∫⁻ x in S, f x ∂F.groupMeasure) ^ 2` is at most
+`e ^ 2 * ((∏ a ∈ range j, F.floorModulus a (p a)⁻¹) ^ 2 * Γ.floorsConst ^ 3)` times the product of
+the `F.groupMeasure`-integrals over `Γ'.positionsOfSize` of
+`F.weightedSquareIntegral 0 (frameCorrelation W 1)` and
+`F.weightedSquareIntegral j (frameCorrelation W (weylRatio j p q))`. -/
+lemma Gauge.sq_lintegral_le_weightedSquareIntegral_mul
+    (ker₁ : F.IsPairingKernel 0 (frameCorrelation W 1) 1)
+    (ker₂ : F.IsPairingKernel j (frameCorrelation W (weylRatio j p q)) (weylRatio j p q))
+    {S : Set T.G} {e : ℝ≥0∞} {f : T.G → ℝ≥0∞} (hS : S ⊆ Γ'.positionsOfSize)
+    (h_point : ∀ x ∈ S, f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x) :
+    (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2 ≤
+      e ^ 2 * ((∏ a ∈ range j, F.floorModulus a (p a)⁻¹) ^ 2 * Γ.floorsConst ^ 3 *
+          ∫⁻ x in Γ'.positionsOfSize,
+            F.weightedSquareIntegral 0 (frameCorrelation W 1) x ∂F.groupMeasure) *
+        ∫⁻ x in Γ'.positionsOfSize,
+          F.weightedSquareIntegral j (frameCorrelation W (weylRatio j p q)) x ∂F.groupMeasure := by
+  -- Bound `f`, which need not be measurable, by a square root; then enlarge `S`.
+  let D : ℝ≥0∞ := (∏ a ∈ range j, F.floorModulus a (p a)⁻¹) ^ 2
+  let N₁ : T.G → ℝ≥0∞ := F.weightedSquareIntegral 0 (frameCorrelation W 1)
+  let N₂ : T.G → ℝ≥0∞ := F.weightedSquareIntegral j (frameCorrelation W (weylRatio j p q))
+  let E₁ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₁ x ∂F.groupMeasure
+  let E₂ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₂ x ∂F.groupMeasure
+  let u : T.G → ℝ≥0∞ := fun x ↦ (e ^ 2 * Γ.weightedSquareProduct j p q W x) ^ (2⁻¹ : ℝ)
+  have hN₁ : Measurable N₁ := (ker₁.measurable_weightedSquareSum (l := 0)).lintegral_prod_right'
+  have hN₂ : Measurable N₂ := (ker₂.measurable_weightedSquareSum (l := j)).lintegral_prod_right'
+  have hu_meas : Measurable u := by fun_prop [weightedSquareProduct, weightedSquareIntegral]
+  have hf_le (x : T.G) (hx : x ∈ S) : f x ≤ u x :=
+    (le_rpow_inv_iff two_pos).2 (mod_cast h_point x hx)
+  have hu_sq (x : T.G) : u x ^ 2 ≤ e ^ 2 * (D * Γ.floorsConst ^ 3 * N₁ x) * N₂ x :=
+    (rpow_inv_natCast_pow two_ne_zero _).trans_le
+      (by rw [weightedSquareProduct, mul_assoc (e ^ 2)])
+  calc (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2
+      ≤ (∫⁻ x in Γ'.positionsOfSize, u x ∂F.groupMeasure) ^ 2 := by
+        grw [setLIntegral_mono hu_meas hf_le, lintegral_mono_set hS]
+    _ ≤ (∫⁻ x in Γ'.positionsOfSize, e ^ 2 * (D * Γ.floorsConst ^ 3 * N₁ x) ∂F.groupMeasure) *
+          E₂ :=
+        sq_lintegral_le (by fun_prop) (by fun_prop) hu_sq
+    _ = e ^ 2 * (D * Γ.floorsConst ^ 3 * E₁) * E₂ := by
+        rw [lintegral_const_mul _ (by fun_prop), lintegral_const_mul _ hN₁]
+
 /-- Let `W` be a cut Bessel function, j ≤ ϱ, 𝖬 = `F.groupMeasure` a Haar measure, `p` any sequence
 of units, `q` a head of length `j` for the gauge `Γ`, and `S` a subset of the position ball of the
 gauge `Γ'`. Let `f` have the gain `e` on `S`: f(x)² is at most e² times
@@ -687,8 +733,7 @@ Then `F.headDensity j p q` times ∫_S f d𝖬 is at most e times the squared no
 the correlation, times the product over l < ϱ of the `F.floorModulus l`,
 `P.kernelBound ^ (card F.FreeIndex * 𝔰.ϱ)`, Λ^(1500000 n³ + 1) and Λ'^(25000 n²), where
 Λ = `Γ.loss`, Λ' = `Γ'.loss` and n = ϱ + 1. -/
-theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq {p q : ℕ → Aˣ} {I : Type} [Fintype I]
-    {W : T.G → EuclideanSpace ℂ I} (Γ Γ' : Gauge F) (hW_cut : F.IsCut W) (hj : j ≤ 𝔰.ϱ)
+theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq (hW_cut : F.IsCut W) (hj : j ≤ 𝔰.ϱ)
     [F.groupMeasure.IsHaarMeasure] (hq : Γ.IsHead j q) {S : Set T.G} {e : ℝ≥0∞} {f : T.G → ℝ≥0∞}
     (hS : S ⊆ Γ'.positionsOfSize)
     (h_point : ∀ x ∈ S, f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x) :
@@ -715,25 +760,8 @@ theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq {p q : ℕ → Aˣ}
   let E₁ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₁ x ∂F.groupMeasure
   let E₂ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₂ x ∂F.groupMeasure
   have h_cs : (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2 ≤
-      e ^ 2 * (D * Γ.floorsConst ^ 3 * E₁) * E₂ := by
-    -- Bound `f`, which need not be measurable, by a square root; then enlarge `S`.
-    let u : T.G → ℝ≥0∞ := fun x ↦ (e ^ 2 * Γ.weightedSquareProduct j p q W x) ^ (2⁻¹ : ℝ)
-    have hu_meas : Measurable u := by fun_prop [weightedSquareProduct, weightedSquareIntegral]
-    have hN₁ : Measurable N₁ := by fun_prop [weightedSquareIntegral]
-    have hN₂ : Measurable N₂ := by fun_prop [weightedSquareIntegral]
-    have hf_le (x : T.G) (hx : x ∈ S) : f x ≤ u x :=
-      (le_rpow_inv_iff two_pos).2 (mod_cast h_point x hx)
-    have hu_sq (x : T.G) : u x ^ 2 ≤ e ^ 2 * (D * Γ.floorsConst ^ 3 * N₁ x) * N₂ x :=
-      (rpow_inv_natCast_pow two_ne_zero _).trans_le
-        (by rw [weightedSquareProduct, mul_assoc (e ^ 2)])
-    calc (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2
-        ≤ (∫⁻ x in Γ'.positionsOfSize, u x ∂F.groupMeasure) ^ 2 := by
-          grw [setLIntegral_mono hu_meas hf_le, lintegral_mono_set hS]
-      _ ≤ (∫⁻ x in Γ'.positionsOfSize, e ^ 2 * (D * Γ.floorsConst ^ 3 * N₁ x) ∂F.groupMeasure) *
-            E₂ :=
-          sq_lintegral_le (by fun_prop) (by fun_prop) hu_sq
-      _ = e ^ 2 * (D * Γ.floorsConst ^ 3 * E₁) * E₂ := by
-          rw [lintegral_const_mul _ (by fun_prop), lintegral_const_mul _ hN₁]
+      e ^ 2 * (D * Γ.floorsConst ^ 3 * E₁) * E₂ :=
+    Γ.sq_lintegral_le_weightedSquareIntegral_mul Γ' ker₁ ker₂ hS h_point
   have hE₁ : E₁ ≤ 𝔰.n * (V * F.pairingNormSq W) := by
     simpa only [V, PlaceData.pairingNormSq, frameCorrelation, one_mul] using
       Γ'.lintegral_weightedSquareIntegral_le ker₁ zero_le

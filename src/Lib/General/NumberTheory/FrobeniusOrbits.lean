@@ -3,7 +3,6 @@ module
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.FieldTheory.Finite.Extension
-import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Adeles.Basic
 
@@ -14,7 +13,7 @@ This file collects arithmetic lemmas on finite fields and on finite places of a 
 `P` irreducible over a finite field with `q` elements and a root `x` of `P` in an extension `K`, the
 roots of `P` in `K` are the Frobenius conjugates `x^(q^i)`, `i < deg P`. For a CM field `E` with a
 primitive root of unity of order `5040`, a place fixed by conjugation has a norm that is a square,
-so places of prime norm are split. The file also contains two summation lemmas.
+so places of prime norm are split. The file also contains a summation lemma.
 
 * `New.FinPlace E`: the finite places `w` of `E`, that is, the nonzero primes of `𝓞 E`; `star w` is
   the complex conjugate of `w`.
@@ -46,14 +45,6 @@ Known: standard facts on finite fields and on residue fields of CM fields.
 
 @[expose] public section
 
-/-! ## Integer powers with a sum as exponent -/
-
-/-- For a nonzero element `s` of a field, a power of `s` whose integer exponent is a finite sum is
-the product of the powers of `s`. -/
-theorem New.DiscreteSeries.zpow_sum_of_ne_zero {ι K : Type*} [Field K] {s : K} (hs : s ≠ 0)
-    (t : Finset ι) (f : ι → ℤ) : s ^ ∑ i ∈ t, f i = ∏ i ∈ t, s ^ f i :=
-  (Finset.prod_zpow_eq_zpow_sum_of_isUnit t hs.isUnit f).symm
-
 /-!
 ## Residue fields at self-conjugate places of a CM field
 
@@ -67,9 +58,9 @@ section InertResidue
 
 open Nat NumberField New HasPrimitiveRoot5040 FiniteField Ideal Quotient selfAdjoint
 
-/-- Given a square root `i` of `-1` in a finite field `k` with `star i ≠ i`, pairs of
+/-- Given a square root `i` of `-1` in a field `k` with `star i ≠ i`, pairs of
 elements of `selfAdjoint k` are in bijection with `k` via `(x, y) ↦ (x - i * y) / 2`. -/
-private lemma card_pairs_selfAdjoint_eq {k : Type*} [Field k] [StarRing k] [Finite k]
+private lemma card_pairs_selfAdjoint_eq {k : Type*} [Field k] [StarRing k]
     {i : k} (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :
     Nat.card (selfAdjoint k × selfAdjoint k) = Nat.card k := by
   -- `star i` is a square root of `-1` other than `i`, so it is `-i`, and `-i ≠ i` gives `2 ≠ 0`.
@@ -184,6 +175,17 @@ lemma New.isSplit_of_q_prime (hq_prime : w.q.Prime) : w.IsSplit := by
   exact Nat.Prime.not_prime_pow le_rfl (by rwa [hr])
 
 end InertResidue
+
+/-! ## The Frobenius automorphism of a finite field extension -/
+
+/-- The `n`-th power of Frobenius over a finite field fixes every element exactly when the
+extension degree divides `n`. -/
+lemma FiniteField.finrank_dvd_iff_forall_pow_card_eq (k L : Type*) [Field k] [Finite k]
+    [Field L] [Finite L] [Algebra k L] (n : ℕ) :
+    Module.finrank k L ∣ n ↔ ∀ x : L, x ^ Nat.card k ^ n = x := by
+  let : Fintype k := Fintype.ofFinite k
+  rw [Nat.card_eq_fintype_card, ← orderOf_frobeniusAlgHom k L, orderOf_dvd_iff_pow_eq_one]
+  simp [AlgHom.ext_iff, AlgHom.coe_pow, coe_frobeniusAlgHom, pow_iterate]
 
 /-! ## Frobenius on the roots of polynomials over a finite field -/
 

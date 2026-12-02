@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.Different.Monogenic
 public import New.Reduction.Data.FieldsAndPlaces
@@ -398,7 +399,7 @@ lemma norm_Φ_differentGenPhase (v : P.Φ s) : ‖Φ v (P.differentGenPhase s).v
 lemma infinitePlace_apply_deltaE (v : P.Φ s) :
     v (P.deltaE s).val = v (P.relDifferentGen s).val * √P.d := by
   -- `deltaE = differentGenPhase * relDifferentGen * √-d`; read `v` through `Φ v : E →+* ℂ`
-  have apply_eq_norm (x : P.E s) : v x = ‖Φ v x‖ := by rw [← apply, mk_Φ]
+  have apply_eq_norm (x : P.E s) : v x = ‖Φ v x‖ := (PlaceEmbedding.norm_apply v x).symm
   simp [apply_eq_norm, deltaE_def, norm_Φ_differentGenPhase]
 
 end Different
@@ -470,9 +471,9 @@ lemma IsIdOrConjWithSign.sign_eq_one_or_neg_one {c : 𝓞 (P.E s) ≃+* 𝓞 (P.
     (h_sign : IsIdOrConjWithSign c e) : e = 1 ∨ e = -1 :=
   h_sign.imp And.right And.right
 
-/-- Two ring maps `f g` from `𝓞 E` to a commutative ring `R` are equal if they agree at `zetaInt`
+/-- Two ring maps `f g` from `𝓞 E` to a ring `R` are equal if they agree at `zetaInt`
 (the chosen primitive `q₁`-th root of unity `ζ`) and at `betaKInE = (1 + √-d) / 2`. -/
-lemma ringHom_ext_zetaInt_betaKInE {R : Type*} [CommRing R] {f g : 𝓞 (P.E s) →+* R}
+lemma ringHom_ext_zetaInt_betaKInE {R : Type*} [Ring R] {f g : 𝓞 (P.E s) →+* R}
     (h_zeta : f (P.zetaInt s) = g (P.zetaInt s)) (h_beta : f (P.betaKInE s) = g (P.betaKInE s)) :
     f = g := by
   -- `𝓞 E = ℤ[betaKInE, zetaInt]`
@@ -543,17 +544,17 @@ lemma chiK_pow_eq_one_or_neg_one (hp_not_dvd : ¬p ∣ P.d) (n : ℕ) :
   · simpa [h_chi] using neg_one_pow_eq_or ℤ n
 
 omit [Fact p.Prime] in
-/-- Let `φ : 𝓞 E → R` be a ring map to a domain whose characteristic `p` does not divide `q₁`.
+/-- Let `φ : 𝓞 E → R` be a ring map to a ring whose characteristic `p` does not divide `q₁`.
 For infinite places `u v : P.Φ s`, write `σ v = galOfPlaceInt v` for the Galois element of `E/K`
 attached to `v`, a ring endomorphism of `𝓞 E`. Let `ζ = zetaInt` be the chosen primitive `q₁`-th
 root of unity in `𝓞 E`. Then `φ (σ v ζ) = φ (σ u ζ)` if and only if `v = u`. -/
-lemma map_galOfPlaceInt_zetaInt_inj [IsDomain R] (φ : 𝓞 (P.E s) →+* R) (hp_not_dvd : ¬p ∣ P.q₁ s)
+lemma map_galOfPlaceInt_zetaInt_inj (φ : 𝓞 (P.E s) →+* R) (hp_not_dvd : ¬p ∣ P.q₁ s)
     (u : P.Φ s) :
     φ (galOfPlaceInt v (P.zetaInt s)) = φ (galOfPlaceInt u (P.zetaInt s)) ↔ v = u := by
   -- `φ zetaInt` is still a primitive `q₁`-th root of unity
   have : NeZero (P.q₁ s : R) := of_not_dvd R hp_not_dvd
-  have primitive : IsPrimitiveRoot (φ (P.zetaInt s)) (P.q₁ s) := isRoot_cyclotomic_iff.1 <| by
-    simpa using (isPrimitiveRoot_zetaInt.isRoot_cyclotomic one_le).map (f := φ)
+  have primitive : IsPrimitiveRoot (φ (P.zetaInt s)) (P.q₁ s) :=
+    isPrimitiveRoot_zetaInt.map_of_neZero_natCast φ
   -- `σ_t` raises `ζ` to the residue modulo `q₁` that names `t`
   let residue (t : P.Φ s) : ZMod (P.q₁ s) := P.placeMulEquiv s t
   have gal_zeta (t : P.Φ s) : galOfPlaceInt t (P.zetaInt s) = P.zetaInt s ^ (residue t).val :=
@@ -675,11 +676,8 @@ lemma natCast_notMem_sq (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) (hp_not_dvd 
 at `w` (multiplicative valuation `exp (-1)`); so `p` is unramified at `w`. -/
 lemma intValuation_natCast_eq_exp_neg_one (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
     (hp_not_dvd : ¬p ∣ P.q₁ s * P.d) :
-    w.intValuation p = WithZero.exp (-1) := by
-  have mult : multiplicity w.asIdeal (span {(p : 𝓞 (P.E s))}) = 1 :=
-    multiplicity_eq_of_dvd_of_not_dvd (by simpa using hp_mem)
-      (by simpa using natCast_notMem_sq hp_mem hp_not_dvd)
-  simp [intValuation_eq_exp_neg_multiplicity, ne, mult]
+    w.intValuation p = WithZero.exp (-1) :=
+  w.intValuation_eq_exp_neg_one_of_mem_of_notMem_sq hp_mem (natCast_notMem_sq hp_mem hp_not_dvd)
 
 open scoped Pointwise in
 /-- The group `Gal(E/ℚ)` acts transitively on the finite places of `E` above a prime `p`. -/

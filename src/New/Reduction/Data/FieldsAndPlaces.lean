@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 public import Mathlib.NumberTheory.Cyclotomic.Gal
@@ -107,6 +108,9 @@ instance _root_.New.neZero_towerDeg : NeZero (towerDeg s) :=
 /-- The order `q₁ = q₀ * towerDeg s` of the root of unity `ζ` that generates `E` over `K`. -/
 abbrev q₁ : ℕ := P.q₀ * towerDeg s
 
+/-- The order of the root of unity generating the tower is a multiple of the base modulus. -/
+lemma q₀_dvd_q₁ : P.q₀ ∣ P.q₁ s := P.q₀.dvd_mul_right (towerDeg s)
+
 private lemma toTauCeti_q₁ : P.toTauCeti.q₁ s = P.q₁ s := by
   rw [TauCeti.OneSidedBound.Parameters.q₁_def]; rfl
 
@@ -116,20 +120,22 @@ lemma two_dvd_q₀ : 2 ∣ P.q₀ := P.toTauCeti.two_dvd_q₀
 /-- The modulus `P.q₀` is divisible by `3`. -/
 lemma three_dvd_q₀ : 3 ∣ P.q₀ := P.toTauCeti.three_dvd_q₀
 
+variable {s} in
 /-- Let `P : Parameters` consist of the modulus `q₀` and the prime `d ≡ q₀/2 - 1 mod q₀`. Every
 prime `p` dividing `P.q₁ s = q₀ * towerDeg s`, where `towerDeg s` is a power of `3` times `2 ^ s`,
 divides `(d + 1) / 4`, the norm of `(1 + √-d) / 2`. -/
-lemma dvd_d_add_one_div_four_of_dvd_q₁ {p s : ℕ} (hp : p.Prime) (hp_dvd : p ∣ P.q₁ s) :
+lemma dvd_d_add_one_div_four_of_dvd_q₁ {p : ℕ} (hp : p.Prime) (hp_dvd : p ∣ P.q₁ s) :
     p ∣ (P.d + 1) / 4 :=
   P.toTauCeti.dvd_d_add_one_div_four hp (by rwa [P.toTauCeti_q₁])
 
 /-- The prime `d` exceeds `64`, as `2 (d + 1)` is a positive multiple of `q₀ ≥ 18480`. -/
 lemma sixty_four_lt_d : 64 < P.d := P.toTauCeti.sixty_four_lt_d
 
+variable {s} in
 /-- Let `P : Parameters` consist of the modulus `q₀` and the prime `d ≡ q₀/2 - 1 mod q₀`. For every
 prime `p` dividing `P.q₁ s = q₀ * towerDeg s`, the Legendre symbol `chiK d p = (p / d)` is `1`,
 which is the criterion for `p` to split in `K = ℚ(√-d)`. -/
-lemma chiK_eq_one_of_dvd {p s : ℕ} (hp : p.Prime) (hp_dvd : p ∣ P.q₁ s) : chiK P.d p = 1 :=
+lemma chiK_eq_one_of_dvd {p : ℕ} (hp : p.Prime) (hp_dvd : p ∣ P.q₁ s) : chiK P.d p = 1 :=
   have := hp; (chiK_eq_legendreSym P.d p).trans <|
     P.toTauCeti.legendreSym_eq_one_of_dvd_q₁ (P.toTauCeti_q₁ s ▸ hp_dvd)
 
@@ -147,10 +153,11 @@ modulo its square. -/
 def q₂ : ℕ := (P.q₀ * P.d) ^ (s + 6)
   deriving NeZero
 
+variable {P s} in
 /-- Let `P` consist of the modulus `q₀` and the prime `d`. The product `q₁ d`, where
 `q₁ = q₀ * towerDeg s = q₀ * 3 ^ (⌊log₃ s⌋ + 5) * 2 ^ s` is the order of `ζ`, divides
 `q₂ = (q₀ d) ^ (s + 6)`. -/
-lemma q₁_mul_d_dvd_q₂ {P : Parameters} {s : ℕ} : q₁ P s * P.d ∣ P.q₂ s := by
+lemma q₁_mul_d_dvd_q₂ : q₁ P s * P.d ∣ P.q₂ s := by
   have h := P.toTauCeti.q₁_mul_d_dvd_q₂ s
   rwa [P.toTauCeti_q₁, TauCeti.OneSidedBound.Parameters.q₂_def] at h
 
@@ -193,9 +200,10 @@ lemma irreducible_cyclotomic : Irreducible (cyclotomic (P.q₁ s) P.K) := by
   simpa using IsCyclotomicExtension.irreducible_cyclotomic_of_totient_le_finrank M L
     (Nat.le_of_mul_le_mul_left h_deg (Nat.totient_pos.2 (NeZero.pos P.d)))
 
+variable {P s} in
 /-- A chosen ℚ-algebra embedding of E = K(ζ), ζ of order q₁, into the cyclotomic field
 ℚ(ζ_{q₁d}). -/
-def toCycloField {P : Parameters} {s : ℕ} : E P s →ₐ[ℚ] cycloField (P.q₁ s * P.d) :=
+def toCycloField : E P s →ₐ[ℚ] cycloField (P.q₁ s * P.d) :=
   have hζ := zeta_spec (P.q₁ s * P.d) ℚ (cycloField (P.q₁ s * P.d))
   -- `ζ ^ q₁` is a primitive `d`-th root of unity, so the Gauss sum embeds `K`.
   let := (QuadField.embOfPrimitiveRoot P.d (hζ.pow NeZero.one_le rfl)).toAlgebra
@@ -249,9 +257,10 @@ the identity place otherwise. -/
 def placeOfInt (ν : ℤ) : P.Φ s :=
   if h : IsUnit (Int.cast ν) then (P.placeMulEquiv s).symm h.unit else 1
 
+variable {s} in
 /-- For a divisor m of q₁, the homomorphism from the group of infinite places of E, identified with
 (ℤ/q₁)^×, to (ℤ/m)^× given by reduction modulo m. -/
-def placeClass {s m : ℕ} (d : m ∣ P.q₁ s) : P.Φ s →* (ZMod m)ˣ :=
+def placeClass {m : ℕ} (d : m ∣ P.q₁ s) : P.Φ s →* (ZMod m)ˣ :=
   (ZMod.unitsMap d).comp (P.placeMulEquiv s).toMonoidHom
 
 /-- A chosen primitive q₁-th root of unity ζ in E. -/
@@ -311,10 +320,11 @@ lemma expand_towerDeg_cyclotomic :
     expand_pow_cyclotomic Nat.prime_two P.two_dvd_q₀,
     expand_pow_cyclotomic Nat.prime_three (P.three_dvd_q₀.mul_right _), mul_right_comm, mul_assoc]
 
+variable (s) in
 /-- The number of infinite places `Core.numInfPlaces` of E = K(ζ), ζ of order q₁ = 3^c 2^s q₀, is
 3^c 2^s φ(q₀), where 3^c 2^s = `TauCeti.OneSidedBound.towerDeg` s and φ is Euler's totient
 function. -/
-lemma numInfPlaces_E (s : ℕ) : Core.numInfPlaces (P.E s) = towerDeg s * P.q₀.totient := by
+lemma numInfPlaces_E : Core.numInfPlaces (P.E s) = towerDeg s * P.q₀.totient := by
   -- The places correspond to `(ZMod q₁)ˣ`; compare degrees in `expand_towerDeg_cyclotomic`.
   have h_deg : (P.q₁ s).totient = P.q₀.totient * towerDeg s := by
     simp [← natDegree_cyclotomic _ ℂ, ← expand_towerDeg_cyclotomic, natDegree_expand]
@@ -388,11 +398,8 @@ lemma placeClass_placeOfInt {ν : ℤ} (h_cop : IsCoprime ν P.q₀) {m : ℕ} {
 lemma galOfPlace_placeOfInt_zeta {ν : ℤ} (h_cop : IsCoprime ν P.q₀) :
     P.galOfPlace s (P.placeOfInt s ν) (P.ζ s) = P.ζ s ^ ν := by
   -- The exponent in `galOfPlace_zeta` is `ν % q₁`, and `ζ ^ q₁ = 1`.
-  calc P.galOfPlace s (P.placeOfInt s ν) (P.ζ s) = P.ζ s ^ (ν % (P.q₁ s : ℤ)) := by
-        rw [galOfPlace_zeta, placeMulEquiv_placeOfInt h_cop, ← zpow_natCast, val_intCast]
-    _ = P.ζ s ^ ν := by
-        rw [Int.emod_def, zpow_sub₀ (isPrimitiveRoot_zeta.ne_zero (NeZero.ne _)), zpow_mul,
-          isPrimitiveRoot_zeta.zpow_eq_one, one_zpow, div_one]
+  rw [galOfPlace_zeta, placeMulEquiv_placeOfInt h_cop, ← zpow_natCast, val_intCast]
+  exact TauCeti.zpow_eq_zpow_of_modEq isPrimitiveRoot_zeta.pow_eq_one (Int.mod_modEq _ _)
 
 /-- For parameters `P`, no power of the prime `d` is congruent to `-1` modulo `q₀`. As `d` is odd
 and `q₀` divides `2 (d + 1)` but not `d + 1`, we have `d ^ 2 = 1` in `ZMod q₀`, and the powers `1`

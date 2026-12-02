@@ -277,10 +277,9 @@ section CuspidalSupport
 
 open Polynomial Hall LinearMap Module Multiset Submodule StableSubspace
 
-variable {k K V : Type*} [Field k] [Finite k] [Field K] [Algebra k K]
+variable {k K V : Type*} [Field k] [Field K] [Algebra k K]
   (η η' : K → ℂ) [AddCommGroup V] [Module k V] [Module.Finite k V] {g : End k V}
 
-omit [Finite k] in
 /-- If `P(g)` is nilpotent, with `P` monic irreducible, the characteristic polynomial of `g` is a
 power of `P`. -/
 lemma charpoly_eq_pow_of_isNilpotent {P : k[X]} (hP_irred : Irreducible P) (hP_monic : Monic P)
@@ -299,6 +298,8 @@ lemma charpoly_eq_pow_of_isNilpotent {P : k[X]} (hP_irred : Irreducible P) (hP_m
   have h_deg : finrank k V = j * P.natDegree := by
     rw [← charpoly_natDegree g, h_eq, natDegree_pow]
   rw [h_eq, h_deg, Nat.mul_div_cancel _ hP_irred.natDegree_pos]
+
+variable [Finite k]
 
 /-- Let `F` be a cuspidal element of `Hall k`, the complex-valued functions on similarity classes of
 endomorphisms of finite-dimensional `k`-spaces. Cuspidal means that the average of `F` over block
@@ -417,8 +418,8 @@ variable {k K F V : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field F
   [Module.Finite k V] [Module.Finite F V]
 
 /-- The order of GL_n(k), for a finite field k with q elements, is the product of q^i (q^{i+1} − 1)
-over 0 ≤ i < n, as an identity in any field. -/
-lemma card_GL_eq_prod {n R : Type*} [Fintype n] [DecidableEq n] [Field R] :
+over 0 ≤ i < n, as an identity in any commutative ring. -/
+lemma card_GL_eq_prod {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] :
     Nat.card (GL n k) =
       ∏ i ∈ range (Fintype.card n), (Nat.card k ^ i * (Nat.card k ^ (i + 1) - 1) : R) := by
   have h_card : Nat.card (GL n k) = Nat.card (GL (Fin (card n)) k) :=
@@ -599,9 +600,8 @@ open Polynomial Finset Hall Module LinearMap minpoly IntermediateField
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {k : Type*} [Field k] [Finite k] {K : Type*} [Field K] [Algebra k K] (η : K → ℂ)
+variable {k : Type*} [Field k] {K : Type*} [Field K] [Algebra k K] (η : K → ℂ)
 
-omit [Finite k] in
 /-- Let `L` be a finite field that is a `k`-algebra, and `g` a semisimple `k`-linear endomorphism of
 `L` whose characteristic polynomial is a power `P ^ j` of an irreducible `P`. Then `g` is conjugate
 to a multiplication: there are a `k`-linear automorphism `e` of `L` and `y ∈ L` with
@@ -629,6 +629,76 @@ lemma exists_conj_mulLeft_eq {L : Type*} [Field L] [Finite L] [Algebra k L] {g :
   exact ⟨t.symm.restrictScalars k, algebraMap _ L (AdjoinRoot.root P),
     ext fun x ↦ (t.symm_apply_eq.mpr (t.map_smul _ x).symm).trans (AEval'.X_smul_of g x)⟩
 
+/-- Let `k` be a field and `L` a finite field over `k`. Conjugating multiplication by `z : L` by a
+`k`-linear automorphism `e` of `L` preserves its similarity class. -/
+private lemma simClassOf_conjAlgEquiv_lmul {L : Type*} [Field L] [Finite L] [Algebra k L]
+    (e : L ≃ₗ[k] L) (z : L) :
+    simClassOf (((e.conjAlgEquiv k).toAlgHom.comp (Algebra.lmul k L)) z) =
+      simClassOf (mulLeft k z) :=
+  simClassOf_eq_of_equiv e.symm fun x ↦ by simp
+
+variable [Finite k]
+
+/-- Let `k` be a finite field, `K` a field over `k`, `η : K → ℂ`, and `L` a finite extension of `k`
+with a `k`-embedding `φ : L →ₐ[k] K`. For any `g : End k L`, the pointwise product
+`(greenCuspidal k η).mulMoebius` at the similarity class of `g` equals the sum over `z ∈ L` of
+`η (φ z)` times the number of `k`-linear automorphisms `e` of `L` conjugating multiplication by `z`
+to `g`, divided by `|Lˣ|`. -/
+private lemma mulMoebius_greenCuspidal_simClassOf {L : Type*} [Field L] [Fintype L] [Algebra k L]
+    (φ : L →ₐ[k] K) (g : End k L) :
+    (greenCuspidal k η).mulMoebius (simClassOf g) =
+      (∑ z : L, η (φ z) *
+        Nat.card {e : L ≃ₗ[k] L //
+          ((e.conjAlgEquiv k).toAlgHom.comp (Algebra.lmul k L)) z = g}) /
+        Nat.card Lˣ := by
+  classical
+  let ρ (e : L ≃ₗ[k] L) : L →ₐ[k] End k L := (e.conjAlgEquiv k).toAlgHom.comp (Algebra.lmul k L)
+  change (greenCuspidal k η).mulMoebius (simClassOf g) =
+    (∑ z : L, η (φ z) * Nat.card {e : L ≃ₗ[k] L // ρ e z = g}) / Nat.card Lˣ
+  let algebra_LK : Algebra L K := φ.toAlgebra
+  rcases em' (∃ (a : L ≃ₗ[k] L) (y : L), ρ a y = g) with h_not_conj | ⟨a, y, rfl⟩
+  · -- Off the conjugates of multiplications both sides vanish.
+    suffices vanish : (greenCuspidal k η).mulMoebius (simClassOf g) = 0 by simp_all
+    by_contra h_ne
+    obtain ⟨hC, hμ⟩ : greenCuspidal k η (simClassOf g) ≠ 0 ∧ moebius (simClassOf g) ≠ 0 :=
+      mul_ne_zero_iff.mp h_ne
+    obtain ⟨P, j, hP, h_charpoly⟩ : ∃ (P : k[X]) (j : ℕ), Irreducible P ∧ charpoly g = P ^ j :=
+      (isCuspidal_greenCuspidal η).exists_charpoly_eq_pow hC
+    exact h_not_conj (exists_conj_mulLeft_eq (isSemisimple_of_moebius_ne_zero hμ) hP h_charpoly)
+  -- At `ρ a y`, `mulMoebius_greenCuspidal_lsmul` for the field `k(y)` gives `#Lˣ` times the value
+  -- as the sum of `η` over the roots of `minpoly k y` (simple, and in `L`) times the order of the
+  -- centraliser of `y`; compare with the right side term by term.
+  have h_card_ne : (Nat.card Lˣ : ℂ) ≠ 0 := by simp
+  -- Multiplication by `y` on `L` is the action of the generator of the field `k⟮y⟯`.
+  have h_mulLeft : mulLeft k y = Algebra.lsmul k k L (adjoin.powerBasis (integral k y)).gen := rfl
+  have h_gen : (adjoin.powerBasis (integral k y)).gen = AdjoinSimple.gen k y := rfl
+  rw [eq_div_iff h_card_ne, simClassOf_conjAlgEquiv_lmul, Nat.card_units, h_mulLeft,
+    mulMoebius_greenCuspidal_lsmul (adjoin.powerBasis (integral k y)), h_gen, minpoly_gen,
+    ← (splits _ y).map_aroots_algebraMap, Multiset.map_map,
+    ← sum_mk _ (nodup_roots (.map (separable k y))), sum_mul]
+  refine sum_subset_zero_on_sdiff le_top (fun z hz ↦ ?_) fun z hz ↦ ?_
+  · -- If `z` is not a root of `minpoly k y`, no `ρ e z` is `ρ a y`.
+    have h_aeval_ne (e : L ≃ₗ[k] L) :
+        aeval (ρ e z) (minpoly k y) ≠ aeval (ρ a y) (minpoly k y) := by
+      simp_all [aeval_algHom_apply, ne_zero_of_finite]
+    have h_ne (e : L ≃ₗ[k] L) : ρ e z ≠ ρ a y :=
+      ne_of_apply_ne (fun f ↦ aeval f (minpoly k y)) (h_aeval_ne e)
+    simp [h_ne]
+  · -- If `y = c z`, then `e ↦ a * e * c` maps the centraliser of `y` onto the `e` with
+    -- `ρ e z = ρ a y`.
+    obtain ⟨-, h_root⟩ : minpoly k y ≠ 0 ∧ aeval z (minpoly k y) = 0 := mem_aroots.mp hz
+    obtain ⟨c, rfl⟩ : ∃ c : Gal(L/k), c z = y :=
+      exists_algEquiv_of_root (IsAlgebraic.of_finite k _) h_root
+    rw [Nat.card_congr ((Equiv.mulLeft a * .mulRight c).subtypeEquiv fun e ↦ ?_)]
+    · rfl
+    · rw [LinearMap.ext_iff]
+      have h_comm_iff (v : L) :
+          e (AdjoinSimple.gen k (c z) • v) = AdjoinSimple.gen k (c z) • e v ↔
+            ρ ((Equiv.mulLeft a * Equiv.mulRight (c : L ≃ₗ[k] L)) e) z ((a * e) v) =
+              ρ a (c z) ((a * e) v) := by
+        simp [ρ, Algebra.smul_def, mul_eq_trans]
+      exact (a * e).forall_congr h_comm_iff
+
 /-- Let k be a finite field, K a field over k, η : K → ℂ, and C_η = `greenCuspidal k η` = (β_η·μ)
 ∗ 𝟙. Here β_η is the eigenvalue sum of η, μ (`moebius`) is the inverse of the constant class
 function 𝟙 for the parabolic-induction product ∗, and B·μ is the pointwise product. For a finite
@@ -644,54 +714,12 @@ lemma rankInner_greenCuspidal_mulMoebius {L : Type*} [Field L] [Finite L] [Algeb
   -- `(greenCuspidal k η).mulMoebius` is induced from `η ∘ φ` (`induced`); the claim is then
   -- Frobenius reciprocity, `μ` being real.
   let ρ (e : L ≃ₗ[k] L) : L →ₐ[k] End k L := (e.conjAlgEquiv k).toAlgHom.comp (Algebra.lmul k L)
-  let algebra_LK : Algebra L K := φ.toAlgebra
   have : Finite (L ≃ₗ[k] L) := DFunLike.finite (L ≃ₗ[k] L)
   have cls_conj (e : L ≃ₗ[k] L) (z : L) : simClassOf (ρ e z) = simClassOf (mulLeft k z) :=
-    simClassOf_eq_of_equiv e.symm fun x ↦ by simp [ρ]
+    simClassOf_conjAlgEquiv_lmul e z
   have induced (g : End k L) : (greenCuspidal k η).mulMoebius (simClassOf g) =
-      (∑ z, η (φ z) * Nat.card {e // ρ e z = g}) / Nat.card Lˣ := by
-    rcases em' (∃ (a : L ≃ₗ[k] L) (y : L), ρ a y = g) with h_not_conj | ⟨a, y, rfl⟩
-    · -- Off the conjugates of multiplications both sides vanish.
-      suffices vanish : (greenCuspidal k η).mulMoebius (simClassOf g) = 0 by simp_all
-      by_contra h_ne
-      obtain ⟨hC, hμ⟩ : greenCuspidal k η (simClassOf g) ≠ 0 ∧ moebius (simClassOf g) ≠ 0 :=
-        mul_ne_zero_iff.mp h_ne
-      obtain ⟨P, j, hP, h_charpoly⟩ : ∃ (P : k[X]) (j : ℕ), Irreducible P ∧ charpoly g = P ^ j :=
-        (isCuspidal_greenCuspidal η).exists_charpoly_eq_pow hC
-      exact h_not_conj (exists_conj_mulLeft_eq (isSemisimple_of_moebius_ne_zero hμ) hP h_charpoly)
-    -- At `ρ a y`, `mulMoebius_greenCuspidal_lsmul` for the field `k(y)` gives `#Lˣ` times the value
-    -- as the sum of `η` over the roots of `minpoly k y` (simple, and in `L`) times the order of the
-    -- centraliser of `y`; compare with the right side term by term.
-    have h_card_ne : (Nat.card Lˣ : ℂ) ≠ 0 := by simp
-    -- Multiplication by `y` on `L` is the action of the generator of the field `k⟮y⟯`.
-    have h_mulLeft : mulLeft k y = Algebra.lsmul k k L (adjoin.powerBasis (integral k y)).gen := rfl
-    have h_gen : (adjoin.powerBasis (integral k y)).gen = AdjoinSimple.gen k y := rfl
-    rw [eq_div_iff h_card_ne, cls_conj, Nat.card_units, h_mulLeft,
-      mulMoebius_greenCuspidal_lsmul (adjoin.powerBasis (integral k y)), h_gen, minpoly_gen,
-      ← (splits _ y).map_aroots_algebraMap, Multiset.map_map,
-      ← sum_mk _ (nodup_roots (.map (separable k y))), sum_mul]
-    refine sum_subset_zero_on_sdiff le_top (fun z hz ↦ ?_) fun z hz ↦ ?_
-    · -- If `z` is not a root of `minpoly k y`, no `ρ e z` is `ρ a y`.
-      have h_aeval_ne (e : L ≃ₗ[k] L) :
-          aeval (ρ e z) (minpoly k y) ≠ aeval (ρ a y) (minpoly k y) := by
-        simp_all [aeval_algHom_apply, ne_zero_of_finite]
-      have h_ne (e : L ≃ₗ[k] L) : ρ e z ≠ ρ a y :=
-        ne_of_apply_ne (fun f ↦ aeval f (minpoly k y)) (h_aeval_ne e)
-      simp [h_ne]
-    · -- If `y = c z`, then `e ↦ a * e * c` maps the centraliser of `y` onto the `e` with
-      -- `ρ e z = ρ a y`.
-      obtain ⟨-, h_root⟩ : minpoly k y ≠ 0 ∧ aeval z (minpoly k y) = 0 := mem_aroots.mp hz
-      obtain ⟨c, rfl⟩ : ∃ c : Gal(L/k), c z = y :=
-        exists_algEquiv_of_root (IsAlgebraic.of_finite k _) h_root
-      rw [Nat.card_congr ((Equiv.mulLeft a * .mulRight c).subtypeEquiv fun e ↦ ?_)]
-      · rfl
-      · rw [LinearMap.ext_iff]
-        have h_comm_iff (v : L) :
-            e (AdjoinSimple.gen k (c z) • v) = AdjoinSimple.gen k (c z) • e v ↔
-              ρ ((Equiv.mulLeft a * Equiv.mulRight (c : L ≃ₗ[k] L)) e) z ((a * e) v) =
-                ρ a (c z) ((a * e) v) := by
-          simp [ρ, Algebra.smul_def, mul_eq_trans]
-        exact (a * e).forall_congr h_comm_iff
+      (∑ z, η (φ z) * Nat.card {e // ρ e z = g}) / Nat.card Lˣ :=
+    mulMoebius_greenCuspidal_simClassOf η φ g
   have unit_eq (e : L ≃ₗ[k] L) (z : Lˣ) (g : (End k L)ˣ) : ρ e z = g.val ↔ z.map (ρ e) = g :=
     .symm Units.ext_iff
   -- Write both sides as sums, drop `z = 0` (it gives no unit `g`) and sum over `g` first.

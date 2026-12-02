@@ -1,6 +1,7 @@
 module
 
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.Analysis.Normed.Ring.Ultra
 public import Lib.General.LinearAlgebra.GramDeterminant
 public import New.Reduction.Lattices.Colength
@@ -43,7 +44,9 @@ Notions from other files:
 
 Size-versus-divisibility bounds for a determinant are known in the literature. Related work: Bost,
 Algebraic leaves of algebraic foliations over number fields, 2001; Laurent, Linear forms in two
-logarithms and interpolation determinants, 1994.
+logarithms and interpolation determinants, Acta Arith. 66 (1994) 181–199, §5, Lemma 5 (p. 189,
+proof to p. 191); there the bound is for a non-zero minor of an interpolation matrix, by Liouville's
+inequality, not for the covolume of a lattice as in `New.TwistedLattice.covolume_add_index_nonneg`.
 -/
 
 @[expose] public section
@@ -306,7 +309,7 @@ lemma CovolumeLe.norm_map_det_gram_le {y : S → V} {c : ℝ} (hy : L.CovolumeLe
   refine le_of_sq_le_sq ?_ (exp_nonneg c)
   rw [h_pair]
   calc _ ≤ ‖(formGram G v).det‖ * ‖(formGram G w).det‖ :=
-        norm_det_pairing_sq_le L.posDef_gramMatrix.posSemidef v w
+        L.posDef_gramMatrix.posSemidef.norm_det_pairing_sq_le v w
     _ ≤ exp c * exp c := mul_le_mul (hy (conjAut σ)) (hy σ) (norm_nonneg _) (exp_nonneg c)
     _ = exp c ^ 2 := (sq _).symm
 
@@ -459,9 +462,8 @@ end
 /-- Height of the forward volume ratio for a completed basis. Suppose the completed family
 `y, z` has log squared covolume at most `a` at every complex conjugate. An index bound `δ`
 for `y` and a common clearing scalar for the `n'` added vectors give the finite-place cost
-`2 δ + n' b_denom`. The selected twisted lifts need not be injective. -/
+`2 δ + n' b_denom`. The lift maps may be noninjective. -/
 lemma heightLe_volume_div {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V}
-    (h_inj : Function.Injective (L.lift 1))
     (h_indep : LinearIndependent ℂ (Sum.elim y z)) (h_card : finrank ℂ V = n + n')
     {θ : PrimePadicIso → T} (hθ : ∀ ι : PrimePadicIso, L.IsAllowed ι.prime (θ ι))
     {a δ b_denom : ℝ} (ha : L.CovolumeLe (Sum.elim y z) a) (hδ : L.IndexLe y δ)
@@ -473,8 +475,6 @@ lemma heightLe_volume_div {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V}
   let G (ξ : T) := (gram ℂ (L.lift ξ ∘ Sum.elim y z)).det
   have hG (ξ : T) : G ξ = L.volume ξ * (gram ℂ (Sum.elim y z)).det :=
     det_gram_comp (L.lift ξ) _ (by simpa using h_card)
-  have h_one : G 1 ≠ 0 :=
-    det_gram_ne_zero_iff_linearIndependent.2 (h_indep.map_injOn _ h_inj.injOn)
   have h_inv : HeightLe (fun _ ↦ (G 1)⁻¹) a := .inv_const ha.norm_map_det_gram_le
   have h_fin : HeightLe (fun ι ↦ ((‖γ ι‖ : ℂ) ^ 2) ^ n' * G (θ ι)) (2 * δ) :=
     heightLe_pow_mul_det_gram hδ hθ hz_int hz_conj
@@ -510,7 +510,7 @@ theorem covolume_add_index_nonneg {n n' : ℕ} {y : Fin n → V} {z : Fin n' →
     (hγ : HeightLe (fun ι : PrimePadicIso ↦ ((‖γ ι‖ : ℂ) ^ 2)⁻¹) b_denom)
     (hZ : HeightLe (fun ι : PrimePadicIso ↦ L.volume 1 / L.volume (θ ι)) b_volume) :
     0 ≤ c + 2 * δ + n' * (b_short + b_denom) + b_volume := by
-  have h_forward := heightLe_volume_div h_inj h_indep h_card hθ
+  have h_forward := heightLe_volume_div h_indep h_card hθ
     (hc.sumElim (covolumeLe_of_normSqAt_le hz_short)) hδ hγ_ne hz_int hz_conj hγ
   -- The forward and inverse ratios use the same twist at each place, so their product is one.
   have h_one : HeightLe 1 ((c + n' * b_short) + (2 * δ + n' * b_denom) + b_volume) := by

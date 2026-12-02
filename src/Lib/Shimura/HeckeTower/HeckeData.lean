@@ -631,6 +631,27 @@ lemma levelGU.isScalarFrame_inv_one (h : x ∈ levelGU n 𝔑) : IsScalarFrame x
 
 /-! ### Uniqueness of the form, and automorphisms -/
 
+/-- For a CM field `E` with a chosen base place (`CMBase E`), if a finite adele `u` of `ℚ`
+satisfies `finAdeleIncl ℚ E u * algebraMap E (𝔸f E) a = algebraMap E (𝔸f E) a'` for elements `a`
+and `a'` of `E` with `a ≠ 0`, then `u` is rational (`u = algebraMap ℚ (𝔸f ℚ) s` for some
+`s : ℚ`). -/
+private lemma exists_eq_algebraMap_of_finAdeleIncl_mul_eq {u : 𝔸f ℚ} {a a' : E} (ha : a ≠ 0)
+    (h : finAdeleIncl ℚ E u * algebraMap E (𝔸f E) a = algebraMap E (𝔸f E) a') :
+    ∃ s : ℚ, u = algebraMap ℚ (𝔸f ℚ) s := by
+  -- One coordinate of `a` in a basis of `E / ℚ` is not zero; comparing that coordinate of both
+  -- sides gives `u` as a quotient of two rationals.
+  let b : Basis (Free.ChooseBasisIndex ℤ (𝓞 E)) ℚ E := integralBasis E
+  obtain ⟨k, hk⟩ : ∃ k : Free.ChooseBasisIndex ℤ (𝓞 E), b.repr a k ≠ 0 := by
+    simpa [b.ext_elem_iff] using ha
+  have h_coord :
+      (adeleBasis b).repr (finAdeleIncl ℚ E u * algebraMap E (𝔸f E) a) k =
+        (adeleBasis b).repr (algebraMap E (𝔸f E) a') k := by
+    rw [h]
+  -- In coordinates over `ℚ` this says `u * b.repr a k = b.repr a' k`.
+  simp [← smul_toAlgebra, adeleBasis_repr_algebraMap] at h_coord
+  use (b.repr a k)⁻¹ • b.repr a' k
+  simpa [algebraMap_eq_smul_one, ← eq_inv_smul_iff₀ hk, mul_smul] using h_coord
+
 /-- A frame determines its form: let `x` in GL_n of the finite adeles of the CM field `E` be a frame
 for both `β` and `β'` (`IsFrameFor`: xᴴβx = ε • 1 and xᴴβ'x = δ • 1 for units ε and δ of Ẑ). If
 both forms are positive definite at the infinite place `w` (mapped to `ℂ` by the chosen embedding
@@ -646,20 +667,11 @@ lemma IsFrameFor.unique (w : InfinitePlace E) (h : IsFrameFor β x) (h' : IsFram
   have h_adelic :
       finAdeleIncl ℚ E u • β.map (algebraMap E (𝔸f E)) = β'.map (algebraMap E (𝔸f E)) := by
     simp [← gram_inv_of_gram_eq hβ, ← gram_inv_of_gram_eq hβ', mul_smul]
-  -- The trace of `β` is not zero, so one of its coordinates in a basis of `E / ℚ` is not zero;
-  -- comparing that coordinate of the traces gives `u` as a quotient of two rationals.
-  obtain ⟨s, hs⟩ : ∃ s : ℚ, ((u : Ô ℚ) : 𝔸f ℚ) = algebraMap ℚ (𝔸f ℚ) s := by
-    let b : Basis (Free.ChooseBasisIndex ℤ (𝓞 E)) ℚ E := integralBasis E
-    obtain ⟨k, hk⟩ : ∃ k : Free.ChooseBasisIndex ℤ (𝓞 E), b.repr β.trace k ≠ 0 := by
-      simpa [← map_trace, b.ext_elem_iff] using hpos.trace_pos.ne'
-    have h_coord :
-        (adeleBasis b).repr (trace (finAdeleIncl ℚ E u • β.map (algebraMap E (𝔸f E)))) k =
-          (adeleBasis b).repr (trace (β'.map (algebraMap E (𝔸f E)))) k := by
-      rw [h_adelic]
-    -- In coordinates over `ℚ` this says `u * b.repr β.trace k = b.repr β'.trace k`.
-    use (b.repr β.trace k)⁻¹ • b.repr β'.trace k
-    simpa [← adeleCombination_repr b, adeleBasis, algebraMap_eq_smul_one, ← map_trace,
-      ← smul_toAlgebra, ← eq_inv_smul_iff₀ hk, mul_smul] using h_coord
+  -- The trace of `β` is not zero, so comparing traces gives `u` as a rational `s`.
+  obtain ⟨s, hs⟩ : ∃ s : ℚ, ((u : Ô ℚ) : 𝔸f ℚ) = algebraMap ℚ (𝔸f ℚ) s :=
+    exists_eq_algebraMap_of_finAdeleIncl_mul_eq (a := β.trace) (a' := β'.trace)
+      (by simpa [← map_trace] using hpos.trace_pos.ne')
+      (by simpa [← map_trace] using congrArg trace h_adelic)
   -- So multiplying by `u` over the adeles is multiplying by `s` over `E`, and `β' = s • β`.
   have h_smul (A : Matrix n n E) :
       ((s : E) • A).map (algebraMap E (𝔸f E)) =
@@ -790,8 +802,7 @@ private lemma trace_eq_card_of_mem_congruenceGL {E : Type} [Field.{0} E] [CMType
     rify at h_large ⊢
     rw [← ht_eq] at h_conj_le
     refine (NumberField.RingOfIntegers.abs_norm_le_pow t (fun σ ↦ ?_)).trans_lt h_large
-    rw [← InfinitePlace.apply σ (t : E), ← PlaceEmbedding.mk_Φ (.mk σ), InfinitePlace.apply]
-    exact h_conj_le (.mk σ)
+    simpa only [PlaceEmbedding.norm_mk_eq] using h_conj_le (.mk σ)
   -- The norm of `t` is a multiple of `absNorm I` and smaller in absolute value, hence `0`.
   have h_zero : t = 0 := Algebra.norm_eq_zero_iff.1
     (Int.eq_zero_of_abs_lt_dvd (absNorm_dvd_norm_of_mem ht_mem) h_norm_lt)

@@ -114,17 +114,25 @@ abbrev HodgeTest.withIndex : CommAlg k ⥤ HodgeTest k where
   obj A := ⟨A, ι⟩
   map a := ⟨a, { toFun x := a ∘ x, map_add' := by simp, map_smul' := by aesop }⟩
 
-variable {ι} {A B : CommAlg k} (f : A ⟶ B) (a) (v : ι → M')
+variable {ι} {A B : CommAlg k} (f : A ⟶ B)
 
-/-- For a ring map a: T → T' and vectors v_i in M', the a-semilinear map T^ι → M', (t_i) ↦ Σ
-a(t_i) v_i. -/
-def semilinearOfBasis : (ι → T) →ₛₗ[a] M' :=
-  ∑ i : ι, LinearMap.toSpanSingleton T' M' (v i) ∘ₛₗ a.toSemilinearMap ∘ₛₗ LinearMap.proj i
+section
 
-/-- The map `semilinearOfBasis a v` sends the `i`-th standard basis vector to `v i`. -/
+variable {α R S N : Type*} [Fintype α] [Semiring R] [Semiring S] [AddCommMonoid N] [Module S N]
+  (g : R →+* S) (w : α → N)
+
+/-- For a ring map `g : R →+* S` and vectors `w_i` in an `S`-module `N`, the `g`-semilinear map
+`R^α → N`, `(r_i) ↦ Σ g(r_i) w_i`. -/
+def semilinearOfBasis : (α → R) →ₛₗ[g] N :=
+  ∑ i : α, LinearMap.toSpanSingleton S N (w i) ∘ₛₗ g.toSemilinearMap ∘ₛₗ LinearMap.proj i
+
+/-- The map `semilinearOfBasis g w` sends the `i`-th standard basis vector to `w i`. -/
 @[simp]
-lemma semilinearOfBasis_single (i : ι) : semilinearOfBasis a v (single i 1) = v i := by
+lemma semilinearOfBasis_single [DecidableEq α] (i : α) :
+    semilinearOfBasis g w (single i 1) = w i := by
   simp [semilinearOfBasis, single_apply]
+
+end
 
 /-- The functor sending a pair (A, M) to the square-zero extension A ⊕ M, as a k-algebra. -/
 def HodgeTest.sqZeroExt : HodgeTest k ⥤ CommAlg k where
@@ -301,6 +309,25 @@ A ⊕ M. -/
 abbrev HodgeH.scale : HodgeH N q →+ HodgeH N q :=
   H.map hodgeCoeff (HodgeTest.scaleModule t (HodgeTest.sqZeroExt ⋙ N)) q
 
+/-- Let `f : A → B` be a localisation of `k`-algebras at the powers of `g`. Then a morphism of
+pairs out of `(B, B^ι)` is determined by its composite with the morphism `(A, A^ι) → (B, B^ι)`
+induced by `f`. -/
+private lemma HodgeTest.injective_withIndex_map_comp_of_away (g : A)
+    (h_loc : (Submonoid.powers g).IsLocalizationMap f) (Z : HodgeTest k) :
+    Injective fun y : (withIndex ι).obj B ⟶ Z ↦ (withIndex ι).map f ≫ y := by
+  let : Algebra A B := f.hom.toAlgebra
+  have : Away g B := ⟨h_loc⟩
+  intro y y' h_eq
+  refine hom_ext ?_ fun i ↦ ?_
+  · -- The algebra maps agree after the localisation map `f`, hence everywhere.
+    have h_fst : f ≫ y.1 = f ≫ y'.1 := congrArg Sigma.fst h_eq
+    exact Hom.ext (algHom_ext (.powers g) (congrArg Hom.hom h_fst))
+  · -- On the basis vectors, which `f` sends to basis vectors.
+    have h_snd : ((withIndex ι).map f ≫ y).2 (single i 1) =
+        ((withIndex ι).map f ≫ y').2 (single i 1) :=
+      congrArg (fun h : (withIndex ι).obj A ⟶ Z ↦ h.2 (single i 1)) h_eq
+    rwa [comp_snd_apply, comp_snd_apply, withIndex_map_snd_single f i] at h_snd
+
 /-- Objects of `HodgeTest k` are pairs (A, A^ι): a commutative k-algebra A with the free module on a
 finite index set ι, and `withIndex ι` sends A to (A, A^ι). Let f : A → B be a map of k-algebras that
 is a localisation at the powers of g. Then any morphism of pairs φ : (A, A^ι) → Z whose algebra map
@@ -321,18 +348,8 @@ lemma HodgeTest.existsUnique_lift_away (g : A) (h_loc : (Submonoid.powers g).IsL
     hom_ext (Hom.ext (AlgHom.ext fun x ↦ Away.lift_eq (S := B) g hg x)) fun i ↦ by
       rw [comp_snd_apply, withIndex_map_snd_single f i]
       exact semilinearOfBasis_single _ _ i
-  have h_injective : Injective fun y : (withIndex ι).obj B ⟶ Z ↦ (withIndex ι).map f ≫ y := by
-    intro y y' h_eq
-    refine hom_ext ?_ fun i ↦ ?_
-    · -- The algebra maps agree after the localisation map `f`, hence everywhere.
-      have h_fst : f ≫ y.1 = f ≫ y'.1 := congrArg Sigma.fst h_eq
-      exact Hom.ext (algHom_ext (.powers g) (congrArg Hom.hom h_fst))
-    · -- On the basis vectors, which `f` sends to basis vectors.
-      have h_snd : ((withIndex ι).map f ≫ y).2 (single i 1) =
-          ((withIndex ι).map f ≫ y').2 (single i 1) :=
-        congrArg (fun h : (withIndex ι).obj A ⟶ Z ↦ h.2 (single i 1)) h_eq
-      rwa [comp_snd_apply, comp_snd_apply, withIndex_map_snd_single f i] at h_snd
-  exact h_injective.existsUnique_of_mem_range ⟨lift, h_lift⟩
+  exact (injective_withIndex_map_comp_of_away f g h_loc Z).existsUnique_of_mem_range
+    ⟨lift, h_lift⟩
 
 variable {E : Type} [CommRing E] [Algebra E k] {N N' : AbFunctor (CommAlg E)}
 

@@ -133,10 +133,12 @@ lemma reduction_surjective : Surjective Λ.reduction := by
 
 /-- The inclusion of the integral invertible matrices into all invertible matrices at `P`. -/
 abbrev inclGL {E : Type} [Field E] [NumberField E] {P : Finset (FinPlace E)} :
-    GL n (O (F := LocProd P)) →* GL n (LocProd P) := map (O (F := LocProd P)).subtype
+    GL n (O (F := LocProd P)) →* GL n (LocProd P) :=
+  GeneralLinearGroup.map (O (F := LocProd P)).subtype
 
 /-- Reduction modulo `N` of integral invertible matrices. -/
-abbrev reductionGL : GL n (O (F := LocProd P)) →* GL n (P → ZMod N) := map Λ.reduction
+abbrev reductionGL : GL n (O (F := LocProd P)) →* GL n (P → ZMod N) :=
+  GeneralLinearGroup.map Λ.reduction
 
 /-- A section of `reductionGL`. -/
 abbrev liftGL : GL n (P → ZMod N) → GL n (O (F := LocProd P)) :=
@@ -356,7 +358,6 @@ lemma liftFn_indicator_apply {p : Matrix n' n (P → ZMod N) → Prop} [Decidabl
       p (of fun (i : n') (j : n) ↦ Λ.reduction ⟨T i j, hT i j⟩) ↔ Q) :
     Λ.liftFn (fun T' : Matrix n' n (P → ZMod N) ↦ if p T' then 1 else 0) T =
       if (∀ (i : n') (j : n) (w : P), v (T i j w) ≤ 1) ∧ Q then 1 else 0 := by
-  classical
   simp only [liftFn_apply]
   by_cases h_int : ∀ (i : n') (j : n), T i j ∈ O (F := LocProd P)
   · simp [h_int, hQ h_int, fun i j ↦ mem_O_locProd.1 (h_int i j)]

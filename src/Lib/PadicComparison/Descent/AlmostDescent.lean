@@ -207,6 +207,66 @@ instance MaxIdealTensor.isTorsionFree_of_isReduced [IsReduced S] :
       (lTensor_exact MaxIdealFlat (lsmul OFlat S t).exact_subtype_ker_map)).mpr h_ker
   rwa [lTensor_smul_action] at h_inj
 
+/-- For a prime `p`, a perfect valuation domain `B : CommAlg OFlat`, a cell `W` (`IsCell p W`), and
+a ring homomorphism `ρ : OC ⊗[Ainf] wittFunctor.obj B →+* W` sending `1 ⊗ₜ teichmuller p v` to a
+nonunit whenever `v : B` is a nonunit, let `c` be the one-cell `p`-adic test given by `ρ` via
+`cellPoint`. Then there is an `OFlat`-algebra map `φ : B →ₐ[OFlat] c.TiltRing` such that the
+induced map `φ.kerLift : B ⧸ RingHom.ker φ →+* c.TiltRing` is faithfully flat and
+`algebraMap OFlat B pFlat` divides every element of `RingHom.ker φ`. -/
+private lemma exists_faithfullyFlat_of_cell_map (B : CommAlg OFlat) [IsDomain B]
+    [ValuationRing B] [PerfectRing B p] {W : Type} [CommRing W] [IsCell p W]
+    (ρ : OC ⊗[Ainf] wittFunctor.obj B →+* W)
+    (hρ : ∀ v : B, ¬IsUnit v → ¬IsUnit (ρ (1 ⊗ₜ teichmuller p v))) :
+    ∃ φ : B →ₐ[OFlat]
+        (cellPoint ((wittFunctor ⋙ algBaseChange OC).obj B) fun _ : Unit ↦ ρ).fst.TiltRing,
+      φ.kerLift.FaithfullyFlat ∧
+      ∀ v : B, φ v = 0 → algebraMap OFlat B pFlat ∣ v := by
+  -- `c.fst` is the test with the one cell `W` and `c.snd` the point `ρ`. By `homTiltIso` this
+  -- point is induced by `θ ∘ W(φ)` for an algebra map `φ` from `B` to the tilt.
+  let c : Sigma (PadicTest.algFunctor ⋙ reprBy ((wittFunctor ⋙ algBaseChange OC).obj B)) :=
+    cellPoint ((wittFunctor ⋙ algBaseChange OC).obj B) fun _ : Unit ↦ ρ
+  obtain ⟨⟨φ : B →+* c.fst.TiltRing, hφ_alg⟩, hφ⟩ :=
+    surjective_of_epi (homTiltIso.hom c.fst) c.snd
+  -- The ring `c.fst.ProdRing ≃ W` of the test is a valuation ring, hence so is its tilt
+  -- `c.fst.TiltRing`. The image of `B` in the tilt is a valuation ring too, so the inclusion is
+  -- flat.
+  let e_prod : c.fst.ProdRing ≃+* W := .piUnique fun () ↦ W
+  have h_prod_domain : IsDomain c.fst.ProdRing := e_prod.injective.isDomain
+  have h_prod_valuationRing : ValuationRing c.fst.ProdRing :=
+    e_prod.symm.surjective.valuationRing e_prod.symm.toRingHom
+  have h_ker_prime : (RingHom.ker φ).IsPrime := ker_isPrime φ
+  have h_quot_valuationRing : ValuationRing (B ⧸ RingHom.ker φ) :=
+    (mkₐ_surjective B (RingHom.ker φ)).valuationRing
+  algebraize [φ.kerLift]
+  have h_torsionFree : IsTorsionFree (B ⧸ RingHom.ker φ) c.fst.TiltRing :=
+    isTorsionFree_iff_algebraMap_injective.mpr φ.kerLift_injective
+  -- `φ` is local: if `φ v` is a unit then so is `ρ (1 ⊗ [v])`, its untilt, so `v` is a unit by
+  -- `hρ`.
+  have h_local (v : B) (hv : IsUnit (φ v)) : IsUnit v := by
+    by_contra hv_nonunit
+    apply hρ v hv_nonunit
+    -- The equation `hφ` of points, evaluated at `1 ⊗ [v]`.
+    have h_point : PadicTest.thetaIso.hom c.fst (1 ⊗ₜ WittVector.map φ (teichmuller p v)) =
+        fun _ ↦ ρ (1 ⊗ₜ teichmuller p v) :=
+      congrArg (fun q ↦ q.down.hom (1 ⊗ₜ teichmuller p v)) hφ
+    have h_untilt :
+        (teichmuller p (φ v)).fontaineTheta c.fst.ProdRing p () = ρ (1 ⊗ₜ teichmuller p v) := by
+      rw [← map_teichmuller]
+      exact congrFun ((c.fst.thetaIso_hom_one_tmul _).symm.trans h_point) ()
+    rw [← h_untilt]
+    exact ((hv.map (teichmuller p)).map (fontaineTheta c.fst.ProdRing p)).apply ()
+  have h_kerLift_local : IsLocalHom φ.kerLift :=
+    ⟨Quot.ind fun v hv ↦ (h_local v hv).map (mkₐ B _)⟩
+  refine ⟨⟨φ, hφ_alg⟩, .of_flat_of_isLocalHom, fun v (hφv : φ v = 0) ↦ ?_⟩
+  -- If `v` divided `pFlat`, then `pFlat` would vanish in the tilt, where it is regular.
+  have h_tilt_ne : algebraMap OFlat c.fst.TiltRing pFlat ≠ 0 :=
+    IsLeftRegular.ne_zero (R := c.fst.TiltRing) c.fst.isPerfectTorsionFree_tilt.right
+  rcases dvd_total (algebraMap OFlat B pFlat) v with h_dvd | h_dvd
+  · exact h_dvd
+  · have h_img_dvd : φ v ∣ φ (algebraMap OFlat B pFlat) := map_dvd φ h_dvd
+    rw [hφv, zero_dvd_iff] at h_img_dvd
+    exact absurd ((hφ_alg pFlat).symm.trans h_img_dvd) h_tilt_ne
+
 /-- Let V be a perfect O^♭-algebra that is a valuation domain, in which p^♭ is neither zero nor a
 unit. Then there are a p-adic test c and an O^♭-algebra map φ from V to the tilt `c.TiltRing` of c
 such that the induced map V / ker φ → `c.TiltRing` is faithfully flat and p^♭ divides every element
@@ -218,8 +278,9 @@ lemma exists_faithfullyFlat_padicTest (V : CommAlg OFlat) [IsDomain V] [Valuatio
     ∃ (c : PadicTest) (φ : V →ₐ[OFlat] c.TiltRing),
       φ.kerLift.FaithfullyFlat ∧
       ∀ v : V, φ v = 0 → algebraMap OFlat V pFlat ∣ v := by
-  -- Take a map `ρ` from `OC ⊗ W(V)` to a cell `W` that sends the kernel of the map `π` to the
-  -- residue field of `V` to nonunits; `φ` is the corresponding map from `V` to the tilt of `W`.
+  -- Take a map `ρ` from `OC ⊗ W(V)` to a cell `W` sending the kernel of the map `π` to the
+  -- residue field of `V` to nonunits, then pass to the tilt via
+  -- `exists_faithfullyFlat_of_cell_map`.
   -- `π` is defined because the kernel of `theta` is generated by `xi`, which reduces to `pFlat`,
   -- a nonunit of `V`.
   have h_theta (a : Ainf) (ha : theta a = 0) : algebraMap Ainf (ResidueField V) a = 0 := by
@@ -240,53 +301,9 @@ lemma exists_faithfullyFlat_padicTest (V : CommAlg OFlat) [IsDomain V] [Valuatio
   obtain ⟨W, hW_ring, hW_cell, ρ, hρ⟩ : ∃ (W : Type) (_ : CommRing W) (_ : IsCell p W)
       (ρ : OC ⊗[Ainf] wittFunctor.obj V →+* W), ∀ x ∈ RingHom.ker π, ¬IsUnit (ρ x) :=
     exists_cell_over (ker_isPrime π) hp_reg hp_mem
-  -- `c.fst` is the test with the one cell `W` and `c.snd` the point `ρ`. By `homTiltIso` this
-  -- point is induced by `θ ∘ W(φ)` for an algebra map `φ` from `V` to the tilt.
-  let c : Sigma (PadicTest.algFunctor ⋙ reprBy ((wittFunctor ⋙ algBaseChange OC).obj V)) :=
-    cellPoint ((wittFunctor ⋙ algBaseChange OC).obj V) fun _ : Unit ↦ ρ
-  obtain ⟨⟨φ : V →+* c.fst.TiltRing, hφ_alg⟩, hφ⟩ :=
-    surjective_of_epi (homTiltIso.hom c.fst) c.snd
-  -- The ring `c.fst.ProdRing ≃ W` of the test is a valuation ring, hence so is its tilt
-  -- `c.fst.TiltRing`. The image of `V` in the tilt is a valuation ring too, so the inclusion is
-  -- flat.
-  let e_prod : c.fst.ProdRing ≃+* W := .piUnique fun () ↦ W
-  have h_prod_domain : IsDomain c.fst.ProdRing := e_prod.injective.isDomain
-  have h_prod_valuationRing : ValuationRing c.fst.ProdRing :=
-    e_prod.symm.surjective.valuationRing e_prod.symm.toRingHom
-  have h_ker_prime : (RingHom.ker φ).IsPrime := ker_isPrime φ
-  have h_quot_valuationRing : ValuationRing (V ⧸ RingHom.ker φ) :=
-    (mkₐ_surjective V (RingHom.ker φ)).valuationRing
-  algebraize [φ.kerLift]
-  have h_torsionFree : IsTorsionFree (V ⧸ RingHom.ker φ) c.fst.TiltRing :=
-    isTorsionFree_iff_algebraMap_injective.mpr φ.kerLift_injective
-  -- `φ` is local: if `φ v` is a unit then so is `ρ (1 ⊗ [v])`, its untilt, and by `hρ` the element
-  -- `1 ⊗ [v]` is not in the kernel of `π`.
-  have h_local (v : V) (hv : IsUnit (φ v)) : IsUnit v := by
-    by_contra hv_nonunit
-    have h_mem : (1 ⊗ₜ teichmuller p v : OC ⊗[Ainf] wittFunctor.obj V) ∈ RingHom.ker π :=
-      eq_zero_iff_mem.mpr (mul_mem_left _ _ hv_nonunit)
-    apply hρ (1 ⊗ₜ teichmuller p v) h_mem
-    -- The equation `hφ` of points, evaluated at `1 ⊗ [v]`.
-    have h_point : PadicTest.thetaIso.hom c.fst (1 ⊗ₜ WittVector.map φ (teichmuller p v)) =
-        fun _ ↦ ρ (1 ⊗ₜ teichmuller p v) :=
-      congrArg (fun q ↦ q.down.hom (1 ⊗ₜ teichmuller p v)) hφ
-    have h_untilt :
-        (teichmuller p (φ v)).fontaineTheta c.fst.ProdRing p () = ρ (1 ⊗ₜ teichmuller p v) := by
-      rw [← map_teichmuller]
-      exact congrFun ((c.fst.thetaIso_hom_one_tmul _).symm.trans h_point) ()
-    rw [← h_untilt]
-    exact ((hv.map (teichmuller p)).map (fontaineTheta c.fst.ProdRing p)).apply ()
-  have h_kerLift_local : IsLocalHom φ.kerLift :=
-    ⟨Quot.ind fun v hv ↦ (h_local v hv).map (mkₐ V _)⟩
-  refine ⟨c.fst, ⟨φ, hφ_alg⟩, .of_flat_of_isLocalHom, fun v (hφv : φ v = 0) ↦ ?_⟩
-  -- If `v` divided `pFlat`, then `pFlat` would vanish in the tilt, where it is regular.
-  have h_tilt_ne : algebraMap OFlat c.fst.TiltRing pFlat ≠ 0 :=
-    IsLeftRegular.ne_zero (R := c.fst.TiltRing) c.fst.isPerfectTorsionFree_tilt.right
-  rcases dvd_total (algebraMap OFlat V pFlat) v with h_dvd | h_dvd
-  · exact h_dvd
-  · have h_img_dvd : φ v ∣ φ (algebraMap OFlat V pFlat) := map_dvd φ h_dvd
-    rw [hφv, zero_dvd_iff] at h_img_dvd
-    exact absurd ((hφ_alg pFlat).symm.trans h_img_dvd) h_tilt_ne
+  obtain ⟨φ, hφ_ff, hφ_ker⟩ := exists_faithfullyFlat_of_cell_map V ρ fun v hv ↦
+    hρ (1 ⊗ₜ teichmuller p v) (eq_zero_iff_mem.mpr (mul_mem_left _ _ hv))
+  exact ⟨_, φ, hφ_ff, hφ_ker⟩
 
 /-- For a functor Φ from C to S-modules, a functor K from C to abelian groups and a degree n: the
 additive map that sends an S-linear map f: M → M' to the induced homomorphism
@@ -528,17 +545,14 @@ private lemma isPrime_ker_of_dvd_total {S₀ R B : Type*} [CommRing S₀] [CommR
     (RingHom.ker k).IsPrime := by
   refine ⟨fun h_top ↦ hk (LinearMap.ext fun x ↦ (eq_top_iff.mp h_top trivial : x ∈ RingHom.ker k)),
     fun {x y} hxy ↦ ?_⟩
-  -- If `k (x * y) = 0` and `k y ∣ k x`, then `k x ^ 2 = 0`; and symmetrically.
+  -- If `a ∣ b`, then `ab ∣ b²`. A zero product therefore forces `b = 0` by reducedness.
+  have eq_zero_of_dvd {a b : B} (h_dvd : a ∣ b) (h_mul : a * b = 0) : b = 0 := by
+    have h_square : a * b ∣ b * b := mul_dvd_mul_right h_dvd b
+    rw [h_mul, zero_dvd_iff] at h_square
+    exact IsReduced.eq_zero b ⟨2, by rwa [pow_two]⟩
   have h_mul : k x * k y = 0 := (map_mul k x y).symm.trans hxy
-  rcases h_total y x with ⟨w, hw⟩ | ⟨w, hw⟩
-  · refine .inl (IsReduced.eq_zero (k x) ⟨2, ?_⟩)
-    rw [sq]
-    nth_rw 2 [hw]
-    rw [← mul_assoc, h_mul, zero_mul]
-  · refine .inr (IsReduced.eq_zero (k y) ⟨2, ?_⟩)
-    rw [sq]
-    nth_rw 1 [hw]
-    rw [mul_right_comm, h_mul, zero_mul]
+  exact (h_total x y).elim (fun h ↦ .inr (eq_zero_of_dvd h h_mul))
+    (fun h ↦ .inl (eq_zero_of_dvd h ((mul_comm _ _).trans h_mul)))
 
 /-- For a map `f : R →ₐ[S₀] A` of perfect `S₀`-algebras with `(p : A) = 0`, the saturation of the
 image of `f` by its nonzerodivisors in `A` is again a perfect ring. -/
@@ -561,6 +575,27 @@ private lemma perfectRing_saturation_range {S₀ R A : Type} [CommRing S₀] [Co
     rw [← map_pow, hx, ← mul_assoc, pow_sub_one_mul out, mul_pow]
   exact ⟨⟨y, v, ⟨hv_range, hv_nzd⟩, x, hA.bijective_frobenius.injective h_pow⟩, rfl⟩
 
+/-- Let `f : R →ₐ[S₀] A` map into an integral domain `A`, and let `y`, `z` lie in the saturation of
+`f.range` by its nonzerodivisors in `A`. If `y` divides `z` in `A`, then `y` divides `z` in the
+saturation. -/
+private lemma dvd_of_coe_dvd_saturation_range {S₀ R A : Type*} [CommRing S₀] [CommRing R]
+    [CommRing A] [IsDomain A] [Algebra S₀ R] [Algebra S₀ A] (f : R →ₐ[S₀] A)
+    {y z : f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left}
+    (h_yz : (y : A) ∣ z) : y ∣ z := by
+  let V := f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left
+  obtain ⟨w, hw⟩ := h_yz
+  obtain rfl | hy := eq_or_ne y 0
+  · refine ⟨0, Subtype.ext ?_⟩
+    simp only [ZeroMemClass.coe_zero, zero_mul] at hw ⊢
+    exact hw
+  obtain ⟨v, ⟨hv_range, hv_nzd⟩, hvy⟩ := y.property
+  have h_mem : v * y * w ∈ V := by
+    rw [mul_assoc, ← hw]
+    exact mul_mem (f.range.le_saturation hv_range) z.property
+  have hw_mem : w ∈ V := f.range.mem_saturation_of_mul_mem_left h_mem
+    ⟨hvy, mul_mem hv_nzd (mem_nonZeroDivisors_of_ne_zero (Subtype.coe_ne_coe.mpr hy))⟩
+  exact ⟨⟨w, hw_mem⟩, Subtype.ext hw⟩
+
 /-- Let `f : R →ₐ[S₀] A` map into an integral domain `A` so that for any two elements of `R` one of
 their images under `f` divides the other. Then the saturation of `f.range` by its nonzerodivisors
 in `A` is a valuation ring. -/
@@ -570,19 +605,7 @@ private lemma valuationRing_saturation_range {S₀ R A : Type*} [CommRing S₀] 
     ValuationRing (f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) := by
   let V := f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left
   -- Divisibility in the domain passes to `V`: a quotient of two elements of `V` lies in `V`.
-  have h_dvd {y z : V} (h_yz : (y : A) ∣ z) : y ∣ z := by
-    obtain ⟨w, hw⟩ := h_yz
-    obtain rfl | hy := eq_or_ne y 0
-    · refine ⟨0, Subtype.ext ?_⟩
-      simp only [ZeroMemClass.coe_zero, zero_mul] at hw ⊢
-      exact hw
-    obtain ⟨v, ⟨hv_range, hv_nzd⟩, hvy⟩ := y.property
-    have h_mem : v * y * w ∈ V := by
-      rw [mul_assoc, ← hw]
-      exact mul_mem (f.range.le_saturation hv_range) z.property
-    have hw_mem : w ∈ V := f.range.mem_saturation_of_mul_mem_left h_mem
-      ⟨hvy, mul_mem hv_nzd (mem_nonZeroDivisors_of_ne_zero (Subtype.coe_ne_coe.mpr hy))⟩
-    exact ⟨⟨w, hw_mem⟩, Subtype.ext hw⟩
+  have h_dvd {y z : V} (h_yz : (y : A) ∣ z) : y ∣ z := dvd_of_coe_dvd_saturation_range f h_yz
   -- Cancelling a common nonzerodivisor `v' * v` reduces divisibility in `V` to `f u ∣ f u'`.
   have h_dvd_of_image {y z v v' : A} {u u' : R} (h_nzd : v' * v ∈ nonZeroDivisors A)
       (hu : f u = v' * (v * y)) (hu' : f u' = v * (v' * z)) (huu' : f u ∣ f u') : y ∣ z := by
@@ -627,6 +650,29 @@ lemma exists_perfect_valuationRing_factor {ψ : a.obj →ₐ[S] d.obj} {k : d.ob
   let β : V →ₐ[S] b.obj := (kerLiftAlg k).comp V.val
   exact ⟨⟨.of S V, hV_perf⟩, α.toLinearMap, β.toLinearMap, rfl, inferInstance, hV_val⟩
 
+/-- Let p^♭ kill the O^♭-module N, and let I be an ideal of the perfect S-algebra a such that the
+image of p^♭ in a divides every element of I, or is radical in a. Then for every perfect S-algebra
+D the map I ⊗ D ⊗ N ⊗ 𝔪 → a ⊗ D ⊗ N ⊗ 𝔪 is zero. -/
+private lemma rTensor_ideal_subtype_eq_zero (hN : ∀ x : N, pFlat • x = 0) (I : Ideal a.obj)
+    (hI : (∀ y ∈ I, algebraMap OFlat a.obj pFlat ∣ y) ∨ IsRadical (algebraMap OFlat a.obj pFlat))
+    (D : PerfectAlg p S) :
+    (I.restrictScalars S).subtype.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)) = 0 := by
+  ext y w x m
+  -- Write `m = s • c` with `pFlat ∣ s ^ j`; then `pFlat` divides `s * y` in both cases of `hI`.
+  obtain ⟨s, c, rfl, j, hj : pFlat ∣ s ^ j⟩ := m.exists_smul_eq pFlat_ne_zero
+  obtain ⟨y', hy'⟩ : algebraMap OFlat a.obj pFlat ∣ algebraMap OFlat a.obj s * y := by
+    rcases hI with h_dvd | h_rad
+    · exact (h_dvd y y.property).mul_left _
+    · refine (h_rad j _ ?_).mul_right _
+      simpa only [map_pow] using map_dvd (algebraMap OFlat a.obj) hj
+  -- Move `s` from `m` to `y`, and `pFlat` back to `x`, which it kills by `hN`.
+  calc (y : a.obj) ⊗ₜ[S] (w ⊗ₜ[OFlat] (x ⊗ₜ[OFlat] (s • c)))
+    _ = (algebraMap OFlat a.obj s * y) ⊗ₜ[S] (w ⊗ₜ[OFlat] (x ⊗ₜ[OFlat] c)) := by
+      rw [tmul_smul, tmul_smul, ← smul_tmul, Algebra.smul_def]
+    _ = y' ⊗ₜ[S] (w ⊗ₜ[OFlat] ((pFlat • x) ⊗ₜ[OFlat] c)) := by
+      rw [hy', ← Algebra.smul_def, smul_tmul, ← tmul_smul, smul_tmul']
+    _ = 0 := by simp [hN]
+
 /-- Let φ: b → d be a map of perfect S-algebras, a a perfect S-algebra, and let p^♭ kill the
 O^♭-module N. Let I be an ideal of a such that the image of p^♭ in a divides every element of I,
 or is radical in a. Then a nonzero class z in H^n(ℤ[h_b]/ℤ[im h_d], D ↦ a ⊗ D ⊗ N ⊗ 𝔪) stays
@@ -638,22 +684,8 @@ lemma tensorPush_quotient_ne_zero (hN : ∀ x : N, pFlat • x = 0) (hz : z ≠ 
   -- It is enough that `I ⊗ D ⊗ N ⊗ 𝔪 → a ⊗ D ⊗ N ⊗ 𝔪` is zero: then the coefficients for `a` and
   -- for `a ⧸ I` are isomorphic.
   have h_zero (D : PerfectAlg p S) :
-      (I.restrictScalars S).subtype.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)) = 0 := by
-    ext y w x m
-    -- Write `m = s • c` with `pFlat ∣ s ^ j`; then `pFlat` divides `s * y` in both cases of `hI`.
-    obtain ⟨s, c, rfl, j, hj : pFlat ∣ s ^ j⟩ := m.exists_smul_eq pFlat_ne_zero
-    obtain ⟨y', hy'⟩ : algebraMap OFlat a.obj pFlat ∣ algebraMap OFlat a.obj s * y := by
-      rcases hI with h_dvd | h_rad
-      · exact (h_dvd y y.property).mul_left _
-      · refine (h_rad j _ ?_).mul_right _
-        simpa only [map_pow] using map_dvd (algebraMap OFlat a.obj) hj
-    -- Move `s` from `m` to `y`, and `pFlat` back to `x`, which it kills by `hN`.
-    calc (y : a.obj) ⊗ₜ[S] (w ⊗ₜ[OFlat] (x ⊗ₜ[OFlat] (s • c)))
-      _ = (algebraMap OFlat a.obj s * y) ⊗ₜ[S] (w ⊗ₜ[OFlat] (x ⊗ₜ[OFlat] c)) := by
-        rw [tmul_smul, tmul_smul, ← smul_tmul, Algebra.smul_def]
-      _ = y' ⊗ₜ[S] (w ⊗ₜ[OFlat] ((pFlat • x) ⊗ₜ[OFlat] c)) := by
-        rw [hy', ← Algebra.smul_def, smul_tmul, ← tmul_smul, smul_tmul']
-      _ = 0 := by simp [hN]
+      (I.restrictScalars S).subtype.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)) = 0 :=
+    rTensor_ideal_subtype_eq_zero hN I hI D
   have h_bij (D : PerfectAlg p S) :
       Bijective ((I.restrictScalars S).mkQ.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat))) :=
     ⟨ker_eq_bot.mp (by rw [rTensor_mkQ, h_zero, range_zero]),

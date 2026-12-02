@@ -1,6 +1,7 @@
 module
 
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Algebra.Module.Torsion.EulerQuotient
 public import Lib.ClassField.GreenbergWiles.Relations
 public import Lib.ClassField.GreenbergWiles.SplitPrimeReciprocity
 import Lib.Adelic.Adeles.StrongApproximation
@@ -51,15 +52,11 @@ lemma card_torsionBy_le_of_surjective {Y B : Type} [AddCommGroup Y] [AddCommGrou
     (ℓ : ℕ) {p : Y →+ B} (hp : Surjective p) :
     Nat.card (Submodule.torsionBy ℕ B ℓ) ≤ Nat.card (Submodule.torsionBy ℕ Y ℓ) := by
   have : Finite B := .of_surjective p hp
-  let mulY : Y →+ Y := ℓ • .id Y
-  let mulB : B →+ B := ℓ • .id B
-  have h_map : mulY.range.map p = mulB.range := by
-    ext b
-    simp [mulY, mulB, hp.exists]
-  calc Nat.card mulB.ker = mulB.range.index := AddSubgroup.index_range.symm
-    _ ≤ mulY.range.index := Nat.le_of_dvd (Nat.pos_of_ne_zero AddSubgroup.index_ne_zero_of_finite)
-      (by simpa only [h_map] using mulY.range.index_map_dvd hp)
-    _ = Nat.card mulY.ker := AddSubgroup.index_range
+  have : Finite (QuotSMulTop (ℓ : ℤ) Y) := Quotient.finite _
+  -- For finite A, A[ℓ] has the same order as A/ℓA. The map Y/ℓY → B/ℓB is onto.
+  simpa [TauCeti.natCard_quotSMulTop_eq_natCard_torsionBy, Submodule.mem_torsionBy_iff] using
+    Nat.card_le_card_of_surjective _
+      (QuotSMulTop.map_surjective (ℓ : ℤ) (f := p.toIntLinearMap) hp)
 
 namespace RelationSetting
 
@@ -87,6 +84,34 @@ lemma apply_eq_of_mkQ_eq {ℓ : ℕ} {χ χ' : CharacterModule M}
   have h_val : η ((ℓ : R) • a) = χ a - χ' a := DFunLike.congr_fun hη a
   rwa [Nat.cast_smul_eq_nsmul, ha, map_zero, eq_comm, sub_eq_zero] at h_val
 
+/-- Let `B` be a subgroup of `M ^ ι` that contains the families `i ↦ z (γ i)` for the cocycles `z`
+in `D.cocycles P`, and suppose that every family of characters of `M` killing these families is the
+family of values at the `φ i` of a relation off `T`. Then every character `χ` of a subgroup `X` of
+`M ^ ι` that kills `X ∩ B` is `x ↦ ∑ i, y (φ i) (x i)` for a relation `y` off `T`. -/
+private lemma exists_relation_sum_eq_of_ker {ι : Type} [Fintype ι] {φ γ : ι → Gal(Ω/K)}
+    {P : Set (FinPlace K)} {T : Finset (FinPlace K)}
+    (h_forms : ∀ ν : ι → CharacterModule M, (∀ z ∈ D.cocycles P, ∑ i : ι, ν i (z (γ i)) = 0) →
+      ∃ y ∈ D.relations T, ∀ i : ι, y (φ i) = ν i)
+    {B : AddSubgroup (ι → M)} (hB : ∀ z ∈ D.cocycles P, (fun i ↦ z (γ i)) ∈ B)
+    {X : AddSubgroup (ι → M)} (χ : X →+ QZ) (hχ : ∀ x : X, (x : ι → M) ∈ B → χ x = 0) :
+    ∃ y ∈ D.relations T, ∀ x : X, ∑ i, y (φ i) (x.1 i) = χ x := by
+  classical
+  obtain ⟨η, hη⟩ : ∃ η : (ι → M) ⧸ B →+ QZ,
+      ∀ x : X, η ((QuotientAddGroup.mk' B).comp X.subtype x) = χ x :=
+    QZ.exists_extend ((QuotientAddGroup.mk' B).comp X.subtype) χ fun x hx ↦
+      hχ x ((QuotientAddGroup.eq_zero_iff _).1 hx)
+  let ν (i : ι) : M →+ QZ := η.comp ((QuotientAddGroup.mk' _).comp (.single (fun _ ↦ M) i))
+  have ν_sum (x : ι → M) : ∑ i, ν i (x i) = η x := by
+    conv_rhs => rw [← univ_sum_single x]
+    simp [ν]
+  have ν_kills (z : Gal(Ω/K) → M) (hz : z ∈ D.cocycles P) : ∑ i, ν i (z (γ i)) = 0 := by
+    rw [ν_sum, (QuotientAddGroup.eq_zero_iff _).2 (hB z hz)]
+    exact map_zero η
+  obtain ⟨y, hy, y_val⟩ := h_forms ν ν_kills
+  refine ⟨y, hy, fun x ↦ ?_⟩
+  simp only [y_val]
+  exact (ν_sum x).trans (hη x)
+
 /-- In the relation setting `D` with `M` finite, let `P` be a finite set of finite places, and let
 `γ` and `φ` be families of Galois elements indexed by `ι`. Let `D.cocycles P` be the cocycles
 allowed at `S`, vanishing at complex conjugations and unramified outside `S ∪ P`. Suppose every
@@ -110,22 +135,11 @@ lemma pow_le_card_reductions_mul [Finite M] (ℓ : ℕ) {ι : Type} [Fintype ι]
   -- `X = M[ℓ] ^ ι` maps by `f` to `M ^ ι / B`, with kernel `B[ℓ]`.
   let X : AddSubgroup (ι → M) := (ℓ • AddMonoidHom.id (ι → M)).ker
   let f : X →+ (ι → M) ⧸ values.range := (QuotientAddGroup.mk' _).comp X.subtype
-  have h_rel (χ : X ⧸ f.ker →+ QZ) : ∃ y ∈ D.relations T, ∀ x : X, ∑ i, y (φ i) (x.1 i) = χ x := by
-    obtain ⟨η, hη⟩ : ∃ η : (ι → M) ⧸ values.range →+ QZ, ∀ x : X, η (f x) = χ x :=
-      QZ.exists_extend f (χ.comp (QuotientAddGroup.mk' _)) fun x hx ↦ by
-        simp [(QuotientAddGroup.eq_zero_iff x).2 hx]
-    let ν (i : ι) : M →+ QZ := η.comp ((QuotientAddGroup.mk' _).comp (.single (fun _ ↦ M) i))
-    have ν_sum (x : ι → M) : ∑ i, ν i (x i) = η x := by
-      conv_rhs => rw [← univ_sum_single x]
-      simp [ν]
-    have ν_kills (z : Gal(Ω/K) → M) (hz : z ∈ D.cocycles P) : ∑ i, ν i (z (γ i)) = 0 := by
-      have h_mem : (fun i ↦ z (γ i)) ∈ values.range := ⟨⟨z, hz⟩, rfl⟩
-      rw [ν_sum, (QuotientAddGroup.eq_zero_iff _).2 h_mem]
-      exact map_zero η
-    obtain ⟨y, hy, y_val⟩ := h_forms ν ν_kills
-    refine ⟨y, hy, fun x ↦ ?_⟩
-    simp only [y_val]
-    exact (ν_sum x).trans (hη x)
+  have h_rel (χ : X ⧸ f.ker →+ QZ) : ∃ y ∈ D.relations T, ∀ x : X, ∑ i, y (φ i) (x.1 i) = χ x :=
+    D.exists_relation_sum_eq_of_ker h_forms (B := values.range) (fun z hz ↦ ⟨⟨z, hz⟩, rfl⟩)
+      (χ.comp (QuotientAddGroup.mk' _)) fun x hx ↦ by
+        have hx_ker : x ∈ f.ker := AddMonoidHom.mem_ker.2 ((QuotientAddGroup.eq_zero_iff _).2 hx)
+        simp [(QuotientAddGroup.eq_zero_iff x).2 hx_ker]
   choose y hy y_sum using h_rel
   have h_chars : Nat.card (X ⧸ f.ker →+ QZ) ≤ Nat.card (D.reductions ℓ T) := by
     -- The map from `χ` to the reduction of `y χ` is injective.
@@ -217,33 +231,35 @@ namespace RelationSetting
 
 variable {K R : Type} [Field K] [EmbeddedNumberField K] [CommRing R]
   {M : DiscreteModule R Gal(Ω/K)} {m : ℕ} [NeZero m] (D : RelationSetting M m)
-  {ℓ : ℕ} [Fact ℓ.Prime]
+  {ℓ : ℕ}
 
 variable (M ℓ) in
 /-- The action of the Galois group on `M[ℓ]` and on the `ℓ`-th roots of unity. -/
-def torsionAction : Gal(Ω/K) →* Multiplicative (AddAut (M.torsion ℓ)) × (ZMod ℓ)ˣ :=
+def torsionAction [NeZero ℓ] : Gal(Ω/K) →* Multiplicative (AddAut (M.torsion ℓ)) × (ZMod ℓ)ˣ :=
   ((DistribMulAction.toAddAut _ (M.torsion ℓ)).comp (M.torsion ℓ).ρ.asGroupHom).prod
     (cyclotomicCharMod Ω ℓ)
 
 /-- An element of the kernel of the action on `M[ℓ]` and `μ_ℓ` fixes the `ℓ`-th roots of unity. -/
-lemma cyclotomicCharMod_eq_one_of_mem_ker_torsionAction {g : Gal(Ω/K)}
+lemma cyclotomicCharMod_eq_one_of_mem_ker_torsionAction [NeZero ℓ] {g : Gal(Ω/K)}
     (hg : g ∈ (torsionAction M ℓ).ker) : cyclotomicCharMod Ω ℓ g = 1 :=
   congrArg Prod.snd (MonoidHom.mem_ker.1 hg)
 
 /-- The kernel of the action on `M[ℓ]` and `μ_ℓ` acts trivially on `M[ℓ]`. -/
-lemma trivialOn_ker_torsionAction : (M.torsion ℓ).TrivialOn (torsionAction M ℓ).ker := fun _ hg a ↦
+lemma trivialOn_ker_torsionAction [NeZero ℓ] :
+    (M.torsion ℓ).TrivialOn (torsionAction M ℓ).ker := fun _ hg a ↦
   DFunLike.congr_fun (congrArg (fun p ↦ Multiplicative.toAdd p.1) (MonoidHom.mem_ker.1 hg)) a
 
 /-- If `ℓ ∣ m`, the subgroup `U` of the setting acts trivially on `M[ℓ]` and on the `ℓ`-th roots of
 unity. -/
-lemma le_ker_torsionAction (hm : ℓ ∣ m) : D.subgroup.toSubgroup ≤ (torsionAction M ℓ).ker :=
-  fun g hg ↦
+lemma le_ker_torsionAction [NeZero ℓ] (hm : ℓ ∣ m) :
+    D.subgroup.toSubgroup ≤ (torsionAction M ℓ).ker := fun g hg ↦
   MonoidHom.mem_ker.2 <| Prod.ext (AddEquiv.ext fun a ↦ Subtype.ext (D.apply_eq_of_mem g hg a.val))
     (cyclotomicCharMod_eq_one_of_dvd hm (D.cyclotomicCharMod_eq_one g hg))
 
 /-- If `M[ℓ]` has order `ℓ`, the kernel of the action on `M[ℓ]` and `μ_ℓ` has index prime to `ℓ`:
 the index divides `(ℓ - 1) ^ 2`. -/
-lemma coprime_index_ker_torsionAction [Finite M] (h_card : Nat.card (M.torsion ℓ) = ℓ) :
+lemma coprime_index_ker_torsionAction [Fact ℓ.Prime] [Finite M]
+    (h_card : Nat.card (M.torsion ℓ) = ℓ) :
     ℓ.Coprime (torsionAction M ℓ).ker.index := by
   have hℓ : ℓ.Prime := Fact.out
   have h_mul : Nat.card (Multiplicative (M.torsion ℓ)) = ℓ := h_card
@@ -262,7 +278,6 @@ def allowedTorsion (v : FinPlace K) :
     Submodule R (decompGroup Gal(Ω/K) (D.place v) → M.torsion ℓ) :=
   (D.allowed v).comap ((Submodule.subtype _).compLeft _)
 
-omit [Fact ℓ.Prime] in
 /-- Let `P ⊆ P'` with `P'` finite. A cocycle in `D.cocycles P` killed by `ℓ` takes its values in
 `M[ℓ]`, so there are at most as many of them as Selmer cocycles (`selmerZ1`) of `M[ℓ]` for `P'`:
 cocycles in the local conditions at `S`, zero at complex conjugations and unramified outside
@@ -283,6 +298,8 @@ lemma card_torsionBy_cocycles_le [Finite M] {P P' : Set (FinPlace K)} (hP : P �
       fun g hg ↦ Subtype.ext (h_unram g hg)⟩, h_loc, fun g hg ↦ Subtype.ext (h_conj g hg)⟩
   exact Nat.card_le_card_of_injective (fun z ↦ ⟨lift z, lift_mem z⟩) fun z w h ↦ by
     simpa only [lift, Subtype.ext_iff, funext_iff] using h
+
+variable [Fact ℓ.Prime]
 
 section Procyclic
 

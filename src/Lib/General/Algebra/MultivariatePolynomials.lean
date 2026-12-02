@@ -196,7 +196,6 @@ theorem New.exists_le_weight_of_mem_vanishingIdeal_pow {K ι S : Type} [Field K]
     (hg_eval : ∀ (u : ι) (t : S), eval (z t) (g u) = z t u ^ κ u)
     (d : ℕ) (f : MvPolynomial ι K) (hf_ne : f ≠ 0) (hf : ∀ t : S, f ∈ vanishingIdeal K {z t} ^ d) :
     ∃ α ∈ f.support, (d : ℝ) ≤ weight (fun u : ι ↦ (κ u : ℝ))⁻¹ α := by
-  classical
   -- Put `ψ u = X u ^ κ u - g u`, which vanishes at the points. The products `X ^ α * ψ ^ γ` with
   -- `α < κ`, `|γ| < d` span modulo the kernel of the jet map `J` and are at most as many as the
   -- jets, so they are independent modulo that kernel. A polynomial of cost below `d` lies in their
@@ -315,6 +314,26 @@ section TangentNakayama
 
 open DualNumber Module RingHom Algebra FinitePresentation Ideal Quotient TrivSqZeroExt
 
+/-- Let `x : S → V` be a section of a finite type `V`-algebra and `I` an ideal of `S`. If the
+prime `P` contains the colon ideal `I.colon (ker x)`, then the image of `ker x` in `S ⧸ I` has a
+non-zero linear map to the residue field of `P`. -/
+private lemma exists_linearMap_residueField_ne_zero_of_colon_le {V S : Type*} [CommRing V]
+    [CommRing S] [Algebra V S] [FiniteType V S] {x : S →ₐ[V] V} {I : Ideal S}
+    {P : PrimeSpectrum S} (h_le : I.colon (ker x) ≤ P.asIdeal) :
+    ∃ l : Submodule.map I.mkQ (ker x) →ₗ[S] P.asIdeal.ResidueField, l ≠ 0 := by
+  algebraize [x.toRingHom]
+  -- `V` is finitely presented over `S` via `x`, so `ker x` is finitely generated
+  have : Algebra.FinitePresentation S V := of_restrict_scalars_finitePresentation V S V
+  have : Module.Finite S (ker x) :=
+    .of_fg (ker_fG_of_surjective (ofId S V) fun v ↦ ⟨algebraMap V S v, x.commutes v⟩)
+  have hP : P ∈ support S (Submodule.map I.mkQ (ker x)) :=
+    mem_support_iff_of_finite.2 (I.annihilator_map_mkQ_eq_colon.trans_le h_le)
+  -- the fibre `κ(P) ⊗ (ker x ⧸ I)` is a non-zero vector space, so its dual is non-zero
+  have h_fibre := (mem_support_iff_nontrivial_residueField_tensorProduct P).1 hP
+  have : Nontrivial (Submodule.map I.mkQ (ker x) →ₗ[S] P.asIdeal.ResidueField) :=
+    (LinearMap.liftBaseChangeEquiv _).nontrivial_congr.2 ((nontrivial_dual_iff _).2 h_fibre)
+  exact exists_ne 0
+
 /-- Nakayama's lemma in tangent form. Let `x : S → V` be a section of a finite type `V`-algebra,
 `o : S → k` the field-valued point on it given by `V → k`, and `I ⊆ ker x` an ideal. If every
 lift `w` of `o` to the dual numbers `k[ε]` that kills `I` has zero `ε`-part (no nonzero tangent
@@ -329,23 +348,12 @@ lemma New.exists_mem_colon_of_tangent {V S k : Type*} [CommRing V] [CommRing S] 
   -- `M` has a non-zero functional `l` with values in the residue field of `P`. Composed with the
   -- projection `a ↦ a - x a` onto `ker x`, it is a tangent vector at `o` that kills `I`; by
   -- `h_tan` it vanishes, so `l = 0`.
-  algebraize [x.toRingHom]
   let P : PrimeSpectrum S := PrimeSpectrum.comap o.toRingHom ⊥
   let M : Submodule S (S ⧸ I) := Submodule.map I.mkQ (ker x)
-  -- `V` is finitely presented over `S` via `x`, so `ker x` is finitely generated
-  have : Algebra.FinitePresentation S V := of_restrict_scalars_finitePresentation V S V
-  have : Module.Finite S (ker x) :=
-    .of_fg (ker_fG_of_surjective (ofId S V) fun v ↦ ⟨algebraMap V S v, x.commutes v⟩)
   by_contra! h_colon
   have h_le : I.colon (ker x) ≤ P.asIdeal := h_colon
-  have hP : P ∈ support S M :=
-    mem_support_iff_of_finite.2 (I.annihilator_map_mkQ_eq_colon.trans_le h_le)
-  obtain ⟨l, hl⟩ : ∃ l : M →ₗ[S] P.asIdeal.ResidueField, l ≠ 0 := by
-    -- the fibre `κ(P) ⊗ M` is a non-zero vector space, so its dual is non-zero
-    have h_fibre := (mem_support_iff_nontrivial_residueField_tensorProduct P).1 hP
-    have : Nontrivial (M →ₗ[S] P.asIdeal.ResidueField) :=
-      (LinearMap.liftBaseChangeEquiv _).nontrivial_congr.2 ((nontrivial_dual_iff _).2 h_fibre)
-    exact exists_ne 0
+  obtain ⟨l, hl⟩ : ∃ l : M →ₗ[S] P.asIdeal.ResidueField, l ≠ 0 :=
+    exists_linearMap_residueField_ne_zero_of_colon_le (x := x) h_le
   -- `ϖ a` is the class in `M` of the projection `a - x a` of `a` onto `ker x`
   let ϖ (a : S) : M := ⟨I.mkQ (a - ofId V S (x a)), Submodule.mem_map_of_mem (by simp)⟩
   have ϖ_add (s t : S) : ϖ (s + t) = ϖ s + ϖ t := by simp [ϖ, sub_add_sub_comm]

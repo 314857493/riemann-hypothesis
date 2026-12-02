@@ -470,6 +470,23 @@ lemma le_sourceDim_div_of_card_nsmul_le {y : ℝ}
     ← div_eq_inv_mul] at h_le
   exact le_of_mul_le_mul_left h_le (Nat.cast_pos.2 Nat.card_pos)
 
+/-- Suppose `HasAmplitudeBlocks`. For `s` in `S.reducedImage besselS` we have
+`P* ρ(s) P - r_ψ(s) = (P* P - 1) r_ψ(s)` with `r_ψ(s) = S.besselTranslate s`, so this operator has
+the Hilbert–Schmidt norm of `P* P - 1`. -/
+private lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sub_one_eq [HasPrimitiveRoot5040 E]
+    (hP : S.HasAmplitudeBlocks ρ P) {s : S.ResidueGL} (hs : s ∈ S.reducedImage besselS) :
+    hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1) =
+      hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
+  have h_right : P.adjoint ∘ₗ ρ s ∘ₗ P = (P.adjoint ∘ₗ P) ∘ₗ S.besselTranslate s := by
+    simpa [End.one_eq_id] using hP.adjoint_comp_rep_mul_right 1 hs
+  calc hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1)
+    _ = hilbertSchmidtNorm (S.besselTranslate s⁻¹ ∘ₗ (P.adjoint ∘ₗ P - 1).adjoint) := by
+      rw [hilbertSchmidtNorm_besselTranslate_comp (inv_mem hs), hilbertSchmidtNorm_adjoint]
+    _ = hilbertSchmidtNorm ((P.adjoint ∘ₗ P - 1) ∘ₗ S.besselTranslate s) := by
+      rw [← adjoint_besselTranslate, ← LinearMap.adjoint_comp, hilbertSchmidtNorm_adjoint]
+    _ = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
+      rw [h_right, LinearMap.sub_comp, End.one_eq_id, LinearMap.id_comp]
+
 /-- **Near isometry.** Let `S` be admissible filling data for a unitary group `G` over the CM field
 `E`, which contains a primitive `5040`-th root of unity, and let `Ḡ = S.ResidueGL` be the product of
 the general linear groups over the residue fields at the chosen places above the two level primes
@@ -487,18 +504,10 @@ theorem HasAmplitudeBlocks.hilbertSchmidtNorm_sub_one_sq_le [HasPrimitiveRoot504
     hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1) ^ 2 ≤ S.sourceDim / S.b ^ 12 := by
   classical
   -- For `s ∈ R̄₀` we have `P_s - r_ψ(s) = (P* P - 1) r_ψ(s)`, which has the norm of `P* P - 1`.
-  set D : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := P.adjoint ∘ₗ P - 1 with hD
+  set D : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := P.adjoint ∘ₗ P - 1
   have h_eq (s : S.ResidueGL) (hs : s ∈ S.reducedImage besselS) :
-      hilbertSchmidtNorm D = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
-    have h_right : P.adjoint ∘ₗ ρ s ∘ₗ P = (P.adjoint ∘ₗ P) ∘ₗ S.besselTranslate s := by
-      simpa [End.one_eq_id] using hP.adjoint_comp_rep_mul_right 1 hs
-    calc hilbertSchmidtNorm D
-      _ = hilbertSchmidtNorm (S.besselTranslate s⁻¹ ∘ₗ D.adjoint) := by
-        rw [hilbertSchmidtNorm_besselTranslate_comp (inv_mem hs), hilbertSchmidtNorm_adjoint]
-      _ = hilbertSchmidtNorm (D ∘ₗ S.besselTranslate s) := by
-        rw [← adjoint_besselTranslate, ← LinearMap.adjoint_comp, hilbertSchmidtNorm_adjoint]
-      _ = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
-        rw [h_right, hD, LinearMap.sub_comp, End.one_eq_id, LinearMap.id_comp]
+      hilbertSchmidtNorm D = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) :=
+    hP.hilbertSchmidtNorm_sub_one_eq hs
   refine le_sourceDim_div_of_card_nsmul_le ?_
   calc #{s : S.ResidueGL | s ∈ S.reducedImage besselS} • hilbertSchmidtNorm D ^ 2
     _ ≤ ∑ s with s ∈ S.reducedImage besselS,
@@ -538,8 +547,9 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_adjoint_comp_sq_le [HasPrimitiveRoot
   set one : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := 1
   have h_triangle : hilbertSchmidtNorm (P.adjoint ∘ₗ P) ≤ hilbertSchmidtNorm (P.adjoint ∘ₗ P - one)
     + hilbertSchmidtNorm one := by
-    simpa [hilbertSchmidtNorm] using norm_add_le (hilbertSchmidtVector (P.adjoint ∘ₗ P - one))
-      (hilbertSchmidtVector one)
+    simpa only [hilbertSchmidtNorm, sub_add_cancel] using
+      map_add_le_add (TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ _ _)
+        (P.adjoint ∘ₗ P - one) one
   have h_near : hilbertSchmidtNorm (P.adjoint ∘ₗ P - one) ≤ hilbertSchmidtNorm one / 3 := by
     refine le_of_pow_le_pow_left₀ (n := 2) (by decide)
       (div_nonneg (hilbertSchmidtNorm_nonneg _) zero_le_three) ?_
@@ -643,7 +653,7 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le [
         hilbertSchmidtVector (S.besselTranslate s ∘ₗ ∑ t : G i, x.coeff t • P' (φ t)) := by
       simp only [f, h_mem, ite_true, h_left hs, ← End.mul_eq_comp, mul_sum, mul_smul_comm, map_sum,
         map_smul]
-    rw [h_sum, ← hilbertSchmidtNorm, hilbertSchmidtNorm_besselTranslate_comp hs]
+    rw [h_sum, norm_hilbertSchmidtVector, hilbertSchmidtNorm_besselTranslate_comp hs]
   have h_conv : ∑ s : S.ResidueGL, ‖∑ t : G i, x.coeff t • f (s * φ t)‖ ^ 2 ≤
       ∑ s : S.ResidueGL, ‖f s‖ ^ 2 := by
     calc ∑ s : S.ResidueGL, ‖∑ t : G i, x.coeff t • f (s * φ t)‖ ^ 2
@@ -661,7 +671,7 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le [
     _ ≤ ∑ s : S.ResidueGL, ‖∑ t : G i, x.coeff t • f (s * φ t)‖ ^ 2 := by grw [← subset_univ]
     _ ≤ ∑ s : S.ResidueGL, ‖f s‖ ^ 2 := h_conv
     _ = ∑ s : S.ResidueGL with s ∈ Ω, hilbertSchmidtNorm (P' s) ^ 2 := by
-      simp [f, sum_filter, apply_ite (‖·‖), ite_pow, hilbertSchmidtNorm]
+      simp [f, sum_filter, apply_ite (‖·‖), ite_pow, norm_hilbertSchmidtVector]
     _ ≤ (S.b ^ 12)⁻¹ * S.identitySecondMoment :=
       hP.sum_hilbertSchmidtNorm_sub_besselTranslate_sq_le i
 
@@ -705,7 +715,7 @@ lemma mem_besselU_of_reduction_eq_one {c : S.Classes} {γ : S.G E} {j : Fin 2}
   -- Write `γ = u δ` with `u` unipotent and `δ` in `U(X₀)`; then `k = u' y` with `y = h_c⁻¹ δ h_c`
   -- and `u'` unipotent. It remains to see that `δ = 1`.
   obtain ⟨u, hu, δ, rfl⟩ : ∃ u ∈ besselU, ∃ g : U 1, γ = u * toBesselH 𝔰 (S.N : E) g :=
-    exists_besselU_mul_toBesselH hγ S.isUnit_natCast_N
+    exists_besselU_mul_toBesselH hγ
   let y : Gf E 𝔰.κ := c.out⁻¹ * stdEmbFin δ * c.out
   have hy : k * (S.inclHFin y)⁻¹ ∈ besselU := by
     simpa [y, hk, translateByClassReps, ratToFin_toBesselH, mul_assoc] using
@@ -1149,8 +1159,8 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_asAlgebraHom_comp_sq_le [WeilData E]
     refine le_of_pow_le_pow_left₀ (n := 2) (by decide) (by positivity) ?_
     calc
       _ = S.sourceDim * hilbertSchmidtNorm P' ^ 2 := by
-        rw [mul_pow, ← hilbertSchmidtNorm_one_sq_eq_sourceDim, hilbertSchmidtNorm,
-          hilbertSchmidtNorm]
+        rw [mul_pow, norm_hilbertSchmidtVector, norm_hilbertSchmidtVector,
+          hilbertSchmidtNorm_one_sq_eq_sourceDim]
       _ ≤ S.sourceDim * (S.sourceDim / S.b ^ 12) := by
         grw [hP.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le hρ i hx]
       _ ≤ S.sourceDim * (S.sourceDim / S.b ^ 8) := by gcongr <;> linarith

@@ -3,6 +3,7 @@ module
 public import TauCeti.Algebra.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Topology.Instances.ZMod
+public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Compactness.Paracompact
@@ -11,7 +12,9 @@ import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Separation.Connected
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
 public import Lib.General.Topology
+import TauCeti.Algebra.Group.Hom.Instances
 import TauCeti.Algebra.Module.CharacterModule
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # ℚ/ℤ, characters of profinite groups, and extension of homomorphisms
@@ -29,14 +32,15 @@ induced by `χ` on the abelianisation, with values written multiplicatively.
 
 * `New.QZ.exists_extend`: for abelian groups, homomorphisms to a divisible group extend along any
   homomorphism whose kernel they kill.
+* `New.exists_zmod_log_of_dvd_orderOf`: logarithms modulo divisors of a cyclic generator’s order.
 * `New.card_hom_QZ`: a finite abelian group and its dual have the same order.
 * `New.QZChar.mem_of_forall_abelianLift`, `New.QZChar.abelianization_ext`: characters separate a
   point from a closed subgroup of the abelianisation, and hence separate points.
 * `New.QZChar.exists_hom_abelianLift_eq`: every additive map from characters to `ℚ/ℤ` is evaluation
   at a point of the abelianisation, in a form that is multiplicative in a parameter.
-* `New.QZChar.continuous_iff_forall_isOpen_ker_comp`: a homomorphism from a commutative topological
-  group to the abelianisation is continuous exactly when its composite with each character has open
-  kernel.
+* `New.QZChar.continuous_iff_forall_isOpen_ker_comp`: a homomorphism from a commutative group with
+  continuous multiplication to the abelianisation is continuous exactly when its composite with each
+  character has open kernel.
 * `New.exists_monoidHom_extend`, deduced from `New.QZ.exists_extend`: a homomorphism
   `θ` from a commutative group into a divisible commutative group, trivial on the preimage of a
   subgroup `H` under a homomorphism `f` of commutative groups, factors through `f` by a homomorphism
@@ -59,54 +63,26 @@ section RatModInt
 
 open Nat Function QuotientAddGroup AddCircle CharacterModule ZMod NeZero AddMonoidHom AddMonoid
 
-variable {n : ℕ}
-  {G H A B W : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Monoid H]
-  [TopologicalSpace H] [ContinuousMul H] [AddCommGroup A] [AddCommGroup B] [AddCommGroup W]
-
-/-- A homomorphism from a topological group to a topological monoid is continuous as soon as its
-kernel is open. -/
-lemma Continuous.of_isOpen_ker (f : G →* H) (h_open : f.ker.IsOpen) : Continuous f :=
-  continuous_of_tendsto_nhds_one f (tendsto_nhds_of_eventually_eq (h_open.mem_nhds f.map_one))
-
+variable {n : ℕ} {G A B W : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [AddCommGroup A] [AddCommGroup B] [AddCommGroup W]
 
 namespace New.QZ
 
 /-- Every element of `ℚ/ℤ` has finite order. -/
-lemma isAddTorsion : IsAddTorsion QZ := by
-  rintro ⟨x⟩
-  exact isOfFinAddOrder_iff_exists_rat_eq_div.2 ⟨x, by simp⟩
+lemma isAddTorsion : IsAddTorsion QZ :=
+  AddCircle.isAddTorsion_rat (p := (1 : ℚ))
 
 /-- Every element of `ℚ/ℤ` is the class of a rational number. -/
 lemma mk_surjective : Surjective mk := mk'_surjective (AddSubgroup.zmultiples 1)
 
-/-- The class of a rational number in `ℚ/ℤ` is zero exactly when the number is an integer. -/
-lemma mk_eq_zero_iff {x : ℚ} : mk x = 0 ↔ ∃ k : ℤ, x = k :=
-  (coe_eq_zero_iff 1).trans (by simp [eq_comm])
-
 /-- The group homomorphism from `ℚ/ℤ`, written multiplicatively, to `ℂˣ` sending the class of `x`
 to `exp (2 π i x)`. -/
 def expUnit : Multiplicative QZ →* ℂˣ :=
-  Circle.toUnits.comp
-    (toCircle_addChar.compAddMonoidHom
-      (map (AddSubgroup.zmultiples 1) (AddSubgroup.zmultiples 1) (Rat.castHom ℝ)
-        (by simp))).toMonoidHom
-
-/-- The value of `expUnit` at the class of a rational number `x` is `exp (2 π i x)`. -/
-lemma coe_expUnit_ofAdd_mk (x : ℚ) :
-    (expUnit (.ofAdd (mk x)) : ℂ) = Complex.exp (x * (2 * Real.pi * Complex.I)) := by
-  change Complex.exp ((2 * Real.pi / 1 * (x : ℝ) : ℝ) * Complex.I) = _
-  congr 1
-  push_cast
-  ring
+  TauCeti.expCircle.toMonoidHom.toHomUnits
 
 /-- The homomorphism `expUnit : x ↦ exp (2 π i x)` from `ℚ/ℤ` to `ℂˣ` has trivial kernel. -/
-lemma expUnit_eq_one_iff {a : Multiplicative QZ} : expUnit a = 1 ↔ a = 1 := by
-  obtain ⟨x, rfl⟩ : ∃ x : ℚ, Multiplicative.ofAdd (mk x) = a := mk_surjective a.toAdd
-  -- `exp (2 π i x) = 1` exactly when the rational number `x` is an integer.
-  rw [Units.ext_iff, coe_expUnit_ofAdd_mk, Units.val_one, Complex.exp_eq_one_iff, ofAdd_eq_one,
-    mk_eq_zero_iff]
-  simp only [mul_left_inj' Complex.two_pi_I_ne_zero]
-  norm_cast
+lemma expUnit_eq_one_iff {a : Multiplicative QZ} : expUnit a = 1 ↔ a = 1 :=
+  Units.ext_iff.trans (TauCeti.expCircle_eq_one_iff (x := a.toAdd))
 
 /-- Let `A`, `B` and `W` be abelian groups with `W` divisible and `f : A →+ B` a homomorphism, not
 necessarily injective. Every homomorphism `u : A →+ W` that kills the kernel of `f` is equal to
@@ -146,17 +122,24 @@ lemma exists_ofZMod {a : QZ} (ha : n • a = 0) : ∃ b : ZMod n, ofZMod n b = a
 /-- If `A` is killed by `n`, composing with `New.QZ.ofZMod n` is a bijection from the
 homomorphisms `A →+ ZMod n` to the homomorphisms `A →+ ℚ/ℤ`. -/
 lemma bijective_ofZMod_comp (h_exp : ∀ a : A, n • a = 0) :
-    Bijective ((ofZMod n).comp (M := A)) := by
-  refine ⟨fun g g' h ↦ (cancel_left ofZMod_injective).1 h, fun f ↦ ?_⟩
-  -- Each value `f a` is killed by `n`, so it is `ofZMod n (g a)` for some `g a`.
-  have h_lift (a : A) : ∃ b : ZMod n, ofZMod n b = f a :=
-    exists_ofZMod (by rw [← map_nsmul, h_exp, map_zero])
-  choose g hg using h_lift
-  -- `g` is additive because `ofZMod n` is injective.
-  have h_add (a b : A) : g (a + b) = g a + g b := ofZMod_injective (by simp [hg])
-  exact ⟨.mk' g h_add, ext hg⟩
+    Bijective ((ofZMod n).comp (M := A)) :=
+  AddMonoidHom.compHom_bijective_of_forall_nsmul_eq_zero ofZMod_injective h_exp
+    (fun _ ha ↦ exists_ofZMod ha)
 
 end QZ
+
+/-! ### Discrete logarithms for cyclic groups -/
+
+open Multiplicative in
+/-- If a group `G` is generated by `g` and `m` divides the order of `g`, there is a discrete
+logarithm modulo `m`, a group homomorphism to `ℤ/m` that sends `g` to `1`. The group
+may be infinite cyclic, in which case `orderOf g = 0`. -/
+lemma exists_zmod_log_of_dvd_orderOf {G : Type*} [Group G] {m : ℕ} {g : G}
+    (h_gen : ∀ x : G, x ∈ Subgroup.zpowers g) (h_dvd : m ∣ orderOf g) :
+    ∃ log : G →* Multiplicative (ZMod m), log g = ofAdd 1 := by
+  have h_order : orderOf (ofAdd (1 : ZMod m)) ∣ orderOf g := by simpa using h_dvd
+  exact ⟨monoidHomOfForallMemZpowers h_gen h_order,
+    monoidHomOfForallMemZpowers_apply_gen h_gen h_order⟩
 
 variable (A)
 
@@ -237,7 +220,7 @@ lemma exists_apply_ne_zero_of_notMem_ker [NonarchimedeanGroup G] (f : G →* C) 
     intro g hg
     have h_one : π (f g) = 1 := (QuotientGroup.eq_one_iff (f g)).2 (mem_map_of_mem f hg)
     simp [ψ, h_one]
-  have h_cont : Continuous ψ := .of_isOpen_ker ψ (isOpen_mono h_le V.isOpen)
+  have h_cont : Continuous ψ := ψ.continuous_of_isOpen_ker (isOpen_mono h_le V.isOpen)
   let χ : QZChar G := ⟨fun g ↦ (ψ g).toAdd, continuous_toAdd.comp h_cont, by simp⟩
   have χ_apply (g : G) : χ.val g = u (.ofMul (π (f g))) := rfl
   exact ⟨χ, fun g hg ↦ by simp [χ_apply, mem_ker.1 hg], by rwa [χ_apply]⟩
@@ -353,10 +336,10 @@ lemma exists_hom_abelianLift_eq {X : Type*} [Group X] (s : Additive X →+ QZCha
       AddMonoidHom.add_apply, ofAdd_add]
   exact ⟨.mk' (fun x ↦ g x) h_mul, h_ab⟩
 
-/-- Let `G` be a profinite group and `C` a commutative topological group. A homomorphism `f` from
-`C` to the topological abelianisation of `G` is continuous exactly when its composite with the map
-`abelianLift χ` induced by each character `χ : G → ℚ/ℤ` has open kernel. -/
-lemma continuous_iff_forall_isOpen_ker_comp [TopologicalSpace C] [IsTopologicalGroup C]
+/-- Let `G` be a profinite group and `C` a commutative group with continuous multiplication. A
+homomorphism `f` from `C` to the topological abelianisation of `G` is continuous exactly when its
+composite with the map `abelianLift χ` induced by each character `χ : G → ℚ/ℤ` has open kernel. -/
+lemma continuous_iff_forall_isOpen_ker_comp [TopologicalSpace C] [ContinuousMul C]
     {f : C →* TopologicalAbelianization G} :
     Continuous f ↔ ∀ χ : QZChar G, ((abelianLift χ).comp f).ker.IsOpen := by
   -- Characters separate points, so they embed the compact abelianisation in a product of
@@ -367,7 +350,7 @@ lemma continuous_iff_forall_isOpen_ker_comp [TopologicalSpace C] [IsTopologicalG
       abelianization_ext (congrFun h_eq)
   rw [h_emb.continuous_iff, continuous_pi_iff]
   exact forall_congr' fun χ ↦ ⟨fun h_cont ↦ h_cont.isOpen_preimage {1} (isOpen_discrete _),
-    .of_isOpen_ker ((abelianLift χ).comp f)⟩
+    ((abelianLift χ).comp f).continuous_of_isOpen_ker⟩
 
 end QZChar
 

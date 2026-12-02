@@ -327,6 +327,69 @@ lemma diagramWeight_add_le_of_ne_zero {q : ℕ} (e : ∀ τ : Φ, n τ ≃ Fin (
     _ ≤ ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), γ τ h +
         ∑ h ∈ Ioo (rowEquivFin n τ a : ℕ) (rankAt n τ), κ' τ h := Nat.add_le_add_left h_κ' _
 
+omit [∀ τ, DecidableEq (n τ)] in
+/-- If `β τ h + α τ h = κ' τ h + γ τ h` for `0 < h < rankAt n τ`, the weight `λ_(β + α)` is the
+sum of the weights `λ_γ` and `λ_κ'`, with `λ = New.diagramWeight`. -/
+private lemma diagramWeight_add_eq_of_add_eq
+    (h_sum : ∀ τ : Φ, ∀ h ∈ Ioo 0 (rankAt n τ), (β + α) τ h = (κ' + γ) τ h) :
+    diagramWeight (rankAt n) (β + α) =
+      diagramWeight (rankAt n) γ + diagramWeight (rankAt n) κ' := by
+  ext ⟨τ, i⟩
+  rw [Finsupp.add_apply, diagramWeight_apply, diagramWeight_apply, diagramWeight_apply,
+    ← sum_add_distrib]
+  refine sum_congr rfl fun h h_mem ↦ (h_sum τ h (mem_Ioo.mpr ⟨?_, (mem_Ioo.mp h_mem).2⟩)).trans
+    (add_comm _ _)
+  exact (Nat.zero_le _).trans_lt (mem_Ioo.mp h_mem).1
+
+omit [Fintype Φ] [∀ τ, DecidableEq (n τ)] in
+/-- Let `α` have no column of a height `h` with `0 < h < q`. Then the number of boxes of `α` in
+the columns of height below `rankAt n τ` is at most the number of boxes of `β + α` in the columns
+of height `h` with `q ≤ h < rankAt n τ`. -/
+private lemma sum_range_mul_le_sum_Ico_mul_add {q : ℕ}
+    (hα : ∀ τ : Φ, ∀ h ∈ Ioo 0 (rankAt n τ), h < q → α τ h = 0) (τ : Φ) :
+    ∑ h ∈ range (rankAt n τ), h * α τ h ≤ ∑ h ∈ Ico q (rankAt n τ), h * (β + α) τ h :=
+  calc ∑ h ∈ range (rankAt n τ), h * α τ h
+    _ ≤ ∑ h ∈ Ico q (rankAt n τ), h * α τ h := by
+      refine sum_le_sum_of_ne_zero fun h h_mem h_ne ↦ ?_
+      have h_pos : 0 < h := Nat.pos_of_ne_zero (left_ne_zero_of_mul h_ne)
+      have h_rank : h < rankAt n τ := mem_range.mp h_mem
+      refine mem_Ico.mpr ⟨le_of_not_gt fun h_lt ↦ right_ne_zero_of_mul h_ne ?_, h_rank⟩
+      exact hα τ h (mem_Ioo.mpr ⟨h_pos, h_rank⟩) h_lt
+    _ ≤ ∑ h ∈ Ico q (rankAt n τ), h * (β + α) τ h :=
+      sum_le_sum fun h _ ↦ Nat.mul_le_mul_left h (Nat.le_add_left _ _)
+
+omit [Fintype Φ] [∀ τ, DecidableEq (n τ)] in
+/-- Let `κ'` have no column of height below `q`, and let `κ₀ τ h = κ' τ h + γ τ h` for
+`0 < h < rankAt n τ`. Then `κ₀ = β₀ + α₀` with `β₀ ≤ γ`, where `β₀` has no column of height at
+least `q` and `α₀` has no column of positive height below both `q` and `rankAt n τ`. -/
+private lemma exists_add_eq_of_add_eq {q : ℕ}
+    (hq : ∀ τ : Φ, ∀ i < q, κ' τ i = 0)
+    (hκ₀ : ∀ τ : Φ, ∀ h ∈ Ioo 0 (rankAt n τ), κ₀ τ h = (κ' + γ) τ h) :
+    ∃ β₀ α₀ : Φ → ℕ → ℕ, β₀ + α₀ = κ₀ ∧ (∀ (τ : Φ) (h : ℕ), β₀ τ h ≤ γ τ h) ∧
+      (∀ (τ : Φ) (h : ℕ), q ≤ h → β₀ τ h = 0) ∧
+      ∀ (τ : Φ) (h : ℕ), h ∈ Ioo 0 (rankAt n τ) → h < q → α₀ τ h = 0 := by
+  let β : Φ → ℕ → ℕ := fun τ h ↦ if h ∈ Ioo 0 (min q (rankAt n τ)) then γ τ h else 0
+  have hβ_le : β ≤ κ₀ := fun τ h ↦ by
+    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
+    · have h_split := hκ₀ τ h (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1,
+        (mem_Ioo.mp h_mem).2.trans_le (min_le_right _ _)⟩)
+      simp only [β, ite_eq_left h_mem, h_split, Pi.add_apply, le_add_iff_nonneg_left, zero_le]
+    · simp only [β, ite_eq_right h_mem, zero_le]
+  obtain ⟨α, rfl⟩ := exists_add_of_le hβ_le
+  have hβγ (τ : Φ) (h : ℕ) : β τ h ≤ γ τ h := by
+    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
+    · simp only [β, ite_eq_left h_mem, le_refl]
+    · simp only [β, ite_eq_right h_mem, zero_le]
+  have hβ (τ : Φ) (h : ℕ) (h_le : q ≤ h) : β τ h = 0 :=
+    ite_eq_right fun h_mem ↦ h_le.not_gt ((mem_Ioo.mp h_mem).2.trans_le (min_le_left _ _))
+  have hα (τ : Φ) (h : ℕ) (h_mem : h ∈ Ioo 0 (rankAt n τ)) (h_lt : h < q) : α τ h = 0 := by
+    have h_split : β τ h + α τ h = κ' τ h + γ τ h := hκ₀ τ h h_mem
+    have h_low : β τ h = γ τ h :=
+      ite_eq_left (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1, lt_min h_lt (mem_Ioo.mp h_mem).2⟩)
+    have h_zero := hq τ h h_lt
+    omega
+  exact ⟨β, α, rfl, hβγ, hβ, hα⟩
+
 /-- Let `e` be a row order in which every row stands at most one place before its place in
 `rowEquivFin`. Let `κ'` have no column of height below `q`, and let `κ₀ τ h = κ' τ h + γ τ h` for
 `0 < h < rankAt n τ`. Then some integer `c` with `0 < c` (a hook number) satisfies two claims.
@@ -347,22 +410,7 @@ lemma exists_smul_weylKernel_mul_weylKernel_eq_toPoly [DecidableEq Φ] {q : ℕ}
               MatrixPoly (Σ τ : Φ, n τ) ℤ) =
           toPoly n κ₀ η := by
   -- Split `κ₀ = β + α`: `β` holds the columns of `γ` of height below `q`, and `α` the others.
-  let β : Φ → ℕ → ℕ := fun τ h ↦ if h ∈ Ioo 0 (min q (rankAt n τ)) then γ τ h else 0
-  have hβ_le : β ≤ κ₀ := fun τ h ↦ by
-    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
-    · have h_split := hκ₀ τ h (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1,
-        (mem_Ioo.mp h_mem).2.trans_le (min_le_right _ _)⟩)
-      simp only [β, ite_eq_left h_mem, h_split, Pi.add_apply, le_add_iff_nonneg_left, zero_le]
-    · simp only [β, ite_eq_right h_mem, zero_le]
-  obtain ⟨α, rfl⟩ := exists_add_of_le hβ_le
-  have hβ (τ : Φ) (h : ℕ) (h_le : q ≤ h) : β τ h = 0 :=
-    ite_eq_right fun h_mem ↦ h_le.not_gt ((mem_Ioo.mp h_mem).2.trans_le (min_le_left _ _))
-  have hα (τ : Φ) (h : ℕ) (h_mem : h ∈ Ioo 0 (rankAt n τ)) (h_lt : h < q) : α τ h = 0 := by
-    have h_split : β τ h + α τ h = κ' τ h + γ τ h := hκ₀ τ h h_mem
-    have h_low : β τ h = γ τ h :=
-      ite_eq_left (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1, lt_min h_lt (mem_Ioo.mp h_mem).2⟩)
-    have h_zero := hq τ h h_lt
-    omega
+  obtain ⟨β, α, rfl, hβγ, hβ, hα⟩ := exists_add_eq_of_add_eq hq hκ₀
   set K_γ : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
     weylKernel n γ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))
   set K_κ' : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
@@ -370,24 +418,13 @@ lemma exists_smul_weylKernel_mul_weylKernel_eq_toPoly [DecidableEq Φ] {q : ℕ}
   let K_β : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
     weylKernel n β (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))
   -- The kernel of `β` divides that of `γ`, and is not zero.
-  obtain ⟨F, hF⟩ : K_β ∣ K_γ := weylKernel_dvd_weylKernel _ fun τ h _ ↦ by
-    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
-    · simp only [β, ite_eq_left h_mem, le_refl]
-    · simp only [β, ite_eq_right h_mem, zero_le]
+  obtain ⟨F, hF⟩ : K_β ∣ K_γ := weylKernel_dvd_weylKernel _ fun τ h _ ↦ hβγ τ h
   have hK_ne : K_β ≠ 0 := fun h_zero ↦ by
     simpa [K_β, h_zero] using eval_weylKernel_permArray (R := ℤ) (κ := β) e
   -- The product of the kernels has the weight of `β + α`, so the hook number of `β + α` times it
   -- is the polynomial of an integral vector `ζ`.
-  have h_weight : diagramWeight (rankAt n) (β + α) =
-      diagramWeight (rankAt n) γ + diagramWeight (rankAt n) κ' := by
-    ext ⟨τ, i⟩
-    rw [Finsupp.add_apply, diagramWeight_apply, diagramWeight_apply, diagramWeight_apply,
-      ← sum_add_distrib]
-    refine sum_congr rfl fun h h_mem ↦ (hκ₀ τ h (mem_Ioo.mpr ⟨?_, (mem_Ioo.mp h_mem).2⟩)).trans
-      (add_comm _ _)
-    exact (Nat.zero_le _).trans_lt (mem_Ioo.mp h_mem).1
   have h_mem : K_γ * K_κ' ∈ nablaFamily ℤ n (β + α) := by
-    rw [nablaFamily, h_weight]
+    rw [nablaFamily, diagramWeight_add_eq_of_add_eq hκ₀]
     exact SetLike.mul_mem_graded (weylKernel_mem_nablaFamily _) (weylKernel_mem_nablaFamily _)
   obtain ⟨ζ, hζ⟩ := exists_toPoly_eq_hookNumber_smul h_mem
   -- The multiplication matrix sends `ζ` to a pure tensor `a ⊗ ev`, with `ev` the evaluation
@@ -415,18 +452,8 @@ lemma exists_smul_weylKernel_mul_weylKernel_eq_toPoly [DecidableEq Φ] {q : ℕ}
       ← vec_smul, ← smul_vecMulVec, ← smul_vecMulVec, h_coeff]
   refine ⟨hookNumber α (rankAt n), hookNumber_pos, fun L hL ↦ ?_, η, ?_⟩
   · -- A column of `α` of positive height below `q` does not occur.
-    have h_boxes (τ : Φ) : ∑ h ∈ range (rankAt n τ), h * α τ h ≤
-        ∑ h ∈ Ico q (rankAt n τ), h * (β + α) τ h :=
-      calc ∑ h ∈ range (rankAt n τ), h * α τ h
-        _ ≤ ∑ h ∈ Ico q (rankAt n τ), h * α τ h := by
-          refine sum_le_sum_of_ne_zero fun h h_mem h_ne ↦ ?_
-          have h_pos : 0 < h := Nat.pos_of_ne_zero (left_ne_zero_of_mul h_ne)
-          have h_rank : h < rankAt n τ := mem_range.mp h_mem
-          refine mem_Ico.mpr ⟨le_of_not_gt fun h_lt ↦ right_ne_zero_of_mul h_ne ?_, h_rank⟩
-          exact hα τ h (mem_Ioo.mpr ⟨h_pos, h_rank⟩) h_lt
-        _ ≤ ∑ h ∈ Ico q (rankAt n τ), h * (β + α) τ h :=
-          sum_le_sum fun h _ ↦ Nat.mul_le_mul_left h (Nat.le_add_left _ _)
-    exact hookNumber_le ((sum_le_sum fun τ _ ↦ h_boxes τ).trans hL)
+    exact hookNumber_le
+      ((sum_le_sum fun τ _ ↦ sum_range_mul_le_sum_Ico_mul_add hα τ).trans hL)
   · refine smul_right_injective _ (hookNumber_pos (κ := β + α) (N := rankAt n)).ne' ?_
     change hookNumber (β + α) (rankAt n) • hookNumber α (rankAt n) • (K_γ * K_κ') =
       hookNumber (β + α) (rankAt n) • toPoly n (β + α) η
@@ -544,6 +571,31 @@ private lemma exists_adjoint_mul_eq_smul_one
   rw [← hm, scalar_apply, smul_one_eq_diagonal]
 
 /-- If a real matrix `T` and its `weylGramOver`-adjoint `C` satisfy `T * C = m • 1`, then `C`
+scales `weylNormSq` by `weylNormSq (C *ᵥ v)`, for any unit vector `v`. -/
+private lemma weylNormSq_mulVec_eq_mul_of_adjoint_mul_eq_smul {κ : Φ → ℕ → ℕ}
+    {T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N κ) ℂ}
+    {C : Matrix (WeylIndexFamily N κ) (WeylIndexFamily n κ₀) ℂ} {m : ℂ}
+    (hT_real : Tᴴ = Tᵀ) (hGC : weylGramOver * C = Tᵀ * weylGramOver) (hTC : T * C = m • 1)
+    {v : WeylIndexFamily n κ₀ → ℂ} (hv : weylNormSq v = 1)
+    (x : WeylIndexFamily n κ₀ → ℂ) :
+    weylNormSq (C *ᵥ x) = weylNormSq (C *ᵥ v) * weylNormSq x := by
+  have hCG : Cᴴ * weylGramOver = weylGramOver * T := by
+    have h := congrArg conjTranspose hGC
+    rwa [← hT_real, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
+      weylGramOver_posDef.isHermitian.eq, weylGramOver_posDef.isHermitian.eq] at h
+  have h_CGC : Cᴴ * (weylGramOver * C) = m • weylGramOver := by
+    rw [← Matrix.mul_assoc, hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
+  have h_C (y : WeylIndexFamily n κ₀ → ℂ) :
+      (weylNormSq (C *ᵥ y) : ℂ) = m * weylNormSq y := by
+    rw [coe_weylNormSq, coe_weylNormSq, star_mulVec_dotProduct]
+    simp only [mulVec_mulVec, h_CGC, smul_mulVec, dotProduct_smul, smul_eq_mul]
+  have h_m : (m : ℂ) = (weylNormSq (C *ᵥ v) : ℝ) := by
+    rw [h_C, hv, Complex.ofReal_one, mul_one]
+  have h : (weylNormSq (C *ᵥ x) : ℂ) = (weylNormSq (C *ᵥ v) : ℝ) * weylNormSq x := by
+    rw [h_C, h_m]
+  exact_mod_cast h
+
+/-- If a real matrix `T` and its `weylGramOver`-adjoint `C` satisfy `T * C = m • 1`, then `C`
 scales `weylNormSq` by `m = weylNormSq (C *ᵥ v)` (for any unit vector `v`), and Cauchy–Schwarz
 for `weylGramOver` bounds `weylNormSq (T *ᵥ ξ)` by `M * weylNormSq ξ` whenever
 `weylNormSq (C *ᵥ v) ≤ M`. -/
@@ -554,38 +606,24 @@ private lemma weylNormSq_mulVec_le_of_adjoint_mul_eq_smul {κ : Φ → ℕ → �
     {v : WeylIndexFamily n κ₀ → ℂ} (hv : weylNormSq v = 1) (hM : weylNormSq (C *ᵥ v) ≤ M)
     (ξ : WeylIndexFamily N κ → ℂ) :
     weylNormSq (T *ᵥ ξ) ≤ M * weylNormSq ξ := by
+  have h_norm : weylNormSq (C *ᵥ (T *ᵥ ξ)) = weylNormSq (C *ᵥ v) * weylNormSq (T *ᵥ ξ) :=
+    weylNormSq_mulVec_eq_mul_of_adjoint_mul_eq_smul hT_real hGC hTC hv (T *ᵥ ξ)
   obtain ⟨G₀, hG₀⟩ : ∃ G₀ : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily n κ₀) ℂ,
       G₀ = weylGramOver := ⟨_, rfl⟩
   obtain ⟨G, hG⟩ : ∃ G : Matrix (WeylIndexFamily N κ) (WeylIndexFamily N κ) ℂ,
       G = weylGramOver := ⟨_, rfl⟩
   rw [← hG, ← hG₀] at hGC
   have hG_posDef : G.PosDef := hG ▸ weylGramOver_posDef
-  have hG₀_herm : G₀ᴴ = G₀ := by rw [hG₀, weylGramOver_posDef.isHermitian.eq]
   have h_coe (x : WeylIndexFamily N κ → ℂ) : (weylNormSq x : ℂ) = star x ⬝ᵥ G *ᵥ x := by
     rw [hG, coe_weylNormSq]
   have h_coe₀ (x : WeylIndexFamily n κ₀ → ℂ) : (weylNormSq x : ℂ) = star x ⬝ᵥ G₀ *ᵥ x := by
     rw [hG₀, coe_weylNormSq]
-  have hCG : Cᴴ * G = G₀ * T := by
-    have h := congrArg conjTranspose hGC
-    rwa [← hT_real, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
-      hG_posDef.isHermitian.eq, hG₀_herm] at h
-  have h_CGC : Cᴴ * (G * C) = m • G₀ := by
-    rw [← Matrix.mul_assoc, hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
-  have h_C (x : WeylIndexFamily n κ₀ → ℂ) : (weylNormSq (C *ᵥ x) : ℂ) = m * weylNormSq x := by
-    rw [h_coe, h_coe₀, star_mulVec_dotProduct]
-    simp only [mulVec_mulVec, h_CGC, smul_mulVec, dotProduct_smul, smul_eq_mul]
-  have h_m : (m : ℂ) = (weylNormSq (C *ᵥ v) : ℝ) := by
-    rw [h_C, hv, Complex.ofReal_one, mul_one]
   -- The pairing of `ξ` and `C (T ξ)` is `‖T ξ‖²`.
   have h_GCT : G * (C * T) = Tᵀ * (G₀ * T) := by
     rw [← Matrix.mul_assoc, hGC, Matrix.mul_assoc]
   have h_pair : star ξ ⬝ᵥ G *ᵥ (C *ᵥ (T *ᵥ ξ)) = (weylNormSq (T *ᵥ ξ) : ℂ) := by
     rw [h_coe₀, star_mulVec_dotProduct, hT_real]
     simp only [mulVec_mulVec, h_GCT]
-  have h_norm : weylNormSq (C *ᵥ (T *ᵥ ξ)) = weylNormSq (C *ᵥ v) * weylNormSq (T *ᵥ ξ) := by
-    have h := h_C (T *ᵥ ξ)
-    rw [h_m] at h
-    exact_mod_cast h
   have h_cs : weylNormSq (T *ᵥ ξ) ^ 2 ≤ weylNormSq (C *ᵥ (T *ᵥ ξ)) * weylNormSq ξ := by
     have h := posDef_cauchy_schwarz hG_posDef ξ (C *ᵥ (T *ᵥ ξ))
     rwa [h_pair, ← h_coe, ← h_coe, Complex.ofReal_re, Complex.ofReal_re, Complex.norm_real,

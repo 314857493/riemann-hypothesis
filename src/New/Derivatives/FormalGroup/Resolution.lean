@@ -128,7 +128,7 @@ noncomputable def daggerForms [PadicPlace p] (u : J → n → E) (j : J) (x : In
 /-- For a resolution datum `(u, m)` and integral `ℂ_p` lifts `ν`, `μ` of the frame and
 dual-form values at `x`, the weighted sum `∑ j, m j * ν j * μ j y` equals `1` if `x = y` and
 `0` otherwise. -/
-private lemma sum_mul_valRingCp_eq_ite [PadicPlace p] [Fintype n]
+private lemma sum_mul_valRingCp_eq_ite [PadicPlace p]
     {u : J → n → E} {m : J → ℕ} (hu : IsResolution u m) (x : InfinitePlace E × n)
     {ν : J → valRingCp p} {μ : J → InfinitePlace E × n → valRingCp p}
     (hν : ∀ j : J, (ν j : ℂ_[p]) = ιₚ (Φ x.1 (u j x.2)))
@@ -186,7 +186,7 @@ lemma rescale_subst_linearSeries_eq_subst_smul [Fintype X] (a : R) (c : X → R)
 
 /-- Applying a ring homomorphism `φ` to the coefficients turns a scaling of the variables by `a`
 into a scaling by `φ a`. -/
-lemma map_rescale {S : Type} [CommRing S] (φ : R →+* S) (a : R) (F : MvPowerSeries X R) :
+lemma map_rescale {S : Type} [CommSemiring S] (φ : R →+* S) (a : R) (F : MvPowerSeries X R) :
     map φ (rescale (fun _ : X ↦ a) F) = rescale (fun _ : X ↦ φ a) (map φ F) := by
   ext α
   simp [Finsupp.prod]

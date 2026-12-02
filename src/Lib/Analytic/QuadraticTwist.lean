@@ -3,12 +3,15 @@ module
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Mollifier
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.Hadamard
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.PNatToNat
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.MeasureTheory.Integral.Bochner.PowerTail
+import TauCeti.Analysis.PSeries.Square
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.LSeries.PrimesInAP
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 public import Lib.Analytic.DirichletTheta
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 import Lib.Analytic.EntireLFunction
@@ -54,10 +57,10 @@ Notions from other files:
 ## Relation to the literature
 
 Known result: zero density for quadratic twists by mean values over real characters. Sources:
-Jutila, On mean values of Dirichlet polynomials with real characters, Acta Arith. 27 (1975);
-Heath-Brown, A mean value estimate for real character sums, Acta Arith. 72 (1995). Form here: a weak
-density bound for the twists of the characters of a fixed modulus, by a smoothed mean square of
-Jacobi symbol sums.
+Jutila, On mean values of Dirichlet polynomials with real characters, Acta Arith. 27 (1975),
+Theorem 2; Heath-Brown, A mean value estimate for real character sums, Acta Arith. 72 (1995). Form
+here: a weak density bound for the twists of the characters of a fixed modulus, by a smoothed mean
+square of Jacobi symbol sums.
 -/
 
 @[expose] public section
@@ -322,12 +325,14 @@ theorem eventually_rpow_lt_thetaTailIntegral (hδ : 0 < δ) (H : ℝ) :
 
 end ThreeLines
 
-lemma norm_jacobiSym_le_one (v : ℤ) (m : ℕ) : ‖(J(v | m) : ℂ)‖ ≤ 1 := by
+lemma norm_jacobiSym_le_one {R : Type*} [SeminormedRing R] [NormOneClass R] (v : ℤ) (m : ℕ) :
+    ‖(J(v | m) : R)‖ ≤ 1 := by
   obtain h | h | h := trichotomy v m <;> simp [h]
 
-lemma norm_mul_jacobiSym_le_one {α : ℕ → ℂ} (hα : ∀ n : ℕ, ‖α n‖ ≤ 1) (v n : ℕ) :
+lemma norm_mul_jacobiSym_le_one {R : Type*} [SeminormedRing R] [NormOneClass R] {α : ℕ → R}
+    (hα : ∀ n : ℕ, ‖α n‖ ≤ 1) (v n : ℕ) :
     ‖α n * J(-v | ordCompl[2] n)‖ ≤ 1 := by
-  grw [norm_mul, hα, norm_jacobiSym_le_one, mul_one]
+  grw [norm_mul_le, hα, norm_jacobiSym_le_one, mul_one]
 
 /-- For `b ≠ 0` the Jacobi symbol `(·/b)` is a Dirichlet character modulo `b`: it is built by
 twisting with one Legendre symbol at a time. -/
@@ -392,11 +397,14 @@ lemma norm_sum_jacobiSym_le {m : ℕ} (h_odd : Odd m) (h_not_sq : ¬IsSquare m) 
       grw [ψ.norm_le_one, one_mul,
         polya_vinogradov (dirichletCharacter_jacobiSym_ne_one h_odd h_not_sq (hψ hm)) X]
 
-/-- If the odd part `n°` of `n ≠ 0` is not a square, then, for `δ > 0`, the sums of `(-v/n°)` over
+/-- If the odd part `n°` of `n` is not a square, then, for `δ > 0`, the sums of `(-v/n°)` over
 `v ≤ X` are at most `2 (1 + 2 / δ) n ^ (1/2 + δ/2)` in absolute value. -/
-lemma norm_sum_jacobiSym_ordCompl_le (hδ : 0 < δ) {n : ℕ} (hn : n ≠ 0)
+lemma norm_sum_jacobiSym_ordCompl_le (hδ : 0 < δ) {n : ℕ}
     (h_not_sq : ¬IsSquare (ordCompl[2] n)) (X : ℕ) :
     ‖∑ v ∈ Ioc 0 X, (J(-v | ordCompl[2] n) : ℂ)‖ ≤ 2 * (1 + 2 / δ) * (n : ℝ) ^ (1 / 2 + δ / 2) := by
+  have hn : n ≠ 0 := by
+    intro h_zero
+    simp [h_zero] at h_not_sq
   have hn_pos : (0 : ℝ) < n := by positivity
   have h_odd : _root_.Odd (ordCompl[2] n) := coprime_two_left.1 (coprime_ordCompl prime_two hn)
   have h_log : 1 + Real.log n ≤ (1 + 2 / δ) * (n : ℝ) ^ (δ / 2) := by
@@ -414,14 +422,13 @@ for `x > 0`. -/
 lemma exists_abs_gaussianMonomial_le_rpow {A : ℝ} (hA : 0 < A) :
     ∃ C > (0 : ℝ), ∀ x > (0 : ℝ), |gaussianMonomial j x| ≤ C * x ^ (-A) := by
   refine ⟨3 * A ^ A, by positivity, fun x hx ↦ (norm_gaussianMonomial_le hx.le).trans ?_⟩
-  -- From `x / A ≤ e^(x / A)` we get `(x / A) ^ A ≤ e^x`.
-  have h_pow : (x / A) ^ A ≤ rexp x := by
-    grw [le_exp_of_log_le (log_le_self (div_pos hx hA).le), ← Real.exp_mul,
-      div_mul_cancel₀ x hA.ne']
-  calc 3 * rexp (-x) ^ 2 ≤ 3 * ((x / A) ^ A)⁻¹ := by
-        grw [pow_le_of_le_one (exp_nonneg _) (by simp [hx.le]) two_ne_zero, Real.exp_neg, ← h_pow]
-    _ = 3 * A ^ A * x ^ (-A) := by
-      rw [div_rpow hx.le hA.le, inv_div, rpow_neg hx.le, div_eq_mul_inv, mul_assoc]
+  -- At scale `x / A`, the linear bound `x / A ≤ exp (x / A)` gives the inverse-power bound.
+  have h_decay : rexp (-x) ≤ (A / x) ^ A := by
+    rw [TauCeti.exp_neg_le_rpow_iff (by positivity) hA, Real.exp_neg, ← inv_div x A]
+    exact inv_anti₀ (div_pos hx hA) (by linarith [Real.add_one_le_exp (x / A)])
+  calc 3 * rexp (-x) ^ 2 ≤ 3 * (A / x) ^ A := by
+        grw [pow_le_of_le_one (exp_nonneg _) (by simp [hx.le]) two_ne_zero, h_decay]
+    _ = _ := by rw [div_rpow hA.le hx.le, rpow_neg hx.le, div_eq_mul_inv, mul_assoc]
 
 /-- For `A > 0`, `u > 0` and positive integers `n`, `m` we have
 `u |w(n u)| |w(m u)| ≪_A u ^ (1 - 2 A) (n m) ^ (-A)`, with `w = gaussianMonomial j` the weight
@@ -440,64 +447,27 @@ lemma exists_mul_abs_gaussianMonomial_mul_le {A : ℝ} (hA : 0 < A) :
         mul_rpow]
       ring
 
-/-- For `σ > 1/2` and a positive integer `k`, the terms `(k n m) ^ (-σ)` of the pairs `(n, m)` of
-positive integers with `k n m` a square have a nonnegative summable majorant. -/
-lemma exists_summable_ge_of_isSquare {σ : ℝ} (hσ : 1 / 2 < σ) (k : ℕ+) :
-    ∃ W : ℕ+ × ℕ+ → ℝ, Summable W ∧ (∀ p : ℕ+ × ℕ+, 0 ≤ W p) ∧
-      ∀ n m : ℕ+, IsSquare (k * (n * m) : ℕ) → (k * (n * m) : ℝ) ^ (-σ) ≤ W (n, m) := by
-  -- Such a pair has `k n = a b²`, `m = a c²`, so `k n m = (a b c)²`. Let `W (n, m)` be the sum of
-  -- `(a b c) ^ (-2 σ)` over the triples that give `(n, m)`.
-  have h_zeta : Summable fun a : ℕ ↦ ‖(a : ℝ) ^ (2 * -σ)‖ :=
-    (summable_nat_rpow.mpr (by linarith)).norm
-  let f (x : ℕ × ℕ × ℕ) : ℝ := x.1 ^ (2 * -σ) * (x.2.1 ^ (2 * -σ) * x.2.2 ^ (2 * -σ))
-  -- Elaborated without the expected type: matching `?f x.1 * ?g x.2` against `f` unfolds
-  -- `Finset.sum`.
-  have hf : Summable f := (summable_mul_of_summable_norm h_zeta (h_zeta.mul_norm h_zeta) :)
-  have hf_nonneg (x : ℕ × ℕ × ℕ) : 0 ≤ f x := by positivity
-  let pair (x : ℕ × ℕ × ℕ) : ℕ+ × ℕ+ := ((x.1 * x.2.1 ^ 2 / k).toPNat', (x.1 * x.2.2 ^ 2).toPNat')
-  refine ⟨fun p ↦ ∑' x : pair ⁻¹' {p}, f x, (hf.hasSum.tsum_fiberwise pair).summable,
-    fun p ↦ tsum_nonneg fun _ ↦ hf_nonneg _, fun n m ⟨r, hr⟩ ↦ ?_⟩
-  obtain ⟨a, b, c, hn, hm⟩ : ∃ a b c : ℕ, k * n = a * b ^ 2 ∧ m = a * c ^ 2 := by
-    -- With `g = gcd(k n, r)`, `k n = b g` and `r = c g` we get `b m = c² g`, so `b ∣ g`.
-    obtain ⟨g, b, c, hg, h_cop, hn, rfl⟩ :
-        ∃ g b c : ℕ, 0 < g ∧ b.Coprime c ∧ k * n = b * g ∧ r = c * g :=
-      exists_coprime' (by simp : 0 < gcd (k * n) r)
-    have h_bm : b * m = c ^ 2 * g := Nat.mul_left_cancel hg (by grind)
-    obtain ⟨a, rfl⟩ : b ∣ g := (h_cop.pow_right 2).dvd_mul_left.mp ⟨m, h_bm.symm⟩
-    exact ⟨a, b, c, by grind, Nat.mul_left_cancel (Nat.pos_of_mul_pos_right hg) (by grind)⟩
-  have h_eq : (k * (n * m) : ℝ) ^ (-σ) = f (a, b, c) := by
-    rify at hn hm
-    have h_sq : (k * (n * m) : ℝ) = (a * (b * c)) ^ 2 := by grind
-    simp (disch := positivity) only [f, h_sq, ← mul_rpow, ← rpow_two, ← rpow_mul]
-  exact h_eq.trans_le
-    ((hf.subtype _).le_tsum ⟨(a, b, c), by simp [pair, ← hn, ← hm]⟩ fun x _ ↦ hf_nonneg x)
-
 /-- For `σ > 1/2`, the terms `(n m) ^ (-σ)` of the pairs `(n, m)` of positive integers for which
 the odd part `ordCompl[2] (n m)` is a square, that is `n m = l²` or `2 l²`, have a nonnegative
 summable majorant. -/
 lemma exists_summable_ge_of_isSquare_ordCompl {σ : ℝ} (hσ : 1 / 2 < σ) :
     ∃ W : ℕ+ × ℕ+ → ℝ, Summable W ∧ (∀ p : ℕ+ × ℕ+, 0 ≤ W p) ∧
       ∀ n m : ℕ+, IsSquare (ordCompl[2] (n * m : ℕ)) → (n * m : ℝ) ^ (-σ) ≤ W (n, m) := by
-  choose W hW hW_nonneg hW_ge using exists_summable_ge_of_isSquare hσ
-  refine ⟨fun p ↦ W 1 p + 2 ^ σ * W 2 p, (hW 1).add ((hW 2).mul_left _),
-    fun p ↦ add_nonneg (hW_nonneg 1 p) (mul_nonneg (by positivity) (hW_nonneg 2 p)),
-    fun n m ⟨l, hl⟩ ↦ ?_⟩
-  have h_eq : 2 ^ (n * m : ℕ).factorization 2 * (l * l) = n * m := by
-    simp only [← hl, ordProj_mul_ordCompl_eq_self]
-  -- According to the parity of the exponent of `2`, `n m` or `2 n m` is a square.
-  obtain ⟨e, he | he⟩ := ((n * m : ℕ).factorization 2).even_or_odd'
-  · rw [he, pow_mul'] at h_eq
-    have h_sq : IsSquare ((1 : ℕ+) * (n * m) : ℕ) :=
-      ⟨2 ^ e * l, by simp [← h_eq, sq, mul_mul_mul_comm]⟩
-    exact le_add_of_le_of_nonneg (by simpa using hW_ge 1 n m h_sq)
-      (mul_nonneg (by positivity) (hW_nonneg 2 _))
-  · rw [he, pow_succ, pow_mul'] at h_eq
-    have h_sq : IsSquare ((2 : ℕ+) * (n * m) : ℕ) :=
-      ⟨2 ^ (e + 1) * l, by simp [← h_eq, pow_succ, mul_assoc, mul_left_comm]⟩
-    have h_two : (2 ^ (-σ) * (n * m : ℝ) ^ (-σ)) ≤ W 2 (n, m) := by
-      simpa [mul_rpow] using hW_ge 2 n m h_sq
-    rw [rpow_neg zero_le_two, inv_mul_le_iff₀ (by positivity)] at h_two
-    exact le_add_of_nonneg_of_le (hW_nonneg 1 _) h_two
+  let toNatPair := Prod.map PNat.val PNat.val
+  let squarePairs : Set (ℕ × ℕ) := {q | IsSquare (ordCompl[2] (q.1 * q.2))}
+  let weight := squarePairs.indicator (fun q ↦ ((q.1 : ℝ) * q.2) ^ (-σ))
+  have h_inj : Function.Injective toNatPair :=
+    PNat.coe_injective.prodMap PNat.coe_injective
+  have h_sum : Summable weight := Nat.summable_rpow_isSquare_ordCompl 2 (by linarith)
+  refine ⟨weight ∘ toNatPair, h_sum.comp_injective h_inj, ?_, ?_⟩
+  · intro p
+    exact Set.indicator_nonneg (fun _ _ ↦ Real.rpow_nonneg (by positivity) _) _
+  · intro n m h_square
+    have h_mem : toNatPair (n, m) ∈ squarePairs := h_square
+    change _ ≤ weight (toNatPair (n, m))
+    dsimp only [weight]
+    rw [Set.indicator_of_mem h_mem]
+    exact le_rfl
 
 /-- Let `w = gaussianMonomial j` be the weight `z ^ j e^(-π z²)` and `n°` the odd part of `n`. For
 `δ > 0` there is a summable `M`, depending only on `δ` and `j`, such that for `T > 0` and
@@ -539,7 +509,7 @@ lemma exists_summable_mul_norm_sum_jacobiSym_le (j : Fin 2) {δ : ℝ} (hδ : 0 
     calc _
       _ ≤ C₂ * u ^ (1 - 2 * (3 / 2 + δ)) * (n * m : ℝ) ^ (-(3 / 2 + δ)) *
           (2 * (1 + 2 / δ) * (n * m : ℝ) ^ (1 / 2 + δ / 2)) := by
-        grw [hC₂ u hu_pos n m, norm_sum_jacobiSym_ordCompl_le hδ (by positivity) h_sq, Nat.cast_mul]
+        grw [hC₂ u hu_pos n m, norm_sum_jacobiSym_ordCompl_le hδ h_sq, Nat.cast_mul]
       _ = C₃ * ((n * m : ℝ) ^ (-(3 / 2 + δ)) * (n * m : ℝ) ^ (1 / 2 + δ / 2)) *
           (u ^ (-2 : ℝ) * u ^ (-2 * δ)) := by
         rw [← rpow_add hu_pos, show -2 + -2 * δ = 1 - 2 * (3 / 2 + δ) by ring]
@@ -639,18 +609,10 @@ lemma sum_thetaTailIntegral_le (j : Fin 2) {δ : ℝ} (hδ : 0 < δ) :
 
 /-- The twist `quadTwist ψ d` of a primitive character `ψ` mod `M` by the Legendre symbol of an odd
 prime `d` that does not divide `M` is primitive. -/
-lemma isPrimitive_quadTwist {M d : ℕ} [NeZero M] [Fact d.Prime] {ψ : DirichletCharacter ℂ M}
+lemma isPrimitive_quadTwist {M d : ℕ} [Fact d.Prime] {ψ : DirichletCharacter ℂ M}
     (hψ : ψ.IsPrimitive) (h2 : d ≠ 2) (hM : M.Coprime d) : (quadTwist ψ d).IsPrimitive := by
-  -- The twist is the product of `ψ` and the Legendre character `ε` mod `d`, whose conductors `M`
-  -- and `d` are coprime, so its conductor is `M * d`.
-  let ε : DirichletCharacter ℂ d := (chiK d).ringHomComp (algebraMap ℤ ℂ)
-  have h_twist (χ : DirichletCharacter ℂ M) :
-      quadTwist χ d = χ.changeLevel ⟨d, rfl⟩ * ε.changeLevel (by simp) := rfl
-  have hε_ne : ε ≠ 1 := fun h ↦ quadTwist_ne_one 1 d h2 hM (by simp [h_twist, h])
-  have hε : ε.conductor = d := isPrimitive_of_ne_one_of_prime Fact.out hε_ne
-  change (ψ.changeLevel _ * ε.changeLevel _).conductor = M * d
-  rw [conductor_mul_of_coprime, conductor_changeLevel, conductor_changeLevel, hψ, hε]
-  simpa only [conductor_changeLevel, show ψ.conductor = M from hψ, hε] using hM
+  change (quadTwist ψ d).conductor = M * d
+  rw [conductor_quadTwist ψ d h2 (hM.of_dvd_left ψ.conductor_dvd_level), hψ]
 
 /-- The number `d` is a prime, and the `L`-function of the twist `ψ (·/d)` (`quadTwist ψ d`) has a
 zero in the box `re s ≥ β`, `|im s| ≤ H`. -/
@@ -770,7 +732,7 @@ lemma zero_density_quadTwist {N : ℕ} [NeZero N] {δ : ℝ} (hδ : 0 < δ) (H :
   have h_zero' : (quadTwist (ψ ξ) d).LFunction s = 0 := by
     rw [h_level, LFunction_changeLevel _ _ (.inl (quadTwist_ne_one _ d (by omega) h_coprime'))]
       at h_zero
-    exact (mul_eq_zero.1 h_zero).resolve_right (prod_euler_factor_ne_zero _ (by linarith))
+    exact (mul_eq_zero.1 h_zero).resolve_right (prod_one_sub_mul_prime_cpow_ne_zero _ (by linarith))
   have h_cond' : (M ξ : ℝ) * d ≤ T ^ 2 := h_cond.trans hT.ge
   have h_one : (1 : ℝ) ≤ M ξ := by
     exact_mod_cast (Nat.succ_le_iff.mpr (NeZero.pos (M ξ)))

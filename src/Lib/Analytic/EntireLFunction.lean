@@ -2,8 +2,11 @@ module
 
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.LaplaceTransform.Elementary
+import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 public import Mathlib.Analysis.Meromorphic.Basic
+public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
@@ -65,21 +68,25 @@ lemma quadTwist_apply (n : ℤ) : quadTwist χ d n = χ n * legendreSym d n := b
       apply_eq_zero_iff]
     rwa [Nat.cast_mul, IsCoprime.mul_right_iff, not_and_or] at h_cop
 
+/-- Twisting by the Legendre character of an odd prime coprime to the conductor multiplies the
+conductor by that prime. -/
+lemma conductor_quadTwist (hd : d ≠ 2) (hχ : χ.conductor.Coprime d) :
+    (quadTwist χ d).conductor = χ.conductor * d := by
+  obtain rfl | hN := eq_zero_or_neZero N
+  · simp [conductor_eq_zero_iff_level_eq_zero.mpr]
+  have hε : (changeLevel (dvd_mul_left d N)
+      ((chiK d).ringHomComp (algebraMap ℤ ℂ))).conductor = d :=
+    conductor_changeLevel_quadraticChar (by norm_num) hd _
+  rw [quadTwist, conductor_mul_of_coprime, conductor_changeLevel, hε]
+  simpa only [conductor_changeLevel χ, hε] using hχ
+
 /-- For a Dirichlet character `χ` mod `N` and an odd prime `d` coprime to `N`, the twist of `χ` by
 the Legendre symbol `(·/d)`, a character mod `N * d`, is not principal. -/
 lemma quadTwist_ne_one (hd : d ≠ 2) (hN : N.Coprime d) : quadTwist χ d ≠ 1 := by
-  -- Take a non-residue `a` mod `d`, and `n` with `n ≡ 1` mod `N` and `n ≡ a` mod `d`. The twist is
-  -- `-1` at `n`, while a value `x` of the trivial character satisfies `x * x = x`.
-  intro h_one
-  obtain ⟨a, ha⟩ := quadraticChar_exists_neg_one (F := ZMod d) (by rwa [ZMod.ringChar_zmod_n])
-  obtain ⟨n, (hn_N : n ≡ 1 [MOD N]), (hn_d : n ≡ a.val [MOD d])⟩ := chineseRemainder hN 1 a.val
-  have hn_one : (n : ZMod N) = 1 := by simpa [← ZMod.natCast_eq_natCast_iff] using hn_N
-  have hn_a : (n : ZMod d) = a := by simpa [← ZMod.natCast_eq_natCast_iff] using hn_d
-  have h_val : quadTwist χ d n = -1 := by
-    simpa [hn_one, legendreSym, hn_a, ha] using quadTwist_apply χ d n
-  have h_sq : quadTwist χ d n * quadTwist χ d n = quadTwist χ d n := by
-    simp [← MulChar.mul_apply, h_one]
-  norm_num [h_val] at h_sq
+  have : NeZero N := ⟨fun h ↦ (Fact.out : d.Prime).ne_one (by simpa [h] using hN)⟩
+  rw [ne_eq, eq_one_iff_conductor_eq_one,
+    conductor_quadTwist χ d hd (hN.of_dvd_left χ.conductor_dvd_level)]
+  simp [(Fact.out : d.Prime).ne_one]
 
 /-! ### Polar functions and Laplace integrals -/
 
@@ -149,6 +156,22 @@ lemma isPolar_of_tendsto {C : ℝ} {r Φ : ℂ → ℂ} (hE : Measurable E)
     exact TauCeti.Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one h_one
   · exact TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (not_lt.1 h_neg)
 
+/-- If the summands indexed by the characters modulo `q` have norm at most `C`, then subtracting
+`1` from their sum and dividing by `q.totient` gives norm at most `C + 1`. -/
+lemma norm_sum_dirichletCharacter_sub_one_div_totient_le {q : ℕ} [NeZero q]
+    {f : DirichletCharacter ℂ q → ℂ} {C : ℝ} (hf : ∀ χ, ‖f χ‖ ≤ C) :
+    ‖((∑ χ, f χ) - 1) / (q.totient : ℂ)‖ ≤ C + 1 := by
+  have h_card : Fintype.card (DirichletCharacter ℂ q) = q.totient := by
+    rw [← Nat.card_eq_fintype_card, DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity]
+  have h_mean : ‖(∑ χ, f χ) / (q.totient : ℂ)‖ ≤ C := by
+    rw [← h_card, ← Fintype.expect_eq_sum_div_card]
+    exact (RCLike.norm_expect_le (K := ℂ)).trans
+      (Finset.expect_le ⟨1, Finset.mem_univ _⟩ fun χ _ ↦ hf χ)
+  have hφ : (1 : ℝ) ≤ q.totient := mod_cast Nat.totient_pos.2 (NeZero.pos q)
+  rw [sub_div]
+  refine norm_sub_le_of_le h_mean ?_
+  simpa only [norm_div, norm_one, Complex.norm_natCast] using div_le_self zero_le_one hφ
+
 /-- For `re s > 0`, the Laplace transform of `t ^ k` at `s` is `k! / s ^ (k + 1)`. -/
 lemma laplace_pow {s : ℂ} (hs : 0 < s.re) (k : ℕ) :
     ∫ t : ℝ in Ioi 0, t ^ k * Complex.exp (-s * t) = k ! / s ^ (k + 1) := by
@@ -163,7 +186,9 @@ lemma analyticAt_entireL (s : ℂ) : AnalyticAt ℂ (entireL χ) s := by
   split_ifs with hχ
   exacts [differentiable_LFunctionTrivChar₁ N, differentiable_LFunction hχ]
 
-/-- Away from `s = 1`, removing the possible pole preserves nonvanishing. -/
+/-- Away from `s = 1`, removing the possible pole preserves nonvanishing: for a Dirichlet character
+`χ` and a complex number `s ≠ 1`, the entire function `entireL χ`, which is `L(s, χ)` or
+`(s - 1) L(s, χ)`, is nonzero at `s` if and only if `L(s, χ)` is. -/
 lemma entireL_ne_zero_iff (hs : s ≠ 1) : entireL χ s ≠ 0 ↔ χ.LFunction s ≠ 0 := by
   rw [entireL]
   split_ifs with hχ

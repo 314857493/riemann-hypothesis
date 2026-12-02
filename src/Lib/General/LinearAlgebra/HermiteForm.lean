@@ -1,7 +1,6 @@
 module
 
 public import Lib.General.LinearAlgebra.IntegralLattices
-import TauCeti.RingTheory.Valuation.Pair
 
 /-!
 # Hermite forms over valuation pairs and integral matrices over valued fields
@@ -62,9 +61,8 @@ lemma transvectionGL_mem_intGL {i j : n} {a : A} (hij : i ≠ j) (ha : a ∈ R) 
 
 /-- A valuation domain `A` with the subring `R = ⊤` is a valuation pair: any two elements `a`, `b`
 are multiples of `a - e * (a - b)` for some idempotent `e`. -/
-lemma isValuationPair_top [IsDomain A] [ValuationRing A] : IsValuationPair (⊤ : Subring A) := by
-  simpa only [IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
-    Subring.coe_mul] using (Subring.isValuationPair_top (A := A))
+lemma isValuationPair_top [IsDomain A] [ValuationRing A] : IsValuationPair (⊤ : Subring A) :=
+  isValuationPair_iff.mpr Subring.isValuationPair_top
 
 /-- Let `(A, R)` be a valuation pair: any `u, v` in `A` are `R`-multiples of `u - e * (u - v)` for
 some idempotent `e` of `R`. For rows `i₀ ≠ i` of a matrix `y` over `A` and a column `a`, some `W`
@@ -204,7 +202,7 @@ lemma IsValuationPair.exists_isPrimitiveMatrix_mul (hR : IsValuationPair R) [Dec
 /-- Over a valuation pair, a matrix is primitive exactly when it has a left inverse over
 the ambient ring and preserves and reflects integrality of column vectors. -/
 lemma IsValuationPair.isPrimitiveMatrix_iff_mulVec_mem_intVectors (hR : IsValuationPair R)
-    [Fintype k] [DecidableEq k] {P : Matrix n k A} :
+    [DecidableEq k] {P : Matrix n k A} :
     IsPrimitiveMatrix R P ↔
       HasLeftInv P ∧ ∀ c : k → A, P *ᵥ c ∈ intVectors R n ↔ c ∈ intVectors R k := by
   constructor
@@ -257,11 +255,11 @@ section ValuedMatrix
 
 open Valued WithZero
 
-/-- Let `F` be a field with a valuation into an ordered group with zero. If every entry of `A`
+/-- Let `F` be a ring with a valuation into an ordered group with zero. If every entry of `A`
 has valuation at most `c` and every entry of `B` has valuation at most `d`, then every entry of
 `A * B` has valuation at most `c * d`. -/
 lemma New.v_matrix_mul_le {Γ₀ n F : Type*} [LinearOrderedCommGroupWithZero Γ₀]
-    [Field F] [Valued F Γ₀] [Fintype n] {m l : Type*}
+    [Ring F] [Valued F Γ₀] [Fintype n] {m l : Type*}
     {A : Matrix m n F} {B : Matrix n l F} {c d : Γ₀} (hA : ∀ (a : m) (b : n), v (A a b) ≤ c)
     (hB : ∀ (a : n) (b : l), v (B a b) ≤ d) (a : m) (b : l) :
     v ((A * B) a b) ≤ c * d :=

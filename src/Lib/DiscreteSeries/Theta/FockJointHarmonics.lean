@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.MvPolynomial.OrderAt
 public import Lib.DiscreteSeries.Theta.FockDualPair
 
 /-!
@@ -256,6 +257,71 @@ private theorem DiscreteSeries.sum_pderiv_pderiv_eq_zero
     simp [(block b).2 (mem_filter.1 hb).2, swap_d, glOp, raiseOp, lowerOp]
   exact neg_eq_zero.1 (laplacian.symm.trans (h_harm c d hcd))
 
+omit [Fintype R] in
+variable (T) in
+/-- For `∂_{r, c} = pderiv (T.varEquiv (r, c))`, the sum of Fischer inner products
+`⟪∂_{a, c} (∂_{a, d} P), ∂_{b, c} (∂_{b, d} P)⟫_ℂ` over columns `c` and `d` with
+`T.varSign (a, c) = s` and `T.varSign (a, d) = -s`. -/
+private def DiscreteSeries.polarizationInnerSum (P : MvPolynomial ι ℂ) (s : ℤˣ) (a b : R) : ℂ :=
+  ∑ d with T.varSign (a, d) = -s, ∑ c with T.varSign (a, c) = s,
+    ⟪pderiv (T.varEquiv (a, c)) (pderiv (T.varEquiv (a, d)) P),
+      pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P)⟫_ℂ
+
+omit [Fintype R] in
+/-- Changing the sign `s` to `-s` does not change `polarizationInnerSum T P s a b`. -/
+private theorem DiscreteSeries.polarizationInnerSum_neg {P : MvPolynomial ι ℂ} (s : ℤˣ)
+    (a b : R) :
+    polarizationInnerSum T P (-s) a b = polarizationInnerSum T P s a b := by
+  simp only [polarizationInnerSum, neg_neg]
+  rw [sum_comm]
+  refine sum_congr rfl fun d _ ↦ sum_congr rfl fun c _ ↦ ?_
+  rw [pderiv_comm (T.varEquiv (a, d)), pderiv_comm (T.varEquiv (b, d))]
+
+omit [Fintype R] in
+/-- For rows `a` and `b` with `ε a = ε b`, the Fischer inner product
+`⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ` equals
+`polarizationInnerSum T P s a b`. -/
+private theorem DiscreteSeries.inner_polarization_eq {P : MvPolynomial ι ℂ} (s : ℤˣ)
+    {a b : R} (hab : ε a = ε b) :
+    ⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ = polarizationInnerSum T P s a b := by
+  -- `X` is adjoint to `pderiv`; no commutator term arises, as the two columns have opposite signs.
+  have sign_eq (c : C) : T.varSign (b, c) = T.varSign (a, c) := by simp only [pairSign, hab]
+  simp only [polarization, sum_inner, sign_eq, polarizationInnerSum]
+  refine sum_congr rfl fun d hd ↦ (inner_sum ..).trans (sum_congr rfl fun c hc ↦ ?_)
+  have hcd : T.varEquiv (a, c) ≠ T.varEquiv (b, d) := by
+    grind [T.varEquiv.injective.eq_iff, neg_units_ne_self]
+  rw [inner_X_mul.1, pderiv_X_mul_of_ne hcd, inner_X_mul.2,
+    pderiv_comm (T.varEquiv (b, d))]
+
+/-- If `l` is injective and the compact raising operators of the rows for `l` kill `P`, then
+`0 ≤ polarizationInnerSum T P 1 a b` for all rows `a` and `b` with `ε a = ε b`. -/
+private theorem DiscreteSeries.polarizationInnerSum_nonneg [DecidableEq R] [DecidableEq C]
+    {P : MvPolynomial ι ℂ} (hl : l.Injective) (h_prim : T.oscRows.IsCompactPrimitive l P)
+    {a b : R} (hab : ε a = ε b) :
+    0 ≤ polarizationInnerSum T P 1 a b := by
+  -- `polarizationInnerSum T P 1 a b` is a sum of squared norms for `a = b`, and one squared norm
+  -- by `polarization_one_eq_of_lt` otherwise.
+  obtain h_lt | h_eq | h_gt := lt_trichotomy (l b) (l a)
+  · rw [← inner_polarization_eq 1 hab, polarization_one_eq_of_lt h_prim hab h_lt]
+    exact CStarModule.inner_self_nonneg
+  · obtain rfl : b = a := hl h_eq
+    exact sum_nonneg fun d _ ↦ sum_nonneg fun c _ ↦ CStarModule.inner_self_nonneg
+  · rw [← polarizationInnerSum_neg, ← inner_polarization_eq (-1) hab, neg_neg,
+      polarization_one_eq_of_lt h_prim hab.symm h_gt]
+    exact CStarModule.inner_self_nonneg
+
+/-- If the column Laplacians kill `P`, then the sum of `polarizationInnerSum T P 1 a b` over
+all rows `b` with `ε b = ε a` is `0`. -/
+private theorem DiscreteSeries.sum_polarizationInnerSum_eq_zero
+    {P : MvPolynomial ι ℂ} (h_harm : T.swap.IsLaplaceHarmonic P) (a : R) :
+    ∑ b with ε b = ε a, polarizationInnerSum T P 1 a b = 0 := by
+  -- Summing `pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P)` over the block of `a`
+  -- gives a Laplacian of `P`, up to sign.
+  simp only [polarizationInnerSum]
+  refine sum_comm.trans <| sum_eq_zero fun d hd ↦ sum_comm.trans <| sum_eq_zero fun c hc ↦ ?_
+  rw [← inner_sum, sum_pderiv_pderiv_eq_zero h_harm a c d (mem_filter.1 hc).2 (mem_filter.1 hd).2,
+    inner_zero_right]
+
 /-- Let the entries of `l` be distinct, let `P` be killed by the compact raising operators of the
 rows for `l` and by the Laplacians of the columns. For rows `a`, `b` of equal sign, the
 polarisations `∑ X_bc ∂_ac P` over the columns `c` where `(a, c)` has sign `-s` and `∑ X_ac ∂_bc P`
@@ -266,50 +332,16 @@ theorem DiscreteSeries.inner_polarization_eq_zero [DecidableEq R] [DecidableEq C
     (h_prim : T.oscRows.IsCompactPrimitive l P) (h_harm : T.swap.IsLaplaceHarmonic P) (s : ℤˣ)
     {a b : R} (hab : ε a = ε b) :
     ⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ = 0 := by
-  -- The pairing in the claim is `N s a b`, which does not depend on `s`. The numbers `N 1 a b` are
-  -- `≥ 0`, and their sum over the rows `b` with `ε b = ε a` is a pairing with the Laplacians of the
-  -- columns, which is `0`. So all of them vanish.
-  let u (a : R) (c d : C) : MvPolynomial ι ℂ :=
-    pderiv (T.varEquiv (a, c)) (pderiv (T.varEquiv (a, d)) P)
-  let N (s : ℤˣ) (a b : R) : ℂ :=
-    ∑ d with T.varSign (a, d) = -s, ∑ c with T.varSign (a, c) = s, ⟪u a c d, u b c d⟫_ℂ
-  have u_comm (a : R) (c d : C) : u a c d = u a d c := pderiv_comm ..
-  have N_neg (s : ℤˣ) (a b : R) : N (-s) a b = N s a b := by
-    simp only [N, neg_neg]
-    rw [sum_comm]
-    simp only [u_comm a, u_comm b]
-  -- `X` is adjoint to `pderiv`; no commutator term arises, as the two columns have opposite signs.
-  have inner_pol (s : ℤˣ) {a b : R} (hab : ε a = ε b) :
-      ⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ = N s a b := by
-    have sign_eq (c : C) : T.varSign (b, c) = T.varSign (a, c) := by simp only [pairSign, hab]
-    simp only [polarization, sum_inner, sign_eq, N]
-    refine sum_congr rfl fun d hd ↦ (inner_sum ..).trans (sum_congr rfl fun c hc ↦ ?_)
-    have hcd : T.varEquiv (a, c) ≠ T.varEquiv (b, d) := by
-      grind [T.varEquiv.injective.eq_iff, neg_units_ne_self]
-    rw [inner_X_mul.1, pderiv_mul, pderiv_X_of_ne hcd, zero_mul, zero_add, inner_X_mul.2,
-      u_comm b]
-  -- `N 1 a b` is a sum of squared norms for `a = b`, and one squared norm by
-  -- `polarization_one_eq_of_lt` otherwise.
-  have N_nonneg (a b : R) (hb : b ∈ univ.filter (ε · = ε a)) : 0 ≤ N 1 a b := by
-    have hab : ε a = ε b := (mem_filter.1 hb).2.symm
-    obtain h_lt | h_eq | h_gt := lt_trichotomy (l b) (l a)
-    · rw [← inner_pol 1 hab, polarization_one_eq_of_lt h_prim hab h_lt]
-      exact CStarModule.inner_self_nonneg
-    · obtain rfl : b = a := hl h_eq
-      exact sum_nonneg fun d _ ↦ sum_nonneg fun c _ ↦ CStarModule.inner_self_nonneg
-    · rw [← N_neg, ← inner_pol (-1) hab, neg_neg, polarization_one_eq_of_lt h_prim hab.symm h_gt]
-      exact CStarModule.inner_self_nonneg
-  -- Summing `u b c d` over the block of `a` gives a Laplacian of `P`, up to sign.
-  have N_sum (a : R) : ∑ b with ε b = ε a, N 1 a b = 0 := by
-    simp only [N]
-    refine sum_comm.trans <| sum_eq_zero fun d hd ↦ sum_comm.trans <| sum_eq_zero fun c hc ↦ ?_
-    rw [← inner_sum, show (∑ b with ε b = ε a, u b c d) = 0 from
-      sum_pderiv_pderiv_eq_zero h_harm a c d (mem_filter.1 hc).2 (mem_filter.1 hd).2,
-      inner_zero_right]
-  have N_zero : N 1 a b = 0 :=
-    (sum_eq_zero_iff_of_nonneg (N_nonneg a)).1 (N_sum a) b (mem_filter.2 ⟨mem_univ b, hab.symm⟩)
-  rw [inner_pol s hab]
-  obtain rfl | rfl := units_eq_one_or s <;> simp only [N_neg, N_zero]
+  -- The pairing in the claim is `polarizationInnerSum T P s a b`, which does not depend on `s`.
+  -- The numbers `polarizationInnerSum T P 1 a b` are `≥ 0`, and their sum over the rows `b`
+  -- with `ε b = ε a` is a pairing with the Laplacians of the columns, which is `0`. So all of
+  -- them vanish.
+  have h_zero : polarizationInnerSum T P 1 a b = 0 :=
+    (sum_eq_zero_iff_of_nonneg fun b' hb' ↦
+      polarizationInnerSum_nonneg hl h_prim (mem_filter.1 hb').2.symm).1
+      (sum_polarizationInnerSum_eq_zero h_harm a) b (mem_filter.2 ⟨mem_univ b, hab.symm⟩)
+  rw [inner_polarization_eq s hab]
+  obtain rfl | rfl := units_eq_one_or s <;> simp only [polarizationInnerSum_neg, h_zero]
 
 /-- Let the entries of `l` be distinct, let `P` be killed by the compact raising operators of the
 rows for `l` and by the Laplacians of the columns. If the rows `a`, `b` have equal sign and
@@ -431,18 +463,25 @@ inductive DiscreteSeries.IsEigenDirection (F : MvPolynomial ι ℂ) (x : ι → 
       (mem : j ∈ S) (direction_eq : b j = i) (ne_zero_iff : ∀ k : κ, x (a k) ≠ 0 ↔ k = j)
       (eigen : ∑ k ∈ S, X (a k) * pderiv (b k) F = μ • F) : DiscreteSeries.IsEigenDirection F x i
 
-/-- The translation `G ↦ G (X + x)` commutes with partial derivatives. -/
-theorem DiscreteSeries.bind₁_X_add_C_pderiv {τ : Type*} (x : τ → ℂ) (G : MvPolynomial τ ℂ) (i : τ) :
-    aeval (fun j : τ ↦ X j + MvPolynomial.C (x j)) (pderiv i G) =
-      pderiv i (aeval (fun j : τ ↦ X j + MvPolynomial.C (x j)) G) := by
+/-- A nonzero polynomial `H` with zero constant coefficient has a monomial `t + single i 1` of
+least degree. So the coefficient of `t` in `pderiv i H` is nonzero, and all coefficients of `H`
+of degree at most `t.degree` vanish. -/
+private theorem DiscreteSeries.exists_coeff_pderiv_ne_zero_of_coeff_zero {H : MvPolynomial ι ℂ}
+    (hH : H ≠ 0) (h_zero : H.coeff 0 = 0) :
+    ∃ (i : ι) (t : ι →₀ ℕ), (pderiv i H).coeff t ≠ 0 ∧
+      ∀ m : ι →₀ ℕ, m.degree ≤ t.degree → H.coeff m = 0 := by
   classical
-  rw [pderiv_aeval_of_vars_subset _ i (Finset.subset_insert i G.vars)]
-  simp [pderiv_X, Pi.single_apply, Finset.sum_ite_eq']
-
-/-- The constant coefficient of `G (X + x)` is the value of `G` at `x`. -/
-theorem DiscreteSeries.coeff_zero_bind₁_X_add_C {τ : Type*} (x : τ → ℂ) (G : MvPolynomial τ ℂ) :
-    (aeval (fun j : τ ↦ X j + MvPolynomial.C (x j)) G).coeff 0 = eval x G := by
-  simp [← constantCoeff_eq]
+  obtain ⟨n, n_mem, n_min⟩ := H.support.exists_min_image Finsupp.degree (support_nonempty.2 hH)
+  have n_ne : n ≠ 0 := by
+    rintro rfl
+    exact mem_support_iff.1 n_mem h_zero
+  obtain ⟨i, hi⟩ : ∃ i : ι, n i ≠ 0 := Finsupp.ne_iff.1 n_ne
+  obtain ⟨t, rfl⟩ : ∃ t : ι →₀ ℕ, n = t + Finsupp.single i 1 :=
+    le_iff_exists_add'.1 (Finsupp.single_le_iff.2 hi.pos)
+  refine ⟨i, t, ?_, fun m h_le ↦ ?_⟩
+  · simpa [coeff_pderiv, Nat.cast_add_one_ne_zero] using mem_support_iff.1 n_mem
+  · by_contra h_ne
+    grind [n_min m (mem_support_iff.2 h_ne), Finsupp.degree_single]
 
 /-- A nonzero polynomial `F` that vanishes at `x` depends on a variable `i` that is not an
 eigendirection at `x`: `F` is an eigenvector of no linear vector field `∑ k, X (a k) * ∂ (b k)`
@@ -453,26 +492,11 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
   classical
   -- Take a monomial of least degree in the Taylor series `H = F (X + x)`. It is not constant, so
   -- its exponent is `t + single i 1` for some variable `i`. Compare the coefficients of `t`.
-  let shift (y : ι → ℂ) : MvPolynomial ι ℂ →ₐ[ℂ] MvPolynomial ι ℂ :=
-    aeval fun i ↦ X i + MvPolynomial.C (y i)
-  have shift_pderiv (G : MvPolynomial ι ℂ) (i : ι) : shift x (pderiv i G) = pderiv i (shift x G) :=
-    bind₁_X_add_C_pderiv x G i
-  set H : MvPolynomial ι ℂ := shift x F with hH
-  have shift_back : shift (-x) H = F := by simp [hH, shift, comp_aeval_apply, aeval_X_left_apply]
-  have H_ne : H ≠ 0 := fun h_zero ↦ hF (by rw [← shift_back, h_zero, map_zero])
-  obtain ⟨n, n_mem, n_min⟩ := H.support.exists_min_image Finsupp.degree (support_nonempty.2 H_ne)
-  have n_ne : n ≠ 0 := by
-    rintro rfl
-    exact mem_support_iff.1 n_mem ((coeff_zero_bind₁_X_add_C x F).trans hx)
-  obtain ⟨i, hi⟩ : ∃ i : ι, n i ≠ 0 := Finsupp.ne_iff.1 n_ne
-  obtain ⟨t, rfl⟩ : ∃ t : ι →₀ ℕ, n = t + Finsupp.single i 1 :=
-    le_iff_exists_add'.1 (Finsupp.single_le_iff.2 hi.pos)
-  have coeff_low (m : ι →₀ ℕ) (h_le : m.degree ≤ t.degree) : H.coeff m = 0 := by
-    by_contra h_ne
-    grind [n_min m (mem_support_iff.2 h_ne), Finsupp.degree_single]
-  have coeff_pderiv_ne : (pderiv i H).coeff t ≠ 0 := by
-    simpa [coeff_pderiv, Nat.cast_add_one_ne_zero] using mem_support_iff.1 n_mem
-  refine ⟨i, fun h_zero ↦ coeff_pderiv_ne (by simp [hH, ← shift_pderiv, h_zero]), ?_⟩
+  set H : MvPolynomial ι ℂ := taylor x F with hH
+  have H_ne : H ≠ 0 := by simpa [hH] using hF
+  obtain ⟨i, t, coeff_pderiv_ne, coeff_low⟩ :=
+    exists_coeff_pderiv_ne_zero_of_coeff_zero H_ne (by simp [hH, ← constantCoeff_eq, hx])
+  refine ⟨i, fun h_zero ↦ coeff_pderiv_ne (by simp [hH, h_zero]), ?_⟩
   rintro ⟨κ, S, a, b, j, μ, hj, rfl, only_j, eigen⟩
   -- The operators `X u * ∂ v` keep the degree, so they do not contribute to the coefficient of `t`.
   have coeff_X_mul_pderiv (u v : ι) : (X u * pderiv v H).coeff t = 0 := by
@@ -488,9 +512,9 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
         symm
         refine sum_eq_single_of_mem j hj fun k _ hk ↦ ?_
         rw [of_not_not (mt (only_j k).1 hk), zero_mul]
-    _ = (shift x (∑ k ∈ S, X (a k) * pderiv (b k) F)).coeff t := by
-        simp only [map_sum, map_mul, shift_pderiv, ← hH, coeff_sum]
-        simp [shift, add_mul, coeff_X_mul_pderiv]
+    _ = (taylor x (∑ k ∈ S, X (a k) * pderiv (b k) F)).coeff t := by
+        simp only [map_sum, map_mul, taylor_X, ← pderiv_taylor, ← hH, coeff_sum]
+        simp [add_mul, coeff_X_mul_pderiv]
     _ = 0 := by simp [eigen, ← hH, coeff_low t le_rfl]
 
 /-- Let `l`, `l'` match and let `s` be the sign of the variable `(r, c)`. Call an integer large if

@@ -91,7 +91,7 @@ the vectors `y` on `X_{2i+1}` of classes modulo `N` at each place `w ∣ π`, th
 `D.gluedDoubleLiftDatum`, keeps only the term `y = 0`, so it undoes the gluing. -/
 lemma vacuumProjFinPart_gluedDoubleLiftDatum (ϑ : D.TameChar) {t : D.Translations}
     (ht : t ∈ D.admissibleTranslations ϑ.normQ) (i : ℕ) :
-    map (vacuumProjFinPart (D.homX (2 * i)) D.piNPlaces)
+    TensorProduct.map (vacuumProjFinPart (D.homX (2 * i)) D.piNPlaces)
       (vacuumProjFinPart (D.homX (2 * i + 1)) D.piNPlaces)
         (D.gluedDoubleLiftDatum (D.translateDatum t) i) =
       D.translateDatum t (2 * i) ⊗ₜ D.translateDatum t (2 * i + 1) := by
@@ -401,7 +401,7 @@ fixes it. -/
 lemma IsChainDatum.isInvariant_plainTensor {ϑ : D.Twist} {Ψ : D.Translations →₀ ℂ}
     (hΨ : IsChainDatum ϑ Ψ) : (plainTensor Ψ).IsInvariant ϑ := by
   let pr : D.ChainTensor →ₗ[ℂ] D.ChainTensor := TensorChain.map
-    (fun i ↦ map (vacuumProjFinPart (D.homX (2 * i)) D.piNPlaces)
+    (fun i ↦ TensorProduct.map (vacuumProjFinPart (D.homX (2 * i)) D.piNPlaces)
       (vacuumProjFinPart (D.homX (2 * i + 1)) D.piNPlaces)) (D.ϱ + 1)
   have h_pr : pr (gluedTensor Ψ) = plainTensor Ψ := by
     simp +contextual [pr, gluedTensor, plainTensor, gluedVacuum, Finsupp.sum,

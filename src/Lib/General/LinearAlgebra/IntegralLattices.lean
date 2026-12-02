@@ -5,11 +5,11 @@ import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
-import TauCeti.RingTheory.Valuation.Pair
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 public import Lib.Adelic.Hecke.Basic
 public import Lib.General.Groups.BesselGroups
+public import TauCeti.RingTheory.Valuation.Pair
 
 /-!
 # Integral matrices over subrings: Smith normal form, Gelfand's condition and lattices
@@ -53,7 +53,9 @@ Notions from other files:
 Known result: Commutativity of the spherical Hecke algebra of GL_n. This file proves the case that
 is used, by Gelfand's trick: over a valuation subring of a field the Hecke operators commute on
 fixed vectors of a representation. Source: J. Tits, Reductive groups over local fields, Corvallis
-1979, 3.3.3; T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963).
+1979, 3.3.3; T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963)
+387–405, §1, Lemma 10 and Thm 2 (pp. 392–393), commutativity stated at the start of §2 (p. 395);
+there over a p-adic field or division algebra, and by induction on n rather than Gelfand's trick.
 
 Part of a known result: the valuation pairs and integral matrices of this file are groundwork for
 Witt's extension theorem for unimodular hermitian lattices and for the Iwasawa decomposition (see
@@ -134,16 +136,21 @@ variable {A : Type*} [CommRing A] (R : Subring A) {n : Type*} [Fintype n] [Decid
 abbrev IsValuationPair : Prop :=
   ∀ a b : A, ∃ e : R, e.val * e = e ∧ R ∙ a ⊔ R ∙ b ≤ R ∙ (a - e * (a - b))
 
+variable {R} in
+/-- The ambient-ring idempotence condition is equivalent to idempotence inside the subring. -/
+lemma isValuationPair_iff : IsValuationPair R ↔ R.IsValuationPair := by
+  simp only [IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
+    Subring.coe_mul]
+
 /-- A valuation subring `O` of a field `F` satisfies `New.IsValuationPair`: of two elements of `F`
 one is an `O`-multiple of the other. -/
 lemma isValuationPair_valuationSubring {F : Type*} [Field F] (O : ValuationSubring F) :
-    IsValuationPair O.toSubring := by
-  simpa only [IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
-    Subring.coe_mul] using O.isValuationPair_toSubring
+    IsValuationPair O.toSubring :=
+  isValuationPair_iff.mpr O.isValuationPair_toSubring
 
 /-- If `R ⊆ A` satisfies `New.IsValuationPair`, so does `R` as a subring of itself. -/
-lemma IsValuationPair.top : IsValuationPair R → IsValuationPair (⊤ : Subring R) := by
-  simp_all [Subtype.ext_iff, IsValuationPair]
+lemma IsValuationPair.top : IsValuationPair R → IsValuationPair (⊤ : Subring R) :=
+  fun hR ↦ isValuationPair_iff.mpr (isValuationPair_iff.mp hR).top_subring
 
 /-- For an idempotent e of the commutative ring A, the endomorphism g ↦ e·g + (1−e)·1 of GL_n(A). -/
 def cutGL (he : IsIdempotentElem e) : GL n A →* GL n A :=
@@ -174,11 +181,8 @@ have entries in `R`. No divisibility among the entries of `d` is stated. -/
 lemma New.IsValuationPair.smith_normal_form {A n : Type*} [CommRing A] {R : Subring A} [Fintype n]
     [DecidableEq n] (hR : IsValuationPair R) (y : Matrix n n A) :
     ∃ k ∈ intGL n R, ∃ k' ∈ intGL n R, ∃ d : n → A, y = k.val * diagonal d * k'.val := by
-  have hR' : R.IsValuationPair := by
-    simpa only [New.IsValuationPair, Subring.isValuationPair_iff, IsIdempotentElem, Subtype.ext_iff,
-      Subring.coe_mul] using hR
   simpa only [intGL, MonoidHom.mem_range, exists_exists_eq_and]
-    using hR'.exists_eq_mul_diagonal_mul y
+    using (isValuationPair_iff.mp hR).exists_eq_mul_diagonal_mul y
 
 end Smith
 
@@ -519,6 +523,12 @@ lemma hasLeftInv_map_iff_of_surjective {S : Type*} [CommRing S] [Fintype k]
 /-- The submodule of R^n spanned by the columns of the matrix X. -/
 abbrev colSpan [Fintype k] : Submodule R (n → R) := X.mulVecLin.range
 
+/-- If `v` has a left inverse, the number of its columns is the dimension of their span. -/
+lemma HasLeftInv.card_eq_finrank_colSpan {E : Type} [Field E] {σ τ : Type} [Fintype τ]
+    [DecidableEq τ] [Fintype σ] {v : Matrix σ τ E} (h : HasLeftInv v) :
+    Fintype.card τ = Module.finrank E (colSpan v) := by
+  simp [v.mulVecLin.finrank_range_of_inj h.injective_mulVec]
+
 /-- The product of two rectangular matrices with left inverses has a left inverse. -/
 lemma HasLeftInv.mul {m : Type*} [Fintype k] [DecidableEq m] {X : Matrix n k R}
     {Y : Matrix k m R} (hX : HasLeftInv X) (hY : HasLeftInv Y) : HasLeftInv (X * Y) := by
@@ -625,9 +635,7 @@ lemma IsIntMatrix.neg (hM : IsIntMatrix R M) : IsIntMatrix R (-M) :=
 `T'.splitGram` is a right inverse of `T.splitGram`. -/
 lemma splitGram_mul_splitGram_eq_one {T' : 𝔰.Form A} (h_inv : T * T' = 1) :
     T.splitGram * T'.splitGram = 1 := by
-  -- Multiply block by block: the hyperbolic blocks swap twice, the middle block is `T * T'`.
-  aesop (add simp [splitGram, fromBlocks_multiply, fromCols_mul_fromRows, fromCols_mul_fromBlocks,
-    fromBlocks_mul_fromRows, Matrix.one_apply])
+  simp [splitGram, Floors.hyperbolicGram_mul, h_inv]
 
 /-- If the Gram matrix `T` of the middle space has entries in `R`, then so has the Gram matrix
 `T.splitGram` with `ϱ` hyperbolic planes added: its entries are `0`, `1` or entries of `T`. -/
@@ -666,12 +674,10 @@ lemma mem_unitaryLevel [IsStarStable R] (hJ : IsUnimodular R J) (hu : u.val ∈ 
   obtain ⟨hJ_det, hJ_inv⟩ := hJ.isUnit_det_and_isIntMatrix_inv
   have hx_int : IsIntMatrix R (x.val : Matrix n n A) := by
     simpa [← Units.smul_def] using (h_cong.smul hu).add .one
-  -- Since `x` is an isometry, its inverse is a product of integral matrices.
-  have hx_inv_eq : (x.val⁻¹).val = J⁻¹ * ((x.val : Matrix n n A)ᴴ * J) := by
-    simp [← U.form_mul_inv_eq, hJ_det]
   refine mem_unitaryLevel_def.2 ⟨mem_intGL.2 ⟨hx_int, ?_⟩, h_cong⟩
-  rw [hx_inv_eq]
-  exact hJ_inv.mul (hx_int.conjTranspose.mul hJ.isIntMatrix)
+  -- Since `x` is an isometry, its inverse is a product of integral matrices.
+  rw [val_inv_of_mem_unitaryGroupOf ((isUnit_iff_isUnit_det J).2 hJ_det) x.property]
+  exact (hJ_inv.mul hx_int.conjTranspose).mul hJ.isIntMatrix
 
 /-- If the Gram matrix T of the middle space is unimodular (hermitian and invertible over the
 subring R), then so is the Gram matrix `T.splitGram` of the space obtained by adding ϱ hyperbolic

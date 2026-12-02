@@ -47,20 +47,6 @@ Notions from other files:
 
 noncomputable section
 
-/-- The bijection from κ plus a string of length 2ϱ + 1 to the basis indices
-`New.Shape.BesselIndex`: κ goes to the x_i, and the string index a goes to e_a if a < ϱ, to z if
-a = ϱ and to e*_{2ϱ−a} if a > ϱ (e and e* numbered from 0). -/
-def New.Shape.besselIndexEquiv (𝔰 : Shape) : 𝔰.κ ⊕ Fin (2 * 𝔰.ϱ + 1) ≃ 𝔰.BesselIndex :=
-  -- The inverse sends `e_i` to `i`, keeps `κ`, sends `z` to `ϱ` and `e*_i` to `2 ϱ - i`.
-  Equiv.symm <|
-    Equiv.ofBijective
-        (Sum.elim (fun i ↦ Sum.inr ⟨i, by grind⟩)
-          (Sum.elim (Sum.elim Sum.inl fun _ ↦ Sum.inr ⟨𝔰.ϱ, by grind⟩) fun i ↦
-            Sum.inr ⟨2 * 𝔰.ϱ - i, by grind⟩)) <| by
-      -- an injection between finite sets of the same size
-      simp [↓Fintype.bijective_iff_injective_and_card, Function.Injective]
-      grind
-
 namespace New.Data
 
 open Ideal Seesaw
@@ -400,6 +386,26 @@ residue fields. -/
 abbrev chainTamePart : (w : New.FinPlace D.E) → MulChar (ResField w) ℂ :=
   D.liftTamePart (TameChar.pow ϑ (j + 1)) (j + 1)
 
+/-- Let `k`, `k'` be integral finite points of `U(Y_j)`, `U(Y_{j+1})`. The pair character
+`New.pairChar` of the twisted characters at `(k, k')` is the product over the level places of
+`ψ (det k') / ψ (det k)` for the reductions of `k` and `k'`, where `ψ` is the tame character
+`New.Data.chainTamePart`: the tame part is trivial away from the level places. -/
+private lemma pairChar_stdLevel_eq_prod_chainTamePart (k : stdLevel D.E (D.Y j))
+    (k' : stdLevel D.E (D.Y (j + 1))) :
+    pairChar (rankTwist (D.chainChar ϑ (j + 1)) (D.Y j))
+        (rankTwist (D.chainChar ϑ (j + 1)) (D.Y (j + 1)))
+        (((1, k.val), 1, k'.val) : New.G D.E (D.signsY j) × New.G D.E (D.signsY (j + 1))) =
+      ∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
+        chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x)
+            (reduceFamily (D.levelPlaces ϑ).placeAt k' x).val.det /
+          chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x)
+            (reduceFamily (D.levelPlaces ϑ).placeAt k x).val.det := by
+  have h_tame : ∀ u ∉ Set.range (D.levelPlaces ϑ).placeAt, chainTamePart ϑ j u = 1 :=
+    (D.descentPair (TameChar.pow ϑ (j + 1)) (j + 1)).tame_eq_one
+  rw [Finset.prod_div_distrib]
+  simp [D.hasWeight_liftChar.hasWeight_rankTwist.apply_det_eq_prod
+    (D.levelPlaces ϑ).apart.injective h_tame, reduceFamily, chainTamePart, div_eq_mul_inv]
+
 /-- Let `k`, `k'` be integral finite points of `U(Y_j)`, `U(Y_{j+1})` with reductions `g`, `g'` at
 the level places. Assume `g' ι = ι g` at each of them, where `ι = inclMatrix _ (D.inclY j)` is the
 matrix of the inclusion `Y_j → Y_{j+1}`, so that `g' ι` is the submatrix of the columns of `g'`
@@ -442,23 +448,9 @@ lemma thetaKernelY_omega_pointDatumY_eq_smul {k : stdLevel D.E (D.Y j)}
         modDatum (D.spaceY j) (D.spaceY (j + 1)) 𝔪
           (Pi.single (inclMatrix 𝔪.ResidueRing (D.inclY j)) 1) Fock.vacVector :=
     (modDatum_vacVector (D.spaceY j) (D.spaceY (j + 1)) _).symm
-  -- The tame part of the character is trivial away from the level places, so on integral points
-  -- the character of the determinant is the product of the tame parts at the level places.
-  have h_tame : ∀ u ∉ Set.range (D.levelPlaces ϑ).placeAt, chainTamePart ϑ j u = 1 :=
-    (D.descentPair (TameChar.pow ϑ (j + 1)) (j + 1)).tame_eq_one
-  have h_char :
-      pairChar (rankTwist (D.chainChar ϑ (j + 1)) (D.Y j))
-          (rankTwist (D.chainChar ϑ (j + 1)) (D.Y (j + 1)))
-          (((1, k.val), 1, k'.val) : New.G D.E (D.signsY j) × New.G D.E (D.signsY (j + 1))) =
-        ∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
-          chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x)
-              (reduceFamily (D.levelPlaces ϑ).placeAt k' x).val.det /
-            chainTamePart ϑ j ((D.levelPlaces ϑ).placeAt x)
-              (reduceFamily (D.levelPlaces ϑ).placeAt k x).val.det := by
-    rw [Finset.prod_div_distrib]
-    simp [D.hasWeight_liftChar.hasWeight_rankTwist.apply_det_eq_prod
-      (D.levelPlaces ϑ).apart.injective h_tame, reduceFamily, chainTamePart, div_eq_mul_inv]
-  rw [← h_char, h_datum]
+  -- On integral points the character of the determinant is the product of the tame parts at the
+  -- level places (`pairChar_stdLevel_eq_prod_chainTamePart`).
+  rw [← pairChar_stdLevel_eq_prod_chainTamePart ϑ j k k', h_datum]
   exact Exchange.pairWeil_modDatum_single k k' h_fixes
 
 end ChainData
@@ -618,7 +610,6 @@ lemma negCount_signsW (j : D.LiftIndex) : negCount (D.signsW j) = D.m - j := by
 private lemma colsPlus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex)
     {i : ℕ} (hi : D.posRank j < i) : (D.descentPair ϑ j).colsPlus τ i = 0 := by
   have h_far := D.targetParameter_add_liftWeight_gap j τ (i - 1)
-  have h_gap : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   rw [ite_eq_right (by omega)] at h_far
   dsimp only [descentPair]
   rw [Int.toNat_eq_zero]
@@ -659,6 +650,55 @@ lemma sum_Ioo_posRank_columnCount_descentPair (ϑ : D.TameChar) (τ : D.Φ) (j :
       rw [sum_Ico_reflect ((D.descentPair ϑ j).colsMinus τ) 1 h_card.le.step, h_card]
       simp
 
+/-- For an infinite place `τ` and lift index `j`, put `a = D.posRank j`, `ς = D.targetParameter τ`
+and `w = D.liftWeight j τ`. Entry `p` of the doubled descent parameter is `D.r - 2 a + 2 ℓ`, where
+`ℓ` is `ς_p + w` for `p < a`, `⌊D.t / 2⌋ - (p - a)` for `a ≤ p < a + D.t`, and
+`ς_{p - D.t} + w` otherwise. -/
+private def descentParameterEntry (τ : D.Φ) (j : D.LiftIndex) (p : ℕ) : ℤ :=
+  let a := D.posRank j
+  let ℓ : ℤ :=
+    if p < a then D.targetParameter τ p + D.liftWeight j τ
+    else if p < a + D.t then D.t / 2 - (p - a)
+    else D.targetParameter τ (p - D.t) + D.liftWeight j τ
+  D.r - 2 * a + 2 * ℓ
+
+/-- Let `ϑ` be a tame character, `τ` an infinite place, `j` a lift index and `p + 1 < D.r + D.t`.
+Then entry `p` of `D.descentParameterEntry τ j` is entry `p + 1` plus `2 κ (p + 1) + 2`, where
+`κ` is the column count of `D.descentPair ϑ j` at `τ`. -/
+private lemma descentPair_step (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex) {p : ℕ}
+    (hp : p + 1 < card (D.RowIndex ⊕ Fin D.t)) :
+    D.descentParameterEntry τ j p = D.descentParameterEntry τ j (p + 1) +
+      2 * (D.descentPair ϑ j).columnCount τ (p + 1) + 2 := by
+  have h_card : card (D.RowIndex ⊕ Fin D.t) = D.r + D.t := D.card_rowIndex_sum_fin
+  let a := D.posRank j
+  -- Entries `ς_q + w` are at least `halfGap` for `q < a` and at most `-halfGap` otherwise, and
+  -- `t / 2 < halfGap`. This decides each maximum, minimum and positive part in the column counts.
+  have h_far (q : ℕ) : if q < a then D.halfGap ≤ D.targetParameter τ q + D.liftWeight j τ
+      else D.targetParameter τ q + D.liftWeight j τ ≤ -D.halfGap :=
+    D.targetParameter_add_liftWeight_gap j τ q
+  have h_gap : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
+  have h_columnCount : (D.descentPair ϑ j).columnCount τ (p + 1) =
+      (D.descentPair ϑ j).colsPlus τ (p + 1) +
+        (D.descentPair ϑ j).colsMinus τ (D.r + D.t - (p + 1)) := by
+    grind
+  rw [h_columnCount]
+  by_cases h_above : p < a
+  · -- Only `colsPlus` counts: the step from `ς_p + w` to `ς_{p+1} + w` or to the string.
+    have h_anti : D.targetParameter τ (p + 1) < D.targetParameter τ p :=
+      D.targetParameter_strictAnti τ p.lt_add_one
+    have h_minus : (D.descentPair ϑ j).colsMinus τ (D.r + D.t - (p + 1)) = 0 :=
+      D.colsMinus_descentPair_eq_zero ϑ τ j (by have := D.t_odd.pos; omega)
+    rw [h_minus]
+    grind [descentParameterEntry, descentPair]
+  have h_plus : (D.descentPair ϑ j).colsPlus τ (p + 1) = 0 :=
+    D.colsPlus_descentPair_eq_zero ϑ τ j (by omega)
+  rw [h_plus]
+  -- Only `colsMinus` counts: inside the string there are no columns, and below it the step is to
+  -- `ς_{p+1-t} + w` from the string or `ς_{p-t} + w`.
+  have h_anti : D.targetParameter τ (p - D.t + 1) < D.targetParameter τ (p - D.t) :=
+    D.targetParameter_strictAnti τ (p - D.t).lt_add_one
+  grind [descentParameterEntry, descentPair]
+
 /-- Let `ϑ` be a tame character, `τ` an infinite place, `j` a lift index and `p < r + t`. At `τ`,
 entry `p` of twice the Harish-Chandra parameter (`hcParameter`) of the weight of forms on
 `V = I_{r+t}` of the `j`-th descent pair `D.descentPair ϑ j` is `r - 2 a + 2 ℓ`. With
@@ -676,53 +716,20 @@ lemma hcParameter_descentPair (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex) {p
           else D.targetParameter τ (p - D.t) + D.liftWeight j τ : ℤ) := by
   have h_card : card (D.RowIndex ⊕ Fin D.t) = D.r + D.t := D.card_rowIndex_sum_fin
   let a : ℕ := D.posRank j
-  let ℓ (p : ℕ) : ℤ :=
-    if p < a then D.targetParameter τ p + D.liftWeight j τ
-    else if p < a + D.t then D.t / 2 - (p - a)
-    else D.targetParameter τ (p - D.t) + D.liftWeight j τ
-  let L (p : ℕ) : ℤ := D.r - 2 * a + 2 * ℓ p
+  let L := D.descentParameterEntry τ j
   have ha : a < card (D.RowIndex ⊕ Fin D.t) := by grind [j.prop, D.t_odd.pos, D.r_add_one]
-  -- The columns of `descentPair` are defined as the steps of the list `L`.
-  have h_step (p : ℕ) (hp : p + 1 < card (D.RowIndex ⊕ Fin D.t)) :
-      L p = L (p + 1) + 2 * (D.descentPair ϑ j).columnCount τ (p + 1) + 2 := by
-    -- Entries `ς_q + w` are at least `halfGap` for `q < a` and at most `-halfGap` otherwise, and
-    -- `t / 2 < halfGap`. This decides each maximum, minimum and positive part in the column counts.
-    have h_far (q : ℕ) : if q < a then D.halfGap ≤ D.targetParameter τ q + D.liftWeight j τ
-        else D.targetParameter τ q + D.liftWeight j τ ≤ -D.halfGap :=
-      D.targetParameter_add_liftWeight_gap j τ q
-    have h_gap : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
-    have h_columnCount : (D.descentPair ϑ j).columnCount τ (p + 1) =
-        (D.descentPair ϑ j).colsPlus τ (p + 1) +
-          (D.descentPair ϑ j).colsMinus τ (D.r + D.t - (p + 1)) := by
-      grind
-    rw [h_columnCount]
-    by_cases h_above : p < a
-    · -- Only `colsPlus` counts: the step from `ς_p + w` to `ς_{p+1} + w` or to the string.
-      have h_anti : D.targetParameter τ (p + 1) < D.targetParameter τ p :=
-        D.targetParameter_strictAnti τ p.lt_add_one
-      have h_minus : (D.descentPair ϑ j).colsMinus τ (D.r + D.t - (p + 1)) = 0 :=
-        D.colsMinus_descentPair_eq_zero ϑ τ j (by have := D.t_odd.pos; omega)
-      rw [h_minus]
-      grind [descentPair]
-    have h_plus : (D.descentPair ϑ j).colsPlus τ (p + 1) = 0 :=
-      D.colsPlus_descentPair_eq_zero ϑ τ j (by omega)
-    rw [h_plus]
-    -- Only `colsMinus` counts: inside the string there are no columns, and below it the step is to
-    -- `ς_{p+1-t} + w` from the string or `ς_{p-t} + w`.
-    have h_anti : D.targetParameter τ (p - D.t + 1) < D.targetParameter τ (p - D.t) :=
-      D.targetParameter_strictAnti τ (p - D.t).lt_add_one
-    grind [descentPair]
   have h_agree : L a =
       hcParameter (D.descentPair ϑ j).columnCount (D.descentPair ϑ j).detExp
         (card (D.RowIndex ⊕ Fin D.t)) τ a := by
     -- The columns above height `a` cancel the exponent `detExp`.
     have h_odd : D.t % 2 = 1 := Nat.odd_iff.1 D.t_odd
     have hL : L a = D.r - 2 * a + 2 * (D.t / 2) := by
-      simp [L, ℓ, D.t_odd.pos]
+      simp [L, descentParameterEntry, a, D.t_odd.pos]
     rw [hL, hcParameter, diagramWeight_apply, sum_Ioo_posRank_columnCount_descentPair,
       DescentPair.detExp, mixedDetExp, h_card]
     omega
-  exact hcParameter_eq_of_steps τ L h_step ha h_agree p hp
+  -- The columns of `descentPair` are defined as the steps of the list `L`.
+  exact hcParameter_eq_of_steps τ L (fun _ hq ↦ D.descentPair_step ϑ τ j hq) ha h_agree p hp
 
 /-- The system of centres (`New.CentreSystem`) at τ for the j-th descent pair: its stem is the
 doubled target parameter {2ς_p : p < r}, and its only centre is the down centre `.inr (j - 1)`, at

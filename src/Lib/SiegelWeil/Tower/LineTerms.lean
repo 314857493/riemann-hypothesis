@@ -1,7 +1,7 @@
 module
 
 public import Lib.Weil.MixedModel.AdaptedSplitting
-import Lib.ClassField.HeckeCharacter.SplitTameCharacters
+import Lib.ClassField.HeckeCharacter.SplittingCharacters
 public import Lib.Weil.DualPair.WeilAction -- shake: keep (needed public by an exposed definition)
 
 /-!
@@ -107,8 +107,7 @@ omit [WeilData E]
 is `g`. -/
 lemma iCoord_levi_iAdelic (m : GL Unit (𝔸 E)) (g : G E s) :
     A.iCoord * ((A.levi (m, g)).adeleMatrix * A.iAdelic) = g.adeleMatrix := by
-  simp [Splitting.levi, Matrix.mul_assoc, G.adeleMatrix_ofMatrix, Matrix.add_mul, coord_mul_frame,
-    coord_mul_frame_mul]
+  simp [levi_mul_iAdelic, coord_mul_frame_mul]
 
 private lemma lineLevi_inv (c : (𝔸 E)ˣ) (h : G E t) :
     (lineLevi X (c, h))⁻¹ = X.levi (GeneralLinearGroup.scalar Unit c, h⁻¹) := by
@@ -123,11 +122,8 @@ lemma lineLevi_inv_mul_kAdelic_mul_levi (u c : (𝔸 E)ˣ) (g : G E s) (h : G E 
         (X.kAdelic * (A.kCoord * (A.levi (GeneralLinearGroup.scalar Unit u, g)).adeleMatrix)) =
       (↑(c * u) : 𝔸 E) • (X.kAdelic * A.kCoord) := by
   rw [lineLevi_inv, ← Matrix.mul_assoc, X.actsOnFrame_levi _ _]
-  simp only [GeneralLinearGroup.coe_scalar, scalar_apply, Splitting.levi, Matrix.mul_assoc,
-    coe_units_inv, inv_subsingleton, diagonal_conjTranspose, MonoidHom.mk'_apply,
-    ← smul_eq_diagonal_mul, Matrix.mul_smul, diagonal_apply_eq, Ring.inverse_invertible,
-    invOf_units, G.adeleMatrix_ofMatrix, Matrix.mul_add, coord_mul_frame_mul, add_zero, smul_smul,
-    mul_comm, Units.val_mul]
+  simp [A.adeleMatrix_levi, Matrix.mul_add, ← Matrix.mul_assoc A.kCoord, ← smul_eq_diagonal_mul,
+    Matrix.mul_assoc, smul_smul, mul_comm]
 
 /-- The Levi element of `A` acting by the scalar `u` on its line, on the right, and the inverse of
 `lineLevi X (c, h)`, on the left, scale the rank-one map `X.lAdelic * A.lCoord` by the conjugate of
@@ -138,12 +134,37 @@ lemma lineLevi_inv_mul_lAdelic_mul_levi (u c : (𝔸 E)ˣ) (g : G E s) (h : G E 
       star (↑(c * u)⁻¹ : 𝔸 E) • (X.lAdelic * A.lCoord) := by
   rw [lineLevi_inv, ← Matrix.mul_assoc, X.levi_mul_lAdelic _ _,
     A.lCoord_mul_adeleMatrix (A.actsOnFrame_levi _ _)]
-  simp only [coe_units_inv, GeneralLinearGroup.coe_scalar, scalar_apply, inv_subsingleton,
-    diagonal_apply_eq, Ring.inverse_invertible, invOf_units, diagonal_conjTranspose, Pi.star_def,
-    ← smul_eq_diagonal_mul, Matrix.mul_smul, Matrix.mul_assoc, smul_smul, mul_comm,
-    _root_.mul_inv_rev, Units.val_mul, star_mul']
+  simp [Pi.star_def, ← smul_eq_diagonal_mul, Matrix.mul_assoc, smul_smul, mul_comm]
 
 end
+
+/-- For a partner space `T` of rank `card m`, characters `b`, `b'`, elements `k ∈ G(T)`, an idele
+`c`, `h ∈ G(V)` and a Schwartz function `φ` on `Hom(T, V')`, taking the zero term along the line of
+`X` intertwines `pairWeil` at `(k, lineLevi X (c, h))` with characters `(b, b' * upsilonU1)` with
+`pairWeil` at `(k, h)` with characters `(b, b')`, scaled by
+`(b.spaceChar (card m) c)⁻¹ * (√|c| ^ card m)⁻¹`. -/
+private lemma homTarget_zeroTerm_pairWeil_lineLevi {m : Type} [Fintype m] [DecidableEq m]
+    {σ : m → ℤˣ} (T : Space E m σ) (b b' : AutChar E) (k : G E σ) (c : (𝔸 E)ˣ) (h : G E t)
+    (φ : 𝒮 (T.hom V')) :
+    (X.homTarget T).zeroTerm (pairWeil T V' b (b' * upsilonU1) (k, lineLevi X (c, h)) φ) =
+      (((b.spaceChar (card m)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card m : ℂ)⁻¹) •
+        pairWeil T V b b' (k, h) ((X.homTarget T).zeroTerm φ) := by
+  simpa [lineLevi] using X.homTarget_zeroTerm_pairWeil T b b' _ h _
+    (X.actsOnFrame_levi (.scalar _ c⁻¹) h) (iCoord_levi_iAdelic X _ h) k φ
+
+/-- For a partner space `T` of rank `card m`, characters `b`, `b'`, an idele `u`, elements
+`g ∈ G(W)`, `k ∈ G(T)` and a Schwartz function `φ` on `Hom(W', T)`, taking the zero term along the
+line of `A` intertwines `pairWeil` at `(A.levi (scalar u, g), k)` with characters
+`(b * upsilonU1, b')` with `pairWeil` at `(g, k)` with characters `(b, b')`, scaled by
+`(b'.spaceChar (card m) u)⁻¹ * √|u| ^ card m`. -/
+private lemma homSource_zeroTerm_pairWeil_levi {m : Type} [Fintype m] [DecidableEq m]
+    {σ : m → ℤˣ} (T : Space E m σ) (b b' : AutChar E) (u : (𝔸 E)ˣ) (g : G E s) (k : G E σ)
+    (φ : 𝒮 (W'.hom T)) :
+    (A.homSource T).zeroTerm (pairWeil W' T (b * upsilonU1) b' (A.levi (.scalar _ u, g), k) φ) =
+      (((b'.spaceChar (card m)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card m) •
+        pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) := by
+  simpa using A.homSource_zeroTerm_pairWeil T b b' _ g _
+    (A.actsOnFrame_levi (.scalar _ u) g) (iCoord_levi_iAdelic A _ g) k φ
 
 /-- Equivariance of `lineTerm` under Levi elements. `lineTerm A X β ξ` is the term at the adele `ξ`
 from data on `Hom(W', V')` to data on `Hom(W, V)`, in one of two models chosen by `β`. Let the idele
@@ -169,18 +190,17 @@ lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (
       (b b' : AutChar E) (k : G E σ) (φ : 𝒮 (T.hom V')) :
       (X.homTarget T).zeroTerm (pairWeil T V' b (b' * upsilonU1) (k, lineLevi X (c, h)) φ) =
         (((b.spaceChar (card m)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card m : ℂ)⁻¹) •
-          pairWeil T V b b' (k, h) ((X.homTarget T).zeroTerm φ) := by
-    simpa [lineLevi] using X.homTarget_zeroTerm_pairWeil T b b' _ h _
-      (X.actsOnFrame_levi (.scalar _ c⁻¹) h) (iCoord_levi_iAdelic X _ h) k φ
+          pairWeil T V b b' (k, h) ((X.homTarget T).zeroTerm φ) :=
+    homTarget_zeroTerm_pairWeil_lineLevi X T b b' k c h φ
   have h_source {m : Type} [Fintype m] [DecidableEq m] {σ : m → ℤˣ} (T : Space E m σ)
       (b b' : AutChar E) (k : G E σ) (φ : 𝒮 (W'.hom T)) :
       (A.homSource T).zeroTerm (pairWeil W' T (b * upsilonU1) b' (A.levi (.scalar _ u, g), k) φ) =
         (((b'.spaceChar (card m)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card m) •
-          pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) := by
-    simpa using A.homSource_zeroTerm_pairWeil T b b' _ g _
-      (A.actsOnFrame_levi (.scalar _ u) g) (iCoord_levi_iAdelic A _ g) k φ
-  -- The scalars given by the two laws agree with the stated one: if `u = 1` or the ranks are equal,
-  -- the powers of the splitting character and of the norm at `u` match, by field arithmetic.
+          pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) :=
+    homSource_zeroTerm_pairWeil_levi A T b b' u g k φ
+  -- The scalars given by the two laws agree with the stated one: adding a hyperbolic plane leaves
+  -- `spaceChar` unchanged (`spaceChar_add_two_mul`), and if `u = 1` or the ranks are equal, the
+  -- powers of the character and of the norm at `u` match by field arithmetic.
   obtain ⟨h_scalar_k, h_scalar_l⟩ :
       (((a * upsilonU1).spaceChar (card r')).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card r' *
         (((a.spaceChar (card n)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card n : ℂ)⁻¹) =
@@ -192,19 +212,16 @@ lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (
     have h_abs (y : (𝔸 E)ˣ) : (√(ideleAbs y) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr
         ((Real.sqrt_ne_zero ideleAbs_nonneg_and_ne_zero.1).mpr ideleAbs_nonneg_and_ne_zero.2)
+    have h_char (k : ℕ) : (a * upsilonU1).spaceChar (k + 2) = a.spaceChar k := by
+      simpa using a.spaceChar_add_two_mul (k := k) (l := 1)
     obtain hu | hu := hu
-    · simp only [AutChar.spaceChar, map_mul, baseChange_upsilonU1, X.card_eq, card_unique, mul_one,
-        pow_add, inv_pow, Subgroup.coe_mul, SubmonoidClass.coe_pow, InvMemClass.coe_inv, hu,
-        ContinuousMonoidHom.mul_apply, map_one, ContinuousMonoidHom.pow_apply, one_pow,
-        circleChar_inv_apply, inv_one, Circle.coe_one, Real.sqrt_one, Complex.ofReal_one,
-        Circle.coe_mul, Circle.coe_inv, Circle.coe_pow, _root_.mul_inv_rev, inv_inv, one_mul,
-        one_div, A.card_eq, x]
+    · simp only [x, X.card_eq, A.card_eq, h_char, hu, card_unique, mul_one, map_one,
+        Circle.coe_one, Real.sqrt_one, Complex.ofReal_one, pow_add, inv_one, one_pow, one_mul,
+        one_div]
       exact ⟨by ring, by field_simp [Circle.coe_ne_zero, h_abs]⟩
-    · simp only [AutChar.spaceChar, map_mul, baseChange_upsilonU1, X.card_eq, hu, card_unique,
-        mul_one, pow_add, inv_pow, Subgroup.coe_mul, SubmonoidClass.coe_pow, InvMemClass.coe_inv,
-        ContinuousMonoidHom.mul_apply, ContinuousMonoidHom.pow_apply, circleChar_inv_apply,
-        Circle.coe_mul, Circle.coe_pow, Circle.coe_inv, _root_.mul_inv_rev, inv_inv, pow_mul',
-        mul_pow, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, A.card_eq, x]
+    · simp only [x, X.card_eq, A.card_eq, h_char, hu, card_unique, mul_one, map_mul,
+        Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, pow_add,
+        pow_mul', mul_pow]
       exact ⟨by field_simp [Circle.coe_ne_zero, h_abs], by field_simp [Circle.coe_ne_zero, h_abs]⟩
   -- In each model move `ϱ` across `pairWeil`, which rescales `ξ`, then apply the two laws.
   cases β
@@ -335,9 +352,9 @@ lemma lineTerm_eq_slice (β : Bool) (a : 𝔸 E) :
   have h_point (v : Unit × Unit → 𝔸 E) :
       ((lineTermSplitting A X β).lAdelic * (lineTermBasis W V)⁻¹.valᴴ) *ᵥ (0 ⊕ᵥ v) =
         ((planeSplitting A X).iAdelic * (planeModel W V β).lAdelic) *ᵥ v := by
-    simp [lineTermSplitting, lineTermBasis, Splitting.comp, lAdelic, iAdelic, ← map_inv,
-      ratMap_mul_toAdele, fromCols_map, fromBlocks_conjTranspose, fromCols_mul_fromBlocks,
-      Matrix.mul_assoc, -coe_units_inv]
+    rw [lineTermSplitting, comp_lAdelic]
+    simp [lineTermBasis, ← map_inv, fromBlocks_conjTranspose, fromCols_mul_fromBlocks,
+      -coe_units_inv]
   ext1 f
   simp [lineTerm_eq_comp_zeroTerm, slice, ← h_point, lineTermSplitting, ← zeroTerm_rho_iAdelic,
     ← zeroTerm_comp, -coe_units_inv]

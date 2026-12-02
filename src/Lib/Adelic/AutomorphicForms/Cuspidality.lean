@@ -103,8 +103,8 @@ noncomputable def cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : �
 /-- The cuspidality constant `cuspConst E n N` is at least `1`. -/
 lemma one_le_cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : ℕ) :
     1 ≤ cuspConst E n N := by
-  rw [cuspConst, rootDiscr_def, ← add_assoc]
-  bound
+  rw [cuspConst, ← add_assoc]
+  exact le_add_of_nonneg_left (by positivity [rootDiscr_pos E])
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   {V : Space E n s} {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ}
@@ -491,11 +491,10 @@ theorem Space.isCocompact_radical (W : Space E n s) {X : Matrix n n E} (hX : X�
   let y : Matrix n n (𝔸 E) := W.adelicCoords Y
   have a_iso : aᴴ * (stdForm E s * a) = 0 := Space.adelicCoords_gram_eq_zero hX
   have y_orth : aᴴ * (stdForm E s * y) = 0 := Space.adelicCoords_gram_eq_zero hb
-  obtain ⟨C, hC, h_cover⟩ : ∃ C : Set (Matrix n n (𝔸 E)), IsCompact C ∧
-      ∀ c : Matrix n n (𝔸 E), ∃ γ ∈ ratMatrices E n n, γ + c ∈ C :=
-    IsCovolOneLattice.exists_compact_cover (ratMatrices E n n)
+  obtain ⟨C, hC, h_cover⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E n n) rfl
   have h_near (c : Matrix n n (𝔸 E)) : ∃ r : Matrix n n E, c - r.map toAdele ∈ C := by
-    obtain ⟨_, ⟨r, rfl⟩, hr⟩ := h_cover c
+    obtain ⟨r, hr⟩ := h_cover c
     exact ⟨-r, by simpa [Matrix.map_neg, add_comm] using hr⟩
   choose r hr using h_near
   -- The compact set is cut out by the image of `C × C` under the parametrisation `φ`.
@@ -503,7 +502,8 @@ theorem Space.isCocompact_radical (W : Space E n s) {X : Matrix n n E} (hX : X�
     simp [mul_sub, ← mul_assoc (stdForm E s), ← mul_assoc aᴴ _ c, ← mul_assoc aᴴ _ d, y_orth, a_iso]
   let φ (p : Matrix n n (𝔸 E) × Matrix n n (𝔸 E)) : G E s :=
     ofMatrix (radicalElem (stdForm E s) ((y * p.fst - a * p.snd) * aᴴ))
-      (Reduction.gram_radicalElem conjTranspose_stdForm a_iso (h_orth p.fst p.snd))
+      (Reduction.gram_radicalElem (J := stdForm E s) conjTranspose_stdForm a_iso
+        (h_orth p.fst p.snd))
   have hφ : Continuous φ := by
     simp only [G.continuous_iff, φ, adeleMatrix_ofMatrix, radicalElem]
     fun_prop
@@ -594,7 +594,7 @@ compact open subgroup of `Gf E n` inside the standard level, called a level, and
 about `1`. A bounded continuous function `F` that is fixed by a cusp kernel `e` and by `J`, and left
 invariant under the rational points of the radical `N_A`, is bounded at `g y`, for `y` real, by its
 oscillation `D` on `g Z_δ y`. -/
-theorem Space.norm_le_of_oscillation [Nonempty n] (he : IsCuspKernel B e) {X : Matrix n n E}
+theorem Space.norm_le_of_oscillation (he : IsCuspKernel B e) {X : Matrix n n E}
     (hX_ne : X ≠ 0) (hX : Xᴴ * (V.J * X) = 0) {J : Subgroup (Gf E n)} [hJ : IsLevel J] {δ : ℝ}
     {g : G E s} (h_cover : (V.move g).RadicalCovered X δ J) (h_cont : Continuous F) {T : ℝ}
     (hT : ∀ x : G E s, ‖F x‖ ≤ T) (h_fix : realConv e F = F) (h_level : HasLevel F J)
@@ -645,7 +645,6 @@ a form of type `e` for `V`, that is, a bounded automorphic function fixed by rig
 isotropic subspaces vanish. -/
 theorem Space.IsForm.isCuspidal (hF : V.IsForm e F) (he : IsCuspKernel B e) : V.IsCuspidal F := by
   refine ⟨hF.continuous, hF.rat_mul, fun g X hX_ne hX ↦ ?_⟩
-  have : Nonempty n := (Function.ne_iff.1 hX_ne).nonempty
   obtain ⟨T, hT⟩ := hF.bounded
   have h_inv : ((V.move g).Γ ⊓ (V.move g).radical X).FixesLeft fun x : G E s ↦ F (g * x) :=
     fun γ hγ ↦ Space.fixesLeft_move hF.rat_mul g γ hγ.1
@@ -753,7 +752,7 @@ lemma exists_norm_sub_le_half (he : IsCuspKernel B e) (j : ℕ) : ∃ δ₀ : �
   obtain ⟨r, hr_pos, h_translate⟩ : ∃ r : ℝ, 0 < r ∧ ∀ ⦃u : GInf E s⦄, dist u 1 ≤ r →
       ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖ < (c ^ j)⁻¹ / 2 :=
     Metric.nhds_basis_closedBall.eventually_iff.1
-      ((tendsto_integral_norm_translate_sub α.integrable).eventually_lt_const (by positivity))
+      (α.integrable.tendsto_integral_norm_mul_left_sub.eventually_lt_const (by positivity))
   refine ⟨min r 1, by positivity, fun f T C g u h_cont h_bound h_fix hC h_growth h_near ↦ ?_⟩
   have h_fix_α : realConv α f = f := by
     simpa only [h_fix] using hα f (.of_continuous ⟨T, h_bound⟩ h_cont)

@@ -3,8 +3,9 @@ module
 import Mathlib.Topology.Algebra.Group.Units
 public import Lib.Adelic.Adeles.LocalFactors
 public import Lib.General.LinearAlgebra.PartnerAlgebra
+import Lib.Adelic.Unitary.ComponentsAndBlockSums
 import Lib.General.LinearAlgebra.HermiteForm
-import Lib.SiegelWeil.Tower.LineGaussSums
+import Lib.Weil.TameGaussSum
 
 /-!
 # Matched functions, sections over GL cosets and same-section pairs of matrix functions
@@ -74,6 +75,45 @@ def New.Rows.blockColDatum {n a b R : Type} [Fintype b] [DecidableEq b] [CommRin
   χ⁻¹ (y.submatrix e id).toRows₁.det *
     f (-((y.submatrix e id).toRows₂ * (y.submatrix e id).toRows₁⁻¹))
 
+/-- For finite index types `a` and `b`, a commutative ring `R`, a multiplicative character `χ` of
+`R`, a function `f` on `a × b` matrices over `R`, and an invertible block matrix `k` indexed by
+`b ⊕ a`, split the last `a` rows `x = (x₁ x₂)` of `k⁻¹` by columns and the first `b` columns
+`y = (y₁; y₂)` of `k` by rows. Then
+`χ⁻¹(det x₂) f(x₂⁻¹ x₁) = χ(det k) χ⁻¹(det y₁) f(-(y₂ y₁⁻¹))`. -/
+private lemma New.Rows.blockRowDatum_eq_mul_blockColDatum_refl {a b R : Type} [Fintype a]
+    [DecidableEq a] [Fintype b] [DecidableEq b] [CommRing R] (χ : MulChar R ℂ)
+    (f : Matrix a b R → ℂ) (k : GL (b ⊕ a) R) :
+    χ⁻¹ (invLastRows (.refl _) k).toCols₂.det *
+        f ((invLastRows (.refl _) k).toCols₂⁻¹ * (invLastRows (.refl _) k).toCols₁) =
+      χ k.val.det * (χ⁻¹ (firstCols (.refl _) k).toRows₁.det *
+        f (-((firstCols (.refl _) k).toRows₂ * (firstCols (.refl _) k).toRows₁⁻¹))) := by
+  -- Split `x = (x₁ x₂)` into columns and `y = (y₁; y₂)` into rows: then
+  -- `det y₁ = det x₂ * det k` and `x₁ y₁ + x₂ y₂ = 0`.
+  set x : Matrix a (b ⊕ a) R := invLastRows (.refl _) k
+  set y : Matrix (b ⊕ a) b R := firstCols (.refl _) k
+  -- Jacobi's identity: `det (s; x) * det k = det (s y)`, here for the rows `s = (1 0)`
+  have h_det : y.toRows₁.det = x.toCols₂.det * k.val.det := by
+    set s : Matrix b (b ⊕ a) R := fromCols 1 0 with hs
+    have jacobi : (fromRows s x).det * k.val.det = (s * y).det :=
+      det_fromRows_invLastRows (.refl _) k s
+    rwa [hs, ← x.fromCols_toCols, fromRows_fromCols_eq_fromBlocks, det_fromBlocks_zero₁₂, det_one,
+      one_mul, ← y.fromRows_toRows, fromCols_mul_fromRows, Matrix.one_mul, Matrix.zero_mul,
+      add_zero, eq_comm] at jacobi
+  -- the relation `x y = 0` in blocks
+  have h_ker : x.toCols₁ * y.toRows₁ + x.toCols₂ * y.toRows₂ = 0 := by
+    simpa [← fromCols_mul_fromRows] using invLastRows_mul_firstCols (.refl _) k
+  by_cases hx₂ : IsUnit x.toCols₂.det
+  · -- then `y₁` is invertible and `y₂ = -x₂⁻¹ x₁ y₁`
+    have hy₁ : IsUnit y.toRows₁.det := by simp [h_det, hx₂]
+    have hy₂ : y.toRows₂ = -(x.toCols₂⁻¹ * x.toCols₁ * y.toRows₁) := by
+      simp [add_eq_zero_iff_eq_neg.1 h_ker, Matrix.mul_assoc, hx₂]
+    have h_arg : x.toCols₂⁻¹ * x.toCols₁ = -(y.toRows₂ * y.toRows₁⁻¹) := by simp [hy₂, hy₁]
+    have h_cancel : χ k.val.det * χ⁻¹ k.val.det = 1 := by
+      simp [inv_apply_eq_inv', apply_eq_zero_iff]
+    rw [h_arg, h_det, map_mul, ← mul_assoc, mul_left_comm (χ k.val.det), h_cancel, mul_one]
+  · -- both sides vanish
+    simp [h_det, χ⁻¹.map_nonunit hx₂]
+
 /-- The block determinant functions `Φ (x₁ x₂) = χ⁻¹(det x₂) f(x₂⁻¹ x₁)` (`blockRowDatum`) and
 `Ψ (y₁; y₂) = χ⁻¹(det y₁) f(-(y₂ y₁⁻¹))` (`blockColDatum`) are matched functions for `χ` over the
 whole ring `R` (`AreMatched ⊤`): `Φ` vanishes off the matrices `x_k` formed by the rows `a` of
@@ -84,9 +124,7 @@ lemma New.Rows.areMatched_block {n a b R : Type} [Fintype n] [DecidableEq n] [Fi
     (f : Matrix a b R → ℂ) :
     AreMatched ⊤ e χ (blockRowDatum e χ f) (blockColDatum e χ f) := by
   -- The support conditions hold because a datum with invertible square block completes to an
-  -- invertible block triangular matrix. For the equation of matched functions at `k`, split
-  -- `invLastRows e k = (x₁ x₂)` into columns and `firstCols e k = (y₁; y₂)` into rows: then
-  -- `det y₁ = det x₂ * det k` and `x₁ y₁ + x₂ y₂ = 0`.
+  -- invertible block triangular matrix.
   refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_, (reindexGL e).surjective.forall.2 fun k _ ↦ ?_⟩
   · -- `x = (x₁ x₂)` forms the last rows of `k⁻¹` for `k = (1 0; x₁ x₂)⁻¹`
     have h_unit :
@@ -105,28 +143,7 @@ lemma New.Rows.areMatched_block {n a b R : Type} [Fintype n] [DecidableEq n] [Fi
         χ k.val.det * (χ⁻¹ y.toRows₁.det * f (-(y.toRows₂ * y.toRows₁⁻¹))) by
       simpa [blockRowDatum, blockColDatum, hx, hy, invLastRows, firstCols, ← Function.comp_assoc]
         using h_blocks
-    -- Jacobi's identity: `det (s; x) * det k = det (s y)`, here for the rows `s = (1 0)`
-    have h_det : y.toRows₁.det = x.toCols₂.det * k.val.det := by
-      set s : Matrix b (b ⊕ a) R := fromCols 1 0 with hs
-      have jacobi : (fromRows s x).det * k.val.det = (s * y).det :=
-        det_fromRows_invLastRows (.refl _) k s
-      rwa [hs, ← x.fromCols_toCols, fromRows_fromCols_eq_fromBlocks, det_fromBlocks_zero₁₂, det_one,
-        one_mul, ← y.fromRows_toRows, fromCols_mul_fromRows, Matrix.one_mul, Matrix.zero_mul,
-        add_zero, eq_comm] at jacobi
-    -- the relation `x y = 0` in blocks
-    have h_ker : x.toCols₁ * y.toRows₁ + x.toCols₂ * y.toRows₂ = 0 := by
-      simpa [← fromCols_mul_fromRows] using invLastRows_mul_firstCols (.refl _) k
-    by_cases hx₂ : IsUnit x.toCols₂.det
-    · -- then `y₁` is invertible and `y₂ = -x₂⁻¹ x₁ y₁`
-      have hy₁ : IsUnit y.toRows₁.det := by simp [h_det, hx₂]
-      have hy₂ : y.toRows₂ = -(x.toCols₂⁻¹ * x.toCols₁ * y.toRows₁) := by
-        simp [add_eq_zero_iff_eq_neg.1 h_ker, Matrix.mul_assoc, hx₂]
-      have h_arg : x.toCols₂⁻¹ * x.toCols₁ = -(y.toRows₂ * y.toRows₁⁻¹) := by simp [hy₂, hy₁]
-      have h_cancel : χ k.val.det * χ⁻¹ k.val.det = 1 := by
-        simp [inv_apply_eq_inv', apply_eq_zero_iff]
-      rw [h_arg, h_det, map_mul, ← mul_assoc, mul_left_comm (χ k.val.det), h_cancel, mul_one]
-    · -- both sides vanish
-      simp [h_det, χ⁻¹.map_nonunit hx₂]
+    exact blockRowDatum_eq_mul_blockColDatum_refl χ f k
 
 end BlockPartners
 
@@ -370,9 +387,9 @@ lemma isOpen_setOf_isIntegralUnit : IsOpen {x : F | IsIntegralUnit x} := by
   have hτ : τ ⁻¹' (O : Subring F) ∈ nhds x :=
     (isOpen_O.preimage (by fun_prop)).mem_nhds (by simp [τ, hs])
   filter_upwards [isOpen_O.mem_nhds x_int, hτ] with z z_int hz
-  obtain ⟨-, w, w_int, hw⟩ : IsIntegralUnit (s * z) := by
+  have h_unit : IsIntegralUnit (s * z) := by
     simpa [τ] using isIntegralUnit_one_sub_uniformizer_mul hz
-  exact ⟨z_int, w * s, mul_mem w_int s_int, by rwa [mul_assoc]⟩
+  exact ((isIntegralUnit_mul_iff s_int z_int).1 h_unit).2
 
 omit [DecidableEq n] in
 /-- The primitive `n × a` matrices over a semilocal field (entries in the ring of integers `O`, with

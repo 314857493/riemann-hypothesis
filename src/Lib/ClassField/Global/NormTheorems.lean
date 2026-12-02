@@ -91,13 +91,9 @@ lemma artinMap_surjective : Surjective (artinMap (K := K) Γ) := by
     have h_dec : decompGroup Γ (placeOver v) ≤ U :=
       (v.isPlaceOver_placeOver.artinAt_trivial_iff_decompGroup_le ψ).mp fun x ↦
         hψ (artinAt Γ v x) (MonoidHom.mem_range.mpr ⟨locIdele v x, artinMap_locIdele v x⟩)
-    have h_card :
-        {w : FinPlace F | w.below K = v}.ncard * U.relIndex (decompGroup Γ (placeOver v)) =
-          finrank K F :=
-      v.isPlaceOver_placeOver.ncard_above_mul_relIndex_eq_finrank (L := F) U
     have h_same_q (w : FinPlace F) (hw : w.below K = v) : w.q = v.q :=
       (v.isPlaceOver_placeOver.q_eq_and_comap_ne_self_of_decompGroup_le h_dec w hw).1
-    rw [← h_card, relIndex_eq_one.mpr h_dec, mul_one]
+    rw [← v.isPlaceOver_placeOver.ncard_above_eq_finrank_of_decompGroup_le (L := F) h_dec]
     congr! with w
     exact and_iff_left_of_imp (h_same_q w)
   -- The family `v ↦ #{places of F over v with the same norm}` has density `1`
@@ -117,20 +113,15 @@ a continuous character χ : Gal(Ω/K) → ℚ/ℤ whose kernel acts on Ω as the
 lemma exists_isProGalois_ker_of_isCyclic (h_cyc : IsCyclic Gal(L/K)) :
     ∃ χ : QZChar Gal(Ω/K), IsProGalois (ker χ) L Ω := by
   -- Pull back a faithful character `ψ` of the cyclic group `Gal(L/K)` along restriction `φ`.
-  obtain ⟨φ, hφ⟩ : ∃ φ : Gal(Ω/K) →ₜ* Gal(L/K),
-      ∀ (g : Gal(Ω/K)) (x : L), algebraMap L Ω (φ g • x) = g • algebraMap L Ω x :=
-    exists_galois_restrict _ _ (algebraMap L Ω) (by simp [← algebraMap_apply])
+  let φ : Gal(Ω/K) →ₜ* Gal(L/K) :=
+    ⟨AlgEquiv.restrictNormalHom L, continuous_of_equivariant_emb (algebraMap L Ω)
+      fun g x ↦ g.restrictNormal_commutes L x⟩
   obtain ⟨ψ, hψ⟩ : ∃ ψ : QZChar Gal(L/K), ker ψ = ⊥ :=
     exists_ker_eq_of_isCyclic ⟨⊥, by simp⟩ (quotientBot.isCyclic.mpr h_cyc)
   refine ⟨comap φ ψ, .of_fixingSubgroup_eq (K := K) ?_⟩
-  -- `g` fixes `L` pointwise iff `φ g = 1` iff `ψ (φ g)` is trivial.
-  ext g
-  have h_fix_iff : g ∈ fixingSubgroup Gal(Ω/K) (Set.range (algebraMap L Ω)) ↔ φ g = 1 := by
-    simp only [mem_fixingSubgroup_iff, forall_mem_range, AlgEquiv.ext_iff, AlgEquiv.one_apply]
-    refine forall_congr' fun x ↦ ?_
-    rw [← hφ, (algebraMap L Ω).injective.eq_iff, AlgEquiv.smul_def]
-  rw [h_fix_iff, ← Subgroup.mem_bot, ← hψ]
-  rfl
+  change _ = (ker ψ).comap φ.toMonoidHom
+  rw [hψ, MonoidHom.comap_bot]
+  exact (AlgEquiv.ker_restrictNormalHom (F := K) (K₁ := Ω) L).symm
 
 omit [EmbeddedNumberField K] [EmbeddedNumberField L] in
 variable [NumberField K] [NumberField L] in

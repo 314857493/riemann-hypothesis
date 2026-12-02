@@ -78,14 +78,14 @@ private lemma pow_frobExp_mul_ceilLogLifts_le_sqrt_b {P : Parameters} (D : Data 
 /-- Let `T` be a Frobenius cycle with `N` letters: a cycle of `N` ring maps from a local ring `W`,
 each congruent modulo the prime `p = T.p` to the `P`-th power of the one before, with
 `P = p ^ T.frobExp`; put `q = P ^ N`, the size of the residue field. Let `13 ≤ p < D.x₁`, let
-`0 < T.frobExp ≤ r`, where `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`,
+`T.frobExp ≤ r`, where `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`,
 let `N` be at most the number of infinite places, and let `D.m ≤ T.frobExp * N`. With `k = D.k`,
 `a = D.a` and `θ = 1 / (m ^ 2 f)` for the numerical parameters `m = D.m`, `f = D.f` of the data, the
 size conditions `IsLargeDegree` then hold: `0 < r`, `2 r ≤ k`, `0 < θ ≤ 1`, `a ^ 4 ≤ q` and
 `(N k log q / θ) ^ 5 P ^ (3 r) ≤ a`. -/
 theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : Type}
     [CommRing W] [IsLocalRing W] [CommRing O] (T : FrobeniusCycle N W O) (h13 : 13 ≤ T.p)
-    (hp : T.p < D.x₁) (hfrobExp_pos : 0 < T.frobExp)
+    (hp : T.p < D.x₁)
     (hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p)
     (hN_le : N ≤ Fintype.card D.Φ) (hm_le : D.m ≤ T.frobExp * N) :
     T.IsLargeDegree D.k D.a (D.ceilLogLifts T.p) (1 / (D.m ^ 2 * D.f)) := by
@@ -93,7 +93,7 @@ theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : 
   have hq : T.q = T.p ^ (T.frobExp * N) := (pow_mul _ _ _).symm
   have h_logX₁ : 0 < D.logX₁ := HasLogBound.pos D
   refine
-    { block_pos := hfrobExp_pos.trans_le hfrobExp_le
+    { block_pos := T.frobExp_pos.trans_le hfrobExp_le
       two_mul_block_le := D.nat_le_of_hasLogBound
       proportion_pos := one_div_pos.2 (HasLogBound.pos D)
       proportion_le_one := D.le_of_hasLogBound
@@ -127,12 +127,12 @@ theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : 
       _ ≤ (D.a : ℝ) := D.le_of_hasLogBound
 
 /-- For a Frobenius cycle with `N = ℓ + ℓ` letters, prime `p = T.p` and `P = p ^ T.frobExp`, where
-`0 < T.frobExp ≤ r` and `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`, the
+`T.frobExp ≤ r` and `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`, the
 divisor constant `c = T.divisorConstant D.k a r = N a (P ^ (-2 r) + r ^ 2 / (k P))` for `k = D.k`
 and `a = D.a` satisfies `3 c ≤ 12 a ℓ / (m p)`, with `m = D.m`. -/
 theorem three_mul_divisorConstant_le {P : Parameters} (D : Data P) {N ℓ : ℕ} {W O : Type}
     [CommRing W] [IsLocalRing W] [CommRing O] (T : FrobeniusCycle N W O)
-    (hfrobExp_pos : 0 < T.frobExp) (hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p) (hℓ : ℓ + ℓ = N) :
+    (hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p) (hℓ : ℓ + ℓ = N) :
     3 * T.divisorConstant D.k D.a (D.ceilLogLifts T.p) ≤ 12 * (D.a * ℓ : ℕ) / (D.m * T.p) := by
   -- Each of the two terms of the bracket in `T.divisorConstant` is at most `1 / (m p)`.
   have : Fact T.p.Prime := ⟨T.prime⟩
@@ -140,12 +140,12 @@ theorem three_mul_divisorConstant_le {P : Parameters} (D : Data P) {N ℓ : ℕ}
   have hp_pos : (0 : ℝ) < T.p := mod_cast T.prime.pos
   have hm_pos : (0 : ℝ) < D.m := HasLogBound.pos D
   have hk_pos : (0 : ℝ) < D.k := HasLogBound.pos D
-  have hp_le : T.p ≤ T.P := Nat.le_self_pow hfrobExp_pos.ne' T.p
+  have hp_le : T.p ≤ T.P := Nat.le_self_pow T.frobExp_pos.ne' T.p
   have hP_pos : (0 : ℝ) < T.P := hp_pos.trans_le (mod_cast hp_le)
   have h_first : D.m * T.p ≤ T.P ^ (2 * r) :=
     calc D.m * T.p ≤ T.p ^ r * T.p ^ r :=
           Nat.mul_le_mul (le_pow_clog T.prime.one_lt D.m)
-            (Nat.le_self_pow (hfrobExp_pos.trans_le hfrobExp_le).ne' T.p)
+            (Nat.le_self_pow (T.frobExp_pos.trans_le hfrobExp_le).ne' T.p)
       _ = T.p ^ (2 * r) := by rw [two_mul, pow_add]
       _ ≤ T.P ^ (2 * r) := Nat.pow_le_pow_left hp_le _
   have h_second : (r ^ 2 / (D.k * T.P) : ℝ) ≤ 1 / (D.m * T.p) := by
@@ -355,6 +355,29 @@ theorem IsMarked.exists_frobeniusCycle {P : Parameters} {D : Data P} {p : ℕ} [
 
 end Ring
 
+/-- Let `t` list the a-places that induce `l` or `star l`, each once, and let `i` be even for the
+Frobenius cycle `T` exactly when `t i` induces `l`. Then `D.heckeScalingExponent l` is `D.a` times
+the number of even `i`. -/
+private lemma heckeScalingExponent_eq_mul_card_isEven {P : Parameters} {D : Data P} {p : ℕ}
+    [Fact p.Prime] [PadicPlace p] {l : FinPlace D.E} {N : ℕ} [NeZero N] {W R : Type}
+    [CommRing W] [IsLocalRing W] [CommRing R] {T : FrobeniusCycle N W R} {t : ZMod N → D.Φ}
+    (ht_inj : t.Injective)
+    (ht_range : ∀ σ : D.Φ, σ ∈ Set.range t ↔
+      σ ∈ D.aPlaces ∧ (inducedPlace σ = l ∨ inducedPlace σ = star l))
+    (hT_even : ∀ i : ZMod N, T.isEven i ↔ inducedPlace (t i) = l) :
+    heckeScalingExponent l = D.a * #{i : ZMod N | T.isEven i} := by
+  classical
+  have h_image : {σ ∈ D.aPlaces | inducedPlace σ = l} = image t {i : ZMod N | T.isEven i} := by
+    ext σ
+    simp only [mem_filter, mem_image, mem_univ, true_and, hT_even]
+    constructor
+    · rintro ⟨hσ_top, hσ_ind⟩
+      obtain ⟨i, rfl⟩ : σ ∈ Set.range t := (ht_range σ).2 ⟨hσ_top, .inl hσ_ind⟩
+      exact ⟨i, hσ_ind, rfl⟩
+    · rintro ⟨i, hi, rfl⟩
+      exact ⟨((ht_range (t i)).1 ⟨i, rfl⟩).1, hi⟩
+  rw [heckeScalingExponent, h_image, card_image_of_injective _ ht_inj]
+
 /-- Let `Λ` be a marked set of finite places above `p`, let `l ∈ Λ`, and let `j₀` be a natural
 number. The scaled Hecke operator at `l` acts on `D.SourceForm`, the forms of weight `D.columnCount`
 and level `D.levelX 0`; it is `p ^ A` times the Hecke operator of index `r` at `l`, where
@@ -401,18 +424,8 @@ theorem IsMarked.isOntoUpToColength_scaledHeckeOperator {P : Parameters} {p : �
   have hι (i : ZMod N) (x : l.valuationSubringAtPrime D.E) :
       T.embedding i x = (if T.isEven i then Φ (t i) else (Φ (t i)).comp (starRingEnd D.E)) x := by
     simp only [hT_ι, hT_even, coe_letterEmbedding, embeddingToward]
-  have h_exponent : heckeScalingExponent l = D.a * #{i : ZMod N | T.isEven i} := by
-    have h_image : {σ ∈ D.aPlaces | inducedPlace σ = l} = image t {i : ZMod N | T.isEven i} := by
-      ext σ
-      simp only [mem_filter, mem_image, mem_univ, true_and, hT_even]
-      constructor
-      · rintro ⟨hσ_top, hσ_ind⟩
-        obtain ⟨i, rfl⟩ : σ ∈ Set.range t := (ht_range σ).2 ⟨hσ_top, .inl hσ_ind⟩
-        exact ⟨i, hσ_ind, rfl⟩
-      · rintro ⟨i, hi, rfl⟩
-        exact ⟨((ht_range (t i)).1 ⟨i, rfl⟩).1, hi⟩
-    rw [heckeScalingExponent, h_image, card_image_of_injective _ ht_inj]
-  have hfrobExp_pos : 0 < T.frobExp := h_odd.pos.trans_eq hT_o₀.symm
+  have h_exponent : heckeScalingExponent l = D.a * #{i : ZMod N | T.isEven i} :=
+    heckeScalingExponent_eq_mul_card_isEven ht_inj ht_range hT_even
   have hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p := by
     simpa only [hT_o₀, hT_p] using h_orbits.o₀_le_ceilLogLifts
   have h_large : T.IsLargeDegree D.k D.a (D.ceilLogLifts p) (1 / (D.m ^ 2 * D.f)) := by
@@ -421,11 +434,11 @@ theorem IsMarked.isOntoUpToColength_scaledHeckeOperator {P : Parameters} {p : �
     have h13 : 13 ≤ p := P.thirteen_le_of_chiK_ne_one Fact.out h_nonsplit
     rw [← hT_p] at h13 hp_lt
     simpa only [hT_p] using
-      D.isLargeDegree_of_le_card T h13 hp_lt hfrobExp_pos hfrobExp_le orderOf_le_card_univ hm
+      D.isLargeDegree_of_le_card T h13 hp_lt hfrobExp_le orderOf_le_card_univ hm
   have h_cost : 3 * T.divisorConstant D.k D.a (D.ceilLogLifts p) ≤
       12 * D.heckeScalingExponent l / (D.m * p) := by
     simpa only [hT_p, h_exponent] using
-      D.three_mul_divisorConstant_le T hfrobExp_pos hfrobExp_le T.card_isEven_add_self
+      D.three_mul_divisorConstant_le T hfrobExp_le T.card_isEven_add_self
   -- The constant of the Frobenius cycle is at most the stated one.
   obtain ⟨h_stable, i, hi, h_index⟩ :
       IsOntoUpToColength (p : embValRing) D.integralSourceForms j₀ (hΛ.scaledHeckeOperator ⟨l, hl⟩)

@@ -71,13 +71,14 @@ there is a torus element `a` such that `D` is left invariant under the component
 lemma New.Exchange.exists_torus_mul_quasiReflection_fixes {D : G E s → ℂ}
     (h_rad : ∀ (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
       (g : G E s), D (H'.radicalElement c z * g) = D g)
-    (R : Set (FinPlace E)) (hJ : IsUnit W₀.J) (v : m → E) (σ : Eˣ)
+    (R : Set (FinPlace E)) (v : m → E) (σ : Eˣ)
     (hσ : σ + star (σ : E) = star v ⬝ᵥ W₀.J *ᵥ v) :
     ∃ a : GL Unit (𝔸 E), ∀ g : G E s,
-      D (closurePart R (H.levi (a, W₀.ratEmbed (quasiReflection W₀.conjTranspose_J hJ v σ hσ))) * g)
+      D (closurePart R (H.levi (a,
+        W₀.ratEmbed (quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ))) * g)
         = D g := by
   -- A product of three radical points has such a Levi component.
-  let ρ : U W₀.J := quasiReflection W₀.conjTranspose_J hJ v σ hσ
+  let ρ : U W₀.J := quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ
   let c : Matrix m Unit (𝔸 E) := W₀.x⁻¹.val * (replicateCol Unit v).map toAdele
   have hc : cᴴ * (stdForm E s₀ * c) = toAdele (σ + star ↑σ : E) • 1 := by
     ext1
@@ -148,8 +149,8 @@ lemma New.Exchange.exists_torus_mul_rational_fixes {D : G E s → ℂ}
       exact ⟨(a, _), funext ha, rfl⟩
   -- It contains all quasi-reflections.
   have hΓ (v : m → E) (σ : Eˣ) (hσ : σ + star (σ : E) = star v ⬝ᵥ W₀.J *ᵥ v) :
-      quasiReflection W₀.conjTranspose_J (by simp) v σ hσ ∈ Γ :=
-    (mem_Γ _).2 (exists_torus_mul_quasiReflection_fixes H h_rad R _ v σ hσ)
+      quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ ∈ Γ :=
+    (mem_Γ _).2 (exists_torus_mul_quasiReflection_fixes H h_rad R v σ hσ)
   -- Witt's theorem for the frames `1` and `γ` gives `γ' ∈ Γ` with `γ' * 1 = γ`.
   obtain ⟨γ', hγ'Γ, hγ⟩ :=
     witt_of_quasiReflection_mem exists_isUnit_sub_star W₀.conjTranspose_J (by simp)

@@ -449,11 +449,10 @@ lemma IsLieLine.exists_detects_tangent {R : Type} [CommRing R] [Algebra R k]
     forall_imp_iff_exists_imp.mp id
   refine ⟨T, fun v hv hvT a ↦ ?_⟩
   -- As `c * (star β - b) = 1` on points of `Spec S`, `v - p = L m` for some `m`: `v = m • v₀`.
-  -- (The calls below leave out `Spec.map_comp`: with `← Spec.map_comp_assoc` it makes simp loop.)
+  have : Mono ι := Over.mono_of_mono_left ι
   have h_tangent : specOver.map (fstHom R k k) ≫ (c • (specOver.map v ≫ ι - p)) = 0 := by
-    simp [p, hv, specOver.map, OverMorphism.ext_iff, cancel_mono, Spec.map_inj,
-      CommRingCat.hom_ext_iff, RingHom.ext_iff, AddGrpObj.comp_sub, ← Spec.map_comp_assoc,
-      sub_eq_zero_of_eq, -Spec.map_comp]
+    simp [p, hv, AddGrpObj.comp_sub, specOver.map_comp_assoc, sub_eq_zero_of_eq, cancel_mono,
+      map_bijective.injective.eq_iff, AlgHom.ext_iff]
   obtain ⟨m, hm⟩ := hL.exists_smul_eq (c • (specOver.map v ≫ ι - p)) h_tangent
   -- With `σ` the substitution `ε ↦ m ε`, `hm` says `(1 - r d) • (v - p) + σ ≫ p = σ ≫ v₀` on `ι`.
   have h_v_eq : (1 - r * d) • (specOver.map v ≫ ι - p) +
@@ -464,9 +463,9 @@ lemma IsLieLine.exists_detects_tangent {R : Type} [CommRing R] [Algebra R k]
       ← hv₀] at hm
     exact hm
   have h_scale : ∀ a : S, (v a).fst = (v₀ a).fst ∧ (v a).snd = m * (v₀ a).snd := by
-    simpa [sub_smul, mul_smul, smul_sub, h_tors, p, sub_add, specOver.map, OverMorphism.ext_iff,
-      cancel_mono, Spec.map_inj, CommRingCat.hom_ext_iff, RingHom.ext_iff, TrivSqZeroExt.ext_iff,
-      ← Spec.map_comp_assoc, sub_eq_zero_of_eq, -Spec.map_comp] using h_v_eq
+    simpa [sub_smul, mul_smul, smul_sub, h_tors, p, sub_add, specOver.map_comp_assoc,
+      cancel_mono, map_bijective.injective.eq_iff, AlgHom.ext_iff, TrivSqZeroExt.ext_iff,
+      sub_eq_zero_of_eq] using h_v_eq
   -- `m * (v₀ T).snd = 0`, so either `m = 0` or `v₀` is the zero tangent vector
   obtain ⟨-, hT_snd⟩ := h_scale T
   obtain ⟨-, ha_snd⟩ := h_scale a
@@ -539,7 +538,7 @@ structure IsLocalEquation {J : Type} (c : J → AdelicTorsion E D.Index) {B : Ty
 elements not vanishing at `o` to units, and let `g` divide each `χ (θ j T - T)`. If `a` vanishes
 along the `θ j`, `j ∈ s`, then `g ^ #s` divides `χ a`. -/
 lemma pow_card_dvd_of_sections {O S B J : Type*} [CommRing O] [IsDomain O] [CommRing S]
-    [Algebra O S] [Algebra.FiniteType O S] [Algebra O k] [CommRing B] {o : S →ₐ[O] k} {T : S}
+    [Algebra O S] [Algebra.FiniteType O S] [Algebra O k] [CommSemiring B] {o : S →ₐ[O] k} {T : S}
     (hT : ∀ v : S →ₐ[O] k[ε], (∀ a : S, (v a).fst = o a) → (v T).snd = 0 → ∀ a : S, (v a).snd = 0)
     {θ : J → S →ₐ[O] O} (hθ : θ.Injective) (hθo : ∀ (j : J) (a : S), algebraMap O k (θ j a) = o a)
     {χ : S →+* B} (hχ : ∀ a : S, o a ≠ 0 → IsUnit (χ a)) {g : B}
@@ -584,7 +583,7 @@ element of `S`. Let `χ` send the elements not vanishing at `o` to units, and le
 divide `g` for each `θ j` through `o`. Some `F` vanishes along all `θ j`, and `χ F` divides
 `g ^ N`, where `N` is the number of sections through `o`. -/
 lemma exists_dvd_pow_card_of_sections {O S B J : Type*} [CommRing O] [CommRing S]
-    [Algebra O S] [Algebra O k] [CommRing B] [Finite J] {o : S →ₐ[O] k} {T : S}
+    [Algebra O S] [Algebra O k] [CommSemiring B] [Finite J] {o : S →ₐ[O] k} {T : S}
     (θ : J → S →ₐ[O] O) {χ : S →+* B} (hχ : ∀ a : S, o a ≠ 0 → IsUnit (χ a)) {g : B}
     (hg : ∀ j : J, (∀ a : S, algebraMap O k (θ j a) = o a) →
       χ (algebraMap O S (θ j T) - T) ∣ g) :
@@ -874,8 +873,8 @@ lemma exists_param_pow_card_eq_zero (hw : D.IsGoodAt (ker x.baseHom))
           (c • 𝟙 y.groupScheme) h_fix
           (fun s hs ↦ ⟨⟨t • s, smul_mem_torsionBySet_of_comp_smul_eq_zero e h_dvd hs⟩, rfl⟩) h_van
       have h_point : hq.pointEquiv (specOver.map π ≫ z) =
-          (Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z := by
-        simp [hq.pointEquiv_apply]
+          (Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z :=
+        hq.pointEquiv_precomp (specOver.map π) z
       simpa [sectionCount, ν_eq, placeTorsionMap, h_point] using h_zero
     · -- `vanishesAlong` for `ψ = 𝟙` and the single section `0`, which passes through the closed
       -- point of `z`.
@@ -883,7 +882,7 @@ lemma exists_param_pow_card_eq_zero (hw : D.IsGoodAt (ker x.baseHom))
       replace h_pt : specOver.map π ≫ z = 0 := congrArg Subtype.val h_pt
       have h_count : G ((u ^ sectionCount e (fun _ : Unit ↦ 0)
           ((Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z))) = 0 := by
-        simp [sectionCount, ← hq.linear.map_zero, IsGroupBaseChange.pointEquiv, ← h_pt, hG]
+        simp [sectionCount, ← hq.pointEquiv_precomp, h_pt, hG]
       have h_van : VanishesAlong (hq.pointEquiv z ≫ 𝟙 y.groupScheme) (G : B →+* C) :=
         (h_ker (fun _ : Unit ↦ 0) (Function.injective_of_subsingleton _)
           fun _ ↦ zero_mem _).vanishesAlong (𝟙 _) (by simp) h_count

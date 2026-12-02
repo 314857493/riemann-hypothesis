@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.NumberTheory.Padics.Factorial
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Tactic.Monotonicity.Lemmas
 public import New.Congruences.Lifting.ExponentLattices
@@ -529,10 +530,7 @@ lemma PairingSide.add_add_padicValNat_factorial_le {p : ℕ} [Fact p.Prime]
   -- `a / p ^ J ≤ 2 e ω / p ^ (J + 1) + κ / 4`.
   have hp_two : 2 ≤ p := (Fact.out : p.Prime).two_le
   have h_legendre : (padicValNat p ω'.factorial : ℝ) ≤ ω' / (p - 1) := by
-    rw [le_div_iff₀' (sub_pos.2 (mod_cast hp_two)), ← Nat.cast_pred (by omega),
-      Nat.padicValNat_def]
-    exact_mod_cast (Nat.Prime.sub_one_mul_multiplicity_factorial (n := ω') Fact.out).trans_le
-      (Nat.sub_le _ _)
+    simpa [Nat.padicValNat_def] using TauCeti.multiplicity_factorial_le_div p ω'
   have h_steps : (c : ℝ) ≤ J * (d * ω' + ω' / (p - 1)) := by
     grw [← h_legendre]
     exact_mod_cast hc_le
@@ -577,6 +575,23 @@ lemma JumpLattice.tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul {L : JumpLatti
   rw [← Nat.sub_add_cancel h_height, pow_add, mul_smul]
   exact smul_mem _ _ (h_tau x (frobKisinAinf_zero.le (mem_withOrders_stdOrders_iff.1 hx).1))
 
+/-- Let `L` be a lattice over the coefficient ring `O` on which all of `Γ` acts trivially. Then
+each vector `1 ⊗ t` lies in the Kisin module of `L`: it is invariant, so the forms take values in
+`hodgeFil 0` and in `valueField 0` on it. -/
+private lemma mk_one_mem_kisinModule_of_trivial {L : JumpLattice O}
+    (h_triv : ∀ (g : Γ) (t : L.Carrier), L.ρ g t = t) (t : L.Carrier) :
+    DiagTensor.mk 1 t ∈ L.kisinModule := by
+  have h_fixed (μ : L.Functional) (hμ : μ ∈ L.forms) :
+      μ (DiagTensor.mk 1 t) ∈ hodgeFil 0 ∧ μ (DiagTensor.mk 1 t) ∈ valueField 0 :=
+    mem_hodgeFil_zero_and_mem_valueField_zero_of_fixed fun g ↦ by simpa [h_triv] using hμ t g
+  have h_saturate : DiagTensor.mk 1 t ∈ saturateBy (Submonoid.powers tau) L.ainfLattice :=
+    mem_saturateBy_of_mem (mk_one_mem_ainfLattice t)
+  have h_forms (n : ℕ) (μ : L.Functional) (hμ : μ ∈ L.forms) :
+      μ (φ ^ (n + 1) • DiagTensor.mk 1 t) ∈ hodgeFil 0 := by
+    simpa [h_triv] using (h_fixed μ hμ).1
+  -- So `1 ⊗ t` lies in `kisinAinf`, and forms take values in `valueField 0` on it.
+  exact ⟨⟨h_saturate, h_forms⟩, fun μ hμ ↦ (h_fixed μ hμ).2⟩
+
 /-- On a Kummer chart `k` of `Γ` with ring `𝔖 = k.S ⊂ A_inf`, let `L` be a lattice over the
 coefficient ring `O` on which all of `Γ` acts trivially. Its Kisin module is `𝔖 ⊗ L`: the
 `k.S`-span of the vectors `1 ⊗ t`. -/
@@ -584,17 +599,8 @@ lemma JumpLattice.kisinModule_eq_span_of_trivial {L : JumpLattice O}
     (h_triv : ∀ (g : Γ) (t : L.Carrier), L.ρ g t = t) :
     L.kisinModule = Submodule.span k.S (Set.range (DiagTensor.mk 1)) := by
   -- Each `1 ⊗ t` is invariant, so forms take values in `hodgeFil 0` and in `valueField 0` on it.
-  have h_mk (t : L.Carrier) : DiagTensor.mk 1 t ∈ L.kisinModule := by
-    have h_fixed (μ : L.Functional) (hμ : μ ∈ L.forms) :
-        μ (DiagTensor.mk 1 t) ∈ hodgeFil 0 ∧ μ (DiagTensor.mk 1 t) ∈ valueField 0 :=
-      mem_hodgeFil_zero_and_mem_valueField_zero_of_fixed fun g ↦ by simpa [h_triv] using hμ t g
-    have h_saturate : DiagTensor.mk 1 t ∈ saturateBy (Submonoid.powers tau) L.ainfLattice :=
-      mem_saturateBy_of_mem (mk_one_mem_ainfLattice t)
-    have h_forms (n : ℕ) (μ : L.Functional) (hμ : μ ∈ L.forms) :
-        μ (φ ^ (n + 1) • DiagTensor.mk 1 t) ∈ hodgeFil 0 := by
-      simpa [h_triv] using (h_fixed μ hμ).1
-    -- So `1 ⊗ t` lies in `kisinAinf`, and forms take values in `valueField 0` on it.
-    exact ⟨⟨h_saturate, h_forms⟩, fun μ hμ ↦ (h_fixed μ hμ).2⟩
+  have h_mk (t : L.Carrier) : DiagTensor.mk 1 t ∈ L.kisinModule :=
+    mk_one_mem_kisinModule_of_trivial h_triv t
   refine le_antisymm (fun x hx ↦ ?_) (Submodule.span_le.2 (Set.range_subset_iff.2 h_mk))
   -- The height is `0`, so `x` lies in `A_inf ⊗ L`. The retraction `coordRetract` fixes `x` and
   -- replaces each coefficient `a` by `k.coord₀ a ∈ k.S`.
@@ -615,10 +621,10 @@ lemma JumpLattice.kisinModule_eq_span_of_trivial {L : JumpLattice O}
   rw [h_retract]
   exact sum_mem fun j _ ↦ smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))
 
-/-- In a commutative ring, let `s * E ^ n` and `q ^ (κ + 1)` lie in an ideal `I`. Then
+/-- In a commutative semiring, let `s * E ^ n` and `q ^ (κ + 1)` lie in an ideal `I`. Then
 `s * (u * E + v * q) ^ (n + κ)` lies in `I`: each monomial `E ^ a * q ^ b` with
 `a + b = n + κ` has `a ≥ n` or `b ≥ κ + 1`. -/
-lemma mul_add_pow_mem_of_mul_pow_mem {R : Type*} [CommRing R] {I : Ideal R} {s E q u v : R}
+lemma mul_add_pow_mem_of_mul_pow_mem {R : Type*} [CommSemiring R] {I : Ideal R} {s E q u v : R}
     {n κ : ℕ} (hE : s * E ^ n ∈ I) (hq : q ^ (κ + 1) ∈ I) : s * (u * E + v * q) ^ (n + κ) ∈ I := by
   have hE_colon : (u * E) ^ n ∈ I.colon {s} := by
     simpa [mem_colon_singleton, mul_pow, mul_assoc, mul_comm s] using I.mul_mem_left (u ^ n) hE
@@ -971,6 +977,51 @@ lemma mem_liftIdeal_zero_of_mem_liftIdeal_one_letterFrob {S : PairingSide O} {r 
     rw [padicValNat_factorial_succ] at h_cost
     exact ih _ (mem_liftIdeal_of_eq_mul_smul_sub α β g h_mem h_der) (by omega)
 
+/-- The Galois difference of the monomial `p ^ c * z ^ a * E ^ (n + 1)` trades, after division by
+`zτE`, one factor `E` for a factor `z` at the cost of `p ^ cost 0 (n + 1)`. -/
+private lemma exists_E_pow_lowering (a c n : ℕ) :
+    ∃ (g : k.galMonoid) (α β : Ainf),
+      k.zTau * k.E * (↑(p ^ (c + cost 0 (n + 1)) * k.z ^ (a + 1) * k.E ^ n : k.S) +
+          β * ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) =
+        α * (g • (↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S) : Ainf) -
+          ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) := by
+  -- Choose `g` with `g E = ω E` and `zτ q = ω ^ (n + 1) - 1`, where `υ q = p ^ cost + E b₁`.
+  obtain ⟨g, ω, υ, q, hE, -, h_div, hq⟩ :
+      ∃ (g : k.galMonoid) (ω : Ainfˣ) (υ q : Ainf),
+        g • (k.frobE 0).val = ω.val * (k.frobE 0).val ∧
+        (∀ s : k.S, (k.frobE 0).val ∣ g • s.val - s.val) ∧
+        (k.frobE 0).val ∣ υ * q - p ^ cost 0 (n + 1) ∧
+        k.zTau * q = (ω : Ainf) ^ (n + 1) - 1 :=
+    exists_smul_frobE_eq_mul_and_zTau_mul_eq 0 n.cast_add_one_ne_zero
+  obtain ⟨b₁, hb₁⟩ := h_div
+  have hE' : g • k.E.val = ω * k.E := by simpa [Chart.frobE] using hE
+  have hb₁' : υ * q - p ^ cost 0 (n + 1) = k.E * b₁ := by simpa [Chart.frobE] using hb₁
+  -- `g` multiplies `z` by `1 + τ E v`, hence `z ^ a` by `1 + τ E v b₂`.
+  obtain ⟨v, hv⟩ : k.zTau * k.E ∣ g • k.z - k.z := zTau_mul_E_dvd_smul_sub g k.z
+  have hz : g • (k.z : Ainf) = k.z * (1 + tau * k.E * v) := by
+    rw [zTau] at hv
+    linear_combination hv
+  obtain ⟨b₂, hb₂⟩ : (1 + tau * k.E * v) - 1 ∣ (1 + tau * k.E * v) ^ a - 1 :=
+    sub_one_dvd_pow_sub_one _ a
+  have h_smul : g • (↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S) : Ainf) =
+      p ^ c * (k.z.val ^ a * (1 + tau * k.E * v * b₂)) * (ω ^ (n + 1) * k.E.val ^ (n + 1)) := by
+    simp [hE', hz, mul_pow, eq_add_of_sub_eq hb₂, add_comm]
+  have hq' : k.z.val * tau * q = (ω : Ainf) ^ (n + 1) - 1 := by
+    simpa [zTau, mul_comm tau] using hq
+  -- The derivation by `g`, with multiplier `z υ`, trades one `E` for `p ^ cost z`.
+  let β : Ainf := k.z * b₁ + υ * v * b₂ * ω ^ (n + 1)
+  have h_der : k.zTau * k.E *
+      (↑(p ^ (c + cost 0 (n + 1)) * k.z ^ (a + 1) * k.E ^ n : k.S) +
+        β * ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) =
+      k.z * υ * (g • (↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S) : Ainf) -
+        ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) := by
+    simp only [h_smul, zTau, β]
+    push_cast
+    -- The `b₂` terms cancel; what is left is `υ * hq'` rewritten by `hb₁'`.
+    linear_combination ↑p ^ c * k.z.val ^ (a + 1) * k.E.val ^ (n + 1) *
+      (υ * hq' - tau * k.z.val * hb₁')
+  exact ⟨g, k.z * υ, β, h_der⟩
+
 /-- Trading `E` for `z` at level one, on a Kummer chart `k` with ring `k.S ⊂ A_inf`, coordinate
 `z = k.z` and generator `E = k.E` of ker θ: if `p^c z^a E^n` lies in `S.liftIdeal r 1 i`, if
 `c + d n + v_p(n!) ≤ b` with `d = k.differentBound` and `a + n ≤ κ`, then `p^b z^κ` lies in the same
@@ -985,44 +1036,11 @@ lemma mem_liftIdeal_of_mul_E_pow {S : PairingSide O} {r : ℕ} {i : Letter} {a c
     have h_base : (p : Ainf) ^ c * (k.z : Ainf) ^ a ∈ S.liftIdeal r 1 i := by simpa using h_mem
     exact mem_of_dvd _ (mul_dvd_mul (pow_dvd_pow _ (by omega)) (pow_dvd_pow _ (by omega))) h_base
   | succ n ih =>
-    -- Choose `g` with `g E = ω E` and `zτ q = ω ^ (n + 1) - 1`, where `υ q = p ^ cost + E b₁`.
-    obtain ⟨g, ω, υ, q, hE, -, h_div, hq⟩ :
-        ∃ (g : k.galMonoid) (ω : Ainfˣ) (υ q : Ainf),
-          g • (k.frobE 0).val = ω.val * (k.frobE 0).val ∧
-          (∀ s : k.S, (k.frobE 0).val ∣ g • s.val - s.val) ∧
-          (k.frobE 0).val ∣ υ * q - p ^ cost 0 (n + 1) ∧
-          k.zTau * q = (ω : Ainf) ^ (n + 1) - 1 :=
-      exists_smul_frobE_eq_mul_and_zTau_mul_eq 0 n.cast_add_one_ne_zero
-    obtain ⟨b₁, hb₁⟩ := h_div
-    have hE' : g • k.E.val = ω * k.E := by simpa [Chart.frobE] using hE
-    have hb₁' : υ * q - p ^ cost 0 (n + 1) = k.E * b₁ := by simpa [Chart.frobE] using hb₁
-    -- `g` multiplies `z` by `1 + τ E v`, hence `z ^ a` by `1 + τ E v b₂`.
-    obtain ⟨v, hv⟩ : k.zTau * k.E ∣ g • k.z - k.z := zTau_mul_E_dvd_smul_sub g k.z
-    have hz : g • (k.z : Ainf) = k.z * (1 + tau * k.E * v) := by
-      rw [zTau] at hv
-      linear_combination hv
-    obtain ⟨b₂, hb₂⟩ : (1 + tau * k.E * v) - 1 ∣ (1 + tau * k.E * v) ^ a - 1 :=
-      sub_one_dvd_pow_sub_one _ a
-    have h_smul : g • (↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S) : Ainf) =
-        p ^ c * (k.z.val ^ a * (1 + tau * k.E * v * b₂)) * (ω ^ (n + 1) * k.E.val ^ (n + 1)) := by
-      simp [hE', hz, mul_pow, eq_add_of_sub_eq hb₂, add_comm]
-    have hq' : k.z.val * tau * q = (ω : Ainf) ^ (n + 1) - 1 := by
-      simpa [zTau, mul_comm tau] using hq
-    -- The derivation by `g`, with multiplier `z υ`, trades one `E` for `p ^ cost z`.
-    let β : Ainf := k.z * b₁ + υ * v * b₂ * ω ^ (n + 1)
-    have h_der : k.zTau * k.E *
-        (↑(p ^ (c + cost 0 (n + 1)) * k.z ^ (a + 1) * k.E ^ n : k.S) +
-          β * ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) =
-        k.z * υ * (g • (↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S) : Ainf) -
-          ↑(p ^ c * k.z ^ a * k.E ^ (n + 1) : k.S)) := by
-      simp only [h_smul, zTau, β]
-      push_cast
-      -- The `b₂` terms cancel; what is left is `υ * hq'` rewritten by `hb₁'`.
-      linear_combination ↑p ^ c * k.z.val ^ (a + 1) * k.E.val ^ (n + 1) *
-        (υ * hq' - tau * k.z.val * hb₁')
+    -- One derivation step trades a factor `E` for a factor `z` at the cost `p ^ cost 0 (n + 1)`.
+    obtain ⟨g, α, β, h_der⟩ := exists_E_pow_lowering (k := k) a c n
     have h_step :
         ↑(p ^ (c + cost 0 (n + 1)) * k.z ^ (a + 1) * k.E ^ n : k.S) ∈ S.liftIdeal r 1 i :=
-      mem_liftIdeal_of_eq_mul_smul_sub _ β g h_mem h_der
+      mem_liftIdeal_of_eq_mul_smul_sub α β g h_mem h_der
     -- The cost of the step is `v(n + 1) + d`, and `v((n + 1)!) = v(n + 1) + v(n!)`.
     have h_step_cost : cost 0 (n + 1) = padicValNat p (n + 1) + k.differentBound := by
       rw [cost, ← Nat.cast_succ, padicValInt.of_nat, Nat.padicValNat_def]; simp

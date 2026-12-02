@@ -146,13 +146,9 @@ lemma norm_logDerivMean_le {s : ℂ} {C : ℝ}
     (h_char : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL ψ) s‖ ≤ C)
     (h_twist : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL (quadTwist ψ d)) s‖ ≤ C) :
     ‖logDerivMean d q s‖ ≤ 2 * C + 1 := by
-  have hφ : (1 : ℝ) ≤ φ q := mod_cast totient_pos.2 (NeZero.pos q)
-  have h_sum := norm_sum_le_of_le univ fun ψ _ ↦ norm_sub_le_of_le (h_twist ψ) (h_char ψ)
-  rw [logDerivMean, norm_div, Complex.norm_natCast, div_le_iff₀ (zero_lt_one.trans_le hφ)]
-  refine (norm_sub_le_of_le h_sum norm_one.le).trans ?_
-  rw [sum_const, nsmul_eq_mul, Finset.card_univ, ← Nat.card_eq_fintype_card,
-    DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity]
-  linarith
+  simpa only [logDerivMean, two_mul] using
+    norm_sum_dirichletCharacter_sub_one_div_totient_le
+      (fun ψ ↦ norm_sub_le_of_le (h_twist ψ) (h_char ψ))
 
 /-- Let `d` be a prime and `q ≠ 0`. Let `G_q = logDerivMean d q` be the mean over the characters `ψ`
 mod `q` of the logarithmic derivatives of `L(s, ψ (·/d)) / L(s, ψ)`, less `1 / φ(q)`; here the
@@ -191,28 +187,21 @@ lemma eventually_norm_logDerivMean_div_le : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ
       _ ≤ 10 * l ^ 25 := by linarith [one_le_pow₀ hl_one (n := 25)]
       _ ≤ l ^ 26 := by grw [hl, pow_succ' l 25]
 
-/-- The weighted prime remainder at `exp v` decays faster than any fixed inverse power of
-the logarithmic variable `v`. -/
+/-- **Prime number theorem** in the class `1` mod `q`, with weights `λ(n) = Λ(n) (1 - (n/d))`. Let
+`d` be an odd prime and `q` prime to `d`. For every natural number `B`, the remainder `R_q(exp v)`
+satisfies `|R_q(exp v)| ≤ 1 / v ^ B` for all sufficiently large `v`. The proof applies a Tauberian
+theorem to the Laplace transform of `v ↦ R_q(exp v)`. The estimate also follows from the
+Siegel–Walfisz theorem. -/
 theorem eventually_abs_primeRemainder_exp_le_inv_pow (hd : d ≠ 2) (h_cop : q.Coprime d) (B : ℕ) :
     ∀ᶠ v : ℝ in atTop, |primeRemainder d q (rexp v)| ≤ 1 / v ^ B := by
   -- Apply the Tauberian theorem to `v ↦ R_q(e^v)` and `F(s) = logDerivMean d q s / s`.
   let F : ℂ → ℂ := fun s ↦ logDerivMean d q s / s
   have h_transform (s : ℂ) (hs : 2 < s.re) : (F s - F 1) / (s - 1) =
       ∫ v : ℝ in Set.Ioi 0, (primeRemainder d q (rexp v) : ℂ) * cexp ((1 - s) * v) := by
-    simp [F, integral_primeRemainder hd h_cop hs, ofReal_re_logDerivMean_one hd h_cop]
+    simp [F, integral_primeRemainder hd h_cop (one_lt_two.trans hs),
+      ofReal_re_logDerivMean_one hd h_cop]
   exact eventually_abs_le_inv_pow_of_transform (by fun_prop [primeRemainder, lambdaKSum])
     (fun _ _ hu huv _ ↦ abs_primeRemainder_exp_sub_le hu huv)
     h_transform eventually_norm_logDerivMean_div_le B
-
-/-- **Prime number theorem** in the class `1` mod `q`, with weights `λ(n) = Λ(n) (1 - (n/d))`. Let
-`d` be an odd prime and `q` prime to `d`. For every natural number `B` the remainder
-`primeRemainder d q`, that is `R_q(y) = ∑_{n ≤ y, n ≡ 1} λ(n) (1/n - 1/y) - log y / φ(q) - c_q`,
-satisfies `|R_q(y)| ≤ (log y) ^ (-B)` for all large `y`, by a Tauberian theorem applied to the
-Laplace transform of `v ↦ R_q(e ^ v)`; it also follows from the Siegel–Walfisz theorem. -/
-theorem eventually_abs_primeRemainder_le (hd : d ≠ 2) (h_cop : q.Coprime d) (B : ℕ) :
-    ∀ᶠ y : ℝ in atTop, |primeRemainder d q y| ≤ 1 / y.log ^ B := by
-  have h_bound := eventually_abs_primeRemainder_exp_le_inv_pow hd h_cop B
-  filter_upwards [tendsto_log_atTop.eventually h_bound, eventually_gt_atTop 0] with y hy hy_pos
-  rwa [Real.exp_log hy_pos] at hy
 
 end New

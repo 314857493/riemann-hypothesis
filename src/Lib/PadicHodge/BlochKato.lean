@@ -199,6 +199,23 @@ private lemma mem_span_fixed_coordAction_of_eventually {ι : Type*} [Fintype ι]
   exact span_subset_span (PadicAlgCl p) BdR _ (mem_span_fixed toGp _ h_semilinear
     (fun g hg ↦ ht_sub (hV hg)) (InfiniteGalois.fixingSubgroup_fixedField ⟨_, V.isClosed⟩).le)
 
+/-- For a matrix `W` over `BdRPlus`, integers `k` and a vector `f` over `BdRPlus`, the matrix
+`hodgeMatrix W k = W diag(t ^ k)` sends the vector with coordinates `f i * t ^ (-k i)` to `W f`. -/
+private lemma hodgeMatrix_mulVec_mul_zpow_inv {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (W : Matrix ι ι BdRPlus) (k : ι → ℤ) (f : ι → BdRPlus) :
+    (hodgeMatrix W k *ᵥ fun i ↦ (f i : BdR) * ((tUnit : BdR) ^ k i)⁻¹) =
+      fun i ↦ ((W *ᵥ f) i : BdR) := by
+  rw [hodgeMatrix, ← mulVec_mulVec]
+  have h_diag :
+      (diagonal (fun j ↦ ((tUnit ^ k j : BdRˣ) : BdR))) *ᵥ
+          (fun j ↦ (f j : BdR) * ((tUnit : BdR) ^ k j)⁻¹) =
+        fun j ↦ (f j : BdR) := by
+    funext j
+    rw [mulVec_diagonal, Units.val_zpow_eq_zpow_val, mul_left_comm,
+      mul_inv_cancel₀ (zpow_ne_zero _ tUnit.ne_zero), mul_one]
+  rw [h_diag]
+  exact (funext ((algebraMap BdRPlus BdR).map_mulVec W f)).symm
+
 /-- For an invertible matrix `W` over `BdRPlus` and integers `k`, a vector `b : ι → BdR` has
 `hodgeMatrix W k *ᵥ b` in `(BdRPlus)^ι` if and only if each coordinate `b i` lies in the Hodge
 filtration step `hodgeFil (-k i) = t ^ (-k i) BdRPlus`. -/
@@ -218,17 +235,8 @@ private lemma exists_comp_eq_hodgeMatrix_mulVec_iff {ι : Type*} [Fintype ι] [D
       (hodgeMatrix W k *ᵥ fun i ↦ (f i : BdR) * ((tUnit : BdR) ^ k i)⁻¹) = hodgeMatrix W k *ᵥ b
   have h_mul (f : ι → BdRPlus) :
       (hodgeMatrix W k *ᵥ fun i ↦ (f i : BdR) * ((tUnit : BdR) ^ k i)⁻¹) =
-        fun i ↦ ((W *ᵥ f) i : BdR) := by
-    rw [hodgeMatrix, ← mulVec_mulVec]
-    have h_diag :
-        (diagonal (fun j ↦ ((tUnit ^ k j : BdRˣ) : BdR))) *ᵥ
-            (fun j ↦ (f j : BdR) * ((tUnit : BdR) ^ k j)⁻¹) =
-          fun j ↦ (f j : BdR) := by
-      funext j
-      rw [mulVec_diagonal, Units.val_zpow_eq_zpow_val, mul_left_comm,
-        mul_inv_cancel₀ (zpow_ne_zero _ tUnit.ne_zero), mul_one]
-    rw [h_diag]
-    exact (funext ((algebraMap BdRPlus BdR).map_mulVec W f)).symm
+        fun i ↦ ((W *ᵥ f) i : BdR) :=
+    hodgeMatrix_mulVec_mul_zpow_inv W k f
   simp only [h_mul]
 
 /-- Hodge basis over B_dR. Let `j = toGp : Γ → Gal(Q̄_p/Q_p)` have open image, and let T be
@@ -360,13 +368,8 @@ lemma jump_extensionRep_le [Module.Finite R T] {γ : R →ₐ[ℤ_[p]] ℂ_[p]} 
       ext <;> simp
     rw [← sub_eq_zero, ← map_sub, h_diff, h_vanish]
   -- Near `1`, `f y` is therefore fixed by the twisted Galois action of weight `u`.
-  have h_twist : ∀ᶠ g : Γ in nearOne Γ,
-      (cyclotomicGp (toGp g) ^ (-u)).val • toGp g • f.val y =
-        (cyclotomicGp (toGp g) ^ (0 : ℤ)).val • f.val y :=
-    (f.prop y).mono fun g hg ↦ by
-      rw [zpow_zero, Units.val_one, one_smul]
-      exact hg.symm.trans (h_fix g)
-  exact tate_eq_zero_of_cyclotomicGp_twist (neg_ne_zero.2 hu) (nhds_one_le_map_nearOne Γ h_twist)
+  exact eq_zero_of_twist_fixed_nearOne Γ (neg_ne_zero.2 hu)
+    ((f.prop y).mono fun g hg ↦ hg.symm.trans (h_fix g))
 
 /-- Let `ρ` be a potentially crystalline representation of `Γ` on `T`, with `T` finite free over
 ℤ_p, and let `c : Γ → T` lie in `crysCocycles ρ`, i.e. become a coboundary in `Bmax ⊗ T`. Then for
@@ -455,7 +458,7 @@ def zmodPowToUnits (m : ℕ) : QuotSpan (p ^ m : ℤ_[p]) →+ DiscreteUnits (Pa
     (quotientSpanPowEquivZMod (p := p) m).toAddMonoidHom
 
 /-- Distinct classes modulo `p ^ m` give distinct powers of the chosen primitive root. -/
-lemma zmodPowToUnits_injective (m : ℕ) : Injective (zmodPowToUnits (p := p) m) :=
+lemma zmodPowToUnits_injective (m : ℕ) : Function.Injective (zmodPowToUnits (p := p) m) :=
   (rootPowHom (PadicAlgCl p) (p ^ m)).property.1.comp
     (quotientSpanPowEquivZMod (p := p) m).injective
 
@@ -612,13 +615,6 @@ variable {p : ℕ} [ThePrime p]
   [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [AddCommGroup T'] [𝒥 : OverGp Γ p]
   {ρ : Representation R Γ T} [Free ℤ_[p] T] [Module.Finite ℤ_[p] T]
 
-/-- Rank–nullity for preimages: for a linear map e of modules over a domain and a submodule N of
-the target, rk e⁻¹(N) = rk (N ∩ im e) + rk ker e. -/
-lemma rank_comap_eq_add [IsDomain R] [Module R T'] {e : T →ₗ[R] T'} {N : Submodule R T'} :
-    Module.rank R (N.comap e) = Module.rank R ↥(N ⊓ e.range) + Module.rank R e.ker := by
-  rw [← (e.domRestrict _).rank_range_add_rank_ker, range_domRestrict, N.map_comap_eq, inf_comm,
-    ker_domRestrict, (comapSubtypeEquivOfLe e.ker_le_comap).rank_eq]
-
 /-- If the submodule A lies in B and every element of B has a nonzero multiple in A, then A and B
 have the same rank. -/
 lemma rank_eq_of_le_of_torsion [IsDomain R] [Module R T'] {A B : Submodule R T'} (hAB : A ≤ B)
@@ -718,14 +714,15 @@ lemma rank_comap_coboundary_eq {ι : Type} [Fintype ι] [DecidableEq ι] (ε : B
     ext
     simp [crysCocycles, D, incl, reindex_equiv (ε.baseChange _).equivFun, ↓← equivFun_tensorAction,
       (ε.baseChange _).ext_elem_iff, eq_comm, Algebra.smul_def, funext_iff]
-  have h_inj_incl : Injective incl := by
+  have h_inj_incl : Function.Injective incl := by
     have h_inj_Bmax : Injective (algebraMap ℤ_[p] (Bmax (p := p))) := by
       rw [IsScalarTower.algebraMap_eq ℤ_[p] ℚ_[p] Bmax]
       exact (algebraMap ℚ_[p] Bmax).injective.comp (IsFractionRing.injective ℤ_[p] ℚ_[p])
     intro f₁ f₂ h_eq
     funext g
     exact ε.ext_elem fun i ↦ h_inj_Bmax (congrFun (congrFun h_eq g) i)
-  rw [rank_comap_eq_add, ← D.range.map_comap_eq, ← hZ, rank_map_eq h_inj_incl]
+  rw [D.rank_comap, inf_comm D.range incl.range, ← D.range.map_comap_eq, ← hZ,
+    rank_map_eq h_inj_incl]
   rfl
 
 /-- The side of the fundamental exact sequence in the rank count of
@@ -785,7 +782,7 @@ lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
     rw [← (neg.quotKerEquivOfSurjective _).rank_eq, ← h_ker, (quotKerEquivRange _).rank_eq,
       range_prodMap, Z.range_subtype]
     simp [neg, surjective_id, coe_prodMap, funLeft_surjective_of_injective]
-  rw [rank_comap_eq_add, hΦ_range, inf_top_eq, hΦ_ker,
+  rw [Φ.rank_comap, hΦ_range, top_inf_eq, hΦ_ker,
     rank_range_of_injective _ (fun f₁ f₂ h ↦
       funext fun i ↦ (algebraMap ℚ_[p] Bmax).injective (congrFun h i)),
     h_prod, rank_eq_of_surjective fst_surjective, ker_fst,
@@ -952,7 +949,7 @@ lemma IsPotentiallyCrystalline.exists_coboundary_eq_smul (h : IsPotentiallyCryst
   have h_nonneg : J.countP (· < 0) = 0 := by simp_all [HasJumps, countP_eq_zero, le_of_lt]
   let d : T →ₗ[ℤ_[p]] crysCocycles (overZp ρ) :=
     (coboundaryMap (overZp ρ)).codRestrict _ coboundary_mem
-  have hd : Injective d := by
+  have hd : Function.Injective d := by
     refine (injective_iff_map_eq_zero d).2 fun x hx ↦ ?_
     by_contra hx_ne
     -- A nonzero invariant `x` embeds the trivial representation: its jump `0` violates `h_pos`.
@@ -975,6 +972,33 @@ lemma IsPotentiallyCrystalline.exists_coboundary_eq_smul (h : IsPotentiallyCryst
   have h_torsion : ∃ t ≠ (0 : ℤ_[p]), t • d.range.mkQ ⟨c, hc⟩ = 0 :=
     finrank_eq_zero_iff.1 h_quot (d.range.mkQ ⟨c, hc⟩)
   simpa [← Quotient.mk_smul, Subtype.ext_iff] using! h_torsion
+
+/-- Let `x ∈ Ainf` and `y ∈ Bmax` with `p ^ n y - x` equal to a `p`-adic number `r`, and let
+`g ∈ Gp p` move `y` by `t ∈ ℤ_[p]`. Then `g` moves `x` by `p ^ n t`, in `Ainf`. -/
+private lemma coe_pow_mul_add_eq_smul {g : Gp p} {t : ℤ_[p]} {n : ℕ} {x : Ainf} {y : Bmax}
+    {r : ℚ_[p]} (hr : (r : Bmax) = p ^ n * y - x)
+    (hy : algebraMap ℤ_[p] Bmax t + y = g • y) :
+    ↑(p ^ n * t) + x = g • x := by
+  refine (algebraMap.coe_inj ..).1 (injective_BPlus_Bmax ?_)
+  have h_r_fixed : g • (p ^ n * y - x : Bmax) = p ^ n * y - x := by
+    rw [← hr, smul_algebraMap]
+  have hp_fix : g • ((p : Bmax) ^ n) = (p : Bmax) ^ n := by
+    rw [← map_natCast (algebraMap ℚ_[p] Bmax), ← map_pow, smul_algebraMap]
+  rw [smul_sub, smul_mul', hp_fix, ← hy, mul_add] at h_r_fixed
+  have h_eq : p ^ n * algebraMap ℤ_[p] Bmax t + (x : Bmax) = g • (x : Bmax) := by
+    rw [add_sub_right_comm, add_comm] at h_r_fixed
+    exact eq_of_sub_eq_zero (by
+      rw [← sub_eq_zero] at h_r_fixed
+      convert h_r_fixed using 1
+      abel)
+  change algebraMap BPlus Bmax (algebraMap Ainf BPlus (↑(p ^ n * t) + x)) =
+    algebraMap BPlus Bmax (algebraMap Ainf BPlus (g • x))
+  have h_sx : algebraMap Ainf Bmax (g • x) = g • algebraMap Ainf Bmax x :=
+    (smul_algebraMap_eq_algebraMap_smul g x).symm
+  rw [← IsScalarTower.algebraMap_apply Ainf BPlus Bmax,
+    ← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, _root_.map_add,
+    ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow, map_natCast, h_sx]
+  exact h_eq
 
 /-- Let Γ act on T, finite free over ℤ_p, through χ^(−a) with a ≥ 0, where χ is the cyclotomic
 character of Γ. A crystalline cocycle vanishes at every s with ρ(s) = 1, provided that, when a = 0,
@@ -1032,27 +1056,7 @@ lemma crysCocycles.apply_eq_zero_of_cyclotomicGp {a : ℕ}
           ← IsScalarTower.algebraMap_apply (PadicAlgCl p) BdRPlus BdR]
         exact congrArg (fun t : BdR ↦ (p : BdR) ^ n * t - algebraMap Ainf BdR x) hz
     -- As `toGp s` fixes `r`, it moves `x` by `p ^ n * l (c s)`, in `Bmax` and so in `Ainf`.
-    have h_move : ↑(p ^ n * l (c s)) + x = toGp s • x := by
-      refine (algebraMap.coe_inj ..).1 (injective_BPlus_Bmax ?_)
-      have h_r_fixed : toGp s • (p ^ n * y - x : Bmax) = p ^ n * y - x := by
-        rw [← hr, smul_algebraMap]
-      have hp_fix : toGp s • ((p : Bmax) ^ n) = (p : Bmax) ^ n := by
-        rw [← map_natCast (algebraMap ℚ_[p] Bmax), ← map_pow, smul_algebraMap]
-      rw [smul_sub, smul_mul', hp_fix, ← hy s, mul_add] at h_r_fixed
-      have h_eq : p ^ n * algebraMap ℤ_[p] Bmax (l (c s)) + (x : Bmax) = toGp s • (x : Bmax) := by
-        rw [add_sub_right_comm, add_comm] at h_r_fixed
-        exact eq_of_sub_eq_zero (by
-          rw [← sub_eq_zero] at h_r_fixed
-          convert h_r_fixed using 1
-          abel)
-      change algebraMap BPlus Bmax (algebraMap Ainf BPlus (↑(p ^ n * l (c s)) + x)) =
-        algebraMap BPlus Bmax (algebraMap Ainf BPlus (toGp s • x))
-      have h_sx : algebraMap Ainf Bmax (toGp s • x) = toGp s • algebraMap Ainf Bmax x :=
-        (smul_algebraMap_eq_algebraMap_smul (toGp s) x).symm
-      rw [← IsScalarTower.algebraMap_apply Ainf BPlus Bmax,
-        ← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, _root_.map_add,
-        ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow, map_natCast, h_sx]
-      exact h_eq
+    have h_move : ↑(p ^ n * l (c s)) + x = toGp s • x := coe_pow_mul_add_eq_smul hr (hy s)
     -- Inertia acts trivially after reduction to the Witt vectors of the residue field.
     have h_residue : toWittResidue (↑(p ^ n * l (c s)) + x) = toWittResidue x :=
       (congrArg _ h_move).trans (toWittResidue_smul_of_isFrob (hs_mem_inertia rfl) x)

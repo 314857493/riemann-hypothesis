@@ -113,13 +113,16 @@ attribute [local instance low] Fintype.ofFinite
 variable {α β : Type*} {ι : Type*} [Finite α] [Finite β] {f : α → ℂ} {g : β → ℂ}
 
 omit [Finite α] in
+/-- The finite average `finMean f` equals the sum over `α` divided by `Fintype.card α`. -/
 lemma finMean_eq [Fintype α] : finMean f = (∑ x : α, f x) / Fintype.card α := by
   rw [finMean, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card]
 
+/-- Factoring out a scalar constant `c` from the finite average `finMean`. -/
 @[simp]
 lemma finMean_const_mul (c : ℂ) : finMean (fun x : α ↦ c * f x) = c * finMean f := by
   simp [finMean_eq, mul_div, mul_sum]
 
+/-- The finite average distributes over finite sums of functions. -/
 lemma finMean_sum (s : Finset ι) (f : ι → α → ℂ) :
     finMean (fun x : α ↦ ∑ i ∈ s, f i x) = ∑ i ∈ s, finMean (f i) := by
   simp [finMean_eq, s.sum_comm, sum_div]
@@ -142,9 +145,11 @@ lemma finMean_prod (f : α × β → ℂ) :
     finMean f = finMean fun x : α ↦ finMean fun y : β ↦ f (x, y) := by
   simp only [finMean_eq, sum_prod_type, card_prod, Nat.cast_mul, ← sum_div, div_div, mul_comm]
 
-/-- Let `p : α →+ β` be a surjective homomorphism of finite additive groups. Then the mean of
+/-- Let `p : α →* β` be a surjective homomorphism of finite groups. Then the mean of
 `f ∘ p` over `α` equals the mean of `f` over `β`. -/
-lemma finMean_comp_surjective [AddGroup α] [AddGroup β] (p : α →+ β) (hp : Function.Surjective p)
+@[to_additive finMean_comp_surjective /-- Let `p : α →+ β` be a surjective homomorphism of finite
+additive groups. Then the mean of `f ∘ p` over `α` equals the mean of `f` over `β`. -/]
+lemma finMean_comp_surjective_mul [Group α] [Group β] (p : α →* β) (hp : Function.Surjective p)
     (f : β → ℂ) : finMean (fun x : α ↦ f (p x)) = finMean f := by
   -- `α` is in bijection with `β × ker p`, and `p` becomes the first projection
   let e : α ≃ β × p.ker :=
@@ -463,6 +468,30 @@ lemma IsIrreducibleChar.classInner_self (hχ : IsIrreducibleChar χ) : classInne
   rw [← h, classInner, finMean_eq, Nat.card_eq_fintype_card, div_eq_inv_mul]
   exact congrArg _ (Finset.sum_congr rfl fun g _ ↦ by rw [← V.conj_char, mul_comm])
 
+/-- For a finite group `G`, a simple finite-dimensional complex representation `W` of `G`, and
+a class function `φ : G → ℂ` (`IsClassFunction φ`), there is a scalar `c : ℂ` such that
+`∑ x : G, conj (W.character x) * φ (x * y) = c * W.character y` for every `y : G`. -/
+private lemma exists_sum_conj_character_mul_eq_mul (W : FDRep ℂ G)
+    [CategoryTheory.Simple W] {φ : G → ℂ} (hφ : IsClassFunction φ) :
+    ∃ c : ℂ, ∀ y : G, ∑ x : G, conj (W.character x) * φ (x * y) = c * W.character y := by
+  classical
+  have := FDRep.isIrreducible_of_simple W
+  have hφ_inv : IsClassFunction (fun t : G ↦ φ t⁻¹) := fun g x ↦ by
+    simpa [mul_assoc] using hφ g⁻¹ x
+  let z : Subalgebra.center ℂ ℂ[G] :=
+    ⟨groupAlgElem fun t ↦ φ t⁻¹, Subalgebra.mem_center_iff.2 hφ_inv.commute⟩
+  refine ⟨TauCeti.Representation.centralCharacter W.ρ z, fun y ↦ ?_⟩
+  calc ∑ x : G, conj (W.character x) * φ (x * y)
+      = LinearMap.trace ℂ _ (asAlgebraHom W.ρ (z.val * single y 1)) := by
+        rw [asAlgebraHom_eq_sum, map_sum]
+        refine Fintype.sum_equiv (Equiv.inv G) _ _ fun x ↦ ?_
+        have h_swap : φ (y * x) = φ (x * y) := hφ.apply_mul_comm y x
+        rw [W.conj_char]
+        simp [z, h_swap, FDRep.character, mul_comm]
+    _ = TauCeti.Representation.centralCharacter W.ρ z * W.character y := by
+        rw [map_mul, TauCeti.Representation.asAlgebraHom_center]
+        simp [FDRep.character, Module.End.mul_eq_comp]
+
 /-- A class function `φ` acts by a scalar in an irreducible representation; on characters this
 reads `χ 1 * mean (conj χ · φ (· * y)) = ⟨χ, φ⟩ * χ y`. -/
 lemma IsIrreducibleChar.mul_classInner_translate (hχ : IsIrreducibleChar χ) {φ : G → ℂ}
@@ -470,23 +499,9 @@ lemma IsIrreducibleChar.mul_classInner_translate (hχ : IsIrreducibleChar χ) {�
     χ 1 * finMean (fun t ↦ conj (χ t) * φ (t * y)) = classInner χ φ * χ y := by
   classical
   obtain ⟨V, hV, rfl⟩ := hχ
-  have := FDRep.isIrreducible_of_simple V
-  have hφ_inv : IsClassFunction (fun t : G ↦ φ t⁻¹) := fun g x ↦ by
-    simpa [mul_assoc] using hφ g⁻¹ x
-  let z : Subalgebra.center ℂ ℂ[G] :=
-    ⟨groupAlgElem fun t ↦ φ t⁻¹, Subalgebra.mem_center_iff.2 hφ_inv.commute⟩
-  have h_translate (y : G) : ∑ x : G, conj (V.character x) * φ (x * y) =
-      TauCeti.Representation.centralCharacter V.ρ z * V.character y := by
-    calc ∑ x : G, conj (V.character x) * φ (x * y)
-        = LinearMap.trace ℂ _ (asAlgebraHom V.ρ (z.val * single y 1)) := by
-          rw [asAlgebraHom_eq_sum, map_sum]
-          refine Fintype.sum_equiv (Equiv.inv G) _ _ fun x ↦ ?_
-          have h_swap : φ (y * x) = φ (x * y) := hφ.apply_mul_comm y x
-          rw [V.conj_char]
-          simp [z, h_swap, FDRep.character, mul_comm]
-      _ = TauCeti.Representation.centralCharacter V.ρ z * V.character y := by
-          rw [map_mul, TauCeti.Representation.asAlgebraHom_center]
-          simp [FDRep.character, Module.End.mul_eq_comp]
+  obtain ⟨c, h_translate⟩ : ∃ c : ℂ, ∀ y : G,
+      ∑ x : G, conj (V.character x) * φ (x * y) = c * V.character y :=
+    exists_sum_conj_character_mul_eq_mul V hφ
   have h_one := h_translate 1
   simp only [mul_one] at h_one
   rw [classInner, finMean_eq, finMean_eq, h_translate y, h_one]

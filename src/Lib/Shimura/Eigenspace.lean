@@ -166,6 +166,38 @@ structure IsEigenQuotient : Prop where
 
 variable {ρ T}
 
+/-- For finitely many finite-dimensional `V i`, the largest quotient on which the `T i s` act by
+`θ s` exists for the trivial representations of `Γ`: some family `F` satisfies `IsEigenQuotient`
+with `ρ = 1` and `r = 1`. -/
+private lemma exists_isEigenQuotient_one [Fintype ι] [∀ i, Module.Finite ℚ_[ℓ] (V i)] :
+    ∃ (N : ℕ) (F : (i : ι) → V i →ₗ[ℚ_[ℓ]] Fin N → PadicAlgCl ℓ),
+      IsEigenQuotient (Γ := Γ) (N := N) 1 T θ 1 F := by
+  classical
+  -- Take the quotient of `ℚ̄_ℓ ⊗ ⨁ V i` by the span `S` of the `G i (T i s x) - θ s • G i x`, in a
+  -- basis.
+  let G (i : ι) : V i →ₗ[ℚ_[ℓ]] PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i :=
+    mk ℚ_[ℓ] (PadicAlgCl ℓ) (Π₀ i, V i) 1 ∘ₗ lsingle (M := fun j : ι ↦ V j) i
+  let S : Submodule (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i) :=
+    span (PadicAlgCl ℓ) {G i (T i s x) - θ s • G i x | (i) (s) (x)}
+  let e := (finBasis (PadicAlgCl ℓ) ((PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i) ⧸ S)).equivFun
+  let F (i : ι) : V i →ₗ[ℚ_[ℓ]] Fin _ → PadicAlgCl ℓ :=
+    (e.toLinearMap ∘ₗ S.mkQ).restrictScalars ℚ_[ℓ] ∘ₗ G i
+  refine ⟨_, F, by simp, ?_, ?_, fun M instAddCommGroup instModule instModuleQ instTower f hf ↦ ?_⟩
+  · -- The quotient map by the span of the values kills every `F i x`, so it is zero.
+    rw [← ker_mkQ (span ..), ker_eq_top, ← cancel_right e.surjective]
+    ext i x
+    exact (Submodule.Quotient.mk_eq_zero _).2 (subset_span ⟨⟨i, x⟩, rfl⟩)
+  · -- `F i` turns `T i s` into `θ s`, since each `G i (T i s x) - θ s • G i x` lies in `S`.
+    have h_mem_S (i : ι) (s : σ) (x : V i) : G i (T i s x) - θ s • G i x ∈ S :=
+      subset_span ⟨i, s, x, rfl⟩
+    simp [F, ← map_smul, ← Quotient.mk_smul, Submodule.Quotient.eq, h_mem_S]
+  · -- The map induced by `f` on `ℚ̄_ℓ ⊗ ⨁ V i` kills `S`.
+    have h_S_le : S ≤ ker ((lsum ℕ f).liftBaseChange (PadicAlgCl ℓ)) := by
+      refine span_le.2 ?_
+      rintro _ ⟨i, s, x, rfl⟩
+      simp [G, hf]
+    exact ⟨S.liftQ ((lsum ℕ f).liftBaseChange _) h_S_le ∘ₗ e.symm, by simp [F, G]⟩
+
 /-- If the operators `T i s` commute with `Γ`, the largest quotient on which they act by `θ`
 exists, and it is continuous if the `ρ i` are. Continuity of `ρ i` is assumed in the form in
 which it is used: `g ↦ f (ρ i g x)` is continuous for every `x` and every `ℚ_ℓ`-linear
@@ -179,33 +211,9 @@ lemma exists_isEigenQuotient [Fintype ι] [∀ i, Module.Finite ℚ_[ℓ] (V i)]
         (F : (i : ι) → V i →ₗ[ℚ_[ℓ]] Fin N → PadicAlgCl ℓ),
       IsEigenQuotient (N := N) ρ T θ r F ∧ Continuous r := by
   classical
-  -- Take the quotient of `ℚ̄_ℓ ⊗ ⨁ V i` by the span `S` of the `G i (T i s x) - θ s • G i x`, in a
-  -- basis. The universal property gives the action of `Γ`, because `Γ` commutes with `T`.
-  let G (i : ι) : V i →ₗ[ℚ_[ℓ]] PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i :=
-    mk ℚ_[ℓ] (PadicAlgCl ℓ) (Π₀ i, V i) 1 ∘ₗ lsingle (M := fun j : ι ↦ V j) i
-  let S : Submodule (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i) :=
-    span (PadicAlgCl ℓ) {G i (T i s x) - θ s • G i x | (i) (s) (x)}
-  let e := (finBasis (PadicAlgCl ℓ) ((PadicAlgCl ℓ ⊗[ℚ_[ℓ]] Π₀ i, V i) ⧸ S)).equivFun
-  let F (i : ι) : V i →ₗ[ℚ_[ℓ]] Fin _ → PadicAlgCl ℓ :=
-    (e.toLinearMap ∘ₗ S.mkQ).restrictScalars ℚ_[ℓ] ∘ₗ G i
-  -- All of `IsEigenQuotient` except equivariance, phrased with the trivial representations.
-  obtain ⟨-, h_span, h_eig, h_univ⟩ : IsEigenQuotient (Γ := Γ) 1 T θ 1 F := by
-    refine ⟨by simp, ?_, ?_, fun M instAddCommGroup instModule instModuleQ instTower f hf ↦ ?_⟩
-    · -- The quotient map by the span of the values kills every `F i x`, so it is zero.
-      rw [← ker_mkQ (span ..), ker_eq_top, ← cancel_right e.surjective]
-      ext i x
-      exact (Submodule.Quotient.mk_eq_zero _).2 (subset_span ⟨⟨i, x⟩, rfl⟩)
-    · -- `F i` turns `T i s` into `θ s`, since each `G i (T i s x) - θ s • G i x` lies in `S`.
-      have h_mem_S (i : ι) (s : σ) (x : V i) : G i (T i s x) - θ s • G i x ∈ S :=
-        subset_span ⟨i, s, x, rfl⟩
-      simp [F, ← map_smul, ← Quotient.mk_smul, Submodule.Quotient.eq, h_mem_S]
-    · -- The map induced by `f` on `ℚ̄_ℓ ⊗ ⨁ V i` kills `S`.
-      have h_S_le : S ≤ ker ((lsum ℕ f).liftBaseChange (PadicAlgCl ℓ)) := by
-        refine span_le.2 ?_
-        rintro _ ⟨i, s, x, rfl⟩
-        simp [G, hf]
-      exact ⟨S.liftQ ((lsum ℕ f).liftBaseChange _) h_S_le ∘ₗ e.symm, by simp [F, G]⟩
-  clear_value F
+  -- Take the largest quotient `F` for the trivial representations. The universal property gives
+  -- the action of `Γ`, because `Γ` commutes with `T`.
+  obtain ⟨N, F, -, h_span, h_eig, h_univ⟩ := exists_isEigenQuotient_one (Γ := Γ) (T := T) θ
   -- `R g` is the map that the universal property attaches to the family `F i ∘ ρ i g`.
   have h_eig_comp (g : Γ) (i : ι) (s : σ) (x : V i) :
       F i (ρ i g (T i s x)) = θ s • F i (ρ i g x) := by
@@ -218,7 +226,7 @@ lemma exists_isEigenQuotient [Fintype ι] [∀ i, Module.Finite ℚ_[ℓ] (V i)]
   have h_R_one : R 1 = 1 := ext_on_range h_span (by simp [hR])
   have h_R_mul (g g' : Γ) : R (g * g') = R g * R g' := ext_on_range h_span (by simp [hR])
   let R' : Γ →* End (PadicAlgCl ℓ) (Fin _ → PadicAlgCl ℓ) := ⟨⟨R, h_R_one⟩, h_R_mul⟩
-  refine ⟨finrank (PadicAlgCl ℓ) (_ ⧸ S), (toMatrixAlgEquiv'.toMonoidHom.comp R').toHomUnits, F,
+  refine ⟨N, (toMatrixAlgEquiv'.toMonoidHom.comp R').toHomUnits, F,
     ⟨by simp [R', hR, toMatrixAlgEquiv'], h_span, h_eig, h_univ⟩, ?_⟩
   -- The vectors `y` with `g ↦ R g y` continuous form a subspace containing all `F i x`.
   have h_gen (x : Σ i : ι, V i) : Continuous fun g : Γ ↦ R g (F x.1 x.2) :=
@@ -228,6 +236,112 @@ lemma exists_isEigenQuotient [Fintype ι] [∀ i, Module.Finite ℚ_[ℓ] (V i)]
       h_span.ge.trans (span_le.2 (Set.range_subset_iff.2 h_gen))
     exact h_top (mem_top (x := y))
   exact .of_coeHom_comp (.matrix_transpose (continuous_pi fun l ↦ h_cont _))
+
+/-- The canonical `ℂ_ℓ`-bilinear pairing between `ℂ_ℓ ⊗[ℤ_ℓ] W` and the space of
+`(ℚ_ℓ → ℂ_ℓ)`-semilinear forms on `W`, sending `(e ⊗ₜ x, φ)` to `e * φ x`. -/
+private noncomputable def semilinearPairing (W : ModuleCat ℚ_[ℓ]) :
+    ℂ_[ℓ] ⊗[ℤ_[ℓ]] W →ₗ[ℂ_[ℓ]]
+      (W →ₛₗ[(toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ] : ℚ_[ℓ] →+* ℂ_[ℓ])] ℂ_[ℓ]) →ₗ[ℂ_[ℓ]] ℂ_[ℓ] :=
+  liftBaseChange ℂ_[ℓ]
+    { toFun x :=
+        { toFun φ := φ x
+          map_add' _ _ := rfl
+          map_smul' _ _ := rfl }
+      map_add' x y := by ext φ; exact map_add φ x y
+      map_smul' a x := by
+        ext φ
+        simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, smul_eq_mul,
+          ← _root_.algebraMap_smul ℚ_[ℓ] a x, LinearMap.map_smulₛₗ, coe_toAlgHom,
+          ← IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ], RingHom.id_apply,
+          Algebra.smul_def] }
+
+/-- Evaluating `semilinearPairing W` on a pure tensor `e ⊗ₜ x` and a semilinear form `φ` gives
+`e * φ x`. -/
+private lemma semilinearPairing_tmul {W : ModuleCat ℚ_[ℓ]} (e : ℂ_[ℓ]) (x : W)
+    (φ : W →ₛₗ[(toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ] : ℚ_[ℓ] →+* ℂ_[ℓ])] ℂ_[ℓ]) :
+    semilinearPairing W (e ⊗ₜ[ℤ_[ℓ]] x) φ = e * φ x := by
+  simp [semilinearPairing]
+
+/-- If every operator `S s` commutes with `π g`, then any word product `(L.map S).prod` commutes
+with `π` near `1`. -/
+private lemma listProd_commute_nearOne [OverGp Γ ℓ] {W : ModuleCat ℚ_[ℓ]}
+    {π : Representation ℚ_[ℓ] Γ W} {S : σ → End ℚ_[ℓ] W}
+    (hSπ : ∀ (s : σ) (g : Γ), Commute (S s) (π g)) (L : List σ) :
+    ∀ᶠ g in nearOne Γ, ∀ x : W, (L.map S).prod (π g x) = π g ((L.map S).prod x) := by
+  simp [← mul_apply_eq_comp, -FunLike.coe_mul_eq_comp, (Commute.list_prod_left ..).eq, hSπ]
+
+/-- A vector in `ℂ_ℓ ⊗[ℤ_ℓ] W` of Hodge–Tate weight `u` pairs to zero with every Hodge–Tate form
+on `W` of weight `w ≠ u`: their pairing transforms by two different powers of the cyclotomic
+character, so it vanishes by Tate's theorem. -/
+private lemma semilinearPairing_eq_zero_of_ne [OverGp Γ ℓ] {W : ModuleCat ℚ_[ℓ]}
+    {π : Representation ℚ_[ℓ] Γ W} {u w : ℤ} (hw : w ≠ u)
+    {y : ℂ_[ℓ] ⊗[ℤ_[ℓ]] W} (hy : HasHodgeTateWeight π u y)
+    {z : hodgeTateMaps π (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) w} :
+    semilinearPairing W y z.val = 0 := by
+  obtain ⟨_, e, x, rfl⟩ := y.exists_sum_tmul_eq
+  -- For `w ≠ u`, the pairing of `y` with `z` transforms by two different powers of the cyclotomic
+  -- character, so it vanishes by Tate's theorem.
+  refine tate_eq_zero_of_cyclotomicGp_twist (neg_injective.ne hw) (nhds_one_le_map_nearOne Γ
+    ((Filter.eventually_all.mpr fun k ↦ z.prop (x k)).mono fun g hg ↦ ?_))
+  -- Pair both sides of the weight condition `hy g` with `z`.
+  have h_pair : semilinearPairing W (tensorAction ℂ_[ℓ] (toGp g) (π g)
+      (∑ k, e k ⊗ₜ[ℤ_[ℓ]] x k)) z.val =
+      semilinearPairing W ((cyclotomicGp (toGp g) ^ (-u)).val • ∑ k, e k ⊗ₜ[ℤ_[ℓ]] x k) z.val :=
+    congrArg (fun y' ↦ semilinearPairing W y' z.val) (hy g)
+  simpa only [zpow_neg, map_sum, LinearMap.sum_apply, map_smul_of_tower, LinearMap.smul_apply,
+    semilinearPairing_tmul, Finset.smul_sum, smul_mul', smul_eq_mul, Set.mem_ofPred_eq,
+    tensorAction, map_tmul, DistribSMul.toLinearMap_apply, LinearMap.coe_restrictScalars, hg,
+    MonoidHom.coe_comp, Function.comp_apply, Algebra.mul_smul_comm] using h_pair
+
+/-- Let `π` be a crystalline representation on a finite-dimensional `ℚ_ℓ`-module `W`, and let the
+operators `S s` commute with `π`. If a linear combination `c` of words in `S` kills the Hodge–Tate
+forms on `W` of weight `u`, then `c(S)` kills every vector in `ℂ_ℓ ⊗[ℤ_ℓ] W` of weight `u`. -/
+private lemma sum_baseChange_eq_zero_of_kill_hodgeTateMaps [OverGp Γ ℓ] {W : ModuleCat ℚ_[ℓ]}
+    [Module.Finite ℚ_[ℓ] W] {π : Representation ℚ_[ℓ] Γ W} (hπ : IsCrystalline π)
+    {S : σ → End ℚ_[ℓ] W} (hSπ : ∀ (s : σ) (g : Γ), Commute (S s) (π g))
+    {u : ℤ} {c : List σ →₀ PadicAlgCl ℓ}
+    (h_kill : ∀ f : hodgeTateMaps π (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) u,
+      c.sum (fun L e ↦ e • (hodgeTateMaps.pull (L.map S).prod (listProd_commute_nearOne hSπ L) :
+        End (PadicAlgCl ℓ) (hodgeTateMaps π (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) u)) f) = 0)
+    {y : ℂ_[ℓ] ⊗[ℤ_[ℓ]] W} (hy : HasHodgeTateWeight π u y) :
+    (c.sum fun (L : List σ) (z : PadicAlgCl ℓ) ↦
+        z • ((L.map S).prod.restrictScalars ℤ_[ℓ]).baseChange ℂ_[ℓ]) y = 0 := by
+  classical
+  have h_alg : Algebra.IsAlgebraic ℤ_[ℓ] ℚ_[ℓ] := IsLocalization.isAlgebraic ℚ_[ℓ] ℤ_[ℓ]⁰
+  -- A basis `b` of the semilinear forms on `W`, with `b l` of Hodge–Tate weight `w l`.
+  obtain ⟨-, w, -, -, b, hb, -⟩ :=
+    hπ.isPotentiallyCrystalline.exists_isHodgeTateFrame (finBasis ..) (toAlgHom ..)
+  set cS := c.sum fun (L : List σ) (z : PadicAlgCl ℓ) ↦
+    z • ((L.map S).prod.restrictScalars ℤ_[ℓ]).baseChange ℂ_[ℓ]
+  have h_basis (l : Fin (finrank ℚ_[ℓ] W)) : semilinearPairing W (cS y) (b l) = 0 := by
+    -- Move `c(S)` to the form: `z = b l ∘ c(S)` has the weight `w l` of `b l`.
+    let z : hodgeTateMaps π (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) (w l) :=
+      c.sum fun L e ↦
+        e • hodgeTateMaps.pull (L.map S).prod (listProd_commute_nearOne hSπ L) ⟨b l, hb l⟩
+    have h_adj : (semilinearPairing W).flip (b l) ∘ₗ cS = (semilinearPairing W).flip z.val :=
+      AlgebraTensorModule.ext fun a x ↦ by
+        simp only [Finsupp.sum, coe_comp, LinearMap.coe_sum, LinearMap.coe_smul,
+          Function.comp_apply, Finset.sum_apply, Pi.smul_apply, baseChange_tmul,
+          LinearMap.coe_restrictScalars, map_sum, flip_apply, map_smul_of_tower,
+          semilinearPairing_tmul, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
+          LinearMap.smul_apply, hodgeTateMaps.pull, LinearMap.coe_mk, AddHom.coe_mk, cS, z]
+    rw [← flip_apply, ← comp_apply, h_adj, flip_apply]
+    obtain rfl | hw := eq_or_ne (w l) u
+    · -- For `w l = u`, the combination `c` kills the forms of weight `u`, so `z = 0`.
+      simp only [z, h_kill ⟨b l, hb l⟩, ZeroMemClass.coe_zero, map_zero]
+    · exact semilinearPairing_eq_zero_of_ne hw hy
+  -- Every linear form on `ℂ_ℓ ⊗ W` is the pairing with some semilinear form.
+  have := Module.Free.of_divisionRing ℂ_[ℓ] (ℂ_[ℓ] ⊗[ℤ_[ℓ]] W)
+  refine (forall_dual_apply_eq_zero_iff ℂ_[ℓ] _).1 fun φ ↦ ?_
+  -- The form on `W` that `φ` restricts to, as a `ℚ_ℓ`-semilinear map.
+  let ψ : W →ₛₗ[(toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ] : ℚ_[ℓ] →+* ℂ_[ℓ])] ℂ_[ℓ] :=
+    ⟨(((liftBaseChangeEquiv _).symm φ).extendScalarsOfIsLocalization ℤ_[ℓ]⁰ ℚ_[ℓ]).toAddHom,
+      by simp [Algebra.smul_def]⟩
+  have hφ : φ = (semilinearPairing W).flip ψ := by
+    ext x
+    simp [semilinearPairing_tmul, ψ]
+  rw [hφ, flip_apply, b.ext (f₁ := semilinearPairing W (cS y)) (f₂ := 0) h_basis,
+    LinearMap.zero_apply]
 
 variable {θ r F} (h : IsEigenQuotient ρ T θ r F) {s : Finset ℕ} {m : ℕ → ℤ} {d : ℕ → ℕ}
   (t : ℕ → σ) [OverGp Γ ℓ] (hρ : ∀ i : ι, IsCrystalline (ρ i))
@@ -316,15 +430,12 @@ lemma IsEigenQuotient.exists_sum_baseChange_eq_zero_of_jump_eq_zero [Fintype ι]
   classical
   -- Words in `T` act by composition on the finite-dimensional space of families of forms of weight
   -- `u`. There is no joint eigenvector for `a ∘ θ`, so `exists_words_comb_eq_zero` gives `c`
-  -- killing this space. Then pair `c(T) y` with a basis of forms, each of some weight.
+  -- killing this space.
   obtain ⟨h_equiv, h_span, -, h_univ⟩ := h
-  let Φ (v : ℤ) (L : List σ) :
-      End (PadicAlgCl ℓ) (∀ i, hodgeTateMaps (ρ i) (toAlgHom ..) v) :=
-    piMap fun i ↦ hodgeTateMaps.pull (L.map (T i)).prod
-      (by simp [← mul_apply_eq_comp, -FunLike.coe_mul_eq_comp, (Commute.list_prod_left ..).eq, *])
-  have h_alg : Algebra.IsAlgebraic ℤ_[ℓ] ℚ_[ℓ] := IsLocalization.isAlgebraic ℚ_[ℓ] ℤ_[ℓ]⁰
+  let Φ (L : List σ) : End (PadicAlgCl ℓ) (∀ i, hodgeTateMaps (ρ i) (toAlgHom ..) u) :=
+    piMap fun i ↦ hodgeTateMaps.pull (L.map (T i)).prod (listProd_commute_nearOne (hTρ i) L)
   have h_no_eigen (f : ∀ i : ι, hodgeTateMaps (ρ i) (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) u)
-      (hf : ∀ s : σ, Φ u [s] f = (a ∘ θ) s • f) : f = 0 := by
+      (hf : ∀ s : σ, Φ [s] f = (a ∘ θ) s • f) : f = 0 := by
     -- By the universal property of the quotient, `f` factors through a `γ`-semilinear form `φ`,
     -- which has weight `u` for `r` and so vanishes.
     obtain ⟨φ, hφ⟩ : ∃ φ : (Fin N → PadicAlgCl ℓ) →ₛₗ[(γ : PadicAlgCl ℓ →+* ℂ_[ℓ])] ℂ_[ℓ],
@@ -345,73 +456,18 @@ lemma IsEigenQuotient.exists_sum_baseChange_eq_zero_of_jump_eq_zero [Fintype ι]
       mem_hodgeTateMaps_of_span h_span fun ⟨i, x⟩ ↦ by simpa [↓h_equiv, ← hφ] using! (f i).prop x
     ext
     simp [← hφ, jump_eq_zero_iff.1 h_jump φ h_mem]
-  have h_comm (s t : σ) : Commute (Φ u [s]) (Φ u [t]) := by
+  have h_comm (s t : σ) : Commute (Φ [s]) (Φ [t]) := by
     -- Both sides apply the same form to `x` moved by `T j s` and `T j t`, which commute.
     ext i f j x
     exact congrArg _ (LinearMap.congr_fun (hTT j s t).eq.symm x)
-  obtain ⟨c, h_one, h_kill⟩ := exists_words_comb_eq_zero (Φ u) (fun s L ↦ by simp [Φ]; rfl) h_comm
+  obtain ⟨c, h_one, h_kill⟩ := exists_words_comb_eq_zero Φ (fun s L ↦ by simp [Φ]; rfl) h_comm
     h_no_eigen
-  refine ⟨c, h_one, fun i y hy ↦ ?_⟩
-  -- A basis `b` of the forms on `V i`, with `b l` of weight `w l` (`hb`).
-  obtain ⟨-, w, -, -, b, hb, -⟩ :=
-    (hρ i).isPotentiallyCrystalline.exists_isHodgeTateFrame (finBasis ..) (toAlgHom ..)
-  -- `Λ` is the pairing of `e ⊗ₜ x` with a form `z`, with value `e * z x`.
-  let Λ : ℂ_[ℓ] ⊗[ℤ_[ℓ]] V i →ₗ[ℂ_[ℓ]]
-      (V i →ₛₗ[(toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ] : ℚ_[ℓ] →+* ℂ_[ℓ])] ℂ_[ℓ]) →ₗ[ℂ_[ℓ]] ℂ_[ℓ] :=
-    liftBaseChange ℂ_[ℓ]
-      (.restrictScalars ℤ_[ℓ] (S := ℚ_[ℓ]) ⟨(b.constr ℕ b).flip.toAddHom, by
-        simp only [AddHom.toFun_eq_coe, coe_toAddHom, LinearMap.map_smulₛₗ, coe_toAlgHom,
-          _root_.algebraMap_smul, RingHom.id_apply, implies_true]⟩)
-  set cT := c.sum fun (L : List σ) (z : PadicAlgCl ℓ) ↦
-    z • ((L.map (T i)).prod.restrictScalars ℤ_[ℓ]).baseChange ℂ_[ℓ]
-  have h_basis (l : Fin (finrank ℚ_[ℓ] (V i))) : Λ (cT y) (b l) = 0 := by
-    -- Move `c(T)` to the form: `z = b l ∘ c(T)` has the weight `w l` of `b l`.
-    let z : hodgeTateMaps (ρ i) (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) (w l) :=
-      c.sum (fun L e ↦ e • Φ (w l) L) (Pi.single i ⟨b l, hb l⟩) i
-    have h_adj : Λ.flip (b l) ∘ₗ cT = Λ.flip z :=
-      AlgebraTensorModule.ext (by
-        simp only [Finsupp.sum, coe_comp, LinearMap.coe_sum, LinearMap.coe_smul,
-          Function.comp_apply, Finset.sum_apply, Pi.smul_apply, baseChange_tmul,
-          LinearMap.coe_restrictScalars, map_sum, flip_apply, map_smul_of_tower,
-          liftBaseChange_tmul, LinearMap.coe_mk, coe_toAddHom, LinearMap.smul_apply,
-          Basis.constr_apply_fintype, Basis.equivFun_self, ite_smul, one_smul, zero_smul,
-          Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, smul_eq_mul, finsupp_sum_apply,
-          hodgeTateMaps.pull, coe_piMap, AddHom.coe_mk, Pi.map_apply, Pi.single_eq_same,
-          SetLike.mk_smul_mk, AddSubmonoidClass.coe_finsetSum, Basis.equivFun_apply,
-          Basis.sum_repr, implies_true, Λ, cT, z, Φ])
-    rw [← flip_apply, ← comp_apply, h_adj]
-    obtain rfl | hw := eq_or_ne (w l) u
-    · -- For `w l = u`, the combination `c(Φ u)` is zero, so `z = 0`.
-      have h_z : z = 0 := by simp only [z, h_kill, LinearMap.zero_apply, Pi.zero_apply]
-      simp [h_z]
-    -- For `w l ≠ u` the pairing of `y` with `z` transforms by two different powers of the
-    -- cyclotomic character, so it vanishes by Tate's theorem.
-    obtain ⟨_, e, x, rfl⟩ := y.exists_sum_tmul_eq
-    refine tate_eq_zero_of_cyclotomicGp_twist (neg_injective.ne hw) (nhds_one_le_map_nearOne Γ
-      ((Filter.eventually_all.mpr fun k ↦ z.prop (x k)).mono fun g hg ↦ ?_))
-    -- Pair both sides of the weight condition `hy g` with `z`.
-    have h_pair : Λ (tensorAction ℂ_[ℓ] (toGp g) (ρ i g) (∑ k, e k ⊗ₜ[ℤ_[ℓ]] x k)) z =
-        Λ ((cyclotomicGp (toGp g) ^ (-u)).val • ∑ k, e k ⊗ₜ[ℤ_[ℓ]] x k) z :=
-      congrArg (fun y' ↦ Λ y' z) (hy g)
-    -- Only the underlying form and its transformation law matter in this calculation.
-    generalize (z.val) = form at hg h_pair ⊢
-    simpa only [zpow_neg, map_sum, flip_apply, liftBaseChange_tmul, LinearMap.coe_restrictScalars,
-      LinearMap.coe_mk, coe_toAddHom, LinearMap.smul_apply, Basis.constr_apply_fintype,
-      Basis.equivFun_apply, Basis.sum_repr, smul_eq_mul, Finset.smul_sum, smul_mul',
-      Set.mem_ofPred_eq, tensorAction, map_tmul, DistribSMul.toLinearMap_apply, LinearMap.coe_sum,
-      LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply, hg, MonoidHom.coe_comp,
-      Function.comp_apply, Algebra.mul_smul_comm, map_smul_of_tower, Λ] using h_pair
-  -- Every linear form on `ℂ_ℓ ⊗ V i` is the pairing with some form.
-  have := Module.Free.of_divisionRing ℂ_[ℓ] (ℂ_[ℓ] ⊗[ℤ_[ℓ]] V i)
-  refine (forall_dual_apply_eq_zero_iff ℂ_[ℓ] _).1 fun φ ↦ ?_
-  -- The form on `V i` that `φ` restricts to, as a `ℚ_ℓ`-semilinear map.
-  let ψ : V i →ₛₗ[(toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ] : ℚ_[ℓ] →+* ℂ_[ℓ])] ℂ_[ℓ] :=
-    ⟨(((liftBaseChangeEquiv _).symm φ).extendScalarsOfIsLocalization ℤ_[ℓ]⁰ ℚ_[ℓ]).toAddHom,
-      by simp [Algebra.smul_def]⟩
-  have hφ : φ = Λ.flip ψ := by
-    ext
-    simp [Λ, ψ]
-  rw [hφ, flip_apply, b.ext (f₁ := Λ (cT y)) (f₂ := 0) h_basis, LinearMap.zero_apply]
+  refine ⟨c, h_one, fun i y hy ↦
+    sum_baseChange_eq_zero_of_kill_hodgeTateMaps (hρ i) (hTρ i) (fun f ↦ ?_) hy⟩
+  have h_eval := congrFun (LinearMap.congr_fun h_kill (Pi.single i f)) i
+  simpa only [Finsupp.sum, LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply,
+    Pi.smul_apply, Pi.zero_apply, LinearMap.zero_apply, coe_piMap, Pi.map_apply,
+    Pi.single_eq_same, Φ] using h_eval
 
 end New.Variety
 
@@ -434,24 +490,14 @@ open Matrix Polynomial New GaloisRep Period Variety Finset Module IsLocalization
 
 open scoped NumberField
 
-/-- If `R` is the localization of `𝓞 E` at a set `M` of denominators prime to `w`, then `R` is
-integral at every place `A` of `Ω` above `w`. -/
-lemma New.Variety.algebraMap_mem_of_isLocalization {E : Type} [Field E]
-    [Algebra E Ω] {R : Subalgebra (𝓞 E) E} {M : Submonoid (𝓞 E)} [IsLocalization M R]
-    {w : FinPlace E} (hM : M ≤ w.asIdeal.primeCompl) {A : ClosurePlace} (hA : IsPlaceOver A w)
-    (x : R) :
-    algebraMap (CommRingCat.of R) Ω x ∈ A := by
-  -- `x * m = c` with `c` in `𝓞 E` and a denominator `m ∈ M`, which is a unit at `A`
-  obtain ⟨⟨c, m⟩, hx : x * algebraMap (𝓞 E) R m = algebraMap (𝓞 E) R c⟩ := surj M x
-  have hm_unit : 1 ≤ A.valuation (algebraMap R Ω (algebraMap (𝓞 E) R m)) :=
-    not_lt.mp fun hm_lt ↦ hM m.prop ((hA m).mp hm_lt)
-  have h_le : A.valuation (algebraMap R Ω (x * algebraMap (𝓞 E) R m)) ≤ 1 := by
-    rw [A.valuation_le_one_iff, hx]
-    exact Cohomology.algebraMap_ringOfIntegers_mem A c
-  refine A.mem_of_valuation_le_one _ (le_of_mul_le_of_one_le_left ?_ hm_unit)
-  rwa [← map_mul, ← map_mul]
-
 attribute [local instance] Model.smooth Model.proper Model.projective
+
+/-- The smooth proper base of the model is charted over every noetherian base algebra. -/
+@[local instance] private theorem modelBaseIsCharted {E : Type} [Field E] [CMBase E]
+    {a d₀ : ℕ} [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ} {R : Subalgebra (𝓞 E) E}
+    (X : Model (Fin a) d₀ 𝔑 ν R) {k : Type} [CommRing k] [IsNoetherianRing k]
+    [Algebra (CommRingCat.of R) k] : IsCharted X.base k :=
+  ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
 
 /-- Let `X` be a Kuga–Sato tower over `R` with base `Z`, at a neat level (`hN`), with `R` mapping
 into `A` (`hR`). Let `T n` act on `V^n(Z)`, `n ≤ 2 * X.dimension`. Assume (`hT_word`) that for each
@@ -489,7 +535,6 @@ lemma New.Variety.Model.isNullHecke_mul_of_kills_weight {E : Type} [Field E] [CM
     IsNullHecke ν h (b * ∑ L ∈ c.support, ε.symm (c L) • (L.map tauHecke).prod) := by
   have W_reduced := X.isReduced
   have W_smooth i := (X.covering i).smoothOfRelativeDimension_baseChange X.dimension
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   -- `ε` as the embedding of `ℂ` into the algebraic closure of `ℚ_[ℓ]`, for instance search
   let emb : EmbeddedInQpBar ℓ ℂ := { ε.toRingHom.toAlgebra with }
   -- By the Lefschetz formula it suffices to kill `∑_g (b c(τ))_g λ_h (u_g^* m_α^* x)` for
@@ -559,7 +604,6 @@ lemma New.Variety.Model.jumpsRelAt_of_isEigenQuotient {E : Type} [Field E] [CMBa
     (h_crys : ∀ [PadicPlaceEmbedding E A ℓ] (n : ℕ),
       IsCrystalline (galoisAction (.of R) Ω (decompGroup Gal(Ω/E) A) X.base n)) :
     JumpsRelAt r A OccursIn (fun τ : E →+* ℂ ↦ if algebraMap E ℂ = τ then J else 0) := by
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   intro place γ s hs u hu h_jump
   -- Jumps. If `h` were no jump, some polynomial `c` with `c(θ) = 1` would have `c(T)` killing all
   -- vectors of weight `h`; then every `b * c(τ)` is `h`-null, against `OccursInWeight`.
@@ -622,7 +666,6 @@ lemma New.Variety.Model.aeval_heckePoly_eq_zero_of_isEigenQuotient {E : Type} [F
     Polynomial.aeval (r s : Matrix (Fin N) (Fin N) (PadicAlgCl ℓ))
       (heckePoly w.val.val.q a fun j : ℕ ↦ ιℓ (θ w j)) = 0 := by
   have R_noetherian : IsNoetherianRing R := isNoetherianRing M R inferInstance
-  have Z_charted_int : IsCharted X.base R := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   obtain ⟨hF_gal, hF_span, hF_hecke, -⟩ := h_eig
   -- the residue characteristic `t` with `N w = t ^ f`, and the congruence relation above `A`
   obtain ⟨t, f, -, ht_mem, ht_prime, hq⟩ := w.val.val.asIdeal.exists_prime_and_absNorm_eq_pow
@@ -700,8 +743,6 @@ lemma New.Variety.Model.isKilledBy_heckePoly_of_isEigenQuotient {E : Type} [Fiel
   have W_reduced := X.isReduced
   have W_smooth i := (X.covering i).smoothOfRelativeDimension_baseChange X.dimension
   have R_noetherian : IsNoetherianRing R := isNoetherianRing M R inferInstance
-  have Z_charted_int : IsCharted X.base R := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   have W_charted i : IsCharted (X.cover i) Ω :=
     ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   -- the congruence relation above `A`
@@ -749,8 +790,6 @@ lemma New.Variety.Model.exists_galois_rep {E : Type} [Field E] [CMBase E] {a d�
   -- largest quotient of their sum on which `T` acts by `ιℓ ∘ θ`. Each local clause except the
   -- jumps, which come from `OccursInWeight`, is known for `V^n(Z)` and passes to this quotient.
   have R_noetherian : IsNoetherianRing R := isNoetherianRing M R inferInstance
-  have Z_charted_int : IsCharted X.base R := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
-  have Z_charted : IsCharted X.base Ω := ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
   -- pull-back along the leg `u₁ = X.leg i ⟦1⟧` is injective with image containing the invariants
   choose h_inj h_descent using fun n i ↦ transfer (X.covering i) ℓ n
   replace h_inj : ∀ (n : ℕ) (i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E (Fin a))),
@@ -785,7 +824,7 @@ lemma New.Variety.Model.exists_galois_rep {E : Type} [Field E] [CMBase E] {a d�
   -- Eichler–Shimura away from `ℓ` and at `ℓ`
   refine ⟨⟨r⟩, hr, fun w A hA ↦ ?_⟩
   have hR (x : CommRingCat.of R) : algebraMap (CommRingCat.of R) Ω x ∈ A :=
-    algebraMap_mem_of_isLocalization (hM _ w.prop) hA x
+    hA.algebraMap_mem_of_isLocalization (hM _ w.prop) x
   -- `isCrystalline_and_linearFrob_rel` for the empty relation: the cohomology is crystalline
   have h_crys [PadicPlaceEmbedding E A ℓ] (n : ℕ) :
       IsCrystalline (galoisAction (.of R) Ω (decompGroup Gal(Ω/E) A) X.base n) :=

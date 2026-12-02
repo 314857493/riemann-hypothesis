@@ -72,10 +72,8 @@ lemma mem_stdRatPoints_iff {g : Gf E κ} :
   refine ⟨?_, fun h_entries ↦ ?_⟩
   · rintro ⟨γ, rfl⟩ i j
     simp [stdSpace_embFin]
-  · -- The matrix `M` of rational preimages of the entries is unitary, as its image `g` is.
-    choose M hM using h_entries
-    obtain ⟨γ, -, hγ⟩ := mem_range_map (J := 1) (g := g) (by simp)
-      (algebraMap E (𝔸f E)).injective isUnit_one (by simp) (M := .of M) (ext hM)
+  · obtain ⟨γ, hγ⟩ := exists_map_eq_of_entries (by simp) (algebraMap E (𝔸f E)).injective
+      isUnit_one (by simp) g h_entries
     exact ⟨γ, (Subtype.ext (stdSpace_embFin γ)).trans hγ⟩
 
 variable (E κ)
@@ -301,6 +299,37 @@ trivial, has finite index. -/
 lemma cardQuot_conductorIdeal_ne_zero (b : 𝔸f E) : (conductorIdeal b).cardQuot ≠ 0 :=
   isCompact_Ô.relIndex_ne_zero_add (isOpen_characterKernel b)
 
+/-- Let `b` be a self-adjoint finite adele, `Γ` a finite adele and
+`F w = ψ_f(b (w* w - Γ) / 2)`. Unless every entry of `d` lies in `characterKernel b`, the
+autocorrelation `∫_{Ô^n} conj (F w) F (w + d) dw` vanishes. -/
+private lemma integral_conj_mul_gauss_add_eq_zero [Fintype n] (b : selfAdjoint (𝔸f E))
+    (Γ : 𝔸f E) {d : n → 𝔸f E}
+    (hdK : d ∉ univ.pi fun _ : n ↦ (characterKernel b.val : Set (𝔸f E))) :
+    ∫ w in (stdLattice E n : Set (n → 𝔸f E)),
+      starRingEnd ℂ (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ) *
+        (ψf E ((2⁻¹ : E) * (b.val * (star (w + d) ⬝ᵥ (w + d) - Γ))) : ℂ) = 0 := by
+  classical
+  -- Translating `w` by `star v` in the entry `i` multiplies the integral by `ψf E (b * d i * v)`
+  -- and keeps the lattice.
+  let F (w : n → 𝔸f E) : ℂ := ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ)))
+  let corr (d : n → 𝔸f E) : ℂ :=
+    ∫ w in (stdLattice E n : Set (n → 𝔸f E)), starRingEnd ℂ (F w) * F (w + d)
+  change corr d = 0
+  by_contra h_ne
+  refine hdK fun i _ v ↦ ?_
+  suffices (ψf E (b * d i * v) : ℂ) * corr d = corr d from
+    Circle.ext ((mul_eq_right₀ h_ne).1 this)
+  let t : n → 𝔸f E := star (v : 𝔸f E) • Pi.single i 1
+  have integrand_eq (w : n → 𝔸f E) :
+      (ψf E (b * d i * v) : ℂ) * (starRingEnd ℂ (F w) * F (w + d)) =
+        starRingEnd ℂ (F (t + w)) * F (t + w + d) := by
+    rw [← ψf_inv_two_mul_add_star]
+    simp [t, F, ← coe_inv_eq_conj, ← Circle.coe_mul, ← map_neg_eq_inv, ← map_add_eq_mul]
+    ring_nf
+  simp only [corr, ← integral_const_mul, integrand_eq]
+  exact setIntegral_add_left_eq_self_of_mem (fun w ↦ starRingEnd ℂ (F w) * F (w + d))
+    (smul_mem_stdLattice (star_mem_Ô v.property) (single_mem_intVectors i))
+
 /-- Let `E` be a CM field. Take a self-adjoint finite adele `b`, a finite adele `Γ`, and
 `I = conductorIdeal b`, the largest ideal of `Ô` on which `v ↦ ψ_f(b v)` is trivial. Then the Gauss
 sum `G = ∫_{Ô^n} ψ_f(b (w* w - Γ) / 2) dw` satisfies
@@ -319,24 +348,10 @@ lemma gauss_sum_sq_le [Fintype n] (b : selfAdjoint (𝔸f E)) (Γ : 𝔸f E) :
   let F (w : n → 𝔸f E) : ℂ := ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ)))
   have F_cont : Continuous F := continuous_ψf.subtypeVal.comp (by fun_prop)
   let corr (d : n → 𝔸f E) : ℂ := ∫ w in L, starRingEnd ℂ (F w) * F (w + d)
-  -- Translating `w` by `star v` in the entry `i` multiplies `corr d` by `ψf E (b * d i * v)`
-  -- and keeps `L`; so `corr d = 0` unless all `d i` are in `K`.
+  -- `corr d = 0` unless all `d i` are in `K`.
   let Kn : Set (n → 𝔸f E) := univ.pi fun _ : n ↦ (K : Set (𝔸f E))
-  have corr_eq_zero (d : n → 𝔸f E) (hdK : d ∉ Kn) : corr d = 0 := by
-    by_contra h_ne
-    refine hdK fun i _ v ↦ ?_
-    suffices (ψf E (b * d i * v) : ℂ) * corr d = corr d from
-      Circle.ext ((mul_eq_right₀ h_ne).1 this)
-    let t : n → 𝔸f E := star (v : 𝔸f E) • Pi.single i 1
-    have integrand_eq (w : n → 𝔸f E) :
-        (ψf E (b * d i * v) : ℂ) * (starRingEnd ℂ (F w) * F (w + d)) =
-          starRingEnd ℂ (F (t + w)) * F (t + w + d) := by
-      rw [← ψf_inv_two_mul_add_star]
-      simp [t, F, ← coe_inv_eq_conj, ← Circle.coe_mul, ← map_neg_eq_inv, ← map_add_eq_mul]
-      ring_nf
-    simp only [corr, ← integral_const_mul, integrand_eq]
-    exact setIntegral_add_left_eq_self_of_mem (fun w ↦ starRingEnd ℂ (F w) * F (w + d))
-      (smul_mem_stdLattice (star_mem_Ô v.property) (single_mem_intVectors i))
+  have corr_eq_zero (d : n → 𝔸f E) (hdK : d ∉ Kn) : corr d = 0 :=
+    integral_conj_mul_gauss_add_eq_zero b Γ hdK
   have sq_eq : starRingEnd ℂ (∫ w in L, F w) * ∫ w in L, F w = ∫ d in L, corr d := by
     -- Fubini, and translation by `w ∈ L` in the inner integral
     rw [← integral_conj, ← integral_mul_const, ← integral_integral_swap]

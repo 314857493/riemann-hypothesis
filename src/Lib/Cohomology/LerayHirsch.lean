@@ -195,7 +195,8 @@ lemma truncMap.exact_of_exact {S : AbFunctor C} {n e : ℕ} {F N M : AbFunctor C
     -- `a` (`hy`), and truncating twice is truncating once.
     refine ⟨y, (LinearMap.congr_fun (degreeTrunc_comp_precomp ξ) y).trans ?_⟩
     have h_idem : degreeTrunc d (m + e) (degreeTrunc d (m + e) a) = degreeTrunc d (m + e) a := by
-      aesop
+      ext i k
+      by_cases h : k + d i < m + e <;> simp [degreeTrunc, h]
     simpa [hy] using h_idem
   · -- Conversely `ζ` kills what comes from `ξ`, component by component.
     simp [← hy, Finsupp.ext_iff, h_exact.apply_apply_eq_zero]
@@ -286,6 +287,24 @@ lemma Devissage.allBijective_of_allBijective_sigma_reprBy {A B : C ⥤ Ab → �
     exact hf.bijectiveUpTo_quotient h_exact
       (allBijective_iff_forall_bijectiveUpTo.mp (h_sum ι c) (r + 1)) (ih _)
 
+/-- Let `Y` be a family, indexed by `ι`, of set-valued functors on a category `D`, and let `K` be
+an abelian-group-valued functor on `D`. Then a total cohomology class on the free abelian functor
+of the disjoint union of the `Y c`, with coefficients in `K`, is determined by its restrictions to
+the summands `Y c`. -/
+private lemma injective_pullbackAlong_sigma {D : Type 1} [Category D] {ι : Type 1}
+    (Y : ι → D ⥤ Type 1) (K : AbFunctor D) :
+    Injective fun (x : TotalH (freeAb (sigma Y)) K) c ↦
+      pullbackAlong (freeAb.map (sigma.ι Y c)) x := by
+  -- by `H.sigma_bijective` (cohomology turns disjoint unions into products), a total class on a
+  -- disjoint union is determined by its restrictions to the summands
+  intro x x' h_eq
+  ext m
+  refine (sigma_bijective Y K m).injective (funext fun c ↦ ?_)
+  -- in degree `m`, the restrictions of `x` and `x'` to the summand `c` agree
+  have h_eq_m : pullbackAlong (freeAb.map (sigma.ι Y c)) x m =
+      pullbackAlong (freeAb.map (sigma.ι Y c)) x' m := DFunLike.congr_fun (congrFun h_eq c) m
+  simpa [pullbackAlong_eq_map] using h_eq_m
+
 omit [DecidableEq I] in
 /-- Let θ be a finite family of classes in Ext(G∘φ, F), for a functor φ. If the Leray–Hirsch map
 `New.Variety.lerayHirsch` is bijective at ℤ[h_c], the free abelian functor on h_c = Hom(c, −), for
@@ -301,25 +320,14 @@ lemma isLerayHirschBasis_of_reprBy [Finite I] {φ : C ⥤ A}
   refine isLerayHirschBasis_iff_allBijective_truncMap.mpr
     (lerayHirsch.devissage.allBijective_of_allBijective_sigma_reprBy
       (fun ι X ↦ isLerayHirschBasis_iff_allBijective_truncMap.mp ?_) S)
-  -- by `H.sigma_bijective` (cohomology turns disjoint unions into products), a total class on a
-  -- disjoint union is determined by its restrictions to the summands
-  have h_inj {D : Type 1} [Category D] (Y : ι → D ⥤ Type 1) (K : AbFunctor D) :
-      Injective fun (x : TotalH (freeAb (sigma Y)) K) c ↦
-        pullbackAlong (freeAb.map (sigma.ι Y c)) x := by
-    intro x x' h_eq
-    ext m
-    refine (sigma_bijective Y K m).injective (funext fun c ↦ ?_)
-    -- in degree `m`, the restrictions of `x` and `x'` to the summand `c` agree
-    have h_eq_m : pullbackAlong (freeAb.map (sigma.ι Y c)) x m =
-        pullbackAlong (freeAb.map (sigma.ι Y c)) x' m := DFunLike.congr_fun (congrFun h_eq c) m
-    simpa [pullbackAlong_eq_map] using h_eq_m
   -- restriction of families of classes to the summands
   let Y (c : ι) : A ⥤ Type 1 := reprBy (X c)
   let restr (x : I →₀ TotalH (freeAb (sigma Y)) G) (c : ι) : I →₀ TotalH (freeAb (Y c)) G :=
     x.mapRange _ (pullbackAlong (freeAb.map (sigma.ι Y c))).map_zero
   have h_restr : Bijective restr := by
     refine ⟨fun x x' h_eq ↦ Finsupp.ext fun i ↦ ?_, fun w ↦ ?_⟩
-    · exact h_inj _ _ (funext fun c ↦ DFunLike.congr_fun (congrFun h_eq c) i)
+    · exact injective_pullbackAlong_sigma Y G
+        (funext fun c ↦ DFunLike.congr_fun (congrFun h_eq c) i)
     -- representable functors have cohomology in degree 0 only, so glue the degree 0 parts;
     -- `I` is finite, so the glued family has finite support
     have h_glue (i : I) : ∃ y : H (freeAb (sigma Y)) G 0,
@@ -338,7 +346,7 @@ lemma isLerayHirschBasis_of_reprBy [Finite I] {φ : C ⥤ A}
     (Bijective.piMap fun c ↦ h_repr (X c)).comp h_restr
   -- so `lerayHirsch θ` followed by the injective restriction map is bijective, hence so is
   -- `lerayHirsch θ`
-  refine .of_comp_left ?_ (h_inj (fun c ↦ φ ⋙ Y c) F)
+  refine .of_comp_left ?_ (injective_pullbackAlong_sigma (fun c ↦ φ ⋙ Y c) F)
   rwa [funext₂ h_comm] at h_prod
 
 end New.Variety

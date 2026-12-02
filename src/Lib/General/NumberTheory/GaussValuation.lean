@@ -66,22 +66,6 @@ lemma ellVal_zero : ellVal (0 : PadicAlgCl ℓ) = ⊤ := ellVal_eq_top_iff.2 rfl
 lemma ellVal_congr_norm {x y : PadicAlgCl ℓ} (h_norm : ‖x‖ = ‖y‖) : ellVal x = ellVal y :=
   le_antisymm (ellVal_le_ellVal h_norm.ge) (ellVal_le_ellVal h_norm.le)
 
-/-- The truncated valuation is additive on products when both factors have norm at most one. -/
-lemma ellVal_mul_eq_add_of_norm_le_one {x y : PadicAlgCl ℓ} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) :
-    ellVal (x * y) = ellVal x + ellVal y := by
-  obtain rfl | hx_ne := eq_or_ne x 0
-  · simp [ellVal]
-  obtain rfl | hy_ne := eq_or_ne y 0
-  · simp [ellVal]
-  have hx_norm : ‖x‖ ≠ 0 := (norm_pos_iff.2 hx_ne).ne'
-  have hy_norm : ‖y‖ ≠ 0 := (norm_pos_iff.2 hy_ne).ne'
-  have hℓ : (1 : ℝ) < ℓ := mod_cast (Fact.out : ℓ.Prime).one_lt
-  have h_nonneg (z : PadicAlgCl ℓ) (hz : ‖z‖ ≤ 1) : 0 ≤ -Real.logb ℓ ‖z‖ :=
-    neg_nonneg.2 (Real.logb_nonpos hℓ (norm_nonneg z) hz)
-  rw [ellVal, ellVal, ellVal, norm_mul, ite_eq_right (mul_ne_zero hx_norm hy_norm),
-    ite_eq_right hx_norm, ite_eq_right hy_norm, Real.logb_mul hx_norm hy_norm, neg_add]
-  exact ENNReal.ofReal_add (h_nonneg x hx) (h_nonneg y hy)
-
 /-- The valuation `v = ellVal` is additive on products of elements of `ℤ̄_ℓ = intQpBar ℓ`. (Outside
 this ring it is cut off at `0` and is not additive.) -/
 lemma ellVal_val_mul (x y : intQpBar ℓ) : ellVal (x * y).val = ellVal x.val + ellVal y.val :=
@@ -145,11 +129,8 @@ lemma ellVal_eq_zero_iff_isUnit {x : intQpBar ℓ} : ellVal x.val = 0 ↔ IsUnit
 /-- The valuation `ellVal` of a product of integral elements of `ℚ̄_ℓ` is the sum of their
 valuations. -/
 lemma ellVal_multiset_prod (s : Multiset (intQpBar ℓ)) :
-    ellVal s.prod.val = (s.map fun x : intQpBar ℓ ↦ ellVal x.val).sum := by
-  induction s using Multiset.induction_on with
-  | empty => exact ellVal_eq_zero_iff_isUnit.2 isUnit_one
-  | cons x s ih =>
-    rw [Multiset.prod_cons, ellVal_val_mul, ih, Multiset.map_cons, Multiset.sum_cons]
+    ellVal s.prod.val = (s.map fun x : intQpBar ℓ ↦ ellVal x.val).sum :=
+  map_multiset_prod (AddValuation.toValuation (ellAddVal (ℓ := ℓ))) s
 
 /-- The valuation `v = ellVal` of a finite product of elements of `ℤ̄_ℓ = intQpBar ℓ` is the sum of
 their valuations. -/

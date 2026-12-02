@@ -317,12 +317,6 @@ lemma det_gram_linkMetric_ne_zero (h : HasLeftInv v) : (vᴴ * S.linkMetric * v)
   simpa [map_det, map_conjTranspose] using
     ((linkMetric_posDef w).conjTranspose_mul_mul_same (h.map (Φ w)).injective_mulVec).det_pos.ne'
 
-omit [CMType E] in
-/-- If `v` has a left inverse, the number of its columns is the dimension of their span. -/
-lemma card_eq_finrank_colSpan {v : Matrix σ τ E} (h : HasLeftInv v) :
-    Fintype.card τ = Module.finrank E (colSpan v) := by
-  simp [v.mulVecLin.finrank_range_of_inj h.injective_mulVec]
-
 /-- In the lattice coordinates `S.classCoord c`, the frame pair `framePair γ` (entries embedded in
 the finite adeles) is `framePair` of `S.translateByClassReps c c' γ`, namely h_c⁻¹ γ h_c'. -/
 lemma classCoord_mul_framePair :
@@ -355,7 +349,6 @@ lemma framePair_translateByClassReps_mul_classCoord {S : Filling E 𝔰} {ι ρ 
       (S.latticeMiddle (𝔸f E)).splitGram *
         (S.classCoord c * finAdeleMatrix t) =
       finAdeleMatrix (((framePair γ).submatrix id g)ᴴ * S.ratGram * t) := by
-  classical
   -- selecting columns commutes with the change of coordinates
   have h_select : (framePair (S.translateByClassReps c c' γ)).submatrix id g =
       S.classCoord c * finAdeleMatrix ((framePair γ).submatrix id g) :=
@@ -400,7 +393,7 @@ abbrev IndexBelow : Type := {a : Fin 𝔰.ϱ // a.val < j}
 abbrev isotropicRows : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) R := Z.submatrix (castSucc (n := 𝔰.ϱ)) id
 
 /-- The first `j` rows of `Z`, completed by rows of the identity matrix. -/
-def paddedLeading [CommRing R] : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R :=
+def paddedLeading [Zero R] [One R] : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R :=
   of fun a b ↦ if a.val < ↑j then Z a b else if a = b then 1 else 0
 
 /-- The matrix `paddedLeading j Z` keeps the first `j` rows of `Z` and completes them by the

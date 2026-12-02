@@ -1,5 +1,6 @@
 module
 
+import New.UpperBound.Seesaw.StandardLines
 public import New.UpperBound.Seesaw.NeighbourVacuum
 public import New.UpperBound.Seesaw.EdgePairEvaluation
 
@@ -74,38 +75,15 @@ lemma inv_xFin_mulVec_mem_of_spansLattice {E : Type} [Field E] [CMType E]
       if 2 * b.val + 1 = m then u * (↑π⁻¹ * x (Sum.inr ()) + c) else 0) :
     V.xFin⁻¹.val *ᵥ vec ∈ stdLattice E n := by
   let := Fintype.ofFinite n₀
-  obtain ⟨k, hk, h_point⟩ : ∃ k ∈ intGL n (Ô E),
-      V.xFin.val = gradedLatticeBasis Y.indexEquiv a π u * k.val := hL
-  -- The coordinates of `vec` in `gradedLatticeBasis`: `x` on `n₀`, `π̄ * x e` at the glue vector,
-  -- `c` at the middle vector of the string, and `0` elsewhere.
-  let y : (n₀ ⊕ Unit) ⊕ Fin m → 𝔸f E :=
-    (x ∘ Sum.inl ⊕ᵥ fun _ ↦ star (π : 𝔸f E) * x (Sum.inr ())) ⊕ᵥ
-      fun b ↦ if 2 * b.val + 1 = m then c else 0
-  have hy_int : y ∘ Y.indexEquiv.symm ∈ stdLattice E n := fun j ↦ by
-    obtain ⟨(i | i) | b, rfl⟩ := Y.indexEquiv.surjective j <;>
-      simp [y, hx_int, hx_last, hc, ite_mem]
-  have h_cancel : star (↑π⁻¹ : 𝔸f E) * star (π : 𝔸f E) = 1 := by simp [← star_mul]
-  have h_basis : vec = gradedLatticeBasis Y.indexEquiv a π u *ᵥ (y ∘ Y.indexEquiv.symm) := by
-    funext j
-    obtain ⟨i, rfl⟩ := Y.indexEquiv.surjective j
-    simp only [gradedLatticeBasis, ite_eq_left hm, reindex_apply, submatrix_mulVec_equiv]
-    rcases i with (i | i) | b
-    · simp [y, h_gradeZero, fromBlocks_mulVec, mulVec_diagonal]
-    · simp [y, h_gradeZero, fromBlocks_mulVec, mulVec_diagonal, ← mul_assoc, h_cancel]
-    · -- Only the middle vector of the string is fixed by the reversal, and there the glue vector
-      -- contributes `u (π̄ π)⁻¹ π̄ x e = u π⁻¹ x e`.
-      have h_middle : b = b.rev ↔ 2 * b.val + 1 = m := by grind
-      have h_glue : (u : 𝔸f E) * (↑π⁻¹ * star (↑π⁻¹ : 𝔸f E)) * (star (π : 𝔸f E) * x (Sum.inr ())) =
-          u * (↑π⁻¹ * x (Sum.inr ())) := by
-        linear_combination u * ↑π⁻¹ * x (Sum.inr ()) * h_cancel
-      by_cases hb : 2 * b.val + 1 = m <;>
-        simp [y, h_string, fromBlocks_mulVec, mulVec, dotProduct, h_middle,
-          hb, mul_add, h_glue]
-  -- The point of `V` is `gradedLatticeBasis * k` with `k` integral and integrally invertible.
-  have h_inv : V.xFin⁻¹.val * gradedLatticeBasis Y.indexEquiv a π u = k⁻¹.val := by
-    rw [Units.inv_mul_eq_iff_eq_mul, Units.eq_mul_inv_iff_mul_eq, h_point]
-  rw [h_basis, mulVec_mulVec, h_inv]
-  exact IsIntMatrix.mulVec (mem_intGL.1 hk).2 hy_int
+  have h_mem : vec ∈ V.lattice 1 := by
+    refine hL.mem_lattice_iff.2 ⟨fun i ↦ by simpa [h_gradeZero] using hx_int i,
+      by simpa [hm, h_gradeZero] using hx_last, fun b ↦ ?_⟩
+    by_cases hb : b = b.rev
+    · rw [ite_eq_left hb, h_string, ite_eq_left (eq_rev_iff.1 hb), h_gradeZero]
+      simpa [lineIdele, hm, ← mul_assoc, ← Submonoid.coe_mul] using hc
+    · simp [lineIdele, hm, hb, h_string, eq_rev_iff.not.1 hb]
+  change ∀ i, (V.xFin⁻¹.val *ᵥ vec) i ∈ Ô E
+  simpa [Space.mem_lattice] using h_mem
 
 end GluedLattice
 

@@ -6,7 +6,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.Countable
-public import New.Spanning.MainTerm.Frequencies
+public import TauCeti.NumberTheory.NumberField.FrequencySum
 public import New.Spanning.Unfolding.BesselLevelStructure
 public import Lib.Adelic.Adeles.SemilocalProducts
 import Lib.Cohomology.Etale.Basic
@@ -124,25 +124,28 @@ noncomputable def ratPoint (l : InfinitePlace E → ℂ) (t : E) : (InfinitePlac
 
 /-- For `y` integral off `T`, the norm of the denominator ideal `{a ∈ 𝓞 E | a y ∈ 𝓞 E}` is at most
 the index `[O : O ∩ y⁻¹ O]`, where `O` is the ring of integers of the completions at `T`. -/
-lemma absNorm_denominator_le {y : E} (hy : y ∈ ratIntegralOff T) :
-    Ideal.absNorm (denominator y) ≤ denomIndex O (ratToPlaces T y) := by
+lemma absNorm_denIdeal_le {y : E} (hy : y ∈ ratIntegralOff T) :
+    Ideal.absNorm (Algebra.denIdeal (R := 𝓞 E) E y) ≤ denomIndex O (ratToPlaces T y) := by
   -- The denominator of `y` is the preimage of the local one under `𝓞 E → O`.
   let f : 𝓞 E →+ LocProd T := ((ratToPlaces T).comp (algebraMap (𝓞 E) E)).toAddMonoidHom
   let D : AddSubgroup (LocProd T) := O.toAddSubgroup.comap (.mulLeft (ratToPlaces T y))
   have h_integral (a : 𝓞 E) : algebraMap E (𝔸f E) (algebraMap (𝓞 E) E a) ∈ Ô E :=
     algebraMap_mem_Ô.2 a.isIntegral_coe
-  have h_comap : (denominator y).toAddSubgroup = D.comap f := by
+  have h_comap : (Algebra.denIdeal (R := 𝓞 E) E y).toAddSubgroup = D.comap f := by
     ext a
     have h_off : algebraMap E (𝔸f E) (algebraMap (𝓞 E) E a * y) ∈ integralOff T := by
       simpa only [map_mul] using mul_mem ((mem_Ô_iff T).1 (h_integral a)).right hy
-    rw [Submodule.mem_toAddSubgroup, mem_denominator, ← algebraMap_mem_Ô, mem_Ô_iff T,
+    have h_mem : a ∈ Algebra.denIdeal (R := 𝓞 E) E y ↔
+        IsIntegral ℤ (algebraMap (𝓞 E) E a * y) := by
+      simp [IsIntegralClosure.isIntegral_iff (A := 𝓞 E), eq_comm]
+    rw [Submodule.mem_toAddSubgroup, h_mem, ← algebraMap_mem_Ô, mem_Ô_iff T,
       and_iff_left h_off]
     simp [D, f, mul_comm]
   have h_range : f.range ≤ O.toAddSubgroup := by
     rintro _ ⟨a, rfl⟩
     exact ((mem_Ô_iff T).1 (h_integral a)).left
   calc
-    _ = (denominator y).toAddSubgroup.index := Ideal.absNorm_eq_natCard _
+    _ = (Algebra.denIdeal (R := 𝓞 E) E y).toAddSubgroup.index := Ideal.absNorm_eq_natCard _
     _ = D.relIndex f.range := by rw [h_comap, index_comap]
     _ ≤ _ := relIndex_le_of_le_right h_range (denomIndex_ne_zero T _)
 
@@ -159,7 +162,7 @@ lemma frequency_term_le {B : ℝ} (k : ℕ) {c : InfinitePlace E → ℂ} {x : I
         (√(genIndex (ratToPlaces T y)) ^ k / denomIndex O (ratToPlaces T y) ^ 3) ≤
       (∏ v : InfinitePlace E, |x v| ^ k * B ^ 6) *
         ((∏ v : InfinitePlace E, (max 1 ‖Φ v y‖)⁻¹ ^ 6) *
-          (Ideal.absNorm (denominator y) : ℝ)⁻¹ ^ 3) := by
+          (Ideal.absNorm (Algebra.denIdeal (R := 𝓞 E) E y) : ℝ)⁻¹ ^ 3) := by
   have h_inf (v : InfinitePlace E) : dampedPower k ‖c v * Φ v y‖⁻¹ * ‖Φ v y‖ ^ k ≤
       |x v| ^ k * B ^ 6 * (max 1 ‖Φ v y‖)⁻¹ ^ 6 := by
     have h_min : min 1 (‖c v‖⁻¹ * ‖Φ v y‖⁻¹) ≤ B * (max 1 ‖Φ v y‖)⁻¹ := by
@@ -171,11 +174,12 @@ lemma frequency_term_le {B : ℝ} (k : ℕ) {c : InfinitePlace E → ℂ} {x : I
     rw [dampedPower, norm_mul, mul_inv, mul_right_comm, h_cancel, mul_assoc, ← mul_pow]
     gcongr
     exact h_lower v
-  set d : ℝ := (Ideal.absNorm (denominator y) : ℝ)
+  set d : ℝ := (Ideal.absNorm (Algebra.denIdeal (R := 𝓞 E) E y) : ℝ)
   have h_one_le : 1 ≤ d := by
-    simpa [d, Nat.one_le_iff_ne_zero, Ideal.absNorm_eq_zero_iff] using denominator_ne_bot y
+    simpa [d, Nat.one_le_iff_ne_zero, Ideal.absNorm_eq_zero_iff] using
+      Algebra.denIdeal_ne_bot E (nonZeroDivisors (𝓞 E)) y
   have h_finite : ((denomIndex O (ratToPlaces T y) : ℝ) ^ 3)⁻¹ ≤ d⁻¹ ^ 3 := by
-    grw [← absNorm_denominator_le T hyT, inv_pow]
+    grw [← absNorm_denIdeal_le T hyT, inv_pow]
   unfold dampedPower at h_inf ⊢
   calc
     _ ≤ (∏ v, ‖c v * Φ v y‖⁻¹ ^ k * min 1 ‖c v * Φ v y‖⁻¹ ^ 6) *
@@ -202,10 +206,14 @@ theorem sum_frequencies_le (B : ℝ) (k : ℕ) (X : Finset E) (c : InfinitePlace
     norm_num
   calc
     _ ≤ ∑ y ∈ X, (∏ v, |x v| ^ k * B ^ 6) *
-        ((∏ v, (max 1 ‖Φ v y‖)⁻¹ ^ 6) * (Ideal.absNorm (denominator y) : ℝ)⁻¹ ^ 3) :=
+        ((∏ v, (max 1 ‖Φ v y‖)⁻¹ ^ 6) *
+          (Ideal.absNorm (Algebra.denIdeal (R := 𝓞 E) E y) : ℝ)⁻¹ ^ 3) :=
       sum_le_sum fun y hy ↦ frequency_term_le T k hB h_lower h_upper (hX₀ y hy) (hXT y hy)
     _ ≤ (∏ v, |x v| ^ k * B ^ 6) * (64 * 38 * Real.exp 4) ^ numInfPlaces E := by
-      grw [← mul_sum, sum_height_inv_cube_le]
+      have h_norm (v : InfinitePlace E) (y : E) : ‖Φ v y‖ = v y := by
+        rw [← InfinitePlace.apply, mk_Φ]
+      simp_rw [h_norm]
+      grw [← mul_sum, sum_prod_inv_max_one_pow_six_mul_inv_absNorm_denIdeal_pow_three_le]
     _ ≤ ∏ v, |x v| ^ k * B ^ 6 * S.b ^ 3 := by
       grw [h_const, prod_mul_distrib (g := fun _ ↦ S.b ^ 3), prod_const, card_univ]
     _ = _ := prod_congr rfl fun v _ ↦ by ring
@@ -411,31 +419,30 @@ end
 end ExtendToAdeles
 
 omit [WeilData E] [T.StarStable] in
-/-- One-sided Poisson summation over the infinite places and a finite set `T` of finite places. Let
-the elements of `V` be integral off `T`, read as points (`ratPoint`) scaled by `r > 0` at infinity.
-Let `F ≥ 0` be integrable and lower semicontinuous at these points. Let its Fourier transform at
-each unit `ξ` have modulus at most `β ξ * M` with `0 ≤ M`. Let `ε` bound the finite sums of `β` over
-nonzero `T`-integers, scaled by `2πi / (Φ v ϖ * r v)`. Then the sum of `F` over the points is at
-most `volÔ E / ∏ v, r v ^ 2` times `ε * M + ∫ F`, with `volÔ E` the volume of the integral finite
-adeles. -/
-lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → ℝ}
-  (hr : ∀ v : InfinitePlace E, 0 < r v)
-    {V : Finset Eˣ} (hV : ∀ t ∈ V, (t : E) ∈ ratIntegralOff T)
-    {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
+/-- Let `T` be a finite set of finite places of the CM field `E`, let `S : Filling E 𝔰` for a
+shape `𝔰`, and let `r v > 0` at every infinite place `v` of `E`. Let `ε` bound the sums of `β`
+over finite sets of nonzero `T`-integers `y` at the points
+`ratPoint T (fun v ↦ 2 * π * .I / Φ v S.deltaE / r v) y`. Let `F ≥ 0` be integrable with Fourier
+transform against `S.globalChar T` at each unit `ξ` of modulus at most `β ξ * M`, where `0 ≤ M`.
+Then for every finite set `Y ⊆ E`, the sum over `y ∈ Y` of the norms of the adelic Fourier
+transform of `extendToAdeles T r F` at `y` is at most `volÔ E / (∏ v, r v ^ 2)` times
+`ε * M + ∫ F`, with `volÔ E` the volume of the integral finite adeles. -/
+private lemma sum_norm_integral_stdAddChar_mul_extendToAdeles_le {r : InfinitePlace E → ℝ}
+    (hr : ∀ v : InfinitePlace E, 0 < r v) {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
     (hβ : ∀ X : Finset E, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, y ∈ ratIntegralOff T) →
       ∑ y ∈ X, β (ratPoint T (fun v : InfinitePlace E ↦ 2 * π * .I / Φ v S.deltaE / r v) y) ≤ ε)
     {F : (InfinitePlace E → ℂ) × LocProd T → ℝ} (hF : Integrable F) (hF_nonneg : 0 ≤ F)
-    (hM_nonneg : 0 ≤ M) (hF_lsc : ∀ t ∈ V,
-      LowerSemicontinuousAt F (ratPoint T (fun v : InfinitePlace E ↦ (r v : ℂ)) (t : E)))
+    (hM_nonneg : 0 ≤ M)
     (hF_hat : ∀ ξ : (InfinitePlace E → ℂ) × LocProd T, IsUnit ξ →
-      ‖∫ x : (InfinitePlace E → ℂ) × LocProd T, S.globalChar T (ξ * x) * F x‖ ≤ β ξ * M) :
-    ∑ t ∈ V, F (ratPoint T (fun v : InfinitePlace E ↦ (r v : ℂ)) (t : E)) ≤
+      ‖∫ x : (InfinitePlace E → ℂ) × LocProd T, S.globalChar T (ξ * x) * F x‖ ≤ β ξ * M)
+    (Y : Finset E) :
+    ∑ y ∈ Y, ‖∫ z : 𝔸 E, New.stdAddChar E (toAdele y * -z) * (extendToAdeles T r F z : ℂ)‖ ≤
       volÔ E / (∏ v : InfinitePlace E, r v ^ 2) *
         (ε * M + ∫ x : (InfinitePlace E → ℂ) × LocProd T, F x) := by
   classical
-  -- Apply Poisson summation on the adeles to the extension `G` of `F`. Its transform `FG y` at
-  -- `y / ϖ` is zero unless `y` is a `T`-integer, and then it is `c` times the transform `FF y` of
-  -- `F` at the matching frequency `f y`.
+  -- The transform `FG y` of `G = extendToAdeles T r F` at `y / ϖ` is zero unless `y` is a
+  -- `T`-integer, and then it is `c` times the transform `FF y` of `F` at the matching frequency
+  -- `f y`.
   set c : ℝ := volÔ E / ∏ v, r v ^ 2
   let G : 𝔸 E → ℝ := extendToAdeles T r F
   let f : E → (InfinitePlace E → ℂ) × LocProd T := ratPoint T fun v ↦
@@ -471,10 +478,33 @@ lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → �
         exact hF_hat (f y) (h_unit (ne_of_mem_erase hy))
       _ ≤ _ := by grw [← mul_sum, ← sum_mul, h_freq, mul_add, add_comm]
   -- The frequencies are reindexed by `y ↦ y / ϖ`.
-  have h_all (Y : Finset E) :
-      ∑ y ∈ Y, ‖∫ z, New.stdAddChar E (toAdele y * -z) * (G z : ℂ)‖ ≤ c * (ε * M + ∫ x, F x) := by
-    simpa [FG, S.deltaE_ne_zero] using
-      h_bound (Y.map (Equiv.mulRight₀ _ S.deltaE_ne_zero).toEmbedding)
+  simpa [FG, S.deltaE_ne_zero] using
+    h_bound (Y.map (Equiv.mulRight₀ _ S.deltaE_ne_zero).toEmbedding)
+
+omit [WeilData E] [T.StarStable] in
+/-- One-sided Poisson summation over the infinite places and a finite set `T` of finite places. Let
+the elements of `V` be integral off `T`, read as points (`ratPoint`) scaled by `r > 0` at infinity.
+Let `F ≥ 0` be integrable and lower semicontinuous at these points. Let its Fourier transform at
+each unit `ξ` have modulus at most `β ξ * M` with `0 ≤ M`. Let `ε` bound the finite sums of `β` over
+nonzero `T`-integers, scaled by `2πi / (Φ v ϖ * r v)`. Then the sum of `F` over the points is at
+most `volÔ E / ∏ v, r v ^ 2` times `ε * M + ∫ F`, with `volÔ E` the volume of the integral finite
+adeles. -/
+lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → ℝ}
+  (hr : ∀ v : InfinitePlace E, 0 < r v)
+    {V : Finset Eˣ} (hV : ∀ t ∈ V, (t : E) ∈ ratIntegralOff T)
+    {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
+    (hβ : ∀ X : Finset E, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, y ∈ ratIntegralOff T) →
+      ∑ y ∈ X, β (ratPoint T (fun v : InfinitePlace E ↦ 2 * π * .I / Φ v S.deltaE / r v) y) ≤ ε)
+    {F : (InfinitePlace E → ℂ) × LocProd T → ℝ} (hF : Integrable F) (hF_nonneg : 0 ≤ F)
+    (hM_nonneg : 0 ≤ M) (hF_lsc : ∀ t ∈ V,
+      LowerSemicontinuousAt F (ratPoint T (fun v : InfinitePlace E ↦ (r v : ℂ)) (t : E)))
+    (hF_hat : ∀ ξ : (InfinitePlace E → ℂ) × LocProd T, IsUnit ξ →
+      ‖∫ x : (InfinitePlace E → ℂ) × LocProd T, S.globalChar T (ξ * x) * F x‖ ≤ β ξ * M) :
+    ∑ t ∈ V, F (ratPoint T (fun v : InfinitePlace E ↦ (r v : ℂ)) (t : E)) ≤
+      volÔ E / (∏ v : InfinitePlace E, r v ^ 2) *
+        (ε * M + ∫ x : (InfinitePlace E → ℂ) × LocProd T, F x) := by
+  -- Apply Poisson summation on the adeles to the extension `G` of `F`.
+  let G : 𝔸 E → ℝ := extendToAdeles T r F
   let ι : Eˣ ↪ ratAdeles E :=
     ⟨fun t ↦ ⟨toAdele (t : E), t, rfl⟩, fun t ↦ by simp [toAdele, Units.val_inj]⟩
   calc
@@ -483,7 +513,8 @@ lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → �
       exact sum_congr rfl fun t ht ↦ (extendToAdeles_toAdele T (hV t ht)).symm
     _ ≤ _ := IsDualFamily.sum_le_of_fourier (integrable_extendToAdeles T hr hF)
       (Set.indicator_nonneg fun z _ ↦ hF_nonneg _) (V.map ι) (forall_mem_map.2 fun t ht ↦
-        lowerSemicontinuousAt_extendToAdeles T (hV t ht) (hF_lsc t ht)) h_all
+        lowerSemicontinuousAt_extendToAdeles T (hV t ht) (hF_lsc t ht))
+      (S.sum_norm_integral_stdAddChar_mul_extendToAdeles_le T hr hβ hF hF_nonneg hM_nonneg hF_hat)
 
 /-- A head is a sequence of entries on which the forms of the sieve are evaluated. Here each entry
 is a unit at every infinite place together with a unit of the product of the completions at `T`. -/
@@ -1053,7 +1084,7 @@ lemma sum_globalWeight_le [S.IsAdmissible] {A : Finset Eˣ}
   have h_card : (#P : ℝ) ≤ (1 + 2 * S.b ^ (120 * 𝔰.n ^ 2)) ^ (i * numInfPlaces E * 2) := by
     rw [← ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_natCast]
     simpa using encard_le_of_isIntegral_norm_le (A := (P : Set (Fin i → A)))
-      (fun p (j : Fin i) ↦ headProduct p (j + 1)) (by positivity)
+      (fun p (j : Fin i) ↦ headProduct p (j + 1))
       (fun p hp ↦ S.isIntegral_headProduct_and_norm_le T hA hi (mem_filter.1 hp).2)
       headProduct_injective.injOn
   have h_base : 1 + 2 * S.b ^ (120 * 𝔰.n ^ 2) ≤ S.b ^ (120 * 𝔰.n ^ 2 + 1) := by

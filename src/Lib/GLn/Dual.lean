@@ -691,7 +691,7 @@ lemma _root_.Matrix.star_vec_transpose_vecMulVec_dotProduct {ι κ S : Type} [Co
 /-- Let `n × N` matrices act on the weight `kp` (`New.FitsRanks`: `card N ≤ card n` and `kp` has no
 column of height strictly between the two). Over an ultrametric normed field, the Schur matrix
 of such matrices with entries of norm at most `1` does not increase the sup norm. -/
-lemma norm_schur_mulVec_le [DecidableEq n] [DecidableEq N]
+lemma norm_schur_mulVec_le [DecidableEq N]
     (hF : FitsRanks (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp)
     {A : Φ → Matrix n N L} (hA : ∀ (τ : Φ) (i : n) (j : N), ‖A τ i j‖ ≤ 1)
     (v : WeylIndex N kp → L) : ‖schur kp A *ᵥ v‖ ≤ ‖v‖ := by
@@ -737,6 +737,7 @@ noncomputable def cartanProduct (g : Φ → GL n R) :
     (((mixedCartanLeftInv n kp km).map (↑)).mulVecLin ∘ₗ
       LinearMap.pi fun p : WeylIndex n kp × WeylIndex n km ↦ entryLinearMap R R p.1 p.2)
 
+omit [DecidableEq N] [DecidableEq m] in
 /-- `cartanProduct ε g y η` is the left inverse of `New.mixedCartan` applied to the tensor
 product of the Schur images of `y` and `η`. -/
 lemma cartanProduct_apply (g : Φ → GL n R) (y : WeylIndex N kp → R) (η : WeylIndex m km → R) :
@@ -745,21 +746,83 @@ lemma cartanProduct_apply (g : Φ → GL n R) (y : WeylIndex N kp → R) (η : W
         (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ.submatrix id (ε ∘ inr)) *ᵥ η))ᵀ.vec :=
   rfl
 
+omit [DecidableEq n] in
 /-- For a weight that is `HasColumnsBelow`, the Schur matrices are multiplicative with no
 determinant factor: `S(A) S(B) = S(A B)` for `n × N` matrices `A τ` and square matrices `B τ`. -/
 lemma HasColumnsBelow.schur_mul_schur (hkp : HasColumnsBelow n N kp) (A : Φ → Matrix n N R)
     (B : Φ → Matrix N N R) : schur kp A * schur kp B = schur kp fun τ : Φ ↦ A τ * B τ := by
   simp [schur_mul_right hkp.fitsRanks, hkp.schurDetExp_eq_zero]
 
-/-- For weights that are `HasColumnsBelow`, a ring homomorphism `f` from `ℂ` to a field `K` of
-characteristic zero, applied entrywise, commutes with the product at `g = 1`. -/
+/-- For weights that are `HasColumnsBelow`, a ring homomorphism `f` from `ℂ` to a field `K`, applied
+entrywise, commutes with the product at `g = 1`. -/
 lemma map_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
-    (ε : N ⊕ m ≃ n) {K : Type} [Field K] [CharZero K] (y : WeylIndex N kp → ℂ)
+    (ε : N ⊕ m ≃ n) {K : Type} [Field K] (y : WeylIndex N kp → ℂ)
     (η : WeylIndex m km → ℂ) (f : ℂ →+* K) :
     f ∘ cartanProduct ε 1 y η = cartanProduct ε 1 (f ∘ y) (f ∘ η) := by
   ext p
   simp [cartanProduct, ← mul_inclMatrix, ← map_inclMatrix f, schur_map hkp.fitsRanks,
     schur_map hkm.fitsRanks, dotProduct, mulVec, vecMulVec_apply]
+
+/-- Let `Φ` be a finite index type of factors, let `ε : N ⊕ m ≃ n` split the finite letter type
+`n` into `N` and `m`, and let weights `kp`, `km : Φ → ℕ → ℕ` satisfy `HasColumnsBelow n N kp` and
+`HasColumnsBelow n m km` (`card N ≤ card n` with no column of height `h` satisfying
+`card N ≤ h < card n`, and likewise for `m`, `km`). Over a field `K` of characteristic zero, let
+`u : Φ → GL N K` and `w : Φ → GL m K`, and let `y` and `η` be the images of the standard evaluation
+vectors `weylEval` (at `permArray` of `rowEquivFin`) under `schur kp (fun τ ↦ (u τ).val)` and
+`schur km (fun τ ↦ (w τ).val)`. Then the tensor product of
+`schur kp (fun _ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y` and
+`schur km (fun _ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η` (written `(vecMulVec _ _)ᵀ.vec`) lies in the image
+of `(mixedCartan n kp km).matrix.map (↑) *ᵥ ·`: it equals
+`(mixedCartan n kp km).matrix.map (↑) *ᵥ v` for some `v : WeylIndex n (mixedWeight n kp km) → K`.
+-/
+private lemma exists_mixedCartan_mulVec_eq_tensor_weylEval
+    (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
+    {K : Type} [Field K] [CharZero K] (u : Φ → GL N K) (w : Φ → GL m K) :
+    ∃ v : WeylIndex n (mixedWeight n kp km) → K,
+      (vecMulVec
+        (schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ
+          (schur kp (fun τ : Φ ↦ (u τ).val) *ᵥ weylEval (fun _ : Φ ↦ N) kp
+            (permArray fun (τ : Φ) (i : N) ↦ (rowEquivFin (fun _ : Φ ↦ N) τ i : ℕ))))
+        (schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ
+          (schur km (fun τ : Φ ↦ (w τ).val) *ᵥ weylEval (fun _ : Φ ↦ m) km
+            (permArray fun (τ : Φ) (i : m) ↦ (rowEquivFin (fun _ : Φ ↦ m) τ i : ℕ)))))ᵀ.vec =
+        (mixedCartan n kp km).matrix.map (↑) *ᵥ v := by
+  -- `δ` puts the letters of `N` first, in order, and those of `m` last, in reverse order;
+  -- `g τ` is the block matrix of `u τ` and `(w τ)ᵀ⁻¹`, with rows along `ε` and columns along `δ`.
+  have h_card : card N + card m = card n := by simp [← card_congr ε]
+  let δ : N ⊕ m ≃ n :=
+    (((equivFin N).sumCongr ((equivFin m).trans Fin.revPerm)).trans finSumFinEquiv).trans
+      ((finCongr h_card).trans (equivFin n).symm)
+  have h_unit (τ : Φ) : IsUnit (reindex ε δ (fromBlocks (u τ).val 0 0 (w τ).valᵀ⁻¹)) := by simp
+  let g (τ : Φ) : GL n K := (h_unit τ).unit
+  -- The tensor is the image under `mixedCartan` of the translate by `g` of the evaluation vector.
+  refine ⟨weylRep (mixedWeight n kp km) (mixedDetExp n km) g *ᵥ
+    weylEval (fun _ : Φ ↦ n) (mixedWeight n kp km)
+      (permArray fun (_ : Φ) (a : n) ↦ (equivFin n a).val), ?_⟩
+  rw [MixedCartanEmbedding.intertwines, MixedCartanEmbedding.top]
+  -- Each coordinate is a product of minors; compare the entries of the matrices, block by block.
+  -- The columns read lie in the block of `N`, or of `m`, because `kp` and `km` are
+  -- `HasColumnsBelow`.
+  ext
+  simp [hkp, hkm, g, inclMatrix, ← card_congr ε,
+    schur_mulVec_weylEval_of_schurDetExp_eq_zero,
+    inv_fromBlocks_zero₂₁_of_isUnit_iff, Matrix.one_apply, vecMulVec_apply, kronecker_mulVec_vec,
+    mul_vecMulVec, vecMulVec_mul, vecMul_transpose, weylEvalAt]
+  unfold weylEval nablaBasis tableauPoly minor
+  simp only [Function.comp_apply, map_prod, RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map,
+    of_apply, MvPolynomial.eval_X]
+  -- Each side is the product of the minors of the `N`-block and of the `m`-block, in the two
+  -- orders; `congr!` matches them entry by entry, and each entry is closed by the case split on
+  -- the block of `ε.symm`.
+  refine (mul_comm _ _).trans ?_
+  congr!
+  all_goals
+    simp [← ε.symm_apply_eq, permArray, reindex_equiv δ, δ]
+    rcases ε.symm _ with i | i
+    · simp
+      grind [univ.sum_eq_zero, Fin]
+    · simp
+      grind [univ.sum_eq_zero, Fin]
 
 /-- Let `ε : N ⊕ m ≃ n` split the letters. Let `kp` satisfy `HasColumnsBelow n N kp`:
 `card N ≤ card n` and `kp` has no columns of height `h` with `card N ≤ h < card n`; let `km`
@@ -778,7 +841,8 @@ lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [Decidable
       (vecMulVec (schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
         (schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
   -- Both sides are bilinear in `(y, η)`; `T` is the right side. By `ext_schur_weylEval` it suffices
-  -- to take for `y` and `η` the translates of evaluation vectors by invertible `u` and `w`.
+  -- to take for `y` and `η` the translates of evaluation vectors by invertible `u` and `w`, where
+  -- `exists_mixedCartan_mulVec_eq_tensor_weylEval` puts `T y η` in the image of `mixedCartan`.
   let T : (WeylIndexFamily (fun _ : Φ ↦ N) kp → K) →ₗ[K] (WeylIndexFamily (fun _ : Φ ↦ m) km → K)
     →ₗ[K]
       WeylIndex n kp × WeylIndex n km → K :=
@@ -801,43 +865,9 @@ lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [Decidable
   set η : WeylIndexFamily (fun _ : Φ ↦ m) km → K := schur km (fun τ : Φ ↦ (w τ).val) *ᵥ
     weylEval (fun _ : Φ ↦ m) km
       (permArray fun (τ : Φ) (i : m) ↦ (rowEquivFin (fun _ : Φ ↦ m) τ i : ℕ)) with hη
-  -- `δ` puts the letters of `N` first, in order, and those of `m` last, in reverse order;
-  -- `g τ` is the block matrix of `u τ` and `(w τ)ᵀ⁻¹`, with rows along `ε` and columns along `δ`.
-  have h_card : card N + card m = card n := by simp [← card_congr ε]
-  let δ : N ⊕ m ≃ n :=
-    (((equivFin N).sumCongr ((equivFin m).trans Fin.revPerm)).trans finSumFinEquiv).trans
-      ((finCongr h_card).trans (equivFin n).symm)
-  have h_unit (τ : Φ) : IsUnit (reindex ε δ (fromBlocks (u τ).val 0 0 (w τ).valᵀ⁻¹)) := by simp
-  let g (τ : Φ) : GL n K := (h_unit τ).unit
-  -- The tensor is the image under `mixedCartan` of the translate by `g` of the evaluation vector.
-  have h_range : T y η = (mixedCartan n kp km).matrix.map (↑) *ᵥ
-      weylRep (mixedWeight n kp km) (mixedDetExp n km) g *ᵥ
-        weylEval (fun _ : Φ ↦ n) (mixedWeight n kp km)
-          (permArray fun (_ : Φ) (a : n) ↦ (equivFin n a).val) := by
-    rw [MixedCartanEmbedding.intertwines, MixedCartanEmbedding.top]
-    -- Each coordinate is a product of minors; compare the entries of the matrices, block by block.
-    -- The columns read lie in the block of `N`, or of `m`, because `kp` and `km` are
-    -- `HasColumnsBelow`.
-    ext
-    simp [hy, hη, hkp, hkm, g, T, inclMatrix, ← card_congr ε,
-      schur_mulVec_weylEval_of_schurDetExp_eq_zero,
-      inv_fromBlocks_zero₂₁_of_isUnit_iff, Matrix.one_apply, vecMulVec_apply, kronecker_mulVec_vec,
-      mul_vecMulVec, vecMulVec_mul, vecMul_transpose, weylEvalAt]
-    unfold weylEval nablaBasis tableauPoly minor
-    simp only [Function.comp_apply, map_prod, RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map,
-      of_apply, MvPolynomial.eval_X]
-    -- Each side is the product of the minors of the `N`-block and of the `m`-block, in the two
-    -- orders; `congr!` matches them entry by entry, and each entry is closed by the case split on
-    -- the block of `ε.symm`.
-    refine (mul_comm _ _).trans ?_
-    congr!
-    all_goals
-      simp [← ε.symm_apply_eq, permArray, reindex_equiv δ, δ]
-      rcases ε.symm _ with i | i
-      · simp
-        grind [univ.sum_eq_zero, Fin]
-      · simp
-        grind [univ.sum_eq_zero, Fin]
+  obtain ⟨v, h_range⟩ : ∃ v : WeylIndex n (mixedWeight n kp km) → K,
+      T y η = (mixedCartan n kp km).matrix.map (↑) *ᵥ v :=
+    exists_mixedCartan_mulVec_eq_tensor_weylEval ε hkp hkm u w
   -- At `g = 1` the Schur matrices in `cartanProduct` are those of the inclusions of the letters.
   have h_one : cartanProduct ε 1 y η = (mixedCartanLeftInv n kp km).map (↑) *ᵥ T y η := by
     rw [cartanProduct_apply, h_T]
@@ -867,7 +897,7 @@ lemma weylRep_mulVec_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColu
           (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ.submatrix id (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
     calc _ = schur kp (fun τ : Φ ↦ (g τ).val) ⊗ₖ schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
             (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η := by
-          simpa using (mixedCartan n kp km).intertwines g (cartanProduct ε 1 y η)
+          rw [MixedCartanEmbedding.intertwines]
       _ = (vecMulVec
             (schur kp (fun τ : Φ ↦ (g τ).val) *ᵥ schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
             (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
@@ -945,7 +975,6 @@ parameter of `(κ', e')` is minus entry `q` of that of `(κ, e)`. -/
 lemma IsHCParam.hcParameter_rev (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ' e' (-l)) (w : Φ)
     {p q : ℕ} (hpq : p + q + 1 = card n) :
     hcParameter κ' e' (card n) w p = -hcParameter κ e (card n) w q := by
-  classical
   -- Entry `q` of the parameter of `(κ, e)` sits at the index `i` of position `q` for `l`; for
   -- `-l` that index has the reversed position `p`.
   obtain ⟨f, hf⟩ : ∃ f : n ≃ Fin (card n), ∀ a : n,
@@ -1025,6 +1054,32 @@ structure IsDualPairing (A : Matrix (WeylIndex n κ') (WeylIndex n κ) ℤ) : Pr
       ∀ u : WeylIndex n κ' → ℂ, u ⬝ᵥ A.map (↑) *ᵥ v = gramForm v' u
 
 /-- Let `l` list twice the Harish-Chandra parameter of `(κ, e)`, and `-l` that of `(κ', e')`, in the
+sense of `New.IsHCParam`, and let `J` be a duality of frames (`New.GL.IsDualIsometry`). Then the
+pairing `v' ⬝ᵥ (G * J) *ᵥ v`, with `G = weylGram` the Gram matrix of weight `κ'`, is invariant
+under `GL n` at all places, over every field of characteristic zero. -/
+private lemma IsHCParam.dotProduct_weylGram_mul_mulVec_weylRep [Nonempty n]
+    (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ' e' (-l))
+    {p : InfinitePlace E → n ≃ Fin (card n)} {J : Matrix (WeylIndex n κ') (WeylIndex n κ) ℤ}
+    (hJ : GL.IsDualIsometry p J) (R : Type) [Field R] [CharZero R]
+    (g : InfinitePlace E → GL n R) (v' : WeylIndex n κ' → R) (v : WeylIndex n κ → R) :
+    weylRep κ' e' g *ᵥ v' ⬝ᵥ (weylGram (fun _ ↦ n) κ' * J).map (↑) *ᵥ weylRep κ e g *ᵥ v =
+      v' ⬝ᵥ (weylGram (fun _ ↦ n) κ' * J).map (↑) *ᵥ v := by
+  -- The determinant power in the duality is `e' + e`.
+  let j : Matrix (WeylIndex n κ') (WeylIndex n κ) R := J.map (↑)
+  have h_dual : schur κ' (fun τ ↦ (g τ)⁻¹.valᵀ) * j = j * weylRep κ (fun τ ↦ e' τ + e τ) g := by
+    simpa only [hl.add_eq_neg_sum_of_neg hl_neg, ← Nat.cast_sum] using hJ.equivariant g
+  -- Move the determinant powers to the side of the inverse transpose.
+  have h_schur : (∏ τ, (g τ).det ^ e τ)⁻¹ • (∏ τ, (g τ).det ^ e' τ)⁻¹ •
+      (schur κ' (fun τ ↦ (g τ)⁻¹.valᵀ) * j) = j * schur κ fun τ ↦ (g τ).val := by
+    simpa [weylRep, ← inv_smul_eq_iff, mul_smul, _root_.zpow_add, prod_mul_distrib] using h_dual
+  -- Move `schur κ' g` across `G` by `weylGramOver_mul_schur`; it cancels the inverse transpose.
+  rw [map_intCast_mul_mulVec, map_intCast_mul_mulVec]
+  change weylRep κ' e' g *ᵥ v' ⬝ᵥ weylGramOver *ᵥ j *ᵥ weylRep κ e g *ᵥ v =
+    v' ⬝ᵥ weylGramOver *ᵥ j *ᵥ v
+  simp [weylRep, weylGramOver_mul_schur, dotProduct_mulVec, vecMul_mulVec,
+    ← transpose_mul, ← h_schur, ← Matrix.mul_assoc]
+
+/-- Let `l` list twice the Harish-Chandra parameter of `(κ, e)`, and `-l` that of `(κ', e')`, in the
 sense of `New.IsHCParam`: at each place the entries are distinct values of `hcParameter` at
 positions `< card n`. Then some integer matrix `A` makes `v' ⬝ᵥ A *ᵥ v` a duality between the
 weights `(κ', e')` and `(κ, e)`, normalised at the highest vector of `l` (`New.IsDualPairing`). It
@@ -1045,21 +1100,8 @@ lemma exists_isDualPairing_of_isHCParam [Nonempty n] (hl : IsHCParam κ e l)
   let A : Matrix (WeylIndex n κ') (WeylIndex n κ) ℤ := G * J
   have h_inv (R : Type) [Field R] [CharZero R] (g : InfinitePlace E → GL n R)
       (v' : WeylIndex n κ' → R) (v : WeylIndex n κ → R) :
-      weylRep κ' e' g *ᵥ v' ⬝ᵥ A.map (↑) *ᵥ weylRep κ e g *ᵥ v = v' ⬝ᵥ A.map (↑) *ᵥ v := by
-    -- The determinant power in the duality is `e' + e`.
-    let j : Matrix (WeylIndex n κ') (WeylIndex n κ) R := J.map (↑)
-    have h_dual : schur κ' (fun τ ↦ (g τ)⁻¹.valᵀ) * j = j * weylRep κ (fun τ ↦ e' τ + e τ) g := by
-      simpa only [hl.add_eq_neg_sum_of_neg hl_neg, ← Nat.cast_sum] using hJ.equivariant g
-    -- Move the determinant powers to the side of the inverse transpose.
-    have h_schur : (∏ τ, (g τ).det ^ e τ)⁻¹ • (∏ τ, (g τ).det ^ e' τ)⁻¹ •
-        (schur κ' (fun τ ↦ (g τ)⁻¹.valᵀ) * j) = j * schur κ fun τ ↦ (g τ).val := by
-      simpa [weylRep, ← inv_smul_eq_iff, mul_smul, _root_.zpow_add, prod_mul_distrib] using h_dual
-    -- Move `schur κ' g` across `G` by `weylGramOver_mul_schur`; it cancels the inverse transpose.
-    rw [map_intCast_mul_mulVec, map_intCast_mul_mulVec]
-    change weylRep κ' e' g *ᵥ v' ⬝ᵥ weylGramOver *ᵥ j *ᵥ weylRep κ e g *ᵥ v =
-      v' ⬝ᵥ weylGramOver *ᵥ j *ᵥ v
-    simp [weylRep, weylGramOver_mul_schur, dotProduct_mulVec, vecMul_mulVec,
-      ← transpose_mul, ← h_schur, ← Matrix.mul_assoc]
+      weylRep κ' e' g *ᵥ v' ⬝ᵥ A.map (↑) *ᵥ weylRep κ e g *ᵥ v = v' ⬝ᵥ A.map (↑) *ᵥ v :=
+    hl.dotProduct_weylGram_mul_mulVec_weylRep hl_neg hJ R g v' v
   -- Pairing with `A *ᵥ v` is the Hermitian product with `star (J *ᵥ v)`, as `G` is symmetric.
   have h_pair (v : WeylIndex n κ → ℂ) (u : WeylIndex n κ' → ℂ) :
       u ⬝ᵥ A.map (↑) *ᵥ v = gramForm (star (J.map (↑) *ᵥ v)) u := by

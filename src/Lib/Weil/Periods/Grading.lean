@@ -97,13 +97,6 @@ a + b = s − 1 pair to 1, or to −N if a = b. -/
 def gradedGram (N : R) : Matrix ι ι R :=
   gradedBlocks e e 1 (of fun a b : Fin s ↦ if a = b.rev then (if a = b then -N else 1) else 0)
 
-/-- For a space (J, x) and g in G, the adelic matrix x g x⁻¹ of g in rational coordinates. This is
-the matrix of an element of U(J)(𝔸), and it is multiplicative in g. -/
-def Space.ratCoordMatrix : G E ε →* Matrix ι ι (𝔸 E) where
-  toFun g := V.toRatCoords g
-  map_one' := by simp
-  map_mul' := by simp
-
 /-- A presentation of `V` as `X ⊕ J_s`: an indexing of the basis by `X` and a string of `s` vectors
 for which the Gram matrix is `New.gradedGram`, with `N = N̄ ≠ 0`. It also carries a constant
 `c = genericConst`, with `c = c̄ ≠ 0` in `E`, for the generic character. Certain multiples of the
@@ -452,11 +445,17 @@ lemma gradeOf_stringReversal : ∀ i : ι, Y.gradeOf (Y.stringReversal i) = -Y.g
 /-- For the graded Gram matrix `Gr` over `E` with any constant `M`, a ring homomorphism
 `f : E →+* R` and a matrix `A` over `R`, the entry (i, p) of f(Gr) times `A` is
 f(Gr(i, σi)) · A(σi, p), where σ is the dual index `New.Grading.stringReversal`. -/
-lemma map_gradedGram_mul_apply {R κ : Type} {M : E} [CommRing R] (f : E →+* R) (A : Matrix ι κ R) :
+lemma map_gradedGram_mul_apply {R κ : Type} {M : E} [Semiring R] (f : E →+* R) (A : Matrix ι κ R) :
     ∀ (i : ι) (p : κ), ((gradedGram Y.indexEquiv M).map f * A) i p =
       f (gradedGram Y.indexEquiv M i (Y.stringReversal i)) * A (Y.stringReversal i) p := by
   simp [gradedGram, Matrix.mul_apply, reindex_equiv Y.indexEquiv, apply_ite f, ← Fin.rev_eq_iff,
     stringReversal, Matrix.one_apply]
+
+/-- Row `i` of a graded Gram matrix vanishes outside the column of the dual index
+`Y.stringReversal i`. -/
+lemma gradedGram_apply_eq_zero (M : E) {i k : ι}
+    (hik : Y.stringReversal i ≠ k) : gradedGram Y.indexEquiv M i k = 0 := by
+  simpa [hik] using Y.map_gradedGram_mul_apply (M := M) (RingHom.id E) 1 i k
 
 /-- The entry a of the row vector y J is y(σa) J(σa, a), with σ the dual index
 `New.Grading.stringReversal`. -/
@@ -719,6 +718,18 @@ lemma gram_xFin : V.xFin.valᴴ * V.J.map ((↑) : E → 𝔸f E) * V.xFin.val =
 end Space
 
 namespace Grading
+
+omit [Fintype X] in
+/-- A finite adelic point embedded as `(1, g)` lies in the unipotent subgroup exactly when
+its finite rational-coordinate matrix minus the identity raises grades by at least one. -/
+lemma mem_unipotent_one_snd_iff {g : Gf E ι} :
+    ((1, g) : G E ε) ∈ Y.unipotent ↔
+      HasDegreeGe Y.gradeOf Y.gradeOf 1 (V.ratCoordMatrixFin g - 1) := by
+  rw [Y.mem_unipotent]
+  -- The matrix of `(1, g)` is `1` at the infinite places and `ratCoordMatrixFin g`
+  -- at the finite places.
+  simp [HasDegreeGe, V.ratCoordMatrix_inr, Prod.ext_iff, Matrix.one_apply,
+    apply_ite Prod.fst, apply_ite Prod.snd]
 
 /-- The finite points `g` such that `(1, g)` lies in the Bessel subgroup `Y.besselGroup`. -/
 def besselFin : Subgroup (Gf E ι) := Y.besselGroup.comap (MonoidHom.inr (GInf E ε) (Gf E ι))

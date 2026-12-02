@@ -46,7 +46,7 @@ namespace New
 
 variable {r n : Type*} [Fintype r] [Fintype n] [DecidableEq n] (ι : r ↪ n)
 
-lemma inclMatrix_mulVecLin_injective (k : Type*) [Field k] :
+lemma inclMatrix_mulVecLin_injective (k : Type*) [CommSemiring k] :
     Function.Injective (inclMatrix k ι).mulVecLin :=
   mulVec_injective_iff.2 ((linearIndependent_cols_of_isUnit isUnit_one).comp ι ι.injective)
 
@@ -162,12 +162,6 @@ lemma eq_inclMatrix_mul_iff [DecidableEq r] (u : r ↪ n) :
   · have h_ne (k : r) : i ≠ u k := fun h ↦ hi ⟨k, h.symm⟩
     simp [inclMatrix, Matrix.mul_apply, hi, h_ne]
 
-/-- For the order `False < True` on propositions, the level `· ∉ s` of `j` is below that of `i`
-exactly when `j` is in `s` and `i` is not. -/
-lemma notMem_lt_notMem_iff {α : Type*} {s : Set α} {i j : α} :
-    (j ∉ s) < (i ∉ s) ↔ j ∈ s ∧ i ∉ s := by
-  grind [lt_iff_le_not_ge, le_Prop_eq]
-
 attribute [local instance] Prop.linearOrder
 
 /-- An invertible matrix is block upper triangular, for the image of `u` as first block, exactly
@@ -175,12 +169,10 @@ when it keeps the span of the basis vectors indexed by `u`, the columns of `incl
 lemma mem_parabolic_iff_mul_inclMatrix [DecidableEq r] (u : r ↪ n) {x : GL n R} :
     x ∈ parabolic (· ∉ range u) ↔
       x.val * inclMatrix R u = inclMatrix R u * ((inclMatrix R u)ᵀ * (x.val * inclMatrix R u)) := by
-  have h_entry (i : n) (j : r) : (x.val * inclMatrix R u) i j = x.val i (u j) := by
-    simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-  simp only [inclMatrix_transpose_mul, eq_inclMatrix_mul_iff, h_entry]
-  refine ⟨fun hx i hi j ↦ hx (notMem_lt_notMem_iff.2 ⟨mem_range_self j, hi⟩), fun hx i j hij ↦ ?_⟩
-  obtain ⟨⟨j, rfl⟩, hi⟩ := notMem_lt_notMem_iff.1 hij
-  exact hx i hi j
+  rw [inclMatrix_transpose_mul, eq_inclMatrix_mul_iff, mul_inclMatrix]
+  change x.val.BlockTriangular (· ∉ range u) ↔ _
+  simpa only [Set.forall_mem_range, submatrix_apply, id_eq] using
+    blockTriangular_notMem_iff x.val (range u)
 
 /-- The opposite parabolic: the image under g ↦ (gᵀ)⁻¹ of the block upper triangular group
 `New.parabolic` for the level function that is false on the image of u and true elsewhere. -/
@@ -197,10 +189,9 @@ lemma mem_rangeParabolic_iff (u : r ↪ n) {x : GL n R} :
   have h_val : (invTransposeGL.symm x⁻¹).val = x.valᵀ :=
     congrArg (fun y : GL n R ↦ y.valᵀ) (inv_inv x)
   change (invTransposeGL.symm x⁻¹).val.BlockTriangular (· ∉ range u) ↔ _
-  rw [h_val]
-  refine ⟨fun hx i j hj ↦ hx (notMem_lt_notMem_iff.2 ⟨mem_range_self i, hj⟩), fun hx k j hjk ↦ ?_⟩
-  obtain ⟨⟨i, rfl⟩, hk⟩ := notMem_lt_notMem_iff.1 hjk
-  exact hx i k hk
+  rw [h_val, blockTriangular_notMem_iff]
+  simp only [Set.forall_mem_range]
+  exact ⟨fun h i j hj ↦ h j hj i, fun h j hj i ↦ h i j hj⟩
 
 /-- For x in the opposite parabolic (entries with row in the image of u and column outside it
 vanish), the rows of x T indexed by u are the u-block of x times the rows of T indexed by u; here
@@ -218,17 +209,15 @@ lemma index_rangeParabolic (u : r ↪ n) :
     (rangeParabolic (R := R) u).index = (parabolic (R := R) (· ∉ range u)).index := by
   simp [rangeParabolic]
 
-/-- In `GL_n(R)`, the index of `rangeParabolic u` times the order of `GL_r(R)` equals the index of
-the stabilizer of the basis vectors `e_{u j}`, i.e. of the matrices fixing each basis vector indexed
-by the image of `u`. Here `rangeParabolic u` is the image under `g ↦ (gᵀ)⁻¹` of the block upper
-triangular group `parabolic` for the level function that is false on the image of `u` and true
-elsewhere. (An infinite index or order counts as `0`.) -/
-lemma index_rangeParabolic_mul_card_GL [DecidableEq r] (u : r ↪ n) :
-    (rangeParabolic (R := R) u).index * Nat.card (GL r R) =
-      (MulAction.stabilizer (GL n R) (inclMatrix R u).col).index := by
-  -- Replace the opposite parabolic by the group `P` of the matrices that keep the span of the
-  -- columns of `A`; it has the same index. The first diagonal block is a homomorphism of `P` onto
-  -- `GL_r(R)`, and its kernel is the stabiliser.
+/-- The first diagonal block `x ↦ Aᵀ x A`, for `A = inclMatrix R u`, is a homomorphism from the
+block upper triangular group for the level function false on the image of `u` onto `GL_r(R)`. Its
+kernel is the stabilizer of the basis vectors `e_{u j}`, viewed in that group. -/
+private lemma exists_surjective_parabolic_ker_eq_stabilizer [DecidableEq r] (u : r ↪ n) :
+    ∃ φ : parabolic (R := R) (· ∉ range u) →* GL r R, Function.Surjective φ ∧
+      (MulAction.stabilizer (GL n R) (inclMatrix R u).col).subgroupOf
+        (parabolic (· ∉ range u)) = φ.ker := by
+  -- The first diagonal block is a homomorphism of `P` onto `GL_r(R)`, and its kernel is the
+  -- stabiliser.
   let A : Matrix n r R := inclMatrix R u
   let P : Subgroup (GL n R) := parabolic (· ∉ range u)
   have h_mem (x : GL n R) : x ∈ P ↔ x.val * A = A * (Aᵀ * (x.val * A)) :=
@@ -245,13 +234,29 @@ lemma index_rangeParabolic_mul_card_GL [DecidableEq r] (u : r ↪ n) :
       rw [extendGL_mul_inclMatrix, inclMatrix_transpose_mul_cancel_left]
     have hg : u.extendGL _ g ∈ P := by rw [h_mem, h_block, extendGL_mul_inclMatrix]
     exact ⟨⟨u.extendGL _ g, hg⟩, Units.ext h_block⟩
-  have h_le : MulAction.stabilizer (GL n R) A.col ≤ P := fun x hx ↦ by
-    rw [h_mem, mem_stabilizer_col_iff.1 hx, inclMatrix_transpose_mul_self, Matrix.mul_one]
   have h_ker : (MulAction.stabilizer (GL n R) A.col).subgroupOf P = block.toHomUnits.ker := by
     ext ⟨x, hx⟩
     rw [Subgroup.mem_subgroupOf, mem_stabilizer_col_iff, MonoidHom.mem_ker, Units.ext_iff]
     change x.val * A = A ↔ Aᵀ * (x.val * A) = 1
     exact ⟨fun h ↦ by simp [h, A], fun h ↦ by rw [(h_mem x).1 hx, h, Matrix.mul_one]⟩
+  exact ⟨block.toHomUnits, h_onto, h_ker⟩
+
+/-- In `GL_n(R)`, the index of `rangeParabolic u` times the order of `GL_r(R)` equals the index of
+the stabilizer of the basis vectors `e_{u j}`, i.e. of the matrices fixing each basis vector indexed
+by the image of `u`. Here `rangeParabolic u` is the image under `g ↦ (gᵀ)⁻¹` of the block upper
+triangular group `parabolic` for the level function that is false on the image of `u` and true
+elsewhere. (An infinite index or order counts as `0`.) -/
+lemma index_rangeParabolic_mul_card_GL [DecidableEq r] (u : r ↪ n) :
+    (rangeParabolic (R := R) u).index * Nat.card (GL r R) =
+      (MulAction.stabilizer (GL n R) (inclMatrix R u).col).index := by
+  -- Replace the opposite parabolic by the group `P` of the matrices that keep the span of the
+  -- columns of `inclMatrix R u`; it has the same index and contains the stabiliser. The first
+  -- diagonal block maps `P` onto `GL_r(R)` with kernel the stabiliser.
+  have h_le : MulAction.stabilizer (GL n R) (inclMatrix R u).col ≤ parabolic (· ∉ range u) :=
+    fun x hx ↦ by
+      rw [mem_parabolic_iff_mul_inclMatrix u, mem_stabilizer_col_iff.1 hx,
+        inclMatrix_transpose_mul_self, Matrix.mul_one]
+  obtain ⟨φ, h_onto, h_ker⟩ := exists_surjective_parabolic_ker_eq_stabilizer (R := R) u
   rw [index_rangeParabolic, ← Subgroup.relIndex_mul_index h_le, Subgroup.relIndex, h_ker,
     Subgroup.index_ker, MonoidHom.range_eq_top.2 h_onto, Subgroup.card_top, mul_comm]
 
