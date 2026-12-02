@@ -270,11 +270,15 @@ lemma Period.exists_pow_mul_eq_wittFq_mul_of_mul_eq {f : ℕ+} {b b' : Bmax} {α
   simpa [← IsScalarTower.algebraMap_apply, hab, ← mul_assoc] using
     congrArg (fun x : BdR ↦ x * algebraMap Bmax BdR b') hα
 
+namespace Lift.Chart
+
+variable {a : PadicAlgCl p} {γ : Fin 2 → BPlus}
+
 /-- Let `c` be a chart over the prime `p`, let `m : ℕ` and `γ, u : Fin 2 → B⁺`, and let
 `w : Fin 2 → W(𝔽_{p^f})`, where `f = c.f` and `z = c.z`, be such that
 `p ^ m * γ l = w l + z * u l` in `B⁺` for `l = 0, 1`. If `γ 0 = a γ 1` in `B_dR` for some
 `a ∈ Q̄_p`, and `γ 0`, `γ 1` are not both divisible by `z`, then `a w 1 = w 0` in `B_dR`. -/
-private lemma Lift.Chart.mul_wittFq_eq_of_pow_mul_eq {a : PadicAlgCl p} {γ : Fin 2 → BPlus}
+private lemma mul_wittFq_eq_of_pow_mul_eq
     (h_not_dvd : ¬(fun _ : Fin 2 ↦ Chart.ainfToBPlus c.z : Fin 2 → BPlus) ∣ γ)
     (hγa : algebraMap BPlus BdR (γ 0) =
       algebraMap (PadicAlgCl p) BdR a * algebraMap BPlus BdR (γ 1))
@@ -308,7 +312,7 @@ private lemma Lift.Chart.mul_wittFq_eq_of_pow_mul_eq {a : PadicAlgCl p} {γ : Fi
 `B_dR` for some `a ∈ Q̄_p`. Here `c.bicommutant` is the ring S_B of elements of `B⁺` commuting with
 every `c.S`-linear map of `B⁺` that keeps the image of A_max, and `z` is the image of `X` under the
 chart. Then `a w₁ = w₀` in `B_dR` for some `w₀, w₁ ∈ W(𝔽_{p^f})`, `f = c.f`, with `w₁ ≠ 0`. -/
-lemma Lift.Chart.exists_wittFq_mul_eq_of_eq_mul {a : PadicAlgCl p} {γ : Fin 2 → BPlus}
+lemma exists_wittFq_mul_eq_of_eq_mul
     (hγ_mem : ∀ l : Fin 2, γ l ∈ c.bicommutant)
     (h_not_dvd : ¬(fun _ : Fin 2 ↦ Chart.ainfToBPlus c.z : Fin 2 → BPlus) ∣ γ)
     (hγa : algebraMap BPlus BdR (γ 0) =
@@ -324,7 +328,7 @@ lemma Lift.Chart.exists_wittFq_mul_eq_of_eq_mul {a : PadicAlgCl p} {γ : Fin 2 �
   choose w u hu_mem h_dec using hm
   -- `a w 1 = w 0`: the difference is algebraic over `ℚ_[p]` and a multiple of `z`
   have h_aw : (a : BdR) * (w 1 : Ainf) = (w 0 : Ainf) :=
-    Chart.mul_wittFq_eq_of_pow_mul_eq h_not_dvd hγa h_dec
+    mul_wittFq_eq_of_pow_mul_eq h_not_dvd hγa h_dec
   -- `w 1 ≠ 0`: otherwise `w 0 = 0` too, and `z` would divide `p ^ m * γ l`, hence `γ`
   refine ⟨w 0, w 1, fun hw₁_zero ↦ h_not_dvd ?_, h_aw⟩
   have hw₀_zero : algebraMap (WittFq c.f) Ainf (w 0) = 0 := by simpa [hw₁_zero] using h_aw.symm
@@ -332,6 +336,8 @@ lemma Lift.Chart.exists_wittFq_mul_eq_of_eq_mul {a : PadicAlgCl p} {γ : Fin 2 �
     simp [funext_iff, h_dec, hw₀_zero, hw₁_zero]
   have h_unit : IsUnit fun _ : Fin 2 ↦ (p : BPlus) ^ m := Pi.isUnit_iff.mpr fun _ ↦ isUnit_p.pow m
   exact h_unit.dvd_mul_left.mp ⟨u, h_pγ⟩
+
+end Lift.Chart
 
 /-- Let `j = 𝒥.toGp : Γ → G_p` have open image, and let `c` be a chart for j (`c.IsChartOf`: every g
 that fixes θ(S) pointwise lies in j Γ), S the ring of the chart over W(F_{p^f}), f = `c.f`. If b,
