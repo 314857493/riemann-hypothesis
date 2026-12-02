@@ -278,13 +278,11 @@ lemma rallisSeries_union {A₁ A₂ : Set (FinPlace E)} (h_rank : 2 * card n < c
     rallisSeries (card m) b (A₁ ∪ A₂) y =
       rallisSeries (card m) b A₁ (rallisSeries (card m) b A₂ y) := by
   ext g
-  obtain ⟨C, hC⟩ := hy_bdd
   let e := localLevelUnionEquiv (n := n) h_disj
   let term (q : Gf E n ⧸ localLevel n (A₁ ∪ A₂)) : ℂ :=
     vacuumCoeff (card m) b (cosetRep q).val * y (g * (1, (cosetRep q).val))
   have h_summable : Summable term :=
-    .of_norm_bounded ((summable_norm_vacuumCoeff h_rank b _).mul_right C)
-      fun q ↦ norm_mul_le_of_le le_rfl (hC _)
+    ⟨_, (tendstoUniformly_rallisSeries h_rank b (A₁ ∪ A₂) hy_bdd).tendsto_at g⟩
   have h_term (q₁ : Gf E n ⧸ localLevel n A₁) (q₂ : Gf E n ⧸ localLevel n A₂) :
       term (e (q₁, q₂)) = vacuumCoeff (card m) b (cosetRep q₁).val *
         (vacuumCoeff (card m) b (cosetRep q₂).val *
