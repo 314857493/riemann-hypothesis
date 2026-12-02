@@ -259,7 +259,7 @@ lemma IsMatch.std_symm (h : IsMatch (.std t s γ (-γ')) l' (-l)) :
   obtain ⟨hgap, hgap', hrows, hcols⟩ := isMatch_std_iff.1 h
   refine isMatch_std_iff.2 ⟨by simpa [add_comm] using hgap', by simpa [add_comm] using hgap,
     fun c ↦ (hcols c).imp_left ?_, fun r ↦ (hrows r).imp_left ?_⟩
-  · rintro ⟨r, heq, hlt⟩
+  · rintro ⟨r, heq, _⟩
     exact ⟨r, heq.symm, by rwa [abs_sub_comm, mul_comm (s c), ← heq]⟩
   · rintro ⟨c, heq, _⟩
     exact ⟨c, heq.symm, by rwa [abs_sub_comm, mul_comm (s c), ← heq]⟩
