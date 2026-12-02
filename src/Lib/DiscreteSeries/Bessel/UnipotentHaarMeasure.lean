@@ -153,15 +153,17 @@ theorem exists_dilation {T : ℝ} (hT : 1 ≤ T) :
         norm_le_insert' _ 1
     _ ≤ 1 + 𝔰.r ^ 2 * (‖u.val.val‖ / T) := by grw [norm_one, l2_opNorm_le_of_apply h_entry, sq]
 
+section
+variable {S : Subgroup 𝔰.G₁} {P : 𝔰.BesselIndex → 𝔰.BesselIndex → Prop}
+  (hS : ∀ {u : 𝔰.G₁}, u ∈ S ↔ ∀ i j : 𝔰.BesselIndex, P i j →
+    u.val.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) i j)
+include hS
 /-- For a shape `𝔰`, let `S` be a subgroup of `𝔰.G₁` cut out by asking that the entries at the
 positions `P` be those of `1`, and let the Bessel subgroup `New.Shape.Form.besselS` normalise `S`.
 Every element `t ∈ besselS` has an element `z` in the normaliser of `S` with norm at most
 `1 + 𝔰.r ^ 2` such that every homomorphism `χ` from the normaliser of `S` to a commutative group
 takes the same value at `t` and at `z`. -/
-private lemma exists_normalizer_norm_le_and_map_eq {S : Subgroup 𝔰.G₁}
-    {P : 𝔰.BesselIndex → 𝔰.BesselIndex → Prop}
-    (hS : ∀ {u : 𝔰.G₁}, u ∈ S ↔
-      ∀ i j : 𝔰.BesselIndex, P i j → u.val.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) i j)
+private lemma exists_normalizer_norm_le_and_map_eq
     (h_norm : besselS ≤ normalizer S) {t : 𝔰.G₁} (ht : t ∈ besselS) :
     ∃ z : normalizer (S : Set 𝔰.G₁), ‖z.val.val.val‖ ≤ 1 + 𝔰.r ^ 2 ∧
       ∀ {M : Type} [CommGroup M] (χ : normalizer (S : Set 𝔰.G₁) →* M),
@@ -192,9 +194,7 @@ private lemma exists_normalizer_norm_le_and_map_eq {S : Subgroup 𝔰.G₁}
 `1`, and let the Bessel subgroup `New.Shape.Form.besselS` normalise `S`; each of its elements is an
 element of 𝖴 times an element `toBesselH w`. Conjugation by an element `s` of the Bessel subgroup
 preserves every Haar measure of `S`. -/
-lemma measurePreserving_conj_bessel {S : Subgroup 𝔰.G₁} {P : 𝔰.BesselIndex → 𝔰.BesselIndex → Prop}
-    (hS : ∀ {u : 𝔰.G₁}, u ∈ S ↔
-      ∀ i j : 𝔰.BesselIndex, P i j → u.val.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) i j)
+lemma measurePreserving_conj_bessel
     {μ : Measure S} {s : (𝔰.middleGram (1 : ℂ)).G} [IsHaarMeasure μ]
     (h_norm : besselS ≤ normalizer S) (hs : s ∈ besselS) :
     MeasurePreserving (fun u : S ↦ ⟨s * u.val * s⁻¹, (h_norm hs u).mp u.property⟩) μ μ := by
@@ -244,10 +244,7 @@ open scoped Classical in
 multiplication by `g` in 𝖴 acts on the coordinates `New.RealPlace.freeEntries p` of the elements of
 `S` (the entries at the positions in `p` and the imaginary parts of the entries at (e_a, e*_a))
 through a volume preserving map `T`. -/
-theorem exists_measurePreserving_freeEntries {S : Subgroup 𝔰.G₁}
-    {P : 𝔰.BesselIndex → 𝔰.BesselIndex → Prop}
-    (hS : ∀ {u : 𝔰.G₁}, u ∈ S ↔
-      ∀ i j : 𝔰.BesselIndex, P i j → u.val.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) i j)
+theorem exists_measurePreserving_freeEntries
     {p : Fin 𝔰.ϱ × 𝔰.BesselIndex → Prop}
     (hp : ∀ (a : Fin 𝔰.ϱ) (i : 𝔰.BesselIndex), p (a, i) ↔ ¬P (.inl a) i ∧ level i < 2 * 𝔰.ϱ - a)
     {g : 𝔰.G₁} (hg : g ∈ besselU) :
@@ -311,10 +308,7 @@ i) of row e_a that are not in P and have level i < 2ϱ − a. If the coordinates
 `New.RealPlace.freeEntries p` are injective on S and carry ν to Lebesgue measure, then ν is a
 σ-finite left Haar measure on S that is also right invariant and inversion invariant, and some
 measurable weight on G₁ has integral one over each S-orbit (`New.RealPlace.IsUnimodularHaar`). -/
-theorem IsUnimodularHaar.of_freeEntries {S : Subgroup 𝔰.G₁}
-    {P : 𝔰.BesselIndex → 𝔰.BesselIndex → Prop}
-    (hS : ∀ {u : 𝔰.G₁}, u ∈ S ↔
-      ∀ i j : 𝔰.BesselIndex, P i j → u.val.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) i j)
+theorem IsUnimodularHaar.of_freeEntries
     {p : Fin 𝔰.ϱ × 𝔰.BesselIndex → Prop}
     (hp : ∀ (a : Fin 𝔰.ϱ) (i : 𝔰.BesselIndex), p (a, i) ↔ ¬P (.inl a) i ∧ level i < 2 * 𝔰.ϱ - a)
     (h_norm : besselS ≤ normalizer S.carrier) (h_le : S ≤ besselU) {ν : Measure S}
@@ -346,6 +340,7 @@ theorem IsUnimodularHaar.of_freeEntries {S : Subgroup 𝔰.G₁}
     exact isUnit_iff.1 (.of_mul_eq_one _ h_int)
   have := IsHaarMeasure.smul (G := S) haar hc.1 hc.2
   exact { hasCutoff_of_proper with }
+end
 
 /-- `New.RealPlace.unipotentOf`, the parametrisation of 𝖴⁰, is continuous. -/
 @[fun_prop]
