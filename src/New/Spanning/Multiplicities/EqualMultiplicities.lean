@@ -215,12 +215,16 @@ lemma exists_heckeAlgebra_eq_mul_inner_of_hasSum_rallisTerm
   · simp [← hB_eq, matrixCoeff]
   · simp [← hB'_eq, matrixCoeff]
 
+section HeckeOnGood
+
+variable (T : D.heckeAlgebra)
+
 open scoped Classical in
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V`. As `e₀` projects onto the
 good forms and is the sum of the idempotents `e_c = tupleIdem D.RowIndex c` of the good families `c`
 of labels, the trace of a spherical Hecke operator `T` on good forms is the sum of the traces of
 `T e_c` on all forms of principal level. -/
-lemma trace_heckeOnGood_eq_sum (T : D.heckeAlgebra) :
+lemma trace_heckeOnGood_eq_sum :
     trace ℂ (D.goodForms V) (D.heckeOnGood V T) = ∑ c ∈ D.goodTupleFamilies,
       trace ℂ (D.principalForms V)
         (T.val V * (D.principalRep V).asAlgebraHom (tupleIdem D.RowIndex c)) := by
@@ -245,7 +249,7 @@ of the `c x` is an idempotent `e_c = tupleIdem D.RowIndex c` in the group algebr
 the finite groups `GL_r`. For a spherical Hecke operator `T`, the operator `T e_c` has the same
 trace on the forms of principal level of `V` and of `V'`: its test function is cuspidal at a place
 `x` where the polynomial `c x` is primitive. -/
-lemma trace_mul_tupleIdem_eq (T : D.heckeAlgebra)
+lemma trace_mul_tupleIdem_eq
     {c : ∀ x : (i : Fin 2) × D.ChosenPlace i, Polynomial (ResField (D.chosenPlace x))}
     (hc : c ∈ D.goodTupleFamilies) :
     trace ℂ (D.principalForms V)
@@ -277,7 +281,7 @@ lemma trace_mul_tupleIdem_eq (T : D.heckeAlgebra)
 
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`. Then a spherical
 Hecke operator away from `M` has the same trace on the good forms of `V` and of `V'`. -/
-theorem trace_heckeOnGood_eq (T : D.heckeAlgebra) :
+theorem trace_heckeOnGood_eq :
     trace ℂ (D.goodForms V) (D.heckeOnGood V T) =
       trace ℂ (D.goodForms V') (D.heckeOnGood V' T) := by
   simp only [trace_heckeOnGood_eq_sum]
@@ -286,7 +290,7 @@ theorem trace_heckeOnGood_eq (T : D.heckeAlgebra) :
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`. Then a spherical
 Hecke operator away from `M` has the same characteristic polynomial on the good forms of `V` and of
 `V'`, as the traces of all its powers agree. -/
-theorem charpoly_heckeOnGood_eq (T : D.heckeAlgebra) :
+theorem charpoly_heckeOnGood_eq :
     (D.heckeOnGood V T).charpoly = (D.heckeOnGood V' T).charpoly := by
   refine LinearMap.charpoly_eq_of_trace_pow_eq (Nat.cast_injective (R := ℂ) ?_) fun l _ _ ↦ by
     rw [← map_pow, ← map_pow, D.trace_heckeOnGood_eq V V']
@@ -295,9 +299,15 @@ theorem charpoly_heckeOnGood_eq (T : D.heckeAlgebra) :
 
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`. Then a spherical
 Hecke operator away from `M` has the same determinant on the good forms of `V` and of `V'`. -/
-theorem det_heckeOnGood_eq (T : D.heckeAlgebra) :
+theorem det_heckeOnGood_eq :
     (D.heckeOnGood V T).det = (D.heckeOnGood V' T).det :=
   LinearMap.det_eq_of_charpoly_eq (D.charpoly_heckeOnGood_eq V V' T)
+
+end HeckeOnGood
+
+section RallisOnGood
+
+variable (ϑ : D.TameChar) (j : ℕ)
 
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V` and of `V'`. One spherical
 Hecke operator acts on the forms of principal level of both spaces as `D.rallisOperator ϑ j`, the
@@ -305,7 +315,7 @@ operator whose matrix coefficient `⟪z, R y⟫` is the series of Rallis' formul
 character `ϑ` and the descent pair `D.descentPair ϑ j` without its normalisation: the sum over the
 cosets `i` of `N` times `D.rallisTerm ϑ j V z y i`, where `N` is the number of matrices over the
 residue ring of `D.twistModulus ϑ 1` with rows `D.Y 1` and columns `D.RowIndex`. -/
-theorem exists_hecke_eq_rallisOperator (ϑ : D.TameChar) (j : ℕ) :
+theorem exists_hecke_eq_rallisOperator :
     ∃ p : D.heckeAlgebra,
       p.val V = D.rallisOperator ϑ j V ∧ p.val V' = D.rallisOperator ϑ j V' := by
   let N : ℂ := Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
@@ -323,13 +333,13 @@ theorem exists_hecke_eq_rallisOperator (ϑ : D.TameChar) (j : ℕ) :
 /-- Let the parameter `D.paramW` have gap `D.gap` for the signs of `V`. The series of Rallis'
 formula (`New.Data.rallisOperator`) preserves the good forms of `V`, as it acts as a spherical Hecke
 operator. This is its restriction to the good forms. -/
-noncomputable def rallisOnGood (ϑ : D.TameChar) (j : ℕ) : End ℂ (D.goodForms V) :=
+noncomputable def rallisOnGood : End ℂ (D.goodForms V) :=
   (D.rallisOperator ϑ j V).restrict fun y hy ↦ by
     obtain ⟨p, hp, -⟩ := D.exists_hecke_eq_rallisOperator V V ϑ j
     rw [← hp]
     exact (D.heckeOnGood V p ⟨y, hy⟩).prop
 
-lemma coe_rallisOnGood_apply (ϑ : D.TameChar) (j : ℕ) (y : D.goodForms V) :
+lemma coe_rallisOnGood_apply (y : D.goodForms V) :
     (D.rallisOnGood V ϑ j y : D.principalForms V) = D.rallisOperator ϑ j V y :=
   rfl
 
@@ -337,7 +347,7 @@ lemma coe_rallisOnGood_apply (ϑ : D.TameChar) (j : ℕ) (y : D.goodForms V) :
 gap `D.gap` for both. Let `D.rallisOnGood V ϑ j` be the series of Rallis' formula for the tame
 character `ϑ` and the descent pair `D.descentPair ϑ j`, restricted to the good forms of `V`. It has
 the same determinant as the corresponding operator on the good forms of `V'`. -/
-theorem det_rallisOnGood_eq (ϑ : D.TameChar) (j : ℕ) :
+theorem det_rallisOnGood_eq :
     (D.rallisOnGood V ϑ j).det = (D.rallisOnGood V' ϑ j).det := by
   obtain ⟨p, hp, hp'⟩ := D.exists_hecke_eq_rallisOperator V V' ϑ j
   have h_good {t : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex t)
@@ -346,6 +356,8 @@ theorem det_rallisOnGood_eq (ϑ : D.TameChar) (j : ℕ) :
     ext y : 2
     rw [coe_rallisOnGood_apply, coe_heckeOnGood_apply, hW]
   rw [h_good V hp, h_good V' hp', D.det_heckeOnGood_eq V V']
+
+end RallisOnGood
 
 open scoped Classical in
 /-- Let `V` be a hermitian space with signs `s`, such that for each `v : D.Φ` the doubled parameter
