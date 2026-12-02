@@ -256,13 +256,18 @@ lemma pairingNormSq_le :
 
 /-! ### Support of the forms -/
 
+section Support
+
+variable (hj : j ≤ 𝔰.ϱ) {l : ℕ} (hl : l ≤ j)
+  (h_big : ρ ^ (9 * 𝔰.n) < ‖(∏ a ∈ range l, p a).val‖ ∨
+    ρ ^ (9 * 𝔰.n) < ‖(∏ a ∈ range l, q a).val‖)
+include hj hl h_big
+
 /-- Support: let `F` be a cut Bessel function and `l ≤ j ≤ ϱ`. If the product of the first `l`
 entries of `p` or of `q` has modulus above `ρ ^ (9 n)`, then the majorant `formMajorant` of the form
 of floor `j`, in which both correlations are replaced by their moduli, vanishes at every
 position `x`. -/
-lemma formMajorant_eq_zero_of_lt (hj : j ≤ 𝔰.ϱ) {l : ℕ}
-    (hl : l ≤ j) (h_big : ρ ^ (9 * 𝔰.n) < ‖(∏ a ∈ range l, p a).val‖ ∨
-      ρ ^ (9 * 𝔰.n) < ‖(∏ a ∈ range l, q a).val‖) (x : 𝔰.G₁) :
+lemma formMajorant_eq_zero_of_lt (x : 𝔰.G₁) :
     hF.complexData.formMajorant j p q F x = 0 := by
   -- An active point `y` (`IsActive`) would bound the products of the entries of both lists
   -- (`head_products_mem_ofSize`). There are none, so `formMajorant_sq_le` holds with the gain `0`.
@@ -283,9 +288,7 @@ lemma formMajorant_eq_zero_of_lt (hj : j ≤ 𝔰.ϱ) {l : ℕ}
 entries of `p` or of `q` has modulus above `ρ ^ (9 * 𝔰.n)`, then the form `floorForm j p q F ω` of
 floor `j` at the place datum `hF.complexData` is zero. This holds for every weight `ω` with
 `‖ω x‖ ≤ 1` for all `x`. -/
-lemma floorForm_eq_zero_of_lt (hj : j ≤ 𝔰.ϱ) {l : ℕ}
-    (hl : l ≤ j) (h_big : ρ ^ (9 * 𝔰.n) < ‖(∏ a ∈ range l, p a).val‖ ∨
-      ρ ^ (9 * 𝔰.n) < ‖(∏ a ∈ range l, q a).val‖) {ω : 𝔰.G₁ → ℂ} (hω : ∀ x : 𝔰.G₁, ‖ω x‖ ≤ 1) :
+lemma floorForm_eq_zero_of_lt {ω : 𝔰.G₁ → ℂ} (hω : ∀ x : 𝔰.G₁, ‖ω x‖ ≤ 1) :
     hF.complexData.floorForm j p q F ω = 0 := by
   have h_modulus (x : 𝔰.G₁) : hF.complexData.formIntegrandL1Norm j p q F x ω = 0 :=
     nonpos_iff_eq_zero.1 ((hF.isCut_complexData.formIntegrandL1Norm_le_formMajorant hω).trans_eq
@@ -294,6 +297,8 @@ lemma floorForm_eq_zero_of_lt (hj : j ≤ 𝔰.ϱ) {l : ℕ}
       ∫⁻ x, hF.complexData.formIntegrandL1Norm j p q F x ω ∂hF.complexData.groupMeasure :=
     enorm_floorForm_le ω
   simpa [h_modulus] using h_le
+
+end Support
 
 /-! ### Deep vectors and dyadic shells -/
 

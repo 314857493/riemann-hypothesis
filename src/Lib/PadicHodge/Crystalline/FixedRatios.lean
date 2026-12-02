@@ -156,6 +156,35 @@ lemma exists_pow_dvd_sub_of_separable {K T R : Type*} [Field K] [CommRing T] [Co
     rw [h_taylor, pow_succ, pow_mul]
     exact (pow_dvd_pow_of_dvd hs 2).mul_left r
 
+/-- Let `c` be a chart for `toGp` (`hc`) and let `a` lie in the field fixed by `toGp Γ`. Then for
+every `m` some `t` in `c.bicommutant` is congruent to `a` modulo `ξ ^ m` in `B_dR⁺`. -/
+lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChartOf 𝒥.toGp)
+    {a : PadicAlgCl p} (ha : a ∈ localFieldOf Γ) (m : ℕ) :
+    ∃ t ∈ c.bicommutant, (xi : BdRPlus) ^ m ∣ t - a := by
+  -- `T` is `c.bicommutant` as a `ℚ_[p]`-subalgebra (`ℤ_[p]`-linear maps on `BPlus` are
+  -- `ℚ_[p]`-linear).
+  have h_scalar (r : ℚ_[p]) : algebraMap ℚ_[p] BPlus r ∈ c.bicommutant := fun G _ ↦
+    LinearMap.ext
+      ((linearMap_compatibleSMul (nonZeroDivisors ℤ_[p]) ..).map_smul (G.restrictScalars ℤ_[p]) r)
+  let T : Subalgebra ℚ_[p] BPlus := ⟨c.bicommutant.toSubsemiring, h_scalar⟩
+  -- by Galois theory `a = θ t` with `t` in `T`: what fixes `θ` of `c.S` lies in `toGp Γ`
+  have ha_fixed (g : Gp p)
+      (hg : ∀ n : ℕ, ∀ x ∈ (c.thetaPhiInvS n).range, x ∈ T.map thetaBPlus → g • x = x) :
+      g a = a := by
+    have h_fix (s : c.S) : g • c.thetaPhiInvS 0 s = c.thetaPhiInvS 0 s :=
+      hg 0 _ ⟨s, rfl⟩ ⟨_, Chart.ainfToBPlus_mem_bicommutant _, thetaBPlus_ainf _⟩
+    have h_const : FixesLambda c.f g := fun b ↦ by
+      simpa [smul_algebraMap_wittFq_eq_iff, thetaPhiInv, ← coe_wittToQpBar] using
+        h_fix ⟨_, c.S.algebraMap_mem b⟩
+    exact ha ⟨g, hc g ⟨h_const, Subtype.ext (h_fix c.z)⟩⟩
+  obtain ⟨t, ht, h_theta⟩ : (a : ℂ_[p]) ∈ T.map thetaBPlus := c.mem_of_fixed_thetaPhiInvS ha_fixed
+  -- so `ξ ∣ t - a`, which Newton's iteration improves to `ξ ^ m`
+  have h_xi_dvd : (xi : BdRPlus) ∣ algebraMap T BdRPlus ⟨t, ht⟩ - a := by
+    simpa [← thetaBdR_eq_zero_iff, sub_eq_zero]
+  obtain ⟨s, hs⟩ := exists_pow_dvd_sub_of_separable (isSeparable ℚ_[p] a)
+    (by simp [aeval_algebraMap_apply]) h_xi_dvd m
+  exact ⟨s, s.prop, hs⟩
+
 /-- Let `c` be a chart for `toGp` (`hc`): `c` is a Λ-algebra map Λ[[X]] → A_inf sending X to a
 Teichmüller lift z, and every g in G_p fixing Λ pointwise and fixing θ(z) lies in the image of
 `toGp`. Let `a l` be finitely many elements of the field fixed by `toGp Γ`, `y l ∈ B⁺`, and `f` a
@@ -170,31 +199,7 @@ lemma Lift.Chart.IsChartOf.dvd_extendToBPlus (hc : c.IsChartOf 𝒥.toGp) {ι : 
   -- Approximate each `a l` modulo `ξ ^ m` by an element of `c.bicommutant`, over which
   -- `c.extendToBPlus f` is linear: every `ξ ^ m` that divides the first sum then divides the
   -- second, and `BdRPlus` is a DVR with uniformiser `ξ`.
-  -- `T` is `c.bicommutant` as a `ℚ_[p]`-subalgebra (`ℤ_[p]`-linear maps on `BPlus` are
-  -- `ℚ_[p]`-linear).
-  have h_scalar (r : ℚ_[p]) : algebraMap ℚ_[p] BPlus r ∈ c.bicommutant := fun G _ ↦
-    LinearMap.ext
-      ((linearMap_compatibleSMul (nonZeroDivisors ℤ_[p]) ..).map_smul (G.restrictScalars ℤ_[p]) r)
-  let T : Subalgebra ℚ_[p] BPlus := ⟨c.bicommutant.toSubsemiring, h_scalar⟩
-  have h_approx (m : ℕ) (l : ι) : ∃ t : T, (xi : BdRPlus) ^ m ∣ t - a l := by
-    -- by Galois theory `a l = θ t` with `t` in `T`: what fixes `θ` of `c.S` lies in `toGp Γ`
-    have ha_fixed (g : Gp p)
-        (hg : ∀ n : ℕ, ∀ x ∈ (c.thetaPhiInvS n).range, x ∈ T.map thetaBPlus → g • x = x) :
-        g (a l) = a l := by
-      have h_fix (s : c.S) : g • c.thetaPhiInvS 0 s = c.thetaPhiInvS 0 s :=
-        hg 0 _ ⟨s, rfl⟩ ⟨_, Chart.ainfToBPlus_mem_bicommutant _, thetaBPlus_ainf _⟩
-      have h_const : FixesLambda c.f g := fun b ↦ by
-        simpa [smul_algebraMap_wittFq_eq_iff, thetaPhiInv, ← coe_wittToQpBar] using
-          h_fix ⟨_, c.S.algebraMap_mem b⟩
-      exact ha l ⟨g, hc g ⟨h_const, Subtype.ext (h_fix c.z)⟩⟩
-    obtain ⟨t, ht, h_theta⟩ : (a l : ℂ_[p]) ∈ T.map thetaBPlus :=
-      c.mem_of_fixed_thetaPhiInvS ha_fixed
-    -- so `ξ ∣ t - a l`, which Newton's iteration improves to `ξ ^ m`
-    have h_xi_dvd : (xi : BdRPlus) ∣ algebraMap T BdRPlus ⟨t, ht⟩ - a l := by
-      simpa [← thetaBdR_eq_zero_iff, sub_eq_zero]
-    exact exists_pow_dvd_sub_of_separable (isSeparable ℚ_[p] (a l))
-      (by simp [aeval_algebraMap_apply]) h_xi_dvd m
-  choose t ht using h_approx
+  choose t ht_mem ht using fun m l ↦ hc.exists_mem_bicommutant_xi_pow_dvd_sub (ha l) m
   -- divisibility of `∑ a l * y l` by `ξ ^ m` can be read off in `BPlus`, with `t m l` for `a l`
   -- and `c.E`, an associate of `ξ` that lies in `c.S`, for `ξ`
   have h_iff (m : ℕ) (y : ι → BPlus) :
@@ -216,7 +221,7 @@ lemma Lift.Chart.IsChartOf.dvd_extendToBPlus (hc : c.IsChartOf 𝒥.toGp) {ι : 
     rw [← h_iff m y, ← h_iff m fun l ↦ c.extendToBPlus f (y l)]
     rintro ⟨u, hu⟩
     refine ⟨c.extendToBPlus f u, ?_⟩
-    simpa [c.extendToBPlus_mul, pow_mem] using congrArg (c.extendToBPlus f) hu
+    simpa [c.extendToBPlus_mul, pow_mem, ht_mem] using congrArg (c.extendToBPlus f) hu
   -- in a DVR, divisibility is a comparison of valuations, tested on the powers of `ξ`
   simpa [← IsDiscreteValuationRing.addVal_le_iff_dvd, prime_xi.irreducible,
     ENat.forall_natCast_le_iff_le] using h_pow
@@ -270,11 +275,15 @@ lemma Period.exists_pow_mul_eq_wittFq_mul_of_mul_eq {f : ℕ+} {b b' : Bmax} {α
   simpa [← IsScalarTower.algebraMap_apply, hab, ← mul_assoc] using
     congrArg (fun x : BdR ↦ x * algebraMap Bmax BdR b') hα
 
+namespace Lift.Chart
+
+variable {a : PadicAlgCl p} {γ : Fin 2 → BPlus}
+
 /-- Let `c` be a chart over the prime `p`, let `m : ℕ` and `γ, u : Fin 2 → B⁺`, and let
 `w : Fin 2 → W(𝔽_{p^f})`, where `f = c.f` and `z = c.z`, be such that
 `p ^ m * γ l = w l + z * u l` in `B⁺` for `l = 0, 1`. If `γ 0 = a γ 1` in `B_dR` for some
 `a ∈ Q̄_p`, and `γ 0`, `γ 1` are not both divisible by `z`, then `a w 1 = w 0` in `B_dR`. -/
-private lemma Lift.Chart.mul_wittFq_eq_of_pow_mul_eq {a : PadicAlgCl p} {γ : Fin 2 → BPlus}
+private lemma mul_wittFq_eq_of_pow_mul_eq
     (h_not_dvd : ¬(fun _ : Fin 2 ↦ Chart.ainfToBPlus c.z : Fin 2 → BPlus) ∣ γ)
     (hγa : algebraMap BPlus BdR (γ 0) =
       algebraMap (PadicAlgCl p) BdR a * algebraMap BPlus BdR (γ 1))
@@ -308,7 +317,7 @@ private lemma Lift.Chart.mul_wittFq_eq_of_pow_mul_eq {a : PadicAlgCl p} {γ : Fi
 `B_dR` for some `a ∈ Q̄_p`. Here `c.bicommutant` is the ring S_B of elements of `B⁺` commuting with
 every `c.S`-linear map of `B⁺` that keeps the image of A_max, and `z` is the image of `X` under the
 chart. Then `a w₁ = w₀` in `B_dR` for some `w₀, w₁ ∈ W(𝔽_{p^f})`, `f = c.f`, with `w₁ ≠ 0`. -/
-lemma Lift.Chart.exists_wittFq_mul_eq_of_eq_mul {a : PadicAlgCl p} {γ : Fin 2 → BPlus}
+lemma exists_wittFq_mul_eq_of_eq_mul
     (hγ_mem : ∀ l : Fin 2, γ l ∈ c.bicommutant)
     (h_not_dvd : ¬(fun _ : Fin 2 ↦ Chart.ainfToBPlus c.z : Fin 2 → BPlus) ∣ γ)
     (hγa : algebraMap BPlus BdR (γ 0) =
@@ -324,7 +333,7 @@ lemma Lift.Chart.exists_wittFq_mul_eq_of_eq_mul {a : PadicAlgCl p} {γ : Fin 2 �
   choose w u hu_mem h_dec using hm
   -- `a w 1 = w 0`: the difference is algebraic over `ℚ_[p]` and a multiple of `z`
   have h_aw : (a : BdR) * (w 1 : Ainf) = (w 0 : Ainf) :=
-    Chart.mul_wittFq_eq_of_pow_mul_eq h_not_dvd hγa h_dec
+    mul_wittFq_eq_of_pow_mul_eq h_not_dvd hγa h_dec
   -- `w 1 ≠ 0`: otherwise `w 0 = 0` too, and `z` would divide `p ^ m * γ l`, hence `γ`
   refine ⟨w 0, w 1, fun hw₁_zero ↦ h_not_dvd ?_, h_aw⟩
   have hw₀_zero : algebraMap (WittFq c.f) Ainf (w 0) = 0 := by simpa [hw₁_zero] using h_aw.symm
@@ -332,6 +341,8 @@ lemma Lift.Chart.exists_wittFq_mul_eq_of_eq_mul {a : PadicAlgCl p} {γ : Fin 2 �
     simp [funext_iff, h_dec, hw₀_zero, hw₁_zero]
   have h_unit : IsUnit fun _ : Fin 2 ↦ (p : BPlus) ^ m := Pi.isUnit_iff.mpr fun _ ↦ isUnit_p.pow m
   exact h_unit.dvd_mul_left.mp ⟨u, h_pγ⟩
+
+end Lift.Chart
 
 /-- Let `j = 𝒥.toGp : Γ → G_p` have open image, and let `c` be a chart for j (`c.IsChartOf`: every g
 that fixes θ(S) pointwise lies in j Γ), S the ring of the chart over W(F_{p^f}), f = `c.f`. If b,

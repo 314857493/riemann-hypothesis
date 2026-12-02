@@ -5,6 +5,7 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Dvd
+import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import Lib.General.Algebra.IntegralPowerSeries
 import Lib.General.Algebra.SeriesBounds
@@ -88,11 +89,8 @@ lemma rescale_coupling (α : valRingCp p) (e : ℕ) :
 /-- The coupling `Γ_e` has order at least `p ^ e + 1`. -/
 lemma le_order_coupling (e : ℕ) :
     ((p ^ e + 1 : ℕ) : ℕ∞) ≤ (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)).order := by
-  refine le_order fun d hd ↦ ?_
-  rw [coupling, map_sum]
-  refine Finset.sum_eq_zero fun x _ ↦ coeff_of_lt_order (hd.trans_le ?_)
-  grw [← le_order_mul, ← le_order_pow_of_constantCoeff_eq_zero _ (constantCoeff_X x),
-    ← one_le_order_iff_constCoeff_eq_zero.2 (constantCoeff_X _), Nat.cast_succ]
+  refine le_order_sum fun x _ ↦ ?_
+  simp [order_mul, order_pow]
 
 /-- The sum `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j` that defines `couplingSum S pr l` converges, as the
 orders of its terms tend to infinity. -/
@@ -322,9 +320,8 @@ lemma exists_single_of_coeff_partnerPowerSum_ne_zero {e : ℕ} {y : Φ × c} {d 
 /-- The series `partnerPowerSum pr e y` has order at least `p ^ e`. -/
 lemma le_order_partnerPowerSum (e : ℕ) (y : Φ × c) :
     ((p ^ e : ℕ) : ℕ∞) ≤ (partnerPowerSum (p := p) pr e y).order := by
-  refine le_order fun d hd ↦ by_contra fun h_ne ↦ ?_
-  obtain ⟨x, -, rfl⟩ := exists_single_of_coeff_partnerPowerSum_ne_zero h_ne
-  simp at hd
+  refine le_order_sum fun x _ ↦ ?_
+  simp [order_pow]
 
 /-- The sum `∑_{e ∈ S} λ_{e 0} * partnerPowerSum pr e y`, where `λ_{e 0} = l e 0` and
 `partnerPowerSum pr e y` is the sum of the `z_x ^ p ^ e` over the `x = (τ, i)` with partner

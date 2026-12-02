@@ -206,7 +206,9 @@ theorem exists_hasNormalForm_jetSeries [Fintype n] [DecidableEq n] {ε : n → �
     (h_normalForm_thetaProd u m h_resolution h_integral H hH).rescale ⟨_, h_scale⟩⟩
 
 variable [Fintype n] [DecidableEq n] [PadicPlace p] {n' : Type} [Fintype n'] [DecidableEq n']
-  {κ : P.Φ s → ℕ → ℕ}
+  {κ : P.Φ s → ℕ → ℕ} {f : 𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))} {c : ℂ}
+  (hp_nonsplit : chiK P.d p ≠ 1)
+include hp_nonsplit
 
 /-- **Divisibility at non-split primes.** Let `f` be standard data of level one on the space of
 `n' × n` matrices (`hom` of the spaces `stdSpace`, whose forms are sums of norms of coordinates).
@@ -226,7 +228,6 @@ boxes; `τ'` is the place `-p ^ e τ`, `v = piPrimeValuation P.d p`, and `e` run
 (all `e ≥ 1` if `p = d`). If `p = d`, half of `∑_τ (min (a_τ, a_τ' + a'_τ') + a'_τ + min (l_τ,
 l_τ'))`, with `e = 0`, is subtracted from it. -/
 theorem norm_jet_minorProd_jetSeries_le
-    {f : 𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))} {c : ℂ} (hp_nonsplit : chiK P.d p ≠ 1)
     (hf : f ∈ standardData ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) 1) (hc : ‖ιₚ c‖ ≤ 1)
     (i' : WeylIndex n' κ) (y : P.Φ s → n → ℕ → valRingCp p) :
     let N : ℕ := card n'
@@ -257,8 +258,7 @@ below `N`. Then the sum `fillingCharge chargeExp i'` of the exponents over the b
 diagrams, plus the gain `gammaPrime P.d p` for each removed box among these `B`, less
 `f₀ * N ^ 3 * (1 + log_p max (B, 1))`, where `f₀` is the number of infinite places. -/
 theorem norm_schurJet_jetSeries_le_of_charges
-    {f : 𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))} {c : ℂ}
-    (hp_nonsplit : chiK P.d p ≠ 1) (hκ : FitsRanks (fun _ : P.Φ s ↦ n) (fun _ : P.Φ s ↦ n') κ)
+    (hκ : FitsRanks (fun _ : P.Φ s ↦ n) (fun _ : P.Φ s ↦ n') κ)
     (hf : f ∈ standardData ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) 1) (hc : ‖ιₚ c‖ ≤ 1)
     (erasedPlaces : Finset (P.Φ s)) (chargeExp : P.Φ s → ℕ → n' → ℕ)
     (h_charge : ∀ e ∈ partnerExponents P.d p,

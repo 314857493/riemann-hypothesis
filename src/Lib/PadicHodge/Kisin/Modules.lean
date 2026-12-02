@@ -482,7 +482,7 @@ lemma letterProj_mem_letterPart : L.letterProj i x ∈ letterPart i := by
 lemma mem_letterPart_iff_letterProj : x ∈ letterPart i ↔ L.letterProj i x = x := by
   constructor
   · -- if `letterOp i` fixes `x`, so do its powers, and `letterProj i` is their average
-    intro hx
+    intro _
     simp_all [letterProj, pow_apply_eq_iterate, letterPart, Function.iterate_fixed, sub_eq_zero,
       invOf_smul_eq_iff, Nat.cast_smul_eq_nsmul]
   · intro h_fixed

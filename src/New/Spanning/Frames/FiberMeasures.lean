@@ -421,16 +421,20 @@ private lemma middleChartBasis_mulVec_flatChart (hN : π * star (π : A) = N) {b
   rw [h_coord, vectorOfLastEntry_eq_mulVec, ← mulVec_mulVec]
   simp [fromBlocks_mulVec]
 
+namespace HyperbolicBasis
+
+variable [IsHermitianUnit (latticeMiddleGram 𝔰 N).splitGram]
+  (F : HyperbolicBasis ι (latticeMiddleGram 𝔰 N) m) (hN : π * star (π : A) = N)
+  (h_rank : 2 ≤ card 𝔰.κ)
+include hN h_rank
+
 /-- Let `π π̄ = N`, let `X₀` have rank at least two and let `B` be a basis of `X₀` with Gram matrix
 `planeSumGram 1`. Send a pair `(t, p)` to the vector `vectorOfLastEntry π t x = x - N⁻¹ t z`, where
 `x` is the point with coordinates `p` in the flat chart of the sphere `x* x = t t̄ / N - N`. This
 map carries `(modulus π)⁻¹ dt` times the measure of the chart to `F.floorQuadricMeasure 𝔰.top`, the
 measure, defined by a hyperbolic basis `F` of `X₀ ⊕ A z`, of the quadric of vectors of norm
 `⟨z, z⟩ = -N`. -/
-lemma HyperbolicBasis.measurePreserving_vectorOfLastEntry_flatChart
-    [IsHermitianUnit (latticeMiddleGram 𝔰 N).splitGram]
-    (F : HyperbolicBasis ι (latticeMiddleGram 𝔰 N) m)
-    (hN : π * star (π : A) = N) (h_rank : 2 ≤ card 𝔰.κ)
+lemma measurePreserving_vectorOfLastEntry_flatChart
     {B : Matrix 𝔰.κ (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) A} (hB : Bᴴ * B = planeSumGram 1) :
     MeasurePreserving
       (fun p : A × (A × (Fin (card 𝔰.κ - 2) → A)) × skewAdjoint A ↦
@@ -477,10 +481,7 @@ This function of `t` is integrable, and its integral is that of `f` against
 `F.floorQuadricMeasure 𝔰.top`. The latter has its default index `δ ⟨z, z⟩`, where `δ = P.skewUnit`:
 it is the measure on the quadric of vectors of norm `-N` in `X₀ ⊕ A z` defined by a basis `F` made
 of `m + 1` hyperbolic pairs and orthonormal vectors indexed by `ι`. -/
-theorem HyperbolicBasis.integral_floorQuadricMeasure_top
-    [IsHermitianUnit (latticeMiddleGram 𝔰 N).splitGram]
-    (F : HyperbolicBasis ι (latticeMiddleGram 𝔰 N) m) (hN : π * star (π : A) = N)
-    (h_rank : 2 ≤ card 𝔰.κ) {f : (𝔰.BesselIndex → A) → ℂ} (hf : Continuous f)
+theorem integral_floorQuadricMeasure_top {f : (𝔰.BesselIndex → A) → ℂ} (hf : Continuous f)
     (h_supp : HasCompactSupport f) :
     Integrable (fun t : A ↦ (P.modulus π)⁻¹.toReal *
         ∫ x : 𝔰.κ → A, f (vectorOfLastEntry π t x) ∂P.normFiberMeasure 𝔰.κ
@@ -515,6 +516,8 @@ theorem HyperbolicBasis.integral_floorQuadricMeasure_top
   refine ⟨G_int.const_mul _, ?_⟩
   rw [integral_const_mul, ← Complex.real_smul, ← integral_smul_measure]
   exact h_fubini
+
+end HyperbolicBasis
 
 end New.Floors
 

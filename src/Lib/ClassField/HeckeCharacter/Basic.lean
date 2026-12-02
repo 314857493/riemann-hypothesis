@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 import Mathlib.NumberTheory.MulChar.Duality
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Star.Unitary
 public import Lib.ClassField.Places.Ideles
@@ -222,6 +223,19 @@ lemma mem_integralU1_of_snd_eq_one {S : Finset (FinPlace E)} (hu : (u : 𝔸 E).
     u ∈ integralU1 S := by
   simp [mem_integralU1_iff, reduceAt_eq_one_iff, hu]
 
+/-- Hilbert's Theorem 90 for the finite ideles of a CM field: every norm-one finite idele is
+`y / ȳ` for some finite idele `y`. -/
+lemma finIdele_divStar_surjective {K : Type*} [Field K] [NumberField K] [IsCMField K] :
+    Function.Surjective (divStar : (𝔸f K)ˣ →ₜ* unitary (𝔸f K)) := by
+  intro u
+  let σ := complexConj K
+  -- The adele map of complex conjugation is, by definition, the involution `star`.
+  have h_star_mul : adeleMap σ u.val * u.val = 1 := Unitary.coe_star_mul_self u
+  have h_norm : ∏ i ∈ Finset.range (orderOf σ), adeleMap (↑(σ ^ i) : K →+* K) u.val = 1 := by
+    simpa [σ, orderOf_complexConj, Finset.range, AlgEquiv.aut_one] using h_star_mul
+  obtain ⟨_, ⟨y, rfl⟩, hy⟩ := hilbert90_finite_idele h_norm
+  exact ⟨y, Subtype.ext ((Units.mul_inv_eq_iff_eq_mul (star y)).2 hy.symm)⟩
+
 /-- Every `u` in U(1)(𝔸) has a finite idele `y` such that `u / divStar (finIdeleIncl y)` has finite
 part `1`. In other words, the finite part of `u` equals y / ȳ; here `finIdeleIncl y` is the idele
 with archimedean part 1 and finite part `y`.
@@ -230,22 +244,13 @@ A consequence of Hilbert's Theorem 90. Only finite parts are matched, for norm-o
 field over its real subfield. -/
 lemma exists_snd_div_divStar_finIdeleIncl_eq_one :
     ∃ y : (𝔸f E)ˣ, ((u / divStar (finIdeleIncl y) : unitary (𝔸 E)) : 𝔸 E).snd = 1 := by
-  -- Hilbert 90 for the finite part of `u`, whose norm `u ū` is `1`, gives an idele `c` with
-  -- `u c̄ = c`.
-  have h_norm : adeleMap (complexConj E) (u : 𝔸 E).snd * (u : 𝔸 E).snd = 1 :=
-    congrArg Prod.snd (Unitary.star_mul_self_of_mem u.property)
-  obtain ⟨c, hc_unit, hc⟩ : ∃ c : 𝔸f E,
-      IsUnit c ∧ (u : 𝔸 E).snd * adeleMap (complexConj E : E →+* E) c = c :=
-    hilbert90_finite_idele
-      (by simpa [orderOf_complexConj, Finset.range, AlgEquiv.aut_one] using h_norm)
-  refine ⟨hc_unit.unit, ?_⟩
-  -- The finite part of `u / (c / c̄)` is `u c̄ c⁻¹ = c c⁻¹`.
-  have h_fin : ((divStar (finIdeleIncl hc_unit.unit) : unitary (𝔸 E)) : 𝔸 E).snd =
-      c * star (↑(hc_unit.unit⁻¹) : 𝔸f E) := rfl
-  change (u : 𝔸 E).snd * star ((divStar (finIdeleIncl hc_unit.unit)).val : 𝔸 E).snd = 1
-  have h_star_c : star c = adeleMap (complexConj E : E →+* E) c := rfl
-  rw [h_fin, star_mul', star_star, ← mul_assoc, h_star_c, hc]
-  exact hc_unit.mul_val_inv
+  let uFin : unitary (𝔸f E) :=
+    ⟨(u : 𝔸 E).snd, congrArg Prod.snd u.property.1, congrArg Prod.snd u.property.2⟩
+  obtain ⟨y, hy⟩ := finIdele_divStar_surjective uFin
+  refine ⟨y, ?_⟩
+  change (u : 𝔸 E).snd * star (divStar y).val = 1
+  rw [hy]
+  exact uFin.property.2
 
 /-- If an idele `y` satisfies `y = u * ȳ` for some `u` in `U(1)(𝔸)`, then `y / ȳ = u`. -/
 lemma divStar_eq_of_eq_mul_star {y : (𝔸 E)ˣ} {u : unitary (𝔸 E)}
@@ -411,20 +416,24 @@ lemma norm_unitary_fst (v : InfinitePlace E) : ‖(u : 𝔸 E).fst v‖ = 1 := b
     congrFun (congrArg Prod.fst (star_mul_self_of_mem u.property)) v
   exact norm_of_mem_unitary (mem_iff_star_mul_self.mpr h_mul)
 
+/-- Every complex embedding sends a unitary element to the unit circle. If the element is integral,
+Kronecker's theorem gives it finite order. -/
+lemma isOfFinOrder_of_isIntegral_unitary (γ : unitary E) (h : IsIntegral ℤ (γ : E)) :
+    IsOfFinOrder (γ : E) := by
+  obtain ⟨n, hn, h_pow⟩ := NumberField.Embeddings.pow_eq_one_of_norm_eq_one E ℂ h
+    fun φ ↦ norm_map_unitary φ γ
+  exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, h_pow⟩
+
 /-- Kronecker's theorem in a CM field `E`: an algebraic integer `γ` of `E` with `γ γ̄ = 1` satisfies
 `γ ^ n = 1`, where `n = torsionOrder E` is the number of roots of unity in `E`. -/
 lemma pow_torsionOrder_eq_one (γ : unitary E) (h : IsIntegral ℤ (γ : E)) :
     (γ : E) ^ torsionOrder E = 1 := by
-  -- Read γ as a unit of the ring of integers; it has absolute value 1 at every infinite place,
-  -- so it is a torsion unit.
-  let γ_int : 𝓞 E := ⟨γ, h⟩
-  have h_unitary : γ_int ∈ unitary (𝓞 E) :=
-    mem_iff_star_mul_self.mpr (Subtype.ext (star_mul_self_of_mem γ.property))
-  let ε : (𝓞 E)ˣ := toUnits ⟨γ_int, h_unitary⟩
-  have h_tors : ε ∈ torsion E :=
-    (mem_torsion E).mpr fun w ↦ (w.norm_embedding_eq _).symm.trans (norm_map_unitary _ γ)
-  have h_pow : (⟨ε, h_tors⟩ : torsion E) ^ torsionOrder E = 1 := pow_card_eq_one'
-  exact congrArg (fun x : torsion E ↦ ((x.val : 𝓞 E) : E)) h_pow
+  have h_fin : IsOfFinOrder (γ : E) := isOfFinOrder_of_isIntegral_unitary γ h
+  have : NeZero (orderOf (γ : E)) := ⟨h_fin.orderOf_pos.ne'⟩
+  -- Its order divides the order of the torsion subgroup of the units of the ring of integers.
+  have h_dvd : orderOf (γ : E) ∣ torsionOrder E :=
+    NumberField.Units.dvd_torsionOrder_of_isPrimitiveRoot (IsPrimitiveRoot.orderOf (γ : E))
+  exact orderOf_dvd_iff_pow_eq_one.mp h_dvd
 
 /-- If `ψ` is trivial outside `S`, the product of the `ψ_w(u mod w)` over all finite places is the
 finite product over `S`, with `u mod w` written as the unit `New.reduceU1 w u`. -/

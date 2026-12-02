@@ -73,22 +73,24 @@ def extendedBesselChar (g : Aˣ) (z : T.G) : ℂ :=
   else
     0
 
+variable {g : Aˣ}
+
 /-- The function χ_g = `extendedBesselChar g` vanishes off 𝖴 K(g), the product of the Bessel
 unipotent group and the principal congruence subgroup of level `g`. -/
-theorem extendedBesselChar_eq_zero {y : T.G} {g : Aˣ}
+theorem extendedBesselChar_eq_zero {y : T.G}
     (hy : ¬∃ u ∈ T.besselU, u⁻¹ * y ∈ unitaryLevel integers g T.splitGram) :
       extendedBesselChar g y = 0 :=
   dite_eq_right hy
 
 /-- A point where χ_g = `extendedBesselChar g` does not vanish lies in 𝖴 K(g), the product of the
 Bessel unipotent group and the principal congruence subgroup of level `g`. -/
-theorem exists_besselU_of_extendedBesselChar_ne_zero {y : T.G} {g : Aˣ}
+theorem exists_besselU_of_extendedBesselChar_ne_zero {y : T.G}
     (hy : extendedBesselChar g y ≠ 0) :
     ∃ u ∈ T.besselU, u⁻¹ * y ∈ unitaryLevel integers g T.splitGram :=
   by_contra fun h_none ↦ hy (extendedBesselChar_eq_zero h_none)
 
 /-- The values of χ_g = `extendedBesselChar g` have absolute value at most 1. -/
-theorem norm_extendedBesselChar_le_one {y : T.G} {g : Aˣ} :
+theorem norm_extendedBesselChar_le_one {y : T.G} :
     ‖extendedBesselChar g y‖ ≤ 1 := by
   fun_cases extendedBesselChar
   · exact (P.norm_psi _).le
@@ -97,7 +99,7 @@ theorem norm_extendedBesselChar_le_one {y : T.G} {g : Aˣ} :
 /-- If `y` lies in u K(g), with `u` in the Bessel unipotent group and K(g) the principal congruence
 subgroup, then χ_g = `extendedBesselChar g` has the value ψ(σ(u) / g) at `y`, where σ =
 `simpleRootSum`. -/
-lemma extendedBesselChar_eq {y u : T.G} {g : Aˣ} (hu : u ∈ T.besselU)
+lemma extendedBesselChar_eq {y u : T.G} (hu : u ∈ T.besselU)
     (huy : u⁻¹ * y ∈ unitaryLevel integers g T.splitGram) :
     extendedBesselChar g y = P.ψ (g⁻¹.val * simpleRootSum u) := by
   -- `extendedBesselChar` is defined with a chosen `v` in place of `u`; the two differ by an element
@@ -121,7 +123,7 @@ lemma extendedBesselChar_eq {y u : T.G} {g : Aˣ} (hu : u ∈ T.besselU)
 /-- Let `x` lie in the Bessel subgroup `besselS`, which contains and normalises the Bessel unipotent
 group 𝖴, and in u K(g), with `u` in 𝖴 and K(g) the principal congruence subgroup. Then left
 translation by `x` multiplies χ_g = `extendedBesselChar g` by ψ(σ(u) / g). -/
-theorem extendedBesselChar_besselS_mul {x y u : T.G} {g : Aˣ} (hx : x ∈ T.besselS)
+theorem extendedBesselChar_besselS_mul {x y u : T.G} (hx : x ∈ T.besselS)
     (hu : u ∈ T.besselU) (hux : u⁻¹ * x ∈ unitaryLevel integers g T.splitGram) :
     extendedBesselChar g (x * y) = P.ψ (g⁻¹.val * simpleRootSum u) * extendedBesselChar g y := by
   -- `x` normalises `besselU`, so `y ∈ v K(g)` iff `x * y ∈ (x * v * x⁻¹ * u) K(g)`.
@@ -143,23 +145,31 @@ theorem extendedBesselChar_besselS_mul {x y u : T.G} {g : Aˣ} (hx : x ∈ T.bes
 
 /-- The function χ_g = `extendedBesselChar g` is invariant under right translation by the principal
 congruence subgroup K(g). -/
-theorem extendedBesselChar_mul_of_mem_unitaryLevel {y k : T.G} {g : Aˣ}
+theorem extendedBesselChar_mul_of_mem_unitaryLevel {y k : T.G}
     (hk : k ∈ unitaryLevel integers g T.splitGram) :
       extendedBesselChar g (y * k) = extendedBesselChar g y := by
   classical
   simp only [extendedBesselChar, ← mul_assoc, mul_mem_cancel_right hk]
 
+/-- For a unit `g` let `K(g)` be the subgroup of points integral over `P.integers` and congruent to
+`1` modulo `g`. The finite Bessel function `extendedBesselChar g` is constant on the cosets
+`y K(g)`: if `y⁻¹ z` lies in `K(g)`, it takes the same value at `z` as at `y`. -/
+lemma extendedBesselChar_eq_of_inv_mul_mem {y z : T.G}
+    (hyz : y⁻¹ * z ∈ unitaryLevel P.integers g T.splitGram) :
+      extendedBesselChar g z = extendedBesselChar g y := by
+  rw [← extendedBesselChar_mul_of_mem_unitaryLevel (y := y) hyz, mul_inv_cancel_left]
+
 /-- Left translation by an element `u` of the Bessel unipotent group multiplies χ_g =
 `extendedBesselChar g` by ψ(σ(u) / g), where ψ is the character of the place and σ =
 `simpleRootSum`. -/
-theorem extendedBesselChar_besselU_mul {y u : T.G} {g : Aˣ} (hu : u ∈ T.besselU) :
+theorem extendedBesselChar_besselU_mul {y u : T.G} (hu : u ∈ T.besselU) :
     extendedBesselChar g (u * y) = P.ψ (g⁻¹.val * simpleRootSum u) * extendedBesselChar g y :=
   extendedBesselChar_besselS_mul (mem_partialUnitriangularGroup_of_mem_besselU hu) hu (by simp)
 
 /-- The function χ_g = `extendedBesselChar g`, the Bessel character extended to 𝖴 K(g) and by zero
 outside it, is continuous. -/
 @[fun_prop]
-theorem continuous_extendedBesselChar {g : Aˣ} :
+theorem continuous_extendedBesselChar :
     Continuous (extendedBesselChar (T := T) g) := by
   -- `extendedBesselChar g` is fixed by right translation by the open subgroup K(g), so it is
   -- locally constant.
@@ -171,7 +181,7 @@ theorem continuous_extendedBesselChar {g : Aˣ} :
 
 /-- The principal congruence subgroup K(g) = `unitaryLevel integers g T.splitGram` of level `g` lies
 in the integral unitary group K(1) = `unitaryLevel integers 1 T.splitGram`. -/
-theorem unitaryLevel_le_unitaryLevel_one {g : Aˣ} :
+theorem unitaryLevel_le_unitaryLevel_one :
     unitaryLevel integers g T.splitGram ≤ unitaryLevel integers 1 T.splitGram := by
   rintro k ⟨hk_int, -⟩
   rw [unitaryLevel_one]
@@ -260,11 +270,13 @@ theorem PlaceData.exists_mem_congruenceSubgroup_of_inner_ne_zero (Z : F.Intermed
     exists_besselU_of_extendedBesselChar_ne_zero fun h_zero ↦ hc (by rw [h_zero, inner_zero_left])
   obtain ⟨v, hv, hvy⟩ : ∃ v ∈ T.besselU, v⁻¹ * (y * c.out.val⁻¹) ∈ F.congruenceSubgroup :=
     exists_besselU_of_extendedBesselChar_ne_zero fun h_zero ↦ hc (by rw [h_zero, inner_zero_right])
-  -- The representative of `c` is integral, so it normalises K(g).
-  have hc_int : c.out.val ∈ unitaryLevel integers 1 T.splitGram := Z.le_unitaryLevel_one c.out.prop
+  -- The inverse of the coset representative belongs to `Z`, so it normalises K(g).
+  have h_norm : c.out.val⁻¹ ∈ Subgroup.normalizer F.congruenceSubgroup :=
+    Z.le_normalizer_congruenceSubgroup (Z.val.inv_mem c.out.property)
   refine ⟨u⁻¹, inv_mem hu, v⁻¹, inv_mem hv, ?_, ?_⟩
-  · simpa [mul_assoc] using mul_mem (unitaryLevel_le_unitaryLevel_one hux) hc_int
-  · simpa [mul_assoc] using conj_mem_unitaryLevel (inv_mem hc_int) (mul_mem (inv_mem hux) hvy)
+  · simpa [mul_assoc] using mul_mem (unitaryLevel_le_unitaryLevel_one hux)
+      (Z.le_unitaryLevel_one c.out.property)
+  · simpa [mul_assoc] using (h_norm _).1 (mul_mem (inv_mem hux) hvy)
 
 /-- A group `Z` with K(g) ≤ Z ≤ K is open, since it contains the open subgroup K(g). -/
 theorem PlaceData.IntermediateGroup.isOpen : Z.val.IsOpen :=

@@ -55,10 +55,14 @@ lemma norm_map_mul_apply_le {E K m n l : Type*} [Semiring E] [SeminormedRing K]
     mul_le_mul (hM i k) (hM' k j) (norm_nonneg _) ((norm_nonneg _).trans (hM i k))
   _ = card n * (a * b) := by simp
 
+section GramBounds
+
+variable {E n : Type} [Field E] [CMType E] [Fintype n]
+
 /-- Let `c = shortBasisConst E n N = 6 N (f #n)²`, with `f` the number of infinite places of `E`.
 If at the infinite place `w` (with embedding `Φ w`) the entries of `Y` have size at most `c` and
 those of `X` at most `(2 f)² N`, then the entries of `Yᴴ Y` and `Yᴴ Y X` have size at most `c³`. -/
-lemma norm_gram_apply_le_cube {E n : Type} [Field E] [CMType E] [Fintype n] {N : ℕ}
+lemma norm_gram_apply_le_cube {N : ℕ}
     [NeZero N] {Y X : Matrix n n E} {w : InfinitePlace E}
     (hY : ∀ i j : n, ‖Φ w (Y i j)‖ ≤ shortBasisConst E n N)
     (hX : ∀ i j : n, ‖Φ w (X i j)‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N) (i j : n) :
@@ -91,8 +95,7 @@ lemma norm_gram_apply_le_cube {E n : Type} [Field E] [CMType E] [Fintype n] {N :
 /-- Let `g` be a finite adelic unitary matrix and `Y`, `Z` matrices over `E` such that `g Y` and
 `g Z` have entries in the integral finite adeles `Ô E`. Then the entries of `Yᴴ Z` are algebraic
 integers. -/
-lemma isIntegral_conjTranspose_mul_apply {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] (g : Gf E n) {Y Z : Matrix n n E}
+lemma isIntegral_conjTranspose_mul_apply [DecidableEq n] (g : Gf E n) {Y Z : Matrix n n E}
     (hY : IsIntMatrix (Ô E) ((g : Matrix n n (𝔸f E)) * Y.map (algebraMap E (𝔸f E))))
     (hZ : IsIntMatrix (Ô E) ((g : Matrix n n (𝔸f E)) * Z.map (algebraMap E (𝔸f E)))) (i j : n) :
     IsIntegral ℤ ((Yᴴ * Z) i j) := by
@@ -107,8 +110,8 @@ lemma isIntegral_conjTranspose_mul_apply {E n : Type} [Field E] [CMType E] [Fint
 /-- Let `g`, `g'` be double cosets in `StdClasses K₀ = Γ \ G_f / K₀`, with representatives `g.out`,
 `g'.out`, and let `Y`, `Y'` in `GL n E` have the same Gram matrix. Put `A = g.out⁻¹ Y` and
 `A' = g'.out⁻¹ Y'`. If `A' A⁻¹` has entries in `Ô`, then `g' = g`. -/
-lemma stdClasses_eq_of_gram_eq {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] {g g' : StdClasses (stdLevel E n)} {Y Y' : GL n E} {A A' : GL n (𝔸f E)}
+lemma stdClasses_eq_of_gram_eq [DecidableEq n] {g g' : StdClasses (stdLevel E n)} {Y Y' : GL n E}
+    {A A' : GL n (𝔸f E)}
     (hA : A = (g.out⁻¹ : Gf E n) * Y.map (algebraMap E (𝔸f E)))
     (hA' : A' = (g'.out⁻¹ : Gf E n) * Y'.map (algebraMap E (𝔸f E)))
     (h_gram : (Y' : Matrix n n E)ᴴ * Y' = (Y : Matrix n n E)ᴴ * Y)
@@ -124,6 +127,8 @@ lemma stdClasses_eq_of_gram_eq {E n : Type} [Field E] [CMType E] [Fintype n]
   have hk_eq : (k : GL n (𝔸f E)) = A' * A⁻¹ := by simp [k, γ, hA, hA', mul_assoc]
   have hk_mem : k ∈ stdLevel E n := by rwa [mem_stdLevel, hk_eq]
   exact Quotient.out_equiv_out.1 (rel_iff.2 ⟨γ, hγ_mem, k, hk_mem, by simp [k, mul_assoc]⟩)
+
+end GramBounds
 
 /-- Let `E` be a CM field with `f` infinite places, `N ≠ 0` a natural number in the different of
 `E`, and `r = #n`. Then the set `StdClasses K₀` of double cosets `Γ \ G_f / K₀` has at most

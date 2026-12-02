@@ -16,6 +16,7 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.Finite
 public import Lib.Speed
 
@@ -445,16 +446,6 @@ variable {S F M : Type*} [CommRing S] [AddCommGroup F] [Module S F] [AddCommGrou
   {C : Type*} [AddCommGroup C] [Module S C] (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S] M)
 instance [IsPrecomplete I S] [Module.Finite S M] : IsPrecomplete I M := IsPrecomplete.of_finite I M
 
-/-- A module that embeds linearly in a product of copies of an `I`-adically separated module is
-`I`-adically separated. -/
-lemma isHausdorff_of_injective_pi [IsHausdorff I F] {ι : Type*} (f : M →ₗ[S] ι → F)
-    (hf : Function.Injective f) : IsHausdorff I M := by
-  -- If `x` and `y` agree in the completion of `M`, so do the coordinates of `f x` and `f y`.
-  refine of_injective_iff.mp fun x y hxy ↦ hf (funext fun i ↦ ?_)
-  have h_coord : of I F ((LinearMap.proj i ∘ₗ f) x) = of I F ((LinearMap.proj i ∘ₗ f) y) := by
-    rw [← map_of, ← map_of, hxy]
-  exact of_inj.mp h_coord
-
 /-- Let C be I-adically complete, β: F → M have I-adically dense image, and g: F → C satisfy
 g(f) ∈ I^n C whenever β(f) ∈ I^{2n} M. Then g = G ∘ β for some S-linear G: M → C. -/
 lemma exists_adic_extension (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S] M)
@@ -725,7 +716,7 @@ end New.Lift.AdicBasis
 
 namespace New
 
-open IsHausdorff AdicCompletion Submodule
+open IsHausdorff Submodule
 
 variable {R R' N M : Type*} [CommRing R] [CommRing R'] [AddCommGroup N] [Module R N]
   [AddCommGroup M] [Module R' M] {π : R} {π' : R'}
@@ -744,21 +735,13 @@ instance [IsHausdorff (Ideal.span {π}) N] : Fact (shiftDiff N π).Injective := 
 
 /-- On a `π`-adically complete module, `(x_j) ↦ (x_j - π • x_{j+1})` is surjective. -/
 instance [IsAdicComplete (Ideal.span {π}) N] : Fact (shiftDiff N π).Surjective := by
-  refine ⟨fun y ↦ ?_⟩
-  -- `shiftDiff N π` is the linear map `f`, which is the identity modulo `π`; so `f` is onto after
-  -- `π`-adic completion.
-  let f : (ℕ → N) →ₗ[R] ℕ → N := 1 - π • .funLeft R N .succ
-  have hf : Function.Surjective (AdicCompletion.map (Ideal.span {π}) f) :=
-    map_surjective_of_mkQ_comp_surjective <|
-      Quot.ind fun z ↦ ⟨z, SModEq.sub_mem.mpr (by simp [f, smul_mem_smul])⟩
-  obtain ⟨w, hw⟩ := hf (of (Ideal.span {π}) (ℕ → N) y)
-  -- `N` is complete, so each coordinate of the preimage `w` comes from an element of `N`.
-  refine ⟨fun j ↦ (ofLinearEquiv (.span {π}) N).symm (pi _ _ w j), funext fun j ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := mk_surjective _ _ w
-  apply of_injective (.span {π})
-  -- This is the `j`-th coordinate of `hw`, read in the completion of `N`.
-  -- `using!`: `pi` and `mk` are computed on representatives by definition
-  simpa [shiftDiff, f] using! congrArg (fun z ↦ pi (Ideal.span {π}) (fun _ : ℕ ↦ N) z j) hw
+  have h_complete : TauCeti.IsDerivedComplete (Ideal.span {π}) N :=
+    TauCeti.IsDerivedComplete.of_isAdicComplete
+  have h_shift : shiftDiff N π = ⇑(TauCeti.telescope N π) := by
+    funext x j
+    rw [shiftDiff_apply, TauCeti.telescope_apply]
+  rw [h_shift]
+  exact ⟨(h_complete.bijective (mem_span_singleton_self π)).surjective⟩
 
 /-- Successive approximation: let `New.shiftDiff`, the operator `(x_j) ↦ (x_j - π • x_{j+1})` on
 sequences, be surjective for `π` on `N` and injective for `π'` on `M`. Let `f : N → M` be additive

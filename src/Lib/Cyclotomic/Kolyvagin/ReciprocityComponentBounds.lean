@@ -295,12 +295,17 @@ private def componentChar {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)}
     fun h₁ h₂ ↦ by simp [apply_mul_of_mem_vanishingCocycles hx,
       cyclotomicPowDirichlet_smul_eq_self h₁.prop, hx_tors]⟩
 
+section ComponentArtin
+
+variable {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N])
+include ha ha_one
+
 /-- For `d = 2 * (a ^ e - 1)` with `a ≡ 1 mod N` prime to `l`, the character
 `componentChar hx hx_tors d lam` is killed by `m`, kills complex conjugations (since `2 • x σ = 0`
 and `2 ∣ d`), kills the decomposition group above `l` (since `(a ^ e - 1) • x h = 0` there), and is
 unramified everywhere (off `l`, `x` vanishes on inertia over `ℚ(μ_N)`; above `l`, inertia lies in
 the decomposition group). -/
-private lemma componentChar_local_properties {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N])
+private lemma componentChar_local_properties
     {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} (hx : x ∈ component l e ψ ν)
     (hx_tors : ∀ h : Gal(Ω/ℚ), m • x h = 0) (lam : QuotSpan ((l : O) ^ ν) →+ QZ) :
     let c := componentChar hx hx_tors (2 * (a ^ e - 1)) lam
@@ -335,8 +340,7 @@ private lemma componentChar_local_properties {a : ℕ} (ha : l.Coprime a) (ha_on
 /-- Artin's reciprocity law `sum_ord_smul_frob_eq_zero` applied to `componentChar` and an element
 `y` of `ℚ(μ_{N m})ˣ`: only the places `w u` above `v` contribute, yielding a vanishing weighted sum
 over the Frobenius conjugates `(σ u)⁻¹ * φ * (σ u)⁻¹⁻¹`. -/
-private lemma sum_ord_smul_componentChar_frob_eq_zero {a : ℕ} (ha : l.Coprime a)
-    (ha_one : a ≡ 1 [MOD N]) {v : FinPlace ℚ} [Fact v.q.Prime]
+private lemma sum_ord_smul_componentChar_frob_eq_zero {v : FinPlace ℚ} [Fact v.q.Prime]
     (over_v : ∀ A : ClosurePlace, A.valuation (v.q : Ω) < 1 → IsPlaceOver A v)
     (hB : B.valuation (v.q : Ω) < 1) (hφ : IsFrob B v.q φ)
     {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} (hx : x ∈ component l e ψ ν)
@@ -396,7 +400,7 @@ Let `x` in it be killed by `m`, and let `a ≡ 1 mod N` be prime to `l`. Let `y 
 place prime to `l q`, a unit times the `m`-th power of an element fixed by inertia, unless `x` kills
 the decomposition group there. With `s u` acting on `μ_{N m}` by `u`, the orders `k u` of `s u • y`
 at `B`, weighted by `u ^ e ψ(u)`, sum to a scalar killing `2 (a ^ e - 1) x φ`. -/
-lemma artin_reciprocity_of_mem_component {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N])
+lemma artin_reciprocity_of_mem_component
     (hB : B.valuation q < 1) (hφ : IsFrob B q φ) {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)}
     (hx : x ∈ component l e ψ ν) (hq_one : q ≡ 1 [MOD N * m])
     (hx_tors : ∀ g : Gal(Ω/ℚ), m • x g = 0) {y : DiscreteUnits Ω}
@@ -448,6 +452,8 @@ lemma artin_reciprocity_of_mem_component {a : ℕ} (ha : l.Coprime a) (ha_one : 
   rw [← reciprocity]
   simp [sum_smul, componentChar, frob_val, smul_comm d, mul_smul, ← zsmul_eq_mul]
   rfl
+
+end ComponentArtin
 
 /-- Hilbert 90 for a cocycle read through `L : M →+ Ωˣ`. Let `κ` be a cocycle for `cyc^(e+1) ψ` with
 values in `M`, killed by `l`. Then on the Galois group over ℚ(μ_{N l}) the map `g ↦ L (κ g)` is a

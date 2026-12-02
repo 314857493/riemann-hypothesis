@@ -76,6 +76,8 @@ lifts), k, x, x₁, b and the long order a = xb (`New.Data.a`) are those of `New
   up.
 -/
 
+open TauCeti.OneSidedBound (towerDeg)
+
 namespace New.Data
 
 variable {P : Parameters} (D : Data P) (p : ℕ)
@@ -124,9 +126,9 @@ def transferExponent : ℕ := D.ceilLogLifts p * D.f * (D.n D.m + D.ceilLogLifts
 def collisionExponent : ℕ := ⌈(D.m * (2 * D.f * D.a / p) : ℝ)⌉₊
 
 /-- The order o₀ in (ℤ/q₀)^× of the class of the infinite place named by −p
-(`New.Data.placeOfInt`). The places form the group (ℤ/q₁)^×, where q₁ = q₀ · `New.towerDeg` s and
-s = `D.towerExp`, and `New.Parameters.placeClass` reduces modulo the divisor q₀ of q₁. For p prime
-to q₀, o₀ is the order of −p in (ℤ/q₀)^×. -/
+(`New.Data.placeOfInt`). The places form the group (ℤ/q₁)^×, where
+q₁ = q₀ · `TauCeti.OneSidedBound.towerDeg` s and s = `D.towerExp`, and `New.Parameters.placeClass`
+reduces modulo the divisor q₀ of q₁. For p prime to q₀, o₀ is the order of −p in (ℤ/q₀)^×. -/
 def o₀ : ℕ := orderOf (P.placeClass ⟨towerDeg D.towerExp, rfl⟩ (D.placeOfInt (-p)))
 
 /-- p is exceptional if χ_K(p) = −1, p is not ±1 modulo the number m of lifts, and the order
@@ -640,11 +642,9 @@ lemma exists_isScalingAt_valuation_pow_iff {P : Parameters} (D : Data P) (w : D.
       orderOf_dvd_iff_pow_eq_one]
     exact ⟨fun h ↦ Units.ext (residue_eq_iff_valuation_sub_lt_one.2 h),
       fun h ↦ residue_eq_iff_valuation_sub_lt_one.1 (Units.ext_iff.1 h)⟩
-  have h_idele {y : (LocField w.val)ˣ} (hy : v y.val = 1) (u : FinPlace D.E) :
-      v ((locIdele w.val y).val u) = 1 :=
-    mem_idelesUnitOff.1 (locIdele_mem_idelesUnitOff (S := ∅) hy) u (Set.notMem_empty u)
   refine ⟨divStar (locIdele w x), ⟨?_, fun u hu hu_star ↦ ?_⟩, fun i ↦ ?_⟩
-  · simp [coe_divStar, ← map_inv, mem_Ô, h_idele, (v.mem_unitGroup_iff _ _).1 x.property]
+  · rw [divStar_locIdele_mem_Ô_iff]
+    exact fun _ ↦ (v.mem_unitGroup_iff _ _).1 x.property
   · simp [coe_divStar, ← map_inv, hu, hu_star]
   · -- As `w` splits, the component at `w` is `x`.
     simpa [coe_divStar, ← map_inv, h_split, ← WithZero.exp_add] using h_order i

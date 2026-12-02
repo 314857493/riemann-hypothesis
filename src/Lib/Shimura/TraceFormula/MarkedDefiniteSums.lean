@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import Lib.General.LinearAlgebra.IdempotentRadical
 public import Lib.Adelic.TraceFormula.ChangingSigns
 import Lib.General.Combinatorics
@@ -183,7 +184,7 @@ lemma finite_range_inter_support [TopologicalSpace M] [IsTopologicalGroup M]
     (range r ∩ {p : X | F p ≠ 0}).Finite := by
   let r' : M ⧸ L → X :=
     Quotient.lift r fun m m' h ↦ (hr m m').2 (QuotientGroup.leftRel_apply.1 h)
-  refine ((finite_quotient_image_of_isCompact hL hC).image r').subset ?_
+  refine ((hC.finite_image_mk ⟨L, hL⟩).image r').subset ?_
   rintro _ ⟨⟨m, rfl⟩, hm⟩
   obtain ⟨m', hm', h_eq⟩ := h_supp m hm
   exact ⟨m', ⟨m', hm', rfl⟩, h_eq⟩
@@ -794,6 +795,12 @@ end Irreducible
 section Comparison
 
 variable {E n : Type} [Field E] [CMBase E] [Fintype n] [DecidableEq n] {𝔑 : 𝓞 E}
+  (hN : IsNeat n 𝔑) (hn : Odd (Fintype.card n))
+  {f : heckeAlgebra n ℂ 𝔑} (h_regular : IsRegularHecke f) {w₀ : SplitFinPlace E}
+  {J : Subgroup (GL n (LocField w₀.val))} {χ : J →* ℂ} (hχ : IsCuspidalType J χ)
+  (hJ : f.val ∈ fixedToEigen (levelGU n 𝔑) (conjAtSplit w₀) J χ) (w : E[X] → n → ℂ)
+
+include hN hn h_regular hχ hJ
 
 /-- The marked and the definite orbit sums agree. Assume that `𝔑` is neat and the rank is odd; that
 `f` is a regular Hecke function of level `levelGU n 𝔑`; that in every representation `f` sends
@@ -802,10 +809,7 @@ vectors of that level to `χ`-eigenvectors of `J`, acting through `conjAtSplit` 
 radical); and that with weight `1` finitely many classes have a non-zero marked term and finitely
 many a non-zero definite term. Then for every weight `w` the sums over all classes of the marked and
 of the definite terms are equal. -/
-lemma finsum_markedTerm_eq_finsum_definiteTerm (hN : IsNeat n 𝔑) (hn : Odd (Fintype.card n))
-    {f : heckeAlgebra n ℂ 𝔑} (h_regular : IsRegularHecke f) {w₀ : SplitFinPlace E}
-    {J : Subgroup (GL n (LocField w₀.val))} {χ : J →* ℂ} (hχ : IsCuspidalType J χ)
-    (hJ : f.val ∈ fixedToEigen (levelGU n 𝔑) (conjAtSplit w₀) J χ) (w : E[X] → n → ℂ)
+lemma finsum_markedTerm_eq_finsum_definiteTerm
     (h_marked : (markedTerm f 1).support.Finite)
     (h_definite : (definiteTerm f 1).support.Finite) :
     ∑ᶠ c : orbitRel.Quotient (GL n E) (MarkedTriple (levelGU n 𝔑) n), markedTerm f w c =
@@ -832,10 +836,7 @@ function (its terms vanish unless the characteristic polynomial is separable) of
 `(J, χ)` at the split place `w₀`, and with weight `1` finitely many classes have a non-zero term.
 
 Known result: the comparison of orbit sums in the simple trace formula on a definite group. -/
-lemma finsum_countTerm_marked_eq_definite (hN : IsNeat n 𝔑) (hn : Odd (Fintype.card n))
-    {f : heckeAlgebra n ℂ 𝔑} (h_regular : IsRegularHecke f) {w₀ : SplitFinPlace E}
-    {J : Subgroup (GL n (LocField w₀.val))} {χ : J →* ℂ} (hχ : IsCuspidalType J χ)
-    (hJ : f.val ∈ fixedToEigen (levelGU n 𝔑) (conjAtSplit w₀) J χ) (w : E[X] → n → ℂ)
+lemma finsum_countTerm_marked_eq_definite
     (h_finite : ∀ ε : Prop, (countTerm ε f 1).support.Finite) :
     ∑ᶠ c : orbitRel.Quotient (GL n E) (MarkedTriple (levelGU n 𝔑) n), countTerm True f w c =
       ∑ᶠ c : orbitRel.Quotient (GL n E) (MarkedTriple (levelGU n 𝔑) n), countTerm False f w c :=

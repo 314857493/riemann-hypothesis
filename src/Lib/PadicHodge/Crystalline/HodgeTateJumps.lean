@@ -607,9 +607,9 @@ private lemma exists_weight_of_jump_ne_zero {w : ι → ℤ} {f : ι → T →�
     (hu : jump ρ γ u ≠ 0) : ∃ i, w i = u ∧ f i ≠ 0 := by
   -- Forms of weight `u` are spanned by the `f i` of that weight, so vanish if those all vanish.
   by_contra! hz
-  refine hu (jump_eq_zero_iff.2 fun F hF ↦ (mem_bot (PadicAlgCl p)).1 ?_)
-  apply span_le.2 _ (mem_span_same_weight hw hF (hs F hF))
-  exact fun _ ⟨i, hi, heq⟩ ↦ heq ▸ hz i hi
+  refine hu (finrank_eq_zero.2 ?_)
+  rw [hodgeTateMaps.eq_span_same_weight hw hs]
+  exact span_eq_bot.2 fun _ ⟨i, hi, heq⟩ ↦ heq ▸ hz i hi
 
 /-- For `toGp` with open image and T finitely generated over R, there is a natural number a such
 that every jump k of T at γ (nonzero multiplicity) satisfies −a ≤ k ≤ a. -/

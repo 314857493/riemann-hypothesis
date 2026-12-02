@@ -327,6 +327,11 @@ lemma TameChar.M_mul_normQ_notMem_of_N_mem (ϑ : D.TameChar) {w : FinPlace D.E}
       using D.not_isChosen_of_N_mem hw
   simpa [w.isPrime.mul_mem_iff_mem_or_mem, h_gProd] using ϑ.normQ_notMem_of_N_mem hw
 
+namespace IsChainDatum
+
+variable {ϑ : D.Twist} {Ψ : D.Translations →₀ ℂ} (hΨ : IsChainDatum ϑ Ψ)
+include hΨ
+
 open scoped Classical in
 /-- **Expanding the gluing.** Fix admissible data `D`: a CM field `E` with `f` infinite places, a
 chain of `m` theta lifts `X_0 → ⋯ → X_m` with `X_j` of rank `n_j`, and a prime level `N = π π̄`. A
@@ -342,8 +347,7 @@ residue modulo `N` for each double lift, middle basis index and place above `π`
 fixed scalar multiple of the vacuum vector of `Hom(X_j, X_{j+1})`) translated by
 `x + gluingTuple y`. There are at most `N ^ (f m n_m / 2)` classes `y`, and the tuples
 `gluingTuple y` vanish at the places not above `N`. -/
-lemma IsChainDatum.gluedTensor_eq_sum_translates {ϑ : D.Twist} {Ψ : D.Translations →₀ ℂ}
-    (hΨ : IsChainDatum ϑ Ψ) :
+lemma gluedTensor_eq_sum_translates :
     (gluedTensor Ψ = Ψ.sum fun (x : D.Translations) (c : ℂ) ↦
       c • ∑ y : D.GluingClasses, D.ungluedVacuum (x + gluingTuple y)) ∧
     Fintype.card D.GluingClasses ≤ D.N ^ (D.f * D.m * D.n D.m / 2) ∧
@@ -361,8 +365,7 @@ on every source form `φ` (a form on `X_0` of level `D.levelX 0`) the two compos
 `compositeLift ϑ Ψ φ`, which lifts `φ` through the double lifts with the glued tensor of `Ψ` as data
 and restricts the result from `X_m` to its subspace `Y_m`, equals `restrictedChain ϑ Ψ' φ`, the
 combination `Ψ'` of chains of `m` single lifts, restricted in the same way. -/
-lemma IsChainDatum.exists_isWeakChainDatum_compositeLift_eq {ϑ : D.Twist}
-    {Ψ : D.Translations →₀ ℂ} (hΨ : IsChainDatum ϑ Ψ) :
+lemma exists_isWeakChainDatum_compositeLift_eq :
     ∃ Ψ' : D.Translations →₀ ℂ, IsWeakChainDatum ϑ Ψ' ∧
       ∀ φ : D.SourceForm, compositeLift ϑ Ψ φ = restrictedChain ϑ Ψ' φ := by
   classical
@@ -398,8 +401,7 @@ matrices whose glued tensor is invariant. Then the plain tensor
 `φ♭ = ∑ x, Ψ x • ⊗ⱼ translateDatum x j` of the translated integral vacua is invariant too: under the
 Weil actions of the theta kernels `D.liftKernel ϑ`, every tuple `b j ∈ D.levelX j` with `b m = 1`
 fixes it. -/
-lemma IsChainDatum.isInvariant_plainTensor {ϑ : D.Twist} {Ψ : D.Translations →₀ ℂ}
-    (hΨ : IsChainDatum ϑ Ψ) : (plainTensor Ψ).IsInvariant ϑ := by
+lemma isInvariant_plainTensor : (plainTensor Ψ).IsInvariant ϑ := by
   let pr : D.ChainTensor →ₗ[ℂ] D.ChainTensor := TensorChain.map
     (fun i ↦ TensorProduct.map (vacuumProjFinPart (D.homX (2 * i)) D.piNPlaces)
       (vacuumProjFinPart (D.homX (2 * i + 1)) D.piNPlaces)) (D.ϱ + 1)
@@ -429,8 +431,7 @@ That is: the tuples of translations in its support are admissible for `q N`, its
 away from `q`, their conjugates have `ℓ¹`-norm at most `exp (x ^ 60)` if `ϑ.Q` is empty, and its
 plain tensor `∑ x, Ψ x • ⊗ⱼ translateDatum x j`, with no gluing, is invariant under all the levels
 `D.levelX j` at once. -/
-lemma IsChainDatum.isWeakChainDatum {ϑ : D.Twist} {Ψ : D.Translations →₀ ℂ}
-    (hΨ : IsChainDatum ϑ Ψ) :
+lemma isWeakChainDatum :
     IsWeakChainDatum ϑ Ψ where
   support_subset x hx j k w hw :=
     -- A place prime to `q N` is prime to `q`.
@@ -442,5 +443,7 @@ lemma IsChainDatum.isWeakChainDatum {ϑ : D.Twist} {Ψ : D.Translations →₀ �
       simpa using D.le_of_hasLogBound
     exact (hΨ.sum_norm_le hQ σ).trans (Real.le_exp_of_log_le h_log)
   isJointlyInvariant := isJointlyInvariant_of_plainTensor hΨ.isInvariant_plainTensor
+
+end IsChainDatum
 
 end New.Data

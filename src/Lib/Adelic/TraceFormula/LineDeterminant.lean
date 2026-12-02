@@ -322,15 +322,18 @@ lemma finrank_range_eq_of_charpoly_eq (h_charpoly : Tp.charpoly = Tp'.charpoly) 
       (by rw [← h'.norm_det_sq, ← LinearMap.det_eq_of_charpoly_eq h_charpoly, h.norm_det_sq, h_dim])
   exact pow_right_injective₀ (add_pos one_pos h.c_pos) (lt_add_of_pos_right 1 h.c_pos).ne' h_pow
 
+section MatchingTraces
+
+variable (h_trace : ∀ l i : ℕ,
+  trace ℂ B (A ^ (l + 1) * Tp ^ (i + 1)) = trace ℂ B' (A' ^ (l + 1) * Tp' ^ (i + 1)))
+include h_trace
+
 /-- Let `A, T⁺, T⁻, e` and `A', T⁺', T⁻', e'` satisfy the line relations (`T⁺`, `T⁻` adjoint,
 `T⁺ T⁻ = d (1 + c e)`, `A` commuting with both) for the same `c, d > 0`. If the traces of
 `A ^ (l + 1) * T⁺ ^ (i + 1)` and `A' ^ (l + 1) * T⁺' ^ (i + 1)` agree for all `l, i`, then for
 each non-zero `α` the idempotents `e` and `e'` have the same rank on the generalised eigenspaces
 of `A` and `A'` for `α`. -/
-lemma finrank_range_restrictGenEigenspace_eq
-    (h_trace : ∀ l i : ℕ,
-      trace ℂ B (A ^ (l + 1) * Tp ^ (i + 1)) = trace ℂ B' (A' ^ (l + 1) * Tp' ^ (i + 1)))
-    {α : ℂ} (hα : α ≠ 0) :
+lemma finrank_range_restrictGenEigenspace_eq {α : ℂ} (hα : α ≠ 0) :
     finrank ℂ (range (restrictGenEigenspace (T := e) h.commute_mean α)) =
       finrank ℂ (range (restrictGenEigenspace (T := e') h'.commute_mean α)) := by
   -- On the generalised eigenspaces for `α` the operators `T⁺` are invertible, so the traces of
@@ -349,9 +352,7 @@ lemma finrank_range_restrictGenEigenspace_eq
 `A ^ (l + 1) * T⁺ ^ (i + 1)` and `A' ^ (l + 1) * T⁺' ^ (i + 1)` agree for all `l, i`, then so do
 the traces of `A * e` and `A' * e'`, which are those of `A` and `A'` on the ranges of `e` and
 `e'`. -/
-theorem trace_mul_mean_eq
-    (h_trace : ∀ l i : ℕ,
-      trace ℂ B (A ^ (l + 1) * Tp ^ (i + 1)) = trace ℂ B' (A' ^ (l + 1) * Tp' ^ (i + 1))) :
+theorem trace_mul_mean_eq :
     trace ℂ B (A * e) = trace ℂ B' (A' * e') := by
   -- Both traces are sums over a finite set containing the eigenvalues of `A` and `A'`: the term of
   -- `α` is `α` times the rank of the idempotent on the generalised eigenspace for `α`.
@@ -365,6 +366,8 @@ theorem trace_mul_mean_eq
   simp only [(h.restrict_maxGenEigenspace α).idem.isProj_range.trace,
     (h'.restrict_maxGenEigenspace α).idem.isProj_range.trace,
     h.finrank_range_restrictGenEigenspace_eq h' h_trace hα]
+
+end MatchingTraces
 
 end LineRelation
 

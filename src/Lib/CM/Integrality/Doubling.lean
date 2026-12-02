@@ -63,9 +63,13 @@ variable {d : ℕ} (C : CMLattice d)
 lemma twistedTranslate_t_sigma_zero_ne_zero : C.twistedTranslate 1 C.t C.σ 0 ≠ 0 := by
   simp [thetaShift_apply, C.t_notMem]
 
+section ShiftByT
+
+variable (z : ℂ)
+
 /-- The identity `T_t σ = c₀ θ` with `c₀ = (T_t σ)(0)`, with the exponential factor of the twisted
 translation `T_t` written out. -/
-lemma sigma_add_t (z : ℂ) :
+lemma sigma_add_t :
     C.σ (z + C.t) = exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2) *
       (C.twistedTranslate 1 C.t C.σ 0 * C.θ z) := by
   rw [θ, mul_div_cancel₀ _ C.twistedTranslate_t_sigma_zero_ne_zero, twistedTranslate,
@@ -73,7 +77,7 @@ lemma sigma_add_t (z : ℂ) :
 
 /-- The identity `c₀ T_t θ = -σ` with `c₀ = (T_t σ)(0)`, with the exponential factor of the twisted
 translation `T_t` written out. -/
-lemma theta_add_t (z : ℂ) :
+lemma theta_add_t :
     C.twistedTranslate 1 C.t C.σ 0 * C.θ (z + C.t) =
       -exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2) * C.σ z := by
   have h_exponent : -(C.hermitianForm C.t (z + C.t) + C.hermitianForm C.t C.t / 2) +
@@ -85,6 +89,8 @@ lemma theta_add_t (z : ℂ) :
     thetaShift_apply_apply, one_smul, add_assoc z, C.sigma_add_two_t, ← h_exponent]
   simp only [exp_add]
   ring
+
+end ShiftByT
 
 /-- For a CM lattice `C` with point `t` of order two, the number `c₀ = (T_t σ)(0)` is a fourth root
 of unity: `c₀ ^ 4 = 1`. Here `T_t` is the twisted translation of degree `1` by `t`, so

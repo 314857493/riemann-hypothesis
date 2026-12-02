@@ -538,11 +538,15 @@ private lemma exists_unit_pow_eq_of_nsmul_eq_ofBase {S : Set (FinPlace K)} {u : 
     (S.pow_mem_unit_iff K (NeZero.ne n)).1 (hx_pow.symm ▸ u.property)
   exact ⟨⟨x.toMul, hx_unit⟩, rfl, Subtype.ext hx_pow⟩
 
+section FixedRoots
+
+variable (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1)
+include h_fix
+
 /-- Let `Γ`, the Galois group of `Ω/K` for the fixed algebraic closure `Ω` of `ℚ`, fix the `n`-th
 roots of unity, and let `S` be a set of finite places of `K`. Then `n` divides the number of `n`-th
 roots of unity among the `S`-units. -/
-private lemma dvd_natCard_ker_powMonoidHom_of_cyclotomicCharMod_eq_one
-    (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1) (S : Set (FinPlace K)) :
+private lemma dvd_natCard_ker_powMonoidHom_of_cyclotomicCharMod_eq_one (S : Set (FinPlace K)) :
     n ∣ Nat.card (powMonoidHom n : S.unit K →* S.unit K).ker := by
   -- The primitive root chosen in `Ω` descends to `K`. TauCeti counts the torsion among the S-units.
   set ζ : DiscreteUnits Ω := (rootPowHom Ω n).val 1
@@ -562,8 +566,7 @@ private lemma dvd_natCard_ker_powMonoidHom_of_cyclotomicCharMod_eq_one
 /-- Let `Γ`, the Galois group of `Ω/K` for the algebraic closure `Ω` of `ℚ`, fix the `n`-th roots of
 unity and let `S` be a set of finite places of `K`. An `S`-unit `u` whose Kummer character vanishes
 is the `n`-th power of an `S`-unit: `Γ` fixes an `n`-th root of `u`, which therefore lies in `K`. -/
-private lemma mem_range_powMonoidHom_of_kummerChar_eq_zero
-    (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1) {S : Set (FinPlace K)} {u : S.unit K}
+private lemma mem_range_powMonoidHom_of_kummerChar_eq_zero {S : Set (FinPlace K)} {u : S.unit K}
     (hu : ∀ g : Γ, (kummerChar K h_fix (ofBase Γ Ω (Additive.ofMul (u : Kˣ)))).val g = 0) :
     u ∈ (powMonoidHom n : S.unit K →* S.unit K).range := by
   obtain ⟨r, hr⟩ : ∃ r : DiscreteUnits Ω, n • r = (ofBase Γ Ω (Additive.ofMul (u : Kˣ))).val :=
@@ -580,8 +583,8 @@ of `ℚ`, fix the `n`-th roots of unity. Let `S` be a set of finite places of `K
 places above `n`, such that `Kˣ` and the ideles that are units outside `S` generate the finite
 ideles. An `S`-unit that is an `n`-th power at each place of `S` is the `n`-th power of an
 `S`-unit. -/
-private lemma subgroupOf_comap_idelesPowAt_le_range_powMonoidHom
-    (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1) [IsTotallyComplex K] {S : Set (FinPlace K)}
+private lemma subgroupOf_comap_idelesPowAt_le_range_powMonoidHom [IsTotallyComplex K]
+    {S : Set (FinPlace K)}
     (h_gen : principalIdele.range ⊔ idelesUnitOff S = ⊤)
     (hS : ∀ v : FinPlace K, ↑n ∈ v.asIdeal → v ∈ S) :
     ((idelesPowAt S n).comap principalIdele).subgroupOf (S.unit K) ≤
@@ -618,8 +621,7 @@ whose Artin symbol is killed by `κ u` for every `S`-unit `u` (an element of `K�
 each place outside `S`); here `κ u` is `κ (ofBase Γ Ω u)`, a map `Γ → ℤ/n`, read in `ℚ/ℤ` and lifted
 to `Γ^ab`. Then `a` is a principal idele times an idele that is an `n`-th power at each place of `S`
 and a unit elsewhere. -/
-lemma mem_sup_of_kummerChar_artinMap_eq_one (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1)
-    [IsTotallyComplex K] {S : Set (FinPlace K)}
+lemma mem_sup_of_kummerChar_artinMap_eq_one [IsTotallyComplex K] {S : Set (FinPlace K)}
     (hS_fin : S.Finite) (h_gen : principalIdele.range ⊔ idelesUnitOff S = ⊤)
     (hS : ∀ v : FinPlace K, ↑n ∈ v.asIdeal → v ∈ S) (a : (𝔸f K)ˣ)
     (ha : ∀ u : S.unit K,
@@ -681,7 +683,7 @@ that are units outside `S` generate the finite ideles and that contains the plac
 three unnamed hypotheses, in this order), an idele whose Artin symbol is killed by `κ u` (short for
 `κ (ofBase Γ Ω u)`) for every `S`-unit `u` is a principal idele times an idele that is an `n`-th
 power at each place of `S` and a unit elsewhere. The map is `New.kummerChar`. -/
-lemma exists_kummer_chars (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1) :
+lemma exists_kummer_chars :
     ∃ κ : (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants →+
         Z1 (Representation.trivial ℤ Γ (ZMod n)),
       (∀ (x : (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants) (a : DiscreteUnits Ω),
@@ -700,8 +702,7 @@ lemma exists_kummer_chars (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1) :
 of `ℚ`, fix the `n`-th roots of unity. Let `ψ` be a continuous character of the finite ideles with
 values in `ℚ/ℤ` that vanishes on `Kˣ` and is killed by `n` (`toHom ψ` is `ψ` written
 multiplicatively). Then `ψ` vanishes on the kernel of the Artin map. -/
-lemma QZChar.apply_eq_zero_of_artinMap_eq_one (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1)
-    [IsTotallyComplex K] (ψ : QZChar (𝔸f K)ˣ)
+lemma QZChar.apply_eq_zero_of_artinMap_eq_one [IsTotallyComplex K] (ψ : QZChar (𝔸f K)ˣ)
     (hψ_rat : ∀ x : Kˣ, ψ.val (principalIdele x) = 0)
     (hψ_pow : ∀ b : (𝔸f K)ˣ, toHom ψ b ^ n = 1)
     {a : (𝔸f K)ˣ} (ha : artinMap Γ a = 1) : ψ.val a = 0 := by
@@ -731,6 +732,8 @@ lemma QZChar.apply_eq_zero_of_artinMap_eq_one (h_fix : ∀ g : Γ, cyclotomicCha
   have ha_mem : a ∈ principalIdele.range ⊔ idelesPowAt S n ⊓ idelesUnitOff S :=
     mem_sup_of_kummerChar_artinMap_eq_one h_fix hS_fin h_gen hS_n a fun u ↦ by rw [ha, map_one]
   exact (QZChar.mem_ker_iff_val_eq_zero ψ a).mp (sup_le h_principal h_kills ha_mem)
+
+end FixedRoots
 
 end Kummer
 

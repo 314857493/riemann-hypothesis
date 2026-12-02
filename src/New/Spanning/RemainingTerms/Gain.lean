@@ -542,7 +542,7 @@ lemma exists_sub_one_mul_eq_isotropicFramePair_mul_add {r : ℕ} {p : Matrix �
   -- For the matrix `Q` of products below, take a basis `y` of its kernel; write `1 = y e + b Q`.
   let m : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E := (γ' * γ⁻¹ : S.G E)
   set Q : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ ⊕ Fin r) E :=
-    (frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram * P with hQ
+    (frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram * P
   obtain ⟨y, -, hy⟩ := exists_hasLeftInv_colSpan_eq Q.mulVecLin.ker
   obtain ⟨e, b, h_one : y * e + b * Q = 1⟩ := exists_mul_add_mul_eq_one (x := Q) (y := y) hy.ge
   have h_col (i : Fin (finrank E Q.mulVecLin.ker)) :
@@ -783,16 +783,20 @@ lemma submoduleIndex_pairLattice_dvd_torsionIndex (h_over : γ ∈ S.termsOver c
       LinearMap.restrictScalars_apply, mulVecLin_apply, h_zero, smul_zero]
     exact zero_mem _
 
+section PairLattice
+
+variable (h_agrees : S.Agrees s) (h_over : γ ∈ S.termsOver c s c')
+  (h_over' : γ' ∈ S.termsOver c s c') (h_cell : S.HasCellRank j γ) (h_cell' : S.HasCellRank j' γ')
+
+include h_agrees h_over h_over' h_cell h_cell'
+
 /-- Let `γ`, `γ'` lie in `S.termsOver c s c'` and have cell ranks `j`, `j'` (`S.HasCellRank`), where
 `s` agrees (`S.Agrees`, a condition on the unipotent character). Then
 `L₁₂ = S.pairLattice c c' γ γ'`, the part of `L_γ ∩ L_γ'` in `commonLink γ γ'`, is a full lattice in
 that subspace, and its discriminant `S.pairDiscriminant` is at most that of `S.commonPart`, the part
 of `L_γ` there, times the torsion index of `γ'`, the index of `Λ ∩ A + k (Λ ∩ A)` in `Λ ∩ (A + k A)`
 for `k = S.translateByClassReps c c' γ'`. -/
-lemma isLatticeOfRank_and_pairDiscriminant_le (h_agrees : S.Agrees s)
-    (h_over : γ ∈ S.termsOver c s c')
-    (h_over' : γ' ∈ S.termsOver c s c') (h_cell : S.HasCellRank j γ)
-    (h_cell' : S.HasCellRank j' γ') :
+lemma isLatticeOfRank_and_pairDiscriminant_le :
     IsLatticeOfRank (finrank E (commonLink γ γ')) (S.pairLattice c c' γ γ') ∧
     S.pairDiscriminant c c' γ γ' ≤
       discriminant (finrank E (commonLink γ γ')) (S.commonPart c c' γ γ') *
@@ -817,19 +821,14 @@ lemma isLatticeOfRank_and_pairDiscriminant_le (h_agrees : S.Agrees s)
 /-- Suppose `s` agrees (`S.Agrees s`), and `γ`, `γ'` are terms over `(c, s, c')` with cell ranks
 `j`, `j'`. Then their common lattice `S.pairLattice c c' γ γ'` is a lattice of rank
 `finrank E (commonLink γ γ')`. -/
-lemma isLatticeOfRank_pairLattice (h_agrees : S.Agrees s) (h_over : γ ∈ S.termsOver c s c')
-    (h_over' : γ' ∈ S.termsOver c s c') (h_cell : S.HasCellRank j γ)
-    (h_cell' : S.HasCellRank j' γ') :
+lemma isLatticeOfRank_pairLattice :
     IsLatticeOfRank (finrank E (commonLink γ γ')) (S.pairLattice c c' γ γ') :=
   (isLatticeOfRank_and_pairDiscriminant_le h_agrees h_over h_over' h_cell h_cell').1
 
 /-- Let `γ` and `γ'` be terms over `(c, s, c')` with cell ranks `j` and `j'`, and let `s` agree
 (`S.Agrees s`). Then `S.pairDiscriminant c c' γ γ'`, the discriminant of the common lattice of `γ`
 and `γ'`, is at least `1`, as this lattice lies in an integral one. -/
-lemma one_le_pairDiscriminant (h_agrees : S.Agrees s) (h_over : γ ∈ S.termsOver c s c')
-    (h_over' : γ' ∈ S.termsOver c s c') (h_cell : S.HasCellRank j γ)
-    (h_cell' : S.HasCellRank j' γ') :
-    1 ≤ S.pairDiscriminant c c' γ γ' := by
+lemma one_le_pairDiscriminant : 1 ≤ S.pairDiscriminant c c' γ γ' := by
   have h_le : S.pairLattice c c' γ γ' ≤ preimageLattice (Ô E) (S.classCoordX₀ c) :=
     inf_le_left.trans (saturatedLattice_le _ _)
   obtain ⟨V, T, -, hT_int, -, h_disc⟩ :=
@@ -838,6 +837,8 @@ lemma one_le_pairDiscriminant (h_agrees : S.Agrees s) (h_over : γ ∈ S.termsOv
   rw [pairDiscriminant, h_disc]
   exact one_le_mul_of_one_le_of_one_le (one_le_latticeDisc V)
     (one_le_genIndex hT_int.det_mem T.det.isUnit)
+
+end PairLattice
 
 omit [HasPrimitiveRoot5040 E] in
 lemma pairLattice_comm : S.pairLattice c c' γ γ' = S.pairLattice c c' γ' γ := by

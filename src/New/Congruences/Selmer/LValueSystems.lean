@@ -231,6 +231,12 @@ lemma ellVal_stickelbergerChar_tameGenerator_sub_one_le {w : FinPlace D.E} (hw :
   exact ellVal_le_ellVal (norm_natCast_le_norm_sub_of_pow_eq_one (congrArg Units.val hϑ_pow)
     (one_pow _) (Units.val_eq_one.not.2 hϑ_ne))
 
+section TwistMeasure
+
+variable {p : D.CriticalPair} {K : Finset ℕ} {m : ℕ} {F : D.TameChar → ℂ}
+  (hF : p.IsTwistMeasure K m F) (δ : ℤˣ)
+include hF
+
 open scoped Classical in
 /-- Let `p = (ν, z)` be a pair, and let `F` be a twist measure of `p` with Euler exponents `K`: a
 function on tame characters which, when a place `v` is added to the modulus of `τ`, is multiplied by
@@ -240,8 +246,7 @@ sign, `v` a place outside the modulus `Q` of `τ` such that `Q` and `insert v Q`
 `insert v Q`, the value `ι F(τ ^ δ)` is multiplied by the product of `1 - a ^ (±1) (N v) ^ (-e)`
 over `e ∈ K` and both signs. Here `a = ϑ(φ) ψ(φ)`, where `ϑ = p.stickelbergerChar δ` and
 `ψ = τ.invAvatar` are the `ℓ`-adic Galois characters attached to `ν ^ (-δ)` and `τ⁻¹`. -/
-lemma apply_insert_eq_mul_eulerFactor {p : D.CriticalPair} {K : Finset ℕ} {m : ℕ}
-    {F : D.TameChar → ℂ} (hF : p.IsTwistMeasure K m F) (δ : ℤˣ) (τ : D.TameChar) {v : FinPlace D.E}
+lemma apply_insert_eq_mul_eulerFactor (τ : D.TameChar) {v : FinPlace D.E}
     (hv : v ∉ τ.Q) (hQ : IsAuxiliary (badPlaces D ℓ) τ.Q)
     (hQ_insert : IsAuxiliary (badPlaces D ℓ) (insert v τ.Q))
     (hτ : ∀ u : FinPlace D.E, u ∉ insert v τ.Q → τ.tamePart u = 1)
@@ -266,9 +271,7 @@ chosen places and, above, at `Q`. A twist is a tame character whose residue char
 nontrivial at every place of the modulus. If `Q` is auxiliary, then `N Q` is an `ℓ`-adic unit, and
 the norm of `ι F(ξ ^ δ)` is that of `ι F(1)` times the `(m + 1)`-th power of that of `p.ratio ξ δ`,
 the ratio `r(ξ ^ δ)`. -/
-lemma norm_apply_twist {p : D.CriticalPair} {K : Finset ℕ} {m : ℕ} {F : D.TameChar → ℂ}
-    (hF : p.IsTwistMeasure K m F) (δ : ℤˣ) (ξ : D.Twist)
-    (hξ : IsAuxiliary (badPlaces D ℓ) ξ.Q) :
+lemma norm_apply_twist (ξ : D.Twist) (hξ : IsAuxiliary (badPlaces D ℓ) ξ.Q) :
     ‖ιℓ (F (ξ.toTameChar.zpowOfAuxiliary δ hξ ξ.tamePart_eq_one))‖ =
       ‖ιℓ (F .one)‖ * ‖ιℓ (p.ratio ξ δ)‖ ^ (m + 1) := by
   -- `ξ ^ δ` is again a twist.
@@ -280,6 +283,8 @@ lemma norm_apply_twist {p : D.CriticalPair} {K : Finset ℕ} {m : ℕ} {F : D.Ta
   simp [(coprime_prod_q_of_isAuxiliary hξ).1.norm_natCast_eq_one, CriticalPair.ratio,
     -Nat.cast_prod,
     -map_div₀]
+
+end TwistMeasure
 
 /-- Let `D` be the data, `ℓ` a prime with an isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), `δ`
 a sign, and `p = (ν, z)` a ramified pair: the residue characters of the character `ν` of `U(1)(𝔸)`

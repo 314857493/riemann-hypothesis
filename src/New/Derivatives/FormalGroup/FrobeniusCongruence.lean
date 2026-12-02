@@ -160,13 +160,10 @@ lemma exists_rescale_theta_eq_pow_mul_aeval (hp : chiK d p ≠ 1) :
   have h_isog : C.IsIsogeny C.periodPair (piPrime d p) (primeNorm d p) :=
     ⟨C.mul_mem_of_quadInt (piPrime_mem_quadInt d), by rw [piPrime_mul_conj d hp]⟩
   let f : ℂ → ℂ := fun z ↦ C.θ (piPrime d p * z)
-  have h_mem : f ∈ C.sections (primeNorm d p) := by
-    simpa only [one_mul] using C.comp_mul_mem_sections h_isog C.theta_mem
-  have h_le (z : ℂ) : ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ primeNorm d p :=
-    (C.norm_theta_le_naiveHeight _).trans (C.naiveHeight_mul_le h_isog z)
-  have h_even : f.Even := fun z ↦ by simp only [f, mul_neg, theta_neg]
-  obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (primeNorm d p) f R :=
-    C.exists_polynomial_of_even h_mem h_le h_even
+  obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (primeNorm d p) f R := by
+    simpa only [f, one_mul] using
+      C.exists_polynomial_of_even_comp_mul h_isog C.theta_mem
+        (fun w ↦ by simpa only [pow_one] using C.norm_theta_le_naiveHeight (p := p) w) C.theta_neg
   refine ⟨R.map ιₚ, ?_, ?_⟩
   · obtain ⟨k, hk⟩ : Odd (primeNorm d p) := odd_primeNorm hp
     have h_deg : 2 * R.natDegree ≤ primeNorm d p := hR.two_mul_natDegree_le
@@ -186,19 +183,11 @@ lemma norm_piPrime_mul_coeff_negLogTheta_le_one {n : ℕ}
       exact C.sqrt_mul_coeff_two_negLogTheta_mem_valRingCp
     exact (mul_le_mul_of_nonneg_right norm_piPrime_le_norm_sqrt_neg (norm_nonneg _)).trans h_sqrt
   | k + 3 =>
-    -- Compare the coefficients of `z ^ (k + 1)` in `g'' = g''(0) + x`.
-    have h_coeff : ((k + 1 + 2 : ℕ) : ℂ_[p]) * (k + 1 + 1 : ℕ) * coeff (k + 3) C.negLogTheta =
-        coeff (k + 1) (taylorVia ιₚ C.translatedX) := by
-      have h_coeff_eq : coeff (k + 1) (d⁄dX (d⁄dX C.negLogTheta)) =
-          coeff (k + 1) (taylorVia ιₚ C.translatedX) := by
-        rw [C.derivative_derivative_negLogTheta, map_add, coeff_succ_C, zero_add]
-      rw [← h_coeff_eq, coeff_derivative, coeff_derivative]
-      push_cast
-      ring
     calc ‖ιₚ (piPrime d p)‖ * ‖coeff (k + 3) C.negLogTheta‖
         ≤ ‖((k + 1 + 2 : ℕ) : ℂ_[p]) * (k + 1 + 1 : ℕ)‖ * ‖coeff (k + 3) C.negLogTheta‖ :=
           mul_le_mul_of_nonneg_right (norm_piPrime_le_norm_mul_succ hn) (norm_nonneg _)
-      _ = ‖coeff (k + 1) (taylorVia ιₚ C.translatedX)‖ := by rw [← norm_mul, h_coeff]
+      _ = ‖coeff (k + 1) (taylorVia ιₚ C.translatedX)‖ := by
+        rw [← norm_mul, C.coeff_succ_taylorVia_translatedX]
       _ ≤ 1 := C.norm_coeff_le_one_of_lt C.taylorVia_translatedX_mem_integralSeriesRing (by omega)
 
 /-- Let `d ≡ 7` modulo `8` be a prime and `p` a prime that does not split in `ℚ(√-d)`. For `n < q_p`

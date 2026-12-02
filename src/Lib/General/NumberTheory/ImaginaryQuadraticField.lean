@@ -22,6 +22,7 @@ public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 import TauCeti.NumberTheory.NumberField.Quadratic.DecompositionLaw
+public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LegendreTwist
 
 /-!
 # The imaginary quadratic field ℚ(√−d): characters, Frobenius and splitting of primes
@@ -38,8 +39,9 @@ consequences of lifting the exponent at `2` for integers, which do not involve `
 
 ## Main definitions and results
 
-* `New.chiK`, `New.quadTwist`: the Legendre symbol `(·/d)` as an integer-valued character, and its
-  product with a complex character `χ` modulo `N`, a character modulo `N * d`.
+* `New.chiK`: the Legendre symbol `(·/d)` as an integer-valued character. Its product with a
+  complex character `χ` modulo `N`, a character modulo `N * d`, is Tau Ceti's
+  `DirichletCharacter.legendreTwist`.
 * `New.QuadField`: the field. For `d ≡ 3` modulo `4` it is a quadratic CM field
   (the degree is `New.QuadField.finrank_eq_two`). For a prime `d ≡ 3` modulo `4` it embeds in any
   field of characteristic zero with a primitive `d`-th root of unity
@@ -83,11 +85,6 @@ def chiK : DirichletCharacter ℤ d := quadraticChar (ZMod d)
 
 lemma chiK_eq_legendreSym (n : ℕ) : chiK d n = legendreSym d n := by simp [chiK, legendreSym]
 
-/-- The product of `χ`, a character modulo `N`, and the Legendre symbol `(·/d)`, as a character
-modulo `N * d`. -/
-def quadTwist : DirichletCharacter ℂ (N * d) :=
-  χ.changeLevel ⟨d, rfl⟩ * .changeLevel (by simp) ((chiK d).ringHomComp (algebraMap ℤ ℂ))
-
 /-- The entire function equal to L(s, χ) if χ is not principal, and to the continuation of
 (s − 1)L(s, χ) if χ is principal. -/
 def entireL : ℂ → ℂ := if χ = 1 then DirichletCharacter.LFunctionTrivChar₁ N else χ.LFunction
@@ -96,7 +93,8 @@ def entireL : ℂ → ℂ := if χ = 1 then DirichletCharacter.LFunctionTrivChar
 the twist by `(·/d)` of the character modulo `1`, which for `d ≡ 3 mod 4` is `χ_K` at level
 `1 * d`. For odd `d` it is not principal, so `New.entireL` of it is its `L`-function. -/
 def chowlaSelbergConst : ℝ :=
-  Real.eulerMascheroniConstant - (logDeriv (entireL (quadTwist (N := 1) 1 d)) 1).re
+  Real.eulerMascheroniConstant -
+    (logDeriv (entireL (DirichletCharacter.legendreTwist (N := 1) 1 d)) 1).re
 end Characters
 
 /-- If a number field `M` contains primitive roots of unity of coprime orders `n` and `d`, then its
@@ -185,14 +183,13 @@ lemma fundamentalDiscriminantChar_eq_chiK [Fact d.Prime] (n : ℕ) :
 
 instance : IsTotallyComplex (QuadField d) := by
   -- a real embedding would give `-d` a real square root
-  refine ⟨fun w ↦ not_isReal_iff_isComplex.mp fun hw ↦ ?_⟩
-  simpa [← map_pow, NeZero.ne] using sq_nonneg (embedding_of_isReal hw (sqrtNegD d))
+  exact isTotallyComplex_of_sq_ratCast_of_neg (x := sqrtNegD d) (r := -(d : ℚ))
+    (by simp) (by simp [NeZero.pos d])
 
 instance : Unique (InfinitePlace (QuadField d)) where
   default := InfinitePlace.mk (val (QuadField d)).toRingHom
   -- `K` is totally complex of degree `2`, so it has one infinite place
-  uniq w := Fintype.card_le_one_iff.mp
-    (by grind [finrank_eq_two_mul_card_infinitePlace, finrank_eq_two]) w _
+  uniq w := by apply TauCeti.NumberField.infinitePlace_eq_mk_of_finrank_eq_two (finrank_eq_two d)
 
 /-- For d ≡ 3 mod 4 and y with y² = −d in a field M of characteristic zero, the embedding of
 K = ℚ(i√d) into M sending i√d to y. -/
@@ -350,23 +347,29 @@ lemma exists_natCast_mem : ∃ w : FinPlace F, (p : 𝓞 F) ∈ w.asIdeal := by
 
 variable {F p} (w : FinPlace F)
 
-lemma charP_quotient (hw : (p : 𝓞 F) ∈ w.asIdeal) : CharP (𝓞 F ⧸ w.asIdeal) p :=
+section OverPrime
+
+variable (hw : (p : 𝓞 F) ∈ w.asIdeal)
+
+include hw
+
+lemma charP_quotient : CharP (𝓞 F ⧸ w.asIdeal) p :=
   (CharP.charP_iff_prime_eq_zero hp.out).2 (eq_zero_iff_mem.2 hw)
 
-protected lemma natCast_mem_iff_dvd (hw : (p : 𝓞 F) ∈ w.asIdeal) {n : ℕ} :
+protected lemma natCast_mem_iff_dvd {n : ℕ} :
     (n : 𝓞 F) ∈ w.asIdeal ↔ p ∣ n := by
   rw [← (w.charP_quotient hw).cast_eq_zero_iff, ← map_natCast (Ideal.Quotient.mk _),
     eq_zero_iff_mem]
 
 /-- A finite place containing a rational prime `p` contains a rational prime `q` if and only if
 `p = q`. -/
-protected lemma natCast_prime_mem_iff_eq (hw : (p : 𝓞 F) ∈ w.asIdeal) {q : ℕ}
-    [hq : Fact q.Prime] : (q : 𝓞 F) ∈ w.asIdeal ↔ p = q :=
+protected lemma natCast_prime_mem_iff_eq {q : ℕ} [hq : Fact q.Prime] :
+    (q : 𝓞 F) ∈ w.asIdeal ↔ p = q :=
   (w.natCast_mem_iff_dvd hw).trans (Nat.prime_dvd_prime_iff_eq hp.out hq.out)
 
 /-- If the finite place `w` lies above the prime `p`, its absolute norm `w.q` is `p ^ f`, where
 `f = w.asIdeal.inertiaDeg ℤ` is the residue degree of `w`. -/
-lemma q_eq_pow_inertiaDeg (hw : (p : 𝓞 F) ∈ w.asIdeal) : w.q = p ^ w.asIdeal.inertiaDeg ℤ := by
+lemma q_eq_pow_inertiaDeg : w.q = p ^ w.asIdeal.inertiaDeg ℤ := by
   have : w.asIdeal.LiesOver (span {(p : ℤ)}) :=
     (liesOver_span_iff w.isPrime.ne_top (Nat.prime_iff_prime_int.1 hp.out)).2 (by simpa using hw)
   exact (pow_inertiaDeg p w.asIdeal).symm
@@ -374,7 +377,7 @@ lemma q_eq_pow_inertiaDeg (hw : (p : 𝓞 F) ∈ w.asIdeal) : w.q = p ^ w.asIdea
 /-- The residue degree is the order of Frobenius: if the finite place `w` lies above the prime `p`,
 then `x ↦ x ^ p ^ n` is the identity modulo `w` exactly when the residue degree of `w` divides
 `n`. -/
-lemma inertiaDeg_dvd_iff_forall_pow_eq (hw : (p : 𝓞 F) ∈ w.asIdeal) (n : ℕ) :
+lemma inertiaDeg_dvd_iff_forall_pow_eq (n : ℕ) :
     w.asIdeal.inertiaDeg ℤ ∣ n ↔
       ∀ x : 𝓞 F, Ideal.Quotient.mk w.asIdeal x ^ p ^ n = Ideal.Quotient.mk w.asIdeal x := by
   have : CharP (𝓞 F ⧸ w.asIdeal) p := w.charP_quotient hw
@@ -389,13 +392,15 @@ lemma inertiaDeg_dvd_iff_forall_pow_eq (hw : (p : 𝓞 F) ∈ w.asIdeal) (n : �
 /-- If the finite place `w` lies above the prime `p`, there is an `f` such that the absolute norm
 `w.q` is `p ^ f` and `x ↦ x ^ p ^ n` is the identity modulo `w` exactly when `f ∣ n`. This `f` is
 the residue degree of `w`. -/
-lemma exists_q_eq_pow (hw : (p : 𝓞 F) ∈ w.asIdeal) :
+lemma exists_q_eq_pow :
     ∃ f : ℕ,
       w.q = p ^ f ∧
       ∀ n : ℕ,
         f ∣ n ↔
           ∀ x : 𝓞 F, Ideal.Quotient.mk w.asIdeal x ^ p ^ n = Ideal.Quotient.mk w.asIdeal x :=
   ⟨w.asIdeal.inertiaDeg ℤ, w.q_eq_pow_inertiaDeg hw, w.inertiaDeg_dvd_iff_forall_pow_eq hw⟩
+
+end OverPrime
 
 /-- If `(a) = w`, then `w` is the only finite place that contains `a`. -/
 lemma mem_asIdeal_iff_of_span_eq {a : 𝓞 F} (h_span : span {a} = w.asIdeal) (u : FinPlace F) :

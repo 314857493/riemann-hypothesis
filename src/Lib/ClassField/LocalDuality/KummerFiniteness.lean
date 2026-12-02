@@ -178,11 +178,16 @@ private noncomputable def New.localUnitSubgroup (hLocal : IsLocalGalois Γ L A) 
       simpa [hb1, div_mem, ← division_def, ← sub_div, div_sub_one] using
         sub_mem ha.out hb.out).toIntSubmodule
 
+section LocalUnitSubgroup
+
+variable (hLocal : New.IsLocalGalois Γ L A) {π : Lˣ} (hπ : New.IsUniformizer A (π : L)) (l : ℕ)
+  [NeZero l] {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
+
+include hπ
+
 /-- Reduction modulo `l π` embeds the unit quotient `Oˣ / (1 + l π O)` into the finite ring
 `O / l π`, so `1 + l π O` has finite index in `f.ker`. -/
-private lemma New.finite_quotient_localUnitSubgroup (hLocal : IsLocalGalois Γ L A) {π : Lˣ}
-    (hπ : IsUniformizer A (π : L)) (l : ℕ) [NeZero l]
-    {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
+private lemma New.finite_quotient_localUnitSubgroup
     (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
     Finite (f.ker ⧸ localUnitSubgroup hLocal π l y h_val) := by
   have h_fields := hLocal
@@ -204,9 +209,7 @@ private lemma New.finite_quotient_localUnitSubgroup (hLocal : IsLocalGalois Γ L
 /-- On `V = 1 + l π O`, multiplication by `l` is injective (no nontrivial `l`-th roots of unity
 lie closer to `1` than `|l|`), and `a ↦ (a - 1) / (l π)` induces a surjection `V → O / l` whose
 kernel is `l V` by Hensel's lemma. -/
-private lemma New.exists_exact_localUnitSubgroup_quotient (hLocal : IsLocalGalois Γ L A) {π : Lˣ}
-    (hπ : IsUniformizer A (π : L)) (l : ℕ) [NeZero l] {Y : Type} [AddCommGroup Y]
-    (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
+private lemma New.exists_exact_localUnitSubgroup_quotient
     (h_ker : ∀ a : Y, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1 ↔ f a = 0)
     (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
     let V := localUnitSubgroup hLocal π l y h_val
@@ -266,6 +269,8 @@ private lemma New.exists_exact_localUnitSubgroup_quotient (hLocal : IsLocalGaloi
       ext
       simp [oneAdd, hx_pow]
   exact ⟨ker_pow, red, red_surj, red_exact⟩
+
+end LocalUnitSubgroup
 
 /-- The index of `l`-th powers in a field `L`, where `Γ = Gal(Ω/L)` with `Ω` algebraically closed of
 characteristic 0 and `O = New.valRingBelow L A` a discrete valuation ring with finite residue field

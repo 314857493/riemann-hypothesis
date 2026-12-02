@@ -437,7 +437,7 @@ lemma IsTestCohomEquiv.of_connected (hX : IsCohomContinuous Λ X)
   have h_colim : ∀ {c : Set (Ideal R)} [IsDirectedOrder c] [Nonempty c],
       ∃ t : Limits.Cocone (Subtype.mono_coe fun a : Ideal R ↦ a ∈ c).functor,
         IsFilteredColimit (G.mapCocone t) ∧ IsFilteredColimit (K.mapCocone t) := by
-    intro c hc_directed hc_nonempty
+    intro c _ _
     have h_inter {A : CommRingCat} {y : Y.obj A} (hy : ∀ j : c, y ∈ (U j).obj A) :
         y ∈ (U (sSup c)).obj A := by
       simpa [hU.mem_sSup_iff] using hy

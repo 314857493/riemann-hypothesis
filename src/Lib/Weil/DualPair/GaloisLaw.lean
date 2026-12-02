@@ -276,9 +276,14 @@ lemma omega_inv_comp {u : unitary (𝔸f E)} {a : 𝔸f E} (hL : V.ScalesTransla
     rw [hL.map_rho hf, omega_rho, mulVec_finVec, ← h_scalar]
     rfl
 
+section UnitScale
+
+variable {a : (Ô E)ˣ} (hL : V.ScalesTranslations σ a.val.val L)
+include hL
+
 /-- If `L` scales finite translations by a unit of the ring `Ô` of integral finite adeles, it sends
 the vacuum vector `vacElem` to a multiple of itself. -/
-lemma exists_map_vacElem_of_unit {a : (Ô E)ˣ} (hL : V.ScalesTranslations σ a.val.val L) :
+lemma exists_map_vacElem_of_unit :
     ∃ c : ℂ, L V.vacElem = c • V.vacElem := by
   -- The translations by the lattice fix the vacuum, hence its image.
   have h_fix (y : n → 𝔸f E) (hy : y ∈ stdLattice E n) :
@@ -294,8 +299,7 @@ lemma exists_map_vacElem_of_unit {a : (Ô E)ˣ} (hL : V.ScalesTranslations σ a.
 /-- If `L` scales finite translations by a unit of `Ô`, then `L ω(g) = (σ (Δ g) / Δ g) ω(g) L` on
 the finite part, the span of the translates of the vacuum. Here `Δ = finMultiplier` is the
 multiplier of the Weil representation `ω`, and `multiplierRatio σ g` is this factor. -/
-lemma map_omega_of_unit {a : (Ô E)ˣ} (hL : V.ScalesTranslations σ a.val.val L) (g : Gf E n)
-    (hf : f ∈ V.finitePart) :
+lemma map_omega_of_unit (g : Gf E n) (hf : f ∈ V.finitePart) :
     L (V.ω (1, g) f) = multiplierRatio σ g • V.ω (1, g) (L f) := by
   obtain ⟨c, hc⟩ := hL.exists_map_vacElem_of_unit
   -- For the vacuum, expand `ω(g) vacElem` into translates over the finitely many cosets of `Λ'`;
@@ -325,6 +329,8 @@ lemma map_omega_of_unit {a : (Ô E)ˣ} (hL : V.ScalesTranslations σ a.val.val L
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy]
   | smul r x _ hx => simp [hx, smul_comm (σ r)]
+
+end UnitScale
 
 omit [DecidableEq n] in
 /-- Let `σ` take `selfDualAddChar z` to `selfDualAddChar (a ā z)`, where `a` is `1` on the set `R`

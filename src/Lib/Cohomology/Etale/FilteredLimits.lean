@@ -70,6 +70,8 @@ See also `Lib.Cohomology.ProperBaseChange.Theorem`.
 
 noncomputable section
 
+open CategoryTheory
+
 namespace New.Variety
 
 /-!
@@ -84,7 +86,7 @@ namespace New.Variety
 
 section FilteredColimits
 
-open CategoryTheory Limits Function Functor AddCommGrpCat MorphismProperty colimit Arrow
+open Limits Function Functor AddCommGrpCat MorphismProperty colimit Arrow
   LongExactSeq H Comparison
 
 variable {C : Type 1} [Category C] {F : AbFunctor C}
@@ -271,7 +273,7 @@ end FilteredColimits
 
 section AcyclicTests
 
-open CategoryTheory Limits colimit Concrete Function Abelian.Ext LocallyConstant PrimeSpectrum
+open Limits colimit Concrete Function Abelian.Ext LocallyConstant PrimeSpectrum
   Comparison ULift IsFiltered
 
 variable {Λ : Ab} {J : Type _}
@@ -506,7 +508,7 @@ test rings are cut down to a small family.
 
 section TestEnvelope
 
-open CategoryTheory CommRingCat MvPolynomial Ideal.Quotient
+open CommRingCat MvPolynomial Ideal.Quotient
 
 variable (B : Type _) {W V J : Type} [CommRing B] [CommRing W] [CommRing V] (g : W →+* V)
 
@@ -640,7 +642,7 @@ representable. This is the analogue of an affine morphism.
 
 namespace New.Variety
 
-open CategoryTheory CommRingCat IsLocalization Ideal Quotient
+open CommRingCat IsLocalization Ideal Quotient
 
 variable {X Y W V : PointFunctor} {p : X ⟶ Y} {u : W ⟶ Y} {q : V ⟶ W} {v : V ⟶ X} {R : CommRingCat}
   (s : X ⟶ reprBy R) (I : Set R)
@@ -731,7 +733,7 @@ end New.Variety
 
 section ContinuityAtlas
 
-open CategoryTheory Limits IsLimit colimit Functor essImage Over Comma Subfunctor Subalgebra Algebra
+open Limits IsLimit colimit Functor essImage Over Comma Subfunctor Subalgebra Algebra
   CostructuredArrow.CreatesConnected Types FilteredColimit Preorder
 
 namespace New.Variety
@@ -812,7 +814,7 @@ then it is continuous over X. -/
 lemma IsCohomContinuous.of_isRelAffine {q : X ⟶ Y} (h : IsRelAffine q)
     (hY : IsCohomContinuous Λ Y) :
     IsCohomContinuous Λ X := by
-  intro J hJ_cat hJ_filtered D c hc hD
+  intro J _ _ D c hc hD
   -- the same system, seen over `Y` through `q`, is affine over `Y`
   exact hY (c := (map q).mapCone c) hc fun j ↦ (hD j).comp h
 
@@ -946,7 +948,7 @@ lemma IsCohomContinuous.of_hasCohomDenseImage {T : CommRingCat} {q : reprBy T �
   -- Induction on the level, for all systems `D` at once. Cover each `D j` by an affine map `p j`
   -- from the functor of a test ring. By `ContinuousUpTo.of_cech`, level `n + 1` for `D` follows
   -- from level `n + 1` for the sources and level `n` for the fibre powers of the covers.
-  intro J hJ_cat hJ_filtered D c hc hD n
+  intro J _ _ D c hc hD n
   have := IsFiltered.isConnected J
   induction n generalizing D with
   | zero => simp [ContinuousUpTo, BijectiveUpTo]

@@ -135,8 +135,6 @@ the weight `D.liftWeight j v` of the `j`-th lift is at least `n + D.mainPairPoin
 lemma exponent_add_mainPairPoint_le_liftWeight (v : D.Φ) :
     j + (D.t - 11 * D.m - 1) / 2 + D.mainPairPoint ≤ D.liftWeight j v := by
   obtain ⟨j, -, hj_le⟩ := j
-  have hm_le : 100 * D.m ≤ D.k := D.hundred_mul_m_le_k
-  have h_w : D.k + D.t + 1 ≤ D.liftWeight j v := D.k_add_t_add_one_le_liftWeight j v
   grind [mainPairPoint]
 
 /-- If `w` is not a chosen place, raising `D.chiMLocal` to any integer power `n`
@@ -677,24 +675,26 @@ lemma signs_eq_blockSigns_signOrder :
     simp [signOrder, signsW, rowIndexOfNumber, negIndex, apply_dite (padSigns j)]
     grind
 
+section InvariantTraceChar
+
+variable (Λ : Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing)
+  (x : Matrix (FirstFactorIndex j) D.CarrierIndex (D.twistModulus ϑ 2).ResidueRing)
+
 /-- The invariant trace character `ψ^inv_Λ`: the sum over `γ` in `GL_{3m}` modulo `ϖ²` of the
 additive character `traceChar Λ` at `x γ`, for `x` reduced modulo `ϖ²`. -/
-def invariantTraceChar (Λ : Matrix D.CarrierIndex (FirstFactorIndex j)
-  (D.untwistedModulus 2).ResidueRing)
-    (x : Matrix (FirstFactorIndex j) D.CarrierIndex (D.twistModulus ϑ 2).ResidueRing) : ℂ :=
+def invariantTraceChar : ℂ :=
   ∑ γ : GL D.CarrierIndex (D.untwistedModulus 2).ResidueRing,
     traceChar Λ (x.map (forgetTwist ϑ.toTameChar) * γ.val)
 
 /-- The invariant trace character `ψ^inv_Λ = invariantTraceChar ϑ j Λ` is invariant under right
 multiplication of its argument `x` by an invertible matrix `γ` over the residue ring of
 `D.twistModulus ϑ 2`. -/
-lemma invariantTraceChar_mul
-    (Λ : Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing)
-    (x : Matrix (FirstFactorIndex j) D.CarrierIndex (D.twistModulus ϑ 2).ResidueRing)
-    (γ : GL D.CarrierIndex (D.twistModulus ϑ 2).ResidueRing) :
+lemma invariantTraceChar_mul (γ : GL D.CarrierIndex (D.twistModulus ϑ 2).ResidueRing) :
     invariantTraceChar ϑ j Λ (x * γ.val) = invariantTraceChar ϑ j Λ x :=
   Finset.sum_equiv (.mulLeft (γ.map (forgetTwist ϑ.toTameChar))) (by simp)
     (by simp [Matrix.mul_assoc])
+
+end InvariantTraceChar
 
 /-- The character of the residue ring modulo `D.twistModulus ϑ 2 = ϖ² Q`, with `ϖ` the product of
 the chosen places and `Q` the product of the places of `ϑ`, that comes from the tame part of

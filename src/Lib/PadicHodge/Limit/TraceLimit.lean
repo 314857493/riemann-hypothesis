@@ -392,13 +392,17 @@ section LocalLimit
 open Matrix Polynomial MonoidAlgebra Finset Module Metric IsUltrametricDist Submodule Set New.Period
   hodgeTateMaps TensorProduct Function LinearMap Amax Filter
 
+namespace New.GaloisRep
+
+variable {ℓ : ℕ} [ThePrime ℓ] {G m I : Type} [Group G] [Fintype m] [DecidableEq m]
+  {r : G →* GL m (PadicAlgCl ℓ)} {ι : I → Type} [∀ η : I, Fintype (ι η)]
+
 /-- If the combinations of the traces of the `ρ η x` with coefficients `a η x` tend uniformly on `G`
 to `b` times the trace of `r`, they do so uniformly on the group ring `ℤ_ℓ[G]`: for each `ε > 0`,
 eventually along `F` the error is at most `ε` at every `y`. Representations act on the group ring
 by `groupRingHom`, their linear extension; `⟨r⟩` is `r` as a `PadicRep`. -/
-lemma New.GaloisRep.eventually_trace_sub_sum_mem_closedBall {ℓ : ℕ} [ThePrime ℓ] {G m I : Type}
-    [Group G] [Fintype m] [DecidableEq m] {r : G →* GL m (PadicAlgCl ℓ)} {ι : I → Type}
-    [∀ η : I, Fintype (ι η)] {F : Filter I} {a : (η : I) → ι η → PadicAlgCl ℓ}
+lemma eventually_trace_sub_sum_mem_closedBall {F : Filter I}
+    {a : (η : I) → ι η → PadicAlgCl ℓ}
     {ρ : (η : I) → ι η → PadicRep G ℓ} {b : PadicAlgCl ℓ}
     (h_conv : TendstoUniformly
       (fun (η : I) (g : G) ↦ ∑ x : ι η, a η x * ((ρ η x).rep g).val.trace)
@@ -420,9 +424,8 @@ filter, `S` a finite set of indices `l`, and let the traces of the `ρ η x` wei
 tend uniformly to `b l` times the trace of `r`. If the group ring elements `y θ l` satisfy the
 relation with coefficients `c l θ x` in each `ρ θ x`, and their combination with coefficients `b l`
 has a value `M` in `r` that does not depend on `θ`, then `M = 0`. -/
-lemma New.GaloisRep.matrix_eq_zero_of_relation_of_limit {ℓ : ℕ} [ThePrime ℓ] {G m I : Type}
-    [Group G] [Fintype m] [DecidableEq m] {r : G →* GL m (PadicAlgCl ℓ)} {ι : I → Type}
-    [∀ η : I, Fintype (ι η)] (F : Filter I) [NeBot F] (hr_nondeg : IsTraceNondeg r)
+lemma matrix_eq_zero_of_relation_of_limit (F : Filter I) [NeBot F]
+    (hr_nondeg : IsTraceNondeg r)
     (a : (η : I) → ι η → PadicAlgCl ℓ) (ρ : (η : I) → ι η → PadicRep G ℓ) (S : Finset ℕ)
     {b : ℕ → PadicAlgCl ℓ} {c : ℕ → (η : I) → ι η → PadicAlgCl ℓ}
     (h_conv : ∀ l : ℕ, TendstoUniformly
@@ -452,6 +455,8 @@ lemma New.GaloisRep.matrix_eq_zero_of_relation_of_limit {ℓ : ℕ} [ThePrime �
     simpa [err, ← hM_eq θ, sum_mul, mul_sum, mul_assoc, S.sum_comm] using h_rel
   -- The sum of errors is constant with value `tr (M * r g)` and tends to zero.
   exact (tendsto_const_nhds_iff.mp (h_lim.congr h_const)).trans sum_const_zero
+
+end New.GaloisRep
 
 /-- Let the maps `x ↦ u o x *ᵥ v` intertwine a lattice `lat` with potentially crystalline `σ o`,
 let `(toGp s, k)` be a Weil pair (`s` acts on residues as `x ↦ x ^ (1 / ℓ ^ k)`), and let `y` lie in

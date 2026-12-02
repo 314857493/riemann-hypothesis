@@ -121,6 +121,11 @@ private lemma diff_decomp_mem_vecsOfSize {M M' : Matrix 𝔰.BesselIndex 𝔰.Be
     (sub_mem_vecsOfSize (mem_vecsOfSize_mono h_dual_term hkα)
       (mem_vecsOfSize_mono h_frame_term hkμ))
 
+namespace GaugesDifferLe
+
+variable {g' : T.G} {t : ℕ} (hr_star : star r.val = r) (hr_size : ↑r ∈ S.ofSize 1)
+include hr_star hr_size
+
 omit [IsHermitianUnit T.splitGram] in
 /-- Let g, g' be isometries and r a self-adjoint unit of size 1. Write Y^(l) for the vectors
 orthogonal to e_0, …, e_(l-1) modulo the span of these. Assume that the class of
@@ -129,8 +134,7 @@ that e_a has a short dual ζ in Y^(a): ⟨e_a, ζ⟩ = 1, and g⁻¹ ζ and (g�
 for some lift ζ' of ζ. Suppose the lengths at g and g' differ by at most L^t modulo r on Y^(a+1):
 each class [ω] with g⁻¹ ω of size i has a lift ω' with (g⁻¹ ω - g'⁻¹ ω') / r of size i + t. Then
 they differ by at most L^(t + 4 c + 12) modulo r on Y^(a). -/
-lemma GaugesDifferLe.of_succ {g' : T.G} {t : ℕ} (hr_star : star r.val = r)
-    (hr_size : ↑r ∈ S.ofSize 1) (hg : S.InducedLengthLe g a c (Pi.single (inl a) 1))
+lemma of_succ (hg : S.InducedLengthLe g a c (Pi.single (inl a) 1))
     (hg' : S.InducedLengthLe g' a c (Pi.single (inl a) 1)) (h_dual : S.HasShortDual r g g' a c)
     (h : S.GaugesDifferLe r g g' (a + 1) t) : S.GaugesDifferLe r g g' a (t + (4 * c + 12)) := by
   -- Write ω = α ζ + ω₀ with α = ⟨e_a, ω⟩, so that ω₀ is orthogonal to e_a. The class of ω₀ in
@@ -179,8 +183,7 @@ e_a also have a short dual ζ in Y^(a): ⟨e_a, ζ⟩ = 1, and g⁻¹ ζ and (g�
 for some lift ζ' of ζ. Suppose the lengths at g and g' differ by at most L^t modulo r on Y^(j): each
 class [ω] with g⁻¹ ω of size i has a lift ω' with (g⁻¹ ω - g'⁻¹ ω') / r of size i + t. Then they
 differ by at most L^(t + (4 c + 12) j) modulo r on Y^(0), the whole space. -/
-lemma GaugesDifferLe.on_whole_space_of_hasShortDual {g' : T.G} {t : ℕ} (hr_star : star r.val = r)
-    (hr_size : ↑r ∈ S.ofSize 1) (hj : j ≤ 𝔰.ϱ)
+lemma on_whole_space_of_hasShortDual (hj : j ≤ 𝔰.ϱ)
     (hg : ∀ a : Fin 𝔰.ϱ, a.val < j → S.InducedLengthLe g a c (Pi.single (inl a) 1))
     (hg' : ∀ a : Fin 𝔰.ϱ, a.val < j → S.InducedLengthLe g' a c (Pi.single (inl a) 1))
     (h_dual : ∀ a : Fin 𝔰.ϱ, a.val < j → S.HasShortDual r g g' a c)
@@ -195,6 +198,8 @@ lemma GaugesDifferLe.on_whole_space_of_hasShortDual {g' : T.G} {t : ℕ} (hr_sta
     rw [show t + (4 * c + 12) * (j.val + 1) = t + (4 * c + 12) + (4 * c + 12) * j.val by ring]
     exact ih j.is_lt.le (fun a ha ↦ hg a (ha.trans hj_lt)) (fun a ha ↦ hg' a (ha.trans hj_lt))
       (fun a ha ↦ h_dual a (ha.trans hj_lt)) h_step
+
+end GaugesDifferLe
 
 /-- Let g, x be isometries and r a unit with star r = r. Suppose `S.GaugesDifferLe r g (g * x) 0 i`:
 the lengths at g and g x differ by at most L^i modulo r on the whole space. Then r⁻¹ • (x - 1) has

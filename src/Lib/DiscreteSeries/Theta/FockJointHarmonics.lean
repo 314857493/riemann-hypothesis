@@ -245,23 +245,14 @@ private theorem DiscreteSeries.sum_pderiv_pderiv_eq_zero
     {P : MvPolynomial ι ℂ} (h_harm : T.swap.IsLaplaceHarmonic P) (a : R) (c d : C)
     (hc : T.varSign (a, c) = 1) (hd : T.varSign (a, d) = -1) :
     ∑ b with ε b = ε a, pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P) = 0 := by
-  have sign_c {b : R} (hb : ε b = ε a) : T.varSign (b, c) = 1 := by
-    simpa only [pairSign, hb] using hc
-  have sign_d {b : R} (hb : ε b = ε a) : T.varSign (b, d) = -1 := by
-    simpa only [pairSign, hb] using hd
   have hcd : ε' c ≠ ε' d := by grind [pairSign, neg_units_ne_self]
   have block (b : R) : T.swap.varSign (c, b) = -1 ↔ ε b = ε a := by
-    have sign_a : T.globalSign * ε' c * ε a = 1 := (mul_right_comm ..).trans (sign_c rfl)
+    have sign_a : T.globalSign * ε' c * ε a = 1 := (mul_right_comm ..).trans hc
     simp only [pairSign, neg_mul, neg_inj]
     rw [← sign_a, _root_.mul_right_inj]
   have laplacian : T.swap.fockLaplacian c d P =
       -∑ b with ε b = ε a, pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P) := by
-    rw [fockLaplacian, LinearMap.sum_apply, filter_congr fun b _ ↦ block b, ← sum_neg_distrib]
-    refine sum_congr rfl fun b hb ↦ ?_
-    have swap_d : T.swap.varSign (d, b) = 1 := by
-      simpa [mul_right_comm T.globalSign, neg_eq_iff_eq_neg, pairSign] using sign_d
-        (mem_filter.1 hb).2
-    simp [(block b).2 (mem_filter.1 hb).2, swap_d, glOp, raiseOp, lowerOp]
+    simpa [filter_congr fun b _ ↦ block b] using T.swap.fockLaplacian_apply_eq_neg_sum_pderiv hcd P
   exact neg_eq_zero.1 (laplacian.symm.trans (h_harm c d hcd))
 
 omit [Fintype R] in
@@ -329,15 +320,18 @@ private theorem DiscreteSeries.sum_polarizationInnerSum_eq_zero
   rw [← inner_sum, sum_pderiv_pderiv_eq_zero h_harm a c d (mem_filter.1 hc).2 (mem_filter.1 hd).2,
     inner_zero_right]
 
+section CompactPrimitive
+
+variable [DecidableEq R] [DecidableEq C] {P : MvPolynomial ι ℂ} (hl : l.Injective)
+  (h_prim : T.oscRows.IsCompactPrimitive l P) (h_harm : T.swap.IsLaplaceHarmonic P)
+include hl h_prim h_harm
+
 /-- Let the entries of `l` be distinct, let `P` be killed by the compact raising operators of the
 rows for `l` and by the Laplacians of the columns. For rows `a`, `b` of equal sign, the
 polarisations `∑ X_bc ∂_ac P` over the columns `c` where `(a, c)` has sign `-s` and `∑ X_ac ∂_bc P`
 over those where it has sign `s` are orthogonal for the Fischer inner product. For `s = 1` and
 `a ≠ b` these are the two parts of `E a b P`. -/
-theorem DiscreteSeries.inner_polarization_eq_zero [DecidableEq R] [DecidableEq C]
-    {P : MvPolynomial ι ℂ} (hl : l.Injective)
-    (h_prim : T.oscRows.IsCompactPrimitive l P) (h_harm : T.swap.IsLaplaceHarmonic P) (s : ℤˣ)
-    {a b : R} (hab : ε a = ε b) :
+theorem DiscreteSeries.inner_polarization_eq_zero (s : ℤˣ) {a b : R} (hab : ε a = ε b) :
     ⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ = 0 := by
   -- The pairing in the claim is `polarizationInnerSum T P s a b`, which does not depend on `s`.
   -- The numbers `polarizationInnerSum T P 1 a b` are `≥ 0`, and their sum over the rows `b`
@@ -354,10 +348,8 @@ theorem DiscreteSeries.inner_polarization_eq_zero [DecidableEq R] [DecidableEq C
 rows for `l` and by the Laplacians of the columns. If the rows `a`, `b` have equal sign and
 `s * l b < s * l a`, then the polarisation `∑ X_ac ∂_bc P` over the columns `c` where `(b, c)` has
 sign `s` is zero. -/
-theorem DiscreteSeries.polarization_eq_zero_of_isCompactPrimitive [DecidableEq R] [DecidableEq C]
-    {P : MvPolynomial ι ℂ} (hl : l.Injective) (h_prim : T.oscRows.IsCompactPrimitive l P)
-    (h_harm : T.swap.IsLaplaceHarmonic P) {s : ℤˣ} {a b : R} (hab : ε a = ε b)
-    (h_lt : s * l b < s * l a) :
+theorem DiscreteSeries.polarization_eq_zero_of_isCompactPrimitive {s : ℤˣ} {a b : R}
+    (hab : ε a = ε b) (h_lt : s * l b < s * l a) :
     T.polarization P a b s = 0 := by
   -- The two parts of a raising operator are equal on `P`, and they are orthogonal.
   have pol_eq : T.polarization P b a (-s) = T.polarization P a b s := by
@@ -372,10 +364,7 @@ rows for `l` and by the Laplacians of the columns, and let `E a a` act on it by 
 the lowest `K`-type. Put `k = s * (Λ_a - v)`, where `v` is the weight of the vacuum in row `a`. If
 `k ≥ 0`, then `P` has degree `k` in the variables of sign `s` of row `a`, and it does not depend on
 the variables of sign `-s` of that row. -/
-theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive [DecidableEq R]
-    [DecidableEq C] {P : MvPolynomial ι ℂ}
-    (hl : l.Injective) (h_prim : T.oscRows.IsCompactPrimitive l P)
-    (h_harm : T.swap.IsLaplaceHarmonic P) {s : ℤˣ} {a : R}
+theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive {s : ℤˣ} {a : R}
     (h_wt : T.oscRows.E a a P = (l.lowestKType a : ℂ) • P) (h_nonneg : 0 ≤ s * T.relWeight l a) :
     T.polarization P a a s = ((s * T.relWeight l a : ℤ) : ℂ) • P ∧
       ∀ c : C, T.varSign (a, c) = -s → pderiv (T.varEquiv (a, c)) P = 0 := by
@@ -404,18 +393,16 @@ theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive [Decidabl
     ((sum_eq_zero_iff_of_nonneg fun c _ ↦ CStarModule.inner_self_nonneg).1 inner_eq.symm c
       (mem_filter.2 ⟨mem_univ c, hc⟩))
 
+end CompactPrimitive
+
 omit [Fintype R] in
 /-- If each mixed derivative `∂_ac ∂_bc Φ` with `ε a ≠ ε b` vanishes, then the Laplacians of the
 rows, which are sums of such derivatives up to sign, kill `Φ`. -/
 theorem FockDualPair.IsTermwiseHarmonic.isLaplaceHarmonic {Φ : MvPolynomial ι ℂ}
     (hΦ : T.IsTermwiseHarmonic Φ) : T.IsLaplaceHarmonic Φ := by
   intro a b hab
-  rw [fockLaplacian, LinearMap.sum_apply]
-  refine sum_eq_zero fun c hc ↦ ?_
-  have sign_a : T.varSign (a, c) = -1 := (mem_filter.1 hc).2
-  have sign_b : T.varSign (b, c) = 1 := by
-    simpa [pairSign, units_ne_iff_eq_neg.1 hab] using sign_a
-  simp [glOp, raiseOp, lowerOp, sign_a, sign_b, hΦ a b c hab]
+  rw [T.fockLaplacian_apply_eq_neg_sum_pderiv hab, neg_eq_zero]
+  exact sum_eq_zero fun c _ ↦ hΦ a b c hab
 
 /-- Let `Φ ≠ 0` be termwise harmonic along rows and columns and `K`-highest for both actions, with
 the lowest `K`-type of `l` as weight for the row action and any weight `ν` for the column action.

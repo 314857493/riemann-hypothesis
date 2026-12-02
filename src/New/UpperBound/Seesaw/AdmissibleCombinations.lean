@@ -1126,6 +1126,15 @@ lemma star_idem_smul_mem_translations {q : ℕ} (𝔪 : Modulus E) {d : Ô E}
   calc Valued.v (t w) = Valued.v ((q : 𝔸f E) w * t w) := by rw [map_mul, h_unit, one_mul]
     _ ≤ 1 := mem_Ô.1 h_int w
 
+section SchrodingerOp
+
+variable {g : 𝓞 E} {q : ℕ} [WeilData E] {s : n → ℤˣ} (V : Space E n s) (𝔪 : Modulus E)
+  {Ψ : (n → 𝔪.ResidueRing) → ℂ} {p : Prop} {B : ℝ} {u v : 𝒮 V} (hg : g * q ∈ 𝔪.ideal)
+  (hΨ_int : ∀ x : n → 𝔪.ResidueRing, Ψ x ∈ integralAway q)
+  (hΨ_size : p → ∀ σ : ℂ ≃+* ℂ, ∑ x : n → 𝔪.ResidueRing, ‖σ (Ψ x)‖ ≤ B)
+  (huv : V.projOn 𝔪.places u = v)
+include hg hΨ_int hΨ_size huv
+
 /-- Let `E` be a CM field with Weil data (the choices that fix the Weil representation), `V` a
 hermitian space over `E` with coordinates `n` and signs `s`, and `𝒮 V` the space of its Weil
 representation, on which a finite adelic vector `y` acts by the Heisenberg operator
@@ -1137,12 +1146,8 @@ it sends `u` to a finite sum `∑ r y • finHeisenbergOp y v` over vectors `y` 
 integral away from `q`. Each `N(g) ^ card n * r y` is integral away from `q`, with `N(g)` the
 absolute norm of `(g)`. If under the proposition `p` all `∑ ‖σ (Ψ x)‖ ≤ B`, for the automorphisms
 `σ` of `ℂ`, then under `p` all `∑ ‖σ (r y)‖ ≤ B`. -/
-lemma isAdmissibleCombination_schrodingerOp_of_reduction {g : 𝓞 E} {q : ℕ} [WeilData E]
-    {s : n → ℤˣ} (V : Space E n s) (𝔪 : Modulus E) {Ψ : (n → 𝔪.ResidueRing) → ℂ} {p : Prop}
-    {B : ℝ} {u v : 𝒮 V} (hg : g * q ∈ 𝔪.ideal)
-    (hΨ_int : ∀ x : n → 𝔪.ResidueRing, Ψ x ∈ integralAway q)
-    (hΨ_size : p → ∀ σ : ℂ ≃+* ℂ, ∑ x : n → 𝔪.ResidueRing, ‖σ (Ψ x)‖ ≤ B)
-    (huv : V.projOn 𝔪.places u = v) {d : Ô E} (hd : 𝔪.reduction (d * q) = 0) :
+lemma isAdmissibleCombination_schrodingerOp_of_reduction {d : Ô E}
+    (hd : 𝔪.reduction (d * q) = 0) :
     IsAdmissibleCombination (fun y : n → 𝔸f E ↦ V.finHeisenbergOp y v)
       (translations n q (star (d : 𝔸f E))) q
       (absNorm (span {g}) ^ card n) p B (V.schrodingerOp 𝔪.places (𝔪.liftFn Ψ) u) := by
@@ -1187,16 +1192,14 @@ operator `V.schrodingerOp` attached to `Ψ` sends `u` to a finite sum `∑ r y �
 over vectors `y` with `star g • y` integral away from `q`, and each `N(g) ^ card n * r y` is
 integral away from `q`, with `N(g)` the absolute norm of `(g)`. If under the proposition `p` all
 `∑ ‖σ (Ψ x)‖ ≤ B`, for the automorphisms `σ` of `ℂ`, then under `p` all `∑ ‖σ (r y)‖ ≤ B`. -/
-lemma isAdmissibleCombination_schrodingerOp {g : 𝓞 E} {q : ℕ} [WeilData E] {s : n → ℤˣ}
-    (V : Space E n s) (𝔪 : Modulus E) {Ψ : (n → 𝔪.ResidueRing) → ℂ} {p : Prop} {B : ℝ} {u v : 𝒮 V}
-    (hg : g * q ∈ 𝔪.ideal) (hΨ_int : ∀ x : n → 𝔪.ResidueRing, Ψ x ∈ integralAway q)
-    (hΨ_size : p → ∀ σ : ℂ ≃+* ℂ, ∑ x : n → 𝔪.ResidueRing, ‖σ (Ψ x)‖ ≤ B)
-    (huv : V.projOn 𝔪.places u = v) :
+lemma isAdmissibleCombination_schrodingerOp :
     IsAdmissibleCombination (fun y : n → 𝔸f E ↦ V.finHeisenbergOp y v)
       (translations n q (star (algebraMap (𝓞 E) (Ô E) g : 𝔸f E))) q
       (absNorm (span {g}) ^ card n) p B (V.schrodingerOp 𝔪.places (𝔪.liftFn Ψ) u) :=
   isAdmissibleCombination_schrodingerOp_of_reduction V 𝔪 hg hΨ_int hΨ_size huv
     (by simpa only [map_mul, reduction_algebraMap, map_natCast] using Quotient.eq_zero_iff_mem.2 hg)
+
+end SchrodingerOp
 
 end New.Seesaw
 

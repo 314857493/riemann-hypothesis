@@ -23,7 +23,7 @@ differences under short Heisenberg translations is then bounded by moments.
   `New.Fock.fockMoment_integral_le`: bounds under the Heisenberg translations
   `New.Fock.realHeisenbergOp`, the Weil representation `New.Fock.realWeil`, and integrals of
   vectors.
-* `New.Fock.fockMoment_polyVector_ne_top`, `New.Fock.exists_tendsto_fockMoment`: the vectors
+* `New.Fock.isSchwartzVector_polyVector`, `New.Fock.exists_tendsto_fockMoment`: the vectors
   polynomial times Gaussian (`New.Fock.polyVector`) have finite norms, and approximate in all norms
   at once every vector whose norms are finite.
 * `New.Fock.exists_norm_realHeisenbergOp_polyVector_le`: for a functional ℓ controlled by its
@@ -153,8 +153,13 @@ lemma fockMoment_polyVector_ne_top (P : MvPolynomial ι ℂ) :
       simp only [norm_holomorphicCoord, add_mul, Real.exp_add, Real.exp_natCast_mul]
       ring
 
-lemma isSchwartzVector_vacVector : Exchange.IsSchwartzVector (vacVector : fockSpace ε) := fun N ↦ by
-  simpa only [polyVector_one] using fockMoment_polyVector_ne_top (ε := ε) N 1
+/-- A polynomial times the Gaussian is a Schwartz vector. -/
+lemma isSchwartzVector_polyVector (P : MvPolynomial ι ℂ) :
+    Exchange.IsSchwartzVector (polyVector ε P) :=
+  fun N ↦ fockMoment_polyVector_ne_top N P
+
+lemma isSchwartzVector_vacVector : Exchange.IsSchwartzVector (vacVector : fockSpace ε) := by
+  simpa only [polyVector_one] using isSchwartzVector_polyVector (ε := ε) 1
 
 /-- Minkowski's inequality for moments: for a family `F t` of Fock vectors over an s-finite measure
 `ν`, the moment of the Bochner integral `∫ F t dν(t)` is at most the lower integral of the moments

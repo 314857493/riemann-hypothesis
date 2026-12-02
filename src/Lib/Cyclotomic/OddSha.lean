@@ -91,12 +91,13 @@ Q, Invent. Math. 76 (1984); C. Greither, Ann. Inst. Fourier 42 (1992), Thm 3.2.
 
 @[expose] public section
 
+open New NumberField Selmer NeZero Nat Function
+
 /-! ## Few Galois elements detecting unramified cocycles -/
 
 section DetectingPoints
 
-open New NumberField IsCyclotomicExtension.Rat Selmer Ideal NeZero Nat Function
-  IsDedekindDomain.HeightOneSpectrum
+open IsCyclotomicExtension.Rat Ideal IsDedekindDomain.HeightOneSpectrum
 
 /-- A number field `K` has at most `[K : ℚ]` places above a prime `l`. -/
 lemma New.ncard_placesDividing_le_finrank (K : Type) [Field K] [EmbeddedNumberField K] (l : ℕ)
@@ -145,6 +146,12 @@ private lemma totient_add_le_pow_twenty {N l y c : ℕ} (hNy : N ≤ y) (hly : l
     _ ≤ (y ^ 5) ^ 4 := Nat.pow_le_pow_left hMy 4
     _ = y ^ 20 := by ring
 
+namespace New.OddPart
+
+variable {N : ℕ} {E : Type} [NeZero N] [Field E] [EmbeddedNumberField E]
+  (h_sub : ∀ x : E, algebraMap E Ω x ∈ cycloField N) (l : ℕ) [ThePrime l]
+include h_sub
+
 open scoped Matrix.Module in
 /-- Few points detect unramified cocycles. Let `E` be a number field whose image in the algebraic
 closure `Ω` lies in `ℚ(μ_N)` (`h_sub`), and `l` a prime. There is a finite set `s` in `Gal(Ω/E)`
@@ -155,9 +162,7 @@ l) ∅ (O / lⁿ)` (locally constant, for the character `cyc⁻ᵉ`, unramified 
 
 This is a cocycle analogue, with the crude bound `y ^ 20`, of the class field theory bound on the
 number of generators of the Galois group of the maximal pro-`l` extension unramified outside `l`. -/
-lemma New.OddPart.exists_detecting_points_cocycles {N : ℕ} {E : Type} [NeZero N] [Field E]
-    [EmbeddedNumberField E] (h_sub : ∀ x : E, algebraMap E Ω x ∈ cycloField N) (l : ℕ)
-    [ThePrime l] :
+lemma exists_detecting_points_cocycles :
     ∃ s : Finset Gal(Ω/E),
       -- (a)
       (∀ y : ℕ, N ≤ y → l ≤ y ^ 2 → s.card ≤ y ^ 20) ∧
@@ -251,9 +256,8 @@ field, `l` a prime, and let `g₀` generate the absolute Galois group of `E` mod
 kernel; (b) their number is at most `y ^ 20` whenever `N ≤ y` and `l ≤ y ^ 2`; (c) a locally
 constant cocycle with values in `O/l ^ n` twisted by `tateTwist l E O e`, unramified off `l`, that
 vanishes at `g₀` and on `s` is zero. The same points serve for all `O`, `n` and `e`. -/
-lemma New.OddPart.exists_detecting_points_mem_ker {N : ℕ} {E : Type} [NeZero N] [Field E]
-    [EmbeddedNumberField E] (hE : ∀ x : E, algebraMap E Ω x ∈ cycloField N) (l : ℕ) [ThePrime l]
-    {g₀ : Gal(Ω/E)} (hg₀ : (cyclotomicChar Ω l).IsGeneratorModKer g₀) :
+lemma exists_detecting_points_mem_ker {g₀ : Gal(Ω/E)}
+    (hg₀ : (cyclotomicChar Ω l).IsGeneratorModKer g₀) :
     ∃ s : Finset Gal(Ω/E),
       (∀ g ∈ s, cyclotomicChar Ω l g = 1) ∧
       (∀ y : ℕ, N ≤ y → l ≤ y ^ 2 → s.card ≤ y ^ 20) ∧
@@ -263,7 +267,7 @@ lemma New.OddPart.exists_detecting_points_mem_ker {N : ℕ} {E : Type} [NeZero N
   classical
   -- Write each point `p` of `exists_detecting_points_cocycles` as `h p * q p`, with `h p` in the
   -- kernel and `q p` in the closure of the powers of `g₀`, and keep the `h p`.
-  obtain ⟨s, h_card, h_detect⟩ := exists_detecting_points_cocycles hE l
+  obtain ⟨s, h_card, h_detect⟩ := exists_detecting_points_cocycles h_sub l
   choose h hh q hq hp using hg₀.exists_mul_eq
     (isClosed_singleton.preimage (continuous_cyclotomicChar l))
   refine ⟨s.image h, by simpa using fun p _ ↦ hh p,
@@ -277,6 +281,8 @@ lemma New.OddPart.exists_detecting_points_mem_ker {N : ℕ} {E : Type} [NeZero N
   refine h_detect z hz fun p hp_mem ↦ ?_
   rw [← hp p]
   exact Z.mul_mem (h_zero _ (Finset.mem_image_of_mem h hp_mem)) (h_le (hq p))
+
+end New.OddPart
 
 end DetectingPoints
 
@@ -296,8 +302,7 @@ conditions.
 
 section OddShaBound
 
-open Module IsDiscreteValuationRing New OddPart Selmer Fintype Finset DirichletCharacter NeZero Nat
-  MulAut NumberField Pointwise Function
+open Module IsDiscreteValuationRing OddPart Fintype Finset DirichletCharacter MulAut Pointwise
 
 /-- The case `e = 0`. Let `E` be a CM number field, `l` a prime, `O` a ring with
 `PadicIntegerRing O l` (the integer ring of a finite extension of `ℚ_l`) and `n : ℕ`. The module

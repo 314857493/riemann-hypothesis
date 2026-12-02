@@ -579,19 +579,23 @@ private lemma padicComponents_apply_mem_iSup_adjoin (T : Set (InfinitePlace E)) 
     (exists_placeOfEmb_extension (weightEmbedding ιℓ.toRingHom τ.val)).choose_spec
   exact mem_of_le_of_mem (le_iSup _ τ) (h_image _)
 
-open scoped Classical in
+section Transporter
+
+open scoped Classical
+
+variable {K : Subgroup (Gf E (Fin N))}
+
 /-- The `l`-adic twist matrix at `c * k` carrying the character `θ k` and the `weylRep` action off
 `T`. -/
-private def offPlaceTwist {K : Subgroup (Gf E (Fin N))} (θ : K →* ℂ) (T : Set (InfinitePlace E))
+private def offPlaceTwist (θ : K →* ℂ) (T : Set (InfinitePlace E))
     (c : Gf E (Fin N)) (k : K) :
     Matrix (WeylIndex (Fin N) κ.1) (WeylIndex (Fin N) κ.1) (PadicAlgCl l) :=
   ιℓ (θ k) • weylRep κ.1 κ.2 (Tᶜ.mulIndicator (padicComponents (c * (k : Gf E (Fin N)))⁻¹))
 
-open scoped Classical in
 /-- The linear operator sending a function `φ : K → PadicAlgCl l` to the transporter sum
 `(g, i) ↦ ∑` over `γ` in `transporter K (stdSpace E (Fin N)).embFin c g` of
 `offPlaceTwist κ θ T c (c⁻¹ * γ * g) i y * φ (c⁻¹ * γ * g)`. -/
-private def transporterLinearMap {K : Subgroup (Gf E (Fin N))} [IsLevel K] (θ : K →* ℂ)
+private def transporterLinearMap [IsLevel K] (θ : K →* ℂ)
     (T : Set (InfinitePlace E)) (c : Gf E (Fin N)) (y : WeylIndex (Fin N) κ.1) :
     (K → PadicAlgCl l) →ₗ[PadicAlgCl l] Gf E (Fin N) × WeylIndex (Fin N) κ.1 → PadicAlgCl l :=
   LinearMap.pi fun x : Gf E (Fin N) × WeylIndex (Fin N) κ.1 ↦
@@ -599,10 +603,9 @@ private def transporterLinearMap {K : Subgroup (Gf E (Fin N))} [IsLevel K] (θ :
       ⟨_, mem_transporter.1 γ.property⟩
     dotProductEquiv _ _ (fun γ ↦ offPlaceTwist κ θ T c (q γ) x.2 y) ∘ₗ .funLeft _ _ q
 
-open scoped Classical in
 /-- `padicModel κ κ 1 f.val` equals a sum over double cosets `StdClasses K` and coordinates `y` of
 `transporterLinearMap` applied to the `T`-component twist of `f`. -/
-private lemma padicModel_eq_sum_transporterLinearMap {K : Subgroup (Gf E (Fin N))} [IsLevel K]
+private lemma padicModel_eq_sum_transporterLinearMap [IsLevel K]
     (θ : K →* ℂ) (T : Set (InfinitePlace E)) (f : (stdSpace E (Fin N)).forms κ) :
     padicModel κ κ 1 f.val = ∑ c : StdClasses K,
       ((transporter K (stdSpace E (Fin N)).embFin c.out c.out).card : PadicAlgCl l)⁻¹ •
@@ -631,12 +634,11 @@ private lemma padicModel_eq_sum_transporterLinearMap {K : Subgroup (Gf E (Fin N)
     h_term, -mem_classAut, -MonoidHom.coe_range, funext_iff, HasFiniteType.finite_aut,
     DoubleCoset.out_eq', Nat.card_pos.ne']
 
-open scoped Classical in
 /-- The image under `transporterLinearMap κ θ T c y` of a matrix coefficient of weight `(a, b)` on
 `T` is `padicModel κ ν M φ` for a weight `ν` equal to `(a, b)` on `T` and `κ` off `T`, an
 intertwining matrix `M`, and a delta form `φ` of level `K` and character `θ`. -/
 private lemma exists_padicModel_eq_transporterLinearMap_weylRep_coeff
-    {K : Subgroup (Gf E (Fin N))} [IsLevel K] {θ : K →* ℂ} (hθ : θ =ᶠ[nhds 1] 1)
+    [IsLevel K] {θ : K →* ℂ} (hθ : θ =ᶠ[nhds 1] 1)
     (T : Set (InfinitePlace E)) (c : Gf E (Fin N)) (y : WeylIndex (Fin N) κ.1)
     (a : T → ℕ → ℕ) (b : T → ℤ) (β ξ : WeylIndex (Fin N) a → PadicAlgCl l) :
     ∃ (ν : Weight E) (φ : levelSpace ((stdSpace E (Fin N)).formTranslation ν) K θ)
@@ -673,6 +675,8 @@ private lemma exists_padicModel_eq_transporterLinearMap_weylRep_coeff
     simp [M, ν, e, *, ← Pi.one_def, -mulVec_mulVec, mul_assoc, offPlaceTwist,
       vecMulVec_mulVec, ← replicateCol_mulVec, ← mul_kronecker_mul, Matrix.one_apply]
     split <;> ring
+
+end Transporter
 
 /-- Let `K` be an open subgroup of `New.stdLevel`, `θ` a character of `K` trivial near `1`, `T` a
 set of infinite places and `f` a form of weight `κ` fixed by every `d ∈ K` whose components

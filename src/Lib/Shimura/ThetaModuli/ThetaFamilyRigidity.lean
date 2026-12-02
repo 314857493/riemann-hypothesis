@@ -599,15 +599,17 @@ def HasSpanningCoords : Prop :=
     HasConstFunctions y.groupScheme.hom ∧
     Submodule.span B (Set.range (coordSection y.isProjEmbedding.isLinearSystem)) = ⊤
 
+variable [IsLocalRing R]
+
 /-- The constants of the theta structure of an object `x` over a local ring: the family of
 characters `c s` chosen by the field `theta_law` of the family for `x`. -/
-noncomputable def thetaConstants [IsLocalRing R] : D.dualTorsion → AddChar D.dualTorsion R :=
+noncomputable def thetaConstants : D.dualTorsion → AddChar D.dualTorsion R :=
   (X.theta_law x x.isGroupBaseChange).choose
 
 /-- Over a local ring, the linear system of an object is a theta structure for the restriction of
 the level points to the group `D.dualTorsion` and the Lagrangian `D.lagrangian ∩ D.dualTorsion`,
 with the constants `x.thetaConstants`. -/
-lemma isThetaStructure [IsLocalRing R] :
+lemma isThetaStructure :
     IsThetaStructure (D.lagrangian.addSubgroupOf D.dualTorsion)
       (AddMonoidHom.comp x.levelPoints (AddSubgroup.inclusion D.dualTorsion_le_levelTorsion))
       x.isProjEmbedding.isLinearSystem x.thetaConstants :=

@@ -144,17 +144,21 @@ lemma New.BesselSystem.orthonormal {𝔰 : Shape} {b : ℝ} {f : ℕ} (B : Besse
   rw [hW.integral_mul_conj_eq (B.isCutPair.integrable .full) B.irreducible, h_mass]
   simp
 
+namespace New.IsCutPair
+
+variable {𝔰 : Shape} {I : Type} [Fintype I] [DecidableEq I] {b : ℝ} {f : ℕ}
+  {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
+  {W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)} (hW : IsCutPair b f rep W)
+  (h_irred : ∀ M : Matrix I I ℂ,
+    (∀ h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), Commute M (rep h : Matrix I I ℂ)) →
+      M ∈ Set.range (scalar I))
+include hW h_irred
+
 /-- Let `W` be a cut pair of type `rep` with values in `ℂ^I`: a Bessel function `W .full` and its
 cut `W♭ = W .cut`, a Bessel function that vanishes outside a region of size bounded in terms of `b`.
 Suppose that `rep` is irreducible: every matrix that commutes with all `rep h` is scalar. Then the
 operator `∫ W♭ ⊗ W♭^*` over 𝖴∖G₁ is a scalar `c` between `0` and `1`. -/
-theorem New.IsCutPair.exists_integral_cut_mul_conj_eq {𝔰 : Shape} {I : Type} [Fintype I]
-    [DecidableEq I] {b : ℝ} {f : ℕ}
-    {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
-    {W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)} (hW : IsCutPair b f rep W)
-    (h_irred : ∀ M : Matrix I I ℂ,
-      (∀ h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), Commute M (rep h : Matrix I I ℂ)) →
-        M ∈ Set.range (scalar I)) :
+theorem exists_integral_cut_mul_conj_eq :
     ∃ c ∈ Set.Icc (0 : ℝ) 1, ∀ i j : I,
       ∫ y : 𝔰.G₁, W .cut y i * conj (W .cut y j) ∂besselQuotMeasure =
         if i = j then (c : ℂ) else 0 := by
@@ -172,13 +176,7 @@ cut `W♭ = W .cut`, both transforming on the left by a character under the unip
 at which `W` is cut, `f` the rate of decay in the length. Suppose that every matrix commuting with
 all `rep h` is scalar. Then for every vector `v` the integral of `|⟪v, W♭ y⟫| ^ 2` over 𝖴∖G₁ is at
 most `‖v‖ ^ 2`. -/
-theorem New.IsCutPair.lintegral_sq_inner_cut_le {𝔰 : Shape} {I : Type} [Fintype I] [DecidableEq I]
-    {b : ℝ} {f : ℕ} {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
-    {W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)} (hW : IsCutPair b f rep W)
-    (h_irred : ∀ M : Matrix I I ℂ,
-      (∀ h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), Commute M (rep h : Matrix I I ℂ)) →
-        M ∈ Set.range (scalar I))
-    (v : EuclideanSpace ℂ I) :
+theorem lintegral_sq_inner_cut_le (v : EuclideanSpace ℂ I) :
     ∫⁻ y : 𝔰.G₁, ‖inner ℂ v (W .cut y)‖ₑ ^ 2 ∂besselQuotMeasure ≤ ‖v‖ₑ ^ 2 := by
   -- The operator is a scalar `c ≤ 1`, so the integral is `c * ‖v‖ ^ 2`.
   have h_int : Integrable (W .cut) besselQuotMeasure := hW.integrable .cut
@@ -199,3 +197,5 @@ theorem New.IsCutPair.lintegral_sq_inner_cut_le {𝔰 : Shape} {I : Type} [Finty
       mul_right_comm _ (c : ℂ), conj_mul']
   grw [lintegral_enorm_sq (h_int.const_inner (𝕜 := ℂ) v) (h_memLp_top.const_inner (𝕜 := ℂ) v),
     h_integral, hc_le, one_mul, ENNReal.ofReal_pow (norm_nonneg v), ofReal_norm]
+
+end New.IsCutPair

@@ -488,10 +488,8 @@ variable {E n n' : Type*} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 /-- The height on an orthogonal sum is the larger of the two heights. -/
 lemma Space.height_sum (g : G E s) (h : G E s') :
     (S.sum T).height (G.sum (g, h)) = max (S.height g) (T.height h) := by
-  simp only [height, Rows.firstMinimum_sum]
-  rcases le_total (S.move g).firstMinimum (T.move h).firstMinimum with h_le | h_le
-  · rw [inf_eq_left.mpr h_le, max_eq_left (inv_anti₀ (S.move g).firstMinimum_pos h_le)]
-  · rw [inf_eq_right.mpr h_le, max_eq_right (inv_anti₀ (T.move h).firstMinimum_pos h_le)]
+  rw [height, Rows.firstMinimum_sum]
+  exact antitoneOn_inv_pos.map_min (S.move g).firstMinimum_pos (T.move h).firstMinimum_pos
 
 /-- Adding a definite summand leaves the height of the first summand unchanged. -/
 lemma Space.height_sum_of_definite_right (h_definite : ∀ i j : n', s' i = s' j)

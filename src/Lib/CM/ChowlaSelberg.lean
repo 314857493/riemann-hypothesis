@@ -32,8 +32,8 @@ and the formula of Chowla and Selberg for the areas of the conjugate lattices.
 
 * `New.QuadField.classGroup_sq_bijective`: squaring permutes the class group, that is, the class
   number is odd.
-* `New.QuadField.dedekindZeta_eq_zeta_mul_quadTwist`: `ζ_K(s) = ζ(s) L(s, χ)` for `Re(s) > 1`,
-  with `χ` the Legendre symbol modulo `d`.
+* `New.QuadField.dedekindZeta_eq_zeta_mul_legendreTwist`: `ζ_K(s) = ζ(s) L(s, χ)` for
+  `Re(s) > 1`, with `χ` the Legendre symbol modulo `d`.
 * `New.CMLattice.IsComplexMultiplicationData`, `New.CMLattice.complex_multiplication_theta`: the
   action of `σ` on the translates of `θ` by torsion points is given by one finite adele of `K`, if
   the lattice is `Ω₀ 𝓞_K`.
@@ -134,15 +134,15 @@ lemma classGroup_sq_bijective :
 
 /-- The Dedekind zeta function of `ℚ(√−d)` factors as `ζ(s) L(s, χ)` for `Re(s) > 1`, where `χ`
 is the twist of the trivial character modulo one by the Legendre symbol modulo `d`. -/
-lemma dedekindZeta_eq_zeta_mul_quadTwist {s : ℂ} (hs : 1 < s.re) :
-    dedekindZeta (QuadField d) s = riemannZeta s * (quadTwist (N := 1) 1 d).LFunction s := by
+lemma dedekindZeta_eq_zeta_mul_legendreTwist {s : ℂ} (hs : 1 < s.re) :
+    dedekindZeta (QuadField d) s = riemannZeta s * (legendreTwist (N := 1) 1 d).LFunction s := by
   rw [TauCeti.NumberField.dedekindZeta_eq_riemannZeta_mul_LFunction (finrank_eq_two d) hs,
     LFunction_eq_LSeries _ hs, LFunction_eq_LSeries _ hs]
   congr 2
   funext n
   change (↑(TauCeti.Multiquadratic.fundamentalDiscriminantChar _ _ n) : ℂ) = _
   rw [fundamentalDiscriminantChar_eq_chiK, chiK_eq_legendreSym]
-  simpa [Subsingleton.elim (n : ZMod 1) 1] using (quadTwist_apply (N := 1) 1 d (n : ℤ)).symm
+  simp [Subsingleton.elim (n : ZMod 1) 1]
 
 end New.QuadField
 
@@ -440,8 +440,8 @@ lemma CMLattice.sum_kronecker_terms {E : ClassGroup (𝓞 (QuadField d)) → CML
     rw [discr_eq_oddPrimeDiscriminant,
       TauCeti.Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three Fact.out, one_mul]
   have hmean := TauCeti.NumberField.chowlaSelberg_classMean (finrank_eq_two d)
-    (algebraMap (QuadField d) ℂ) (1 * d) hD (quadTwist (N := 1) 1 d)
-    (fun _ hs ↦ dedekindZeta_eq_zeta_mul_quadTwist hs) (fun g ↦ τ (e.symm g)) (fun g ↦
+    (algebraMap (QuadField d) ℂ) (1 * d) hD (DirichletCharacter.legendreTwist (N := 1) 1 d)
+    (fun _ hs ↦ dedekindZeta_eq_zeta_mul_legendreTwist hs) (fun g ↦ τ (e.symm g)) (fun g ↦
       ⟨(v (e.symm g)).2, e.apply_symm_apply g, _, div_ne_zero (ha _) (v _).1.ne_zero,
         ideal_image_eq_of_eq_mul_tau (hE _) (hL _)⟩)
   have h_sum : ∑ c, (τ c).logPeriod = classNumber (QuadField d) *
@@ -449,7 +449,8 @@ lemma CMLattice.sum_kronecker_terms {E : ClassGroup (𝓞 (QuadField d)) → CML
     have h_re := congrArg Complex.re hmean
     rw [e.symm.sum_comp (fun c ↦ (τ c).logPeriod)] at h_re
     simp only [ofReal_re, sub_re, one_mul] at h_re
-    have hχ := quadTwist_ne_one (N := 1) 1 d (by grind [PrimeSevenModEight]) (by simp)
+    have hχ := DirichletCharacter.legendreTwist_ne_one (N := 1) 1 d
+      (by grind [PrimeSevenModEight]) (by simp)
     rw [chowlaSelbergConst, entireL, ite_eq_right hχ, logDeriv_apply]
     field_simp [classNumber_ne_zero] at h_re
     linarith

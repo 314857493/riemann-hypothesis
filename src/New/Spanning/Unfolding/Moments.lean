@@ -277,12 +277,11 @@ lemma hilbertSchmidtNorm_besselTranslate_comp [HasPrimitiveRoot5040 E] {t : S.Re
   have h_adjoint : (S.besselTranslate t).adjoint * S.besselTranslate t = 1 := by
     rw [adjoint_besselTranslate, ← besselTranslate_mul (inv_mem ht) ht, inv_mul_cancel,
       besselTranslate_one]
-  have h_norm (x : EuclideanSpace ℂ (S.Classes × S.BesselCoord)) :
-      ‖S.besselTranslate t x‖ = ‖x‖ := by
-    rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), ← LinearMap.adjoint_inner_right, ← mul_apply_eq_comp,
-      h_adjoint, one_apply_eq_self, ← norm_eq_sqrt_re_inner]
-  exact le_antisymm (hilbertSchmidtNorm_le_of_norm_le fun x ↦ (h_norm (A x)).le)
-    (hilbertSchmidtNorm_le_of_norm_le fun x ↦ (h_norm (A x)).ge)
+  have h_inner (x y : EuclideanSpace ℂ (S.Classes × S.BesselCoord)) :
+      ⟪S.besselTranslate t x, S.besselTranslate t y⟫_ℂ = ⟪x, y⟫_ℂ := by
+    rw [← LinearMap.adjoint_inner_right, ← mul_apply_eq_comp, h_adjoint, one_apply_eq_self]
+  exact LinearMap.frobenius_linearIsometry_comp
+    ((S.besselTranslate t).isometryOfInner h_inner) A
 
 /-- Let `S` be admissible filling data over a CM field `E` with a primitive `5040`-th root of unity.
 The trace of `r_ψ(s) = besselTranslate s` is a sum over classes `c` and Bessel coordinates `i`. Each

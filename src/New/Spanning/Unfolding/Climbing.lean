@@ -280,6 +280,31 @@ namespace New.Filling
 open NumberField Matrix Valued
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
 
+/-- The diagonal matrix with `a ∈ O` at `o` and `1` elsewhere has entries in the subring `O`. -/
+lemma isIntMatrix_scaleAt {A κ : Type*} [CommRing A] [DecidableEq κ] {O : Subring A} {a : A}
+    (ha : a ∈ O) (o : κ) : IsIntMatrix O (scaleAt a o) := by
+  simp [ha, IsIntMatrix, diagonal, ite_mem]
+
+/-- Multiplication by the middle inclusion matrix gives an integral matrix if and only if dividing
+row `k₀` by `S.piN` gives an integral matrix. -/
+lemma isIntMatrix_middleInclusionMatrix_mul_iff_scaleAt {m : Type*} {l : Matrix 𝔰.κ m (𝔸f E)} :
+    IsIntMatrix (Ô E) (middleInclusionMatrix 𝔰 S.piN * l) ↔
+      IsIntMatrix (Ô E) (scaleAt S.piN⁻¹.val 𝔰.k₀ * l) := by
+  -- The product has the rows of `l` outside `k₀`, row `k₀` times `star piN`, and row `k₀` times
+  -- `-piN⁻¹`. As `piN` and `star piN` are integral, the last row decides for row `k₀`.
+  have h_rows : IsIntMatrix (Ô E) (middleInclusionMatrix 𝔰 S.piN * l) ↔
+      IsIntMatrix (Ô E) (scaleAt (star S.piN.val) 𝔰.k₀ * l) ∧
+        ∀ j : m, S.piN⁻¹.val * l 𝔰.k₀ j ∈ Ô E := by
+    simp [middleInclusionMatrix, IsIntMatrix, Matrix.mul_apply]
+  rw [h_rows]
+  constructor
+  · rintro ⟨h_top, h_div⟩
+    exact isIntMatrix_scaleAt_mul_iff.2 ⟨h_div, (isIntMatrix_scaleAt_mul_iff.1 h_top).2⟩
+  · intro h
+    obtain ⟨h_int, h_row⟩ := (isIntMatrix_scaleAt_inv_mul_iff S.piN_mem).1 h
+    exact ⟨(isIntMatrix_scaleAt (star_mem_Ô S.piN_mem) 𝔰.k₀).mul h_int,
+      fun j ↦ mem_span_unit_iff.1 (h_row j)⟩
+
 /-- Let `S.piN` be the integral idele of the filling data `S`, and let `l` be a matrix over the
 finite adeles with rows indexed by `𝔰.κ`; a matrix is integral (`IsIntMatrix (Ô E)`) if its entries
 are integral finite adeles. The columns of `middleInclusionMatrix 𝔰 S.piN` are the orthonormal basis
@@ -287,39 +312,9 @@ vectors of `X₀` in the lattice basis of `X₀ ⊕ ⟨z⟩`. Its product with `
 integral and every entry of row `k₀` of `l` is `S.piN` times an integral adele. -/
 lemma isIntMatrix_middleInclusionMatrix_mul_iff {m : Type*} {l : Matrix 𝔰.κ m (𝔸f E)} :
     IsIntMatrix (Ô E) (middleInclusionMatrix 𝔰 S.piN * l) ↔
-      IsIntMatrix (Ô E) l ∧ ∀ j : m, l 𝔰.k₀ j ∈ Ô E ∙ S.piN.val := by
-  -- The product has the rows of `l` outside `k₀`, row `k₀` times `star piN`, and row `k₀` times
-  -- `-piN⁻¹`. As `piN` and `star piN` are integral, the last row decides for row `k₀`.
-  have h_rows : IsIntMatrix (Ô E) (middleInclusionMatrix 𝔰 S.piN * l) ↔
-      IsIntMatrix (Ô E) (scaleAt (star S.piN.val) 𝔰.k₀ * l) ∧
-        ∀ j : m, S.piN⁻¹.val * l 𝔰.k₀ j ∈ Ô E := by
-    simp [middleInclusionMatrix, IsIntMatrix, Matrix.mul_apply]
-  rw [h_rows, isIntMatrix_scaleAt_mul_iff]
-  constructor
-  · rintro ⟨⟨-, h_other⟩, h_div⟩
-    have h_row (j : m) : l 𝔰.k₀ j ∈ Ô E := by
-      simpa using mul_mem S.piN_mem (h_div j)
-    have h_int : IsIntMatrix (Ô E) l := by
-      intro i j
-      grind
-    exact ⟨h_int, fun j ↦ mem_span_unit_iff.2 (h_div j)⟩
-  · rintro ⟨h_int, h_span⟩
-    have h_star (j : m) : star S.piN.val * l 𝔰.k₀ j ∈ Ô E :=
-      mul_mem (star_mem_Ô S.piN_mem) (h_int 𝔰.k₀ j)
-    have h_div (j : m) : S.piN⁻¹.val * l 𝔰.k₀ j ∈ Ô E := mem_span_unit_iff.1 (h_span j)
-    exact ⟨⟨h_star, fun i _ j ↦ h_int i j⟩, h_div⟩
-
-/-- If `l` stays integral after dividing its row `k₀` by `S.piN`, then the product of
-`middleInclusionMatrix 𝔰 S.piN` with `l` is integral. -/
-lemma isIntMatrix_middleInclusionMatrix_mul_of_scaleAt {m : Type*} {l : Matrix 𝔰.κ m (𝔸f E)}
-    (hl : IsIntMatrix (Ô E) (scaleAt S.piN⁻¹.val 𝔰.k₀ * l)) :
-    IsIntMatrix (Ô E) (middleInclusionMatrix 𝔰 S.piN * l) := by
-  obtain ⟨h_div, h_other⟩ := isIntMatrix_scaleAt_mul_iff.1 hl
-  refine S.isIntMatrix_middleInclusionMatrix_mul_iff.2
-    ⟨fun i j ↦ ?_, fun j ↦ mem_span_unit_iff.2 (h_div j)⟩
-  obtain rfl | hi := eq_or_ne i 𝔰.k₀
-  · simpa using mul_mem S.piN_mem (h_div j)
-  · exact h_other i hi j
+      IsIntMatrix (Ô E) l ∧ ∀ j : m, l 𝔰.k₀ j ∈ Ô E ∙ S.piN.val :=
+  S.isIntMatrix_middleInclusionMatrix_mul_iff_scaleAt.trans
+    (isIntMatrix_scaleAt_inv_mul_iff S.piN_mem)
 
 /-- The blocks follow `𝔰.BesselIndex = Fin ϱ ⊕ (𝔰.κ ⊕ Unit) ⊕ Fin ϱ`. The image of `k` in the large
 unitary group, in the lattice basis, differs from `1` only in the block with rows `𝔰.κ ⊕ Unit` and
@@ -351,11 +346,6 @@ lemma forall_inclHFin_sub_one_iff {k : U (1 : Matrix 𝔰.κ 𝔰.κ (𝔸f E))}
   rw [inclHFin_sub_one_eq]
   simp [hP]
 
-/-- The diagonal matrix with `a ∈ O` at `o` and `1` elsewhere has entries in the subring `O`. -/
-lemma isIntMatrix_scaleAt {A κ : Type*} [CommRing A] [DecidableEq κ] {O : Subring A} {a : A}
-    (ha : a ∈ O) (o : κ) : IsIntMatrix O (scaleAt a o) := by
-  simp [ha, IsIntMatrix, diagonal, ite_mem]
-
 /-- Let `p` be an integral idele such that at each place `p` or its conjugate is a unit. Let `L` be
 the lattice of integral vectors whose coordinate `o` is divisible by `p`; its dual `L^∨` consists of
 the vectors that are integral except for a denominator `p̄` in that coordinate. A finite adelic
@@ -371,11 +361,10 @@ lemma mem_congruenceGL_iff_isIntMatrix_scaleAt {κ : Type*} [Fintype κ] [Decida
   have h_row : IsIntMatrix (Ô E) (scaleAt p⁻¹.val o * (k.val.val - 1)) := by
     simpa +contextual [Matrix.mul_assoc, ← star_mul] using
       hM.mul (isIntMatrix_scaleAt (star_mem_Ô hp_int) o)
-  have h_sub : IsIntMatrix (Ô E) (k.val.val - 1) := by
-    simpa +contextual [← Matrix.mul_assoc] using (isIntMatrix_scaleAt hp_int o).mul h_row
-  refine ⟨mem_stdLevel.2 ?_, fun _ j ↦ mem_span_unit_iff.2 ?_⟩
-  · simpa [IsIntMatrix] using h_sub.add .one
-  · simpa using h_row o j
+  obtain ⟨h_sub, h_congr⟩ : IsIntMatrix (Ô E) (k.val.val - 1) ∧
+      ∀ j, (k.val.val - 1) o j ∈ Ô E ∙ p.val :=
+    (isIntMatrix_scaleAt_inv_mul_iff hp_int).1 h_row
+  exact ⟨mem_stdLevel.2 (by simpa [IsIntMatrix] using h_sub.add .one), fun _ ↦ h_congr⟩
 
 /-- An element `x` of the large unitary group lies in the stabilizer of the lattice iff `x - 1` is
 integral: an isometry of a unimodular form with `x - 1` integral has an integral inverse. -/
@@ -401,10 +390,7 @@ lemma inclHFin_mem_latticeStabilizer_iff {k : U (1 : Matrix 𝔰.κ 𝔰.κ (�
     (S.N_split w).imp_right And.right
   rw [mem_latticeStabilizer_iff_isIntMatrix_sub_one, h_mid,
     mem_congruenceGL_iff_isIntMatrix_scaleAt S.piN 𝔰.k₀ S.piN_mem h_unit]
-  refine ⟨fun hM ↦ ?_, S.isIntMatrix_middleInclusionMatrix_mul_of_scaleAt⟩
-  obtain ⟨h_int, h_row⟩ := S.isIntMatrix_middleInclusionMatrix_mul_iff.1 hM
-  exact isIntMatrix_scaleAt_mul_iff.2
-    ⟨fun j ↦ mem_span_unit_iff.1 (h_row j), fun i _ j ↦ h_int i j⟩
+  exact S.isIntMatrix_middleInclusionMatrix_mul_iff_scaleAt
 
 /-- Let `k` be a unitary matrix for the standard form on `X₀`, with basis indexed by `𝔰.κ`, over the
 finite adeles. The embedding `S.inclHFin` sends it to the finite adelic unitary group of the whole

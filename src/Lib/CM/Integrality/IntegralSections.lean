@@ -404,6 +404,26 @@ lemma exists_polynomial_of_even {f : ℂ → ℂ} {m : ℕ} (hf : f ∈ C.sectio
     congrFun (C.eq_of_mem_sections_of_eq_off_translate hf (by fun_prop) h_off),
     C.taylorVia_eq_of_eq_theta_pow_mul_eval h_eq⟩
 
+/-- A degree-`N` isogeny pulls a height bound of degree `n` back to one of degree `n * N`. -/
+lemma norm_comp_mul_le_naiveHeight_pow {C' : CMLattice d} {a : ℂ} {N n : ℕ}
+    (h : C.IsIsogeny C'.periodPair a N)
+    (hf : ∀ w : ℂ, ‖ιₚ (f w)‖ ≤ C'.naiveHeight w ^ n) (z : ℂ) :
+    ‖ιₚ (f (a * z))‖ ≤ C.naiveHeight z ^ (n * N) := by
+  refine (hf (a * z)).trans ?_
+  rw [mul_comm n N, pow_mul]
+  exact pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h z) n
+
+/-- Pulling an even height-bounded section back along an isogeny gives an integral polynomial
+expansion in degree `n * N`, where `n` is the degree of the section and `N` that of the isogeny. -/
+lemma exists_polynomial_of_even_comp_mul {C' : CMLattice d} {a : ℂ} {N n : ℕ}
+    (h : C.IsIsogeny C'.periodPair a N) (hf : f ∈ C'.sections n)
+    (h_le : ∀ w : ℂ, ‖ιₚ (f w)‖ ≤ C'.naiveHeight w ^ n) (h_even : f.Even) :
+    ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (n * N) (fun z : ℂ ↦ f (a * z)) R := by
+  have h_mem : (fun z : ℂ ↦ f (a * z)) ∈ C.sections (n * N) := C.comp_mul_mem_sections h hf
+  have h_comp_even : Function.Even fun z : ℂ ↦ f (a * z) := fun z ↦ by
+    simpa only [mul_neg] using h_even (a * z)
+  exact C.exists_polynomial_of_even h_mem (C.norm_comp_mul_le_naiveHeight_pow h h_le) h_comp_even
+
 /-- Let `f` be a combination, with coefficients integral in `ℂ_p`, of monomials of degree `m`.
 Then `f` is analytic at `0` and its Taylor series lies in `θ ^ m 𝒪[[y]]`, where
 `𝒪[[y]] = integralSeriesRing` is the ring of integral power series in the Taylor series of

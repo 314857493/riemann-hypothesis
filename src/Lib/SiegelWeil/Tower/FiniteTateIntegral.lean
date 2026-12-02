@@ -221,9 +221,13 @@ of `𝔠.character` times the `x`-th power of the module. -/
 def finTateIntegrand (x : ℝ) (a : (𝔸f E)ˣ) : ℂ :=
   lineFinFactor 𝔠 1 a * 𝔠.character.baseChange.finPart a * (finIdeleAbs a ^ x : ℝ)
 
+section FinTateHaar
+
+variable (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ]
+
 /-- A Haar measure `ρ` of the finite ideles gives positive real measure to the group of ideles
 whose components at all places are units. -/
-lemma measureReal_idelesUnitOff_empty_pos (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ] :
+lemma measureReal_idelesUnitOff_empty_pos :
     0 < ρ.real (idelesUnitOff (K := E) ∅) :=
   ENNReal.toReal_pos ((isOpen_idelesUnitOff ∅).measure_ne_zero ρ ⟨1, one_mem _⟩)
     isCompact_idelesUnitOff_empty.measure_ne_top
@@ -232,7 +236,7 @@ lemma measureReal_idelesUnitOff_empty_pos (ρ : Measure (𝔸f E)ˣ) [IsHaarMeas
 ideles is integrable. It is the finite factor times the base change of `ν = 𝔠.character` times the
 `x`-th power of the module. Its integral is the partial `L`-value `L^S(x, ν)`, for
 `S = 𝔠.ramifiedPlaces`, times the `ρ`-volume of the unit ideles `idelesUnitOff ∅`. -/
-lemma integral_finTateIntegrand (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ] {x : ℝ} (hx : 1 < x) :
+lemma integral_finTateIntegrand {x : ℝ} (hx : 1 < x) :
     Integrable (finTateIntegrand 𝔠 x) ρ ∧
       ∫ a : (𝔸f E)ˣ, finTateIntegrand 𝔠 x a ∂ρ = 𝔠.character.L 𝔠.ramifiedPlaces x * ρ.real
         (idelesUnitOff (K := E) ∅) := by
@@ -244,6 +248,8 @@ lemma integral_finTateIntegrand (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ] {x
     (h_local := fun a a' ↦ lineFinFactor_congr 𝔠)
   unfold finTateIntegrand AutChar.L
   simpa only [inter_univ] using h_tate x hx
+
+end FinTateHaar
 
 /-- The partial `L`-function of a split tame character is continuous on `[1, ∞)`, as a character of
 nonzero weight is not trivial. -/

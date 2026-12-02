@@ -114,22 +114,24 @@ lemma IsIntegralAbove.norm_le_one {y : E} (hy : IsIntegralAbove p y) (σ : E →
     ‖σ y‖ ≤ 1 :=
   (isEquiv_placeOfEmb σ).le_one_iff_le_one.2 (hy _ (natCast_mem_placeOfEmb σ))
 
+variable [PadicPlace p]
+
 /-- If `y` is integral above `p`, then the complex conjugate of its image under any complex
 embedding `τ` has norm at most one in `ℂ_p`, read there by `ιₚ`. -/
-lemma IsIntegralAbove.norm_conj_le_one [PadicPlace p] {y : E} (hy : IsIntegralAbove p y)
+lemma IsIntegralAbove.norm_conj_le_one {y : E} (hy : IsIntegralAbove p y)
     (τ : E →+* ℂ) : ‖ιₚ (conj (τ y))‖ ≤ 1 :=
   hy.norm_le_one (ιₚ.comp ((starRingEnd ℂ).comp τ))
 
 /-- The coefficients of the linear forms `u_j† z` of a family of vectors, read in `ℂ_p` by `ιₚ`. -/
-noncomputable def daggerForms [PadicPlace p] (u : J → n → E) (j : J) (x : InfinitePlace E × n) :
+noncomputable def daggerForms (u : J → n → E) (j : J) (x : InfinitePlace E × n) :
     ℂ_[p] :=
   ιₚ (dagger (u j) x)
 
 /-- For a resolution datum `(u, m)` and integral `ℂ_p` lifts `ν`, `μ` of the frame and
 dual-form values at `x`, the weighted sum `∑ j, m j * ν j * μ j y` equals `1` if `x = y` and
 `0` otherwise. -/
-private lemma sum_mul_valRingCp_eq_ite [PadicPlace p]
-    {u : J → n → E} {m : J → ℕ} (hu : IsResolution u m) (x : InfinitePlace E × n)
+private lemma sum_mul_valRingCp_eq_ite {u : J → n → E} {m : J → ℕ} (hu : IsResolution u m)
+    (x : InfinitePlace E × n)
     {ν : J → valRingCp p} {μ : J → InfinitePlace E × n → valRingCp p}
     (hν : ∀ j : J, (ν j : ℂ_[p]) = ιₚ (Φ x.1 (u j x.2)))
     (hμ : ∀ (j : J) (y : InfinitePlace E × n), (μ j y : ℂ_[p]) = daggerForms u j y)
@@ -142,7 +144,7 @@ with coordinates `Φ w (u j c)`, and fix `x = (w, c)`. Suppose the integral elem
 are the images of `Φ w (u j c)` under the embedding `ιₚ` of `ℂ`, and the integral vectors `μ j` are
 the coefficients `daggerForms u j` of the forms `u_j† z`, read in `ℂ_p` by `ιₚ`. Then
 `∑ m_j ν_j (μ_j z) = z_x` as power series over the valuation ring `valRingCp p` of `ℂ_p`. -/
-lemma IsResolution.sum_smul_linearSeries [PadicPlace p] [Fintype n] {u : J → n → E} {m : J → ℕ}
+lemma IsResolution.sum_smul_linearSeries [Fintype n] {u : J → n → E} {m : J → ℕ}
     (hu : IsResolution u m) (x : InfinitePlace E × n) {ν : J → valRingCp p}
     {μ : J → InfinitePlace E × n → valRingCp p}
     (hν : ∀ j : J, (ν j : ℂ_[p]) = ιₚ (Φ x.1 (u j x.2)))
@@ -158,7 +160,7 @@ order two, stable under the ring of integers of `ℚ(√-d)` if `d ≠ 0`; `C.θ
 translate by `t` of its sigma function, normalized by `θ(0) = 1`; `taylorVia ιₚ f` is the Taylor
 series of `f` at `0`, its coefficients read in `ℂ_p` by the embedding `ιₚ` of `ℂ`; and
 `linearSeries (μ j)` is the linear form `μ_j z = ∑ μ j x * z x`. -/
-noncomputable def CMLattice.thetaProd [PadicPlace p] {d : ℕ} (C : CMLattice d) {X : Type}
+noncomputable def CMLattice.thetaProd {d : ℕ} (C : CMLattice d) {X : Type}
     [Fintype X] (μ : J → X → ℂ_[p]) (m : J → ℕ) : MvPowerSeries X ℂ_[p] :=
   ∏ j : J, (taylorVia ιₚ C.θ).subst (linearSeries (μ j)) ^ m j
 

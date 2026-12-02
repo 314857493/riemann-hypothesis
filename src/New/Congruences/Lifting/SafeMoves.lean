@@ -598,6 +598,10 @@ private lemma phi_smul_sum_cutDist {cut : k.Letter → Prop} {l : k.Letter → �
   have hl_succ : l j = cutDist cut l (j.stepBack 1) + 1 := eq_ite_add_one_of_isLeast_cut hl_least j
   rw [h_frob, h_stepBack, hl_succ, pow_succ' φ, mul_smul]
 
+namespace SidePairing
+
+variable {c' : S'.paramLattice} {P : S.SidePairing S'} {κ e e' η : ℕ}
+
 /-- For a pairing `P` of the sides `S` and `S'` (with Frobenius `φ` and Eisenstein polynomial
 `E`), there exist intermediate points `w` over `p ^ e c` and `w'` over `p ^ e' c'` (`LiesOver`)
 with a safe path (`P.IsSafePath κ`) at any letter `j` from `φ ^ l j` of the points at
@@ -606,8 +610,7 @@ with a safe path (`P.IsSafePath κ`) at any letter `j` from `φ ^ l j` of the po
 every letter `j`, and at every cut `j`, `p ^ κ * E ^ t j` kills the cokernel of `P.tateDualSide`,
 `x j` and `x' j` are standard points over `p ^ e c` and `p ^ e' c'`, and one side has a stop while
 the other moves safely from `φ ^ l j` of its point at `j.stepBack (l j)`. -/
-private lemma SidePairing.exists_isSafePath_of_cutDist {c' : S'.paramLattice}
-    {P : S.SidePairing S'} {κ e e' η : ℕ} {cut : k.Letter → Prop} {l t : k.Letter → ℕ}
+private lemma exists_isSafePath_of_cutDist {cut : k.Letter → Prop} {l t : k.Letter → ℕ}
     {x : k.Letter → S.extensionLattice.Ambient} {x' : k.Letter → S'.extensionLattice.Ambient}
     (hl_pos : ∀ j : k.Letter, 0 < l j) (hl_cut : ∀ j : k.Letter, cut (j.stepBack (l j)))
     (h_kill : ∀ j : k.Letter, cut j → P.tateDualSide.KillsCokernel j κ (t j))
@@ -655,8 +658,7 @@ the Frobenius and `E` is the Eisenstein polynomial of the chart. Assume:
 
 Then for `N ≥ e + e' + κ` the cup product of `S.cocycleMap c` and `p ^ N • S'.cocycleMap c'` under
 `P` is the coboundary of a continuous cochain. -/
-lemma SidePairing.isScaledCupCoboundary_of_stops {c' : S'.paramLattice} {P : S.SidePairing S'}
-    {κ e e' η N : ℕ} (cut : k.Letter → Prop) (l t : k.Letter → ℕ)
+lemma isScaledCupCoboundary_of_stops {N : ℕ} (cut : k.Letter → Prop) (l t : k.Letter → ℕ)
     (x : k.Letter → S.extensionLattice.Ambient) (x' : k.Letter → S'.extensionLattice.Ambient)
     (hl_least : ∀ i : k.Letter, IsLeast {a : ℕ | 0 < a ∧ cut (i.stepBack a)} (l i))
     (h_kill : ∀ i : k.Letter, cut i → P.tateDualSide.KillsCokernel i κ (t i))
@@ -702,8 +704,7 @@ have a stop at `i`, a point over the same constant with orders `stopOrders η 1`
 rests there, the other side moves safely to its point at `i` from `φ` of its point at the letter
 `i.stepBack 1` before. Then for `N ≥ e + e' + κ` the cup product of `S.cocycleMap c` and
 `p ^ N • S'.cocycleMap c'` is the coboundary of a continuous cochain. -/
-lemma SidePairing.isScaledCupCoboundary_of_stops_at_all_letters {c' : S'.paramLattice}
-    {P : S.SidePairing S'} {κ e e' t η N : ℕ}
+lemma isScaledCupCoboundary_of_stops_at_all_letters {t N : ℕ}
     (x : k.Letter → S.extensionLattice.Ambient) (x' : k.Letter → S'.extensionLattice.Ambient)
     (h_kill : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ t)
     (hx : ∀ i : k.Letter, x i ∈ S.standardPoints c i e t η 1)
@@ -716,6 +717,8 @@ lemma SidePairing.isScaledCupCoboundary_of_stops_at_all_letters {c' : S'.paramLa
   exact P.isScaledCupCoboundary_of_stops (fun _ ↦ True) (fun _ ↦ 1) (fun _ ↦ t) x x'
     (fun _ ↦ h_least)
     (fun i _ ↦ h_kill i) (fun i _ ↦ hx i) (fun i _ ↦ hx' i) (fun i _ ↦ h_stop i) hN
+
+end SidePairing
 
 /-- If `Q` holds at the jumps at the letter `i`, it holds at the jumps at `i.stepBack a` for all
 `a < 1`, that is, for `a = 0`. -/
@@ -849,6 +852,21 @@ lemma low_or_far_of_fitsWindows {η β V : ℕ} {σ : ℤˣ} {U : Finset ℤ} {u
     (hU : FitsWindows η σ β V U) (hu : u ∈ U) :
     -η ≤ u ∧ u ≤ η ∨ β ≤ u ∧ u ≤ β + V ∨ β ≤ -u ∧ -u ≤ β + V :=
   (hU u hu).imp_right (Or.imp And.right And.right)
+
+/-- A point with pole bound `t` improved by its depth has pole bound `η` at a plain cut if its
+depth suffices there and either `t = 0` or the far window starts beyond `t`. -/
+lemma mem_pointsOver_plainDepth_of_fitsWindows {t η β V l h₀ e : ℕ} {σ : ℤˣ} {d : ℕ → ℤ → ℤ}
+    {x : S.extensionLattice.Ambient} (hU : FitsWindows η σ β V (S.jumpSet i)) (ht : t = 0 ∨ t < β)
+    (hx : x ∈ S.pointsOver c i e (improvedOrders (raisedOrdersAtZero (-t)) d) d)
+    (hd : ∀ a u, plainDepth t η l h₀ a u ≤ d a u) :
+    x ∈ S.pointsOver c i e (raisedOrdersAtZero (-η)) (plainDepth t η l h₀) := by
+  have h_gap (u) (hu : u ∈ S.jumpSet i) : -(t : ℤ) ≤ u → -(η : ℤ) ≤ u := by
+    obtain h | h | h := low_or_far_of_fitsWindows hU hu <;> omega
+  have h_depth (a u) : raisedOrdersAtZero 0 a u ≤ d a u := by
+    grind [hd a u, raisedOrdersAtZero, plainDepth, standardDepth]
+  have h_pole := mem_pointsOver_raisedOrdersAtZero_of_gap hx (Int.natCast_nonneg η) h_gap
+    (fun a u _ ↦ by grind [h_depth a u, raisedOrdersAtZero]) (fun a u _ ↦ h_depth a u)
+  exact mem_pointsOver_of_le h_pole (fun _ _ _ ↦ le_rfl) fun a u _ ↦ hd a u
 
 /-- In opposite windows two low jumps sum to at most `2η` in absolute value, and two far
 jumps sum to at most `W`. If only one is far, the absolute value of their sum lies between

@@ -55,12 +55,18 @@ the entries `(i, k)` with `w' i = w k` are kept and the others are replaced by `
 def degreeZeroPart (w' : ι' → ℤ) (w : ι → ℤ) (A : Matrix ι' ι R) : Matrix ι' ι R :=
   of fun i k ↦ if w' i = w k then A i k else 0
 
-lemma degreeZeroPart_apply (A : Matrix ι' ι R) (i : ι') (k : ι) :
+section DegreeZeroApply
+
+variable (A : Matrix ι' ι R)
+
+lemma degreeZeroPart_apply (i : ι') (k : ι) :
     degreeZeroPart w' w A i k = if w' i = w k then A i k else 0 := rfl
 
-lemma hasDegreeGe_degreeZeroPart (A : Matrix ι' ι R) :
+lemma hasDegreeGe_degreeZeroPart :
     HasDegreeGe w' w 0 (degreeZeroPart w' w A) :=
   fun i k h_lt ↦ by rw [degreeZeroPart_apply, ite_eq_right (by lia)]
+
+end DegreeZeroApply
 
 /-- If `A i k = 0` whenever `w' i < w k`, then removing the part of degree `0` from `A` leaves a
 matrix whose entries vanish whenever `w' i ≤ w k`. -/
@@ -199,7 +205,7 @@ private lemma hasDegreeGe_sub_one_of_gram_eq {w : ι → ℤ} {G G' G₀ n : Mat
     (h_agree : ∀ {i j : ι}, 0 ≤ w i + w j → G₀ i j = G i j) (hn_gram : nᴴ * G * n = G₀)
     (hn_col : ∀ (i : ι) {j : ι}, 0 ≤ w j → n i j = (1 : Matrix ι ι (𝔸f E)) i j) :
     HasDegreeGe w w 1 (n - 1) := by
-  intro i j h_lt
+  intro i j _
   obtain hj | hj := le_or_gt 0 (w j)
   · simp [hn_col i hj]
   -- The rows of `G * n` of weight at least `0` are those of `G₀`.

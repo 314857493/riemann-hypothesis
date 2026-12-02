@@ -34,12 +34,18 @@ open Complex Real Function Periodic ModularForm
 
 namespace New
 
+section LatticeScaling
+
+variable {L : PeriodPair} {a : ℂ} {τ : UpperHalfPlane} {e : ℤ × ℤ ≃ L.lattice}
+  (hL : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) (ha : a ≠ 0)
+  (h_area : L.area = ‖a‖ ^ 2 * τ.im)
+
+include hL ha h_area
+
 /-- If the lattice of `L` is `a (ℤ τ + ℤ)`, enumerated by `e`, then the logarithmic period of `τ` is
 `log A - log π + log |g₂³ - 27 g₃²| / 6`, `A` being the area of `L`. This uses
 `g₂³ - 27 g₃² = (2 π / a)^12 * q * ∏ (1 - q^(j+1))^24` and `|q| = exp (-2 π Im τ)`. -/
-lemma logPeriod_eq_of_eq_mul_tau {L : PeriodPair} {a : ℂ} {τ : UpperHalfPlane}
-    {e : ℤ × ℤ ≃ L.lattice} (hL : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) (ha : a ≠ 0)
-    (h_area : L.area = ‖a‖ ^ 2 * τ.im) :
+lemma logPeriod_eq_of_eq_mul_tau :
     UpperHalfPlane.logPeriod τ =
       Real.log L.area - Real.log π + Real.log ‖L.g₂ ^ 3 - 27 * L.g₃ ^ 2‖ / 6 := by
   have hy := τ.im_pos
@@ -55,5 +61,7 @@ lemma logPeriod_eq_of_eq_mul_tau {L : PeriodPair} {a : ℂ} {τ : UpperHalfPlane
     show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
   push_cast
   ring
+
+end LatticeScaling
 
 end New
