@@ -572,7 +572,7 @@ theorem exists_isUnitaryCasimirGe_generatedModule (hu : IsUnitaryRep A π B)
   refine ⟨σ, σ_apply, ?_⟩
   change IsUnitaryCasimirGe l (σ.generatedModule x)
   refine ⟨?_, fun y ↦ ?_⟩
-  · rintro a b ⟨y, hy⟩ ⟨z, hz⟩
+  · rintro a b ⟨y, _⟩ ⟨z, _⟩
     obtain ⟨u, rfl⟩ := jι.surjective_rangeRestrict y
     obtain ⟨w, rfl⟩ := jι.surjective_rangeRestrict z
     have gen_apply (Y : Matrix n n ℂ) (u : M) (hu_mem : jι.rangeRestrict u ∈ σ.filtration 1 x 0) :
@@ -637,7 +637,7 @@ theorem coeff_eq_dsCoeff_of_isKHighest (hg : l.HasLargeGap A) (hu : IsUnitaryRep
   have coef_apply (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)) :
       coef g w = B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g := rfl
   have is_coef : P.IsCoeffMap coef := by
-    rintro g Y ⟨⟨y, hy⟩, w⟩ t
+    rintro g Y ⟨⟨y, _⟩, w⟩ t
     obtain ⟨u, rfl⟩ := jι.surjective_rangeRestrict y
     simp only [coef_apply, P_apply, WithLp.toLp_fst, WithLp.toLp_snd, gen_apply]
     refine .sub ?_ (.const_mul _ (hasDerivAt_rightDeriv_expU ..))
