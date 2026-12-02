@@ -15,7 +15,7 @@ public import Lib.General.Analysis.GaussianIntegral
 # Matrices near the identity: Jacobi's formula and norm estimates
 
 This file collects known facts on complex matrices near the identity.
-It proves Jacobi's formula for the derivative of the determinant at the identity.
+It applies Jacobi's formula at the identity to real curves of complex matrices.
 Estimates in the Hilbert–Schmidt norm, which is the norm of all matrices in this file, control the
 inverse and the logarithm of `1 + X`.
 A matrix at distance less than `1` from the identity is accretive.
@@ -42,14 +42,9 @@ noncomputable section
 lemma New.hasDerivAt_det_of_eq_one {n : Type*} [Fintype n] [DecidableEq n] {γ : ℝ → Matrix n n ℂ}
     {Y : Matrix n n ℂ} {s : ℝ} (hγ_one : γ s = 1) (hγ_deriv : HasDerivAt γ Y s) :
     HasDerivAt (fun t : ℝ ↦ (γ t).det) Y.trace s := by
-  -- The determinant is a continuous multilinear function `D` of the rows.
-  let D : ContinuousMultilinearMap ℝ (fun _ : n ↦ n → ℂ) ℂ :=
-    ⟨(Matrix.detRowAlternating (n := n) (R := ℂ)).toMultilinearMap.restrictScalars ℝ,
-      continuous_id.matrix_det⟩
-  refine ((D.hasFDerivAt _).comp_hasDerivAt s hγ_deriv).congr_deriv ?_
-  -- Its derivative at `1` replaces one row of `1` at a time by that row of `Y`; this gives `Y i i`.
-  calc D.linearDeriv (γ s) Y = ∑ i, ((γ s).updateRow i (Y i)).det := sum_apply ..
-    _ = Y.trace := by simp [hγ_one, ← Matrix.cramer_transpose_apply, Matrix.trace]
+  open scoped Matrix.Norms.Operator in
+  have hdet := (Matrix.hasFDerivAt_det_one (n := n) (𝕜 := ℂ)).restrictScalars ℝ
+  exact hdet.comp_hasDerivAt_of_eq s hγ_deriv hγ_one.symm
 
 /-!
 ## Matrices near the identity in the Hilbert–Schmidt norm
