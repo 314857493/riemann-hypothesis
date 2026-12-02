@@ -330,7 +330,7 @@ def ofSplitPlace : GL n (LocField w) →* Gf E n :=
   MonoidHom.mk' (fun g ↦ ⟨singleGL w g * star (singleGL w g⁻¹),
     singleGL_mul_star_singleGL_inv_mem_U hw g⟩) fun _ _ ↦
     Subtype.ext <| GL_ext_evalAt fun u ↦ by
-      by_cases hu : u = w <;> aesop
+      by_cases u = w <;> aesop
 
 /-- For a finite place `w` of `E` that is split over the maximal real subfield and for `g` in
 `GL_n(E_w)`, the component at `w` of the element `ofSplitPlace hw g` of `G_f` is `g`. -/
