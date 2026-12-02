@@ -160,10 +160,11 @@ lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
   -- Unfold `WittCFlat` to the Witt vectors of `CFlat`, which the rest of the proof uses.
   unfold WittCFlat at *
   let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-    mk' (ValuationRing.valuation OFlat CFlat)
+    Valued.mk' (ValuationRing.valuation OFlat CFlat)
   -- `Z` is `(g • a - a) * d` as a Witt vector of continuous functions of `g`.
   let Z : WittVector p C(Gp p, CFlat) :=
-    (mk p (fun i ↦ (⟨fun g ↦ g • a.coeff i, continuous_smul_cFlat _⟩ : C(Gp p, CFlat))) - a) * d
+    (WittVector.mk p
+        (fun i ↦ (⟨fun g ↦ g • a.coeff i, continuous_smul_cFlat _⟩ : C(Gp p, CFlat))) - a) * d
   have eval_Z (g : Gp p) :
       Z.map (ContinuousMap.evalAlgHom ℤ _ g).toRingHom = (g • a - a) * d := by aesop
   have h_coeff (g : Gp p) (i : ℕ) : ((g • a - a) * d).coeff i = Z.coeff i g :=
@@ -185,7 +186,7 @@ lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
     exact ⟨⟨c, hc_max⟩, hc⟩
   filter_upwards [(Finset.range m).eventually_all.mpr fun i _ ↦ near_one i] with g hg
   choose! c hc using hg
-  refine ⟨mk p fun i ↦ c i, mem_wittOfMaxIdeal.mpr fun i ↦ (c i).prop, ?_⟩
+  refine ⟨WittVector.mk p fun i ↦ c i, mem_wittOfMaxIdeal.mpr fun i ↦ (c i).prop, ?_⟩
   -- Compare the first `m` coefficients: the `i`-th one of `(g • a - a) * d` is `Z.coeff i g`, and
   -- that of the Witt vector of the `c i` is `Z.coeff i g - Z.coeff i 1` (`hc`), with
   -- `Z.coeff i 1 = 0`.
