@@ -326,10 +326,12 @@ lemma piPrime_sq_of_ramified {p : ℕ} [Fact p.Prime] {d : ℕ} [PadicPlace p] (
     ιₚ (piPrime d p) ^ 2 = -(p : ℂ_[p]) := by
   rw [piPrime, ite_eq_left hd, map_I_mul_sqrt_sq, ← hd]
 
+variable (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Prime] [PadicPlace p]
+
 /-- Under the embedding `ιₚ : ℂ →+* ℂ_[p]` given by a `PadicPlace p`, the number `π_p` (`√-d` if
 `p = d`, else `p`) has valuation `piPrimeValuation d p`, which is `1 / 2` for `p = d` and `1`
 otherwise. -/
-lemma norm_piPrime (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Prime] [PadicPlace p] :
+lemma norm_piPrime :
     ‖ιₚ (piPrime d p)‖ = p ^ (-piPrimeValuation d p) := by
   obtain rfl | hd := eq_or_ne p d
   · have h_norm_sq : ‖ιₚ (piPrime p p)‖ ^ 2 = ((p : ℝ) ^ (-piPrimeValuation p p)) ^ 2 :=
@@ -343,7 +345,7 @@ lemma norm_piPrime (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Prime] [Pa
 
 /-- Under the embedding `ιₚ : ℂ →+* ℂ_[p]` given by a `PadicPlace p`, the number `π_p` has
 norm less than `1`. -/
-lemma norm_piPrime_lt_one (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Prime] [PadicPlace p] :
+lemma norm_piPrime_lt_one :
     ‖ιₚ (piPrime d p)‖ < 1 := by
   rw [norm_piPrime]
   exact Real.rpow_lt_one_of_one_lt_of_neg (mod_cast (Fact.out : p.Prime).one_lt)
@@ -353,8 +355,7 @@ lemma norm_piPrime_lt_one (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Pri
 one has `v(π_p) = (q_p - 1) ρ_p`. Here `π_p = piPrime d p` is `√-d` if `p = d` and `p` otherwise,
 `q_p = primeNorm d p` is `p ^ 2` if `p` is inert in `ℚ(√-d)` and `p` otherwise, and
 `ρ_p = varpiValuation d p`, for a prime `d ≡ 7 mod 8`. -/
-lemma norm_piPrime_eq_rpow_pow (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Prime]
-    [PadicPlace p] :
+lemma norm_piPrime_eq_rpow_pow :
     ‖ιₚ (piPrime d p)‖ = ((p : ℝ) ^ (-varpiValuation d p)) ^ (primeNorm d p - 1) := by
   have hq : (1 : ℝ) < primeNorm d p := mod_cast one_lt_primeNorm d p
   have h_exponent :
@@ -365,23 +366,21 @@ lemma norm_piPrime_eq_rpow_pow (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact 
 
 /-- The image `ιₚ π_p` of the number `π_p` in the ring of integers of `ℂ_p`, for the `p`-adic
 place that is given by the instance `PadicPlace p`. -/
-noncomputable def piPrimeInt (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Prime]
-    [PadicPlace p] : valRingCp p := ⟨ιₚ (piPrime d p), (norm_piPrime_lt_one d).le⟩
+noncomputable def piPrimeInt : valRingCp p := ⟨ιₚ (piPrime d p), (norm_piPrime_lt_one d).le⟩
 
 /-- The image `piPrimeInt d` of `π_p`, viewed in `ℂ_[p]`, is `ιₚ (piPrime d p)`. -/
-lemma coe_piPrimeInt (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Prime] [PadicPlace p] :
+lemma coe_piPrimeInt :
     (piPrimeInt d : ℂ_[p]) = ιₚ (piPrime d p) := rfl
 
 /-- The norm of the image `piPrimeInt d` of `π_p` in `valRingCp p` is `p ^ (-v(π_p))`, where
 `v(π_p) = piPrimeValuation d p`. -/
-lemma norm_piPrimeInt (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Prime] [PadicPlace p] :
+lemma norm_piPrimeInt :
     ‖((piPrimeInt d : valRingCp p) : ℂ_[p])‖ = p ^ (-piPrimeValuation d p) :=
   norm_piPrime d
 
 /-- In `valRingCp p`, the ring of integers of `ℂ_p`, the image `piPrimeInt d` of the number `π_p`
 (`√-d` if `p = d`, and `p` otherwise; the prime `p` is implicit in the notation) divides `p`. -/
-lemma piPrimeInt_dvd_natCast (d : ℕ) {p : ℕ} [PrimeSevenModEight d] [Fact p.Prime]
-    [PadicPlace p] : piPrimeInt d ∣ (p : valRingCp p) := by
+lemma piPrimeInt_dvd_natCast : piPrimeInt d ∣ (p : valRingCp p) := by
   obtain rfl | hd := eq_or_ne p d
   · have h_sq := piPrime_sq_of_ramified (p := p) rfl
     exact ⟨-piPrimeInt p, Subtype.ext (by simp [coe_piPrimeInt, ← sq, h_sq])⟩
