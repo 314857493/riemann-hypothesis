@@ -408,6 +408,15 @@ theorem lintegral_eq_skewOfReal_add_hermOfReal {K : Matrix n n ℂ → ℝ≥0�
   · simp only [skewAddHerm_apply]
   · exact (hK.comp skewAddHerm.toLinearMap.continuous_of_finiteDimensional.measurable).aemeasurable
 
+/-- In the coordinates `(t, s) ↦ skewOfReal s + 2⁻¹ • hermOfReal t`, Lebesgue measure
+on complex matrices is the image of `2 ^ (-card n)` times Lebesgue measure on the pairs. -/
+theorem measurePreserving_skewAddHerm :
+    MeasurePreserving (skewAddHerm (n := n)) ((2 ^ card n : ℝ≥0∞)⁻¹ • volume) volume := by
+  have hm : Measurable (skewAddHerm (n := n)) :=
+    skewAddHerm.toLinearMap.continuous_of_finiteDimensional.measurable
+  refine ⟨hm, ext_of_lintegral _ fun K hK ↦ ?_⟩
+  rw [lintegral_map hK hm, lintegral_smul_measure, smul_eq_mul, ← lintegral_eq_comp_skewAddHerm hK]
+
 /-! ### Blocks -/
 
 /-- A hermitian matrix of size `n₁ + n₂` is given by its two diagonal blocks, which are hermitian,
