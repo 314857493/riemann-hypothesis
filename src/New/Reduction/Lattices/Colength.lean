@@ -41,23 +41,25 @@ def ColengthDvd : Prop :=
   ∀ (n : ℕ) (Φ : Fin n → V), (∀ k : Fin n, Φ k ∈ M) → ∃ m : Matrix (Fin n) (Fin n) O,
     det m ∣ z ∧ ∀ i : Fin n, ∑ k : Fin n, m i k • Φ k ∈ N
 
+namespace ColengthDvd
+
 @[simp]
-lemma ColengthDvd.of_le (hMN : M ≤ N) : ColengthDvd M N z := fun _ _ hΦ ↦
+lemma of_le (hMN : M ≤ N) : ColengthDvd M N z := fun _ _ hΦ ↦
   ⟨1, by simp, fun i ↦ by simpa [Matrix.one_apply] using hMN (hΦ i)⟩
 
 /-- Enlarging the target submodule preserves a colength divisibility bound. -/
-lemma ColengthDvd.mono_right (hMN : ColengthDvd M N z) (hNP : N ≤ P) :
+lemma mono_right (hMN : ColengthDvd M N z) (hNP : N ≤ P) :
     ColengthDvd M P z := fun n Φ hΦ ↦
   (hMN n Φ hΦ).imp fun _ ⟨hm_det, hm_mem⟩ ↦ ⟨hm_det, fun i ↦ hNP (hm_mem i)⟩
 
-lemma ColengthDvd.of_dvd (hMN : ColengthDvd M N z) (hz : z ∣ z') : ColengthDvd M N z' :=
+lemma of_dvd (hMN : ColengthDvd M N z) (hz : z ∣ z') : ColengthDvd M N z' :=
   fun n Φ hΦ ↦ (hMN n Φ hΦ).imp fun _ ⟨h_det, h_mem⟩ ↦ ⟨h_det.trans hz, h_mem⟩
 
 /-- Colength bounds multiply along chains. Let `M`, `N`, `P` be submodules of `V`, with no inclusion
 assumed. If every finite family in `M` is carried into `N` by a square matrix whose determinant
 divides `z` (this is `ColengthDvd M N z`), and likewise from `N` into `P` with `a`, then every
 finite family in `M` is carried into `P` by a square matrix whose determinant divides `z * a`. -/
-lemma ColengthDvd.trans (hMN : ColengthDvd M N z) (hNP : ColengthDvd N P a) :
+lemma trans (hMN : ColengthDvd M N z) (hNP : ColengthDvd N P a) :
     ColengthDvd M P (z * a) := by
   intro n Φ hΦ
   -- combine `Φ` by `m` into `N`, then combine the results by `m'` into `P`
@@ -73,7 +75,7 @@ lemma ColengthDvd.trans (hMN : ColengthDvd M N z) (hNP : ColengthDvd N P a) :
 carried into `N` by a square matrix whose determinant divides `z` (this is `ColengthDvd M N z`). If
 `M'`, `N'` are submodules of `U` such that `f (M') ⊆ M` and every `x ∈ M'` with `f x ∈ N` lies in
 `N'`, then the same holds for `M'`, `N'` and `z`. -/
-lemma ColengthDvd.comap (hMN : ColengthDvd M N z) (f : U →ₗ[O] V) (hM : M' ≤ M.comap f)
+lemma comap (hMN : ColengthDvd M N z) (f : U →ₗ[O] V) (hM : M' ≤ M.comap f)
     (hN : ∀ x ∈ M', f x ∈ N → x ∈ N') : ColengthDvd M' N' z := by
   intro n Φ hΦ
   obtain ⟨m, hm_det, hm_mem⟩ := hMN n (f ∘ Φ) fun k ↦ hM (hΦ k)
@@ -83,7 +85,7 @@ lemma ColengthDvd.comap (hMN : ColengthDvd M N z) (f : U →ₗ[O] V) (hM : M' �
 carried into `N` by a square matrix whose determinant divides `z` (this is `ColengthDvd M N z`). If
 `M'`, `N'` are submodules of `U` such that `M' ⊆ f (M) + N'` and `f (N) ⊆ N'`, then the same holds
 for `M'`, `N'` and `z`. -/
-lemma ColengthDvd.map (hMN : ColengthDvd M N z) (f : V →ₗ[O] U) (hM' : M' ≤ M.map f ⊔ N')
+lemma map (hMN : ColengthDvd M N z) (f : V →ₗ[O] U) (hM' : M' ≤ M.map f ⊔ N')
     (hN : N.map f ≤ N') : ColengthDvd M' N' z := by
   intro n Φ hΦ
   -- Write `Φ k = f (x k) + y k` with `x k ∈ M` and `y k ∈ N'`.
@@ -100,13 +102,15 @@ lemma ColengthDvd.map (hMN : ColengthDvd M N z) (f : V →ₗ[O] U) (hM' : M' �
 in `M` is carried into `f (M) + a • M` by a square matrix whose determinant divides `z`, and into
 `N + a • M` by one whose determinant divides `z'` (these are instances of `ColengthDvd`), then it is
 carried into `f (N) + a • M` by one whose determinant divides `z * z'`. -/
-lemma ColengthDvd.comp {f : V →ₗ[O] V} (hf_keep : M.map f ≤ M)
+lemma comp {f : V →ₗ[O] V} (hf_keep : M.map f ≤ M)
     (hf_onto : ColengthDvd M (M.map f ⊔ a • M) z) (hMN : ColengthDvd M (N ⊔ a • M) z') :
     ColengthDvd M (N.map f ⊔ a • M) (z * z') := by
   -- Push `hMN` forward by `f` and chain it after `hf_onto`; `f (a • M) ≤ a • M` because `f` keeps
   -- `M`.
   refine hf_onto.trans (hMN.map f (by order) ?_)
   grw [Submodule.map_sup, map_pointwise_smul, hf_keep]
+
+end ColengthDvd
 
 /-! ### Endomorphisms that are onto up to a bounded colength -/
 
