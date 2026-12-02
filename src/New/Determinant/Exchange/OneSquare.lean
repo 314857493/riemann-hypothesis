@@ -533,7 +533,7 @@ lemma exists_integral_upIntegrand_eq_mul_integral_lift {ν₀ : I → AutChar E}
   have h_int : ∀ (j : Case) (P : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ),
       Integrable (F j (polyVector _ P)) μA := fun ⟨i, x, f₁, f₂⟩ P ↦
     integrable_upIntegrand A U₁ U₂ _ _ _ (h𝔪 i) (hf₁ f₁) (hf₂ f₂) x.prop
-      fun N ↦ fockMoment_polyVector_ne_top N P
+      (isSchwartzVector_polyVector P)
   -- A polynomial is a sum of products `Q₁ Q₂` of polynomials on `(U₁, A)` and `(U₂, A)`.
   have h_poly (Q : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ) :
       ∃ r : ℂ, ∀ j : Case, ∫ q, F j (polyVector _ Q) q ∂μA = r * path j := by
@@ -678,7 +678,7 @@ lemma integral_integral_sum_downIntegrand (h₁ : IsPairEdge b₁' a₁' (star e
         ∂U₂.quotMeasure := by
   let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
     polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
-  have hv : IsSchwartzVector v := fun N ↦ fockMoment_polyVector_ne_top N _
+  have hv : IsSchwartzVector v := isSchwartzVector_polyVector _
   have h_int (y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing) (hy : Ψ' y ≠ 0) :
       Integrable (downIntegrand A' U₁ U₂ ν₀ (a₁' i * a₂' i) (b₁' i) f₁ f₂ y v)
         ((U₁.quotMeasure.prod U₂.quotMeasure).prod A'.quotMeasure) :=
@@ -911,7 +911,7 @@ theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul
   -- Apply the exchange identity to the Fock vector `v` of the product of `P₁'` and `P₂'`.
   let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
     polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
-  have hv : IsSchwartzVector v := fun N ↦ fockMoment_polyVector_ne_top N _
+  have hv : IsSchwartzVector v := isSchwartzVector_polyVector _
   obtain ⟨C, hC, w, hw, h_exch⟩ :=
     exchange_identity (U₁.sum U₂) A A' σ h_signs h_rank h_few_neg hμ hv
   obtain ⟨κ, hκ⟩ := exists_integral_upIntegrand_eq_mul_integral_lift A U₁ U₂ h₁ h₂ hν₀ h𝔪 hw

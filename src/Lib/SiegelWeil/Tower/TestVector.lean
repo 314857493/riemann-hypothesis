@@ -714,7 +714,7 @@ theorem exists_integral_coneIntegrand_detVector (β : Bool) {z : ℝ} (hz : 0 < 
     funext fun p ↦ coneIntegrand_detVector A X β z hn m hμ F p
   have h_integrable : Integrable ρ (Measure.haar.prod Measure.haar) := by
     have h_schwartz : IsSchwartzVector (detVector s' t' k m (liftFrame A X F)) :=
-      fun N ↦ fockMoment_polyVector_ne_top N _
+      isSchwartzVector_polyVector _
     have h_cone := (integrable_coneIntegrand A X μ β hz h_schwartz).1
     rw [h_integrand] at h_cone
     exact (integrable_smul_const h_zero).1 h_cone
