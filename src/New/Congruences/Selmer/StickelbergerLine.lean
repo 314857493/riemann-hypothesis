@@ -484,7 +484,7 @@ private lemma exists_congruence_gaussVal_mul_le {M s₀ : ℕ} (hM : Y.β < M) (
   classical
   have hN : N ≠ 0 := ((Nat.cast_pos.1 hM.pos : 0 < M).trans_le hMN).ne'
   let R₀ : (intQpBar ℓ)[X] := groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀})
-  obtain ⟨R₁, hR₁_le, h_congr⟩ : ∃ R₁ : (intQpBar ℓ)[X],
+  obtain ⟨R₁, _, h_congr⟩ : ∃ R₁ : (intQpBar ℓ)[X],
       gaussVal ρ R₁ ≤ #(J.erase P₀) * (Y.exponents.length * (2 * (ρ : ℝ≥0))) ∧
       (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) *
         groupRingEval (lineChar (x P₀).1.character) (Y.element J) - R₀ * R₁ :=

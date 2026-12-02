@@ -376,7 +376,7 @@ lemma dualSelmer_frob_add_conj_frob_eq_zero (hy : y ∈ T.dualSelmer hp hV hN ha
       isTameGeneratorFor := isTameGeneratorFor_conjGal_inv hP_data.isPlaceOver hδ }
   have h_ram : (unionWithConj T.places ((insert P J).erase P₀) : Set (FinPlace E)) ⊆
       unionWithConj T.places (J.erase P₀) ∪ Set.range fun j : Fin 2 ↦ (![p, p'] j).prime := by
-    intro v hv
+    intro v _
     have hv_cases : v ∈ unionWithConj T.places (J.erase P₀) ∨ v = P ∨ v = star P := by grind
     simpa [p, p', Matrix.range_cons, eq_comm] using hv_cases
   have h_mem : t • k • z ∈ (T.tiedSetting hp hV hN ha A).cocycles
