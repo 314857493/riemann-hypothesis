@@ -129,13 +129,20 @@ lemma isOpen_idelesUnitOff : (idelesUnitOff S).IsOpen := by
 
 variable {S a v} {w : FinPlace K}
 
+section LocIdeleOffPlace
+
+variable (h_ne : w ≠ v) (x : (LocField v)ˣ)
+include h_ne
+
 @[simp]
-lemma locIdele_apply_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : (locIdele v x).val w = 1 := by
+lemma locIdele_apply_of_ne : (locIdele v x).val w = 1 := by
   simp_all [locIdele]
 
 @[simp]
-lemma ideleAt_locIdele_of_ne (h_ne : w ≠ v) (x : (LocField v)ˣ) : ideleAt w (locIdele v x) = 1 :=
+lemma ideleAt_locIdele_of_ne : ideleAt w (locIdele v x) = 1 :=
   ext (locIdele_apply_of_ne h_ne x)
+
+end LocIdeleOffPlace
 
 /-- The library construction of a local idele has the same components as `locIdele`. -/
 private lemma unitsOfAdicCompletion_eq_locIdele (v : FinPlace K) (x : (LocField v)ˣ) :
