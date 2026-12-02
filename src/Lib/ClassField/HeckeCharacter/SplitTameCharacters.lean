@@ -97,14 +97,19 @@ private lemma divStar_locFullIdele_snd_mem_Ô (x : (LocField w)ˣ) (hx : w.IsSpl
     have h_star_iff : star u = w ↔ u = w := by rw [← h_star_w, star_inj, h_star_w]
     by_cases hu_eq : u = w <;> simp [hu_eq, h_star_iff, h_star_w]
 
+namespace AutChar.HasWeight
+
+variable (hμ : μ.HasWeight e ψ)
+include hμ
+
 /-- Let `μ` be an automorphic character of `U(1)(𝔸)` for the CM field `E`, of weight `e` with tame
 part `ψ` (residue characters `ψ_w` with `μ u = ∏_v u_v^{e(v)} · ∏_w ψ_w(u mod w)` for `u` with
 integral finite part), and suppose `ψ` is trivial at the conjugate place `w̄` (`star w`). Let
 `x ∈ E_w^×` be viewed as an idele at `w`, with `x` a local unit if `w` is split (`w̄ ≠ w`). Then
 `x/x̄` has integral finite part, and the finite part of the base change `y ↦ μ(y/ȳ)` evaluated at
 the finite idele `x` equals `ψ_w` of the finite part of `x/x̄` reduced mod `w`. -/
-lemma AutChar.HasWeight.exists_baseChange_finPart_locIdele (hμ : μ.HasWeight e ψ)
-    (hψ : ψ (star w) = 1) (x : (LocField w)ˣ) (hx : w.IsSplit → v x.val = 1) :
+lemma exists_baseChange_finPart_locIdele (hψ : ψ (star w) = 1) (x : (LocField w)ˣ)
+    (hx : w.IsSplit → v x.val = 1) :
     ∃ h_int : (divStar (locFullIdele w x) : 𝔸 E).snd ∈ Ô E,
       μ.baseChange.finPart (locIdele w x) =
         ψ w (reduceAt w ⟨(divStar (locFullIdele w x) : 𝔸 E).snd, h_int⟩) := by
@@ -126,8 +131,8 @@ lemma AutChar.HasWeight.exists_baseChange_finPart_locIdele (hμ : μ.HasWeight e
 /-- Let μ have weight e and tame part ψ, and let w be a finite place with w̄ ≠ w and ψ_{w̄}
 trivial. Then the base change y ↦ μ(y/ȳ), at a local unit x placed at w, equals ψ_w(x mod
 w). -/
-lemma AutChar.HasWeight.baseChange_finPart_locIdele (hμ : μ.HasWeight e ψ) (hw : w.IsSplit)
-    (hψ : ψ (star w) = 1) {x : (LocField w)ˣ} (hx : v x.val = 1) :
+lemma baseChange_finPart_locIdele (hw : w.IsSplit) (hψ : ψ (star w) = 1) {x : (LocField w)ˣ}
+    (hx : v x.val = 1) :
     μ.baseChange.finPart (locIdele w x) = ψ w (IsLocalRing.residue (LocInt w) ⟨x, hx.le⟩) := by
   obtain ⟨h_int, h_eq⟩ := hμ.exists_baseChange_finPart_locIdele hψ x fun _ ↦ hx
   -- As `w̄ ≠ w`, the component of `x / x̄` at `w` is `x`.
@@ -141,14 +146,15 @@ lemma AutChar.HasWeight.baseChange_finPart_locIdele (hμ : μ.HasWeight e ψ) (h
 trivial on elements of E. Suppose μ has weight e and tame part ψ, i.e. μ(u) = ∏_v u_v^{e(v)} · ∏_w
 ψ_w(u mod w) when u has integral finite part. If w is a finite place with w̄ = w and ψ_w trivial,
 then the base change y ↦ μ(y/ȳ) is trivial on E_w^×, viewed as finite ideles supported at w. -/
-lemma AutChar.HasWeight.baseChange_finPart_locIdele_eq_one (hμ : μ.HasWeight e ψ)
-    (hw : star w = w) (hψ : ψ w = 1) (x : (LocField w)ˣ) :
+lemma baseChange_finPart_locIdele_eq_one (hw : star w = w) (hψ : ψ w = 1) (x : (LocField w)ˣ) :
     μ.baseChange.finPart (locIdele w x) = 1 := by
   have hψ_star : ψ (star w) = 1 := by rwa [hw]
   obtain ⟨h_int, h_eq⟩ :=
     hμ.exists_baseChange_finPart_locIdele hψ_star x fun h_split ↦ absurd hw h_split
   -- The value is that of the trivial character `ψ w` at the reduction of `x / x̄`, a unit.
   exact Units.ext (by simpa [hψ, MulChar.one_apply] using h_eq)
+
+end AutChar.HasWeight
 
 namespace WeilData
 
