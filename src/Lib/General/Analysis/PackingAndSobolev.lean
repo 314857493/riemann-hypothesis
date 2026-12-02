@@ -38,11 +38,11 @@ then at the corner of a cube.
 
 /-! ## Packing bounds and sums over separated points -/
 
+namespace New
+
 section Packing
 
 open Module MeasureTheory Measure Metric
-
-namespace New
 
 variable {V I : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {f : I → V} {m R A c : ℝ}
@@ -121,8 +121,6 @@ lemma tsum_inv_pow_le_of_separated (hm : 0 < m) (hf : Pairwise fun i j : I ↦ m
       norm_num
     _ ≤ 5 ^ n := by grw [← mul_pow, show ((1 + 2) * (1 + 2⁻¹) : ℝ) ≤ 5 by norm_num]
 
-end New
-
 end Packing
 
 /-! ## Sobolev trace inequality on an interval and at the corner of a cube -/
@@ -135,7 +133,7 @@ open MeasureTheory Function Set ENNReal Fintype Measure
 let `0 < ε ≤ 1`, and suppose that at every `t ∈ [0, ε]` it has a derivative of norm at most `b t`.
 Then `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g t‖² + (b t)²) dt`, where the integral is the lower Lebesgue
 integral of the nonnegative integrand, with values in `[0, ∞]`; `b` need not be measurable. -/
-lemma New.sobolev_trace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : ℝ → E}
+lemma sobolev_trace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : ℝ → E}
     {b : ℝ → ℝ} {ε : ℝ} (hε : 0 < ε) (hε_le : ε ≤ 1)
     (h_deriv : ∀ t ∈ Icc 0 ε, ∃ c : E, HasDerivAt g c t ∧ ‖c‖ ≤ b t) :
     ‖g 0‖ₑ ^ 2 ≤ ∫⁻ t : ℝ in Icc 0 ε, ENNReal.ofReal (2 / ε * (‖g t‖ ^ 2 + b t ^ 2)) := by
@@ -172,7 +170,7 @@ in `(t, ω)`. Let
 `0 < ε ≤ 1`, and suppose that, for almost all `ω`, the function `t ↦ g t ω` has at every point `t`
 of `[0, ε]` a derivative of norm at most `Λ ∑ l, ‖h l t ω‖`. Then
 `∫ ‖g 0 ω‖² dω ≤ ∫₀^ε (2/ε) (∫ ‖g t ω‖² dω + |L| Λ² ∑ l, ∫ ‖h l t ω‖² dω) dt`. -/
-lemma New.lintegral_sobolev_trace {Ω E L : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
+lemma lintegral_sobolev_trace {Ω E L : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
     [Fintype L] {g : ℝ → Ω → E}
     {h : L → ℝ → Ω → E} (hg : Measurable ↿g) (hh : ∀ l : L, Measurable ↿(h l))
@@ -204,7 +202,7 @@ Let `0 < ε ≤ 1`. Assume that for almost all `ω` every partial derivative of 
 `x` with its coordinate `d` changed to `t`), and that the integral of `‖f i‖²` over the cube and
 `ω` is at most `K` for all words `i` of length at most `|D|`. Then, for the empty word `[]`,
 `∫ ‖f [] 0 ω‖² dω ≤ (2 (1 + (|L| Λ)²) / ε) ^ |D| * K`. -/
-lemma New.sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
+lemma sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
     [Fintype L] [Fintype D] [DecidableEq D]
     (f : List L → (D → ℝ) → Ω → E) (h_meas : ∀ i : List L, Measurable ↿(f i))
@@ -279,3 +277,5 @@ lemma New.sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measu
       _ = .ofReal c * M := by simp (disch := positivity) [c, ofReal_add, ofReal_mul, mul_pow]; ring
 
 end SobolevChain
+
+end New
