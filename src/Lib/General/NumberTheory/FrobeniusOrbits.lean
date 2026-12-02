@@ -133,11 +133,10 @@ lemma New.finite_prime_q_star_eq (E : Type*) [Field E] [NumberField E] [IsCMFiel
   -- integer, and `y - ȳ ≠ 0` for some `y`.
   obtain ⟨y, hy⟩ : ∃ y : 𝓞 E, y - star y ≠ 0 := by
     by_contra! h_fixed
-    refine IsCMField.complexConj_ne_one E (AlgEquiv.ext fun x ↦ ?_)
-    obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := 𝓞 E) x
-    have h_int (z : 𝓞 E) : IsCMField.complexConj E z = z :=
-      congrArg (algebraMap (𝓞 E) E) (sub_eq_zero.1 (h_fixed z)).symm
-    simp [h_int]
+    have h_conj : starRingEnd E = RingHom.id E :=
+      IsFractionRing.ringHom_ext (A := 𝓞 E) fun y ↦
+        congrArg (algebraMap (𝓞 E) E) (sub_eq_zero.mp (h_fixed y)).symm
+    exact IsCMField.complexConj_ne_one E (AlgEquiv.ext fun x ↦ RingHom.congr_fun h_conj x)
   have h_divisors : {w : FinPlace E | y - star y ∈ w.asIdeal}.Finite := by
     simp [← dvd_span_singleton, finite_factors, hy]
   refine h_divisors.subset fun w ⟨hq_prime, hw⟩ ↦ ?_
