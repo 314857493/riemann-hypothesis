@@ -156,6 +156,18 @@ open MeasureTheory
 variable {G H : Type*} [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H]
   {Γ : Subgroup G}
 
+/-- A continuous function fixed on the left by a cocompact subgroup has bounded norm. -/
+lemma New.exists_norm_le_of_isCocompact (hΓ : Γ.IsCocompact) {E : Type*} [SeminormedAddGroup E]
+    {F : G → E} (hF_cont : Continuous F) (hF_inv : Γ.FixesLeft F) :
+    ∃ M : ℝ, ∀ g : G, ‖F g‖ ≤ M := by
+  -- By invariance every value of `F` is taken on the compact set `C`.
+  obtain ⟨C, hC, h_cover⟩ := hΓ
+  obtain ⟨M, hM⟩ := hC.exists_bound_of_continuousOn hF_cont.continuousOn
+  refine ⟨M, fun g ↦ ?_⟩
+  obtain ⟨γ, hγ, h_mem⟩ := h_cover g
+  rw [← hF_inv γ hγ g]
+  exact hM (γ * g) h_mem
+
 /-- If the subgroup `Γ` of `G` is cocompact (some compact set meets every orbit `Γg`), then a
 continuous function `F : G → ℂ` with `F (γ g) = F g` for `γ ∈ Γ` is integrable for every finite
 measure on `G`. -/
@@ -164,13 +176,8 @@ lemma New.integrable_of_isCocompact (hΓ : Γ.IsCocompact) [MeasurableSpace G]
     {μ : Measure G} [IsFiniteMeasure μ] {F : G → ℂ} (hF_cont : Continuous F)
     (hF_inv : Γ.FixesLeft F) :
     Integrable F μ := by
-  -- By invariance every value of `F` is taken on the compact set `C`, where `‖F‖` is bounded.
-  obtain ⟨C, hC, h_cover⟩ := hΓ
-  obtain ⟨M, hM⟩ := hC.exists_bound_of_continuousOn hF_cont.continuousOn
-  refine .of_bound (by fun_prop) M (.of_forall fun g ↦ ?_)
-  obtain ⟨γ, hγ, h_mem⟩ := h_cover g
-  rw [← hF_inv γ hγ g]
-  exact hM (γ * g) h_mem
+  obtain ⟨M, hM⟩ := exists_norm_le_of_isCocompact hΓ hF_cont hF_inv
+  exact .of_bound (by fun_prop) M (.of_forall hM)
 
 /-- If `Γ ≤ G` and `Δ ≤ H` are cocompact (some compact set meets every orbit of left
 multiplication), then `Γ × Δ` is cocompact in `G × H`. -/
