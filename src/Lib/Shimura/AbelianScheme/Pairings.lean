@@ -307,13 +307,18 @@ variable {k : Type} [Field k]
   {A A₁ A' B B' : Over S} [AddObj A'] [AddObj B] [AddObj B']
   {p : A'.left ⟶ A₀.left} {q : S ⟶ Spec (CommRingCat.of k)}
 
+section PullbackFrame
+
+variable (hp : IsPullback p A'.hom A₀.hom q) {f : A ⟶ A₁} {ι : Type}
+  {L : LineBundle (A₁ ⊗ A').left ι} {u : ι → PointFn (A ⊗ A').left}
+  (hu : (L.pull (f ▷ A').left).IsFrame u)
+include hp hu
+
 /-- Let A' be the base change of an integral abelian variety over a field (`hp`), and let `u` be a
 frame of the pull-back of `L` along `f × 1`. For points `x`, `y` of `A` with `f x = f y`, the
 values of `u` at `(x, a)` and `(y, a)` differ by a factor that does not depend on `a`. -/
-lemma New.Variety.exists_apply_lift_eq_mul_of_isFrame (hp : IsPullback p A'.hom A₀.hom q)
-    {f : A ⟶ A₁} {ι : Type} {L : LineBundle (A₁ ⊗ A').left ι} {u : ι → PointFn (A ⊗ A').left}
-    (hu : (L.pull (f ▷ A').left).IsFrame u) {R : CommRingCat} {s : Spec R ⟶ S} {x y : Over.mk s ⟶ A}
-    (hxy : x ≫ f = y ≫ f) :
+lemma New.Variety.exists_apply_lift_eq_mul_of_isFrame {R : CommRingCat} {s : Spec R ⟶ S}
+    {x y : Over.mk s ⟶ A} (hxy : x ≫ f = y ≫ f) :
     ∃ r : R, ∀ (j : ι) (a : Over.mk s ⟶ A'), LandsIn (lift (y ≫ f) a).left (L.opens j) →
       u j R (lift x a).left = r * u j R (lift y a).left := by
   -- The frames pulled back along `x × 1` and `y × 1` differ by a global function `r` on the base
@@ -348,9 +353,7 @@ For two `Spec R`-points `t` and `t'` of `A ⊗ A'` with the same image under `f 
 image lands in `L.opens i` and its image under `A₁ ◁ 0` lands in `L.opens j`, then
 `u i R t * Ring.inverse (u j R (t ≫ (A ◁ 0).left))` equals
 `u i R t' * Ring.inverse (u j R (t' ≫ (A ◁ 0).left))`. -/
-private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame
-    (hp : IsPullback p A'.hom A₀.hom q) {f : A ⟶ A₁} {ι : Type} {L : LineBundle (A₁ ⊗ A').left ι}
-    {u : ι → PointFn (A ⊗ A').left} (hu : (L.pull (f ▷ A').left).IsFrame u) {i j : ι}
+private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame {i j : ι}
     {R : CommRingCat} {t t' : Spec R ⟶ (A ⊗ A').left}
     (same_image : t ≫ (f ▷ A').left = t' ≫ (f ▷ A').left)
     (h₁ : LandsIn (t ≫ (f ▷ A').left) (L.opens i))
@@ -376,6 +379,8 @@ private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame
   rw [h_zero, h_zero, ratio i z h₁, ratio j 0 h₂, Ring.mul_inverse_rev]
   linear_combination (u i R (lift y z).left * Ring.inverse (u j R (lift y 0).left)) *
     Ring.mul_inverse_cancel r hr_unit
+
+end PullbackFrame
 
 /-- Let A' be the base change along q : S → Spec k of an integral abelian variety A₀ over a field k
 (`hp`), and let f : A → A₁ be flat, surjective and quasi-compact over S. A class in Pic(A₁ × A')
