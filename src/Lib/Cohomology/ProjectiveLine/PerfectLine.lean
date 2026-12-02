@@ -189,21 +189,23 @@ lemma projFirst_true (c : PadicTest)
     ((projFirst (B := B)).app c).hom (.of (⟨⟨true⟩, t⟩ : (tiltPointsSum B).obj c)) = .of t :=
   freeAb.desc_of ..
 
+section ProjFirstComp
+
+variable {F : AbFunctor PadicTest} (φ : freeAb (tilt ⋙ reprBy (B ⟨true⟩)) ⟶ F) (c : PadicTest)
+
 /-- Precomposing a morphism `φ` with `projFirst` kills a generator of the false summand. -/
-lemma projFirst_comp_false {F : AbFunctor PadicTest}
-    (φ : freeAb (tilt ⋙ reprBy (B ⟨true⟩)) ⟶ F) (c : PadicTest)
-    (t : (tilt ⋙ reprBy (B ⟨false⟩)).obj c) :
+lemma projFirst_comp_false (t : (tilt ⋙ reprBy (B ⟨false⟩)).obj c) :
     ((projFirst (B := B) ≫ φ).app c).hom (.of (⟨⟨false⟩, t⟩ : (tiltPointsSum B).obj c)) = 0 :=
   (congrArg (φ.app c).hom (projFirst_false c t)).trans (map_zero _)
 
 /-- Precomposing a morphism `φ` with `projFirst` evaluates on a generator of the true summand by
 applying `φ`. -/
-lemma projFirst_comp_true {F : AbFunctor PadicTest}
-    (φ : freeAb (tilt ⋙ reprBy (B ⟨true⟩)) ⟶ F) (c : PadicTest)
-    (t : (tilt ⋙ reprBy (B ⟨true⟩)).obj c) :
+lemma projFirst_comp_true (t : (tilt ⋙ reprBy (B ⟨true⟩)).obj c) :
     ((projFirst (B := B) ≫ φ).app c).hom (.of (⟨⟨true⟩, t⟩ : (tiltPointsSum B).obj c)) =
       (φ.app c).hom (.of t) :=
   congrArg (φ.app c).hom (projFirst_true c t)
+
+end ProjFirstComp
 
 /-- For endomorphisms Δ_b of the O^♭-algebras B_b, the endomorphism 1 − Δ of the functor S ↦
 ℤ[⊔_b Hom(B_b, S^♭)], sending [x] to [x] − [x∘Δ_b]. -/
