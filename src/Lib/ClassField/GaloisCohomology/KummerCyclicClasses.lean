@@ -192,8 +192,9 @@ lemma eq_pairingAnnihilators_of_card_mul_max [Finite A] [Finite B] (b : A →+ B
     (h_max : ∀ (Y : AddSubgroup A) (Z : AddSubgroup B), Y ≤ pairingAnnihilator b.flip Z →
       Nat.card Y * Nat.card Z ≤ Nat.card X * Nat.card W) :
     X = pairingAnnihilator b.flip W ∧ W = pairingAnnihilator b X := by
-  -- Enlarging either subgroup to the full annihilator of the other preserves orthogonality.
+  -- The orthogonality of `X` and `W`, read from the side of `X`.
   have h_orth' : X ≤ pairingAnnihilator b.flip W := fun x hx w hw ↦ h_orth hw x hx
+  -- `X` pairs to zero with everything that annihilates it.
   have h_double : X ≤ pairingAnnihilator b.flip (pairingAnnihilator b X) :=
     fun x hx w hw ↦ hw x hx
   exact ⟨eq_of_le_of_card_ge h_orth' (le_of_mul_le_mul_right (h_max _ _ le_rfl) card_pos),

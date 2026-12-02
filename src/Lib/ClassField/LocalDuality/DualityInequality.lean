@@ -403,7 +403,9 @@ lemma DiscreteModule.local_duality_card_dvd [Finite M] {U : OpenSubgroup Γ}
   let e : QZ ≃+ New.H2 unitsRep := AddEquiv.ofBijective _ J.classOfInvariant_bijective
   have := (of_finite U).isLocalGalois.finite_Z1
   -- By maximality each of `X'`, `W'` is the whole annihilator of the other.
-  obtain ⟨X'_eq, W'_eq⟩ :=
+  obtain ⟨X'_eq, W'_eq⟩ :
+      X' = pairingAnnihilator (M.restrictTo U).evalCup.flip W' ∧
+        W' = pairingAnnihilator (M.restrictTo U).evalCup X' :=
     eq_pairingAnnihilators_of_card_mul_max (M.restrictTo U).evalCup h_orth h_max
   -- Annihilators descend to `Γ`, on both sides; the second uses anticommutativity of the cup.
   -- On `Hom(M, Ωˣ)` too, `i · [Γ : U]` acts as the identity.
