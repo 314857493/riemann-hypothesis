@@ -78,14 +78,8 @@ lemma simClassOf_radicalHom (T : Finset n) (Z : Matrix n n k) :
   have h_blocks : (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)).val.submatrix e e =
       fromBlocks 1 0 (Z.submatrix Subtype.val Subtype.val) 1 := by
     ext (⟨i, hi⟩ | ⟨i, hi⟩) (⟨j, hj⟩ | ⟨j, hj⟩) <;> simp [h_entry, e, Matrix.one_apply] <;> grind
-  rw [← simClassOf_submatrix e, h_blocks]
-  -- splitting a vector into its coordinates outside and in `T` intertwines the two endomorphisms
-  refine simClassOf_eq_iff.2
-    ⟨LinearEquiv.sumArrowLequivProdArrow _ _ k k, fun x ↦ Prod.ext ?_ ?_⟩
-  all_goals
-    ext i
-    simp [fromBlocks_mulVec, upperRightBlock, Function.comp_def,
-      LinearEquiv.sumArrowLequivProdArrow, Equiv.sumArrowEquivProdArrow]
+  rw [← simClassOf_submatrix e, h_blocks, simClassOf_fromBlocks_zero₁₂]
+  simp [upperRightBlock, Module.End.one_eq_id]
 
 /-- A function of the upper right block of a matrix has the same mean over all matrices as over all
 linear maps. -/

@@ -113,11 +113,14 @@ end Space
 namespace Grading
 variable (Y : Grading V N X s)
 
+section LatticeMinus
+
+variable (q : (𝔸f E)ˣ) (k : ℕ)
+
 /-- For `x` satisfying `Y.HasLatticeBounds q.val k x` with `q` invertible, intersecting
 the preimage of `(Y.latticeMinus x).map U.mkQ` under `U.mkQ` with `Y.stringProj.range`
 recovers `Y.latticeMinus x` by the modular law. -/
 private lemma latticeMinus_recover_of_hasLatticeBounds
-    (q : (𝔸f E)ˣ) (k : ℕ)
     (U : Submodule (Ô E) (ι → 𝔸f E))
     (h_inter : U ⊓ (Y.stringProj.range.restrictScalars (Ô E)) ≤
       star q.val ^ k • Y.latticeMinus 1)
@@ -131,7 +134,7 @@ private lemma latticeMinus_recover_of_hasLatticeBounds
 /-- For an invertible finite adele `q`, the points `x` of the finite adelic unitary group with the
 bounds `q̄ ^ k Λ⁻ ⊆ Λ'⁻`, `q ^ k Λ'⁻ ⊆ Λ⁻` give only finitely many intersections `Λ'⁻` of their
 lattice with `X^⊥`. Here `Λ⁻` is the intersection for `x = 1`. -/
-lemma finite_image_latticeMinus (q : (𝔸f E)ˣ) (k : ℕ) :
+lemma finite_image_latticeMinus :
     (Y.latticeMinus '' {x : Gf E ι | Y.HasLatticeBounds q.val k x}).Finite := by
   -- Such a lattice lies in the compact set `C` and is determined by its image modulo the open
   -- subgroup `U`; the image of `C` modulo `U` is finite.
@@ -158,6 +161,8 @@ lemma finite_image_latticeMinus (q : (𝔸f E)ˣ) (k : ℕ) :
     have h_map : (Y.latticeMinus x).map U.mkQ = (Y.latticeMinus x').map U.mkQ :=
       SetLike.coe_injective h_image
     rw [← h_recover hx, h_map, h_recover hx']
+
+end LatticeMinus
 
 variable {Y} in
 /-- Let `Y` present the hermitian space `V` as a part `X` plus a string of `s` vectors, which spans
