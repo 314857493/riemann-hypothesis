@@ -21,7 +21,7 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Basic
-import TauCeti.RingTheory.Perfectoid.Cyclotomic.SpecializationKernel
+import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
 import TauCeti.RingTheory.Perfectoid.Padic
 public import Lib.PadicHodge.PeriodRings.AxTheorem
 
