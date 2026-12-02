@@ -64,11 +64,13 @@ Analysis of Functions of Several Complex Variables in the Classical Domains, AMS
 
 @[expose] public section
 
+open MeasureTheory
+
 /-! ## The strong integral of a family of bounded operators -/
 
 section OperatorIntegral
 
-open MeasureTheory Function
+open Function
 
 variable {Y X Z : Type*} [MeasurableSpace Y] [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Z] [NormedSpace ℂ Z]
@@ -119,7 +121,7 @@ The strong integral `New.strongIntegral` serves here as the functional f ↦ ∫
 
 namespace New
 
-open MeasureTheory Metric ContinuousMap Module Real Finset
+open Metric ContinuousMap Module Real Finset
 
 variable {E F K : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
   {p : E} [NormedAddCommGroup F] [NormedSpace ℂ F] [TopologicalSpace K] [CompactSpace K]
@@ -233,7 +235,7 @@ end New
 
 section HolomorphicIntegral
 
-open Complex MeasureTheory Metric Module Set
+open Complex Metric Module Set
 
 variable {E F X : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F]
   [NormedSpace ℂ F] [MeasurableSpace X] {μ : Measure X}
@@ -366,7 +368,7 @@ The integrals are lower Lebesgue integrals with values in `[0, ∞]`.
 
 section HuaIntegral
 
-open ComplexOrder Fintype Function Matrix MatrixOrder MeasureTheory Real
+open ComplexOrder Fintype Function Matrix MatrixOrder Real
 
 /-- The volume `π ^ k / k!` of the unit ball of `ℂ ^ k` is at most `1` for `k ≥ 7`. -/
 lemma New.pi_pow_div_factorial_le_one {k : ℕ} (hk : 7 ≤ k) : π ^ k / k.factorial ≤ 1 := by
