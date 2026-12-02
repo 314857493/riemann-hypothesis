@@ -527,14 +527,18 @@ private lemma twistedTranslate_fullDatum (F : Matrix b a R → K) (A : GL b R) :
       Matrix.mul_inv_rev, Matrix.mul_assoc]
   · simp [twistedTranslate, fullDatum, χ.map_nonunit ((isUnit_iff_isUnit_det y).not.1 hy)]
 
-open scoped Classical in
+section RowStabilizerDatum
+
+open scoped Classical
+
+variable [DecidableEq R] {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → K}
+  (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y)
+include hF
+
 /-- If `F` is left invariant under `H = rowStabilizer φ w e`, then `twistedTranslate χ A` of
 `rowStabilizerDatum χ φ w e F` at `x = (x′ | x″)` equals `fullDatum χ F x` when `x″` is the matrix
 of an element `Z` in `GL_b(R)` with `A⁻¹ * Z ∈ H`, and `0` otherwise. -/
-private lemma twistedTranslate_rowStabilizerDatum [DecidableEq R] {φ : R →+* S}
-    {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → K}
-    (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y)
-    (A : GL b R) (x : Matrix b (a ⊕ b) R) :
+private lemma twistedTranslate_rowStabilizerDatum (A : GL b R) (x : Matrix b (a ⊕ b) R) :
     twistedTranslate χ A (rowStabilizerDatum χ φ w e F) x =
       if ∃ Z : GL b R, A⁻¹ * Z ∈ rowStabilizer φ w e ∧ Z.val = x.toCols₂ then
         fullDatum χ F x
@@ -553,10 +557,8 @@ private lemma twistedTranslate_rowStabilizerDatum [DecidableEq R] {φ : R →+* 
 
 /-- If `F` is left invariant under `rowStabilizer φ w e`, then `rowStabilizerDatum χ φ w e F` is
 invariant under `twistedTranslate χ A` for every `A` in `rowStabilizer φ w e`. -/
-private lemma twistedTranslate_rowStabilizerDatum_of_mem [DecidableEq R]
-    {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → K}
-    (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y)
-    {A : GL b R} (hA : A ∈ rowStabilizer φ w e) :
+private lemma twistedTranslate_rowStabilizerDatum_of_mem {A : GL b R}
+    (hA : A ∈ rowStabilizer φ w e) :
     twistedTranslate χ A (rowStabilizerDatum χ φ w e F) = rowStabilizerDatum χ φ w e F := by
   classical
   ext x
@@ -569,10 +571,7 @@ private lemma twistedTranslate_rowStabilizerDatum_of_mem [DecidableEq R]
 `H`, then `fullDatum χ F` equals the sum of
 `twistedTranslate χ q.out (rowStabilizerDatum χ φ w e F)` over all cosets `q` in
 `GL_b(R) ⧸ H`. -/
-private lemma fullDatum_eq_sum_twistedTranslate [DecidableEq R]
-    {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} [Fintype (GL b R ⧸ rowStabilizer φ w e)]
-    {F : Matrix b a R → K}
-    (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y) :
+private lemma fullDatum_eq_sum_twistedTranslate [Fintype (GL b R ⧸ rowStabilizer φ w e)] :
     fullDatum χ F =
       ∑ q : GL b R ⧸ rowStabilizer φ w e,
         twistedTranslate χ q.out (rowStabilizerDatum χ φ w e F) := by
@@ -584,6 +583,8 @@ private lemma fullDatum_eq_sum_twistedTranslate [DecidableEq R]
       ← QuotientGroup.eq]
   · simp [twistedTranslate_rowStabilizerDatum χ hF, fullDatum,
       χ.map_nonunit ((isUnit_iff_isUnit_det _).not.1 hx)]
+
+end RowStabilizerDatum
 
 end
 
