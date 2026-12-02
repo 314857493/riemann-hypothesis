@@ -71,8 +71,9 @@ lemma New.exists_det_fromCols_eq_mul_det {K : Type*} [Field K]
     rw [transpose_mul, transpose_zero]
     exact Matrix.ext fun i j ↦ hV i (e.symm (.inl j)) (by simp [colsZ])
   refine ⟨Q.toRows₁, (Q.toRows₂ * Z).det / (V : Matrix L L K).det, fun X ↦ ?_⟩
-  have h_det := det_mul_det_fromCols e (V : Matrix L L K)ᵀ X Z hQ
-  rw [det_transpose] at h_det
+  have h_det : (V : Matrix L L K).det * ((fromCols X Z).submatrix id e).det =
+      (Q.toRows₁ * X).det * (Q.toRows₂ * Z).det := by
+    simpa only [det_transpose] using det_mul_det_fromCols e (V : Matrix L L K)ᵀ X Z hQ
   rw [det_transpose, div_mul_eq_mul_div, eq_div_iff V.det_ne_zero]
   linear_combination h_det
 
