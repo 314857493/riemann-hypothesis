@@ -659,7 +659,7 @@ lemma apply_liftFn_indicator_eq_zero (H : LiftLaw π π' L γ) (hφ : φ ∈ ram
       0 := by
   refine H.apply_liftFn_eq_zero_of_smul_invariant hφ w fun c hc hc_one T ↦ ?_
   have h_fix : c • y = y := funext₂ fun a w' ↦ by
-    by_cases hw : w' = w <;> simp [*]
+    by_cases w' = w <;> simp [*]
   have h_iff : c • r T = y ↔ r T = y := by rw [← hc.smul_left_cancel (x := r T), h_fix]
   simp only [hr, h_iff]
 

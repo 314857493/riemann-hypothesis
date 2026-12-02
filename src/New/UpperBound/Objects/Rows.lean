@@ -682,7 +682,7 @@ private lemma descentPair_step (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex) {
         (D.descentPair ϑ j).colsMinus τ (D.r + D.t - (p + 1)) := by
     grind
   rw [h_columnCount]
-  by_cases h_above : p < a
+  by_cases p < a
   · -- Only `colsPlus` counts: the step from `ς_p + w` to `ς_{p+1} + w` or to the string.
     have h_anti : D.targetParameter τ (p + 1) < D.targetParameter τ p :=
       D.targetParameter_strictAnti τ p.lt_add_one

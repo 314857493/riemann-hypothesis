@@ -763,11 +763,15 @@ lemma ThetaTori.mem_thetaSpace_iff_normalizedShift :
     fieldEq]
   exact forall₂_congr fun l _ ↦ forall_congr' fun z ↦ by rw [mul_right_comm (cexp _) (cexp (B l z))]
 
+section CanonicalMultiplier
+
+variable (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w))
+include adj
+
 /-- Let E be the Riemann form of `B`. If b + b* = 1 for E, that is E(bu, w) + E(u, bw) = E(u, w)
 (hypothesis `adj`), the real part of `B` is symmetric and E(b L, L) is integral, then `B` and the
 canonical multiplier are Appell–Humbert data for L. -/
 lemma ThetaTori.isAppellHumbert_canonicalMultiplier
-    (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w))
     (re_symm : ∀ u w : V, (B u w).re = (B w u).re)
     (h_int : ∀ l ∈ L, ∀ m ∈ L, ∃ n : ℤ, B.riemannForm (b l) m = n) :
     IsAppellHumbert B (canonicalMultiplier B b) := by
@@ -787,9 +791,7 @@ lemma ThetaTori.isAppellHumbert_canonicalMultiplier
 
 /-- Heisenberg law: if (L, B, χ) are Appell–Humbert data and E(bu, w) + E(u, bw) = E(u, w), the
 normalised translation by y followed by that by x is exp(2πi E(bx, y)) times that by x + y. -/
-lemma IsAppellHumbert.normalizedShift_normalizedShift
-    (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w))
-    {χ : V → ℂ} (h : IsAppellHumbert B χ) :
+lemma IsAppellHumbert.normalizedShift_normalizedShift {χ : V → ℂ} (h : IsAppellHumbert B χ) :
     normalizedShift B b x (normalizedShift B b y f) =
       B.riemannPhase (b x) y • normalizedShift B b (x + y) f := by
   -- The translations compose with the factor `exp (π i E(x, y))` (`thetaShift_thetaShift`); the
@@ -810,6 +812,8 @@ lemma IsAppellHumbert.normalizedShift_normalizedShift
     ring
   simp only [normalizedShift, LinearMap.smul_apply, map_smul, h.thetaShift_thetaShift x y,
     smul_smul, h_mult]
+
+end CanonicalMultiplier
 
 end New
 

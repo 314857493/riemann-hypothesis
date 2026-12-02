@@ -498,13 +498,17 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
   have h_at_A : a⁻¹ * δ ∈ localLevel n A := mul_mem (inv_mem haA) hδ
   exact hB.2 ⟨h_at_V, h_at_A⟩
 
+section OneSidePlaces
+
+variable {V : Set (FinPlace E')} (hV_inj : InjOn (FinPlace.below E) V)
+  (hV_side : ∀ w ∈ FinPlace.below E '' V, star w ∉ FinPlace.below E '' V)
+  (hu_conj : u ∈ V.conjClosure)
+include hV_inj hV_side hu_conj
+
 /-- Let `V` be a set of places of `E'` with at most one place above each place of `E`, such that the
 places below `V` include no place together with its conjugate. If `u` lies in `V` or is conjugate to
 a place of `V`, then it is the only such place above `u.below E`. -/
-private lemma eq_of_mem_conjClosure_of_below_eq {V : Set (FinPlace E')}
-    (hV_inj : InjOn (FinPlace.below E) V)
-    (hV_side : ∀ w ∈ FinPlace.below E '' V, star w ∉ FinPlace.below E '' V)
-    (hu_conj : u ∈ V.conjClosure) (v : FinPlace E') (hv : v ∈ V.conjClosure)
+private lemma eq_of_mem_conjClosure_of_below_eq (v : FinPlace E') (hv : v ∈ V.conjClosure)
     (h_below : v.below E = u.below E) : v = u := by
   match hv, hu_conj with
   | .inl hv, .inl huV => exact hV_inj hv huV h_below
@@ -526,10 +530,7 @@ a place of `V`, with `E_w → E'_u` onto for the place `w` below `u`. Then the s
 pairs `(f, φ) = (F ∘ baseChangeGf, 1_K * F)`, with `F` bi-invariant at `V` and `K` the group of
 elements integral at `otherConjugates E V`, and for every such pair and every `j` the pair
 `(T_{w,j} f, T_{u,j} φ)` of Hecke operators for left translation again lies in the set. -/
-lemma isHeckeStableAt_biInvariantPairs {V : Set (FinPlace E')}
-    (hV_inj : InjOn (FinPlace.below E) V)
-    (hV_side : ∀ w ∈ FinPlace.below E '' V, star w ∉ FinPlace.below E '' V)
-    (hu_conj : u ∈ V.conjClosure)
+lemma isHeckeStableAt_biInvariantPairs
     (h_onto : Function.Surjective (locMap (algebraMap E E') (Eq.refl (u.below E)))) :
     IsHeckeStableAt (biInvariantPairs E n V) (u.below E) u := by
   rintro _ ⟨F, hF, rfl⟩ hw_split hu j
@@ -584,6 +585,8 @@ lemma isHeckeStableAt_biInvariantPairs {V : Set (FinPlace E')}
     simp [heckeSplit, heckeGL, heckeFun_eq_sum_toFinset, Finset.mul_sum, h_off, leftTranslation,
       funext_iff,
       indicator_subgroup_mul_left]
+
+end OneSidePlaces
 
 /-- Let `E'/E` be a step for `μ` (`New.IsStep`: `E'` CM, Galois of prime degree over `E`, with
 conditions on `μ`), `σ ≠ 1` in `Gal(E'/E)`, and `S` a set of split places of `E` that are matched
