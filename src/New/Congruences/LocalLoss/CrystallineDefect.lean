@@ -50,9 +50,9 @@ sources.
 
 @[expose] public section
 
-section OnePlaceDefect
-
 open New Period Lift CoeffRing Module Nat NeZero NumberField Data Finset
+
+section OnePlaceDefect
 
 variable {P : Parameters} {D : Data P} {ℓ : ℕ} [hp : ThePrime ℓ] {Γ : Type} [Group Γ]
   {e : D.E →+* PadicAlgCl ℓ} {O : CoeffRing ℓ}
@@ -491,6 +491,8 @@ lemma New.Selmer.subset_Icc_of_jump_eq_single [OverGp Γ ℓ] {L : GalLattice O 
   have ht_small : 3 * D.t ≤ D.halfGap := D.nat_le_of_hasLogBound
   exact mem_Icc.2 ⟨by push_cast; nlinarith, by omega⟩
 
+end OnePlaceDefect
+
 /-- The tame case, at one of the two level primes `ℓ = D.levelPrime n` of the data `D`. Here `D.r`
 is the rank parameter of the data and `D.t = 5 D.r`; the rank of the lattice `L` is arbitrary.
 Let `𝒥.toGp : Γ → G_ℓ` be an open embedding onto the elements of
@@ -515,8 +517,9 @@ normalised so that `O / ℓ` has length `1`, is at most `[G_ℓ : Γ] · rank L 
 product of the two level primes, and `λ = crystallineLoss h₂ b ℓ` is the `ℓ`-adic valuation of
 `(2 b)! (∏ a) ^ h₂³`, with `a` over the positive integers in `(b - 30 h₂³, b + 30 h₂³]` and
 `h₂ = D.halfGap = D.r ^ 8`. -/
-lemma New.Selmer.normLength_dualDefect_le_defectBound_of_isTameType {n : Fin 2}
-    [ThePrime (D.levelPrime n)] [𝒥 : OverGp Γ (D.levelPrime n)] [TopologicalSpace Γ]
+lemma New.Selmer.normLength_dualDefect_le_defectBound_of_isTameType {P : Parameters} {D : Data P}
+    {n : Fin 2} [ThePrime (D.levelPrime n)] {Γ : Type} [Group Γ]
+    [𝒥 : OverGp Γ (D.levelPrime n)] [TopologicalSpace Γ]
     {e : D.E →+* PadicAlgCl (D.levelPrime n)} (h_group : IsCompletionGroup e 𝒥.toGp)
     {O : CoeffRing (D.levelPrime n)} {L : GalLattice O Γ} {F : Filter Γ}
     {K : Γ → Polynomial O → Prop} {U U' : (O →ₐ[ℤ_[D.levelPrime n]] ℂ_[D.levelPrime n]) → Finset ℤ}
@@ -543,6 +546,11 @@ lemma New.Selmer.normLength_dualDefect_le_defectBound_of_isTameType {n : Fin 2}
       two_mul_tame_exponent_le_defectBound D n hx_pos hx_le])
     (hasCupExponent_of_isTameType (Γ := ⟨Γ⟩) h_group.1
       (mem_range_of_modEq_one h_group (D.levelPrime_modEq_one n)) hL h_tame hU hU' (by omega))
+
+section OnePlaceDefect
+
+variable {P : Parameters} {D : Data P} {ℓ : ℕ} [hp : ThePrime ℓ] {Γ : Type} [Group Γ]
+  {e : D.E →+* PadicAlgCl ℓ} {O : CoeffRing ℓ}
 
 /-- The crystalline case of `New.Selmer.normLength_dualDefect_le_of_isSummandClass`: given a Kummer
 chart whose letters read thick places and CM signs, `normLength_dualDefect_le_of_crystallineSizes`
