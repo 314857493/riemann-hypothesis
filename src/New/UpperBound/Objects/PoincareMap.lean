@@ -58,33 +58,33 @@ lemma inner_rieszMap (B : M →ₗ[ℂ] F →ₗ⋆[ℂ] ℂ) (x : M) (y : F) :
 
 end Riesz
 
-namespace Space
+namespace Space.Form
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   {V : Space E n s} {e : GInf E s → ℂ}
 
 /-- Pointwise evaluation of the sum of two automorphic forms. -/
-lemma Form.add_apply (y z : V.Form e) (x : G E s) : (y + z) x = y x + z x := rfl
+lemma add_apply (y z : V.Form e) (x : G E s) : (y + z) x = y x + z x := rfl
 
 /-- Pointwise evaluation of the scalar multiplication of an automorphic form by a complex scalar. -/
-lemma Form.smul_apply (c : ℂ) (y : V.Form e) (x : G E s) : (c • y) x = c * y x := rfl
+lemma smul_apply (c : ℂ) (y : V.Form e) (x : G E s) : (c • y) x = c * y x := rfl
 
 /-- The sum of the right translates of a form `z` under the chosen representatives of
 `K / (J ∩ K)`, for subgroups `J` and `K` of the finite adelic group. -/
-def Form.levelTrace (J K : Subgroup (Gf E n)) [Fintype (K ⧸ J.subgroupOf K)] (z : V.Form e) :
+def levelTrace (J K : Subgroup (Gf E n)) [Fintype (K ⧸ J.subgroupOf K)] (z : V.Form e) :
     V.Form e :=
   ∑ q : K ⧸ J.subgroupOf K, V.formRep e q.out z
 
 /-- The value of `z.levelTrace J K` at `x` is the sum, over the cosets `q` in `K ⧸ J.subgroupOf K`,
 of `z (x * (1, q.out))`. This is the value of `z` at `x` translated on the right by the chosen
 representative of `q`. -/
-lemma Form.levelTrace_apply (J K : Subgroup (Gf E n)) [Fintype (K ⧸ J.subgroupOf K)]
+lemma levelTrace_apply (J K : Subgroup (Gf E n)) [Fintype (K ⧸ J.subgroupOf K)]
     (z : V.Form e) (x : G E s) :
     z.levelTrace J K x = ∑ q : K ⧸ J.subgroupOf K, z (x * (1, (q.out : Gf E n))) := by
   exact (congrFun (Submodule.coe_sum ..) x).trans (Finset.sum_apply ..)
 
 /-- If a form `z` is right invariant under `J`, then the sum of its translates under
 representatives of `K / (J ∩ K)` is right invariant under `K`. -/
-lemma Form.hasLevel_levelTrace {J : Subgroup (Gf E n)} (K : Subgroup (Gf E n))
+lemma hasLevel_levelTrace {J : Subgroup (Gf E n)} (K : Subgroup (Gf E n))
     [Fintype (K ⧸ J.subgroupOf K)] {z : V.Form e} (hz : HasLevel z J) :
     HasLevel (z.levelTrace J K) K := by
   intro k hk x
@@ -101,7 +101,7 @@ lemma Form.hasLevel_levelTrace {J : Subgroup (Gf E n)} (K : Subgroup (Gf E n))
 /-- Let `y` be a form of level `K` and `z` any form. The integral against `y` of the sum of the
 translates of `z` under representatives of `K / (J ∩ K)` is `[K : J ∩ K]` times the integral of
 `z · y`, both over the quotient of `G` by its rational points. -/
-lemma Form.integral_levelTrace_mul {J : Subgroup (Gf E n)} (K : Subgroup (Gf E n))
+lemma integral_levelTrace_mul {J : Subgroup (Gf E n)} (K : Subgroup (Gf E n))
     [Fintype (K ⧸ J.subgroupOf K)] {e' : GInf E s → ℂ} (z : V.Form e) {y : V.Form e'}
     (hy : HasLevel y K) :
     ∫ x : G E s, z.levelTrace J K x * y x ∂V.quotMeasure =
@@ -119,7 +119,7 @@ lemma Form.integral_levelTrace_mul {J : Subgroup (Gf E n)} (K : Subgroup (Gf E n
   rw [integral_finsetSum _ fun q _ ↦ h_int q.out]
   simp [h_term, Subgroup.relIndex, Subgroup.index]
 
-end Space
+end Space.Form
 
 namespace Grading
 variable {E ι X : Type} [Field E] [CMType E] [WeilData E] [Fintype ι] [DecidableEq ι] [Fintype X]
