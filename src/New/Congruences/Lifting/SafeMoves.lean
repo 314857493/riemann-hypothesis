@@ -453,7 +453,7 @@ lemma SidePairing.exists_isSafePath_of_stop {c' : S'.paramLattice} {P : S.SidePa
     exact ⟨φ ^ l • x₀, q', liesOver_of_mem_pointsOver hy, liesOver_of_mem_pointsOver hq',
       fun g ↦ by simp [IsSafe], h_second, h_rest, h_fourth⟩
 
-/-- Let `P` be a pairing of the sides `S`, `S'`, and let `0 < l`. Let `x`, `x'` be standard points
+/-- Let `P` be a pairing of the sides `S`, `S'`. Let `x`, `x'` be standard points
 (`standardPoints`) of `S`, `S'` over `p ^ e c`, `p ^ e' c'` at the letter `d` steps before `i`.
 Their orders are `-u` on the line of jump `u`, lowered by `η` at the level `0`, and their depth is
 `standardDepth t η l`. Let `p ^ κ * E ^ t` kill the cokernel of the Tate dual side `P.tateDualSide`
