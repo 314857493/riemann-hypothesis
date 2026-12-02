@@ -1,5 +1,6 @@
 module
 
+import Mathlib.LinearAlgebra.Matrix.Module
 import Mathlib.RingTheory.TwoSidedIdeal.Instances
 public import Lib.Speed
 import Lib.General.LinearAlgebra.Eigenvalues
@@ -157,6 +158,7 @@ lemma Selmer.exists_adjugate_polynomial (ρ : Λ →ₐ[R] Matrix σ σ L)
     rw [← hρX, ← hρX]
     exact congrArg (fun M ↦ (M (i, a) (j, b)).coeff m) h_mul
 
+open scoped Matrix.Module in
 /-- Let `Λ[X]` act on `Q` through a ring homomorphism `π : Λ → Q`, with `Λ` acting by left
 multiplication and `X` by right multiplication with `π ρ₀`. Suppose that `B - X B₁` kills the image
 of the vector `y`, that is, `B y` and `(B₁ y) ρ₀` have the same image, and that `B' (B - X B₁)` is
@@ -202,25 +204,23 @@ lemma Selmer.mul_aeval_eq_zero_of_adjugate {Q : Type*} [Ring Q] (π : Λ →+* Q
     | monomial j a ih =>
       rw [pow_succ, ← mul_assoc, Polynomial.map_mul, map_X, ← X_mul, mul_smul, ih, hX,
         ← map_mul π, map_mul (aeval ρ₀) (C a * X ^ j) X, aeval_X, mul_assoc]
-  have h_row (l : N) : ∑ j, (B.map C - (X : Λ[X]) • B₁.map C) l j • π (y j) = 0 := by
-    calc _ = ∑ j, (π (B l j * y j) - π (B₁ l j * y j * ρ₀)) :=
+  let A := B.map C - (X : Λ[X]) • B₁.map C
+  let v : N → Q := fun j ↦ π (y j)
+  have hAv : A • v = 0 := by
+    funext l
+    calc (A • v) l = ∑ j, (π (B l j * y j) - π (B₁ l j * y j * ρ₀)) :=
           Finset.sum_congr rfl fun j _ ↦ by
-            simp only [Matrix.sub_apply, Matrix.map_apply, Matrix.smul_apply, smul_eq_mul,
+            simp only [A, v, Matrix.sub_apply, Matrix.map_apply, Matrix.smul_apply, smul_eq_mul,
               sub_smul, mul_smul, hC, hX, map_mul π, mul_assoc]
       _ = π ((B *ᵥ y) l) - π ((B₁ *ᵥ y) l * ρ₀) := by
           rw [Finset.sum_sub_distrib, mulVec, mulVec, dotProduct, dotProduct, Finset.sum_mul,
             map_sum, map_sum]
       _ = 0 := sub_eq_zero.2 (h_kill l)
-  calc π (y i * aeval ρ₀ P) = ∑ j, (diagonal fun _ ↦ P.map (algebraMap R Λ)) i j • π (y j) := by
-        rw [Finset.sum_eq_single i
-          (fun j _ hj ↦ by rw [diagonal_apply_ne _ hj.symm, zero_smul])
-          (fun hi ↦ absurd (Finset.mem_univ i) hi), diagonal_apply_eq, h_poly]
-    _ = ∑ j, (B' * (B.map C - (X : Λ[X]) • B₁.map C)) i j • π (y j) :=
-        Finset.sum_congr rfl fun j _ ↦ (h_act _ _ (h_adj i j) _).symm
-    _ = 0 := by
-        simp only [Matrix.mul_apply, Finset.sum_smul, mul_smul]
-        rw [Finset.sum_comm]
-        simp only [← Finset.smul_sum, h_row, smul_zero, Finset.sum_const_zero]
+  calc π (y i * aeval ρ₀ P) = ((diagonal fun _ : N ↦ P.map (algebraMap R Λ)) • v) i := by
+        rw [Matrix.Module.diagonal_const_smul]
+        exact (h_poly P (y i)).symm
+    _ = ((B' * A) • v) i := Finset.sum_congr rfl fun j _ ↦ (h_act _ _ (h_adj i j) _).symm
+    _ = 0 := by rw [mul_smul, hAv, smul_zero, Pi.zero_apply]
 
 /-- Ribet's method. Let `ρ` represent the `R`-algebra `Λ` by matrices over `L` such that the
 characteristic polynomials of a spanning set have coefficients in the image of `R`, and let `𝔞` be
