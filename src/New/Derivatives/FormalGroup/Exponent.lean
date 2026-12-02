@@ -186,16 +186,9 @@ let `q_p = primeNorm d p` be the norm of a prime above `p`. For `n > 2` we have
 `-π_p ^ (n - 2)` if `p = d`. -/
 lemma norm_piPrime_pow_div_le {n : ℕ} (hn : 2 < n) :
     ‖ιₚ (piPrime d p) ^ n / primeNorm d p‖ ≤ ‖ιₚ (piPrime d p)‖ := by
-  have hp0 : (p : ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = 2 + (k + 1) := ⟨n - 3, by omega⟩
-  have h_eq : ‖ιₚ (piPrime d p) ^ (2 + (k + 1)) / primeNorm d p‖ =
-      ‖ιₚ (piPrime d p)‖ ^ (k + 1) := by
-    rcases ramified_or_inert hp with ⟨hd, hq⟩ | ⟨hpd_ne, -, hq⟩
-    · -- Here `π_p ^ 2 = -p`.
-      simp [hq, pow_add, piPrime_sq_of_ramified hd, mul_right_comm _ _ (p : ℝ),
-        (Fact.out : p.Prime).ne_zero]
-    · simp [hq, piPrime, hpd_ne, pow_add, hp0]
-  rw [h_eq]
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = (k + 1) + 2 := ⟨n - 3, by omega⟩
+  have hπ : ‖ιₚ (piPrime d p)‖ ≠ 0 := by simp [piPrime_ne_zero]
+  rw [norm_div, norm_pow, norm_primeNorm hp, pow_add, mul_div_cancel_right₀ _ (pow_ne_zero 2 hπ)]
   exact pow_le_of_le_one (norm_nonneg _) (norm_piPrime_lt_one d).le k.succ_ne_zero
 
 end Numbers
