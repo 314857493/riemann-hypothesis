@@ -242,10 +242,11 @@ abbrev sublatticeIndex (hLH : L * H = 1) (V : Submodule E (σ → E)) (Y : Matri
     (K : Submodule (Ô E) (τ → 𝔸f E)) : ℕ :=
   submoduleIndex K (colLattice (Ô E) (Y * (H * (sublatticeBasis hLH V).val)))
 
-/-- Let `E` be a CM field and let the finite adelic matrix `H` have a left inverse `L`. The columns of `m = sublatticeBasis hLH V` are an `Ô`-basis of
-the adelic points of the subspace `V` that `H` makes integral. Let the matrix `x` over `E` have
-`dim V` columns, all in `V`, with `det xᴴ x ≠ 0`. Then for every invertible finite adelic `w` there
-is an invertible finite adelic `A` with `x w = m A`. -/
+/-- Let `E` be a CM field and let the finite adelic matrix `H` have a left inverse `L`.
+The columns of `m = sublatticeBasis hLH V` are an `Ô`-basis of the adelic points of the
+subspace `V` that `H` makes integral. Let the matrix `x` over `E` have `dim V` columns, all in
+`V`, with `det xᴴ x ≠ 0`. Then for every invertible finite adelic `w` there is an invertible
+finite adelic `A` with `x w = m A`. -/
 lemma exists_finAdeleMatrix_mul_eq_sublatticeBasis_mul (hLH : L * H = 1) {V : Submodule E (σ → E)}
     {x : Matrix σ (Fin (finrank E V)) E} (hx : colSpan x ≤ V) (hx_det : (xᴴ * x).det ≠ 0)
     (w : GL (Fin (finrank E V)) (𝔸f E)) :
