@@ -120,25 +120,19 @@ lemma integrableOn_laplace_of_abs_le {C : ℝ} (hE : Measurable E)
       rw [mul_assoc, ← Real.exp_add]
       ring_nf
 
-/-- `IsPolar E r` from the residues, the constructor from the hypotheses that defined `IsPolar`
-before it was stated in Tau Ceti's terms: let `E` be measurable with `|E v| ≤ C e^v` for `v ≥ 0`,
-and let `Φ`, meromorphic on `re s > 0`, be the transform `∫₀^∞ E(v) e^{(1-s)v} dv` for `re s > 2`.
-If `(z - ρ) Φ(z) → r ρ` at every `ρ` with `re ρ > 0`, then `IsPolar E r`. (`TauCeti.HasLaplace`
-includes the integrability of the integrand, so in `IsPolar` measurability and the growth bound
-are weakened to integrability of `E(v) e^{(1-s)v}` on `(0, ∞)` for `re s > 2`, not dropped.) -/
-lemma isPolar_of_tendsto {C : ℝ} {r Φ : ℂ → ℂ} (hE : Measurable E)
-    (hE_growth : ∀ v ≥ (0 : ℝ), |E v| ≤ C * Real.exp v) (hΦ : MeromorphicOn Φ {s | 0 < s.re})
-    (hΦ_eq : ∀ s : ℂ, 2 < re s → Φ s = ∫ v : ℝ in Ioi 0, E v * Complex.exp ((1 - s) * v))
-    (hΦ_res : ∀ ρ : ℂ, 0 < re ρ → Tendsto (fun z ↦ (z - ρ) * Φ z) (𝓝[≠] ρ) (𝓝 (r ρ))) :
+/-- Let `Φ` be meromorphic on `re s > 0`. If its value at `s` is the Laplace transform of `E`
+at `s - 1` for `re s > 2`, and `(z - ρ) Φ(z) → r ρ` at every `ρ` with positive real part, then
+`IsPolar E r`. The transform hypothesis includes absolute convergence. -/
+lemma isPolar_of_tendsto {r Φ : ℂ → ℂ} (hΦ : MeromorphicOn Φ {s | 0 < s.re})
+    (h_transform : ∀ s : ℂ, 2 < s.re →
+      TauCeti.HasLaplace (fun v : ℝ ↦ (E v : ℂ)) (s - 1) (Φ s))
+    (hΦ_res : ∀ ρ : ℂ, 0 < ρ.re → Tendsto (fun z ↦ (z - ρ) * Φ z) (𝓝[≠] ρ) (𝓝 (r ρ))) :
     IsPolar E r := by
-  have h_integrand (s : ℂ) (v : ℝ) :
-      Complex.exp (-s * v) • ((E v * Real.exp v : ℝ) : ℂ) = E v * Complex.exp ((1 - s) * v) := by
-    push_cast
-    rw [smul_eq_mul, show (1 - s) * v = -s * v + v by ring, Complex.exp_add]
-    ring
   refine ⟨Φ, hΦ, fun s hs ↦ ?_, fun ρ hρ ↦ ?_⟩
-  · simp only [TauCeti.hasLaplace_iff, h_integrand]
-    exact ⟨integrableOn_laplace_of_abs_le hE hE_growth hs, (hΦ_eq s hs).symm⟩
+  · convert (h_transform s hs).cexp_mul_smul (s := s) (w := 1) using 1
+    funext v
+    simp only [one_mul, smul_eq_mul, Complex.ofReal_mul, Complex.ofReal_exp]
+    exact mul_comm _ _
   -- Tau Ceti's residue API: the limit bounds the order below by `-1` and is the residue.
   have h_order : -1 ≤ meromorphicOrderAt Φ ρ :=
     TauCeti.Contour.neg_one_le_meromorphicOrderAt_of_tendsto_sub_mul (hΦ_res ρ hρ)
