@@ -188,7 +188,8 @@ lemma exists_torusModel_of_isPeriodMap
   obtain ⟨h_par, -⟩ := x.hasClassLaws
   obtain ⟨B, χ, θ, h_theta, h_pos⟩ := u.appell_humbert x.isProjEmbedding h_par
   obtain ⟨ε, h_weil⟩ := exists_fourierChar_riemannForm_eq_ψf_xiForm e u Q h_ev h_theta
-  let R : LinearMap.BilinForm ℝ (RealVectors E D.Index) := congr Q.toLinearEquiv.symm B.riemannForm
+  let R : LinearMap.BilinForm ℝ (RealVectors E D.Index) :=
+    LinearMap.BilinForm.congr Q.toLinearEquiv.symm B.riemannForm
   let M : Matrix D.Index D.Index (𝔸f E) := finAdeleIncl ℚ E ε • mᴴ * m
   obtain ⟨β, hβ, hR⟩ := exists_map_eq_and_eq_polarisationForm_of_fourierChar_eq R M h_weil
   -- The Riemann form is nondegenerate, so `β`, then `M` and its right factor `m`, are invertible.
