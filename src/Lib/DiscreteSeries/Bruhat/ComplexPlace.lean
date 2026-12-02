@@ -216,15 +216,21 @@ on ℂ under c ↦ w_l(c)⁻¹ (`New.Floors.cellChart`). -/
 abbrev cellLaw (l : ℕ) : Measure 𝔰.G₁ :=
   (volume.withDensity (cellDensity 𝔰 l)).map fun c ↦ (cellChart 𝔰 l c)⁻¹
 
+section CellBoost
+
+variable {c : ℂ} (hc : 1 ≤ ‖c‖)
+
 /-- On the top floor and for 1 ≤ |c|, the chart is the boost at c. -/
-lemma cellChart_top_of_one_le {c : ℂ} (hc : 1 ≤ ‖c‖) :
+lemma cellChart_top_of_one_le :
     cellChart 𝔰 𝔰.ϱ c = cellBoost 𝔰 c hc := by
   simp [cellChart, norm_pos_iff.1 (one_pos.trans_le hc), min_eq_left hc]
 
 /-- For 1 ≤ |c| the boost at c fixes the basis vectors of the floors below the top, that is, it
 lies in `floorGroup ϱ`. -/
-lemma cellBoost_mem_floorGroup {c : ℂ} (hc : 1 ≤ ‖c‖) : cellBoost 𝔰 c hc ∈ floorGroup 𝔰.ϱ := by
+lemma cellBoost_mem_floorGroup : cellBoost 𝔰 c hc ∈ floorGroup 𝔰.ϱ := by
   simp +contextual [cellBoost, mem_floorGroup, Matrix.one_apply]
+
+end CellBoost
 
 /-- The chart of floor l takes its values in the group of floor l, which fixes the basis vectors
 of the floors below l. -/
