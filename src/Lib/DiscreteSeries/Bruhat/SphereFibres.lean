@@ -53,9 +53,12 @@ private lemma star_unitary_mulVec_single_dotProduct (i₀ : κ)
   rw [U.form_mulVec_mulVec]
   simp [star_trivial √r, ← Complex.ofReal_mul, mul_self_sqrt hr]
 
+variable (hκ : 1 < card κ)
+include hκ
+
 /-- Polar-coordinate disintegration of the volume on `κ → ℂ` into invariant sphere measures
 indexed by `β : skewAdjoint ℂ` with squared radius `2 * β.val.im`. -/
-private lemma lintegral_eq_lintegral_sphereMass (hκ : 1 < card κ) (i₀ : κ)
+private lemma lintegral_eq_lintegral_sphereMass (i₀ : κ)
     {f : ℂ × (κ → ℂ) → ENNReal} (hf : Measurable f) :
     ∫⁻ y : κ → ℂ, f (star y ⬝ᵥ (1 : Matrix κ κ ℂ) *ᵥ y, y) =
       ∫⁻ β : skewAdjoint ℂ, ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) *
@@ -91,7 +94,7 @@ private lemma lintegral_eq_lintegral_sphereMass (hκ : 1 < card κ) (i₀ : κ)
 
 /-- The `sphereDensity`-weighted invariant sphere measure at level `β` gives the coordinate box
 `{y | ∀ i, ‖y i‖ ≤ R}` mass at most `sphereDensity (card κ) (card κ * R ^ 2)`. -/
-private lemma sphereMass_box_le (hκ : 1 < card κ) (i₀ : κ) (β : skewAdjoint ℂ) (R : ℝ) :
+private lemma sphereMass_box_le (i₀ : κ) (β : skewAdjoint ℂ) (R : ℝ) :
     ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) *
         volume ((fun h : U (1 : Matrix κ κ ℂ) ↦ h.val.val *ᵥ √(2 * β.val.im) • Pi.single i₀ 1) ⁻¹'
           {y : κ → ℂ | ∀ i : κ, ‖y i‖ ≤ R}) ≤
@@ -119,7 +122,7 @@ the integral of f (y* y, y) over the volume is the iterated integral of f (-2 i 
 and then β, and for continuous compactly supported g ≥ 0 the integral of g against l β is finite
 and continuous in β. Moreover the mass that l β gives to the vectors with entries of modulus at
 most R is at most `sphereDensity k (k R²)`, where `sphereDensity k r` = 2 π^k r^(k-1) / (k-1)!. -/
-theorem exists_isDisintegration_le_sphereDensity (hκ : 1 < card κ) :
+theorem exists_isDisintegration_le_sphereDensity :
     ∃ l : Kernel (skewAdjoint ℂ) (κ → ℂ), IsSFiniteKernel l ∧
       complexPlace.IsDisintegration volume (1 : Matrix κ κ ℂ) l ∧
       ∀ (β : skewAdjoint ℂ) (R : ℝ), l β {y : κ → ℂ | ∀ i : κ, ‖y i‖ ≤ R} ≤
