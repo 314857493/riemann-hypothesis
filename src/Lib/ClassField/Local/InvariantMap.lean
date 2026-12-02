@@ -341,15 +341,15 @@ lemma classOfInvariant_bijective : Bijective (classOfInvariant Γ k A) := by
     exists_openNormalSubgroup_apply_eq (x_cont.comp continuous_swap)
   have hW_index : NeZero W.index := ⟨index_ne_zero_of_finite⟩
   let r : QZ := ofZMod W.index 1
+  -- The order of `r` is the order of `1` in `ZMod W.index`.
+  have hr : addOrderOf r = W.index :=
+    (addOrderOf_injective _ QZ.ofZMod_injective _).trans (ZMod.addOrderOf_one _)
   have r_split : (unitsModule Γ).resH2 W.toOpenSubgroup (classOfInvariant Γ k A r) = 0 :=
-    resH2_classOfInvariant_eq_zero _
-      (by rw [← map_nsmul, nsmul_eq_mul, mul_one, ZMod.natCast_self, map_zero])
-  -- `classOfInvariant` is injective, and `n • r` is the image of `n` in `ZMod W.index`.
+    resH2_classOfInvariant_eq_zero _ (hr ▸ addOrderOf_nsmul_eq_zero r)
+  -- `classOfInvariant` is injective, so it preserves the order of `r`.
   have r_order (n : ℕ) (h : n • classOfInvariant Γ k A r = 0) : W.index ∣ n := by
-    rw [← map_nsmul, map_eq_zero_iff _ isClassOfInvariant_classOfInvariant.left, ← map_nsmul,
-      nsmul_eq_mul, mul_one, map_eq_zero_iff _ QZ.ofZMod_injective,
-      ZMod.natCast_eq_zero_iff] at h
-    exact h
+    rwa [← hr, ← addOrderOf_injective (classOfInvariant Γ k A)
+      isClassOfInvariant_classOfInvariant.left r, addOrderOf_dvd_iff_nsmul_eq_zero]
   -- On `W`, `x (g, h) = x (g, 1) = g • x (1, 1)` is the coboundary of the constant `x (1, 1)`.
   have x_g_one (g : Γ) : x (g, 1) = unitsRep g (x (1, 1)) - x (1, 1) + x (1, 1) := by
     simpa using x_cocycle g 1 1
