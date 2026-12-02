@@ -160,15 +160,17 @@ lemma apply_eq_zero_of_mem_obeying_crysRelations {e ν : ℕ}
   exact ((Group.isUnit s).map (tateTwist ℓ E O e)).smul_eq_zero.mp <|
     (cocycle_conj_eq_smul h_coc (γ := s) (g := g) (by rw [h_one, one_smul])).symm.trans h_conj
 
+variable [Fintype J] [LinearOrder J] {ν : ℕ} {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ}
+  {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t} {ty : J →o {k : Fin t // 0 < k.val}}
+
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and exponents
 `0 < ty j < t`, form a triangle of primes for `g₀` up to `ℓ ^ h` (`IsPrimeTriangle`), and let
 `0 < e < t`. Let `z` be a cocycle for `O(-e)` modulo `ℓ ^ ν` that is unramified off `ℓ` and
 invariant under `conjGal`, whose value at `g₀` is killed by `cyclotomicInv g₀ ^ e - 1` and whose
 even part `z + z ∘ conjGal` is an even class that vanishes at the `φ j` with `ty j = e`. Then
 `ℓ ^ h` kills the value of `z` at every element of `Gal(Ω/E)`. -/
-private lemma pow_smul_apply_eq_zero_of_comp_conjGal_eq [Fintype J] [LinearOrder J] {ν : ℕ}
-    {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ} {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t}
-    {ty : J →o {k : Fin t // 0 < k.val}} (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+private lemma pow_smul_apply_eq_zero_of_comp_conjGal_eq
+    (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
     (he : e.val ≠ 0) {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
     (hz_g₀ : (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
     (hz_unr : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
@@ -209,9 +211,7 @@ of cocycles for `O(-e)` modulo `ℓ^ν`, unramified off `ℓ` and zero on `shaLo
 values at `g₀` are killed by `cyclotomicInv g₀ ^ e - 1` and whose even parts vanish at the `φ j`
 with `ty j = e`. Then the length of `S` modulo its `ℓ^h`-torsion (`relLength`) is at most that of
 `shaOdd`, the cocycles with the same local conditions that change sign under `conjGal`. -/
-lemma relLength_torsionBy_le_length_shaOdd [Fintype J] [LinearOrder J] {ν : ℕ}
-    {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ} {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t}
-    {ty : J →o {k : Fin t // 0 < k.val}} (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+lemma relLength_torsionBy_le_length_shaOdd (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
     (he : e.val ≠ 0) {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
     (hS_g₀ : ∀ z ∈ S, (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
     (hS_unr : ∀ z ∈ S, z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
@@ -247,10 +247,8 @@ the values of `z` at `(conjGal (τ i))⁻¹` and `(conjGal (φ i))⁻¹` be the 
 `conjGal (τ i)` and `conjGal (φ i)` for every `i`. If `z` agrees at `τ i` and `(conjGal (τ i))⁻¹`
 for `i < j`, and at `φ i` and `(conjGal (φ i))⁻¹` for those `i < j` with `ty i = e`, then
 `ℓ ^ h • z` agrees at `τ j` and `(conjGal (τ j))⁻¹`. -/
-private lemma pow_smul_apply_eq_of_isPrimeTriangle [Fintype J] [LinearOrder J] {ν : ℕ}
-    {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ} {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t}
-    {ty : J →o {k : Fin t // 0 < k.val}} (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c) {j : J}
-    (hj : (ty j).val = e) {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+    {j : J} (hj : (ty j).val = e) {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
     (hz : z ∈ selmerModule (tateTwist ℓ E O e)
       (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
     (hzL : ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
@@ -287,9 +285,7 @@ at `τ i`, `τ' i` for `i < j` and at `φ i`, `φ' i` for `i < j` in `I`, then `
 `τ j`, `τ' j` for `j ∈ I`; (b) the length of `Z / Z₀`, plus the length modulo `ℓ ^ h`-torsion of any
 submodule of `Z₀` that vanishes at all `τ j`, `τ' j` and agrees at `φ j`, `φ' j` for `j ∈ I`, is at
 most `b`. -/
-lemma hasTriangleCost_tateTwist [Fintype J] [LinearOrder J] {ν : ℕ} {w : J → FinPlace E}
-    {τ φ : J → Gal(Ω/E)} {t : ℕ} {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t}
-    {ty : J →o {k : Fin t // 0 < k.val}} (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+lemma hasTriangleCost_tateTwist (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
     {Z : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
     (hZ_sel : Z ≤ selmerModule (tateTwist ℓ E O e)
       (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))

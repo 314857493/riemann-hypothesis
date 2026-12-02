@@ -39,7 +39,7 @@ namespace New
 
 section Basis
 
-variable {F V : Type*} [Field F] [AddCommGroup V] [Module F V] [Module.Finite F V]
+variable {F V : Type*} [DivisionRing F] [AddCommGroup V] [Module F V] [Module.Finite F V]
 
 /-- A linearly independent family `y` in a finite-dimensional space is completed to a basis by
 finitely many members `z` of a given spanning set `S`. -/

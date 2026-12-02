@@ -78,7 +78,8 @@ def blockDiagonalGroup : Subgroup (GL n k) where
   mul_mem' ha hb := Commute.mul_left ha hb
   inv_mem' ha := Commute.units_inv_left ha
 
-/-- Characterization of membership in the block diagonal subgroup associated to an idempotent. -/
+/-- An invertible matrix `h` lies in the block diagonal group `blockDiagonalGroup ε` of the matrix
+`ε` if and only if `h` commutes with `ε`, that is, `h ε = ε h`. -/
 lemma mem_blockDiagonalGroup {h : GL n k} : h ∈ blockDiagonalGroup ε ↔ h.1 * ε = ε * h.1 := Iff.rfl
 
 /-- The radical of the idempotent `ε` consists of the `u` for which `u - 1` is an upper right
@@ -135,7 +136,8 @@ lemma mem_intGL_of_mul_radical (hε : IsIdempotentElem ε) (hε_int : ε ∈ O.m
 noncomputable def iwasawaSet (hε : IsIdempotentElem ε) (O : Subring k) : Set (GL n k) :=
   (intGL n O : Set (GL n k)) * ((radicalHom hε).range : Set (GL n k))
 
-/-- The set `GL_n(O) N` is invariant under right translation by the radical `N`. -/
+/-- Let `N` be the radical of the idempotent `ε`, `O` a subring of `k`, and `g`, `m` invertible
+matrices with `m ∈ N`. Then `g m` lies in the set `GL_n(O) N` if and only if `g` does. -/
 lemma mul_radical_mem_iwasawaSet_iff (hε : IsIdempotentElem ε) {g m : GL n k}
     (hm : m ∈ (radicalHom hε).range) : g * m ∈ iwasawaSet hε O ↔ g ∈ iwasawaSet hε O := by
   constructor

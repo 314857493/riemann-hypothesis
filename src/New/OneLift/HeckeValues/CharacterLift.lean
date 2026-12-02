@@ -188,7 +188,7 @@ along the exponent `-rowLength τ` (`New.IsLiftWeight`): it has no column of hei
 of the two exponents. -/
 lemma isLiftWeight : IsLiftWeight Unit n X.descentPair.columnCount (-X.rowLength ·) 0 := by
   have h_one_lt : 1 < card n := X.one_lt_card
-  refine ⟨?_, by simpa using h_one_lt, ?_⟩
+  refine ⟨?_, h_one_lt, ?_⟩
   · simp_all [FitsRanks, le_of_lt, ne_of_gt]
   · simp [funext_iff, DescentPair.columnCount, mixedWeight]
 
@@ -547,7 +547,7 @@ lemma LValueData.fitsParams_descentPair (X : LValueData E n) : X.descentPair.Fit
     { paramsCorrespond := by simpa [← h_detExp] using h_correspond
       numbering_eq := by simp
       colsPlus_eq_zero τ i h_gt := by
-        have h_ne : i ≠ 1 := by simpa using h_gt.ne'
+        have h_ne : i ≠ 1 := h_gt.ne'
         rw [X.descentPair_colsPlus_apply, ite_eq_right h_ne]
       colsMinus_eq_zero := by simp }
 
