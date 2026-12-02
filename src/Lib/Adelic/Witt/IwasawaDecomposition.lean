@@ -180,10 +180,9 @@ lemma New.Space.card_le_card_preimage_of_isotropic {E : Type*} [Field E] [CMType
   refine le_trans ?_ (rank_le_card_preimage_of_isotropic (X := X) ?_ ε)
   · simpa [X, ← Matrix.map_mul, Matrix.mul_assoc, hl] using
       Matrix.rank_mul_le_right ((l.map toAdele * V.x.val).map (evalInf w)) X
-  · dsimp only [X]
-    rw [Matrix.mul_assoc, conjTranspose_map_evalInf_mul_signMatrix_mul, ← Matrix.mul_assoc,
-      V.gram_at_point_eq_map, h_iso]
-    simp
+  · have h_sign : (stdForm E s).map (evalInf w) = signMatrix s := by simp [signMatrix, stdForm]
+    simp only [X, ← h_sign, ← conjTranspose_map (evalInf w) fun _ ↦ rfl, ← Matrix.map_mul,
+      V.gram_at_point_eq_map, h_iso, Matrix.map_zero, map_zero]
 
 /-- Let `k` be a left invertible `n × p` matrix over `E` whose columns span an isotropic subspace of
 `V`, that is, `kᴴ J k = 0` for the Gram matrix `J`. Then `k` is the frame `D.k` of a splitting `D`
