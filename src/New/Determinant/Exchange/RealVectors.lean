@@ -809,6 +809,14 @@ lemma gram_signMatrix_fromRows_one_zero (t' : b → ℤˣ) (s : n → ℤˣ) :
   simp [← signMatrix_sum, conjTranspose_fromRows_eq_fromCols_conjTranspose,
     fromCols_mul_fromBlocks, fromCols_mul_fromRows]
 
+namespace IsWittBump
+
+variable {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
+  {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
+  {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
+  (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
+include hW
+
 omit [WeilData E] in
 /-- Let `γ`, `k`, `σ` be smooth Witt data near `x₀ = fromRows 1 0` for the form with signs `t' ⊕ᵥ s`
 (`IsWittBump`): for each member `z` of a family of frames where the bump function `σ` is nonzero,
@@ -816,12 +824,7 @@ omit [WeilData E] in
 `y w = frameProjection γ (x w)` be the projection of `x₀` to the span of the frame `x w`, with `γ`
 in the place of the inverse Gram matrix. If `σ y ≠ 0`, then `x w = k (y w) * x₀ * c` for a matrix
 `c` that carries the form with signs `t'` to the Gram matrix of `x w`. -/
-lemma IsWittBump.exists_mul_fromRows_mul_eq_of_ne_zero
-    {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
-    {x : InfinitePlace E → Matrix (b ⊕ n) b ℂ}
+lemma exists_mul_fromRows_mul_eq_of_ne_zero {x : InfinitePlace E → Matrix (b ⊕ n) b ℂ}
     (hx : σ (frameProjection (t' := t') (s := s) γ ∘ x) ≠ 0) (w : InfinitePlace E) :
     ∃ c : Matrix b b ℂ,
       (k (frameProjection (t' := t') (s := s) γ (x w)) : Matrix (b ⊕ n) (b ⊕ n) ℂ) *
@@ -838,11 +841,7 @@ at the constant family `x₀`. For `h` near `1` in `GInf`, the product of the un
 form over the infinite places, `σ` does not vanish at the family of projections `frameProjection γ`
 of `x₀` to the spans of the frames `(h w)⁻¹ * x₀`, formed with `γ` in the place of the inverse Gram
 matrix. -/
-lemma IsWittBump.eventually_bump_frameProjection_ne_zero
-    {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ) :
+lemma eventually_bump_frameProjection_ne_zero :
     ∀ᶠ h : GInf E (t' ⊕ᵥ s) in nhds 1,
       σ (frameProjection (t' := t') (s := s) γ ∘ fun w : InfinitePlace E ↦
         (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) * (fromRows 1 0 : Matrix (b ⊕ n) b ℂ)) ≠ 0 := by
@@ -892,11 +891,7 @@ Here `z` is the idele with infinite part `det B` and finite part 1, `ρ h` is `�
 of `x₀` to the spans of `(h w)⁻¹ * x₀`, and the period `I₀` is the value at `1` of the theta
 integral `thetaLarge` over `U W₁` with real part `v₁` and, at the ramified places of `𝔠`, the
 function `stdColDatum`. -/
-lemma IsWittBump.isPeriodIdentity {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
-    (D : X.Splitting W₁ b) [IsBaseAdapted D] {t : a → ℤˣ} {W : Space E a t}
+lemma isPeriodIdentity (D : X.Splitting W₁ b) [IsBaseAdapted D] {t : a → ℤˣ} {W : Space E a t}
     (D₁ : W₁.Splitting W Unit) [IsBaseAdapted D₁] (V' : Space E b t') {j : ℕ}
     (hj : Fintype.card n = 2 * j) {μ : InfinitePlace E → ℕ}
     (𝔠 : SplitTameChar E fun w : InfinitePlace E ↦ (μ w : ℤ)) {κ : ℂ} {v : PairFock E s t'}
@@ -965,6 +960,8 @@ lemma IsWittBump.isPeriodIdentity {t' : b → ℤˣ} {γ : Matrix b b ℂ → Ma
     real_smul, fromRows_mul, Matrix.one_mul, Matrix.zero_mul]
   push_cast
   ring
+
+end IsWittBump
 
 /-- Let `D` be an adapted Witt decomposition of the Hermitian space `X` (signs `r`) as `W₁` (signs
 `s`) plus `card b` hyperbolic planes, where `W₁` has even rank and an adapted splitting `D₁` along
