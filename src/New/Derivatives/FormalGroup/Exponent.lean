@@ -587,7 +587,6 @@ lemma CMLattice.exists_eq_exponentSeries_dvd_sub_tsum_of_inert {ϖ : ℂ_[p]} {Y
         Ξ - ∑' x : {e : ℕ | Odd e} × ℕ, l • (X ^ p ^ (x.1 : ℕ) * X) ^ p ^ x.2 ∧
       IsUnit l := by
   have hp : chiK d p ≠ 1 := by simp [h_inert]
-  have hp_ne_two : p ≠ 2 := ne_two_of_chiK_ne_one hp
   have hpd_ne : p ≠ d := fun hd ↦ by simp [chiK_eq_zero_of_ramified hd] at h_inert
   have hp_two_le : 2 ≤ p := (Fact.out : p.Prime).two_le
   have h_degree : leastFlatDegree d p = p + 1 := ite_eq_right hpd_ne
@@ -603,10 +602,10 @@ lemma CMLattice.exists_eq_exponentSeries_dvd_sub_tsum_of_inert {ϖ : ℂ_[p]} {Y
   have h_dvd : PowerSeries.C (piPrimeInt d) ∣ Ξ - l • P :=
     dvd_sub_smul_of_dvd_sub hΞ_congr hY_pow_congr
   refine ⟨Ξ, l, hΞ, ?_, ?_⟩
-  · rwa [(hasSum_primePowerSeries_odd_mul_even hp_ne_two l).tsum_eq]
+  · rwa [(hasSum_primePowerSeries_odd_mul_even hp_two_le l).tsum_eq]
   · -- The number `λ` is congruent to the coefficient of `z ^ (p + 1)` in `Ξ`.
     have h_coeff : coeff (p + 1) P = 1 := by
-      simpa using coeff_primePowerSeries_odd_mul_even (R := valRingCp p) hp_ne_two odd_one 0
+      simpa using coeff_primePowerSeries_odd_mul_even (R := valRingCp p) hp_two_le odd_one 0
     have h_unit : IsUnit (coeff (p + 1) Ξ) := by
       rw [isUnit_integer_iff_norm_eq_one, ← coeff_seriesToCp, hΞ]
       exact C.norm_coeff_exponentSeries_eq_one h_inert (ne_zero_of_norm_eq_rpow hϖ)
@@ -631,13 +630,12 @@ lemma CMLattice.exists_exponentSeries_tsum_of_ramified {ϖ : ℂ_[p]} {Y : (valR
       PowerSeries.C (piPrimeInt d) ∣ Ξ - ∑' x : ↥(Set.univ : Set ℕ) × ℕ,
         (if (x.1 : ℕ) = 0 then if x.2 = 0 then l * half else l else 2 * l) •
           (X ^ p ^ (x.1 : ℕ) * X) ^ p ^ x.2 := by
-  obtain ⟨hp, hq⟩ := not_split_and_primeNorm_of_ramified hd
-  have hp_ne_two : p ≠ 2 := ne_two_of_chiK_ne_one hp
+  have hp_two_le : 2 ≤ p := (Fact.out : p.Prime).two_le
   set P : (valRingCp p)⟦X⟧ := primePowerSeries (valRingCp p) p Set.univ
   have hY_sq_congr : PowerSeries.C (piPrimeInt d) ∣ Y ^ 2 - P ^ 2 :=
-    C_dvd_sq_sub_primePowerSeries_univ_sq hY hq
+    C_dvd_sq_sub_primePowerSeries_univ_sq hY (not_split_and_primeNorm_of_ramified hd).2
   have h_coeff : coeff 2 (P ^ 2) = 1 := by
-    simpa using coeff_primePowerSeries_univ_sq (R := valRingCp p) hp_ne_two 0 0
+    simpa using coeff_primePowerSeries_univ_sq (R := valRingCp p) hp_two_le 0 0
   have hY_two : piPrimeInt d ∣ 1 - coeff 2 (Y ^ 2) := by
     rw [dvd_sub_comm, ← h_coeff, ← map_sub]
     exact (C_dvd_iff_dvd_coeff _ _).1 hY_sq_congr 2
@@ -646,7 +644,7 @@ lemma CMLattice.exists_exponentSeries_tsum_of_ramified {ϖ : ℂ_[p]} {Y : (valR
       PowerSeries.C (piPrimeInt d) ∣ Ξ - l • (Y ^ 2 - half • X ^ 2) :=
     C.exists_seriesToCp_eq_exponentSeries_of_ramified hd hϖ hTY hY_two h_half
   refine ⟨Ξ, l, hΞ, ?_⟩
-  rw [(hasSum_primePowerSeries_univ_sq_sub hp_ne_two h_half l).tsum_eq]
+  rw [(hasSum_primePowerSeries_univ_sq_sub hp_two_le h_half l).tsum_eq]
   exact dvd_sub_smul_of_dvd_sub hΞ_congr (by rwa [sub_sub_sub_cancel_right])
 
 /-- Let `d ≡ 7` mod `8` be a prime, `C` a lattice with complex multiplication by the ring of
