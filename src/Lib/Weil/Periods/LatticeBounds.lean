@@ -111,9 +111,8 @@ lemma mem_lattice_iff_idem_smul (T : Set (FinPlace E)) :
 end Space
 
 namespace Grading
-variable {Y : Grading V N X s}
+variable (Y : Grading V N X s)
 
-variable (Y) in
 /-- For `x` satisfying `Y.HasLatticeBounds q.val k x` with `q` invertible, intersecting
 the preimage of `(Y.latticeMinus x).map U.mkQ` under `U.mkQ` with `Y.stringProj.range`
 recovers `Y.latticeMinus x` by the modular law. -/
@@ -129,7 +128,6 @@ private lemma latticeMinus_recover_of_hasLatticeBounds
   rw [Submodule.comap_map_mkQ, sup_comm, sup_inf_assoc_of_le U h_le,
     sup_eq_left.2 (h_inter.trans hx.lower)]
 
-variable (Y) in
 /-- For an invertible finite adele `q`, the points `x` of the finite adelic unitary group with the
 bounds `q̄ ^ k Λ⁻ ⊆ Λ'⁻`, `q ^ k Λ'⁻ ⊆ Λ⁻` give only finitely many intersections `Λ'⁻` of their
 lattice with `X^⊥`. Here `Λ⁻` is the intersection for `x = 1`. -/
@@ -161,6 +159,7 @@ lemma finite_image_latticeMinus (q : (𝔸f E)ˣ) (k : ℕ) :
       SetLike.coe_injective h_image
     rw [← h_recover hx, h_map, h_recover hx']
 
+variable {Y} in
 /-- Let `Y` present the hermitian space `V` as a part `X` plus a string of `s` vectors, which spans
 `X^⊥`. For a point `g` of the finite adelic unitary group `Gf E ι`, `Y.latticeMinus g` is the
 intersection with `X^⊥` of the lattice `V.lattice g`, the adelic vectors with integral coordinates
@@ -169,8 +168,8 @@ the bounds `q̄ ^ k Λ⁻ ⊆ Λ'⁻` and `q ^ k Λ'⁻ ⊆ Λ⁻` for a finite 
 places outside which `q` is a local unit (its multiplicative valuation `v` is `1`). Let
 `x' = Gf.componentOn ι Q x` be the point with the components of `x` at the places of `Q` and their
 conjugates, and with component `1` at the other places. Then `Y.latticeMinus x' = Λ'⁻`. -/
-lemma HasLatticeBounds.latticeMinus_componentOn {V : Space E ι ε} {Y : Grading V N X s}
-    {q : 𝔸f E} {k : ℕ} {x : Gf E ι} (h_bounds : Y.HasLatticeBounds q k x) {Q : Set (FinPlace E)}
+lemma HasLatticeBounds.latticeMinus_componentOn {q : 𝔸f E} {k : ℕ} {x : Gf E ι}
+    (h_bounds : Y.HasLatticeBounds q k x) {Q : Set (FinPlace E)}
     (hq : ∀ w : FinPlace E, w ∉ Q → v (q w) = 1) :
     Y.latticeMinus (Gf.componentOn ι Q x) = Y.latticeMinus x := by
   -- Split `y ∈ X^⊥` into its parts at `T = Q ∪ Q̄` and off `T`. Off `T` both `q` and its conjugate
@@ -194,7 +193,6 @@ lemma HasLatticeBounds.latticeMinus_componentOn {V : Space E ι ε} {Y : Grading
       h_incl (by simp +contextual [T, finAdele_pow_apply, hq]) h_bounds.upper⟩
   rw [V.mem_lattice_iff_idem_smul T, V.mem_lattice_iff_idem_smul (x := x) T, h_on, h_off, h_agree]
 
-variable (Y) in
 /-- Let `q` be an invertible finite adele of valuation `1` at the places outside `Q`, let `R` be the
 finite Bessel subgroup `Y.besselFin` (it contains the image `Y.inclXFin a` of each point `a` of the
 unitary group of `X`) and `J°` the stabiliser `stdLevel E ι` of the standard lattice. Assume that
