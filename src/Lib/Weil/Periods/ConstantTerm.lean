@@ -140,11 +140,15 @@ lemma det_inclX {g : G E (1 : n₀ → ℤˣ)} {N : E} {s : ℕ} {U : Space E n 
   rw [Subtype.ext_iff, ← det_ratCoordMatrix (U := U), Y.ratCoordMatrix_inclX]
   simp
 
+section PositiveWeightFrame
+
+variable (D : U.Splitting V₀ {i // 0 < wt i}) (hD : D.k = inclMatrix E val)
+include hD
+
 /-- Let the frame `k` of the splitting `D` be the basis vectors of positive weight. A matrix `B`
 whose rows of non-positive weight vanish is a combination of this frame: in standard coordinates,
 `x⁻¹ B` is `D.kAdelic = x⁻¹ k` times the rows of `B` of positive weight. -/
-lemma kAdelic_mul_submatrix (D : U.Splitting V₀ {i // 0 < wt i})
-    (hD : D.k = inclMatrix E val) (B : Matrix n m (𝔸 E)) (h : HasDegreeGe wt 0 1 B) :
+lemma kAdelic_mul_submatrix (B : Matrix n m (𝔸 E)) (h : HasDegreeGe wt 0 1 B) :
     D.kAdelic * B.submatrix val id = U.x⁻¹.val * B := by
   -- `B` is the inclusion of the indices of positive weight times its rows there.
   have hB : B = inclMatrix _ (val : {i // 0 < wt i} → n) * B.submatrix val id :=
@@ -156,8 +160,7 @@ lemma kAdelic_mul_submatrix (D : U.Splitting V₀ {i // 0 < wt i})
 /-- Let the frame `k` of `D` be the basis vectors of positive weight. A vector `y` supported in
 positive weights is a combination of this frame: `x⁻¹ y` is `D.kAdelic` times the entries of `y` of
 positive weight. -/
-lemma kAdelic_mulVec (D : U.Splitting V₀ {i // 0 < wt i}) (hD : D.k = inclMatrix E val)
-    {y : n → 𝔸 E} (h : ∀ i : n, ¬0 < wt i → y i = 0) :
+lemma kAdelic_mulVec {y : n → 𝔸 E} (h : ∀ i : n, ¬0 < wt i → y i = 0) :
     D.kAdelic *ᵥ y ∘ val = ↑U.x⁻¹ *ᵥ y := by
   -- The case of `kAdelic_mul_submatrix` for the matrix with the single column `y`.
   funext i
@@ -166,8 +169,7 @@ lemma kAdelic_mulVec (D : U.Splitting V₀ {i // 0 < wt i}) (hD : D.k = inclMatr
 
 /-- Let the frame `k` of `D` be the basis vectors of positive weight. If `g`, in rational
 coordinates, maps their span to itself, then it acts on `k` by its block of positive weights. -/
-lemma actsOnFrame_submatrix_ratCoordMatrix (D : U.Splitting V₀ {i // 0 < wt i})
-    (hD : D.k = inclMatrix E val)
+lemma actsOnFrame_submatrix_ratCoordMatrix
     (h : ∀ i l : n, wt i < 1 → 0 < wt l → U.ratCoordMatrix g i l = 0) :
     D.ActsOnFrame g (submatrix (U.ratCoordMatrix g) val val) := by
   -- The columns of positive weight of `U.ratCoordMatrix g` vanish in the rows of weight `≤ 0`.
@@ -176,6 +178,8 @@ lemma actsOnFrame_submatrix_ratCoordMatrix (D : U.Splitting V₀ {i // 0 < wt i}
   change g.adeleMatrix * D.kAdelic = D.kAdelic * cols.submatrix val id
   refine Eq.trans ?_ (kAdelic_mul_submatrix D hD cols h_cols).symm
   simp [cols, ← mul_inclMatrix, ratCoordMatrix_eq, Matrix.mul_assoc, kAdelic, hD, map_inclMatrix]
+
+end PositiveWeightFrame
 
 /-- For weights `wt : n → ℤ`, let `A` agree with `C` in the columns `l` of positive weight
 `wt l > 0`, and let `C` agree with the identity at the entries `(i, l)` with
