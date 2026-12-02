@@ -498,7 +498,7 @@ lemma exists_rep_of_trace_identities [IsAlgClosed k] [CharZero k] {T : G → k}
     simpa [show τ (mk I x * π g) = t (x * .single g 1) from rfl] using hj
   -- Wedderburn: `π = F ∘ s`, where `s G` spans a product of matrix algebras and `F` is an algebra
   -- map from it to the quotient.
-  obtain ⟨b, d, hd, s, F, -, hs_span, hF⟩ :=
+  obtain ⟨b, d, _, s, F, -, hs_span, hF⟩ :=
     exists_wedderburn (k := k) π (.id G) (fun x _ ↦ h_semisimple x) ⟨by simp⟩
   -- On the product of matrix algebras `τ ∘ₗ F` is a trace, natural on the idempotents
   -- `piMatrixUnit i` (`τ_nat` with `l = 1`) and `card n` at `1`; so `exists_rep_of_trace` applies.
