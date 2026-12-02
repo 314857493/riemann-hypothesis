@@ -749,7 +749,7 @@ lemma exists_box_existsUnique_rowCoords_mem [HasPrimitiveRoot5040 E]
     rintro (a | a) l hl
     · obtain ⟨γ, hγ, h_free, h_im⟩ := exists_rowCoords_fst_eq c a hl
       refine ⟨⟨_, γ, rfl⟩, hγ, ?_⟩
-      rintro (d | d) h_ne h_deg
+      rintro (d | d) h_ne _
       · exact (h_free d (by grind)).trans (h_coord_one_inl d).symm
       · exact (h_im d (by grind)).trans (h_coord_one_inr d).symm
     · obtain ⟨γ, hγ, h_free, h_im⟩ := exists_rowCoords_snd_eq c a hl
