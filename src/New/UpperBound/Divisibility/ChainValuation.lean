@@ -50,6 +50,8 @@ Notions from other files:
 
 noncomputable section
 
+open Finset
+
 namespace New.Data
 
 /-!
@@ -62,7 +64,7 @@ that the combination is jointly invariant under the levels.
 
 section StandardData
 
-open Finset Parameters Space
+open Parameters Space
 
 variable {P : Parameters} (D : Data P) {p : ℕ} [Fact p.Prime]
 
@@ -205,7 +207,7 @@ end StandardData
 
 section ChainValuation
 
-open Finset Real
+open Real
 
 variable {P : Parameters} {D : Data P}
   {p : ℕ} [Fact p.Prime] [PadicPlace p]
@@ -284,7 +286,7 @@ end New.Data
 
 section RestrictionGauge
 
-open Matrix Finset Valued WithZero New IsSplitLevel Gf NeZero Fintype
+open Matrix Valued WithZero New IsSplitLevel Gf NeZero Fintype
 
 namespace New.Data
 
