@@ -117,6 +117,36 @@ def IsTorsion (u : ℂ) : Prop := ∃ n : ℕ, n ≠ 0 ∧ n * u ∈ C.Λ
 translate of `G` by `u` for `n` times the Hermitian form of the lattice. -/
 noncomputable def torsionValue (n : ℕ) (G : ℂ → ℂ) (u : ℂ) : ℂ := C.twistedTranslate n u G 0
 
+/-- If `a u` is torsion and the conjugate of `a` acts on the lattice, then `u` is torsion. -/
+lemma isTorsion_of_isTorsion_mul {a u : ℂ} {N : ℕ}
+    (h_conj : C.IsIsogeny C.periodPair (conj a) N) (ha : a ≠ 0)
+    (hu : C.IsTorsion (a * u)) : C.IsTorsion u := by
+  obtain ⟨m, hm, h_period⟩ := hu
+  have h_norm : conj a * a = N := by simpa only [Complex.conj_conj] using h_conj.mul_conj_eq
+  have hN : N ≠ 0 := fun h_zero ↦ by simp [h_zero, ha] at h_norm
+  refine ⟨m * N, mul_ne_zero hm hN, ?_⟩
+  -- The conjugate sends the period m a u to the period m N u.
+  have h_back : conj a * ((m : ℂ) * (a * u)) ∈ C.Λ := h_conj.1 _ h_period
+  rw [Nat.cast_mul, ← h_norm]
+  convert h_back using 1
+  ring
+
+/-- A nonzero lattice endomorphism preserves and reflects torsion modulo the lattice. -/
+lemma isTorsion_mul_iff {a u : ℂ} {N : ℕ}
+    (h : C.IsIsogeny C.periodPair a N) (ha : a ≠ 0) :
+    C.IsTorsion (a * u) ↔ C.IsTorsion u := by
+  refine ⟨C.isTorsion_of_isTorsion_mul h.conj_self ha, ?_⟩
+  rintro ⟨m, hm, hu⟩
+  exact ⟨m, hm, by simpa only [mul_left_comm a (m : ℂ)] using h.1 _ hu⟩
+
+/-- Dividing the marked point of order two by a nonzero lattice endomorphism gives a torsion
+point. Its `2 * N` multiple is `conj a * (2 * C.t)`, a period. -/
+lemma isTorsion_t_div {a : ℂ} {N : ℕ} (h : C.IsIsogeny C.periodPair a N) (ha : a ≠ 0) :
+    C.IsTorsion (C.t / a) := by
+  apply (C.isTorsion_mul_iff h ha).1
+  rw [mul_div_cancel₀ C.t ha]
+  exact ⟨2, two_ne_zero, by simpa only [Nat.cast_ofNat, two_mul] using C.two_t_mem⟩
+
 /-- The torsion value of `G` at `u` is `G(u) exp (-n π |u|² / (2 area Λ))`. -/
 lemma torsionValue_eq (n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
     C.torsionValue n G u = G u * exp (-(π * ‖u‖ ^ 2 / (2 * C.area))) ^ n := by
