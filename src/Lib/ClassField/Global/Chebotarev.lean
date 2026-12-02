@@ -86,11 +86,10 @@ lemma chebotarev {K : Type} [Field K] [NumberField K] [Algebra K Ω] {W : Set Ga
       (NumberField.Chebotarev.frobeniusPrimeSet K L (ConjClasses.mk gL) ∩
         {v : FinPlace K | v.asIdeal.inertiaDeg ℤ = 1}).Infinite :=
     NumberField.Chebotarev.infinite_frobeniusPrimeSet_inter_setOf_inertiaDeg_eq_one K L _
-  obtain ⟨(v : FinPlace K), ⟨hv_frob, hv_deg : v.asIdeal.inertiaDeg ℤ = 1⟩, hv_notMem⟩ :=
-    (h_inf.sdiff hS).nonempty
-  have hv_prime : v.q.Prime :=
-    TauCeti.notMem_higherDegreePrimes_iff_prime_absNorm.mp (by
-      simp [TauCeti.mem_higherDegreePrimes, hv_deg])
+  obtain ⟨(v : FinPlace K), ⟨hv_frob, hv_deg⟩, hv_notMem⟩ := (h_inf.sdiff hS).nonempty
+  have hv_prime : v.q.Prime := by
+    rw [FinPlace.q, TauCeti.absNorm_eq_rationalPrimeBelow_pow, hv_deg, pow_one]
+    exact TauCeti.prime_rationalPrimeBelow v
   -- Realise `gL` as the arithmetic Frobenius at a prime `Q` of `𝓞 L` over `v`, and lift `Q` to a
   -- place `A = placeOver w` of `Ω`.
   obtain ⟨⟨Q, hQ_prime, hQ_over⟩, hgL_frob⟩ :=
