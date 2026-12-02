@@ -388,6 +388,13 @@ lemma mem_localLevel {S : Set (FinPlace E)} {K : (w : FinPlace E) → Subgroup (
     {g : Gf E n} : g ∈ localLevel n S K ↔ ∀ w ∈ S, g.atPlace w ∈ K w :=
   .rfl
 
+/-- Imposing local conditions on a union of places intersects the two local levels. -/
+lemma localLevel_union {S T : Set (FinPlace E)}
+    {K : (w : FinPlace E) → Subgroup (GL n (LocField w))} :
+    localLevel n (S ∪ T) K = localLevel n S K ⊓ localLevel n T K := by
+  ext g
+  simp only [Subgroup.mem_inf, mem_localLevel, Set.mem_union, or_imp, forall_and]
+
 /-- An element of the finite adelic unitary group G_f lies in its integral subgroup K_0 =
 `New.stdLevel` iff its entries lie in the integral finite adeles `Ô E`. -/
 lemma mem_stdLevel {g : Gf E n} : g ∈ stdLevel E n ↔ ∀ i j : n, g.val i j ∈ Ô E := by
