@@ -349,11 +349,13 @@ lemma OddPart.length_le_of_detecting_maps {V : Type*} [AddCommGroup V] [Module O
   classical
   let D : Matrix m m O := diagonal fun i ↦ n i
   let W := ker (D • 1 : End O (m → QuotSpan p))
-  have toW (x : V) : f x ∈ W := by
+  -- The readings embed `V` in the kernel `W` of the diagonal matrix of the `n i`.
+  have h_mem (x : V) : f x ∈ W := by
     simpa [D, W, funext_iff, diagonal, Nat.cast_smul_eq_nsmul] using ann x
   calc
     length O V ≤ length O W :=
-      length_le_of_injective (f.codRestrict W toW) (fun _ _ eq ↦ detect (congrArg Subtype.val eq))
+      length_le_of_injective (f.codRestrict W h_mem)
+        (fun _ _ h_eq ↦ detect (congrArg Subtype.val h_eq))
     _ ≤ addVal O D.det := length_ker_le_addVal_det D p
     _ = _ := by simp [D]
 
