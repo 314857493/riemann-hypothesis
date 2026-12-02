@@ -3,10 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.PicardGroup
-public import Mathlib.RepresentationTheory.Irreducible
 import Mathlib.Topology.Algebra.Group.Matrix
-import TauCeti.RepresentationTheory.Compact.SchurOrthogonality
-import TauCeti.RepresentationTheory.Compact.Semisimple
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Unitary.Defs
@@ -40,7 +37,6 @@ hermitian Gram form, which is invariant when all signs are `1` (`New.gramForm_co
   the evaluation vector at the frame of that order.
 * `New.weylRep_coeff_eq_prod_weightMinors`: the matrix coefficient of `New.weylRep κ e` at a highest
   vector is a product of the functions `New.weightMinors`, products of principal minors.
-* `New.conjWeylRep_isIrreducible`: the conjugate action on the compact group U(n)^Φ is irreducible.
 * `New.schur_orthogonality`: Schur's orthogonality relations on the compact group U(n)^Φ.
 
 Notions from other files:
@@ -254,58 +250,6 @@ lemma continuous_conjWeylRep (ξ : WeylIndex n κ → ℂ) :
     simpa [conjWeylRep, weylRep, smul_mulVec] using this
   fun_prop
 
-/-- The Weyl representation twisted by the determinant powers `e` is irreducible on
-`U(n)^Φ`. Complete reducibility reduces this to the scalar-commutant result for Schur matrices. -/
-lemma conjWeylRep_isIrreducible (e : Φ → ℤ) :
-    Representation.IsIrreducible (conjWeylRep (s := (1 : n → ℤˣ)) κ e) := by
-  let ρ := conjWeylRep (s := (1 : n → ℤˣ)) κ e
-  let : Representation.IsSemisimpleRepresentation ρ :=
-    Representation.isSemisimpleRepresentation_of_continuous ρ
-      fun f v ↦ f.continuous_of_finiteDimensional.comp (continuous_conjWeylRep v)
-  apply Representation.isIrreducible_of_finrank_intertwiningMap_self_eq_one
-  let I : Representation.IntertwiningMap ρ ρ := 1
-  have hI : I ≠ 0 := by
-    intro h
-    have := congrArg (fun A : Representation.IntertwiningMap ρ ρ ↦ A (fun _ ↦ 1)) h
-    simpa [I] using congrFun this (Classical.choice (inferInstance : Nonempty (WeylIndex n κ)))
-  apply (finrank_eq_one_iff_of_ne_zero' I hI).2
-  intro A
-  let B := A.toLinearMap.toMatrix'
-  have h_comm (x : Φ → USign (1 : n → ℤˣ)) :
-      B * conjWeylMatrix κ e x = conjWeylMatrix κ e x * B := by
-    apply toLin'.injective
-    rw [toLin'_mul, toLin'_mul]
-    apply LinearMap.ext
-    intro v
-    simpa [B, ρ, conjWeylRep_apply] using
-      Representation.IntertwiningMap.isIntertwining ρ ρ A x v
-  have h_schur (g : Φ → Matrix n n ℂ) (hg : ∀ τ, (g τ)ᴴ * g τ = 1) :
-      Commute B (schur κ g) := by
-    have h_unitary (τ : Φ) :
-        ((g τ).map conj)ᴴ * signMatrix (1 : n → ℤˣ) * (g τ).map conj = signMatrix 1 := by
-      simpa [← conjTranspose_map (conj : ℂ → ℂ) fun _ ↦ rfl, Matrix.map_mul] using
-        congrArg (Matrix.map · conj) (hg τ)
-    let u : Φ → USign (1 : n → ℤˣ) := fun τ ↦ U.of (by simp) ((g τ).map conj) (h_unitary τ)
-    change B * schur κ g = schur κ g * B
-    simpa [u, smul_left_cancel_iff, weylRep, Function.comp_def] using h_comm u
-  obtain ⟨c, hc⟩ := mem_range_scalar_of_commute_schur h_schur
-  refine ⟨c, Representation.IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)⟩
-  calc
-    ((c • I).toLinearMap) v = c • v := by simp [I]
-    _ = B *ᵥ v := by
-      simpa [Matrix.scalar_apply, mulVec_diagonal, smul_eq_mul] using congrArg (· *ᵥ v) hc
-    _ = A.toLinearMap v := by
-      change toLin' B v = _
-      simp [B]
-
-/-- The Weyl action by bounded linear operators on its complex coordinate space. -/
-private noncomputable def conjWeylContRep (e : Φ → ℤ) :
-    ContRepresentation ℂ (Φ → USign s) (WeylIndex n κ → ℂ) :=
-  .ofMonoidHom
-    { toFun g := LinearMap.toContinuousLinearMap (conjWeylRep κ e g)
-      map_one' := by ext v i; simp
-      map_mul' g h := by ext v i; simp }
-
 /-- For matrix representations S, R of a compact group with a Haar measure ν and a matrix M such
 that g ↦ S(g)MR(g⁻¹) is continuous, there is B with BR(y) = S(y)B for all y and ∫ L(S(g) M R(g⁻¹))
 dν = L(B) for every linear L. -/
@@ -382,30 +326,39 @@ lemma schur_orthogonality (e : Φ → ℤ) (f : (WeylIndex n κ → ℂ) →ₗ[
     ∫ x : Φ → USign (1 : n → ℤˣ),
         f (conjWeylRep κ e x c) * gramForm a (conjWeylRep κ e x⁻¹ b) =
       (Fintype.card (WeylIndex n κ) : ℂ)⁻¹ * gramForm a c * f b := by
-  let π := conjWeylContRep (s := (1 : n → ℤˣ)) (κ := κ) e
-  have hπ : Continuous π :=
-    continuous_clm_apply.mpr fun v ↦ continuous_conjWeylRep v
-  have hρ : π.toRepresentation = conjWeylRep κ e := by
-    ext g v
-    rfl
-  have hirr : Representation.IsIrreducible π.toRepresentation := by
-    rw [hρ]
-    exact conjWeylRep_isIrreducible e
-  let A := LinearMap.toContinuousLinearMap ((gramForm a).smulRight c)
-  have h_haar : TauCeti.haarProb (Φ → USign (1 : n → ℤˣ)) = volume :=
-    Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _
-  have h_avg := congrArg (fun T : (WeylIndex n κ → ℂ) →L[ℂ] _ ↦ f (T b))
-    (π.averageOperator_eq_finrank_inv_mul_trace_smul_id hπ hirr A)
-  rw [ContRepresentation.averageOperator_apply] at h_avg
-  have h_cont : Continuous fun x ↦ π x⁻¹ (A (π x b)) :=
-    (hπ.comp continuous_inv).clm_apply (A.continuous.comp (continuous_clm_apply.mp hπ b))
-  change f.toContinuousLinearMap (∫ x, π x⁻¹ (A (π x b)) ∂TauCeti.haarProb _) = _ at h_avg
-  rw [← f.toContinuousLinearMap.integral_comp_comm
-    (DiscreteSeries.integrable_of_compactSpace h_cont)] at h_avg
-  rw [← integral_inv_eq_self, h_haar] at h_avg
-  have h_apply (g : Φ → USign (1 : n → ℤˣ)) (v : WeylIndex n κ → ℂ) :
-      π g v = conjWeylRep κ e g v := rfl
-  simpa [h_apply, A, mul_comm, mul_left_comm, -Fintype.card_pi] using h_avg
+  -- Average the rank-one map `v ↦ gramForm a v • c` over the group. The mean `B` commutes with
+  -- the representation, so by Schur's lemma it is a scalar `z`; the trace determines `z`.
+  have h_cont : Continuous fun x : Φ → USign (1 : n → ℤˣ) ↦
+      conjWeylMatrix κ e x * ((gramForm a).smulRight c).toMatrix' * conjWeylMatrix κ e x⁻¹ := by
+    -- Both factors are, by definition, products of determinant powers and Schur matrices.
+    simp only [MonoidHom.coe_comp, weylRep, MonoidHom.coe_mk, OneHom.coe_mk, Function.comp_apply,
+      MonoidHom.pi_apply, Pi.coe_evalMonoidHom]
+    fun_prop
+  obtain ⟨B, h_comm : ∀ y : Φ → USign (1 : n → ℤˣ),
+      B * conjWeylMatrix κ e y = conjWeylMatrix κ e y * B, h_mean⟩ :=
+    exists_intertwining_mean volume (conjWeylMatrix κ e) (conjWeylMatrix κ e)
+      ((gramForm a).smulRight c).toMatrix' h_cont
+  -- For unitary `g`, each `(g τ).map conj` is unitary, and `conjWeylMatrix` there is a unit
+  -- multiple of `schur κ g`; so `B` commutes with `schur κ g`.
+  have h_commute (g : (τ : Φ) → Matrix n n ℂ) (hg : ∀ τ : Φ, (g τ)ᴴ * g τ = 1) :
+      Commute B (schur κ g) := by
+    have h_conj_unitary (τ : Φ) :
+        ((g τ).map conj)ᴴ * signMatrix (1 : n → ℤˣ) * (g τ).map conj = signMatrix 1 := by
+      simpa [← conjTranspose_map (conj : ℂ → ℂ) fun _ ↦ rfl, Matrix.map_mul] using
+        congrArg (Matrix.map · conj) (hg τ)
+    let u : Φ → USign (1 : n → ℤˣ) := fun τ ↦ U.of (by simp) ((g τ).map conj) (h_conj_unitary τ)
+    change B * schur κ g = schur κ g * B
+    simpa [u, smul_left_cancel_iff, weylRep, Function.comp_def] using h_comm u
+  obtain ⟨z, rfl⟩ : B ∈ Set.range (scalar _) := mem_range_scalar_of_commute_schur h_commute
+  -- The trace of the integrand is `gramForm a c` at every point, and the group has volume one.
+  have hz : gramForm a c = z * card (WeylIndex n κ) := by
+    simpa [trace_mul_cycle (weylRep κ e _), ← map_mul, ← trace_toLin'_eq, ← smul_one_eq_diagonal]
+      using h_mean (traceLinearMap _ ℂ ℂ)
+  calc
+    _ = z * f b := by
+      simpa [← smul_one_eq_diagonal, mul_comm, conjWeylRep] using
+        h_mean (f ∘ₗ toLin'.toLinearMap.flip b)
+    _ = _ := by simp [hz, inv_mul_eq_div, -Fintype.card_pi]
 
 /-- For integer labels `l w : n → ℤ` of the rows at each place `w`, `highestVector κ l` is the
 complex evaluation vector of weight `κ` at the array whose block `w` has entry 1 in row `a` exactly
