@@ -105,9 +105,13 @@ lemma modKernelBilin_apply (g : G E s) (h : G E s') (Ψ : Matrix n' n 𝔪.Resid
     modKernelBilin S T a b 𝔪 g h Ψ P = modKernel S T a b 𝔪 Ψ P g h :=
   rfl
 
+section Twist
+
+variable (μ μ' : AutChar E)
+
 /-- Multiplying the characters `a`, `b` of the Weil representation of a pair by characters `μ`, `μ'`
 of `[U(1)]` multiplies the operator `ω_{a,b}(g, h)` by `μ (det h) / μ' (det g)`. -/
-lemma pairWeil_twist (μ μ' : AutChar E) (g : G E s) (h : G E s') :
+lemma pairWeil_twist (g : G E s) (h : G E s') :
     pairWeil S T (a * μ) (b * μ') (g, h) =
       ((μ.val h.det : ℂ) / (μ'.val g.det : ℂ)) • pairWeil S T a b (g, h) := by
   have h_char : pairChar (a * μ) (b * μ') (g, h) =
@@ -120,18 +124,20 @@ lemma pairWeil_twist (μ μ' : AutChar E) (g : G E s) (h : G E s') :
 function `f` in `𝒮 (S.hom T)`, and unitary group elements `g : G E s` and `h : G E s'`:
 replacing the characters `a`, `b` of the theta kernel `pairTheta S T a b f` by `a * μ` and `b * μ'`
 multiplies its value at `(g, h)` by `μ (det h) / μ' (det g)`. -/
-lemma pairTheta_twist (μ μ' : AutChar E) (f : 𝒮 (S.hom T)) (g : G E s) (h : G E s') :
+lemma pairTheta_twist (f : 𝒮 (S.hom T)) (g : G E s) (h : G E s') :
     pairTheta S T (a * μ) (b * μ') f (g, h) =
       μ.val h.det / μ'.val g.det * pairTheta S T a b f (g, h) := by
   simp [pairTheta, pairWeil_twist]
 
 /-- Twisting the characters: for characters μ, μ′ of [U(1)], θ_{aμ,bμ′}[Ψ,P](g,h) = μ(det h)
 μ′(det g)⁻¹ θ_{a,b}[Ψ,P](g,h), for all Ψ modulo 𝔪, polynomials P, and g, h. -/
-lemma modKernel_twist (μ μ' : AutChar E) (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ)
+lemma modKernel_twist (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ)
     (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) (g : G E s) (h : G E s') :
     modKernel S T (a * μ) (b * μ') 𝔪 Ψ P g h =
       μ.val h.det / μ'.val g.det * modKernel S T a b 𝔪 Ψ P g h :=
   pairTheta_twist S T a b μ μ' _ g h
+
+end Twist
 
 /-- For integral finite k in U(S) and k′ in U(T), ω_{a,b}(k, k′) sends the datum `New.modDatum` of
 Ψ mod 𝔪 and a real Fock vector v to a(det k′) b(det k)⁻¹ times the datum of x ↦ Ψ(k′⁻¹xk) and v,
