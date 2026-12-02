@@ -11,6 +11,7 @@ import Lib.ClassField.Avatar.HeckeBaseChange
 import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.GLn.SchurModule.SchurNorm
+import Lib.General.Measure.IntegralOperators
 import Lib.PadicComparison.Descent.TestCategory
 import New.OneLift.FalseLifts.HyperbolicPlaneStep
 
@@ -419,8 +420,7 @@ theorem stdClassSum_gramForm_eq_zero (hO_fits : O.FitsParams l₀)
       ((pairThetaKer O.W (stdSpace E l) O.charW (b j)).swap.theta_rat_mul δ hδ h₂) ?_
     rw [h_diag, mul_assoc, (hy j).rat_mul (diag (1, δ)) (by simpa [diag])]
   have hF_int (j : WeylIndex l κ) : Integrable (F j) (stdSpace E l).quotMeasure :=
-    (isRapid_of_isCocompact (hF_cont j) (hF_rat j)
-      ((stdSpace E l).isCocompact_of_definite (by simp))).integrable (hF_cont j)
+    integrable_of_isCocompact (stdSpace E l).isCocompact_Gamma (hF_cont j) (hF_rat j)
   -- The sum of the `c j * F j` is `f` at the finite part, since `C` is equivariant.
   have h_sum (u : GInf E (1 : l → ℤˣ)) (h : Gf E l) : ∑ j, c j * F j (u, h) = f h := by
     let k : GInf E (1 : n → ℤˣ) := (diag ((1, h₁), u, h)).1⁻¹

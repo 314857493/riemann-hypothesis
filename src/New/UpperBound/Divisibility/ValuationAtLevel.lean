@@ -180,7 +180,7 @@ lemma projOn_translateDatum_mem_standardData (x : D.Translations) (j : ℕ) (δ 
   change (D.homX j).projOn 𝔪.places
     ((D.homX j).finHeisenbergOp (x j) (P.intVacuum (D.homX j))) ∈ _
   rw [projOn_finHeisenbergOp _ (by simp [intVacuum]), boxIndicator_apply]
-  split_ifs with h_box
+  split_ifs
   · rw [one_smul]
     refine Submodule.subset_span ⟨_, fun l w hw ↦ ?_, rfl⟩
     -- Every place above `N` is in the box on which `x j` is integral.

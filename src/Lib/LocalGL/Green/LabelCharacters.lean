@@ -591,7 +591,7 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
     intro h_dvd_pow
     have h_three_dvd_b : 3 ∣ b := by lia
     obtain rfl : 3 = l := prime_eq_prime_of_dvd_pow prime_three hl (h_three_dvd_b.trans h_dvd_pow)
-    obtain ⟨i, hi_le, hb_eq⟩ : ∃ i ≤ a, b = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
+    obtain ⟨i, -, hb_eq⟩ : ∃ i ≤ a, b = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
     -- `b ≥ 3`, `b = 3` would force `s = 0`, and `9` divides `3 ^ (i + 2)` but not `b`.
     rcases i with _ | _ | i <;> grind [one_lt_pow]
   have h_period : minimalPeriod (fun x : K ↦ x ^ Nat.card k) (ξ ^ l ^ a) = 3 ^ (e + 1) := by
@@ -629,13 +629,13 @@ private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : 
     greenCuspidal k (thetaChar T (.card k ^ P.natDegree) (algebraMap k K a * y)) (simClassOf f) =
       w (simClassOf f) * greenCuspidal k (thetaChar T (.card k ^ P.natDegree) y) (simClassOf f) by
     -- Both sides vanish unless `m = P.natDegree`, where `h_cusp` applies.
-    by_cases hm : m = P.natDegree <;> simp_all [mul_comm (w (simClassOf f)), mul_assoc]
+    by_cases m = P.natDegree <;> simp_all [mul_comm (w (simClassOf f)), mul_assoc]
   -- By `greenCuspidal_simClassOf_eq_mul`, compare the two characters at `z` when the eigenvalues
   -- of `f` are the `z ^ q ^ i`, `i < deg P`, `q = |k|`. Then `w (simClassOf f)` is `θ` at the
   -- norm of `z`, which is the value at `z` of the character named by `a` for `q ^ deg P`
   -- (`thetaChar_eq_apply_norm_pow`).
   refine fun hm ↦ greenCuspidal_simClassOf_eq_mul _ _ fun z ↦ ?_
-  by_cases hz : z = 0
+  by_cases z = 0
   · -- At `z = 0` both sides vanish.
     simp_all [w, θ, ← range_val, MulChar.map_zero, prod_pow_eq_pow_sum]
   · simp_all [w, θ, thetaChar_mul, root_pow_card_pow_pred_eq_one hP_irred hP_coeff hy,
