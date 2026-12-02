@@ -480,6 +480,10 @@ def Core.unitBoxGL : Set (GL n (𝔸 E)) :=
 lemma Core.isCompact_unitBoxGL : IsCompact (unitBoxGL E n) :=
   isCompact_setOf_le_ideleAbs_det isCompact_closedBall_prod_integral.matrix one_pos
 
+section ProfileBases
+
+variable {M : Set (GL n (𝔸 E))}
+
 open Pointwise in
 /-- From one basis `Y` of profile `x` one gets many: with `T = ∑ (x i - x j)₊`, the number
 `2 ^ (2 * numInfPlaces E * T)` is at most `((2 * rootDiscr E) ^ numInfPlaces E) ^ card (n × n)`
@@ -490,7 +494,7 @@ times the number of bases of profile `x` for `M * unitBoxGL E n`. These come fro
 `numInfPlaces E` is the number of infinite places and `rootDiscr E` the root discriminant.
 `unitBoxGL E n` is the set of invertible adelic matrices with entries of absolute value at most `1`
 at infinity and integral at the finite places, and determinant of module at least `1`. -/
-lemma Core.two_pow_sq_le_encard_profileBases {M : Set (GL n (𝔸 E))} {x : n → ℤ}
+lemma Core.two_pow_sq_le_encard_profileBases {x : n → ℤ}
     {y : GL n (𝔸 E)} {Y : GL n E} (hY : Y ∈ profileBases M x y) :
     (2 ^ (numInfPlaces E * ∑ p : n × n, (x p.1 - x p.2).toNat)) ^ 2 ≤
       ENNReal.ofReal (((2 * rootDiscr E) ^ numInfPlaces E) ^ card (n × n)) *
@@ -534,8 +538,8 @@ lemma Core.two_pow_sq_le_encard_profileBases {M : Set (GL n (𝔸 E))} {x : n �
 /-- For a compact `M` there is a compact set `S` of adeles that holds the Gram entries
 `(Yᴴ V.J Y) i j`, divided by `2 ^ (x i + x j)` at the infinite places, for every space `V` with
 signs `s` and every rational basis `Y` with `V.x⁻¹ Y (dyadicDiag x)⁻¹ ∈ M`. -/
-lemma Space.exists_isCompact_gram_entry_mem {M : Set (GL n (𝔸 E))} (hM : IsCompact M)
-    (s : n → ℤˣ) : ∃ S : Set (𝔸 E), IsCompact S ∧
+lemma Space.exists_isCompact_gram_entry_mem (hM : IsCompact M) (s : n → ℤˣ) :
+    ∃ S : Set (𝔸 E), IsCompact S ∧
       ∀ (V : Space E n s) {x : n → ℤ} {Y : GL n E}, Y ∈ profileBases M x V.x →
         ∀ i j : n, (twoAtInfinity E ^ (-(x i + x j))).val * (Y.valᴴ * V.J * Y) i j ∈ S := by
   obtain ⟨S, hS, gram_mem⟩ := exists_compact_gram_entry hM (isCompact_singleton (x := stdForm E s))
@@ -545,7 +549,7 @@ lemma Space.exists_isCompact_gram_entry_mem {M : Set (GL n (𝔸 E))} (hM : IsCo
 `V.x⁻¹ Y (dyadicDiag x)⁻¹ ∈ M`) and `∑ i, x i ≤ c`, then `x` is nearly symmetric about `0`: for
 some permutation `σ` all `|x (σ i) + x i|` are at most a constant `B`, which depends only on the
 compact set `M`, on `c` and on the signs `s`. -/
-lemma Space.exists_perm_natAbs_add_le {M : Set (GL n (𝔸 E))} (hM : IsCompact M) (c : ℤ) :
+lemma Space.exists_perm_natAbs_add_le (hM : IsCompact M) (c : ℤ) :
     ∃ B : ℕ, ∀ (V : Space E n s) (x : n → ℤ) (Y : GL n E), Y ∈ profileBases M x V.x →
       ∑ i : n, x i ≤ c → ∃ σ : Equiv.Perm n, ∀ i : n, (x (σ i) + x i).natAbs ≤ B := by
   -- The scaled entries of the Gram matrices lie in a compact set `S`. An element of `E` that lies
@@ -565,6 +569,8 @@ lemma Space.exists_perm_natAbs_add_le {M : Set (GL n (𝔸 E))} (hM : IsCompact 
   have h_le : x (σ i) + x i ≤ ∑ j, x j + ∑ j, x j - card n * d + d := by
     simpa [sum_add_distrib, σ.sum_comp] using single_le_sum (fun j _ ↦ pair_ge j) (mem_univ i)
   grind [pair_ge i]
+
+end ProfileBases
 
 omit [DecidableEq n] in
 /-- The inequality of exponents behind `Space.lintegral_encard_ne_top`. Write `ν = ∑ (-x i)₊`,
