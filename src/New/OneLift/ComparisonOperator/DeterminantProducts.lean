@@ -87,19 +87,21 @@ def inFirstCols {A : Type} [CommRing A] {p : ℕ} :
   aeval (R := A) fun ((τ, a, b) : Φ × N × (Fin p ⊕ L)) ↦
     Sum.elim (fun i : Fin p ↦ X ⟨⟨τ, a⟩, i.val⟩) (fun l : L ↦ C (X (τ, a, l))) b
 
+section StackedDetProd
+
+variable (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ → Type} [∀ τ : Φ, Fintype (ι τ)]
+  (M : (τ : Φ) → ι τ → Matrix a L ℂ)
+
 /-- The product over `τ` and `k` of the determinants of `M τ k` stacked over the variable matrix
 `x_τ` (`New.Rows.stackedDet`), columns ordered by `e`. -/
-def stackedDetProd (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ → Type} [∀ τ : Φ, Fintype (ι τ)]
-    (M : (τ : Φ) → ι τ → Matrix a L ℂ) : MvPolynomial (Φ × N × L) ℂ :=
+def stackedDetProd : MvPolynomial (Φ × N × L) ℂ :=
   ∏ τ : Φ, ∏ k : ι τ, stackedDet τ (M τ k) e
 
 /-- Write `det (A; x_τ)` for the determinant of a constant matrix `A` stacked over the variable
 matrix `x_τ`; `stackedDetProd` is a product of these. Substituting `x_τ ↦ c_τᵀ x_τ g_τᵀ` in the
 product of the `det (M τ k * g_τᵀ; x_τ)` gives the product of the `det (M τ k; x_τ)`, each factor
 at `τ` multiplied by `det c_τ * det g_τ`. -/
-lemma twoSidedSubst_stackedDetProd (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ → Type}
-    [∀ τ : Φ, Fintype (ι τ)] (M : (τ : Φ) → ι τ → Matrix a L ℂ) (c : Φ → Matrix N N ℂ)
-    (g : Φ → Matrix L L ℂ) :
+lemma twoSidedSubst_stackedDetProd (c : Φ → Matrix N N ℂ) (g : Φ → Matrix L L ℂ) :
     twoSidedSubst c g (stackedDetProd e fun (τ : Φ) (k : ι τ) ↦ M τ k * (g τ)ᵀ) =
       (∏ τ : Φ, ((c τ).det * (g τ).det) ^ Fintype.card (ι τ)) • stackedDetProd e M := by
   -- It suffices to treat one factor. If `A` is its matrix on the right, the matrix on the left is
@@ -120,6 +122,8 @@ lemma twoSidedSubst_stackedDetProd (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ →
     simp only [h_left, det_mul, ← RingHom.map_det]
     simpa [stackedDet, A, ← C_mul', mul_assoc] using .inl (mul_comm _ _)
   simp only [stackedDetProd, map_prod, h_factor, prod_smul, prod_const, card_univ]
+
+end StackedDetProd
 
 /-- The coordinate `l` of `F` in the first `p` columns: regard `F` as a polynomial in these
 columns (`New.Rows.inFirstCols`), pair it with the basis polynomial `l` of weight `κ` (a product of
