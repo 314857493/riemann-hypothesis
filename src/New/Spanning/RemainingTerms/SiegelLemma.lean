@@ -420,7 +420,8 @@ lemma sublatticeDiscriminant_eq_of_orthogonal [HasPrimitiveRoot5040 E] (u : Gf E
     sublatticeDiscriminant u.val.val_inv V = sublatticeDiscriminant u.val.val_inv W := by
   let m := (sublatticeBasis u.val.val_inv V).val
   let w := (sublatticeBasis u.val.val_inv W).val
-  obtain ⟨hm_int, p, hp_int, hp⟩ := isPrimitiveMatrix_mul_sublatticeBasis u.val.val_inv V
+  have hm_prim : IsPrimitiveMatrix (Ô E) (u.val.inv * m) :=
+    isPrimitiveMatrix_mul_sublatticeBasis u.val.val_inv V
   have hw_prim := isPrimitiveMatrix_mul_sublatticeBasis u.val.val_inv W
   have h_gram {i j : ℕ} (A : Matrix κ (Fin i) (𝔸f E)) (B : Matrix κ (Fin j) (𝔸f E)) :
       (u.val.inv * A)ᴴ * (u.val.inv * B) = Aᴴ * B := by
@@ -436,15 +437,15 @@ lemma sublatticeDiscriminant_eq_of_orthogonal [HasPrimitiveRoot5040 E] (u : Gf E
     simpa [finAdeleMatrix_conjTranspose, Matrix.mul_assoc] using
       congrArg (fun M ↦ b.valᴴ * finAdeleMatrix M * a.val) hxy
   have h_index :
-      submoduleIndex (intVectors (Ô E) _) (preimageLattice (Ô E) (u.val.inv * m)) = 1 :=
-    relIndex_eq_one.2 fun v hv ↦ by
-      have hv_int : p *ᵥ (u.val.inv * m) *ᵥ v ∈ intVectors (Ô E) _ := hp_int.mulVec hv
-      rwa [mulVec_mulVec, hp, one_mulVec] at hv_int
+      submoduleIndex (intVectors (Ô E) _) (preimageLattice (Ô E) (u.val.inv * m)) = 1 := by
+    rw [hm_prim.preimageLattice_eq_intVectors]
+    exact relIndex_eq_one.2 le_rfl
   -- In Jacobi's identity the lattice index is `1` since `u⁻¹ m` is primitive, and the unitary
   -- `u⁻¹` drops out of the Gram matrices.
   have h_disc : genIndex ((u.val.inv * w)ᴴ * (u.val.inv * w)).det =
       genIndex ((u.val.inv * m)ᴴ * (u.val.inv * m)).det := by
     set F : Matrix κ (Fin (finrank E V)) (𝔸f E) := u.val.inv * m
+    obtain ⟨hm_int, p, -, hp⟩ := hm_prim
     -- Take the extra columns to be zero, with `c = 1`; the Gram matrix is then block diagonal.
     obtain ⟨-, h_jacobi⟩ := jacobi_perp_discriminant (p := (0 : Matrix κ κ (𝔸f E))) (c := 1)
       (show IsUnimodular (Ô E) (1 : Matrix κ κ (𝔸f E)) by simp [IsUnimodular]) hm_int hw_prim
