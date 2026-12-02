@@ -49,7 +49,9 @@ lemma New.exists_det_fromCols_eq_mul_det {K : Type*} [Field K]
   -- Choose an invertible `(U₁ | U₂)` with `U₁ᵀ Z = 0`. Then `(U₁ | U₂)ᵀ (X | Z)` is
   -- block triangular, so compare determinants.
   let colsZ : N ↪ L := Function.Embedding.inr.trans e.symm.toEmbedding
-  obtain ⟨V, -, hV⟩ := (isValuationPair_top (A := K)).exists_mul_clear_cols Zᵀ colsZ
+  obtain ⟨V, -, hV⟩ : ∃ V ∈ intGL L (⊤ : Subring K),
+      ∀ i : N, ∀ j ∉ Set.range colsZ, (Zᵀ * (V : Matrix L L K)) i j = 0 :=
+    isValuationPair_top.exists_mul_clear_cols Zᵀ colsZ
   let U₁ : Matrix L a K := ((V : Matrix L L K).submatrix id e.symm).toCols₁
   let U₂ : Matrix L N K := ((V : Matrix L L K).submatrix id e.symm).toCols₂
   have hV_eq : (fromCols U₁ U₂).submatrix id e = V := by simp [U₁, U₂]
@@ -65,7 +67,7 @@ lemma New.exists_det_fromCols_eq_mul_det {K : Type*} [Field K]
     rw [← det_transpose (V : Matrix L L K), ← det_mul, h_block]
     simp
   rw [det_transpose, div_mul_eq_mul_div, eq_div_iff V.det_ne_zero]
-  simpa only [mul_comm] using h_det
+  linear_combination h_det
 
 namespace New.Rows
 
