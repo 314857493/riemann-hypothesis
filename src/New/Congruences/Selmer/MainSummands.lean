@@ -45,7 +45,7 @@ open NumberField Matrix Period Fintype IsDiscreteValuationRing LinearMap Finset 
 lemma exists_dvd_ell_pow (ℓ : ℕ) [ThePrime ℓ] {O : CoeffRing ℓ} {a : ↑O} (ha : a ≠ 0) :
     ∃ M : ℕ, a ∣ ℓ ^ M := by
   refine ⟨_, dvd_pow_addVal_of_not_isUnit ha ?_⟩
-  exact fun hu ↦ (PadicAlgCl.norm_p_lt_one ℓ).ne ((O.isUnit_iff_norm_eq_one _).1 hu)
+  exact fun hu ↦ (PadicAlgCl.norm_p_lt_one ℓ).ne ((O.isUnit_iff_norm_eq_one (ℓ : ↑O)).1 hu)
 
 /-- A length `k` over `O` whose normalisation `O.normLength k` has a finite bound is finite. -/
 lemma ne_top_of_normLength_le {ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ} {k : ℕ∞} {b : ENNReal}
