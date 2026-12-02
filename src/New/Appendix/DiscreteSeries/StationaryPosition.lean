@@ -145,7 +145,6 @@ lemma alternatingSignForm_polyVec (F₁ F₂ : ℝ[X]) :
       (h.neg_one_pow_mul_eval_nodal_pos i)
   have h_abs : |w| = (-1) ^ (i : ℕ) * (-1) ^ L' * w := by
     simpa [abs_mul] using abs_of_pos h_sign
-  have hw_ne : w ≠ 0 := right_ne_zero_of_mul h_sign.ne'
   calc
     (-1) ^ (i : ℕ) * (polyVec μ μ' F₁ i * polyVec μ μ' F₂ i)
         = (-1) ^ (i : ℕ) * ((F₁ * F₂).eval (μ i) / |w|) := by

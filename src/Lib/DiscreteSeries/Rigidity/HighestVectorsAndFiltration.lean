@@ -71,6 +71,8 @@ vectors, Ann. of Math. 70 (1959) 572-615.
 
 @[expose] public section
 
+open Finset Submodule
+
 namespace New
 
 /-!
@@ -82,7 +84,7 @@ An integer vector `l` orders the indices, so that `E_ab` is raising if `l_b < l_
 
 section HighestVectors
 
-open Finset Pi Submodule Module GlModule LinearMap End
+open Pi Module GlModule LinearMap End
 
 variable {n : Type} [Fintype n] [DecidableEq n]
   {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -280,7 +282,7 @@ end HighestVectors
 
 section FiltrationNormBound
 
-open Finset InnerProductSpace Complex Module ComplexOrder Fintype Submodule Int GlModule
+open InnerProductSpace Complex Module ComplexOrder Fintype Int GlModule
   Matrix.Norms.L2Operator End
 
 variable {n : Type} [Fintype n] [DecidableEq n]
@@ -512,7 +514,7 @@ assumed where the growth is proved.
 
 section CasimirGrowth
 
-open Finset InnerProductSpace Submodule Fintype Complex New.GlModule Ring
+open InnerProductSpace Fintype Complex New.GlModule Ring
 
 /-- Let `ρ` be a gl_n-module structure on the inner product space `H`, let `l` have gap
 `500 n³ + A`, and let `Λ = l.lowestKType`. Let the inner product be `𝔲(diag ε)`-invariant with

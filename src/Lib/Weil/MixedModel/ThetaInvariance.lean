@@ -75,6 +75,10 @@ noncomputable section
 
 namespace New.Space.Splitting
 
+variable {E : Type*} [Field E] [CMType E] [WeilData E] {n : Type*} [Fintype n] [DecidableEq n]
+  {s : n → ℤˣ} {n₀ p : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
+  {s₀ : n₀ → ℤˣ} {V : Space E n s} {V₀ : Space E n₀ s₀} (D : V.Splitting V₀ p)
+
 /-!
 ## Continuity and integrability of x ↦ f[x]
 
@@ -85,10 +89,6 @@ Integrability follows from the bound `New.Space.Splitting.tsum_enorm_slice_le` o
 section MixedModelIntegrable
 
 open MeasureTheory Equiv
-
-variable {E : Type*} [Field E] [CMType E] [WeilData E] {n : Type*} [Fintype n] [DecidableEq n]
-  {s : n → ℤˣ} {n₀ p : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
-  {s₀ : n₀ → ℤˣ} {V : Space E n s} {V₀ : Space E n₀ s₀} (D : V.Splitting V₀ p)
 
 /-- For a Witt decomposition `D` of `V` as `(l E^p ⊕ k E^p) ⊥ ι V₀` over a CM field `E` with Weil
 data, and any `f` in 𝒮(V), the slice `x ↦ D.slice x f` is a continuous map from 𝔸^p to 𝒮(V₀) with
@@ -137,11 +137,8 @@ on `𝒮`.
 open Exchange MeasureTheory Matrix ComplexOrder WeilData Fock Finset Complex G Circle
   Heisenberg.IsVacuum
 
-variable {E : Type*} [Field E] [CMType E] [WeilData E] {n : Type*} [Fintype n] [DecidableEq n]
-  {s : n → ℤˣ} {n₀ p : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
-  {s₀ : n₀ → ℤˣ} {V : Space E n s} {V₀ : Space E n₀ s₀} (D : V.Splitting V₀ p) {g : G E s}
-  (g₀ : G E s₀) (hi : D.iCoord * (g.adeleMatrix * D.iAdelic) = g₀.adeleMatrix) (a : GL p (𝔸 E))
-  (hk : D.ActsOnFrame g a.val)
+variable {g : G E s} (g₀ : G E s₀) (hi : D.iCoord * (g.adeleMatrix * D.iAdelic) = g₀.adeleMatrix)
+  (a : GL p (𝔸 E)) (hk : D.ActsOnFrame g a.val)
 
 /-- Let `a ∈ GL_p(𝔸)`, let `x` be the frame of `hyperbolicSpace E p`, and let `g₁` be a point of the
 adelic unitary group of the hyperbolic space whose matrix is `x⁻¹ diag(a*⁻¹, a) x`. At each infinite

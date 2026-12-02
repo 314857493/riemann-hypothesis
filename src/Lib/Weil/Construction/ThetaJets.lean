@@ -54,6 +54,8 @@ See also `Lib.Weil.CompactLift.DefiniteThetaLift` and `Lib.Weil.DualPair.KernelL
 
 noncomputable section
 
+open NumberField Finset New.Fock
+
 /-!
 ## Standard spaces, Taylor series of theta functions and Schur jets
 
@@ -64,7 +66,7 @@ A weight `κ` gives the number `κ τ h` of columns of height `h` at the place `
 
 namespace New
 
-open NumberField MvPolynomial Nat Finsupp Finset Fock
+open MvPolynomial Nat Finsupp
 
 variable {E : Type} [Field E] [CMType E] [WeilData E]
   {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
@@ -150,8 +152,7 @@ cocycles under rational points.
 
 namespace New
 
-open NumberField Complex Finset WeilData Space ComplexConjugate stdLattice Heisenberg ThetaTori
-  Fock
+open Complex WeilData Space ComplexConjugate stdLattice Heisenberg ThetaTori
 
 variable {E n : Type} [Field E] [CMType E] [WeilData E] (γ : n → E)
 
