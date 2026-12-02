@@ -346,6 +346,7 @@ lemma classOfInvariant_bijective : Bijective (classOfInvariant Γ k A) := by
     (addOrderOf_injective _ QZ.ofZMod_injective _).trans (ZMod.addOrderOf_one _)
   have r_split : (unitsModule Γ).resH2 W.toOpenSubgroup (classOfInvariant Γ k A r) = 0 :=
     resH2_classOfInvariant_eq_zero _ (hr ▸ addOrderOf_nsmul_eq_zero r)
+  -- `classOfInvariant` is injective, so it preserves the order of `r`.
   have r_order (n : ℕ) (h : n • classOfInvariant Γ k A r = 0) : W.index ∣ n := by
     rwa [← hr, ← addOrderOf_injective (classOfInvariant Γ k A)
       isClassOfInvariant_classOfInvariant.left r, addOrderOf_dvd_iff_nsmul_eq_zero]
