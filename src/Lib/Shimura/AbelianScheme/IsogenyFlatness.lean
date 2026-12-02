@@ -107,10 +107,14 @@ lemma exists_isAdditive_comp_eq_of_isIsogeny {k : Type} [CommRing k] [IsArtinian
   -- Applied to the point `𝟙 A`, related to `f`, the factorisation gives `f ≫ j = g`.
   exact ⟨j, j_add, (hj A (𝟙 A) f (id_comp f)).trans (id_comp g)⟩
 
+section GroupTranslation
+
+variable {S : Scheme.{0}} {B : Over S} [AddObj B]
+
 /-- For a commutative group scheme B over S, with x : T → B and y : Y → B, the sum map T × Y → B,
 `(a, t) ↦ x a + y t`, inherits from `x` and from the structure map of `Y` every multiplicative
 property that is stable under base change. -/
-lemma fst_comp_add_snd_comp_left_mem {S : Scheme.{0}} {B T Y : Over S} [AddObj B]
+lemma fst_comp_add_snd_comp_left_mem {T Y : Over S}
     {Q : MorphismProperty Scheme}
     [IsMultiplicative Q] [Q.IsStableUnderBaseChange] {x : T ⟶ B} (y : Y ⟶ B) (hx : Q x.left)
     (hY : Q Y.hom) :
@@ -127,7 +131,7 @@ lemma fst_comp_add_snd_comp_left_mem {S : Scheme.{0}} {B T Y : Over S} [AddObj B
 
 /-- Translation by the first factor identifies the pull-back of a homomorphism f : A → B along
 v : A ⊗ Z → B with its pull-back along the map m (a, z) = f a + v (a, z). -/
-lemma isPullback_fst_comp_add {S : Scheme.{0}} {A B Z : Over S} [AddObj A] [AddObj B] (f : A ⟶ B)
+lemma isPullback_fst_comp_add {A Z : Over S} [AddObj A] (f : A ⟶ B)
     [IsAdditive f] (v : A ⊗ Z ⟶ B) :
     IsPullback (pullback.snd f v) (pullback.snd f v ≫ fst A Z + pullback.fst f v)
       (fst A Z ≫ f + v) f := by
@@ -147,6 +151,8 @@ lemma isPullback_fst_comp_add {S : Scheme.{0}} {A B Z : Over S} [AddObj A] [AddO
   have h_sq : (b - c ≫ fst A Z) ≫ f = c ≫ v := by
     simp [← h_eq, AddGrpObj.sub_comp, comp_add]
   exact ⟨square.lift (b - c ≫ fst A Z) c h_sq, by simp [comp_add]⟩
+
+end GroupTranslation
 
 variable {R : Type} [CommRing R]
 
