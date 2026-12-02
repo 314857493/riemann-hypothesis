@@ -204,15 +204,19 @@ private lemma exists_ne_zero_forall_div_mem_range (O : Type*) {K : Type*} [CommR
     (s := Finset.univ) (g := v) ⟨j₀, Finset.mem_univ j₀, hj₀⟩
   exact ⟨j, h_ne, fun j' ↦ (mem_integer_iff O K _).mp (h_div j' (Finset.mem_univ j'))⟩
 
+namespace IsAppellHumbert
+
+variable {O : Type*} [CommRing O] [Algebra O ℂ] {c : V → ℂ}
+  {e : (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) → O}
+  [Fintype (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup)]
+  (he_mul : ∀ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
+    algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1)
+include he_mul
+
 /-- Weighted orthogonality expansion for theta translates indexed by the finite quotient
 `G = B.dualLattice ⧸ L`, with weights `c` and inverses `e` satisfying
 `algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1`. -/
-private lemma IsAppellHumbert.weighted_shift_expand {O : Type*} [CommRing O] [Algebra O ℂ]
-    {c : V → ℂ} {e : (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) → O}
-    [Fintype (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup)]
-    (he_mul : ∀ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
-      algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1)
-    (x y : B.thetaSpace χ) (z : V) (q : ℂ) :
+private lemma weighted_shift_expand (x y : B.thetaSpace χ) (z : V) (q : ℂ) :
     (Nat.card (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) : O) •
         (x.val z / q) • y.val =
       finrank ℂ (B.thetaSpace χ) •
@@ -241,12 +245,7 @@ private lemma IsAppellHumbert.weighted_shift_expand {O : Type*} [CommRing O] [Al
 does not vanish, one weighted translate `(c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)` is nonzero
 at `z` and its value at `z` divides all other translate values at `z` over the valuation ring
 `O`. -/
-private lemma IsAppellHumbert.exists_max_weighted_shift_eval {O : Type*} [CommRing O] [IsDomain O]
-    [ValuationRing O] [Algebra O ℂ] [IsFractionRing O ℂ] {c : V → ℂ}
-    {e : (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) → O}
-    [Fintype (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup)]
-    (he_mul : ∀ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
-      algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1)
+private lemma exists_max_weighted_shift_eval [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ]
     {x : B.thetaSpace χ} {z : V} (hx : x.val z ≠ 0)
     {ι : Type} [Finite ι] {u : ι → B.thetaSpace χ} {k : ι} (hu : u k ≠ 0) :
     ∃ (j : ι) (s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup),
@@ -279,6 +278,8 @@ private lemma IsAppellHumbert.exists_max_weighted_shift_eval {O : Type*} [CommRi
     exact hu (Subtype.ext h_uk)
   obtain ⟨⟨j, s⟩, h_ne, h_div⟩ := exists_ne_zero_forall_div_mem_range O h_some
   exact ⟨j, s, h_ne, fun j' s' ↦ h_div (j', s')⟩
+
+end IsAppellHumbert
 
 /-- Let `O` be a valuation ring with fraction field `ℂ`, and `f`, `g` finite families of theta
 functions. Suppose that (a) a natural number that is a unit of `O` kills the dual lattice modulo
