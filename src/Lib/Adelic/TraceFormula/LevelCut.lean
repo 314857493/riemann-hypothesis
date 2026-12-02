@@ -149,9 +149,14 @@ lemma mem_levelSpace_iff_offRep_localRep (hK : maxCompactAt n w ≤ K) {y : M} :
     inf_eq_left.2 fun k hk ↦ mem_stdLevel_iff.1 (IsLevel.le hk) w
   rw [← mem_levelSpace_cutLevel_iff hw ρ hK le_rfl, h_cut]
 
+section CutAction
+
+variable (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w)
+include hK hJ
+
 /-- The elements of the group algebra that map the space of vectors fixed by the part of `K` off
 `w` to itself act on the vectors of the cut level through their parts off `w`. -/
-def offAction (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w) :
+def offAction :
     levelAlgebra (offRep hw ρ) K →ₐ[R] End R (levelSpace ρ (cutLevel K w J)) :=
   (levelAction ρ (cutLevel K w J)).comp <|
     ((mapDomainAlgHom R R (offPlace hw)).comp (levelAlgebra (offRep hw ρ) K).val).codRestrict _
@@ -164,7 +169,7 @@ def offAction (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w) :
 
 /-- The elements of the group algebra at `w` that map the space of vectors fixed by `J` to itself
 act on the vectors of the cut level. -/
-def localAction (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w) :
+def localAction :
     levelAlgebra (localRep hw ρ) J →ₐ[R] End R (levelSpace ρ (cutLevel K w J)) :=
   (levelAction ρ (cutLevel K w J)).comp <|
     ((mapDomainAlgHom R R (ofSplitPlace hw)).comp (levelAlgebra (localRep hw ρ) J).val).codRestrict
@@ -177,14 +182,14 @@ def localAction (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w) :
 
 /-- On the vectors of the cut level, `offAction` of `a` is the action of `a` through the parts off
 `w`. -/
-lemma coe_offAction_apply (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w)
+lemma coe_offAction_apply
     (a : levelAlgebra (offRep hw ρ) K) (y : levelSpace ρ (cutLevel K w J)) :
     (offAction hw ρ hK hJ a y : M) = (offRep hw ρ).asAlgebraHom a y := by
   change ρ.asAlgebraHom (mapDomain (offPlace hw) (a : R[Gf E n])) y = _
   rw [asAlgebraHom_mapDomain]
 
 /-- On the vectors of the cut level, `localAction` of `u` is the action of `u` at `w`. -/
-lemma coe_localAction_apply (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w)
+lemma coe_localAction_apply
     (u : levelAlgebra (localRep hw ρ) J) (y : levelSpace ρ (cutLevel K w J)) :
     (localAction hw ρ hK hJ u y : M) = (localRep hw ρ).asAlgebraHom u y := by
   change ρ.asAlgebraHom (mapDomain (ofSplitPlace hw) (u : R[GL n (LocField w)])) y = _
@@ -192,7 +197,7 @@ lemma coe_localAction_apply (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL
 
 /-- On the vectors of the cut level, the operators from the parts off `w` commute with those from
 the component at `w`. -/
-lemma commute_offAction_localAction (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w)
+lemma commute_offAction_localAction
     (a : levelAlgebra (offRep hw ρ) K) (u : levelAlgebra (localRep hw ρ) J) :
     Commute (offAction hw ρ hK hJ a) (localAction hw ρ hK hJ u) := by
   have h_comm : Commute ((offRep hw ρ).asAlgebraHom a) ((localRep hw ρ).asAlgebraHom u) :=
@@ -204,7 +209,7 @@ lemma commute_offAction_localAction (hK : maxCompactAt n w ≤ K) (hJ : J ≤ lo
 /-- Let `a` map the vectors fixed by the part of `K` off `w` to themselves, and `u` those fixed by
 `J` at `w`. On the cut level, the operator of `a` times that of `u` is the action of the product of
 the images of `u` under `ofSplitPlace` and of `a` under `offPlace`. -/
-lemma coe_offAction_mul_localAction_apply (hK : maxCompactAt n w ≤ K) (hJ : J ≤ localIntGL n w)
+lemma coe_offAction_mul_localAction_apply
     (a : levelAlgebra (offRep hw ρ) K) (u : levelAlgebra (localRep hw ρ) J)
     (y : levelSpace ρ (cutLevel K w J)) :
     ((offAction hw ρ hK hJ a * localAction hw ρ hK hJ u) y : M) =
@@ -214,6 +219,8 @@ lemma coe_offAction_mul_localAction_apply (hK : maxCompactAt n w ≤ K) (hJ : J 
       rw [(commute_offAction_localAction hw ρ hK hJ a u).eq, mul_apply_eq_comp,
         coe_localAction_apply, coe_offAction_apply]
     _ = _ := by rw [map_mul, mul_apply_eq_comp, asAlgebraHom_mapDomain, asAlgebraHom_mapDomain]
+
+end CutAction
 
 end
 
