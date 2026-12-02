@@ -350,10 +350,14 @@ lemma ellVal_eval_eq_of_roots_eq_zero {q : (intQpBar ℓ)[X]} (hq : q.roots = 0)
       _ = ‖Q.leadingCoeff‖ * (Q.roots.map norm).prod := by rw [Multiset.map_congr rfl (h_sub z)]
   exact ellVal_congr_norm ((h_norm y).trans (h_norm y').symm)
 
+section IntegralRoots
+
+variable (g : (intQpBar ℓ)[X])
+
 /-- An integral polynomial `g` is `q ∏ (Y - α)` over its integral roots `α` with multiplicity,
 where `v(q(y)) = v₀(g)` at all integral points `y`. Here `v` is the valuation `ellVal` and `v₀`
 the Gauss valuation of radius `0`. -/
-lemma exists_eq_mul_prod_roots (g : (intQpBar ℓ)[X]) :
+lemma exists_eq_mul_prod_roots :
     ∃ q : (intQpBar ℓ)[X],
       g = q * (g.roots.map fun α : intQpBar ℓ ↦ X - C α).prod ∧
       ∀ y : intQpBar ℓ, ellVal (q.eval y).val = gaussVal 0 g := by
@@ -367,7 +371,7 @@ lemma exists_eq_mul_prod_roots (g : (intQpBar ℓ)[X]) :
 /-- The Gauss valuation `v_ρ(g)` of radius `ρ`, the least of the `v(y_i) + ρ i` for the coefficients
 `y_i` of `g`, is `v₀(g) + ∑ min(v(α), ρ)`: the sum is over the integral roots `α` of `g` with
 multiplicity, `v` is the valuation `ellVal` and `v₀` the Gauss valuation of radius `0`. -/
-theorem gaussVal_eq_add_sum_roots (g : (intQpBar ℓ)[X]) :
+theorem gaussVal_eq_add_sum_roots :
     gaussVal ρ g =
       gaussVal 0 g + (g.roots.map fun α : intQpBar ℓ ↦ min (ellVal α.val) (ρ : ℝ≥0)).sum := by
   obtain ⟨q, h_eq, hq⟩ := exists_eq_mul_prod_roots g
@@ -378,13 +382,15 @@ theorem gaussVal_eq_add_sum_roots (g : (intQpBar ℓ)[X]) :
 /-- At an integral point `y` an integral polynomial `g` has `v(g(y)) = v₀(g) + ∑ v(y - α)`, the sum
 over the integral roots `α` of `g` with multiplicity; `v` is the valuation `ellVal` and `v₀` the
 Gauss valuation of radius `0`. -/
-theorem ellVal_eval_eq_add_sum_roots (g : (intQpBar ℓ)[X]) (y : intQpBar ℓ) :
+theorem ellVal_eval_eq_add_sum_roots (y : intQpBar ℓ) :
     ellVal (g.eval y).val =
       gaussVal 0 g + (g.roots.map fun α : intQpBar ℓ ↦ ellVal (y - α).val).sum := by
   obtain ⟨q, h_eq, hq⟩ := exists_eq_mul_prod_roots g
   have h_eval : g.eval y = q.eval y * (g.roots.map fun α : intQpBar ℓ ↦ y - α).prod := by
     simpa [eval_multiset_prod] using congrArg (eval y) h_eq
   rw [h_eval, ellVal_val_mul, hq, ellVal_multiset_prod, Multiset.map_map, Function.comp_def]
+
+end IntegralRoots
 
 /-! ### Powers of elements near `1`, geometric sums and roots of unity -/
 
