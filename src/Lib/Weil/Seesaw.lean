@@ -243,19 +243,21 @@ lemma IsEdgeFamily.isPairEdge_star {c : I → ∀ (m : Type) [Fintype m], AutCha
   have ⟨hk, hk', _⟩ := hP
   simpa only [(hk d).right, (hk' d).right, star_star] using hP.isPairEdge
 
+namespace IsPairEdge
+
 /-- The source type `e` of an edge is a cusp kernel of order 0. -/
-lemma IsPairEdge.isCuspKernel (hP : IsPairEdge a b e e' P) : IsCuspKernel 0 e :=
+lemma isCuspKernel (hP : IsPairEdge a b e e' P) : IsCuspKernel 0 e :=
   have ⟨_, _, _, _, h_edge⟩ := hP
   h_edge.isCuspKernel_source
 
 /-- The conjugate of the target type `e'` of an edge is a cusp kernel of order 0. -/
-lemma IsPairEdge.isCuspKernel_star (hP : IsPairEdge a b e e' P) : IsCuspKernel 0 (star e') :=
+lemma isCuspKernel_star (hP : IsPairEdge a b e e' P) : IsCuspKernel 0 (star e') :=
   have ⟨_, _, _, _, h_edge⟩ := hP
   h_edge.swapped.isCuspKernel_source
 
 /-- Along an edge, the datum of `P` and `Ψ` lifts forms of type `e` to forms of type `e'`, and its
 transposed lift takes forms of the conjugate type of `e'` to the conjugate type of `e`. -/
-lemma IsPairEdge.isArrow (hP : IsPairEdge a b e e' P) (i : I) :
+lemma isArrow (hP : IsPairEdge a b e e' P) (i : I) :
     IsArrow (pairThetaKer S T (a i) (b i)) e e'
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) ∧
     IsArrow (pairThetaKer S T (a i) (b i)).swap (star e') (star e)
@@ -268,7 +270,7 @@ lemma IsPairEdge.isArrow (hP : IsPairEdge a b e e' P) (i : I) :
 
 /-- Along an edge, the datum of `P` and `Ψ` lifts forms of type `e` on `S` to forms of type `e'`
 on `T`. -/
-lemma IsPairEdge.isArrow_lift (hP : IsPairEdge a b e e' P) (S : Space E n s) (T : Space E n' s')
+lemma isArrow_lift (hP : IsPairEdge a b e e' P) (S : Space E n s) (T : Space E n' s')
     (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (i : I) :
     IsArrow (pairThetaKer S T (a i) (b i)) e e'
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) :=
@@ -276,7 +278,7 @@ lemma IsPairEdge.isArrow_lift (hP : IsPairEdge a b e e' P) (S : Space E n s) (T 
 
 /-- Along an edge from `e` to `e'`, the transposed lift by the datum of `P` and `Ψ` takes forms of
 the conjugate type of `e'` on `T` to forms of the conjugate type of `e` on `S`. -/
-lemma IsPairEdge.isArrow_swap_star (hP : IsPairEdge a b e e' P) (S : Space E n s)
+lemma isArrow_swap_star (hP : IsPairEdge a b e e' P) (S : Space E n s)
     (T : Space E n' s') (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (i : I) :
     IsArrow (pairThetaKer S T (a i) (b i)).swap (star e') (star e)
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) :=
@@ -288,7 +290,7 @@ the datum v_P ⊗ Ψ ⊗ vac on Hom(S, T) (real part v_P, the lift of Ψ : matri
 places dividing 𝔪, vacuum elsewhere) is an arrow e' → e for the swapped theta kernel of `S`, `T`,
 `a i`, `b i`. That is, forms of type `e'` on the group of `T` are rapid, and their transposed lifts
 are forms of type `e` on the group of `S`. -/
-lemma IsPairEdge.isArrow_swap (hP : IsPairEdge a b (star e) (star e') P) (i : I) :
+lemma isArrow_swap (hP : IsPairEdge a b (star e) (star e') P) (i : I) :
     IsArrow (pairThetaKer S T (a i) (b i)).swap e' e
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) := by
   simpa only [star_star] using hP.isArrow_swap_star S T Ψ i
@@ -296,7 +298,7 @@ lemma IsPairEdge.isArrow_swap (hP : IsPairEdge a b (star e) (star e') P) (i : I)
 /-- For an edge with polynomial `P` and any polynomial `Q` there is one continuous function `α` of
 compact support on the real points of the target such that, for all finite data, the lift formed
 with `Q` is the right convolution by `α` of the lift formed with `P`. -/
-lemma IsPairEdge.exists_lift_eq_realConv (hP : IsPairEdge a b e e' P)
+lemma exists_lift_eq_realConv (hP : IsPairEdge a b e e' P)
     (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
     ∃ α : C_c(GInf E s', ℂ), ∀ (i : I) (S : Space E n s) (T : Space E n' s') (𝔪 : Modulus E)
       (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (y : S.Form e),
@@ -312,6 +314,8 @@ lemma IsPairEdge.exists_lift_eq_realConv (hP : IsPairEdge a b e e' P)
   obtain ⟨ψ', hψ'⟩ := hb i
   rw [(hP.isArrow_lift S T Ψ i).coe_formLift]
   exact hα _ (pairWeil_integrated S T (a i) (b i)) y.prop
+
+end IsPairEdge
 
 variable (T) in
 omit [WeilData E] in
@@ -339,9 +343,11 @@ lemma IsConjKernelPair.form_mem_rapidFunctions (hk : IsConjKernelPair k) (y : S.
     y.val ∈ S.rapidFunctions :=
   y.prop.mem_rapidFunctions (hk d).left
 
+namespace IsEdgeFamily
+
 /-- Along an edge, the datum with the Fock vector of `P` at infinity and any finite part `Ψ` modulo
 `𝔪` lifts forms of type `k d` on `S` to forms of type `k' d` on `T` (see `New.IsArrow`). -/
-theorem IsEdgeFamily.isArrow_lift (hP : IsEdgeFamily a k k' d P) (S : Space E n s)
+theorem isArrow_lift (hP : IsEdgeFamily a k k' d P) (S : Space E n s)
     (T : Space E n' s') (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (i : I) :
     IsArrow (pairThetaKer S T (a i n) (a i n')) (k d) (k' d)
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) :=
@@ -349,7 +355,7 @@ theorem IsEdgeFamily.isArrow_lift (hP : IsEdgeFamily a k k' d P) (S : Space E n 
 
 /-- Along an edge, the transposed lift by the datum of `P` and `Ψ` takes forms of the conjugate type
 `k' (!d)` on `T` to forms of type `k (!d)` on `S` (see `New.IsArrow`). -/
-theorem IsEdgeFamily.isArrow_swap (hP : IsEdgeFamily a k k' d P) (S : Space E n s)
+theorem isArrow_swap (hP : IsEdgeFamily a k k' d P) (S : Space E n s)
     (T : Space E n' s') (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (i : I) :
     IsArrow (pairThetaKer S T (a i n) (a i n')).swap (k' !d) (k !d)
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) := by
@@ -360,7 +366,7 @@ theorem IsEdgeFamily.isArrow_swap (hP : IsEdgeFamily a k k' d P) (S : Space E n 
 /-- Along an edge, the datum of `P` and `Ψ` lifts forms of type `k d` on `S` to forms of type `k' d`
 on `T`, and its transposed lift takes forms of type `k' (!d)` on `T` to forms of type `k (!d)` on
 `S`. -/
-theorem IsEdgeFamily.isArrow_modDatum (hP : IsEdgeFamily a k k' d P) {i : I} :
+theorem isArrow_modDatum (hP : IsEdgeFamily a k k' d P) {i : I} :
     IsArrow (pairThetaKer S T (a i n) (a i n')) (k d) (k' d)
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) ∧
     IsArrow (pairThetaKer S T (a i n) (a i n')).swap (k' !d) (k !d)
@@ -370,7 +376,7 @@ theorem IsEdgeFamily.isArrow_modDatum (hP : IsEdgeFamily a k k' d P) {i : I} :
 /-- For an edge with polynomial `P` and any polynomial `Q` there is one continuous compactly
 supported function `α` on the real points of the target group such that, for all finite data, the
 lift formed with `Q` is the right convolution by `α` of the lift formed with `P`. -/
-theorem IsEdgeFamily.exists_lift_eq_realConv (h : IsEdgeFamily a k k' d P)
+theorem exists_lift_eq_realConv (h : IsEdgeFamily a k k' d P)
     (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
     ∃ α : C_c(GInf E s', ℂ), ∀ (i : I) (S : Space E n s) (T : Space E n' s') (𝔪 : Modulus E)
       (x : Matrix n' n 𝔪.ResidueRing → ℂ) (y : S.Form (k d)),
@@ -386,7 +392,7 @@ cuspidal types `k`, `k'`) and let `Q` be any polynomial. Then there is one `κ` 
 of `star y`, whose kernel is `pairThetaKer` for `a i` and whose datum is `modDatum` of `x` and the
 Fock vector of `Q`. It equals `κ` times the inner product of `modTransposedLift` of `z` (formed with
 `P`, `x`) with `y`. -/
-theorem IsEdgeFamily.petersson_lift_eq_mul_inner_modTransposedLift (h : IsEdgeFamily a k k' d P)
+theorem petersson_lift_eq_mul_inner_modTransposedLift (h : IsEdgeFamily a k k' d P)
     (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
     ∃ κ : ℂ, ∀ (i : I) (S : Space E n s) (T : Space E n' s') (𝔪 : Modulus E)
       (x : Matrix n' n 𝔪.ResidueRing → ℂ) (y : S.Form (k !d)) (z : T.Form (k' !d)),
@@ -420,6 +426,8 @@ theorem IsEdgeFamily.petersson_lift_eq_mul_inner_modTransposedLift (h : IsEdgeFa
     (hκ (a i n) (a i n') (schrodingerOp_mem_finitePart _ _) Q y' z').1
   change T.petersson z.val (star (liftBy Q)) = _
   rw [h_adj, h_w, h_conj, h_conj, h_scale, star_mul']
+
+end IsEdgeFamily
 
 end New.Exchange
 
