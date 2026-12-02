@@ -68,6 +68,8 @@ lemma mem_besselGraph_iff_mul_inv_mem {s : 𝔰.G₁ × U (1 : Matrix 𝔰.κ �
     s ∈ 𝔰.besselGraph ↔ s.1 * (embedH s.2)⁻¹ ∈ besselU := by
   rw [mem_besselGraph, ← 𝔰.embedH_conj_mem_besselU_iff s.2, mul_inv_cancel_left]
 
+end Shape
+
 /-- The group `R = besselGraph` is a closed subset of `G₁ × U(κ)`. -/
 instance : IsClosed (SetLike.coe 𝔰.besselGraph) :=
   (isClosed_of_entries_eq_one mem_besselU).preimage (by fun_prop)
@@ -78,20 +80,22 @@ instance : SecondCountableTopology 𝔰.besselGraph :=
 
 /-- The coordinates `(u, h) ↦ (h u, h)` on `R`, with inverse `(g, h) ↦ (h⁻¹ g, h)`. -/
 @[simps!]
-def besselGraphChart :
+def Shape.besselGraphChart :
     (𝔰.middleGram (1 : ℂ)).besselU × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) ≃ₜ 𝔰.besselGraph where
-  toFun q := ⟨(embedH q.2 * q.1.val, q.2), by simp [mem_besselGraph]⟩
+  toFun q := ⟨(embedH q.2 * q.1.val, q.2), by simp [Shape.mem_besselGraph]⟩
   invFun s := (⟨(embedH s.val.2)⁻¹ * s.val.1, s.property⟩, s.val.2)
   left_inv q := by simp
   right_inv s := by simp
 
 /-- The measure `du dh` on `R`. -/
-def besselGraphMeasure : Measure 𝔰.besselGraph :=
+def Shape.besselGraphMeasure : Measure 𝔰.besselGraph :=
   (𝔰.besselHaar.prod volume).map 𝔰.besselGraphChart
 
 /-- The measure `du dh` on `R` (`besselGraphMeasure`) is positive on nonempty open sets. -/
 instance : 𝔰.besselGraphMeasure.IsOpenPosMeasure :=
   𝔰.besselGraphChart.continuous.isOpenPosMeasure_map 𝔰.besselGraphChart.surjective
+
+namespace Shape
 
 /-- The measure `du dh` on `R` is finite on compact sets. -/
 instance besselGraphMeasure_finiteOnCompacts :
@@ -140,10 +144,10 @@ instance besselGraphMeasure_isMulLeftInvariant :
     (Measure.measurePreserving_swap.comp (h_skew.comp Measure.measurePreserving_swap)) h_semiconj
     (by fun_prop)).map_eq
 
+end Shape
+
 /-- The measure `du dh` on `R` (`besselGraphMeasure`) is a Haar measure. -/
 instance : 𝔰.besselGraphMeasure.IsHaarMeasure where
-
-end Shape
 
 namespace DiscreteSeries
 
