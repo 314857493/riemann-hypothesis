@@ -59,8 +59,13 @@ lemma chosenRatio_mul_star : D.chosenRatio * star D.chosenRatio = 1 :=
       ring
     _ = 1 := by rw [Units.mul_inv, star_one, mul_one]
 
+section AboveN
+
+variable {w : FinPlace D.E} (hw : ↑D.N ∈ w.asIdeal)
+include hw
+
 /-- The adele `D.chosenRatio = c / c̄` has component `1` at every place above the prime `D.N`. -/
-lemma chosenRatio_apply_of_N_mem {w : FinPlace D.E} (hw : ↑D.N ∈ w.asIdeal) :
+lemma chosenRatio_apply_of_N_mem :
     D.chosenRatio w = 1 := by
   obtain ⟨h_self, h_conj⟩ : ¬D.IsChosen w ∧ ¬D.IsChosen (star w) := D.not_isChosen_of_N_mem hw
   simp [chosenRatio, idele_inv_apply_and_ne_zero, D.chosenIdele_apply_of_not_isChosen, h_self,
@@ -68,9 +73,11 @@ lemma chosenRatio_apply_of_N_mem {w : FinPlace D.E} (hw : ↑D.N ∈ w.asIdeal) 
 
 /-- The integer `D.piM`, whose prime divisors are the chosen places, is a unit at the places
 above the prime `D.N`. -/
-lemma v_piM_eq_one_of_N_mem {w : FinPlace D.E} (hw : ↑D.N ∈ w.asIdeal) :
+lemma v_piM_eq_one_of_N_mem :
     Valued.v ((algebraMap (𝓞 D.E) (Ô D.E) D.piM : 𝔸f D.E) w) = 1 := by
   rw [← v_chosenIdele, D.chosenIdele_apply_of_not_isChosen (D.not_isChosen_of_N_mem hw).1, map_one]
+
+end AboveN
 
 /-- For `β = D.piM` and `δ = D.chosenRatio`, the adeles `β̄ δ` and `β` have the same valuation
 at every finite place: `δ = c / c̄` for an idele `c` with the valuations of `β`. -/
