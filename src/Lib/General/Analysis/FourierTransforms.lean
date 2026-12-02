@@ -105,23 +105,26 @@ variable {I : Type*} [AddCommGroup I] {B₀ : AddSubgroup B} {F : B → ℂ} {χ
 
 namespace IsDualFamily
 
+variable [hχ : IsDualFamily B₀ χ]
+include hχ
+
 /-! ### First properties of the characters -/
 
 /-- The characters of a dual family do not vanish, having absolute value one. -/
-lemma apply_ne_zero [hχ : IsDualFamily B₀ χ] (i : I) (x : B) : χ i x ≠ 0 := by
+lemma apply_ne_zero (i : I) (x : B) : χ i x ≠ 0 := by
   simp [← norm_pos_iff, hχ.norm_eq_one]
 
-lemma zero_apply [hχ : IsDualFamily B₀ χ] (x : B) : χ 0 x = 1 :=
+lemma zero_apply (x : B) : χ 0 x = 1 :=
   (left_eq_mul₀ (hχ.apply_ne_zero 0 x)).1 (by simpa using hχ.add_left 0 0 x)
 
-lemma conj_apply [hχ : IsDualFamily B₀ χ] (i : I) (x : B) :
+lemma conj_apply (i : I) (x : B) :
     starRingEnd ℂ (χ i x) = χ (-i) x := by
   rw [← RCLike.inv_eq_conj (hχ.norm_eq_one i x), inv_eq_of_mul_eq_one_left]
   simp [← hχ.add_left, hχ.zero_apply]
 
 /-- The product of a character of a dual family with a continuous `B₀`-periodic function is again
 continuous and `B₀`-periodic. -/
-lemma isContPeriodic_mul [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ F) (i : I) :
+lemma isContPeriodic_mul (hF : IsContPeriodic B₀ F) (i : I) :
     IsContPeriodic B₀ fun x : B ↦ χ i x * F x := by
   obtain ⟨hχ_cont, hχ_period⟩ := hχ.periodic i
   obtain ⟨hF_cont, hF_period⟩ := hF
@@ -129,8 +132,7 @@ lemma isContPeriodic_mul [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ 
 
 /-- The characters of a dual family separate the points of `B ⧸ B₀` (evaluated at the chosen
 representatives `p.out`, `q.out`). -/
-lemma eq_of_forall_apply_out_eq [hχ : IsDualFamily B₀ χ] {p q : B ⧸ B₀}
-    (hpq : ∀ i : I, χ i p.out = χ i q.out) : p = q := by
+lemma eq_of_forall_apply_out_eq {p q : B ⧸ B₀} (hpq : ∀ i : I, χ i p.out = χ i q.out) : p = q := by
   refine p.out_equiv_out.1 (leftRel_apply.2 (hχ.mem_of_forall_eq_one _ fun i ↦ ?_))
   apply mul_left_cancel₀ (hχ.apply_ne_zero i p.out)
   rw [← hχ.add_right, add_neg_cancel_left, mul_one, hpq]
@@ -141,7 +143,7 @@ variable [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)]
 
 /-- Orthogonality: for a dual family `χ` of characters of `B` modulo `B₀`, the mean of `χ i` over
 `B ⧸ B₀` is `1` if `i = 0` and `0` otherwise. -/
-lemma quotMean_eq_ite [hχ : IsDualFamily B₀ χ] [DecidableEq I] (i : I) :
+lemma quotMean_eq_ite [DecidableEq I] (i : I) :
     quotMean B₀ (χ i) = if i = 0 then 1 else 0 := by
   split_ifs with hi
   · simp [hi, quotMean, hχ.zero_apply]
@@ -156,7 +158,7 @@ lemma quotMean_eq_ite [hχ : IsDualFamily B₀ χ] [DecidableEq I] (i : I) :
 with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`). For a countable type `ι`, a map
 `ξ : ι → I` that vanishes exactly on `S`, and summable coefficients `c`, the mean over `B ⧸ B₀` of
 `x ↦ ∑' i, χ (ξ i) x * c i` is the sum of `c` over `S`. -/
-lemma tsum_coeff_eq_quotMean [hχ : IsDualFamily B₀ χ] {ι : Type*} {c : ι → ℂ} [Countable ι]
+lemma tsum_coeff_eq_quotMean {ι : Type*} {c : ι → ℂ} [Countable ι]
     (ξ : ι → I) {S : Set ι} (hS : ∀ i : ι, ξ i = 0 ↔ i ∈ S) (hc : Summable c) :
     ∑' i : S, c i = quotMean B₀ fun x : B ↦ ∑' i : ι, χ (ξ i) x * c i := by
   classical
@@ -173,15 +175,15 @@ lemma tsum_coeff_eq_quotMean [hχ : IsDualFamily B₀ χ] {ι : Type*} {c : ι �
 /-- Let `χ` be a dual family of characters of `B` modulo `B₀` and `F` continuous and `B₀`-periodic.
 Translating `F` by `a` divides its Fourier coefficient (the mean of `χ i * F` over `B ⧸ B₀`) by
 `χ i a`. -/
-lemma mul_quotMean_translate [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ F) (i : I) (a : B) :
+lemma mul_quotMean_translate (hF : IsContPeriodic B₀ F) (i : I) (a : B) :
     χ i a * quotMean B₀ (fun x : B ↦ χ i x * F (x + a)) = quotMean B₀ fun x : B ↦ χ i x * F x := by
   rw [← quotMean_translate (isContPeriodic_mul hF i) a, ← quotMean_const_mul]
   simp only [hχ.add_right, mul_assoc, mul_left_comm (χ i a)]
 
 /-- For a dual family `χ` of characters of `B` modulo `B₀` on a compact quotient, the span
 of the `L²` images of `c` is dense in `Lp ℂ 2 (.addHaarMeasure ⊤)`. -/
-private lemma dense_toLp_span_char [hχ : IsDualFamily B₀ χ]
-    (c : AddChar I C(B ⧸ B₀, ℂ)) (c_apply : ∀ i q, c i q = χ (-i) q.out) :
+private lemma dense_toLp_span_char (c : AddChar I C(B ⧸ B₀, ℂ))
+    (c_apply : ∀ i q, c i q = χ (-i) q.out) :
     ⊤ ≤ (span ℂ (range (toLp 2 (Measure.addHaarMeasure ⊤) ℂ ∘ c))).topologicalClosure := by
   classical
   have h_dense : Dense (span ℂ (range c) : Set C(B ⧸ B₀, ℂ)) := by
@@ -204,7 +206,7 @@ private lemma dense_toLp_span_char [hχ : IsDualFamily B₀ χ]
 trivial on `B₀`, with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`): if `F` is
 continuous and `B₀`-periodic and its Fourier coefficients `a i` (the means of `χ i * F` over
 `B ⧸ B₀`) are summable, then the series `∑' i, χ (-i) x * a i` has sum `F x` for every `x`. -/
-lemma fourier_inversion [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ F) {a : I → ℂ}
+lemma fourier_inversion (hF : IsContPeriodic B₀ F) {a : I → ℂ}
     (ha : Summable a) (h_coef : ∀ i : I, a i = quotMean B₀ fun y : B ↦ χ i y * F y) (x : B) :
     HasSum (fun i : I ↦ χ (-i) x * a i) (F x) := by
   classical
@@ -244,7 +246,7 @@ lemma fourier_inversion [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ F
 `B₀`-periodic. Suppose that the Fourier coefficient of `F` at `i` (the mean of `χ i * F` over
 `B ⧸ B₀`) is zero whenever `χ i` respects the quasi-periods of `F` (that is, `χ i a = c` whenever
 `c * F (x + a) = F x` for all `x`). Then `F = 0`. -/
-lemma eq_zero_of_quotMean_mul_eq_zero [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ F)
+lemma eq_zero_of_quotMean_mul_eq_zero (hF : IsContPeriodic B₀ F)
     (h_mean : ∀ i : I, RespectsQuasiPeriods (χ i) F → quotMean B₀ (fun y : B ↦ χ i y * F y) = 0)
     (x : B) : F x = 0 := by
   -- Every Fourier coefficient of `F` vanishes, so `F = 0` by `fourier_inversion`.
