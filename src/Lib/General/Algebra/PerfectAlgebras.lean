@@ -161,8 +161,8 @@ lemma surjective_toLaurent_add_invert :
 /-! ### Algebras over a ring with p = 0: colimits and perfection -/
 
 omit [ThePrime p] in
-/-- If `p = 0` in `S`, then `p = 0` in every commutative `S`-algebra `B`. -/
-lemma natCast_eq_zero_of_algebra (hp : (p : S) = 0) (B : Type) [CommRing B] [Algebra S B] :
+/-- If `p = 0` in `S`, then `p = 0` in every `S`-algebra `B`. -/
+lemma natCast_eq_zero_of_algebra (hp : (p : S) = 0) (B : Type) [Semiring B] [Algebra S B] :
     (p : B) = 0 := by
   rw [← map_natCast (algebraMap S B), hp, map_zero]
 
