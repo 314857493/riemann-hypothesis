@@ -211,7 +211,7 @@ lemma New.Selmer.notMem_bPlaces_of_coefficientEmbedding_eq_pow [PadicIso ℓ] [T
   exact notMem_bPlaces_of_short_arc h_mem₀ h_mem₂
     (smul_eq_pow_of_coefficientEmbedding_eq_pow hζ hg₂ ξ hξ)
     (smul_eq_pow_of_coefficientEmbedding_eq_pow hζ hg₂₁ ξ hξ) hℓ hb_pos hb_lt
-    (h_short.trans_lt (mul_lt_l₀ D.towerExp))
+    (h_short.trans_lt (TauCeti.OneSidedBound.lt_l₀ D.towerExp))
 
 /-- Let `P : Parameters`, `D : Data P`, and `ℓ : ℕ` be a prime with a fixed `ℓ`-adic isomorphism
 `PadicIso ℓ`. Let `Γ : Type` be a group with a topology over `Gp ℓ` (`𝒥 : OverGp Γ ℓ`) and

@@ -46,6 +46,8 @@ open IsDedekindDomain (FiniteAdeleRing)
 
 noncomputable section
 
+open TauCeti.OneSidedBound (towerDeg)
+
 namespace New.Parameters
 
 /-!

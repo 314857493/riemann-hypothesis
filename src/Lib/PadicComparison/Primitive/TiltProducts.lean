@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
 public import Lib.PadicComparison.Completion
 public import Lib.PadicComparison.Descent.TestCovers
 
@@ -17,7 +18,7 @@ coefficient `c ↦ K ⊗ (S ⊗ W(R♭))^` has partitions.
   passes from the rings of `p`-adic tests to their tilts.
 * `New.Variety.hasPartitions_periodAlg`: a functor `Ψ` with an isomorphism `θ` from the period
   coefficients `asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K` turns a product of two tests into a
-  product (`New.Variety.HasPartitions`).
+  product (`CategoryTheory.HasPartitions`).
 -/
 
 @[expose] public section
@@ -99,7 +100,7 @@ partitions: tests can be cut along idempotents, and `Ψ` sends a product of two 
 product of its values. -/
 lemma hasPartitions_periodAlg (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ) :
     HasPartitions ringFunctor (moduleCoeff Ψ) := by
-  refine ⟨exists_isQuotientByElem, fun {A B₁ B₂ : PadicTest} f g hfg ↦ ?_⟩
+  refine ⟨exists_quotient, fun {A B₁ B₂ : PadicTest} f g hfg ↦ ?_⟩
   -- Tilting keeps the product, and so do Witt vectors, which are sequences of coordinates.
   let e {R : Type} : WittVector p R ≃ (ℕ → R) := mk WittVector.coeff (.mk p)
   let W : PadicTest ⥤ ModuleCat Ainf := asModules (tilt ⋙ wittFunctor)

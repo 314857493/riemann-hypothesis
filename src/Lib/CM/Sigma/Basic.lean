@@ -150,10 +150,8 @@ lemma exists_riemannForm_periods_eq_sign :
 /-- A half-lattice vector `(m ω₁ + n ω₂)/2` lies in `L.lattice` iff both `m` and `n` are even. -/
 lemma half_mem_lattice_iff_even (m n : ℤ) :
     (m * L.ω₁ + n * L.ω₂) / 2 ∈ L.lattice ↔ Even m ∧ Even n := by
-  have split : (m * L.ω₁ + n * L.ω₂) / 2 = (m / 2 : ℚ) * L.ω₁ + (n / 2 : ℚ) * L.ω₂ := by
-    simp [field]
-  rw [split, L.mul_ω₁_add_mul_ω₂_mem_lattice]
-  simp [even_iff_two_dvd, ← Rat.den_div_intCast_eq_one_iff]
+  simpa [even_iff_two_dvd, ZMod.intCast_zmod_eq_zero_iff_dvd] using
+    L.div_mem_lattice_iff_intCast_eq_zero (N := 2) (m := m) (n := n)
 
 variable {L}
 
@@ -567,7 +565,10 @@ end SigmaFunction
 /-!
 ## Points of the Weierstrass cubic and derivatives of ℘
 
-* `New.deriv_derivWeierstrassP`: `℘'' = 6 ℘² - g₂/2` off the lattice.
+* `PeriodPair.exists_weierstrassP_eq_of_cubic`: every point of `y² = 4x³ - g₂x - g₃` is
+  `(℘ z, ℘' z)`.
+* `New.sigma_two_mul`: `σ(2z) = -℘'(z) σ(z)⁴`, so off the lattice `℘'(z) = 0` exactly when `2z`
+  lies in it (Tau Ceti's `PeriodPair.derivWeierstrassP_eq_zero_iff`).
 -/
 
 section WeierstrassP
@@ -611,12 +612,6 @@ lemma New.sigma_two_mul (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
 
 /-! The zeros of the Weierstrass derivative are the points whose double lies in the lattice,
 by `PeriodPair.derivWeierstrassP_eq_zero_iff`. -/
-
-/-- The second derivative of the Weierstrass function ℘ of L: for z outside the lattice,
-℘′′(z) = 6℘(z)² − g₂/2. -/
-lemma New.deriv_derivWeierstrassP (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
-    deriv ℘'[L] z = 6 * ℘[L] z ^ 2 - L.g₂ / 2 :=
-  L.deriv_derivWeierstrassP hz
 
 end WeierstrassP
 
