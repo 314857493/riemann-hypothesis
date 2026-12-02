@@ -310,10 +310,9 @@ If `∑ w, 2 * Re (Φ w b * z w)` is rational for every `b` in `E`, then
 lemma exists_eq_Φ_of_forall_sum_re_rat {z : InfinitePlace E → ℂ}
     (h_trace : ∀ b : E, ∃ q : ℚ, ∑ w : InfinitePlace E, 2 * (Φ w b * z w).re = q) :
     ∃ a : E, z = fun w : InfinitePlace E ↦ Φ w a := by
-  -- The images under `Φ` of an integral basis `v` form a real basis of the space; let `c` be the
-  -- coordinates of `z`. Pairing `z` with the trace-dual basis shows that they are rational.
+  -- In the real basis `Φ(v)`, the coordinates `c` of `z` are rational by trace duality.
   let ι : Type _ := Module.Free.ChooseBasisIndex ℤ (𝓞 E)
-  let v : Module.Basis ι ℚ E := integralBasis E
+  let v := integralBasis E
   obtain ⟨β, hβ⟩ := exists_basis_integralBasis_embeddings (E := E)
   let c : ι → ℝ := β.repr z
   have hz (w : InfinitePlace E) : z w = ∑ i : ι, c i * Φ w (v i) := by

@@ -413,7 +413,8 @@ lemma exists_mixedEquiv :
       (volume_preserving_arrowCongr' ι (.refl ℂ) (.id _)).comp ⟨measurable_snd, by simp [volume]⟩,
     fun x ↦ funext fun v ↦ hΦ v x⟩
 
-/-- The images of an integral basis at the chosen complex embeddings form a real basis. -/
+/-- For a totally complex number field `E`, its integral basis maps under the embeddings `Φ w`
+to an `ℝ`-basis of `InfinitePlace E → ℂ`. -/
 lemma exists_basis_integralBasis_embeddings :
     ∃ d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ),
       ∀ i, d i = fun w ↦ Φ w (integralBasis E i) := by
