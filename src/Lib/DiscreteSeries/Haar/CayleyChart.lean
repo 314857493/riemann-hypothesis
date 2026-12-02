@@ -600,13 +600,18 @@ theorem cayleyChart_jacobian (a b : GL n ℂ) (ε : ℝˣ)
     ← norm_det_pow_mul_abs_pow_eq_cayleyDensity (y := y p) hb]
   ring
 
-theorem differentiableAtU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
+section CayleyChartLogDeriv
+
+variable (h_det : (cayleyDenom J y).det ≠ 0)
+include h_det
+
+theorem differentiableAtU_cayleyChart :
     DifferentiableAtU (cayleyChart J) y :=
   (logDerivU_cayleyChart h_det).1
 
 /-- On the domain of the Cayley chart g, the Jacobian of the form Jg⁻¹dg (`New.logDerivU`) in the
 coordinates `New.skewCoords` is the density `New.cayleyDensity`. -/
-theorem abs_det_skewCoords_comp_logDerivU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
+theorem abs_det_skewCoords_comp_logDerivU_cayleyChart :
     |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y := by
   obtain ⟨-, h_jac⟩ := cayleyChart_jacobian (Φ := cayleyChart J) (a := 1) (b := 1) (ε := 1)
     (by simp) (.refl ℝ (Matrix n n ℝ)) (hasFDerivAt_id y) h_det (by simp)
@@ -618,10 +623,12 @@ assume that `cayleyDenom J y` = 1 − X has nonzero determinant. Then the Cayley
 v ↦ `skewCoords`(Φ(y)ᴴ J dΦ_y(v)), which is the form Jg⁻¹dg pulled back by Φ = `cayleyChart J` and
 written in real coordinates, has absolute determinant `cayleyDensity J y` =
 (|det J| · |det(1 − X)|²)^(−N), where N = card n. -/
-theorem abs_det_logDerivU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
+theorem abs_det_logDerivU_cayleyChart :
     DifferentiableAtU (cayleyChart J) y ∧
     |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y :=
   ⟨differentiableAtU_cayleyChart h_det, abs_det_skewCoords_comp_logDerivU_cayleyChart h_det⟩
+
+end CayleyChartLogDeriv
 
 omit [IsHermitianInvolution J] in
 /-- If Φ from a real normed space V into U(J) is differentiable at p and c Φ(p) + 1 is invertible,
