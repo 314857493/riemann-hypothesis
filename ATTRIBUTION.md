@@ -13,7 +13,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/Adelic/TraceFormula/LineCount.lean` | `New.KeepsLine.rootMultiplicity_charpoly` | `Matrix.charmatrix_toSquareBlock` | `Mathlib/LinearAlgebra/Matrix/Charpoly/Basic.lean` |
 | `src/Lib/Adelic/TraceFormula/LineDeterminant.lean` | `New.trace_pow_mul_eq_sum` | `LinearMap.trace_comp_eq_zero_of_commute_of_trace_restrict_eq_zero` | `Mathlib/Algebra/DirectSum/LinearMap.lean` |
 | `src/Lib/Adelic/TraceFormula/LineDeterminant.lean` | `New.trace_restrictGenEigenspace_mul` | `LinearMap.trace_comp_eq_zero_of_commute_of_trace_restrict_eq_zero` | `Mathlib/Algebra/DirectSum/LinearMap.lean` |
-| `src/Lib/Adelic/TraceFormula/TestFunction.lean` | `New.exists_eq_pow_of_monic_of_map_eq_pow` | `Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map` | `Mathlib/RingTheory/Polynomial/GaussLemma.lean` |
 | `src/Lib/Adelic/TraceFormula/TestFunction.lean` | `TestFunction.translate` | `Representation.coind` | `Mathlib/RepresentationTheory/Coinduced.lean` |
 | `src/Lib/Analytic/EntireLFunction.lean` | `New.LSeriesHasSum_mul_vonMangoldt` | `ArithmeticFunction.vonMangoldt.eqOn_LFunctionResidueClassAux` | `Mathlib/NumberTheory/LSeries/PrimesInAP.lean` |
 | `src/Lib/Analytic/EntireLFunction.lean` | `New.entireL_ne_zero` | `DirichletCharacter.continuousOn_neg_logDeriv_LFunctionTrivChar₁` | `Mathlib/NumberTheory/LSeries/DirichletContinuation.lean` |
@@ -48,9 +47,8 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/General/Algebra/FittingIdealsAndLengths.lean` | `New.exists_matrix_addVal_det_le_length` | `Submodule.finiteQuotient_iff` | `Mathlib/LinearAlgebra/FreeModule/Finite/Quotient.lean` |
 | `src/Lib/General/Algebra/IntegralPowerSeries.lean` | `New.jet_subst_linearSeries` | `MvPowerSeries.constantCoeff_subst_eq_zero` | `Mathlib/RingTheory/MvPowerSeries/Substitution.lean` |
 | `src/Lib/General/Algebra/LongExactSequences.lean` | `New.Variety.H.sigma_bijective` | `CategoryTheory.Functor.mapExt_bijective_of_preservesInjectiveObjects`, `CategoryTheory.hasExt_of_enoughInjectives` | `Mathlib/Algebra/Homology/DerivedCategory/Ext/EnoughInjectives.lean`, `Mathlib/Algebra/Homology/DerivedCategory/Ext/MapBijective.lean` |
-| `src/Lib/General/Algebra/MultivariatePolynomials.lean` | `New.Variety.IsAbsIntegrallyClosedLocal.multivariate_hensel` | the `Algebra.Etale` instance | `Mathlib/RingTheory/Polynomial/UniversalFactorizationRing.lean` |
+| `src/Lib/General/Algebra/MultivariatePolynomials.lean` | `New.Variety.multivariate_hensel` | the `Algebra.Etale` instance | `Mathlib/RingTheory/Polynomial/UniversalFactorizationRing.lean` |
 | `src/Lib/General/Algebra/MultivariatePolynomials.lean` | `New.nullstellensatz_exists_le_ker` | `finite_of_algHom_finiteType_of_isJacobsonRing`, `MvPolynomial.eq_vanishingIdeal_singleton_of_isMaximal` | `Mathlib/RingTheory/Jacobson/Ring.lean`, `Mathlib/RingTheory/Nullstellensatz.lean` |
-| `src/Lib/General/Algebra/SharpMinors.lean` | `New.Selmer.exists_span_row_eq_rowLattice` | `Submodule.finiteQuotient_iff` | `Mathlib/LinearAlgebra/FreeModule/Finite/Quotient.lean` |
 | `src/Lib/General/Algebra/ValuativeIntegrality.lean` | `RingHom.isIntegralElem_iff_forall_valuationSubring` | `Subring.eq_iInf_of_isIntegrallyClosedIn`, `iInf_valuationSubring_superset` | `Mathlib/RingTheory/Valuation/LocalSubring.lean` |
 | `src/Lib/General/Analysis/FourierTransforms.lean` | `New.IsDualFamily.fourier_inversion` | `UnitAddTorus.hasSum_mFourier_series_of_summable` | `Mathlib/Analysis/Fourier/AddCircleMulti.lean` |
 | `src/Lib/General/Analysis/HolomorphicIntegrals.lean` | `New.analyticAt_integral` | `hasFDerivAt_integral_of_dominated_loc_of_lip` | `Mathlib/Analysis/Calculus/ParametricIntegral.lean` |

@@ -166,14 +166,18 @@ private lemma exists_act_sub_nsmul_eq_nsmul_of_symbol_eq_zero {G K : Type} [Grou
   exact ⟨⟨unitsRep z w - n • w, mem_sUnits_of_nsmul_mem h_mul, h_fix w hyE h_frob⟩,
     (Subtype.ext h_mul).symm⟩
 
+section SymbolIntertwining
+
+variable {G K R : Type} [Group G] [TopologicalSpace G]
+  [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R]
+  {l N : ℕ} [Fact l.Prime] {V : DiscreteModule R G} {U : OpenNormalSubgroup G}
+  [Module (ZMod l) V]
+
 /-- The equivariant maps given by power residue symbols. For `a : ι → V` and `c` fixed by `G` (in
 the kernel of the coboundary map `coboundaryMap V.ρ`), the map from (`N`-units) `× ℤ` to `V` given
 by `(y, k) ↦ ∑ (i, δ), b (δ y) i • δ⁻¹ (a i) + k • c` is `G ⧸ U`-equivariant, where `W` is the
 action of `G ⧸ U` on `V`. -/
-private noncomputable def symbolIntertwiningMap {G K R : Type} [Group G] [TopologicalSpace G]
-    [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R]
-    {l N : ℕ} [Fact l.Prime] {V : DiscreteModule R G} {U : OpenNormalSubgroup G}
-    [Module (ZMod l) V] {ι : Type} [Fintype ι]
+private noncomputable def symbolIntertwiningMap {ι : Type} [Fintype ι]
     (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V) (hW : ∀ g : G, ⇑(V.ρ g) = W g)
     (b : fixedSUnits N U →+ ι → ZMod l) :
     (ι → V) × (coboundaryMap V.ρ).toAddMonoidHom.ker →+
@@ -198,10 +202,7 @@ private noncomputable def symbolIntertwiningMap {G K R : Type} [Group G] [Topolo
 `h_fix` be as in `exists_act_sub_nsmul_eq_nsmul_of_symbol_eq_zero`. Then every `G ⧸ U`-equivariant
 `x` from (`N`-units) `× ℤ` to `V` is given by symbols: it lies in the range of
 `symbolIntertwiningMap W hW b`. -/
-private lemma mem_range_symbolIntertwiningMap {G K R : Type} [Group G] [TopologicalSpace G]
-    [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R]
-    {l N : ℕ} [Fact l.Prime] {V : DiscreteModule R G} {U : OpenNormalSubgroup G}
-    [Module (ZMod l) V] {ι : Type} [Fintype ι]
+private lemma mem_range_symbolIntertwiningMap {ι : Type} [Fintype ι]
     (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V) (hW : ∀ g : G, ⇑(V.ρ g) = W g)
     (h_tors : ∀ a : V, l • a = 0) {z : G} {n : ℕ} (h_inj_sub : Function.Injective ⇑(V.ρ z - n))
     (τ : V →+ V) (hτ : ∀ a : V, ∑ δ : G ⧸ (U.toOpenSubgroup : Subgroup G), W δ (τ (W δ⁻¹ a)) = a)
@@ -256,10 +257,7 @@ private lemma mem_range_symbolIntertwiningMap {G K R : Type} [Group G] [Topologi
 /-- Let `l` kill `V`, let `z - n` be injective on `V`, and let `z` raise the `l`-th roots of unity
 in `Ω` (`New.Ω`, the algebraic closure of `ℚ`) to the power `n`. Then every `ℤ`-linear `x` from
 (`N`-units) `× ℤ` to `V` that commutes with `z` kills the torsion. -/
-private lemma torsion_le_ker_of_map_act_eq {G K R : Type} [Group G] [TopologicalSpace G]
-    [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R]
-    {l N : ℕ} [Fact l.Prime] {V : DiscreteModule R G} {U : OpenNormalSubgroup G}
-    [Module (ZMod l) V] {z : G} {n : ℕ}
+private lemma torsion_le_ker_of_map_act_eq {z : G} {n : ℕ}
     (h_inj_sub : Function.Injective ⇑(V.ρ z - n)) (h_cyc : (cyclotomicCharMod Ω l z).val = n)
     (x : fixedSUnits N U × ℤ →ₗ[ℤ] V)
     (hx : ∀ y : fixedSUnits N U × ℤ, x (((fixedSUnitsRep N U).prod
@@ -279,10 +277,7 @@ private lemma torsion_le_ker_of_map_act_eq {G K R : Type} [Group G] [Topological
 symbol relations gives, for each `a : V`, a trivialised cocycle with value `∑ δ, δ (f (i, δ) • a)`
 at each `γ i`. If `(a, c)` lies in the kernel, then `c = 0` and some trivialised cocycle takes the
 value `a i` at each `γ i`. -/
-private lemma exists_mem_trivializedCocycles_of_mem_ker {G K R : Type} [Group G]
-    [TopologicalSpace G] [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω]
-    [IsProGalois G K Ω] [CommRing R] {l N : ℕ} [Fact l.Prime] {V : DiscreteModule R G}
-    {U : OpenNormalSubgroup G} [Module (ZMod l) V] [Finite V] {ι : Type}
+private lemma exists_mem_trivializedCocycles_of_mem_ker [Finite V] {ι : Type}
     [Fintype ι] {I : Set G}
     (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V) (hW : ∀ g : G, ⇑(V.ρ g) = W g)
     (τ : V →+ V) (hτ : ∀ a : V, ∑ δ : G ⧸ (U.toOpenSubgroup : Subgroup G), W δ (τ (W δ⁻¹ a)) = a)
@@ -317,6 +312,8 @@ private lemma exists_mem_trivializedCocycles_of_mem_ker {G K R : Type} [Group G]
       ∑ k, V.ρ δ.out (basis.repr (τ (W δ⁻¹ (a i))) k • basis k) = W δ (τ (W δ⁻¹ (a i))) := by
     simp [← map_sum, hW]
   simpa [Prod.snd_sum, h_val, sum_comm (γ := Fin _), h_expand] using hτ (a i)
+
+end SymbolIntertwining
 
 /-- The `ℤ`-linear representation of `G ⧸ U` on a discrete `R`-module `V` over `G` induced by an
 open normal subgroup `U` acting trivially on `V` (`h_triv`). -/
@@ -445,8 +442,8 @@ lemma New.IsLargeLevel.SplitPlaces.card_trivialized_of_isHigmanProjective {G K R
   --
   -- Dirichlet: independent equivariant real forms `Λ` on (`N`-units) `× ℤ`, one for each
   -- `U`-orbit of places; the rank is at most the number of orbits.
-  obtain ⟨h_units_fg, Λ, hΛ, h_indep, h_rank⟩ := dirichlet_fixedSUnits G N U
-  obtain ⟨hV_finite, h_tors, h_triv, h_inj⟩ := hV_fin
+  obtain ⟨_, Λ, hΛ, h_indep, h_rank⟩ := dirichlet_fixedSUnits G N U
+  obtain ⟨_, h_tors, h_triv, h_inj⟩ := hV_fin
   obtain ⟨τ, hτ_out⟩ := hV_proj
   have hV_module : Module (ZMod l) V := AddCommGroup.zmodModule h_tors
   -- `γ i` is an element of inertia above `s.v i` that multiplies an `l`-th root of a uniformiser

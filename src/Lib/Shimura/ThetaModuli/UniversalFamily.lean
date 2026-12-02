@@ -92,16 +92,19 @@ def HasPeakCharts {S : Scheme} {A : CommRingCat}
   ∀ s : D.dualTorsion, ∃ o : D.dualTorsion, ∀ l k : D.dualTorsion,
     l + k ∈ [o, -o, s - o] → LandsIn t ((c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).opens k)
 
+section GoodReductionArc
+
+variable {V : Type} [FinComplexSpace V] {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
+  (x : ThetaTorus D g ℓ V) {v : Valuation ℂ NNReal}
+
 /-- The peak pattern at the closed point of an arc. Let `x` have good reduction for `v`, with
 `v (#T) = 1`. Let `p ω` be the theta coordinates of the level point `ω` of `x`, taken at its lift
 `x.torsionLift ω` to `V`, divided by the nonzero coordinate `i ω`, and let their residues be
 homogeneous coordinates, for `c ω`, of the closed point of `α`. Then the charts of the `c ω` cover
 that point in the pattern of the largest theta constants (`New.Variety.ThetaNull.HasPeakCharts`). -/
-private lemma hasPeakCharts_of_hasGoodReduction {V : Type} [FinComplexSpace V]
-    {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
-    (x : ThetaTorus D g ℓ V) {v : Valuation ℂ NNReal}
+private lemma hasPeakCharts_of_hasGoodReduction
     (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
-      (hvT : v (Nat.card D.dualTorsion) = 1) {S : Scheme}
+    (hvT : v (Nat.card D.dualTorsion) = 1) {S : Scheme}
     {α : Spec (.of v.valuationSubring) ⟶ S} {c : D.levelTorsion → LineBundle S D.dualTorsion}
     (i : D.levelTorsion → D.dualTorsion) (p : D.levelTorsion → D.dualTorsion → v.valuationSubring)
     (h_ne : ∀ ω : D.levelTorsion, x.thetaCoord (i ω) (x.torsionLift ω) ≠ 0)
@@ -142,9 +145,8 @@ generic point of `α` for `c ω`. Then at the closed point of `α` the bundles `
 coordinates there, with ranks `thetaRanks`. Also, their charts cover that point in the pattern of
 the largest theta constants (`New.Variety.ThetaNull.HasPeakCharts`): for each `s` some `o` puts it
 in chart `k` of `c l` whenever `l + k` is `o`, `-o` or `s - o`. -/
-lemma exists_isCutOutAt_and_hasPeakCharts {V : Type} [FinComplexSpace V]
-    {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ} (x : ThetaTorus D g ℓ V)
-    {v : Valuation ℂ NNReal} {ρ : 𝓞 E →+* v.valuationSubring} (hρ : ∀ c : 𝓞 E, ρ c = Φ v₀ c.val)
+lemma exists_isCutOutAt_and_hasPeakCharts {ρ : 𝓞 E →+* v.valuationSubring}
+    (hρ : ∀ c : 𝓞 E, ρ c = Φ v₀ c.val)
     (h_goodAt : D.IsGoodAt (comap ρ (maximalIdeal v.valuationSubring))) {S : Scheme}
     {α : Spec (.of v.valuationSubring) ⟶ S} {c : D.levelTorsion → LineBundle S D.dualTorsion}
     (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
@@ -194,6 +196,8 @@ lemma exists_isCutOutAt_and_hasPeakCharts {V : Type} [FinComplexSpace V]
     ⟨x.thetaCoord (i ω) (x.torsionLift ω), hp ω, i ω, by simp [hp_one]⟩
   exact ⟨⟨_, x.isCutOutAt_reduction residue_surjective h_good hq hp_integral h_red⟩,
     hasPeakCharts_of_hasGoodReduction x h_good hvT i p h_ne hp h_red⟩
+
+end GoodReductionArc
 
 variable (D) in
 /-- A parameter is an analytic family together with a point of the space containing its domain. -/

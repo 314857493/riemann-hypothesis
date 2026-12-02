@@ -628,17 +628,23 @@ variable {X Y Z : Scheme} {ι κ : Type}
 
 namespace LineBundle
 
+section Transition
+
+variable {i j : ι} {t : Spec A ⟶ X} (hi : LandsIn t (K.opens i)) (hj : LandsIn t (K.opens j))
+
+include hi hj
+
 /-- At the points of `K.opens i ⊓ K.opens j` the transition functions `K.transition i j` and
 `K.transition j i` of a line bundle are inverse to each other. -/
-lemma transition_mul_transition {i j : ι} {t : Spec A ⟶ X} (hi : LandsIn t (K.opens i))
-    (hj : LandsIn t (K.opens j)) : K.transition i j A t * K.transition j i A t = 1 := by
+lemma transition_mul_transition : K.transition i j A t * K.transition j i A t = 1 := by
   rw [K.transition_trans i j i A t hi hj hi, K.transition_self i A t hi]
 
 /-- A transition function `K.transition i j` of a line bundle is a unit at the points of
 `K.opens i ⊓ K.opens j`. -/
-lemma isUnit_transition {i j : ι} {t : Spec A ⟶ X} (hi : LandsIn t (K.opens i))
-    (hj : LandsIn t (K.opens j)) : IsUnit (K.transition i j A t) :=
+lemma isUnit_transition : IsUnit (K.transition i j A t) :=
   IsUnit.of_mul_eq_one (K.transition j i A t) (transition_mul_transition K hi hj)
+
+end Transition
 
 /-- Pulling back along `q ≫ p` is pulling back along `p`, then along `q`. -/
 @[simp]
