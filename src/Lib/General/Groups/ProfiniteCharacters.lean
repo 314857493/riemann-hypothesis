@@ -12,6 +12,7 @@ import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Separation.Connected
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
 public import Lib.General.Topology
+import TauCeti.Algebra.Group.Hom.Instances
 import TauCeti.Algebra.Module.CharacterModule
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -121,15 +122,9 @@ lemma exists_ofZMod {a : QZ} (ha : n • a = 0) : ∃ b : ZMod n, ofZMod n b = a
 /-- If `A` is killed by `n`, composing with `New.QZ.ofZMod n` is a bijection from the
 homomorphisms `A →+ ZMod n` to the homomorphisms `A →+ ℚ/ℤ`. -/
 lemma bijective_ofZMod_comp (h_exp : ∀ a : A, n • a = 0) :
-    Bijective ((ofZMod n).comp (M := A)) := by
-  refine ⟨fun g g' h ↦ (cancel_left ofZMod_injective).1 h, fun f ↦ ?_⟩
-  -- Each value `f a` is killed by `n`, so it is `ofZMod n (g a)` for some `g a`.
-  have h_lift (a : A) : ∃ b : ZMod n, ofZMod n b = f a :=
-    exists_ofZMod (by rw [← map_nsmul, h_exp, map_zero])
-  choose g hg using h_lift
-  -- `g` is additive because `ofZMod n` is injective.
-  have h_add (a b : A) : g (a + b) = g a + g b := ofZMod_injective (by simp [hg])
-  exact ⟨.mk' g h_add, ext hg⟩
+    Bijective ((ofZMod n).comp (M := A)) :=
+  AddMonoidHom.compHom_bijective_of_forall_nsmul_eq_zero ofZMod_injective h_exp
+    (fun _ ha ↦ exists_ofZMod ha)
 
 end QZ
 
