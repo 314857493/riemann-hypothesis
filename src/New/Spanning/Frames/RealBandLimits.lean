@@ -89,9 +89,15 @@ variable (F) in
 noncomputable def normalizedCellIntegral (p : ℕ → ℂˣ) : EuclideanSpace ℂ (I × I) :=
   normalizedOrbitalIntegral (cellChart 𝔰 𝔰.ϱ (p 𝔰.ϱ)) F p
 
+variable (hF : IsCutBessel F rep ρ s b W f)
+
+namespace IsCutBessel
+
+include hF
+
 /-- The vector Ξ(p) = `normalizedCellIntegral F p` of a cut Bessel function `F` is continuous in the
 list `p` of units. -/
-lemma IsCutBessel.continuous_normalizedCellIntegral (hF : IsCutBessel F rep ρ s b W f) :
+lemma continuous_normalizedCellIntegral :
     Continuous (normalizedCellIntegral F) := by
   -- Near `p` all `c` are heads for one gauge `Γ`, so the integrand of `besselOrbitalIntegral` is
   -- supported in a fixed compact set, and it is jointly continuous.
@@ -130,8 +136,7 @@ lemma IsCutBessel.continuous_normalizedCellIntegral (hF : IsCutBessel F rep ρ s
 
 /-- The compact group U(κ), embedded in G₁ by `embedH`, acts on the values of a cut Bessel function
 by unitary maps, so left translation by it keeps the inner products of these values. -/
-lemma IsCutBessel.inner_embedH_mul (hF : IsCutBessel F rep ρ s b W f)
-    (k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (x y : 𝔰.G₁) :
+lemma inner_embedH_mul (k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (x y : 𝔰.G₁) :
     ⟪F (embedH k * x), F (embedH k * y)⟫_ℂ = ⟪F x, F y⟫_ℂ := by
   simp [(hF.isBesselFunction .cut).map_unitary_mul, Unitary.map_mem,
     ContinuousLinearMap.inner_map_map_of_mem_unitary, -Matrix.toEuclideanCLM_apply]
@@ -141,8 +146,8 @@ Let `σ` fix the hyperbolic basis vectors of floor below `ϱ`, with h(z, σ
 z) = `realFrameGram σ 𝔰.top 𝔰.top` equal to `p ϱ`. Then the inner product of
 `normalizedCellIntegral F p` and `normalizedCellIntegral F q` equals that of
 `normalizedOrbitalIntegral σ F p` and `normalizedOrbitalIntegral σ F q`. -/
-lemma IsCutBessel.inner_normalizedCellIntegral_eq_of_last_entry [Nonempty I]
-    (hF : IsCutBessel F rep ρ s b W f) {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ : σ ∈ floorGroup 𝔰.ϱ)
+lemma inner_normalizedCellIntegral_eq_of_last_entry [Nonempty I]
+    {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ : σ ∈ floorGroup 𝔰.ϱ)
     {p q : ℕ → ℂˣ} (hp : realFrameGram σ 𝔰.top 𝔰.top = p 𝔰.ϱ) (hq : q 𝔰.ϱ = p 𝔰.ϱ) :
     ⟪normalizedCellIntegral F p, normalizedCellIntegral F q⟫_ℂ =
       ⟪normalizedOrbitalIntegral σ F p, normalizedOrbitalIntegral σ F q⟫_ℂ := by
@@ -171,7 +176,7 @@ lemma IsCutBessel.inner_normalizedCellIntegral_eq_of_last_entry [Nonempty I]
 the Weyl elements w_p, w_q = `weylElem ϱ p`, `weylElem ϱ q` and `σ` fixing the hyperbolic basis
 vectors, is ⟪F y, F (y x)⟫ ⟪F (σ⁻¹ w_q⁻¹ y x), F (σ⁻¹ w_p⁻¹ y)⟫ at the position `x` and the point
 `y`. -/
-lemma IsCutBessel.partialCorrelationProduct_top_eq (hF : IsCutBessel F rep ρ s b W f) (p q : ℕ → ℂˣ)
+lemma partialCorrelationProduct_top_eq (p q : ℕ → ℂˣ)
     {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ : σ ∈ floorGroup 𝔰.ϱ) (x y : (𝔰.middleGram (1 : ℂ)).G) :
     hF.complexData.partialCorrelationProduct (𝔰.ϱ + 1) F x ((weylElem 𝔰.ϱ q)⁻¹ * weylElem 𝔰.ϱ p)
         (weylElem 𝔰.ϱ p * σ) y =
@@ -196,8 +201,8 @@ times `φ (realFrameGram (cellChart 𝔰 𝔰.ϱ z) 𝔰.top 𝔰.top)` times th
 `hF.complexData.groupMeasure` with the convolved measure
 `(hF.complexData.measureH ∗ₘ hF.complexData.floorMeasure 𝔰.top) ∗ₘ`
 `hF.complexData.partialGroupMeasure 0 𝔰.top`. -/
-private lemma IsCutBessel.mul_inner_normalizedCellIntegral_eq [Nonempty I]
-    (hF : IsCutBessel F rep ρ s b W f) (p q : ℕ → ℂˣ) (φ : ℂ → ℂ) (z : ℂˣ) :
+private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
+    (p q : ℕ → ℂˣ) (φ : ℂ → ℂ) (z : ℂˣ) :
     φ z * ⟪normalizedCellIntegral F (update p 𝔰.ϱ z),
         normalizedCellIntegral F (update q 𝔰.ϱ z)⟫_ℂ =
       hF.formConst * ((hF.complexData.headDensity 𝔰.ϱ p q * cellDensity 𝔰 𝔰.ϱ z).toReal •
@@ -263,7 +268,7 @@ private lemma IsCutBessel.mul_inner_normalizedCellIntegral_eq [Nonempty I]
 set to c (to 1 if c = 0), and let Φ(c) = φ(c) ⟪Ξ(p_c), Ξ(q_c)⟫, where Ξ =
 `normalizedCellIntegral F`. Then Φ is Lebesgue integrable on ℂ, and its integral is `formConst`
 times the form `floorForm` of floor ϱ at `p`, `q` with the weight x ↦ φ(h(z, x z)). -/
-lemma IsCutBessel.descent_last_entry_of_norm_le_one [Nonempty I] (hF : IsCutBessel F rep ρ s b W f)
+lemma descent_last_entry_of_norm_le_one [Nonempty I]
     (p q : ℕ → ℂˣ) {φ : ℂ → ℂ} (hφ : Measurable φ) (hφ_le : ∀ c : ℂ, ‖φ c‖ ≤ 1) :
     let Φ (c : ℂ) : ℂ := φ c *
       ⟪normalizedCellIntegral F (update p 𝔰.ϱ (unitOrOne c)),
@@ -292,8 +297,8 @@ lemma IsCutBessel.descent_last_entry_of_norm_le_one [Nonempty I] (hF : IsCutBess
 entry c at position ϱ. The integral over c of `wave (ξ c)` times the Gram form of
 `normalizedCellIntegral` converges. It is `formConst` times the form of floor ϱ with the weight
 x ↦ `wave` (ξ h(z, x z)). -/
-lemma IsCutBessel.integrable_and_integral_wave_mul_inner_normalizedCellIntegral [Nonempty I]
-    (hF : IsCutBessel F rep ρ s b W f) (p q : ℕ → ℂˣ) (ξ : ℂ) :
+lemma integrable_and_integral_wave_mul_inner_normalizedCellIntegral [Nonempty I]
+    (p q : ℕ → ℂˣ) (ξ : ℂ) :
     let Φ (c : ℂ) : ℂ := wave (ξ * c) *
       ⟪normalizedCellIntegral F (update p 𝔰.ϱ (unitOrOne c)),
         normalizedCellIntegral F (update q 𝔰.ϱ (unitOrOne c))⟫_ℂ
@@ -302,6 +307,8 @@ lemma IsCutBessel.integrable_and_integral_wave_mul_inner_normalizedCellIntegral 
       hF.complexData.floorForm 𝔰.ϱ p q F fun x : 𝔰.G₁ ↦ wave (ξ * realFrameGram x 𝔰.top 𝔰.top) :=
   hF.descent_last_entry_of_norm_le_one p q (φ := fun c ↦ wave (ξ * c)) (by fun_prop [wave])
     fun c ↦ (norm_wave (ξ * c)).le
+
+end IsCutBessel
 
 /-- The matrix coefficient `⟪A, R(x) B⟫` in `L²(𝖴∖G₁)`, where `R(x)` is right translation, 𝖴 is the
 unipotent group `besselU` and `besselQuotMeasure` computes integrals over `𝖴∖G₁`. -/
@@ -343,10 +350,14 @@ lemma isBesselFunction_sub {A B : 𝔰.G₁ → EuclideanSpace ℂ I} (hA : IsBe
     rw [hA.map_unipotent_mul u hu, hB.map_unipotent_mul u hu, smul_sub]
   map_unitary_mul h y := by rw [hA.map_unitary_mul, hB.map_unitary_mul, map_sub]
 
+namespace IsCutBessel
+
+include hF
+
 /-- Let `F` be the cut of the Bessel function `W` with base `b` and degree `f`, so that their L²
 distance is at most `b ^ (-r ^ 3 f) √(card I)`. Replacing `F` by `W` changes the matrix coefficient
 `quotientPairing` by at most `2 b ^ (-r ^ 3 f) card I` at every position `x`. -/
-lemma IsCutBessel.enorm_quotientPairing_sub_le (hF : IsCutBessel F rep ρ s b W f) (x : 𝔰.G₁) :
+lemma enorm_quotientPairing_sub_le (x : 𝔰.G₁) :
     ‖quotientPairing F F x - quotientPairing W W x‖ₑ ≤
       2 * (.ofReal (b⁻¹ ^ (𝔰.r ^ 3 * f)) * card I) := by
   -- The difference is `⟪F - W, R(x) F⟫ + ⟪W, R(x) (F - W)⟫`.
@@ -388,7 +399,7 @@ form of floor `0` with weight `1` at the position `x` is λ² |∫_{𝖴∖G₁}
 integral is the matrix coefficient `quotientPairing F F x`, and λ = `haarRatio` is the ratio of the
 measure of the place datum to the Haar measure of G₁. The value does not depend on the lists `p`,
 `q`. -/
-lemma IsCutBessel.formIntegrandL1Norm_zero_eq (hF : IsCutBessel F rep ρ s b W f) (p q : ℕ → ℂˣ)
+lemma formIntegrandL1Norm_zero_eq (p q : ℕ → ℂˣ)
     (x : 𝔰.G₁) :
     hF.complexData.formIntegrandL1Norm 0 p q F x 1 = hF.haarRatio ^ 2 * ‖quotientPairing F F x‖ₑ ^
       2 := by
@@ -415,6 +426,8 @@ lemma IsCutBessel.formIntegrandL1Norm_zero_eq (hF : IsCutBessel F rep ρ s b W f
   rw [h_square, h_pairing, eNorm_smul, mul_pow, Real.eNorm_of_nonneg toReal_nonneg,
     ofReal_toReal ratio_ne_top]
 
+end IsCutBessel
+
 /-- Minkowski's inequality in `L²`: if `g` and `h` have `L²` norms at most `α` and `β`, then `g + h`
 has `L²` norm at most `α + β`. -/
 lemma lintegral_add_sq_le {X : Type*} [MeasurableSpace X] {μ : Measure X} {g h : X → ℝ≥0∞}
@@ -428,15 +441,19 @@ lemma lintegral_add_sq_le {X : Type*} [MeasurableSpace X] {μ : Measure X} {g h 
     simpa only [ENNReal.rpow_two, Pi.add_apply] using lintegral_Lp_add_le hg hh one_le_two
   exact root_le_iff.1 (minkowski.trans (add_le_add (root_le_iff.2 hα) (root_le_iff.2 hβ)))
 
+namespace IsCutBessel
+
+include hF
+
 /-- The box radius `ρ = b ^ (6 n + 2)` of a cut Bessel function is at most `b ^ (7 n)`. -/
-lemma IsCutBessel.rho_le_pow (hF : IsCutBessel F rep ρ s b W f) : ρ ≤ b ^ (7 * 𝔰.n) := by
+lemma rho_le_pow : ρ ≤ b ^ (7 * 𝔰.n) := by
   have two_le_n : 2 ≤ 𝔰.n := Nat.succ_le_succ (le_trans (by norm_num) hF.ten_pow_le_varrho)
   rw [hF.rho_eq]
   exact pow_le_pow_right₀ (one_le_two.trans hF.two_le_b) (by lia)
 
 /-- For a cut Bessel function `F` (`IsCutBessel F rep ρ s b W f`), the rank `𝔰.r` = 2ϱ + k + 1 of G₁
 equals `s + 5 * 𝔰.n + 5`. This follows from `k = s + 3 n + 6`. -/
-lemma IsCutBessel.r_eq_add (hF : IsCutBessel F rep ρ s b W f) : 𝔰.r = s + 5 * 𝔰.n + 5 := by
+lemma r_eq_add : 𝔰.r = s + 5 * 𝔰.n + 5 := by
   rw [show 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) by simp, hF.k_eq]
   lia
 
@@ -445,7 +462,7 @@ n = ϱ + 1, where ϱ is the number of hyperbolic planes of `𝔰`, and let r be 
 lies in the position ball at the scale `T = b ^ (6 r) * ρ ^ (11 n)`, that is, the entries of `x - 1`
 have modulus at most `T ^ (99 n)`, then the matrix of `x` has operator norm at most
 `b ^ (700 n r)`. -/
-lemma IsCutBessel.norm_le_of_mem_positionBall (hF : IsCutBessel F rep ρ s b W f) {x : 𝔰.G₁}
+lemma norm_le_of_mem_positionBall {x : 𝔰.G₁}
     (hx : x ∈ positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n))) :
     ‖(x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ b ^ (700 * 𝔰.n * 𝔰.r) := by
   have one_le_b : 1 ≤ b := one_le_two.trans hF.two_le_b
@@ -473,6 +490,8 @@ lemma IsCutBessel.norm_le_of_mem_positionBall (hF : IsCutBessel F rep ρ s b W f
       generalize 𝔰.n = n, 𝔰.r = r at *
       nlinarith [Nat.le_self_pow three_ne_zero n]
 
+end IsCutBessel
+
 /-- For `2 ≤ b`, `n, r ≥ 1` and `f ≥ 4000 n`, the square of the error `2 b ^ (-r ^ 3 f)` times the
 volume bound `T ^ (9 r²) b ^ (99 r²)` at the radius `T = b ^ (700 n r)` is at most `b ^ (-24)`. -/
 lemma sq_error_mul_ballBound_le {n r : ℕ} (hb : 2 ≤ b) (hn : 1 ≤ n) (hr : 1 ≤ r)
@@ -494,12 +513,16 @@ lemma sq_error_mul_ballBound_le {n r : ℕ} (hb : 2 ≤ b) (hn : 1 ≤ n) (hr : 
     _ ≤ b ^ E / b ^ (E + 24) := by gcongr
     _ = (b⁻¹ ^ 12) ^ 2 := by field
 
+namespace IsCutBessel
+
+include hF
+
 /-- Let `F` be a cut Bessel function, `deg > 0` and `f ≥ 4000 n`, and suppose that the ball of
 radius `T ≥ 1` in G₁ has volume at most `T ^ (9 r²) b ^ (99 r²) / deg`. Then the integral of the
 constant `(2 b⁻¹ ^ (r³ f) card I) ^ 2` over the position ball at the scale
 `b ^ (6 r) * ρ ^ (11 n)` is at most `(b⁻¹ ^ 12 card I) ^ 2 / deg`. -/
-private lemma IsCutBessel.setLIntegral_positionBall_error_sq_le
-    (hF : IsCutBessel F rep ρ s b W f) {deg : ℝ} (deg_pos : 0 < deg)
+private lemma setLIntegral_positionBall_error_sq_le
+    {deg : ℝ} (deg_pos : 0 < deg)
     (h_ball : ∀ T : ℝ, T ≥ 1 →
       .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T} ≤
         ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)))
@@ -531,7 +554,7 @@ coefficient `quotientPairing W W` has squared `L²` norm at most `(card I) ^ 2 /
 ball of radius `T ≥ 1` in G₁ has volume at most `T ^ (9 r²) b ^ (99 r²) / deg`. Then on the position
 ball at the scale `b ^ (6 r) * ρ ^ (11 n)` the matrix coefficient of `F` has squared `L²` norm at
 most `(1 + b⁻¹ ^ 12) ^ 2 (card I) ^ 2 / deg`. -/
-lemma IsCutBessel.setLIntegral_quotientPairing_sq_le (hF : IsCutBessel F rep ρ s b W f) {deg : ℝ}
+lemma setLIntegral_quotientPairing_sq_le {deg : ℝ}
     (deg_pos : 0 < deg)
     (h_coeff : ∫⁻ x : 𝔰.G₁, ‖quotientPairing W W x‖ₑ ^ 2 ≤ .ofReal deg⁻¹ * card I ^ 2)
     (h_ball : ∀ T : ℝ, T ≥ 1 →
@@ -569,7 +592,7 @@ lemma IsCutBessel.setLIntegral_quotientPairing_sq_le (hF : IsCutBessel F rep ρ 
 the local bounds, `deg * Θ ≤ b ^ (4 r²)` and `t = b ^ (6 r)`. Then
 `Θ ρ ^ (10⁹ n⁴) ρ ^ (24 k) t ^ (10⁸ n⁴) / t ^ s`, which bounds the contribution of the remote
 positions, is at most `b⁻¹ ^ 12 / deg`. -/
-lemma IsCutBessel.scaledVolumeRatio_mul_pow_div_pow_le (hF : IsCutBessel F rep ρ s b W f) {deg : ℝ}
+lemma scaledVolumeRatio_mul_pow_div_pow_le {deg : ℝ}
     (deg_pos : 0 < deg) (deg_le : deg * 𝔰.scaledVolumeRatio ≤ b ^ (4 * 𝔰.r ^ 2)) :
     𝔰.scaledVolumeRatio * ρ ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
       (b ^ (6 * 𝔰.r)) ^ (10 ^ 8 * 𝔰.n ^ 4) / (b ^ (6 * 𝔰.r)) ^ s ≤ b⁻¹ ^ 12 / deg := by
@@ -587,6 +610,8 @@ lemma IsCutBessel.scaledVolumeRatio_mul_pow_div_pow_le (hF : IsCutBessel F rep �
   obtain ⟨d, rfl⟩ := exists_add_of_le hF.mul_pow_four_le_s
   lia
 
+end IsCutBessel
+
 variable [Nonempty I]
 
 /-- For `2 ≤ b`, the sum of the bounds `(1 + b⁻¹ ^ 12) ^ 2` for the positions in the position ball
@@ -599,10 +624,14 @@ lemma one_add_inv_pow_twelve_sq_add_le (hb : 2 ≤ b) :
     _ ≤ 1 + (3 + 1) * 2⁻¹ ^ 2 * b⁻¹ ^ 10 := by gcongr
     _ = 1 + b⁻¹ ^ 10 := by ring
 
+namespace IsCutBessel
+
+include hF
+
 /-- The normalising constant `formConst` = vol U(k) / vol U(r) / (λ · card I)², times
 (λ · card I)², is vol U(k) / vol U(r). Its product with the ratio λ = `haarRatio` of the Haar
 measures is at most `1`. -/
-lemma IsCutBessel.enorm_formConst_mul_le_one (hF : IsCutBessel F rep ρ s b W f) :
+lemma enorm_formConst_mul_le_one :
     ‖(hF.formConst : ℂ)‖ₑ * hF.haarRatio * (hF.haarRatio * card I) ^ 2 ≤ 1 := by
   obtain ⟨-, -, -, ratio_le⟩ := hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
   simpa only [mul_right_comm _ hF.haarRatio _, hF.enorm_formConst_mul_sq] using ratio_le
@@ -612,8 +641,7 @@ lemma IsCutBessel.enorm_formConst_mul_le_one (hF : IsCutBessel F rep ρ s b W f)
 is at most `T ^ (9 r²) b ^ (99 r²)`. Then `‖formConst‖ₑ` times the integral of
 `formIntegrandL1Norm 0 p q F · 1` over `positionBall` at the scale `b ^ (6 r) * ρ ^ (11 n)` is at
 most `(1 + b⁻¹ ^ 12) ^ 2 / deg`. -/
-private lemma IsCutBessel.formConst_mul_setLIntegral_positionBall_le
-    (hF : IsCutBessel F rep ρ s b W f) {deg : ℝ} (deg_pos : 0 < deg)
+private lemma formConst_mul_setLIntegral_positionBall_le {deg : ℝ} (deg_pos : 0 < deg)
     (h_coeff : ∫⁻ x : 𝔰.G₁, ‖quotientPairing W W x‖ₑ ^ 2 ≤ .ofReal deg⁻¹ * card I ^ 2)
     (h_ball : ∀ T : ℝ, T ≥ 1 →
       .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T} ≤
@@ -647,8 +675,7 @@ Suppose that the matrix coefficient `quotientPairing W W` has squared `L²` norm
 `T ≥ 1` in G₁ has volume at most `T ^ (9 r²) b ^ (99 r²) / deg`. Then the form `floorForm 0` of
 floor `0` with weight `1`, times the normalising constant `formConst`, has modulus at most
 `(1 + b⁻¹ ^ 10) / deg` for all lists `p`, `q`. -/
-lemma IsCutBessel.norm_floorForm_zero_le (hF : IsCutBessel F rep ρ s b W f) {deg : ℝ}
-    (deg_pos : 0 < deg)
+lemma norm_floorForm_zero_le {deg : ℝ} (deg_pos : 0 < deg)
     (h_coeff : ∫⁻ x : 𝔰.G₁, ‖quotientPairing W W x‖ₑ ^ 2 ≤ .ofReal deg⁻¹ * card I ^ 2)
     (deg_le : deg * 𝔰.scaledVolumeRatio ≤ b ^ (4 * 𝔰.r ^ 2))
     (h_ball : ∀ T : ℝ, T ≥ 1 →
@@ -697,8 +724,7 @@ form of floor `i`, normalised by `formConst`, whose weight is the character `wav
 diagonal frame entry number `i`. Its modulus times the dimension `card I` is at most
 `scaledVolumeRatio * b ^ (2000 n ^ 9)` times the decay `dampedPower (k - n ^ 7) ‖ν‖⁻¹` times the
 weights `headWeight` of `p` and `q`. -/
-theorem IsCutBessel.norm_floorForm_wave_le (hF : IsCutBessel F rep ρ s b W f) {i : ℕ}
-    (hi : i ≤ 𝔰.ϱ) (p q : ℕ → ℂˣ) (ν : ℂˣ) :
+theorem norm_floorForm_wave_le {i : ℕ} (hi : i ≤ 𝔰.ϱ) (p q : ℕ → ℂˣ) (ν : ℂˣ) :
     card I * ‖hF.formConst * hF.complexData.floorForm i p q F
         fun x : 𝔰.G₁ ↦ wave (ν * (realFrameGram x).diag ⟨i, Nat.lt_succ_of_le hi⟩)‖ ≤
       𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * dampedPower (𝔰.k - 𝔰.n ^ 7) ‖(ν : ℂ)‖⁻¹ *
@@ -711,8 +737,7 @@ theorem IsCutBessel.norm_floorForm_wave_le (hF : IsCutBessel F rep ρ s b W f) {
 not zero, the modulus of the form of floor `i + 1` with weight `1`, normalised by `formConst`, times
 the dimension `card I` is at most `scaledVolumeRatio * b ^ (2000 n ^ 9)` times the decay
 `dampedPower (k - n ^ 7) ‖ν‖⁻¹` times the weights `headWeight` of `p` and `q`. -/
-theorem IsCutBessel.norm_floorForm_heads_le (hF : IsCutBessel F rep ρ s b W f) {i : ℕ}
-    (hi : i + 1 ≤ 𝔰.ϱ) (p q : ℕ → ℂˣ) (ν : ℂˣ)
+theorem norm_floorForm_heads_le {i : ℕ} (hi : i + 1 ≤ 𝔰.ϱ) (p q : ℕ → ℂˣ) (ν : ℂˣ)
     (hν : (ν : ℂ) = ((p i)⁻¹ : ℂˣ) - ((q i)⁻¹ : ℂˣ)) :
     card I * ‖hF.formConst * hF.complexData.floorForm (i + 1) p q F 1‖ ≤
       𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * dampedPower (𝔰.k - 𝔰.n ^ 7) ‖(ν : ℂ)‖⁻¹ *
@@ -727,8 +752,8 @@ at position `i` by the common unit `unitOrOne c`, which is 1 at c = 0. Then the 
 of floor `i` with the weight x ↦ `wave (ξ * (realFrameGram x).diag i)`. A normalised form is
 `formConst` times `floorForm`, and that of floor `i + 1` has weight 1. Here ϱ is the number of
 hyperbolic planes. -/
-lemma IsCutBessel.integrable_and_integral_wave_mul_floorForm_succ (hF : IsCutBessel F rep ρ s b W f)
-    {i : ℕ} (hi : i < 𝔰.ϱ) (p q : ℕ → ℂˣ) (ξ : ℂ) :
+lemma integrable_and_integral_wave_mul_floorForm_succ {i : ℕ} (hi : i < 𝔰.ϱ) (p q : ℕ → ℂˣ)
+    (ξ : ℂ) :
     let Φ (c : ℂ) : ℂ := wave (ξ * c) * (hF.formConst *
       hF.complexData.floorForm (i + 1) (update p i (unitOrOne c)) (update q i (unitOrOne c)) F 1)
     Integrable Φ ∧
@@ -737,6 +762,9 @@ lemma IsCutBessel.integrable_and_integral_wave_mul_floorForm_succ (hF : IsCutBes
   hF.gauge.integral_psi_mul_floorForm_succ hF.isCut_complexData ⟨i, hi⟩ hF.formConst ξ
     (hF.lintegral_formMajorant_ne_top hi.le)
 
+end IsCutBessel
+
+include hF in
 /-- Let `F` be the cut of `W` in degree `f ≥ 4000 n`, and let `deg > 0` play the part of a formal
 degree: the matrix coefficient `quotientPairing W W` has squared `L²` norm at most
 `(card I) ^ 2 / deg`. Suppose also that `deg * scaledVolumeRatio ≤ b ^ (4 r²)` and that the ball of
@@ -745,8 +773,7 @@ on pairs of lists with the local bounds `HasLocalBounds`: each form below the to
 the next, whose `wave` transform in the entry `i` decays in the frequency; `J (i + 1) p q` decays in
 `(p i)⁻¹ - (q i)⁻¹` for `i < ϱ`; the bottom form has modulus at most `(1 + b⁻¹ ^ 10) / deg`; and the
 top form `J (ϱ + 1)` is continuous, and positive semidefinite on lists with a common last entry. -/
-lemma exists_hasLocalBounds_of_isCutBessel (hF : IsCutBessel F rep ρ s b W f) {deg : ℝ}
-    (deg_pos : 0 < deg)
+lemma exists_hasLocalBounds_of_isCutBessel {deg : ℝ} (deg_pos : 0 < deg)
     (h_coeff : ∫⁻ x : 𝔰.G₁, ‖quotientPairing W W x‖ₑ ^ 2 ≤ .ofReal deg⁻¹ * card I ^ 2)
     (deg_le : deg * 𝔰.scaledVolumeRatio ≤ b ^ (4 * 𝔰.r ^ 2))
     (h_ball : ∀ T : ℝ, T ≥ 1 →

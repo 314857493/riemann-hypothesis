@@ -59,13 +59,15 @@ variable {A ι : Type} {𝔰 : Shape} [SemilocalField A] [StarRing A] [P : Integ
 
 section Phase
 
+namespace IntegralPlace
+
 open scoped Classical in
 /-- The function χ_g on the unitary group: equal to ψ(σ(u) / g) on u K(g) for `u` in the Bessel
 unipotent group 𝖴 = `besselU`, and to 0 off 𝖴 K(g). Here ψ is the character of the place,
 σ = `simpleRootSum` is the sum of the entries at the simple roots, and K(g) is the principal
 congruence subgroup of level `g`. The value does not depend on the chosen `u`: see
 `extendedBesselChar_eq`. -/
-def IntegralPlace.extendedBesselChar (g : Aˣ) (z : T.G) : ℂ :=
+def extendedBesselChar (g : Aˣ) (z : T.G) : ℂ :=
   if h : ∃ u ∈ T.besselU, u⁻¹ * z ∈ unitaryLevel integers g T.splitGram then
     P.ψ (g⁻¹.val * simpleRootSum h.choose)
   else
@@ -73,20 +75,20 @@ def IntegralPlace.extendedBesselChar (g : Aˣ) (z : T.G) : ℂ :=
 
 /-- The function χ_g = `extendedBesselChar g` vanishes off 𝖴 K(g), the product of the Bessel
 unipotent group and the principal congruence subgroup of level `g`. -/
-theorem IntegralPlace.extendedBesselChar_eq_zero {y : T.G} {g : Aˣ}
+theorem extendedBesselChar_eq_zero {y : T.G} {g : Aˣ}
     (hy : ¬∃ u ∈ T.besselU, u⁻¹ * y ∈ unitaryLevel integers g T.splitGram) :
       extendedBesselChar g y = 0 :=
   dite_eq_right hy
 
 /-- A point where χ_g = `extendedBesselChar g` does not vanish lies in 𝖴 K(g), the product of the
 Bessel unipotent group and the principal congruence subgroup of level `g`. -/
-theorem IntegralPlace.exists_besselU_of_extendedBesselChar_ne_zero {y : T.G} {g : Aˣ}
+theorem exists_besselU_of_extendedBesselChar_ne_zero {y : T.G} {g : Aˣ}
     (hy : extendedBesselChar g y ≠ 0) :
     ∃ u ∈ T.besselU, u⁻¹ * y ∈ unitaryLevel integers g T.splitGram :=
   by_contra fun h_none ↦ hy (extendedBesselChar_eq_zero h_none)
 
 /-- The values of χ_g = `extendedBesselChar g` have absolute value at most 1. -/
-theorem IntegralPlace.norm_extendedBesselChar_le_one {y : T.G} {g : Aˣ} :
+theorem norm_extendedBesselChar_le_one {y : T.G} {g : Aˣ} :
     ‖extendedBesselChar g y‖ ≤ 1 := by
   fun_cases extendedBesselChar
   · exact (P.norm_psi _).le
@@ -95,7 +97,7 @@ theorem IntegralPlace.norm_extendedBesselChar_le_one {y : T.G} {g : Aˣ} :
 /-- If `y` lies in u K(g), with `u` in the Bessel unipotent group and K(g) the principal congruence
 subgroup, then χ_g = `extendedBesselChar g` has the value ψ(σ(u) / g) at `y`, where σ =
 `simpleRootSum`. -/
-lemma IntegralPlace.extendedBesselChar_eq {y u : T.G} {g : Aˣ} (hu : u ∈ T.besselU)
+lemma extendedBesselChar_eq {y u : T.G} {g : Aˣ} (hu : u ∈ T.besselU)
     (huy : u⁻¹ * y ∈ unitaryLevel integers g T.splitGram) :
     extendedBesselChar g y = P.ψ (g⁻¹.val * simpleRootSum u) := by
   -- `extendedBesselChar` is defined with a chosen `v` in place of `u`; the two differ by an element
@@ -119,7 +121,7 @@ lemma IntegralPlace.extendedBesselChar_eq {y u : T.G} {g : Aˣ} (hu : u ∈ T.be
 /-- Let `x` lie in the Bessel subgroup `besselS`, which contains and normalises the Bessel unipotent
 group 𝖴, and in u K(g), with `u` in 𝖴 and K(g) the principal congruence subgroup. Then left
 translation by `x` multiplies χ_g = `extendedBesselChar g` by ψ(σ(u) / g). -/
-theorem IntegralPlace.extendedBesselChar_besselS_mul {x y u : T.G} {g : Aˣ} (hx : x ∈ T.besselS)
+theorem extendedBesselChar_besselS_mul {x y u : T.G} {g : Aˣ} (hx : x ∈ T.besselS)
     (hu : u ∈ T.besselU) (hux : u⁻¹ * x ∈ unitaryLevel integers g T.splitGram) :
     extendedBesselChar g (x * y) = P.ψ (g⁻¹.val * simpleRootSum u) * extendedBesselChar g y := by
   -- `x` normalises `besselU`, so `y ∈ v K(g)` iff `x * y ∈ (x * v * x⁻¹ * u) K(g)`.
@@ -141,7 +143,7 @@ theorem IntegralPlace.extendedBesselChar_besselS_mul {x y u : T.G} {g : Aˣ} (hx
 
 /-- The function χ_g = `extendedBesselChar g` is invariant under right translation by the principal
 congruence subgroup K(g). -/
-theorem IntegralPlace.extendedBesselChar_mul_of_mem_unitaryLevel {y k : T.G} {g : Aˣ}
+theorem extendedBesselChar_mul_of_mem_unitaryLevel {y k : T.G} {g : Aˣ}
     (hk : k ∈ unitaryLevel integers g T.splitGram) :
       extendedBesselChar g (y * k) = extendedBesselChar g y := by
   classical
@@ -150,14 +152,14 @@ theorem IntegralPlace.extendedBesselChar_mul_of_mem_unitaryLevel {y k : T.G} {g 
 /-- Left translation by an element `u` of the Bessel unipotent group multiplies χ_g =
 `extendedBesselChar g` by ψ(σ(u) / g), where ψ is the character of the place and σ =
 `simpleRootSum`. -/
-theorem IntegralPlace.extendedBesselChar_besselU_mul {y u : T.G} {g : Aˣ} (hu : u ∈ T.besselU) :
+theorem extendedBesselChar_besselU_mul {y u : T.G} {g : Aˣ} (hu : u ∈ T.besselU) :
     extendedBesselChar g (u * y) = P.ψ (g⁻¹.val * simpleRootSum u) * extendedBesselChar g y :=
   extendedBesselChar_besselS_mul (mem_partialUnitriangularGroup_of_mem_besselU hu) hu (by simp)
 
 /-- The function χ_g = `extendedBesselChar g`, the Bessel character extended to 𝖴 K(g) and by zero
 outside it, is continuous. -/
 @[fun_prop]
-theorem IntegralPlace.continuous_extendedBesselChar {g : Aˣ} :
+theorem continuous_extendedBesselChar {g : Aˣ} :
     Continuous (extendedBesselChar (T := T) g) := by
   -- `extendedBesselChar g` is fixed by right translation by the open subgroup K(g), so it is
   -- locally constant.
@@ -169,11 +171,13 @@ theorem IntegralPlace.continuous_extendedBesselChar {g : Aˣ} :
 
 /-- The principal congruence subgroup K(g) = `unitaryLevel integers g T.splitGram` of level `g` lies
 in the integral unitary group K(1) = `unitaryLevel integers 1 T.splitGram`. -/
-theorem IntegralPlace.unitaryLevel_le_unitaryLevel_one {g : Aˣ} :
+theorem unitaryLevel_le_unitaryLevel_one {g : Aˣ} :
     unitaryLevel integers g T.splitGram ≤ unitaryLevel integers 1 T.splitGram := by
   rintro k ⟨hk_int, -⟩
   rw [unitaryLevel_one]
   exact hk_int
+
+end IntegralPlace
 
 end Phase
 
