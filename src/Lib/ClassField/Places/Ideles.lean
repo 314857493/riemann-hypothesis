@@ -223,7 +223,7 @@ lemma mem_of_locIdele_mem {H : Subgroup (𝔸f K)ˣ} (hH : IsClosed H.carrier)
       ⟨a, ha_notMem, inv_mul_cancel a⟩
   -- Enlarge `T` by the places where `a` is not a unit.
   set T' : Finset (FinPlace K) := T ∪ (finite_setOf_valued_val_ne_one a).toFinset with hT'
-  set b : (𝔸f K)ˣ := ∏ v ∈ T', locIdele v (ideleAt v a) with hb
+  set b : (𝔸f K)ˣ := ∏ v ∈ T', locIdele v (ideleAt v a)
   have hb_mem : b ∈ H := prod_mem fun v _ ↦ ha v
   have hb_at (w : FinPlace K) : ideleAt w b = if w ∈ T' then ideleAt w a else 1 :=
     ideleAt_prod_locIdele T' fun v ↦ ideleAt v a
