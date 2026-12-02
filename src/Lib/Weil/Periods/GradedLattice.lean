@@ -199,7 +199,7 @@ private lemma hasDegreeGe_sub_one_of_gram_eq {w : ι → ℤ} {G G' G₀ n : Mat
     (h_agree : ∀ {i j : ι}, 0 ≤ w i + w j → G₀ i j = G i j) (hn_gram : nᴴ * G * n = G₀)
     (hn_col : ∀ (i : ι) {j : ι}, 0 ≤ w j → n i j = (1 : Matrix ι ι (𝔸f E)) i j) :
     HasDegreeGe w w 1 (n - 1) := by
-  intro i j h_lt
+  intro i j _
   obtain hj | hj := le_or_gt 0 (w j)
   · simp [hn_col i hj]
   -- The rows of `G * n` of weight at least `0` are those of `G₀`.

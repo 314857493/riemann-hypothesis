@@ -228,7 +228,7 @@ private lemma hasDegreeGe_eichlerMap_sub_one (x y : ι → 𝔸 E) (k : ℤ)
     rw [eichlerMap]
     abel
   rw [h_sub, HasDegreeGe]
-  intro i l h_grade
+  intro i l _
   have dual_grade : Y.gradeOf (Y.stringReversal l) = -Y.gradeOf l := Y.gradeOf_stringReversal l
   have first_term : x i * (star y ᵥ* V.J.map toAdele) l = 0 := by
     by_cases hi : Y.gradeOf i ≤ 0 ⊔ k
@@ -684,7 +684,7 @@ lemma agreesWithStringMap_mul_iff {w : Matrix ι' ι (𝔸 E)} {γ : G E ε} (h�
   -- `hasDegreeGe_zero_mul_stringMap_mul_sub`.
   have of_mem {δ : G E ε'} (hδ : δ ∈ Y'.besselGroup) :
       Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w * V.ratCoordMatrix γ)) := by
-    intro b a ha hba
+    intro b a _ _
     -- With target weights truncated below at zero, agreement says that
     -- `w - T` has nonnegative degree.
     let d (b : ι') := max 0 (Y'.gradeOf b)
