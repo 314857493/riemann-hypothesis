@@ -540,7 +540,7 @@ choices of roots on both sides. If the class function `h` descends to `f`, and t
 `F` is induced from `f` along `ρ₀` in the sense of Frobenius reciprocity (`hF`), then
 `induceClassFn π ρ h` (the index of ker(π∘ρ) times the mean over t of h(t)·#{x ∈ ker π :
 xρ(t)x⁻¹ = s}) descends to `F`. -/
-lemma DescendsOnCoset.induce [Finite Γ]
+lemma DescendsOnCoset.induce
     (R : IsRootChoice π σ j r) (h_class : IsClassFunction h) (ρ₀ : G' → G)
     {j' : G' →* E'} (h_comm : ∀ γ : G', ρ (j' γ) = j (ρ₀ γ)) {f : G' → ℂ} {r' : G' → E'}
     (R' : IsRootChoice (π.comp ρ) σ j' r') (h_lift : DescendsOnCoset (π.comp ρ) σ j' h f)
