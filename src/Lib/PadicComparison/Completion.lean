@@ -372,7 +372,7 @@ lemma IsCompletionBijective.of_dvd_sub_of_pow_dvd {B' : Type*} [CommRing B'] [Al
     (h_dvd : ∀ (n : ℕ) (x : B), (p : B') ^ n ∣ κ x → (p : B) ^ n ∣ x) :
     IsCompletionBijective p κ.toLinearMap := by
   -- modulo each `p ^ n`, `κ` is injective
-  have h_inj (n : ℕ) : Injective (κ.toLinearMap.reduceModIdeal (span {(p : S)} ^ n)) := by
+  have h_inj (n : ℕ) : Function.Injective (κ.toLinearMap.reduceModIdeal (span {(p : S)} ^ n)) := by
     refine (injective_iff_map_eq_zero _).mpr ?_
     rintro ⟨b⟩
     simpa [quot_mk_eq_mk, span_singleton_pow, mem_span_singleton, Ideal.map_span] using h_dvd n b
