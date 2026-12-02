@@ -65,6 +65,36 @@ section IntegralityPrinciple
 
 open Finset IsLocalRing MvPolynomial New.Variety.IsAbsIntegrallyClosed
 
+/-- Factor a multivariate polynomial `q` over `K` into a scalar multiple `c • g.map ...` where `g`
+lies over `v.valuationSubring` and has nonzero reduction modulo `residue`. -/
+private lemma exists_scale_mvPolynomial_nonZero_residue {K σ : Type*} [Field K]
+    (v : Valuation K NNReal) (q : MvPolynomial σ K) :
+    ∃ (c : K) (g : MvPolynomial σ v.valuationSubring),
+      MvPolynomial.map (IsLocalRing.residue v.valuationSubring) g ≠ 0 ∧
+        q = c • g.map (algebraMap v.valuationSubring K) := by
+  classical
+  -- A coefficient `q.coeff k` of largest valuation divides the others, with quotients `w m`.
+  obtain ⟨k, hk⟩ : ∃ k : σ →₀ ℕ, ∀ m ∈ q.support,
+      v.valuationSubring.valuation (q.coeff m) ≤ v.valuationSubring.valuation (q.coeff k) :=
+    Set.exists_upper_bound_image q.support (v.valuationSubring.valuation ∘ q.coeff)
+      (Set.toFinite _)
+  have h_dvd : ∀ m ∈ q.support, ∃ w : v.valuationSubring, (w : K) * q.coeff k = q.coeff m :=
+    fun m hm ↦ (v.valuationSubring.valuation_le_iff _ _).1 (hk m hm)
+  choose! w hw using h_dvd
+  let g : MvPolynomial σ v.valuationSubring :=
+    monomial k 1 + ∑ d ∈ q.support.erase k, monomial d (w d)
+  have h_coeff (d : σ →₀ ℕ) :
+      g.coeff d = if k = d then 1 else if d ∈ q.support then w d else 0 := by
+    obtain rfl | hkd := eq_or_ne k d <;> simp [g, coeff_monomial, eq_comm, *]
+  refine ⟨q.coeff k, g,
+    ne_of_apply_ne (·.coeff k) (by simp [coeff_map, h_coeff]), ?_⟩
+  ext d
+  rw [AddMonoidAlgebra.coeff_smul_apply, coeff_map, h_coeff]
+  split_ifs with hkd hd
+  · simp [hkd]
+  · simp [← hw d hd, mul_comm]
+  · simpa using hd
+
 /-- Over an algebraically closed valued field there is an integral point at which each of finitely
 many polynomials takes a value at least as large as all its coefficients. -/
 lemma New.exists_val_coeff_le_val_eval {K σ : Type*} {n : ℕ} [Field K] [IsAlgClosed K]
@@ -77,28 +107,8 @@ lemma New.exists_val_coeff_le_val_eval {K σ : Type*} {n : ℕ} [Field K] [IsAlg
   -- algebraically closed, hence infinite, so at some `y` no reduction vanishes: each `g i` takes
   -- a unit value at `y`.
   set V : ValuationSubring K := v.valuationSubring
-  have h_scale (q : MvPolynomial σ K) :
-      ∃ (c : K) (g : MvPolynomial σ V), map (residue V) g ≠ 0 ∧ q = c • g.map (algebraMap V K) := by
-    -- A coefficient `q.coeff k` of largest valuation divides the others, with quotients `w m`.
-    obtain ⟨k, hk⟩ : ∃ k : σ →₀ ℕ, ∀ m ∈ q.support,
-        V.valuation (q.coeff m) ≤ V.valuation (q.coeff k) :=
-      Set.exists_upper_bound_image q.support (V.valuation ∘ q.coeff) (Set.toFinite _)
-    have h_dvd : ∀ m ∈ q.support, ∃ w : V, (w : K) * q.coeff k = q.coeff m :=
-      fun m hm ↦ (V.valuation_le_iff _ _).1 (hk m hm)
-    choose! w hw using h_dvd
-    let g : MvPolynomial σ V := monomial k 1 + ∑ d ∈ q.support.erase k, monomial d (w d)
-    have h_coeff (d : σ →₀ ℕ) :
-        g.coeff d = if k = d then 1 else if d ∈ q.support then w d else 0 := by
-      obtain rfl | hkd := eq_or_ne k d <;> simp [g, coeff_monomial, eq_comm, *]
-    refine ⟨q.coeff k, g, ne_of_apply_ne (·.coeff k) (by simp [coeff_map, h_coeff]), ?_⟩
-    ext d
-    rw [AddMonoidAlgebra.coeff_smul_apply, coeff_map, h_coeff]
-    split_ifs with hkd hd
-    · simp [hkd]
-    · simp [← hw d hd, mul_comm]
-    · simpa using hd
+  choose c g hg hfg using fun i : Fin n ↦ exists_scale_mvPolynomial_nonZero_residue v (f i)
   -- Now `f i = c i • g i`, and the reduction of each `g i` is not zero.
-  choose c g hg hfg using fun i : Fin n ↦ h_scale (f i)
   have : IsAlgClosed (ResidueField V) :=
     ((of_isIntegrallyClosedIn K).of_surjective residue_surjective).isAlgClosed
   -- Over an infinite field a nonzero polynomial has a nonzero value.
