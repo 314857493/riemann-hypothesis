@@ -131,17 +131,20 @@ def twistGenericCoeff [ThePrime p] (g : Gp p) :
     PadicTest.twist g ⋙ genericCoeff ⟶ genericCoeff where
   app c := ofHom (AddMonoidHom.id (ULift c.GenericRing))
 
+namespace HodgeTatePair
+
+variable [EmbeddedInQpBar p k] (g : Gp p)
+
 /-- For `g` in the Galois group of `ℚ̄_p/ℚ_p`, the endofunctor of `New.Variety.HodgeTatePair`
 twisting the structure map of the underlying test by `g` and keeping all other data. -/
-def HodgeTatePair.galTwist [EmbeddedInQpBar p k] (g : Gp p) : HodgeTatePair ⥤ HodgeTatePair where
+def galTwist : HodgeTatePair ⥤ HodgeTatePair where
   obj X := ⟨PadicTest.twist g X.test, X.rank⟩
   map f := ⟨(PadicTest.twist g).map f.1, f.2⟩
 
 /-- The identity of the exterior algebra of K^n, K = R[1/p], as a natural map from
 `New.Variety.HodgeTatePair.formCoeff` to `New.Variety.HodgeTatePair.formCoeff` composed with the
 g-twist. -/
-def HodgeTatePair.twistForms [EmbeddedInQpBar p k] (g : Gp p) :
-    formCoeff ⟶ galTwist g ⋙ formCoeff where
+def twistForms : formCoeff ⟶ galTwist g ⋙ formCoeff where
   app X := ofHom (AddMonoidHom.id (ULift
     (ExteriorAlgebra X.test.GenericRing ((toHodgeTest.obj X).Index → X.test.GenericRing))))
 
@@ -149,7 +152,7 @@ def HodgeTatePair.twistForms [EmbeddedInQpBar p k] (g : Gp p) :
 pairs. Compose it with the identification `twistGenericCoeff g` of the coefficients. Then pull it
 back along the identification `twistForms g` of the exterior algebras. The result is the class
 `contractionPow h` itself. -/
-lemma HodgeTatePair.contractionPow_galTwist [EmbeddedInQpBar p k] (g : Gp p) (h : ℕ) :
+lemma contractionPow_galTwist (h : ℕ) :
     pullbackAlong (twistForms g)
         (comp (TotalH.map (restrictAlong (galTwist g)) (contractionPow h))
           (TotalH.homClass (toTest.whiskerLeft (twistGenericCoeff g)))) =
@@ -169,6 +172,8 @@ lemma HodgeTatePair.contractionPow_galTwist [EmbeddedInQpBar p k] (g : Gp p) (h 
       ← comp_assoc_of_sq (contractionCocycle.cohomClass_naturality ..), ih]
     intro _ _ _
     rfl
+
+end HodgeTatePair
 
 end GaloisTwist
 
