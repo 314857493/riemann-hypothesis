@@ -33,7 +33,19 @@ least valuations become greatest norms and sums become products.
 
 ## Relation to the literature
 
-At inert primes the rate `γ_p` is that of Katz, Divisibilities, congruences, and Cartier duality.
+At inert primes the rate `γ_p` is that of N. M. Katz, Divisibilities, congruences, and Cartier
+duality, J. Fac. Sci. Univ. Tokyo Sect. IA Math. 28 (1981) 667–678, Main Theorem 3.11 I (p. 672),
+applied in §IV (pp. 675–677), as checked on the scan on the author's homepage. There `p` is a prime, `q = p²`, and `f` is a
+function on a Lubin–Tate formal group of height two over the integers of a finite extension of ℚ_p,
+with `[p](X) = pX + αX^q`, such that the sum of the translates `f(X + λ)` over the `q` roots `λ` of
+`[p]` vanishes; then the expansion coefficients `c(n) = Dⁿ f(0)`, `D` the invariant derivation,
+satisfy `ord_p c(n) ≥ ⌊n p / (p² - 1)⌋`. In §IV (`p ≥ 5` inert in an imaginary quadratic field) this
+is applied to Weierstrass functions of a CM elliptic curve, whose coefficients are given by
+Bernoulli–Hurwitz numbers. For an inert prime, `e = 1` and `q_p = p²`, so
+`γ_p = 1 / (p - 1) - 1 / (p² - 1) = p / (p² - 1)` is Katz's rate. The bound here goes the other way:
+`New.CMLattice.katz_divisibility_limit` gives, for each `n`, an integral series in `y` whose `n`-th
+derivative has valuation at most `γ_p n`, so no better rate holds for all of `𝒪[[y]]`; no difference
+equation is imposed, `d` is a prime congruent to `7` mod `8`, and `p` need not be inert.
 -/
 
 @[expose] public section
