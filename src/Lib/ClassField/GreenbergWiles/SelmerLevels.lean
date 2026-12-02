@@ -139,15 +139,18 @@ lemma DiscreteModule.Z1.eq_zero_on_decompGroup {M : DiscreteModule R G} (x : Z1 
 
 /-! ### Selmer cocycles, `N`-units and split places -/
 
+section SelmerZ1
+
+variable (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
+  (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → V))
+
 /-- The Selmer cocycles: the submodule of continuous 1-cocycles `x : Gal(Ω/K) → V` that satisfy
 three conditions. (a) `x g = 0` for every `g` in the inertia group of a place over a prime outside
 `S ∪ P`. (b) For every prime `v ∈ S`, the restriction of `x` to the decomposition group of the
 chosen valuation subring `A v` lies in the given submodule `L v` of functions on that group.
 (c) `x c = 0` for every complex conjugation `c`. The conditions are put on cocycles, not on
 cohomology classes. -/
-def selmerZ1 (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
-    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → V)) (P : Set (FinPlace K)) :
-    Submodule R (Gal(Ω/K) → V) :=
+def selmerZ1 (P : Set (FinPlace K)) : Submodule R (Gal(Ω/K) → V) :=
   Z1 V.ρ ⊓
     -- (a) the values on the inertia groups above the primes outside `S ∪ P` are zero
     Submodule.pi (inertiaAbove (S ∪ P)ᶜ) ⊥ ⊓
@@ -159,14 +162,14 @@ def selmerZ1 (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
       Submodule.pi {c : Gal(Ω/K) | IsComplexConj c} ⊥)
 
 /-- Selmer cocycles remain Selmer cocycles when additional primes are allowed to ramify. -/
-lemma selmerZ1.mono (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
-    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → V)) :
-    Monotone (selmerZ1 V S A L) := by
+lemma selmerZ1.mono : Monotone (selmerZ1 V S A L) := by
   rintro P Q hPQ x ⟨⟨hz, hunr⟩, hlocal⟩
   refine ⟨⟨hz, ?_⟩, hlocal⟩
   rintro g ⟨v, hv, hg⟩
   have hv' : v ∉ S ∪ P := Set.notMem_subset (Set.union_subset_union_right S hPQ) hv
   exact hunr g ⟨v, hv', hg⟩
+
+end SelmerZ1
 
 /-- Let `G` be a Galois group of `Ω` over a number field `K`, for instance an open subgroup of
 another such group, and `S` a finite set of primes of `K`. For a finite discrete `G`-module, only
