@@ -94,15 +94,18 @@ open CategoryTheory AlgebraicGeometry Polynomial Finset CartesianMonoidalCategor
 
 variable {E k : Type} [Field E] [Field k] [Algebra E k]
 
+namespace New.Variety
+
+variable [CharZero E] {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
+  (f g : W ⟶ restrictAlg E k ⋙ X) (t : k) {d q q' : ℕ} (e : q' + q = d)
+  (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q')
+
 /-- Let `f g : W ⟶ X` be maps from a functor on `k`-algebras to a functor on `E`-algebras restricted
 to `k`-algebras, and `t` in `k`. Pulling the cross product `x × y` of two Hodge classes of `X` back
 along `scaledGraph t f g` (`w ↦ (f (s_t w), g w)`, where `s_t : (a, m) ↦ (a, t m)` scales the module
 part of `A ⊕ M`), after base change to `k`, gives the cup product of the scaled pull-back
 `s_t f^* x` and of `g^* y`, restricted to the diagonal of `W`. -/
-lemma New.Variety.map_scaledGraph_baseChange_cross [CharZero E] [CharZero k]
-    {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
-    (f g : W ⟶ restrictAlg E k ⋙ X) (t : k) {d q q' : ℕ} (e : q' + q = d)
-    (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q') :
+lemma map_scaledGraph_baseChange_cross [CharZero k] :
     H.map hodgeCoeff (freeAb.map (scaledGraph t f g)) d
         (HodgeH.baseChange (HodgeH.map (freeAb.prod X X) (cup exteriorAlg.mulPairing x y e :))) =
       HodgeH.map (freeAb.map (lift (𝟙 W) (𝟙 W)) ≫ freeAb.prod W W)
@@ -129,10 +132,7 @@ lemma New.Variety.map_scaledGraph_baseChange_cross [CharZero E] [CharZero k]
 expands as a polynomial in `t` of degree `d`, whose `t ^ j` coefficient is the diagonal pull-back of
 the cross product of `λ_{d - j} (g^* y)` and `λ_j (f^* x)` with the Koszul sign and binomial weight
 from `hodgeTateMap_cup`. -/
-private lemma New.Variety.hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} [CharZero E]
-    [EmbeddedInQpBar p k] {X : CommAlg E ⥤ Type 1} {W : CommAlg k ⥤ Type 1}
-    (f g : W ⟶ restrictAlg E k ⋙ X) (t : k) {d q q' : ℕ} (e : q' + q = d)
-    (x : HodgeH (freeAb X) q) (y : HodgeH (freeAb X) q') :
+private lemma hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} [EmbeddedInQpBar p k] :
     hodgeTateMap (N := freeAb W) d
         (H.map hodgeCoeff (freeAb.map (scaledGraph t f g)) d
           (HodgeH.baseChange (HodgeH.map (freeAb.prod X X)
@@ -151,6 +151,8 @@ private lemma New.Variety.hodgeTateMap_scaledGraph_baseChange_cross {p : ℕ} [C
   refine (_root_.map_sum Δ _ _).trans (sum_congr rfl fun j _ ↦ ?_)
   rw [hodgeTateMap_scale]
   exact (congrArg Δ (_root_.map_smul _ _ _)).trans (_root_.map_smul _ _ _)
+
+end New.Variety
 
 /-- The weighted pull-back of a cross product along the scaled graphs is polynomial in the scale.
 Its coefficient of degree `h` vanishes when the weighted pull-backs of the first factor vanish
