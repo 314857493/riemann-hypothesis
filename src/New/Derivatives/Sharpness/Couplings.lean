@@ -270,8 +270,8 @@ lemma IsCouplingFamily.norm_coeff_powerDegree {pr : ℕ → Φ → Φ} {Φ₀ : 
     (hU : U.constantCoeff = 1) :
     ‖coeff (powerDegree p Φ₀ e j) (seriesToCp (g * U))‖ = 1 := by
   classical
-  -- After reducing and putting `z_τ₁ = 0` for `τ₁ ∉ Φ₀` (the map `Z`), the lowest term of `g U` is
-  -- `lead * z ^ ν'` with `lead ≠ 0`.
+  -- After reduction and setting `z_τ₁ = 0` for `τ₁ ∉ Φ₀` (the map `Z`), the coefficient of
+  -- `g U` at `ν'` is `lead ≠ 0`. Only the constant coefficient of `U` enters at `ν'`.
   let Z := rescale (R := ResidueField (valRingCp p)) fun x : Φ × Unit ↦ if x.1 ∈ Φ₀ then 1 else 0
   let lead : ResidueField (valRingCp p) := ∏ τ ∈ Φ₀, residue (valRingCp p) (l (e τ) 0) ^ j τ
   have h_lead : lead ≠ 0 := prod_ne_zero_iff.2 fun τ hτ ↦
@@ -283,9 +283,9 @@ lemma IsCouplingFamily.norm_coeff_powerDegree {pr : ℕ → Φ → Φ} {Φ₀ : 
     simpa [Z, mul_comm] using (he.isLowestTerm_pderiv_couplingSum (l := l) hτ).pow (j τ)
   have h_coeff :
       coeff (powerDegree p Φ₀ e j) (Z ((g * U).map (residue (valRingCp p)))) = lead := by
-    have hU_low : IsLowestTerm 1 (Z (U.map (residue (valRingCp p)))) 0 1 :=
-      isLowestTerm_zero_one (by simp [← coeff_zero_eq_constantCoeff_apply, Z, hU])
-    rw [map_mul, map_mul, hg_low.mul hU_low _ (by simp), add_zero, mul_one, coeff_monomial_same]
+    have hU_const : (Z (U.map (residue (valRingCp p)))).constantCoeff = 1 := by
+      simp [← coeff_zero_eq_constantCoeff_apply, Z, hU]
+    rw [map_mul, map_mul, hg_low.coeff_mul_right, hU_const, mul_one]
   rw [coeff_rescale, coeff_map] at h_coeff
   rw [coeff_map, Subring.coe_subtype, ← isUnit_integer_iff_norm_eq_one]
   exact (residue_ne_zero_iff_isUnit _).1 (right_ne_zero_of_mul (h_coeff.trans_ne h_lead))
