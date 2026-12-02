@@ -56,6 +56,8 @@ variable {A ι : Type} {𝔰 : Shape} [CommRing A] [StarRing A] [TopologicalSpac
 
 namespace PlaceData
 
+open U
+
 /-- A vector ω orthogonal to the e_b, b < l, and short from the points g and g' (the pair
 (g⁻¹ ω, g'⁻¹ ω) is close) is stable at g and g', with the same lift at both points. -/
 lemma IsShortFrom.isStable {l : ℕ} {g' : T.G} {ω : 𝔰.BesselIndex → A} (h : F.IsShortFrom g g' ω)
@@ -164,7 +166,6 @@ lemma le_depth_iff {D : ℝ≥0∞} : D ≤ F.depth a x y ↔ volume (F.stablePr
 @[fun_prop] lemma measurable_depth : Measurable ↿(F.depth a) :=
   (measurable_measure_prodMk_left isOpen_setOf_mem_stableProducts.measurableSet).inv
 
-open U in
 /-- Let w be a common vector for g, x and v such that σ w, the combination of the columns of
 `F.orthonormalPart` with coefficients w moved by σ, is orthogonal to the e_b, b < a. Then the
 product ⟨y_X, w⟩ lies in `F.stableProducts a (σ * g) x`, where y = `orbitPoint a.castSucc σ` and
@@ -187,7 +188,6 @@ private lemma dotProduct_mem_stableProducts {v : Matrix (Fin 𝔰.ϱ) F.FreeInde
   simp only [star_mulVec_dotProduct, conjTranspose_conjTranspose,
     IsHermitianUnit.conjTranspose_eq]
 
-open U in
 /-- Let X' be the span of the columns of `F.orthonormalPart`, and let W be the set of common vectors
 for g, x and v: the w in X' killed by the rows of v and short from g and g x. Let φ(u) bound the
 inverse volume of ⟨u, W⟩, and let σ move W to vectors orthogonal to the e_b, b < a. Then the depth
