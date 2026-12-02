@@ -118,20 +118,24 @@ point of `Unit` to `Fin.last j`. -/
 def splitLast (j : ℕ) : Fin j ⊕ Unit ≃ Fin (j + 1) :=
   (Equiv.optionEquivSumPUnit _).symm.trans finSuccEquivLast.symm
 
+section SplitLast
+
+variable {l : Type} {j : ℕ} (p : Matrix l (Fin j) ℂ × (l → ℂ)) (i : l)
+
 /-- The matrix `joinCol (splitLast j) p`, made of the `j` columns of `p.1` followed by the vector
 `p.2`, agrees with `p.1` in each column before the last. -/
 @[simp]
-theorem joinCol_castSucc {l : Type} {j : ℕ}
-    (p : Matrix l (Fin j) ℂ × (l → ℂ)) (i : l) (b : Fin j) :
+theorem joinCol_castSucc (b : Fin j) :
     joinCol (splitLast j) p i b.castSucc = p.1 i b := by
   simpa [splitLast] using joinCol_inl (splitLast j) p i b
 
 /-- The matrix `joinCol (splitLast j) p`, made of the `j` columns of `p.1` followed by the vector
 `p.2`, has the last column `p.2`. -/
 @[simp]
-theorem joinCol_last {l : Type} {j : ℕ}
-    (p : Matrix l (Fin j) ℂ × (l → ℂ)) (i : l) : joinCol (splitLast j) p i (last j) = p.2 i := by
+theorem joinCol_last : joinCol (splitLast j) p i (last j) = p.2 i := by
   simpa [splitLast] using joinCol_inr (splitLast j) p i
+
+end SplitLast
 
 /-- For a hermitian matrix `T` of size `ϱ + 1` (a `FrameMatrix`), the tuple of the vectors
 `e*_b + ½ ∑_a T_{ab} e_a`, `b < ϱ`, and `-z + ∑_a T_{a,last} e_a + √(1 + T_{last,last}) x_{k₀}`,
