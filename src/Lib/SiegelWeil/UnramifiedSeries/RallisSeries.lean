@@ -214,12 +214,17 @@ lemma hasSum_petersson_rallisSeries {s : n → ℤˣ} {y : G E s → ℂ} {S : S
   unfold Space.petersson
   exact hasSum_integral_mul_rallisSeries h_rank b A hy h_conj (measurable_mul_const x)
 
+section AutomorphicForms
+
+variable {S : Space E n s} (h_rank : 2 * card n < card m) (hb : IsUnramifiedOn b n A)
+include h_rank hb
+
 /-- Let `2 * card n < card m` and let `b ∘ det` be trivial on the integral points supported on `A`
 and its conjugate (`IsUnramifiedOn`). The series `rallisSeries` of a bounded automorphic function
 fixed by these points is automorphic: continuous, invariant on the left by the rational points of
 `S` and fixed by an open subgroup of the finite points. -/
-lemma isAutomorphic_rallisSeries {S : Space E n s} (h_rank : 2 * card n < card m)
-    (hb : IsUnramifiedOn b n A) (hy : S.IsAutomorphic y) (hy_bdd : ∃ C : ℝ, ∀ g : G E s, ‖y g‖ ≤ C)
+lemma isAutomorphic_rallisSeries (hy : S.IsAutomorphic y)
+    (hy_bdd : ∃ C : ℝ, ∀ g : G E s, ‖y g‖ ≤ C)
     (h_level : HasLevel y (stdLevel E n ⊓ supportedOn n A)) :
     S.IsAutomorphic (rallisSeries (card m) b A y) where
   continuous := continuous_rallisSeries h_rank b A hy.continuous hy_bdd
@@ -239,8 +244,7 @@ hermitian space `S`, meaning it is automorphic, bounded and, if `e` is integrabl
 convolution with `e` over the real points, and let it be right invariant under the integral points
 supported on `A` and its conjugate. Then `rallisSeries (card m) b A y` is a form of type `e` for
 `S`. -/
-lemma isForm_rallisSeries {S : Space E n s} (h_rank : 2 * card n < card m)
-    (hb : IsUnramifiedOn b n A) {e : GInf E s → ℂ} (hy : S.IsForm e y)
+lemma isForm_rallisSeries {e : GInf E s → ℂ} (hy : S.IsForm e y)
     (h_level : HasLevel y (stdLevel E n ⊓ supportedOn n A)) :
     S.IsForm e (rallisSeries (card m) b A y) where
   toIsAutomorphic := isAutomorphic_rallisSeries h_rank hb hy.toIsAutomorphic hy.bounded h_level
@@ -257,13 +261,15 @@ points integral at `A`, with coefficient `vacuumCoeff (card m) b` and right tran
 points integral at `A` and contain the integral points supported on `A` and its conjugate; then the
 series of a form `y` of type `e` for `S` (automorphic, bounded and, if `e` is integrable, fixed by
 convolution with `e`) that is fixed by `J` is again a form of type `e` for `S` fixed by `J`. -/
-theorem exists_form_eq_rallisSeries {S : Space E n s} (h_rank : 2 * card n < card m)
-    (hb : IsUnramifiedOn b n A) {J : Subgroup (Gf E n)} (h_ge : stdLevel E n ⊓ supportedOn n A ≤ J)
-    (h_le : J ≤ localLevel n A) {e : GInf E s → ℂ} {y : S.Form e} (hy : HasLevel y J) :
+theorem exists_form_eq_rallisSeries {J : Subgroup (Gf E n)}
+    (h_ge : stdLevel E n ⊓ supportedOn n A ≤ J) (h_le : J ≤ localLevel n A) {e : GInf E s → ℂ}
+    {y : S.Form e} (hy : HasLevel y J) :
     ∃ z : S.Form e, HasLevel z J ∧ ⇑z = rallisSeries (card m) b A y := by
   have h_form : S.IsForm e (rallisSeries (card m) b A y) :=
     isForm_rallisSeries h_rank hb y.property fun k hk ↦ hy k (h_ge hk)
   exact ⟨⟨_, h_form⟩, hasLevel_rallisSeries hb (card m) h_ge h_le hy, rfl⟩
+
+end AutomorphicForms
 
 /-! ### Multiplicativity over the places -/
 
