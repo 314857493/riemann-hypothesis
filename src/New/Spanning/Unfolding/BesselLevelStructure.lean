@@ -56,6 +56,8 @@ See `Lib.DiscreteSeries.Bruhat.FloorGroups` for sources.
 
 noncomputable section
 
+open Matrix New.Floors
+
 /-!
 ## Bessel groups at rational, finite adelic and archimedean points
 
@@ -67,7 +69,7 @@ noncomputable section
 
 namespace New.Filling
 
-open NumberField Matrix Complex Circle Finset Real Prod Floors.FloorGroups
+open NumberField Complex Circle Finset Real Prod FloorGroups
 
 variable {E : Type} [Field E] [CMType E]
   {𝔰 : Shape} {S : Filling E 𝔰} {R R' : Type} [CommRing R] [CommRing R']
@@ -363,7 +365,7 @@ noncomputable def finHeadWeight {A : Type*} [SemilocalField A] (K i : ℕ) (p : 
     let D : A := ∏ a ∈ Finset.range (l + 1), (p a).val
     if D ∈ SemilocalField.O then √(genIndex D) ^ K else 0
 
-open Matrix Fin Sum Floors Finset
+open Fin Sum Finset
 
 -- `Type _`: the universe is `0` in the statements about `simpleRootSum`, arbitrary in the others.
 variable {A : Type _} [CommRing A]
@@ -479,7 +481,7 @@ The global data `S` are translated into the terms of the abstract local theory o
 
 namespace New.Filling
 
-open Matrix Circle intGL Floors IsHermitianUnit
+open Circle intGL IsHermitianUnit
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰) {F : Type} [CommRing F]
 
@@ -651,8 +653,7 @@ end New.Filling
 
 section UnipotentApproximation
 
-open NumberField Matrix Subgroup Fintype Set New Floors TraceOne Fact IsHermitianUnit FloorGroups
-  Function RingHom
+open NumberField Subgroup Fintype Set New TraceOne Fact IsHermitianUnit FloorGroups Function RingHom
 
 section Density
 
