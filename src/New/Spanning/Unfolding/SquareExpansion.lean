@@ -112,6 +112,7 @@ lemma PairOccursAt.frameImage_mul_eq {R : Type} [CommRing R] [StarRing R] {T : �
     (h_γ : ∀ a < b, frameImage γ.val.val j a = 0) :
     frameImage γ.val.val j b * c' = frameImage (R := R) 1 j b * c := by
   obtain ⟨x, y, hxy, rfl, rfl, h_zero⟩ := h_pair
+  -- In row `j` of the relation at index `b` only the two terms at `b` remain.
   rw [← mulVec_apply_eq_mul_of_eq_zero_of_lt h_γ (fun a ha ↦ (h_zero a ha).2),
     ← mulVec_apply_eq_mul_of_eq_zero_of_lt h_one (fun a ha ↦ (h_zero a ha).1), hxy]
 
