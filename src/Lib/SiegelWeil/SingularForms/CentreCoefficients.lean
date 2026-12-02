@@ -207,6 +207,11 @@ variable {E : Type} [Field E] [CMType E] [WeilData E]
 noncomputable def componentsAt : (InfinitePlace E → ℂ) × 𝔸f E →+* LocProd 𝔠.ramifiedPlaces :=
   (evalPlaces 𝔠.ramifiedPlaces).comp (RingHom.snd (InfinitePlace E → ℂ) (𝔸f E) : 𝔸 E →+* 𝔸f E)
 
+omit [WeilData E] in
+/-- Every tuple at the ramified places of `𝔠` is the image of an adele. -/
+lemma componentsAt_surjective : Function.Surjective (componentsAt 𝔠) :=
+  fun x ↦ ⟨(0, adeleOfLocal _ x), evalPlaces_adeleOfLocal _ x⟩
+
 /-- The homomorphism G_f → GL_n(∏_{w∈P} E_w) sending an element to its components at P. -/
 noncomputable def _root_.New.atPlaces {E : Type} [Field E] [NumberField E] [IsCMField E]
     (P : Finset (FinPlace E)) : Gf E n →* GL n (LocProd P) :=
