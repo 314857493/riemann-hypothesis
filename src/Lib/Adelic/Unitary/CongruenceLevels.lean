@@ -84,6 +84,8 @@ lemma New.exists_congruenceGL_subset {E : Type*} [Field E] [NumberField E] {n : 
 
 namespace New
 
+open NumberField Ideal Subgroup stdLevel algebraMap
+
 /-!
 ## Reduction at places, principal levels and levels defined by reductions
 
@@ -140,7 +142,7 @@ end Filling
 
 section Levels
 
-open Function Matrix NumberField IsLocalRing Subgroup stdLevel Gf Ideal Valued algebraMap
+open Function Matrix IsLocalRing Gf Valued
 
 variable {n ι R S E : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [Field E]
   [NumberField E] {w : FinPlace E} {a b : 𝓞 E}
@@ -291,7 +293,7 @@ end Levels
 
 section LevelsAtPlaces
 
-open Function NumberField IsLocalRing Subgroup stdLevel Gf Ideal algebraMap
+open Function IsLocalRing Gf
 
 variable {n ι R S E : Type*} [Fintype n] [DecidableEq n] [Field E] [NumberField E] {a : 𝓞 E}
   [IsCMField E]
@@ -426,7 +428,7 @@ end LevelsAtPlaces
 
 section CongruenceLevel
 
-open Nat Circle NumberField Ideal Quotient RingOfIntegers Subgroup stdLevel algebraMap
+open Nat Circle Quotient RingOfIntegers
   IsDedekindDomain
 
 variable {E : Type*} [Field E] [NumberField E] {n : Type*} [Fintype n] [DecidableEq n]
