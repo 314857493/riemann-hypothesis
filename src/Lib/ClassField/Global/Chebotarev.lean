@@ -52,8 +52,7 @@ private lemma IsFrob.isArithFrobAt_restrictNormal {K : Type} [Field K] [NumberFi
   intro x
   have h_mem : τ.restrictNormal L • x - x ^ v.q ∈ w.asIdeal :=
     w.isPlaceOver_placeOver.sub_pow_mem_asIdeal hτ (by simp [AlgEquiv.restrictNormal_commutes])
-  simpa [← w.asIdeal.over_def v.asIdeal, FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
-    using h_mem
+  simpa [← w.asIdeal.over_def v.asIdeal, FinPlace.q, Ideal.absNorm_eq_natCard] using h_mem
 
 /-- Chebotarev's theorem, existence form (no density is given). Let `W` be a nonempty open subset of
 the absolute Galois group `Gal(Ω/K)` of the number field `K`, and `S` a finite set of finite places
