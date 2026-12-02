@@ -373,13 +373,13 @@ lemma continuous_unitriangularMatrix :
   continuity
 
 /-- The Gram matrix `New.Shape.J₁` is a hermitian involution. -/
-instance isHermitianInvolution_J₁ : IsHermitianInvolution 𝔰.J₁ where
-  isHermitian := by
-    ext (a | (k | ⟨⟩) | a) (b | (l | ⟨⟩) | b) <;>
-      simp [splitGram, middleGram, Matrix.one_apply, eq_comm]
-  mul_self := by
-    ext (a | (k | ⟨⟩) | a) (b | (l | ⟨⟩) | b) <;>
-      simp [splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply, Fintype.sum_sum_type]
+instance isHermitianInvolution_J₁ : IsHermitianInvolution 𝔰.J₁ := by
+  have h_middle : 𝔰.middleGram (1 : ℂ) = fromBlocks 1 0 0 (-1 : Matrix Unit Unit ℂ) := rfl
+  constructor
+  · rw [Matrix.IsHermitian, Shape.J₁, Shape.Form.splitGram, Floors.conjTranspose_hyperbolicGram]
+    simp [h_middle, fromBlocks_conjTranspose]
+  · apply splitGram_mul_splitGram_eq_one
+    simp [h_middle, fromBlocks_multiply]
 
 /-- The Gram matrix `New.Shape.J₁` is hermitian and invertible. -/
 instance : Floors.IsHermitianUnit 𝔰.J₁ where
