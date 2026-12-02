@@ -629,30 +629,29 @@ private lemma New.prod_div_norm_eq_one_of_mem_idelesUnitOff {E : Type} [Field E]
   -- `a = y δ` is real and the finite part of `a b b̄` is a norm, so `∏ Φ w a > 0` by class field
   -- theory for `E/E⁺`. As `b b̄ > 0` at infinity and `∏ Φ w δ = 1`, the product is
   -- `∏ Φ w a / |∏ Φ w a| = 1`.
-  rw [← hx_eq] at hx_unit
-  have h_val (w : FinPlace E) : w.valuation E (y : E) *
-      (Valued.v ((b : 𝔸 E).2 w) * Valued.v ((b : 𝔸 E).2 (star w))) = 1 := by
-    simpa using mem_idelesUnitOff.mp hx_unit w (Set.notMem_empty w)
-  -- `ȳ / y` is an algebraic integer whose conjugates all have absolute value 1, so a root of unity
+  -- The norm factor in `x = y b b̄` cancels from `x̄ / x`. Since the finite part of `x` is a unit
+  -- everywhere, `ȳ / y` is integral and Kronecker’s theorem applies.
+  have h_ratio : star x / x = Units.map toAdele.toMonoidHom (star y / y) := by
+    have h_star : star (Units.map toAdele.toMonoidHom y) = Units.map toAdele.toMonoidHom (star y) :=
+      Units.ext (star_toAdele _)
+    rw [← hx_eq, map_div]
+    simpa [mul_comm] using h_star
   have h_int : IsIntegral ℤ (star (y : E) / y) := by
-    refine algebraMap_mem_Ô.mp (mem_Ô.mpr fun w ↦ ?_)
-    have h_star : w.valuation E (star (y : E)) *
-        (Valued.v ((b : 𝔸 E).2 (star w)) * Valued.v ((b : 𝔸 E).2 w)) = 1 := by
-      simpa using (v_star_apply _ w).trans
-        (mem_idelesUnitOff.mp hx_unit (star w) (Set.notMem_empty (star w)))
-    suffices h_ratio : w.valuation E (star (y : E)) / w.valuation E (y : E) ≤ 1 by
-      simpa using h_ratio
-    rw [eq_inv_of_mul_eq_one_left h_star, eq_inv_of_mul_eq_one_left (h_val w), mul_comm]
-    exact div_self_le_one _
-  obtain ⟨n, hn_pos, h_pow⟩ := pow_eq_one_of_norm_eq_one E ℂ h_int fun φ ↦ by simp
-  obtain ⟨δ, hδ_prod, h_yδ⟩ := hE _ (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn_pos, h_pow⟩)
+    obtain ⟨hx_int, hinv_int⟩ := idelesUnitOff_empty.le hx_unit
+    have hm : (↑(star x / x) : 𝔸 E).2 ∈ Ô E := mul_mem (star_mem_Ô hx_int) hinv_int
+    apply algebraMap_mem_Ô.mp
+    simpa [h_ratio, div_eq_mul_inv, ← map_inv] using hm
+  have h_unitary : star (y : E) / y ∈ unitary E := by
+    simp [Unitary.mem_iff_star_mul_self, field]
+  obtain ⟨δ, hδ_prod, h_yδ⟩ := hE _ (isOfFinOrder_of_isIntegral_unitary ⟨_, h_unitary⟩ h_int)
   -- `a = y δ` is real, and the finite part of `a b b̄`, a real unit, is a norm `t̄ t`
   let a : Eˣ := mk0 ((y : E) * δ) (by simp)
   have ha_real : star (a : E) = a := by simpa [a, field] using h_yδ
   let u : 𝔸f E := (toAdele (a : E) * (b * star b)).2
   have h_fin_star : star u = u := by simp [u, ha_real, mul_comm]
   have h_fin_unit (w : FinPlace E) : Valued.v (u w) = 1 := by
-    simpa [u, a, w.valuation_eq_one_iff_notMem.mpr, w.asIdeal.notMem_of_isUnit] using h_val w
+    simpa [u, a, ← hx_eq, w.valuation_eq_one_iff_notMem.mpr, w.asIdeal.notMem_of_isUnit] using
+      mem_idelesUnitOff.mp hx_unit w (Set.notMem_empty w)
   obtain ⟨t, ht⟩ := exists_unit_star_mul_self_eq h_fin_star h_fin_unit
   -- So `a z z̄ = 1` for the finite idele `z = b / t`, which forces `0 < ∏ Φ w a`
   let z : (𝔸f E)ˣ :=
