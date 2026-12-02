@@ -91,12 +91,13 @@ Q, Invent. Math. 76 (1984); C. Greither, Ann. Inst. Fourier 42 (1992), Thm 3.2.
 
 @[expose] public section
 
+open New NumberField Selmer NeZero Nat Function
+
 /-! ## Few Galois elements detecting unramified cocycles -/
 
 section DetectingPoints
 
-open New NumberField IsCyclotomicExtension.Rat Selmer Ideal NeZero Nat Function
-  IsDedekindDomain.HeightOneSpectrum
+open IsCyclotomicExtension.Rat Ideal IsDedekindDomain.HeightOneSpectrum
 
 /-- A number field `K` has at most `[K : ℚ]` places above a prime `l`. -/
 lemma New.ncard_placesDividing_le_finrank (K : Type) [Field K] [EmbeddedNumberField K] (l : ℕ)
@@ -296,8 +297,7 @@ conditions.
 
 section OddShaBound
 
-open Module IsDiscreteValuationRing New OddPart Selmer Fintype Finset DirichletCharacter NeZero Nat
-  MulAut NumberField Pointwise Function
+open Module IsDiscreteValuationRing OddPart Fintype Finset DirichletCharacter MulAut Pointwise
 
 /-- The case `e = 0`. Let `E` be a CM number field, `l` a prime, `O` a ring with
 `PadicIntegerRing O l` (the integer ring of a finite extension of `ℚ_l`) and `n : ℕ`. The module
