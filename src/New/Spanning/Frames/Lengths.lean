@@ -216,27 +216,31 @@ lemma exists_eq_inl_of_level_lt {k : 𝔰.BesselIndex} (hk : level k < l) (hl : 
   · exact absurd (hk.trans_le hl) (lt_irrefl _)
   · exact absurd (hk.trans_le hl) (le_level_eStar b).not_gt
 
+namespace CongrBelow
+
 /-- Congruence modulo the e_b, b < l, is reflexive. -/
-lemma CongrBelow.refl {A : Type} {𝔰 : Shape} (l : ℕ) (ω : 𝔰.BesselIndex → A) :
+lemma refl {A : Type} {𝔰 : Shape} (l : ℕ) (ω : 𝔰.BesselIndex → A) :
     CongrBelow l ω ω :=
   fun _ _ ↦ rfl
 
 /-- Congruence modulo the e_b, b < l, is symmetric. -/
-lemma CongrBelow.symm {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' : 𝔰.BesselIndex → A}
+lemma symm {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' : 𝔰.BesselIndex → A}
     (h : CongrBelow l ω ω') : CongrBelow l ω' ω :=
   fun k hk ↦ (h k hk).symm
 
 /-- Congruence modulo the e_b, b < l, is transitive. -/
-lemma CongrBelow.trans {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' ω'' : 𝔰.BesselIndex → A}
+lemma trans {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' ω'' : 𝔰.BesselIndex → A}
     (h : CongrBelow l ω ω') (h' : CongrBelow l ω' ω'') : CongrBelow l ω ω'' :=
   fun k hk ↦ (h' k hk).trans (h k hk)
 
 /-- For l ≤ ϱ, two vectors that are congruent modulo the e_b, b < l, have the same coordinate at
 every e*_b. -/
-lemma CongrBelow.apply_eStar {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' : 𝔰.BesselIndex → A}
+lemma apply_eStar {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' : 𝔰.BesselIndex → A}
     (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ) (b : Fin 𝔰.ϱ) :
     ω' (eStar b) = ω (eStar b) :=
   h (eStar b) (hl.trans (le_level_eStar b))
+
+end CongrBelow
 
 /-- For l ≤ ϱ, a vector congruent modulo the e_b, b < l, to a vector orthogonal to these e_b is
 orthogonal to them as well. -/
@@ -304,9 +308,11 @@ lemma IsOrthogonalBelow.congrBelow_mulVec (hω : IsOrthogonalBelow l ω) (hu : u
     rcases floorOf_level_cases k with ⟨h1 | h1, h2⟩ | ⟨h1, h2, _⟩ <;> omega
   exact unipotentBelow_mulVec_apply hu hω k hk_kept
 
+namespace CongrBelow
+
 /-- Let l ≤ ϱ, and let o be orthogonal to the e_b, b < l. The product ⟨ω, o⟩ for the Gram matrix
 `T.splitGram` depends only on the class of its left argument ω modulo these e_b. -/
-lemma CongrBelow.form_eq_left (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : l ≤ 𝔰.ϱ) :
+lemma form_eq_left (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : l ≤ 𝔰.ϱ) :
     star ω' ⬝ᵥ T.splitGram *ᵥ o = star ω ⬝ᵥ T.splitGram *ᵥ o := by
   rw [dotProduct_comm (star ω'), dotProduct_comm (star ω)]
   have h_star : CongrBelow l (star ω) (star ω') := fun k hk ↦ congrArg star (h k hk)
@@ -318,7 +324,7 @@ lemma CongrBelow.form_eq_left (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow 
 /-- Let l ≤ ϱ = `𝔰.ϱ`, the number of hyperbolic planes, and let o be orthogonal to the e_b, b < l.
 The product ⟨o, ω⟩ for the Gram matrix `T.splitGram` depends only on the class of its right argument
 ω modulo these e_b. So it is unchanged when ω is replaced by a vector ω' congruent to it. -/
-lemma CongrBelow.form_eq_right (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : l ≤ 𝔰.ϱ) :
+lemma form_eq_right (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : l ≤ 𝔰.ϱ) :
     star o ⬝ᵥ T.splitGram *ᵥ ω' = star o ⬝ᵥ T.splitGram *ᵥ ω := by
   rw [dotProduct_mulVec, dotProduct_mulVec]
   apply h.dotProduct_eq hl
@@ -332,7 +338,7 @@ omit [StarRing A] in
 index of e_b. Let ω' be congruent to ω modulo the e_b, b ≤ a, and let f be congruent to e_a modulo
 the e_b, b < a. Then ω' - c f is congruent to ω modulo the e_b, b < a, where c is the coordinate of
 ω' - ω at e_a. -/
-lemma CongrBelow.sub_smul {f : 𝔰.BesselIndex → A} (h : CongrBelow (a + 1) ω ω')
+lemma sub_smul {f : 𝔰.BesselIndex → A} (h : CongrBelow (a + 1) ω ω')
     (hf : CongrBelow a (Pi.single (inl a) 1) f) :
     CongrBelow a ω (ω' - (ω' (inl a) - ω (inl a)) • f) := by
   intro k hk
@@ -354,7 +360,7 @@ lemma CongrBelow.sub_smul {f : 𝔰.BesselIndex → A} (h : CongrBelow (a + 1) �
 ⟨e_a, ζ⟩ = 1, and let ζ' be congruent to ζ modulo these e_b. Let ω be orthogonal to the e_b, b ≤ a,
 and let ω' be congruent to ω modulo these vectors. Then ⟨ζ', ω'⟩ - ⟨ζ, ω⟩ is the coordinate of ω' -
 ω at e_a. -/
-lemma CongrBelow.form_sub_form {ζ ζ' : 𝔰.BesselIndex → A} (h : CongrBelow (a + 1) ω ω')
+lemma form_sub_form {ζ ζ' : 𝔰.BesselIndex → A} (h : CongrBelow (a + 1) ω ω')
     (hω : IsOrthogonalBelow (a + 1) ω) (hζ : IsOrthogonalBelow a ζ) (hζ_one : ζ (eStar a) = 1)
     (hζ' : CongrBelow a ζ ζ') :
     star ζ' ⬝ᵥ T.splitGram *ᵥ ω' - star ζ ⬝ᵥ T.splitGram *ᵥ ω = ω' (inl a) - ω (inl a) := by
@@ -374,6 +380,8 @@ lemma CongrBelow.form_sub_form {ζ ζ' : 𝔰.BesselIndex → A} (h : CongrBelow
       _ = star ζ' ⬝ᵥ T.splitGram *ᵥ ω := h_congr.form_eq_right (hζ.of_congrBelow hζ' ha) ha
       _ = star ζ ⬝ᵥ T.splitGram *ᵥ ω := hζ'.form_eq_left hω_orth ha
   rw [← h_lift, sub_sub_cancel]
+
+end CongrBelow
 
 end Lifts
 
