@@ -461,20 +461,22 @@ structure HasKummerType (ν e : ℕ) (ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)) : Prop
 
 namespace HasKummerType
 
+variable {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ)
+include hψ
+
 /-- A function of Kummer type sends `1` to `0`. -/
-lemma map_one {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ) : ψ 1 = 0 := by
+lemma map_one : ψ 1 = 0 := by
   simpa using hψ.map_mul (a := 1) (b := 1) (_root_.map_one _) (_root_.map_one _)
 
 /-- A function of Kummer type takes inverses to negatives on the elements that fix the
 `ℓ ^ ν`-th roots of unity. -/
-lemma map_inv {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ) {a : Gal(Ω/E)}
-    (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) : ψ a⁻¹ = -ψ a := by
+lemma map_inv {a : Gal(Ω/E)} (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) : ψ a⁻¹ = -ψ a := by
   rw [eq_neg_iff_add_eq_zero, ← hψ.map_mul (by simp [ha]) ha, inv_mul_cancel, hψ.map_one]
 
 /-- A function of Kummer type takes powers to multiples on the elements that fix the `ℓ ^ ν`-th
 roots of unity. -/
-lemma map_pow {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ) {a : Gal(Ω/E)}
-    (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) (n : ℕ) : ψ (a ^ n) = n * ψ a := by
+lemma map_pow {a : Gal(Ω/E)} (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) (n : ℕ) :
+    ψ (a ^ n) = n * ψ a := by
   induction n with
   | zero => simp [hψ.map_one]
   | succ n ih => rw [pow_succ, hψ.map_mul (by simp [ha]) ha, ih, Nat.cast_succ, add_one_mul]
