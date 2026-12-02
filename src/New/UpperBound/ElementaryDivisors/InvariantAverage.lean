@@ -703,33 +703,29 @@ lemma trace_mem_of_forall_mem_smul_top {O : Type*} [CommSemiring O] {M : Type*} 
   rw [trace_eq_matrix_trace O b]
   exact J.sum_mem fun i _ ↦ by simpa [toMatrix_apply] using h_dual (b.coord i) (hf (b i))
 
+variable {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O] (τ : Fin k → ℕ)
+  (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W)) (ρ : Fin k → ℤ) (t : ℤ)
+  (η : (Fin k × Fin k →₀ ℕ) → O)
+
 /-- The trace on `U₊ = largeWeightSubmodule O τ ρ t d` of the operator `ψ♯ = dualOperator τ η d ψ`,
 which keeps `U₊` because it lies in the Schur algebra (`schurMap_mem_largeWeightSubmodule`). -/
-noncomputable def largeWeightTrace {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O]
-    (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W)) (ρ : Fin k → ℤ)
-    (t : ℤ) (η : (Fin k × Fin k →₀ ℕ) → O) : Dual O (MvPolynomial (Fin k × Fin k) O) :=
+noncomputable def largeWeightTrace : Dual O (MvPolynomial (Fin k × Fin k) O) :=
   trace O (largeWeightSubmodule O τ ρ t d) ∘ₗ largeWeightRep τ ι hW ρ t ∘ₗ scaledCoeff η d
 
 /-- `largeWeightTrace` at `ψ` is the trace on `U₊ = largeWeightSubmodule O τ ρ t d` of the action
 (`largeWeightRep`) of the vector `scaledCoeff η d ψ`, whose entries are the coefficients of degree
 `d` of `ψ` times the weights `η`. -/
-lemma largeWeightTrace_apply {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O]
-    (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W)) (ρ : Fin k → ℤ)
-    (t : ℤ) (η : (Fin k × Fin k →₀ ℕ) → O) (ψ : MvPolynomial (Fin k × Fin k) O) :
+lemma largeWeightTrace_apply (ψ : MvPolynomial (Fin k × Fin k) O) :
     largeWeightTrace τ ι hW ρ t η ψ =
       trace O (largeWeightSubmodule O τ ρ t d) (largeWeightRep τ ι hW ρ t (scaledCoeff η d ψ)) :=
   rfl
 
 /-- The part of degree `d` of the average: the trace of `ψ♯ = dualOperator τ η d ψ` on the whole
 tensor power `(O ^ k)^{⊗ d}` minus its trace on `U₊ = largeWeightSubmodule O τ ρ t d`. -/
-noncomputable def averagePart {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O]
-    (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W)) (ρ : Fin k → ℤ)
-    (t : ℤ) (η : (Fin k × Fin k →₀ ℕ) → O) : Dual O (MvPolynomial (Fin k × Fin k) O) :=
+noncomputable def averagePart : Dual O (MvPolynomial (Fin k × Fin k) O) :=
   traceLinearMap (Fin d → Fin k) O O ∘ₗ dualOperator τ η d - largeWeightTrace τ ι hW ρ t η
 
-lemma averagePart_apply {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O]
-    (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W)) (ρ : Fin k → ℤ)
-    (t : ℤ) (η : (Fin k × Fin k →₀ ℕ) → O) (ψ : MvPolynomial (Fin k × Fin k) O) :
+lemma averagePart_apply (ψ : MvPolynomial (Fin k × Fin k) O) :
     averagePart τ ι hW ρ t η ψ = (dualOperator τ η d ψ).trace - largeWeightTrace τ ι hW ρ t η ψ :=
   rfl
 
@@ -737,9 +733,7 @@ lemma averagePart_apply {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [Com
 by a matrix and by its transpose be adjoint for the diagonal form `⟨x ^ α, x ^ α⟩ = η α`
 (`IsAdjointWeight`). Then `averagePart` does not change under the substitution
 `conjSubst ι a : X ↦ ι(a⁻¹) * X * ι(a)`, for `a ∈ GL_k(W)` with `a i j = 0` whenever `τ i ≠ τ j`. -/
-lemma averagePart_conjSubst {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O]
-    (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W)) (ρ : Fin k → ℤ)
-    (t : ℤ) (η : (Fin k × Fin k →₀ ℕ) → O) (h_adj : IsAdjointWeight η) (a : levi W τ)
+lemma averagePart_conjSubst (h_adj : IsAdjointWeight η) (a : levi W τ)
     (ψ : MvPolynomial (Fin k × Fin k) O) :
     averagePart τ ι hW ρ t η (conjSubst ι a.val ψ) = averagePart τ ι hW ρ t η ψ := by
   -- The point `a` acts by an automorphism on the tensor power and on `U₊`, and both traces are
@@ -766,8 +760,7 @@ lemma averagePart_conjSubst {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] 
 /-- If the row weight `∑ α (r, s) • ρ r` of the monomial `α` exceeds `t`, then the operator
 `dualOperator τ η d (monomial α 1)` dual to `α` maps the whole `d`-th tensor power of `O ^ k` into
 `largeWeightSubmodule O τ ρ t d`. -/
-lemma range_dualOperator_monomial_le {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d : ℕ}
-    (ρ : Fin k → ℤ) (t : ℤ) (η : (Fin k × Fin k →₀ ℕ) → O) {α : Fin k × Fin k →₀ ℕ}
+lemma range_dualOperator_monomial_le {α : Fin k × Fin k →₀ ℕ}
     (hα : t < weight (fun v : Fin k × Fin k ↦ ρ v.1) α) :
     (dualOperator τ η d (monomial α 1)).toLin'.range ≤ largeWeightSubmodule O τ ρ t d := by
   rw [range_toLin', span_le]
@@ -784,9 +777,7 @@ and `0` otherwise. Let `U₊ = largeWeightSubmodule O τ ρ t d ⊆ U` be genera
 algebra by the basis tensors `j` of weight `∑ l, ρ (j l) > t`. If the coefficients in `ψ` of the
 monomials `α` of row weight `∑ α (r, s) • ρ r > t` lie in the ideal `J`, then `ψ♯` maps every basis
 tensor of weight `> t` into `J U₊`. -/
-lemma dualOperator_mulVec_single_mem_smul {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d : ℕ}
-    (ρ : Fin k → ℤ) (t : ℤ) (η : (Fin k × Fin k →₀ ℕ) → O) {J : Ideal O}
-    {ψ : MvPolynomial (Fin k × Fin k) O}
+lemma dualOperator_mulVec_single_mem_smul {J : Ideal O} {ψ : MvPolynomial (Fin k × Fin k) O}
     (hψ : ∀ α : Fin k × Fin k →₀ ℕ, t < weight (fun v : Fin k × Fin k ↦ ρ v.1) α → ψ.coeff α ∈ J)
     {j : Fin d → Fin k} (hj : t < ∑ l : Fin d, ρ (j l)) :
     dualOperator τ η d ψ *ᵥ Pi.single j 1 ∈ J • largeWeightSubmodule O τ ρ t d := by
@@ -801,6 +792,7 @@ lemma dualOperator_mulVec_single_mem_smul {k : ℕ} {O : Type} [CommRing O] (τ 
   · rw [dualOperator_monomial_mulVec_single_eq_zero τ η ρ ((not_lt.1 hα).trans_lt hj).ne, smul_zero]
     exact zero_mem _
 
+include hW in
 /-- Let `ψ♯ = dualOperator τ η d ψ` be the matrix on `U = (O ^ k)^{⊗ d}` whose entry at `(i, j)` is
 `η α` times the coefficient in `ψ` of `α = ∏ l, X (j l, i l)` if `τ (i l) = τ (j l)` for all `l`,
 and `0` otherwise. Let `U₊ = largeWeightSubmodule O τ ρ t d ⊆ U` be generated under the Schur
@@ -810,9 +802,7 @@ adjoint for the diagonal form `⟨x ^ α, x ^ α⟩ = η α` (`IsAdjointWeight`)
 conjugates `conjSubst ι a ψ = ψ(ι(a⁻¹) * X * ι(a))`, for `a ∈ GL_k(W)` with `a i j = 0` whenever
 `τ i ≠ τ j`, the monomials `α` of row weight `∑ α (r, s) • ρ r > t` have their coefficients in the
 ideal `J`. Then `ψ♯` maps `U₊` into `J U₊`. -/
-lemma dualOperator_mulVec_mem_smul {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O]
-    (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W)) (ρ : Fin k → ℤ)
-    (t : ℤ) (η : (Fin k × Fin k →₀ ℕ) → O) (h_adj : IsAdjointWeight η) {J : Ideal O}
+lemma dualOperator_mulVec_mem_smul (h_adj : IsAdjointWeight η) {J : Ideal O}
     {ψ : MvPolynomial (Fin k × Fin k) O}
     (hψ : ∀ a ∈ levi W τ, ∀ α : Fin k × Fin k →₀ ℕ,
       t < weight (fun v : Fin k × Fin k ↦ ρ v.1) α → (conjSubst ι a ψ).coeff α ∈ J) :
@@ -839,8 +829,7 @@ lemma dualOperator_mulVec_mem_smul {k : ℕ} {W O : Type} [CommRing W] [IsLocalR
 /-- Let `O` be a valuation domain. The submodule `largeWeightSubmodule O τ ρ t d` of the `d`-th
 tensor power of `O ^ k`, generated under the Schur algebra by the basis tensors `j` of weight
 `∑ l, ρ (j l) > t`, is finitely generated and torsion-free, hence free. -/
-lemma free_largeWeightSubmodule {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d : ℕ}
-    [IsDomain O] [ValuationRing O] (ρ : Fin k → ℤ) (t : ℤ) :
+lemma free_largeWeightSubmodule [IsDomain O] [ValuationRing O] :
     Free O (largeWeightSubmodule O τ ρ t d) :=
   have : Flat O (largeWeightSubmodule O τ ρ t d) :=
     Flat.flat_iff_torsion_eq_bot_of_isBezout.2 (isTorsionFree_iff_torsion_eq_bot.1 inferInstance)
@@ -853,9 +842,7 @@ and `0` otherwise. Let `U₊ ⊆ U` be generated under the Schur algebra by the 
 Let `O` be a valuation domain and let the residue field of `W` be finite with at least `d + k`
 elements. Then `averagePart` vanishes on a monomial `α` of row weight `∑ α (r, s) • ρ r > t`,
 because `α♯` has its image in `U₊`. -/
-lemma averagePart_monomial_eq_zero_of_lt {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W]
-    [CommRing O] (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W))
-    (ρ : Fin k → ℤ) (t : ℤ) (η : (Fin k × Fin k →₀ ℕ) → O) [IsDomain O] [ValuationRing O]
+lemma averagePart_monomial_eq_zero_of_lt [IsDomain O] [ValuationRing O]
     {α : Fin k × Fin k →₀ ℕ} (hα : t < weight (fun v : Fin k × Fin k ↦ ρ v.1) α) :
     averagePart τ ι hW ρ t η (monomial α 1) = 0 := by
   let U : Submodule O ((Fin d → Fin k) → O) := largeWeightSubmodule O τ ρ t d
@@ -883,10 +870,8 @@ substitutions by a matrix and by its transpose be adjoint for the diagonal form
 `conjSubst ι a ψ = ψ(ι(a⁻¹) * X * ι(a))`, for `a ∈ GL_k(W)` with `a i j = 0` whenever `τ i ≠ τ j`,
 the monomials `α` of row weight `∑ α (r, s) • ρ r > t` have their coefficients in the ideal `J`.
 Then this trace lies in `J`. -/
-lemma largeWeightTrace_mem {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O]
-    (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W)) (ρ : Fin k → ℤ)
-    (t : ℤ) (η : (Fin k × Fin k →₀ ℕ) → O) [IsDomain O] [ValuationRing O]
-    (h_adj : IsAdjointWeight η) {J : Ideal O} {ψ : MvPolynomial (Fin k × Fin k) O}
+lemma largeWeightTrace_mem [IsDomain O] [ValuationRing O] (h_adj : IsAdjointWeight η)
+    {J : Ideal O} {ψ : MvPolynomial (Fin k × Fin k) O}
     (hψ : ∀ a ∈ levi W τ, ∀ α : Fin k × Fin k →₀ ℕ,
       t < weight (fun v : Fin k × Fin k ↦ ρ v.1) α → (conjSubst ι a ψ).coeff α ∈ J) :
     largeWeightTrace τ ι hW ρ t η ψ ∈ J := by
