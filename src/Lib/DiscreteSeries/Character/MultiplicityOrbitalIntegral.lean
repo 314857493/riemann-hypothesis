@@ -551,7 +551,7 @@ lemma New.Orbital.mem_closure_of_conj_eq {h : C(maxCompactU ε, ℂ)} {S : Set C
     h ∈ closure S := by
   refine Metric.mem_closure_iff.mpr fun r hr ↦ ?_
   -- Approximate `h` on the torus by a Laurent polynomial (Weierstrass), then average over W.
-  obtain ⟨p, hp⟩ := denseRange_torusEval.exists_dist_lt (h.comp (mk diagTorusK)) hr
+  obtain ⟨p, hp⟩ := denseRange_torusEval.exists_dist_lt (h.comp (ContinuousMap.mk diagTorusK)) hr
   obtain ⟨f, hfS, hf⟩ := hS p
   refine ⟨f, hfS, (dist_lt_iff hr).mpr fun k ↦ ?_⟩
   obtain ⟨y, x, rfl⟩ := exists_conj_diagTorusK k
@@ -909,7 +909,8 @@ lemma New.Orbital.exists_classFun_orbital_integral [Nonempty n]
       ∀ γ : n → ℤ, m γ ≠ 0 → ν γ - l.lowestKType ∈ l.rootCone := by
   intro D
   let ψ : C(USign ε, C(maxCompactU ε, ℂ)) :=
-    (mk fun p : USign ε × maxCompactU ε ↦ l.dsCoeffSmooth.val (p.1⁻¹ * p.2 * p.1)).curry
+    (ContinuousMap.mk fun p : USign ε × maxCompactU ε ↦
+      l.dsCoeffSmooth.val (p.1⁻¹ * p.2 * p.1)).curry
   have hψ (g : USign ε) (k : maxCompactU ε) : ψ g k = l.dsCoeff (g⁻¹ * k * g :) := rfl
   -- `D` is symmetric under the Weyl group, so it extends to a continuous class function d on K.
   obtain ⟨d, hd⟩ := hXY.exists_apply_conj_eq (D := D) hg.injective fun w hw x ↦ by

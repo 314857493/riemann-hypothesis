@@ -181,46 +181,51 @@ section SobolevCell
 open Complex ComplexOrder Set Metric Function Fintype Matrix MeasureTheory Subgroup Norms.L2Operator
   Real
 
+variable (𝔰 : New.Shape)
+
 /-- The index set of the real coordinates on the complex matrices of size `ϱ + 1`: the index
 `(0, a, b)` stands for the real part of the entry `(a, b)`, and `(1, a, b)` for its imaginary
 part. -/
-abbrev New.Shape.FrameCoord (𝔰 : Shape) : Type := Fin 2 × Fin (𝔰.ϱ + 1) × Fin (𝔰.ϱ + 1)
+abbrev New.Shape.FrameCoord : Type := Fin 2 × Fin (𝔰.ϱ + 1) × Fin (𝔰.ϱ + 1)
 
 /-- The positions `(a, b)` of the entries of a matrix in `G₁`; they index the matrix units. -/
-abbrev New.Shape.EntryIndex (𝔰 : Shape) : Type := 𝔰.BesselIndex × 𝔰.BesselIndex
+abbrev New.Shape.EntryIndex : Type := 𝔰.BesselIndex × 𝔰.BesselIndex
 
 /-- The product of the Haar measures of `U(κ)` and `𝖴⁰ = besselU0`, times the constant
 `openCellConst * c ^ (|κ| - 1)`. The constant is the lower bound of `lintegral_gramSection_le` for
 the density of Haar measure of `G₁`, in the coordinates of the open cell, at a matrix `Z` with
 `gramDiscReal Z = c`. -/
-noncomputable def New.Shape.fixerMeasure (𝔰 : Shape) (c : ℝ) :
+noncomputable def New.Shape.fixerMeasure (c : ℝ) :
     Measure (U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) × (𝔰.middleGram (1 : ℂ)).besselU0) :=
   ENNReal.ofReal (𝔰.openCellConst * c ^ (𝔰.k - 1)) • volume.prod 𝔰.besselHaar₀
 
-instance (𝔰 : New.Shape) (c : ℝ) : SFinite (𝔰.fixerMeasure c) :=
+instance (c : ℝ) : SFinite (𝔰.fixerMeasure c) :=
   inferInstanceAs (SFinite (_ • _))
 
 /-- The pairs `(h, u)` in `U(κ) × 𝖴⁰`, `𝖴⁰ = besselU0`, such that `u` has operator norm at most
 `R`. -/
-def New.Shape.fixerBall (𝔰 : Shape) (R : ℝ) :
+def New.Shape.fixerBall (R : ℝ) :
     Set (U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) × (𝔰.middleGram (1 : ℂ)).besselU0) :=
   {ω | ‖(ω.2 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ R}
 
-lemma New.Shape.mem_fixerBall {𝔰 : Shape} {R : ℝ}
+variable {𝔰} in
+lemma New.Shape.mem_fixerBall {R : ℝ}
     {ω : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) × (𝔰.middleGram (1 : ℂ)).besselU0} :
     ω ∈ 𝔰.fixerBall R ↔ ‖(ω.2 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ R :=
   Iff.rfl
 
-lemma New.Shape.measurableSet_fixerBall (𝔰 : Shape) (R : ℝ) : MeasurableSet (𝔰.fixerBall R) :=
+lemma New.Shape.measurableSet_fixerBall (R : ℝ) : MeasurableSet (𝔰.fixerBall R) :=
   measurableSet_le
     ((Units.continuous_val.comp
       (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_snd))).norm.measurable)
     measurable_const
 
+variable {𝔰}
+
 /-- The complex matrices of size `ϱ + 1` have real linear coordinates `e` such that `x ↦ Z + e x`
 preserves Lebesgue measure and the operator norm of `e x` is at most `2 (ϱ + 1) ^ 2` times the
 supremum norm of `x`. -/
-lemma New.RealPlace.exists_real_coordinates {𝔰 : Shape} (Z : 𝔰.FrameMatrix) :
+lemma New.RealPlace.exists_real_coordinates (Z : 𝔰.FrameMatrix) :
     ∃ e : (𝔰.FrameCoord → ℝ) ≃L[ℝ] 𝔰.FrameMatrix,
       MeasurePreserving (fun x : 𝔰.FrameCoord → ℝ ↦ Z + e x) ∧
       ∀ x : 𝔰.FrameCoord → ℝ, ‖e x‖ ≤ 2 * (𝔰.ϱ + 1) ^ 2 * ‖x‖ := by
@@ -246,7 +251,7 @@ has operator norm at most `P ^ 2 / 4`. Let `Y = p t` be invertible with |ξ| < 1
 entry of `Y⁻¹` (the open cell), and with ‖Y‖, ‖Y⁻¹‖ and (1 − |ξ|²)^{−1/2} at most `P`
 (`IsBoundedInCell`). If `‖k‖ ≤ P ^ 20`, then `g s = gramSection (p s) * k` is differentiable at `t`
 and its logarithmic derivative `A = g⁻¹ g'` has norm at most `P ^ 85`. -/
-lemma New.RealPlace.exists_hasDerivAt_gramSection_mul_norm_le {𝔰 : Shape} {P t : ℝ}
+lemma New.RealPlace.exists_hasDerivAt_gramSection_mul_norm_le {P t : ℝ}
     {p : ℝ → 𝔰.FrameMatrix} {p' : 𝔰.FrameMatrix} (hP : 8 ≤ P) (hp : HasDerivAt p p' t)
     (hp' : 4 * ‖p'‖ ≤ P ^ 2) (h_cell : IsBoundedInCell (p t) P)
     {k : 𝔰.G₁} (hk : ‖(k : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ P ^ 20) :
@@ -279,7 +284,7 @@ lemma New.RealPlace.exists_hasDerivAt_gramSection_mul_norm_le {𝔰 : Shape} {P 
 `realFrameGram (s * y)` are invertible matrices `Z` with |ξ| < 1 and with ‖Z‖, ‖Z⁻¹‖ and
 (1 − |ξ|²)^{−1/2} at most `P`, ξ the last diagonal entry of `Z⁻¹` (`IsBoundedInCell`), then the
 entries of `frameMatrix s` have norm at most `P ^ 2`. -/
-lemma New.RealPlace.norm_frameMatrix_le_of_isBoundedInCell {𝔰 : Shape} {P : ℝ} {s y : 𝔰.G₁}
+lemma New.RealPlace.norm_frameMatrix_le_of_isBoundedInCell {P : ℝ} {s y : 𝔰.G₁}
     (hs : s ∈ besselU) (hy : IsBoundedInCell (realFrameGram y) P)
     (hsy : IsBoundedInCell (realFrameGram (s * y)) P) (a b : Fin (𝔰.ϱ + 1)) :
     ‖frameMatrix s a b‖ ≤ P ^ 2 := by
@@ -295,7 +300,7 @@ lemma New.RealPlace.norm_frameMatrix_le_of_isBoundedInCell {𝔰 : Shape} {P : �
 left invariant under `besselS`, and let `Z ∈ Q` lie in the open cell. Then for `r` in the fixer,
 the integral over the fixer of `χ · w` restricted to `realFrameGram ⁻¹' Q`, along `s ↦ s γ_Z r`,
 is `w (γ_Z r)`. -/
-private lemma New.RealPlace.lintegral_fixerHaar_indicator_mul {𝔰 : Shape}
+private lemma New.RealPlace.lintegral_fixerHaar_indicator_mul
     {Q : Set 𝔰.FrameMatrix} {χ : 𝔰.G₁ → ENNReal} (χ_meas : Measurable χ)
     (hχQ : Measurable ((realFrameGram ⁻¹' Q).indicator χ))
     (χ_orbit : ∀ γ, ∫⁻ u, χ (u.val * γ) ∂𝔰.besselHaar₀ = 1) {w : 𝔰.G₁ → ENNReal}
@@ -331,7 +336,7 @@ upper left `ϱ × ϱ` block. Let `w ≥ 0` be measurable and left invariant unde
 `besselS`. Then the integral of `w (γ_Z (u h)⁻¹)` over `Z ∈ Q`, `h ∈ U(κ)` and `u ∈ 𝖴⁰ = besselU0`,
 with the density `openCellConst * c ^ (|κ| - 1)`, is at most `(2 P ^ 2) ^ (2 n ^ 2)` times the
 integral of `w` over 𝖴∖G₁ (`besselQuotMeasure`). -/
-lemma New.RealPlace.lintegral_lintegral_gramSection_le {𝔰 : Shape} {P c : ℝ} (hP : 1 ≤ P)
+lemma New.RealPlace.lintegral_lintegral_gramSection_le {P c : ℝ} (hP : 1 ≤ P)
     (hc : 0 < c) {Q : Set 𝔰.FrameMatrix} (hQ : MeasurableSet Q)
     (h_disc : ∀ Z ∈ Q, c ≤ gramDiscReal Z) (h_cell : ∀ Z ∈ Q, IsBoundedInCell Z P)
     {w : 𝔰.G₁ → ENNReal} (hw : Measurable w) (hw_inv : besselS.FixesLeft w) :
@@ -390,7 +395,7 @@ lemma New.RealPlace.lintegral_lintegral_gramSection_le {𝔰 : Shape} {P c : ℝ
 iterated right derivatives of `V []`: along a curve `γ` in `G₁` with `γ' = γ X` and `‖X‖ ≤ C` near
 `t`, the function `V w ∘ γ` is differentiable at `t`, with derivative of norm at most `Λ C` times
 the sum over the letters `l` of the norms of `V (l :: w) (γ t)`. -/
-def New.RealPlace.HasDerivWords {𝔰 : Shape} {I L : Type} [Fintype I] [Fintype L]
+def New.RealPlace.HasDerivWords {I L : Type} [Fintype I] [Fintype L]
     (V : List L → 𝔰.G₁ → EuclideanSpace ℂ I) (Λ : ℝ) : Prop :=
   ∀ (w : List L) (γ : ℝ → 𝔰.G₁) (X : ℝ → Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) (C t : ℝ),
     (∀ᶠ s : ℝ in nhds t,
@@ -408,7 +413,7 @@ with their images. Along a curve `p` of matrices with constant derivative of ope
 most `P ^ 2 / 4`, at a time `t₀` with `p t₀` within `P⁻⁶` of `Z`, the function
 `t ↦ V w (gramSection (p t) * k)` with `‖k‖ ≤ P ^ 20` is differentiable, with derivative of norm
 at most `Λ P ^ 85` times the sum of the norms of the `V (l :: w)` at `gramSection (p t₀) * k`. -/
-lemma New.RealPlace.HasDerivWords.exists_hasDerivAt_gramSection_mul {𝔰 : Shape} {I L : Type}
+lemma New.RealPlace.HasDerivWords.exists_hasDerivAt_gramSection_mul {I L : Type}
     [Fintype I] [Fintype L] {P Λ t₀ : ℝ} {V : List L → 𝔰.G₁ → EuclideanSpace ℂ I}
     (hV : HasDerivWords V Λ) (hP : 8 ≤ P) {Z : 𝔰.FrameMatrix}
     (h_cell : ∀ Y ∈ ball Z (P ^ 6)⁻¹, IsBoundedInCell Y P)
@@ -444,7 +449,7 @@ lemma New.RealPlace.sobolev_const_mul_le_pow {P N Λ : ℝ} (hP : 8 ≤ P) (h_no
 
 /-- Bound the norm of `e x` strictly below `(P ^ 6)⁻¹` for `x` in the cube
 `[0, (P ^ 8)⁻¹] ^ FrameCoord` when `‖e x‖ ≤ P ^ 2 * ‖x‖ / 8` and `0 < P`. -/
-private lemma New.RealPlace.norm_apply_lt_inv_pow_six_of_mem_cube {𝔰 : Shape} {P : ℝ}
+private lemma New.RealPlace.norm_apply_lt_inv_pow_six_of_mem_cube {P : ℝ}
     (hP : 0 < P) {e : (𝔰.FrameCoord → ℝ) ≃L[ℝ] 𝔰.FrameMatrix}
     (he : ∀ x : 𝔰.FrameCoord → ℝ, ‖e x‖ ≤ P ^ 2 * ‖x‖ / 8)
     {x : 𝔰.FrameCoord → ℝ}
@@ -462,7 +467,7 @@ private lemma New.RealPlace.norm_apply_lt_inv_pow_six_of_mem_cube {𝔰 : Shape}
 `x ↦ Z + e x` on the complex matrices of size `ϱ + 1`, preserving Lebesgue measure, in which the
 coordinate vectors have operator norm at most `P ^ 2 / 4` and the cube of the `x` with all
 coordinates in `[0, P⁻⁸]` lies within `P⁻⁶` of `Z`. -/
-lemma New.RealPlace.exists_real_coordinates_mapsTo_ball {𝔰 : Shape} {P : ℝ} (hP : 8 * 𝔰.r ≤ P)
+lemma New.RealPlace.exists_real_coordinates_mapsTo_ball {P : ℝ} (hP : 8 * 𝔰.r ≤ P)
     (Z : 𝔰.FrameMatrix) :
     ∃ e : (𝔰.FrameCoord → ℝ) ≃L[ℝ] 𝔰.FrameMatrix,
       MeasurePreserving (fun x : 𝔰.FrameCoord → ℝ ↦ Z + e x) ∧
@@ -491,7 +496,7 @@ under `besselS`, bound the iterated integral of
 `‖v (gramSection (Z + e x) * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹)‖ₑ ^ 2` over the
 cube of side `(P ^ 8)⁻¹` and the fixer ball of radius `P ^ 20` by
 `(2 * P ^ 2) ^ (2 * 𝔰.n ^ 2) * K` whenever `∫⁻ g, ‖v g‖ₑ ^ 2 ∂besselQuotMeasure ≤ K`. -/
-private lemma lintegral_cube_fixerBall_sq_le {𝔰 : Shape} {I : Type}
+private lemma lintegral_cube_fixerBall_sq_le {I : Type}
     [Fintype I] {P c : ℝ} {Z : 𝔰.FrameMatrix} (h_one : 1 ≤ P) (hc : 0 < c)
     (h_disc : ∀ Y ∈ ball Z (P ^ 6)⁻¹, c ≤ gramDiscReal Y)
     (h_cell : ∀ Y ∈ ball Z (P ^ 6)⁻¹, IsBoundedInCell Y P)
@@ -543,7 +548,7 @@ Bessel subgroup `besselS`, and let `K` bound their squared norms in `L²(𝖴∖
 for the words `w` of length at most `2 n ^ 2`. Then the integral of `‖V [] (γ_Z (u h)⁻¹)‖ ^ 2` over
 the `ω = (h, u)` in `U(κ) × 𝖴⁰` with `‖u‖ ≤ P ^ 20` (`fixerBall`), for Haar measure times
 `openCellConst * c ^ (|κ| - 1)` (`fixerMeasure`), is at most `P ^ (550 n ^ 2) K`. -/
-theorem New.RealPlace.lintegral_gramSection_le_of_hasDerivWords {𝔰 : Shape} {I L : Type}
+theorem New.RealPlace.lintegral_gramSection_le_of_hasDerivWords {I L : Type}
     [Fintype I] [Fintype L] {P c Λ : ℝ} {Z : 𝔰.FrameMatrix} (hP : 8 * 𝔰.r ≤ P) (hc : 0 < c)
     (h_disc : ∀ Y ∈ ball Z (P ^ 6)⁻¹, c ≤ gramDiscReal Y)
     (h_cell : ∀ Y ∈ ball Z (P ^ 6)⁻¹, IsBoundedInCell Y P)
@@ -612,31 +617,32 @@ theorem New.RealPlace.lintegral_gramSection_le_of_hasDerivWords {𝔰 : Shape} {
     _ ≤ .ofReal ((P ^ 275) ^ (2 * 𝔰.n ^ 2)) * K := by gcongr
     _ = _ := by rw [← pow_mul, show 275 * (2 * 𝔰.n ^ 2) = 550 * 𝔰.n ^ 2 by ring]
 
+variable (𝔰) in
 /-- The letters `((a, b), c, d)` that index the derivatives of a convolution on `G₁`: `(a, b)` is
 the matrix unit along which the function is differentiated, and `c`, `d` select the entries of `y`
 and `y⁻¹` that the weight gains. -/
-abbrev New.Shape.ConvolutionDerivIndex (𝔰 : Shape) : Type :=
+abbrev New.Shape.ConvolutionDerivIndex : Type :=
   (𝔰.BesselIndex × 𝔰.BesselIndex) × 𝔰.BesselIndex × 𝔰.BesselIndex
 
 /-- The weight on `G₁` attached to a word, starting from `φ` at the empty word: the letter
 `((a, b), c, d)` multiplies the weight at `y` by the entry `(a, d)` of `y⁻¹` and the entry `(c, b)`
 of `y`, over `R ^ 2`. -/
-noncomputable def New.RealPlace.convolutionWeight {𝔰 : Shape} (R : ℝ) (φ : 𝔰.G₁ → ℂ) :
+noncomputable def New.RealPlace.convolutionWeight (R : ℝ) (φ : 𝔰.G₁ → ℂ) :
     List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ
   | [] => φ
   | ((a, b), c, d) :: i => fun y ↦ convolutionWeight R φ i y * (y⁻¹.val a d * y.val c b / R ^ 2)
 
-lemma New.RealPlace.convolutionWeight_nil {𝔰 : Shape} (R : ℝ) (φ : 𝔰.G₁ → ℂ) :
+lemma New.RealPlace.convolutionWeight_nil (R : ℝ) (φ : 𝔰.G₁ → ℂ) :
     convolutionWeight R φ [] = φ :=
   rfl
 
-lemma New.RealPlace.convolutionWeight_cons {𝔰 : Shape} (R : ℝ) (φ : 𝔰.G₁ → ℂ)
+lemma New.RealPlace.convolutionWeight_cons (R : ℝ) (φ : 𝔰.G₁ → ℂ)
     (a b c d : 𝔰.BesselIndex) (i : List 𝔰.ConvolutionDerivIndex) (y : 𝔰.G₁) :
     convolutionWeight R φ (((a, b), c, d) :: i) y =
       convolutionWeight R φ i y * (y⁻¹.val a d * y.val c b / R ^ 2) :=
   rfl
 
-lemma New.RealPlace.measurable_convolutionWeight {𝔰 : Shape} (R : ℝ) {φ : 𝔰.G₁ → ℂ}
+lemma New.RealPlace.measurable_convolutionWeight (R : ℝ) {φ : 𝔰.G₁ → ℂ}
     (hφ : Measurable φ) (i : List 𝔰.ConvolutionDerivIndex) :
       Measurable (convolutionWeight R φ i) := by
   induction i with
@@ -654,7 +660,7 @@ lemma New.RealPlace.measurable_convolutionWeight {𝔰 : Shape} (R : ℝ) {φ : 
 `R`. The weight `convolutionWeight R φ i` at `y` is `φ y` times one factor for each letter of the
 word `i`: an entry of `y⁻¹` times an entry of `y`, divided by `R ^ 2`. Its norm at `y` is at most
 `‖φ y‖`. -/
-lemma New.RealPlace.norm_convolutionWeight_le {𝔰 : Shape} {R : ℝ} (hR : 0 < R) {φ : 𝔰.G₁ → ℂ}
+lemma New.RealPlace.norm_convolutionWeight_le {R : ℝ} (hR : 0 < R) {φ : 𝔰.G₁ → ℂ}
     (hφ_supp : ∀ y : 𝔰.G₁, φ y ≠ 0 → ‖(y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ R)
     (i : List 𝔰.ConvolutionDerivIndex) (y : 𝔰.G₁) : ‖convolutionWeight R φ i y‖ ≤ ‖φ y‖ := by
   induction i with
@@ -685,7 +691,7 @@ Suppose further that for all `a`, `b`, `c`, `d : 𝔰.BesselIndex`,
 Then `s ↦ ψ i y • V (i.map Prod.fst) (γ s * y)` (for `s : ℝ`) has derivative
 `∑ l : 𝔰.ConvolutionDerivIndex, (R ^ 2 • X) l.2.2 l.2.1 • ψ (l :: i) y •
 V ((l :: i).map Prod.fst) (γ t * y)` at `t`. -/
-private lemma New.RealPlace.hasDerivAt_smul_comp_mul_right {𝔰 : Shape} {I : Type} [Fintype I]
+private lemma New.RealPlace.hasDerivAt_smul_comp_mul_right {I : Type} [Fintype I]
     {R : ℝ} (hR : 0 < R)
     {V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)}
     {ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ}
@@ -728,7 +734,7 @@ which the weight gains an entry of `y⁻¹` and an entry of `y`. If the integrab
 these factors divided by `R ^ 2`, the integrals `W i g = ∫ ψ i y • V (i.map Prod.fst) (g y)` satisfy
 `HasDerivWords W (R ^ 2)`: along a curve with `γ' = γ X` and `‖X‖ ≤ C` the derivative of `W i ∘ γ`
 exists and has norm at most `R ^ 2 C ∑ l, ‖W (l :: i) γ‖`, over the letters `l = ((a, b), c, d)`. -/
-lemma New.RealPlace.hasDerivWords_integral {𝔰 : Shape} {I : Type} [Fintype I] {R : ℝ} (hR : 0 < R)
+lemma New.RealPlace.hasDerivWords_integral {I : Type} [Fintype I] {R : ℝ} (hR : 0 < R)
     {V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)}
     (V_bounded : ∀ w : List 𝔰.EntryIndex, IsBoundedMeasurable (V w))
     (V_deriv : ∀ (w : List 𝔰.EntryIndex) (γ : ℝ → 𝔰.G₁)
@@ -795,7 +801,7 @@ complex `n × n` matrix (`FrameMatrix`) such that every `Y` within `P⁻⁶` of 
 exceeds `P ^ 20`. Then the integral of `‖∫ φ y • F (γ_Z (u h)⁻¹ y)‖ ^ 2` over the `ω = (h, u)` in
 `U(κ) × 𝖴⁰` with `‖u‖ ≤ P ^ 20` (`fixerBall`), for Haar measure times
 `openCellConst * c ^ (|κ| - 1)` (`fixerMeasure`), is at most `P ^ (2000 n ^ 2) D ∫ ‖φ‖ ^ 2`. -/
-theorem New.RealPlace.lintegral_gramSection_integral_le {𝔰 : Shape} {I : Type} [Fintype I]
+theorem New.RealPlace.lintegral_gramSection_integral_le {I : Type} [Fintype I]
     [DecidableEq I] {P c : ℝ} {D : ENNReal} {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
     {F : 𝔰.G₁ → EuclideanSpace ℂ I} {Z : 𝔰.FrameMatrix} (hP : 8 * 𝔰.r ≤ P)
     (hF_schur : HasSchurBound F rep P D) (hc : 0 < c)
