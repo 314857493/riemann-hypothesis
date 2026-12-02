@@ -105,7 +105,11 @@ lemma IsTameGeneratorFamily.dvd_eval_cyclotomicInv_sub_one {ν : ℕ} {w : K →
     (hw.cyclotomicInv_withConjInv_eq_one_and_dvd O k).2 e
   simpa [hH] using h_dvd.trans (sub_dvd_eval_sub _ 1 H)
 
-lemma normLength_addVal_pow {O : CoeffRing ℓ} (m : ℕ) :
+section CoeffRingValuation
+
+variable {O : CoeffRing ℓ}
+
+lemma normLength_addVal_pow (m : ℕ) :
     O.normLength (addVal O (ℓ ^ m)) = m := by
   simp [normLength_addVal]
 
@@ -120,7 +124,7 @@ valuation of `ℓ ^ sep`. Let each `odd e` be at most the valuation in `O` of th
 `oddClassBound D`. After scaling by `normLength`, which gives `O/ℓ` length 1, let the losses add up
 to at most `loc`, `selT ≤ sel` and `tame ≤ 2 ram + 8 D.f v`. Then `ellVal d + 2 v ≤ sel + 2 t'
 ram + loc + denominatorError D ℓ`. -/
-lemma ellVal_add_le_of_addVal_le {O : CoeffRing ℓ} {t' h k nTest nDetect : ℕ} (ht' : t' ≤ D.t)
+lemma ellVal_add_le_of_addVal_le {t' h k nTest nDetect : ℕ} (ht' : t' ≤ D.t)
     (h_le : h ≤ padicValNat ℓ D.chosenGroupOrder)
     (h_points : (k + nTest) * (D.halfGap * h) ≤ D.halfGap ^ 22 * h)
     (h_detect : nDetect ≤ 2 * (k + nTest))
@@ -149,6 +153,8 @@ lemma ellVal_add_le_of_addVal_le {O : CoeffRing ℓ} {t' h k nTest nDetect : ℕ
       grw [h_val, add_assoc,
         mul_padicValNat_add_le_add_denominatorError ht' h_le h_points h_detect h_tame]
     _ = sel + 2 * t' * ram + loc + denominatorError D ℓ := by ring
+
+end CoeffRingValuation
 
 /-- Models over a large coefficient ring. Fix an isomorphism `ℂ ≃ ℚ̄_ℓ` (`PadicIso ℓ`); `intQpBar ℓ`
 is the ring of integers of `ℚ̄_ℓ`. Let the `u x` be conjugate self-dual, and for `x ∈ 𝓧` let `u x`
