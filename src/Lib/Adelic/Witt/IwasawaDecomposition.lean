@@ -384,8 +384,7 @@ lemma exists_mem_maxCompact_mul_eq_of_isotropic {X Y : Matrix n p (𝔸 E)}
   have inf_iso {Z : Matrix n p (𝔸 E)} (hZ : Zᴴ * stdForm E s * Z = 0)
       (w : NumberField.InfinitePlace E) :
       (Z.map (evalInf w))ᴴ * signMatrix s * Z.map (evalInf w) = 0 := by
-    have hs : (stdForm E s).map (evalInf w) = signMatrix s := by simp [stdForm, signMatrix]
-    rw [← hs, ← conjTranspose_map (evalInf w) (fun _ ↦ rfl), ← Matrix.map_mul, ← Matrix.map_mul, hZ]
+    rw [Matrix.mul_assoc, conjTranspose_map_evalInf_mul_signMatrix_mul, ← Matrix.mul_assoc, hZ]
     simp
   have fin_iso {Z : Matrix n p (𝔸 E)} (hZ : Zᴴ * stdForm E s * Z = 0) :
       (Z.map fin)ᴴ * Z.map fin = 0 := by

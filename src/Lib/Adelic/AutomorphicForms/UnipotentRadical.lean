@@ -6,6 +6,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+public import Lib.Adelic.Unitary.GramMatrix
 public import Lib.Adelic.AutomorphicForms.RealConvolution
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.DiscreteSeries.CuspKernel
@@ -76,16 +77,6 @@ noncomputable def unipotentRadical {E n : Type*} [Field E] [CMType E] [Fintype n
   (dilationGroup (m := n) a).comap (G.toUnitary.toMonoidHom.prod 1)
 
 section Radical
-
-/-- The pairing `xᴴ (stdForm E s) y` of two adelic matrices, read at an infinite place `w`, is the
-pairing of their components at `w` for the diagonal matrix of the signs `s`. -/
-theorem conjTranspose_map_evalInf_mul_signMatrix_mul {E n : Type*} {s : n → ℤˣ} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] (w : InfinitePlace E) (x y : Matrix n n (𝔸 E)) :
-    (x.map (evalInf w))ᴴ * (signMatrix s * y.map (evalInf w)) =
-      (xᴴ * (stdForm E s * y)).map (evalInf w) := by
-  have h_form : (stdForm E s).map (evalInf w) = signMatrix s := by simp [stdForm, signMatrix]
-  have h_star : xᴴ.map (evalInf w) = (x.map (evalInf w))ᴴ := rfl
-  rw [Matrix.map_mul, Matrix.map_mul, h_form, h_star]
 
 variable {E n : Type*} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {a : Matrix n n (𝔸 E)}
