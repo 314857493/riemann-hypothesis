@@ -302,13 +302,13 @@ open NumberField
 
 variable {E n n' : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype n']
   [DecidableEq n'] [WeilData E] {s : n → ℤˣ} {s' : n' → ℤˣ} {S : Space E n s} {T : Space E n' s'}
-  {a b : AutChar E} {𝔪 : Modulus E}
+  {a b : AutChar E} {𝔪 : Modulus E} {e : InfinitePlace E → ℤ}
+  {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
 
 /-- Let the character `b` have weight `e` and tame part `ψ`, trivial at the places outside `𝔪`. Then
 the theta kernel `modKernel` does not change under right translation of the first variable by an
 integral finite point `k` that reduces to `1` modulo `𝔪`. -/
-lemma modKernel_mul_of_reductionGL_eq_one {e : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} (hb : AutChar.HasWeight b e ψ)
+lemma modKernel_mul_of_reductionGL_eq_one (hb : AutChar.HasWeight b e ψ)
     (hψ : ∀ w : FinPlace E, w ∉ 𝔪.places → ψ w = 1) {k : stdLevel E n} (hk : 𝔪.reductionGL k = 1)
     (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ)
     (g : G E s) (h : G E s') :
@@ -321,8 +321,7 @@ lemma modKernel_mul_of_reductionGL_eq_one {e : InfinitePlace E → ℤ}
 /-- Let the character `b` have weight `e` and tame part `ψ`, trivial at the places outside `𝔪`. If
 `F` is a rapidly decreasing automorphic function, then so is the product of `F` with the theta
 kernel `g ↦ modKernel S T a b 𝔪 Ψ Q g h`. -/
-lemma mul_modKernel_mem_rapidFunctions {F : G E s → ℂ} {e : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} (hb : AutChar.HasWeight b e ψ)
+lemma mul_modKernel_mem_rapidFunctions {F : G E s → ℂ} (hb : AutChar.HasWeight b e ψ)
     (hψ : ∀ w : FinPlace E, w ∉ 𝔪.places → ψ w = 1) (hF : F ∈ S.rapidFunctions)
     (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ)
     (h : G E s') :
@@ -343,7 +342,6 @@ lemma mul_modKernel_mem_rapidFunctions {F : G E s → ℂ} {e : InfinitePlace E 
 `ψ`, trivial at the places outside `𝔪`. If `F` is a rapidly decreasing automorphic function of
 level `N`, then so is the product of `F` with the theta kernel `g ↦ modKernel S T a b 𝔪 Ψ Q g h`. -/
 lemma mul_modKernel_mem_rapidOfLevel {N : 𝓞 E} {F : G E s → ℂ} (h𝔪 : 𝔪.ideal = Ideal.span {N})
-    {e : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
     [hb : AutChar.HasWeight b e ψ] (hψ : ∀ w : FinPlace E, w ∉ 𝔪.places → ψ w = 1)
     (hF : F ∈ rapidOfLevel S N) (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ)
     (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ) (h : G E s') :
