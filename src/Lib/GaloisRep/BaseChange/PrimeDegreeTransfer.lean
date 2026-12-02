@@ -58,6 +58,10 @@ open NumberField Filter Module End Gf Submodule Set
 variable {E E' n : Type _} [Field E] [CMType E] [Field E'] [Algebra E E'] [CMTypeOver E E']
   [Fintype n] [DecidableEq n]
 
+section BaseChangeDefs
+
+variable (μ : (𝔸f E)ˣ →* ℂˣ)
+
 /-- `f'` is a weak base change of `f` off the set `Z` of places of `E`: `Z` is finite, and for every
 place `w` of `E` outside `Z ∪ Z̄` and every place `u` of `E'` above `w`,
 * if `w` is unramified in the step (`New.IsStepUnramifiedAt`) and `f` is spherical at `w`, then
@@ -66,7 +70,7 @@ place `w` of `E` outside `Z ∪ Z̄` and every place `u` of `E'` above `w`,
   norm of `w` and is moved by every `σ ≠ 1`) and split, then for every Hecke polynomial `P` of `f`
   at `w` (`New.HasHeckePolyAt`) the place `u` is split and `P` is a Hecke polynomial of `f'` at
   `u`. -/
-def IsWeakBaseChange (μ : (𝔸f E)ˣ →* ℂˣ) {M M' : Type} (Z : Set (FinPlace E))
+def IsWeakBaseChange {M M' : Type} (Z : Set (FinPlace E))
     (f : Gf E n → M → ℂ) (f' : Gf E' n → M' → ℂ) : Prop :=
   Z.Finite ∧ ∀ w : FinPlace E, w ∉ Z.conjClosure → ∀ u : FinPlace E', u.below E = w →
     (IsStepUnramifiedAt E' μ w → f ∈ sphericalAt (rightRegular ℂ (Gf E n) (M → ℂ)) w →
@@ -86,7 +90,7 @@ places of `E'` above `Z`) such that
 * some level `K` between the preimage of `L'` and the integral level above `Z` has split
   `σ`-cocycles (`New.CocyclesSplit`), and for `j ∈ P` the pair `(F j ∘ r, F' j ∘ r')` matches above
   `Z` at level `K`. -/
-def IsLocalMatching (μ : (𝔸f E)ˣ →* ℂˣ) (Z : Set (FinPlace E)) {G G' J : Type*} [Group G]
+def IsLocalMatching (Z : Set (FinPlace E)) {G G' J : Type*} [Group G]
     [Group G'] (a : G →* Gf E n) (a' : G' →* Gf E' n) (L : Subgroup G) (L' : Subgroup G')
     (P : Set J) (F : J → G → ℂ) (F' : J → G' → ℂ) : Prop :=
   ∃ σ ≠ (1 : Gal(E'/E)), ∃ (r : Gf E n →* G) (r' : Gf E' n →* G'),
@@ -100,6 +104,8 @@ def IsLocalMatching (μ : (𝔸f E)ˣ →* ℂˣ) (Z : Set (FinPlace E)) {G G' J
     ∃ K ∈ Icc (L'.comap r') (localLevel n (placesAbove E' Z)),
       CocyclesSplit (finrank E E') (idem (placesAbove E' Z)) K (galoisGf σ) ∧
       P ⊆ {j : J | IsMatchingPairAbove σ μ Z K (F j ∘ r) (F' j ∘ r')}
+
+end BaseChangeDefs
 
 variable {μ : (𝔸f E)ˣ →* ℂˣ}
 
