@@ -649,7 +649,6 @@ lemma fittingIdeal.exists_ge_mul_prod_mem {J : Type*} [LinearOrder J] {I : Finse
     obtain ⟨K, hNK, hsK, hK⟩ := ih fun j hj K hNK h_below ↦ by
       refine h_step j (Finset.mem_insert_of_mem hj) K hNK fun i hi ↦ h_below ?_
       -- The new index `e` is larger than `j`, so `i ≠ e`.
-      have hje : j < e := h_max j hj
       grind
     have he : r e • v e ∈ K := h_step e (Finset.mem_insert_self e s) K hNK fun i ⟨hi, hie⟩ ↦
       hsK ((Finset.mem_insert.1 hi).resolve_left (ne_of_lt hie))
