@@ -38,14 +38,18 @@ namespace New.Filling
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰} {γ : S.G E}
   {j : Fin (𝔰.ϱ + 2)}
 
+section LinkVectors
+
+variable (γ)
+
 /-- The two vectors `z⁺` and `Υ_γ⁻¹ z⁺` of the positive space `X₀ ⊥ E z⁺`, as columns. Here
 `Υ_γ = linkIsometry γ` is the link isometry of `γ`, and `inr ()` is the index of `z⁺`. -/
-def linkVectors (γ : S.G E) : Matrix 𝔰.MiddleIndex (Fin 2) E :=
+def linkVectors : Matrix 𝔰.MiddleIndex (Fin 2) E :=
   (of ![Pi.single (inr ()) 1, (linkIsometry γ).symm (Pi.single (inr ()) 1)])ᵀ
 
 /-- The products of a vector `a` of `X₀ ⊥ E z⁺` with `z⁺` and `Υ_γ⁻¹ z⁺` are `N` times the
 `z⁺`-coordinates of `a` and of `Υ_γ a`, where `Υ_γ` is the link isometry of `γ`. -/
-lemma linkVectors_mulVec (γ : S.G E) (a : 𝔰.MiddleIndex → E) :
+lemma linkVectors_mulVec (a : 𝔰.MiddleIndex → E) :
     ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ a =
       ![S.N * a (inr ()), S.N * linkIsometry γ a (inr ())] := by
   have h_single (b : 𝔰.MiddleIndex → E) :
@@ -63,7 +67,7 @@ lemma linkVectors_mulVec (γ : S.G E) (a : 𝔰.MiddleIndex → E) :
 
 /-- Vectors in the image under `inclPositive E 𝔰` of `X₀^γ = X₀ ∩ Υ_γ⁻¹ X₀` (`linkedX₀ γ`) are
 orthogonal, for `S.positiveGram`, to `z⁺` and `Υ_γ⁻¹ z⁺` in `X₀ ⊥ E z⁺`. -/
-theorem linkVectors_mulVec_eq_zero_of_mem_map (γ : S.G E) {a : 𝔰.MiddleIndex → E}
+theorem linkVectors_mulVec_eq_zero_of_mem_map {a : 𝔰.MiddleIndex → E}
     (ha : a ∈ (linkedX₀ γ).map (inclPositive E 𝔰)) :
     ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ a = 0 := by
   obtain ⟨v, hv, rfl⟩ := ha
@@ -72,7 +76,7 @@ theorem linkVectors_mulVec_eq_zero_of_mem_map (γ : S.G E) {a : 𝔰.MiddleIndex
 
 /-- A vector `y` is orthogonal to the frame `(γ e₁, …, γ e_ϱ, γ z)` if and only if the coordinates
 of `γ⁻¹ y` at the dual basis vectors `e*_a` and at `z` vanish. -/
-lemma frameImage_conjTranspose_mulVec_eq_zero_iff (γ : S.G E) (y : 𝔰.BesselIndex → E) :
+lemma frameImage_conjTranspose_mulVec_eq_zero_iff (y : 𝔰.BesselIndex → E) :
     ((frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram) *ᵥ y = 0 ↔
       (∀ a : Fin 𝔰.ϱ,
         ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) (eStar a) = 0) ∧
@@ -91,6 +95,8 @@ lemma frameImage_conjTranspose_mulVec_eq_zero_iff (γ : S.G E) (y : 𝔰.BesselI
   rw [h_move, funext_iff, Fin.forall_fin_succ']
   simp only [Function.comp_apply, h_dual, h_z]
   simp [S.N_prime.ne_zero]
+
+end LinkVectors
 
 /-- Let `γ` have a cell rank `j` (`HasCellRank`): it is in the normal form
 `NormOnePairOccursFrom j γ`, the leading minor of order `j` of the products of the frame with its

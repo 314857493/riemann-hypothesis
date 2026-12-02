@@ -129,16 +129,20 @@ instance : Infinite (unitary E) := by
   -- The difference `y - star y = z - star z` is nonzero and does not depend on `k`.
   simpa [hz.ne_zero] using hkl
 
+section CayleyTransform
+
+variable {K : Type*}
+
 /-- The Cayley transform `(1 - A) (1 + A)⁻¹` of a square matrix
 (`0` if `1 + A` is not invertible). -/
-noncomputable def _root_.New.cayleyTransform {K : Type*} [CommRing K] (A : Matrix n n K) :
+noncomputable def _root_.New.cayleyTransform [CommRing K] (A : Matrix n n K) :
     Matrix n n K :=
   (1 - A) * (1 + A)⁻¹
 
 /-- The Cayley transform is an involution where it is defined: if `2 ≠ 0` in `K` and `1 + A` is
 invertible and `C` is the transform of `A`, then `1 + C` is invertible and the transform of `C` is
 `A`. -/
-lemma _root_.New.cayleyTransform_cayleyTransform {K : Type*} [Field K] (h_two : (2 : K) ≠ 0)
+lemma _root_.New.cayleyTransform_cayleyTransform [Field K] (h_two : (2 : K) ≠ 0)
     {A : Matrix n n K} (hA : (1 + A).det ≠ 0) :
     (1 + cayleyTransform A).det ≠ 0 ∧ cayleyTransform (cayleyTransform A) = A := by
   -- `(1 + C) (1 + A) = 2` and `(1 - C) (1 + A) = 2 A`.
@@ -151,7 +155,7 @@ lemma _root_.New.cayleyTransform_cayleyTransform {K : Type*} [Field K] (h_two : 
     by rw [cayleyTransform, inv_eq_right_inv h_add, h_sub]⟩
 
 /-- The two factors of the Cayley transform commute. -/
-lemma _root_.New.cayleyTransform_eq_inv_mul {K : Type*} [CommRing K] (A : Matrix n n K) :
+lemma _root_.New.cayleyTransform_eq_inv_mul [CommRing K] (A : Matrix n n K) :
     cayleyTransform A = (1 + A)⁻¹ * (1 - A) := by
   have h_comm : Commute (1 - A) (1 + A) :=
     (Commute.one_left _).sub_left ((Commute.one_right A).add_right (Commute.refl A))
@@ -161,7 +165,7 @@ lemma _root_.New.cayleyTransform_eq_inv_mul {K : Type*} [CommRing K] (A : Matrix
 /-- The Cayley transform of an isometry is skew. Here `B` stands for the conjugate transpose of
 `A`: if `B J A = J` with `J` and `1 + A` invertible, then `1 + B` is invertible and the
 transforms `A'`, `B'` satisfy `B' J = -J A'`. -/
-lemma _root_.New.cayleyTransform_mul_eq_neg {K : Type*} [Field K] {A B J : Matrix n n K}
+lemma _root_.New.cayleyTransform_mul_eq_neg [Field K] {A B J : Matrix n n K}
     (h_gram : B * J * A = J) (hJ : J.det ≠ 0) (hA : (1 + A).det ≠ 0) :
     (1 + B).det ≠ 0 ∧ cayleyTransform B * J = -(J * cayleyTransform A) := by
   have h_add : (1 + B) * J * A = J * (1 + A) := by simp [add_mul, mul_add, h_gram, add_comm]
@@ -176,15 +180,17 @@ lemma _root_.New.cayleyTransform_mul_eq_neg {K : Type*} [Field K] {A B J : Matri
     _ = -(J * cayleyTransform A) := by simp [h_cross, cayleyTransform, Matrix.mul_assoc, hB]
 
 /-- The Cayley transform commutes with maps of fields. -/
-lemma _root_.New.cayleyTransform_map {K L : Type*} [Field K] [Field L] (φ : K →+* L)
+lemma _root_.New.cayleyTransform_map {L : Type*} [Field K] [Field L] (φ : K →+* L)
     (A : Matrix n n K) : (cayleyTransform A).map φ = cayleyTransform (A.map φ) := by
   simp [cayleyTransform, map_nonsing_inv, Matrix.map_add, Matrix.map_sub]
 
 /-- The Cayley transform is continuous where `1 + A` is invertible. -/
-lemma _root_.New.continuousAt_cayleyTransform {K : Type*} [NormedField K] {A : Matrix n n K}
+lemma _root_.New.continuousAt_cayleyTransform [NormedField K] {A : Matrix n n K}
     (hA : (1 + A).det ≠ 0) : ContinuousAt cayleyTransform A :=
   (continuousAt_const.sub continuousAt_id).mul
     ((continuousAt_const.add continuousAt_id).matrix_inv hA)
+
+end CayleyTransform
 
 /-- The part of a rational matrix `C` that is skew for the form `J = V.J`, namely
 `(C - J⁻¹ Cᴴ J) / 2`. -/

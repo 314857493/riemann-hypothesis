@@ -408,10 +408,14 @@ lemma exists_isIntBounded_sub_map {N : ℕ} [NeZero N]
   exact ⟨f, fun c ↦ ⟨fun i j ↦ f_int (c i j),
     fun w ↦ l2_opNorm_le_of_apply fun i j ↦ by simpa using f_near (c i j) w⟩⟩
 
+namespace Space
+
+variable (W : Space E n s)
+
 /-- If `Y e + 2 M b Xᴴ J = 1` over `E`, so that the orthogonal of the columns of
 `X` lies in the span of those of `Y`, the same relation holds for their images in the adelic frame
 of `W`, in which the form is `stdForm E s`. -/
-lemma Space.adelicCoords_mul_add_mul_eq_one (W : Space E n s) {X Y e b : Matrix n n E} {M : ℕ}
+lemma adelicCoords_mul_add_mul_eq_one {X Y e b : Matrix n n E} {M : ℕ}
     (h_one : Y * e + algebraMap E (Matrix n n E) (2 * M) * b * (Xᴴ * W.J) = 1) :
     W.adelicCoords Y * (e.map toAdele * W.x.val) +
       2 * W.adelicCoords b * M * (W.adelicCoords X)ᴴ * stdForm E s = 1 := by
@@ -422,7 +426,7 @@ lemma Space.adelicCoords_mul_add_mul_eq_one (W : Space E n s) {X Y e b : Matrix 
 
 /-- The rational matrix `radicalElem W.J (P Xᴴ)`, read in the adelic frame of `W`, is the element
 `radicalElem` for the standard form with the adelic coordinates of `P` and `X` as parameters. -/
-lemma Space.map_radicalElem (W : Space E n s) (P X : Matrix n n E) :
+lemma map_radicalElem (P X : Matrix n n E) :
     (radicalElem W.J (P * Xᴴ)).map toAdele =
       W.x.val * radicalElem (stdForm E s) (W.adelicCoords P * (W.adelicCoords X)ᴴ) * W.x⁻¹.val := by
   simp [Space.adelicCoords, radicalElem, W.map_J, Matrix.map_add, Matrix.map_sub, two_mul, mul_sub,
@@ -430,11 +434,12 @@ lemma Space.map_radicalElem (W : Space E n s) (P X : Matrix n n E) :
 
 /-- Let `p` and `a` be the adelic coordinates of rational matrices `P` and `X`. A point `x` with
 matrix `radicalElem (stdForm E s) (p aᴴ)` is a rational point of `W`. -/
-lemma Space.mem_Gamma_of_adeleMatrix_eq_radicalElem (W : Space E n s) (P X : Matrix n n E)
-    {x : G E s}
+lemma mem_Gamma_of_adeleMatrix_eq_radicalElem (P X : Matrix n n E) {x : G E s}
     (hx : x.adeleMatrix = radicalElem (stdForm E s) (W.adelicCoords P * (W.adelicCoords X)ᴴ)) :
     x ∈ W.Γ :=
   W.mem_Gamma_iff_range.2 (mem_ratMatrices.1 ⟨_, (W.map_radicalElem P X).trans (by rw [hx])⟩)
+
+end Space
 
 /-- Reduction by a rational point. Let `Xᴴ J X = Xᴴ J Y = 0` and `Y e + 2 M b Xᴴ J = 1` over `E`,
 so that the columns of `X` span an isotropic subspace `A` and those of `Y` span `A^⊥`, and let `a`,
