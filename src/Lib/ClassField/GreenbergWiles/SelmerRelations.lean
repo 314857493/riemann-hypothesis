@@ -1,6 +1,5 @@
 module
 
-import TauCeti.NumberTheory.NumberField.ResidueDegree
 import Mathlib.FieldTheory.Galois.Profinite
 public import Lib.ClassField.GreenbergWiles.SplitPrimeReciprocity
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
@@ -208,12 +207,10 @@ lemma exists_dvd_coprime_sup_idelesUnitOff_eq_top (U : OpenNormalSubgroup Gal(Ω
   have mem_large {F : Type} [Field F] [NumberField F] {T : Set (FinPlace F)} (hT : T.Finite)
       (hTp : ∀ v ∈ T, ↑p ∉ v.asIdeal) : ∀ᶠ k : ℕ in atTop, ∀ v ∈ T, ↑(Q k) ∈ v.asIdeal := by
     refine hT.eventually_all.2 fun v hv ↦ ?_
-    have mem_iff (n : ℕ) : (n : 𝓞 F) ∈ v.asIdeal ↔ TauCeti.rationalPrimeBelow v ∣ n :=
-      Ideal.dvd_span_singleton.symm.trans (v.asIdeal_dvd_span_natCast_iff n)
-    have hr := TauCeti.prime_rationalPrimeBelow v
-    have hrp : (TauCeti.rationalPrimeBelow v).Coprime p :=
-      hr.coprime_iff_not_dvd.2 fun h ↦ hTp v hv ((mem_iff p).2 h)
-    exact (dvd_large hr.ne_zero hrp).mono fun k hk ↦ (mem_iff _).2 hk
+    obtain ⟨r, -, -, hr_mem, hr, -⟩ := v.asIdeal.exists_prime_and_absNorm_eq_pow
+    have hrp : r.Coprime p :=
+      hr.coprime_iff_not_dvd.2 fun h ↦ hTp v hv (v.asIdeal.mem_of_dvd h.natCast hr_mem)
+    exact (dvd_large hr.ne_zero hrp).mono fun k hk ↦ v.asIdeal.mem_of_dvd hk.natCast hr_mem
   -- Only finitely many fields lie between `K` and the field of `U`,
   let E : IntermediateField K Ω := fixedFieldOf U.toOpenSubgroup.toSubgroup
   have : Finite (IntermediateField K E) :=
