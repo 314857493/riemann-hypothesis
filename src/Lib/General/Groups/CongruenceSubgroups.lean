@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 public import TauCeti.Data.Matrix.Countable
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.MeasureTheory.Constructions.Polish.Units
@@ -206,12 +207,9 @@ attribute [simp] val_transposeGL
 
 /-- For distinct indices i, j and a in R, the element 1 + aE_{ij} of GL_n(R), with inverse
 1 − aE_{ij}. -/
-@[simps -isSimp]
-def transvectionGL {i j : n} (h : i ≠ j) (a : R) : GL n R where
-  val := transvection i j a
-  inv := transvection i j (-a)
-  val_inv := by simp [transvection_mul_transvection_same, h]
-  inv_val := by simp [transvection_mul_transvection_same, h]
+@[simps! -isSimp]
+def transvectionGL {i j : n} (h : i ≠ j) (a : R) : GL n R :=
+  Matrix.GeneralLinearGroup.transvection i j h a
 
 attribute [simp] val_transvectionGL
 
