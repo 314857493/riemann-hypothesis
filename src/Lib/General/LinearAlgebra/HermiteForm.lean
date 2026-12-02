@@ -7,9 +7,9 @@ public import Lib.General.LinearAlgebra.IntegralLattices
 
 We reduce the columns and rows of matrices over a ring `A` by invertible matrices over a subring
 `R`, under the hypothesis `New.IsValuationPair`. It says that any two elements `a, b` of `A` are
-`R`-multiples of `a - e * (a - b)` for some idempotent `e` of `R`. It holds for a valuation domain
-`A` with `R = ⊤`. For a field with a valuation into an ordered group with zero, we bound the entries
-of matrix products and give a determinant test for integral invertible matrices.
+`R`-multiples of `a - e * (a - b)` for some idempotent `e` of `R`. It holds for `R = ⊤` whenever
+divisibility in `A` is total. For a field with a valuation into an ordered group with zero, we bound
+the entries of matrix products and give a determinant test for integral invertible matrices.
 
 ## Main definitions and results
 
@@ -59,9 +59,8 @@ lemma transvectionGL_mem_intGL {i j : n} {a : A} (hij : i ≠ j) (ha : a ∈ R) 
   refine mem_intGL.2 ⟨fun r c ↦ ?_, fun r c ↦ ?_⟩ <;>
     aesop (add simp [Matrix.one_apply, single, transvection, transvectionGL])
 
-/-- A valuation domain `A` with the subring `R = ⊤` is a valuation pair: any two elements `a`, `b`
-are multiples of `a - e * (a - b)` for some idempotent `e`. -/
-lemma isValuationPair_top [IsDomain A] [ValuationRing A] : IsValuationPair (⊤ : Subring A) :=
+/-- If divisibility in `A` is total, then `A` is a valuation pair with its top subring. -/
+lemma isValuationPair_top [PreValuationRing A] : IsValuationPair (⊤ : Subring A) :=
   isValuationPair_iff.mpr Subring.isValuationPair_top
 
 /-- Let `(A, R)` be a valuation pair: any `u, v` in `A` are `R`-multiples of `u - e * (u - v)` for
