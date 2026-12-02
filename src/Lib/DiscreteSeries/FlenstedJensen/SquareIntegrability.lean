@@ -743,13 +743,13 @@ theorem toL2_injective : Function.Injective hg.toL2 := by
 section Instances
 
 omit hg
-variable [hg : l.HasLargeGap A]
+variable [hg' : l.HasLargeGap A]
 
 /-- The norm that `U(𝔤) c_λ` inherits from `L²` through `toL2`. -/
-instance : NormedAddCommGroup l.DsModule := .induced _ _ hg.toL2 hg.toL2_injective
+instance : NormedAddCommGroup l.DsModule := .induced _ _ hg'.toL2 hg'.toL2_injective
 
 /-- The inner product that `U(𝔤) c_λ` inherits from `L²` through `toL2`. -/
-instance : InnerProductSpace ℂ l.DsModule := .induced hg.toL2
+instance : InnerProductSpace ℂ l.DsModule := .induced hg'.toL2
 
 end Instances
 
