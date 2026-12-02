@@ -420,6 +420,11 @@ lemma IsIntMatrix.mulVec {v : n → A} (hM : IsIntMatrix R M) (hv : v ∈ intVec
     M *ᵥ v ∈ intVectors R m :=
   fun i ↦ R.sum_mem fun j _ ↦ R.mul_mem (hM i j) (hv j)
 
+/-- An integral row multiplied on the right by a matrix with entries in `R` has entries in `R`. -/
+lemma IsIntMatrix.vecMul {M : Matrix n m A} {v : n → A} (hM : IsIntMatrix R M)
+    (hv : v ∈ intVectors R n) : v ᵥ* M ∈ intVectors R m := by
+  simpa only [mulVec_transpose] using hM.transpose.mulVec hv
+
 /-- The product of two matrices with integral entries has integral entries. -/
 lemma IsIntMatrix.mul {N : Matrix n l A} (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) :
     IsIntMatrix R (M * N) :=
@@ -596,6 +601,12 @@ lemma _root_.Membership.mem.isIntMatrix_inv (hk : k ∈ intGL n R) : IsIntMatrix
 lemma mulVec_mem_intVectors_iff (hk : k ∈ intGL n R) {w : n → A} :
     k *ᵥ w ∈ intVectors R n ↔ w ∈ intVectors R n :=
   ⟨fun hw ↦ by simpa using hk.isIntMatrix_inv.mulVec hw, hk.isIntMatrix.mulVec⟩
+
+/-- If `k` and its inverse have entries in `R`, the row `w k` is integral if and only if `w` is. -/
+lemma vecMul_mem_intVectors_iff (hk : k ∈ intGL n R) {w : n → A} :
+    w ᵥ* k.val ∈ intVectors R n ↔ w ∈ intVectors R n := by
+  rw [← mulVec_transpose k.val w]
+  exact mulVec_mem_intVectors_iff ((transposeGL_mem_intGL_iff k).2 hk)
 
 variable {u : Aˣ} [StarRing A] {J : Matrix n n A} {T : 𝔰.Form A} {x : U J}
 

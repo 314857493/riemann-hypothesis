@@ -115,16 +115,6 @@ lemma IsLowestTerm.coeff_mul_right {w : X → ℕ}
 
 end LowestTerm
 
-/-- A series with constant term `1` has lowest term `1 = 1 z ^ 0` for the total degree:
-`IsLowestTerm w f m c` says that, in `w`-weight at most that of `m`, the coefficients of `f` are
-those of `c z ^ m`, here with all weights `1`, `m = 0` and `c = 1`. -/
-lemma isLowestTerm_zero_one {X R : Type} [CommRing R] {f : MvPowerSeries X R}
-    (hf : f.constantCoeff = 1) : IsLowestTerm 1 f 0 1 := by
-  intro d hd
-  obtain rfl : d = 0 := by
-    simpa [Finsupp.degree_eq_weight_one, ← Pi.one_def, ← Finsupp.degree_eq_zero_iff] using hd
-  simp [hf]
-
 /-- If each factor `f i` has lowest term `c i * z ^ α i` for the weights `w`, then the product of
 the `f i` has lowest term `(∏ c i) * z ^ (∑ α i)`. -/
 lemma IsLowestTerm.prod {X R ι : Type} [CommSemiring R] {w : X → ℕ} {s : Finset ι}
@@ -316,11 +306,6 @@ def LeastValLE (C : CMLattice d) (μ : J → X → ℂ_[p]) (m : J → ℕ) (n :
 lemma constantCoeff_thetaProd {C : CMLattice d} {μ : J → X → ℂ_[p]} {m : J → ℕ} :
     constantCoeff (C.thetaProd μ m) = 1 := by
   simp [thetaProd, PowerSeries.constantCoeff_subst_of_constantCoeff_zero]
-
-/-- The series `Θ = ∏ θ(μ_j z) ^ m j` has lowest term `1` for the total degree. -/
-lemma isLowestTerm_thetaProd (C : CMLattice d) (μ : J → X → ℂ_[p]) (m : J → ℕ) :
-    IsLowestTerm (fun _ : X ↦ 1) (C.thetaProd μ m) 0 1 :=
-  isLowestTerm_zero_one constantCoeff_thetaProd
 
 /-- If `val_n(ν) ≤ r` and `r ≤ r'`, then `val_n(ν) ≤ r'`, where `val_n(ν)` is the least valuation
 of a coefficient of degree `ν` in a product `∏ (H_c Θ)(z_c)` over `n` copies of the variables. -/

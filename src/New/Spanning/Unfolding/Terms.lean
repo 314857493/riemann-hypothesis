@@ -206,7 +206,7 @@ lemma frameImage_one_conjTranspose_mulVec_ratGram (v : 𝔰.BesselIndex → E) :
 /-- For the coefficients `x` of a combination of the frame `e_1, …, e_ϱ, z_N`, the product, for the
 form `S.ratGram`, of this combination with `y` is the sum of `x̄_a y(e*_a)` over `a ≤ ϱ` minus
 `N x̄_z y(z)`, where `x_z` is the last coefficient and `y(·)` are coordinates of `y`. -/
-lemma form_frameImage_one {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
+lemma form_frameImage_one
     (x : Fin (𝔰.ϱ + 1) → E) (y : 𝔰.BesselIndex → E) :
     star (frameImage 1 *ᵥ x) ⬝ᵥ S.ratGram *ᵥ y =
       ∑ a : Fin 𝔰.ϱ, star (x a.castSucc) * y (eStar a) - S.N * (star (x 𝔰.top) * y 𝔰.z) := by
@@ -270,7 +270,8 @@ lemma neg_mul_frameImage_mulVec_z_eq {D : E}
 whose products with `f`, the vector `S.frameProducts γ *ᵥ c`, are `(0, …, 0, c')`. Let
 `y₀ = y ∘ 𝔰.indexX₀` be the part of `y` in the definite summand `X₀`, and `c_z = c 𝔰.top` the
 coefficient at `z`. Then `N ⟨y₀, y₀⟩ = c' c̄' - N² c_z c̄_z`. -/
-theorem mul_dotProduct_comp_indexX₀_eq_sub {γ : S.G E} {c : Fin (𝔰.ϱ + 1) → E} {c' : E}
+theorem mul_dotProduct_comp_indexX₀_eq_sub
+    {c : Fin (𝔰.ϱ + 1) → E} {c' : E}
     (h_products : S.frameProducts γ *ᵥ c = Pi.single 𝔰.top c') :
     S.N * (star ((frameImage γ *ᵥ c) ∘ 𝔰.indexX₀) ⬝ᵥ (frameImage γ *ᵥ c) ∘ 𝔰.indexX₀) =
       c' * star c' - S.N ^ 2 * (c 𝔰.top * star (c 𝔰.top)) := by
@@ -304,7 +305,7 @@ lemma mul_sum_norm_sq_frameImage_mulVec_eq {D : E}
 matrix `S.frameProducts γ` of products of the frame (e₁, …, e_ϱ, z) with its image under γ. At every
 infinite place v the image of `S.termDisc γ` = |D_{ϱ+1}|² − N²|D_ϱ|², where |x|² means x x̄, equals
 its absolute value: it is real and nonnegative. -/
-lemma map_termDisc_eq_norm {γ : S.G E} (v : InfinitePlace E) :
+lemma map_termDisc_eq_norm (v : InfinitePlace E) :
     Φ v (S.termDisc γ) = ‖Φ v (S.termDisc γ)‖ := by
   -- Cramer's rule gives `y` with `S.frameProducts γ *ᵥ y = (0, …, 0, det (S.frameProducts γ))` and
   -- last coordinate the leading `ϱ × ϱ` minor; then the norm identity writes
@@ -354,7 +355,7 @@ at the infinite place `v`. Let `Z = realFrameGram γ_v` be the matrix of product
 `Z`. Then `gramDiscReal Z = |det Z|² - |D_ϱ|²` is `s²` times the complex absolute value of
 `S.termDisc γ` under the embedding `Φ v`, where `s` is the product of the squared scales
 `S.frameScaleSq v a` of the `n = ϱ + 1` frame vectors. -/
-lemma gramDiscReal_realFrameGram_ratToInf {γ : S.G E} (v : InfinitePlace E) :
+lemma gramDiscReal_realFrameGram_ratToInf (v : InfinitePlace E) :
     RealPlace.gramDiscReal (realFrameGram (S.ratToInf γ v)) =
       (∏ a : Fin 𝔰.n, S.frameScaleSq v a) ^ 2 * ‖Φ v (S.termDisc γ)‖ := by
   -- The minors scale by products of the `S.frameScaleSq v a`; the last factor,
@@ -402,7 +403,7 @@ lemma frameImage_ratToInf_mulVec (γ : S.G E) (v : InfinitePlace E) (a i : 𝔰.
 
 /-- The property that a norm-one pair occurs from `j` passes from a rational element γ to its
 rescaled image `S.ratToInf γ v` at any infinite place `v`. -/
-lemma _root_.New.NormOnePairOccursFrom.ratToInf {γ : S.G E} (v : InfinitePlace E) {j : ℕ}
+lemma _root_.New.NormOnePairOccursFrom.ratToInf (v : InfinitePlace E) {j : ℕ}
     (h_pair : NormOnePairOccursFrom j γ) :
     NormOnePairOccursFrom j (S.ratToInf γ v) := by
   obtain ⟨c, hc, h_flag⟩ := h_pair

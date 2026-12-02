@@ -198,7 +198,6 @@ lemma tsum_mul_inv_pow_le_of_layers {α : Type*} {w : α → ℝ≥0∞} {u : α
   let : MeasurableSpace α := ⊤
   let μ : Measure α := Measure.count.withDensity w
   have hi_real : 2 * ((e : ℝ) * d) < i := mod_cast hi
-  have h_ed : 0 ≤ (e : ℝ) * d := by positivity
   have h_vol (R : ℝ) (hR : R ≥ 1) : μ {p | u p ≤ R} ≤ .ofReal ((K * R ^ e) ^ d) * 1 := by
     rw [withDensity_apply _ MeasurableSpace.measurableSet_top,
       ← lintegral_indicator MeasurableSpace.measurableSet_top, lintegral_count, mul_one]
@@ -613,7 +612,6 @@ theorem tsum_lintegral_enorm_besselKernel_sub_cut_le (T : Set (S.G E)) (c : S.Cl
   choose w a hw using fun v : InfinitePlace E ↦ (S.besselSystem v).isCutPair.exists_majorant
   let gain : ℝ≥0∞ := .ofReal (S.b ^ (2 * (𝔰.r ^ 3 * numInfPlaces E)))
   have hb : 1 ≤ S.b := S.one_le_b
-  have h_gain_fin : gain⁻¹ ≠ ∞ := inv_ne_top.2 (by positivity)
   let majorant (γ : S.G E) (y : InfinitePlace E → 𝔰.G₁) : ℝ≥0∞ :=
     (∏ v, w v (y v)) * ((∏ v, a v) * .ofReal
       ((S.scaledBesselLengthProd ((S.ratToInf γ)⁻¹ * y))⁻¹ ^ (𝔰.r ^ 3 * numInfPlaces E)))

@@ -267,7 +267,7 @@ lemma HasSimpleZero.charpoly_ne_pow {g : GL n (LocField w)} (hg : HasSimpleZero 
       (g.val.map residueOrZero).charpoly.rootMultiplicity 0 = 1 := hg
   let M : Matrix n n (LocInt w) := of fun a b : n ↦ ⟨g a b, h_int a b⟩
   have h_red : g.val.map residueOrZero = M.map (residue (LocInt w)) :=
-    Matrix.ext fun a b : n ↦ residueOrZero_coe (M a b)
+    map_subtype_residueOrZero M
   have h_map : M.charpoly.map (algebraMap (LocInt w) (LocField w)) = Q ^ j := by
     rw [← charpoly_map, show M.map (algebraMap (LocInt w) (LocField w)) = g.val from rfl, h_pow]
   have h_multiplicity : (M.charpoly.map (residue (LocInt w))).rootMultiplicity 0 = 1 := by

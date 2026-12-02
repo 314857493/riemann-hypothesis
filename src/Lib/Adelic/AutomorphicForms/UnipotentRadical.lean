@@ -359,9 +359,14 @@ lemma form_mul_eq_zero (hJ : Jᴴ = J) {w : Matrix n n R} (hw : aᴴ * (J * w) =
   have hw_adj : wᴴ * (J * a) = 0 := gram_eq_zero_symm hJ hw
   simp [← mul_assoc, hw, hw_adj]
 
+section IsotropicRadical
+
+variable (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0)
+include hJ ha
+
 /-- If `J` is hermitian and `aᴴ J a = aᴴ J w = 0`, then `radicalElem J (w aᴴ)` preserves `J`. -/
-lemma gram_radicalElem (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0) {w : Matrix n n R}
-    (hw : aᴴ * (J * w) = 0) : (radicalElem J (w * aᴴ))ᴴ * J * radicalElem J (w * aᴴ) = J := by
+lemma gram_radicalElem {w : Matrix n n R} (hw : aᴴ * (J * w) = 0) :
+    (radicalElem J (w * aᴴ))ᴴ * J * radicalElem J (w * aᴴ) = J := by
   -- Expand; the terms containing `aᴴ J a`, `aᴴ J w` or `wᴴ J a` vanish and the others cancel.
   simp [radicalElem, hJ, form_mul_eq_zero hJ ha, form_mul_eq_zero hJ hw, mul_assoc, sub_mul,
     mul_sub, two_mul, add_mul, mul_add]
@@ -369,8 +374,7 @@ lemma gram_radicalElem (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0) {w : Matrix n n
 
 /-- If `J` is hermitian and `aᴴ J a = aᴴ J w = 0`, then an element of `U J` with matrix
 `radicalElem J (w aᴴ)` fixes `a` and acts trivially on `a^⊥ / a`. -/
-lemma mem_dilationGroup_of_eq_radicalElem (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0)
-    {w : Matrix n n R} (hw : aᴴ * (J * w) = 0) {x : U J}
+lemma mem_dilationGroup_of_eq_radicalElem {w : Matrix n n R} (hw : aᴴ * (J * w) = 0) {x : U J}
     (hx : (x : Matrix n n R) = radicalElem J (w * aᴴ)) : (x, 1) ∈ dilationGroup a := by
   have hw_adj : wᴴ * (J * a) = 0 := gram_eq_zero_symm hJ hw
   refine mk_one_mem_dilationGroup_iff.2 ⟨?_, fun v v' hv hv' ↦ ?_⟩
@@ -379,14 +383,15 @@ lemma mem_dilationGroup_of_eq_radicalElem (hJ : Jᴴ = J) (ha : aᴴ * (J * a) =
 
 /-- Let `J` be hermitian and `aᴴ J a = aᴴ J w = aᴴ J z = 0`. The product of the elements of the
 radical of `a` with parameters `w` and `z` has the parameter `w + z - a wᴴ J z`. -/
-lemma radicalElem_mul (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0) {w z : Matrix n n R}
-    (hw : aᴴ * (J * w) = 0) (hz : aᴴ * (J * z) = 0) :
+lemma radicalElem_mul {w z : Matrix n n R} (hw : aᴴ * (J * w) = 0) (hz : aᴴ * (J * z) = 0) :
     radicalElem J (w * aᴴ) * radicalElem J (z * aᴴ) =
       radicalElem J ((w + z - a * (wᴴ * J * z)) * aᴴ) := by
   -- Expand; the terms containing `aᴴ J a`, `aᴴ J w`, `aᴴ J z` or their adjoints vanish.
   simp [radicalElem, hJ, form_mul_eq_zero hJ ha, form_mul_eq_zero hJ hw, form_mul_eq_zero hJ hz,
     mul_assoc, sub_mul, mul_sub, two_mul, mul_add, add_mul]
   abel
+
+end IsotropicRadical
 
 /-- Let `J` be hermitian and invertible, `aᴴ J a = aᴴ J y = 0` and `y e + 2 b aᴴ J = 1`, so that the
 columns of `y` span `a^⊥`. Let `u` be an element of the unitary group `U J` that fixes the columns

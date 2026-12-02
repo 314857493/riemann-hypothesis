@@ -601,7 +601,7 @@ lemma norm_schur_diagonal_piecewise_inv_le [DecidableEq l] (S : Finset l)
   -- The diagonal entry at a filling `i` is `M⁻¹` to the number of entries of `i` in `S`. These
   -- number at most the boxes in the first `#S` rows, and a row has one box at most in each column.
   simp only [schur_diagonal, diagonal_apply]
-  split_ifs with hij
+  split_ifs
   swap
   · simp
   have h_entry : ∏ τ : NumberField.InfinitePlace E, ∏ b : l,

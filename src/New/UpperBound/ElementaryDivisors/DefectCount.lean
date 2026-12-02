@@ -966,7 +966,7 @@ lemma FrobeniusCycle.index_mul_finrank_defectConditions_le {a a' : Fin k}
   -- The index times the number of flags of the Levi subgroup is at most the number of all flags,
   -- which cancels the share of the cone in the slab. The degrees of the slab are at most `n + E`.
   obtain ⟨D, hD, h_flags⟩ := T.exists_finrank_defectConditions_le_volume ha n ht
-  set E : ℝ := 4 * t * T.P ^ (2 * a'.val) with hE_def
+  set E : ℝ := 4 * t * T.P ^ (2 * a'.val)
   have hE_le : 2 * N * k * E ≤ θ * n := by linarith
   have hE : 0 ≤ E := by positivity
   have hn_real : (0 : ℝ) < n := cast_pos.2 hn
