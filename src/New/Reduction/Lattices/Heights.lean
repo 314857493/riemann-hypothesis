@@ -3,12 +3,12 @@ module
 public import Aesop.BuiltinRules
 public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.Algebra.Ring.IsFormallyReal
+import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.Padics.PadicNormProductFormula
 public import TauCeti.NumberTheory.Height.FamilyOverPairs
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 import Lib.General.Algebra.ComplexEmbeddings
-import Lib.General.NumberTheory.PadicLimitsValuation
 import Lib.PadicComparison.Descent.TestCategory
 
 /-!
@@ -27,9 +27,17 @@ Tau Ceti's. `HeightLe y c` says: for some multiplier `H ≠ 0` and some `h l ≥
 
 ## Relation to the literature
 
-The multiplier H, and so the bound at infinity, does not depend on ι, while y ι may; so each prime
-may use its own twist. Related work: Gaudron, Pentes des fibrés vectoriels adéliques sur un corps
-global, 2006; Bombieri–Gubler, Heights in Diophantine Geometry, ch. 1, 2006.
+Gaudron, *Pentes des fibrés vectoriels adéliques sur un corps global* (2006 preprint, arXiv v1),
+Definition 4.10, equation (29), p. 20, defines the height of one algebraic vector by a normalized
+sum of its local log norms. In `TauCeti.PrimePadicIso.HeightLe y c` the value `y ι` may depend on
+both the prime and the isomorphism, so a twist can be chosen for each pair. At infinity the bound
+is on `‖σ H‖` for every automorphism `σ` of `ℂ`. At each finite place the same multiplier `H`
+occurs in `‖ι.iso (H * y ι)‖`.
+
+For the constant family `1`, `TauCeti.PrimePadicIso.HeightLe.nonneg_of_one` applies the rational
+product formula to the field norm of `H` from `ℚ⟮H⟯` to `ℚ`. Bombieri and Gubler state the
+number-field product formula in *Heights in Diophantine Geometry* (2006), Proposition 1.4.4,
+p. 10, with the normalization `|p|ₚ = 1/p` over `ℚ` in 1.4.3.
 -/
 
 @[expose] public section
@@ -70,6 +78,22 @@ lemma norm_algebraMap_norm_gen_le {F : Type} [NormedField F] [CharZero F] [IsAlg
     _ ≤ ∏ _σ : ℚ⟮H⟯ →ₐ[ℚ] F, exp b := prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun σ _ ↦ conj_le σ
     _ = exp (finrank ℚ ℚ⟮H⟯ * b) := by simp [exp_natCast_mul]
 
+/-- If the real parts of the iterates of `x` under each automorphism of `ℂ` over `K` are bounded
+above, then `x` is algebraic over `K`. A transcendental `x` has an automorphism taking it to
+`x + 1`, whose iterates take it to `x + n`. -/
+lemma isAlgebraic_of_bounded_real_orbits {K : Type*} [CommRing K] [Algebra K ℂ] {x : ℂ}
+    (h : ∀ σ : ℂ ≃ₐ[K] ℂ, ∃ b : ℝ, ∀ n : ℕ, ((σ ^ n) x).re ≤ b) : IsAlgebraic K x := by
+  by_contra hx
+  obtain ⟨σ, hσ⟩ := (show Transcendental K x from hx).exists_algEquiv_apply_eq_add_one
+  obtain ⟨b, hb⟩ := h σ
+  have shift (n : ℕ) : (σ ^ n) x = x + n := by
+    induction n with
+    | zero => simp
+    | succ n ih => simp [pow_succ', AlgEquiv.mul_apply, ih, hσ, add_comm, add_left_comm]
+  obtain ⟨n, hn⟩ := exists_nat_gt (b - x.re)
+  have hle : x.re + n ≤ b := by simpa only [shift, Complex.add_re, Complex.natCast_re] using hb n
+  linarith
+
 /-- If the constant family `1` has height at most `c`, then `0 ≤ c`. This is a form of the product
 formula. -/
 lemma _root_.TauCeti.PrimePadicIso.HeightLe.nonneg_of_one (h_one : HeightLe 1 c) : 0 ≤ c := by
@@ -77,11 +101,12 @@ lemma _root_.TauCeti.PrimePadicIso.HeightLe.nonneg_of_one (h_one : HeightLe 1 c)
   -- product of `n` conjugates of `H`, so `log |q| ≤ n α` and `log |q|_l ≤ n (e l) log l`.
   -- The product formula for `q` then gives `0 ≤ n * c`.
   obtain ⟨H, hH, α, e, -, hα, he, h_sum⟩ := TauCeti.PrimePadicIso.heightLe_iff.1 h_one
+  -- The archimedean bound already controls every iterate of each automorphism.
+  have h_alg : IsAlgebraic ℚ H := isAlgebraic_of_bounded_real_orbits fun σ ↦
+    ⟨exp α, fun n ↦ (Complex.re_le_norm _).trans (hα (σ ^ n).toRingEquiv)⟩
   have h_padic (l : ℕ) [hl : Fact l.Prime] (ι : ℂ ≃+* PadicAlgCl l) :
       ‖ι H‖ ≤ exp (e l * log l) := by
     simpa [rpow_def_of_pos, hl.out.pos, mul_comm] using he ⟨l, ι⟩
-  -- `H` is algebraic, because its `2`-adic size is bounded uniformly in `ι`.
-  have h_alg : IsAlgebraic ℚ H := isAlgebraic_of_norm_complexToCp_le (by simpa using h_padic 2)
   have : FiniteDimensional ℚ ℚ⟮H⟯ := adjoin.finiteDimensional h_alg.isIntegral
   let q : ℚ := Algebra.norm ℚ (gen ℚ H)
   let n : ℕ := finrank ℚ ℚ⟮H⟯

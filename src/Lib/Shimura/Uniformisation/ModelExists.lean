@@ -157,7 +157,7 @@ lemma exists_map_eq_and_eq_polarisationForm_of_fourierChar_eq
   -- `R y - polarisationForm D β y` is `1` on the dense set `Eⁿ`, hence everywhere, so the form
   -- is `0`.
   have hR : R = polarisationForm D (of β) := by
-    refine ext (isClosed_property denseRange_toRealVectors
+    refine LinearMap.ext (isClosed_property denseRange_toRealVectors
       (R.eqLocus _).isClosed_of_finiteDimensional fun y ↦ ?_)
     refine sub_eq_zero.mp (eq_zero_of_forall_fourierChar_eq_one _ (denseRange_toRealVectors.eq ?_))
     simp [h_weil, ← hβ, 𝐞.map_sub_eq_div, ← ψf_coe, xiForm, frameCoords, dotProduct, mulVec]
@@ -188,7 +188,8 @@ lemma exists_torusModel_of_isPeriodMap
   obtain ⟨h_par, -⟩ := x.hasClassLaws
   obtain ⟨B, χ, θ, h_theta, h_pos⟩ := u.appell_humbert x.isProjEmbedding h_par
   obtain ⟨ε, h_weil⟩ := exists_fourierChar_riemannForm_eq_ψf_xiForm e u Q h_ev h_theta
-  let R : LinearMap.BilinForm ℝ (RealVectors E D.Index) := congr Q.toLinearEquiv.symm B.riemannForm
+  let R : LinearMap.BilinForm ℝ (RealVectors E D.Index) :=
+    LinearMap.BilinForm.congr Q.toLinearEquiv.symm B.riemannForm
   let M : Matrix D.Index D.Index (𝔸f E) := finAdeleIncl ℚ E ε • mᴴ * m
   obtain ⟨β, hβ, hR⟩ := exists_map_eq_and_eq_polarisationForm_of_fourierChar_eq R M h_weil
   -- The Riemann form is nondegenerate, so `β`, then `M` and its right factor `m`, are invertible.
@@ -517,8 +518,8 @@ lemma exists_torusModel
   -- an integral basis of `E` is a real basis of `E ⊗ ℝ`
   obtain ⟨d, hd⟩ :
       ∃ d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ),
-        ∀ i : Module.Free.ChooseBasisIndex ℤ (𝓞 E), d i = cmEmbedding (basis E i).val :=
-    exists_mixedEquiv.imp' (mixedEmbedding.latticeBasis E).map (by aesop)
+        ∀ i, d i = cmEmbedding (basis E i).val :=
+    exists_basis_Φ
   obtain ⟨G, hG⟩ := exists_expMap_apply_cmEmbedding_eq_smul u d hd
   obtain ⟨Q, hQ, hP, h_lat⟩ := exists_realEquiv_of_cmAction e u d hd G hG
   have h_smul (c : 𝓞 E) (w : RealVectors E D.Index) :

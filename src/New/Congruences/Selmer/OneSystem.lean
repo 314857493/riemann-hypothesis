@@ -64,7 +64,7 @@ section UniversalTwist
 
 open Finset
 
-variable {G R σ : Type} [Monoid G] [CommRing R] [Fintype σ] {q : ℕ}
+variable {G σ : Type} {R : Type*} [Monoid G] [CommSemiring R] [Fintype σ] {q : ℕ}
   (h : σ → G →* Multiplicative (ZMod q))
 
 /-- The polynomial `ψ_X(g) = ∏ (1 + X_j) ^ (h_j g)` attached to homomorphisms `h_j : G → ℤ / q`;
@@ -73,7 +73,7 @@ def universalChar (g : G) : MvPolynomial σ R :=
   ∏ j : σ, (1 + X j) ^ (h j g).toAdd.val
 
 /-- `aeval x` sends `universalChar g` to `∏ j, (1 + x j) ^ (h j g).toAdd.val`. -/
-lemma aeval_universalChar {A : Type*} [CommRing A] [Algebra R A] (x : σ → A) (g : G) :
+lemma aeval_universalChar {A : Type*} [CommSemiring A] [Algebra R A] (x : σ → A) (g : G) :
     aeval x (universalChar (R := R) h g) = ∏ j : σ, (1 + x j) ^ (h j g).toAdd.val := by
   simp [universalChar]
 
@@ -99,9 +99,9 @@ open scoped Classical in
 /-- Let `ℓ` be prime and `N ≠ 0`. Let `J` be a finite set of primes of the CM field `E` with data
 `d` as in `IsTiedPrimes`: each `w ∈ J` carries an anticyclotomic character `h_w = (d w).1.character`
 of `Gal(Ω/E)` to `ℤ / ℓ ^ N`. Let `ψ_X = ∏ (1 + X_w) ^ h_w` be the polynomial over a commutative
-ring `R` in variables `X_w`, `w ∈ J`. If `h_v(g) = 1 ∈ ℤ / ℓ ^ N` and the other `h_w` vanish at `g`,
-then `ψ_X` is `1 + X_v` at `idOrConjInv b g`, that is, at `g` and at `(c g c)⁻¹` for the complex
-conjugation `c`. -/
+semiring `R` in variables `X_w`, `w ∈ J`. If `h_v(g) = 1 ∈ ℤ / ℓ ^ N` and the other `h_w` vanish at
+`g`, then `ψ_X` is `1 + X_v` at `idOrConjInv b g`, that is, at `g` and at `(c g c)⁻¹` for the
+complex conjugation `c`. -/
 lemma IsTiedPrimes.universalChar_eq_one_add_X (hJ : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN : N ≠ 0)
     {g : Gal(Ω/E)} (v : J)
     (hg : ∀ w ∈ J, (d w).1.character g = if w = v then Multiplicative.ofAdd 1 else 1) (b : Bool) :
@@ -170,10 +170,11 @@ lemma mapRel_image_cocycleRelations [Mul Γ] (ev : Λ →+* O) (ρ : Γ → Matr
 /-- The linear equations that a set `R` of relations imposes on the functions on `Γ` that factor
 through `π : Γ → 𝒢`. The unknowns are the coordinates of the values on `𝒢`, and there is one
 equation for each relation and each coordinate. -/
-def relationMatrix (π : Γ → 𝒢) (R : Set (Γ →₀ Matrix n n Λ)) : Matrix (R × n) (𝒢 × n) Λ :=
+def relationMatrix {Γ 𝒢 n Λ : Type*} [AddCommMonoid Λ] (π : Γ → 𝒢)
+    (R : Set (Γ →₀ Matrix n n Λ)) : Matrix (R × n) (𝒢 × n) Λ :=
   .of fun (f, i) (c, j) ↦ f.val.mapDomain π c i j
 
-lemma relationMatrix_apply {Γ 𝒢 n Λ : Type} [CommRing Λ] (π : Γ → 𝒢)
+lemma relationMatrix_apply {Γ 𝒢 n Λ : Type*} [AddCommMonoid Λ] (π : Γ → 𝒢)
     (R : Set (Γ →₀ Matrix n n Λ)) (f : R) (i : n) (c : 𝒢 × n) :
     relationMatrix π R (f, i) c = (f : Γ →₀ Matrix n n Λ).mapDomain π c.1 i c.2 := rfl
 

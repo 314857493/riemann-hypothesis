@@ -62,7 +62,9 @@ lemma New.factorsThrough_sq_of_sq_eq_one {M k : ℕ} [NeZero M] (hM : 4 ∣ M) (
     (P := C ((M : ZMod (M ^ k)) * m * t) + X ^ 2 + X)
     ⟨k, by simp [mul_pow, natCast_pow_eq_zero_of_le]⟩ (by simp)
   replace ht := congrArg (Int.cast : ℤ → ZMod (M ^ k)) ht
-  simp at ht hc
+  simp only [Int.cast_sub, Int.cast_one, intCast_cast, cast_id', id_eq, Nat.cast_pow, Int.cast_mul,
+    Int.cast_pow, Int.cast_natCast, map_mul, map_natCast, map_intCast, coe_aeval_eq_eval, eval_add,
+    eval_mul, eval_natCast, eval_intCast, eval_pow, eval_X] at ht hc
   have u_eq : (u : ZMod (M ^ k)) = (1 + 2 * c) ^ 2 := by
     linear_combination -ht - 4 * hc - M * t * (by simp [hm] : (M : ZMod (M ^ k)) = 4 * m)
   exact Units.ext <| by simpa [u_eq, ← pow_apply', hχ] using one_apply_coe u
@@ -156,13 +158,8 @@ sum has norm at most `1`. -/
 lemma New.norm_one_sub_mul_sum_div_totient_le {q : ℕ} [NeZero q] {z : ℂ}
     {c : DirichletCharacter ℂ q → ℂ} (hc : ∀ χ : DirichletCharacter ℂ q, ‖z * c χ‖ ≤ 1) :
     ‖(1 - z * ∑ χ : DirichletCharacter ℂ q, c χ) / q.totient‖ ≤ 2 := by
-  have h_pos : 1 ≤ (q.totient : ℝ) := mod_cast Nat.totient_pos.2 (NeZero.pos q)
-  have h_sum : ∑ χ : DirichletCharacter ℂ q, ‖z * c χ‖ ≤ q.totient := by
-    grw [sum_le_card_nsmul _ _ 1 fun χ _ ↦ hc χ]
-    simp [← card_eq_totient_of_hasEnoughRootsOfUnity ℂ]
-  rw [norm_div, Complex.norm_natCast, div_le_iff₀ (by linarith), mul_sum]
-  grw [norm_sub_le, norm_sum_le, norm_one]
-  linarith
+  rw [Finset.mul_sum, ← norm_neg, neg_div', neg_sub]
+  simpa only [one_add_one_eq_two] using norm_sum_dirichletCharacter_sub_one_div_totient_le hc
 
 section Circle
 
@@ -235,11 +232,14 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
     simpa only [h_factor] using (TauCeti.LSeries.re_gaussian_eq hz_scaled U).ge
   have h_unit : U * U⁻¹ = 1 := mul_inv_cancel₀ hU_pos.ne'
   have h_shift : t * U⁻¹ ≤ 1 := (div_le_one hU_pos).2 (ht_le.trans hU)
-  have h_term_le_sum {n : ℕ} (h : Real.log n * (U⁻¹ - z.re) ≤ E) :
+  have h_term_le_sum {n : ℕ}
+      (h_move : Real.log n * (U⁻¹ - z.re) ≤ (U + t) * (U⁻¹ - z.re)) :
       ‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n‖ ≤ rexp E *
-        (‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + (U⁻¹ : ℝ)) n‖ + ‖term b (1 + -4⁻¹) n‖) :=
-    (TauCeti.LSeries.norm_term_le_exp_mul _ (s := 1 + z) (w := 1 + (U⁻¹ : ℝ))
-      (by simpa [Complex.add_re] using h)).trans (by gcongr; simp)
+        (‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + (U⁻¹ : ℝ)) n‖ + ‖term b (1 + -4⁻¹) n‖) := by
+    refine (TauCeti.LSeries.norm_term_le_exp_mul _ (s := 1 + z) (w := 1 + (U⁻¹ : ℝ)) ?_).trans
+      (by gcongr; simp)
+    simp only [Complex.add_re, Complex.one_re, Complex.ofReal_re]
+    linarith only [h_move, h_unit, h_shift, hE]
   rcases le_total z.re U⁻¹ with h_left | h_right
   · -- If `re z ≤ 1 / U`, then `E ≥ 0`, and we bound `F` and the finite sum `P` separately.
     have hU_re : U * z.re ≤ 1 := (mul_le_mul_of_nonneg_left h_left hU_pos.le).trans_eq h_unit
@@ -253,9 +253,7 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
         obtain rfl | hn_pos := n.eq_zero_or_pos
         · simpa using hU_pos.le
         · exact ((log_lt_iff_lt_exp (mod_cast hn_pos)).2 hn_lt).le
-      have h_exponent : Real.log n * (U⁻¹ - z.re) ≤ U * (U⁻¹ - z.re) :=
-        mul_le_mul_of_nonneg_right h_log (sub_nonneg.2 h_left)
-      linarith
+      exact mul_le_mul_of_nonneg_right (by linarith) (sub_nonneg.2 h_left)
     calc
       ‖F z - z * P‖ ≤ ‖F z‖ + ‖z‖ * ‖P‖ := by grw [norm_sub_le, norm_mul]
       _ ≤ 2 + 200⁻¹ * (rexp E * (3 * U)) := by grw [hF z hz.le, hz_small, hP]
@@ -281,10 +279,7 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
             (by simpa [Complex.add_re] using h_exponent_le)]
         simp [exp_pos]
       · -- Beyond the window we have `log n ≥ U + X² ≥ U + t`.
-        refine h_term_le_sum ?_
-        have h_move : Real.log n * (U⁻¹ - z.re) ≤ (U + t) * (U⁻¹ - z.re) :=
-          mul_le_mul_of_nonpos_right (by linarith) (sub_nonpos.2 h_right)
-        linarith
+        exact h_term_le_sum (mul_le_mul_of_nonpos_right (by linarith) (sub_nonpos.2 h_right))
     calc
       ‖F z - z * P‖ = ‖z * (F z / z - P)‖ := by
         rw [mul_sub, mul_div_cancel₀ _ (ne_zero_of_re_pos h_pos)]

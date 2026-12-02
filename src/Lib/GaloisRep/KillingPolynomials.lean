@@ -114,6 +114,27 @@ lemma exists_factor_charpoly [IsDomain R] [IsIntegrallyClosed R]
   exact ⟨p, q, hq, by lia, Matrix.map_injective (IsFractionRing.injective R F)
     (by simpa [ofId] using hz_root)⟩
 
+/-- Let `c : N → Fin n` and let `x` be a matrix over `k`. Each minor `powMinor` of order `m` of
+the product of the diagonal matrix with entries `X (c a)` and `x`, over the polynomials in the
+variables `X i`, is homogeneous of degree `∑ i : Fin m, i`. -/
+private lemma isHomogeneous_powMinor_diagonal_X_mul (c : N → Fin n) (x : Matrix N N k)
+    (a : Fin m → N × N) :
+    (powMinor (diagonal (X ∘ c) * x.map MvPolynomial.C) m a).IsHomogeneous
+      (∑ i : Fin m, (i : ℕ)) := by
+  set y : Matrix N N (MvPolynomial (Fin n) k) := diagonal (X ∘ c) * x.map MvPolynomial.C
+  -- Each entry of `y ^ j` is homogeneous of degree `j`.
+  have hy (j : ℕ) : ∀ a b : N, ((y ^ j) a b).IsHomogeneous j := by
+    induction j with
+    | zero => simp [← totalDegree_zero_iff_isHomogeneous, Matrix.one_apply, apply_ite]
+    | succ j ih =>
+      simp_all [y, pow_add, Matrix.mul_apply, diagonal, mul_comm (X _), isHomogeneous_C_mul_X,
+        IsHomogeneous.mul, IsHomogeneous.sum]
+  -- In the Leibniz formula each product `∏ i, (y ^ i) (a (σ i))` has degree `∑ i, i`.
+  rw [powMinor, det_apply']
+  refine IsHomogeneous.sum (h := fun σ _ ↦ ?_)
+  rw [← map_intCast (MvPolynomial.C : k →+* MvPolynomial (Fin n) k)]
+  exact (IsHomogeneous.prod (h := fun (i : Fin m) _ ↦ hy i (a (σ i)).fst (a (σ i)).snd)).C_mul _
+
 /-- Let the weights `e : Fin n → ℤ` be free (`HasNoSmallRelations e`: distinct exponent vectors of
 one total degree at most `(n + 1) ^ 2` have distinct weights `∑ i, α i * e i`), let `c : N → Fin n`,
 let `x` be an invertible matrix over `k` and let `m ≤ n + 1`. If all minors `powMinor` of order `m`
@@ -128,13 +149,6 @@ private lemma powMinor_diagonal_X_mul_eq_zero {c : N → Fin n} (he : HasNoSmall
     powMinor (diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C) m a = 0 := by
   set y : Matrix N N (MvPolynomial (Fin n) k) :=
     diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C
-  -- Each entry of `y ^ j` is homogeneous of degree `j`.
-  have hy (j : ℕ) : ∀ a b : N, ((y ^ j) a b).IsHomogeneous j := by
-    induction j with
-    | zero => simp [← totalDegree_zero_iff_isHomogeneous, Matrix.one_apply, apply_ite]
-    | succ j ih =>
-      simp_all [y, pow_add, Matrix.mul_apply, diagonal, mul_comm (X _), isHomogeneous_C_mul_X,
-        IsHomogeneous.mul, IsHomogeneous.sum]
   -- The substitution `X i ↦ T (e i)` sends the minor to zero.
   let ψ : MvPolynomial (Fin n) k →ₐ[k] k[T;T⁻¹] :=
     AddMonoidAlgebra.mapDomainAlgHom k k (Finsupp.weight e)
@@ -147,18 +161,13 @@ private lemma powMinor_diagonal_X_mul_eq_zero {c : N → Fin n} (he : HasNoSmall
   have h_zero : ψ (powMinor y m a) = 0 := by rw [map_powMinor, h_subst, h_vanish a]
   -- The monomials of the minor have one degree `≤ (n + 1) ^ 2`, so by freeness the substitution
   -- keeps them apart.
-  have h_hom : (powMinor y m a).IsHomogeneous (∑ i : Fin m, (i : ℕ)) := by
-    -- In the Leibniz formula each product `∏ i, (y ^ i) (a (σ i))` has degree `∑ i, i`.
-    rw [powMinor, det_apply']
-    refine IsHomogeneous.sum (h := fun σ _ ↦ ?_)
-    rw [← map_intCast (MvPolynomial.C : k →+* MvPolynomial (Fin n) k)]
-    exact (IsHomogeneous.prod (h := fun (i : Fin m) _ ↦ hy i (a (σ i)).fst (a (σ i)).snd)).C_mul _
   have h_deg : ∑ i : Fin m, (i : ℕ) ≤ (n + 1) ^ 2 := by
     grw [isLt, ← hm_le]
     simp [sq]
   have h_inj : Set.InjOn (Finsupp.weight e) (powMinor y m a).support :=
     (he (∑ i : Fin m, (i : ℕ)) h_deg).mono
-      ((homogeneousSubmodule_eq_finsupp_supported (Fin n) k (∑ i : Fin m, (i : ℕ))).le h_hom)
+      ((homogeneousSubmodule_eq_finsupp_supported (Fin n) k (∑ i : Fin m, (i : ℕ))).le
+        (isHomogeneous_powMinor_diagonal_X_mul c x a))
   -- As `ψ` is injective on the monomials of the minor, the minor is zero.
   have h_support : (ψ (powMinor y m a)).coeff.support =
       (powMinor y m a).support.image (Finsupp.weight e) :=
@@ -260,14 +269,16 @@ lemma HasNoSmallRelations.inv_scalar_on_blocks {c : N → Fin n} (he : HasNoSmal
     mul_right_cancel₀ hα (by linear_combination h_diag a hab - h_diag b rfl)⟩
 
 /-- Let the weights `e : Fin n → ℤ` be free, let `c : N → Fin n` be onto, let `x` be an invertible
-matrix over `k` and let `m ≤ n + 1`. If all minors `powMinor` of order `m` of the product of the
+matrix over `k`. If all minors `powMinor` of order `m` of the product of the
 diagonal matrix with entries `T (e (c a))` and `x` over `k[T;T⁻¹]` vanish, then `n < m`. -/
 private lemma HasNoSmallRelations.lt_of_powMinor_eq_zero {c : N → Fin n}
-    (he : HasNoSmallRelations e) (hc : Surjective c) {x : GL N k} (hm_le : m ≤ n + 1)
+    (he : HasNoSmallRelations e) (hc : Surjective c) {x : GL N k}
     (h_vanish : ∀ a : Fin m → N × N,
       powMinor (diagonal (T ∘ e ∘ c) * (x : Matrix N N k).map LaurentPolynomial.C) m a = 0) :
-    n < m :=
-  (he.inv_scalar_on_blocks hc hm_le h_vanish).left
+    n < m := by
+  by_cases hm_le : m ≤ n + 1
+  · exact (he.inv_scalar_on_blocks hc hm_le h_vanish).left
+  · exact (Nat.le_succ n).trans_lt (lt_of_not_ge hm_le)
 
 /-- Let the weights `e : Fin n → ℤ` be free, let `c : N → Fin n` be onto, let `x` be an invertible
 matrix over `k` and let `m ≤ n + 1`. If all minors `powMinor` of order `m` of the product of the
@@ -485,7 +496,7 @@ lemma card_eq_and_charpoly_eq [NeZero n] {E : Type} [Field E] [NumberField E] [A
     rintro V hV ⟨x, hx⟩
     set Z : Set Gal(Ω/E) := {g | powMinor (φ (r g)) n = 0}
     have hV_not_sub : ¬V ⊆ Z := fun h_sub ↦ lt_irrefl n <| he.lt_of_powMinor_eq_zero hc_surj
-      n.le_succ (h_near x (mem_nhds_iff.mpr ⟨V, h_sub, hV, hx⟩))
+      (h_near x (mem_nhds_iff.mpr ⟨V, h_sub, hV, hx⟩))
     exact ⟨V \ Z, Set.sdiff_subset, hV.sdiff (h_closed n), Set.sdiff_nonempty.mpr hV_not_sub,
       fun _ ⟨_, hg_Z⟩ ↦ hg_Z⟩
   refine ⟨hN, ?_⟩

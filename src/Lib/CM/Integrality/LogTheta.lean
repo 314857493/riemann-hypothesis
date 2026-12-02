@@ -66,7 +66,7 @@ open PowerSeries WithPiTopology ComplexConjugate
 namespace New
 
 /-- The series `f(a z)` depends continuously on `a`, coefficient by coefficient. -/
-lemma continuous_rescale {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+lemma continuous_rescale {R : Type*} [CommSemiring R] [TopologicalSpace R] [ContinuousMul R]
     (f : R⟦X⟧) : Continuous fun a : R ↦ rescale a f := by
   refine continuous_iff_continuousAt.2 fun a ↦ (tendsto_iff_coeff_tendsto _ _ _ _).2 fun n ↦ ?_
   simp only [coeff_rescale]
@@ -282,10 +282,7 @@ lemma expSubst_sub_rescale_mem_of_mem_quadInt [PrimeSevenModEight d] {a : ℂ} (
   obtain ⟨v, hv, h_eq⟩ : ∃ v ∈ C.integralSeriesRing,
       rescale (ιₚ a) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ N * v :=
     C.exists_rescale_theta_eq_theta_pow_mul hN
-  obtain ⟨-, h_area⟩ := hN
-  have h_norm : a * conj a = N :=
-    mul_right_cancel₀ (Complex.ofReal_ne_zero.2 (area_pos C.periodPair).ne') h_area
-  rwa [h_norm, map_natCast, C.expSubst_smul_negLogTheta_sub_rescale_eq h_eq]
+  rwa [hN.mul_conj_eq, map_natCast, C.expSubst_smul_negLogTheta_sub_rescale_eq h_eq]
 
 /-- Let `F δ s` be a series that depends continuously on `(δ, s)` and lies in `integralSeriesRing`,
 the ring `𝒪[[y]]` of integral series in `y = translatedY`, at the pairs `(α, α ᾱ)` in `ℂ_p²`, with

@@ -415,7 +415,33 @@ lemma index_sup_idelesPowAt_le [IsTotallyComplex K] {S : Set (FinPlace K)} (hS_f
 unity `ζ` chosen there, is injective. -/
 lemma rootPowHom_injective : Injective (rootPowHom Ω n).val := (rootPowHom Ω n).property.left
 
+omit [TopologicalSpace Γ] in
+/-- If the Kummer value `d` represents the displacement of a root `r` under `g`, it vanishes
+exactly when `g` fixes `r`. -/
+lemma kummerValue_eq_zero_iff_fixes_root {d : ZMod n} {r : DiscreteUnits Ω} {g : Γ}
+    (h : (rootPowHom Ω n).val d = unitsRep g r - r) : d = 0 ↔ unitsRep g r = r := by
+  rw [← (rootPowHom_injective (n := n)).eq_iff, h, map_zero, sub_eq_zero]
+
 end
+
+/-- The Kummer character `κ x` of an element `x` of valuation one vanishes on inertia at a place
+that does not divide `m`. -/
+lemma kummer_eq_zero_of_mem_inertiaGroup
+    {G K : Type} [Group G] [TopologicalSpace G] [Field K] [Algebra K Ω]
+    [MulSemiringAction G Ω] [IsProGalois G K Ω] {m : ℕ} [NeZero m]
+    {A : ClosurePlace} {v : FinPlace K}
+    {κ : (unitsModule G).H0 →+ Z1 (Representation.trivial ℤ G (ZMod m))}
+    (hκ : ∀ (x : ↥(unitsModule G).H0) (r : DiscreteUnits Ω), m • r = ↑x → ∀ g : G,
+      (rootPowHom Ω m).val ((κ x).val g) = unitsRep g r - r)
+    (h : IsPlaceOver A v) (hm : ↑m ∉ v.asIdeal) (x : ↥(unitsModule G).H0)
+    (hx : A x.val.toMul.val = 1) {g : G} (hg : g ∈ inertiaGroup G A) :
+    (κ x).val g = 0 := by
+  obtain ⟨r, hr⟩ : ∃ r : DiscreteUnits Ω, m • r = x.val := exists_nsmul _ (NeZero.ne m)
+  -- `r` is an `m`-th root of `x`, which `g` fixes, so `g` fixes `r`
+  have h_fix : unitsRep g r = r :=
+    ext (inertia_fixes_root_of_unit hg (h.valuation_natCast_eq_one_iff.mpr hm)
+      (congrArg Units.val hr) hx (congrArg Units.val (x.prop g)))
+  exact (kummerValue_eq_zero_iff_fixes_root (hκ x r hr g)).2 h_fix
 
 section Kummer
 
@@ -472,9 +498,8 @@ omit [NumberField K] in
 /-- The Kummer character of `x` vanishes at `g` exactly when `g` fixes an `n`-th root of `x`. -/
 lemma kummerChar_apply_eq_zero_iff (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1)
     (x : (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants) {a : DiscreteUnits Ω}
-    (ha : n • a = ↑x) (g : Γ) : (kummerChar K h_fix x).val g = 0 ↔ unitsRep g a = a := by
-  rw [← (rootPowHom_injective (n := n)).eq_iff, rootPowHom_kummerChar h_fix x a ha, map_zero,
-    sub_eq_zero]
+    (ha : n • a = ↑x) (g : Γ) : (kummerChar K h_fix x).val g = 0 ↔ unitsRep g a = a :=
+  kummerValue_eq_zero_iff_fixes_root (rootPowHom_kummerChar h_fix x a ha g)
 
 omit [NumberField K] [NeZero n] in
 /-- Let `x ∈ Kˣ` and let `r` be an `n`-th root of `x` in `Ωˣ` (both written additively). Then
@@ -491,14 +516,10 @@ private lemma kummerChar_ofBase_apply_eq_zero_of_mem_inertiaGroup
     (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1) {v : FinPlace K}
     (hn_unit : (n : 𝓞 K) ∉ v.asIdeal) {x : Kˣ} (hx_unit : v.valuation K (x : K) = 1) {g : Γ}
     (hg : g ∈ inertiaGroup Γ (placeOver v)) :
-    (kummerChar K h_fix (ofBase Γ Ω (Additive.ofMul x))).val g = 0 := by
-  obtain ⟨r, hr⟩ : ∃ r : DiscreteUnits Ω, n • r = (ofBase Γ Ω (Additive.ofMul x)).val :=
-    exists_nsmul _ (NeZero.ne n)
-  have h_place : IsPlaceOver (placeOver v) v := v.isPlaceOver_placeOver
-  rw [kummerChar_apply_eq_zero_iff h_fix _ hr g, DiscreteUnits.ext_iff, val_unitsRep]
-  exact inertia_fixes_root_of_unit hg (h_place.valuation_natCast_eq_one_iff.mpr hn_unit)
-    (val_pow_eq_algebraMap_of_nsmul_eq_ofBase hr) (h_place.valuationVia_eq_one_iff.mpr hx_unit)
-    (smul_algebraMap g (x : K))
+    (kummerChar K h_fix (ofBase Γ Ω (Additive.ofMul x))).val g = 0 :=
+  kummer_eq_zero_of_mem_inertiaGroup (rootPowHom_kummerChar h_fix) v.isPlaceOver_placeOver hn_unit
+    (ofBase Γ Ω (Additive.ofMul x))
+    (v.isPlaceOver_placeOver.valuationVia_eq_one_iff.mpr hx_unit) hg
 
 /-- Let `S` be a set of finite places of `K` and `u` an `S`-unit (an element of `Kˣ` that is a unit
 at each place outside `S`). A `Γ`-invariant `n`-th root `y` of `u` in `Ωˣ` (both written
@@ -1014,11 +1035,12 @@ lemma OddPart.exists_detecting_points_hom [IsTotallyComplex K] (m : ℕ)
   refine ⟨fun i ↦ eq_zero_of_forall_hom_eq_zero fun f ↦ ?_,
     fun h_zero ↦ funext fun g ↦ eq_zero_of_forall_hom_eq_zero fun f ↦ ?_⟩
   · -- `p i ^ n i` lies in `H`
-    have h_pow : ε (mk (mk (p i) ^ n i)) = 1 := by
+    have h_pow : ε (QuotientGroup.mk (mk (p i) ^ n i)) = 1 := by
       simp [p, ← mulSingle_pow, ← ofAdd_nsmul, ZMod.natCast_self]
     simpa [χ, ← ofAdd_nsmul, ← map_nsmul] using h_ker f h_pow
   · -- modulo `H`, `g` is a product of powers of the `p i`
-    have h_prod : ε (mk (mk g / ∏ i, mk (p i) ^ (ε (mk g) i).toAdd.valMinAbs)) = 1 := by
+    have h_prod :
+        ε (QuotientGroup.mk (mk g / ∏ i, mk (p i) ^ (ε (mk g) i).toAdd.valMinAbs)) = 1 := by
       ext
       simp [p, mulSingle, update]
     simpa [χ, h_zero] using h_ker f h_prod

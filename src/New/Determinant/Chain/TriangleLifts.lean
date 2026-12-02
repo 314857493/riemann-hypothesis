@@ -338,15 +338,13 @@ lemma hasLevel_triangleNegEquiv (y : D.triangleBase z) :
     D.triangleRep_triangleNegEquiv_of_mem_triangleBaseLevel z i y
     (D.levelOfSubgroup_bot_le_triangleBaseLevel z ϑ hu)
 
-end Nodes
-
 /-- Let `i < D.m`, the number of lifts of the data `D`, and let `triangleLift z ϑ i 0` be the theta
 lift, for the twist `ϑ`, from forms at the node `(i, 0)` of the triangle `z` to forms at `(i, 1)`.
 For an integral point `u` (`stdLevel`) of the finite adelic unitary group at `(i, 0)` there is a
 finite adelic point `g` at `(i, 1)` such that the lift intertwines the right translations
 `triangleRep` by `u` and `g` up to a scalar `c` of absolute value `1`. -/
-lemma exists_triangleRep_triangleLift_eq_smul {P : Parameters} (D : Data P) (z : Bool)
-    (ϑ : D.MFoldTwist) (i : ℕ) (hi : i < D.m) (u : stdLevel D.E (D.GridIndex z 0 0)) :
+lemma exists_triangleRep_triangleLift_eq_smul
+    (hi : i < D.m) (u : stdLevel D.E (D.GridIndex z 0 0)) :
     ∃ (g : Gf D.E (D.GridIndex z 0 (0 + 1))) (c : ℂ), ‖c‖ = 1 ∧ ∀ f : D.TriangleForm z i 0,
       D.triangleRep z i (0 + 1) g (D.triangleLift z ϑ i 0 f) =
         c • D.triangleLift z ϑ i 0 (D.triangleRep z i 0 u.val f) := by
@@ -377,7 +375,7 @@ character `gridChar` of the lift on the target, `F` is sharp for the principal l
 indicator function of `J`. Its mass `⟨F, F⟩ / [K₀ : J]`, with `K₀ = stdLevel` the integral points,
 is the inverse of the number of matrices of this size modulo `𝔪`, divided by `triangleGLCard z ϑ 0`,
 the order of the general linear group of the source modulo `𝔪`. -/
-lemma isSharp_pointDatum {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldTwist) (i : ℕ) :
+lemma isSharp_pointDatum :
     IsSharp (D.gridChar ϑ (!z) (0 + i) (D.GridIndex z 0 (0 + 1)))
       (triangleModulus z ϑ).places.conjClosure
       (vacuumDatum (D.gridSpace i z 0 0) (D.gridSpace i z 0 (0 + 1)) (triangleModulus z ϑ)
@@ -403,13 +401,13 @@ lemma isSharp_pointDatum {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldT
 
 /-- The first lift of row `i`, read on forms at the base corner: the copy of `y` at `(i, 0)`
 (`New.Data.triangleNegEquiv`) is lifted to `(i, 1)`. -/
-abbrev triangleFirstLift {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldTwist) (i : ℕ)
+abbrev triangleFirstLift
     (y : D.TriangleForm z 0 0) : D.TriangleForm z i (0 + 1) :=
   D.triangleLift z ϑ i 0 (D.triangleNegEquiv z i y)
 
 /-- The cosets, in the finite adelic group at the base corner, of the points that are integral off
 the places of `New.Data.triangleModulus z ϑ` and their conjugates. -/
-abbrev TriangleCoset {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldTwist) : Type :=
+abbrev TriangleCoset : Type :=
   Gf D.E (D.GridIndex z 0 0) ⧸
     localLevel (D.GridIndex z 0 0) (triangleModulus z ϑ).places.conjClosureᶜ
 
@@ -418,7 +416,7 @@ It is `New.SiegelWeil.cosetTerm M b`, the number `⟪x, g y⟫` times `vacuumCoe
 representative `g` of `γ`, for the rank `M` and the character `b` of the target of the lift, divided
 by the number of maps from `GridIndex z 0 1 × GridIndex z 0 0` to the residue ring of the
 modulus. -/
-abbrev triangleRallisTerm {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldTwist) (i : ℕ)
+abbrev triangleRallisTerm
     (x y : D.TriangleForm z 0 0) (γ : D.TriangleCoset z ϑ) : ℂ :=
   cosetTerm (card (D.GridIndex z 0 1)) (D.gridChar ϑ (!z) i (D.GridIndex z 0 1))
       (triangleModulus z ϑ).places.conjClosureᶜ x y γ /
@@ -427,7 +425,7 @@ abbrev triangleRallisTerm {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFold
 /-- For either grid `z`, the index set `D.GridIndex z 0 1` of the node `(0, 1)` has more than twice
 as many elements as the index set of the node `(0, 0)`, so Rallis' formula applies to the first lift
 of each row. -/
-lemma two_mul_card_gridIndex_zero_lt {P : Parameters} (D : Data P) (z : Bool) :
+lemma two_mul_card_gridIndex_zero_lt :
     2 * card (D.GridIndex z 0 0) < card (D.GridIndex z 0 1) := by
   rw [card_gridIndex, card_gridIndex]
   grind [Bool.toNat_le]
@@ -436,8 +434,8 @@ lemma two_mul_card_gridIndex_zero_lt {P : Parameters} (D : Data P) (z : Bool) :
 form from the corner `(0, 0)` of the triangle `z` to `(i, 0)` and lift it to `(i, 1)`, and let `y`
 lie in `triangleBase`, the forms at the corner fixed by `triangleBaseLevel`. A form `v` at the
 corner with `⟪v, x⟫ = ⟪a y, a x⟫` for all `x` lies in `triangleBase`. -/
-lemma mem_triangleBase_of_inner_eq_inner_triangleFirstLift {P : Parameters} (D : Data P) (z : Bool)
-    (ϑ : D.MFoldTwist) (i : ℕ) (hi : i < D.m) (y : D.triangleBase z) {v : D.TriangleForm z 0 0}
+lemma mem_triangleBase_of_inner_eq_inner_triangleFirstLift
+    (hi : i < D.m) (y : D.triangleBase z) {v : D.TriangleForm z 0 0}
     (hv : ∀ x : D.TriangleForm z 0 0, ⟪v, x⟫ = ⟪D.triangleFirstLift z ϑ i y,
       D.triangleFirstLift z ϑ i x⟫) :
     v ∈ D.triangleBase z := by
@@ -466,8 +464,7 @@ the corner fixed by the base level (`triangleBase`), the lift vanishes only if `
 form `x` at the corner, the series of the terms `C * triangleRallisTerm` converges to
 `triangleGLCard z ϑ 0 * ⟪a x, a y⟫`; the first factor is the order of the general linear group of
 the corner modulo `𝔪 = triangleModulus z ϑ`. -/
-lemma exists_hasSum_triangleRallisTerm {P : Parameters} (D : Data P) (z : Bool) (i : ℕ)
-    (hi : i < D.m) :
+lemma exists_hasSum_triangleRallisTerm (hi : i < D.m) :
     ∃ C : ℂ, ∀ (ϑ : D.MFoldTwist) (y : D.triangleBase z),
       (D.triangleFirstLift z ϑ i y = 0 → y = 0) ∧ ∀ x : D.TriangleForm z 0 0,
       HasSum (fun γ : D.TriangleCoset z ϑ ↦ C * D.triangleRallisTerm z ϑ i x y γ)
@@ -510,8 +507,7 @@ multiples of `⟪x, g y⟫`, over the cosets `TriangleCoset` of the finite point
 integral off `𝔪 = triangleModulus z ϑ` and its conjugate, converges to
 `triangleGLCard z ϑ 0 * ⟪a x, a y⟫`; the first factor is the order of the general linear group of
 the corner modulo `𝔪`. -/
-theorem exists_hasSum_inner_triangleFirstLift {P : Parameters} (D : Data P) (z : Bool) (i : ℕ)
-    (hi : i < D.m) :
+theorem exists_hasSum_inner_triangleFirstLift (hi : i < D.m) :
     ∃ C : ℂ, ∀ (ϑ : D.MFoldTwist) (y : D.triangleBase z),
       (∀ v : D.TriangleForm z 0 0,
         (∀ x : D.TriangleForm z 0 0, ⟪v, x⟫ = ⟪D.triangleFirstLift z ϑ i y,
@@ -526,6 +522,8 @@ theorem exists_hasSum_inner_triangleFirstLift {P : Parameters} (D : Data P) (z :
   · -- if `v = 0` then the lift of `y` has norm zero
     apply (h_rallis ϑ y).1
     rw [← inner_self_eq_zero (𝕜 := ℂ), ← hv, hv_zero, inner_zero_left]
+
+end Nodes
 
 omit [CMType E] [WeilData E] [Fintype N] [DecidableEq N] [Fintype N'] [DecidableEq N'] in
 /-- Every polynomial `P` is the signed transpose `flipPoly s t` of the polynomial obtained from some

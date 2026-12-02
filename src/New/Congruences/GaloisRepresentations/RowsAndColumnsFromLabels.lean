@@ -114,9 +114,7 @@ lemma ellVal_det_sub_one_le_card_mul {i : Fin 2} {μ : Multiset (PadicAlgCl ℓ)
       eval_one] using (det_aeval_neg_eq_prod_roots Z (-X - 1) :)
   rw [h_det]
   calc _ ≤ ((Z.charpoly.roots.map (· - 1)).map ellVal).sum :=
-        apply_prod_le_sum_map _ ellVal (by
-          simp only [ellVal, norm_one, one_ne_zero, ↓reduceIte, Real.logb_one, neg_zero,
-            ENNReal.ofReal_zero, Std.le_refl]) fun _ _ ↦ ellVal_mul_le
+        apply_prod_le_sum_map _ ellVal (ellVal_eq_zero_iff.2 norm_one.ge).le fun _ _ ↦ ellVal_mul_le
     _ ≤ _ := sum_le_card_nsmul _ _ (by simpa only [forall_mem_map_iff] using h_root)
     _ = card r * padicValNat ℓ D.chosenGroupOrder := by
       simp only [Multiset.map_map, Function.comp_apply, card_map, card_roots_eq_natDegree,
@@ -781,14 +779,8 @@ private lemma isFiniteTypeAt_and_polyKillsAt_of_mem_Q [DecidableEq n] [Nonempty 
   · -- the roots of the label are `1` and the name of `(ϑ.tamePart)⁻¹`, whose images are the roots
     -- of the quadratic
     rw [invAvatar_eq_of_isTameExponent hw h_split h_val ha]
-    simp +contextual only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.prod_univ_two, Fin.isValue,
-      cons_val_zero, map_one, Units.val_one, cons_val_one, cons_val_fin_one, map_inv,
-      Units.val_inv_eq_inv_val, one_mul, IsRoot.def, eval_multiset_prod, Multiset.map_map,
-      Function.comp_apply, eval_sub, eval_X, eval_C, prod_eq_zero_iff, mem_map, mem_roots',
-      Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, map_X, Polynomial.map_one, map_C,
-      map_inv₀, ne_eq, mul_eq_zero, pow_eq_zero_iff', sub_eq_zero, not_or, not_and,
-      Decidable.not_not, eval_mul, eval_pow, eval_one, forall_exists_index,
-      EmbeddingLike.apply_eq_iff_eq, and_imp, or_imp, or_true, implies_true, true_or, and_self]
+    simp only [one_mul, Polynomial.prod_map_aroots_prod_X_sub_C_pow]
+    simp +contextual [Fin.prod_univ_two, IsRoot.def, pow_eq_zero_iff', or_imp]
   · -- `A` is not above `ℓ`, so no embedding in `ℚ̄_ℓ` induces it
     obtain ⟨⟨h_comap, -⟩, -⟩ := L.inducesPlace
     rw [← h_comap] at h_val

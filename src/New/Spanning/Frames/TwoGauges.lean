@@ -94,6 +94,34 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
   exact h_size _ _
 
 omit [IsHermitianUnit T.splitGram] in
+/-- For a form `T` of shape `𝔰` over `A`, a size structure `S : Size T`, a size `c : ℕ`, matrices
+`M`, `M'` over `𝔰.BesselIndex`, a unit `r : Aˣ`, vectors `ω`, `ζ`, `ζ'`, `ω₀'`, `f'`, and scalars
+`α`, `μ`, suppose that `α` has size `kα`, `r⁻¹ μ` has size `kμ`, `M' f'` has size `c`,
+`r⁻¹ (M ζ - M' ζ')` has size `c`, and `r⁻¹ (M (ω - α ζ) - M' ω₀')` has size `k₀`. If `k` is at least
+each of `k₀`, `kα + c`, and `kμ + c`, then `r⁻¹ (M ω - M' (α ζ' + (ω₀' - μ f')))` has size
+`k + 2`. -/
+private lemma diff_decomp_mem_vecsOfSize {M M' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A}
+    {ω ζ ζ' ω₀' f' : 𝔰.BesselIndex → A} {α μ : A} {kα kμ k₀ k : ℕ}
+    (hα : α ∈ S.ofSize kα) (hμ : r⁻¹.val * μ ∈ S.ofSize kμ) (hf' : M' *ᵥ f' ∈ S.vecsOfSize c)
+    (hζ : r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') ∈ S.vecsOfSize c)
+    (hω₀ : r⁻¹.val • (M *ᵥ (ω - α • ζ) - M' *ᵥ ω₀') ∈ S.vecsOfSize k₀)
+    (hk₀ : k₀ ≤ k) (hkα : kα + c ≤ k) (hkμ : kμ + c ≤ k) :
+    r⁻¹.val • (M *ᵥ ω - M' *ᵥ (α • ζ' + (ω₀' - μ • f'))) ∈ S.vecsOfSize (k + 2) := by
+  have h_terms : r⁻¹.val • (M *ᵥ ω - M' *ᵥ (α • ζ' + (ω₀' - μ • f'))) =
+      r⁻¹.val • (M *ᵥ (ω - α • ζ) - M' *ᵥ ω₀') -
+        (-α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') - (r⁻¹.val * μ) • M' *ᵥ f') := by
+    simp only [mulVec_add, mulVec_sub, mulVec_smul]
+    module
+  have h_dual_term : -α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') ∈ S.vecsOfSize (kα + c) :=
+    smul_mem_vecsOfSize (neg_mem_ofSize hα) hζ
+  have h_frame_term : (r⁻¹.val * μ) • M' *ᵥ f' ∈ S.vecsOfSize (kμ + c) :=
+    smul_mem_vecsOfSize hμ hf'
+  rw [h_terms]
+  exact sub_mem_vecsOfSize (mem_vecsOfSize_mono hω₀ (by omega))
+    (sub_mem_vecsOfSize (mem_vecsOfSize_mono h_dual_term hkα)
+      (mem_vecsOfSize_mono h_frame_term hkμ))
+
+omit [IsHermitianUnit T.splitGram] in
 /-- Let g, g' be isometries and r a self-adjoint unit of size 1. Write Y^(l) for the vectors
 orthogonal to e_0, …, e_(l-1) modulo the span of these. Assume that the class of
 e_a = `Pi.single (inl a) 1` in Y^(a) has lifts f, f' with g⁻¹ f and g'⁻¹ f' of size c. Assume also
@@ -141,21 +169,8 @@ lemma GaugesDifferLe.of_succ {g' : T.G} {t : ℕ} (hr_star : star r.val = r)
   refine ⟨α • ζ' + (ω₀' - μ • f'), fun k hk ↦ ?_, ?_⟩
   · rw [Pi.add_apply, hω₀'.sub_smul hf' k hk]
     simp [hω₀, hζ' k hk]
-  · set M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := g⁻¹.val.val
-    set M' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := g'⁻¹.val.val
-    have h_terms : r⁻¹.val • (M *ᵥ ω - M' *ᵥ (α • ζ' + (ω₀' - μ • f'))) =
-        r⁻¹.val • (M *ᵥ ω₀ - M' *ᵥ ω₀') -
-          (-α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') - (r⁻¹.val * μ) • M' *ᵥ f') := by
-      simp only [hω₀, mulVec_add, mulVec_sub, mulVec_smul]
-      module
-    have h_dual_term : -α • r⁻¹.val • (M *ᵥ ζ - M' *ᵥ ζ') ∈ S.vecsOfSize (c + i + 3 + c) :=
-      smul_mem_vecsOfSize (neg_mem_ofSize hα_size) hζ_agree
-    have h_frame_term :
-        (r⁻¹.val * μ) • M' *ᵥ f' ∈ S.vecsOfSize (c + (c + i + 3 + c + 1 + t) + 6 + c) :=
-      smul_mem_vecsOfSize hμ_size hf'_len
-    rw [h_terms]
-    exact mem_vecsOfSize_mono (sub_mem_vecsOfSize (mem_vecsOfSize_mono hω₀_agree)
-      (sub_mem_vecsOfSize (mem_vecsOfSize_mono h_dual_term) h_frame_term))
+  · exact mem_vecsOfSize_mono (diff_decomp_mem_vecsOfSize hα_size hμ_size hf'_len hζ_agree
+      hω₀_agree (k := c + (c + i + 3 + c + 1 + t) + 6 + c) (by omega) (by omega) (by omega))
 
 omit [IsHermitianUnit T.splitGram] in
 /-- Let g, g' be isometries, r a self-adjoint unit of size 1 and j ≤ ϱ. For each a < j, let the
@@ -284,13 +299,16 @@ private lemma det_submatrix_mul_weylElem (hs : s ∈ partialUnitriangularGroup j
   simp only [L_diag, Units.val_mul, Units.coe_prod]
   ring
 
+variable {K : Set T.G}
+  (hK : ∀ ⦃x : T.G⦄, x ∈ K → S.HasMatrixSize 1 (x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
+
+include hK
+
 /-- A bound by Cramer's rule. Let K be a set of isometries of the form (elements of `T.G`) whose
 entries all have size 1, and let a < min j ϱ, where ϱ is the number of hyperbolic pairs e_b, e*_b.
 Let s ∈ R^(j) with s g ∈ K, and let η w_p⁻¹ g ∈ K for some η ∈ R^(j). Then p₀ ⋯ p_a times the i-th
 entry of the column s e*_a has size 8 ϱ. -/
-lemma head_prod_mul_dual_mem_ofSize {S : Size T} {K : Set T.G} {j : ℕ} {p : ℕ → Aˣ} {s g : T.G}
-    {a : Fin 𝔰.ϱ}
-    (hK : ∀ ⦃x : T.G⦄, x ∈ K → S.HasMatrixSize 1 (x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
+lemma head_prod_mul_dual_mem_ofSize
     (h_near : ∃ η : T.G, η ∈ partialUnitriangularGroup j ∧ η * ((weylElem j p)⁻¹ * g) ∈ K)
     (hs : s ∈ partialUnitriangularGroup j) (hsK : s * g ∈ K) (ha : a.val < j) (i : 𝔰.BesselIndex) :
     (∏ b ∈ Finset.range (a + 1), p b).val *
@@ -319,9 +337,7 @@ lemma head_prod_mul_dual_mem_ofSize {S : Size T} {K : Set T.G} {j : ℕ} {p : �
 matrices have size 1, and let j ≤ ϱ. Let η w_p⁻¹ g ∈ K for some η ∈ R^(j), and let s ∈ R^(j) with s
 g ∈ K. Then the products p₀ ⋯ p_(l-1), l ≤ j, which are the leading minors of `T.frameGram w_p`,
 have size 9 n, where n = `𝔰.n` = ϱ + 1. -/
-lemma head_products_mem_ofSize {K : Set T.G}
-    (hK : ∀ ⦃x : T.G⦄, x ∈ K → S.HasMatrixSize 1 (x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
-    (hj : j ≤ 𝔰.ϱ)
+lemma head_products_mem_ofSize (hj : j ≤ 𝔰.ϱ)
     (h_near : ∃ η : T.G, η ∈ partialUnitriangularGroup j ∧ η * ((weylElem j p)⁻¹ * g) ∈ K)
     (hs_near : s ∈ partialUnitriangularGroup j ∧ s * g ∈ K) :
     ∀ l : ℕ, l ≤ j → (↑(∏ a ∈ Finset.range l, p a) : A) ∈ S.ofSize (9 * 𝔰.n) := by
@@ -335,8 +351,7 @@ lemma head_products_mem_ofSize {K : Set T.G}
 and let a < min j ϱ. Let η w_p⁻¹ g ∈ K for some η ∈ R^(j), and let s ∈ R^(j) with s g ∈ K. Let `p`
 be a head: the inverses of the products p₀ ⋯ p_(l-1), l ≤ j, have size 1. Then all entries of the
 vector s e*_a have size 8 ϱ + 1. -/
-lemma dual_mem_vecsOfSize {K : Set T.G}
-    (hK : ∀ ⦃x : T.G⦄, x ∈ K → S.HasMatrixSize 1 (x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
+lemma dual_mem_vecsOfSize
     (h_near : ∃ η : T.G, η ∈ partialUnitriangularGroup j ∧ η * ((weylElem j p)⁻¹ * g) ∈ K)
     (hs_near : s ∈ partialUnitriangularGroup j ∧ s * g ∈ K) (hp : S.IsHead j p) (ha : a < j) :
     (s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ Pi.single (eStar a) 1 ∈
@@ -357,9 +372,7 @@ whose matrices have size 1, and let a < j ≤ ϱ. With R^(j) = `partialUnitriang
 Weyl element w_p = `weylElem j p`, let η w_p⁻¹ g ∈ K for some η ∈ R^(j), and let s ∈ R^(j) with s g
 ∈ K. Let `p` be a head: the inverses of the products p₀ ⋯ p_(l-1), l ≤ j, have size 1. Then p_a, its
 inverse and the entries of the column s e*_a have size 10 n, where n = `𝔰.n` = ϱ + 1. -/
-lemma head_entries_mem_ofSize {K : Set T.G}
-    (hK : ∀ ⦃x : T.G⦄, x ∈ K → S.HasMatrixSize 1 (x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
-    (hj : j ≤ 𝔰.ϱ)
+lemma head_entries_mem_ofSize (hj : j ≤ 𝔰.ϱ)
     (h_near : ∃ η : T.G, η ∈ partialUnitriangularGroup j ∧ η * ((weylElem j p)⁻¹ * g) ∈ K)
     (hs_near : s ∈ partialUnitriangularGroup j ∧ s * g ∈ K) (hp : S.IsHead j p) (ha : a < j) :
     (p a : A) ∈ S.ofSize (10 * 𝔰.n) ∧
@@ -377,7 +390,7 @@ lemma head_entries_mem_ofSize {K : Set T.G}
   · simpa only [h_succ, _root_.mul_inv_rev, inv_mul_cancel_right] using h_quot ha ha.le
   · simpa using mem_ofSize_mono (j := 10 * 𝔰.n) (dual_mem_vecsOfSize hK h_near hs_near hp ha i)
 
-omit [IsHermitianUnit T.splitGram] in
+omit [IsHermitianUnit T.splitGram] hK in
 /-- If p_a and its inverse have size i for all a < j with a < ϱ, then the inverse of the Weyl
 element w_p = `weylElem j p` has size i: its entries are 0, 1, star p_a and p_a⁻¹. -/
 lemma hasMatrixSize_weylElem_inv (hp : ∀ a : Fin 𝔰.ϱ, a < j → (p a : A) ∈ S.ofSize i)
@@ -390,6 +403,7 @@ lemma hasMatrixSize_weylElem_inv (hp : ∀ a : Fin 𝔰.ϱ, a < j → (p a : A) 
       star_mem_ofSize (hp ⟨_, hm.2⟩ hm.1), hp_inv ⟨_, hm.2⟩ hm.1]
   · simp [weylElem, weylOn, hm, apply_ite (· ∈ S.ofSize i), h_one, h_zero]
 
+omit hK in
 /-- Let j ≤ ϱ and let the isometry s lie in `unipotentBelow j`. If the columns s e*_a, a < j,
 have size d, then s⁻¹ has size (4 (d + 1) + 12) j + 5. -/
 lemma hasMatrixSize_inv_of_mem_unipotentBelow {d : ℕ} (hj : j ≤ 𝔰.ϱ)
@@ -431,9 +445,7 @@ lemma hasMatrixSize_inv_of_mem_unipotentBelow {d : ℕ} (hj : j ≤ 𝔰.ϱ)
 some η ∈ R^(j), and let s ∈ R^(j) with s g ∈ K. Let `p` be a head: the inverses of the products p₀ ⋯
 p_(l-1), l ≤ j, have size 1. If s also lies in `unipotentBelow j`, then g has size 60 n² and w_p⁻¹ g
 has size 99 n², with n = `𝔰.n` = ϱ + 1. -/
-lemma hasMatrixSize_of_isHead {K : Set T.G}
-    (hK : ∀ ⦃x : T.G⦄, x ∈ K → S.HasMatrixSize 1 (x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
-    (hj : j ≤ 𝔰.ϱ)
+lemma hasMatrixSize_of_isHead (hj : j ≤ 𝔰.ϱ)
     (h_near : ∃ η : T.G, η ∈ partialUnitriangularGroup j ∧ η * ((weylElem j p)⁻¹ * g) ∈ K)
     (hs_near : s ∈ partialUnitriangularGroup j ∧ s * g ∈ K) (hp : S.IsHead j p)
     (hs_unip : s ∈ unipotentBelow j) :

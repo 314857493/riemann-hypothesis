@@ -26,6 +26,7 @@ import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
 import Lib.PadicHodge.Crystalline.Regularity
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # p-adic avatars of Hecke characters and local conditions for twists and characters
@@ -129,7 +130,8 @@ lemma exists_avatar :
       Units.map (adeleExtension (ιℓ.toRingHom.comp σ)).toMonoidHom ^ θ.infinityType σ
   have hψ_cont (θ : AlgHeckeChar K) : Continuous (ψ θ) := by
     -- `θ` has open kernel, and the embeddings `adeleExtension` are continuous.
-    refine .mul (.of_isOpen_ker _ (isOpen_mono (fun x hx ↦ ?_) θ.property.1)) ?_
+    refine .mul
+      (MonoidHom.continuous_of_isOpen_ker _ (isOpen_mono (fun x hx ↦ ?_) θ.property.1)) ?_
     · simp [MonoidHom.mem_ker.1 hx]
     · simp only [MonoidHom.coe_finsetProd, Finset.prod_fn]
       exact continuous_finsetProd _ fun σ _ ↦ (continuous_adeleExtension _).units_map.zpow _
@@ -815,7 +817,8 @@ variable (T) in
 /-- The map `A_inf ⊗ O → Bmax ⊗ T` induced by `A_inf → Bmax` and `O ⊆ ℚ̄_p → T`. -/
 private noncomputable def toBmaxTensor (O : CoeffRing p) :
     Ainf ⊗[ℤ_[p]] O.val →ₐ[ℤ_[p]] Bmax ⊗[ℤ_[p]] T :=
-  map (toAlgHom ℤ_[p] Ainf Bmax) ((toAlgHom ℤ_[p] (PadicAlgCl p) T).comp O.val.val)
+  Algebra.TensorProduct.map (toAlgHom ℤ_[p] Ainf Bmax)
+    ((toAlgHom ℤ_[p] (PadicAlgCl p) T).comp O.val.val)
 
 omit [OverGp Γ p] in
 /-- Let `ρ` act on `T` by the scalars `ν g`. Then `m ⊗ ρ g` sends `(1 ⊗ x) * z` to `ν h` times

@@ -203,6 +203,7 @@ def adelicBox (ρ : ℝ) : Set (mixedSpace K × 𝔸f K) :=
   ball (0 : mixedSpace K) ρ ×ˢ ((d.val * ·) ⁻¹' (Ô K : Set (𝔸f K)))
 
 open scoped Classical in
+/-- The box `adelicBox d ρ` is open in `mixedSpace K × 𝔸f K`. -/
 lemma isOpen_adelicBox (ρ : ℝ) : IsOpen (adelicBox d ρ) :=
   isOpen_ball.prod (isOpen_Ô.preimage (continuous_const_mul d.val))
 
@@ -258,6 +259,8 @@ private def principalIdelesToRange :
     principalIdeles K → ((mixedEmbedding K).prod (algebraMap K (𝔸f K))).toAddMonoidHom.range :=
   Subtype.map (fun b ↦ b.map val val) fun _ ↦ map_val_val_mem_range_of_mem_principalIdeles
 
+/-- The map `principalIdelesToRange` from the principal ideles to the image of `K` in
+`mixedSpace K × 𝔸f K` is injective. -/
 private lemma principalIdelesToRange_injective :
     Function.Injective (principalIdelesToRange (K := K)) :=
   Subtype.map_injective _ (val_injective.prodMap val_injective)
@@ -360,12 +363,10 @@ def thetaSum (ρ : ℝ) (b : (mixedSpace K)ˣ × (𝔸f K)ˣ) : ℝ :=
   ∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * b).map val val)
 
 open scoped Classical in
-/-- Given a volume-one fundamental domain `F` and `n > 0` with
-`1 < n * volume (adelicBox d (r / 6))`, any idele `b` of module `l > 0` admits a principal idele
-`γ` such that `b * γ` has infinite part of norm less than `((n * l) ^ [K : ℚ]⁻¹) * r / 3` and `d`
-times its finite part integral. -/
+/-- Given a volume-one fundamental domain `F` and `n` with `1 < n * volume (adelicBox d (r / 6))`,
+any idele `b` of module `l` admits a principal idele `γ` such that `b * γ` has infinite part of norm
+less than `((n * l) ^ [K : ℚ]⁻¹) * r / 3` and `d` times its finite part integral. -/
 private lemma exists_principal_mul_small {F : Set (mixedSpace K × 𝔸f K)} {n : ℕ} {l : ℝ}
-    (hn : 0 < n) (hl : 0 < l)
     (hF :
       IsAddFundamentalDomain ((mixedEmbedding K).prod (algebraMap K (𝔸f K))).toAddMonoidHom.range F)
     (hF_vol : volume F = 1) (hn_vol : 1 < (n : ℝ≥0∞) * volume (adelicBox d (r / 6)))
@@ -373,6 +374,8 @@ private lemma exists_principal_mul_small {F : Set (mixedSpace K × 𝔸f K)} {n 
     ∃ γ : principalIdeles K,
       ‖((b * γ.val).map val val).fst‖ < ((n : ℝ) * l) ^ (finrank ℚ K : ℝ)⁻¹ * r / 3 ∧
         d.val * ((b * γ.val).map val val).snd ∈ Ô K := by
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hn_vol
+  have hl : 0 < l := hb ▸ ideleModule_pos b
   let t : ℝ := ((n : ℝ) * l) ^ (finrank ℚ K : ℝ)⁻¹
   have ht : 0 < t := by positivity
   -- Blichfeldt: as `t ^ [K : ℚ] = n * l`, the preimage of the box of radius `t * (r / 6)` under
@@ -466,7 +469,7 @@ lemma exists_abs_sub_thetaSum_le (hr_pos : 0 < r) (hr : r < 1) :
     R * (n : ℝ) ^ (finrank ℚ K : ℝ)⁻¹, fun l hl ↦ ?_⟩
   let t : ℝ := ((n : ℝ) * l) ^ (finrank ℚ K : ℝ)⁻¹
   refine ⟨∫ x, adelicTent ((r - R * t * r) / 3) d x ∂(ENNReal.ofReal l⁻¹ • volume), fun b hb ↦ ?_⟩
-  obtain ⟨γ, hγ_small, hγ_fin⟩ := exists_principal_mul_small r d hn hl hF hF_vol hn_vol hb
+  obtain ⟨γ, hγ_small, hγ_fin⟩ := exists_principal_mul_small r d hF hF_vol hn_vol hb
   rw [mul_assoc R ((n : ℝ) ^ _), ← Real.mul_rpow n.cast_nonneg hl.le]
   exact abs_integral_sub_thetaSum_le r d hr_pos hr hR (by positivity) h_disc hF_sub hF_meas hF_vol
     hF hb hγ_small hγ_fin

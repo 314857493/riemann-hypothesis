@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 import Mathlib.Dynamics.Ergodic.Action.Regular
-import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
@@ -248,21 +247,6 @@ lemma norm_realConv_mul_sub_le (hF : IsBoundedMeasurable F) (hα : Integrable α
   exact norm_integral_le_of_norm_le (((hα.comp_mul_left u⁻¹).sub hα).norm.mul_const C)
     (.of_forall h_le)
 
-/-- Translation is continuous on L¹: for α integrable on G_∞, ‖α(u⁻¹ ·) − α‖₁ tends to 0 as the
-real point u tends to 1. -/
-lemma tendsto_integral_norm_translate_sub (hα : Integrable α) :
-    Filter.Tendsto (fun u : GInf E s ↦ ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) (nhds 1) (nhds 0) := by
-  have : SMulInvariantMeasure (GInf E s) (GInf E s) volume :=
-    Measure.IsMulLeftInvariant.smulInvariantMeasure
-  let T (u : GInf E s) : Lp ℂ 1 (volume : Measure (GInf E s)) := DomMulAct.mk u⁻¹ • hα.toL1
-  have h_cont : Continuous T :=
-    -- `continuous_smul` for the action on L¹, whose instance is not found by unification here
-    Lp.instContinuousSMulDomMulAct.continuous_smul.comp
-      (f := fun u : GInf E s ↦ (DomMulAct.mk u⁻¹, hα.toL1)) (by fun_prop)
-  have h_norm (u : GInf E s) : ‖T u - T 1‖ = ∫ x : GInf E s, ‖α (u⁻¹ * x) - α (1⁻¹ * x)‖ :=
-    L1.norm_of_fun_eq_integral_norm ((hα.comp_mul_left u⁻¹).sub (hα.comp_mul_left 1⁻¹))
-  simpa only [h_norm, inv_one, one_mul] using tendsto_iff_norm_sub_tendsto_zero.1 (h_cont.tendsto 1)
-
 /-- Uniform continuity of averages. Let α be integrable on G_∞, K an open subgroup of G_f and ε > 0.
 Let z be close enough to 1, with real part z_∞. If (a) F is measurable, bounded and right
 K-invariant and (b) |F(gx)| ≤ C for all real x with α(z_∞⁻¹x) ≠ α(x), then
@@ -276,7 +260,7 @@ lemma eventually_norm_realConv_sub_le (K : OpenSubgroup (Gf E n)) (hα : Integra
   -- Near 1 the finite part a of z lies in K and drops out, and the real part u moves α by less
   -- than ε in L¹.
   have h_L1 : ∀ᶠ u : GInf E s in nhds 1, ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖ < ε :=
-    (tendsto_integral_norm_translate_sub hα).eventually_lt_const hε
+    hα.tendsto_integral_norm_mul_left_sub.eventually_lt_const hε
   filter_upwards [continuousAt_snd K.mem_nhds_one, continuousAt_fst h_L1]
     with ⟨u, a⟩ ha hu F C hF h_level g hC
   have h_split : g * (u, a) = g * (u, 1) * (1, a) := by simp [mul_assoc]
@@ -580,6 +564,22 @@ open MeasureTheory ENNReal New
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {s : n → ℤˣ} {V : Space E n s} {e : GInf E s → ℂ}
 
+/-- For integrable measurable `e` and measurable `W i` with `∑' i, ‖W i x‖ₑ ≤ M < ⊤` for all `x`,
+right convolution by `e` commutes at every `g` with their countable sum. -/
+lemma New.tsum_realConv_eq (he : Integrable e) (he_meas : Measurable e) {ι : Type*} [Countable ι]
+    {W : ι → G E s → ℂ} (hW_meas : ∀ i, Measurable (W i)) {M : ℝ≥0∞} (hM : M ≠ ⊤)
+    (h_le : ∀ g : G E s, ∑' i : ι, ‖W i g‖ₑ ≤ M) (g : G E s) :
+    ∑' i : ι, realConv e (W i) g = realConv e (fun x ↦ ∑' i : ι, W i x) g := by
+  simp only [realConv, ← tsum_mul_left]
+  refine (hasSum_integral_of_lintegral_tsum_lt_top ?_).tsum_eq
+  calc ∫⁻ x : GInf E s, ∑' i : ι, ‖e x * W i (g * (x, 1))‖ₑ
+      ≤ ∫⁻ x : GInf E s, ‖e x‖ₑ * M := by
+        simp only [eNorm_mul, ENNReal.tsum_mul_left]
+        grw [h_le]
+    _ < ⊤ := by
+        rw [lintegral_mul_const' _ _ hM]
+        exact mul_lt_top he.hasFiniteIntegral hM.lt_top
+
 /-- Let `W i` be countably many measurable functions on `G` with `∑ i, ‖W i‖` bounded, whose sum is
 left invariant under the rational points `V.Γ` and right invariant under the open subgroup `K` of
 the finite points. Then the sum of the right convolutions of the `W i` with the idempotent kernel
@@ -595,19 +595,9 @@ theorem New.Space.exists_form_eq_tsum_of_fixesLeft (he : IsIdempotentKernel e)
   -- The series is the convolution with `e` of the bounded sum of the `W i`.
   have h_bounded (g : G E s) : ‖∑' i : ι, W i g‖ ≤ M.toReal := by
     simpa using toReal_mono hM (eNorm_tsum_le_tsum_eNorm.trans (h_le g))
-  -- Convolve term by term: the kernel is integrable and the sum of the norms is at most `M`.
-  have h_termwise (g : G E s) :
-      ∑' i : ι, realConv e (W i) g = realConv e (fun x : G E s ↦ ∑' i : ι, W i x) g := by
-    have := he.continuous.measurable
-    simp only [realConv, ← tsum_mul_left]
-    refine (hasSum_integral_of_lintegral_tsum_lt_top ?_).tsum_eq
-    calc ∫⁻ x : GInf E s, ∑' i : ι, ‖e x * W i (g * (x, 1))‖ₑ
-        ≤ ∫⁻ x : GInf E s, ‖e x‖ₑ * M := by
-          simp only [eNorm_mul, ENNReal.tsum_mul_left]
-          grw [h_le]
-      _ < ⊤ := by
-          rw [lintegral_mul_const' _ _ hM]
-          exact mul_lt_top he.integrable.hasFiniteIntegral hM.lt_top
+  -- Convolve term by term.
+  have h_termwise (g : G E s) : ∑' i, realConv e (W i) g = realConv e (fun x ↦ ∑' i, W i x) g :=
+    tsum_realConv_eq he.integrable he.continuous.measurable hW_meas hM h_le g
   simp only [h_termwise]
   exact exists_form_eq_realConv K ⟨by fun_prop, M.toReal, h_bounded⟩ h_invariant h_level he
 
@@ -637,6 +627,44 @@ open scoped Pointwise
 
 namespace New.Space
 
+/-- Let `S` be a compact subset of `G E s` and let `f` be bounded by `M`. Then there is a finite set
+`I` of elements of `V.Γ` such that for every `g`, the sum over `γ ∈ V.Γ` of `‖S.indicator f (γ g)‖ₑ`
+is at most `∑ _ ∈ I, M`. -/
+private lemma exists_finset_tsum_enorm_indicator_le {E n : Type} [Field E] [CMType E] [Fintype n]
+    [DecidableEq n] {s : n → ℤˣ} (V : Space E n s) {S : Set (G E s)} (hS : IsCompact S)
+    {f : G E s → ℂ} {M : ℝ≥0∞} (hf : ∀ u : G E s, ‖f u‖ₑ ≤ M) :
+    ∃ I : Finset V.Γ, ∀ g : G E s,
+      ∑' γ : V.Γ, ‖S.indicator f (γ.val * g)‖ₑ ≤ ∑ _ ∈ I, M := by
+  classical
+  -- Fix one rational translate meeting `S`. Every other such translate differs from it by an
+  -- element carrying `S` into contact with itself, and there are finitely many of these.
+  set I : Finset V.Γ :=
+    (ProperSMul.isCompact_setOfPred_inter_nonempty (G := V.Γ) hS hS).finite_of_discrete.toFinset
+  refine ⟨I, fun g ↦ ?_⟩
+  by_cases h : ∃ γ : V.Γ, γ.val * g ∈ S
+  · obtain ⟨γ₀, h₀⟩ := h
+    rw [← (Equiv.mulRight γ₀).tsum_eq]
+    have hmem (δ : V.Γ) (hδ : (δ * γ₀).val * g ∈ S) : δ ∈ I := by
+      change δ ∈ Set.Finite.toFinset _
+      simp only [Set.Finite.mem_toFinset]
+      refine ⟨_, ⟨γ₀.val * g, h₀, rfl⟩, ?_⟩
+      simpa [Subgroup.smul_def, mul_assoc] using hδ
+    rw [tsum_eq_sum (s := I) fun δ hδ ↦ by
+      change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ = 0
+      rw [Set.indicator_of_notMem (mt (hmem δ) hδ)]
+      exact eNorm_zero]
+    apply Finset.sum_le_sum
+    intro δ _
+    by_cases hu : (δ * γ₀).val * g ∈ S
+    · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
+      rw [Set.indicator_of_mem hu]
+      exact hf _
+    · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
+      rw [Set.indicator_of_notMem hu]
+      simp
+  · push Not at h
+    simp [Set.indicator_of_notMem, h]
+
 /-- Projecting a compactly supported bump that reproduces `e` gives the level kernel as a form.
 This construction uses properness of the rational action to bound the number of nonzero terms. -/
 theorem exists_kernel_form_of_bump {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
@@ -660,36 +688,11 @@ theorem exists_kernel_form_of_bump {E n : Type} [Field E] [CMType E] [Fintype n]
   have hmeas : Measurable c := Measurable.indicator (by fun_prop) hS.measurableSet
   have hlevel : HasLevel c K := fun k hk g ↦ by
     simp [hc, Set.indicator, ← mul_assoc, K.mul_mem_cancel_right hk]
-  -- Fix one rational translate meeting the support. Every other such translate differs
-  -- from it by an element carrying the compact support into contact with itself.
-  let I :=
-    (ProperSMul.isCompact_setOfPred_inter_nonempty (G := V.Γ) hS hS).finite_of_discrete.toFinset
+  -- The translates of `c` are bounded by a finite sum (`exists_finset_tsum_enorm_indicator_le`).
   let M : ℝ≥0∞ := ‖α.toBoundedContinuousFunction‖₊
-  have hbound (g : G E s) : ∑' γ : V.Γ, ‖c (γ.val * g)‖ₑ ≤ ∑ _ ∈ I, M := by
-    by_cases h : ∃ γ : V.Γ, γ.val * g ∈ S
-    · obtain ⟨γ₀, h₀⟩ := h
-      rw [← (Equiv.mulRight γ₀).tsum_eq]
-      have hmem (δ : V.Γ) (hδ : (δ * γ₀).val * g ∈ S) : δ ∈ I := by
-        change δ ∈ Set.Finite.toFinset _
-        simp only [Set.Finite.mem_toFinset]
-        refine ⟨_, ⟨γ₀.val * g, h₀, rfl⟩, ?_⟩
-        simpa [Subgroup.smul_def, mul_assoc] using hδ
-      rw [tsum_eq_sum (s := I) fun δ hδ ↦ by
-        change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ = 0
-        rw [Set.indicator_of_notMem (mt (hmem δ) hδ)]
-        exact eNorm_zero]
-      apply Finset.sum_le_sum
-      intro δ _
-      by_cases hu : (δ * γ₀).val * g ∈ S
-      · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
-        rw [Set.indicator_of_mem hu]
-        simpa [M] using α.toBoundedContinuousFunction.nnNorm_coe_le_nnNorm
-          (x.1 * ((δ * γ₀).val * g).1)
-      · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
-        rw [Set.indicator_of_notMem hu]
-        simp
-    · push Not at h
-      simp [c, h]
+  obtain ⟨I, hbound⟩ := exists_finset_tsum_enorm_indicator_le V hS (M := M)
+    (f := fun u ↦ starRingEnd ℂ (α (x.1 * u.1))) fun u ↦ by
+      simpa [M] using α.toBoundedContinuousFunction.nnNorm_coe_le_nnNorm (x.1 * u.1)
   obtain ⟨k, hk⟩ := exists_form_eq_tsum (V := V) he ⟨K, hK.isOpen⟩
     (c := c) (W := fun (γ : V.Γ) g ↦ c (γ.val * g)) (fun γ ↦ hmeas.comp (measurable_const_mul _))
     hlevel (fun _ ↦ rfl) (M := ∑ _ ∈ I, M) (ENNReal.sum_ne_top.2 fun _ _ ↦ ENNReal.coe_ne_top)
@@ -717,7 +720,7 @@ subgroup of the standard compact subgroup of `G_f`. For fixed `x` there is a for
 bounded automorphic function fixed by `e`) of level `K` whose conjugate is the kernel
 `g ↦ ∑_γ (e ⊗ 1_K)(x γ g)`, the sum over the rational points. -/
 theorem New.Space.exists_kernel_form {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
-    [Nonempty n] {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ} {B : ℕ}
+    {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ} {B : ℕ}
     (he : IsCuspKernel B e) (x : G E s) (K : Subgroup (Gf E n)) [hK : IsLevel K] :
     ∃ k : levelSpace (V.formRep e) K, ∀ g : G E s, starRingEnd ℂ (k.val g) =
       ∑' γ : V.Γ, e (x * γ * g).1 * Set.indicator K 1 (x * γ * g).2 :=

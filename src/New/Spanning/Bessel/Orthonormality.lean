@@ -63,7 +63,7 @@ lemma New.IsBesselFunction.integral_mul_conj_embedH_mul {𝔰 : Shape} {I : Type
     have : StronglyMeasurable W := hW.stronglyMeasurable
     fun_prop
   have h_mem_besselS : RealPlace.embedH s ∈ Shape.Form.besselS :=
-    mem_partialUnitriangularGroup_of_mem_floorGroup (toBesselH_mem s)
+    𝔰.embedH_mem_besselS s
   have h_inv (u : (𝔰.middleGram (1 : ℂ)).besselU) (y : 𝔰.G₁) :
       W (u • y) i * conj (W (u • y) j) = W y i * conj (W y j) := by
     simp [Subgroup.smul_def, hW.map_unipotent_mul, mul_mul_mul_comm _ (W y i), mul_conj']
@@ -93,7 +93,7 @@ inside `𝔰.G₁`, with `rep` a unitary representation. Suppose that `W` is int
 that every matrix commuting with all `rep h` is scalar. Then the operator `∫ W ⊗ W^*` over 𝖴∖G₁ is
 the scalar `‖W‖₂ ^ 2 / |I|`. -/
 lemma New.IsBesselFunction.integral_mul_conj_eq {𝔰 : Shape} {I : Type} [Fintype I] [DecidableEq I]
-    [Nonempty I] {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
+    {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
     {W : 𝔰.G₁ → EuclideanSpace ℂ I} (hW : IsBesselFunction rep W)
     (h_int : Integrable W besselQuotMeasure)
     (h_irred : ∀ M : Matrix I I ℂ,
@@ -103,6 +103,7 @@ lemma New.IsBesselFunction.integral_mul_conj_eq {𝔰 : Shape} {I : Type} [Finty
     ∫ y : 𝔰.G₁, W y i * conj (W y j) ∂besselQuotMeasure =
       if i = j then (((∫ y : 𝔰.G₁, ‖W y‖ ^ 2 ∂besselQuotMeasure) / Fintype.card I : ℝ) : ℂ)
       else 0 := by
+  have : Nonempty I := ⟨i⟩
   -- The matrix `M` of these integrals commutes with `rep`, so it is scalar; its trace is the
   -- squared norm of the function.
   let M : Matrix I I ℂ := of fun k l ↦ ∫ y, W y k * conj (W y l) ∂besselQuotMeasure
@@ -173,7 +174,7 @@ cut `W♭ = W .cut`, a Bessel function that vanishes outside a region of size bo
 Suppose that `rep` is irreducible: every matrix that commutes with all `rep h` is scalar. Then the
 operator `∫ W♭ ⊗ W♭^*` over 𝖴∖G₁ is a scalar `c` between `0` and `1`. -/
 theorem New.IsCutPair.exists_integral_cut_mul_conj_eq {𝔰 : Shape} {I : Type} [Fintype I]
-    [DecidableEq I] [Nonempty I] {b : ℝ} {f : ℕ}
+    [DecidableEq I] {b : ℝ} {f : ℕ}
     {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
     {W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)} (hW : IsCutPair b f rep W)
     (h_irred : ∀ M : Matrix I I ℂ,
@@ -197,7 +198,7 @@ at which `W` is cut, `f` the rate of decay in the length. Suppose that every mat
 all `rep h` is scalar. Then for every vector `v` the integral of `|⟪v, W♭ y⟫| ^ 2` over 𝖴∖G₁ is at
 most `‖v‖ ^ 2`. -/
 theorem New.IsCutPair.lintegral_sq_inner_cut_le {𝔰 : Shape} {I : Type} [Fintype I] [DecidableEq I]
-    [Nonempty I] {b : ℝ} {f : ℕ} {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
+    {b : ℝ} {f : ℕ} {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
     {W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)} (hW : IsCutPair b f rep W)
     (h_irred : ∀ M : Matrix I I ℂ,
       (∀ h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), Commute M (rep h : Matrix I I ℂ)) →
@@ -221,5 +222,5 @@ theorem New.IsCutPair.lintegral_sq_inner_cut_le {𝔰 : Shape} {I : Type} [Finty
     rw [integral_dotProduct_mul_conj h_int_prod]
     simp [h_scalar, PiLp.norm_sq_eq_of_L2, Finset.mul_sum, mul_comm (c : ℂ),
       mul_right_comm _ (c : ℂ), conj_mul']
-  grw [lintegral_enorm_sq (h_int.const_inner v) (h_memLp_top.const_inner v), h_integral, hc_le,
-    one_mul, ENNReal.ofReal_pow (norm_nonneg v), ofReal_norm]
+  grw [lintegral_enorm_sq (h_int.const_inner (𝕜 := ℂ) v) (h_memLp_top.const_inner (𝕜 := ℂ) v),
+    h_integral, hc_le, one_mul, ENNReal.ofReal_pow (norm_nonneg v), ofReal_norm]

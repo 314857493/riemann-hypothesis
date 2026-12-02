@@ -188,7 +188,7 @@ left invariant under each `r` whose components `r w` fix the columns of `A w` an
 A case of Harish-Chandra's theorem that the K-finite coefficients of a discrete series have
 vanishing constant terms. -/
 theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] [Nonempty n] {B : ℕ} {e : GInf E s → ℂ} (he : IsCuspKernel B e)
+    [Fintype n] [DecidableEq n] {B : ℕ} {e : GInf E s → ℂ} (he : IsCuspKernel B e)
     {A : InfinitePlace E → Matrix n n ℂ}
     (hA_iso : ∀ w : InfinitePlace E, (A w)ᴴ * (signMatrix s * A w) = 0)
     (hA_ne : ∀ w : InfinitePlace E, A w ≠ 0) (Ψ : BoundedContinuousFunction (GInf E s) ℂ)
@@ -201,6 +201,7 @@ theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field 
     ⨅ w : InfinitePlace E, (dilationGroup (A w)).comap (.prodMap (Pi.evalMonoidHom _ w) (.id _))
   have mem_P {r : GInf E s} {c : ℂˣ} : (r, c) ∈ P ↔ ∀ w, (r w, c) ∈ dilationGroup (A w) := mem_iInf
   obtain ⟨w₀⟩ : Nonempty (InfinitePlace E) := inferInstance
+  have : Nonempty n := (Function.ne_iff.1 (hA_ne w₀)).nonempty
   let H (x : GInf E s) : ℝ := log ‖(((x w₀)⁻¹ : USign s) : Matrix n n ℂ) * A w₀‖
   let size (x : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(x w : Matrix n n ℂ)‖
   have H_cont : Continuous H := .log (by fun_prop) fun x ↦
@@ -226,7 +227,7 @@ theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field 
 
 namespace Space
 
-variable {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Nonempty n]
+variable {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   (W : Space E n s) {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ} {a : Matrix n n (𝔸 E)} {g : G E s}
   {C : ℝ}
 
@@ -277,7 +278,6 @@ theorem integral_unipotentRadical_eq_zero (he : IsCuspKernel B e)
       _ = Ψ x := (identDistrib_orbitMeasure_mul_right u
           (F := fun v : N ↦ F (g * ((v : G E s) * (x, 1)))) h_lattice (by fun_prop)).integral_eq
 
-omit [Nonempty n] in
 /-- Let `Γ` be the group of rational points of `W`. If the radical `N` of `a` lies in `(Γ ∩ N) K`
 with `K` compact, then `Γ ∩ N` has finite covolume in `N`. -/
 theorem isFiniteMeasure_quotMeasure_of_isCompact {K : Set (G E s)} (hK : IsCompact K)
@@ -288,7 +288,6 @@ theorem isFiniteMeasure_quotMeasure_of_isCompact {K : Set (G E s)} (hK : IsCompa
   obtain ⟨γ, ⟨hγΓ, hγN⟩, hγu⟩ := h_cover u u.property
   exact ⟨⟨γ, hγN⟩, hγΓ, hγu⟩
 
-omit [Nonempty n] in
 /-- Let `Γ` be the group of rational points of `W`, and let the radical `N` of `a` lie in
 `(Γ ∩ N) K` with `K` compact. If a continuous function `f`, left invariant under `Γ ∩ N`, has
 integral zero over `(Γ ∩ N) \ N` and stays within `D` of a number `c` on `K`, then `‖c‖ ≤ D`. -/
@@ -366,7 +365,7 @@ attribute [scoped simp] radicalElem
 /-- If `J` is hermitian and `aᴴ J w = 0`, then `aᴴ J w z = 0` and `wᴴ J a z = 0` for all `z`. -/
 lemma form_mul_eq_zero (hJ : Jᴴ = J) {w : Matrix n n R} (hw : aᴴ * (J * w) = 0)
     (z : Matrix n n R) : aᴴ * (J * (w * z)) = 0 ∧ wᴴ * (J * (a * z)) = 0 := by
-  have hw_adj : wᴴ * (J * a) = 0 := by simpa [hJ, mul_assoc] using congrArg conjTranspose hw
+  have hw_adj : wᴴ * (J * a) = 0 := gram_eq_zero_symm hJ hw
   simp [← mul_assoc, hw, hw_adj]
 
 /-- If `J` is hermitian and `aᴴ J a = aᴴ J w = 0`, then `radicalElem J (w aᴴ)` preserves `J`. -/
@@ -382,7 +381,7 @@ lemma gram_radicalElem (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0) {w : Matrix n n
 lemma mem_dilationGroup_of_eq_radicalElem (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0)
     {w : Matrix n n R} (hw : aᴴ * (J * w) = 0) {x : U J}
     (hx : (x : Matrix n n R) = radicalElem J (w * aᴴ)) : (x, 1) ∈ dilationGroup a := by
-  have hw_adj : wᴴ * (J * a) = 0 := by simpa using (form_mul_eq_zero hJ hw 1).2
+  have hw_adj : wᴴ * (J * a) = 0 := gram_eq_zero_symm hJ hw
   refine mk_one_mem_dilationGroup_iff.2 ⟨?_, fun v v' hv hv' ↦ ?_⟩
   · simp [hx, ha, hw_adj, mul_assoc, sub_mul, add_mul]
   · simp [hx, hv, form_mul_eq_zero hJ hv', mul_assoc, sub_mul, two_mul, add_mul, mul_add]

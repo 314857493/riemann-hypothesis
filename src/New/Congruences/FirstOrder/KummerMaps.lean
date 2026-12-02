@@ -6,6 +6,7 @@ public import Lib.GaloisRep.Main.Defs
 public import New.Congruences.FirstOrder.EvenClasses
 import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Kummer maps
@@ -300,8 +301,9 @@ variable (ℓ E) in
 /-- The module `ℤ/ℓ^ν` with `G_F` acting by `(cyc⁺) ^ (-e)`. -/
 abbrev tateTwistPlus (ν e : ℕ) : DiscreteModule (ZMod (ℓ ^ ν)) Gal(Ω/maximalRealSubfield E) :=
   .of (charRep (ZMod (ℓ ^ ν)) (cyclotomicPlusMod ℓ E ν ^ e)⁻¹)
-    (((Continuous.of_isOpen_ker _ (isOpen_ker_cyclotomicPlusMod ν)).pow e).inv.fst'.smul
-      continuous_snd)
+    (by
+      exact ((((cyclotomicPlusMod ℓ E ν).continuous_of_isOpen_ker
+        (isOpen_ker_cyclotomicPlusMod ν)).pow e).inv.fst'.smul continuous_snd))
 
 lemma tateTwistPlus_ρ (ν e : ℕ) (g : Gal(Ω/maximalRealSubfield E)) (a : ZMod (ℓ ^ ν)) :
     (tateTwistPlus ℓ E ν e).ρ g a = ((cyclotomicPlusMod ℓ E ν g ^ e)⁻¹).val * a := rfl
@@ -527,6 +529,40 @@ lemma comp_ofGalPlus_mem_Z1 {ν e : ℕ} {z : Gal(Ω/E) → ZMod (ℓ ^ ν)}
   obtain h_mul | h_mul := ofGalPlus_mul_eq_or g h <;>
     simp [h_mul, hz.2, h_even, charRep, cyclotomicPlusMod_apply]
 
+/-- Let `Ω` be the algebraic closure of `ℚ`, `ℓ` the fixed prime, `F` the maximal real subfield of
+the CM field `E`, `ν` and `e` natural numbers and `cyc⁺ = cyclotomicPlus ℓ E`. Let `X` be a cocycle
+of `Gal(Ω/F)` for `(cyc⁺) ^ (-e)` modulo `ℓ ^ ν`. For `g` in the kernel of `cyc⁺` we have
+`2 X(g) = X(g ^ 2)`. -/
+private lemma two_nsmul_apply_of_cyclotomicPlus_eq_one {ν e : ℕ}
+    (X : Z1 (tateTwistPlus ℓ E ν e).ρ) {g : Gal(Ω/maximalRealSubfield E)}
+    (hg : cyclotomicPlus ℓ E g = 1) : (2 • X).val g = X.val (g * g) := by
+  obtain ⟨-, h_coc⟩ := X.property
+  rw [h_coc g g, tateTwistPlus_ρ_eq_one e (cyclotomicPlusMod_eq_one ν hg)]
+  exact two_nsmul _
+
+/-- Let `Ω` be the algebraic closure of `ℚ`, `ℓ` the fixed prime, `F` the maximal real subfield of
+the CM field `E`, `ν` and `e` natural numbers, `cyc⁺ = cyclotomicPlus ℓ E` and
+`x : I → FrobeniusDatum E` a family of Frobenius data. Let `X` be a cocycle of `Gal(Ω/F)` for
+`(cyc⁺) ^ (-e)` modulo `ℓ ^ ν` that vanishes on the image in `Gal(Ω/F)` of `shaLocalSet ℓ E 1`,
+and let `u` be a prime of `F` above `ℓ`. Then `2 X` vanishes at every `g` in the kernel of `cyc⁺`
+that lies in the decomposition group of `familyPlace x u`. -/
+private lemma two_nsmul_eq_zero_of_mem_decompGroup {ν e : ℕ} {I : Type}
+    {x : I → FrobeniusDatum E} (X : Z1 (tateTwistPlus ℓ E ν e).ρ)
+    (h_loc : ∀ s ∈ shaLocalSet ℓ E 1, X.val (toGalPlus E s) = 0)
+    {u : FinPlace (maximalRealSubfield E)} (hℓ : (ℓ : 𝓞 (maximalRealSubfield E)) ∈ u.asIdeal)
+    {g : Gal(Ω/maximalRealSubfield E)}
+    (hg : g ∈ decompGroup Gal(Ω/maximalRealSubfield E) (familyPlace x u))
+    (hg_cyc : cyclotomicPlus ℓ E g = 1) : (2 • X).val g = 0 := by
+  -- The square of `g` is the image of an element of `shaLocalSet ℓ E 1`:
+  -- `g ^ 2` lies in `G`, in the decomposition group and in the kernel of `cyc`.
+  obtain ⟨s, hs⟩ := mul_self_mem_of_index_two index_range_toGalPlus g
+  have hs_dec : toGalPlus E s ∈ decompGroup Gal(Ω/maximalRealSubfield E) (familyPlace x u) := by
+    simpa only [hs] using mul_mem hg hg
+  have hs_cyc : cyclotomicChar Ω ℓ s = 1 := by
+    rw [← ofGalPlus_toGalPlus s, ← cyclotomicPlus_apply, hs, map_mul, hg_cyc, one_mul]
+  rw [two_nsmul_apply_of_cyclotomicPlus_eq_one X hg_cyc, ← hs]
+  exact h_loc s ⟨_, (isPlaceOver_familyPlace u).valuation_natCast_lt_one_iff.2 hℓ, hs_dec, hs_cyc⟩
+
 /-- Let `Ω` be the algebraic closure of `ℚ`, `F` the maximal real subfield of the CM field `E`, `x`
 a finite family of `ν`-split places, `S₀` the set of primes of `F` above `ℓ` or below `x`, and `P` a
 set of primes of `F` disjoint from `S₀`. Let `z : Gal(Ω/E) → ℤ/ℓ^ν` be a cocycle for `cyc ^ (-e)`
@@ -552,28 +588,10 @@ lemma two_nsmul_comp_ofGalPlus_mem_cocycles {ν e : ℕ} {I : Type} [Finite I]
   have h_ine (g : Gal(Ω/maximalRealSubfield E))
       (hg : g ∈ inertiaAbove (placesDividing _ ℓ ∪ P)ᶜ) : (2 • X).val g = 0 := by
     simp [X, h_unr _ (ofGalPlus_mem_inertiaAbove hg)]
-  -- For `g ∈ ker cyc⁺` we have `2 z⁺ g = z⁺ (g ^ 2)`.
-  have h_sq (g : Gal(Ω/maximalRealSubfield E)) (hg : cyclotomicPlus ℓ E g = 1) :
-      (2 • X).val g = X.val (g * g) := by
-    rw [h_coc g g, tateTwistPlus_ρ_eq_one e (cyclotomicPlusMod_eq_one ν hg)]
-    exact two_nsmul _
   have h_complex (c : Gal(Ω/maximalRealSubfield E)) (hc : IsComplexConj c) : (2 • X).val c = 0 := by
-    rw [h_sq c (cyclotomicPlus_eq_one_of_isComplexConj hc), hc.mul_self]
+    rw [two_nsmul_apply_of_cyclotomicPlus_eq_one X
+      (cyclotomicPlus_eq_one_of_isComplexConj hc), hc.mul_self]
     simpa using h_coc 1 1
-  -- Above `ℓ`: `g ^ 2` lies in `G`, in the decomposition group and in the kernel of `cyc`.
-  have h_above {u : FinPlace (maximalRealSubfield E)}
-      (hℓ : (ℓ : 𝓞 (maximalRealSubfield E)) ∈ u.asIdeal) {g : Gal(Ω/maximalRealSubfield E)}
-      (hg : g ∈ decompGroup Gal(Ω/maximalRealSubfield E) (familyPlace x u))
-      (hg_cyc : cyclotomicPlus ℓ E g = 1) : (2 • X).val g = 0 := by
-    obtain ⟨s, hs⟩ := mul_self_mem_of_index_two index_range_toGalPlus g
-    have hs_dec : toGalPlus E s ∈ decompGroup Gal(Ω/maximalRealSubfield E) (familyPlace x u) := by
-      simpa only [hs] using mul_mem hg hg
-    have hs_cyc : cyclotomicChar Ω ℓ s = 1 := by
-      rw [← ofGalPlus_toGalPlus s, ← cyclotomicPlus_apply, hs, map_mul, hg_cyc, one_mul]
-    have hs_zero : z s = 0 :=
-      h_loc s ⟨_, (isPlaceOver_familyPlace u).valuation_natCast_lt_one_iff.2 hℓ, hs_dec, hs_cyc⟩
-    rw [h_sq g hg_cyc, ← hs]
-    simpa [X] using hs_zero
   -- Below `x`: inertia and a Frobenius element topologically generate the decomposition group.
   have h_below {u : FinPlace (maximalRealSubfield E)} (hu : u ∈ familyPrimes ℓ x)
       (hℓ : (ℓ : 𝓞 (maximalRealSubfield E)) ∉ u.asIdeal) {g : Gal(Ω/maximalRealSubfield E)}
@@ -591,7 +609,10 @@ lemma two_nsmul_comp_ofGalPlus_mem_cocycles {ν e : ℕ} {I : Type} [Finite I]
     exact h_ine g ⟨u, fun h ↦ hu (h.imp_left fun hℓ ↦ mem_familyPrimes.2 (.inl hℓ)), hg⟩
   rintro u hu ⟨g, hg⟩ hg_cyc
   by_cases hℓ : (ℓ : 𝓞 (maximalRealSubfield E)) ∈ u.asIdeal
-  exacts [h_above hℓ hg (hg_cyc hℓ), h_below hu hℓ hg]
+  · -- Above `ℓ`: `z⁺` vanishes on the image of `shaLocalSet ℓ E 1`.
+    exact two_nsmul_eq_zero_of_mem_decompGroup X (fun s hs ↦ by simpa [X] using h_loc s hs)
+      hℓ hg (hg_cyc hℓ)
+  · exact h_below hu hℓ hg
 
 omit [ThePrime ℓ] in
 /-- Let `F` be the maximal real subfield of `E`. If a prime `t` of `E` lies above `ℓ`, or is the

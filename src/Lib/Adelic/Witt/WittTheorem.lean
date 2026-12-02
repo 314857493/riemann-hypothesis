@@ -381,7 +381,6 @@ lemma exists_isUnit_add_Ô (a x y : Matrix n n (Ô E)) :
     ∃ c : Matrix n n (Ô E), IsUnit (a + (1 - a * x) * c * (1 - y * a)) := by
   -- Write `a = p * D * q` in Smith form and take `c = p * e * q`, where the diagonal idempotent `e`
   -- has `i`-th entry `1` at the places where `d i` reduces to zero, and `0` at the others.
-  classical
   obtain ⟨p, -, q, -, d, rfl : a = p.val * diagonal d * q.val⟩ :=
     isValuationPair_Ô.top.smith_normal_form a
   set D : Matrix n n (Ô E) := diagonal d
@@ -465,6 +464,19 @@ lemma witt_Ô_of_orthonormal [HasPrimitiveRoot5040 E] {X Y : Matrix n k (𝔸f E
       IsPrimitiveMatrix (Ô E) Z :=
     ⟨h_int, Zᴴ, fun i j ↦ star_mem_Ô (h_int j i), h_gram⟩
   exact witt_Ô (h_prim hX_int hX_gram) (h_prim hY_int hY_gram) (hX_gram.trans hY_gram.symm)
+
+/-- Integral columns of a finite adelic unitary matrix extend to an integral unitary matrix. -/
+lemma exists_stdLevel_eq_columns [HasPrimitiveRoot5040 E] (g : Gf E n) (f : k ↪ n)
+    (h : ∀ i j, g.val.val i (f j) ∈ Ô E) :
+    ∃ d ∈ stdLevel E n, ∀ i j, d.val.val i (f j) = g.val.val i (f j) := by
+  let X := inclMatrix (𝔸f E) f
+  have hX : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1 := by
+    simp [X, inclMatrix, Matrix.mul_apply, ← Matrix.ext_iff, Matrix.one_apply]
+  have h_int : IsIntMatrix (Ô E) (g.val.val * X) := by
+    simpa [X, IsIntMatrix, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using h
+  simpa [X, ← Matrix.ext_iff, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using
+    witt_Ô_of_orthonormal hX ((U.gram_invariant g X X).trans hX)
+      (by simp [X, IsIntMatrix, inclMatrix, ite_mem, Matrix.one_apply]) h_int
 
 end New
 

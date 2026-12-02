@@ -253,7 +253,7 @@ private lemma New.Period.sum_thetaBdR_mul_trace_eq_jump_of_isHodgeFrame {p : ℕ
     hodgeTateMaps.pull (φ := algebraMap ℤ_[p] (PadicAlgCl p)) ⟨applyVec u (Pi.single c 1), by simp⟩
       (by simp [hu, -mulVec_single]) ⟨b i, hb i⟩
   simp only [Matrix.sum_apply, Matrix.smul_apply, h_entry, smul_eq_mul, diagonal_mul, jumpProjector]
-  exact sum_thetaBdR_mul_apply_eq_ite_of_mem_span ε hz hβW
+  exact sum_thetaBdR_mul_apply_eq_ite_of_mem_span ε hz hβW (ψ := φ)
     (hodgeTateMaps.mem_span_same_weight hβ φ.prop (β.mem_span _))
 
 /-- Integrality of the projection onto one jump. Let `U * Y = W · diag (t ^ k)` be a Hodge frame

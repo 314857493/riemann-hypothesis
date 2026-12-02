@@ -77,7 +77,7 @@ The parameters are a multiple q₀ of 18480 and a prime d ≡ q₀/2 − 1 mod q
 | cut | `Floors.PlaceData.IsCut` | truncated Bessel function |
 | lift | `Space.lift`, `Kernel.lift`, `D.lowerChain`, `D.goodLift` | theta lift: adelic, by class sums, the chain Y₀ → Y_m, and W_j → V_j. The folder `New/Congruences/Lifting` is p-adic Hodge theory, and the predicate `Lift` is Shintani lifting |
 | string | `Grading`, `Selmer.HasLiftTrace` | the m − 1 − j vectors added to X_j to give Y_j, j < m: hyperbolic pairs, and a middle vector if their number is odd. Also the sum of consecutive powers of the inverse cyclotomic character in the representation of a lift |
-| jet | `jet`, `schurJet` | P(∂)F(0) for a theta series F. For a monomial P = X^α, this is α! times the coefficient of X^α in F, where α! is the product of the factorials of the exponents. |
+| jet | `MvPolynomial.jetPairing`, `schurJet` | P(∂)F(0) for a theta series F. For a monomial P = X^α, this is α! times the coefficient of X^α in F, where α! is the product of the factorials of the exponents. |
 | seesaw | `D.seesaw_identity` | on ramified source forms, `D.lowerChain` ∘ (Poincaré series) is c times `D.compositeLift` for a chain datum of the twist, with one c ≠ 0 for all twists; the right side is a finite combination of chains X₀ → X_m restricted to Y_m, and the theorem does not say that it is nonzero; an iterated seesaw identity |
 | filling | `Filling`, `D.isSpread_goodPoincare` | translates of Poincaré series (`D.poincare`) spread over the target forms; a Petersson-type second moment |
 | floor | `Shape.Form.floorGroup` | step of the tower of subgroups fixing the first hyperbolic pairs |
@@ -129,7 +129,7 @@ Some comments, names and file names use other words: column for source form (als
 
 ## 3. Sizes
 
-q₀ and d are fixed, and x → ∞; x is the point at which R_{q₀} is bounded above. The numbers q₁ = q₀T, q₂ = (q₀d)^(s+6) and Ω = exp(γ − Re L′/L(1, χ_K))·2π/rd_E depend on x, although `P.q₂` and `P.bigOmega` carry the prefix P. The primes p₀, p₁, N are ≡ 1 mod q₂², and κ_j(τ) = κ(τ) + (j + 1/2)Δ. The scales x, x₁ and b are integers, stored with their logarithms (`D.logX`, `D.logX₁`, `D.logB`). The lemma `D.scale_inequalities` collects five bounds: (log b)¹⁰⁰ ≤ x, x^(10⁶) ≤ x₁, x₁^(10⁶) ≤ b, (log x₁)⁶ ≤ log b and log log b ≥ 10¹²·`P.constantBound`. Here `P.constantBound` bounds the constants that depend on q₀ and d only. With the table below, log b, x, x₁, b, M, N increase in this order. For 0 < ε < 1/100, `eventually_exists_data` takes x₁ = ⌊exp(x^(ε/6))⌋ and log b in [x^ε, x^ε + 1].
+q₀ and d are fixed, and x → ∞; x is the point at which R_{q₀} is bounded above. The numbers q₁ = q₀T, q₂ = (q₀d)^(s+6) and Ω = exp(γ − Re L′/L(1, χ_K))·2π/rd_E depend on x, although `P.q₂` and `P.bigOmega` carry the prefix P. The primes p₀, p₁, N are ≡ 1 mod q₂², and κ_j(τ) = κ(τ) + (j + 1/2)Δ. The scales x, x₁ and b are integers, stored with their logarithms (`D.logX`, `D.logX₁`, `D.logB`). The lemma `D.scale_inequalities` collects five bounds: (log b)¹⁰⁰ ≤ x, x^1000 ≤ x₁, x₁^100 ≤ b, (log x₁)⁶ ≤ log b and log log b ≥ 100·`P.constantBound`. Here `P.constantBound` bounds the constants that depend on q₀ and d only. With the table below, log b, x, x₁, b, M, N increase in this order. For 0 < ε < 1/100, `eventually_exists_data` takes x₁ = ⌊exp(x^(ε/6))⌋ and log b in [x^ε, x^ε + 1].
 
 | Letter | Role | Size |
 |---|---|---|

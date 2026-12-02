@@ -53,7 +53,9 @@ Notions from other files:
 Known result: Commutativity of the spherical Hecke algebra of GL_n. This file proves the case that
 is used, by Gelfand's trick: over a valuation subring of a field the Hecke operators commute on
 fixed vectors of a representation. Source: J. Tits, Reductive groups over local fields, Corvallis
-1979, 3.3.3; T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963).
+1979, 3.3.3; T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963)
+387–405, §1, Lemma 10 and Thm 2 (pp. 392–393), commutativity stated at the start of §2 (p. 395);
+there over a p-adic field or division algebra, and by induction on n rather than Gelfand's trick.
 
 Part of a known result: the valuation pairs and integral matrices of this file are groundwork for
 Witt's extension theorem for unimodular hermitian lattices and for the Iwasawa decomposition (see
@@ -633,9 +635,7 @@ lemma IsIntMatrix.neg (hM : IsIntMatrix R M) : IsIntMatrix R (-M) :=
 `T'.splitGram` is a right inverse of `T.splitGram`. -/
 lemma splitGram_mul_splitGram_eq_one {T' : 𝔰.Form A} (h_inv : T * T' = 1) :
     T.splitGram * T'.splitGram = 1 := by
-  -- Multiply block by block: the hyperbolic blocks swap twice, the middle block is `T * T'`.
-  aesop (add simp [splitGram, fromBlocks_multiply, fromCols_mul_fromRows, fromCols_mul_fromBlocks,
-    fromBlocks_mul_fromRows, Matrix.one_apply])
+  simp [splitGram, Floors.hyperbolicGram_mul, h_inv]
 
 /-- If the Gram matrix `T` of the middle space has entries in `R`, then so has the Gram matrix
 `T.splitGram` with `ϱ` hyperbolic planes added: its entries are `0`, `1` or entries of `T`. -/
@@ -674,12 +674,10 @@ lemma mem_unitaryLevel [IsStarStable R] (hJ : IsUnimodular R J) (hu : u.val ∈ 
   obtain ⟨hJ_det, hJ_inv⟩ := hJ.isUnit_det_and_isIntMatrix_inv
   have hx_int : IsIntMatrix R (x.val : Matrix n n A) := by
     simpa [← Units.smul_def] using (h_cong.smul hu).add .one
-  -- Since `x` is an isometry, its inverse is a product of integral matrices.
-  have hx_inv_eq : (x.val⁻¹).val = J⁻¹ * ((x.val : Matrix n n A)ᴴ * J) := by
-    simp [← U.form_mul_inv_eq, hJ_det]
   refine mem_unitaryLevel_def.2 ⟨mem_intGL.2 ⟨hx_int, ?_⟩, h_cong⟩
-  rw [hx_inv_eq]
-  exact hJ_inv.mul (hx_int.conjTranspose.mul hJ.isIntMatrix)
+  -- Since `x` is an isometry, its inverse is a product of integral matrices.
+  rw [val_inv_of_mem_unitaryGroupOf ((isUnit_iff_isUnit_det J).2 hJ_det) x.property]
+  exact (hJ_inv.mul hx_int.conjTranspose).mul hJ.isIntMatrix
 
 /-- If the Gram matrix T of the middle space is unimodular (hermitian and invertible over the
 subring R), then so is the Gram matrix `T.splitGram` of the space obtained by adding ϱ hyperbolic

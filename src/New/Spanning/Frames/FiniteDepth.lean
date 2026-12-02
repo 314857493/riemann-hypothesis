@@ -58,8 +58,8 @@ variable {F : PlaceData ι T (m + 1)} {x y : T.G} (Z : F.IntermediateGroup)
 
 namespace IntegralPlace.IsLargeLatticeData
 
-private lemma exists_ne_zero_of_formMajorant_ne_zero (Z : F.IntermediateGroup)
-    {j : ℕ} {p q : ℕ → Aˣ} {x : T.G} (hx : F.formMajorant j p q Z.besselVector x ≠ 0) :
+private lemma exists_ne_zero_of_formMajorant_ne_zero
+    {j : ℕ} {p q : ℕ → Aˣ} (hx : F.formMajorant j p q Z.besselVector x ≠ 0) :
     ∃ y ∈ floorGroup 0,
       F.pivotL1Norm j (frameCorrelation Z.besselVector 1) y (y * x) *
         F.pivotL1Norm j (frameCorrelation Z.besselVector (weylRatio j p q))
@@ -212,8 +212,7 @@ integral group K, `j ≤ ϱ`, and let `p`, `q` be sequences of units. If the maj
 of their form of floor `j` (an integral of moduli of orbital integrals of the Bessel vector of `Z`)
 is nonzero at a point `x`, then the products `p 0 ⋯ p (l - 1)` and `q 0 ⋯ q (l - 1)`, `l ≤ j`, lie
 in the ring `integers`. -/
-theorem prod_mem_of_formMajorant_ne_zero (Z : F.IntermediateGroup) {j : ℕ}
-    (hj : j ≤ 𝔰.ϱ) {p q : ℕ → Aˣ} {x : T.G}
+theorem prod_mem_of_formMajorant_ne_zero {j : ℕ} (hj : j ≤ 𝔰.ϱ) {p q : ℕ → Aˣ}
     (hx : F.formMajorant j p q Z.besselVector x ≠ 0) {l : ℕ} (hl : l ≤ j) :
     (∏ a ∈ Finset.range l, p a).val ∈ integers ∧ (∏ a ∈ Finset.range l, q a).val ∈ integers := by
   -- Where the integrand is not zero, the frames `y`, `y * x` and their translates by the inverses
@@ -351,8 +350,7 @@ in `integers` and fixed by the involution, with the following properties in the 
 (`Γ.IsHead`); so have `g⁻¹` if `j ≠ 0` and `1 / p i - 1 / q i` for `i < j`; and if `4 E ≤ K`, then
 `Γ.loss ^ E` is at most `(2 / modulus g) ^ K` times the weights `New.finHeadWeight K j` of `p` and
 `q`. -/
-theorem exists_gauge_of_formMajorant_ne_zero {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData F]
-    (Z : F.IntermediateGroup) {j : ℕ} (hj : j ≤ 𝔰.ϱ) (K : ℕ) (p q : ℕ → Aˣ)
+theorem exists_gauge_of_formMajorant_ne_zero {j : ℕ} (hj : j ≤ 𝔰.ϱ) (K : ℕ) (p q : ℕ → Aˣ)
     (h_ne : ∃ x : T.G, F.formMajorant j p q Z.besselVector x ≠ 0) :
     ∃ (α : Aˣ) (hα_mem : α.val ∈ integers) (hα_star : star α.val = α.val),
       let Γ : Gauge F := h.gauge α hα_mem hα_star
@@ -404,8 +402,7 @@ subgroup K(g) = `F.congruenceSubgroup` and the group of integral points, and let
 sequences of units. A point `x` at which the majorant `F.formMajorant` of their form of floor `j`,
 for the Bessel vector of `Z`, does not vanish lies in `F.positions`, the set of products of a
 conjugate of an element of the Bessel unipotent group `besselU` and an element of K(g). -/
-theorem mem_positions_of_formMajorant_ne_zero {F : PlaceData ι T (m + 1)} {x : T.G}
-    (Z : F.IntermediateGroup) [h : IsLargeLatticeData F] {j : ℕ} {p q : ℕ → Aˣ}
+theorem mem_positions_of_formMajorant_ne_zero {j : ℕ} {p q : ℕ → Aˣ}
     (hx : F.formMajorant j p q Z.besselVector x ≠ 0) :
     x ∈ F.positions := by
   -- Some frames `σ * y` and `σ * y * x` pair; by
@@ -461,6 +458,27 @@ theorem exists_star_eq_common_multiple {j : ℕ} {d : Fin 𝔰.ϱ → Aˣ}
       prod_le_prod fun i hi ↦ pow_le_pow_left' (hd_modulus i (by simpa using hi)) 2
     _ = P.modulus C := by simp [C, sq]
 
+/-- The moduli of units `c`, `C` can not satisfy all of `σ ^ (4 n) ≤ modulus C`,
+`modulus (c⁻¹ C ^ (99 n)) ≤ L ^ (10 n · 99 n)` and `modulus c * L ^ (10 n · 99 n) ≤ σ ^ (400 n²)`
+for `σ < 1` and `n = 𝔰.n`: since `4 · 99 < 400`, they would give `X < X` for
+`X = modulus (C ^ (99 n))`. -/
+private lemma not_modulus_mul_pow_le_of_lt_one {c C : Aˣ} {σ L : ℝ≥0∞} (hσ_lt : σ < 1)
+    (hC_md : σ ^ (4 * 𝔰.n) ≤ P.modulus C)
+    (h_md : P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val ≤ L ^ (10 * 𝔰.n * (99 * 𝔰.n))) :
+    ¬P.modulus c * L ^ (10 * 𝔰.n * (99 * 𝔰.n)) ≤ σ ^ (400 * 𝔰.n ^ 2) := by
+  intro hσ_bound
+  let X : ℝ≥0∞ := P.modulus (C ^ (99 * 𝔰.n)).val
+  have hX_zero : X ≠ 0 := by simp [X]
+  have hX_top : X ≠ ∞ := by simp [X]
+  have hX_lt : X < X :=
+    calc X = P.modulus c * P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val := by simp [X, ← map_mul]
+      _ ≤ σ ^ (400 * 𝔰.n ^ 2) := by grw [h_md, hσ_bound]
+      _ ≤ σ * (σ ^ (4 * 𝔰.n)) ^ (99 * 𝔰.n) := by
+        simpa only [← pow_mul, ← pow_succ'] using pow_le_pow_right_of_le_one' hσ_lt.le (by lia)
+      _ ≤ σ * X := by grw [hC_md, ← map_pow, ← C.val_pow_eq_pow_val]
+      _ < X := by simpa using ENNReal.mul_lt_mul_left hX_zero hX_top hσ_lt
+  exact hX_lt.false
+
 /-- Let `F` be a large lattice datum with level unit `g`, let `Z` be a group between the congruence
 subgroup of level `g` and the group of integral points, let `n = 𝔰.n`, and let `Γ` be the gauge of
 scale `α`, in which size 1 means that `α` times the element lies in `integers` and
@@ -471,8 +489,7 @@ vectors of `Z` at `y` and `y * x` are not orthogonal and that these two points, 
 Weyl elements `weylElem j p` and `weylElem j q`, are near at `j`. Then for some `i ≥ j` the set
 `F.stableProducts i y x`, the coordinates at the dual of e_i of the vectors that are stable at `y`
 and `y * x`, has volume at most `σ ^ 2`. -/
-theorem exists_volume_stableProducts_le {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData F]
-    {x y : T.G} (Z : F.IntermediateGroup) {j : ℕ} {p q : ℕ → Aˣ} {Γ : Gauge F}
+theorem exists_volume_stableProducts_le {j : ℕ} {p q : ℕ → Aˣ} {Γ : Gauge F}
     {α : Aˣ} {hα_mem : α.val ∈ integers} {hα_star : star α.val = α.val}
     (hΓ : Γ = h.gauge α hα_mem hα_star) (hp_head : Γ.IsHead j p) (hq_head : Γ.IsHead j q)
     (hg_size : j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1) {c : Aˣ} {σ : ℝ≥0∞} (hσ_lt : σ < 1)
@@ -519,18 +536,8 @@ theorem exists_volume_stableProducts_le {F : PlaceData ι T (m + 1)} [h : IsLarg
   have h_md : P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val ≤ Γ.loss ^ (10 * 𝔰.n * (99 * 𝔰.n)) := by
     refine Γ.modulus_le _ _ ?_
     simpa [hΓ, ← pow_mul, mul_left_comm c⁻¹.val, mul_pow] using h_dvd
-  -- Compare moduli: `4 * 99 < 400` leaves a spare factor `σ < 1`.
-  let X : ℝ≥0∞ := P.modulus (C ^ (99 * 𝔰.n)).val
-  have hX_zero : X ≠ 0 := by simp [X]
-  have hX_top : X ≠ ∞ := by simp [X]
-  have hX_lt : X < X :=
-    calc X = P.modulus c * P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val := by simp [X, ← map_mul]
-      _ ≤ σ ^ (400 * 𝔰.n ^ 2) := by grw [h_md, hσ_bound]
-      _ ≤ σ * (σ ^ (4 * 𝔰.n)) ^ (99 * 𝔰.n) := by
-        simpa only [← pow_mul, ← pow_succ'] using pow_le_pow_right_of_le_one' hσ_lt.le (by lia)
-      _ ≤ σ * X := by grw [hC_md, ← map_pow, ← C.val_pow_eq_pow_val]
-      _ < X := by simpa using ENNReal.mul_lt_mul_left hX_zero hX_top hσ_lt
-  exact hX_lt.false
+  -- Compare moduli (`not_modulus_mul_pow_le_of_lt_one`).
+  exact not_modulus_mul_pow_le_of_lt_one hσ_lt hC_md h_md hσ_bound
 
 end IntegralPlace.IsLargeLatticeData
 

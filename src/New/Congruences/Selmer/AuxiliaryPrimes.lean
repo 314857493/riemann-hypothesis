@@ -9,6 +9,7 @@ import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.Places.TameInertia
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.General.NumberTheory.SUnitsAndClassNumber
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Auxiliary primes, anticyclotomic characters, slopes and ties
@@ -143,7 +144,7 @@ lemma New.Selmer.exists_discreteLog {E : Type*} [Field E] [NumberField E] {P : F
     have ht_unit : v t.val = 1 := by simpa using v.map_one_add_of_lt ht
     have hu' := (v.mem_unitGroup_iff _ t).2 ht_unit
     exact (v.unitPartResidue_coe _ _ ⟨t, hu'⟩).trans
-      (Units.ext (residue_eq_iff_valuation_sub_lt_one.mpr (by simpa using ht)))
+      (Units.ext (residue_eq_iff_valuation_sub_lt_one.mpr ht))
   have h_order : orderOf g = q * k := by
     rw [orderOf_eq_card_of_forall_mem_zpowers h_gen, card_units, ← tsub_eq_of_eq_add_rev hk,
       ← card_ResField P]
@@ -188,7 +189,7 @@ ideles. A continuous character `lg` of `E_Pˣ` that kills the `T`-units extends 
 character of the idele classes which on `T`-ideles is `lg` of the component at `P`. -/
 lemma New.Selmer.exists_ideleClassChar_of_local {E : Type*} [Field E] [NumberField E]
     {T : Set (FinPlace E)} (h_gen : principalIdele.range ⊔ idelesUnitOff T = ⊤) {P : FinPlace E}
-    {C : Type*} [CommGroup C] [TopologicalSpace C] [IsTopologicalGroup C] {lg : (LocField P)ˣ →* C}
+    {C : Type*} [Group C] [TopologicalSpace C] [IsTopologicalGroup C] {lg : (LocField P)ˣ →* C}
     (hlg_cont : Continuous lg) (hlg_unit : ∀ x ∈ T.unit E, lg (ideleAt P (principalIdele x)) = 1) :
     ∃ θ : (𝔸f E)ˣ →* C,
       Continuous θ ∧
@@ -241,7 +242,9 @@ lemma New.Selmer.exists_anticyclotomicChar_of_frob_fixes_roots {E : Type} [Field
       ∀ (x : (𝔸f E)ˣ) (g : Gal(Ω/E)), artinMap Gal(Ω/E) x = g → χ g = θ (x / star x) := by
   -- The discrete logarithm at `P` kills the `T`-units, so extends to a character `θ` of the idele
   -- classes; the existence theorem turns `θ (x / star x)` into a Galois character.
-  obtain ⟨u₀, hu₀_mem, hu₀_art, hu₀_gen, hu₀_unit⟩ := hA.exists_isTameUnit
+  obtain ⟨u₀, hu₀⟩ := hA.exists_isTameUnit
+  have hu₀_unit := hu₀.valuation_eq_one
+  obtain ⟨hu₀_mem, hu₀_art, hu₀_gen⟩ := hu₀
   obtain ⟨lg, hlg_u₀, hlg_one, hlg_pow⟩ := exists_discreteLog hk hu₀_mem hu₀_gen
   have hlg_gen (u : Additive (T.unit E)) (hu : u ∈ s) :
       lg (ideleAt P (principalIdele u.toMul)) = 1 := by
@@ -255,8 +258,8 @@ lemma New.Selmer.exists_anticyclotomicChar_of_frob_fixes_roots {E : Type} [Field
   have hlg_unit (x : Eˣ) (hx : x ∈ T.unit E) : lg (ideleAt P (principalIdele x)) = 1 :=
     Submodule.eq_top_iff'.1 h_ker (Additive.ofMul ⟨x, hx⟩)
   -- `lg.ker` is open, as it contains all powers with exponent its finite index
-  have hlg_cont : Continuous lg :=
-    .of_isOpen_ker lg (isOpen_of_forall_pow_mem index_ne_zero_of_finite lg.ker.pow_index_mem)
+  have hlg_open := isOpen_of_forall_pow_mem index_ne_zero_of_finite lg.ker.pow_index_mem
+  have hlg_cont : Continuous lg := lg.continuous_of_isOpen_ker hlg_open
   obtain ⟨θ, hθ_cont, hθ_rat, hθ⟩ := exists_ideleClassChar_of_local h_gen hlg_cont hlg_unit
   let θ' : (𝔸f E)ˣ →* Multiplicative (ZMod q) := θ.comp (.id _ / starMulAut.toMonoidHom)
   have hθ'_rat (x : Eˣ) : θ' (principalIdele x) = 1 := by
@@ -407,7 +410,7 @@ open scoped Classical in
 
 /-- The character `g ↦ ∏ j, y j ^ h j g` of `G`, for characters `h j` to `ℤ/q` and `q`-th roots of
 unity `y j`. -/
-@[simps] def pointChar {G O σ : Type} [CommRing O] [Fintype σ] [Monoid G] {q : ℕ} [NeZero q]
+@[simps] def pointChar {G O σ : Type*} [CommMonoid O] [Fintype σ] [Monoid G] {q : ℕ} [NeZero q]
     (h : σ → G →* Multiplicative (ZMod q)) (y : σ → O) (hy : ∀ j : σ, y j ^ q = 1) : G →* O where
   toFun g := ∏ j : σ, y j ^ (h j g).toAdd.val
   map_one' := by simp
@@ -426,7 +429,7 @@ character to `ℤ / ℓ ^ N`) and a slope `(x v).2 i` for each datum `i`. One se
 the primes chosen for datum `i` are those with a nonzero slope, and there the Frobenius elements
 satisfy the given condition `U i` (typically: they act trivially on the datum `i`). -/
 structure IsTiedPrimes (ℓ : ℕ) {E ι O : Type} [Field E]
-    [EmbeddedNumberField E] [NumberField.IsCMField E] [CommRing O]
+    [EmbeddedNumberField E] [NumberField.IsCMField E] [Zero O]
     (S₀ : Finset (FinPlace E)) (U : ι → Gal(Ω/E) → Prop) (W : Set Gal(Ω/E)) (N : ℕ)
     (P₀ : FinPlace E) (J : Finset (FinPlace E))
     (x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)) : Prop where
@@ -457,7 +460,7 @@ structure IsTiedPrimes (ℓ : ℕ) {E ι O : Type} [Field E]
 conjugate satisfy the chosen condition. -/
 lemma IsTiedPrimes.apply_idOrConjInv_of_slope_ne_zero {ℓ : ℕ} {E ι O : Type} [Field E]
     [EmbeddedNumberField E] [NumberField.IsCMField E]
-    [CommRing O] {S₀ : Finset (FinPlace E)} {U : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {N : ℕ}
+    [Zero O] {S₀ : Finset (FinPlace E)} {U : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {N : ℕ}
     {P₀ : FinPlace E} {J : Finset (FinPlace E)}
     {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} (hJ : IsTiedPrimes ℓ S₀ U W N P₀ J x)
     {v : FinPlace E} (hv : v ∈ J) {i : ι} (h_slope : (x v).2 i ≠ 0) (b : Bool) :
@@ -471,7 +474,7 @@ lemma IsTiedPrimes.apply_idOrConjInv_of_slope_ne_zero {ℓ : ℕ} {E ι O : Type
 `γ_v = (x v).1.tameGenerator` and `φ_v = (x v).1.frob`; at `v̄` the elements are `γ_v^{-c}` and
 `φ_v^{-c}`. -/
 def tieRelations {E ι O n : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E]
-    [CommRing O] [DecidableEq n] {q : ℕ}
+    [Ring O] [DecidableEq n] {q : ℕ}
     (J : Finset (FinPlace E)) (x : FinPlace E → AuxPrimeData E q × (ι → O)) (i : ι) :
     Set (Gal(Ω/E) →₀ Matrix n n O) :=
   Set.range fun p : J × Bool ↦

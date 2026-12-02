@@ -2,6 +2,7 @@ module
 
 public import Mathlib.GroupTheory.Nilpotent
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import TauCeti.NumberTheory.Padics.PadicIntegers
 public import Lib.Cohomology.Etale.FilteredLimits
 public import Lib.PadicComparison.Completion
 
@@ -229,9 +230,8 @@ lemma finite_H_ellAdicCoeff {N : AbFunctor TestRing}
   let b := basisFun ℤ_[ℓ] (H N (locConstCoeff ⟨ZMod ℓ⟩) n)
   let f : (H N (locConstCoeff ⟨ZMod ℓ⟩) n → ℤ_[ℓ]) →ₗ[ℤ_[ℓ]] H N ellAdicCoeff n :=
     b.constr ℕ (invFun q)
-  have hZ : IsDerivedComplete (ℓ : ℤ_[ℓ]) ℤ_[ℓ] := .of_isAdicComplete <| by
-    rw [← PadicInt.maximalIdeal_eq_span_p]
-    infer_instance
+  have hZ : IsDerivedComplete (ℓ : ℤ_[ℓ]) ℤ_[ℓ] :=
+    .of_isAdicComplete PadicInt.isAdicComplete_span_p
   -- successive approximation: it is enough to write each `y` as an element of `im f` plus `ℓ • z`
   refine .of_surjective f ((h_complete N n).exists_apply_eq_of_approx hZ.pi f id fun y ↦ ?_)
   -- `y` and the chosen lift of `q y` have the same reduction, so they differ by a multiple of `ℓ`

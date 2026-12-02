@@ -1,5 +1,6 @@
 module
 
+import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.MvPolynomial.Comap -- shake: keep (`open ... hiding comap`)
 public import Mathlib.RingTheory.MvPolynomial.Basic -- shake: keep
@@ -127,6 +128,47 @@ lemma smul_X_smul_mem_of_forall_form {z : G → n → O}
     rw [map_smul, map_sub, smul_sub, h_form Ψ hΨ hΨ_τ, sub_self]
   simpa [smul_sub] using sub_mem h_rel (smul_of_tower_mem T C (h_tie j))
 
+/-- Let `O` be a discrete valuation ring, `R = MvPolynomial J O` the polynomial ring in variables
+`X j`, `Φ : O^n → R^s`, and put `y g = Φ (z g)` and `v j = Φ (z (φ j) - z (φ' j))`. Let `N ≤ K`
+be submodules of `R^s` and `p ≠ 0` in `O` with `Φ (p • O^n) ⊆ N`. Suppose that modulo `N`,
+`y (τ j) = X j • y (φ j)` and `y (τ' j) = X j • y (φ' j)` for every `j`, and every `i` below a
+member of `I` lies in `I` or has `X i • R^s ⊆ N`. Let `Z = formsMod Φ z N p` be the module of the
+functions `Ψ ∘ z` on `G` for linear `Ψ : O^n → O / p` vanishing on `Φ⁻¹ N`, and let `Z₀` be its
+part vanishing on `A ⊆ G`. Suppose every enlargement `K' ≥ K` has its forms `formsMod Φ z K' p`
+in `Z₀`, and `Z₀` satisfies the triangle condition for `I` with `C : O`: for `j ∈ I` and `c ∈ Z₀`,
+if `c (τ i) = c (τ' i)` for all `i < j` and `c (φ i) = c (φ' i)` for those `i < j` in `I`, then
+`C • c (τ j) = C • c (τ' j)`. Then adding the vectors `v j`, `j ∈ I`, to `K` gives a submodule
+`T ≥ K` whose Fitting ideal times `∏ j ∈ I, C • X j` lies in that of `K`. -/
+private lemma exists_ge_mul_prod_X_mem_fittingIdeal [DecidableEq G] {z : G → n → O}
+    {N K : Submodule (MvPolynomial J O) (s → MvPolynomial J O)} {p : O} {τ τ' φ φ' : J → G}
+    {C : O} {I : Finset J} {A : Set G} (hp : p ≠ 0) (hNK : N ≤ K)
+    (h_tri : ∀ j ∈ I, ∀ c ∈ formsMod Φ z N p ⊓ .pi A ⊥,
+      (∀ i < j, c (τ i) = c (τ' i) ∧ (i ∈ I → c (φ i) = c (φ' i))) →
+      C • c (τ j) = C • c (τ' j))
+    (hN_smul_p : ∀ w : n → O, Φ (p • w) ∈ N)
+    (hτ : ∀ j : J, Φ (z (τ j)) - X (R := O) j • Φ (z (φ j)) ∈ N)
+    (hτ' : ∀ j : J, Φ (z (τ' j)) - X (R := O) j • Φ (z (φ' j)) ∈ N)
+    (hI : ∀ j ∈ I, ∀ i < j, i ∈ I ∨ ∀ u : s → MvPolynomial J O, X (R := O) i • u ∈ N)
+    (sol_le : ∀ {K' : Submodule (MvPolynomial J O) (s → MvPolynomial J O)},
+      K ≤ K' → formsMod Φ z K' p ≤ formsMod Φ z N p ⊓ .pi A ⊥) :
+    ∃ T ≥ K, ↑I ⊆ (fun j ↦ Φ (z (φ j) - z (φ' j))) ⁻¹' T ∧
+      ∀ d ∈ fittingIdeal T, d * ∏ j ∈ I, C • X j ∈ fittingIdeal K := by
+  let v : J → s → MvPolynomial J O := fun j ↦ Φ (z (φ j) - z (φ' j))
+  have h_diff (i : J) : Φ (z (τ i) - z (τ' i)) - X (R := O) i • v i ∈ K := by
+    simpa [v, smul_sub, sub_sub_sub_comm] using hNK (sub_mem (hτ i) (hτ' i))
+  have h_step (j : J) (hj : j ∈ I) (T : Submodule (MvPolynomial J O) (s → MvPolynomial J O))
+      (hKT : K ≤ T) (hvT : ↑I ∩ Set.Iio j ⊆ v ⁻¹' T) : (C • X (R := O) j) • v j ∈ T := by
+    have h_lt (i : J) (hij : i < j) : X (R := O) i • v i ∈ T := by
+      rcases hI j hj i hij with hi | hX
+      · exact T.smul_mem (X i) (hvT ⟨hi, hij⟩)
+      · exact hKT (hNK (hX (v i)))
+    refine smul_X_smul_mem_of_forall_form hp (fun w ↦ hKT (hNK (hN_smul_p w)))
+      (fun i ↦ hKT (h_diff i))
+      h_lt fun Ψ hΨ hΨ_τ ↦ ?_
+    exact h_tri j hj (Ψ ∘ z) (sol_le hKT (mem_formsMod.2 ⟨Ψ, hΨ, rfl⟩)) fun i hij ↦
+      ⟨hΨ_τ i hij, fun hi ↦ Ψ.sub_mem_ker_iff.1 (hΨ (hvT ⟨hi, hij⟩))⟩
+  exact fittingIdeal.exists_ge_mul_prod_mem (fun j ↦ C • X j) h_step
+
 /-- Let `O` be a discrete valuation ring, `R` the polynomial ring over `O` in the variables `X j`,
 let `Φ : O^n → R^s` and put `y g = Φ (z g)`. Suppose `p ≠ 0` and `Φ (p • O^n) ⊆ N`. Suppose that
 modulo `N`, the basis vector of `R^s` at each `g ∈ s` is `y g`, and `y (τ j) = X j • y (φ j)` and
@@ -171,22 +213,9 @@ lemma exists_mul_prod_X_mem_fittingIdeal [DecidableEq G] [Finite J] {z : G → n
     exact hΨ (hK' (hA fun _ h ↦ h g hg))
   -- Second stage: `T` adds the vectors `v j`, for `j ∈ I` in increasing order.
   let v : J → s → MvPolynomial J O := fun j ↦ Φ (z (φ j) - z (φ' j))
-  have h_diff (i : J) : Φ (z (τ i) - z (τ' i)) - X (R := O) i • v i ∈ K := by
-    simpa [v, smul_sub, sub_sub_sub_comm] using hNK (sub_mem (hτ i) (hτ' i))
-  have h_step (j : J) (hj : j ∈ I) (T : Submodule (MvPolynomial J O) (s → MvPolynomial J O))
-      (hKT : K ≤ T) (hvT : ↑I ∩ Set.Iio j ⊆ v ⁻¹' T) : (C • X (R := O) j) • v j ∈ T := by
-    have h_lt (i : J) (hij : i < j) : X (R := O) i • v i ∈ T := by
-      rcases hI j hj i hij with hi | hX
-      · exact T.smul_mem (X i) (hvT ⟨hi, hij⟩)
-      · exact hKT (hNK (hX (v i)))
-    refine smul_X_smul_mem_of_forall_form hp (fun w ↦ hKT (hNK (hN_smul_p w)))
-      (fun i ↦ hKT (h_diff i))
-      h_lt fun Ψ hΨ hΨ_τ ↦ ?_
-    exact h_tri j hj (Ψ ∘ z) (sol_le hKT (mem_formsMod.2 ⟨Ψ, hΨ, rfl⟩)) fun i hij ↦
-      ⟨hΨ_τ i hij, fun hi ↦ Ψ.sub_mem_ker_iff.1 (hΨ (hvT ⟨hi, hij⟩))⟩
   obtain ⟨T, hKT, hvT, hFittT⟩ :
       ∃ T ≥ K, ↑I ⊆ v ⁻¹' T ∧ ∀ d ∈ fittingIdeal T, d * ∏ j ∈ I, C • X j ∈ fittingIdeal K :=
-    fittingIdeal.exists_ge_mul_prod_mem (fun j ↦ C • X j) h_step
+    exists_ge_mul_prod_X_mem_fittingIdeal hp hNK h_tri hN_smul_p hτ hτ' hI sol_le
   -- Third stage: `T₀` adds the vectors of polynomials without constant term.
   let T₀ : Submodule (MvPolynomial J O) (s → MvPolynomial J O) :=
     T ⊔ RingHom.ker (constantCoeff : MvPolynomial J O →+* O) • ⊤
@@ -362,7 +391,6 @@ lemma exists_rows_det_eq_pow_mul_det {Λ R E ι₀ ι : Type} [CommRing Λ] [Rin
     ∃ M : Matrix (ι₀ ⊕ ι) (ι₀ ⊕ ι) R,
       (∀ k : ι₀ ⊕ ι, M k ∈ N) ∧
       ∀ e : E, (M.map (χ e)).det = μ e ^ Fintype.card ι * (B e).det := by
-  classical
   -- The rows of `ι₀`: one relation that is the unit vector on every character at once
   -- (`exists_common_unit_row`). The rows of `ι`: `∑ e π e w e l` with `w e l` from `hB`, which is
   -- `μ e` times row `l` of `B e` on `χ e`, and zero on `ι₀`.
@@ -392,19 +420,17 @@ lemma exists_rows_det_eq_pow_mul_det {Λ R E ι₀ ι : Type} [CommRing Λ] [Rin
 
 /-- If each of finitely many `ψ x` kills an element on which all characters `η e` are `1`, then one
 such element is killed by all `ψ x`. -/
-lemma exists_forall_eq_one_and_forall_eq_zero {Λ A B E I : Type} [CommRing Λ] [Ring A] [Ring B]
-    [Algebra Λ A] [Algebra Λ B] [Fintype I] (η : E → A →ₐ[Λ] Λ) (ψ : I → A →ₐ[Λ] B)
+lemma exists_forall_eq_one_and_forall_eq_zero {Λ A B E I : Type*} [CommSemiring Λ] [Semiring A]
+    [Semiring B] [Algebra Λ A] [Algebra Λ B] [Fintype I] (η : E → A →ₐ[Λ] Λ) (ψ : I → A →ₐ[Λ] B)
     (h_each : ∀ x : I, ∃ k : A, (∀ e : E, η e k = 1) ∧ ψ x k = 0) :
     ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x : I, ψ x k = 0 := by
   classical
-  suffices ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x ∈ univ, ψ x k = 0 by simpa
-  -- Multiply the given elements.
-  induction (univ : Finset I) using Finset.induction_on with
-  | empty => exact ⟨1, by simp⟩
-  | insert x s _ ih =>
-    obtain ⟨k, hkη, hkψ⟩ : ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x' ∈ s, ψ x' k = 0 := ih
-    obtain ⟨k', hk'η, hk'ψ⟩ : ∃ k' : A, (∀ e : E, η e k' = 1) ∧ ψ x k' = 0 := h_each x
-    exact ⟨k * k', by simp [hkη, hk'η], by simp +contextual [hkψ, hk'ψ]⟩
+  choose k hη hψ using h_each
+  -- Multiply the witnesses in any order. For each map, its own factor vanishes.
+  refine ⟨((univ : Finset I).toList.map k).prod, fun e ↦ ?_, fun x ↦ ?_⟩
+  · simp [map_list_prod, List.map_map, Function.comp_def, hη]
+  · rw [map_list_prod, List.map_map]
+    exact List.prod_eq_zero (List.mem_map.mpr ⟨x, by simp, hψ x⟩)
 
 /-- Let `η k` be finitely many characters of `A` and `a : A`. If `c` is a multiple of the product of
 the differences `η e a - η k a` over `k ≠ e`, then some element of `A` is `c` on the character `η e`
@@ -414,15 +440,13 @@ lemma exists_apply_eq_ite_of_prod_dvd {Λ A E : Type} [CommRing Λ] [Ring A] [Al
     (hc : ∏ k ∈ ({e}ᶜ : Finset E), (η e a - η k a) ∣ c) :
     ∃ q : A, ∀ e' : E, η e' q = if e' = e then c else 0 := by
   obtain ⟨w, rfl⟩ : ∃ w : Λ, c = (∏ k ∈ {e}ᶜ, (η e a - η k a)) * w := hc
-  let P : Λ[X] := ∏ k ∈ {e}ᶜ, (X - Polynomial.C (η k a))
-  refine ⟨w • aeval a P, fun e' ↦ ?_⟩
-  have h_value : η e' (w • aeval a P) = w * ∏ k ∈ {e}ᶜ, (η e' a - η k a) := by
-    rw [map_smul, ← aeval_algHom_apply]
-    simp [P]
-  rw [h_value]
-  split_ifs with he
-  · rw [he, mul_comm]
-  · rw [prod_eq_zero (i := e') (by simpa using he) (sub_self _), mul_zero]
+  let v (k : E) := η k a
+  refine ⟨w • aeval a (Lagrange.nodal {e}ᶜ v), fun e' ↦ ?_⟩
+  rw [map_smul, ← aeval_algHom_apply, Polynomial.coe_aeval_eq_eval, smul_eq_mul]
+  split_ifs with h
+  · rw [h, Lagrange.eval_nodal, mul_comm]
+  · have he' : e' ∈ ({e}ᶜ : Finset E) := by simpa using h
+    rw [Lagrange.eval_nodal_at_node (v := v) he', mul_zero]
 
 /-- An element of the Fitting ideal of the image `f N` is a linear combination of determinants of
 matrices `B i` whose rows are the images of elements `B' i j` of `N`. -/

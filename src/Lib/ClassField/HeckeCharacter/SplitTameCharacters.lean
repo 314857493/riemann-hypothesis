@@ -72,6 +72,31 @@ lemma AutChar.HasWeight.of_weight_eq (h : μ.HasWeight e ψ) {e' : InfinitePlace
     (he : e = e') : μ.HasWeight e' ψ := by
   rwa [← he]
 
+/-- For a CM field `E`, a finite place `w` of `E`, and an element `x` of `(LocField w)ˣ` viewed as
+the idele `locFullIdele w x`, if `x` is a local unit (`v x = 1`) whenever `w` is split
+(`w.IsSplit`, i.e., `star w ≠ w`), then the finite part of `divStar (locFullIdele w x)` lies in the
+integral finite adeles `Ô E`. -/
+private lemma divStar_locFullIdele_snd_mem_Ô (x : (LocField w)ˣ) (hx : w.IsSplit → v x.val = 1) :
+    (divStar (locFullIdele w x) : 𝔸 E).snd ∈ Ô E := by
+  classical
+  -- `x / x̄` has component `1` at infinity and at all finite places other than `w` and `w̄`.
+  have h_val (y : (LocField w)ˣ) (u : FinPlace E) :
+      v ((locFullIdele w y : 𝔸 E).snd u) = if u = w then v (y : LocField w) else 1 := by
+    aesop (add simp locFullIdele)
+  -- It is integral: the valuations cancel if `w̄ = w`, and `x` is a unit otherwise.
+  suffices h_le : ∀ u : FinPlace E,
+      (if star u = w then if u = w then 1 else (v (x : LocField w))⁻¹
+        else if u = w then v (x : LocField w) else 1) ≤ 1 by
+    simpa [mem_Ô, h_val, ← map_inv, coe_divStar] using h_le
+  -- If `w` is split, `v x = 1` and every value is `1`. Otherwise `w̄ = w`, so `star u = w`
+  -- exactly when `u = w`, and the two valuations cancel at `w`.
+  intro u
+  by_cases h_split : w.IsSplit
+  · simp [hx h_split]
+  · have h_star_w : star w = w := not_not.mp h_split
+    have h_star_iff : star u = w ↔ u = w := by rw [← h_star_w, star_inj, h_star_w]
+    by_cases hu_eq : u = w <;> simp [hu_eq, h_star_iff, h_star_w]
+
 /-- Let `μ` be an automorphic character of `U(1)(𝔸)` for the CM field `E`, of weight `e` with tame
 part `ψ` (residue characters `ψ_w` with `μ u = ∏_v u_v^{e(v)} · ∏_w ψ_w(u mod w)` for `u` with
 integral finite part), and suppose `ψ` is trivial at the conjugate place `w̄` (`star w`). Let
@@ -83,25 +108,8 @@ lemma AutChar.HasWeight.exists_baseChange_finPart_locIdele (hμ : μ.HasWeight e
     ∃ h_int : (divStar (locFullIdele w x) : 𝔸 E).snd ∈ Ô E,
       μ.baseChange.finPart (locIdele w x) =
         ψ w (reduceAt w ⟨(divStar (locFullIdele w x) : 𝔸 E).snd, h_int⟩) := by
-  classical
-  -- `x / x̄` has component `1` at infinity and at all finite places other than `w` and `w̄`.
-  have h_val (y : (LocField w)ˣ) (u : FinPlace E) :
-      v ((locFullIdele w y : 𝔸 E).snd u) = if u = w then v (y : LocField w) else 1 := by
-    aesop (add simp locFullIdele)
-  -- It is integral: the valuations cancel if `w̄ = w`, and `x` is a unit otherwise.
-  have h_int : (divStar (locFullIdele w x) : 𝔸 E).snd ∈ Ô E := by
-    suffices h_le : ∀ u : FinPlace E,
-        (if star u = w then if u = w then 1 else (v (x : LocField w))⁻¹
-          else if u = w then v (x : LocField w) else 1) ≤ 1 by
-      simpa [mem_Ô, h_val, ← map_inv, coe_divStar] using h_le
-    -- If `w` is split, `v x = 1` and every value is `1`. Otherwise `w̄ = w`, so `star u = w`
-    -- exactly when `u = w`, and the two valuations cancel at `w`.
-    intro u
-    by_cases h_split : w.IsSplit
-    · simp [hx h_split]
-    · have h_star_w : star w = w := not_not.mp h_split
-      have h_star_iff : star u = w ↔ u = w := by rw [← h_star_w, star_inj, h_star_w]
-      by_cases hu_eq : u = w <;> simp [hu_eq, h_star_iff, h_star_w]
+  have h_int : (divStar (locFullIdele w x) : 𝔸 E).snd ∈ Ô E :=
+    divStar_locFullIdele_snd_mem_Ô x hx
   -- In the product that gives `μ (x / x̄)`, only the factor at `w` is left.
   have h_inf : ∏ u : InfinitePlace E, (divStar (locFullIdele w x) : 𝔸 E).fst u ^ e u = 1 := by
     simp [locFullIdele, ← map_inv, coe_divStar]

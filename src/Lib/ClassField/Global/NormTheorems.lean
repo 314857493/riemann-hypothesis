@@ -91,13 +91,9 @@ lemma artinMap_surjective : Surjective (artinMap (K := K) Γ) := by
     have h_dec : decompGroup Γ (placeOver v) ≤ U :=
       (v.isPlaceOver_placeOver.artinAt_trivial_iff_decompGroup_le ψ).mp fun x ↦
         hψ (artinAt Γ v x) (MonoidHom.mem_range.mpr ⟨locIdele v x, artinMap_locIdele v x⟩)
-    have h_card :
-        {w : FinPlace F | w.below K = v}.ncard * U.relIndex (decompGroup Γ (placeOver v)) =
-          finrank K F :=
-      v.isPlaceOver_placeOver.ncard_above_mul_relIndex_eq_finrank (L := F) U
     have h_same_q (w : FinPlace F) (hw : w.below K = v) : w.q = v.q :=
       (v.isPlaceOver_placeOver.q_eq_and_comap_ne_self_of_decompGroup_le h_dec w hw).1
-    rw [← h_card, relIndex_eq_one.mpr h_dec, mul_one]
+    rw [← v.isPlaceOver_placeOver.ncard_above_eq_finrank_of_decompGroup_le (L := F) h_dec]
     congr! with w
     exact and_iff_left_of_imp (h_same_q w)
   -- The family `v ↦ #{places of F over v with the same norm}` has density `1`

@@ -1,7 +1,6 @@
 module
 
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.RingTheory.RootsOfUnity.LocalRing
@@ -88,8 +87,7 @@ primitive `m`-th root of unity `ζ` of `ℚ̄_ℓ` and `m` is prime to `ℓ`, th
 `O` has at least `m` elements. -/
 lemma le_card_residueField_of_isPrimitiveRoot {O : CoeffRing ℓ} {m : ℕ} (hm : ¬ℓ ∣ m) {ζ : ↑O}
     (hζ : IsPrimitiveRoot (ζ : PadicAlgCl ℓ) m) : m ≤ Nat.card (ResidueField O) := by
-  have hm_unit : IsUnit (m : ↑O) := by
-    simpa only [map_natCast] using (PadicInt.isUnit_natCast_iff.mpr hm).map (algebraMap ℤ_[ℓ] O)
+  have hm_unit : IsUnit (m : ↑O) := isUnit_natCast_of_not_dvd hm
   have hζO : IsPrimitiveRoot ζ m := .coe_submonoidClass_iff.1 hζ
   exact (hζO.map_residue hm_unit).eq_orderOf.le.trans orderOf_le_card
 

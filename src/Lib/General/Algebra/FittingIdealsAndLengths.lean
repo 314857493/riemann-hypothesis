@@ -283,7 +283,7 @@ lemma length_obeying_relationsOn_le [Nonempty n] [Module.Finite O Z] :
   let φ : (Γ →₀ Matrix n n O) →ₗ[O] Z →ₗ[O] O :=
     (((relEval (Γ := Γ) (O := O) (n := n) O).restrictScalars O).compr₂ (proj i)).compl₂ Z.subtype
   let ev : (((Γ →₀ Matrix n n O) ⧸ φ.ker) →ₗ[O] B) →ₗ[O] Γ → n → B :=
-    pi fun g ↦ pi fun j ↦ applyₗ (φ.ker.mkQ (.single g (.single i j 1)))
+    LinearMap.pi fun g ↦ LinearMap.pi fun j ↦ applyₗ (φ.ker.mkQ (.single g (.single i j 1)))
   have h_image : obeying (relationsOn Z) B ≤ .map ev ⊤ := fun c hc ↦ by
     let ψ : (Γ →₀ Matrix n n O) →ₗ[O] B :=
       proj i ∘ₗ ((relEval (Γ := Γ) (O := O) (n := n) B).flip c).restrictScalars O
@@ -514,7 +514,7 @@ open Matrix LinearMap Module Submodule Finsupp Ideal
 
 open scoped Pointwise
 
-variable {O X G σ d : Type*} [CommRing O] [Group G] [Fintype σ] [DecidableEq σ] [Fintype d]
+variable {O X G σ d : Type*} [CommRing O] [Monoid G] [Fintype σ] [DecidableEq σ] [Fintype d]
   [DecidableEq d] (u : X → G →* Matrix σ σ O) (ρ : G →* Matrix d d O)
 
 /-- The cocycles `c : G → B ^ d` for `ρ`, with values in any `O`-module `B`, that obey the linear

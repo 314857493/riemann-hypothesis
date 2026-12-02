@@ -9,6 +9,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Extension
+import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Lib.Shimura.GoodReduction.TorsionSizes
 import Lib.Shimura.ComplexTheta.DimensionFormula
 
@@ -80,10 +81,8 @@ namespace New
 open Module LinearMap Fintype Function QuotientAddGroup ValuationRing
 
 variable {V : Type} [FinComplexSpace V]
-  {L : Submodule ℤ V} [IsFullRankLattice L] {B : ThetaTori.LatticeForm L}
-  {χ : V → ℂ} [hB : IsAppellHumbert B χ] [hp : IsPosRiemann B]
+  {L : Submodule ℤ V} {B : ThetaTori.LatticeForm L} {χ : V → ℂ} [hB : IsAppellHumbert B χ]
 
-omit [IsFullRankLattice L] hp in
 include hB in
 /-- For Appell–Humbert data `(B, χ)`, `B.thetaShift (-s) (B.thetaShift s x) = x` for every `s : V`
 and `x : V → ℂ`. -/
@@ -91,7 +90,6 @@ private lemma IsAppellHumbert.thetaShift_neg_thetaShift (s : V) (x : V → ℂ) 
     B.thetaShift (-s) (B.thetaShift s x) = x := by
   simpa using hB.thetaShift_thetaShift (-s) s (f := x)
 
-omit [IsFullRankLattice L] hp in
 /-- If `t`, `u`, and `v` in `B.dualLattice` satisfy `(t + u - v).val ∈ L`, then for theta
 functions `f` and `x` in `B.thetaSpace χ` and any `z : V`,
 `B.thetaShift (-u) x z • B.thetaShift t (B.thetaShift u f) =
@@ -120,6 +118,8 @@ private lemma IsAppellHumbert.thetaShift_smul_thetaShift_of_sub_mem
   rw [hκ f f.property, hx, map_smul, hB.thetaShift_neg_thetaShift, Pi.smul_apply, smul_eq_mul,
     smul_smul, mul_comm]
 
+variable [IsFullRankLattice L] [hp : IsPosRiemann B]
+
 /-- Schur orthogonality for the translates of theta functions. Let translation by every point of
 the dual lattice permute the points `a s`, `s ∈ T`, of the dual lattice modulo `L`. With
 `U a = thetaShift B a`, theta functions satisfy `d * ∑ s, U (-a s) g z * U (a s) f w = |T| f z g w`,
@@ -137,6 +137,10 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
   -- the sum; the trace of `Q` gives `c`; the square root of the index is the dimension.
   let Q : End ℂ (B.thetaSpace χ) :=
     ∑ s, ((proj z ∘ₗ B.thetaShift (-a s)).domRestrict _).smulRight (hB.thetaShiftEnd (a s) f)
+  have Q_apply (x : B.thetaSpace χ) :
+      (Q x).val = ∑ s, B.thetaShift (-a s) x z • B.thetaShift (a s) f := by
+    simp only [Q, LinearMap.sum_apply, Submodule.coe_sum]
+    rfl
   obtain ⟨c, hQ⟩ : ∃ c : ℂ, Q = c • 1 := by
     refine schur_lemma fun t ↦ ext fun x ↦ ?_
     obtain ⟨e, he_mem⟩ := ha t
@@ -147,18 +151,13 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
       sum_equiv e _ _ fun s ↦ hB.thetaShift_smul_thetaShift_of_sub_mem (he_mem s) f x z
     apply Subtype.ext
     change B.thetaShift t (Q x).val = (Q (hB.thetaShiftEnd t x)).val
-    simp only [Q, LinearMap.sum_apply, Submodule.coe_sum, map_sum,
-      LinearMap.smulRight_apply, LinearMap.domRestrict_apply, LinearMap.comp_apply,
-      LinearMap.proj_apply, SetLike.val_smul, map_smul]
+    simp only [Q_apply, map_sum, map_smul]
     exact h_sum
   have h_finite : Module.Finite ℂ (B.thetaSpace χ) := hB.finite_thetaSpace
   have sum_eq : ∑ s, B.thetaShift (-a s) g z * B.thetaShift (a s) f w = c * g.val w := by
-    have h := congrArg (fun T : End ℂ (B.thetaSpace χ) ↦ (T g).val w) hQ
-    simp only [Q, LinearMap.sum_apply, Submodule.coe_sum, Finset.sum_apply,
-      LinearMap.smulRight_apply, LinearMap.domRestrict_apply, LinearMap.comp_apply,
-      LinearMap.proj_apply, SetLike.val_smul, Pi.smul_apply, smul_eq_mul,
-      LinearMap.smul_apply, one_apply_eq_self] at h
-    exact h
+    simpa only [Q_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, LinearMap.smul_apply,
+      one_apply_eq_self, SetLike.val_smul] using
+      congrArg (fun T : End ℂ (B.thetaSpace χ) ↦ (T g).val w) hQ
   -- each summand of `Q` has rank at most one, and its trace is
   -- `thetaShiftEnd (-a s) (thetaShiftEnd (a s) f) z = f z`
   have trace_eq : card T * f.val z = c * finrank ℂ (B.thetaSpace χ) := by
@@ -199,14 +198,11 @@ private lemma exists_ne_zero_forall_div_mem_range (O : Type*) {K : Type*} [CommR
     [ValuationRing O] [Field K] [Algebra O K] [IsFractionRing O K] {ι : Type*} [Finite ι]
     {v : ι → K} (hv : ∃ j, v j ≠ 0) :
     ∃ j, v j ≠ 0 ∧ ∀ j', ∃ b : O, algebraMap O K b = v j' / v j := by
+  have : Fintype ι := ofFinite ι
   obtain ⟨j₀, hj₀⟩ := hv
-  have h_nonempty : Nonempty ι := ⟨j₀⟩
-  obtain ⟨j, h_max⟩ := Finite.exists_max fun j ↦ valuation O K (v j)
-  refine ⟨j, fun h_zero ↦ hj₀ ?_, fun j' ↦ ?_⟩
-  · simpa [h_zero] using h_max j₀
-  · refine (mem_integer_iff O K _).mp ?_
-    rw [Valuation.mem_integer_iff, map_div₀]
-    exact div_le_one_of_le₀ (h_max j') zero_le
+  obtain ⟨j, -, h_ne, h_div⟩ := (valuation O K).valuationSubring.exists_ne_zero_and_div_mem
+    (s := Finset.univ) (g := v) ⟨j₀, Finset.mem_univ j₀, hj₀⟩
+  exact ⟨j, h_ne, fun j' ↦ (mem_integer_iff O K _).mp (h_div j' (Finset.mem_univ j'))⟩
 
 /-- Weighted orthogonality expansion for theta translates indexed by the finite quotient
 `G = B.dualLattice ⧸ L`, with weights `c` and inverses `e` satisfying
@@ -387,20 +383,20 @@ lemma thetaNorm_pow : (a • B).thetaNorm v (f ^ a) = B.thetaNorm v f ^ a := by
   have h_size : (a • B).sizeAt v (f ^ a) = fun x ↦ B.sizeAt v f x ^ a := sizeAt_pow
   simp only [LatticeForm.thetaNorm, h_size, NNReal.iSup_pow]
 
+private lemma riemannForm_nsmul_right (Q : RealComplexForm V) (u l : V) :
+    (r • Q).riemannForm u l = Q.riemannForm u (r • l) := by
+  rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply, map_nsmul]
+
 /-- Let `r ≠ 0`, and let `L₀` contain every `u` with `r • u ∈ L`. Then the dual lattice of `L₀`
 for the form `r • B` lies in the dual lattice of `L` for `B`. -/
 lemma dualLattice_nsmul_le {L₀ : Submodule ℤ V} (hr : r ≠ 0) (h : ∀ u : V, r • u ∈ L → u ∈ L₀) :
     (r • B).dualLattice (L := L₀) ≤ B.dualLattice := by
   -- For l in L the vector l / r lies in L₀, and pairing it for r • B is pairing l for B.
   intro u hu l hl
-  have h_mem : (r⁻¹ : ℝ) • l ∈ L₀ := h _ (by
+  have h_cancel : r • ((r⁻¹ : ℝ) • l) = l := by
     rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hr), one_smul]
-    exact hl)
-  have h_eq : (r • B).riemannForm u ((r⁻¹ : ℝ) • l) = B.riemannForm u l := by
-    rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
-      LinearMap.map_smul, ← Nat.cast_smul_eq_nsmul ℝ, smul_eq_mul, smul_eq_mul, ← mul_assoc,
-      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hr), one_mul]
-  simpa only [h_eq] using hu ((r⁻¹ : ℝ) • l) h_mem
+  have h_mem : (r⁻¹ : ℝ) • l ∈ L₀ := h _ (by rwa [h_cancel])
+  simpa only [riemannForm_nsmul_right, h_cancel] using hu ((r⁻¹ : ℝ) • l) h_mem
 
 variable [IsFullRankLattice L]
 
@@ -589,11 +585,8 @@ private lemma pow_mul_thetaShift_mem_thetaSpace_shifted
   have h_mult : (fun l ↦ (ζ ^ (n + 1)) l * ((n + 1) • B).riemannPhase l b) =
       ζ ^ n * fun l ↦ ζ l * B.riemannPhase l ((n + 1) • b) := by
     ext l
-    have h_rf : ((n + 1) • B).riemannForm l b = B.riemannForm l ((n + 1) • b) := by
-      rw [RealComplexForm.riemannForm.map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
-        map_nsmul]
-    simp only [Pi.mul_apply, Pi.pow_apply, pow_succ, RealComplexForm.riemannPhase, h_rf,
-      mul_assoc]
+    simp only [Pi.mul_apply, Pi.pow_apply, pow_succ, RealComplexForm.riemannPhase,
+      riemannForm_nsmul_right, mul_assoc]
   rw [h_mult, succ_nsmul B n]
   exact thetaSpace.mul (thetaSpace.pow hf_L₀ n) (hAH.thetaShift_mem hf_L₀ ((n + 1) • b))
 
@@ -756,6 +749,43 @@ private lemma finrank_range_eq_spanFinrank {R k M Q : Type*} [CommRing R] [IsLoc
         (⊤ : Submodule (R ⧸ maximalIdeal R) (P ⧸ I)))
     _ = P.spanFinrank := (spanFinrank_eq_finrank_quotient P hP).symm
 
+/-- Under good reduction (`G`) for the valuation `v` on `ℂ` and the full lattice `L` with form `B`
+and multiplier `χ`, let `f ≠ 0` be a theta function for `(L, B, χ)` (`hf`, `hf_ne`), `ballMap` a
+linear map from a finite `v.valuationSubring`-module `W` onto `normBall B χ v f` (`h_range`),
+`φ : v.valuationSubring →+* k` a surjective ring map onto a field `k`, and
+`reduction : W →ₛₗ[φ] Q` a `φ`-semilinear map into a `k`-vector space `Q` vanishing at `w`
+exactly when `B.thetaNorm v (ballMap w) < B.thetaNorm v f` (`h_zero`). Then
+`finrank k reduction.range` equals `ballMap.range.spanFinrank`. -/
+private lemma finrank_range_reduction_eq_spanFinrank (h_range : ballMap.range = normBall B χ v f)
+    {k Q : Type*} [Field k] [AddCommGroup Q] [Module k Q] [Module.Finite v.valuationSubring W]
+    {φ : v.valuationSubring →+* k} [RingHomSurjective φ] {reduction : W →ₛₗ[φ] Q}
+    (h_zero : ∀ w : W, reduction w = 0 ↔ B.thetaNorm v (ballMap w) < B.thetaNorm v f) :
+    finrank k reduction.range = ballMap.range.spanFinrank := by
+  -- Descend the reduction map to the ball.
+  have h_ker : ballMap.ker ≤ reduction.ker := fun w hw ↦ by
+    simp [h_zero, LinearMap.mem_ker.mp hw, G.thetaNorm_pos hf hf_ne]
+  let e := ballMap.quotKerEquivRange.symm
+  let redBall := (ballMap.ker.liftQ reduction h_ker).comp e.toLinearMap
+  have h_image : redBall.range = reduction.range := by
+    rw [LinearMap.range_comp_of_range_eq_top _ e.range, ballMap.ker.range_liftQ]
+  -- A function with zero reduction is a small scalar times a function in the ball.
+  have h_small : redBall.ker ≤ maximalIdeal v.valuationSubring •
+      (⊤ : Submodule v.valuationSubring ballMap.range) := by
+    rintro ⟨_, w, rfl⟩ ht
+    change ballMap.ker.liftQ reduction h_ker (e ⟨ballMap w, w, rfl⟩) = 0 at ht
+    rw [show e ⟨ballMap w, w, rfl⟩ = ballMap.ker.mkQ w from
+      ballMap.quotKerEquivRange_symm_apply_image w ⟨w, rfl⟩] at ht
+    have h_lt := (h_zero w).mp ht
+    obtain ⟨a, z, hz, hw, h_norm⟩ :=
+      G.exists_eq_smul_normBall hf hf_ne (G.mem_normBall.mp (h_range.le ⟨w, rfl⟩)).left
+    have ha : v a < 1 := by simpa [h_norm, G.thetaNorm_pos hf hf_ne] using h_lt
+    have h_factor : (⟨ballMap w, w, rfl⟩ : ballMap.range) =
+        (⟨a, ha.le⟩ : v.valuationSubring) • ⟨z, h_range.ge hz⟩ := Subtype.ext hw
+    rw [h_factor]
+    exact Submodule.smul_mem_smul (v.mem_maximalIdeal_iff.mpr ha) trivial
+  rw [← h_image]
+  exact finrank_range_eq_spanFinrank (Module.Finite.iff_fg.mp inferInstance) redBall h_small
+
 omit G hf hf_ne in
 /-- The reduction of a ball has the dimension of the space of theta functions.
 
@@ -793,33 +823,11 @@ lemma finrank_reduction_eq (G : HasGoodReduction B χ v r) (hf : f ∈ B.thetaSp
     -- Every theta function is a multiple of an element of the ball.
     obtain ⟨c, z, hz, rfl, -⟩ := G.exists_eq_smul_normBall hf hf_ne hg
     exact smul_mem _ c (subset_span (h_range.ge hz))
-  -- Descend the reduction map to the ball.
-  have h_ker : ballMap.ker ≤ reduction.ker := fun w hw ↦ by
-    simp [h_zero, LinearMap.mem_ker.mp hw, G.thetaNorm_pos hf hf_ne]
-  let e := ballMap.quotKerEquivRange.symm
-  let redBall := (ballMap.ker.liftQ reduction h_ker).comp e.toLinearMap
-  have h_image : redBall.range = reduction.range := by
-    rw [LinearMap.range_comp_of_range_eq_top _ e.range, ballMap.ker.range_liftQ]
-  -- A function with zero reduction is a small scalar times a function in the ball.
-  have h_small : redBall.ker ≤ maximalIdeal v.valuationSubring •
-      (⊤ : Submodule v.valuationSubring ballMap.range) := by
-    rintro ⟨_, w, rfl⟩ ht
-    change ballMap.ker.liftQ reduction h_ker (e ⟨ballMap w, w, rfl⟩) = 0 at ht
-    rw [show e ⟨ballMap w, w, rfl⟩ = ballMap.ker.mkQ w from
-      ballMap.quotKerEquivRange_symm_apply_image w ⟨w, rfl⟩] at ht
-    have h_lt := (h_zero w).mp ht
-    obtain ⟨a, z, hz, hw, h_norm⟩ :=
-      G.exists_eq_smul_normBall hf hf_ne (G.mem_normBall.mp (h_range.le ⟨w, rfl⟩)).left
-    have ha : v a < 1 := by simpa [h_norm, G.thetaNorm_pos hf hf_ne] using h_lt
-    have h_factor : (⟨ballMap w, w, rfl⟩ : ballMap.range) =
-        (⟨a, ha.le⟩ : v.valuationSubring) • ⟨z, h_range.ge hz⟩ := Subtype.ext hw
-    rw [h_factor]
-    exact Submodule.smul_mem_smul (v.mem_maximalIdeal_iff.mpr ha) trivial
   -- Both sides are the rank of the ball; on the right, `ℂ` is flat over the valuation ring.
   calc
     finrank k (span k (range reduction)) = finrank v.valuationSubring ballMap.range := by
-      rw [← reduction.coe_range, span_eq, ← h_image,
-        finrank_range_eq_spanFinrank (Module.Finite.iff_fg.mp inferInstance) redBall h_small,
+      rw [← reduction.coe_range, span_eq,
+        G.finrank_range_reduction_eq_spanFinrank hf hf_ne h_range h_zero,
         Module.finrank_eq_spanFinrank_of_free, Submodule.spanFinrank_top]
     _ = finrank ℂ (span ℂ (ballMap.range : Set (V → ℂ))) := by simp
     _ = finrank ℂ (B.thetaSpace χ) := by rw [h_span]

@@ -119,7 +119,7 @@ lemma card_le_mul_finrank_of_dual_rows {O X I E : Type*} [CommRing O] [IsLocalRi
 
 /-- If every `t i` divides `w ^ x`, then their product divides `w ^ l`, where `l` counts the pairs
 `(i, δ)` with `δ < x` such that `t i` does not divide `w ^ δ`. -/
-lemma prod_dvd_pow_sum_card {O I : Type*} [CommRing O] [DecidableRel fun y z : O ↦ y ∣ z]
+lemma prod_dvd_pow_sum_card {O I : Type*} [CommMonoid O] [DecidableRel fun y z : O ↦ y ∣ z]
     [Fintype I] {t : I → O} {w : O} {x : ℕ} (ht : ∀ i : I, t i ∣ w ^ x) :
     ∏ i : I, t i ∣ w ^ ∑ δ ∈ range x, #{i : I | ¬t i ∣ w ^ δ} := by
   -- The least `l` with `t i ∣ w ^ l` is at most the number of `δ < x` with `¬t i ∣ w ^ δ`.
@@ -137,8 +137,8 @@ lemma prod_dvd_pow_sum_card {O I : Type*} [CommRing O] [DecidableRel fun y z : O
 
 /-- Cancelling a power of `w ≠ 0` in a divisibility: if `w ^ m` divides `w ^ d * x`, then
 `w ^ (m - d)` divides `x`, with truncated subtraction. -/
-lemma pow_sub_dvd_of_pow_dvd_pow_mul {O : Type} [CommRing O] [IsDomain O] {w x : O} (hw : w ≠ 0)
-    {m d : ℕ} (h_dvd : w ^ m ∣ w ^ d * x) : w ^ (m - d) ∣ x := by
+lemma pow_sub_dvd_of_pow_dvd_pow_mul {O : Type*} [CommMonoidWithZero O] [IsCancelMulZero O]
+    {w x : O} (hw : w ≠ 0) {m d : ℕ} (h_dvd : w ^ m ∣ w ^ d * x) : w ^ (m - d) ∣ x := by
   obtain hmd | hdm := le_total m d
   · simp [Nat.sub_eq_zero_of_le hmd]
   · rwa [← Nat.add_sub_cancel' hdm, pow_add, mul_dvd_mul_iff_left (pow_ne_zero d hw)] at h_dvd
@@ -306,10 +306,11 @@ structure IsEdgePairing (b b' : Exponents N k n → O) : Prop where
   /-- The pairing is perfect up to `p ^ (N c₀)`. -/
   mul_eq_pow : ∀ β : Exponents N k n, b β * b' β = (T.p : O) ^ (N * T.multinomialExponent k)
 
+variable {T} in
 /-- Let `⟨h, h'⟩ = ∑_β h'_β b_β h_β`, where the weights `b` satisfy `diag(b) ρ(gᵀ) = ρ(g)ᵀ diag(b)`
 for `ρ = T.letterRep n`. Then translation by `g` is adjoint to translation by the transpose of `g`:
 `⟨ρ(g) h, h'⟩ = ⟨h, ρ(gᵀ) h'⟩`. -/
-lemma IsEdgePairing.dotProduct_letterRep_mulVec {T : FrobeniusCycle N W O}
+lemma IsEdgePairing.dotProduct_letterRep_mulVec
     {b b' : Exponents N k n → O} (hb : T.IsEdgePairing b b') (g : GL (Fin k) W)
     (h h' : Exponents N k n → O) :
     h' ⬝ᵥ (b * T.letterRep n g *ᵥ h) = (T.letterRep n (transposeGL g) *ᵥ h') ⬝ᵥ (b * h) := by
@@ -319,10 +320,11 @@ lemma IsEdgePairing.dotProduct_letterRep_mulVec {T : FrobeniusCycle N W O}
     Matrix.ext fun α β ↦ by rw [diagonal_mul, mul_diagonal, transpose_apply, ← hb.adjoint, mul_comm]
   rw [h_diag, h_diag, mulVec_mulVec, h_adj, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
 
+variable {T} in
 /-- The pairing `⟨h, h'⟩ = ∑_β h'_β b_β h_β` is perfect up to `p ^ (N c₀)`, where
 `c₀ = T.multinomialExponent k` and `b_β b'_β = p ^ (N c₀)` for all `β`: every linear form
 `h' ↦ h' ⬝ᵥ η`, times `p ^ (N c₀)`, is the pairing with the vector `h = b' * η`. -/
-lemma IsEdgePairing.pairing_mul_eq_pow_mul_dotProduct {T : FrobeniusCycle N W O}
+lemma IsEdgePairing.pairing_mul_eq_pow_mul_dotProduct
     {b b' : Exponents N k n → O} (hb : T.IsEdgePairing b b') (η h' : Exponents N k n → O) :
     h' ⬝ᵥ (b * (b' * η)) = (T.p : O) ^ (N * T.multinomialExponent k) * h' ⬝ᵥ η := by
   have h_mul : b * (b' * η) = (T.p : O) ^ (N * T.multinomialExponent k) • η :=
@@ -387,12 +389,13 @@ def originFunctions (n r : ℕ) (src : E → X) (g : E → GL (Fin k) W) :
     rintro c ψ ⟨m, φ, hψ⟩
     exact ⟨m, c • φ, by rw [mulVec_smul, ← hψ, smul_comm]⟩
 
+variable {r : ℕ} {src : E → X} {g : E → GL (Fin k) W}
+
 /-- The value at `(e, β)` of `T.edgeRestriction n r src g *ᵥ φ` is the `β` entry of `Δ ρ(g e)`
 applied to `α ↦ φ (src e, α)`, where `Δ = T.depthScaling k n r` and `ρ = T.letterRep n`. So it is
 the translate by `g e` of the value of `φ` at the origin `src e` of the edge `e`, with coefficients
 rescaled by powers of `T.sqrtPrime`. -/
-lemma edgeRestriction_mulVec_apply {r : ℕ} {src : E → X} {g : E → GL (Fin k) W}
-    (φ : X × Exponents N k n → O) (e : E) (β : Exponents N k n) :
+lemma edgeRestriction_mulVec_apply (φ : X × Exponents N k n → O) (e : E) (β : Exponents N k n) :
     (T.edgeRestriction n r src g *ᵥ φ) (e, β) =
       (T.depthScaling k n r *ᵥ T.letterRep n (g e) *ᵥ
         fun α : Exponents N k n ↦ φ (src e, α)) β := by
@@ -402,7 +405,7 @@ lemma edgeRestriction_mulVec_apply {r : ℕ} {src : E → X} {g : E → GL (Fin 
 omit [Fintype X] in
 /-- The transpose of `edgeRestriction`: its value on `ψ` at the origin `x` is the sum over the edges
 `e` from `x` of `(Δ ρ(g e))ᵀ ψ(e)`, where `Δ = T.depthScaling k n r` and `ρ = T.letterRep n`. -/
-lemma transpose_edgeRestriction_mulVec [Fintype E] {r : ℕ} {src : E → X} {g : E → GL (Fin k) W}
+lemma transpose_edgeRestriction_mulVec [Fintype E]
     (ψ : E × Exponents N k n → O) (x : X) (α : Exponents N k n) :
     ((T.edgeRestriction n r src g)ᵀ *ᵥ ψ) (x, α) = ∑ e : E with src e = x,
       ((T.depthScaling k n r * T.letterRep n (g e))ᵀ *ᵥ
@@ -417,7 +420,7 @@ Suppose that every edge from every origin occurs: each pair of a point of `X` an
 the parahoric subgroup for the blocks of sizes `r` and `k - r` (`ParahoricCosets`) is
 `(src e, (g e)⁻¹)` for some `e`. If `z` divides every coefficient of the restriction of `φ`, then it
 divides those of `Δ ρ(γ) φ(y)` for all `y ∈ X` and `γ ∈ GL_k(W)`. -/
-lemma dvd_depthScaling_mulVec_of_dvd_edgeRestriction {r : ℕ} {src : E → X} {g : E → GL (Fin k) W}
+lemma dvd_depthScaling_mulVec_of_dvd_edgeRestriction
     (h_surj : Surjective fun e : E ↦ ((src e, ↑(g e)⁻¹) : X × ParahoricCosets W k r))
     {z : O} {φ : X × Exponents N k n → O}
     (hz : ∀ x : E × Exponents N k n, z ∣ (T.edgeRestriction n r src g *ᵥ φ) x) (y : X)
@@ -444,7 +447,7 @@ occurs: each pair of a point of `X` and a left coset of the parahoric subgroup i
 `(src e, (g e)⁻¹)` for some `e`. Then each value `v = ψ(e)` lies in the halfway lattices of all
 edges (`allEdgesForms`): for some `m` and some `h` with `w ^ m • v = Δ h`, the power `w ^ m`
 divides all coefficients of `Δ ρ(γ) h` for every `γ ∈ GL_k(W)`. -/
-lemma apply_mem_allEdgesForms {r : ℕ} {src : E → X} {g : E → GL (Fin k) W}
+lemma apply_mem_allEdgesForms
     (h_surj : Surjective fun e : E ↦ ((src e, ↑(g e)⁻¹) : X × ParahoricCosets W k r))
     {ψ : E × Exponents N k n → O} (hψ : ψ ∈ T.originFunctions n r src g) (e : E) :
     (fun β : Exponents N k n ↦ ψ (e, β)) ∈ T.allEdgesForms k n r := by
@@ -463,6 +466,39 @@ lemma dvd_of_forall_dvd_mul_inv_apply {I : Type*} [Fintype I] [DecidableEq I] (P
   rw [← h_diag]
   exact dvd_sum fun j _ ↦ (h_col j).mul_left _
 
+/-- Let `O` be a local ring, `w = T.sqrtPrime`, and `ρ = T.letterRep n`. Let `M` be an invertible
+matrix indexed by `X × Exponents N k n` over `O`, and let `t` be scalars such that each `t i`
+divides `w ^ x` and divides `w ^ T.depth k n r β * (ρ(γ) (α ↦ M (y, α) i)) β` for all `y : X`,
+`γ : GL (Fin k) W`, and `β`. Then `∏ i, t i` divides `w ^ l`, where `l` is `Fintype.card X` times
+the sum over `δ < x` of the dimensions over `ResidueField O` of
+`(T.map (residue O)).deepForms k n r (δ + 1)`, the space of forms whose translates have only
+monomials of depth at least `δ + 1`. -/
+private lemma prod_dvd_pow_sum_finrank_deepForms [IsLocalRing O] {x : ℕ}
+    (M : GL (X × Exponents N k n) O) {t : X × Exponents N k n → O}
+    (ht_dvd : ∀ (i : X × Exponents N k n) (y : X) (γ : GL (Fin k) W) (β : Exponents N k n),
+      t i ∣ T.sqrtPrime ^ T.depth k n r β * (T.letterRep n γ *ᵥ fun α ↦ M.val (y, α) i) β)
+    (ht_pow : ∀ i : X × Exponents N k n, t i ∣ T.sqrtPrime ^ x) :
+    ∏ i : X × Exponents N k n, t i ∣ T.sqrtPrime ^ (Fintype.card X * ∑ δ ∈ range x,
+      finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1))) := by
+  classical
+  -- If `t j` does not divide `w ^ δ`, column `j` of `M` has only depths above `δ` modulo `𝔪_O`.
+  have h_deep (δ : ℕ) (j : X × Exponents N k n) (hj : ¬t j ∣ T.sqrtPrime ^ δ) (y : X) :
+      (fun α ↦ M.val (y, α) j) ∈
+        T.translatesIn n 0 (maximalIdeal O) {β | T.depth k n r β < δ + 1} := by
+    intro γ _ β hβ
+    refine (mem_maximalIdeal _).2 fun h_unit ↦ hj ?_
+    exact (h_unit.dvd_mul_right.1 (ht_dvd j y γ β)).trans
+      (pow_dvd_pow T.sqrtPrime (Nat.le_of_lt_succ hβ))
+  -- The columns of `M` are independent modulo `𝔪_O`, which bounds the number of these `j`.
+  have h_card (δ : ℕ) : #{i : X × Exponents N k n | ¬t i ∣ T.sqrtPrime ^ δ} ≤ Fintype.card X *
+      finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1)) :=
+    card_le_mul_finrank_of_dual_rows M.val M⁻¹.val
+      (fun j _ i ↦ by rw [M.inv_mul, Matrix.one_apply])
+      fun j hj y ↦ T.residue_mem_translatesIn (h_deep δ j (mem_filter.1 hj).2 y)
+  rw [mul_sum]
+  exact (prod_dvd_pow_sum_card ht_pow).trans
+    (pow_dvd_pow T.sqrtPrime (sum_le_sum fun δ _ ↦ h_card δ))
+
 /-- The integral functions on origins have small colength in the functions on edges that depend only
 on the origin. Here `O` is a valuation domain and `T` is a Frobenius cycle from the local ring `W`
 to `O`. `w = T.sqrtPrime` squares to the prime `T.p`. The edge `e : E` has the origin `src e : X`
@@ -478,8 +514,8 @@ are at most `x`. Then there are matrices `Q` and `R` with `R * Q = 1`, such that
 divides `w ^ l`. Here `l` is `|X|` times the sum over `1 ≤ δ ≤ x` of the dimensions of the spaces
 `deepForms`. These are the forms over the residue field of `O` all of whose translates have only
 monomials of depth at least `δ`. -/
-lemma exists_originFunctions_factorization_det_dvd [Fintype E] [DecidableEq E] {r : ℕ} {src : E → X}
-    {g : E → GL (Fin k) W} [IsDomain O] [ValuationRing O]
+lemma exists_originFunctions_factorization_det_dvd [Fintype E] [DecidableEq E]
+    [IsDomain O] [ValuationRing O]
     (h_surj : Surjective fun e : E ↦ ((src e, ↑(g e)⁻¹) : X × ParahoricCosets W k r))
     {x : ℕ} (h_depth : ∀ β : Exponents N k n, T.depth k n r β ≤ x) :
     ∃ (Q : Matrix (E × Exponents N k n) (X × Exponents N k n) O)
@@ -490,7 +526,6 @@ lemma exists_originFunctions_factorization_det_dvd [Fintype E] [DecidableEq E] {
       Q * d = T.edgeRestriction n r src g ∧
       d.det ∣ T.sqrtPrime ^ (Fintype.card X * ∑ δ ∈ range x,
         finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1))) := by
-  classical
   -- Elementary divisors: `J * P⁻¹ = Q * diagonal t` for the inclusion `J`.
   set J : Matrix (E × Exponents N k n) (X × Exponents N k n) O := T.edgeRestriction n r src g
   let ι : X × Exponents N k n ↪ E × Exponents N k n :=
@@ -519,23 +554,9 @@ lemma exists_originFunctions_factorization_det_dvd [Fintype E] [DecidableEq E] {
     exact ⟨x, P⁻¹.val *ᵥ diagonal t' *ᵥ φ,
       by rw [mulVec_mulVec, hJP, ← mulVec_mulVec, h_scalar, mulVec_smul]⟩
   · rw [← Matrix.mul_assoc, ← hJP, Matrix.mul_assoc, P.inv_mul, Matrix.mul_one]
-  -- If `t j` does not divide `w ^ δ`, column `j` has only depths above `δ` modulo `𝔪_O`.
-  have h_deep (δ : ℕ) (j : X × Exponents N k n) (hj : ¬t j ∣ T.sqrtPrime ^ δ) (y : X) :
-      (fun α ↦ P⁻¹.val (y, α) j) ∈
-        T.translatesIn n 0 (maximalIdeal O) {β | T.depth k n r β < δ + 1} := by
-    intro γ _ β hβ
-    refine (mem_maximalIdeal _).2 fun h_unit ↦ hj ?_
-    exact (h_unit.dvd_mul_right.1 (ht_dvd j y γ β)).trans
-      (pow_dvd_pow T.sqrtPrime (Nat.le_of_lt_succ hβ))
-  -- The columns of `P⁻¹` are independent modulo `𝔪_O`, which bounds the number of these `j`.
-  have h_card (δ : ℕ) : #{i : X × Exponents N k n | ¬t i ∣ T.sqrtPrime ^ δ} ≤ Fintype.card X *
-      finrank (ResidueField O) ((T.map (residue O)).deepForms k n r (δ + 1)) :=
-    card_le_mul_finrank_of_dual_rows P⁻¹.val P.val
-      (fun j _ i ↦ by rw [P.mul_inv, Matrix.one_apply])
-      fun j hj y ↦ T.residue_mem_translatesIn (h_deep δ j (mem_filter.1 hj).2 y)
-  rw [det_mul, det_diagonal, (isUnits_det_units P).mul_right_dvd, mul_sum]
-  exact (prod_dvd_pow_sum_card ht_pow).trans
-    (pow_dvd_pow T.sqrtPrime (sum_le_sum fun δ _ ↦ h_card δ))
+  · -- The product of the divisors `t` is bounded from the columns of `P⁻¹`.
+    rw [det_mul, det_diagonal, (isUnits_det_units P).mul_right_dvd]
+    exact T.prod_dvd_pow_sum_finrank_deepForms P⁻¹ ht_dvd ht_pow
 
 /-- Let the edge `e : E` have the origin `src e : X` and a change of basis `g e ∈ GL_k(W)`. Let
 `T.edgeRestriction n r src g` be the matrix that sends a function `φ` on origins to
@@ -543,8 +564,7 @@ lemma exists_originFunctions_factorization_det_dvd [Fintype E] [DecidableEq E] {
 `T.originFunctions n r src g` be the module of the `ψ` with `T.sqrtPrime ^ m • ψ` in its image for
 some `m`. If `O` is a domain of characteristic zero, `Q` has a left inverse `R` and this matrix
 factors as `Q * d`, then `Q R` fixes every such `ψ`. -/
-lemma mulVec_mulVec_eq_self_of_mem_originFunctions [Fintype E] {r : ℕ} {src : E → X}
-    {g : E → GL (Fin k) W} [IsDomain O] [CharZero O]
+lemma mulVec_mulVec_eq_self_of_mem_originFunctions [Fintype E] [IsDomain O] [CharZero O]
     {Q : Matrix (E × Exponents N k n) (X × Exponents N k n) O}
     {R : Matrix (X × Exponents N k n) (E × Exponents N k n) O}
     {d : Matrix (X × Exponents N k n) (X × Exponents N k n) O} (hRQ : R * Q = 1)
@@ -601,7 +621,7 @@ lemma pow_add_dvd_of_le_defect {m j : ℕ} (i : ZMod N) (ha : a < r) {F : Expone
   set defect : ℝ := (exponentOf β).weight (T.defectWeight i a r) with h_defect
   have h_gain : T.sqrtPrime ^ ⌈m - (T.depth k n r β - defect / 3)⌉₊ ∣ (T.letterRep n g *ᵥ F) β := by
     simpa [h_defect, weight_sub_defectWeight_div_three, h_depth, polyOfCoeffs, coeff_sum] using
-      T.mem_gaussFiltration_sub_defect_div_three i ha.ne h_step h_translates (exponentOf β)
+      T.mem_gaussFiltration_sub_defect_div_three i h_step h_translates (exponentOf β)
   have h_exponent : m + j ≤ T.depth k n r β + ⌈m - (T.depth k n r β - defect / 3)⌉₊ := by
     rify
     linarith [Nat.le_ceil (m - (T.depth k n r β - defect / 3))]

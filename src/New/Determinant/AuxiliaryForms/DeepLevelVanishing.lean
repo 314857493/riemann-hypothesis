@@ -76,9 +76,9 @@ The parameter `l` of the forms on `V` has large gaps for `4 A`, and the paramete
 on `V ⊕ ⟨1⟩` has large gaps for `2 A`, with `8 (card n + 1)² < A`.
 -/
 
-section DeepLevelTest
+namespace New.Exchange
 
-open New MeasureTheory Matrix Finset Fintype Norms.L2Operator ComplexConjugate Space DiscreteSeries
+open MeasureTheory Matrix Finset Fintype Norms.L2Operator ComplexConjugate Space DiscreteSeries
   U
 
 variable {P : Parameters} {D : Data P} (n : Type) [Fintype n] [DecidableEq n] [Nonempty n]
@@ -89,7 +89,7 @@ conjugate matrix coefficients `(l w).dsCoeff`. The parameters `l w` are integer 
 bounded by `L` and large gaps: entries of `l w / 2` with different signs differ by at least
 `500 n³ + 4 A`. If `β` bounds `2000 (card n + L + 1)⁶` and the number `D.f` of infinite places and
 `u` is a real point within `δ` of `1`, the values at `u⁻¹ * z` and `z` differ by at most `β² δ`. -/
-lemma New.Exchange.norm_prod_conj_dsCoeff_inv_mul_sub_le {β δ : ℝ}
+lemma norm_prod_conj_dsCoeff_inv_mul_sub_le {β δ : ℝ}
     {l : NumberField.InfinitePlace D.E → HCParam s}
     (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
     (hl : ∀ (w : NumberField.InfinitePlace D.E) (i : n), |l w i| ≤ L)
@@ -134,7 +134,7 @@ dimension; `β` dominates the constants, among them the cusp constant
 `cuspConst D.E n D.cyclotomicConductor` and the bound `L` of the parameters; `m` is at least a large
 power of `β`; and the generator of the deep level is large against `m` at every infinite place `w`,
 with embedding `Φ w`. The radius `m` is a real number, not the number `D.m` of lifts. -/
-structure New.Exchange.HasDeepLevelSizes (D : Data P) (n : Type) [Fintype n] (A L N : ℕ)
+structure HasDeepLevelSizes (D : Data P) (n : Type) [Fintype n] (A L N : ℕ)
     (β m : ℝ) : Prop where
   /-- `A` is large against the square of the rank. -/
   rank_sq_lt : 8 * (card n + 1) ^ 2 < A
@@ -155,20 +155,19 @@ structure New.Exchange.HasDeepLevelSizes (D : Data P) (n : Type) [Fintype n] (A 
   pow_le_norm_gridLevelGen : ∀ w : NumberField.InfinitePlace D.E,
     m ^ (3 * card n + 2) ≤ ‖Φ w D.gridLevelGen.val‖
 
-section Sizes
+namespace HasDeepLevelSizes
 omit [Nonempty n]
 
 section
 
 omit [DecidableEq n]
 
-lemma New.Exchange.HasDeepLevelSizes.sixteen_le
-    (h_size : Exchange.HasDeepLevelSizes D n A L N β m) : 16 ≤ β :=
+lemma sixteen_le (h_size : HasDeepLevelSizes D n A L N β m) : 16 ≤ β :=
   h_size.rank_pow_le.trans' (mod_cast by lia)
 
 /-- The size conditions for the deep level force the constant `β` to be at most the radius `m`,
 which is at least a power of `β`. -/
-lemma New.Exchange.HasDeepLevelSizes.beta_le_m (h_size : Exchange.HasDeepLevelSizes D n A L N β m) :
+lemma beta_le_m (h_size : HasDeepLevelSizes D n A L N β m) :
     β ≤ m := by
   have one_le : 1 ≤ β := by linarith [h_size.sixteen_le]
   have hA : N < A := h_size.exponent_lt
@@ -178,8 +177,7 @@ lemma New.Exchange.HasDeepLevelSizes.beta_le_m (h_size : Exchange.HasDeepLevelSi
 the deep level it uses `8 (card n + 1)² < A`, `N < A`, `2000 (card n + L + 1)⁶ ≤ β` and
 `β ^ (20 A (D.f + 1)) ≤ m`. The left side is the `D.f`-th power of the bound for the local
 integrals; it is small against `m`. -/
-lemma New.Exchange.HasDeepLevelSizes.pow_places_le_div
-    (h_size : Exchange.HasDeepLevelSizes D n A L N β m) :
+lemma pow_places_le_div (h_size : HasDeepLevelSizes D n A L N β m) :
     (8 * (2000 * (card n + L + 1) ^ 6) ^ (2 * card n ^ 2) * 2 ^ (2 * A)) ^ D.f ≤
       m / (16 * β) / (β ^ N * (2 * β) ^ (3 * A)) ^ D.f := by
   have hA : 8 * (card n + 1) ^ 2 < A := h_size.rank_sq_lt
@@ -203,8 +201,7 @@ end
 `κ = cuspConst D.E n D.cyclotomicConductor` is the constant of the cusp estimate
 `IsForm.norm_le_of_firstMinimum_lt`. So where `V.firstMinimum` is at least the threshold
 `(m⁻² / (D.M κ²)) ^ card n` of that estimate, `m² ≤ m ^ (3 card n + 2) * V.firstMinimum`. -/
-lemma New.Exchange.HasDeepLevelSizes.sq_le_pow_mul_firstMinimum
-    (h_size : Exchange.HasDeepLevelSizes D n A L N β m)
+lemma sq_le_pow_mul_firstMinimum (h_size : HasDeepLevelSizes D n A L N β m)
     (h_large : (m⁻¹ ^ 2 / (D.M * cuspConst D.E n D.cyclotomicConductor ^ 2)) ^ card n ≤
       V.firstMinimum) :
     m ^ 2 ≤ m ^ (3 * card n + 2) * V.firstMinimum := by
@@ -220,12 +217,12 @@ lemma New.Exchange.HasDeepLevelSizes.sq_le_pow_mul_firstMinimum
       field
     _ ≤ m ^ (3 * card n + 2) * V.firstMinimum := by grw [← h_large, const_le]
 
-end Sizes
+end HasDeepLevelSizes
 
 /-- The function `u ↦ ∏_w deg(l w) (2 / ‖u w‖) ^ (2 A)` on the real points, with `deg` the formal
 degree. It is a majorant of `‖typeKernel l s‖` that keeps half of its decay when the parameters
 `l w` have large gaps for `4 A`. -/
-noncomputable def New.Exchange.typeKernelMajorant (l : NumberField.InfinitePlace D.E → HCParam s)
+noncomputable def typeKernelMajorant (l : NumberField.InfinitePlace D.E → HCParam s)
     (A : ℕ) (u : GInf D.E s) : ℝ :=
   ∏ w : NumberField.InfinitePlace D.E, (l w).formalDegree * (2 / ‖(u w).val.val‖) ^ (2 * A)
 
@@ -235,7 +232,7 @@ times `(2 / ‖u w‖) ^ (2 A)`, is integrable over the real points `u`. Under t
 the deep level, where `β` dominates the constants, `β ^ N` is the loss in the local pairings and
 `m` is at least a large power of `β`, its integral is at most
 `m / (16 β) / (β ^ N (2 β) ^ (3 A)) ^ D.f`, with `D.f` the number of infinite places. -/
-lemma New.Exchange.integral_typeKernelMajorant_le {l : NumberField.InfinitePlace D.E → HCParam s}
+lemma integral_typeKernelMajorant_le {l : NumberField.InfinitePlace D.E → HCParam s}
     (h_size : HasDeepLevelSizes D n A L N β m)
     (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
     (hl : ∀ (w : NumberField.InfinitePlace D.E) (i : n), |l w i| ≤ L) :
@@ -263,7 +260,7 @@ dominates the constants and `m` is at least a large power of `β`. For a real po
 `m⁻¹ ^ 2` of `1`, the values of the kernel at `u⁻¹ * z` and `z` differ by at most `β / m` times the
 sum of the values at these points of `typeKernelMajorant l A`, the function
 `u ↦ ∏ w, deg(l w) (2 / ‖u w‖) ^ (2 A)` with `deg` the formal degree. -/
-lemma New.Exchange.norm_typeKernel_inv_mul_sub_le {l : NumberField.InfinitePlace D.E → HCParam s}
+lemma norm_typeKernel_inv_mul_sub_le {l : NumberField.InfinitePlace D.E → HCParam s}
     (h_size : HasDeepLevelSizes D n A L N β m)
     (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
     (hl : ∀ (w : NumberField.InfinitePlace D.E) (i : n), |l w i| ≤ L)
@@ -310,7 +307,7 @@ entries bounded by `L`. Let `y` be a form on `V` of type `l`, right invariant un
 congruence subgroup of level `D.M` (`HasLevel`) and bounded by `S`. Where the first minimum of the
 lattice of `V.move x` is below the threshold of the cusp estimate, whose constant is
 `cuspConst D.E n D.cyclotomicConductor`, we have `‖y x‖ ≤ S / 2`. -/
-lemma New.Exchange.norm_le_half_of_firstMinimum_lt {l : NumberField.InfinitePlace D.E → HCParam s}
+lemma norm_le_half_of_firstMinimum_lt {l : NumberField.InfinitePlace D.E → HCParam s}
     (h_size : HasDeepLevelSizes D n A L N β m)
     (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
     (hl : ∀ (w : NumberField.InfinitePlace D.E) (i : n), |l w i| ≤ L)
@@ -358,7 +355,7 @@ large gaps for `2 A`. Fix a real point `α` and put `c g = ∏ w, conj ((l' w).d
 of `Z` of `c` times the indicator of `K` at the finite part (`poincareKernel`), centred at `x ⊕ 1`,
 has zero period against `y` over the quotient of the group of `V` by its rational points
 (`quotMeasure`). -/
-lemma New.Exchange.poincare_period_translatedCoeff_eq_zero
+lemma poincare_period_translatedCoeff_eq_zero
     {l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
     (h_gap' : ∀ w : NumberField.InfinitePlace D.E, (l' w).HasLargeGap (2 * A))
     {ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y : G D.E s → ℂ}
@@ -406,7 +403,7 @@ parameters `l' w`. Let `y` be automorphic on `V`, of the deep level
 `inl s 1` is integrable. The convolution of this restriction with `y` at `x` is then at most
 `10 S / m` times `sliceConst A α ω = ∏ w, (2 (‖α w‖ ‖ω w‖)²) ^ A * 16 ^ A * v`, with `v` the volume
 of the unit ball around `1` in `U(s)`. -/
-lemma New.Exchange.norm_realConv_translatedCoeff_le
+lemma norm_realConv_translatedCoeff_le
     {l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
     (h_size : HasDeepLevelSizes D n A L N β m)
     (h_gap' : ∀ w : NumberField.InfinitePlace D.E, (l' w).HasLargeGap (2 * A))
@@ -441,7 +438,7 @@ lemma New.Exchange.norm_realConv_translatedCoeff_le
 `‖ω‖ ^ 2 ≤ β`. Then the norm of the kernel `dsKernel l r`, times
 `(2 (‖inl s 1 r * ω‖ ‖ω‖)²) ^ A * 16 ^ A`, is at most
 `l.formalDegree * (2 / ‖r‖) ^ (2 A) * (2 β) ^ (3 A)`. Here `inl s 1 r = diag(r, 1)`. -/
-lemma New.Exchange.norm_dsKernel_mul_pow_le {l : HCParam s} (h_gap : l.HasLargeGap (4 * A))
+lemma norm_dsKernel_mul_pow_le {l : HCParam s} (h_gap : l.HasLargeGap (4 * A))
     (hβ : 16 ≤ β) {ω : USign (s ⊕ᵥ (1 : Unit → ℤˣ))}
     (hω : ‖(ω : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β) (r : USign s) :
     ‖dsKernel l r‖ *
@@ -472,7 +469,7 @@ the conjugate of the kernel `typeKernel l s`, divided by the value of the kernel
 restriction along `inl s 1 : r ↦ r ⊕ 1` of
 `translatedCoeff l' ω ω g = ∏ w, conj ((l' w).dsCoeff ((ω w)⁻¹ * g w * ω w))`. This integral over
 the real points is the product over `w` of the local pairings of the matrix coefficients. -/
-lemma New.Exchange.integral_translatedCoeff_mul_eq_prod
+lemma integral_translatedCoeff_mul_eq_prod
     {l : NumberField.InfinitePlace D.E → HCParam s}
     {l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
     (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
@@ -490,7 +487,7 @@ lemma New.Exchange.integral_translatedCoeff_mul_eq_prod
 omit [Nonempty n] in
 /-- Right translation of the point by the real point `u` moves `u ⊕ 1` into the left argument of
 the translated coefficient. -/
-lemma New.Exchange.realConv_translatedCoeff_mul
+lemma realConv_translatedCoeff_mul
     (l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ)))
     (α ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))) (y : G D.E s → ℂ) (x : G D.E s) (u : GInf D.E s) :
     realConv (fun r : GInf D.E s ↦ translatedCoeff l' α ω (inl s 1 ∘ r)) y (x * (u, 1)) =
@@ -499,6 +496,51 @@ lemma New.Exchange.realConv_translatedCoeff_mul
   -- The products stay in the group, where `(inl u)⁻¹ * inl u` cancels.
   simp [translatedCoeff, mul_assoc, -Subgroup.coe_mul, -MulMemClass.coe_mul]
 
+/-- Let the parameters `l w` have large gaps for `4 A` and let `ω` satisfy `‖ω w‖ ^ 2 ≤ β` at
+every infinite place `w` of `D.E`, with `16 ≤ β` and `0 ≤ v`, `0 ≤ S`, `0 ≤ m`. Let
+`y : G D.E s → ℂ`, `x : G D.E s`, `u : GInf D.E s`, and `l'` be Harish–Chandra parameters on
+`s ⊕ᵥ 1`. If the convolution of `y` at `x` with `translatedCoeff l'` for
+`((inl s 1 ∘ u) * ω, ω)` has norm at most
+`(∏ w, (2 * (‖((inl s 1 ∘ u) * ω) w‖ * ‖ω w‖) ^ 2) ^ A * (16 ^ A * v)) * S * (10 / m)`, then
+`typeKernel l s u` times the convolution of `y` at `x * (u, 1)` with `translatedCoeff l'` for
+`(ω, ω)` has norm at most
+`typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m)`, with `D.f` the number
+of infinite places. -/
+private lemma norm_typeKernel_mul_realConv_translatedCoeff_le
+    {l : NumberField.InfinitePlace D.E → HCParam s}
+    {l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
+    (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
+    (hβ₁₆ : 16 ≤ β) {ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))}
+    (hω : ∀ w : NumberField.InfinitePlace D.E,
+      ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β)
+    {y : G D.E s → ℂ} {x : G D.E s} {v S : ℝ} (hv : 0 ≤ v) (hS : 0 ≤ S) (hm : 0 ≤ m)
+    (u : GInf D.E s)
+    (h_conv : ‖realConv (fun r : GInf D.E s ↦
+        translatedCoeff l' (inl s 1 ∘ u * ω) ω (inl s 1 ∘ r)) y x‖ ≤
+      (∏ w : NumberField.InfinitePlace D.E,
+        (2 * (‖((inl s 1 ∘ u * ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))) w :
+            Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ *
+          ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) ^ 2) ^ A * (16 ^ A * v)) * S * (10 / m)) :
+    ‖typeKernel l s u *
+        realConv (fun r : GInf D.E s ↦ translatedCoeff l' ω ω (inl s 1 ∘ r)) y (x * (u, 1))‖ ≤
+      typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) := by
+  calc ‖typeKernel l s u *
+        realConv (fun r : GInf D.E s ↦ translatedCoeff l' ω ω (inl s 1 ∘ r)) y (x * (u, 1))‖
+    _ ≤ (∏ w, ‖dsKernel (l w) (u w)‖ *
+          ((2 * (‖((inl s 1 ∘ u * ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))) w :
+              Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ *
+            ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) ^ 2) ^ A * 16 ^ A) * v) *
+        (S * (10 / m)) := by
+      grw [norm_mul, realConv_translatedCoeff_mul, h_conv]
+      simp [typeKernel, prod_mul_distrib, mul_assoc]
+    _ ≤ (∏ w, (l w).formalDegree * (2 / ‖(u w : Matrix n n ℂ)‖) ^ (2 * A) *
+        (2 * β) ^ (3 * A) * v) * (S * (10 / m)) := by
+      gcongr (∏ w, ?_ * _) * _ with w
+      exact norm_dsKernel_mul_pow_le (h_gap w) hβ₁₆ (hω w) (u w)
+    _ = typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) := by
+      simp only [typeKernelMajorant, prod_mul_distrib, prod_const, card_univ]
+      ring
+
 /-- Let `y` be a form on `V` of type `l` and of the deep level `D.gridLevelGen`, bounded by `S` and
 orthogonal to `x ↦ φ ((x ⊕ 1) ω)` for all forms `φ` on `V ⊕ ⟨1⟩` of type `l'` and deep level. Assume
 the size conditions for the deep level, large gaps of the parameters, bounded entries of `l`, that
@@ -506,7 +548,7 @@ the size conditions for the deep level, large gaps of the parameters, bounded en
 from below (`h_pair`). Where the first minimum of `V.move x` is at least the threshold of the cusp
 estimate, whose constant `cuspConst D.E n D.cyclotomicConductor` depends on the rank and on a number
 in the different of `D.E`, we have `‖y x‖ ≤ S / 2`. -/
-lemma New.Exchange.norm_le_half_of_le_firstMinimum {l : NumberField.InfinitePlace D.E → HCParam s}
+lemma norm_le_half_of_le_firstMinimum {l : NumberField.InfinitePlace D.E → HCParam s}
     {l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
     (h_size : HasDeepLevelSizes D n A L N β m)
     (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
@@ -557,19 +599,9 @@ lemma New.Exchange.norm_le_half_of_le_firstMinimum {l : NumberField.InfinitePlac
     grw [← fun w ↦ (div_le_iff₀' (by bound)).2 (h_pair w)]
     simp [div_pow]
   have integrand_le (u : GInf D.E s) : ‖typeKernel l s u * realConv (ψ ω) y (x * (u, 1))‖ ≤
-      typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) := by
-    calc ‖typeKernel l s u * realConv (ψ ω) y (x * (u, 1))‖
-      _ ≤ (∏ w, ‖dsKernel (l w) (u w)‖ * (growth (inl s 1 ∘ u * ω) w * 16 ^ A) * v) *
-          (S * (10 / m)) := by
-        grw [norm_mul, realConv_translatedCoeff_mul, (conv_bound (inl s 1 ∘ u * ω)).2]
-        simp [typeKernel, prod_mul_distrib, mul_assoc]
-      _ ≤ (∏ w, (l w).formalDegree * (2 / ‖(u w : Matrix n n ℂ)‖) ^ (2 * A) *
-          (2 * β) ^ (3 * A) * v) * (S * (10 / m)) := by
-        gcongr (∏ w, ?_ * _) * _ with w
-        exact norm_dsKernel_mul_pow_le (h_gap w) hβ₁₆ (hω w) (u w)
-      _ = typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) := by
-        simp only [typeKernelMajorant, prod_mul_distrib, prod_const, card_univ]
-        ring
+      typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) :=
+    norm_typeKernel_mul_realConv_translatedCoeff_le h_gap hβ₁₆ hω v_pos.le S_nonneg
+      (by linarith) u (conv_bound (inl s 1 ∘ u * ω)).2
   -- Integrate: the constants of `η_ge`, `integrand_le` and `integral_major` cancel.
   have average_le : (v / β ^ N) ^ D.f * ‖y x‖ ≤
       m / (16 * β) / (β ^ N * (2 * β) ^ (3 * A)) ^ D.f *
@@ -589,7 +621,7 @@ coefficient for `l'` conjugated by `ω`, with the explicit lower bound `h_pair`.
 `V` of type `l` and level `D.chosenLevel` vanishes if it is orthogonal to `x ↦ φ ((x ⊕ 1) ω)` for
 every form `φ` on `V ⊕ ⟨1⟩` of type `l'` and of the deep level
 `principalLevel (n ⊕ Unit) D.gridLevelGen`. -/
-theorem New.Exchange.eq_zero_of_petersson_translate_eq_zero
+theorem eq_zero_of_petersson_translate_eq_zero
     {l : NumberField.InfinitePlace D.E → HCParam s}
     {l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
     (h_size : HasDeepLevelSizes D n A L N β m)
@@ -635,7 +667,7 @@ the size conditions of `HasDeepLevelSizes`, and that at each infinite place some
 `g` such that a form `y` on `V` of type `l` and level `D.chosenLevel` vanishes if it is orthogonal
 to `x ↦ φ ((x ⊕ 1) g)` for all forms `φ` on `V ⊕ ⟨1⟩` of type `l'` and of the deep level
 `D.gridLevelGen`. -/
-lemma New.Exchange.exists_forall_eq_zero_of_petersson_restrict_eq_zero {t : n ⊕ Unit → ℤˣ}
+lemma exists_forall_eq_zero_of_petersson_restrict_eq_zero {t : n ⊕ Unit → ℤˣ}
     {l : NumberField.InfinitePlace D.E → HCParam s}
     {l' : NumberField.InfinitePlace D.E → HCParam t} {h_signs : s ⊕ᵥ 1 = t}
     (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
@@ -668,18 +700,20 @@ lemma New.Exchange.exists_forall_eq_zero_of_petersson_restrict_eq_zero {t : n �
     ⟨h_rank, h_exponent, h_dim, h_cusp, h_rank_pow, h_places, h_pow_le, h_level⟩ h_gap h_gap'
     h_entry hω_norm h_pair y.prop (mem_levelSpace_formRep_iff.1 hy_level) h_orth⟩
 
-end DeepLevelTest
+end New.Exchange
 
 /-! ## Forms of level `J_M` on Y₀ -/
 
-section RowsReached
+namespace New.Data
 
 open Matrix.Norms.L2Operator
 
+variable {P : Parameters} (D : Data P)
+
 /-- At every infinite place the generator `D.gridLevelGen = D.piM ^ D.natB` of the deep level
 has modulus `√D.M ^ D.natB`. -/
-lemma New.Data.norm_gridLevelGen {P : Parameters} (D : Data P)
-    (w : NumberField.InfinitePlace D.E) : ‖Φ w D.gridLevelGen.val‖ = √D.M ^ D.natB := by
+lemma norm_gridLevelGen (w : NumberField.InfinitePlace D.E) :
+    ‖Φ w D.gridLevelGen.val‖ = √D.M ^ D.natB := by
   have h_sq : ‖Φ w D.piM‖ ^ 2 = D.M := by
     simpa [sq] using congrArg (fun a : NumberField.RingOfIntegers D.E ↦ ‖Φ w a‖) D.piM_mul_star
   simp [← h_sq]
@@ -690,7 +724,7 @@ Let `y` lie in `D.principalForms`, so it is a form on `Y₀ = D.spaceY 0` of typ
 `J_M = D.chosenLevel`. Then `y` vanishes if it is Petersson orthogonal to `x ↦ φ ((x ⊕ 1) g)` for
 all `φ` in `D.gridLevelForms 0`, the forms on `Ỹ^0_0` of type `D.gridKernel true 0 0 true` and of
 the principal level of `D.gridLevelGen`. -/
-lemma New.Data.exists_eq_zero_of_orthogonal_gridLevelForms {P : Parameters} (D : Data P) :
+lemma exists_eq_zero_of_orthogonal_gridLevelForms :
     ∃ g : GInf (n := D.Y 0 ⊕ Unit) D.E (D.gridSigns true 0 0 0),
       ∀ y ∈ D.principalForms (D.spaceY 0),
       (∀ φ ∈ D.gridLevelForms 0, (D.spaceY 0).petersson y.val
@@ -764,4 +798,4 @@ lemma New.Data.exists_eq_zero_of_orthogonal_gridLevelForms {P : Parameters} (D :
     (hL := abs_param_le false w) (hL' := fun x ↦ (abs_neg _).trans_le (abs_param_le true w x))
     (hβ := D.le_of_hasLogBound) (hn := D.le_of_hasLogBound) h_card_bound h_log
 
-end RowsReached
+end New.Data

@@ -64,10 +64,7 @@ lemma New.integral_comp_quotientMk {G E : Type*} [Group G] [TopologicalSpace G]
       Set.ext fun y ↦ by simp [eq_comm (b := (a : G ⧸ J)), QuotientGroup.eq]
     simp [map_apply h_meas (measurableSet_singleton _), h_coset]
   have h_count : ∫ q : G ⧸ J, f q ∂count = ∑' q : G ⧸ J, f q := by
-    by_cases hf : Integrable f count
-    · simp [integral_countable hf]
-    · rw [integral_undef hf, tsum_eq_zero_of_not_summable]
-      rwa [← summable_norm_iff, ← integrable_count_iff]
+    simpa [count] using integral_sum_dirac (f := f) (c := 1) (x := id) fun _ ↦ ENNReal.one_ne_top
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   rw [← integral_map h_meas.aemeasurable measurable_from_top.aestronglyMeasurable, h_map,
@@ -84,14 +81,18 @@ namespace New.Floors
 open IntegralPlace PlaceData
 
 variable {A ι : Type} {𝔰 : Shape} [SemilocalField A] [StarRing A] [P : IntegralPlace A] [Fintype ι]
-  [DecidableEq ι] {m : ℕ} {T : 𝔰.Form A} [IsHermitianUnit T.splitGram] (F : PlaceData ι T (m + 1))
+  [DecidableEq ι] {m : ℕ} {T : 𝔰.Form A} [IsHermitianUnit T.splitGram] {F : PlaceData ι T (m + 1)}
 
+namespace PlaceData
+
+variable (F) in
 /-- The cosets `u (𝖴 ∩ K(M))` in the unipotent group `𝖴 = T.besselU`, where
 `K(M) = F.congruenceSubgroup` is the principal congruence subgroup of the place data `F`. In the
 type of `F`, `ι` and `m + 1` give the shape of the basis of the middle space in `F`: `m + 2`
 hyperbolic pairs and orthonormal vectors indexed by `ι`. -/
-abbrev PlaceData.UnipotentCosets : Type := T.besselU ⧸ F.congruenceSubgroup.subgroupOf T.besselU
+abbrev UnipotentCosets : Type := T.besselU ⧸ F.congruenceSubgroup.subgroupOf T.besselU
 
+variable (F) in
 open scoped Classical in
 /-- The Kloosterman sum of `x` at `s`: the sum of `χ(u) conj χ(u')` over the pairs of cosets
 `u`, `u'` in `𝖴 / (𝖴 ∩ K(M))` with `u⁻¹ x u' ∈ s K(M)`, each coset being read through its chosen
@@ -99,18 +100,16 @@ representative. Here `𝖴 = T.besselU` is the Bessel unipotent group, `K(M) = F
 the principal congruence subgroup of level `M = F.levelUnit`, and
 `χ = extendedBesselChar F.levelUnit` is the finite Bessel function, which on `𝖴` is the character
 `ψ_𝖴`. -/
-def PlaceData.kloostermanSum (x s : T.G) : ℂ :=
+def kloostermanSum (x s : T.G) : ℂ :=
   ∑' w : F.UnipotentCosets × F.UnipotentCosets,
     if s⁻¹ * ((w.1.out : T.G)⁻¹ * x * (w.2.out : T.G)) ∈ F.congruenceSubgroup then
       extendedBesselChar F.levelUnit (w.1.out : T.G) * star
         (extendedBesselChar F.levelUnit (w.2.out : T.G))
     else 0
 
-variable {F}
-
 /-- The product of `u⁻¹` and the chosen representative of the unipotent coset of `u` lies in
 `F.congruenceSubgroup`. -/
-lemma PlaceData.inv_mul_out_mem (u : T.besselU) :
+lemma inv_mul_out_mem (u : T.besselU) :
     (u : T.G)⁻¹ * ((u : F.UnipotentCosets).out : T.G) ∈ F.congruenceSubgroup :=
   Subgroup.mem_subgroupOf.1 (inv_mul_out_coe_mem (F.congruenceSubgroup.subgroupOf T.besselU) u)
 
@@ -118,14 +117,14 @@ lemma PlaceData.inv_mul_out_mem (u : T.besselU) :
 unitary group `T.G`) and `K(M) = F.congruenceSubgroup` the principal congruence subgroup of level
 `M = F.levelUnit`. Two cosets in `F.UnipotentCosets = 𝖴 / (𝖴 ∩ K(M))` whose chosen representatives
 lie in one left coset of `K(M)` in `T.G` are equal. -/
-lemma PlaceData.unipotentCosets_eq_of_inv_mul_mem {w w' : F.UnipotentCosets}
+lemma unipotentCosets_eq_of_inv_mul_mem {w w' : F.UnipotentCosets}
     (h_mem : (w.out : T.G)⁻¹ * (w'.out : T.G) ∈ F.congruenceSubgroup) : w = w' := by
   rwa [← w.out_eq', ← w'.out_eq', QuotientGroup.eq, Subgroup.mem_subgroupOf]
 
 /-- Let `𝖴 = T.besselU` be the Bessel unipotent group and `K(M) = F.congruenceSubgroup` the
 principal congruence subgroup of level `M = F.levelUnit`. If `y ∈ 𝖴 K(M)`, then `y ∈ w K(M)` for the
 chosen representative `w` of some coset in `F.UnipotentCosets = 𝖴 / (𝖴 ∩ K(M))`. -/
-lemma PlaceData.exists_out_inv_mul_mem {y : T.G}
+lemma exists_out_inv_mul_mem {y : T.G}
     (hy : ∃ u ∈ T.besselU, u⁻¹ * y ∈ F.congruenceSubgroup) :
     ∃ w : F.UnipotentCosets, (w.out : T.G)⁻¹ * y ∈ F.congruenceSubgroup := by
   obtain ⟨u, hu, huy⟩ := hy
@@ -134,7 +133,7 @@ lemma PlaceData.exists_out_inv_mul_mem {y : T.G}
 
 /-- An integral point `s` of the unitary group normalises `K(M) = F.congruenceSubgroup`, so the
 cosets `s K(M)` and `K(M) s` agree. -/
-lemma PlaceData.inv_mul_mem_congruenceSubgroup_iff {s z : T.G}
+lemma inv_mul_mem_congruenceSubgroup_iff {s z : T.G}
     (hs : s ∈ unitaryLevel P.integers 1 T.splitGram) :
     s⁻¹ * z ∈ F.congruenceSubgroup ↔ z * s⁻¹ ∈ F.congruenceSubgroup :=
   ⟨fun h ↦ by simpa [mul_assoc] using conj_mem_unitaryLevel hs h,
@@ -143,7 +142,7 @@ lemma PlaceData.inv_mul_mem_congruenceSubgroup_iff {s z : T.G}
 /-- For an integral point `s` of the unitary group and `y ∈ x u' K(M)`, the Kloosterman condition
 `u⁻¹ x u' ∈ s K(M)` holds if and only if `y s⁻¹ ∈ u K(M)`. Here `K(M) = F.congruenceSubgroup` is
 the principal congruence subgroup of level `M = F.levelUnit`. -/
-private lemma PlaceData.kloosterman_mem_congruenceSubgroup_iff {s x y u u' : T.G}
+private lemma kloosterman_mem_congruenceSubgroup_iff {s x y u u' : T.G}
     (hs : s ∈ unitaryLevel P.integers 1 T.splitGram)
     (hy : u'⁻¹ * (x⁻¹ * y) ∈ F.congruenceSubgroup) :
     s⁻¹ * (u⁻¹ * x * u') ∈ F.congruenceSubgroup ↔ u⁻¹ * (y * s⁻¹) ∈ F.congruenceSubgroup := by
@@ -153,12 +152,14 @@ private lemma PlaceData.kloosterman_mem_congruenceSubgroup_iff {s x y u u' : T.G
 
 /-- If `s⁻¹ a b⁻¹` lies in `K(M) = F.congruenceSubgroup` and `a`, `b` are integral points of the
 unitary group, then `s` is an integral point. -/
-lemma PlaceData.mem_unitaryLevel_one_of_inv_mul_mul_inv_mem {s a b : T.G}
+lemma mem_unitaryLevel_one_of_inv_mul_mul_inv_mem {s a b : T.G}
     (ha : a ∈ unitaryLevel P.integers 1 T.splitGram)
     (hb : b ∈ unitaryLevel P.integers 1 T.splitGram)
     (hab : s⁻¹ * a * b⁻¹ ∈ F.congruenceSubgroup) : s ∈ unitaryLevel P.integers 1 T.splitGram := by
   simpa [mul_assoc] using
     mul_mem (mul_mem ha (inv_mem hb)) (inv_mem (unitaryLevel_le_unitaryLevel_one hab))
+
+end PlaceData
 
 omit [IsHermitianUnit T.splitGram] in
 /-- For a unit `g` let `K(g)` be the subgroup of points integral over `P.integers` and congruent to
@@ -169,12 +170,14 @@ lemma IntegralPlace.extendedBesselChar_eq_of_inv_mul_mem {g : Aˣ} {y z : T.G}
       extendedBesselChar g z = extendedBesselChar g y := by
   rw [← extendedBesselChar_mul_of_mem_unitaryLevel (y := y) hyz, mul_inv_cancel_left]
 
+namespace PlaceData
+
 /-- Let `K(M) = F.congruenceSubgroup` be the principal congruence subgroup of level
 `M = F.levelUnit`. For `x : T.G` and an integral point `s` of `T.G`, if two pairs `w₁`, `w₂` in
 `F.UnipotentCosets × F.UnipotentCosets` satisfy `s⁻¹ * (w₁.1.out⁻¹ * x * w₁.2.out) ∈ K(M)`,
 `s⁻¹ * (w₂.1.out⁻¹ * x * w₂.2.out) ∈ K(M)`, and the left coset equality
 `x w₁.2.out K(M) = x w₂.2.out K(M)`, then `w₁ = w₂`. -/
-private lemma PlaceData.kloosterman_pair_eq_of_coset_eq {x s : T.G}
+private lemma kloosterman_pair_eq_of_coset_eq {x s : T.G}
     (hs : s ∈ unitaryLevel P.integers 1 T.splitGram)
     {w₁ w₂ : F.UnipotentCosets × F.UnipotentCosets}
     (h₁ : s⁻¹ * ((w₁.1.out : T.G)⁻¹ * x * (w₁.2.out : T.G)) ∈ F.congruenceSubgroup)
@@ -198,7 +201,7 @@ private lemma PlaceData.kloosterman_pair_eq_of_coset_eq {x s : T.G}
 `χ(q.out * s⁻¹) * star (χ(x⁻¹ * q.out)) ≠ 0`, then there is a pair `w` in
 `F.UnipotentCosets × F.UnipotentCosets` with `s⁻¹ * (w.1.out⁻¹ * x * w.2.out) ∈ K(M)` and
 `x w.2.out K(M) = q`. -/
-private lemma PlaceData.exists_kloosterman_pair_of_ne_zero {x s : T.G}
+private lemma exists_kloosterman_pair_of_ne_zero {x s : T.G}
     (hs : s ∈ unitaryLevel P.integers 1 T.splitGram) {q : T.G ⧸ F.congruenceSubgroup}
     (hq : extendedBesselChar F.levelUnit (q.out * s⁻¹) *
       star (extendedBesselChar F.levelUnit (x⁻¹ * q.out)) ≠ 0) :
@@ -219,7 +222,7 @@ private lemma PlaceData.exists_kloosterman_pair_of_ne_zero {x s : T.G}
 `F.UnipotentCosets × F.UnipotentCosets` satisfies `s⁻¹ * (w.1.out⁻¹ * x * w.2.out) ∈ K(M)` and
 `q` is the left coset `x w.2.out K(M)`, then
 `χ(q.out * s⁻¹) * star (χ(x⁻¹ * q.out)) = χ(w.1.out) * star (χ(w.2.out))`. -/
-private lemma PlaceData.extendedBesselChar_mul_star_eq_of_kloosterman_mem {x s : T.G}
+private lemma extendedBesselChar_mul_star_eq_of_kloosterman_mem {x s : T.G}
     (hs : s ∈ unitaryLevel P.integers 1 T.splitGram)
     {w : F.UnipotentCosets × F.UnipotentCosets}
     (h_cond : s⁻¹ * ((w.1.out : T.G)⁻¹ * x * (w.2.out : T.G)) ∈ F.congruenceSubgroup)
@@ -241,8 +244,8 @@ congruence subgroup `K(M) = F.congruenceSubgroup` and finite Bessel function
 the sum of `χ(y s⁻¹) conj χ(x⁻¹ y)` over the cosets `y K(M)`, with `y` the chosen representative, is
 the Kloosterman sum of `x` at `s`: the sum of `χ(u) conj χ(u')` over the pairs `u`, `u'` in
 `𝖴 / (𝖴 ∩ K(M))` with `u⁻¹ x u' ∈ s K(M)`. -/
-lemma PlaceData.tsum_extendedBesselChar_mul_star_extendedBesselChar {F : PlaceData ι T (m + 1)}
-    (x : T.G) {s : T.G} (hs : s ∈ unitaryLevel P.integers 1 T.splitGram) :
+lemma tsum_extendedBesselChar_mul_star_extendedBesselChar (x : T.G) {s : T.G}
+    (hs : s ∈ unitaryLevel P.integers 1 T.splitGram) :
     ∑' q : T.G ⧸ F.congruenceSubgroup, extendedBesselChar F.levelUnit (q.out * s⁻¹) * star
       (extendedBesselChar F.levelUnit (x⁻¹ * q.out)) =
       F.kloostermanSum x s := by
@@ -265,6 +268,8 @@ lemma PlaceData.tsum_extendedBesselChar_mul_star_extendedBesselChar {F : PlaceDa
     rintro ⟨w, hw⟩
     have h_cond := (ite_ne_right_iff.1 hw).1
     rw [ite_eq_left h_cond, extendedBesselChar_mul_star_eq_of_kloosterman_mem hs h_cond rfl]
+
+end PlaceData
 
 /-- Assume `P.IsLargeLatticeData F`, which says, with `R = P.integers`, that: the form is unimodular
 over `R`, and the basis and the level `M = F.levelUnit` are integral;

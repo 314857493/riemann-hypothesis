@@ -277,12 +277,9 @@ lemma cartan_decomposition {c : ℂ} {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ :
   have h_entry : σ.val.val 𝔰.z 𝔰.z = -c := by
     simp [apply_eq_one_apply_of_mem_floorGroup hσ, ← hZ, middleGram, frameGram, splitGram,
       Matrix.mul_apply]
-  have h_gram : (σ.val.valᴴ * (𝔰.middleGram (1 : ℂ)).splitGram * σ.val.val) 𝔰.z 𝔰.z =
-      (𝔰.middleGram (1 : ℂ)).splitGram 𝔰.z 𝔰.z := congr_fun₂ (mem_unitaryGroupOf_iff.1 σ.2) 𝔰.z 𝔰.z
   have h_col : ∑ i : 𝔰.κ, (‖v i‖ : ℂ) ^ 2 = ‖c‖ ^ 2 - 1 := by
-    simpa [apply_eq_one_apply_of_mem_floorGroup hσ, h_entry, add_neg_eq_iff_eq_add, middleGram,
-      splitGram,
-      Matrix.mul_apply, Matrix.one_apply, conj_mul', neg_add_eq_sub] using h_gram
+    simpa [v, h_entry, dotProduct, conj_mul', sub_eq_iff_eq_add, neg_add_eq_sub] using
+      lastColumn_norm_of_mem_floorGroup hσ
   obtain ⟨u, hu⟩ : ∃ u : U 1, u.val.val *ᵥ (√(‖c‖ ^ 2 - 1) • Pi.single 𝔰.k₀ 1) = v :=
     exists_unitary_mulVec_eq _
       (by simp [← ofReal_mul, hc, h_col, dotProduct, Pi.single_apply, le_of_lt, conj_mul'])

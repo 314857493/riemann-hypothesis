@@ -389,6 +389,27 @@ private lemma norm_map_lastPathPairing_le (σ : ℂ ≃+* ℂ)
     _ ≤ _ := D.norm_dotProduct_lastPathBranching_mulVec_le
       (boxes_lastPathColumns_le_natB_mul true le_rfl) _ _
 
+/-- For the trivial twist, a number `L` of terms at most
+`lastPathBound 1 * edgeMatrixCountBound 1 ^ (2 * D.m)` times the branching factor
+`((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3` is at most `exp (D.x ^ 199 * D.b ^ 2)`. -/
+private lemma natCast_mul_natB_pow_le_exp {L : ℕ}
+    (hL : L ≤ lastPathBound (1 : D.MFoldTwist) *
+      edgeMatrixCountBound (1 : D.MFoldTwist) ^ (2 * D.m)) :
+    (L : ℝ) * (((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3 : ℕ) ≤
+      exp (D.x ^ 199 * D.b ^ 2) := by
+  have h_normQ : (1 : D.MFoldTwist).normQ = 1 := by
+    simp [toAutChar_one_and_toTwist_one_and_Q_one]
+  grw [hL]
+  refine le_exp_of_log_le ?_
+  rw [log_mul (by simp [lastPathBound, NeZero.ne]) (by simp [NeZero.ne]), lastPathBound,
+    Nat.cast_mul, Nat.cast_mul,
+    log_mul (by simp [NeZero.ne]) (by simp [NeZero.ne]),
+    log_mul (by simp [NeZero.ne]) (by simp [NeZero.ne])]
+  simp only [vectorCountBound, edgeMatrixCountBound, card_residueRing_twistModulus,
+    prod_q_chosenPlace, h_normQ, mul_one, Nat.cast_pow, log_pow, Nat.cast_mul,
+    Nat.cast_ofNat]
+  exact D.le_of_hasLogBound (by scale_grind D)
+
 /-- For the trivial twist, the number of terms in `exists_lastPathPeriod_mem_smul_norm_le` times
 the branching and lift growth factors is at most `exp (D.x ^ 200 * D.b ^ 2)`. -/
 private lemma lastPathPeriod_const_le {L : ℕ}
@@ -415,19 +436,6 @@ private lemma lastPathPeriod_const_le {L : ℕ}
         L * (G ^ D.m * G ^ (D.m + 1)) := by
     grw [← h_prod true D.m (by simp), ← h_prod false (D.m + 1) le_rfl]
     simp [-Nat.card_eq_fintype_card]
-  have hLC : (L : ℝ) * C ≤ exp (D.x ^ 199 * D.b ^ 2) := by
-    have h_normQ : (1 : D.MFoldTwist).normQ = 1 := by
-      simp [toAutChar_one_and_toTwist_one_and_Q_one]
-    grw [hL]
-    refine le_exp_of_log_le ?_
-    rw [log_mul (by simp [lastPathBound, NeZero.ne]) (by simp [C, NeZero.ne]), lastPathBound,
-      Nat.cast_mul, Nat.cast_mul,
-      log_mul (by simp [NeZero.ne]) (by simp [NeZero.ne]),
-      log_mul (by simp [NeZero.ne]) (by simp [NeZero.ne])]
-    simp only [C, vectorCountBound, edgeMatrixCountBound, card_residueRing_twistModulus,
-      prod_q_chosenPlace, h_normQ, mul_one, Nat.cast_pow, log_pow, Nat.cast_mul,
-      Nat.cast_ofNat]
-    exact D.le_of_hasLogBound (by scale_grind D)
   have hG : G ^ (D.m + (D.m + 1) + D.m + D.m) =
       exp ((D.m + (D.m + 1) + D.m + D.m : ℕ) * (D.x ^ 99 * D.b ^ 2)) :=
     (exp_natCast_mul _ _).symm
@@ -436,6 +444,7 @@ private lemma lastPathPeriod_const_le {L : ℕ}
     _ ≤ exp (D.x ^ 199 * D.b ^ 2) *
           exp ((D.m + (D.m + 1) + D.m + D.m : ℕ) * (D.x ^ 99 * D.b ^ 2)) := by
         rw [hG]; gcongr
+        exact D.natCast_mul_natB_pow_le_exp hL
     _ = exp (D.x ^ 199 * D.b ^ 2 +
           (D.m + (D.m + 1) + D.m + D.m : ℕ) * (D.x ^ 99 * D.b ^ 2)) := (exp_add _ _).symm
     _ ≤ exp (D.x ^ 200 * D.b ^ 2) := exp_le_exp.2 <| D.le_of_hasLogBound (by scale_grind D)

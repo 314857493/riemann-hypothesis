@@ -20,8 +20,8 @@ import Lib.Base
 /-!
 # Matrix norm estimates and the complex Gaussian integral
 
-This file proves estimates for complex matrices and computes the complex Gaussian integral on
-`ι → ℂ`. Here `‖A‖` is the `ℓ²` operator norm. For accretive `A`, the integral of
+This file proves estimates for real or complex matrices and computes the complex Gaussian integral
+on `ι → ℂ`. Here `‖A‖` is the `ℓ²` operator norm. For accretive `A`, the integral of
 `exp (-x* A (x - a))` against normalised Lebesgue measure is `(det A)⁻¹`.
 The accretive matrix results and change of variables follow from Tau Ceti. Its Gaussian
 integral against Lebesgue measure gives the normalised formula by rescaling.
@@ -51,13 +51,13 @@ namespace New
 
 open Matrix Norms.L2Operator ComplexOrder Fintype
 
-variable {m n : Type _} [Fintype m] [Fintype n] [DecidableEq n] {A : Matrix m n ℂ}
+variable {m n 𝕜 : Type*} [Fintype m] [Fintype n] [DecidableEq n] [RCLike 𝕜] {A : Matrix m n 𝕜}
 
-lemma l2_opNorm_single [DecidableEq m] {i : m} {j : n} {c : ℂ} : ‖single i j c‖ = ‖c‖ := by
+lemma l2_opNorm_single [DecidableEq m] {i : m} {j : n} {c : 𝕜} : ‖single i j c‖ = ‖c‖ := by
   simp [← mul_self_inj, ← l2_opNorm_conjTranspose_mul_self, ← diagonal_single, Pi.norm_single]
 
-/-- If all entries of an `m × n` complex matrix `A` have norm at most `M`, then the `ℓ²` operator
-norm of `A` is at most `|m| |n| M`. -/
+/-- If all entries of an `m × n` real or complex matrix `A` have norm at most `M`, then the `ℓ²`
+operator norm of `A` is at most `|m| |n| M`. -/
 lemma l2_opNorm_le_of_apply {M : ℝ} (h_apply : ∀ (i : m) (j : n), ‖A i j‖ ≤ M) :
     ‖A‖ ≤ card m * card n * M := by
   classical

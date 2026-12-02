@@ -443,8 +443,8 @@ lemma char_eventually_eq_one {G : Type*} [Group G] [TopologicalSpace G] [Nonarch
   filter_upwards [K.mem_nhds_one] with k hk
   exact eq_one_of_forall_pow_mem_centeredArc_pi_div_two fun m _ ↦ by simpa using hK (pow_mem hk m)
 
-/-- For a finite commutative ring R, the group GL_n(R) has at most |R|^(n²) elements. -/
-lemma card_GL_le (R : Type*) [CommRing R] [Finite R] :
+/-- For a finite semiring R, the group GL_n(R) has at most |R|^(n²) elements. -/
+lemma card_GL_le (R : Type*) [Semiring R] [Finite R] :
     Nat.card (GL n R) ≤ Nat.card R ^ Fintype.card n ^ 2 :=
   (card_le_card_of_injective (β := Matrix n n R) _ Units.val_injective).trans_eq
     (by simp [Matrix, card_pi, sq, pow_mul])

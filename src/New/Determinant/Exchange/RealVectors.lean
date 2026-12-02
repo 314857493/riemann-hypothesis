@@ -81,32 +81,26 @@ variable {E n a b m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Decid
   [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
   {s : n → ℤˣ} {r : m → ℤˣ} {X : Space E m r} {W₁ : Space E n s}
 
-/-- Let `τ ≥ 0` be smooth, compactly supported and nonzero at some `y`, and let `v` be a Schwartz
-vector for `(W₁, V')`. Then there are a complex number `κ` and a Schwartz vector `Λ` for `(X, V')`
-whose slice at each `x` is `τ x • κ` times `realWeil 1 v`, and whose slice at `0` for `D.symm`, the
-splitting with the two isotropic frames exchanged, is `v`. -/
-lemma exists_isSchwartzVector_realSlice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D] {t' : a → ℤˣ}
-    (V' : Space E a t') (τ : (InfinitePlace E × a × b → ℂ) → ℝ) (hτ : ContDiff ℝ ∞ τ)
-    {v : fockSpace (realSigns E (homSigns s t'))} (hv : IsSchwartzVector v)
-    (hsupp : HasCompactSupport τ) (hτ₀ : 0 ≤ τ) (y : InfinitePlace E × a × b → ℂ) (hy : τ y ≠ 0) :
-    ∃ (κ : ℂ) (Λ : fockSpace (realSigns E (homSigns r t'))),
-      IsSchwartzVector Λ ∧
-      realSlice D.symm V' 0 Λ = v ∧
-      ∀ x : InfinitePlace E × a × b → ℂ,
-        (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v := by
-  -- Choose `κ` so that `τ κ` and the Gaussian slices of the vacuum have the same integral. The
-  -- slice at `0` for `D.symm` is the integral of all slices, so the section `τ κ • v` gives `v`.
-  have hpos : 0 < ∫ x, τ x ∂normalizedVolume _ :=
-    hτ.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hsupp hτ₀ hy
+/-- For a CM field `E` with Weil data, finite index types `a`, `b`, `m`, `n`, Hermitian spaces
+`X : Space E m r`, `W₁ : Space E n s`, and `V' : Space E a t'` with sign vectors `r`, `s`, and
+`t'`, a base-adapted splitting `D : X.Splitting W₁ b`, a function
+`τ : (InfinitePlace E × a × b → ℂ) → ℝ`, a scalar `κ : ℂ`, and Fock vectors `v` for `(W₁, V')` and
+`Λ` for `(X, V')`, let `𝓜` be the mixed model of `isAdapted_homSource D V'`. If
+`∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ` and
+`𝓜.slice x Λ = (τ x • κ) • realWeil 1 v` for every `x`, then `realSlice D.symm V' 0 Λ = v`, where
+`D.symm` is the splitting with the two isotropic frames exchanged. -/
+private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D]
+    {t' : a → ℤˣ} (V' : Space E a t') {τ : (InfinitePlace E × a × b → ℂ) → ℝ} {κ : ℂ}
+    {v : fockSpace (realSigns E (homSigns s t'))} {Λ : fockSpace (realSigns E (homSigns r t'))}
+    (hκ : ∫ x, (isAdapted_homSource D V').mixedModel.slice x Fock.vacVector 0
+        ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ)
+    (hslice : ∀ x : InfinitePlace E × a × b → ℂ,
+      (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v) :
+    realSlice D.symm V' 0 Λ = v := by
+  -- The slice at `0` for `D.symm` is the integral of all slices, so the section `τ κ • v` gives
+  -- `v`. It is enough to compare the two vectors after tensoring with zero terms.
   set 𝓜 := (isAdapted_homSource D V').mixedModel
-  obtain ⟨κ, hκ⟩ : ∃ κ : ℂ,
-      ∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) *
-        κ :=
-    ⟨_, (mul_div_cancel₀ _ (ofReal_ne_zero.2 hpos.ne')).symm⟩
-  obtain ⟨Λ, hΛ, hslice⟩ := 𝓜.exists_isSchwartzVector_slice_eq (hτ.smul_const κ) hsupp.smul_right
-    (u := fun _ ↦ 1) contDiff_const hv
-  -- It is enough to compare the two vectors after tensoring with zero terms.
-  refine ⟨κ, Λ, hΛ, eq_of_integrated_zeroTerm_eq (isAdapted_homSource D.symm V') fun f ↦ ?_, hslice⟩
+  refine eq_of_integrated_zeroTerm_eq (isAdapted_homSource D.symm V') fun f ↦ ?_
   -- Both sides are integrals of slices for `volume`, which is a multiple of the Haar measure
   -- `vacuumMeasure` moved by `star g`, for the change of frame `g`.
   let g : GL (a × b) (𝔸 E) := adaptedHomBasis b V'
@@ -173,6 +167,32 @@ lemma exists_isSchwartzVector_realSlice_eq (D : X.Splitting W₁ b) [IsBaseAdapt
   simp only [h_lhs, h_rhs]
   exact h
 
+/-- Let `τ ≥ 0` be smooth, compactly supported and nonzero at some `y`, and let `v` be a Schwartz
+vector for `(W₁, V')`. Then there are a complex number `κ` and a Schwartz vector `Λ` for `(X, V')`
+whose slice at each `x` is `τ x • κ` times `realWeil 1 v`, and whose slice at `0` for `D.symm`, the
+splitting with the two isotropic frames exchanged, is `v`. -/
+lemma exists_isSchwartzVector_realSlice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D] {t' : a → ℤˣ}
+    (V' : Space E a t') (τ : (InfinitePlace E × a × b → ℂ) → ℝ) (hτ : ContDiff ℝ ∞ τ)
+    {v : fockSpace (realSigns E (homSigns s t'))} (hv : IsSchwartzVector v)
+    (hsupp : HasCompactSupport τ) (hτ₀ : 0 ≤ τ) (y : InfinitePlace E × a × b → ℂ) (hy : τ y ≠ 0) :
+    ∃ (κ : ℂ) (Λ : fockSpace (realSigns E (homSigns r t'))),
+      IsSchwartzVector Λ ∧
+      realSlice D.symm V' 0 Λ = v ∧
+      ∀ x : InfinitePlace E × a × b → ℂ,
+        (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v := by
+  -- Choose `κ` so that `τ κ` and the Gaussian slices of the vacuum have the same integral. Then
+  -- `realSlice_symm_zero_eq_of_slice_eq` gives the slice at `0` for `D.symm`.
+  have hpos : 0 < ∫ x, τ x ∂normalizedVolume _ :=
+    hτ.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hsupp hτ₀ hy
+  set 𝓜 := (isAdapted_homSource D V').mixedModel
+  obtain ⟨κ, hκ⟩ : ∃ κ : ℂ,
+      ∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) *
+        κ :=
+    ⟨_, (mul_div_cancel₀ _ (ofReal_ne_zero.2 hpos.ne')).symm⟩
+  obtain ⟨Λ, hΛ, hslice⟩ := 𝓜.exists_isSchwartzVector_slice_eq (hτ.smul_const κ) hsupp.smul_right
+    (u := fun _ ↦ 1) contDiff_const hv
+  exact ⟨κ, Λ, hΛ, realSlice_symm_zero_eq_of_slice_eq D V' hκ hslice, hslice⟩
+
 /-- Taking the slice at `0` is onto on Schwartz vectors. Every Schwartz vector `v` (all moments
 finite) in the Fock space `PairFock E s t'` of `(W₁, V')` is the slice at `0` of a Schwartz vector
 in the Fock space `PairFock E r t'` of `(X, V')`. -/
@@ -187,6 +207,33 @@ lemma exists_isSchwartzVector_realSlice_zero_eq (A : X.Splitting W₁ b) [IsBase
     (ExistsContDiffBumpBase.u_smooth _) hv (ExistsContDiffBumpBase.u_compact_support _)
     ExistsContDiffBumpBase.u_nonneg 0 hτ_zero
   exact ⟨w, hw, hw_zero⟩
+
+/-- Let `L` be an analytic map of square matrices with `L 1 = 0`. Then the map
+`a ↦ exp (L a) * (a - L a)`, whose derivative at `1` is the identity, has a smooth right inverse
+`A` near `1`. -/
+private lemma exists_contDiff_exp_mul_sub_eq {L : Matrix m m ℂ → Matrix m m ℂ}
+    (hL_smooth : ContDiff ℝ ω L) (hL₁ : L 1 = 0) :
+    ∃ A : Matrix m m ℂ → Matrix m m ℂ, ContDiff ℝ ∞ A ∧
+      ∀ᶠ z in nhds 1, NormedSpace.exp (L (A z)) * (A z - L (A z)) = z := by
+  let T (a : Matrix m m ℂ) : Matrix m m ℂ := NormedSpace.exp (L a) * (a - L a)
+  have hT₁ : T 1 = 1 := by
+    simp only [T, hL₁, NormedSpace.exp_zero, sub_zero, Matrix.one_mul]
+  have hT' : HasFDerivAt T (ContinuousLinearEquiv.refl ℝ _).toContinuousLinearMap 1 := by
+    obtain ⟨L', hL'⟩ := (hL_smooth.of_le le_top).differentiable_one 1
+    open Norms.L2Operator in
+      -- The product rule gives `(id - L') + L'`.
+      refine ((HasFDerivAt.comp 1 (by simpa only [hL₁] using hasFDerivAt_exp_zero) hL').fun_mul'
+        ((hasFDerivAt_id 1).fun_sub hL')).congr_fderiv ?_
+      simp only [hL₁, Function.comp_apply, NormedSpace.exp_zero, sub_zero, id, one_smul,
+        MulOpposite.op_one]
+      exact sub_add_cancel _ L'
+  have hT : ContDiffAt ℝ ω T 1 :=
+    (contDiff_mat_mul (contDiff_matrix_exp.comp hL_smooth)
+      (contDiff_id.sub hL_smooth)).contDiffAt
+  obtain ⟨A, hA, h_eq⟩ := exists_contDiff_eventuallyEq
+    (hT.to_localInverse hT' (WithTop.coe_ne_top (a := (0 : ℕ∞))).symm)
+  rw [← hT₁]
+  exact ⟨A, hA, (h_eq.fun_comp T).trans (HasStrictFDerivAt.eventually_right_inverse _)⟩
 
 /-- A smooth local form of Witt's theorem, for spans. Let `J` be Hermitian and `x` a frame
 (a matrix of column vectors) with invertible Gram matrix `xᴴ * J * x`. There are elements `k y` of
@@ -213,33 +260,14 @@ theorem exists_contDiff_witt {J : Matrix m m ℂ} (hJ : Jᴴ = J) {x : Matrix m 
       sub_add_sub_cancel, sub_self]
   have hL_span (a : Matrix m m ℂ) : (a - L a) * x = x * (w * aᴴ * J * x) := by
     simp only [L, Matrix.sub_mul, hw, _root_.sub_sub_cancel, Matrix.mul_assoc x]
-  let T (a : Matrix m m ℂ) : Matrix m m ℂ := NormedSpace.exp (L a) * (a - L a)
   have hL₁ : L 1 = 0 := by
     simp only [L, Matrix.one_mul, conjTranspose_one, Matrix.mul_one, sub_self, Matrix.zero_mul]
-  have hT₁ : T 1 = 1 := by
-    simp only [T, hL₁, NormedSpace.exp_zero, sub_zero, Matrix.one_mul]
   have hL_smooth : ContDiff ℝ ω L :=
     contDiff_mat_mul
       ((contDiff_mat_mul (contDiff_mat_mul contDiff_id contDiff_const) contDiff_const).sub
         (contDiff_mat_mul contDiff_const (contDiff_conjTranspose.comp contDiff_id)))
       contDiff_const
-  have hT' : HasFDerivAt T (ContinuousLinearEquiv.refl ℝ _).toContinuousLinearMap 1 := by
-    obtain ⟨L', hL'⟩ := (hL_smooth.of_le le_top).differentiable_one 1
-    open Norms.L2Operator in
-      -- The product rule gives `(id - L') + L'`.
-      refine ((HasFDerivAt.comp 1 (by simpa only [hL₁] using hasFDerivAt_exp_zero) hL').fun_mul'
-        ((hasFDerivAt_id 1).fun_sub hL')).congr_fderiv ?_
-      simp only [hL₁, Function.comp_apply, NormedSpace.exp_zero, sub_zero, id, one_smul,
-        MulOpposite.op_one]
-      exact sub_add_cancel _ L'
-  obtain ⟨A, hA, hTA⟩ : ∃ A, ContDiff ℝ ∞ A ∧ ∀ᶠ z in nhds 1, T (A z) = z := by
-    have hT : ContDiffAt ℝ ω T 1 :=
-      (contDiff_mat_mul (contDiff_matrix_exp.comp hL_smooth)
-        (contDiff_id.sub hL_smooth)).contDiffAt
-    obtain ⟨A, hA, h_eq⟩ := exists_contDiff_eventuallyEq
-      (hT.to_localInverse hT' (WithTop.coe_ne_top (a := (0 : ℕ∞))).symm)
-    rw [← hT₁]
-    exact ⟨A, hA, (h_eq.fun_comp T).trans (HasStrictFDerivAt.eventually_right_inverse _)⟩
+  obtain ⟨A, hA, hTA⟩ := exists_contDiff_exp_mul_sub_eq hL_smooth hL₁
   let z (y : Matrix m b ℂ) : Matrix m m ℂ := 1 - (x - y) * w * J
   have hz_smooth : ContDiff ℝ ∞ z :=
     contDiff_const.sub
@@ -251,7 +279,8 @@ theorem exists_contDiff_witt {J : Matrix m m ℂ} (hJ : Jᴴ = J) {x : Matrix m 
     ((contDiff_matrix_exp.comp (hL_smooth.of_le le_top)).comp hA).comp hz_smooth,
     (hz.eventually hTA).mono fun y hy ↦ ⟨w * (A (z y))ᴴ * J * x, ?_⟩⟩
   calc NormedSpace.exp (L (A (z y))) * x * (w * (A (z y))ᴴ * J * x)
-    _ = T (A (z y)) * x := by rw [Matrix.mul_assoc, ← hL_span, ← Matrix.mul_assoc]
+    _ = NormedSpace.exp (L (A (z y))) * (A (z y) - L (A (z y))) * x := by
+      rw [Matrix.mul_assoc, ← hL_span, ← Matrix.mul_assoc]
     _ = z y * x := by rw [hy]
     _ = y := by rw [Matrix.sub_mul, Matrix.one_mul, hw, _root_.sub_sub_cancel]
 
@@ -291,30 +320,31 @@ lemma isSchwartzVector_realBoxProd {ι ι₁ ι₂ : Type*} [Fintype ι] [Decida
 
 /-- Matrix inversion agrees, near a matrix `A₀` of nonzero determinant, with a function that is
 smooth on all matrices. -/
-lemma exists_contDiff_eventuallyEq_inv {A₀ : Matrix b b ℂ} (hdet : A₀.det ≠ 0) :
-    ∃ γ : Matrix b b ℂ → Matrix b b ℂ,
-      ContDiff ℝ ∞ γ ∧ γ =ᶠ[nhds A₀] fun A : Matrix b b ℂ ↦ A⁻¹ := by
+lemma exists_contDiff_eventuallyEq_inv {𝕜 : Type*} [RCLike 𝕜] {A₀ : Matrix b b 𝕜}
+    (hdet : A₀.det ≠ 0) :
+    ∃ γ : Matrix b b 𝕜 → Matrix b b 𝕜,
+      ContDiff ℝ ∞ γ ∧ γ =ᶠ[nhds A₀] fun A : Matrix b b 𝕜 ↦ A⁻¹ := by
   obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det A₀).2 hdet.isUnit
   apply exists_contDiff_eventuallyEq
   simp only [nonsing_inv_eq_ringInverse]
   -- Transport smoothness of ring inversion from the operator norm to the entrywise norm.
   open Norms.Operator in
   exact
-    let e : (b → b → ℂ) ≃L[ℝ] Matrix b b ℂ := .refl ..
-    let x : b → b → ℂ := (u : Matrix b b ℂ)
+    let e : (b → b → 𝕜) ≃L[ℝ] Matrix b b 𝕜 := .refl ..
+    let x : b → b → 𝕜 := (u : Matrix b b 𝕜)
     show ContDiffAt ℝ ω (e.symm ∘ Ring.inverse ∘ e) x from
       e.symm.contDiff.comp_contDiffAt x ((contDiffAt_ringInverse ℝ u).comp x e.contDiff.contDiffAt)
 
 /-- If `x * A` has an invertible Gram matrix for `J` and equals `g * x₀ * c` with `g` in the unitary
 group `U J`, then `x` has the same form `g * x₀ * c'`, and `c'` carries the Gram matrix of `x₀` to
 that of `x`. -/
-lemma exists_mul_mul_eq_and_gram_eq {J : Matrix m m ℂ} (g : U J) {x₀ x : Matrix m b ℂ}
-    {A c : Matrix b b ℂ}
-    (hc : (g : Matrix m m ℂ) * x₀ * c = x * A) (hdet : ((x * A)ᴴ * J * (x * A)).det ≠ 0) :
-    ∃ c' : Matrix b b ℂ,
-      (g : Matrix m m ℂ) * x₀ * c' = x ∧ c'ᴴ * (x₀ᴴ * J * x₀) * c' = xᴴ * J * x := by
+lemma exists_mul_mul_eq_and_gram_eq {K : Type*} [Field K] [StarRing K] {J : Matrix m m K}
+    (g : U J) {x₀ x : Matrix m b K} {A c : Matrix b b K}
+    (hc : (g : Matrix m m K) * x₀ * c = x * A) (hdet : ((x * A)ᴴ * J * (x * A)).det ≠ 0) :
+    ∃ c' : Matrix b b K,
+      (g : Matrix m m K) * x₀ * c' = x ∧ c'ᴴ * (x₀ᴴ * J * x₀) * c' = xᴴ * J * x := by
   rw [gram_mul, det_mul] at hdet
-  have hx : (g : Matrix m m ℂ) * x₀ * (c * A⁻¹) = x := by
+  have hx : (g : Matrix m m K) * x₀ * (c * A⁻¹) = x := by
     rw [← Matrix.mul_assoc, hc, Matrix.mul_assoc,
       mul_nonsing_inv _ (isUnit_iff_ne_zero.2 (right_ne_zero_of_mul hdet)), Matrix.mul_one]
   exact ⟨c * A⁻¹, hx, by conv_rhs => rw [← hx, gram_mul, U.gram_invariant]⟩
@@ -534,11 +564,9 @@ lemma exists_isSchwartzVector_exchangeSection (D : X.Splitting W₁ b) [IsBaseAd
       exchangeSection σ k j M κ v v₁ (z ∘ x) x = τ x • realWeil (pairHomInf (1, k ∘ z ∘ x))
         (realBoxProd (realSigns_comp_split (homSigns_sum_target signs_comp_refl)) v v₁) := by
     have h_inv_det (p : InfinitePlace E) : ((S (z (x p))).det)⁻¹ = star (S (z (x p))).det := by
-      have hd := congrArg Matrix.det (U.coe_inv IsHermitianInvolution.mul_self (k (z (x p))))
-      rw [Subgroup.coe_inv, coe_units_inv, det_nonsing_inv, Ring.inverse_eq_inv',
-        det_mul, det_mul, det_conjTranspose, mul_right_comm, ← det_mul,
-        IsHermitianInvolution.mul_self, det_one, one_mul] at hd
-      exact hd
+      exact inv_eq_of_mul_eq_one_right <|
+        Unitary.mul_star_self_of_mem
+          (U.det (IsHermitianInvolution.det_ne_zero _).isUnit (k (z (x p)))).prop
     rw [exchangeSection, realPairWeil, MonoidHom.coe_mk, OneHom.coe_mk, _root_.smul_apply,
       smul_smul]
     congr 1

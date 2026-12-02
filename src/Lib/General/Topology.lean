@@ -10,6 +10,7 @@ import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.Connected
+import TauCeti.NumberTheory.Padics.PrincipalUnits
 public import Lib.Speed
 
 /-!
@@ -88,22 +89,6 @@ section ProcyclicImage
 
 open PadicInt Filter Subgroup ZMod Nat Units
 
-/-- A unit modulo `2^(k+2)` that is `1` modulo `4` is a power of `5`. -/
-private lemma mem_zpowers_unitFive_of_reduction_eq_one {k : ℕ}
-    {u : (ZMod (2 ^ (k + 2)))ˣ}
-    (hu : ZMod.unitsMap (pow_dvd_pow 2 (Nat.le_add_left 2 k)) u = 1) :
-    u ∈ zpowers ZMod.unitFive := by
-  obtain ⟨⟨v, ⟨_, m, rfl⟩⟩, rfl⟩ := (isComplement'_zpowers_unitFive_neg_one (k + 2)).2 u
-  have hv : ZMod.unitsMap (pow_dvd_pow 2 (Nat.le_add_left 2 k)) v.val = 1 := by
-    obtain ⟨t, ht⟩ := mem_zpowers_iff.mp v.property
-    rw [← ht, map_zpow, unitsMap_unitFive, unitFive_eq_one le_rfl, one_zpow]
-  -- Reducing modulo four rules out the negative sign.
-  have h_neg : (-1 : (ZMod (2 ^ 2))ˣ) ≠ 1 := by decide
-  rw [map_mul, hv, one_mul, map_zpow, unitsMap_def, Units.map_neg_one, neg_one_zpow_eq_ite,
-    ite_eq_left_iff] at hu
-  have hm : Even m := by_contra fun hm ↦ h_neg (hu hm)
-  simp [neg_one_zpow_eq_ite, hm]
-
 /-- A character with values in `1 + 4ℤ_ℓ` has cyclic image modulo every `ℓ^(k+2)`. -/
 lemma New.Selmer.isCyclic_range_toZModPow {ℓ : ℕ} {Γ : Type*} [Fact ℓ.Prime] [Group Γ]
     (κ : Γ →* ℤ_[ℓ]ˣ) (hκ_four : ∀ g : Γ, 4 ∣ (κ g).val - 1) (k : ℕ) :
@@ -112,17 +97,19 @@ lemma New.Selmer.isCyclic_range_toZModPow {ℓ : ℕ} {Γ : Type*} [Fact ℓ.Pri
   obtain hℓ | rfl := em' (ℓ = 2)
   · have : IsCyclic (ZMod (ℓ ^ (k + 2)))ˣ := isCyclic_units_of_prime_pow ℓ Fact.out hℓ _
     infer_instance
-  refine isCyclic_of_le (H' := zpowers (unitFive (n := k + 2))) ?_
+  obtain ⟨u, hu, hu'⟩ := TauCeti.exists_mem_unitsPrincipal_and_notMem_succ_of_pos 2 two_pos
+  let f : ℤ_[2]ˣ →* (ZMod (2 ^ (k + 2)))ˣ :=
+    Units.map (toZModPow (k + 2) : ℤ_[2] →+* ZMod (2 ^ (k + 2))).toMonoidHom
+  refine isCyclic_of_le (H' := zpowers (f u)) ?_
   rintro _ ⟨g, rfl⟩
-  apply mem_zpowers_unitFive_of_reduction_eq_one
-  apply Units.ext
-  rw [ZMod.unitsMap_val]
-  change ZMod.cast (toZModPow (k + 2) (κ g : ℤ_[2])) = 1
-  rw [cast_toZModPow 2 (k + 2) (Nat.le_add_left 2 k)]
-  have h_mem : (κ g : ℤ_[2]) - 1 ∈ RingHom.ker (toZModPow 2) := by
-    rw [ker_toZModPow, Ideal.mem_span_singleton]
-    norm_num [hκ_four g]
-  simpa [RingHom.mem_ker, map_sub, sub_eq_zero] using h_mem
+  have hg : κ g ∈ TauCeti.unitsPrincipal 2 2 := TauCeti.mem_unitsPrincipal_iff.2 <| by
+    simpa only [Nat.cast_ofNat, show (2 : ℤ_[2]) ^ 2 = 4 by norm_num] using hκ_four g
+  obtain ⟨n, hn⟩ :=
+    TauCeti.exists_zpow_inv_mul_mem_unitsPrincipal two_pos (fun _ ↦ le_rfl) hu hu' hg k
+  have h1 : f ((u ^ n)⁻¹ * κ g) = 1 :=
+    Units.ext (TauCeti.mem_unitsPrincipal_iff_toZModPow.1 (Nat.add_comm 2 k ▸ hn))
+  rw [map_mul, map_inv, map_zpow, _root_.inv_mul_eq_one] at h1
+  exact ⟨n, h1⟩
 
 /-- Let ℓ be a prime and κ a continuous homomorphism from a compact group Γ to ℤ_ℓ^× with values in
 1 + 4ℤ_ℓ (for odd ℓ this is no condition, as 4 is a unit of ℤ_ℓ; for ℓ = 2 it keeps κ away from
@@ -144,22 +131,17 @@ lemma New.Selmer.exists_procyclic_generator {ℓ : ℕ} {Γ : Type*} [Fact ℓ.P
   choose γ hγ using exists_gen
   obtain ⟨δ, hδ⟩ : ∃ δ : Γ, ClusterPt δ (atTop.map γ) := exists_clusterPt_of_compactSpace _
   refine ⟨δ, fun S S_ker S_open hδS g ↦ ?_⟩
-  -- As Γ is compact, κ is a closed map, so S contains all x with κ(x) close to 1.
-  have near_one : ∀ᶠ y : ℤ_[ℓ] in nhds 1, ∀ x ∈ (Units.val ∘ κ) ⁻¹' {y}, x ∈ S :=
-    (Units.continuous_val.comp hκ).isClosedMap.eventually_nhds_fiber 1 fun x hx ↦
-      S_open.mem_nhds (S_ker (Units.ext hx))
-  obtain ⟨ε, ε_pos, hε⟩ := Metric.eventually_nhds_iff.mp near_one
-  obtain ⟨j, hj⟩ : ∃ j : ℕ, (ℓ : ℝ) ^ (-(j : ℤ)) < ε := exists_pow_neg_lt ℓ ε_pos
+  -- As Γ is compact, κ is a closed map, so S contains the fibre of some principal unit group.
+  have near_one : ∀ᶠ y : ℤ_[ℓ]ˣ in nhds 1, ∀ x ∈ κ ⁻¹' {y}, x ∈ S :=
+    hκ.isClosedMap.eventually_nhds_fiber 1 fun x hx ↦ S_open.mem_nhds (S_ker hx)
+  obtain ⟨j, -, hj⟩ := (TauCeti.hasBasis_nhds_one_unitsPrincipal ℓ).eventually_iff.mp near_one
   obtain ⟨k, hjk, hγS⟩ : ∃ k : ℕ, j ≤ k ∧ γ k ∈ S :=
     frequently_atTop.mp (hδ.frequently (S_open.mem_nhds hδS)) j
-  -- κ(x) ≡ 1 modulo ℓ^(k+2), with j ≤ k, gives |κ(x) − 1| ≤ ℓ^(−j) < ε.
+  -- κ(x) ≡ 1 modulo ℓ^(k+2), with j ≤ k, puts κ(x) in `unitsPrincipal ℓ j`.
   have ker_le : ((red k).comp κ).ker ≤ S := fun x hx ↦ by
-    have hx_one : toZModPow (k + 2) (κ x : ℤ_[ℓ]) = 1 := by simpa [red, Units.ext_iff] using hx
-    have hle : j ≤ k + 2 := le_add_right hjk
-    have hx_mem : (κ x : ℤ_[ℓ]) - 1 ∈ RingHom.ker (toZModPow j) := by
-      simp [← cast_toZModPow j (k + 2) hle, hx_one]
-    rw [ker_toZModPow, ← norm_le_pow_iff_mem_span_pow, ← dist_eq_norm] at hx_mem
-    exact hε (hx_mem.trans_lt hj) x rfl
+    have hx_mem : κ x ∈ TauCeti.unitsPrincipal ℓ (k + 2) :=
+      TauCeti.mem_unitsPrincipal_iff_toZModPow.2 (by simpa [red, Units.ext_iff] using hx)
+    exact hj (TauCeti.unitsPrincipal_antitone ℓ (le_add_right hjk) hx_mem) x rfl
   -- Modulo that kernel, g is a power of γ k.
   obtain ⟨n, hn⟩ := hγ k g
   have h_mem : (γ k ^ n)⁻¹ * g ∈ S := ker_le (by simp [-MonoidHom.coe_comp, hn])

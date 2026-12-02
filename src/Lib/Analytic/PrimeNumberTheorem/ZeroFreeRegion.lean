@@ -115,14 +115,14 @@ lemma div_pow_le_norm_regularL (χ : DirichletCharacter ℂ N) {s : ℂ} {l : �
       _ = 1 / l := by field
       _ ≤ ‖regularL χ s‖ := h_near hχ s h_close.le
 
-/-- Let `l ≥ 10¹⁰` and `N ≤ e^l`; if `χ²` is principal, let `|𝖿_χ| ≥ 1 / l` within `1 / l` of `1`,
-where `𝖿_χ = regularL χ` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal.
-Then `𝖿_χ(s) ≠ 0` and `|𝖿_χ'(s) / 𝖿_χ(s)| ≤ l²⁵` for `re s ≥ 1 - l⁻²⁵` and `|s| ≤ e^l`. -/
-lemma norm_logDeriv_regularL_le (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ}
+/-- Let `χ` be a Dirichlet character modulo `N`, `l ≥ 10¹⁰` and `N ≤ e^l`; if `χ²` is principal, let
+`|𝖿_χ| ≥ 1 / l` within `1 / l` of `1`, where `𝖿_χ = regularL χ`. Then `|𝖿_χ(s)| ≥ 8 / l²²` and
+`|𝖿_χ'(s)| ≤ 2 l³` for `re s ≥ 1 - l⁻²⁵` and `|s| ≤ e^l`. -/
+private lemma le_norm_regularL_and_norm_deriv_le (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ}
     (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
     (h_near : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖)
     (h_re : 1 - 1 / l ^ 25 ≤ s.re) (h_norm : ‖s‖ ≤ rexp l) :
-    regularL χ s ≠ 0 ∧ ‖logDeriv (regularL χ) s‖ ≤ l ^ 25 := by
+    8 / l ^ 22 ≤ ‖regularL χ s‖ ∧ ‖deriv (regularL χ) s‖ ≤ 2 * l ^ 3 := by
   -- Compare `s` with `v = s + 2 η`, `η = l⁻²⁵`: between them `𝖿_χ` changes by at most
   -- `2 l³ · 2 η = 4 / l²²`, and `|𝖿_χ(v)| ≥ 12 / l²²`.
   have exp_ge : l + 1 ≤ rexp l := add_one_le_exp l
@@ -157,9 +157,21 @@ lemma norm_logDeriv_regularL_le (χ : DirichletCharacter ℂ N) {s : ℂ} {l : �
   have large_s : 8 / l ^ 22 ≤ ‖regularL χ s‖ := calc
     _ = 12 / l ^ 22 - 4 / l ^ 22 := by ring
     _ ≤ ‖regularL χ s‖ := by linarith [norm_sub_norm_le (regularL χ v) (regularL χ s)]
+  exact ⟨large_s, deriv_le s hs_mem⟩
+
+/-- Let `l ≥ 10¹⁰` and `N ≤ e^l`; if `χ²` is principal, let `|𝖿_χ| ≥ 1 / l` within `1 / l` of `1`,
+where `𝖿_χ = regularL χ` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal.
+Then `𝖿_χ(s) ≠ 0` and `|𝖿_χ'(s) / 𝖿_χ(s)| ≤ l²⁵` for `re s ≥ 1 - l⁻²⁵` and `|s| ≤ e^l`. -/
+lemma norm_logDeriv_regularL_le (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ}
+    (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
+    (h_near : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖)
+    (h_re : 1 - 1 / l ^ 25 ≤ s.re) (h_norm : ‖s‖ ≤ rexp l) :
+    regularL χ s ≠ 0 ∧ ‖logDeriv (regularL χ) s‖ ≤ l ^ 25 := by
+  obtain ⟨large_s, deriv_s⟩ : 8 / l ^ 22 ≤ ‖regularL χ s‖ ∧ ‖deriv (regularL χ) s‖ ≤ 2 * l ^ 3 :=
+    le_norm_regularL_and_norm_deriv_le χ hl hN h_near h_re h_norm
   refine ⟨norm_pos_iff.1 (lt_of_lt_of_le (by positivity) large_s), ?_⟩
   calc ‖logDeriv (regularL χ) s‖ ≤ 2 * l ^ 3 / (8 / l ^ 22) := by
-        grw [logDeriv_apply, norm_div, deriv_le s hs_mem, ← large_s]
+        grw [logDeriv_apply, norm_div, deriv_s, ← large_s]
     _ = l ^ 25 / 4 := by field
     _ ≤ l ^ 25 := div_le_self (by positivity) (by norm_num)
 

@@ -15,8 +15,6 @@ singular minor mass bound to `TauCeti.GroupTheory.PositiveDefinite.GramSum` and
 
 ## Main definitions and results
 
-* `New.inner_sum_sum_eq_card_mul`: `⟪∑ a, u a, ∑ a, v a⟫ = |G| · ∑ s, f s` when
-  `⟪u a, v b⟫ = f (a⁻¹ * b)`.
 * `New.card_mul_sum_det_eq_zero_le`: bounds the `Θ`-mass of `{s | det (A₁ᵀ π(s) A₀) = 0}` by
   `(2 Θ(G) + q ^ (|m| + |n| / 2) Y) / q`.
 
@@ -34,13 +32,6 @@ namespace New
 
 variable {G H k n m : Type*} [Group G] [Fintype G] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   [Field k] [Fintype n] [DecidableEq n] [Fintype m] {u : G → H}
-
-/-- If the inner product of two families of vectors indexed by a finite group `G` has the form
-`⟪u a, v b⟫ = f (a⁻¹ * b)`, then `⟪∑ a, u a, ∑ a, v a⟫ = |G| · ∑ s, f s`. -/
-lemma inner_sum_sum_eq_card_mul {v : G → H} (f : G → ℂ)
-    (h : ∀ a b : G, ⟪u a, v b⟫_ℂ = f (a⁻¹ * b)) :
-    ⟪∑ a : G, u a, ∑ a : G, v a⟫_ℂ = Fintype.card G * ∑ s : G, f s :=
-  TauCeti.inner_sum_sum_eq_card_mul_sum f h
 
 /-- Let `π` be a representation of a finite group `G` by `n × n` matrices over a field with `q`
 elements, and let `π' s` be the inverse transpose of `π s`. Let `A₀` and `A₁` be two `n × m`

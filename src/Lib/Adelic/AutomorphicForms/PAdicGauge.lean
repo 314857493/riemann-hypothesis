@@ -267,12 +267,11 @@ lemma weylGauge_le_one_iff_forall_rep [IsLevel K] {p : ℕ} [Fact p.Prime] [Padi
     weylGauge_embFin, weylGauge_le_one_iff _ (hr_int c)]
   exact h c
 
-variable [HasFiniteType stdRatPoints K] [Fact (χ =ᶠ[nhds 1] 1)]
-
 /-- For a level K (an open subgroup of the stabiliser of the standard lattice) and χ with values of
 finite order, the delta form attached to χ, x, v (the form supported on the double coset of x that
 is made from the vector v) has, at every point g, gauge at ι at most the gauge of v at x. -/
-lemma Rows.weylGauge_deltaForm_le [hK : IsLevel K] (hχ : ∀ k : K, IsOfFinOrder (χ k)) {p : ℕ}
+lemma Rows.weylGauge_deltaForm_le [Fact (χ =ᶠ[nhds 1] 1)] [hK : IsLevel K]
+    (hχ : ∀ k : K, IsOfFinOrder (χ k)) {p : ℕ}
     [Fact p.Prime] [PadicPlace p] {x : Gf E n} {v : WeylIndex n κ → ℂ} {g : Gf E n} :
     weylGauge κ e g ((deltaForm stdEmbFin ((stdSpace E n).weightRep κ e) χ x v).val.val g) ≤
       weylGauge κ e x v := by
@@ -293,6 +292,8 @@ lemma Rows.weylGauge_deltaForm_le [hK : IsLevel K] (hχ : ∀ k : K, IsOfFinOrde
         _ = weylGauge κ e x v := weylGauge_embFin x γ⁻¹
     simp [weylGauge_smul, h_norm, h_gauge]
   · simp [weylGauge]
+
+variable [HasFiniteType stdRatPoints K] [Fact (χ =ᶠ[nhds 1] 1)]
 
 /-- Let `χ` be a character of the subgroup `K` with values of finite order, trivial near `1`, where
 `K` has finite type for the rational points (so there are finitely many double cosets of the
@@ -473,6 +474,10 @@ abbrev placeAt : P.ChosenIndex ⊕ P.TwistIndex → FinPlace E := P.chosenPlace 
 
 /-- The set of the chosen places and the places of the twist of `P`. -/
 abbrev places : Set (FinPlace E) := Set.range P.placeAt
+
+/-- The level places are disjoint from their complex conjugates. -/
+lemma isConjDisjoint_places : P.places.IsConjDisjoint := Set.disjoint_left.2
+  fun {_} ⟨i, hi⟩ ⟨j, hj⟩ ↦ P.apart.star_ne i j ((congrArg star hi).trans hj.symm)
 
 end
 
@@ -731,7 +736,7 @@ lemma _root_.New.map_inv_weightEmbedding_comp_conj (g : Gf E n) (τ : InfinitePl
 at `g` for `j`, then the Gram pairing of `u` and `v` lies in the valuation ring `embValRing` of `j`.
 -/
 lemma _root_.New.gramForm_mem_embValRing {g : Gf E n} {u v : WeylIndex n κ → ℂ}
-    (hu : weylGauge (ι := ⟨j.ιₚ.comp conj⟩) κ e g u ≤ 1)
+    (hu : weylGauge (ι := j.conj) κ e g u ≤ 1)
     (hv : weylGauge (ι := j) κ e g v ≤ 1) : gramForm (n := n) u v ∈ embValRing (ι := j) := by
   -- For `j ∘ conj` the point `g⁻¹` acts by the transposes of the matrices `a τ` of `g` at `j`, and
   -- a matrix and its transpose are adjoint for the integral Gram matrix `G`.
@@ -741,7 +746,9 @@ lemma _root_.New.gramForm_mem_embValRing {g : Gf E n} {u v : WeylIndex n κ → 
   let x : WeylIndex n κ → ℂ_[l] :=
     weylRep κ e (fun τ ↦ transposeGL (a τ)) *ᵥ j.ιₚ.comp conj ∘ u
   let y : WeylIndex n κ → ℂ_[l] := weylRep κ e a⁻¹ *ᵥ j.ιₚ ∘ v
-  have hx : ‖x‖ ≤ 1 := by simpa only [weylGauge, map_inv_weightEmbedding_comp_conj] using hu
+  have hx : ‖x‖ ≤ 1 := by
+    change weylGauge (ι := ⟨j.ιₚ.comp conj⟩) κ e g u ≤ 1 at hu
+    simpa only [weylGauge, map_inv_weightEmbedding_comp_conj, x, a] using hu
   have hy : ‖y‖ ≤ 1 := by simpa [weylGauge, a, y, Pi.inv_def] using hv
   -- The two matrices cancel in the pairing, because they are adjoint for `G`.
   have h_pairing : x ⬝ᵥ G *ᵥ y = j.ιₚ (gramForm u v) :=
@@ -776,7 +783,7 @@ K = `levelOf S.placeAt H`. If the level form φ is integral at j ∘ conj and φ
 (their values have gauge `weylGauge` at most 1), then |j(A·⟨φ, φ'⟩)| ≤ 1. -/
 lemma norm_nsmul_inner_le_one {A : ℕ}
     (hA : ∀ g : Gf E n, Nat.card (classAut stdRatPoints (levelOf S.placeAt H) g) ∣ A)
-    (hφ : φ ∈ integralForms ⟨j.ιₚ.comp conj⟩) (hφ' : φ' ∈ integralForms j) :
+    (hφ : φ ∈ integralForms j.conj) (hφ' : φ' ∈ integralForms j) :
     ‖j.ιₚ (A • inner ℂ φ φ')‖ ≤ 1 := by
   -- Every term of the class sum is integral, and `A` clears the weights `1 / #classAut`.
   rw [inner_eq_stdClassSum]

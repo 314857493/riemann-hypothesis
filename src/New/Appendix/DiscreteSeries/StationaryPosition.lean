@@ -684,13 +684,9 @@ lemma exists_intDiagonal_mul_positionIsometry
 lemma IsPosition.formAdjoint_mul_mul_eq {v : Matrix n (Fin (d + 1)) ℂ} {i₀ : Matrix n m ℂ}
     (h : IsPosition ε η d v i₀) {M : Matrix n n ℂ} {M' : Matrix m m ℂ}
     {C : Matrix (Fin (d + 1)) m ℂ} (hC : M * i₀ = i₀ * M' + v * C) :
-    formAdjoint ε η i₀ * M * i₀ = M' :=
-  calc
-    formAdjoint ε η i₀ * M * i₀
-        = signMatrix η * (i₀ᴴ * signMatrix ε * i₀) * M' +
-          signMatrix η * (i₀ᴴ * signMatrix ε * v) * C := by
-      simp only [formAdjoint, Matrix.mul_assoc, hC, Matrix.mul_add]
-    _ = M' := by simp [h.isometry, h.orthogonal, signMatrix_mul_self]
+    formAdjoint ε η i₀ * M * i₀ = M' := by
+  rw [Matrix.mul_assoc, hC]
+  simp [Matrix.mul_add, ← Matrix.mul_assoc, h.formAdjoint_mul_self, h.formAdjoint_mul_vec]
 
 /-- **The stationary position.** Let `l` be steep for `(X, L, B)` with `B ≥ 1`: on `X` the signs `ε`
 are `+1` and the weight `μ` of its lowest `K`-type is `0`, and on the other `L` coordinates the

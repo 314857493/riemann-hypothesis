@@ -9,6 +9,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
 public import Lib.Speed
 import Lib.ClassField.Places.ProfiniteGalois
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.EulerQuotient
 import TauCeti.GroupTheory.Index.Exact
 
@@ -59,6 +60,11 @@ attribute [local instance low] Fintype.ofFinite
 /-- For a linear map f : A → B, the rational number #coker f / #ker f; it is 0 if either group
 is infinite. -/
 noncomputable def cokerKerIndex : ℚ := Nat.card (B ⧸ f.range) / Nat.card f.ker
+
+/-- The ratio of two nonempty types’ natural cardinalities is nonzero iff both are finite. -/
+private lemma natCard_div_ne_zero_iff {X Y : Type*} [Nonempty X] [Nonempty Y] :
+    (Nat.card X : ℚ) / Nat.card Y ≠ 0 ↔ Finite X ∧ Finite Y := by
+  simp [Nat.card_ne_zero, ‹Nonempty X›, ‹Nonempty Y›]
 
 /-- (a) The index of `g ∘ f` is `#coker g * ([B : I ⊔ N] / #(I ⊓ N)) / #ker f`, where
 `I = f.range` and `N = g.ker`. (b) If one of the indices of `f` and `g` is nonzero, the index
@@ -116,11 +122,8 @@ lemma cokerKerIndex_mul_of_exact (hf : Function.Injective f) (h_exact : Exact f 
     (hg : Surjective g) (hA : cokerKerIndex (l : End ℤ A) ≠ 0) :
     cokerKerIndex (l : End ℤ B) = cokerKerIndex (l : End ℤ A) * cokerKerIndex (l : End ℤ C) := by
   rw [cokerKerIndex_natCast] at hA
-  have hA_finite :
-      Nat.card (QuotSMulTop (l : ℤ) A) ≠ 0 ∧ Nat.card (torsionBy ℤ A (l : ℤ)) ≠ 0 := by
-    simpa only [div_ne_zero_iff, Nat.cast_ne_zero] using hA
-  have : Finite (torsionBy ℤ A (l : ℤ)) := Nat.finite_of_card_ne_zero hA_finite.2
-  have : Finite (QuotSMulTop (l : ℤ) A) := Nat.finite_of_card_ne_zero hA_finite.1
+  obtain ⟨hA_quot, hA_torsion⟩ : Finite (QuotSMulTop (l : ℤ) A) ∧ Finite (torsionBy ℤ A (l : ℤ)) :=
+    natCard_div_ne_zero_iff.mp hA
   simp only [cokerKerIndex_natCast]
   by_cases hC : Finite (torsionBy ℤ C (l : ℤ))
   · exact TauCeti.natCard_quotSMulTop_div_natCard_torsionBy_of_exact _ h_exact hf hg
@@ -135,10 +138,8 @@ lemma cokerKerIndex_mul_of_exact (hf : Function.Injective f) (h_exact : Exact f 
 side read as `0` when one of its groups is infinite. -/
 lemma cokerKerIndex_natCast_eq_of_ne_zero (h : cokerKerIndex f ≠ 0) :
     cokerKerIndex (l : End ℤ A) = cokerKerIndex (l : End ℤ B) := by
-  have h_finite : Nat.card (B ⧸ range f) ≠ 0 ∧ Nat.card (ker f) ≠ 0 := by
-    simpa only [cokerKerIndex, div_ne_zero_iff, Nat.cast_ne_zero] using h
-  have : Finite (ker f) := Nat.finite_of_card_ne_zero h_finite.2
-  have : Finite (B ⧸ range f) := Nat.finite_of_card_ne_zero h_finite.1
+  obtain ⟨h_coker, h_ker⟩ : Finite (B ⧸ range f) ∧ Finite (ker f) :=
+    natCard_div_ne_zero_iff.mp h
   simpa only [cokerKerIndex_natCast] using
     TauCeti.natCard_quotSMulTop_div_natCard_torsionBy_eq_of_finite_ker_of_finite_coker (l : ℤ) f
 
@@ -252,6 +253,7 @@ private lemma charpoly_sum_kronecker_eq_of_perm {ι κ L : Type} [Fintype ι] [D
   have : Module.Finite ℝ (L →ₗ[ℤ] ℝ) := Module.Finite.of_basis γ
   rw [h_mat_b, h_mat_γ, Φ.charpoly_toMatrix, Φ.charpoly_toMatrix]
 
+omit [NeZero l] in
 /-- Let the finite `𝔽_l[Δ]`-module `V` be projective in Higman's sense: some additive `τ` has
 `∑ g, g τ g⁻¹ = 1`. Let `A` be a finitely generated `ℤ[Δ]`-module of rank at most `#Z` with real
 linear forms `Λ z` that are linearly independent over `ℝ` and permuted by `Δ` as `Z` is. Then there
@@ -272,13 +274,10 @@ lemma card_hom_lattice_eq_card_equivariant [Finite V] (hτ : ∀ a : V, ∑ g : 
   have hT (g : Δ) (i j : Fin (finrank (ZMod l) V)) : T g i j = c.repr (σ g (τ (c j))) i := by
     simp [T]
   -- `ρ` keeps torsion, and the forms `Λ z` kill it, as `ℝ` has no torsion.
-  have h_smul_zero (g : Δ) (x : A) : ∀ a : nonZeroDivisors ℤ, a • x = 0 → a • ρ g x = 0 := by
-    simp_all [← map_smul]
-  have h_torsion_ker (z : Z) : torsion ℤ A ≤ (Λ z).ker := by
-    rintro y ⟨a, h_smul⟩
-    simpa [Submonoid.smul_def] using congrArg (Λ z) h_smul
-  let ρ' : Representation ℤ Δ (A ⧸ torsion ℤ A) :=
-    ρ.quotient (torsion ℤ A) fun g x ↦ Exists.imp (h_smul_zero g x)
+  have h_torsion_stable (g : Δ) : torsion ℤ A ≤ (torsion ℤ A).comap (ρ g) :=
+    (ρ g).le_comap_torsion
+  have h_torsion_ker (z : Z) : torsion ℤ A ≤ (Λ z).ker := (Λ z).torsion_le_ker
+  let ρ' : Representation ℤ Δ (A ⧸ torsion ℤ A) := ρ.quotient (torsion ℤ A) h_torsion_stable
   -- So the forms `Λ z` descend to independent forms on `A / torsion`.
   let Λ' (z : Z) : A ⧸ torsion ℤ A →ₗ[ℤ] ℝ := liftQ _ (Λ z) (h_torsion_ker z)
   have indep : LinearIndependent ℝ Λ' := h_indep.of_comp (lcomp ℝ ℝ (mkQ _))
@@ -322,6 +321,27 @@ section TateIndex
 
 open LinearMap Module End Polynomial Function GeneralLinearGroup IsCyclotomicExtension
 
+/-- Let `l` be prime and let `τ` be an endomorphism of an abelian group `M` with
+`1 + τ + ⋯ + τ ^ (l - 1) = 0`. Then `l` is `(τ - 1) ^ (l - 1)` times a unit of `End ℤ M`. -/
+private lemma New.Tate.exists_unit_sub_one_pow_mul_eq_natCast {M : Type} [AddCommGroup M] {l : ℕ}
+    [Fact l.Prime] {τ : End ℤ M} (hτ : ∑ i ∈ Finset.range l, τ ^ i = 0) :
+    ∃ u : (End ℤ M)ˣ, (τ - 1) ^ (l - 1) * (u : End ℤ M) = (l : End ℤ M) := by
+  have : NeZero (l : ℚ) := ⟨Nat.cast_ne_zero.mpr (Nat.Prime.ne_zero Fact.out)⟩
+  have : IsCyclotomicExtension {l} ℚ (CyclotomicField l ℚ) :=
+    CyclotomicField.isCyclotomicExtension l ℚ
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : CyclotomicField l ℚ, IsPrimitiveRoot ζ l := ⟨_, zeta_spec l ℚ _⟩
+  -- The sum `1 + X + ⋯ + X ^ (l - 1)` is the minimal polynomial of `ζ`, so `M` is a
+  -- `ℤ[ζ]`-module with `ζ` acting as `τ`.
+  have minpoly_eq : cyclotomic l ℤ = minpoly ℤ hζ.toInteger := by
+    rw [cyclotomic_eq_minpoly hζ Fin.pos', ← hζ.toInteger.minpoly_coe]
+    exact congrArg (minpoly ℤ) hζ.coe_toInteger.symm
+  have minpoly_kills : aeval τ (minpoly ℤ hζ.integralPowerBasis.gen) = 0 := by
+    simpa [← minpoly_eq, cyclotomic_prime] using hτ
+  -- In `ℤ[ζ]`, `l` is associated to `(ζ - 1) ^ (l - 1)`; transport this to `End ℤ M`.
+  simpa [Associated, ← IsPrimitiveRoot.integralPowerBasis_gen] using
+    (Rat.associated_zeta_sub_one_pow_prime _ hζ).map
+      (hζ.integralPowerBasis.lift τ minpoly_kills)
+
 /-- Tate's index formula. Let `l` be prime, let `σ ^ l = 1` on `B`, let the sequence
 `C → B → B → C` with maps `j`, `σ - 1`, `s` be exact with `j` injective, and let `s ∘ j = l`. So
 `C` is the group of fixed points of `σ`, and `s` plays the role of the norm. With
@@ -338,25 +358,13 @@ lemma New.Tate.index_formula {B C : Type} [AddCommGroup B] [AddCommGroup C] (s :
   let N : Submodule ℤ B := (σ - 1).range
   let σN : End ℤ N := σ.restrict (show ∀ x ∈ N, σ x ∈ N by simp [N])
   let t : End ℤ N := (σ - 1).rangeRestrict ∘ₗ N.subtype
-  have : NeZero (l : ℚ) := ⟨Nat.cast_ne_zero.mpr (Nat.Prime.ne_zero Fact.out)⟩
-  have : IsCyclotomicExtension {l} ℚ (CyclotomicField l ℚ) :=
-    CyclotomicField.isCyclotomicExtension l ℚ
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : CyclotomicField l ℚ, IsPrimitiveRoot ζ l := ⟨_, zeta_spec l ℚ _⟩
-  -- `1 + σ + ⋯ + σ ^ (l - 1)` kills `N`, as its product with `σ - 1` is `σ ^ l - 1 = 0`. This is
-  -- the minimal polynomial of `ζ`, so `N` is a `ℤ[ζ]`-module with `ζ` acting as `σ`.
-  have minpoly_eq : cyclotomic l ℤ = minpoly ℤ hζ.toInteger := by
-    rw [cyclotomic_eq_minpoly hζ Fin.pos', ← hζ.toInteger.minpoly_coe]
-    exact congrArg (minpoly ℤ) hζ.coe_toInteger.symm
-  have minpoly_kills : aeval σN (minpoly ℤ hζ.integralPowerBasis.gen) = 0 := by
-    ext ⟨_, x, hx⟩
-    simpa [σN, ← minpoly_eq, cyclotomic_prime, hσ, ← hx, pow_restrict _ _] using
-      LinearMap.congr_fun (geom_sum_mul σ l) x
-  -- In `ℤ[ζ]`, `l` is associated to `(ζ - 1) ^ (l - 1)`; transport this to `End ℤ N`.
+  -- `1 + σ + ⋯ + σ ^ (l - 1)` kills `N`, as its product with `σ - 1` is `σ ^ l - 1 = 0`; so `l`
+  -- is `t ^ (l - 1)` times a unit of `End ℤ N`.
   obtain ⟨u, hu⟩ : ∃ u : (End ℤ N)ˣ, t ^ (l - 1) * u = l := by
     rw [show t = σN - 1 by ext; simp [σN, t]]
-    simpa [Associated, ← IsPrimitiveRoot.integralPowerBasis_gen] using
-      (Rat.associated_zeta_sub_one_pow_prime _ hζ).map
-        (hζ.integralPowerBasis.lift σN minpoly_kills)
+    refine exists_unit_sub_one_pow_mul_eq_natCast ?_
+    ext ⟨_, x, hx⟩
+    simpa [σN, hσ, ← hx, pow_restrict _ _] using LinearMap.congr_fun (geom_sum_mul σ l) x
   -- Both `cokerKerIndex (s ∘ₗ j)` and `cokerKerIndex t` unfold, by `cokerKerIndex_comp`, to the
   -- index of `ker (σ - 1) + N` in `B` over the order of `ker (σ - 1) ∩ N`; the first has the extra
   -- factor `[C : s B]`.
@@ -405,7 +413,7 @@ private lemma New.norm_range_le_comap {K L : Type} [Field K] [Field L] [Algebra 
 /-- For a Galois-stable subgroup `U ≤ Lˣ` and a generator `g` of `Gal(L/K)`, an element of `U` is
 fixed by `g` (hence by the whole Galois group) if and only if it comes from `U ∩ Kˣ`. -/
 private lemma New.exact_subgroupComap_sub_one {K L : Type} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L] (U : Subgroup Lˣ)
+    [IsGalois K L] (U : Subgroup Lˣ)
     (hU : ∀ g' : Gal(L/K), ∀ y ∈ U, g' • y ∈ U) {g : Gal(L/K)}
     (hg : ∀ g' : Gal(L/K), g' ∈ Subgroup.zpowers g) :
     Function.Exact

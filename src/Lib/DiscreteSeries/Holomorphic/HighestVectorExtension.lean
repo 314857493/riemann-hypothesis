@@ -472,6 +472,28 @@ theorem HCParam.IsKHighest.apply_triangular (ho : o.Injective) {ρ : GlModule n 
   simp only [LinearMap.smul_apply]
   exact row a
 
+/-- A matrix `t` of `U(diag ε)` that is the diagonal matrix of the numbers `exp (θ i * I)` is the
+exponential `expU Y` of an element `Y` of the Lie algebra `unitaryLie (signMatrix ε)` whose matrix
+is the diagonal matrix of the numbers `θ i * I`. -/
+private lemma exists_expU_eq_of_eq_diagonal_exp {t : USign ε} {θ : n → ℝ}
+    (hθ : (t : Matrix n n ℂ) = diagonal fun i : n ↦ cexp (θ i * I)) :
+    ∃ Y : unitaryLie (signMatrix ε),
+      (Y : Matrix n n ℂ) = diagonal (fun a ↦ (θ a : ℂ) * I) ∧ expU Y = t := by
+  refine ⟨⟨diagonal fun a ↦ (θ a : ℂ) * I, ?_⟩, rfl, ?_⟩
+  · change (diagonal fun a ↦ (θ a : ℂ) * I)ᴴ * signMatrix ε +
+      signMatrix ε * (diagonal fun a ↦ (θ a : ℂ) * I) = 0
+    ext i j
+    rw [Matrix.add_apply, Matrix.zero_apply, signMatrix, mul_diagonal, diagonal_mul,
+      conjTranspose_apply, star_def]
+    obtain rfl | hij := eq_or_ne i j
+    · rw [diagonal_apply_eq, map_mul, conj_ofReal, conj_I, mul_neg, neg_mul, mul_comm,
+        neg_add_cancel]
+    · rw [diagonal_apply_ne _ hij.symm, diagonal_apply_ne _ hij, map_zero, zero_mul, mul_zero,
+        add_zero]
+  · refine Subtype.ext (Units.ext ?_)
+    change NormedSpace.exp (diagonal fun a ↦ (θ a : ℂ) * I) = (t : Matrix n n ℂ)
+    rw [hθ, exp_diagonal, Pi.exp_def, exp_eq_exp_ℂ]
+
 /-- Let `x` be a highest vector of weight `u` for the order `-o` and the blocks of `ε'` (see
 `New.HCParam.IsKHighest.apply_triangular`), with `o` injective, and let `c` be a coefficient map for
 `ρ` (`s ↦ c (h * expU (s • Y)) v` has derivative `c (h * expU (s • Y)) (ρ Y v)` for `Y` in the Lie
@@ -483,26 +505,13 @@ theorem HCParam.IsKHighest.coef_mul_triangular (ho : o.Injective) {ρ : GlModule
     c (h * t) x = diagChar u t • c h x := by
   -- `t` is diagonal with entries `exp (θ i * I)`, so `t = exp Y` with `Y` diagonal.
   obtain ⟨θ, hθ⟩ := ht.exists_eq_diagonal_exp ho
-  let Y : unitaryLie (signMatrix ε) :=
-    ⟨diagonal fun a ↦ θ a * I, by
-      change (diagonal fun a ↦ (θ a : ℂ) * I)ᴴ * signMatrix ε +
-        signMatrix ε * (diagonal fun a ↦ (θ a : ℂ) * I) = 0
-      ext i j
-      rw [Matrix.add_apply, Matrix.zero_apply, signMatrix, mul_diagonal, diagonal_mul,
-        conjTranspose_apply, star_def]
-      obtain rfl | hij := eq_or_ne i j
-      · rw [diagonal_apply_eq, map_mul, conj_ofReal, conj_I, mul_neg, neg_mul, mul_comm,
-          neg_add_cancel]
-      · rw [diagonal_apply_ne _ hij.symm, diagonal_apply_ne _ hij, map_zero, zero_mul, mul_zero,
-          add_zero]⟩
-  have exp_Y : expU Y = t := Subtype.ext (Units.ext (by
-    change NormedSpace.exp (diagonal fun a ↦ (θ a : ℂ) * I) = (t : Matrix n n ℂ)
-    rw [hθ, exp_diagonal, Pi.exp_def, exp_eq_exp_ℂ]))
+  obtain ⟨Y, hY, exp_Y⟩ := exists_expU_eq_of_eq_diagonal_exp hθ
   let lam : ℂ := ∑ a : n, u a * (θ a * I)
   have act_Y : ρ Y x = lam • x := by
-    rw [hx.apply_triangular ho Y (diagonal_mem_blockDiagAlg _) (blockTriangular_diagonal _)]
+    rw [hx.apply_triangular ho Y (hY ▸ diagonal_mem_blockDiagAlg _)
+      (hY ▸ blockTriangular_diagonal _)]
     congr 1
-    exact Finset.sum_congr rfl fun a _ ↦ by dsimp only [Y]; rw [diagonal_apply_eq]
+    exact Finset.sum_congr rfl fun a _ ↦ by rw [hY, diagonal_apply_eq]
   -- Along `expU (s • Y)` the coefficient grows by the weight `lam` of `Y`; the factor `cexp` undoes
   -- it, so `f` is constant.
   let f (s : ℝ) : X := cexp ((1 - s) * lam) • c (h * expU (s • Y)) x
@@ -1035,6 +1044,44 @@ theorem IsHolOfWeight.circle_mean_weightMinors (ho : o.Injective) {u : Φ → n 
     (fun h b hb h_mem ↦ (hF' h b hb h_mem).2) (fun τ ↦ c_mem τ t) factor
     (fun s hs ↦ V_analytic fun τ _ ↦ A_mem τ s hs) hq
 
+/-- Let `o` be injective and let `F` on a single copy of `U(diag ε)` be holomorphic of weight
+`w`, with `w` dominant within the blocks of `ε`. For `k` in `K = U(diag ε) ∩ U(n)`, the mean over
+the circle `θ ↦ diag (θ ^ o)` of the left translates of `F k * conj (weightMinors w k)` is
+`conj (weightMinors w k) * weightMinors w k * F 1`. -/
+private theorem IsHolOfWeight.integral_circle_mul_conj_weightMinors
+    {F : (Unit → USign ε) → ℂ} (ho : o.Injective) {w : HCParam ε} (hw : IsKDominant ε o w)
+    (hF : IsHolOfWeight ε o (fun _ : Unit ↦ w) F ε) (k : maxCompactU ε) :
+    ∫ θ : UnitAddCircle,
+        F (fun _ ↦ ↑((diagTorusK fun i ↦ θ.toCircle ^ o i : maxCompactU ε) * k)) *
+          conj (weightMinors w
+            ((diagTorusK fun i ↦ θ.toCircle ^ o i : maxCompactU ε) * k).val) =
+      conj (weightMinors w k.val) * weightMinors w k.val * F 1 := by
+  let T (θ : UnitAddCircle) : maxCompactU ε := diagTorusK fun i ↦ θ.toCircle ^ o i
+  change ∫ θ, F (fun _ ↦ ↑(T θ * k)) * conj (weightMinors w (T θ * k).val) = _
+  -- translating `k` multiplies `conj (weightMinors w k)` by the inverse character
+  have conj_translate (θ : UnitAddCircle) : conj (weightMinors w (T θ * k).val) =
+      (∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w i)⁻¹ * conj (weightMinors w k.val) := by
+    have h_mul : weightMinors w ((T θ * k).val : Matrix n n ℂ) =
+        (∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w i) * weightMinors w k.val :=
+      weightMinors_diagonal_mul (GeneralLinearGroup.det_ne_zero k.val.val)
+        fun i ↦ zpow_ne_zero _ (Circle.coe_ne_zero _)
+    have h_conj : conj (θ.toCircle : ℂ) = (θ.toCircle : ℂ)⁻¹ :=
+      θ.toCircle.coe_inv_eq_conj.symm
+    rw [h_mul, map_mul, map_prod, ← prod_inv_distrib]
+    congr 1
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [map_zpow₀, map_zpow₀, h_conj, _root_.inv_zpow, _root_.inv_zpow]
+  have k_mem : (k.val : Matrix n n ℂ) ∈ blockDiagAlg ε := mem_maxCompactU.1 k.property
+  simp only [conj_translate]
+  have h_coe (θ : UnitAddCircle) :
+      (↑(T θ * k) : USign ε) = diagTorus ε (fun i ↦ θ.toCircle ^ o i) * k.val :=
+    Subgroup.coe_mul (maxCompactU ε) (T θ) k
+  simp only [h_coe]
+  have h_cm := hF.circle_mean_weightMinors ho (g := fun _ ↦ k) (hε := .inr rfl)
+    (hu := fun _ ↦ hw) (hg := fun _ ↦ k_mem) (q := fun _ ↦ conj (weightMinors w k.val))
+    (hq := analyticOnNhd_const)
+  simpa only [Fintype.prod_unique] using h_cm
+
 /-- Let `o` be injective. Let `F` on a single copy of `U(diag ε)` be continuous and holomorphic of
 weight `w`, with blocks given by `ε` and `w` dominant within the blocks (`w j ≤ w i` whenever
 `ε i = ε j` and `o i < o j`). Then the integral of `F k * conj (weightMinors w k)` against the Haar
@@ -1050,33 +1097,6 @@ theorem IsHolOfWeight.integral_mul_conj_weightMinors {F : (Unit → USign ε) �
   -- Average the integrand over left translation by the circle `s ^ o`, which preserves the Haar
   -- measure of `K`: the circle mean turns `F k` into `weightMinors w k * F 1`.
   let T (θ : UnitAddCircle) : maxCompactU ε := diagTorusK fun i ↦ θ.toCircle ^ o i
-  have h_mean (k : maxCompactU ε) :
-      ∫ θ, F (fun _ ↦ ↑(T θ * k)) * conj (weightMinors w (T θ * k).val) =
-        conj (weightMinors w k.val) * weightMinors w k.val * F 1 := by
-    -- translating `k` multiplies `conj (weightMinors w k)` by the inverse character
-    have conj_translate (θ : UnitAddCircle) : conj (weightMinors w (T θ * k).val) =
-        (∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w i)⁻¹ * conj (weightMinors w k.val) := by
-      have h_mul : weightMinors w ((T θ * k).val : Matrix n n ℂ) =
-          (∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w i) * weightMinors w k.val :=
-        weightMinors_diagonal_mul (GeneralLinearGroup.det_ne_zero k.val.val)
-          fun i ↦ zpow_ne_zero _ (Circle.coe_ne_zero _)
-      have h_conj : conj (θ.toCircle : ℂ) = (θ.toCircle : ℂ)⁻¹ :=
-        eq_inv_of_mul_eq_one_left (by
-          rw [Complex.conj_mul', Circle.norm_coe, Complex.ofReal_one, one_pow])
-      rw [h_mul, map_mul, map_prod, ← prod_inv_distrib]
-      congr 1
-      refine Finset.prod_congr rfl fun i _ ↦ ?_
-      rw [map_zpow₀, map_zpow₀, h_conj, _root_.inv_zpow, _root_.inv_zpow]
-    have k_mem : (k.val : Matrix n n ℂ) ∈ blockDiagAlg ε := mem_maxCompactU.1 k.property
-    simp only [conj_translate]
-    have h_coe (θ : UnitAddCircle) :
-        (↑(T θ * k) : USign ε) = diagTorus ε (fun i ↦ θ.toCircle ^ o i) * k.val :=
-      Subgroup.coe_mul (maxCompactU ε) (T θ) k
-    simp only [h_coe]
-    have h_cm := hF.circle_mean_weightMinors ho (g := fun _ ↦ k) (hε := .inr rfl)
-      (hu := fun _ ↦ hw) (hg := fun _ ↦ k_mem) (q := fun _ ↦ conj (weightMinors w k.val))
-      (hq := analyticOnNhd_const)
-    simpa only [Fintype.prod_unique] using h_cm
   have hT_cont : Continuous T :=
     (continuous_diagTorus.comp (continuous_pi fun i ↦
       (continuous_zpow (o i)).comp AddCircle.continuous_toCircle)).subtype_mk _
@@ -1089,7 +1109,8 @@ theorem IsHolOfWeight.integral_mul_conj_weightMinors {F : (Unit → USign ε) �
   refine (integral_eq_of_probability_mean (T := fun θ k ↦ T θ * k)
     ((hT_cont.comp continuous_fst).mul continuous_snd).measurable
     (fun θ ↦ measurePreserving_mul_left _ (T θ))
-    (integrable_of_compactSpace h_int_cont) h_mean).trans ?_
+    (integrable_of_compactSpace h_int_cont)
+    (hF.integral_circle_mul_conj_weightMinors ho hw)).trans ?_
   rw [integral_mul_const]
   congr 1
   unfold HCParam.kTypeNormSq

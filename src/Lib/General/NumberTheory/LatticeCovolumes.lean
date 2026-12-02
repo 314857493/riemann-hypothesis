@@ -362,13 +362,6 @@ open Matrix Fintype Sum
 variable {A : Type*} {π σ μ : Type} [CommRing A] [StarRing A] {R : Subring A} [Fintype π]
   [Fintype σ] [Fintype μ] [DecidableEq π] [DecidableEq σ] [DecidableEq μ]
 
-omit [DecidableEq π] in
-/-- Orthogonality for a hermitian form `J` is symmetric. -/
-lemma orthogonal_symm {J : Matrix π π A} (hJ : Jᴴ = J) {ρ ρ' : Type} {x : Matrix π ρ A}
-    {y : Matrix π ρ' A} (h : xᴴ * J * y = 0) : yᴴ * J * x = 0 := by
-  rw [← conjTranspose_eq_zero, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
-    hJ, ← Matrix.mul_assoc, h]
-
 variable (R) in
 /-- Let `Λ = R ^ π` carry the form `J`, and let the columns of `ι` be a basis of `Λ ∩ I` for an
 isotropic space `I`. The columns of `B` represent a basis of the lattice `(Λ ∩ I^⊥)/(Λ ∩ I)`, and
@@ -432,6 +425,32 @@ lemma isUnimodular [IsStarStable R] (h : IsQuotientBasis R J ι B q) (hJ : IsUni
 
 end IsQuotientBasis
 
+/-- Let `J` be unimodular over the subring `R` of `A` (`IsUnimodular R J`) and let `l` be a left
+inverse of the matrix with column blocks `ι` and `B`, where `ι` is isotropic, `B` is orthogonal to
+`ι` and the columns of `ι` and `B` are as many as the rank of the orthogonal complement of `ι`.
+Then every `x` orthogonal to `ι` is `ι * (l.toRows₁ * x) + B * (l.toRows₂ * x)`. -/
+private lemma eq_mul_toRows_add_of_orthogonal {J : Matrix π π A} (hJ : IsUnimodular R J)
+    {ι : Matrix π σ A} {B : Matrix π μ A} {l : Matrix (σ ⊕ μ) π A} (hl : l * fromCols ι B = 1)
+    (h_left : l.toRows₁ * ι = 1) (h_isotropic : ιᴴ * J * ι = 0) (hB_orth : ιᴴ * J * B = 0)
+    (h_card : card π = card (σ ⊕ μ) + card σ) {ρ : Type} {x : Matrix π ρ A}
+    (hx : ιᴴ * J * x = 0) : x = ι * (l.toRows₁ * x) + B * (l.toRows₂ * x) := by
+  obtain ⟨h_herm, U, -, rfl⟩ := hJ
+  have h_cols : (fromCols ι B)ᴴ * U.val * ι = 0 :=
+    orthogonal_symm h_herm (by rw [mul_fromCols, h_isotropic, hB_orth, fromCols_zero])
+  have h_col (k : ρ) : ιᴴ *ᵥ U.val *ᵥ x.col k = 0 := by
+    rw [mulVec_mulVec]
+    exact funext fun i : σ ↦ congrFun₂ hx i k
+  -- The columns of `(ι | B)` span the orthogonal complement of `ι`.
+  have h_span (k : ρ) : ∃ w : σ ⊕ μ → A, fromCols ι B *ᵥ w = x.col k :=
+    exists_mulVec_eq_of_orthogonal h_herm ⟨l, hl⟩ ⟨l.toRows₁, h_left⟩ h_cols h_card (h_col k)
+  choose w hw using h_span
+  have h_eq : fromCols ι B * (of w)ᵀ = x := ext_col hw
+  -- As `l` is a left inverse of `(ι | B)`, the coefficients `w` of `x` are given by `l * x`.
+  have h_coeff : (of w)ᵀ = l * x := by rw [← h_eq, ← Matrix.mul_assoc, hl, Matrix.one_mul]
+  calc x = fromCols ι B * (l * x) := by rw [← h_coeff, h_eq]
+    _ = ι * (l.toRows₁ * x) + B * (l.toRows₂ * x) := by
+      rw [← fromCols_mul_fromRows, ← fromRows_mul, fromRows_toRows]
+
 /-- Let `R` be an adelic ring and `Λ = R ^ π` unimodular for `J`. Let the columns of `ι₀` span an
 isotropic space `I`, and let those of `(ι₀ | y)` be a basis of `I^⊥`: they have a left inverse, are
 orthogonal to `I` and are as many as the rank of `I^⊥`. Then for some invertible `a` the columns of
@@ -460,31 +479,14 @@ lemma exists_isQuotientBasis [TopologicalSpace A]
   obtain ⟨h_left, -, h_zero, h_one⟩ := fromBlocks_inj.1 h_blocks
   rw [mul_fromCols, ← fromCols_zero, fromCols_ext_iff] at h_orth'
   obtain ⟨h_isotropic, hB_orth⟩ : ιᴴ * J * ι = 0 ∧ ιᴴ * J * B = 0 := h_orth'
-  -- The columns of `(ι | B)` span all of `I^⊥`, as they are orthogonal to `ι` and left invertible.
-  have h_decomp {ρ : Type} {x : Matrix π ρ A} (hx : ιᴴ * J * x = 0) :
-      x = ι * (l.toRows₁ * x) + B * (l.toRows₂ * x) := by
-    obtain ⟨h_herm, U, -, rfl⟩ := hJ
-    have h_cols : (fromCols ι B)ᴴ * U.val * ι = 0 :=
-      orthogonal_symm h_herm (by rw [mul_fromCols, h_isotropic, hB_orth, fromCols_zero])
-    have h_col (k : ρ) : ιᴴ *ᵥ U.val *ᵥ x.col k = 0 := by
-      rw [mulVec_mulVec]
-      exact funext fun i : σ ↦ congrFun₂ hx i k
-    have h_span (k : ρ) : ∃ w : σ ⊕ μ → A, fromCols ι B *ᵥ w = x.col k :=
-      exists_mulVec_eq_of_orthogonal h_herm ⟨l, hl⟩ ⟨l.toRows₁, h_left⟩ h_cols h_card (h_col k)
-    choose w hw using h_span
-    have h_eq : fromCols ι B * (of w)ᵀ = x := ext_col hw
-    -- As `l` is a left inverse of `(ι | B)`, the coefficients `w` of `x` are given by `l * x`.
-    have h_coeff : (of w)ᵀ = l * x := by rw [← h_eq, ← Matrix.mul_assoc, hl, Matrix.one_mul]
-    calc x = fromCols ι B * (l * x) := by rw [← h_coeff, h_eq]
-      _ = ι * (l.toRows₁ * x) + B * (l.toRows₂ * x) := by
-        rw [← fromCols_mul_fromRows, ← fromRows_mul, fromRows_toRows]
   exact {
     isIntMatrix_basis := hB_int
     isIntMatrix_coord := fun i k ↦ hl_int (inr i) k
     coord_mul_isotropic := h_zero
     coord_mul_basis := h_one
     basis_orthogonal := hB_orth
-    exists_eq_add := ⟨l.toRows₁, fun i k ↦ hl_int (inl i) k, h_decomp⟩ }
+    exists_eq_add := ⟨l.toRows₁, fun i k ↦ hl_int (inl i) k,
+      eq_mul_toRows_add_of_orthogonal hJ hl h_left h_isotropic hB_orth h_card⟩ }
 
 end Quotient
 

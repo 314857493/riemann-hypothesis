@@ -1200,6 +1200,76 @@ lemma New.Variety.projSpace.exists_map_pointClass_eq_nsmul_map_cup {k : Type} [F
 
 -- Keeps definitional checks from unfolding the Ext groups.
 seal CategoryTheory.Abelian.Ext in
+/-- Let `k` be a field of characteristic zero with an embedding in `ℚ̄_p`, and let `η` be a
+degree-two cohomology class on `ℙ¹` with coefficients `genericCoeff` whose restriction
+`restrictToPairs η` is `hodgeTateMap 1` of the class of `[1 : 0]` (`affinePoint 0 0`) and whose
+cup product with classes on flat functors of `p`-adic tests vanishes only on zero. Then for any
+`k`-point `z` of projective `d`-space, `hodgeTateMap (d + 1)` kills the pull-back of
+`pointClass (d + 1) (affinePoint 0 0)` along `lineProductMap k d` if and only if `hodgeTateMap d`
+kills `pointClass d z`. -/
+private lemma New.Variety.projSpace.hodgeTateMap_map_lineProductMap_eq_zero_iff {p : ℕ} {k : Type}
+    [Field k] [EmbeddedInQpBar p k]
+    {η : H (genericOver ⋙ freeAb.obj (projSpace k 1)) genericCoeff 2}
+    (hη : hodgeTateMap 1 (pointClass 1 (affinePoint (k := k) (d := 1) 0 0)) = restrictToPairs η)
+    (η_reg : ∀ {N : AbFunctor PadicTest} {n : ℕ} [HasFlatValues N] (x : H N genericCoeff n),
+      cup (PadicTest.genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing x η
+          (add_comm 2 n) = 0 →
+        x = 0)
+    {d : ℕ} (z : (projSpace k d).obj (of k k)) :
+    hodgeTateMap (d + 1)
+        (.map (freeAb.map (lineProductMap k d)) (pointClass (d + 1) (affinePoint 0 0))) = 0 ↔
+      hodgeTateMap d (pointClass d z) = 0 := by
+  obtain ⟨ξ, hξ⟩ : ∃ ξ, hodgeTateMap d (pointClass d z) = restrictToPairs (n := d + d) ξ :=
+    IsChartCovered.pairRestrictBijective.exists_hodgeTateMap_eq d (pointClass d z)
+  obtain ⟨n, n_ne, hn⟩ := exists_map_pointClass_eq_nsmul_map_cup z
+  -- Only the term `h = d` of the product formula survives; its coefficient is `± n * (d + 1)`.
+  trans PairH.map (freeAb.prod (projSpace k d) (projSpace k 1))
+    (HodgeTatePair.cross (restrictToPairs η) (restrictToPairs ξ)) = 0
+  · erw [hn, map_nsmul, hodgeTateMap_map, hodgeTateMap_cup, sum_eq_single d _ (by simp)]
+    · simp [n_ne, hξ, hη, ← Nat.cast_smul_eq_nsmul k]
+      let y : PairH (abTensor (freeAb.obj (projSpace k d)) (freeAb.obj (projSpace k 1))) :=
+        HodgeTatePair.cross (restrictToPairs η) (restrictToPairs ξ)
+      change PairH.map (freeAb.prod (projSpace k d) (projSpace k 1)) ((↑d + 1 : k) • y) = 0 ↔
+        PairH.map (freeAb.prod (projSpace k d) (projSpace k 1)) y = 0
+      rw [LinearMap.map_smul]
+      simp [Nat.cast_add_one_ne_zero]
+    · intro h _ h_ne
+      simp [hodgeTateMap_pointClass_eq_zero_of_ne z h_ne]
+  rw [hξ]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  swap
+  · rw [h, map_zero]
+    exact map_zero (PairH.map (freeAb.prod (projSpace k d) (projSpace k 1)))
+  -- The product comes from the product `x` of `ξ` and `η` on tests, and `η` is regular.
+  let x :=
+    cup (PadicTest.genericAlg ⋙ forget₂ _ (AlgCat ℂ_[p])).mulPairing ξ η (add_comm 2 (d + d))
+  have restrictToPairs_x :
+      restrictToPairs
+          (N := (abTensor.obj (freeAb.obj (projSpace k d))).obj (freeAb.obj (projSpace k 1))) x =
+      HodgeTatePair.cross (restrictToPairs η) (restrictToPairs ξ) := by
+    let c := Comparison.restrict HodgeTatePair.toTest genericCoeff
+    let F := HodgeTatePair.toTest ⋙ genericCoeff
+    let μ : (abTensor.obj F).obj F ⟶ F := HodgeTatePair.toTest.whiskerLeft
+      (PadicTest.genericAlg ⋙ forget₂ _ (AlgCat ℂ_[p])).mulPairing
+    -- `abTensor_hom_ext` is given explicitly: `simp` is slow here.
+    have pull_x := c.pull_cup (μ' := μ) (η := HodgeTatePair.toGeneric)
+      (abTensor_hom_ext fun _ _ _ ↦ rfl) ξ η (add_comm 2 (d + d))
+    exact (congrArg Abelian.Ext.toTotalH pull_x).trans (TotalH.cup_of μ ..).symm
+  have x_zero : x = 0 := by
+    let g := freeAb.prod (projSpace k d) (projSpace k 1)
+    let q := genericOver.whiskerLeft g
+    have : IsIso q := Functor.isIso_whiskerLeft _ _
+    have h_inj := (IsCohomEquiv.of_isIso (F := genericCoeff) (α := q) (d + d + 2)).1
+    have h_pull : restrictToPairs (H.map genericCoeff q _ x) = 0 :=
+      (restrictToPairs_map g x).trans ((congrArg (PairH.map g) restrictToPairs_x).trans h)
+    apply h_inj
+    apply IsChartCovered.pairRestrictBijective.injective_restrictToPairs
+    exact h_pull.trans ((congrArg restrictToPairs
+      (map_zero (H.map genericCoeff q (d + d + 2)))).trans (map_zero restrictToPairs)).symm
+  rw [η_reg (N := _ ⋙ freeAb.obj (projSpace k d)) ξ x_zero, map_zero]
+
+-- Keeps definitional checks from unfolding the Ext groups.
+seal CategoryTheory.Abelian.Ext in
 /-- Let `k` be a field of characteristic zero with an embedding in `ℚ̄_p`, and let `z` be a
 `k`-point of projective `d`-space. The Hodge–Tate map `hodgeTateMap d` does not kill the class
 `pointClass d z` of `z` in the degree-`d` Hodge cohomology of projective `d`-space. -/
@@ -1214,55 +1284,8 @@ lemma New.Variety.projSpace.hodgeTateMap_pointClass_ne_zero {p : ℕ} {k : Type}
   have key_iff {d} (z : (projSpace k d).obj (of k k)) :
       hodgeTateMap (d + 1)
           (.map (freeAb.map (lineProductMap k d)) (pointClass (d + 1) (affinePoint 0 0))) = 0 ↔
-        hodgeTateMap d (pointClass d z) = 0 := by
-    obtain ⟨ξ, hξ⟩ : ∃ ξ, hodgeTateMap d (pointClass d z) = restrictToPairs (n := d + d) ξ :=
-      IsChartCovered.pairRestrictBijective.exists_hodgeTateMap_eq d (pointClass d z)
-    obtain ⟨n, n_ne, hn⟩ := exists_map_pointClass_eq_nsmul_map_cup z
-    -- Only the term `h = d` of the product formula survives; its coefficient is `± n * (d + 1)`.
-    trans PairH.map (freeAb.prod (projSpace k d) (projSpace k 1))
-      (HodgeTatePair.cross (restrictToPairs η) (restrictToPairs ξ)) = 0
-    · erw [hn, map_nsmul, hodgeTateMap_map, hodgeTateMap_cup, sum_eq_single d _ (by simp)]
-      · simp [n_ne, hξ, hη, ← Nat.cast_smul_eq_nsmul k]
-        let y : PairH (abTensor (freeAb.obj (projSpace k d)) (freeAb.obj (projSpace k 1))) :=
-          HodgeTatePair.cross (restrictToPairs η) (restrictToPairs ξ)
-        change PairH.map (freeAb.prod (projSpace k d) (projSpace k 1)) ((↑d + 1 : k) • y) = 0 ↔
-          PairH.map (freeAb.prod (projSpace k d) (projSpace k 1)) y = 0
-        rw [LinearMap.map_smul]
-        simp [Nat.cast_add_one_ne_zero]
-      · intro h _ h_ne
-        simp [hodgeTateMap_pointClass_eq_zero_of_ne z h_ne]
-    rw [hξ]
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    swap
-    · rw [h, map_zero]
-      exact map_zero (PairH.map (freeAb.prod (projSpace k d) (projSpace k 1)))
-    -- The product comes from the product `x` of `ξ` and `η` on tests, and `η` is regular.
-    let x :=
-      cup (PadicTest.genericAlg ⋙ forget₂ _ (AlgCat ℂ_[p])).mulPairing ξ η (add_comm 2 (d + d))
-    have restrictToPairs_x :
-        restrictToPairs
-            (N := (abTensor.obj (freeAb.obj (projSpace k d))).obj (freeAb.obj (projSpace k 1))) x =
-        HodgeTatePair.cross (restrictToPairs η) (restrictToPairs ξ) := by
-      let c := Comparison.restrict HodgeTatePair.toTest genericCoeff
-      let F := HodgeTatePair.toTest ⋙ genericCoeff
-      let μ : (abTensor.obj F).obj F ⟶ F := HodgeTatePair.toTest.whiskerLeft
-        (PadicTest.genericAlg ⋙ forget₂ _ (AlgCat ℂ_[p])).mulPairing
-      -- `abTensor_hom_ext` is given explicitly: `simp` is slow here.
-      have pull_x := c.pull_cup (μ' := μ) (η := HodgeTatePair.toGeneric)
-        (abTensor_hom_ext fun _ _ _ ↦ rfl) ξ η (add_comm 2 (d + d))
-      exact (congrArg Abelian.Ext.toTotalH pull_x).trans (TotalH.cup_of μ ..).symm
-    have x_zero : x = 0 := by
-      let g := freeAb.prod (projSpace k d) (projSpace k 1)
-      let q := genericOver.whiskerLeft g
-      have : IsIso q := Functor.isIso_whiskerLeft _ _
-      have h_inj := (IsCohomEquiv.of_isIso (F := genericCoeff) (α := q) (d + d + 2)).1
-      have h_pull : restrictToPairs (H.map genericCoeff q _ x) = 0 :=
-        (restrictToPairs_map g x).trans ((congrArg (PairH.map g) restrictToPairs_x).trans h)
-      apply h_inj
-      apply IsChartCovered.pairRestrictBijective.injective_restrictToPairs
-      exact h_pull.trans ((congrArg restrictToPairs
-        (map_zero (H.map genericCoeff q (d + d + 2)))).trans (map_zero restrictToPairs)).symm
-    rw [η_reg (N := _ ⋙ freeAb.obj (projSpace k d)) ξ x_zero, map_zero]
+        hodgeTateMap d (pointClass d z) = 0 :=
+    hodgeTateMap_map_lineProductMap_eq_zero_iff hη η_reg z
   induction d with
   | succ d ih =>
     rw [pointClass_eq_pointClass_affinePoint z]

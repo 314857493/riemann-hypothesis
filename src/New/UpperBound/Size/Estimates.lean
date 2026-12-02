@@ -306,6 +306,32 @@ lemma exists_mul_sub_one_eq_or_mul_add_one_eq {p : ℕ} (hp : 2 ≤ p)
     (le_trans (by norm_num) D.ten_thousand_le_m)
   exact ⟨c, hc_pos, by omega, (Nat.le_div_iff_mul_le hc_pos).2 (by omega), by omega⟩
 
+/-- A prime `p < x₁` is one of the four numbers `N`, `m c - 1`, `c`, `m c + 1` for some
+`1 ≤ c ≤ ⌊x₁⌋₊`, and twice its loss times `log p` is at most `4 f a (log b)² log x₁ / c`. -/
+private lemma exists_loss_mul_log_le_div {p : ℕ} (hp_lt : (p : ℝ) < D.x₁)
+    (hp_prime : p.Prime) :
+    ∃ c r : ℕ, 1 ≤ c ∧ c ≤ ⌊D.x₁⌋₊ ∧ r < 4 ∧ [D.N, D.m * c - 1, c, D.m * c + 1][r]! = p ∧
+      2 * D.loss p * Real.log p ≤ 2 * D.f * D.a * D.logB ^ 2 * D.logX₁ * 2 / c := by
+  classical
+  -- Take `c = p`, or `c` with `p = m c ± 1` if `p ≡ ±1` mod `m`.
+  obtain ⟨c, r, hc_pos, hc_le, hr, h_served, h_factor⟩ : ∃ c r : ℕ, 1 ≤ c ∧ c ≤ p ∧ r < 4 ∧
+      [D.N, D.m * c - 1, c, D.m * c + 1][r]! = p ∧
+        (if D.IsPlusMinusOneModLifts p then D.m else 1) ≤ 2 * p / c := by
+    split_ifs with hp_mod
+    · obtain ⟨c, hc_pos, hc_le, h_factor, h_eq | h_eq⟩ :=
+        D.exists_mul_sub_one_eq_or_mul_add_one_eq hp_prime.two_le hp_mod
+      exacts [⟨c, 1, hc_pos, hc_le, by norm_num, h_eq, h_factor⟩,
+        ⟨c, 3, hc_pos, hc_le, by norm_num, h_eq, h_factor⟩]
+    · exact ⟨p, 2, hp_prime.pos, le_rfl, by norm_num, rfl, by simp [hp_prime.pos]⟩
+  have hp_pos : (0 : ℝ) < p := cast_pos.2 hp_prime.pos
+  have h_logX₁_nonneg : 0 ≤ D.logX₁ := (HasLogBound.pos D).le
+  have h_log_p : Real.log p ≤ D.logX₁ := by grw [hp_lt, log_exp]
+  refine ⟨c, r, hc_pos, hc_le.trans (le_floor hp_lt.le), hr, h_served, ?_⟩
+  calc 2 * D.loss p * Real.log p
+    _ ≤ 2 * (D.f * D.logB ^ 2 * (D.a / p * (↑(2 * p) / c))) * D.logX₁ := by
+      grw [loss, h_factor, h_log_p, cast_div_le]
+    _ = 2 * D.f * D.a * D.logB ^ 2 * D.logX₁ * 2 / c := by simp [field]
+
 /-- The admissible data `D` give a real number `x₁`, integers `x`, `b`, `a = x b`, `m`, a prime `N`
 and a field `D.E` with `f` infinite places that contains `K = ℚ(√-d)`, for the prime `d = P.d`. For
 every finite set `U` of natural numbers, the sum over `p ∈ U` of the allowed loss at `p` times
@@ -328,24 +354,12 @@ lemma sum_allowedLoss_mul_log_le (U : Finset ℕ) :
   have h_term (p : ℕ) : D.allowedLoss p * .log p ≤ ∑ u ∈ J with served u = p, T / u.1 := by
     rw [allowedLoss]
     split_ifs with hp hN
-    · -- A non-split prime `p < x₁`: take `c = p`, or `c` with `p = m c ± 1` if `p ≡ ±1` mod `m`.
+    · -- A non-split prime `p < x₁` is served by some `c` (`exists_loss_mul_log_le_div`).
       obtain ⟨hp_lt, hp_prime, -⟩ : p < D.x₁ ∧ p.Prime ∧ chiK P.d p ≠ 1 := by
         simpa [lt_ceil] using hp
-      obtain ⟨c, r, hc_pos, hc_le, hr, h_served, h_factor⟩ : ∃ c r : ℕ, 1 ≤ c ∧ c ≤ p ∧ r < 4 ∧
-          served (c, r) = p ∧ (if D.IsPlusMinusOneModLifts p then D.m else 1) ≤ 2 * p / c := by
-        split_ifs with hp_mod
-        · obtain ⟨c, hc_pos, hc_le, h_factor, h_eq | h_eq⟩ :=
-            D.exists_mul_sub_one_eq_or_mul_add_one_eq hp_prime.two_le hp_mod
-          exacts [⟨c, 1, hc_pos, hc_le, by norm_num, h_eq, h_factor⟩,
-            ⟨c, 3, hc_pos, hc_le, by norm_num, h_eq, h_factor⟩]
-        · exact ⟨p, 2, hp_prime.pos, le_rfl, by norm_num, rfl, by simp [hp_prime.pos]⟩
-      have hp_pos : (0 : ℝ) < p := cast_pos.2 hp_prime.pos
-      have h_log_p : Real.log p ≤ D.logX₁ := by grw [hp_lt, log_exp]
-      calc 2 * D.loss p * Real.log p
-        _ ≤ 2 * (D.f * D.logB ^ 2 * (D.a / p * (↑(2 * p) / c))) * D.logX₁ := by
-          grw [loss, h_factor, h_log_p, cast_div_le]
-        _ = T / c := by simp [field]
-        _ ≤ _ := h_single hc_pos (hc_le.trans (le_floor hp_lt.le)) hr h_served
+      obtain ⟨c, r, hc_pos, hc_le, hr, h_served, h_le⟩ :=
+        D.exists_loss_mul_log_le_div hp_lt hp_prime
+      exact h_le.trans (h_single hc_pos hc_le hr h_served)
     · -- The level `N` takes `c = 1`.
       calc 2 * D.m * D.f * D.b * Real.log p
         _ ≤ T / (1 : ℕ) := by

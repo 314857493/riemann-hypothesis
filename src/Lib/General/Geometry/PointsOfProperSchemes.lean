@@ -1,5 +1,6 @@
 module
 
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
@@ -352,9 +353,7 @@ lemma exists_etale_coordinates_of_smooth (d : ℕ) {Y : Scheme} (f : Y ⟶ Spec 
       (Scheme.ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv h_smooth
   obtain ⟨g, hg⟩ : ∃ g : MvPolynomial (Fin d) k →ₐ[k] Γ(Y, V), g.Etale :=
     hσ_smooth.toAlgebra.exists_etale_mvPolynomial
-  have h_struct : hV.fromSpec ≫ f = Spec.map σ := by
-    rw [Spec.map_comp, ← Scheme.isoSpec_Spec_inv, ← IsAffineOpen.fromSpec_top,
-      (isAffineOpen_top _).SpecMap_appLE_fromSpec f hV le_top]
+  have h_struct : hV.fromSpec ≫ f = Spec.map σ := hV.fromSpec_comp_eq_SpecMap f
   refine ⟨.of k Γ(Y, V), hV.fromSpec, inferInstance, fun i ↦ g (MvPolynomial.X i),
     by rwa [hV.opensRange_fromSpec], h_struct, ?_⟩
   rwa [MvPolynomial.aeval_unique g] at hg

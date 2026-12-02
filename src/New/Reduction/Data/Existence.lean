@@ -260,19 +260,30 @@ lemma Parameters.IsPrincipalLevelPrime.mul_mem_Icc {P : Parameters} {s p₀ p₁
   ⟨by grw [Nat.cast_mul, ← hp₀.mem_Icc.1, ← hp₁.mem_Icc.1, ← pow_add],
     by grw [Nat.cast_mul, hp₀.mem_Icc.2, hp₁.mem_Icc.2, ← pow_add]⟩
 
-/-- The primes `p₀`, `p₁`. Let `0 < W` and `(2 h + 2) W ≤ L`, with `h` the class number of `K`.
-If each window `[U, U + W]` with `10 L ≤ U ≤ 11 L` holds the logarithm of a prime `≡ 1` modulo
-`q₂² = P.q₂ s ^ 2`, there are two distinct such primes `p₀`, `p₁` in `[b ^ 10, b ^ 11]`,
-`b = exp L`, whose product is the norm `α ᾱ` of an integer `α` of `K`. -/
-lemma Parameters.exists_prime_pair_norm (P : Parameters) (s : ℕ) {W L : ℝ} (hW : 0 < W)
-    (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
+/-- A prime `p ≡ 1` modulo `P.q₂ s ^ 2` splits in `K = P.K`: the ideal `(p)` is the product of
+two finite places of norm `p`. -/
+private lemma Parameters.exists_finPlace_mul_eq_span (P : Parameters) {s p : ℕ}
+    (hp : p.Prime) (h_mod : p ≡ 1 [MOD P.q₂ s ^ 2]) :
+    ∃ I J : FinPlace P.K,
+      I.q = p ∧ J.q = p ∧ Ideal.span {(p : 𝓞 P.K)} = I.asIdeal * J.asIdeal := by
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨I, hI⟩ := FinPlace.exists_natCast_mem P.K p
+  have hI_norm : I.q = p := by
+    simp [q_eq_iff_chiK_ne_neg_one I hI,
+      P.chiK_eq_one_of_modEq_one (h_mod.of_dvd (P.q₁_mul_d_dvd_q₂.pow two_ne_zero))]
+  obtain ⟨J, -, ⟨-, h_inert : I.q = p ^ 2⟩ | h_two⟩ := prime_inert_or_eq_mul I hI
+  -- the inert case would give `p = p ^ 2`
+  exacts [by nlinarith only [hI_norm, h_inert, hp.one_lt], ⟨I, J, h_two⟩]
+
+/-- Let `0 < W` and `(2 h + 2) W ≤ L`, with `h` the class number of `K`. If each window
+`[U, U + W]` with `10 L ≤ U ≤ 11 L` holds the logarithm of a prime `≡ 1` modulo `P.q₂ s ^ 2`,
+there are `h + 1` distinct primes of the principal level (`P.IsPrincipalLevelPrime s L`). -/
+private lemma Parameters.exists_injective_isPrincipalLevelPrime (P : Parameters) (s : ℕ)
+    {W L : ℝ} (hW : 0 < W) (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
     (h_window : ∀ U ∈ Set.Icc (10 * L) (11 * L), ∃ p : ℕ,
       p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W)) :
-    ∃ (p₀ p₁ : ℕ) (α : 𝓞 P.K),
-      p₀ ≠ p₁ ∧
-      P.IsPrincipalLevelPrime s L p₀ ∧
-      P.IsPrincipalLevelPrime s L p₁ ∧
-      α * star α = p₀ * p₁ := by
+    ∃ p : Fin (classNumber P.K + 1) → ℕ,
+      p.Injective ∧ ∀ i, P.IsPrincipalLevelPrime s L (p i) := by
   -- one prime from each of the `h + 1` disjoint windows starting at `10 L + 2 i W`
   have h_shift (i : Fin (classNumber P.K + 1)) : 0 ≤ i * W ∧ 2 * i * W + W ≤ L :=
     ⟨by positivity, by nlinarith [(mod_cast i.is_le : (i : ℝ) ≤ classNumber P.K)]⟩
@@ -290,17 +301,27 @@ lemma Parameters.exists_prime_pair_norm (P : Parameters) (s : ℕ) {W L : ℝ} (
     rify at hij
     have h_lower : 10 * L + 2 * j * W ≤ log (p i) := by simpa only [h_eq] using (h_log j).1
     nlinarith only [hW, (h_log i).2, h_lower, hij]
+  exact ⟨p, h_inj, h_level⟩
+
+/-- The primes `p₀`, `p₁`. Let `0 < W` and `(2 h + 2) W ≤ L`, with `h` the class number of `K`.
+If each window `[U, U + W]` with `10 L ≤ U ≤ 11 L` holds the logarithm of a prime `≡ 1` modulo
+`q₂² = P.q₂ s ^ 2`, there are two distinct such primes `p₀`, `p₁` in `[b ^ 10, b ^ 11]`,
+`b = exp L`, whose product is the norm `α ᾱ` of an integer `α` of `K`. -/
+lemma Parameters.exists_prime_pair_norm (P : Parameters) (s : ℕ) {W L : ℝ} (hW : 0 < W)
+    (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
+    (h_window : ∀ U ∈ Set.Icc (10 * L) (11 * L), ∃ p : ℕ,
+      p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W)) :
+    ∃ (p₀ p₁ : ℕ) (α : 𝓞 P.K),
+      p₀ ≠ p₁ ∧
+      P.IsPrincipalLevelPrime s L p₀ ∧
+      P.IsPrincipalLevelPrime s L p₁ ∧
+      α * star α = p₀ * p₁ := by
+  -- one prime from each of the `h + 1` disjoint windows starting at `10 L + 2 i W`
+  obtain ⟨p, h_inj, h_level⟩ :=
+    P.exists_injective_isPrincipalLevelPrime s hW h_classNumber_le h_window
   -- each `p i` is `≡ 1` mod `q₁ d`, so it splits in `K` as `I i * J i`
-  have h_split (i : Fin (classNumber P.K + 1)) : ∃ I J : FinPlace P.K,
-      I.q = p i ∧ J.q = p i ∧ Ideal.span {↑(p i)} = I.asIdeal * J.asIdeal := by
-    have : Fact (p i).Prime := ⟨hp i⟩
-    obtain ⟨I, hI⟩ := FinPlace.exists_natCast_mem P.K (p i)
-    have hI_norm : I.q = p i := by
-      simp [q_eq_iff_chiK_ne_neg_one I hI,
-        P.chiK_eq_one_of_modEq_one ((h_mod i).of_dvd (P.q₁_mul_d_dvd_q₂.pow two_ne_zero))]
-    obtain ⟨J, -, ⟨-, h_inert : I.q = p i ^ 2⟩ | h_two⟩ := prime_inert_or_eq_mul I hI
-    -- the inert case would give `p i = p i ^ 2`
-    exacts [by nlinarith only [hI_norm, h_inert, (hp i).one_lt], ⟨I, J, h_two⟩]
+  have h_split (i : Fin (classNumber P.K + 1)) :=
+    P.exists_finPlace_mul_eq_span (h_level i).prime (h_level i).modEq_one
   choose I J hI hJ hIJ using h_split
   -- pigeonhole: some `I i * J j` with `i ≠ j` is principal; a generator has norm `p i * p j`
   obtain ⟨i, j, hij : i ≠ j, α, hα : (I i).asIdeal * (J j).asIdeal = .span {α}⟩ :=
@@ -386,6 +407,7 @@ lemma Parameters.q₂_sq_le (P : Parameters) {s n : ℕ} {y W : ℝ} (hy : 2 ≤
   refine pow_le_of_le_log hW ?_
   grw [log_pow, ← hn, log_le_self h_prod]
   push_cast
+  -- The exponent of `q₀ d` in `q₂²` satisfies `2 (s + 6) ≤ 64 y + 12 ≤ 99 y`.
   nlinarith only [mul_le_mul_of_nonneg_right hs h_prod, mul_le_mul_of_nonneg_right hy h_prod]
 
 /-- For `0 ≤ W`, the logarithm of the integer `⌊exp W⌋` lies in `[W - 1, W]`. -/
@@ -410,9 +432,10 @@ lemma exists_isLeast_dvd_and_exp_lt {q : ℕ} {U : ℝ} (hq : 0 < q) (h_le : q �
     rw [log_le_iff_le_exp (by positivity), exp_add, Nat.cast_mul, Nat.cast_succ]
     nlinarith [add_one_le_exp 1, exp_pos U]
 
-/-- `W ^ n exp W ≤ exp (W ^ 6)` if `1 ≤ W` and `n + 1 ≤ W`. -/
-lemma pow_mul_exp_le_exp_pow_six {n : ℕ} {W : ℝ} (hW : 1 ≤ W) (hn : n + 1 ≤ W) :
-    W ^ n * exp W ≤ exp (W ^ 6) :=
+/-- `W ^ n exp W ≤ exp (W ^ 6)` if `n + 1 ≤ W`. -/
+lemma pow_mul_exp_le_exp_pow_six {n : ℕ} {W : ℝ} (hn : n + 1 ≤ W) :
+    W ^ n * exp W ≤ exp (W ^ 6) := by
+  have hW : 1 ≤ W := by linarith [Nat.cast_nonneg (α := ℝ) n]
   calc W ^ n * exp W ≤ exp W ^ n * exp W := by
         gcongr
         linarith only [add_one_le_exp W]
@@ -421,14 +444,15 @@ lemma pow_mul_exp_le_exp_pow_six {n : ℕ} {W : ℝ} (hW : 1 ≤ W) (hn : n + 1 
 
 /-- The scale `b`, the least multiple of `q x₁` above `exp (W ^ 6)`, where `x₁ = ⌊exp W⌋` and
 `q ≤ W ^ n`: `log b` lies in `[W ^ 6, W ^ 6 + 1]`, and `log log b` in `[6 log W, 6 log W + 1]`. -/
-lemma exists_isLeast_dvd_log_log_mem_Icc {q n : ℕ} {W : ℝ} (hq : 0 < q) (hW : 1 ≤ W)
+lemma exists_isLeast_dvd_log_log_mem_Icc {q n : ℕ} {W : ℝ} (hq : 0 < q)
     (hn : n + 1 ≤ W) (hq_le : q ≤ W ^ n) :
     ∃ b : ℕ, IsLeast {b : ℕ | q * ⌊exp W⌋₊ ∣ b ∧ exp (W ^ 6) < b} b ∧
       log b ∈ Set.Icc (W ^ 6) (W ^ 6 + 1) ∧
       log (log b) ∈ Set.Icc (6 * log W) (6 * log W + 1) := by
+  have hW : 1 ≤ W := by linarith [Nat.cast_nonneg (α := ℝ) n]
   have hW_pow : 1 ≤ W ^ 6 := one_le_pow₀ hW
   have h_step_le : (q * ⌊exp W⌋₊ : ℕ) ≤ exp (W ^ 6) := by
-    grw [← pow_mul_exp_le_exp_pow_six hW hn, Nat.cast_mul, hq_le, Nat.floor_le (exp_pos W).le]
+    grw [← pow_mul_exp_le_exp_pow_six hn, Nat.cast_mul, hq_le, Nat.floor_le (exp_pos W).le]
   obtain ⟨b, hb, h_lower, h_upper⟩ := exists_isLeast_dvd_and_exp_lt
     (mul_pos hq (Nat.floor_pos.2 (one_le_exp (by linarith)))) h_step_le
   have h_log_pow : log (W ^ 6) = 6 * log W := by simp
@@ -568,7 +592,7 @@ structure Parameters.IsLargeScale (P : Parameters) (n : ℕ) (y W : ℝ) : Prop 
   log_W_le : 100 * (6 * log W + 1) ≤ y
   /-- `log W` is large against `P.constantBound`, a bound for the constants that depend on `q₀` and
   `d` only. -/
-  const_le : 1e12 * P.constantBound ≤ log W
+  const_le : 100 * P.constantBound ≤ log W
   /-- `W` is large against `y`. -/
   mul_y_le_W : 2e6 * y ≤ W
   /-- `W` is large against the class number of `K`. -/
@@ -587,7 +611,7 @@ structure Parameters.IsLargeScale (P : Parameters) (n : ℕ) (y W : ℝ) : Prop 
 /-- For `0 < ε < 1 / 100` there is an `n` such that `W = x ^ (ε / 6)` is a large scale for
 `y = log x` with exponent `n` at every large integer `x`: `0 < n`, `100 (6 log W + 1) ≤ y`,
 `99 q₀ d y ≤ n log W`, and `W` is at least `2 · 10⁶ y`, `(5184 y) ^ n`, `7776 y n 2 ^ n`, `n + 1`,
-`2 h + 2` with `h` the class number of `K = P.K`, and `exp (10¹² c)`, where `c = P.constantBound`
+`2 h + 2` with `h` the class number of `K = P.K`, and `exp (100 c)`, where `c = P.constantBound`
 bounds the constants that depend on `q₀ = P.q₀` and `d = P.d` only. -/
 lemma Parameters.exists_eventually_isLargeScale (P : Parameters) {ε : ℝ} (hε : 0 < ε)
     (hε_lt : ε < 1 / 100) :
@@ -603,7 +627,7 @@ lemma Parameters.exists_eventually_isLargeScale (P : Parameters) {ε : ℝ} (hε
     simpa [abs_of_nonneg (rpow_nonneg x.cast_nonneg _)] using (le_norm_self _).trans hx
   use n
   filter_upwards [eventually_gt_atTop 0, h_pow_le 2e6 1, h_pow_le (5184 ^ n) n,
-    h_pow_le (7776 * n * 2 ^ n) 1, hW.eventually_ge_atTop (exp (1e12 * P.constantBound)),
+    h_pow_le (7776 * n * 2 ^ n) 1, hW.eventually_ge_atTop (exp (100 * P.constantBound)),
     hW.eventually_ge_atTop (2 * classNumber P.K + 2), hW.eventually_ge_atTop (n + 1),
     (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop (100 / (1 - 100 * ε))]
     with x hx h_large h_room h_count h_const h_classNumber hn_le
@@ -651,7 +675,7 @@ lemma q₁_mul_d_le_exp (h_scale : P.IsLargeScale n y W) (hs : s ≤ 32 * y) {L 
     (P.q₁ s * P.d : ℕ) ≤ exp L := by
   have hW : 0 ≤ W := zero_le_one.trans h_scale.one_le
   grw [h_scale.q₁_mul_d_le hs, ← hL,
-    ← pow_mul_exp_le_exp_pow_six h_scale.one_le h_scale.add_one_le, ← one_le_exp hW, mul_one]
+    ← pow_mul_exp_le_exp_pow_six h_scale.add_one_le, ← one_le_exp hW, mul_one]
 
 /-- Let the real `W` be a large scale for the real `y`, and let `s` be a natural number with
 `s ≤ 32 y`. The least multiple `b` of `P.q₁ s * ⌊exp W⌋` above `exp (W ^ 6)` is positive, in the
@@ -665,7 +689,7 @@ lemma exists_isLeast_dvd_log_log_mem_Icc (h_scale : P.IsLargeScale n y W) (hs : 
   have hq₁_le : P.q₁ s ≤ W ^ n := by
     grw [Nat.le_mul_of_pos_right (P.q₁ s) P.d_prime.pos, h_scale.q₁_mul_d_le hs]
   obtain ⟨b, ⟨⟨hb_dvd, hb_lt⟩, hb_min⟩, h_log⟩ :=
-    New.exists_isLeast_dvd_log_log_mem_Icc (NeZero.pos (P.q₁ s)) h_scale.one_le h_scale.add_one_le
+    New.exists_isLeast_dvd_log_log_mem_Icc (NeZero.pos (P.q₁ s)) h_scale.add_one_le
       hq₁_le
   exact ⟨b, ⟨⟨hb_dvd, hb_lt⟩, hb_min⟩, exp_log ((exp_pos (W ^ 6)).trans hb_lt), h_log⟩
 
@@ -673,7 +697,7 @@ end Parameters.IsLargeScale
 
 /-- Let `W` be a large scale for `log x`, and let admissible data at `x` and `W` be given. A term
 `D : Data P` bundles such objects and scales `x`, `x₁` with the inequalities `(log b) ^ 100 ≤ x`,
-`x ^ 10⁶ ≤ x₁`, `x₁ ^ 10⁶ ≤ b`, `(log x₁) ^ 6 ≤ log b`, `10¹² P.constantBound ≤ log log b`,
+`x ^ 1000 ≤ x₁`, `x₁ ^ 100 ≤ b`, `(log x₁) ^ 6 ≤ log b`, `100 P.constantBound ≤ log log b`,
 `m ∈ [√x, 2 √x]` and `r ∈ [x⁵, 3 x⁵]`. There is a `D` whose ranks, scales and tower exponent are
 the given ones, with `x₁ = ⌊exp W⌋` (`Data.HasFields`). Moreover `W - 1 ≤ log x₁` and
 `W ^ 6 ≤ log b ≤ W ^ 6 + 1`. -/
@@ -817,7 +841,7 @@ lemma Parameters.IsLargeScale.exists_isAdmissibleData {P : Parameters} {x n : �
       N_prime := hN, N_modEq_one := hN_mod, log_N_mem := hN_log, β_mul_star := hβ }⟩
 
 /-- **Existence of the data.** A term `D : Data P` consists of integer scales `x`, `x₁`, `b` with
-`(log b) ^ 100 ≤ x`, `x ^ 10⁶ ≤ x₁` and `x₁ ^ 10⁶ ≤ b`, ranks `m`, `r`, the exponent `s` with
+`(log b) ^ 100 ≤ x`, `x ^ 1000 ≤ x₁` and `x₁ ^ 100 ≤ b`, ranks `m`, `r`, the exponent `s` with
 `2 ^ s = m ^ 22`, a large sparse set of infinite places of `E = K(ζ_{q₁})`, and primes `p₀ ≠ p₁`,
 `N` of prescribed size and residue with `p₀ p₁ = α ᾱ` in `K = P.K` and `N = β β̄` in `E`. For
 `0 < ε < 1 / 100` such a `D` exists at every large integer `x`, with `x₁ = ⌊exp (x ^ (ε / 6))⌋` and

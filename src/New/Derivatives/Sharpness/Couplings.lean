@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import New.Derivatives.Sharpness.LeastValuation
 public import New.Derivatives.Divisibility.NormalForm
@@ -22,7 +23,7 @@ series over `ℂ_[p]`.
 * `New.IsCouplingFamily.norm_coeff_pairExponent`: the valuation of the coefficient of
   `z' ^ ν' * z'' ^ ν''` in `F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` for `F = W exp (κ Ξ)`, where `κ` is a
   scalar of negative valuation.
-* `New.CMLattice.leastValLE_six_of_isCouplingFamily`: at an inert prime `p > 2` the least valuation
+* `New.CMLattice.leastValLE_six_of_isCouplingFamily`: at an inert prime `p` the least valuation
   `val₆` on six copies satisfies `val₆(ν) ≤ -|j|` and `v(ν'! ν''!) + val₆(ν) ≤ γ_p |ν| - |j|`, where
   `ν = ν' + ν''` and `γ_p = gammaPrime d p = 1 / (p - 1) - varpiValuation d p`.
 
@@ -72,14 +73,18 @@ noncomputable def partnerDegree (pr : ℕ → Φ → Φ) (Φ₀ : Finset Φ) (e 
     Φ × Unit →₀ ℕ :=
   ∑ τ ∈ Φ₀, .single (pr (e τ) τ, ()) (j τ)
 
+/-- For `τ ∈ Φ₀`, the degree `powerDegree p Φ₀ e j` has the exponent `p ^ e τ * j τ` at `τ`. -/
 lemma powerDegree_apply_of_mem {p : ℕ} {Φ₀ : Finset Φ} {e j : Φ → ℕ} {τ : Φ} (hτ : τ ∈ Φ₀) :
     powerDegree p Φ₀ e j (τ, ()) = p ^ e τ * j τ := by
   classical simp [powerDegree, Finsupp.finsetSum_apply, Finsupp.single_apply, hτ]
 
+/-- For `τ ∉ Φ₀`, the degree `powerDegree p Φ₀ e j` has the exponent `0` at `τ`. -/
 lemma powerDegree_apply_of_notMem {p : ℕ} {Φ₀ : Finset Φ} {e j : Φ → ℕ} {τ : Φ} (hτ : τ ∉ Φ₀) :
     powerDegree p Φ₀ e j (τ, ()) = 0 := by
   classical simp [powerDegree, Finsupp.finsetSum_apply, Finsupp.single_apply, hτ]
 
+/-- The exponent of the degree `partnerDegree pr Φ₀ e j` at a place `t` is the sum of the `j τ`
+over the `τ ∈ Φ₀` whose partner `pr (e τ) τ` is `t`. -/
 lemma partnerDegree_apply {pr : ℕ → Φ → Φ} {Φ₀ : Finset Φ} {e j : Φ → ℕ} [DecidableEq Φ] (t : Φ) :
     partnerDegree pr Φ₀ e j (t, ()) = ∑ τ ∈ Φ₀ with pr (e τ) τ = t, j τ := by
   simp [partnerDegree, Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_filter]
@@ -101,10 +106,12 @@ lemma partnerDegree_apply_of_notMem_image {pr : ℕ → Φ → Φ} {Φ₀ : Fins
   rw [partnerDegree_apply, Finset.filter_eq_empty_iff.2
     (fun τ hτ h ↦ ht (Finset.mem_image.2 ⟨τ, hτ, h⟩)), Finset.sum_empty]
 
+/-- The total degree of `powerDegree p Φ₀ e j` is the sum of the `p ^ e τ * j τ` over `τ ∈ Φ₀`. -/
 lemma degree_powerDegree {p : ℕ} {Φ₀ : Finset Φ} {e j : Φ → ℕ} :
     (powerDegree p Φ₀ e j).degree = ∑ τ ∈ Φ₀, p ^ e τ * j τ := by
   simp only [powerDegree, map_sum, Finsupp.degree_single]
 
+/-- The total degree of `partnerDegree pr Φ₀ e j` is the sum of the `j τ` over `τ ∈ Φ₀`. -/
 lemma degree_partnerDegree {pr : ℕ → Φ → Φ} {Φ₀ : Finset Φ} {e j : Φ → ℕ} :
     (partnerDegree pr Φ₀ e j).degree = ∑ τ ∈ Φ₀, j τ := by
   simp only [partnerDegree, map_sum, Finsupp.degree_single]
@@ -246,16 +253,6 @@ lemma IsCouplingFamily.isLowestTerm_pderiv_couplingSum {pr : ℕ → Φ → Φ} 
     he.eq_of_partner_eq τ hτ τ₁ hτ₁ a h_le ha_odd (congrArg Prod.fst h_pair)
   exact hd_eq rfl
 
-/-- A series with constant term `1` has lowest term `1 = 1 z ^ 0` for the total degree:
-`IsLowestTerm w f m c` says that, in `w`-weight at most that of `m`, the coefficients of `f` are
-those of `c z ^ m`, here with all weights `1`, `m = 0` and `c = 1`. -/
-lemma isLowestTerm_zero_one {X R : Type} [CommRing R] {f : MvPowerSeries X R}
-    (hf : f.constantCoeff = 1) : IsLowestTerm 1 f 0 1 := by
-  intro d hd
-  obtain rfl : d = 0 := by
-    simpa [Finsupp.degree_eq_weight_one, ← Pi.one_def, ← Finsupp.degree_eq_zero_iff] using hd
-  simp [hf]
-
 /-- Let `Ξ = ∑ l a b • Γ_a ^ p ^ b` be the coupling sum over odd `a`, where `Γ_a` is the sum of all
 `z_τ ^ p ^ a * z_(pr a τ)`, with units `l a 0`, and let `Ξ_τ = ∂Ξ / ∂z_(τ⁺)`, `τ⁺ = pr (e τ) τ`, for
 `τ` in a coupling family `Φ₀` (each `z_τ ^ p ^ e τ * z_(τ⁺)` has `e τ` odd and strictly lowest
@@ -316,10 +313,8 @@ lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [Fintype X] [CommRing R] 
       copySubst 1 L * ∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F := by
   have h_first : couplingSubst δ 0 = 1 := by
     simp [funext_iff, Fin.forall_fin_two, couplingSubst, hδ]
-  have h_rest : pderiv (x, 1) (∏ c : Fin n, copySubst (couplingSubst δ c.succ) F) = 0 :=
-    prod_induction _ (pderiv (x, 1) · = 0)
-      (fun G G' hG hG' ↦ by simp [Derivation.leibniz, hG, hG']) (by simp)
-      fun c _ ↦ by simp [pderiv_copySubst, couplingSubst]
+  have h_rest : pderiv (x, 1) (∏ c : Fin n, copySubst (couplingSubst δ c.succ) F) = 0 := by
+    simp [Derivation.leibniz_prod, pderiv_copySubst, couplingSubst]
   have h_deriv : pderiv (x, (1 : Fin 2)) (copySubst 1 F) = copySubst 1 L * copySubst 1 F := by
     simp [pderiv_copySubst, hF]
   rw [Fin.prod_univ_succ, Derivation.leibniz, h_rest, h_first, h_deriv, smul_zero, zero_add,
@@ -337,7 +332,7 @@ lemma coeff_prod_copySubst_rescale {X K I R : Type} [Fintype X] [Fintype K] [Fin
 omit [Fintype Φ] in
 /-- The monomial `z' ^ ν'` times the product, over `τ ∈ Φ₀`, of `j τ` copies of `z''_(τ⁺)`, where
 `τ⁺ = pr (e τ) τ`, is `z' ^ ν' * z'' ^ ν''` with `ν'' = partnerDegree pr Φ₀ e j`. -/
-lemma monomial_mul_prod_X_partner {R : Type} [CommRing R] (pr : ℕ → Φ → Φ) (Φ₀ : Finset Φ)
+lemma monomial_mul_prod_X_partner {R : Type*} [CommSemiring R] (pr : ℕ → Φ → Φ) (Φ₀ : Finset Φ)
     (e j : Φ → ℕ) (ν' : Φ × Unit →₀ ℕ) :
     MvPolynomial.monomial (ν'.mapDomain fun x : Φ × Unit ↦ (x, 0)) (1 : R) *
         ∏ i ∈ Φ₀.sigma fun τ : Φ ↦ range (j τ), .X ((pr (e i.1) i.1, ()), (1 : Fin 2)) =
@@ -459,12 +454,13 @@ lemma norm_pow_div_of_inert {ϖ : ℂ_[p]} (h_inert : chiK d p = -1)
     _ = p ^ (1 - 1 / (p - 1) : ℝ) := by
         rw [h_exponent, ← Real.rpow_add_one hp_pos.ne', neg_add_eq_sub]
 
-/-- Let `d` be a prime `≡ 7 mod 8` and let the prime `p > 2` be inert in `ℚ(√-d)`. If `ϖ ∈ ℂ_[p]`
+/-- Let `d` be a prime `≡ 7 mod 8` and let the prime `p` be inert in `ℚ(√-d)`. If `ϖ ∈ ℂ_[p]`
 has valuation `ρ_p = varpiValuation d p = 1 / (p² - 1)`, then `ϖ ^ (p + 1) / p` has negative
 valuation, that is, norm greater than `1`. -/
 lemma one_lt_norm_pow_div_of_inert {ϖ : ℂ_[p]} (h_inert : chiK d p = -1)
-    (hp : 2 < p) (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p)) : 1 < ‖ϖ ^ (p + 1) / p‖ := by
-  have hp_two : (2 : ℝ) < p := mod_cast hp
+    (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p)) : 1 < ‖ϖ ^ (p + 1) / p‖ := by
+  have hp_ne_two : p ≠ 2 := fun h ↦ by simp [h, QuadField.chiK_two] at h_inert
+  have hp_two : (2 : ℝ) < p := mod_cast (Fact.out : p.Prime).two_le.lt_of_ne' hp_ne_two
   rw [norm_pow_div_of_inert h_inert hϖ]
   refine Real.one_lt_rpow (by linarith) (sub_pos.2 ?_)
   rw [div_lt_one (by linarith)]
@@ -516,7 +512,7 @@ of the normalized theta function `C.θ` and of the function `C.translatedY` of `
 `z + t`. Let `Θ = C.thetaProd μ m = ∏ θ(μ_i z) ^ m i` for integral linear forms `μ_i`. The ring
 `C.multiSeriesRing μ` consists of the integral series in the `y(μ_i z)`.
 
-Let `p > 2` be inert, and let `Θ` have the normal form `Θ(ϖ z) = W exp (ϖ ^ (p + 1) / p * ∑ l a b •
+Let `p` be inert, and let `Θ` have the normal form `Θ(ϖ z) = W exp (ϖ ^ (p + 1) / p * ∑ l a b •
 Γ_a ^ p ^ b)` with `W` integral, `a` odd in the sum, `Γ_a` the sum of all
 `z_τ ^ p ^ a * z_(pr a τ)`, `v(ϖ) = ρ_p = varpiValuation d p` and with `l a 0` a unit for odd `a`.
 For a coupling family (odd `e τ`, each coupling `z_τ ^ p ^ e τ * z_(τ⁺)`, `τ ∈ Φ₀`,
@@ -528,7 +524,7 @@ valuation of a coefficient of degree `ν` in a product `∏ (H_c Θ)(z_c)` over 
 `|j| = ∑ j τ` and `ν''! = ∏ (ν'' x)!`. -/
 lemma leastValLE_partnerDegree_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
     [Fintype J] [Fintype Φ] {μ : J → Φ × Unit → ℂ_[p]} {m : J → ℕ} {pr : ℕ → Φ → Φ} {ϖ : ℂ_[p]}
-    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1) (hp : 2 < p)
+    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1)
     (hμ : ∀ (i : J) (x : Φ × Unit), ‖μ i x‖ ≤ 1) (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p))
     (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0))
     (hΘ : HasNormalForm (partnerExponents d p) pr ϖ l (C.thetaProd μ m))
@@ -542,7 +538,7 @@ lemma leastValLE_partnerDegree_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
   set ν' : Φ × Unit →₀ ℕ := powerDegree p Φ₀ e j
   set ν'' : Φ × Unit →₀ ℕ := partnerDegree pr Φ₀ e j
   set ρ : ℝ := varpiValuation d p
-  have hp_pos : (0 : ℝ) < p := by positivity
+  have hp_pos : (0 : ℝ) < p := cast_pos.2 (Fact.out : p.Prime).pos
   rw [partnerExponents_of_inert h_inert] at hΘ
   obtain ⟨W, hW : (C.thetaProd μ m).rescale (fun _ : Φ × Unit ↦ ϖ) = seriesToCp W *
       expSubst ((ϖ ^ (p + 1) / p) • seriesToCp (couplingSum {a : ℕ | Odd a} pr l))⟩ := hΘ
@@ -558,7 +554,7 @@ lemma leastValLE_partnerDegree_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
   have h_scaled : ‖∏ x : Φ × Unit, ((ν'' x)! : ℂ_[p])‖ * ‖coeff (pairExponent ν' ν'')
       (∏ c : Fin 6, copySubst (couplingSubst δ c) ((C.thetaProd μ m).rescale fun _ ↦ ϖ))‖ =
         ‖ϖ ^ (p + 1) / p‖ ^ ∑ τ ∈ Φ₀, j τ :=
-    he.norm_coeff_pairExponent hl (one_lt_norm_pow_div_of_inert h_inert hp hϖ)
+    he.norm_coeff_pairExponent hl (one_lt_norm_pow_div_of_inert h_inert hϖ)
       hW_unit hU_const hW hδ_zero h_prod j
   -- Undoing the scaling by `ϖ` lowers the valuation by `ρ_p |ν|`.
   set G : MvPowerSeries ((Φ × Unit) × Fin 2) ℂ_[p] :=
@@ -585,7 +581,7 @@ lemma leastValLE_partnerDegree_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
     leastValLE_of_copySubst (norm_couplingSubst_le_one hδ_le) (fun _ ↦ one_mem _) h_le
 
 /-- Couplings. Let `C` be a CM lattice for a prime `d ≡ 7 mod 8`, let `θ` be the series over `ℂ_[p]`
-of its normalized theta function `C.θ`, let `p > 2` be inert in `ℚ(√-d)`, let the linear forms `μ`
+of its normalized theta function `C.θ`, let `p` be inert in `ℚ(√-d)`, let the linear forms `μ`
 be integral, and let the theta product `Θ = C.thetaProd μ m = ∏ θ(μ_i z) ^ m i` have the normal form
 `Θ(ϖ z) = W exp (ϖ ^ (p + 1) / p * ∑ l a b • Γ_a ^ p ^ b)` with `W` integral, `a` odd in the sum,
 `Γ_a` the sum of all `z_τ ^ p ^ a * z_(pr a τ)`, `v(ϖ) = ρ_p = varpiValuation d p` and `l a 0` a
@@ -599,7 +595,7 @@ six copies, with `H_c` in the ring `C.multiSeriesRing μ` of integral series in 
 `γ_p = gammaPrime d p = 1 / (p - 1) - ρ_p = p / (p² - 1)`. -/
 lemma leastValLE_six_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
     [Fintype J] [Fintype Φ] {μ : J → Φ × Unit → ℂ_[p]} {m : J → ℕ} {pr : ℕ → Φ → Φ} {ϖ : ℂ_[p]}
-    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1) (hp : 2 < p)
+    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1)
     (hμ : ∀ (i : J) (x : Φ × Unit), ‖μ i x‖ ≤ 1) (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p))
     (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0))
     (hΘ : HasNormalForm (partnerExponents d p) pr ϖ l (C.thetaProd μ m))
@@ -616,7 +612,7 @@ lemma leastValLE_six_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
   set sumJ : ℝ := ∑ τ ∈ Φ₀, (j τ : ℝ) with h_sumJ
   have h_val : C.LeastValLE μ m 6 (ν' + ν'') (sumJ / (p - 1) - sumJ - ρ * (ν' + ν'').degree -
       ∑ x : Φ × Unit, (padicValNat p (ν'' x)! : ℝ)) :=
-    C.leastValLE_partnerDegree_of_isCouplingFamily h_inert hp hμ hϖ hl hΘ he j
+    C.leastValLE_partnerDegree_of_isCouplingFamily h_inert hμ hϖ hl hΘ he j
   have h_degree : ((ν' + ν'').degree : ℝ) = ν'.degree + sumJ := by
     simp [ν'', sumJ, degree_partnerDegree]
   refine ⟨h_val.mono ?_, h_val.mono ?_⟩
@@ -633,7 +629,8 @@ lemma leastValLE_six_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
   · -- `v(ν'!) ≤ |ν'| / (p - 1)` and `|ν| = |ν'| + |j|`
     have h_legendre : ∑ x : Φ × Unit, (padicValNat p (ν' x)! : ℝ) ≤ ν'.degree / (p - 1) := by
       rw [Finsupp.degree_eq_sum, cast_sum, Finset.sum_div]
-      exact sum_le_sum fun x _ ↦ (padicValNat_factorial_mem_Icc (Nat.lt_pow_self (by lia))).2
+      exact sum_le_sum fun x _ ↦
+        (padicValNat_factorial_mem_Icc (Nat.lt_pow_self (Fact.out : p.Prime).one_lt)).2
     rw [gammaPrime, sub_mul, one_div_mul_eq_div, h_degree, add_div]
     linarith
 

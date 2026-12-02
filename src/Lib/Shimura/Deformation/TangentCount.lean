@@ -71,19 +71,15 @@ lemma mem_powers_card_of_isLinearMap_pow (F : Type*) {i : ℕ} [Field F] [Finite
     (mul_pow_sub_one h_pos _).trans h_card.symm
   exact ⟨finrank F V - 1, by simpa using h_pow⟩
 
-/-- Suppose that the kernel of `x.baseHom` contains some `p ≠ 0`. Then `placeTorsion x k` is finite,
-and there is a local ring `B` (that of the finite group scheme `placeTorsion x` at the origin) with
-a universal point `u`: a homomorphism out of `B` is determined by the image of `u`, and every point
-with values in a local ring `C` that reduces to `0` along some `C → k` is such an image. -/
-lemma exists_local_universal_point {p : NumberField.RingOfIntegers E} (hp : x.baseHom p = 0)
-    (hp₀ : p ≠ 0) :
-    _root_.Finite (placeTorsion x k) ∧
-    ∃ (B : Type) (_ : CommRing B) (_ : Algebra k B) (_ : IsLocalRing B) (u : placeTorsion x B),
-      (∀ {C : Type} [CommRing C] [Algebra k C],
-        Function.Injective fun ψ : B →ₐ[k] C ↦ placeTorsionMap ψ u) ∧
-      ∀ {C : Type} [CommRing C] [Algebra k C] [IsLocalRing C] (π : C →ₐ[k] k)
-          (y : placeTorsion x C),
-        placeTorsionMap π y = 0 → ∃ ψ : B →ₐ[k] C, placeTorsionMap ψ u = y := by
+/-- Suppose that the kernel of `x.baseHom` contains some `p ≠ 0`. Then the finite group scheme
+`placeTorsion x` is represented by a finite `k`-algebra `Γ` with a universal point `u₀`: for every
+`k`-algebra `C`, evaluating at `u₀` gives a bijection `(Γ →ₐ[k] C) ≃ placeTorsion x C`. -/
+private lemma exists_finite_universal_point {p : NumberField.RingOfIntegers E}
+    (hp : x.baseHom p = 0) (hp₀ : p ≠ 0) :
+    ∃ (Γ : Type) (_ : CommRing Γ) (_ : Algebra k Γ) (_ : Module.Finite k Γ)
+      (u₀ : placeTorsion x Γ),
+      ∀ (C : Type) [CommRing C] [Algebra k C],
+        Function.Bijective fun ψ : Γ →ₐ[k] C ↦ placeTorsionMap ψ u₀ := by
   -- With `ker x.baseHom = (p, c)` the points form the kernel of the finite map `κ = (p, c)`.
   obtain ⟨c, hc⟩ := IsDedekindDomain.exists_eq_span_pair (mem_ker.mpr hp) hp₀
   let κ : x.groupScheme ⟶ MonoidalCategoryStruct.tensorObj x.groupScheme x.groupScheme :=
@@ -101,18 +97,31 @@ lemma exists_local_universal_point {p : NumberField.RingOfIntegers E} (hp : x.ba
   -- The kernel of `κ` is a closed subscheme `ι : Spec Γ ⟶ x.groupScheme` with `Γ` finite over `k`.
   obtain ⟨Γ, ι, _, -, _, hι, h_lift⟩ := exists_finite_kernel_ring hκ_fin
   let u₀ : placeTorsion x Γ := ⟨ι, hκ.mpr hι⟩
-  -- The points with values in `C` are the algebra maps `Γ → C`.
-  have h_bij (C : Type) [CommRing C] [Algebra k C] :
-      Function.Bijective fun ψ : Γ →ₐ[k] C ↦ placeTorsionMap ψ u₀ := by
-    constructor
-    · -- `ι` is a monomorphism and `specOver.map` is injective
-      intro ψ₁ ψ₂ h_eq
-      have h_val : specOver.map ψ₁ ≫ ι = specOver.map ψ₂ ≫ ι := congrArg Subtype.val h_eq
-      exact map_bijective.injective ((Over.mono_of_mono_left ι).right_cancellation _ _ h_val)
-    · -- a point killed by `κ` factors through `ι`
-      intro y
-      obtain ⟨ψ, hψ⟩ := map_bijective.surjective.exists.mp (h_lift _ (hκ.mp y.prop))
-      exact ⟨ψ, Subtype.ext hψ⟩
+  refine ⟨Γ, inferInstance, inferInstance, inferInstance, u₀, fun C _ _ ↦ ⟨?_, ?_⟩⟩
+  · -- `ι` is a monomorphism and `specOver.map` is injective
+    intro ψ₁ ψ₂ h_eq
+    have h_val : specOver.map ψ₁ ≫ ι = specOver.map ψ₂ ≫ ι := congrArg Subtype.val h_eq
+    exact map_bijective.injective ((Over.mono_of_mono_left ι).right_cancellation _ _ h_val)
+  · -- a point killed by `κ` factors through `ι`
+    intro y
+    obtain ⟨ψ, hψ⟩ := map_bijective.surjective.exists.mp (h_lift _ (hκ.mp y.prop))
+    exact ⟨ψ, Subtype.ext hψ⟩
+
+/-- Suppose that the kernel of `x.baseHom` contains some `p ≠ 0`. Then `placeTorsion x k` is finite,
+and there is a local ring `B` (that of the finite group scheme `placeTorsion x` at the origin) with
+a universal point `u`: a homomorphism out of `B` is determined by the image of `u`, and every point
+with values in a local ring `C` that reduces to `0` along some `C → k` is such an image. -/
+lemma exists_local_universal_point {p : NumberField.RingOfIntegers E} (hp : x.baseHom p = 0)
+    (hp₀ : p ≠ 0) :
+    _root_.Finite (placeTorsion x k) ∧
+    ∃ (B : Type) (_ : CommRing B) (_ : Algebra k B) (_ : IsLocalRing B) (u : placeTorsion x B),
+      (∀ {C : Type} [CommRing C] [Algebra k C],
+        Function.Injective fun ψ : B →ₐ[k] C ↦ placeTorsionMap ψ u) ∧
+      ∀ {C : Type} [CommRing C] [Algebra k C] [IsLocalRing C] (π : C →ₐ[k] k)
+          (y : placeTorsion x C),
+        placeTorsionMap π y = 0 → ∃ ψ : B →ₐ[k] C, placeTorsionMap ψ u = y := by
+  -- The points with values in `C` are the algebra maps `Γ → C`, with `Γ` finite over `k`.
+  obtain ⟨Γ, _, _, _, u₀, h_bij⟩ := exists_finite_universal_point hp hp₀
   -- Localize `Γ` at the origin `o`.
   obtain ⟨o, ho : placeTorsionMap o u₀ = 0⟩ := (h_bij k).surjective 0
   let B : Type := Localization.AtPrime (comap o ⊥)
@@ -422,6 +431,52 @@ lemma eq_zero_of_isLocalParameter (h_ker : RingHom.ker x.baseHom ≠ ⊥)
     apply_eq_zero_of_apply_universal_eq_zero hT.exists_map_eq f hf h_zero h_const C
       (lift.comp (mkₐ k (maximalIdeal C))) y
 
+/-- For a local `k`-algebra `B`, a `k`-algebra map `z : B →ₐ[k] k`, and a nonzero element `t : B`,
+there is a `k`-linear functional `γ : Dual k B` with `γ (t * b) = z b` for all `b : B`. -/
+private lemma exists_dual_mul_eq {B : Type*} [CommRing B] [Algebra k B] [IsLocalRing B]
+    (z : B →ₐ[k] k) {t : B} (ht : t ≠ 0) :
+    ∃ γ : Dual k B, ∀ b : B, γ (t * b) = z b := by
+  have hz_surj : Function.Surjective z.toRingHom := fun c ↦ ⟨algebraMap k B c, z.commutes' c⟩
+  have h_ann (a : B) (ha : t * a = 0) : z a = 0 :=
+    (ker_eq_maximalIdeal z.toRingHom hz_surj).ge fun ha_unit ↦ ht (ha_unit.mul_left_eq_zero.mp ha)
+  obtain ⟨γ, hγ⟩ : ∃ γ : Dual k B, (mulLeft k t).dualMap γ = z.toLinearMap :=
+    (mulLeft k t).range_dualMap_eq_dualAnnihilator_ker.ge
+      ((mem_dualAnnihilator z.toLinearMap).mpr h_ann)
+  exact ⟨γ, fun b ↦ DFunLike.congr_fun hγ b⟩
+
+/-- Suppose `w = ker x.baseHom` is nonzero and `placeTorsion x k` is finite. Let `W` be a
+`k`-vector space, `g : placeTorsion x k →ₛₗ[x.baseHom] W →ₗ[k] k` an `x.baseHom`-semilinear map,
+`c : ℕ → Dual k W` a family of `k`-linear functionals, and `m : ℕ` with `0 < m`. If every `l : W`
+with `g y l = 0` for all `y : placeTorsion x k` and `c j l = 0` for all `0 < j < m` satisfies
+`l = 0`, then `Module.finrank k W ≤ Module.finrank (𝓞 E ⧸ w) (placeTorsion x k) + (m - 1)`. -/
+private lemma finrank_le_of_semilinear_and_dual (h_ker : RingHom.ker x.baseHom ≠ ⊥)
+    [_root_.Finite (placeTorsion x k)] {W : Type*} [AddCommGroup W] [Module k W]
+    (g : placeTorsion x k →ₛₗ[x.baseHom] W →ₗ[k] k) (c : ℕ → Dual k W) {m : ℕ} (hm : 0 < m)
+    (h_zero : ∀ l : W, (∀ y : placeTorsion x k, g y l = 0) →
+      (∀ j : ℕ, 0 < j → j < m → c j l = 0) → l = 0) :
+    Module.finrank k W ≤
+      Module.finrank (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom)
+        (placeTorsion x k) + (m - 1) := by
+  let F : Type := NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom
+  have h_max : (ker x.baseHom).IsMaximal := (ker_isPrime x.baseHom).isMaximal h_ker
+  let F_field : Field F := Quotient.field _
+  algebraize [x.baseHom.kerLift]
+  -- `Φ l` lists the values `y ↦ g y l` on `k`-points and the functionals `c j` for `0 < j < m`.
+  let Φ : W →ₗ[k] (placeTorsion x k →ₗ[F] k) × (Set.Ioi (Fin.mk 0 hm) → k) :=
+    -- The `F`-linear map `z ↦ g z`; semilinearity along `x.baseHom` is linearity over `F`.
+    (⟨g.toAddHom, Quot.ind fun a z ↦ g.map_smul' a z⟩ :
+      placeTorsion x k →ₗ[F] W →ₗ[k] k).flip.prod
+      (.pi fun j : Set.Ioi (Fin.mk 0 hm) ↦ c j.val)
+  -- The target has dimension `d + (m - 1)`, with `d` the dimension of `placeTorsion x k`.
+  have h_dim : finrank k ((placeTorsion x k →ₗ[F] k) × (Set.Ioi (Fin.mk 0 hm) → k)) =
+      finrank F (placeTorsion x k) + (m - 1) := by
+    simp [finrank_linearMap]
+  refine (Φ.finrank_le_finrank_of_injective ((injective_iff_map_eq_zero _).mpr fun l hl ↦ ?_)).trans
+    h_dim.le
+  -- `Φ l = 0`: `l` vanishes under `g y` at every `k`-point and under every `c j` (`0 < j < m`).
+  have h_const (y : placeTorsion x k) : g y l = 0 := LinearMap.congr_fun (congrArg Prod.fst hl) y
+  exact h_zero l h_const fun j hj hj_lt ↦ congrFun (congrArg Prod.snd hl) ⟨⟨j, hj_lt⟩, hj⟩
+
 /-- Let `x` over `k` be the reduction, at a good place `w = ker x.baseHom` (which gives some `p ≠ 0`
 in `w` and a tangent line at `0` on which `𝓞 E` acts through `x.baseHom`), of an object `y` over a
 valuation subring of `ℂ` with a full structure. Let `f` attach to each `l ∈ W` a function
@@ -458,22 +513,15 @@ lemma finrank_le_of_placeTorsion (hw : D.IsGoodAt (RingHom.ker x.baseHom)) {V : 
   obtain ⟨h_finite, -⟩ := exists_local_universal_point hp hp₀
   obtain ⟨B, _, _, _, u, s, τ, hT⟩ :=
     exists_isLocalParameter hp hp₀ hL_ne hL_fst hL_smul hL_map ν h_card
-  -- For `τ ^ i ≠ 0` the functional `γ i` reads the coefficient of `τ ^ i` in a multiple of `τ ^ i`.
-  have h_coeff (i : ℕ) (hi : τ ^ i ≠ 0) : ∃ γ : Dual k B, ∀ b : B, γ (τ ^ i * b) = (s b).fst := by
-    let z : B →ₐ[k] k := (fstHom k k k).comp s
-    have hz_surj : Function.Surjective z.toRingHom := fun c ↦ ⟨algebraMap k B c, z.commutes' c⟩
-    have h_ann (a : B) (ha : τ ^ i * a = 0) : z a = 0 :=
-      (ker_eq_maximalIdeal z.toRingHom hz_surj).ge fun ha_unit ↦ hi (ha_unit.mul_left_eq_zero.mp ha)
-    obtain ⟨γ, hγ⟩ : ∃ γ : Dual k B, (mulLeft k (τ ^ i)).dualMap γ = z.toLinearMap :=
-      (mulLeft k (τ ^ i)).range_dualMap_eq_dualAnnihilator_ker.ge
-        ((mem_dualAnnihilator z.toLinearMap).mpr h_ann)
-    exact ⟨γ, fun b ↦ DFunLike.congr_fun hγ b⟩
+  -- For `τ ^ i ≠ 0` the functional `γ i` reads the coefficient of `τ ^ i` in a multiple of `τ ^ i`,
+  -- applying `exists_dual_mul_eq` to `(fstHom k k k).comp s` and `τ ^ i`.
+  have h_coeff (i : ℕ) (hi : τ ^ i ≠ 0) : ∃ γ : Dual k B, ∀ b : B, γ (τ ^ i * b) = (s b).fst :=
+    exists_dual_mul_eq ((fstHom k k k).comp s) hi
   choose! γ hγ using h_coeff
   -- `F` is the residue field at `w`, with `q` elements.
   let F : Type := NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom
   have h_max : (ker x.baseHom).IsMaximal := (ker_isPrime x.baseHom).isMaximal h_ker
   let F_field : Field F := Quotient.field _
-  algebraize [x.baseHom.kerLift]
   set q : ℕ := Nat.card F
   -- The `q ^ n` torsion sections map onto the `k`-points, so `q ^ (n - dim)` pass through `0`.
   have hν : Function.Surjective ν := by
@@ -484,10 +532,8 @@ lemma finrank_le_of_placeTorsion (hw : D.IsGoodAt (RingHom.ker x.baseHom)) {V : 
     obtain ⟨h_nonempty, -⟩ := Nat.card_ne_zero.mp h_card_ne
     simpa [placeTorsionMap] using h_nonempty
   have h_count : q ^ card D.Index = Nat.card ν.ker * q ^ finrank F (placeTorsion x k) := by
-    have h_index : ν.ker.index = Nat.card (placeTorsion x k) := by
-      rw [AddSubgroup.index_ker, ν.range_eq_top.mpr hν, AddSubgroup.card_top]
-    rw [← natCard_eq_pow_finrank, ← h_index, ν.ker.card_mul_index]
-    rw [card_torsionBySet_adelicTorsion h_ker, Ideal.absNorm_eq_natCard]
+    rw [← natCard_eq_pow_finrank, AddSubgroup.card_ker_mul_card_of_surjective hν,
+      card_torsionBySet_adelicTorsion h_ker, Ideal.absNorm_eq_natCard]
   have h_lt {i : ℕ} (hi : τ ^ q ^ i ≠ 0) : i < card D.Index - finrank F (placeTorsion x k) := by
     have h_lt_card : q ^ i < Nat.card ν.ker := by
       simpa using (fun h_le ↦ pow_eq_zero_of_le h_le hT.pow_eq_zero).mt hi
@@ -495,23 +541,17 @@ lemma finrank_le_of_placeTorsion (hw : D.IsGoodAt (RingHom.ker x.baseHom)) {V : 
     exact Nat.mul_lt_mul_of_pos_right h_lt_card (pow_pos Nat.card_pos _)
   have h_pos : 0 < card D.Index - finrank F (placeTorsion x k) :=
     h_lt fun h_zero ↦ hT.snd_ne_zero (by rw [pow_zero, pow_one] at h_zero; simp [h_zero])
-  -- `Φ l` lists the values of `l` on `k`-points and the coefficients of the `τ ^ q ^ j`, `j > 0`.
-  let Φ : W →ₗ[k] (placeTorsion x k →ₗ[F] k) × (Set.Ioi (Fin.mk 0 h_pos) → k) :=
-    -- the `F`-linear map `z ↦ f k z`; semilinearity along `x.baseHom` is linearity over `F`
-    (⟨(f k).toAddHom, Quot.ind fun a z ↦ (f k).map_smul' a z⟩ :
-      placeTorsion x k →ₗ[F] W →ₗ[k] k).flip.prod
-      (.pi fun j : Set.Ioi (Fin.mk 0 h_pos) ↦ γ (q ^ (j.val : ℕ)) ∘ₗ f B u)
-  -- The target has dimension `d + (n - d - 1)`, with `d` the dimension of `placeTorsion x k`.
-  have h_dim : finrank k ((placeTorsion x k →ₗ[F] k) × (Set.Ioi (Fin.mk 0 h_pos) → k)) ≤
-      card D.Index - 1 := calc
-    _ = finrank F (placeTorsion x k) + (card D.Index - finrank F (placeTorsion x k) - 1) := by
-      simp [finrank_linearMap]
-    _ ≤ _ := by omega
-  refine (Φ.finrank_le_finrank_of_injective ((injective_iff_map_eq_zero _).mpr fun l hl ↦ ?_)).trans
-    h_dim
-  -- `Φ l = 0`: `l` gives `0` at every `k`-point, and the coefficients of the `τ ^ q ^ j` vanish.
-  have h_const (y : placeTorsion x k) : f k y l = 0 := LinearMap.congr_fun (congrArg Prod.fst hl) y
-  exact eq_zero_of_isLocalParameter h_ker hL_fst hL_smul hT hγ f hf hf_tangent h_sep h_const
-    fun j hj hi ↦ congrFun (congrArg Prod.snd hl) ⟨⟨j, h_lt hi⟩, hj⟩
+  -- Values on `k`-points (`g = f k`) and coefficients of `τ ^ q ^ j` (`c j = γ (q ^ j) ∘ₗ f B u`)
+  -- for `0 < j < n - d` determine `l`, bounding `dim W` by `d + (n - d - 1) ≤ n - 1` (with
+  -- `n = card D.Index` and `d` the dimension of `placeTorsion x k`).
+  have h_zero (l : W) (h_const : ∀ y : placeTorsion x k, f k y l = 0)
+      (h_c : ∀ j : ℕ, 0 < j → j < card D.Index - finrank F (placeTorsion x k) →
+        γ (q ^ j) (f B u l) = 0) : l = 0 :=
+    eq_zero_of_isLocalParameter h_ker hL_fst hL_smul hT hγ f hf hf_tangent h_sep h_const
+      fun j hj hi ↦ h_c j hj (h_lt hi)
+  calc finrank k W
+    _ ≤ finrank F (placeTorsion x k) + (card D.Index - finrank F (placeTorsion x k) - 1) :=
+      finrank_le_of_semilinear_and_dual h_ker (f k) (fun j ↦ γ (q ^ j) ∘ₗ f B u) h_pos h_zero
+    _ ≤ card D.Index - 1 := by omega
 
 end New.Variety

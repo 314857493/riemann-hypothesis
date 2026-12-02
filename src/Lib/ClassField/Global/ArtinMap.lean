@@ -87,6 +87,13 @@ lemma ncard_above_mul_relIndex_eq_finrank :
 
 variable {U}
 
+/-- A finite place whose decomposition group lies in `U = Gal(Ω/L)` has `[L : K]` places
+above it in `L`. -/
+lemma ncard_above_eq_finrank_of_decompGroup_le (h_dec : decompGroup Γ A ≤ U) :
+    {u : FinPlace L | u.below K = v}.ncard = finrank K L := by
+  simpa only [Subgroup.relIndex_eq_one.mpr h_dec, mul_one] using
+    h.ncard_above_mul_relIndex_eq_finrank (L := L) U
+
 open scoped Pointwise in
 /-- Let `L / K` be Galois with `U = Gal(Ω/L)`, and let `A` be a place of `Ω` over `v` whose
 decomposition group lies in `U`. Then `v` splits completely: a place `u` of `L` over `v` has the
@@ -98,7 +105,7 @@ lemma q_eq_and_comap_ne_self_of_decompGroup_le (h_dec : decompGroup Γ A ≤ U) 
   have h_card :
       (v.asIdeal.primesOver (NumberField.RingOfIntegers L)).ncard = Nat.card Gal(L/K) := by
     rw [← FinPlace.ncard_above_eq_ncard_primesOver, IsGaloisGroup.card_eq_finrank Gal(L/K) K L]
-    simp [← h.ncard_above_mul_relIndex_eq_finrank (L := L) U, Subgroup.relIndex_eq_one.mpr h_dec]
+    exact h.ncard_above_eq_finrank_of_decompGroup_le (L := L) h_dec
   have : u.asIdeal.LiesOver v.asIdeal := by
     rw [← hu]
     infer_instance
@@ -201,31 +208,34 @@ lemma QZChar.eventually_artinAt_eq_one :
       (hv _ v.isPlaceOver_placeOver) _ (mem_idelesUnitOff.1 hu v (notMem_empty v))
   · exact mem_iInter₂.1 hr v hv
 
+/-- For a finite idele `a`, the character `χ` kills its local Artin symbols outside a finite
+set of places. At almost all places, `χ` is unramified and the component of `a` is a unit. -/
+lemma QZChar.finite_mulSupport_artinAt (a : (𝔸f K)ˣ) :
+    (Function.mulSupport fun v : FinPlace K ↦
+      abelianLift χ (artinAt Γ v (ideleAt v a))).Finite := by
+  have h_unr : ∀ᶠ v : FinPlace K in .cofinite, inertiaGroup Γ (placeOver v) ≤ ker χ :=
+    (finite_ramified (isOpen_ker χ)).mono fun v hv ↦ hv _ (FinPlace.isPlaceOver_placeOver v)
+  exact (h_unr.and (finite_setOf_valued_val_ne_one a)).mono fun v ⟨hv, h_unit⟩ ↦
+    (v.isPlaceOver_placeOver.artinAt_units_trivial_iff_inertiaGroup_le χ).mpr hv _ h_unit
+
 /-- A character `χ` of `Γ` takes the global Artin symbol of a finite idele `a` to the product over
 the finite places `v` of its values on the local symbols of the components of `a`. -/
 @[local simp]
 lemma abelianLift_artinMap_eq_finprod (χ : QZChar Γ) (a : (𝔸f K)ˣ) :
     abelianLift χ (artinMap Γ a) =
       ∏ᶠ v : FinPlace K, abelianLift χ (artinAt Γ v (ideleAt v a)) := by
-  -- Almost all factors are `1`: those where `χ` is unramified and `a` is a unit.
-  have h_fin (χ : QZChar Γ) (a : (𝔸f K)ˣ) :
-      ∀ᶠ v : FinPlace K in .cofinite, abelianLift χ (artinAt Γ v (ideleAt v a)) = 1 := by
-    filter_upwards [finite_ramified (Ω := Ω) (isOpen_ker χ),
-      (Filter.eventually_cofinite.2 (finite_setOf_valued_val_ne_one a) :
-        ∀ᶠ v : FinPlace K in .cofinite, Valued.v (a.val v) = 1)]
-      with v h_unr (hv : Valued.v (a.val v) = 1)
-    exact (v.isPlaceOver_placeOver.artinAt_units_trivial_iff_inertiaGroup_le χ).2
-      (h_unr _ v.isPlaceOver_placeOver) _ hv
   -- The product is multiplicative in `χ` and in `a`, so by Pontryagin duality
   -- (`exists_hom_abelianLift_eq`) it comes from a homomorphism.
   let F (a : (𝔸f K)ˣ) (χ : QZChar Γ) : Multiplicative QZ :=
     ∏ᶠ v : FinPlace K, abelianLift χ (artinAt Γ v (ideleAt v a))
   have h_add (a : (𝔸f K)ˣ) (χ ξ : QZChar Γ) : F a (χ + ξ) = F a χ * F a ξ := by
-    refine (finprod_congr fun v ↦ ?_).trans (finprod_mul_distrib (h_fin χ a) (h_fin ξ a))
+    refine (finprod_congr fun v ↦ ?_).trans
+      (finprod_mul_distrib (finite_mulSupport_artinAt χ a) (finite_mulSupport_artinAt ξ a))
     -- On the class of `g` both sides are `χ g + ξ g`, by definition.
     exact (artinAt Γ v _).inductionOn fun _ ↦ rfl
   have h_mul (a b : (𝔸f K)ˣ) (χ : QZChar Γ) : F (a * b) χ = F a χ * F b χ := by
-    simpa [F] using finprod_mul_distrib (h_fin χ a) (h_fin χ b)
+    simpa [F] using finprod_mul_distrib (finite_mulSupport_artinAt χ a)
+      (finite_mulSupport_artinAt χ b)
   have h_hom : ∃ f : (𝔸f K)ˣ →* TopologicalAbelianization Γ,
       ∀ (χ : QZChar Γ) (a : (𝔸f K)ˣ), abelianLift χ (f a) = F a χ :=
     exists_hom_abelianLift_eq
@@ -305,10 +315,8 @@ lemma artinMap_map_equiv {Δ : Type} [Group Δ] [TopologicalSpace Δ]
     artinMap Γ (x.map (adeleMap e.toRingHom).toMonoidHom) = g := by
   let : Algebra K L := e.symm.toRingHom.toAlgebra
   -- The degree-one norm inverts the inclusion induced by the inverse isomorphism.
-  have back : finAdeleIncl K L (adeleMap e.toRingHom x.val) = x.val := by
-    change adeleMap e.symm.toRingHom (adeleMap e.toRingHom x.val) = x.val
-    rw [adeleMap_adeleMap, show e.symm.toRingHom.comp e.toRingHom = RingHom.id L by
-      ext a; exact e.symm_apply_apply a, adeleMap_id]
+  have back : finAdeleIncl K L (adeleMap e.toRingHom x.val) = x.val :=
+    adeleMap_ringEquiv_symm_apply_apply e x.val
   have norm : x.map (adeleNorm K L) = x.map (adeleMap e.toRingHom).toMonoidHom := by
     apply Units.ext
     change adeleNorm K L x.val = adeleMap e.toRingHom x.val

@@ -6,6 +6,9 @@ import Mathlib.Algebra.Order.Monoid.Unbundled.Units
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.NumberTheory.Multiquadratic.Quadratic.AmbiguousClassNumber
+import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
+import TauCeti.NumberTheory.NumberField.Quadratic.TotalRamification
 public import Lib.CM.ConjugateCurve
 public import Lib.ClassField.HeckeL.EulerProduct
 public import Lib.General.Algebra.AdicCompletion
@@ -111,60 +114,26 @@ lemma eq_d_of_span_eq_sq {p : ℕ} (hp : Fact p.Prime) (C : Ideal (𝓞 (QuadFie
 /-- The class number of `K = ℚ(√-d)` is odd for a prime `d ≡ 7 mod 8`: squaring permutes the class
 group.
 
-This is Gauss's genus theory in this case, but proved directly, without that theory, from
-`eq_d_of_span_eq_sq` (only `d` ramifies). -/
+This is Gauss's genus theory in this case, deduced from Tau Ceti's ambiguous class number formula
+and `eq_d_of_span_eq_sq` (only `d` ramifies). -/
 lemma classGroup_sq_bijective :
     Function.Bijective fun c : ClassGroup (𝓞 (QuadField d)) ↦ c ^ 2 := by
-  -- Let `I ^ 2 = (α)`, `n = N I` and `J = (star α + n) * I`. Then `J ^ 2 = (N J)`. Write
-  -- `N J = s ^ 2 * r` with `r` squarefree: `(r)` is a square, so only the ramified prime `d` can
-  -- divide `r`. Hence `J`, and with it `I`, is principal.
-  suffices h_kernel : ∀ c : ClassGroup (𝓞 (QuadField d)), c ^ 2 = 1 → c = 1 from
-    ((injective_iff_map_eq_one
-      (powMonoidHom (α := ClassGroup (𝓞 (QuadField d))) 2)).2 h_kernel).bijective_of_finite
-  refine mk0_surjective.forall.2 ?_
-  rintro ⟨I, hI⟩ h_sq
-  obtain ⟨α, hα : I ^ 2 = span {α}⟩ := (mk0_eq_one_iff _).1 ((map_pow mk0 _ 2).trans h_sq)
-  have hn : I.absNorm ≠ 0 := absNorm_ne_zero_of_nonZeroDivisors ⟨I, hI⟩
-  -- Choose the sign of `α` so that `J ≠ 0`: `star α + n = 0 = -star α + n` would give `n = 0`.
-  wlog h_ne : star α + I.absNorm ≠ 0 generalizing α with H
-  · exact H (-α) (by simp [hα]) (by grind [star_neg, Nat.cast_eq_zero])
-  set J : Ideal (𝓞 (QuadField d)) := span {star α + I.absNorm} * I with hJ_def
-  have hJ_ne : J.absNorm ≠ 0 := by simp [hJ_def, h_ne, hn]
-  obtain ⟨r, s, -, hs_pos : 0 < s, h_norm : s ^ 2 * r = J.absNorm, hr⟩ :=
-    sq_mul_squarefree_of_pos hJ_ne.bot_lt
-  have hs : s ≠ 0 := hs_pos.ne'
-  have hJ : J ^ 2 = span {(s : 𝓞 (QuadField d))} ^ 2 * span {(r : 𝓞 (QuadField d))} := by
-    have hα_norm : I.absNorm ^ 2 = α * star α := by simp [← absNorm_span_eq_mul_star, ← hα]
-    have hJ_norm : s ^ 2 * r = (star α + I.absNorm) * (α + I.absNorm) * I.absNorm := by
-      rw_mod_cast [h_norm]
-      simp [hJ_def, absNorm_span_eq_mul_star, -absNorm_span_singleton]
-    have hJ_gen : (star α + I.absNorm) ^ 2 * α = s ^ 2 * r := by
-      linear_combination -(star α + I.absNorm) * hα_norm - hJ_norm
-    simp [hJ_def, hα, span_mul_span, hJ_gen, mul_pow, span_singleton_pow]
-  obtain ⟨B, hB⟩ : span {(s : 𝓞 (QuadField d))} ∣ J :=
-    (UniqueFactorizationMonoid.pow_dvd_pow_iff_dvd two_ne_zero).1 ⟨_, hJ⟩
-  -- `(r) = B ^ 2`; a prime factor `p` of `r` is prime to `r / p`, so `(p)` is a square and `p = d`.
-  have h_prime {p : ℕ} (hp : p.Prime) : p ∣ r → p = d := by
-    rintro ⟨k, rfl⟩
-    rw [hB, mul_pow, Nat.cast_mul, ← span_singleton_mul_span_singleton] at hJ
-    have h_mul : span {(p : 𝓞 (QuadField d))} * span {(k : 𝓞 (QuadField d))} = B ^ 2 :=
-      (mul_left_cancel₀ (pow_ne_zero 2 (by simpa using hs)) hJ).symm
-    obtain ⟨C, hC⟩ := exists_eq_pow_of_mul_eq_pow_of_coprime
-      ((isCoprime_span_singleton_iff _ _).2 (coprime_of_squarefree_mul hr).cast) h_mul
-    exact eq_d_of_span_eq_sq ⟨hp⟩ C hC
-  -- So `r` is a power `d ^ m`, and `(r)` is a square: take square roots in `hJ`.
-  set m : ℕ := r.primeFactorsList.length
-  have hr_span : span {(r : 𝓞 (QuadField d))} = span {sqrtNegDInt d ^ m} ^ 2 := by
-    rw [eq_prime_pow_of_unique_prime_dvd hr.ne_zero h_prime, span_singleton_pow, ← pow_mul']
-    simp [m, pow_mul, sqrtNegDInt_sq, ← span_singleton_pow]
-  have hJ_span : J = span {s * sqrtNegDInt d ^ m} := by
-    rwa [hr_span, ← mul_pow, pow_left_inj two_ne_zero, span_singleton_mul_span_singleton] at hJ
-  -- The generator of `J` is a multiple `(star α + n) * w`; cancel to get `I = (w)`.
-  obtain ⟨w, hw : s * sqrtNegDInt d ^ m = (star α + I.absNorm) * w⟩ :=
-    span_singleton_le_span_singleton.1 (hJ_span.ge.trans mul_le_left)
-  refine (mk0_eq_one_iff _).2 ⟨w, ?_⟩
-  change I = span {w}
-  simpa [hJ_def, hw, ← span_singleton_mul_span_singleton, h_ne] using hJ_span
+  obtain ⟨θ, a, hmin, hgen, hsf, ha⟩ :=
+    exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top_of_isTotallyComplex (finrank_eq_two d)
+  have h_ram : ramifiedPrimes (QuadField d) ⊆ {d} := fun p hp ↦ by
+    have : Fact p.Prime := ⟨prime_of_mem_ramifiedPrimes hp⟩
+    obtain ⟨𝔭, _, _⟩ :=
+      (inferInstance : Nonempty ((span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 (QuadField d))))
+    have h_sq := map_span_eq_sq_of_mem_ramifiedPrimes (finrank_eq_two d) hp 𝔭
+    exact eq_d_of_span_eq_sq inferInstance 𝔭 (by simpa [Ideal.map_span] using h_sq)
+  have h_ncard : (ramifiedPrimes (QuadField d)).ncard ≤ 1 :=
+    (Set.ncard_le_ncard h_ram).trans_eq (Set.ncard_singleton d)
+  have h_card : Nat.card {C : ClassGroup (𝓞 (QuadField d)) // C ^ 2 = 1} = 1 := by
+    rw [TauCeti.Multiquadratic.natCard_classGroup_sq_eq_one_eq_two_pow hmin hgen hsf ha,
+      Nat.sub_eq_zero_of_le h_ncard, pow_zero]
+  -- The squaring map has trivial kernel, so it permutes the finite class group.
+  let sq := powMonoidHom (α := ClassGroup (𝓞 (QuadField d))) 2
+  exact (sq.ker_eq_bot_iff.mp (sq.ker.eq_bot_of_card_eq h_card)).bijective_of_finite
 
 open scoped Classical in
 /-- Let `w` and `J` be the primes of `K` above the prime number `p`, either equal and of norm
@@ -644,54 +613,6 @@ lemma QuadField.exists_mk_eq_and_prod_eq_one :
   refine ⟨fun 𝒞 ↦ 𝔟 (𝒞 ^ 2) / 𝔟 𝒞, fun 𝒞 ↦ by simp [h𝔟, sq], ?_⟩
   rw [prod_div_distrib, classGroup_sq_bijective.prod_comp 𝔟, div_self']
 
-/-- Let the lattice of `D 𝒞` be `μ 𝒞 • 𝔠 𝒞 • Λ`, with `Λ` the lattice of `C` and ideals `𝔠 𝒞` of
-product `(1)`, and let `u` be a `12 h`-th root of `∏ (μ 𝒞)¹² disc (D 𝒞)`, where `h` is the class
-number and `disc = a₁⁴ - 64`. For an automorphism `σ` of `ℂ` over `K`, the product of
-`area · |disc|^(1/6)` over the conjugates of the `D 𝒞` is `(area (Λ^σ) |σ u|²)^h`, with `Λ^σ` the
-lattice of `C.galConjugate σ`. -/
-lemma CMLattice.prod_area_mul_norm_disc_galConjugate (σ : Gal(ℂ/QuadField d)) {C : CMLattice d}
-    {D : ClassGroup (𝓞 (QuadField d)) → CMLattice d} {μ : ClassGroup (𝓞 (QuadField d)) → ℂˣ}
-    {𝔠 : ClassGroup (𝓞 (QuadField d)) →
-      (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
-    (hD : ∀ 𝒞 : ClassGroup (𝓞 (QuadField d)),
-      (D 𝒞).latticeModule = scaledIdeal d (μ 𝒞, 𝔠 𝒞) * C.latticeModule)
-    (h_prod : ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), 𝔠 𝒞 = 1) {u : ℂ}
-    (hu : u ^ (12 * classNumber (QuadField d)) =
-      ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), μ 𝒞 ^ 12 * ((D 𝒞).a₁ ^ 4 - 64)) :
-    ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)),
-        ((D 𝒞).galConjugate σ).area * ‖((D 𝒞).galConjugate σ).a₁ ^ 4 - 64‖ ^ (6⁻¹ : ℝ) =
-      ((C.galConjugate σ).area * ‖σ u‖ ^ 2) ^ classNumber (QuadField d) := by
-  -- The conjugate of `D 𝒞` has the lattice `σ(μ 𝒞) • 𝔠 𝒞 • Λ^σ`, hence the area
-  -- `|σ(μ 𝒞)|² N(𝔠 𝒞) area (Λ^σ)`, and the norms have product `1`. Compare sixth powers.
-  obtain ⟨x, hx⟩ := (C.galConjugate σ).exists_latticeModule_eq_scaledIdeal
-  set A : ℝ := (C.galConjugate σ).area with hA
-  have hA_pos : 0 < A := area_pos _
-  have h_area (𝒞 : ClassGroup (𝓞 (QuadField d))) :
-      ((D 𝒞).galConjugate σ).area = ‖σ (μ 𝒞)‖ ^ 2 * absNorm (𝔠 𝒞).val * A := by
-    have h_lattice : ((D 𝒞).galConjugate σ).latticeModule =
-        scaledIdeal d (((μ 𝒞).map σ, 𝔠 𝒞) * x) := by
-      rw [latticeModule_galConjugate_eq_mul σ (hD 𝒞), hx, map_mul]
-    simp [hA, area_eq_of_eq_scaledIdeal h_lattice, area_eq_of_eq_scaledIdeal hx, field]
-  have h_norm : ∏ 𝒞, (absNorm (𝔠 𝒞).val : ℝ) = 1 := by
-    simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]
-  have h_root : ‖σ u‖ ^ (12 * classNumber (QuadField d)) = ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)),
-      ‖σ (μ 𝒞)‖ ^ 12 * ‖((D 𝒞).galConjugate σ).a₁ ^ 4 - 64‖ := by
-    rw [← norm_pow, ← map_pow, hu]
-    simp [galConjugate_a₁, map_ofNat]
-  have h_sixth {r : ℝ} (hr : 0 ≤ r) : (r ^ (6⁻¹ : ℝ)) ^ 6 = r :=
-    mod_cast rpow_inv_natCast_pow hr (by norm_num : 6 ≠ 0)
-  refine (pow_left_inj₀ (prod_nonneg fun 𝒞 _ ↦ mul_nonneg (area_pos _).le (by positivity))
-    (by positivity) (by norm_num : 6 ≠ 0)).1 ?_
-  calc (∏ 𝒞, ((D 𝒞).galConjugate σ).area * ‖((D 𝒞).galConjugate σ).a₁ ^ 4 - 64‖ ^ (6⁻¹ : ℝ)) ^ 6
-      = ∏ 𝒞, (absNorm (𝔠 𝒞).val : ℝ) ^ 6 * A ^ 6 *
-          (‖σ (μ 𝒞)‖ ^ 12 * ‖((D 𝒞).galConjugate σ).a₁ ^ 4 - 64‖) := by
-        rw [← prod_pow]
-        exact prod_congr rfl fun 𝒞 _ ↦ by rw [mul_pow, h_area, h_sixth (norm_nonneg _)]; ring
-    _ = (A ^ 6) ^ classNumber (QuadField d) * ‖σ u‖ ^ (12 * classNumber (QuadField d)) := by
-        rw [prod_mul_distrib, prod_mul_distrib, prod_pow, h_norm, ← h_root]
-        simp [classNumber]
-    _ = ((A * ‖σ u‖ ^ 2) ^ classNumber (QuadField d)) ^ 6 := by ring
-
 /-- The formula of Chowla and Selberg, with a unit: for a CM lattice `C` for `K = ℚ(√-d)` there is
 a number `u`, a unit at every `p`-adic place `ιₚ : ℂ → ℂ_p`, such that for the automorphisms `σ` of
 `ℂ` over `K` the lattices `σ(u) Λ^σ`, `Λ^σ` the lattice of `C.galConjugate σ`, all have the area
@@ -726,35 +647,53 @@ lemma CMLattice.chowla_selberg (C : CMLattice d) :
       Real.log ((E 𝒞).area / (2 / √d) / π ^ 2) - Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
         classNumber (QuadField d) * (2 * eulerMascheroniConstant - chowlaSelbergConst d) :=
     sum_kronecker_terms hE (by simp [h_class, ← eq_mul_inv_iff_mul_eq])
-  -- the mean of `log (area · |disc|^(1/6))` over the `E 𝒞` is the logarithm of the left side `B`
-  set B : ℝ := (C.galConjugate σ).area * ‖σ u‖ ^ 2
-  have h_product : ∏ 𝒞, (E 𝒞).area * ‖(E 𝒞).a₁ ^ 4 - 64‖ ^ (6⁻¹ : ℝ) =
-      B ^ classNumber (QuadField d) :=
-    prod_area_mul_norm_disc_galConjugate σ hD h_prod hu
-  have h_area (𝒞 : ClassGroup (𝓞 (QuadField d))) : (E 𝒞).area ≠ 0 := (area_pos _).ne'
-  have h_disc (𝒞 : ClassGroup (𝓞 (QuadField d))) : 0 < ‖(E 𝒞).a₁ ^ 4 - 64‖ :=
-    norm_pos_iff.2 (by simpa [← disc_eq] using weierstrass_disc_ne_zero _)
+  -- the mean of `log (area · |disc|^(1/6))` over the `E 𝒞` is `log (area (Λ^σ) * ‖σ u‖ ^ 2)`
+  have h_norm : ∏ 𝒞, (absNorm (𝔠 𝒞).val : ℝ) = 1 := by
+    simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]
+  have h_norm_ne (𝒞 : ClassGroup (𝓞 (QuadField d))) : (absNorm (𝔠 𝒞).val : ℝ) ≠ 0 :=
+    prod_ne_zero_iff.1 (h_norm.trans_ne one_ne_zero) 𝒞 (mem_univ 𝒞)
+  have h_log_norm : ∑ 𝒞, Real.log (absNorm (𝔠 𝒞).val : ℝ) = 0 := by
+    rw [← Real.log_prod fun 𝒞 _ ↦ h_norm_ne 𝒞, h_norm, Real.log_one]
+  have h_log_area (𝒞 : ClassGroup (𝓞 (QuadField d))) :
+      Real.log (E 𝒞).area = 2 * Real.log ‖σ (μ 𝒞)‖ + Real.log (absNorm (𝔠 𝒞).val : ℝ) +
+        Real.log (C.galConjugate σ).area := by
+    have h_area : (E 𝒞).area = ‖σ (μ 𝒞)‖ ^ 2 * absNorm (𝔠 𝒞).val * (C.galConjugate σ).area := by
+      simp [area_eq_of_eq_scaledIdeal (hE 𝒞), area_eq_of_eq_scaledIdeal hx, field]
+    rw [h_area, Real.log_mul (mul_ne_zero (by simp) (h_norm_ne 𝒞)) (area_pos _).ne',
+      Real.log_mul (by simp) (h_norm_ne 𝒞), Real.log_pow, Nat.cast_ofNat]
+  have h_log_u : 12 * (classNumber (QuadField d) : ℝ) * Real.log ‖σ u‖ =
+      ∑ 𝒞, (12 * Real.log ‖σ (μ 𝒞)‖ + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖) := by
+    have h_disc (𝒞 : ClassGroup (𝓞 (QuadField d))) : ‖(E 𝒞).a₁ ^ 4 - 64‖ ≠ 0 :=
+      norm_ne_zero_iff.2 (by simpa [← disc_eq] using weierstrass_disc_ne_zero _)
+    have h_root : ‖σ u‖ ^ (12 * classNumber (QuadField d)) =
+        ∏ 𝒞, ‖σ (μ 𝒞)‖ ^ 12 * ‖(E 𝒞).a₁ ^ 4 - 64‖ := by
+      rw [← norm_pow, ← map_pow, hu]
+      simp [E, galConjugate_a₁, map_ofNat]
+    have h_log_root := congrArg Real.log h_root
+    rw [Real.log_prod fun 𝒞 _ ↦ mul_ne_zero (by simp) (h_disc 𝒞)] at h_log_root
+    simpa [Real.log_pow, Real.log_mul, h_disc, mul_assoc] using h_log_root
   have h_mean : ∑ 𝒞, (Real.log (E 𝒞).area + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
-      classNumber (QuadField d) * Real.log B := by
-    rw [← Real.log_pow, ← h_product,
-      log_prod fun 𝒞 _ ↦ mul_ne_zero (h_area 𝒞) (rpow_pos_of_pos (h_disc 𝒞) _).ne']
-    simp [Real.log_mul, log_rpow, h_area, h_disc, (rpow_pos_of_pos (h_disc _) _).ne',
-      div_eq_inv_mul]
+      classNumber (QuadField d) * (Real.log (C.galConjugate σ).area + 2 * Real.log ‖σ u‖) := by
+    simp only [h_log_area, sum_add_distrib, ← mul_sum, ← sum_div, sum_const, nsmul_eq_mul,
+      Finset.card_univ, classNumber, h_log_norm] at h_log_u ⊢
+    linear_combination -h_log_u / 6
   have hd_pos : 0 < d := NeZero.pos d
-  have h_log : Real.log B = chowlaSelbergConst d + Real.log (2 / √d) + 2 * Real.log π := by
+  have h_log : Real.log (C.galConjugate σ).area + 2 * Real.log ‖σ u‖ =
+      chowlaSelbergConst d + Real.log (2 / √d) + 2 * Real.log π := by
     have h_term (𝒞 : ClassGroup (𝓞 (QuadField d))) : Real.log ((E 𝒞).area / (2 / √d) / π ^ 2) =
         Real.log (E 𝒞).area - Real.log (2 / √d) - 2 * Real.log π := by
-      simp [log_div, h_area, hd_pos.ne', pi_ne_zero]
+      simp [log_div, (area_pos _).ne', hd_pos.ne', pi_ne_zero]
     refine mul_left_cancel₀ (Nat.cast_ne_zero.2 (classNumber_ne_zero (QuadField d))) ?_
     rw [← h_mean]
     simp only [h_term, sum_sub_distrib, sum_add_distrib, sum_const, nsmul_eq_mul,
       Finset.card_univ, classNumber] at h_kronecker ⊢
     linear_combination -h_kronecker
-  have hB_pos : 0 < B := by
-    refine mul_pos (area_pos _) (pow_pos (norm_pos_iff.2 ((map_ne_zero σ).2 ?_)) 2)
+  have hu_pos : 0 < ‖σ u‖ := by
+    refine norm_pos_iff.2 ((map_ne_zero σ).2 ?_)
     rintro rfl
     simpa [h_pos.ne', prod_eq_zero_iff, ← disc_eq, ↓weierstrass_disc_ne_zero] using hu.symm
-  rw [← Real.exp_log hB_pos, h_log]
+  rw [← Real.exp_log (area_pos _), ← Real.exp_log (pow_pos hu_pos 2), ← Real.exp_add,
+    Real.log_pow, Nat.cast_ofNat, h_log]
   simp [field, Real.exp_add, two_mul, Real.exp_log, hd_pos, pi_pos, one_add_one_eq_two]
 
 end New

@@ -429,6 +429,73 @@ lemma absIntegrallyClosedSubrings.IsSplitting.exists_map_eq_and_map_eq
       (Set.ext fun p ↦ (LocallyConstant.congr_fun hxy p).congr_left)
   exact ⟨f, LocallyConstant.ext hf₁, LocallyConstant.ext hf₂⟩
 
+/-- For a splitting `B` into `B₁` and `B₂` generating `B₃` (`IsSplitting`) in
+`absIntegrallyClosedSubrings γ` over a field `K` (with `γ : D →+* K`, an ideal `J` of `D`, total
+divisibility in `D`, and a prime `ℓ` invertible in `D`), with each ring an algebra over the smaller
+ones through the inclusion, the sequence `0 → C B → C B₁ × C B₂ → C B₃ → 0` is exact whenever `B₃`
+is the localisation of `B₁` away from `t₁ ∈ B₁` and of `B₂` away from `t₂ ∈ B₂`, the images of
+`t₁` and `t₂` in `B₃` satisfy `t₁ * t₂ = 1`, `B₃` is integral over `B[t₁, t₂]`, and either `B` is
+local (`IsAbsIntegrallyClosedLocal`) or some `b ∈ B` satisfies `b * (1 - t₁) = 1` in `B₁`,
+`(b - 1) * (t₂ - 1) = 1` in `B₂`, `B₁ = B[1 / b]`, and `IsLineChartCase (extendedIdeal J γ B) b`
+(the line-chart condition for `b` modulo `J B`). Here `C S` is the group of locally constant
+functions `Spec (S / J S) → ZMod ℓ`, the first map is the pair of pull-backs and the second is
+their difference. -/
+private lemma absIntegrallyClosedSubrings.IsSplitting.isMayerVietorisExact_of_away
+    [PreValuationRing D] (hℓ : IsUnit (ℓ : D)) (h_split : IsSplitting B B₁ B₂ B₃)
+    [Fact (B.val ≤ B₁.val)] [Fact (B.val ≤ B₂.val)] [Fact (B₁.val ≤ B₃.val)]
+    [Fact (B₂.val ≤ B₃.val)] [Fact (B.val ≤ B₃.val)]
+    (t₁ : B₁.val) (t₂ : B₂.val) [Away t₁ B₃.val] [Away t₂ B₃.val]
+    (h_mul : algebraMap B₁.val B₃.val t₁ * algebraMap B₂.val B₃.val t₂ = 1)
+    (h_integral : ∀ x : B₃.val,
+      IsIntegral (Algebra.adjoin B.val
+        {algebraMap B₁.val B₃.val t₁, algebraMap B₂.val B₃.val t₂}) x)
+    (h_cases : (∃ b : B.val, algebraMap B.val B₁.val b * (1 - t₁) = 1 ∧
+        (algebraMap B.val B₂.val b - 1) * (t₂ - 1) = 1 ∧ Away b B₁.val ∧
+        IsLineChartCase (extendedIdeal J γ B) b) ∨
+      IsAbsIntegrallyClosedLocal B.val) :
+    IsMayerVietorisExact (quotientFunctor J γ ⋙ locConstSpec ⟨ZMod ℓ⟩)
+      h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le := by
+  -- The spectra of `B₁`, `B₂` modulo `J` cover that of `B`, which gives exactness on the left;
+  -- `exists_eq_basicOpen_of_isClopen_of_preimage_eq` gives it in the middle and
+  -- `exists_eq_locConstSpec_map_sub_map` on the right.
+  have hB_aic : IsAbsIntegrallyClosed B.val := absIntegrallyClosedSubrings.isAbsIntegrallyClosed B
+  have hB₁_aic : IsAbsIntegrallyClosed B₁.val :=
+    absIntegrallyClosedSubrings.isAbsIntegrallyClosed B₁
+  have hB₂_aic : IsAbsIntegrallyClosed B₂.val :=
+    absIntegrallyClosedSubrings.isAbsIntegrallyClosed B₂
+  -- the extensions of `J B` to `B₁`, `B₂`, `B₃` are `J B₁`, `J B₂`, `J B₃`
+  have h_ideal₁ : (extendedIdeal J γ B).map (algebraMap B.val B₁.val) = extendedIdeal J γ B₁ :=
+    map_extendedIdeal J γ h_split.lt_left.le
+  have h_ideal₂ : (extendedIdeal J γ B).map (algebraMap B.val B₂.val) = extendedIdeal J γ B₂ :=
+    map_extendedIdeal J γ h_split.lt_right.le
+  have h_ideal₃ : (extendedIdeal J γ B).map (algebraMap B.val B₃.val) = extendedIdeal J γ B₃ :=
+    map_extendedIdeal J γ (h_split.lt_left.le.trans h_split.left_le)
+  -- `J B₁` and `J B₂` map into `J B₃`
+  have h_le₁ : extendedIdeal J γ B₁ ≤ (extendedIdeal J γ B₃).comap (algebraMap B₁.val B₃.val) :=
+    map_le_of_le_comap le_comap_map
+  have h_le₂ : extendedIdeal J γ B₂ ≤ (extendedIdeal J γ B₃).comap (algebraMap B₂.val B₃.val) :=
+    map_le_of_le_comap le_comap_map
+  -- an element of `K` that lies in `B₁` and in `B₂` lies in `B`
+  have h_onto (x : B₁.val) (y : B₂.val)
+      (hxy : algebraMap B₁.val B₃.val x = algebraMap B₂.val B₃.val y) :
+      (x, y) ∈ Set.range (algebraMap B.val (B₁.val × B₂.val)) :=
+    mem_range_algebraMap_prod_of_inf_eq h_split.inf_eq x y hxy
+  refine
+    { eq_zero := h_split.eq_zero_of_map_eq_zero J
+      exists_glue := h_split.exists_map_eq_and_map_eq J fun X₁ X₂ hX₁ hX₂ h_eq ↦ ?_
+      exists_eq_sub := exists_eq_locConstSpec_map_sub_map (extendedIdeal J γ B) t₁ t₂ h_mul
+        h_integral (isUnit_natCast_of_isUnit hℓ B) h_cases (exists_mem_extendedIdeal_dvd J γ B)
+        h_ideal₁ h_ideal₂ h_ideal₃ h_le₁ h_le₂ }
+  -- Compatible clopens of the two charts are the basic opens of one `k ∈ B`.
+  obtain ⟨k, hkX₁, hkX₂⟩ : ∃ k : B.val,
+      X₁ = (basicOpen (algebraMap B.val (B₁.val ⧸ extendedIdeal J γ B₁) k)).carrier ∧
+      X₂ = (basicOpen (algebraMap B.val (B₂.val ⧸ extendedIdeal J γ B₂) k)).carrier :=
+    exists_eq_basicOpen_of_isClopen_of_preimage_eq (extendedIdeal J γ B) t₁ t₂ h_mul h_integral
+      h_onto (exists_mem_extendedIdeal_dvd J γ B) h_ideal₁ h_ideal₂ h_ideal₃ h_le₁ h_le₂
+      hX₁ hX₂ h_eq
+  exact ⟨(basicOpen (Ideal.Quotient.mk (extendedIdeal J γ B) k)).carrier, isOpen_basicOpen,
+    hkX₁, hkX₂⟩
+
 end Splitting
 
 /-- Let `K` be algebraically closed, `γ : D →+* K` a ring map, `J` an ideal of `D`, `ℓ` a prime
@@ -447,9 +514,7 @@ lemma absIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExact [IsAlg
         h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le := by
   -- Choose `t` with `t, t⁻¹ ∉ B`, in one of the cases that `exists_eq_locConstSpec_map_sub_map`
   -- allows. Let `B₁`, `B₂` be the integral closures of `B[t]` and `B[t⁻¹]`, and `B₃` the ring they
-  -- generate. The spectra of `B₁`, `B₂` modulo `J` cover that of `B`, which gives exactness on the
-  -- left; `exists_eq_basicOpen_of_isClopen_of_preimage_eq` gives it in the middle and
-  -- `exists_eq_locConstSpec_map_sub_map` on the right.
+  -- generate. Then `isMayerVietorisExact_of_away` gives the Mayer–Vietoris sequence.
   have hB_aic : IsAbsIntegrallyClosed B.val := absIntegrallyClosedSubrings.isAbsIntegrallyClosed B
   obtain ⟨t, ht, ht_inv, h_case⟩ : ∃ t : K, t ∉ B.val ∧ t⁻¹ ∉ B.val ∧
       ((∃ b : B.val, b * (1 - t) = 1 ∧ IsLineChartCase (extendedIdeal J γ B) b) ∨
@@ -481,8 +546,7 @@ lemma absIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExact [IsAlg
     hS₁_aic.of_isLocalization (.powers t₁)⟩
   have h_split : IsSplitting B B₁ B₂ B₃ :=
     isSplitting_of_integralClosureAdjoin ht ht_inv rfl rfl rfl
-  -- The hypotheses of `exists_eq_basicOpen_of_isClopen_of_preimage_eq` and
-  -- `exists_eq_locConstSpec_map_sub_map`.
+  -- The hypotheses of `isMayerVietorisExact_of_away`.
   have h_mul : algebraMap S₁ S₃ t₁ * algebraMap S₂ S₃ t₂ = 1 := Subtype.ext (mul_inv_cancel₀ ht_ne)
   have h_cases : (∃ b : B.val, algebraMap B.val S₁ b * (1 - t₁) = 1 ∧
         (algebraMap B.val S₂ b - 1) * (t₂ - 1) = 1 ∧ Away b S₁ ∧
@@ -495,40 +559,12 @@ lemma absIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExact [IsAlg
     -- `S₁ = B[1 / b]`, since `b⁻¹ = 1 - t`.
     have h_away : Away b S₁ := hB_aic.isLocalization_away_integralClosureAdjoin (h := hB_le₁) b hb
     exact ⟨b, Subtype.ext hb, Subtype.ext hb_sub, h_away, hb_case⟩
-  -- the extensions of `J B` to `S₁`, `S₂`, `S₃` are `J B₁`, `J B₂`, `J B₃`
-  have h_ideal₁ : (extendedIdeal J γ B).map (algebraMap B.val S₁) = extendedIdeal J γ B₁ :=
-    map_extendedIdeal J γ h_split.lt_left.le
-  have h_ideal₂ : (extendedIdeal J γ B).map (algebraMap B.val S₂) = extendedIdeal J γ B₂ :=
-    map_extendedIdeal J γ h_split.lt_right.le
-  have h_ideal₃ : (extendedIdeal J γ B).map (algebraMap B.val S₃) = extendedIdeal J γ B₃ :=
-    map_extendedIdeal J γ (h_split.lt_left.le.trans h_split.left_le)
-  -- `J B₁` and `J B₂` map into `J B₃`
-  have h_le₁ : extendedIdeal J γ B₁ ≤ (extendedIdeal J γ B₃).comap (algebraMap S₁ S₃) :=
-    map_le_of_le_comap le_comap_map
-  have h_le₂ : extendedIdeal J γ B₂ ≤ (extendedIdeal J γ B₃).comap (algebraMap S₂ S₃) :=
-    map_le_of_le_comap le_comap_map
   -- `S₃` is integral over `B[t, t⁻¹]`
   have h_integral (x : S₃) :
       IsIntegral (Algebra.adjoin B.val {algebraMap S₁ S₃ t₁, algebraMap S₂ S₃ t₂}) x :=
     isIntegral_adjoin_pair_of_le_sup (algebraMap S₁ S₃ t₁) (algebraMap S₂ S₃ t₂) le_rfl x
-  -- an element of `K` that lies in `S₁` and in `S₂` lies in `B`
-  have h_onto (x : S₁) (y : S₂) (hxy : algebraMap S₁ S₃ x = algebraMap S₂ S₃ y) :
-      (x, y) ∈ Set.range (algebraMap B.val (S₁ × S₂)) :=
-    mem_range_algebraMap_prod_of_inf_eq h_split.inf_eq x y hxy
-  refine ⟨B₁, B₂, B₃, h_split,
-    { eq_zero := h_split.eq_zero_of_map_eq_zero J
-      exists_glue := h_split.exists_map_eq_and_map_eq J fun X₁ X₂ hX₁ hX₂ h_eq ↦ ?_
-      exists_eq_sub := exists_eq_locConstSpec_map_sub_map (extendedIdeal J γ B) t₁ t₂ h_mul
-        h_integral (isUnit_natCast_of_isUnit hℓ B) h_cases (exists_mem_extendedIdeal_dvd J γ B)
-        h_ideal₁ h_ideal₂ h_ideal₃ h_le₁ h_le₂ }⟩
-  -- Compatible clopens of the two charts are the basic opens of one `k ∈ B`.
-  obtain ⟨k, hkX₁, hkX₂⟩ : ∃ k : B.val,
-      X₁ = (basicOpen (algebraMap B.val (S₁ ⧸ extendedIdeal J γ B₁) k)).carrier ∧
-      X₂ = (basicOpen (algebraMap B.val (S₂ ⧸ extendedIdeal J γ B₂) k)).carrier :=
-    exists_eq_basicOpen_of_isClopen_of_preimage_eq (extendedIdeal J γ B) t₁ t₂ h_mul h_integral
-      h_onto
-      (exists_mem_extendedIdeal_dvd J γ B) h_ideal₁ h_ideal₂ h_ideal₃ h_le₁ h_le₂ hX₁ hX₂ h_eq
-  exact ⟨(basicOpen (mk (extendedIdeal J γ B) k)).carrier, isOpen_basicOpen, hkX₁, hkX₂⟩
+  exact ⟨B₁, B₂, B₃, h_split,
+    h_split.isMayerVietorisExact_of_away J hℓ t₁ t₂ h_mul h_integral h_cases⟩
 
 end New.Variety
 

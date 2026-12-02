@@ -99,6 +99,10 @@ class PadicPlace (p : outParam ℕ) [Fact p.Prime] where
 
 export PadicPlace (ιₚ)
 
+/-- The conjugate of a p-adic place of ℂ: precompose its embedding with complex conjugation. -/
+abbrev PadicPlace.conj {l : ℕ} [Fact l.Prime] (j : PadicPlace l) : PadicPlace l :=
+  ⟨j.ιₚ.comp (starRingEnd ℂ)⟩
+
 /-- The valuation ring O_ι ⊂ ℂ of complex numbers whose image under ι : ℂ → ℂ_p has absolute
 value at most 1. -/
 noncomputable abbrev embValRing {p : ℕ} [Fact p.Prime] [ι : PadicPlace p] : ValuationSubring ℂ :=
@@ -631,8 +635,8 @@ open Ideal Submodule
 abbrev nsmulRange (n : ℕ) (X : Type*) [AddCommGroup X] : AddSubgroup X :=
   (nsmulAddMonoidHom (α := X) n).range
 
-variable {X Y S : Type*} [AddCommGroup X] [AddCommGroup Y] [CommRing S] [Module S X] [Module S Y]
-  {p : ℕ}
+variable {X Y S : Type*} [AddCommGroup X] [AddCommGroup Y] [CommSemiring S] [Module S X]
+  [Module S Y] {p : ℕ}
 
 /-- A linear map carries the subgroup `n X` of multiples into `n Y`. -/
 lemma nsmulRange.map_mem (f : X →ₗ[S] Y) {n : ℕ} {x : X} :
@@ -640,8 +644,8 @@ lemma nsmulRange.map_mem (f : X →ₗ[S] Y) {n : ℕ} {x : X} :
   rintro ⟨a, rfl⟩
   exact ⟨f a, (map_nsmul f n a).symm⟩
 
-/-- For a module X over a commutative ring S and natural numbers p and k, the submodule (p)^k · X is
-the subgroup p^k X of multiples. -/
+/-- For a module X over a commutative semiring S and natural numbers p and k, the submodule
+(p)^k · X is the subgroup p^k X of multiples. -/
 lemma nsmulRange.mem_span_pow_smul_top_iff {k : ℕ} {x : X} :
     x ∈ Ideal.span {(p : S)} ^ k • (⊤ : Submodule S X) ↔ x ∈ nsmulRange (p ^ k) X := by
   simp [span_singleton_pow, span_smul_eq, mem_singleton_set_smul, ← Nat.cast_smul_eq_nsmul S,

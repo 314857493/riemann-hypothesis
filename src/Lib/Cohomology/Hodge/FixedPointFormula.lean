@@ -431,7 +431,7 @@ section FixedPointFormula
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory RingHom Ideal TrivSqZeroExt
   CommAlgCat Abelian.Ext H HodgeTest Field
 
-variable {k : Type} [Field k] [CharZero k] {d : ℕ} {W X : CommAlg k ⥤ Type 1}
+variable {k : Type} [Field k] {d : ℕ} {W X : CommAlg k ⥤ Type 1}
 
 /-- The graph of the pair `(u, c)` twisted by `t` in the first factor. For a scalar `t` of `k`
 and maps `u c : W ⟶ X`, it is the natural map `W(A ⊕ M) → X(A ⊕ M) × X(A ⊕ M)` on square-zero
@@ -445,7 +445,6 @@ the image of `z` in `X(A)`. -/
 def constMap (z : X (of k k)) : W ⟶ X where
   app A := ↾fun _ ↦ X.map structureMap z
 
-omit [CharZero k] in
 /-- The universal symbol `symbolClass` in degree `d` is compatible with a change of the base
 field: for a field `E` of characteristic `0` over `k`, the base change to `E` of the symbol over
 `k` is the symbol over `E`. -/
@@ -462,7 +461,6 @@ lemma symbolClass_baseChange {E : Type} [Field E] [Algebra k E] :
   · -- the map of relative chains is the identity
     tauto
 
-omit [CharZero k] in
 /-- Let `U` be an open subfunctor of `X × X` and `x` a point of `W` with values in a square-zero
 extension `A ⊕ M`. If `(u x, c x)` lies in `U`, then so does `scaledGraph t u c x`: the two pairs
 agree modulo `M`, and membership in an open subfunctor is decided modulo a square-zero ideal. -/
@@ -481,7 +479,6 @@ lemma preimage_lift_le_preimage_scaledGraph (t : k) (u c : W ⟶ X) {U : Subfunc
   refine hU.mem_of_isSquareZero C.baseProj fst_surjective_and_kerIdeal_sq_eq_bot _ ?_
   exact (congrArg (fun p ↦ p ∈ U.obj C.baseAlg) base_eq).mpr (U.map C.baseProj hx)
 
-omit [CharZero k] in
 /-- Let `s` be the set of coincidences of `u` and `c` (`IsCoincidenceSet`), `a` a chart of `W`
 with ring `a.coordRing`, and `ζ : a.coordRing ⟶ k` a `k`-point of `a` that lies in `s` and is the
 only point of `s` in `a`. Let `I` be an ideal of `a.coordRing` that cuts out the coincidences in
@@ -510,7 +507,6 @@ lemma ker_le_of_cuts_out_coincidences {u c : W ⟶ X} {s : Finset (W.obj (of k k
     simpa [hκ, hK.nontrivial] using h_le hb_colon
   exact Submodule.colon_eq_top_iff_subset.mp colon_top
 
-omit [CharZero k] in
 /-- Carrying a chart expression along a map of algebras. Let `A` be a chart of `X` and `v` a map
 from `W` to `X`. If `χ` expresses the point `v y` in the coordinates of `A`, then `χ` followed by
 `α : B ⟶ C` expresses the point `v (α y)`. -/
@@ -522,7 +518,6 @@ private lemma map_comp_map_point_eq_app_map_of_map_point_eq {E : Type} [Field E]
   rw [v.naturality_apply, ← h_map]
   exact X.map_comp_apply ..
 
-omit [CharZero k] in
 /-- Off the coincidences, the twisted graph avoids the diagonal. Let every field-valued coincidence
 of `u` and `c` come from a point of the finite set `s`. Then `scaledGraph t u c` maps the
 square-zero points of the complement `offPoints s` of `s` into the complement `offDiagonal X` of
@@ -544,7 +539,6 @@ private lemma offPoints_whisker_le_preimage_scaledGraph [IsSeparatedFunctor X] {
   refine (off_open.preimage _).fieldLocus_le _ fun K α hK ↦ ?_
   exact mem_offDiagonal_of_ne (X := X) hK fun h_eq ↦ hx K α hK (h_field K hK _ h_eq.symm)
 
-omit [CharZero k] in
 /-- The tangent step of the transformation law. `φ`, `ψ` write `u`, `c` on the chart `a` in the
 coordinates `xᵢ` of `A`, `f` is their difference, `ν` a section of
 `a.coordRing ⊕ a.coordRing ^ d → a.coordRing`, and `t du - dc = Q (du - dc)` at
@@ -587,6 +581,8 @@ private lemma apply_tangent_sub_sum_eq_zero {E : Type} [Field E] [Algebra k E]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [map_mul, Matrix.map_apply, AlgHom.commutes, ← μ_snd, hf, Pi.sub_apply, map_sub, map_sub]
   exact congrArg (Q i l * ·) (snd_sub _ _).symm
+
+variable [CharZero k]
 
 /-- The multiplicity at one coincidence. On `O`, the class `δ` (relative to the complement of the
 diagonal) is the symbol of the coordinate differences of the chart `A`; `lift u c` maps the chart
@@ -698,6 +694,78 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
     _ = H.map _ e d (m • HodgeH.map τ symbolClass) :=
       (congrArg _ (map_comp ..)).trans (map_push ..).symm
 
+/-- Let `X` be a functor on algebras over a field `k` of characteristic `0`, let `d : ℕ`, and let
+`δ` be a degree-`d` Hodge class on `X × X` relative to `offDiagonal X`. Over a field `E` extending
+`k`, let `V` be a separated functor on `E`-algebras covered by charts of dimension `d`, let
+`u c : V ⟶ restrictAlg k E ⋙ X` have reduced coincidence set `s` (`IsCoincidenceSet`), let `t : E`,
+and let `n : V(E) → E` give the Jacobian ratio (`HasJacobianRatio`) at each `w ∈ s`. Assume
+`scaledGraph t u c` sends `offPoints s` into `offDiagonal X`, and for every `w ∈ s` there exist a
+chart `A` of `X` and an open `O` of `X × X` containing `(c w, c w)` on which `δ` is the diagonal
+symbol (`IsDiagonalSymbolOn`). Then the pull-back of `δ.baseChange` along `scaledGraph t u c`
+satisfies `IsPointSum s n`. -/
+private lemma isPointSum_map_scaledGraph {E : Type} [Field E] [Algebra k E]
+    {V : CommAlg E ⥤ Type 1} [IsSeparatedFunctor V] [IsChartCovered d V]
+    {u c : V ⟶ restrictAlg k E ⋙ X} {s : Finset (V.obj (of E E))} {t : E}
+    {n : V.obj (of E E) → E} {δ : HodgeH (relFreeAb (offDiagonal X)) d}
+    (hs : IsCoincidenceSet u c s) (hJ : ∀ w ∈ s, HasJacobianRatio u c d t (n w) w)
+    (off_le : (offPoints (s : Set (V.obj (of E E)))).whisker sqZeroExt ≤
+      (((offDiagonal X).whisker (restrictAlg k E)).whisker sqZeroExt).preimage (scaledGraph t u c))
+    (hδ : ∀ w ∈ s, ∃ (A : EtaleChart d X) (O : Subfunctor (X ⊗ X)),
+      IsOpenSubfunctor O ∧
+      (c.app (of E E) w, c.app (of E E) w) ∈ O.obj ((restrictAlg k E).obj (of E E)) ∧
+      IsDiagonalSymbolOn δ A O) :
+    IsPointSum s n (U := offPoints s)
+      (H.map hodgeCoeff ((relFreeAb.map (scaledGraph t u c) off_le :) :
+        sqZeroExt ⋙ relFreeAb (offPoints (X := V) s) ⟶
+          sqZeroExt ⋙ restrictAlg k E ⋙ relFreeAb (offDiagonal X)) d δ.baseChange) := by
+  -- Near `w` the differences `f` of the coordinates of `u` and `c` cut out `w`, and the
+  -- transformation law `symbolClass_transformation` gives the multiplicity `n w`.
+  obtain ⟨h_red, h_coin, h_field⟩ := hs
+  let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
+  intro w hw
+  -- A chart `A` of `X` and an open `O ∋ (c w, c w)`: by `h_near` every point of `O` comes from `A`,
+  -- the differences of its coordinates cut out the diagonal, and `δ` is their symbol.
+  obtain ⟨A, O, hO, hc_mem_O, h_near⟩ := hδ w hw
+  -- A chart `a` of `V` at `w = ζ a.point` that `lift u c` maps into `O` and that avoids `s \ {w}`.
+  have h_open : IsOpenSubfunctor ((O.whisker r).preimage (lift u c :) ⊓ offPoints
+    (s \ {w} : Set _)) :=
+    (hO.whisker_restrictAlg.preimage (lift u c :)).inf isOpenSubfunctor_offPoints
+  have hw_O : (u.app (of E E) w, c.app (of E E) w) ∈ O.obj (r.obj (of E E)) := by
+    rwa [← h_coin w hw]
+  have hw_off : w ∈ (offPoints (X := V) (s \ {w} : Set _)).obj (of E E) := by
+    simp [mem_offPoints_iff, toIsField, ComesFromPoints]
+  obtain ⟨a, ⟨⟨ζ : a.coordRing ⟶ of E E⟩, rfl⟩, ha_O, ha_off⟩ :=
+    h_open.exists_mem_locus_and_point_mem (toIsField E) ⟨hw_O, hw_off⟩
+  -- `φ`, `ψ` express `u`, `c` in the charts; the differences `f` cut out the coincidences.
+  obtain ⟨⟨φ : A.coordRing ⟶ r.obj a.coordRing⟩, hφ⟩ := h_near.fst_mem_locus ha_O
+  obtain ⟨⟨ψ : A.coordRing ⟶ r.obj a.coordRing⟩, hψ⟩ := h_near.snd_mem_locus ha_O
+  obtain ⟨h_cut, -⟩ := h_near.isLocalSymbol ha_O hφ hψ
+  let f : Fin d → a.coordRing := (φ ∘ A.coordinate : _ → a.coordRing) -
+    (ψ ∘ A.coordinate : _ → a.coordRing)
+  replace h_cut {C : CommAlg E} (α : a.coordRing ⟶ C) :
+      span (.range f) ≤ ker α.hom ↔ c.app C (V.map α a.point) = u.app C (V.map α a.point) := by
+    rw [c.naturality_apply, u.naturality_apply, eq_comm]
+    exact h_cut _ (r.map α)
+  -- The coincidences are reduced and `w` is the only one in `a`, so `f` generates `ker ζ`.
+  have ker_le : ker ζ.hom ≤ span (.range f) :=
+    ker_le_of_cuts_out_coincidences ⟨h_red, h_coin, h_field⟩ a ζ hw ha_off h_cut
+  -- So `f` cuts out exactly the point `w` of the chart `a`.
+  have f_cut : CutsOutLocus V (ComesFromPoints {V.map ζ a.point}) a.point f := by
+    refine fun C α ↦ ⟨fun hα ↦ ?_, fun ⟨_, rfl, hα⟩ ↦ (h_cut α).mpr ?_⟩
+    · simp [ComesFromPoints, eq_comp_structureMap_of_ker_le (ker_le.trans hα)]
+    · rw [hα, c.naturality_apply, u.naturality_apply]
+      exact congrArg _ (h_coin _ hw)
+  have V_le : (offPoints {V.map ζ a.point}).preimage (pointMap a.point) ≤
+      (offPoints s).preimage (pointMap a.point) := by
+    -- A point that avoids `w` avoids `s`, as the chart `a` avoids `s \ {w}`.
+    intro C p hp K κ hK ⟨z, hz, hκz⟩
+    exact (offPoints _).map p.down ha_off K κ hK
+      ⟨z, ⟨hz, fun hzw ↦ hp K κ hK ⟨z, hzw, hκz⟩⟩, hκz⟩
+  -- On the chart `a`, the class is `n w` times the symbol of `f`.
+  exact ⟨a, f, ⟨_, rfl⟩, f_cut, V_le,
+    map_pointMap_map_scaledGraph_eq_smul_symbolClass hO h_near off_le ha_O hφ hψ rfl ker_le f_cut
+      V_le (hJ _ hw) hc_mem_O⟩
+
 /-- The local terms of the diagonal class. If `X` has an atlas of dimension `d`, some `δ` in
 `Hdg^d(X × X)` works for every field `E` of characteristic `0` over `k`, every separated `W` over
 `E` with field points in charts of dimension `d`, every `t : E` and all `u c : W ⟶ X` with reduced
@@ -719,77 +787,33 @@ lemma exists_diagonal_local_terms (hX : HasAtlas d X) :
             ∑ w ∈ s, n w • pointClass d w := by
   -- Take the class `δ` of the diagonal with supports (`exists_diagonal_class`) and forget the
   -- supports. Its pull-back along `scaledGraph t u c` has supports in `s`, so it is enough to find
-  -- its multiplicity at each `w ∈ s` (`IsPointSum.map_eq_sum_pointClass`). Near `w` the differences
-  -- `f` of the coordinates of `u` and `c` cut out `w`, and the transformation law
-  -- `symbolClass_transformation` gives the multiplicity `n w`.
+  -- its multiplicity at each `w ∈ s` (`IsPointSum.map_eq_sum_pointClass`), which is given by
+  -- `isPointSum_map_scaledGraph`.
   obtain ⟨δ, hδ⟩ := exists_diagonal_class hX
   refine ⟨.map (relFreeAb.π _) δ, ?_⟩
   intro E hE_field hE_char hE_alg W hW_sep hW_cov u c s t n hs hJ
-  obtain ⟨h_red, h_coin, h_field⟩ := hs
   let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
   -- Off `s` there is no coincidence, so `scaledGraph t u c` maps into the complement of the
   -- diagonal.
   have off_le : (offPoints s).whisker sqZeroExt ≤
       (((offDiagonal X).whisker r).whisker sqZeroExt).preimage (scaledGraph t u c) :=
-    offPoints_whisker_le_preimage_scaledGraph u c s t h_field
+    offPoints_whisker_le_preimage_scaledGraph u c s t hs.2.2
   let q : sqZeroExt ⋙ relFreeAb (offPoints (X := W) s) ⟶
       sqZeroExt ⋙ r ⋙ relFreeAb (offDiagonal X) := (relFreeAb.map (scaledGraph t u c) off_le :)
-  suffices h_loc : IsPointSum s n (U := offPoints s) (H.map _ q d δ.baseChange) by
-    refine ⟨⟨_, h_loc⟩, ?_⟩
-    rw [← h_loc.map_eq_sum_pointClass rfl]
-    -- Forgetting supports commutes with base change and with the pull-back.
-    have forget_bc : (HodgeH.map (relFreeAb.π (offDiagonal X)) δ).baseChange (k := E) =
-        HodgeH.map (r.whiskerLeft (relFreeAb.π (offDiagonal X))) δ.baseChange :=
-      HodgeH.baseChange_map ..
-    have forget_pull : H.map _ (freeAb.map (scaledGraph t u c)) d
-        (HodgeH.map (r.whiskerLeft (relFreeAb.π (offDiagonal X))) δ.baseChange) =
-        H.map _ (sqZeroExt.whiskerLeft (relFreeAb.π (offPoints (X := W) s)) ≫ q) d
-          δ.baseChange :=
-      (map_comp ..).symm
-    exact (congrArg _ forget_bc).trans (forget_pull.trans (map_comp ..))
-  intro w hw
-  -- A chart `A` of `X` and an open `O ∋ (c w, c w)`: by `h_near` every point of `O` comes from `A`,
-  -- the differences of its coordinates cut out the diagonal, and `δ` is their symbol.
-  obtain ⟨A, O, hO, hc_mem_O, h_near⟩ := hδ _ (c.app _ w) (toIsField E)
-  -- A chart `a` of `W` at `w = ζ a.point` that `lift u c` maps into `O` and that avoids `s \ {w}`.
-  have h_open : IsOpenSubfunctor ((O.whisker r).preimage (lift u c :) ⊓ offPoints
-    (s \ {w} : Set _)) :=
-    (hO.whisker_restrictAlg.preimage (lift u c :)).inf isOpenSubfunctor_offPoints
-  have hw_O : (u.app (of E E) w, c.app (of E E) w) ∈ O.obj (r.obj (of E E)) := by
-    rwa [← h_coin w hw]
-  have hw_off : w ∈ (offPoints (X := W) (s \ {w} : Set _)).obj (of E E) := by
-    simp [mem_offPoints_iff, toIsField, ComesFromPoints]
-  obtain ⟨a, ⟨⟨ζ : a.coordRing ⟶ of E E⟩, rfl⟩, ha_O, ha_off⟩ :=
-    h_open.exists_mem_locus_and_point_mem (toIsField E) ⟨hw_O, hw_off⟩
-  -- `φ`, `ψ` express `u`, `c` in the charts; the differences `f` cut out the coincidences.
-  obtain ⟨⟨φ : A.coordRing ⟶ r.obj a.coordRing⟩, hφ⟩ := h_near.fst_mem_locus ha_O
-  obtain ⟨⟨ψ : A.coordRing ⟶ r.obj a.coordRing⟩, hψ⟩ := h_near.snd_mem_locus ha_O
-  obtain ⟨h_cut, -⟩ := h_near.isLocalSymbol ha_O hφ hψ
-  let f : Fin d → a.coordRing := (φ ∘ A.coordinate : _ → a.coordRing) -
-    (ψ ∘ A.coordinate : _ → a.coordRing)
-  replace h_cut {C : CommAlg E} (α : a.coordRing ⟶ C) :
-      span (.range f) ≤ ker α.hom ↔ c.app C (W.map α a.point) = u.app C (W.map α a.point) := by
-    rw [c.naturality_apply, u.naturality_apply, eq_comm]
-    exact h_cut _ (r.map α)
-  -- The coincidences are reduced and `w` is the only one in `a`, so `f` generates `ker ζ`.
-  have ker_le : ker ζ.hom ≤ span (.range f) :=
-    ker_le_of_cuts_out_coincidences ⟨h_red, h_coin, h_field⟩ a ζ hw ha_off h_cut
-  -- So `f` cuts out exactly the point `w` of the chart `a`.
-  have f_cut : CutsOutLocus W (ComesFromPoints {W.map ζ a.point}) a.point f := by
-    refine fun C α ↦ ⟨fun hα ↦ ?_, fun ⟨_, rfl, hα⟩ ↦ (h_cut α).mpr ?_⟩
-    · simp [ComesFromPoints, eq_comp_structureMap_of_ker_le (ker_le.trans hα)]
-    · rw [hα, c.naturality_apply, u.naturality_apply]
-      exact congrArg _ (h_coin _ hw)
-  have V_le : (offPoints {W.map ζ a.point}).preimage (pointMap a.point) ≤
-      (offPoints s).preimage (pointMap a.point) := by
-    -- A point that avoids `w` avoids `s`, as the chart `a` avoids `s \ {w}`.
-    intro C p hp K κ hK ⟨z, hz, hκz⟩
-    exact (offPoints _).map p.down ha_off K κ hK
-      ⟨z, ⟨hz, fun hzw ↦ hp K κ hK ⟨z, hzw, hκz⟩⟩, hκz⟩
-  -- On the chart `a`, the class is `n w` times the symbol of `f`.
-  exact ⟨a, f, ⟨_, rfl⟩, f_cut, V_le,
-    map_pointMap_map_scaledGraph_eq_smul_symbolClass hO h_near off_le ha_O hφ hψ rfl ker_le f_cut
-      V_le (hJ _ hw) hc_mem_O⟩
+  have h_loc : IsPointSum s n (U := offPoints s) (H.map _ q d δ.baseChange) :=
+    isPointSum_map_scaledGraph hs hJ off_le fun w _ ↦ hδ _ (c.app _ w) (toIsField E)
+  refine ⟨⟨_, h_loc⟩, ?_⟩
+  rw [← h_loc.map_eq_sum_pointClass rfl]
+  -- Forgetting supports commutes with base change and with the pull-back.
+  have forget_bc : (HodgeH.map (relFreeAb.π (offDiagonal X)) δ).baseChange (k := E) =
+      HodgeH.map (r.whiskerLeft (relFreeAb.π (offDiagonal X))) δ.baseChange :=
+    HodgeH.baseChange_map ..
+  have forget_pull : H.map _ (freeAb.map (scaledGraph t u c)) d
+      (HodgeH.map (r.whiskerLeft (relFreeAb.π (offDiagonal X))) δ.baseChange) =
+      H.map _ (sqZeroExt.whiskerLeft (relFreeAb.π (offPoints (X := W) s)) ≫ q) d
+        δ.baseChange :=
+    (map_comp ..).symm
+  exact (congrArg _ forget_bc).trans (forget_pull.trans (map_comp ..))
 
 /-- The fixed point formula. If `X` has an atlas of dimension `d`, some `δ` in `Hdg^d(X × X)` pulls
 back, as `δ.baseChange` (`δ` read on `E`-algebras through `restrictAlg k E`), along

@@ -64,17 +64,18 @@ open NumberField Matrix Finset Fintype MeasureTheory Valued Floors ENNReal Subgr
 
 section OnePlace
 
-variable {E : Type} {𝔰 : Shape} [Field E] [CMType E]
+variable {E : Type} {𝔰 : Shape} [Field E] [CMType E] {S : Filling E 𝔰} {T : Finset (FinPlace E)}
 
 /-! ### Few integers are not units -/
 
+variable (S) in
 open scoped Classical in
 /-- The chosen places of the filling `S`, above both level primes, and their conjugates. -/
-noncomputable def chosenPlacesAndConj (S : Filling E 𝔰) : Finset (FinPlace E) :=
+noncomputable def chosenPlacesAndConj : Finset (FinPlace E) :=
   univ.biUnion fun p : Σ i : Fin 2, S.chosenPlaces i ↦
     {(p.2 : FinPlace E), star (p.2 : FinPlace E)}
 
-theorem mem_chosenPlacesAndConj {S : Filling E 𝔰} {w : FinPlace E} :
+theorem mem_chosenPlacesAndConj {w : FinPlace E} :
     w ∈ S.chosenPlacesAndConj ↔
       ∃ (i : Fin 2) (s : FinPlace E), s ∈ S.chosenPlaces i ∧ (w = s ∨ w = star s) := by
   simp [chosenPlacesAndConj]
@@ -83,8 +84,7 @@ theorem mem_chosenPlacesAndConj {S : Filling E 𝔰} {w : FinPlace E} :
 `S.chosenPlaces` lie above its two level primes. Suppose every place of `T` is a chosen place of `S`
 or the conjugate of one. Then for each `w ∈ T` the residue field order `w.q` is at least
 `S.b ^ 10`. -/
-theorem b_pow_ten_le_q {S : Filling E 𝔰} {T : Finset (FinPlace E)}
-    (hT : T ⊆ S.chosenPlacesAndConj) {w : FinPlace E} (hw : w ∈ T) :
+theorem b_pow_ten_le_q (hT : T ⊆ S.chosenPlacesAndConj) {w : FinPlace E} (hw : w ∈ T) :
     S.b ^ 10 ≤ w.q := by
   obtain ⟨i, s, hs, hws⟩ : ∃ (i : Fin 2) (s : FinPlace E),
       s ∈ S.chosenPlaces i ∧ (w = s ∨ w = star s) :=
@@ -98,8 +98,7 @@ theorem b_pow_ten_le_q {S : Filling E 𝔰} {T : Finset (FinPlace E)}
 
 /-- If every place of `T` is a chosen place of the filling `S` or the conjugate of one, then `T` has
 at most `S.b` elements. -/
-theorem card_le_b_of_subset_chosenPlacesAndConj {S : Filling E 𝔰} {T : Finset (FinPlace E)}
-    (hT : T ⊆ S.chosenPlacesAndConj) :
+theorem card_le_b_of_subset_chosenPlacesAndConj (hT : T ⊆ S.chosenPlacesAndConj) :
     (#T : ℝ) ≤ S.b := by
   classical
   have h_chosen : card (Σ i : Fin 2, S.chosenPlaces i) = 2 * numInfPlaces E := by
@@ -110,12 +109,13 @@ theorem card_le_b_of_subset_chosenPlacesAndConj {S : Filling E 𝔰} {T : Finset
   have h_real : (#T : ℝ) ≤ 2 * numInfPlaces E * 2 := mod_cast h_pairs
   linarith [S.numInfPlaces_le_div, S.one_le_b]
 
+variable [fT : T.StarStable] [P : IntegralPlace (LocProd T)]
+
 open scoped Classical in
 /-- Let `P.integers` be the ring of integers of the product `LocProd T` of the completions at `T`,
 with units `P.intUnits`. Almost every integer that is not a unit is divisible by the uniformiser at
 some place `w` of `T`. -/
-private lemma integers_diff_intUnits_ae_le_iUnion {T : Finset (FinPlace E)} [fT : T.StarStable]
-    [P : IntegralPlace (LocProd T)] :
+private lemma integers_diff_intUnits_ae_le_iUnion :
     (P.integers \ P.intUnits : Set (LocProd T)) ≤ᵐ[volume]
       ⋃ w : T, {x : LocProd T | (MulEquiv.piUnits.symm
         (mulSingle w (uniformizer (w : FinPlace E))) : (LocProd T)ˣ)⁻¹.val * x ∈ integers} := by
@@ -143,8 +143,7 @@ private lemma integers_diff_intUnits_ae_le_iUnion {T : Finset (FinPlace E)} [fT 
 open scoped Classical in
 /-- The elements of `LocProd T` that the uniformiser at the place `w` of `T` divides in the
 integers have volume `1 / q`, with `q` the norm of `w`. -/
-private lemma volume_setOf_uniformizer_inv_mul_mem_integers {T : Finset (FinPlace E)}
-    [fT : T.StarStable] [P : IntegralPlace (LocProd T)] (w : T) :
+private lemma volume_setOf_uniformizer_inv_mul_mem_integers (w : T) :
     volume {x : LocProd T | (MulEquiv.piUnits.symm
         (mulSingle w (uniformizer (w : FinPlace E))) : (LocProd T)ˣ)⁻¹.val * x ∈ integers} =
       ENNReal.ofReal ((w : FinPlace E).q : ℝ)⁻¹ := by
@@ -158,9 +157,7 @@ private lemma volume_setOf_uniformizer_inv_mul_mem_integers {T : Finset (FinPlac
 of `S` or the conjugate of one, and let `P.integers` be the ring of integers of the product
 `LocProd T` of the completions at `T`, with units `P.intUnits`. Then (a) `2 ≤ b ^ 9`, and (b) the
 integers that are not units have volume at most `(b ^ 9)⁻¹`. -/
-theorem volume_integers_diff_intUnits_le {S : Filling E 𝔰}
-    {T : Finset (FinPlace E)} [fT : T.StarStable] [P : IntegralPlace (LocProd T)]
-    (hT : T ⊆ S.chosenPlacesAndConj) :
+theorem volume_integers_diff_intUnits_le (hT : T ⊆ S.chosenPlacesAndConj) :
     2 ≤ ENNReal.ofReal (S.b ^ 9) ∧
     volume (P.integers \ P.intUnits : Set (LocProd T)) ≤ (ENNReal.ofReal (S.b ^ 9))⁻¹ := by
   -- Almost every element of `LocProd T` is a unit (`P.ae_isUnit`), and an integer that is a unit of
@@ -217,8 +214,7 @@ completions at `T`. The form `(S.latticeMiddle A).splitGram` over a ring `A` con
 hyperbolic planes and the Gram matrix `S.latticeMiddle A` of X₀ ⊕ Ez in the lattice basis. Taking
 components at `T` (`S.toPlaces T`) maps the integral elements `S.latticeStabilizer` of the finite
 adelic unitary group of `S` onto `unitaryLevel P.integers 1`. -/
-theorem range_toPlaces_latticeStabilizer {S : Filling E 𝔰} {T : Finset (FinPlace E)}
-    [fT : T.StarStable] [P : IntegralPlace (LocProd T)] :
+theorem range_toPlaces_latticeStabilizer :
     ((S.toPlaces T).comp S.latticeStabilizer.subtype).range =
       unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram := by
   ext y
@@ -234,8 +230,6 @@ theorem range_toPlaces_latticeStabilizer {S : Filling E 𝔰} {T : Finset (FinPl
     exact ⟨⟨x, hx_int⟩, rfl⟩
 
 section Reduction
-
-variable {S : Filling E 𝔰}
 
 /-- The level `M = S.ideleM`, the product of the two level primes as a finite idele, lies in the
 maximal ideal at every chosen place `w`. -/
@@ -273,8 +267,7 @@ theorem mem_of_inv_ideleM_mem_integralOff {T₀ : Finset (FinPlace E)}
 place. An integral element `k` of the adelic unitary group whose component at `T` lies in the
 congruence subgroup `K(g) = F.congruenceSubgroup` has reduction `S.reduction k i w = 1` modulo
 `w`. -/
-theorem IsFillingData.reduction_eq_one {T : Finset (FinPlace E)} [fT : T.StarStable]
-    [P : IntegralPlace (LocProd T)]
+theorem IsFillingData.reduction_eq_one
     {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ +
       5)}
     (h : S.IsFillingData T F) {i : Fin 2}
@@ -316,9 +309,11 @@ theorem index_comap_vectorFixer [S.IsAdmissible] {i : Fin 2} (w : S.chosenPlaces
     index_comap_of_surjective _ h_surj, index_stabilizer_GL_vector h_ne,
     card_resField_eq_levelPrime]
 
+include S in
+variable (S) in
 /-- Let `𝔰` be the shape of a filling, with the numbers `k = 𝔰.k`, `n = 𝔰.n` and the matrix size
 `r = 𝔰.r`. Some `t` has `t + 1 + n + 2 · 10⁹ n⁴ ≤ k`, `6 k ≤ 9 t` and `t + 1 < r`. -/
-theorem exists_exponent_le_k (S : Filling E 𝔰) :
+theorem exists_exponent_le_k :
     ∃ t : ℕ, t + 1 + 𝔰.n + 2 * 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.k ∧ 6 * 𝔰.k ≤ 9 * t ∧ t + 1 < 𝔰.r := by
   have h_pow : 10 ^ 10 * 𝔰.n ^ 4 ≤ 𝔰.n ^ 6 ∧ 3 * 𝔰.n ^ 6 + 12 ≤ 𝔰.n ^ 7 ∧ 𝔰.n ^ 7 ≤ 𝔰.k :=
     S.pow_chain
@@ -329,8 +324,7 @@ theorem exists_exponent_le_k (S : Filling E 𝔰) :
 
 end Reduction
 
-variable {S : Filling E 𝔰}
-  {T T₀ : Finset (FinPlace E)} [fT : T.StarStable] [P : IntegralPlace (LocProd T)]
+variable {T₀ : Finset (FinPlace E)}
   {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ + 5)}
 
 /-- Let `F` be a filling datum at `T`, `K = unitaryLevel P.integers 1 _` the integral unitary group
@@ -556,20 +550,18 @@ end Rings
 
 section Groups
 
-variable {E : Type} {𝔰 : Shape} [Field E] [CMType E]
+variable {E : Type} {𝔰 : Shape} [Field E] [CMType E] {S : Filling E 𝔰} {T : Finset (FinPlace E)}
+  [fT : T.StarStable] {ι : Type} [DecidableEq ι] (blk : FinPlace E → ι)
+  [∀ i : ι, (placeFiber T blk i).StarStable]
 
+variable (S T) in
 /-- The map from the unitary group over the completions at `T` to the product of the unitary groups
 over the fibres of `blk`, given by the projections `evalFiber T blk i` on matrix entries. -/
-noncomputable def toFibers (S : Filling E 𝔰) (T : Finset (FinPlace E)) [fT : T.StarStable]
-    {ι : Type} [DecidableEq ι] (blk : FinPlace E → ι)
-    [∀ i : ι, (placeFiber T blk i).StarStable] :
+noncomputable def toFibers :
     U (S.latticeMiddle (LocProd T)).splitGram →*
       ∀ i : ι, U (S.latticeMiddle (LocProd (placeFiber T blk i))).splitGram :=
   MonoidHom.pi fun i : ι ↦
     U.map (evalFiber T blk i) (fun _ ↦ rfl) (S.map_splitGram_latticeMiddle (evalFiber T blk i))
-
-variable {S : Filling E 𝔰} {T : Finset (FinPlace E)} [fT : T.StarStable]
-  {ι : Type} [DecidableEq ι] (blk : FinPlace E → ι) [∀ i : ι, (placeFiber T blk i).StarStable]
 
 /-- For a unitary matrix `x` over the completions at `T`, the entries of its component
 `S.toFibers T blk x i` at the fibre of `blk` over `i` are the projections of the entries of `x`. -/
@@ -734,6 +726,37 @@ lemma IsFillingData.levelUnit_eq_map_evalFiber (h : S.IsFillingData T F)
   rw [h.levelUnit_eq, (h' i).levelUnit_eq]
   rfl
 
+/-- Let `blk` map the finite places to a finite type `ι`, let `F` be a filling datum at `T` and
+`F' i` one at each fibre `placeFiber T blk i`, and let the image of `F.groupMeasure` under
+`S.toFibers T blk` be `t` times the product of the measures `(F' i).groupMeasure`. For subgroups
+`Y i` over the fibres and `x` in the unitary group over `T`, the integral of
+`extendedBesselChar F.levelUnit (y * x * y⁻¹)` over `y` in the preimage of their product under
+`S.toFibers T blk` is `t.toReal` times the product of the same integrals over the `Y i`, taken at
+the components of `x`. -/
+private lemma IsFillingData.setIntegral_comap_toFibers (h : S.IsFillingData T F)
+    (h' : ∀ i : ι, S.IsFillingData (placeFiber T blk i) (F' i)) {t : ℝ≥0∞}
+    (ht : F.groupMeasure.map (S.toFibers T blk) = t • .pi fun i : ι ↦ (F' i).groupMeasure)
+    (Y : ∀ i : ι, Subgroup (S.latticeMiddle (LocProd (placeFiber T blk i))).G)
+    (x : (S.latticeMiddle (LocProd T)).G) :
+    ∫ y in (Subgroup.pi .univ Y).comap (S.toFibers T blk),
+        extendedBesselChar F.levelUnit (y * x * y⁻¹) ∂F.groupMeasure =
+      t.toReal • ∏ i : ι, ∫ y in Y i,
+        extendedBesselChar (F' i).levelUnit (y * S.toFibers T blk x i * y⁻¹)
+          ∂(F' i).groupMeasure := by
+  have h_emb : MeasurableEmbedding (S.toFibers T blk) := measurableEmbedding_toFibers blk
+  have _ (i : ι) : SigmaFinite (F' i).groupMeasure :=
+    (h' i).isHaarMeasure_groupMeasure.sigmaFinite
+  -- The character over `T` is the product of the characters over the fibres.
+  have h_phase (y : (S.latticeMiddle (LocProd T)).G) :
+      extendedBesselChar F.levelUnit y = ∏ i : ι,
+        extendedBesselChar (F' i).levelUnit (S.toFibers T blk y i) := by
+    rw [extendedBesselChar_eq_prod_toFibers blk h.psi_eq fun i ↦ (h' i).psi_eq]
+    simp only [h.levelUnit_eq_map_evalFiber blk h']
+  -- Transport along `S.toFibers T blk`, then Fubini.
+  rw [← integral_fintype_prod_eq_prod, ← integral_smul_measure, ← Measure.restrict_pi_pi,
+    ← Measure.restrict_smul, ← ht, h_emb.setIntegral_map]
+  simp [coe_pi, h_phase]
+
 /-- Let `F` be a filling datum at `T` and `F' i` a filling datum at each fibre `placeFiber T blk i`
 of a map `blk` from the places to a finite type `ι`. Then there is a constant `t` with the following
 property. For all subgroups `Y i` of the unitary groups over the fibres, let `Z` be their product,
@@ -764,28 +787,15 @@ lemma IsFillingData.exists_massIntegral_pi_eq (h : S.IsFillingData T F)
     exists_eq_smul_haar _ h_inv
   refine ⟨t, fun Y ↦ ⟨?_, ?_⟩⟩
   · -- The inner integral gives the factor `t`: transport along `S.toFibers T blk`, then Fubini.
-    have h_phase (y : (S.latticeMiddle (LocProd T)).G) :
-        extendedBesselChar F.levelUnit y = ∏ i : ι,
-          extendedBesselChar (F' i).levelUnit (S.toFibers T blk y i) := by
-      rw [extendedBesselChar_eq_prod_toFibers blk h.psi_eq fun i ↦ (h' i).psi_eq]
-      simp only [h.levelUnit_eq_map_evalFiber blk h']
-    have h_inner (x : (S.latticeMiddle (LocProd T)).G) :
-        ∫ y in (Subgroup.pi .univ Y).comap (S.toFibers T blk),
-            extendedBesselChar F.levelUnit (y * x * y⁻¹) ∂F.groupMeasure =
-          t.toReal • ∏ i : ι, ∫ y in Y i,
-            extendedBesselChar (F' i).levelUnit (y * S.toFibers T blk x i * y⁻¹)
-              ∂(F' i).groupMeasure := by
-      rw [← integral_fintype_prod_eq_prod, ← integral_smul_measure, ← Measure.restrict_pi_pi,
-        ← Measure.restrict_smul, ← ht, h_emb.setIntegral_map]
-      simp [coe_pi, h_phase]
     let f (i : ι) (z : (S.latticeMiddle (LocProd (placeFiber T blk i))).G) : ℝ≥0∞ :=
       ‖∫ y in Y i, extendedBesselChar (F' i).levelUnit (y * z * y⁻¹) ∂(F' i).groupMeasure‖ₑ ^ 2
     -- The outer integral gives one more factor `t`: transport, then Tonelli.
     calc F.massIntegral ((Subgroup.pi .univ Y).comap (S.toFibers T blk))
       _ = ∫⁻ x : (S.latticeMiddle (LocProd T)).G,
           ‖t.toReal‖ₑ ^ 2 * ∏ i : ι, f i (S.toFibers T blk x i) ∂F.groupMeasure := by
-        simp only [PlaceData.massIntegral, h_inner, f, mul_pow, prod_pow, eNorm_eq_nnNorm,
-          nnNorm_smul, nnNorm_prod, ENNReal.coe_mul, ofNNReal_finsetProd]
+        simp only [PlaceData.massIntegral, h.setIntegral_comap_toFibers blk h' ht Y, f, mul_pow,
+          prod_pow, eNorm_eq_nnNorm, nnNorm_smul, nnNorm_prod, ENNReal.coe_mul,
+          ofNNReal_finsetProd]
       _ = ‖t.toReal‖ₑ ^ 2 * ∫⁻ z, ∏ i : ι, f i (z i) ∂F.groupMeasure.map (S.toFibers T blk) := by
         rw [lintegral_const_mul' _ _ (by simp), h_emb.lintegral_map]
       _ = ‖t.toReal‖ₑ ^ 2 * t * ∏ i : ι, (F' i).massIntegral (Y i) := by
@@ -827,13 +837,12 @@ end Measures
 
 /-! ### Several places -/
 
-variable {E : Type} {𝔰 : Shape} [Field E] [CMType E]
+variable {E : Type} {𝔰 : Shape} [Field E] [CMType E] {S : Filling E 𝔰}
 
 /-- Let `Sg` be a set of chosen places of the filling `S` above the first level prime. A place `w`
 lies in the pair `{s, star s}` for at most one `s` of `Sg`; the index `o` is this `s`, or `none` if
 there is none. -/
-theorem exists_option_eq_some_iff {S : Filling E 𝔰} (Sg : Finset (S.chosenPlaces 0))
-    (w : FinPlace E) :
+theorem exists_option_eq_some_iff (Sg : Finset (S.chosenPlaces 0)) (w : FinPlace E) :
     ∃ o : Option Sg, ∀ s : Sg, o = some s ↔ w = s ∨ star w = s := by
   by_cases hw : ∃ s : Sg, w = s ∨ star w = s
   · -- The conjugate of a chosen place is not chosen, so `s` is unique.
@@ -862,8 +871,8 @@ congruence subgroup `F.congruenceSubgroup` and the integral unitary group
 integral element `k` whose reduction modulo the chosen places lies in `S.fixer Sg d`. (b) With
 `ϰ = F.massIntegral` (the mass integral), `vol = F.groupMeasure` (a Haar measure) and `b = S.b`,
 `ϰ(Z) vol(K) (b ^ (6 * 𝔰.k)) ^ #Sg ≤ ϰ(K) vol(Z)`. -/
-theorem IsFillingData.exists_intermediateGroup_places [WeilData E] {S : Filling E 𝔰}
-    [S.IsAdmissible] {T : Finset (FinPlace E)} [fT : T.StarStable] [P : IntegralPlace (LocProd T)]
+theorem IsFillingData.exists_intermediateGroup_places [WeilData E] [S.IsAdmissible]
+    {T : Finset (FinPlace E)} [fT : T.StarStable] [P : IntegralPlace (LocProd T)]
     {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ +
       5)}
     (h : S.IsFillingData T F)

@@ -585,6 +585,87 @@ private lemma map_evalAt_twistedNorm_one_add_idem_smul {τ : Gal(E'/E)} (hs : u.
   ext k
   simp [iterate_adeleMap_apply hs]
 
+variable (hw) in
+include hμ hw in
+/-- Let `E'/E` be a step with character `μ`, and `u` a finite place of `E'` above the split place
+`w = u.below E` (`hw`) with `μ` trivial at `w` (`hμ_loc`), such that `u` is the only place of `E'`
+above `w` (`h_unique`) and is fixed by `τ : Gal(E'/E)` (`hs`). For a finite type `m`, let `ρ` and
+`r` be the local components at `u` and `w` of `Gf E' m` and `Gf E m`, carrying `galoisGf τ` to
+`locMap τ hs` (`hρ_gal`), agreeing with the renumbered component at `u` (`hρ_val`), preserving
+characteristic polynomials (`hρ_charpoly`), and commuting with `baseChangeGf` (`hρ_baseChange`).
+Given `g : Gf E' m`, diagonal entries `s` at `w` and `t` at `u`, and a polynomial
+`z : (LocField u)[X]` matching the double cosets of `s` and `t` at the characteristic polynomial of
+`g` at `u` (`IsIwahoriMatchingPolynomial`, `hz`), there is an adelic norm root `z' : (𝔸f E')[X]`
+above `{w}` for the characteristic polynomial of `g` such that for all `γ a : Gf E' m` with the
+same characteristic polynomial as `g` and
+`IsRootQuotient γ (idem (placesAbove E' {w}) • z') a.val`, (a) for every `x : Gf E m` with
+`baseChangeGf x = γ` and `twistedNorm (galoisGf τ) (Module.finrank E E') a = γ`, the indicator of
+`iwahoriDoubleCoset s` at `r x` equals that of `iwahoriDoubleCoset t` at `ρ a`, and (b) for every
+`δ : Gf E' m` of twisted norm `γ` with `((iwahoriDoubleCoset t).indicator 1 ∘ ρ) δ ≠ 0`, we have
+`a⁻¹ * δ ∈ proIwahori.comap ρ`. -/
+private lemma exists_normRoot_of_isIwahoriMatchingPolynomial
+    (h_unique : ∀ u' : FinPlace E', FinPlace.below E u' = u.below E ↔ u' = u)
+    (hμ_loc : ∀ x : (LocField (FinPlace.below E u))ˣ, μ (locIdele (u.below E) x) = 1)
+    {τ : Gal(E'/E)} (hs : u.comap τ = u)
+    {ρ : Gf E' m →* GL (Fin (Fintype.card m)) (LocField u)}
+    {r : Gf E m →* GL (Fin (Fintype.card m)) (LocField (u.below E))}
+    (hρ_gal : ∀ δ : Gf E' m, ρ (galoisGf τ δ) = (ρ δ).map (locMap (τ : E' →+* E') hs))
+    (hρ_val : ∀ g : Gf E' m, (ρ g).val =
+      reindexAlgEquiv (LocField u) (LocField u) (Fintype.equivFin m) (g.atPlace u).val)
+    (hρ_charpoly :
+      ∀ g : Gf E' m, (ρ g).val.charpoly = (↑↑g : Matrix m m (𝔸f E')).charpoly.map (evalAt u))
+    (hρ_baseChange : ∀ x : Gf E m, ρ (baseChangeGf x) = (r x).map (locMap (algebraMap E E') rfl))
+    {s : Fin (Fintype.card m) → (LocField (u.below E))ˣ}
+    {t : Fin (Fintype.card m) → (LocField u)ˣ} {g : Gf E' m} {z : (LocField u)[X]}
+    (hz : IsIwahoriMatchingPolynomial (locMap (τ : E' →+* E') hs) (Module.finrank E E')
+      (locMap (algebraMap E E') rfl) s t ((↑↑g : Matrix m m (𝔸f E')).charpoly.map (evalAt u)) z) :
+    ∃ z' : (𝔸f E')[X],
+      IsNormRoot m (adeleMap (τ : E' →+* E')) (Module.finrank E E')
+        (idem (placesAbove E' {u.below E})) (kerCompNorm E' μ)
+        (↑↑g : Matrix m m (𝔸f E')).charpoly z' ∧
+      ∀ γ a : Gf E' m,
+        (↑↑γ : Matrix m m (𝔸f E')).charpoly = (↑↑g : Matrix m m (𝔸f E')).charpoly →
+        IsRootQuotient γ (idem (placesAbove E' {u.below E}) • z') a.val →
+        (∀ x : Gf E m, baseChangeGf x = γ →
+          twistedNorm (galoisGf τ) (Module.finrank E E') a = γ →
+          ((iwahoriDoubleCoset s).indicator (1 : GL _ _ → ℂ) ∘ r) x =
+            ((iwahoriDoubleCoset t).indicator (1 : GL _ _ → ℂ) ∘ ρ) a) ∧
+        ∀ δ : Gf E' m, twistedNorm (galoisGf τ) (Module.finrank E E') δ = γ →
+          ((iwahoriDoubleCoset t).indicator (1 : GL _ _ → ℂ) ∘ ρ) δ ≠ 0 →
+          a⁻¹ * δ ∈ proIwahori.comap ρ := by
+  classical
+  set σ : LocField u →+* LocField u := locMap (τ : E' →+* E') hs
+  obtain ⟨hz_dvd, hz_iff, hz_coset⟩ := hz
+  -- Lift `z` to an adelic `y`; `1 + idem {u} • (y - 1)` is `y` at `u` and `1` elsewhere.
+  obtain ⟨y, rfl⟩ := map_surjective (evalAt u) (fun x ↦ ⟨singleAdele u x, by simp⟩) z
+  have h_dvd : (↑↑g : Matrix m m (𝔸f E')).charpoly.map (evalAt u) ∣
+      (twistedNorm (.map (adeleMap τ)) (Module.finrank E E') (1 + idem {u} • (y - 1))).map
+        (evalAt u) - X := by
+    rwa [map_evalAt_twistedNorm_one_add_idem_smul hs]
+  have hz_off : ∀ u' : FinPlace E', u'.below E ∉ ({u.below E} : Set (FinPlace E)) →
+      (1 + idem {u} • (y - 1)).map (evalAt u') = 1 := by simp_all
+  -- A root at `u` alone is a root above `w` and its conjugate (`h_root`), and the unitary `a`
+  -- that it attaches to `γ` has component `y(γ)` at `u` (`h_comp`).
+  obtain ⟨h_root, h_comp⟩ :=
+    hμ.isNormRoot_of_one_side (n := m) (T := {u.below E}) rfl (by simpa using hμ_loc)
+      (by simpa using hw) hz_off (by simpa [h_unique] using h_dvd)
+  refine ⟨1 + idem {u} • (y - 1), h_root, fun γ a hγ ha ↦ ?_⟩
+  have ha_u : (ρ a).val = aeval (ρ γ).val (y.map (evalAt u)) := by
+    rw [hρ_val a, hρ_val γ, aeval_algHom_apply, h_comp γ a ha u rfl]
+    simp
+  have hγ_u : (ρ γ).val.charpoly = (↑↑g : Matrix m m (𝔸f E')).charpoly.map (evalAt u) := by
+    rw [hρ_charpoly, hγ]
+  have h_norm_u (b : Gf E' m) (hb : twistedNorm (galoisGf τ) (Module.finrank E E') b = γ) :
+      twistedNorm (.map σ) (Module.finrank E E') (ρ b) = ρ γ := by
+    rw [← map_twistedNorm ρ hρ_gal, hb]
+  refine ⟨fun x hx hNm ↦ ?_, fun δ hδ_norm hδ_ne ↦ ?_⟩
+  · -- (a): `x` is in the double coset of `s` at `w` iff `a` is in that of `t` at `u`
+    exact if_congr
+      (hz_iff _ _ hγ_u ha_u _ (by rw [← hx, hρ_baseChange]) (h_norm_u a hNm)) rfl rfl
+  · -- (b): a point `δ` of the double coset of `t` of norm `γ` lies in `a * proIwahori`
+    simpa using hz_coset _ _ hγ_u ha_u _ (Set.mem_of_indicator_ne_zero hδ_ne)
+      (h_norm_u δ hδ_norm)
+
 /-- The indicators of `K N(t) K` (through `r`) and of `K t K` (through `ρ`) are a matching pair
 above `w = u.below E` (`New.IsMatchingPairAbove`), for `t` with strictly increasing `v (t i)`. Here
 `K = proIwahori`, `N(t) = localNorm E u ∘ t`, and `ρ`, `r` are the components at `u` and `w` of the
@@ -610,7 +691,8 @@ private lemma isMatchingPairAbove_proIwahori
       ((iwahoriDoubleCoset t).indicator 1 ∘ ρ) := by
   -- At `u`, `τ` acts by an isometry `σ` of order dividing `[E' : E]` whose fixed points come from
   -- the completion at `w`, and the norm of `t` is `N(t)`. So `proIwahori_doubleCoset_match` gives a
-  -- local polynomial `z`; its lift `1 + idem {u} • (y - 1)` is a root (`isNormRoot_of_one_side`).
+  -- local polynomial `z`, which `exists_normRoot_of_isIwahoriMatchingPolynomial` lifts to an adelic
+  -- norm root.
   classical
   set σ : LocField u →+* LocField u := locMap (τ : E' →+* E') hs
   set ι : LocField (u.below E) →+* LocField u := locMap (algebraMap E E') rfl
@@ -634,40 +716,13 @@ private lemma isMatchingPairAbove_proIwahori
       · exact Or.inr ⟨ρ δ, Set.mem_of_indicator_ne_zero hδ, (map_twistedNorm ρ hρ_gal _ δ).symm⟩
     -- So there is a polynomial `z` over `LocField u` of norm `X` modulo the characteristic
     -- polynomial of `ρ g`, such that `γ ↦ z(γ)` matches the two double cosets.
-    obtain ⟨z, hz_dvd, hz_iff, hz_coset⟩ :=
+    obtain ⟨z, hz⟩ :=
       proIwahori_doubleCoset_match hσ_v (locMap_pow_finrank_eq_one hs) hμ.out.pos (by fun_prop)
         (fun x hx ↦ mem_range_locMap_of_locMap_eq_self h_unique hτ hs hx)
         (isEquiv_comap_locMap (algebraMap E E') rfl) (exists_local_norm_eq h_unique hτ hs) ht
         hNt_mono h_Nm _ ⟨ρ g, hg_mem, hρ_charpoly g⟩
-    -- Lift `z` to an adelic `y`; `1 + idem {u} • (y - 1)` is `y` at `u` and `1` elsewhere.
-    obtain ⟨y, rfl⟩ := map_surjective (evalAt u) (fun x ↦ ⟨singleAdele u x, by simp⟩) z
-    have h_dvd : (↑↑g : Matrix m m (𝔸f E')).charpoly.map (evalAt u) ∣
-        (twistedNorm (.map (adeleMap τ)) (Module.finrank E E') (1 + idem {u} • (y - 1))).map
-          (evalAt u) - X := by
-      rwa [map_evalAt_twistedNorm_one_add_idem_smul hs]
-    have hz_off : ∀ u' : FinPlace E', u'.below E ∉ ({u.below E} : Set (FinPlace E)) →
-        (1 + idem {u} • (y - 1)).map (evalAt u') = 1 := by simp_all
-    -- A root at `u` alone is a root above `w` and its conjugate (`h_root`), and the unitary `a`
-    -- that it attaches to `γ` has component `y(γ)` at `u` (`h_comp`).
-    obtain ⟨h_root, h_comp⟩ :=
-      hμ.isNormRoot_of_one_side (n := m) (T := {u.below E}) rfl (by simpa using hμ_loc)
-        (by simpa using hw) hz_off (by simpa [h_unique] using h_dvd)
-    refine ⟨1 + idem {u} • (y - 1), h_root, fun γ a hγ ha ↦ ?_⟩
-    have ha_u : (ρ a).val = aeval (ρ γ).val (y.map (evalAt u)) := by
-      rw [hρ_val a, hρ_val γ, aeval_algHom_apply, h_comp γ a ha u rfl]
-      simp
-    have hγ_u : (ρ γ).val.charpoly = (↑↑g : Matrix m m (𝔸f E')).charpoly.map (evalAt u) := by
-      rw [hρ_charpoly, hγ]
-    have h_norm_u (b : Gf E' m) (hb : twistedNorm (galoisGf τ) (Module.finrank E E') b = γ) :
-        twistedNorm (.map σ) (Module.finrank E E') (ρ b) = ρ γ := by
-      rw [← map_twistedNorm ρ hρ_gal, hb]
-    refine ⟨fun x hx hNm ↦ ?_, fun δ hδ_norm hδ_ne ↦ ?_⟩
-    · -- (a): `x` is in the double coset of `N(t)` at `w` iff `a` is in that of `t` at `u`
-      exact if_congr
-        (hz_iff _ _ hγ_u ha_u _ (by rw [← hx, hρ_baseChange]) (h_norm_u a hNm)) rfl rfl
-    · -- (b): a point `δ` of the double coset of `t` of norm `γ` lies in `a * proIwahori`
-      simpa using hz_coset _ _ hγ_u ha_u _ (Set.mem_of_indicator_ne_zero hδ_ne)
-        (h_norm_u δ hδ_norm)
+    exact exists_normRoot_of_isIwahoriMatchingPolynomial hw h_unique hμ_loc hs hρ_gal hρ_val
+      hρ_charpoly hρ_baseChange hz
 
 /-- Matching local data at a place with one place above. Let `E'/E` be a step, `w = u.below E` split
 (`hw`) with `μ` trivial at `w` (`hμ_loc`), and `u` the only place above `w` (`h_unique`), split

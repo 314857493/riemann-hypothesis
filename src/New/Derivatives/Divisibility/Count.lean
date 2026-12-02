@@ -318,11 +318,11 @@ diagrams `κ τ`, where `r` is the row that the filling `i'` puts into the box. 
 def fillingCharge {κ : Φ → ℕ → ℕ} (w : Φ → ℕ → n' → ℕ) (i' : WeylIndex n' κ) : ℕ :=
   ∑ τ : Φ, ∑ h : Fin (card n'), ∑ j : Fin (κ τ h), ∑ b : Fin h, w τ h ((i' τ).val h j b)
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [DecidableEq n'] in
 lemma fillingCharge_zero {κ : Φ → ℕ → ℕ} (i' : WeylIndex n' κ) :
     fillingCharge (0 : Φ → ℕ → n' → ℕ) i' = 0 := by simp [fillingCharge]
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [DecidableEq n'] in
 /-- The sum `fillingCharge w i'` of the exponents `w` over the filling `i'` depends only on the
 values `w τ h b` at the heights `h` that occur in `κ τ` (those with `κ τ h ≠ 0`). -/
 lemma fillingCharge_congr {κ : Φ → ℕ → ℕ} {w w' : Φ → ℕ → n' → ℕ}
@@ -577,11 +577,11 @@ partner `τ'` of `τ`, one of `w τ 1 b` and `w τ' h b` is positive if `τ ∈ 
 `τ' ∈ marked` (`IsChargeExponent`). The filling `i'` puts a row into each box of `κ`, and with the
 integral matrices `y_τ` it defines the product of minors `P_y = minorProd i' y`: over the columns,
 the minor of `z_τ y_τ` on the rows of the column and the first `h` columns. Let `B` be the number of
-boxes. Then the valuation of `jet` of `F` along `P_y`, plus the sum `fillingCharge w i'` of the
-exponents over the boxes, is at least `gammaPrime P.d p * B`, less `v(π_p) = piPrimeValuation P.d p`
-times the sum of `deductionTerm` over all places and the exponents `e ∈ I_p°` with `e ≤ ⌊log_p B⌋`,
-and less `f N ^ 3 (1 + ⌊log_p B⌋)`. Here `f` is the number of infinite places, `N` the number of
-rows, and only columns of height below `N` are counted. -/
+boxes. Then the valuation of the jet (`jetPairing`) of `F` along `P_y`, plus the sum
+`fillingCharge w i'` of the exponents over the boxes, is at least `gammaPrime P.d p * B`, less
+`v(π_p) = piPrimeValuation P.d p` times the sum of `deductionTerm` over all places and the exponents
+`e ∈ I_p°` with `e ≤ ⌊log_p B⌋`, and less `f N ^ 3 (1 + ⌊log_p B⌋)`. Here `f` is the number of
+infinite places, `N` the number of rows, and only columns of height below `N` are counted. -/
 theorem norm_jet_minorProd_le_of_isChargeExponent [DecidableEq n'] (hp : chiK P.d p ≠ 1)
     (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p))
     (hF : HasNormalForm (partnerExponents P.d p) (P.partner s p) ϖ l F)

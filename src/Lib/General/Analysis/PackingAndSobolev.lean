@@ -27,7 +27,7 @@ then at the corner of a cube.
 * `New.tsum_inv_pow_le_of_separated`: if the points satisfy `‖f i‖ ≥ m` and `n ≥ d + 2`, then
   `∑ ‖f i‖⁻¹ ^ n ≤ (5/m)^n`.
 * `New.sobolev_trace`: if `‖g'‖ ≤ b` pointwise on `[0, ε]`, where `0 < ε ≤ 1`, then
-  `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g‖² + b²)`.
+  `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g‖² + b²)` (a lower integral, so `b` need not be measurable).
 * `New.sobolev_trace_cube`: its iteration over the coordinates of a cube `[0, ε] ^ D` and a
   parameter space, for functions `f i` indexed by the words `i` in a finite alphabet, where the
   norms of the partial derivatives of `f i` are bounded by `Λ ∑ l, ‖f (l :: i)‖`, the sum over the
@@ -48,11 +48,14 @@ variable {V I : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensi
   {f : I → V} {m R A c : ℝ}
 
 /-- Packing bound: in a finite-dimensional real normed space `V`, if the points `f i`, for `i` in
-`S`, have pairwise distances at least `m > 0` and norms at most `R`, with `R ≥ 0`, then `S` has
+`S`, have pairwise distances at least `m > 0` and norms at most `R`, then `S` has
 at most `(1 + 2R/m) ^ finrank ℝ V` elements. -/
-lemma encard_le_of_separated (hm : 0 < m) (hR : 0 ≤ R) {S : Set I}
+lemma encard_le_of_separated (hm : 0 < m) {S : Set I}
     (hf : S.Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖) (hf_le : ∀ i ∈ S, ‖f i‖ ≤ R) :
     S.encard ≤ ENNReal.ofReal ((1 + 2 * R / m) ^ finrank ℝ V) := by
+  rcases S.eq_empty_or_nonempty with hS | ⟨i, hi⟩
+  · simp [hS]
+  have hR : 0 ≤ R := (norm_nonneg (f i)).trans (hf_le i hi)
   -- Volume count: the balls of radius `m / 2` around the points are disjoint and lie in the ball of
   -- radius `R + m / 2 = (1 + 2 * R / m) * (m / 2)` around `0`.
   borelize V
@@ -87,7 +90,7 @@ lemma tsum_le_of_separated (hm : 0 < m) (hR : 0 ≤ R)
     have h_ball (i : I) (hi : i ∈ {i : I | u i ≤ r}) : ‖f i‖ ≤ R * r := by grw [hu, hi.out]
     have h_radius : 1 + 2 * (R * r) / m ≤ (1 + 2 * R / m) * r := by grind
     grw [count_apply .of_discrete, mul_one, pow_one,
-      encard_le_of_separated hm (by positivity) (hf.set_pairwise _) h_ball, h_radius]
+      encard_le_of_separated hm (hf.set_pairwise _) h_ball, h_radius]
   obtain ⟨h_int, h_le⟩ := DiscreteSeries.integral_rpow_neg_le_of_measure_le measurable_from_top
     hu_one
     (by positivity) ENNReal.one_ne_top h_count (by simpa using hA) (by simpa using hc)
@@ -130,7 +133,8 @@ open MeasureTheory Function Set ENNReal Fintype Measure
 
 /-- One-dimensional Sobolev trace inequality: let `g` take values in a real inner product space,
 let `0 < ε ≤ 1`, and suppose that at every `t ∈ [0, ε]` it has a derivative of norm at most `b t`.
-Then `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g t‖² + (b t)²) dt`. -/
+Then `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g t‖² + (b t)²) dt`, where the integral is the lower Lebesgue
+integral of the nonnegative integrand, with values in `[0, ∞]`; `b` need not be measurable. -/
 lemma New.sobolev_trace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : ℝ → E}
     {b : ℝ → ℝ} {ε : ℝ} (hε : 0 < ε) (hε_le : ε ≤ 1)
     (h_deriv : ∀ t ∈ Icc 0 ε, ∃ c : E, HasDerivAt g c t ∧ ‖c‖ ≤ b t) :

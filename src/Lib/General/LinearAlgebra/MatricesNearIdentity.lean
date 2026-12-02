@@ -66,6 +66,11 @@ open Matrix Finset Norms.Frobenius Complex intervalIntegral ComplexConjugate Mat
 
 namespace New.DiscreteSeries
 
+/-- If `‖x‖ ≤ σ` in a real seminormed space and `ρ ∈ [0, 1]`, then `‖ρ • x‖ ≤ σ`. -/
+lemma norm_smul_le_of_le_one {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {x : E} {σ : ℝ} (ρ : ℝ) (hx : ‖x‖ ≤ σ) (hρ : ρ ∈ Set.Icc (0 : ℝ) 1) : ‖ρ • x‖ ≤ σ := by
+  grw [norm_smul_of_nonneg hρ.1, hρ.2, one_mul, hx]
+
 variable {n : Type*} [Fintype n] [DecidableEq n] {P X Y : Matrix n n ℂ} {ρ : ℝ}
 
 /-- An integral weight as a diagonal matrix. -/
@@ -99,11 +104,6 @@ lemma frobenius_norm_mul_of_unitary (hX : Xᴴ * X = 1) (Y : Matrix n n ℂ) : �
   have h_gram : (X * Y)ᴴ * (X * Y) = Yᴴ * Y := by simp [mul_assoc, ← mul_assoc Xᴴ, hX]
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← ofReal_inj, ← trace_star_mul_self_eq_norm_sq,
     h_gram, trace_star_mul_self_eq_norm_sq]
-
-/-- If `‖X‖ ≤ σ` and `ρ ∈ [0, 1]`, then `‖ρ • X‖ ≤ σ`. -/
-lemma norm_smul_le_of_le_one {X : Matrix n n ℂ} {σ : ℝ} (ρ : ℝ) (hX : ‖X‖ ≤ σ)
-    (hρ : ρ ∈ Set.Icc (0 : ℝ) 1) : ‖ρ • X‖ ≤ σ := by
-  grw [norm_smul_of_nonneg hρ.1, hρ.2, one_mul, hX]
 
 /-- If `‖X‖ < 1`, then the determinant of `1 + X` is nonzero. -/
 lemma det_one_add_ne_zero (hX : ‖X‖ < 1) : (1 + X).det ≠ 0 := by
@@ -265,6 +265,16 @@ lemma norm_proj_mul_le (hP : IsStarProjection P) (hX : ‖X‖ ≤ ρ) : ‖P * 
     grw [← norm_smul_of_nonneg zero_le_two, h_two, norm_add_le,
       frobenius_norm_mul_of_unitary hP.two_mul_sub_one_mem_unitary.1]
   linarith
+
+/-- Conjugating by a sign matrix preserves the Frobenius norm. -/
+lemma norm_signMatrix_conj (ε : n → ℤˣ) (A : Matrix n n ℂ) :
+    ‖signMatrix ε * A * signMatrix ε‖ = ‖A‖ := by
+  have hs_unit : signMatrix ε ∈ Matrix.unitaryGroup n ℂ :=
+    mem_unitaryGroup_iff'.2 (by
+      rw [star_eq_conjTranspose, conjTranspose_signMatrix, signMatrix_mul_self])
+  have hs_sq := Matrix.frobenius_norm_sq_conj_unitary (signMatrix ε) A hs_unit
+  rw [conjTranspose_signMatrix] at hs_sq
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 hs_sq
 
 /-- The diagonal matrix whose entry at `i` is `1` if `p i` holds and `0` otherwise. It is the
 coordinate projection onto the indices satisfying `p`. -/

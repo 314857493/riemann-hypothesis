@@ -550,6 +550,29 @@ private lemma rootPowHom_commutatorLog_of_isJacobiFamily
     simpa [smul_sub] using congr_arg (fun z : DiscreteUnits Ω ↦ -galUnitsRep γ z) h_fixed
   exact invFun_eq (((rootPowHom Ω (l ^ n)).prop.2 _).mpr h_root)
 
+/-- Let `lⁿ • y` be a Jacobi family at level `M`, and let `r` be a prime dividing `M` with
+`r ≡ 1 mod c`. For `x` killed by `M`, the exponents `commutatorLog (l ^ n) γ (y ·) g` satisfy the
+distribution relation: their sum over the points `x + b / r` is their value at `r • x`. -/
+private lemma sum_commutatorLog_eq_of_isJacobiFamily
+    (hJ : IsJacobiFamily p B c M (l ^ n • y)) {r : Nat.Primes} (hr_dvd : (r : ℕ) ∣ M)
+    (hr_one : (r : ℕ) ≡ 1 [MOD c]) (g : Gal(Ω/ℚ)) {x : QZ} (hx : M • x = 0) :
+    ∑ b : ZMod r, commutatorLog (l ^ n) γ (y (x + ofZMod r b)) g =
+      commutatorLog (l ^ n) γ (y ((r : ℕ) • x)) g := by
+  let D : DiscreteUnits Ω := ∑ b : ZMod r, y (x + ofZMod r b) - y ((r : ℕ) • x)
+  have h_order : IsOfFinAddOrder (l ^ n • D) := by
+    simpa [D, smul_sub, smul_sum] using hJ.isOfFinAddOrder_sum_sub hx r hr_dvd
+      hr_one.coprime_of_modEq_one.symm
+  obtain ⟨k, k_pos, hk⟩ := (h_order.of_nsmul (NeZero.ne _)).exists_nsmul_eq_zero
+  have : NeZero k := .of_pos k_pos
+  have h_level (b : ZMod r) : M • (x + ofZMod r b) = 0 := by
+    simp [← map_nsmul, (natCast_eq_zero_iff M r).mpr hr_dvd, hx]
+  have h_level_r : M • ((r : ℕ) • x) = 0 := by simp [smul_comm M, hx]
+  apply (rootPowHom Ω (l ^ n)).property.left
+  simp only [map_sum, rootPowHom_commutatorLog_of_isJacobiFamily hJ (h_level _),
+    rootPowHom_commutatorLog_of_isJacobiFamily hJ h_level_r]
+  simpa only [D, map_sub, map_sum, sum_sub_distrib, sub_sub_sub_comm,
+    sub_eq_sub_iff_sub_eq_sub] using galUnitsRep_conj_of_nsmul_eq_zero γ g hk
+
 /-- Let `lⁿ • y` be a Jacobi family at level `M`, with `N lⁿ ∣ M`, and let every prime of `I` divide
 `M` and be `≡ 1 mod c N lⁿ`. For `S ⊆ I`, the derivative sum `derivativeSum e ψ L S d` of the
 exponents `x ↦ commutatorLog (l ^ n) γ (y x) g` does not depend on the shifts `d` (the sum at
@@ -561,22 +584,6 @@ private lemma derivativeSum_commutatorLog_eq_of_isJacobiFamily
     derivativeSum e ψ L S d (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g) =
       derivativeSum e ψ L S f (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g) := by
   let F (x : QZ) : ZMod (l ^ n) := commutatorLog (l ^ n) γ (y x) g
-  have h_dist {r : Nat.Primes} (hr : r ∈ I) {x : QZ} (hx : M • x = 0) :
-      ∑ b : ZMod r, F (x + ofZMod r b) = F ((r : ℕ) • x) := by
-    let D : DiscreteUnits Ω := ∑ b : ZMod r, y (x + ofZMod r b) - y ((r : ℕ) • x)
-    have h_order : IsOfFinAddOrder (l ^ n • D) := by
-      simpa [D, smul_sub, smul_sum] using hJ.isOfFinAddOrder_sum_sub hx r (hI_dvd r hr)
-        (hI_one r hr).of_mul_right.coprime_of_modEq_one.symm
-    obtain ⟨k, k_pos, hk⟩ := (h_order.of_nsmul (NeZero.ne _)).exists_nsmul_eq_zero
-    have : NeZero k := .of_pos k_pos
-    have h_level (b : ZMod r) : M • (x + ofZMod r b) = 0 := by
-      simp [← map_nsmul, (natCast_eq_zero_iff M r).mpr (hI_dvd r hr), hx]
-    have h_level_r : M • ((r : ℕ) • x) = 0 := by simp [smul_comm M, hx]
-    apply (rootPowHom Ω (l ^ n)).property.left
-    simp only [F, map_sum, rootPowHom_commutatorLog_of_isJacobiFamily hJ (h_level _),
-      rootPowHom_commutatorLog_of_isJacobiFamily hJ h_level_r]
-    simpa only [D, map_sub, map_sum, sum_sub_distrib, sub_sub_sub_comm,
-      sub_eq_sub_iff_sub_eq_sub] using galUnitsRep_conj_of_nsmul_eq_zero γ g hk
   revert hS d f
   refine S.strongInductionOn fun S ih hS d f ↦ ?_
   have step (T : Finset Nat.Primes) (hT : T ⊆ S) :
@@ -595,7 +602,8 @@ private lemma derivativeSum_commutatorLog_eq_of_isJacobiFamily
       have h_vanish : derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f) H =
           derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f) F :=
         (derivativeSum_eq_of_prime hM h_dvd (hI_one r (hS hr)).of_mul_left hr_not
-          (h_dist (hS hr))).trans (ih _ (erase_ssubset hr) erase_le _ _)
+          (sum_commutatorLog_eq_of_isJacobiFamily hJ (hI_dvd r (hS hr))
+            (hI_one r (hS hr)).of_mul_right g)).trans (ih _ (erase_ssubset hr) erase_le _ _)
       rw [← insert_erase hr, derivativeSum_insert hr_not, derivativeSum_insert hr_not]
       calc derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f) G₁
           = derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f)

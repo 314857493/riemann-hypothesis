@@ -152,12 +152,12 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
     exact Z1.eq_zero_on_decompGroup z (hA v) (h_frob v) hz_inertia hz_frob g hg
   -- So the vectors `a w` extend to a trivialisation of `y` at all places of `Ω` above them.
   choose f hf h_val using fun x : F.ker ↦
-    exists_trivialization_of_mem hA hcM s hT x.1.1.2 x.1.2 (h_dec x.1.1 x.1.2 x.2)
+    exists_trivialization_of_mem hA hcM s hT x.val.1.2 x.val.2 (h_dec x.val.1 x.val.2 x.property)
   -- The trivialisation determines `y` and all the vectors `a w`.
   have h_inj : Injective fun x : F.ker ↦
       (⟨(f x, x.val.1.val), hf x⟩ : M.trivializedCocycles (PlaceAboveLevel N) I) := by
     intro x x' h
-    obtain ⟨h_f, h_y⟩ : f x = f x' ∧ x.1.1.1 = x'.1.1.1 := Prod.mk.inj (congrArg Subtype.val h)
+    obtain ⟨h_f, h_y⟩ : f x = f x' ∧ x.1.1.1 = x'.val.1.val := Prod.mk.inj (congrArg Subtype.val h)
     exact Subtype.ext (Prod.ext (Subtype.ext h_y) (funext fun i ↦ by rw [← h_val, h_f, h_val]))
   have h_ker : Nat.card F.ker ≤ Nat.card M ^ k :=
     (Nat.card_le_card_of_injective _ h_inj).trans h_few
@@ -181,10 +181,8 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
 
 /-- A prime does not divide two coprime integers. -/
 lemma _root_.New.natCast_notMem_of_coprime {F : Type} [Field F] {v : FinPlace F}
-    {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal := fun hp ↦ by
-  obtain ⟨c, d, h_one⟩ : IsCoprime (q : 𝓞 F) p := hqp.cast
-  refine (Ideal.ne_top_iff_one _).1 v.isPrime.ne_top ?_
-  simpa [h_one] using add_mem (v.asIdeal.mul_mem_left c hq) (v.asIdeal.mul_mem_left d hp)
+    {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal :=
+  v.isPrime.notMem_of_isCoprime_of_mem hqp.cast hq
 
 /-- Let `p ≠ 0` be prime to `m` and lie in no prime of `S`, and let the primes dividing `p` be
 unramified in the field of `U`. There is a multiple `q ≠ 0` of `m`, prime to `p`, that lies in all
@@ -262,7 +260,8 @@ lemma exists_fix_roots_of_units {m : ℕ} [NeZero m] (U : OpenNormalSubgroup Gal
   obtain ⟨t, ht⟩ : roots.FG := fg_of_fg_map_of_fg_inf_ker mul h_image h_ker
   -- An open normal subgroup `O` fixes the finitely many generators.
   have h_cont : Continuous fun p : Gal(Ω/K) × t ↦ (unitsModule Gal(Ω/K)).ρ p.1 p.2.val :=
-    (unitsModule Gal(Ω/K)).continuous.comp (continuous_id.prodMap continuous_subtypeVal)
+    (unitsModule Gal(Ω/K)).continuous.comp (f := Prod.map id Subtype.val)
+      (continuous_id.prodMap continuous_subtypeVal)
   obtain ⟨O, hO⟩ := exists_openNormalSubgroup_apply_eq h_cont
   refine ⟨O, fun g h hgh y hy ↦ LinearMap.eqOn_span (fun x hx ↦ ?_) (ht.ge hy)⟩
   have h_fix : unitsRep (g⁻¹ * h) x = x := by
@@ -334,7 +333,7 @@ lemma exists_three_values {m : ℕ} [NeZero m] [Module (ZMod m) M] {q : ℕ}
     {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)} {J : Type} [NeZero q] [Fintype J]
     [DecidableEq J] (s : SplitPlaces m q I U J)
     {γ : J → Gal(Ω/K)} (hγ : ∀ i : J, IsTameGeneratorFor (K := K) m (s.valuationSubring i) (γ i))
-    (hU : M.TrivialOn U.1.1) (hc : ∀ {c : Gal(Ω/K)}, IsComplexConj c → c ∉ U) {i j k : J}
+    (hU : M.TrivialOn U.1.toSubgroup) (hc : ∀ {c : Gal(Ω/K)}, IsComplexConj c → c ∉ U) {i j k : J}
     {g : Gal(Ω/K)} (hφ : ∀ y : DiscreteUnits Ω, m • y ∈ fixedSUnits q U →
       unitsRep (s.φ j * (g * s.φ k * g⁻¹)) y = unitsRep (s.φ i) y) (a : M) :
     ∃ P ∈ M.trivializedCocycles (PlaceAboveLevel q) I, ∀ n : J, P.2 (γ n) =
@@ -364,14 +363,14 @@ lemma exists_three_values {m : ℕ} [NeZero m] [Module (ZMod m) M] {q : ℕ}
     simp
   let χ : ZMod m := cyclotomicCharMod Ω m g
   let f : J × (Gal(Ω/K) ⧸ U.toOpenSubgroup.toSubgroup) → ZMod m :=
-    Pi.single (i, 1) 1 - Pi.single (j, 1) 1 - Pi.single (k, (g : Gal(Ω/K) ⧸ U.1.1)⁻¹) χ
+    Pi.single (i, 1) 1 - Pi.single (j, 1) 1 - Pi.single (k, (g : Gal(Ω/K) ⧸ U.1.toSubgroup)⁻¹) χ
   -- By `symbol`, `f` is a relation; so `P.2 (γ n) = ∑ δ, δ (f (n, δ) • a)` for some cocycle `P`.
   -- (The finite sum over `J × (Gal(Ω/K) ⧸ U)` in the relation is evaluated by `simp`.)
   obtain ⟨P, hP, P_val⟩ := exists_cocycle h_complex f
     (fun y ↦ by simp [f, χ, mul_comm (b _ _), sub_mul, symbol y, single_apply]) a
   refine ⟨P, hP, fun n ↦ ?_⟩
   -- The representative of the coset of `x` acts on `M` as `x` does.
-  have out_act (x : Gal(Ω/K)) (b : M) : M.ρ (x : Gal(Ω/K) ⧸ U.1.1).out b = M.ρ x b := by
+  have out_act (x : Gal(Ω/K)) (b : M) : M.ρ (x : Gal(Ω/K) ⧸ U.1.toSubgroup).out b = M.ρ x b := by
     obtain ⟨u, hu⟩ := mk_out_eq_mul U.toOpenSubgroup.toSubgroup x
     simp [hu, hU u u.property]
   -- In the sum over cosets only the coset of `1` and, for `k`, that of `g⁻¹` contribute.
@@ -393,25 +392,23 @@ lemma trivialized_mem_selmer (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))
     {P : (PlaceAboveLevel q → M) × (Gal(Ω/K) → M)}
     (hP : P ∈ M.trivializedCocycles (PlaceAboveLevel q) I) :
       P.2 ∈ selmerZ1 M S A L (range s.v) := by
-  -- On the stabiliser of a place `x` the cocycle is the coboundary of `P.1 x`.
-  have ⟨_, h_triv, h_inertia⟩ := hP
-  have cob (x : PlaceAboveLevel q) (g : Gal(Ω/K)) (hg : g • x = x) :
-      M.ρ g (P.1 x) - P.1 x = P.2 g := by rw [h_triv g x, hg, add_sub_cancel_left]
+  obtain ⟨-, -, h_inertia⟩ := mem_trivializedCocycles.mp hP
+  have cob := trivializedCocycles.snd_eq_coboundary_of_smul_eq hP
   refine ⟨⟨trivializedCocycles.snd_mem_Z1 hP, fun g ⟨v, hv, B, hB, hg⟩ ↦ ?_⟩, fun v hv ↦ ?_,
     fun c ⟨j, hj⟩ ↦ ?_⟩
   · by_cases hq : ↑q ∈ v.asIdeal
     · -- Above `q` and outside `S`, inertia acts trivially, so the coboundary vanishes.
       have h_fix : M.ρ g = 1 := hu g ⟨v, fun h ↦ hv (.inl h), B, hB, hg⟩
-      simp [← cob (.inl ⟨B, hB.valuation_natCast_lt_one_iff.2 hq⟩) g
+      simp [cob (.inl ⟨B, hB.valuation_natCast_lt_one_iff.2 hq⟩) g
         (congrArg Sum.inl (Subtype.ext hg.1)), h_fix]
     · exact h_inertia g ((s.mem_inertia_iff g).2 ⟨v, hq, fun h ↦ hv (.inr h), B, hB, hg⟩)
   · -- At `v ∈ S` it is a coboundary.
-    exact hL v hv ⟨P.1 (.inl ⟨A v, (hA v).valuation_natCast_lt_one_iff.2 (hS v hv)⟩),
-      funext fun ⟨g, hg⟩ ↦ cob _ g (congrArg Sum.inl (Subtype.ext hg))⟩
+    let x : PlaceAboveLevel q := .inl ⟨A v, (hA v).valuation_natCast_lt_one_iff.2 (hS v hv)⟩
+    exact hL v hv ⟨P.1 x, funext fun ⟨g, hg⟩ ↦ (cob x g (congrArg Sum.inl (Subtype.ext hg))).symm⟩
   · -- A complex conjugation fixes an infinite place and acts trivially.
     have c_fix : c • InfinitePlace.mk j = .mk j :=
       (mem_stabilizer_mk_iff ..).2 (.inr (RingHom.ext hj).symm)
-    simp [← cob (.inr (.mk j)) c (congrArg Sum.inr c_fix), hcM ⟨j, hj⟩]
+    simp [cob (.inr (.mk j)) c (congrArg Sum.inr c_fix), hcM ⟨j, hj⟩]
 
 /-- Counting relations. Here `s` gives distinct primes `s.v i` of `K` not dividing `q`, each with a
 place above it whose Frobenius lies in `U`; `U` fixes the `m`-th roots of unity, `m ∣ q`, and `I` is
@@ -419,8 +416,8 @@ the union of inertia groups above the other primes not dividing `q`. Let `M` be 
 `S`, let complex conjugations act trivially on `M`, let `A v` lie over `v`, and let `L v` contain
 the local coboundaries for `v ∈ S`. Assume that `q` lies in every prime of `S`, that at most
 `#M ^ (#ι + 1)` cocycles zero on `I` are trivialised above `q` and infinity, and that the Selmer
-cocycles without extra ramification lie among those that may ramify at the `s.v i` and vanish at all
-`γ i`. Then the number of families `n` of maps into `QZ` (ℚ/ℤ) with `∑ i, n i (x (γ i)) = 0` for all
+cocycles without extra ramification vanish at all `γ i`.
+Then the number of families `n` of maps into `QZ` (ℚ/ℤ) with `∑ i, n i (x (γ i)) = 0` for all
 Selmer cocycles `x` that may ramify at the `s.v i`, times `#M` and the orders of the groups of local
 cocycles in `L v`, `v ∈ S`, is at least `#M ^ (#S + #(infinite places of K))` times the number of
 Selmer cocycles without extra ramification. -/
@@ -432,7 +429,6 @@ lemma card_relations_ge (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
     {q : ℕ} {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)}
     {ι : Type} [NeZero q] [Fintype ι] (s : SplitPlaces m q I U ι) (γ : ι → Gal(Ω/K))
     (hS : ∀ v ∈ S, ↑q ∈ v.asIdeal) (h_few : M.HasFewCocycles (PlaceAboveLevel q) I (card ι + 1))
-    (h_le : selmerZ1 M S A L ∅ ≤ selmerZ1 M S A L (range s.v))
     (h_zero : ∀ x ∈ selmerZ1 M S A L ∅, ∀ i : ι, x (γ i) = 0) :
     Nat.card (selmerZ1 M S A L ∅) * Nat.card M ^ (#S + card (InfinitePlace K)) ≤
       Nat.card {n : ι → M →+ QZ | ∀ x ∈ selmerZ1 M S A L (range s.v), ∑ i : ι, n i (x (γ i)) = 0} *
@@ -451,7 +447,8 @@ lemma card_relations_ge (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
     have ker_finite : (↑(pair.ker ⊓ Z) : Set (Gal(Ω/K) → M)).Finite :=
       (finite_unramified_cocycles M (S.finite_toSet.union (finite_range s.v))).subset
         fun _ ⟨_, h_unr, _⟩ ↦ h_unr
-    refine Nat.card_mono (s := selmerZ1 M S A L ∅) ker_finite fun x hx ↦ ⟨?_, h_le hx⟩
+    refine Nat.card_mono (s := selmerZ1 M S A L ∅) ker_finite fun x hx ↦
+      ⟨?_, selmerZ1.mono M S A L (Set.empty_subset _) hx⟩
     ext
     simp [pair, h_zero x hx]
   have perp : ann * Nat.card Z = Nat.card M ^ card ι * Nat.card ↥(pair.ker ⊓ Z) := by

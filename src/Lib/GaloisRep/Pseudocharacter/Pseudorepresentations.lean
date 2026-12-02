@@ -86,7 +86,7 @@ private lemma New.injective_residue_pow_pow_of_norm_sub_eq_one {ℓ : ℕ} [TheP
 
 /-- A square matrix that commutes with every member of a family spanning all matrices is a scalar
 multiple of `1`. -/
-private lemma Matrix.exists_eq_smul_one_of_commute_of_span_eq_top {R n ι : Type*} [CommRing R]
+private lemma Matrix.exists_eq_smul_one_of_commute_of_span_eq_top {R n ι : Type*} [CommSemiring R]
     [Fintype n] [DecidableEq n] {v : ι → Matrix n n R} (h_span : Submodule.span R (range v) = ⊤)
     {M : Matrix n n R} (h_comm : ∀ i : ι, Commute (v i) M) : ∃ α : R, M = α • 1 := by
   simpa [eq_comm, smul_one_eq_diagonal] using

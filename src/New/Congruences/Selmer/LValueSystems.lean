@@ -88,8 +88,9 @@ lemma stickelbergerChar_tameGenerator_ne_one_and_pow_eq_one {w : FinPlace D.E} (
       p.stickelbergerChar (ℓ := ℓ) δ w.isPlaceOver_placeOver.tameGenerator ^ (w.q - 1) = 1 := by
   -- `x` is a local unit with Artin symbol the tame generator; its residue `γ` generates the units
   -- of the residue field.
-  obtain ⟨x, hx_mem, hx_art, hx_gen, hx_unit⟩ :=
-    w.isPlaceOver_placeOver.exists_isTameUnit
+  obtain ⟨x, hx⟩ := w.isPlaceOver_placeOver.exists_isTameUnit
+  have hx_unit := hx.valuation_eq_one
+  obtain ⟨hx_mem, hx_art, hx_gen⟩ := hx
   set γ : (ResField w)ˣ := (LocInt w).unitGroupToResidueFieldUnits ⟨x, hx_mem⟩
   have h_base : p.character.baseChange.finPart (locIdele w x) = p.tamePart w γ :=
     p.hasWeight.baseChange_finPart_locIdele (fun h ↦ hw.not_star (h.substr hw))
@@ -366,8 +367,7 @@ lemma ellVal_le_of_norm_eq_mul_pow {x x₀ r : PadicAlgCl ℓ} {i : ℕ} {c : EN
           le_mul_of_one_le_left zero_le (mod_cast Nat.one_le_iff_ne_zero.2 hi)
       _ ≤ c := h_le
   · -- `ellVal` is truncated at `0`, so it vanishes on elements of norm at least `1`.
-    calc ellVal r ≤ ellVal (1 : PadicAlgCl ℓ) := ellVal_le_ellVal (norm_one.trans_le hr)
-      _ ≤ c := by simp [ellVal]
+    simp [ellVal_eq_zero_iff.2 hr]
 
 /-- Let `D` be the data, `ℓ` a prime with an isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), and
 `v = ellVal` the `ℓ`-adic valuation truncated below at `0`. Let `δ` be a sign, `p = (ν, z)` a

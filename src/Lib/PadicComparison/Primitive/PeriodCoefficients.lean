@@ -10,6 +10,7 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.Instances.ZMod
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.RingTheory.Perfect.Basic
 public import Lib.Cohomology.TorsionTheories
 public import Lib.PadicComparison.Descent.AlmostDescent
 public import Lib.PadicComparison.HodgeTate.GenericFibre
@@ -483,10 +484,13 @@ def locConstToTilt : genericTest ⋙ testIncl ⋙ locConstAlg ⟶ tilt ⋙ restr
         c.bijective_locConstAlg_map_algebraMap))
       fun _ ↦ ?restrict).inv ≫
     { app c := ConcreteCategory.ofHom (.mk'
-        (.codRestrict (.pi fun _ ↦ (φ c).comp (locConstAlg.map (ofHom (mk _))).1.1) (subring ..)
-          fun x n ↦ ?root) (map_smul _))
+        (.codRestrict
+          (.pi fun _ ↦ (φ c).comp (locConstAlg.map (ofHom (Ideal.Quotient.mk _))).1.1)
+          (subring ..) fun x n ↦ ?root) (map_smul _))
       naturality c d f := ?natural }
-  case restrict => exact (locConstAlg.map_commSq ⟨hom_ext (ext (mapGeneric_algebraMap _))⟩).w.symm
+  case restrict =>
+    exact (locConstAlg.map_commSq
+      ⟨CommRingCat.hom_ext (RingHom.ext (mapGeneric_algebraMap _))⟩).w.symm
   -- The constant sequence lies in the tilt, because `t ^ p = t` in `ZMod p`.
   case root => exact (map_pow (φ c) ..).symm.trans (congrArg _ (ext fun _ ↦ ZMod.pow_card _))
   case natural =>
@@ -579,20 +583,15 @@ lemma PadicTest.le_ker_of_tiltNearZeros_le_ker {d : PadicTest} (f : c ⟶ d)
 ideal `PadicTest.tiltNearZeros c I` is perfect. -/
 lemma PadicTest.perfectRing_quotient_tiltNearZeros :
     PerfectRing (TiltRing c ⧸ c.tiltNearZeros I) p := by
+  rcases subsingleton_or_nontrivial (TiltRing c) with _ | _
+  · exact ⟨Function.bijective_of_subsingleton _⟩
+  have : CharP (TiltRing c) p :=
+    (CharP.charP_iff_prime_eq_zero Fact.out).2 natCast_eq_zero_of_algebra_oFlat
   -- The ideal is radical, since the kernel of a map to a reduced ring is radical.
-  have h_reduced : IsReduced (TiltRing c ⧸ c.tiltNearZeros I) := by
-    refine (isRadical_iff_quotient_reduced _).mp fun y hy_rad ↦ ?_
-    obtain ⟨n, a, ha, hy_pow⟩ : ∃ n : ℕ, ∃ a ∈ I, ∀ (d : PadicTest) (f : c ⟶ d),
-        IsUnit (mapGeneric f (1 - a)) → y ^ n ∈ ker (tilt.map f).hom := hy_rad
-    refine ⟨a, ha, fun d f hf ↦ ?_⟩
-    have : IsReduced (tilt.obj d) := isReduced_of_perfectRing (isPerfectTorsionFree_tilt d).left
-    exact isRadical_bot.comap _ ⟨n, hy_pow d f hf⟩
-  -- Every class is a `p`-th power, since the tilt itself is perfect.
-  refine perfectRing_of_pow_surjective natCast_eq_zero_of_algebra_oFlat fun z ↦ ?_
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective z
-  obtain ⟨x, rfl⟩ : ∃ x : TiltRing c, x ^ p = y :=
-    c.isPerfectTorsionFree_tilt.left.bijective_frobenius.surjective y
-  exact ⟨Ideal.Quotient.mk _ x, (map_pow _ x p).symm⟩
+  refine Ideal.IsRadical.perfectRing_quotient p fun y ⟨n, a, ha, hy_pow⟩ ↦
+    ⟨a, ha, fun d f hf ↦ ?_⟩
+  have : IsReduced (tilt.obj d) := isReduced_of_perfectRing (isPerfectTorsionFree_tilt d).left
+  exact isRadical_bot.comap _ ⟨n, hy_pow d f hf⟩
 
 /-- Let `M` be an `O♭`-module and `J = PadicTest.tiltNearZeros c I`. Let `x ∈ R♭ ⊗_{O♭} M` have
 image zero in `(R♭ ⧸ J) ⊗ M`. Then the same holds for `x` and the maps `g♭ ⊗ M`, `g♭` the map of

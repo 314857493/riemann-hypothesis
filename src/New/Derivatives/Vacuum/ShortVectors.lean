@@ -65,18 +65,9 @@ end Families
 is rational. -/
 lemma QuadField.exists_algebraMap_eq_of_star_eq {d : ℕ} [PrimeSevenModEight d] {a : QuadField d}
     (ha : star a = a) : ∃ q : ℚ, algebraMap ℚ (QuadField d) q = a := by
-  -- The maximal real subfield of the quadratic field `K` does not contain `√-d`, so it is `ℚ`.
-  let R : IntermediateField ℚ (QuadField d) :=
-    (maximalRealSubfield (QuadField d)).toIntermediateField (by simp)
-  have h_mem {x : QuadField d} : x ∈ R ↔ star x = x := mem_maximalRealSubfield_iff_star_eq
-  have h_prime : (Module.finrank ℚ (QuadField d)).Prime := by
-    simp [QuadField.finrank_eq_two, Nat.prime_two]
-  have h_sqrt : QuadField.sqrtNegD d ∉ R := by
-    simp [h_mem, neg_eq_self, Subtype.ext_iff, NeZero.ne]
-  rcases (IntermediateField.isSimpleOrder_of_finrank_prime ℚ (QuadField d) h_prime).eq_bot_or_eq_top
-    R with h_bot | h_top
-  · exact IntermediateField.mem_bot.1 (h_bot.le (h_mem.2 ha))
-  · exact absurd (h_top.ge IntermediateField.mem_top) h_sqrt
+  let aReal : maximalRealSubfield (QuadField d) := ⟨a, mem_maximalRealSubfield_iff_star_eq.2 ha⟩
+  exact ⟨(CMExtension.equivMaximalRealSubfield ℚ (QuadField d)).symm aReal,
+    CMExtension.algebraMap_equivMaximalRealSubfield_symm_apply ℚ (QuadField d) aReal⟩
 
 /-- Let `d` be a prime with `d ≡ 7 mod 8`. If a complex number `z` lies in `quadInt d`, the ring of
 integers of `K = ℚ(√-d)` as a subring of `ℂ`, and is real, then `z` is a rational integer. -/
@@ -115,6 +106,45 @@ private lemma phi_betaKInE (τ : P.Φ s) : Φ τ (P.betaKInE s : P.E s) = quadGe
     P.phi_algebraMap s τ]
   rfl
 
+/-- Let `N = l * r` and `r = l ^ a * M` with `l` prime not dividing `M`, and let `ζ` be a root of
+the cyclotomic polynomial `Φ_N`. Then `N` divides `Φ_N'(ζ) * (ζ ^ r - 1) * M`, by expanding
+`Φ_M(X ^ l) = Φ_{M l}(X) * Φ_M(X)` by `l ^ a` and differentiating at `ζ`. -/
+private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R] [CharZero R]
+    {N l r a M : ℕ} {ζ : R} (hl_prime : l.Prime) (hl_ndvd_M : ¬ l ∣ M) (hN_eq : N = l * r)
+    (hr_eq : r = l ^ a * M) (h_root : (cyclotomic N R).eval ζ = 0) :
+    (N : R) ∣ (cyclotomic N R).derivative.eval ζ * (ζ ^ r - 1) * M := by
+  have hN_fac : M * l * l ^ a = N := by rw [hN_eq, hr_eq]; ring
+  have h_exp_eq : expand R (l ^ a * l) (cyclotomic M R) =
+      cyclotomic N R * expand R (l ^ a) (cyclotomic M R) := by
+    have h_step :=
+      congrArg (expand R (l ^ a)) (cyclotomic_expand_eq_cyclotomic_mul hl_prime hl_ndvd_M R)
+    rw [expand_mul, h_step, map_mul, expand_pow_cyclotomic hl_prime (dvd_mul_left l M), hN_fac]
+  have h_deriv_exp :
+      (N : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) * ζ ^ (l ^ a * l - 1)) =
+        (M : R) * ((cyclotomic N R).derivative.eval ζ *
+          (expand R (l ^ a) (cyclotomic M R)).eval ζ) := by
+    have h_eq := congrArg (fun f : R[X] ↦ f.derivative.eval ζ) h_exp_eq
+    simp only [derivative_expand, derivative_mul, eval_mul, eval_add, eval_natCast, eval_pow,
+      eval_X, expand_eval, h_root, zero_mul, add_zero] at h_eq
+    have h_mul := congrArg (fun x : R ↦ (M : R) * x) h_eq
+    have hN_cast : (M : R) * ((l ^ a * l : ℕ) : R) = (N : R) := by
+      exact_mod_cast (show M * (l ^ a * l) = N by rw [hN_eq, hr_eq]; ring)
+    calc (N : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) * ζ ^ (l ^ a * l - 1))
+        = (M : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) *
+            (((l ^ a * l : ℕ) : R) * ζ ^ (l ^ a * l - 1))) := by
+          rw [← hN_cast]; ring
+      _ = (M : R) * ((cyclotomic N R).derivative.eval ζ *
+            (expand R (l ^ a) (cyclotomic M R)).eval ζ) := by simpa [expand_eval] using h_mul
+  have h_dvd_exp : (expand R (l ^ a) (cyclotomic M R)).eval ζ ∣ ζ ^ r - 1 := by
+    simpa [expand_eval, ← pow_mul, ← hr_eq] using
+      (Polynomial.eval_dvd (cyclotomic.dvd_X_pow_sub_one M R) (x := ζ ^ l ^ a))
+  have h1 : (N : R) ∣ (M : R) * ((cyclotomic N R).derivative.eval ζ *
+      (expand R (l ^ a) (cyclotomic M R)).eval ζ) :=
+    ⟨_, h_deriv_exp.symm⟩
+  have h2 : (N : R) ∣ (M : R) * ((cyclotomic N R).derivative.eval ζ * (ζ ^ r - 1)) :=
+    h1.trans (mul_dvd_mul_left (M : R) (mul_dvd_mul_left _ h_dvd_exp))
+  simpa [mul_assoc, mul_left_comm, mul_comm] using h2
+
 /-- Let `ζ` be a primitive `N`-th root of unity in a characteristic-zero domain `R`, and let `ℓ`
 be a prime factor of `N = ℓ * r`. Writing `r = ℓ ^ a * M` with `ℓ ∤ M`, we have `M ≤ N`, the prime
 factors of `N` dividing `M` are precisely those different from `ℓ`, and there exists `V ∈ R` with
@@ -148,42 +178,9 @@ lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [
     have hz : ((X ^ r - 1) * cyclotomic N R).eval ζ = 0 := by simp [h_root]
     simpa [derivative_mul, h_root, mul_assoc] using
       natCast_eq_eval_derivative_mul hN_ne hζ.pow_eq_one hz hq
-  -- Expand `Φ_M(X ^ l) = Φ_{M l}(X) * Φ_M(X)` by `l ^ a` and differentiate at `ζ`.
-  have hN_fac : M * l * l ^ a = N := by rw [hN_eq, hr_eq]; ring
-  have h_exp_eq : expand R (l ^ a * l) (cyclotomic M R) =
-      cyclotomic N R * expand R (l ^ a) (cyclotomic M R) := by
-    have h_step :=
-      congrArg (expand R (l ^ a)) (cyclotomic_expand_eq_cyclotomic_mul hl_prime hl_ndvd_M R)
-    rw [expand_mul, h_step, map_mul, expand_pow_cyclotomic hl_prime (dvd_mul_left l M), hN_fac]
-  have h_deriv_exp :
-      (N : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) * ζ ^ (l ^ a * l - 1)) =
-        (M : R) * ((cyclotomic N R).derivative.eval ζ *
-          (expand R (l ^ a) (cyclotomic M R)).eval ζ) := by
-    have h_eq := congrArg (fun f : R[X] ↦ f.derivative.eval ζ) h_exp_eq
-    simp only [derivative_expand, derivative_mul, eval_mul, eval_add, eval_natCast, eval_pow,
-      eval_X, expand_eval, h_root, zero_mul, add_zero] at h_eq
-    have h_mul := congrArg (fun x : R ↦ (M : R) * x) h_eq
-    have hN_cast : (M : R) * ((l ^ a * l : ℕ) : R) = (N : R) := by
-      exact_mod_cast (show M * (l ^ a * l) = N by rw [hN_eq, hr_eq]; ring)
-    calc (N : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) * ζ ^ (l ^ a * l - 1))
-        = (M : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) *
-            (((l ^ a * l : ℕ) : R) * ζ ^ (l ^ a * l - 1))) := by
-          rw [← hN_cast]; ring
-      _ = (M : R) * ((cyclotomic N R).derivative.eval ζ *
-            (expand R (l ^ a) (cyclotomic M R)).eval ζ) := by simpa [expand_eval] using h_mul
-  have h_dvd_exp : (expand R (l ^ a) (cyclotomic M R)).eval ζ ∣ ζ ^ r - 1 := by
-    obtain ⟨p, hp⟩ := cyclotomic.dvd_X_pow_sub_one M R
-    refine ⟨p.eval (ζ ^ l ^ a), ?_⟩
-    have h1 := congrArg (Polynomial.eval (ζ ^ l ^ a)) hp
-    simpa [expand_eval, ← pow_mul, ← hr_eq] using h1
-  have h_dvd_N : (N : R) ∣ (cyclotomic N R).derivative.eval ζ * (ζ ^ r - 1) * M := by
-    have h1 : (N : R) ∣ (M : R) * ((cyclotomic N R).derivative.eval ζ *
-        (expand R (l ^ a) (cyclotomic M R)).eval ζ) :=
-      ⟨_, h_deriv_exp.symm⟩
-    have h2 : (N : R) ∣ (M : R) * ((cyclotomic N R).derivative.eval ζ * (ζ ^ r - 1)) :=
-      h1.trans (mul_dvd_mul_left (M : R) (mul_dvd_mul_left _ h_dvd_exp))
-    simpa [mul_assoc, mul_left_comm, mul_comm] using h2
-  obtain ⟨V, hV_eq⟩ := h_dvd_N
+  -- `N` divides `Φ_N'(ζ) * (ζ ^ r - 1) * M`, by expanding `Φ_M` at `ζ ^ l ^ a`.
+  obtain ⟨V, hV_eq⟩ :=
+    natCast_dvd_eval_derivative_cyclotomic_mul hl_prime hl_ndvd_M hN_eq hr_eq h_root
   have hV_dvd_M : V ∣ (M : R) :=
     ⟨q.eval ζ * ζ, mul_left_cancel₀ (Nat.cast_ne_zero.2 hN_ne)
       (by linear_combination (q.eval ζ * ζ) * hV_eq + (M : R) * h_deriv_N)⟩

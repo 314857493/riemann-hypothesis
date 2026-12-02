@@ -383,6 +383,49 @@ lemma mem_pointsOver_plainDepth_of_cutOrders {s β : k.Letter → ℕ} {η V W �
   simp only [plainDepth, standardDepth]
   omega
 
+/-- `S` has a point at the pivot of a long gap: let `S` have its jumps in `[-η, η]` and in far
+windows of width `V` at `β` with signs `σ`, with `σ = -1` at the pivot `i.stepBack t`, let the far
+window at the pivot satisfy `β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 b`, let the size
+conditions hold with `V + 4 η ≤ W`, and let the cut `i.stepBack l` be one at which the cokernel is
+killed. If the gap at the pivot is long, then `S` has a point at the pivot over `p ^ (κ + 4 δ)` of
+depth `2 b`, with orders `2 b` below `-N` for `N = s₀ + ω (1 + ⋯ + p ^ J)`. -/
+private lemma pointsOver_stepBack_nonempty_of_isLongGap {ε : k.Letter → ℤˣ}
+    {s β : k.Letter → ℕ} {η V W X δ κ b n J s₀ G ω N : ℕ} {σ : k.Letter → ℤˣ}
+    (hW : V + 4 * η ≤ W) (hU : ∀ i : k.Letter, FitsWindows η (σ i) (β i) V (S.jumpSet i))
+    (h_sizes : k.CutSizes s β W X δ κ b n J s₀ G) {i : k.Letter} {l t : ℕ}
+    (h_cut : (i.stepBack l).IsKillingCut s β W J G s₀ κ)
+    (h_gap : i.IsLongGap ε s β η V J s₀ ω l t) (h_pivot : σ (i.stepBack t) = -1)
+    (h_far_pivot : β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 * b)
+    (hN : s₀ + ω * ∑ a ∈ range (J + 1), p ^ a = N) (c : S.paramLattice) :
+    (S.pointsOver c (i.stepBack t) (κ + 4 * δ)
+      (JumpLattice.shiftedStdOrders (J + 1) fun u ↦ if u < -N then (2 * b : ℕ) else 0)
+      (JumpLattice.shiftedStdOrders (J + 1) fun _ ↦ (2 * b : ℕ))).Nonempty := by
+  -- The jumps at the `J + 1` letters from the pivot on are at most `ω`, the cokernel is killed at
+  -- the cut and at the pivot, and the far window of the pivot starts beyond `N`; this is
+  -- `pointsOver_nonempty_of_long_gap`.
+  obtain ⟨hk, hp, hs_cut, rfl, h_long, -, h_low, h_thin⟩ := h_gap
+  obtain ⟨he_one, -⟩ := hk.right
+  have h_jump (j : k.Letter) (u : ℤ) (hu : u ∈ S.jumpSet j) : u ≤ β j + W :=
+    (hU j).le_add (by omega) hu
+  have h_back (a : ℕ) : (i.stepBack t).stepBack a = i.stepBack (t + a) := by simp [pow_add]
+  have h_kill_cut : S.KillsCokernel ((i.stepBack t).stepBack (J + 1)) κ 0 := by
+    simpa only [h_back, hs_cut] using killsCokernel_of_isKillingCut h_sizes h_jump h_cut
+  have h_kill_pivot : S.KillsCokernel (i.stepBack t) 0 s₀ :=
+    killsCokernel_of_isUnramified 0 s₀ (fun j u hu ↦ (h_jump j u hu).trans
+      (by simpa using mod_cast h_sizes.far_le_of_five_le hp j)) hk hp
+  have h_small (a : ℕ) (ha : a < J + 1) : ∀ u ∈ S.jumpSet ((i.stepBack t).stepBack a), u ≤ ω := by
+    intro u hu
+    obtain rfl | ha_pos := a.eq_zero_or_pos
+    · exact (jump_le_of_fitsWindows (hU _) (.inl h_pivot) u hu).trans (mod_cast h_low)
+    · rw [h_back] at hu
+      have h_far_le : β (i.stepBack (t + a)) + V ≤ ω := h_thin (t + a) (by omega) (by omega)
+      obtain h_low_jump | h_pos | h_neg := low_or_far_of_fitsWindows (hU _) hu <;> omega
+  have h_three : 3 ≤ p ^ (J + 1) := (by omega : 3 ≤ p).trans (Nat.le_self_pow J.succ_ne_zero p)
+  have h_depth : 2 * b ≤ p ^ (J + 1) * δ := by simpa [he_one] using h_sizes.ramification_mul_le
+  rw [hN] at h_long
+  exact pointsOver_nonempty_of_long_gap hk h_three h_depth h_kill_cut h_kill_pivot h_small hN
+    (by omega) c
+
 /-- The stop at `i` when the nearest cut before it, `i.stepBack l` (`l` letters back), is followed
 by a long gap. Let `S` have its jumps in `[-η, η]` and in far windows of width `V` at `β` with signs
 `σ`. The long gap at the pivot `i.stepBack t`, `J + 1` letters after the cut, means that its far
@@ -406,33 +449,13 @@ lemma pointsOver_longGapDepth_nonempty {ε : k.Letter → ℤˣ} {s β : k.Lette
     (S.pointsOver c i H (stopOrders η l) (longGapDepth l t (2 * b))).Nonempty := by
   -- The long gap gives a point over `p ^ (κ + 4 δ)` of depth `2 b` at the pivot. Carry it to `i` by
   -- `φ ^ t`, and raise its depth from `0` to `1` at the levels between `t` and `l`.
-  obtain ⟨hk, hp, hs_cut, rfl, h_long, -, h_low, h_thin⟩ := h_gap
-  obtain ⟨he_one, h_free⟩ := hk.right
-  have h_jump (j : k.Letter) (u : ℤ) (hu : u ∈ S.jumpSet j) : u ≤ β j + W :=
-    (hU j).le_add (by omega) hu
-  have h_back (a : ℕ) : (i.stepBack t).stepBack a = i.stepBack (t + a) := by simp [pow_add]
-  have h_kill_cut : S.KillsCokernel ((i.stepBack t).stepBack (J + 1)) κ 0 := by
-    simpa only [h_back, hs_cut] using killsCokernel_of_isKillingCut h_sizes h_jump h_cut
-  have h_kill_pivot : S.KillsCokernel (i.stepBack t) 0 s₀ :=
-    killsCokernel_of_isUnramified 0 s₀ (fun j u hu ↦ (h_jump j u hu).trans
-      (by simpa using mod_cast h_sizes.far_le_of_five_le hp j)) hk hp
-  have h_small (a : ℕ) (ha : a < J + 1) : ∀ u ∈ S.jumpSet ((i.stepBack t).stepBack a), u ≤ ω := by
-    intro u hu
-    obtain rfl | ha_pos := a.eq_zero_or_pos
-    · exact (jump_le_of_fitsWindows (hU _) (.inl h_pivot) u hu).trans (mod_cast h_low)
-    · rw [h_back] at hu
-      have h_far_le : β (i.stepBack (t + a)) + V ≤ ω := h_thin (t + a) (by omega) (by omega)
-      obtain h_low_jump | h_pos | h_neg := low_or_far_of_fitsWindows (hU _) hu <;> omega
-  have h_far_pivot : β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 * b := h_sizes.far_le _
-  have h_three : 3 ≤ p ^ (J + 1) := (by omega : 3 ≤ p).trans (Nat.le_self_pow J.succ_ne_zero p)
-  have h_depth : 2 * b ≤ p ^ (J + 1) * δ := by simpa [he_one] using h_sizes.ramification_mul_le
   obtain ⟨N, hN⟩ : ∃ N : ℕ, s₀ + ω * ∑ a ∈ range (J + 1), p ^ a = N := ⟨_, rfl⟩
+  have h_far_pivot : β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 * b := h_sizes.far_le _
+  obtain ⟨x, hx⟩ :=
+    pointsOver_stepBack_nonempty_of_isLongGap hW hU h_sizes h_cut h_gap h_pivot h_far_pivot hN c
+  obtain ⟨hk, -, -, rfl, h_long, -, -, -⟩ := h_gap
   rw [hN] at h_long
-  obtain ⟨x, hx⟩ : Set.Nonempty (S.pointsOver c (i.stepBack t) (κ + 4 * δ)
-      (JumpLattice.shiftedStdOrders (J + 1) fun u ↦ if u < -N then (2 * b : ℕ) else 0)
-      (JumpLattice.shiftedStdOrders (J + 1) fun _ ↦ (2 * b : ℕ))) :=
-    pointsOver_nonempty_of_long_gap hk h_three h_depth h_kill_cut h_kill_pivot h_small hN
-      (by omega) c
+  obtain ⟨-, h_free⟩ := hk.right
   have h_cost := h_sizes.sum_cost_windowSteps_le (σ := σ) (by omega) h_shift (.inr h_free)
   -- The point `φ ^ t • x` at `i` has the exponents and depth of `x`, shifted up by `t` levels.
   refine pointsOver_nonempty_of_sum_cost_le (phi_pow_smul_mem_pointsOver (l := t) hx)

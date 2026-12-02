@@ -92,6 +92,10 @@ def cellPoint (B : CommAlg OC) {I : Type} [n : Nonempty I] {W : I → Type} [∀
   fst := { Index := I, Cell := W, structureMap := (RingHom.pi y).comp (algebraMap OC B) }
   snd := ⟨ofHom { toRingHom := RingHom.pi y, commutes' := fun _ ↦ rfl }⟩
 
+/-- The untilt of `pFlat`, the zeroth Witt coefficient of `ξ`, divides `p` in `O_C`. -/
+lemma pFlat_untilt_dvd_p : pFlat.untilt ∣ (p : OC) :=
+  (TauCeti.Perfectoid.IsIntegralPerfectoid.associated_untilt_coeff_zero ker_theta_eq_span_xi).dvd
+
 namespace PadicTest
 
 /-- The product ring of a p-adic test c is a test ring: reduced, absolutely integrally closed,
@@ -127,7 +131,6 @@ lemma dvd_of_untilt_dvd {x y : c.TiltRing} (h : x.untilt ∣ y.untilt) : x ∣ y
     PreTilt.untilt_natural (Pi.evalRingHom c.Cell i) z
   simpa [h_comp] using pi_dvd_iff.mp h i
 
-open TauCeti.Perfectoid.IsIntegralPerfectoid in
 /-- The tilt of a p-adic test c is a perfect O^♭-algebra without `pFlat`-torsion, in the sense of
 `New.Variety.IsPerfectTorsionFree`. -/
 lemma isPerfectTorsionFree_tilt : IsPerfectTorsionFree (tilt c) := by
@@ -136,7 +139,7 @@ lemma isPerfectTorsionFree_tilt : IsPerfectTorsionFree (tilt c) := by
   change IsPerfectTorsionFree (.of _ c.TiltRing)
   refine ⟨inferInstance, .of_right_eq_zero_of_smul fun y hy ↦ ?_⟩
   obtain ⟨e, he⟩ : ∃ e : OC, (p : OC) = e * xi.constantCoeff.untilt :=
-    exists_eq_mul_left_of_dvd (associated_untilt_coeff_zero ker_theta_eq_span_xi).dvd
+    exists_eq_mul_left_of_dvd pFlat_untilt_dvd_p
   have h_mul (z : c.TiltRing) :
       (p : c.ProdRing) * z.untilt = c.structureMap e * PreTilt.untilt (pFlat • z) := by
     rw [← map_natCast c.structureMap, he, map_mul, ← PreTilt.untilt_natural, mul_assoc, ← map_mul]
@@ -164,7 +167,7 @@ lemma ker_theta :
     calc
       _ = c.structureMap xi.constantCoeff.untilt := PreTilt.untilt_natural ..
       _ ∣ c.structureMap p :=
-        map_dvd _ (associated_untilt_coeff_zero ker_theta_eq_span_xi).dvd
+        map_dvd _ pFlat_untilt_dvd_p
       _ ∣ a.constantCoeff.untilt := by
         -- modulo `p`, `a₀♯` is `θ a = 0`
         simpa [mem_ker.mp ha] using WittVector.natCast_dvd_fontaineTheta_sub_untilt a
@@ -365,6 +368,37 @@ lemma surjective_shiftDiff_hyperfilter_germ {R : Type} [CommRing R] (a : ℕ) :
 
 /-! ### Cells and universal covers -/
 
+/-- Let `p : ℕ` and let `G` be a commutative ring with total divisibility (`PreValuationRing G`)
+that is absolutely integrally closed and `p`-torsion-free, in which `p` does not divide `1`, and
+such that the canonical map from `G` to its `p`-adic completion `PrincipalCompletion G p` is
+surjective. Then `PrincipalCompletion G p` is a cell (`IsCell p`). -/
+private lemma isCell_principalCompletion {G : Type} [CommRing G] [PreValuationRing G]
+    (hG_reg : IsSMulRegular G p) (hp_not_dvd : ¬ (p : G) ∣ 1)
+    (hG_aic : IsAbsIntegrallyClosed G)
+    (hπ : Surjective (algebraMap G (PrincipalCompletion G p))) :
+    IsCell p (PrincipalCompletion G p) := by
+  let W : Type := PrincipalCompletion G p
+  let π : G →+* W := algebraMap G W
+  have h_reg : IsSMulRegular W p := isSMulRegular_completion (R := G) hG_reg
+  -- `W` is nontrivial: `π p = 1` would make `p` divide `1` in `G`.
+  have hW_nontrivial : Nontrivial W :=
+    nontrivial_of_ne (π p ^ 1) (π 1) fun h_eq ↦ hp_not_dvd (by simpa using pow_dvd_iff.mp h_eq.dvd)
+  have hW_val : PreValuationRing W := hπ.preValuationRing π.toMulHom
+  -- Let `a * b = 0`, `b ≠ 0`. If `a ∣ p ^ n` then `p ^ n * b = 0`, which is impossible; so all
+  -- powers of `p` divide `a`, and `a = 0` in the completion.
+  have hW_nzd : NoZeroDivisors W := by
+    refine ⟨fun {a b} hab ↦ or_iff_not_imp_right.mpr fun hb ↦ eq_zero_of_forall_pow_dvd fun n ↦ ?_⟩
+    refine (dvd_total _ a).resolve_right ?_
+    rintro ⟨d, hd⟩
+    refine hb (h_reg.pow n ?_)
+    have h_pow : (p : W) ^ n = a * d := by rwa [← map_natCast π]
+    simp [h_pow, mul_right_comm, hab]
+  have hW_domain : IsDomain W := NoZeroDivisors.to_isDomain W
+  exact
+    { toIsAdicComplete := isAdicComplete
+      toIsAbsIntegrallyClosed := hG_aic.of_surjective hπ
+      p_ne_zero := by simpa using h_reg.ne one_ne_zero }
+
 /-- If B is p-torsion-free and m is a prime ideal of B containing p, there are a cell W
 (`New.Variety.IsCell`) and a ring map B → W sending every element of m to a non-unit. -/
 lemma exists_cell_over {B : Type} [CommRing.{0} B] {m : Ideal B} (hm_prime : IsPrime m)
@@ -410,27 +444,10 @@ lemma exists_cell_over {B : Type} [CommRing.{0} B] {m : Ideal B} (hm_prime : IsP
     refine hγ.forall₂.mpr fun a b hab ↦ sound ((coe_eq.mp hab).mono fun n hn ↦ ?_)
     -- In `K`, cancel the unit `p`.
     exact Subtype.ext (hp_unit.mul_left_cancel (by simpa using congrArg Subtype.val hn))
-  have h_reg : IsSMulRegular W p := isSMulRegular_completion (R := G) hG_reg
-  -- `W` is nontrivial: `π p = 1` would make `φ p` divide `1`.
-  have hW_nontrivial : Nontrivial W :=
-    nontrivial_of_ne (π p ^ 1) (π 1) fun h_eq ↦ hφ p hp (by simpa using pow_dvd_iff.mp h_eq.dvd)
-  have hW_val : PreValuationRing W := hπ.preValuationRing π.toMulHom
-  -- Let `a * b = 0`, `b ≠ 0`. If `a ∣ p ^ n` then `p ^ n * b = 0`, which is impossible; so all
-  -- powers of `p` divide `a`, and `a = 0` in the completion.
-  have hW_nzd : NoZeroDivisors W := by
-    refine ⟨fun {a b} hab ↦ or_iff_not_imp_right.mpr fun hb ↦ eq_zero_of_forall_pow_dvd fun n ↦ ?_⟩
-    refine (dvd_total _ a).resolve_right ?_
-    rintro ⟨d, hd⟩
-    refine hb (h_reg.pow n ?_)
-    have h_pow : (p : W) ^ n = a * d := by rwa [← map_natCast π]
-    simp [h_pow, mul_right_comm, hab]
-  have hW_domain : IsDomain W := NoZeroDivisors.to_isDomain W
   -- `U` is absolutely integrally closed as `K` is; so are `ℕ → U` and its quotients
   have h_test : IsTest (ℕ → U) := IsTest.pi fun _ ↦ isTest_of_preValuationRing
   have h_cell : IsCell p W :=
-    { toIsAdicComplete := isAdicComplete
-      toIsAbsIntegrallyClosed := (h_test.of_surjective hγ).of_surjective hπ
-      p_ne_zero := by simpa using h_reg.ne one_ne_zero }
+    isCell_principalCompletion hG_reg (by simpa using hφ p hp) (h_test.of_surjective hγ) hπ
   -- the elements of `m` go to non-units, as `π` is local
   exact ⟨W, inferInstance, h_cell, π.comp φ,
     fun z hz hu ↦ hφ z hz (hπ.isLocalHom.map_nonunit _ hu).dvd⟩
