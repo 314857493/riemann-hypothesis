@@ -48,11 +48,13 @@ noncomputable section
 
 namespace New.Seesaw
 
+open Matrix Valued
+
 /-! ## Membership in a glued lattice -/
 
 section GluedLattice
 
-open NumberField Matrix Valued
+open NumberField
 
 variable {n n₀ : Type} [Fintype n]
 
@@ -89,8 +91,8 @@ end GluedLattice
 
 section AdmissibleEvaluation
 
-open Matrix Space WeilData Kronecker Exchange Finset Weil Valued Prod Grading Splitting stdLattice
-  DoubleLiftData TensorProduct PairIndex
+open Space WeilData Kronecker Exchange Finset Weil Prod Grading Splitting stdLattice DoubleLiftData
+  TensorProduct PairIndex
 
 variable {E X X' X'' : Type} [Field E] [CMType E] [WeilData E] [Fintype X] [DecidableEq X]
   [Fintype X'] [DecidableEq X'] [Fintype X''] [DecidableEq X'']
