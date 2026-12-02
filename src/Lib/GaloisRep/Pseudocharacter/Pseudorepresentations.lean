@@ -343,11 +343,16 @@ lemma eval_newtonPoly (s : Multiset k) :
     simp [Nat.factorial_succ, Multiset.sum_map_mul_left, Multiset.esymm, mul_assoc]
     ring
 
+section NewtonPolyEval
+
+variable {A : Type*} [Ring A] [Algebra k A] (τ : A →ₗ[k] k) {l : k} {y : A}
+  (hy : ∀ m : ℕ, y ^ (m + 1) = l ^ m • y)
+include hy
+
 /-- Let `τ` be a linear form on a `k`-algebra `A` and `y : A` with `y ^ (m + 1) = l ^ m • y` for all
 `m`. At the values `τ (y ^ i)`, the Newton polynomial `newtonPoly (j + 1) (m + 1)` takes the value
 `l ^ m` times the product of `τ y - i * l` over `i ≤ j`. -/
-private lemma eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul {A : Type*} [Ring A] [Algebra k A]
-    (τ : A →ₗ[k] k) {l : k} {y : A} (hy : ∀ m : ℕ, y ^ (m + 1) = l ^ m • y) (j : ℕ) :
+private lemma eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul (j : ℕ) :
     ∀ m : ℕ, eval (fun i : ℕ ↦ τ (y ^ i)) (newtonPoly (j + 1) (m + 1)) =
       l ^ m * ∏ i ∈ range (j + 1), (τ y - i * l) := by
   induction j with
@@ -363,8 +368,7 @@ private lemma eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul {A : Type*} [R
 /-- Let `τ` be a linear form on a `k`-algebra `A` and `y : A` with `y ^ (m + 1) = l ^ m • y` for all
 `m`. If the Newton polynomial `newtonPoly (d + 1) 1` vanishes at the values `τ (y ^ i)`, then
 `τ y = j * l` for some natural number `j`. -/
-private lemma exists_eq_nat_mul_of_eval_newtonPoly_eq_zero {A : Type*} [Ring A] [Algebra k A]
-    (τ : A →ₗ[k] k) {l : k} {y : A} (hy : ∀ m : ℕ, y ^ (m + 1) = l ^ m • y) {d : ℕ}
+private lemma exists_eq_nat_mul_of_eval_newtonPoly_eq_zero {d : ℕ}
     (h_zero : eval (fun i : ℕ ↦ τ (y ^ i)) (newtonPoly (d + 1) 1) = 0) :
     ∃ j : ℕ, τ y = j * l := by
   -- at `m = 0` the Newton polynomial is the product of the `τ y - i * l`, `i ≤ d`, so one vanishes
@@ -372,6 +376,8 @@ private lemma exists_eq_nat_mul_of_eval_newtonPoly_eq_zero {A : Type*} [Ring A] 
     simpa using (eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul τ hy d 0).symm.trans h_zero
   obtain ⟨i, -, hi⟩ := prod_eq_zero_iff.mp h_prod
   exact ⟨i, sub_eq_zero.mp hi⟩
+
+end NewtonPolyEval
 
 /-- More than `card n ^ 2` linear forms `A ↦ trace (M i * A)` on the `n × n` matrices over a
 field are linearly dependent. -/
