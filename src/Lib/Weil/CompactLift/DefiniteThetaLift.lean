@@ -61,12 +61,17 @@ variable {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
   {κ : InfinitePlace E → ℕ → ℕ} {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → n' → ℤ}
   {ea eb ec : InfinitePlace E → ℤ}
 
+namespace New.IsHCParam
+
+variable (hl : IsHCParam κ ec l)
+include hl
+
 /-- The image of `l w` under a map `f`, for `l` twice the Harish-Chandra parameter of `(κ, ec)`
 (`New.IsHCParam`), is the image of the first `card n` values of `hcParameter`. -/
-lemma New.IsHCParam.image_comp_eq (h : IsHCParam κ ec l) (w : InfinitePlace E) (f : ℤ → ℤ) :
+lemma image_comp_eq (w : InfinitePlace E) (f : ℤ → ℤ) :
     univ.image (fun i : n ↦ f (l w i)) =
       (range (card n)).image (fun p : ℕ ↦ f (hcParameter κ ec (card n) w p)) := by
-  simpa [image_image, Function.comp_def] using congrArg (image f) (h.image_eq w)
+  simpa [image_image, Function.comp_def] using congrArg (image f) (hl.image_eq w)
 
 /-- Theta correspondence of definite spaces of ranks `n < n'`. Let `E` be a number field, let
 `κ τ h` be the number of columns of height `h` at the infinite place `τ`, and let the weight
@@ -77,7 +82,7 @@ and `l'` correspond (`New.ParamsCorrespond`: the block rule `New.IsBlockRule` (f
 its conditions: the entries `l' w - 2 ea w + card n` are those of `l w - 2 eb w + card n'` plus
 `doubledBlock (card n' - card n)`) holds at every infinite place, for the signs `1` and characters
 of U(1) of weights `ea`, `eb`) exactly when `l'` is the parameter of `(κ, ea)`. -/
-lemma New.IsHCParam.paramsCorrespond_iff (hl : IsHCParam κ ec l) (hκ : IsLiftWeight n n' κ eb ec) :
+lemma paramsCorrespond_iff (hκ : IsLiftWeight n n' κ eb ec) :
     ParamsCorrespond (n := n) (n' := n') ea eb l l' 1 1 ↔ IsHCParam κ ea l' := by
   obtain ⟨fits, h_lt, rfl⟩ := hκ
   -- No column has height strictly between the two ranks.
@@ -143,6 +148,8 @@ lemma New.IsHCParam.paramsCorrespond_iff (hl : IsHCParam κ ec l) (hκ : IsLiftW
       change l w c - 2 * eb w + card n' < 0 at h_neg
       rw [hc, h_eq] at h_neg
       omega
+
+end New.IsHCParam
 
 /-- The joint harmonic is a multiple of the Fock polynomial of two highest vectors. Let `E` be a CM
 field with Weil data, let the weight `(κ, ec)` of rank `n` go up to rank `n'` along `eb`, and let

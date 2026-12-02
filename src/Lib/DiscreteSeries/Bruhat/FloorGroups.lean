@@ -798,7 +798,7 @@ lemma weylElem_succ : (weylElem (l + 1) p : T.G) = floorWeyl l (p l).val * weylE
 lemma weylElem_eq_of_agree {q : ℕ → Aˣ} (h : ∀ a < l, p a = q a) :
     (weylElem l p : T.G) = weylElem l q := by
   ext i k
-  by_cases hk : floorOf k < l <;> simp [weylElem, weylOn, *]
+  by_cases floorOf k < l <;> simp [weylElem, weylOn, *]
 
 /-- The Weyl element of length `l` does not depend on the parameter `p l`. -/
 @[simp]
@@ -942,7 +942,7 @@ lemma leadingMinor_frameGram_weylElem {l : ℕ} (hl : l ≤ 𝔰.ϱ) (p : ℕ �
       ⟨show b.val < l by lia, k.is_lt, (p _).isUnit⟩]
     simp only [oppositeIndex, level, floorOf, elim_inl, Fin.is_lt, ↓reduceIte, diagonal_apply,
       inr.injEq, Fin.ext_iff]
-    by_cases h : a = b <;> simp_all [k, Fin.ext_iff]
+    by_cases a = b <;> simp_all [k, Fin.ext_iff]
   rw [leadingMinor, h_block, det_diagonal, Units.coe_prod, Finset.prod_range]
 
 /-! ### Action on coordinates of vectors -/

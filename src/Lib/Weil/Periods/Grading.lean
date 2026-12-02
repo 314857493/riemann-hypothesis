@@ -527,7 +527,7 @@ lemma mem_besselGroup_iff {g : G E ε} :
 weights: its entry (i, k) is zero when weight(i) < weight(k). -/
 lemma hasDegreeGe_zero_of_mem_besselGroup {g : G E ε} (hg : g ∈ Y.besselGroup) :
     HasDegreeGe Y.gradeOf Y.gradeOf 0 (V.ratCoordMatrix g) := by
-  intro i k hlt
+  intro i k _
   -- Indices of `X` have weight `0`, so they cannot both occur.
   have h_string : (Y.indexEquiv.symm i).isRight ∨ (Y.indexEquiv.symm k).isRight := by
     cases hi : Y.indexEquiv.symm i <;> cases hk : Y.indexEquiv.symm k <;> simp_all [gradeOf]

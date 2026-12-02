@@ -44,18 +44,22 @@ open Matrix New.Floors FloorGroups Sum Function Fin
 
 namespace New.Filling
 
-private lemma group_split_eq {G : Type*} [Group G] (σ a b : G) :
+section GroupIdentities
+
+variable {G : Type*} [Group G]
+
+private lemma group_split_eq (σ a b : G) :
     σ = a * ((σ⁻¹ * a)⁻¹ * b) * b⁻¹ := by
   rw [_root_.mul_inv_rev, inv_inv, ← mul_assoc, mul_inv_cancel_left, mul_inv_cancel_right]
 
-private lemma group_step_eq {G : Type*} [Group G] {u u' w a fw τ b w' : G}
+private lemma group_step_eq {u u' w a fw τ b w' : G}
     (ha : w * a = a * w) (hfw : w * fw = fw * w) (hw' : w' = fw * w) :
     u⁻¹ * (w * (a * fw * τ * b⁻¹)) * u' = (a⁻¹ * u)⁻¹ * (w' * τ) * (b⁻¹ * u') := by
   rw [hw', _root_.mul_inv_rev, inv_inv]
   simp only [mul_assoc]
   rw [← mul_assoc w a, ha, mul_assoc a, ← mul_assoc w fw, hfw, mul_assoc]
 
-private lemma group_cancel_sides {G : Type*} [Group G] {y y' v v' w₁ w₂ σ τ : G}
+private lemma group_cancel_sides {y y' v v' w₁ w₂ σ τ : G}
     (h : (y * v)⁻¹ * (w₁ * σ) * (y' * v') = v⁻¹ * (w₂ * τ) * v') :
     w₁ * (σ * y') = y * (w₂ * τ) := by
   rw [_root_.mul_inv_rev] at h
@@ -66,10 +70,12 @@ private lemma group_cancel_sides {G : Type*} [Group G] {y y' v v' w₁ w₂ σ �
   replace h := mul_right_cancel h
   rwa [mul_assoc w₁, mul_assoc y] at h
 
-private lemma group_eq_inv_mul_of_one_mul {G : Type*} [Group G] {w₁ w₂ σ τ y' : G}
+private lemma group_eq_inv_mul_of_one_mul {w₁ w₂ σ τ y' : G}
     (hw : w₁ = w₂) (h : w₁ * (σ * y') = 1 * (w₂ * τ)) : y' = σ⁻¹ * τ := by
   rw [hw, one_mul] at h
   exact eq_inv_mul_iff_mul_eq.2 (mul_left_cancel h)
+
+end GroupIdentities
 
 variable {A : Type} [CommRing A] [StarRing A] {𝔰 : Shape} {T : 𝔰.Form A} {γ σ : T.G} {p q : ℕ → Aˣ}
 

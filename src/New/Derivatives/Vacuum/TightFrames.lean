@@ -678,12 +678,12 @@ structure IsResolutionProduct [Fintype I] (V : Space (P.E s) n ε) (C : CMLattic
       ∏ i : I × n, C.twistedTranslate (m i.1) (resolutionShift b w γ i) (f i)
         (resolutionLinearForm (b / P.areaScale) w i z)
 
-variable [Fintype I]
+variable [Fintype I] {C : CMLattice P.d} {b : ℂ} {w : I → P.E s} {m : I → ℕ} {f : I × n → ℂ → ℂ}
 
 /-- The theta value of the translate of a resolution product `F` by the finite image of a rational
 vector `γ` is the product of the values at `0` of the translated factors. -/
-lemma IsResolutionProduct.theta_translate {C : CMLattice P.d} {b : ℂ} {w : I → P.E s} {m : I → ℕ}
-    {f : I × n → ℂ → ℂ} {F : 𝒮 V} (hF : IsResolutionProduct V C b w m f F) (γ : n → P.E s) :
+lemma IsResolutionProduct.theta_translate {F : 𝒮 V} (hF : IsResolutionProduct V C b w m f F)
+    (γ : n → P.E s) :
     V.θ (V.ϱ (finVec (finiteImage γ)) F) =
       ∏ i : I × n, C.twistedTranslate (m i.1) (resolutionShift b w γ i) (f i) 0 := by
   simpa only [entireTheta_zero, map_zero] using hF.entireTheta_translate γ 0
@@ -697,8 +697,7 @@ conj (Φ τ (w j)) * z (τ, k)`. Here `C.twistedTranslate n l g` is `z ↦ exp (
 l + |l|² / 2) / C.area) * g (z + l)`. Then `V.jetSeries c F'`, the Taylor series at `0` of
 `z ↦ entireTheta F' (c • z)`, is the product of the Taylor series of these translated functions,
 each evaluated at the linear form `b / P.areaScale * c * ∑ τ, conj (Φ τ (w j)) * X (τ, k)`. -/
-lemma IsResolutionProduct.jetSeries_translate {C : CMLattice P.d} {b : ℂ} {w : I → P.E s}
-    {m : I → ℕ} {f : I × n → ℂ → ℂ} {F : 𝒮 V} [hV : V.IsStd]
+lemma IsResolutionProduct.jetSeries_translate {F : 𝒮 V} [hV : V.IsStd]
     (hF : IsResolutionProduct V C b w m f F) (γ : n → P.E s) (c : ℂ) :
     V.jetSeries c (V.ϱ (finVec (finiteImage γ)) F) =
       ∏ i : I × n, (taylorAtZero (C.twistedTranslate (m i.1) (resolutionShift b w γ i) (f i))).subst
@@ -729,10 +728,9 @@ and `σ` the sigma function of `C`, and `G = translatedYThetaCube` is the entire
 `C.translatedY * θ ^ 3` away from the poles of `C.translatedY`. Then the value of `F` at `finVec y`,
 the adelic vector with finite part `α y` and real part zero, is integral at the `p`-adic place
 `ιₚ : ℂ →+* ℂ_[p]`. -/
-lemma IsResolutionProduct.norm_iota_apply_le_one {C : CMLattice P.d} {b : ℂ} {w : I → P.E s}
-    {m : I → ℕ} {F : 𝒮 V} {x : I × n → ℕ × ℕ × ℕ} {δ : 𝓞 P.K} {N : ℕ}
-    (hF : IsResolutionProduct V C b w m (fun i : I × n ↦ C.monomialSection (x i)) F) (hN_ne : N ≠ 0)
-    (hN : δ * conj (δ : ℂ) = N) (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s))
+lemma IsResolutionProduct.norm_iota_apply_le_one {F : 𝒮 V} {x : I × n → ℕ × ℕ × ℕ} {δ : 𝓞 P.K}
+    {N : ℕ} (hF : IsResolutionProduct V C b w m (fun i : I × n ↦ C.monomialSection (x i)) F)
+    (hN_ne : N ≠ 0) (hN : δ * conj (δ : ℂ) = N) (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s))
     (hx : ∀ i : I × n, CMLattice.monomialDeg (x i) = m i.1) (hbδ_mem : b * conj (δ : ℂ) ∈ C.Λ)
     {p : ℕ} [Fact p.Prime] [PadicPlace p] (y : n → 𝔸f (P.E s)) : ‖ιₚ (F (finVec y))‖ ≤ 1 := by
   -- The value of `F` at `y` is the theta value of a translate, and `y` acts on `F` as the finite
@@ -760,8 +758,6 @@ lemma IsResolutionProduct.norm_iota_apply_le_one {C : CMLattice P.d} {b : ℂ} {
     exact C.mul_mem_of_quadInt ⟨δ, rfl⟩ (neg_mem h_period)
   rw [← hx]
   exact C.hasIntegralValues_monomialSection (x i) _ ⟨N * L, mul_ne_zero hN_ne hL, h_torsion⟩
-
-variable {C : CMLattice P.d} {b : ℂ} {w : I → P.E s} {m : I → ℕ} {f : I × n → ℂ → ℂ}
 
 /-- If the area of `C` is `|b|² M √d / 2`, with `d = P.d`, then `π / C.area` times
 `|b / P.areaScale|²` is `1 / M`. -/

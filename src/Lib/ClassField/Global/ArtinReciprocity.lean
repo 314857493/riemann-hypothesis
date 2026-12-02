@@ -220,9 +220,14 @@ private lemma exists_zeta_sub_one_mul_pow_eq {v : FinPlace ℚ} [Fact v.q.Prime]
       (mod_cast h_unif.valuationVia_lt_one : A.valuation v.q < 1)
   exact ⟨ζ, η, hζ, hζ_cong, hη_unit, h_root⟩
 
+section Cyclotomic
+
+variable {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q))
+include P hq
+
 /-- For an odd prime `q`, the character cutting out the `q`-th roots of unity over `ℚ`
 kills the global Artin symbol of a rational number exactly when the number is positive. -/
-private lemma artin_reciprocity_cyclotomic_rat {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q)) :
+private lemma artin_reciprocity_cyclotomic_rat :
     ∃ ξ : QZChar Gal(Ω/ℚ), ker ξ = cycloGalGroup q ∧
       ∀ x : ℚˣ, abelianLift ξ (artinMap Gal(Ω/ℚ) (principalIdele x)) = 1 ↔ 0 < x.val := by
   classical
@@ -286,7 +291,7 @@ private lemma artin_reciprocity_cyclotomic_rat {q : ℕ} [P : Fact q.Prime] (hq 
 cyclotomic character modulo `q`, and (b) kills the Artin symbol of the finite idele of `x ∈ Kˣ`
 exactly when the norm of `x` to `ℚ` is positive. The norm carries the law down to `ℚ`, where `-1`
 and the primes generate: `q = N (ζ - 1)`, and a unit at `q` multiplies `ζ - 1` by its residue. -/
-lemma artin_reciprocity_cyclotomic {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q)) :
+lemma artin_reciprocity_cyclotomic :
     ∃ χ : QZChar Γ,
       ker χ = (cyclotomicCharMod Ω q).ker ∧
       ∀ x : Kˣ, abelianLift χ (artinMap Γ (principalIdele x)) = 1 ↔ 0 < Algebra.norm ℚ x.val := by
@@ -300,6 +305,8 @@ lemma artin_reciprocity_cyclotomic {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < 
     exact artinMap_map_adeleNorm hg.symm 1 (by simp) fun _ ↦ rfl
   have h_comap : (comap res ξ).val g = ξ.val (res g) := rfl
   simpa [h_res, ← hg, h_comap] using h_rat (x.map (norm ℚ))
+
+end Cyclotomic
 
 /-! ### The law in general -/
 

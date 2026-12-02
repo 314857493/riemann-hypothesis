@@ -238,10 +238,15 @@ lemma filling_besselDegree_eq_exp_sum :
     rw [exp_log (one_pos.trans_le (D.targetParameter_sub_mem_Icc v (mem_range.1 hi)).1)]
     ring
 
+section TargetParameterSum
+
+variable (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r)
+include hl
+
 /-- Lower bound in `log_filling_besselDegree_mem_Icc`. Let `v` be an infinite place and
 `k - 1 ≤ l < r`. With `ς = D.targetParameter v`, the sum of `log (ς_i - ς_l)` over `i < l` is at
 least `(k - 1) log W_v`, where `W_v` is `D.weight v`. -/
-private lemma le_sum_log_targetParameter_sub (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r) :
+private lemma le_sum_log_targetParameter_sub :
     (D.k - 1) * Real.log (D.weight v) ≤
       ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) := by
   -- Keep only the terms `i < k - 1`; each of these differences is at least `weight v`.
@@ -257,7 +262,7 @@ private lemma le_sum_log_targetParameter_sub (v : D.Φ) (l : ℕ) (hl : l ∈ Ic
 /-- Upper bound in `log_filling_besselDegree_mem_Icc`. Let `v` be an infinite place and
 `k - 1 ≤ l < r`. With `ς = D.targetParameter v`, the sum of `log (ς_i - ς_l)` over `i < l` is at
 most `r (log W_v + 1/x)`, where `W_v` is `D.weight v` and `x` is `D.x`. -/
-private lemma sum_log_targetParameter_sub_le (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r) :
+private lemma sum_log_targetParameter_sub_le :
     ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) ≤
       D.r * (Real.log (D.weight v) + D.x⁻¹) := by
   -- Each of the `l < r` differences is at most `liftWeight (l + 2 - k) v` by
@@ -269,6 +274,8 @@ private lemma sum_log_targetParameter_sub_le (v : D.Φ) (l : ℕ) (hl : l ∈ Ic
     _ = l * Real.log (D.liftWeight (l + 2 - D.k) v) := by simp
     _ ≤ D.r * (Real.log (D.weight v) + D.x⁻¹) := by
       grw [(mem_Ico.1 hl).2, D.log_liftWeight_le (by grind)]
+
+end TargetParameterSum
 
 /-- The logarithm of the degree of the Bessel systems of `D`, plus `f` times the sum of `log l!`
 over `k − 1 ≤ l < r`, lies between `∑_v m (k − 1) log W_v` and `∑_v m r (log W_v + 1/x)`. Here `v`
@@ -592,7 +599,6 @@ lemma abs_log_mainSecondMoment_div_identitySecondMoment_sub_le :
   have M_pos : 0 < D.M := pos D.M
   have deg_pos : 0 < D.filling.besselDegree := D.filling.besselDegree_pos
   have rd_pos : 0 < rootDiscr D.E := rootDiscr_pos D.E
-  have dim_pos : 0 < Fintype.card D.filling.BesselCoord := card_pos
   have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
   have mass_r_pos : 0 < mass D.E D.r := mass_pos D.E D.r
   have h_order : (D.filling.unipotentOrder : ℝ) =

@@ -264,11 +264,8 @@ matrix x_vᴴ diag(s) x_v is the component at v of xᴴ ε x, where ε = `stdFor
 form with signs s. -/
 lemma gram_atRealPlace (v : InfinitePlace E) :
     (atRealPlace x v)ᴴ * signMatrix s * atRealPlace x v = atRealPlace (xᴴ * stdForm E s * x) v := by
-  have h_form : (stdForm E s).map (evalInf v) = signMatrix s := by
-    simp [stdForm, signMatrix]
-  have h_eval := map_conjTranspose_mul_mul (evalInf v) (fun _ ↦ rfl) x (stdForm E s)
-  rw [h_form] at h_eval
-  exact h_eval.symm
+  simp only [Matrix.mul_assoc]
+  exact conjTranspose_map_evalInf_mul_signMatrix_mul (s := s) v x x
 
 end New.Exchange
 

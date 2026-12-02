@@ -501,18 +501,21 @@ section
 
 omit [HasPrimitiveRoot5040 E]
 
+namespace HasCellRank
+
+variable {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E} (h : S.HasCellRank j γ)
+include h
+
 /-- If `γ` has cell rank `j` (`S.HasCellRank j γ`), then `S.minorNorm j γ`, the absolute norm of the
 leading minor of order `j` of `S.frameProducts γ` (divided by a power of `N` when `j = ϱ + 1`), is
 positive. -/
-lemma HasCellRank.minorNorm_pos {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
-    (h : S.HasCellRank j γ) : 0 < S.minorNorm j γ := by
+lemma minorNorm_pos : 0 < S.minorNorm j γ := by
   simp [minorNorm, h.leadingMinor_ne_zero, _root_.pos_iff_ne_zero, Nat.Prime.ne_zero]
 
 /-- If `γ` has cell rank `j` for `S`, then so does `γ⁻¹`. That is, `New.NormOnePairOccursFrom j`
 holds, the leading minor `D_j` of `S.frameProducts` is nonzero, and `S.termDisc` is nonzero exactly
 when `j = ϱ+1`, for `γ⁻¹` as for `γ`. -/
-lemma HasCellRank.inv {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
-    (h : S.HasCellRank j γ) : S.HasCellRank j γ⁻¹ := by
+lemma inv : S.HasCellRank j γ⁻¹ := by
   -- `S.frameProducts γ⁻¹` is the conjugate transpose of `S.frameProducts γ`, so its leading minors
   -- are the conjugates, and `frameDisc`, made of the products of minors with their conjugates, does
   -- not change.
@@ -524,8 +527,7 @@ lemma HasCellRank.inv {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
 /-- If `γ` has cell rank `j` (`S.HasCellRank j γ`), then `paddedLeading j (S.frameProducts γ)`, the
 first `j` rows of `S.frameProducts γ` completed by identity rows, is invertible: its product with
 its inverse is `1`. -/
-lemma HasCellRank.paddedLeading_mul_inv {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
-    (h : S.HasCellRank j γ) :
+lemma paddedLeading_mul_inv :
     paddedLeading j (S.frameProducts γ) * (paddedLeading j (S.frameProducts γ))⁻¹ = 1 := by
   simp [h.leadingMinor_ne_zero]
 
@@ -535,8 +537,7 @@ with `γ f` is nonzero. The matrix `paddedLeading j Z` keeps the rows `a < j` of
 the identity elsewhere; its determinant is `D_j`, so it is invertible. For `b ≥ j`, the combination
 of the columns `frameImage γ` of `γ f` whose coefficients form column `b` of its inverse is
 `frameImage 1 *ᵥ w` for some `w`, so it lies in the span of `f`. -/
-lemma HasCellRank.exists_shared_frame_vector {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
-    (h : S.HasCellRank j γ) {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val) :
+lemma exists_shared_frame_vector {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val) :
     ∃ w : Fin (𝔰.ϱ + 1) → E, frameImage 1 *ᵥ w =
       frameImage γ.val.val *ᵥ col (paddedLeading j (S.frameProducts γ))⁻¹ b := by
   -- The norm-one pairs occurring from `j` on give `x` equal to the `b`-th basis vector from index
@@ -565,12 +566,12 @@ lemma HasCellRank.exists_shared_frame_vector {S : Filling E 𝔰} {j : Fin (𝔰
     simp [← mulVec_single_one, ← h_col, h.leadingMinor_ne_zero]
   exact ⟨w, by rw [hx_col, hwx]⟩
 
-variable {S : Filling E 𝔰} {γ : S.G E} in
 /-- If `γ` has cell rank `j` (`S.HasCellRank j γ`), which includes that `j = ϱ + 1` exactly when
 `gr(γ) = S.termDisc γ ≠ 0`, and `S.termDisc γ = 0`, then `j ≤ ϱ`. -/
-lemma HasCellRank.le_of_termDisc_eq_zero {j : Fin (𝔰.ϱ + 2)} (h_rank : S.HasCellRank j γ)
-    (h_disc : S.termDisc γ = 0) : j.val ≤ 𝔰.ϱ :=
-  not_lt.1 fun h_lt ↦ h_rank.lt_iff_termDisc_ne_zero.1 h_lt h_disc
+lemma le_of_termDisc_eq_zero (h_disc : S.termDisc γ = 0) : j.val ≤ 𝔰.ϱ :=
+  not_lt.1 fun h_lt ↦ h.lt_iff_termDisc_ne_zero.1 h_lt h_disc
+
+end HasCellRank
 
 omit [CMType E] in
 /-- If a square matrix `Z` kills a nonzero vector `x` whose coefficients vanish from the index `j`

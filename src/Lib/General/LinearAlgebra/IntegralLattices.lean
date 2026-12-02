@@ -420,6 +420,11 @@ lemma IsIntMatrix.mulVec {v : n → A} (hM : IsIntMatrix R M) (hv : v ∈ intVec
     M *ᵥ v ∈ intVectors R m :=
   fun i ↦ R.sum_mem fun j _ ↦ R.mul_mem (hM i j) (hv j)
 
+/-- An integral row multiplied on the right by a matrix with entries in `R` has entries in `R`. -/
+lemma IsIntMatrix.vecMul {M : Matrix n m A} {v : n → A} (hM : IsIntMatrix R M)
+    (hv : v ∈ intVectors R n) : v ᵥ* M ∈ intVectors R m := by
+  simpa only [mulVec_transpose] using hM.transpose.mulVec hv
+
 /-- The product of two matrices with integral entries has integral entries. -/
 lemma IsIntMatrix.mul {N : Matrix n l A} (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) :
     IsIntMatrix R (M * N) :=
@@ -597,6 +602,12 @@ lemma mulVec_mem_intVectors_iff (hk : k ∈ intGL n R) {w : n → A} :
     k *ᵥ w ∈ intVectors R n ↔ w ∈ intVectors R n :=
   ⟨fun hw ↦ by simpa using hk.isIntMatrix_inv.mulVec hw, hk.isIntMatrix.mulVec⟩
 
+/-- If `k` and its inverse have entries in `R`, the row `w k` is integral if and only if `w` is. -/
+lemma vecMul_mem_intVectors_iff (hk : k ∈ intGL n R) {w : n → A} :
+    w ᵥ* k.val ∈ intVectors R n ↔ w ∈ intVectors R n := by
+  rw [← mulVec_transpose k.val w]
+  exact mulVec_mem_intVectors_iff ((transposeGL_mem_intGL_iff k).2 hk)
+
 variable {u : Aˣ} [StarRing A] {J : Matrix n n A} {T : 𝔰.Form A} {x : U J}
 
 /-- If `R` is stable under the involution, the conjugate transpose of a matrix with entries in `R`
@@ -761,6 +772,26 @@ lemma colLattice_le {L : Submodule R (m → A)} (h_col : ∀ j : n, M.col j ∈ 
   simpa [h_sum] using L.sum_mem fun j _ ↦ L.smul_mem ⟨v j, hv j⟩ (h_col j)
 
 variable [DecidableEq n]
+
+/-- If `M * a` is primitive, the vectors sent to integral vectors by `M` are exactly the
+`R`-linear combinations of the columns of the square matrix `a`. -/
+lemma IsPrimitiveMatrix.preimageLattice_eq_colLattice [Fintype m] {a : Matrix n n A}
+    (h : IsPrimitiveMatrix R (M * a)) : preimageLattice R M = colLattice R a := by
+  obtain ⟨h_int, l, hl_int, hl⟩ := h
+  refine le_antisymm ?_ (colLattice_le h_int.transpose)
+  -- Conversely, if `M v` is integral then `v = a (l M v)`, as `l * M` is inverse to `a`.
+  intro v (hv : M *ᵥ v ∈ intVectors R m)
+  have hv_int : l *ᵥ M *ᵥ v ∈ intVectors R n := hl_int.mulVec hv
+  have h_inv : a * (l * M) = 1 := mul_eq_one_comm.1 (by rw [Matrix.mul_assoc, hl])
+  exact ⟨l *ᵥ M *ᵥ v, hv_int, by simp [h_inv]⟩
+
+/-- A primitive matrix has precisely the integral vectors as its preimage lattice. -/
+lemma IsPrimitiveMatrix.preimageLattice_eq_intVectors [Fintype m] (h : IsPrimitiveMatrix R M) :
+    preimageLattice R M = intVectors R n := by
+  have h_one : IsPrimitiveMatrix R (M * (1 : Matrix n n A)) := by simpa using h
+  rw [h_one.preimageLattice_eq_colLattice]
+  ext v
+  simp [colLattice]
 
 /-- If `b M a` has entries in `R` for some `a` in GL_n(R) and `b` in GL_m(R), then so has
 `M = b⁻¹ (b M a) a⁻¹`. -/

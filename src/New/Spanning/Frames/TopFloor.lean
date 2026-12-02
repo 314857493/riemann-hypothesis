@@ -137,10 +137,14 @@ lemma mulVec_mem_lastVectorQuadric {A : Type} [SemilocalField A] [StarRing A] {T
     apply_eq_one_apply_of_mem_floorGroup hl i a (.inl ⟨hi, hi⟩)
   simp [mulVec, dotProduct, h_row, Matrix.one_apply, h_floor i hi]
 
+namespace PlaceData
+
+variable (R : Matrix j j ℂ) (ω : j → ℕ → Aˣ) (l : T.G)
+
 /-- The pairings of the scaled orbital integrals of `Z` at `l`, for the heads `ω a`, summed against
 a matrix `R`. If `R` is the Gram matrix of vectors `x a`, this is the squared norm of the sum over
 `a` of the scaled orbital integrals tensored with the `x a`. -/
-def PlaceData.headSumNormSq (R : Matrix j j ℂ) (ω : j → ℕ → Aˣ) (l : T.G) : ℂ :=
+def headSumNormSq : ℂ :=
   ∑ a : j, ∑ b : j, R a b * ⟪scaledOrbitalIntegral Z (ω a) l, scaledOrbitalIntegral Z (ω b) l⟫_ℂ
 
 /-- Let `F` be a place datum and `Z` a group between the congruence subgroup `F.congruenceSubgroup`
@@ -148,7 +152,7 @@ and the integral unitary group. The sum `headSumNormSq Z R ω l` against `R` of 
 scaled orbital integrals with heads `ω a` splits over the coordinates `x` of these integrals, which
 are pairs of cosets of `F.congruenceSubgroup` in `Z`: the term of `x` is `v^* R v` for the vector
 `v a = scaledOrbitalIntegral Z (ω a) l x`. -/
-lemma PlaceData.headSumNormSq_eq_sum (R : Matrix j j ℂ) (ω : j → ℕ → Aˣ) (l : T.G) :
+lemma headSumNormSq_eq_sum :
     headSumNormSq Z R ω l = ∑ x : Z.Cosets × Z.Cosets,
       star (fun a : j ↦ scaledOrbitalIntegral Z (ω a) l x) ⬝ᵥ R *ᵥ fun a : j ↦
         scaledOrbitalIntegral Z (ω a) l x := by
@@ -159,6 +163,8 @@ lemma PlaceData.headSumNormSq_eq_sum (R : Matrix j j ℂ) (ω : j → ℕ → A�
     _ = ∑ x : Z.Cosets × Z.Cosets, ∑ a : j, ∑ b : j, star (c a x) * (R a b * c b x) := by
       simp only [sum_comm (γ := Z.Cosets × Z.Cosets)]
     _ = _ := by simp [c, mulVec, dotProduct, mul_sum]
+
+end PlaceData
 
 /-- The pairings of the scaled orbital integrals of `Z` at `l` for the heads `ω a`, summed against a
 positive semidefinite matrix `R`, give a nonnegative real. -/

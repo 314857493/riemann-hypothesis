@@ -166,20 +166,20 @@ lemma besselGraph_fst_mem_besselS (s : 𝔰.besselGraph) :
 
 variable {ε : 𝔰.BesselIndex → ℤˣ} [SignFrame 𝔰.J₁ ε] {I : Type*} [Fintype I] [DecidableEq I]
   (l : HCParam ε) (rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ) (x : 𝔰.G₁)
-  (v : EuclideanSpace ℂ I)
+  (v : EuclideanSpace ℂ I) (y : 𝔰.G₁)
 
 /-- For a Harish-Chandra parameter `l`, with `c_λ = l.dsCoeffInFrame` its discrete-series
 coefficient read in the frame of `SignFrame`, a unitary representation `rep` of `U(κ)` and a vector
 `v`, the integrand `c_λ(x⁻¹ s y) π(s)⁻¹ v` at `s` in `R`. For `s = (g, h)` the operator `π(s)⁻¹` is
 the scalar `wave (-simpleRootSum g)` times `rep h⁻¹` (through `besselValueRep`), where
 `wave c = exp (c - conj c)` and `simpleRootSum` is the sum of the superdiagonal frame entries. -/
-def besselIntegrand (y : 𝔰.G₁) (s : 𝔰.besselGraph) : EuclideanSpace ℂ I :=
+def besselIntegrand (s : 𝔰.besselGraph) : EuclideanSpace ℂ I :=
   l.dsCoeffInFrame (x⁻¹ * (s.val.1 * y)) • wave (-simpleRootSum s.val.1) •
     (besselValueRep rep s.val.2⁻¹).val v
 
 /-- The integral `∫_R c_λ(x⁻¹ s y) π(s)⁻¹ v ds` over `R` with the measure `du dh`, which defines
 the Bessel function. -/
-def besselAverage (y : 𝔰.G₁) : EuclideanSpace ℂ I :=
+def besselAverage : EuclideanSpace ℂ I :=
   ∫ s : 𝔰.besselGraph, besselIntegrand l rep x v y s ∂𝔰.besselGraphMeasure
 
 end DiscreteSeries

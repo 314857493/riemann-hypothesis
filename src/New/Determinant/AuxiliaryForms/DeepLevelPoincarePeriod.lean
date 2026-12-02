@@ -415,11 +415,14 @@ lemma New.Space.IsLastColumn.le_norm_archCoords_sub {E n : Type} {s : n → ℤ�
         mul_le_mul_of_nonneg_right (hR_le p.1) (norm_nonneg _)
     _ = ‖Zx.archCoords (y - y')‖ := by rw [hw]
 
+section PoincareTerms
+
+variable {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+
 /-- If `y` is the last column of `1` in `V ⊕ ⟨1⟩` (`hy : V.IsLastColumn 1 y`), then in the space
 moved to the point `x ⊕ 1` the length of `y` (the norm of `archCoords y`) is at most the number of
 infinite places of `E`. -/
-lemma New.Space.IsLastColumn.norm_archCoords_one_le {E n : Type} {s : n → ℤˣ} [Field E]
-    [CMType E] [Fintype n] [DecidableEq n] [HasPrimitiveRoot5040 E]
+lemma New.Space.IsLastColumn.norm_archCoords_one_le [HasPrimitiveRoot5040 E]
     {V : Space E n s} {y : n ⊕ Unit → E}
     (hy : V.IsLastColumn 1 y) (x : G E s) :
     ‖((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords y‖ ≤
@@ -430,8 +433,7 @@ lemma New.Space.IsLastColumn.norm_archCoords_one_le {E n : Type} {s : n → ℤ�
 
 /-- At the point `x ⊕ 1`, the last column of `γ` has length at most the number of infinite places
 times the product of the local operator norms of `(x ⊕ 1)⁻¹ γ (k ⊕ 1)`, for every `k`. -/
-lemma New.Space.IsLastColumn.norm_archCoords_le {E n : Type} {s : n → ℤˣ} [Field E]
-    [CMType E] [Fintype n] [DecidableEq n] [HasPrimitiveRoot5040 E] {V : Space E n s}
+lemma New.Space.IsLastColumn.norm_archCoords_le [HasPrimitiveRoot5040 E] {V : Space E n s}
     {γ : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y : n ⊕ Unit → E} (hy : V.IsLastColumn γ y) (x k : G E s) :
     ‖((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords y‖ ≤
       (∏ w : NumberField.InfinitePlace E,
@@ -453,8 +455,7 @@ lemma New.Space.IsLastColumn.norm_archCoords_le {E n : Type} {s : n → ℤˣ} [
 `V ⊕ ⟨1⟩` is a sum over the cosets of the rational points of `V`, embedded by
 `inlLine E s : h ↦ h ⊕ 1`. Here `C` is a set of representatives, and `W ⊆ C` contains every `σ`
 for which `p` is nonzero somewhere on `σ (G E s ⊕ 1)`, in adelic points. -/
-lemma New.Space.tsum_eq_tsum_cosets {E n : Type} {s : n → ℤˣ} [Field E]
-    [CMType E] [Fintype n] [DecidableEq n] [HasPrimitiveRoot5040 E] (V : Space E n s)
+lemma New.Space.tsum_eq_tsum_cosets [HasPrimitiveRoot5040 E] (V : Space E n s)
     {C : Set (V.sum (signedSpace (n := Unit) E 1)).Γ}
     (hC : Subgroup.IsComplement C
       ((inlLine E s).range.subgroupOf (V.sum (signedSpace (n := Unit) E 1)).Γ))
@@ -483,9 +484,8 @@ lemma New.Space.tsum_eq_tsum_cosets {E n : Type} {s : n → ℤˣ} [Field E]
 /-- Unfolding of a countable family `P` of integrable functions whose `L¹` norms are summable: the
 integrals of the `P i` over the group sum to the integral over the quotient of the sum of all
 translates of all `P i` by `V.Γ`. -/
-lemma New.Space.hasSum_integral_of_summable_integral_norm {E n : Type} {s : n → ℤˣ} [Field E]
-    [CMType E] [Fintype n] [DecidableEq n] (V : Space E n s) {ι : Type*} [Countable ι]
-    {P : ι → G E s → ℂ} (hP_int : ∀ i : ι, Integrable (P i))
+lemma New.Space.hasSum_integral_of_summable_integral_norm (V : Space E n s) {ι : Type*}
+    [Countable ι] {P : ι → G E s → ℂ} (hP_int : ∀ i : ι, Integrable (P i))
     (hP_sum : Summable fun i : ι ↦ ∫ h : G E s, ‖P i h‖) :
     HasSum (fun i : ι ↦ ∫ h : G E s, P i h)
       (∫ h : G E s, ∑' q : ι × V.Γ, P q.1 (q.2 * h) ∂V.quotMeasure) := by
@@ -507,8 +507,7 @@ lemma New.Space.hasSum_integral_of_summable_integral_norm {E n : Type} {s : n �
 
 /-- The product of an integrable function on the real group and the indicator function of the level
 `a ≠ 0` is integrable on the adelic group. -/
-lemma New.Exchange.integrable_mul_indicator {E n : Type} {s : n → ℤˣ} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] {a : NumberField.RingOfIntegers E} (ha : a ≠ 0)
+lemma New.Exchange.integrable_mul_indicator {a : NumberField.RingOfIntegers E} (ha : a ≠ 0)
     {ψ : GInf E s → ℂ} (hψ : Integrable ψ) :
     Integrable fun h : G E s ↦ ψ h.1 * indicator (principalLevel n a) 1 h.2 := by
   have level_int : Integrable (indicator (principalLevel n a : Set (Gf E n)) (1 : Gf E n → ℂ)) :=
@@ -518,8 +517,8 @@ lemma New.Exchange.integrable_mul_indicator {E n : Type} {s : n → ℤˣ} [Fiel
 
 /-- The `L¹` norm of `ψ` times the indicator function of the level `a ≠ 0` is the `L¹` norm of
 `ψ` on the real group times the volume of the level. -/
-lemma New.Exchange.integral_norm_mul_indicator {E n : Type} {s : n → ℤˣ} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] {a : NumberField.RingOfIntegers E} (ha : a ≠ 0) (ψ : GInf E s → ℂ) :
+lemma New.Exchange.integral_norm_mul_indicator {a : NumberField.RingOfIntegers E} (ha : a ≠ 0)
+    (ψ : GInf E s → ℂ) :
     ∫ h : G E s, ‖ψ h.1 * indicator (principalLevel n a) 1 h.2‖ =
       (∫ r : GInf E s, ‖ψ r‖) * volume.real (principalLevel n a : Set (Gf E n)) := by
   simp_rw [norm_mul, volume_eq_prod, norm_indicator_eq_indicator_norm]
@@ -529,8 +528,7 @@ lemma New.Exchange.integral_norm_mul_indicator {E n : Type} {s : n → ℤˣ} [F
 /-- For `F` of level `a`, the integral of `ψ` times the indicator function of the level against the
 translate of `F` by `x` is the volume of the level times `realConv ψ F x`, the integral of
 `r ↦ ψ r * F (x * (r, 1))` over the real group (right convolution). -/
-lemma New.Exchange.integral_mul_indicator_mul_eq_smul_realConv {E n : Type} {s : n → ℤˣ} [Field E]
-    [CMType E] [Fintype n] [DecidableEq n] {F : G E s → ℂ}
+lemma New.Exchange.integral_mul_indicator_mul_eq_smul_realConv {F : G E s → ℂ}
     {a : NumberField.RingOfIntegers E} (ha : a ≠ 0) (hF_level : HasLevel F (principalLevel n a))
     (ψ : GInf E s → ℂ) (x : G E s) :
     ∫ h : G E s, ψ h.1 * indicator (principalLevel n a) 1 h.2 * F (x * h) =
@@ -547,15 +545,14 @@ lemma New.Exchange.integral_mul_indicator_mul_eq_smul_realConv {E n : Type} {s :
 
 /-- The kernel of a Poincaré series: the function `φ` of the real part of `g` times the indicator
 function of the level `K` at its finite part. -/
-noncomputable def New.Exchange.poincareKernel {E n : Type} {s : n → ℤˣ} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] (φ : GInf E s → ℂ) (K : Subgroup (Gf E n)) (g : G E s) : ℂ :=
+noncomputable def New.Exchange.poincareKernel (φ : GInf E s → ℂ) (K : Subgroup (Gf E n))
+    (g : G E s) : ℂ :=
   φ g.1 * indicator K 1 g.2
 
 /-- Let `E` be a CM field and let the finite part of `g` have principal level `a`. Then the kernel
 of level `a` at `g (h ⊕ 1)` is the value of `φ` at the real part of `g (h ⊕ 1)` times the indicator
 function of the level `a` at the finite part of `h`. -/
-lemma New.Exchange.poincareKernel_mul_inlLine {E n : Type} {s : n → ℤˣ} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] (φ : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ)) → ℂ)
+lemma New.Exchange.poincareKernel_mul_inlLine (φ : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ)) → ℂ)
     {a : NumberField.RingOfIntegers E} {g : G E (s ⊕ᵥ (1 : Unit → ℤˣ))}
     (hg : g.2 ∈ principalLevel (n ⊕ Unit) a) (h : G E s) :
     poincareKernel φ (principalLevel (n ⊕ Unit) a) (g * inlLine E s h) =
@@ -565,6 +562,8 @@ lemma New.Exchange.poincareKernel_mul_inlLine {E n : Type} {s : n → ℤˣ} [Fi
       g.2 * (inlLine E s h).2 ∈ principalLevel (n ⊕ Unit) a ↔ h.2 ∈ principalLevel n a :=
     (mul_mem_cancel_left hg).trans (inlLine_snd_mem_principalLevel_iff h)
   by_cases h_mem : h.2 ∈ principalLevel n a <;> simp [poincareKernel, real_eq, h_mem, mem_iff]
+
+end PoincareTerms
 
 /-- Decay of one term of a Poincaré series over a CM field `E`. The kernel `poincareKernel φ K g` is
 `φ` at the real part of `g` times the indicator function of `K` at its finite part. Here

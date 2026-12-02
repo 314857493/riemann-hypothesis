@@ -59,11 +59,13 @@ A. Knapp, Representation Theory of Semisimple Groups (1986), ch. IX.
 
 @[expose] public section
 
+open Matrix MeasureTheory ComplexConjugate ComplexOrder
+
 /-! ## Value at one, polar formula and symmetries of c_λ -/
 
 namespace New
 
-open Matrix MeasureTheory ComplexConjugate ComplexOrder U
+open U
 
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l : HCParam ε} {h : ℕ}
@@ -196,7 +198,7 @@ integral and averaging over a circle in K, and is continued analytically to ever
 
 section KTypeProjection
 
-open Matrix MeasureTheory ComplexConjugate Norms.L2Operator ComplexOrder New DiscreteSeries
+open Norms.L2Operator New DiscreteSeries
 
 variable {n : Type} [Fintype n] {ε : n → ℤˣ} {l : HCParam ε} {h : ℕ}
 

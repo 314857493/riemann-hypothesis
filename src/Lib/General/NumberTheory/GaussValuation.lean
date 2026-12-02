@@ -6,6 +6,7 @@ import TauCeti.RingTheory.Valuation.AbsolutelyIntegrallyClosed
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Topology.Algebra.Valued.ResidueField
+import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import Lib.GaloisRep.Main.SelmerModules
 import Lib.General.NumberTheory.PadicLimitsValuation
 
@@ -103,17 +104,22 @@ lemma min_ellVal_le_ellVal_sub (x y : intQpBar ℓ) :
     min (ellVal x.val) (ellVal y.val) ≤ ellVal (x - y).val := by
   simpa only [ellAddVal_apply] using ellAddVal.map_sub x y
 
+section DistinctVal
+
+variable {x y : intQpBar ℓ} (h_ne : ellVal x.val ≠ ellVal y.val)
+include h_ne
+
 /-- If two integral elements `x`, `y` of `ℚ̄_ℓ` have different valuations, then `v(x + y)` is the
 smaller of these. -/
-lemma ellVal_add_eq_min_of_ne {x y : intQpBar ℓ} (h_ne : ellVal x.val ≠ ellVal y.val) :
-    ellVal (x + y).val = min (ellVal x.val) (ellVal y.val) := by
+lemma ellVal_add_eq_min_of_ne : ellVal (x + y).val = min (ellVal x.val) (ellVal y.val) := by
   simpa only [ellAddVal_apply] using ellAddVal.map_add_of_distinct_val h_ne
 
 /-- If two integral elements `x`, `y` of `ℚ̄_ℓ` have different valuations, then `v(x - y)` is the
 smaller of these. -/
-lemma ellVal_sub_eq_min_of_ne {x y : intQpBar ℓ} (h_ne : ellVal x.val ≠ ellVal y.val) :
-    ellVal (x - y).val = min (ellVal x.val) (ellVal y.val) := by
+lemma ellVal_sub_eq_min_of_ne : ellVal (x - y).val = min (ellVal x.val) (ellVal y.val) := by
   rw [sub_eq_add_neg, ellVal_add_eq_min_of_ne (by rwa [ellVal_neg]), ellVal_neg]
+
+end DistinctVal
 
 /-- A sum of integral elements of `ℚ̄_ℓ` with valuations at least `c` has valuation at least `c`. -/
 lemma le_ellVal_sum {s : Finset ι} {f : ι → intQpBar ℓ} {c : ℝ≥0∞}
@@ -350,10 +356,14 @@ lemma ellVal_eval_eq_of_roots_eq_zero {q : (intQpBar ℓ)[X]} (hq : q.roots = 0)
       _ = ‖Q.leadingCoeff‖ * (Q.roots.map norm).prod := by rw [Multiset.map_congr rfl (h_sub z)]
   exact ellVal_congr_norm ((h_norm y).trans (h_norm y').symm)
 
+section IntegralRoots
+
+variable (g : (intQpBar ℓ)[X])
+
 /-- An integral polynomial `g` is `q ∏ (Y - α)` over its integral roots `α` with multiplicity,
 where `v(q(y)) = v₀(g)` at all integral points `y`. Here `v` is the valuation `ellVal` and `v₀`
 the Gauss valuation of radius `0`. -/
-lemma exists_eq_mul_prod_roots (g : (intQpBar ℓ)[X]) :
+lemma exists_eq_mul_prod_roots :
     ∃ q : (intQpBar ℓ)[X],
       g = q * (g.roots.map fun α : intQpBar ℓ ↦ X - C α).prod ∧
       ∀ y : intQpBar ℓ, ellVal (q.eval y).val = gaussVal 0 g := by
@@ -367,7 +377,7 @@ lemma exists_eq_mul_prod_roots (g : (intQpBar ℓ)[X]) :
 /-- The Gauss valuation `v_ρ(g)` of radius `ρ`, the least of the `v(y_i) + ρ i` for the coefficients
 `y_i` of `g`, is `v₀(g) + ∑ min(v(α), ρ)`: the sum is over the integral roots `α` of `g` with
 multiplicity, `v` is the valuation `ellVal` and `v₀` the Gauss valuation of radius `0`. -/
-theorem gaussVal_eq_add_sum_roots (g : (intQpBar ℓ)[X]) :
+theorem gaussVal_eq_add_sum_roots :
     gaussVal ρ g =
       gaussVal 0 g + (g.roots.map fun α : intQpBar ℓ ↦ min (ellVal α.val) (ρ : ℝ≥0)).sum := by
   obtain ⟨q, h_eq, hq⟩ := exists_eq_mul_prod_roots g
@@ -378,13 +388,15 @@ theorem gaussVal_eq_add_sum_roots (g : (intQpBar ℓ)[X]) :
 /-- At an integral point `y` an integral polynomial `g` has `v(g(y)) = v₀(g) + ∑ v(y - α)`, the sum
 over the integral roots `α` of `g` with multiplicity; `v` is the valuation `ellVal` and `v₀` the
 Gauss valuation of radius `0`. -/
-theorem ellVal_eval_eq_add_sum_roots (g : (intQpBar ℓ)[X]) (y : intQpBar ℓ) :
+theorem ellVal_eval_eq_add_sum_roots (y : intQpBar ℓ) :
     ellVal (g.eval y).val =
       gaussVal 0 g + (g.roots.map fun α : intQpBar ℓ ↦ ellVal (y - α).val).sum := by
   obtain ⟨q, h_eq, hq⟩ := exists_eq_mul_prod_roots g
   have h_eval : g.eval y = q.eval y * (g.roots.map fun α : intQpBar ℓ ↦ y - α).prod := by
     simpa [eval_multiset_prod] using congrArg (eval y) h_eq
   rw [h_eval, ellVal_val_mul, hq, ellVal_multiset_prod, Multiset.map_map, Function.comp_def]
+
+end IntegralRoots
 
 /-! ### Powers of elements near `1`, geometric sums and roots of unity -/
 
@@ -441,7 +453,8 @@ lemma ellVal_sub_one_of_isPrimitiveRoot {h : ℕ} {ζ : intQpBar ℓ}
     (hζ : IsPrimitiveRoot ζ (ℓ ^ (h + 1))) :
     ellVal (ζ - 1).val = (Nat.totient (ℓ ^ (h + 1)) : ℝ≥0∞)⁻¹ := by
   have h_norm : ‖(ζ.val - 1) ^ Nat.totient (ℓ ^ (h + 1))‖ = ‖(ℓ : PadicAlgCl ℓ)‖ := by
-    rw [norm_pow, Period.norm_zeta_sub_one_pow (IsPrimitiveRoot.coe_submonoidClass_iff.2 hζ)]
+    rw [norm_pow,
+      (IsPrimitiveRoot.coe_submonoidClass_iff.2 hζ).norm'_sub_one_pow_totient_prime_pow]
   refine ENNReal.eq_inv_of_mul_eq_one_left ?_
   simpa [ellVal_pow, ellVal_ell, mul_comm] using ellVal_congr_norm h_norm
 

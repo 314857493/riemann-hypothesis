@@ -72,30 +72,48 @@ lemma AutChar.HasWeight.of_weight_eq (h : μ.HasWeight e ψ) {e' : InfinitePlace
     (he : e = e') : μ.HasWeight e' ψ := by
   rwa [← he]
 
-/-- For a CM field `E`, a finite place `w` of `E`, and an element `x` of `(LocField w)ˣ` viewed as
-the idele `locFullIdele w x`, if `x` is a local unit (`v x = 1`) whenever `w` is split
-(`w.IsSplit`, i.e., `star w ≠ w`), then the finite part of `divStar (locFullIdele w x)` lies in the
-integral finite adeles `Ô E`. -/
-private lemma divStar_locFullIdele_snd_mem_Ô (x : (LocField w)ˣ) (hx : w.IsSplit → v x.val = 1) :
-    (divStar (locFullIdele w x) : 𝔸 E).snd ∈ Ô E := by
+section
+
+variable {K : Type*} [Field K] [NumberField K] [IsCMField K]
+
+/-- The conjugate quotient of a finite idele is integral exactly when the idele has equal
+valuations at every pair of conjugate places. -/
+lemma divStar_mem_Ô_iff (a : (𝔸f K)ˣ) :
+    (divStar a : 𝔸f K) ∈ Ô K ↔ ∀ u : FinPlace K, v (a.val u) = v (a.val (star u)) := by
+  have h_div : Unitary.toUnits (divStar a) = a / star a := Units.ext rfl
+  calc
+    _ ↔ Unitary.toUnits (divStar a) ∈ (Ô K).units :=
+      ⟨fun ha ↦ ⟨ha, star_mem_Ô ha⟩, And.left⟩
+    _ ↔ _ := by
+      rw [← idelesUnitOff_empty, h_div, div_mem_idelesUnitOff_iff]
+      simp
+
+/-- The conjugate quotient of an idele supported at `w` is integral if and only if its
+local element is a unit whenever `w` splits. At a conjugation-fixed place every local
+element of `(LocField w)ˣ` gives an integral quotient. -/
+lemma divStar_locIdele_mem_Ô_iff (w : FinPlace K) (x : (LocField w)ˣ) :
+    (divStar (locIdele w x) : 𝔸f K) ∈ Ô K ↔ (w.IsSplit → v x.val = 1) := by
   classical
-  -- `x / x̄` has component `1` at infinity and at all finite places other than `w` and `w̄`.
-  have h_val (y : (LocField w)ˣ) (u : FinPlace E) :
-      v ((locFullIdele w y : 𝔸 E).snd u) = if u = w then v (y : LocField w) else 1 := by
-    aesop (add simp locFullIdele)
-  -- It is integral: the valuations cancel if `w̄ = w`, and `x` is a unit otherwise.
-  suffices h_le : ∀ u : FinPlace E,
-      (if star u = w then if u = w then 1 else (v (x : LocField w))⁻¹
-        else if u = w then v (x : LocField w) else 1) ≤ 1 by
-    simpa [mem_Ô, h_val, ← map_inv, coe_divStar] using h_le
-  -- If `w` is split, `v x = 1` and every value is `1`. Otherwise `w̄ = w`, so `star u = w`
-  -- exactly when `u = w`, and the two valuations cancel at `w`.
-  intro u
-  by_cases h_split : w.IsSplit
-  · simp [hx h_split]
-  · have h_star_w : star w = w := not_not.mp h_split
-    have h_star_iff : star u = w ↔ u = w := by rw [← h_star_w, star_inj, h_star_w]
-    by_cases hu_eq : u = w <;> simp [hu_eq, h_star_iff, h_star_w]
+  rw [divStar_mem_Ô_iff]
+  have h_val (y : (LocField w)ˣ) (u : FinPlace K) :
+      v ((locIdele w y).val u) = if u = w then v (y : LocField w) else 1 := by
+    by_cases hu : u = w
+    · subst u
+      simp
+    · simp [hu]
+  constructor
+  · intro h h_split
+    simpa [h_val, FinPlace.IsSplit, h_split] using h w
+  · intro hx u
+    -- If `w` is split, `v x = 1` and every value is `1`. Otherwise `w̄ = w`, so `star u = w`
+    -- exactly when `u = w`, and the two valuations cancel at `w`.
+    by_cases h_split : w.IsSplit
+    · simp [h_val, hx h_split]
+    · have h_star_w : star w = w := not_not.mp h_split
+      have h_star_iff : star u = w ↔ u = w := by rw [← h_star_w, star_inj, h_star_w]
+      simp only [h_val, h_star_iff]
+
+end
 
 namespace AutChar.HasWeight
 
@@ -113,8 +131,10 @@ lemma exists_baseChange_finPart_locIdele (hψ : ψ (star w) = 1) (x : (LocField 
     ∃ h_int : (divStar (locFullIdele w x) : 𝔸 E).snd ∈ Ô E,
       μ.baseChange.finPart (locIdele w x) =
         ψ w (reduceAt w ⟨(divStar (locFullIdele w x) : 𝔸 E).snd, h_int⟩) := by
+  -- `x / x̄` has component `1` at infinity and at all finite places other than `w` and `w̄`.
+  -- It is integral: the valuations cancel if `w̄ = w`, and `x` is a unit otherwise.
   have h_int : (divStar (locFullIdele w x) : 𝔸 E).snd ∈ Ô E :=
-    divStar_locFullIdele_snd_mem_Ô x hx
+    (divStar_locIdele_mem_Ô_iff w x).2 hx
   -- In the product that gives `μ (x / x̄)`, only the factor at `w` is left.
   have h_inf : ∏ u : InfinitePlace E, (divStar (locFullIdele w x) : 𝔸 E).fst u ^ e u = 1 := by
     simp [locFullIdele, ← map_inv, coe_divStar]

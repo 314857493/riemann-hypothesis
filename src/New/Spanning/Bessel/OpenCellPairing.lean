@@ -141,6 +141,13 @@ private lemma exists_fixer_shift_sum_enorm_sq_le
   exact ⟨fun v ↦ t v (x v), fun v ↦ (h_cell v).mem_besselFixer (x v), not_not.1 hx_mem,
     hx_le.trans h_mean⟩
 
+section OpenCellBound
+
+variable {γ y : ι → 𝔰.G₁} {ρ : ι → ℝ}
+  (h_disc : ∀ v : ι, 0 < gramDiscReal (realFrameGram (γ v)))
+  (hy_box : ∀ v : ι, y v ∈ frameBox (ρ v)) (hγy_box : ∀ v : ι, (γ v)⁻¹ * y v ∈ frameBox (ρ v))
+include h_disc hy_box hγy_box
+
 /-- Let `X v` be Bessel systems with size parameter `b`, one for each place `v`, and `W` the tensor
 product of their Bessel functions. Let the frame Gram matrix of each `γ v` have `0 < gramDiscReal`,
 and let some `y` have both `y v` and `(γ v)⁻¹ * y v` in `frameBox (ρ v)`, where `b ≤ ρ v`. Let `φ`
@@ -150,9 +157,7 @@ at each place. There are a compact set `A` and a point `t` of the fixer such tha
 by `t`, has Hilbert–Schmidt norm at most the root of the product of the local bounds
 `pairingBoundSq` at the places; and `A` contains every `z` in the boxes for which the components `x`
 of `γ t z` have `besselLength` at most the corresponding `ρ v`. -/
-lemma exists_isCompact_enorm_integral_piKernel_le {γ y : ι → 𝔰.G₁} {ρ : ι → ℝ}
-    (h_disc : ∀ v : ι, 0 < gramDiscReal (realFrameGram (γ v)))
-    (hy_box : ∀ v : ι, y v ∈ frameBox (ρ v)) (hγy_box : ∀ v : ι, (γ v)⁻¹ * y v ∈ frameBox (ρ v))
+lemma exists_isCompact_enorm_integral_piKernel_le
     (h_radius : ∀ v : ι, b ≤ ρ v) {φ : (ι → 𝔰.G₁) → ℂ} (hφ_meas : Measurable φ)
     (hφ_le : ∀ z : ι → 𝔰.G₁, ‖φ z‖ ≤ 1)
     (hφ_inv : ∀ s z : ι → 𝔰.G₁, (∀ v : ι, s v ∈ besselFixer) → φ (s * z) = φ z) :
@@ -204,9 +209,7 @@ each place, and such that `φ` times the cut kernel `piKernel X .cut γ`, the ma
 and the Hilbert–Schmidt norm of its integral is at most the root of the product of the local bounds
 `pairingBoundSq` at the places, plus the integral of `‖φ‖` times the norm of the difference of the
 uncut kernel `W (γ z) ⊗ W (z)^*` and the cut kernel. -/
-lemma hasCompactSupport_and_enorm_integral_piKernel_le {γ y : ι → 𝔰.G₁} {ρ : ι → ℝ}
-    (h_disc : ∀ v : ι, 0 < gramDiscReal (realFrameGram (γ v)))
-    (hy_box : ∀ v : ι, y v ∈ frameBox (ρ v)) (hγy_box : ∀ v : ι, (γ v)⁻¹ * y v ∈ frameBox (ρ v))
+lemma hasCompactSupport_and_enorm_integral_piKernel_le
     (h_radius : ∀ v : ι, b ^ (6 * 𝔰.n + 2) ≤ ρ v) {φ : (ι → 𝔰.G₁) → ℂ}
     (hφ_meas : Measurable φ) (hφ_le : ∀ z : ι → 𝔰.G₁, ‖φ z‖ ≤ 1)
     (hφ_inv : ∀ s z : ι → 𝔰.G₁, (∀ v : ι, s v ∈ besselFixer) → φ (s * z) = φ z)
@@ -246,6 +249,8 @@ lemma hasCompactSupport_and_enorm_integral_piKernel_le {γ y : ι → 𝔰.G₁}
       _ = ‖(∫ z in A, F .full (t * z)) - ∫ z in A, F .full (t * z) - F .cut (t * z)‖ₑ := by
         rw [h_translate, integral_sub (h_int .full) (h_int .cut), _root_.sub_sub_cancel]
       _ ≤ _ := eNorm_sub_le.trans (add_le_add h_full h_diff)
+
+end OpenCellBound
 
 /-- The pairing kernel evaluates `piKernel` at `γ⁻¹ * y`, giving the matrix of
 `W (y) ⊗ W (γ⁻¹ y)^*` with its Hilbert–Schmidt norm. Here `W` is the tensor product of the Bessel

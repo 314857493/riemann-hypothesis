@@ -324,8 +324,7 @@ omit [DecidableEq ι] in
 lemma IntegralPlace.isIntMatrix_vecMulVec_star_vecMul {J : Matrix ι ι A}
     (hJ : IsIntMatrix P.integers J) {v w : ι → A} (hv : v ∈ intVectors P.integers ι)
     (hw : w ∈ intVectors P.integers ι) : IsIntMatrix P.integers (vecMulVec v (star w ᵥ* J)) :=
-  fun i j ↦ mul_mem (hv i)
-    (sum_mem fun k _ ↦ mul_mem (isAdelic.toIsStarStable.star_mem (hw k)) (hJ k j))
+  fun i j ↦ mul_mem (hv i) (hJ.vecMul (fun k ↦ isAdelic.toIsStarStable.star_mem (hw k)) j)
 
 omit [DecidableEq ι] in
 /-- The flat chart `flatChart J β` of the quadric `h(v, v) = δ⁻¹ β` in a hyperbolic plane plus an

@@ -141,13 +141,11 @@ private lemma exists_upperTriangular_decomp :
   · -- The new row of `u * U M` is that of `M` and its other rows are those of `U M`; so the first
     -- factor has new row `(1, …, 1)` and zeros above the diagonal in the other rows.
     refine ⟨fun τ ↦ ((1 + M - U M) τ).submatrix (ι τ ∘ .inl) (ι τ ∘ .inl), ?_⟩
-    simp only [BlockTriangular, newRowOrder, Pi.top_apply, Fin.top_eq_last, Equiv.optionCongr_symm,
-      Equiv.symm_trans, Equiv.symm_symm, finCongr_symm, Equiv.trans_apply, Equiv.optionCongr_apply,
-      finCongr_apply, Fin.cast_lt_cast, sum_filter, reindex_equiv (ι _), Equiv.symm_apply_apply,
-      sum_sum_type, Equiv.optionEquivSumPUnit_symm_inl, Option.map_some, finSuccEquiv'_symm_some,
-      Fin.succAbove_last, univ_unique, PUnit.default_eq_unit, Equiv.optionEquivSumPUnit_symm_inr,
-      Option.map_none, finSuccEquiv'_symm_none, sum_singleton, LinearMap.coe_toContinuousLinearMap',
-      IsLinearMap.mk'_apply, Pi.sub_apply, Pi.add_apply, Pi.one_apply, transpose_apply,
+    simp only [BlockTriangular, newRowOrder_inl, newRowOrder_inr, Pi.top_apply, Fin.top_eq_last,
+      Fin.cast_lt_cast, sum_filter, reindex_equiv (ι _), Equiv.symm_apply_apply, sum_sum_type,
+      Fin.succAbove_last, univ_unique, PUnit.default_eq_unit, sum_singleton,
+      LinearMap.coe_toContinuousLinearMap', IsLinearMap.mk'_apply, Pi.sub_apply, Pi.add_apply,
+      Pi.one_apply, transpose_apply,
       submatrix_apply, Function.comp_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.one_apply,
       EmbeddingLike.apply_eq_iff_eq, Sum.inl.injEq, of_apply, Fin.castSucc_lt_castSucc_iff,
       sub_eq_zero, sub_apply, one_apply_eq_self, smul_apply, smul_eq_mul, blockScalar.eq_unfold,
@@ -245,11 +243,15 @@ private lemma map_branchKernel {S T : Type} [CommRing S] [CommRing T] (φ : S �
     fromBlocks_apply₂₂, one_apply_eq, zero_add, apply_ite, map_eval, Function.comp_def, map_add,
     map_sum, map_zero, map_highestPoly]
 
+section CommRingScalar
+
+variable {S : Type} [CommRing S]
+
 omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (N τ)] [∀ τ : Φ, DecidableEq (n τ)] in
 /-- In `y`, `branchKernel` is a semi-invariant of the upper triangular group: replacing `y` by
 `borelMul Sigma.fst b y` multiplies it by the diagonal entries of `b` to the powers given by the
 weights of `γ` and `κ'`. -/
-private lemma branchKernel_borelMul {S : Type} [CommRing S] (b : Φ × ℕ × ℕ → S)
+private lemma branchKernel_borelMul (b : Φ × ℕ × ℕ → S)
     (x : Sigma n × ℕ → S) (y : Sigma N × ℕ → S) :
     branchKernel ι γ κ' x (borelMul Sigma.fst b y) =
       ((diagramWeight (rankAt N) γ + diagramWeight (rankAt N) κ').prod
@@ -264,7 +266,7 @@ omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (N τ)] in
 /-- Let `y'` be the array `diag(g, s) y` and `x'` the array `gᵀ x`. The kernel at `x` and `y'` is
 the kernel at `x'` and `y` times the product of the powers
 `s τ ^ diagramWeight (rankAt N) γ (τ, 0)`. -/
-private lemma branchKernel_blockScalar {S : Type} [CommRing S] (g : ∀ τ : Φ, Matrix (n τ) (n τ) S)
+private lemma branchKernel_blockScalar (g : ∀ τ : Φ, Matrix (n τ) (n τ) S)
     (s : Φ → S) (x : Sigma n × ℕ → S) (y : Sigma N × ℕ → S) :
     branchKernel ι γ κ' x (fun p : Sigma N × ℕ ↦
         ∑ a : N p.1.fst, blockScalar ι g s p.1.fst p.1.snd a * y (⟨p.1.fst, a⟩, p.2)) =
@@ -288,7 +290,7 @@ private lemma branchKernel_blockScalar {S : Type} [CommRing S] (g : ∀ τ : Φ,
 
 /-- Up to the factor `∏ τ, det (g τ) ^ κ' τ (rankAt n τ)`, the Schur matrix of `g` acts on
 `detPowToPoly n κ₀ κ' S θ` as the substitution `x ↦ gᵀ x`. -/
-private lemma detPowToPoly_smul_schur_mulVec {S : Type} [CommRing S] [IsDomain S] [CharZero S]
+private lemma detPowToPoly_smul_schur_mulVec [IsDomain S] [CharZero S]
     (g : ∀ τ : Φ, Matrix (n τ) (n τ) S) (θ : WeylIndexFamily n κ₀ → S) :
     detPowToPoly n κ₀ κ' S ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • schur κ₀ g *ᵥ θ) =
       rowSubst (fun τ : Φ ↦ (g τ)ᵀ) (detPowToPoly n κ₀ κ' S θ) := by
@@ -296,6 +298,8 @@ private lemma detPowToPoly_smul_schur_mulVec {S : Type} [CommRing S] [IsDomain S
   -- ranks agree), and by `rowSubst_detPow` the substitution scales `detPow` by
   -- `∏ τ, det (g τ) ^ κ' τ (rankAt n τ)`.
   simp [detPowToPoly, toPoly_schur, rowSubst_detPow, det_transpose]
+
+end CommRingScalar
 
 omit [∀ τ : Φ, DecidableEq (N τ)] in
 /-- Let `c` times the product of the two kernels in `hη` be `toPoly n κ₀ η`, and let `y` have new
@@ -326,14 +330,11 @@ private lemma exists_eval_detPowToPoly_eq_mul_branchKernel {c : ℤ} {η : WeylI
     Pi.one_apply, diagonal_one, branchVector, rankAt_eq_succ ι, prod_range_succ' (_ ^ γ _ ·),
     det_fin_zero, one_pow, mul_one, prod_range_succ, prod_mul_distrib, submatrix_apply, g]
   simp only [permArray, Int.cast_ite, Int.cast_one, Int.cast_zero, ite_mul, one_mul, zero_mul,
-    newRowOrder, Pi.zero_apply, Equiv.optionCongr_symm, Equiv.symm_trans, Equiv.symm_symm,
-    finCongr_symm, Equiv.trans_apply, Equiv.optionCongr_apply, finCongr_apply, Fin.val_cast,
-    reindex_equiv (ι _), Equiv.symm_apply_apply, sum_sum_type, univ_unique, PUnit.default_eq_unit,
-    sum_singleton, Equiv.optionEquivSumPUnit_symm_inl, Option.map_some, finSuccEquiv'_symm_some,
+    newRowOrder_inl, newRowOrder_inr, Pi.zero_apply, Fin.val_cast, reindex_equiv (ι _),
+    Equiv.symm_apply_apply, sum_sum_type, univ_unique, PUnit.default_eq_unit, sum_singleton,
     Fin.zero_succAbove, Fin.val_succ, fromBlocks_apply₁₁, of_apply, fromBlocks_apply₁₂,
-    Matrix.zero_apply, add_zero, Equiv.optionEquivSumPUnit_symm_inr, Option.map_none,
-    finSuccEquiv'_symm_none, Fin.coe_ofNat_eq_mod, Nat.zero_mod, fromBlocks_apply₂₁, sum_const_zero,
-    fromBlocks_apply₂₂, one_apply_eq, zero_add, sum_ite_irrel, det_succ_row_zero,
+    Matrix.zero_apply, add_zero, Fin.coe_ofNat_eq_mod, Nat.zero_mod, fromBlocks_apply₂₁,
+    sum_const_zero, fromBlocks_apply₂₂, one_apply_eq, zero_add, sum_ite_irrel, det_succ_row_zero,
     Nat.succ_eq_add_one, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, submatrix,
     Nat.add_right_cancel_iff, Nat.right_eq_add, mul_assoc, Fin.sum_univ_succ, pow_zero, hy,
     mul_zero, mul_pow, prod_mul_distrib, Pi.top_apply, Fin.top_eq_last, Fin.succAbove_last,

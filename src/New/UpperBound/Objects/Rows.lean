@@ -621,7 +621,6 @@ private lemma colsPlus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.
 private lemma colsMinus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex)
     {i : ℕ} (hi : D.r - i < D.posRank j) : (D.descentPair ϑ j).colsMinus τ i = 0 := by
   have h_far := D.targetParameter_add_liftWeight_gap j τ (D.r - i)
-  have h_gap : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   rw [ite_eq_left hi] at h_far
   dsimp only [descentPair]
   rw [Int.toNat_eq_zero]
@@ -676,13 +675,12 @@ private lemma descentPair_step (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex) {
   have h_far (q : ℕ) : if q < a then D.halfGap ≤ D.targetParameter τ q + D.liftWeight j τ
       else D.targetParameter τ q + D.liftWeight j τ ≤ -D.halfGap :=
     D.targetParameter_add_liftWeight_gap j τ q
-  have h_gap : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   have h_columnCount : (D.descentPair ϑ j).columnCount τ (p + 1) =
       (D.descentPair ϑ j).colsPlus τ (p + 1) +
         (D.descentPair ϑ j).colsMinus τ (D.r + D.t - (p + 1)) := by
     grind
   rw [h_columnCount]
-  by_cases h_above : p < a
+  by_cases p < a
   · -- Only `colsPlus` counts: the step from `ς_p + w` to `ς_{p+1} + w` or to the string.
     have h_anti : D.targetParameter τ (p + 1) < D.targetParameter τ p :=
       D.targetParameter_strictAnti τ p.lt_add_one

@@ -46,10 +46,9 @@ section HilbertSchmidt
 
 open Complex
 
-variable {S T T' : Type}
+variable {S T : Type}
   [NormedAddCommGroup S] [InnerProductSpace ℂ S] [FiniteDimensional ℂ S]
   [NormedAddCommGroup T] [InnerProductSpace ℂ T] [FiniteDimensional ℂ T]
-  [NormedAddCommGroup T'] [InnerProductSpace ℂ T'] [FiniteDimensional ℂ T']
 
 /-- The values of a linear map on an orthonormal basis of the source, as one vector of a Hilbert
 space. Its inner product is the Hilbert–Schmidt inner product of maps. -/
@@ -111,12 +110,6 @@ lemma hilbertSchmidtNorm_adjoint (A : S →ₗ[ℂ] T) :
     hilbertSchmidtNorm A.adjoint = hilbertSchmidtNorm A :=
   frobenius_adjoint A
 
-omit [FiniteDimensional ℂ T] [FiniteDimensional ℂ T'] in
-/-- If `‖A x‖ ≤ ‖B x‖` for all `x`, then the Hilbert–Schmidt norm of `A` is at most that of `B`. -/
-lemma hilbertSchmidtNorm_le_of_norm_le {A : S →ₗ[ℂ] T} {B : S →ₗ[ℂ] T'}
-    (h_le : ∀ x : S, ‖A x‖ ≤ ‖B x‖) : hilbertSchmidtNorm A ≤ hilbertSchmidtNorm B :=
-  frobenius_le_frobenius_of_norm_le h_le
-
 /-- The orthogonal projection onto a subspace, as the linear map under `starProjection`. -/
 noncomputable def orthoProj (U : Submodule ℂ S) : S →ₗ[ℂ] S := U.starProjection
 
@@ -176,16 +169,20 @@ lemma IsNearIsometry.proj_comp {A : S →ₗ[ℂ] T} {ε δ : ℝ} (hA : IsNearI
 
 variable {Γ : Type} [Group Γ] {ρ : Representation ℂ Γ T}
 
+section UnitaryRep
+
+variable (hρ : ∀ (s : Γ) (x y : T), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ)
+include hρ
+
 /-- If `ρ` preserves the inner product on `T`, the adjoint of `ρ s` is `ρ s⁻¹`. -/
-lemma adjoint_rep_of_unitary (hρ : ∀ (s : Γ) (x y : T), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ) (s : Γ) :
+lemma adjoint_rep_of_unitary (s : Γ) :
     (ρ s).adjoint = ρ s⁻¹ := by
   refine ((eq_adjoint_iff _ _).2 fun x y ↦ ?_).symm
   rw [← hρ s, ρ.self_inv_apply]
 
 omit [FiniteDimensional ℂ T] in
 /-- A representation that preserves inner products preserves norms. -/
-private lemma norm_rep_of_unitary (hρ : ∀ (s : Γ) (x y : T), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ)
-    (s : Γ) (x : T) : ‖ρ s x‖ = ‖x‖ := by
+private lemma norm_rep_of_unitary (s : Γ) (x : T) : ‖ρ s x‖ = ‖x‖ := by
   simp only [norm_eq_sqrt_re_inner (𝕜 := ℂ), hρ]
 
 /-- Let `ρ` be a unitary representation of `Γ` on `T`. The vector `hilbertSchmidtVector X` lists the
@@ -193,14 +190,15 @@ values of a map `X` on an orthonormal basis, so `⟪hilbertSchmidtVector X, hilb
 is the Hilbert–Schmidt inner product `tr (X* Y)`. This product of `s B B* s⁻¹` and `t B B* t⁻¹` is
 the squared Hilbert–Schmidt norm of `B* s⁻¹ t B`. So `s ↦ ‖B* s B‖²` has positive type in this
 norm. -/
-lemma inner_hilbertSchmidtVector_translate (hρ : ∀ (s : Γ) (x y : T), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ)
-    (B : S →ₗ[ℂ] T) (s t : Γ) :
+lemma inner_hilbertSchmidtVector_translate (B : S →ₗ[ℂ] T) (s t : Γ) :
     ⟪hilbertSchmidtVector ((ρ s ∘ₗ B) ∘ₗ (ρ s ∘ₗ B).adjoint),
       hilbertSchmidtVector ((ρ t ∘ₗ B) ∘ₗ (ρ t ∘ₗ B).adjoint)⟫_ℂ =
       (hilbertSchmidtNorm (B.adjoint ∘ₗ ρ (s⁻¹ * t) ∘ₗ B) ^ 2 : ℝ) := by
   rw [inner_hilbertSchmidtVector]
   exact TauCeti.trace_adjoint_comp_eq_sq_frobenius_adjoint_comp_comp
     (norm_rep_of_unitary hρ) B s t
+
+end UnitaryRep
 
 /-- **One translate.** Let a finite group `Γ` act unitarily on `T` by `ρ`, and let `pr₀` be the
 orthogonal projection onto a stable subspace `T₀`, so that `pr₀ s = s pr₀`. Suppose that `pr₀ B` is

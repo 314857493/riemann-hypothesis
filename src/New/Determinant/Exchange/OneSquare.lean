@@ -314,6 +314,12 @@ lemma upIntegrand_sub (f₁ : G E s₁ → ℂ) (f₂ : G E s₂ → ℂ) (x : M
       upIntegrand A U₁ U₂ ν₀ γ b f₁ f₂ x v - upIntegrand A U₁ U₂ ν₀ γ b f₁ f₂ x w := by
   rw [eq_sub_iff_add_eq, ← upIntegrand_add, sub_add_cancel]
 
+section UpIntegrandBounds
+
+variable (h𝔪 : Nonempty 𝔪.places) (hf₁ : f₁ ∈ U₁.rapidFunctions) (hf₂ : f₂ ∈ U₂.rapidFunctions)
+  {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : HasLeftInv xᵀ)
+include h𝔪 hf₁ hf₂ hx
+
 /-- Let `x` be onto modulo an ideal `𝔪` with at least one prime divisor (`𝔪 ≠ 1`), let `f₁`, `f₂`
 be automorphic functions of rapid decay for the hermitian spaces `U₁`, `U₂`, and let `ν₀`, `γ`, `b`
 be any characters of `[U(1)]`. At `((g₁, g₂), h)`, `upIntegrand` is `f₁ g₁ * f₂ g₂ * ν₀ (det g₂)`
@@ -323,8 +329,7 @@ of `x` and whose part at infinity is `w`, a vector of the Fock space of the pair
 There are `N` and `D` such that, whenever `fockMoment N w = ∫ (1 + ‖z‖) ^ N * |w z| dz` is finite,
 this function is integrable for the product of the quotient measures of `U₁`, `U₂`, `A` and
 bounded by `D * fockMoment N w`. -/
-lemma exists_upIntegrand_bound (h𝔪 : Nonempty 𝔪.places) (hf₁ : f₁ ∈ U₁.rapidFunctions)
-    (hf₂ : f₂ ∈ U₂.rapidFunctions) {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : HasLeftInv xᵀ) :
+lemma exists_upIntegrand_bound :
     ∃ (N : ℕ) (D : ℝ), ∀ w : PairFock E (s₁ ⊕ᵥ s₂) s', fockMoment N w ≠ ⊤ →
       Integrable (upIntegrand A U₁ U₂ ν₀ γ b f₁ f₂ x w)
         ((U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure) ∧
@@ -343,9 +348,7 @@ lemma exists_upIntegrand_bound (h𝔪 : Nonempty 𝔪.places) (hf₁ : f₁ ∈ 
 for `U₁`, `U₂`. Let all moments `fockMoment N w` of the Fock vector `w` be finite. Then
 `upIntegrand` at `x` and `w`, for any characters `ν₀`, `γ`, `b` of `[U(1)]`, is integrable for the
 product of the quotient measures of `U₁`, `U₂`, `A`. -/
-lemma integrable_upIntegrand (h𝔪 : Nonempty 𝔪.places) (hf₁ : f₁ ∈ U₁.rapidFunctions)
-    (hf₂ : f₂ ∈ U₂.rapidFunctions) {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : HasLeftInv xᵀ)
-    {w : PairFock E (s₁ ⊕ᵥ s₂) s'} (hw : IsSchwartzVector w) :
+lemma integrable_upIntegrand {w : PairFock E (s₁ ⊕ᵥ s₂) s'} (hw : IsSchwartzVector w) :
     Integrable (upIntegrand A U₁ U₂ ν₀ γ b f₁ f₂ x w)
       ((U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure) := by
   obtain ⟨N, D, h_bound⟩ := exists_upIntegrand_bound A U₁ U₂ ν₀ γ b h𝔪 hf₁ hf₂ hx
@@ -358,9 +361,7 @@ indicator of `x` modulo `𝔪` and a vector `v` of the Fock space, the real part
 `J v` be its integral for `μA`, the product of the quotient measures of `U₁`, `U₂`, `A`. There are
 `N` and `D` with `‖J v - J v'‖ ≤ D * fockMoment N (v' - v)` whenever `v`, `v'` and `v' - v` have a
 finite moment of order `N`. -/
-lemma exists_norm_integral_upIntegrand_sub_le (h𝔪 : Nonempty 𝔪.places)
-    (hf₁ : f₁ ∈ U₁.rapidFunctions) (hf₂ : f₂ ∈ U₂.rapidFunctions)
-    {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : HasLeftInv xᵀ) :
+lemma exists_norm_integral_upIntegrand_sub_le :
     let μA : Measure ((G E s₁ × G E s₂) × G E s') :=
       (U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure
     ∃ (N : ℕ) (D : ℝ), ∀ v v' : PairFock E (s₁ ⊕ᵥ s₂) s',
@@ -374,6 +375,8 @@ lemma exists_norm_integral_upIntegrand_sub_le (h𝔪 : Nonempty 𝔪.places)
   rw [norm_sub_rev, ← integral_sub (h_bound v' hv').left (h_bound v hv).left, mul_right_comm]
   refine norm_integral_le_of_norm_le_const (.of_forall fun q ↦ ?_)
   simpa only [upIntegrand_sub, Pi.sub_apply] using (h_bound (v' - v) hvv').right q
+
+end UpIntegrandBounds
 
 /-- Let `y` be left invertible modulo `𝔪 ≠ 1`, let `f₁`, `f₂` be automorphic functions of rapid
 decay for `U₁`, `U₂`, and let `ν₀`, `γ`, `b` be any characters of `[U(1)]`. At `((g₁, g₂), h)`,
@@ -533,7 +536,7 @@ lemma exists_integral_upIntegrand_eq_mul_integral_lift {ν₀ : I → AutChar E}
   have h_int : ∀ (j : Case) (P : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ),
       Integrable (F j (polyVector _ P)) μA := fun ⟨i, x, f₁, f₂⟩ P ↦
     integrable_upIntegrand A U₁ U₂ _ _ _ (h𝔪 i) (hf₁ f₁) (hf₂ f₂) x.prop
-      fun N ↦ fockMoment_polyVector_ne_top N P
+      (isSchwartzVector_polyVector P)
   -- A polynomial is a sum of products `Q₁ Q₂` of polynomials on `(U₁, A)` and `(U₂, A)`.
   have h_poly (Q : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ) :
       ∃ r : ℂ, ∀ j : Case, ∫ q, F j (polyVector _ Q) q ∂μA = r * path j := by
@@ -678,7 +681,7 @@ lemma integral_integral_sum_downIntegrand (h₁ : IsPairEdge b₁' a₁' (star e
         ∂U₂.quotMeasure := by
   let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
     polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
-  have hv : IsSchwartzVector v := fun N ↦ fockMoment_polyVector_ne_top N _
+  have hv : IsSchwartzVector v := isSchwartzVector_polyVector _
   have h_int (y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing) (hy : Ψ' y ≠ 0) :
       Integrable (downIntegrand A' U₁ U₂ ν₀ (a₁' i * a₂' i) (b₁' i) f₁ f₂ y v)
         ((U₁.quotMeasure.prod U₂.quotMeasure).prod A'.quotMeasure) :=
@@ -911,7 +914,7 @@ theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul
   -- Apply the exchange identity to the Fock vector `v` of the product of `P₁'` and `P₂'`.
   let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
     polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
-  have hv : IsSchwartzVector v := fun N ↦ fockMoment_polyVector_ne_top N _
+  have hv : IsSchwartzVector v := isSchwartzVector_polyVector _
   obtain ⟨C, hC, w, hw, h_exch⟩ :=
     exchange_identity (U₁.sum U₂) A A' σ h_signs h_rank h_few_neg hμ hv
   obtain ⟨κ, hκ⟩ := exists_integral_upIntegrand_eq_mul_integral_lift A U₁ U₂ h₁ h₂ hν₀ h𝔪 hw

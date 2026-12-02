@@ -608,11 +608,27 @@ lemma adeleExtension_star :
     rw [star_algebraMap_finAdele, adeleExtension_algebraMap, adeleExtension_algebraMap]
     rfl
 
+/-- Evaluating the finite idele `y / ȳ` at `σ` gives the value of `y` at `σ` divided by
+its value at the conjugate embedding. -/
+lemma adeleExtension_mul_star_inv (y : (𝔸f E)ˣ) :
+    adeleExtension σ (y.val * star (y⁻¹).val) =
+      adeleExtension σ y.val / adeleExtension (σ.comp conj) y.val := by
+  -- The conjugate embedding reads `y` at the conjugate prime.
+  have h_star : adeleExtension σ (star (y⁻¹).val) = (adeleExtension (σ.comp conj) y.val)⁻¹ := by
+    rw [adeleExtension_star, map_units_inv]
+  rw [map_mul, h_star, div_eq_mul_inv]
+
 /-- The embedding `x ↦ ι (Φ v (conj x))` of `E` into `F`, for `ι : ℂ →+* F` and an infinite
 place `v` with chosen complex embedding `Φ v`. -/
 abbrev weightEmbedding {E : Type*} [Field E] [CMType E]
     (ι : ℂ →+* F) (v : InfinitePlace E) : E →+* F :=
   (ι.comp (Φ v)).comp (starRingEnd E)
+
+/-- Composing `ι` with the conjugate of the chosen complex embedding gives the weight embedding. -/
+lemma comp_star_Φ_eq_weightEmbedding {K L : Type*} [Field K] [CMType K] [NormedField L]
+    (ι : ℂ →+* L) (w : InfinitePlace K) :
+    ι.comp (star (Φ w)) = weightEmbedding ι w :=
+  congrArg ι.comp (IsCMField.isConj_complexConj K (Φ w))
 
 end New
 

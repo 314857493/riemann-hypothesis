@@ -142,7 +142,7 @@ lemma pointFn_ext {Z : Type} {X : Scheme} {ξ : Z → (Spec (CommRingCat.of ℂ)
     (h_agree : ∀ z : Z, LandsIn (ξ z) U → f (CommRingCat.of ℂ) (ξ z) = g (CommRingCat.of ℂ) (ξ z))
     (A : CommRingCat) (t : Spec A ⟶ X) (ht : LandsIn t U) :
     f A t = g A t := by
-  obtain ⟨h_red, h_dense⟩ := hξ
+  obtain ⟨_, h_dense⟩ := hξ
   -- On `U` both `f` and `g` are given by sections of the structure sheaf.
   obtain ⟨s, hs⟩ := hf.exists_ofSection
   obtain ⟨s', hs'⟩ := hg.exists_ofSection
@@ -164,7 +164,7 @@ lemma hom_ext {Z : Type} {S : Scheme} {η : Z → (Spec (CommRingCat.of ℂ) ⟶
     {e : ∀ z : Z, Over.mk (η z) ⟶ X} (he : IsSeparatingFamily fun z : Z ↦ (e z).left)
     [IsSeparated G.hom] {f g : X ⟶ G} (h_agree : ∀ z : Z, e z ≫ f = e z ≫ g) :
     f = g := by
-  obtain ⟨h_red, h_dense⟩ := he
+  obtain ⟨_, h_dense⟩ := he
   -- The ranges contain the dense family of images of the closed point of `Spec ℂ`.
   have h_ranges : Dense (⋃ z, range (e z).left) := by
     refine Dense.mono (range_subset_iff.2 ?_) h_dense
@@ -189,8 +189,8 @@ lemma exists_map_of_coords {Z ι : Type} {S : Scheme} {η : Z → (Spec (CommRin
   -- `W` is the pull-back of the hyperplane bundle along a map `f : X ⟶ ℙ × S` over `S`, and `M`
   -- along a closed immersion `j : G ⟶ ℙ × S` over `S`.
   obtain ⟨f, hf_over, rfl⟩ := hW.exists_hom_projSpace X.hom
-  obtain ⟨j, hj_closed, hj_over, rfl⟩ := hM.exists_isClosedImmersion
-  obtain ⟨h_red, h_dense⟩ := he
+  obtain ⟨j, _, hj_over, rfl⟩ := hM.exists_isClosedImmersion
+  obtain ⟨_, h_dense⟩ := he
   -- Equal homogeneous coordinates give equal points of projective space.
   have h_pt (z : Z) : (p z).left ≫ j = (e z).left ≫ f :=
     isProjEmbedding_projSpace.eq_of_isHomogeneousCoords (by simp [hf_over, hj_over]) (hp_coords z)
@@ -229,7 +229,7 @@ most one in a polynomial ring in finitely many variables. -/
 lemma height_map_C_le_one {A σ : Type*} [CommRing A] [IsNoetherianRing A] [Finite σ] {x : A}
     {p : Ideal A} (hp : p ∈ (span {x} : Ideal A).minimalPrimes) :
     (p.map (C : A →+* MvPolynomial σ A)).height ≤ 1 := by
-  obtain ⟨⟨hp_prime, hxp⟩, hp_min⟩ := hp
+  obtain ⟨⟨_, hxp⟩, hp_min⟩ := hp
   have : Nontrivial A := (Ideal.Quotient.mk p).domain_nontrivial
   -- The extension is minimal over `x`, so Krull's principal ideal theorem applies.
   have h_min : p.map (C : A →+* MvPolynomial σ A) ∈ ((span {x}).map C).minimalPrimes :=
@@ -259,10 +259,14 @@ lemma eq_map_C_of_ne_bot_of_le_map_C {A σ : Type*} [CommRing A] [IsDomain A]
   refine hJ_le.antisymm (map_le_of_le_comap fun a ha ↦ ?_)
   simpa [J'] using h_eq.ge (mem_map_of_mem C ha)
 
+section ValuationRankOne
+
+variable {K : Type*} [Field K] (V : ValuationSubring K)
+
 /-- Let `V` be a valuation subring of a field in which every nonzero prime ideal contains the
 maximal ideal. Then the valuation of `V` is archimedean: every value is bounded by a
 power of any value above one. -/
-lemma exists_valuation_le_pow_of_maximalIdeal_le {K : Type*} [Field K] (V : ValuationSubring K)
+lemma exists_valuation_le_pow_of_maximalIdeal_le
     (hV : ∀ J : Ideal V, J.IsPrime → J ≠ ⊥ → maximalIdeal V ≤ J) (z : K)
     {y : K} (hy : 1 < V.valuation y) :
     ∃ n : ℕ, V.valuation z ≤ V.valuation y ^ n := by
@@ -276,7 +280,7 @@ lemma exists_valuation_le_pow_of_maximalIdeal_le {K : Type*} [Field K] (V : Valu
   have h_rad : maximalIdeal V ≤ I.radical := by
     rw [radical_eq_sInf]
     exact le_sInf fun J ⟨hIJ, hJ⟩ ↦ hV J hJ (ne_bot_of_le_ne_bot hI_ne hIJ)
-  obtain ⟨hy_mem, hy_max⟩ := V.mem_nonunits_iff_exists_mem_maximalIdeal.1
+  obtain ⟨_, hy_max⟩ := V.mem_nonunits_iff_exists_mem_maximalIdeal.1
     (show y⁻¹ ∈ V.nonunits by simpa [V.mem_nonunits_iff] using inv_lt_one_of_one_lt₀ hy)
   obtain ⟨n, hn⟩ := mem_radical_iff.1 (h_rad hy_max)
   -- So `w = y⁻¹ ^ n * z` lies in `V`, that is, `y ^ n` divides `z` over `V`.
@@ -287,7 +291,7 @@ lemma exists_valuation_le_pow_of_maximalIdeal_le {K : Type*} [Field K] (V : Valu
 
 /-- A valuation subring `V` of a field, in which every prime ideal with a nonzero element `c`
 contains the maximal ideal, is the ring of a valuation with values in `ℝ≥0`. -/
-lemma exists_nnreal_valuation {K : Type*} [Field K] (V : ValuationSubring K)
+lemma exists_nnreal_valuation
     (hV : ∀ J : Ideal V, J.IsPrime → ∀ c ∈ nonZeroDivisors V, c ∈ J → maximalIdeal V ≤ J) :
     ∃ v : Valuation K NNReal, v.valuationSubring = V := by
   -- The canonical valuation of the valuative relation of `V` is equivalent to that of `V`.
@@ -302,6 +306,8 @@ lemma exists_nnreal_valuation {K : Type*} [Field K] (V : ValuationSubring K)
         (h.one_lt_iff_one_lt.1 hy)).imp fun n hn ↦ by rwa [← map_pow, h.le_iff_le, map_pow]⟩
   exact ⟨(valuation K).map ⟨g, hg.monotone⟩, V.valuationSubring_valuation ▸
     (isEquiv_iff_valuationSubring _ _).1 ((isEquiv_map_self_of_strictMono _ hg.injective).trans h)⟩
+
+end ValuationRankOne
 
 /-- Blowing up inside a valuation ring. Let `O ⟶ W` be a local map from a noetherian local ring to
 a valuation ring. Then `W` has a noetherian `O`-subalgebra `A` with a prime `p` that is minimal
@@ -341,7 +347,7 @@ lemma exists_valuationSubring_comap_maximalIdeal_eq {R K : Type*} [CommRing R] [
       (∀ a : R, (f a : K) = e a) ∧ (maximalIdeal U).comap f = P := by
   -- `U` dominates the localisation `L` of `B` at the image of `P`.
   let L : LocalSubring K := LocalSubring.ofPrime B (P.map e)
-  obtain ⟨U, hU, hU_local⟩ := L.exists_le_valuationSubring
+  obtain ⟨U, hU, _⟩ := L.exists_le_valuationSubring
   let f : R →+* U := (Subring.inclusion hU).comp ((algebraMap B L.toSubring).comp e.toRingHom)
   -- The maximal ideal of `U` meets `B` in the image of `P`, as `U` dominates `L`.
   refine ⟨U, f, fun _ ↦ rfl, ext fun a ↦ ?_⟩
@@ -368,7 +374,7 @@ lemma exists_nnreal_valuation_le_comap_maximalIdeal {A : Type*} (K : Type*) [Com
   let e : MvPolynomial t A ≃+* (Algebra.adjoin A (range (Subtype.val : t → K))).toSubring :=
     ht.1.aevalEquiv.toRingEquiv
   obtain ⟨U, f, hf, h_centre⟩ := exists_valuationSubring_comap_maximalIdeal_eq e P
-  obtain ⟨q, ⟨⟨hq_prime, hPq⟩, hq_min⟩, hq_le⟩ :=
+  obtain ⟨q, ⟨⟨_, hPq⟩, hq_min⟩, hq_le⟩ :=
     exists_minimalPrimes_le (map_le_of_le_comap h_centre.ge)
   let V : ValuationSubring K := U.ofPrime q
   let g : MvPolynomial t A →+* V := (algebraMap U V).comp f
@@ -428,7 +434,7 @@ lemma exists_valuative_arc_of_isDenseFamily {S : Scheme} {ι : Type} [IsLocallyN
   obtain ⟨W, hW, hW_local⟩ := exists_factor_valuationRing θ.hom
   let : Algebra O W := (θ.hom.codRestrict W hW).toAlgebra
   have : IsLocalHom (algebraMap O W) := hW_local
-  obtain ⟨A, x, p, hA, hp, h_max_le⟩ := exists_subalgebra_minimalPrimes_span_singleton O W
+  obtain ⟨A, x, p, _, hp, h_max_le⟩ := exists_subalgebra_minimalPrimes_span_singleton O W
   obtain ⟨v, ψ, hψ, hp_le⟩ := exists_nnreal_valuation_le_comap_maximalIdeal ℂ hp
   -- The arc is `Spec V → Spec O → S`, with `V` the ring of `v`.
   let φ : O →+* v.valuationSubring := ψ.comp (algebraMap O A)

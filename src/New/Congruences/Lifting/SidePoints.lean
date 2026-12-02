@@ -377,14 +377,19 @@ lemma isSafe_sum {u : k.Letter → S.extensionLattice.Ambient}
   rw [IsSafe, h_sum, smul_sum]
   exact sum_mem fun i _ ↦ h_safe i
 
+section FormExtension
+
+variable (W : Submodule BdRPlus BdR) {μ : S.Functional} (hμ : μ ∈ S.forms)
+  (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W)
+include hμ hW
+
 /-- Let `S` be a side of the chart `k`: a lattice `Y` (`S.Carrier`) and a lattice `C`
 (`S.paramLattice`) that indexes crystalline cocycles `S.cocycleMap c` with values in `Y`. Let `μ` be
 an invariant form on `Y`: an `Ainf`-linear map from `W(C^♭) ⊗ Y` to `BdR` that is equivariant on
 `1 ⊗ Y` for the subgroup `k.subgroup` of the chart. If its values on `1 ⊗ Y` lie in the
 `BdRPlus`-submodule `W`, then `μ` sends the cocycle of `c`, restricted to `k.subgroup`, to the
 coboundary `g b - b` of an element `b` of `W`. -/
-lemma exists_mem_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {μ : S.Functional}
-    (hμ : μ ∈ S.forms) (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W) (c : S.paramLattice) :
+lemma exists_mem_form_cocycle_eq_coboundary (c : S.paramLattice) :
     ∃ b ∈ W, ∀ g : k.subgroup,
       μ (DiagTensor.mk 1 ((S.cocycleMap c).val g)) = toGp (g : Γ.G) • b - b := by
   -- Extend `μ` to an equivariant `Bmax`-linear form `Λ`. The cocycle is the coboundary of a period
@@ -415,8 +420,7 @@ lemma exists_mem_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {μ : S.
 by the lattice `C = S.paramLattice`, and let `μ : W(C^♭) ⊗ Y → BdR` be an invariant form with values
 in `W` on `1 ⊗ Y`. Then there is a linear map `f` from `C` to `W` such that `μ` sends the cocycle of
 `c`, restricted to `k.subgroup`, to the coboundary `g ↦ g (f c) - f c`. -/
-lemma exists_linearMap_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {μ : S.Functional}
-    (hμ : μ ∈ S.forms) (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W) :
+lemma exists_linearMap_form_cocycle_eq_coboundary :
     ∃ f : S.paramLattice →ₗ[ℤ_[p]] BdR, (∀ c : S.paramLattice, f c ∈ W) ∧
       ∀ (c : S.paramLattice) (g : k.subgroup),
         μ (DiagTensor.mk 1 ((S.cocycleMap c).val g)) = toGp (g : Γ.G) • f c - f c := by
@@ -439,8 +443,7 @@ lemma exists_linearMap_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {�
 Let `μ` be an invariant form on `Y` whose values on `1 ⊗ Y` lie in `W`. Then some invariant form `ν`
 on the extension restricts to `μ` along the inclusion `S.inclKer` of `Y` and has values in `W` on
 `ainfLattice`, the `Ainf`-span of `1 ⊗ (Y × C)`. -/
-lemma exists_extend_form (W : Submodule BdRPlus BdR) {μ : S.Functional} (hμ : μ ∈ S.forms)
-    (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W) :
+lemma exists_extend_form :
     ∃ ν ∈ S.extensionLattice.forms,
       S.extensionLattice.ainfLattice ≤ (W.restrictScalars Ainf).comap ν ∧ ν ∘ₗ S.inclKer.wittMap =
         μ := by
@@ -459,6 +462,8 @@ lemma exists_extend_form (W : Submodule BdRPlus BdR) {μ : S.Functional} (hμ : 
       sub_add_cancel]
   · rintro _ ⟨⟨t, c⟩, rfl⟩
     simpa [ν, hμ'] using add_mem (hW t) (f_mem c)
+
+end FormExtension
 
 /-- Let `x` lie over a constant at the letter `i` and be deep for `o`. An operator of cost `e` sends
 `x` into every submodule `M` that holds `x` and the points over `0` with orders `o`. -/

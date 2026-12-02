@@ -452,7 +452,7 @@ lemma invHeckeIsogeny_mem_GUPlus (w : SplitFinPlace E)
       (hg : ∀ i j : n, v (a w * g i j) ≤ 1) (i j : n) :
       a * singleGL _ g i j ∈ Ô E := by
     rw [mem_Ô, ← and_forall_ne w.val]
-    by_cases h_ij : i = j <;> simp_all [singleGL, mem_Ô]
+    by_cases i = j <;> simp_all [singleGL, mem_Ô]
   -- `q` is integral, and its image in the adeles of `E` is not a unit at `w`.
   have h_loc_mem : ((locIdele w.val (uniformizer w.val) : (𝔸f E)ˣ) : 𝔸f E) ∈ Ô E := by
     simp +decide +contextual [mem_Ô, ← and_forall_ne w.val]

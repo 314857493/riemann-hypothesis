@@ -811,6 +811,15 @@ noncomputable local instance instDecidableEqDoubleLiftSplitting (i : ℕ) (hi : 
           (D.gradingY (2 * i + 1) hi).gradeOf i_1.2 } ⊕ q × D.X (2 * i + 1)) :=
   @instDecidableEqSum _ _ Subtype.instDecidableEq instDecidableEqProd
 
+section DoubleStep
+
+variable (i : ℕ) (hi : 2 * i < 2 * D.ϱ + 1) {X q : Type} {s : ℕ}
+  [Fintype X] [DecidableEq X] [Fintype q] [DecidableEq q]
+  {Y : Grading (D.spaceY (2 * i + 2)) D.N X s}
+  (R : DoubleLiftData (D.X (2 * i + 2)) q (D.gradingY (2 * i) hi.le) (D.gradingY (2 * i + 1) hi) Y)
+  (hR : D.doubleLiftEvalY i = R.finEval) (x : GInf D.E (D.signsY (2 * i + 2)))
+include hR
+
 /-- Let `R` be data for the two lifts `Y_{2i} → Y_{2i+1} → Y_{2i+2}`, the last space with the
 grading `Y`. Suppose that the linear map `D.doubleLiftEvalY i` on finite data is `R.finEval`, the
 finite analogue of the translation and zero term below. Fix archimedean points `ξ k` of U(Y_k) and
@@ -821,13 +830,7 @@ by the map `stackedStringMap` along the strings, and cut down to
 (`zeroTerm`). The result is a pure tensor (`integrated`) of a vector `v` of the Fock space,
 independent of the tame character `ϑ` and the finite points `y`, and of `evaluatedDatum ϑ y i`, the
 value of `D.doubleLiftEvalY i` on the finite factors, carried to this space by `arrowTensor`. -/
-lemma exists_zeroTerm_eq_integrated (ξ : ∀ k : ℕ, GInf D.E (D.signsY k))
-    (i : ℕ) (hi : 2 * i < 2 * D.ϱ + 1) {X q : Type} {s : ℕ}
-    [Fintype X] [DecidableEq X] [Fintype q] [DecidableEq q]
-    {Y : Grading (D.spaceY (2 * i + 2)) D.N X s}
-    (R : DoubleLiftData (D.X (2 * i + 2)) q (D.gradingY (2 * i) hi.le) (D.gradingY (2 * i + 1) hi)
-      Y)
-    (hR : D.doubleLiftEvalY i = R.finEval) (x : GInf D.E (D.signsY (2 * i + 2))) :
+lemma exists_zeroTerm_eq_integrated :
     ∃ v : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns D.E
       (homSigns (1 : D.X (2 * i + 1) → ℤˣ)
         (Sum.elim (-(1 : D.X (2 * i) → ℤˣ)) (1 : D.X (2 * i + 2) → ℤˣ))))),
@@ -864,13 +867,7 @@ function that is equivariant for the unipotent character and equals the coeffici
 `Y.inclX g * (x, y (2 i + 2))` is the coefficient at `l''` of `Θ ψ`, taken at the image `R.embX g`
 of `g` in U(X_{2i+2}). Here `Θ` is the composite (`liftInPairs`) of the theta lifts
 `X_{2i} → X_{2i+1} → X_{2i+2}`, with kernels `D.liftKernel ϑ` and datum `evaluatedDatum ϑ y i`. -/
-lemma exists_unfoldStage_eq_algFormCoeff_of_sourceFn (ξ : ∀ k : ℕ, GInf D.E (D.signsY k))
-    (i : ℕ) (hi : 2 * i < 2 * D.ϱ + 1)
-    {X q : Type} {s : ℕ} [Fintype X] [DecidableEq X] [Fintype q] [DecidableEq q]
-    {Y : Grading (D.spaceY (2 * i + 2)) D.N X s}
-    (R : DoubleLiftData (D.X (2 * i + 2)) q (D.gradingY (2 * i) hi.le) (D.gradingY (2 * i + 1) hi)
-      Y)
-    (hR : D.doubleLiftEvalY i = R.finEval) (x : GInf D.E (D.signsY (2 * i + 2)))
+lemma exists_unfoldStage_eq_algFormCoeff_of_sourceFn
     (l : (WeylIndex (D.X (2 * i)) D.columnCount → ℂ) →ₗ[ℂ] ℂ) :
     ∃ l'' : (WeylIndex (D.X (2 * i + 2)) D.columnCount → ℂ) →ₗ[ℂ] ℂ,
       ∀ (ϑ : D.TameChar) (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.SourceForm)
@@ -903,6 +900,8 @@ lemma exists_unfoldStage_eq_algFormCoeff_of_sourceFn (ξ : ∀ k : ℕ, GInf D.E
     ← integral_mul_const]
   refine (h_mean _ _ _ _ _ _ (isEquivariant_unfoldStageOn ϑ t φ ξ y (2 * i) hi.le)).trans ?_
   simp only [hψ, hv, sourceFn_inclX, map_smul, _root_.smul_apply, smul_eq_mul, integral_const_mul]
+
+end DoubleStep
 
 -- Without this, comparing the index types of neighbouring stages unfolds `Finset.univ`.
 seal Finset.univ in

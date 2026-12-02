@@ -375,16 +375,21 @@ lemma Selmer.mem_traceIdeal {ρ : Λ →ₐ[R] Matrix σ σ L} {𝒥 : Submodule
     w ∈ Selmer.traceIdeal ρ 𝒥 ↔ ∀ s : Λ, (ρ (w * s)).trace ∈ 𝒥 := by
   rw [Selmer.traceIdeal, TwoSidedIdeal.mem_mk', Set.mem_ofPred_eq]
 
+namespace Selmer
+
+section TraceMul
+
+variable {A : Type*} [CommSemiring A] [Algebra A (Y → L)] (u : Y → O[G] →ₐ[O] Matrix σ σ O)
+  (κ : O →+* A) (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
+  (hρ : ∀ (x : Y) (r : O[G]) (i j : σ), ρ (mapRingHom G κ r) i j x = algebraMap O L (u x r i j))
+  (𝒥 : Submodule A (Y → L))
+include hρ
+
 /-- Let `u x` (`x : Y`) be representations of `O[G]`, and let `ρ` be a representation of `A[G]`
 over `Y → L` that is `u x` at the point `x` on elements coming from `O[G]` along `κ`. If the
 trace of `u x (w g)`, as a function of `x`, lies in `𝒥` for every group element `g`, then the
 trace of `ρ (b w)` lies in `𝒥` for every `b : A[G]`. -/
-private lemma Selmer.trace_mul_mem_of_forall_trace_mem {A : Type*} [CommSemiring A]
-    [Algebra A (Y → L)] (u : Y → O[G] →ₐ[O] Matrix σ σ O) (κ : O →+* A)
-    (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
-    (hρ : ∀ (x : Y) (r : O[G]) (i j : σ),
-      ρ (mapRingHom G κ r) i j x = algebraMap O L (u x r i j))
-    (𝒥 : Submodule A (Y → L)) {w : O[G]}
+private lemma trace_mul_mem_of_forall_trace_mem {w : O[G]}
     (hw : ∀ g : G, (fun x : Y ↦ algebraMap O L (u x w * u x (.single g 1)).trace) ∈ 𝒥)
     (b : A[G]) :
     (ρ (b * mapRingHom G κ w)).trace ∈ 𝒥 := by
@@ -412,17 +417,13 @@ private lemma Selmer.trace_mul_mem_of_forall_trace_mem {A : Type*} [CommSemiring
 over `Y → L` that is `u x` at the point `x` on elements coming from `O[G]` along `κ`. If `r` lies in
 the left ideal spanned by the `w` such that the trace of `u x (w g)`, as a function of `x`, lies in
 `𝒥` for every group element `g`, then the trace of `ρ (b r)` lies in `𝒥` for every `b : A[G]`. -/
-lemma Selmer.trace_mul_mem_of_mem_span {A : Type*} [CommSemiring A] [Algebra A (Y → L)]
-    (u : Y → O[G] →ₐ[O] Matrix σ σ O) (κ : O →+* A)
-    (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
-    (hρ : ∀ (x : Y) (r : O[G]) (i j : σ), ρ (mapRingHom G κ r) i j x = algebraMap O L (u x r i j))
-    (𝒥 : Submodule A (Y → L)) {r : O[G]}
+lemma trace_mul_mem_of_mem_span {r : O[G]}
     (hr : r ∈ span O[G] {w : O[G] | ∀ g : G,
       (fun x : Y ↦ algebraMap O L (u x w * u x (.single g 1)).trace) ∈ 𝒥})
     (b : A[G]) :
     (ρ (b * mapRingHom G κ r)).trace ∈ 𝒥 := by
   induction hr using span_induction generalizing b with
-  | mem r hr => exact Selmer.trace_mul_mem_of_forall_trace_mem u κ ρ hρ 𝒥 hr b
+  | mem r hr => exact trace_mul_mem_of_forall_trace_mem u κ ρ hρ 𝒥 hr b
   | zero =>
     rw [map_zero (mapRingHom G κ), mul_zero, map_zero ρ, trace_zero]
     exact zero_mem 𝒥
@@ -432,6 +433,10 @@ lemma Selmer.trace_mul_mem_of_mem_span {A : Type*} [CommSemiring A] [Algebra A (
   | smul s r _ hr =>
     rw [smul_eq_mul, map_mul (mapRingHom G κ), ← mul_assoc]
     exact hr (b * mapRingHom G κ s)
+
+end TraceMul
+
+end Selmer
 
 /-- Where `ρ₁ ρ₀` acts as `0`, `ρ₁ P(ρ₀)` acts as `P(0) ρ₁`: at a point `x` where every entry of
 `ρ (ρ₁ ρ₀)` vanishes, the trace of `ρ (ρ₁ P(ρ₀))` is `P(0)` times the trace of `ρ ρ₁`. -/

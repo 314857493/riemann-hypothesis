@@ -180,7 +180,7 @@ lemma projOn_translateDatum_mem_standardData (x : D.Translations) (j : ℕ) (δ 
   change (D.homX j).projOn 𝔪.places
     ((D.homX j).finHeisenbergOp (x j) (P.intVacuum (D.homX j))) ∈ _
   rw [projOn_finHeisenbergOp _ (by simp [intVacuum]), boxIndicator_apply]
-  split_ifs with h_box
+  split_ifs
   · rw [one_smul]
     refine Submodule.subset_span ⟨_, fun l w hw ↦ ?_, rfl⟩
     -- Every place above `N` is in the box on which `x j` is integral.
@@ -319,16 +319,20 @@ lemma lift_schrodingerOpAt_comp (j : ℕ) (v : (D.homX j).finitePart)
   rw [h_datum, ← (D.liftKernel ϑ j).lift_equivariant (embedGL g)]
   simp [Units.smul_def]
 
+section LiftAtN
+
+variable (j : ℕ) (v : (D.homX j).finitePart)
+
 /-- Put a function `Ψ` of matrices at `Σ_N`, written in bases of `L_j` and `L_{j+1}`, on a finite
 datum. -/
-noncomputable def schrodingerOpAtN (j : ℕ)
+noncomputable def schrodingerOpAtN
     (Ψ : Matrix (D.X (j + 1)) (D.X j) (LocProd D.nonInducedPlaces) → ℂ) :
     Module.End ℂ (D.homX j).finitePart :=
   (D.liftKernel ϑ j).ω (D.diagPointN j, D.diagPointN (j + 1)) ∘ₗ schrodingerOpAt Ψ
 
 /-- The lift from `X_j` to `X_{j+1}` by `v` with the function `Ψ` at `Σ_N`, written in bases of
 `L_j` and `L_{j+1}`, as a linear map in `Ψ`. -/
-noncomputable def liftAtN (j : ℕ) (v : (D.homX j).finitePart) :
+noncomputable def liftAtN :
     (Matrix (D.X (j + 1)) (D.X j) (LocProd D.nonInducedPlaces) → ℂ) →ₗ[ℂ]
       D.FormX j →ₗ[ℂ] D.FormX (j + 1) :=
   (D.liftKernel ϑ j).lift ∘ₗ (D.liftKernel ϑ j).ω (D.diagPointN j, D.diagPointN (j + 1)) ∘ₗ
@@ -337,7 +341,7 @@ noncomputable def liftAtN (j : ℕ) (v : (D.homX j).finitePart) :
 /-- `D.liftAtN ϑ j v Ψ φ` is computed in three steps. First translate `φ` on the right
 (`smoothFormRep`) by `δ_j⁻¹`. Then apply the lift of the kernel `D.liftKernel ϑ j` by
 `schrodingerOpAt Ψ v`. Finally translate on the right by `δ_{j+1} = D.diagPointN (j + 1)`. -/
-lemma liftAtN_apply (j : ℕ) (v : (D.homX j).finitePart)
+lemma liftAtN_apply
     (Ψ : Matrix (D.X (j + 1)) (D.X j) (LocProd D.nonInducedPlaces) → ℂ) (φ : D.FormX j) :
     D.liftAtN ϑ j v Ψ φ = smoothFormRep (stdSpace D.E (D.X (j + 1))).embFin _ (D.diagPointN (j + 1))
       ((D.liftKernel ϑ j).lift (schrodingerOpAt Ψ v)
@@ -347,7 +351,7 @@ lemma liftAtN_apply (j : ℕ) (v : (D.homX j).finitePart)
 
 /-- The factor by which `Up` moves through the direct lift from `X_j` to `X_{j+1}`: the ratio of the
 values of `liftCharAtN` at `diag (1, …, 1, N)` on `X_j` and on `X_{j+1}`. -/
-noncomputable def upCommutationFactor (j : ℕ) : ℂˣ :=
+noncomputable def upCommutationFactor : ℂˣ :=
   D.liftCharAtN ϑ (j + 1) (D.n (j + 1)) (diagN (N := D.N) (D.InitIndex j) D.nonInducedPlaces) /
     D.liftCharAtN ϑ (j + 1) (D.n j) (diagN (N := D.N) (D.InitIndex (j + 1)) D.nonInducedPlaces)
 
@@ -360,7 +364,7 @@ two rules of `LiftLaw` hold:
 * `d ∘ L lastRowDatum = γ • L directDatum ∘ d`, where `d = diagNInv = diag (1, …, 1, N⁻¹)`,
   `γ = D.upCommutationFactor ϑ j`, and the two data are the indicators of the integral matrices
   whose last row, respectively last column, is the last basis vector modulo `N`. -/
-lemma liftLaw_liftAtN (j : ℕ) (v : (D.homX j).finitePart) :
+lemma liftLaw_liftAtN :
     LiftLaw (D.formRepAtN j) (D.formRepAtN (j + 1)) (D.liftAtN ϑ j v)
       (D.upCommutationFactor ϑ j) where
   integral_equivariant a b f φ := by
@@ -386,6 +390,8 @@ lemma liftLaw_liftAtN (j : ℕ) (v : (D.homX j).finitePart) :
       Units.smul_def, Units.val_mul, Units.val_inv_eq_inv_val, map_smul, smul_smul,
       div_mul_eq_mul_div, ne_eq, Units.ne_zero, not_false_eq_true, mul_inv_cancel_left₀, div_self,
       one_smul]
+
+end LiftAtN
 
 open scoped Classical
 

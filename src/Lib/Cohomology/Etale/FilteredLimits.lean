@@ -814,7 +814,7 @@ then it is continuous over X. -/
 lemma IsCohomContinuous.of_isRelAffine {q : X ⟶ Y} (h : IsRelAffine q)
     (hY : IsCohomContinuous Λ Y) :
     IsCohomContinuous Λ X := by
-  intro J hJ_cat hJ_filtered D c hc hD
+  intro J _ _ D c hc hD
   -- the same system, seen over `Y` through `q`, is affine over `Y`
   exact hY (c := (map q).mapCone c) hc fun j ↦ (hD j).comp h
 
@@ -948,7 +948,7 @@ lemma IsCohomContinuous.of_hasCohomDenseImage {T : CommRingCat} {q : reprBy T �
   -- Induction on the level, for all systems `D` at once. Cover each `D j` by an affine map `p j`
   -- from the functor of a test ring. By `ContinuousUpTo.of_cech`, level `n + 1` for `D` follows
   -- from level `n + 1` for the sources and level `n` for the fibre powers of the covers.
-  intro J hJ_cat hJ_filtered D c hc hD n
+  intro J _ _ D c hc hD n
   have := IsFiltered.isConnected J
   induction n generalizing D with
   | zero => simp [ContinuousUpTo, BijectiveUpTo]

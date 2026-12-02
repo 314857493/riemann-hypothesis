@@ -116,10 +116,14 @@ structure IsIsotropicFrame (J X Y : Matrix n n E) : Prop where
 
 namespace IsIsotropicFrame
 
+variable (h : IsIsotropicFrame J X Y)
+
+include h
+
 /-- In an isotropic frame `(J, X, Y)`, every vector orthogonal to the columns of `X` is a
 combination of those of `Y`, with coefficients given by one matrix `e`: `Xᴴ J v = 0` implies
 `Y * (e * v) = v`. -/
-lemma exists_mul_mul_eq_of_orthogonal_left (h : IsIsotropicFrame J X Y) :
+lemma exists_mul_mul_eq_of_orthogonal_left :
     ∃ e : Matrix n n E, ∀ v : Matrix n n E, Xᴴ * (J * v) = 0 → Y * (e * v) = v := by
   obtain ⟨e, b, h_one⟩ := h.spans
   refine ⟨e, fun v hv ↦ ?_⟩
@@ -129,7 +133,7 @@ lemma exists_mul_mul_eq_of_orthogonal_left (h : IsIsotropicFrame J X Y) :
 /-- In an isotropic frame `(J, X, Y)`, every vector orthogonal to the columns of `Y` is a
 combination of those of `X`, with coefficients given by one matrix `c`: `Yᴴ J v = 0` implies
 `X * (c * v) = v`. -/
-lemma exists_mul_mul_eq_of_orthogonal_right (h : IsIsotropicFrame J X Y) :
+lemma exists_mul_mul_eq_of_orthogonal_right :
     ∃ c : Matrix n n E, ∀ v : Matrix n n E, Yᴴ * (J * v) = 0 → X * (c * v) = v := by
   obtain ⟨e, b, h_one⟩ := h.spans
   have h_adjoint : eᴴ * Yᴴ + J * X * bᴴ = 1 := by
@@ -141,7 +145,7 @@ lemma exists_mul_mul_eq_of_orthogonal_right (h : IsIsotropicFrame J X Y) :
 
 /-- In an isotropic frame `(J, X, Y)`, where `X` spans `A` and `Y` spans `A^⊥`, an isometry `γ`
 keeps `A` exactly if it maps `A` into the orthogonal of `A^⊥`, because `A = (A^⊥)^⊥`. -/
-lemma mem_spanStabilizer_iff (h : IsIsotropicFrame J X Y) {γ : U J} :
+lemma mem_spanStabilizer_iff {γ : U J} :
     γ ∈ spanStabilizer J X ↔ Yᴴ * (J * (γ * X)) = 0 := by
   refine mem_spanStabilizer.trans ⟨?_, ?_⟩
   · rintro ⟨r, hr⟩
@@ -151,7 +155,7 @@ lemma mem_spanStabilizer_iff (h : IsIsotropicFrame J X Y) {γ : U J} :
 
 /-- In an isotropic frame `(J, X, Y)`, where `X` spans `A` and `Y` spans `A^⊥`, an isometry `γ`
 that keeps `A` also keeps `A^⊥`: it maps the columns of `Y` into the orthogonal of `A`. -/
-lemma orthogonal_mul (h : IsIsotropicFrame J X Y) {γ : U J} (hγ : γ ∈ spanStabilizer J X) :
+lemma orthogonal_mul {γ : U J} (hγ : γ ∈ spanStabilizer J X) :
     Xᴴ * (J * (γ * Y)) = 0 := by
   -- Apply the isometry `γ⁻¹`, which keeps the span, to both arguments of the form.
   let β : U J := γ⁻¹
@@ -166,7 +170,7 @@ an isotropic subspace `A` and those of `Y` its orthogonal `A^⊥`), let the isom
 and let the isometry `ν` lie in the unipotent radical of the stabiliser of `A`, that is, `(ν, 1)`
 is in the dilation group of `X`: `ν` fixes `A` and is the identity on `A^⊥` modulo `A`. Then
 `ν * γ` has the characteristic polynomial of `γ`. -/
-lemma charpoly_radical_mul (h : IsIsotropicFrame J X Y) {ν γ : U J}
+lemma charpoly_radical_mul {ν γ : U J}
     (hν : (ν, 1) ∈ dilationGroup X) (hγ : γ ∈ spanStabilizer J X) :
     ((ν * γ : U J) : Matrix n n E).charpoly = (γ : Matrix n n E).charpoly := by
   -- The matrix `N = ν - 1` maps the space into `A^⊥`, `A^⊥` into `A` and `A` to `0`. With the
@@ -236,9 +240,15 @@ lemma not_irreducible_charpoly_of_mul_eq_mul {γ X r : Matrix n n E} (hγ : γ.d
 
 variable [StarRing E] {J X Y : Matrix n n E}
 
+namespace IsIsotropicFrame
+
+variable (h : IsIsotropicFrame J X Y) (hX : X ≠ 0)
+
+include h hX
+
 /-- In an isotropic frame `(J, X, Y)`, the matrix `X ≠ 0` is singular, since its columns span an
 isotropic subspace for the nondegenerate form `J`. -/
-lemma IsIsotropicFrame.det_eq_zero (h : IsIsotropicFrame J X Y) (hX : X ≠ 0) : X.det = 0 := by
+lemma det_eq_zero : X.det = 0 := by
   by_contra h_ne
   have h_unit : IsUnit Xᴴ := ((isUnit_iff_isUnit_det X).2 (Ne.isUnit h_ne)).star
   have h_zero : J * X = 0 := h_unit.mul_right_eq_zero.1 h.isotropic
@@ -246,13 +256,15 @@ lemma IsIsotropicFrame.det_eq_zero (h : IsIsotropicFrame J X Y) (hX : X ≠ 0) :
 
 /-- In an isotropic frame `(J, X, Y)` with `X ≠ 0`, an isometry that keeps the isotropic subspace
 spanned by the columns of `X` has a reducible characteristic polynomial. -/
-lemma IsIsotropicFrame.not_irreducible_charpoly (h : IsIsotropicFrame J X Y) (hX : X ≠ 0)
-    {γ : U J} (hγ : γ ∈ spanStabilizer J X) : ¬Irreducible (γ : Matrix n n E).charpoly := by
+lemma not_irreducible_charpoly {γ : U J} (hγ : γ ∈ spanStabilizer J X) :
+    ¬Irreducible (γ : Matrix n n E).charpoly := by
   obtain ⟨c, hc⟩ := h.exists_mul_mul_eq_of_orthogonal_right
   have h_keeps : γ * X = X * (c * (γ * X)) := (hc _ (h.mem_spanStabilizer_iff.1 hγ)).symm
   have h_singular : (c * (γ * X)).det = 0 := by simp [h.det_eq_zero hX]
   exact not_irreducible_charpoly_of_mul_eq_mul (GeneralLinearGroup.det_ne_zero (γ : GL n E))
     hX h_keeps h_singular
+
+end IsIsotropicFrame
 
 end
 

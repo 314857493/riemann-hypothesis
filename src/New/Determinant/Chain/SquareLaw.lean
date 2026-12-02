@@ -152,14 +152,18 @@ lemma sum_inv_det_mul_eq_card_mul [DecidableEq R] {K : Type*} [Field K] (χ : Mu
 
 /-! ### Consequences of the square law -/
 
+namespace SquareLaw
+
+variable [DecidableEq R] {χ : MulChar R ℂ} {c : ℂ}
+
 /-- The square law at a point. The hypothesis `hL` says that `L (k x) = χ (det k) L x` and
 `L' (y k) = χ (det k) L' y` for invertible `k`, and that `∑ Ψ L' = c ∑ Φ L` for all matched `Φ`,
 `Ψ`: they vanish off the rows `a` of `γ⁻¹`, resp. the columns `b` of `γ`, for invertible `γ`, and
 there `Φ` is `χ (det γ)` times `Ψ`. Then for an `a × b` matrix `w`, the value of `L'` at `(1; -w)`
 times `#GL b R` is `c` times the value of `L` at `(w 1)` times `#GL a R`; the index set `b ⊕ a` of
 these two block matrices is identified with `n` by `σ`. -/
-lemma SquareLaw.card_mul_apply_fromRows_eq [DecidableEq R] {χ : MulChar R ℂ} {σ : b ⊕ a ≃ n} {c : ℂ}
-    {L : Matrix a n R → ℂ} {L' : Matrix n b R → ℂ} (hL : SquareLaw χ σ c L L') (w : Matrix a b R) :
+lemma card_mul_apply_fromRows_eq {σ : b ⊕ a ≃ n} {L : Matrix a n R → ℂ} {L' : Matrix n b R → ℂ}
+    (hL : SquareLaw χ σ c L L') (w : Matrix a b R) :
     Fintype.card (GL b R) * L' ((fromRows 1 (-w)).submatrix σ.symm id) =
       c * (Fintype.card (GL a R) * L ((fromCols w 1).submatrix id σ.symm)) := by
   -- Apply the law to the matched functions `χ⁻¹(det x₂) δ(x₂⁻¹ x₁)` and `χ⁻¹(det y₁) δ(-y₂ y₁⁻¹)`,
@@ -191,8 +195,7 @@ whenever `Φ`, `Ψ` vanish off the rows `n ⊕ b` of `γ⁻¹`, resp. the column
 `(1; 0)` of `a` in `a ⊕ b`, and `L` at the inclusion matrix of `n` in `n ⊕ b` placed left of `x`.
 Then `#GL a R` times the sum of `L'` weighted by `p y` is `c` times `#GL (n ⊕ b) R` times the sum of
 `L` weighted by `nextDatum p x`. -/
-lemma SquareLaw.sum_eq_nextDatum [DecidableEq R] {χ : MulChar R ℂ} {c : ℂ}
-    {L : Matrix (n ⊕ b) (n ⊕ a ⊕ b) R → ℂ} {L' : Matrix (n ⊕ a ⊕ b) a R → ℂ}
+lemma sum_eq_nextDatum {L : Matrix (n ⊕ b) (n ⊕ a ⊕ b) R → ℂ} {L' : Matrix (n ⊕ a ⊕ b) a R → ℂ}
     (hL : SquareLaw χ (swapFirstTwo : a ⊕ n ⊕ b ≃ n ⊕ a ⊕ b) c L L') (p : Matrix n a R → ℂ) :
     Fintype.card (GL a R) * ∑ y : Matrix n a R, p y * L' (fromRows y (inclMatrix R Sum.inl)) =
       c * Fintype.card (GL (n ⊕ b) R) *
@@ -222,6 +225,8 @@ lemma SquareLaw.sum_eq_nextDatum [DecidableEq R] {χ : MulChar R ℂ} {c : ℂ}
         rw [mul_sum]
         exact sum_congr rfl fun s _ ↦ by
           linear_combination p (-η) / card (Matrix n b R) * h_shear η s
+
+end SquareLaw
 
 /-! ### The matched function of a function, and blocks of invertible matrices -/
 

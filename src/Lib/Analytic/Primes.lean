@@ -203,6 +203,56 @@ lemma New.norm_le_of_term_le_majorant (ha : ∀ n : ℕ, 0 ≤ a n)
       gcongr
       linarith
 
+/-- Let `a : ℕ → ℝ` satisfy `0 ≤ a n` for every `n : ℕ` and let `F : ℂ → ℂ` be such that `a` has
+Dirichlet series `F w / w` at `1 + w` for every `w : ℂ` with `0 < w.re`, with `‖F w‖ ≤ 2` for
+every `w : ℂ` with `‖w‖ ≤ X⁻¹`. Let `b : ℕ → ℂ` have absolute series sum `C ≤ X` at `1 + (-4⁻¹)`,
+where `200 ≤ X`, `X ^ 2 ≤ U`, `0 < U`, and `‖(a n : ℂ)‖ ≤ ‖b n‖` for every `n : ℕ` with
+`Real.log n ∈ Set.Icc U (U + X ^ 2)`. Let `z : ℂ` satisfy `‖z‖ ≤ 200⁻¹` and `U⁻¹ ≤ z.re`, and let
+`E`, `t : ℝ` satisfy `t ≤ X ^ 2` and `2 - (U + t) * z.re ≤ E`. Suppose every `n : ℕ` with
+`Real.log n * (U⁻¹ - z.re) ≤ (U + t) * (U⁻¹ - z.re)` satisfies
+`‖term (fun k ↦ (a k : ℂ)) (1 + z) n‖ ≤ rexp E * (‖term (fun k ↦ (a k : ℂ)) (1 + U⁻¹) n‖ +
+‖term b (1 + -4⁻¹) n‖)`. Then
+`‖F z - z * ∑ n ∈ .range ⌈rexp U⌉₊, term (fun k ↦ (a k : ℂ)) (1 + z) n‖ ≤ rexp E * (3 * U)`. -/
+private lemma New.norm_sub_mul_sum_term_le_of_inv_le_re (ha : ∀ n : ℕ, 0 ≤ a n)
+    (h_series : ∀ z : ℂ, 0 < z.re → LSeriesHasSum (fun n : ℕ ↦ (a n : ℂ)) (1 + z) (F z / z))
+    (hF : ∀ z : ℂ, ‖z‖ ≤ X⁻¹ → ‖F z‖ ≤ 2) (hC : HasSum (fun n : ℕ ↦ ‖term b (1 + -4⁻¹) n‖) C)
+    (hCX : C ≤ X) (hX : 200 ≤ X) (hU : X ^ 2 ≤ U) (hU_pos : 0 < U)
+    (h_window : ∀ n : ℕ, Real.log n ∈ Set.Icc U (U + X ^ 2) → ‖(a n : ℂ)‖ ≤ ‖b n‖) {z : ℂ}
+    {E t : ℝ} (hz_small : ‖z‖ ≤ 200⁻¹) (ht_le : t ≤ X ^ 2) (hE : 2 - (U + t) * z.re ≤ E)
+    (h_right : U⁻¹ ≤ z.re)
+    (h_term_le_sum : ∀ {n : ℕ}, Real.log n * (U⁻¹ - z.re) ≤ (U + t) * (U⁻¹ - z.re) →
+      ‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n‖ ≤ rexp E *
+        (‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + (U⁻¹ : ℝ)) n‖ + ‖term b (1 + -4⁻¹) n‖)) :
+    ‖F z - z * ∑ n ∈ .range ⌈rexp U⌉₊, term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n‖ ≤
+      rexp E * (3 * U) := by
+  -- If `re z ≥ 1 / U`, then `F z - z P` is `z` times the tail `n ≥ e ^ U` of the series.
+  set P : ℂ := ∑ n ∈ .range ⌈rexp U⌉₊, term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n
+  have h_pos : 0 < z.re := (inv_pos.2 hU_pos).trans_le h_right
+  have h_tail : ‖F z / z - P‖ ≤ rexp E * (3 * U) := by
+    refine norm_le_of_term_le_majorant ha h_series hF hC hCX hX hU
+      (s := {n | n ∉ Finset.range ⌈rexp U⌉₊})
+      ((Finset.hasSum_iff_compl _).1 (h_series z h_pos)) fun n hn ↦ ?_
+    have hn_ge : rexp U ≤ n := Nat.ceil_le.1 (not_lt.1 (mt Finset.mem_range.2 hn))
+    have h_log : U ≤ Real.log n := (le_log_iff_exp_le (U.exp_pos.trans_le hn_ge)).2 hn_ge
+    rcases le_total (Real.log n) (U + X ^ 2) with h_in | h_out
+    · -- In the window compare with the series of `b`.
+      have ht_re : t * z.re ≤ U * 200⁻¹ :=
+        mul_le_mul (ht_le.trans hU) (z.re_le_norm.trans hz_small) h_pos.le hU_pos.le
+      have h_exponent_le : Real.log n * (-4⁻¹ - z.re) ≤ E := by
+        have h_move : Real.log n * (-4⁻¹ - z.re) ≤ U * (-4⁻¹ - z.re) :=
+          mul_le_mul_of_nonpos_right h_log (by linarith)
+        linarith
+      grw [← norm_term_le (f := fun n : ℕ ↦ (a n : ℂ)) (g := b) _ (h_window n ⟨h_log, h_in⟩),
+        TauCeti.LSeries.norm_term_le_exp_mul _ (s := 1 + z) (w := 1 + -4⁻¹)
+          (by simpa [Complex.add_re] using h_exponent_le)]
+      simp [exp_pos]
+    · -- Beyond the window we have `log n ≥ U + X² ≥ U + t`.
+      exact h_term_le_sum (mul_le_mul_of_nonpos_right (by linarith) (sub_nonpos.2 h_right))
+  calc
+    ‖F z - z * P‖ = ‖z * (F z / z - P)‖ := by
+      rw [mul_sub, mul_div_cancel₀ _ (ne_zero_of_re_pos h_pos)]
+    _ ≤ rexp E * (3 * U) := by grw [norm_mul, h_tail, show ‖z‖ ≤ 1 by linarith, one_mul]
+
 /-- The bound on the circle in Newman's method. Let `a ≥ 0` have the Dirichlet series `F z / z` at
 `1 + z` for `0 < re z` (here `term a s n` is the summand `a n / n ^ s`), with `‖F‖ ≤ 2` on
 `‖z‖ ≤ 1 / X`. Let the series of `b` at `3 / 4` have absolute sum `C ≤ X`, let `200 ≤ X` and
@@ -223,6 +273,8 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
   set E : ℝ := (2 - U * z - 4⁻¹ * X * (1 + X * z) ^ 2 : ℂ).re
   set P : ℂ := ∑ n ∈ .range ⌈rexp U⌉₊, term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n
   -- On the circle the Gaussian factor shifts the cut from `U` to a point `U + t` of the window.
+  -- For `re z ≤ 1 / U` we bound `F` and `P` separately; `re z ≥ 1 / U` is handled by
+  -- `norm_sub_mul_sum_term_le_of_inv_le_re`.
   have hz_scaled : ‖(X : ℂ) * z‖ = 1 := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hX_pos.le, hz, mul_inv_cancel₀ hX_pos.ne']
   let t := TauCeti.LSeries.gaussianShift X z
@@ -263,32 +315,8 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
       ‖F z - z * P‖ ≤ ‖F z‖ + ‖z‖ * ‖P‖ := by grw [norm_sub_le, norm_mul]
       _ ≤ 2 + 200⁻¹ * (rexp E * (3 * U)) := by grw [hF z hz.le, hz_small, hP]
       _ ≤ rexp E * (3 * U) := by nlinarith only [E.one_le_exp hE_nonneg, hU, hX]
-  · -- If `re z ≥ 1 / U`, then `F z - z P` is `z` times the tail `n ≥ e ^ U` of the series.
-    have h_pos : 0 < z.re := (inv_pos.2 hU_pos).trans_le h_right
-    have h_tail : ‖F z / z - P‖ ≤ rexp E * (3 * U) := by
-      refine norm_le_of_term_le_majorant ha h_series hF hC hCX hX hU
-        (s := {n | n ∉ Finset.range ⌈rexp U⌉₊})
-        ((Finset.hasSum_iff_compl _).1 (h_series z h_pos)) fun n hn ↦ ?_
-      have hn_ge : rexp U ≤ n := Nat.ceil_le.1 (not_lt.1 (mt Finset.mem_range.2 hn))
-      have h_log : U ≤ Real.log n := (le_log_iff_exp_le (U.exp_pos.trans_le hn_ge)).2 hn_ge
-      rcases le_total (Real.log n) (U + X ^ 2) with h_in | h_out
-      · -- In the window compare with the series of `b`.
-        have ht_re : t * z.re ≤ U * 200⁻¹ :=
-          mul_le_mul (ht_le.trans hU) (z.re_le_norm.trans hz_small) h_pos.le hU_pos.le
-        have h_exponent_le : Real.log n * (-4⁻¹ - z.re) ≤ E := by
-          have h_move : Real.log n * (-4⁻¹ - z.re) ≤ U * (-4⁻¹ - z.re) :=
-            mul_le_mul_of_nonpos_right h_log (by linarith)
-          linarith
-        grw [← norm_term_le (f := fun n : ℕ ↦ (a n : ℂ)) (g := b) _ (h_window n ⟨h_log, h_in⟩),
-          TauCeti.LSeries.norm_term_le_exp_mul _ (s := 1 + z) (w := 1 + -4⁻¹)
-            (by simpa [Complex.add_re] using h_exponent_le)]
-        simp [exp_pos]
-      · -- Beyond the window we have `log n ≥ U + X² ≥ U + t`.
-        exact h_term_le_sum (mul_le_mul_of_nonpos_right (by linarith) (sub_nonpos.2 h_right))
-    calc
-      ‖F z - z * P‖ = ‖z * (F z / z - P)‖ := by
-        rw [mul_sub, mul_div_cancel₀ _ (ne_zero_of_re_pos h_pos)]
-      _ ≤ rexp E * (3 * U) := by grw [norm_mul, h_tail, show ‖z‖ ≤ 1 by linarith, one_mul]
+  · exact norm_sub_mul_sum_term_le_of_inv_le_re ha h_series hF hC hCX hX hU hU_pos h_window hz_small
+      ht_le hE h_right h_term_le_sum
 
 end Circle
 

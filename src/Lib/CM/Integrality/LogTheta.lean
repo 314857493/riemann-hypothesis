@@ -224,6 +224,17 @@ lemma derivative_derivative_negLogTheta : d⁄dX (d⁄dX C.negLogTheta) =
       congrArg (coeff 0) h_eq
   rw [h_const, h_eq]
 
+/-- If `g = -log θ` and `x` is the Taylor series of `translatedX`, then
+`x_{k+1} = (k+3)(k+2) g_{k+3}`, since the constant in `g'' = g''(0) + x` drops out. -/
+lemma coeff_succ_taylorVia_translatedX (k : ℕ) :
+    coeff (k + 1) (taylorVia ιₚ C.translatedX) =
+      ((k + 3 : ℕ) : ℂ_[p]) * (k + 2 : ℕ) * coeff (k + 3) C.negLogTheta := by
+  have h := congrArg (coeff (k + 1)) C.derivative_derivative_negLogTheta
+  rw [map_add, coeff_succ_C, zero_add, coeff_derivative, coeff_derivative] at h
+  rw [← h]
+  push_cast
+  ring
+
 /-- The identity `exp (s g(z) - g(δ z)) = exp (s g(z)) θ(δ z)` for `g = -log θ`, where
 `exp f = expSubst f` is the exponential series evaluated at `f`. -/
 lemma expSubst_sub_rescale_eq (δ s : ℂ_[p]) :

@@ -294,12 +294,17 @@ lemma New.Variety.ofSection_eq_zero_of_specializes {X : Scheme} {U : X.Opens} {q
     simpa [landsIn_iff_mem] using hxy.mem_open (X.basicOpen q).is_open'
   simpa [landsIn_basicOpen, hx, hy, hq] using generise
 
+namespace New.Variety
+
+section ChartEval
+
+variable {d : ℕ} {X : Scheme} {R : CommRingCat} {W : X.Opens}
+
 /-- Let `Spec ρ` be the structure map of an affine chart `W` of `X` over `Spec R`, and let the
 points `φ w` lie in `W` near `b`, all over `u : R → ℂ`. Then a polynomial in functions `z i` on
 `W` restricts on the family to the polynomial, with coefficients moved by `u`, in the values of
 the `z i`. -/
-lemma New.Variety.ofSection_eval₂Hom_eventuallyEq {d : ℕ} {X : Scheme} {R : CommRingCat}
-    {W : X.Opens} {s : X ⟶ Spec R} {ρ : R ⟶ Γ(X, W)} {u : R ⟶ of ℂ}
+lemma ofSection_eval₂Hom_eventuallyEq {s : X ⟶ Spec R} {ρ : R ⟶ Γ(X, W)} {u : R ⟶ of ℂ}
     {φ : (Fin d → ℂ) → (Spec (of ℂ) ⟶ X)} {b : Fin d → ℂ} (hW : IsAffineOpen W)
     (hρ : Spec.map ρ = hW.fromSpec ≫ s) (hs : ∀ w : Fin d → ℂ, φ w ≫ s = Spec.map u)
     (h_near : ∀ᶠ w : Fin d → ℂ in nhds b, LandsIn (φ w) W) (z : Fin d → Γ(X, W))
@@ -318,8 +323,7 @@ let `Γ(X, W)[1/f]` be formally unramified over `A`. Let all `φ w` lie over an 
 `u : R → ℂ`, let `φ` be a holomorphic immersion at `b`, let `φ b` land in the locus where `f`
 is invertible, and let `φ b` specialise to `φ w` for `w` near `b`. If `Q(z)` vanishes at `φ b`,
 then `Q = 0`: it vanishes at the specialisations, so on the image of a submersion. -/
-lemma New.Variety.eq_zero_of_ofSection_eq_zero {d : ℕ} {X : Scheme} {R : CommRingCat}
-    {W : X.Opens} [Algebra (MvPolynomial (Fin d) R) Γ(X, W)] {f : Γ(X, W)}
+lemma eq_zero_of_ofSection_eq_zero [Algebra (MvPolynomial (Fin d) R) Γ(X, W)] {f : Γ(X, W)}
     [FormallyUnramified (MvPolynomial (Fin d) R) (Away f)] {s : X ⟶ Spec R} {ρ : R ⟶ Γ(X, W)}
     {u : R ⟶ of ℂ} {φ : (Fin d → ℂ) → (Spec (of ℂ) ⟶ X)} {b : Fin d → ℂ}
     {z : Fin d → Γ(X, W)} (hW : IsAffineOpen W)
@@ -341,6 +345,10 @@ lemma New.Variety.eq_zero_of_ofSection_eq_zero {d : ℕ} {X : Scheme} {R : CommR
     (fun P ↦ by simpa only [hz] using ofSection_eval₂Hom_eventuallyEq hW hρ hs h_near z P) ?_
   filter_upwards [h_near, h_spec] with w hw hspec
   exact ofSection_eq_zero_of_specializes hb hw hspec hQ
+
+end ChartEval
+
+end New.Variety
 
 /-- Let `j : Spec B ⟶ X` be an open immersion over `Spec R` and `g : B` such that `B[1/g]` is
 standard smooth of relative dimension `d` over `R`. If `β : B → V` maps `g` to a unit, then the

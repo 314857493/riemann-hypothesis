@@ -234,9 +234,13 @@ def isometrySplitting : S.Splitting S Empty := by
   use 0, 0, γ <;>
     simp [show γ.val.valᴴ * _ * _ = _ from mem_unitaryGroupOf_iff.1 γ.property, ← ext_iff]
 
+section IsometryZeroTerm
+
+variable (f : 𝒮 (S.hom T))
+
 /-- For a rational isometry `γ` of `S`, the zero term on `Hom(S, T)` of the splitting without planes
 given by `γ` is the Weil operator of `(γ⁻¹, 1)`, where `S.ratEmbed` embeds the rational points. -/
-lemma zeroTerm_isometrySplitting (f : 𝒮 (S.hom T)) :
+lemma zeroTerm_isometrySplitting :
     ((isometrySplitting γ).homSource T).zeroTerm f = splitWeil S T (S.ratEmbed γ⁻¹, 1) f := by
   -- A rational point acts by a change of variables, and the mean in `zeroTerm` is over a point.
   have h_iCoord : (isometrySplitting γ).iCoord = (S.ratEmbed γ⁻¹).adeleMatrix := by
@@ -250,11 +254,13 @@ lemma zeroTerm_isometrySplitting (f : 𝒮 (S.hom T)) :
 /-- Let `P` be a complete splitting of `S` with frame `k` and `γ` a rational isometry. The zero term
 along the Lagrangian spanned by `γ k`, that of the splitting `P` moved by `γ`, is the zero term
 along the Lagrangian of `P` taken after the Weil operator of `(γ⁻¹, 1)`. -/
-lemma zeroTerm_lagrangian_isometrySplitting_comp (f : 𝒮 (S.hom T)) :
+lemma zeroTerm_lagrangian_isometrySplitting_comp :
     (lagrangian ((isometrySplitting γ).comp P)).zeroTerm T f =
       P.lagrangian.zeroTerm T (splitWeil S T (S.ratEmbed γ⁻¹, 1) f) := by
   rw [zeroTerm_lagrangian_eq_theta, zeroTerm_homSource_comp, zeroTerm_lagrangian_eq_theta,
     ← zeroTerm_isometrySplitting]
+
+end IsometryZeroTerm
 
 /-- For a complete splitting `P` of `S` and an isotropic frame `A` with a left inverse, some
 rational isometry `γ` makes the columns of `γ P.k` orthogonal to those of `A`. -/

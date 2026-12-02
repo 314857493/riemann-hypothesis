@@ -155,20 +155,22 @@ instance {σ R : Type} [CommRing R] {F : ℝ → AddSubgroup R} {c : σ → ℝ}
     simpa only [map_add, add_sub_add_comm] using mul_mem_graded (hf β) (hg γ)
   antitone s t hst f hf α := antitone (sub_le_sub_right hst _) (hf α)
 
-/-- Substitution respects weights. Let `G` be a filtration of the `R`-algebra `A` such that the
+/-- Substitution preserves any nonnegative gain `δ`.
+Let `G` be a filtration of the `R`-algebra `A` such that the
 algebra map sends `F t` into `G t`, and let `f` lie in the level `t` of the Gauss filtration for
 `F` and the weights `c` of the variables. Let `χ`, `ψ` be substitutions with `χ X_i` in `G (c i)`
-and `ψ X_i - χ X_i` in `G (c i + 1 / 20)`. Then `ψ f` lies in `G t` and `ψ f - χ f` in
-`G (t + 1 / 20)`. -/
-lemma algHom_sub_mem_of_mem_gaussFiltration (χ : MvPolynomial σ R →ₐ[R] A) (G : ℝ → AddSubgroup A)
+and `ψ X_i - χ X_i` in `G (c i + δ)`. Then `ψ f` lies in `G t` and `ψ f - χ f` in
+`G (t + δ)`. -/
+lemma algHom_sub_mem_gaussFiltration_of_gain {δ : ℝ} (hδ : 0 ≤ δ)
+    (χ : MvPolynomial σ R →ₐ[R] A) (G : ℝ → AddSubgroup A)
     [IsRealFiltration G] {f : MvPolynomial σ R} (hf : f ∈ gaussFiltration F c t)
     (hχ : ∀ i : σ, χ (X i) ∈ G (c i)) (ψ : MvPolynomial σ R →ₐ[R] A)
-    (hψ : ∀ i : σ, ψ (X i) - χ (X i) ∈ G (c i + 20⁻¹))
+    (hψ : ∀ i : σ, ψ (X i) - χ (X i) ∈ G (c i + δ))
     (hF : ∀ {s : ℝ} {x : R}, x ∈ F s → algebraMap R A x ∈ G s) :
-    ψ f ∈ G t ∧ ψ f - χ f ∈ G (t + 20⁻¹) := by
+    ψ f ∈ G t ∧ ψ f - χ f ∈ G (t + δ) := by
   classical
-  -- Induction on `f`: degrees in the filtration add in products, so a gain of `20⁻¹` on one
-  -- factor is a gain of `20⁻¹` on the product.
+  -- Induction on `f`: degrees in the filtration add in products, so a gain of `δ` on one
+  -- factor is a gain of `δ` on the product.
   induction f using induction_on'' generalizing t with
   | C x => simpa only [algHom_C, sub_self, zero_mem, and_true, map_zero, sub_zero, coeff_C,
       ↓reduceIte] using hF (hf 0)
@@ -188,17 +190,28 @@ lemma algHom_sub_mem_of_mem_gaussFiltration (χ : MvPolynomial σ R →ₐ[R] A)
       have h_level : t - c i - weight c α = t - weight c (α + .single i 1) := by
         simp only [map_add, weight_single, one_smul, sub_add_eq_sub_sub_swap]
       simpa only [h_level, coeff_mul_X α i p] using hf (α + .single i 1)
-    obtain ⟨hψp, h_diff⟩ : ψ p ∈ G (t - c i) ∧ ψ p - χ p ∈ G (t - c i + 20⁻¹) := ih hp
+    obtain ⟨hψp, h_diff⟩ : ψ p ∈ G (t - c i) ∧ ψ p - χ p ∈ G (t - c i + δ) := ih hp
     have hψX : ψ (X i) ∈ G (c i) := by
       simpa only [add_sub_cancel] using add_mem (hχ i)
-        (antitone (by simp only [le_add_iff_nonneg_right, inv_nonneg, ofNat_nonneg]) (hψ i))
+        (antitone (le_add_of_nonneg_right hδ) (hψ i))
     refine ⟨by simpa only [map_mul, sub_add_cancel] using mul_mem_graded hψp hψX, ?_⟩
     rw [show ψ (p * X i) - χ (p * X i) =
       (ψ p - χ p) * χ (X i) + ψ p * (ψ (X i) - χ (X i)) by
         simp only [map_mul, sub_mul, mul_sub, sub_add_sub_cancel']]
     exact add_mem
-      (by simpa only [add_right_comm, sub_add_cancel] using mul_mem_graded h_diff (hχ i))
+      (by
+        simpa only [add_right_comm (t - c i) δ (c i), sub_add_cancel] using
+          mul_mem_graded h_diff (hχ i))
       (by simpa only [← add_assoc, sub_add_cancel] using mul_mem_graded hψp (hψ i))
+
+/-- The `1 / 20` gain for the substitutions used at the root and at its finite translates. -/
+lemma algHom_sub_mem_of_mem_gaussFiltration (χ : MvPolynomial σ R →ₐ[R] A) (G : ℝ → AddSubgroup A)
+    [IsRealFiltration G] {f : MvPolynomial σ R} (hf : f ∈ gaussFiltration F c t)
+    (hχ : ∀ i : σ, χ (X i) ∈ G (c i)) (ψ : MvPolynomial σ R →ₐ[R] A)
+    (hψ : ∀ i : σ, ψ (X i) - χ (X i) ∈ G (c i + 20⁻¹))
+    (hF : ∀ {s : ℝ} {x : R}, x ∈ F s → algebraMap R A x ∈ G s) :
+    ψ f ∈ G t ∧ ψ f - χ f ∈ G (t + 20⁻¹) :=
+  algHom_sub_mem_gaussFiltration_of_gain (by norm_num) χ G hf hχ ψ hψ hF
 
 end Filtration
 

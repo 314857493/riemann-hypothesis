@@ -118,15 +118,19 @@ def SphericalCompat (N : ℕ) (w : FinPlace E) : Prop :=
 section
 variable {E : Type} [Field E] [CMType E] [Algebra E Ω]
 
+namespace IsCompatibleAt
+
+variable {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ} {w : FinPlace E}
+  {r : GalRep ℓ E n} {A : ValuationSubring Ω} (h_compat : IsCompatibleAt f N w r A)
+include h_compat
+
 /-- Let `E` be a CM field, `f` a function of weight `κ` on the finite adelic unitary group, `r` an
 `ℓ`-adic representation of `Gal(Ω/E)` and `A` a place of `Ω`. If `r` satisfies the local conditions
 `IsCompatibleAt` for `f` at `A`, then `r` is good at `A` (`IsGoodAt`): it is trivial on the inertia
 group of `A` if `ℓ` is a unit at `A`, and its restriction to the decomposition group of `A` is
 crystalline along every embedding of `Ω` in the algebraic closure of `ℚ_ℓ` that induces `A`
 (`PadicPlaceEmbedding`). The rank `N` and the finite place `w` of `E` play no role here. -/
-lemma IsCompatibleAt.isGoodAt {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ}
-    {w : FinPlace E} {r : GalRep ℓ E n} {A : ValuationSubring Ω}
-    (h_compat : IsCompatibleAt f N w r A) : IsGoodAt r A :=
+lemma isGoodAt : IsGoodAt r A :=
   h_compat.1
 
 /-- Let `E` be a CM field with a chosen CM type, and let `r` be an `ℓ`-adic representation of
@@ -136,9 +140,7 @@ function `f` of weight `κ` on the unitary group `Gf E n`, in rank `N`. Then `r`
 jumps of `r` at `g`, with multiplicity, are given by the embedding `σ = ιℓ⁻¹ ∘ g⁻¹ ∘ e` of `E` in
 `ℂ`. They are {j − 1 − λ_j} if `σ` is in the CM type and {λ_j + N − j} otherwise (1 ≤ j ≤ N), where
 λ is the highest weight of `κ` at the place of `σ`. -/
-lemma IsCompatibleAt.hasJumpsAt {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ}
-    {w : FinPlace E} {r : GalRep ℓ E n} {A : ValuationSubring Ω}
-    (h_compat : IsCompatibleAt f N w r A) : HasJumpsAt r A (jumps κ N) := by
+lemma hasJumpsAt : HasJumpsAt r A (jumps κ N) := by
   obtain ⟨-, h_jumps, -⟩ := h_compat
   exact h_jumps
 
@@ -149,13 +151,13 @@ at `A` for the norm `w.q` of `w`, so that `s` is a geometric Frobenius. Then `ι
 `Q` under the fixed isomorphism `ιℓ : ℂ ≃ ℚ̄_ℓ`, kills `s` at `A` for `r` (`PolyKillsAt`):
 `(ιℓ Q)(r s) = 0` if `ℓ` is a unit at `A`, and otherwise the corresponding condition on Weil pairs
 holds. -/
-lemma IsCompatibleAt.polyKillsAt {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ}
-    {w : FinPlace E} {r : GalRep ℓ E n} {A : ValuationSubring Ω}
-    (h_compat : IsCompatibleAt f N w r A) {hw : star w ≠ w} {Q : Polynomial ℂ}
-    (hQ : HasHeckePolyAt f w hw Q) {s : Gal(Ω/E)} (hs : IsFrob A w.q s⁻¹) :
+lemma polyKillsAt {hw : star w ≠ w} {Q : Polynomial ℂ} (hQ : HasHeckePolyAt f w hw Q)
+    {s : Gal(Ω/E)} (hs : IsFrob A w.q s⁻¹) :
     PolyKillsAt r A s (Q.map ιℓ.toRingHom) := by
   obtain ⟨-, -, h_kills⟩ := h_compat
   exact h_kills hw Q hQ s hs
+
+end IsCompatibleAt
 
 /-- Assume `SphericalCompat E n N w`: every eigenform of any weight on the standard definite unitary
 group has an attached Galois representation, and local conditions hold in rank `N` at places over

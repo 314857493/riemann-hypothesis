@@ -402,17 +402,11 @@ lemma DiscreteModule.local_duality_card_dvd [Finite M] {U : OpenSubgroup Γ}
   -- `classOfInvariant` identifies `ℚ/ℤ` with `H²(Γ, Ωˣ)`.
   let e : QZ ≃+ New.H2 unitsRep := AddEquiv.ofBijective _ J.classOfInvariant_bijective
   have := (of_finite U).isLocalGalois.finite_Z1
-  -- The orthogonality of `X'` and `W'`, read from the side of `X'`.
-  have h_orth' : X' ≤ pairingAnnihilator (M.restrictTo U).evalCup.flip W' := fun x hx w hw ↦
-    h_orth hw x hx
-  -- `X'` pairs to zero with everything that annihilates it.
-  have h_double : X' ≤ pairingAnnihilator (M.restrictTo U).evalCup.flip
-      (pairingAnnihilator (M.restrictTo U).evalCup X') := fun x hx w hw ↦ hw x hx
   -- By maximality each of `X'`, `W'` is the whole annihilator of the other.
-  have X'_eq : X' = pairingAnnihilator (M.restrictTo U).evalCup.flip W' :=
-    eq_of_le_of_card_ge h_orth' (le_of_mul_le_mul_right (h_max _ _ le_rfl) card_pos)
-  have W'_eq : W' = pairingAnnihilator (M.restrictTo U).evalCup X' :=
-    eq_of_le_of_card_ge h_orth (le_of_mul_le_mul_left (h_max _ _ h_double) (card_pos (α := X')))
+  obtain ⟨X'_eq, W'_eq⟩ :
+      X' = pairingAnnihilator (M.restrictTo U).evalCup.flip W' ∧
+        W' = pairingAnnihilator (M.restrictTo U).evalCup X' :=
+    eq_pairingAnnihilators_of_card_mul_max (M.restrictTo U).evalCup h_orth h_max
   -- Annihilators descend to `Γ`, on both sides; the second uses anticommutativity of the cup.
   -- On `Hom(M, Ωˣ)` too, `i · [Γ : U]` acts as the identity.
   have index_inv_dual (f : M.cartierDual) : i • U.index • f = f :=
@@ -427,13 +421,7 @@ lemma DiscreteModule.local_duality_card_dvd [Finite M] {U : OpenSubgroup Γ}
         neg_eq_zero.mp ((cupProduct_flip ..).symm.trans (hw' x hx)))
       (fun x hx ↦ (cupProduct_flip ..).trans (by simpa using hw x hx))
   have ker_le : M.evalCup.ker ≤ X := fun x hx ↦ ann_W fun w _ ↦ ext_iff.mp hx w
-  calc
-    Nat.card (pairingAnnihilator M.evalCup L) * Nat.card L
-    _ = Nat.card (Z1 M.ρ) * Nat.card ↥(M.evalCup.ker ⊓ L) := card_pairingAnnihilator_mul_card _ e L
-    _ ∣ Nat.card (Z1 M.ρ) * Nat.card ↥(M.evalCup.ker ⊓ X) :=
-      mul_dvd_mul_left _ (card_dvd_of_le (inf_le_of_left_le (le_inf le_rfl ker_le)))
-    _ = Nat.card (pairingAnnihilator M.evalCup X) * Nat.card X :=
-      (card_pairingAnnihilator_mul_card _ e X).symm
-    _ ∣ Nat.card W * Nat.card X := mul_dvd_mul_right (card_dvd_of_le ann_X) _
+  exact card_mul_dvd_of_pairingAnnihilator_le M.evalCup e (Y := L) le_rfl
+    (inf_le_left.trans ker_le) ann_X
 
 end New

@@ -258,14 +258,18 @@ lemma pow_smul_mem_span_of_unit {N : ℕ} (hN : 0 < N) {ev₀ : c.S⟦X⟧ →�
   rw [h_smul_eq_add]
   exact add_mem (mem_of_scalar _ 0 hMM' x) (mem_of_scalar M _ hM _)
 
+section RadiusStep
+
+variable (ht_fixes : c.FixesThetaZ t) (ht_z : t • c.z.val = teichmuller p epsTilt * c.z.val)
+include ht_fixes ht_z
+
 /-- One step of the radius lemma. Let `c` be a chart with z = `c.z`, S = `c.S` and
 S_B = `c.bicommutant`, and let t ∈ G_p fix Λ and θ(z) (`c.FixesThetaZ t`) with t•z = [ε]z. Let Y
 over B⁺ and G over A_inf satisfy t•Y = YG with τ·z dividing every entry of G − 1
 (τ = [ε^{1/p}] − 1), fix a row index i, q, n ∈ ℕ and a row W over S_B, and suppose q•Y_i − z^{n+1}·W
 is the image of a row over A_inf. Then each entry p^{v+1}·W_j lies in S + z·S_B, where v is the
 p-adic valuation of n + 1. -/
-lemma exists_ainfToBPlus_eq_p_pow_mul_sub_z_mul (ht_fixes : c.FixesThetaZ t)
-    (ht_z : t • c.z.val = teichmuller p epsTilt * c.z.val)
+lemma exists_ainfToBPlus_eq_p_pow_mul_sub_z_mul
     {G : Matrix d d Ainf} {Y : Matrix d d BPlus} (hY : t • Y = Y * G.map ainfToBPlus)
     (hG : ∀ i j : d, tau * c.z ∣ (G - 1) i j) {i : d} {n q : ℕ} {A : d → Ainf} {W : d → BPlus}
     (hW : ∀ j : d, W j ∈ c.bicommutant)
@@ -320,8 +324,7 @@ and θ(z) (`c.FixesThetaZ t`) with t•z = [ε]z. Let `ev` : S⟦X⟧ → B⁺ b
 z^{p^l} = p²·ev(X) and z ∣ ev(X). Let Y, W be matrices over B⁺ and G a matrix over A_inf with
 t•Y = YG, with τ·z dividing every entry of G − 1 (τ = [ε^{1/p}] − 1), W over S_B and Y = 1 + z·W.
 Then every entry p²·φ^l(W_ij), with φ = `frobEnd`, equals ev(f) for some f ∈ S⟦X⟧. -/
-lemma exists_ev_eq_frobEnd_pow (ht_fixes : c.FixesThetaZ t)
-    (ht_z : t • c.z.val = teichmuller p epsTilt * c.z.val) {l : ℕ}
+lemma exists_ev_eq_frobEnd_pow {l : ℕ}
     {ev : c.S⟦X⟧ →ₐ[c.S] BPlus} (hX : ainfToBPlus c.z ^ p ^ l = p ^ 2 * ev X)
     (hz : ainfToBPlus c.z ∣ ev X) {G : Matrix d d Ainf} {Y W : Matrix d d BPlus}
     (hY : t • Y = Y * G.map ainfToBPlus) (hG : ∀ i j : d, tau * c.z ∣ (G - 1) i j)
@@ -382,6 +385,8 @@ lemma exists_ev_eq_frobEnd_pow (ht_fixes : c.FixesThetaZ t)
       simpa [g, h_exp, ← frobEnd_pow_ainfToBPlus, hX, hs, C_eq_algebraMap,
         Subalgebra.algebraMap_def, -RingHom.coe_pow] using h_ring
     ring
+
+end RadiusStep
 
 /-- For `3 * e ≤ p ^ l` there is an `S`-algebra map `ev₀ : S⟦X⟧ → Amax` with
 `z ^ (p ^ l) = p ^ 2 * ev₀ X` in `BPlus`: it evaluates at `X = p * T`, where

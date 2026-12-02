@@ -78,8 +78,13 @@ lemma tendsto_pow_pow_of_norm_sub_one_lt {u : ℂ_[p]} (hu : ‖u - 1‖ < 1) {q
   simpa [Function.comp_def, ← hκ] using (κ.prop.tendsto 0).comp
     (tendsto_pow_atTop_nhds_zero_of_norm_lt_one (norm_natCast_lt_one_iff.mpr hq))
 
+section PowerLimit
+
+variable {q : ℕ} (hq : p ∣ q)
+include hq
+
 /-- A nonzero fixed point of the `q`-th power map, with `p ∣ q`, has norm one. -/
-private lemma norm_eq_one_of_pow_eq_self_of_dvd {q : ℕ} (hq : p ∣ q) {y : ℂ_[p]}
+private lemma norm_eq_one_of_pow_eq_self_of_dvd {y : ℂ_[p]}
     (hy_ne : y ≠ 0) (hy : y ^ q = y) : ‖y‖ = 1 := by
   have hq_one : q ≠ 1 := fun h ↦ hp.out.not_dvd_one (h ▸ hq)
   by_contra h_norm
@@ -89,7 +94,7 @@ private lemma norm_eq_one_of_pow_eq_self_of_dvd {q : ℕ} (hq : p ∣ q) {y : �
 
 /-- If `x` and `y` have the same residue in the valuation ring of `ℂ_p`, `p ∣ q`, and `y ^ q = y`,
 then the powers `x ^ (q ^ n)` tend to `y`. -/
-lemma tendsto_pow_pow_of_residue_eq {q : ℕ} (hq : p ∣ q) {x y : valRingCp p}
+lemma tendsto_pow_pow_of_residue_eq {x y : valRingCp p}
     (hxy : residue (valRingCp p) x = residue (valRingCp p) y) (hy : y.val ^ q = y.val) :
     Filter.Tendsto (fun n : ℕ ↦ x.val ^ q ^ n) Filter.atTop (nhds y.val) := by
   have h_sub : ‖x.val - y.val‖ < 1 := residue_eq_iff_valuation_sub_lt_one.1 hxy
@@ -107,6 +112,8 @@ lemma tendsto_pow_pow_of_residue_eq {q : ℕ} (hq : p ∣ q) {x y : valRingCp p}
   have h_div : ‖x.val / y.val - 1‖ < 1 := by simpa [div_sub_one hy_val, hy_norm] using h_sub
   simpa [div_pow, hy_fixed, hy_val] using
     (tendsto_pow_pow_of_norm_sub_one_lt h_div hq).mul_const y.val
+
+end PowerLimit
 
 variable (d : ℕ) [PrimeSevenModEight d]
 

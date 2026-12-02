@@ -259,12 +259,16 @@ private lemma principalIdelesToRange_injective :
     Function.Injective (principalIdelesToRange (K := K)) :=
   Subtype.map_injective _ (val_injective.prodMap val_injective)
 
+section DiscreteRange
+
+variable
+  (h_disc : DiscreteTopology ((mixedEmbedding K).prod (algebraMap K (𝔸f K))).toAddMonoidHom.range)
+
+include h_disc
+
 /-- If the image of `K` in `mixedSpace K × 𝔸f K` is discrete, so are the principal ideles: they map
 continuously and injectively to it. -/
-lemma discreteTopology_principalIdeles
-    (h_disc :
-      DiscreteTopology ((mixedEmbedding K).prod (algebraMap K (𝔸f K))).toAddMonoidHom.range) :
-    DiscreteTopology (principalIdeles K) :=
+lemma discreteTopology_principalIdeles : DiscreteTopology (principalIdeles K) :=
   .of_continuous_injective (f := principalIdelesToRange)
     ((continuous_val.prodMap continuous_val).subtype_map _) principalIdelesToRange_injective
 
@@ -272,10 +276,8 @@ lemma discreteTopology_principalIdeles
 principal idele `γ`, the sum of `adelicTent ρ d` at the points `b * γ * y`, `y` in the image of
 `K`, is its sum at the points `γ' * b`, `γ'` principal. The term of `y = 0` vanishes, and the
 nonzero `y` are the principal ideles. -/
-lemma hasSum_adelicTent_mul_range
-    (h_disc :
-      DiscreteTopology ((mixedEmbedding K).prod (algebraMap K (𝔸f K))).toAddMonoidHom.range)
-    {ρ : ℝ} (hρ : ρ ≤ 1) (b : (mixedSpace K)ˣ × (𝔸f K)ˣ) (γ : principalIdeles K) :
+lemma hasSum_adelicTent_mul_range {ρ : ℝ} (hρ : ρ ≤ 1) (b : (mixedSpace K)ˣ × (𝔸f K)ˣ)
+    (γ : principalIdeles K) :
     HasSum (fun y : ((mixedEmbedding K).prod (algebraMap K (𝔸f K))).toAddMonoidHom.range ↦
         adelicTent ρ d ((b * γ.val).map val val * y))
       (∑' γ' : principalIdeles K, adelicTent ρ d ((γ'.val * b).map val val)) := by
@@ -303,6 +305,8 @@ lemma hasSum_adelicTent_mul_range
       rw [Subgroup.coe_mul, mul_assoc, mul_comm b]
     _ = ∑' γ' : principalIdeles K, adelicTent ρ d ((γ'.val * b).map val val) :=
       (Equiv.mulLeft γ).tsum_eq fun γ' ↦ adelicTent ρ d ((γ'.val * b).map val val)
+
+end DiscreteRange
 
 /-- Multiplication by an idele `b`: for `t > 0`, the preimage of `adelicBox d (t * ρ)` has
 `(ideleModule b)⁻¹ * t ^ [K : ℚ]` times the volume of `adelicBox d ρ`. -/

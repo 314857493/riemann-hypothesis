@@ -828,10 +828,14 @@ lemma posDef_valueMetric :
   classical
   simpa [map_valueMetric] using PosDef.one.kronecker weylGramOver_posDef
 
+section FreeAction
+
+variable (h_free : ∀ g : Gf E n, classAut stdRatPoints (levelOf S.placeAt H) g = ⊥)
+include h_free
+
 /-- If the classes have no nontrivial automorphisms, then the class sum of the Gram pairings of the
 values conjugated by σ is the pairing of the conjugated coordinates for `valueMetric`. -/
-lemma stdClassSum_gramForm_eq
-    (h_free : ∀ g : Gf E n, classAut stdRatPoints (levelOf S.placeAt H) g = ⊥) (σ : ℂ ≃+* ℂ)
+lemma stdClassSum_gramForm_eq (σ : ℂ ≃+* ℂ)
     (φ φ' : S.LevelForm H χ κ e) :
     (stdClassSum (levelOf S.placeAt H) fun g : Gf E n ↦ gramForm (σ ∘ φ g) (σ ∘ φ' g)) =
       star (σ ∘ valueCoord φ) ⬝ᵥ (valueMetric H κ).map (↑) *ᵥ (σ ∘ valueCoord φ') := by
@@ -847,21 +851,20 @@ lemma stdClassSum_gramForm_eq
 /-- If the classes have no nontrivial automorphisms, then the inner product of forms has the block
 Gram matrix `valueMetric` in the coordinates `valueCoord` (the values at representatives of the
 classes). -/
-lemma inner_eq_valueCoord
-    (h_free : ∀ g : Gf E n, classAut stdRatPoints (levelOf S.placeAt H) g = ⊥)
-    (φ φ' : S.LevelForm H χ κ e) :
+lemma inner_eq_valueCoord (φ φ' : S.LevelForm H χ κ e) :
     inner ℂ φ φ' = star (valueCoord φ) ⬝ᵥ (valueMetric H κ).map (↑) *ᵥ valueCoord φ' := by
   simpa [inner_eq_stdClassSum] using stdClassSum_gramForm_eq h_free 1 φ φ'
 
 /-- If the classes have no nontrivial automorphisms, then ‖φ‖²_σ is the squared norm of the
 conjugated coordinates for `valueMetric`. -/
-lemma normSqAt_eq_re_valueCoord
-    (h_free : ∀ g : Gf E n, classAut stdRatPoints (levelOf S.placeAt H) g = ⊥) (σ : ℂ ≃+* ℂ)
+lemma normSqAt_eq_re_valueCoord (σ : ℂ ≃+* ℂ)
     (φ : S.LevelForm H χ κ e) :
     φ.normSqAt σ =
       (star (σ ∘ valueCoord φ) ⬝ᵥ (valueMetric H κ).map (↑) *ᵥ (σ ∘ valueCoord φ)).re := by
   rw [← stdClassSum_gramForm_eq h_free, ← Complex.reLm_coe, map_classSum]
   simp [normSqAt, weylNormSq, gramForm_apply]
+
+end FreeAction
 
 end LevelForm
 

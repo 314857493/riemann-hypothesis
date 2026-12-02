@@ -153,7 +153,8 @@ lemma harmonic_induction {K : Type*} [Field K] [CharZero K] {r : Rel ι ι}
   rw [← P.sum_homogeneousComponent]
   exact sum_mem fun n _ ↦ h_comp n
 
-variable {κ : Sort*} {d : ι → κ}
+variable {κ : Sort*} {d : ι → κ} (hd : ∀ i j : ι, d i ≠ d j → (u : Matrix ι ι ℂ) i j = 0)
+include hd
 
 /-- Let u in U(ε) be block diagonal for the labels d, and let C = `New.Fock.complexLinearPart` u be
 the matrix P₊uP₊ + P₋ūP₋, where P₊, P₋ project on the coordinates with εᵢ = 1 and εᵢ = −1 and ū is
@@ -161,8 +162,7 @@ the entrywise conjugate of u. If ∂_k Q = 0 for all k with d_k = d_i and ε_k �
 v_{∂_i P}⟩ = ∑_k conj(C_ki) ⟨v_{X_k Q}, ω₀(u) v_P⟩. Here `fockMatrixCoeff u Q P` is ⟨v_Q, ω₀(u)
 v_P⟩, a coefficient of the Weil representation ω₀, and v_P = `polyVector ε P` is the Fock vector of
 P. -/
-lemma fockMatrixCoeff_pderiv (hd : ∀ i j : ι, d i ≠ d j → (u : Matrix ι ι ℂ) i j = 0)
-    (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ} {i : ι}
+lemma fockMatrixCoeff_pderiv (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ} {i : ι}
     (hQ : ∀ k : ι, d k = d i → ε k ≠ ε i → pderiv k Q = 0) :
     fockMatrixCoeff u Q (pderiv i P) =
       ∑ k : ι, star (complexLinearPart u k i) * fockMatrixCoeff u (X k * Q) P := by
@@ -195,8 +195,7 @@ positive and negative coordinates and ū the entrywise conjugate of u. If ∂_i 
 d_i = d_j and ε_i ≠ ε_j, then ⟨v_{X_j Q}, ω₀(u) v_P⟩ = ∑_i conj(A_ij) ⟨v_Q, ω₀(u) v_{∂_i P}⟩. Here
 `fockMatrixCoeff u Q P` is the Weil-representation coefficient ⟨v_Q, ω₀(u) v_P⟩, and conj(A_ij) is
 written as the entry (j, i) of the inverse of the conjugate transpose. -/
-lemma fockMatrixCoeff_X_mul (hd : ∀ i j : ι, d i ≠ d j → (u : Matrix ι ι ℂ) i j = 0)
-    (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ} {j : ι}
+lemma fockMatrixCoeff_X_mul (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ} {j : ι}
     (hQ : ∀ i : ι, d i = d j → ε i ≠ ε j → pderiv i Q = 0) :
     fockMatrixCoeff u (X j * Q) P =
       ∑ i : ι, (complexLinearPart u)ᴴ⁻¹ j i * fockMatrixCoeff u Q (pderiv i P) := by
@@ -229,8 +228,8 @@ lemma fockMatrixCoeff_X_mul (hd : ∀ i j : ι, d i ≠ d j → (u : Matrix ι �
 d_i = d_j and ε_i ≠ ε_j. Then ⟨v_1, ω₀(u) v_P⟩ = (det z)⁻¹ ⟨v_1, v_P⟩. Here ω₀ is the Weil
 representation, v_P = `polyVector ε P` is the Fock vector of P (v_1 is the vacuum), and z is the
 negative block of u (its determinant is the `principalMinor`). -/
-lemma fockMatrixCoeff_one_left (hd : ∀ i j : ι, d i ≠ d j → (u : Matrix ι ι ℂ) i j = 0)
-    (P : MvPolynomial ι ℂ) (hP : ∀ i j : ι, d i = d j → ε i ≠ ε j → pderiv i (pderiv j P) = 0) :
+lemma fockMatrixCoeff_one_left (P : MvPolynomial ι ℂ)
+    (hP : ∀ i j : ι, d i = d j → ε i ≠ ε j → pderiv i (pderiv j P) = 0) :
     fockMatrixCoeff u 1 P =
       (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ *
         fockInner (polyVector ε 1) (polyVector ε P) := by
@@ -266,8 +265,8 @@ z is the block of u on the coordinates with εᵢ = −1 (its determinant is the
 Q′ = `linSubst A Q` is Q after the substitution X_j ↦ Σ_i A_ij X_i, with A = C⁻¹ for
 C = `New.Fock.complexLinearPart` u = P₊uP₊ + P₋ūP₋ (P₊, P₋ the projections on the positive and
 negative coordinates, ū the entrywise conjugate). -/
-lemma fockMatrixCoeff_eq_fockInner (hd : ∀ i j : ι, d i ≠ d j → (u : Matrix ι ι ℂ) i j = 0)
-    (Q : MvPolynomial ι ℂ) (hQ : ∀ i j : ι, d i = d j → ε i ≠ ε j → pderiv i (pderiv j Q) = 0)
+lemma fockMatrixCoeff_eq_fockInner (Q : MvPolynomial ι ℂ)
+    (hQ : ∀ i j : ι, d i = d j → ε i ≠ ε j → pderiv i (pderiv j Q) = 0)
     (P : MvPolynomial ι ℂ) (hP : ∀ i j : ι, d i = d j → ε i ≠ ε j → pderiv i (pderiv j P) = 0) :
     fockMatrixCoeff u Q P =
       (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ *

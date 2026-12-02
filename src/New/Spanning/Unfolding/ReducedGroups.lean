@@ -183,12 +183,17 @@ namespace Filling
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
 
-open scoped Classical in
+section ChosenPlaceGlue
+
+open scoped Classical
+
+variable (P : Set (Σ i : Fin 2, S.chosenPlaces i))
+
 /-- Let `P` be a set of chosen places of the filling data `S`. There is an idempotent `e` of the
 ring `Ô E` of integral finite adeles with `e * star e = 0`, where `star` is complex conjugation.
 Modulo the places of `P`, `e` reduces (`reduceAt`) to `1`, and modulo the other chosen places it
 reduces to `0`. `star e` reduces to `0` modulo all the chosen places. -/
-lemma exists_idempotent_reduceAt_eq_ite (P : Set (Σ i : Fin 2, S.chosenPlaces i)) :
+lemma exists_idempotent_reduceAt_eq_ite :
     ∃ e : Ô E, e * e = e ∧ e * star e = 0 ∧
       ∀ p : Σ i : Fin 2, S.chosenPlaces i,
         reduceAt (p.2 : FinPlace E) e = (if p ∈ P then 1 else 0) ∧
@@ -210,14 +215,12 @@ lemma exists_idempotent_reduceAt_eq_ite (P : Set (Σ i : Fin 2, S.chosenPlaces i
   · rw [show star e = ⟨idem (star ⁻¹' places), idem_mem_Ô _⟩ from Subtype.ext (star_idem places),
       reduceAt_idem, ite_eq_right (h_star_notMem p)]
 
-open scoped Classical in
 /-- Let `J = (S.latticeMiddle (Ô E)).splitGram` be the Gram matrix in the lattice basis of the
 filling data `S`, let `u` and `u'` be matrices over the integral finite adeles with `uᴴ J u' = J`,
 and let `P` be a set of chosen places. Some `k` in the stabiliser of the lattice agrees with `1` at
 every entry where `u` and `u'` do, and its reduction is that of `u` modulo the places of `P` and `1`
 modulo the other chosen places. -/
-lemma exists_reduction_eq_of_invAdjoint (P : Set (Σ i : Fin 2, S.chosenPlaces i))
-    {u u' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (Ô E)}
+lemma exists_reduction_eq_of_invAdjoint {u u' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (Ô E)}
     (h_adj : uᴴ * (S.latticeMiddle (Ô E)).splitGram * u' = (S.latticeMiddle (Ô E)).splitGram) :
     ∃ k : S.latticeStabilizer,
       (∀ a b : 𝔰.BesselIndex, u a b = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (Ô E)) a b →
@@ -239,6 +242,8 @@ lemma exists_reduction_eq_of_invAdjoint (P : Set (Σ i : Fin 2, S.chosenPlaces i
   · change M.map (reduceAt (p.2 : FinPlace E)) = _
     ext a b
     split_ifs with hp <;> simp [M, h_red p, hp, map_matrix_one_apply]
+
+end ChosenPlaceGlue
 
 /-- Let `k` lie in the stabiliser of the lattice (the integral points of the finite adelic unitary
 group of the filling `S`). If `k` agrees with `1` at the entry `(a, b)`, so does its reduction at

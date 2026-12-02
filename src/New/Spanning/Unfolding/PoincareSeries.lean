@@ -822,17 +822,18 @@ variable {E : Type} {𝔰 : Shape} [Field E] [CMType E] {S : Filling E 𝔰}
 variable {ε : 𝔰.BesselIndex → ℤˣ} {l : NumberField.InfinitePlace E → HCParam ε}
   {kw : NumberField.InfinitePlace E → ℕ → ℕ}
 variable {V : Space E 𝔰.BesselIndex ε} {Y : Grading V S.N 𝔰.κ (2 * 𝔰.ϱ + 1)} {η : Gf E 𝔰.κ}
-  [DiscreteSeries.UnitarySignFrame 𝔰 ε]
+  [DiscreteSeries.UnitarySignFrame 𝔰 ε] (X : S.Fits V l kw Y η)
+include X
 
 /-- The grade of an index in the grading Y is twice the difference of ϱ and its level. -/
-lemma gradeOf_eq_two_mul_sub_level (X : S.Fits V l kw Y η) (i : 𝔰.BesselIndex) :
+lemma gradeOf_eq_two_mul_sub_level (i : 𝔰.BesselIndex) :
     Y.gradeOf i = 2 * (𝔰.ϱ - BesselIndex.level i) := by
   rcases i with i | (i | i) | i <;>
     simp [X.index_eq, gradeOf, BesselIndex.level, Shape.besselIndexEquiv] <;> lia
 
 /-- Under `X.adelicEquiv`, the unipotent group of the grading Y corresponds to the Bessel unipotent
 group `besselU` of the adelic group of S. -/
-lemma mem_unipotent_iff_mem_besselU (X : S.Fits V l kw Y η) {g : New.G E ε} :
+lemma mem_unipotent_iff_mem_besselU {g : New.G E ε} :
     g ∈ Y.unipotent ↔ X.adelicEquiv g ∈ besselU := by
   -- Both groups prescribe some entries `(i, j)` of the same matrix to be those of the identity,
   -- and the prescribed entries are the same.
@@ -844,7 +845,7 @@ lemma mem_unipotent_iff_mem_besselU (X : S.Fits V l kw Y η) {g : New.G E ε} :
 
 /-- Under `X.adelicEquiv`, the Bessel group of the grading Y corresponds to the Bessel group
 `besselS` of the adelic group of S. -/
-lemma mem_besselGroup_iff_mem_besselS (X : S.Fits V l kw Y η) {g : New.G E ε} :
+lemma mem_besselGroup_iff_mem_besselS {g : New.G E ε} :
     g ∈ Y.besselGroup ↔ X.adelicEquiv g ∈ besselS := by
   -- Both groups prescribe entries `(i, j)` of the same matrix, in the columns `j` of the string
   -- vectors of grade `≥ 0`, to be those of the identity; check each block of columns.
@@ -859,7 +860,7 @@ lemma mem_besselGroup_iff_mem_besselS (X : S.Fits V l kw Y η) {g : New.G E ε} 
 
 /-- The image of `Y.inclX a` under `X.adelicEquiv` is, as a matrix over the adeles, the block matrix
 that acts by `G.toUnitary a` on the κ block and fixes all other basis vectors. -/
-lemma coe_adelicEquiv_inclX (X : S.Fits V l kw Y η) (a : New.G E (1 : 𝔰.κ → ℤˣ)) :
+lemma coe_adelicEquiv_inclX (a : New.G E (1 : 𝔰.κ → ℤˣ)) :
     ((X.adelicEquiv (Y.inclX a)).val : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸 E)) =
       fromBlocks 1 0 0 (fromBlocks (fromBlocks (G.toUnitary a).val 0 0 1) 0 0 1) := by
   rw [← Shape.submatrix_fromBlocks_besselIndexEquiv, ← X.index_eq]
@@ -867,14 +868,14 @@ lemma coe_adelicEquiv_inclX (X : S.Fits V l kw Y η) (a : New.G E (1 : 𝔰.κ �
 
 /-- For `a` in the adelic unitary group of U(X₀) on κ: map `Y.inclX a` by `X.adelicEquiv`, then take
 the finite part in the lattice basis (`S.adelicToFin`). The result is `S.inclHFin a.2`. -/
-lemma adelicToFin_adelicEquiv_inclX (X : S.Fits V l kw Y η) (a : New.G E (1 : 𝔰.κ → ℤˣ)) :
+lemma adelicToFin_adelicEquiv_inclX (a : New.G E (1 : 𝔰.κ → ℤˣ)) :
     S.adelicToFin (X.adelicEquiv (Y.inclX a)) = S.inclHFin a.2 := by
   have h_snd : ((G.toUnitary a).val : Matrix 𝔰.κ 𝔰.κ (𝔸 E)).map Prod.snd = a.2.val := rfl
   simp [adelicToFin, U.map, inclHFin, toBesselH, Units.ext_iff, coe_adelicEquiv_inclX,
     fromBlocks_map, h_snd]
 
 /-- The isomorphism `X.finiteEquiv` takes the finite part of `Y.inclX a` to `S.inclHFin a.2`. -/
-lemma finiteEquiv_inclX (X : S.Fits V l kw Y η) (a : New.G E (1 : 𝔰.κ → ℤˣ)) :
+lemma finiteEquiv_inclX (a : New.G E (1 : 𝔰.κ → ℤˣ)) :
     X.finiteEquiv (Y.inclX a).2 = S.inclHFin a.2 := by
   -- `X.finiteEquiv` is `S.adelicToFin ∘ X.adelicEquiv` conjugated by `S.inclHFin η`, which commutes
   -- with `S.inclHFin a.2` because η is central in `Gf E 𝔰.κ`.
@@ -883,14 +884,14 @@ lemma finiteEquiv_inclX (X : S.Fits V l kw Y η) (a : New.G E (1 : 𝔰.κ → �
 
 /-- The isomorphism `X.finiteEquiv` takes the embedding `Y.inclXFin` of the finite adelic points of
 U(X₀) to `S.inclHFin`. -/
-lemma finiteEquiv_inclXFin (X : S.Fits V l kw Y η) (a : Gf E 𝔰.κ) :
+lemma finiteEquiv_inclXFin (a : Gf E 𝔰.κ) :
     X.finiteEquiv (Y.inclXFin a) = S.inclHFin a :=
   -- `Y.inclXFin a` is by definition the finite component of `Y.inclX (1, a)`.
   X.finiteEquiv_inclX (1, a)
 
 /-- At each infinite place v, the embedding `Y.inclX` of the adelic unitary group U(X₀) on κ,
 rescaled into `𝔰.G₁`, is the embedding `toBesselH` applied to the component at v. -/
-lemma adelicToInf_inclX (X : S.Fits V l kw Y η) (a : New.G E (1 : 𝔰.κ → ℤˣ)) :
+lemma adelicToInf_inclX (a : New.G E (1 : 𝔰.κ → ℤˣ)) :
     S.adelicToInf (X.adelicEquiv (Y.inclX a)) =
       fun v : NumberField.InfinitePlace E ↦ toBesselH 𝔰 1
         ⟨a.1 v, signMatrix_one (n := 𝔰.κ) ▸ (a.1 v).property⟩ := by
@@ -906,7 +907,7 @@ functions on `WeylIndex 𝔰.κ kw` to functions on `S.BesselCoord` with this pr
 g of unitary κ×κ matrices g v, one per infinite place v, and every x, the vector A x times
 `kroneckerPi` of the matrices `(S.besselSystem v).rep (g v)` equals A applied to `schur kw` of the
 transposes (g v)ᵀ times x. -/
-lemma exists_weylBesselEquiv (X : S.Fits V l kw Y η) :
+lemma exists_weylBesselEquiv :
     ∃ A : (WeylIndex 𝔰.κ kw → ℂ) ≃ₗ[ℂ] (S.BesselCoord → ℂ),
       ∀ (g : NumberField.InfinitePlace E → U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (x : WeylIndex 𝔰.κ kw → ℂ),
         A x ᵥ* kroneckerPi (fun v : NumberField.InfinitePlace E ↦
@@ -950,12 +951,12 @@ lemma exists_weylBesselEquiv (X : S.Fits V l kw Y η) :
 
 /-- A fixed change of coordinates as in `exists_weylBesselEquiv`, from the values of forms to the
 dual of the values of the Bessel function. -/
-def weylBesselEquiv (h : S.Fits V l kw Y η) : (WeylIndex 𝔰.κ kw → ℂ) ≃ₗ[ℂ] (S.BesselCoord → ℂ) :=
-  h.exists_weylBesselEquiv.choose
+def weylBesselEquiv : (WeylIndex 𝔰.κ kw → ℂ) ≃ₗ[ℂ] (S.BesselCoord → ℂ) :=
+  X.exists_weylBesselEquiv.choose
 
 /-- The change of coordinates `X.weylBesselEquiv` turns the Schur matrix of the transposes of the
 g v into right multiplication by the Kronecker product of the local representations. -/
-lemma weylBesselEquiv_vecMul (X : S.Fits V l kw Y η)
+lemma weylBesselEquiv_vecMul
     (g : NumberField.InfinitePlace E → U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (x : WeylIndex 𝔰.κ kw → ℂ) :
     X.weylBesselEquiv x ᵥ* kroneckerPi (fun v : NumberField.InfinitePlace E ↦
         ((S.besselSystem v).rep (g v) : Matrix (S.besselSystem v).Index (S.besselSystem v).Index ℂ))
@@ -966,12 +967,12 @@ lemma weylBesselEquiv_vecMul (X : S.Fits V l kw Y η)
 
 /-- The linear isomorphism that sends an algebraic form of weight kw and level `S.sourceLevel` to
 its values at the class representatives, in the coordinates `weylBesselEquiv`. -/
-def sourceFormCoords (h : S.Fits V l kw Y η) :
+def sourceFormCoords :
     levelSpace (algFormRep kw 0) S.sourceLevel ≃ₗ[ℂ] EuclideanSpace ℂ (S.Classes × S.BesselCoord) :=
   -- Evaluate at the class representatives, change coordinates in each class, then uncurry.
   freeLevelEquiv (stdSpace E 𝔰.κ).embFin (Space.weightRep kw 0 (stdSpace E 𝔰.κ)) 1
     S.classAut_eq_bot Quot.out_eq ≪≫ₗ LinearEquiv.piCongrRight
-    (fun _ ↦ h.weylBesselEquiv) ≪≫ₗ LinearEquiv.symm
+    (fun _ ↦ X.weylBesselEquiv) ≪≫ₗ LinearEquiv.symm
       (WithLp.linearEquiv .. ≪≫ₗ LinearEquiv.curry ..)
 
 end New.Filling.Fits

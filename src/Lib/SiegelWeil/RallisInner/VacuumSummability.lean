@@ -84,9 +84,14 @@ private lemma integral_norm_weilMatrixCoeff_localLevel_pos [DecidableEq m]
     ⟨1, by simp [Function.mem_support, weilMatrixCoeff, f, Prod.mk_one_one,
       dataInner_vacElem_vacElem], L.one_mem⟩
 
+section Summability
+
+variable (h_rank : 2 * card n < card m)
+include h_rank
+
 /-- For `2 * card n < card m`, the vacuum coefficients `vacuumCoeff (card m) 1` are absolutely
 summable over the cosets of the points integral at every place. -/
-lemma summable_norm_vacuumCoeff_univ (h_rank : 2 * card n < card m) :
+lemma summable_norm_vacuumCoeff_univ :
     Summable fun q : Gf E n ⧸ localLevel n Set.univ ↦
       ‖vacuumCoeff (card m) 1 (cosetRep q).val‖ := by
   classical
@@ -137,8 +142,7 @@ lemma summable_norm_vacuumCoeff_univ (h_rank : 2 * card n < card m) :
 finMultiplier g ^ card m)⁻¹`. This is the factor by which `g` changes the vacuum matrix coefficient
 when the second space has rank `m`. These numbers are absolutely summable over the representatives
 `cosetRep q` of the cosets `q` of `Gf E n` modulo `localLevel n A`, the points integral at `A`. -/
-theorem summable_norm_vacuumCoeff (h_rank : 2 * card n < card m) (b : AutChar E)
-    (A : Set (FinPlace E)) :
+theorem summable_norm_vacuumCoeff (b : AutChar E) (A : Set (FinPlace E)) :
     Summable fun q : Gf E n ⧸ localLevel n A ↦ ‖vacuumCoeff (card m) b (cosetRep q).val‖ := by
   -- The norms do not see `b`, and the cosets at `A` inject into the cosets at all places.
   let ι (q : Gf E n ⧸ localLevel n A) : Gf E n ⧸ localLevel n Set.univ := ((cosetRep q).val : _)
@@ -147,6 +151,8 @@ theorem summable_norm_vacuumCoeff (h_rank : 2 * card n < card m) (b : AutChar E)
   have h_supp : (cosetRep q).val ∈ Gf.supportedOn n Set.univ := by simp
   simp only [Function.comp_apply, ι, norm_vacuumCoeff]
   rw [finMultiplier_cosetRep_mk h_supp]
+
+end Summability
 
 end SiegelWeil
 

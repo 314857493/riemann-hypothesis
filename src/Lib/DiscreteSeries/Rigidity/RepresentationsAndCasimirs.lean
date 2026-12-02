@@ -410,10 +410,15 @@ theorem HCParam.IsKHighest.casimirK_eq_smul {x : M} [hg : l.HasGap g] (hx : l.Is
   simp [h_raising, h_weight, casimirKValue, mul_add, add_smul, mul_comm, smul_smul,
     sum_add_distrib, sum_smul]
 
+section UnitaryCasimir
+
+variable {x : H} (h_unitary : IsUnitaryCasimirGe l ρ)
+include h_unitary
+
 /-- If ρ satisfies `New.IsUnitaryCasimirGe` (only the invariance of the inner product is used),
 ⟨x, `ρ.casimir r` x⟩ is the sum of ε_a ε_b ‖E_ba x‖² over the pairs with r(a, b). -/
-theorem IsUnitaryCasimirGe.inner_casimir {x : H} (h_unitary : IsUnitaryCasimirGe l ρ)
-    (r : n → n → Prop) [DecidableRel r] : ⟪x, ρ.casimir r x⟫_ℂ =
+theorem IsUnitaryCasimirGe.inner_casimir (r : n → n → Prop) [DecidableRel r] :
+    ⟪x, ρ.casimir r x⟫_ℂ =
       ∑ a : n, ∑ b : n with r a b, ((ε a * ε b).val * ‖ρ.E b a x‖ ^ 2 : ℝ) := by
   simp [casimir, ← inner_conj_symm x, sum_inner, h_unitary.inner_E_left]
 
@@ -423,8 +428,8 @@ Re⟨y, Ωy⟩ ≥ κ_λ‖y‖² for all y (together these are `New.IsUnitaryCa
 Casimir operator and κ_λ = |λ|² − |ρ_G|², with ρ_G the half sum of the roots positive for l. Let
 x ≠ 0 be K-highest of weight Λ + ν, with Λ = `l.lowestKType` = λ + ρ_G − 2ρ_c. Then
 Σ_a (n² + ν_a(ν_a + l_a)) ≥ 0, that is, |ν|² + 2⟨ν, λ⟩ ≥ −n³. -/
-theorem HCParam.IsKHighest.sum_card_sq_add_mul_nonneg {x : H} (h_unitary : IsUnitaryCasimirGe l ρ)
-    [hg : l.HasGap g] (hx_high : l.IsKHighest ρ (l.lowestKType + ν) x) (hx_ne : x ≠ 0) :
+theorem HCParam.IsKHighest.sum_card_sq_add_mul_nonneg [hg : l.HasGap g]
+    (hx_high : l.IsKHighest ρ (l.lowestKType + ν) x) (hx_ne : x ≠ 0) :
     0 ≤ ∑ a : n, (Fintype.card n ^ 2 + ν a * (ν a + l a)) := by
   -- Write Ω = Ω_𝔭 + Ω_K and order Ω_𝔭 by `casimir_eq_diag_add_twoRho_add` for −l. On x this is
   -- ∑ c a plus a remainder with Re⟨x, remainder x⟩ ≤ 0, so κ_λ ≤ ∑ c a. Compare entry by entry.
@@ -465,6 +470,8 @@ theorem HCParam.IsKHighest.sum_card_sq_add_mul_nonneg {x : H} (h_unitary : IsUni
     _ ≤ ∑ a : n, ((Fintype.card n : ℝ) ^ 2 + ν a * (ν a + l a)) := by
       rw [casimirValue, ← sum_sub_distrib]
       exact sum_le_sum fun a _ ↦ by linarith [h_entry_le a]
+
+end UnitaryCasimir
 
 end New
 

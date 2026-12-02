@@ -608,15 +608,20 @@ private lemma range_aeval_thetaCoord_eq_normBall
   rw [LinearMap.range_domRestrict, map_homogeneousSubmodule_eq_formSpan,
     x.formSpan_eq_normBall v h_good]
 
+section GoodReduction
+
+variable [Field k] {φ : v.valuationSubring →+* k} (hφ : Surjective φ)
+  (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
+include hφ h_good
+
 /-- Smallness is read off from reductions at points that represent the dual lattice. Let `x` have
 good reduction at `v` (`h_good`) and let `φ` map the valuation ring of `v` onto a field `k`. Let the
 points `a b` represent the dual lattice of `r ^ j • B` modulo `x.periodLattice` (`ha`), and let
 `p b` be integral coordinates of the theta vector at `a b` (`hp`). Then a form `f` of degree
 `r ^ j` is small at `c` iff its reduction by `φ` vanishes at every point `φ ∘ p b`. Here
 `r = D.paddedNorm` and `B = x.automorphyForm`. -/
-private lemma isSmallForm_iff_forall_eval_map_eq_zero [Field k] {φ : v.valuationSubring →+* k}
-    (hφ : Surjective φ) (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
-    (c : D.dualTorsion) (j : ℕ) {I : Type} {a : I → V} {p : I → D.dualTorsion → v.valuationSubring}
+private lemma isSmallForm_iff_forall_eval_map_eq_zero (c : D.dualTorsion) (j : ℕ) {I : Type}
+    {a : I → V} {p : I → D.dualTorsion → v.valuationSubring}
     (ha : ∀ u : (D.paddedNorm ^ j • x.automorphyForm).dualLattice, ∃ b : I,
       a b - u ∈ x.periodLattice)
     (hp : ∀ b : I, IsIntegralCoords (fun s : D.dualTorsion ↦ x.thetaCoord s (a b)) (p b))
@@ -650,9 +655,7 @@ private lemma isSmallForm_iff_forall_eval_map_eq_zero [Field k] {φ : v.valuatio
 `φ` onto a field and `q z` integral coordinates of the theta vector at every `z ∈ V` (`hq`), a
 form `f` of degree `r ^ j` is small at `c` iff its reduction vanishes at each point `φ ∘ q z`
 whose coordinate `c` is nonzero. Here `r = D.paddedNorm`. -/
-private lemma isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero [Field k]
-    {φ : v.valuationSubring →+* k} (hφ : Surjective φ)
-    (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
+private lemma isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero
     {q : V → D.dualTorsion → v.valuationSubring}
     (hq : ∀ z : V, IsIntegralCoords (fun s : D.dualTorsion ↦ x.thetaCoord s z) (q z))
       (c : D.dualTorsion) (j : ℕ)
@@ -689,9 +692,8 @@ private lemma isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero [Field k]
 /-- Under good reduction at `v`, the space of degree-`r ^ j` homogeneous forms over `k` modulo an
 ideal `J` whose pullback to `v.valuationSubring` consists of the small forms at `c` has dimension
 `thetaRanks D.dualTorsion D.paddedNorm j`. -/
-private lemma finrank_imageMod_eq_thetaRanks [Field k] {φ : v.valuationSubring →+* k}
-    (hφ : Surjective φ) (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
-    (c : D.dualTorsion) (j : ℕ) (J : Ideal (MvPolynomial D.dualTorsion k))
+private lemma finrank_imageMod_eq_thetaRanks (c : D.dualTorsion) (j : ℕ)
+    (J : Ideal (MvPolynomial D.dualTorsion k))
     (h_dual : (D.paddedNorm ^ j • x.automorphyForm).dualLattice =
       x.latticeOver (D.dualTorsion.comap (nsmulAddMonoidHom (D.paddedNorm ^ j))))
     (h_ideal : ∀ f : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j),
@@ -743,9 +745,7 @@ chart `c`, the ideal of those vectors with `c`-coordinate ≠ 0, scaled to 1, sa
 dimensions of the theta spaces of `r ^ j • x.automorphyForm`; for `j ≤ D.exponentBound` the level
 points `D.levelTorsion` represent its dual lattice mod `x.periodLattice`) for the affine coordinates
 of the `N l` at `t`. Here `r = D.paddedNorm`. -/
-lemma isCutOutAt_reduction [Field k] {φ : v.valuationSubring →+* k} (hφ : Surjective φ)
-    (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
-    {q : V → D.dualTorsion → v.valuationSubring}
+lemma isCutOutAt_reduction {q : V → D.dualTorsion → v.valuationSubring}
       {p : D.levelTorsion → D.dualTorsion → v.valuationSubring}
     (hq_coords : ∀ z : V, IsIntegralCoords (fun s : D.dualTorsion ↦ x.thetaCoord s z) (q z))
     (hp_coords : ∀ l : D.levelTorsion,
@@ -798,6 +798,8 @@ lemma isCutOutAt_reduction [Field k] {φ : v.valuationSubring →+* k} (hφ : Su
     have h_unit (b : D.levelTorsion) : φ (p b (chart b)) ≠ 0 :=
       ((hN_coords b (chart b)).left.mp (h_chart b)).ne_zero
     simp [hN_coords _ _, h_unit, f.property.eval₂_const_mul, comp_def, mul_comm (φ _)]
+
+end GoodReduction
 
 /-- The family of coefficient pairs in `𝓞 E` consisting of `(1, 0)` twice (on the first copy of
 `Bool`), `(c, 1)` and `(1, −c̄)` (at `true` and `false` of the second copy), and `(a l, 0)` for

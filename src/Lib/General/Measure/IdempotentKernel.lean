@@ -60,17 +60,24 @@ lemma IsBoundedMeasurable.of_continuous [TopologicalSpace Z] [BorelSpace Z]
     (h_bound : ∃ C : ℝ, ∀ y : Z, ‖F y‖ ≤ C) (h_cont : Continuous F := by fun_prop) :
     IsBoundedMeasurable F := ⟨h_cont.stronglyMeasurable, h_bound⟩
 
+namespace IsBoundedMeasurable
+
+variable (hF : IsBoundedMeasurable F)
+include hF
+
 /-- The composition of a bounded strongly measurable function with a measurable map is bounded and
 strongly measurable. -/
-lemma IsBoundedMeasurable.comp (hF : IsBoundedMeasurable F) {j : W → Z} (hj : Measurable j) :
+lemma comp {j : W → Z} (hj : Measurable j) :
     IsBoundedMeasurable fun w : W ↦ F (j w) where
   stronglyMeasurable := hF.stronglyMeasurable.comp_measurable hj
   bounded := hF.bounded.imp fun _C hC w ↦ hC (j w)
 
 /-- A bounded strongly measurable function lies in `L^∞` for every measure. -/
-lemma IsBoundedMeasurable.memLp_top (hF : IsBoundedMeasurable F) : MemLp F ∞ μ :=
+lemma memLp_top : MemLp F ∞ μ :=
   let ⟨C, hC⟩ := hF.bounded
   memLp_top_of_bound hF.stronglyMeasurable.aestronglyMeasurable C (.of_forall hC)
+
+end IsBoundedMeasurable
 
 /-- If `F` is strongly measurable and bounded, `c` is `ν`-integrable and `j` is measurable, then
 `a ↦ c a * F (j a)` is `ν`-integrable. -/

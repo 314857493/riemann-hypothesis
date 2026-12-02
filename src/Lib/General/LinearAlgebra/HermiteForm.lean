@@ -147,12 +147,17 @@ private lemma exists_reduced_hermite (hR : IsValuationPair R) (ι : k ↪ n)
       exact hcol r (by grind [mem_compl])
     · exact (s_cols j hjs r).trans (hs j hjs r (by grind))
 
+namespace IsValuationPair
+
+variable (hR : IsValuationPair R)
+include hR
+
 /-- Hermite form: let `(A, R)` be a valuation pair (any `u, v` in `A` are `R`-multiples of
 `u - e * (u - v)` for some idempotent `e` of `R`), and let `ι` embed `k` in `n`.
 Then an `n × k` matrix `y` over `A` is `U_ι * D` with `U ∈ GL_n(R)` and `U_ι` its columns at `ι`.
 Here `D` consists of the rows at `ι` of `U⁻¹ * y` and is block upper triangular for the given
 column weight `wt : k → α`, where `α` is any linear order. The default weight is constant. -/
-lemma IsValuationPair.hermite (hR : IsValuationPair R) (ι : k ↪ n) (y : Matrix n k A)
+lemma hermite (ι : k ↪ n) (y : Matrix n k A)
     (wt : k → α := by exact fun _ ↦ (0 : ℕ)) :
     ∃ U ∈ intGL n R, ∃ D : Matrix k k A,
       -- (a) `D` is block triangular for the weight
@@ -177,13 +182,13 @@ lemma IsValuationPair.hermite (hR : IsValuationPair R) (ι : k ↪ n) (y : Matri
 some idempotent e of R) and the n × k matrix X over A has a left inverse, there is an invertible
 b, block upper triangular for wt, such that X b has entries in R and a left inverse with entries
 in R. -/
-lemma IsValuationPair.exists_isPrimitiveMatrix_mul (hR : IsValuationPair R) [DecidableEq k]
+lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
     {X : Matrix n k A} (hX : HasLeftInv X) (wt : k → α := by exact fun _ ↦ (0 : ℕ)) :
     ∃ b : GL k A, b.val.BlockTriangular wt ∧ IsPrimitiveMatrix R (X * b.val) := by
   -- Take the Hermite form of `X` with a zero block below it: `X = U₁₂ * D` for an integral `U`.
   -- `D` is invertible because `X` has a left inverse, so `X * D⁻¹ = U₁₂`; the zero block makes
   -- the lower left block of `U⁻¹` a left inverse of `U₁₂`.
-  obtain ⟨L, hL⟩ := hX
+  obtain ⟨L, _⟩ := hX
   obtain ⟨U, hU, D, hD, (h_form : X.fromRows 0 = U.val.submatrix id Sum.inr * D),
     (h_inv : U⁻¹.val.submatrix Sum.inr id * X.fromRows 0 = D)⟩ :=
     hR.hermite .inr (X.fromRows 0) wt
@@ -200,8 +205,7 @@ lemma IsValuationPair.exists_isPrimitiveMatrix_mul (hR : IsValuationPair R) [Dec
 
 /-- Over a valuation pair, a matrix is primitive exactly when it has a left inverse over
 the ambient ring and preserves and reflects integrality of column vectors. -/
-lemma IsValuationPair.isPrimitiveMatrix_iff_mulVec_mem_intVectors (hR : IsValuationPair R)
-    [DecidableEq k] {P : Matrix n k A} :
+lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n k A} :
     IsPrimitiveMatrix R P ↔
       HasLeftInv P ∧ ∀ c : k → A, P *ᵥ c ∈ intVectors R n ↔ c ∈ intVectors R k := by
   constructor
@@ -228,8 +232,7 @@ injection ι: k → n, some V in GL_n(R) makes the columns of MV outside the ima
 
 A weaker form of the Hermite normal form, without triangular shape, normalised pivots or
 uniqueness. -/
-lemma IsValuationPair.exists_mul_clear_cols (hR : IsValuationPair R) (M : Matrix k n A)
-    (ι : k ↪ n) :
+lemma exists_mul_clear_cols (M : Matrix k n A) (ι : k ↪ n) :
     ∃ V ∈ intGL n R, ∀ a : k, ∀ j ∉ Set.range ι, (M * V.val) a j = 0 := by
   classical
   -- Clear the nonpivot rows of the transpose, then transpose back.
@@ -237,6 +240,8 @@ lemma IsValuationPair.exists_mul_clear_cols (hR : IsValuationPair R) (M : Matrix
   refine ⟨transposeGL U, (transposeGL_mem_intGL_iff U).2 hU, fun a j hj ↦ ?_⟩
   simpa [Matrix.mul_apply, mul_comm] using
     hzero a (mem_univ a) j (fun b _ he ↦ (hj ⟨b, he.symm⟩).elim)
+
+end IsValuationPair
 
 end New
 

@@ -359,23 +359,22 @@ variable {d₀ : ℕ} [HasQuadSubfield d₀ E] {V : Type} [CommRing V]
   {y y' : ThetaObject X (Spec (CommRingCat.of V))} {e : y.FullLevelStructure}
   {e' : y'.FullLevelStructure} {ψ : y.groupScheme ⟶ y'.groupScheme} {w : SplitFinPlace E}
   {C : Submodule (ResField w.val) (D.Index → ResField w.val)}
+  (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
+    e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
+include hψ
 
 /-- If `ψ` acts on torsion sections by `(invHeckeIsogeny w C)⁻¹` and `w` is safe for the level,
 then `ψ` respects the level points. -/
-lemma torsionPoint_comp_eq_of_mem_levelTorsion
-    (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
-      e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
-    (h_safe : IsSafe D.level w.val) {s : AdelicTorsion E D.Index} (hs : s ∈ D.levelTorsion) :
+lemma torsionPoint_comp_eq_of_mem_levelTorsion (h_safe : IsSafe D.level w.val)
+    {s : AdelicTorsion E D.Index} (hs : s ∈ D.levelTorsion) :
     e.torsionPoint s ≫ ψ = e'.torsionPoint s := by
   induction s using torsionClass_induction with | _ v => ?_
   rw [hψ, torsionClass_inv_mulVec_eq_of_mem_levelTorsion C v h_safe hs]
 
 /-- If `ψ` acts on torsion sections by `(invHeckeIsogeny w C)⁻¹`, then `q ^ dim C` kills each
 torsion class whose section `ψ` kills, where `q` is the norm of `w`. -/
-lemma nsmul_eq_zero_of_torsionPoint_comp_eq_zero
-    (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
-      e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
-    {s : AdelicTorsion E D.Index} (hs : e.torsionPoint s ≫ ψ = 0) :
+lemma nsmul_eq_zero_of_torsionPoint_comp_eq_zero {s : AdelicTorsion E D.Index}
+    (hs : e.torsionPoint s ≫ ψ = 0) :
     w.val.q ^ finrank (ResField w.val) C • s = 0 := by
   induction s using torsionClass_induction with | _ v => ?_
   have h_inv_zero : torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v) = 0 := by
@@ -386,8 +385,6 @@ lemma nsmul_eq_zero_of_torsionPoint_comp_eq_zero
 `D.β - b ∈ w` coprime to its conjugate. A torsion class killed by a power of `D.β - b` whose
 section `ψ` kills is `w`-torsion. -/
 lemma mem_torsionBySet_of_pow_smul_eq_zero_of_torsionPoint_comp_eq_zero
-    (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
-      e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
     (hβ : D.β = algebraMap (𝓞 (QuadField d₀)) (𝓞 E) (betaK d₀)) (h_safe : IsSafe D.level w.val)
     {b : ℤ} (h_cop : IsCoprime (D.β - b) (star D.β - b)) (hb : D.β - b ∈ w.val.asIdeal)
     {s : AdelicTorsion E D.Index} {N : ℕ} (hN : (D.β - b) ^ N • s = 0)
@@ -403,12 +400,7 @@ lemma mem_torsionBySet_of_pow_smul_eq_zero_of_torsionPoint_comp_eq_zero
 `D.β - b ∈ w` coprime to its conjugate. Then `ψ` respects the level points, `q ^ dim C` kills the
 torsion of its kernel, and the part of that torsion killed by a power of `D.β - b` is
 `w`-torsion. -/
-lemma torsionPoint_comp_of_heckeIsogeny {d₀ : ℕ} [HasQuadSubfield d₀ E] {V : Type} [CommRing V]
-    {y y' : ThetaObject X (Spec (CommRingCat.of V))} {e : y.FullLevelStructure}
-    {e' : y'.FullLevelStructure} {ψ : y.groupScheme ⟶ y'.groupScheme} {w : SplitFinPlace E}
-    {C : Submodule (ResField w.val) (D.Index → ResField w.val)}
-    (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
-      e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
+lemma torsionPoint_comp_of_heckeIsogeny
     (hβ : D.β = algebraMap (𝓞 (QuadField d₀)) (𝓞 E) (betaK d₀)) (h_safe : IsSafe D.level w.val)
     {b : ℤ} (h_cop : IsCoprime (D.β - b) (star D.β - b)) (hb : D.β - b ∈ w.val.asIdeal)
     (s : AdelicTorsion E D.Index) :
@@ -425,13 +417,8 @@ lemma torsionPoint_comp_of_heckeIsogeny {d₀ : ℕ} [HasQuadSubfield d₀ E] {V
 `rep v`, such that an integral matrix kills `σ v` exactly when its reduction at `w` kills `v`. If
 `ψ` acts on torsion sections by `(invHeckeIsogeny w C)⁻¹` and `w` is safe, then `ψ` kills the
 torsion section of `σ v` exactly when `v ∈ C`. -/
-lemma torsionPoint_comp_eq_zero_iff_mem {d₀ : ℕ} [HasQuadSubfield d₀ E] {V : Type} [CommRing V]
-    {y y' : ThetaObject X (Spec (CommRingCat.of V))} {e : y.FullLevelStructure}
-    {e' : y'.FullLevelStructure} {ψ : y.groupScheme ⟶ y'.groupScheme} {w : SplitFinPlace E}
-    {C : Submodule (ResField w.val) (D.Index → ResField w.val)}
-    (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
-      e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
-    (h_safe : IsSafe D.level w.val) {σ : (D.Index → ResField w.val) →ₗ[𝓞 E] AdelicTorsion E D.Index}
+lemma torsionPoint_comp_eq_zero_iff_mem (h_safe : IsSafe D.level w.val)
+    {σ : (D.Index → ResField w.val) →ₗ[𝓞 E] AdelicTorsion E D.Index}
     {rep : (D.Index → ResField w.val) → D.Index → 𝔸f E}
     (hσ_rep : ∀ v : D.Index → ResField w.val, σ v = torsionClass (rep v))
     (hσ_ker : ∀ (v : D.Index → ResField w.val) (g : Matrix D.Index D.Index (Ô E)),

@@ -1,5 +1,6 @@
 module
 
+import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 import TauCeti.RingTheory.NormTrace.Pi
 public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
@@ -280,6 +281,29 @@ lemma genIndex_eq_inv_finIdeleAbs (a : (𝔸f E)ˣ) : genIndex a.val = (finIdele
   -- so the finite product is `finIdeleAbs a`.
   refine (NNReal.toRealHom.toMonoidHom.map_finprod_of_injective NNReal.coe_injective _).trans ?_
   exact finprod_congr fun w ↦ by simp
+
+/-- The generalised Haar index of a finite idele is the absolute norm of its fractional ideal. -/
+lemma genIndex_eq_absNorm_ideleDivisor (x : (𝔸f E)ˣ) :
+    genIndex x.val = (FractionalIdeal.absNorm (ideleDivisor x).val : ℝ) := by
+  -- On an integral idele both sides count the quotient by the ideal it generates.
+  have h_integral (y : (𝔸f E)ˣ) (hy : y.val ∈ Ô E) :
+      genIndex y.val = (FractionalIdeal.absNorm (ideleDivisor y).val : ℝ) := by
+    rw [genIndex_eq_card isOpen_Ô isCompact_Ô hy y.isUnit, absNorm_ideleDivisor_eq_cardQuot y hy]
+    norm_cast
+  -- Clear denominators by an integral idele whose index is nonzero.
+  obtain ⟨m, hm, hmx⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_mem_integralAdeles x.val
+  let u := (isUnit_natCast_finAdele (E := E) hm).unit
+  have hu : u.val ∈ Ô E := by simp [u]
+  have hux := h_integral (u * x) (by
+    simpa only [u, Units.val_mul, IsUnit.unit_spec] using (show (m : 𝔸f E) * x.val ∈ Ô E from hmx))
+  rw [Units.val_mul, map_mul, map_mul, Units.val_mul, map_mul, Rat.cast_mul, ← h_integral u hu]
+    at hux
+  exact mul_left_cancel₀ (u.isUnit.map genIndex).ne_zero hux
+
+/-- The module of a finite idele is the inverse absolute norm of its fractional ideal. -/
+lemma finIdeleAbs_eq_inv_absNorm_ideleDivisor (x : (𝔸f E)ˣ) :
+    finIdeleAbs x = (FractionalIdeal.absNorm (ideleDivisor x).val : ℝ)⁻¹ := by
+  rw [← genIndex_eq_absNorm_ideleDivisor, genIndex_eq_inv_finIdeleAbs, inv_inv]
 
 /-- The generalised index `genIndex` of an element of `E_wˣ`, the inverse of the factor by which it
 scales Haar measure on `E_w`, is the inverse of its absolute value. -/

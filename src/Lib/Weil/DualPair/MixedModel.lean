@@ -267,11 +267,16 @@ of u is one. -/
 lemma chiAdelic_toUnits (u : unitary (𝔸 E)) : chiAdelic (Unitary.toUnits u) = upsilonU1.val u := by
   simp [ideleAbs_eq_one_of_mem_unitary, chiAdelic, upsilonU1_apply]
 
+section ParabolicAction
+
+variable (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 E)) (hk : D.ActsOnFrame g m.val)
+  (hi : D.iCoord * (g.adeleMatrix * D.iAdelic) = adeleMatrix (s := s₀) g₀)
+include hk hi
+
 omit [WeilData E] in
 /-- If g k = k m for an invertible adelic p × p matrix m (`hk`), and g₀ is the block of g on ιV₀,
 that is, the ι-coordinates of gι (`hi`), then det g = (det m / star (det m)) · det g₀. -/
-lemma det_eq_divStar_mul (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 E)) (hk : D.ActsOnFrame g m.val)
-    (hi : D.iCoord * (g.adeleMatrix * D.iAdelic) = adeleMatrix (s := s₀) g₀) :
+lemma det_eq_divStar_mul :
     g.det = divStar m.det * g₀.det := by
   -- In the frame `(k, ι, l)` the matrix of `g` is block triangular with diagonal blocks
   -- `m`, `g₀` and `m⁻¹ᴴ`.
@@ -291,10 +296,7 @@ lemma det_eq_divStar_mul (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 E)) (hk :
 /-- Suppose g k = k m with m ∈ GL_p(𝔸) (`hk`), and g₀ is the block of g on ιV₀ (`hi`). On Hom(V,T),
 ev ω_{aυ^p,b}(g,h)f = χ_T(det m)⁻¹ |det m|^(n′/2) ω_{a,b}(g₀,h) ev f,
 with ev the zero term, n′ the rank of T and χ_T(x) = b(x/x̄)υ(x)^(−n′) (`New.AutChar.spaceChar`). -/
-lemma homSource_zeroTerm_pairWeil (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 E))
-    (hk : D.ActsOnFrame g m.val)
-    (hi : D.iCoord * (g.adeleMatrix * D.iAdelic) = adeleMatrix (s := s₀) g₀) (h : G E s')
-    (f : 𝒮 (V.hom T)) :
+lemma homSource_zeroTerm_pairWeil (h : G E s') (f : 𝒮 (V.hom T)) :
     (D.homSource T).zeroTerm (pairWeil V T (a * upsilonU1 ^ card p) b (g, h) f) =
       (((b.spaceChar (card n')).val m.det).val⁻¹ * √(ideleAbs m.det) ^ card n') •
         pairWeil V₀ T a b (g₀, h) ((D.homSource T).zeroTerm f) := by
@@ -331,10 +333,7 @@ lemma homSource_zeroTerm_pairWeil (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 
 /-- Suppose g k = k m with m ∈ GL_p(𝔸) (`hk`), and g₀ is the block of g on ιV₀ (`hi`). On Hom(T,V),
 ev ω_{a,bυ^p}(h,g)f = χ(det m) |det m|^(n′/2) ω_{a,b}(h,g₀) ev f, with ev the zero term, n′ the rank
 of T and χ(x) = a(x/x̄)υ(x)^(−n′) (`New.AutChar.spaceChar`). -/
-lemma homTarget_zeroTerm_pairWeil (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 E))
-    (hk : D.ActsOnFrame g m.val)
-    (hi : D.iCoord * (g.adeleMatrix * D.iAdelic) = adeleMatrix (s := s₀) g₀) (h : G E s')
-    (f : 𝒮 (T.hom V)) :
+lemma homTarget_zeroTerm_pairWeil (h : G E s') (f : 𝒮 (T.hom V)) :
     (D.homTarget T).zeroTerm (pairWeil T V a (b * upsilonU1 ^ card p) (h, g) f) =
       (((a.spaceChar (card n')).val m.det).val * √(ideleAbs m.det) ^ card n') •
         pairWeil T V₀ a b (h, g₀) ((D.homTarget T).zeroTerm f) := by
@@ -364,6 +363,8 @@ lemma homTarget_zeroTerm_pairWeil (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 
     field_simp
   rw [pairWeil_apply, map_smul, (D.homTarget T).zeroTerm_omega (G.onHom (h, g₀)) h_onHom_iAdelic
     h_onHom_kAdelic _ h_det_M, pairWeil_apply, smul_smul, smul_smul, h_char]
+
+end ParabolicAction
 
 /-! ### The Levi and radical laws -/
 

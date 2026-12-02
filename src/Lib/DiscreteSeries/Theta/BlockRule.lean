@@ -85,7 +85,7 @@ lemma mem_doubledBlock {d : ℕ} {x : ℤ} :
     x ∈ doubledBlock d ↔ |x| < d ∧ Even (x + d - 1) := by
   simp only [doubledBlock, Finset.mem_image, Finset.mem_range, abs_lt, Int.even_iff]
   refine ⟨?_, fun hx ↦ ⟨(((d : ℤ) - 1 - x) / 2).toNat, by omega, by omega⟩⟩
-  rintro ⟨b, hb, rfl⟩
+  rintro ⟨b, _, rfl⟩
   omega
 
 lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
@@ -100,10 +100,10 @@ lemma mem_centeredBlock_iff_abs_lt_and_odd {e y : ℤ} {d : ℕ} :
     y ∈ centeredBlock e d ↔ |y - 2 * e| < d ∧ Odd (y + d) := by
   simp only [centeredBlock, mem_image, mem_doubledBlock, Int.even_iff, Int.odd_iff]
   constructor
-  · rintro ⟨x, ⟨hx, hx_even⟩, rfl⟩
+  · rintro ⟨x, ⟨hx, _⟩, rfl⟩
     rw [add_sub_cancel_left]
     exact ⟨hx, by omega⟩
-  · rintro ⟨hy, hy_odd⟩
+  · rintro ⟨hy, _⟩
     exact ⟨y - 2 * e, ⟨hy, by omega⟩, by omega⟩
 
 lemma card_doubledBlock (d : ℕ) : (doubledBlock d).card = d := by
@@ -259,9 +259,9 @@ lemma IsMatch.std_symm (h : IsMatch (.std t s γ (-γ')) l' (-l)) :
   obtain ⟨hgap, hgap', hrows, hcols⟩ := isMatch_std_iff.1 h
   refine isMatch_std_iff.2 ⟨by simpa [add_comm] using hgap', by simpa [add_comm] using hgap,
     fun c ↦ (hcols c).imp_left ?_, fun r ↦ (hrows r).imp_left ?_⟩
-  · rintro ⟨r, heq, hlt⟩
+  · rintro ⟨r, heq, _⟩
     exact ⟨r, heq.symm, by rwa [abs_sub_comm, mul_comm (s c), ← heq]⟩
-  · rintro ⟨c, heq, hlt⟩
+  · rintro ⟨c, heq, _⟩
     exact ⟨c, heq.symm, by rwa [abs_sub_comm, mul_comm (s c), ← heq]⟩
 
 /-- The block rule is symmetric: for spaces S, T of ranks n, n' with signs s, t, parameters l = 2λ,
