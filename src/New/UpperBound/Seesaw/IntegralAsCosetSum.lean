@@ -8,6 +8,7 @@ import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Weil.Periods.BesselIntegral
 import Lib.Adelic.QuotientMeasure.UnfoldingInStages
+import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 
 /-!
@@ -284,38 +285,17 @@ lemma integral_indicator_smul_quotient {J : Subgroup (Gf E ι)} [hJ : IsLevel J]
     (T : Finset (Gf E ι ⧸ J)) (c : Gf E ι ⧸ J → NNReal) (b : Gf E ι ⧸ J → ℂ) :
     ∫ g : Gf E ι, indicator T c (g : Gf E ι ⧸ J) • b g =
       (stdLevelIndex J : ℂ)⁻¹ * ∑ t ∈ T, c t * b t := by
-  have : DiscreteTopology (Gf E ι ⧸ J) := discreteTopology hJ.isOpen
-  have : OpensMeasurableSpace (Gf E ι ⧸ J) :=
-    ⟨MeasurableSpace.generateFrom_le fun s hs ↦
-      measurableSet_quotient.2 (QuotientGroup.continuous_mk.isOpen_preimage s hs).measurableSet⟩
-  have : MeasurableSingletonClass (Gf E ι ⧸ J) := ⟨fun t ↦ (isOpen_discrete {t}).measurableSet⟩
-  have h_index : stdLevelIndex J ≠ 0 := isCompact_stdLevel.relIndex_ne_zero hJ.isOpen
   -- `stdLevel E ι` has volume one, so `J` has volume one over its index.
-  have h_vol : volume (J : Set (Gf E ι)) = (↑(stdLevelIndex J))⁻¹ := by
-    simpa [inter_eq_left.mpr hJ.le, stdLevelIndex] using
-      measure_inter_eq_inv_relIndex (H := J) isCompact_stdLevel hJ.isOpen volume (by simp)
+  have h_vol : volume.real (J : Set (Gf E ι)) = (stdLevelIndex J : ℝ)⁻¹ :=
+    measureReal_eq_inv_stdLevelIndex J
   -- Push forward to `Gf E ι ⧸ J`, where each point has mass `volume J`.
-  set μ : Measure (Gf E ι ⧸ J) := volume.map QuotientGroup.mk with hμ
-  have h_mass (t : Gf E ι ⧸ J) : μ {t} = (↑(stdLevelIndex J))⁻¹ := by
-    rw [hμ, map_apply measurable_coe (measurableSet_singleton t),
-      measure_union_cosets hJ.isOpen.measurableSet (ncard_singleton t ▸ one_ne_zero),
-      ncard_singleton, Nat.cast_one, one_mul, h_vol]
-  have h_int : IntegrableOn (fun t : Gf E ι ⧸ J ↦ c t • b t) T μ := by
-    rw [← biUnion_of_singleton (T : Set (Gf E ι ⧸ J))]
-    refine (integrableOn_finite_biUnion T.finite_toSet).2 fun t _ ↦
-      ⟨continuous_of_discreteTopology.aestronglyMeasurable, ?_⟩
-    rw [HasFiniteIntegral, lintegral_singleton, h_mass]
-    exact ENNReal.mul_lt_top eNorm_lt_top (ENNReal.inv_lt_top.2 (Nat.cast_pos.2 h_index.pos))
   calc
-    _ = ∫ t : Gf E ι ⧸ J, indicator T c t • b t ∂μ :=
-      (integral_map measurable_coe.aemeasurable
-        continuous_of_discreteTopology.aestronglyMeasurable).symm
-    _ = ∫ t in T, c t • b t ∂μ := by
-      simp only [← indicator_smul_apply_left, integral_indicator T.measurableSet]
+    _ = volume.real (J : Set (Gf E ι)) • ∑' t : Gf E ι ⧸ J, indicator T c t • b t :=
+      integral_comp_quotientMk volume hJ.isOpen (fun t ↦ indicator T c t • b t)
     _ = _ := by
-      rw [setIntegral_finset _ h_int, T.mul_sum]
-      simp only [real_def, h_mass, ENNReal.toReal_inv, ENNReal.toReal_natCast, NNReal.smul_def,
-        Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_natCast]
+      rw [← indicator_smul_left, ← sum_eq_tsum_indicator]
+      simp only [h_vol, NNReal.smul_def, Complex.real_smul, Complex.ofReal_inv,
+        Complex.ofReal_natCast]
 
 end Levels
 
