@@ -459,7 +459,8 @@ lemma prod_twist_det_eq_inv_mul_charOfTamePart {s : Matrix a N O.chosenModulusSq
 
 variable {s : Matrix a N O.chosenModulusSq.ResidueRing} {b b' : AutChar E}
 
-open scoped Classical in
+open scoped Classical
+
 /-- Let `V.ε : N ⊕ m ≃ n` split the standard definite space on `n` as `V″ ⊕ V°`, with indices `N`
 and `m`. Let `ϖ` generate the product of the chosen places, let the lattice `L` with point `γ` be
 glued for `s` (`IsGlued`), and let the characters `b`, `b'` have product `O.charV`. The product form
@@ -516,7 +517,6 @@ lemma normalizedDescent_productForm [DecidableEq m] [Fintype a] [WeilData E]
       map_cartanProduct V.hasColumnsBelow.1 V.hasColumnsBelow.2 _ _ _ conj
     rw [h_star, fockPoly_cartanProduct V.hasColumnsBelow.1 V.hasColumnsBelow.2]
 
-open scoped Classical in
 /-- Let the lattice `L` with point `γ` be glued for `s`, and let `b * b' = O.charV`. Fix a point
 `h'` of `Gf E m` on `V°`. Sum (`stdClassSum`) the forms supported on the class of `diag(h, h') γ`
 and built from `φ h` and `η` (`productForm`) over the classes `h` of level `rowFixingLevel`. The
