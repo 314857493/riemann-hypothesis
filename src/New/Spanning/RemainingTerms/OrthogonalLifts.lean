@@ -179,30 +179,30 @@ lemma exists_orthogonal_lift [Fintype τ] [DecidableEq τ] (hj : S.HasCellRank j
 
 section OrthogonalLift
 
+namespace IsOrthogonalLift
+
 variable {τ : Type} {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
-  {u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E}
+  {u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E} (hu : IsOrthogonalLift j γ v u)
+include hu
 
 /-- Let `u` be an orthogonal lift. In its row of the isotropic basis vector `e_i`, `i ≥ j`, it has
 the identity in its first block of columns and zero in the second. -/
-lemma IsOrthogonalLift.apply_inl (hu : IsOrthogonalLift j γ v u) (i : IndexNotBelow j)
-    (a : IndexNotBelow j) : u (inl i.val) (inl a) = if i = a then 1 else 0 := by
+lemma apply_inl (i : IndexNotBelow j) (a : IndexNotBelow j) :
+    u (inl i.val) (inl a) = if i = a then 1 else 0 := by
   simpa [eStarCols, Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hu.dual i (inl a)
 
 /-- If `u` is an orthogonal lift (`IsOrthogonalLift j γ v u`), its first columns `u.toCols₁` are
 orthogonal, for the form `S.ratGram`, to the columns of `isotropicFramePair γ`, which span `A` and
 `γ A`. -/
-lemma IsOrthogonalLift.orthogonal_toCols₁ (hu : IsOrthogonalLift j γ v u) :
-    (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₁ = 0 :=
+lemma orthogonal_toCols₁ : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₁ = 0 :=
   congrArg toCols₁ hu.orthogonal
 
 /-- The map `linkMatrix γ` kills the first columns of an orthogonal lift. -/
-lemma IsOrthogonalLift.linkMatrix_mul_toCols₁ (hu : IsOrthogonalLift j γ v u) :
-    linkMatrix γ * u.toCols₁ = 0 :=
+lemma linkMatrix_mul_toCols₁ : linkMatrix γ * u.toCols₁ = 0 :=
   congrArg toCols₁ hu.linkMatrix_mul
 
 /-- The first columns of an orthogonal lift lie in `A`. -/
-lemma IsOrthogonalLift.toCols₁_eq_fromRows (hu : IsOrthogonalLift j γ v u) :
-    u.toCols₁ = fromRows u.toCols₁.toRows₁ 0 := by
+lemma toCols₁_eq_fromRows : u.toCols₁ = fromRows u.toCols₁.toRows₁ 0 := by
   ext (a | a | a) y
   · rfl
   · simpa [linkMatrix, Matrix.mul_apply, Matrix.one_apply] using
@@ -212,7 +212,7 @@ lemma IsOrthogonalLift.toCols₁_eq_fromRows (hu : IsOrthogonalLift j γ v u) :
 
 /-- The first columns of an orthogonal lift are orthogonal to the frame `γ e_a`, `γ z`. This is
 stated for their coordinates in `A` and the products of the `e_a` with that frame. -/
-lemma IsOrthogonalLift.conjTranspose_isotropicRows_mul_eq_zero (hu : IsOrthogonalLift j γ v u) :
+lemma conjTranspose_isotropicRows_mul_eq_zero :
     (isotropicRows (S.frameProducts γ))ᴴ * u.toCols₁.toRows₁ = 0 := by
   have h_last : zRowBlockDiagonal (S.ratMiddle E) * linkMatrix γ * u.toCols₁ = 0 := by
     rw [Matrix.mul_assoc, hu.linkMatrix_mul_toCols₁, Matrix.mul_zero]
@@ -223,8 +223,7 @@ lemma IsOrthogonalLift.conjTranspose_isotropicRows_mul_eq_zero (hu : IsOrthogona
 
 /-- The first columns of an orthogonal lift are orthogonal to both frames `e_a`, `z` and `γ e_a`,
 `γ z`. -/
-lemma IsOrthogonalLift.toCols₁_mul_framePair (hu : IsOrthogonalLift j γ v u) :
-    u.toCols₁ᴴ * S.ratGram * framePair γ = 0 := by
+lemma toCols₁_mul_framePair : u.toCols₁ᴴ * S.ratGram * framePair γ = 0 := by
   have h_image : u.toCols₁.toRows₁ᴴ * isotropicRows (S.frameProducts γ) = 0 := by
     simpa using congrArg conjTranspose hu.conjTranspose_isotropicRows_mul_eq_zero
   rw [hu.toCols₁_eq_fromRows]
@@ -234,15 +233,14 @@ lemma IsOrthogonalLift.toCols₁_mul_framePair (hu : IsOrthogonalLift j γ v u) 
       congrFun₂ h_image a b
 
 /-- The first columns of an orthogonal lift are orthogonal to all its columns. -/
-lemma IsOrthogonalLift.toCols₁_mul_self (hu : IsOrthogonalLift j γ v u) :
-    u.toCols₁ᴴ * S.ratGram * u = 0 := by
+lemma toCols₁_mul_self : u.toCols₁ᴴ * S.ratGram * u = 0 := by
   simpa [hu.linkMatrix_mul_toCols₁] using
     (gram_linkMatrix_mul hu.orthogonal_toCols₁ hu.orthogonal 1 0).symm
 
 /-- The isometry: the Gram matrix of the lifts of `v`, corrected by `N⁻¹` times their products with
 `z` and `γ z`, is the Gram matrix of `v` for the positive form `S.linkMetric` on pairs of middle
 coordinates. -/
-lemma IsOrthogonalLift.gram_add_border (hu : IsOrthogonalLift j γ v u) :
+lemma gram_add_border :
     u.toCols₂ᴴ * S.ratGram * u.toCols₂ + (S.N⁻¹ : E) •
         (((lastPair γ)ᴴ * S.ratGram * u.toCols₂)ᴴ * ((lastPair γ)ᴴ * S.ratGram * u.toCols₂)) =
       vᴴ * S.linkMetric * v := by
@@ -259,6 +257,8 @@ lemma IsOrthogonalLift.gram_add_border (hu : IsOrthogonalLift j γ v u) :
     rw [framePair_last_eq_zRowBlockDiagonal_mul, Matrix.mul_assoc, h_link]
   rw [← h_half, h_last, linkMetric]
   simp [fromBlocks_smul, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul]
+
+end IsOrthogonalLift
 
 end OrthogonalLift
 
