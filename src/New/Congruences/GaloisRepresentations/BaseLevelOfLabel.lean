@@ -385,7 +385,8 @@ lemma apply_ofSplitPlace_eq_formTranslation
     simp only [singleton_subset_iff, mem_range,
       exists_apply_eq_apply]) (ofSplitPlace_mem_supportedOn _ k))
 
-open scoped Classical in
+open scoped Classical
+
 /-- Let the labels `c` form a lift setting for `O` and `ϑ`. Let `π` be a representation on forms of
 weight `(O.columnCount, O.detExp)` that agrees with right translation (`formTranslation`) on the
 elements supported at the places of `O`, and let `u` have the level and character of `O` under `π`.
@@ -477,7 +478,6 @@ lemma hasTwistParahoricType_levelSpace
     cons_val_fin_one, Fin.succ_one_eq_two, one_mul, coe_det_isEmpty, Function.const_apply,
     one_ne_zero, one_smul]
 
-open scoped Classical in
 /-- Let `B` be base data at the places of `O`. The maximal level (`levelOf` of the empty family),
 acting through its components off these places and their conjugates (`B.repOff`), fixes every form
 of `O`. -/
@@ -520,7 +520,6 @@ lemma exists_mem_levelSpace_chosenGLRep_map_eq {W : Type*} [AddCommGroup W] [Mod
   have h_comm (k : stdLevel D.E n) : π k (T v) = T (π k v) := LinearMap.congr_fun (hT k).eq v
   simp only [coe_asAlgebraHom_chosenGLRep_apply, h_comm, map_sum, map_smul]
 
-open scoped Classical in
 variable (O) in
 /-- Right translation of forms of weight `(O.columnCount, O.detExp)` by the components of an element
 at the places of `O` and their conjugates (`componentOn`, which puts `1` at all other places). -/
@@ -529,14 +528,12 @@ noncomputable abbrev translationAtPlaces :
   ((stdSpace D.E n).formTranslation (O.columnCount, O.detExp)).comp
     (componentOn n O.places.toFinset)
 
-open scoped Classical in
 /-- Translation at the chosen places agrees with full translation on elements supported there. -/
 lemma translationAtPlaces_apply_of_mem_supportedOn (k : Gf D.E n)
     (hk : k ∈ supportedOn n O.places) :
     translationAtPlaces O k = (stdSpace D.E n).formTranslation (O.columnCount, O.detExp) k := by
   simp only [translationAtPlaces, MonoidHom.comp_apply, Set.coe_toFinset, Gf.componentOn_eq_self hk]
 
-open scoped Classical in
 variable (O) in
 /-- A `(c, S)`-form, for labels `c` at the chosen places of the descent pair `O` and a set `S` of
 places: an eigenform `f` on the larger space of `O`, of the weight `(O.columnCount, O.detExp)` of
