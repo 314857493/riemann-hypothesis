@@ -393,12 +393,17 @@ lemma hasJumps_of_rows {γ : R →ₐ[ℤ_[p]] ℂ_[p]} (Q : GL ι ℂ_[p]) (k :
 
 variable [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T]
 
+namespace IsPotentiallyCrystalline
+
+variable (h : IsPotentiallyCrystalline ρ)
+include h
+
 omit [Algebra.IsAlgebraic ℤ_[p] R] in
 /-- Let `ρ` be potentially crystalline and `δ : R → ℚ̄_p` a `ℤ_[p]`-algebra map. Then the vectors
 `v : ι → B_dR` with `δ(ρ g) · (toGp g • v) = v` for `g` near `1` span `B_dR ^ ι`; here `ρ g` is
 written as a matrix in the basis `e`. This is the implication 'potentially crystalline ⇒
 potentially de Rham', in coordinates. -/
-lemma IsPotentiallyCrystalline.top_le_span_fixed (h : IsPotentiallyCrystalline ρ)
+lemma top_le_span_fixed
     (δ : R →ₐ[ℤ_[p]] PadicAlgCl p) :
     ⊤ ≤ span BdR {v : ι → BdR | ∀ᶠ g : Γ in nearOne Γ,
       (((ρ g).toMatrix e e).map δ).map (algebraMap (PadicAlgCl p) BdR) *ᵥ toGp g • v = v} := by
@@ -440,7 +445,7 @@ crystalline `ρ` along `γ`: an invertible matrix `P` over `ℂ_[p]` and integer
 near `1` the columns of `P` are Hodge–Tate vectors of weights `k` for the matrix of `ρ g` in the
 basis `e`; (b) the `k i` are the jumps of `ρ` at `γ`; (c) the semilinear maps whose values on `e`
 are the rows of `P⁻¹` form a basis, the `i`-th of weight `k i`. -/
-lemma IsPotentiallyCrystalline.exists_isHodgeTateFrame (h : IsPotentiallyCrystalline ρ)
+lemma exists_isHodgeTateFrame
     (γ : R →ₐ[ℤ_[p]] ℂ_[p]) :
     ∃ P : GL ι ℂ_[p], ∃ k : ι → ℤ,
       -- (a)
@@ -473,13 +478,15 @@ cardinality the rank of T.
 This is the equality between the number of Hodge–Tate weights of a potentially crystalline
 representation and its rank (Brinon–Conrad), for R algebraic over Z_p, with weights counted as jumps
 at each embedding γ: R → C_p of the coefficients. -/
-lemma IsPotentiallyCrystalline.exists_hasJumps (h : IsPotentiallyCrystalline ρ) [Free R T]
+lemma exists_hasJumps [Free R T]
     [Module.Finite R T] (γ : R →ₐ[ℤ_[p]] ℂ_[p]) :
     ∃ J : Multiset ℤ, J.card = finrank R T ∧ HasJumps ρ γ J := by
   have : Nontrivial R := γ.domain_nontrivial
   -- The weights `k` of a Hodge–Tate frame in a basis of `T` are the jumps; there are `finrank R T`.
   obtain ⟨-, k, -, h_jumps, -⟩ := h.exists_isHodgeTateFrame (finBasis R T) γ
   exact ⟨univ.val.map k, by simp, h_jumps⟩
+
+end IsPotentiallyCrystalline
 
 end HodgeTateFrame
 

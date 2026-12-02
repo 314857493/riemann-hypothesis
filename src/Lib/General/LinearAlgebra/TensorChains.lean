@@ -251,16 +251,18 @@ lemma pure_sum {Y : ℕ → Type*} [∀ j : ℕ, Fintype (Y j)] (g : ∀ j : ℕ
     rw [h_init a, tmul_sum]
     exact sum_congr rfl fun z _ ↦ by rw [pure_succ, h_last]
 
+variable (τ : ∀ i : ℕ, S (2 * i) ⊗[ℂ] S (2 * i + 1)) (p : ℕ)
+
 /-- For data `τ i` in `S (2 * i) ⊗ S (2 * i + 1)` of `p` double steps, the tensor
 `τ (p-1) ⊗ ⋯ ⊗ τ 0` regrouped into `2 * p` single factors. -/
-def ofPairs (τ : ∀ i : ℕ, S (2 * i) ⊗[ℂ] S (2 * i + 1)) (p : ℕ) : TensorChain S (2 * p) :=
+def ofPairs : TensorChain S (2 * p) :=
   compUpTo (M := fun i : ℕ ↦ TensorChain S (2 * i))
     (fun i : ℕ ↦ liftInPairs (M := fun j : ℕ ↦ TensorChain S j)
       (fun j : ℕ ↦ TensorProduct.mk ℂ (S j) (TensorChain S j)) i (τ i)) p (1 : ℂ)
 
 /-- The chain of `2 * p` steps with the regrouped tensor `ofPairs τ p` as data is the composite of
 the `p` double steps with data `τ i`. -/
-lemma lift_ofPairs (τ : ∀ i : ℕ, S (2 * i) ⊗[ℂ] S (2 * i + 1)) (p : ℕ) (x : M 0) :
+lemma lift_ofPairs (x : M 0) :
     lift b x (2 * p) (ofPairs τ p) =
       compUpTo (M := fun i : ℕ ↦ M (2 * i)) (fun i : ℕ ↦ liftInPairs b i (τ i)) p x := by
   induction p with
@@ -278,7 +280,7 @@ lemma lift_ofPairs (τ : ∀ i : ℕ, S (2 * i) ⊗[ℂ] S (2 * i + 1)) (p : ℕ
 
 /-- Acting by `t j` on each factor of the regrouped tensor `ofPairs τ p` is acting by
 `t (2 * i) ⊗ t (2 * i + 1)` on each `τ i`. -/
-lemma map_ofPairs (τ : ∀ i : ℕ, S (2 * i) ⊗[ℂ] S (2 * i + 1)) (p : ℕ) :
+lemma map_ofPairs :
     map t (2 * p) (ofPairs τ p) =
       ofPairs (fun i : ℕ ↦ TensorProduct.map (t (2 * i)) (t (2 * i + 1)) (τ i)) p := by
   let mkChain (j : ℕ) : S j →ₗ[ℂ] TensorChain S j →ₗ[ℂ] TensorChain S (j + 1) :=
