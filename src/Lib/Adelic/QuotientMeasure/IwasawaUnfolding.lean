@@ -372,7 +372,7 @@ variable {G M : Type*} [Group G] [Group M] [TopologicalSpace G] [IsTopologicalGr
   (κ : Measure K) [IsHaarMeasure κ]
   {lam : Measure N} [IsHaarMeasure lam] (i : M →* G)
 
-omit [IsHaarMeasure ν] [IsHaarMeasure lam] in
+omit [PolishSpace G] [IsHaarMeasure ν] [IsHaarMeasure lam] in
 /-- Let `N` be unimodular, and let conjugation by `i m` multiply integrals over `N` by `w m`. The
 integral of `f (i a * u * (n * i m * k) * l⁻¹)` over `K × M × N`, times `w m`, is the integral of
 `f (i a * u * l⁻¹)`. -/
