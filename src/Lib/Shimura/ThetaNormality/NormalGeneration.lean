@@ -137,6 +137,10 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
   -- the sum; the trace of `Q` gives `c`; the square root of the index is the dimension.
   let Q : End ℂ (B.thetaSpace χ) :=
     ∑ s, ((proj z ∘ₗ B.thetaShift (-a s)).domRestrict _).smulRight (hB.thetaShiftEnd (a s) f)
+  have Q_apply (x : B.thetaSpace χ) :
+      (Q x).val = ∑ s, B.thetaShift (-a s) x z • B.thetaShift (a s) f := by
+    simp only [Q, LinearMap.sum_apply, Submodule.coe_sum]
+    rfl
   obtain ⟨c, hQ⟩ : ∃ c : ℂ, Q = c • 1 := by
     refine schur_lemma fun t ↦ ext fun x ↦ ?_
     obtain ⟨e, he_mem⟩ := ha t
@@ -147,18 +151,13 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
       sum_equiv e _ _ fun s ↦ hB.thetaShift_smul_thetaShift_of_sub_mem (he_mem s) f x z
     apply Subtype.ext
     change B.thetaShift t (Q x).val = (Q (hB.thetaShiftEnd t x)).val
-    simp only [Q, LinearMap.sum_apply, Submodule.coe_sum, map_sum,
-      LinearMap.smulRight_apply, LinearMap.domRestrict_apply, LinearMap.comp_apply,
-      LinearMap.proj_apply, SetLike.val_smul, map_smul]
+    simp only [Q_apply, map_sum, map_smul]
     exact h_sum
   have h_finite : Module.Finite ℂ (B.thetaSpace χ) := hB.finite_thetaSpace
   have sum_eq : ∑ s, B.thetaShift (-a s) g z * B.thetaShift (a s) f w = c * g.val w := by
-    have h := congrArg (fun T : End ℂ (B.thetaSpace χ) ↦ (T g).val w) hQ
-    simp only [Q, LinearMap.sum_apply, Submodule.coe_sum, Finset.sum_apply,
-      LinearMap.smulRight_apply, LinearMap.domRestrict_apply, LinearMap.comp_apply,
-      LinearMap.proj_apply, SetLike.val_smul, Pi.smul_apply, smul_eq_mul,
-      LinearMap.smul_apply, one_apply_eq_self] at h
-    exact h
+    simpa only [Q_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, LinearMap.smul_apply,
+      one_apply_eq_self, SetLike.val_smul] using
+      congrArg (fun T : End ℂ (B.thetaSpace χ) ↦ (T g).val w) hQ
   -- each summand of `Q` has rank at most one, and its trace is
   -- `thetaShiftEnd (-a s) (thetaShiftEnd (a s) f) z = f z`
   have trace_eq : card T * f.val z = c * finrank ℂ (B.thetaSpace χ) := by
