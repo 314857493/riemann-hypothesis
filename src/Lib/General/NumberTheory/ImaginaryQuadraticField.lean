@@ -159,14 +159,13 @@ lemma finrank_eq_two : finrank ℚ (QuadField d) = 2 := by
 
 instance : IsTotallyComplex (QuadField d) := by
   -- a real embedding would give `-d` a real square root
-  refine ⟨fun w ↦ not_isReal_iff_isComplex.mp fun hw ↦ ?_⟩
-  simpa [← map_pow, NeZero.ne] using sq_nonneg (embedding_of_isReal hw (sqrtNegD d))
+  exact isTotallyComplex_of_sq_ratCast_of_neg (x := sqrtNegD d) (r := -(d : ℚ))
+    (by simp) (by simp [NeZero.pos d])
 
 instance : Unique (InfinitePlace (QuadField d)) where
   default := InfinitePlace.mk (val (QuadField d)).toRingHom
   -- `K` is totally complex of degree `2`, so it has one infinite place
-  uniq w := Fintype.card_le_one_iff.mp
-    (by grind [finrank_eq_two_mul_card_infinitePlace, finrank_eq_two]) w _
+  uniq w := by apply TauCeti.NumberField.infinitePlace_eq_mk_of_finrank_eq_two (finrank_eq_two d)
 
 /-- For d ≡ 3 mod 4 and y with y² = −d in a field M of characteristic zero, the embedding of
 K = ℚ(i√d) into M sending i√d to y. -/
