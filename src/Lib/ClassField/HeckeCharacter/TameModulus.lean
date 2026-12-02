@@ -236,6 +236,10 @@ lemma Modulus.mem_principalLevel_iff (h𝔪 : 𝔪.ideal = span {a}) (k : stdLev
   simpa [principalLevel, h𝔪, reductionGL, stdLevel.map_eq_one, ↓reduction_eq_zero_iff, map_span,
     mem_span_singleton, dvd_def, Subtype.ext_iff, Subgroup.copy] using .rfl
 
+/-- The chosen lift is supported at the places of the modulus and their conjugates. -/
+lemma Rows.liftMod_supportedOn_places : (liftMod g).val ∈ Gf.supportedOn n 𝔪.places :=
+  (exists_reductionGL_eq g).choose_spec.left
+
 /-! ### Tame characters -/
 
 /-- The multiplicative character x ↦ ∏_{w∣𝔪} ψ_w(x mod w) of O_E/𝔪, for characters ψ_w of the
@@ -285,21 +289,24 @@ lemma AutChar.HasWeight.apply_det_eq_charOfTamePart {ψ : (w : FinPlace E) → M
 
 namespace Exchange.IsTameFor
 
+variable (h : IsTameFor 𝔪 ν e χ)
+include h
+
 /-- If ν is tame for 𝔪 with weight e and character χ, then ν⁻¹ is so with -e and χ⁻¹. -/
-lemma inv (h : IsTameFor 𝔪 ν e χ) : IsTameFor 𝔪 ν⁻¹ (-e) χ⁻¹ := by
+lemma inv : IsTameFor 𝔪 ν⁻¹ (-e) χ⁻¹ := by
   obtain ⟨h_ne, ψ, hν, h_ram, rfl⟩ := h
   refine ⟨h_ne, ψ⁻¹, hν.inv, by simpa using h_ram, ?_⟩
   ext x
   simp [charOfTamePart_apply, inv_apply_eq_inv, finprod_eq_prod_of_fintype]
 
 /-- Multiplying by a character of weight d with trivial tame part keeps ν tame with the same χ. -/
-lemma mul (h : IsTameFor 𝔪 ν e χ) {μ : AutChar E} {d : InfinitePlace E → ℤ}
-    (hμ : μ.HasWeight d 1) : IsTameFor 𝔪 (ν * μ) (e + d) χ := by
+lemma mul {μ : AutChar E} {d : InfinitePlace E → ℤ} (hμ : μ.HasWeight d 1) :
+    IsTameFor 𝔪 (ν * μ) (e + d) χ := by
   obtain ⟨h_ne, ψ, hν, h_ram, rfl⟩ := h
   exact ⟨h_ne, ψ, by simpa using hν.mul hμ, h_ram, rfl⟩
 
 /-- If ν is tame for 𝔪 with character χ, then ν(det k) = χ(det(k mod 𝔪)) for k in K₀. -/
-lemma apply_det (h : IsTameFor 𝔪 ν e χ) (k : stdLevel E n) :
+lemma apply_det (k : stdLevel E n) :
     ν.val (detFin s k.val) = χ (𝔪.reductionGL k).val.det := by
   obtain ⟨-, ψ, hν, h_ram, rfl⟩ := h
   exact hν.apply_det_eq_charOfTamePart (fun w hw ↦ by simpa [hw] using h_ram w) k
@@ -354,18 +361,23 @@ lemma exists_idele_star_eq_uniformizer :
     ∃ c : (𝔸f E)ˣ, (∀ v : FinPlace E, star v ∉ 𝔠.ramifiedPlaces → c.val v = 1) ∧
       evalPlaces 𝔠.ramifiedPlaces (star c.val) = (ϖ : (LocProd 𝔠.ramifiedPlaces)ˣ).val ∧
       finIdeleAbs c⁻¹ = ∏ i : 𝔠.ramifiedPlaces, ↑i.val.q := by
-  -- Take the conjugate of the idele with the uniformisers at the places of `𝔠.ramifiedPlaces`.
-  refine ⟨star (∏ i : 𝔠.ramifiedPlaces, locIdele _ (uniformizer i)), fun v hv ↦ ?_, funext fun i ↦
-    ?_, ?_⟩
-  · -- Each factor is `locIdele (star x) _` with `x ∈ 𝔠.ramifiedPlaces`; its component at
-    -- `v ≠ star x` is `1`.
-    have h_ne (x : 𝔠.ramifiedPlaces) : v ≠ star x.val := fun h_eq ↦ hv (by simp [h_eq])
-    simp only [star_prod, star_locIdele, Units.coe_prod, ← evalAt_apply, map_prod]
-    exact Finset.prod_eq_one fun x _ ↦ by rw [evalAt_apply, locIdele_apply_of_ne (h_ne x)]
-  · -- At the place `i` only the factor at `i` is not `1` (`prod_eq_single i`); it is the
-    -- uniformiser at `i`, which is the component of `ϖ` at `i`.
-    simp_all [evalPlaces, prod_eq_single i, eq_comm, ϖ]
-  · simp [star_locIdele, norm_locField_eq_q_zpow]
+  classical
+  let b : (𝔸f E)ˣ := ∏ v ∈ 𝔠.ramifiedPlaces, locIdele v (uniformizer v)
+  -- The unconjugated idele has the chosen uniformisers at the ramified places.
+  have h_at (v : FinPlace E) :
+      ideleAt v b = if v ∈ 𝔠.ramifiedPlaces then uniformizer v else 1 :=
+    ideleAt_prod_locIdele 𝔠.ramifiedPlaces uniformizer
+  -- Take the conjugate of the uniformiser idele `b`.
+  refine ⟨star b, fun v hv ↦ ?_, funext fun i ↦ ?_, ?_⟩
+  · -- The component of `star b` at `v` is the conjugate of the component of `b` at `star v`,
+    -- which is `1` since `star v` is outside `𝔠.ramifiedPlaces`.
+    rw [show (star b).val = star b.val from rfl, finAdele_star_apply]
+    simpa [ideleAt, hv] using congrArg (fun x : (LocField (star v))ˣ ↦
+      conjLoc (star_star v) x.val) (h_at (star v))
+  · simpa [evalPlaces, ideleAt, ϖ, i.property] using
+      congrArg Units.val (h_at i.val)
+  · rw [Finset.prod_coe_sort 𝔠.ramifiedPlaces (fun v ↦ (v.q : ℝ))]
+    simp [b, star_locIdele, norm_locField_eq_q_zpow]
 
 end New.Exchange
 

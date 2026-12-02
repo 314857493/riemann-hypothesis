@@ -100,6 +100,13 @@ def evalClassReps [IsTopologicalGroup G] (r : DoubleCosets e.range K → G) :
   ((funLeft ℂ W r).domRestrict (SmoothForm e ρ)).domRestrict (levelSpace (smoothFormRep e ρ) K χ)
 
 
+/-- Evaluation of forms of level `(K, χ)` at representatives `r c` of the double cosets `c` in
+`e(Γ) \ G / K` is injective. -/
+lemma evalClassReps_injective [IsTopologicalGroup G] {r : DoubleCosets e.range K → G}
+    (hr : ∀ c : DoubleCosets e.range K, DoubleCoset.mk e.range K (r c) = c) :
+    Function.Injective (evalClassReps e ρ χ r) :=
+  fun _ _ h_eval ↦ levelSpace_ext_doubleCosets hr (congrFun h_eval)
+
 /-- The trivial character is trivial near `1`. -/
 instance : Fact ((1 : K →* ℂ) =ᶠ[nhds 1] 1) := ⟨.rfl⟩
 
@@ -141,6 +148,8 @@ lemma mem_transporter_iff_and_card (x y : G) :
   (exists_transporter e.range i.out e.coe_range.subset K x y).choose_spec
 
 variable {e} in
+/-- Characterises membership in `transporter K e x y` as `x⁻¹ * e γ * y ∈ K`
+when `e` is injective. -/
 lemma mem_transporter {x y : G} {γ : Γ} : γ ∈ transporter K e x y ↔ x⁻¹ * e γ * y ∈ K := by
   rw [(mem_transporter_iff_and_card x y).left γ, and_iff_right ⟨γ, rfl⟩]
 
@@ -283,7 +292,7 @@ lemma classSum_deltaForm (L : G → W →+ ℂ) {x : G} {v : W}
 representatives, so they span a finite-dimensional space. -/
 instance finite_levelSpace_smoothFormRep [Module.Finite ℂ W] :
     Module.Finite ℂ (levelSpace (smoothFormRep e ρ) K χ) :=
-  .of_injective (evalClassReps e ρ χ Quot.out) fun _ _ h ↦ levelSpace_ext_doubleCosets Quot.out_eq (congrFun h)
+  .of_injective (evalClassReps e ρ χ Quot.out) (evalClassReps_injective Quot.out_eq)
 
 /-- Let `e : Γ →* G` be injective, `K` a level of finite type for `e(Γ)` (`New.HasFiniteType`), `χ`
 a character of `K` trivial near `1` and `ρ` a finite-dimensional representation of `Γ` on `W`. If
@@ -416,11 +425,11 @@ lemma le_span_isSphericalOff (M : Submodule ℂ (V.forms κ))
   let T : Set (FinPlace E) := {w | w.IsSplit ∧ w ∉ S ∧ star w ∉ S}
   have h_star : ∀ w ∈ T, star w ∈ T :=
     fun w ⟨hw, hS, hS_star⟩ ↦ ⟨hw.star, hS_star, by rwa [star_star]⟩
-  have h_span : M ≤ span ℂ {f ∈ M | ∃ t : FinPlace E → ℕ → ℂ, ∀ w ∈ T, ∀ (hw : w.IsSplit) (j : ℕ),
-      heckeSplit (V.formTranslation κ) hw j f = t w j • f} :=
+  have h_span : M ≤ span ℂ {f ∈ M | ∃ t : FinPlace E → ℕ → ℂ,
+      ∀ w (hw : w ∈ T) (j : ℕ), heckeSplit (V.formTranslation κ) hw.left j f = t w j • f} :=
     hB.le_span_joint_eigenvectors (fun w (hw : w ∈ T) ↦ hw.left) h_star
       (fun w ⟨_, hS, hS_star⟩ ↦ h_level.trans (levelSpace_le_sphericalAt hS hS_star))
-      fun w ⟨_, hS, hS_star⟩ hw ↦ h_hecke w hw hS hS_star
+      fun w ⟨hw, hS, hS_star⟩ ↦ h_hecke w hw hS hS_star
   refine h_span.trans (span_le.2 ?_)
   -- A nonzero joint eigenvector has at `w` the Hecke polynomial formed from its eigenvalues.
   rintro f ⟨hf, t, h_eigen⟩
@@ -431,7 +440,7 @@ lemma le_span_isSphericalOff (M : Submodule ℂ (V.forms κ))
   have h_poly (w : FinPlace E) (hw : star w ≠ w) (hS : w ∉ S) (hS_star : star w ∉ S) :
       HasHeckePolyAt f.val w hw (heckePoly w.q (Fintype.card n) (t w)) :=
     (hasHeckePolyAt_iff hw).2 ⟨levelSpace_le_sphericalAt hS hS_star (h_level hf), t w, rfl,
-      h_eigen w ⟨hw, hS, hS_star⟩ hw⟩
+      h_eigen w ⟨hw, hS, hS_star⟩⟩
   exact subset_span ⟨hf, _, by simpa using hf_ne, h_fixed, h_poly⟩
 
 end New

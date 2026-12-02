@@ -8,13 +8,13 @@ import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.ExtremallyDisconnected
 import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Separation.Connected
+import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Haar.CayleyChart
 public import Lib.DiscreteSeries.Haar.GramCoordinates
 import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.General.Analysis.GaussianIntegral
-import Lib.General.Analysis.PackingAndSobolev
 import Lib.General.Measure.IntegralOperators
 
 /-!
@@ -68,6 +68,19 @@ namespace New
 
 open Matrix MeasureTheory Measure Fintype Real Complex Set ComplexOrder
 
+/-- A closed disc of radius `R ≥ 0` in `ℂ` has area `π R²`. -/
+lemma volume_closedBall_eq_ofReal_pi_mul_sq {R : ℝ} (hR : 0 ≤ R) :
+    volume (Metric.closedBall (0 : ℂ) R) = ENNReal.ofReal (π * R ^ 2) := by
+  rw [Complex.volume_closedBall, ← ENNReal.ofReal_pow hR, ← ENNReal.ofReal_coe_nnreal,
+    NNReal.coe_real_pi, ← ENNReal.ofReal_mul (by positivity), mul_comm]
+
+/-- The polydisc of radius `r` in `ι → ℂ` has volume `(π r²) ^ card ι`. -/
+lemma volume_closedBall_pi_complex {ι : Type} [Fintype ι] {r : ℝ} (hr : 0 ≤ r) :
+    volume (Metric.closedBall (0 : ι → ℂ) r) = ENNReal.ofReal ((π * r ^ 2) ^ card ι) := by
+  rw [MeasureTheory.volume_pi_closedBall _ hr, ENNReal.ofReal_pow (by positivity)]
+  simp only [Pi.zero_apply, volume_closedBall_eq_ofReal_pi_mul_sq hr, Finset.prod_const,
+    Finset.card_univ]
+
 variable {κ n n' : Type} [Fintype κ] [Fintype n] [Fintype n'] [DecidableEq n] [DecidableEq n']
 
 /-- The unitary group of `ℂ^κ` takes a vector to any vector of the same norm. -/
@@ -76,13 +89,8 @@ lemma exists_unitary_mulVec_eq [DecidableEq κ]
     ∃ u : U (1 : Matrix κ κ ℂ), (u : Matrix κ κ ℂ) *ᵥ ω = v := by
   obtain rfl | hω := eq_or_ne ω 0
   · exact ⟨1, by simpa [eq_comm (b := v)] using h_norm.symm⟩
-  -- Witt's theorem for the one-column matrices of `ω` and `v`
   have hv : v ≠ 0 := fun hv ↦ hω (by simpa [hv] using h_norm)
-  obtain ⟨u, hu⟩ : ∃ u : U (1 : Matrix κ κ ℂ),
-      (u : Matrix κ κ ℂ) * replicateCol Unit ω = replicateCol Unit v :=
-    witt ⟨I, by simp⟩ conjTranspose_one isUnit_one (.of_ne_zero hω) (.of_ne_zero hv)
-      (by simpa [← ext_iff, Matrix.mul_apply, dotProduct] using h_norm)
-  exact ⟨u, by rwa [← replicateCol_mulVec, replicateCol_inj] at hu⟩
+  exact witt_vec ⟨I, by simp⟩ conjTranspose_one isUnit_one hω hv (by simpa using h_norm)
 
 /-- For nonempty `κ` with `k` elements, the set `|ω|² < a` in `ℂ ^ κ` is the ball of radius `√a`, of
 volume `(√a) ^ (2 k) π ^ k / k!`. -/
@@ -386,56 +394,60 @@ lemma New.measure_sublevel_ne_zero (ν : Measure S) [TopologicalSpace S] [ν.IsO
 
 namespace New.DiscreteSeries
 
+variable (ν : Measure S)
+
 /-- Covering bound. For `D, R ≥ 1` and `3 D R² ≤ K`, the set where `‖j s * y‖ ≤ R` has measure
 at most `K ^ (2 n²)` times the measure of the set where `‖j s - 1‖ ≤ 1 / D`. Here `ν` is a
 right invariant measure on `S`, `j` is a homomorphism to the unitary group `U J` of a hermitian
 involution `J` of size `n`, and the norms are operator norms. -/
-theorem measure_ball_le_covering (ν : Measure S) [MeasurableMul S] [ν.IsMulRightInvariant]
+theorem measure_ball_le_covering [MeasurableMul S] [ν.IsMulRightInvariant]
     (j : S →* U J) (y : U J) {D R K : ℝ} (hD : 1 ≤ D) (hR : 1 ≤ R) (hK : 3 * D * R ^ 2 ≤ K) :
     ν {s : S | ‖((j s * y : U J) : Matrix n n ℂ)‖ ≤ R} ≤
       ENNReal.ofReal (K ^ (2 * card n ^ 2)) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ D⁻¹} := by
-  -- Among the `s` with `‖j s * y‖ ≤ R` take a maximal family `M` whose matrices `j s * y` are
-  -- `1 / (D R)`-separated. The packing bound counts `M`, and by maximality the right translates
-  -- of the small ball `B` by the points of `M` cover the set on the left.
   let f (s : S) : Matrix n n ℂ := ((j s * y : U J) : Matrix n n ℂ)
-  set B : Set S := {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ D⁻¹}
-  let IsFar (s t : {s : S // ‖f s‖ ≤ R}) : Prop := D⁻¹ / R ≤ ‖f s - f t‖
-  obtain ⟨M, h_sep, h_max⟩ : ∃ M, IsMaxChain IsFar M := ⟨maxChain IsFar, maxChain_spec⟩
-  have h_card : M.encard ≤ ENNReal.ofReal (K ^ (2 * card n ^ 2)) := by
-    have h_pairwise : M.Pairwise IsFar := by simpa [IsChain, IsFar, norm_sub_rev] using h_sep
-    have h_base : 1 + 2 * R / (D⁻¹ / R) ≤ K :=
-      calc _ = 1 + 2 * D * R ^ 2 := by field
-        _ ≤ K := by linarith [show 1 ≤ D * R ^ 2 by bound]
-    calc _ ≤ ENNReal.ofReal ((1 + 2 * R / (D⁻¹ / R)) ^ Module.finrank ℝ (Matrix n n ℂ)) :=
-          encard_le_of_separated (by positivity) (by positivity) h_pairwise fun s _ ↦ s.property
-      _ ≤ ENNReal.ofReal (K ^ Module.finrank ℝ (Matrix n n ℂ)) := by gcongr
-      _ = _ := by simp [Module.finrank_matrix, ← sq, mul_comm 2]
-  have : Finite M := Set.Finite.to_subtype (by simpa using h_card.trans_lt ofReal_lt_top)
-  have h_cover : {s : S | ‖f s‖ ≤ R} ⊆ ⋃ k : M, (· * (k : S)⁻¹) ⁻¹' B := by
-    intro g hg
-    by_contra h_not_mem
-    -- Otherwise `g` is far from all of `M`: `j (g k⁻¹) - 1 = (f g - f k) (j k * y)⁻¹`, and an
-    -- element of `U J` has the norm of its inverse.
-    have h_far (k : M) : IsFar ⟨g, hg⟩ k := (div_le_iff₀ (by positivity)).2 <|
-      calc D⁻¹ ≤ ‖(j (g * (k : S)⁻¹) : Matrix n n ℂ) - 1‖ :=
-          le_of_not_ge fun h ↦ h_not_mem (Set.mem_iUnion.2 ⟨k, h⟩)
-        _ = ‖(f g - f k) * (((j k * y)⁻¹ : U J) : Matrix n n ℂ)‖ := by simp [f, sub_mul, mul_assoc]
-        _ ≤ ‖f g - f k‖ * R := by grw [norm_mul_le, U.norm_inv, k.val.property]
-    -- Maximality puts `g` into `M`, so `g` is far from itself.
-    have h_mem : ⟨g, hg⟩ ∈ M := Set.insert_eq_self.1
-      (h_max (h_sep.insert fun k hk _ ↦ .inl (h_far ⟨k, hk⟩)) (Set.subset_insert ..)).symm
-    have h_self : D⁻¹ / R ≤ 0 := by simpa [IsFar] using h_far ⟨_, h_mem⟩
-    exact h_self.not_gt (by positivity)
-  calc ν {s : S | ‖f s‖ ≤ R} ≤ ∑' k : M, ν ((· * (k : S)⁻¹) ⁻¹' B) :=
-        (measure_mono h_cover).trans (measure_iUnion_le _)
-    _ = M.encard * ν B := by simp only [measure_preimage_mul_right, tsum_set_const]
-    _ ≤ ENNReal.ofReal (K ^ (2 * card n ^ 2)) * ν B := by gcongr
+  let T := {s : S | ‖f s‖ ≤ R}
+  let B := {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ D⁻¹}
+  -- Choose a finite net inside the matrix image, so each center lifts to an element of T.
+  have hε : 0 < D⁻¹ / R := by positivity
+  have hA : f '' T ⊆ Metric.closedBall 0 R.toNNReal := by
+    rintro _ ⟨s, hs, rfl⟩
+    simpa [T, Real.coe_toNNReal _ (zero_le_one.trans hR)] using hs
+  obtain ⟨N, hN, hcov, hcard⟩ := TauCeti.exists_finset_isCover_of_subset_closedBall
+    (ε := (D⁻¹ / R).toNNReal) (by rwa [ne_eq, Real.toNNReal_eq_zero, not_le]) hA
+  choose! k hk hkf using fun c (hc : c ∈ N) ↦ hN hc
+  have h_cover : T ⊆ ⋃ c ∈ N, (· * (k c)⁻¹) ⁻¹' B := by
+    intro s hs
+    obtain ⟨c, hc, hsc⟩ := Set.mem_iUnion₂.1 <| Metric.isCover_iff_subset_iUnion_closedBall.1
+      hcov (Set.mem_image_of_mem f hs)
+    refine Set.mem_iUnion₂.2 ⟨c, hc, ?_⟩
+    have hdist : ‖f s - f (k c)‖ ≤ D⁻¹ / R := by
+      simpa [hkf c hc, dist_eq_norm, Real.coe_toNNReal _ hε.le] using hsc
+    calc ‖(j (s * (k c)⁻¹) : Matrix n n ℂ) - 1‖
+        = ‖(f s - f (k c)) * (((j (k c) * y)⁻¹ : U J) : Matrix n n ℂ)‖ := by
+            simp [f, sub_mul, mul_assoc]
+      _ ≤ D⁻¹ / R * R := (norm_mul_le ..).trans <| mul_le_mul hdist
+        ((U.norm_inv (j (k c) * y)).trans_le (show ‖f (k c)‖ ≤ R from hk c hc))
+        (norm_nonneg _) hε.le
+      _ = D⁻¹ := div_mul_cancel₀ _ (by positivity)
+  have h_base : 1 + 2 * R / (D⁻¹ / R) ≤ K :=
+    calc _ = 1 + 2 * D * R ^ 2 := by field
+         _ ≤ K := by linarith [show 1 ≤ D * R ^ 2 by bound]
+  calc ν T ≤ ∑ c ∈ N, ν ((· * (k c)⁻¹) ⁻¹' B) :=
+        (measure_mono h_cover).trans (measure_biUnion_finset_le _ _)
+    _ = N.card * ν B := by simp [measure_preimage_mul_right]
+    _ ≤ ENNReal.ofReal (K ^ (2 * card n ^ 2)) * ν B := by
+      gcongr
+      rw [← ENNReal.ofReal_natCast]
+      refine ENNReal.ofReal_le_ofReal (hcard.trans ?_)
+      simpa [Real.coe_toNNReal _ hε.le, Real.coe_toNNReal _ (zero_le_one.trans hR),
+        Module.finrank_matrix, ← sq, mul_comm 2] using
+        pow_le_pow_left₀ (by positivity) h_base (Module.finrank ℝ (Matrix n n ℂ))
 
 /-- For a proper homomorphism `j` to `U J` and a measure `ν` that is finite on compact sets, the
 ball `‖j s - 1‖ ≤ R` in the operator norm has finite measure. -/
-lemma measure_ball_ne_top_of_isProperMap (ν : Measure S)
-    {j : S →* U J} [TopologicalSpace S] [IsFiniteMeasureOnCompacts ν]
-    (hj : IsProperMap j) (R : ℝ) : ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ R} ≠ ⊤ := by
+lemma measure_ball_ne_top_of_isProperMap {j : S →* U J} [TopologicalSpace S]
+    [IsFiniteMeasureOnCompacts ν] (hj : IsProperMap j) (R : ℝ) :
+    ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ R} ≠ ⊤ := by
   have h_eq : {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ R} = j ⁻¹' Metric.closedBall 1 R :=
     Set.ext fun s ↦ (mem_closedBall_iff_norm (b := (j s : Matrix n n ℂ))).symm
   simpa only [h_eq] using (hj.isCompact_preimage (isCompact_closedBall 1 R)).measure_ne_top
@@ -444,7 +456,7 @@ lemma measure_ball_ne_top_of_isProperMap (ν : Measure S)
 right invariant and finite on compact sets, and let `c > 8 n²` be a natural number. Then
 `s ↦ (2 / ‖j s * y‖) ^ c` is integrable, and its integral is at most `16 ^ c` times the measure of
 the set where `‖j s - 1‖ ≤ 1` (operator norms). The bound does not depend on `y`. -/
-theorem integral_decay_le (ν : Measure S) [MeasurableMul S] [ν.IsMulRightInvariant]
+theorem integral_decay_le [MeasurableMul S] [ν.IsMulRightInvariant]
     {j : S →* U J} [TopologicalSpace S] [IsFiniteMeasureOnCompacts ν] [BorelSpace S] [Nonempty n]
     (hj : IsProperMap j) {c : ℕ} (hc : 8 * card n ^ 2 < c) (y : U J) :
     Integrable (fun s : S ↦ (2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c) ν ∧
@@ -483,7 +495,7 @@ theorem integral_decay_le (ν : Measure S) [MeasurableMul S] [ν.IsMulRightInvar
 /-- The bound of `integral_decay_le` for the lower Lebesgue integral: for a proper `j : S →* U J`,
 `ν` right invariant and finite on compact sets, `n ≥ 1` and `c > 8 n²`, the integral of
 `(2 / ‖j s * y‖) ^ c` is at most `16 ^ c` times the measure of the set where `‖j s - 1‖ ≤ 1`. -/
-theorem lintegral_decay_le (ν : Measure S) [MeasurableMul S] [ν.IsMulRightInvariant]
+theorem lintegral_decay_le [MeasurableMul S] [ν.IsMulRightInvariant]
     {j : S →* U J} [TopologicalSpace S] [IsFiniteMeasureOnCompacts ν] [BorelSpace S] [Nonempty n]
     (hj : IsProperMap j) {c : ℕ} (hc : 8 * card n ^ 2 < c) (y : U J) :
     ∫⁻ s : S, ENNReal.ofReal ((2 / ‖((j s * y : U J) : Matrix n n ℂ)‖) ^ c) ∂ν ≤

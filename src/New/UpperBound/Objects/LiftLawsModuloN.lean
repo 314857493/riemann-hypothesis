@@ -133,10 +133,12 @@ lemma reduction_surjective : Surjective Λ.reduction := by
 
 /-- The inclusion of the integral invertible matrices into all invertible matrices at `P`. -/
 abbrev inclGL {E : Type} [Field E] [NumberField E] {P : Finset (FinPlace E)} :
-    GL n (O (F := LocProd P)) →* GL n (LocProd P) := map (O (F := LocProd P)).subtype
+    GL n (O (F := LocProd P)) →* GL n (LocProd P) :=
+  GeneralLinearGroup.map (O (F := LocProd P)).subtype
 
 /-- Reduction modulo `N` of integral invertible matrices. -/
-abbrev reductionGL : GL n (O (F := LocProd P)) →* GL n (P → ZMod N) := map Λ.reduction
+abbrev reductionGL : GL n (O (F := LocProd P)) →* GL n (P → ZMod N) :=
+  GeneralLinearGroup.map Λ.reduction
 
 /-- A section of `reductionGL`. -/
 abbrev liftGL : GL n (P → ZMod N) → GL n (O (F := LocProd P)) :=
@@ -312,7 +314,8 @@ structure LiftLaw (L : (Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ) �
   /-- Passing in the direct datum from bases of the enlarged lattices (`lastRowDatum`) to bases of
   the original lattices (`directDatum`) costs the factor `γ`. -/
   diagNInv_lastRowDatum (φ : π) :
-    π'.ρ (diagNInv (P := P) (N := N)) (L lastRowDatum φ) = γ • L directDatum (π.ρ (diagNInv (P := P) (N := N)) φ)
+    π'.ρ (diagNInv (P := P) (N := N)) (L lastRowDatum φ) =
+        γ • L directDatum (π.ρ (diagNInv (P := P) (N := N)) φ)
 
 variable {π π'} {φ : π}
   {L : (Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) → ℂ) →ₗ[ℂ] π →ₗ[ℂ] π'} {γ : ℂ}
@@ -355,7 +358,6 @@ lemma liftFn_indicator_apply {p : Matrix n' n (P → ZMod N) → Prop} [Decidabl
       p (of fun (i : n') (j : n) ↦ Λ.reduction ⟨T i j, hT i j⟩) ↔ Q) :
     Λ.liftFn (fun T' : Matrix n' n (P → ZMod N) ↦ if p T' then 1 else 0) T =
       if (∀ (i : n') (j : n) (w : P), v (T i j w) ≤ 1) ∧ Q then 1 else 0 := by
-  classical
   simp only [liftFn_apply]
   by_cases h_int : ∀ (i : n') (j : n), T i j ∈ O (F := LocProd P)
   · simp [h_int, hQ h_int, fun i j ↦ mem_O_locProd.1 (h_int i j)]
@@ -388,11 +390,13 @@ omit [WeilData E] in
 `D⁻¹ T D` is integral with last row the last basis vector modulo `N` (`lastRowDatum`) exactly if
 `T` is integral with last column the last basis vector modulo `N` (`directDatum`). -/
 lemma lastRowDatum_conj_diagNInv (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P)) :
-    lastRowDatum ((diagNInv (P := P) (N := N) (n := n'))⁻¹.val * T * (diagNInv (P := P) (N := N) (n := n)).val) =
+    lastRowDatum ((diagNInv (P := P) (N := N) (n := n'))⁻¹.val * T *
+      (diagNInv (P := P) (N := N) (n := n)).val) =
       directDatum T := by
   -- Conjugation multiplies the last row of `T` by `N` and the last column by `N⁻¹`, off the corner.
   set C : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) :=
-    (diagNInv (P := P) (N := N) (n := n'))⁻¹.val * T * (diagNInv (P := P) (N := N) (n := n)).val with hC
+    (diagNInv (P := P) (N := N) (n := n'))⁻¹.val * T * (diagNInv (P := P) (N := N) (n := n)).val
+        with hC
   have h_block (i : n') (j : n) : C (.inl i) (.inl j) = T (.inl i) (.inl j) := by
     simp only [hC, diagNInv, diagN, ← map_inv, inv_inv, coe_diagGL, Pi.inv_apply,
       Units.val_inv_eq_inv_val, mul_diagonal, diagonal_mul, Sum.isLeft_inl, Units.val_one, one_mul,
@@ -467,7 +471,8 @@ lemma exists_inclGL_eq_conj_diagNInv {g : GL (n ⊕ Unit) (LocProd P)} (hg : g �
       lastRowDatum ((diagNInv (P := P) (N := N))⁻¹ * a * (diagNInv (P := P) (N := N))).val ≠ 0 := by
     rw [Units.val_mul, Units.val_mul, lastRowDatum_conj_diagNInv]
     exact directDatum_ne_zero_of_mem_mirabolic ha
-  have h_conj_inv : lastRowDatum ((diagNInv (P := P) (N := N))⁻¹ * g * (diagNInv (P := P) (N := N)))⁻¹.val ≠ 0 := by
+  have h_conj_inv : lastRowDatum
+      ((diagNInv (P := P) (N := N))⁻¹ * g * (diagNInv (P := P) (N := N)))⁻¹.val ≠ 0 := by
     rw [_root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, ← mul_assoc]
     exact h_conj (inv_mem hg)
   obtain ⟨k, hk_row, hk⟩ := exists_inclGL_eq
@@ -654,7 +659,7 @@ lemma apply_liftFn_indicator_eq_zero (H : LiftLaw π π' L γ) (hφ : φ ∈ ram
       0 := by
   refine H.apply_liftFn_eq_zero_of_smul_invariant hφ w fun c hc hc_one T ↦ ?_
   have h_fix : c • y = y := funext₂ fun a w' ↦ by
-    by_cases hw : w' = w <;> simp [*]
+    by_cases w' = w <;> simp [*]
   have h_iff : c • r T = y ↔ r T = y := by rw [← hc.smul_left_cancel (x := r T), h_fix]
   simp only [hr, h_iff]
 
@@ -817,14 +822,16 @@ lemma glued_eq_direct_direct_upOperator (H : LiftLaw π π' L γ) [DecidableEq n
     {π'' : Rep ℂ (GL (n'' ⊕ Unit) (LocProd P))}
     {L' : (Matrix (n'' ⊕ Unit) (n' ⊕ Unit) (LocProd P) → ℂ) →ₗ[ℂ] π' →ₗ[ℂ] π''} {γ' : ℂ}
     (H' : LiftLaw π' π'' L' γ') (hφ : φ ∈ ramified π) :
-    π''.ρ (diagNInv (P := P) (N := N)) (∑ y : n' ⊕ Unit → P → ZMod N, L' (charDatum y) (L (lastColDatum y) φ)) =
+    π''.ρ (diagNInv (P := P) (N := N))
+      (∑ y : n' ⊕ Unit → P → ZMod N, L' (charDatum y) (L (lastColDatum y) φ)) =
       (#(primitiveVectors (P := P) (N := N) (n' ⊕ Unit)) • (γ' * γ)) •
         L' directDatum (L directDatum (upOperator π φ)) := by
   -- Separate into a mirror lift after a direct lift, replace the mirror lift by a direct lift after
   -- `Up`, and move `Up` through the first lift.
   let c : ℕ := #(primitiveVectors (P := P) (N := N) (n' ⊕ Unit))
   have h_ramified : L directDatum φ ∈ ramified π' := H.mem_ramified _ hφ
-  calc π''.ρ (diagNInv (P := P) (N := N)) (∑ y : n' ⊕ Unit → P → ZMod N, L' (charDatum y) (L (lastColDatum y) φ))
+  calc π''.ρ (diagNInv (P := P) (N := N))
+          (∑ y : n' ⊕ Unit → P → ZMod N, L' (charDatum y) (L (lastColDatum y) φ))
       = c • π''.ρ (diagNInv (P := P) (N := N)) (L' mirrorDatum (L directDatum φ)) := by
         rw [H.sum_charDatum_lastColDatum H' hφ, map_nsmul]
     _ = c • γ' • L' directDatum (γ • L directDatum (upOperator π φ)) := by

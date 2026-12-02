@@ -374,9 +374,14 @@ variable {P : Parameters} (D : Data P)
 /-- The natural number n_* = 2ft³, where f is the number of infinite places of E and t = 5r. -/
 abbrev nStar : ℕ := D.f * (2 * D.t ^ 3)
 
+/-- Twice the rank `r` of `W_j` is at most the real number `b = D.b`, the size parameter of the
+weights `D.liftWeight j`. -/
+lemma two_mul_r_le_b : 2 * D.r ≤ D.b := D.le_of_hasLogBound
+
 /-- The number `300 n_* + t`, with `n_* = nStar D = 2 f t ^ 3`, is at most `D.halfGap = r ^ 8`. -/
 lemma mul_nStar_add_t_le_halfGap : 300 * nStar D + D.t ≤ D.halfGap := D.nat_le_of_hasLogBound
 
+/-- The number `n_* = nStar D = 2 f t ^ 3` is positive. -/
 lemma nStar_pos : 0 < nStar D := D.nat_le_of_hasLogBound
 
 /-- The staircase weight at a column `c` of sign `s c = 1`. The staircase has `k η i` minors of
@@ -560,7 +565,7 @@ lemma abs_conjHolomorphicWeight_le (c : D.RowIndex) :
     D.liftWeight_le_two_mul_b (by grind) τ
   grw [← cast_abs, abs_lowestKType_le (D.hasGap_paramW _ τ).neg param_le, card_rowIndex]
   push_cast
-  linarith [show 2 * D.r ≤ D.b from D.le_of_hasLogBound]
+  linarith [D.two_mul_r_le_b]
 
 /-- For `1 ≤ j ≤ m` and an infinite place `τ`, the weight `kernelWeight j τ` on the basis of `W_j`
 is `K`-dominant for the order `orderW j`. That is, on basis vectors of one sign `D.signsW j`, it
@@ -658,10 +663,12 @@ variable {P : Parameters} {D : Data P}
 /-- The powers of `ϖ = D.piM` are not zero. -/
 instance fact_piM_pow_ne_zero (c : ℕ) : Fact (D.piM ^ c ≠ 0) := ⟨by simp⟩
 
+variable {c : ℕ} [NeZero c]
+
 /-- For c ≠ 0 and a tame character ϑ, the finite places of E dividing the modulus
 `D.twistModulus ϑ c` are exactly the chosen places (`New.Data.IsChosen`) together with the places in
 the set Q of ϑ. -/
-lemma places_twistModulus {c : ℕ} [NeZero c] (ϑ : D.TameChar) :
+lemma places_twistModulus (ϑ : D.TameChar) :
     (D.twistModulus ϑ c).places = {w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q := by
   simp [Rows.places_levelModulus, levelPlaces, range_chosenPlace]
 
@@ -672,7 +679,7 @@ characters of the residue fields, is non-trivial exactly on the finite set of pl
 on rational points, of weight `γ` and tame part `ψ * ϑ.tamePart`, where `ψ` is non-trivial exactly
 at the chosen places. Then `ν` is tame for this modulus: its tame part is non-trivial exactly at the
 places dividing it. -/
-lemma isTameFor_of_hasWeight {c : ℕ} [NeZero c] {ν : AutChar D.E}
+lemma isTameFor_of_hasWeight {ν : AutChar D.E}
     {γ : NumberField.InfinitePlace D.E → ℤ} {ψ : (w : FinPlace D.E) → MulChar (ResField w) ℂ}
     (ϑ : D.Twist) (hν : AutChar.HasWeight ν γ (ψ * ϑ.tamePart))
     (hψ : ∀ w : FinPlace D.E, ψ w ≠ 1 ↔ D.IsChosen w) :
@@ -691,7 +698,7 @@ on the set of places `ϑ.Q`. The modulus `D.twistModulus ϑ c` is the `c`-th pow
 the chosen places times the product of the places in `ϑ.Q`. The character `twistedChiMPow ϑ j` =
 χ^j·ϑ, with χ = `D.chiM` of tame part ω = `D.chiMLocal`, has weight 0 and ramifies exactly at the
 places dividing this modulus, with the character ∏_w ω_w^j ϑ_w of the residue ring. -/
-lemma isTameFor_twistedChiMPow {c : ℕ} [NeZero c] (j : D.LiftIndex) (ϑ : D.Twist) :
+lemma isTameFor_twistedChiMPow (j : D.LiftIndex) (ϑ : D.Twist) :
     Exchange.IsTameFor (D.twistModulus ϑ c) (twistedChiMPow ϑ j) 0
       (Modulus.charOfTamePart (D.twistModulus ϑ c) (D.liftTamePart ϑ j)) := by
   -- the tame part is `D.chiMLocal ^ j * ϑ.tamePart`, and `D.chiMLocal ^ j` is non-trivial exactly
@@ -802,7 +809,7 @@ theorem New.Rows.exists_int_weylRep_invariant_fockPoly_eq_smul_monomial {P : Par
           ← Finsupp.prod_finsetSum_index, prod_prod_type, ← prod_pow_eq_pow_sum, Pi.single_apply,
           ↓ pow_add]
       rw [weight_eq, aeval_monomial, aeval_monomial, prod_δ, prod_δ]
-      simp [borelMul, mul_pow, mul_comm]
+      simpa [borelMul, mul_pow] using mul_comm _ _
     have star_eq (v : WeylIndex n κ → ℤ) : star (Int.cast ∘ v) = (Int.cast ∘ v : _ → ℂ) := by
       ext; simp
     -- `fockPoly` is determined by `toPoly` through the injective renaming `ι`

@@ -11,7 +11,6 @@ public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.GLn.SchurModule.SchurNorm
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.Weil.Unramified.HeckeGL
 
 /-!
@@ -204,15 +203,15 @@ variable {ℓ : ℕ} [ThePrime ℓ] {E n H : Type} [Field E] [EmbeddedNumberFiel
   [DecidableEq n] [Group H] [TopologicalSpace H] {P : FinPlace E → ℂ[X]} {j : H → Gal(Ω/E)}
   {ρ : H →* GL n (PadicAlgCl ℓ)}
 
-/-- For polynomials `D`, `R` over the algebraic closure of `ℚ_ℓ` with `R` monic, if all coefficients
-of `D * R` have absolute value at most `η`, then so do all coefficients of `D`. -/
-lemma norm_coeff_le_of_mul_monic {D R : (PadicAlgCl ℓ)[X]} {η : ℝ} (hR : R.Monic)
-    (h_le : ∀ i : ℕ, ‖(D * R).coeff i‖ ≤ η) (i : ℕ) : ‖D.coeff i‖ ≤ η :=
+/-- For polynomials `D`, `R` over an ultrametric normed field with `R` monic, if all coefficients of
+`D * R` have absolute value at most `η`, then so do all coefficients of `D`. -/
+lemma norm_coeff_le_of_mul_monic {K : Type*} [NormedField K] [IsUltrametricDist K] {D R : K[X]}
+    {η : ℝ} (hR : R.Monic) (h_le : ∀ i : ℕ, ‖(D * R).coeff i‖ ≤ η) (i : ℕ) : ‖D.coeff i‖ ≤ η :=
   -- Gauss's lemma: the sup norm of the coefficients is multiplicative; `R` has a coefficient `1`
   calc ‖D.coeff i‖ = ‖D.coeff i‖ * ‖R.coeff R.natDegree‖ := by simp [hR]
     _ ≤ D.supNorm * R.supNorm :=
       mul_le_mul (D.le_supNorm i) (R.le_supNorm _) (norm_nonneg _) D.supNorm_nonneg
-    _ = (D * R).supNorm := (D.gaussNorm_mul (v := NormedField.toAbsoluteValue (PadicAlgCl ℓ))
+    _ = (D * R).supNorm := (D.gaussNorm_mul (v := NormedField.toAbsoluteValue K)
       isNonarchimedean_norm one_pos R).symm
     _ ≤ η := (supNorm_eq_iSup _).trans_le (ciSup_le h_le)
 
@@ -237,18 +236,23 @@ lemma GaloisRep.Attached.tendsto_charpoly_coeff [PadicIso ℓ] (hρ : Attached P
   -- every point of an ultrametric ball is a centre of it
   rwa [closedBall_eq_of_mem hz, mem_closedBall_iff_norm']
 
+/-- As Frobenius elements tend to `j x`, minus the coefficient of degree `card n - 1` of the
+attached Frobenius polynomials tends to the trace of `ρ x`. -/
+lemma GaloisRep.Attached.tendsto_trace [PadicIso ℓ] [Nonempty n] (hρ : Attached P ρ j) (x : H) :
+    Tendsto (fun y : FrobeniusDatum E ↦ -ιℓ ((P y.place).coeff (Fintype.card n - 1)))
+      (mostFrobeniiAt E (j x)) (𝓝 (ρ x).val.trace) := by
+  rw [Matrix.trace_eq_neg_charpoly_coeff]
+  exact (hρ.tendsto_charpoly_coeff x _).neg
+
 /-- If `ρ` on `H` and `σ` on `G`, of the same rank, are attached to the same system `P` through maps
 `j`, `j'` to `Gal(Ω/E)`, then `ρ x` and `σ y` have the same trace whenever `j x = j' y`. -/
 lemma GaloisRep.Attached.trace_eq [PadicIso ℓ] {G : Type} [Group G] [TopologicalSpace G]
     {j' : G → Gal(Ω/E)} {σ : G →* GL n (PadicAlgCl ℓ)} (hρ : Attached P ρ j) (hσ : Attached P σ j')
     (x : H) {y : G} (hxy : j x = j' y) : (ρ x).val.trace = (σ y).val.trace := by
   -- The localized Frobenius filter is nontrivial by Chebotarev, so its limits are unique.
-  have h_coeff (i : ℕ) : (ρ x).val.charpoly.coeff i = (σ y).val.charpoly.coeff i :=
-    tendsto_nhds_unique (hρ.tendsto_charpoly_coeff x i)
-      (by simpa only [hxy] using hσ.tendsto_charpoly_coeff y i)
-  have h_char : (ρ x).val.charpoly = (σ y).val.charpoly :=
-    AddMonoidAlgebra.ext <| Finsupp.ext h_coeff
-  simp [h_char, trace_eq_sum_roots_charpoly]
+  rcases isEmpty_or_nonempty n with _ | _
+  · simp
+  · exact tendsto_nhds_unique (hρ.tendsto_trace x) (by simpa only [hxy] using hσ.tendsto_trace y)
 
 end New
 
@@ -270,14 +274,15 @@ right translation. `New.scalarFin (Fin 1) (New.divStar x)` is the element `x / s
 open Finset Matrix Fintype Filter Representation New
 open NumberField (InfinitePlace)
 
-/-- The scalars by which elements of a commutative group act on a non-zero vector `f` extend to a
-character of the whole group. -/
-lemma New.exists_character_of_eigenvalues {A V : Type*} [CommGroup A] [AddCommGroup V] [Module ℂ V]
-    (ρ : Representation ℂ A V) {f : V} (hf : f ≠ 0) :
-    ∃ χ : A →* ℂˣ, ∀ (x : A) (c : ℂ), ρ x f = c • f → χ x = c := by
+/-- Let `K` be a field whose group of units is divisible. The scalars in `K` by which elements of a
+commutative group act on a non-zero vector `f` extend to a character of the whole group with values
+in `Kˣ`. -/
+lemma New.exists_character_of_eigenvalues {K A V : Type*} [Field K] [DivisibleBy (Additive Kˣ) ℤ]
+    [CommGroup A] [AddCommGroup V] [Module K V] (ρ : Representation K A V) {f : V} (hf : f ≠ 0) :
+    ∃ χ : A →* Kˣ, ∀ (x : A) (c : K), ρ x f = c • f → χ x = c := by
   -- On the subgroup `H` of pairs `(x, c)` with `ρ x f = c • f`, `c` is determined by `x`; since
-  -- `ℂˣ` is divisible, the second projection extends to a character of `A`.
-  let H : Subgroup (A × ℂˣ) :=
+  -- `Kˣ` is divisible, the second projection extends to a character of `A`.
+  let H : Subgroup (A × Kˣ) :=
     { carrier := {p | ρ p.1 f = p.2 • f}
       mul_mem' := fun {p q} (hp : ρ p.1 f = p.2 • f) (hq : ρ q.1 f = q.2 • f) ↦ by
         simp [hp, hq, smul_smul, mul_comm]
@@ -285,10 +290,10 @@ lemma New.exists_character_of_eigenvalues {A V : Type*} [CommGroup A] [AddCommGr
       inv_mem' := fun {p} (hp : ρ p.1 f = p.2 • f) ↦ by
         simp [inv_apply_eq_iff, hp, smul_smul] }
   have h_ker (a : H) (ha : a.val.1 = 1) : a.val.2 = 1 := by
-    have h_act : ρ a.val.1 f = (a.val.2 : ℂ) • f := a.prop
+    have h_act : ρ a.val.1 f = (a.val.2 : K) • f := a.prop
     exact Units.ext ((smul_left_inj hf).mp (by simp [← h_act, ha]))
-  obtain ⟨χ, -, hχ⟩ : ∃ χ : A →* ℂˣ, ⊥ ≤ χ.ker ∧ ∀ a : H, χ a.val.1 = a.val.2 :=
-    exists_monoidHom_extend (.domRestrict (.fst A ℂˣ) H) (.domRestrict (.snd A ℂˣ) H) ⊥ h_ker
+  obtain ⟨χ, -, hχ⟩ : ∃ χ : A →* Kˣ, ⊥ ≤ χ.ker ∧ ∀ a : H, χ a.val.1 = a.val.2 :=
+    exists_monoidHom_extend (.domRestrict (.fst A Kˣ) H) (.domRestrict (.snd A Kˣ) H) ⊥ h_ker
   refine ⟨χ, fun x c hc ↦ ?_⟩
   have hc_ne : c ≠ 0 := fun h ↦ hf (by simpa [h, hc] using (ρ.inv_self_apply x f).symm)
   exact congrArg Units.val (hχ ⟨(x, .mk0 c hc_ne), hc⟩)
@@ -420,10 +425,6 @@ lemma New.GaloisRep.Attached.exists_det_eq_avatar {E : Type} [Field E] [CMType E
     have h_coeff : heckeCoeff χ ∅ y.place = -(P y.place).coeff 0 := by
       simpa [heckeCoeff] using hθ.apply_uniformizer hw _ (v_uniformizer y.place) hQ
     rw [h_av, h_coeff, map_neg]
-  have h_det : (r g).val.det = -(r g).val.charpoly.coeff 0 := by
-    simpa using det_eq_sign_charpoly_coeff (r g).val
-  have h_lim : Tendsto (fun y : FrobeniusDatum E ↦ -ιℓ ((P y.place).coeff 0)) (mostFrobeniiAt E g)
-      (nhds (θ.avatar g).val) :=
-    (tendsto_mostFrobeniiAt fun s ↦ (θ.avatar s).val).congr' (h_frob.filter_mono inf_le_left)
-  rw [h_det]
-  exact tendsto_nhds_unique (hr.tendsto_charpoly_coeff g 0).neg h_lim
+  simpa [Matrix.det_fin_one, Matrix.trace_fin_one] using
+    (tendsto_nhds_unique_of_eventuallyEq (tendsto_mostFrobeniiAt fun s ↦ (θ.avatar s).val)
+      (hr.tendsto_trace g) (h_frob.filter_mono inf_le_left)).symm

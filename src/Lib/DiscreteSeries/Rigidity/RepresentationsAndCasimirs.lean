@@ -1,10 +1,6 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
-public import Mathlib.Order.CompletePartialOrder
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import Mathlib.RingTheory.PiTensorProduct
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
 
 /-!
@@ -128,21 +124,25 @@ vectors `β` with `o ⬝ᵥ β ≤ 0` for every integer vector `o` that strictly
 def HCParam.rootCone : Set (n → ℤ) :=
   {β : n → ℤ | ∀ o : n → ℤ, (∀ i j : n, l j < l i → o i < o j) → o ⬝ᵥ β ≤ 0}
 
+namespace GlModule
+
 /-- The maps c(g) : M → X form a coefficient map for ρ: for Y in Lie U(J), the derivative of
 t ↦ c(g exp tY)v is c(g exp tY)(ρ(Y)v). -/
-def GlModule.IsCoeffMap (c : U J → M →ₗ[ℂ] X) : Prop :=
+def IsCoeffMap (c : U J → M →ₗ[ℂ] X) : Prop :=
   ∀ (g : U J) (Y : unitaryLie J) (v : M) (t : ℝ),
     HasDerivAt (fun s : ℝ ↦ c (g * expU (s • Y)) v) (c (g * expU (t • Y)) (ρ Y v)) t
 
 /-- For a relation r on indices, the endomorphism Σ E_ab E_ba of a gl_n-module, summed over the
 pairs (a,b) with r(a,b). -/
-def GlModule.casimir (r : n → n → Prop) [DecidableRel r] : End ℂ M :=
+def casimir (r : n → n → Prop) [DecidableRel r] : End ℂ M :=
   ∑ a : n, ∑ b : n with r a b, ρ.E a b * ρ.E b a
 
 variable (ε) in
 /-- The Casimir operator of K: the endomorphism Σ E_ab E_ba of a gl_n-module, summed over the
 index pairs with ε_a = ε_b. -/
-abbrev GlModule.casimirK : End ℂ M := ρ.casimir fun a b ↦ ε a = ε b
+abbrev casimirK : End ℂ M := ρ.casimir fun a b ↦ ε a = ε b
+
+end GlModule
 
 end New
 
@@ -459,7 +459,7 @@ theorem HCParam.IsKHighest.sum_card_sq_add_mul_nonneg {x : H} (h_unitary : IsUni
       linear_combination (l.lowestKType a + ν a) * two_mul_lowestKType hg a
     have h_twoRho_sq : twoRho l ⊤ a ^ 2 ≤ Fintype.card n ^ 2 := by
       grw [(sq_abs _).ge, abs_twoRho_le]
-    nlinarith [sq_nonneg (l a - 2 * l.lowestKType a), sq_nonneg (Fintype.card n : ℤ)]
+    linarith [sq_nonneg (l a - 2 * l.lowestKType a), sq_nonneg (Fintype.card n : ℤ)]
   rify at h_entry_le ⊢
   calc (0 : ℝ) ≤ ∑ a : n, (c a : ℝ) - l.casimirValue := sub_nonneg.2 h_value_le
     _ ≤ ∑ a : n, ((Fintype.card n : ℝ) ^ 2 + ν a * (ν a + l a)) := by

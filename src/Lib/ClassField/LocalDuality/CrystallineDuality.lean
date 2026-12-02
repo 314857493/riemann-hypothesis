@@ -141,6 +141,7 @@ section Projections
 
 variable {F K U Y}
 
+/-- The representation of a lattice in the class is admissible for `nearOne Γ ⊔ F`. -/
 lemma InClass.isAdmissible (h : InClass F K U Y) : IsAdmissible Y.ρ (nearOne Γ ⊔ F) := h.left
 
 /-- The jumps of a lattice in the class at the embedding `g` lie in `U g`. -/
@@ -301,7 +302,7 @@ lemma InClass.of_jointly_injective [IsDomain O] {ι : Type*} [Finite ι] {M : ι
     (h : ∀ a : ι, InClass F K U (M a)) (f : ∀ a : ι, Y →ₗ[O] M a)
     (hf : ∀ (a : ι) (g : Γ) (x : Y), f a (Y.ρ g x) = (M a).ρ g (f a x))
     (h_inj : ∀ x : Y, (∀ a : ι, f a x = 0) → x = 0) : InClass F K U Y := by
-  have := Fintype.ofFinite ι
+  let := Fintype.ofFinite ι
   refine ⟨?_, fun g u hu ↦ ?_, fun s Q hK hs ↦ ?_⟩
   · exact .of_jointly_injective le_sup_left (fun a ↦ (h a).isAdmissible) (fun a ↦ f a)
       (fun a ↦ .of_forall (hf a)) h_inj
@@ -521,15 +522,15 @@ lemma Period.exists_dual_reduction (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) {
     -- `x` is in the kernel when all values `b x y` are divisible by `ℓᵐ`, and a linear form all
     -- of whose values are divisible by `ℓᵐ` is `ℓᵐ` times a linear form
     have h_ker_iff : x ∈ r.ker ↔ ∀ y : L, ∃ a : ℤ_[ℓ], a * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
-      simp [u, ext_iff, hq_surj.forall, hr, zmodPowToUnits, (rootPowHom ..).property,
-        map_eq_zero_iff, ← RingHom.mem_ker, ker_toZModPow, mem_span_singleton]
+      simp [u, ext_iff, hq_surj.forall, hr, map_eq_zero_iff, zmodPowToUnits_injective,
+        Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
     have h_mult_iff : x ∈ pPowMultiples L' m ↔
         ∃ f : Dual ℤ_[ℓ] L, ∀ y : L, f y * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
       simp [b.symm.surjective.exists, ← b.injective.eq_iff, ext_iff, mul_comm (_ ^ m)]
     rw [h_ker_iff, h_mult_iff]
     refine ⟨fun hx ↦ ?_, fun ⟨f, hf⟩ y ↦ ⟨f y, hf y⟩⟩
     -- divide `b x` by `ℓᵐ`: multiplication by `ℓᵐ ≠ 0` is injective on `ℤ_[ℓ]`
-    have h_inj : Injective (mulRight ℤ_[ℓ] ((ℓ : ℤ_[ℓ]) ^ m)) := mul_left_injective₀ out
+    have h_inj : Function.Injective (mulRight ℤ_[ℓ] ((ℓ : ℤ_[ℓ]) ^ m)) := mul_left_injective₀ out
     exact ⟨(b x).codRestrictOfInjective _ h_inj hx, codRestrictOfInjective_comp_apply _ _ h_inj hx⟩
   refine ⟨r, hr, hr_ker, r.range_eq_top.mp (eq_top_of_card_eq _ ?_)⟩
   -- `L' / ℓᵐ` and the dual of `V` both have the order of `V`
@@ -682,7 +683,7 @@ lemma Period.card_quotient_span_localFieldOf :
 
 /-- For an additive map `f` and a subgroup `H` of its source, the size of the range of `f` divides
 the size of the image of `H` times the index of `H`. -/
-lemma Period.card_range_dvd_card_map_mul_index {A B : Type} [AddCommGroup A] [AddCommGroup B]
+lemma Period.card_range_dvd_card_map_mul_index {A B : Type*} [AddGroup A] [AddGroup B]
     (f : A →+ B) (H : AddSubgroup A) : Nat.card f.range ∣ Nat.card (H.map f) * H.index := by
   calc Nat.card f.range = f.ker.index := (index_ker f).symm
     _ ∣ (f.ker ⊓ H).index := index_dvd_of_le inf_le_left
@@ -798,7 +799,7 @@ elements of `A` and of `S` are continuous cocycles orthogonal to `H` under the c
 from `b` modulo `ℓᵐ`, then `[S : S ∩ A]` divides `[Z_f(L') : H ∩ Z_f(L')]`.
 
 One divisibility in Bloch–Kato duality for crystalline classes. -/
-lemma Period.IsPotentiallyCrystalline.relIndex_dvd_of_orthogonal [IsTopologicalGroup Γ]
+lemma Period.IsPotentiallyCrystalline.relIndex_dvd_of_orthogonal
     (hj : IsOpenEmbedding 𝒥.toGp)
     (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
     (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)

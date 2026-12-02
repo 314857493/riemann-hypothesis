@@ -36,12 +36,16 @@ open LevelPlaces.LevelForm
 
 variable {P : Parameters} {D : Data P}
 
+section LastResidueLevel
+
+variable (ϑ : D.TameChar)
+
 /-- Let `ϑ` be a tame character. Its level places, listed by `placeAt`, are the chosen places and
 the places of `Q`. The left side is the group of elements of the finite adelic unitary group of
 `Y_m` that are integral at every finite place and whose reductions lie in `lastResidueLevel ϑ`, that
 is, are `1` at the chosen places and block upper triangular at the places of `Q`. It lies in
 `D.chosenLevel`, the integral elements that reduce to `1` at every chosen place. -/
-lemma levelOf_lastResidueLevel_le_chosenLevel (ϑ : D.TameChar) :
+lemma levelOf_lastResidueLevel_le_chosenLevel :
     levelOf (D.levelPlaces ϑ).placeAt (lastResidueLevel ϑ) ≤ D.chosenLevel := by
   refine Subgroup.map_mono fun k hk ↦ ?_
   rw [Subgroup.mem_comap, Subgroup.mem_bot]
@@ -53,10 +57,12 @@ elements that reduce to `1` at the chosen places and to a block upper triangular
 places of `Q`. Then `K` is sufficiently small: for every `g`, the stabiliser
 `classAut Γ K g = Γ ∩ gKg⁻¹` of the coset `gK` in the group `Γ = stdRatPoints` of rational points is
 trivial. -/
-lemma classAut_lastResidueLevel_eq_bot (ϑ : D.TameChar) (g : Gf D.E (D.Y D.m)) :
+lemma classAut_lastResidueLevel_eq_bot (g : Gf D.E (D.Y D.m)) :
     classAut stdRatPoints (levelOf (D.levelPlaces ϑ).placeAt (lastResidueLevel ϑ)) g = ⊥ := by
   have h_card : Fintype.card (D.Y D.m) ≤ 2 * D.n D.m := by linarith [D.card_Y_le le_rfl]
   exact D.classAut_eq_bot_of_le_chosenLevel (levelOf_lastResidueLevel_le_chosenLevel ϑ) h_card g
+
+end LastResidueLevel
 
 variable (D) in
 /-- The target forms `D.targetForms` as a twisted lattice. Its twists are the `m`-fold twists `ϑ`:
@@ -75,7 +81,7 @@ def targetLattice : TwistedLattice D.targetForms D.MFoldTwist where
   lattice (_ : D.MFoldTwist) (ι : PrimePadicIso) := integralForms ι.place
   norm_inner_le_one {ϑ} ι _ φ hφ φ' hφ' := by
     -- The place of `ῑ` is that of `ι` composed with complex conjugation.
-    have hφ_conj : φ ∈ integralForms ⟨ι.place.ιₚ.comp (starRingEnd ℂ)⟩ := hφ
+    have hφ_conj : φ ∈ integralForms ι.place.conj := hφ
     have h_card (g : Gf D.E (D.Y D.m)) : Nat.card (classAut stdRatPoints
         (levelOf (D.levelPlaces ϑ.toTameChar).placeAt (lastResidueLevel ϑ.toTameChar)) g) ∣ 1 := by
       rw [classAut_lastResidueLevel_eq_bot, Subgroup.card_bot]

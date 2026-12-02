@@ -1,12 +1,13 @@
 module
 
 import Mathlib.Analysis.Matrix.Order
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar
 public import Lib.General.LinearAlgebra.MatricesNearIdentity
 
 /-!
 # Steep parameters and the setting of Laplace's method
 
-This file begins the localization near the compact subgroups. It concerns a group `S` that maps to
+This file begins the localization near the compact subgroups. It concerns a monoid `S` that maps to
 `U(ε) × U(η)`, for two vectors of signs `ε` and `η`, together with the parameters of two discrete
 series. Let `μ` and `μ'` be the diagonal matrices of the weights of their lowest `K`-types. Among
 other properties, the function `φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))` of the image `(g, g')` of
@@ -48,21 +49,14 @@ matrix. -/
 lemma exists_unitary_mul_posSemidef {X : Type} [Fintype X] [DecidableEq X] {a : Matrix X X ℂ}
     (ha : IsUnit a) :
     ∃ k ∈ unitaryGroup X ℂ, ∃ z : Matrix X X ℂ, z.PosSemidef ∧ a = k * z := by
-  let z : Matrix X X ℂ := CFC.abs a
-  have hz : z.PosSemidef := (CFC.abs_nonneg a).posSemidef
-  have hz_sq : z * z = aᴴ * a := CFC.abs_mul_abs a
-  have hz_det : IsUnit z.det := (isUnit_iff_isUnit_det z).1
-    (isUnit_of_mul_isUnit_left (y := z) (by simpa [hz_sq] using ha.star.mul ha))
-  refine ⟨a * z⁻¹, mem_unitaryGroup_iff'.2 ?_, z, hz,
-    (nonsing_inv_mul_cancel_right _ _ hz_det).symm⟩
-  calc star (a * z⁻¹) * (a * z⁻¹) = z⁻¹ * (z * z) * z⁻¹ := by
-        simp [hz_sq, star_eq_conjTranspose, hz.isHermitian.inv.eq, mul_assoc]
-    _ = 1 := by rw [nonsing_inv_mul_cancel_left _ _ hz_det, mul_nonsing_inv _ hz_det]
+  obtain ⟨u, rfl⟩ := ha
+  exact ⟨u.polarUnitary, u.polarUnitary.property, CFC.abs (u : Matrix X X ℂ),
+    (CFC.abs_nonneg _).posSemidef, u.polarUnitary_mul_sqrt_star_mul.symm⟩
 
 open Norms.Frobenius
 
 variable {n m X S : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X]
-  [DecidableEq X] [Group S] {ε : n → ℤˣ} (l : HCParam ε) {η : m → ℤˣ} (k : HCParam η)
+  [DecidableEq X] [Monoid S] {ε : n → ℤˣ} (l : HCParam ε) {η : m → ℤˣ} (k : HCParam η)
   (j : S →* USign ε × USign η) (τ : X → m) (B : ℝ) {M : ℕ} (e : X ⊕ Fin M ≃ n) (φ : S → ℂ)
 
 /-! ### The setting of Laplace's method -/

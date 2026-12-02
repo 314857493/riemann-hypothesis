@@ -113,14 +113,16 @@ translations preserve the set `O`. -/]
 def HasStableLifts (π : Z →* G) (O : Set Z) : Prop :=
   ∀ h : G, ∃ g : Z, π g = h ∧ (∀ x : Z, g * x ∈ O ↔ x ∈ O) ∧ ∀ x : Z, x * g ∈ O ↔ x ∈ O
 
+variable (μ : Measure Z) [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant]
+
 /-- Let `μ` be a bi-invariant measure on `Z`, `π : Z →* G` measurable, and `O` a measurable set
 preserved by the translations by suitable lifts of the elements of `G` (`New.HasStableLifts`). Then
 the pushforward of `μ.restrict O` gives every two-sided translate of a measurable set `S` the
 measure `μ (π ⁻¹' S ∩ O)`. -/
 @[to_additive]
-lemma map_restrict_apply_preimage_mul_mul (μ : Measure Z) [μ.IsMulLeftInvariant]
-    [μ.IsMulRightInvariant] {π : Z →* G} (hπ : Measurable π) {O : Set Z} (hO : MeasurableSet O)
-    (h_lift : HasStableLifts π O) (a b : G) {S : Set G} (hS : MeasurableSet S) :
+lemma map_restrict_apply_preimage_mul_mul {π : Z →* G} (hπ : Measurable π) {O : Set Z}
+    (hO : MeasurableSet O) (h_lift : HasStableLifts π O) (a b : G) {S : Set G}
+    (hS : MeasurableSet S) :
     (μ.restrict O).map π ((fun x : G ↦ a * x * b) ⁻¹' S) = μ (π ⁻¹' S ∩ O) := by
   -- Translate by lifts `g` of `a` and `g'` of `b`, which preserve `O` and `μ`.
   obtain ⟨g, rfl, hg_left, -⟩ := h_lift a
@@ -135,24 +137,22 @@ lemma map_restrict_apply_preimage_mul_mul (μ : Measure Z) [μ.IsMulLeftInvarian
 /-- Let `μ` be a bi-invariant measure on `Z`, `π : Z →* G` measurable, and `O` a measurable set
 with `New.HasStableLifts π O`. Then the pushforward of `μ.restrict O` is left invariant. -/
 @[to_additive]
-lemma isMulLeftInvariant_map_restrict (μ : Measure Z) [μ.IsMulLeftInvariant]
-    [μ.IsMulRightInvariant] {π : Z →* G} (hπ : Measurable π) {O : Set Z} (hO : MeasurableSet O)
-    (h_lift : HasStableLifts π O) : ((μ.restrict O).map π).IsMulLeftInvariant := by
+lemma isMulLeftInvariant_map_restrict {π : Z →* G} (hπ : Measurable π) {O : Set Z}
+    (hO : MeasurableSet O) (h_lift : HasStableLifts π O) :
+    ((μ.restrict O).map π).IsMulLeftInvariant := by
   refine (forall_measure_preimage_mul_iff _).1 fun a S hS ↦ ?_
   rw [map_apply hπ hS, restrict_apply' hO]
   simpa using map_restrict_apply_preimage_mul_mul μ hπ hO h_lift a 1 hS
 
-variable [MeasurableInv G]
+variable [MeasurableInv G] [SFinite μ] (η : Measure G) [SFinite η] [η.IsMulLeftInvariant]
 
 /-- Let `μ` be an s-finite bi-invariant measure on `Z`, `η` an s-finite left invariant measure on
 `G`, `π : Z →* G` measurable, `O` a measurable set with `New.HasStableLifts π O`, and `K`
 measurable in `G`. Then `η K` times the pushforward of `μ.restrict O` equals `μ (π ⁻¹' K ∩ O)`
 times `η.inv`, the image of `η` under inversion. -/
 @[to_additive measure_smul_map_restrict_eq_smul_neg]
-lemma measure_smul_map_restrict_eq_smul_inv (μ : Measure Z) [SFinite μ] [μ.IsMulLeftInvariant]
-    [μ.IsMulRightInvariant] (η : Measure G) [SFinite η] [η.IsMulLeftInvariant] {π : Z →* G}
-    (hπ : Measurable π) {O : Set Z} (hO : MeasurableSet O) (h_lift : HasStableLifts π O)
-    {K : Set G} (hK : MeasurableSet K) :
+lemma measure_smul_map_restrict_eq_smul_inv {π : Z →* G} (hπ : Measurable π) {O : Set Z}
+    (hO : MeasurableSet O) (h_lift : HasStableLifts π O) {K : Set G} (hK : MeasurableSet K) :
     η K • (μ.restrict O).map π = μ (π ⁻¹' K ∩ O) • η.inv := by
   -- The pushforward `ν` is left invariant and gives all right translates of `K` the same measure.
   set ν : Measure G := (μ.restrict O).map π
@@ -168,10 +168,8 @@ lemma measure_smul_map_restrict_eq_smul_inv (μ : Measure Z) [SFinite μ] [μ.Is
 `G`, `π : Z →* G` measurable, `O` a measurable set with `New.HasStableLifts π O`, and `K`
 measurable in `G`. Then `μ (π ⁻¹' K ∩ O)` times `η.inv`, the image of `η` under inversion, is left
 invariant. -/
-lemma isMulLeftInvariant_measure_smul_inv (μ : Measure Z) [SFinite μ] [μ.IsMulLeftInvariant]
-    [μ.IsMulRightInvariant] (η : Measure G) [SFinite η] [η.IsMulLeftInvariant] {π : Z →* G}
-    (hπ : Measurable π) {O : Set Z} (hO : MeasurableSet O) (h_lift : HasStableLifts π O)
-    {K : Set G} (hK : MeasurableSet K) :
+lemma isMulLeftInvariant_measure_smul_inv {π : Z →* G} (hπ : Measurable π) {O : Set Z}
+    (hO : MeasurableSet O) (h_lift : HasStableLifts π O) {K : Set G} (hK : MeasurableSet K) :
     (μ (π ⁻¹' K ∩ O) • η.inv).IsMulLeftInvariant := by
   rw [← measure_smul_map_restrict_eq_smul_inv μ η hπ hO h_lift hK]
   have := isMulLeftInvariant_map_restrict μ hπ hO h_lift
@@ -241,13 +239,6 @@ end ScalingFactor
 variable {n R : Type _} [Fintype n] [DecidableEq n] [CommRing R] [TopologicalSpace R]
   [IsTopologicalRing R] [LocallyCompactSpace R]
 
-/-- The action of invertible matrices on vectors is jointly continuous. -/
-instance : ContinuousSMul (GL n R) (n → R) where
-  continuous_smul := by
-    -- unfold the action to multiplication of a matrix by a vector
-    unfold_projs
-    fun_prop
-
 /-- Each invertible matrix acts continuously on vectors. -/
 instance : ContinuousConstSMul (GL n R) (n → R) := inferInstance
 
@@ -313,15 +304,14 @@ lemma genIndex_det_eq_one (hO_open : IsOpen (O : Set R)) (hO_compact : IsCompact
 lemma distribHaarChar_eq_one_of_mem_intGL (hO_open : IsOpen (O : Set R))
     (hO_compact : IsCompact (O : Set R)) {k : GL n R} (hk : k ∈ intGL n O) :
     distribHaarChar (n → R) k = 1 := by
-  -- `k` preserves the compact open subgroup `L` of vectors with entries in `O`, so both indices
-  -- in `inv_distribHaarChar_eq_relIndex_div` are `1`.
-  let L : AddSubgroup (n → R) := (intVectors O n).toAddSubgroup
-  have h_stab : k⁻¹ • L = L :=
-    AddSubgroup.ext fun v ↦ mem_inv_pointwise_smul_iff.trans (mulVec_mem_intVectors_iff hk)
-  have h_div : (distribHaarChar (n → R) k⁻¹ : ℝ)⁻¹ = (k⁻¹ • L).relIndex L / L.relIndex (k⁻¹ • L) :=
-    inv_distribHaarChar_eq_relIndex_div L (isOpen_intVectors hO_open)
-      (isCompact_pi_infinite fun _ ↦ hO_compact) k⁻¹
-  simpa [h_stab] using h_div
+  borelize R
+  -- `k` preserves the compact open lattice, so its finite positive Haar measure forces scale one.
+  refine distribHaarChar_eq_of_measure_smul_eq_mul
+    ((isOpen_intVectors hO_open).measure_ne_zero addHaar ⟨0, zero_mem (intVectors O n)⟩)
+    (isCompact_pi_infinite fun _ ↦ hO_compact).measure_ne_top ?_
+  have h_stab : k • (intVectors O n : Set (n → R)) = intVectors O n :=
+    Set.ext fun _ ↦ mem_smul_set_iff_inv_smul_mem.trans (mulVec_mem_intVectors_iff (inv_mem hk))
+  simp [h_stab]
 
 /-- The diagonal matrix `diagGL d` with unit entries `d i` scales Haar measure on `n → R` by the
 product of the factors by which the `d i` scale Haar measure on `R`. -/
