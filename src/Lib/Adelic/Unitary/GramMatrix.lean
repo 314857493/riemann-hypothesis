@@ -89,6 +89,17 @@ lemma conjTranspose_map_toAdele {m k : Type*} (a : Matrix m k E) :
     (a.map toAdele)ᴴ = aᴴ.map toAdele := by
   exact (conjTranspose_map _ fun x ↦ (star_toAdele x).symm).symm
 
+/-- At an infinite place `w`, the adelic pairing `xᴴ (stdForm E s) y` of two rectangular frames
+is the pairing of their components for the sign matrix. -/
+theorem conjTranspose_map_evalInf_mul_signMatrix_mul {E n : Type*} {s : n → ℤˣ} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {p q : Type*} (w : InfinitePlace E)
+    (x : Matrix n p (𝔸 E)) (y : Matrix n q (𝔸 E)) :
+    (x.map (evalInf w))ᴴ * (signMatrix s * y.map (evalInf w)) =
+      (xᴴ * (stdForm E s * y)).map (evalInf w) := by
+  have h_form : (stdForm E s).map (evalInf w) = signMatrix s := by simp [stdForm, signMatrix]
+  have h_star : xᴴ.map (evalInf w) = (x.map (evalInf w))ᴴ := rfl
+  rw [Matrix.map_mul, Matrix.map_mul, h_form, h_star]
+
 namespace Space
 /-- At the infinite place `w` the frame `V.x` carries the form `V.J` to the diagonal matrix of the
 signs `s`. -/

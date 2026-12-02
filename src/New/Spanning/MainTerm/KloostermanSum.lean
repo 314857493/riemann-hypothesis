@@ -154,19 +154,6 @@ private lemma kloosterman_mem_congruenceSubgroup_iff {s x y u u' : T.G}
     ← inv_mul_mem_congruenceSubgroup_iff hs]
   simp [mul_assoc]
 
-end PlaceData
-
-omit [IsHermitianUnit T.splitGram] in
-/-- For a unit `g` let `K(g)` be the subgroup of points integral over `P.integers` and congruent to
-`1` modulo `g`. The finite Bessel function `extendedBesselChar g` is constant on the cosets
-`y K(g)`: if `y⁻¹ z` lies in `K(g)`, it takes the same value at `z` as at `y`. -/
-lemma IntegralPlace.extendedBesselChar_eq_of_inv_mul_mem {g : Aˣ} {y z : T.G}
-    (hyz : y⁻¹ * z ∈ unitaryLevel P.integers g T.splitGram) :
-      extendedBesselChar g z = extendedBesselChar g y := by
-  rw [← extendedBesselChar_mul_of_mem_unitaryLevel (y := y) hyz, mul_inv_cancel_left]
-
-namespace PlaceData
-
 /-- Let `K(M) = F.congruenceSubgroup` be the principal congruence subgroup of level
 `M = F.levelUnit`. For `x : T.G` and `s` in the normalizer of `K(M)`, if two pairs `w₁`, `w₂` in
 `F.UnipotentCosets × F.UnipotentCosets` satisfy `s⁻¹ * (w₁.1.out⁻¹ * x * w₁.2.out) ∈ K(M)`,

@@ -246,8 +246,7 @@ lemma toAlgForm_formRep [V.IsStd] (h : IsHCParam (n := n) κ e l) (a : Gf E n)
     (y : V.Form (typeKernel l s)) :
     V.toAlgForm h (V.formRep (typeKernel l s) a y) = algFormRep κ e a (V.toAlgForm h y) := by
   -- Apply the inverse `ofAlgForm`, which commutes with right translation.
-  apply (V.toAlgForm h).symm.injective
-  refine (LinearEquiv.symm_apply_apply _ _).trans (Subtype.ext (funext fun g ↦ ?_))
+  refine (V.toAlgForm h).eq_symm_apply.mp (Subtype.ext (funext fun g ↦ ?_))
   calc y.val (g * (1, a)) = ofAlgForm l s (V.toAlgForm h y) (g * (1, a)) :=
       (congrFun (ofAlgForm_toAlgForm h y) _).symm
     _ = ofAlgForm l s (algFormRep κ e a (V.toAlgForm h y)) g :=
