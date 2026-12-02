@@ -592,7 +592,6 @@ lemma abs_log_mainSecondMoment_div_identitySecondMoment_sub_le :
   have M_pos : 0 < D.M := pos D.M
   have deg_pos : 0 < D.filling.besselDegree := D.filling.besselDegree_pos
   have rd_pos : 0 < rootDiscr D.E := rootDiscr_pos D.E
-  have dim_pos : 0 < Fintype.card D.filling.BesselCoord := card_pos
   have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
   have mass_r_pos : 0 < mass D.E D.r := mass_pos D.E D.r
   have h_order : (D.filling.unipotentOrder : ℝ) =

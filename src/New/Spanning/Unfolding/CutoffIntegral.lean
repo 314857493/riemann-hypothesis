@@ -196,7 +196,6 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
   · -- For c ≠ d one of the two entries is free, hence zero; for c = d the entry is real.
     have h_skew : starRingEnd ℂ (U' (inl c) (eStar d)) + U' (inl d) (eStar c) = 0 := by
       simpa [h_col] using h_unitary
-    have had : a < d := by simpa [BesselIndex.level] using hk
     suffices U' (inl d) (eStar c) = 0 by simpa
     grind [conj_eq_iff_im, IsFreeEntry]
   · simpa [h_col] using h_unitary
