@@ -69,10 +69,15 @@ lemma smul_eq_self_iff_eq_one {v : P.Φ s} {w : FinPlace (P.E s)}
     frobElem_eq_one hp_mod]
   simp
 
+section SplitPlace
+
+variable {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d])
+  (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
+include hp_mod hp_mem
+
 /-- If `p ≡ 1` modulo `q₁ d` is prime, every finite place `w` of `E` above `p` has absolute norm
 `w.q = p`. -/
-lemma q_eq_of_modEq_one {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d])
-    (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) : w.q = p := by
+lemma q_eq_of_modEq_one : w.q = p := by
   rw [q_eq_pow_orderOf_frobElem hp_mem (not_dvd_q₁_mul_d_of_modEq_one hp_mod),
     frobElem_eq_one hp_mod, orderOf_one, pow_one]
 
@@ -80,8 +85,7 @@ lemma q_eq_of_modEq_one {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s *
 be a finite place of `E` above a prime `p ≡ 1` modulo `P.q₁ s * P.d`. Let `a` in `𝓞 E` satisfy
 `a * star a = p * c`, with `c` a natural number prime to `p`. Then `w` contains exactly one of `a`
 and `star a`. -/
-lemma star_mem_iff_notMem {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d])
-    (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) {a : 𝓞 (P.E s)} {c : ℕ}
+lemma star_mem_iff_notMem {a : 𝓞 (P.E s)} {c : ℕ}
     (h_norm : a * star a = p * c) (h_coprime : p.Coprime c) :
     star a ∈ w.asIdeal ↔ a ∉ w.asIdeal := by
   have norm_mem : a * star a ∈ w.asIdeal := by simpa [h_norm] using mul_mem_right _ _ hp_mem
@@ -97,8 +101,7 @@ lemma star_mem_iff_notMem {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s
 Let `p ≡ 1` modulo `P.q₁ s * P.d` be prime. Let `a` in `𝓞 E` satisfy `a * star a = p * c`, with `c`
 a natural number prime to `p`. A finite place `w` of `E` above `p` that divides `a` divides it
 exactly once: `w.intValuation a = exp (-1)`. -/
-lemma intValuation_eq_of_mul_star {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d])
-    (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) {a : 𝓞 (P.E s)} {c : ℕ}
+lemma intValuation_eq_of_mul_star {a : 𝓞 (P.E s)} {c : ℕ}
     (h_norm : a * star a = p * c) (h_coprime : p.Coprime c) (ha_mem : a ∈ w.asIdeal) :
     w.intValuation a = WithZero.exp (-1) := by
   -- in `a * star a = p * c`, both `star a` and `c` are units at `w`
@@ -110,6 +113,8 @@ lemma intValuation_eq_of_mul_star {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD 
     _ = w.intValuation p := by simp [h_norm, val_c]
     _ = WithZero.exp (-1) := intValuation_natCast_eq_exp_neg_one hp_mem
       (not_dvd_q₁_mul_d_of_modEq_one hp_mod)
+
+end SplitPlace
 
 /-- Let `E = P.E s`, the field generated over `K` by a primitive `P.q₁ s`-th root of unity. Let `w`
 be a finite place of `E` above a prime `p ≡ 1` modulo `P.q₁ s * P.d`. Let `u` and `v` be infinite
