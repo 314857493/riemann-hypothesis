@@ -186,13 +186,17 @@ lemma exists_galois_restrict [IsProGalois Γ' L Ω']
 variable {Γ Γ'} [Algebra K L] [Algebra L Ω] [MulSemiringAction Γ' Ω] [IsScalarTower K L Ω]
   [J : IsProGalois Γ' L Ω] (φ : Γ' →* Γ)
 
+section ActionCompatible
+
+variable (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x)
+include hφ
+
 include J in
 omit [Algebra K L] [IsScalarTower K L Ω] in
 /-- For `K ⊆ Ω`, `L ⊆ Ω` with profinite Galois groups `Γ` of `Ω / K` (`G`) and `Γ'` of `Ω / L`
 (`J`), a homomorphism `φ: Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` (such as
 `AlgEquiv.restrictScalarsHom`) is a closed embedding. -/
-lemma isClosedEmbedding_of_smul_eq_smul (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) :
-    IsClosedEmbedding φ := by
+lemma isClosedEmbedding_of_smul_eq_smul : IsClosedEmbedding φ := by
   -- `φ` is injective because `Γ'` acts faithfully on `Ω`.
   have h_inj : Injective φ := fun g g' h_eq ↦
     J.faithful.eq_of_smul_eq_smul fun x ↦ by rw [← hφ, h_eq, hφ]
@@ -203,7 +207,7 @@ omit [Algebra K L] [IsScalarTower K L Ω] in
 /-- For `K ⊆ Ω`, `L ⊆ Ω` with Galois groups `Γ` of `Ω / K` and `Γ'` of `Ω / L`, the range of a
 homomorphism `φ: Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` is the subgroup of `Γ` fixing
 `L` pointwise. -/
-lemma range_eq_fixingSubgroup_of_smul_eq_smul (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) :
+lemma range_eq_fixingSubgroup_of_smul_eq_smul :
     φ.range = fixingSubgroup Γ (Set.range (algebraMap L Ω)) := by
   refine le_antisymm ?_ fun g hg ↦ ?_
   · -- The image of `φ` fixes `L`, since `Γ'` does.
@@ -219,14 +223,15 @@ lemma range_eq_fixingSubgroup_of_smul_eq_smul (hφ : ∀ (g : Γ') (x : Ω), φ 
 /-- For `K ⊆ L ⊆ Ω` with Galois groups `Γ` of `Ω / K` and `Γ'` of `Ω / L`, the range of a
 homomorphism `φ : Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` has index `[L : K]` in `Γ`
 (both sides are `0` if the degree is infinite). -/
-lemma index_range_eq_finrank_of_smul_eq_smul (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) :
-    φ.range.index = finrank K L := by
+lemma index_range_eq_finrank_of_smul_eq_smul : φ.range.index = finrank K L := by
   -- The index is that of the group fixing the image of `L`, pulled back along `Γ → Gal(Ω/K)`.
   rw [range_eq_fixingSubgroup_of_smul_eq_smul φ hφ,
     (toAlgHom K L Ω).equivFieldRange.toLinearEquiv.finrank_eq, finrank_eq_fixingSubgroup_index,
     ← index_comap_of_surjective _ (toAlgAut_surjective Γ)]
   -- The subgroup of `Γ` fixing `L` is, by definition, the preimage of the one in `Gal(Ω/K)`.
   rfl
+
+end ActionCompatible
 
 /-- Restriction to a smaller base field. For `K ⊆ L ⊆ Ω` with Galois groups `Γ` of `Ω / K` and `Γ'`
 of `Ω / L`, a homomorphism `φ : Γ' →* Γ` compatible with the actions on `Ω` is (a) a closed
