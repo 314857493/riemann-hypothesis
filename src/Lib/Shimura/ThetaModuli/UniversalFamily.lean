@@ -59,15 +59,17 @@ noncomputable section
 
 namespace New.Variety.ThetaNull
 
+variable {E : Type} [Field E] [CMBase E] {D : PEL E} {R : Subalgebra (𝓞 E) E}
+
+variable (D R) in
 /-- The datum `D` is good at every closed point of `Spec R`: for each maximal ideal `m` of the
 `𝓞 E`-subalgebra `R` of `E`, the datum `D` is good at the contraction of `m` to `𝓞 E`. -/
-def IsGoodOver {E : Type} [Field E] [CMBase E] (D : PEL E) (R : Subalgebra (𝓞 E) E) : Prop :=
+def IsGoodOver : Prop :=
   ∀ m : Ideal R, m.IsMaximal → D.IsGoodAt (m.comap (algebraMap (𝓞 E) R))
 
 /-- If the maximal ideals of the `𝓞 E`-subalgebra `R` of `E` lie over good primes, then `β̄ - β`
 and the order of `D.dualTorsion` are units of `R`. -/
-lemma isUnit_star_sub_and_card_of_isGoodOver {E : Type} [Field E] [CMBase E] {D : PEL E}
-    {R : Subalgebra (𝓞 E) E} (hR_good : IsGoodOver D R) :
+lemma isUnit_star_sub_and_card_of_isGoodOver (hR_good : IsGoodOver D R) :
     IsUnit (algebraMap (𝓞 E) R (star D.β - D.β)) ∧ IsUnit (Nat.card D.dualTorsion : R) := by
   -- Otherwise the product lies in a maximal ideal `m`, whose contraction `w` to `𝓞 E` is good.
   refine IsUnit.mul_iff.mp (by_contra fun h_nonunit ↦ ?_)
@@ -85,7 +87,7 @@ lemma isUnit_star_sub_and_card_of_isGoodOver {E : Type} [Field E] [CMBase E] {D 
 `D.levelTorsion` that indexes the level points, cover the point `t` in the pattern of the largest
 theta constants: for each `s` there is `o` such that `t` lands in the chart `k` of `c l` whenever
 `l + k` is `o`, `-o` or `s - o`. -/
-def HasPeakCharts {E : Type} [Field E] [CMBase E] {D : PEL E} {S : Scheme} {A : CommRingCat}
+def HasPeakCharts {S : Scheme} {A : CommRingCat}
     (c : D.levelTorsion → LineBundle S D.dualTorsion) (t : Spec A ⟶ S) : Prop :=
   ∀ s : D.dualTorsion, ∃ o : D.dualTorsion, ∀ l k : D.dualTorsion,
     l + k ∈ [o, -o, s - o] → LandsIn t ((c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).opens k)
@@ -95,8 +97,8 @@ def HasPeakCharts {E : Type} [Field E] [CMBase E] {D : PEL E} {S : Scheme} {A : 
 `x.torsionLift ω` to `V`, divided by the nonzero coordinate `i ω`, and let their residues be
 homogeneous coordinates, for `c ω`, of the closed point of `α`. Then the charts of the `c ω` cover
 that point in the pattern of the largest theta constants (`New.Variety.ThetaNull.HasPeakCharts`). -/
-private lemma hasPeakCharts_of_hasGoodReduction {E V : Type} [Field E] [CMBase E]
-    [FinComplexSpace V] {D : PEL E} {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
+private lemma hasPeakCharts_of_hasGoodReduction {V : Type} [FinComplexSpace V]
+    {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
     (x : ThetaTorus D g ℓ V) {v : Valuation ℂ NNReal}
     (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
       (hvT : v (Nat.card D.dualTorsion) = 1) {S : Scheme}
@@ -140,8 +142,8 @@ generic point of `α` for `c ω`. Then at the closed point of `α` the bundles `
 coordinates there, with ranks `thetaRanks`. Also, their charts cover that point in the pattern of
 the largest theta constants (`New.Variety.ThetaNull.HasPeakCharts`): for each `s` some `o` puts it
 in chart `k` of `c l` whenever `l + k` is `o`, `-o` or `s - o`. -/
-lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [FinComplexSpace V]
-    {D : PEL E} {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ} (x : ThetaTorus D g ℓ V)
+lemma exists_isCutOutAt_and_hasPeakCharts {V : Type} [FinComplexSpace V]
+    {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ} (x : ThetaTorus D g ℓ V)
     {v : Valuation ℂ NNReal} {ρ : 𝓞 E →+* v.valuationSubring} (hρ : ∀ c : 𝓞 E, ρ c = Φ v₀ c.val)
     (h_goodAt : D.IsGoodAt (comap ρ (maximalIdeal v.valuationSubring))) {S : Scheme}
     {α : Spec (.of v.valuationSubring) ⟶ S} {c : D.levelTorsion → LineBundle S D.dualTorsion}
@@ -192,10 +194,10 @@ lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [Fin
     ⟨x.thetaCoord (i ω) (x.torsionLift ω), hp ω, i ω, by simp [hp_one]⟩
   exact ⟨⟨_, x.isCutOutAt_reduction residue_surjective h_good hq hp_integral h_red⟩,
     hasPeakCharts_of_hasGoodReduction x h_good hvT i p h_ne hp h_red⟩
-variable {E : Type} [Field E] [CMBase E] {D : PEL E} {R : Subalgebra (𝓞 E) E}
 
+variable (D) in
 /-- A parameter is an analytic family together with a point of the space containing its domain. -/
-abbrev FamilyParameter (D : PEL E) : Type := AnalyticFamily D × BallBase D.Index
+abbrev FamilyParameter : Type := AnalyticFamily D × BallBase D.Index
 
 /-- The theta torus of the family `a.1` at the point `a.2`. -/
 abbrev FamilyParameter.torus (a : FamilyParameter D) :
@@ -207,20 +209,21 @@ abbrev FamilyParameter.levelCoords (a : FamilyParameter D) (ω : D.levelTorsion)
     (j : D.dualTorsion) : ℂ :=
   a.torus.thetaCoord j (a.torus.torsionLift ω)
 
+variable (R) in
 /-- For a parameter `a` and a level point `ω`, some complex point `t` of projective space over `R`
 lies over the complex point `specOver R ℂ` of `Spec R` and has the theta coordinates of `ω` at `a`
 as homogeneous coordinates for the hyperplane bundle. -/
-lemma exists_isHomogeneousCoords_levelCoords (R : Subalgebra (𝓞 E) E) (ω : D.levelTorsion)
-    (a : FamilyParameter D) :
+lemma exists_isHomogeneousCoords_levelCoords (ω : D.levelTorsion) (a : FamilyParameter D) :
     ∃ t : Spec (.of ℂ) ⟶ ProjSpace D.dualTorsion ⨯ Spec (.of R), t ≫ prod.snd = (specOver R ℂ).hom ∧
       ((hyperplaneBundle D.dualTorsion).pull prod.fst).IsHomogeneousCoords t (a.levelCoords ω) := by
   obtain ⟨j, hj⟩ : ∃ j : D.dualTorsion, a.levelCoords ω j ≠ 0 :=
     Function.ne_iff.mp (a.torus.thetaCoord_vector_ne_zero _)
   exact exists_isHomogeneousCoords (specOver R ℂ).hom hj.isUnit
 
+variable (R) in
 /-- The complex point of projective space over `R` whose homogeneous coordinates are the theta
 coordinates of the level point `ω` at the parameter `a`. -/
-def levelPoint (R : Subalgebra (𝓞 E) E) (ω : D.levelTorsion) (a : FamilyParameter D) :
+def levelPoint (ω : D.levelTorsion) (a : FamilyParameter D) :
     specOver R ℂ ⟶ Over.mk (prod.snd : ProjSpace D.dualTorsion ⨯ Spec (.of R) ⟶ Spec (.of R)) :=
   homMk (exists_isHomogeneousCoords_levelCoords R ω a).choose
     (exists_isHomogeneousCoords_levelCoords R ω a).choose_spec.1
@@ -232,10 +235,10 @@ lemma isHomogeneousCoords_levelPoint (ω : D.levelTorsion) (a : FamilyParameter 
       (a.levelCoords ω) :=
   (exists_isHomogeneousCoords_levelCoords R ω a).choose_spec.2
 
+variable (R) in
 /-- The reduced closure, in a product of projective spaces over `R` indexed by the level torsion,
 of the theta coordinates of the level points at the parameters `y b`. -/
-abbrev ThetaClosure [Fintype D.levelTorsion] (R : Subalgebra (𝓞 E) E) {B : Type}
-    (y : B → FamilyParameter D) : Type 1 :=
+abbrev ThetaClosure [Fintype D.levelTorsion] {B : Type} (y : B → FamilyParameter D) : Type 1 :=
   ReducedClosure fun (ω : D.levelTorsion) (b : B) ↦ levelPoint R ω (y b)
 
 namespace ThetaClosure
