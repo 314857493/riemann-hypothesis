@@ -71,11 +71,15 @@ lemma mem_powers_card_of_isLinearMap_pow (F : Type*) {i : ℕ} [Field F] [Finite
     (mul_pow_sub_one h_pos _).trans h_card.symm
   exact ⟨finrank F V - 1, by simpa using h_pow⟩
 
+section UniversalPoint
+
+variable {p : NumberField.RingOfIntegers E} (hp : x.baseHom p = 0) (hp₀ : p ≠ 0)
+include hp hp₀
+
 /-- Suppose that the kernel of `x.baseHom` contains some `p ≠ 0`. Then the finite group scheme
 `placeTorsion x` is represented by a finite `k`-algebra `Γ` with a universal point `u₀`: for every
 `k`-algebra `C`, evaluating at `u₀` gives a bijection `(Γ →ₐ[k] C) ≃ placeTorsion x C`. -/
-private lemma exists_finite_universal_point {p : NumberField.RingOfIntegers E}
-    (hp : x.baseHom p = 0) (hp₀ : p ≠ 0) :
+private lemma exists_finite_universal_point :
     ∃ (Γ : Type) (_ : CommRing Γ) (_ : Algebra k Γ) (_ : Module.Finite k Γ)
       (u₀ : placeTorsion x Γ),
       ∀ (C : Type) [CommRing C] [Algebra k C],
@@ -111,8 +115,7 @@ private lemma exists_finite_universal_point {p : NumberField.RingOfIntegers E}
 and there is a local ring `B` (that of the finite group scheme `placeTorsion x` at the origin) with
 a universal point `u`: a homomorphism out of `B` is determined by the image of `u`, and every point
 with values in a local ring `C` that reduces to `0` along some `C → k` is such an image. -/
-lemma exists_local_universal_point {p : NumberField.RingOfIntegers E} (hp : x.baseHom p = 0)
-    (hp₀ : p ≠ 0) :
+lemma exists_local_universal_point :
     _root_.Finite (placeTorsion x k) ∧
     ∃ (B : Type) (_ : CommRing B) (_ : Algebra k B) (_ : IsLocalRing B) (u : placeTorsion x B),
       (∀ {C : Type} [CommRing C] [Algebra k C],
@@ -146,6 +149,8 @@ lemma exists_local_universal_point {p : NumberField.RingOfIntegers E} (hp : x.ba
   rw [← placeTorsionMap_comp]
   congr with g
   exact IsLocalization.lift_eq h_unit g
+
+end UniversalPoint
 
 /-- If a nilpotent `τ` divides every element of the kernel of `z : B → k`, then `τ` generates the
 `k`-algebra `B`, and each scaling `τ ↦ a • τ` extends to an endomorphism of `B`. -/

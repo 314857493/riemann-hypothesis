@@ -666,6 +666,18 @@ lemma sections_zero_le_const : C.sections 0 ≤ 1 := by
   intro f hf
   exact ⟨f 0, funext fun t ↦ by simpa using (apply_smul_of_nonpos hf 1 (by simp) t).symm⟩
 
+/-- A section `f` of degree one is its value at the origin times `C.θ`, the theta function
+normalized to have value one there. -/
+lemma eq_smul_theta_of_mem_sections_one {f : ℂ → ℂ} (hf : f ∈ C.sections 1) :
+    f = f 0 • C.θ := by
+  have hθ_ne : C.θ ≠ 0 := Function.ne_iff.2 ⟨0, by simp⟩
+  have h_rank : Module.finrank ℂ (C.sections 1) = 1 := IsAppellHumbert.finrank_thetaSpace_nsmul
+  have h_span : C.sections 1 = ℂ ∙ C.θ :=
+    eq_span_singleton_of_mem_of_finrank_eq_one h_rank C.theta_mem hθ_ne
+  obtain ⟨c, hc⟩ : ∃ c : ℂ, c • C.θ = f := mem_span_singleton.1 (h_span.le hf)
+  have hc_eval : c = f 0 := by simpa using congrFun hc 0
+  simpa only [← hc_eval] using hc.symm
+
 /-- For a ≠ 0, the zeros of z ↦ (T_uθ)(az) are simple, where T_u = `C.twistedTranslate 1 u` is the
 twisted translation by u. -/
 lemma deriv_twistedTranslate_theta_comp_mul_ne_zero (u : ℂ) {a z : ℂ} (ha : a ≠ 0)
@@ -779,9 +791,9 @@ lemma sections_le_span_monomialSection (m : ℕ) :
   | zero =>
     exact C.sections_zero_le_const.trans (one_le.2 (subset_span ⟨(0, 0, 0), by simp, by simp⟩))
   | one =>
-    rw [eq_span_singleton_of_mem_of_finrank_eq_one (S := C.sections 1) finrank_thetaSpace_nsmul
-      C.theta_mem (ne_iff.2 ⟨0, by simp⟩), span_singleton_le_iff_mem]
-    exact subset_span ⟨(1, 0, 0), by simp, by simp⟩
+    intro f hf
+    rw [C.eq_smul_theta_of_mem_sections_one hf]
+    exact smul_mem _ _ (subset_span ⟨(1, 0, 0), by simp, by simp⟩)
   | more m _ ih =>
     intro f hf
     -- The monomial `e₀` of degree `m + 2` without a factor `θ` does not vanish at `-t`.

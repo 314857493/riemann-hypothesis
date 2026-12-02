@@ -787,7 +787,7 @@ theorem exists_stdClassSum_eq_mul_integral_modKernel (j : m ⊕ l ≃ n) (W : Sp
   obtain ⟨C, hC, v, -, h_exch⟩ :=
     exchange_identity W (stdSpace E a) V' σ (by simp [negCount]) hd
       (μ := fun τ : InfinitePlace E ↦ card (ι τ) + s₀) (by omega) (fun τ ↦ by omega)
-      fun k : ℕ ↦ fockMoment_polyVector_ne_top k Q₀
+      (isSchwartzVector_polyVector Q₀)
   obtain ⟨c', hc'⟩ := h_transfer v
   refine ⟨C, hC, c', fun {𝔪 α χ} hα ↦ ?_⟩
   set ν : AutChar E := α / upsilonU1 ^ s₀ with hν
