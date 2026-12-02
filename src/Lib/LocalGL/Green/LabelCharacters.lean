@@ -268,8 +268,12 @@ lemma IsLabel.isIrreducibleChar_labelChar (hc : IsLabel (Fintype.card n) c) :
     isClassFunction_evalGL (h_norm.trans_ne one_ne_zero) h_norm h_degree
     fun χ hχ _ _ ↦ hχ.exists_classInner_eq h_virtual
 
+variable (hc : IsLabel r c)
+
+include hc
+
 /-- Green's function with label `c` is a character of `GL n k` for every `n`. -/
-lemma IsLabel.isChar_labelChar (hc : IsLabel r c) : IsChar ((labelChar T c).evalGL (n := n)) := by
+lemma IsLabel.isChar_labelChar : IsChar ((labelChar T c).evalGL (n := n)) := by
   -- `labelChar T c` is an irreducible character in dimension `r` and vanishes in the others.
   obtain rfl | h_card_ne := eq_or_ne (Fintype.card n) r
   · exact (hc.isIrreducibleChar_labelChar (n := n) T).isChar
@@ -282,14 +286,14 @@ lemma IsLabel.isChar_labelChar (hc : IsLabel r c) : IsChar ((labelChar T c).eval
 /-- Green's function with label `c` lifts to itself over `ℕ` along the trivial extension `k/k`. This
 is `IsLabel.isChar_labelChar` in terms of `Lift`: for each m, Ξ_c on GL_m(k) is an ℕ-combination of
 characters. -/
-lemma lift_labelChar_self (hc : IsLabel r c) : Lift ℕ (labelChar T c) (labelChar T c) := by
+lemma lift_labelChar_self : Lift ℕ (labelChar T c) (labelChar T c) := by
   intro m
   exact hasCommonLift_of_gal_trivial Subsingleton.eq_one
     (hc.isChar_labelChar (n := Fin m) T).mem_virtualChars fun g ↦ by simp
 
 /-- If x_χ = `New.charName` T χ is not a root of the label c, then the skewing operator of the
 character χ of GL_1(k) kills Ξ_c. -/
-lemma skew_detChar_labelChar_eq_zero (hc : IsLabel r c) {χ : MulChar k ℂ}
+lemma skew_detChar_labelChar_eq_zero {χ : MulChar k ℂ}
     (h_not_root : c.eval (charName T χ : k) ≠ 0) :
     skew 1 ((detChar χ).rankPart 1) (labelChar T c) = 0 := by
   -- `(detChar χ).rankPart 1` is `greenTau T P` for the linear `P = X - charName T χ`.
