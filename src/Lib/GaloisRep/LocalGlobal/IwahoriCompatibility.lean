@@ -158,13 +158,17 @@ lemma GaloisRep.PolyKillsAt.of_mul_frob_pow [EmbeddedNumberField E] {r : GalRep 
   rw [← linearFrob_pow hpcr hφW, ← linearFrob_mul hpcr hs (hφW.pow m)]
   exact ((hpow m hm).2 (hs.mul (hφW.pow m))).2
 
+namespace IsIwahoriEigen
+
+variable (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
+  [EmbeddedNumberField E]
+include hf_iwahori
+
 /-- Let the eigenform `f` for the system `P` of Hecke polynomials be a pro-`p` Iwahori eigenvector
 at `w` with eigencharacter `torusChar ξ`. If the `ξ i` are unramified and `‖ξ i ϖ‖` is antitone in
 `i` for a uniformiser `ϖ`, then some eigenform for the same system `P` is spherical at `w` with
 Hecke roots `ξ i ϖ` (`New.HasHeckePolyAt`). -/
-lemma IsIwahoriEigen.exists_hasHeckePolyAt
-    (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
-    [EmbeddedNumberField E] {ϖ : (LocField w)ˣ} (he : IsEigenform f.val P)
+lemma exists_hasHeckePolyAt {ϖ : (LocField w)ˣ} (he : IsEigenform f.val P)
     (hϖ : v ϖ.val = WithZero.exp (-1))
     (hunr : ∀ y : (LocField w)ˣ, v y.val = 1 → ∀ i : Fin (card n), (ξ i y).val = 1)
     (hξ_antitone : Antitone fun i : Fin (card n) ↦ ‖(ξ i ϖ).val‖) :
@@ -221,10 +225,7 @@ lemma IsIwahoriEigen.exists_hasHeckePolyAt
 
 /-- Let `f` be a pro-`p` Iwahori eigenvector at `w` with eigencharacter `torusChar ξ`. If
 `‖ξ i (uniformizer w)‖` is antitone in `i`, so is `‖ξ i x‖` for `x` of order `k ≥ 0`. -/
-lemma IsIwahoriEigen.antitone_norm
-    (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
-    [EmbeddedNumberField E]
-    (hξ_antitone : Antitone fun i : Fin (card n) ↦ ‖(ξ i (uniformizer w)).val‖)
+lemma antitone_norm (hξ_antitone : Antitone fun i : Fin (card n) ↦ ‖(ξ i (uniformizer w)).val‖)
     {x : (LocField w)ˣ} {k : ℕ} (hx_val : v x.val = WithZero.exp (-k : ℤ)) :
     Antitone fun i : Fin (card n) ↦ ‖(ξ i x).val‖ := by
   intro i j hij
@@ -240,9 +241,7 @@ lemma IsIwahoriEigen.antitone_norm
 
 /-- Let `f` be a pro-`p` Iwahori eigenvector at `w` with eigencharacter `torusChar ξ`. If `x` has
 order `k > 0`, the `y` with `(|y|, ξ y)` a power of `(|x|, ξ x)` form a subgroup of finite index. -/
-lemma IsIwahoriEigen.finiteIndex_comap_zpowers
-    (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
-    [EmbeddedNumberField E] {x : (LocField w)ˣ} {k : ℕ}
+lemma finiteIndex_comap_zpowers {x : (LocField w)ˣ} {k : ℕ}
     (hx_val : v x.val = WithZero.exp (-k : ℤ)) (hk : 0 < k) :
     ((zpowers (normAbsChar.prod (MonoidHom.pi ξ) x)).comap
       (normAbsChar.prod (MonoidHom.pi ξ))).FiniteIndex := by
@@ -262,9 +261,7 @@ lemma IsIwahoriEigen.finiteIndex_comap_zpowers
 /-- Let `f` be a pro-`p` Iwahori eigenvector at `w` with eigencharacter `torusChar ξ`, and let `A`
 be a place above `w`. If `x` and `y` have the same local Artin symbol at `A`,
 then the absolute value and the `ξ i` agree at `x` and `y`. -/
-lemma IsIwahoriEigen.eq_of_localArtin_eq
-    (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
-    [EmbeddedNumberField E] {A : ClosurePlace} (hA : IsPlaceOver A w) {x y : (LocField w)ˣ}
+lemma eq_of_localArtin_eq {A : ClosurePlace} (hA : IsPlaceOver A w) {x y : (LocField w)ˣ}
     (hart : localArtin Gal(Ω/E) A w y = localArtin Gal(Ω/E) A w x) :
     normAbsChar.prod (MonoidHom.pi ξ) y = normAbsChar.prod (MonoidHom.pi ξ) x := by
   -- Take a uniformiser `π` in `E` and `z` with `z ^ (q - 1) = π`. The symbol of the unit `y / x` is
@@ -279,6 +276,8 @@ lemma IsIwahoriEigen.eq_of_localArtin_eq
       hA.valuation_sub_lt_one_iff_of_localArtin_eq (s := 1) (x := 1) (hA.isUniformizer_iff.mpr hπ)
         hunit h_symb hz
   exact (div_mem_ker_iff _).mp (hf_iwahori.apply_eq_one_of_principal_unit h_one)
+
+end IsIwahoriEigen
 
 omit [DecidableEq n] in
 /-- Let `ξ i` be characters of the completion at `w` and let `x` have order `k`. If `(|y|, ξ y)` is
