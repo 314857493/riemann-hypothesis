@@ -138,7 +138,7 @@ private lemma New.twice_gram_signRows {n p : Type*} [Fintype n] [DecidableEq n]
 open scoped Classical in
 /-- If a complex matrix `X` is isotropic for the form diag(s), then its rank is at most the number
 of coordinates `i` with `s i = ε`, for either sign `ε`. -/
-lemma New.rank_le_card_preimage_of_isotropic {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p]
+lemma New.rank_le_card_preimage_of_isotropic {n p : Type*} [Fintype n] [DecidableEq n] [Finite p]
     {s : n → ℤˣ} {X : Matrix n p ℂ} (h_iso : Xᴴ * signMatrix s * X = 0) (ε : ℤˣ) :
     X.rank ≤ card (s ⁻¹' {ε}) := by
   rw [← rank_conjTranspose_mul_self X, ← twice_gram_signRows h_iso ε]
