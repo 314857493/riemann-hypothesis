@@ -239,13 +239,16 @@ theorem abs_det_skewAddHerm_symm_comp (hσ : IsGramSection J V σ) {t y : Matrix
   exact abs_det_skew_congruence (.refl ℝ (Matrix ι ι ℝ)) (σ t)
     (skewCoords ∘ₗ logDerivU (cayleyChart J) y)
 
+variable (hσ : IsGramSection J V σ)
+include hσ
+
 /-- Let `J` be a hermitian involution, `σ` a section of the Gram map over `V`, `t ∈ V`, and `y` real
 with `det (cayleyDenom J y) ≠ 0`. Then the map `(t, y) ↦ γ(y) σ(t)`, with `γ = cayleyChart J` the
 Cayley chart, is differentiable at `(t, y)`. The absolute value of its Jacobian is the density
 `New.cayleyDensity J y`, which is the absolute Jacobian of `J γ⁻¹ dγ`. The Jacobian is read in the
 real coordinates `skewAddHerm.symm`, which send a complex matrix `Z` to the coordinates of the
 hermitian matrix `Z + Zᴴ` and of the skew-hermitian matrix `(Z - Zᴴ) / 2`. -/
-theorem exists_hasFDerivAt_cayleyChart_mul (hσ : IsGramSection J V σ) {t y : Matrix ι ι ℝ}
+theorem exists_hasFDerivAt_cayleyChart_mul {t y : Matrix ι ι ℝ}
     (ht : t ∈ V) (hy : (cayleyDenom J y).det ≠ 0) :
     ∃ D : (Matrix ι ι ℝ × Matrix ι ι ℝ) →L[ℝ] Matrix ι ι ℂ,
       HasFDerivAt
@@ -282,7 +285,7 @@ theorem exists_hasFDerivAt_cayleyChart_mul (hσ : IsGramSection J V σ) {t y : M
 of the Gram map `gramCoords J` (the real coordinates of `Yᴴ J Y`), whose values `σ t` are
 invertible. Then every complex matrix `Y` with `t = gramCoords J Y` in `V` is `γ σ(t)` for some `γ`
 in `U(J)`. -/
-theorem exists_mul_eq (hσ : IsGramSection J V σ) {Y : Matrix ι ι ℂ} (hY : gramCoords J Y ∈ V) :
+theorem exists_mul_eq {Y : Matrix ι ι ℂ} (hY : gramCoords J Y ∈ V) :
     ∃ γ : U J, (γ : Matrix ι ι ℂ) * σ (gramCoords J Y) = Y := by
   set Z : Matrix ι ι ℂ := σ (gramCoords J Y)
   have h_unit : IsUnit Z.det := (isUnit_iff_isUnit_det Z).1 (hσ.isUnit hY)
@@ -299,7 +302,7 @@ theorem exists_mul_eq (hσ : IsGramSection J V σ) {Y : Matrix ι ι ℂ} (hY : 
 Lebesgue-almost every complex matrix `Y` with `t = gramCoords J Y` in `V`, written `Y = γ σ(t)` with
 `γ` in `U(J)`, the matrix `Y + σ(t) = (γ + 1) σ(t)` is invertible; that is, `γ` has no eigenvalue
 `-1`. -/
-theorem ae_isUnit_add (hσ : IsGramSection J V σ) :
+theorem ae_isUnit_add :
     ∀ᵐ Y : Matrix ι ι ℂ, gramCoords J Y ∈ V → IsUnit (Y + σ (gramCoords J Y)) := by
   -- For each `Y` the claim holds at `g Y` for almost every `g` in `U(J)`. By Fubini's theorem it
   -- holds at almost every `g Y` for some `g`, and `g` preserves Lebesgue measure.
@@ -329,7 +332,7 @@ theorem ae_isUnit_add (hσ : IsGramSection J V σ) :
 
 /-- On `V` times the domain of the Cayley chart the map `(t, y) ↦ γ(y) σ(t)`, with `γ` the Cayley
 chart, is injective. -/
-theorem injOn_cayleyChart_mul (hσ : IsGramSection J V σ) :
+theorem injOn_cayleyChart_mul :
     (V ×ˢ {y : Matrix ι ι ℝ | (cayleyDenom J y).det ≠ 0}).InjOn
       fun p : Matrix ι ι ℝ × Matrix ι ι ℝ ↦ (cayleyChart J p.2 : Matrix ι ι ℂ) * σ p.1 := by
   rintro ⟨t, y⟩ ⟨ht, hy⟩ ⟨t', y'⟩ ⟨ht', hy'⟩ h_image
@@ -341,7 +344,7 @@ theorem injOn_cayleyChart_mul (hσ : IsGramSection J V σ) :
 
 /-- Up to a null set, the matrices `Y` with `gramCoords J Y` in `V` are the products `γ(y) σ(t)`
 with `t` in `V` and `y` in the domain of the Cayley chart `γ`. -/
-theorem preimage_gramCoords_ae_eq_image (hσ : IsGramSection J V σ) :
+theorem preimage_gramCoords_ae_eq_image :
     gramCoords J ⁻¹' V =ᵐ[volume]
       (fun p : Matrix ι ι ℝ × Matrix ι ι ℝ ↦ (cayleyChart J p.2 : Matrix ι ι ℂ) * σ p.1) ''
         (V ×ˢ {y : Matrix ι ι ℝ | (cayleyDenom J y).det ≠ 0}) := by
@@ -363,7 +366,7 @@ measurable `K ≥ 0`, the integral of `K` over all of `gramCoords J ⁻¹' V` eq
 `r = card ι`, times the integral of `cayleyDensity J y * K (cayleyChart J y * σ t)` over `t ∈ V` and
 `y` with `det (cayleyDenom J y) ≠ 0`. Here `cayleyDensity J y` is the Jacobian of the Cayley chart
 `γ = cayleyChart J`. -/
-theorem lintegral_eq_cayleyChart_mul (hσ : IsGramSection J V σ) {K : Matrix ι ι ℂ → ℝ≥0∞}
+theorem lintegral_eq_cayleyChart_mul {K : Matrix ι ι ℂ → ℝ≥0∞}
     (hK : Measurable K) :
     ∫⁻ Y : Matrix ι ι ℂ in gramCoords J ⁻¹' V, K Y =
       (2 ^ card ι)⁻¹ * ∫⁻ p : Matrix ι ι ℝ × Matrix ι ι ℝ in
@@ -409,7 +412,7 @@ with `γ` in `U(J)` and `t = gramCoords J Y` in `V`, Lebesgue measure is
 `dY = (vol U(r) / 2 ^ r) dγ dt`, where `r` is the size of the matrices, `vol U(r) = New.volU r` and
 `dγ` is the compact dual Haar measure `New.haarU J`, the `volume` of `U J`; that is,
 `∫ Y in gramCoords J ⁻¹' V, K Y` equals that constant times `∫ t in V, ∫ γ, K (γ σ(t))`. -/
-theorem lintegral_eq (hσ : IsGramSection J V σ) {K : Matrix ι ι ℂ → ℝ≥0∞} (hK : Measurable K) :
+theorem lintegral_eq {K : Matrix ι ι ℂ → ℝ≥0∞} (hK : Measurable K) :
     ∫⁻ Y : Matrix ι ι ℂ in gramCoords J ⁻¹' V, K Y =
       ENNReal.ofReal (volU (card ι) / 2 ^ card ι) *
         ∫⁻ t : Matrix ι ι ℝ in V, ∫⁻ g : U J, K ((g : Matrix ι ι ℂ) * σ t) := by
