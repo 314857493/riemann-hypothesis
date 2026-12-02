@@ -125,14 +125,18 @@ lemma New.card_not_primitive_mul_le (k : Type*) [Field k] [Finite k] {q r : ℕ}
     _ ≤ exp (-(1 / (2 * r * (2 * (r * Real.log q) + 1)))) := by
         simpa [mul_assoc] using TauCeti.Nat.one_sub_totient_pow_sub_one_div_le_exp hq_two r
 
+section TupleIdem
+
+variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι]
+  {k : ι → Type*} [∀ w : ι, Field (k w)] [∀ w : ι, Finite (k w)]
+
 /-- Let `k w` be finitely many fields with `q` elements, `r = card n`, and `c w` a label of
 degree `r` over `k w`: a monic squarefree polynomial of degree `r` that does not vanish at `0`. The
 idempotent `tupleIdem n c` is the tensor product over `w` of the `labelIdem n (c w)`; it lies in the
 complex group algebra of ∏ GL_n(k w). The real part of its coefficient at the identity element of
 that group is at least the product over `w` of `(1 - r / q) / q ^ r` when this weight is
 nonnegative. -/
-lemma New.prod_le_re_tupleIdem_coeff_one {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι]
-    [DecidableEq ι] {k : ι → Type*} [∀ w : ι, Field (k w)] [∀ w : ι, Finite (k w)] {q r : ℕ}
+lemma New.prod_le_re_tupleIdem_coeff_one {q r : ℕ}
     (hq : ∀ w : ι, Nat.card (k w) = q) (hr : Fintype.card n = r)
     (h_weight : 0 ≤ (1 - r / q : ℝ) / q ^ r)
     {c : ∀ w : ι, (k w)[X]} (hc : ∀ w : ι, IsLabel r (c w)) :
@@ -153,9 +157,7 @@ sum over the good tuples of `tupleIdem n c`, the tensor product over `w` of the 
 `∑ g, (Ξ(1) / |G|) conj Ξ(g) • g` of ℂ[G], where G = GL_n(k w) and Ξ is the character `labelChar` of
 the label `c w`. Its coefficient at the identity has real part at most `f * ε + exp (-L)` if
 `0 < r`, `(1 + M + 2 r) / q ≤ ε ≤ 1` and `2 r (2 r log q + 1) L ≤ f`. -/
-lemma New.re_coeff_one_sub_sum_tupleIdem_le {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι]
-    [DecidableEq ι]
-    {k : ι → Type*} [∀ w : ι, Field (k w)] [∀ w : ι, Finite (k w)] {q M r f : ℕ} [NeZero M]
+lemma New.re_coeff_one_sub_sum_tupleIdem_le {q M r f : ℕ} [NeZero M]
     (ε L : ℝ) (hq : ∀ w : ι, Nat.card (k w) = q) (hr : Fintype.card n = r) (hf : Fintype.card ι = f)
     (hr_pos : 0 < r) (hε_le : ε ≤ 1) (hε_ge : (1 + M + 2 * r) / q ≤ ε)
     (hL : 2 * r * (2 * (r * Real.log q) + 1) * L ≤ f) :
@@ -201,5 +203,7 @@ lemma New.re_coeff_one_sub_sum_tupleIdem_le {n ι : Type*} [Fintype n] [Decidabl
     _ ≤ f * ε + exp (-L) := by
       gcongr
       rwa [mul_one_div, le_div_iff₀' (by positivity)]
+
+end TupleIdem
 
 end BadShare
