@@ -219,7 +219,10 @@ lemma New.Selmer.relLength_le_of_comesFromClass [TopologicalSpace Γ] [IsTopolog
   change relLength N A ≤ relLength (crysCocycles L.tateDual.ρ) H
   exact length_le_of_card_dvd index_dvd
 
+namespace New.Selmer
+
 variable {X n G : Type} [Finite X] [Fintype n] [DecidableEq n] [Group G]
+  {η : Γ →* G} {u : X → G →* Matrix n n R} {ρ : G →* Matrix d d R}
 
 /-- Let `Γ` be a group with a map to the absolute Galois group of `ℚ_ℓ` with open image
 (`OverGp Γ ℓ`), and let `R` be the integer ring of a finite extension of `ℚ_ℓ`. Let `InClass F K U`
@@ -231,8 +234,7 @@ the class. Let `w` be a cocycle of `G` for the matrix representation `ρ`, with 
 `(R / ℓ ^ m) ^ d`, that obeys the linear relations among the families `(u x g - 1)_x`
 (`ribetCocycles`). Then `w ∘ η` is the image of a crystalline cocycle of a lattice `Y` of the class
 under an `R`-linear map `Y → (R / ℓ ^ m) ^ d` that is equivariant for `ρ ∘ η` (`ComesFromClass`). -/
-lemma New.Selmer.comesFromClass_of_mem_ribetCocycles {η : Γ →* G} {u : X → G →* Matrix n n R}
-    {ρ : G →* Matrix d d R}
+lemma comesFromClass_of_mem_ribetCocycles
     (hu : ∀ x : X, InClass F K U (matrixLattice ((u x).comp η))) {m : ℕ}
     {w : G → d → QuotSpan (ℓ ^ m : R)} (hw : w ∈ ribetCocycles u ρ (ℓ ^ m)) :
     ComesFromClass (InClass F K U) (ρ.comp η) m (w ∘ η) := by
@@ -281,9 +283,8 @@ whose restriction along `η` obeys (`obeying`) all linear relations that hold on
 cocycles of `L` (`relationsOn`). The length of this quotient is at most that of the crystalline
 cocycles of the Tate dual `L^∨(1)` modulo those whose cup products with the crystalline cocycles of
 all lattices of the class are coboundaries (`dualDefect`). -/
-lemma New.Selmer.relLength_ribetCocycles_le [TopologicalSpace Γ] [IsTopologicalGroup Γ]
-    (h_emb : IsOpenEmbedding 𝒥.toGp) {η : Γ →* G} {u : X → G →* Matrix n n R}
-    {ρ : G →* Matrix d d R}
+lemma relLength_ribetCocycles_le [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+    (h_emb : IsOpenEmbedding 𝒥.toGp)
     (hu : ∀ x : X, InClass F K U (matrixLattice ((u x).comp η))) (m : ℕ)
     (hL : InClass F K U (matrixLattice (ρ.comp η))) :
     relLength (ribetCocycles u ρ (ℓ ^ m))
@@ -306,3 +307,5 @@ lemma New.Selmer.relLength_ribetCocycles_le [TopologicalSpace Γ] [IsTopological
       = relLength N B := relLength_comap (ribetCocycles u ρ (ℓ ^ m)) restrict
     _ ≤ relLength N A := relLength_mono le_rfl (map_le_iff_le_comap.2 mkQ_mem_obeying_relationsOn)
     _ ≤ dualDefect (InClass F K U) L.tateDual := relLength_le_of_comesFromClass h_emb hL hN
+
+end New.Selmer
