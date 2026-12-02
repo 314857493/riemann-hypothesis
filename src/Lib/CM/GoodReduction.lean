@@ -191,7 +191,7 @@ lemma QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal [PrimeSevenModEigh
     · simp [mem_scaledIdeal]
   have h_smul (c : ℂˣ) (y : 𝓞 (QuadField d)) (z : ℂ) (hz : z ∈ (L c).lattice) :
       y • z ∈ (L c).lattice := (mem_iff c _).2 (smul_mem _ y ((mem_iff c z).1 hz))
-  obtain ⟨l, hl, h_om, h_conj⟩ := exists_mem_lattice_quadGen_mul_half_notMem (d := d) (L 1)
+  obtain ⟨l, _, h_om, h_conj⟩ := exists_mem_lattice_quadGen_mul_half_notMem (d := d) (L 1)
   -- `ω` is the image of the integer `betaK d`, so with `t` also `ω t` would be in the lattice.
   have ht : l / 2 ∉ (L 1).lattice := fun h ↦ h_om (h_smul 1 (betaK d) _ h)
   -- `℘''(t) / 2 = 3 ℘(t)² - g₂ / 4 ≠ 0`, as `℘(t)` is a simple root of the cubic `4x³ - g₂x - g₃`.
@@ -247,7 +247,7 @@ lemma CMLattice.exists_latticeModule_eq_scaledIdeal (C : CMLattice d) :
       latticeModule C = scaledIdeal d x := by
   -- Write `ω ω₂ = m ω₁ + n ω₂`. Then `ω₂ = ω₁ * (m / (ω - n))`, so the lattice is `ω₁` times the
   -- fractional ideal spanned by `1` and `m / (ω - n)`.
-  obtain ⟨m, n, hmn⟩ : ∃ m n : ℤ, m * C.ω₁ + n * C.ω₂ = quadGen d * C.ω₂ :=
+  obtain ⟨m, n, _⟩ : ∃ m n : ℤ, m * C.ω₁ + n * C.ω₂ = quadGen d * C.ω₂ :=
     mem_lattice.1 (C.mul_mem_of_quadInt quadGen_mem_quadInt C.ω₂_mem_lattice)
   have hn : quadGen d ≠ n := by simp [quadGen, Complex.ext_iff, NeZero.ne]
   have hω₂ : C.ω₁ * (m / (quadGen d - n)) = C.ω₂ := by grind
@@ -391,7 +391,7 @@ lemma IsOrderTwo.scaledDisc_eq (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u
     (h₃ : L.IsOrderTwo u₃) (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) :
     L.scaledDisc u₁ =
       -16 * (℘[L] u₂ - ℘[L] u₃) ^ 2 / ((℘[L] u₃ - ℘[L] u₁) * (℘[L] u₁ - ℘[L] u₂)) := by
-  obtain ⟨h_zero, h_deriv⟩ := h₁.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₂ h₃ h_sum
+  obtain ⟨_, h_deriv⟩ := h₁.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₂ h₃ h_sum
   have h₃₁ : ℘[L] u₃ ≠ ℘[L] u₁ := h₃.weierstrassP_ne h₁ h₂ (by rwa [add_rotate])
   have h₁₂ : ℘[L] u₁ ≠ ℘[L] u₂ := h₁.weierstrassP_ne h₂ h₃ h_sum
   rw [scaledDisc, h_deriv]
@@ -621,7 +621,7 @@ lemma mul_mem_iff_of_halfIdeal (hb : b = quadGen d ∨ b = conj (quadGen d)) {e 
     simpa [scaledIdeal, halfIdeal, map_span, one_eq_span, Submodule.sup_mul, mul_assoc,
       mem_span_singleton_mul, he, -map_div₀] using! h_mem
   constructor
-  · rintro ⟨l, hl, m, hm, rfl⟩
+  · rintro ⟨l, hl, m, _, rfl⟩
     -- Modulo `Λ`, multiplication by `b` sends the point `m / 2` to `0` or to `b t`.
     obtain h | h := C.mul_mem_or_mul_sub_t_mem hb (m / 2) (by rwa [add_halves])
     · exact .inr (by simpa [div_mul_eq_mul_div, mul_div_assoc] using add_mem hl h)
