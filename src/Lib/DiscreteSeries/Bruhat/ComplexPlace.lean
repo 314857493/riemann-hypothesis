@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -165,6 +166,29 @@ lemma lintegral_eq_polar (k : κ) {g : (κ → ℂ) → ENNReal} (hg : Measurabl
       refine ((measurePreserving_normSq_sphereDensity (κ := κ)).lintegral_comp
         (f := fun r : ℝ ↦ ∫⁻ h : U 1, g (h.val.val *ᵥ √r • Pi.single k 1)) (by fun_prop)).trans ?_
       exact lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)
+
+/-- In the squared radius r = 2t + a, the Jacobian of the dilation cancels the half in
+the radial density. For k > 1 its positive-part extension vanishes off the positive half-line. -/
+lemma lintegral_sphereDensity_affine {k : ℕ} (hk : 1 < k) (a : ℝ) (F : ℝ → ENNReal) :
+    (∫⁻ r : ℝ in Ioi 0, ENNReal.ofReal (sphereDensity k r / 2) * F r) =
+      ∫⁻ t : ℝ, ENNReal.ofReal (sphereDensity k (2 * t + a)⁺) * F (2 * t + a) := by
+  let G (r : ℝ) := ENNReal.ofReal (sphereDensity k r⁺) * F r
+  have scale : ENNReal.ofReal |((2 : ℝ) ^ Module.finrank ℝ ℝ)⁻¹| = 2⁻¹ := by
+    simp [ENNReal.ofReal_inv_of_pos two_pos]
+  change _ = ∫⁻ t : ℝ, (fun s : ℝ ↦ G (s + a)) ((2 : ℝ) • t)
+  rw [Measure.lintegral_comp_smul volume (fun s : ℝ ↦ G (s + a)) two_ne_zero,
+    lintegral_add_right_eq_self, scale,
+    ← lintegral_const_mul' _ _ (by simp), ← lintegral_indicator measurableSet_Ioi]
+  refine lintegral_congr fun r ↦ ?_
+  by_cases hr : 0 < r
+  · rw [indicator_of_mem (mem_Ioi.2 hr)]
+    dsimp only [G]
+    rw [posPart_eq_self.2 hr.le, ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat,
+      div_eq_mul_inv]
+    ac_rfl
+  · -- For k > 1 the density vanishes at the truncated radius zero.
+    simp [G, hr, posPart_eq_zero.2 (le_of_not_gt hr), sphereDensity,
+      show k - 1 ≠ 0 by omega]
 
 /-- The boost in the plane of k₀ and z with parameter a, for 1 ≤ |a|. With s = √(|a|² - 1) it acts
 on that plane by the matrix with rows (conj a, s) and (-s, -a), and it fixes the other basis
@@ -372,20 +396,9 @@ lemma lintegral_slice_eq_hyperboloid (c : ℂ)
         rw [lintegral_eq_polar 𝔰.k₀ (by fun_prop)]
         refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
         simp [F, h_point, star_dotProduct_hyperboloidPoint, hr.le]
-    _ = ∫⁻ r, .ofReal (sphereDensity 𝔰.k r⁺ / 2) * F r := by
-        -- for `k > 1` the density vanishes at `r⁺ = 0`
-        rw [← lintegral_indicator measurableSet_Ioi]
-        refine lintegral_congr fun r ↦ ?_
-        by_cases hr : 0 < r <;> simp [hr, le_of_not_gt, le_of_lt, show 𝔰.k - 1 ≠ 0 by omega]
-    _ = ∫⁻ t, 2 * (.ofReal (sphereDensity 𝔰.k (2 * t + ‖c‖ ^ 2)⁺ / 2) *
-          F (2 * t + ‖c‖ ^ 2)) := by
-        conv_lhs =>
-          rw [← lintegral_add_right_eq_self _ (‖c‖ ^ 2), ← smul_map_volume_mul_left two_ne_zero]
-        rw [lintegral_smul_measure, lintegral_map (by fun_prop) (by fun_prop), smul_eq_mul,
-          ← lintegral_const_mul' _ _ (by simp)]
-        norm_num
-    _ = _ := lintegral_congr fun t ↦ by
-        simp [F, ← mul_assoc, ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul, mul_div_cancel₀]
+    _ = ∫⁻ t : ℝ, .ofReal (sphereDensity 𝔰.k (2 * t + ‖c‖ ^ 2)⁺) * F (2 * t + ‖c‖ ^ 2) :=
+      lintegral_sphereDensity_affine hk _ F
+    _ = _ := by simp [F]
 
 /-- For k = |κ| > 1, let h be standard on X₀ = ℂ^κ with h(z, z) = −1. The measures
 `hyperboloidMeasure (2 Im β)` on the level sets h(v, v) = 2 Im β, β skew, disintegrate the volume of
