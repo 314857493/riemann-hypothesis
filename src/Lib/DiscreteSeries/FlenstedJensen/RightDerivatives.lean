@@ -235,11 +235,14 @@ def rightDerivMatrix : GlModule n (smoothMatrixFunctions n E) where
       add_mul, det_ne_zero]
     module
 
+section MatrixDeriv
+
+variable (X : Matrix n n ℂ) (f : smoothMatrixFunctions n E)
+
 /-- The right derivative on matrices of a smooth function `f` along `X = Y₁ + i Y₂`, with
 `Y₁ = unitaryLiePart ε X` and `Y₂ = unitaryLiePart ε (-i X)`, is `df_x(x Y₁) + i df_x(x Y₂)`
 at `x`. -/
-theorem rightDerivMatrix_apply_apply (X : Matrix n n ℂ) (f : smoothMatrixFunctions n E)
-    (x : Matrix n n ℂ) :
+theorem rightDerivMatrix_apply_apply (x : Matrix n n ℂ) :
     (rightDerivMatrix ε E X f).val x =
       fderiv ℝ f.val x (x * unitaryLiePart ε X) +
         I • fderiv ℝ f.val x (x * unitaryLiePart ε (-I • X)) :=
@@ -247,8 +250,8 @@ theorem rightDerivMatrix_apply_apply (X : Matrix n n ℂ) (f : smoothMatrixFunct
 
 /-- If a smooth function on matrices vanishes on the group `U(diag ε)`, then so does its right
 derivative along every complex matrix `X`. -/
-theorem restrictU_rightDerivMatrix_eq_zero (X : Matrix n n ℂ) (f : smoothMatrixFunctions n E)
-    (hf : restrictU ε E f = 0) : restrictU ε E (rightDerivMatrix ε E X f) = 0 := by
+theorem restrictU_rightDerivMatrix_eq_zero (hf : restrictU ε E f = 0) :
+    restrictU ε E (rightDerivMatrix ε E X f) = 0 := by
   funext g
   -- For `Y` in the real form, differentiate the zero function `t ↦ f (g * expU (t • Y))` at `0`.
   have h_real (Y : unitaryLie (signMatrix ε)) : fderiv ℝ f.val g.val.val (g.val.val * Y) = 0 := by
@@ -260,6 +263,8 @@ theorem restrictU_rightDerivMatrix_eq_zero (X : Matrix n n ℂ) (f : smoothMatri
     exact h_chain.unique <|
       (hasDerivAt_const 0 0).congr_of_eventuallyEq (.of_forall fun _ ↦ congrFun hf _)
   simp [rightDerivMatrix_apply_apply, h_real]
+
+end MatrixDeriv
 
 /-- The `gl_n(ℂ)`-module of smooth functions on `U(diag ε)` under complexified right derivatives:
 the action that `rightDerivMatrix` induces on restrictions to the group, well defined by
