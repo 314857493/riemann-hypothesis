@@ -347,14 +347,14 @@ columns are adelic points of `V`, and their image under `H` is a primitive integ
 def saturatedLattice (u : H' * H = 1) (V : Submodule E (κ → E)) : Submodule (Ô E) (κ → 𝔸f E) :=
   colLattice (Ô E) (sublatticeBasis u V).val
 
-omit [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasPrimitiveRoot5040 E] in
 /-- The matrix `H`, which has the left inverse `H'`, maps the saturated lattice of `V` to integral
 vectors. -/
 lemma saturatedLattice_le (h_left_inv : H' * H = 1) (V : Submodule E (κ → E)) :
     saturatedLattice h_left_inv V ≤ preimageLattice (Ô E) H :=
   colLattice_le_preimageLattice_iff.2 (isPrimitiveMatrix_mul_sublatticeBasis h_left_inv V).left
 
-omit [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasPrimitiveRoot5040 E] in
 /-- The saturated lattice of `V` is a lattice whose rank is the dimension of `V`. -/
 lemma isLatticeOfRank_saturatedLattice (h_left_inv : H' * H = 1) (V : Submodule E (κ → E)) :
     IsLatticeOfRank (finrank E V) (saturatedLattice h_left_inv V) := by
