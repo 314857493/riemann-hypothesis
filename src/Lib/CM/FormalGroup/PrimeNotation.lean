@@ -168,19 +168,25 @@ lemma gammaPrime_of_inert {d p : ℕ} [Fact d.Prime] [Fact p.Prime] (h_inert : c
 lemma gammaPrime_self (d : ℕ) [Fact d.Prime] : gammaPrime d d = 1 / (2 * d - 2) := by
   grind [gammaPrime, varpiValuation_self d]
 
+section GammaPrimeBounds
+
+variable (d p : ℕ) [Fact d.Prime] [Fact p.Prime]
+
 /-- For primes `d` and `p`, the number `γ_p = gammaPrime d p` is nonnegative. -/
-lemma gammaPrime_nonneg (d p : ℕ) [Fact d.Prime] [Fact p.Prime] : 0 ≤ gammaPrime d p :=
+lemma gammaPrime_nonneg : 0 ≤ gammaPrime d p :=
   sub_nonneg.2 (varpiValuation_le_one_div_sub_one d p)
 
 /-- For primes `d` and `p`, the number `γ_p = gammaPrime d p` is at most `1 / (p - 1)`. -/
-lemma gammaPrime_le_one_div (d p : ℕ) [Fact d.Prime] [Fact p.Prime] :
+lemma gammaPrime_le_one_div :
     gammaPrime d p ≤ 1 / ((p : ℝ) - 1) :=
   sub_le_self _ (varpiValuation_nonneg d p)
 
 /-- For primes `d` and `p`, the number `γ_p = gammaPrime d p` is at most `1`. -/
-lemma gammaPrime_le_one (d p : ℕ) [Fact d.Prime] [Fact p.Prime] : gammaPrime d p ≤ 1 := by
+lemma gammaPrime_le_one : gammaPrime d p ≤ 1 := by
   have hp : (2 : ℝ) ≤ p := mod_cast (Fact.out : p.Prime).two_le
   exact (gammaPrime_le_one_div d p).trans (div_le_one_of_le₀ (by linarith) (by linarith))
+
+end GammaPrimeBounds
 
 /-! ### The sets `I_p°` and `I_p` of exponents -/
 
