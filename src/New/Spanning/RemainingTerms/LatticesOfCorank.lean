@@ -330,9 +330,7 @@ lemma sub_mem_smul_intVectors_of_values {π : Type} [Fintype π] [DecidableEq π
       exact hs_int i
     · simpa only [z, smul_vecMul, sub_vecMul, Pi.smul_apply, Pi.sub_apply] using
         mem_smul_intVectors_iff.1 h_rest i
-  refine mem_smul_intVectors_iff.2 ?_
-  simpa only [mulVec_transpose, vecMul_vecMul, U.mul_inv, vecMul_one] using
-    hU.isIntMatrix_inv.transpose.mulVec h_values
+  exact mem_smul_intVectors_iff.2 ((vecMul_mem_intVectors_iff hU).1 h_values)
 
 /-- **Few forms vanish on a sublattice.** Let the CM field `E` contain a primitive 5040th root of
 unity. Let `m` be a basis of a primitive sublattice of rank `r` and corank `l` in `Ô ^ π`, and let
@@ -356,8 +354,8 @@ lemma encard_le_of_vecMul_mem_smul {α π : Type} [Fintype π] {r l : ℕ} {B : 
     (isValuationPair_Ô.exists_firstCols_iff e).2 hm
   let W (a : α) : Fin r → 𝔸f E := d⁻¹ • Y a ᵥ* (firstCols e U * A.val)
   let rest (a : α) (i : Fin l) : 𝔸f E := (Y a ᵥ* U.val) (e (.inr i))
-  have h_rest_int (a : α) (ha : a ∈ B) : rest a ∈ intVectors (Ô E) (Fin l) := fun i ↦ by
-    simpa only [mulVec_transpose] using hU.isIntMatrix.transpose.mulVec (hY a ha) (e (.inr i))
+  have h_rest_int (a : α) (ha : a ∈ B) : rest a ∈ intVectors (Ô E) (Fin l) :=
+    fun i ↦ hU.isIntMatrix.vecMul (hY a ha) (e (.inr i))
   have hW_int (a : α) (ha : a ∈ B) : W a ∈ intVectors (Ô E) (Fin r) :=
     mem_smul_intVectors_iff.1 (h_kills a ha)
   have hA_pos : 0 < genIndex A.val.det := genIndex_pos A.det
