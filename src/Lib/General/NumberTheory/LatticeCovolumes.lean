@@ -181,13 +181,9 @@ omit [IsTopologicalRing A] [LocallyCompactSpace A] in
 `a` whose columns span `{y | m y integral}` over `R`, with `m * a` primitive over `R`. -/
 lemma exists_preimageLattice_eq_colLattice (hm : HasLeftInv m) :
     ∃ a : GL σ A, preimageLattice R m = colLattice R a.val ∧ IsPrimitiveMatrix R (m * a.val) := by
-  -- Some invertible `a` makes `m * a` integral with an integral left inverse `l`.
-  obtain ⟨a, -, h_int, l, hl_int, hl⟩ := ad.isValuationPair.exists_isPrimitiveMatrix_mul hm
-  refine ⟨a, le_antisymm ?_ (colLattice_le h_int.transpose), h_int, l, hl_int, hl⟩
-  -- Conversely, if `m v` is integral then `v = a (l m v)`, as `l * m` is inverse to `a`.
-  intro v (hv : m *ᵥ v ∈ intVectors R π)
-  have h_inv : a.val * (l * m) = 1 := mul_eq_one_comm.1 (by rw [Matrix.mul_assoc, hl])
-  exact ⟨l *ᵥ m *ᵥ v, hl_int.mulVec hv, by simp [h_inv]⟩
+  -- Some invertible `a` makes `m * a` integral with an integral left inverse.
+  obtain ⟨a, -, h_prim⟩ := ad.isValuationPair.exists_isPrimitiveMatrix_mul hm
+  exact ⟨a, h_prim.preimageLattice_eq_colLattice, h_prim⟩
 
 omit [DecidableEq π] ad in
 /-- If the Gram matrix of the columns `(F | p)` for the form `J`, with `c` added on the diagonal of
