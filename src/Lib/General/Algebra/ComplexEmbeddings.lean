@@ -35,11 +35,13 @@ The isomorphisms of fields come from Steinitz's theorem.
 
 @[expose] public section
 
+open Cardinal
+
 /-! ## Steinitz's theorem relative to a countable ring -/
 
 section ExtendEmbedding
 
-open Cardinal IsAlgClosed
+open IsAlgClosed
 
 /-- Let `K` be a countable ring, `L` an algebraically closed field with the cardinality of `ℂ`, and
 `f : K → ℂ`, `g : K → L` injective ring maps. Then some isomorphism `σ : ℂ ≃+* L` satisfies
@@ -68,8 +70,6 @@ end ExtendEmbedding
 /-! ## Extension of embeddings of a countable ring into ℂ -/
 
 section ComplexExtension
-
-open Cardinal
 
 /-- Let `D` be a countable ring, `K` a field with `#K ≤ #ℂ`, and `f : D → K`, `φ : D → ℂ`
 injective ring maps. Then `φ` extends along `f` to a ring map `ψ : K → ℂ`. -/
