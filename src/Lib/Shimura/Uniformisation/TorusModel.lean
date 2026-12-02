@@ -59,6 +59,9 @@ for sources.
 
 @[expose] public section
 
+open CategoryTheory AlgebraicGeometry NumberField LinearMap New.LineBundle New.Variety
+  New.ThetaTori
+
 /-!
 ## Theta uniformisation, Weil pairing and canonical multiplier
 
@@ -72,8 +75,7 @@ with `g⁻¹ z` integral.
 
 namespace New
 
-open CategoryTheory Complex LinearMap Submodule NumberField LineBundle Variety ThetaTori Set
-  AlgebraicGeometry Polynomial AddChar IsIntegrallyClosed
+open Complex Submodule Set Polynomial AddChar IsIntegrallyClosed
 
 variable {E : Type} [Field E] [CMBase E]
   {D : PEL E} {Z : Scheme} {τ : Z ⟶ Spec (CommRingCat.of (𝓞 E))} {X : ThetaFamily D Z τ}
@@ -310,8 +312,7 @@ end New
 
 namespace New.ThetaObject.TorusModel
 
-open CategoryTheory Complex LinearMap Submodule NumberField LineBundle Variety ThetaTori Set
-  AlgebraicGeometry Polynomial AddChar IsIntegrallyClosed
+open Complex Submodule Set Polynomial AddChar IsIntegrallyClosed
 
 variable {E : Type} [Field E] [CMBase E]
   {D : PEL E} {Z : Scheme} {τ : Z ⟶ Spec (CommRingCat.of (𝓞 E))} {X : ThetaFamily D Z τ}
@@ -590,8 +591,7 @@ Objects `x`, `x'` over a valuation ring `O` with fraction field `ℂ` are modell
 
 namespace New.ThetaObject.TorusModel
 
-open CategoryTheory AlgebraicGeometry NumberField Matrix Category LineBundle ThetaTori Variety
-  LinearMap Function
+open Matrix Category Function
 
 variable {E : Type} [Field E] [CMBase E]
   {V V' : Type} [FinComplexSpace V] [FinComplexSpace V']
