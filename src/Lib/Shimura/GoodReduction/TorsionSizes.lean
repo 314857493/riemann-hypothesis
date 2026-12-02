@@ -407,11 +407,16 @@ private lemma le_one_sup_of_pow_le_pow_mul {M : ℝ≥0} {k : ℕ} (hk : n < k)
       _ ≤ M ^ k := pow_le_pow_right₀ hM.le hk
       _ ≤ M ^ n * C := h
 
+section SizeBounds
+
+variable (hφ : φ ∈ B.sizes v)
+include hφ
+
 /-- Let `L` be a full lattice in a finite-dimensional complex space `V`, and let `v` be an
 ℝ≥0-valued valuation on ℂ. A size φ of degree `B` is the function `sizeAt` of `f` on the torsion
 points of `V/L`, where `f` is a theta function of type (`B`, χ) for some χ with `IsAmpleType B χ`.
 Every such φ is bounded above. -/
-lemma bddAbove_of_mem_sizes (hφ : φ ∈ B.sizes v) : BddAbove (range φ) := by
+lemma bddAbove_of_mem_sizes : BddAbove (range φ) := by
   -- Let `φ` be the size of `g`, with multiplier of order dividing `n`. Then `g ^ (4 * n)` is a
   -- combination of translates of `g (2 ·) ^ n`, with coefficients `c i`. Write `|c i|` for
   -- `v (c i)`.
@@ -446,7 +451,7 @@ lemma bddAbove_of_mem_sizes (hφ : φ ∈ B.sizes v) : BddAbove (range φ) := by
 
 /-- Each value `φ x` of a size `φ` of degree `B` (an element of `LatticeForm.sizes`) is at most
 the supremum of `φ` over the torsion points. -/
-lemma le_iSup_of_mem_sizes (hφ : φ ∈ B.sizes v) (x : ↥(torsionPoints L)) : φ x ≤ iSup φ :=
+lemma le_iSup_of_mem_sizes (x : ↥(torsionPoints L)) : φ x ≤ iSup φ :=
   le_ciSup (bddAbove_of_mem_sizes hφ) x
 
 /-- Let `L` be a full-rank lattice in `V`, `v` a valuation on ℂ, `x`, `y`, `w` torsion points, and
@@ -454,7 +459,7 @@ lemma le_iSup_of_mem_sizes (hφ : φ ∈ B.sizes v) (x : ↥(torsionPoints L)) :
 points, for f a twisted theta function of degree B). Suppose every size ρ of degree B + B' satisfies
 (sup ρ)² ≤ sup_z ρ(z)·ρ(z + (y − x − w)), which is `HasShiftBound` for y − x − w with C = 1. Then
 φ(x)ψ(y) ≤ sup_z φ(z)ψ(z + w). -/
-lemma mul_le_iSup_of_hasShiftBound (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.sizes v)
+lemma mul_le_iSup_of_hasShiftBound (hψ : ψ ∈ B'.sizes v)
     (h_shift : (B + B').HasShiftBound v (y - x - w) 1) :
     φ x * ψ y ≤ ⨆ z : ↥(torsionPoints L), φ z * ψ (z + w) := by
   -- With `d = y - x - w`, let `ρ k` be the sup of `φ · ψ (· + w + k d)`. Then `ρ n = ρ 0` for
@@ -492,6 +497,8 @@ lemma mul_le_iSup_of_hasShiftBound (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.siz
     -- `ρ k * ρ (k + 1) < ρ (k + 1) ^ 2 ≤ ρ k * ρ (k + 2)`
     | succ k ih => nlinarith [h_convex k, (zero_le : 0 ≤ ρ k)]
   exact (strictMono_nat_of_lt_succ h_step hn.pos).ne h_per
+
+end SizeBounds
 
 omit [IsFullRankLattice L] in
 /-- If `B` and `χ` satisfy `IsAmpleType`, then so do `n • B` and `χ ^ n` for `n ≠ 0`. -/
