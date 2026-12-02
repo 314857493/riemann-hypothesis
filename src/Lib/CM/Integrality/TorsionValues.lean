@@ -187,23 +187,29 @@ section NaiveHeight
 namespace New.CMLattice
 variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
 
+section PointBounds
+
+variable (w : ℂ)
+
 /-- The naive height `h(w) = max (‖ιₚ (σ w)‖, ‖ιₚ (θ w)‖)` of a complex number `w`. -/
-noncomputable def naiveHeight (w : ℂ) : ℝ := max ‖ιₚ (C.σ w)‖ ‖ιₚ (C.θ w)‖
+noncomputable def naiveHeight : ℝ := max ‖ιₚ (C.σ w)‖ ‖ιₚ (C.θ w)‖
 
 /-- The value of `σ` is at most the naive height. -/
-lemma norm_sigma_le_naiveHeight (w : ℂ) : ‖ιₚ (C.σ w)‖ ≤ C.naiveHeight w := le_max_left _ _
+lemma norm_sigma_le_naiveHeight : ‖ιₚ (C.σ w)‖ ≤ C.naiveHeight w := le_max_left _ _
 
 /-- The value of `θ` is at most the naive height. -/
-lemma norm_theta_le_naiveHeight (w : ℂ) : ‖ιₚ (C.θ w)‖ ≤ C.naiveHeight w := le_max_right _ _
+lemma norm_theta_le_naiveHeight : ‖ιₚ (C.θ w)‖ ≤ C.naiveHeight w := le_max_right _ _
 
 /-- The naive height is positive, because `σ` and `θ` have no common zero: `t ∉ Λ`. -/
-lemma naiveHeight_pos (w : ℂ) : 0 < C.naiveHeight w := by
+lemma naiveHeight_pos : 0 < C.naiveHeight w := by
   by_cases hw : w ∈ C.Λ
   · have hθ : C.θ w ≠ 0 := fun h ↦
       C.t_notMem ((add_mem_cancel_left hw).1 (C.theta_eq_zero_iff.1 h))
     exact lt_max_of_lt_right (by simpa using hθ)
   · have hσ : C.σ w ≠ 0 := mt sigma_eq_zero_iff.1 hw
     exact lt_max_of_lt_left (by simpa using hσ)
+
+end PointBounds
 
 variable [PrimeSevenModEight d]
 

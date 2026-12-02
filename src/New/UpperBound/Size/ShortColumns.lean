@@ -640,11 +640,9 @@ lemma exists_isScalingAt_valuation_pow_iff {P : Parameters} (D : Data P) (w : D.
       orderOf_dvd_iff_pow_eq_one]
     exact ⟨fun h ↦ Units.ext (residue_eq_iff_valuation_sub_lt_one.2 h),
       fun h ↦ residue_eq_iff_valuation_sub_lt_one.1 (Units.ext_iff.1 h)⟩
-  have h_idele {y : (LocField w.val)ˣ} (hy : v y.val = 1) (u : FinPlace D.E) :
-      v ((locIdele w.val y).val u) = 1 :=
-    mem_idelesUnitOff.1 (locIdele_mem_idelesUnitOff (S := ∅) hy) u (Set.notMem_empty u)
   refine ⟨divStar (locIdele w x), ⟨?_, fun u hu hu_star ↦ ?_⟩, fun i ↦ ?_⟩
-  · simp [coe_divStar, ← map_inv, mem_Ô, h_idele, (v.mem_unitGroup_iff _ _).1 x.property]
+  · rw [divStar_locIdele_mem_Ô_iff]
+    exact fun _ ↦ (v.mem_unitGroup_iff _ _).1 x.property
   · simp [coe_divStar, ← map_inv, hu, hu_star]
   · -- As `w` splits, the component at `w` is `x`.
     simpa [coe_divStar, ← map_inv, h_split, ← WithZero.exp_add] using h_order i

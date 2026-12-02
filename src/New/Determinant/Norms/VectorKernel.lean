@@ -91,6 +91,10 @@ lemma gramForm_vectorKernel_left (ξ : WeylIndex n O.columnCount → ℂ) :
 
 end KernelPoint
 
+section RationalAction
+
+variable (γ : U (stdSpace E n).J)
+
 /-- Let `O` be a descent pair over a CM field `E` with Weil data, let `g` be an adelic point of the
 unitary group of `W`, whose signs are `O.signs`, and `x` a finite point of `U(V)`. For rational `γ`
 in `U(V)` and `k` in the level `O.levelGroup`, `θ_W(g, γ x k) = c(k) ρ(γ) θ_W(g, x)`. Here
@@ -103,8 +107,7 @@ infinite place `τ` the weight with `O.columnCount τ i = k⁺(τ, i) + k⁻(τ,
 at `w`, and `k_w` is the diagonal block of the reduction of `k` at `w` whose rows and columns are
 indexed by the image of `O.incl : r ↪ n`, the embedding of the basis indices of `W` in those of
 `V`. -/
-lemma vectorKernel_equivariant (γ : U (stdSpace E n).J) (k : O.levelGroup) (g : G E O.signs)
-    (x : Gf E n) :
+lemma vectorKernel_equivariant (k : O.levelGroup) (g : G E O.signs) (x : Gf E n) :
     O.vectorKernel g (stdEmbFin γ * x * k.val) =
       O.levelChar k • (stdSpace E n).weightRep O.columnCount O.detExp γ (O.vectorKernel g x) := by
   -- The operator `c(k) ρ(γ)` is unitary for the Gram form and onto, so it is enough to pair both
@@ -125,10 +128,12 @@ lemma vectorKernel_equivariant (γ : U (stdSpace E n).J) (k : O.levelGroup) (g :
 and `N` the rank of `V`, the representation `ρ` has at an infinite place `τ` the weight with
 `O.columnCount τ i = k⁺(τ, i) + k⁻(τ, N - i)` columns of height `i` and the power
 `O.detExp τ = -∑_{1 ≤ i < N} k⁻(τ, i)` of the determinant. -/
-lemma vectorKernel_rational_mul (γ : U (stdSpace E n).J) (g : G E O.signs) (x : Gf E n) :
+lemma vectorKernel_rational_mul (g : G E O.signs) (x : Gf E n) :
     O.vectorKernel g (stdEmbFin γ * x) =
       (stdSpace E n).weightRep O.columnCount O.detExp γ (O.vectorKernel g x) := by
   simpa using O.vectorKernel_equivariant γ 1 g x
+
+end RationalAction
 
 /-- For `g` in `U(W)(𝔸)`, the kernel `θ_W(g, ·) = O.vectorKernel g` transforms under right
 translation by the level `O.levelGroup` of `U(V)` by the character `O.levelChar`. -/

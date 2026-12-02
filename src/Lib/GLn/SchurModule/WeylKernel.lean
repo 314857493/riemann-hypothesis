@@ -504,10 +504,15 @@ lemma weylGramOver_mul_schur :
 
 /-! ### Schur matrices and substitution -/
 
+section SchurSubstitution
+
+variable (h_fits : FitsRanks n n' κ)
+include h_fits
+
 omit [(τ : Φ) → DecidableEq (n' τ)] in
 /-- If the ranks fit `κ`, then `c ᵥ* S_κ(z) = x` if and only if the substitution `y ↦ z y` sends
 `Σ_i c_i b'_i` to `(Σ_j x_j b_j) · ∏_τ det(y_τ)^{d_τ}`, with `d = New.schurDetExp n n' κ`. -/
-lemma GL.vecMul_schur_eq_iff (h_fits : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' τ) (n τ) R)
+lemma GL.vecMul_schur_eq_iff (z : ∀ τ : Φ, Matrix (n' τ) (n τ) R)
     {c : WeylIndexFamily n' κ → R} {x : WeylIndexFamily n κ → R} :
     c ᵥ* schur κ z = x ↔
       rowSubst z (nablaCombination κ c) =
@@ -524,7 +529,7 @@ satisfying `FitsRanks n n' κ`, and an array `y` of size `(Σ τ, n τ) × ℕ` 
 places `τ` and heights `k < rankAt n' τ` of the leading `k × k` minors of `yᵀ X` raised to `κ τ k`
 equals `D(y) • (weylKernel n κ y * D)`, where `X` is the matrix of polynomial indeterminates and
 `D = detPow R n (schurDetExp n n' κ)`. -/
-private lemma prod_det_pow_eq_eval_smul_weylKernel_mul (h_fits : FitsRanks n n' κ) :
+private lemma prod_det_pow_eq_eval_smul_weylKernel_mul :
     ∏ τ : Φ, ∏ k ∈ range (rankAt n' τ),
       (of fun s t : Fin k ↦ ∑ a : n τ, y (⟨τ, a⟩, s) • X (⟨τ, a⟩, ↑t)).det ^ κ τ k =
     (detPow R n (schurDetExp n n' κ)).eval y •
@@ -549,7 +554,7 @@ b_i the basis minor products), and D = ∏_τ det_τ^{d_τ}, with det_τ the det
 in block τ and its first |n_τ| columns. The exponent is d_τ = `schurDetExp n n' κ τ`, equal to
 `κ τ |n_τ|` if |n_τ| < |n'_τ| and 0 otherwise. -/
 @[simp]
-lemma toPoly_schur (h_fits : FitsRanks n n' κ) [IsDomain R] [CharZero R]
+lemma toPoly_schur [IsDomain R] [CharZero R]
     (z : (τ : Φ) → Matrix (n' τ) (n τ) R) (ξ : WeylIndexFamily n κ → R) :
     toPoly n' κ (schur κ z *ᵥ ξ) =
       rowSubst (fun τ : Φ ↦ (z τ)ᵀ) (toPoly n κ ξ * detPow R n (schurDetExp n n' κ)) := by
@@ -572,6 +577,8 @@ lemma toPoly_schur (h_fits : FitsRanks n n' κ) [IsDomain R] [CharZero R]
     toPoly_weylEval, ← h_minors, ← rowSubst_highestPoly, rowSubst_rowSubst, weylKernel]
   simp [mul_comm (z ..)]
   rfl
+
+end SchurSubstitution
 
 variable [IsDomain R] [CharZero R]
 

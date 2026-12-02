@@ -386,7 +386,7 @@ lemma pow_mul_mainSecondMoment_div_le {E : Type} [Field E] [CMType E] {𝔰 : Sh
 `S : Filling E 𝔰`. Let `c`, `c' : S.Classes` and `γ`, `γ' : S.G E`
 have cell ranks `j`, `j' : Fin (𝔰.ϱ + 2)` (`S.HasCellRank j γ` and `S.HasCellRank j' γ'`), not lie
 in the same link class (`¬S.InSameLinkClass γ γ'`), and have link corank `S.linkCorank γ γ' = 0`.
-Suppose `1 ≤ S.tailScale`, `𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' + (j - 𝔰.ϱ)`, and
+Suppose `𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' + (j - 𝔰.ϱ)`, and
 `(S.pairDiscriminant c c' γ γ' * (S.M / 2) ^ (S.linkCorank γ γ' * numInfPlaces E)) ^ 2 ≤
 S.levelGauge j c c' γ * S.levelGauge j' c c' γ'`. Then there exist `η`, `D : ℝ` with `0 < η`,
 `(S.pairDiscriminant c c' γ γ' * η) ^ 2 ≤ S.levelGauge j c c' γ * S.levelGauge j' c c' γ'`,
@@ -396,7 +396,7 @@ S.identitySecondMoment / S.tailScale ^ 10`. -/
 private lemma exists_gain_and_secondMoment_of_linkCorank_eq_zero {E : Type} [Field E] [CMType E]
     {𝔰 : Shape} {S : Filling E 𝔰}
     {c c' : S.Classes} {γ γ' : S.G E} {j j' : Fin (𝔰.ϱ + 2)}
-    (hτ : 1 ≤ S.tailScale) (h_class : ¬S.InSameLinkClass γ γ') (h_cell : S.HasCellRank j γ)
+    (h_class : ¬S.InSameLinkClass γ γ') (h_cell : S.HasCellRank j γ)
     (h_cell' : S.HasCellRank j' γ')
     (h_gain : (S.pairDiscriminant c c' γ γ' *
         (S.M / 2) ^ (S.linkCorank γ γ' * numInfPlaces E)) ^ 2 ≤
@@ -467,7 +467,7 @@ theorem sum_termSize_mul_not_inSameLinkClass_le {E : Type} [Field E] [CMType E]
   have h_corank : 𝔰.k ≤ finrank E (commonLink γ γ') + i + (j - 𝔰.ϱ) :=
     le_finrank_commonLink_add h_cell γ'
   rcases eq_or_ne i 0 with hi | hi
-  · exact exists_gain_and_secondMoment_of_linkCorank_eq_zero hτ h_class h_cell h_cell' h_gain
+  · exact exists_gain_and_secondMoment_of_linkCorank_eq_zero h_class h_cell h_cell' h_gain
       h_corank hi
   · -- Different links: the gain is `(M / 2) ^ (i f)`, and the corank is at most `i + 1`.
     have h_corank_le : 𝔰.k - finrank E (commonLink γ γ') ≤ i + 1 := by lia
