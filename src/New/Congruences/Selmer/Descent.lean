@@ -326,19 +326,10 @@ lemma selmerModule_inf_ker_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) (ha : 
   refine mem_selmerModule_of_eq_zero_on_inertiaAbove hc .rfl fun v hv ↦ ?_
   obtain ⟨hvS, w, hw, hvw⟩ : v ∉ T.places ∧ ∃ w ∈ J \ R, v = w ∨ v = star w := by
     grind only [unionWithConj, = mem_union, = mem_image, = mem_sdiff, = Set.mem_sdiff, = mem_coe]
-  have h_anti := hp.isAuxPrimeDataAt w (sdiff_subset hw)
-  obtain ⟨-, -, hγ : h_anti.isPlaceOver.tameGenerator = (x w).1.tameGenerator⟩ := h_anti.tame_gen
-  have h_unr : ∀ g ∈ inertiaAbove {v}, T.ρ g = 1 := by
-    rintro g ⟨u, rfl, hu⟩
-    exact T.unramified g ⟨u, hvS, hu⟩
   have h_zero (b : Bool) : c (idOrConjInv b (x w).1.tameGenerator) = 0 :=
     funext fun k ↦ congrFun₂ hc_zero ⟨w, hw⟩ (b, k)
-  -- A cocycle that vanishes at the tame generator on the side of `v` is unramified at `v`.
-  obtain ⟨b, _, -, h_side⟩ := exists_conj_side_detects (nsmul_quot_eq_zero ha)
-    h_anti.isPlaceOver h_anti.notMem h_unr hvw
-  rw [hγ] at h_side
-  obtain ⟨h_inertia, -⟩ := h_side c hc (h_zero b)
-  exact h_inertia
+  exact T.eq_zero_on_inertiaAbove_of_tame_pair (hp.isAuxPrimeDataAt w (sdiff_subset hw))
+    ha hvS hvw hc h_zero
 
 /-- Slope `0` means unramified. Let `T` be a Selmer datum: a lattice `O ^ n` with Galois action
 `T.ρ`, unramified outside `T.places`. The relations `T.classRelations` are its local conditions
