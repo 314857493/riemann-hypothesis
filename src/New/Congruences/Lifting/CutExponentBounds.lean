@@ -76,8 +76,10 @@ open Period Finset
 
 variable {p : ℕ} [j : ThePrime p] [Γ : GroupOverGp p] {k : KummerChart Γ}
 
+namespace Letter
+
 /-- The letter `i.stepBack l` is the nearest cut before `i`. -/
-structure Letter.IsNearestCut (i : k.Letter) (cut : k.Letter → Prop) (l : ℕ) : Prop where
+structure IsNearestCut (i : k.Letter) (cut : k.Letter → Prop) (l : ℕ) : Prop where
   /-- The cut is at least one step back. -/
   pos : 0 < l
   /-- The letter `l` steps back is a cut. -/
@@ -87,14 +89,14 @@ structure Letter.IsNearestCut (i : k.Letter) (cut : k.Letter → Prop) (l : ℕ)
 
 /-- Each of the `l` letters `i.stepBack a` with `a < l` has the sign `ρ`, or its far window
 `[β, β + V]` ends at or below `η`. -/
-def Letter.HasSignBefore (i : k.Letter) (ε : k.Letter → ℤˣ) (β : k.Letter → ℕ) (η V l : ℕ)
+def HasSignBefore (i : k.Letter) (ε : k.Letter → ℤˣ) (β : k.Letter → ℕ) (η V l : ℕ)
     (ρ : ℤˣ) : Prop :=
   ∀ a < l, ε (i.stepBack a) = ρ ∨ β (i.stepBack a) + V ≤ η
 
 /-- A long gap at the pivot `i.stepBack t`, one of the `l` letters after `i.stepBack l` up to `i`:
 the far window of the pivot starts far out, and the other letters have the opposite sign or small
 far windows. The number `ω` bounds the low window and the far windows before the pivot. -/
-structure Letter.IsLongGap (i : k.Letter) (ε : k.Letter → ℤˣ) (s β : k.Letter → ℕ)
+structure IsLongGap (i : k.Letter) (ε : k.Letter → ℤˣ) (s β : k.Letter → ℕ)
     (η V J s₀ ω l t : ℕ) : Prop where
   /-- The chart is unramified. -/
   isUnramified : k.IsUnramified
@@ -115,14 +117,14 @@ structure Letter.IsLongGap (i : k.Letter) (ε : k.Letter → ℤˣ) (s β : k.Le
   far_le : ∀ a < l, t < a → β (i.stepBack a) + V ≤ ω
 
 /-- None of the `J` letters after `i` satisfies `T`. -/
-def Letter.HasThinSuccessors (i : k.Letter) (T : k.Letter → Prop) (J : ℕ) : Prop :=
+def HasThinSuccessors (i : k.Letter) (T : k.Letter → Prop) (J : ℕ) : Prop :=
   ∀ t ≥ 1, t ≤ J → ¬T ((k.letterFrob ^ t) i)
 
 /-- Suppose that no three letters with `T` follow one another with both gaps between `1` and `J`.
 If `i.stepBack r` satisfies `T` and does not have thin successors, that is, one of the `J` letters
 after it satisfies `T` too, then `i.stepBack (r + (J + 1))` has thin successors: none of the `J`
 letters before `i.stepBack r` satisfies `T`. -/
-lemma Letter.hasThinSuccessors_stepBack_add {T : k.Letter → Prop} {J : ℕ}
+lemma hasThinSuccessors_stepBack_add {T : k.Letter → Prop} {J : ℕ}
     (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
       T i → T ((k.letterFrob ^ s) i) → ¬T ((k.letterFrob ^ (s + t)) i))
     (i : k.Letter) (r : ℕ) (h_after : ¬(i.stepBack r).HasThinSuccessors T J)
@@ -137,13 +139,15 @@ lemma Letter.hasThinSuccessors_stepBack_add {T : k.Letter → Prop} {J : ℕ}
   rwa [add_comm, pow_add, Equiv.Perm.mul_apply, h_letters] at h_not
 
 /-- The two kinds of letters `i` at which `p ^ κ * E ^ s i` is shown to kill the cokernel. -/
-inductive Letter.IsKillingCut (i : k.Letter) (s β : k.Letter → ℕ) (W J G s₀ κ : ℕ) : Prop
+inductive IsKillingCut (i : k.Letter) (s β : k.Letter → ℕ) (W J G s₀ κ : ℕ) : Prop
   /-- The shift is `0` and the next `J` letters have `β + W ≤ G`. -/
   | of_thin (shift_eq_zero : s i = 0)
       (next_le : ∀ t ∈ Icc 1 J, β ((k.letterFrob ^ t) i) + W ≤ G)
   /-- The chart is unramified, `p ≥ 5`, and the shift lies in `[s₀ - κ, β i)`. -/
   | of_isUnramified (shift_lt : s i < β i) (isUnramified : k.IsUnramified) (five_le : 5 ≤ p)
       (le_add_shift : s₀ ≤ κ + s i)
+
+end Letter
 
 /-- The size conditions of the scheme of cuts, for shifts `s i`, far windows that start at `β i`
 and a width `W`. The shifted far windows end at or below `2 b`, and `G` bounds `β + W` at the `J`

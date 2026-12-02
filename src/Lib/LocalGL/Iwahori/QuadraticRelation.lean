@@ -396,20 +396,22 @@ variable {ρ} {y z : ρ} {ξ : (Fin N → Fˣ) →* ℂˣ} {l : ρ →ₗ[ℂ] �
 
 /-! ### Exponents -/
 
+namespace IsExponent
+
 /-- An exponent `l` (with character `ξ`) does not change under the mean over `New.proIwahori`:
 this is its defining identity at `t = 1`. -/
-lemma IsExponent.apply_compactMean (hl : IsExponent ρ ξ l) :
+lemma apply_compactMean (hl : IsExponent ρ ξ l) :
     l (compactMean ρ.ρ proIwahori z) = l z := by simpa using hl (one_mem _) z
 
 /-- An exponent `l` (with character `ξ`) is invariant under `New.proIwahori`:
 `l (ρ k z) = l z` for `k` in `New.proIwahori`. -/
-lemma IsExponent.apply_proIwahori (hl : IsExponent ρ ξ l) (k : GL (Fin N) F) (hk : k ∈ proIwahori)
+lemma apply_proIwahori (hl : IsExponent ρ ξ l) (k : GL (Fin N) F) (hk : k ∈ proIwahori)
     (z : ρ) : l (ρ k z) = l z := by simp [← hl.apply_compactMean, hk]
 
 /-- Let `l` be an exponent with character `ξ`, and let `t` be a diagonal element all of whose
 entries are units of the ring of integers. Then `l (ρ(diag t) z) = ξ(t) · l z` for every vector `z`,
 so the mean over `New.proIwahori` can be dropped. -/
-lemma IsExponent.apply_diagGL_unit (hl : IsExponent ρ ξ l) (ht : ∀ a : Fin N, v (t a).val = 1)
+lemma apply_diagGL_unit (hl : IsExponent ρ ξ l) (ht : ∀ a : Fin N, v (t a).val = 1)
     (z : ρ) : l (ρ (diagGL t) z) = ξ t * l z := by
   -- `t` is dominant and normalises `proIwahori`, so the mean in the eigen-equation `hl` can be
   -- dropped.
@@ -424,7 +426,7 @@ entries are `≡ 1` mod the maximal ideal; let `σ` be a permutation, `s` a diag
 and `d` dominant, and suppose that for `σ b < σ a` either `v s_{σ b} ≤ v s_{σ a}`, or `c a ≤ c b`
 and `v s_{σ b} ≤ v s_{σ a} · exp 1`. Then at `x = ρ(diagGL s · permGL σ) y` the mean over
 `New.proIwahori` can be dropped: `l (ρ(diagGL d) x) = ξ(d) l x`. -/
-lemma IsExponent.apply_diagGL_apply_diagGL_mul_permGL (hl : IsExponent ρ ξ l)
+lemma apply_diagGL_apply_diagGL_mul_permGL (hl : IsExponent ρ ξ l)
     (hy : y ∈ levelSpace ρ.ρ K)
     (hK : ∀ {g : GL (Fin N) F}, g ∈ blockParahoric c ∧ (∀ i : Fin N, v (g i i - 1) < 1) → g ∈ K)
     (σ : Perm (Fin N)) {d s : Fin N → Fˣ} (hd : d ∈ dominantTorus)
@@ -465,9 +467,8 @@ subgroup `K` that contains the elements of the parahoric of level function `c` (
 `v (g i j) < 1` whenever `c j < c i`) with diagonal entries `≡ 1`. Suppose that for `σ b < σ a`
 either `v t_{σ b} ≤ v t_{σ a}`, or `c a ≤ c b` and `v t_{σ b} ≤ v t_{σ a} · exp 1`. Then
 `l (ρ(t) ρ(σ) y) = ξ(t) l (ρ(σ) y)`. Here `ϖ` is a uniformiser (`hϖ`). -/
-lemma IsExponent.apply_monomial_translate (hϖ : v ϖ.val = exp (-1)) {y : ρ}
-    {ξ : (Fin N → Fˣ) →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} {t : Fin N → Fˣ} {K : Subgroup (GL (Fin N) F)}
-    {c : ℕ → ℕ} (hl : IsExponent ρ ξ l) (hy : y ∈ levelSpace ρ.ρ K)
+lemma apply_monomial_translate (hϖ : v ϖ.val = exp (-1)) (hl : IsExponent ρ ξ l)
+    (hy : y ∈ levelSpace ρ.ρ K)
     (hK : ∀ {g : GL (Fin N) F}, g ∈ blockParahoric c ∧ (∀ i : Fin N, v (g i i - 1) < 1) → g ∈ K)
     (σ : Perm (Fin N))
     (ht : ∀ a b : Fin N, σ b < σ a → v (t (σ b)).val ≤ v (t (σ a)).val ∨
@@ -486,6 +487,8 @@ lemma IsExponent.apply_monomial_translate (hϖ : v ϖ.val = exp (-1)) {y : ρ}
     _ = ξ (t₀ ^ k * t) * l (ρ (diagGL 1 * permGL σ) y) :=
         hl.apply_diagGL_apply_diagGL_mul_permGL hy hK σ hk fun a b _ ↦ .inl le_rfl
     _ = ξ (t₀ ^ k) * (ξ t * l (ρ (permGL σ) y)) := by simp [mul_assoc]
+
+end IsExponent
 
 end New
 
