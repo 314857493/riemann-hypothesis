@@ -920,10 +920,11 @@ lemma _root_.New.finrank_ker_mul_le {V : Type} [AddCommGroup V] [Module ℂ V] [
 lemma ramifyingOp_empty {P : Parameters} (D : Data P) : D.ramifyingOp ∅ = 1 := by
   simp [ramifyingOp]
 
+variable {P : Parameters} (D : Data P)
+
 /-- Adding a prime `w ∉ s` to `s` multiplies `D.ramifyingOp s` on the left by `1 - z_w`, where
 `z_w = D.scalingGenerator w` acts on source forms through `D.centralRep`. -/
-lemma ramifyingOp_cons {P : Parameters} (D : Data P) (w : D.piNPlaces) {s : Finset D.piNPlaces}
-    (hw : w ∉ s) :
+lemma ramifyingOp_cons (w : D.piNPlaces) {s : Finset D.piNPlaces} (hw : w ∉ s) :
     D.ramifyingOp (cons w s hw) = (1 - D.centralRep (D.scalingGenerator w)) * D.ramifyingOp s := by
   -- The ring map lemmas are applied through `toRingHom`: the instance search behind `map_mul`
   -- for `D.centralRep.asAlgebraHom` times out.
@@ -938,7 +939,7 @@ lemma ramifyingOp_cons {P : Parameters} (D : Data P) (w : D.piNPlaces) {s : Fins
 the space `D.SourceForm` of source forms by right translation by its scalar matrix. The kernel of
 `D.ramifyingOp s`, the product of the operators `1 - z_w` over `w ∈ s`, has dimension at most
 `#s / (N - 1)` times the dimension of all source forms. -/
-lemma finrank_ker_ramifyingOp_le {P : Parameters} (D : Data P) (s : Finset D.piNPlaces) :
+lemma finrank_ker_ramifyingOp_le (s : Finset D.piNPlaces) :
     finrank ℂ (D.ramifyingOp s).ker ≤ #s * ((D.N - 1 : ℝ)⁻¹ * finrank ℂ D.SourceForm) := by
   induction s using cons_induction with
   | empty => simp [ramifyingOp_empty, End.one_eq_id]
@@ -956,7 +957,7 @@ lemma finrank_ker_ramifyingOp_le {P : Parameters} (D : Data P) (s : Finset D.piN
 
 /-- The ramified source forms have dimension at least `1 - f / (N - 1)` times the dimension of all
 source forms, where `f` is the number of infinite places of `E`. -/
-lemma le_finrank_ramifiedSourceForms {P : Parameters} (D : Data P) :
+lemma le_finrank_ramifiedSourceForms :
     (1 - D.f / (D.N - 1 : ℝ)) * finrank ℂ D.SourceForm ≤ finrank ℂ D.ramifiedSourceForms := by
   have h_rank : (finrank ℂ D.ramifiedSourceForms + finrank ℂ (D.ramifyingOp univ).ker : ℝ) =
       finrank ℂ D.SourceForm := by
@@ -967,7 +968,7 @@ lemma le_finrank_ramifiedSourceForms {P : Parameters} (D : Data P) :
   linarith
 
 /-- The proportion `f / (N - 1)` is at most `b⁻⁸`, because `f ≤ b` and `b⁹ + 1 ≤ N`. -/
-lemma f_div_N_sub_one_le {P : Parameters} (D : Data P) : D.f / (D.N - 1 : ℝ) ≤ (D.b ^ 8)⁻¹ := by
+lemma f_div_N_sub_one_le : D.f / (D.N - 1 : ℝ) ≤ (D.b ^ 8)⁻¹ := by
   have hf : D.f ≤ D.b := D.le_of_hasLogBound
   have hN : D.b ^ 9 ≤ D.N - 1 := le_sub_iff_add_le.2 D.le_of_hasLogBound
   calc D.f / (D.N - 1 : ℝ) ≤ D.b / D.b ^ 9 := by gcongr
@@ -976,8 +977,8 @@ lemma f_div_N_sub_one_le {P : Parameters} (D : Data P) : D.f / (D.N - 1 : ℝ) �
 /-- If the source form `φ` is `B`-short, then `D.ramifyingOp s φ`, its image under the product of
 the operators `1 - z_w` over `w ∈ s`, with `z_w = D.scalingGenerator w` acting by its scalar matrix,
 is `4 ^ #s * B`-short. -/
-lemma isShort_ramifyingOp {P : Parameters} (D : Data P) (s : Finset D.piNPlaces) {B : ℝ}
-    {φ : D.SourceForm} (hφ : IsShort B φ.val) :
+lemma isShort_ramifyingOp (s : Finset D.piNPlaces) {B : ℝ} {φ : D.SourceForm}
+    (hφ : IsShort B φ.val) :
     IsShort (4 ^ #s * B) (D.ramifyingOp s φ).val := by
   induction s using cons_induction with
   | empty => simpa [ramifyingOp_empty] using hφ
@@ -992,7 +993,7 @@ field `D.E`, let `x` and `b` be the scales of `D` and `a = x b`, so that
 `D.errorUnit = f a (log b)³`. The source forms are spanned by those that are `B`-short for
 `B = exp D.errorUnit / 4 ^ f`: their values are `p`-adically integral for every `p`, and all
 conjugates of the values have squared norm at most `B`. -/
-lemma span_isShort_eq_top {P : Parameters} (D : Data P) :
+lemma span_isShort_eq_top :
     span ℂ {φ : D.SourceForm | IsShort (D.errorUnit.exp / 4 ^ D.f) φ.val} = ⊤ := by
   have h_boxes : boxes D.columnCount (Fintype.card (D.X 0)) ≤ D.f * D.a := by
     simpa using sum_le_card_nsmul univ _ D.a fun τ _ ↦ D.sum_height_mul_columnCount_le τ
@@ -1014,7 +1015,7 @@ lemma span_isShort_eq_top {P : Parameters} (D : Data P) :
 /-- The ramified source forms `D.ramifiedSourceForms` are spanned by those that are `B`-short for
 `B = exp D.errorUnit`: their values are `p`-adically integral for every `p`, and all conjugates of
 the values have squared norm at most `B`. -/
-lemma span_isShort_ramifiedSourceForms_eq_top {P : Parameters} (D : Data P) :
+lemma span_isShort_ramifiedSourceForms_eq_top :
     span ℂ {φ : D.ramifiedSourceForms | IsShort D.errorUnit.exp (φ : D.SourceForm).val} = ⊤ := by
   -- The `Z`-short source forms span, and `∏ (1 - z_w)` makes them `4 ^ f Z`-short.
   let Z : ℝ := D.errorUnit.exp / 4 ^ D.f
