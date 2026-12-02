@@ -188,16 +188,23 @@ section
 
 omit [Fintype n]
 
+section IntegralDelta
+
+variable (hδ : (δ : 𝔸f E) ∈ Ô E)
+include hδ
+
 /-- For an integral `δ` the lattice `δ̄ 𝔞₀ⁿ` lies in `𝔞₀ⁿ`. -/
-lemma star_smul_idealLattice_le (hδ : (δ : 𝔸f E) ∈ Ô E) :
+lemma star_smul_idealLattice_le :
     star δ • idealLattice E n ≤ idealLattice E n := by
   rintro - ⟨γ, hγ, rfl⟩
   exact smul_mem_idealLattice (by simpa using star_mem_Ô hδ) hγ
 
 /-- For a nonzero integral `δ` the lattice `𝔞₀ⁿ` lies in `δ⁻¹ 𝔞₀ⁿ`. -/
-lemma idealLattice_le_inv_smul (hδ : (δ : 𝔸f E) ∈ Ô E) (hδ_ne : δ ≠ 0) :
+lemma idealLattice_le_inv_smul (hδ_ne : δ ≠ 0) :
     idealLattice E n ≤ δ⁻¹ • idealLattice E n :=
   fun _ hγ ↦ (AddSubgroup.mem_inv_pointwise_smul_iff₀ hδ_ne _ _).2 (smul_mem_idealLattice hδ hγ)
+
+end IntegralDelta
 
 /-- For `δ δ̄ = N` and `δ ≠ 0`, the index of `δ̄ 𝔞₀ⁿ` in `δ⁻¹ 𝔞₀ⁿ` is that of `N 𝔞₀ⁿ` in `𝔞₀ⁿ`,
 where `𝔞₀ⁿ = idealLattice E n`: multiplication by `δ` carries one pair to the other. -/
