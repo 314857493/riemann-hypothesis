@@ -379,6 +379,12 @@ abbrev submoduleIndex (M M' : Submodule R (m → A)) : ℕ := M.toAddSubgroup.re
 
 namespace IsIntMatrix
 
+/-- If the entries of a matrix over `A` lie in the subring `R`, it is the image of a matrix over
+`R` under the inclusion of coefficients. -/
+lemma exists_integral_lift (hM : IsIntMatrix R M) :
+    ∃ M₀ : Matrix m n R, M₀.map Subtype.val = M :=
+  ⟨of fun i j ↦ ⟨M i j, hM i j⟩, rfl⟩
+
 /-- The sum of two matrices with integral entries has integral entries. -/
 lemma add (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M + N) :=
   fun i j ↦ R.add_mem (hM i j) (hN i j)
@@ -773,8 +779,7 @@ lemma liftIntegralFn_mul {B : Type*} [CommRing B] (π : R →+* B) [Fintype m] [
       liftIntegralFn π (fun S : Matrix m n B ↦ f ((b.map π).val * S * (a.map π).val)) M := by
   by_cases hM : IsIntMatrix R M
   · -- An integral `M` comes from a matrix over `R`, and both `R.subtype` and `π` respect products.
-    obtain ⟨M₀, rfl⟩ : ∃ M₀ : Matrix m n R, M = M₀.map R.subtype :=
-      ⟨of fun i j ↦ ⟨M i j, hM i j⟩, rfl⟩
+    obtain ⟨M₀, rfl⟩ : ∃ M₀ : Matrix m n R, M₀.map R.subtype = M := hM.exists_integral_lift
     simp only [GeneralLinearGroup.val_map_apply, ← Matrix.map_mul, liftIntegralFn_map_subtype]
   · -- If `M` is not integral, neither is `b M a`, so both sides are `0`.
     rw [liftIntegralFn_of_not_isIntMatrix π _ hM, liftIntegralFn_of_not_isIntMatrix π _]
