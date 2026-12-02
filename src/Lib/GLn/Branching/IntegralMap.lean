@@ -245,11 +245,15 @@ private lemma map_branchKernel {S T : Type} [CommRing S] [CommRing T] (φ : S �
     fromBlocks_apply₂₂, one_apply_eq, zero_add, apply_ite, map_eval, Function.comp_def, map_add,
     map_sum, map_zero, map_highestPoly]
 
+section CommRingScalar
+
+variable {S : Type} [CommRing S]
+
 omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (N τ)] [∀ τ : Φ, DecidableEq (n τ)] in
 /-- In `y`, `branchKernel` is a semi-invariant of the upper triangular group: replacing `y` by
 `borelMul Sigma.fst b y` multiplies it by the diagonal entries of `b` to the powers given by the
 weights of `γ` and `κ'`. -/
-private lemma branchKernel_borelMul {S : Type} [CommRing S] (b : Φ × ℕ × ℕ → S)
+private lemma branchKernel_borelMul (b : Φ × ℕ × ℕ → S)
     (x : Sigma n × ℕ → S) (y : Sigma N × ℕ → S) :
     branchKernel ι γ κ' x (borelMul Sigma.fst b y) =
       ((diagramWeight (rankAt N) γ + diagramWeight (rankAt N) κ').prod
@@ -264,7 +268,7 @@ omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (N τ)] in
 /-- Let `y'` be the array `diag(g, s) y` and `x'` the array `gᵀ x`. The kernel at `x` and `y'` is
 the kernel at `x'` and `y` times the product of the powers
 `s τ ^ diagramWeight (rankAt N) γ (τ, 0)`. -/
-private lemma branchKernel_blockScalar {S : Type} [CommRing S] (g : ∀ τ : Φ, Matrix (n τ) (n τ) S)
+private lemma branchKernel_blockScalar (g : ∀ τ : Φ, Matrix (n τ) (n τ) S)
     (s : Φ → S) (x : Sigma n × ℕ → S) (y : Sigma N × ℕ → S) :
     branchKernel ι γ κ' x (fun p : Sigma N × ℕ ↦
         ∑ a : N p.1.fst, blockScalar ι g s p.1.fst p.1.snd a * y (⟨p.1.fst, a⟩, p.2)) =
@@ -288,7 +292,7 @@ private lemma branchKernel_blockScalar {S : Type} [CommRing S] (g : ∀ τ : Φ,
 
 /-- Up to the factor `∏ τ, det (g τ) ^ κ' τ (rankAt n τ)`, the Schur matrix of `g` acts on
 `detPowToPoly n κ₀ κ' S θ` as the substitution `x ↦ gᵀ x`. -/
-private lemma detPowToPoly_smul_schur_mulVec {S : Type} [CommRing S] [IsDomain S] [CharZero S]
+private lemma detPowToPoly_smul_schur_mulVec [IsDomain S] [CharZero S]
     (g : ∀ τ : Φ, Matrix (n τ) (n τ) S) (θ : WeylIndexFamily n κ₀ → S) :
     detPowToPoly n κ₀ κ' S ((∏ τ : Φ, (g τ).det ^ κ' τ (rankAt n τ)) • schur κ₀ g *ᵥ θ) =
       rowSubst (fun τ : Φ ↦ (g τ)ᵀ) (detPowToPoly n κ₀ κ' S θ) := by
@@ -296,6 +300,8 @@ private lemma detPowToPoly_smul_schur_mulVec {S : Type} [CommRing S] [IsDomain S
   -- ranks agree), and by `rowSubst_detPow` the substitution scales `detPow` by
   -- `∏ τ, det (g τ) ^ κ' τ (rankAt n τ)`.
   simp [detPowToPoly, toPoly_schur, rowSubst_detPow, det_transpose]
+
+end CommRingScalar
 
 omit [∀ τ : Φ, DecidableEq (N τ)] in
 /-- Let `c` times the product of the two kernels in `hη` be `toPoly n κ₀ η`, and let `y` have new
