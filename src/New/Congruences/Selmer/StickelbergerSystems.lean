@@ -51,6 +51,8 @@ open scoped ENNReal
 
 section Characters
 
+namespace IsFromU1
+
 variable {E : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E] {C C' : Type*}
   [CommMonoid C] [CommMonoid C'] {S I I' : Set (FinPlace E)} {χ χ' : Gal(Ω/E) →* C}
 
@@ -58,7 +60,7 @@ variable {E : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E] 
 `χ(Art y) = η(y / ȳ)` for an idele class character `η` of modulus `I` that is trivial at the places
 of `S` and their conjugates (`IsFromU1 S I χ`). Then the same holds for any modulus `I'` that
 contains `I`. -/
-lemma IsFromU1.mono (hχ : IsFromU1 S I χ) (h_subset : I ⊆ I') : IsFromU1 S I' χ := by
+lemma mono (hχ : IsFromU1 S I χ) (h_subset : I ⊆ I') : IsFromU1 S I' χ := by
   obtain ⟨η, η_principal, η_unit, η_artin⟩ := hχ.exists_ideleChar
   exact ⟨hχ.isLocallyConstant, η, η_principal,
     fun a ha h_one ↦ η_unit a ha fun w ⟨hw_mem, hw⟩ ↦ h_one w ⟨h_subset hw_mem, hw⟩, η_artin⟩
@@ -67,26 +69,28 @@ lemma IsFromU1.mono (hχ : IsFromU1 S I χ) (h_subset : I ⊆ I') : IsFromU1 S I
 `χ(Art y) = η(y / ȳ)` for an idele class character `η` of modulus `I` that is trivial at the places
 of `S` and their conjugates (`IsFromU1 S I χ`). For a homomorphism `f : C → C'` the same holds for
 `f ∘ χ`, with `f ∘ η` in place of `η`. -/
-lemma IsFromU1.map (hχ : IsFromU1 S I χ) (f : C →* C') : IsFromU1 S I (f.comp χ) := by
+lemma map (hχ : IsFromU1 S I χ) (f : C →* C') : IsFromU1 S I (f.comp χ) := by
   obtain ⟨η, η_principal, η_unit, η_artin⟩ := hχ.exists_ideleChar
   exact ⟨hχ.isLocallyConstant.comp f, f.comp η, fun x ↦ by simp [η_principal],
     fun a ha h_one ↦ by simp [η_unit a ha h_one], fun x g hx ↦ by simp [η_artin x g hx]⟩
 
 /-- The trivial Galois character comes from the trivial idele class character, so it satisfies
 `IsFromU1 S I` for all sets `S` and `I` of places. -/
-lemma IsFromU1.one : IsFromU1 S I (1 : Gal(Ω/E) →* C) :=
+lemma one : IsFromU1 S I (1 : Gal(Ω/E) →* C) :=
   ⟨IsLocallyConstant.const 1, 1, by simp⟩
 
 /-- If the Galois characters `χ` and `χ'` of `Gal(Ω/E)` both satisfy `IsFromU1 S I`, that is, they
 come by `y ↦ y / ȳ` from idele class characters of modulus `I` that are trivial at the places of `S`
 and their conjugates, then so does their product `χ * χ'`; it comes from the product of these idele
 class characters. -/
-lemma IsFromU1.mul (hχ : IsFromU1 S I χ) (hχ' : IsFromU1 S I χ') : IsFromU1 S I (χ * χ') := by
+lemma mul (hχ : IsFromU1 S I χ) (hχ' : IsFromU1 S I χ') : IsFromU1 S I (χ * χ') := by
   obtain ⟨η, η_principal, η_unit, η_artin⟩ := hχ.exists_ideleChar
   obtain ⟨η', η'_principal, η'_unit, η'_artin⟩ := hχ'.exists_ideleChar
   exact ⟨hχ.isLocallyConstant.mul hχ'.isLocallyConstant, η * η', by simp [*],
     fun a ha h_one ↦ by simp [η_unit a ha h_one, η'_unit a ha h_one],
     fun x g hx ↦ by simp [η_artin x g hx, η'_artin x g hx]⟩
+
+end IsFromU1
 
 end Characters
 
