@@ -343,11 +343,16 @@ lemma New.GaloisRep.isStepUnramifiedAt_of_decompGroup_le {E : Type} [Field E]
   change QZ.expUnit (abelianLift χ (artinMap Gal(Ω/E) (locIdele (v.below E) (localNorm E v y)))) = 1
   rw [artinMap_locIdele, h_units _ hv_norm, QZ.expUnit.map_one]
 
+namespace New.GaloisRep
+
+section LocallyConj
+
+variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {E n : Type} [Field E] [EmbeddedNumberField E]
+  [Fintype n] [DecidableEq n] {P : FinPlace E → Polynomial ℂ}
+
 /-- Two representations on normal subgroups `N₀` and `N₁` of `Gal(Ω/E)` attached to the same
 system `P` are conjugate on `N₀ ⊓ N₁`. -/
-private lemma New.GaloisRep.Attached.exists_conj_on_inf {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
-    {E n : Type} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
-    {P : FinPlace E → Polynomial ℂ} {N₀ N₁ : Subgroup Gal(Ω/E)} [N₀.Normal] [N₁.Normal]
+private lemma Attached.exists_conj_on_inf {N₀ N₁ : Subgroup Gal(Ω/E)} [N₀.Normal] [N₁.Normal]
     {ρ₀ : N₀ →* GL n (PadicAlgCl ℓ)} {ρ₁ : N₁ →* GL n (PadicAlgCl ℓ)}
     (hρ₀ : Attached P ρ₀ N₀.subtype) (hρ₁ : Attached P ρ₁ N₁.subtype) :
     ∃ Q : GL n (PadicAlgCl ℓ), ∀ g : ↥(N₀ ⊓ N₁),
@@ -369,9 +374,7 @@ private lemma New.GaloisRep.Attached.exists_conj_on_inf {ℓ : ℕ} [ThePrime �
 /-- A continuous, trace-nondegenerate representation `R` of `Gal(Ω/E)` that is conjugate on each
 open subgroup `N T` to a representation `ρ T` attached to `P` is itself attached to `P`, provided
 every prime-norm Frobenius element lies in some `N T`. -/
-private lemma New.GaloisRep.attached_of_locally_conj {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
-    {E n : Type} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
-    {P : FinPlace E → Polynomial ℂ} {N : ℕ → Subgroup Gal(Ω/E)} (N_open : ∀ T : ℕ, (N T).IsOpen)
+private lemma attached_of_locally_conj {N : ℕ → Subgroup Gal(Ω/E)} (N_open : ∀ T : ℕ, (N T).IsOpen)
     {ρ : (T : ℕ) → N T →* GL n (PadicAlgCl ℓ)} (hρ : ∀ T : ℕ, Attached P (ρ T) (N T).subtype)
     {R : GalRep ℓ E n} (R_cont : Continuous R) (R_nondeg : IsTraceNondeg R)
     (Q : ℕ → GL n (PadicAlgCl ℓ)) (R_conj : ∀ (T : ℕ) (g : N T), R g = Q T * ρ T g * (Q T)⁻¹)
@@ -394,6 +397,10 @@ private lemma New.GaloisRep.attached_of_locally_conj {ℓ : ℕ} [ThePrime ℓ] 
   rintro x (rfl : x = g) i
   rw [h_charpoly]
   exact hv B x hv_prime hB g_frob hg ⟨x, g_mem⟩ rfl i
+
+end LocallyConj
+
+end New.GaloisRep
 
 /-- Let `σ` choose for each `g` an element `σ g` of a normal subgroup `K` with `g * σ g ∈ N₀`. A
 homomorphism `ρ₀` on `N₀` that is trivial on `K` extends to the homomorphism
