@@ -2,6 +2,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Algebra.Module.ZLattice.Determinant
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
@@ -441,15 +442,12 @@ private lemma eq_mul_toRows_add_of_orthogonal {J : Matrix π π A} (hJ : IsUnimo
     rw [mulVec_mulVec]
     exact funext fun i : σ ↦ congrFun₂ hx i k
   -- The columns of `(ι | B)` span the orthogonal complement of `ι`.
-  have h_span (k : ρ) : ∃ w : σ ⊕ μ → A, fromCols ι B *ᵥ w = x.col k :=
-    exists_mulVec_eq_of_orthogonal h_herm ⟨l, hl⟩ ⟨l.toRows₁, h_left⟩ h_cols h_card (h_col k)
-  choose w hw using h_span
-  have h_eq : fromCols ι B * (of w)ᵀ = x := ext_col hw
-  -- As `l` is a left inverse of `(ι | B)`, the coefficients `w` of `x` are given by `l * x`.
-  have h_coeff : (of w)ᵀ = l * x := by rw [← h_eq, ← Matrix.mul_assoc, hl, Matrix.one_mul]
-  calc x = fromCols ι B * (l * x) := by rw [← h_coeff, h_eq]
-    _ = ι * (l.toRows₁ * x) + B * (l.toRows₂ * x) := by
-      rw [← fromCols_mul_fromRows, ← fromRows_mul, fromRows_toRows]
+  obtain ⟨c, rfl⟩ : ∃ c, fromCols ι B * c = x :=
+    exists_mul_eq_of_range_le fun k ↦
+      exists_mulVec_eq_of_orthogonal h_herm ⟨l, hl⟩ ⟨l.toRows₁, h_left⟩ h_cols h_card (h_col k)
+  -- Multiplying by the left inverse recovers the coordinates in the two column blocks.
+  rw [← fromCols_mul_fromRows, ← fromRows_mul, fromRows_toRows, ← Matrix.mul_assoc l, hl,
+    Matrix.one_mul]
 
 /-- Let `R` be an adelic ring and `Λ = R ^ π` unimodular for `J`. Let the columns of `ι₀` span an
 isotropic space `I`, and let those of `(ι₀ | y)` be a basis of `I^⊥`: they have a left inverse, are
