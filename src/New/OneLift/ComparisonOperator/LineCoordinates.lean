@@ -198,22 +198,14 @@ private lemma det_fromCols_fromRows_eq_mul {a N r c : Type}
     (h_fixed : Uᴴ.submatrix e.symm id * Z = fromRows 0 C) (X : Matrix N r ℂ) :
     ((fromCols (fromRows 0 X) Z).submatrix id e).det =
       U.det * C.det * ((Uᴴ.submatrix e.symm id).toRows₁.toCols₂ * X).det := by
-  let M := (fromCols (fromRows 0 X) Z).submatrix id e
   let Q := Uᴴ.submatrix e.symm id
-  let A := Q.toRows₁.toCols₂
-  have h_blocks : (Uᴴ * M).submatrix e.symm e.symm =
-      fromBlocks (A * X) 0 (Q.toRows₂.toCols₂ * X) C := by
-    have h_reindex : (Uᴴ * M).submatrix e.symm e.symm = Q * fromCols (fromRows 0 X) Z := by
-      ext i j
-      simp [M, Q, Matrix.mul_apply]
-    rw [h_reindex, mul_fromCols, h_fixed]
-    ext (i | i) (j | j) <;> simp [A, Matrix.mul_apply, Fintype.sum_sum_type]
-  have hUU : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hU
-  have h_det : M.det = U.det * (Uᴴ * M).det := by
-    rw [← det_mul, ← Matrix.mul_assoc, hUU, one_mul]
-  change M.det = _
-  rw [h_det, ← det_submatrix_equiv_self e.symm (Uᴴ * M), h_blocks, det_fromBlocks_zero₁₂]
-  ac_rfl
+  have h₁ : Q.toRows₁ * Z = 0 := congrArg Matrix.toRows₁ h_fixed
+  have h₂ : Q.toRows₂ * Z = C := congrArg Matrix.toRows₂ h_fixed
+  have h_det := New.det_mul_det_fromCols e Uᴴ (fromRows 0 X) Z h₁
+  rw [h₂, ← fromCols_toCols Q.toRows₁, fromCols_mul_fromRows, Matrix.mul_zero, zero_add] at h_det
+  have hUU := congrArg Matrix.det (mem_unitaryGroup_iff.mp hU)
+  rw [det_mul, det_one] at hUU
+  linear_combination U.det * h_det - ((fromCols (fromRows 0 X) Z).submatrix id e).det * hUU
 
 open Matrix in
 /-- The squared modulus of `U.det * C.det` is the real part of the Gram determinant of the
