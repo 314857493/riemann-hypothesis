@@ -99,10 +99,8 @@ lemma frameVolume_mul_left (hγ : γ ∈ besselU0) (y : 𝔰.G₁) :
     frameVolume (γ * y) = frameVolume y := by
   -- `γ⁻¹` fixes every frame vector, so it drops out of
   -- `(γ y)⁻¹ frameCols = y⁻¹ γ⁻¹ frameCols`.
-  have h_fix : γ⁻¹.val.val * 𝔰.frameCols = 𝔰.frameCols := by
-    obtain ⟨q, hq⟩ := mem_besselU0_iff_unipotentOf.1 (inv_mem hγ)
-    simp [val_unipotentOf_coe, hq, Matrix.sub_mul, Matrix.mul_assoc, Matrix.add_mul,
-      forall_fin_succ', inclMatrix_gram_eq_zero]
+  have h_fix : γ⁻¹.val.val * 𝔰.frameCols = 𝔰.frameCols :=
+    mul_frameCols_of_mem_besselU0 (inv_mem hγ)
   simp only [frameVolume, _root_.mul_inv_rev, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc,
     h_fix]
 
