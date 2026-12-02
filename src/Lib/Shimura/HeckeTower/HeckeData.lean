@@ -110,7 +110,7 @@ def fixedToEigen {H : Type*} [Group H] (ι : H →* G) (J : Subgroup H := K.coma
     rw [map_add, LinearMap.add_apply]
     exact add_mem (ha hv) (hb hv)
   zero_mem' := by
-    intro W _ _ π v hv
+    intro W _ _ π v _
     rw [map_zero, LinearMap.zero_apply]
     exact zero_mem _
   smul_mem' c a ha := by
