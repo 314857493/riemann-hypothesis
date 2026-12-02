@@ -147,12 +147,8 @@ lemma isPolar_of_tendsto {C : ℝ} {r Φ : ℂ → ℂ} (hE : Measurable E)
   rw [← h_res]
   split_ifs with h_neg
   · -- A pole of order at least `-1` is simple, and there the residue is the trailing coefficient.
-    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 h_neg.ne_top
-    have h_one : meromorphicOrderAt Φ ρ = (-1 : ℤ) := by
-      rw [← hn] at h_neg h_order ⊢
-      have h_lt : n < 0 := by exact_mod_cast h_neg
-      have h_ge : (-1 : ℤ) ≤ n := WithTop.coe_le_coe.1 h_order
-      exact congrArg _ (show n = -1 by omega)
+    have h_cover : (-1 : WithTop ℤ) ⋖ 0 := WithTop.coe_covBy_coe.2 (Order.covBy_succ (-1 : ℤ))
+    have h_one : meromorphicOrderAt Φ ρ = (-1 : ℤ) := (h_cover.le_of_lt h_neg).antisymm h_order
     exact TauCeti.Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one h_one
   · exact TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (not_lt.1 h_neg)
 
