@@ -37,9 +37,9 @@ induced by `χ` on the abelianisation, with values written multiplicatively.
   point from a closed subgroup of the abelianisation, and hence separate points.
 * `New.QZChar.exists_hom_abelianLift_eq`: every additive map from characters to `ℚ/ℤ` is evaluation
   at a point of the abelianisation, in a form that is multiplicative in a parameter.
-* `New.QZChar.continuous_iff_forall_isOpen_ker_comp`: a homomorphism from a commutative topological
-  group to the abelianisation is continuous exactly when its composite with each character has open
-  kernel.
+* `New.QZChar.continuous_iff_forall_isOpen_ker_comp`: a homomorphism from a commutative group with
+  continuous multiplication to the abelianisation is continuous exactly when its composite with each
+  character has open kernel.
 * `New.exists_monoidHom_extend`, deduced from `New.QZ.exists_extend`: a homomorphism
   `θ` from a commutative group into a divisible commutative group, trivial on the preimage of a
   subgroup `H` under a homomorphism `f` of commutative groups, factors through `f` by a homomorphism
@@ -341,10 +341,10 @@ lemma exists_hom_abelianLift_eq {X : Type*} [Group X] (s : Additive X →+ QZCha
       AddMonoidHom.add_apply, ofAdd_add]
   exact ⟨.mk' (fun x ↦ g x) h_mul, h_ab⟩
 
-/-- Let `G` be a profinite group and `C` a commutative topological group. A homomorphism `f` from
-`C` to the topological abelianisation of `G` is continuous exactly when its composite with the map
-`abelianLift χ` induced by each character `χ : G → ℚ/ℤ` has open kernel. -/
-lemma continuous_iff_forall_isOpen_ker_comp [TopologicalSpace C] [IsTopologicalGroup C]
+/-- Let `G` be a profinite group and `C` a commutative group with continuous multiplication. A
+homomorphism `f` from `C` to the topological abelianisation of `G` is continuous exactly when its
+composite with the map `abelianLift χ` induced by each character `χ : G → ℚ/ℤ` has open kernel. -/
+lemma continuous_iff_forall_isOpen_ker_comp [TopologicalSpace C] [ContinuousMul C]
     {f : C →* TopologicalAbelianization G} :
     Continuous f ↔ ∀ χ : QZChar G, ((abelianLift χ).comp f).ker.IsOpen := by
   -- Characters separate points, so they embed the compact abelianisation in a product of
