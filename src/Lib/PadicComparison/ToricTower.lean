@@ -659,14 +659,16 @@ lemma injective_of_isCell {T : Type} [CommRing T] [IsCell p T] (g : OC →+* T) 
   rw [ha, zero_dvd_iff] at h_dvd
   exact pow_ne_zero n p_ne_zero h_dvd
 
+namespace PadicTest
+
 /-- The map of tests `c ⟶ D` whose tilt agrees on constant sequences with the `O^♭`-algebra map `ϕ`
 from the periodic sequences over the tilt of `c` to the tilt of `D`. -/
-private def PadicTest.baseOfHom {c D : PadicTest}
+private def baseOfHom {c D : PadicTest}
     (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) : c ⟶ D :=
   tilt.preimage (X := c) (ofHom (ϕ.comp (toAlgHom OFlat c.TiltRing (periodicSeq c.TiltRing))))
 
 /-- The tilt of `PadicTest.baseOfHom ϕ` is `ϕ` on constant sequences. -/
-private lemma PadicTest.preTiltMap_baseOfHom_apply {c D : PadicTest}
+private lemma preTiltMap_baseOfHom_apply {c D : PadicTest}
     (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) (y : c.TiltRing) :
     PreTilt.map p (baseOfHom ϕ).toRingHom y =
       ϕ (algebraMap c.TiltRing (periodicSeq c.TiltRing) y) :=
@@ -674,7 +676,7 @@ private lemma PadicTest.preTiltMap_baseOfHom_apply {c D : PadicTest}
 
 /-- `PadicTest.baseOfHom ϕ` is the map of tests `f` whose tilt agrees with `ϕ` on constant
 sequences. -/
-private lemma PadicTest.baseOfHom_eq_of_forall_algebraMap {c D : PadicTest}
+private lemma baseOfHom_eq_of_forall_algebraMap {c D : PadicTest}
     {ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing} {f : c ⟶ D}
     (h_const :
       ∀ y : c.TiltRing,
@@ -686,7 +688,7 @@ private lemma PadicTest.baseOfHom_eq_of_forall_algebraMap {c D : PadicTest}
 /-- A termwise relation between the untilts `♯` of two periodic sequences passes through `ϕ`: if
 `(w k)^♯ = t * (w' k)^♯` for every `k`, then `(ϕ w)^♯ = t' * (ϕ w')^♯`, where `t'` is the image of
 `t` under `PadicTest.baseOfHom ϕ`. -/
-private lemma PadicTest.untilt_map_eq_mul_of_forall {c D : PadicTest}
+private lemma untilt_map_eq_mul_of_forall {c D : PadicTest}
     (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) (t : c.ProdRing)
     (w w' : periodicSeq c.TiltRing) (hw : ∀ k : ℕ, (w.val k).untilt = t * (w'.val k).untilt) :
     (ϕ w).untilt = (baseOfHom ϕ).toRingHom t * (ϕ w').untilt := by
@@ -705,7 +707,7 @@ private lemma PadicTest.untilt_map_eq_mul_of_forall {c D : PadicTest}
   rw [Pi.mul_apply, h_at_k w (hk 0), h_at_k w' (hk 1), hw, map_mul, Pi.mul_apply]
 
 /-- The character `a ↦ (ε ^ a)^♯` of `ℚ≥0` valued in the ring of a `p`-adic test `c`. -/
-private def PadicTest.epsChar (c : PadicTest) : Multiplicative ℚ≥0 →* c.ProdRing :=
+private def epsChar (c : PadicTest) : Multiplicative ℚ≥0 →* c.ProdRing :=
   c.structureMap.toMonoidHom.comp (untilt.comp epsPowNNRat)
 
 /-- The statement on one cell: let `r` be a character of `ℚ≥0` in `c.ProdRing` with `r 1` a unit,
@@ -714,7 +716,7 @@ let `f : c ⟶ D` and the character `u` in the ring of `D` satisfy `u 1 = f (r 1
 index `j` exactly one ring map `ϕ` from the periodic sequences over the tilt of `c` to the tilt of
 `D.Cell j` restricts on constants to the tilt of `f` followed by the projection, and has
 `(ϕ (x n))^♯ = u n j` for all `n`. -/
-private lemma PadicTest.existsUnique_cell_hom_untilt_eq {c D : PadicTest}
+private lemma existsUnique_cell_hom_untilt_eq {c D : PadicTest}
     (r : Multiplicative ℚ≥0 →* c.ProdRing) (hr_unit : IsUnit (r (ofAdd 1)))
     (x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing)
     (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = c.epsChar n ^ k * r n)
@@ -741,7 +743,7 @@ private lemma PadicTest.existsUnique_cell_hom_untilt_eq {c D : PadicTest}
 sequences `x n` over the tilt of `c` have untilts `k ↦ c.epsChar n ^ k * r n`. For a map of tests
 `f : c ⟶ D` and a character `u` in the ring of `D` with `u 1 = f (r 1)`, exactly one `ϕ` from the
 periodic sequences to the tilt of `D` has `baseOfHom ϕ = f` and `(ϕ (x n))^♯ = u n`. -/
-private lemma PadicTest.existsUnique_baseOfHom_eq_and_untilt_eq {c D : PadicTest}
+private lemma existsUnique_baseOfHom_eq_and_untilt_eq {c D : PadicTest}
     (r : Multiplicative ℚ≥0 →* c.ProdRing) (hr_unit : IsUnit (r (ofAdd 1)))
     (x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing)
     (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = c.epsChar n ^ k * r n)
@@ -784,7 +786,7 @@ private lemma PadicTest.existsUnique_baseOfHom_eq_and_untilt_eq {c D : PadicTest
 /-- Let `v` be a unit of the ring of the test `c`. There are a root system `r` of `v` (a character
 of `ℚ≥0` with `r 1 = v`) and periodic sequences `x n` over the tilt of `c` whose untilts are
 `k ↦ c.epsChar n ^ k * r n`. -/
-private lemma PadicTest.exists_rootSystem_periodicSeq (c : PadicTest) {v : c.ProdRing}
+private lemma exists_rootSystem_periodicSeq (c : PadicTest) {v : c.ProdRing}
     (hv : IsUnit v) :
     ∃ (r : Multiplicative ℚ≥0 →* c.ProdRing) (x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing),
       r (ofAdd 1) = v ∧ ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
@@ -819,7 +821,7 @@ private lemma PadicTest.exists_rootSystem_periodicSeq (c : PadicTest) {v : c.Pro
 /-- Given periodic sequences `x n` lifting `k ↦ c.epsChar n ^ k * r n`, an `OFlat`-algebra map
 `ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing` induces the character `n ↦ (ϕ (x n))^♯` of `ℚ≥0`
 in `D.ProdRing`. -/
-private def PadicTest.rootSystemOfHom {c D : PadicTest} {r : Multiplicative ℚ≥0 →* c.ProdRing}
+private def rootSystemOfHom {c D : PadicTest} {r : Multiplicative ℚ≥0 →* c.ProdRing}
     {x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing}
     (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = c.epsChar n ^ k * r n)
     (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) : Multiplicative ℚ≥0 →* D.ProdRing where
@@ -841,7 +843,7 @@ private def PadicTest.rootSystemOfHom {c D : PadicTest} {r : Multiplicative ℚ�
 `(rootSystemOfHom hx ϕ, baseOfHom ϕ)` gives a natural isomorphism from
 `tilt ⋙ reprBy (.of _ (periodicSeq c.TiltRing))` to the functor of compatible root systems of
 `r 1`. -/
-private def PadicTest.compatibleRootsIso (c : PadicTest)
+private def compatibleRootsIso (c : PadicTest)
     {r : Multiplicative ℚ≥0 →* c.ProdRing} (hv : IsUnit (r (ofAdd 1)))
     {x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing}
     (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = c.epsChar n ^ k * r n) :
@@ -895,7 +897,7 @@ and a map of tests `f : c ⟶ D` with `u 1 = f v`, the generator of `ℕ` multip
 `a ↦ (ε ^ a)^♯`) (a) have flat base change and (b) form a line over the functor represented by `c`:
 the projection `(u, f) ↦ f` identifies the cohomology of the functor represented by `c` with that
 of the homotopy quotient. -/
-lemma PadicTest.isLine_compatibleRoots
+lemma isLine_compatibleRoots
     (h_acyclic : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M)))
     (c : PadicTest) (v : (algFunctor ⋙ underlyingSet) c) (hv : IsUnit v.down) :
     -- (a) the systems of roots of `v` have flat base change
@@ -930,6 +932,8 @@ lemma PadicTest.isLine_compatibleRoots
   -- The generator of `ℕ` multiplies a root system by `(ε ^ a)^♯`, as the shift does.
   ext D ⟨⟨ϕ⟩⟩
   exact Subtype.ext (Prod.ext (congrArg ULift.up (MonoidHom.ext (h_shift ϕ))) rfl)
+
+end PadicTest
 
 end KummerTorsor
 
