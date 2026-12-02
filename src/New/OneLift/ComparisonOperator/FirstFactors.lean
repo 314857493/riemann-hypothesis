@@ -429,7 +429,6 @@ lemma card_le_gap :
     card (Fin j) ≤ D.gap ∧
     card (FirstFactorIndex j) ≤ D.gap ∧
     card (AddedIndex j) ≤ D.gap := by
-  have h_gap : 40 * D.k ≤ D.gap := mod_cast (D.le_of_hasLogBound : (40 * D.k : ℝ) ≤ D.gap)
   grind [card_sum, card_rowIndex, Fintype.card_fin]
 
 /-- Let ζ = `stackedDetProdCoords j i (D.shortRows i)` be the vector of coordinates of the product
