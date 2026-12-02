@@ -141,6 +141,19 @@ variable {P : Parameters} {D : Data P} {p : ℕ} [hp : Fact p.Prime] [PadicPlace
 
 /-! ## The valuation of the chains of lifts of a weak chain datum -/
 
+omit [PadicPlace p] in
+/-- At a small non-split prime, the exponent cost of a lift is at most the collision sum plus
+its share of `loss p - gain p`, less the valuation credited for the long rows removed at `S`. -/
+private lemma neg_divisibilityBound_le {j : ℕ} (hj : j < D.m) (hp_small : D.IsSmallNonsplit p)
+    (S : Finset D.Φ) :
+    -D.divisibilityBound p j S ≤ D.collisionSum p S + (D.loss p - D.gain p) / D.m -
+      piPrimeValuation P.d p * #(D.aPlaces ∩ S) * (D.a / D.x₁) := by
+  have hm : 0 ≤ (D.m : ℝ) := (HasLogBound.pos D).le
+  have h_loss : D.f * D.logB ^ 2 * (D.a / p) / D.m ≤ D.loss p / D.m :=
+    div_le_div_of_nonneg_right (D.le_loss p) hm
+  rw [sub_div]
+  linarith only [le_divisibilityBound hj hp_small S, h_loss]
+
 variable {ϑ : D.Twist} {Ψ : D.Translations →₀ ℂ}
 
 namespace IsWeakChainDatum
@@ -213,13 +226,8 @@ lemma gaugeLe_restrictedChain_collisionSum {v : D.SourceForm} (hv : v ∈ D.inte
       (hΨ.translateDatum_mem_standardData hQ hp_N hx j (.inr hp_M))
   have h_lift (j : ℕ) (hj : j ∈ range D.m) :
       -D.divisibilityBound p j ∅ ≤ D.collisionSum p ∅ + (D.loss p - D.gain p) / D.m := by
-    have h_bound : D.gain p / D.m - D.collisionSum p ∅ - D.f * D.logB ^ 2 * (D.a / p) / D.m ≤
-        D.divisibilityBound p j ∅ := by
-      simpa [Finset.inter_empty _] using le_divisibilityBound (mem_range.1 hj) hp_small ∅
-    have h_loss : D.f * D.logB ^ 2 * (D.a / p) / D.m ≤ D.loss p / D.m :=
-      div_le_div_of_nonneg_right (D.le_loss p) hm_pos.le
-    rw [sub_div]
-    linarith
+    simpa only [Finset.inter_empty, card_empty, Nat.cast_zero, mul_zero, zero_mul, sub_zero] using
+      neg_divisibilityBound_le (mem_range.1 hj) hp_small ∅
   refine (hΨ.gaugeLe_restrictedChain_of_mem_raises hQ hp_N
     (fun x hx j _ ↦ h_raises x hx j) hv).rpow_mono ?_
   calc ∑ j ∈ range D.m, -D.divisibilityBound p j ∅
@@ -270,18 +278,17 @@ theorem gaugeLe_restrictedChain_of_isMarked {v : D.SourceForm} (hv : v ∈ D.int
   -- low columns and the transfer exponents.
   have h_lift (j : ℕ) (hj : j ∈ range D.m) :
       #Λ * D.transferExponent p + liftLoss Λ j ≤ C + (2 * D.loss p - D.gain p) / D.m := by
-    have h_bound : D.gain p / D.m - C + #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) -
-        D.f * D.logB ^ 2 * (D.a / p) / D.m ≤ D.divisibilityBound p j (placesInducing Λ) := by
+    have h_bound : -D.divisibilityBound p j (placesInducing Λ) ≤
+        C + (D.loss p - D.gain p) / D.m - #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) := by
       have h_ne : p ≠ P.d := ne_of_chiK_ne_zero (by simp [hΛ.isExceptional.chiK_eq_neg_one])
-      simpa [C, piPrimeValuation_of_ne h_ne] using
-        le_divisibilityBound (mem_range.1 hj) hΛ.isSmallNonsplit (placesInducing Λ)
+      simpa only [C, piPrimeValuation_of_ne h_ne, one_mul] using
+        neg_divisibilityBound_le (mem_range.1 hj) hΛ.isSmallNonsplit (placesInducing Λ)
     have h_low : #Λ * D.transferExponent p + D.ceilLogLifts p * ∑ σ ∈ placesInducing Λ,
         D.lowColumns j σ ≤ D.loss p / D.m + #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) :=
       hΛ.card_mul_transferExponent_add_sum_lowColumns_le (mem_range.1 hj)
-    have h_loss : D.f * D.logB ^ 2 * (D.a / p) / D.m ≤ D.loss p / D.m :=
-      div_le_div_of_nonneg_right (D.le_loss p) hm_pos.le
     rw [liftLoss, sub_div, mul_div_assoc]
-    linarith
+    rw [sub_div] at h_bound
+    linarith only [h_bound, h_low]
   refine (hΨ.gaugeLe_scaledHeckeOperator_pow hQ hΛ hv).rpow_mono ?_
   calc ∑ j ∈ range D.m, (#Λ * D.transferExponent p + liftLoss Λ j)
       ≤ ∑ _j ∈ range D.m, (C + (2 * D.loss p - D.gain p) / D.m) := sum_le_sum h_lift
