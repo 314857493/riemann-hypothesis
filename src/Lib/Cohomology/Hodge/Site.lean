@@ -383,10 +383,12 @@ variable {k : Type} [Field k] {d : ℕ} {X : CommAlg k ⥤ Type 1} (a : EtaleCha
 
 /-! ### The universal point of a chart -/
 
+namespace EtaleChart
+
 /-- Étale maps lift uniquely along square-zero extensions, so exactly one k-algebra map u :
 a.coordRing → a.coordRing ⊕ a.coordRing^d lifts the identity and sends each coordinate x_i to (x_i,
 e_i). -/
-private lemma EtaleChart.existsUnique_univPoint :
+private lemma existsUnique_univPoint :
     ∃! u : a.coordRing ⟶ HodgeTest.sqZeroExt.obj ⟨a.coordRing, Fin d⟩,
       u ≫ baseProj ⟨a.coordRing, Fin d⟩ = 𝟙 a.coordRing ∧
         ∀ i : Fin d, u (a.coordinate i) = (a.coordinate i, single i 1) :=
@@ -398,28 +400,28 @@ private lemma EtaleChart.existsUnique_univPoint :
 k-algebra map u : R → R ⊕ R^d that lifts the identity of R and sends each x_i to (x_i, e_i), where
 e_i is the i-th basis vector of R^d. These two conditions determine u. -/
 @[no_expose]
-def EtaleChart.univPoint : a.coordRing ⟶ HodgeTest.sqZeroExt.obj ⟨a.coordRing, Fin d⟩ :=
-  (EtaleChart.existsUnique_univPoint a).exists.choose
+def univPoint : a.coordRing ⟶ HodgeTest.sqZeroExt.obj ⟨a.coordRing, Fin d⟩ :=
+  (existsUnique_univPoint a).exists.choose
 
 /-- The universal point of a chart followed by the projection R ⊕ R^d → R is the identity of R. -/
-private lemma EtaleChart.univPoint_comp_baseProj :
+private lemma univPoint_comp_baseProj :
     a.univPoint ≫ baseProj ⟨a.coordRing, Fin d⟩ = 𝟙 a.coordRing :=
-  (EtaleChart.existsUnique_univPoint a).exists.choose_spec.left
+  (existsUnique_univPoint a).exists.choose_spec.left
 
 /-- The universal point of a chart sends the coordinate x_i to (x_i, e_i). -/
-private lemma EtaleChart.univPoint_coordinate (i : Fin d) :
+private lemma univPoint_coordinate (i : Fin d) :
     a.univPoint (a.coordinate i) = (a.coordinate i, single i 1) :=
-  (EtaleChart.existsUnique_univPoint a).exists.choose_spec.right i
+  (existsUnique_univPoint a).exists.choose_spec.right i
 
 /-- The first projection R ⊕ R^d → R is a left inverse of the universal point of a chart. -/
-lemma EtaleChart.leftInverse_fst_univPoint : LeftInverse fst a.univPoint :=
+lemma leftInverse_fst_univPoint : LeftInverse fst a.univPoint :=
   -- The projection `baseProj` takes the first part, and after u it is the identity.
   fun r ↦ ConcreteCategory.congr_hom a.univPoint_comp_baseProj r
 
 /-- Through the universal point u of a chart with ring R and d coordinates, the pair (R, R^d)
 represents c = (A, M) ↦ (k-algebra maps R → A ⊕ M): at each pair c, `pointMap`, which sends a
 morphism of pairs f : (R, R^d) → c to u followed by `sqZeroExt.map f`, is a bijection. -/
-lemma EtaleChart.bijective_pointMap_univPoint (c : HodgeTest k) :
+lemma bijective_pointMap_univPoint (c : HodgeTest k) :
     Bijective (pointMap (Y := HodgeTest.sqZeroExt ⋙ reprBy a.coordRing) ⟨a.univPoint⟩ c) := by
   -- A map s : R → A ⊕ M is determined by its first part and by the M-parts of the s (x_i), since
   -- étale maps lift uniquely along A ⊕ M → A. These data are a morphism of pairs (R, R^d) → c.
@@ -437,7 +439,7 @@ lemma EtaleChart.bijective_pointMap_univPoint (c : HodgeTest k) :
     -- The basis vector e_i is the M-part of the image of x_i.
     simp only [inv, semilinearOfBasis_single]
     change f.2 (a.univPoint (a.coordinate i)).snd = f.2 (single i 1)
-    rw [EtaleChart.univPoint_coordinate]
+    rw [univPoint_coordinate]
     rfl
   have h_right (s : a.coordRing ⟶ sqZeroExt.obj c) : a.univPoint ≫ sqZeroExt.map (inv s) = s := by
     -- Both sides lift s followed by the projection, and u sends x_i to (x_i, e_i).
@@ -453,12 +455,14 @@ lemma EtaleChart.bijective_pointMap_univPoint (c : HodgeTest k) :
 
 /-- A chart with ring R and d coordinates has a section u of `fst : R ⊕ R^d → R` through which
 (R, R^d) represents (A, M) ↦ (k-algebra maps R → A ⊕ M), namely `EtaleChart.univPoint`. -/
-lemma EtaleChart.exists_univPoint :
+lemma exists_univPoint :
     ∃ u : a.coordRing ⟶ HodgeTest.sqZeroExt ⟨a.coordRing, Fin d⟩,
       LeftInverse fst u ∧
         AllBijective fun c : HodgeTest k ↦
           pointMap (Y := HodgeTest.sqZeroExt ⋙ reprBy a.coordRing) ⟨u⟩ c :=
   ⟨a.univPoint, a.leftInverse_fst_univPoint, a.bijective_pointMap_univPoint⟩
+
+end EtaleChart
 
 /-- Over a field k of characteristic zero, the values of a functor F to k-vector spaces are flat
 as abelian groups: k is flat over ℤ, and every k-vector space is flat over k. -/
