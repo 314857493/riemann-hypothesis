@@ -94,11 +94,14 @@ lemma norm_map_det_le_pow {K L : Type} [NormedField K] [AddCommGroup L] [Module 
     (Polynomial.isRoot_of_mem_roots hα)).exists_hasEigenvector
   exact h_eigen α z hz
 
+section FormNorms
+
+variable {E r n : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n]
+  [DecidableEq n] {O : DescentPair E r n}
+
 /-- The squared norm `φ.normSqAt σ` of a form (the weighted sum over classes of the squared norms
 of the values after applying `σ`) is not negative. -/
-lemma _root_.New.LevelPlaces.LevelForm.normSqAt_nonneg {E r n : Type} [Field E] [CMType E]
-    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair E r n}
-    (φ : O.FormV) (σ : ℂ ≃+* ℂ) :
+lemma _root_.New.LevelPlaces.LevelForm.normSqAt_nonneg (φ : O.FormV) (σ : ℂ ≃+* ℂ) :
     0 ≤ φ.normSqAt σ := by
   rw [normSqAt, classSum]
   exact finsum_nonneg fun _ ↦ smul_nonneg (by positivity) (weylNormSq_nonneg _)
@@ -107,9 +110,7 @@ lemma _root_.New.LevelPlaces.LevelForm.normSqAt_nonneg {E r n : Type} [Field E] 
 of a lift from a hermitian space `W` with basis indexed by `r` to the standard space `V` with basis
 indexed by `n`. For `φ ≠ 0` in `O.FormV`, the algebraic forms on `V` of the weight and level of `O`,
 the squared norm `φ.normSqAt σ` is positive at every automorphism `σ` of `ℂ`. -/
-lemma _root_.New.LevelPlaces.LevelForm.normSqAt_pos {E r n : Type} [Field E] [CMType E]
-    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair E r n}
-    {φ : O.FormV} (hφ : φ ≠ 0) (σ : ℂ ≃+* ℂ) :
+lemma _root_.New.LevelPlaces.LevelForm.normSqAt_pos {φ : O.FormV} (hφ : φ ≠ 0) (σ : ℂ ≃+* ℂ) :
     0 < φ.normSqAt σ := by
   have h_inner : 0 < ‖σ (inner ℂ φ φ)‖ :=
     norm_pos_iff.2 ((map_ne_zero σ).2 (inner_self_ne_zero.2 hφ))
@@ -121,9 +122,8 @@ lemma _root_.New.LevelPlaces.LevelForm.normSqAt_pos {E r n : Type} [Field E] [CM
 field `E` can be scaled to valuation `0` at a place `ι` (an embedding `ι.ιₚ` of `ℂ` into `ℂ_[l]`):
 there is `c ≠ 0` such that `c • φ` is integral at `ι`, and `α • c • φ` is integral only if
 `‖ι.ιₚ α‖ ≤ 1`. -/
-lemma _root_.New.DescentPair.exists_smul_mem_integralForms_maximal {E r n : Type} [Field E]
-    [CMType E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
-    {O : DescentPair E r n} {φ : O.FormV} (hφ : φ ≠ 0) {l : ℕ} [Fact l.Prime] (ι : PadicPlace l) :
+lemma _root_.New.DescentPair.exists_smul_mem_integralForms_maximal {φ : O.FormV} (hφ : φ ≠ 0)
+    {l : ℕ} [Fact l.Prime] (ι : PadicPlace l) :
     ∃ c : ℂ, c ≠ 0 ∧ c • φ ∈ integralForms ι ∧
       ∀ α : ℂ, α • c • φ ∈ integralForms ι → ‖ι.ιₚ α‖ ≤ 1 := by
   -- Divide by a coordinate of least valuation at representatives that are integral above `l`.
@@ -146,6 +146,8 @@ lemma _root_.New.DescentPair.exists_smul_mem_integralForms_maximal {E r n : Type
   · intro q i
     simpa [h_smul, ← div_eq_inv_mul] using (div_le_one hx).2 (h_max (q, i))
   · simpa [h_smul, hx_ne] using (h_rep _).1 hα x.1 x.2
+
+end FormNorms
 
 section Operator
 
