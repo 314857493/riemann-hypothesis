@@ -184,6 +184,38 @@ lemma card_pairingAnnihilator_mul_card (b : A →+ B →+ C) (e : QZ ≃+ C) (L 
     ← β.flip.ker.card_mul_index, h_index]
   ring
 
+/-- For a biadditive pairing of finite abelian groups, let `X` and `W` be orthogonal subgroups.
+If their product of orders is largest among orthogonal pairs, each is the full annihilator of the
+other. -/
+lemma eq_pairingAnnihilators_of_card_mul_max [Finite A] [Finite B] (b : A →+ B →+ C)
+    {X : AddSubgroup A} {W : AddSubgroup B} (h_orth : W ≤ pairingAnnihilator b X)
+    (h_max : ∀ (Y : AddSubgroup A) (Z : AddSubgroup B), Y ≤ pairingAnnihilator b.flip Z →
+      Nat.card Y * Nat.card Z ≤ Nat.card X * Nat.card W) :
+    X = pairingAnnihilator b.flip W ∧ W = pairingAnnihilator b X := by
+  -- Enlarging either subgroup to the full annihilator of the other preserves orthogonality.
+  have h_orth' : X ≤ pairingAnnihilator b.flip W := fun x hx w hw ↦ h_orth hw x hx
+  have h_double : X ≤ pairingAnnihilator b.flip (pairingAnnihilator b X) :=
+    fun x hx w hw ↦ hw x hx
+  exact ⟨eq_of_le_of_card_ge h_orth' (le_of_mul_le_mul_right (h_max _ _ le_rfl) card_pos),
+    eq_of_le_of_card_ge h_orth (le_of_mul_le_mul_left (h_max _ _ h_double) (card_pos (α := X)))⟩
+
+/-- For a biadditive pairing with values in a group isomorphic to `ℚ/ℤ`, suppose `Z` annihilates
+`Y`, `X` contains the part of `Y` in the left kernel, and `W` contains the annihilator of `X`.
+Then `#Z * #Y` divides `#W * #X`, where `#` denotes `Nat.card`. -/
+lemma card_mul_dvd_of_pairingAnnihilator_le (b : A →+ B →+ C) (e : QZ ≃+ C)
+    {Y X : AddSubgroup A} {Z W : AddSubgroup B} (h_orth : Z ≤ pairingAnnihilator b Y)
+    (h_ker : b.ker ⊓ Y ≤ X) (hW : pairingAnnihilator b X ≤ W) :
+    Nat.card Z * Nat.card Y ∣ Nat.card W * Nat.card X := by
+  calc
+    Nat.card Z * Nat.card Y ∣ Nat.card (pairingAnnihilator b Y) * Nat.card Y :=
+      mul_dvd_mul_right (card_dvd_of_le h_orth) _
+    _ = Nat.card B * Nat.card ↥(b.ker ⊓ Y) := card_pairingAnnihilator_mul_card b e Y
+    _ ∣ Nat.card B * Nat.card ↥(b.ker ⊓ X) :=
+      mul_dvd_mul_left _ (card_dvd_of_le (le_inf inf_le_left h_ker))
+    _ = Nat.card (pairingAnnihilator b X) * Nat.card X :=
+      (card_pairingAnnihilator_mul_card b e X).symm
+    _ ∣ Nat.card W * Nat.card X := mul_dvd_mul_right (card_dvd_of_le hW) _
+
 /-! ### Hom modules and cup products -/
 
 /-- Additive maps between two groups carry the discrete topology. -/
