@@ -196,14 +196,16 @@ lemma doublingForms_smul (c a : R) (w : R × R) :
 
 end Forms
 
-variable {p : ℕ} [Fact p.Prime]
+variable {p : ℕ} [Fact p.Prime] {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
+
+include hc h_disc
 
 /-- If `c`, `u`, `v ∈ ℂ_p` are integral, `c ^ 4 - 64` is a unit, and `u² - v²` and the second form
 of `doublingForms c` at `(u, v)` have norm less than `1`, so has `u`: a combination of the two with
 integral coefficients is `(c ^ 4 - 64) u ^ 5`. -/
-lemma norm_lt_one_of_doublingForms_lt_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
-    {u v : ℂ_[p]} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) (h₀ : ‖u ^ 2 - v ^ 2‖ < 1)
-    (h₁ : ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1) : ‖u‖ < 1 := by
+lemma norm_lt_one_of_doublingForms_lt_one {u v : ℂ_[p]} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1)
+    (h₀ : ‖u ^ 2 - v ^ 2‖ < 1) (h₁ : ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1) :
+    ‖u‖ < 1 := by
   let c' : valRingCp p := ⟨c, hc⟩
   let u' : valRingCp p := ⟨u, hu⟩
   let v' : valRingCp p := ⟨v, hv⟩
@@ -224,8 +226,7 @@ lemma norm_lt_one_of_doublingForms_lt_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_
 
 /-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` take
 pairs of maximum norm `1` to pairs of maximum norm `1`. -/
-lemma norm_doublingForms_eq_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
-    {w : ℂ_[p] × ℂ_[p]} (hw : ‖w‖ = 1) : ‖doublingForms c w‖ = 1 := by
+lemma norm_doublingForms_eq_one {w : ℂ_[p] × ℂ_[p]} (hw : ‖w‖ = 1) : ‖doublingForms c w‖ = 1 := by
   obtain ⟨u, v⟩ := w
   have hu : u ∈ valRingCp p := (norm_fst_le (u, v)).trans hw.le
   have hv : v ∈ valRingCp p := (norm_snd_le (u, v)).trans hw.le
@@ -245,8 +246,7 @@ lemma norm_doublingForms_eq_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖
 
 /-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` raise
 the maximum norm of a pair to the fourth power. -/
-lemma norm_doublingForms {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
-    (w : ℂ_[p] × ℂ_[p]) : ‖doublingForms c w‖ = ‖w‖ ^ 4 := by
+lemma norm_doublingForms (w : ℂ_[p] × ℂ_[p]) : ‖doublingForms c w‖ = ‖w‖ ^ 4 := by
   -- By homogeneity, divide by the coordinate of larger norm.
   obtain ⟨a, ha⟩ : ∃ a : ℂ_[p], ‖w‖ = ‖a‖ :=
     (max_choice ‖w.1‖ ‖w.2‖).elim (fun h ↦ ⟨w.1, h⟩) (fun h ↦ ⟨w.2, h⟩)
