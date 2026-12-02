@@ -512,11 +512,15 @@ theorem exists_tsum_signedClasses_eq (hB : 13 * card n ^ 3 ≤ B)
   obtain ⟨x, hx, h_class, h_conj⟩ := hf (u a) (y a) (h_sign a)
   rw [← h_rep, h_class, ← hC a V he hx h_conj, h_poly]
 
+section SignedClasses
+
+variable {γ : U V.J} (hγ : IsEllipticSimilitude 1 γ V.J)
+include hγ
+
 /-- The class of an elliptic rational point `γ` has the signs `ε` exactly if the form of `V` has
 these signs on the eigenlines of `γ`: at each infinite place `w` the matrix `V.J p(γ)` is positive
 definite, where `p` takes the value `ε w i` at the `i`-th root. -/
-lemma frameClass_mem_signedClasses_iff {γ : U V.J} (hγ : IsEllipticSimilitude 1 γ V.J)
-    (ε : InfinitePlace E → n → ℤˣ) :
+lemma frameClass_mem_signedClasses_iff (ε : InfinitePlace E → n → ℤˣ) :
     frameClass (V.xFin, (γ : GL n E)) ∈ signedClasses (γ : GL n E).val.charpoly ε ↔
       ∀ w : InfinitePlace E,
         (V.J.map (Φ w) * aeval ((γ : GL n E).val.map (Φ w)) (Lagrange.interpolate univ
@@ -540,7 +544,7 @@ lemma frameClass_mem_signedClasses_iff {γ : U V.J} (hγ : IsEllipticSimilitude 
 /-- Let `γ` be an elliptic rational point of `V`. For a permutation `σ` take the polynomial with
 value `s (σ⁻¹ i)` at the `i`-th eigenvalue of `γ` at `w`. The `σ` for which `V.J` times this
 polynomial in `γ` is positive definite are as many as those that fix `s`. -/
-lemma card_perm_posDef {γ : U V.J} (hγ : IsEllipticSimilitude 1 γ V.J) (w : InfinitePlace E) :
+lemma card_perm_posDef (w : InfinitePlace E) :
     Nat.card {σ : Perm n //
       (V.J.map (Φ w) * aeval ((γ : GL n E).val.map (Φ w)) (Lagrange.interpolate univ
         (numberedRoots (Φ w) (γ : GL n E).val.charpoly) fun i : n ↦ s (σ.symm i))).PosDef} =
@@ -576,13 +580,15 @@ lemma card_perm_posDef {γ : U V.J} (hγ : IsEllipticSimilitude 1 γ V.J) (w : I
 
 /-- The class of an elliptic rational point `γ` has the signs `s` in as many orders `σ` of the roots
 as there are families, indexed by the infinite places, of permutations that fix `s`. -/
-lemma card_mem_signedClasses {γ : U V.J} (hγ : IsEllipticSimilitude 1 γ V.J) :
+lemma card_mem_signedClasses :
     Nat.card {σ : InfinitePlace E → Perm n // frameClass (V.xFin, (γ : GL n E)) ∈
       signedClasses (γ : GL n E).val.charpoly fun w : InfinitePlace E ↦ s ∘ (σ w).symm} =
       ∏ _ : InfinitePlace E, #{σ : Perm n | s ∘ σ = s} := by
   simp only [V.frameClass_mem_signedClasses_iff hγ, Function.comp_apply]
   -- The condition is one condition on `σ w` for each place `w`.
   rw [← _root_.funext (V.card_perm_posDef hγ), ← Nat.card_pi, ← Nat.card_congr subtypePiEquivPi]
+
+end SignedClasses
 
 /-- Let the doubled Harish-Chandra parameters `l w` have gap at least `500 n³ + 10 n⁵` and let `z w`
 be regular points of the compact torus. The sum over all orders `σ` of the products of the real
