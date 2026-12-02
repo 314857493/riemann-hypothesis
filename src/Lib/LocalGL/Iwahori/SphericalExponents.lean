@@ -90,20 +90,20 @@ lemma exists_v_entry_eq_one_of_mem_intGL {k : GL (Fin N) F} (hk : k ∈ intGL (F
   exact lt_irrefl 1 h_lt
 
 open scoped Classical in
-/-- Let `q` be the order of `𝓀[F]`, let indices run over `0, …, N−1`, and let `j(c)` be the last
-non-zero coordinate of `c`. The sum of `a (j(c))` over the `c ∈ 𝓀[F]^N` that are non-zero on `I`
+/-- Let `κ` be a finite type with a distinguished zero and cardinality `q`. Let `j(c)` be the last
+nonzero coordinate of a vector `c : Fin N → κ`. The sum of `a (j(c))` over vectors nonzero on `I`
 with `j(c) ≥ m` equals `∑ q^{j+1} (1 − 1/q)^{|I ∪ {j}|} a j` over the `j ≥ m` that bound `I` from
 above. -/
-lemma sum_by_last_nonzero_coord {K : Type*} [Field K] [CharZero K] [CompactSpace 𝒪[F]]
+lemma sum_by_last_nonzero_coord {κ K : Type*} [Fintype κ] [Zero κ] [Field K] [CharZero K]
     (a : Fin N → K) (I : Finset (Fin N)) :
-    letI q : K := Nat.card 𝓀[F]
-    ∑ c : Fin N → 𝓀[F] with ∀ s ∈ I, c s ≠ 0, ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
+    letI q : K := Nat.card κ
+    ∑ c : Fin N → κ with ∀ s ∈ I, c s ≠ 0, ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
       ∑ j : Fin N with m ≤ j ∧ I ⊆ Iic j,
         q ^ N * ((1 - q⁻¹) ^ #(insert j I) / q ^ #(Ioi j)) * a j := by
   -- Sum first over `j`. The vectors `c` with last non-zero coordinate `j` and non-zero on `I` form
   -- the box `∏ r, allowed j r` if `j` bounds `I`, and there are none otherwise.
-  set q : K := ↑(Nat.card 𝓀[F])
-  let allowed (j r : Fin N) : Finset 𝓀[F] := {a | (r ∈ insert j I → a ≠ 0) ∧ (r ∈ Ioi j → a = 0)}
+  set q : K := ↑(Nat.card κ)
+  let allowed (j r : Fin N) : Finset κ := {a | (r ∈ insert j I → a ≠ 0) ∧ (r ∈ Ioi j → a = 0)}
   refine (sum_comm' (s' := fun j ↦ Fintype.piFinset (allowed j)) (by grind)).trans
     (sum_congr rfl fun j hj ↦ ?_)
   -- a coordinate has `q - 1` values on `insert j I`, one value after `j`, and `q` values elsewhere
@@ -142,10 +142,11 @@ private lemma reduceParahoric_mulVec_residueCol (k p : blockParahoric (F := F) (
 
 /-- Let `x` be fixed by the `p ∈ blockParahoric (min m)` with column `m` in `𝔭` off the diagonal.
 Then `ρ u x` depends only on column `m` of `u` modulo `𝔭`. -/
-private lemma apply_eq_of_residueCol_eq
-    (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x)
-    {u t : blockParahoric (F := F) (N := N) (min m)} (h_eq : residueCol m u = residueCol m t) :
-    ρ u x = ρ t x := by
+private lemma factorsThrough_residueCol
+    (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x) :
+    Function.FactorsThrough (fun p : blockParahoric (F := F) (N := N) (min m) ↦ ρ p x)
+      (residueCol m) := by
+  intro u t h_eq
   -- `t⁻¹ * u` has column `m` congruent to that of `1`, so it fixes `x`.
   have h_col_eq : residueCol m (t⁻¹ * u) = residueCol m 1 := by
     rw [← reduceParahoric_mulVec_residueCol, h_eq, reduceParahoric_mulVec_residueCol,
@@ -165,7 +166,7 @@ private lemma colVector_residueCol
     (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x)
     (p : blockParahoric (F := F) (N := N) (min m)) :
     colVector m x (residueCol m p) = ρ p x :=
-  Function.FactorsThrough.extend_apply (fun _ _ h_eq ↦ apply_eq_of_residueCol_eq hx h_eq) _ p
+  (factorsThrough_residueCol hx).extend_apply 0 p
 
 private lemma colVector_eq_zero_of_not_exists {c : Fin N → 𝓀[F]}
     (hc : ¬∃ p : blockParahoric (F := F) (N := N) (min m), residueCol m p = c) :
@@ -288,7 +289,8 @@ lemma exists_compactMean_and_swap_eq_sum [IsSmoothRep ρ.ρ]
   let q : ℂ := Nat.card 𝓀[F]
   have φ_Y (I : Finset (Fin N)) : φ (Y I) = ∑ j with m ≤ j ∧ I ⊆ Iic j,
       q ^ N * ((1 - q⁻¹) ^ #(insert j I) / q ^ #(Ioi j)) * φ (ρ (permGL (swap m j)) x) := by
-    simpa only [Y, map_sum, map_colVector_eq_sum hx hφ] using sum_by_last_nonzero_coord _ I
+    simpa only [Y, map_sum, map_colVector_eq_sum hx hφ] using
+      sum_by_last_nonzero_coord (κ := 𝓀[F]) _ I
   refine ⟨Y ∅, Y {m}, mem_levelSpace.mpr fun k ↦ ?_, ?_, fun i hi ↦ ?_⟩
   · -- the group of level `update (min m) m N` lies in `P` and fixes `Y {m}`
     have hk_mem : k.val ∈ blockParahoric (min m) := by grind
