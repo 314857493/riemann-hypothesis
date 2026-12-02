@@ -158,42 +158,46 @@ end Adjoint
 
 namespace IsPosition
 
+variable (hP : IsPosition ε η d v i₀)
+
+include hP
+
 /-- In a position, the adjoint `i₀†` of the isometry `i₀` satisfies `i₀† i₀ = 1`. -/
-lemma formAdjoint_mul_self (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * i₀ = 1 := by
+lemma formAdjoint_mul_self : formAdjoint ε η i₀ * i₀ = 1 := by
   simpa [formAdjoint, Matrix.mul_assoc, signMatrix_mul_self] using
     congrArg (signMatrix η * ·) hP.isometry
 
 /-- In a position, the adjoint `i₀†` of `i₀` kills the columns of `v`: `i₀† v = 0`. -/
-lemma formAdjoint_mul_vec (hP : IsPosition ε η d v i₀) : formAdjoint ε η i₀ * v = 0 := by
+lemma formAdjoint_mul_vec : formAdjoint ε η i₀ * v = 0 := by
   simpa [formAdjoint, Matrix.mul_assoc] using congrArg (signMatrix η * ·) hP.orthogonal
 
 /-- In a position, the columns of `v` are orthogonal to the image of `i₀` for the form `ε`:
 `vᴴ * signMatrix ε * i₀ = 0`. -/
-lemma vec_orthogonal (hP : IsPosition ε η d v i₀) : vᴴ * signMatrix ε * i₀ = 0 :=
+lemma vec_orthogonal : vᴴ * signMatrix ε * i₀ = 0 :=
   orthogonal_symm IsHermitianInvolution.isHermitian.eq hP.orthogonal
 
 /-- In a position, the first `d` columns `initCols v` of `v` are orthogonal to the image of `i₀`
 for the form `ε`. -/
-lemma initCols_orthogonal (hP : IsPosition ε η d v i₀) : (initCols v)ᴴ * signMatrix ε * i₀ = 0 :=
+lemma initCols_orthogonal : (initCols v)ᴴ * signMatrix ε * i₀ = 0 :=
   show (vᴴ * signMatrix ε * i₀).submatrix Fin.castSucc id = 0 by simp [hP.vec_orthogonal]
 
 /-- In a position (`hP : IsPosition ε η d v i₀`), the span of all the columns of `v` is orthogonal,
 for the form `ε`, to the span of its first `d` columns `initCols v`:
 `vᴴ * signMatrix ε * initCols v = 0`. -/
-lemma orthogonal_initCols (hP : IsPosition ε η d v i₀) : vᴴ * signMatrix ε * initCols v = 0 :=
+lemma orthogonal_initCols : vᴴ * signMatrix ε * initCols v = 0 :=
   Matrix.ext fun a b ↦ hP.gram_eq_zero a b.castSucc (Or.inr b.castSucc_ne_last)
 
 /-- In a position (`hP : IsPosition ε η d v i₀`), the span of the first `d` columns `initCols v` of
 `v` is orthogonal, for the form `ε`, to the span of all the columns of `v`:
 `(initCols v)ᴴ * signMatrix ε * v = 0`. -/
-lemma initCols_isotropic (hP : IsPosition ε η d v i₀) : (initCols v)ᴴ * signMatrix ε * v = 0 :=
+lemma initCols_isotropic : (initCols v)ᴴ * signMatrix ε * v = 0 :=
   Matrix.ext fun a b ↦ hP.gram_eq_zero a.castSucc b (Or.inl a.castSucc_ne_last)
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
 forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along all the `v_j` and
 vanishes on the image of `i₀`: it satisfies `Z i₀ = 0` and `Z v = 1`. -/
-lemma exists_mul_eq_zero_and_mul_eq_one (hP : IsPosition ε η d v i₀) :
+lemma exists_mul_eq_zero_and_mul_eq_one :
     ∃ Z : Matrix (Fin (d + 1)) n ℂ, Z * i₀ = 0 ∧ Z * v = 1 := by
   obtain ⟨T, hT⟩ := vecMul_surjective_iff_exists_left_inverse.mp hP.independent.vecMul_surjective
   -- Project away from the image of `i₀` first.
@@ -205,7 +209,7 @@ lemma exists_mul_eq_zero_and_mul_eq_one (hP : IsPosition ε η d v i₀) :
 `j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
 forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along the first `j₀ - 1` of
 these vectors, the columns of `initCols v`, and vanishes on the image of `i₀`. -/
-lemma exists_mul_eq_zero_and_mul_initCols_eq_one (hP : IsPosition ε η d v i₀) :
+lemma exists_mul_eq_zero_and_mul_initCols_eq_one :
     ∃ Z : Matrix (Fin d) n ℂ, Z * i₀ = 0 ∧ Z * initCols v = 1 := by
   obtain ⟨Z, hZ_zero, hZ_one⟩ := hP.exists_mul_eq_zero_and_mul_eq_one
   refine ⟨Z.submatrix Fin.castSucc id, congrArg (·.submatrix Fin.castSucc id) hZ_zero, ?_⟩
@@ -213,7 +217,7 @@ lemma exists_mul_eq_zero_and_mul_initCols_eq_one (hP : IsPosition ε η d v i₀
   rw [hZ_one, submatrix_one _ (Fin.castSucc_injective d)]
 
 /-- The columns of `i₀` and the vectors `v₁, …, v_{j₀}` of a position are independent. -/
-lemma hasLeftInv (hP : IsPosition ε η d v i₀) : HasLeftInv (fromCols i₀ v) := by
+lemma hasLeftInv : HasLeftInv (fromCols i₀ v) := by
   obtain ⟨Z, hZ_zero, hZ_one⟩ := hP.exists_mul_eq_zero_and_mul_eq_one
   exact ⟨fromRows (formAdjoint ε η i₀) Z, by
     simp [hP.formAdjoint_mul_self, hP.formAdjoint_mul_vec, hZ_zero, hZ_one]⟩
@@ -224,7 +228,7 @@ that of `v_{j₀}` with itself, which is `±1`, and `i₀` is an isometry into t
 complement. Let `A` be the span of `v₁, …, v_{j₀ - 1}`, the columns of `initCols v`. If the columns
 of `M` are orthogonal to `A`, then they are linear combinations, with coefficient matrix `T`, of
 the columns of `i₀` and of `v`. -/
-lemma exists_eq_of_orthogonal (hP : IsPosition ε η d v i₀) {p : Type} {M : Matrix n p ℂ}
+lemma exists_eq_of_orthogonal {p : Type} {M : Matrix n p ℂ}
     (hM : (initCols v)ᴴ * signMatrix ε * M = 0) :
     ∃ T : Matrix (m ⊕ Fin (d + 1)) p ℂ, M = fromCols i₀ v * T := by
   -- The span of the columns lies in the kernel of the pairing with `A`, and the dimensions agree.
@@ -257,7 +261,7 @@ span of the `v_j` into `A`, the span of the first `j₀ - 1` of them (the column
 with matrix `N`, and let it act by `Y'` on the image of `i₀` modulo `A` (`InducesOn`). If `M`
 vanishes on `A` and has its image in the orthogonal complement of `A`, then
 `tr M Y = tr (i₀† M i₀) Y'`, with `i₀†` the adjoint for the two forms. -/
-lemma trace_mul_eq_of_mul_initCols_eq_zero (hP : IsPosition ε η d v i₀) {M Y : Matrix n n ℂ}
+lemma trace_mul_eq_of_mul_initCols_eq_zero {M Y : Matrix n n ℂ}
     {Y' : Matrix m m ℂ} {N : Matrix (Fin d) (Fin (d + 1)) ℂ} (hN : Y * v = initCols v * N)
     (hY' : InducesOn d v i₀ Y Y') (h_ker : M * initCols v = 0)
     (h_range : (initCols v)ᴴ * signMatrix ε * M = 0) :
@@ -289,7 +293,7 @@ lemma trace_mul_eq_of_mul_initCols_eq_zero (hP : IsPosition ε η d v i₀) {M Y
 first `d` of them by `N` and act by `Y'` on the image of `i₀` modulo `A`. Let `Z` vanish on the
 image of `i₀` with `Z * initCols v = 1`, put `μ₁ = μ * initCols v * Z`, and write `†` for
 `formAdjoint`. Then `tr ((μ - μ₁ - μ₁†) Y) = tr (i₀† μ i₀ Y')`. -/
-private lemma trace_rest_mul_eq (hP : IsPosition ε η d v i₀) {μ Y : Matrix n n ℂ}
+private lemma trace_rest_mul_eq {μ Y : Matrix n n ℂ}
     {Y' : Matrix m m ℂ} {t : Fin d → Fin (d + 1)} {N : Matrix (Fin d) (Fin (d + 1)) ℂ}
     {Z : Matrix (Fin d) n ℂ} (hμ : formAdjoint ε ε μ = μ)
     (ht : μ * initCols v = v.submatrix id t) (hZ_zero : Z * i₀ = 0)
@@ -331,7 +335,7 @@ adjoint for the two forms, and let `μ` be self-adjoint and send each `v_j`, for
 `tr μ Y = tr (i₀† μ i₀) Y' + ∑ N j (t j) + conj (∑ N' j (t j))`. The terms come from a split of
 `μ` into a self-adjoint rest that vanishes on `A`, its part `μ₁` on `A`, and the adjoint of
 `μ₁`. -/
-lemma trace_mul_eq_trace_add_sum_of_inducesOn (hP : IsPosition ε η d v i₀) {μ Y : Matrix n n ℂ}
+lemma trace_mul_eq_trace_add_sum_of_inducesOn {μ Y : Matrix n n ℂ}
     {Y' : Matrix m m ℂ} {t : Fin d → Fin (d + 1)} {N N' : Matrix (Fin d) (Fin (d + 1)) ℂ}
     (hμ : formAdjoint ε ε μ = μ) (ht : μ * initCols v = v.submatrix id t)
     (hY' : InducesOn d v i₀ Y Y') (hN : Y * v = initCols v * N)
@@ -367,7 +371,7 @@ lemma trace_mul_eq_trace_add_sum_of_inducesOn (hP : IsPosition ε η d v i₀) {
 `v₁, …, v_{j₀}` of `v`, where `j₀ = d + 1`, matters here. Let `Y` lower their flag
 (`LowersFlag`): it sends `v₁` to `0` and each `v_{j + 1}` into the span of `v₁, …, v_j`. Then the
 sum `σ` of the coefficients of `v_j` in `Y v_{j + 1}` is determined by `Y`. -/
-lemma lowersFlag_unique (hP : IsPosition ε η d v i₀) {Y : Matrix n n ℂ} {σ σ' : ℂ}
+lemma lowersFlag_unique {Y : Matrix n n ℂ} {σ σ' : ℂ}
     (hσ : LowersFlag d v Y σ) (hσ' : LowersFlag d v Y σ') : σ = σ' := by
   obtain ⟨N, -, hN, rfl⟩ := hσ
   obtain ⟨N', -, hN', rfl⟩ := hσ'
