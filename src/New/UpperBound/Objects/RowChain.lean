@@ -252,7 +252,7 @@ lemma formRep_liftY (j : ℕ)
 /-- For parameters `P`, data `D : Data P`, a tame character `ϑ`, `j : ℕ`, and a block upper
 triangular family `g` of reductions on `D.Y (j + 1)`, the family of upper left corner blocks on
 `D.Y j`. -/
-private def upperLeftReductions (ϑ : D.TameChar) (j : ℕ) (g : LevelReductionsY ϑ (j + 1))
+private def upperLeftReductions (j : ℕ) (g : LevelReductionsY ϑ (j + 1))
     (h_tri : ∀ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
       (g x).val.BlockTriangular (blockNumber (j + 1))) :
     LevelReductionsY ϑ j := fun x ↦
@@ -266,8 +266,7 @@ triangular family `g` of reductions on `D.Y (j + 1)` with upper left corner fami
 determinants of `g x` and `g' x`, times the product over `x` and `l < j` of `chainTamePart ϑ l` at
 the diagonal blocks of `g' x`, equals the product over `x` and `l < j + 1` of `chainTamePart ϑ l`
 at the diagonal blocks of `g x`. -/
-private lemma prod_chainTamePart_div_mul_prod_eq (ϑ : D.TameChar) (j : ℕ)
-    (g : LevelReductionsY ϑ (j + 1))
+private lemma prod_chainTamePart_div_mul_prod_eq (j : ℕ) (g : LevelReductionsY ϑ (j + 1))
     (h_tri : ∀ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
       (g x).val.BlockTriangular (blockNumber (j + 1))) :
     (∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
