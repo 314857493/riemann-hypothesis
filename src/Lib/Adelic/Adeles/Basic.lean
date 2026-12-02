@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import Lib.Speed
@@ -975,12 +976,8 @@ noncomputable def galAdeleHom [NumberField L] [Algebra K L] : Gal(L/K) →* (�
 omit [NumberField K] in
 /-- For an embedding `f: K →+* L`, every finite place of `K` has a place of `L` above it. -/
 lemma FinPlace.comap_surjective : Function.Surjective (comap f) := by
-  -- Lying over: some prime `P` of `𝓞 L` lies over the given prime `p` of `𝓞 K`.
-  rintro ⟨p, p_prime, p_ne_bot⟩
   let : Algebra K L := f.toAlgebra
-  obtain ⟨P, P_prime, P_over⟩ := p.nonempty_primesOver (S := 𝓞 L)
-  exact ⟨⟨P, P_prime, Ideal.ne_bot_of_liesOver_of_ne_bot p_ne_bot P⟩,
-    IsDedekindDomain.HeightOneSpectrum.ext P_over.over.symm⟩
+  exact IsDedekindDomain.HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 L)
 
 variable [NumberField L]
 
@@ -990,14 +987,13 @@ of `K` (`u.below K` is the place below `u`) are conjugate: `v` is the preimage o
 element of the Galois group. -/
 lemma FinPlace.exists_gal_comap_eq [Algebra K L] [IsGalois K L] {u v : FinPlace L}
     (h_below : u.below K = v.below K) : ∃ g : Gal(L/K), u.comap g = v := by
+  have : Algebra.IsInvariant (𝓞 K) (𝓞 L) Gal(L/K) := IsGaloisGroup.isInvariant
   -- The Galois group is transitive on the primes above a given prime.
-  obtain ⟨σ, hσ⟩ : ∃ σ : Gal(L/K), u.asIdeal = σ • v.asIdeal :=
-    IsGaloisGroup.isInvariant.exists_smul_of_under_eq (𝓞 K) (𝓞 L) Gal(L/K) v.asIdeal u.asIdeal
-      (congr_arg IsDedekindDomain.HeightOneSpectrum.asIdeal h_below.symm)
-  use σ
-  ext x
-  rw [mem_comap, hσ]
-  exact Ideal.smul_mem_pointwise_smul_iff
+  obtain ⟨σ, rfl⟩ : v ∈ MulAction.orbit Gal(L/K) u :=
+    (IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_eq (A := 𝓞 K)).2 h_below.symm
+  refine ⟨σ⁻¹, IsDedekindDomain.HeightOneSpectrum.ext ?_⟩
+  rw [IsDedekindDomain.HeightOneSpectrum.asIdeal_smul_eq_comap]
+  rfl
 
 /-- A finite adele of `K` is integral if and only if its image in the finite adeles of `L` is. -/
 @[simp]
