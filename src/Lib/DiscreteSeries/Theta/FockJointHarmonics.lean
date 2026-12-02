@@ -250,8 +250,10 @@ private theorem DiscreteSeries.sum_pderiv_pderiv_eq_zero
     have sign_a : T.globalSign * ε' c * ε a = 1 := (mul_right_comm ..).trans hc
     simp only [pairSign, neg_mul, neg_inj]
     rw [← sign_a, _root_.mul_right_inj]
-  simpa [T.swap.fockLaplacian_apply_eq_neg_sum_pderiv hcd, filter_congr fun b _ ↦ block b]
-    using h_harm c d hcd
+  have laplacian : T.swap.fockLaplacian c d P =
+      -∑ b with ε b = ε a, pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P) := by
+    simpa [filter_congr fun b _ ↦ block b] using T.swap.fockLaplacian_apply_eq_neg_sum_pderiv hcd P
+  exact neg_eq_zero.1 (laplacian.symm.trans (h_harm c d hcd))
 
 omit [Fintype R] in
 variable (T) in
