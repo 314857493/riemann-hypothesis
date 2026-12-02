@@ -775,25 +775,28 @@ lemma q_eq_pow_lcm_of_inert (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) (h_inert
 
 /-! ### Primes congruent to `1` modulo `q₁ d` -/
 
+variable (hp_modEq : p ≡ 1 [MOD P.q₁ s * P.d])
+include hp_modEq
+
 omit [Fact p.Prime] in
 /-- For `p ≡ 1` modulo `q₁ d`, the character value `chiK d p` is `1`. -/
-lemma chiK_eq_one_of_modEq_one (hp_modEq : p ≡ 1 [MOD P.q₁ s * P.d]) : chiK P.d p = 1 := by
+lemma chiK_eq_one_of_modEq_one : chiK P.d p = 1 := by
   simp [(natCast_eq_natCast_iff p 1 P.d).2 hp_modEq.of_mul_left]
 
 /-- A prime `p ≡ 1` modulo `q₁ d` does not divide `q₁ d`. -/
 @[local simp]
-lemma not_dvd_q₁_mul_d_of_modEq_one (hp_modEq : p ≡ 1 [MOD P.q₁ s * P.d]) :
+lemma not_dvd_q₁_mul_d_of_modEq_one :
     ¬p ∣ P.q₁ s * P.d := fun h_dvd ↦ hp.out.not_dvd_one ((hp_modEq.dvd_iff h_dvd).1 dvd_rfl)
 
 omit [Fact p.Prime] in
 /-- For `p ≡ 1` modulo `q₁ d`, the Frobenius pair `frobElem s p` is the identity `1`. -/
-lemma frobElem_eq_one (hp_modEq : p ≡ 1 [MOD P.q₁ s * P.d]) : P.frobElem s p = 1 := by
+lemma frobElem_eq_one : P.frobElem s p = 1 := by
   simp [placeOfInt, chiK_eq_one_of_modEq_one hp_modEq,
     (natCast_eq_natCast_iff p 1 (P.q₁ s)).2 hp_modEq.of_mul_right]
 
 /-- If `w` is a finite place of `E` above a prime `p ≡ 1` modulo `q₁ d`, then no infinite place `v`
 of `E`, read as an element of `Gal(E/K)`, sends `w` to its complex conjugate `star w`. -/
-lemma smul_ne_star (hp_modEq : p ≡ 1 [MOD P.q₁ s * P.d]) (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) :
+lemma smul_ne_star (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) :
     v • w ≠ star w := by
   -- the Frobenius element is trivial, so `(v, -1)` is not a power of it
   rw [Ne, smul_eq_star_iff_exists_frobElem_pow hp_mem (not_dvd_q₁_mul_d_of_modEq_one hp_modEq),
