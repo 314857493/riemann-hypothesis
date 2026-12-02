@@ -1,6 +1,5 @@
 module
 
-import TauCeti.NumberTheory.NumberField.ResidueDegree
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Analysis.Normed.Algebra.Basic
 import Mathlib.FieldTheory.Finite.Basic
@@ -474,10 +473,9 @@ lemma IsPlaceOver.exists_isCompletionEmb (h_over : IsPlaceOver A v) :
       Nonempty (IsCompletionEmb (f := hp_prime) (a := h_algebra) v p Γ A j) := by
   -- `v` lies over a prime `p`, so `A` is induced by an embedding `j` of `Ω` in `ℚ̄_p`, and `v` by
   -- the restriction of `j` to `K`.
-  obtain ⟨p, hp_fact, hp_mem⟩ :
-      ∃ p : ℕ, Fact p.Prime ∧ (p : NumberField.RingOfIntegers K) ∈ v.asIdeal :=
-    ⟨_, ⟨TauCeti.prime_rationalPrimeBelow v⟩,
-      Ideal.dvd_span_singleton.mp v.asIdeal_dvd_span_singleton_rationalPrimeBelow⟩
+  obtain ⟨p, -, -, hp_mem : (p : NumberField.RingOfIntegers K) ∈ v.asIdeal, hp : p.Prime, -⟩ :=
+    v.asIdeal.exists_prime_and_absNorm_eq_pow
+  have hp_fact : Fact p.Prime := ⟨hp⟩
   obtain ⟨j, rfl⟩ : ∃ j : Ω →+* PadicAlgCl p, (intQpBar p).comap j = A :=
     exists_comap_intQpBar_eq (h_over.valuation_natCast_lt_one_iff.mpr hp_mem)
   obtain rfl : placeOfEmb (j.comp (algebraMap K Ω)) = v := (isPlaceOver_placeOfEmb j).unique h_over
