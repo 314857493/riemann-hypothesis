@@ -468,9 +468,9 @@ lemma IsIdOrConjWithSign.sign_eq_one_or_neg_one {c : 𝓞 (P.E s) ≃+* 𝓞 (P.
     (h_sign : IsIdOrConjWithSign c e) : e = 1 ∨ e = -1 :=
   h_sign.imp And.right And.right
 
-/-- Two ring maps `f g` from `𝓞 E` to a commutative ring `R` are equal if they agree at `zetaInt`
+/-- Two ring maps `f g` from `𝓞 E` to a ring `R` are equal if they agree at `zetaInt`
 (the chosen primitive `q₁`-th root of unity `ζ`) and at `betaKInE = (1 + √-d) / 2`. -/
-lemma ringHom_ext_zetaInt_betaKInE {R : Type*} [CommRing R] {f g : 𝓞 (P.E s) →+* R}
+lemma ringHom_ext_zetaInt_betaKInE {R : Type*} [Ring R] {f g : 𝓞 (P.E s) →+* R}
     (h_zeta : f (P.zetaInt s) = g (P.zetaInt s)) (h_beta : f (P.betaKInE s) = g (P.betaKInE s)) :
     f = g := by
   -- `𝓞 E = ℤ[betaKInE, zetaInt]`

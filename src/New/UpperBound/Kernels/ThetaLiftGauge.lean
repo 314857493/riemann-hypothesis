@@ -58,8 +58,10 @@ See `New.UpperBound.Divisibility.LocalDivisibility` and
 
 section OneLift
 
+namespace New
+
 open MvPolynomial (jetPairing)
-open New G Matrix Function Kernel Fintype NeZero Parameters IsUltrametricDist
+open G Matrix Function Kernel Fintype NeZero Parameters IsUltrametricDist
 
 variable {P : Parameters} {s : ℕ}
   {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
@@ -67,14 +69,16 @@ variable {P : Parameters} {s : ℕ}
 
 section Raises
 
-variable {c : ℝ} {K : Subgroup (Gf (P.E s) n)} {p : ℕ} [Fact p.Prime] [PadicPlace p]
+namespace Kernel
+
+variable {K : Subgroup (Gf (P.E s) n)} {p : ℕ} [Fact p.Prime] [PadicPlace p]
   {S : Type*} [AddCommGroup S] [Module ℂ S] (k : Kernel n n' κ e ea K S)
 
 /-- The data `Φ` whose kernel multiplies the `p`-adic gauge by at most `c`: for all `g`, `h` and
 `ξ`, the gauge at `h * d'` of `jetMap (ω (g, h) Φ) ξ` is at most `max c 0` times the gauge at
 `g * d` of `ξ`. The factor is `max c 0` so that `0` is a member for every real `c`; sums stay inside
 because the gauge is ultrametric. -/
-def New.Kernel.raises (d : Gf (E P s) n) (d' : Gf (E P s) n') (c : ℝ) : AddSubmonoid S where
+def raises (d : Gf (E P s) n) (d' : Gf (E P s) n') (c : ℝ) : AddSubmonoid S where
   carrier :=
     {Φ : S | ∀ (g : Gf (P.E s) n) (h : Gf (P.E s) n') (ξ : WeylIndex n κ → ℂ),
       weylGauge κ ea (h * d') (k.jetMap (k.ω (g, h) Φ) ξ) ≤ max c 0 * weylGauge κ e (g * d) ξ}
@@ -89,9 +93,7 @@ vectors of weight `(κ, e)` in rank `n` to vectors of weight `(κ, ea)` in rank 
 `Φ ∈ k.raises d d' B` says that for all points `g`, `h` and vectors `ξ` the gauge at `h * d'` of
 `jetMap (ω (g, h) Φ) ξ` is at most `max B 0` times the gauge at `g * d` of `ξ`. If this holds and
 `‖ιₚ z‖ * B ≤ B'` for a complex number `z`, then it holds for `z • Φ` with `B'` in place of `B`. -/
-lemma New.Kernel.smul_mem_raises {B : ℝ} {K : Subgroup (Gf (P.E s) n)}
-    {p : ℕ} [Fact p.Prime] [PadicPlace p] {S : Type*} [AddCommGroup S] [Module ℂ S]
-    (k : Kernel n n' κ e ea K S) {B' : ℝ} {Φ : S} {d : Gf (P.E s) n} {d' : Gf (P.E s) n'} {z : ℂ}
+lemma smul_mem_raises {B B' : ℝ} {Φ : S} {d : Gf (P.E s) n} {d' : Gf (P.E s) n'} {z : ℂ}
     (hΦ : Φ ∈ k.raises (p := p) d d' B) (hz : ‖(ιₚ z : ℂ_[p])‖ * B ≤ B') :
     z • Φ ∈ k.raises (p := p) d d' B' := by
   intro g g' ξ
@@ -105,9 +107,7 @@ lemma New.Kernel.smul_mem_raises {B : ℝ} {K : Subgroup (Gf (P.E s) n)}
 
 /-- Translating the datum by `(g₀, h₀)` amounts to translating the two base points: the translate
 `k.ω (g₀, h₀) Φ` is in `k.raises (g₀ * d) (h₀ * d') B` exactly when `Φ` is in `k.raises d d' B`. -/
-lemma New.Kernel.omega_mem_raises_iff {K : Subgroup (Gf (P.E s) n)}
-    {p : ℕ} [Fact p.Prime] [PadicPlace p] {S : Type*} [AddCommGroup S] [Module ℂ S]
-    (k : Kernel n n' κ e ea K S) {B : ℝ} {Φ : S} {d g₀ : Gf (P.E s) n} {d' h₀ : Gf (P.E s) n'} :
+lemma omega_mem_raises_iff {B : ℝ} {Φ : S} {d g₀ : Gf (P.E s) n} {d' h₀ : Gf (P.E s) n'} :
     k.ω (g₀, h₀) Φ ∈ k.raises (p := p) (g₀ * d) (h₀ * d') B ↔ Φ ∈ k.raises (p := p) d d' B := by
   -- `ω(g, h) ω(g₀, h₀) = ω(g g₀, h h₀)`, and `(g, h) ↦ (g g₀, h h₀)` is a bijection.
   refine ⟨fun hΦ g h ξ ↦ ?_, fun hΦ g h ξ ↦ ?_⟩
@@ -116,30 +116,32 @@ lemma New.Kernel.omega_mem_raises_iff {K : Subgroup (Gf (P.E s) n)}
       using hΦ (g * g₀⁻¹) (h * h₀⁻¹) ξ
   · simpa only [k.omega_omega, Prod.mk_mul_mk, mul_assoc] using hΦ (g * g₀) (h * h₀) ξ
 
+end Kernel
+
 end Raises
 
-/-- The weight of the row `i` for diagonal matrices `u τ` over `ℂ_[p]` and exponents `e τ`: the
-product over the places `τ` of `‖det (diagonal (u τ))‖ ^ e τ` and of the `‖u τ b‖` over the boxes of
-the filling `i τ`, where `b` is the index in the box. -/
-noncomputable def New.diagonalWeight {p : ℕ} [Fact p.Prime]
+/-- The weight of the row `i` for diagonal matrices `u τ` over a normed field `K` and exponents
+`e τ`: the product over the places `τ` of `‖det (diagonal (u τ))‖ ^ e τ` and of the `‖u τ b‖` over
+the boxes of the filling `i τ`, where `b` is the index in the box. -/
+noncomputable def diagonalWeight {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ)
-    (u : NumberField.InfinitePlace (P.E s) → n → ℂ_[p]) (i : WeylIndex n κ) : ℝ :=
+    (u : NumberField.InfinitePlace (P.E s) → n → K) (i : WeylIndex n κ) : ℝ :=
   ∏ τ : NumberField.InfinitePlace (P.E s),
     (∏ b : n, ‖u τ b‖) ^ e τ *
       ∏ h : Fin (card n), ∏ j : Fin (κ τ h), ∏ t : Fin h, ‖u τ ((i τ).val h j t)‖
 
 omit [DecidableEq n] in
-lemma New.diagonalWeight_nonneg {p : ℕ} [Fact p.Prime]
+lemma diagonalWeight_nonneg {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ)
-    (u : NumberField.InfinitePlace (P.E s) → n → ℂ_[p]) (i : WeylIndex n κ) :
+    (u : NumberField.InfinitePlace (P.E s) → n → K) (i : WeylIndex n κ) :
     0 ≤ diagonalWeight e u i := by
   unfold diagonalWeight
   positivity
 
 omit [DecidableEq n] in
-lemma New.diagonalWeight_one {p : ℕ} [Fact p.Prime]
+lemma diagonalWeight_one {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ) (i : WeylIndex n κ) :
-    diagonalWeight e (1 : NumberField.InfinitePlace (P.E s) → n → ℂ_[p]) i = 1 := by
+    diagonalWeight e (1 : NumberField.InfinitePlace (P.E s) → n → K) i = 1 := by
   simp [diagonalWeight]
 
 /-- If `d` maps to `diagonal (u τ)` at every infinite place `τ` under
@@ -148,7 +150,7 @@ entry `(i', i)` of `M : Matrix (WeylIndex n' κ) (WeylIndex n κ) ℂ` satisfies
 `diagonalWeight ea u i' * ‖ιₚ (M i' i)‖ ≤ B`, then for every vector `η`, the `p`-adic gauge
 `weylGauge` of `M *ᵥ η` at `d⁻¹` in weight `(κ, ea)` is at most `max B 0` times the `p`-adic
 gauge of `η` at `1` in weight `(κ, e)`. -/
-private lemma New.weylGauge_inv_mulVec_le_of_diagonal {p : ℕ} [Fact p.Prime] [PadicPlace p]
+private lemma weylGauge_inv_mulVec_le_of_diagonal {p : ℕ} [Fact p.Prime] [PadicPlace p]
     {d : Gf (P.E s) n'} {u : NumberField.InfinitePlace (P.E s) → n' → ℂ_[p]}
     (hu : ∀ τ : NumberField.InfinitePlace (P.E s),
       (d : GL n' (𝔸f (P.E s))).val.map (adeleExtension (weightEmbedding ιₚ τ)) = diagonal (u τ))
@@ -172,7 +174,7 @@ private lemma New.weylGauge_inv_mulVec_le_of_diagonal {p : ℕ} [Fact p.Prime] [
     _ ≤ max B 0 * ‖ιₚ ∘ η‖ := norm_mulVec_le_of_nonneg (le_max_right B 0) hA _
     _ = max B 0 * weylGauge κ e 1 η := by simp [weylGauge, weylRep]
 
-namespace New.Parameters
+namespace Parameters
 
 /-- Let `a`, `b` be automorphic characters of the CM field `E = P.E s` with exponents `ea`, `eb` at
 the infinite places and tame parts `ψ`, `ψ'` at the finite ones (`AutChar.HasWeight`). The standard
@@ -391,7 +393,9 @@ lemma smul_mem_raises_of_dvd {N d M : ℕ} [NeZero N]
   grw [hc]
   simpa [mul_pow, field, NeZero.ne] using norm_natCast_le_one ℂ_[p] q
 
-end New.Parameters
+end Parameters
+
+end New
 
 end OneLift
 

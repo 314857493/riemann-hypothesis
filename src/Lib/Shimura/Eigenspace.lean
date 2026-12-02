@@ -293,6 +293,39 @@ private lemma semilinearPairing_eq_zero_of_ne [OverGp Γ ℓ] {W : ModuleCat ℚ
     tensorAction, map_tmul, DistribSMul.toLinearMap_apply, LinearMap.coe_restrictScalars, hg,
     MonoidHom.coe_comp, Function.comp_apply, Algebra.mul_smul_comm] using h_pair
 
+/-- Let the operators `S s` commute with `π`, let a linear combination `c` of words in `S` kill
+the Hodge–Tate forms on `W` of weight `u`, and let `y` have weight `u`. Then `c(S) y` pairs to
+zero with every Hodge–Tate form `f` on `W`, of any weight `v`. -/
+private lemma semilinearPairing_sum_baseChange_eq_zero [OverGp Γ ℓ] {W : ModuleCat ℚ_[ℓ]}
+    {π : Representation ℚ_[ℓ] Γ W}
+    {S : σ → End ℚ_[ℓ] W} (hSπ : ∀ (s : σ) (g : Γ), Commute (S s) (π g))
+    {u : ℤ} {c : List σ →₀ PadicAlgCl ℓ}
+    (h_kill : ∀ f : hodgeTateMaps π (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) u,
+      c.sum (fun L e ↦ e • (hodgeTateMaps.pull (L.map S).prod (listProd_commute_nearOne hSπ L) :
+        End (PadicAlgCl ℓ) (hodgeTateMaps π (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) u)) f) = 0)
+    {y : ℂ_[ℓ] ⊗[ℤ_[ℓ]] W} (hy : HasHodgeTateWeight π u y) {v : ℤ}
+    (f : hodgeTateMaps π (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) v) :
+    semilinearPairing W ((c.sum fun (L : List σ) (z : PadicAlgCl ℓ) ↦
+        z • ((L.map S).prod.restrictScalars ℤ_[ℓ]).baseChange ℂ_[ℓ]) y) f.val = 0 := by
+  set cS := c.sum fun (L : List σ) (z : PadicAlgCl ℓ) ↦
+    z • ((L.map S).prod.restrictScalars ℤ_[ℓ]).baseChange ℂ_[ℓ]
+  -- Move `c(S)` to the form: `z = f ∘ c(S)` has the weight `v` of `f`.
+  let z : hodgeTateMaps π (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) v :=
+    c.sum fun L e ↦
+      e • hodgeTateMaps.pull (L.map S).prod (listProd_commute_nearOne hSπ L) f
+  have h_adj : (semilinearPairing W).flip f.val ∘ₗ cS = (semilinearPairing W).flip z.val :=
+    AlgebraTensorModule.ext fun a x ↦ by
+      simp only [Finsupp.sum, coe_comp, LinearMap.coe_sum, LinearMap.coe_smul,
+        Function.comp_apply, Finset.sum_apply, Pi.smul_apply, baseChange_tmul,
+        LinearMap.coe_restrictScalars, map_sum, flip_apply, map_smul_of_tower,
+        semilinearPairing_tmul, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
+        LinearMap.smul_apply, hodgeTateMaps.pull, LinearMap.coe_mk, AddHom.coe_mk, cS, z]
+  rw [← flip_apply, ← comp_apply, h_adj, flip_apply]
+  obtain rfl | hv := eq_or_ne v u
+  · -- For `v = u`, the combination `c` kills the forms of weight `u`, so `z = 0`.
+    simp only [z, h_kill f, ZeroMemClass.coe_zero, map_zero]
+  · exact semilinearPairing_eq_zero_of_ne hv hy
+
 /-- Let `π` be a crystalline representation on a finite-dimensional `ℚ_ℓ`-module `W`, and let the
 operators `S s` commute with `π`. If a linear combination `c` of words in `S` kills the Hodge–Tate
 forms on `W` of weight `u`, then `c(S)` kills every vector in `ℂ_ℓ ⊗[ℤ_ℓ] W` of weight `u`. -/
@@ -313,23 +346,8 @@ private lemma sum_baseChange_eq_zero_of_kill_hodgeTateMaps [OverGp Γ ℓ] {W : 
     hπ.isPotentiallyCrystalline.exists_isHodgeTateFrame (finBasis ..) (toAlgHom ..)
   set cS := c.sum fun (L : List σ) (z : PadicAlgCl ℓ) ↦
     z • ((L.map S).prod.restrictScalars ℤ_[ℓ]).baseChange ℂ_[ℓ]
-  have h_basis (l : Fin (finrank ℚ_[ℓ] W)) : semilinearPairing W (cS y) (b l) = 0 := by
-    -- Move `c(S)` to the form: `z = b l ∘ c(S)` has the weight `w l` of `b l`.
-    let z : hodgeTateMaps π (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) (w l) :=
-      c.sum fun L e ↦
-        e • hodgeTateMaps.pull (L.map S).prod (listProd_commute_nearOne hSπ L) ⟨b l, hb l⟩
-    have h_adj : (semilinearPairing W).flip (b l) ∘ₗ cS = (semilinearPairing W).flip z.val :=
-      AlgebraTensorModule.ext fun a x ↦ by
-        simp only [Finsupp.sum, coe_comp, LinearMap.coe_sum, LinearMap.coe_smul,
-          Function.comp_apply, Finset.sum_apply, Pi.smul_apply, baseChange_tmul,
-          LinearMap.coe_restrictScalars, map_sum, flip_apply, map_smul_of_tower,
-          semilinearPairing_tmul, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
-          LinearMap.smul_apply, hodgeTateMaps.pull, LinearMap.coe_mk, AddHom.coe_mk, cS, z]
-    rw [← flip_apply, ← comp_apply, h_adj, flip_apply]
-    obtain rfl | hw := eq_or_ne (w l) u
-    · -- For `w l = u`, the combination `c` kills the forms of weight `u`, so `z = 0`.
-      simp only [z, h_kill ⟨b l, hb l⟩, ZeroMemClass.coe_zero, map_zero]
-    · exact semilinearPairing_eq_zero_of_ne hw hy
+  have h_basis (l : Fin (finrank ℚ_[ℓ] W)) : semilinearPairing W (cS y) (b l) = 0 :=
+    semilinearPairing_sum_baseChange_eq_zero hSπ h_kill hy ⟨b l, hb l⟩
   -- Every linear form on `ℂ_ℓ ⊗ W` is the pairing with some semilinear form.
   have := Module.Free.of_divisionRing ℂ_[ℓ] (ℂ_[ℓ] ⊗[ℤ_[ℓ]] W)
   refine (forall_dual_apply_eq_zero_iff ℂ_[ℓ] _).1 fun φ ↦ ?_

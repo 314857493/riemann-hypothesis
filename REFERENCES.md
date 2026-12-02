@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 80
+- compared, place confirmed: 84
 - not compared, no place given: 7
-- place confirmed at second hand: 32
-- work found, no place given: 108
+- place confirmed at second hand: 31
+- work found, no place given: 105
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -54,7 +54,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | C. L. Siegel, [On Advanced Analytic Number Theory](https://mathweb.tifr.res.in/Documents/Publications/Lectures/tifr23.pdf#page=17), TIFR lecture notes 23 (first published 1961), TIFR reprint, Chapter I, §1, Theorem 1, p. 13 | compared, place confirmed | `Lib/CM/KroneckerLimit` |
 | C. L. Siegel, Über die analytische Theorie der quadratischen Formen | work found, no place given | `Lib/DiscreteSeries/Haar/GramFibre`, `Lib/DiscreteSeries/Haar/GramPolar` |
 | Carter, Finite groups of Lie type (1985) | work found, no place given | `Lib/LocalGL/Green/CuspidalFunctions` |
-| Coates–Sinnott, An analogue of Stickelberger's theorem for the higher K-groups, Invent. Math. 24 (1974) | place confirmed at second hand | `Lib/Cyclotomic/Kolyvagin/ReciprocityComponentBounds` |
+| Coates–Sinnott, An analogue of Stickelberger's theorem for the higher K-groups, Invent. Math. 24 (1974) 149–161, Thm 1.2 (p. 152), Thm 2.1 (p. 157) | compared, place confirmed | `Lib/Cyclotomic/Kolyvagin/ReciprocityComponentBounds` |
 | Crapo, [The Möbius function of a lattice](https://doi.org/10.1016/S0021-9800(66)80009-1), corollary to Theorem 3 | place confirmed at second hand | `Lib/LocalGL/Green/CuspidalFunctions` |
 | D. Blasius, J. Rogawski, Motives for Hilbert modular forms | work found, no place given | `Lib/GaloisRep/Main/ThetaLift` |
 | D. Cox, Primes of the form x²+ny² (1989) | place confirmed at second hand | `Lib/CM/ChowlaSelberg` |
@@ -138,7 +138,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Kashiwara, Vergne, On the Segal–Shale–Weil representations and harmonic polynomials | compared, place confirmed | `Lib/Weil/DualPair/HolomorphicData` |
 | Kashiwara–Vergne 1978 | work found, no place given | `Lib/Weil/CompactLift/DefiniteThetaLift` |
 | Katz, Divisibilities, congruences, and Cartier duality | work found, no place given | `New/Derivatives/Sharpness/OneCurve` |
-| Kisin 2006; Bhatt-Morrow-Scholze 2018 | work found, no place given | `Lib/PadicHodge/Kisin/FrameTheorem` |
+| Kisin 2006, Prop. (2.1.5), Lemma (2.1.15) (pp. 21, 24 of the preprint); Bhatt-Morrow-Scholze 2018, Thm 4.4, Prop. 4.34 (arXiv v3, pp. 33, 44) | compared, place confirmed | `Lib/PadicHodge/Kisin/FrameTheorem` |
 | Kisin, Crystalline representations and F-crystals, Progr. Math. 253 (2006) | compared, place confirmed | `Lib/PadicHodge/RadiusLemma` |
 | Kisin, Potentially semi-stable deformation rings, JAMS 21 (2008) | compared, place confirmed | `Lib/PadicHodge/RadiusLemma` |
 | Knightly and Li, Traces of Hecke operators (2006) | work found, no place given | `Lib/Adelic/TraceFormula/TraceComparison` |
@@ -151,10 +151,10 @@ The citations of 120 other files were not part of this check, nor were further c
 | L. Clozel, M. Harris, R. Taylor, Automorphy for some l-adic lifts ... | compared, place confirmed | `Lib/GaloisRep/TaylorWiles` |
 | Labesse, Changement de base CM et séries discrètes (2011) | compared, place confirmed | `Lib/Adelic/TraceFormula/TraceComparison` |
 | Lang, Algebraic Number Theory | work found, no place given | `Lib/ClassField/HeckeL/ContinuationAtOne` |
-| Laurent, Linear forms in two logarithms and interpolation determinants, 1994 | work found, no place given | `New/Reduction/Lattices/TwistedLattice` |
+| Laurent, Linear forms in two logarithms and interpolation determinants, Acta Arith. 66 (1994) 181–199, §5, Lemma 5 (p. 189) | compared, place confirmed | `New/Reduction/Lattices/TwistedLattice` |
 | Leray, Hirsch (names only) | not compared, no place given | `Lib/Cohomology/LerayHirsch` |
 | Lubin-Tate, Formal complex multiplication in local fields | work found, no place given | `Lib/CM/FormalGroup/FormalParameter` |
-| M. Eberl, Kummer's congruence | work found, no place given | `Lib/Cyclotomic/Voronoi` |
+| M. Eberl, Kummer's congruence, Archive of Formal Proofs 2024, theory `Voronoi_Congruence`, theorem `voronoi_congruence` | compared, place confirmed | `Lib/Cyclotomic/Voronoi` |
 | M. Harris, D. Soudry, R. Taylor, l-adic representations ... I | work found, no place given | `Lib/GaloisRep/Main/ThetaLift` |
 | M. Jutila, On mean values of Dirichlet polynomials with real characters, Acta Arith. 27 (1975), Theorem 2, p. 193 | compared, place confirmed | `Lib/Analytic/QuadraticTwist` |
 | Mazur-Tate, no title given | work found, no place given | `New/Congruences/FirstOrder/AuxiliaryPrimeTie`, `New/Congruences/FitTwistsExist` |

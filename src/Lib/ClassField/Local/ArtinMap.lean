@@ -991,7 +991,7 @@ open Valuation
 
 variable {K : Type} [Field K] [NumberField K] {w : FinPlace K}
 variable [Algebra K Ω] {A : ClosurePlace}
-variable (h : IsPlaceOver A w) [IsGalois K Ω]
+variable (h : IsPlaceOver A w)
 
 include h
 

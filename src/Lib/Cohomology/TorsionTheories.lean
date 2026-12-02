@@ -930,12 +930,12 @@ lemma TorsionCoeff.nsmul_totalH_eq_zero (y : TotalH N M.functor) : ℓ • y = 0
   have h_zero : ℓ • (1 : End M.functor) = 0 := End.ext (by bound [M.prime_smul_eq_zero])
   rw [← smul_one_smul (End M.functor) ℓ y, h_zero, zero_smul]
 
-variable [NeZero ℓ] [HasFlatValues N]
+variable [HasFlatValues N]
 
 /-- For `ℓ ≠ 0` and a functor `N` from `C` to abelian groups with flat values, the sequence
 `0 → N → N → N / ℓN → 0` is short exact; its maps are multiplication by `ℓ` and the quotient map
 `abCoker.π`. -/
-lemma shortExact_nsmul_abCoker :
+lemma shortExact_nsmul_abCoker [NeZero ℓ] :
     ∃ w : (ℓ • 𝟙 N) ≫ abCoker.π (ℓ • 𝟙 N) = 0,
       ShortComplex.ShortExact ⟨ℓ • 𝟙 N, abCoker.π (ℓ • 𝟙 N), w⟩ := by
   refine shortExact_of_app (fun c ↦ ?_) (fun _ ↦ eq_zero_iff) fun _ ↦ mk_surjective
@@ -973,7 +973,6 @@ def IdealFamily.constToZeros :
       exact (map_nsmul (oneLocConst.app c).hom ℓ (FreeAddCommGroup.of x)).trans
         (Theory.locallyConstant.prime_smul_eq_zero (g.obj c) _))⟧))
 
-omit [NeZero ℓ] in
 /-- The map `New.Variety.IdealFamily.constToZeros` sends the class of `n` times the generator to the
 class of the constant function `n`. -/
 lemma IdealFamily.constToZeros_zsmul_mk (c : C) (n : ℤ) :
@@ -989,7 +988,6 @@ lemma IdealFamily.constToZeros_zsmul_mk (c : C) (n : ℤ) :
   rw [← zsmul_one]
   rfl
 
-omit [NeZero ℓ] in
 /-- Let `C` be a category, `A` a commutative ring in which a prime `ℓ` is invertible, `g` a functor
 from `C` to tests over `A`, `Θ` a theory whose coefficient is the locally constant `ℤ/ℓ`-valued
 functions along `g`, and `I` a family of ideals of the rings of `g`. For a functor `φ : C' ⥤ C`, a
@@ -1039,7 +1037,6 @@ private lemma IdealFamily.mem_locallyZero_of_constToZeros_eq_zero
     refine (mul_smul (ℓ : ℤ) r (relFreeAb.mk (I.topLocus.whisker φ) (A := B) ⟨⟩)).symm.trans ?_
     exact (congrArg ((↑ℓ * r : ℤ) • ·) h_map).symm
 
-omit [NeZero ℓ] in
 /-- Let `g` be a functor from a category `C` to tests over `A`, with a theory `Θ` whose coefficient
 is the locally constant `ℤ/ℓ`-valued functions, and `I` a family of ideals of the rings `g(c)`.
 Then for every functor `φ : C' ⥤ C` and every coefficient `F'` on `C'` with Zariski descent for the
@@ -1062,7 +1059,7 @@ lemma IdealFamily.isCohomEquiv_constToZeros (hΘ : Θ.functor = locConstAlong g)
       exact congrArg _ (h_const B f hf).symm
     exact (hF (h_loc.whisker φ)).preimage _
 
-/-- For a coefficient `M` along `g` (`M.functor` is `ℓ`-torsion with Zariski descent, `ℓ ≠ 0`), let
+/-- For a coefficient `M` along `g` (`M.functor` is `ℓ`-torsion with Zariski descent), let
 L(c) be the group of locally constant functions Spec g(c) → ℤ/ℓ, and let `oneLocConst : ℤ → L` send
 the generator to the constant function 1. Then pull-back along `oneLocConst`, from total Ext(L,
 M.functor) to total Ext(ℤ, M.functor), is surjective. -/

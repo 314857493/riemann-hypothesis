@@ -398,10 +398,13 @@ section TateNormIndex
 
 open Module Algebra MonoidHom Units Set IsGalois groupCohomology
 
+namespace New
+
+variable {K L : Type} [Field K] [Field L] [Algebra K L] [IsGalois K L]
+
 /-- The norm of an element of a Galois-stable subgroup `U ≤ Lˣ` is the product of its conjugates,
 so it lies in `U ∩ Kˣ`. -/
-private lemma New.norm_range_le_comap {K L : Type} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L] (U : Subgroup Lˣ)
+private lemma norm_range_le_comap [FiniteDimensional K L] (U : Subgroup Lˣ)
     (hU : ∀ g : Gal(L/K), ∀ y ∈ U, g • y ∈ U) :
     ((Units.map (norm K : L →* K)).domRestrict U).range ≤
       U.comap (Units.map (algebraMap K L : K →* L)) := by
@@ -412,8 +415,7 @@ private lemma New.norm_range_le_comap {K L : Type} [Field K] [Field L] [Algebra 
 
 /-- For a Galois-stable subgroup `U ≤ Lˣ` and a generator `g` of `Gal(L/K)`, an element of `U` is
 fixed by `g` (hence by the whole Galois group) if and only if it comes from `U ∩ Kˣ`. -/
-private lemma New.exact_subgroupComap_sub_one {K L : Type} [Field K] [Field L] [Algebra K L]
-    [IsGalois K L] (U : Subgroup Lˣ)
+private lemma exact_subgroupComap_sub_one (U : Subgroup Lˣ)
     (hU : ∀ g' : Gal(L/K), ∀ y ∈ U, g' • y ∈ U) {g : Gal(L/K)}
     (hg : ∀ g' : Gal(L/K), g' ∈ Subgroup.zpowers g) :
     Function.Exact
@@ -434,8 +436,7 @@ private lemma New.exact_subgroupComap_sub_one {K L : Type} [Field K] [Field L] [
 /-- For a Galois-stable subgroup `U ≤ Lˣ` with `H¹(Gal(L/K), U) = 0` and a generator `g` of
 `Gal(L/K)`, the kernel of the norm `U → U ∩ Kˣ` consists of the elements `g • w / w` with
 `w ∈ U`. -/
-private lemma New.exact_sub_one_norm {K L : Type} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L] (U : Subgroup Lˣ)
+private lemma exact_sub_one_norm [FiniteDimensional K L] (U : Subgroup Lˣ)
     (hU : ∀ g' : Gal(L/K), ∀ y ∈ U, g' • y ∈ U)
     (hH1 : ∀ z : Lˣ, (∀ g' : Gal(L/K), g' • z / z ∈ U) →
       ∃ x : Kˣ, x.map (algebraMap K L) / z ∈ U)
@@ -485,9 +486,9 @@ private lemma New.exact_sub_one_norm {K L : Type} [Field K] [Field L] [Algebra K
 Let `U ≤ Lˣ` be Galois-stable, `V = U ∩ Kˣ`, and suppose that every Galois-fixed class of
 `Lˣ / U` comes from `Kˣ` (by Hilbert 90 this says `H¹(Gal(L/K), U) = 0`). With
 `q_A = #(A / A ^ l) / #A[l]` and `q_V ≠ 0`, one has `[V : N U] ^ (l - 1) * q_U = q_V ^ l`. -/
-lemma New.tate_index_formula_norm {K L : Type} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L] (l : ℕ) (hL : finrank K L = l) [Fact l.Prime]
-    (U : Subgroup Lˣ) (V : Subgroup Kˣ) (hV : V = U.comap (Units.map (algebraMap K L)))
+lemma tate_index_formula_norm [FiniteDimensional K L] (l : ℕ) (hL : finrank K L = l)
+    [Fact l.Prime] (U : Subgroup Lˣ) (V : Subgroup Kˣ)
+    (hV : V = U.comap (Units.map (algebraMap K L)))
     (hU : ∀ g : Gal(L/K), ∀ y ∈ U, g • y ∈ U)
     (hH1 : ∀ z : Lˣ, (∀ g : Gal(L/K), g • z / z ∈ U) → ∃ x : Kˣ, x.map (algebraMap K L) / z ∈ U)
     (hqV : cokerKerIndex (l : End ℤ (Additive V)) ≠ 0) :
@@ -515,5 +516,7 @@ lemma New.tate_index_formula_norm {K L : Type} [Field K] [Field L] [Algebra K L]
   exact Tate.index_formula N.toAdditive.toIntLinearMap j.toAdditive.toIntLinearMap (σ g) hqV
     pow_eq_one j_inj (exact_subgroupComap_sub_one U hU hg) (exact_sub_one_norm U hU hH1 hg)
     norm_incl
+
+end New
 
 end TateNormIndex

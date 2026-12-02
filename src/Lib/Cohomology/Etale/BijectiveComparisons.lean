@@ -684,7 +684,7 @@ open CategoryTheory Abelian Function Functor Subfunctor Ext H IsCohomEquiv Concr
 
 variable {C C' C'' : Type 1} [Category C] [Category C'] [Category C'']
   {F G N : AbFunctor C} {F' G' N' : AbFunctor C'} {F'' N'' : AbFunctor C''} {Y E : C ⥤ Type 1}
-  {Y' E' : C' ⥤ Type 1} {r : ℕ} {φ : C' ⥤ C} (c : Comparison F F') {A : C} {B : C'}
+  {Y' : C' ⥤ Type 1} {φ : C' ⥤ C} (c : Comparison F F') {A : C} {B : C'}
   (u : Y' ⟶ c.functor ⋙ reprBy A)
 
 /-! ### Bijective comparisons and representable functors -/

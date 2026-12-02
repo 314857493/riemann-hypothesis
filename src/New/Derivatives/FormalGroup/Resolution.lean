@@ -186,7 +186,7 @@ lemma rescale_subst_linearSeries_eq_subst_smul [Fintype X] (a : R) (c : X → R)
 
 /-- Applying a ring homomorphism `φ` to the coefficients turns a scaling of the variables by `a`
 into a scaling by `φ a`. -/
-lemma map_rescale {S : Type} [CommRing S] (φ : R →+* S) (a : R) (F : MvPowerSeries X R) :
+lemma map_rescale {S : Type} [CommSemiring S] (φ : R →+* S) (a : R) (F : MvPowerSeries X R) :
     map φ (rescale (fun _ : X ↦ a) F) = rescale (fun _ : X ↦ φ a) (map φ F) := by
   ext α
   simp [Finsupp.prod]

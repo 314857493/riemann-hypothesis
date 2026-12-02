@@ -146,11 +146,13 @@ lemma norm_coeff_expSubst_smul_le_one {τ : Type} {a : ℂ_[p]} {π : valRingCp 
     _ ≤ p ^ (-(1 / (p - 1)) : ℝ) := by
       grw [← hπ, norm_mul, norm_mul, valRingCp.dvd_iff_norm_le.1 (h_dvd d hd)]
 
+namespace HasNormalForm
+
 /-- To prove that `F` has the normal form `F(ϖ z) = W exp (c_ϖ Ξ₀)`, where `W` is integral,
 `c_ϖ = ϖ ^ (p + 1) / p` and `Ξ₀ = couplingSum S pr l`, it is enough to know the exponent modulo a
 `π` with `‖c_ϖ π‖ ≤ p ^ (-1 / (p - 1))`: it suffices that `F(ϖ z) = W exp (c_ϖ Ξ)` with `W`, `Ξ`
 integral, `Ξ(0) = 0` and `Ξ ≡ Ξ₀` modulo `π`. -/
-lemma HasNormalForm.of_dvd_sub {π : valRingCp p}
+lemma of_dvd_sub {π : valRingCp p}
     (hπ : ‖ϖ ^ (p + 1) / p * π‖ ≤ p ^ (-(1 / (p - 1)) : ℝ))
     {W Ξ : MvPowerSeries (Φ × c) (valRingCp p)} (hΞ : constantCoeff Ξ = 0)
     (h_dvd : C π ∣ Ξ - couplingSum S pr l)
@@ -175,7 +177,7 @@ lemma HasNormalForm.of_dvd_sub {π : valRingCp p}
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)` with `W`
 integral. If the series `Z_x` are integral without constant term, then `F(ϖ Z)` is an integral
 series times `exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e(Z) ^ p ^ j)`. -/
-lemma HasNormalForm.exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F) {τ : Type}
+lemma exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F) {τ : Type}
     {Z : Φ × c → MvPowerSeries τ (valRingCp p)} (hZ : ∀ x : Φ × c, constantCoeff (Z x) = 0) :
     ∃ W : MvPowerSeries τ (valRingCp p),
       F.subst (fun x : Φ × c ↦ ϖ • seriesToCp (Z x)) =
@@ -191,7 +193,7 @@ lemma HasNormalForm.exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)` with `W`
 integral. Then, for integral `α`, the series `F(α z)` has the normal form with the same `ϖ` and with
 `λ_{e j}` multiplied by `α ^ ((p ^ e + 1) p ^ j)`. -/
-lemma HasNormalForm.rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) :
+lemma rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) :
     HasNormalForm S pr ϖ (fun e j : ℕ ↦ α ^ ((p ^ e + 1) * p ^ j) * l e j)
       (F.rescale fun _ : Φ × c ↦ (α : ℂ_[p])) := by
   let Z : Φ × c → MvPowerSeries (Φ × c) (valRingCp p) := fun x ↦ α • X x
@@ -203,6 +205,8 @@ lemma HasNormalForm.rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) 
   unfold HasNormalForm
   rw [h_subst, ← rescale_couplingSum, rescale_eq_subst _ (couplingSum S pr l)]
   exact hF.exists_subst_eq_mul_expSubst fun x ↦ by simp [Z]
+
+end HasNormalForm
 
 /-- Let `Γ_e = coupling pr e` be the coupling `∑ z_(τ,i) ^ p ^ e * z_(pr e τ, i)`, homogeneous of
 degree `p ^ e + 1`. A substitution of series `Z_x` without constant term does not lower orders, so
@@ -279,9 +283,9 @@ noncomputable def partnerPowerSum (pr : ℕ → Φ → Φ) (e : ℕ) (y : Φ × 
     MvPowerSeries (Φ × c) (valRingCp p) :=
   ∑ x : Φ × c with (pr e x.1, x.2) = y, X x ^ p ^ e
 
-/-- The derivatives of a `p ^ e`-th power vanish modulo `p`, for `e > 0`. -/
-lemma dvd_pderiv_pow_pow {σ : Type} (G : MvPowerSeries σ (valRingCp p)) {e : ℕ} (he : e ≠ 0)
-    (y : σ) : C (p : valRingCp p) ∣ pderiv y (G ^ p ^ e) := by
+/-- The derivatives of an `n ^ e`-th power vanish modulo `n`, for `e > 0`. -/
+lemma dvd_pderiv_pow_pow {R σ : Type*} [CommSemiring R] (G : MvPowerSeries σ R) {n e : ℕ}
+    (he : e ≠ 0) (y : σ) : C (n : R) ∣ pderiv y (G ^ n ^ e) := by
   rw [Derivation.leibniz_pow, nsmul_eq_mul, Nat.cast_pow, map_natCast]
   exact (dvd_pow_self _ he).mul_right _
 

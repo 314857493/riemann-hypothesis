@@ -668,24 +668,25 @@ lemma sum_letterProj (x : L.Ambient) : ∑ i : Letter, L.letterProj i x = x := b
 
 /-! ### Functionals of given type and Hodge–Tate jumps -/
 
+variable (i) (u : ℤ)
+
 /-- For a functional `μ` of type `u` at the letter `i` and `t ∈ L`, the unique element `y` of
 `B_dR⁺` such that `μ (letterProj i (1 ⊗ t)) = y • tUnit ^ (-u)`. -/
-private def formsOfTypeCoeff (i : Letter) (u : ℤ) (μ : L.formsOfType i u)
-    (t : Rep.of (overZp L.ρ)) : BdRPlus :=
+private def formsOfTypeCoeff (μ : L.formsOfType i u) (t : Rep.of (overZp L.ρ)) : BdRPlus :=
   (mem_span_singleton.1 (μ.property.2 t)).choose
 
 /-- Defining equation of `formsOfTypeCoeff`: `formsOfTypeCoeff i u μ t • tUnit ^ (-u)` equals
 `μ (letterProj i (1 ⊗ t))`. -/
-private lemma formsOfTypeCoeff_smul (i : Letter) (u : ℤ) (μ : L.formsOfType i u)
-    (t : Rep.of (overZp L.ρ)) :
+private lemma formsOfTypeCoeff_smul (μ : L.formsOfType i u) (t : Rep.of (overZp L.ρ)) :
     L.formsOfTypeCoeff i u μ t • (tUnit ^ (-u)).val = μ.val (L.letterProj i (.mk 1 t)) :=
   (mem_span_singleton.1 (μ.property.2 t)).choose_spec
 
+variable {i u} in
 /-- The image under `thetaBdR` of `formsOfTypeCoeff i u μ t` can be read off from any
 representation `μ (letterProj i (1 ⊗ t)) = y • tUnit ^ (-u)` with `y ∈ B_dR⁺`. (`hz` is an
 explicit argument: as a default tactic it was slow to elaborate.) -/
-private lemma thetaBdR_formsOfTypeCoeff_eq {i : Letter} {u : ℤ} {μ : L.formsOfType i u}
-    {t : Rep.of (overZp L.ρ)} {z : ℂ_[p]} {y : BdRPlus}
+private lemma thetaBdR_formsOfTypeCoeff_eq {μ : L.formsOfType i u} {t : Rep.of (overZp L.ρ)}
+    {z : ℂ_[p]} {y : BdRPlus}
     (h : μ.val (L.letterProj i (.mk 1 t)) = y • (tUnit ^ (-u)).val) (hz : thetaBdR y = z) :
     thetaBdR (L.formsOfTypeCoeff i u μ t) = z := by
   have hy : L.formsOfTypeCoeff i u μ t = y :=
@@ -695,7 +696,7 @@ private lemma thetaBdR_formsOfTypeCoeff_eq {i : Letter} {u : ℤ} {μ : L.formsO
 /-- The leading symbol of a functional `μ` of type `u` at the letter `i`: the `ℤ_p`-semilinear
 map `L → ℂ_p` sending `t` to `θ (formsOfTypeCoeff i u μ t)`, the residue in `ℂ_p` of the
 coefficient of `tUnit ^ (-u)` in `μ (letterProj i (1 ⊗ t))`. -/
-private def leadingSymbol (i : Letter) (u : ℤ) (μ : L.formsOfType i u) :
+private def leadingSymbol (μ : L.formsOfType i u) :
     L.Carrier →ₛₗ[(ofId ℤ_[p] ℂ_[p] : ℤ_[p] →+* ℂ_[p])] ℂ_[p] where
   toFun := thetaBdR ∘ L.formsOfTypeCoeff i u μ
   map_add' _ _ := thetaBdR_formsOfTypeCoeff_eq
@@ -705,8 +706,8 @@ private def leadingSymbol (i : Letter) (u : ℤ) (μ : L.formsOfType i u) :
 
 /-- The leading symbol of a functional of type `u` at `i` is a Hodge–Tate map of weight `u` for
 the subgroup `Γ'` of the Kummer chart: `g ∈ Γ'` acts on `tUnit ^ (-u)` by `χ(g) ^ (-u)`. -/
-private lemma leadingSymbol_gal (i : Letter) (u : ℤ) (μ : L.formsOfType i u)
-    (t : Rep.of (overZp L.ρ)) (g : k.subgroup) :
+private lemma leadingSymbol_gal (μ : L.formsOfType i u) (t : Rep.of (overZp L.ρ))
+    (g : k.subgroup) :
     L.leadingSymbol i u μ (L.ρ g t) = (χ g ^ (-u)).val • toGp g • L.leadingSymbol i u μ t :=
   thetaBdR_formsOfTypeCoeff_eq (hz := by simp [leadingSymbol, smul_def', -toRingHom_ofId]) <| by
     have h_inv : μ.val (L.letterProj i (.mk 1 (L.ρ g t))) =
@@ -716,8 +717,7 @@ private lemma leadingSymbol_gal (i : Letter) (u : ℤ) (μ : L.formsOfType i u)
 
 /-- The root of unity `ζ` of the coefficient ring acts on the leading symbol at the letter `i` as
 multiplication by `θ(ω(i))`, where `ω(i) = k.letterTeich i`. -/
-private lemma leadingSymbol_zeta (i : Letter) (u : ℤ) (μ : L.formsOfType i u)
-    (t : Rep.of (overZp L.ρ)) :
+private lemma leadingSymbol_zeta (μ : L.formsOfType i u) (t : Rep.of (overZp L.ρ)) :
     L.leadingSymbol i u μ (O.ζ.val • t) = theta (k.letterTeich i) * L.leadingSymbol i u μ t :=
   thetaBdR_formsOfTypeCoeff_eq (hz := by simp [leadingSymbol, smul_def', -toRingHom_ofId]) <| by
     have h_mk : (DiagTensor.mk 1 (O.ζ.val • t) : L.Ambient) = L.mulZeta.wittMap (.mk 1 t) := by
@@ -730,8 +730,8 @@ private lemma leadingSymbol_zeta (i : Letter) (u : ℤ) (μ : L.formsOfType i u)
 combination `∑ m, c' m • leadingSymbol (ν m)` equals `leadingSymbol μ`, then the difference
 `μ - ∑ m, c' m • ν m` is still `Γ'`-invariant and has vanishing leading coefficient, so it lies
 in `L.formsOfType i (u - 1)`. -/
-private lemma sub_sum_mem_formsOfType_pred {r : ℕ} (i : Letter) (u : ℤ)
-    (ν : Fin r → L.formsOfType i u) (μ : L.formsOfType i u) {c' : Fin r → PadicAlgCl p}
+private lemma sub_sum_mem_formsOfType_pred {r : ℕ} (ν : Fin r → L.formsOfType i u)
+    (μ : L.formsOfType i u) {c' : Fin r → PadicAlgCl p}
     (hc' : ∀ m : Fin r, c' m ∈ localFieldOf k.subgroup)
     (h_sym : ∑ m : Fin r, (c' m : ℂ_[p]) • L.leadingSymbol i u (ν m) = L.leadingSymbol i u μ) :
     μ.val - ∑ m : Fin r, c' m • (ν m).val ∈ L.formsOfType i (u - 1) := by
@@ -755,7 +755,7 @@ A_inf-linear maps W(C^♭) ⊗ L → B_dR that are Γ'-equivariant on 1 ⊗ L an
 jump `u` over the embeddings of `O` above `i`. There are `r ≤ L.jumpMultiplicity i u` forms `ν m` of
 type `u` at `i` such that every form of type `u` at `i` is a `Q̄_p`-combination of the `ν m` modulo
 a form in `formsOfType i (u - 1)`. -/
-lemma exists_span_formsOfType_mod_pred (i : Letter) (u : ℤ) :
+lemma exists_span_formsOfType_mod_pred :
     ∃ r ≤ L.jumpMultiplicity i u, ∃ ν : Fin r → L.formsOfType i u, ∀ μ ∈ L.formsOfType i u,
       ∃ c : Fin r → PadicAlgCl p,
       μ - ∑ m : Fin r, c m • (ν m).val ∈ formsOfType i (u - 1) := by
@@ -787,6 +787,8 @@ lemma exists_span_formsOfType_mod_pred (i : Letter) (u : ℤ) :
   have h_sym : ∑ m, (c' m : ℂ_[p]) • L.leadingSymbol i u (ν m) = L.leadingSymbol i u μ := by
     simpa only [← c_eq, hν] using hc
   exact ⟨c', L.sub_sum_mem_formsOfType_pred i u ν μ hc' h_sym⟩
+
+variable {i}
 
 /-- If n is not in `L.jumpSet i`, every functional of type n at the letter i is of type n - 1. -/
 lemma formsOfType_subset_pred_of_notMem (h : n ∉ L.jumpSet i) :

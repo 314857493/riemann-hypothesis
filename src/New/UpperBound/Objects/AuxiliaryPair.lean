@@ -464,41 +464,47 @@ abbrev LevelPlaces.TwistGL (n : Type*) [Fintype n] [DecidableEq n] : Type _ :=
 /-- The group ∏_{w ∈ Q} GL_n(k_w) is finite. -/
 instance : Fintype (S.TwistGL n) := .ofFinite _
 
+namespace LevelPlaces
+
+variable (A : TwistGL S n)
+
 /-- For A in the product of GL_n(k_w) over Q, the family of residue matrices that is 1 at the places
 of M and the inverse of the component of A at each place of Q. -/
-def LevelPlaces.twistResidue (A : TwistGL S n) :
+def twistResidue :
     ∀ i : S.ChosenIndex ⊕ S.TwistIndex, GL n (ResField (S.placeAt i))
   | .inl _ => 1
   | .inr i => (A i)⁻¹
 
 /-- The family `twistResidue A` is 1 at the places of M. -/
-lemma LevelPlaces.twistResidue_inl (A : TwistGL S n) (i : S.ChosenIndex) :
+lemma twistResidue_inl (i : S.ChosenIndex) :
     S.twistResidue A (.inl i) = 1 := rfl
 
 /-- For an index `i : S.TwistIndex` of a place of the twist, the family `S.twistResidue A` at
 `.inr i` is `(A i)⁻¹`, the inverse of the component of `A` at that place. -/
-lemma LevelPlaces.twistResidue_inr (A : TwistGL S n) (i : S.TwistIndex) :
+lemma twistResidue_inr (i : S.TwistIndex) :
     S.twistResidue A (.inr i) = (A i)⁻¹ := rfl
 
 /-- For A in the product of GL_n(k_w) over Q, a chosen element of K₀ reducing to A⁻¹ at the
 places in Q and to 1 at those in M. -/
-def LevelPlaces.twistResidueLift (A : TwistGL S n) : stdLevel E n := liftResidue (S.twistResidue A)
+def twistResidueLift : stdLevel E n := liftResidue (S.twistResidue A)
 
 /-- The lift `twistResidueLift A` reduces to the family `twistResidue A`. -/
-lemma LevelPlaces.reduceFamily_twistResidueLift (A : TwistGL S n) :
+lemma reduceFamily_twistResidueLift :
     reduceFamily S.placeAt (S.twistResidueLift A) = S.twistResidue A :=
   reduceFamily_liftResidue (S.twistResidue A)
 
 /-- The lift `twistResidueLift A` reduces to 1 at each chosen place `S.placeAt (.inl i)`. -/
-lemma LevelPlaces.reduceAt_twistResidueLift_inl (A : TwistGL S n) (i : S.ChosenIndex) :
+lemma reduceAt_twistResidueLift_inl (i : S.ChosenIndex) :
     stdLevel.reduceAt (S.placeAt (.inl i)) (S.twistResidueLift A) = 1 :=
   (congrFun (S.reduceFamily_twistResidueLift A) (.inl i)).trans (S.twistResidue_inl A i)
 
 /-- The lift `twistResidueLift A` reduces to `(A i)⁻¹` at each place of the twist
 `S.placeAt (.inr i)`. -/
-lemma LevelPlaces.reduceAt_twistResidueLift_inr (A : TwistGL S n) (i : S.TwistIndex) :
+lemma reduceAt_twistResidueLift_inr (i : S.TwistIndex) :
     stdLevel.reduceAt (S.placeAt (.inr i)) (S.twistResidueLift A) = (A i)⁻¹ :=
   (congrFun (S.reduceFamily_twistResidueLift A) (.inr i)).trans (S.twistResidue_inr A i)
+
+end LevelPlaces
 
 variable [WeilData E]
 

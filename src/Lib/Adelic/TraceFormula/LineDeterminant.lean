@@ -234,30 +234,30 @@ structure LineRelation (d c : ℝ) (A Tp Tm e : End ℂ B) : Prop where
 
 namespace LineRelation
 
-variable {A Tp Tm e : End ℂ B} {A' Tp' Tm' e' : End ℂ B'}
+variable {A Tp Tm e : End ℂ B} {A' Tp' Tm' e' : End ℂ B'} (h : LineRelation d c A Tp Tm e)
+include h
 
-lemma mean_eq (h : LineRelation d c A Tp Tm e) :
-    e = (c : ℂ)⁻¹ • ((d : ℂ)⁻¹ • (Tp * Tm) - 1) := by
+lemma mean_eq : e = (c : ℂ)⁻¹ • ((d : ℂ)⁻¹ • (Tp * Tm) - 1) := by
   rw [h.mul_eq, inv_smul_smul₀ (Complex.ofReal_ne_zero.2 h.d_pos.ne'), add_sub_cancel_left,
     inv_smul_smul₀ (Complex.ofReal_ne_zero.2 h.c_pos.ne')]
 
 /-- Under the line relations, `A` commutes with `e`, which is a polynomial in `T⁺ T⁻`. -/
-lemma commute_mean (h : LineRelation d c A Tp Tm e) : Commute A e := by
+lemma commute_mean : Commute A e := by
   rw [h.mean_eq]
   exact (((h.commute_plus.mul_right h.commute_minus).smul_right _).sub_right
     (.one_right A)).smul_right _
 
 /-- Under the line relations, a subspace that is stable under `T⁺` and `T⁻` is stable under `e`,
 as `e` is a linear combination of `T⁺ T⁻` and the identity. -/
-lemma mapsTo_mean (h : LineRelation d c A Tp Tm e) {H : Submodule ℂ B}
-    (h_plus : ∀ x ∈ H, Tp x ∈ H) (h_minus : ∀ x ∈ H, Tm x ∈ H) : ∀ x ∈ H, e x ∈ H := by
+lemma mapsTo_mean {H : Submodule ℂ B} (h_plus : ∀ x ∈ H, Tp x ∈ H) (h_minus : ∀ x ∈ H, Tm x ∈ H) :
+    ∀ x ∈ H, e x ∈ H := by
   intro x hx
   simpa [h.mean_eq] using H.smul_mem _ (H.sub_mem (H.smul_mem _ (h_plus _ (h_minus x hx))) hx)
 
 /-- The line relations (`T⁺`, `T⁻` adjoint, `T⁺ T⁻ = d (1 + c e)`, `A` commuting with both) pass
 to a subspace that is stable under `A`, `T⁺` and `T⁻`. -/
-lemma restrict (h : LineRelation d c A Tp Tm e) {H : Submodule ℂ B} (hA : ∀ x ∈ H, A x ∈ H)
-    (h_plus : ∀ x ∈ H, Tp x ∈ H) (h_minus : ∀ x ∈ H, Tm x ∈ H) :
+lemma restrict {H : Submodule ℂ B} (hA : ∀ x ∈ H, A x ∈ H) (h_plus : ∀ x ∈ H, Tp x ∈ H)
+    (h_minus : ∀ x ∈ H, Tm x ∈ H) :
     LineRelation d c (A.restrict hA) (Tp.restrict h_plus) (Tm.restrict h_minus)
       (e.restrict (h.mapsTo_mean h_plus h_minus)) where
   d_pos := h.d_pos
@@ -274,7 +274,7 @@ lemma restrict (h : LineRelation d c A Tp Tm e) {H : Submodule ℂ B} (hA : ∀ 
 
 /-- The line relations (`T⁺`, `T⁻` adjoint, `T⁺ T⁻ = d (1 + c e)`, `A` commuting with both) hold
 for the restrictions of `A`, `T⁺`, `T⁻` and `e` to the generalised eigenspace of `A` for `α`. -/
-lemma restrict_maxGenEigenspace (h : LineRelation d c A Tp Tm e) (α : ℂ) :
+lemma restrict_maxGenEigenspace (α : ℂ) :
     LineRelation d c (restrictGenEigenspace (T := A) (.refl A) α)
       (restrictGenEigenspace (T := Tp) h.commute_plus α)
       (restrictGenEigenspace (T := Tm) h.commute_minus α)
@@ -287,8 +287,7 @@ variable [Module.Finite ℂ B] [Module.Finite ℂ B']
 
 /-- For operators with `T⁻` adjoint to `T⁺` and `T⁺ T⁻ = d (1 + c e)`, `e` idempotent, one has
 `|det T⁺| ^ 2 = det (T⁺ T⁻) = d ^ dim B * (1 + c) ^ rank e`. -/
-lemma norm_det_sq (h : LineRelation d c A Tp Tm e) :
-    ‖Tp.det‖ ^ 2 = d ^ finrank ℂ B * (1 + c) ^ finrank ℂ (range e) := by
+lemma norm_det_sq : ‖Tp.det‖ ^ 2 = d ^ finrank ℂ B * (1 + c) ^ finrank ℂ (range e) := by
   have h_adjoint : Tp.adjoint = Tm := by
     rw [(eq_adjoint_iff Tp Tm).2 h.adjoint, adjoint_adjoint]
   apply Complex.ofReal_injective
@@ -300,19 +299,21 @@ lemma norm_det_sq (h : LineRelation d c A Tp Tm e) :
       rw [h.mul_eq, det_smul, det_one_add_smul_of_isIdempotentElem h.idem]
     _ = (d ^ finrank ℂ B * (1 + c) ^ finrank ℂ (range e) : ℝ) := by norm_cast
 
-lemma det_ne_zero (h : LineRelation d c A Tp Tm e) : Tp.det ≠ 0 := by
+lemma det_ne_zero : Tp.det ≠ 0 := by
   refine norm_ne_zero_iff.1 (ne_zero_pow two_ne_zero ?_)
   rw [h.norm_det_sq]
   have := h.d_pos
   have := h.c_pos
   positivity
 
+variable (h' : LineRelation d c A' Tp' Tm' e')
+include h'
+
 /-- Let `A, T⁺, T⁻, e` and `A', T⁺', T⁻', e'` satisfy the line relations (`T⁺`, `T⁻` adjoint,
 `T⁺ T⁻ = d (1 + c e)`) for the same `c, d > 0`. If `T⁺` and `T⁺'` have the same characteristic
 polynomial, then `e` and `e'` have the same rank: the polynomial gives the dimension and
 `det T⁺`, hence the rank. -/
-lemma finrank_range_eq_of_charpoly_eq (h : LineRelation d c A Tp Tm e)
-    (h' : LineRelation d c A' Tp' Tm' e') (h_charpoly : Tp.charpoly = Tp'.charpoly) :
+lemma finrank_range_eq_of_charpoly_eq (h_charpoly : Tp.charpoly = Tp'.charpoly) :
     finrank ℂ (range e) = finrank ℂ (range e') := by
   have h_dim : finrank ℂ B = finrank ℂ B' := by
     rw [← Tp.charpoly_natDegree, h_charpoly, Tp'.charpoly_natDegree]
@@ -326,8 +327,7 @@ lemma finrank_range_eq_of_charpoly_eq (h : LineRelation d c A Tp Tm e)
 `A ^ (l + 1) * T⁺ ^ (i + 1)` and `A' ^ (l + 1) * T⁺' ^ (i + 1)` agree for all `l, i`, then for
 each non-zero `α` the idempotents `e` and `e'` have the same rank on the generalised eigenspaces
 of `A` and `A'` for `α`. -/
-lemma finrank_range_restrictGenEigenspace_eq (h : LineRelation d c A Tp Tm e)
-    (h' : LineRelation d c A' Tp' Tm' e')
+lemma finrank_range_restrictGenEigenspace_eq
     (h_trace : ∀ l i : ℕ,
       trace ℂ B (A ^ (l + 1) * Tp ^ (i + 1)) = trace ℂ B' (A' ^ (l + 1) * Tp' ^ (i + 1)))
     {α : ℂ} (hα : α ≠ 0) :
@@ -349,7 +349,7 @@ lemma finrank_range_restrictGenEigenspace_eq (h : LineRelation d c A Tp Tm e)
 `A ^ (l + 1) * T⁺ ^ (i + 1)` and `A' ^ (l + 1) * T⁺' ^ (i + 1)` agree for all `l, i`, then so do
 the traces of `A * e` and `A' * e'`, which are those of `A` and `A'` on the ranges of `e` and
 `e'`. -/
-theorem trace_mul_mean_eq (h : LineRelation d c A Tp Tm e) (h' : LineRelation d c A' Tp' Tm' e')
+theorem trace_mul_mean_eq
     (h_trace : ∀ l i : ℕ,
       trace ℂ B (A ^ (l + 1) * Tp ^ (i + 1)) = trace ℂ B' (A' ^ (l + 1) * Tp' ^ (i + 1))) :
     trace ℂ B (A * e) = trace ℂ B' (A' * e') := by

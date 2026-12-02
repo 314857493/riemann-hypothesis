@@ -85,11 +85,12 @@ lemma mul_t_sub_t_mem {c : ℂ} (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C
   -- Conclude with `ω + ω̄ = 1`.
   simpa [← add_mul, conj_quadGen] using add_mem (h_mul (.inl rfl) hω) (h_mul (.inr rfl) hω_conj)
 
-/-- Let `d` be a prime `≡ 7 mod 8`. If multiplication by `c ≠ 0` maps the lattice `C.Λ` of one CM
+/-- Let `d` be a prime `≡ 7 mod 8`. If multiplication by `c` maps the lattice `C.Λ` of one CM
 lattice onto the lattice `D.Λ` of another, then `c` is a fourth root of unity, as both are scaled
 so that `℘''(t) = 2` at their marked points `t` of order two. -/
-lemma pow_four_eq_one_of_mul_mem_iff {c : ℂ} (hc : c ≠ 0)
-    (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C.Λ) : c ^ 4 = 1 := by
+lemma pow_four_eq_one_of_mul_mem_iff {c : ℂ} (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C.Λ) :
+    c ^ 4 = 1 := by
+  have hc : c ≠ 0 := fun h ↦ C.t_notMem ((h_mem C.t).1 (by simp [h]))
   have h_scale : D.sumInvPow D.t 4 = C.sumInvPow C.t 4 / c ^ 4 :=
     sumInvPow_of_mul_mem_iff 4 hc h_mem (mul_t_sub_t_mem h_mem)
   rw [eq_div_iff (pow_ne_zero 4 hc)] at h_scale
@@ -109,7 +110,7 @@ lemma IsInClass.exists_pow_four_eq_one_and_eq_scaledIdeal_mul {𝒞 : ClassGroup
     change c * x ∈ C.latticeModule ↔ x ∈ D.latticeModule
     rw [hc, hv, ← map_mul, Prod.mk_mul_mk, one_mul]
     simp only [QuadField.mem_scaledIdeal, Units.val_mul, mul_assoc, Units.mul_right_inj]
-  exact ⟨c, Units.ext (by simpa using pow_four_eq_one_of_mul_mem_iff c.ne_zero h_mem), hc⟩
+  exact ⟨c, Units.ext (by simpa using pow_four_eq_one_of_mul_mem_iff h_mem), hc⟩
 
 /-- For a prime `d ≡ 7 mod 8`, only finitely many `𝓞_K`-submodules of `ℂ` are the lattice
 `C.latticeModule` of a CM lattice `C` for `K = ℚ(√-d)`. -/
@@ -117,8 +118,7 @@ lemma finite_range_latticeModule :
     (Set.range fun C : CMLattice d ↦ C.latticeModule).Finite := by
   -- Take a representative CM lattice `B 𝒞` in each ideal class `𝒞`; every CM lattice
   -- is a 4th root of unity times one of these.
-  obtain ⟨C₀, -⟩ := QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal (d := d) 1
-  obtain ⟨B, hB, -⟩ := C₀.exists_forall_isInClass
+  choose B hB using exists_isInClass (d := d)
   refine (Set.finite_range fun p : rootsOfUnity 4 ℂ × ClassGroup (𝓞 (QuadField d)) ↦
     QuadField.scaledIdeal d (p.1.val, 1) * (B p.2).latticeModule).subset ?_
   rintro _ ⟨C, rfl⟩

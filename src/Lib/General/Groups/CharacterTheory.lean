@@ -239,29 +239,34 @@ lemma IsIrreducibleChar.re_apply_one_pos (hχ : IsIrreducibleChar χ) : 0 < (χ 
 
 variable [Finite G]
 
-lemma IsChar.apply_inv (hχ : IsChar χ) (g : G) : χ g⁻¹ = conj (χ g) := by
+namespace IsChar
+
+variable (hχ : IsChar χ)
+include hχ
+
+lemma apply_inv (g : G) : χ g⁻¹ = conj (χ g) := by
   obtain ⟨V, rfl⟩ := hχ
   exact (V.conj_char g).symm
 
 /-- The values of a character of a finite group are algebraic integers. -/
-lemma IsChar.isIntegral (hχ : IsChar χ) (g : G) : IsIntegral ℤ (χ g) := by
+lemma isIntegral (g : G) : IsIntegral ℤ (χ g) := by
   obtain ⟨V, rfl⟩ := hχ
   exact V.isIntegral_character g
 
 /-- The norm of a character of a finite group is largest at the identity. -/
-lemma IsChar.norm_apply_le (hχ : IsChar χ) (g : G) : ‖χ g‖ ≤ ‖χ 1‖ := by
+lemma norm_apply_le (g : G) : ‖χ g‖ ≤ ‖χ 1‖ := by
   obtain ⟨V, rfl⟩ := hχ
   simpa [FDRep.char_one] using V.norm_char_le_finrank g
 
 /-- The complex conjugate of a character is a character, that of the dual representation. -/
-lemma IsChar.star (hχ : IsChar χ) : IsChar fun g : G ↦ conj (χ g) := by
+lemma star : IsChar fun g : G ↦ conj (χ g) := by
   simp only [← hχ.apply_inv]
   obtain ⟨V, rfl⟩ := hχ
   exact ⟨.of (.dual V.ρ), funext fun g ↦ by simp⟩
 
 /-- The inner product `classInner χ f` (the average of `conj (χ g) * f g`) of a character `χ` with
 an `S`-linear combination `f` of characters lies in the image of `S` in `ℂ`. -/
-lemma IsChar.exists_classInner_eq (hχ : IsChar χ) (hf : f ∈ virtualChars S G) :
+lemma exists_classInner_eq (hf : f ∈ virtualChars S G) :
     ∃ m : S, classInner χ f = algebraMap S ℂ m := by
   -- Write `f = ∑ j, a j • ψ j` with characters `ψ j`. Each pairing is the dimension of the
   -- space of equivariant maps from the representation for `χ` to the one for `ψ j`.
@@ -278,6 +283,8 @@ lemma IsChar.exists_classInner_eq (hχ : IsChar χ) (hf : f ∈ virtualChars S G
       = ∑ j : Fin n, algebraMap S ℂ (a j) * classInner χ (ψ j) := by
         simp [classInner, mul_sum, finMean_sum, Algebra.smul_def, mul_left_comm]
     _ = algebraMap S ℂ (∑ j : Fin n, a j * m j) := by simp [hm]
+
+end IsChar
 
 omit [Finite G] in
 /-- The pull-back along a homomorphism from a finite group of an `S`-linear combination of

@@ -224,7 +224,7 @@ end Modulus
 /-- Let `j s = (g, g')` in `U(ε) × U(η)`. If `s ↦ g` is proper and `s ↦ g'` is continuous, then the
 block diagonal sum `s ↦ g ⊕ g'` is a proper map to `U(ε ⊕ η)`. -/
 lemma isProperMap_sum {n m S : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
-    [Group S] {ε : n → ℤˣ} {η : m → ℤˣ} {j : S →* USign ε × USign η} [TopologicalSpace S]
+    [Monoid S] {ε : n → ℤˣ} {η : m → ℤˣ} {j : S →* USign ε × USign η} [TopologicalSpace S]
     (hj : IsProperMap fun s : S ↦ (j s).1) (hj' : Continuous fun s : S ↦ (j s).2) :
     IsProperMap ((U.sum (signMatrix_sum ε η)).comp j) := by
   have hj_cont : Continuous fun s : S ↦ (j s).1 := hj.continuous

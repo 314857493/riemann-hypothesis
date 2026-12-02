@@ -698,15 +698,20 @@ lemma embedH_eq_one_of_mem_besselU0 {h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)}
       mem_besselU.1 (mem_besselU0_iff.1 h_mem).1 (𝔰.indexX₀ a) (𝔰.indexX₀ b) le_rfl
   simp [embedH, show h = 1 from Subtype.ext (Units.ext (Matrix.ext h_block))]
 
+/-- An element of the frame-fixing unipotent group fixes the columns of the frame. -/
+theorem mul_frameCols_of_mem_besselU0 {u : 𝔰.G₁} (hu : u ∈ besselU0) :
+    u.val.val * 𝔰.frameCols = 𝔰.frameCols := by
+  simpa [besselFixer, Subgroup.mem_subgroupOf, Matrix.one_apply, inclMatrix, ← ext_iff,
+    Matrix.mul_apply] using mem_besselFixer_of_mem_besselU0 hu
+
 /-- The group 𝖴⁰ = `besselU0` of block unitriangular elements of `G₁` that fix the frame consists
 exactly of the explicit isometries `unipotentOf q`. -/
 theorem mem_besselU0_iff_unipotentOf {u : 𝔰.G₁} :
     u ∈ besselU0 ↔ ∃ q : 𝔰.UnipotentParams, u = unipotentOf q := by
   refine ⟨fun hu ↦ ?_, ?_⟩
   · -- `u⁻¹` fixes the frame, so `u⁻¹ * unipotentOf q = embedH h` for some `q` and `h`.
-    have h_fix : u⁻¹.val.val * 𝔰.frameCols = 𝔰.frameCols := by
-      simpa [besselFixer, -inv_mem_iff, Subgroup.mem_subgroupOf, Matrix.one_apply, inclMatrix,
-        ← ext_iff, Matrix.mul_apply] using mem_besselFixer_of_mem_besselU0 (inv_mem hu)
+    have h_fix : u⁻¹.val.val * 𝔰.frameCols = 𝔰.frameCols :=
+      mul_frameCols_of_mem_besselU0 (inv_mem hu)
     obtain ⟨q, h, hq⟩ := exists_embedH_eq_of_fix_frameCols h_fix
     -- This element also lies in 𝖴⁰, which forces it to be `1`.
     have h_mem : embedH h ∈ besselU0 := by

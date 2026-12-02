@@ -374,26 +374,24 @@ end IsEtaleChart
 variable [Fintype ι]
 
 /-- The functions z of a chart at 0 (`New.IsLieChart`) are étale coordinates on V. -/
-lemma IsLieChart.isEtaleChart {s : Spec B ⟶ S} {V : A.left.Opens} {z : ι → Γ(A.left, V)}
-    {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m) : IsEtaleChart A.hom V z := h_lie.1
+lemma IsLieChart.isEtaleChart {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m) :
+    IsEtaleChart A.hom V z := h_lie.1
 
 /-- For a chart at 0 over s : Spec B → S and the point t = Spec φ ≫ s of a ring map φ : B → C,
 the zero C-point of A lies in V. -/
-lemma IsLieChart.zero_landsIn {s : Spec B ⟶ S} {V : A.left.Opens} {z : ι → Γ(A.left, V)}
-    {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m) {φ : B ⟶ C} (ht : Spec.map φ ≫ s = t) :
+lemma IsLieChart.zero_landsIn {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m) {φ : B ⟶ C}
+    (ht : Spec.map φ ≫ s = t) :
     LandsIn (0 : mk t ⟶ A).left V := (h_lie.2 ht).1
 
 /-- For a chart at 0 over s, the point t = Spec φ ≫ s, and C-points y, x that are infinitesimal
 for a square-zero extension ψ: dz(y + x) = dz(y) + dz(x), where dz = `New.tangentCoords z`. -/
-lemma IsLieChart.tangentCoords_add {s : Spec B ⟶ S} {V : A.left.Opens} {z : ι → Γ(A.left, V)}
-    {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m) {φ : B ⟶ C} (ht : Spec.map φ ≫ s = t)
-    {ψ : C ⟶ C'} [IsSqZeroExt ψ] {y x : mk t ⟶ A} (hy : IsInfinitesimal ψ y)
-    (hx : IsInfinitesimal ψ x) :
+lemma IsLieChart.tangentCoords_add {m : O → Matrix ι ι B} (h_lie : IsLieChart A s V z m)
+    {φ : B ⟶ C} (ht : Spec.map φ ≫ s = t) [IsSqZeroExt ψ] {y x : mk t ⟶ A}
+    (hy : IsInfinitesimal ψ y) (hx : IsInfinitesimal ψ x) :
     tangentCoords z (y + x) = tangentCoords z y + tangentCoords z x := ((h_lie.2 ht).2 hy).2 x hx
 
 /-- The four conditions of a chart at 0, each with its own quantifiers, give `New.IsLieChart`. -/
-lemma IsLieChart.of_isEtaleChart {s : Spec B ⟶ S} {V : A.left.Opens} {z : ι → Γ(A.left, V)}
-    {m : O → Matrix ι ι B} (h_chart : IsEtaleChart A.hom V z)
+lemma IsLieChart.of_isEtaleChart {m : O → Matrix ι ι B} (h_chart : IsEtaleChart A.hom V z)
     (h_zero : ∀ ⦃C : CommRingCat⦄ ⦃φ : B ⟶ C⦄ ⦃t : Spec C ⟶ S⦄, Spec.map φ ≫ s = t →
       LandsIn (0 : mk t ⟶ A).left V)
     (h_smul : ∀ ⦃C : CommRingCat⦄ ⦃φ : B ⟶ C⦄ ⦃t : Spec C ⟶ S⦄, Spec.map φ ≫ s = t →
@@ -408,7 +406,7 @@ lemma IsLieChart.of_isEtaleChart {s : Spec B ⟶ S} {V : A.left.Opens} {z : ι �
 
 /-- Given a `B`-algebra `C` and a vector `L : Fin g ⊕ Fin g → C` in the square-zero kernel of
 `ψ : C ⟶ C'`, the `B`-algebra map `B ⊕ B^{2g} → C` sending the basis vectors to `L`. -/
-private def sqZeroPairAlgHom {g : ℕ} [Algebra B C] {ψ : C ⟶ C'} [hψ : IsSqZeroExt ψ]
+private def sqZeroPairAlgHom {g : ℕ} [Algebra B C] [hψ : IsSqZeroExt ψ]
     (L : Fin g ⊕ Fin g → C) (hL : ∀ i, ψ (L i) = 0) :
     TrivSqZeroExt B (Fin g ⊕ Fin g → B) →ₐ[B] C :=
   liftEquivOfComm ⟨Fintype.linearCombination B L, fun v v' ↦
@@ -419,10 +417,10 @@ omit [ModuleObj O A] in
 /-- Pulling a universal infinitesimal point over `B ⊕ B^{2g}` with basis coordinates `c` back along
 `sqZeroPairAlgHom L hL` recovers the unique `ψ`-infinitesimal point over `Spec C` with coordinates
 `L ∘ c`. -/
-private lemma IsEtaleChart.sqZeroPair_pullback_eq {g : ℕ} {V : A.left.Opens}
+private lemma IsEtaleChart.sqZeroPair_pullback_eq {g : ℕ}
     {z : Fin g → Γ(A.left, V)} (hz : IsEtaleChart A.hom V z)
     (h_in : ∀ {C : CommRingCat} {φ : B ⟶ C}, LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V)
-    [Algebra B C] {ψ : C ⟶ C'} [hψ : IsSqZeroExt ψ] {L : Fin g ⊕ Fin g → C}
+    [Algebra B C] [hψ : IsSqZeroExt ψ] {L : Fin g ⊕ Fin g → C}
     (hL : ∀ i, ψ (L i) = 0) {c : Fin g → Fin g ⊕ Fin g}
     {Y : mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) ⟶ A}
     (hY : IsInfinitesimal (ofHom (fstHom B B (Fin g ⊕ Fin g → B)).toRingHom) Y)
@@ -444,7 +442,7 @@ private lemma IsEtaleChart.sqZeroPair_pullback_eq {g : ℕ} {V : A.left.Opens}
 /-- Over an étale chart `(V, z)` containing all zero sections, pulling back the universal pair
 `Y .inl`, `Y .inr` over `B ⊕ B^{2g}` expresses `tangentCoords z (c • (y + y'))` as a `B`-linear
 form in `tangentCoords z y` and `tangentCoords z y'`. -/
-private lemma IsEtaleChart.tangentCoords_smul_add_eq_dotProduct {g : ℕ} {V : A.left.Opens}
+private lemma IsEtaleChart.tangentCoords_smul_add_eq_dotProduct {g : ℕ}
     {z : Fin g → Γ(A.left, V)} (hz : IsEtaleChart A.hom V z)
     (h_in : ∀ {C : CommRingCat} {φ : B ⟶ C}, LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V)
     {Y : (Fin g → Fin g ⊕ Fin g) → (mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) ⟶ A)}
@@ -477,7 +475,7 @@ private lemma IsEtaleChart.tangentCoords_smul_add_eq_dotProduct {g : ℕ} {V : A
 /-- An étale chart `(V, z)` over `s : Spec B ⟶ S` containing all zero sections in which
 `tangentCoords z (c • (y + y'))` is given by `B`-linear forms `b c` is a Lie chart with action
 matrices `toCols₁ ∘ b`. -/
-private lemma IsLieChart.of_tangentCoords_smul_add {g : ℕ} {V : A.left.Opens}
+private lemma IsLieChart.of_tangentCoords_smul_add {g : ℕ}
     {z : Fin g → Γ(A.left, V)} (hz : IsEtaleChart A.hom V z)
     (h_in : ∀ {C : CommRingCat} {φ : B ⟶ C}, LandsIn (0 : mk (map φ ≫ s) ⟶ A).left V)
     {b : O → Fin g → Fin g ⊕ Fin g → B}

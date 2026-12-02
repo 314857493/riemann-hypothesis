@@ -40,7 +40,7 @@ open NumberField Matrix Module ENNReal
 
 section SubmoduleZeta
 
-variable {R N N' : Type*} [CommRing R] [AddCommGroup N] [Module R N] [AddCommGroup N'] [Module R N']
+variable {R N N' : Type*} [Ring R] [AddCommGroup N] [Module R N] [AddCommGroup N'] [Module R N']
 
 /-- The sum of `[range f : M] ^ (-s)` over the submodules `M` of finite index in the range of a
 linear map `f` is at most the same sum over the submodules of finite index in its domain. -/
@@ -208,8 +208,9 @@ lemma exists_colLattice_mul_eq_of_le {B : Matrix κ (Fin r) (𝔸f E)}
       (submoduleIndex M (colLattice (Ô E) B) : ℝ) = genIndex A.val.det := by
   classical
   rw [colLattice_eq_span] at h_le h_index
+  -- `by exact`: compare with Tau Ceti's `integralAdeles` form only once `(B := B)` has fixed `E`
   obtain ⟨C, hC, hM, hdet⟩ := NumberField.FiniteAdeleRing.exists_span_col_mul_eq
-    (B := B) h_le h_index
+    (B := B) (by exact h_le) (by exact h_index)
   refine ⟨((isUnit_iff_isUnit_det C).2 hC).unit, ?_, ?_⟩
   · rw [colLattice_eq_span]
     exact hM

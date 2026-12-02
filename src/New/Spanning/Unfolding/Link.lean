@@ -588,7 +588,7 @@ lemma rank_isotropicFramePair_add_finrank_commonIsotropic (γ : S.G E) :
 
 /-- The column rank of a matrix and the dimension of its orthogonal complement for
 the nonsingular form `S.ratGram` add up to the ambient dimension. -/
-lemma rank_add_finrank_ker_perp (S : Filling E 𝔰) {ι : Type} [Fintype ι]
+lemma rank_add_finrank_ker_perp (S : Filling E 𝔰) {ι : Type} [Finite ι]
     (M : Matrix 𝔰.BesselIndex ι E) :
     M.rank + finrank E (Mᴴ * S.ratGram).mulVecLin.ker = 𝔰.r := by
   have h_unit : IsUnit S.ratGram.det := (isUnit_iff_isUnit_det _).1 Floors.IsHermitianUnit.isUnit
@@ -632,7 +632,7 @@ injective on the link of `γ` is a bijection from the link onto the middle coord
 lemma bijective_domRestrict_link {γ : S.G E}
     {f : (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E) →ₗ[E] (𝔰.MiddleIndex → E)}
     (h_inj : ∀ p ∈ link γ, f p = 0 → p = 0) : Bijective (f.domRestrict (link γ)) := by
-  have h_injective : Injective (f.domRestrict (link γ)) :=
+  have h_injective : Function.Injective (f.domRestrict (link γ)) :=
     (injective_iff_map_eq_zero _).2 fun ⟨p, hp⟩ h ↦ Subtype.ext (h_inj p hp h)
   exact ⟨h_injective, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (by simp [finrank_link])).1 h_injective⟩

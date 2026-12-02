@@ -12,6 +12,7 @@ import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sheaves.Presheaf
 public import Lib.Speed
 public import TauCeti.MeasureTheory.Measure.Count.Topology
+public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import Lib.General.Measure.IdempotentKernel
 
 /-!
@@ -418,10 +419,6 @@ noncomputable abbrev cosetProdEquiv : (G ⧸ N) × N ≃ G where
     (↑γ⁻¹, ⟨γ⁻¹⁻¹ * (↑γ⁻¹ : G ⧸ N).out, QuotientGroup.eq.1 (↑γ⁻¹ : G ⧸ N).out_eq.symm⟩)
   left_inv x := by aesop
   right_inv x := by aesop
-
-instance : DiscreteTopology (Γ.subgroupOf N) :=
-  have h_cont : Continuous (Subtype.val : N → G) := continuous_subtypeVal
-  .preimage_of_continuous_injective Γ.carrier h_cont Subtype.val_injective
 
 instance : DiscreteTopology ↥(Γ ⊓ N) :=
   .of_subset (s := (Γ : Set G)) (inferInstanceAs (DiscreteTopology Γ)) (by simp)

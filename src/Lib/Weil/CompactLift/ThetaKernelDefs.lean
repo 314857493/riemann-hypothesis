@@ -48,24 +48,24 @@ namespace New
 
 open NumberField Matrix MvPolynomial Space Fock Finset GeneralLinearGroup G Fintype Subgroup
 
-/-- A complex polynomial is homogeneous of degree `d` exactly when multiplying the variables by
-any `t ≠ 0` multiplies it by `t ^ d`. -/
-lemma isHomogeneous_iff_aeval_smul_X {σ : Type*} {Q : MvPolynomial σ ℂ} {d : ℕ} :
-    Q.IsHomogeneous d ↔ ∀ t : ℂ, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
+/-- A real or complex polynomial is homogeneous of degree `d` exactly when multiplying the variables
+by any `t ≠ 0` multiplies it by `t ^ d`. -/
+lemma isHomogeneous_iff_aeval_smul_X {𝕜 σ : Type*} [RCLike 𝕜] {Q : MvPolynomial σ 𝕜} {d : ℕ} :
+    Q.IsHomogeneous d ↔ ∀ t : 𝕜, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
   refine ⟨fun hQ t _ ↦ ?_, fun hQ ↦ ?_⟩
-  · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := ℂ))
+  · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := 𝕜))
   · apply isHomogeneous_iff_forall_eval_smul.mpr
     intro t x
     -- The scaling identity extends from nonzero scalars to all scalars by continuity.
-    have h_eval : Set.EqOn (fun a : ℂ ↦ eval (a • x) Q)
-        (fun a ↦ a ^ d • eval x Q) ({0}ᶜ : Set ℂ) := by
+    have h_eval : Set.EqOn (fun a : 𝕜 ↦ eval (a • x) Q)
+        (fun a ↦ a ^ d • eval x Q) ({0}ᶜ : Set 𝕜) := by
       intro a ha
       have h := congrArg (eval x) (hQ a (by simpa using ha))
       rw [aeval_def, MvPolynomial.algebraMap_eq, ← eval_assoc] at h
       simpa [Function.comp_def, Pi.smul_def] using h
-    have h_left : Continuous (fun a : ℂ ↦ eval (a • x) Q) :=
+    have h_left : Continuous (fun a : 𝕜 ↦ eval (a • x) Q) :=
       Q.continuous_eval.comp (continuous_id.smul continuous_const)
-    have h_right : Continuous (fun a : ℂ ↦ a ^ d • eval x Q) :=
+    have h_right : Continuous (fun a : 𝕜 ↦ a ^ d • eval x Q) :=
       (continuous_id.pow d).smul continuous_const
     exact congrFun (Continuous.ext_on (dense_compl_singleton 0) h_left h_right h_eval) t
 
@@ -146,11 +146,15 @@ end
 
 variable {E n n' : Type} [Field E] [CMType E] [Fintype n]
   [DecidableEq n] [Fintype n'] [DecidableEq n'] {κ : InfinitePlace E → ℕ → ℕ}
-  {eb e ea : InfinitePlace E → ℤ} {K : Subgroup (Gf E n)} {S : Type*} [AddCommGroup S] [Module ℂ S]
+  {eb e ea : InfinitePlace E → ℤ}
+
+namespace Kernel
+
+variable {K : Subgroup (Gf E n)} {S : Type*} [AddCommGroup S] [Module ℂ S]
   (k : Kernel n n' κ e ea K S)
 
 @[local simp]
-lemma Kernel.omega_omega (p q : Gf E n × Gf E n') (Φ : S) : k.ω p (k.ω q Φ) = k.ω (p * q) Φ := by
+lemma omega_omega (p q : Gf E n × Gf E n') (Φ : S) : k.ω p (k.ω q Φ) = k.ω (p * q) Φ := by
   simp
 
 /-- Let `k` be an abstract theta kernel (`New.Kernel`) over a CM field `E`, with a representation
@@ -160,7 +164,7 @@ weight `(κ, e)` and `h ∈ G'_f`, the integrand `g ↦ jetMap(ω(g, h)Φ)(φ(g)
 `New.smoothInvariants stdRatPoints`. In words, it is left invariant under the rational points
 `U_n(E)`, and its stabiliser under right translation is open. -/
 @[simp]
-lemma Kernel.integrand_mem_smoothInvariants (Φ : S) (φ : AlgForm n κ e) (h : Gf E n') :
+lemma integrand_mem_smoothInvariants (Φ : S) (φ : AlgForm n κ e) (h : Gf E n') :
     (fun g : Gf E n ↦ k.jetMap (k.ω (g, h) Φ) (φ.val g)) ∈ smoothInvariants stdRatPoints := by
   -- Left invariance follows from `equivariant` at `(γ, 1)`; openness from intersecting stabilisers.
   refine ⟨?_, (rightStabilizer φ.val ⊓
@@ -177,7 +181,7 @@ variable [IsLevel K]
 /-- The theta lift with datum Φ. An algebraic form φ of weight (κ, e) goes to the algebraic form
 h ↦ ∫ jetMap(ω(g,h)Φ)(φ(g)) dg of weight (κ, ea). The integral is over Γ\G_f, Γ the rational
 points, for the Haar measure with vol K = 1 (`New.classIntegral`). -/
-def Kernel.lift : S →ₗ[ℂ] AlgForm n κ e →ₗ[ℂ] AlgForm n' κ ea := by
+def lift : S →ₗ[ℂ] AlgForm n κ e →ₗ[ℂ] AlgForm n' κ ea := by
   refine LinearMap.mk₂ ℂ
     (fun Φ φ ↦
       ⟨fun h ↦ classIntegral stdRatPoints K fun g ↦ k.jetMap (k.ω (g, h) Φ) (φ.val g), ?_,
@@ -202,13 +206,15 @@ def Kernel.lift : S →ₗ[ℂ] AlgForm n κ e →ₗ[ℂ] AlgForm n' κ ea := b
 
 /-- Equivariance of the theta lift: the lift with datum ω(a,b)Φ of the right translate of φ by a
 is the right translate by b of the lift of φ with datum Φ. -/
-lemma Kernel.lift_equivariant (a : Gf E n) (b : Gf E n') (Φ : S) (φ : AlgForm n κ e) :
+lemma lift_equivariant (a : Gf E n) (b : Gf E n') (Φ : S) (φ : AlgForm n κ e) :
     k.lift (k.ω (a, b) Φ) (algFormRep κ e a φ) = algFormRep κ ea b (k.lift Φ φ) := by
   -- The integral over `g` is invariant under the right translation `g ↦ g * a`.
   ext h : 2
   have h_shift (g : Gf E n) : k.jetMap (k.ω (g, h) (k.ω (a, b) Φ))
       ((algFormRep κ e a φ).val g) = k.jetMap (k.ω (g * a, h * b) Φ) (φ.val (g * a)) := by simp
   exact classIntegral_map_mul_right (.id _) a (k.integrand_mem_smoothInvariants Φ φ (h * b)) h_shift
+
+end Kernel
 
 lemma coe_map_conj_inv_eq_transpose (u : USign (1 : n → ℤˣ)) :
     (u.val⁻¹.map (starRingEnd ℂ)).val = uᵀ := by

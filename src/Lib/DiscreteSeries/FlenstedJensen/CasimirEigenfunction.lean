@@ -90,10 +90,10 @@ open Matrix MeasureTheory Finset ComplexConjugate ComplexOrder DiscreteSeries No
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l : HCParam ε}
 
 @[fun_prop]
-theorem DiscreteSeries.analyticAt_matrix_inv {s : Matrix n n ℂ} (hs : s.det ≠ 0) :
-    AnalyticAt ℂ (·⁻¹) s := by
+theorem DiscreteSeries.analyticAt_matrix_inv {𝕜 : Type*} [RCLike 𝕜] {s : Matrix n n 𝕜}
+    (hs : s.det ≠ 0) : AnalyticAt 𝕜 (·⁻¹) s := by
   obtain ⟨u, rfl⟩ : IsUnit s := (isUnit_iff_isUnit_det s).2 hs.isUnit
-  simpa only [funext nonsing_inv_eq_ringInverse] using analyticAt_inverse (𝕜 := ℂ) u
+  simpa only [funext nonsing_inv_eq_ringInverse] using analyticAt_inverse (𝕜 := 𝕜) u
 
 /-- The derivative of an equivariant function in an elementary direction. Let `f` have derivative
 `D` at `s`. Suppose that `f (c b) = diagChar w b * f s`, with `diagChar w b = ∏ a, b a a ^ w a`,

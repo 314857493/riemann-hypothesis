@@ -126,8 +126,7 @@ depth (`pointsOver`). Let `w` and `y` be vectors of the two extensions that lie 
 safe for `κ`: `p ^ κ` times the pairing of their components in `Y`, `Y'` lies in the image of
 `W(𝔪^♭)`, the Witt vectors of the maximal ideal of the tilt. Here `z τ = k.zTauUnit`, for the
 coordinate `z` of the chart and `τ = [ε^{1/p}] - 1`. -/
-lemma SidePairing.isSafe_of_orders {l κ : ℕ} {wOrders yOrders νOrders νDepth : ℕ → ℤ → ℤ}
-    {w : S.extensionLattice.Ambient} {y : S'.extensionLattice.Ambient} {P : S.SidePairing S'}
+lemma SidePairing.isSafe_of_orders {wOrders yOrders νOrders νDepth : ℕ → ℤ → ℤ}
     {ν : P.tateDualSide.extensionLattice.Ambient}
     (hν : ν ∈ P.tateDualSide.pointsOver 1 (i.stepBack l) κ νOrders νDepth)
     (h_anti : ∀ a : ℕ, Antitone (νOrders a))
@@ -181,9 +180,8 @@ with any orders, fixed by `Γ'` modulo orders `yDepth`. If at all jumps `u`, `u'
 `φ ^ l • ν` at `-u - u' - 1` plus `wOrders a u + yDepth a u'` is positive, the move by `w` is safe
 with `y` at rest: for all `g` in `Γ'`, `p ^ κ` times the pairing of `w` with `g • y - y` lies in the
 image of `W(𝔪^♭)`. -/
-lemma SidePairing.isSafeMoveFst_of_orders {c' : S'.paramLattice} {l κ e' : ℕ}
+lemma SidePairing.isSafeMoveFst_of_orders
     {wOrders yDepth yOrders νOrders νDepth : ℕ → ℤ → ℤ}
-    {w : S.extensionLattice.Ambient} {y : S'.extensionLattice.Ambient} {P : S.SidePairing S'}
     {ν : P.tateDualSide.extensionLattice.Ambient}
     (hν : ν ∈ P.tateDualSide.pointsOver 1 (i.stepBack l) κ νOrders νDepth)
     (h_anti : ∀ a : ℕ, Antitone (νOrders a))
@@ -203,9 +201,8 @@ the first side over `p ^ e c` at `i`, with any orders, fixed by `Γ'` modulo ord
 `-u - u' - 1` plus `xDepth a u + yOrders a u'` is positive, the move by `y` is safe with `x` at
 rest: for all `g` in `Γ'`, `p ^ κ` times the pairing of `g • x - x` with `g • y` lies in the image
 of `W(𝔪^♭)`. -/
-lemma SidePairing.isSafeMoveSnd_of_orders {l κ e : ℕ}
+lemma SidePairing.isSafeMoveSnd_of_orders
     {xDepth yOrders xOrders νOrders νDepth : ℕ → ℤ → ℤ}
-    {x : S.extensionLattice.Ambient} {y : S'.extensionLattice.Ambient} {P : S.SidePairing S'}
     {ν : P.tateDualSide.extensionLattice.Ambient}
     (hν : ν ∈ P.tateDualSide.pointsOver 1 (i.stepBack l) κ νOrders νDepth)
     (h_anti : ∀ a : ℕ, Antitone (νOrders a))
@@ -658,8 +655,7 @@ the Frobenius and `E` is the Eisenstein polynomial of the chart. Assume:
 
 Then for `N ≥ e + e' + κ` the cup product of `S.cocycleMap c` and `p ^ N • S'.cocycleMap c'` under
 `P` is the coboundary of a continuous cochain. -/
-lemma SidePairing.isScaledCupCoboundary_of_stops {S S' : PairingSide O} {c : S.paramLattice}
-    {c' : S'.paramLattice} {P : S.SidePairing S'}
+lemma SidePairing.isScaledCupCoboundary_of_stops {c' : S'.paramLattice} {P : S.SidePairing S'}
     {κ e e' η N : ℕ} (cut : k.Letter → Prop) (l t : k.Letter → ℕ)
     (x : k.Letter → S.extensionLattice.Ambient) (x' : k.Letter → S'.extensionLattice.Ambient)
     (hl_least : ∀ i : k.Letter, IsLeast {a : ℕ | 0 < a ∧ cut (i.stepBack a)} (l i))
@@ -868,8 +864,7 @@ lemma _root_.New.Lift.FitsWindows.abs_add_of_opposite {η b W : ℕ} {ε : ℤˣ
 /-- Let the jumps of `T` and `S` at a letter `i` lie in `[-η, η]` or in far windows `∓σ [β, β + W]`
 of opposite signs. Then each jump `u` of the Tate dual side of a pairing of `T` and `S` lies near
 `0`, `β` or `-β`: such a jump is `0` or `-(v + w) - 1` for jumps `v` of `T` and `w` of `S`. -/
-lemma tateDualSide_jump_near {k : KummerChart Γ} {O : k.Coeffs} {S : k.PairingSide O} {i : Letter}
-    {η W : ℕ} {T : PairingSide O} (P : SidePairing T S) {σ : ℤˣ} {β : ℕ}
+lemma tateDualSide_jump_near {η W : ℕ} {T : PairingSide O} (P : SidePairing T S) {σ : ℤˣ} {β : ℕ}
     (hT_window : FitsWindows η (-σ) β W (T.jumpSet i))
     (hS_window : FitsWindows η σ β W (S.jumpSet i)) {u : ℤ}
     (hu : u ∈ P.tateDualSide.jumpSet i) :

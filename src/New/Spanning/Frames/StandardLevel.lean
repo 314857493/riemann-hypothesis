@@ -555,8 +555,7 @@ include h in
 theorem star_dotProduct_splitGram_mulVec_mem {v w : 𝔰.BesselIndex → A}
     (hv : v ∈ intVectors integers 𝔰.BesselIndex) (hw : w ∈ intVectors integers 𝔰.BesselIndex) :
     star v ⬝ᵥ T.splitGram *ᵥ w ∈ integers :=
-  sum_mem fun i _ ↦ mul_mem (isAdelic.toIsStarStable.star_mem (hv i))
-    (h.isUnimodular_splitGram.isIntMatrix.mulVec hw i)
+  star_dotProduct_mulVec_mem_integers h.isUnimodular_splitGram.isIntMatrix hv hw
 
 include h in
 /-- The quadrics of a block. The place datum has m + 1 further hyperbolic pairs, so a block has rank

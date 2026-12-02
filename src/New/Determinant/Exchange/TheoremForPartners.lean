@@ -96,6 +96,15 @@ open Matrix MeasureTheory NumberField Fintype Fock CoordChange Weil Seesaw
 variable {E : Type} [Field E] [CMType E] [WeilData E] {n r b : Type} [Fintype n] [DecidableEq n]
   [Fintype r] [DecidableEq r] [Fintype b] [DecidableEq b] {s : n → ℤˣ} {t : r → ℤˣ} {u : b → ℤˣ}
 
+/-- For spaces `W` and `V`, characters `a` and `b`, a Schwartz function `f` on `W.hom V`, and
+`g ∈ G`, the theta integral of `f` at `g` for `(a, b)` is `b(det g)⁻¹` times that for `(a, 1)`. -/
+private lemma thetaIntegral_eq_inv_mul (W : Space E n s) (V : Space E r t) (a b : AutChar E)
+    (f : 𝒮 (W.hom V)) (g : G E s) :
+    thetaIntegral W V a b f g = (b.val g.det : ℂ)⁻¹ * thetaIntegral W V a 1 f g := by
+  rw [thetaIntegral, thetaIntegral, ← integral_const_mul]
+  congr with h
+  simpa using pairTheta_twist W V a 1 1 b f g h
+
 variable (E s u) in
 /-- Passing to adjoint maps: the change of coordinates that carries data for the pair `(U, W)` to
 data for `(W, U⁻)`. Here `W` has signs `s`, `U` has signs `u` and the opposite space `U⁻` has
@@ -388,9 +397,7 @@ lemma exchange_of_matches (W : Space E n s) (U : Space E b u) (μ : InfinitePlac
   -- In `thetaLarge` the second character enters as its inverse at `det g`.
   calc thetaIntegral W V (rankTwist 𝔠.character⁻¹ n) 1 (localDatum W V v Φ 𝔠.readsAt) g
       = (rankTwist 𝔠.character⁻¹ n).val g.det * thetaLarge W V 𝔠 v Φ g := by
-        rw [thetaLarge, thetaIntegral, thetaIntegral, ← integral_const_mul]
-        congr with h
-        simp [pairTheta, pairWeil, pairChar_apply, field]
+        simp [thetaLarge, thetaIntegral_eq_inv_mul W V _ (rankTwist 𝔠.character⁻¹ n)]
     _ = c * ((rankTwist 𝔠.character⁻¹ n).val g.det *
           thetaSmall W (flipSpace U) 𝔠 (adjointDatum y) Ψ g) := by
         rw [h_eq, Pi.smul_apply, smul_eq_mul, mul_left_comm]
@@ -662,15 +669,9 @@ lemma exists_thetaLarge_eq_mul_quotMeasure (μ : InfinitePlace E → ℤ) {k : �
     h_exchange (stdColDatum 𝔠.semilocalChar 1) (stdColDatum 𝔠.semilocalChar 0) (.of_discrete _)
       (areMatched_stdRowDatum_stdColDatum (emptySum Empty m) (s := 0) nofun) g
   -- The second character enters both sides as its inverse at `det g`.
-  refine mul_left_cancel₀ (γ.val g.det).coe_ne_zero ?_
-  calc γ.val g.det * thetaIntegral J J γ γ f g = thetaIntegral J J γ 1 f g := by
-        rw [thetaIntegral, thetaIntegral, ← integral_const_mul]
-        congr with h
-        simp [pairTheta, pairWeil_apply, pairChar_apply, field]
-    _ = γ.val g.det * (c * Z.quotMeasure.real Set.univ) := by
-        rw [h_identity]
-        simp [pairTheta_source_zero, stdColDatum, IsIntMatrix, invOnUnits, IsIntegralUnit, Z, γ,
-          field]
+  change thetaIntegral J J γ γ f g = c * Z.quotMeasure.real Set.univ
+  rw [thetaIntegral_eq_inv_mul, h_identity]
+  simp [pairTheta_source_zero, stdColDatum, IsIntMatrix, invOnUnits, IsIntegralUnit, Z, γ, field]
 
 /-- The exchange identity for `(J, 0, J)`. Let `J` be positive definite of rank `2 k`, let
 `Y = H ⊕ X`, with `H` a hyperbolic plane, split adaptedly over `J` with `1 + q` planes, where `q`
@@ -849,7 +850,8 @@ finite data given by functions on matrices over `O_E / 𝔪`. It is deduced from
 
 section ExchangeTheorem
 
-open RingHom Fintype Rows Modulus IsLinearMap
+open RingHom Fintype Rows Modulus
+open IsLinearMap hiding map_zero
 
 /-- The space character `α.spaceChar p` is the Hecke character `x ↦ α (x / x̄) υ x ^ (-p)`. In even
 rank `card N = p + q` those of `α` in rank `p` and of `α'` in rank `q` multiply to the inverse of
@@ -1122,18 +1124,12 @@ theorem exchange_identity (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount 
   have h_char' : γ * α⁻¹ = α' := by rw [← h_char, mul_inv_cancel_comm]
   -- The twist law on both kernels, with the factor `d = α (det g)⁻¹`.
   let d : ℂ := (α.val g.det : ℂ)⁻¹
-  have h_left (h : G E t) : pairTheta W V γ α (modDatum W V 𝔪 Φ x) (g, h) =
-      d * pairTheta W V γ 1 (modDatum W V 𝔪 Φ x) (g, h) := by
-    simpa using pairTheta_twist W V γ 1 1 α (modDatum W V 𝔪 Φ x) g h
   have h_right (h : G E t') : pairTheta V' W α' γ (modDatum V' W 𝔪 Ψ v) (h, g) =
       d * pairTheta V' W γ γ (modDatum V' W 𝔪 Ψ v) (h, g) := by
     simpa [h_char', circleChar_inv_apply] using
       pairTheta_twist V' W γ γ α⁻¹ 1 (modDatum V' W 𝔪 Ψ v) h g
-  calc thetaIntegral W V γ α (modDatum W V 𝔪 Φ x) g
-      = d * thetaIntegral W V γ 1 (modDatum W V 𝔪 Φ x) g := by
-        simp only [thetaIntegral, h_left, MeasureTheory.integral_const_mul]
-    _ = c * ∫ h : G E t', pairTheta V' W α' γ (modDatum V' W 𝔪 Ψ v) (h, g) ∂V'.quotMeasure := by
-        simp only [h_base Φ Ψ h_matched g, h_right, MeasureTheory.integral_const_mul, mul_left_comm]
+  rw [thetaIntegral_eq_inv_mul W V γ α, h_base Φ Ψ h_matched g]
+  simp only [h_right, MeasureTheory.integral_const_mul, d, mul_left_comm]
 
 end ExchangeTheorem
 

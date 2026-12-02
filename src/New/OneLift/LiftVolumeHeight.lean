@@ -62,7 +62,7 @@ determinant of `pr T` on the range of `u`, times `u.normDet ^ 2 = det (u* u)`, i
 lemma normDet_sq_mul_det_compression {U V : Type}
     [NormedAddCommGroup U] [InnerProductSpace ℂ U] [Module.Finite ℂ U]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [Module.Finite ℂ V]
-    (T : End ℂ V) {u : U →ₗ[ℂ] V} (hu : Injective u) :
+    (T : End ℂ V) {u : U →ₗ[ℂ] V} (hu : Function.Injective u) :
     u.normDet ^ 2 * (u.range.orthogonalProjectionOnto.toLinearMap ∘ₗ T.domRestrict u.range).det =
       (u.adjoint ∘ₗ T ∘ₗ u).det := by
   -- `u*` kills the orthogonal complement of the range, so `u* u (u⁻¹ pr T u) = u* T u`.
@@ -799,11 +799,13 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
       fun T hT ↦ ?_
     · simpa only [mul_div_cancel₀ _ (hΔ_ne 1)] using h_padic ι
     · grw [← mul_sum, ← mul_sum, hβ_sum T hT]
-  refine (h_height.mul ((heightLe_inv_heckeValueProd_div hθ j).pow d)).mono ?_ fun ι ↦ ?_
+  have h_values := heightLe_inv_heckeValueProd_div_of_mainPair hθ j
+    (heightLe_inv_ratio_mainPairHeightBound hθ j)
+  refine (h_height.mul (h_values.pow d)).mono ?_ fun ι ↦ ?_
   · have h_bound : 3 * A + D.r * D.denominatorBudget +
-      (10 * D.m * D.x₁ + D.k * (6 * D.denominatorBudget - D.directionAmount)) ≤
+      (10 * D.m * D.x₁ + D.k * D.mainPairHeightBound) ≤
         D.k * (D.logB * D.denominatorBudget - D.directionAmount) := by
-      simpa [A, mul_sub, add_sub] using D.le_of_hasLogBound
+      simpa [A, mainPairHeightBound, mul_sub, add_sub] using D.le_of_hasLogBound
     rw [← mul_add, ← mul_add]
     gcongr
   · rw [liftDeterminant_one_div_eq hC h_cancel h_ratio hΔ_ne (θ ι), Pi.mul_apply, Pi.pow_apply]

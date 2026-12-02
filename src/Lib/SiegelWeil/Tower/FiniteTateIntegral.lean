@@ -305,10 +305,11 @@ lemma _root_.New.measurePreserving_of_involutive_mulEquiv {G : Type*} [Group G]
   exact ⟨by fun_prop, by simpa [h_one] using mulEquivHaarChar_smul_map μ e⟩
 
 variable (E) in
-/-- The Poisson change of variable preserves Haar measure because it is an involution. -/
-lemma measurePreserving_poissonVariable (β : Bool) :
-    MeasurePreserving (poissonVariable E β) haar haar := by
-  refine New.measurePreserving_of_involutive_mulEquiv haar (poissonVariable E β) ?_
+/-- The Poisson change of variable preserves any regular Haar measure because it is an
+involution. -/
+lemma measurePreserving_poissonVariable (β : Bool) {ν : Measure (𝔸 E)ˣ} [IsHaarMeasure ν]
+    [Regular ν] : MeasurePreserving (poissonVariable E β) ν ν := by
+  refine New.measurePreserving_of_involutive_mulEquiv ν (poissonVariable E β) ?_
   intro a
   cases β <;> simp [poissonVariable_false, poissonVariable_true, ← star_inv]
 

@@ -77,8 +77,8 @@ open NumberField Polynomial Cohomology Ideal Quotient IsAlgClosed IsLocalRing Ri
 variable {E : Type} [Field E] [EmbeddedNumberField E] (w : FinPlace E) (A : ClosurePlace)
   {K : Type} [Field K] [Algebra (ResField w) K] (T : MulChar K ℂ) (f : ℕ) (s : Gal(Ω/E)) (a : ℕ)
 
-/-- A ring homomorphism `g : 𝓞 E →+* R` to a field killing `w` factors through `ResField w`. -/
-lemma exists_resField_hom {R : Type*} [Field R] (g : 𝓞 E →+* R) (h_le_ker : w.asIdeal ≤ ker g) :
+/-- A ring map `g : 𝓞 E →+* R` to a commutative ring killing `w` factors through `ResField w`. -/
+lemma exists_resField_hom {R : Type*} [CommRing R] (g : 𝓞 E →+* R) (h_le_ker : w.asIdeal ≤ ker g) :
     ∃ j : ResField w →+* R, ∀ x : 𝓞 E, j (algebraMap (𝓞 E) (ResField w) x) = g x :=
   ⟨liftOfSurjective _ (algebraMap_ResField_surjective w)
     ⟨g, fun _ hx ↦ h_le_ker (algebraMap_ResField_eq_zero.1 hx)⟩, liftOfSurjective_comp_apply _ _ _⟩

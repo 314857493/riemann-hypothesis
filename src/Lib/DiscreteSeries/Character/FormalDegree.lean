@@ -247,11 +247,12 @@ lemma lowestKType_add_lowerCount_eq (ε' : n → ℤˣ) (l : n → ℤ) :
 omit [DecidableEq n] in
 /-- Let `l` have gap `500 n³ + 10 n⁵`, let `2 κ = l + n - 1` and let `N = 4 n²`. Then
 `κ + N • (-l).lowerCount Ne` keeps the order of `l`. -/
-lemma add_smul_lowerCount_lt [Nonempty n] {ε : n → ℤˣ} {l : HCParam ε} {κ : n → ℤ}
+lemma add_smul_lowerCount_lt {ε : n → ℤˣ} {l : HCParam ε} {κ : n → ℤ}
     (hgap : l.HasGap (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ))
     (two_κ : ∀ a : n, l a + card n - 1 = 2 * κ a) (i j : n) (lt : l j < l i) :
     (κ + (4 * card n ^ 2) • (-l).lowerCount Ne) j <
       (κ + (4 * card n ^ 2) • (-l).lowerCount Ne) i := by
+  have : Nonempty n := ⟨i⟩
   have gap (i j : n) (ne : ε i ≠ ε j) :
       2 * (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ) ≤ |l i - l j| := hgap.gap i j ne
   set N : ℕ := 4 * card n ^ 2

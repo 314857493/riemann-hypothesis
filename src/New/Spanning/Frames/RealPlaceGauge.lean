@@ -373,7 +373,7 @@ vector `besselFrame l` of floor `l` added; `q` is its set of indices. If the ima
 `g ↦ g E` is at most the fibre measure of the Gram map over the Gram matrix of `E` (`LeGramFiber`),
 then the same holds for `E'` and the image of the product of `m` and `θ_l / 2` under
 `(g, σ) ↦ g σ⁻¹ E'`. -/
-lemma RealPlaceSizes.leGramFibre_mconv_floorMeasure (hF : RealPlaceSizes 𝔰 ρ s b) (l : Fin 𝔰.n)
+lemma RealPlaceSizes.leGramFibre_mconv_floorMeasure (l : Fin 𝔰.n)
     {m : Measure 𝔰.G₁} [SFinite m] {q : 𝔰.BesselIndex → Prop} [DecidablePred q]
     (hq : ∀ i : 𝔰.BesselIndex, q i ↔ floorOf i < l ∨ i = 𝔰.besselFrame l)
     (hm : LeGramFiber 𝔰.J₁
@@ -416,7 +416,7 @@ place datum `complexData` at `ℂ`, the measure `partialGroupMeasure 0 l` is the
 `a` and `θ_a` the measure of floor `a`. Its image under `g ↦ g⁻¹ (e_0, e*_0, …, e_(l-1), e*_(l-1))`,
 divided by `2 ^ (2 l)`, is at most the fibre measure of the Gram map on the tuples with the Gram
 matrix of the first `l` hyperbolic pairs. -/
-lemma RealPlaceSizes.leGramFibre_partialGroupMeasure (hF : RealPlaceSizes 𝔰 ρ s b) {l : ℕ}
+lemma RealPlaceSizes.leGramFibre_partialGroupMeasure {l : ℕ}
     (hl : l ≤ 𝔰.ϱ) :
     LeGramFiber 𝔰.J₁
       (inclMatrix ℂ (Subtype.val : {i : 𝔰.BesselIndex // floorOf i < l} → 𝔰.BesselIndex))
@@ -456,7 +456,7 @@ lemma RealPlaceSizes.leGramFibre_partialGroupMeasure (hF : RealPlaceSizes 𝔰 �
 /-- Assume the numerical hypotheses `hF` on the ranks and the box radius. Let `groupMeasure` be the
 product of the Heisenberg and floor measures of all floors of the place datum `complexData` at `ℂ`.
 Its image under inversion is at most `volU r / volU k` times the Haar measure `volume` of `G₁`. -/
-lemma RealPlaceSizes.inv_groupMeasure_le (hF : RealPlaceSizes 𝔰 ρ s b) :
+lemma RealPlaceSizes.inv_groupMeasure_le :
     hF.complexData.groupMeasure.inv ≤ ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k) • volume := by
   -- Add `z` to the hyperbolic pairs. The complement `X₀` of this tuple is definite, and the
   -- measure of floor `ϱ + 1` is the Haar measure of `U(X₀)`.
@@ -491,14 +491,14 @@ lemma RealPlaceSizes.inv_groupMeasure_le (hF : RealPlaceSizes 𝔰 ρ s b) :
 
 /-- The convolution `groupMeasure` of the Heisenberg and floor measures of all floors of the place
 datum at `ℂ` is `haarRatio` times the Haar measure of `G₁`. -/
-lemma RealPlaceSizes.groupMeasure_eq_haarRatio_smul (hF : RealPlaceSizes 𝔰 ρ s b) :
+lemma RealPlaceSizes.groupMeasure_eq_haarRatio_smul :
     hF.complexData.groupMeasure = hF.haarRatio • volume :=
   (exists_eq_smul_haar volume hF.complexData.isMulRightInvariant_groupMeasure).choose_spec
 
 /-- Assume the numerical hypotheses `hF`. The constant `haarRatio`, the ratio of the measure
 `groupMeasure` of the place datum at ℂ to the Haar measure of `G₁`, is at most `volU r / volU k`, a
 ratio of volumes of unitary groups. -/
-lemma RealPlaceSizes.haarRatio_le (hF : RealPlaceSizes 𝔰 ρ s b) :
+lemma RealPlaceSizes.haarRatio_le :
     hF.haarRatio ≤ ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k) := by
   -- Haar measure is invariant under inversion. Compare the measures of a ball.
   have h_inv : hF.complexData.groupMeasure.inv = hF.haarRatio • volume := by
@@ -518,7 +518,7 @@ open PlaceData Shape in
 under `quotientMeasureFrom 0`, the convolution of the floor measures of `complexData` at `ℂ`,
 as under `besselQuotMeasure` scaled by `haarRatio`. The measure `besselQuotMeasure` integrates
 over the quotient 𝖴 \ G₁. -/
-lemma RealPlaceSizes.identDistrib_quotientMeasureFrom_haarRatio_smul (hF : RealPlaceSizes 𝔰 ρ s b)
+lemma RealPlaceSizes.identDistrib_quotientMeasureFrom_haarRatio_smul
     {A : Type*} [MeasurableSpace A] {f : 𝔰.G₁ → A} (hf : Measurable f)
     (h_inv : besselU.FixesLeft f) :
     ProbabilityTheory.IdentDistrib f f (hF.complexData.quotientMeasureFrom 0)
@@ -551,7 +551,7 @@ measure `volume` of `G₁`. For measurable `f` invariant on the left under 𝖴,
 against `quotientMeasureFrom 0 = θ_(ϱ+1) ∗ ⋯ ∗ θ_0`, the product of the measures of the floors, is
 `haarRatio` times its integral against `besselQuotMeasure`, the Haar measure weighted by a cutoff
 for 𝖴. Moreover `haarRatio` is at most `volU r / volU k`, a ratio of volumes of unitary groups. -/
-lemma RealPlaceSizes.haarRatio_ne_zero_and_groupMeasure_eq_smul (hF : RealPlaceSizes 𝔰 ρ s b) :
+lemma RealPlaceSizes.haarRatio_ne_zero_and_groupMeasure_eq_smul :
     (hF.haarRatio ≠ 0 ∧ hF.haarRatio ≠ ∞) ∧
     hF.complexData.groupMeasure = hF.haarRatio • volume ∧
     (∀ f : 𝔰.G₁ → ℝ≥0∞, Measurable f → besselU.FixesLeft f →
@@ -653,9 +653,10 @@ private lemma ofReal_sphereDensity_mul_inv_pow_le {r : ℝ} (hr : 0 < r) :
     _ = 4 * rexp 1 ^ 144 := by norm_num [exp_one_pow]
     _ ≤ 4 * 3 ^ 144 := by grw [exp_one_lt_three]
 
+variable (s) in
 /-- The integral of `(36 / r) ^ s` over `0 < r ≤ R` against the density
 `sphereDensity (s + 1) r / 2 = π ^ (s + 1) r ^ s / s!` is at most `4 * 3 ^ 144 * R`. -/
-lemma setLIntegral_inv_pow_sphereDensity_le (s : ℕ) (R : ℝ) :
+lemma setLIntegral_inv_pow_sphereDensity_le (R : ℝ) :
     ∫⁻ r : ℝ in Iic R, (ENNReal.ofReal (r / 36))⁻¹ ^ s
         ∂(volume.restrict (Ioi 0)).withDensity
           (fun r : ℝ ↦ ENNReal.ofReal (sphereDensity (s + 1) r / 2)) ≤
@@ -691,15 +692,19 @@ private lemma sphereDensity_mul_complementaryBall_bound (h4 : 4 ≤ L)
     _ = (L ^ 2) ^ (99 * n * (j + 1)) := pow_mul ..
 
 /-- Let `Q` be a unitary matrix and `O` the matrix of its columns in a set `D` of `s + 1` indices,
-out of `s + 1 + 3 n ≤ L` (`n = 𝔰.n`, `L ≥ 4`). For every `j` the integral of `(36 / |Oᴴ u|²)^s`
+out of `s + 1 + 3 n ≤ L` (`n = 𝔰.n`). For every `j` the integral of `(36 / |Oᴴ u|²)^s`
 over the `u` with entries of modulus at most `L^j` is at most `(L²)^(99 n (j+1))`. -/
 private lemma setLIntegral_inv_normSq_le {ι : Type} [Fintype ι] [DecidableEq ι]
     (Q : unitaryGroup ι ℂ) {D : Finset ι} (D_card : D.card = s + 1)
-    (hcard : card ι = s + 1 + 3 * 𝔰.n) (h4 : 4 ≤ L) (hL : card ι ≤ L) (j : ℕ) :
+    (hcard : card ι = s + 1 + 3 * 𝔰.n) (hL : card ι ≤ L) (j : ℕ) :
     ∫⁻ u : ι → ℂ in {u : ι → ℂ | ∀ i : ι, ‖u i‖ ≤ L ^ j},
         (ENNReal.ofReal (‖star ((Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u) ⬝ᵥ
           (Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u‖ / 36))⁻¹ ^ s ≤
       (ENNReal.ofReal L ^ 2) ^ (99 * 𝔰.n * (j + 1)) := by
+  have hn : 1 ≤ 𝔰.n := by simp [Shape.n]
+  have h_cols : (4 : ℝ) ≤ card ι := by
+    exact_mod_cast (show 4 ≤ card ι by omega)
+  have h4 : 4 ≤ L := h_cols.trans hL
   -- Pass to the basis `Q`; of the coordinates in `D` keep only `|Oᴴ u|²`, of law `μ`. The
   -- integral splits as a product.
   set O : Matrix ι D ℂ := Q.val.submatrix id (↑)
@@ -746,12 +751,12 @@ private lemma setLIntegral_inv_normSq_le {ι : Type} [Fintype ι] [DecidableEq �
       exact ofReal_le_ofReal (sphereDensity_mul_complementaryBall_bound h4 (Nat.succ_pos _) j)
 
 /-- Let n = `𝔰.n` = ϱ + 1; the shape 𝔰 enters only through this number. Let C be a matrix with
-s + 1 + 3 n ≤ L columns and rank at most 3 n, and let L ≥ 4. The kernel of C contains orthonormal
+s + 1 + 3 n ≤ L columns and rank at most 3 n. The kernel of C contains orthonormal
 vectors, the columns of a matrix O, such that for every j the integral of (36 / |Oᴴ u|²)^s over the
 u with entries of modulus at most L^j is at most (L²)^(99 n (j+1)). -/
-lemma exists_orthonormal_ker_lintegral_le {𝔰 : Shape} {s : ℕ} {L : ℝ} {m ι : Type}
+lemma exists_orthonormal_ker_lintegral_le {m ι : Type}
     [Fintype m] [Fintype ι] [DecidableEq ι] (C : Matrix m ι ℂ)
-    (hcard : card ι = s + 1 + 3 * 𝔰.n) (h4 : 4 ≤ L) (hrank : C.rank ≤ 3 * 𝔰.n) (hL : card ι ≤ L) :
+    (hcard : card ι = s + 1 + 3 * 𝔰.n) (hrank : C.rank ≤ 3 * 𝔰.n) (hL : card ι ≤ L) :
     ∃ (D : Finset ι) (O : Matrix ι D ℂ),
       C * O = 0 ∧ Oᴴ * O = 1 ∧
       ∀ j : ℕ,
@@ -767,17 +772,18 @@ lemma exists_orthonormal_ker_lintegral_le {𝔰 : Shape} {s : ℕ} {L : ℝ} {m 
     have hQ : Q.valᴴ * Q.val = 1 := Unitary.star_mul_self_of_mem Q.property
     rw [conjTranspose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id, hQ]
     exact submatrix_one _ Subtype.val_injective
-  exact ⟨D, O, hCO, hO, fun j ↦ setLIntegral_inv_normSq_le Q D_card hcard h4 hL j⟩
+  exact ⟨D, O, hCO, hO, fun j ↦ setLIntegral_inv_normSq_le Q D_card hcard hL j⟩
 
+include hF in
 /-- The box size `ρ` is at least 4, being at least 8 times the rank. -/
-lemma RealPlaceSizes.four_le (hF : RealPlaceSizes 𝔰 ρ s b) : 4 ≤ ρ := by
+lemma RealPlaceSizes.four_le : 4 ≤ ρ := by
   have hr : (1 : ℝ) ≤ 𝔰.r := by exact_mod_cast card_pos_iff.2 ⟨𝔰.besselFrame 𝔰.top⟩
   linarith [hF.eight_mul_r_le_rho]
 
 /-- Let `e = orthonormalPart` be the matrix whose columns are the free orthonormal basis vectors of
 the place datum at `ℂ`, and let `g` be in the unitary group `G₁` of the form of matrix `J₁`. If `J₁`
 fixes `g e w`, then `g e w` and `w` have the same Euclidean length. -/
-lemma RealPlaceSizes.norm_sq_mulVec_of_fixed (hF : RealPlaceSizes 𝔰 ρ s b) (g : 𝔰.G₁)
+lemma RealPlaceSizes.norm_sq_mulVec_of_fixed (g : 𝔰.G₁)
     (w : hF.complexData.FreeIndex → ℂ)
     (h_fix :
       𝔰.J₁ *ᵥ g.val.val *ᵥ hF.complexData.orthonormalPart *ᵥ w =
@@ -798,7 +804,7 @@ lemma RealPlaceSizes.norm_sq_mulVec_of_fixed (hF : RealPlaceSizes 𝔰 ρ s b) (
 /-- At a real place, with `⟨u, v⟩ = star u ⬝ᵥ J₁ v`, the numbers `⟨ω₁, ω'₁⟩ - ⟨ω₂, ω'₂⟩` for two
 close pairs `(ω₁, ω₂)` and `(ω'₁, ω'₂)`, which form the set `productDifferences`, have modulus at
 most `1`. -/
-lemma RealPlaceSizes.norm_le_of_mem_productDifferences (hF : RealPlaceSizes 𝔰 ρ s b) {c : ℂ}
+lemma RealPlaceSizes.norm_le_of_mem_productDifferences {c : ℂ}
     (hc : c ∈ hF.complexData.productDifferences) : ‖c‖ ≤ 1 := by
   obtain ⟨⟨ω₁, ω₂⟩, h_close, ⟨ω₁', ω₂'⟩, h_close', rfl⟩ := hc
   have form_le (u v : 𝔰.BesselIndex → ℂ) :
@@ -818,7 +824,7 @@ free orthonormal basis vectors of the place datum at `ℂ` into the space. The c
 orthonormal, killed by `v`, and carried by `x⁻¹ e` and `(x y)⁻¹ e` into the space on which `J₁` is
 the identity. If `r = |Oᴴ u|²` is not `0`, the products `⟨u, w⟩` with the common vectors `w` cover
 the closed disc of radius `|Oᴴ u| / 2`. -/
-lemma RealPlaceSizes.closedBall_subset_image_commonVectors (hF : RealPlaceSizes 𝔰 ρ s b)
+lemma RealPlaceSizes.closedBall_subset_image_commonVectors
     {D : Type} [Fintype D] [DecidableEq D] {x y : 𝔰.G₁}
     {v : Matrix (Fin 𝔰.ϱ) hF.complexData.FreeIndex ℂ}
     {O : Matrix hF.complexData.FreeIndex D ℂ}
@@ -896,7 +902,7 @@ lemma J₁_mulVec_eq_self_of_apply_eq {w : 𝔰.BesselIndex → ℂ}
     simp [mulVec_eq_sum, splitGram, middleGram, Matrix.one_apply, h_pair, h_z]
 
 /-- At `ℂ` the span `X'` of the free orthonormal basis vectors has rank `s + 1 + 3 n`. -/
-lemma RealPlaceSizes.card_freeIndex_complexData (hF : RealPlaceSizes 𝔰 ρ s b) :
+lemma RealPlaceSizes.card_freeIndex_complexData :
     card hF.complexData.FreeIndex = s + 1 + 3 * 𝔰.n := by
   have h_block : hF.complexData.blockRank = 2 := rfl
   have h_index : card {i : 𝔰.κ // i ≠ 𝔰.k₀} = s + 3 * 𝔰.n + 5 := by simp [hF.k_eq]
@@ -905,7 +911,7 @@ lemma RealPlaceSizes.card_freeIndex_complexData (hF : RealPlaceSizes 𝔰 ρ s b
 
 /-- For the place datum `hF.complexData` at `ℂ`, the number of indices in `FreeIndex` (the
 orthonormal basis vectors left when two blocks are set aside) is at most the box radius `ρ`. -/
-lemma RealPlaceSizes.card_freeIndex_complexData_le (hF : RealPlaceSizes 𝔰 ρ s b) :
+lemma RealPlaceSizes.card_freeIndex_complexData_le :
     card hF.complexData.FreeIndex ≤ ρ := by
   have k_le_r : 𝔰.k ≤ 𝔰.r := by
     simp only [Shape.r, card_sum]
@@ -919,7 +925,7 @@ orthonormal basis vectors (`FreeIndex`) of the place datum `complexData` at `ℂ
 `x` and `y` be in `G₁`, and let `v` be a matrix whose number of rows is at most `𝔰.n`. Then there is
 a matrix `C` of rank at most `3 * 𝔰.n` such that every `w` in `X'` with `C w = 0` has `v w = 0`.
 Such a `w` also has `J₁ g e w = g e w` for `g = x⁻¹` and `g = (x y)⁻¹`. -/
-lemma RealPlaceSizes.exists_rank_le_and_fixed_of_mulVec_eq_zero (hF : RealPlaceSizes 𝔰 ρ s b)
+lemma RealPlaceSizes.exists_rank_le_and_fixed_of_mulVec_eq_zero
     (x y : 𝔰.G₁) {m : Type} [Fintype m] (v : Matrix m hF.complexData.FreeIndex ℂ)
     (hm : card m ≤ 𝔰.n) :
     ∃ C : Matrix (m ⊕ (Fin 𝔰.ϱ ⊕ Unit) ⊕ Fin 𝔰.ϱ ⊕ Unit) hF.complexData.FreeIndex ℂ,
@@ -957,7 +963,7 @@ Then some measurable `φ` is a common bound for `W` with constant `L²`: `φ u` 
 of `⟨u, W⟩` and the area of the numbers `c` with `⟨c u, W⟩` inside `productDifferences`, a subset of
 the unit disc, and the integral of `φ ^ volumeExponent` over the vectors of size `j` is at most
 `(L²) ^ (99 n (j + 1))`. -/
-lemma RealPlaceSizes.exists_isCommonBound (hF : RealPlaceSizes 𝔰 ρ s b) (hρ : ρ ≤ L)
+lemma RealPlaceSizes.exists_isCommonBound (hρ : ρ ≤ L)
     {S : Size (𝔰.middleGram (1 : ℂ))} (hS : ∀ j : ℕ, S.ofSize j = {c : ℂ | ‖c‖ ≤ L ^ j})
     (x y : 𝔰.G₁) (v : Matrix (Fin 𝔰.ϱ) hF.complexData.FreeIndex ℂ) :
     ∃ φ : (hF.complexData.FreeIndex → ℂ) → ℝ≥0∞, hF.complexData.IsCommonBound S
@@ -981,7 +987,7 @@ lemma RealPlaceSizes.exists_isCommonBound (hF : RealPlaceSizes 𝔰 ρ s b) (hρ
           ∫⁻ u in {u | ∀ i, ‖u i‖ ≤ L ^ j},
               (ENNReal.ofReal (‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ / 36))⁻¹ ^ s ≤
             (ENNReal.ofReal L ^ 2) ^ (99 * 𝔰.n * (j + 1)) :=
-    exists_orthonormal_ker_lintegral_le C hF.card_freeIndex_complexData (hF.four_le.trans hρ)
+    exists_orthonormal_ker_lintegral_le C hF.card_freeIndex_complexData
       rank_le (hF.card_freeIndex_complexData_le.trans hρ)
   have h_ker (t : D → ℂ) : C *ᵥ O *ᵥ t = 0 := by rw [mulVec_mulVec, hCO, zero_mulVec]
   have hv : v * O = 0 := Matrix.ext_iff_mulVec.2 fun t ↦ by
@@ -1026,7 +1032,7 @@ lemma norm_toLp_sq_le {R : ℝ} {ω : 𝔰.BesselIndex → ℂ} (hω : ∀ k : �
 /-- Assume the numerical hypotheses `hF` and `ρ ≤ L`. Take two vectors `ω₁`, `ω₂` indexed by
 `𝔰.BesselIndex` whose entries have modulus at most `L ^ i`. Dividing both by `L ^ (i + 2)` gives a
 pair in `closePairs` of the place datum `complexData` at ℂ. -/
-lemma RealPlaceSizes.smul_mem_closePairs (hF : RealPlaceSizes 𝔰 ρ s b) (hρ : ρ ≤ L) {i : ℕ}
+lemma RealPlaceSizes.smul_mem_closePairs (hρ : ρ ≤ L) {i : ℕ}
     {ω₁ ω₂ : 𝔰.BesselIndex → ℂ}
     (h₁ : ∀ k : 𝔰.BesselIndex, ‖ω₁ k‖ ≤ L ^ i) (h₂ : ∀ k : 𝔰.BesselIndex, ‖ω₂ k‖ ≤ L ^ i) :
     (((L : ℂ) ^ (i + 2))⁻¹ • ω₁, ((L : ℂ) ^ (i + 2))⁻¹ • ω₂) ∈ hF.complexData.closePairs := by
@@ -1164,7 +1170,7 @@ lemma inducedLength_sq_lt_iff :
 /-- The depth of the basis vector e_a at the points g and g' is below t exactly if there are a
 vector ζ orthogonal to the e_b, b < a, with ⟨e_a, ζ⟩ = 1 and a vector ζ' congruent to ζ modulo these
 e_b such that |g⁻¹ ζ|² + |g'⁻¹ ζ'|² < t in the Euclidean length. -/
-lemma realDepth_lt_iff {a : Fin 𝔰.ϱ} {g g' : 𝔰.G₁} {t : ℝ} :
+lemma realDepth_lt_iff :
     realDepth a g g' < t ↔
       ∃ ζ ζ' : 𝔰.BesselIndex → ℂ, IsOrthogonalBelow a ζ ∧ ζ (eStar a) = 1 ∧ CongrBelow a ζ ζ' ∧
         lengthAt g ζ ^ 2 + lengthAt g' ζ' ^ 2 < t := by
@@ -1185,7 +1191,7 @@ lemma realDepth_lt_iff {a : Fin 𝔰.ϱ} {g g' : 𝔰.G₁} {t : ℝ} :
 
 /-- At ℂ a number c lies in `stableProducts a x y` exactly if c = ⟨e_a, ω⟩ for a vector ω orthogonal
 to the e_b, b < a, whose class modulo these e_b has a lift ω' with |ω|_x² + |ω'|_{x y}² < 1. -/
-lemma RealPlaceSizes.mem_stableProducts_iff (hF : RealPlaceSizes 𝔰 ρ s b) {a : Fin 𝔰.ϱ} {x y : 𝔰.G₁}
+lemma RealPlaceSizes.mem_stableProducts_iff {x y : 𝔰.G₁}
     {c : ℂ} :
     c ∈ hF.complexData.stableProducts a x y ↔
       ∃ ω ω' : 𝔰.BesselIndex → ℂ, IsOrthogonalBelow a ω ∧ ω (eStar a) = c ∧ CongrBelow a ω ω' ∧
@@ -1194,10 +1200,11 @@ lemma RealPlaceSizes.mem_stableProducts_iff (hF : RealPlaceSizes 𝔰 ρ s b) {a
     mem_image, mem_ofPred_eq]
   tauto
 
+variable (a) in
 /-- Assume the numerical hypotheses `hF`. For the place datum `complexData` at ℂ, the set
 `stableProducts a x y` of products with e_a (see `mem_stableProducts_iff`) is the disc of the c ∈ ℂ
 with ‖c‖² d < 1. Here d = `realDepth a x (x * y)` is the depth of e_a at the points x and x y. -/
-lemma RealPlaceSizes.stableProducts_eq (hF : RealPlaceSizes 𝔰 ρ s b) (a : Fin 𝔰.ϱ) (x y : 𝔰.G₁) :
+lemma RealPlaceSizes.stableProducts_eq (x y : 𝔰.G₁) :
     hF.complexData.stableProducts a x y = {c : ℂ | ‖c‖ ^ 2 * realDepth a x (x * y) < 1} := by
   -- For c ≠ 0 write ω = c ζ with ⟨e_a, ζ⟩ = 1; the bound 1 on the squared lengths becomes 1 / |c|².
   ext c
@@ -1216,9 +1223,10 @@ lemma RealPlaceSizes.stableProducts_eq (hF : RealPlaceSizes 𝔰 ρ s b) (a : Fi
     refine ⟨c • ζ, c • ζ', h_orth.smul _, by simp [h_val], h_congr.smul _, ?_⟩
     rwa [lengthAt_smul, lengthAt_smul, mul_pow, mul_pow, ← mul_add, ← lt_div_iff₀' hc_pos]
 
+variable (a) in
 /-- At ℂ the depth `PlaceData.depth a x y`, the inverse area of the set `stableProducts a x y`, is
 the depth `realDepth` of e_a at the points x and x y, divided by π. -/
-lemma RealPlaceSizes.depth_eq (hF : RealPlaceSizes 𝔰 ρ s b) (a : Fin 𝔰.ϱ) (x y : 𝔰.G₁) :
+lemma RealPlaceSizes.depth_eq (x y : 𝔰.G₁) :
     hF.complexData.depth a x y = ENNReal.ofReal (realDepth a x (x * y) / π) := by
   rw [PlaceData.depth, hF.stableProducts_eq]
   set d : ℝ := realDepth a x (x * y)

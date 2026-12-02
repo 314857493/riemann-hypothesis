@@ -275,10 +275,14 @@ lemma Cohomology.exists_val_eq_pow_index [h_galois : IsProGalois Γ k Ω]
   calc valuationVia k A c = ∏ y : orbit Γ x, A y := by simp [valuationVia, hc]
     _ = A x ^ (stabilizer Γ x).index := by simp [h_val, index_stabilizer]
 
+namespace IsUniformizer
+
+variable (L : IsLocalGalois Γ k A) {π : kˣ} (h : IsUniformizer A π.val)
+include L h
+
 /-- If π is a uniformiser of k for A and x in the valuation ring 𝒪 of k has the valuation of
 π^a, then #(𝒪/x) = q^a, with q the order of the residue field. -/
-lemma IsUniformizer.card_quotient_span_eq_pow (L : IsLocalGalois Γ k A) {π : kˣ}
-    (h : IsUniformizer A π.val) {x : valRingBelow k A} (a : ℕ)
+lemma card_quotient_span_eq_pow {x : valRingBelow k A} (a : ℕ)
     (hx : valuationVia k A x = valuationVia k A π ^ a) :
     Nat.card (valRingBelow k A ⧸ span {x}) = residueCard k A ^ a := by
   -- `x` generates the `a`-th power of the maximal ideal, which `π` generates.
@@ -294,8 +298,7 @@ lemma IsUniformizer.card_quotient_span_eq_pow (L : IsLocalGalois Γ k A) {π : k
 
 /-- A non-zero element of the local field k has the valuation of an integral power of the
 uniformiser π. -/
-lemma IsUniformizer.exists_valuationVia_eq_zpow (L : IsLocalGalois Γ k A) {π : kˣ}
-    (h : IsUniformizer A π.val) (x : k) (hx : x ≠ 0) :
+lemma exists_valuationVia_eq_zpow (x : k) (hx : x ≠ 0) :
     ∃ a : ℤ, valuationVia k A x = valuationVia k A π ^ a := by
   -- In the discrete valuation ring, `x = u • π ^ a` with a unit `u`, of valuation `1`.
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
@@ -312,8 +315,7 @@ from `Ωˣ` (written additively as `DiscreteUnits Ω`) to `ℚ` with the followi
 defines `New.ordRat`: for every uniformiser `p` of `k`, every `x`, every `n : ℕ` and every `a : ℤ`,
 the `A`-valuation of `x` raised to the power `n` equals `valuationVia k A p ^ a` exactly when
 `n * f x = a`. -/
-lemma IsUniformizer.exists_addMonoidHom_valuation_pow_eq_iff (L : IsLocalGalois Γ k A) {π : kˣ}
-    (h : IsUniformizer A π.val) :
+lemma exists_addMonoidHom_valuation_pow_eq_iff :
     ∃ f : DiscreteUnits Ω →+ ℚ, ∀ p : kˣ, IsUniformizer A p.val →
       ∀ (x : DiscreteUnits Ω) (n : ℕ) (a : ℤ),
         A.valuation x.toMul ^ n = valuationVia k A p ^ a ↔ n * f x = a := by
@@ -361,27 +363,27 @@ lemma IsUniformizer.exists_addMonoidHom_valuation_pow_eq_iff (L : IsLocalGalois 
 
 /-- Let k be a henselian local field with uniformiser π. For x ∈ Ω^×, n ∈ ℕ and a ∈ ℤ, x^n and π^a
 have equal A-valuation if and only if n·ord(x) = a, where ord is the order normalised on k. -/
-lemma IsUniformizer.valuation_pow_eq_zpow_iff_mul_ordRat_eq (L : IsLocalGalois Γ k A) {π : kˣ}
-    (h : IsUniformizer A π.val) {x : DiscreteUnits Ω} (n : ℕ) (a : ℤ) :
+lemma valuation_pow_eq_zpow_iff_mul_ordRat_eq {x : DiscreteUnits Ω} (n : ℕ) (a : ℤ) :
     A.valuation x.toMul ^ n = valuationVia k A π ^ a ↔ n * ordRat k A x = a :=
   valuation_pow_eq_iff_mul_ordRat_eq_of_exists k A (h.exists_addMonoidHom_valuation_pow_eq_iff L) π
     h x n a
 
 /-- Let `k` be a henselian local field with uniformiser `π`. For `x ∈ Ωˣ` and `d ∈ ℤ`, `x` and
 `π ^ d` have equal `A`-valuation if and only if `ordRat k A x = d`. -/
-lemma IsUniformizer.valuation_eq_zpow_iff_ordRat_eq (L : IsLocalGalois Γ k A) {π : kˣ}
-    (h : IsUniformizer A π.val) {x : DiscreteUnits Ω} (d : ℤ) :
+lemma valuation_eq_zpow_iff_ordRat_eq {x : DiscreteUnits Ω} (d : ℤ) :
     A.valuation x.toMul = valuationVia k A π ^ d ↔ ordRat k A x = d := by
   simpa only [pow_one, Nat.cast_one, one_mul] using
     h.valuation_pow_eq_zpow_iff_mul_ordRat_eq L (x := x) 1 d
 
 /-- A uniformiser `π` of `k` has order `1` for the order `New.ordRat k A` normalised on `k`. -/
-lemma IsUniformizer.ordRat_eq_one (L : IsLocalGalois Γ k A) {π : kˣ} (h : IsUniformizer A π.val) :
+lemma ordRat_eq_one :
     ordRat k A (DiscreteUnits.ofBase Γ Ω (Additive.ofMul π)) = 1 := by
   -- `ofBase` sends `π` to its image in `Ω`
   have h_val : A ((DiscreteUnits.ofBase Γ Ω (Additive.ofMul π) : DiscreteUnits Ω).toMul : Ω) =
       valuationVia k A π := rfl
   exact (h.valuation_eq_zpow_iff_ordRat_eq L 1).mp (by simpa using h_val)
+
+end IsUniformizer
 
 lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
     ∃ π : kˣ, IsUniformizer A π.val := by

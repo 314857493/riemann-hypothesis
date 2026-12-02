@@ -1,5 +1,6 @@
 module
 
+import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.MvPolynomial.Comap -- shake: keep (`open ... hiding comap`)
 public import Mathlib.RingTheory.MvPolynomial.Basic -- shake: keep
@@ -390,7 +391,6 @@ lemma exists_rows_det_eq_pow_mul_det {Λ R E ι₀ ι : Type} [CommRing Λ] [Rin
     ∃ M : Matrix (ι₀ ⊕ ι) (ι₀ ⊕ ι) R,
       (∀ k : ι₀ ⊕ ι, M k ∈ N) ∧
       ∀ e : E, (M.map (χ e)).det = μ e ^ Fintype.card ι * (B e).det := by
-  classical
   -- The rows of `ι₀`: one relation that is the unit vector on every character at once
   -- (`exists_common_unit_row`). The rows of `ι`: `∑ e π e w e l` with `w e l` from `hB`, which is
   -- `μ e` times row `l` of `B e` on `χ e`, and zero on `ι₀`.
@@ -420,19 +420,17 @@ lemma exists_rows_det_eq_pow_mul_det {Λ R E ι₀ ι : Type} [CommRing Λ] [Rin
 
 /-- If each of finitely many `ψ x` kills an element on which all characters `η e` are `1`, then one
 such element is killed by all `ψ x`. -/
-lemma exists_forall_eq_one_and_forall_eq_zero {Λ A B E I : Type} [CommRing Λ] [Ring A] [Ring B]
-    [Algebra Λ A] [Algebra Λ B] [Fintype I] (η : E → A →ₐ[Λ] Λ) (ψ : I → A →ₐ[Λ] B)
+lemma exists_forall_eq_one_and_forall_eq_zero {Λ A B E I : Type*} [CommSemiring Λ] [Semiring A]
+    [Semiring B] [Algebra Λ A] [Algebra Λ B] [Fintype I] (η : E → A →ₐ[Λ] Λ) (ψ : I → A →ₐ[Λ] B)
     (h_each : ∀ x : I, ∃ k : A, (∀ e : E, η e k = 1) ∧ ψ x k = 0) :
     ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x : I, ψ x k = 0 := by
   classical
-  suffices ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x ∈ univ, ψ x k = 0 by simpa
-  -- Multiply the given elements.
-  induction (univ : Finset I) using Finset.induction_on with
-  | empty => exact ⟨1, by simp⟩
-  | insert x s _ ih =>
-    obtain ⟨k, hkη, hkψ⟩ : ∃ k : A, (∀ e : E, η e k = 1) ∧ ∀ x' ∈ s, ψ x' k = 0 := ih
-    obtain ⟨k', hk'η, hk'ψ⟩ : ∃ k' : A, (∀ e : E, η e k' = 1) ∧ ψ x k' = 0 := h_each x
-    exact ⟨k * k', by simp [hkη, hk'η], by simp +contextual [hkψ, hk'ψ]⟩
+  choose k hη hψ using h_each
+  -- Multiply the witnesses in any order. For each map, its own factor vanishes.
+  refine ⟨((univ : Finset I).toList.map k).prod, fun e ↦ ?_, fun x ↦ ?_⟩
+  · simp [map_list_prod, List.map_map, Function.comp_def, hη]
+  · rw [map_list_prod, List.map_map]
+    exact List.prod_eq_zero (List.mem_map.mpr ⟨x, by simp, hψ x⟩)
 
 /-- Let `η k` be finitely many characters of `A` and `a : A`. If `c` is a multiple of the product of
 the differences `η e a - η k a` over `k ≠ e`, then some element of `A` is `c` on the character `η e`
@@ -442,15 +440,13 @@ lemma exists_apply_eq_ite_of_prod_dvd {Λ A E : Type} [CommRing Λ] [Ring A] [Al
     (hc : ∏ k ∈ ({e}ᶜ : Finset E), (η e a - η k a) ∣ c) :
     ∃ q : A, ∀ e' : E, η e' q = if e' = e then c else 0 := by
   obtain ⟨w, rfl⟩ : ∃ w : Λ, c = (∏ k ∈ {e}ᶜ, (η e a - η k a)) * w := hc
-  let P : Λ[X] := ∏ k ∈ {e}ᶜ, (X - Polynomial.C (η k a))
-  refine ⟨w • aeval a P, fun e' ↦ ?_⟩
-  have h_value : η e' (w • aeval a P) = w * ∏ k ∈ {e}ᶜ, (η e' a - η k a) := by
-    rw [map_smul, ← aeval_algHom_apply]
-    simp [P]
-  rw [h_value]
-  split_ifs with he
-  · rw [he, mul_comm]
-  · rw [prod_eq_zero (i := e') (by simpa using he) (sub_self _), mul_zero]
+  let v (k : E) := η k a
+  refine ⟨w • aeval a (Lagrange.nodal {e}ᶜ v), fun e' ↦ ?_⟩
+  rw [map_smul, ← aeval_algHom_apply, Polynomial.coe_aeval_eq_eval, smul_eq_mul]
+  split_ifs with h
+  · rw [h, Lagrange.eval_nodal, mul_comm]
+  · have he' : e' ∈ ({e}ᶜ : Finset E) := by simpa using h
+    rw [Lagrange.eval_nodal_at_node (v := v) he', mul_zero]
 
 /-- An element of the Fitting ideal of the image `f N` is a linear combination of determinants of
 matrices `B i` whose rows are the images of elements `B' i j` of `N`. -/

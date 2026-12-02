@@ -46,10 +46,10 @@ noncomputable section
 
 namespace New
 
-/-- If the sum of the moduli of the terms of a complex family is at most `T ≥ 0`, then so is the
-modulus of the sum. -/
-lemma norm_tsum_le_of_tsum_enorm_le {I : Type*} {f : I → ℂ} {T : ℝ} (hT : 0 ≤ T)
-    (h : ∑' i : I, ‖f i‖ₑ ≤ ENNReal.ofReal T) : ‖∑' i : I, f i‖ ≤ T :=
+/-- If the sum of the norms of the terms of a family in a normed additive group is at most `T ≥ 0`,
+then so is the norm of the sum. -/
+lemma norm_tsum_le_of_tsum_enorm_le {I E : Type*} [NormedAddCommGroup E] {f : I → E} {T : ℝ}
+    (hT : 0 ≤ T) (h : ∑' i : I, ‖f i‖ₑ ≤ ENNReal.ofReal T) : ‖∑' i : I, f i‖ ≤ T :=
   ENNReal.toReal_le_of_le_ofReal hT (eNorm_tsum_le_tsum_eNorm.trans h)
 
 /-- An order of decay of `13 n³` leaves `4 n³` to spare over the order `8 n² + 1` that the bound for
@@ -159,19 +159,11 @@ lemma realConv_partialKernel {k : GInf E s → ℂ} (φ : TestFunction (Gf E n))
     realConv k (fun g : G E s ↦ V.partialKernel k φ Z g x) =
       fun g : G E s ↦ V.partialKernel k φ Z g x := by
   ext g
-  have hk : Measurable k := he.continuous.measurable
-  let term (γ : U V.J) (h : GInf E s) : ℂ :=
-    k h * V.kernelTerm k φ (Z.indicator 1) (g * (h, 1)) γ x
-  have h_finite : ∫⁻ h : GInf E s, ∑' γ : U V.J, ‖term γ h‖ₑ < ⊤ :=
-    calc _ ≤ ∫⁻ h : GInf E s, ‖k h‖ₑ * ENNReal.ofReal T := by
-          simp only [term, eNorm_mul, ENNReal.tsum_mul_left]
-          exact lintegral_mono fun h ↦ mul_le_mul_right (hT _) _
-      _ < ⊤ := by
-        rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
-        exact ENNReal.mul_lt_top he.integrable.hasFiniteIntegral ENNReal.ofReal_lt_top
-  simp only [realConv, partialKernel, ← tsum_mul_left]
-  -- Exchange sum and integral, which `h_finite` allows.
-  rw [← (hasSum_integral_of_lintegral_tsum_lt_top h_finite (by fun_prop)).tsum_eq]
+  let W (γ : U V.J) (u y : G E s) := V.kernelTerm k φ (Z.indicator 1) u γ y
+  have hW (γ) : Measurable fun u ↦ W γ u x :=
+    (V.measurable_kernelTerm φ _ γ he.continuous.measurable).of_uncurry_right (f := W γ)
+  simp only [partialKernel]
+  rw [← tsum_realConv_eq he.integrable he.continuous.measurable hW ENNReal.ofReal_ne_top hT g]
   exact tsum_congr fun γ ↦ V.integral_mul_kernelTerm φ he (Z.indicator 1) g γ x
 
 /-- The matrices `A.isotropicCols` and `A.perpCols` of a cusp frame `A` of size `δ` for `V.move x`

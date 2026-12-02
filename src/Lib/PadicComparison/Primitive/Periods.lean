@@ -1,6 +1,7 @@
 module
 
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import TauCeti.NumberTheory.Padics.PadicIntegers
 public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.PadicComparison.Primitive.PeriodCoefficients
 import Lib.PadicComparison.Descent.TestCovers
@@ -53,7 +54,7 @@ open CategoryTheory TensorProduct Functor Period PadicTest AlgebraTensorModule W
 
 variable {p : ℕ} [ThePrime p] {S : Type} [CommRing S] [Algebra Ainf S] [Algebra ℤ_[p] S]
   [IsScalarTower ℤ_[p] Ainf S] (b : Type*) [CommRing b] [Algebra (ZMod p) b]
-  (K : Type) [CommRing K] [Algebra S K] [Module.Flat S K] [Algebra ℤ_[p] K]
+  (K : Type) [CommRing K] [Algebra S K] [Algebra ℤ_[p] K]
   [IsScalarTower ℤ_[p] S K] {Ψ : PadicTest ⥤ ModuleCat K}
   (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ)
 
@@ -64,8 +65,8 @@ local instance : IsScalarTower ℤ_[p] (ZMod p) b := .of_compHom ..
 
 /-- Let `q` and `π` be additive maps on `X` with kernel the multiples of `m`, and `q` onto. If
 `π ∘ j` is a reduction modulo `m` (onto, with kernel the multiples of `m`), then so is `q ∘ j`. -/
-lemma IsReductionMod.comp_of_exact_of_comp {W X Y Z : Type*} [SMul ℕ W] [AddCommGroup X]
-    [AddCommGroup Y] [AddCommGroup Z] {m : ℕ} {q : X →+ Y} {π : X →+ Z} {j : W → X}
+lemma IsReductionMod.comp_of_exact_of_comp {W X Y Z : Type*} [SMul ℕ W] [AddGroup X]
+    [AddGroup Y] [AddGroup Z] {m : ℕ} {q : X →+ Y} {π : X →+ Z} {j : W → X}
     (hq : IsReductionMod m q) (hπ : Function.Exact (fun x : X ↦ m • x) π)
     (hj : IsReductionMod m (π ∘ j)) :
     IsReductionMod m (q ∘ j) := by
@@ -150,7 +151,6 @@ noncomputable def primitivePeriodMap :
         whiskerRight (wittLocConstToPeriodAlg S) (tensorWith K K)) ≫
     whiskerRight primitiveMap (asModules (periodAlg S) ⋙ tensorWith K K) ≫ θ.hom
 
-omit [Module.Flat S K] in
 /-- `primitivePeriodMap K θ` sends `a ⊗ x` to `θ (a ⊗ 1 ⊗ x')`, where `x'` is the image of `x`
 under the map of Witt vectors induced by `locConstToTilt`, and `1 ⊗ x'` is taken in the completion
 (`wittToPeriodAlg`). -/
@@ -232,9 +232,7 @@ lemma IsReductionMod.comp_wittLocConstBaseChange {p : ℕ} [ThePrime p] {S : Typ
 /-- `ℤ_[p]` is `p`-torsion-free and `p`-adically complete. -/
 private lemma isCompleteTorsionFree_padicInt : IsCompleteTorsionFree ℤ_[p] where
   regular := .of_ne_zero NeZero.out
-  complete := by
-    rw [← maximalIdeal_eq_span_p]
-    infer_instance
+  complete := isAdicComplete_span_p
 
 omit [Algebra Ainf S] [IsScalarTower ℤ_[p] Ainf S] in
 /-- A `p`-torsion-free `ℤ_[p]`-algebra is torsion-free over `ℤ_[p]`, since every nonzero element

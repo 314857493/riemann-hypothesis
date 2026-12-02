@@ -76,6 +76,8 @@ Explicit harmonic highest vectors in the polynomial (Fock) model: polynomials in
 `X (a, c)`, with rows `a : n`, all of sign `1`, and columns `c : r` of signs `s c`.
 -/
 
+namespace New
+
 section Staircase
 
 open Finset Function Fin Equiv Fintype
@@ -85,7 +87,7 @@ where `o c` is the place of `c` among the columns of its sign. The first term is
 the vacuum for the columns; it equals `γ + card n` if `s c = -1` and `γ` if `s c = 1`. The sum
 counts the minors of sign `s c` and size `j < card n` that contain the column `c`, those with
 `o c < j`. -/
-def New.staircaseWeight (n : Type) [Fintype n] {r : Type} (s : r → ℤˣ) (o : r → ℕ)
+def staircaseWeight (n : Type) [Fintype n] {r : Type} (s : r → ℤˣ) (o : r → ℕ)
     (k : ℤˣ → ℕ → ℕ) (γ : ℤ) (c : r) : ℤ :=
   (FockDualPair.std (R := n) 1 s 0 γ).swap.vacuumWeight (s c) -
     s c * ∑ j ∈ Ioo (o c) (Fintype.card n), k (s c) j
@@ -94,7 +96,7 @@ def New.staircaseWeight (n : Type) [Fintype n] {r : Type} (s : r → ℤˣ) (o :
 is the sum of the `X (a, c)` over the rows `a` at place `i` in the decreasing order of `η • l'` and
 the columns `c` of sign `η` with `o c = j`. There is at most one such pair `(a, c)` if `l'` is
 injective and `o` is injective on the columns of sign `η`. -/
-def New.staircaseBlock {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o : r → ℕ) (l' : n → ℤ)
+def staircaseBlock {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o : r → ℕ) (l' : n → ℤ)
     (η : ℤˣ) (p : ℕ) : Matrix (Fin p) (Fin p) (MvPolynomial (n × r) ℂ) :=
   Matrix.of fun i j : Fin p ↦ ∑ a : n, ∑ c : r,
     if decreasingPosition (η.val • l') a = i ∧ s c = η ∧ o c = j.val then .X (a, c) else 0
@@ -102,7 +104,7 @@ def New.staircaseBlock {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o
 /-- Counting layers. For each sign `η` and size `p < N` take `k η p` layers, with places
 `0, …, p - 1`. The layers of sign `η` that have the place `m η` are those of size `p > m η`. So the
 sum of a weight `w η` over all such layers is the sum of `w η` times their number. -/
-theorem New.sum_sigma_filter_eq_sum_mul_sum_Ioo (N : ℕ) (k : ℤˣ → ℕ → ℕ) (m : ℤˣ → ℕ) (w : ℤˣ → ℤ) :
+theorem sum_sigma_filter_eq_sum_mul_sum_Ioo (N : ℕ) (k : ℤˣ → ℕ → ℕ) (m : ℤˣ → ℕ) (w : ℤˣ → ℤ) :
     ∑ t : (Σ η : ℤˣ, Σ p : Fin N, Fin (k η p)), ∑ i : Fin t.2.1 with m t.1 = i.val, w t.1 =
       ∑ η : ℤˣ, w η * ∑ j ∈ Ioo (m η) N, k η j := by
   have h_card (a p : ℕ) : #{i : Fin p | a = i.val} = if a < p then 1 else 0 := by
@@ -114,7 +116,7 @@ theorem New.sum_sigma_filter_eq_sum_mul_sum_Ioo (N : ℕ) (k : ℤˣ → ℕ →
 
 /-- For injective `l`, number the columns `c` of sign `η` by decreasing `η * l c`: the number `o c`
 of columns of the same sign that come before `c` is a bijection onto an initial segment of `ℕ`. -/
-theorem New.exists_equiv_fin_eq_card_filter_lt {r : Type} [Fintype r] {s : r → ℤˣ}
+theorem exists_equiv_fin_eq_card_filter_lt {r : Type} [Fintype r] {s : r → ℤˣ}
     {l : r → ℤ} (hl : Injective l) {o : r → ℕ}
     (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) (η : ℤˣ) :
     ∃ f : {c : r // s c = η} ≃ Fin (card {c : r // s c = η}),
@@ -127,7 +129,7 @@ theorem New.exists_equiv_fin_eq_card_filter_lt {r : Type} [Fintype r] {s : r →
 
 /-- For injective `l` and a sign `η`, the position of a row in the decreasing order of `η • l` is a
 bijection onto `Fin (card n)`, and the position for `-η` is the reversed one. -/
-theorem New.exists_equiv_decreasingPosition_smul {n : Type} [Fintype n] {l : n → ℤ}
+theorem exists_equiv_decreasingPosition_smul {n : Type} [Fintype n] {l : n → ℤ}
     (hl : Injective l) (η : ℤˣ) :
     ∃ u : n ≃ Fin (Fintype.card n), ∀ a : n,
       decreasingPosition (η.val • l) a = u a ∧ decreasingPosition ((-η).val • l) a = (u a).rev := by
@@ -137,7 +139,7 @@ theorem New.exists_equiv_decreasingPosition_smul {n : Type} [Fintype n] {l : n �
 /-- Layers of opposite signs share no row. Let `x η` be the place of a row among `N` places in the
 order of sign `η`, the order for `-η` being the reverse. Assume that `k 1 i = 0` or `k (-1) j = 0`
 whenever `N < i + j`. If `k η p ≠ 0`, `k μ q ≠ 0`, `x η < p` and `x μ < q`, then `η = μ`. -/
-theorem New.sign_eq_of_ne_zero_of_lt {N : ℕ} {k : ℤˣ → ℕ → ℕ}
+theorem sign_eq_of_ne_zero_of_lt {N : ℕ} {k : ℤˣ → ℕ → ℕ}
     (hk_fit : ∀ i j : ℕ, N < i + j → k 1 i = 0 ∨ k (-1) j = 0) {x : ℤˣ → Fin N}
     (hx : ∀ η : ℤˣ, x (-η) = (x η).rev) {η μ : ℤˣ} {p q : ℕ} (hp : k η p ≠ 0) (hq : k μ q ≠ 0)
     (hxp : x η < p) (hxq : x μ < q) : η = μ := by
@@ -152,7 +154,7 @@ contribution (`hν`). Let `u η` number the rows in the order of `η • l'`, re
 the layer `t = (η, p, copy)` have at place `i` the row `ρ t i`, the one with `u η (ρ t i) = i`, and
 the column `κ t i`, the one of sign `η` with `o (κ t i) = i`. Then `ρ`, `κ` satisfy `New.IsLayering`
 for the rows with weight `ν`, and `κ`, `ρ` for the columns with weight `New.staircaseWeight`. -/
-private theorem New.isLayering_staircase {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+private theorem isLayering_staircase {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
     [DecidableEq n] {s : r → ℤˣ} {γ γ' : ℤ} {ν : n → ℤ} {l : r → ℤ} {l' : n → ℤ} {o : r → ℕ}
     (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) {k : ℤˣ → ℕ → ℕ}
     (hk_fit : ∀ i j : ℕ, card n < i + j → k 1 i = 0 ∨ k (-1) j = 0)
@@ -223,7 +225,7 @@ the column vacuum weight (`γ' + card n` if `s c = -1`, else `γ'`) with the cou
 `s c` containing `c`. Then the product satisfies `New.FockDualPair.IsJointHighest`: it is nonzero,
 harmonic for both groups, highest of weight `ν` for the rows, ordered by `l'`, and highest of weight
 `New.staircaseWeight` for the columns, ordered by `-l`. -/
-theorem New.isJointHighest_prod_det_pow_staircaseWeight {r n : Type} [Fintype r] [DecidableEq r]
+theorem isJointHighest_prod_det_pow_staircaseWeight {r n : Type} [Fintype r] [DecidableEq r]
     [Fintype n] [DecidableEq n] {s : r → ℤˣ} {γ γ' : ℤ} {ν : n → ℤ} {l : r → ℤ} {l' : n → ℤ}
     (hl : Injective l) (hl' : Injective l') {o : r → ℕ}
     (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) (k : ℤˣ → ℕ → ℕ)
@@ -262,8 +264,6 @@ theorem New.isJointHighest_prod_det_pow_staircaseWeight {r n : Type} [Fintype r]
   simp only [ite_and, sum_ite_irrel, sum_const_zero, Fintype.sum_ite_eq, refl_apply]
 
 end Staircase
-
-namespace New
 
 /-!
 ## Edges: archimedean data for theta lifts

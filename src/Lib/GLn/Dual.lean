@@ -753,10 +753,10 @@ lemma HasColumnsBelow.schur_mul_schur (hkp : HasColumnsBelow n N kp) (A : Φ →
     (B : Φ → Matrix N N R) : schur kp A * schur kp B = schur kp fun τ : Φ ↦ A τ * B τ := by
   simp [schur_mul_right hkp.fitsRanks, hkp.schurDetExp_eq_zero]
 
-/-- For weights that are `HasColumnsBelow`, a ring homomorphism `f` from `ℂ` to a field `K` of
-characteristic zero, applied entrywise, commutes with the product at `g = 1`. -/
+/-- For weights that are `HasColumnsBelow`, a ring homomorphism `f` from `ℂ` to a field `K`, applied
+entrywise, commutes with the product at `g = 1`. -/
 lemma map_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
-    (ε : N ⊕ m ≃ n) {K : Type} [Field K] [CharZero K] (y : WeylIndex N kp → ℂ)
+    (ε : N ⊕ m ≃ n) {K : Type} [Field K] (y : WeylIndex N kp → ℂ)
     (η : WeylIndex m km → ℂ) (f : ℂ →+* K) :
     f ∘ cartanProduct ε 1 y η = cartanProduct ε 1 (f ∘ y) (f ∘ η) := by
   ext p
@@ -975,7 +975,6 @@ parameter of `(κ', e')` is minus entry `q` of that of `(κ, e)`. -/
 lemma IsHCParam.hcParameter_rev (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ' e' (-l)) (w : Φ)
     {p q : ℕ} (hpq : p + q + 1 = card n) :
     hcParameter κ' e' (card n) w p = -hcParameter κ e (card n) w q := by
-  classical
   -- Entry `q` of the parameter of `(κ, e)` sits at the index `i` of position `q` for `l`; for
   -- `-l` that index has the reversed position `p`.
   obtain ⟨f, hf⟩ : ∃ f : n ≃ Fin (card n), ∀ a : n,

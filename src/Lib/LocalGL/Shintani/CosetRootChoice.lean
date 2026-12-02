@@ -155,7 +155,6 @@ induction `induceClassFn π ρ h` to `E`. -/
 lemma induceClassFn_mem_virtualChars {Z : Type*} [CommSemiring Z] [Algebra Z ℂ]
     (h_surj : Surjective (π.comp ρ)) (h_virtual : h ∈ virtualChars Z E') :
     induceClassFn π ρ h ∈ virtualChars Z E := by
-  classical
   -- `induceClassFn π ρ h` is a class function: conjugation by `y` is matched by conjugation by an
   -- element `u` of `E'` with the same image in `Γ`.
   have h_class (s y : E) : induceClassFn π ρ h (y * s * y⁻¹) = induceClassFn π ρ h s := by
@@ -451,7 +450,7 @@ open scoped Classical in
 /-- For a choice of roots `r`, let `h` and `g` descend on the coset of `σ` to `f` and `f'` and be
 invariant under conjugation by the kernel of `π`. Then the index of the kernel times the mean of
 `conj h * g` over `E`, taken as zero off the coset of `σ`, is the inner product of `f` and `f'`. -/
-lemma IsRootChoice.index_mul_finMean_eq_classInner [Finite Γ]
+lemma IsRootChoice.index_mul_finMean_eq_classInner
     (R : IsRootChoice π σ j r) {h g : E → ℂ}
     {f f' : G → ℂ} (hh : DescendsOnCoset π σ j h f) (hg : DescendsOnCoset π σ j g f')
     (hh_conj : ∀ s x : E, π x = 1 → h (x * s * x⁻¹) = h s)
@@ -524,7 +523,6 @@ omit [Finite G] in
 private lemma IsRootChoice.conjCount_root (R : IsRootChoice π σ j r) [Fintype G] [DecidableEq G]
     (γ δ : G) :
     conjCount π (r γ) (r δ) = ∑ v : G, if δ = (MulAut.conj v)⁻¹ • γ then 1 else 0 := by
-  classical
   have h_r_inj : Injective r :=
     fun a b h_eq ↦ R.injective (by rw [← R.pow_orderOf a, ← R.pow_orderOf b, h_eq])
   -- only the elements of `j G` contribute, by `IsRootChoice.mem_range_of_conj`
@@ -542,7 +540,7 @@ choices of roots on both sides. If the class function `h` descends to `f`, and t
 `F` is induced from `f` along `ρ₀` in the sense of Frobenius reciprocity (`hF`), then
 `induceClassFn π ρ h` (the index of ker(π∘ρ) times the mean over t of h(t)·#{x ∈ ker π :
 xρ(t)x⁻¹ = s}) descends to `F`. -/
-lemma DescendsOnCoset.induce [Finite Γ]
+lemma DescendsOnCoset.induce
     (R : IsRootChoice π σ j r) (h_class : IsClassFunction h) (ρ₀ : G' → G)
     {j' : G' →* E'} (h_comm : ∀ γ : G', ρ (j' γ) = j (ρ₀ γ)) {f : G' → ℂ} {r' : G' → E'}
     (R' : IsRootChoice (π.comp ρ) σ j' r') (h_lift : DescendsOnCoset (π.comp ρ) σ j' h f)

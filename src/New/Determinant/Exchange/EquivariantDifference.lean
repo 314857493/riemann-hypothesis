@@ -233,6 +233,9 @@ lemma exists_linear_thetaSmall {v' : PairFock E s t'} (hv' : IsSchwartzVector v'
     𝔠.readsAt.star.isTargetBounded hv' hΨ.transpose_mem_schwartzBruhat
   rw [thetaSmall, ← hΛ h_bdd, LinearMap.comp_apply, IsLinearMap.mk'_apply]
 
+variable (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n)
+include hn
+
 /-- Let `rk W = rk V' + rk V` be even and `v` have all moments finite. Let `ν` be the character of
 `𝔠`, `S` its ramified places, and let `thetaLarge W V 𝔠 v Φ` be the theta integral over `[U(V)]` of
 the datum `v` at the infinite places and `Φ` at `S`, as a function on `U(W)`. A same-section pair
@@ -240,7 +243,7 @@ the datum `v` at the infinite places and `Φ` at `S`, as a function on `U(W)`. A
 and `n × b` matrices at `S` whose coset sums `localSection χ` at complementary blocks of each
 invertible `k` differ by the factor `χ (det k)`. On these pairs `thetaLarge Φ` is a linear function
 of `Ψ`. -/
-lemma exists_linear_thetaLarge (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n) {v : PairFock E s t}
+lemma exists_linear_thetaLarge {v : PairFock E s t}
     (hv : IsSchwartzVector v) :
     ∃ T : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E s → ℂ,
       ∀ (Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ)
@@ -278,7 +281,7 @@ lemma exists_linear_thetaLarge (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n) {v : Pai
 /-- Given `c ∈ ℂ` and a linear map `𝒟` that agrees with `thetaLarge Φ - c • thetaSmall Ψ` on every
 same-section pair `(Φ, Ψ)`, `𝒟` is an equivariant lift (`IsEquivariantLift`) on the projection of
 `sameSectionPairs` to its second coordinate. -/
-private lemma isEquivariantLift_thetaLarge_sub_smul (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n)
+private lemma isEquivariantLift_thetaLarge_sub_smul
     {v : PairFock E s t} {v' : PairFock E s t'} (hv : IsSchwartzVector v)
     (hv' : IsSchwartzVector v') (c : ℂ)
     {𝒟 : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E s → ℂ}
@@ -337,7 +340,7 @@ be locally constant with a matched function `Φ`: both are supported on blocks o
 `k`, where their values differ by `𝔠.semilocalChar (det k)`, for the character
 `𝔠.semilocalChar : t ↦ ν (t / t̄)` at `S`. Then `Ψ` lies in `M`, and
 `𝒟 Ψ = thetaLarge Φ - c • thetaSmall Ψ`. -/
-lemma exists_isEquivariantLift_eq_thetaLarge_sub_smul (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n)
+lemma exists_isEquivariantLift_eq_thetaLarge_sub_smul
     {v : PairFock E s t}
     {v' : PairFock E s t'} (hv : IsSchwartzVector v) (hv' : IsSchwartzVector v') (c : ℂ) :
     ∃ (M : Submodule ℂ (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ))

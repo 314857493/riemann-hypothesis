@@ -59,7 +59,7 @@ abbrev lastPair {R : Type} [CommRing R] [StarRing R] {T : 𝔰.Form R} (k : T.G)
   (framePair k).submatrix id (.map (fun _ ↦ 𝔰.top) fun _ ↦ 𝔰.top)
 
 /-- The matrix whose columns are the basis vectors `e*_b` with `b ≥ j`. -/
-noncomputable def eStarCols (R : Type) [CommRing R] (j : Fin (𝔰.ϱ + 2)) :
+noncomputable def eStarCols (R : Type*) [Zero R] [One R] (j : Fin (𝔰.ϱ + 2)) :
     Matrix 𝔰.BesselIndex (IndexNotBelow j) R :=
   (diagonal 1).submatrix id (inr ∘ inr ∘ sumCompl (fun a : Fin 𝔰.ϱ ↦ a.val < j) ∘ inr)
 

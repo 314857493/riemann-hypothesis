@@ -568,6 +568,42 @@ lemma New.Patching.star_heckeEigenvalue_mul_eq (hB : IsUnitary ρ.ρ B)
     _ = t b * z := by simp [ht, z]
 
 omit [NeZero N] [IsSmoothRep ρ.ρ] in
+/-- Let `x` be a spherical Hecke eigenvector, with eigenvalues `t_j`, in a unitary representation of
+`GL_N(E_w)` with invariant scalar product `B`. Let `P` be its Hecke polynomial, `q = w.q`, and let
+the uniformiser `ϖ = uniformizer w` act through the scalar matrix `ϖ · 1`. For complex `y`, `y'`
+with `ȳ y' q = q ^ N`, we have `conj(P(y)) B(x, x) q ^ (N(N − 1)/2) = (−ȳ) ^ N B(ϖx, x) P(y')`. -/
+private lemma New.Patching.star_eval_mul_eq_pow_mul_eval (hB : IsUnitary ρ.ρ B)
+    (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w)) (hP_eq : P = heckePoly w.q N t)
+    (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {y y' : ℂ} (hy : star y * y' * w.q = w.q ^ N)
+    (hq0 : (w.q : ℂ) ≠ 0) :
+    star (P.eval y) * (B x x * w.q ^ N.choose 2) =
+      (-star y) ^ N * B (ρ (.scalar _ (uniformizer w)) x) x * P.eval y' := by
+  -- The symmetry of the roots: compare `star (P y)` with `P y'` term by term.
+  set z : ℂ := B (ρ (.scalar _ (uniformizer w)) x) x
+  simp only [hP_eq, heckePoly, eval_finsetSum, mul_sum, star_sum, sum_mul]
+  -- Term `d` on the left is term `b = N - d` on the right: multiply by `q ^ d`, use
+  -- `star_heckeEigenvalue_mul_eq`.
+  conv_rhs => rw [← sum_flip]
+  refine sum_congr rfl fun d hd ↦ mul_right_cancel₀ (pow_ne_zero d hq0) ?_
+  obtain ⟨b, hN⟩ : ∃ b : ℕ, N = d + b := exists_add_of_le (mem_range_succ_iff.mp hd)
+  have h_exp : N.choose 2 + d.choose 2 + d = b.choose 2 + N * d := by
+    qify [hN, Nat.cast_choose_two]
+    ring
+  simp only [show N - d = b by lia, show N - b = d by lia]
+  calc
+    _ = (-1) ^ d * star y ^ b * (star (t d) * B x x) * w.q ^ (N.choose 2 + d.choose 2 + d) := by
+      simp
+      ring
+    _ = (-1) ^ d * star y ^ b * (t b * z) * (w.q ^ b.choose 2 * (star y * y' * w.q) ^ d) := by
+      rw [star_heckeEigenvalue_mul_eq hB hx ht hN, h_exp, hy, pow_add, pow_mul]
+    _ = _ := by
+      -- the signs: `(-1) ^ (d + b) * (-1) ^ b = (-1) ^ d`
+      have h_sign : (-1 : ℂ) ^ b * (-1) ^ b = 1 := by simp [← mul_pow]
+      rw [hN, eval_mul, eval_C, eval_pow, eval_X, neg_pow (star y)]
+      linear_combination -((-1) ^ d * star y ^ (b + d) * t b * z * (w.q : ℂ) ^ b.choose 2 *
+        y' ^ d * (w.q : ℂ) ^ d) * h_sign
+
+omit [NeZero N] [IsSmoothRep ρ.ρ] in
 /-- Let x ≠ 0 be a spherical Hecke eigenvector in a unitary representation of GL_N(E_w), with Hecke
 polynomial P. The roots of P are symmetric under y ↦ q^(N−1)/ȳ: if ȳ y' q = q^N and P(y') = 0,
 then P(y) = 0. -/
@@ -575,33 +611,11 @@ lemma New.Patching.isRoot_of_star_mul_mul_eq (hB : IsUnitary ρ.ρ B)
     (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w)) (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
     (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {y y' : ℂ} (hy : star y * y' * w.q = w.q ^ N)
     (hy' : P.IsRoot y') : P.IsRoot y := by
-  -- The symmetry of the roots: compare `star (P y)` with `P y'` term by term.
   have hq0 : (w.q : ℂ) ≠ 0 := by simp [w.q_bounds]
   set z : ℂ := B (ρ (.scalar _ (uniformizer w)) x) x
   have h_star_eval :
-      star (P.eval y) * (B x x * w.q ^ N.choose 2) = (-star y) ^ N * z * P.eval y' := by
-    simp only [hP_eq, heckePoly, eval_finsetSum, mul_sum, star_sum, sum_mul]
-    -- Term `d` on the left is term `b = N - d` on the right: multiply by `q ^ d`, use
-    -- `star_heckeEigenvalue_mul_eq`.
-    conv_rhs => rw [← sum_flip]
-    refine sum_congr rfl fun d hd ↦ mul_right_cancel₀ (pow_ne_zero d hq0) ?_
-    obtain ⟨b, hN⟩ : ∃ b : ℕ, N = d + b := exists_add_of_le (mem_range_succ_iff.mp hd)
-    have h_exp : N.choose 2 + d.choose 2 + d = b.choose 2 + N * d := by
-      qify [hN, Nat.cast_choose_two]
-      ring
-    simp only [show N - d = b by lia, show N - b = d by lia]
-    calc
-      _ = (-1) ^ d * star y ^ b * (star (t d) * B x x) * w.q ^ (N.choose 2 + d.choose 2 + d) := by
-        simp
-        ring
-      _ = (-1) ^ d * star y ^ b * (t b * z) * (w.q ^ b.choose 2 * (star y * y' * w.q) ^ d) := by
-        rw [star_heckeEigenvalue_mul_eq hB hx ht hN, h_exp, hy, pow_add, pow_mul]
-      _ = _ := by
-        -- the signs: `(-1) ^ (d + b) * (-1) ^ b = (-1) ^ d`
-        have h_sign : (-1 : ℂ) ^ b * (-1) ^ b = 1 := by simp [← mul_pow]
-        rw [hN, eval_mul, eval_C, eval_pow, eval_X, neg_pow (star y)]
-        linear_combination -((-1) ^ d * star y ^ (b + d) * t b * z * (w.q : ℂ) ^ b.choose 2 *
-          y' ^ d * (w.q : ℂ) ^ d) * h_sign
+      star (P.eval y) * (B x x * w.q ^ N.choose 2) = (-star y) ^ N * z * P.eval y' :=
+    star_eval_mul_eq_pow_mul_eval hB hx hP_eq ht hy hq0
   simpa [hy'.eq_zero, hq0, (hB.pos x hx_ne).ne'] using h_star_eval
 
 /-- Let x ≠ 0 be a spherical Hecke eigenvector in a smooth unitary representation of GL_N(E_w), with
@@ -647,16 +661,18 @@ lemma New.Patching.isRoot_chain_of_norm (hB : IsUnitary ρ.ρ B)
     lia
   lia
 
-/-- Of a chain of roots, U sees only the top root. Let x ≠ 0 be a spherical Hecke eigenvector in a
+/-- Of a chain of roots, U sees only the top root. Let x be a spherical Hecke eigenvector in a
 smooth unitary representation of GL_N(E_w), with Hecke polynomial P, and let U be the Hecke operator
 of diag(ϖ, 1, …, 1) for the group `proIwahori`. If d ≠ 0 and P(X/d) = ∏_{i ≤ k} (X − q^i) · S with S
 dividing R, then x is orthogonal to ((dX − q^k) · R(dX))(U) y for every y fixed by `proIwahori`. -/
 lemma New.Patching.pairing_aeval_heckeCoset_eq_zero (hB : IsUnitary ρ.ρ B)
-    (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w)) (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
+    (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w)) (hP_eq : P = heckePoly w.q N t)
     (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {ϖ : (LocField w)ˣ}
     (hϖ : v ϖ.val = WithZero.exp (-1)) {d : ℂ} (hd : d ≠ 0) {k : ℕ} {R : ℂ[X]}
     (h_chain : HasRootChain P R w.q d⁻¹ (k + 1)) {y : ρ} (hy : y ∈ levelSpace ρ.ρ proIwahori) :
     B x (aeval (heckeCoset ρ.ρ proIwahori (diagGL (mulSingle 0 ϖ)))
       (((X - C (w.q ^ k : ℂ)) * R).comp (C d * X)) y) = 0 := by
+  rcases eq_or_ne x 0 with rfl | hx_ne
+  · simp
   obtain ⟨-, orthogonal⟩ := chain_lemma hB hx hx_ne hP_eq ht hϖ
   exact orthogonal d hd k R h_chain y hy

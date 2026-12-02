@@ -349,13 +349,20 @@ lemma norm_sectionMatrix_le_and_norm_fderiv_le {Z : 𝔰.FrameMatrix} {P r : ℝ
   ⟨(hball Z (mem_ball_self hr)).norm_sectionMatrix_le_pow hP,
     norm_fderiv_sectionMatrix_le hr hP hball⟩
 
+namespace IsBoundedInCell
+
+variable {Z : 𝔰.FrameMatrix} {T : ℝ} (hZ : IsBoundedInCell Z T)
+
+include hZ
+
 section Perturbation
+
+variable {Y : 𝔰.FrameMatrix}
 
 /-- Let `T ≥ 4` and let `Z` lie in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T`
 (`IsBoundedInCell`). Then a matrix `Y` within `T ^ (-6)` of `Z` is invertible, `‖Y⁻¹‖ ≤ 2 T`, and
 `Y⁻¹` is within `2 T ^ (-4)` of `Z⁻¹`. -/
-lemma IsBoundedInCell.isUnit_det_and_norm_inv_le {Z : 𝔰.FrameMatrix} {T : ℝ} {Y : 𝔰.FrameMatrix}
-    (hZ : IsBoundedInCell Z T) (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) :
+lemma isUnit_det_and_norm_inv_le (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) :
     IsUnit Y.det ∧ ‖Y⁻¹‖ ≤ 2 * T ∧ ‖Y⁻¹ - Z⁻¹‖ ≤ 2 * T⁻¹ ^ 4 := by
   -- `Y = Z (1 + Z⁻¹ (Y - Z))` is invertible, and `Y⁻¹ - Z⁻¹ = Y⁻¹ (Z - Y) Z⁻¹` is small.
   rw [mem_ball_iff_norm] at hY
@@ -382,8 +389,7 @@ lemma IsBoundedInCell.isUnit_det_and_norm_inv_le {Z : 𝔰.FrameMatrix} {T : ℝ
 
 /-- If `T > 0` and `Z` lies in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T` (`IsBoundedInCell`),
 then `ν(Z)² = oneSubNormSqInvCorner Z` is at least `T ^ (-2)`. -/
-lemma IsBoundedInCell.inv_sq_le_oneSubNormSqInvCorner {Z : 𝔰.FrameMatrix} {T : ℝ}
-    (hZ : IsBoundedInCell Z T) (hT : 0 < T) : T⁻¹ ^ 2 ≤ oneSubNormSqInvCorner Z :=
+lemma inv_sq_le_oneSubNormSqInvCorner (hT : 0 < T) : T⁻¹ ^ 2 ≤ oneSubNormSqInvCorner Z :=
   (le_sqrt' (by positivity)).1
     (inv_le_of_inv_le₀ (sqrt_pos.2 (oneSubNormSqInvCorner_pos hZ.mem_openCell))
       hZ.inv_sqrt_oneSubNormSqInvCorner_le)
@@ -391,8 +397,7 @@ lemma IsBoundedInCell.inv_sq_le_oneSubNormSqInvCorner {Z : 𝔰.FrameMatrix} {T 
 /-- Write `ν(Z)² = 1 - |ξ(Z)|²` (`oneSubNormSqInvCorner`), with `ξ(Z)` the last diagonal entry of
 `Z⁻¹`. Let `T ≥ 4` and let `Z` lie in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T`
 (`IsBoundedInCell`). Then `(1 - 8 / T ^ 2) ν(Z)² ≤ ν(Y)²` for `Y` within `T ^ (-6)` of `Z`. -/
-lemma IsBoundedInCell.mul_oneSubNormSqInvCorner_le {Z : 𝔰.FrameMatrix} {T : ℝ} {Y : 𝔰.FrameMatrix}
-    (hZ : IsBoundedInCell Z T) (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) :
+lemma mul_oneSubNormSqInvCorner_le (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) :
     (1 - 8 * T⁻¹ ^ 2) * oneSubNormSqInvCorner Z ≤ oneSubNormSqInvCorner Y := by
   -- The corner entry moves by at most `2 / T ^ 4`, while `oneSubNormSqInvCorner Z ≥ 1 / T ^ 2`.
   obtain ⟨-, -, h_diff⟩ := hZ.isUnit_det_and_norm_inv_le hT hY
@@ -411,9 +416,7 @@ lemma IsBoundedInCell.mul_oneSubNormSqInvCorner_le {Z : 𝔰.FrameMatrix} {T : �
 /-- Let `T ≥ 4` and let `Z` lie in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T`
 (`IsBoundedInCell`). Then every `Y` within `T ^ (-6)` of `Z` lies in Ω and satisfies the same bounds
 with `2 T` in place of `T`. -/
-lemma IsBoundedInCell.of_mem_ball {Z : 𝔰.FrameMatrix} {T : ℝ} {Y : 𝔰.FrameMatrix}
-    (hZ : IsBoundedInCell Z T) (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) :
-    IsBoundedInCell Y (2 * T) := by
+lemma of_mem_ball (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) : IsBoundedInCell Y (2 * T) := by
   obtain ⟨hY_unit, hY_inv, -⟩ := hZ.isUnit_det_and_norm_inv_le hT hY
   have hνY_lower : ((2 * T)⁻¹) ^ 2 ≤ oneSubNormSqInvCorner Y := by
     have h_inv : T⁻¹ ^ 2 ≤ 4⁻¹ ^ 2 := by gcongr
@@ -433,8 +436,7 @@ lemma IsBoundedInCell.of_mem_ball {Z : 𝔰.FrameMatrix} {T : ℝ} {Y : 𝔰.Fra
 at least the number `𝔰.n = ϱ + 1` of rows of `Z`. Then `𝗀(Z) / 2 ≤ 𝗀(Y)` for `Y` within `T ^ (-6)`
 of `Z`, where `𝗀(Z) = |det Z|² - |D_ϱ|²` (`gramDiscReal`, with `D_ϱ` the leading minor of order `ϱ`)
 equals `|det Z|² ν(Z)²` for invertible `Z`. -/
-lemma IsBoundedInCell.gramDiscReal_div_two_le {Z : 𝔰.FrameMatrix} {T : ℝ} {Y : 𝔰.FrameMatrix}
-    (hZ : IsBoundedInCell Z T) (hT : 8 ≤ T) (hn : 𝔰.n ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) :
+lemma gramDiscReal_div_two_le (hT : 8 ≤ T) (hn : 𝔰.n ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) :
     gramDiscReal Z / 2 ≤ gramDiscReal Y := by
   -- `Z = (1 - (Y - Z) Y⁻¹) Y` compares the determinants; `ν²` shrinks by at most the factor
   -- `1 - 8 / T ^ 2`.
@@ -470,8 +472,7 @@ end Perturbation
 /-- Let `T ≥ 4` and let `𝔰` be a shape (ϱ, κ, k₀). Let `Z` be a complex `(ϱ+1) × (ϱ+1)` matrix in Ω,
 with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T` (`IsBoundedInCell`). Then `sectionMatrix Z Zᴴ` has
 operator norm at most `T ^ 18`, and its real derivative in `Z` has norm at most `T ^ 25`. -/
-theorem IsBoundedInCell.norm_sectionMatrix_le {Z : 𝔰.FrameMatrix} {T : ℝ}
-    (hZ : IsBoundedInCell Z T) (hT : 4 ≤ T) :
+theorem norm_sectionMatrix_le (hT : 4 ≤ T) :
     ‖sectionMatrix Z Zᴴ‖ ≤ T ^ 18 ∧
       ‖fderiv ℝ (fun Y : 𝔰.FrameMatrix ↦ sectionMatrix Y Yᴴ) Z‖ ≤ T ^ 25 := by
   obtain ⟨h_value, h_deriv⟩ :=
@@ -485,6 +486,8 @@ theorem IsBoundedInCell.norm_sectionMatrix_le {Z : 𝔰.FrameMatrix} {T : ℝ}
   calc 2 * (2 * T) ^ 12 / (T ^ 6)⁻¹ ≤ T * T ^ 18 * T ^ 6 := by
         grw [div_inv_eq_mul, h_two, show 2 ≤ T by linarith]
     _ = T ^ 25 := by ring
+
+end IsBoundedInCell
 
 /-! ## The Gram section and double cosets over the open cell -/
 

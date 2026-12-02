@@ -185,12 +185,12 @@ def BoundsSelmer (ℓ : ℕ) {E : Type} [Field E] [EmbeddedNumberField E]
     length O' (selmerAtPoint ℓ M h ρ S L e x) ≤ addVal O' (P.eval₂ e x)
 
 /-- The restriction of a polynomial to the line `X_j = a_j Y`. -/
-def restrictToLine {O σ : Type} [CommRing O] (a : σ → O) (P : MvPolynomial σ O) : O[X] :=
+def restrictToLine {O σ : Type*} [CommSemiring O] (a : σ → O) (P : MvPolynomial σ O) : O[X] :=
   MvPolynomial.aeval (fun j : σ ↦ Polynomial.C (a j) * Polynomial.X) P
 
 /-- The value at `y` of the restriction of `P` to the line `X_j = a_j Y` is the value of `P` at the
 point `(a_j y)_j`, with coefficients mapped by `e`. -/
-lemma eval₂_restrictToLine {O O' σ : Type} [CommRing O] [CommRing O'] (a : σ → O)
+lemma eval₂_restrictToLine {O O' σ : Type*} [CommSemiring O] [CommSemiring O'] (a : σ → O)
     (P : MvPolynomial σ O) (e : O →+* O') (y : O') :
     (restrictToLine a P).eval₂ e y = P.eval₂ e fun j : σ ↦ e (a j) * y := by
   induction P using MvPolynomial.induction_on <;> simp_all [restrictToLine]

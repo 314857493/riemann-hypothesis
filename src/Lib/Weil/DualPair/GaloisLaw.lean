@@ -143,32 +143,30 @@ private lemma exists_unit_norm_eq_and_idem_mul_eq {R : Set (FinPlace E)} (hR : R
     (x : (Ô E)ˣ) :
     ∃ a : (Ô E)ˣ, (a.val : 𝔸f E) * star (a.val : 𝔸f E) = (x.val : 𝔸f E) * star (x.val : 𝔸f E) ∧
       idem R * a.val = idem R := by
-  -- `cut y` is `1` on `R`, `y ȳ` on `R̄` and `y` elsewhere; it is multiplicative and has
-  -- the same norm as `y`.
+  -- Cut `x` to 1 on `R`, to its norm on the conjugate of `R` and to `x` elsewhere.
   let e : 𝔸f E := idem R
   have h_idem : e * e = e := idem_mul_self R
   have h_idem_star : star e * star e = star e := IsIdempotentElem.star h_idem
   have h_disj : e * star e = 0 := idem_mul_star hR
-  let cut (y : 𝔸f E) : 𝔸f E := e + star e * (y * star y) + (1 - e - star e) * y
-  have h_mem {y : 𝔸f E} (hy : y ∈ Ô E) : cut y ∈ Ô E := by
+  let y : 𝔸f E := x.val
+  let cut : 𝔸f E := e + star e * (y * star y) + (1 - e - star e) * y
+  have h_mem : cut ∈ Ô E := by
+    have hy : y ∈ Ô E := x.val.2
     have he := idem_mem_Ô R
     have he_star := star_mem_Ô he
     exact add_mem (add_mem he (mul_mem he_star (mul_mem hy (star_mem_Ô hy))))
       (mul_mem (sub_mem (sub_mem (one_mem _) he) he_star) hy)
-  have h_norm (y : 𝔸f E) : cut y * star (cut y) = y * star y := by
+  have h_norm : cut * star cut = y * star y := by
     simp only [cut, star_add, star_mul', star_star, star_sub, star_one]
     grind -- uses that `e` and `star e` are orthogonal idempotents
-  have h_mul (y z : 𝔸f E) : cut y * cut z = cut (y * z) := by
-    simp only [cut, star_mul']
-    grind
-  have h_cut_on (y : 𝔸f E) : e * cut y = e := by
+  have h_cut_on : e * cut = e := by
     dsimp only [cut]
     grind
-  have h_inv : cut x.val * cut x⁻¹.val = 1 := by
-    simp only [h_mul, ← Subring.coe_mul, x.mul_inv, Subring.coe_one]
-    simp [cut]
-  exact ⟨.mkOfMulEqOne ⟨_, h_mem x.val.2⟩ ⟨_, h_mem x⁻¹.val.2⟩ (Subtype.ext h_inv),
-    h_norm x.val, h_cut_on x.val⟩
+  -- Its norm is a unit in the integral adeles, so the cut itself is a unit.
+  let a : Ô E := ⟨cut, h_mem⟩
+  have ha : a * star a = x.val * star x.val := Subtype.ext h_norm
+  have h_unit : IsUnit a := isUnit_of_mul_isUnit_left (ha ▸ x.isUnit.mul x.isUnit.star)
+  exact ⟨h_unit.unit, h_norm, h_cut_on⟩
 
 /-- If `R ∩ R̄ = ∅` and `b b̄` is a unit at every finite place, then `b` is the product of an adele
 of norm one and a unit `a` of the ring `Ô` of integral finite adeles that equals 1 at the places of
@@ -373,9 +371,12 @@ lemma map_schrodingerOp_of_map_vacElem {a : 𝔸f E} (hL : V.ScalesTranslations 
     simp [funext_iff, ← map_schrodingerAct_boxIndicator hL.map_selfDualAddChar ha]
   simp [h_sum, h_term, Finset.smul_sum, smul_comm c]
 
+variable (hL : V.ScalesTranslations σ b L)
+include hL
+
 /-- For `R` disjoint from its conjugate, the scale `b` is a unitary adele times a unit of `Ô` that
 is `1` on `R`. -/
-lemma exists_eq_unitary_mul_unit (hL : V.ScalesTranslations σ b L) {R : Set (FinPlace E)}
+lemma exists_eq_unitary_mul_unit {R : Set (FinPlace E)}
     (hR : R.IsConjDisjoint) :
     ∃ (u : unitary (𝔸f E)) (a : (Ô E)ˣ), b = u.val * a.val ∧ idem R * a.val = idem R :=
   exists_unitary_mul_unit hR (v_eq_one_of_map_selfDualAddChar hL.map_selfDualAddChar)
@@ -384,7 +385,7 @@ lemma exists_eq_unitary_mul_unit (hL : V.ScalesTranslations σ b L) {R : Set (Fi
 it keeps the finite part spanned by the translates of the vacuum, turns the translation by `x` into
 that by `b x` there, and `σ` acts on `selfDualAddChar` as multiplication by `b b̄` does. Then `b` is
 a unit of the finite adeles. -/
-lemma isUnit (hL : V.ScalesTranslations σ b L) : IsUnit b := by
+lemma isUnit : IsUnit b := by
   obtain ⟨u, a, rfl, -⟩ := hL.exists_eq_unitary_mul_unit (R := ∅) disjoint_bot_left
   exact isUnit_coe.mul (a.isUnit.map (Ô E).subtype)
 
@@ -394,7 +395,7 @@ by `x` into translation by `b x` there, and `σ` acts on `selfDualAddChar` as mu
 `b b̄` does. Then for a finite point `g` and `f` in the finite part,
 `L (ω(1, g) f) = (σ (Δ g) / Δ g) • ω(1, g) (L f)`, where `Δ = finMultiplier` is the multiplier of
 the Weil representation. This is the Galois law for the finite Weil representation. -/
-theorem map_omega (hL : V.ScalesTranslations σ b L) (g : Gf E n) (hf : f ∈ V.finitePart) :
+theorem map_omega (g : Gf E n) (hf : f ∈ V.finitePart) :
     L (V.ω (1, g) f) = multiplierRatio σ g • V.ω (1, g) (L f) := by
   -- Write `b = u a`; the law holds for `ω(u)⁻¹ L`, and `u` is central.
   obtain ⟨u, a, rfl, -⟩ := hL.exists_eq_unitary_mul_unit (R := ∅) disjoint_bot_left
@@ -408,7 +409,7 @@ theorem map_omega (hL : V.ScalesTranslations σ b L) (g : Gf E n) (hf : f ∈ V.
 from its conjugate. There are a number `c` and a unitary adele `u`, acting as a scalar matrix, with
 `L vacElem = c ω(u) vacElem` and `L (Ψ ⊗ vacElem) = c ω(u) ((σ ∘ Ψ) ⊗ vacElem)` for all `Ψ`
 Schwartz–Bruhat above `R`, where `Ψ ⊗` is `V.schrodingerOp R Ψ`. -/
-theorem exists_map_schrodingerOp (hL : V.ScalesTranslations σ b L) {R : Set (FinPlace E)}
+theorem exists_map_schrodingerOp {R : Set (FinPlace E)}
     (hR : R.IsConjDisjoint) :
     ∃ (c : ℂ) (u : unitary (𝔸f E)),
       L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem ∧

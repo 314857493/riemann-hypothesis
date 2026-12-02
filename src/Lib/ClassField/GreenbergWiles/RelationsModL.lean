@@ -231,33 +231,35 @@ namespace RelationSetting
 
 variable {K R : Type} [Field K] [EmbeddedNumberField K] [CommRing R]
   {M : DiscreteModule R Gal(Ω/K)} {m : ℕ} [NeZero m] (D : RelationSetting M m)
-  {ℓ : ℕ} [Fact ℓ.Prime]
+  {ℓ : ℕ}
 
 variable (M ℓ) in
 /-- The action of the Galois group on `M[ℓ]` and on the `ℓ`-th roots of unity. -/
-def torsionAction : Gal(Ω/K) →* Multiplicative (AddAut (M.torsion ℓ)) × (ZMod ℓ)ˣ :=
+def torsionAction [NeZero ℓ] : Gal(Ω/K) →* Multiplicative (AddAut (M.torsion ℓ)) × (ZMod ℓ)ˣ :=
   ((DistribMulAction.toAddAut _ (M.torsion ℓ)).comp (M.torsion ℓ).ρ.asGroupHom).prod
     (cyclotomicCharMod Ω ℓ)
 
 /-- An element of the kernel of the action on `M[ℓ]` and `μ_ℓ` fixes the `ℓ`-th roots of unity. -/
-lemma cyclotomicCharMod_eq_one_of_mem_ker_torsionAction {g : Gal(Ω/K)}
+lemma cyclotomicCharMod_eq_one_of_mem_ker_torsionAction [NeZero ℓ] {g : Gal(Ω/K)}
     (hg : g ∈ (torsionAction M ℓ).ker) : cyclotomicCharMod Ω ℓ g = 1 :=
   congrArg Prod.snd (MonoidHom.mem_ker.1 hg)
 
 /-- The kernel of the action on `M[ℓ]` and `μ_ℓ` acts trivially on `M[ℓ]`. -/
-lemma trivialOn_ker_torsionAction : (M.torsion ℓ).TrivialOn (torsionAction M ℓ).ker := fun _ hg a ↦
+lemma trivialOn_ker_torsionAction [NeZero ℓ] :
+    (M.torsion ℓ).TrivialOn (torsionAction M ℓ).ker := fun _ hg a ↦
   DFunLike.congr_fun (congrArg (fun p ↦ Multiplicative.toAdd p.1) (MonoidHom.mem_ker.1 hg)) a
 
 /-- If `ℓ ∣ m`, the subgroup `U` of the setting acts trivially on `M[ℓ]` and on the `ℓ`-th roots of
 unity. -/
-lemma le_ker_torsionAction (hm : ℓ ∣ m) : D.subgroup.toSubgroup ≤ (torsionAction M ℓ).ker :=
-  fun g hg ↦
+lemma le_ker_torsionAction [NeZero ℓ] (hm : ℓ ∣ m) :
+    D.subgroup.toSubgroup ≤ (torsionAction M ℓ).ker := fun g hg ↦
   MonoidHom.mem_ker.2 <| Prod.ext (AddEquiv.ext fun a ↦ Subtype.ext (D.apply_eq_of_mem g hg a.val))
     (cyclotomicCharMod_eq_one_of_dvd hm (D.cyclotomicCharMod_eq_one g hg))
 
 /-- If `M[ℓ]` has order `ℓ`, the kernel of the action on `M[ℓ]` and `μ_ℓ` has index prime to `ℓ`:
 the index divides `(ℓ - 1) ^ 2`. -/
-lemma coprime_index_ker_torsionAction [Finite M] (h_card : Nat.card (M.torsion ℓ) = ℓ) :
+lemma coprime_index_ker_torsionAction [Fact ℓ.Prime] [Finite M]
+    (h_card : Nat.card (M.torsion ℓ) = ℓ) :
     ℓ.Coprime (torsionAction M ℓ).ker.index := by
   have hℓ : ℓ.Prime := Fact.out
   have h_mul : Nat.card (Multiplicative (M.torsion ℓ)) = ℓ := h_card
@@ -276,7 +278,6 @@ def allowedTorsion (v : FinPlace K) :
     Submodule R (decompGroup Gal(Ω/K) (D.place v) → M.torsion ℓ) :=
   (D.allowed v).comap ((Submodule.subtype _).compLeft _)
 
-omit [Fact ℓ.Prime] in
 /-- Let `P ⊆ P'` with `P'` finite. A cocycle in `D.cocycles P` killed by `ℓ` takes its values in
 `M[ℓ]`, so there are at most as many of them as Selmer cocycles (`selmerZ1`) of `M[ℓ]` for `P'`:
 cocycles in the local conditions at `S`, zero at complex conjugations and unramified outside
@@ -297,6 +298,8 @@ lemma card_torsionBy_cocycles_le [Finite M] {P P' : Set (FinPlace K)} (hP : P �
       fun g hg ↦ Subtype.ext (h_unram g hg)⟩, h_loc, fun g hg ↦ Subtype.ext (h_conj g hg)⟩
   exact Nat.card_le_card_of_injective (fun z ↦ ⟨lift z, lift_mem z⟩) fun z w h ↦ by
     simpa only [lift, Subtype.ext_iff, funext_iff] using h
+
+variable [Fact ℓ.Prime]
 
 section Procyclic
 

@@ -159,7 +159,9 @@ lemma continuous_baseChangeGf : Continuous (baseChangeGf : Gf E n → Gf E' n) :
 place below `u`. -/
 lemma atPlace_baseChangeGf :
     (baseChangeGf g).atPlace u =
-      GeneralLinearGroup.map (locMap (algebraMap E E') rfl) (g.atPlace (u.below E)) := rfl
+      -- name the place as in `g.atPlace (u.below E)`; read off `rfl` it is a slower `comap`
+      GeneralLinearGroup.map (locMap (u := u.below E) (algebraMap E E') rfl)
+        (g.atPlace (u.below E)) := rfl
 
 /-- Entry `(i, j)` of `g.atPlace w - 1` is entry `(i, j)` of `g - 1` evaluated at `w`. -/
 lemma atPlace_sub_one_apply (i j : n) : ((g.atPlace w).val - 1) i j = (g.val.val - 1) i j w := by
@@ -640,9 +642,7 @@ lemma exists_remaining_places (H : ∀ w ∈ T, w ∉ S ∧ star w ∉ S)
       ext g
       refine forall₂_congr fun u hu ↦ ?_
       rw [hK u hu]
-    rw [← h_level, h_compl]
-    ext g
-    simp only [Subgroup.mem_inf, mem_localLevel, mem_union, or_imp, forall_and]
+    rw [← h_level, h_compl, localLevel_union]
 
 end BaseChangeHeckeFamily
 

@@ -113,12 +113,15 @@ place of the class of `-p ^ e` modulo `q₁` (the identity if this class is not 
 noncomputable def partner (P : Parameters) (s p e : ℕ) (τ : P.Φ s) : P.Φ s :=
   P.placeOfInt s (-p ^ e) * τ
 
+variable {P : Parameters} {s p : ℕ} [Fact p.Prime] [PadicPlace p]
+
+variable (P) in
 /-- Let `p` be non-split in `K = ℚ(√-d)` (`χ_K(p) ≠ 1`) and let `ϖ` have valuation
 `ρ_p = varpiValuation P.d p`, which is `1 / (p² - 1)` if `p` is inert and `1 / (2 p - 2)` if
 `p = d`. Then `c_ϖ π_p` has valuation `1 / (p - 1)`, where `c_ϖ = ϖ ^ (p + 1) / p` and `π_p` is
 `√-d` if `p = d` and `p` otherwise. -/
-lemma norm_pow_succ_div_mul_piPrimeInt (P : Parameters) {p : ℕ} [Fact p.Prime] [PadicPlace p]
-    (hp : chiK P.d p ≠ 1) {ϖ : ℂ_[p]} (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p)) :
+lemma norm_pow_succ_div_mul_piPrimeInt (hp : chiK P.d p ≠ 1) {ϖ : ℂ_[p]}
+    (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p)) :
     ‖ϖ ^ (p + 1) / p * (piPrimeInt P.d : valRingCp p)‖ = p ^ (-(1 / (p - 1)) : ℝ) := by
   -- The valuations of `ϖ ^ (p + 1)`, `1 / p` and `π_p` add up to `1 / (p - 1)`.
   have hp_gt : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
@@ -141,8 +144,8 @@ adjoined, `s` being the level in the tower of these fields. Let `e` be in
 `τ' = -p ^ e τ = P.partner s p e τ` its partner: the product of `τ` with the class of `-p ^ e` in
 the group `Gal(E/K) = (ℤ/q₁)ˣ` of places. Then `τ(α) ^ p ^ e ≡ conj (τ'(α))` modulo `π_p` for `α` in
 `𝓞 E`. -/
-lemma norm_pow_sub_conj_partner_le {P : Parameters} {s p : ℕ} [Fact p.Prime] [PadicPlace p] {e : ℕ}
-    (he : e ∈ partnerExponents P.d p) (τ : P.Φ s) (α : 𝓞 (P.E s)) :
+lemma norm_pow_sub_conj_partner_le {e : ℕ} (he : e ∈ partnerExponents P.d p) (τ : P.Φ s)
+    (α : 𝓞 (P.E s)) :
     ‖ιₚ (Φ τ α) ^ p ^ e - ιₚ (conj (Φ (P.partner s p e τ) α))‖ ≤ ‖ιₚ (piPrime P.d p)‖ := by
   -- Both sides are ring maps to `𝒪 / π_p`. By `forall_map_galOfPlaceInt_eq_pow_iff` it suffices
   -- that they agree at the root of unity, which holds by the choice of the partner, and at `√-d`.
@@ -184,8 +187,8 @@ adjoined, `s` being the level in the tower of these fields. Let `e` be in
 `τ' = -p ^ e τ = P.partner s p e τ` its partner: the product of `τ` with the class of `-p ^ e` in
 the group `Gal(E/K) = (ℤ/q₁)ˣ` of places. Then `conj (τ(y)) ^ p ^ e ≡ τ'(y)` modulo `π_p` for `y` in
 `E` integral at all primes above `p`. -/
-lemma norm_conj_pow_sub_partner_le {P : Parameters} {s p : ℕ} [Fact p.Prime] [PadicPlace p] {e : ℕ}
-    (he : e ∈ partnerExponents P.d p) (τ : P.Φ s) {y : P.E s} (hy : IsIntegralAbove p y) :
+lemma norm_conj_pow_sub_partner_le {e : ℕ} (he : e ∈ partnerExponents P.d p) (τ : P.Φ s)
+    {y : P.E s} (hy : IsIntegralAbove p y) :
     ‖ιₚ (conj (Φ τ y)) ^ p ^ e - ιₚ (Φ (P.partner s p e τ) y)‖ ≤ ‖ιₚ (piPrime P.d p)‖ := by
   -- Write `y = α / N` with `N` prime to `p`, use the congruence for `conj α`, and cancel the unit
   -- `N ^ p ^ e ≡ N`.
@@ -218,8 +221,7 @@ power of the linear form `y† z = ∑ conj (τ(y_c)) z_(τ,c)` is `∑ τ'(y_c)
 `τ' = -p ^ e τ = P.partner s p e τ` is the product of `τ` with the class of `-p ^ e` in the group
 `Gal(E/K) = (ℤ/q₁)ˣ` of places. `μ`, `ν` are the coefficients of the form and of the sum, read as
 integers of `ℂ_p` through the embedding `ιₚ : ℂ → ℂ_p`. -/
-lemma dvd_pow_sub_sum_partner {P : Parameters} {s p : ℕ} [Fact p.Prime] [PadicPlace p] {e : ℕ}
-    {n : Type} [Fintype n] (he : e ∈ partnerExponents P.d p)
+lemma dvd_pow_sub_sum_partner {e : ℕ} {n : Type} [Fintype n] (he : e ∈ partnerExponents P.d p)
     {y : n → P.E s} (hy : ∀ i : n, IsIntegralAbove p (y i))
     {μ ν : P.Φ s × n → valRingCp p} (hμ : ∀ x : P.Φ s × n, (μ x : ℂ_[p]) = ιₚ (dagger y x))
     (hν : ∀ x : P.Φ s × n, (ν x : ℂ_[p]) = ιₚ (Φ (P.partner s p e x.1) (y x.2))) :
@@ -234,24 +236,23 @@ lemma dvd_pow_sub_sum_partner {P : Parameters} {s p : ℕ} [Fact p.Prime] [Padic
   rw [smul_pow, ← sub_smul, smul_eq_C_mul]
   exact (map_dvd C (h_coeff x)).mul_right _
 
+variable (P s) in
 /-- For vectors `u_j` over `E = P.E s` integral above `p`, the linear forms `u_j† z`, whose
 coefficient at `z_(τ,c)` is `conj (τ(u_{j,c}))` read in `ℂ_p` through the embedding `ιₚ` of `ℂ`,
 have integral coefficients. -/
-lemma norm_daggerForms_le_one (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime] [PadicPlace p]
-    {n J : Type} {u : J → n → P.E s}
+lemma norm_daggerForms_le_one {n J : Type} {u : J → n → P.E s}
     (hu : ∀ (j : J) (i : n), IsIntegralAbove p (u j i)) (j : J) (x : P.Φ s × n) :
     ‖(daggerForms u j x : ℂ_[p])‖ ≤ 1 :=
   (hu j x.2).norm_conj_le_one _
 
+variable (P s) in
 /-- Let `E = P.E s` be `K = ℚ(√-d)` (`d = P.d`) with a root of unity of order `q₁ = P.q₁ s`
 adjoined, `s` being the tower level, and let `e` be in `I_p° = partnerExponents P.d p`. Let the
 vectors `u_j` of `Eⁿ`, integral above `p` and each taken `m_j` times, be a resolution of the
 identity: `z = ∑ m_j (u_j† z) u_j`. Then `∑ m_j (u_j† z) ^ p ^ e * (u_j† z)` is the coupling
 `Γ_e = ∑ z_(τ,c) ^ p ^ e * z_(τ',c)` modulo `π_p`. -/
-lemma piPrimeInt_dvd_sum_linearSeries_sub_coupling (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime]
-    [PadicPlace p]
-    {n J : Type} [Fintype n] [Fintype J] {u : J → n → P.E s} {m : J → ℕ} [DecidableEq n]
-    {e : ℕ} (he : e ∈ partnerExponents P.d p)
+lemma piPrimeInt_dvd_sum_linearSeries_sub_coupling {n J : Type} [Fintype n] [Fintype J]
+    {u : J → n → P.E s} {m : J → ℕ} [DecidableEq n] {e : ℕ} (he : e ∈ partnerExponents P.d p)
     (h_res : IsResolution u m) (hu : ∀ (j : J) (i : n), IsIntegralAbove p (u j i))
     {μ : J → P.Φ s × n → valRingCp p}
     (hμ : ∀ (j : J) (x : P.Φ s × n), (μ j x : ℂ_[p]) = daggerForms u j x) :
