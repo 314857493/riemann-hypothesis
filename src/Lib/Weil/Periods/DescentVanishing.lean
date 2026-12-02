@@ -768,7 +768,10 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
     simp [centerCoeff]
   -- The term of `x₀` is `c · ψ_u(x) · vac[α₀ x]` with `c = c₁ c₂ ≠ 0`: the Levi element contributes
   -- the factor `c₁` and moves the frame to `α₀ x`.
-  obtain ⟨c₂, hc₂_ne, h_theta⟩ := h_slice
+  obtain ⟨c₂, hc₂_ne, h_theta⟩ : ∃ c₂ ≠ (0 : ℂ), ∀ y : Matrix n n₁ (𝔸 E),
+      ((stdSpace E Empty).hom V).θ (A.homSlice V ((scaleIdele E).val • y) f) =
+        c₂ * (frameChar T y u * frameWeight y) :=
+    h_slice
   -- `c₁` is the scalar by which the Levi element acts in the mixed model.
   let c₁ : ℂ := ((AutChar.spaceChar (1 : AutChar E) (Fintype.card n)).val m.det : ℂ)⁻¹ *
     (√(ideleAbs m.det) : ℝ) ^ Fintype.card n
