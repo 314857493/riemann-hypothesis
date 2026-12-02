@@ -589,12 +589,14 @@ lemma exists_theta_boxProd_ne_zero :
   rw [← theta_rho, ← boxProd_vacElem (V₁ := V) (V₂ := V') signs_comp_refl, rho_boxProd, h_zero,
     zero_apply]
 
+variable (γ : U V.J) (f : 𝒮 V)
+
 /-- The theta functional is invariant under rational points: θ(ω(γ)f) = θ(f) for every γ in the
 rational unitary group of V and every f in 𝒮(V), where ω is the Weil representation.
 
 A case of Weil's invariance of the theta distribution under rational points, for the unitary group
 of a hermitian space V with a point, with the representation ω and the functional θ on 𝒮(V). -/
-lemma theta_omega_ratEmbed (γ : U V.J) (f : 𝒮 V) : V.θ (V.ω (V.ratEmbed γ) f) = V.θ f := by
+lemma theta_omega_ratEmbed : V.θ (V.ω (V.ratEmbed γ) f) = V.θ f := by
   -- Doubling. The space `V ⊕ V⁻` is split, so `(γ, 1)` fixes its theta functional, and with it
   -- the functionals `θ (· ⊠ y)`. These are multiples of the `θ` of `V`, not all zero.
   obtain ⟨f₀, y, h_ne⟩ := exists_theta_boxProd_ne_zero V V.neg
@@ -606,7 +608,7 @@ lemma theta_omega_ratEmbed (γ : U V.J) (f : 𝒮 V) : V.θ (V.ω (V.ratEmbed γ
 
 /-- A rational point γ acts on a datum f, read as the function f(x) = θ(ϱ(x)f) of the adelic vector
 x, by substitution: (ω(γ)f)(x) = f(γ⁻¹x). -/
-lemma omega_ratEmbed_apply (γ : U V.J) (f : 𝒮 V) (x : n → 𝔸 E) :
+lemma omega_ratEmbed_apply (x : n → 𝔸 E) :
     V.ω (V.ratEmbed γ) f x = f ((V.ratEmbed γ)⁻¹.adeleMatrix *ᵥ x) := by
   rw [← theta_rho, ← theta_rho, ← theta_omega_ratEmbed γ (V.ϱ _ f), omega_rho]
   simp [← G.adeleMatrix_mul]
