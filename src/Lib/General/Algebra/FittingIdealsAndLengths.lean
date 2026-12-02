@@ -594,10 +594,14 @@ lemma fittingIdeal.sup_smul_top_le {I : Ideal R} :
   have h_det : det B - det (of n) ∈ I := Ideal.Quotient.eq.1 (by simp [det_apply', ← h_row, h_zero])
   exact mem_sup.2 ⟨det (of n), subset_span ⟨of n, hn, rfl⟩, _, h_det, add_sub_cancel _ _⟩
 
+section SmulMem
+
+variable {r : R} {v : ι → R} (h_smul : r • v ∈ N)
+include h_smul
+
 /-- If `r • v ∈ N` and each row of the square matrix `s` lies in `N` or is equal to `v`, then
 `r * det s` lies in the Fitting ideal of `N`. -/
-lemma mul_det_mem_fittingIdeal {r : R} {v : ι → R} (h_smul : r • v ∈ N) {s : Matrix ι ι R}
-    (hs : ∀ i : ι, s i ∈ N ∨ s i = v) :
+lemma mul_det_mem_fittingIdeal {s : Matrix ι ι R} (hs : ∀ i : ι, s i ∈ N ∨ s i = v) :
     r * det s ∈ fittingIdeal N := by
   by_cases! h_all : ∀ a : ι, s a ∈ N
   · exact Ideal.mul_mem_left _ r (subset_span ⟨s, h_all, rfl⟩)
@@ -618,7 +622,7 @@ lemma mul_det_mem_fittingIdeal {r : R} {v : ι → R} (h_smul : r • v ∈ N) {
 
 This is a case of the inclusion `Fitt(M') * Fitt(M'') ≤ Fitt(M)` for an exact sequence
 `M' → M → M'' → 0`: here `M' = R / (r)` maps to `M = R^ι / N` by `1 ↦ v`. -/
-lemma fittingIdeal.mul_mem_of_smul_mem {r : R} {v : ι → R} (h_smul : r • v ∈ N) :
+lemma fittingIdeal.mul_mem_of_smul_mem :
     ∀ d ∈ fittingIdeal (N ⊔ R ∙ v), r * d ∈ fittingIdeal N :=
   (span_le (p := comap (.mulLeft R r) (fittingIdeal N))).2 <|
     Set.forall_mem_image.2 fun B hB ↦
@@ -626,6 +630,8 @@ lemma fittingIdeal.mul_mem_of_smul_mem {r : R} {v : ι → R} (h_smul : r • v 
         (s := (N : Set (ι → R)) ∪ {v}) LinearMap.proj
         (fun i ↦ by simpa only [← N.sup_span] using hB i)
         fun _ hs ↦ mul_det_mem_fittingIdeal h_smul hs
+
+end SmulMem
 
 /-- Let `I` be a finite ordered set of indices. Suppose that for each `j ∈ I`, every submodule
 `K ≥ N` that contains the `v i` with `i ∈ I`, `i < j` also contains `r j • v j`. Then there is
