@@ -476,7 +476,7 @@ lemma IsDisintegration.unique {l l' : skewAdjoint A → Measure (ι → A)}
   let : ∀ b, IsFiniteMeasureOnCompacts (l b) := hl.isFiniteMeasureOnCompacts
   let : ∀ b, IsFiniteMeasureOnCompacts (l' b) := hl'.isFiniteMeasureOnCompacts
   -- Retract the ambient ring onto its skew elements so both formulas have the same base.
-  obtain ⟨proj, hproj, hfix⟩ := (isClosed_skewAdjoint (A := A)).measurableSet.exists_measurable_proj
+  obtain ⟨proj, _, hfix⟩ := (isClosed_skewAdjoint (A := A)).measurableSet.exists_measurable_proj
     ⟨0, (skewAdjoint A).zero_mem⟩
   have disintegrates {m : skewAdjoint A → Measure (ι → A)} (hm : IsDisintegration μ T m)
       (F : skewAdjoint A × (ι → A) → ℝ≥0∞) (hF : Measurable F) :
