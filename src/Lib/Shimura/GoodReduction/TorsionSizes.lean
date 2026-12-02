@@ -348,7 +348,7 @@ lemma _root_.New.IsAppellHumbert.pow_four_mul_mem_span_thetaShift (hB : IsAppell
   obtain rfl | hg0 := eq_or_ne g 0
   · simp [hn]
   have hg₂ : (g ∘ ((2 : ℂ) • ·)) ^ n ∈ ((4 * n) • B).thetaSpace (χ ^ (4 * n)) := by
-    obtain ⟨h_diff, h_per⟩ := hg
+    obtain ⟨_, h_per⟩ := hg
     refine ⟨by fun_prop, fun l hl z ↦ ?_⟩
     -- both multipliers `χ (2 l) ^ n` and `χ l ^ (4 * n)` are `1`; the exponents agree
     have h1 : χ (2 • l) ^ n = 1 := hχn _ (nsmul_mem hl 2)
