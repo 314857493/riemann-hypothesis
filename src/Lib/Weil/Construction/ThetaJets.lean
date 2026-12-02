@@ -238,17 +238,21 @@ lemma finiteImage_smul_apply (c : E) (j : n) :
     finiteImage (c • γ) j = algebraMap E (𝔸f E) c * finiteImage γ j := by
   simp [finiteImage, mul_left_comm]
 
+section ProductFormula
+
+variable {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
+  (hb : ∀ (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n),
+    b u x = conj (Φ x.1 (WeilData.traceOne : E)) * u x)
+  {B : RealComplexForm (InfinitePlace E × n → ℂ)}
+  (hB : ∀ l z : InfinitePlace E × n → ℂ, B l z = star l ⬝ᵥ z)
+include hb hB
+
 /-- For a CM field `E` with `WeilData E`, a finite index type `n`, a rational vector `γ` in `Eⁿ`,
 a real-complex form `B` with `B l z = star l ⬝ᵥ z`, and a continuous linear map `b` multiplying
 each coordinate at an infinite place `τ` by `conj (Φ τ t)`, where `Φ τ` is the embedding of `E` at
 `τ` and `t = WeilData.traceOne`, the canonical multiplier of `B` and `b` at `-realImage γ` equals
 the real Heisenberg cocycle `(realHeisenberg fun _ ↦ 1).β (realImage (t • γ)) (realImage γ)`. -/
-private lemma canonicalMultiplier_neg_realImage_eq_realHeisenberg_beta
-    {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
-    (hb : ∀ (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n),
-      b u x = conj (Φ x.1 (WeilData.traceOne : E)) * u x)
-    {B : RealComplexForm (InfinitePlace E × n → ℂ)}
-    (hB : ∀ l z : InfinitePlace E × n → ℂ, B l z = star l ⬝ᵥ z) :
+private lemma canonicalMultiplier_neg_realImage_eq_realHeisenberg_beta :
     canonicalMultiplier B b (-realImage γ) =
       (realHeisenberg fun _ ↦ 1).β (realImage ((traceOne : E) • γ)) (realImage γ) := by
   set S : ℂ := ∑ p : InfinitePlace E × n,
@@ -272,11 +276,7 @@ the conjugate of `τ(t)`, with `t = traceOne`. The semicharacter `ψ₀(t x* x /
 `ψ₀ = selfDualAddChar E`, at the finite image `x` of `γ` is the inverse of the canonical multiplier
 `y ↦ exp(π i B.riemannForm (b y) y)` of `B` and `b` at minus the real image, by the product formula
 for the cocycle `β(t γ, γ)`. -/
-lemma semichar_finiteImage {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
-    (hb : ∀ (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n),
-      b u x = conj (Φ x.1 (WeilData.traceOne : E)) * u x)
-    {B : RealComplexForm (InfinitePlace E × n → ℂ)}
-    (hB : ∀ l z : InfinitePlace E × n → ℂ, B l z = star l ⬝ᵥ z) :
+lemma semichar_finiteImage :
     semichar (finiteImage γ) = (canonicalMultiplier B b (-realImage γ))⁻¹ := by
   -- The adelic cocycle is trivial on the rational vectors `t • γ` and `γ`, and it is the product
   -- of the real and the finite cocycle; these two are the factors of the statement.
@@ -295,6 +295,8 @@ lemma semichar_finiteImage {b : (InfinitePlace E × n → ℂ) →L[ℂ] Infinit
       beta_vecAtPoint_eq_one (stdSpace E n) ((traceOne : E) • γ) γ
   rw [real_part, finite_part]
   exact eq_inv_of_mul_eq_one_right h_product
+
+end ProductFormula
 
 end New
 
