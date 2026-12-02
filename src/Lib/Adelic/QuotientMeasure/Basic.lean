@@ -118,10 +118,6 @@ lemma isCutoff_chosenCutoff [h_cutoff : HasCutoff ν X] :
     IsCutoff ν (chosenCutoff ν : X → ENNReal) :=
   Classical.epsilon_spec h_cutoff.out
 
-/-- Shortcut: the `MulAction` instance of a subgroup `N` on its ambient group `G`. -/
-@[to_additive]
-instance (priority := high) mulActionSubgroupSelf : MulAction N G := inferInstance
-
 /-- Shortcut: the `SMul` instance of a subgroup `N` on its ambient group `G`. -/
 @[to_additive]
 instance (priority := high) smulSubgroupSelf : SMul N G := inferInstance
