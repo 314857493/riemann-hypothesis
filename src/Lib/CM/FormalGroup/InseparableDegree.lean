@@ -145,7 +145,8 @@ variable [PrimeSevenModEight d]
 /-- The Taylor series `x = y ^ 2 + ⋯` of `C.translatedX` has the reduced order (the order in `y`
 modulo the maximal ideal) two. -/
 lemma reducedOrder_translatedX : C.reducedOrder (taylorVia ιₚ C.translatedX) = 2 := by
-  apply C.reducedOrder_eq_of_norm_coeff_eq_one C.taylorVia_translatedX_mem_integralSeriesRing (n := 2)
+  apply C.reducedOrder_eq_of_norm_coeff_eq_one
+    C.taylorVia_translatedX_mem_integralSeriesRing (n := 2)
   · exact nat_le_order_iff.2 (X_pow_dvd_iff.1 C.X_sq_dvd_taylorVia_translatedX)
   · simp [C.coeff_two_taylorVia_translatedX]
 
