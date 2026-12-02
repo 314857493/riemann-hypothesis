@@ -598,6 +598,10 @@ lemma integral_mul_polyMatrixCoeff_paddedMinorProd {o : D.CarrierIndex → ℤ}
   simp only [h_integrand] at h_int ⊢
   simpa [m₁, m₂, m₃] using h_hol.integral_mul_conj_holMinorsPi ho h_dom₃ h_int
 
+section ApproxTarget
+
+variable (g₁ : New.G D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ))
+
 /-- Let `g₁` be a peak of the carrier form and `A` a continuous function on `GInf D.E (1 ⊕ᵥ -1)`
 with `‖A h'‖ ≤ c * maxOpNorm h' ^ (6 * nStar D)`. Then the carrier form at `g₁ * (h', 1)` times
 `A h'` times `holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'` is integrable over
@@ -605,7 +609,6 @@ with `‖A h'‖ ≤ c * maxOpNorm h' ^ (6 * nStar D)`. Then the carrier form at
 `2 * ‖carrierForm D.E D.m g₁‖ * c * D.b ^ nStar D` times the integral of
 `‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2`. -/
 private lemma integral_peak_mul_holMinorsPi
-    (g₁ : New.G D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ))
     (hg₁ : IsPeak (carrierForm D.E D.m) g₁)
     {A : GInf D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ) → ℂ} {c : ℝ}
     (hA : Continuous A) (hA_le : ∀ h', ‖A h'‖ ≤ c * maxOpNorm h' ^ (6 * nStar D)) :
@@ -634,12 +637,13 @@ private lemma integral_peak_mul_holMinorsPi
 `carrierForm D.E D.m (g₁ * (h', 1))` times the matrix coefficient `polyMatrixCoeff` of
 `paddedMinorProd j` (with weights `fun _ ↦ D.m` and `fun w ↦ D.m - #(DetIndex j w)`) at
 `(h', (G.sum ((h, 1), 1)).1)` and `holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'`. -/
-private noncomputable def approxTarget (g₁ : New.G D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ))
-    (h : GInf D.E (D.signsW j)) : ℂ :=
+private noncomputable def approxTarget (h : GInf D.E (D.signsW j)) : ℂ :=
   ∫ h', carrierForm D.E D.m (g₁ * (h', 1)) *
     polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) (fun _ ↦ D.m) (fun w ↦ D.m - card (DetIndex j w))
       (paddedMinorProd j) h' (G.sum ((h, 1), 1)).1 *
     holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'
+
+end ApproxTarget
 
 /-- For data `D : Data P`, let `j : D.LiftIndex`, let `o : D.CarrierIndex → ℤ` be a
 positive-first ordering for `1 ⊕ᵥ -1`, and suppose `carrierForm D.E D.m` lies in
