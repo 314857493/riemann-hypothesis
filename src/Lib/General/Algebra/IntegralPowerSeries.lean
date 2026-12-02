@@ -66,15 +66,20 @@ open MvPowerSeries PowerSeries
 
 namespace New
 
+section LinearSeries
+
+variable {ι R : Type*} [Fintype ι] [CommSemiring R]
+
 /-- The linear form ∑ c_i z_i, as a power series in the variables z_i. -/
-noncomputable def linearSeries {ι R : Type*} [Fintype ι] [CommSemiring R] (c : ι → R) :
-    MvPowerSeries ι R :=
+noncomputable def linearSeries (c : ι → R) : MvPowerSeries ι R :=
   ∑ i : ι, c i • MvPowerSeries.X i
 
 /-- Scaling the coefficients of a linear form scales its power series by the same scalar. -/
-lemma linearSeries_smul {ι R : Type*} [Fintype ι] [CommSemiring R] (a : R) (c : ι → R) :
+lemma linearSeries_smul (a : R) (c : ι → R) :
     linearSeries (a • c) = a • linearSeries c := by
   simp [linearSeries, Finset.smul_sum, mul_smul]
+
+end LinearSeries
 
 /-- Summing the coefficients of finitely many linear forms sums their power series. -/
 lemma linearSeries_sum {ι J R : Type*} [Fintype ι] [CommSemiring R] (s : Finset J) (c : J → ι → R) :
