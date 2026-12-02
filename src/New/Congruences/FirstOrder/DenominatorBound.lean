@@ -477,12 +477,15 @@ lemma exists_dvd_prime_pow_succ {ℓ : ℕ} [ThePrime ℓ] {b : EllAdicIntegers}
   have coe_eq (a : EllAdicIntegers) : a.val = algebraMap EllAdicIntegers (PadicAlgCl ℓ) a := rfl
   exact ⟨ν, dvd_iff_ellVal_le.mpr (hν.le.trans (by simp [coe_eq]))⟩
 
+section LiftSpan
+
+variable {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+
 /-- The character `normalizingAvatar O` is unramified away from `ℓ`, so it is trivial at the tame
 generator of a place `A` over `w ∤ ℓ`. -/
-lemma normalizingAvatar_tameGenerator {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ]
-    [PadicIso ℓ]
-    {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] (O : DescentPair D.E r n)
-    {w : FinPlace D.E} {A : ClosurePlace} (hA : IsPlaceOver A w) (hw : ↑ℓ ∉ w.asIdeal) :
+lemma normalizingAvatar_tameGenerator {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    (O : DescentPair D.E r n) {w : FinPlace D.E} {A : ClosurePlace} (hA : IsPlaceOver A w)
+    (hw : ↑ℓ ∉ w.asIdeal) :
     (normalizingAvatar O hA.tameGenerator : PadicAlgCl ℓ) = 1 := by
   rw [normalizingAvatar_eq_of_isFrob_inv hA hw 0 (inv_mem hA.tameGenerator.prop), pow_zero]
 
@@ -501,9 +504,8 @@ the `N x`, and the traces of the relations, with polynomials `e j` of value `1` 
 family `x ↦ det (1 - N x g)` into `𝒥`, has on `𝓧` no monomial properly dividing `∏ X j`, and has at
 `x₀` a coefficient `d` of `∏ X j` with `D.chosenGroupOrder ^ 2 * d` of valuation at most
 `liftValuationBound ℓ O ram sel`. -/
-lemma exists_isCommonRibetElement_ellVal_le {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ]
-    [PadicIso ℓ] {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
-    {O : DescentPair D.E r n} {ϑ : D.Twist}
+lemma exists_isCommonRibetElement_ellVal_le {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    [DecidableEq n] {O : DescentPair D.E r n} {ϑ : D.Twist}
     {c : ∀ i : O.ChosenIndex, (ResField (O.chosenPlace i))[X]} (hc : IsLiftSetting O c ϑ)
     {ram : ENNReal} (hϑ : IsAuxTwist (badPlaces D ℓ) ϑ.Q ϑ.invAvatar ram)
     {J : Type} [Fintype J] [LinearOrder J] {ν h : ℕ} {w : J → FinPlace D.E} {tame φ : J → AbsGal D}
@@ -555,10 +557,8 @@ that are not weak lifts (weak lift: all characteristic polynomials have the root
 `D.chosenGroupOrder • D.chosenGroupOrder • B.diagOp s y` is integral. Here `B.diagOp s` scales each
 system `x` by `s x`, and `D.chosenGroupOrder` is the product of the orders of general linear groups
 over the chosen residue fields. -/
-lemma exists_ellVal_le_and_diagOp_mem_ellIntegralForms {P : Parameters} {D : Data P} {ℓ : ℕ}
-    [ThePrime ℓ]
-    [PadicIso ℓ] {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] [Nonempty n]
-    {O : DescentPair D.E r n} {ϑ : D.Twist}
+lemma exists_ellVal_le_and_diagOp_mem_ellIntegralForms {r n : Type} [Fintype r] [DecidableEq r]
+    [Fintype n] [DecidableEq n] [Nonempty n] {O : DescentPair D.E r n} {ϑ : D.Twist}
     {c : ∀ i : O.ChosenIndex, (ResField (O.chosenPlace i))[X]} (hc : IsLiftSetting O c ϑ)
     {ram : ENNReal} (hϑ : IsAuxTwist (badPlaces D ℓ) ϑ.Q ϑ.invAvatar ram)
     {𝓧 : Set (Isotypic (stdSpace D.E n) (O.columnCount, O.detExp))} {sel : ENNReal}
@@ -663,10 +663,9 @@ polynomial operator, evaluated at the number `O.liftHeckeRoot w` (the inverse of
 norm of `w` and `υ` the Frobenius value of `O.charW`), kills every nonzero form `v` of base level
 that lies in a system `x` which is a weak lift: at every Galois element the characteristic
 polynomial of the normalised representation of `x` has the root `1`. -/
-lemma exists_heckePolyOnForms_eq_zero {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ]
-    [PadicIso ℓ] {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
-    {O : DescentPair D.E r n} (B : BaseLevel (stdSpace D.E n) (O.columnCount, O.detExp)
-      D.chosenGroupOrder) :
+lemma exists_heckePolyOnForms_eq_zero {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    [DecidableEq n] {O : DescentPair D.E r n}
+    (B : BaseLevel (stdSpace D.E n) (O.columnCount, O.detExp) D.chosenGroupOrder) :
     ∃ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure),
       ∀ (x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)) (v : O.FormV),
       v.toSmoothForm ∈ x.val ⊓ B.formsOfLevel ![] →
@@ -705,8 +704,8 @@ operator at its lift Hecke root `O.liftHeckeRoot`, the value expected of a lift,
 split place `w` this operator kills the nonzero isotypic forms in the range of `typeProjection O c`
 that lie outside `M`, then `typeProjection O c` takes the component of `y` orthogonal to `Z` into
 `M`. -/
-lemma typeProjection_sub_starProjection_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r]
-    [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair D.E r n}
+lemma typeProjection_sub_starProjection_mem {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    [DecidableEq n] {O : DescentPair D.E r n}
     {c : ∀ i : O.ChosenIndex, (ResField (O.chosenPlace i))[X]}
     {E : MonoidAlgebra ℂ (O.ChosenGL r)} {Z M : Submodule ℂ O.FormV} {y : O.FormV}
     (hZ_hecke : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (ξ : ℂ),
@@ -755,10 +754,9 @@ lemma typeProjection_sub_starProjection_mem {P : Parameters} {D : Data P} {r n :
 /-- A lift generator of `Z`: a form in `Z`, in the range of an apt projection inside the image of
 `E`, that lifts a system with a main summand whose twist by `ϑ.invAvatar` has a Selmer group with
 divisible coefficients of length at most `sel` (`HasDivisibleSelmerLengthLe`). -/
-structure IsLiftGenerator {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
-    (ϑ : D.Twist) {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
-    (O : DescentPair D.E r n) (E : MonoidAlgebra ℂ (O.ChosenGL r)) (Z : Submodule ℂ O.FormV)
-    (sel : ENNReal) (y : O.FormV) : Prop where
+structure IsLiftGenerator (ϑ : D.Twist) {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    [DecidableEq n] (O : DescentPair D.E r n) (E : MonoidAlgebra ℂ (O.ChosenGL r))
+    (Z : Submodule ℂ O.FormV) (sel : ENNReal) (y : O.FormV) : Prop where
   /-- The form lies in `Z`. -/
   mem : y ∈ Z
   /-- The form is in the range of `typeProjection O c` for a type `c` in lift setting, inside the
@@ -776,10 +774,10 @@ structure IsLiftGenerator {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime �
 
 /-- A lift generator for the bound `sel` on the length of its Selmer group is one for every larger
 bound. -/
-lemma IsLiftGenerator.mono {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
-    {ϑ : D.Twist} {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
-    {O : DescentPair D.E r n} {E : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV}
-    {sel sel' : ENNReal} {y : O.FormV} (hy : IsLiftGenerator ϑ O E Z sel y) (h_le : sel ≤ sel') :
+lemma IsLiftGenerator.mono {ϑ : D.Twist} {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    [DecidableEq n] {O : DescentPair D.E r n} {E : MonoidAlgebra ℂ (O.ChosenGL r)}
+    {Z : Submodule ℂ O.FormV} {sel sel' : ENNReal} {y : O.FormV}
+    (hy : IsLiftGenerator ϑ O E Z sel y) (h_le : sel ≤ sel') :
     IsLiftGenerator ϑ O E Z sel' y := by
   obtain ⟨z, hz, R, V, hR, hμ, γ, h_sel⟩ := hy.exists_hasLiftHeckePolynomial
   exact ⟨hy.mem, hy.exists_type, z, hz, R, V, hR, hμ, γ, h_sel.mono h_le⟩
@@ -787,8 +785,8 @@ lemma IsLiftGenerator.mono {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime �
 /-- A lift (`O.HasLiftHeckePolynomial`: a form whose Hecke polynomials are those of the lift of some
 eigenvalues `z`) is an eigenvector of every Hecke polynomial operator, so the span of a set of lifts
 is stable under these operators. -/
-lemma span_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P} {r n : Type}
-    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair D.E r n}
+lemma span_mem_invtSubmodule_heckePolyOnForms {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    [DecidableEq n] {O : DescentPair D.E r n}
     {S : Set O.FormV} (hS : ∀ y ∈ S, ∃ z : FinPlace D.E → ℕ → ℂ, O.HasLiftHeckePolynomial y z)
     (w : FinPlace D.E) (hw : star w ≠ w) (hw_off : w ∉ O.places.conjClosure) (ξ : ℂ) :
     span ℂ S ∈ (O.heckePolyOnForms (w := w) hw hw_off ξ).invtSubmodule := by
@@ -804,11 +802,10 @@ lemma span_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P} {r n
 rank-`r` main summand whose twisted Selmer group has length at most `sel`. Then for every `c`,
 either `typeProjection O c` kills `v`, or `v` lies in its range and is a nonzero form of some system
 `x`, a space of forms with given Hecke eigenvalues. -/
-lemma IsLiftGenerator.typeProjection_eq_zero_or_mem_range {P : Parameters} {D : Data P} {ℓ : ℕ}
-    [ThePrime ℓ] [PadicIso ℓ] {ϑ : D.Twist} {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
-    [DecidableEq n]
-    {O : DescentPair D.E r n} {E : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV}
-    {sel : ENNReal} {v : O.FormV} (hv : IsLiftGenerator ϑ O E Z sel v)
+lemma IsLiftGenerator.typeProjection_eq_zero_or_mem_range {ϑ : D.Twist} {r n : Type} [Fintype r]
+    [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair D.E r n}
+    {E : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV} {sel : ENNReal} {v : O.FormV}
+    (hv : IsLiftGenerator ϑ O E Z sel v)
     (c : ∀ i : O.ChosenIndex, (ResField (O.chosenPlace i))[X]) :
     typeProjection O c v = 0 ∨
       v ∈ (typeProjection O c).range ∧
@@ -849,10 +846,10 @@ for weights `wt` (`IsMainSummandLike`): the trace of the normalised representati
 cyclotomic character (`HasLiftTrace`). For some Galois element `γ` that acts on a lattice in the
 twist by the scalar `y`, the Selmer group with divisible coefficients of the twist, with auxiliary
 places `ϑ.Q`, has length at most `sel`. -/
-lemma IsLiftGenerator.exists_isMainSummandLike {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ]
-    [PadicIso ℓ] {ϑ : D.Twist} {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
-    [Nonempty n] {O : DescentPair D.E r n} {E : MonoidAlgebra ℂ (O.ChosenGL r)}
-    {Z : Submodule ℂ O.FormV} {sel : ENNReal} {v : O.FormV} (hv : IsLiftGenerator ϑ O E Z sel v)
+lemma IsLiftGenerator.exists_isMainSummandLike {ϑ : D.Twist} {r n : Type} [Fintype r]
+    [DecidableEq r] [Fintype n] [DecidableEq n] [Nonempty n] {O : DescentPair D.E r n}
+    {E : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV} {sel : ENNReal} {v : O.FormV}
+    (hv : IsLiftGenerator ϑ O E Z sel v)
     {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)} (hvx : IsNonzeroIn v x) :
     ∃ (wt : (D.E →+* ℂ) → Multiset ℤ) (R : GalRep ℓ D.E r),
       IsMainSummandLike (n := r) D O.rankDiff wt R ∧
@@ -871,20 +868,15 @@ of the level of the pair `O`, and let `ξ` be any complex number. The Hecke poly
 `Z`, of a type compatible with the twist `ϑ` (a lift setting) whose forms all lie in the image of
 `E`, that lift Hecke eigenvalues of a rank-`r` main summand whose twist has a Selmer group of length
 at most `sel`. -/
-lemma span_isLiftGenerator_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P}
-    {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {ϑ : D.Twist} {r n : Type} [Fintype r] [DecidableEq r]
-    [Fintype n] [DecidableEq n] {O : DescentPair D.E r n} {E : MonoidAlgebra ℂ (O.ChosenGL r)}
-    {Z : Submodule ℂ O.FormV} {sel : ENNReal} (w : FinPlace D.E) (hw : star w ≠ w)
-    (hw_off : w ∉ O.places.conjClosure) (ξ : ℂ) :
+lemma span_isLiftGenerator_mem_invtSubmodule_heckePolyOnForms {ϑ : D.Twist} {r n : Type}
+    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair D.E r n}
+    {E : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV} {sel : ENNReal}
+    (w : FinPlace D.E) (hw : star w ≠ w) (hw_off : w ∉ O.places.conjClosure) (ξ : ℂ) :
     span ℂ {y : O.FormV | IsLiftGenerator ϑ O E Z sel y} ∈
       (O.heckePolyOnForms (w := w) hw hw_off ξ).invtSubmodule := by
   refine span_mem_invtSubmodule_heckePolyOnForms (fun y hy ↦ ?_) w hw hw_off ξ
   obtain ⟨z, hz, -⟩ := IsLiftGenerator.exists_hasLiftHeckePolynomial hy
   exact ⟨z, hz⟩
-
-section LiftSpan
-
-variable {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
 
 /-- For every tuple `c` of types, the action `typeProjection O c` on forms of the idempotent of `c`
 preserves the span of the lift generators (`IsLiftGenerator`): the forms in `Z`, of a type
