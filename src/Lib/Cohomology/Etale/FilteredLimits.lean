@@ -1,16 +1,19 @@
 module
 
-public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
-public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Images
-public import Mathlib.CategoryTheory.Limits.Preserves.Over
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Over
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
-public import Mathlib.CategoryTheory.Subfunctor.Subobject
-public import Mathlib.CategoryTheory.WithTerminal.Lemmas
-public import Mathlib.Tactic.Linter.HaveILetI
-public import Mathlib.Tactic.Polynomial.Basic
-public import Lib.Cohomology.Etale.DenseSubfunctors
+import Mathlib.Algebra.Category.Grp.AB
+import Mathlib.Algebra.Category.Grp.Zero
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Images
+import Mathlib.CategoryTheory.Limits.Preserves.Over
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Over
+import Mathlib.CategoryTheory.Subfunctor.Subobject
+import Mathlib.CategoryTheory.WithTerminal.Lemmas
+import Mathlib.Order.CompletePartialOrder
+import Mathlib.Tactic.Linter.HaveILetI
+public import Lib.Cohomology.Etale.BijectiveComparisons
+import Lib.Cohomology.Etale.DenseSubfunctors
 
 /-!
 # Continuity of cohomology along filtered limits, via test rings and relatively affine maps
@@ -67,6 +70,8 @@ See also `Lib.Cohomology.ProperBaseChange.Theorem`.
 
 noncomputable section
 
+open CategoryTheory
+
 namespace New.Variety
 
 /-!
@@ -81,7 +86,7 @@ namespace New.Variety
 
 section FilteredColimits
 
-open CategoryTheory Limits Function Functor AddCommGrpCat MorphismProperty colimit Arrow
+open Limits Function Functor AddCommGrpCat MorphismProperty colimit Arrow
   LongExactSeq H Comparison
 
 variable {C : Type 1} [Category C] {F : AbFunctor C}
@@ -102,7 +107,7 @@ abbrev cohomologyFunctor (F : AbFunctor C) (n : ℕ) : (T ⥤ AbFunctor C)ᵒᵖ
   opHom T (AbFunctor C) ⋙ (whiskeringRight (Tᵒᵖ) ((AbFunctor C)ᵒᵖ) AddCommGrpCat).obj
     { obj N := .of (H N.unop F n)
       map α := ofHom (map F α.unop n)
-      map_id := by aesop
+      map_id _ := ext H.map_id
       map_comp _ _ := ext (map_comp _ _) }
 
 /-- Continuity of cohomology up to a level. For a cone `c` over a cofiltered system `D j` of
@@ -134,6 +139,82 @@ lemma isFilteredColimit_iff_bijective {X : J ⥤ Ab.{2}} {c : Cocone X} :
   · -- surjectivity: both sides say that every element of `c.pt` comes from some stage
     simp only [Surjective, h_surj.exists, Sigma.exists, colimit.ι_desc_apply]
 
+/-- For a category `C`, an abelian-group-valued coefficient functor `F : AbFunctor C`, a filtered
+small category `J`, a diagram `A : Jᵒᵖ ⥤ Arrow (C ⥤ Type 1)`, and an object
+`t₀ : Arrow (C ⥤ Type 1)`, let `η` be a natural transformation from the colimit functor
+`(whiskeringLeft J (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj A.rightOp ⋙ colim` to evaluation at `⟨t₀⟩`.
+For each `N : Arrow (Type 1) ⥤ Ab.{1}` and `n : ℕ`, write `φ N n` for the component of `η` at the
+functor `t ↦ Extⁿ(N(t), F)`. Given a short exact sequence
+`S : ShortComplex (Arrow (Type 1) ⥤ Ab.{1})` and `r : ℕ`, if `BijectiveUpTo (φ S.X₂) r` and
+`BijectiveUpTo (φ S.X₁) (r - 1)` hold, then `BijectiveUpTo (φ S.X₃) r` holds as well. -/
+private lemma bijectiveUpTo_of_shortExact {A : Jᵒᵖ ⥤ Arrow (C ⥤ Type 1)} {t₀ : Arrow (C ⥤ Type 1)}
+    (η : ((whiskeringLeft J (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj A.rightOp ⋙ colim) ⟶
+      (evaluation (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj ⟨t₀⟩)
+    {S : ShortComplex (Arrow (Type 1) ⥤ Ab.{1})} {r : ℕ} (hS : S.ShortExact) :
+    BijectiveUpTo
+        (fun n : ℕ ↦
+          ⇑(η.app (((toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙
+            cohomologyFunctor F n).obj ⟨S.X₂⟩))) r →
+      BijectiveUpTo
+        (fun n : ℕ ↦
+          ⇑(η.app (((toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙
+            cohomologyFunctor F n).obj ⟨S.X₁⟩))) (r - 1) →
+      BijectiveUpTo
+        (fun n : ℕ ↦
+          ⇑(η.app (((toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙
+            cohomologyFunctor F n).obj ⟨S.X₃⟩))) r := by
+  let k (n : ℕ) : (Arrow (Type 1) ⥤ Ab.{1})ᵒᵖ ⥤ (Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2} :=
+    (toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙ cohomologyFunctor F n
+  let G : ((Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2}) ⥤ Ab.{2} :=
+    (whiskeringLeft J (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj A.rightOp ⋙ colim
+  -- filtered colimits of groups are exact
+  have G_exact {X Y W : (Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2}} {f : X ⟶ Y} {g : Y ⟶ W}
+      (hfg : ∀ t : (Arrow (C ⥤ Type 1))ᵒᵖ, Exact (f.app t) (g.app t)) :
+      Exact (G.map f) (G.map g) := by
+    obtain ⟨h_comp, h_exact⟩ := exact_of_app hfg
+    exact exact_of_shortComplex_exact (h_exact.map G)
+  -- the long exact sequence of S read on the map t
+  let L (t : Arrow (C ⥤ Type 1)) : LongExactSeq :=
+    contravariant
+      (hS.map_of_exact ((whiskeringLeft C (Arrow (Type 1)) Ab.{1}).obj (toArrowFunctor.obj t))) F
+  -- Its connecting maps are natural in t: a map of arrows gives a morphism of long exact
+  -- sequences (`pull_hom_contravariant`, for the identity comparison), which commutes with δ.
+  -- The source and target of `ofHom` are given explicitly: inferred, they make the kernel check
+  -- much heavier.
+  let δ (n : ℕ) : (k n).obj ⟨S.X₁⟩ ⟶ (k (n + 1)).obj ⟨S.X₃⟩ :=
+    { app t := ofHom (X := (L t.unop).C n) (Y := (L t.unop).A (n + 1)) ((L t.unop).δ n)
+      naturality _ _ f := by
+        have h_ladder :=
+          pull_hom_contravariant (hS.map_of_exact _) (hS.map_of_exact _) (.id F)
+            (S.mapNatTrans
+              ((whiskeringLeft C (Arrow (Type 1)) Ab.{1}).map (toArrowFunctor.map f.unop)))
+        ext x
+        -- the square of the ladder at the connecting maps; `id_pull` reads `pull` for the
+        -- identity comparison as `H.map`
+        have h_square := h_ladder.comm_delta n x
+        rw [id_pull, id_pull] at h_square
+        exact h_square.symm }
+  -- the colimit of the sequences `L (A.obj j)` is again a long exact sequence
+  let colimL : LongExactSeq :=
+    { A n := G.obj ((k n).obj ⟨S.X₃⟩)
+      B n := G.obj ((k n).obj ⟨S.X₂⟩)
+      C n := G.obj ((k n).obj ⟨S.X₁⟩)
+      f n := (G.map ((k n).map S.g.op)).hom
+      g n := (G.map ((k n).map S.f.op)).hom
+      δ n := (G.map (δ n)).hom
+      -- a filtered colimit of monomorphisms is a monomorphism
+      injective_f := (AddCommGrpCat.mono_iff_injective _).mp <| (monomorphisms _).colimMap _
+        fun j ↦ ConcreteCategory.mono_of_injective _ (L _).injective_f
+      exact_f_g n := G_exact fun t ↦ (L t.unop).exact_f_g n
+      exact_g_delta n := G_exact fun t ↦ (L t.unop).exact_g_delta n
+      exact_delta_f n := G_exact fun t ↦ (L t.unop).exact_delta_f n }
+  -- four lemma: `η` gives a morphism from it to the sequence at the vertex, by naturality
+  apply Hom.four_lemma (L := colimL) (L' := L t₀)
+  exact
+    { comm_f n x := η.naturality_apply ((k n).map S.g.op) x
+      comm_g n x := η.naturality_apply ((k n).map S.f.op) x
+      comm_delta n x := η.naturality_apply (δ n) x }
+
 /-- Cover lemma for continuity. Let `a` be a cone over a cofiltered system `A` of maps `E j ⟶ Y j`
 of set-valued functors, each a cover for the coefficients `F` (`hp`), whose vertex `E ⟶ Y` is a
 cover too (`hq`). If `New.Variety.ContinuousUpTo` holds at level `r` for the sources `E j`
@@ -159,64 +240,15 @@ lemma ContinuousUpTo.of_cech {A : Jᵒᵖ ⥤ Arrow (C ⥤ Type 1)} (a : Cone A)
   let η : G ⟶ (evaluation (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj ⟨a.pt⟩ :=
     { app X := desc _ (X.mapCocone (coconeRightOpOfCone a))
       naturality := by simp [G, colimit.hom_ext_iff] }
-  -- filtered colimits of groups are exact
-  have G_exact {X Y W : (Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2}} {f : X ⟶ Y} {g : Y ⟶ W}
-      (hfg : ∀ t : (Arrow (C ⥤ Type 1))ᵒᵖ, Exact (f.app t) (g.app t)) :
-      Exact (G.map f) (G.map g) := by
-    obtain ⟨h_comp, h_exact⟩ := exact_of_app hfg
-    exact exact_of_shortComplex_exact (h_exact.map G)
   -- the maps `φ N n` : colim_j Extⁿ(N(p_j), F) → Extⁿ(N(p), F) respect long exact sequences, so
   -- the four lemma gives the hypothesis of `cech_descent_step`
   let φ (N : Arrow (Type 1) ⥤ Ab.{1}) (n : ℕ) :
       G.obj ((k n).obj ⟨N⟩) → ((k n).obj ⟨N⟩).obj ⟨a.pt⟩ :=
     ⇑(η.app ((k n).obj ⟨N⟩))
-  have step {S : ShortComplex (Arrow (Type 1) ⥤ Ab.{1})} {r : ℕ} (hS : S.ShortExact) :
-      BijectiveUpTo (φ S.X₂) r → BijectiveUpTo (φ S.X₁) (r - 1) → BijectiveUpTo (φ S.X₃) r := by
-    -- the long exact sequence of S read on the map t
-    let L (t : Arrow (C ⥤ Type 1)) : LongExactSeq :=
-      contravariant
-        (hS.map_of_exact ((whiskeringLeft C (Arrow (Type 1)) Ab.{1}).obj (toArrowFunctor.obj t))) F
-    -- Its connecting maps are natural in t: a map of arrows gives a morphism of long exact
-    -- sequences (`pull_hom_contravariant`, for the identity comparison), which commutes with δ.
-    -- The source and target of `ofHom` are given explicitly: inferred, they make the kernel check
-    -- much heavier.
-    let δ (n : ℕ) : (k n).obj ⟨S.X₁⟩ ⟶ (k (n + 1)).obj ⟨S.X₃⟩ :=
-      { app t := ofHom (X := (L t.unop).C n) (Y := (L t.unop).A (n + 1)) ((L t.unop).δ n)
-        naturality _ _ f := by
-          have h_ladder :=
-            pull_hom_contravariant (hS.map_of_exact _) (hS.map_of_exact _) (.id F)
-              (S.mapNatTrans
-                ((whiskeringLeft C (Arrow (Type 1)) Ab.{1}).map (toArrowFunctor.map f.unop)))
-          ext x
-          -- the square of the ladder at the connecting maps; `id_pull` reads `pull` for the
-          -- identity comparison as `H.map`
-          have h_square := h_ladder.comm_delta n x
-          rw [id_pull, id_pull] at h_square
-          exact h_square.symm }
-    -- the colimit of the sequences `L (A.obj j)` is again a long exact sequence
-    let colimL : LongExactSeq :=
-      { A n := G.obj ((k n).obj ⟨S.X₃⟩)
-        B n := G.obj ((k n).obj ⟨S.X₂⟩)
-        C n := G.obj ((k n).obj ⟨S.X₁⟩)
-        f n := (G.map ((k n).map S.g.op)).hom
-        g n := (G.map ((k n).map S.f.op)).hom
-        δ n := (G.map (δ n)).hom
-        -- a filtered colimit of monomorphisms is a monomorphism
-        injective_f := (AddCommGrpCat.mono_iff_injective _).mp <| (monomorphisms _).colimMap _
-          fun j ↦ ConcreteCategory.mono_of_injective _ (L _).injective_f
-        exact_f_g n := G_exact fun t ↦ (L t.unop).exact_f_g n
-        exact_g_delta n := G_exact fun t ↦ (L t.unop).exact_g_delta n
-        exact_delta_f n := G_exact fun t ↦ (L t.unop).exact_delta_f n }
-    -- four lemma: `η` gives a morphism from it to the sequence at the vertex, by naturality
-    apply Hom.four_lemma (L := colimL) (L' := L a.pt)
-    exact
-      { comm_f n x := η.naturality_apply ((k n).map S.g.op) x
-        comm_g n x := η.naturality_apply ((k n).map S.f.op) x
-        comm_delta n x := η.naturality_apply (δ n) x }
-  -- Čech descent: `step`, level `r` for ℤ[E] and level `r - 1` for the fibre powers give level
-  -- `r` for ℤ[image], that is, the claim for the images of the covers
+  -- Čech descent: `bijectiveUpTo_of_shortExact`, level `r` for ℤ[E] and level `r - 1` for the fibre
+  -- powers give level `r` for ℤ[image], that is, the claim for the images of the covers
   have h_image : BijectiveUpTo (φ ((Subfunctor.range leftToRight).toFunctor ⋙ free)) r :=
-    cech_descent_step _ (f := φ) ⟨step⟩ h_src h_cech
+    cech_descent_step _ (f := φ) ⟨fun hS ↦ bijectiveUpTo_of_shortExact η hS⟩ h_src h_cech
   -- the inclusion of the image is bijective on cohomology, at each j (`hp`), hence in the
   -- colimit, and at the vertex (`hq`)
   let incl (n : ℕ) : (k n).obj ⟨rightFunc ⋙ free⟩ ⟶
@@ -241,7 +273,7 @@ end FilteredColimits
 
 section AcyclicTests
 
-open CategoryTheory Limits colimit Concrete Function Abelian.Ext LocallyConstant PrimeSpectrum
+open Limits colimit Concrete Function Abelian.Ext LocallyConstant PrimeSpectrum
   Comparison ULift IsFiltered
 
 variable {Λ : Ab} {J : Type _}
@@ -298,8 +330,6 @@ bijection onto H⁰(T, Λ), and Hⁿ(T, Λ) = 0 for n > 0 (there `locConstClass`
 def IsAcyclicOver (Λ : Ab) : Prop :=
   Function.Injective (locConstClass (Λ := Λ) q 0) ∧ ∀ n : ℕ, Surjective (locConstClass (Λ := Λ) q n)
 
-private lemma locConstClass_succ (n : ℕ) : locConstClass (Λ := Λ) q (n + 1) = 0 := rfl
-
 variable {q}
 
 /-- Naturality of `New.Variety.locConstClass`. Let `q : T ⟶ h_B`, `q' : T' ⟶ h_B'` and `e : T' ⟶ T`.
@@ -355,10 +385,10 @@ lemma IsAcyclicOver.isCohomEquiv (hB : IsDomain B) (hB' : IsDomain B') (u : T' �
     · intro x₁ x₂ _
       obtain ⟨_, rfl⟩ := h_onto (n + 1) x₁
       obtain ⟨_, rfl⟩ := h_onto (n + 1) x₂
-      simp only [locConstClass_succ, AddMonoidHom.zero_apply]
+      simp only [locConstClass, AddMonoidHom.zero_apply]
     · intro y
       obtain ⟨_, rfl⟩ := h_onto' (n + 1) y
-      exact ⟨0, by simp only [map_zero, locConstClass_succ, AddMonoidHom.zero_apply]⟩
+      exact ⟨0, by simp only [map_zero, locConstClass, AddMonoidHom.zero_apply]⟩
 
 /-- A filtered colimit of test rings, taken in commutative rings, is a test ring: absolutely
 integrally closed, comparable for divisibility after splitting by an idempotent, and reduced. -/
@@ -452,10 +482,10 @@ lemma continuousUpTo_locConstCoeff (hL : ∀ j : J, IsTest (L j)) :
   · -- In positive degree `locConstClass` is zero and onto, so every group vanishes.
     refine ⟨fun j x _ ↦ ⟨j, 𝟙 j, ?_⟩, fun y ↦ ?_⟩
     · obtain ⟨_, rfl⟩ := (h_acyclic (hL j)).right (n + 1) x
-      rw [locConstClass_succ, AddMonoidHom.zero_apply, map_zero]
+      simp only [locConstClass, AddMonoidHom.zero_apply, map_zero]
     · obtain ⟨_, rfl⟩ := h_acyclic_colim.right (n + 1) y
       obtain ⟨j⟩ := IsFiltered.nonempty (C := J)
-      exact ⟨j, 0, by rw [map_zero, locConstClass_succ, AddMonoidHom.zero_apply]⟩
+      exact ⟨j, 0, by simp only [map_zero, locConstClass, AddMonoidHom.zero_apply]⟩
 
 end AcyclicTests
 
@@ -478,7 +508,7 @@ test rings are cut down to a small family.
 
 section TestEnvelope
 
-open CategoryTheory CommRingCat MvPolynomial Ideal.Quotient
+open CommRingCat MvPolynomial Ideal.Quotient
 
 variable (B : Type _) {W V J : Type} [CommRing B] [CommRing W] [CommRing V] (g : W →+* V)
 
@@ -612,7 +642,7 @@ representable. This is the analogue of an affine morphism.
 
 namespace New.Variety
 
-open CategoryTheory CommRingCat IsLocalization Ideal Quotient
+open CommRingCat IsLocalization Ideal Quotient
 
 variable {X Y W V : PointFunctor} {p : X ⟶ Y} {u : W ⟶ Y} {q : V ⟶ W} {v : V ⟶ X} {R : CommRingCat}
   (s : X ⟶ reprBy R) (I : Set R)
@@ -703,7 +733,7 @@ end New.Variety
 
 section ContinuityAtlas
 
-open CategoryTheory Limits IsLimit colimit Functor essImage Over Comma Subfunctor Subalgebra Algebra
+open Limits IsLimit colimit Functor essImage Over Comma Subfunctor Subalgebra Algebra
   CostructuredArrow.CreatesConnected Types FilteredColimit Preorder
 
 namespace New.Variety
@@ -731,7 +761,7 @@ lemma baseChangeOf.ext {A R : CommRingCat} {s : X ⟶ reprBy R} {φ : R ⟶ A} {
 /-- For s: X → Y, the base change functor from functors over Y to functors over X, sending E → Y
 to X ×_Y E → X. -/
 def pullbackOver : Over Y ⥤ Over X where
-  obj Z := Over.mk (fibreProd.fst s Z.hom)
+  obj Z := Over.mk (fiberProd.fst s Z.hom)
   map {Z Z'} f :=
     homMk
       { app B := ↾fun x ↦ ⟨(x.val.1, f.left.app B x.val.2), congr(($f.w) B _) ▸ x.property⟩
@@ -747,12 +777,12 @@ instance pullbackOver_isRightAdjoint : (pullbackOver s).IsRightAdjoint where
     ⟨_,
       ⟨(mapPullbackAdj s).ofNatIsoRight
         (NatIso.ofComponents (fun Z ↦
-          let h := isPullback_fibreProd (u := s) (p := Z.hom)
+          let h := isPullback_fiberProd (u := s) (p := Z.hom)
           isoMk h.isoPullback h.isoPullback_hom_snd)
           fun {Z Z'} f ↦ OverMorphism.ext (by
-            let m : fibreProd s Z.hom ⟶ fibreProd s Z'.hom := ((pullbackOver s).map f).left
-            let h := isPullback_fibreProd (u := s) (p := Z.hom)
-            let h' := isPullback_fibreProd (u := s) (p := Z'.hom)
+            let m : fiberProd s Z.hom ⟶ fiberProd s Z'.hom := ((pullbackOver s).map f).left
+            let h := isPullback_fiberProd (u := s) (p := Z.hom)
+            let h' := isPullback_fiberProd (u := s) (p := Z'.hom)
             change m ≫ h'.isoPullback.hom =
               h.isoPullback.hom ≫
                 pullback.lift (pullback.fst Z.hom s ≫ f.left) (pullback.snd Z.hom s) _
@@ -784,7 +814,7 @@ then it is continuous over X. -/
 lemma IsCohomContinuous.of_isRelAffine {q : X ⟶ Y} (h : IsRelAffine q)
     (hY : IsCohomContinuous Λ Y) :
     IsCohomContinuous Λ X := by
-  intro J hJ_cat hJ_filtered D c hc hD
+  intro J _ _ D c hc hD
   -- the same system, seen over `Y` through `q`, is affine over `Y`
   exact hY (c := (map q).mapCone c) hc fun j ↦ (hD j).comp h
 
@@ -811,7 +841,7 @@ lemma IsCohomContinuous.isFilteredColimit_antitoneFamily (hV : Antitone V) {J : 
     fun U hU A x hx ↦ h_inter fun j ↦ hU (Set.mem_range_self (Opposite.op j)) A hx⟩
   -- pass from subfunctors of `Y` to objects over `Y`, then forget the map to `Y`
   let G : Subfunctor Y ⥤ Over Y := (equivalenceMonoOver Y).functor ⋙ MonoOver.forget Y
-  have h_lim : IsLimit ((Over.forget Y).mapCone (G.mapCone c)) :=
+  let h_lim : IsLimit ((Over.forget Y).mapCone (G.mapCone c)) :=
     isLimitOfPreserves _ (isLimitOfPreserves G (isLimitOfIsGLB _ c h_glb))
   exact isFilteredColimit_iff_bijective.mpr
     (allBijective_iff_forall_bijectiveUpTo.mpr (h h_lim fun j ↦ h_rep (D.obj j.unop)) n)
@@ -853,7 +883,7 @@ lemma IsCohomContinuous.isFilteredColimit_adjoin (h : IsCohomContinuous Λ X) (T
       (Subalgebra.inclusion (adjoin_mono g.le)).toUnder
   let w : Cocone D := ⟨_, NatTrans.mk fun _ ↦ (val _).toUnder⟩
   let wR := (Under.map a).mapCocone w
-  have h_colimit : IsColimit wR := by
+  let h_colimit : IsColimit wR := by
     refine ((reflectsColimit_of_reflectsIsomorphisms _
       (Under.forget R ⋙ forget CommRingCat)).reflects ?_).some
     -- `x` lies in the subalgebra generated by `{x}`, and the maps to `T` are injective.
@@ -861,17 +891,18 @@ lemma IsCohomContinuous.isFilteredColimit_adjoin (h : IsCohomContinuous Λ X) (T
       fun i x y h_eq ↦ ⟨i, 𝟙 _, Subtype.ext h_eq⟩
   let : (pullbackOver s).IsRightAdjoint := pullbackOver_isRightAdjoint s
   have h_preserves : PreservesLimitsOfShape (Finset T)ᵒᵖ (pullbackOver s) :=
-    (Adjunction.ofIsRightAdjoint (pullbackOver s)).rightAdjoint_preservesLimits.preservesLimitsOfShape
+    (Adjunction.ofIsRightAdjoint (pullbackOver s)).rightAdjoint_preservesLimits
+      |>.preservesLimitsOfShape
   let D' := ((D ⋙ Under.map a).op ⋙ (opEquivOpUnder R).inverse) ⋙
     Over.post (X := Opposite.op R) uliftCoyoneda
   have h_pullback : PreservesLimit D' (pullbackOver s) := h_preserves.preservesLimit
-  have h_limit := isLimitOfPreserves (Over.forget X)
+  let h_limit := isLimitOfPreserves (Over.forget X)
     (h_pullback.preserves
       (isLimitOfPreserves (Over.post (X := Opposite.op R) uliftCoyoneda)
         (isLimitOfPreserves (opEquivOpUnder R).inverse h_colimit.op))).some
   exact isFilteredColimit_iff_bijective.mpr
     (allBijective_iff_forall_bijectiveUpTo.mpr
-      (h h_limit (fun _ ↦ .baseChange (.map uliftCoyoneda _) isPullback_fibreProd)) n)
+      (h h_limit (fun _ ↦ .baseChange (.map uliftCoyoneda _) isPullback_fiberProd)) n)
 
 /-- The `(m + 1)`-fold fibre power, as a functor on maps of sets, is corepresented by the map from
 `m + 1` points to one point; in particular it preserves limits. -/
@@ -885,6 +916,26 @@ lemma isCorepresentable_cech (m : ℕ) :
              $(e.prop _ 0))⟩
            left_inv g := Arrow.hom_ext _ _ rfl congr(↾fun _ ↦ $(g.w) _) } }⟩⟩
 
+/-- If `q` has cohomologically dense image, every map from one of the rings `R' o` to a test ring
+factors through the envelope map `θ : A → E A`, and `R' o` represents the pull-back of `D'` along
+`q`, then the composite
+`h_{E (R' o)} → h_{R' o} ≅ h_T ×_Y D' → D'` has cohomologically dense image in `D'`. -/
+private lemma hasCohomDenseImage_envelope {J : Type} {T : CommRingCat} {q : reprBy T ⟶ Y}
+    (hq : HasCohomDenseImage Λ q) (R' : Option J → CommRingCat)
+    (E : CommRingCat ⥤ CommRingCat) (θ : 𝟭 CommRingCat ⟶ E)
+    (h_univ : ∀ (o : Option J) (A : TestRing) (φ : (𝟭 CommRingCat).obj (R' o) ⟶ A.obj),
+      ∃ ψ : E (R' o) ⟶ A.obj, θ (R' o) ≫ ψ = φ)
+    {D' : Over Y} (o : Option J)
+    (e' : reprBy (R' o) ≅ (pullbackOver q ⋙ forget (reprBy T)).obj D') :
+    HasCohomDenseImage Λ (reprMap (θ.app (R' o)) ≫ e'.hom ≫ fiberProd.snd q D'.hom) := by
+  refine hq.of_preimage_le (mapOnTests D'.hom) fun A y h_y ↦ ?_
+  -- `y` over a point `x` of `h_T` gives the point `(x, y)` of the pull-back, which comes from
+  -- a map `R' o → A`, and that map factors through `θ`
+  obtain ⟨x, hx⟩ := h_y
+  obtain ⟨z, hz⟩ := (e'.app _).toEquiv.surjective.comp
+    (ULift.map_surjective.mpr (h_univ o A)) ⟨(x, y), hx⟩
+  exact ⟨z, congrArg (fun w ↦ w.val.snd) hz⟩
+
 /-- Let `q : h_T → Y` be relatively affine: its pull-back along every point h_A → Y is
 representable. Suppose the image of `q` on test rings is cohomologically dense in `Y` for the
 coefficient functor of locally constant functions Spec A → Λ (`HasCohomDenseImage`). Then, for every
@@ -897,7 +948,7 @@ lemma IsCohomContinuous.of_hasCohomDenseImage {T : CommRingCat} {q : reprBy T �
   -- Induction on the level, for all systems `D` at once. Cover each `D j` by an affine map `p j`
   -- from the functor of a test ring. By `ContinuousUpTo.of_cech`, level `n + 1` for `D` follows
   -- from level `n + 1` for the sources and level `n` for the fibre powers of the covers.
-  intro J hJ_cat hJ_filtered D c hc hD n
+  intro J _ _ D c hc hD n
   have := IsFiltered.isConnected J
   induction n generalizing D with
   | zero => simp [ContinuousUpTo, BijectiveUpTo]
@@ -906,30 +957,24 @@ lemma IsCohomContinuous.of_hasCohomDenseImage {T : CommRingCat} {q : reprBy T �
     obtain ⟨B, e⟩ : Σ B : J ⥤ CommRingCat,
         .op B ⋙ uliftCoyoneda ≅ D ⋙ pullbackOver q ⋙ forget (reprBy T) :=
       ⟨.unop _, liftFunctorCompIso _ uliftCoyoneda fun j ↦
-        ⟨_, ⟨((hD j).isPullback q).isoIsPullback _ _ isPullback_fibreProd⟩⟩⟩
+        ⟨_, ⟨((hD j).isPullback q).isoIsPullback _ _ isPullback_fiberProd⟩⟩⟩
     -- the rings `B j` and `colimit B`, indexed by `some j` and `none`
     let R' : Option J → CommRingCat := (·.elim (colimit B) B.obj)
     -- test envelopes `θ : A → E A`: each `E A` is a test ring (`h_test`), and every map to a test
     -- ring from some `B j` or from `colimit B` factors through `θ` (`h_univ`)
     obtain ⟨E, θ, h_test, h_univ⟩ := Envelope.exists_natTrans_isTest_and_factors R'
     -- the cover `p j` is `h_{E (B j)} → h_{B j} ≅ h_T ×_Y D j → D j`; `ε` is the last projection
-    let ε : pullbackOver q ⋙ forget (reprBy T) ⟶ forget Y := { app D := fibreProd.snd q D.hom }
+    let ε : pullbackOver q ⋙ forget (reprBy T) ⟶ forget Y := { app D := fiberProd.snd q D.hom }
     let p : (B ⋙ E).op ⋙ uliftCoyoneda ⟶ D ⋙ forget Y :=
       whiskerRight (NatTrans.op (B.whiskerLeft θ)) _ ≫ e.hom ≫ D.whiskerLeft ε
     have hp (j : Jᵒᵖ) : IsRelAffine (p.app j) := .comp (.map uliftCoyoneda _)
-      (.comp (.of_isIso ..) (hq_rep.baseChange isPullback_fibreProd.flip))
+      (.comp (.of_isIso ..) (hq_rep.baseChange isPullback_fiberProd.flip))
     -- if one of these rings represents the pull-back of `D'`, its envelope has dense image in `D'`:
     -- on tests the image holds the preimage of the image of `q`
     have h_dense {D' : Over Y} (o : Option J)
         (e' : reprBy (R' o) ≅ (pullbackOver q ⋙ forget (reprBy T)).obj D') :
-        HasCohomDenseImage Λ (reprMap (θ.app (R' o)) ≫ e'.hom ≫ ε.app D') := by
-      refine hq.of_preimage_le (mapOnTests D'.hom) fun A y h_y ↦ ?_
-      -- `y` over a point `x` of `h_T` gives the point `(x, y)` of the pull-back, which comes from
-      -- a map `R' o → A`, and that map factors through `θ`
-      obtain ⟨x, hx⟩ := h_y
-      obtain ⟨z, hz⟩ := (e'.app _).toEquiv.surjective.comp (ULift.map_surjective.mpr (h_univ o A))
-        ⟨(x, y), hx⟩
-      exact ⟨z, congrArg (fun w ↦ w.val.snd) hz⟩
+        HasCohomDenseImage Λ (reprMap (θ.app (R' o)) ≫ e'.hom ≫ ε.app D') :=
+      hasCohomDenseImage_envelope hq R' E θ h_univ o e'
     -- the limit of the maps `p j`; its source is represented by the colimit of the test rings
     -- `E (B j)`, for which `continuousUpTo_locConstCoeff` gives continuity at every level
     let a : Cone (toArrowFunctor.obj (.mk p)) :=

@@ -154,25 +154,24 @@ lemma coe_weylRatio :
           1 := by
   -- Column by column: w_p exchanges e_a and e*_a up to a scalar, and w_q⁻¹ exchanges them back.
   ext i k
-  obtain ⟨h_invol, h_floor, h_level⟩ : oppositeIndex (oppositeIndex k) = k ∧
-      floorOf (oppositeIndex k) = floorOf k ∧ level (oppositeIndex k) + level k = 2 * 𝔰.ϱ :=
-    oppositeIndex_involutive_and_floorOf_level k
-  by_cases hk : floorOf k < j ∧ floorOf k < 𝔰.ϱ
-  · have h_swap : level (oppositeIndex k) < 𝔰.ϱ ↔ ¬level k < 𝔰.ϱ := by
-      grind [floorOf_level_cases k]
-    obtain rfl | hik := eq_or_ne i k
-    · by_cases hi : level i < 𝔰.ϱ
-      · rw [diagonal_apply_eq, div_eq_inv_mul]
-        simp [weylRatio, weylElem, weylOn, Matrix.mul_apply, hk, h_invol, h_floor, h_swap, hi]
-      · simp [weylRatio, weylElem, weylOn, Matrix.mul_apply, hk, h_invol, h_floor, h_swap, hi,
-          division_def]
-    · simp [weylRatio, weylElem, weylOn, Matrix.mul_apply, hk, h_invol, h_floor, hik]
-  · obtain rfl | hik := eq_or_ne i k
-    · simp [weylRatio, weylElem, weylOn, Matrix.mul_apply, hk]
-    · simp [weylRatio, weylElem, weylOn, Matrix.mul_apply, hk, hik]
+  rw [weylRatio, ← weylElem_star]
+  change ((weylElem j (star q) : T.G).val.val * (weylElem j p : T.G).val.val) i k = _
+  simp only [weylElem, mul_weylOn_apply]
+  by_cases floorOf k < j ∧ floorOf k < 𝔰.ϱ
+  · have reflect : level (oppositeIndex k) < 𝔰.ϱ ↔ ¬level k < 𝔰.ϱ := by
+      have := level_oppositeIndex_add_level k
+      rcases floorOf_level_cases k with ⟨h | h, _⟩ | ⟨_, h, _⟩ <;> omega
+    by_cases level k < 𝔰.ϱ <;> obtain rfl | hne := eq_or_ne i k <;>
+      simp [weylOn, floorOf_oppositeIndex, oppositeIndex_oppositeIndex, *, div_eq_mul_inv, mul_comm]
+  · obtain rfl | hne := eq_or_ne i k <;> simp [weylOn, *]
 
 /-- The inverse of w_q⁻¹ w_p is w_p⁻¹ w_q. -/
-lemma weylRatio_inv : (weylRatio j p q : T.G)⁻¹ = weylRatio j q p := by simp [weylRatio]
+lemma weylRatio_inv : (weylRatio j p q : T.G)⁻¹ = weylRatio j q p := by
+  rw [weylRatio, weylRatio, _root_.mul_inv_rev, inv_inv]
+
+/-- A Weyl ratio commutes with the fixer of the floors below its length. -/
+lemma commute_weylRatio (hs : s ∈ floorGroup j) : Commute (weylRatio j p q : T.G) s :=
+  (commute_weylElem (p := q) hs).inv_left.mul_left (commute_weylElem (p := p) hs)
 
 /-- For a < ϱ, the number of basis indices of floor at least a + 1 is k + 1 + 2(ϱ − (a + 1)), the
 rank of the orthogonal complement of the first a + 1 hyperbolic planes. Here k + 1 is the rank of
@@ -183,7 +182,7 @@ lemma card_subtype_succ_le_floorOf_eq :
   have h_blocks : Fintype.card {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} =
       (𝔰.ϱ - 1 - a) + (𝔰.k + 1 + (𝔰.ϱ - 1 - a)) := by
     simp [card_congr .subtypeSum, Fintype.card_subtype, filter_lt_eq_Ioi]
-  lia
+  omega
 
 /-! ### Quotients along the frame
 
@@ -196,7 +195,7 @@ variable {l : ℕ} {ω ω' o : 𝔰.BesselIndex → A}
 
 /-- The vector ω is orthogonal to the e_b, b < l. The product ⟨e_b, ω⟩ is the coordinate of ω at
 e*_b. -/
-def IsOrthogonalBelow (l : ℕ) (ω : 𝔰.BesselIndex → A) : Prop :=
+def IsOrthogonalBelow {A : Type} [Zero A] (l : ℕ) (ω : 𝔰.BesselIndex → A) : Prop :=
   ∀ b : Fin 𝔰.ϱ, b.val < l → ω (eStar b) = 0
 
 /-- The vectors ω and ω' differ by an element of the span of the e_b, b < l, for l ≤ ϱ: they are two
@@ -207,54 +206,58 @@ def CongrBelow (l : ℕ) (ω ω' : 𝔰.BesselIndex → A) : Prop :=
 /-- The index e*_b has level 2ϱ - b, which is at least ϱ. -/
 lemma le_level_eStar (b : Fin 𝔰.ϱ) : 𝔰.ϱ ≤ level (eStar b : 𝔰.BesselIndex) := by
   change 𝔰.ϱ ≤ 2 * 𝔰.ϱ - b
-  lia
+  omega
 
 /-- For l ≤ ϱ, a basis index of level below l is the index of some e_b, b < l. -/
 lemma exists_eq_inl_of_level_lt {k : 𝔰.BesselIndex} (hk : level k < l) (hl : l ≤ 𝔰.ϱ) :
     ∃ b : Fin 𝔰.ϱ, b.val < l ∧ k = inl b := by
   obtain b | (m | b) := k
-  · exact ⟨b, by simpa [level] using hk, rfl⟩
-  · simpa [level] using hk.trans_le hl
+  · exact ⟨b, hk, rfl⟩
+  · exact absurd (hk.trans_le hl) (lt_irrefl _)
   · exact absurd (hk.trans_le hl) (le_level_eStar b).not_gt
 
+namespace CongrBelow
+
 /-- Congruence modulo the e_b, b < l, is reflexive. -/
-lemma CongrBelow.refl {A : Type} {𝔰 : Shape} (l : ℕ) (ω : 𝔰.BesselIndex → A) :
-    CongrBelow l ω ω :=
+lemma refl {A : Type} (l : ℕ) (ω : 𝔰.BesselIndex → A) : CongrBelow l ω ω :=
   fun _ _ ↦ rfl
 
 /-- Congruence modulo the e_b, b < l, is symmetric. -/
-lemma CongrBelow.symm {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' : 𝔰.BesselIndex → A}
-    (h : CongrBelow l ω ω') : CongrBelow l ω' ω :=
+lemma symm {A : Type} {ω ω' : 𝔰.BesselIndex → A} (h : CongrBelow l ω ω') : CongrBelow l ω' ω :=
   fun k hk ↦ (h k hk).symm
 
 /-- Congruence modulo the e_b, b < l, is transitive. -/
-lemma CongrBelow.trans {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' ω'' : 𝔰.BesselIndex → A}
+lemma trans {A : Type} {ω ω' ω'' : 𝔰.BesselIndex → A}
     (h : CongrBelow l ω ω') (h' : CongrBelow l ω' ω'') : CongrBelow l ω ω'' :=
   fun k hk ↦ (h' k hk).trans (h k hk)
 
 /-- For l ≤ ϱ, two vectors that are congruent modulo the e_b, b < l, have the same coordinate at
 every e*_b. -/
-lemma CongrBelow.apply_eStar {A : Type} {𝔰 : Shape} {l : ℕ} {ω ω' : 𝔰.BesselIndex → A}
+lemma apply_eStar {A : Type} {ω ω' : 𝔰.BesselIndex → A}
     (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ) (b : Fin 𝔰.ϱ) :
     ω' (eStar b) = ω (eStar b) :=
   h (eStar b) (hl.trans (le_level_eStar b))
 
+end CongrBelow
+
 /-- For l ≤ ϱ, a vector congruent modulo the e_b, b < l, to a vector orthogonal to these e_b is
 orthogonal to them as well. -/
-lemma IsOrthogonalBelow.of_congrBelow {A : Type} [CommRing A] {𝔰 : Shape} {l : ℕ}
-    {ω ω' : 𝔰.BesselIndex → A} (hω : IsOrthogonalBelow l ω) (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ) :
+lemma IsOrthogonalBelow.of_congrBelow {A : Type} [Zero A] {ω ω' : 𝔰.BesselIndex → A}
+    (hω : IsOrthogonalBelow l ω) (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ) :
     IsOrthogonalBelow l ω' :=
   fun b hb ↦ (h.apply_eStar hl b).trans (hω b hb)
 
 /-- A multiple of a vector orthogonal to the e_b, b < l, is orthogonal to them. -/
-lemma IsOrthogonalBelow.smul {A : Type} [CommRing A] {𝔰 : Shape} {l : ℕ} {ω : 𝔰.BesselIndex → A}
-    (hω : IsOrthogonalBelow l ω) (c : A) : IsOrthogonalBelow l (c • ω) :=
-  fun b hb ↦ by simp [hω b hb]
+lemma IsOrthogonalBelow.smul {R : Type*} {A : Type} [Zero A] [SMulZeroClass R A]
+    {ω : 𝔰.BesselIndex → A} (hω : IsOrthogonalBelow l ω) (c : R) :
+    IsOrthogonalBelow l (c • ω) :=
+  fun b hb ↦ by rw [Pi.smul_apply, hω b hb, smul_zero]
 
 /-- Congruence modulo the e_b, b < l, is kept under multiplication by a scalar. -/
-lemma CongrBelow.smul {A : Type} [CommRing A] {𝔰 : Shape} {l : ℕ} {ω ω' : 𝔰.BesselIndex → A}
-    (h : CongrBelow l ω ω') (c : A) : CongrBelow l (c • ω) (c • ω') :=
-  fun k hk ↦ by simp [h k hk]
+lemma CongrBelow.smul {R : Type*} {A : Type} [SMul R A]
+    {ω ω' : 𝔰.BesselIndex → A} (h : CongrBelow l ω ω') (c : R) :
+    CongrBelow l (c • ω) (c • ω') :=
+  fun k hk ↦ by rw [Pi.smul_apply, Pi.smul_apply, h k hk]
 
 /-- Let l ≤ j. An element of R^(j) = `partialUnitriangularGroup j`, which changes each e_b, b < j,
 by a combination of the earlier ones, keeps vectors orthogonal to the e_b, b < l, orthogonal to
@@ -266,6 +269,16 @@ lemma IsOrthogonalBelow.mulVec (hω : IsOrthogonalBelow l ω) (hs : s ∈ partia
   have h_below (b' : Fin 𝔰.ϱ) (hb' : b' < b) : ω (eStar b') = 0 := hω b' (Nat.lt_trans hb' hb)
   rw [partialUnitriangularGroup_mulVec_eStar hs (hb.trans_le hl) h_below, hω b hb]
 
+omit [StarRing A] in
+private lemma CongrBelow.dotProduct_eq (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ)
+    (hv : ∀ b : Fin 𝔰.ϱ, b.val < l → v (inl b) = 0) :
+    v ⬝ᵥ ω' = v ⬝ᵥ ω := by
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  obtain hk | hk := le_or_gt l (level k)
+  · rw [h k hk]
+  · obtain ⟨b, hb, rfl⟩ := exists_eq_inl_of_level_lt hk hl
+    simp [hv b hb]
+
 /-- Let l ≤ j and l ≤ ϱ = `𝔰.ϱ`, the number of hyperbolic planes. An element `s` of
 R^(j) = `partialUnitriangularGroup j` changes each e_b, b < j, by a combination of the earlier ones.
 It respects congruence modulo the e_b, b < l: if ω and ω' are congruent, so are `s *ᵥ ω` and
@@ -276,16 +289,12 @@ lemma CongrBelow.mulVec (h : CongrBelow l ω ω') (hs : s ∈ partialUnitriangul
       ((s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ ω') := by
   -- In the row k only the columns e_b, b < l, can contribute a difference, and there s vanishes.
   intro k hk
-  simp only [Matrix.mulVec, dotProduct]
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  obtain hn | hn := le_or_gt l (level n)
-  · rw [h n hn]
-  · have h_ne : k ≠ n := ne_of_apply_ne level (hn.trans_le hk).ne'
-    obtain ⟨b, hb, rfl⟩ := exists_eq_inl_of_level_lt hn hl_le
-    have h_entry : s.val.val k (inl b) = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) k (inl b) :=
-      mem_partialUnitriangularGroup.1 hs k (inl b) (hn.le.trans hk)
-        (Or.inl ⟨hb.trans_le hl, hn.trans_le hl⟩)
-    rw [h_entry, one_apply_ne h_ne, zero_mul, zero_mul]
+  apply h.dotProduct_eq hl_le (v := s.val.val k)
+  intro b hb
+  have h_lt : level (inl b : 𝔰.BesselIndex) < l := hb
+  have h_entry := mem_partialUnitriangularGroup.1 hs k (inl b) (h_lt.le.trans hk)
+    (Or.inl ⟨hb.trans_le hl, h_lt.trans_le hl⟩)
+  exact h_entry.trans (one_apply_ne (ne_of_apply_ne level (h_lt.trans_le hk).ne'))
 
 /-- The unipotent group U_(<l) = `unipotentBelow l` keeps the coordinates of level at least l of a
 vector orthogonal to the e_b, b < l. For l ≤ ϱ this says that it acts as 1 on Y^(l). -/
@@ -293,63 +302,63 @@ lemma IsOrthogonalBelow.congrBelow_mulVec (hω : IsOrthogonalBelow l ω) (hu : u
     CongrBelow l ω ((u : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ ω) := by
   intro k hk
   -- An index of level at least l is some e*_b, or its floor is at least its level.
-  have hk_kept : l ≤ floorOf k ∨ 𝔰.ϱ < level k := by grind [floorOf_level_cases k]
+  have hk_kept : l ≤ floorOf k ∨ 𝔰.ϱ < level k := by
+    rcases floorOf_level_cases k with ⟨h1 | h1, h2⟩ | ⟨h1, h2, _⟩ <;> omega
   exact unipotentBelow_mulVec_apply hu hω k hk_kept
+
+namespace CongrBelow
 
 /-- Let l ≤ ϱ, and let o be orthogonal to the e_b, b < l. The product ⟨ω, o⟩ for the Gram matrix
 `T.splitGram` depends only on the class of its left argument ω modulo these e_b. -/
-lemma CongrBelow.form_eq_left (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : l ≤ 𝔰.ϱ) :
+lemma form_eq_left (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : l ≤ 𝔰.ϱ) :
     star ω' ⬝ᵥ T.splitGram *ᵥ o = star ω ⬝ᵥ T.splitGram *ᵥ o := by
-  unfold dotProduct
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  obtain hk | hk := le_or_gt l (level k)
-  · simp [h k hk]
-  · obtain ⟨b, hb, rfl⟩ : ∃ b : Fin 𝔰.ϱ, b.val < l ∧ k = inl b := exists_eq_inl_of_level_lt hk hl
-    have h_zero : (T.splitGram *ᵥ o) (inl b) = 0 := by simp [ho b hb]
-    rw [h_zero, mul_zero, mul_zero]
+  rw [dotProduct_comm (star ω'), dotProduct_comm (star ω)]
+  have h_star : CongrBelow l (star ω) (star ω') := fun k hk ↦ congrArg star (h k hk)
+  apply h_star.dotProduct_eq hl
+  intro b hb
+  rw [splitGram_mulVec_apply (inl b) b.is_lt]
+  exact ho b hb
 
 /-- Let l ≤ ϱ = `𝔰.ϱ`, the number of hyperbolic planes, and let o be orthogonal to the e_b, b < l.
 The product ⟨o, ω⟩ for the Gram matrix `T.splitGram` depends only on the class of its right argument
 ω modulo these e_b. So it is unchanged when ω is replaced by a vector ω' congruent to it. -/
-lemma CongrBelow.form_eq_right (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : l ≤ 𝔰.ϱ) :
+lemma form_eq_right (h : CongrBelow l ω ω') (ho : IsOrthogonalBelow l o) (hl : l ≤ 𝔰.ϱ) :
     star o ⬝ᵥ T.splitGram *ᵥ ω' = star o ⬝ᵥ T.splitGram *ᵥ ω := by
   rw [dotProduct_mulVec, dotProduct_mulVec]
-  unfold dotProduct
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  obtain hk | hk := le_or_gt l (level k)
-  · rw [h k hk]
-  · obtain ⟨b, hb, rfl⟩ : ∃ b : Fin 𝔰.ϱ, b.val < l ∧ k = inl b := exists_eq_inl_of_level_lt hk hl
-    have h_zero : (star o ᵥ* T.splitGram) (inl b) = 0 := by simp [ho b hb]
-    rw [h_zero, zero_mul, zero_mul]
+  apply h.dotProduct_eq hl
+  intro b hb
+  rw [vecMul_splitGram_apply (inl b) b.is_lt]
+  change star (o (eStar b)) = 0
+  rw [ho b hb, star_zero]
 
 omit [StarRing A] in
 /-- From congruence modulo e_0, …, e_a to congruence modulo e_0, …, e_(a-1), where `inl b` is the
 index of e_b. Let ω' be congruent to ω modulo the e_b, b ≤ a, and let f be congruent to e_a modulo
 the e_b, b < a. Then ω' - c f is congruent to ω modulo the e_b, b < a, where c is the coordinate of
 ω' - ω at e_a. -/
-lemma CongrBelow.sub_smul {f : 𝔰.BesselIndex → A} (h : CongrBelow (a + 1) ω ω')
+lemma sub_smul {f : 𝔰.BesselIndex → A} (h : CongrBelow (a + 1) ω ω')
     (hf : CongrBelow a (Pi.single (inl a) 1) f) :
     CongrBelow a ω (ω' - (ω' (inl a) - ω (inl a)) • f) := by
   intro k hk
   obtain rfl | h_ne := eq_or_ne k (inl a)
-  · have hf_one : f (inl a) = 1 := by simp [hf (inl a) hk]
-    simp [hf_one]
+  · have hf_one : f (inl a) = 1 := (hf (inl a) hk).trans (Pi.single_eq_same _ _)
+    rw [Pi.sub_apply, Pi.smul_apply, hf_one, smul_eq_mul, mul_one, sub_sub_cancel]
   · have h_level : a + 1 ≤ level k := by
       by_contra! h_lt
       obtain ⟨b, hb, rfl⟩ : ∃ b : Fin 𝔰.ϱ, b.val < a + 1 ∧ k = inl b :=
         exists_eq_inl_of_level_lt h_lt a.is_lt
-      have h_le : a.val ≤ b.val := by simpa [level] using hk
-      have h_eq : b = a := Fin.ext (by lia)
+      have h_le : a.val ≤ b.val := hk
+      have h_eq : b = a := Fin.ext (by omega)
       exact h_ne (congrArg inl h_eq)
-    have hf_zero : f k = 0 := by simp [hf k hk, h_ne]
-    simp [hf_zero, h k h_level]
+    have hf_zero : f k = 0 := (hf k hk).trans (Pi.single_eq_of_ne h_ne _)
+    rw [Pi.sub_apply, Pi.smul_apply, hf_zero, smul_zero, sub_zero, h k h_level]
 
 /-- Write ⟨v, w⟩ for the form with Gram matrix `T.splitGram`, so that ⟨e_a, ζ⟩ is the coordinate of
 ζ at e*_a (index `eStar a`). Let ζ be a dual of e_a, that is, orthogonal to the e_b, b < a, with
 ⟨e_a, ζ⟩ = 1, and let ζ' be congruent to ζ modulo these e_b. Let ω be orthogonal to the e_b, b ≤ a,
 and let ω' be congruent to ω modulo these vectors. Then ⟨ζ', ω'⟩ - ⟨ζ, ω⟩ is the coordinate of ω' -
 ω at e_a. -/
-lemma CongrBelow.form_sub_form {ζ ζ' : 𝔰.BesselIndex → A} (h : CongrBelow (a + 1) ω ω')
+lemma form_sub_form {ζ ζ' : 𝔰.BesselIndex → A} (h : CongrBelow (a + 1) ω ω')
     (hω : IsOrthogonalBelow (a + 1) ω) (hζ : IsOrthogonalBelow a ζ) (hζ_one : ζ (eStar a) = 1)
     (hζ' : CongrBelow a ζ ζ') :
     star ζ' ⬝ᵥ T.splitGram *ᵥ ω' - star ζ ⬝ᵥ T.splitGram *ᵥ ω = ω' (inl a) - ω (inl a) := by
@@ -359,8 +368,9 @@ lemma CongrBelow.form_sub_form {ζ ζ' : 𝔰.BesselIndex → A} (h : CongrBelow
   have h_congr : CongrBelow a ω (ω' - c • Pi.single (inl a) 1) := h.sub_smul (.refl a _)
   have hω_orth : IsOrthogonalBelow a ω := fun b hb ↦ hω b (hb.trans a.val.lt_succ_self)
   have h_one : star ζ' ⬝ᵥ T.splitGram *ᵥ Pi.single (inl a) 1 = 1 := by
-    rw [dotProduct_mulVec]
-    simp [hζ'.apply_eStar ha, hζ_one]
+    rw [dotProduct_mulVec, dotProduct_single, mul_one, vecMul_splitGram_apply (inl a) a.is_lt]
+    change star (ζ' (eStar a)) = 1
+    rw [hζ'.apply_eStar ha, hζ_one, star_one]
   have h_lift : star ζ' ⬝ᵥ T.splitGram *ᵥ ω' - c = star ζ ⬝ᵥ T.splitGram *ᵥ ω :=
     calc star ζ' ⬝ᵥ T.splitGram *ᵥ ω' - c
       _ = star ζ' ⬝ᵥ T.splitGram *ᵥ (ω' - c • Pi.single (inl a) 1) := by
@@ -368,6 +378,8 @@ lemma CongrBelow.form_sub_form {ζ ζ' : 𝔰.BesselIndex → A} (h : CongrBelow
       _ = star ζ' ⬝ᵥ T.splitGram *ᵥ ω := h_congr.form_eq_right (hζ.of_congrBelow hζ' ha) ha
       _ = star ζ ⬝ᵥ T.splitGram *ᵥ ω := hζ'.form_eq_left hω_orth ha
   rw [← h_lift, sub_sub_cancel]
+
+end CongrBelow
 
 end Lifts
 
@@ -424,7 +436,9 @@ def IsHead (j : ℕ) (p : ℕ → Aˣ) : Prop :=
 /-- If the head `p` of length `j` is adapted to the sizes `S` (the inverses of the products p₀ ⋯
 p_(l-1), l ≤ j, have size 1), so is the head `star p` of its conjugates. -/
 lemma IsHead.star_head (hp : S.IsHead j p) : S.IsHead j (star p) := by
-  simpa [IsHead, ← star_prod, neg_mem_iff_and_star_mem_iff] using hp
+  intro l hl
+  have h := S.neg_mem_iff_and_star_mem_iff.right.mpr (hp l hl)
+  rwa [← Units.coe_star, star_inv, star_prod] at h
 
 /-- A number of size i has every larger size. -/
 lemma mem_ofSize_mono (h : α ∈ S.ofSize i) (hij : i ≤ j := by lia) : α ∈ S.ofSize j := by
@@ -453,13 +467,19 @@ lemma sum_fin_mem_ofSize {f : Fin j → A} (hj : j ≤ 𝔰.ϱ + 1) (hf : ∀ a 
   -- the rank `𝔰.r` is the number of basis indices
   have h_card : Fintype.card (Fin j) ≤ 𝔰.r + 1 := by
     simp only [Fintype.card_sum, Fintype.card_fin]
-    lia
+    omega
   exact S.sum_mem_ofSize h_card hf
 
 /-- The difference of two numbers of size i has size i + 1. -/
 lemma sub_mem_ofSize (hα : α ∈ S.ofSize i) (hβ : β ∈ S.ofSize i) : α - β ∈ S.ofSize (i + 1) := by
-  have h_terms : ∀ a : Fin 2, ![α, -β] a ∈ S.ofSize i := by simp [hα, neg_mem_ofSize hβ]
-  simpa [sub_eq_add_neg] using S.sum_mem_ofSize (by simp +arith) h_terms
+  have h_terms : ∀ a : Fin 2, ![α, -β] a ∈ S.ofSize i :=
+    Fin.forall_fin_two.2 ⟨hα, neg_mem_ofSize hβ⟩
+  have h_card : Fintype.card (Fin 2) ≤ 𝔰.r + 1 := by
+    simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unique]
+    omega
+  have h_sum := S.sum_mem_ofSize h_card h_terms
+  rwa [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+    ← sub_eq_add_neg] at h_sum
 
 /-- A matrix of size i has every larger size. -/
 lemma HasMatrixSize.mono (h : S.HasMatrixSize i X) (hij : i ≤ j := by lia) : S.HasMatrixSize j X :=
@@ -467,7 +487,10 @@ lemma HasMatrixSize.mono (h : S.HasMatrixSize i X) (hij : i ≤ j := by lia) : S
 
 /-- The identity matrix has every size. -/
 lemma HasMatrixSize.one : S.HasMatrixSize i (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) := by
-  simp [HasMatrixSize, Matrix.one_apply, ite_mem, zero_one_mem_ofSize]
+  intro a b
+  rw [Matrix.one_apply]
+  split_ifs
+  exacts [(S.zero_one_mem_ofSize i).2, (S.zero_one_mem_ofSize i).1]
 
 /-- The difference of two matrices of size i has size i + 1. -/
 lemma HasMatrixSize.sub (hX : S.HasMatrixSize i X) (hZ : S.HasMatrixSize i Z) :
@@ -484,9 +507,10 @@ lemma dotProduct_mem_ofSize (hw : ∀ a : 𝔰.BesselIndex, v a ≠ 0 → w a �
     w ⬝ᵥ v ∈ S.ofSize (i + j + 1) := by
   have h_term (a : 𝔰.BesselIndex) : w a * v a ∈ S.ofSize (i + j) := by
     by_cases ha : v a = 0
-    · simp [ha, zero_one_mem_ofSize]
+    · rw [ha, mul_zero]
+      exact (S.zero_one_mem_ofSize _).1
     · exact S.mul_mem_ofSize (hw a ha) (hv a)
-  exact S.sum_mem_ofSize (by simp) h_term
+  exact S.sum_mem_ofSize (Nat.le_succ _) h_term
 
 /-- A matrix of size i maps vectors of size j to vectors of size i + j + 1. -/
 lemma HasMatrixSize.mulVec (hX : S.HasMatrixSize i X) (hv : v ∈ S.vecsOfSize j) :
@@ -519,21 +543,30 @@ lemma sub_mem_vecsOfSize {v w : n → A} (hv : v ∈ S.vecsOfSize i) (hw : w ∈
 lemma single_mem_vecsOfSize (k : 𝔰.BesselIndex) :
     (Pi.single k 1 : 𝔰.BesselIndex → A) ∈ S.vecsOfSize i := by
   intro a
-  simp [Pi.single_apply, ite_mem, zero_one_mem_ofSize]
+  rw [Pi.single_apply]
+  split_ifs
+  exacts [(S.zero_one_mem_ofSize i).2, (S.zero_one_mem_ofSize i).1]
 
 /-- At the point 1, having length at most L^i means having size i. -/
-lemma lengthLeAt_one_iff : S.LengthLeAt 1 i v ↔ v ∈ S.vecsOfSize i := by simp [LengthLeAt]
+lemma lengthLeAt_one_iff : S.LengthLeAt 1 i v ↔ v ∈ S.vecsOfSize i := by
+  rw [LengthLeAt, inv_one]
+  change (1 : Matrix _ _ _) *ᵥ v ∈ S.vecsOfSize i ↔ _
+  rw [one_mulVec]
 
 /-- The vector g v has length at most L^i at g if and only if v has size i. -/
 lemma lengthLeAt_mulVec_iff : S.LengthLeAt g i (g.val.val *ᵥ v) ↔ v ∈ S.vecsOfSize i := by
-  simp [LengthLeAt]
+  rw [LengthLeAt, mulVec_mulVec]
+  change (g⁻¹ * g : T.G).val.val *ᵥ v ∈ S.vecsOfSize i ↔ _
+  rw [inv_mul_cancel]
+  change (1 : Matrix _ _ _) *ᵥ v ∈ S.vecsOfSize i ↔ _
+  rw [one_mulVec]
 
 /-- If v has size i and w has size j, then the product ⟨v, w⟩ for the form `T.splitGram` has size
 i + j + 3. -/
 lemma form_mem_ofSize (hv : v ∈ S.vecsOfSize i) (hw : w ∈ S.vecsOfSize j) :
     star v ⬝ᵥ T.splitGram *ᵥ w ∈ S.ofSize (i + j + 3) := by
   have h_gram : T.splitGram *ᵥ w ∈ S.vecsOfSize (1 + j + 1) := hasMatrixSize_splitGram.mulVec hw
-  exact mem_ofSize_mono (dotProduct_mem_ofSize (fun a _ ↦ star_mem_ofSize (hv a)) h_gram)
+  exact mem_ofSize_mono (dotProduct_mem_ofSize (fun a _ ↦ star_mem_ofSize (hv a)) h_gram) (by omega)
 
 /-- The form respects closeness modulo r. Write ⟨v, w⟩ for the form with Gram matrix `T.splitGram`.
 Let r be a self-adjoint unit of size 1. If v and (v - v') / r have size i, and w and (w - w') / r
@@ -544,11 +577,13 @@ lemma form_sub_form_mem_ofSize {v' w' : 𝔰.BesselIndex → A} (hr_star : star 
     (hw' : r⁻¹.val • (w - w') ∈ S.vecsOfSize j) :
     r⁻¹.val * (star v' ⬝ᵥ T.splitGram *ᵥ w' - star v ⬝ᵥ T.splitGram *ᵥ w) ∈
       S.ofSize (i + j + 6) := by
-  have hv'_eq : v' = v - r.val • r⁻¹.val • (v - v') := by simp [smul_smul]
+  have hv'_eq : v' = v - r.val • r⁻¹.val • (v - v') := by
+    rw [smul_smul, Units.mul_inv, one_smul, sub_sub_cancel]
   have hv'_size : v' ∈ S.vecsOfSize (1 + i + 1) := by
     rw [hv'_eq]
-    exact sub_mem_vecsOfSize (mem_vecsOfSize_mono hv) (smul_mem_vecsOfSize hr_size hv')
-  have hr_inv : star r⁻¹.val = r⁻¹.val := by simp [← inverse_star_unit, hr_star]
+    exact sub_mem_vecsOfSize (mem_vecsOfSize_mono hv (by omega)) (smul_mem_vecsOfSize hr_size hv')
+  have hr_inv : star r⁻¹.val = r⁻¹.val := by
+    rw [← inverse_star_unit, hr_star, Ring.inverse_unit]
   have h_terms : r⁻¹.val * (star v' ⬝ᵥ T.splitGram *ᵥ w' - star v ⬝ᵥ T.splitGram *ᵥ w) =
       -(star v' ⬝ᵥ T.splitGram *ᵥ (r⁻¹.val • (w - w'))) -
         star (r⁻¹.val • (v - v')) ⬝ᵥ T.splitGram *ᵥ w := by
@@ -556,9 +591,9 @@ lemma form_sub_form_mem_ofSize {v' w' : 𝔰.BesselIndex → A} (hr_star : star 
       smul_dotProduct, dotProduct_sub, sub_dotProduct, smul_eq_mul]
     ring
   have h_left : star v' ⬝ᵥ T.splitGram *ᵥ (r⁻¹.val • (w - w')) ∈ S.ofSize (i + j + 5) :=
-    mem_ofSize_mono (form_mem_ofSize hv'_size hw')
+    mem_ofSize_mono (form_mem_ofSize hv'_size hw') (by omega)
   have h_right : star (r⁻¹.val • (v - v')) ⬝ᵥ T.splitGram *ᵥ w ∈ S.ofSize (i + j + 5) :=
-    mem_ofSize_mono (form_mem_ofSize hv' hw)
+    mem_ofSize_mono (form_mem_ofSize hv' hw) (by omega)
   rw [h_terms]
   exact sub_mem_ofSize (neg_mem_ofSize h_left) h_right
 
@@ -568,7 +603,9 @@ order `j ≤ 𝔰.ϱ`, with ϱ the number of hyperbolic planes, and `Z` has size
 lemma det_mem_ofSize (Z : Matrix (Fin j) (Fin j) A) (hj : j ≤ 𝔰.ϱ) (hZ : S.HasMatrixSize 7 Z) :
     Z.det ∈ S.ofSize (8 * j) := by
   induction j with
-  | zero => simp [zero_one_mem_ofSize]
+  | zero =>
+    rw [Matrix.det_isEmpty]
+    exact (S.zero_one_mem_ofSize _).2
   | succ j ih =>
     -- Expand along the first row: each term has size 7 + 8 j, and the sum costs one more.
     have h_minor (b : Fin (j + 1)) : S.HasMatrixSize 7 (Z.submatrix Fin.succ b.succAbove) :=
@@ -578,12 +615,12 @@ lemma det_mem_ofSize (Z : Matrix (Fin j) (Fin j) A) (hj : j ≤ 𝔰.ϱ) (hZ : S
       S.mul_mem_ofSize (neg_one_pow_mul_mem_ofSize (hZ 0 b) b)
         (ih _ (Nat.le_of_succ_le hj) (h_minor b))
     rw [det_succ_row_zero]
-    exact mem_ofSize_mono (sum_fin_mem_ofSize (Nat.le_succ_of_le hj) h_term)
+    exact mem_ofSize_mono (sum_fin_mem_ofSize (Nat.le_succ_of_le hj) h_term) (by omega)
 
 /-- For the sizes `S`: let `Z` be a square matrix of order `j + 1`, where `j ≤ 𝔰.ϱ` and ϱ is the
 number of hyperbolic planes. If the last row `Z (last j)` has size 9 and the other rows have size 7,
 then `Z.det` has size `9 * (j + 1)`. -/
-lemma det_mem_ofSize_of_last_row {j : ℕ} (Z : Matrix (Fin (j + 1)) (Fin (j + 1)) A) (hj : j ≤ 𝔰.ϱ)
+lemma det_mem_ofSize_of_last_row (Z : Matrix (Fin (j + 1)) (Fin (j + 1)) A) (hj : j ≤ 𝔰.ϱ)
     (h_rows : S.HasMatrixSize 7 (Z.submatrix castSucc id)) (h_last : Z (last j) ∈ S.vecsOfSize 9) :
     Z.det ∈ S.ofSize (9 * (j + 1)) := by
   -- Expand along the last row: each term has size 9 + 8 j, and the sum costs one more.
@@ -599,13 +636,13 @@ lemma det_mem_ofSize_of_last_row {j : ℕ} (Z : Matrix (Fin (j + 1)) (Fin (j + 1
   · rw [det_eq_elem_of_card_eq_one (Fintype.card_fin _) (last 0)]
     exact h_last (last 0)
   · rw [det_succ_row Z (last (j + 1))]
-    exact mem_ofSize_mono (sum_fin_mem_ofSize (Nat.succ_le_succ hj) h_term)
+    exact mem_ofSize_mono (sum_fin_mem_ofSize (Nat.succ_le_succ hj) h_term) (by omega)
 
 /-- Let the Gram matrix J = `T.splitGram` be hermitian and invertible (`IsHermitianUnit`), and let X
 be the adjoint of Y for J, that is, J X = Yᴴ J. Sizes are those of `S`, and a vector has size i if
 all its entries do. If the rows n of Y with J n b ≠ 0 have size i, then the entries of the column b
 of X have size i + 4. -/
-lemma adjoint_apply_mem_ofSize {T : 𝔰.Form A} {i : ℕ} [IsHermitianUnit T.splitGram] {S : Size T}
+lemma adjoint_apply_mem_ofSize {T : 𝔰.Form A} [IsHermitianUnit T.splitGram] {S : Size T}
     {X Y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A}
     (hXY : T.splitGram * X = Yᴴ * T.splitGram) (a b : 𝔰.BesselIndex)
     (hY : ∀ n : 𝔰.BesselIndex, T.splitGram n b ≠ 0 → Y n ∈ S.vecsOfSize i) :
@@ -620,12 +657,11 @@ lemma adjoint_apply_mem_ofSize {T : 𝔰.Form A} {i : ℕ} [IsHermitianUnit T.sp
       fun n ↦ hasMatrixSize_splitGram n b
   have h_gram_inv : S.HasMatrixSize 1 T.splitGram⁻¹ := S.splitGram_and_inv_mem.right
   rw [hX, mul_apply']
-  exact mem_ofSize_mono (dotProduct_mem_ofSize (fun n _ ↦ h_gram_inv a n) h_col)
+  exact mem_ofSize_mono (dotProduct_mem_ofSize (fun n _ ↦ h_gram_inv a n) h_col) (by omega)
 
 /-- If the matrix of x, an element of the unitary group of J = `T.splitGram`, has size i, then the
 matrix of x⁻¹ has size i + 4, since J x⁻¹ = xᴴ J. -/
-lemma HasMatrixSize.inv [IsHermitianUnit T.splitGram]
-    {x : T.G} {S : Size T} (h : S.HasMatrixSize i x.val.val) :
+lemma HasMatrixSize.inv [IsHermitianUnit T.splitGram] (h : S.HasMatrixSize i x.val.val) :
     S.HasMatrixSize (i + 4) x⁻¹.val.val :=
   fun a b ↦ adjoint_apply_mem_ofSize (U.form_mul_inv_eq x) a b fun n _ ↦ h n
 

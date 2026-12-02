@@ -1,7 +1,9 @@
 module
 
+import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import New.UpperBound.Divisibility.MarkedPrimes
 public import New.UpperBound.Kernels.ThetaLiftGauge
+import Lib.General.LinearAlgebra.MatrixNormBounds
 
 /-!
 # p-adic gauge bounds for chains of theta lifts and restrictions to `Y_m`
@@ -48,6 +50,8 @@ Notions from other files:
 
 noncomputable section
 
+open Finset
+
 namespace New.Data
 
 /-!
@@ -60,7 +64,7 @@ that the combination is jointly invariant under the levels.
 
 section StandardData
 
-open Finset Parameters Space
+open Parameters Space
 
 variable {P : Parameters} (D : Data P) {p : ℕ} [Fact p.Prime]
 
@@ -71,7 +75,7 @@ lemma natCast_notMem_and_star_notMem_piNPlaces_of_ne (hp : p ≠ D.N) {w : FinPl
   -- A place of `piNPlaces` contains `N`, and `N` is fixed by conjugation.
   suffices hN : ↑D.N ∉ w.asIdeal from
     ⟨hN, fun h ↦ hN (by simpa using D.isSplitLevel_piNPlaces.natCast_level_mem _ h)⟩
-  simp [w.natCast_mem_iff_dvd hw, Nat.prime_dvd_prime_iff_eq, Fact.out, hp]
+  exact fun hN ↦ hp ((w.natCast_prime_mem_iff_eq hw).mp hN)
 
 /-- Let x be an admissible tuple of translations for q (the `x_j` become integral at the places
 prime to q after multiplication by the image of `New.Data.piMBar`), and S a set of places such that
@@ -136,7 +140,7 @@ lemma exists_supported_translateDatum_eq {q : ℕ} {x : D.Translations}
   -- The set `S` is stable under conjugation, so the two parts compose with no phase.
   have h_orth : star (idem Sᶜ : 𝔸f D.E) * idem S = 0 := by
     ext w
-    by_cases h_mem : w ∈ S <;> simp_all [S, star_idem]
+    by_cases w ∈ S <;> simp_all [S, star_idem]
   -- The two parts of `x j` add up to `x j`, and the integral part fixes the vacuum.
   have h_comp := (D.homX j).finHeisenbergOp_finHeisenbergOp (x := idem S • x j) (y := idem Sᶜ • x j)
     (f := (D.homX j).vacElem)
@@ -203,7 +207,7 @@ end StandardData
 
 section ChainValuation
 
-open Finset Real
+open Real
 
 variable {P : Parameters} {D : Data P}
   {p : ℕ} [Fact p.Prime] [PadicPlace p]
@@ -282,7 +286,7 @@ end New.Data
 
 section RestrictionGauge
 
-open Matrix Finset Valued WithZero New IsSplitLevel Gf NeZero Fintype
+open Matrix Valued WithZero New IsSplitLevel Gf NeZero Fintype
 
 namespace New.Data
 
@@ -322,12 +326,14 @@ lemma GaugeLe.restrictToY_of_diag {d : Gf D.E (D.X D.m)}
     simp [s, ← map_inv, ← ext_iff, borderU, GL.blockScalar, map_inv _ d.val, hd]
   let a : ℂ := ∏ τ : D.Φ, Φ τ (star (D.piN : D.E)) ^ (-D.branchExponent τ)
   have h_restrict : (D.restrictToY φ).val g = a • D.branching.map (↑) *ᵥ φ.val (D.borderU g) := rfl
-  have h_intertwine : D.branching.map (↑) * weylRep D.columnCount (D.lastEntry D.m) (fun τ ↦
-        GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ)) (D.borderU g * d)⁻¹.val) =
+  have h_intertwine : D.branching.map (↑) *ᵥ weylRep D.columnCount (D.lastEntry D.m) (fun τ ↦
+        GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ)) (D.borderU g * d)⁻¹.val) *ᵥ
+        (ιₚ ∘ φ.val (D.borderU g)) =
       (∏ τ, s τ ^ D.branchExponent τ) • (weylRep D.columnsY (D.lastEntry D.m) (fun τ ↦
-          GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ)) (g * 1)⁻¹.val) *
-        D.branching.map (↑)) :=
-    D.isBranchingMap_branching.mul_weylRep _ _ s _ h_block
+          GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ)) (g * 1)⁻¹.val) *ᵥ
+        D.branching.map (↑) *ᵥ (ιₚ ∘ φ.val (D.borderU g))) := by
+    rw [mulVec_mulVec, D.isBranchingMap_branching.mul_weylRep _ _ s _ h_block, smul_mulVec,
+      ← mulVec_mulVec]
   -- The scalars: `weightEmbedding ιₚ τ π = ιₚ (Φ τ π̄)` has the absolute value of `N` if
   -- `star (inducedPlace τ)` divides `π`, and is a unit if not.
   have h_norm (τ : D.Φ) : NormedField.valuation.comap (weightEmbedding ιₚ τ) D.piN =
@@ -344,10 +350,8 @@ lemma GaugeLe.restrictToY_of_diag {d : Gf D.E (D.X D.m)}
     simpa [a, s, hd, apply_ite, starRingEnd_apply (R := D.E)] using h_prod
   have h_comp : ιₚ ∘ (D.branching.map (↑) *ᵥ φ.val (D.borderU g)) =
       D.branching.map (↑) *ᵥ (ιₚ ∘ φ.val (D.borderU g)) := funext (by simp [mulVec_eq_sum])
-  rw [h_restrict, weylGauge_smul, mulVec_mulVec]
-  -- `erw`, as `D.X D.m` and `InitIndex ⊕ Unit` agree only after unfolding
-  erw [h_intertwine, smul_mulVec, ← mulVec_mulVec, Units.smul_def, norm_smul]
-  rw [h_scalar, weylGauge, h_comp]
+  rw [h_restrict, weylGauge_smul, h_intertwine, Units.smul_def, norm_smul, h_scalar, weylGauge,
+    h_comp]
 
 /-- For `p ≠ N`, a form that has gauge at most `c` at every point has a restriction to `Y_m` with
 the same bound. -/

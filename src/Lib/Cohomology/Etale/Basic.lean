@@ -1,33 +1,35 @@
 module
 
-public import Aesop.Frontend.Tactic
-public import Aesop.Main
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
-public import Mathlib.Algebra.Category.Grp.AB
 public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Category.Grp.FiniteGrp
-public import Mathlib.Algebra.Category.Grp.Zero
-public import Mathlib.Algebra.Divisibility.Prod
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.Algebra.TrivSqZeroExt.Ideal
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
-public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
-public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
-public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
-public import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
-public import Mathlib.CategoryTheory.Generator.Presheaf
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.Filtered
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.Combinatorics.Quiver.ReflQuiver
-public import Mathlib.RingTheory.Henselian
-public import Mathlib.RingTheory.LocalProperties.Reduced
-public import Mathlib.RingTheory.SimpleRing.Principal
-public import Mathlib.RingTheory.Valuation.LocalSubring
-public import Mathlib.Tactic.ENatToNat
 public import Mathlib.Topology.LocallyConstant.Algebra
+public import Mathlib.Algebra.Category.Grp.Abelian
+public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
+import Mathlib.Algebra.Category.Grp.AB
+import Mathlib.Algebra.Category.Grp.Zero
+import Mathlib.Algebra.Divisibility.Prod
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
+import Mathlib.CategoryTheory.Abelian.Exact
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
+import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
+import Mathlib.CategoryTheory.Generator.Presheaf
+import Mathlib.CategoryTheory.Limits.FunctorCategory.Filtered
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.LocalProperties.Reduced
+import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.Topology.LocallyConstant.CompactSupport
 public import Lib.General.Algebra.AbsIntegrallyClosed
 
 /-!
@@ -77,9 +79,9 @@ noncomputable section
 
 * `New.Variety.Comparison`: a comparison of two theories, with the induced map
   `New.Variety.Comparison.pull`.
-* `New.Variety.HasPartitions` and `New.Variety.HasZariskiDescent`: for tests with rings `ι A`,
-  cutting along idempotents, and Zariski descent (a subfunctor that holds near every maximal ideal,
-  `New.Variety.IsZariskiLocallyTop`, is dense).
+* `New.Variety.HasZariskiDescent`: for tests with rings `ι A`, Zariski descent (a subfunctor that
+  holds near every maximal ideal, `New.Variety.IsZariskiLocallyTop`, is dense). Cutting along
+  idempotents is Tau Ceti's `CategoryTheory.HasPartitions`.
 -/
 
 section Defs
@@ -101,8 +103,8 @@ scoped instance {F G : D ⥤ T} : CoeFun (F ⟶ G) fun _ ↦ ∀ A : D, F A ⟶ 
 /-- A subfunctor is applied to an object. -/
 scoped instance {F : D ⥤ Type _} : CoeFun (Subfunctor F) fun _ ↦ ∀ A : D, Set (F A) := ⟨(·.obj)⟩
 
-/-- The category of covariant functors from C to abelian groups. -/
-abbrev AbFunctor : Type 2 := C ⥤ AddCommGrpCat.{1}
+/-- The category of covariant functors from `D` to abelian groups. -/
+abbrev AbFunctor (D : Type*) [Category* D] := D ⥤ AddCommGrpCat.{1}
 
 -- `HasAbFunctorExt` is a reducible `def` and not an `abbrev`: the kernel then compares these
 -- instances by `C` alone instead of unfolding them.
@@ -147,7 +149,7 @@ abbrev H : Type 2 := Abelian.Ext N F n
 
 /-- The functor sending a set-valued functor Y to Z[Y], whose value at A is the free abelian group
 on Y(A). -/
-def freeAb : (D ⥤ Type 1) ⥤ D ⥤ Ab.{1} := (whiskeringRight D (Type 1) Ab) free
+def freeAb : (D ⥤ Type 1) ⥤ AbFunctor D := (whiskeringRight D (Type 1) Ab) free
 
 /-- A functor from C to small abelian groups, regarded as taking values in abelian groups of the
 next universe. -/
@@ -227,16 +229,16 @@ def cechFunctor (m : ℕ) : Arrow (C ⥤ Type 1) ⥤ C ⥤ Type 1 :=
   toArrowFunctor ⋙ (whiskeringRight C (Arrow (Type 1)) (Type 1)) (cech Arrow.leftToRight m)
 
 /-- For u: W → Y and p: E → Y, the fibre product of W and E over Y. -/
-def fibreProd : C ⥤ Type 1 :=
+def fiberProd : C ⥤ Type 1 :=
   CategoryTheory.Functor.mk (fun A ↦ {x : W A × E A // u A x.1 = p A x.2}) fun f ↦
     ↾fun x ↦ ⟨(W.map f x.val.1, E.map f x.val.2), by aesop⟩
 
 /-- The first projection from the fibre product of W and E over Y to W. -/
-def fibreProd.fst : fibreProd u p ⟶ W where
+def fiberProd.fst : fiberProd u p ⟶ W where
   app _ := ↾fun x ↦ x.val.1
 
 /-- The second projection from the fibre product of W and E over Y to E. -/
-def fibreProd.snd : fibreProd u p ⟶ E where
+def fiberProd.snd : fiberProd u p ⟶ E where
   app _ := ↾fun x ↦ x.val.2
 
 /-- The map h_A → Y corresponding to a point y of Y(A) by the Yoneda lemma. -/
@@ -259,29 +261,6 @@ def IsCohomDense : Prop :=
   ∀ (A : C) (y : Y A), IsCohomEquiv F (freeAb.map (U.preimage (pointMap y)).ι)
 
 /-! ### Tests with rings: idempotents and Zariski descent -/
-
-/-- The map `π : A ⟶ B` cuts `A` along the element `e` of the ring `ι A`: (a) `ι π` kills `e`;
-(b) every `f : A ⟶ B'` such that `ι f` kills `e` factors uniquely through `π`; (c) `ι π` is
-surjective; (d) its kernel lies in the ideal `(e)`. By (a), (c), (d), `ι B = ι A ⧸ (e)`. -/
-def IsQuotientByElem {A B : C} (e : ι.obj A) π :=
-  ι.map (X := A) (Y := B) π e = 0 ∧
-  (∀ (B' : C) (f : A ⟶ B'), ι.map f e = 0 → ∃! g : B ⟶ B', π ≫ g = f) ∧
-  Surjective (ι.map π) ∧
-  RingHom.ker (ι.map π).hom ≤ Ideal.span {e}
-
-/-- The tests `C`, with rings `ι A`, can be cut along idempotents, compatibly with the coefficients
-`F`: each idempotent e ≠ 1 of ι(A) has a `New.Variety.IsQuotientByElem` A → B, and
-ι(A) ≅ ι(B₁) × ι(B₂) via maps A → B₁, B₂ implies F(A) ≅ F(B₁) × F(B₂). -/
-structure HasPartitions where
-  /-- Every idempotent `e ≠ 1` of the ring of `A` is killed by a universal map `π : A ⟶ B`, and the
-  ring of `B` is the quotient by `e`. -/
-  exists_quotient (A : C) (e : ι.obj A) :
-      IsIdempotentElem e → e ≠ 1 → ∃ B π, IsQuotientByElem ι (B := B) e π
-  /-- If two maps from `A` make the ring of `A` the product of the rings of `B₁` and `B₂`, they make
-  the group `F.obj A` the product of `F.obj B₁` and `F.obj B₂`. -/
-  bijective_prod {A B₁ B₂ : C} (π₁ : A ⟶ B₁) (π₂ : A ⟶ B₂) :
-      Bijective (fun x : ι.obj A ↦ (ι.map (Y := B₁) π₁ x, ι.map (Y := B₂) π₂ x)) →
-      Bijective fun x : F.obj A ↦ (F.map π₁ x, F.map π₂ x)
 
 /-- The subfunctor `U` of `Y` is locally everything for the rings `ι A`: for every `y ∈ Y(A)` and
 maximal ideal `m` of the ring `ι A` there is `a ∉ m` such that `y` maps into `U` along every
@@ -389,6 +368,11 @@ variable (A : Type*) [CommRing A] (Λ : Ab.{0})
 polynomial of positive degree has a root. -/
 class IsAbsIntegrallyClosedLocal extends IsDomain A, IsLocalRing A, IsAbsIntegrallyClosed A
 
+-- The projections rank low, so that the instances on algebraically closed fields are found
+-- directly rather than through the instance of this class on such fields (below).
+attribute [instance 100] IsAbsIntegrallyClosedLocal.toIsDomain
+  IsAbsIntegrallyClosedLocal.toIsLocalRing IsAbsIntegrallyClosedLocal.toIsAbsIntegrallyClosed
+
 /-- A is a test ring: reduced, absolutely integrally closed, and any a, b admit an idempotent e
 with a ∣ eb and b ∣ (1 − e)a. -/
 structure IsTest extends IsAbsIntegrallyClosed A where
@@ -480,7 +464,7 @@ def unitPoints : Subfunctor X :=
   Subfunctor.mk (fun _ ↦ {x | ∀ a ∈ I, IsUnit (baseRingMap s x a)}) (by simp_all [IsUnit.map])
 
 /-- For s: X → h_R and a ring map φ: R → B, the base change X_B = X ×_{h_R} h_B. -/
-abbrev baseChangeOf : CommRingCat ⥤ Type 1 := fibreProd s (reprMap φ)
+abbrev baseChangeOf : CommRingCat ⥤ Type 1 := fiberProd s (reprMap φ)
 
 end New.Variety
 
@@ -517,50 +501,32 @@ instance : IsAbsIntegrallyClosedLocal K := {}
 domain. -/
 instance (V : ValuationSubring K) : IsAbsIntegrallyClosedLocal V := {of_isIntegrallyClosedIn K with}
 
-/-- The group of locally constant functions `Spec A → Λ` is generated by the functions equal to
-a constant `a` on the basic open set `D(e)` of an idempotent `e` and to `0` elsewhere: a subgroup
-that contains these functions contains every locally constant function. -/
-lemma locallyConstant_mem_of_indicator {Λ : Type*} [AddCommGroup Λ]
-    {S : AddSubgroup (LocallyConstant (PrimeSpectrum A) Λ)}
+/-- The additive monoid of locally constant functions `Spec A → Λ` is generated by the functions
+equal to a constant `a` on the basic open set `D(e)` of an idempotent `e` and to `0` elsewhere: an
+additive submonoid that contains these functions contains every locally constant function. -/
+lemma locallyConstant_mem_of_indicator {Λ σ : Type*} [AddCommMonoid Λ]
+    [SetLike σ (LocallyConstant (PrimeSpectrum A) Λ)]
+    [AddSubmonoidClass σ (LocallyConstant (PrimeSpectrum A) Λ)] {S : σ}
     (h : ∀ (a : Λ) (e : A) (he : IsIdempotentElem e),
       indicator (const (PrimeSpectrum A) a) (PrimeSpectrum.isClopen_iff.mpr ⟨e, he, rfl⟩) ∈ S)
     (y : LocallyConstant (PrimeSpectrum A) Λ) : y ∈ S := by
   classical
-  -- Each fibre of `y` is clopen, hence of the form `D(e a)` with `e a` idempotent, and `y` is
-  -- the finite sum over its values `a` of the functions equal to `a` on `D(e a)` and `0` elsewhere.
-  choose e he_idem h_fiber_eq using show ∀ a : Λ,
-      ∃ e : A, IsIdempotentElem e ∧ {x | y.toFun x = a} = PrimeSpectrum.basicOpen e from
-    fun a ↦ PrimeSpectrum.isClopen_iff.mp (y.isLocallyConstant.isClopen_fiber a)
-  have h_clopen (a : Λ) : IsClopen (PrimeSpectrum.basicOpen (e a) : Set (PrimeSpectrum A)) :=
-    PrimeSpectrum.isClopen_iff.mpr ⟨e a, he_idem a, rfl⟩
-  have h_sum : y = ∑ a ∈ y.range_finite.toFinset,
-      indicator (const (PrimeSpectrum A) a) (h_clopen a) := by
-    ext x
-    -- at `x` only the term of `a = y x` is non-zero
-    change evalAddMonoidHom x y = evalAddMonoidHom x _
-    simp [map_sum, Set.indicator, ← h_fiber_eq]
-  rw [h_sum]
-  exact sum_mem fun a _ ↦ h a (e a) (he_idem a)
+  -- Each clopen fibre is the basic open of an idempotent.
+  rw [y.eq_sum_indicator_fiberClopens_of_finite_range y.range_finite]
+  refine sum_mem fun a _ ↦ ?_
+  obtain ⟨e, he, h_e⟩ := PrimeSpectrum.isClopen_iff.mp (y.fiberClopens a).isClopen
+  convert h a e he using 1
+  ext x
+  change Set.indicator (y.fiberClopens a : Set (PrimeSpectrum A)) (fun _ ↦ a) x =
+    Set.indicator (PrimeSpectrum.basicOpen e : Set (PrimeSpectrum A)) (fun _ ↦ a) x
+  rw [h_e]
 
 /-- If divisibility in `A` is total, every element of the extension of an ideal `J` along
 `f : A →+* B` is a multiple of `f i` for a single `i ∈ J`. -/
 lemma exists_map_dvd_of_mem_map [PreValuationRing A] {J : Ideal A} {x : B}
-    (hx : x ∈ Ideal.map f J) : ∃ i ∈ J, f i ∣ x := by
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨i, hi, rfl⟩ := hx
-    exact ⟨i, hi, dvd_rfl⟩
-  | zero => exact ⟨0, J.zero_mem, dvd_zero _⟩
-  | add x y _ _ ih_x ih_y =>
-    -- of the two elements of `J`, one divides the other, and its image divides both terms
-    obtain ⟨i, hi, h_dvd_x⟩ := ih_x
-    obtain ⟨j, hj, h_dvd_y⟩ := ih_y
-    obtain h_ij | h_ji := dvd_total i j
-    · exact ⟨i, hi, dvd_add h_dvd_x ((map_dvd f h_ij).trans h_dvd_y)⟩
-    · exact ⟨j, hj, dvd_add ((map_dvd f h_ji).trans h_dvd_x) h_dvd_y⟩
-  | smul a x _ ih =>
-    obtain ⟨i, hi, h_dvd_x⟩ := ih
-    exact ⟨i, hi, h_dvd_x.mul_left a⟩
+    (hx : x ∈ Ideal.map f J) : ∃ i ∈ J, f i ∣ x :=
+  (Ideal.mem_map_iff_exists_dvd_of_dvd_total f
+    (fun a _ b _ ↦ (dvd_total a b).imp (map_dvd f) (map_dvd f))).mp hx
 
 /-- An absolutely integrally closed domain `A` in which of any two elements one divides the other
 (`PreValuationRing A`) is a test ring: the idempotent `e` can be taken to be `1` or `0`. -/
@@ -678,7 +644,7 @@ lemma IsTest.exists_valuationSubring_atPrime (h : IsTest A) (p : Ideal A) [p.IsP
   -- `L` is the ring of integers `O` of its valuation on `FractionRing L`, which is algebraically
   -- closed as a localisation of the test ring `L`
   let O : ValuationSubring (FractionRing L) := (valuation L (FractionRing L)).valuationSubring
-  let e_int : L ≃+* O := equivInteger L (FractionRing L)
+  let e_int : L ≃+* O.toSubring := equivInteger L (FractionRing L)
   let h_alg : Algebra A O := (e_int.toRingHom.comp (algebraMap A L)).toAlgebra
   have h_loc : IsLocalization.AtPrime O p :=
     (isLocalization_iff_of_ringEquiv p.primeCompl e_int).1 inferInstance
@@ -793,12 +759,35 @@ def mapₗ (F : AbFunctor C) [CoeffAction R F] (α : M ⟶ N) (n : ℕ) : H N F 
 lemma mapExactFunctor_restrictAlong_id : x.mapExactFunctor (restrictAlong (𝟭 C)) = x :=
   x.id_mapExactFunctor
 
+/-- Restriction to a category of tests commutes with push-forward of coefficients. -/
+private lemma restrict_push (φ : C' ⥤ C) (γ : F ⟶ G) (x : H N F n) :
+    (push N γ n x).mapExactFunctor (restrictAlong φ) =
+      push (φ ⋙ N) (whiskerLeft φ γ) n (x.mapExactFunctor (restrictAlong φ)) :=
+  (mapExactFunctor_comp _ x (mk₀ γ) (add_zero n)).trans
+    (congrArg (fun y ↦ (x.mapExactFunctor (restrictAlong φ)).comp y (add_zero n))
+      (mapExactFunctor_mk₀ (restrictAlong φ) γ))
+
+/-- Restriction to a category of tests commutes with pull-back in the source. -/
+private lemma restrict_map (φ : C' ⥤ C) (α : M ⟶ N) (x : H N F n) :
+    (H.map F α n x).mapExactFunctor (restrictAlong φ) =
+      H.map (φ ⋙ F) (whiskerLeft φ α) n (x.mapExactFunctor (restrictAlong φ)) :=
+  (mapExactFunctor_comp _ (mk₀ α) x (zero_add n)).trans
+    (congrArg (fun y ↦ y.comp (x.mapExactFunctor (restrictAlong φ)) (zero_add n))
+      (mapExactFunctor_mk₀ (restrictAlong φ) α))
+
 end H
 
 /-- An isomorphism `α : M ⟶ N` induces bijections `Ext^n(N,F) → Ext^n(M,F)` in every degree. -/
 lemma IsCohomEquiv.of_isIso [IsIso α] : IsCohomEquiv F α := fun n ↦
-  -- pull-back along `α` is the value at `F` of the isomorphism `Ext^n(α, -)`
-  ConcreteCategory.bijective_of_isIso (((Abelian.extFunctor n).map α.op).app F)
+  -- pull-back along `inv α` is a two-sided inverse of pull-back along `α`
+  bijective_iff_has_inverse.mpr ⟨H.map F (inv α) n,
+    fun x ↦ by rw [← H.map_comp, IsIso.inv_hom_id, H.map_id],
+    fun x ↦ by rw [← H.map_comp, IsIso.hom_inv_id, H.map_id]⟩
+
+/-- On a class, a comparison first restricts, then pushes coefficients and pulls the source back. -/
+private lemma Comparison.pull_apply (x : H N F n) :
+    c.pull a n x = H.map F' a n (push (c.functor ⋙ N) c.coeffHom n
+      (x.mapExactFunctor (restrictAlong c.functor))) := rfl
 
 /-- If `γ : F ⟶ G` and `γ' : F' ⟶ G'` intertwine the coefficient maps of two comparisons with the
 same functor `c.functor`, then the comparison maps commute with push-forward along `γ` and `γ'`. The
@@ -808,13 +797,14 @@ lemma Comparison.pull_push (β : c.functor ⋙ G ⟶ G') (γ : F ⟶ G) (γ' : F
     (α : N' ⟶ { functor := c.functor, coeffHom := β : Comparison G G' }.functor ⋙ N) (x : H N F n) :
     pull ⟨c.functor, β⟩ α n (push N γ n x) = push N' γ' n (c.pull α n x) := by
   -- after unfolding, both sides push along `whiskerLeft c.functor γ ≫ β = c.coeffHom ≫ γ'`
-  simp [h, pull, H.map, H.push, mapExtAddHom, mapExactFunctor_comp, mapExactFunctor_mk₀]
+  simp only [Comparison.pull_apply]
+  rw [H.restrict_push c.functor, ← H.push_comp, h, H.push_comp, H.map_push]
 
 @[simp]
 lemma Comparison.id_pull : (id F).pull α = H.map F α := by
   ext n x
-  change H.map F α n ((x.mapExactFunctor (restrictAlong (𝟭 C))).comp (mk₀ (𝟙 F)) rfl) = _
-  rw [mapExactFunctor_restrictAlong_id, x.comp_mk₀_id]
+  simp [Comparison.pull_apply, Comparison.id, H.mapExactFunctor_restrictAlong_id, H.push,
+    x.comp_mk₀_id]
 
 /-- The composite of comparisons (φ,β) from F to F' and (φ',β') from F' to F'': the functor φ∘φ'
 with the map Fφφ' → F'φ' → F''. -/
@@ -837,8 +827,9 @@ namespace Comparison
 /-- The comparison map of `(𝟭 C, β)` along the identity of `N` is the push-forward along `β`. -/
 lemma pull_id_eq_push : pull ⟨𝟭 C, β⟩ (𝟙 N) n = push N β n := by
   ext x
-  change H.map _ (𝟙 N) n (push N β n (x.mapExactFunctor (restrictAlong (𝟭 C)))) = _
-  rw [mapExactFunctor_restrictAlong_id, H.map_id]
+  simp only [Comparison.pull_apply, H.mapExactFunctor_restrictAlong_id]
+  change H.map G (𝟙 N) n (push N β n x) = _
+  rw [H.map_id]
 
 /-- For `η : φ ⟶ ψ` and `β : ψ ⋙ F ⟶ F'`, moving `η` from the coefficient map (`η F` before
 `β`) to the source map (`η N` after `α`) does not change the comparison map. The target of `α` is
@@ -847,13 +838,13 @@ lemma pull_whiskerRight {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (β : ψ ⋙ F ⟶ F
     (α : N' ⟶ { functor := φ, coeffHom := whiskerRight η F ≫ β : Comparison F F' }.functor ⋙ N) :
     pull ⟨φ, whiskerRight η F ≫ β⟩ α n = pull ⟨ψ, β⟩ (α ≫ whiskerRight η N) n := by
   ext x
+  let Φ : AbFunctor C ⥤ AbFunctor C' := restrictAlong φ
+  let Ψ : AbFunctor C ⥤ AbFunctor C' := restrictAlong ψ
   -- `η` induces a map of restriction functors; push its naturality by `β` and pull it by `α`.
-  have h_nat : push (φ ⋙ N) (whiskerRight η F) n (x.mapExactFunctor (restrictAlong φ)) =
-      H.map (ψ ⋙ F) (whiskerRight η N) n (x.mapExactFunctor (restrictAlong ψ)) :=
+  have h_nat : push (φ ⋙ N) (whiskerRight η F) n (x.mapExactFunctor Φ) =
+      H.map (ψ ⋙ F) (whiskerRight η N) n (x.mapExactFunctor Ψ) :=
     mapExactFunctor_naturality ((whiskeringLeft C' C Ab).map η) x
-  change H.map F' α n (push (φ ⋙ N) (whiskerRight η F ≫ β) n
-      (x.mapExactFunctor (restrictAlong φ))) =
-    H.map F' (α ≫ whiskerRight η N) n (push (ψ ⋙ N) β n (x.mapExactFunctor (restrictAlong ψ)))
+  simp only [Comparison.pull_apply]
   rw [H.push_comp, h_nat, H.map_comp, ← H.map_push]
 
 /-! ### Squares and composites of comparisons -/
@@ -865,20 +856,19 @@ lemma map_pull_eq_pull_map {a' : M' ⟶ N'} {a : N' ⟶ c.functor ⋙ N} {α : M
     {b : M' ⟶ c.functor ⋙ M} (h_comm : a' ≫ a = b ≫ whiskerLeft c.functor α) (n : ℕ) (x : H N F n) :
     H.map F' a' n (c.pull a n x) = c.pull b n (H.map F α n x) := by
   -- both sides precompose the restricted and pushed class with one side of the square
-  simp [H.map, pull, H.push, mapExtAddHom, mapExactFunctor_comp, mapExactFunctor_mk₀, h_comm]
+  simp only [Comparison.pull_apply]
+  rw [H.restrict_map c.functor, ← H.map_push, ← H.map_comp, ← H.map_comp, h_comm]
 
 /-- Comparison maps compose. Applying the comparison map of c along a and then that of c' along α'
 gives the comparison map of the composite `New.Variety.Comparison.trans` c c', taken along
 `α' ≫ whiskerLeft c'.functor a`, the map `a` restricted along the functor of c'. -/
 lemma pull_trans {α' : N'' ⟶ c'.functor ⋙ N'} (x : H N F n) :
     c'.pull α' n (c.pull a n x) = (c.trans c').pull (α' ≫ whiskerLeft c'.functor a) n x := by
-  -- restricting along `c.functor` and then along `c'.functor` is restricting along
-  -- `c'.functor ⋙ c.functor`
-  have h_restrict : (x.mapExactFunctor (restrictAlong c.functor)).mapExactFunctor
-    (restrictAlong c'.functor) =
-      x.mapExactFunctor (restrictAlong (c'.functor ⋙ c.functor)) :=
-    mapExactFunctor_mapExactFunctor x
-  simp [h_restrict, pull, H.map, H.push, mapExtAddHom, mapExactFunctor_comp, mapExactFunctor_mk₀]
+  -- Restriction commutes with pull-back and push-forward. The two successive
+  -- restrictions then agree with restriction along the composite functor.
+  simp only [Comparison.pull_apply, Comparison.trans, H.restrict_map, H.restrict_push,
+    H.map_comp, H.push_comp, H.map_push, mapExactFunctor_mapExactFunctor]
+  rfl
 
 end Comparison
 
@@ -1123,6 +1113,11 @@ def homReprEquiv (F : C ⥤ Ab) : (freeAb (reprBy A) ⟶ F) ≃+ F A :=
   -- The universal property of `freeAb`, then the Yoneda lemma.
   ⟨(freeAb.homEquiv (reprBy A) F).trans uliftCoyonedaEquiv, by tauto⟩
 
+/-- Under additive Yoneda, postcomposition with `g` acts by the value `g.app A`. -/
+lemma homReprEquiv_comp (f : freeAb (reprBy A) ⟶ M) (g : M ⟶ N) :
+    homReprEquiv A N (f ≫ g) = g.app A (homReprEquiv A M f) :=
+  rfl
+
 /-- The free abelian group ℤ[h_A] on a represented functor is projective. -/
 instance : Projective (freeAb (reprBy A)) where
   factors {E X} f e h_epi := by
@@ -1131,8 +1126,7 @@ instance : Projective (freeAb (reprBy A)) where
     obtain ⟨x, hx⟩ :=
       (AddCommGrpCat.epi_iff_surjective (e.app A)).mp inferInstance (homReprEquiv A X f)
     refine ⟨(homReprEquiv A E).symm x, (homReprEquiv A X).injective ?_⟩
-    change e.app A (homReprEquiv A E ((homReprEquiv A E).symm x)) = _
-    rw [AddEquiv.apply_symm_apply, hx]
+    rw [homReprEquiv_comp, AddEquiv.apply_symm_apply, hx]
 
 /-- The value at `x ∈ N(A)` of a finite sum of maps `N ⟶ F` is the sum of their values. -/
 lemma sum_app_apply {ι : Type*} {A : C} {x : N.obj A} [Fintype ι] {g : ι → (N ⟶ F)} :
@@ -1160,7 +1154,7 @@ instance : Epi (abCoker.π α) where
 
 /-- For a subfunctor `U` of a set-valued functor `Y`, the functor to abelian groups ℤ[Y]/ℤ[U], the
 cokernel of the map ℤ[U] → ℤ[Y]. -/
-def relFreeAb : C ⥤ Ab := abCoker (freeAb.map U.ι)
+def relFreeAb : AbFunctor C := abCoker (freeAb.map U.ι)
 
 /-- For a subfunctor `U` of `Y`, the quotient morphism ℤ[Y] → ℤ[Y]/ℤ[U]. -/
 def relFreeAb.π : freeAb Y ⟶ relFreeAb U := abCoker.π (freeAb.map U.ι)
@@ -1178,12 +1172,7 @@ lemma exact_of_app (h : ∀ A : C, Function.Exact (α A) (g A)) :
   have h_zero : α ≫ g = 0 := by
     ext A x
     simpa using (h A).apply_apply_eq_zero x
-  refine ⟨h_zero, ?_⟩
-  -- The evaluation functors jointly reflect isomorphisms, so exactness is checked objectwise.
-  -- (The reflection stays inside the call: its target `Ab` has a universe that cannot be named.)
-  apply (JointlyReflectIsomorphisms.exact_iff (F := (evaluation C _).obj)
-    ⟨NatIso.isIso_of_isIso_app⟩ _).mpr
-  exact fun A ↦ (ab_exact_iff_function_exact _).mpr (h A)
+  exact ⟨h_zero, (ShortComplex.exact_iff_forall_function_exact _).2 h⟩
 
 /-- If at every object `A` the map `α A` is injective, the sequence `M(A) → N(A) → F(A)` is exact
 in the middle and `g A` is surjective, then `α ≫ g = 0` (the witness `w`) and the short complex
@@ -1191,12 +1180,8 @@ in the middle and `g A` is surjective, then `α ≫ g = 0` (the witness `w`) and
 lemma shortExact_of_app (h_inj : ∀ A : C, Function.Injective (α A))
     (h_exact : ∀ A : C, Function.Exact (α A) (g A)) (h_surj : ∀ A : C, Surjective (g A)) :
     ∃ w : α ≫ g = 0, ShortExact ⟨α, g, w⟩ := by
-  obtain ⟨w, hw⟩ := exact_of_app h_exact
-  have h_mono : Mono α := (mono_iff_mono_app _).2 fun A ↦
-    (AddCommGrpCat.mono_iff_injective _).2 (h_inj A)
-  have h_epi : Epi g := (epi_iff_epi_app _).2 fun A ↦
-    (AddCommGrpCat.epi_iff_surjective _).2 (h_surj A)
-  exact ⟨w, .mk' hw h_mono h_epi⟩
+  obtain ⟨w, -⟩ := exact_of_app h_exact
+  exact ⟨w, ShortComplex.shortExact_of_forall_function_exact h_inj h_exact h_surj⟩
 
 /-- For `f : N ⟶ F` with `α ≫ f = 0`, the induced morphism `coker α ⟶ F` through which `f`
 factors. -/

@@ -1,7 +1,15 @@
 module
 
-public import Lib.CM.Integrality.IsogenyIntegrality
+public import Mathlib.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.MvPowerSeries.Derivative
+import TauCeti.RingTheory.MvPowerSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Rescale
 public import Lib.General.NumberTheory.PadicLimitsValuation
+public import Lib.CM.FormalGroup.IntegralParameter
+import Lib.CM.Integrality.IsogenyIntegrality
+import Lib.General.Algebra.SeriesBounds
+import Lib.General.NumberTheory.SUnitsAndClassNumber
 
 /-!
 # The logarithm of the theta function of a CM lattice and the integral group law
@@ -29,7 +37,7 @@ modulo `8` (`PrimeSevenModEight d`). The main imported notions are the following
 * `New.CMLattice.rescale_translatedY_mem_of_mem_normPairClosure`,
   `New.CMLattice.expSubst_sub_rescale_mem`: for a limit `(δ, s)` of pairs `(α, α ᾱ)` with `α` an
   integer of `K`, the series `y(δ z)` and `exp (s g(z) - g(δ z))` lie in `𝒪[[y]]`.
-* `New.CMLattice.norm_sqrt_mul_coeff_two_negLogTheta_le_one`: `√-d g''(0)` is integral.
+* `New.CMLattice.sqrt_mul_coeff_two_negLogTheta_mem_valRingCp`: `√-d g''(0) / 2` is integral.
 * `New.CMLattice.multiSeriesRing`: for linear forms `μ_i`, the ring `𝒪[[y(μ_i z)]]` of integral
   power series in the series `y(μ_i z)`.
 * `New.CMLattice.translatedY_add_mem_multiSeriesRing`: the group law is integral.
@@ -58,8 +66,8 @@ open PowerSeries WithPiTopology ComplexConjugate
 namespace New
 
 /-- The series `f(a z)` depends continuously on `a`, coefficient by coefficient. -/
-lemma continuous_rescale {p : ℕ} [Fact p.Prime] (f : ℂ_[p]⟦X⟧) :
-    Continuous fun a : ℂ_[p] ↦ rescale a f := by
+lemma continuous_rescale {R : Type*} [CommSemiring R] [TopologicalSpace R] [ContinuousMul R]
+    (f : R⟦X⟧) : Continuous fun a : R ↦ rescale a f := by
   refine continuous_iff_continuousAt.2 fun a ↦ (tendsto_iff_coeff_tendsto _ _ _ _).2 fun n ↦ ?_
   simp only [coeff_rescale]
   exact ((continuous_pow n).mul continuous_const).tendsto a
@@ -84,7 +92,7 @@ lemma IsSeriesGenerator.isClosed {p : ℕ} [Fact p.Prime] {B : Subring ℂ_[p]�
 
 /-- If `T(0) = 0`, then the coefficient of `X²` in `f(T)` is `f₁ T₂ + f₂ T₁²`, where `f_n` and
 `T_n` are the coefficients of `X ^ n` in `f` and `T`. -/
-lemma coeff_two_subst {p : ℕ} [Fact p.Prime] {T f : ℂ_[p]⟦X⟧} (hT₀ : constantCoeff T = 0) :
+lemma coeff_two_subst {R : Type*} [CommRing R] {T f : R⟦X⟧} (hT₀ : constantCoeff T = 0) :
     coeff 2 (f.subst T) = coeff 1 f * coeff 2 T + coeff 2 f * coeff 1 T ^ 2 := by
   rw [coeff_subst_eq_sum_range f hT₀]
   simp [Finset.sum_range_succ, coeff_one, sq, coeff_mul, Finset.Nat.antidiagonal_succ, hT₀]
@@ -145,12 +153,15 @@ variable {p : ℕ} [Fact p.Prime] [PadicPlace p]
 `θ`, read in `ℂ_p`. -/
 noncomputable def negLogTheta : ℂ_[p]⟦X⟧ := -logOf (taylorVia ιₚ C.θ)
 
+/-- The constant coefficient of the Taylor expansion of the theta series `C.θ` is 1. -/
 lemma constantCoeff_taylorVia_theta : constantCoeff (taylorVia ιₚ C.θ) = 1 := by
   rw [constantCoeff_taylorVia, C.theta_zero, map_one]
 
+/-- The constant coefficient of the Taylor expansion of `translatedX` is zero. -/
 lemma constantCoeff_taylorVia_translatedX : constantCoeff (taylorVia ιₚ C.translatedX) = 0 := by
   rw [constantCoeff_taylorVia, translatedX, zero_add, sub_self, map_zero]
 
+/-- The constant coefficient of the negative log-theta series is zero. -/
 lemma constantCoeff_negLogTheta : constantCoeff C.negLogTheta = 0 := by
   rw [negLogTheta, map_neg, constantCoeff_logOf C.constantCoeff_taylorVia_theta, neg_zero]
 
@@ -213,6 +224,17 @@ lemma derivative_derivative_negLogTheta : d⁄dX (d⁄dX C.negLogTheta) =
       congrArg (coeff 0) h_eq
   rw [h_const, h_eq]
 
+/-- If `g = -log θ` and `x` is the Taylor series of `translatedX`, then
+`x_{k+1} = (k+3)(k+2) g_{k+3}`, since the constant in `g'' = g''(0) + x` drops out. -/
+lemma coeff_succ_taylorVia_translatedX (k : ℕ) :
+    coeff (k + 1) (taylorVia ιₚ C.translatedX) =
+      ((k + 3 : ℕ) : ℂ_[p]) * (k + 2 : ℕ) * coeff (k + 3) C.negLogTheta := by
+  have h := congrArg (coeff (k + 1)) C.derivative_derivative_negLogTheta
+  rw [map_add, coeff_succ_C, zero_add, coeff_derivative, coeff_derivative] at h
+  rw [← h]
+  push_cast
+  ring
+
 /-- The identity `exp (s g(z) - g(δ z)) = exp (s g(z)) θ(δ z)` for `g = -log θ`, where
 `exp f = expSubst f` is the exponential series evaluated at `f`. -/
 lemma expSubst_sub_rescale_eq (δ s : ℂ_[p]) :
@@ -271,10 +293,7 @@ lemma expSubst_sub_rescale_mem_of_mem_quadInt [PrimeSevenModEight d] {a : ℂ} (
   obtain ⟨v, hv, h_eq⟩ : ∃ v ∈ C.integralSeriesRing,
       rescale (ιₚ a) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ N * v :=
     C.exists_rescale_theta_eq_theta_pow_mul hN
-  obtain ⟨-, h_area⟩ := hN
-  have h_norm : a * conj a = N :=
-    mul_right_cancel₀ (Complex.ofReal_ne_zero.2 (area_pos C.periodPair).ne') h_area
-  rwa [h_norm, map_natCast, C.expSubst_smul_negLogTheta_sub_rescale_eq h_eq]
+  rwa [hN.mul_conj_eq, map_natCast, C.expSubst_smul_negLogTheta_sub_rescale_eq h_eq]
 
 /-- Let `F δ s` be a series that depends continuously on `(δ, s)` and lies in `integralSeriesRing`,
 the ring `𝒪[[y]]` of integral series in `y = translatedY`, at the pairs `(α, α ᾱ)` in `ℂ_p²`, with
@@ -341,12 +360,10 @@ lemma mul_coeff_two_negLogTheta_mem_valRingCp {a : ℂ} (ha : a ∈ quadInt d) :
   -- An element of `valRingCp p` is by definition one of norm at most `1`.
   rwa [h_exp_two, h_two] at h_norm
 
-/-- Let `d` be a prime that is 7 modulo 8 and `ιₚ : ℂ → ℂ_[p]` a `p`-adic place. Let `g = -log θ` be
-the negative logarithm, with `g(0) = 0`, of the Taylor series at `0` of the theta function `θ` of
-`C`, read in `ℂ_[p]`. Then, for `√-d = i √d`, the number `ιₚ(√-d) g''(0)` has norm at most `1` in
-`ℂ_[p]`; here `g''(0)` is twice the second coefficient of `g`. -/
-lemma norm_sqrt_mul_coeff_two_negLogTheta_le_one :
-    ‖ιₚ (.I * √d) * (2 * coeff 2 C.negLogTheta)‖ ≤ 1 := by
+/-- Let `d` be a prime congruent to `7` modulo `8` and `g = -log θ`. At every `p`-adic place,
+the product of `√-d` with the quadratic coefficient `g''(0) / 2` is integral. -/
+lemma sqrt_mul_coeff_two_negLogTheta_mem_valRingCp :
+    ιₚ (.I * √d) * coeff 2 C.negLogTheta ∈ valRingCp p := by
   -- The difference of the numbers `a (ā - a) g''(0) / 2` at `a = β̄` and `a = β`, with `β` the
   -- generator of the integers of `K`, is `√-d g''(0) / 2`.
   set β : ℂ := quadGen d with hβ
@@ -355,14 +372,20 @@ lemma norm_sqrt_mul_coeff_two_negLogTheta_le_one :
     rw [← map_sub, Complex.conj_conj, hβ, conj_quadGen, quadGen]
     congr 1
     ring
-  have h_half : ιₚ (.I * √d) * coeff 2 C.negLogTheta ∈ valRingCp p := by
-    rw [h_diff, sub_mul]
-    exact sub_mem
-      (C.mul_coeff_two_negLogTheta_mem_valRingCp (conj_mem_quadInt quadGen_mem_quadInt))
-      (C.mul_coeff_two_negLogTheta_mem_valRingCp quadGen_mem_quadInt)
+  rw [h_diff, sub_mul]
+  exact sub_mem
+    (C.mul_coeff_two_negLogTheta_mem_valRingCp (conj_mem_quadInt quadGen_mem_quadInt))
+    (C.mul_coeff_two_negLogTheta_mem_valRingCp quadGen_mem_quadInt)
+
+/-- Let `d` be a prime that is 7 modulo 8 and `ιₚ : ℂ → ℂ_[p]` a `p`-adic place. Let `g = -log θ` be
+the negative logarithm, with `g(0) = 0`, of the Taylor series at `0` of the theta function `θ` of
+`C`, read in `ℂ_[p]`. Then, for `√-d = i √d`, the number `ιₚ(√-d) g''(0)` has norm at most `1` in
+`ℂ_[p]`; here `g''(0)` is twice the second coefficient of `g`. -/
+lemma norm_sqrt_mul_coeff_two_negLogTheta_le_one :
+    ‖ιₚ (.I * √d) * (2 * coeff 2 C.negLogTheta)‖ ≤ 1 := by
   -- Multiply by `2`, which is integral.
   rw [mul_left_comm]
-  exact mul_mem (ofNat_mem _ 2) h_half
+  exact mul_mem (ofNat_mem _ 2) C.sqrt_mul_coeff_two_negLogTheta_mem_valRingCp
 
 end CMLattice
 
@@ -426,12 +449,13 @@ lemma pderiv_subst_linearSeries (c : X → R) (g : PowerSeries R) (x : X) :
 /-- Scaling the variables of `g(c z)` scales the coefficients of the linear form. -/
 lemma rescale_subst_linearSeries_eq_mul (a c : X → R) (g : PowerSeries R) :
     rescale a (g.subst (linearSeries c)) = g.subst (linearSeries (a * c)) := by
-  have ha : HasSubst (a • (MvPowerSeries.X : X → MvPowerSeries X R)) := .smul_X a
-  have h_linear : (linearSeries c).subst (a • MvPowerSeries.X) = linearSeries (a * c) := by
-    simp only [linearSeries, ← coe_substAlgHom ha, map_sum, map_smul, substAlgHom_X,
-      Pi.smul_apply', Pi.mul_apply, smul_smul, mul_comm]
-  rw [rescale_eq_subst, PowerSeries.subst_def,
-    subst_comp_subst_apply (hasSubst_linearSeries c).const ha, h_linear, PowerSeries.subst_def]
+  have h_linear : rescale a (linearSeries c) = linearSeries (a * c) := by
+    simp only [linearSeries, ← rescaleAlgHom_apply, map_sum, map_smul, rescaleAlgHom_X,
+      ← smul_eq_C_mul, smul_smul, Pi.mul_apply]
+    exact Finset.sum_congr rfl fun x _ ↦ by rw [mul_comm (c x) (a x)]
+  rw [PowerSeries.subst_def, MvPowerSeries.rescale_subst a (hasSubst_linearSeries c).const,
+    PowerSeries.subst_def]
+  simp [h_linear]
 
 end LinearForms
 

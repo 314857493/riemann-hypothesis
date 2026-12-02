@@ -1,9 +1,18 @@
 module
 
-public import Std.Tactic.BVDecide.Normalize.BitVec
-public import Lib.Adelic.AutomorphicForms.BlockPeriods
-public import New.Determinant.AuxiliaryForms.GridFirstColumns
-public import New.Determinant.AuxiliaryForms.RegularParameters
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.Data.Rat.Cast.OfScientific
+import Std.Tactic.BVDecide.Normalize.BitVec
+public import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
+public import New.Determinant.AuxiliaryForms.PathData
+import Lib.Adelic.AutomorphicForms.BlockPeriods
+import Lib.GLn.SchurModule.SchurNorm
+import Lib.Weil.CompactLift.DefiniteThetaLift
+import New.Determinant.AuxiliaryForms.GridFirstColumns
+import New.Determinant.AuxiliaryForms.RegularParameters
+import New.OneLift.ComparisonOperator.GluedLattices
+import New.UpperBound.Kernels.JetConjugatesAndBounds
 
 /-!
 # The branching pairing and the periods on the last path
@@ -123,7 +132,6 @@ lemma boxes_le_boxes_of_interlace {n n' : Type} [Fintype n] [Fintype n'] (hn : c
         Icc (e w + diagramWeight (fun _ : Φ ↦ card n') κ (w, q + 1) : ℤ)
           (e w + diagramWeight (fun _ : Φ ↦ card n') κ (w, q))) :
     boxes κ₀ (card n) ≤ boxes κ (card n') := by
-  classical
   -- No height lies strictly between `#n` and `#n + 1`.
   have h_fits : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') κ := by grind
   rw [← FitsRanks.refl.sum_diagramWeight_eq_boxes, ← h_fits.sum_diagramWeight_eq_boxes]
@@ -401,8 +409,8 @@ theorem exists_isLiftWeight_isHCParam :
     have h_columns : κ τ (card (ι (j + 1))) = D.gap - D.t - z.toNat := by
       simp [h_above τ _ (h_mono j.succ_pos), κ₁]
     simp only [e, h_columns]
-    -- `D.liftWeight` grows by `D.gap` from `j + 1` to `j + 2`, and half the rank by `D.t + z` in
-    -- two steps.
+    -- `D.liftWeight` grows by `D.gap` from `j + 1` to `j + 2`. The rank grows by `2 (D.t + z)`
+    -- from `j` to `j + 2`, so its half grows by `D.t + z`, and `D.t + 1 ≤ D.gap`.
     simp only [gridWeight, card_gridIndex, ι]
     cases z <;> grind
   refine ⟨κ, e, h_up, h_next, fun j hj ↦ ?_⟩
@@ -422,23 +430,20 @@ def lastPathDetExp : ℕ → D.Φ → ℤ := (D.exists_isLiftWeight_isHCParam z)
 weight at the upper end of the character of the edge between them. -/
 lemma isLiftWeight_lastPathColumns :
     IsLiftWeight (D.LastPathIndex z j) (D.LastPathIndex z (j + 1)) (D.lastPathColumns z)
-      (D.gridWeight z j (D.LastPathIndex z (j + 1))) (D.lastPathDetExp z j) := by
-  obtain ⟨h_lift, -, -⟩ := (D.exists_isLiftWeight_isHCParam z).choose_spec.choose_spec
-  exact h_lift j
+      (D.gridWeight z j (D.LastPathIndex z (j + 1))) (D.lastPathDetExp z j) :=
+  (D.exists_isLiftWeight_isHCParam z).choose_spec.choose_spec.1 j
 
 /-- The weight at the lower end of the character of the edge from `(z, j, m)` to `(z, j + 1, m)` is
 the exponent of the determinant at `(z, j + 1, m)`. -/
 lemma gridWeight_eq_lastPathDetExp :
-    D.gridWeight z j (D.LastPathIndex z j) = D.lastPathDetExp z (j + 1) := by
-  obtain ⟨-, h_next, -⟩ := (D.exists_isLiftWeight_isHCParam z).choose_spec.choose_spec
-  exact h_next j
+    D.gridWeight z j (D.LastPathIndex z j) = D.lastPathDetExp z (j + 1) :=
+  (D.exists_isLiftWeight_isHCParam z).choose_spec.choose_spec.2.1 j
 
 /-- For `j ≤ m`, the weight at the node `(z, j, m)` has the doubled Harish-Chandra parameter
 `-gridParam z 0 j m`. -/
 lemma isHCParam_lastPathColumns {j : ℕ} (hj : j ≤ D.m) :
-    IsHCParam (D.lastPathColumns z) (D.lastPathDetExp z j) (-D.gridParam z 0 j D.m) := by
-  obtain ⟨-, -, h_param⟩ := (D.exists_isLiftWeight_isHCParam z).choose_spec.choose_spec
-  exact h_param j hj
+    IsHCParam (D.lastPathColumns z) (D.lastPathDetExp z j) (-D.gridParam z 0 j D.m) :=
+  (D.exists_isLiftWeight_isHCParam z).choose_spec.choose_spec.2.2 j hj
 
 /-- The space of values of the algebraic forms at the node `(z, j, m)`. -/
 abbrev LastPathVector : Type := WeylIndex (D.LastPathIndex z j) (D.lastPathColumns z) → ℂ
@@ -583,7 +588,7 @@ lemma boxes_lastPathColumns_le_natB_mul (z : Bool) {j : ℕ} (hj : j ≤ D.m) :
         boxes_le_card_mul_of_isHCParam (D.isHCParam_lastPathColumns z hj) h_entry
     _ ≤ card D.Φ * (2 * D.n D.m) * ⌈20 * D.b⌉₊ := by grw [card_lastPathIndex_le z hj]
     -- This compares orders of magnitude of the constants of `D`.
-    _ ≤ D.natB * D.r ^ 4 := by simpa using D.nat_le_of_hasLogBound
+    _ ≤ D.natB * D.r ^ 4 := D.nat_le_of_hasLogBound
 
 section Twist
 

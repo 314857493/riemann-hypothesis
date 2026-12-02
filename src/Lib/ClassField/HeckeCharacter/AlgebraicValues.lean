@@ -2,8 +2,10 @@ module
 
 public import Lib.ClassField.HeckeL.EulerProduct
 public import Lib.ClassField.Local.ArtinMap
-public import Lib.Cohomology.Etale.Basic
 public import Lib.Weil.Construction.FiniteMultiplier
+import Lib.Adelic.Adeles.StrongApproximation
+import Lib.Adelic.Unitary.CongruenceLevels
+import Lib.Cohomology.Etale.Basic
 
 /-!
 # Values of algebraic Hecke characters
@@ -41,7 +43,10 @@ Notions from other files:
 ## Relation to the literature
 
 Known result: the values of characters of type A₀. Source: A. Weil, On a certain type of characters
-of the idèle-class group of an algebraic number-field (1956).
+of the idèle-class group of an algebraic number-field, Proceedings of the International Symposium
+on Algebraic Number Theory, Tokyo–Nikko 1955 (Science Council of Japan, 1956), pp. 1–7: p. 4, the
+statement in italics; the power by the index `N` of the image of the principal ideals, used in
+`New.AlgHeckeChar.exists_pow_eq_prod`, is on p. 5. Page numbers refer to these proceedings.
 -/
 
 @[expose] public section
@@ -143,14 +148,12 @@ theorem norm_padic_eq_prod {p : ℕ} [Fact p.Prime] (ι : ℂ →+* ℂ_[p]) :
   obtain ⟨N, hN, γ, h_unit, (h_pow : (θ.val.fst y : ℂ) ^ N =
       ∏ τ : K →+* ℂ, τ γ ^ (-θ.val.snd.toAdd τ))⟩ := θ.exists_pow_eq_prod y
   have h_norm (τ : K →+* ℂ) : ‖ι (τ γ)‖ = ‖adeleExtension (ι.comp τ) y.val‖ ^ N := by
-    -- `y ^ N / γ` is a unit at the prime induced by `ι ∘ τ`.
-    have h_val : ‖adeleExtension (ι.comp τ) (y ^ N / principalIdele γ).val‖ =
-        ‖adeleExtension (ι.comp τ) 1‖ :=
-      (norm_adeleExtension_eq_iff _ _).2
-        (by simpa using mem_idelesUnitOff.1 h_unit _ (Set.notMem_empty _))
-    rw [← norm_pow, ← map_pow, ← Units.val_pow_eq_pow_val,
-      ← div_mul_cancel (y ^ N) (principalIdele γ), Units.val_mul, map_mul, norm_mul, h_val]
-    simp
+    -- The quotient has valuation one at the prime induced by `ι ∘ τ`.
+    rw [← norm_pow, ← map_pow, ← Units.val_pow_eq_pow_val]
+    have h_principal : adeleExtension (ι.comp τ) (principalIdele γ).val = ι (τ γ) :=
+      adeleExtension_algebraMap (ι.comp τ) γ.val
+    rw [← h_principal, norm_adeleExtension_eq_iff]
+    exact (div_mem_idelesUnitOff_iff.mp h_unit _ (Set.notMem_empty _)).symm
   refine (pow_left_inj₀ (norm_nonneg _) (by positivity) hN.ne').1 ?_
   calc ‖ι (θ.val.fst y)‖ ^ N
     _ = ∏ τ : K →+* ℂ, ‖ι (τ γ)‖ ^ (-θ.val.snd.toAdd τ) := by simp [← norm_pow, ← map_pow, h_pow]
@@ -359,14 +362,44 @@ lemma norm_padic_eq_prod {p : ℕ} [Fact p.Prime] (h : μ.HasWeight e ψ) (ι : 
   rw [← h_val, AlgHeckeChar.norm_padic_eq_prod, prod_embeddings_eq_prod_pairs, h_snd]
   refine prod_congr rfl fun w _ ↦ ?_
   obtain ⟨h_pos, h_neg⟩ := h.baseChangeAlgebraic_exponent w
-  -- The conjugate embedding reads `y` at the conjugate prime.
-  have h_emb : ι.comp (star (Φ w)) = (ι.comp (Φ w)).comp (starRingEnd E) := by
-    ext x
-    simp [starRingEnd_apply (R := E)]
-  have h_star : adeleExtension (ι.comp (Φ w)) (star (y⁻¹).val) =
-      (adeleExtension (ι.comp (star (Φ w))) y.val)⁻¹ := by
-    rw [adeleExtension_star, h_emb, map_units_inv]
-  rw [map_mul, h_star, norm_mul, norm_inv, mul_zpow, inv_zpow', h_pos, h_neg]
+  rw [adeleExtension_mul_star_inv, comp_star_Φ_eq_weightEmbedding, norm_div, div_eq_mul_inv,
+    mul_zpow, inv_zpow', h_pos, h_neg]
+
+open scoped Classical in
+/-- On a local idele with the valuation of `p`, the norm of the base change is `p` to the
+sum of the weights above `l` minus their sum above its conjugate. This includes an unramified
+uniformizer above `p`. -/
+theorem norm_baseChange_locIdele_of_valuation_eq_p {p : ℕ} [hp : Fact p.Prime]
+    (h : μ.HasWeight e ψ) (ι : ℂ →+* ℂ_[p])
+    (l : FinPlace E) (u : (LocField l)ˣ)
+    (hu : Valued.v (u : LocField l) = Valued.v (p : LocField l)) :
+    ‖ι (μ.baseChange.finPart (locIdele l u) : ℂ)‖ =
+      (p : ℝ)^((∑ τ : InfinitePlace E with placeOfEmb (ι.comp (Φ τ)) = l, e τ) -
+        ∑ τ : InfinitePlace E with star (placeOfEmb (ι.comp (Φ τ))) = l, e τ) := by
+  classical
+  have hp0 : 0 < (p : ℝ) := by exact_mod_cast hp.out.pos
+  let a := locIdele l u
+  -- Only the component at the induced place sees the local element.
+  have local_norm (σ : E →+* ℂ_[p]) :
+      ‖adeleExtension σ a.val‖ =
+        ‖adeleExtension (F := ℂ_[p]) σ (if placeOfEmb σ = l then p else 1)‖ := by
+    dsimp only [a]
+    split_ifs with hσ
+    · subst l
+      simpa [↓norm_adeleExtension_eq_iff] using hu
+    · simp [hσ, ↓norm_adeleExtension_eq_iff]
+  change ‖ι (μ.val (divStar (finIdeleIncl a)) : ℂ)‖ = _
+  have arch : ((divStar (finIdeleIncl a) : unitary (𝔸 E)) : 𝔸 E).fst = 1 :=
+    (unitary _).one_mem.2
+  rw [h.norm_padic_eq_prod ι _ arch, sum_filter, sum_filter, ← sum_sub_distrib,
+      ← Real.rpow_intCast, Int.cast_sum, Real.rpow_sum_of_pos hp0]
+  -- The denominator of base change supplies the conjugate contribution with the opposite sign.
+  refine prod_congr rfl fun τ _ ↦ ?_
+  change ‖adeleExtension (ι.comp (Φ τ)) ((a : 𝔸f E) * star ((a⁻¹ : (𝔸f E)ˣ) : 𝔸f E))‖ ^ _ = _
+  rw [Real.rpow_intCast, adeleExtension_mul_star_inv, norm_div, local_norm, local_norm,
+    placeOfEmb_comp_star]
+  split_ifs <;> simp_all [norm_p_eq_inv, zpow_neg, hp0.ne']
+
 
 end AutChar.HasWeight
 
@@ -415,14 +448,11 @@ lemma exists_chiFin_pow_eq_prod (x : (𝔸f E)ˣ) :
   obtain ⟨n, hn, y, h_unit, (h_pow : (chiFinAlgebraic.val.fst x : ℂ) ^ n =
       ∏ τ : E →+* ℂ, τ y ^ (-(chiFinAlgebraic (E := E)).val.snd.toAdd τ))⟩ :=
     chiFinAlgebraic.exists_pow_eq_prod x
-  refine ⟨n, hn, y, fun w ↦ ?_, ?_⟩
-  · have h_one := mem_idelesUnitOff.1 h_unit w id
-    rw [← div_mul_cancel (x ^ n) (principalIdele y), Units.val_mul]
-    simp [h_one]
-  · -- The exponents are `0` on the CM type and `-1` on its conjugate.
-    rw [← chiFinAlgebraic_apply, h_pow, prod_embeddings_eq_prod_pairs]
-    refine prod_congr rfl fun v _ ↦ ?_
-    simp [chiFinAlgebraic_exponent v, starRingEnd_apply (R := E), map_star_complex]
+  refine ⟨n, hn, y, fun w ↦ div_mem_idelesUnitOff_iff.mp h_unit w (Set.notMem_empty w), ?_⟩
+  -- The exponents are `0` on the CM type and `-1` on its conjugate.
+  rw [← chiFinAlgebraic_apply, h_pow, prod_embeddings_eq_prod_pairs]
+  refine prod_congr rfl fun v _ ↦ ?_
+  simp [chiFinAlgebraic_exponent v, starRingEnd_apply (R := E), map_star_complex]
 
 /-- For an embedding `ι` of `ℂ` into `ℂ_[p]`, the `p`-adic absolute value of
 `υ(x) |x| ^ (-1 / 2)` is the product over the infinite places `v` of the absolute values of `x`
@@ -432,10 +462,7 @@ lemma norm_map_chiFin {p : ℕ} [Fact p.Prime] (ι : ℂ →+* ℂ_[p]) (x : (�
   rw [← chiFinAlgebraic_apply, chiFinAlgebraic.norm_padic_eq_prod, prod_embeddings_eq_prod_pairs]
   refine prod_congr rfl fun v _ ↦ ?_
   -- The exponents are `0` on the CM type and `-1` on its conjugate.
-  have h_emb : ι.comp (star (Φ v)) = weightEmbedding ι v := by
-    ext y
-    simp [starRingEnd_apply (R := E), map_star_complex]
-  simp [chiFinAlgebraic_exponent v, h_emb]
+  simp [chiFinAlgebraic_exponent v, comp_star_Φ_eq_weightEmbedding]
 
 end WeilData
 

@@ -1,6 +1,11 @@
 module
 
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 public import New.Determinant.Norms.AdjointThetaLift
+public import New.OneLift.HeckeValues.CharacterLift
+import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.General.Groups.IndexOfProduct
 
 /-!
 # The lift of a character and its squared norm as a Hecke L-value
@@ -130,6 +135,7 @@ vector of a weight.
 
 namespace New
 
+open MvPolynomial (jetPairing)
 open Matrix Fintype ComplexConjugate MeasureTheory Fock Complex SiegelWeil Rows Finset MulAction
   Space Subgroup
 
@@ -215,22 +221,11 @@ lemma LValueData.hasLiftHeckePolynomial_trivialLift [WeilData E] :
 
 /-! ### Indices, masses and the real integral -/
 
-/-- Let `F` be the residue field at `w` and `i : n` the index given by the embedding
-`X.descentPair.incl : Unit ↪ n`. The subgroup `rangeParabolic` of `GL n F`, the stabiliser of the
-hyperplane spanned by the basis vectors other than the `i`-th, has index
-`1 + q + ⋯ + q ^ (card n - 1)`, where `q = #F`. -/
-lemma LValueData.index_rangeParabolic_incl (w : FinPlace E) :
-    (rangeParabolic (R := ResField w) X.descentPair.incl).index =
-      ∑ j ∈ range (card n), Nat.card (ResField w) ^ j := by
-  -- The inverse transpose takes it to the block triangular group, the stabiliser of a line.
-  rw [index_rangeParabolic]
-  refine index_stabilizer_line (X.descentPair.incl ()) fun g ↦ forall_congr' fun j ↦ ?_
-  -- `False < True` in `Prop`, so the block condition concerns the entries in column `incl ()`.
-  have h_lt (k : n) : (k ∉ Set.range X.descentPair.incl) < (j ∉ Set.range X.descentPair.incl) ↔
-      k = X.descentPair.incl () ∧ j ≠ X.descentPair.incl () := by
-    simp only [Set.mem_range, lt_iff_le_not_ge, le_Prop_eq]
-    grind
-  simp only [h_lt, and_imp, forall_eq]
+/-- The group `GL Unit (ResField w)` of invertible 1×1 matrices over the residue field `ResField w`
+at `w` has as many elements as the unit group `(ResField w)ˣ` of this field. -/
+lemma natCard_GL_unit_resField (w : FinPlace E) :
+    Nat.card (GL Unit (ResField w)) = Nat.card (ResField w)ˣ :=
+  Nat.card_congr (Units.mapEquiv uniqueRingEquiv.toMulEquiv).toEquiv
 
 /-- Let `F` be the residue field at `w`. The matrix `inclMatrix F X.descentPair.incl` has one
 column, a standard basis vector of `F ^ n`. The index of its stabiliser in `GL n F` is the number
@@ -238,17 +233,31 @@ column, a standard basis vector of `F ^ n`. The index of its stabiliser in `GL n
 lemma LValueData.index_stabilizer_inclMatrix_col (w : FinPlace E) :
     (stabilizer (GL n (ResField w)) (inclMatrix (ResField w) X.descentPair.incl).col).index =
       Nat.card (ResField w) ^ Fintype.card n - 1 := by
-  set A : Matrix n Unit (ResField w) := inclMatrix (ResField w) X.descentPair.incl
-  have h_stab : stabilizer (GL n (ResField w)) A.col = stabilizer (GL n (ResField w)) (A.col ()) :=
-    ext fun _ ↦ funext_iff.trans Unique.forall_iff
-  rw [h_stab, index_stabilizer_GL_vector (by simp [A, inclMatrix, funext_iff, Matrix.one_apply])]
+  simpa using index_stabilizer_inclMatrix (k := ResField w) X.descentPair.incl
 
-/-- The pairing `fockPairing ℂ P Q = P(∂) Q (0)` of two polynomials is unchanged when the variables
-are renamed along an injective map. -/
-lemma fockPairing_rename_rename {σ τ : Type} (e : σ ↪ τ) (P Q : MvPolynomial σ ℂ) :
-    fockPairing ℂ (P.rename e) (Q.rename e) = fockPairing ℂ P Q := by
-  change jet ℂ (P.rename e) (Q.rename e : MvPolynomial τ ℂ) = jet ℂ P Q
+/-- Let `F` be the residue field at `w` and `i : n` the index given by the embedding
+`X.descentPair.incl : Unit ↪ n`. The subgroup `rangeParabolic` of `GL n F`, the stabiliser of the
+hyperplane spanned by the basis vectors other than the `i`-th, has index
+`1 + q + ⋯ + q ^ (card n - 1)`, where `q = #F`. -/
+lemma LValueData.index_rangeParabolic_incl (w : FinPlace E) :
+    (rangeParabolic (R := ResField w) X.descentPair.incl).index =
+      ∑ j ∈ range (card n), Nat.card (ResField w) ^ j := by
+  -- Each line contains exactly `q - 1` nonzero vectors.
+  rw [card_ResField]
+  apply Nat.eq_of_mul_eq_mul_right w.q_sub_one_pos
+  rw [geom_sum_mul_of_one_le w.one_le_q]
+  simpa only [natCard_GL_unit_resField, Nat.card_units, X.index_stabilizer_inclMatrix_col,
+    card_ResField] using index_rangeParabolic_mul_card_GL (R := ResField w) X.descentPair.incl
+
+/-- The pairing `fockPairing R P Q = P(∂) Q (0)` of two polynomials over a commutative ring `R`
+is unchanged when the variables are renamed along an injective map. -/
+lemma fockPairing_rename_rename {R σ τ : Type} [CommRing R] (e : σ ↪ τ)
+    (P Q : MvPolynomial σ R) :
+    fockPairing R (P.rename e) (Q.rename e) = fockPairing R P Q := by
+  change jetPairing (P.rename e) (Q.rename e : MvPolynomial τ R) = jetPairing P Q
   rw [← MvPowerSeries.rename_coe, jet_rename e rfl]
+
+namespace LValueData
 
 /-- Let `X` be lift data and `κ = X.descentPair.columnCount` the weight with one row of length
 `X.rowLength τ` at each infinite place `τ`. Let `η` be its highest weight vector, for the order of
@@ -256,7 +265,7 @@ the basis given by `paramV`, the doubled Harish-Chandra parameter of this weight
 `P = fockPoly η` be the polynomial in the coordinates of `Hom(W, V)` at the infinite places that
 corresponds to `η`, with `W`, `V` the definite spaces of ranks `1` and `card n`. Then the squared
 Fock norm `⟨P̄, P⟩` is the hook number, where `⟨P, Q⟩ = fockPairing ℂ P Q = P(∂) Q (0)`. -/
-lemma LValueData.fockPairing_fockPoly_highestVector :
+lemma fockPairing_fockPoly_highestVector :
     fockPairing ℂ ((X.descentPair.fockPoly
       (highestVector X.descentPair.columnCount X.descentPair.paramV)).map conj)
         (X.descentPair.fockPoly (highestVector X.descentPair.columnCount X.descentPair.paramV)) =
@@ -279,16 +288,11 @@ lemma LValueData.fockPairing_fockPoly_highestVector :
     X.toPoly_eq_rename_fockPoly η
   rwa [h_unit, mul_one, ← map_toPoly, h_rename, MvPolynomial.map_rename,
     fockPairing_rename_rename] at h_gram
-/-- The group `GL Unit (ResField w)` of invertible 1×1 matrices over the residue field `ResField w`
-at `w` has as many elements as the unit group `(ResField w)ˣ` of this field. -/
-lemma natCard_GL_unit_resField (w : FinPlace E) :
-    Nat.card (GL Unit (ResField w)) = Nat.card (ResField w)ˣ :=
-  Nat.card_congr (Units.mapEquiv uniqueRingEquiv.toMulEquiv).toEquiv
 
 omit [DecidableEq n] in
 /-- The index of the level `X.chosenLevel` in the integral points of `U(1)` is the product of the
 numbers `q - 1` of units of the residue fields at the places `X.chosenPlace`. -/
-lemma LValueData.stdLevelIndex_chosenLevel :
+lemma stdLevelIndex_chosenLevel :
     (stdLevelIndex X.chosenLevel : ℂ) = ∏ i : X.ChosenIndex, (((X.chosenPlace i).q : ℂ) - 1) := by
   simp [stdLevelIndex, relIndex_levelOf, natCard_GL_unit_resField,
     Nat.card_units, Nat.card_pi, card_ResField]
@@ -301,7 +305,7 @@ is the level of the forms on `U(n)`. Its index (`relIndex`) in the group `stdLev
 points has a factor `q ^ N - 1` at each place `X.chosenPlace`, where a vector is fixed, and
 `1 + q + ⋯ + q ^ (N - 1)` at each place `X.twistPlace`, where a hyperplane is preserved. Here
 `N = card n` and `q` is the norm of the place. -/
-lemma LValueData.relIndex_descentResidueLevel :
+lemma relIndex_descentResidueLevel :
     ((levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
       X.descentPair.incl)).relIndex
         (stdLevel E n) : ℂ) =
@@ -315,7 +319,7 @@ lemma LValueData.relIndex_descentResidueLevel :
 the columns in its support, written as an explicit product (see `blockMass_eq_blockMeanSquare_div`):
 a factor `q ^ (-card n)` at each place `X.chosenPlace` and `(q - 1) / q` at each place
 `X.twistPlace`, where `q` is the norm of the place. -/
-def LValueData.blockMeanSquare : ℂ :=
+def blockMeanSquare : ℂ :=
   (∏ i : X.ChosenIndex, (((X.chosenPlace i).q : ℂ) ^ Fintype.card n)⁻¹) *
     ∏ i : X.TwistIndex, (((X.twistPlace i).q : ℂ) - 1) / (X.twistPlace i).q
 
@@ -327,7 +331,7 @@ these columns, divided by the number of columns and by the order of the product 
 `GL Unit k_w` at the places `X.chosenPlace`. It equals the product `X.blockMeanSquare` of `q ^ (-N)`
 over the chosen places and `(q - 1) / q` over the twist places (`q` the norm of the place,
 `N = card n`), divided by the index of `X.chosenLevel` in the integral points of `U(1)`. -/
-lemma LValueData.blockMass_eq_blockMeanSquare_div :
+lemma blockMass_eq_blockMeanSquare_div :
     X.descentPair.blockMass = X.blockMeanSquare / stdLevelIndex X.chosenLevel := by
   have h_twist (w : FinPlace E) :
       ((w.q : ℂ) - 1) / w.q = (w.q - 1) * w.q ^ (card n - 1) / w.q ^ card n := by
@@ -353,7 +357,7 @@ places. Let `S₀` be the set of the places of `X` and their conjugates, and `J 
 `S₀`, and at the finite points `g` integral off `S₀` the coefficient `⟨F, ω(g) F⟩` is `⟨F, F⟩ ≠ 0`
 for `g ∈ J` and `0` otherwise. Its mass, `⟨F, F⟩` over the index of `J`, is the mean square
 `X.blockMeanSquare` of the block datum over this index. -/
-lemma LValueData.isSharp_blockDatum [WeilData E] :
+lemma isSharp_blockDatum [WeilData E] :
     IsSharp X.descentPair.charV X.places.conjClosure X.descentPair.blockDatum.val X.chosenLevel
       (X.blockMeanSquare / stdLevelIndex X.chosenLevel) := by
   have h_places : (X.descentPair.levelModulus 1).places = X.places := places_levelModulus
@@ -370,7 +374,7 @@ lemma LValueData.isSharp_blockDatum [WeilData E] :
 
 So the product over all places of `X` is `N(Q) ^ (N - 1)`, with `N(Q)` the product of the norms of
 the twist places. -/
-lemma LValueData.blockMeanSquare_mul_relIndex_mul_prod_eq_pow :
+lemma blockMeanSquare_mul_relIndex_mul_prod_eq_pow :
     X.blockMeanSquare *
         (levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
           X.descentPair.incl)).relIndex
@@ -410,7 +414,7 @@ in which `(x, y)` acts by the Fock operator times `∏ τ, det (y τ) ^ γ τ * 
 `γ' τ = -X.rowLength τ`, so that `ω(x, 1)` fixes `v`. Then the integral over the real points `x` of
 `U(1)` of `⟨v, ω(x, 1) v⟩` times the Petersson product `⟨1, 1⟩` on `W` is the hook number times the
 volume of the adelic quotient `[U(1)]`, the total mass of `quotMeasure` of `stdSpace E Unit`. -/
-lemma LValueData.integral_fockInner_realPairWeil :
+lemma integral_fockInner_realPairWeil :
     ∫ x : GInf E X.descentPair.signs,
         fockInner (polyVector (realSigns E (homSigns 1 1))
             (X.descentPair.fockPoly (highestVector X.descentPair.columnCount X.descentPair.paramV)))
@@ -446,7 +450,7 @@ lemma LValueData.integral_fockInner_realPairWeil :
   `b = charV = X.u1Char * upsilonU1 ^ (N / 2)` and `finMultiplier` the multiplier of the Weil
   representation. Here `g` runs over representatives of the finite points of `U(1)` modulo those
   integral at every place other than the places of `X` and their conjugates. -/
-theorem LValueData.inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n) :
+theorem inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n) :
     inner ℂ (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm)
         (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm) =
       (stdSpace E Unit).quotMeasure.real .univ * (stdSpace E n).quotMeasure.real .univ /
@@ -492,6 +496,15 @@ theorem LValueData.inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fin
   simp only [h_series, ← mul_assoc, integral_mul_const, h_real] at h_rallis
   rw [LevelPlaces.LevelForm.inner_eq_petersson (stdSpace E n) O.isHCParam_paramV, h_lift, h_rallis]
   ring
+
+end LValueData
+
+/-- The Euler product `eulerProd placeSign` over the finite places of `E`, with the signs
+`placeSign`, does not vanish at `k` for natural `k > 1`. If `E` is unramified over its maximal real
+subfield `F` at the finite places, this product at `k` is `ζ_F(2 k)`. -/
+lemma eulerProd_placeSign_ne_zero {k : ℕ} (hk : 1 < k) :
+    eulerProd (K := E) placeSign k ≠ 0 := by
+  simp [eulerProd_eq_exp_neg_tsum_log_of_norm_le_one norm_placeSign_le (Nat.one_lt_cast.2 hk)]
 
 omit [DecidableEq n] in
 /-- For lift data `X` let the rank be `card n = 2 * k` with `1 < k`. The function `placeSign` gives
@@ -560,8 +573,7 @@ lemma LValueData.inner_trivialLift_self_eq_L [WeilData E]
     rw [show X.descentPair.charV = X.u1Char * WeilData.upsilonU1 ^ (card n / 2) from rfl,
       vacuumSum_eq_L_div_eulerProd X.hasWeight X.unramified h_rank.symm hk,
       X.eulerProd_indicator_placeSign h_rank hk, prod_inv_distrib, ← div_div, div_eq_mul_inv]
-  refine ⟨by simp [measureReal_univ_ne_zero,
-    eulerProd_eq_exp_neg_tsum_log_of_norm_le_one norm_placeSign_le (Nat.one_lt_cast.2 hk)], ?_⟩
+  refine ⟨by simp [measureReal_univ_ne_zero, eulerProd_placeSign_ne_zero hk], ?_⟩
   -- The mean square, the index and the omitted factors are collected into `N(Q) ^ (2 k - 1)`.
   rw [X.trivialLift_eq_smul_thetaLift, inner_smul_left, inner_smul_right, map_natCast,
     X.inner_thetaLift_constForm_self (by lia), h_euler, h_index,

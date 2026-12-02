@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.GroupTheory.Nilpotent
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import TauCeti.NumberTheory.Padics.PadicIntegers
 public import Lib.Cohomology.Etale.FilteredLimits
 public import Lib.PadicComparison.Completion
 
@@ -81,7 +83,7 @@ def geomPoints : Over (Spec R) ⥤ PointFunctor where
           ⟨(ULift.up (x.1.1.1 ≫ f.1), x.1.2), by
             -- `f` is a map over `Spec R`, so the new point lies over the same map out of `R`
             have h_over : (x.1.1.1 ≫ f.1) ≫ Y.hom = x.1.1.1 ≫ X.hom :=
-              (Category.assoc ..).trans (congrArg (x.1.1.1 ≫ ·) f.w)
+              (Category.assoc ..).trans (congrArg (x.val.1.down ≫ ·) f.w)
             exact (congrArg (fun h ↦ ULift.up (Spec.preimage h)) h_over).trans x.property⟩
       naturality _ _ _ := by
         ext x
@@ -228,9 +230,8 @@ lemma finite_H_ellAdicCoeff {N : AbFunctor TestRing}
   let b := basisFun ℤ_[ℓ] (H N (locConstCoeff ⟨ZMod ℓ⟩) n)
   let f : (H N (locConstCoeff ⟨ZMod ℓ⟩) n → ℤ_[ℓ]) →ₗ[ℤ_[ℓ]] H N ellAdicCoeff n :=
     b.constr ℕ (invFun q)
-  have hZ : IsDerivedComplete (ℓ : ℤ_[ℓ]) ℤ_[ℓ] := .of_isAdicComplete <| by
-    rw [← PadicInt.maximalIdeal_eq_span_p]
-    infer_instance
+  have hZ : IsDerivedComplete (ℓ : ℤ_[ℓ]) ℤ_[ℓ] :=
+    .of_isAdicComplete PadicInt.isAdicComplete_span_p
   -- successive approximation: it is enough to write each `y` as an element of `im f` plus `ℓ • z`
   refine .of_surjective f ((h_complete N n).exists_apply_eq_of_approx hZ.pi f id fun y ↦ ?_)
   -- `y` and the chosen lift of `q y` have the same reduction, so they differ by a multiple of `ℓ`

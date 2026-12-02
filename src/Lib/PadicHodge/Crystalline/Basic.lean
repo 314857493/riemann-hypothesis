@@ -1,7 +1,9 @@
 module
 
-public import Lib.ClassField.Places.DecompositionCompletion
-public import Lib.PadicHodge.PeriodRings.DeRhamPeriods
+public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
+public import Lib.PadicHodge.PeriodRings.CrystallineRings
+public import Lib.ClassField.Places.DecompositionCompletion -- shake: keep (needed public by an exposed definition)
+import Lib.PadicHodge.PeriodRings.DeRhamPeriods
 
 /-!
 # Crystalline and potentially crystalline representations and admissibility
@@ -432,6 +434,12 @@ lemma tensorAction_tensorAction (x : B ⊗[ℤ_[p]] T) :
 
 /-! ### Criteria for admissibility and its stability -/
 
+/-- An element `x` of `B ⊗ T` lies in `fixedPeriods ρ B F` if and only if `j(g) ⊗ ρ(g)` fixes it
+for `F`-almost all `g`. -/
+lemma mem_fixedPeriods_iff [MulSemiringAction (Gp p) B] [SMulCommClass (Gp p) ℤ_[p] B]
+    {x : B ⊗[ℤ_[p]] T} :
+    x ∈ fixedPeriods ρ B F ↔ ∀ᶠ g : Γ in F, tensorAction B (toGp g) (ρ g) x = x := Iff.rfl
+
 /-- If `1 ⊗ x` lies in the `Bmax`-span of the periods fixed along `F` for every `x` in `T`, then
 `ρ` is admissible along `F`. -/
 lemma isAdmissible_of_one_tmul_mem_span
@@ -507,6 +515,11 @@ lemma exists_tate_twist_unit (c : ℤ)
   | add y z hy hz => simp only [smul_add, map_add, hy, hz]
   | _ => simp [hσ, mul_zpow, ← map_zpow, tensorAction, smul_tmul', mul_smul]
 
+namespace IsAdmissible
+
+variable (h_adm : IsAdmissible ρ F)
+include h_adm
+
 /-- Let `ρ` be a representation of `Γ` on `T`, where `Γ` maps to Gal(ℚ̄_p/ℚ_p) by `j`. Say `ρ` is
 admissible along a filter `F` on `Γ` if the elements of `Bmax ⊗ T` fixed by `j(g) ⊗ ρ(g)` for
 `F`-almost all `g` span `Bmax ⊗ T` over `Bmax`. If `ρ` is admissible along `F`, then so is every
@@ -514,7 +527,7 @@ Tate twist `σ = χ ^ c • ρ` (hypothesis `hσ`, with `χ` the cyclotomic char
 
 For `F = ⊤` and `F = nearOne Γ`, this says that crystalline and potentially crystalline
 representations are stable under twists by powers of the cyclotomic character. -/
-lemma IsAdmissible.tate_twist (h_adm : IsAdmissible ρ F) (c : ℤ)
+lemma tate_twist (c : ℤ)
     (hσ : ∀ (g : Γ) (x : T), σ g x = ((χ g ^ c : ℤ_[p]ˣ) : ℤ_[p]) • ρ g x) :
     IsAdmissible σ F := by
   -- Multiplication by the unit `t` of `exists_tate_twist_unit` carries the periods of `ρ` fixed
@@ -538,21 +551,23 @@ lemma IsAdmissible.tate_twist (h_adm : IsAdmissible ρ F) (c : ℤ)
 open image given by `OverGp Γ p`. If `ρ` is admissible along `F`, it is admissible along every finer
 filter `F' ≤ F`, because an element fixed for `F`-almost all `g` is fixed for `F'`-almost all
 `g`. -/
-lemma IsAdmissible.mono (h_adm : IsAdmissible ρ F) (h_le : F' ≤ F) : IsAdmissible ρ F' := by
+lemma mono (h_le : F' ≤ F) : IsAdmissible ρ F' := by
   have h_subset : fixedPeriods ρ Bmax F ⊆ fixedPeriods ρ Bmax F' :=
-    fun _ hy ↦ hy.filter_mono h_le
+    fun y hy ↦ mem_fixedPeriods_iff.mpr ((mem_fixedPeriods_iff.mp hy).filter_mono h_le)
   exact eq_top_mono (span_mono h_subset) h_adm
 
 /-- Let `ρ` be admissible along `F` and let `f` intertwine `ρ g` and `ρ' g` for all `g` in a set of
 `F` (hypothesis `hf`). Then the map `1 ⊗ f` sends `Bmax ⊗ T` into the span of the periods of `ρ'`
 fixed along `F`. -/
-lemma IsAdmissible.periodTensorMap_mem_span_fixedPeriods (h_adm : IsAdmissible ρ F)
+lemma periodTensorMap_mem_span_fixedPeriods
     {f : T →ₗ[ℤ_[p]] T'} (hf : ∀ᶠ g : Γ in F, ∀ x : T, f (ρ g x) = ρ' g (f x))
     (x : Bmax ⊗[ℤ_[p]] T) :
     periodTensorMap Bmax Bmax f x ∈ span Bmax (fixedPeriods ρ' Bmax F) := by
   -- `x` is in the span of the periods of `ρ`, which `1 ⊗ f` maps to periods of `ρ'`
   have hx : x ∈ span Bmax (fixedPeriods ρ Bmax F) := eq_top_iff'.mp h_adm x
   exact mapsTo_span (fun y hy ↦ fixedPeriods.periodTensorMap_mem hf hy) hx
+
+end IsAdmissible
 
 /-- A crystalline representation is potentially crystalline: the filter `nearOne Γ` is finer than
 `⊤`. -/

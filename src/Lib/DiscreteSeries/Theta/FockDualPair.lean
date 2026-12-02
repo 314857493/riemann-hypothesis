@@ -1,10 +1,11 @@
 module
 
 import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Basic
+import Mathlib.Algebra.Order.Star.Int
 public import Lib.DiscreteSeries.Rigidity.RepresentationsAndCasimirs
 public import Lib.GLn.SchurModule.Basic
 public import Lib.Weil.Fock.Basic
-public import Lib.Cohomology.Etale.Basic
+import Lib.Cohomology.Etale.Basic
 
 /-!
 # Fock space oscillator actions, joint harmonics and Fischer decomposition
@@ -110,9 +111,6 @@ theorem Fock.canonical_commutation (η : R → ℤˣ) (a b : R) (P : MvPolynomia
 
 /-! ### Dual pair data and signs of the variables -/
 
-/-- The sign `σ * ε r * ε' c` of the variable in row `r` and column `c`, where `i = (r, c)`. -/
-def pairSign (σ : ℤˣ) (ε : R → ℤˣ) (ε' : C → ℤˣ) (i : R × C) : ℤˣ := σ * ε i.1 * ε' i.2
-
 /-- The data of a dual pair in Fock space for the signs `ε`, `ε'`: a sign `σ` (`globalSign`), two
 integers `γ` (`rowShift`) and `γ'` (`columnShift`), and a bijection from `R × C` to the index set
 `ι` of the variables. -/
@@ -178,7 +176,7 @@ abbrev relWeight (r : R) : ℤ := l.lowestKType r - T.vacuumWeight (ε r)
 /-- The integer `l r - 2γ + card C`; for `l = 2λ` it is twice the centred parameter
 `λ r - γ + card C / 2`. -/
 @[simp]
-abbrev centredParam (r : R) : ℤ := l r - 2 * T.rowShift + Fintype.card C
+abbrev centeredParam (r : R) : ℤ := l r - 2 * T.rowShift + Fintype.card C
 
 section
 
@@ -234,9 +232,9 @@ end
 
 /-- For a sign `σ`, the factor that is `1` if `s = t` and `σ` if not is multiplicative along three
 signs `s`, `t`, `u`. -/
-theorem _root_.New.ite_units_eq_mul_ite_units_eq (σ s t u : ℤˣ) :
-    (if s = t then 1 else σ : ℂ) * (if t = u then 1 else σ : ℂ) =
-      (if s = u then 1 else σ : ℂ) := by
+theorem _root_.New.ite_units_eq_mul_ite_units_eq {A : Type*} [Ring A] (σ s t u : ℤˣ) :
+    (if s = t then 1 else σ : A) * (if t = u then 1 else σ : A) =
+      (if s = u then 1 else σ : A) := by
   -- There are only two signs, so this is a check of cases.
   rcases Int.units_eq_one_or σ with rfl | rfl <;> rcases Int.units_eq_one_or s with rfl | rfl <;>
     rcases Int.units_eq_one_or t with rfl | rfl <;> rcases Int.units_eq_one_or u with rfl | rfl <;>
@@ -315,9 +313,23 @@ matrix unit `E a b` of `New.FockDualPair.oscRows` that lowers the degree. -/
 def fockLaplacian (a b : R) : Module.End ℂ (MvPolynomial ι ℂ) :=
   ∑ c : C with T.varSign (a, c) = -1, glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c))
 
+omit [Fintype R] [DecidableEq R] [DecidableEq C] in
+/-- For rows `a` and `b` of opposite signs, the Laplacian is the negative sum of their mixed
+partial derivatives over the columns where `(a, c)` has negative sign. -/
+theorem fockLaplacian_apply_eq_neg_sum_pderiv {a b : R} (hab : ε a ≠ ε b)
+    (P : MvPolynomial ι ℂ) :
+    T.fockLaplacian a b P = -∑ c with T.varSign (a, c) = -1,
+      pderiv (T.varEquiv (a, c)) (pderiv (T.varEquiv (b, c)) P) := by
+  rw [fockLaplacian, LinearMap.sum_apply, ← sum_neg_distrib]
+  refine sum_congr rfl fun c hc ↦ ?_
+  have ha : T.varSign (a, c) = -1 := (mem_filter.1 hc).2
+  have hb : T.varSign (b, c) = 1 := by
+    simpa [pairSign, Int.units_ne_iff_eq_neg.1 hab] using ha
+  simp [glOp, raiseOp, lowerOp, ha, hb]
+
 /-- The polarisation `∑ c, X_{a c} * ∂Φ/∂X_{b c}` of the polynomial `Φ`, summed over the columns `c`
 where the variable `(b, c)` has sign `s`. -/
-def polarisation (a b : R) (s : ℤˣ) : MvPolynomial ι ℂ :=
+def polarization (a b : R) (s : ℤˣ) : MvPolynomial ι ℂ :=
   ∑ c : C with T.varSign (b, c) = s, X (T.varEquiv (a, c)) * pderiv (T.varEquiv (b, c)) Φ
 
 /-! ### Matching parameters and joint harmonics -/
@@ -325,8 +337,8 @@ def polarisation (a b : R) (s : ℤˣ) : MvPolynomial ι ℂ :=
 /-- The row `r` is matched with the column `c`: with `n = card R`, `n' = card C` and
 `a = l r - 2γ + n'`, one has `a = -(l' c - 2γ' + n)` and `|n - n'| < σ * ε r * ε' c * a`. -/
 abbrev IsMatchedPair (r : R) (c : C) : Prop :=
-  T.centredParam l r = -T.swap.centredParam l' c ∧
-    |(Fintype.card R - Fintype.card C : ℤ)| < T.varSign (r, c) * T.centredParam l r
+  T.centeredParam l r = -T.swap.centeredParam l' c ∧
+    |(Fintype.card R - Fintype.card C : ℤ)| < T.varSign (r, c) * T.centeredParam l r
 
 /-- `∂_{a c} ∂_{b c} Φ = 0` whenever `ε a ≠ ε b`. This says that no monomial of `Φ` contains two
 variables of one column `c` from rows of opposite signs. -/
@@ -403,7 +415,7 @@ end
 
 end FockDualPair
 
-export FockDualPair (vacuumWeight oscRowsUnit oscRows oscRows_E fockLaplacian polarisation
+export FockDualPair (vacuumWeight oscRowsUnit oscRows oscRows_E fockLaplacian polarization
   IsMatchedPair IsTermwiseHarmonic swap_oscRows_E)
 
 /-- The parameters `l = 2λ`, `l' = 2λ'` match. With `n = card R` and `n' = card C`, both have gap
@@ -419,11 +431,11 @@ structure IsMatch : Prop where
   hasGap_column : l'.HasGap (500 * (Fintype.card C + Fintype.card R) ^ 3)
   /-- Every row `r` is matched with a column, or `|l r - 2γ + n'| < n - n'`. -/
   left (r : R) :
-    (∃ c : C, T.IsMatchedPair l l' r c) ∨ |T.centredParam l r| < Fintype.card R - Fintype.card C
+    (∃ c : C, T.IsMatchedPair l l' r c) ∨ |T.centeredParam l r| < Fintype.card R - Fintype.card C
   /-- Every column `c` is matched with a row, or `|l' c - 2γ' + n| < n' - n`. -/
   right (c : C) :
     (∃ r : R, T.IsMatchedPair l l' r c) ∨
-      |T.swap.centredParam l' c| < Fintype.card C - Fintype.card R
+      |T.swap.centeredParam l' c| < Fintype.card C - Fintype.card R
 
 /-- `Φ` is a joint harmonic: `l` and `l'` match, and `Φ ≠ 0` is `K`-highest for the row and column
 actions, of the weights of the two lowest `K`-types, and satisfies
@@ -442,7 +454,7 @@ On polynomials `⟪P, Q⟫` is the Fischer inner product `fockPairing (conj P) Q
 adjoint to `∂_i`. For it, `New.Fischer.perpInDegree j G` is the orthogonal complement of `G` in
 degree at most `j`.
 
-* `New.Fischer.oscRows_E_eq_polarisation_sub`: the compact matrix units, expressed by polarisations
+* `New.Fischer.oscRows_E_eq_polarization_sub`: the compact matrix units, expressed by polarisations
   and the vacuum weight `New.FockDualPair.vacuumWeight`.
 -/
 
@@ -463,7 +475,7 @@ theorem FockDualPair.IsMatchedPair.swap {l' : HCParam ε'} {l : HCParam ε} {r :
   -- Both the sign of the variable and the centred parameter change sign.
   have h_sign : (T.swap.varSign (c, r) : ℤ) = -T.varSign (r, c) := by
     simp [pairSign, mul_right_comm]
-  have h_neg : T.swap.centredParam l' c = -T.centredParam l r := by rw [h_param, neg_neg]
+  have h_neg : T.swap.centeredParam l' c = -T.centeredParam l r := by rw [h_param, neg_neg]
   exact ⟨by rwa [T.swap_swap], by rwa [abs_sub_comm, h_sign, h_neg, neg_mul_neg]⟩
 
 /-- The matching of parameters is symmetric: if `l` and `l'` match for `T`, then `l'` and `l` match
@@ -496,7 +508,7 @@ by `-σ` and swaps `γ`, `γ'`. Here a joint harmonic for matching parameters is
 that is `K`-highest of the lowest `K`-type weights for the row and column actions, and that has no
 monomial with two variables of one column from rows of opposite signs, or of one row from columns of
 opposite signs. -/
-theorem IsJointHarmonic.swap [Fintype ι] {l' : HCParam ε'} {l : HCParam ε} {P : MvPolynomial ι ℂ}
+theorem IsJointHarmonic.swap {l' : HCParam ε'} {l : HCParam ε} {P : MvPolynomial ι ℂ}
     (hP : IsJointHarmonic T l l' P) : IsJointHarmonic T.swap l' l P :=
   ⟨hP.toIsMatch.swap, hP.isJointHighest.swap⟩
 
@@ -506,9 +518,9 @@ namespace Fischer
 polarisation `∑ X_ac ∂_bc P` over the columns `c` where `(b, c)` has sign `1`, minus `∑ X_bc ∂_ac P`
 over those where it has sign `-1`, plus `T.vacuumWeight (ε a)` (the weight by which `E a a` acts on
 the constant `1`) times `P` if `a = b`. -/
-theorem oscRows_E_eq_polarisation_sub {a b : R} {P : MvPolynomial ι ℂ} (hab : ε a = ε b) :
+theorem oscRows_E_eq_polarization_sub {a b : R} {P : MvPolynomial ι ℂ} (hab : ε a = ε b) :
     T.oscRows.E a b P =
-      T.polarisation P a b 1 - T.polarisation P b a (-1) +
+      T.polarization P a b 1 - T.polarization P b a (-1) +
         (if a = b then (T.vacuumWeight (ε a) : ℂ) else 0) • P := by
   classical
   -- A column of sign `1` gives `X_a ∂_b` and one of sign `-1` gives `-∂_a X_b = -X_b ∂_a - δ_ab`.
@@ -518,7 +530,7 @@ theorem oscRows_E_eq_polarisation_sub {a b : R} {P : MvPolynomial ι ℂ} (hab :
       else -(X (T.varEquiv (b, c)) * pderiv (T.varEquiv (a, c)) P) - if a = b then P else 0 := by
     split_ifs with h h_eq <;>
       simp [glOp, raiseOp, lowerOp, *]; ring
-  simp [oscRows_E, oscRowsUnit, hab, h_term, h_sign, sum_ite, polarisation, vacuumWeight,
+  simp [oscRows_E, oscRowsUnit, hab, h_term, h_sign, sum_ite, polarization, vacuumWeight,
     pairSign, units_ne_iff_eq_neg, sum_sub_distrib, DFunLike.ite_apply]
   split_ifs <;> simp [Algebra.smul_def] <;> ring
 
@@ -527,7 +539,7 @@ makes them a normed group. -/
 scoped instance : NormedAddCommGroup (MvPolynomial ι ℂ) :=
   Core.toNormedAddCommGroup
     (cd :=
-      ⟨⟨⟨(fockPairing ℂ <| map (starRingEnd ℂ) ·)⟩,
+      ⟨⟨⟨(fockPairing ℂ <| MvPolynomial.map (starRingEnd ℂ) ·)⟩,
           -- conjugate symmetry
           by simp [map_fockPairing, fockPairing_comm, map_leftInverse conj_conj _],
           -- `0 ≤ re ⟪P, P⟫`
@@ -704,7 +716,7 @@ theorem mapsTo_perpInDegree {a : R} {N G : Submodule ℂ (MvPolynomial ι ℂ)} 
     grind [smul_mem, add_mem]
   have h_adj (y z : MvPolynomial ι ℂ) : ⟪z, T.oscRows.E a b y⟫_ℂ = ⟪T.oscRows.E b a z, y⟫_ℂ := by
     obtain rfl | h_ne := eq_or_ne a b <;>
-      simp [oscRows_E_eq_polarisation_sub, polarisation, *, Ne.symm, mul_comm, pairSign]
+      simp [oscRows_E_eq_polarization_sub, polarization, *, Ne.symm, mul_comm, pairSign]
   intro y ⟨hy_perp, hy_deg⟩
   refine ⟨fun z ⟨hz_deg, hz_mem⟩ ↦ ?_, h_deg hab hy_deg⟩
   rw [h_adj, hy_perp _ ⟨h_deg hab.symm hz_deg, hN hz_mem⟩]

@@ -1,11 +1,21 @@
 module
 
-public import Mathlib.LinearAlgebra.PerfectPairing.Basic
-public import Lib.PadicComparison.Descent.TestCategory
+import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.GroupTheory.FiniteAbelian.Duality
+import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.TotallySplit
 public import Lib.PadicHodge.BlochKato
-public import Lib.PadicHodge.Crystalline.Regularity
-public import Lib.ClassField.LocalDuality.DualityInequality
-public import Lib.Weil.DualPair.Kronecker
+public import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
+public import Lib.ClassField.Places.DecompositionCompletion
+import Lib.ClassField.LocalDuality.DualityInequality
+import Lib.ClassField.Places.LocalFields
+import Lib.ClassField.Places.TameInertia
+import Lib.PadicComparison.Descent.TestCategory
+import Lib.PadicHodge.Crystalline.Regularity
 
 /-!
 # Classes of Galois lattices, pairings and local duality for crystalline cocycles
@@ -131,6 +141,7 @@ section Projections
 
 variable {F K U Y}
 
+/-- The representation of a lattice in the class is admissible for `nearOne Γ ⊔ F`. -/
 lemma InClass.isAdmissible (h : InClass F K U Y) : IsAdmissible Y.ρ (nearOne Γ ⊔ F) := h.left
 
 /-- The jumps of a lattice in the class at the embedding `g` lie in `U g`. -/
@@ -291,7 +302,7 @@ lemma InClass.of_jointly_injective [IsDomain O] {ι : Type*} [Finite ι] {M : ι
     (h : ∀ a : ι, InClass F K U (M a)) (f : ∀ a : ι, Y →ₗ[O] M a)
     (hf : ∀ (a : ι) (g : Γ) (x : Y), f a (Y.ρ g x) = (M a).ρ g (f a x))
     (h_inj : ∀ x : Y, (∀ a : ι, f a x = 0) → x = 0) : InClass F K U Y := by
-  have := Fintype.ofFinite ι
+  let := Fintype.ofFinite ι
   refine ⟨?_, fun g u hu ↦ ?_, fun s Q hK hs ↦ ?_⟩
   · exact .of_jointly_injective le_sup_left (fun a ↦ (h a).isAdmissible) (fun a ↦ f a)
       (fun a ↦ .of_forall (hf a)) h_inj
@@ -511,15 +522,15 @@ lemma Period.exists_dual_reduction (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) {
     -- `x` is in the kernel when all values `b x y` are divisible by `ℓᵐ`, and a linear form all
     -- of whose values are divisible by `ℓᵐ` is `ℓᵐ` times a linear form
     have h_ker_iff : x ∈ r.ker ↔ ∀ y : L, ∃ a : ℤ_[ℓ], a * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
-      simp [u, ext_iff, hq_surj.forall, hr, zmodPowToUnits, (rootPowHom ..).property,
-        map_eq_zero_iff, ← RingHom.mem_ker, ker_toZModPow, mem_span_singleton]
+      simp [u, ext_iff, hq_surj.forall, hr, map_eq_zero_iff, zmodPowToUnits_injective,
+        Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
     have h_mult_iff : x ∈ pPowMultiples L' m ↔
         ∃ f : Dual ℤ_[ℓ] L, ∀ y : L, f y * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
       simp [b.symm.surjective.exists, ← b.injective.eq_iff, ext_iff, mul_comm (_ ^ m)]
     rw [h_ker_iff, h_mult_iff]
     refine ⟨fun hx ↦ ?_, fun ⟨f, hf⟩ y ↦ ⟨f y, hf y⟩⟩
     -- divide `b x` by `ℓᵐ`: multiplication by `ℓᵐ ≠ 0` is injective on `ℤ_[ℓ]`
-    have h_inj : Injective (mulRight ℤ_[ℓ] ((ℓ : ℤ_[ℓ]) ^ m)) := mul_left_injective₀ out
+    have h_inj : Function.Injective (mulRight ℤ_[ℓ] ((ℓ : ℤ_[ℓ]) ^ m)) := mul_left_injective₀ out
     exact ⟨(b x).codRestrictOfInjective _ h_inj hx, codRestrictOfInjective_comp_apply _ _ h_inj hx⟩
   refine ⟨r, hr, hr_ker, r.range_eq_top.mp (eq_top_of_card_eq _ ?_)⟩
   -- `L' / ℓᵐ` and the dual of `V` both have the order of `V`
@@ -606,6 +617,14 @@ lemma Period.IsPotentiallyCrystalline.exists_twist_jump_pos (hL : IsPotentiallyC
     obtain ⟨h_bound, -⟩ : -(a : ℤ) ≤ k - N ∧ k - N ≤ a := ha (k - N) (h_shift.trans_ne hk)
     nlinarith [Nat.card_pos (α := Perm V)]
 
+namespace Period.IsPotentiallyCrystalline
+
+variable [IsTopologicalGroup Γ] (hj : IsOpenEmbedding 𝒥.toGp)
+  (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
+  (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)
+  (hb : ∀ (g : Γ) (x : L') (y : L), b (L'.ρ g x) (L.ρ g y) = χ g • b x y)
+include hj hL hL' b hb
+
 /-- Suppose `𝒥.toGp` is an open embedding, `L` and `L'` are potentially crystalline, and `b`
 identifies `L'` with the `ℤ_[ℓ]`-dual of `L` so that `b (g x) (g y) = χ g • b x y`. If every
 Hodge–Tate jump `k` of `L'` with nonzero multiplicity (over `ℤ_[ℓ]`, at the inclusion into `ℂ_[ℓ]`)
@@ -614,11 +633,7 @@ crystalline cocycle `w` of `L` is a 2-coboundary. Here the cup product is the ma
 `(g, h) ↦ ζ^(b (c g) (g • w h))`, with the pairing reduced modulo `ℓ^m` and `ζ` the chosen primitive
 `ℓ^m`-th root of unity (`zmodPowToUnits m`), and the coboundary is for `Γ` acting on the units of
 Q̄_ℓ through `𝒥.toGp`. -/
-lemma Period.IsPotentiallyCrystalline.cup_mem_B2_of_jump_pos [IsTopologicalGroup Γ]
-    (hj : IsOpenEmbedding 𝒥.toGp)
-    (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
-    (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)
-    (hb : ∀ (g : Γ) (x : L') (y : L), b (L'.ρ g x) (L.ρ g y) = χ g • b x y)
+lemma cup_mem_B2_of_jump_pos
     (h_pos : ∀ k : ℤ, jump (overZp L'.ρ) (ofId ℤ_[ℓ] ℂ_[ℓ]) k ≠ 0 → 0 < k) (m : ℕ)
     {c : Γ → L'} (hc : c ∈ crysCocycles L'.ρ) {w : Γ → L} (hw : w ∈ crysCocycles L.ρ) :
     (fun x : Γ × Γ ↦ zmodPowToUnits m
@@ -643,13 +658,8 @@ and `r : L' → V'` be `Γ`-equivariant additive maps into discrete modules, wit
 `ℓ^m L'`. Then the number of cocycles `q ∘ c` (for `c` a crystalline cocycle of `L`) times the
 number of cocycles `r ∘ c'` (for `c'` a crystalline cocycle of `L'`) equals `((ℓ^m)^n)^(2 + i)`,
 where `n` is the `ℤ_[ℓ]`-rank of `L` and `i` is the index of the range of `𝒥.toGp`. -/
-lemma Period.IsPotentiallyCrystalline.card_range_reducedCocycle_mul [IsTopologicalGroup Γ]
-    (hj : IsOpenEmbedding 𝒥.toGp)
-    (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
-    (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)
-    (hb : ∀ (g : Γ) (x : L') (y : L), b (L'.ρ g x) (L.ρ g y) = χ g • b x y)
-    {m : ℕ} {S S' : Type} [CommRing S] [CommRing S'] {V : DiscreteModule S Γ}
-    {V' : DiscreteModule S' Γ} {q : L →+ V} {r : L' →+ V'}
+lemma card_range_reducedCocycle_mul {m : ℕ} {S S' : Type} [CommRing S] [CommRing S']
+    {V : DiscreteModule S Γ} {V' : DiscreteModule S' Γ} {q : L →+ V} {r : L' →+ V'}
     (hq_equivariant : ∀ (g : Γ) (x : L), q (L.ρ g x) = V.ρ g (q x))
     (hq_ker : q.ker = pPowMultiples L m)
     (hr_equivariant : ∀ (g : Γ) (x : L'), r (L'.ρ g x) = V'.ρ g (r x))
@@ -660,6 +670,8 @@ lemma Period.IsPotentiallyCrystalline.card_range_reducedCocycle_mul [IsTopologic
   rw [← index_ker, ker_reducedCocycle, ← index_ker, ker_reducedCocycle,
     hL.index_mul_index_dual hL' b hb]
 
+end Period.IsPotentiallyCrystalline
+
 omit [TopologicalSpace Γ] in
 /-- In the local field cut out by `toGp`, of degree `n` over `ℚ_ℓ` (`n` is the index of the image of
 `𝒥.toGp`), the integers modulo `ℓ` have `ℓⁿ` elements. -/
@@ -668,11 +680,11 @@ lemma Period.card_quotient_span_localFieldOf :
         Ideal.span {(ℓ : valRingBelow (localFieldOf Γ) (intQpBar ℓ))}) =
       ℓ ^ 𝒥.toGp.range.index := by
   simp [(of_finite ⟨𝒥.toGp.range, 𝒥.isOpen_range.out⟩).card_quotient,
-    isUniformiser_ell.card_quotient_span_eq_pow isLocalGalois_padic 1, residueCard_padic]
+    isUniformizer_ell.card_quotient_span_eq_pow isLocalGalois_padic 1, residueCard_padic]
 
 /-- For an additive map `f` and a subgroup `H` of its source, the size of the range of `f` divides
 the size of the image of `H` times the index of `H`. -/
-lemma Period.card_range_dvd_card_map_mul_index {A B : Type} [AddCommGroup A] [AddCommGroup B]
+lemma Period.card_range_dvd_card_map_mul_index {A B : Type*} [AddGroup A] [AddGroup B]
     (f : A →+ B) (H : AddSubgroup A) : Nat.card f.range ∣ Nat.card (H.map f) * H.index := by
   calc Nat.card f.range = f.ker.index := (index_ker f).symm
     _ ∣ (f.ker ⊓ H).index := index_dvd_of_le inf_le_left
@@ -788,7 +800,7 @@ elements of `A` and of `S` are continuous cocycles orthogonal to `H` under the c
 from `b` modulo `ℓᵐ`, then `[S : S ∩ A]` divides `[Z_f(L') : H ∩ Z_f(L')]`.
 
 One divisibility in Bloch–Kato duality for crystalline classes. -/
-lemma Period.IsPotentiallyCrystalline.relIndex_dvd_of_orthogonal [IsTopologicalGroup Γ]
+lemma Period.IsPotentiallyCrystalline.relIndex_dvd_of_orthogonal
     (hj : IsOpenEmbedding 𝒥.toGp)
     (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
     (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)

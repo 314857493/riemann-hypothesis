@@ -78,10 +78,15 @@ lemma mem_selmerModule_iff :
   change _ ∧ IsLocallyConstant c ↔ _
   simp [obeying, or_imp, forall_and, and_assoc]
 
+section SelmerMonotonicity
+
+variable (hc : c ∈ selmerModule ρ S L B) (hKL : K ⊆ L)
+include hc hKL
+
 /-- Let `c` lie in the Selmer module for the places `S` and the relations `L`. If `K ⊆ L` and `c`
 vanishes on the inertia groups above every place of `S` outside `T`, then `c` lies in the Selmer
 module for `T` and `K`. -/
-lemma mem_selmerModule_of_eq_zero_on_inertiaAbove (hc : c ∈ selmerModule ρ S L B) (hKL : K ⊆ L)
+lemma mem_selmerModule_of_eq_zero_on_inertiaAbove
     (h_unr : ∀ v : FinPlace E, v ∈ S \ T → ∀ g : Gal(Ω/E), g ∈ inertiaAbove {v} → c g = 0) :
     c ∈ selmerModule ρ T K B := by
   obtain ⟨h_cocycle, h_unr_compl, h_obey, h_locConst⟩ := mem_selmerModule_iff.1 hc
@@ -96,9 +101,11 @@ lemma mem_selmerModule_of_eq_zero_on_inertiaAbove (hc : c ∈ selmerModule ρ S 
 
 /-- The Selmer module grows when more places may ramify and fewer relations are imposed: a member
 for the places `S` and the relations `L` is a member for `T ⊇ S` and `K ⊆ L`. -/
-lemma mem_selmerModule_of_subset (hc : c ∈ selmerModule ρ S L B) (hKL : K ⊆ L) (hST : S ⊆ T) :
+lemma mem_selmerModule_of_subset (hST : S ⊆ T) :
     c ∈ selmerModule ρ T K B :=
   mem_selmerModule_of_eq_zero_on_inertiaAbove hc hKL fun _ ⟨hvS, hvT⟩ ↦ absurd (hST hvS) hvT
+
+end SelmerMonotonicity
 
 end SelmerMembership
 
@@ -137,6 +144,16 @@ noncomputable def affineAction (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g
 lemma affineAction_apply (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h) (g : Gal(Ω/E))
     (u : n → B) : affineAction hc g u = c g + ρ g • u := rfl
 
+/-- If the cocycle is constant near the identity and the linear action is trivial on `S`
+there, the affine action is also trivial on `S` near the identity. -/
+lemma affineAction_eq_one_near (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h)
+    (hc_near : ∀ᶠ g : Gal(Ω/E) in nhds 1, c g = c 1) {S : Set Gal(Ω/E)}
+    (h_open : ∀ᶠ g : Gal(Ω/E) in nhds 1, g ∈ S → ρ g = 1) :
+    ∀ᶠ g : Gal(Ω/E) in nhds 1, g ∈ S → affineAction hc g = 1 := by
+  have h_one : c 1 = 0 := by simpa using hc 1 1
+  filter_upwards [hc_near, h_open] with g hcg hρg hg
+  exact Equiv.ext fun u ↦ by simp [affineAction_apply, hcg, h_one, hρg hg]
+
 lemma cocycle_apply_inv (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h) (g : Gal(Ω/E)) :
     c g⁻¹ = -(ρ g⁻¹ • c g) := by
   have h_one : c 1 = 0 := by simpa using hc 1 1
@@ -155,10 +172,7 @@ lemma cocycle_eq_zero_on_inertia_of_tameGenerator (hB : ∀ b : B, ℓ ^ M • b
     (hc_lc : IsLocallyConstant c) (h_zero : c hA.tameGenerator = 0) : c γ = 0 := by
   -- The affine action is trivial on inertia near `1` and kills `m * ℓ ^ M`-th powers of inertia,
   -- so it is tame, and `γ` acts as a power of the tame generator.
-  have h_one : c 1 = 0 := by simpa using hc 1 1
-  have h_near : ∀ᶠ g in nhds 1, g ∈ inertiaGroup Gal(Ω/E) A → affineAction hc g = 1 := by
-    filter_upwards [hc_lc.eventually_eq 1, h_open] with g hg_const hg_triv hg_inertia
-    simp [Equiv.ext_iff, affineAction_apply, hg_const, h_one, hg_triv hg_inertia]
+  have h_near := affineAction_eq_one_near hc (hc_lc.eventually_eq 1) h_open
   -- `g ^ m` acts as a translation, and translations are killed by `ℓ ^ M`.
   have h_pow (g : Gal(Ω/E)) (hg : g ∈ inertiaGroup Gal(Ω/E) A) :
       affineAction hc g ^ (m * ℓ ^ M) = 1 := by
