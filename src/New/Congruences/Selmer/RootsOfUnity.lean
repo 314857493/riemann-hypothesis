@@ -416,6 +416,57 @@ lemma exists_ellVal_eval_update_le_add [DecidableEq σ] [Fintype ι] {ρ : ℚ�
   · exact (h_each i).trans (add_le_add_left (h_compare i) _)
   · exact h_sum.trans (add_le_add_left h_compare_sum _)
 
+/-- Move the coordinates in `t` in turn by a common one-coordinate replacement. At each step the
+rule chooses a root of unity and bounds both the increase of every valuation and the increase of
+their sum by `δ`. Starting with total at most `β`, the increases over `t` are at most `#t * δ`. -/
+lemma exists_ellVal_eval_piecewise_of_update [DecidableEq σ] [Fintype σ] [Fintype ι]
+    {ρ : ℚ≥0} {h₀ : ℕ} {δ β : ℝ≥0} (P : ι → MvPolynomial σ (intQpBar ℓ))
+    (step : ∀ (y : ι → σ → intQpBar ℓ) (j : σ),
+      (∀ i, (ρ : ℝ≥0) ≤ ellVal (y i j).val) →
+      (∑ i, ellVal (MvPolynomial.eval (y i) (P i)).val) ≤ (β + Fintype.card σ * δ : ℝ≥0) →
+      ∃ ξ : intQpBar ℓ, ξ ^ ℓ ^ h₀ = 1 ∧ ellVal (ξ - 1).val ≤ (ρ : ℝ≥0) ∧
+        (∀ i, ellVal (MvPolynomial.eval (Function.update (y i) j (ξ - 1)) (P i)).val ≤
+          ellVal (MvPolynomial.eval (y i) (P i)).val + δ) ∧
+        ∑ i, ellVal (MvPolynomial.eval (Function.update (y i) j (ξ - 1)) (P i)).val ≤
+          (∑ i, ellVal (MvPolynomial.eval (y i) (P i)).val) + δ)
+    {x : ι → σ → intQpBar ℓ} (hx : ∀ (i : ι) (j : σ), (ρ : ℝ≥0) ≤ ellVal (x i j).val)
+    (hP : ∑ i : ι, ellVal (MvPolynomial.eval (x i) (P i)).val ≤ β) (t : Finset σ) :
+    ∃ ζ : σ → intQpBar ℓ,
+      (∀ j ∈ t, ζ j ^ ℓ ^ h₀ = 1) ∧
+      (∀ j ∈ t, ellVal (ζ j - 1).val ≤ (ρ : ℝ≥0)) ∧
+      (∀ i : ι, ellVal (MvPolynomial.eval (t.piecewise (fun j : σ ↦ ζ j - 1) (x i)) (P i)).val ≤
+        ellVal (MvPolynomial.eval (x i) (P i)).val + #t * δ) ∧
+      ∑ i : ι, ellVal (MvPolynomial.eval (t.piecewise (fun j : σ ↦ ζ j - 1) (x i)) (P i)).val ≤
+        β + #t * δ := by
+  induction t using Finset.induction_on with
+  | empty => exact ⟨1, by simp, by simp, by simp, by simpa using hP⟩
+  | insert j t hj ih =>
+    obtain ⟨ζ, h_pow, h_val, h_each, h_sum⟩ := ih
+    -- The points `y i` have the coordinates in `t` moved; now move the coordinate `j`.
+    set y : ι → σ → intQpBar ℓ := fun i ↦ t.piecewise (fun k ↦ ζ k - 1) (x i)
+    have h_loss : (#t * δ : ℝ≥0) ≤ Fintype.card σ * δ :=
+      mul_le_mul_left (Nat.cast_le.2 (card_le_univ t)) δ
+    have h_below : ∑ i, ellVal (MvPolynomial.eval (y i) (P i)).val ≤
+        (β + Fintype.card σ * δ : ℝ≥0) :=
+      h_sum.trans (mod_cast add_le_add_right h_loss β)
+    obtain ⟨ξ, hξ_pow, hξ_val, h_each_step, h_sum_step⟩ :=
+      step y j (fun i ↦ by simpa [y, hj] using hx i j) h_below
+    have h_old : ∀ k ∈ t, Function.update ζ j ξ k = ζ k :=
+      fun k hk ↦ Function.update_of_ne (ne_of_mem_of_not_mem hk hj) ξ ζ
+    have h_point (i : ι) : (insert j t).piecewise (fun k ↦ Function.update ζ j ξ k - 1) (x i) =
+        Function.update (y i) j (ξ - 1) := by
+      rw [piecewise_insert, Function.update_self,
+        piecewise_congr t (fun k hk ↦ by rw [h_old k hk]) fun _ _ ↦ rfl]
+    have h_card_insert : (#(insert j t) * δ : ℝ≥0∞) = #t * δ + δ := by simp [hj, add_one_mul]
+    refine ⟨Function.update ζ j ξ, ?_, ?_, fun i ↦ ?_, ?_⟩
+    · simp +contextual [h_old, hξ_pow, h_pow]
+    · rw [forall_mem_insert, Function.update_self]
+      exact ⟨hξ_val, fun k hk ↦ by simpa only [h_old k hk] using h_val k hk⟩
+    · rw [h_point, h_card_insert, ← add_assoc]
+      exact (h_each_step i).trans (add_le_add_left (h_each i) _)
+    · simp only [h_point, h_card_insert, ← add_assoc]
+      exact h_sum_step.trans (add_le_add_left h_sum _)
+
 /-- Moving the coordinates in a finite set `t` in turn. Let `δ < 1` and `#σ δ ≤ 1`, and let `δ`
 times the sum of `1 / (h + 1)` over the exponents `1 ≤ h ≤ h₀` with `1 / φ(ℓ ^ h) ≤ ρ` exceed
 `β + 1`. Let `P i` be polynomials and `x i` points over the valuation ring `ℤ̄_ℓ = intQpBar ℓ` of
@@ -436,34 +487,9 @@ lemma exists_ellVal_eval_piecewise_le_add [DecidableEq σ] [Fintype σ] [Fintype
         ellVal (MvPolynomial.eval (x i) (P i)).val + #t * δ) ∧
       ∑ i : ι, ellVal (MvPolynomial.eval (t.piecewise (fun j : σ ↦ ζ j - 1) (x i)) (P i)).val ≤
         β + #t * δ := by
-  induction t using Finset.induction_on with
-  | empty => exact ⟨1, by simp, by simp, by simp, by simpa using hP⟩
-  | insert j t hj ih =>
-    obtain ⟨ζ, h_pow, h_val, h_each, h_sum⟩ := ih
-    -- The points `y i` have the coordinates in `t` moved; now move the coordinate `j`.
-    set y : ι → σ → intQpBar ℓ := fun i ↦ t.piecewise (fun k ↦ ζ k - 1) (x i)
-    have h_loss : (#t * δ : ℝ≥0) ≤ 1 :=
-      (mul_le_mul_left (Nat.cast_le.2 (card_le_univ t)) δ).trans hσ_card
-    have h_below : ∑ i : ι, ellVal (MvPolynomial.eval (y i) (P i)).val ≤ (β + 1 : ℝ≥0) :=
-      h_sum.trans (mod_cast add_le_add_right h_loss β)
-    obtain ⟨ξ, hξ_pow, hξ_val, h_each_step, h_sum_step⟩ :=
-      exists_ellVal_eval_update_le_add (j := j) hδ h_harmonic P
-        (fun i ↦ by simpa [y, hj] using hx i j) h_below
-    have h_old : ∀ k ∈ t, Function.update ζ j ξ k = ζ k :=
-      fun k hk ↦ Function.update_of_ne (ne_of_mem_of_not_mem hk hj) ξ ζ
-    have h_point (i : ι) : (insert j t).piecewise (fun k ↦ Function.update ζ j ξ k - 1) (x i) =
-        Function.update (y i) j (ξ - 1) := by
-      rw [piecewise_insert, Function.update_self,
-        piecewise_congr t (fun k hk ↦ by rw [h_old k hk]) fun _ _ ↦ rfl]
-    have h_card_insert : (#(insert j t) * δ : ℝ≥0∞) = #t * δ + δ := by simp [hj, add_one_mul]
-    refine ⟨Function.update ζ j ξ, ?_, ?_, fun i ↦ ?_, ?_⟩
-    · simp +contextual [h_old, hξ_pow, h_pow]
-    · rw [forall_mem_insert, Function.update_self]
-      exact ⟨hξ_val, fun k hk ↦ by simpa only [h_old k hk] using h_val k hk⟩
-    · rw [h_point, h_card_insert, ← add_assoc]
-      exact (h_each_step i).trans (add_le_add_left (h_each i) _)
-    · simp only [h_point, h_card_insert, ← add_assoc]
-      exact h_sum_step.trans (add_le_add_left h_sum _)
+  exact exists_ellVal_eval_piecewise_of_update P (fun y j hy total ↦
+    exists_ellVal_eval_update_le_add (j := j) hδ h_harmonic P hy
+      (total.trans (mod_cast add_le_add_right hσ_card β))) hx hP t
 
 /-- Let a natural number `s₀`, a rational `ρ > 0`, `β ≥ 0` and `ε > 0` be given. There is an `h₀`
 with the following property. Let `P i` be finitely many polynomials over `ℤ̄_ℓ = intQpBar ℓ` in one

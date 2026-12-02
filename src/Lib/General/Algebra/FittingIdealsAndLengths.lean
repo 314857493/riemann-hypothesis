@@ -340,6 +340,25 @@ lemma length_ker_le_addVal_det (M : Matrix n n O) (p : O) :
     -- product.
     _ ≤ addVal O (Q.val * diagonal a * P.val).det := by simp [le_add_right]
 
+/-- Over a discrete valuation ring `O`, let the combined linear readings `f` of `V` in `O/p`
+be injective. If `n i` kills reading `i`, the length of `V` is at most the valuation of
+`∏ i, n i`. -/
+lemma OddPart.length_le_of_detecting_maps {V : Type*} [AddCommGroup V] [Module O V] {n : m → ℕ}
+    (f : V →ₗ[O] (m → QuotSpan p)) (detect : Function.Injective f)
+    (ann : ∀ x i, n i • f x i = 0) : length O V ≤ addVal O (∏ i, n i : ℕ) := by
+  classical
+  let D : Matrix m m O := diagonal fun i ↦ n i
+  let W := ker (D • 1 : End O (m → QuotSpan p))
+  -- The readings embed `V` in the kernel `W` of the diagonal matrix of the `n i`.
+  have h_mem (x : V) : f x ∈ W := by
+    simpa [D, W, funext_iff, diagonal, Nat.cast_smul_eq_nsmul] using ann x
+  calc
+    length O V ≤ length O W :=
+      length_le_of_injective (f.codRestrict W h_mem)
+        (fun _ _ h_eq ↦ detect (congrArg Subtype.val h_eq))
+    _ ≤ addVal O D.det := length_ker_le_addVal_det D p
+    _ = _ := by simp [D]
+
 /-- Let `O` be a discrete valuation ring, `B ≅ O/p` a cyclic `O`-module and `Z` an `O`-module of
 functions from `Γ` to `B`. If `n i • z (q i) = 0` for all `z ∈ Z`, and only `0` vanishes at all
 the finitely many points `q i`, then the length of `Z` is at most the valuation of `∏ n i`. -/
@@ -347,18 +366,15 @@ lemma OddPart.length_le_of_detecting_points {n : m → ℕ} {q : m → Γ} {Z : 
     (e : B ≃ₗ[O] QuotSpan p) (h_kill : ∀ z ∈ Z, ∀ i : m, n i • z (q i) = 0)
     (h_detect : ∀ z ∈ Z, (∀ i : m, z (q i) = 0) → z = 0) :
     length O Z ≤ addVal O (∏ i : m, n i : ℕ) := by
-  classical
-  -- Evaluation at the points embeds `Z` in the kernel of the diagonal matrix of the `n i`.
-  let ev : (Γ → B) →ₗ[O] m → QuotSpan p := pi fun i ↦ e.toLinearMap ∘ₗ proj (q i)
-  let D : Matrix m m O := diagonal fun i ↦ n i
-  let W : Submodule O (m → QuotSpan p) := ker (D • 1 : End O (m → QuotSpan p))
-  have h_mem (z : Γ → B) (hz : z ∈ Z) : ev z ∈ W := by
-    simpa [ev, D, W, funext_iff, diagonal, Nat.cast_smul_eq_nsmul] using
-      fun i ↦ congrArg e (h_kill z hz i)
-  calc length O Z ≤ length O W := length_le_of_injective (ev.restrict h_mem)
-        (by simpa [ev, funext_iff, disjoint_def] using h_detect)
-    _ ≤ addVal O D.det := length_ker_le_addVal_det D p
-    _ = addVal O (∏ i, n i : ℕ) := by simp [D]
+  let f : Z →ₗ[O] (m → QuotSpan p) :=
+    (LinearMap.pi (fun i ↦ e.toLinearMap ∘ₗ LinearMap.proj (R := O) (q i))).comp Z.subtype
+  apply length_le_of_detecting_maps f
+  · apply (injective_iff_map_eq_zero f).2
+    intro z hz
+    apply Subtype.ext
+    exact h_detect z z.property fun i ↦ e.injective (by simpa [f] using congrFun hz i)
+  · intro z i
+    simpa [f] using congrArg e (h_kill z z.property i)
 
 /-- Let O be a discrete valuation ring and aO^n ⊆ L ⊆ O^n, a ≠ 0. There are a square matrix M with
 rows in L and a submodule S of (O/a)^n whose annihilator in O^n is exactly L, with the valuation of

@@ -414,7 +414,8 @@ theorem integral_conj_theta_mul_theta (h_rank : 2 * card n < card m) (a b : AutC
         rw [← graphSplitting_lagrangian_injective.tsum_eq h_support, ← e.tsum_eq]
         exact congrArg _ (tsum_congr (zeroTerm_graphSplitting_doubleDatum b f f' g g'))
 
-open ContinuousLinearMap in
+open ContinuousLinearMap
+
 /-- Let the rank of `T` exceed twice that of `S`. There is a finite constant `C` such that, with
 absolute values inside, both sides of the doubling identity (the integral of the product of two
 theta kernels over `[U(T)]` and the sum of matrix coefficients over the rational points of `U(S)`)
@@ -454,7 +455,6 @@ lemma exists_doubling_bound (h_rank : 2 * card n < card m) : ∃ C : ENNReal, C 
           exact congrArg eNorm (zeroTerm_graphSplitting_doubleDatum b f f' g g' δ).symm
       _ ≤ _ := by grw [hd, mul_assoc, ← le_add_self]
 
-open ContinuousLinearMap in
 /-- Let the rank of `T` exceed twice that of `S`. For any data `f`, `f'`, both sides of the doubling
 identity, with absolute values inside (the integral over `[U(T)]` and the sum over the rational
 points of `U(S)`), are at most a finite constant times a common power of the heights `S.height`
@@ -515,7 +515,7 @@ lemma enorm_mul_height_pow_le {y y' : G E s → ℂ} {l : ℕ} {B B' : ℝ}
         ring
     _ ≤ C * (.ofReal B' * .ofReal B) := by grw [hB, hB']
 
-open ContinuousLinearMap Continuous in
+open Continuous in
 /-- The inner product formula before the choice of a sharp datum. Let `2 n < m` for the ranks of
 `S`, `T`, let `f` be clean (`IsClean`) and `f'` any datum (by default `f`); `a`, `b` are the
 characters that twist the Weil representation `ω`. For automorphic `y`, `y'` of rapid decay
