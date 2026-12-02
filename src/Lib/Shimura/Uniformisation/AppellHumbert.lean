@@ -202,15 +202,22 @@ private lemma New.exists_analyticAt_mul_double_eq {V : Type*} [NormedAddCommGrou
     rw [Pi.mul_apply, hσ y hy, div_div_eq_mul_div, div_mul_eq_mul_div]
   · exact ne_zero_and_analyticAt_mul_double (Φ_ne x) (c_ne x) (c_an x) σ_double h_ne h_an
 
+namespace New
+
+section PeriodicDoubling
+
+variable {V : Type} [FinComplexSpace V] {L : Submodule ℤ V} [IsFullRankLattice L] {W : V × V → ℂ}
+  (W_ne : ∀ u : V × V, W u ≠ 0) (W_an : ∀ u : V × V, AnalyticAt ℂ W u)
+  (h_per : ∀ x y : V, ∀ l ∈ L,
+    W (x + x, y + l + (y + l)) / W (x, y + l) ^ 4 = W (x + x, y + y) / W (x, y) ^ 4)
+
+include W_ne W_an h_per
+
 /-- Let `W` be entire on `V × V` without zero, and let `y ↦ W (2x, 2y) / W (x, y) ^ 4` be periodic
 for the lattice `L`. Then for each `x` this ratio is a constant `C`, that is
 `W (2x, 2z) = C * W (x, z) ^ 4` for all `z`. -/
-private lemma New.exists_double_eq_mul_pow_of_periodic {V : Type} [FinComplexSpace V]
-    {L : Submodule ℤ V} [IsFullRankLattice L] {W : V × V → ℂ} (W_ne : ∀ u : V × V, W u ≠ 0)
-    (W_an : ∀ u : V × V, AnalyticAt ℂ W u)
-    (h_per : ∀ x y : V, ∀ l ∈ L,
-      W (x + x, y + l + (y + l)) / W (x, y + l) ^ 4 = W (x + x, y + y) / W (x, y) ^ 4)
-    (x : V) : ∃ C : ℂ, ∀ z : V, W (x + x, z + z) = C * W (x, z) ^ 4 := by
+private lemma exists_double_eq_mul_pow_of_periodic (x : V) :
+    ∃ C : ℂ, ∀ z : V, W (x + x, z + z) = C * W (x, z) ^ 4 := by
   -- `R` is a theta function for `B = 0` and `χ = 1` without zero, hence constant.
   let R (z : V) : ℂ := W (x + x, z + z) / W (x, z) ^ 4
   have W_diff : Differentiable ℂ W := fun u ↦ (W_an u).differentiableAt
@@ -232,11 +239,7 @@ private lemma New.exists_double_eq_mul_pow_of_periodic {V : Type} [FinComplexSpa
 
 /-- Let `W` be entire on `V × V` without zero, and let `y ↦ W (2x, 2y) / W (x, y) ^ 4` be periodic
 for the lattice `L`. Then the logarithmic derivative of `W` in the second variable is linear. -/
-private lemma New.exists_linear_logDeriv_of_periodic {V : Type} [FinComplexSpace V]
-    {L : Submodule ℤ V} [IsFullRankLattice L] {W : V × V → ℂ} (W_ne : ∀ u : V × V, W u ≠ 0)
-    (W_an : ∀ u : V × V, AnalyticAt ℂ W u)
-    (h_per : ∀ x y : V, ∀ l ∈ L,
-      W (x + x, y + l + (y + l)) / W (x, y + l) ^ 4 = W (x + x, y + y) / W (x, y) ^ 4) :
+private lemma exists_linear_logDeriv_of_periodic :
     ∃ T : V × V →L[ℂ] V →L[ℂ] ℂ,
       ∀ x y : V, HasFDerivAt (fun z : V ↦ W (x, z)) (W (x, y) • T (x, y)) y := by
   let P (u : V × V) : V →L[ℂ] ℂ := (W u)⁻¹ • fderiv ℂ W u ∘L .inr ℂ V V
@@ -271,6 +274,10 @@ private lemma New.exists_linear_logDeriv_of_periodic {V : Type} [FinComplexSpace
         ((W_an 0).fderiv.differentiableAt.clm_comp (differentiableAt_const _)))
       (a := (2 : ℂ)) (by simp) (fun x ↦ by simpa only [two_smul] using P_double x)
   exact ⟨fderiv ℂ P 0, fun x y ↦ by simpa only [← P_lin] using hP x y⟩
+
+end PeriodicDoubling
+
+end New
 
 /-- Let `W` have no zero and a linear logarithmic derivative `T` in the second variable. A function
 `g` without zero, differentiable at `0`, with
