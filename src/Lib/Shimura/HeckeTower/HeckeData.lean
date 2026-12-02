@@ -728,21 +728,20 @@ lemma IsSignedFrameFor.similitude_and_root_norm (h : IsSignedFrameFor x ℓ β)
     · simp [J, hw]
   have h_comm : y.val.map (Φ w) * J = J * y.val.map (Φ w) :=
     (y.map (Φ w)).mul_inv_eq_iff_eq_mul.1 hJ_fixed
-  have h_eig : End.HasEigenvalue (y.val.map (Φ w)).toLin' r := by
-    simpa [End.hasEigenvalue_iff_isRoot_charpoly, charpoly_map] using
-      Polynomial.isRoot_of_mem_roots hr
-  obtain ⟨u, hu⟩ := h_eig.exists_hasEigenvector
-  have h_mul : y.val.map (Φ w) *ᵥ u = r • u := hu.apply_eq_smul
+  obtain ⟨u, hu_ne, hu⟩ : ∃ u : n → ℂ, u ≠ 0 ∧ r • u = y.val.map (Φ w) *ᵥ u := by
+    have hroot : (y.val.charpoly.map (Φ w)).IsRoot r := Polynomial.isRoot_of_mem_roots hr
+    rw [← charpoly_map, ← charpoly_toLin', ← End.hasEigenvalue_iff_isRoot_charpoly] at hroot
+    exact hroot.exists_hasEigenvector.imp fun u hu ↦ ⟨hu.2, hu.apply_eq_smul.symm⟩
   -- Pair `h_form` with `u` and `J u`: the left side is `r * star r` times the positive number
-  -- `q = uᴴ (Φ w β * J) u` by `h_comm` and `h_mul`, and the right side is `c * q`.
-  have hq_ne : star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u ≠ 0 := (h_pos.dotProduct_mulVec_pos hu.2).ne'
+  -- `q = uᴴ (Φ w β * J) u` by `h_comm` and `hu`, and the right side is `c * q`.
+  have hq_ne : star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u ≠ 0 := (h_pos.dotProduct_mulVec_pos hu_ne).ne'
   refine mul_right_cancel₀ hq_ne ?_
   calc r * star r * (star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u)
       = star u ᵥ* (y.valᴴ * β * y.val).map (Φ w) ⬝ᵥ J *ᵥ u := by
         rw [mul_assoc]
         symm
         simp [map_conjTranspose_mul_mul (Φ w) (map_star_complex (Φ w)), ← vecMul_vecMul,
-          ← star_mulVec, ← dotProduct_mulVec, ← J.mulVec_mulVec, h_mul, h_comm, mulVec_smul]
+          ← star_mulVec, ← dotProduct_mulVec, ← J.mulVec_mulVec, ← hu, h_comm, mulVec_smul]
     _ = star u ᵥ* ((c : E) • β).map (Φ w) ⬝ᵥ J *ᵥ u := by rw [h_form]
     _ = c * (star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u) := by
         simp [map_smul', ← dotProduct_mulVec, smul_mulVec]
