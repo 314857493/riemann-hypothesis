@@ -399,8 +399,6 @@ private lemma exists_trace_lie_sq_sub_two_mul_offDiag (g : USign ε)
       norm_trace_mul_le (norm_add_le_of_le (norm_mul_le_of_le hV
         (norm_add_le_of_le (norm_mul_le_of_le le_rfl hV') le_rfl))
         (norm_mul_le_of_le le_rfl hV)) hsAs.le
-    have h_rhs : (2 * ‖X‖ * (‖A‖ * 1 + ‖A‖) + ‖A‖ * (2 * ‖X‖)) * ‖A‖ = 6 * ‖X‖ * ‖A‖ ^ 2 := by
-      ring
     linarith [mul_nonneg (norm_nonneg X) (sq_nonneg ‖A‖)]
 
 /-- For `X = g - 1` with `‖X‖ ≤ 1 / 2` and `A = [coordProj p, X]`, the off-block-diagonal part
