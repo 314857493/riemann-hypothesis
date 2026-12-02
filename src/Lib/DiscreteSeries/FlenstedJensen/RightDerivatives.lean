@@ -388,12 +388,14 @@ def bumpDeriv : GlModule n ↥(Bumps ε) :=
     HasCompactSupport.intro hf fun _ hg ↦
       (rightDeriv_comp_clm (f := f) 0 (notMem_tsupport_iff_eventuallyEq.1 hg)).eq_of_nhds
 
+variable (F : USign ε → E)
+
 open scoped Pointwise NNReal in
 /-- Let `A` be a smooth extension of a bump function `α` to all matrices, let `N` be a set in
 `U(diag ε)` and let `K = tsupport α * N⁻¹`. If `A` is `L`-Lipschitz on the matrices of `K * N`,
 then, for `g` and `g₀` in `N`, the function `y ↦ α (y⁻¹ * g) • F y - α (y⁻¹ * g₀) • F y` is
 bounded by `‖F y‖ * L * ‖y⁻¹‖ * ‖g - g₀‖` on `K⁻¹` and vanishes elsewhere. -/
-theorem norm_bump_smul_sub_le_indicator (F : USign ε → E) (α : Bumps ε)
+theorem norm_bump_smul_sub_le_indicator (α : Bumps ε)
     {A : smoothMatrixFunctions n ℂ}
     (hA : smoothMatrixFunctions.restrictU ε ℂ A = α.val.val) {N : Set (USign ε)} {L : ℝ≥0}
     (hL : LipschitzOnWith L A.val
@@ -423,7 +425,7 @@ theorem norm_bump_smul_sub_le_indicator (F : USign ε → E) (α : Bumps ε)
 
 /-- For continuous `F` and a smooth compactly supported `α`, the function `y ↦ α y⁻¹ • F y` on
 `U(diag ε)` is integrable for the invariant measure. -/
-theorem integrable_bump_inv_smul (F : USign ε → E) (α : Bumps ε)
+theorem integrable_bump_inv_smul (α : Bumps ε)
     (hF : Continuous F := by fun_prop) :
     Integrable fun y : USign ε ↦ α.val.val y⁻¹ • F y :=
   (α.prop.comp_homeomorph (.inv _)).smul_right.integrable
@@ -431,7 +433,7 @@ theorem integrable_bump_inv_smul (F : USign ε → E) (α : Bumps ε)
 /-- Convolution with the continuous function `F`: the linear map that sends `α` to the function
 `g ↦ ∫ y, α y⁻¹ • F (g * y)`. -/
 @[simps]
-def smear (F : USign ε → E) (hF : Continuous F := by fun_prop) : Bumps ε →ₗ[ℂ] USign ε → E where
+def smear (hF : Continuous F := by fun_prop) : Bumps ε →ₗ[ℂ] USign ε → E where
   toFun α g := ∫ y : USign ε, α.val.val y⁻¹ • F (g * y)
   map_add' := by
     simp [add_smul, integral_add, funext_iff,
@@ -440,7 +442,7 @@ def smear (F : USign ε → E) (hF : Continuous F := by fun_prop) : Bumps ε →
 
 /-- By invariance of the measure, the convolution `smear F` of a bump function `β` at `g` is
 `∫ y, β (y⁻¹ * g) • F y`, in which the variable `g` sits in `β`. -/
-theorem smear_apply_eq_integral_inv_mul (F : USign ε → E) (hF : Continuous F) (β : Bumps ε)
+theorem smear_apply_eq_integral_inv_mul (hF : Continuous F) (β : Bumps ε)
     (g : USign ε) :
     smear F hF β g = ∫ y : USign ε, β.val.val (y⁻¹ * g) • F y := by
   rw [smear_apply F hF, ← integral_mul_left_eq_self (fun y ↦ β.val.val (y⁻¹ * g) • F y) g]
@@ -450,7 +452,7 @@ open scoped Pointwise NNReal Topology in
 /-- If a curve `γ` in `U(diag ε)` has `γ'(t) = γ(t) X`, then, for continuous `F` and a smooth
 compactly supported `α`, the convolution `smear F α : g ↦ ∫ y, α y⁻¹ • F (g * y)` along `γ` has at
 `t` the derivative `smear F (X α) (γ t)`, where `X α = bumpDeriv X α` is the right derivative. -/
-theorem hasDerivAt_smear (F : USign ε → E) (α : Bumps ε) (hF : Continuous F)
+theorem hasDerivAt_smear (α : Bumps ε) (hF : Continuous F)
     {γ : ℝ → USign ε} {t : ℝ} {X : Matrix n n ℂ}
     (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
     HasDerivAt (fun s : ℝ ↦ smear F hF α (γ s)) (smear F hF (bumpDeriv X α) (γ t)) t := by
@@ -499,7 +501,7 @@ theorem hasDerivAt_smear (F : USign ε → E) (α : Bumps ε) (hF : Continuous F
 /-- Suppose the convolution `smear F α` of a continuous function `F` with a bump function `α` is
 the smooth function `f`. Then for every matrix `X`, the convolution with the right derivative
 `bumpDeriv X α` is the right derivative of `f` along `X`. -/
-theorem rightDeriv_smear (F : USign ε → E) (hF : Continuous F) {α : Bumps ε} {f : SmoothU ε E}
+theorem rightDeriv_smear (hF : Continuous F) {α : Bumps ε} {f : SmoothU ε E}
     (hf : smear F hF α = f.val) (X : Matrix n n ℂ) :
     smear F hF (bumpDeriv X α) = (rightDeriv ε E X f).val := by
   -- For `Y` in the Lie algebra of the group, both sides at `g` are the derivative at `0` of the
