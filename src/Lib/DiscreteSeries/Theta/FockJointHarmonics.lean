@@ -92,9 +92,15 @@ of the row action and `η (r, c)` the sign of the variable `(r, c)`. -/
   rw [relWeight, mul_sub, two_mul_lowestKType hg, vacuumWeight, ← rows, ← cols]
   ring
 
+namespace IsMatch
+
+variable (hm : IsMatch T l l')
+
+include hm
+
 /-- If the parameters `l` of the rows and `l'` of the columns are matched, then `l` has the gap
 `500 * card R ^ 3 + A` for every `A` up to the number `card ι` of variables. -/
-theorem IsMatch.hasLargeGap [Fintype ι] (hm : IsMatch T l l') {A : ℕ} (hA : A ≤ Fintype.card ι) :
+theorem hasLargeGap [Fintype ι] {A : ℕ} (hA : A ≤ Fintype.card ι) :
     l.HasLargeGap A := by
   -- A matching has the gap `500 * (card R + card C) ^ 3`, and `A ≤ card ι = card R * card C`.
   have card_eq : Fintype.card ι = card R * card C := by
@@ -108,12 +114,12 @@ theorem IsMatch.hasLargeGap [Fintype ι] (hm : IsMatch T l l') {A : ℕ} (hA : A
     _ ≤ 500 * (card R + card C) ^ 3 := by ring_nf; lia
 
 /-- If `l` and `l'` match, a row is matched with at most one column. -/
-theorem IsMatch.col_eq_of_isMatchedPair (hm : IsMatch T l l') {r : R} {c d : C}
+theorem col_eq_of_isMatchedPair {r : R} {c d : C}
     (hc : T.IsMatchedPair l l' r c) (hd : T.IsMatchedPair l l' r d) : c = d := by
   grind [hm.hasGap_column.injective]
 
 /-- If `l` and `l'` match, a column is matched with at most one row. -/
-theorem IsMatch.row_eq_of_isMatchedPair (hm : IsMatch T l l') {a r : R} {c : C}
+theorem row_eq_of_isMatchedPair {a r : R} {c : C}
     (ha : T.IsMatchedPair l l' a c) (hr : T.IsMatchedPair l l' r c) : a = r := by
   grind [hm.hasGap_row.injective]
 
@@ -121,7 +127,7 @@ theorem IsMatch.row_eq_of_isMatchedPair (hm : IsMatch T l l') {a r : R} {c : C}
 matched with column `c`, that `0 ≤ F r` when the centred parameter `l r - 2γ + card C` is less than
 `card R - card C` in absolute value, and that `G c ≤ 0` when `l' c - 2γ' + card R` is less than
 `card C - card R` in absolute value. -/
-theorem IsMatch.sum_cols_le_sum_rows (hm : IsMatch T l l') (F : R → ℤ) (G : C → ℤ)
+theorem sum_cols_le_sum_rows (F : R → ℤ) (G : C → ℤ)
     (h_matched : ∀ (r : R) (c : C), T.IsMatchedPair l l' r c → G c ≤ F r)
     (h_rows : ∀ r : R, |T.centeredParam l r| < card R - card C → 0 ≤ F r)
     (h_cols : ∀ c : C, |T.swap.centeredParam l' c| < card C - card R → G c ≤ 0) :
@@ -148,8 +154,7 @@ theorem IsMatch.sum_cols_le_sum_rows (hm : IsMatch T l l') (F : R → ℤ) (G : 
 /-- Let `l`, `l'` match. If row `r` is matched with column `c`, then Λ_r − v_r = −(Λ'_c − v'_c),
 where Λ, Λ' are the lowest `K`-types of `l`, `l'` and v, v' the weights of the vacuum `1` for the
 row and the column action. -/
-theorem IsMatch.relWeight_eq_neg (hm : IsMatch T l l') {r : R} {c : C}
-    (hrc : T.IsMatchedPair l l' r c) :
+theorem relWeight_eq_neg {r : R} {c : C} (hrc : T.IsMatchedPair l l' r c) :
     T.relWeight l r = -T.swap.relWeight l' c := by
   -- By `HasGap.two_mul_relWeight` the claim is `∑ d, G d = ∑ j, F j`. This holds
   -- termwise: matched terms agree and unmatched terms vanish, since by `hrc` the centred parameter
@@ -171,7 +176,7 @@ theorem IsMatch.relWeight_eq_neg (hm : IsMatch T l l') {r : R} {c : C}
 /-- Let `l`, `l'` match and let `s` be a sign. If `s` times the centred parameter
 `l r - 2 * γ + card C` exceeds `card C - card R`, then `T.relWeight l r`, the weight of the lowest
 `K`-type in row `r` relative to the vacuum, has the sign `s` or is zero. -/
-theorem IsMatch.sign_mul_relWeight_nonneg (hm : IsMatch T l l') (r : R) (s : ℤˣ)
+theorem sign_mul_relWeight_nonneg (r : R) (s : ℤˣ)
     (hr : card C - card R < (s : ℤ) * T.centeredParam l r) :
     0 ≤ s * T.relWeight l r := by
   have inj : Function.Injective l := hm.hasGap_row.injective
@@ -209,6 +214,8 @@ theorem IsMatch.sign_mul_relWeight_nonneg (hm : IsMatch T l l') (r : R) (s : ℤ
   have lower_bound : 2 * v r + 1 - 2 * #S ≤ 2 * (s * T.relWeight l r) := by grind
   have card_S : (#S : ℤ) = v r + 1 := by grind [card_Icc]
   lia
+
+end IsMatch
 
 /-! ### Highest harmonic polynomials
 
@@ -517,13 +524,18 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
         simp [add_mul, coeff_X_mul_pderiv]
     _ = 0 := by simp [eigen, ← hH, coeff_low t le_rfl]
 
+namespace IsMatch
+
+variable (hm : IsMatch T l l')
+
+include hm
+
 /-- Let `l`, `l'` match and let `s` be the sign of the variable `(r, c)`. Call an integer large if
 it exceeds `card C - card R`, and let `ξ = l r - 2γ + card C`, with `γ = T.rowShift` the constant of
 the row action, be the centred parameter of row `r`. Either `-s * ξ` is large, or one of three pairs
 is matched: `(r, c)` itself, with `s * ξ` large; a pair `(r, d)` with `ε' d = ε' c` and
 `s * l' d < s * l' c`; or a pair `(a, c)` with `ε a = ε r` and `s * l r < s * l a`. -/
-theorem IsMatch.lt_or_exists_isMatchedPair (hm : IsMatch T l l') (r : R) (c : C) {s : ℤˣ}
-    (hs : T.varSign (r, c) = s) :
+theorem lt_or_exists_isMatchedPair (r : R) (c : C) {s : ℤˣ} (hs : T.varSign (r, c) = s) :
     card C - card R < -(s : ℤ) * T.centeredParam l r ∨
       (card C - card R < (s : ℤ) * T.centeredParam l r ∧ T.IsMatchedPair l l' r c) ∨
       (∃ d : C, ε' d = ε' c ∧ s * l' d < s * l' c ∧ T.IsMatchedPair l l' r d) ∨
@@ -552,9 +564,8 @@ theorem IsMatch.lt_or_exists_isMatchedPair (hm : IsMatch T l l') (r : R) (c : C)
 polarisation `∑ X_ad ∂_rd` from row `r` to row `a`, summed over the columns `d` where `(r, d)` has
 the sign of `(r, c)`, then `(r, c)` is an eigendirection of `F` at the 0-1 matrix of the
 matching. -/
-theorem IsMatch.isEigenDirection_of_polarization (hm : IsMatch T l l') {F : MvPolynomial ι ℂ}
-    {a r : R} {c : C} {μ : ℂ} (hac : T.IsMatchedPair l l' a c)
-    (h_eigen : T.polarization F a r (T.varSign (r, c)) = μ • F) :
+theorem isEigenDirection_of_polarization {F : MvPolynomial ι ℂ} {a r : R} {c : C} {μ : ℂ}
+    (hac : T.IsMatchedPair l l' a c) (h_eigen : T.polarization F a r (T.varSign (r, c)) = μ • F) :
     IsEigenDirection F (T.matchingPoint l l') (T.varEquiv (r, c)) := by
   have only_c (d : C) : T.matchingPoint l l' (T.varEquiv (a, d)) ≠ 0 ↔ d = c := by
     grind [matchingPoint_ne_zero_iff, hm.col_eq_of_isMatchedPair]
@@ -566,8 +577,8 @@ theorem IsMatch.isEigenDirection_of_polarization (hm : IsMatch T l l') {F : MvPo
 /-- Let `l`, `l'` match and let row `r` be matched with column `d`. If `F` is an eigenvector of the
 polarisation from column `c` to column `d` over the variables with the sign of `(r, c)`, then
 `(r, c)` is an eigendirection of `F` at the 0-1 matrix of the matching. -/
-theorem IsMatch.isEigenDirection_of_swap_polarization (hm : IsMatch T l l') {F : MvPolynomial ι ℂ}
-    {r : R} {c d : C} {μ : ℂ} (hrd : T.IsMatchedPair l l' r d)
+theorem isEigenDirection_of_swap_polarization {F : MvPolynomial ι ℂ} {r : R} {c d : C} {μ : ℂ}
+    (hrd : T.IsMatchedPair l l' r d)
     (h_eigen : T.swap.polarization F d c (T.swap.varSign (c, r)) = μ • F) :
     IsEigenDirection F (T.matchingPoint l l') (T.varEquiv (r, c)) := by
   have h_point : T.swap.matchingPoint l' l = T.matchingPoint l l' := by
@@ -585,8 +596,7 @@ variable [DecidableEq R] [DecidableEq C]
 /-- Let `l`, `l'` match. A pre-joint harmonic `F` (nonzero, killed by the Laplacians and the compact
 raising operators of both sides, of weight `l.lowestKType` for the rows) does not vanish at the
 point `T.matchingPoint l l'`, the 0-1 matrix of the matching. -/
-theorem IsMatch.eval_matchingPoint_ne_zero (hm : IsMatch T l l') {F : MvPolynomial ι ℂ}
-    (hF : T.IsPreJointHarmonic l l' F) :
+theorem eval_matchingPoint_ne_zero {F : MvPolynomial ι ℂ} (hF : T.IsPreJointHarmonic l l' F) :
     eval (T.matchingPoint l l') F ≠ 0 := by
   -- Otherwise `F` depends on a variable `(r, c)` that is not an eigendirection at the point. In
   -- each case of `lt_or_exists_isMatchedPair` a polarisation contradicts this.
@@ -631,8 +641,8 @@ Laplacians and the compact raising operators of both sides, of weight `l.lowestK
 are proportional.
 
 This proves the case of the multiplicity one part of Howe's (GL, GL)-duality that is used. -/
-theorem IsMatch.unique (hm : IsMatch T l l') {P Q : MvPolynomial ι ℂ}
-    (hP : T.IsPreJointHarmonic l l' P) (hQ : T.IsPreJointHarmonic l l' Q) :
+theorem unique {P Q : MvPolynomial ι ℂ} (hP : T.IsPreJointHarmonic l l' P)
+    (hQ : T.IsPreJointHarmonic l l' Q) :
     ∃ c : ℂ, P = c • Q := by
   -- Let `x` be the 0-1 matrix of the matching. The polynomial `P - (P x / Q x) • Q` vanishes at
   -- `x`. If it were not zero, it would be a pre-joint harmonic, and these do not vanish at `x`.
@@ -642,6 +652,8 @@ theorem IsMatch.unique (hm : IsMatch T l l') {P Q : MvPolynomial ι ℂ}
     rw [map_sub, smul_eval, div_mul_cancel₀ _ (hm.eval_matchingPoint_ne_zero hQ), sub_self]
   exact ⟨c, by_contra fun h_ne ↦ hm.eval_matchingPoint_ne_zero (hP.sub_smul hQ h_ne) value_zero⟩
 
+end IsMatch
+
 /-- Let `Φ` be a joint harmonic for `T`, `l`, `l'`: a nonzero polynomial, with `l` and `l'`
 matching, that is `K`-highest for the row and column actions with the weights of the two lowest
 `K`-types, and termwise harmonic for `T` and `T.swap`. Termwise harmonic means no monomial contains
@@ -649,8 +661,8 @@ two variables of one column from rows of opposite signs, or two variables of one
 opposite signs. Then every polynomial `P` that is termwise harmonic in both ways, is `K`-highest of
 weight `l.lowestKType` for the row action `T.oscRows`, and is killed by the compact raising
 operators for `l'` of the column action `T.swap.oscRows` is a scalar multiple `c • Φ`. -/
-theorem IsJointHarmonic.exists_eq_smul_of_row_weight {Φ P : MvPolynomial ι ℂ}
-    (hΦ : IsJointHarmonic T l l' Φ) (h_harmonic : T.IsTermwiseHarmonic P)
+theorem IsJointHarmonic.exists_eq_smul_of_row_weight [DecidableEq R] [DecidableEq C]
+    {Φ P : MvPolynomial ι ℂ} (hΦ : IsJointHarmonic T l l' Φ) (h_harmonic : T.IsTermwiseHarmonic P)
     (h_harmonic_swap : T.swap.IsTermwiseHarmonic P)
     (h_rows : l.IsKHighest T.oscRows l.lowestKType P)
     (h_cols : T.swap.oscRows.IsCompactPrimitive l' P) :
