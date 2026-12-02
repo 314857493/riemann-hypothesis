@@ -90,7 +90,8 @@ lemma encard_le_of_isIntegral_norm_le {α ι E : Type*} [Fintype ι] {A : Set α
     rintro _ ⟨a, rfl⟩ i w
     rw [← PlaceEmbedding.norm_apply]
     exact (hf a a.property i).2 w
-  have h_real : ((range g).ncard : ℝ) ≤ (1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2) := by
+  have h_real : ((range g).ncard : ℝ) ≤
+      (1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2) := by
     simpa only [Nat.card_eq_fintype_card, Core.numInfPlaces, mul_comm, mul_left_comm, mul_assoc]
       using NumberField.RingOfIntegers.ncard_le_one_add_two_mul_pow h_bound
   rw [encard_congr (Equiv.ofInjective g hg),
