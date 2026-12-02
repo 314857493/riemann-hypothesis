@@ -53,6 +53,8 @@ Known; see `Lib.GLn.SchurModule.SchurNorm` and `Lib.GLn.Dual` for sources.
 
 @[expose] public section
 
+open MvPolynomial Matrix
+
 /-!
 ## Positivity and a bound for the hook number
 
@@ -62,7 +64,7 @@ Known; see `Lib.GLn.SchurModule.SchurNorm` and `Lib.GLn.Dual` for sources.
 
 section Hook
 
-open MvPolynomial Finset Matrix Finsupp Nat RingHom
+open Finset Finsupp Nat RingHom
 
 namespace New
 
@@ -166,7 +168,7 @@ height `h`.
 
 section Gram
 
-open MvPolynomial Module New «GL» ComplexOrder Sigma Function Fintype Equiv Finset Matrix
+open Module New «GL» ComplexOrder Sigma Function Fintype Equiv Finset
 
 variable {Φ : Type}
   {R S : Type _} [CommRing R] [CommRing S] [Fintype Φ] [DecidableEq Φ]
@@ -609,7 +611,7 @@ section SchurLemma
 
 namespace New
 
-open MvPolynomial Matrix «GL» RingHom Function
+open «GL» RingHom Function
 
 variable {Φ : Type} {K : Type _} [Field K] [CharZero K] [Fintype Φ]
   {n : Φ → Type} [∀ τ : Φ, Fintype (n τ)] [∀ τ : Φ, DecidableEq (n τ)] {κ : Φ → ℕ → ℕ}
