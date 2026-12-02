@@ -549,10 +549,14 @@ lemma mul_embedH_mem_besselFixer {u : 𝔰.G₁} (hu : u ∈ besselU0)
     (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) : u * embedH h ∈ besselFixer :=
   mul_mem (mem_besselFixer_of_mem_besselU0 hu) (mem_besselFixer_of_mem_besselH (toBesselH_mem h))
 
+section LiftUnitriangular
+
+variable (x : UpperEntries 𝔰.n)
+
 /-- The block of `liftUnitriangular x` on the rows and columns of the frame (e_0, …, e_{ϱ-1}, z) is
 `unitriangularMatrix x`, the upper unitriangular matrix with entries x above the diagonal. -/
 @[simp]
-theorem frameMatrix_liftUnitriangular (x : UpperEntries 𝔰.n) :
+theorem frameMatrix_liftUnitriangular :
     frameMatrix (liftUnitriangular x) = unitriangularMatrix x := by
   -- No index comes after the last one, so the last row has no entry right of the diagonal.
   have h_last (i : Fin 𝔰.ϱ) : ¬ last 𝔰.ϱ < i.castSucc := (le_last _).not_gt
@@ -562,7 +566,7 @@ theorem frameMatrix_liftUnitriangular (x : UpperEntries 𝔰.n) :
 /-- For a family x of entries above the diagonal of a matrix of size `𝔰.n` = ϱ+1, the isometry
 `liftUnitriangular x`, which acts on the frame by the unitriangular matrix with entries x, lies in
 𝖴 = `besselU`: it is block upper unitriangular for the levels `New.BesselIndex.level`. -/
-theorem liftUnitriangular_mem_besselU (x : UpperEntries 𝔰.n) : liftUnitriangular x ∈ besselU := by
+theorem liftUnitriangular_mem_besselU : liftUnitriangular x ∈ besselU := by
   -- The entries are explicit, except in the rows at the e*_a, where the adjugate matters;
   -- `partialUnitriangularGroup_apply_eStar` gives these rows for an element of
   -- `partialUnitriangularGroup ϱ`, the group with the conditions of `besselU` in the columns e_b
@@ -591,6 +595,8 @@ theorem liftUnitriangular_mem_besselU (x : UpperEntries 𝔰.n) : liftUnitriangu
   all_goals
     simp [BesselIndex.level] at h_level -- the position is above the block diagonal
     lia
+
+end LiftUnitriangular
 
 /-- For `q = (b, s)` in `UnipotentParams`, with `b` a complex `ϱ × k` matrix and `s` a real `ϱ × ϱ`
 matrix, and `u = unipotentOf q` the element of 𝖴⁰ with parameters `q`, the tuple `u (e* + e a)` is
