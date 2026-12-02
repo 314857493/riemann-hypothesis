@@ -285,21 +285,24 @@ lemma AutChar.HasWeight.apply_det_eq_charOfTamePart {ψ : (w : FinPlace E) → M
 
 namespace Exchange.IsTameFor
 
+variable (h : IsTameFor 𝔪 ν e χ)
+include h
+
 /-- If ν is tame for 𝔪 with weight e and character χ, then ν⁻¹ is so with -e and χ⁻¹. -/
-lemma inv (h : IsTameFor 𝔪 ν e χ) : IsTameFor 𝔪 ν⁻¹ (-e) χ⁻¹ := by
+lemma inv : IsTameFor 𝔪 ν⁻¹ (-e) χ⁻¹ := by
   obtain ⟨h_ne, ψ, hν, h_ram, rfl⟩ := h
   refine ⟨h_ne, ψ⁻¹, hν.inv, by simpa using h_ram, ?_⟩
   ext x
   simp [charOfTamePart_apply, inv_apply_eq_inv, finprod_eq_prod_of_fintype]
 
 /-- Multiplying by a character of weight d with trivial tame part keeps ν tame with the same χ. -/
-lemma mul (h : IsTameFor 𝔪 ν e χ) {μ : AutChar E} {d : InfinitePlace E → ℤ}
-    (hμ : μ.HasWeight d 1) : IsTameFor 𝔪 (ν * μ) (e + d) χ := by
+lemma mul {μ : AutChar E} {d : InfinitePlace E → ℤ} (hμ : μ.HasWeight d 1) :
+    IsTameFor 𝔪 (ν * μ) (e + d) χ := by
   obtain ⟨h_ne, ψ, hν, h_ram, rfl⟩ := h
   exact ⟨h_ne, ψ, by simpa using hν.mul hμ, h_ram, rfl⟩
 
 /-- If ν is tame for 𝔪 with character χ, then ν(det k) = χ(det(k mod 𝔪)) for k in K₀. -/
-lemma apply_det (h : IsTameFor 𝔪 ν e χ) (k : stdLevel E n) :
+lemma apply_det (k : stdLevel E n) :
     ν.val (detFin s k.val) = χ (𝔪.reductionGL k).val.det := by
   obtain ⟨-, ψ, hν, h_ram, rfl⟩ := h
   exact hν.apply_det_eq_charOfTamePart (fun w hw ↦ by simpa [hw] using h_ram w) k
