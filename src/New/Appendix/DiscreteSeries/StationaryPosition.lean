@@ -97,9 +97,12 @@ lemma mul_polyVec_erase (j : Fin L') (i : Fin L) :
 
 namespace AreOppositeNodes
 
+variable (h : AreOppositeNodes μ μ')
+include h
+
 /-- As each `μ i` lies below the `L'` roots of `q = ∏ (t - μ' j)`, the number `q (μ i)` has the
 sign `(-1) ^ L'`. -/
-lemma neg_one_pow_mul_eval_nodal_pos (h : AreOppositeNodes μ μ') (i : Fin L) :
+lemma neg_one_pow_mul_eval_nodal_pos (i : Fin L) :
     0 < (-1) ^ L' * (nodal univ μ').eval (μ i) := by
   have h_neg : (-1) ^ L' * (nodal univ μ').eval (μ i) = ∏ j : Fin L', (μ' j - μ i) := by
     simp_rw [eval_nodal, ← neg_sub (μ i), prod_neg, card_fin]
@@ -107,17 +110,17 @@ lemma neg_one_pow_mul_eval_nodal_pos (h : AreOppositeNodes μ μ') (i : Fin L) :
   exact prod_pos fun j _ ↦ sub_pos.2 (h.lt i j)
 
 /-- Evaluating the nodal polynomial at opposite nodes produces nonzero values. -/
-lemma eval_nodal_ne_zero (h : AreOppositeNodes μ μ') (i : Fin L) : (nodal univ μ').eval (μ i) ≠ 0 :=
+lemma eval_nodal_ne_zero (i : Fin L) : (nodal univ μ').eval (μ i) ≠ 0 :=
   right_ne_zero_of_mul (h.neg_one_pow_mul_eval_nodal_pos i).ne'
 
 /-- If each `μ i` lies below each `μ' j`, then `nodal univ μ = ∏ i, (t - μ i)` takes a positive
 value at each `μ' j`. -/
-lemma eval_nodal_pos (h : AreOppositeNodes μ μ') (j : Fin L') : 0 < (nodal univ μ).eval (μ' j) := by
+lemma eval_nodal_pos (j : Fin L') : 0 < (nodal univ μ).eval (μ' j) := by
   simpa [eval_nodal] using prod_pos fun i (_ : i ∈ univ) ↦ sub_pos.2 (h.lt i j)
 
 /-- For opposite nodes no entry of the vector `[q] = polyVec μ μ' q` of `q = ∏ (t - μ' j)` is zero:
 it is `q (μ i)` divided by `|p' (μ i) q (μ i)| ^ (1 / 2)`, where `p = ∏ (t - μ i)`. -/
-lemma polyVec_nodal_ne_zero (h : AreOppositeNodes μ μ') (i : Fin L) :
+lemma polyVec_nodal_ne_zero (i : Fin L) :
     polyVec μ μ' (nodal univ μ') i ≠ 0 := by
   have h_deriv : (derivative (nodal univ μ)).eval (μ i) ≠ 0 :=
     right_ne_zero_of_mul (derivative_nodal_sign_of_strictAnti h.strictAnti i).ne'
@@ -128,7 +131,7 @@ roots `μ' j` of `q = nodal univ μ'`. Here `polyVec μ μ' F` is the vector wit
 `F (μ i) |p' (μ i) q (μ i)| ^ (-1 / 2)`, and `alternatingSignForm x y` is the alternating sum
 `∑ i, (-1) ^ i x i y i`. For the vectors of `F₁` and `F₂` it is `(-1) ^ L'` times the sum of the
 residues of `F₁ F₂ / (p q)` at the roots of `p`. -/
-lemma alternatingSignForm_polyVec (h : AreOppositeNodes μ μ') (F₁ F₂ : ℝ[X]) :
+lemma alternatingSignForm_polyVec (F₁ F₂ : ℝ[X]) :
     alternatingSignForm (polyVec μ μ' F₁) (polyVec μ μ' F₂) =
       (-1) ^ L' * ∑ i : Fin L, (F₁ * F₂).eval (μ i) /
         ((derivative (nodal univ μ)).eval (μ i) * (nodal univ μ').eval (μ i)) := by
@@ -157,7 +160,7 @@ of `q = nodal univ μ'`. Here `polyVec μ μ' G` is the vector with the entries
 `G (μ i) |p' (μ i) q (μ i)| ^ (-1 / 2)`, and `alternatingSignForm x y` is the alternating sum
 `∑ i, (-1) ^ i x i y i`. For the vectors of `F` and `t ^ a q` it is `(-1) ^ L'` times the sum of
 the residues of `t ^ a F / p`. -/
-lemma alternatingSignForm_polyVec_X_pow_mul (h : AreOppositeNodes μ μ') (F : ℝ[X]) (a : ℕ) :
+lemma alternatingSignForm_polyVec_X_pow_mul (F : ℝ[X]) (a : ℕ) :
     alternatingSignForm (polyVec μ μ' F) (polyVec μ μ' (X ^ a * nodal univ μ')) =
       (-1) ^ L' *
         ∑ i : Fin L, (X ^ a * F).eval (μ i) / (derivative (nodal univ μ)).eval (μ i) := by
@@ -167,7 +170,7 @@ lemma alternatingSignForm_polyVec_X_pow_mul (h : AreOppositeNodes μ μ') (F : �
     rw [← mul_assoc, eval_mul, mul_div_mul_right _ _ (h.eval_nodal_ne_zero i), mul_comm F]
   simp_rw [h.alternatingSignForm_polyVec, h_quotient]
 
-private lemma alternatingSignForm_monic (h : AreOppositeNodes μ μ') {F : ℝ[X]} (hF : F.Monic)
+private lemma alternatingSignForm_monic {F : ℝ[X]} (hF : F.Monic)
     (a : ℕ) (hdeg : a + F.natDegree < L) :
     alternatingSignForm (polyVec μ μ' F) (polyVec μ μ' (X ^ a * nodal univ μ')) =
       if a + F.natDegree + 1 = L then (-1) ^ L' else 0 := by
@@ -181,7 +184,7 @@ private lemma alternatingSignForm_monic (h : AreOppositeNodes μ μ') {F : ℝ[X
 the entries `F (μ i) |p' (μ i) q (μ i)| ^ (-1 / 2)`, and `alternatingSignForm x y` is the
 alternating sum `∑ i, (-1) ^ i x i y i`. For the vectors of `t ^ a q` and `t ^ b q` with
 `a + b ≤ 2 d` it is `(-1) ^ L'` if `a + b = 2 d` and `0` otherwise. -/
-lemma alternatingSignForm_polyVec_X_pow_mul_X_pow_mul (h : AreOppositeNodes μ μ')
+lemma alternatingSignForm_polyVec_X_pow_mul_X_pow_mul
     (hL : L = L' + 2 * d + 1) {a b : ℕ} (hab : a + b ≤ 2 * d) :
     alternatingSignForm (polyVec μ μ' (X ^ a * nodal univ μ'))
       (polyVec μ μ' (X ^ b * nodal univ μ')) =
@@ -198,7 +201,7 @@ lemma alternatingSignForm_polyVec_X_pow_mul_X_pow_mul (h : AreOppositeNodes μ �
 `alternatingSignForm x y` is the alternating sum `∑ i, (-1) ^ i x i y i`. For the vectors of `q_j`
 and `t ^ a q` with `a ≤ 2 d` it is `0`: the residues of `t ^ a q_j / p` add up to `0`, as the
 numerator has degree below `L - 1`. -/
-lemma alternatingSignForm_polyVec_erase_X_pow_mul (h : AreOppositeNodes μ μ')
+lemma alternatingSignForm_polyVec_erase_X_pow_mul
     (hL : L = L' + 2 * d + 1) (j : Fin L') {a : ℕ} (ha : a ≤ 2 * d) :
     alternatingSignForm (polyVec μ μ' (nodal (univ.erase j) μ'))
       (polyVec μ μ' (X ^ a * nodal univ μ')) =
@@ -214,7 +217,7 @@ lemma alternatingSignForm_polyVec_erase_X_pow_mul (h : AreOppositeNodes μ μ')
 `alternatingSignForm x y` is the alternating sum `∑ i, (-1) ^ i x i y i`. For the vectors of `q_j`
 and `q_j'` it is `0` if `j ≠ j'`, and `(-1) ^ (L' + 1) q' (μ' j) / p (μ' j)` if `j = j'`: the
 quotient `q_j / ((t - μ' j') p)` has a pole besides the roots of `p` only when `j = j'`. -/
-lemma alternatingSignForm_polyVec_nodal_erase (h : AreOppositeNodes μ μ') (hL : L = L' + 2 * d + 1)
+lemma alternatingSignForm_polyVec_nodal_erase (hL : L = L' + 2 * d + 1)
     (j j' : Fin L') :
     alternatingSignForm (polyVec μ μ' (nodal (univ.erase j) μ'))
       (polyVec μ μ' (nodal (univ.erase j') μ')) =
@@ -241,7 +244,7 @@ lemma alternatingSignForm_polyVec_nodal_erase (h : AreOppositeNodes μ μ') (hL 
 `μ' j` of `q = nodal univ μ'`, where `L = L' + 2 d + 1`, and let `q_j = q / (t - μ' j)`. The vectors
 of the `q_j`, each scaled by `isometryScale μ μ' j = |p (μ' j) / q' (μ' j)| ^ (1 / 2)`, are
 orthogonal for `alternatingSignForm`, and the vector of index `j` has the norm `(-1) ^ j`. -/
-lemma isometryScale_mul_alternatingSignForm (h : AreOppositeNodes μ μ') (hL : L = L' + 2 * d + 1)
+lemma isometryScale_mul_alternatingSignForm (hL : L = L' + 2 * d + 1)
     (j j' : Fin L') :
     isometryScale μ μ' j * isometryScale μ μ' j' *
       alternatingSignForm (polyVec μ μ' (nodal (univ.erase j) μ'))
