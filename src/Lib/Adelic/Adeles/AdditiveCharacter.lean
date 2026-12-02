@@ -413,6 +413,13 @@ lemma exists_mixedEquiv :
       (volume_preserving_arrowCongr' ι (.refl ℂ) (.id _)).comp ⟨measurable_snd, by simp [volume]⟩,
     fun x ↦ funext fun v ↦ hΦ v x⟩
 
+/-- The images of an integral basis at the chosen complex embeddings form a real basis. -/
+lemma exists_basis_integralBasis_embeddings :
+    ∃ d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ),
+      ∀ i, d i = fun w ↦ Φ w (integralBasis E i) := by
+  obtain ⟨e, -, he⟩ := exists_mixedEquiv (E := E)
+  exact ⟨(mixedEmbedding.latticeBasis E).map e, fun i ↦ by simp [he]⟩
+
 open scoped Classical in
 /-- Let `K` be a number field and `φ : K → V` a ring homomorphism. Let `e` be a volume-preserving
 ℝ-linear isomorphism from the Minkowski space of `K` to `V` that turns the Minkowski embedding into
