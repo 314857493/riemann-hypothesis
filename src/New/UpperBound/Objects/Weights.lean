@@ -159,11 +159,15 @@ def paramX (τ : D.Φ) (p : ℕ) : ℤ :=
     twiceBlockEntry (D.t + 1) ((p - D.k) % (D.t + 1)) -
       2 * D.liftWeight ((p - D.k) / (D.t + 1) + 1) τ
 
+section LiftDiagram
+
+variable (j : ℕ) (τ : D.Φ)
+
 /-- The sequence `D.paramX τ` lists twice the Harish-Chandra parameters of the definite spaces `X_i`
 at the place `τ`. For `b < t + 1`, with `t = D.t`, its entry at position `n_j + b` is twice entry
 `b` of the block `-κ_{j+1} + [t + 1]`. Here `n_j = D.n j` is the rank of `X_j`,
 `κ_{j+1} = D.liftWeight (j + 1) τ` and `[t + 1] = (t / 2, (t - 2) / 2, …, -t / 2)`. -/
-lemma paramX_block (j : ℕ) (τ : D.Φ) {b : ℕ} (hb : b < D.t + 1) :
+lemma paramX_block {b : ℕ} (hb : b < D.t + 1) :
     D.paramX τ (D.n j + b) = twiceBlockEntry (D.t + 1) b - 2 * D.liftWeight (j + 1) τ := by
   have h_le : D.k ≤ D.n j + b := (D.k_le_n j).trans (Nat.le_add_right _ _)
   have h_index : D.n j + b - D.k = b + (D.t + 1) * j := by grind [n]
@@ -175,11 +179,11 @@ lemma paramX_block (j : ℕ) (τ : D.Φ) {b : ℕ} (hb : b < D.t + 1) :
 /-- Entry `p` of the highest weight `μ(X_j)` at the place `τ`: the decreasing parameter less the
 block `[n_j]`, where `n_j = D.n j` is the rank of `X_j`. Both `D.paramX τ` and `twiceBlockEntry` are
 doubled, and the division by `2` is exact (`two_mul_weightX`). -/
-def weightX (j : ℕ) (τ : D.Φ) (p : ℕ) : ℤ := (D.paramX τ p - twiceBlockEntry (D.n j) p) / 2
+def weightX (p : ℕ) : ℤ := (D.paramX τ p - twiceBlockEntry (D.n j) p) / 2
 
 /-- The division by `2` in the definition of the weight `μ(X_j) = D.weightX j τ` is exact: twice the
 weight is the doubled parameter `D.paramX τ` less the doubled block `[n_j]`. -/
-lemma two_mul_weightX (j : ℕ) (τ : D.Φ) {p : ℕ} :
+lemma two_mul_weightX {p : ℕ} :
     2 * D.weightX j τ p = D.paramX τ p - twiceBlockEntry (D.n j) p := by
   obtain ⟨u, hu⟩ : Even (D.n j) := D.n_even j
   obtain ⟨v, hv⟩ : Even D.k := D.k_even
@@ -192,13 +196,13 @@ lemma two_mul_weightX (j : ℕ) (τ : D.Φ) {p : ℕ} :
 `j + 1`, the theta lift from forms on `U(X_j)` to forms on `U(X_{j+1})`. Here `μ(X_j)` is the weight
 `D.weightX j τ`, `κ_{j+1} = D.liftWeight (j + 1) τ` and `n_j = D.n j` is the rank of `X_j`. The
 diagram has `n_j` rows and is continued by `0`. -/
-def liftDiagram (j : ℕ) (τ : D.Φ) (p : ℕ) : ℤ :=
+def liftDiagram (p : ℕ) : ℤ :=
   if p < D.n j then D.weightX j τ p + D.liftWeight (j + 1) τ - D.n (j + 1) / 2 else 0
 
 /-- For each entry `p < n_{j+1}`, the weight `μ(X_{j+1})` is
 `(μ_{j+1}^+, 0, …, 0) + n_j / 2 - κ_{j+1}`, where `μ_{j+1}^+` is `D.liftDiagram j τ`, `n_j` is the
 rank `D.n j` and `κ_{j+1}` is `D.liftWeight (j + 1) τ`. -/
-lemma weightX_succ (j : ℕ) (τ : D.Φ) {p : ℕ} (hp : p < D.n (j + 1)) :
+lemma weightX_succ {p : ℕ} (hp : p < D.n (j + 1)) :
     D.weightX (j + 1) τ p = D.liftDiagram j τ p + (D.n j / 2 - D.liftWeight (j + 1) τ) := by
   obtain ⟨s, hs⟩ := D.t_odd
   rcases lt_or_ge p (D.n j) with h_old | h_new
@@ -208,6 +212,8 @@ lemma weightX_succ (j : ℕ) (τ : D.Φ) {p : ℕ} (hp : p < D.n (j + 1)) :
     obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le h_new
     have hb : b < D.t + 1 := by grind [D.n_succ j]
     grind [liftDiagram, weightX, twiceBlockEntry, D.n_succ j, D.paramX_block j τ hb]
+
+end LiftDiagram
 
 /-- For `p < k` the rows of the first diagram are given by
 `μ_1^+ = (a_τ, 0, …, 0) + κ_1 - n_1 / 2`, where `a_τ` is `D.firstRowExcess τ`, `κ_1` is
