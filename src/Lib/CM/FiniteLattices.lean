@@ -70,12 +70,16 @@ lemma six_mul_sumInvPow_t (C : CMLattice d) : 6 * C.sumInvPow C.t 4 = 2 := by
 
 variable [PrimeSevenModEight d]
 
+section LatticeScaling
+
+variable {c : ℂ} (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C.Λ)
+include h_mem
+
 /-- Let `d` be a prime `≡ 7 mod 8` and let `C`, `D` be CM lattices for `ℚ(√-d)`. If multiplication
 by `c` maps the lattice `C.Λ` onto `D.Λ`, then it takes the marked point `C.t` of order two to
 `D.t` modulo `D.Λ`: the marked point is the only point of order two that neither
 `ω = quadGen d = (1 + √-d) / 2` nor `ω̄` multiplies into the lattice. -/
-lemma mul_t_sub_t_mem {c : ℂ} (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C.Λ) :
-    c * C.t - D.t ∈ D.Λ := by
+lemma mul_t_sub_t_mem : c * C.t - D.t ∈ D.Λ := by
   have h_two : c * C.t + c * C.t ∈ D.Λ := by simpa [← mul_add, h_mem] using C.two_t_mem
   have h_mul {a : ℂ} (ha : a = quadGen d ∨ a = conj (quadGen d)) (hat : a * C.t ∉ C.Λ) :
       a * (c * C.t - D.t) ∈ D.Λ :=
@@ -88,8 +92,7 @@ lemma mul_t_sub_t_mem {c : ℂ} (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C
 /-- Let `d` be a prime `≡ 7 mod 8`. If multiplication by `c` maps the lattice `C.Λ` of one CM
 lattice onto the lattice `D.Λ` of another, then `c` is a fourth root of unity, as both are scaled
 so that `℘''(t) = 2` at their marked points `t` of order two. -/
-lemma pow_four_eq_one_of_mul_mem_iff {c : ℂ} (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C.Λ) :
-    c ^ 4 = 1 := by
+lemma pow_four_eq_one_of_mul_mem_iff : c ^ 4 = 1 := by
   have hc : c ≠ 0 := fun h ↦ C.t_notMem ((h_mem C.t).1 (by simp [h]))
   have h_scale : D.sumInvPow D.t 4 = C.sumInvPow C.t 4 / c ^ 4 :=
     sumInvPow_of_mul_mem_iff 4 hc h_mem (mul_t_sub_t_mem h_mem)
@@ -97,6 +100,8 @@ lemma pow_four_eq_one_of_mul_mem_iff {c : ℂ} (h_mem : ∀ x : ℂ, c * x ∈ D
   have hC : 6 * C.sumInvPow C.t 4 = 2 := C.six_mul_sumInvPow_t
   have hD : 6 * D.sumInvPow D.t 4 = 2 := D.six_mul_sumInvPow_t
   linear_combination 3 * h_scale + (hC - c ^ 4 * hD) / 2
+
+end LatticeScaling
 
 /-- If `C` and `D` lie in the same ideal class `𝒞` (their lattices are complex multiples of ideals
 in `𝒞`), then the lattice of `C` is `c` times that of `D` for a fourth root of unity `c`. -/
