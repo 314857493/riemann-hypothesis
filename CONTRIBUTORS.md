@@ -23,7 +23,7 @@ Everyone with a merged pull request in this repository, by number of merged pull
 - [dilarasoylu](https://github.com/dilarasoylu): [97 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Adilarasoylu)
 - [mathiasbynens](https://github.com/mathiasbynens): [94 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Amathiasbynens)
 - [EricHe98](https://github.com/EricHe98): [88 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3AEricHe98)
-- [Grativy6](https://github.com/Grativy6): [85 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3AGrativy6)
+- [Grativy6](https://github.com/Grativy6): [87 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3AGrativy6)
 - [STARDUSTLC666](https://github.com/STARDUSTLC666): [81 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ASTARDUSTLC666)
 - [jasonyandell](https://github.com/jasonyandell): [80 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Ajasonyandell)
 - [haytmnjwgyge](https://github.com/haytmnjwgyge): [79 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Ahaytmnjwgyge)
