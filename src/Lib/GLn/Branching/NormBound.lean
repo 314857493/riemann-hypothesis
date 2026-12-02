@@ -133,11 +133,15 @@ lemma weylKernel_dvd_weylKernel (y : ((τ : Φ) × n τ) × ℕ → R)
   exact prod_dvd_prod_of_dvd _ _ fun τ _ ↦ prod_dvd_prod_of_dvd _ _ fun h h_mem ↦
     pow_dvd_pow _ (h_le τ h (mem_range.mp h_mem))
 
+section WeightVectors
+
+variable [DecidableEq Φ]
+
 /-- Let the polynomial of the integral vector `ζ` be a multiple of the product of the kernel of `γ`
 at the row order `e` and the kernel of `κ'` at the row order `e'`. Then `ζ` is a weight vector:
 the matrix `schur κ` of the diagonal matrices with entries `x τ a` multiplies it by the product of
 the `x τ a` to the powers `λ_γ(τ, e τ a) + λ_κ'(τ, e' τ a)`, with `λ = New.diagramWeight`. -/
-lemma schur_diagonal_mulVec_eq_smul_of_toPoly_eq [DecidableEq Φ]
+lemma schur_diagonal_mulVec_eq_smul_of_toPoly_eq
     (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ)) {ζ : WeylIndexFamily n κ → ℤ} {c : ℤ}
     (hζ : toPoly n κ ζ =
       c • (weylKernel n γ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)) *
@@ -164,7 +168,7 @@ lemma schur_diagonal_mulVec_eq_smul_of_toPoly_eq [DecidableEq Φ]
 of the diagonal matrices with entries `x τ a` multiplies it by the product of the `x τ a ^ w τ a`.
 If the multiplication matrix `comulMatrix ℤ n κ κ'` sends `ζ` to a vector with a nonzero entry at
 `(i, i')`, the numbers of entries equal to `a` in the fillings `i` and `i'` add up to `w τ a`. -/
-lemma tableauWeight_add_eq_of_comulMatrix_mulVec_ne_zero [DecidableEq Φ]
+lemma tableauWeight_add_eq_of_comulMatrix_mulVec_ne_zero
     {ζ : WeylIndexFamily n (κ + κ') → ℤ} {w : ∀ τ : Φ, n τ → ℕ}
     (h_weight : ∀ x : ∀ τ : Φ, n τ → ℤ, schur (κ + κ') (fun τ : Φ ↦ diagonal (x τ)) *ᵥ ζ =
       (∏ τ : Φ, ∏ a : n τ, x τ a ^ w τ a) • ζ)
@@ -201,7 +205,7 @@ lemma tableauWeight_add_eq_of_comulMatrix_mulVec_ne_zero [DecidableEq Φ]
 which every row `(τ, a)` occurs at least `λ(τ, e τ a)` times, with `λ = New.diagramWeight`. Then
 `v` is a multiple of the evaluation vector `weylEval n κ y` at the permutation array `y` of the row
 order `e`, with factor the pairing of `v` with that vector under the matrix `weylGramOver`. -/
-lemma eq_smul_weylEval_of_diagramWeight_le [DecidableEq Φ] (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
+lemma eq_smul_weylEval_of_diagramWeight_le (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     (v : WeylIndexFamily n κ → ℤ)
     (h_wt : ∀ i : WeylIndexFamily n κ, v i ≠ 0 → ∀ (τ : Φ) (a : n τ),
       diagramWeight (rankAt n) κ (τ, e τ a) ≤ tableauWeight i τ a) :
@@ -225,7 +229,7 @@ every row `(τ, a)` with `λ_β(τ, e τ a) ≠ 0` the sum `λ_β(τ, e τ a) + 
 `λ_γ(τ, e τ a) + λ_κ'(τ, e' τ a)`, with `λ = New.diagramWeight`. Then the multiplication matrix
 `comulMatrix ℤ n β α` sends `ζ` to a pure tensor whose factor for `β` is the evaluation vector at
 the permutation array of `e`. -/
-lemma exists_comulMatrix_mulVec_eq_vec [DecidableEq Φ] (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
+lemma exists_comulMatrix_mulVec_eq_vec (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     {ζ : WeylIndexFamily n (β + α) → ℤ} {c : ℤ}
     (hζ : toPoly n (β + α) ζ =
       c • (weylKernel n γ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)) *
@@ -256,6 +260,8 @@ lemma exists_comulMatrix_mulVec_eq_vec [DecidableEq Φ] (e e' : ∀ τ : Φ, n �
   refine ⟨fun i' ↦ v i' ⬝ᵥ weylGramOver *ᵥ
     weylEval n β (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)), funext fun ⟨i, i'⟩ ↦ ?_⟩
   exact congrFun (eq_smul_weylEval_of_diagramWeight_le e (v i') (h_low i')) i
+
+end WeightVectors
 
 /-- Over an infinite domain, if the multiplication matrix `comulMatrix R n κ κ'` sends the vector
 `ζ` for `κ + κ'` to the pure tensor of `ξ` and `η`, the polynomial `toPoly n (κ + κ') ζ` is the
