@@ -105,10 +105,15 @@ noncomputable abbrev localLattice {m : Type} [Fintype m] [DecidableEq m]
 
 variable {u : AbsGal D →* Matrix n n O} {R : GalRep ℓ D.E n}
 
+namespace IsLatticeIn
+
+variable (hu : IsLatticeIn R u)
+include hu
+
 /-- Let u be a lattice in R, that is, conjugate to R over ℚ̄_ℓ. Then there is an injective map F
 from Oⁿ to ℚ̄_ℓⁿ that is semilinear for the inclusion `O.val.val` of O, sends the standard basis to
 a basis, and carries the action of u to that of R. -/
-lemma IsLatticeIn.exists_equivariant_embedding (hu : IsLatticeIn R u) :
+lemma exists_equivariant_embedding :
     ∃ (F : (n → ↑O) →ₗ[ℤ_[ℓ]] (n → PadicAlgCl ℓ))
       (b : Module.Basis n (PadicAlgCl ℓ) (n → PadicAlgCl ℓ)),
       (∀ x : n → ↑O, F x = 0 → x = 0) ∧
@@ -135,7 +140,7 @@ group at w that is coarser than `nearOne`, the filter of neighbourhoods of 1 pul
 Gal(ℚ̄_ℓ/ℚ_ℓ). A representation on T is admissible along 𝓕 if the elements of B_max ⊗ T fixed by
 𝓕-almost all group elements span it over B_max. If R at w is admissible along 𝓕, then so is u at
 w. -/
-lemma IsLatticeIn.isAdmissible_localLattice (hu : IsLatticeIn R u) {w : placesDividing D.E ℓ}
+lemma isAdmissible_localLattice {w : placesDividing D.E ℓ}
     {𝓕 : Filter (decompGroup (AbsGal D) (placeOver w.val))}
     (h_le : nearOne (decompGroup (AbsGal D) (placeOver w.val)) ≤ 𝓕)
     (h_adm : Period.IsAdmissible (decompRep R (placeOver w.val)) 𝓕) :
@@ -151,7 +156,7 @@ m) on a representation ρ on T (`IsKilledBy`) if ρ is potentially crystalline a
 vanishes at the B_max-linear operator on B_max ⊗ T that extends φ^m s ⊗ ρ(s), with φ the Frobenius,
 from the elements fixed by all g near 1. If the polynomial Q over O, read in ℚ̄_ℓ, kills (s, m) on R
 at w, then Q kills (s, m) on u at w. -/
-lemma IsLatticeIn.isKilledBy_localLattice (hu : IsLatticeIn R u) {w : placesDividing D.E ℓ}
+lemma isKilledBy_localLattice {w : placesDividing D.E ℓ}
     {s : decompGroup (AbsGal D) (placeOver w.val)} {m : ℕ} {Q : O[X]}
     (hs : IsWeilPair (OverGp.toGp s : Gp ℓ) m)
     (h_kills : IsKilledBy (decompRep R (placeOver w.val)) s m (Q.map O.val.val)) :
@@ -160,6 +165,8 @@ lemma IsLatticeIn.isKilledBy_localLattice (hu : IsLatticeIn R u) {w : placesDivi
   -- the family of jointly injective maps consists of the single map `F`, equivariant for all `g`
   exact .of_jointly_injective hs (fun _ ↦ F) (fun _ ↦ .of_forall fun g ↦ F_mulVec g)
     (fun x hx ↦ F_inj x (hx ())) le_top (fun _ : Unit ↦ h_kills) rfl fun _ ↦ F_smul
+
+end IsLatticeIn
 
 variable [PadicIso ℓ] {τ : (D.E →+* ℂ) → Multiset ℤ} {t : ℕ} {S : Set (FinPlace D.E)}
 
