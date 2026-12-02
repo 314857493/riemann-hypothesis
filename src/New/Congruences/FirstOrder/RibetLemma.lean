@@ -414,7 +414,6 @@ them, and each element of `K/O` has a nonzero denominator. -/
 lemma exists_smul_eq_zero_of_mem_ribetCocyclesIn [DVR O] [Fintype Y]
     {ρ : G →* Matrix r r O} {c : G → r → DivisibleQuot O}
     (hc : c ∈ ribetCocyclesIn u ρ (DivisibleQuot O)) : ∃ a : O, a ≠ 0 ∧ a • c = 0 := by
-  classical
   obtain ⟨-, h_rel⟩ := (mem_ribetCocyclesIn_iff u).1 hc
   obtain ⟨s₀, z, hz⟩ : ∃ (s₀ : Finset G) (z : G → Empty ⊕ s₀ ⊕ (∅ : Finset G) → O),
       AreCoordinates u (ribetGenerators Empty.elim s₀ ∅) z :=
