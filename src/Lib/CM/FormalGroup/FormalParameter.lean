@@ -71,11 +71,17 @@ lemma norm_eq_rpow_neg_varpiValuation_of_pow_eq {ϖ : ℂ_[p]} {u : valRingCp p}
 namespace CMLattice
 variable (C : CMLattice d)
 
+section RootOfUnity
+
+variable {ζ : ℂ_[p]} (hζ : ζ ^ (primeNorm d p - 1) = 1)
+
+include hζ
+
 /-- For a prime `d ≡ 7 (mod 8)` and `q = primeNorm d p` (`p²` if `(p/d) = −1`, else `p`), if
 `ζ ^ (q - 1) = 1` then `y(ζ z)` lies in the ring `𝒪[[y]] = C.integralSeriesRing` of integral series
 in `y`. Here `y = taylorVia ιₚ C.translatedY` is the `p`-adic Taylor series at `0` of
 `C.translatedY`, i.e. of `½(℘′(z + t) − a₁(℘(z + t) − ℘(t)))`. -/
-lemma rescale_translatedY_mem_of_pow_eq_one {ζ : ℂ_[p]} (hζ : ζ ^ (primeNorm d p - 1) = 1) :
+lemma rescale_translatedY_mem_of_pow_eq_one :
     rescale ζ (taylorVia ιₚ C.translatedY) ∈ C.integralSeriesRing :=
   C.rescale_translatedY_mem_of_mem_normPairClosure (mem_normPairClosure_of_pow_eq_one hζ)
 
@@ -84,7 +90,7 @@ lemma rescale_translatedY_mem_of_pow_eq_one {ζ : ℂ_[p]} (hζ : ζ ^ (primeNor
 Taylor series at `0` of the theta function `C.θ` of the lattice `C`, read in `ℂ_[p]`. If
 `ζ ^ (q - 1) = 1`, then `exp (ζ⁻¹ ^ (p + 1) g(ζ X) - g(X))` lies in `C.integralSeriesRing`. That
 ring is `𝒪[[y]]`, the integral power series in the `p`-adic Taylor series `y` of `C.translatedY`. -/
-lemma expSubst_rescale_sub_mem_of_pow_eq_one {ζ : ℂ_[p]} (hζ : ζ ^ (primeNorm d p - 1) = 1) :
+lemma expSubst_rescale_sub_mem_of_pow_eq_one :
     expSubst (ζ⁻¹ ^ (p + 1) • rescale ζ C.negLogTheta - C.negLogTheta) ∈ C.integralSeriesRing := by
   -- Take the pair `(ζ⁻¹, ζ ^ (-p - 1))`, then replace `z` by `ζ z`.
   have hζ₀ : ζ ≠ 0 := ne_zero_pow (NeZero.ne _) (hζ.trans_ne one_ne_zero)
@@ -98,6 +104,8 @@ lemma expSubst_rescale_sub_mem_of_pow_eq_one {ζ : ℂ_[p]} (hζ : ζ ^ (primeNo
     simp [hf, rescale_smul, rescale_rescale, inv_mul_cancel₀ hζ₀, rescale_one]
   rwa [rescale_subst (by simp [hf, constantCoeff_rescale, constantCoeff_negLogTheta]), h_eq]
     at h_rescale
+
+end RootOfUnity
 
 /-- The formal parameter `T`: the part in degrees `≡ 1` mod `q - 1` of `y`, the `p`-adic Taylor
 series of `C.translatedY`, where `q = primeNorm d p`. -/
