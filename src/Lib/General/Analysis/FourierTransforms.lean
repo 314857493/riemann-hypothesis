@@ -315,9 +315,14 @@ universe u
 variable {V : Type u} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
+section CompactSupport
+
+variable {K : Set V} (hK : IsCompact K)
+include hK
+
 /-- If `f` vanishes off a compact set `K` and is bounded there by `B`, its Fourier transform
 has norm at most `B` times the volume of `K` at every point. -/
-lemma New.norm_fourier_le_of_forall_notMem_eq_zero {K : Set V} (hK : IsCompact K) {f : V → ℂ}
+lemma New.norm_fourier_le_of_forall_notMem_eq_zero {f : V → ℂ}
     {B : ℝ} (h_zero : ∀ x ∉ K, f x = 0) (h_bound : ∀ x ∈ K, ‖f x‖ ≤ B) (b : V) :
     ‖𝓕 f b‖ ≤ B * volume.real K := by
   rw [fourier_eq, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K)
@@ -329,7 +334,7 @@ lemma New.norm_fourier_le_of_forall_notMem_eq_zero {K : Set V} (hK : IsCompact K
 vanishing off a compact set `K`, and any `a : ℂ`, `‖a‖ * (1 + ‖b‖)` times the norm of the Fourier
 transform of `c * exp (q / a)` at `b` is at most the norm of the Fourier transform of
 `(a * (I * c + ∂_v c) + c * ∂_v q) * exp (q / a)` at `b`. -/
-private lemma New.mul_norm_fourier_le_of_contDiff {K : Set V} (hK : IsCompact K) {c q : V → ℂ}
+private lemma New.mul_norm_fourier_le_of_contDiff {c q : V → ℂ}
     (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q) (h_zero : ∀ x : V, x ∉ K → c x = 0)
     (b : V) {a : ℂ} :
     ‖a‖ * (1 + ‖b‖) * ‖𝓕 (fun x : V ↦ c x * Complex.exp (q x / a)) b‖ ≤
@@ -363,6 +368,8 @@ private lemma New.mul_norm_fourier_le_of_contDiff {K : Set V} (hK : IsCompact K)
   rw [show (fun x : V ↦ c x * (q x / a).exp) = F from rfl, funext h_parts,
     ← fourier_coe, ← fourier_coe]
   grw [h_fourier, norm_mul, norm_mul, ← h_factor]
+
+end CompactSupport
 
 /-- Let `T` be a proper real normed space and `V` a finite-dimensional real inner product space.
 Let `c` and `q` be smooth functions on `T × V`, with `c (s, x) = 0` for `x` off the compact set `K`.
