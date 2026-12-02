@@ -253,9 +253,8 @@ lemma EtaleChart.tangent_mem_range_of_jet {X : CommAlg E ⥤ Type 1} (A : EtaleC
       jetTangent (W := restrictAlg E k ⋙ X) (X.map γ A.point) φ = X.map (g φ) A.point :=
     (X.map_comp_apply γ _ _).symm
   have hg_base (φ : T) : g φ ≫ (restrictAlg E k).map fst = γ ≫ (restrictAlg E k).map fst := by
-    have h_fst_map : ofHom (map (Dual.eval k T φ)) ≫ SqZeroExt.fst = SqZeroExt.fst := by
-      ext r
-      simp [SqZeroExt.fst]
+    have h_fst_map : ofHom (map (Dual.eval k T φ)) ≫ SqZeroExt.fst = SqZeroExt.fst :=
+      congrArg CommAlgCat.ofHom (TrivSqZeroExt.fstHom_comp_map (Dual.eval k T φ))
     simp only [g, Category.assoc, ← Functor.map_comp, h_fst_map]
   -- The coordinates of the tangent vector in the direction `φ` are linear in `φ` and
   -- injective, hence bijective by dimension.
@@ -405,16 +404,14 @@ lemma IsTangentPoly.constIfCoincident {c u : W ⟶ X} {w : W.obj (CommAlgCat.of 
   obtain rfl : φ = 0 := hB_inj h_ker
   -- `jetTangent v 0` is constant: both sides are images of `v` under the same map
   -- `k ⊕ T* → k → k[ε]`.
-  have h_map : ofHom (TrivSqZeroExt.map (Dual.eval k T 0)) =
-      ofHom (TrivSqZeroExt.map (Dual.eval k T 0)) ≫ SqZeroExt.fst ≫ structureMap := by
+  have h_map : ofHom (TrivSqZeroExt.map (Dual.eval k T 0)) = SqZeroExt.fst ≫ structureMap := by
     ext r
-    · rfl
-    · change (TrivSqZeroExt.map (Dual.eval k T 0) (inr r)).snd =
-        (algebraMap k k[ε] (TrivSqZeroExt.map (Dual.eval k T 0) (inr r)).fst).snd
+    · change (TrivSqZeroExt.map (Dual.eval k T 0) (inr r)).fst = (algebraMap k k[ε] 0).fst
+      rw [fst_map, fst_inr, algebraMap_eq_inl', fst_inl, map_zero]
+    · change (TrivSqZeroExt.map (Dual.eval k T 0) (inr r)).snd = (algebraMap k k[ε] 0).snd
       rw [snd_map, snd_inr, map_zero, LinearMap.zero_apply, algebraMap_eq_inl', snd_inl]
-  change W.map (ofHom (TrivSqZeroExt.map (Dual.eval k T 0))) v =
-    W.map (SqZeroExt.fst ≫ structureMap) (W.map (ofHom (TrivSqZeroExt.map (Dual.eval k T 0))) v)
-  rw [← W.map_comp_apply, ← h_map]
+  change jetTangent v 0 = W.map (SqZeroExt.fst ≫ structureMap) (jetTangent v 0)
+  simp only [jetTangent, h_map, W.map_comp_apply, map_map_structureMap]
 
 end IsolatedCoincidences
 
