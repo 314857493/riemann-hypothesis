@@ -788,7 +788,7 @@ lemma exists_diagonal_local_terms (hX : HasAtlas d X) :
   -- `isPointSum_map_scaledGraph`.
   obtain ⟨δ, hδ⟩ := exists_diagonal_class hX
   refine ⟨.map (relFreeAb.π _) δ, ?_⟩
-  intro E hE_field hE_char hE_alg W hW_sep hW_cov u c s t n hs hJ
+  intro E _ _ _ W _ _ u c s t n hs hJ
   let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
   -- Off `s` there is no coincidence, so `scaledGraph t u c` maps into the complement of the
   -- diagonal.
@@ -866,7 +866,7 @@ lemma exists_diagonal_pointClass [hX : HasAtlas d X] :
   rw [Finset.sum_singleton] at h_cl
   rw [Finset.coe_singleton] at h_pts
   refine ⟨h_pts, h_cl, ?_⟩
-  intro W hW_sep hW_cov u s hs
+  intro W _ _ u s hs
   -- Pull the formula for `𝟙 X` back along `u`.
   have pr_comp : sqZeroExt.whiskerLeft (freeAb.map u) ≫
       freeAb.map (scaledGraph 1 (constMap z) (𝟙 X)) = freeAb.map (scaledGraph 1 (constMap z) u) :=
