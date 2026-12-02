@@ -12,7 +12,7 @@ The spaces and maps, with ranks (words and letters: sections 2 and 3): source fo
 
 The three main theorems are A, short forms (`D.span_short_integralRamified_eq_top`, `D.indexLe_normalizedPoincare`), B, enough forms (`D.enough_forms`), and C, integral forms are long (`D.integral_forms_long`). The main inequality `star_inequality` combines them. The first table of `INDEX.md` says each in a line.
 
-`New/UpperBound/Objects/LabelsAndIndexTypes`, `New/UpperBound/Objects/Rows` (target forms), `New/UpperBound/Objects/Columns` (source forms, chain data, composite lift), `New/UpperBound/Objects/RowChain` (the chain Y₀ → Y_m) and `New/UpperBound/Objects/PoincareMap` define the main objects. Ramified source forms, local prime sums, gains and exceptional primes are in `New/UpperBound/Size/ShortColumns`. `New/Determinant/Chain/NormOfChain` defines the two determinants. `New/Determinant/Twist/FitTwists` defines regular families of twists.
+`New/UpperBound/Objects/LabelsAndIndexTypes`, `New/UpperBound/Objects/Rows` (target forms), `New/UpperBound/Objects/Columns` (source forms, chain data, composite lift), `New/UpperBound/Objects/RowChain` (the chain Y₀ → Y_m) and `New/UpperBound/Objects/PoincareMap` define the main objects. Local prime sums, gains and exceptional primes are in `New/UpperBound/Size/PrimeMeasures`; ramified source forms are in `New/UpperBound/Size/ShortColumns`. `New/Determinant/Chain/NormOfChain` defines the two determinants. `New/Determinant/Twist/FitTwists` defines regular families of twists.
 
 The folders of `New` follow the order of the argument. The background results that it uses are in `Lib`. Folders are not layers: files of different folders import each other in both directions. `CONTENTS.md` lists every file with its title.
 

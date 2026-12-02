@@ -1,10 +1,10 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.NumberTheory.Padics.Factorial
 public import New.Derivatives.FormalGroup.ThetaProducts
-public import New.UpperBound.Size.ShortColumns
+public import New.UpperBound.Size.PrimeMeasures
+import New.Reduction.Data.LevelAndTwists
 import New.Reduction.Data.Sizes
 
 /-!
