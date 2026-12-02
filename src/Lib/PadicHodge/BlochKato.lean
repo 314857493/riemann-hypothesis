@@ -458,7 +458,7 @@ def zmodPowToUnits (m : ℕ) : QuotSpan (p ^ m : ℤ_[p]) →+ DiscreteUnits (Pa
     (quotientSpanPowEquivZMod (p := p) m).toAddMonoidHom
 
 /-- Distinct classes modulo `p ^ m` give distinct powers of the chosen primitive root. -/
-lemma zmodPowToUnits_injective (m : ℕ) : Injective (zmodPowToUnits (p := p) m) :=
+lemma zmodPowToUnits_injective (m : ℕ) : Function.Injective (zmodPowToUnits (p := p) m) :=
   (rootPowHom (PadicAlgCl p) (p ^ m)).property.1.comp
     (quotientSpanPowEquivZMod (p := p) m).injective
 
@@ -714,7 +714,7 @@ lemma rank_comap_coboundary_eq {ι : Type} [Fintype ι] [DecidableEq ι] (ε : B
     ext
     simp [crysCocycles, D, incl, reindex_equiv (ε.baseChange _).equivFun, ↓← equivFun_tensorAction,
       (ε.baseChange _).ext_elem_iff, eq_comm, Algebra.smul_def, funext_iff]
-  have h_inj_incl : Injective incl := by
+  have h_inj_incl : Function.Injective incl := by
     have h_inj_Bmax : Injective (algebraMap ℤ_[p] (Bmax (p := p))) := by
       rw [IsScalarTower.algebraMap_eq ℤ_[p] ℚ_[p] Bmax]
       exact (algebraMap ℚ_[p] Bmax).injective.comp (IsFractionRing.injective ℤ_[p] ℚ_[p])
@@ -949,7 +949,7 @@ lemma IsPotentiallyCrystalline.exists_coboundary_eq_smul (h : IsPotentiallyCryst
   have h_nonneg : J.countP (· < 0) = 0 := by simp_all [HasJumps, countP_eq_zero, le_of_lt]
   let d : T →ₗ[ℤ_[p]] crysCocycles (overZp ρ) :=
     (coboundaryMap (overZp ρ)).codRestrict _ coboundary_mem
-  have hd : Injective d := by
+  have hd : Function.Injective d := by
     refine (injective_iff_map_eq_zero d).2 fun x hx ↦ ?_
     by_contra hx_ne
     -- A nonzero invariant `x` embeds the trivial representation: its jump `0` violates `h_pos`.
