@@ -381,29 +381,30 @@ lemma sign_varY_eq_one_or_neg_one (s : ZMod N) :
 
 namespace IsFixed
 
-variable {D}
+variable {D} (hz : D.IsFixed z)
+include hz
 
-lemma swapVar_eq (hz : D.IsFixed z) : D.swapVar z = z := by
+lemma swapVar_eq : D.swapVar z = z := by
   rw [swapVar, Equiv.swap_apply_of_ne_of_ne hz.1 hz.2]
 
-lemma ne_varX (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varX s := by
+lemma ne_varX (s : ZMod N) : z ≠ D.varX s := by
   rintro rfl
   exact D.varY_ne_varX s s (D.swapVar_varX.symm.trans hz.swapVar_eq)
 
-lemma ne_varY (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varY s := by
+lemma ne_varY (s : ZMod N) : z ≠ D.varY s := by
   intro h
   apply hz.ne_varX s
   simpa only [hz.swapVar_eq, swapVar_varY] using congrArg D.swapVar h
 
-lemma merge_eq (hz : D.IsFixed z) : D.merge z = z := ite_eq_right (hz.ne_varY D.letter)
+lemma merge_eq : D.merge z = z := ite_eq_right (hz.ne_varY D.letter)
 
-lemma sign_eq_zero (hz : D.IsFixed z) : D.sign z = 0 := ite_eq_right (hz.ne_varY z.2)
+lemma sign_eq_zero : D.sign z = 0 := ite_eq_right (hz.ne_varY z.2)
 
-lemma poleOrder_eq_zero (hz : D.IsFixed z) : D.poleOrder z = 0 := ite_eq_right (hz.ne_varX z.2)
+lemma poleOrder_eq_zero : D.poleOrder z = 0 := ite_eq_right (hz.ne_varX z.2)
 
-lemma zeroOrder_eq_zero (hz : D.IsFixed z) : D.zeroOrder z = 0 := ite_eq_right (hz.ne_varY z.2)
+lemma zeroOrder_eq_zero : D.zeroOrder z = 0 := ite_eq_right (hz.ne_varY z.2)
 
-lemma crossSign_eq_zero (hz : D.IsFixed z) : D.crossSign z = 0 := by
+lemma crossSign_eq_zero : D.crossSign z = 0 := by
   simp only [crossSign, hz.sign_eq_zero, Int.cast_zero, hz.swapVar_eq, add_zero, ite_self]
 
 end IsFixed

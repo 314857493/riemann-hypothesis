@@ -39,9 +39,10 @@ extends to its finite adeles.
 
 @[expose] public section
 
+open NumberField
+
 /-! ## Intermediate fields of CM extensions -/
 
-open NumberField in
 /-- Every intermediate field between a totally complex field and a CM number field is CM. -/
 lemma New.isCMField_intermediateField {E L : Type*} [Field E] [NumberField E] [IsTotallyComplex E]
     [Field L] [NumberField L] [IsCMField L] [Algebra E L] (K : IntermediateField E L) :
@@ -58,7 +59,7 @@ lemma New.isCMField_intermediateField {E L : Type*} [Field E] [NumberField E] [I
 
 section CMCriterion
 
-open NumberField InfinitePlace Module Fintype
+open InfinitePlace Module Fintype
 
 /-- For a field `L` with a global conjugation witness `h_conj`, two infinite places of
 `L` that agree on `maximalRealSubfield L` are equal. -/
@@ -94,7 +95,7 @@ end CMCriterion
 
 section CMAdjoinRoot
 
-open NumberField Polynomial AdjoinRoot Algebra ComplexConjugate
+open Polynomial AdjoinRoot Algebra ComplexConjugate
 
 namespace New
 
