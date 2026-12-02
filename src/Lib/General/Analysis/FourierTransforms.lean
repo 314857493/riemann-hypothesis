@@ -137,9 +137,29 @@ lemma eq_of_forall_apply_out_eq {p q : B ⧸ B₀} (hpq : ∀ i : I, χ i p.out 
   apply mul_left_cancel₀ (hχ.apply_ne_zero i p.out)
   rw [← hχ.add_right, add_neg_cancel_left, mul_one, hpq]
 
-/-! ### Orthogonality of the characters -/
-
 variable [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)]
+
+/-- Let `χ` be a dual family of characters of `B` modulo `B₀` and `F` continuous and `B₀`-periodic.
+Translating `F` by `a` divides its Fourier coefficient (the mean of `χ i * F` over `B ⧸ B₀`) by
+`χ i a`. -/
+lemma mul_quotMean_translate (hF : IsContPeriodic B₀ F) (i : I) (a : B) :
+    χ i a * quotMean B₀ (fun x : B ↦ χ i x * F (x + a)) = quotMean B₀ fun x : B ↦ χ i x * F x := by
+  rw [← quotMean_translate (isContPeriodic_mul hF i) a, ← quotMean_const_mul]
+  simp only [hχ.add_right, mul_assoc, mul_left_comm (χ i a)]
+
+/-- A nonzero Fourier coefficient at `i` forces `χ i` to respect every quasi-period of `F`.
+For a quasi-period `(a, c)`, multiplication by `χ i a` and by `c` give the same coefficient. -/
+private lemma respectsQuasiPeriods_of_quotMean_mul_ne_zero (hF : IsContPeriodic B₀ F) (i : I)
+    (h_ne : (quotMean B₀ fun y ↦ χ i y * F y) ≠ 0) : RespectsQuasiPeriods (χ i) F := by
+  intro a c h_period
+  apply mul_right_cancel₀ h_ne
+  calc χ i a * quotMean B₀ (fun y ↦ χ i y * F y)
+    _ = χ i a * quotMean B₀ (fun y ↦ c * (χ i y * F (y + a))) := by
+      simp only [mul_left_comm c, h_period]
+    _ = c * quotMean B₀ (fun y ↦ χ i y * F y) := by
+      rw [quotMean_const_mul, mul_left_comm, mul_quotMean_translate hF]
+
+/-! ### Orthogonality of the characters -/
 
 /-- Orthogonality: for a dual family `χ` of characters of `B` modulo `B₀`, the mean of `χ i` over
 `B ⧸ B₀` is `1` if `i = 0` and `0` otherwise. -/
@@ -147,12 +167,12 @@ lemma quotMean_eq_ite [DecidableEq I] (i : I) :
     quotMean B₀ (χ i) = if i = 0 then 1 else 0 := by
   split_ifs with hi
   · simp [hi, quotMean, hχ.zero_apply]
-  · -- The mean `m` satisfies `m * χ i a = m` for all `a`, and `χ i` is not trivial.
-    have h_translate (a : B) : quotMean B₀ (χ i) * χ i a = quotMean B₀ (χ i) := by
-      simpa [hχ.add_right, quotMean, integral_mul_const] using
-        quotMean_translate (hχ.periodic i) a
+  · -- The constant function has quasi-period `(a, 1)` for every translation `a`.
     by_contra h_ne
-    exact hi (hχ.eq_zero_of_forall_eq_one i fun a ↦ (mul_eq_left₀ h_ne).1 (h_translate a))
+    have h_one : IsContPeriodic B₀ (fun _ : B ↦ (1 : ℂ)) := ⟨continuous_const, by simp⟩
+    have h_respects : RespectsQuasiPeriods (χ i) (fun _ : B ↦ 1) :=
+      respectsQuasiPeriods_of_quotMean_mul_ne_zero h_one i (by simpa only [mul_one] using h_ne)
+    exact hi (hχ.eq_zero_of_forall_eq_one i fun a ↦ h_respects a 1 (by simp))
 
 /-- Let `χ` be a dual family of characters of `B` modulo `B₀` (characters `χ i` trivial on `B₀`,
 with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`). For a countable type `ι`, a map
@@ -171,14 +191,6 @@ lemma tsum_coeff_eq_quotMean {ι : Type*} {c : ι → ℂ} [Countable ι]
   · simpa [hχ.norm_eq_one] using hc.norm
 
 /-! ### Fourier coefficients and Fourier inversion -/
-
-/-- Let `χ` be a dual family of characters of `B` modulo `B₀` and `F` continuous and `B₀`-periodic.
-Translating `F` by `a` divides its Fourier coefficient (the mean of `χ i * F` over `B ⧸ B₀`) by
-`χ i a`. -/
-lemma mul_quotMean_translate (hF : IsContPeriodic B₀ F) (i : I) (a : B) :
-    χ i a * quotMean B₀ (fun x : B ↦ χ i x * F (x + a)) = quotMean B₀ fun x : B ↦ χ i x * F x := by
-  rw [← quotMean_translate (isContPeriodic_mul hF i) a, ← quotMean_const_mul]
-  simp only [hχ.add_right, mul_assoc, mul_left_comm (χ i a)]
 
 /-- For a dual family `χ` of characters of `B` modulo `B₀` on a compact quotient, the span
 of the `L²` images of `c` is dense in `Lp ℂ 2 (.addHaarMeasure ⊤)`. -/
@@ -251,18 +263,9 @@ lemma eq_zero_of_quotMean_mul_eq_zero (hF : IsContPeriodic B₀ F)
     (x : B) : F x = 0 := by
   -- Every Fourier coefficient of `F` vanishes, so `F = 0` by `fourier_inversion`.
   have h_coef (i : I) : 0 = quotMean B₀ fun y ↦ χ i y * F y := by
-    -- If the coefficient `m` is nonzero then `χ i` respects each quasi-period `(a, c)` of `F`,
-    -- since `χ i a * m = c * m`.
     by_contra h_ne
-    suffices h_respects : RespectsQuasiPeriods (χ i) F from h_ne (h_mean i h_respects).symm
-    intro a c h_period
-    apply mul_right_cancel₀ (Ne.symm h_ne)
-    calc χ i a * quotMean B₀ (fun y ↦ χ i y * F y)
-      _ = χ i a * quotMean B₀ (fun y ↦ c * (χ i y * F (y + a))) := by
-        simp only [mul_left_comm c, h_period]
-      _ = c * (χ i a * quotMean B₀ fun y ↦ χ i y * F (y + a)) := by
-        rw [quotMean_const_mul, mul_left_comm]
-      _ = c * quotMean B₀ fun y ↦ χ i y * F y := by rw [mul_quotMean_translate hF]
+    have h_respects := respectsQuasiPeriods_of_quotMean_mul_ne_zero hF i (Ne.symm h_ne)
+    exact h_ne (h_mean i h_respects).symm
   -- So the inversion series of `F` at `x` is the zero series.
   simpa using (fourier_inversion hF summable_zero h_coef x).tsum_eq.symm
 
