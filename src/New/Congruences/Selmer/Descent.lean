@@ -229,17 +229,19 @@ lemma exists_unit_residue_notMem {O : Type} [CommRing O] [IsLocalRing O]
   obtain ⟨hs_unit, hs_bad⟩ : IsUnit s ∧ residue O s ∉ bad := by simpa using hr
   exact ⟨hs_unit.unit, hs_bad⟩
 
-/-- Strict monotonicity of finite sums in `ℕ∞`: if `f ≤ g` on `s`, the terms of `g` are finite and
-`f b < g b` for some `b ∈ s`, then the sum of `f` is smaller than the sum of `g`. -/
-lemma sum_lt_sum_of_ne_top {α : Type} {s : Finset α} {f g : α → ℕ∞} (h_le : ∀ a ∈ s, f a ≤ g a)
-    (h_fin : ∀ a ∈ s, g a ≠ ⊤) {b : α} (hb : b ∈ s) (h_lt : f b < g b) :
+/-- Strict monotonicity of finite sums in `WithTop β`: if `f ≤ g` on `s`, the terms of `g` are not
+`⊤`, and `f b < g b` for some `b ∈ s`, then the sum of `f` is smaller than the sum of `g`. -/
+lemma sum_lt_sum_of_ne_top {α β : Type*} [AddCommMonoid β] [PartialOrder β]
+    [IsOrderedCancelAddMonoid β] {s : Finset α} {f g : α → WithTop β}
+    (h_le : ∀ a ∈ s, f a ≤ g a) (h_fin : ∀ a ∈ s, g a ≠ ⊤) {b : α} (hb : b ∈ s)
+    (h_lt : f b < g b) :
     ∑ a ∈ s, f a < ∑ a ∈ s, g a := by
   classical
   have h_rest : ∑ a ∈ s.erase b, f a ≤ ∑ a ∈ s.erase b, g a :=
     sum_le_sum fun a ha ↦ h_le a (mem_of_mem_erase ha)
   rw [← add_sum_erase s f hb, ← add_sum_erase s g hb]
   refine WithTop.add_lt_add_of_lt_of_le (ne_top_of_le_ne_top ?_ h_rest) h_lt h_rest
-  exact ENat.sum_ne_top.2 fun a ha ↦ h_fin a (mem_of_mem_erase ha)
+  exact WithTop.sum_ne_top.2 fun a ha ↦ h_fin a (mem_of_mem_erase ha)
 
 variable {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E]
   {S₀ : Finset (FinPlace E)} {g₀ : Gal(Ω/E)}
@@ -307,7 +309,8 @@ lemma finite_tiedSelmer (ha : a ∣ ℓ ^ M) (R J : Finset (FinPlace E))
 variable {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
   {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} {i j : ι}
 
-open scoped Classical in
+open scoped Classical
+
 /-- Let `J` satisfy `IsTiedPrimes ℓ S₀ V W N P₀ J x`: its primes lie outside `S₀ ∪ S̄₀` and come
 with a place, a Frobenius element, the tame generator `γ_v = (x v).1.tameGenerator`, a character to
 `ℤ / ℓ ^ N` and slopes. Let `a ∣ ℓ ^ M`, let `R` be any finite set of places and `K` any set of
@@ -324,19 +327,10 @@ lemma selmerModule_inf_ker_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) (ha : 
   refine mem_selmerModule_of_eq_zero_on_inertiaAbove hc .rfl fun v hv ↦ ?_
   obtain ⟨hvS, w, hw, hvw⟩ : v ∉ T.places ∧ ∃ w ∈ J \ R, v = w ∨ v = star w := by
     grind only [unionWithConj, = mem_union, = mem_image, = mem_sdiff, = Set.mem_sdiff, = mem_coe]
-  have h_anti := hp.isAuxPrimeDataAt w (sdiff_subset hw)
-  obtain ⟨-, -, hγ : h_anti.isPlaceOver.tameGenerator = (x w).1.tameGenerator⟩ := h_anti.tame_gen
-  have h_unr : ∀ g ∈ inertiaAbove {v}, T.ρ g = 1 := by
-    rintro g ⟨u, rfl, hu⟩
-    exact T.unramified g ⟨u, hvS, hu⟩
   have h_zero (b : Bool) : c (idOrConjInv b (x w).1.tameGenerator) = 0 :=
     funext fun k ↦ congrFun₂ hc_zero ⟨w, hw⟩ (b, k)
-  -- A cocycle that vanishes at the tame generator on the side of `v` is unramified at `v`.
-  obtain ⟨b, _, -, h_side⟩ := exists_conj_side_detects (nsmul_quot_eq_zero ha)
-    h_anti.isPlaceOver h_anti.notMem h_unr hvw
-  rw [hγ] at h_side
-  obtain ⟨h_inertia, -⟩ := h_side c hc (h_zero b)
-  exact h_inertia
+  exact T.eq_zero_on_inertiaAbove_of_tame_pair (hp.isAuxPrimeDataAt w (sdiff_subset hw))
+    ha hvS hvw hc h_zero
 
 /-- Slope `0` means unramified. Let `T` be a Selmer datum: a lattice `O ^ n` with Galois action
 `T.ρ`, unramified outside `T.places`. The relations `T.classRelations` are its local conditions
@@ -367,7 +361,6 @@ lemma tiedSelmer_le_of_slope_eq_zero (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
   exact mem_selmerModule_of_subset (T.selmerModule_inf_ker_le hp ha ∅ _ ⟨hc, h_ker⟩)
     Set.subset_union_left (by simp [unionWithConj])
 
-open scoped Classical in
 /-- Let `IsTiedPrimes ℓ S₀ V W N P₀ J x` hold: `J` is a set of primes outside `S₀` with data and
 slopes `x` to level `ℓ ^ N`, first prime `P₀` of slope `0` with Frobenius element in `W`, and `V j`
 true at Frobenius elements where the slope for `j` is not zero. Let `P` with data `l` be a new
@@ -389,7 +382,6 @@ lemma tiedSelmer_insert_inf_ker_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) {
   exact T.selmerModule_inf_ker_le (hp.insert_of_isNewAuxiliaryPrime hl 0) ha J
     (T.classRelations ∪ tieRelations J x j)
 
-open scoped Classical in
 /-- Add a prime `𝔮 = P` outside `J`, with Frobenius element `l.frob`, tame generator
 `l.tameGenerator` and slopes `s`. The tied Selmer group `Sel(J)` of the Selmer datum `T` modulo
 `a` for the index `j` consists of the cocycles with the local conditions of `T`, unramified outside
@@ -416,7 +408,6 @@ lemma tiedSelmer_update_le {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)} (hP :
   ext ⟨b, k⟩
   simp [evalConjPair_apply, h_new b]
 
-open scoped Classical in
 /-- Let `IsTiedPrimes ℓ S₀ V W N P₀ J x` hold. Let `𝔮 = P` with data `l` be a new auxiliary prime
 for datum `i`: it can be added to `J` with any slope for `i`. Let `φ = l.frob`,
 `γ = l.tameGenerator`, `g^{-c}` the inverse of the complex conjugate of `g`, and `a ∣ ℓ ^ M`. For

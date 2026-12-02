@@ -120,8 +120,8 @@ lemma Space.exists_short_isotropic (h_ht : 2 < S.height g) :
     (S.move g).form_eq_zero_of_norm_mul_lt_one hx hx (by simp [← sq, hx_short.trans h_small])
   have hx_le : ‖(S.move g).archCoords x‖ ≤ 2 / S.height g :=
     hx_short.le.trans_eq (by simp [height])
-  have h_gram : (replicateCol Unit x)ᴴ * S.J * replicateCol Unit x = 0 :=
-    Matrix.ext fun _ _ ↦ (dotProduct_mulVec (star x) S.J x).symm.trans hx_iso
+  have h_gram : (replicateCol Unit x)ᴴ * S.J * replicateCol Unit x = 0 := by
+    rw [gram_replicateCol, hx_iso, map_zero]
   exact ⟨replicateCol Unit x, by simpa using hx_ne, h_gram, fun _ ↦ ⟨hx, hx_le⟩⟩
 
 variable [WeilData E] [Fintype q] {S T}
@@ -144,7 +144,6 @@ theorem Space.map_eq_zero_of_support_not_orthogonal {E n X : Type*} [Field E] [C
     {A : 𝒮 V →L[ℂ] X} (hA : ∀ z ∈ I, ∀ f : 𝒮 V, A (V.ϱ z f) = A f)
     (h_supp : ∀ y : n → 𝔸f E, Ψ y ≠ 0 → ∃ z ∈ I, star (fun k : n ↦ (z k).2) ⬝ᵥ y ≠ 0)
     (f : 𝒮 V) : A (V.schrodingerOp P Ψ f) = 0 := by
-  classical
   -- It is enough to kill the indicators of small cosets near a point `y` of the support. Some
   -- `ϱ z`, with `z` in `I` above the conjugate of `P`, multiplies them by a constant other than
   -- `1`, while `A` is invariant under it.
@@ -230,15 +229,10 @@ noncomputable def Space.adelicPoints (Z : Submodule E (n → E)) : Submodule (�
 
 /-- The rational points among the adelic points of a subspace `Z` of `V`: the adelic vectors of the
 elements of `Z`. -/
-noncomputable def Space.ratPoints (Z : Submodule E (n → E)) : AddSubgroup (V.adelicPoints Z) where
-  carrier := {x : V.adelicPoints Z | ∃ γ ∈ Z, V.vecAtPoint γ = x}
-  add_mem' := by
-    rintro x y ⟨γ, hγ, hx⟩ ⟨η, hη, hy⟩
-    exact ⟨γ + η, add_mem hγ hη, by simp [hx, hy]⟩
-  zero_mem' := ⟨0, zero_mem Z, map_zero _⟩
-  neg_mem' := by
-    rintro x ⟨γ, hγ, hx⟩
-    exact ⟨-γ, neg_mem hγ, by simp [hx]⟩
+noncomputable def Space.ratPoints (Z : Submodule E (n → E)) : AddSubgroup (V.adelicPoints Z) :=
+  ((Z.toAddSubgroup.map V.vecAtPoint.toAddMonoidHom).addSubgroupOf
+    (V.adelicPoints Z).toAddSubgroup).copy
+    {x | ∃ γ ∈ Z, V.vecAtPoint γ = x.val} rfl
 
 /-- The adelic points of the span of finitely many vectors `z i` are the adelic combinations of the
 adelic vectors of the `z i`. -/
@@ -246,13 +240,12 @@ lemma Space.mem_adelicPoints_span_range_iff {E n ι : Type} [Field E] [CMType E]
     [DecidableEq n] [Fintype ι] {s : n → ℤˣ} (V : Space E n s) (z : ι → n → E) (x : n → 𝔸 E) :
     x ∈ V.adelicPoints (Submodule.span E (Set.range z)) ↔
       ∃ c : ι → 𝔸 E, ∑ i : ι, c i • V.vecAtPoint (z i) = x := by
-  let W : Submodule (𝔸 E) (n → 𝔸 E) := .span (𝔸 E) (Set.range fun i : ι ↦ V.vecAtPoint (z i))
-  have h_le : Submodule.span E (Set.range z) ≤ W.comap V.vecAtPoint :=
-    Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ Submodule.subset_span ⟨i, rfl⟩)
-  have h_span : V.adelicPoints (Submodule.span E (Set.range z)) = W := by
-    refine le_antisymm (Submodule.span_le.2 (Set.image_subset_iff.2 h_le)) (Submodule.span_mono ?_)
-    exact Set.range_subset_iff.2 fun i ↦ ⟨z i, Submodule.subset_span ⟨i, rfl⟩, rfl⟩
-  rw [h_span, Submodule.mem_span_range_iff_exists_fun]
+  have h_span : V.adelicPoints (Submodule.span E (Set.range z)) =
+      .span (𝔸 E) (V.vecAtPoint '' Set.range z) :=
+    le_antisymm (Submodule.span_le.2 (Submodule.image_span_subset_span _ _))
+      (Submodule.span_mono (Set.image_mono Submodule.subset_span))
+  rw [h_span, ← Set.range_comp, Submodule.mem_span_range_iff_exists_fun]
+  rfl
 
 /-- There is `R > 0` such that, for every nonzero natural number `M`, every adele is congruent
 modulo `E` to `M` times an adele with integral finite part and infinite components of modulus at
@@ -285,10 +278,8 @@ lemma Space.continuous_adelicCombination {E n ι : Type} [Field E] [CMType E] [F
 /-- Every adelic point of the span of the `z i` is an adelic combination of the `z i`. -/
 lemma Space.adelicCombination_surjective {E n ι : Type} [Field E] [CMType E] [Fintype n]
     [DecidableEq n] [Fintype ι] {s : n → ℤˣ} (V : Space E n s) (z : ι → n → E) :
-    Function.Surjective (V.adelicCombination z) := by
-  intro x
-  obtain ⟨c, hc⟩ := (V.mem_adelicPoints_span_range_iff z x).1 x.prop
-  exact ⟨c, Subtype.ext hc⟩
+    Function.Surjective (V.adelicCombination z) := fun x ↦
+  ((V.mem_adelicPoints_span_range_iff z x).1 x.prop).imp fun _ ↦ Subtype.ext
 
 /-- The map `c ↦ ∑ c i • z i` carries rational coefficients to rational points of the span. -/
 lemma Space.ratVectors_le_comap_adelicCombination {E n ι : Type} [Field E] [CMType E] [Fintype n]
@@ -306,13 +297,10 @@ lemma Space.compactSpace_adelicPoints_quotient {E n : Type} [Field E] [CMType E]
   -- For generators `z i` of `Z`, the map `c ↦ ∑ c i • z i` makes it a quotient of `𝔸 ^ m ⧸ E ^ m`.
   obtain ⟨m, z, rfl⟩ : ∃ (m : ℕ) (z : Fin m → n → E), Submodule.span E (Set.range z) = Z :=
     Submodule.fg_iff_exists_fin_generating_family.1 (IsNoetherian.noetherian Z)
-  let Z : Submodule E (n → E) := Submodule.span E (Set.range z)
-  let ψ : (Fin m → 𝔸 E) ⧸ New.ratVectors E (Fin m) →+ V.adelicPoints Z ⧸ V.ratPoints Z :=
-    QuotientAddGroup.map _ _ (V.adelicCombination z) (V.ratVectors_le_comap_adelicCombination z)
-  have hψ_onto : Function.Surjective ψ :=
-    (QuotientAddGroup.mk_surjective.comp (V.adelicCombination_surjective z)).of_comp
-      (g := QuotientAddGroup.mk)
-  exact hψ_onto.compactSpace <| QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.1
+  have h_onto := QuotientAddGroup.map_surjective_of_surjective _ _ _
+    (QuotientAddGroup.mk_surjective.comp (V.adelicCombination_surjective z))
+    (V.ratVectors_le_comap_adelicCombination z)
+  exact h_onto.compactSpace <| QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.1
     (QuotientAddGroup.continuous_mk.comp (V.continuous_adelicCombination z))
 
 /-- The mean of a function `F` on adelic vectors over the adelic points of a subspace `Z` of `V`
@@ -340,10 +328,11 @@ end AdelicPoints
 
 section IsotropicShifts
 
+variable {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
+
 /-- On the adelic points of an isotropic subspace `Z` of `V`, the Heisenberg operators compose
 without a cocycle. -/
-lemma Space.rho_add_of_mem_adelicPoints {E n : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {Z : Submodule E (n → E)}
+lemma Space.rho_add_of_mem_adelicPoints {V : Space E n s} {Z : Submodule E (n → E)}
     (h_iso : ∀ γ ∈ Z, ∀ η ∈ Z, star γ ⬝ᵥ V.J *ᵥ η = 0) {x y : n → 𝔸 E}
     (hx : x ∈ V.adelicPoints Z) (hy : y ∈ V.adelicPoints Z) (f : 𝒮 V) :
     V.ϱ (x + y) f = V.ϱ x (V.ϱ y f) := by
@@ -361,8 +350,7 @@ lemma Space.rho_add_of_mem_adelicPoints {E n : Type} [Field E] [CMType E] [WeilD
 /-- Let `Z` be an isotropic subspace of `V` and `Λ` a bounded functional that is invariant under the
 Heisenberg operators of `Z`. Then `x ↦ Λ (ϱ x f)` is continuous on the adelic points of `Z` and
 periodic under the rational ones. -/
-lemma Space.isContPeriodic_ratPoints {E n : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {Z : Submodule E (n → E)}
+lemma Space.isContPeriodic_ratPoints {V : Space E n s} {Z : Submodule E (n → E)}
     (h_iso : ∀ γ ∈ Z, ∀ η ∈ Z, star γ ⬝ᵥ V.J *ᵥ η = 0) {Λ : 𝒮 V →L[ℂ] ℂ}
     (h_inv : ∀ γ ∈ Z, ∀ f : 𝒮 V, Λ (V.ϱ (V.vecAtPoint γ) f) = Λ f) (f : 𝒮 V) :
     IsContPeriodic (V.ratPoints Z) fun x : V.adelicPoints Z ↦ Λ (V.ϱ x f) := by
@@ -377,8 +365,7 @@ on the Schwartz space `𝒮 V` with `Λ (V.ϱ (V.vecAtPoint γ) f) = Λ f` for e
 `γ ∈ Z`, where `V.ϱ x` is the Heisenberg operator of the adelic vector `x`. Then the mean
 (`V.subspaceMean Z`) of `x ↦ Λ (V.ϱ x f)` over the adelic points of `Z` modulo the rational ones is,
 as a function of `f`, again a bounded functional `Λ₀` on `𝒮 V`. -/
-lemma Space.exists_eq_subspaceMean {E n : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {Z : Submodule E (n → E)}
+lemma Space.exists_eq_subspaceMean {V : Space E n s} {Z : Submodule E (n → E)}
     (h_iso : ∀ γ ∈ Z, ∀ η ∈ Z, star γ ⬝ᵥ V.J *ᵥ η = 0) {Λ : 𝒮 V →L[ℂ] ℂ}
     (h_inv : ∀ γ ∈ Z, ∀ f : 𝒮 V, Λ (V.ϱ (V.vecAtPoint γ) f) = Λ f) :
     ∃ Λ₀ : 𝒮 V →L[ℂ] ℂ, ∀ f : 𝒮 V, Λ₀ f = V.subspaceMean Z fun x : n → 𝔸 E ↦ Λ (V.ϱ x f) := by
@@ -390,8 +377,7 @@ lemma Space.exists_eq_subspaceMean {E n : Type} [Field E] [CMType E] [WeilData E
 /-- Let `Z` be an isotropic subspace of `V`, `Λ` a bounded functional that is invariant under the
 Heisenberg operators of `Z`, and `Λ₀` the mean of `Λ ∘ ϱ x` over the adelic points `x` of `Z` modulo
 the rational ones. Then `Λ₀` is invariant under `ϱ y` for all adelic points `y` of `Z`. -/
-lemma Space.subspaceMean_rho {E n : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {Z : Submodule E (n → E)}
+lemma Space.subspaceMean_rho {V : Space E n s} {Z : Submodule E (n → E)}
     (h_iso : ∀ γ ∈ Z, ∀ η ∈ Z, star γ ⬝ᵥ V.J *ᵥ η = 0) {Λ Λ₀ : 𝒮 V →L[ℂ] ℂ}
     (h_inv : ∀ γ ∈ Z, ∀ f : 𝒮 V, Λ (V.ϱ (V.vecAtPoint γ) f) = Λ f)
     (h_mean : ∀ f : 𝒮 V, Λ₀ f = V.subspaceMean Z fun x : n → 𝔸 E ↦ Λ (V.ϱ x f))
@@ -405,8 +391,7 @@ lemma Space.subspaceMean_rho {E n : Type} [Field E] [CMType E] [WeilData E]
 /-- Let `f₀` lie in the finite part of `𝒮 V`. There is a nonzero natural number `M` such that, for
 every adelic vector `u` with integral finite part, the Heisenberg operator of the finite part of
 `M • u` fixes `f₀`. -/
-lemma Space.exists_rho_nsmul_eq_self {E n : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {f₀ : 𝒮 V}
+lemma Space.exists_rho_nsmul_eq_self {V : Space E n s} {f₀ : 𝒮 V}
     (hf₀ : f₀ ∈ V.finitePart) :
     ∃ M : ℕ, M ≠ 0 ∧ ∀ u : n → 𝔸 E, (∀ k : n, (u k).2 ∈ Ô E) →
       V.ϱ (fun k : n ↦ (0, ((M • u) k).2)) f₀ = f₀ := by
@@ -422,16 +407,14 @@ lemma Space.exists_rho_nsmul_eq_self {E n : Type} [Field E] [CMType E] [WeilData
   have h_vec : (fun k : n ↦ (0, ((M • u) k).2)) =
       finVec ((M : 𝔸f E) • (α (E := E))⁻¹.val • fun k : n ↦ (u k).2) :=
     funext fun k ↦ by simp [finVec, mul_left_comm (α (E := E)).val]
-  have h_zero : finVec (0 : n → 𝔸f E) = 0 := funext fun k ↦ by simp [finVec]
-  rw [h_vec, h_near _ ⟨fun k ↦ (u k).2, hu, rfl⟩, h_zero, Rep.rho_zero_apply]
+  rw [h_vec, h_near _ ⟨fun k ↦ (u k).2, hu, rfl⟩, finVec_zero, Rep.rho_zero_apply]
 
 /-- Let `f₀` lie in the finite part of `𝒮 V` and let `ι` be a finite index type. There is `C` as
 follows. Let the vectors `z i` lie in the lattice at `g` with lengths at most `δ ≥ 0`
 (`latticeBall`). Then every adelic point `x` of their span has a rational translate `γ + x` such
 that `ϱ (g⁻¹ (γ + x))` acts on the data `v ⊗ f₀` (`integrated`) as a real translation of `v`
 (`realHeisenbergOp`) by a vector whose coordinates have modulus at most `C δ`. -/
-lemma Space.exists_rho_eq_realHeisenbergOp {E n : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {f₀ : 𝒮 V} (hf₀ : f₀ ∈ V.finitePart)
+lemma Space.exists_rho_eq_realHeisenbergOp {V : Space E n s} {f₀ : 𝒮 V} (hf₀ : f₀ ∈ V.finitePart)
     (ι : Type) [Fintype ι] :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (g : G E s) (δ : ℝ) (z : ι → n → E), 0 ≤ δ →
       (∀ i : ι, z i ∈ (V.move g).latticeBall δ) →
@@ -441,18 +424,14 @@ lemma Space.exists_rho_eq_realHeisenbergOp {E n : Type} [Field E] [CMType E] [We
         ∀ v : fockSpace (realSigns E s),
           V.ϱ (g⁻¹.adeleMatrix *ᵥ (V.vecAtPoint γ + x)) (V.integrated v f₀) =
             V.integrated (realHeisenbergOp y v) f₀ := by
-  obtain ⟨M, hM, h_fix⟩ : ∃ M : ℕ, M ≠ 0 ∧ ∀ u : n → 𝔸 E, (∀ k : n, (u k).2 ∈ Ô E) →
-      V.ϱ (fun k : n ↦ (0, ((M • u) k).2)) f₀ = f₀ := exists_rho_nsmul_eq_self hf₀
+  obtain ⟨M, hM, h_fix⟩ := exists_rho_nsmul_eq_self hf₀
   obtain ⟨R, hR, h_reduce⟩ := exists_toAdele_add_eq_nsmul E
   let σ : NumberField.InfinitePlace E → ℂ := fst (scaleIdele E).val
   refine ⟨M * Fintype.card ι * R * ‖σ⁻¹‖, by positivity, fun g δ z hδ hz x hx ↦ ?_⟩
   -- Write `x = ∑ c i • z i` and reduce the coefficients modulo `E` to `M • w i`.
   obtain ⟨c, rfl⟩ := (V.mem_adelicPoints_span_range_iff z x).1 hx
-  have h_coeff (i : ι) :
-      ∃ (a : E) (w : 𝔸 E), toAdele a + c i = M • w ∧ ‖w.1‖ ≤ R ∧ w.2 ∈ Ô E := h_reduce M hM (c i)
-  choose a w h_eq hw_le hw_int using h_coeff
-  obtain ⟨hz_int, hz_le⟩ : (∀ i : ι, z i ∈ (V.move g).baseLattice) ∧
-      ∀ i : ι, ‖(V.move g).archCoords (z i)‖ ≤ δ := forall_and.1 hz
+  choose a w h_eq hw_le hw_int using fun i ↦ h_reduce M hM (c i)
+  obtain ⟨hz_int, hz_le⟩ := forall_and.1 hz
   let u : n → 𝔸 E := ∑ i : ι, w i • (V.move g).vecAtPoint (z i)
   have h_point : g⁻¹.adeleMatrix *ᵥ (V.vecAtPoint (∑ i : ι, a i • z i) +
       ∑ i : ι, c i • V.vecAtPoint (z i)) = M • u := by
@@ -480,8 +459,7 @@ lemma Space.exists_rho_eq_realHeisenbergOp {E n : Type} [Field E] [CMType E] [We
   rw [h_point, rho_integrated_realCoord, h_fix u hu_int]
 
 /-- The Heisenberg operator of `x` passes through the Weil operator `ω g` as that of `g⁻¹ x`. -/
-lemma Space.rho_omega {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n]
-    {s : n → ℤˣ} (V : Space E n s) (g : G E s) (x : n → 𝔸 E) (f : 𝒮 V) :
+lemma Space.rho_omega (V : Space E n s) (g : G E s) (x : n → 𝔸 E) (f : 𝒮 V) :
     V.ϱ x (V.ω g f) = V.ω g (V.ϱ (g⁻¹.adeleMatrix *ᵥ x) f) := by
   rw [omega_rho, mulVec_mulVec, ← adeleMatrix_mul, mul_inv_cancel, adeleMatrix_one, one_mulVec]
 
@@ -492,8 +470,7 @@ functional that is invariant under the Heisenberg operators `ϱ` of `Z`. Suppose
 a bound for the differences `‖Λ (ω g f) - Λ (ϱ x (ω g f))‖` at all adelic points `x` of `Z` bounds
 `‖Λ (ω g f)‖`. Then `‖Λ (ω g (v ⊗ f₀))‖ ≤ C ‖Λ ∘ ω g‖ δ ^ l ‖v‖_l` for all `v` whose moment `‖v‖_l`
 (`fockMoment`) is finite. Here `v ⊗ f₀` is `V.integrated v f₀`. -/
-lemma Space.exists_norm_le_of_differences {E n : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {f₀ : 𝒮 V} (hf₀ : f₀ ∈ V.finitePart)
+lemma Space.exists_norm_le_of_differences {V : Space E n s} {f₀ : 𝒮 V} (hf₀ : f₀ ∈ V.finitePart)
     (l : ℕ) (ι : Type) [Fintype ι] :
     ∃ C : ℝ, 0 ≤ C ∧
       ∀ (g : G E s) (δ : ℝ) (z : ι → n → E) (Z : Submodule E (n → E)) (Λ : 𝒮 V →L[ℂ] ℂ),
@@ -543,8 +520,8 @@ operators `ϱ` of `Z`, and `Λ₀` the mean of `Λ ∘ ϱ x` over the adelic poi
 rational ones (it exists by `exists_eq_subspaceMean`). Then `‖(Λ - Λ₀) (ω g (v ⊗ f₀))‖ ≤ C ‖Λ ∘ ω g‖
 δ ^ l ‖v‖_l` for all `v` in Fock space whose moment `‖v‖_l` (`fockMoment`) is finite. Here `ω` is
 the Weil representation and `v ⊗ f₀` is `V.integrated v f₀`. -/
-theorem Space.exists_norm_sub_subspaceMean_le {E n : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {f₀ : 𝒮 V} (hf₀ : f₀ ∈ V.finitePart)
+theorem Space.exists_norm_sub_subspaceMean_le {V : Space E n s} {f₀ : 𝒮 V}
+    (hf₀ : f₀ ∈ V.finitePart)
     (l : ℕ) (ι : Type) [Fintype ι] :
     ∃ C : ℝ, 0 ≤ C ∧
       ∀ (g : G E s) (δ : ℝ) (z : ι → n → E) (Z : Submodule E (n → E)) (Λ Λ₀ : 𝒮 V →L[ℂ] ℂ),

@@ -20,29 +20,21 @@ open Matrix Polynomial Multiplicative
 
 namespace New
 
-variable {n k : Type*} [Fintype n] [DecidableEq n] [CommRing k] {ε : Matrix n n k}
+section UpperBlocks
+
+variable {n k : Type*} [Fintype n] [CommSemiring k] {ε : Matrix n n k}
 
 variable (ε) in
 /-- The upper right blocks with respect to `ε`: the matrices `Z` with `ε Z = Z` and `Z ε = 0`. For
 an idempotent `ε` these are the maps that kill the image of `ε` and send everything into it. -/
-def upperBlocks : Submodule k (Matrix n n k) where
-  carrier := {Z : Matrix n n k | ε * Z = Z ∧ Z * ε = 0}
-  add_mem' := by
-    rintro Y Z ⟨hεY, hYε⟩ ⟨hεZ, hZε⟩
-    exact ⟨by rw [mul_add, hεY, hεZ], by rw [add_mul, hYε, hZε, add_zero]⟩
-  zero_mem' := ⟨mul_zero ε, zero_mul ε⟩
-  smul_mem' := by
-    rintro c Z ⟨hεZ, hZε⟩
-    exact ⟨by rw [mul_smul_comm, hεZ], by rw [smul_mul_assoc, hZε, smul_zero]⟩
+def upperBlocks : Submodule k (Matrix n n k) :=
+  LinearMap.eqLocus (LinearMap.mulLeft k ε) .id ⊓ LinearMap.ker (LinearMap.mulRight k ε)
 
+/-- A matrix `Z` lies in `upperBlocks ε` if and only if `ε * Z = Z` and
+`Z * ε = 0`. -/
 lemma mem_upperBlocks_iff {Z : Matrix n n k} :
     Z ∈ upperBlocks ε ↔ ε * Z = Z ∧ Z * ε = 0 :=
   Iff.rfl
-
-lemma mul_mul_one_sub_mem_upperBlocks (hε : IsIdempotentElem ε) (Y : Matrix n n k) :
-    ε * Y * (1 - ε) ∈ upperBlocks ε :=
-  mem_upperBlocks_iff.mpr ⟨by rw [← mul_assoc, ← mul_assoc, hε.eq],
-    by rw [mul_assoc, hε.one_sub_mul_self, mul_zero]⟩
 
 /-- An upper right block `Y` (that is, `ε Y = Y` and `Y ε = 0`) satisfies `Y Z = 0` for every matrix
 `Z` with `ε Z = Z`. -/
@@ -66,6 +58,15 @@ lemma mul_mem_upperBlocks_right {g Z : Matrix n n k} (hg : ε * (g * ε) = g * �
   obtain ⟨hεZ, -⟩ := mem_upperBlocks_iff.mp hZ
   exact mem_upperBlocks_iff.mpr
     ⟨by rw [← mul_assoc, hεZ], by rw [mul_assoc, mul_eq_zero_of_mem_upperBlocks hZ hg]⟩
+
+end UpperBlocks
+
+variable {n k : Type*} [Fintype n] [DecidableEq n] [CommRing k] {ε : Matrix n n k}
+
+lemma mul_mul_one_sub_mem_upperBlocks (hε : IsIdempotentElem ε) (Y : Matrix n n k) :
+    ε * Y * (1 - ε) ∈ upperBlocks ε :=
+  mem_upperBlocks_iff.mpr ⟨by rw [← mul_assoc, ← mul_assoc, hε.eq],
+    by rw [mul_assoc, hε.one_sub_mul_self, mul_zero]⟩
 
 /-- The homomorphism `Y ↦ 1 + ε Y (1 - ε)` from the additive group of matrices to `GL n k`. Its
 image is the unipotent radical of the parabolic subgroup that keeps the image of the idempotent

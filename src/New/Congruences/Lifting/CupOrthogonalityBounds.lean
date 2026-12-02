@@ -274,8 +274,8 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
   · exact fun i _ hu ↦ ((hU' i).le_add le_rfl hu).trans (height_le i)
 
 /-- Few low jumps. Let `Γ → Gp p` be an open embedding, let the chart be unramified, `p ≥ 5`,
-`η ≥ 1`, and at each letter `i` let `b i + W + η ≤ (p - 3) a`, `6 (a + η + W) < b i`, and let `p`
-divide no nonzero integer within `6 (a + η + W)` of `0` or `± b i` (`NoMultipleNear`). Let `L` be
+`η ≥ 1`, and at each letter `i` let `b i + W + η ≤ (p - 3) a`, `2 (a + η + W) < b i`, and let `p`
+divide no nonzero integer within `2 (a + η + W)` of `0` or `± b i` (`NoMultipleNear`). Let `L` be
 crystalline with jumps in `U'`, and at each letter let the jump sets of `U` and `U'` lie in
 `[-η, η]` and in far windows `[b i, b i + W]` of opposite signs. If `L` has at most `m` jumps in
 `[-η, η]` at each embedding, then the defect `dualDefect`, the length of the crystalline cocycles of
@@ -285,8 +285,8 @@ lemma KummerChart.dualDefect_le_of_few_low_weights [TopologicalSpace Γ] (k : Ku
     (ζ : k.LetterRoot O) (ho : IsOpenEmbedding Γ.overGp.toGp) (hk : k.IsUnramified) (hp : 5 ≤ p)
     {a η W m : ℕ} {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
     (h_height : ∀ i : k.Letter, b i + W + η ≤ (p - 3) * a) (hη : 1 ≤ η)
-    (h_far : ∀ i : k.Letter, 6 * (a + η + W) < b i)
-    (h_gap : ∀ i : k.Letter, NoMultipleNear p (6 * (a + η + W)) (b i)) (hL : InClass ⊤ ⊥ U' L)
+    (h_far : ∀ i : k.Letter, 2 * (a + η + W) < b i)
+    (h_gap : ∀ i : k.Letter, NoMultipleNear p (2 * (a + η + W)) (b i)) (hL : InClass ⊤ ⊥ U' L)
     (hU : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (k.letterJumps ζ U i))
     (hU' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (k.letterJumps ζ U' i))
     (hm : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], ∑ u ∈ Icc (-η : ℤ) η, jump L.ρ g u ≤ m) :
@@ -331,8 +331,8 @@ lemma KummerChart.dualDefect_le_of_few_low_weights [TopologicalSpace Γ] (k : Ku
 
 /-- The defect at generic primes. Let `Γ → Gp p` be an open embedding, and let the root `ζ` assign
 the embeddings of `O` to the letters of the chart `k`. Let `k` be unramified, `p ≥ 5`, `η ≥ 1`, and
-at each letter `i` let `b i + W + η ≤ (p - 3) a`, `6 (a + η + W) < b i`, and let `p` divide no
-nonzero integer within `6 (a + η + W)` of `0` or `± b i`. Let `L` be crystalline with jumps in `U'`,
+at each letter `i` let `b i + W + η ≤ (p - 3) a`, `2 (a + η + W) < b i`, and let `p` divide no
+nonzero integer within `2 (a + η + W)` of `0` or `± b i`. Let `L` be crystalline with jumps in `U'`,
 where `U` and `U'` lie at each letter in `[-η, η]` and in the opposite far windows
 `∓ε i [b i, b i + W]`.
 
@@ -344,8 +344,8 @@ lemma KummerChart.dualDefect_eq_zero_and_dualDefect_le [TopologicalSpace Γ] (k 
     (ζ : k.LetterRoot O) (ho : IsOpenEmbedding Γ.overGp.toGp) (hk : k.IsUnramified) (hp : 5 ≤ p)
     {a η W : ℕ} {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
     (h_height : ∀ i : k.Letter, b i + W + η ≤ (p - 3) * a) (hη : 1 ≤ η)
-    (h_far : ∀ i : k.Letter, 6 * (a + η + W) < b i)
-    (h_gap : ∀ i : k.Letter, NoMultipleNear p (6 * (a + η + W)) (b i)) (hL : InClass ⊤ ⊥ U' L)
+    (h_far : ∀ i : k.Letter, 2 * (a + η + W) < b i)
+    (h_gap : ∀ i : k.Letter, NoMultipleNear p (2 * (a + η + W)) (b i)) (hL : InClass ⊤ ⊥ U' L)
     (hU : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (k.letterJumps ζ U i))
     (hU' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (k.letterJumps ζ U' i)) :
     -- (a) the defect vanishes, if `U` and `U'` avoid `[-a, 0)` or `U'` lies in `[-η, 0]`
@@ -496,48 +496,32 @@ lemma TameChart.differentBound_le_one (d : TameChart Γ) : d.differentBound ≤ 
 lemma noMultipleNear_of_add_lt {q n b : ℕ} (h_lt : b + n < q) : NoMultipleNear q n b :=
   fun _ hy_ne hy_near h_dvd ↦ hy_ne (Int.eq_zero_of_abs_lt_dvd h_dvd (by grind))
 
-/-- Let `Γ → Gp p = Gal(ℚ̄_p / ℚ_p)` be a surjective open embedding. For each `s` in inertia let
-`K s` be a tame type: it holds for `X ^ e - 1`, with `e` the least common multiple of the
-`p ^ i - 1` for `1 ≤ i ≤ r`, and for a monic polynomial over `ℤ_[p]` of degree at most `N`. A
-lattice lies in `InClass F K U` if its periods fixed on a neighbourhood of `1` that belongs to the
-filter `F` span, its Hodge–Tate jumps at each embedding `g` of `O` lie in `U g`, and each polynomial
-allowed by `K s` kills `s` on its periods, for `s` in inertia. Let `L` lie in the class for `U'` and
-`s ↦ K s⁻¹`. If `U` and `U'` lie at each embedding in `[-η, η]` and in the opposite far windows
-`∓ε [b, b + W]`, and `p > b + η + max η W + r² (N + 1)² + 2`, then
-`p ^ (3 r² (N + 1)² + 8 η + 2 W)` times any crystalline cocycle of `L` has cup product a
-coboundary with every crystalline cocycle of a lattice in `InClass F K U` paired with `L`. -/
-lemma hasCupExponent_of_isTameType [TopologicalSpace Γ] (ho : IsOpenEmbedding Γ.overGp.toGp)
-    (h_surj : Surjective Γ.overGp.toGp) {F : Filter Γ} {K : Γ → O[X] → Prop}
-    (hL : InClass F (fun s : Γ ↦ K s⁻¹) U' L)
-    (hK : ∀ s : Γ, IsWeilPair (toGp s) 0 → IsTameType p r N (K s)) {η W b : ℕ} {ε : ℤˣ}
+/-- For a coefficient ring `O`, a filter `F` on `Γ`, predicates `K : Γ → O[X] → Prop`, a tame chart
+`d` with ramification index `d.e ≤ p ^ r ^ 2`, a root `ζ` in `d.LetterRoot O`, natural numbers `r`,
+`N`, `η`, `W`, `b` and a sign `ε : ℤˣ`, suppose monic polynomials `q, q' ∈ ℤ_[p][X]` of degree at
+most `N` lie in `K d.tameGen` and `K d.tameGen⁻¹`, the jump sets `U, U'` lie at each embedding in
+`[-η, η]` and the opposite far windows `∓ε [b, b + W]`, and
+`b + η + max η W + r ^ 2 * (N + 1) ^ 2 + 2 < p`. Then for any pairing `P` of a lattice `Y` in
+`InClass F K U` with `L` in `InClass F (fun s ↦ K s⁻¹) U'` that are crystalline over `d.subgroup`,
+and any crystalline cocycles `c` of `Y` and `x` of `L`, the cup product of `c` with
+`p ^ (3 r² (N + 1)² + 8 η + 2 W)` times `x` is a continuous coboundary. -/
+private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
+    (ζ : d.LetterRoot O) {F : Filter Γ} {K : Γ → O[X] → Prop}
+    {Y : GalLattice O Γ} (hY : InClass F K U Y) (hL : InClass F (fun s : Γ ↦ K s⁻¹) U' L)
+    (hY_crys : InClass (map d.subgroup.subtype ⊤) ⊥ U Y)
+    (hL_crys : InClass (map d.subgroup.subtype ⊤) ⊥ U' L)
+    {q q' : ℤ_[p][X]} (hq : q.Monic) (hq_deg : q.natDegree ≤ N)
+    (hKq : K d.tameGen (q.map (algebraMap ℤ_[p] O)))
+    (hq' : q'.Monic) (hq'_deg : q'.natDegree ≤ N)
+    (hKq' : K d.tameGen⁻¹ (q'.map (algebraMap ℤ_[p] O)))
+    (he_le : d.e ≤ p ^ r ^ 2) {η W b : ℕ} {ε : ℤˣ}
     (hU : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], FitsWindows η (-ε) b W (U g))
     (hU' : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], FitsWindows η ε b W (U' g))
-    (hp : b + η + max η W + r ^ 2 * (N + 1) ^ 2 + 2 < p) :
-    HasCupExponent (InClass F K U) L (3 * (r ^ 2 * (N + 1) ^ 2) + (8 * η + 2 * W)) := by
-  -- Take a tame chart `d` of ramification index `e = lcm (p ^ i - 1)`, `1 ≤ i ≤ r`, over which all
-  -- lattices of the class become crystalline, and apply `isScaledCupCoboundary_of_killsCokernel`
-  -- with `a = 0` and `κ = r ^ 2 * (N + 1) ^ 2`. The three cokernels are killed by `p ^ κ` thanks to
-  -- `TameChart.killsCokernel_of_isKilledBy`, which asks for a monic `q` killing the tame
-  -- generator, `e ≤ p ^ r ^ 2` and `r ^ 2 * (q.natDegree + 1) ≤ κ`.
-  have r_le : r ≤ r ^ 2 * (N + 1) ^ 2 :=
-    (Nat.le_self_pow two_ne_zero r).trans (Nat.le_mul_of_pos_right _ (by positivity))
-  obtain ⟨d, he⟩ : ∃ d : TameChart Γ, d.e = (Icc 1 r).lcm fun i : ℕ ↦ p ^ i - 1 :=
-    exists_tameChart_e_eq_lcm h_surj (by omega)
-  have he_le : d.e ≤ p ^ r ^ 2 := he.trans_le (lcm_pow_sub_one_le l.out.one_lt r)
-  have h_pow (s : Γ) (hs : IsWeilPair (toGp s) 0) : K s (X ^ d.e - 1) := by
-    simpa only [he] using (hK s hs).left
-  -- Monic polynomials of degree at most `N` in `K s` and `K s⁻¹`, `s` the tame generator: `q` kills
-  -- `s` on the lattices `Y` of the class, `q'` kills `s` on `L`.
-  obtain ⟨-, q, hq, hq_deg, hKq⟩ : IsTameType p r N (K d.tameGen) := hK _ d.isWeilPair_tameGen
-  obtain ⟨-, q', hq', hq'_deg, hKq'⟩ : IsTameType p r N (K d.tameGen⁻¹) :=
-    hK _ d.isWeilPair_tameGen.inv
-  have class_le : InClass F K U ≤ InClass (map d.subgroup.subtype ⊤) ⊥ U :=
-    d.inClass_of_pow_sub_one ho h_surj h_pow
-  have hL_crys : InClass (map d.subgroup.subtype ⊤) ⊥ U' L :=
-    d.inClass_of_pow_sub_one ho h_surj (fun s hs ↦ h_pow s⁻¹ hs.inv) L hL
-  let ζ : d.LetterRoot O := ⟨1, one_pow _⟩
-  refine fun x hx ↦ d.toKummerChart.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_rfl
-    class_le hL_crys _ ⟨x, hx⟩ fun Y hY P c ↦ ?_
+    (hp : b + η + max η W + r ^ 2 * (N + 1) ^ 2 + 2 < p)
+    (P : (d.toKummerChart.universalSide ζ le_rfl hY_crys).SidePairing
+      (d.toKummerChart.universalSide ζ le_rfl hL_crys))
+    (c : crysCocycles Y.ρ) (x : crysCocycles L.ρ) :
+    P.IsScaledCupCoboundary (3 * (r ^ 2 * (N + 1) ^ 2) + (8 * η + 2 * W)) c x := by
   -- A monic polynomial `q''` of degree at most `N ^ 2` kills the generator on the dual of `Y ⊗ L`.
   obtain ⟨q'', hq'', hq''_deg, h_killed⟩ : ∃ q'' : ℤ_[p][X], q''.Monic ∧
       q''.natDegree ≤ q'.natDegree * q.natDegree ∧
@@ -562,10 +546,13 @@ lemma hasCupExponent_of_isTameType [TopologicalSpace Γ] (ho : IsOpenEmbedding �
   have cost_le {n : ℕ} (hn : n ≤ N * N + N) : r ^ 2 * (n + 1) ≤ r ^ 2 * (N + 1) ^ 2 :=
     Nat.mul_le_mul_left _ (by linarith)
   have h_gap : NoMultipleNear p (η + max η W) b := noMultipleNear_of_add_lt (by omega)
+  -- Apply `isScaledCupCoboundary_of_killsCokernel` with `a = 0` and `κ = r ^ 2 * (N + 1) ^ 2`.
+  -- The three cokernels are killed by `p ^ κ` thanks to `TameChart.killsCokernel_of_isKilledBy`,
+  -- which asks for a monic `q` killing the tame generator, `e ≤ p ^ r ^ 2` and
+  -- `r ^ 2 * (q.natDegree + 1) ≤ κ`.
   refine P.isScaledCupCoboundary_of_killsCokernel (a := 0) (κ := r ^ 2 * (N + 1) ^ 2)
     (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) (fun _ ↦ h_gap) (by simp) h_window h_window'
-    (.inl (by simp))
-    ?_ c ⟨x, hx⟩
+    (.inl (by simp)) ?_ c x
   · exact d.killsCokernel_of_isKilledBy h_killed tateDual_le hq'' he_le hp (cost_le (by nlinarith))
   · exact d.killsCokernel_of_isKilledBy (hY.isKilledBy_of_isWeilPair hKq d.isWeilPair_tameGen)
       (fun i ↦ window_le (h_window i)) hq he_le hp (cost_le (by omega))
@@ -573,5 +560,47 @@ lemma hasCupExponent_of_isTameType [TopologicalSpace Γ] (ho : IsOpenEmbedding �
       (fun i ↦ window_le (h_window' i)) hq' he_le hp (cost_le (by omega))
   · grw [d.differentBound_le_one]
     lia
+
+/-- Let `Γ → Gp p = Gal(ℚ̄_p / ℚ_p)` be a surjective open embedding. For each `s` in inertia let
+`K s` be a tame type: it holds for `X ^ e - 1`, with `e` the least common multiple of the
+`p ^ i - 1` for `1 ≤ i ≤ r`, and for a monic polynomial over `ℤ_[p]` of degree at most `N`. A
+lattice lies in `InClass F K U` if its periods fixed on a neighbourhood of `1` that belongs to the
+filter `F` span, its Hodge–Tate jumps at each embedding `g` of `O` lie in `U g`, and each polynomial
+allowed by `K s` kills `s` on its periods, for `s` in inertia. Let `L` lie in the class for `U'` and
+`s ↦ K s⁻¹`. If `U` and `U'` lie at each embedding in `[-η, η]` and in the opposite far windows
+`∓ε [b, b + W]`, and `p > b + η + max η W + r² (N + 1)² + 2`, then
+`p ^ (3 r² (N + 1)² + 8 η + 2 W)` times any crystalline cocycle of `L` has cup product a
+coboundary with every crystalline cocycle of a lattice in `InClass F K U` paired with `L`. -/
+lemma hasCupExponent_of_isTameType [TopologicalSpace Γ] (ho : IsOpenEmbedding Γ.overGp.toGp)
+    (h_surj : Surjective Γ.overGp.toGp) {F : Filter Γ} {K : Γ → O[X] → Prop}
+    (hL : InClass F (fun s : Γ ↦ K s⁻¹) U' L)
+    (hK : ∀ s : Γ, IsWeilPair (toGp s) 0 → IsTameType p r N (K s)) {η W b : ℕ} {ε : ℤˣ}
+    (hU : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], FitsWindows η (-ε) b W (U g))
+    (hU' : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], FitsWindows η ε b W (U' g))
+    (hp : b + η + max η W + r ^ 2 * (N + 1) ^ 2 + 2 < p) :
+    HasCupExponent (InClass F K U) L (3 * (r ^ 2 * (N + 1) ^ 2) + (8 * η + 2 * W)) := by
+  -- Take a tame chart `d` of ramification index `e = lcm (p ^ i - 1)`, `1 ≤ i ≤ r`, over which all
+  -- lattices of the class become crystalline.
+  have r_le : r ≤ r ^ 2 * (N + 1) ^ 2 :=
+    (Nat.le_self_pow two_ne_zero r).trans (Nat.le_mul_of_pos_right _ (by positivity))
+  obtain ⟨d, he⟩ : ∃ d : TameChart Γ, d.e = (Icc 1 r).lcm fun i : ℕ ↦ p ^ i - 1 :=
+    exists_tameChart_e_eq_lcm h_surj (by omega)
+  have he_le : d.e ≤ p ^ r ^ 2 := he.trans_le (lcm_pow_sub_one_le l.out.one_lt r)
+  have h_pow (s : Γ) (hs : IsWeilPair (toGp s) 0) : K s (X ^ d.e - 1) := by
+    simpa only [he] using (hK s hs).left
+  -- Monic polynomials of degree at most `N` in `K s` and `K s⁻¹`, `s` the tame generator: `q` kills
+  -- `s` on the lattices `Y` of the class, `q'` kills `s` on `L`.
+  obtain ⟨-, q, hq, hq_deg, hKq⟩ : IsTameType p r N (K d.tameGen) := hK _ d.isWeilPair_tameGen
+  obtain ⟨-, q', hq', hq'_deg, hKq'⟩ : IsTameType p r N (K d.tameGen⁻¹) :=
+    hK _ d.isWeilPair_tameGen.inv
+  have class_le : InClass F K U ≤ InClass (map d.subgroup.subtype ⊤) ⊥ U :=
+    d.inClass_of_pow_sub_one ho h_surj h_pow
+  have hL_crys : InClass (map d.subgroup.subtype ⊤) ⊥ U' L :=
+    d.inClass_of_pow_sub_one ho h_surj (fun s hs ↦ h_pow s⁻¹ hs.inv) L hL
+  let ζ : d.LetterRoot O := ⟨1, one_pow _⟩
+  refine fun x hx ↦ d.toKummerChart.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_rfl
+    class_le hL_crys _ ⟨x, hx⟩ fun Y hY P c ↦
+      d.isScaledCupCoboundary_of_isKilledBy ζ hY hL (class_le Y hY) hL_crys hq hq_deg hKq hq'
+        hq'_deg hKq' he_le hU hU' hp P c ⟨x, hx⟩
 
 end New.Lift

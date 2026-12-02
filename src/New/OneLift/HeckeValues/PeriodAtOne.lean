@@ -128,7 +128,7 @@ lemma residueDatum_singleton_mul {𝔪 𝔪' : Modulus E}
   have h_int : (∀ (w : 𝔪'.places) (p : n × n), x p w ∈ LocInt w.val) ↔
       (Unit → ∀ p : n × n, x p v ∈ LocInt v) ∧
         ∀ (w : 𝔪.places) (p : n × n), x p w ∈ LocInt w.val := by
-    simp only [Subtype.forall, h_places, mem_insert_iff, forall_const]
+    simp only [Subtype.forall, h_places, forall_const]
     grind
   let ψDetAt (w : FinPlace E) : ℂ :=
     ψ w ((vecToMatrix x : Matrix n n (𝔸f E)).map (residueOrZero ∘ evalAt w)).det
@@ -157,7 +157,7 @@ lemma detKernel_stdEmbFin_mul [hα : α.HasWeight (fun τ : NumberField.Infinite
   -- Translating the kernel by `γ` gives the factor `∏ det γ ^ c`, which cancels it.
   have h_transl : modKernelStdSpace (stdSpace E n) α α 𝔪 Ψ Q 1 (stdEmbFin γ * g) =
       (∏ τ, Φ τ γ.val.val.det ^ c τ) *
-        modKernelStdSpace (stdSpace E n) α α 𝔪 Ψ (twoSidedSubst (fun τ ↦ γ⁻¹.1.1.map (Φ τ)) 1 Q) 1
+        modKernelStdSpace (stdSpace E n) α α 𝔪 Ψ (twoSidedSubst (fun τ ↦ γ⁻¹.1.val.map (Φ τ)) 1 Q) 1
           g := by
     simpa [Prod.mk_one_one, ← Pi.one_def] using! modKernelStdSpace_embFin_mul hα hα 𝔪 Ψ Q 1 γ 1 g
   simp only [detKernel, ← hQ]
@@ -189,7 +189,7 @@ lemma detPeriod_eq_stdClassSum_sum
   -- Translation by `liftMod y` turns the indicator of `1` into that of `y`, times the character.
   have h_move (g : Gf E n) (y : GL n 𝔪.ResidueRing) :
       detKernel n α c 𝔪 (Pi.single 1 1) (g * liftMod y) =
-        𝔪.charOfTamePart ψ y.1.det * detKernel n α c 𝔪 (fun x ↦ if y.1 = x then 1 else 0) g := by
+        𝔪.charOfTamePart ψ y.1.det * detKernel n α c 𝔪 (fun x ↦ if y.val = x then 1 else 0) g := by
     -- `↓`: the translation has to move to the datum before the kernel becomes bilinear in it
     simp +unfoldPartialApp [detKernel, ← modKernelBilin_apply, ↓modKernel_mul_stdLevel_right,
       hα.apply_det_eq_charOfTamePart hψ, -coe_units_inv, Pi.single_apply]
@@ -243,16 +243,16 @@ lemma sum_heckePolyCoeff_smul_modDatum_eq_modDatum
   set f := modDatum (stdSpace E n) (stdSpace E n) 𝔪 (𝔪.charOfTamePart ψ ·.det) P with hf
   have h_vac : ((stdSpace E n).hom (stdSpace E n)).projOn {v} f = f := by
     rw [hf, modDatum, projOn_integrated,
-      projOn_schrodingerOp_vacElem _ (show Disjoint 𝔪.places.conjClosure {v} by grind)]
+      projOn_schrodingerOp_vacElem _ (show Disjoint 𝔪.places.conjClosure {v} by aesop)]
   -- Hence the sum puts in, at `v`, the product of `1 - q ^ l` over `l < corank`. This is the
   -- indicator of the invertible matrices, that is `ψ v ∘ det`, as `ψ v` is trivial.
   rw [(sum_heckePolyCoeff_smul_pairWeil h_unr h_unr h_split h_vac (α.frobValue n v)⁻¹).1]
-  have hX : α.frobValue n v ≠ 0 := by simp [AutChar.frobValue, HeckeChar.atUniformizer, v.ne_bot]
   have h_local (x : Matrix n n (ResField v)) :
       ∏ l ∈ .range (card n - x.rank), (1 - v.q ^ l : ℂ) = ψ v x.det := by
     rw [hψ v hv, prod_range_corank_one_sub_q_pow]
-  simp only [hf, modDatum, integrated_schrodingerOp, qPochhammer, inv_mul_cancel₀ hX, mul_one,
-    h_local, liftFn_charOfTamePart_det_eq_residueDatum]
+  simp only [hf, modDatum, integrated_schrodingerOp, qPochhammer,
+    inv_mul_cancel₀ (α.frobValue_ne_zero n v), mul_one, h_local,
+    liftFn_charOfTamePart_det_eq_residueDatum]
   -- The functions put in by `schrodingerOp` at `v` and at `𝔪.places` join to one function at
   -- `𝔪'.places = {v} ∪ 𝔪.places`.
   rw [← residueDatum_singleton_mul hv h_places, h_places, ← Set.singleton_union]

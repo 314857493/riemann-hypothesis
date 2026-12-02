@@ -110,20 +110,21 @@ lemma exists_sq_rpow_mul_one_add_log_sq_le {z : ℝ} (hz : 0 < z) :
         exacts [one_le_pow₀ h_one, by linarith]
     _ = (1 + z⁻¹ ^ 2) * (1 + y) ^ (k + 2) := by ring
 
-omit [WeilData E] in
-/-- For `z > 0` the power `(∏ w, ‖a w‖ ^ 2) ^ z` is at most a power of `1 + ‖a‖` times a constant
-multiple of `∏ w, (1 + log² ‖a w‖)⁻¹`, for `a` with nonzero coordinates. -/
-lemma exists_prod_norm_sq_rpow_le {z : ℝ} (hz : 0 < z) :
-    ∃ (c : ℝ) (M : ℕ), 0 ≤ c ∧ ∀ a : (InfinitePlace E → ℂ)ˣ,
-      (∏ w : InfinitePlace E, ‖a.val w‖ ^ 2) ^ z ≤
-        (1 + ‖a.val‖) ^ M * (c * ∏ w : InfinitePlace E, (1 + Real.log ‖a.val w‖ ^ 2)⁻¹) := by
+/-- For `z > 0`, a finite index type `ι` and a normed division ring `K`, the power
+`(∏ w, ‖a w‖ ^ 2) ^ z` is at most a power of `1 + ‖a‖` times a constant multiple of
+`∏ w, (1 + log² ‖a w‖)⁻¹`, for `a` with invertible coordinates. -/
+lemma exists_prod_norm_sq_rpow_le {ι K : Type*} [Fintype ι] [NormedDivisionRing K]
+    {z : ℝ} (hz : 0 < z) :
+    ∃ (c : ℝ) (M : ℕ), 0 ≤ c ∧ ∀ a : (ι → K)ˣ,
+      (∏ w : ι, ‖a.val w‖ ^ 2) ^ z ≤
+        (1 + ‖a.val‖) ^ M * (c * ∏ w : ι, (1 + Real.log ‖a.val w‖ ^ 2)⁻¹) := by
   obtain ⟨c, m, hc, h_log⟩ := exists_sq_rpow_mul_one_add_log_sq_le hz
-  let d : ℕ := Fintype.card (InfinitePlace E)
+  let d : ℕ := Fintype.card ι
   refine ⟨c ^ d, m * d, by positivity, fun a ↦ ?_⟩
-  have h_place (w : InfinitePlace E) :
+  have h_place (w : ι) :
       (‖a.val w‖ ^ 2) ^ z ≤ (1 + ‖a.val‖) ^ m * c * (1 + log ‖a.val w‖ ^ 2)⁻¹ := by
     rw [le_mul_inv_iff₀ (by positivity)]
-    grw [h_log _ (norm_pos_iff.2 (piUnits_val_apply_ne_zero a w)), norm_le_pi_norm, mul_comm]
+    grw [h_log _ (norm_pos_iff.2 (a.isUnit.apply w).ne_zero), norm_le_pi_norm, mul_comm]
   rw [← finsetProd_rpow _ _ (by simp) z]
   calc ∏ w, (‖a.val w‖ ^ 2) ^ z ≤ ∏ w, (1 + ‖a.val‖) ^ m * c * (1 + log ‖a.val w‖ ^ 2)⁻¹ := by
         gcongr with w
@@ -186,7 +187,7 @@ lemma exists_integrable_fockMoment_coneIntegrand_le (β : Bool) {z : ℝ} (hz : 
   -- The moment at `(k, a)` is at most a continuous function of `k`, which runs over a compact
   -- group, times `∏ w, (1 + log² ‖a w‖)⁻¹`: the scalar factor grows polynomially in `a` and the
   -- vector decays rapidly.
-  obtain ⟨c, M, hc, h_scalar⟩ := exists_prod_norm_sq_rpow_le (E := E) hz
+  obtain ⟨c, M, hc, h_scalar⟩ := exists_prod_norm_sq_rpow_le (ι := InfinitePlace E) (K := ℂ) hz
   obtain ⟨C, hC, h_decay⟩ := exists_fockMoment_lineTermReal_le A X β N M
   let L (a : (InfinitePlace E → ℂ)ˣ) : ℝ := c * ∏ w, (1 + log ‖a.val w‖ ^ 2)⁻¹
   have hL : Integrable L haar := integrable_prod_inv_one_add_log_sq.const_mul c
@@ -218,8 +219,8 @@ lemma exists_integrable_fockMoment_coneIntegrand_le (β : Bool) {z : ℝ} (hz : 
     _ ≤ K k * ‖L a‖ₑ := by grw [fockMoment_realWeil_le]
     _ = ‖(K k).toReal * L a‖ₑ := by rw [eNorm_mul (K k).toReal, eNorm_toReal (hK k)]
 
-/-- For `z > 0` the cone integrand is continuous in `p = (k, a)`. -/
-lemma continuous_coneIntegrand (β : Bool) {z : ℝ} (hz : 0 < z) (v : PairFock E s' t') :
+/-- For every real exponent the cone integrand is continuous in `p = (k, a)`. -/
+lemma continuous_coneIntegrand (β : Bool) (z : ℝ) (v : PairFock E s' t') :
     Continuous (coneIntegrand A X μ β z v) := by
   have h_coord (w : InfinitePlace E) :
       Continuous fun p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ ↦ p.2.val w :=
@@ -227,7 +228,10 @@ lemma continuous_coneIntegrand (β : Bool) {z : ℝ} (hz : 0 < z) (v : PairFock 
   -- Unfolded, the line term is a continuous linear map applied to a Heisenberg translate of `k v`.
   unfold coneIntegrand lineTermReal Splitting.IsAdapted.mixedModel
   dsimp
-  simp only [ideleAbs_realIdele_eq_prod]
+  have h_norm : Continuous fun p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ ↦
+      ideleAbs (realIdele p.2) ^ z :=
+    (continuous_ideleAbs_realIdele.comp continuous_snd).rpow_const fun p ↦
+      Or.inl ideleAbs_pos.ne'
   fun_prop (disch := simp)
 
 /-- Convergence of the cone integral. Let `A` and `X` be base-adapted splittings, by one hyperbolic
@@ -246,7 +250,7 @@ lemma integrable_coneIntegrand (β : Bool) {z : ℝ} (hz : 0 < z) {v : PairFock 
       fockMoment N (coneIntegrand A X μ β z v p) ∂haar.prod haar ≠ ⊤ := by
     obtain ⟨φ, hφ, h_le⟩ := exists_integrable_fockMoment_coneIntegrand_le A X μ β hz hv N
     exact ((lintegral_mono h_le).trans_lt hφ.hasFiniteIntegral).ne
-  exact isSchwartzVector_integral (continuous_coneIntegrand A X μ β hz v).aestronglyMeasurable
+  exact isSchwartzVector_integral (continuous_coneIntegrand A X μ β z v).aestronglyMeasurable
     h_moment
 
 /-- For `z > 0` and a vector `v` all of whose moments are finite, all moments of the integral of the

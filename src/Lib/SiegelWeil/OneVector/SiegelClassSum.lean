@@ -14,7 +14,6 @@ public import Lib.SiegelWeil.Mass
 import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Analytic.EntireLFunction
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.SiegelWeil.Formula.WeilRange
 import Lib.Weil.Construction.CanonicalTheta
 import Lib.Weil.DualPair.ThetaLiftConvergence
@@ -82,33 +81,29 @@ open NumberField Real Matrix MeasureTheory Complex Finset Function New SiegelWei
   AddChar GaussianFourier FractionalIdeal CompleteSplitting Splitting Prod Fintype Lagrangian Nat
   FourierTransform
 
+variable {E κ : Type} [Field E] [CMType E] [Fintype κ]
+
 /-! ### The Siegel–Weil formula for the hyperbolic plane -/
 
 /-- The splitting of the hyperbolic plane with basis `l`, `k` in which the first frame is
 `l + j⁻¹ a k`, which spans an isotropic line for `a` in `E⁺`, and the second is `k`. The complement
 of the two frames is `stdSpace E Empty`, of rank 0, so its embedding `i` is `0`. Here `j` is the
 purely imaginary element of the Weil data. -/
-noncomputable def New.SiegelWeil.shearSplitting {E : Type} [Field E] [CMType E] [WeilData E]
-    (a : maximalRealSubfield E) : (hyperbolicSpace E Unit).Splitting (stdSpace E Empty) Unit where
-  k := (hyperbolicSplitting E Unit).l + (j⁻¹ * a : E) • (hyperbolicSplitting E Unit).k
-  l := (hyperbolicSplitting E Unit).k
-  i := 0
-  gram_kk := by
-    simp [-hyperbolicSpace_J, mem_maximalRealSubfield_iff_star_eq.1, Matrix.add_mul,
-      Matrix.smul_mul, Matrix.mul_add, Matrix.mul_smul]
-  gram_ll := (hyperbolicSplitting E Unit).gram_kk
-  gram_lk := by
-    rw [Matrix.mul_add, Matrix.mul_smul, (hyperbolicSplitting E Unit).gram_kl,
-      (hyperbolicSplitting E Unit).gram_kk, smul_zero, add_zero]
-  gram_ii := by simp [← ext_iff]
-  gram_ik := by simp
-  gram_il := by simp
-  card_eq := by simp
+noncomputable def New.SiegelWeil.shearSplitting [WeilData E] (a : maximalRealSubfield E) :
+    (hyperbolicSpace E Unit).Splitting (stdSpace E Empty) Unit :=
+  Space.Splitting.ofDualFrames
+    ((hyperbolicSplitting E Unit).l + (j⁻¹ * a : E) • (hyperbolicSplitting E Unit).k)
+    (hyperbolicSplitting E Unit).k (by
+      refine ⟨?_, (hyperbolicSplitting E Unit).gram_kk, ?_⟩
+      · simp [-hyperbolicSpace_J, mem_maximalRealSubfield_iff_star_eq.1, Matrix.add_mul,
+          Matrix.smul_mul, Matrix.mul_add, Matrix.mul_smul]
+      · rw [Matrix.mul_add, Matrix.mul_smul, (hyperbolicSplitting E Unit).gram_kl,
+          (hyperbolicSplitting E Unit).gram_kk, smul_zero, add_zero])
 
 /-- A Lagrangian of the hyperbolic plane, that is, an isotropic line, that is none of the lines of
 the `l + j⁻¹ a k` with `a ∈ E⁺` (the first frames of the `shearSplitting a`) is the line of `k`. -/
-lemma New.SiegelWeil.eq_lagrangian_of_notMem_range_shear {E : Type} [Field E] [CMType E]
-    [WeilData E] {L : Lagrangian (hyperbolicSpace E Unit)}
+lemma New.SiegelWeil.eq_lagrangian_of_notMem_range_shear [WeilData E]
+    {L : Lagrangian (hyperbolicSpace E Unit)}
     (hL : L ∉ Set.range (lagrangian ∘ shearSplitting)) :
     L = lagrangian (hyperbolicSplitting E Unit) := by
   refine eq_of_le fun y hy ↦ ?_
@@ -133,8 +128,8 @@ lemma New.SiegelWeil.eq_lagrangian_of_notMem_range_shear {E : Type} [Field E] [C
 `Ψ`. Its zero term (the value at `0` in the Schrödinger model) along the isotropic line of
 `l + j⁻¹ β k`, the frame of `shearSplitting β`, is `∫ Ψ(x) ψ(β x* x / 2) dx`, with `ψ` the standard
 character `stdAddChar E`. -/
-lemma New.SiegelWeil.zeroTerm_shearSplitting {E κ : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype κ] [DecidableEq κ] {f : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ))}
+lemma New.SiegelWeil.zeroTerm_shearSplitting [WeilData E] [DecidableEq κ]
+    {f : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ))}
     {Ψ : (κ → 𝔸 E) → ℂ}
     (hf : ∀ x : κ → 𝔸 E,
       mixedValue (stdSpace E κ) (hyperbolicSplitting E Unit) (replicateCol Unit x) f = Ψ x)
@@ -184,8 +179,7 @@ Schrödinger function `Ψ` (slices for `hyperbolicSplitting`), the integral over
 (for `quotMeasure`) of the theta value of `ω(1, h) f`, which is `splitWeil (1, h) f`, equals the
 total measure times the sum of `Ψ(0)` and these zero terms, which are computed in
 `zeroTerm_shearSplitting`. -/
-lemma New.SiegelWeil.siegel_weil_one_vector {E κ : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype κ] [DecidableEq κ] (h_card : 3 ≤ card κ) :
+lemma New.SiegelWeil.siegel_weil_one_vector [WeilData E] [DecidableEq κ] (h_card : 3 ≤ card κ) :
     (Summable fun β : maximalRealSubfield E ↦
       ‖(lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ)‖) ∧
     ∀ f : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ)),
@@ -229,7 +223,7 @@ product of the real functions on the places and the self-adjoint finite adeles (
 embedding at the place `v`). Then there is a bounded measurable `Ω` of volume `|D_E|^(-1/4)` such
 that every point has exactly one translate by `R` in `Ω ×ˢ selfAdjointCodifferent E 1`, where
 `selfAdjointCodifferent E 1` is the group of self-adjoint finite adeles in the inverse different. -/
-lemma New.exists_fundamentalDomain_real {E : Type} [Field E] [CMType E] [WeilData E]
+lemma New.exists_fundamentalDomain_real [WeilData E]
     (ι : maximalRealSubfield E →+ (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E))
     (ι_fst : ∀ (a : maximalRealSubfield E) (v : InfinitePlace E), (ι a).1 v = (Φ v a).re)
     (ι_snd : ∀ a : maximalRealSubfield E, ((ι a).2 : 𝔸f E) = (a : E)) :
@@ -279,17 +273,17 @@ lemma New.exists_fundamentalDomain_real {E : Type} [Field E] [CMType E] [WeilDat
 
 /-- An adele of the real subfield `E⁺`, given by its real components and its finite part, as a
 self-adjoint adele of `E`. -/
-noncomputable def New.realAdele {E : Type} [Field E] [CMType E]
-    (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) : 𝔸 E :=
+noncomputable def New.realAdele (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) : 𝔸 E :=
   (fun v ↦ z.1 v, z.2)
 
+variable (E) in
 open scoped Classical in
 /-- There are an injective additive map `ι` from `E⁺` to pairs of real components and self-adjoint
 finite adeles, compatible with the diagonal embedding through `realAdele`, and a bounded set `Ω` of
 real components such that `Ω ×ˢ selfAdjointCodifferent E 1` (the second factor is the inverse
 different) is a fundamental domain for the image of `ι`. For self-adjoint `β`, the integral over it
 of `z ↦ ψ(z β / 2)`, times `|D_E|^(1/4)`, is `1` if `β = 0` and `0` otherwise. -/
-lemma New.exists_isAddFundamentalDomain_realAdele (E : Type) [Field E] [CMType E] [WeilData E] :
+lemma New.exists_isAddFundamentalDomain_realAdele [WeilData E] :
     ∃ (ι : maximalRealSubfield E →+ (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E))
       (Ω : Set (InfinitePlace E → ℝ)),
       Injective ι ∧
@@ -352,8 +346,7 @@ lemma New.exists_isAddFundamentalDomain_realAdele (E : Type) [Field E] [CMType E
 
 /-- An adelic isometry keeps the norm of a rational vector: for `h` in the adelic unitary group and
 a rational `ξ`, the vector `h⁻¹ ξ` has the norm `ξ* ξ`, read as a principal adele. -/
-lemma New.star_adeleMatrix_mulVec_dotProduct {E κ : Type} [Field E] [CMType E] [Fintype κ]
-    [DecidableEq κ] (h : G E (1 : κ → ℤˣ)) (ξ : κ → E) :
+lemma New.star_adeleMatrix_mulVec_dotProduct [DecidableEq κ] (h : G E (1 : κ → ℤˣ)) (ξ : κ → E) :
     star (h⁻¹.adeleMatrix *ᵥ toAdele ∘ ξ) ⬝ᵥ h⁻¹.adeleMatrix *ᵥ toAdele ∘ ξ =
       toAdele (star ξ ⬝ᵥ ξ) := by
   -- These are the coordinates of `ξ` at the point of the space moved by `h`.
@@ -364,13 +357,16 @@ lemma New.star_adeleMatrix_mulVec_dotProduct {E κ : Type} [Field E] [CMType E] 
   simpa [vecAtPoint] using h_move
 
 /-- Unfolding over a fundamental domain `D` of a countable group `Γ` of translations, enumerated by
-`e`: if `P (e i +ᵥ z) = T i (F z)` for continuous linear functionals `T i` with summable norms and
-`F` is integrable on `D`, then `P` is integrable and `∫ P = ∑' i, T i (∫_D F)`. -/
-lemma New.integrable_and_integral_eq_tsum_of_fundamentalDomain {A X I : Type*} [AddCommGroup A]
+`e`: if `P (e i +ᵥ z) = T i (F z)` for continuous real-linear maps `T i` into a Banach space
+with summable norms and `F` is integrable on `D`, then `P` is integrable and
+`∫ P = ∑' i, T i (∫_D F)`. -/
+lemma New.integrable_and_integral_eq_tsum_of_fundamentalDomain {A X Y I : Type*} [AddGroup A]
     [MeasurableSpace A] {μ : Measure A} {Γ : AddSubgroup A} [Countable Γ] [MeasurableConstVAdd Γ A]
     [VAddInvariantMeasure Γ A μ] {D : Set A} (hD : IsAddFundamentalDomain Γ D μ)
-    [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X] (e : I ≃ Γ) {T : I → X →L[ℂ] ℂ}
-    (hT : Summable fun i : I ↦ ‖T i‖) {F : A → X} (hF : IntegrableOn F D μ) {P : A → ℂ}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
+    (e : I ≃ Γ) {T : I → X →L[ℝ] Y}
+    (hT : Summable fun i : I ↦ ‖T i‖) {F : A → X} (hF : IntegrableOn F D μ) {P : A → Y}
     (hP_meas : AEStronglyMeasurable P μ) (hPF : ∀ (i : I) (z : A), P (e i +ᵥ z) = T i (F z)) :
     Integrable P μ ∧ ∫ z, P z ∂μ = ∑' i : I, T i (∫ z in D, F z ∂μ) := by
   have h_int : Integrable P μ := by
@@ -396,8 +392,7 @@ rational `ξ` with `ξ* ξ = α` converges and is a function on the unitary quot
 and its mean is `|D_E|^(1/4) ∫ P`. The measure of `z` is Lebesgue measure at the infinite places and
 gives the codifferent the volume `1`; the factor `|D_E|^(1/4)` makes the covolume of `E⁺` equal to
 `1`. -/
-lemma New.SiegelWeil.siegel_weil_fourierCoeff {E κ : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype κ] [DecidableEq κ] (h_card : 3 ≤ card κ)
+lemma New.SiegelWeil.siegel_weil_fourierCoeff [WeilData E] [DecidableEq κ] (h_card : 3 ≤ card κ)
     (f : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ))) {Ψ : (κ → 𝔸 E) → ℂ}
     (hf : ∀ x : κ → 𝔸 E,
       mixedValue (stdSpace E κ) (hyperbolicSplitting E Unit) (replicateCol Unit x) f = Ψ x)
@@ -460,8 +455,10 @@ lemma New.SiegelWeil.siegel_weil_fourierCoeff {E κ : Type} [Field E] [CMType E]
   obtain ⟨P_int, P_unfold⟩ : Integrable P μ ∧ ∫ z, P z ∂μ =
       ∑' β : R, (lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ)
         (∫ z in Ω ×ˢ selfAdjointCodifferent E 1, twist z ∂μ) :=
-    integrable_and_integral_eq_tsum_of_fundamentalDomain h_fund s.toEquiv h_summable h_twist_int
-      P_meas h_term
+    integrable_and_integral_eq_tsum_of_fundamentalDomain h_fund s.toEquiv
+      (T := fun β ↦ ((lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ)).restrictScalars ℝ)
+      (by simpa only [ContinuousLinearMap.norm_restrictScalars] using h_summable)
+      h_twist_int P_meas h_term
   -- By orthogonality only the rational vectors of norm `α` survive the integral over `z`.
   let g : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ)) :=
     (√√|discr E| : ℂ) • ∫ z in Ω ×ˢ selfAdjointCodifferent E 1, twist z ∂μ
@@ -499,8 +496,7 @@ lemma New.SiegelWeil.siegel_weil_fourierCoeff {E κ : Type} [Field E] [CMType E]
 `ψ_f(z (x* x - α) / 2)`, integrated over the self-adjoint finite adeles `z`. The measure of `z`
 gives the codifferent the volume `1`, and that of each coordinate of `x` gives `Ô` the volume
 `volÔ E`. -/
-noncomputable def New.normDensity {E κ : Type} [Field E] [CMType E] [Fintype κ]
-    (Φ₀ : (κ → 𝔸f E) → NNReal) (α : 𝔸f E) : ℂ :=
+noncomputable def New.normDensity (Φ₀ : (κ → 𝔸f E) → NNReal) (α : 𝔸f E) : ℂ :=
   ∫ z : selfAdjoint (𝔸f E), ∫ x : κ → 𝔸f E,
     (ψf E ((2⁻¹ : E) * (z.val * (star x ⬝ᵥ x - α))) : ℂ) ∂volume.withDensity fun x ↦ Φ₀ x
 
@@ -509,9 +505,8 @@ noncomputable def New.normDensity {E κ : Type} [Field E] [CMType E] [Fintype κ
 property. Its value `mixedValue` at the column `x`, in the Schrödinger model attached to
 `hyperbolicSplitting` (the splitting with `l` the first and `k` the second basis vector), is
 `exp (-∑ᵥ (x*x)ᵥ) Φ₀(x_f)`. This is a Gaussian at infinity times `Φ₀` at the finite places. -/
-lemma New.SiegelWeil.exists_mixedValue_eq_gaussian_mul {E κ : Type} [Field E] [CMType E]
-    [WeilData E]
-    [Fintype κ] [DecidableEq κ] {Φ₀ : (κ → 𝔸f E) → ℂ} (hΦ₀ : IsSchwartzBruhat Set.univ Φ₀) :
+lemma New.SiegelWeil.exists_mixedValue_eq_gaussian_mul [WeilData E] [DecidableEq κ]
+    {Φ₀ : (κ → 𝔸f E) → ℂ} (hΦ₀ : IsSchwartzBruhat Set.univ Φ₀) :
     ∃ f : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ)), ∀ x : κ → 𝔸 E,
       mixedValue (stdSpace E κ) (hyperbolicSplitting E Unit) (replicateCol Unit x) f =
         cexp (-∑ v : InfinitePlace E, ((star x ⬝ᵥ x).1 v).re) * Φ₀ fun i : κ ↦ (x i).2 := by
@@ -617,8 +612,7 @@ components at the infinite places, `z.2` at the finite ones), is the product ove
 components `t` of `z` of `𝐞 (α t)` times a Gaussian integral over `ℂⁿ`, times the integral over the
 finite adelic vectors. Here `α` at an infinite place `v` is read as the real part of its embedding
 `Φ v α` of the CM type. -/
-lemma New.integral_gaussian_mul_stdAddChar {E κ : Type} [Field E] [CMType E]
-    [Fintype κ] (Φ₀ : LocallyConstant (κ → 𝔸f E) NNReal) (α : E)
+lemma New.integral_gaussian_mul_stdAddChar (Φ₀ : LocallyConstant (κ → 𝔸f E) NNReal) (α : E)
     (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) :
     ∫ x : κ → 𝔸 E, cexp (-∑ v : InfinitePlace E, ((star x ⬝ᵥ x).1 v).re) *
         Φ₀ (fun i : κ ↦ (x i).2) *
@@ -654,8 +648,8 @@ a level `K` (an open subgroup of the stabilizer `K₀` of the standard lattice) 
 adelic group, left invariant under the rational points `Γ`. Its class sum is the index
 `stdLevelIndex K = [K₀ : K]` times its integral over the adelic quotient, for the measure
 `quotMeasure`. -/
-lemma New.classSum_eq_mul_integral {E κ : Type} [Field E] [CMType E] [Fintype κ] [DecidableEq κ]
-    (K : Subgroup (Gf E κ)) [hK : IsLevel K] {c : Gf E κ → ℝ}
+lemma New.classSum_eq_mul_integral [DecidableEq κ] (K : Subgroup (Gf E κ)) [hK : IsLevel K]
+    {c : Gf E κ → ℝ}
     (left : (stdSpace E κ).Γ.FixesLeft fun h : G E 1 ↦ c h.2)
     (right : ∀ k ∈ K, ∀ x : Gf E κ, c (x * k) = c x) :
     classSum stdRatPoints K c =
@@ -668,22 +662,16 @@ lemma New.classSum_eq_mul_integral {E κ : Type} [Field E] [CMType E] [Fintype �
   exact Space.classIntegral_eq_integral ⟨h_left, Subgroup.isOpen_mono h_level hK.isOpen⟩ K
 
 open scoped Classical in
-/-- **Vectors of one norm.** Let `n = card κ ≥ 3`, let `K` be a level (an open subgroup of the
-stabilizer of `Ôⁿ` in the finite adelic unitary group), `Φ₀ ≥ 0` locally constant, `K`-invariant and
-of compact support, and `α ∈ E⁺` totally positive. The sum of `Φ₀(h⁻¹ x)` over the `x ∈ Eⁿ` with
-`x* x = α` converges. Its class sum of level `K` (the sum over the classes, weighted by the inverse
-orders of their automorphism groups) is the class sum of `1` times `|D_E|^(1/4)`, times the factors
-`πⁿ τ(α)^(n-1) / (n-1)!` over the infinite places (where `τ = Φ v` is the embedding of the CM type
-at the place `v`), times the density `New.normDensity` of `Φ₀` at `α`. That density is the integral
-of `Φ₀(x) ψ_f(z (x* x - α) / 2)` over the finite vectors `x` and the self-adjoint finite adeles `z`,
-with the codifferent of volume `1` and `Ô` of volume `volÔ E`.
-
-This is Siegel's formula for the mean number of vectors of given norm (Weil's Siegel–Weil formula
-for one vector, value by value), for the definite form `x* x` of rank at least 3 over a CM field. -/
-lemma New.classSum_eq_mul_normDensity {E κ : Type} [Field E] [CMType E] [WeilData E] [Fintype κ]
-    [DecidableEq κ] (h_card : 3 ≤ card κ) (K : Subgroup (Gf E κ)) [hK : IsLevel K]
-    (Φ₀ : LocallyConstant (κ → 𝔸f E) NNReal)
-    (hΦ₀_inv : ∀ k ∈ K, ∀ x : κ → 𝔸f E, Φ₀ ((k : Matrix κ κ (𝔸f E)) *ᵥ x) = Φ₀ x)
+/-- The quotient-integral form of `New.classSum_eq_mul_normDensity`, without a level `K`. Let
+`n = card κ ≥ 3`, let `Φ₀ : (κ → 𝔸f E) → ℝ≥0` be locally constant and of compact support, and let
+`α ∈ E` be self-adjoint and totally positive. For `h : Gf E κ` and `x : κ → E`, set
+`σ h x = Φ₀ (h⁻¹ *ᵥ x)` when `star x ⬝ᵥ x = α` and `0` otherwise. Then `σ h` is summable for every
+`h`, the sum `g ↦ ∑' x, σ g.2 x` on `G E 1` is left-invariant under `(stdSpace E κ).Γ`, and its
+integral over `(stdSpace E κ).quotMeasure` equals the total volume of `quotMeasure` times
+`√√|NumberField.discr E|` times `∏ v, π ^ n / (n - 1)! * (Φ v α).re ^ (n - 1)` (over all infinite
+places `v` of `E`, where `Φ v` is the embedding of the CM type at `v`) times `normDensity Φ₀ α`. -/
+private lemma integral_tsum_norm_eq_mul_normDensity [WeilData E] [DecidableEq κ]
+    (h_card : 3 ≤ card κ) (Φ₀ : LocallyConstant (κ → 𝔸f E) NNReal)
     (hΦ₀ : HasCompactSupport Φ₀) {α : E} (hα : star α = α)
     (hα_pos : ∀ v : InfinitePlace E, 0 < (Φ v α).re) :
     let σ (h : Gf E κ) (x : κ → E) : NNReal :=
@@ -691,11 +679,15 @@ lemma New.classSum_eq_mul_normDensity {E κ : Type} [Field E] [CMType E] [WeilDa
         Φ₀ (((h⁻¹ : Gf E κ) : Matrix κ κ (𝔸f E)) *ᵥ fun i : κ ↦ (x i : 𝔸f E))
       else 0
     (∀ h : Gf E κ, Summable (σ h)) ∧
-    ((classSum stdRatPoints K fun h : Gf E κ ↦ (∑' x : κ → E, σ h x : NNReal) : ℝ) : ℂ) =
-      (classSum stdRatPoints K 1 * √√|NumberField.discr E| *
-        ∏ v : InfinitePlace E,
-          π ^ card κ / (card κ - 1)! * (Φ v α).re ^ (card κ - 1) : ℝ) *
-        normDensity Φ₀ α := by
+    ((stdSpace E κ).Γ.FixesLeft fun h : G E (1 : κ → ℤˣ) ↦
+      ((∑' ξ : κ → E, σ h.2 ξ : NNReal) : ℝ)) ∧
+    ∫ h : G E (1 : κ → ℤˣ), ((∑' ξ : κ → E, σ h.2 ξ : NNReal) : ℂ)
+        ∂(stdSpace E κ).quotMeasure =
+      (stdSpace E κ).quotMeasure.real Set.univ *
+        (√√|NumberField.discr E| *
+          ((∏ v : InfinitePlace E,
+              π ^ card κ / (card κ - 1)! * (Φ v α).re ^ (card κ - 1) : ℝ) *
+            normDensity Φ₀ α)) := by
   -- Take the Fourier coefficient at `α` of the Siegel–Weil formula for one vector, applied to `Φ₀`
   -- times the Gaussian, and compute the integrals at the real places.
   intro σ
@@ -734,7 +726,13 @@ lemma New.classSum_eq_mul_normDensity {E κ : Type} [Field E] [CMType E] [WeilDa
     · simp [hξ, σ]
   have σ_summable (h : G E (1 : κ → ℤˣ)) : Summable fun ξ : κ → E ↦ (σ h.2 ξ : ℂ) := by
     simpa only [h_value, summable_mul_left_iff hc] using h_summable h
-  refine ⟨fun h ↦ mod_cast σ_summable (1, h), ?_⟩
+  have h_coe (h : Gf E κ) : ((∑' ξ : κ → E, σ h ξ : NNReal) : ℂ) = ∑' ξ : κ → E, (σ h ξ : ℂ) := by
+    norm_cast
+  have sum_left : (stdSpace E κ).Γ.FixesLeft fun h : G E (1 : κ → ℤˣ) ↦
+      ((∑' ξ : κ → E, σ h.2 ξ : NNReal) : ℝ) := fun γ₀ hγ₀ h ↦ by
+    simpa only [← ofReal_inj, h_coe, h_value, tsum_mul_left, mul_right_inj' hc]
+      using h_left γ₀ hγ₀ h
+  refine ⟨fun h ↦ mod_cast σ_summable (1, h), sum_left, ?_⟩
   let C : ℝ := ∏ v : InfinitePlace E, π ^ card κ / (card κ - 1)! * (Φ v α).re ^ (card κ - 1)
   -- `∫ gauss v` is `πⁿ` times Laplace's integral with `k = n - 1` at `(Φ v α).re`.
   have h_real : ∫ z, P z ∂volume.prod volume = c * (C * normDensity Φ₀ α) := by
@@ -745,17 +743,44 @@ lemma New.classSum_eq_mul_normDensity {E κ : Type} [Field E] [CMType E] [WeilDa
       integral_fintype_prod_volume_eq_prod]
     simp [h_gauss, c, C, prod_mul_distrib, ← Complex.exp_sum]
     ring
-  have h_int : ∫ h : G E (1 : κ → ℤˣ), ∑' ξ : κ → E, (σ h.2 ξ : ℂ) ∂(stdSpace E κ).quotMeasure =
-      (stdSpace E κ).quotMeasure.real Set.univ * (√√|discr E| * (C * normDensity Φ₀ α)) := by
-    simp only [h_value, tsum_mul_left, integral_const_mul] at h_mean
-    rwa [h_real, mul_left_comm _ c, mul_left_comm _ c, mul_right_inj' hc] at h_mean
+  simp only [h_value, tsum_mul_left, integral_const_mul] at h_mean
+  simp_rw [h_coe]
+  rwa [h_real, mul_left_comm _ c, mul_left_comm _ c, mul_right_inj' hc] at h_mean
+
+open scoped Classical in
+/-- **Vectors of one norm.** Let `n = card κ ≥ 3`, let `K` be a level (an open subgroup of the
+stabilizer of `Ôⁿ` in the finite adelic unitary group), `Φ₀ ≥ 0` locally constant, `K`-invariant and
+of compact support, and `α ∈ E⁺` totally positive. The sum of `Φ₀(h⁻¹ x)` over the `x ∈ Eⁿ` with
+`x* x = α` converges. Its class sum of level `K` (the sum over the classes, weighted by the inverse
+orders of their automorphism groups) is the class sum of `1` times `|D_E|^(1/4)`, times the factors
+`πⁿ τ(α)^(n-1) / (n-1)!` over the infinite places (where `τ = Φ v` is the embedding of the CM type
+at the place `v`), times the density `New.normDensity` of `Φ₀` at `α`. That density is the integral
+of `Φ₀(x) ψ_f(z (x* x - α) / 2)` over the finite vectors `x` and the self-adjoint finite adeles `z`,
+with the codifferent of volume `1` and `Ô` of volume `volÔ E`.
+
+This is Siegel's formula for the mean number of vectors of given norm (Weil's Siegel–Weil formula
+for one vector, value by value), for the definite form `x* x` of rank at least 3 over a CM field. -/
+lemma New.classSum_eq_mul_normDensity [WeilData E] [DecidableEq κ] (h_card : 3 ≤ card κ)
+    (K : Subgroup (Gf E κ)) [hK : IsLevel K]
+    (Φ₀ : LocallyConstant (κ → 𝔸f E) NNReal)
+    (hΦ₀_inv : ∀ k ∈ K, ∀ x : κ → 𝔸f E, Φ₀ ((k : Matrix κ κ (𝔸f E)) *ᵥ x) = Φ₀ x)
+    (hΦ₀ : HasCompactSupport Φ₀) {α : E} (hα : star α = α)
+    (hα_pos : ∀ v : InfinitePlace E, 0 < (Φ v α).re) :
+    let σ (h : Gf E κ) (x : κ → E) : NNReal :=
+      if star x ⬝ᵥ x = α then
+        Φ₀ (((h⁻¹ : Gf E κ) : Matrix κ κ (𝔸f E)) *ᵥ fun i : κ ↦ (x i : 𝔸f E))
+      else 0
+    (∀ h : Gf E κ, Summable (σ h)) ∧
+    ((classSum stdRatPoints K fun h : Gf E κ ↦ (∑' x : κ → E, σ h x : NNReal) : ℝ) : ℂ) =
+      (classSum stdRatPoints K 1 * √√|NumberField.discr E| *
+        ∏ v : InfinitePlace E,
+          π ^ card κ / (card κ - 1)! * (Φ v α).re ^ (card κ - 1) : ℝ) *
+        normDensity Φ₀ α := by
+  intro σ
+  obtain ⟨h_summable, sum_left, h_int⟩ :=
+    integral_tsum_norm_eq_mul_normDensity h_card Φ₀ hΦ₀ hα hα_pos
+  refine ⟨h_summable, ?_⟩
   -- Class sums are integrals over the quotient, up to the index of `K`.
-  have h_coe (h : Gf E κ) : ((∑' ξ : κ → E, σ h ξ : NNReal) : ℂ) = ∑' ξ : κ → E, (σ h ξ : ℂ) := by
-    norm_cast
-  have sum_left : (stdSpace E κ).Γ.FixesLeft fun h : G E (1 : κ → ℤˣ) ↦
-      ((∑' ξ : κ → E, σ h.2 ξ : NNReal) : ℝ) := fun γ₀ hγ₀ h ↦ by
-    simpa only [← ofReal_inj, h_coe, h_value, tsum_mul_left, mul_right_inj' hc]
-      using h_left γ₀ hγ₀ h
   have σ_right (k : Gf E κ) (h_mem : k ∈ K) (h : Gf E κ) : σ (h * k) = σ h := by
     have h_inv (x : κ → 𝔸f E) : Φ₀ ((k : Matrix κ κ (𝔸f E))⁻¹ *ᵥ x) = Φ₀ x := by
       simpa using hΦ₀_inv k⁻¹ (K.inv_mem h_mem) x
@@ -764,8 +789,8 @@ lemma New.classSum_eq_mul_normDensity {E κ : Type} [Field E] [CMType E] [WeilDa
       ((∑' ξ : κ → E, σ (h * k) ξ : NNReal) : ℝ) = (∑' ξ : κ → E, σ h ξ : NNReal) := by
     rw [σ_right k h_mem h]
   rw [classSum_eq_mul_integral K sum_left sum_right,
-    classSum_eq_mul_integral K (c := 1) (by simp) (by simp)]
-  simp [← integral_complex_ofReal, h_coe, h_int, C, mul_assoc]
+    classSum_eq_mul_integral K (c := 1) (by simp) (by simp), ofReal_mul, ← integral_complex_ofReal]
+  simpa [σ, mul_assoc] using congrArg ((stdLevelIndex K : ℂ) * ·) h_int
 
 end OneVector
 
@@ -775,12 +800,13 @@ section MassRatio
 
 open NumberField Real MeasureTheory Set New stdLattice Matrix
 
+variable (E : Type) [Field E] [CMType E] [WeilData E]
+
 /-- Siegel's formula for the vectors of norm `1` in `L = Ô^(j+1)`, `j ≥ 2`: `mass_j` is `mass_{j+1}`
 times `|D_E|^(1/4) (π^(j+1) / j!)^f` times the density of the indicator of `L` at `1` (see
 `New.normDensity`). Here `mass_j` is the mass of the genus of `O_E^j`, `f` is the number of
 infinite places and `rd_E` the root discriminant, so `|D_E| = (rd_E^f)²`. -/
-lemma New.mass_eq_mass_succ_mul_normDensity (E : Type) [Field E] [CMType E] [WeilData E] {j : ℕ}
-    (hj : 2 ≤ j) :
+lemma New.mass_eq_mass_succ_mul_normDensity {j : ℕ} (hj : 2 ≤ j) :
     (mass E j : ℂ) = mass E (j + 1) * √√((rootDiscr E ^ Core.numInfPlaces E) ^ 2) *
       (π ^ (j + 1) / j.factorial) ^ Core.numInfPlaces E *
       normDensity ((stdLattice E (Fin j ⊕ Unit) : Set (Fin j ⊕ Unit → 𝔸f E)).indicator 1) 1 := by
@@ -808,12 +834,13 @@ lemma New.mass_eq_mass_succ_mul_normDensity (E : Type) [Field E] [CMType E] [Wei
   rw [h_classSum, show ⇑χ = L.indicator 1 from rfl] at formula
   simpa [L, classSum_stdRatPoints_eq_mass, abs_discr_eq_rootDiscr_pow, div_pow] using formula
 
+variable {E} in
 /-- The density of the indicator of `L = Ôⁿ` at `1` (`New.normDensity`) is close to
 `vol L = volÔ E ^ n`, with `volÔ E` the measure of `Ô`: if it is `x · vol L ≠ 0`, then
 `|x - 1| ≤ 2^(-u-1)`, for `n ≥ 4 u + 12` and `8 f ≤ 2^u`, with `f` the number of infinite
 places. -/
-lemma New.norm_sub_one_le_of_normDensity_eq {E n : Type} [Field E] [CMType E] [WeilData E]
-    [Fintype n] {u : ℕ} (hu : 8 * Core.numInfPlaces E ≤ 2 ^ u) (hn : 4 * u + 12 ≤ Fintype.card n)
+lemma New.norm_sub_one_le_of_normDensity_eq {n : Type} [Fintype n] {u : ℕ}
+    (hu : 8 * Core.numInfPlaces E ≤ 2 ^ u) (hn : 4 * u + 12 ≤ Fintype.card n)
     {x : ℂ} (x_ne : x ≠ 0)
     (hx : normDensity ((stdLattice E n : Set (n → 𝔸f E)).indicator 1) 1 =
       x * volÔ E ^ Fintype.card n) :
@@ -867,8 +894,8 @@ lemma New.norm_sub_one_le_of_normDensity_eq {E n : Type} [Field E] [CMType E] [W
 `O_E^(j+1)` and `O_E^j`, is `f log (rd_E^(j+1/2) j! / (2π)^(j+1))` up to `2 / 2^u`, for
 `j ≥ 4 u + 12` and `8 f ≤ 2^u`. Here `f` is the number of infinite places and `rd_E` the root
 discriminant. This is an approximate form of the mass formula for unitary groups (Shimura 1997). -/
-lemma New.abs_log_mass_ratio_sub_le (E : Type) [Field E] [CMType E] [WeilData E] (j u : ℕ)
-    (hu : 8 * Core.numInfPlaces E ≤ 2 ^ u) (hj : 4 * u + 12 ≤ j) :
+lemma New.abs_log_mass_ratio_sub_le (j u : ℕ) (hu : 8 * Core.numInfPlaces E ≤ 2 ^ u)
+    (hj : 4 * u + 12 ≤ j) :
     |log (mass E (j + 1)) - log (mass E j) - Core.numInfPlaces E *
       ((j + 1 / 2) * log (rootDiscr E) + log j.factorial - (j + 1) * log (2 * π))| ≤
       2 / 2 ^ u := by
