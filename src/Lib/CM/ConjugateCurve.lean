@@ -294,6 +294,11 @@ variable {d d' : ℕ} {C D : CMLattice d} {C' D' : CMLattice d'} {a : ℂ} [Prim
 
 /-! ### Conjugate isogenies -/
 
+section ConjugateIsogeny
+
+variable {N : ℕ} (hC : C'.a₁ = σ C.a₁) (hD : D'.a₁ = σ D.a₁) (ha : C.IsIsogeny D.periodPair a N)
+include hC hD ha
+
 /-- Let `σ` be an automorphism of `ℂ` over `ℚ(√-d)`, with `d` a prime `≡ 7 (mod 8)`. Let `a` be an
 isogeny from `C` to `D` of degree `N`, that is `a Λ_C ⊆ Λ_D` and `|a|² area C = N area D`. Let `C'`,
 `D'` be CM data for any `d'` whose invariants `a₁` (square roots of `12 ℘(t)`) are the
@@ -303,8 +308,7 @@ lattice) of degrees `2 N`, `N`, corresponding to the sections `D.σ (a * z) ^ 2`
 `a` takes the point `t` of `C` to a period of `D`. The series of `B` is `(θ' / σ θ) ^ N` (see
 `New.thetaQuotient`) times the conjugate series of `D.θ (a * z)`. And `A / B ^ 2` is
 `D'.σ ^ 2 / D'.θ ^ 2` taken at `σ a * z`. -/
-lemma exists_conj_isogeny_sections {N : ℕ} (hC : C'.a₁ = σ C.a₁)
-    (hD : D'.a₁ = σ D.a₁) (ha : C.IsIsogeny D.periodPair a N) :
+lemma exists_conj_isogeny_sections :
     ∃ A ∈ C'.sections (2 * N), ∃ B ∈ C'.sections N,
       A 0 = 0 ∧
       B 0 = 1 ∧
@@ -344,8 +348,7 @@ lemma exists_conj_isogeny_sections {N : ℕ} (hC : C'.a₁ = σ C.a₁)
 `a * conj a * area C = N * area D`), and let the invariants `a₁` of `C'`, `D'` be the
 `σ`-conjugates of those of `C`, `D`, for `σ` an automorphism of `ℂ` over `ℚ(√-d)`. Then `σ a`
 takes periods of `C'` to periods of `D'`. -/
-lemma conj_isogeny_mul_mem_lattice {N : ℕ} (hC : C'.a₁ = σ C.a₁)
-    (hD : D'.a₁ = σ D.a₁) (ha : C.IsIsogeny D.periodPair a N) {l : ℂ} (hl : l ∈ C'.Λ) :
+lemma conj_isogeny_mul_mem_lattice {l : ℂ} (hl : l ∈ C'.Λ) :
     σ a * l ∈ D'.Λ := by
   -- `hA_per`, `hB_per` are the quasi-periodicity of the sections `A`, `B` of `C'`.
   obtain ⟨A, ⟨-, hA_per⟩, B, ⟨-, hB_per⟩, hA_zero, hB_zero, -, -, h_quot⟩ :=
@@ -360,9 +363,7 @@ lemma conj_isogeny_mul_mem_lattice {N : ℕ} (hC : C'.a₁ = σ C.a₁)
 /-- Let `a` be an isogeny of degree `N` from `C` to `D`, and let the invariants `a₁` of `C'`, `D'`
 be the `σ`-conjugates of those of `C`, `D`. If `σ a` takes the point `t` of order two of `C'` to a
 period of `D'`, then `a` takes the point `t` of `C` to a period of `D`. -/
-lemma mul_t_mem_of_conj_isogeny_mul_t_mem {N : ℕ}
-    (hC : C'.a₁ = σ C.a₁) (hD : D'.a₁ = σ D.a₁) (ha : C.IsIsogeny D.periodPair a N)
-    (ht : σ a * C'.t ∈ D'.Λ) :
+lemma mul_t_mem_of_conj_isogeny_mul_t_mem (ht : σ a * C'.t ∈ D'.Λ) :
     a * C.t ∈ D.Λ := by
   obtain ⟨A, -, B, -, -, -, hA_t, -, h_quot⟩ := exists_conj_isogeny_sections σ hC hD ha
   -- At the period `σ a * C'.t` the function `D'.σ` vanishes and `D'.θ` does not.
@@ -370,6 +371,8 @@ lemma mul_t_mem_of_conj_isogeny_mul_t_mem {N : ℕ}
     simp [theta_eq_zero_iff, add_mem_cancel_left ht, D'.t_notMem]
   have hA_zero : A C'.t = 0 := by simpa [hθ_ne, sigma_eq_zero_iff.2 ht] using h_quot C'.t
   exact hA_t hA_zero
+
+end ConjugateIsogeny
 
 omit [PrimeSevenModEight d] in
 /-- An automorphism of `ℂ` over `K` fixes the elements of `quadInt d`, the image of `𝓞_K` in `ℂ`. -/
