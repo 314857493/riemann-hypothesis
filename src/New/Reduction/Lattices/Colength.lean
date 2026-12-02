@@ -47,19 +47,24 @@ namespace ColengthDvd
 lemma of_le (hMN : M ≤ N) : ColengthDvd M N z := fun _ _ hΦ ↦
   ⟨1, by simp, fun i ↦ by simpa [Matrix.one_apply] using hMN (hΦ i)⟩
 
+section Operations
+
+variable (hMN : ColengthDvd M N z)
+include hMN
+
 /-- Enlarging the target submodule preserves a colength divisibility bound. -/
-lemma mono_right (hMN : ColengthDvd M N z) (hNP : N ≤ P) :
+lemma mono_right (hNP : N ≤ P) :
     ColengthDvd M P z := fun n Φ hΦ ↦
   (hMN n Φ hΦ).imp fun _ ⟨hm_det, hm_mem⟩ ↦ ⟨hm_det, fun i ↦ hNP (hm_mem i)⟩
 
-lemma of_dvd (hMN : ColengthDvd M N z) (hz : z ∣ z') : ColengthDvd M N z' :=
+lemma of_dvd (hz : z ∣ z') : ColengthDvd M N z' :=
   fun n Φ hΦ ↦ (hMN n Φ hΦ).imp fun _ ⟨h_det, h_mem⟩ ↦ ⟨h_det.trans hz, h_mem⟩
 
 /-- Colength bounds multiply along chains. Let `M`, `N`, `P` be submodules of `V`, with no inclusion
 assumed. If every finite family in `M` is carried into `N` by a square matrix whose determinant
 divides `z` (this is `ColengthDvd M N z`), and likewise from `N` into `P` with `a`, then every
 finite family in `M` is carried into `P` by a square matrix whose determinant divides `z * a`. -/
-lemma trans (hMN : ColengthDvd M N z) (hNP : ColengthDvd N P a) :
+lemma trans (hNP : ColengthDvd N P a) :
     ColengthDvd M P (z * a) := by
   intro n Φ hΦ
   -- combine `Φ` by `m` into `N`, then combine the results by `m'` into `P`
@@ -75,7 +80,7 @@ lemma trans (hMN : ColengthDvd M N z) (hNP : ColengthDvd N P a) :
 carried into `N` by a square matrix whose determinant divides `z` (this is `ColengthDvd M N z`). If
 `M'`, `N'` are submodules of `U` such that `f (M') ⊆ M` and every `x ∈ M'` with `f x ∈ N` lies in
 `N'`, then the same holds for `M'`, `N'` and `z`. -/
-lemma comap (hMN : ColengthDvd M N z) (f : U →ₗ[O] V) (hM : M' ≤ M.comap f)
+lemma comap (f : U →ₗ[O] V) (hM : M' ≤ M.comap f)
     (hN : ∀ x ∈ M', f x ∈ N → x ∈ N') : ColengthDvd M' N' z := by
   intro n Φ hΦ
   obtain ⟨m, hm_det, hm_mem⟩ := hMN n (f ∘ Φ) fun k ↦ hM (hΦ k)
@@ -85,7 +90,7 @@ lemma comap (hMN : ColengthDvd M N z) (f : U →ₗ[O] V) (hM : M' ≤ M.comap f
 carried into `N` by a square matrix whose determinant divides `z` (this is `ColengthDvd M N z`). If
 `M'`, `N'` are submodules of `U` such that `M' ⊆ f (M) + N'` and `f (N) ⊆ N'`, then the same holds
 for `M'`, `N'` and `z`. -/
-lemma map (hMN : ColengthDvd M N z) (f : V →ₗ[O] U) (hM' : M' ≤ M.map f ⊔ N')
+lemma map (f : V →ₗ[O] U) (hM' : M' ≤ M.map f ⊔ N')
     (hN : N.map f ≤ N') : ColengthDvd M' N' z := by
   intro n Φ hΦ
   -- Write `Φ k = f (x k) + y k` with `x k ∈ M` and `y k ∈ N'`.
@@ -97,6 +102,8 @@ lemma map (hMN : ColengthDvd M N z) (f : V →ₗ[O] U) (hM' : M' ≤ M.map f �
   -- The combination of the Φ k is f (∑ k, m i k • x k) plus a combination of the y k.
   simpa [← hxy, sum_add_distrib] using
     add_mem (hN (mem_map_of_mem (hm_mem i))) (sum_smul_mem N' (m i) fun k _ ↦ hy k)
+
+end Operations
 
 /-- Let `M`, `N` be submodules of `V` and let the endomorphism `f` keep `M`. If every finite family
 in `M` is carried into `f (M) + a • M` by a square matrix whose determinant divides `z`, and into
