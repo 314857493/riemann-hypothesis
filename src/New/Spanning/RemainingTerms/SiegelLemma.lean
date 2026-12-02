@@ -172,7 +172,7 @@ open scoped Classical in
 basis of `V` over `E`, `a` invertible over `𝔸_f` and `H m` primitive over `Ô` (integral, with an
 integral left inverse); it exists by `exists_isPrimitiveMatrix_mul_finAdeleMatrix`. -/
 @[irreducible]
-def sublatticeBasis {E P σ : Type} [Field E] [NumberField E] [IsCMField E] [Fintype P]
+def sublatticeBasis {E P σ : Type} [Field E] [NumberField E] [Fintype P]
     [Fintype σ] [DecidableEq σ] {L : Matrix σ P (𝔸f E)}
     {H : Matrix P σ (𝔸f E)} (hLH : L * H = 1) (V : Submodule E (σ → E)) :
     {m : Matrix σ (Fin (finrank E V)) (𝔸f E) //
@@ -183,10 +183,12 @@ def sublatticeBasis {E P σ : Type} [Field E] [NumberField E] [IsCMField E] [Fin
     obtain ⟨y, a, hy_inv, hy_span, h_prim⟩ := exists_isPrimitiveMatrix_mul_finAdeleMatrix hLH V rfl
     exact ⟨finAdeleMatrix y * a.val, h_prim, y, a, hy_inv, hy_span, rfl⟩
 
+omit [IsCMField E] in
 lemma isPrimitiveMatrix_mul_sublatticeBasis (hLH : L * H = 1) (V : Submodule E (σ → E)) :
     IsPrimitiveMatrix (Ô E) (H * (sublatticeBasis hLH V).val) :=
   (sublatticeBasis hLH V).property.left
 
+omit [IsCMField E] in
 /-- The chosen basis is `y a`, with the columns of `y` a basis of `V` over `E` and `a` invertible
 over `𝔸_f`. -/
 lemma exists_sublatticeBasis_eq_finAdeleMatrix_mul (hLH : L * H = 1) (V : Submodule E (σ → E)) :
@@ -235,6 +237,7 @@ lemma sublatticeDiscriminant_pos (hLH : L * H = 1) (V : Submodule E (σ → E)) 
 
 end
 
+omit [IsCMField E] in
 /-- The index of `K ∩ M` in `M` (`0` if infinite), where `M` is the `Ô`-span of the columns of
 `Y H m` and `m = New.Filling.sublatticeBasis hLH V` is the basis of the points of `V` that `H`
 makes integral. -/

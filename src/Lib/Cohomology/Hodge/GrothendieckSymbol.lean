@@ -590,24 +590,27 @@ lemma relFreeAb.tmul_mk_congr {V : HodgeTest k ⥤ Type 1} {c : HodgeTest k} {G 
   · simp [relFreeAb.mk_eq_zero hx_mem]
   · rw [h_eq hx_mem]
 
+namespace snocRel
+
+variable {m : ℕ} (t : (witnessed (snocRel k d) m).obj c)
+
 /-- The first d coordinates v of a point (v, x) ∈ 𝔸^d × 𝔸^1 with m witnesses for `snocRel`. -/
-abbrev snocRel.firstPoint {m : ℕ} (t : (witnessed (snocRel k d) m).obj c) :
-    (sqZeroExt ⋙ affineSpace k d).obj c :=
+abbrev firstPoint : (sqZeroExt ⋙ affineSpace k d).obj c :=
   t.val.fst.fst
 
 /-- The last coordinate x of a point (v, x) ∈ 𝔸^d × 𝔸^1 with m witnesses for `snocRel`. -/
-abbrev snocRel.lastPoint {m : ℕ} (t : (witnessed (snocRel k d) m).obj c) :
-    (sqZeroExt ⋙ affineSpace k 1).obj c :=
+abbrev lastPoint : (sqZeroExt ⋙ affineSpace k 1).obj c :=
   t.val.fst.snd
 
 /-- Let t be a point (v, x) with m witnesses for `snocRel`. If x is not unimodular, the last entry
 of each witness is 0, and dropping it gives m witnesses for v. -/
-def snocRel.dropLast {m : ℕ} (t : (witnessed (snocRel k d) m).obj c)
-    (hx : lastPoint t ∉ (unimodular.whisker sqZeroExt).obj c) :
+def dropLast (hx : lastPoint t ∉ (unimodular.whisker sqZeroExt).obj c) :
     (witnessed (jouanolouRel (𝟙 (sqZeroExt ⋙ affineSpace k d))) m).obj c :=
   ⟨(firstPoint t, fun i ↦ ⟨init (t.val.snd i).down⟩), fun i ↦ by
     have h_last : (t.val.snd i).down (last d) = 0 := (t.property i).right.resolve_left hx
     simpa [h_last] using! (sum_univ_castSucc _).symm.trans (t.property i).left⟩
+
+end snocRel
 
 end
 
