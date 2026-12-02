@@ -180,9 +180,10 @@ lemma New.Space.card_le_card_preimage_of_isotropic {E : Type*} [Field E] [CMType
   refine le_trans ?_ (rank_le_card_preimage_of_isotropic (X := X) ?_ ε)
   · simpa [X, ← Matrix.map_mul, Matrix.mul_assoc, hl] using
       Matrix.rank_mul_le_right ((l.map toAdele * V.x.val).map (evalInf w)) X
-  · have h_sign : (stdForm E s).map (evalInf w) = signMatrix s := by simp [signMatrix, stdForm]
-    simp only [X, ← h_sign, ← conjTranspose_map (evalInf w) fun _ ↦ rfl, ← Matrix.map_mul,
-      V.gram_at_point_eq_map, h_iso, Matrix.map_zero, map_zero]
+  · dsimp only [X]
+    rw [Matrix.mul_assoc, conjTranspose_map_evalInf_mul_signMatrix_mul, ← Matrix.mul_assoc,
+      V.gram_at_point_eq_map, h_iso]
+    simp
 
 /-- Let `k` be a left invertible `n × p` matrix over `E` whose columns span an isotropic subspace of
 `V`, that is, `kᴴ J k = 0` for the Gram matrix `J`. Then `k` is the frame `D.k` of a splitting `D`
@@ -384,8 +385,7 @@ lemma exists_mem_maxCompact_mul_eq_of_isotropic {X Y : Matrix n p (𝔸 E)}
   have inf_iso {Z : Matrix n p (𝔸 E)} (hZ : Zᴴ * stdForm E s * Z = 0)
       (w : NumberField.InfinitePlace E) :
       (Z.map (evalInf w))ᴴ * signMatrix s * Z.map (evalInf w) = 0 := by
-    have hs : (stdForm E s).map (evalInf w) = signMatrix s := by simp [stdForm, signMatrix]
-    rw [← hs, ← conjTranspose_map (evalInf w) (fun _ ↦ rfl), ← Matrix.map_mul, ← Matrix.map_mul, hZ]
+    rw [Matrix.mul_assoc, conjTranspose_map_evalInf_mul_signMatrix_mul, ← Matrix.mul_assoc, hZ]
     simp
   have fin_iso {Z : Matrix n p (𝔸 E)} (hZ : Zᴴ * stdForm E s * Z = 0) :
       (Z.map fin)ᴴ * Z.map fin = 0 := by
