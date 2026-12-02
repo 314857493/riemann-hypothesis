@@ -158,23 +158,29 @@ the Taylor series of `C.translatedY`. -/
 noncomputable def insepDegree (α : ℂ) : ℕ∞ :=
   C.reducedOrder (rescale (ιₚ α) (taylorVia ιₚ C.translatedY))
 
+section QuadIntRescale
+
+variable {α : ℂ} (hα : α ∈ quadInt d)
+include hα
+
 /-- For `α` in the ring of integers `quadInt d` of `ℚ(√-d)`, the series `y(α z)` lies in
 `C.integralSeriesRing = 𝒪[[y]]`, where `y` is the Taylor series of `C.translatedY`. -/
-lemma rescale_translatedY_mem_of_mem_quadInt {α : ℂ} (hα : α ∈ quadInt d) :
+lemma rescale_translatedY_mem_of_mem_quadInt :
     rescale (ιₚ α) (taylorVia ιₚ C.translatedY) ∈ C.integralSeriesRing := by
   obtain ⟨ν, hν⟩ := exists_isIsogeny_of_mul_mem_lattice (C.mul_mem_of_quadInt hα)
   exact C.rescale_translatedY_mem_integralSeriesRing hν
 
 /-- For `α` in the ring of integers `quadInt d` and `f ∈ C.integralSeriesRing = 𝒪[[y]]`, the reduced
 order of `f(α z)` is the reduced order of `f` times `o(α) = C.insepDegree α`. -/
-lemma reducedOrder_rescale {α : ℂ} (hα : α ∈ quadInt d) {f : ℂ_[p]⟦X⟧}
-    (hf : f ∈ C.integralSeriesRing) :
+lemma reducedOrder_rescale {f : ℂ_[p]⟦X⟧} (hf : f ∈ C.integralSeriesRing) :
     C.reducedOrder (rescale (ιₚ α) f) = C.reducedOrder f * C.insepDegree α := by
   obtain ⟨g, rfl⟩ := C.mem_integralSeriesRing.1 hf
   have hy₀ := C.constantCoeff_taylorVia_translatedY (p := p)
   rw [rescale_subst hy₀, reducedOrder_subst_translatedY, insepDegree,
     C.reducedOrder_subst (C.rescale_translatedY_mem_of_mem_quadInt hα)
       ((constantCoeff_rescale ..).trans hy₀)]
+
+end QuadIntRescale
 
 /-- The inseparable degree is multiplicative on the ring of integers `quadInt d`. -/
 lemma insepDegree_mul {α β : ℂ} (hα : α ∈ quadInt d) (hβ : β ∈ quadInt d) :
