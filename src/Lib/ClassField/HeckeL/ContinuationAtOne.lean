@@ -212,17 +212,22 @@ variable [PlaceEmbedding K] {n : InfinitePlace K → ℤ} {S : Set (FinPlace K)}
 
 attribute [local fun_prop] Continuous.rpow_const
 
-private lemma isOpen_ker (hψ : IsHeckeOfType ψ n) : ψ.ker.IsOpen := hψ.left
+section Basic
+
+variable (hψ : IsHeckeOfType ψ n)
+include hψ
+
+private lemma isOpen_ker : ψ.ker.IsOpen := hψ.left
 
 /-- The defining identity of `IsHeckeOfType ψ n` at `x ∈ Kˣ`. -/
-private lemma apply_principalIdele_mul_prod_eq_one (hψ : IsHeckeOfType ψ n) (x : Kˣ) :
+private lemma apply_principalIdele_mul_prod_eq_one (x : Kˣ) :
     (ψ (principalIdele x) : ℂ) * ∏ w : InfinitePlace K, (Φ w x.val / ‖Φ w x‖) ^ n w = 1 :=
   hψ.right x
 
 /-- Let `ψ` satisfy `IsHeckeOfType ψ n`: its kernel is open, and
 `ψ x * ∏ w, (Φ w x / ‖Φ w x‖) ^ n w = 1` for `x ∈ Kˣ`. Then `ψ x` has absolute value one for
 every finite idele `x`. -/
-lemma norm_eq_one (hψ : IsHeckeOfType ψ n) (x : (𝔸f K)ˣ) : ‖(ψ x).val‖ = 1 := by
+lemma norm_eq_one (x : (𝔸f K)ˣ) : ‖(ψ x).val‖ = 1 := by
   -- The kernel `H` of `|ψ|` is open and contains `K^×`, so has finite index
   -- (`finiteIndex_idele_subgroup_of_isOpen`): `|ψ x|` is a nonnegative real root of unity.
   let H : Subgroup (𝔸f K)ˣ := (normHom.toMonoidHom.comp (Units.coeHom ℂ)).ker.comap ψ
@@ -235,12 +240,12 @@ lemma norm_eq_one (hψ : IsHeckeOfType ψ n) (x : (𝔸f K)ˣ) : ‖(ψ x).val�
   have h_pow : ‖(ψ x : ℂ)‖ ^ H.index = 1 := by simpa [H] using H.pow_index_mem x
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) h_index.index_ne_zero).mp h_pow
 
-lemma norm_heckeCoeff_le (hψ : IsHeckeOfType ψ n) (v : FinPlace K) : ‖heckeCoeff ψ S v‖ ≤ 1 := by
+lemma norm_heckeCoeff_le (v : FinPlace K) : ‖heckeCoeff ψ S v‖ ≤ 1 := by
   rw [← hψ.norm_eq_one (locIdele v (uniformizer v))]
   exact norm_indicator_le_norm_self (fun w : FinPlace K ↦ (ψ (locIdele w (uniformizer w)) : ℂ)) v
 
 /-- The `d`-th power of a Hecke character of type `n` is a Hecke character of type `d • n`. -/
-lemma pow (hψ : IsHeckeOfType ψ n) (d : ℕ) : IsHeckeOfType (ψ ^ d) (d • n) := by
+lemma pow (d : ℕ) : IsHeckeOfType (ψ ^ d) (d • n) := by
   have h_ker_le : ψ.ker ≤ (ψ ^ d).ker := fun y hy ↦ by simp [MonoidHom.mem_ker.mp hy]
   refine ⟨Subgroup.isOpen_mono h_ker_le hψ.isOpen_ker, fun x ↦ ?_⟩
   -- Raise the defining identity of `ψ` to the power `d`.
@@ -248,7 +253,7 @@ lemma pow (hψ : IsHeckeOfType ψ n) (d : ℕ) : IsHeckeOfType (ψ ^ d) (d • n
     congrArg (· ^ d) (hψ.apply_principalIdele_mul_prod_eq_one x)
 
 /-- Over a CM field, a Hecke character of nonzero type `n` is nontrivial. -/
-lemma ne_one (hψ : IsHeckeOfType ψ n) [IsCMField K] (hn : n ≠ 0) : ψ ≠ 1 := by
+lemma ne_one [IsCMField K] (hn : n ≠ 0) : ψ ≠ 1 := by
   -- If `ψ = 1`, the function `F y = ∏ (y u / ‖y u‖) ^ n u` on `∏ ℂ` is `1` on the dense set of
   -- nonzero elements of `K`, so also at a point `y₀` of continuity; but we can arrange `F y₀ = -1`.
   rintro rfl
@@ -272,7 +277,7 @@ lemma ne_one (hψ : IsHeckeOfType ψ n) [IsCMField K] (hn : n ≠ 0) : ψ ≠ 1 
 open HeightOneSpectrum UniqueFactorizationMonoid in
 /-- Let `ψ` satisfy `IsHeckeOfType ψ n`. The values `heckeCoeff ψ S` at the primes extend to a
 completely multiplicative function `χ` on the ideals of `𝓞 K` with `χ ⊥ = 0` and `‖χ I‖ ≤ 1`. -/
-lemma exists_monoidHom_asIdeal_eq_heckeCoeff (hψ : IsHeckeOfType ψ n) (S : Set (FinPlace K)) :
+lemma exists_monoidHom_asIdeal_eq_heckeCoeff (S : Set (FinPlace K)) :
     ∃ χ : Ideal (𝓞 K) →* ℂ, χ ⊥ = 0 ∧
       (∀ w : FinPlace K, χ w.asIdeal = heckeCoeff ψ S w) ∧ ∀ I : Ideal (𝓞 K), ‖χ I‖ ≤ 1 := by
   let χ : Ideal (𝓞 K) →* ℂ :=
@@ -302,7 +307,7 @@ Then for real `s > 1` the function `f x * ψ x * |x| ^ s` is integrable, with in
 `eulerProd (heckeCoeff ψ S) s * μ (Ô^× ∩ V)`, where `|x| = finIdeleAbs x` and
 `eulerProd (heckeCoeff ψ S) s` is the partial Euler product `∏_{v ∉ S} (1 - ψ(ϖ_v) q_v^(-s))⁻¹`,
 with `ϖ_v` the chosen uniformiser and `q_v` the norm of `v`. -/
-lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul (hψ : IsHeckeOfType ψ n)
+lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul
     (S : Set (FinPlace K)) (f : (𝔸f K)ˣ → ℂ) (V : Set (𝔸f K)ˣ) (μ : Measure (𝔸f K)ˣ)
     [μ.IsHaarMeasure] (hV : IsOpen V) (hV_one : 1 ∈ V)
     (h_supp : ∀ x : (𝔸f K)ˣ, f x ≠ 0 →
@@ -370,7 +375,7 @@ conditions: it vanishes unless `x` is integral outside `S` and a unit at the pla
 integral ideles depends only on their components at `S`. Then `μ (Ô^× ∩ V) ≠ 0`, and for every real
 `s > 1` the function `f x * ψ x * |x| ^ s` is `μ`-integrable with integral
 `eulerProd (heckeCoeff ψ S) s * μ (Ô^× ∩ V)`. -/
-lemma tate_integral (hψ : IsHeckeOfType ψ n) (S : Set (FinPlace K)) (f : (𝔸f K)ˣ → ℂ)
+lemma tate_integral (S : Set (FinPlace K)) (f : (𝔸f K)ˣ → ℂ)
     (V : Set (𝔸f K)ˣ) (μ : Measure (𝔸f K)ˣ) [μ.IsHaarMeasure] (hV : IsOpen V) (hV_one : 1 ∈ V)
     (h_supp : ∀ x : (𝔸f K)ˣ, f x ≠ 0 →
       (∀ w : FinPlace K, w ∉ S → v (x.val w) ≤ 1) ∧ ∀ w : FinPlace K, w ∈ S → v (x.val w) = 1)
@@ -384,6 +389,8 @@ lemma tate_integral (hψ : IsHeckeOfType ψ n) (S : Set (FinPlace K)) (f : (𝔸
             eulerProd (heckeCoeff ψ S) s * μ.real ((idelesUnitOff ∅ : Subgroup (𝔸f K)ˣ) ∩ V) :=
   ⟨measureReal_idelesUnitOff_empty_inter_ne_zero μ hV hV_one,
     hψ.integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul S f V μ hV hV_one h_supp h_units h_local⟩
+
+end Basic
 
 open InfinitePlace Pi in
 /-- The embedding `Φ w : K →+* ℂ` that `PlaceEmbedding K` chooses at the infinite place `w` extends

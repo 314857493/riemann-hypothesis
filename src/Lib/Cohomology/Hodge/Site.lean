@@ -309,11 +309,18 @@ A ⊕ M. -/
 abbrev HodgeH.scale : HodgeH N q →+ HodgeH N q :=
   H.map hodgeCoeff (HodgeTest.scaleModule t (HodgeTest.sqZeroExt ⋙ N)) q
 
+namespace HodgeTest
+
+section Away
+
+variable (g : A) (h_loc : (Submonoid.powers g).IsLocalizationMap f) (Z : HodgeTest k)
+
+include h_loc
+
 /-- Let `f : A → B` be a localisation of `k`-algebras at the powers of `g`. Then a morphism of
 pairs out of `(B, B^ι)` is determined by its composite with the morphism `(A, A^ι) → (B, B^ι)`
 induced by `f`. -/
-private lemma HodgeTest.injective_withIndex_map_comp_of_away (g : A)
-    (h_loc : (Submonoid.powers g).IsLocalizationMap f) (Z : HodgeTest k) :
+private lemma injective_withIndex_map_comp_of_away :
     Injective fun y : (withIndex ι).obj B ⟶ Z ↦ (withIndex ι).map f ≫ y := by
   let : Algebra A B := f.hom.toAlgebra
   have : Away g B := ⟨h_loc⟩
@@ -332,8 +339,7 @@ private lemma HodgeTest.injective_withIndex_map_comp_of_away (g : A)
 finite index set ι, and `withIndex ι` sends A to (A, A^ι). Let f : A → B be a map of k-algebras that
 is a localisation at the powers of g. Then any morphism of pairs φ : (A, A^ι) → Z whose algebra map
 φ.1 sends g to a unit factors uniquely through the morphism (A, A^ι) → (B, B^ι) induced by f. -/
-lemma HodgeTest.existsUnique_lift_away (g : A) (h_loc : (Submonoid.powers g).IsLocalizationMap f)
-    (Z : HodgeTest k) (φ : (withIndex ι).obj A ⟶ Z) (hg : IsUnit (φ.1 g)) :
+lemma existsUnique_lift_away (φ : (withIndex ι).obj A ⟶ Z) (hg : IsUnit (φ.1 g)) :
     ∃! y : (withIndex ι).obj B ⟶ Z, (withIndex ι).map f ≫ y = φ := by
   -- A morphism out of `(B, B^ι)` is an algebra map with the images of the basis vectors. The
   -- algebra map is fixed by the universal property of the localisation, and `f` preserves the
@@ -350,6 +356,10 @@ lemma HodgeTest.existsUnique_lift_away (g : A) (h_loc : (Submonoid.powers g).IsL
       exact semilinearOfBasis_single _ _ i
   exact (injective_withIndex_map_comp_of_away f g h_loc Z).existsUnique_of_mem_range
     ⟨lift, h_lift⟩
+
+end Away
+
+end HodgeTest
 
 variable {E : Type} [CommRing E] [Algebra E k] {N N' : AbFunctor (CommAlg E)}
 

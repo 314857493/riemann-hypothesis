@@ -81,11 +81,16 @@ lemma stringPower_eq_zero {i : ℕ} (hi : s ≤ i) : Y.stringPower i = 0 := by
   · simp [stringPower]
   · simp [stringPower, show b.val ≠ i by omega]
 
+section StringMap
+
+variable (Y' : Grading V' N X' (s - 1)) (hc : Y'.genericConst = Y.genericConst)
+
+include hc
+
 /-- For gradings `Y` and `Y'` of string lengths `s` and `s - 1` with the same constant `c`, the
 factor of `Y.stringMap Y'` at the string vector `i` (the two `if`s below) times the coefficient of
 `𝔢 ^ i` in `Y` is its coefficient in `Y'`. -/
-lemma stringMap_factor_mul_powerCoeff (Y' : Grading V' N X' (s - 1))
-    (hc : Y'.genericConst = Y.genericConst) (i : ℕ) :
+lemma stringMap_factor_mul_powerCoeff (i : ℕ) :
     (if Odd s ↔ 2 * i + 1 < s then 1 else Y.genericConst.val) * (if 2 * i + 1 = s then -N else 1) *
       Y.powerCoeff i = Y'.powerCoeff i := by
   have hc_ne : Y.genericConst.val ≠ 0 := Y.genericConst.property.left
@@ -118,8 +123,7 @@ lemma stringMap_factor_mul_powerCoeff (Y' : Grading V' N X' (s - 1))
 grading carries for the generic character. Then for `i < s` the matrix `Y.stringMap Y'` sends
 `Y.stringPower i` (the vector `𝔢 ^ i` of `V`, seen over the adeles by the diagonal embedding
 `toAdele`) to `Y'.stringPower i` (the vector `𝔢 ^ i` of `V'`), which is `0` for `i = s - 1`. -/
-lemma stringMap_mulVec_stringPower (Y' : Grading V' N X' (s - 1))
-    (hc : Y'.genericConst = Y.genericConst) (i : Fin s) :
+lemma stringMap_mulVec_stringPower (i : Fin s) :
     Y.stringMap Y' *ᵥ toAdele ∘ Y.stringPower i = toAdele ∘ Y'.stringPower i := by
   funext k
   rw [stringMap, ← RingHom.map_mulVec, stringPower_eq_single, mulVec_single]
@@ -128,6 +132,8 @@ lemma stringMap_mulVec_stringPower (Y' : Grading V' N X' (s - 1))
   · -- At the string index `b` both sides are `Y'.powerCoeff i` if `b = i`, else `0`.
     by_cases hb : b.val = i <;>
       simp [stringPower, hb, ← Y.stringMap_factor_mul_powerCoeff Y' hc i]
+
+end StringMap
 
 /-- The vector `∑ i < s, t i • 𝔢 ^ i` over the finite adeles, with coefficients `t`. -/
 def stringSum (t : ℕ → 𝔸f E) : ι → 𝔸f E :=

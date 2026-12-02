@@ -5,8 +5,10 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 public import Lib.General.Algebra.IntegralPowerSeries
 public import Lib.CM.Sigma.Basic
 import Lib.CM.Integrality.TorsionValues
@@ -121,6 +123,11 @@ variable {B : Subring ℂ_[p]⟦X⟧} {T : ℂ_[p]⟦X⟧}
 
 /-! ### Properties of `𝔬[[T]]` -/
 
+/-- The ambient change of parameter attached to a generator `T = X + ⋯`. -/
+private noncomputable def coordinate (hB : IsSeriesGenerator B T) :
+    TauCeti.FormalCoordinate ℂ_[p] :=
+  ⟨T, hB.constantCoeff_eq_zero, by simp [hB.coeff_one]⟩
+
 /-- Let `B = 𝔬[[T]]`, with `𝔬` the valuation ring of `ℂ_[p]`. The generator `T` has a
 compositional inverse `Z`, and `f ∈ B` exactly when `f(Z)` has integral coefficients. -/
 lemma exists_subst_inverse (hB : IsSeriesGenerator B T) :
@@ -130,16 +137,14 @@ lemma exists_subst_inverse (hB : IsSeriesGenerator B T) :
       subst T Z = X ∧
       ∀ {f : ℂ_[p]⟦X⟧}, f ∈ B ↔ subst Z f ∈ seriesToCp.range := by
   -- `Z` is the compositional inverse of `T`, so `f = g(T)` if and only if `f(Z) = g`.
-  have h_unit : IsUnit (coeff 1 T) := by simp [hB.coeff_one]
-  let Z : ℂ_[p]⟦X⟧ := T.substInvOfIsUnit h_unit
-  have hZT : subst Z T = X := subst_substInvOfIsUnit_right T hB.constantCoeff_eq_zero h_unit
-  have hTZ : subst T Z = X := subst_substInvOfIsUnit_left T hB.constantCoeff_eq_zero h_unit
-  have hT : HasSubst T := .of_constantCoeff_zero' hB.constantCoeff_eq_zero
-  have hZ : HasSubst Z := .of_constantCoeff_zero' (by simp [Z])
-  refine ⟨Z, by simp [Z], hZT, hTZ, fun {f} ↦
-    (hB.mem_iff f).trans (exists_congr fun g ↦ ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩)⟩
-  · rw [hg, subst_comp_subst_apply hT hZ, hZT, X_subst]
-  · rw [hg, subst_comp_subst_apply hZ hT, hTZ, X_subst]
+  let φ := hB.coordinate
+  let Z : ℂ_[p]⟦X⟧ := φ⁻¹.toPowerSeries
+  have hZT : subst Z T = X := φ.toPowerSeries_mul_inv
+  have hTZ : subst T Z = X := φ.toPowerSeries_inv_mul
+  refine ⟨Z, φ⁻¹.constantCoeff_toPowerSeries, hZT, hTZ, fun {f} ↦ ?_⟩
+  refine (hB.mem_iff f).trans (exists_congr fun g ↦ ?_)
+  simpa [Z, φ, coordinate] using
+    eq_comm.trans (φ.substAlgEquiv.eq_symm_apply (x := f) (y := seriesToCp g)).symm
 
 /-- If `T` generates `B` in the sense of `IsSeriesGenerator`, then `T` lies in `B`. -/
 lemma generator_mem (hB : IsSeriesGenerator B T) : T ∈ B := by
@@ -179,10 +184,9 @@ lemma of_mem (hB : IsSeriesGenerator B T) {f : ℂ_[p]⟦X⟧} (hf : f ∈ B) (h
   have hF₀ : constantCoeff F = 0 := by simpa [hT₀, constantCoeff_seriesToCp] using hf₀
   have hF₁ : coeff 1 F = 1 := by
     simpa [coeff_one_subst hT₀, hB.coeff_one, coeff_seriesToCp] using hf₁
-  have h_surj : (subst F : (valRingCp p)⟦X⟧ → (valRingCp p)⟦X⟧).Surjective := fun G ↦
-    ⟨subst (F.substInvOfIsUnit (by simp [hF₁])) G, by
-      rw [subst_comp_subst_apply (.of_constantCoeff_zero' (by simp)) (.of_constantCoeff_zero' hF₀),
-        subst_substInvOfIsUnit_left F hF₀, X_subst]⟩
+  let φ : TauCeti.FormalCoordinate (valRingCp p) := ⟨F, hF₀, by simp [hF₁]⟩
+  have h_surj : (subst F : (valRingCp p)⟦X⟧ → (valRingCp p)⟦X⟧).Surjective := by
+    simpa [Function.Surjective, φ] using φ.substAlgEquiv.surjective
   refine ⟨hf₀, hf₁, fun S ↦ ?_⟩
   rw [hB.mem_iff, h_surj.exists]
   simp only [subst_seriesToCp_subst hT₀ hF₀]
@@ -417,10 +421,8 @@ lemma congruencePart_subst {m : ℕ} {T : ℂ_[p]⟦X⟧} [NeZero m] (hT₀ : co
 /-- If `T` generates `B`, that is `B = 𝔬[[T]]` with `T = X + ⋯`, then `f ↦ f(T)` is injective. -/
 lemma IsSeriesGenerator.subst_injective {T : ℂ_[p]⟦X⟧} {B : Subring ℂ_[p]⟦X⟧}
     (hT : IsSeriesGenerator B T) : (subst T : ℂ_[p]⟦X⟧ → ℂ_[p]⟦X⟧).Injective := by
-  obtain ⟨Z, hZ₀, hZ : subst Z T = X, -, -⟩ := hT.exists_subst_inverse
-  refine Function.LeftInverse.injective (g := subst Z) fun f ↦ ?_
-  rw [subst_comp_subst_apply (.of_constantCoeff_zero' hT.constantCoeff_eq_zero)
-    (.of_constantCoeff_zero' hZ₀), hZ, X_subst]
+  simpa [Function.Injective, IsSeriesGenerator.coordinate] using
+    hT.coordinate.substAlgEquiv.injective
 
 variable (p) in
 /-- The ring of the power series whose coefficients in degrees below `n` are integral. -/
@@ -462,9 +464,8 @@ lemma integralBelow_anti {k n : ℕ} (hkn : k ≤ n) : integralBelow p n ≤ int
 
 lemma norm_pow_sub_one_eq_one {π : ℂ_[p]} (hπ : ‖π‖ < 1) {n : ℕ} (hn : n ≠ 0) :
     ‖π ^ n - 1‖ = 1 := by
-  have h_lt : ‖π ^ n‖ < ‖(-1 : ℂ_[p])‖ := by simpa using pow_lt_one₀ (norm_nonneg π) hπ hn
-  rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h_lt.ne,
-    max_eq_right h_lt.le, norm_neg, norm_one]
+  rw [norm_sub_rev, TauCeti.norm_one_sub_of_norm_lt_one]
+  simpa using pow_lt_one₀ (norm_nonneg π) hπ hn
 
 /-- Let `0 < |π| < 1` and let `G = z + ⋯` be a series over the valuation ring of `ℂ_[p]`, which
 `seriesToCp` maps to `ℂ_[p]⟦X⟧`. A series `Y = z + ⋯` with `Y(π z) = π G(Y)` has coefficients in
@@ -569,13 +570,17 @@ lemma C_dvd_sub_pow_sub_X_of_rescale_eq {R : Type*} [CommRing R] [IsDomain R] {�
       ← C.eq_def, add_sub_right_comm] using C_dvd_sub_X_of_rescale_eq hπ₀ hS₀ hS₁ h_rescale
   exact (dvd_add_left (dvd_mul_right (C π) (subst S E))).1 h_dvd
 
+section RescaleSubPow
+
+variable {π : valRingCp p} (hπ₀ : π ≠ 0) (hπ : ‖(π : ℂ_[p])‖ < 1) {q : ℕ} (hq : 1 < q)
+  {E : (valRingCp p)⟦X⟧} (hE : X ^ 2 ∣ E) {Y : ℂ_[p]⟦X⟧} (hY₀ : constantCoeff Y = 0)
+  (hY₁ : coeff 1 Y = 1)
+  (h_rescale : rescale (π : ℂ_[p]) Y = (π : ℂ_[p]) • subst Y (seriesToCp (X - X ^ q + C π * E)))
+include hπ₀ hπ hq hE hY₀ hY₁ h_rescale
+
 /-- Let `0 < |π| < 1`, `q > 1` and let `E` be integral of order at least two. A series `Y = z + ⋯`
 with `Y(π z) / π = Y - Y ^ q + π E(Y)` is integral. -/
-lemma mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow {π : valRingCp p} (hπ₀ : π ≠ 0)
-    (hπ : ‖(π : ℂ_[p])‖ < 1) {q : ℕ} (hq : 1 < q) {E : (valRingCp p)⟦X⟧} (hE : X ^ 2 ∣ E)
-    {Y : ℂ_[p]⟦X⟧} (hY₀ : constantCoeff Y = 0) (hY₁ : coeff 1 Y = 1)
-    (h_rescale : rescale (π : ℂ_[p]) Y = (π : ℂ_[p]) • subst Y (seriesToCp (X - X ^ q + C π * E))) :
-    Y ∈ seriesToCp.range := by
+lemma mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow : Y ∈ seriesToCp.range := by
   have h_order : X ^ 2 ∣ X - X ^ q + C π * E - X := by
     rw [show X - X ^ q + C π * E - X = C π * E - X ^ q by ring]
     exact (hE.mul_left _).sub (pow_dvd_pow X hq)
@@ -584,10 +589,7 @@ lemma mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow {π : valRingCp p} (hπ₀ 
 /-- Let `0 < |π| < 1`, `q > 1` and let `E` be integral of order at least two. A series `Y = z + ⋯`
 with `Y(π z) / π = Y - Y ^ q + π E(Y)` comes from an integral series `S`, and `S - S ^ q ≡ z`
 modulo `π`. -/
-lemma exists_seriesToCp_eq_of_rescale_eq {π : valRingCp p} (hπ₀ : π ≠ 0) (hπ : ‖(π : ℂ_[p])‖ < 1)
-    {q : ℕ} (hq : 1 < q) {E : (valRingCp p)⟦X⟧} (hE : X ^ 2 ∣ E) {Y : ℂ_[p]⟦X⟧}
-    (hY₀ : constantCoeff Y = 0) (hY₁ : coeff 1 Y = 1)
-    (h_rescale : rescale (π : ℂ_[p]) Y = (π : ℂ_[p]) • subst Y (seriesToCp (X - X ^ q + C π * E))) :
+lemma exists_seriesToCp_eq_of_rescale_eq :
     ∃ S : (valRingCp p)⟦X⟧, seriesToCp S = Y ∧ C π ∣ S - S ^ q - X := by
   obtain ⟨S, rfl⟩ : Y ∈ seriesToCp.range :=
     mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow hπ₀ hπ hq hE hY₀ hY₁ h_rescale
@@ -597,6 +599,8 @@ lemma exists_seriesToCp_eq_of_rescale_eq {π : valRingCp p} (hπ₀ : π ≠ 0) 
   have h_int : rescale π S = π • subst S (X - X ^ q + C π * E) := seriesToCp_injective <| by
     rwa [seriesToCp_smul, map_subst (.of_constantCoeff_zero' hS₀), seriesToCp_eq_map, ← rescale_map]
   exact ⟨S, rfl, C_dvd_sub_pow_sub_X_of_rescale_eq hπ₀ hS₀ hS₁ h_int⟩
+
+end RescaleSubPow
 
 /-- In characteristic `p`, if `s - s ^ q = x` with `q = p ^ e`, then
 `s = ∑_{l < B} x ^ q ^ l + s ^ q ^ B` for every `B`. -/

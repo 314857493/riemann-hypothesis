@@ -479,6 +479,31 @@ lemma mem_nonDivisorIdeal [Fintype J] {f : MvPolynomial J O} :
     f ∈ nonDivisorIdeal O J ↔ ∀ d ∈ f.support, ¬d ≤ ∑ j : J, Finsupp.single j 1 :=
   Iff.rfl
 
+/-- A polynomial lies in `nonDivisorIdeal O J` if and only if its coefficients at squarefree
+monomials all vanish. -/
+lemma mem_nonDivisorIdeal_iff_coeff_eq_zero [Fintype J] {f : MvPolynomial J O} :
+    f ∈ nonDivisorIdeal O J ↔ ∀ d ≤ ∑ j : J, Finsupp.single j 1, f.coeff d = 0 := by
+  simp only [mem_nonDivisorIdeal, MvPolynomial.mem_support_iff, ne_eq, not_imp_not]
+
+/-- Multiplication by `∏ j ∈ s, X j` sends `f` into `nonDivisorIdeal O J` if and only if the
+coefficients of `f` at the divisors of `∏ j ∈ sᶜ, X j` all vanish. -/
+lemma mem_colon_nonDivisorIdeal [Fintype J] [DecidableEq J] (s : Finset J) {f : MvPolynomial J O} :
+    f ∈ (nonDivisorIdeal O J).colon {∏ j ∈ s, MvPolynomial.X j} ↔
+      ∀ d ≤ ∑ j ∈ sᶜ, Finsupp.single j 1, f.coeff d = 0 := by
+  let a := ∑ j ∈ s, Finsupp.single j 1
+  have h_prod : ∏ j ∈ s, (MvPolynomial.X j : MvPolynomial J O) = monomial a 1 := by
+    simp [a, MvPolynomial.X, ← monomial_sum_one]
+  rw [mem_colon_singleton, smul_eq_mul, h_prod, mem_nonDivisorIdeal_iff_coeff_eq_zero,
+    ← sum_compl_add_sum s (fun j ↦ Finsupp.single j 1)]
+  constructor
+  · intro h d hd
+    simpa [MvPolynomial.coeff_mul_monomial] using h (d + a) (add_le_add_left hd a)
+  · intro h d hd
+    rw [coeff_mul_monomial']
+    split_ifs
+    · simpa using h (d - a) (tsub_le_iff_right.2 hd)
+    · rfl
+
 /-- Let `X j` (`j : J`) be finitely many variables over the commutative ring `O`, each with a type
 `ty j`. If `ty i < e`, the product of `X i` with `∏ j with ty j < e, X j` is divisible by `X i ^ 2`,
 so it lies in `nonDivisorIdeal O J`, the ideal spanned by the monomials that do not divide
@@ -487,23 +512,18 @@ lemma X_mem_colon_nonDivisorIdeal [Fintype J] {t : ℕ} {ty : J → Fin t} {i : 
     (h_lt : ty i < e) :
     MvPolynomial.X i ∈ (nonDivisorIdeal O J).colon {∏ j : J with ty j < e, MvPolynomial.X j} := by
   classical
-  let d : J →₀ ℕ := Finsupp.single i 1 + ∑ j : J with ty j < e, Finsupp.single j 1
-  have h_monomial : MvPolynomial.X i * ∏ j : J with ty j < e, MvPolynomial.X j =
-      monomial d (1 : O) := by
-    simp [d, MvPolynomial.X, ← monomial_sum_one]
-  have h_not_le : ¬d ≤ ∑ j : J, Finsupp.single j 1 := fun h_le ↦ by
-    simpa [d, h_lt, Finsupp.single_apply] using h_le i
-  rw [mem_colon_singleton, smul_eq_mul, h_monomial, mem_nonDivisorIdeal]
-  intro d' hd'
-  rwa [mem_singleton.1 (support_monomial_subset hd')]
+  rw [mem_colon_nonDivisorIdeal]
+  intro d hd
+  have hi : d i = 0 := by simpa [Finsupp.single_apply, not_le_of_gt h_lt] using hd i
+  have hne : Finsupp.single i 1 ≠ d := fun h ↦ by simp [← h] at hi
+  simp [MvPolynomial.coeff_X, hne]
 
-/-- Let the variables `X j` of polynomials over the commutative ring `O` be indexed by a finite
-linear order `J`, and let `ty : J →o Fin t` be a monotone map that gives each variable a type.
-Suppose that `d e` is `Γ e * ∏ j with ty j = e, X j` up to an error `ζ e` that
+/-- Let each of finitely many variables `X j` over a commutative ring `O` have a type
+`ty j : Fin t`. Suppose that `d e` is `Γ e * ∏ j with ty j = e, X j` up to an error `ζ e` that
 `∏ j with ty j < e, X j` multiplies into `nonDivisorIdeal O J`, the ideal spanned by the monomials
 that do not divide `∏ X j`. Then `F * ∏ d e` has no monomial properly dividing `∏ X j`, and the
 coefficient of `∏ X j` is the constant term of `F * ∏ Γ e`. -/
-lemma coeff_mul_prod_of_mem_colon [Fintype J] [LinearOrder J] {t : ℕ} (ty : J →o Fin t)
+lemma coeff_mul_prod_of_mem_colon [Fintype J] [DecidableEq J] {t : ℕ} (ty : J → Fin t)
     {d ζ Γ : Fin t → MvPolynomial J O}
     (hζ : ∀ e : Fin t, ζ e ∈ (nonDivisorIdeal O J).colon {∏ j : J with ty j < e, MvPolynomial.X j})
     (hdζ : ∀ e : Fin t, d e + ζ e = Γ e * ∏ j : J with ty j = e, MvPolynomial.X j)
@@ -524,7 +544,7 @@ lemma coeff_mul_prod_of_mem_colon [Fintype J] [LinearOrder J] {t : ℕ} (ty : J 
   have h_prod : ∏ e : Fin t, d e = ∏ e : Fin t, (d e + ζ e) - error :=
     eq_sub_of_add_eq (prod_add_ordered univ d ζ).symm
   have h_zero : (F * error).coeff i = 0 :=
-    notMem_support_iff.1 fun h ↦ mem_nonDivisorIdeal.1 (𝔫.mul_mem_left F h_error) i h hi
+    mem_nonDivisorIdeal_iff_coeff_eq_zero.1 (𝔫.mul_mem_left F h_error) i hi
   have h_main : F * ∏ e : Fin t, (d e + ζ e) =
       (F * ∏ e : Fin t, Γ e) * monomial (∑ j : J, Finsupp.single j 1) 1 := by
     simp [hdζ, sum_fiberwise, MvPolynomial.X, ← mul_assoc, ← monomial_sum_one, prod_mul_distrib]

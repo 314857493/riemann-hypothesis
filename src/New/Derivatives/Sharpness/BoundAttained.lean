@@ -373,7 +373,7 @@ lemma exists_le_norm_coeff_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Pri
           ℂ_[p])‖ := by
   -- Take twelve series `∏ y(μ_i z) ^ e b i * Θ` with `|e b| ≤ |l|` whose coefficients at exponents
   -- `α b` of sum `l` have a product of valuation at most `r`. Lift them to a vector and expand it.
-  obtain ⟨α, e, rfl, he_deg, h_prod⟩ := h_val.exists_monomial
+  obtain ⟨α, e, rfl, he_deg, _⟩ := h_val.exists_monomial
   have he (b : Fin 12) (i : J) : e b i * 3 ≤ c i :=
     (Nat.mul_le_mul_right 3 ((le_degree _ _).trans (he_deg b))).trans (hc i)
   obtain ⟨F, h_series, hF_int, h_periods⟩ :=

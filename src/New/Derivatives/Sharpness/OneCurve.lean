@@ -206,7 +206,7 @@ lemma maxDerivNorm_add_le (m n : ℕ) :
   let y : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedY
   have hy : y ∈ C.integralSeriesRing := C.isSeriesGenerator_translatedY.generator_mem
   obtain ⟨j, hj⟩ := C.exists_isGreatest_norm_deriv (p := p) (m + n)
-  obtain ⟨a, b, h_coeff⟩ := C.exists_norm_coeff_subst_add_le (p := p) j m n
+  obtain ⟨a, b, _⟩ := C.exists_norm_coeff_subst_add_le (p := p) j m n
   calc C.maxDerivNorm (m + n) = ‖(m + n)! * coeff (m + n) (y ^ j)‖ := hj.csSup_eq
     _ = ‖(m ! * n ! : ℂ_[p])‖ * ‖MvPowerSeries.coeff (.single 0 m + .single 1 n)
           ((y ^ j).subst (linearSeries ![(1 : ℂ_[p]), 1]))‖ := by

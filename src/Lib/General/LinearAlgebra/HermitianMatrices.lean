@@ -25,8 +25,6 @@ hermitian involution `J` and its unitary group `New.U J`, the group of invertibl
 ## Main definitions and results
 
 * `New.norm_det_le_norm_det_of_posSemidef`: `0 ≤ P ≤ Q` implies `|det P| ≤ |det Q|`.
-* `New.norm_det_sq_le_of_posSemidef`: if the block matrix with rows `(P, A)` and `(B, Q)` is
-  positive semidefinite, then `|det A|² ≤ |det P| |det Q|`.
 * `New.principalMinor`: the principal minor on the indices satisfying a predicate `p`.
 * `New.jacobi_complementary_minor`: Jacobi's theorem, the principal minors of `x⁻¹` from the
   complementary principal minors of `x`.
@@ -53,25 +51,6 @@ the Loewner order, then `|det P| ≤ |det Q|`. -/
 lemma New.norm_det_le_norm_det_of_posSemidef (hP : P.PosSemidef) (h_le : (Q - P).PosSemidef) :
     ‖P.det‖ ≤ ‖Q.det‖ :=
   CStarAlgebra.norm_le_norm_of_le_of_nonneg (hP.det_le_det h_le) hP.det_nonneg
-
-/-- Cauchy–Schwarz inequality for determinants: if the complex block matrix with rows `(P, A)` and
-`(B, Q)`, all blocks square of the same size, is positive semidefinite, then
-`|det A|² ≤ |det P| * |det Q|`. -/
-lemma New.norm_det_sq_le_of_posSemidef {A B : Matrix ι ι ℂ} (h : (fromBlocks P A B Q).PosSemidef) :
-    ‖A.det‖ ^ 2 ≤ ‖P.det‖ * ‖Q.det‖ := by
-  by_cases hQ : Q.det = 0
-  · obtain ⟨v, hv, hQv⟩ := exists_mulVec_eq_zero_iff.2 hQ
-    have hAv : A *ᵥ v = 0 := by simpa using h.toBlocks₁₂_mulVec_eq_zero hQv
-    simp [hQ, exists_mulVec_eq_zero_iff.1 ⟨v, hv, hAv⟩]
-  -- Otherwise `Q` is positive definite and the Schur complement `P - A Q⁻¹ Aᴴ` is semidefinite.
-  have hQ_pos : Q.PosDef := (h.submatrix Sum.inr).posDef_iff_det_ne_zero.2 hQ
-  let : Invertible Q := hQ_pos.isUnit.invertible
-  obtain ⟨-, rfl, -, -⟩ := isHermitian_fromBlocks_iff.1 h.isHermitian
-  have h_schur : (P - A * Q⁻¹ * Aᴴ).PosSemidef := (hQ_pos.fromBlocks₂₂ P A).1 h
-  have h_det : ‖(A * Q⁻¹ * Aᴴ).det‖ ≤ ‖P.det‖ :=
-    norm_det_le_norm_det_of_posSemidef (hQ_pos.inv.posSemidef.mul_mul_conjTranspose_same A) h_schur
-  have h_left : ‖(A * Q⁻¹ * Aᴴ).det‖ = ‖A.det‖ ^ 2 / ‖Q.det‖ := by simp [field]
-  rwa [h_left, div_le_iff₀ (norm_pos_iff.2 hQ)] at h_det
 
 end PosSemidefDet
 

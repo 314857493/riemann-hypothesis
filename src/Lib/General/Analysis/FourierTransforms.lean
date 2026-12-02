@@ -340,7 +340,7 @@ private lemma New.mul_norm_fourier_le_of_contDiff {c q : V → ℂ}
     ‖a‖ * (1 + ‖b‖) * ‖𝓕 (fun x : V ↦ c x * Complex.exp (q x / a)) b‖ ≤
       ‖𝓕 (fun x : V ↦ (a * (I * c x + fderiv ℝ c x (‖b‖⁻¹ • b)) +
         c x * fderiv ℝ q x (‖b‖⁻¹ • b)) * Complex.exp (q x / a)) b‖ := by
-  rcases eq_or_ne a 0 with rfl | ha
+  rcases eq_or_ne a 0 with rfl | _
   · simp
   let v : V := ‖b‖⁻¹ • b
   let F : 𝓢(V, ℂ) := HasCompactSupport.toSchwartzMap

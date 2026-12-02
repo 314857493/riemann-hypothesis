@@ -69,17 +69,20 @@ lemma eq_zero_of_anticommute {A : Type*} [NormedRing A] [NormedSpace ℝ A] {U X
   rw [norm_smul, Real.norm_ofNat] at h_le
   exact norm_le_zero_iff.mp (by linarith)
 
+section KernelOperators
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G]
+
 /-- The product of an integrable function `k` with a translate of a bounded continuous function
 `φ` is integrable. -/
-lemma integrable_mul_translate {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [SecondCountableTopology G] [MeasureSpace G] [BorelSpace G] {k : G → ℂ} (hk : Integrable k)
-    (φ : G →ᵇ ℂ) (y : G) : Integrable fun g : G ↦ k g * φ (y * g) :=
+lemma integrable_mul_translate [IsTopologicalGroup G] [SecondCountableTopology G] [BorelSpace G]
+    {k : G → ℂ} (hk : Integrable k) (φ : G →ᵇ ℂ) (y : G) :
+    Integrable fun g : G ↦ k g * φ (y * g) :=
   hk.mul_bdd (c := ‖φ‖) (by fun_prop) (by simp [norm_coe_le_norm])
 
 /-- The integral of an integrable function `k` against a translate of a bounded continuous
 function `φ` is at most the `L¹` norm of `k` times the supremum norm of `φ`. -/
-lemma norm_integral_mul_translate_le {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G]
-    {k : G → ℂ} (hk : Integrable k) (φ : G →ᵇ ℂ) (y : G) :
+lemma norm_integral_mul_translate_le {k : G → ℂ} (hk : Integrable k) (φ : G →ᵇ ℂ) (y : G) :
     ‖∫ g : G, k g * φ (y * g)‖ ≤ ‖hk.toL1‖ * ‖φ‖ := by
   rw [L1.norm_of_fun_eq_integral_norm, ← integral_mul_const]
   refine norm_integral_le_of_norm_le (hk.norm.mul_const ‖φ‖) (.of_forall fun g ↦ ?_)
@@ -87,9 +90,9 @@ lemma norm_integral_mul_translate_le {G : Type*} [Group G] [TopologicalSpace G] 
 
 /-- The integrals of an integrable function `e` against the translates of `φ` by `y` and by `y * b`
 differ by at most the `L¹` distance of `e` and its translate by `b`, times the norm of `φ`. -/
-lemma norm_integral_mul_translate_sub_le {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [SecondCountableTopology G] [MeasureSpace G] [BorelSpace G]
-    [(volume (α := G)).IsMulLeftInvariant] {e : G → ℂ} (he : Integrable e) (φ : G →ᵇ ℂ) (y b : G) :
+lemma norm_integral_mul_translate_sub_le [IsTopologicalGroup G] [SecondCountableTopology G]
+    [BorelSpace G] [(volume (α := G)).IsMulLeftInvariant] {e : G → ℂ} (he : Integrable e)
+    (φ : G →ᵇ ℂ) (y b : G) :
     ‖(∫ g : G, e g * φ (y * g)) - ∫ g : G, e g * φ (y * b * g)‖ ≤
       ‖(he.sub (he.comp_mul_left b⁻¹)).toL1‖ * ‖φ‖ := by
   have h_subst : ∫ g : G, e g * φ (y * b * g) = ∫ g : G, e (b⁻¹ * g) * φ (y * g) := by
@@ -101,9 +104,9 @@ lemma norm_integral_mul_translate_sub_le {G : Type*} [Group G] [TopologicalSpace
 /-- If `H (y * g)` differs from `H y` by at most `ℓ g`, then the integral of `e` against
 `φ (y * g)` times the variation of the phase `circleMap 0 1 (H * θ)`, that is `exp (i H θ)`, is at
 most `|θ|` times the integral of `‖e‖ * ℓ` times the norm of `φ`. -/
-lemma norm_integral_mul_phase_sub_le {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G]
-    {e : G → ℂ} {H ℓ : G → ℝ} (hℓ : Integrable fun g : G ↦ ‖e g‖ * ℓ g)
-    (hH_lip : ∀ y g : G, |H (y * g) - H y| ≤ ℓ g) (θ : ℝ) (φ : G →ᵇ ℂ) (y : G) :
+lemma norm_integral_mul_phase_sub_le {e : G → ℂ} {H ℓ : G → ℝ}
+    (hℓ : Integrable fun g : G ↦ ‖e g‖ * ℓ g) (hH_lip : ∀ y g : G, |H (y * g) - H y| ≤ ℓ g)
+    (θ : ℝ) (φ : G →ᵇ ℂ) (y : G) :
     ‖∫ g : G, e g * ((circleMap 0 1 (H (y * g) * θ) - circleMap 0 1 (H y * θ)) * φ (y * g))‖ ≤
       |θ| * (∫ g : G, ‖e g‖ * ℓ g) * ‖φ‖ := by
   rw [← integral_const_mul, ← integral_mul_const]
@@ -116,8 +119,8 @@ lemma norm_integral_mul_phase_sub_le {G : Type*} [Group G] [TopologicalSpace G] 
 
 /-- Integrating the right translates of `φ` against an integrable function `e` is a bounded
 operator on the bounded continuous functions. -/
-lemma exists_kernel_operator {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [SecondCountableTopology G] [MeasureSpace G] [BorelSpace G] {e : G → ℂ} (he : Integrable e) :
+lemma exists_kernel_operator [IsTopologicalGroup G] [SecondCountableTopology G] [BorelSpace G]
+    {e : G → ℂ} (he : Integrable e) :
     ∃ T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ, ∀ (φ : G →ᵇ ℂ) (y : G), T φ y = ∫ g : G, e g * φ (y * g) := by
   have h_cont (φ : G →ᵇ ℂ) : Continuous fun y : G ↦ ∫ g : G, e g * φ (y * g) :=
     continuous_of_dominated (by fun_prop) (by simp [norm_coe_le_norm, mul_le_mul_of_nonneg_left])
@@ -132,10 +135,9 @@ lemma exists_kernel_operator {G : Type*} [Group G] [TopologicalSpace G] [IsTopol
 
 /-- Integration against a minimal idempotent kernel `e` (continuous, integrable, self-adjoint, with
 `e * δ_x * e` a multiple of `e`) is an idempotent operator. -/
-lemma kernel_operator_idempotent {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [SecondCountableTopology G] [LocallyCompactSpace G] [MeasureSpace G] [BorelSpace G]
-    [(volume (α := G)).IsHaarMeasure] {e : G → ℂ} (h_ker : IsIdempotentKernel e)
-    {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
+lemma kernel_operator_idempotent [IsTopologicalGroup G] [SecondCountableTopology G]
+    [LocallyCompactSpace G] [BorelSpace G] [(volume (α := G)).IsHaarMeasure] {e : G → ℂ}
+    (h_ker : IsIdempotentKernel e) {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
     (hT : ∀ (φ : G →ᵇ ℂ) (y : G), T φ y = ∫ g : G, e g * φ (y * g)) (φ : G →ᵇ ℂ) :
     T (T φ) = T φ := by
   ext y
@@ -150,8 +152,8 @@ lemma kernel_operator_idempotent {G : Type*} [Group G] [TopologicalSpace G] [IsT
 
 /-- Left translation by `a`, where `(a, z) ∈ D`, preserves the space `V` of the functions fixed by
 the kernel operator `T` and left invariant under the elements `r` with `(r, 1) ∈ D`. -/
-lemma exists_left_translation_operator {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [MeasureSpace G] {e : G → ℂ} {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
+lemma exists_left_translation_operator [IsTopologicalGroup G] {e : G → ℂ}
+    {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
     (hT : ∀ (φ : G →ᵇ ℂ) (y : G), T φ y = ∫ g : G, e g * φ (y * g))
     {D : Subgroup (G × ℂˣ)} {V : Submodule ℂ (G →ᵇ ℂ)}
     (hV : ∀ φ : G →ᵇ ℂ, φ ∈ V ↔ T φ = φ ∧ ∀ r : G, (r, 1) ∈ D → ∀ g : G, φ (r * g) = φ g)
@@ -168,10 +170,9 @@ lemma exists_left_translation_operator {G : Type*} [Group G] [TopologicalSpace G
 `T` and invariant under the radical, the `r` with `(r, 1) ∈ D`. If `(a, z) ∈ D` and for every `y`
 some `b y` with `(y * b y * y⁻¹, z) ∈ D` translates `e` by less than `1 / 2` in `L¹`, then the
 translation `U` of `V` by `a` is within `1 / 2` of the identity. -/
-lemma norm_one_sub_left_translation_le {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [SecondCountableTopology G] [MeasureSpace G] [BorelSpace G]
-    [(volume (α := G)).IsMulLeftInvariant] {e : G → ℂ}
-    (he : Integrable e) {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
+lemma norm_one_sub_left_translation_le [IsTopologicalGroup G] [SecondCountableTopology G]
+    [BorelSpace G] [(volume (α := G)).IsMulLeftInvariant] {e : G → ℂ} (he : Integrable e)
+    {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
     (hT : ∀ (φ : G →ᵇ ℂ) (y : G), T φ y = ∫ g : G, e g * φ (y * g))
     {D : Subgroup (G × ℂˣ)} {V : Submodule ℂ (G →ᵇ ℂ)}
     (hV : ∀ φ : G →ᵇ ℂ, φ ∈ V ↔ T φ = φ ∧ ∀ r : G, (r, 1) ∈ D → ∀ g : G, φ (r * g) = φ g)
@@ -189,8 +190,7 @@ lemma norm_one_sub_left_translation_le {G : Type*} [Group G] [TopologicalSpace G
 
 /-- Let `T φ y = ∫ g, e g * φ (y * g)` and `χ = exp (i H θ)`, where `|H (y * g) - H y| ≤ ℓ g` and
 `|θ| * ∫ g, ‖e g‖ * ℓ g < 1`. If `T` fixes `φ` and kills `χ * φ`, then `φ = 0`. -/
-lemma eq_zero_of_map_phase_mul_eq_zero {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G]
-    {e : G → ℂ} {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
+lemma eq_zero_of_map_phase_mul_eq_zero {e : G → ℂ} {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
     (hT : ∀ (φ : G →ᵇ ℂ) (y : G), T φ y = ∫ g : G, e g * φ (y * g)) {H ℓ : G → ℝ}
     (hℓ : Integrable fun g : G ↦ ‖e g‖ * ℓ g) (hH_lip : ∀ y g : G, |H (y * g) - H y| ≤ ℓ g) {θ : ℝ}
     (hθ : |θ| * ∫ g : G, ‖e g‖ * ℓ g < 1) {χ φ : G →ᵇ ℂ}
@@ -204,6 +204,8 @@ lemma eq_zero_of_map_phase_mul_eq_zero {G : Type*} [Group G] [TopologicalSpace G
         simpa [hχ] using norm_integral_mul_phase_sub_le hℓ hH_lip θ φ y
   by_contra hφ
   exact (mul_lt_of_lt_one_left (norm_pos_iff.2 hφ) hθ).not_ge h_norm
+
+end KernelOperators
 
 /-- Let `G` be a second countable topological group with a left-invariant Borel measure. Let `e` be
 integrable and `T` the operator on bounded continuous functions with `T φ y = ∫ e g * φ (y * g)`,

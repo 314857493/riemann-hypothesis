@@ -303,7 +303,7 @@ lemma summable_smul_pow_pow [TopologicalSpace R] {p : ℕ} (hp : 1 < p) {G : ℕ
   have h_fin (n : ℕ) : {x : S × ℕ | (x.1 : ℕ) ≤ n ∧ x.2 ≤ n}.Finite :=
     ((Set.finite_Iic n).preimage Subtype.val_injective.injOn).prod (Set.finite_Iic n)
   refine summable_of_finite_order_le fun n ↦ (h_fin n).subset ?_
-  rintro ⟨⟨e, he⟩, j⟩ (hx : (l e j • G e ^ p ^ j).order ≤ n)
+  rintro ⟨⟨e, _⟩, j⟩ (hx : (l e j • G e ^ p ^ j).order ≤ n)
   have h_order : ((p ^ j * (p ^ e + 1) : ℕ) : ℕ∞) ≤ n :=
     calc ((p ^ j * (p ^ e + 1) : ℕ) : ℕ∞) = p ^ j • ((p ^ e + 1 : ℕ) : ℕ∞) := by simp [mul_add]
       _ ≤ p ^ j • (G e).order := by grw [hG e]

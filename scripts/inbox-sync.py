@@ -542,6 +542,10 @@ def sync(gh, number=None, log=None):
         for name in [*INBOXES.values(), NEED]:
             try:
                 for closed in gh.closed_with(name):
+                    # Search can still list a reopened pull request or a removed label.
+                    current = gh.pull(closed)
+                    if current is None or current["open"] or name not in current["labels"]:
+                        continue
                     gh.label(closed, False, name)
                     log.append(f"#{closed}: {taken_off(name)}, because it is closed")
             except RuntimeError as error:

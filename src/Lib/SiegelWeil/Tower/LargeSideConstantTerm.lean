@@ -126,20 +126,22 @@ theorem pairWeil_stdRowDatum_eq_self [Fintype b] [DecidableEq b]
   congr with x
   simpa [atPlaces, Gf.subtype_eq_val, Gf.coe_inv, ← map_inv] using h_translate x
 
+section PlaneDatum
+
+variable [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
+  (y : Matrix b n (LocProd 𝔠.ramifiedPlaces))
+
 variable (𝔠) in
 /-- The datum of the pair `(W', V')` with `v` at the real places and, at the places
 `𝔠.ramifiedPlaces`, the standard datum of `y` composed with the projection to `W`. -/
-abbrev planeDatum [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
-    (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) :
-    𝒮 (W'.hom V') :=
+abbrev planeDatum : 𝒮 (W'.hom V') :=
   localDatum W' V' v (stdRowDatum σ' 𝔠.semilocalChar (y * (adaptedFrame 𝔠.readsAt A).dualI))
     𝔠.readsAt
 
 variable (𝔠 V') in
 /-- The constant term along `A`, at the point `(u, g)` of the Levi subgroup, of the theta integral
 of `(W', V')` on `planeDatum 𝔠 A σ' v y`. -/
-abbrev planeConstantTerm [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
-    (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) (u : (𝔸 E)ˣ) (g : G E s) : ℂ :=
+abbrev planeConstantTerm (u : (𝔸 E)ˣ) (g : G E s) : ℂ :=
   ∫ q : Matrix n Unit (𝔸 E) × Matrix Unit Unit (𝔸 E),
     thetaLarge W' V' 𝔠 v (stdRowDatum σ' 𝔠.semilocalChar (y * (adaptedFrame 𝔠.readsAt A).dualI))
     (lineRadical A q * A.levi (Matrix.GeneralLinearGroup.scalar Unit u, g)) ∂radicalMeasure
@@ -147,8 +149,7 @@ abbrev planeConstantTerm [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock
 /-- For every matrix `y` the datum `planeDatum 𝔠 A σ' v y` (`v` at the real places, the standard
 datum of `y` composed with the projection to `W` at the places `𝔠.ramifiedPlaces`) has zero source
 term at `0` along the splitting `A` of the plane of `W'`. -/
-theorem homSlice_zero_planeDatum [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
-    (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) : A.homSlice V' 0 (planeDatum 𝔠 A σ' v y) = 0 := by
+theorem homSlice_zero_planeDatum : A.homSlice V' 0 (planeDatum 𝔠 A σ' v y) = 0 := by
   set N : IntegralFrame (LocProd 𝔠.ramifiedPlaces) n' n Unit := adaptedFrame 𝔠.readsAt A
   -- The function is 0 at every `w` with `w * N.K = 0`: on its support the rows of `y * N.dualI` and
   -- `w` form a left invertible matrix, which cannot kill `N.K`.
@@ -167,6 +168,8 @@ theorem homSlice_zero_planeDatum [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : 
     simp [h_zero w hw, IntegralFrame.stdDatum]
   simpa [localDatum, ← Pi.zero_def] using 𝔠.readsAt.homSlice_localDatum A V' (G := 0)
     (stdRowDatum_mem σ' 𝔠.semilocalChar) 0 v fun w hw ↦ h_std w (by simpa using hw)
+
+end PlaneDatum
 
 /-- Let `A` and `X` be base-adapted splittings of a plane off `W'` and `V'`, let `v` be a Schwartz
 vector (all Fock moments finite), let `y` be a matrix over the completions at the places
