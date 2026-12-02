@@ -6,6 +6,7 @@ public import Lib.General.Algebra.AdicCompletion
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.MvPowerSeries.Dvd
 import TauCeti.RingTheory.MvPowerSeries.Order
+import Mathlib.Data.Nat.Log
 import Mathlib.RingTheory.PowerSeries.Expand
 
 /-!
@@ -48,7 +49,7 @@ section PrimePowerSeries
 open PowerSeries Finset
 
 namespace New
-variable {R : Type*} [CommRing R] {p : ℕ} [Fact p.Prime] {I J : Set ℕ}
+variable {R : Type*} [CommRing R] {p : ℕ} {I J : Set ℕ}
 
 variable (R p I) in
 open Classical in
@@ -57,7 +58,6 @@ for some `i ∈ I`, and `0` otherwise. -/
 noncomputable def primePowerSeries : R⟦X⟧ :=
   mk fun n : ℕ ↦ if ∃ i ∈ I, n = p ^ i then 1 else 0
 
-omit [Fact p.Prime] in
 lemma map_primePowerSeries {S : Type*} [CommRing S] (f : R →+* S) :
     (primePowerSeries R p I).map f = primePowerSeries S p I := by
   ext n
@@ -65,7 +65,7 @@ lemma map_primePowerSeries {S : Type*} [CommRing S] (f : R →+* S) :
 
 /-- In characteristic `p` the `p`-th power of `∑_{i even} z ^ p ^ i` is `∑_{i odd} z ^ p ^ i`. Here
 `primePowerSeries R p I` is the series `∑_{i ∈ I} z ^ p ^ i`. -/
-lemma primePowerSeries_even_pow [CharP R p] :
+lemma primePowerSeries_even_pow [Fact p.Prime] [CharP R p] :
     primePowerSeries R p {i : ℕ | Even i} ^ p = primePowerSeries R p {i : ℕ | Odd i} := by
   classical
   have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
@@ -83,7 +83,6 @@ lemma primePowerSeries_even_pow [CharP R p] :
   simp only [primePowerSeries, coeff_mk, Set.mem_ofPred_eq, ← h_exp, ← ite_and,
     apply_ite (frobenius R p), map_one, map_zero]
 
-omit [Fact p.Prime] in
 /-- The product of `primePowerSeries R p I = ∑_{i ∈ I} z ^ p ^ i` and
 `primePowerSeries R p J = ∑_{j ∈ J} z ^ p ^ j` has only terms of the degrees `p ^ i + p ^ j` with
 `i ∈ I` and `j ∈ J`. -/
@@ -107,27 +106,33 @@ lemma exists_pow_add_pow_eq (p i i' : ℕ) :
   obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h
   exact ⟨e, i', by grind, by ring⟩
 
-variable (hp : p ≠ 2)
+variable (hp : 2 ≤ p)
 
 include hp
 
-/-- For an odd prime `p` the numbers `e` and `j` are determined by `(p ^ e + 1) p ^ j`. -/
+/-- For `2 ≤ p` the numbers `e` and `j` are determined by `(p ^ e + 1) p ^ j`. -/
 lemma injective_pow_add_one_mul_pow :
     Function.Injective fun x : ℕ × ℕ ↦ (p ^ x.1 + 1) * p ^ x.2 := by
-  have h_prime : p.Prime := Fact.out
-  have h_not_dvd (e : ℕ) : ¬p ∣ p ^ e + 1 := by
-    rcases e.eq_zero_or_pos with rfl | he
-    · simpa [Nat.prime_dvd_prime_iff_eq h_prime Nat.prime_two] using hp
-    · simpa [Nat.dvd_add_right (dvd_pow_self p he.ne')] using h_prime.ne_one
-  have h_val (e j : ℕ) : padicValNat p ((p ^ e + 1) * p ^ j) = j := by
-    simp [Nat.padicValNat_def, Nat.multiplicity_mul, multiplicity_eq_zero_of_not_dvd (h_not_dvd e),
-      h_prime.ne_zero]
-  rintro ⟨e, j⟩ ⟨e', j'⟩ (h : (p ^ e + 1) * p ^ j = (p ^ e' + 1) * p ^ j')
-  obtain rfl : j = j' := by rw [← h_val e j, h, h_val]
-  have h_pow : p ^ e = p ^ e' := by simpa [h_prime.ne_zero] using h
-  rw [Nat.pow_right_injective h_prime.two_le h_pow]
+  -- The sum lies in (p^(e+j), p^(e+j+1)]. Two equal powers of 2 attain the upper endpoint.
+  have larger (e j : ℕ) : Nat.clog p (p ^ (e + j) + p ^ j) = e + j + 1 := by
+    apply le_antisymm
+    · apply Nat.clog_le_of_le_pow
+      calc
+        p ^ (e + j) + p ^ j ≤ p ^ (e + j) * 2 := by
+          rw [Nat.mul_two]
+          exact Nat.add_le_add_left (Nat.pow_le_pow_right (by omega) (Nat.le_add_left j e)) _
+        _ ≤ p ^ (e + j + 1) := by rw [pow_succ]; exact Nat.mul_le_mul_left _ hp
+    · exact (Nat.lt_clog_iff_pow_lt hp).2 (Nat.lt_add_of_pos_right (pow_pos (by omega) _))
+  rintro ⟨e, j⟩ ⟨e', j'⟩ h
+  change (p ^ e + 1) * p ^ j = (p ^ e' + 1) * p ^ j' at h
+  simp only [add_mul, one_mul, ← pow_add] at h
+  have hmax : e + j = e' + j' :=
+    Nat.succ.inj (by simpa only [larger] using congrArg (Nat.clog p) h)
+  rw [hmax, Nat.add_left_cancel_iff] at h
+  have hj := Nat.pow_right_injective hp h
+  exact Prod.ext (by omega) hj
 
-/-- For an odd prime `p` one has `p ^ i + p ^ i' = (p ^ e + 1) p ^ j` exactly if `j` is the smaller
+/-- For `2 ≤ p` one has `p ^ i + p ^ i' = (p ^ e + 1) p ^ j` exactly if `j` is the smaller
 and `e + j` the larger of the numbers `i` and `i'`. -/
 lemma pow_add_pow_eq_iff {i i' e j : ℕ} :
     p ^ i + p ^ i' = (p ^ e + 1) * p ^ j ↔ (i, i') = (e + j, j) ∨ (i, i') = (j, e + j) := by
@@ -140,14 +145,14 @@ lemma pow_add_pow_eq_iff {i i' e j : ℕ} :
   exact .inl rfl
 
 open scoped Classical in
-/-- For an odd prime `p` the coefficient of degree `(p ^ e + 1) p ^ j` in the product of
+/-- For `2 ≤ p` the coefficient of degree `(p ^ e + 1) p ^ j` in the product of
 `primePowerSeries R p I = ∑_{i ∈ I} z ^ p ^ i` and `primePowerSeries R p J = ∑_{i' ∈ J} z ^ p ^ i'`
 counts the pairs `(i, i') ∈ I × J` among `(e + j, j)` and `(j, e + j)`. -/
 lemma coeff_primePowerSeries_mul (e j : ℕ) :
     coeff ((p ^ e + 1) * p ^ j) (primePowerSeries R p I * primePowerSeries R p J) =
       ∑ x ∈ ({(e + j, j), (j, e + j)} : Finset (ℕ × ℕ)), if x.1 ∈ I ∧ x.2 ∈ J then 1 else 0 := by
   have h_inj : Function.Injective fun i : ℕ ↦ p ^ i :=
-    Nat.pow_right_injective (Fact.out : p.Prime).two_le
+    Nat.pow_right_injective hp
   have h_mem {i i' : ℕ} : (p ^ i, p ^ i') ∈ antidiagonal ((p ^ e + 1) * p ^ j) ↔
       (i, i') ∈ ({(e + j, j), (j, e + j)} : Finset (ℕ × ℕ)) := by
     simp [pow_add_pow_eq_iff hp]
@@ -161,7 +166,7 @@ lemma coeff_primePowerSeries_mul (e j : ℕ) :
   · simp only [primePowerSeries, coeff_mk, h_inj.eq_iff, exists_eq_right', ite_zero_mul_ite_zero,
       mul_one]
 
-/-- For an odd prime `p` and odd `e` the product of `∑_{i odd} z ^ p ^ i` and `∑_{i even} z ^ p ^ i`
+/-- For `2 ≤ p` and odd `e` the product of `∑_{i odd} z ^ p ^ i` and `∑_{i even} z ^ p ^ i`
 has coefficient `1` in degree `(p ^ e + 1) p ^ j`. -/
 lemma coeff_primePowerSeries_odd_mul_even {e : ℕ} (he : Odd e) (j : ℕ) :
     coeff ((p ^ e + 1) * p ^ j)
@@ -172,7 +177,7 @@ lemma coeff_primePowerSeries_odd_mul_even {e : ℕ} (he : Odd e) (j : ℕ) :
   · simp [hj, he.add_even hj, Nat.not_odd_iff_even.2 hj]
   · simp [hj, he.add_odd hj, Nat.not_even_iff_odd.2 hj]
 
-/-- For an odd prime `p` the square of `primePowerSeries R p Set.univ = ∑_i z ^ p ^ i` has in degree
+/-- For `2 ≤ p` the square of `primePowerSeries R p Set.univ = ∑_i z ^ p ^ i` has in degree
 `(p ^ e + 1) p ^ j` the coefficient `1` if `e = 0`, and `2` otherwise. -/
 lemma coeff_primePowerSeries_univ_sq (e j : ℕ) :
     coeff ((p ^ e + 1) * p ^ j) (primePowerSeries R p Set.univ ^ 2) = if e = 0 then 1 else 2 := by
@@ -183,7 +188,7 @@ section Sums
 open WithPiTopology
 variable [TopologicalSpace R]
 
-/-- Let `p` be an odd prime. A series `f` that has terms only in the degrees `(p ^ e + 1) p ^ j`
+/-- Let `2 ≤ p`. A series `f` that has terms only in the degrees `(p ^ e + 1) p ^ j`
 with `e ∈ S`, with coefficients `l e j`, is the sum of the `l e j • (z ^ p ^ e z) ^ p ^ j` in the
 topology of coefficientwise convergence. -/
 lemma hasSum_smul_X_pow_mul_X_pow {S : Set ℕ} {l : ℕ → ℕ → R} {f : R⟦X⟧}
@@ -203,7 +208,7 @@ lemma hasSum_smul_X_pow_mul_X_pow {S : Set ℕ} {l : ℕ → ℕ → R} {f : R�
   simpa only [h_term, Function.comp_def] using
     (h_inj.hasSum_iff h_zero).2 (hasSum_of_monomials_self f)
 
-/-- For an odd prime `p` and `l ∈ R` the series `l (∑_{i odd} z ^ p ^ i) (∑_{i even} z ^ p ^ i)` is
+/-- For `2 ≤ p` and `l ∈ R` the series `l (∑_{i odd} z ^ p ^ i) (∑_{i even} z ^ p ^ i)` is
 the sum of the `l (z ^ p ^ e z) ^ p ^ j` over the odd `e` and all `j`. -/
 lemma hasSum_primePowerSeries_odd_mul_even (l : R) :
     HasSum (fun x : {e : ℕ | Odd e} × ℕ ↦ l • (X ^ p ^ (x.1 : ℕ) * X : R⟦X⟧) ^ p ^ x.2)
@@ -216,7 +221,7 @@ lemma hasSum_primePowerSeries_odd_mul_even (l : R) :
     obtain ⟨e, j, he, h_eq⟩ := exists_pow_add_pow_eq p i i'
     exact ⟨e, he.2 (Odd.add_even hi hi'), j, h_eq⟩
 
-/-- Let `p` be an odd prime, let `half` be an inverse of `2` in `R`, let `l ∈ R` and
+/-- Let `2 ≤ p`, let `half` be an inverse of `2` in `R`, let `l ∈ R` and
 `P = primePowerSeries R p Set.univ = ∑_i z ^ p ^ i`. Then `l (P ^ 2 - z ^ 2 / 2)` is the sum of the
 `l_{e j} (z ^ p ^ e z) ^ p ^ j` over all `e` and `j`, where `l_{0 0} = l / 2`, `l_{0 j} = l` for
 `j ≥ 1`, and `l_{e j} = 2 l` for `e ≥ 1`. -/
