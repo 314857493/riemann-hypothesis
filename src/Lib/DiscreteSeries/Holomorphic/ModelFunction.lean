@@ -316,7 +316,7 @@ def IsInCornerBlock (ε : n → ℤˣ) (s : ℤˣ) (y : Matrix n n ℂ) : Prop :
 /-- A corner block is stable under multiplication by block diagonal matrices on both sides. -/
 theorem IsInCornerBlock.mul_mul {s : ℤˣ} {y p q : Matrix n n ℂ} (hy : IsInCornerBlock ε s y)
     (hp : p ∈ blockDiagAlg ε) (hq : q ∈ blockDiagAlg ε) : IsInCornerBlock ε s (p * y * q) := by
-  intro i j hij
+  intro i j _
   have h_term (a b : n) : p i a * y a b * q b j = 0 := by
     by_cases h_row : ε i = ε a
     · by_cases h_col : ε b = ε j
@@ -410,7 +410,7 @@ theorem eventually_exists_eq_corner_mul_mul_corner (ε : n → ℤˣ) {P : Set (
   have h_lower : IsInCornerBlock ε (-1) z :=
     fun i j hij ↦ hz i j fun h_below ↦ hij ((h_level (ε i) (ε j)).1 h_below.1)
   have h_upper : IsInCornerBlock ε 1 (b - a) := by
-    intro i j hij
+    intro i j _
     by_cases h_sign : ε i = ε j
     · simp [ha, blockDiagPart, h_sign]
     · -- Entries off the blocks and outside the upper right one lie in the lower left one.
