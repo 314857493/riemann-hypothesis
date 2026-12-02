@@ -548,11 +548,12 @@ section CrystallineLines
 open Nat AddMonoidAlgebra CategoryTheory Function Period SModEq WittVector NNRat Envelope
 
 variable {p : ℕ} [ThePrime p]
+
 /-- Let a ∈ ℚ≥0 have denominator greater than 1, so that a is not an integer. Then
 p · ([ε^a] − 1) divides μ = [ε] − 1 in A_max, where [ε^a] is the Teichmüller lift of ε^a
 (`New.Variety.epsPowNNRat`) mapped from A_inf to A_max by the algebra structure that
 `CrysPeriodAlgebra` fixes. -/
-lemma CrysPeriodAlgebra.p_mul_teichmuller_sub_one_dvd {p : ℕ} [ThePrime p] [h : CrysPeriodAlgebra]
+lemma CrysPeriodAlgebra.p_mul_teichmuller_sub_one_dvd [h : CrysPeriodAlgebra]
     {a : ℚ≥0} (ha : 1 < a.den) :
     ↑p * (algebraMap Ainf Amax (teichmuller p (epsPowNNRat (Multiplicative.ofAdd a))) - 1) ∣
       algebraMap Ainf Amax mu := by
@@ -589,26 +590,27 @@ private def _root_.NNRat.equivIcoProdNat : ℚ≥0 ≃ Set.Ico (0 : ℚ≥0) 1 �
   left_inv := by aesop_cat (add simp floor_le)
   right_inv := by aesop_cat (add simp [floor_add_natCast, floor_le])
 
+variable {A : CrysTest Amax} (t : A.obj)
+
 /-- For t in a p-torsion-free p-complete A_max-algebra A, the element t − v of A[ℚ≥0], where
 `single a 1` stands for v^a. -/
-private abbrev lineGen {A : CrysTest Amax} (t : A.obj) : A.obj[ℚ≥0] := single 0 t - single 1 1
+private abbrev lineGen : A.obj[ℚ≥0] := single 0 t - single 1 1
 
 /-- The divided power envelope of A[ℚ≥0] along t − v (`lineGen`). -/
-private abbrev lineEnvelope {A : CrysTest Amax} (t : A.obj) : CrysTest Amax :=
+private abbrev lineEnvelope : CrysTest Amax :=
   Envelope _ {lineGen t}
 
 /-- The map from A to the envelope `lineEnvelope t`. -/
-private abbrev lineEnvelope.incl {A : CrysTest Amax} (t : A.obj) : A ⟶ lineEnvelope t :=
+private abbrev lineEnvelope.incl : A ⟶ lineEnvelope t :=
   ⟨CommAlgCat.ofHom (Algebra.algHom ..)⟩
 
 /-- The character a ↦ v^a of ℚ≥0 in the envelope `lineEnvelope t`. -/
-private abbrev lineEnvelope.var {A : CrysTest Amax} (t : A.obj) :
-    Multiplicative ℚ≥0 →* (lineEnvelope t).obj :=
+private abbrev lineEnvelope.var : Multiplicative ℚ≥0 →* (lineEnvelope t).obj :=
   (algebraMap A.obj[ℚ≥0] (lineEnvelope t).obj).toMonoidHom.comp (of A.obj ℚ≥0)
 
 /-- In the envelope `lineEnvelope t`, the variable v and t agree modulo 𝔡, because t − v has
 divided powers there. -/
-private lemma pdQuotientMk_lineEnvelope_var_ofAdd_one {A : CrysTest Amax} (t : A.obj) :
+private lemma pdQuotientMk_lineEnvelope_var_ofAdd_one :
     pdQuotientMk (lineEnvelope t).obj (lineEnvelope.var t (.ofAdd 1)) =
       pdQuotientMk (lineEnvelope t).obj (algebraMap A.obj (lineEnvelope t).obj t) := by
   have h_sub_mem : algebraMap A.obj (lineEnvelope t).obj t - lineEnvelope.var t (.ofAdd 1) ∈
@@ -618,7 +620,7 @@ private lemma pdQuotientMk_lineEnvelope_var_ofAdd_one {A : CrysTest Amax} (t : A
 
 /-- The point of the root systems of t modulo 𝔡 at the envelope `lineEnvelope t`: the variable v
 modulo 𝔡, and the map from A. -/
-private abbrev lineEnvelope.point [CrysPeriodAlgebra] {A : CrysTest Amax} (t : A.obj) :
+private abbrev lineEnvelope.point [CrysPeriodAlgebra] :
     (TimesBNat.incl _ ⋙ compatibleRootsAt (pdReduction integersToPdQuotient) ⟨⟦t⟧⟩)
       (lineEnvelope t) :=
   ⟨(⟨(pdQuotientMk _).toMonoidHom.comp (lineEnvelope.var t)⟩, ⟨lineEnvelope.incl t⟩),
@@ -628,8 +630,7 @@ private abbrev lineEnvelope.point [CrysPeriodAlgebra] {A : CrysTest Amax} (t : A
 of t modulo 𝔡: for every p-torsion-free p-complete A_max-algebra B, a map f : A → B with a
 character of ℚ≥0 in B/𝔡(B) whose value at 1 is f(t) modulo 𝔡 comes from exactly one map from the
 envelope to B. -/
-private lemma bijective_pointMap_lineEnvelope_point [CrysPeriodAlgebra]
-    {A : CrysTest Amax} (t : A.obj) (B : CrysTest Amax) :
+private lemma bijective_pointMap_lineEnvelope_point [CrysPeriodAlgebra] (B : CrysTest Amax) :
     Bijective (pointMap (lineEnvelope.point t) B) := by
   let z : A[ℚ≥0] := lineGen t
   let i : A ⟶ lineEnvelope t := lineEnvelope.incl t
@@ -666,7 +667,7 @@ let Y(D) be the pairs of a map f : A → D and a character s : ℚ≥0 → D/�
 twist multiplying s by the image of a ↦ (ε^a)^♯. Then forgetting s induces a bijection, in every
 degree, from the cohomology of Hom(A, −) to that of Y on the product with Bℕ (the homotopy quotient
 by the twist), with coefficients D ↦ B_max ⊗_{A_max} D (`crysPeriodCoeff`). -/
-lemma compatibleRootsAreLines_crysTest {p : ℕ} [ThePrime p] [h : CrysPeriodAlgebra] :
+lemma compatibleRootsAreLines_crysTest [h : CrysPeriodAlgebra] :
     CompatibleRootsAreLines crysPeriodCoeff (pdReduction integersToPdQuotient) := by
   -- Write `𝔡` for the divided power ideal `pdIdeal`. The root systems of `t` modulo `𝔡` are
   -- represented by the divided power envelope `E` of `A[v ^ ℚ≥0]` along `z = t - v`. It has the

@@ -314,13 +314,10 @@ lemma exists_eq_Φ_of_forall_sum_re_rat {z : InfinitePlace E → ℂ}
   -- coordinates of `z`. Pairing `z` with the trace-dual basis shows that they are rational.
   let ι : Type _ := Module.Free.ChooseBasisIndex ℤ (𝓞 E)
   let v : Module.Basis ι ℚ E := integralBasis E
-  obtain ⟨c, hz⟩ : ∃ c : ι → ℝ, ∀ w : InfinitePlace E, z w = ∑ i : ι, c i * Φ w (v i) := by
-    obtain ⟨e, he⟩ : ∃ e : mixedEmbedding.mixedSpace E ≃ₗ[ℝ] (InfinitePlace E → ℂ),
-        ∀ x : E, e (mixedEmbedding E x) = fun w : InfinitePlace E ↦ Φ w x :=
-      exists_mixedEquiv.imp fun _ ↦ And.right
-    let β : Module.Basis ι ℝ (InfinitePlace E → ℂ) := (mixedEmbedding.latticeBasis E).map e
-    have hβ (i : ι) (w : InfinitePlace E) : β i w = Φ w (v i) := by simp [β, v, ι, he]
-    exact ⟨β.repr z, fun w ↦ by simpa [hβ] using (congrFun (β.sum_repr z) w).symm⟩
+  obtain ⟨β, hβ⟩ := exists_basis_Φ (E := E)
+  let c : ι → ℝ := β.repr z
+  have hz (w : InfinitePlace E) : z w = ∑ i : ι, c i * Φ w (v i) := by
+    simpa [c, v, hβ, ← integralBasis_apply] using (congrFun (β.sum_repr z) w).symm
   have h_pair (b : E) :
       ∑ w : InfinitePlace E, 2 * (Φ w b * z w).re = ∑ i : ι, c i * trace ℚ E (b * v i) := by
     simp only [hz, trace_eq_sum_Φ, mul_sum, Complex.re_sum, map_mul, mul_left_comm (Φ _ b),
