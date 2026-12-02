@@ -23,6 +23,7 @@ import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
 import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.General.Measure.IntegralOperators
 import Lib.Weil.Construction.CanonicalTheta
 import Lib.Weil.DualPair.FiniteAction
 
@@ -595,7 +596,7 @@ lemma continuous_blockPeriod {Y : G E (1 : n → ℤˣ) → ℂ} (hY_cont : Cont
     (hY_inv : (stdSpace E n).Γ.FixesLeft Y) (h₁ : G E (1 : n₁ → ℤˣ)) :
     Continuous (blockPeriod o Y h₁) := by
   obtain ⟨C, hC⟩ :=
-    (isRapid_of_isCocompact hY_cont hY_inv (stdSpace E n).isCocompact_Gamma).bounded
+    exists_norm_le_of_isCocompact (stdSpace E n).isCocompact_Gamma hY_cont hY_inv
   exact continuous_of_dominated (by fun_prop) (fun h ↦ .of_forall fun h₂ ↦ hC _)
     (integrable_const C) (.of_forall (by fun_prop))
 

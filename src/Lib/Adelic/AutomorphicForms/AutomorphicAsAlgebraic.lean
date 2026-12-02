@@ -11,6 +11,7 @@ import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.Rigidity.KernelFixes
 import Lib.GLn.SchurModule.SchurNorm
+import Lib.General.Measure.IntegralOperators
 
 /-!
 # Automorphic forms on standard definite spaces as algebraic forms
@@ -206,7 +207,9 @@ lemma isForm_ofAlgForm [hV : V.IsStd] (h : IsHCParam (n := n) κ e l) (ψ : AlgF
   induction hV
   have h_aut : (stdSpace E n).IsAutomorphic (ofAlgForm l 1 ψ) :=
     (stdSpace E n).isAutomorphic_algFormCoeff ψ
-  refine ⟨h_aut, (h_aut.mem_rapidFunctions fun _ _ ↦ rfl).2.bounded, fun _ ↦ funext fun g ↦ ?_⟩
+  have h_bound := exists_norm_le_of_isCocompact (stdSpace E n).isCocompact_Gamma
+    h_aut.continuous h_aut.rat_mul
+  refine ⟨h_aut, h_bound, fun _ ↦ funext fun g ↦ ?_⟩
   rw [realConv_typeKernel h h_aut.continuous, toAlgFormFun_ofAlgForm h, algFormCoeff_apply]
 
 /-! ### The equivalence and its equivariance -/
