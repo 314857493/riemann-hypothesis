@@ -351,7 +351,7 @@ theorem exists_isTwistMeasure_of_z_eq_one {p : D.CriticalPair} (h_ram : p.IsRami
             (Exchange.lValueProd {w : FinPlace D.E | D.IsChosen w} p.character⁻¹ p.z *
               ∏ k ∈ Icc 1 p.z, (p.lowerPoint k).ratio ϑ.toTameChar 1 ^ 2) :=
         p.lValueProd_eq_mul_prod_ratio_sq 1 ϑ.toTameChar
-      obtain ⟨-, hC, h_one⟩ := Λ_twist 1
+      obtain ⟨-, _, h_one⟩ := Λ_twist 1
       obtain ⟨-, -, h_ϑ⟩ := Λ_twist ϑ
       -- With `z = 1` the product has one factor, the square of the ratio; divide by `C` after
       -- casting the identities for `ϑ` and `1` to `ℝ`.

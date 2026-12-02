@@ -743,13 +743,9 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
   -- The integral is, up to a nonzero factor, a Fourier coefficient of the descent by a Heisenberg
   -- translate `f` of the vacuum; `f` is vacuum at `T`, so this descent is zero.
   intro x ν
-  let V : Space E n 1 := stdSpace E n
-  let A : (hyperbolicSpace E n₁).Splitting (stdSpace E Empty) n₁ := hyperbolicSplitting E n₁
+  have h_slice := exists_theta_homSlice_eq_mul_frameChar T u
+  extract_lets V A f at h_slice
   let υ : AutChar E := 1 * upsilonU1 ^ Fintype.card n₁
-  let f : 𝒮 ((hyperbolicSpace E n₁).hom V) := ((hyperbolicSpace E n₁).hom V).ϱ
-    (((A.homSource V).kAdelic * (adaptedHomBasis n₁ V).val) *ᵥ
-      (scaleIdele E).val • star ((1 - idemAdele T.conjClosure) • u))
-    ((hyperbolicSpace E n₁).hom V).vacElem
   have hf_vac : projOn ((hyperbolicSpace E n₁).hom V) T f = f := by
     simp +contextual [f, mulVec_smul]
   have h_killed : (fun g : G E (hyperbolicSigns n₁) ↦
@@ -775,7 +771,7 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
   obtain ⟨c₂, hc₂_ne, h_theta⟩ : ∃ c₂ ≠ (0 : ℂ), ∀ y : Matrix n n₁ (𝔸 E),
       ((stdSpace E Empty).hom V).θ (A.homSlice V ((scaleIdele E).val • y) f) =
         c₂ * (frameChar T y u * frameWeight y) :=
-    exists_theta_homSlice_eq_mul_frameChar T u
+    h_slice
   -- `c₁` is the scalar by which the Levi element acts in the mixed model.
   let c₁ : ℂ := ((AutChar.spaceChar (1 : AutChar E) (Fintype.card n)).val m.det : ℂ)⁻¹ *
     (√(ideleAbs m.det) : ℝ) ^ Fintype.card n

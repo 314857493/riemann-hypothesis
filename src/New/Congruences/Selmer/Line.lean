@@ -691,7 +691,7 @@ theorem exists_twistPolynomials (T : ∀ i : ι, SelmerDatum ℓ S₀ g₀ O.val
   have h_large (K : ℕ) : ∀ᶠ N : ℕ in atTop, K ≤ N * r :=
     (tendsto_natCast_atTop_atTop.atTop_mul_const hr₀).eventually_ge_atTop _
   filter_upwards [eventually_gt_atTop M, h_large M, h_large M'] with N hMN hN hN'
-  obtain ⟨P₀, J, d, h_primes, h_card, h_tied⟩ := h_descent N hMN
+  obtain ⟨P₀, J, d, h_primes, _, h_tied⟩ := h_descent N hMN
   obtain ⟨h_frob_datum, h_frob_system⟩ := h_frob _ h_primes.first_frob_mem
   exact nonempty_twistPolynomials_of_isTiedPrimes T Y h_primes h_tied h_frob_datum h_frob_system
     hM.β_lt hM' hc h_rank h_exps hs₀ (Nat.mul_le_mul_left _ (by omega)) hr hMN hN hN'

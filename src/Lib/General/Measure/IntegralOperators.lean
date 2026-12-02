@@ -293,7 +293,7 @@ lemma of_comp_equiv {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y']
     (h_kernel : ∀ (i : I') (x : X') (y : Y'), k (EI i) (EX x) (EY y) = k' i x y)
     (h : IsL2Contraction m' μ' n' k') :
     IsL2Contraction m μ n k := by
-  intro φ C hφ hC
+  intro φ C _ hC
   -- After the changes of variables this is the bound for `k'`, applied to `φ ∘ EY`.
   simp only [← hm.map_eq, ← hμ.map_eq, ← hn.map_eq, lintegral_map_equiv, integral_map_equiv,
     ← EI.sum_comp, h_kernel]

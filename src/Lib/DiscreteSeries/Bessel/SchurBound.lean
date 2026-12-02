@@ -230,7 +230,6 @@ for `volume.prod ν`. -/
 theorem IsBoundedMeasurable.integrable_prod_translate (hF_int : Integrable F ν)
     (hx : Integrable x) :
     Integrable (fun p : G × G ↦ x p.1⁻¹ • F (p.2 * p.1)) (volume.prod ν) := by
-  have hF_meas : StronglyMeasurable F := hF.stronglyMeasurable
   have h_meas : AEStronglyMeasurable (fun p : G × G ↦ x p.1⁻¹ • F (p.2 * p.1)) (volume.prod ν) :=
     hx.comp_inv.1.comp_fst.smul (StronglyMeasurable.aestronglyMeasurable (by fun_prop))
   refine (integrable_prod_iff h_meas).2 ⟨.of_forall fun a ↦
@@ -265,7 +264,6 @@ omit [CompleteSpace E] [SFinite ν] in
 only on `a⁻¹ * b`: it is the integral of `⟪F y, F (y * (a⁻¹ * b))⟫`. -/
 theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (a b : G) :
     ∫ y : G, ⟪F (y * a), F (y * b)⟫_ℂ ∂ν = ∫ y : G, ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ ∂ν := by
-  have hF_meas : StronglyMeasurable F := hF.stronglyMeasurable
   have h_inv (u : S) (y : G) :
       ⟪F (u • y), F (u • y * (a⁻¹ * b))⟫_ℂ = ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by
     simp [Subgroup.smul_def, mul_assoc, hF_left _ u.property,
@@ -302,7 +300,6 @@ theorem IsBoundedMeasurable.integral_inner_translate (hF_int : Integrable F ν)
     ∫ y : G, ⟪F (y * a), F (y * b)⟫_ℂ ∂ν = ψ (a⁻¹ * b) / d * (∫ y : G, ‖F y‖ ^ 2 ∂ν : ℝ) := by
   -- The coefficient `k` is reproduced by `ψ` on both sides, and `ψ * δ_t * ψ = (ψ t⁻¹ / d) ψ`;
   -- so `k = (ψ / d) * k 1`.
-  have hF_meas : StronglyMeasurable F := hF.stronglyMeasurable
   obtain ⟨C, hC⟩ := hF.bounded
   let k (g : G) : ℂ := ∫ y : G, ⟪F y, F (y * g)⟫_ℂ ∂ν
   have shift (s t : G) : ∫ y : G, ⟪F (y * s), F (y * t)⟫_ℂ ∂ν = k (s⁻¹ * t) :=
