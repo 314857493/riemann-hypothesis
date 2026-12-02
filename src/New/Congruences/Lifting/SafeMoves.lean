@@ -853,6 +853,21 @@ lemma low_or_far_of_fitsWindows {η β V : ℕ} {σ : ℤˣ} {U : Finset ℤ} {u
     -η ≤ u ∧ u ≤ η ∨ β ≤ u ∧ u ≤ β + V ∨ β ≤ -u ∧ -u ≤ β + V :=
   (hU u hu).imp_right (Or.imp And.right And.right)
 
+/-- A point with pole bound `t` improved by its depth has pole bound `η` at a plain cut if its
+depth suffices there and either `t = 0` or the far window starts beyond `t`. -/
+lemma mem_pointsOver_plainDepth_of_fitsWindows {t η β V l h₀ e : ℕ} {σ : ℤˣ} {d : ℕ → ℤ → ℤ}
+    {x : S.extensionLattice.Ambient} (hU : FitsWindows η σ β V (S.jumpSet i)) (ht : t = 0 ∨ t < β)
+    (hx : x ∈ S.pointsOver c i e (improvedOrders (raisedOrdersAtZero (-t)) d) d)
+    (hd : ∀ a u, plainDepth t η l h₀ a u ≤ d a u) :
+    x ∈ S.pointsOver c i e (raisedOrdersAtZero (-η)) (plainDepth t η l h₀) := by
+  have h_gap (u) (hu : u ∈ S.jumpSet i) : -(t : ℤ) ≤ u → -(η : ℤ) ≤ u := by
+    obtain h | h | h := low_or_far_of_fitsWindows hU hu <;> omega
+  have h_depth (a u) : raisedOrdersAtZero 0 a u ≤ d a u := by
+    grind [hd a u, raisedOrdersAtZero, plainDepth, standardDepth]
+  have h_pole := mem_pointsOver_raisedOrdersAtZero_of_gap hx (Int.natCast_nonneg η) h_gap
+    (fun a u _ ↦ by grind [h_depth a u, raisedOrdersAtZero]) (fun a u _ ↦ h_depth a u)
+  exact mem_pointsOver_of_le h_pole (fun _ _ _ ↦ le_rfl) fun a u _ ↦ hd a u
+
 /-- In opposite windows two low jumps sum to at most `2η` in absolute value, and two far
 jumps sum to at most `W`. If only one is far, the absolute value of their sum lies between
 `b - η` and `b + W + η`. -/
