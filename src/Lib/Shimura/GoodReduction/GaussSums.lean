@@ -60,8 +60,7 @@ open Complex ComplexConjugate QuotientAddGroup LinearMap LinearEquiv NeZero Alge
 namespace New.ThetaTori
 
 variable {V R : Type} [FinComplexSpace V] [CommRing R] [StarRing R]
-  (L : Submodule ℤ V) (B : LatticeForm L) (F : R →+* V →L[ℂ] V)
-  (β : R) [IsDomain R] [Module.Finite ℤ R]
+  (L : Submodule ℤ V) (B : LatticeForm L) (F : R →+* V →L[ℂ] V) (β : R)
 
 /-! ### Hermitian data and invertibility of multiplications -/
 
@@ -87,14 +86,14 @@ variable {L B F β} {x y : V} {f : V → ℂ} (h : IsHermitianAction L B F β) (
 /-- `star a` is nonzero when `a` is. -/
 instance : NeZero (star a) := ⟨by simp [NeZero.ne a]⟩
 
-omit [StarRing R] [IsDomain R] [Module.Finite ℤ R] in
+omit [StarRing R] in
 /-- The multiplications `F r` and `F s` commute, as `R` is commutative. -/
 lemma action_comm (r s : R) (x : V) : F r (F s x) = F s (F r x) := by
   simpa using DFunLike.congr_fun (congrArg F (mul_comm r s)) x
 
-omit [StarRing R] [Module.Finite ℤ R] in
+omit [StarRing R] in
 /-- A nonzero element of the domain `R`, algebraic over `ℤ`, acts injectively on `V`. -/
-lemma action_injective [Algebra.IsAlgebraic ℤ R] : (⇑(F a)).Injective := by
+lemma action_injective [IsDomain R] [Algebra.IsAlgebraic ℤ R] : (⇑(F a)).Injective := by
   -- `a` divides a nonzero integer `r`, and `F r` is multiplication by `r` on a complex space.
   obtain ⟨b, r, hr, hab⟩ := exists_smul_eq_mul ℤ 1 (NeZero.ne a)
   intro x y hxy
@@ -104,11 +103,11 @@ lemma action_injective [Algebra.IsAlgebraic ℤ R] : (⇑(F a)).Injective := by
     simpa [hxy, action_comm a, ← Int.cast_smul_eq_zsmul ℂ] using h_key
   exact sub_eq_zero.mp ((smul_eq_zero.mp h_smul).resolve_left (Int.cast_ne_zero.mpr hr))
 
-omit [StarRing R] [Module.Finite ℤ R] in
+omit [StarRing R] in
 /-- A nonzero element of the domain `R`, algebraic over `ℤ`, acts invertibly on the
 finite-dimensional complex space `V`. -/
 @[simp]
-lemma action_isInvertible [Algebra.IsAlgebraic ℤ R] : (F a).IsInvertible :=
+lemma action_isInvertible [IsDomain R] [Algebra.IsAlgebraic ℤ R] : (F a).IsInvertible :=
   ⟨(ofInjectiveEndo _ (action_injective a)).toContinuousLinearEquiv, rfl⟩
 
 namespace IsHermitianAction
@@ -138,19 +137,15 @@ provides the finite quotient instance. -/
 abbrev MulKernel (_ : IsHermitianAction L B F β) : Type :=
     divLattice L F a ⧸ L.toAddSubgroup.addSubgroupOf (divLattice L F a)
 
-omit [StarRing R] [IsDomain R] [Module.Finite ℤ R] [NeZero a] in
+omit [StarRing R] [NeZero a] in
 @[simp]
 lemma map_divLattice_mem (z : divLattice L F a) : F a z ∈ L := z.prop
 
-omit [IsDomain R] [Module.Finite ℤ R] [NeZero a] in
+omit [NeZero a] in
 /-- The chosen representative of a class in a⁻¹L / L lies in L exactly for the zero class. -/
 lemma out_mem_iff_eq_zero (z : h.MulKernel a) : z.out.val ∈ L ↔ z = 0 := by
   conv_rhs => rw [← out_eq' z, eq_zero_iff]
   rfl
-
-section
-
-omit [IsDomain R] [Module.Finite ℤ R]
 
 /-- For hermitian data `h` and the Riemann form `E` of `B`: `E(β u, w) = E(u, w) - E(u, β w)`, so
 that `F β` behaves as one half of the identity. -/
@@ -215,9 +210,7 @@ lemma nsmul (h : IsHermitianAction L B F β) {m : ℕ} (hm : m ≠ 0) :
   · -- `F (star a)` is adjoint to `F a` for `m • B`
     simp [h.adjoint]
 
-end
-
-variable [IsFullRankLattice L]
+variable [IsFullRankLattice L] [IsDomain R] [Module.Finite ℤ R]
 
 include h
 

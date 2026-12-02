@@ -193,17 +193,13 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
     rw [← eval_add, add_sub_cancel] at h
     exact h ▸ le_max_of_le_left hA'_one
   have hA_ne : A.eval 1 ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hA_one)
-  obtain ⟨e, he⟩ : ∃ e : (intQpBar ℓ)[X],
-      e.map (intQpBar ℓ).subtype = A * Polynomial.C (A.eval 1)⁻¹ := by
-    rw [← mem_lifts, lifts_iff_coeff_lifts]
-    intro i
-    have h_int : ‖A.coeff i * (A.eval 1)⁻¹‖ ≤ 1 := by
-      rw [norm_mul, norm_inv, mul_inv_le_iff₀ (norm_pos_iff.2 hA_ne), one_mul]
-      exact (hA_int i).trans hA_one
-    exact ⟨⟨_, h_int⟩, (coeff_mul_C ..).symm⟩
-  have he_one : (intQpBar ℓ).subtype (e.eval 1) = 1 := by
-    rw [← eval_one_map, he, eval_mul, eval_C, mul_inv_cancel₀ hA_ne]
-  exact ⟨e, ⟨_, he⟩, Subtype.ext he_one⟩
+  obtain ⟨a, ha⟩ : ∃ a : (intQpBar ℓ)[X], a.map (intQpBar ℓ).subtype = A :=
+    (mem_lifts _).mp <| (lifts_iff_coeff_lifts _).mpr fun i ↦ ⟨⟨_, hA_int i⟩, rfl⟩
+  let u : intQpBar ℓ := ⟨(A.eval 1)⁻¹, (norm_inv _).trans_le (inv_le_one_of_one_le₀ hA_one)⟩
+  refine ⟨a * Polynomial.C u, ⟨_, by rw [Polynomial.map_mul, ha]⟩, Subtype.ext ?_⟩
+  change (intQpBar ℓ).subtype ((a * Polynomial.C u).eval 1) = 1
+  rw [← eval_one_map, Polynomial.map_mul, ha, map_C, eval_mul, eval_C]
+  exact mul_inv_cancel₀ hA_ne
 
 /-- Let `p` be a nonzero polynomial over an ultrametric normed field, and let `y^j − 1` have norm
 one for `1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is,
