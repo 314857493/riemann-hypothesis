@@ -154,6 +154,15 @@ private lemma neg_divisibilityBound_le {j : ℕ} (hj : j < D.m) (hp_small : D.Is
   rw [sub_div]
   linarith only [le_divisibilityBound hj hp_small S, h_loss]
 
+/-- Summing a collision cost at each lift charges the collision cost `D.m` times and the
+remaining loss and gain once. -/
+private lemma sum_lift_cost_le {cost : ℕ → ℝ} {C loss gain : ℝ}
+    (h : ∀ j ∈ range D.m, cost j ≤ C + (loss - gain) / D.m) :
+    ∑ j ∈ range D.m, cost j ≤ D.m * C + loss - gain := by
+  have hm : (D.m : ℝ) ≠ 0 := (HasLogBound.pos D).ne'
+  simpa only [card_range, nsmul_eq_mul, mul_add, mul_div_cancel₀ _ hm, ← add_sub_assoc] using
+    sum_le_card_nsmul _ _ _ h
+
 variable {ϑ : D.Twist} {Ψ : D.Translations →₀ ℂ}
 
 namespace IsWeakChainDatum
@@ -219,7 +228,6 @@ Here `gain p` is the divisibility asked of the chain at `p` and `loss p = f a (l
 lemma gaugeLe_restrictedChain_collisionSum (hp_small : D.IsSmallNonsplit p) :
     GaugeLe 1 (p ^ (D.m * D.collisionSum p ∅ + D.loss p - D.gain p)) (restrictedChain ϑ Ψ v) := by
   obtain ⟨hp_M, hp_N, -⟩ := hp_small.not_dvd_M_mul_N
-  have hm_pos : (0 : ℝ) < D.m := HasLogBound.pos D
   -- As `p` does not divide `D.M`, the product of the two level primes, the data are standard for
   -- every `δ`, so lift `j` raises valuations by `divisibilityBound p j ∅`.
   have h_raises (x : D.Translations) (hx : x ∈ Ψ.support) (j : ℕ) :
@@ -232,11 +240,7 @@ lemma gaugeLe_restrictedChain_collisionSum (hp_small : D.IsSmallNonsplit p) :
       neg_divisibilityBound_le (mem_range.1 hj) hp_small ∅
   refine (hΨ.gaugeLe_restrictedChain_of_mem_raises hQ hp_N
     (fun x hx j _ ↦ h_raises x hx j) hv).rpow_mono ?_
-  calc ∑ j ∈ range D.m, -D.divisibilityBound p j ∅
-      ≤ ∑ _j ∈ range D.m, (D.collisionSum p ∅ + (D.loss p - D.gain p) / D.m) := sum_le_sum h_lift
-    _ = D.m * D.collisionSum p ∅ + D.loss p - D.gain p := by
-        rw [sum_const, card_range, nsmul_eq_mul]
-        field
+  exact sum_lift_cost_le h_lift
 
 /-- The crude bound. Let `Ψ` be a weak chain datum for the twist `ϑ`, and `p < x₁` a non-split prime
 (`IsSmallNonsplit`) prime to the norm of the level of `ϑ`. For an integral source form `v` and
@@ -272,7 +276,6 @@ the chain. At an exceptional prime `loss p = f a (log b)² / p` since `p ≢ ±1
 theorem gaugeLe_restrictedChain_of_isMarked (hΛ : D.IsMarked Λ) :
     GaugeLe 1 (p ^ (D.m * D.collisionSum p (placesInducing Λ) + 2 * D.loss p - D.gain p))
       (restrictedChain ϑ Ψ (((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m) v)) := by
-  have hm_pos : 0 < (D.m : ℝ) := HasLogBound.pos D
   let C := D.collisionSum p (placesInducing Λ)
   -- Each lift loses C. The surplus at the marked places and the loss allowance pay for the
   -- low columns and the transfer exponents.
@@ -290,12 +293,7 @@ theorem gaugeLe_restrictedChain_of_isMarked (hΛ : D.IsMarked Λ) :
     rw [sub_div] at h_bound
     linarith only [h_bound, h_low]
   refine (hΨ.gaugeLe_scaledHeckeOperator_pow hQ hΛ hv).rpow_mono ?_
-  calc ∑ j ∈ range D.m, (#Λ * D.transferExponent p + liftLoss Λ j)
-      ≤ ∑ _j ∈ range D.m, (C + (2 * D.loss p - D.gain p) / D.m) := sum_le_sum h_lift
-    _ = D.m * D.collisionSum p (placesInducing Λ) + 2 * D.loss p - D.gain p := by
-      rw [sum_const, card_range, nsmul_eq_mul, mul_add, mul_div_cancel₀ _ hm_pos.ne']
-      dsimp [C]
-      ring
+  exact sum_lift_cost_le h_lift
 
 end IsWeakChainDatum
 
