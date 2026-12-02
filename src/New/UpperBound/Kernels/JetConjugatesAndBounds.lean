@@ -549,12 +549,14 @@ lemma norm_integral_normalizedVolume_le {ι : Type} [Fintype ι] {a C : ℝ}
   exact .of_integral_ne_zero ((integral_exp_neg_inv_mul_normalizedVolume ha).trans_ne
     (by positivity))
 
+namespace Parameters
+
 /-- A factor `c` in the scale of the Taylor series can be moved into the differential operator: the
 jet along `Q` at scale `c * a` is the jet along `Q (c z)` at scale `a`. Here `jetPairing Q G` is the
 jet of the power series `G` along `Q`, namely `Q(∂) G` at `0`. The series `V.jetSeries a F` is the
 Taylor series at scale `a` of the theta function of `F`, a vector of the space `𝒮 V` on which the
 Weil representation acts. -/
-lemma Parameters.jet_jetSeries_mul (V : Space (P.E s) (n' × n) (homSigns 1 1)) (c a : ℂ)
+lemma jet_jetSeries_mul (V : Space (P.E s) (n' × n) (homSigns 1 1)) (c a : ℂ)
     (Q : MvPolynomial (P.Φ s × n' × n) ℂ) (F : 𝒮 V) :
     jetPairing Q (V.jetSeries (c * a) F) = jetPairing (aeval (c • X) Q) (V.jetSeries a F) := by
   have h_scale : aeval (fun i ↦ (c * a) • X (R := ℂ) i) Q =
@@ -569,7 +571,7 @@ scale `t`, up to the permutation `placePerm s σ` that `σ` induces on the infin
 divided by `π` in each complex coordinate, of the values of `F'` at `realVec y` against the vacuum
 `realVac y = exp (-|y|² / 2)` and the polynomial `Q`, with conjugated coefficients and permuted
 places, evaluated at `t ȳ`. -/
-lemma Parameters.map_jet_eq_integral {V : Space (P.E s) (n' × n) (homSigns 1 1)} {σ : Gal(ℂ/P.K)}
+lemma map_jet_eq_integral {V : Space (P.E s) (n' × n) (homSigns 1 1)} {σ : Gal(ℂ/P.K)}
     {t : ℂ} {F F' : 𝒮 V} (h_conj : IsJetConjugate σ (placePerm s σ) (P.jetScale s) t F F')
     (Q : MvPolynomial (P.Φ s × n' × n) ℂ) :
     σ (jetPairing Q (V.jetSeries (P.jetScale s) F)) =
@@ -596,7 +598,7 @@ omit [DecidableEq n] [DecidableEq n'] in
 `Q` by scaling the variables by `c`, conjugating the coefficients by `σ` and permuting the places by
 `placePerm s σ`. Then for every point `y`, the product of `Q'(t ȳ)` and the real vacuum `realVac y`
 has norm at most `A e^w exp (-|y|² / (2 L + 2))`. -/
-private lemma Parameters.norm_eval_rename_map_aeval_mul_realVac_le (σ : Gal(ℂ/P.K)) {c t : ℂ}
+private lemma norm_eval_rename_map_aeval_mul_realVac_le (σ : Gal(ℂ/P.K)) {c t : ℂ}
     {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
     (hT : ‖σ c‖ ^ 2 / P.bigOmega s ≤ T) (ht : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹)
     (hQ : HasConjugateGrowth σ Q T L w A) (y : P.Φ s × n' × n → ℂ) :
@@ -632,7 +634,7 @@ scale `c * P.jetScale s`. If `‖σ c‖ ^ 2 / P.bigOmega s ≤ T` and
 `‖σ Q(z)‖ ≤ A * exp (w + L R)` whenever `∑ ‖σ z_i‖ ^ 2 ≤ T (2 L + 2) R`, then the conjugate by `σ`
 of the jet along `Q` has norm at most `exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 +
 w) * (2 L + 2) ^ card (P.Φ s × n' × n)` times `A`. -/
-lemma Parameters.norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 1)) [V.IsStd]
+lemma norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 1)) [V.IsStd]
     (σ : Gal(ℂ/P.K)) {c : ℂ} {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
     (hT : ‖σ c‖ ^ 2 / P.bigOmega s ≤ T) (hQ : HasConjugateGrowth σ Q T L w A)
     (x : n' × n → 𝔸f (P.E s)) (g : Gf (P.E s) (n' × n)) :
@@ -674,7 +676,7 @@ lemma Parameters.norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 
 finite combination of Heisenberg translates of the integral vacuum by finite adelic vectors `x`,
 with `∑ ‖σ (r x)‖ ≤ B` for every field automorphism `σ` of `ℂ`. The operator
 `V.finHeisenbergOp x` is `V.ϱ (finVec x)` times the root of unity `stdLattice.semichar x`. -/
-def Parameters.IsVacuumCombination {n : Type*} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
+def IsVacuumCombination {n : Type*} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
     (V : Space (P.E s) n ε) (B : ℝ) (f : 𝒮 V) : Prop :=
   ∃ r : (n → 𝔸f (P.E s)) →₀ ℂ, (∀ σ : ℂ ≃+* ℂ, ∑ x ∈ r.support, ‖σ (r x)‖ ≤ B) ∧
     f = ∑ x ∈ r.support, r x • V.finHeisenbergOp x (intVacuum V)
@@ -683,7 +685,7 @@ def Parameters.IsVacuumCombination {n : Type*} [Fintype n] [DecidableEq n] {ε :
 vacuum combination of size `B`. Admissible means that `r` has support in `A`, that each `d * r x` is
 integral at the primes not dividing `q`, and, since the argument `True` turns this condition on,
 that `∑ ‖σ (r x)‖ ≤ B` for every automorphism `σ` of `ℂ`. Only the last condition is kept. -/
-lemma Parameters.isVacuumCombination_of_isAdmissibleCombination {n : Type*} [Fintype n]
+lemma isVacuumCombination_of_isAdmissibleCombination {n : Type*} [Fintype n]
     [DecidableEq n] {ε : n → ℤˣ} {V : Space (P.E s) n ε} {A : Set (n → 𝔸f (P.E s))} {q d : ℕ}
     {B : ℝ} {f : 𝒮 V}
     (hf : IsAdmissibleCombination (fun x : n → 𝔸f (P.E s) ↦ V.finHeisenbergOp x (intVacuum V)) A q d
@@ -694,7 +696,7 @@ lemma Parameters.isVacuumCombination_of_isAdmissibleCombination {n : Type*} [Fin
 
 /-- A single Heisenberg translate `V.finHeisenbergOp x (intVacuum V)` of the integral vacuum is a
 vacuum combination with coefficient bound `1`. -/
-lemma Parameters.isVacuumCombination_finHeisenbergOp {n : Type*} [Fintype n] [DecidableEq n]
+lemma isVacuumCombination_finHeisenbergOp {n : Type*} [Fintype n] [DecidableEq n]
     {ε : n → ℤˣ} (V : Space (P.E s) n ε) (x : n → 𝔸f (P.E s)) :
     P.IsVacuumCombination V 1 (V.finHeisenbergOp x (intVacuum V)) :=
   ⟨.single x 1, by simp, by simp⟩
@@ -703,7 +705,7 @@ lemma Parameters.isVacuumCombination_finHeisenbergOp {n : Type*} [Fintype n] [De
 whose coefficients have total size `B`, for a growth rate `L` and an extra exponent `w`. It equals
 `B * exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2) * exp w` times
 `(2 L + 2) ^ card (P.Φ s × n' × n)`. -/
-noncomputable def Parameters.jetSizeBound (s : ℕ) (n n' : Type*) [Fintype n] [Fintype n'] (B : ℝ)
+noncomputable def jetSizeBound (s : ℕ) (n n' : Type*) [Fintype n] [Fintype n'] (B : ℝ)
     (L : ℕ) (w : ℝ) : ℝ :=
   B * exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 +
     card (P.Φ s × n' × n) * log (2 * L + 2) + w)
@@ -711,7 +713,7 @@ noncomputable def Parameters.jetSizeBound (s : ℕ) (n n' : Type*) [Fintype n] [
 omit [DecidableEq n] [DecidableEq n'] in
 /-- The factor `P.jetSizeBound s n n' B L w` in closed form: it is `B * (exp (P.constantBound *
 (P.q₁ s * card (n' × n) + 1) ^ 2 + w) * (2 * L + 2) ^ card (P.Φ s × n' × n))`. -/
-lemma Parameters.jetSizeBound_eq (B : ℝ) (L : ℕ) (w : ℝ) :
+lemma jetSizeBound_eq (B : ℝ) (L : ℕ) (w : ℝ) :
     P.jetSizeBound s n n' B L w =
       B * (exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) *
         (2 * L + 2) ^ card (P.Φ s × n' × n)) := by
@@ -723,7 +725,7 @@ lemma Parameters.jetSizeBound_eq (B : ℝ) (L : ℕ) (w : ℝ) :
 `u` with integral finite part, `a u = ∏ u_v ^ ea v * ∏ ψ w (u mod w)`, over the infinite places `v`
 and the finite places `w`, and the same for `b` with `eb` and `ψ'`. Then the conjugates over `P.K`
 of the value `a(det h) b(det g)⁻¹` of `pairChar a b` at finite points `g` and `h` have norm one. -/
-lemma Parameters.norm_map_pairChar {ea eb : P.Φ s → ℤ} {a b : AutChar (P.E s)}
+lemma norm_map_pairChar {ea eb : P.Φ s → ℤ} {a b : AutChar (P.E s)}
     {ψ ψ' : (w : FinPlace (P.E s)) → MulChar (ResField w) ℂ}
     [AutChar.HasWeight a ea ψ] [AutChar.HasWeight b eb ψ']
     (σ : Gal(ℂ/P.K)) (g : Gf (P.E s) n) (h : Gf (P.E s) n') :
@@ -739,7 +741,7 @@ automorphic characters `a` and `b`, and take the Taylor series of its theta func
 `‖σ c‖ ^ 2 / P.bigOmega s ≤ T`, and `‖σ Q(z)‖ ≤ A * exp (w + L R)` whenever
 `∑ ‖σ z_i‖ ^ 2 ≤ T (2 L + 2) R`, then the conjugate by `σ` of the jet has norm at most
 `P.jetSizeBound s n n' B L w * A`. -/
-lemma Parameters.norm_jet_le_of_isVacuumCombination
+lemma norm_jet_le_of_isVacuumCombination
     {ea eb : P.Φ s → ℤ} {a b : AutChar (P.E s)}
     {ψ ψ' : (w : FinPlace (P.E s)) → MulChar (ResField w) ℂ}
     [AutChar.HasWeight a ea ψ] [hb : AutChar.HasWeight b eb ψ']
@@ -785,6 +787,8 @@ lemma Parameters.norm_jet_le_of_isVacuumCombination
         norm_sum_le_of_le _ fun x _ ↦ by grw [norm_mul, h_term]
     _ ≤ B * (C * A) := by grw [← sum_mul, h_size σ]
     _ = P.jetSizeBound s n n' B L w * A := by rw [jetSizeBound_eq, mul_assoc B]
+
+end Parameters
 
 /-- Let `L > 0`, `u` and `R` be real numbers, and let `(τ, i)` run over `Φ × I` for a finite type
 `Φ` and a finite set `I` of natural numbers. If the nonnegative numbers `ρ τ i` have sum at most
