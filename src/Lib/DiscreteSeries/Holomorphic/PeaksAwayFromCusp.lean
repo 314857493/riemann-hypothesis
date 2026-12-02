@@ -506,14 +506,16 @@ structure IsPeak {X : Type} (F : X → ℂ) (x : X) : Prop where
 
 namespace IsPeak
 
-lemma norm_le {X : Type} {F : X → ℂ} {x : X} (hx : IsPeak F x) (y : X) : ‖F y‖ ≤ 2 * ‖F x‖ := by
+variable {X : Type} {F : X → ℂ} {x : X} (hx : IsPeak F x)
+include hx
+
+lemma norm_le (y : X) : ‖F y‖ ≤ 2 * ‖F x‖ := by
   linarith [le_ciSup hx.bddAbove y, hx.half_lt]
 
-lemma ne_zero {X : Type} {F : X → ℂ} {x : X} (hx : IsPeak F x) : F x ≠ 0 :=
+lemma ne_zero : F x ≠ 0 :=
   norm_pos_iff.1 (by linarith [le_ciSup hx.bddAbove x, hx.half_lt])
 
-lemma of_norm_le {X : Type} {F : X → ℂ} {x y : X} (hx : IsPeak F x) (hxy : ‖F x‖ ≤ ‖F y‖) :
-    IsPeak F y :=
+lemma of_norm_le {y : X} (hxy : ‖F x‖ ≤ ‖F y‖) : IsPeak F y :=
   ⟨hx.bddAbove, hx.half_lt.trans_le hxy⟩
 
 end IsPeak
