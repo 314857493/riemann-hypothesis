@@ -130,28 +130,33 @@ lemma hasLeftInv_invLastRows_transpose [DecidableEq a] : HasLeftInv (invLastRows
   rw [transpose_invLastRows]
   exact ⟨_, invFirstRows_mul_firstCols _ _⟩
 
-omit [DecidableEq n] in
+namespace IsPrimitiveMatrix
+
+omit [DecidableEq n]
+
+variable [Fintype b] [DecidableEq b] {x : Matrix b a R} (hy : IsPrimitiveMatrix O y)
+include hy
+
 /-- Multiplication on the left by a primitive matrix preserves and reflects integrality. -/
-lemma IsPrimitiveMatrix.isIntMatrix_mul_iff [Fintype b] [DecidableEq b]
-    {x : Matrix b a R} (hy : IsPrimitiveMatrix O y) :
+lemma isIntMatrix_mul_iff :
     IsIntMatrix O (y * x) ↔ IsIntMatrix O x := by
   obtain ⟨hy_int, L, hL_int, hL⟩ := hy
   refine ⟨fun h ↦ ?_, hy_int.mul⟩
   simpa [← L.mul_assoc, hL] using hL_int.mul h
 
-omit [DecidableEq n] in
 /-- Let `y` be primitive over `O`, that is, integral with an integral left inverse. Then `y * x` is
 primitive if and only if `x` is. -/
-lemma IsPrimitiveMatrix.mul_iff [DecidableEq a] [Fintype b] [DecidableEq b]
-    {x : Matrix b a R} (hy_prim : IsPrimitiveMatrix O y) :
+lemma mul_iff [DecidableEq a] :
     IsPrimitiveMatrix O (y * x) ↔ IsPrimitiveMatrix O x := by
-  have h_int := hy_prim.isIntMatrix_mul_iff (x := x)
-  obtain ⟨hy, L, hL_int, hL⟩ := hy_prim
+  have h_int := hy.isIntMatrix_mul_iff (x := x)
+  obtain ⟨hy_int, L, hL_int, hL⟩ := hy
   refine ⟨fun ⟨hyx, M, hM_int, hM⟩ ↦ ?_, fun ⟨hx, M, hM_int, hM⟩ ↦ ?_⟩
   · -- Multiplication by `y` reflects integrality, and `M * y` is a left inverse of `x`.
-    exact ⟨h_int.1 hyx, M * y, hM_int.mul hy, by rwa [M.mul_assoc]⟩
+    exact ⟨h_int.1 hyx, M * y, hM_int.mul hy_int, by rwa [M.mul_assoc]⟩
   · -- `M * L` is a left inverse of `y * x`.
     exact ⟨h_int.2 hx, M * L, hM_int.mul hL_int, by simp [← L.mul_assoc, hL, hM, Matrix.mul_assoc]⟩
+
+end IsPrimitiveMatrix
 
 /-- An invertible matrix is primitive over `O` if and only if it lies in `GL n O`. -/
 lemma isPrimitiveMatrix_iff_mem_intGL : IsPrimitiveMatrix O k.val ↔ k ∈ intGL n O := by
