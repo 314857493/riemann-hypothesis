@@ -462,7 +462,7 @@ there (`KillsCokernel`), and let `φ` be the Frobenius. Then for every `g` in `k
 `φ ^ d x` is at rest. -/
 lemma SidePairing.isSafeMoveSnd_cocycle {c' : S'.paramLattice} {P : S.SidePairing S'}
     {κ e e' η d l t : ℕ}
-    {x : S.extensionLattice.Ambient} {x' : S'.extensionLattice.Ambient} (hl : 0 < l)
+    {x : S.extensionLattice.Ambient} {x' : S'.extensionLattice.Ambient}
     (h_kill : P.tateDualSide.KillsCokernel (i.stepBack d) κ t)
     (hx : x ∈ S.standardPoints c (i.stepBack d) e t η l)
     (hx' : x' ∈ S'.standardPoints c' (i.stepBack d) e' t η l) (g : k.galMonoid) :
@@ -688,7 +688,7 @@ lemma SidePairing.isScaledCupCoboundary_of_stops {c' : S'.paramLattice} {P : S.S
       (φ ^ cutDist cut l i • x (i.stepBack (cutDist cut l i)))
       (g • φ ^ cutDist cut l i • x' (i.stepBack (cutDist cut l i)) -
         φ ^ cutDist cut l i • x' (i.stepBack (cutDist cut l i))) :=
-    P.isSafeMoveSnd_cocycle (hl_pos _) (h_kill _ (hd_cut i)) (hx _ (hd_cut i)) (hx' _ (hd_cut i)) g
+    P.isSafeMoveSnd_cocycle (h_kill _ (hd_cut i)) (hx _ (hd_cut i)) (hx' _ (hd_cut i)) g
   exact P.isScaledCupCoboundary_of_isSafePath (fun i ↦ h_over (hl_cut i))
     (fun i ↦ h_over' (hl_cut i)) hw hw' (fun i ↦ h_over (hd_cut i)) (fun i ↦ h_over' (hd_cut i))
     (phi_smul_sum_cutDist hl_least x) (phi_smul_sum_cutDist hl_least x') h_cocycles h_path hN
