@@ -140,7 +140,7 @@ lemma exists_supported_translateDatum_eq {q : ℕ} {x : D.Translations}
   -- The set `S` is stable under conjugation, so the two parts compose with no phase.
   have h_orth : star (idem Sᶜ : 𝔸f D.E) * idem S = 0 := by
     ext w
-    by_cases h_mem : w ∈ S <;> simp_all [S, star_idem]
+    by_cases w ∈ S <;> simp_all [S, star_idem]
   -- The two parts of `x j` add up to `x j`, and the integral part fixes the vacuum.
   have h_comp := (D.homX j).finHeisenbergOp_finHeisenbergOp (x := idem S • x j) (y := idem Sᶜ • x j)
     (f := (D.homX j).vacElem)
