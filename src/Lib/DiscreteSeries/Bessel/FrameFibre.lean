@@ -274,11 +274,8 @@ theorem _root_.New.LeGramFiber.mconv_fixerHaar_le {m : Measure 𝔰.G₁} [SFini
       (bijective_iff_injective_and_card _).2
         ⟨by simp [Function.Injective, Fin.forall_fin_succ'], by simp +arith⟩
   let ν : Measure 𝔰.G₁ := 𝔰.besselHaar₀.map Subtype.val
-  have h_fix : ∀ᵐ g : 𝔰.G₁ ∂ν, g.val.val * 𝔰.frameCols = 𝔰.frameCols := by
-    refine ae_map_mul_eq measurable_subtypeVal fun u ↦ ?_
-    obtain ⟨q, hq⟩ := mem_besselU0_iff_unipotentOf.1 u.property
-    simp [hq, val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc,
-      inclMatrix_gram_eq_zero, Fin.forall_fin_succ']
+  have h_fix : ∀ᵐ g : 𝔰.G₁ ∂ν, g.val.val * 𝔰.frameCols = 𝔰.frameCols :=
+    ae_map_mul_eq measurable_subtypeVal fun u ↦ mul_frameCols_of_mem_besselU0 u.property
   have h_pairs : LeGramFiber 𝔰.J₁ (inclMatrix ℂ (e ∘ Sum.inl)) (m ∗ₘ (((2 : ℝ≥0∞) ^ 𝔰.ϱ)⁻¹ • ν)) :=
     hm.append (.refl _) (by ext i (j | j) <;> rfl) leFiberMeasure_dualCols
       (ae_smul_measure h_fix _)

@@ -257,8 +257,7 @@ the finite points integral at `S₀ᶜ`, with `mc` the vacuum coefficient. Then 
 volume of `[U(T)]` times `c` times the absolutely convergent integral of `⟨v, Ω(x) v⟩ ⟨y', R(x) z⟩`
 over the real points `x` of `U(S)`. Here `R` is right translation and
 `Ω(x) = realPairWeil γ γ' (x, 1)`, with `γ'` the weight of `b` and `γ` arbitrary. -/
-theorem IsSharp.petersson_lift_eq_integral {S₀ : Set (FinPlace E)} {F : 𝒮 (S.hom T)}
-    {J : Subgroup (Gf E n)} {c : ℂ} (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ]
+theorem IsSharp.petersson_lift_eq_integral (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ]
     (h_rank : 2 * card n < card m) (a : AutChar E) (γ : NumberField.InfinitePlace E → ℤ)
     (v : PairFock E s t) {y y' : G E s → ℂ} (hy : y ∈ S.rapidFunctions)
     (hy' : y' ∈ S.rapidFunctions) (hJ : HasLevel y J) :
@@ -582,7 +581,7 @@ variable {S : Space E n s} {T : Space E m t} {b : AutChar E} {J : Subgroup (Gf E
 
 /-- If `Ψ` is sharp for `J`, then at a place of `𝔪` every matrix in the support of the lift of `Ψ`
 to finite adelic vectors is primitive: integral with an integral left inverse. -/
-lemma SiegelWeil.IsSharpFn.isPrimitiveMatrix (hΨ : IsSharpFn S T b 𝔪 J Ψ) {w : FinPlace E}
+lemma SiegelWeil.IsSharpFn.isPrimitiveMatrix (hΨ : IsSharpFn S T b 𝔪 J Ψ)
     (hw : w ∈ 𝔪.places) {x : m × n → 𝔸f E} (hx : 𝔪.liftFn (Ψ ∘ vecToMatrix) x ≠ 0) :
     IsPrimitiveMatrix (LocInt w).toSubring ((vecToMatrix x).map (evalAt w)) := by
   obtain ⟨A, hA⟩ := hΨ.exists_mul_eq
@@ -791,6 +790,8 @@ lemma mem_localIntGL_unit_iff (g : GL Unit (LocField w)) :
   cases j
   simpa only [Matrix.det_unique] using hv.le
 
+variable {l : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
+
 /-- The vacuum coefficient in rank one at a split place `w`. Here `vacuumCoeff M b g = (b(det g) *
 finMultiplier g ^ M)⁻¹` is the factor by which `g` changes the matrix coefficient of a vacuum. Let
 `ν` have weight `l` and tame part `ψ`, trivial at `w` and `w̄`. Let `γ = ofSplitPlace (ϖ_w ^ z)` be
@@ -799,8 +800,7 @@ Write `υ` for the splitting character (`upsilonU1` on `U(1)`), and
 `ν̃(ϖ_u) = ν.baseChange.atUniformizer u` for the value of the base change of `ν`. Then
 `vacuumCoeff (2 k) (ν υ ^ k) γ` is `(ν̃(ϖ_u) / q_u ^ k) ^ |z|`, with `u = w̄` if `z ≥ 0` and `u = w`
 otherwise, where `q_u` is the norm of `u`. -/
-lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} (hν : ν.HasWeight l ψ) (hw : w.IsSplit)
+lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow (hν : ν.HasWeight l ψ) (hw : w.IsSplit)
     (hψ : ψ w = 1) (hψ_star : ψ (star w) = 1) (k : ℕ) (z : ℤ) :
     vacuumCoeff (2 * k) (ν * upsilonU1 ^ k)
         (ofSplitPlace hw (diagGL fun _ : Unit ↦ uniformizer w ^ z)) =
@@ -846,8 +846,7 @@ at `w`. Then `∑_z vacuumCoeff (2 k) (ν υ ^ k) γ_z` is the product over `u �
 `(1 - ε_u q_u ^ (-k)) / (1 - ν̃(ϖ_u)⁻¹ q_u ^ (-k))`. Here `υ` is the splitting character
 (`upsilonU1` on `U(1)`), `ε_u = placeSign u`, `q_u` is the norm of `u`, and
 `ν̃(ϖ_u) = ν.baseChange.atUniformizer u`. -/
-private lemma hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} {k : ℕ} (hν : ν.HasWeight l ψ)
+private lemma hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow {k : ℕ} (hν : ν.HasWeight l ψ)
     (hw : w.IsSplit) (hψ : ψ w = 1) (hψ_star : ψ (star w) = 1) (hk : 1 < k) :
     HasSum (fun z : ℤ ↦ vacuumCoeff (2 * k) (ν * upsilonU1 ^ k)
         (ofSplitPlace hw (diagGL fun _ : Unit ↦ uniformizer w ^ z)))
@@ -895,8 +894,7 @@ Here `ε = placeSign` is the sign that is `1` when `u = ū` (inert or ramified),
 place and `1` for the other of a split pair `u ≠ ū` (fixed by a well-ordering); `υ` is the splitting
 character, `upsilonU1` its restriction to `U(1)`, and `localLevel Unit {w}` consists of the points
 integral at `w`. -/
-lemma exists_hasSum_vacuumCoeff_at_place {l : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} {k : ℕ} (hν : ν.HasWeight l ψ) (hψ : ψ w = 1)
+lemma exists_hasSum_vacuumCoeff_at_place {k : ℕ} (hν : ν.HasWeight l ψ) (hψ : ψ w = 1)
     (hψ_star : ψ (star w) = 1) (hk : 1 < k) :
     ∃ (ι : Type) (r : ι → supportedOn Unit {w}),
       (∀ g : Gf E Unit, ∃! γ : ι, (r γ).val⁻¹ * g ∈ localLevel Unit {w}) ∧
@@ -925,8 +923,6 @@ lemma exists_hasSum_vacuumCoeff_at_place {l : InfinitePlace E → ℤ}
   -- The sum over `ℤ` splits into two geometric series.
   rw [prod_pair (Ne.symm hw)]
   exact hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow hν hw hψ hψ_star hk
-
-variable {l : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
 
 open scoped Classical in
 /-- The sum of the vacuum coefficients at one place of the real subfield. Let `ν` have weight `l`
