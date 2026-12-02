@@ -317,13 +317,18 @@ theorem isBlockRule_iff_isMatch :
   · exact ⟨fun h ↦ ((isBlockRule_iff_isMatch_of_le hge).1 h.symm).std_symm,
       fun h ↦ ((isBlockRule_iff_isMatch_of_le hge).2 h.std_symm).symm⟩
 
+namespace IsBlockRule
+
+variable (h : IsBlockRule γ γ' l l')
+include h
+
 /-- The block rule `IsBlockRule γ γ' l l'` is stated for spaces S, T of ranks n, n' with signs s, t,
 doubled parameters l = 2λ, l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2. It compares the
 entries of λ shifted by −wt χ_T with those of λ' shifted by −wt χ_S. If it holds, then −λ, −λ'
 satisfy it on (S⁻, T) for n − γ, n' − γ', that is, for the inverse characters: shifted entries and
 the signs of S are negated. Here S⁻ is S with all signs negated, and `toHCParam s l` is l read as a
 parameter for the signs s. -/
-theorem IsBlockRule.neg (h : IsBlockRule γ γ' l l') :
+theorem neg :
     IsBlockRule (card n - γ) (card n' - γ') (toHCParam (-s) (-l)) (toHCParam t (-l')) := by
   have hneg {ι : Type} (δ : ℤ) (m : ℕ) (f : ι → ℤ) :
       shiftedEntry ((m : ℤ) - δ) m (-f) = Neg.neg ∘ shiftedEntry δ m f := by
@@ -347,7 +352,7 @@ theorem IsBlockRule.neg (h : IsBlockRule γ γ' l l') :
 
 /-- If γ and γ' are raised by integers u and u', then λ + u' and λ' + u still satisfy the block
 rule: the shifted entries do not change. -/
-theorem IsBlockRule.shift (h : IsBlockRule γ γ' l l') (u u' : ℤ) :
+theorem shift (u u' : ℤ) :
     IsBlockRule (γ + u) (γ' + u') (toHCParam s fun c : n ↦ l c + 2 * u')
       (toHCParam t fun r : n' ↦ l' r + 2 * u) := by
   have hshift {ι : Type} (δ v : ℤ) (m : ℕ) (f : ι → ℤ) :
@@ -365,12 +370,14 @@ theorem IsBlockRule.shift (h : IsBlockRule γ γ' l l') (u u' : ℤ) :
 
 /-- If the block rule holds with n ≤ n', no shifted entry of λ is zero: it is matched with one of
 λ', and a matched entry is nonzero. -/
-lemma IsBlockRule.shiftedEntry_ne_zero (h : IsBlockRule γ γ' l l') (hle : card n ≤ card n')
+lemma shiftedEntry_ne_zero (hle : card n ≤ card n')
     (c : n) : shiftedEntry γ' (card n') l c ≠ 0 := by
   intro hzero
   obtain ⟨r, hr, hlt⟩ := (isBlockRule_iff_isMatch.1 h).exists_row_of_le hle c
   rw [hr, hzero, mul_zero] at hlt
   exact (abs_nonneg _).not_gt hlt
+
+end IsBlockRule
 
 /-- The block rule for n ≤ n', recentred at an integer e, with offsets p = n − 2γ + 2e and
 p' = n' − 2γ' + 2e: both parameters have gap 500(n+n')³, the entries l' + p are the l + p'
