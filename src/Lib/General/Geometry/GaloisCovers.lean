@@ -240,7 +240,8 @@ variable {S : Scheme} {b : Spec (of ℂ) ⟶ S} {J A : Type} [Finite J] {Z : J �
   {F : (j : J) → A → (Over.mk b ⟶ Z j)} (C : ReducedClosure F)
 
 /-- A reduced closure is a reduced scheme. -/
-instance : AlgebraicGeometry.IsReduced C.scheme.left :=
+instance _root_.New.Variety.instIsReducedLeftSchemeScheme :
+    AlgebraicGeometry.IsReduced C.scheme.left :=
   C.isSeparatingFamily.1
 
 /-- The morphism from the closure `C.scheme` to the factor `Z j`: the inclusion into the product
@@ -253,7 +254,7 @@ lemma point_comp_proj (a : A) (j : J) :
   simp [proj, reassoc_of% point_incl]
 
 /-- Every family of tuples of complex points has a reduced closure. -/
-instance : Nonempty (ReducedClosure F) := by
+instance _root_.New.Variety.instNonemptyReducedClosure : Nonempty (ReducedClosure F) := by
   obtain ⟨Y, i, e, h_closed, he, h_sep⟩ :=
     exists_reduced_closure fun a : A ↦ (Pi.lift fun j : J ↦ F j a).left
   exact ⟨{ scheme := .mk (i ≫ (∏ᶜ Z).hom), incl := homMk i
