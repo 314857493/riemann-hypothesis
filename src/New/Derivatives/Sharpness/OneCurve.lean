@@ -225,10 +225,15 @@ lemma norm_eq_one_of_piPrimeInt_dvd_sub_one {x : valRingCp p} (hx : piPrimeInt d
   TauCeti.norm_eq_one_of_norm_one_sub_lt_one <| by
     simpa [norm_sub_rev] using (valRingCp.dvd_iff_norm_le.1 hx).trans_lt (norm_piPrime_lt_one d)
 
+section PrimeNormPow
+
+variable {n j : ℕ} (hn : n + 1 = primeNorm d p ^ j)
+include hn
+
 /-- Let `q = primeNorm d p` be the norm of a prime of `ℚ(√-d)` above `p`. If `n + 1` is a power of
 `q`, then the coefficient of `z ^ (n + 1)` in `C.formalParam`, the part of `y` in degrees `≡ 1` mod
 `q - 1`, has valuation `-n ρ_p`. -/
-lemma norm_coeff_formalParam_of_eq_primeNorm_pow {n j : ℕ} (hn : n + 1 = primeNorm d p ^ j) :
+lemma norm_coeff_formalParam_of_eq_primeNorm_pow :
     ‖coeff (n + 1) C.formalParam‖ = ((p : ℝ) ^ varpiValuation d p) ^ n := by
   -- Take `ϖ` of valuation `ρ_p`. The series `Y(z) = C.formalParam(ϖ z) / ϖ` is integral, and its
   -- coefficient of `z ^ (n + 1)` is `1` modulo `piPrimeInt d`, which has norm less than `1`.
@@ -248,7 +253,7 @@ lemma norm_coeff_formalParam_of_eq_primeNorm_pow {n j : ℕ} (hn : n + 1 = prime
 /-- Let `q = primeNorm d p` be the norm of a prime of `ℚ(√-d)` above `p`. If `n + 1` is a power of
 `q`, then the greatest norm `C.maxDerivNorm (n + 1)` of `g⁽ⁿ⁺¹⁾(0)`, for `g` a power series in `y`
 over the valuation ring of `ℂ_p`, is at least `p ^ (-n γ_p)`. -/
-lemma pow_le_maxDerivNorm_of_eq_primeNorm_pow {n j : ℕ} (hn : n + 1 = primeNorm d p ^ j) :
+lemma pow_le_maxDerivNorm_of_eq_primeNorm_pow :
     ((p : ℝ) ^ (-gammaPrime d p)) ^ n ≤ C.maxDerivNorm (p := p) (n + 1) := by
   have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
   calc ((p : ℝ) ^ (-gammaPrime d p)) ^ n
@@ -262,6 +267,8 @@ lemma pow_le_maxDerivNorm_of_eq_primeNorm_pow {n j : ℕ} (hn : n + 1 = primeNor
           (by positivity)
     _ ≤ C.maxDerivNorm (n + 1) :=
         norm_deriv_le_maxDerivNorm C.isSeriesGenerator_formalParam.generator_mem _
+
+end PrimeNormPow
 
 /-- The limit on Katz's divisibility of derivatives: no divisibility better than the rate `γ_p`
 holds for all series.
