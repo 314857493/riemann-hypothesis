@@ -437,6 +437,23 @@ lemma sum_phiInvToBdR_map_mul_mem_of_mem_valueField (f : Ainf →ₗ[k.S] k.S) {
   rw [h_scale, h_scale, h_mul, Algebra.smul_def]
   ring
 
+/-- The retraction `k.coord₀` on the coefficients of a sum with values in `valueField a`
+preserves congruence with a specified value `v₀` in that field modulo `W`. -/
+lemma sum_phiInvToBdR_coord₀_mul_sub_mem_of_mem_valueField {ι : Type*} [Fintype ι]
+    (v : ι → BdR) (r : ι → Ainf) (hv : ∀ i, v i ∈ valueField a) {v₀ : BdR}
+    (hv₀ : v₀ ∈ valueField a) {W : Submodule BdRPlus BdR}
+    (h : (∑ i, phiInvToBdR a (r i) * v i) - v₀ ∈ W) :
+    (∑ i, phiInvToBdR a (k.coord₀ (r i)) * v i) - v₀ ∈ W := by
+  -- Both differences are sums over `Option ι` with the values `-v₀`, `v i` in `valueField a`.
+  -- The first has coefficients `1`, `r i`, the second their images under `k.coord₀`.
+  let coeff : Option ι → Ainf := fun i ↦ i.elim 1 r
+  let value : Option ι → BdR := fun i ↦ i.elim (-v₀) v
+  have h_value : ∀ i, value i ∈ valueField a := Option.forall.2 ⟨neg_mem hv₀, hv⟩
+  have h_sum : ∑ i, phiInvToBdR a (coeff i) * value i ∈ W := by
+    simpa [coeff, value, sub_eq_neg_add] using h
+  simpa [coeff, value, sub_eq_neg_add] using
+    sum_phiInvToBdR_map_mul_mem_of_mem_valueField k.coord₀ value coeff h_value h_sum
+
 /-- Let `g` and `t 0, …, t (m - 1)` be elements of the Galois monoid of the chart, that is, elements
 (0, γ) of ℤ × Γ with γ in the subgroup Γ', each acting through γ. Let `x` be an element of `𝒦_a`
 (the subfield of `B_dR` generated over the fixed field of Γ' by `S_B` and φ^{-a} S) that lies in

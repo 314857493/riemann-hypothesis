@@ -280,10 +280,15 @@ variable {D ℓ} {R : AbsGal D →* GL n (PadicAlgCl ℓ)} {u : AbsGal D →* Ma
 
 /-! ### Lattices in a representation -/
 
+namespace IsLatticeIn
+
+variable (h : IsLatticeIn R u)
+include h
+
 /-- If u is a lattice in R over O (`New.Selmer.IsLatticeIn`: R is conjugate to the image of u over
 ℚ̄_ℓ), some injective O-algebra map F from matrices over O to matrices over ℚ̄_ℓ sends u(g) to R(g)
 and preserves determinants and traces. -/
-lemma IsLatticeIn.exists_algHom (h : IsLatticeIn R u) :
+lemma exists_algHom :
     ∃ F : Matrix n n O →ₐ[O] Matrix n n (PadicAlgCl ℓ),
       -- (a) `F` is injective and carries `u` to `R`
       Function.Injective F ∧
@@ -301,22 +306,24 @@ lemma IsLatticeIn.exists_algHom (h : IsLatticeIn R u) :
   simp [trace, det_apply]
 
 /-- A lattice in a continuous representation is continuous. -/
-lemma IsLatticeIn.continuous (h : IsLatticeIn R u) (hR : Continuous R) : Continuous u := by
+lemma continuous (hR : Continuous R) : Continuous u := by
   -- After the embedding of the entries, `u` is a fixed conjugate of `R`.
   obtain ⟨Q, hQ⟩ := h
   exact IsInducing.subtypeVal.matrix_map.continuous_iff.2 (.congr (by fun_prop) hQ)
 
 /-- A lattice in `R` is trivial wherever `R` is trivial. -/
-lemma IsLatticeIn.eq_one (h : IsLatticeIn R u) {g : AbsGal D} (hg : R g = 1) : u g = 1 := by
+lemma eq_one {g : AbsGal D} (hg : R g = 1) : u g = 1 := by
   obtain ⟨F, hF_inj, hF_u, -⟩ := h.exists_algHom
   exact hF_inj (by simp [hF_u, hg])
 
 /-- If `u` is a lattice in `R` (`IsLatticeIn R u`), then for every `g` in `AbsGal D` the trace of
 `u g`, read in `ℚ̄_ℓ`, equals the trace of `R g`. -/
-lemma IsLatticeIn.trace_eq (h : IsLatticeIn R u) (g : AbsGal D) :
+lemma trace_eq (g : AbsGal D) :
     (u g).trace.val = (R g).val.trace := by
   obtain ⟨F, -, hF_u, hF_inv⟩ := h.exists_algHom
   rw [← hF_u, (hF_inv _).2]
+
+end IsLatticeIn
 
 end CrudeBounds
 
@@ -328,11 +335,13 @@ section ConjugateSelfDual
 
 open Matrix Polynomial Filter Fintype New.GaloisRep
 
+namespace New.Selmer
+
 /-- Let a nonzero `f` in rank `k + 1` be spherical at the split place `w` with Hecke polynomial
 `Q w` and at `star w` with Hecke polynomial `Q (star w)` (`New.HasHeckePolyAt`). Then the constant
 coefficient of `Q w` times the `k`-th coefficient of `Q (star w)` is `q ^ k` times the linear
 coefficient of `Q w`, where `q` is the order of the residue field at `w`. -/
-lemma New.Selmer.coeff_zero_mul_coeff_star {P : Parameters} {D : Data P} {n M : Type} [Fintype n]
+lemma coeff_zero_mul_coeff_star {P : Parameters} {D : Data P} {n M : Type} [Fintype n]
     [DecidableEq n] {f : Gf D.E n → M → ℂ} (hf : f ≠ 0) {Q : FinPlace D.E → ℂ[X]} {k : ℕ}
     (h_card : card n = k + 1) {w : FinPlace D.E}
     (hQw : ∃ hw : star w ≠ w, HasHeckePolyAt f w hw (Q w))
@@ -363,7 +372,7 @@ lemma New.Selmer.coeff_zero_mul_coeff_star {P : Parameters} {D : Data P} {n M : 
 
 /-- If `r` is attached to the system `Q` of Hecke polynomials, then `r`, read in the Galois group
 through `conjGal`, is attached to the system `w ↦ Q (star w)`. -/
-private lemma New.Selmer.attached_comp_conjGal {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : Parameters}
+private lemma attached_comp_conjGal {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : Parameters}
     {D : Data P} {n : Type} [Fintype n] [DecidableEq n] {Q : FinPlace D.E → ℂ[X]}
     {r : GalRep ℓ D.E n} (hr : Attached Q r) :
     Attached (fun w : FinPlace D.E ↦ Q (star w)) r conjGal := by
@@ -385,7 +394,7 @@ let r be an ℓ-adic Galois representation attached to Q. Then r satisfies
 `New.Selmer.IsConjSelfDual`: it is continuous, has non-degenerate trace form, and is conjugate
 self-dual on traces, tr r(cgc) = cyc(g)^{1−n} tr r(g⁻¹) for all g, with c complex conjugation and
 cyc the cyclotomic character. -/
-lemma New.Selmer.isConjSelfDual_of_attached {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : Parameters}
+lemma isConjSelfDual_of_attached {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : Parameters}
     {D : Data P} {n M : Type} [Fintype n] [DecidableEq n] {f : Gf D.E n → M → ℂ}
     {Q : FinPlace D.E → ℂ[X]} {r : GalRep ℓ D.E n} (h_eigen : IsEigenform f Q)
     (hr : Attached Q r) : IsConjSelfDual (card n) r := by
@@ -434,6 +443,8 @@ lemma New.Selmer.isConjSelfDual_of_attached {ℓ : ℕ} [ThePrime ℓ] [PadicIso
     (by simp [GeneralLinearGroup.det_ne_zero]) ?_
   rw [add_tsub_cancel_right]
   linear_combination -h_lim
+
+end New.Selmer
 
 end ConjugateSelfDual
 

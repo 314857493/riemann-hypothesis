@@ -119,15 +119,17 @@ lemma comp_divStar_mem_charsTrivialOnPrincipal (μ : AutChar E) :
   refine μ.prop _ ⟨y / star y, (star x).eq_mul_inv_iff_mul_eq.mpr ?_⟩
   simp [← hy, ← map_mul, div_mul_cancel_of_imp]
 
+namespace AutChar
+
 /-- Base change: the homomorphism sending a character μ of U(1)(𝔸), trivial on rational points,
 to the Hecke character x ↦ μ(x/x̄) of E. -/
 @[simps! -isSimp]
-def AutChar.baseChange : AutChar E →* HeckeChar E :=
+def baseChange : AutChar E →* HeckeChar E :=
   MonoidHom.mk' (fun μ ↦ ⟨μ.val.comp divStar, comp_divStar_mem_charsTrivialOnPrincipal μ⟩) fun _ _ ↦
     rfl
 
 /-- On a unitary adele `w`, where `w / w̄ = w * w`, the base change of `ν` is `ν (w * w)`. -/
-lemma AutChar.baseChange_toUnits (ν : AutChar E) (w : unitary (𝔸 E)) :
+lemma baseChange_toUnits (ν : AutChar E) (w : unitary (𝔸 E)) :
     ν.baseChange.val (Unitary.toUnits w) = ν.val (w * w) := by
   have h_div : divStar (Unitary.toUnits w) = w * w :=
     Subtype.ext (congrArg (w.val * ·) (star_star w.val))
@@ -135,7 +137,7 @@ lemma AutChar.baseChange_toUnits (ν : AutChar E) (w : unitary (𝔸 E)) :
 
 /-- μ has weight e and tame part ψ: almost all residue characters ψ_w are trivial, and μ(u) = ∏_v
 u_v^{e(v)} · ∏_w ψ_w(u mod w) whenever u has integral finite part. -/
-class AutChar.HasWeight (μ : AutChar E) (e : outParam (NumberField.InfinitePlace E → ℤ))
+class HasWeight (μ : AutChar E) (e : outParam (NumberField.InfinitePlace E → ℤ))
     (ψ : outParam (∀ w : FinPlace E, MulChar (ResField w) ℂ)) where
   /-- Only finitely many of the residue characters `ψ w` are nontrivial. -/
   finite_ramification : {w : FinPlace E | ψ w ≠ 1}.Finite
@@ -145,6 +147,8 @@ class AutChar.HasWeight (μ : AutChar E) (e : outParam (NumberField.InfinitePlac
   apply_eq (u : unitary (𝔸 E)) (h : (u : 𝔸 E).snd ∈ Ô E) :
       μ.val u = (∏ v : NumberField.InfinitePlace E, (u : 𝔸 E).fst v ^ e v) *
           ∏ᶠ w : FinPlace E, ψ w (reduceAt w ⟨(u : 𝔸 E).snd, h⟩)
+
+end AutChar
 
 end New
 
@@ -369,11 +373,11 @@ lemma mem_integralU1_empty_of_snd_mem_Ô {u : unitary (𝔸 E)} (h : (u : 𝔸 E
     u ∈ integralU1 (∅ : Finset (FinPlace E)) := ⟨h, nofun⟩
 
 /-- The finite part of a point `u` of `New.integralU1 S` is integral. -/
-lemma snd_mem_Ô_of_mem_integralU1 {S : Finset (FinPlace E)} {u : unitary (𝔸 E)}
-    (hu : u ∈ integralU1 S) : (u : 𝔸 E).snd ∈ Ô E := hu.1
+lemma snd_mem_Ô_of_mem_integralU1 {u : unitary (𝔸 E)} (hu : u ∈ integralU1 S) :
+    (u : 𝔸 E).snd ∈ Ô E := hu.1
 
 /-- A point `u` of `New.integralU1 S` reduces to `1` modulo every place `w` of `S`. -/
-lemma reduceAt_eq_one_of_mem_integralU1 {S : Finset (FinPlace E)} {u : unitary (𝔸 E)}
+lemma reduceAt_eq_one_of_mem_integralU1 {u : unitary (𝔸 E)}
     (hu : u ∈ integralU1 S) {w : FinPlace E} (hw : w ∈ S) :
     reduceAt w ⟨(u : 𝔸 E).snd, snd_mem_Ô_of_mem_integralU1 hu⟩ = 1 :=
   hu.2 w hw
@@ -388,7 +392,7 @@ lemma val_reduceU1 (w : FinPlace E) {u : unitary (𝔸 E)}
 /-- If the finite part of `u` in `U(1)(𝔸)` is integral, its reduction modulo `w` is a unit of the
 residue field at `w`. -/
 @[simp↓]
-lemma isUnit_reduceAt_unitary (u : unitary (𝔸 E)) (h : (u : 𝔸 E).snd ∈ Ô E) (w : FinPlace E) :
+lemma isUnit_reduceAt_unitary (h : (u : 𝔸 E).snd ∈ Ô E) (w : FinPlace E) :
     IsUnit (reduceAt w ⟨(u : 𝔸 E).snd, h⟩) := by
   rw [← val_reduceU1 w (mem_integralU1_empty_of_snd_mem_Ô h)]
   exact Units.isUnit _
@@ -402,7 +406,7 @@ lemma norm_map_unitary (φ : E →+* ℂ) (γ : unitary E) : ‖φ (γ : E)‖ =
 
 /-- At every infinite place `v`, the component of a point `u` of `U(1)(𝔸)` has absolute value 1. -/
 @[simp]
-lemma norm_unitary_fst (u : unitary (𝔸 E)) (v : InfinitePlace E) : ‖(u : 𝔸 E).fst v‖ = 1 := by
+lemma norm_unitary_fst (v : InfinitePlace E) : ‖(u : 𝔸 E).fst v‖ = 1 := by
   have h_mul : star ((u : 𝔸 E).fst v) * (u : 𝔸 E).fst v = 1 :=
     congrFun (congrArg Prod.fst (star_mul_self_of_mem u.property)) v
   exact norm_of_mem_unitary (mem_iff_star_mul_self.mpr h_mul)
@@ -424,8 +428,7 @@ lemma pow_torsionOrder_eq_one (γ : unitary E) (h : IsIntegral ℤ (γ : E)) :
 
 /-- If `ψ` is trivial outside `S`, the product of the `ψ_w(u mod w)` over all finite places is the
 finite product over `S`, with `u mod w` written as the unit `New.reduceU1 w u`. -/
-lemma finprod_tame_eq_prod_reduceU1 {ψ : ∀ w : FinPlace E, MulChar (ResField w) ℂ}
-    (u : unitary (𝔸 E)) {S : Finset (FinPlace E)} (hS : ∀ w : FinPlace E, w ∉ S → ψ w = 1)
+lemma finprod_tame_eq_prod_reduceU1 (hS : ∀ w : FinPlace E, w ∉ S → ψ w = 1)
     (h : (u : 𝔸 E).snd ∈ Ô E) :
     ∏ᶠ w : FinPlace E, ψ w (reduceAt w ⟨(u : 𝔸 E).snd, h⟩) =
       ∏ w ∈ S, ψ w (reduceU1 w ⟨u, mem_integralU1_empty_of_snd_mem_Ô h⟩) := by
@@ -471,14 +474,16 @@ lemma eq_of_mem_integralU1 {f g : unitary (𝔸 E) → ℂ} (hS : ∀ w : FinPla
     rw [val_reduceU1, reduceAt_eq_one_of_mem_integralU1 hu hw, map_one]
   rw [h_eq u h_int, h_tame, mul_one]
 
+namespace HasWeight
+
 /-- The trivial character has weight 0 and trivial tame part. -/
-instance HasWeight.one : HasWeight (1 : AutChar E) 0 1 where
+instance one : HasWeight (1 : AutChar E) 0 1 where
   finite_ramification := by simp
   apply_eq := by simp [MulChar.one_apply]
 
 /-- If `μ` has weight `e` and tame part `ψ`, and `ν` has weight `e'` and tame part `ψ'`, then `μ ν`
 has weight `e + e'` and tame part `ψ ψ'`. -/
-lemma HasWeight.mul (h : μ.HasWeight e ψ) (h' : ν.HasWeight e' ψ') :
+lemma mul (h : μ.HasWeight e ψ) (h' : ν.HasWeight e' ψ') :
     (μ * ν).HasWeight (e + e') (ψ * ψ') := by
   have h_fin : ({w | ψ w ≠ 1} ∪ {w | ψ' w ≠ 1} : Set (FinPlace E)).Finite :=
     h.finite_ramification.union h'.finite_ramification
@@ -503,19 +508,21 @@ lemma HasWeight.mul (h : μ.HasWeight e ψ) (h' : ν.HasWeight e' ψ') :
   ring
 
 /-- If `μ` has weight `e` and tame part `ψ`, then `μ⁻¹` has weight `-e` and tame part `ψ⁻¹`. -/
-instance HasWeight.inv [h : μ.HasWeight e ψ] : μ⁻¹.HasWeight (-e) ψ⁻¹ where
+instance inv [h : μ.HasWeight e ψ] : μ⁻¹.HasWeight (-e) ψ⁻¹ where
   finite_ramification := by simpa using h.finite_ramification
   apply_eq := by simp +contextual [apply_eq, MulChar.inv_apply_eq_inv', finprod_inv_distrib, field]
 
 /-- The `n`-th power of a character has `n` times the weight and the `n`-th power of the tame
 part. -/
-lemma HasWeight.zpow (h : μ.HasWeight e ψ) (n : ℤ) : (μ ^ n).HasWeight (n • e) (ψ ^ n) := by
+lemma zpow (h : μ.HasWeight e ψ) (n : ℤ) : (μ ^ n).HasWeight (n • e) (ψ ^ n) := by
   induction n with
-  | zero => simpa using HasWeight.one
+  | zero => simpa using one
   | succ k ih => simpa [zpow_add_one, add_smul] using ih.mul h
   | pred k ih =>
     rw [zpow_sub_one, zpow_sub_one, sub_smul, one_smul, sub_eq_add_neg]
-    exact ih.mul (HasWeight.inv (h := h))
+    exact ih.mul (inv (h := h))
+
+end HasWeight
 
 /-! ### Existence and finiteness -/
 
@@ -644,8 +651,7 @@ lemma exists_mem_tameChars (χ : unitary (𝔸 E) ⧸ (rationalU1 ⊔ integralU1
 set `S` of finite places. Then `μ` is the pullback of a character `χ` of the class group
 `U(1)(𝔸) / (rationalU1 ⊔ integralU1 S)` of level `S`: `χ ↑u = μ u` for all `u`, where `↑u` is the
 class of `u`. This is the converse of `New.AutChar.exists_mem_tameChars`. -/
-lemma exists_classGroup_char_eq_of_hasWeight_zero {S : Finset (FinPlace E)}
-    {ψ : ∀ w : FinPlace E, MulChar (ResField w) ℂ} {μ : AutChar E} (hμ : μ.HasWeight 0 ψ)
+lemma exists_classGroup_char_eq_of_hasWeight_zero (hμ : μ.HasWeight 0 ψ)
     (hS : ∀ w : FinPlace E, w ∉ S → ψ w = 1) :
     ∃ χ : unitary (𝔸 E) ⧸ (rationalU1 ⊔ integralU1 S) →* Circle,
       ∀ u : unitary (𝔸 E), χ ↑u = μ.val u := by

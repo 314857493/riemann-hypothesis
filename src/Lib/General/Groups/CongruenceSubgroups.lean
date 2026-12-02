@@ -230,19 +230,21 @@ lemma mem_intGL {g : GL n R} :
     (Matrix.map_injective O.subtype_injective)
     ⟨of fun i j ↦ (⟨g i j, h_val i j⟩ : O), rfl⟩ ⟨of fun i j ↦ (⟨g⁻¹ i j, h_inv i j⟩ : O), rfl⟩
 
+namespace intGL
+
 /-- The matrix over `O` with the entries of an element `k` of GL_n(O). -/
-def intGL.toMatrix (k : intGL n O) : Matrix n n O :=
+def toMatrix (k : intGL n O) : Matrix n n O :=
   of fun i j ↦ ⟨((k : GL n R) : Matrix n n R) i j, (mem_intGL.mp k.prop).left i j⟩
 
 /-- The entry of `toMatrix k`, the matrix over `O` of an integral matrix `k`, at `(i, j)` is the
 entry of `k`, read in `O`. -/
 @[simp]
-lemma intGL.toMatrix_apply (k : intGL n O) (i j : n) :
+lemma toMatrix_apply (k : intGL n O) (i j : n) :
     toMatrix k i j = ⟨((k : GL n R) : Matrix n n R) i j, (mem_intGL.mp k.prop).left i j⟩ := rfl
 
 /-- For a ring homomorphism f: O → S, the homomorphism GL_n(O) → GL_n(S) applying f to each
 entry. -/
-def intGL.map (f : O →+* S) : intGL n O →* GL n S :=
+def map (f : O →+* S) : intGL n O →* GL n S :=
   (GeneralLinearGroup.map f).comp <| MonoidHom.toHomUnits
     { toFun := toMatrix
       map_one' := by aesop (add simp Matrix.one_apply)
@@ -253,13 +255,15 @@ variable {f : O →+* S} {k : intGL n O}
 /-- The entries of the image of an integral matrix k are the images under f of its entries, read
 in `O`. -/
 @[simp]
-lemma intGL.map_apply (i j : n) : map f k i j = f (toMatrix k i j) := rfl
+lemma map_apply (i j : n) : map f k i j = f (toMatrix k i j) := rfl
 
 /-- An integral matrix `k` maps to `1` under `f` if and only if `f` kills every entry of
 `k - 1`, read in `O`. -/
-lemma intGL.map_eq_one :
+lemma map_eq_one :
     map f k = 1 ↔ ∀ i j : n, f (toMatrix k i j - toMatrix (1 : intGL n O) i j) = 0 := by
   simp only [← map_one (map f), GeneralLinearGroup.ext_iff, map_apply, map_sub, sub_eq_zero]
+
+end intGL
 
 /-- For a subring O of R, the O-submodule of R spanned by a consists of the a y with y in O. -/
 @[simp]

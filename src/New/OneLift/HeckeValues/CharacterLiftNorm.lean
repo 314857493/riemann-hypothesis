@@ -257,13 +257,15 @@ lemma fockPairing_rename_rename {R σ τ : Type} [CommRing R] (e : σ ↪ τ)
   change jetPairing (P.rename e) (Q.rename e : MvPolynomial τ R) = jetPairing P Q
   rw [← MvPowerSeries.rename_coe, jet_rename e rfl]
 
+namespace LValueData
+
 /-- Let `X` be lift data and `κ = X.descentPair.columnCount` the weight with one row of length
 `X.rowLength τ` at each infinite place `τ`. Let `η` be its highest weight vector, for the order of
 the basis given by `paramV`, the doubled Harish-Chandra parameter of this weight, and let
 `P = fockPoly η` be the polynomial in the coordinates of `Hom(W, V)` at the infinite places that
 corresponds to `η`, with `W`, `V` the definite spaces of ranks `1` and `card n`. Then the squared
 Fock norm `⟨P̄, P⟩` is the hook number, where `⟨P, Q⟩ = fockPairing ℂ P Q = P(∂) Q (0)`. -/
-lemma LValueData.fockPairing_fockPoly_highestVector :
+lemma fockPairing_fockPoly_highestVector :
     fockPairing ℂ ((X.descentPair.fockPoly
       (highestVector X.descentPair.columnCount X.descentPair.paramV)).map conj)
         (X.descentPair.fockPoly (highestVector X.descentPair.columnCount X.descentPair.paramV)) =
@@ -290,7 +292,7 @@ lemma LValueData.fockPairing_fockPoly_highestVector :
 omit [DecidableEq n] in
 /-- The index of the level `X.chosenLevel` in the integral points of `U(1)` is the product of the
 numbers `q - 1` of units of the residue fields at the places `X.chosenPlace`. -/
-lemma LValueData.stdLevelIndex_chosenLevel :
+lemma stdLevelIndex_chosenLevel :
     (stdLevelIndex X.chosenLevel : ℂ) = ∏ i : X.ChosenIndex, (((X.chosenPlace i).q : ℂ) - 1) := by
   simp [stdLevelIndex, relIndex_levelOf, natCard_GL_unit_resField,
     Nat.card_units, Nat.card_pi, card_ResField]
@@ -303,7 +305,7 @@ is the level of the forms on `U(n)`. Its index (`relIndex`) in the group `stdLev
 points has a factor `q ^ N - 1` at each place `X.chosenPlace`, where a vector is fixed, and
 `1 + q + ⋯ + q ^ (N - 1)` at each place `X.twistPlace`, where a hyperplane is preserved. Here
 `N = card n` and `q` is the norm of the place. -/
-lemma LValueData.relIndex_descentResidueLevel :
+lemma relIndex_descentResidueLevel :
     ((levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
       X.descentPair.incl)).relIndex
         (stdLevel E n) : ℂ) =
@@ -317,7 +319,7 @@ lemma LValueData.relIndex_descentResidueLevel :
 the columns in its support, written as an explicit product (see `blockMass_eq_blockMeanSquare_div`):
 a factor `q ^ (-card n)` at each place `X.chosenPlace` and `(q - 1) / q` at each place
 `X.twistPlace`, where `q` is the norm of the place. -/
-def LValueData.blockMeanSquare : ℂ :=
+def blockMeanSquare : ℂ :=
   (∏ i : X.ChosenIndex, (((X.chosenPlace i).q : ℂ) ^ Fintype.card n)⁻¹) *
     ∏ i : X.TwistIndex, (((X.twistPlace i).q : ℂ) - 1) / (X.twistPlace i).q
 
@@ -329,7 +331,7 @@ these columns, divided by the number of columns and by the order of the product 
 `GL Unit k_w` at the places `X.chosenPlace`. It equals the product `X.blockMeanSquare` of `q ^ (-N)`
 over the chosen places and `(q - 1) / q` over the twist places (`q` the norm of the place,
 `N = card n`), divided by the index of `X.chosenLevel` in the integral points of `U(1)`. -/
-lemma LValueData.blockMass_eq_blockMeanSquare_div :
+lemma blockMass_eq_blockMeanSquare_div :
     X.descentPair.blockMass = X.blockMeanSquare / stdLevelIndex X.chosenLevel := by
   have h_twist (w : FinPlace E) :
       ((w.q : ℂ) - 1) / w.q = (w.q - 1) * w.q ^ (card n - 1) / w.q ^ card n := by
@@ -355,7 +357,7 @@ places. Let `S₀` be the set of the places of `X` and their conjugates, and `J 
 `S₀`, and at the finite points `g` integral off `S₀` the coefficient `⟨F, ω(g) F⟩` is `⟨F, F⟩ ≠ 0`
 for `g ∈ J` and `0` otherwise. Its mass, `⟨F, F⟩` over the index of `J`, is the mean square
 `X.blockMeanSquare` of the block datum over this index. -/
-lemma LValueData.isSharp_blockDatum [WeilData E] :
+lemma isSharp_blockDatum [WeilData E] :
     IsSharp X.descentPair.charV X.places.conjClosure X.descentPair.blockDatum.val X.chosenLevel
       (X.blockMeanSquare / stdLevelIndex X.chosenLevel) := by
   have h_places : (X.descentPair.levelModulus 1).places = X.places := places_levelModulus
@@ -372,7 +374,7 @@ lemma LValueData.isSharp_blockDatum [WeilData E] :
 
 So the product over all places of `X` is `N(Q) ^ (N - 1)`, with `N(Q)` the product of the norms of
 the twist places. -/
-lemma LValueData.blockMeanSquare_mul_relIndex_mul_prod_eq_pow :
+lemma blockMeanSquare_mul_relIndex_mul_prod_eq_pow :
     X.blockMeanSquare *
         (levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
           X.descentPair.incl)).relIndex
@@ -412,7 +414,7 @@ in which `(x, y)` acts by the Fock operator times `∏ τ, det (y τ) ^ γ τ * 
 `γ' τ = -X.rowLength τ`, so that `ω(x, 1)` fixes `v`. Then the integral over the real points `x` of
 `U(1)` of `⟨v, ω(x, 1) v⟩` times the Petersson product `⟨1, 1⟩` on `W` is the hook number times the
 volume of the adelic quotient `[U(1)]`, the total mass of `quotMeasure` of `stdSpace E Unit`. -/
-lemma LValueData.integral_fockInner_realPairWeil :
+lemma integral_fockInner_realPairWeil :
     ∫ x : GInf E X.descentPair.signs,
         fockInner (polyVector (realSigns E (homSigns 1 1))
             (X.descentPair.fockPoly (highestVector X.descentPair.columnCount X.descentPair.paramV)))
@@ -448,7 +450,7 @@ lemma LValueData.integral_fockInner_realPairWeil :
   `b = charV = X.u1Char * upsilonU1 ^ (N / 2)` and `finMultiplier` the multiplier of the Weil
   representation. Here `g` runs over representatives of the finite points of `U(1)` modulo those
   integral at every place other than the places of `X` and their conjugates. -/
-theorem LValueData.inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n) :
+theorem inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n) :
     inner ℂ (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm)
         (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm) =
       (stdSpace E Unit).quotMeasure.real .univ * (stdSpace E n).quotMeasure.real .univ /
@@ -494,6 +496,8 @@ theorem LValueData.inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fin
   simp only [h_series, ← mul_assoc, integral_mul_const, h_real] at h_rallis
   rw [LevelPlaces.LevelForm.inner_eq_petersson (stdSpace E n) O.isHCParam_paramV, h_lift, h_rallis]
   ring
+
+end LValueData
 
 /-- The Euler product `eulerProd placeSign` over the finite places of `E`, with the signs
 `placeSign`, does not vanish at `k` for natural `k > 1`. If `E` is unramified over its maximal real

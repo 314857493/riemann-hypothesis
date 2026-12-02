@@ -29,19 +29,19 @@ noncomputable section
 section PlacesAtLevel
 
 open Matrix Finset Valued WithZero New IsSplitLevel Gf
+open scoped Classical
 
 namespace New.Data
 
 variable {P : Parameters} (D : Data P) [PadicPlace D.N]
 
-open scoped Classical in
 /-- The set `Σ_N` of the conjugates of the places above `N` that `ιₚ` induces. -/
 def nonInducedPlaces : Finset (FinPlace D.E) :=
   univ.image fun τ : D.Φ ↦ star (D.inducedPlace τ)
 
 lemma star_inducedPlace_mem_nonInducedPlaces (τ : D.Φ) :
-    star (D.inducedPlace τ) ∈ D.nonInducedPlaces := by
-  classical exact mem_image_of_mem _ (mem_univ τ)
+    star (D.inducedPlace τ) ∈ D.nonInducedPlaces :=
+  mem_image_of_mem _ (mem_univ τ)
 
 /-- The places of `Σ_N = D.nonInducedPlaces` lie above `N`. -/
 lemma natCast_mem_of_mem_nonInducedPlaces {w : FinPlace D.E} (hw : w ∈ D.nonInducedPlaces) :
@@ -91,7 +91,6 @@ def conjEmbedGL (j : ℕ) : GL (D.X j) (LocProd D.nonInducedPlaces) →* Gf D.E 
 abbrev formRepAtN (j : ℕ) : Rep ℂ (GL (D.X j) (LocProd D.nonInducedPlaces)) :=
   Rep.of (X := D.FormX j) ((smoothFormRep (stdSpace D.E (D.X j)).embFin _).comp (D.conjEmbedGL j))
 
-open scoped Classical in
 /-- The point `D.diagPoint j S` is supported above `N`, and is `diag (1, …, 1, N)` at the places of
 `Σ_N` in `S` and `1` at the other places of `Σ_N`. For an infinite place `τ`, the map
 `adeleExtension (weightEmbedding ιₚ τ)` reads an adele in `ℂ_[N]` through its component at the

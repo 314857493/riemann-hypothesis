@@ -52,6 +52,7 @@ namespace New
 
 namespace CMLattice
 variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p] {f : ℂ → ℂ} {m : ℕ}
+  {P : Polynomial ℂ}
 
 /-! ### Sections as polynomials in `x` and `y` -/
 
@@ -139,7 +140,7 @@ lemma eq_of_mem_sections_of_eq_off_translate (hf : f ∈ C.sections m) {g : ℂ 
 /-- If every exponent `i` of `P` has `2 i + 3 e ≤ m`, then `θ ^ m y ^ e P(x)` is the combination of
 the monomials of degree `m` with the coefficients of `P`, off `t + Λ`. Here `x = translatedX`
 and `y = translatedY`. -/
-lemma theta_pow_mul_eval_eq_sum {P : Polynomial ℂ} {e : ℕ}
+lemma theta_pow_mul_eval_eq_sum {e : ℕ}
     (hP : ∀ i : ℕ, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m) {z : ℂ} (hz : z + C.t ∉ C.Λ) :
     C.θ z ^ m * (C.translatedY z ^ e * P.eval (C.translatedX z)) =
       ∑ i ∈ P.support, P.coeff i * C.monomialSection (m - 2 * i - 3 * e, i, e) z := by
@@ -151,7 +152,7 @@ lemma theta_pow_mul_eval_eq_sum {P : Polynomial ℂ} {e : ℕ}
 /-- If `P` has degree at most `m / 2`, then `θ ^ m P(x)`, with `x = translatedX`, is the
 combination of the monomials of `(m - 2 i, i, 0)`, `i ≤ m / 2`, with the coefficients of `P`, off
 `t + Λ`. -/
-lemma theta_pow_mul_eval_eq_sum_range {P : Polynomial ℂ} (hP : 2 * P.natDegree ≤ m) {z : ℂ}
+lemma theta_pow_mul_eval_eq_sum_range (hP : 2 * P.natDegree ≤ m) {z : ℂ}
     (hz : z + C.t ∉ C.Λ) :
     C.θ z ^ m * P.eval (C.translatedX z) =
       ∑ i ∈ Finset.range (m / 2 + 1), P.coeff i * C.monomialSection (m - 2 * i, i, 0) z := by
@@ -164,7 +165,7 @@ lemma theta_pow_mul_eval_eq_sum_range {P : Polynomial ℂ} (hP : 2 * P.natDegree
 exponents `i`. Then `θ ^ m translatedY ^ e P(translatedX)` agrees off `t + Λ` with an entire
 function that is an integral combination of the monomials of the triples `(a, b, c)` with `c ≤ 1`
 and degree `a + 2 b + 3 c = m` (the set `spanningExponents m`). -/
-lemma exists_mem_span_monomialSection_eq_theta_pow_mul_eval {P : Polynomial ℂ} {e : ℕ} (he : e ≤ 1)
+lemma exists_mem_span_monomialSection_eq_theta_pow_mul_eval {e : ℕ} (he : e ≤ 1)
     (h_deg : ∀ i : ℕ, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m) (h_int : ∀ i : ℕ, ‖ιₚ (P.coeff i)‖ ≤ 1) :
     ∃ g ∈ Submodule.span ((valRingCp p).comap ιₚ) (C.monomialSection '' spanningExponents m),
       Differentiable ℂ g ∧ ∀ z : ℂ, z + C.t ∉ C.Λ →
@@ -178,7 +179,7 @@ lemma exists_mem_span_monomialSection_eq_theta_pow_mul_eval {P : Polynomial ℂ}
 
 /-- If `f = θ ^ m P(x)` off `t + Λ`, with `x = translatedX`, then the same identity holds for the
 Taylor series at `0`, with `ιₚ` applied to the coefficients. -/
-lemma taylorVia_eq_of_eq_theta_pow_mul_eval {P : Polynomial ℂ}
+lemma taylorVia_eq_of_eq_theta_pow_mul_eval
     (h_eq : ∀ z : ℂ, z + C.t ∉ C.Λ → f z = C.θ z ^ m * P.eval (C.translatedX z)) :
     taylorVia ιₚ f = taylorVia ιₚ C.θ ^ m * (P.map ιₚ).aeval (taylorVia ιₚ C.translatedX) := by
   have h_eval : map ιₚ (P.aeval (taylorAtZero C.translatedX)) =

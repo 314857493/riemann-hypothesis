@@ -117,7 +117,8 @@ theorem tiedSelmer_inf_B1_eq_bot :
     (T.reductionModule_ρ_γ ha) T.isUnit_ζ_sub_one (Submodule.mem_inf.1 hz).2
     (T.apply_γ_eq_zero (Submodule.mem_inf.1 hz).1)
 
-open scoped Classical in
+open scoped Classical
+
 /-- Let `J` be a set of tied primes, where the elements with `V i` act trivially on `T / ℓ ^ M`,
 and let `J' ⊆ J`. Then the module `T.tiedCocycles R J' x i a` with the ties on `J'` contains the
 coboundaries: the tame generators `γ_v` act trivially, and so do the Frobenius elements `φ_v` with
@@ -135,7 +136,6 @@ lemma B1_le_tiedCocyclesZ1_of_subset {x : FinPlace E → AuxPrimeData E (ℓ ^ N
   rintro _ ⟨⟨⟨v, hv⟩, side⟩, rfl⟩
   exact ⟨(⟨v, hJ' hv⟩, side), rfl⟩
 
-open scoped Classical in
 /-- If `V i g` says that `g` acts trivially on `T / ℓ ^ M`, the module `T.tiedCocycles` for tied
 primes `J` contains the coboundaries. -/
 lemma B1_le_tiedCocyclesZ1 {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}

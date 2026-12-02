@@ -415,7 +415,7 @@ attribute [local instance low] Fintype.ofFinite
 variable {k K F V : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field F] [Finite F]
   [Algebra k F]
   (z : PowerBasis k F) [AddCommGroup V] [Module k V] [Module F V] [IsScalarTower k F V]
-  [Module.Finite k V] [Module.Finite F V]
+  [Module.Finite k V]
 
 /-- The order of GL_n(k), for a finite field k with q elements, is the product of q^i (q^{i+1} − 1)
 over 0 ≤ i < n, as an identity in any commutative ring. -/
@@ -541,6 +541,8 @@ private lemma greenCuspidal_simClassOf_lsmul (η : K → ℂ) :
       -(((minpoly k z.gen).aroots K).map η).sum *
         (nodal (range (finrank F V)) fun i : ℕ ↦ ((Nat.card F ^ i : ℕ) : ℂ)).derivative.eval 1 :=
   (moebius_and_greenCuspidal_lsmul z η).2
+
+variable [Module.Finite F V]
 
 /-- Let k be a finite field, μ (`moebius`) the inverse of the constant class function 𝟙 for the
 parabolic-induction product ∗, and C_η = `greenCuspidal k η` = (β_η·μ) ∗ 𝟙 for η : K → ℂ, where β_η

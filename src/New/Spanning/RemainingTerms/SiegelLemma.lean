@@ -147,9 +147,9 @@ lemma exists_isKernelExtension {A : Matrix σ P k} {x : Matrix P σ k} (h_det : 
 
 /-! ### The discriminant of the integral points of a subspace -/
 
-variable [HasPrimitiveRoot5040 E] {L : Matrix σ P (𝔸f E)} {H : Matrix P σ (𝔸f E)}
+variable {L : Matrix σ P (𝔸f E)} {H : Matrix P σ (𝔸f E)}
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] in
 /-- Let `E` be a number field and let the finite adelic matrix `H` have a left inverse `L`.
 A subspace `V` of `E^σ` of dimension `s` has a basis `y` (the
 columns of a left invertible matrix over `E`) and an `a ∈ GL_s(𝔸_f)` such that `H y a` is
@@ -173,7 +173,7 @@ basis of `V` over `E`, `a` invertible over `𝔸_f` and `H m` primitive over `Ô
 integral left inverse); it exists by `exists_isPrimitiveMatrix_mul_finAdeleMatrix`. -/
 @[irreducible]
 def sublatticeBasis {E P σ : Type} [Field E] [NumberField E] [IsCMField E] [Fintype P]
-    [Fintype σ] [DecidableEq σ] [HasPrimitiveRoot5040 E] {L : Matrix σ P (𝔸f E)}
+    [Fintype σ] [DecidableEq σ] {L : Matrix σ P (𝔸f E)}
     {H : Matrix P σ (𝔸f E)} (hLH : L * H = 1) (V : Submodule E (σ → E)) :
     {m : Matrix σ (Fin (finrank E V)) (𝔸f E) //
       IsPrimitiveMatrix (Ô E) (H * m) ∧
@@ -203,13 +203,16 @@ def sublatticeDiscriminant (hLH : L * H = 1) (V : Submodule E (σ → E)) : ℝ 
 
 variable {κ : Type} [Fintype κ] {r : ℕ}
 
-omit [HasPrimitiveRoot5040 E] in
 /-- Let `E` be a CM field, with `ᴴ` the conjugate transpose for its complex conjugation. If the
 columns of `x` are independent over `E` (`x` has a left inverse), then their Gram determinant
 `det (xᴴ * x)` for the standard hermitian form is not zero. -/
 lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x).det ≠ 0 := by
   exact NumberField.IsCMField.det_transpose_map_complexConj_mul_ne_zero
     (Matrix.mulVec_injective_iff.1 hx.injective_mulVec)
+
+section
+
+variable [HasPrimitiveRoot5040 E]
 
 /-- Let `E` be a CM field with a primitive 5040th root of unity. The generalised index of the Gram
 determinant of the adelic basis `finAdeleMatrix x * a.val` is positive when the columns of `x` are
@@ -230,6 +233,8 @@ lemma sublatticeDiscriminant_pos (hLH : L * H = 1) (V : Submodule E (σ → E)) 
   rw [sublatticeDiscriminant, hm]
   exact Real.sqrt_pos.2 (genIndex_det_gram_finAdeleMatrix_mul_pos hy a)
 
+end
+
 /-- The index of `K ∩ M` in `M` (`0` if infinite), where `M` is the `Ô`-span of the columns of
 `Y H m` and `m = New.Filling.sublatticeBasis hLH V` is the basis of the points of `V` that `H`
 makes integral. -/
@@ -237,11 +242,11 @@ abbrev sublatticeIndex (hLH : L * H = 1) (V : Submodule E (σ → E)) (Y : Matri
     (K : Submodule (Ô E) (τ → 𝔸f E)) : ℕ :=
   submoduleIndex K (colLattice (Ô E) (Y * (H * (sublatticeBasis hLH V).val)))
 
-/-- Let `E` be a CM field containing a primitive `5040`-th root of unity, and let the finite adelic
-matrix `H` have a left inverse `L`. The columns of `m = sublatticeBasis hLH V` are an `Ô`-basis of
-the adelic points of the subspace `V` that `H` makes integral. Let the matrix `x` over `E` have
-`dim V` columns, all in `V`, with `det xᴴ x ≠ 0`. Then for every invertible finite adelic `w` there
-is an invertible finite adelic `A` with `x w = m A`. -/
+/-- Let `E` be a CM field and let the finite adelic matrix `H` have a left inverse `L`.
+The columns of `m = sublatticeBasis hLH V` are an `Ô`-basis of the adelic points of the
+subspace `V` that `H` makes integral. Let the matrix `x` over `E` have `dim V` columns, all in
+`V`, with `det xᴴ x ≠ 0`. Then for every invertible finite adelic `w` there is an invertible
+finite adelic `A` with `x w = m A`. -/
 lemma exists_finAdeleMatrix_mul_eq_sublatticeBasis_mul (hLH : L * H = 1) {V : Submodule E (σ → E)}
     {x : Matrix σ (Fin (finrank E V)) E} (hx : colSpan x ≤ V) (hx_det : (xᴴ * x).det ≠ 0)
     (w : GL (Fin (finrank E V)) (𝔸f E)) :
@@ -272,6 +277,8 @@ lemma exists_integral_sublatticeBasis_factor (hLH : L * H = 1) {V : Submodule E 
   refine ⟨A, ?_, hA⟩
   rw [hA, ← Matrix.mul_assoc] at h_int
   simpa only [← Matrix.mul_assoc, hl, Matrix.one_mul] using hl_int.mul h_int
+
+variable [HasPrimitiveRoot5040 E]
 
 /-- Let `E` be a CM field containing a primitive `5040`-th root of unity, and let the finite adelic
 matrix `H` have a left inverse `L`. Let `m = sublatticeBasis hLH V` be the chosen `Ô`-basis of the

@@ -184,9 +184,9 @@ lemma valueAt_coordRetract_sub_mem_hodgeFil (hμ : μ ∈ L.forms) (y : L.kisinL
   obtain ⟨m, r, w, hw⟩ : ∃ (m : ℕ) (r : Fin m → Ainf) (w : Fin m → L.kisinLoc),
       ∑ s, r s • (w s : L.Ambient) = y := mem_span_set'.1 (span_kisinLoc.ge y.property)
   rw [coordRetract_sum (fun s ↦ (w s).property) hw]
-  simpa [smul_eq_val_smul] using valueAt_sum_smul_sub_mem_of_mem_valueField
-    (a := a) (μ := μ) k.coord₀ (fun s ↦ (w s : L.Ambient)) r
-    (fun s ↦ valueAt_mem_valueField hμ (w s).property) hv (by simpa only [hw] using hy)
+  simpa [smul_eq_val_smul] using sum_phiInvToBdR_coord₀_mul_sub_mem_of_mem_valueField
+    (fun s ↦ valueAt a μ (w s)) r (fun s ↦ valueAt_mem_valueField hμ (w s).property)
+    hv (by simpa [← hw] using hy)
 
 /-- If `μ` is a form and the value `valueAt a μ y = μ (φ^(-a) y)` at an element `y` of
 `L.kisinLocAinf` lies in `hodgeFil n = tⁿ B_dR⁺`, so does the value at `coordRetract y`. -/
