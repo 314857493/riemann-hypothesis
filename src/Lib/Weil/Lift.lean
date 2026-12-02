@@ -502,18 +502,21 @@ theorem isCuspKernel_typeKernel_neg_of_isJointHarmonic {T : InfinitePlace E → 
 
 end
 
+variable {T : InfinitePlace E → FockDualPair s t ι}
+  (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
+  (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
+  (hΩ_left : ∀ (v : InfinitePlace E → fockSpace η) (x : GInf E s),
+    Ω (x, 1) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π w (x w) (v w))
+include hp hΦ hΩ_left
+
 /-- The lift of a form of type `-l` sees only the part of type `l` of the real vector. Here
 `Ω (x, 1)` acts on pure tensors through the oscillator pairs `π w`, `π' w`, joint harmonics for
 `l w`, `l' w` exist, and the real points act through `Ω` on the theta kernel: the lift with a pure
 tensor is unchanged when each factor is replaced by its projection `π w (dsKernel (l w))`. -/
-theorem lift_piTensor_integratedRep {T : InfinitePlace E → FockDualPair s t ι}
-    (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
-    (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
-    (hΩ_left : ∀ (v : InfinitePlace E → fockSpace η) (x : GInf E s),
-      Ω (x, 1) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π w (x w) (v w))
-    {V : Space E ι η} {S : Space E n s} {S' : Space E n' t} {y : G E s → ℂ}
-    (Θ : ThetaKernel (𝒮 V) S S') (hΘ : Θ.HasRealPart Ω) (hy : S.IsForm (typeKernel (-l) s) y)
-    (v : InfinitePlace E → fockSpace η) (f : 𝒮 V) (g : G E t) :
+theorem lift_piTensor_integratedRep {V : Space E ι η} {S : Space E n s} {S' : Space E n' t}
+    {y : G E s → ℂ} (Θ : ThetaKernel (𝒮 V) S S') (hΘ : Θ.HasRealPart Ω)
+    (hy : S.IsForm (typeKernel (-l) s) y) (v : InfinitePlace E → fockSpace η) (f : 𝒮 V)
+    (g : G E t) :
     S.lift Θ (V.integrated (piTensor
       fun w : InfinitePlace E ↦ integratedRep (π w) (dsKernel (l w)) (v w)) f) y g =
       S.lift Θ (V.integrated (piTensor v) f) y g := by
@@ -572,11 +575,7 @@ through its real points, let `y` be a form of type `-l`, and write `p w = π w (
 `V.integrated Φ₀ f`, where `Φ₀` is the tensor of the Fock vectors of the joint harmonics `Φ w`, then
 `x ↦ (∏ w, k w (x w)) * F (g * (x, 1))` is integrable, and its integral is the lift of `y` with the
 tensor of the `v w`, at `g`. -/
-theorem integral_mul_lift_eq_lift_piTensor {T : InfinitePlace E → FockDualPair s t ι}
-    (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
-    (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
-    (hΩ_left : ∀ (v : InfinitePlace E → fockSpace η) (x : GInf E s),
-      Ω (x, 1) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π w (x w) (v w))
+theorem integral_mul_lift_eq_lift_piTensor
     (hΩ_right : ∀ (v : InfinitePlace E → fockSpace η) (y : GInf E t),
       Ω (1, y) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π' w (y w) (v w))
     {V : Space E ι η} {S : Space E n s} {S' : Space E n' t} {y : G E s → ℂ} {f : 𝒮 V}
@@ -623,11 +622,7 @@ the rows and columns of the dual pair data `T w`, and let `Φ w` be a joint harm
 parameters `l w`, `l' w`. If `Ω (x, 1)` maps each pure tensor `⊗ v w` to `⊗ π w (x w) (v w)`, then
 for `Φ₀ = ⊗ polyVector η (Φ w)` the integral over `GInf E s` of `⟨Φ₀, Ω (x, 1) Φ₀⟩ * conj
 (typeKernel (-l) s x) / typeKernel (-l) s 1` is not zero. -/
-theorem integral_fockInner_mul_typeKernel_ne_zero {T : InfinitePlace E → FockDualPair s t ι}
-    (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
-    (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
-    (hΩ_left : ∀ (v : InfinitePlace E → fockSpace η) (x : GInf E s),
-      Ω (x, 1) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π w (x w) (v w)) :
+theorem integral_fockInner_mul_typeKernel_ne_zero :
     let Φ₀ : fockSpace (realSigns E η) := piTensor fun w : InfinitePlace E ↦ polyVector η (Φ w)
     ∫ x : GInf E s, fockInner Φ₀ (Ω (x, 1) Φ₀) *
       (conj (typeKernel (-l) s x) / typeKernel (-l) s 1) ≠ 0 := by
@@ -651,11 +646,7 @@ theorem integral_fockInner_mul_typeKernel_ne_zero {T : InfinitePlace E → FockD
 representations of the two groups), the tensor product of the Fock vectors of joint harmonics `Φ w`
 for the parameters `l w`, `l' w` (nonzero polynomials, harmonic and highest for both groups) is a
 half edge from the kernel of type `-l` to the kernel of type `l'`. -/
-theorem isHalfEdge_of_oscillatorPair {T : InfinitePlace E → FockDualPair s t ι}
-    (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
-    (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
-    (hΩ_left : ∀ (v : InfinitePlace E → fockSpace η) (x : GInf E s),
-      Ω (x, 1) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π w (x w) (v w))
+theorem isHalfEdge_of_oscillatorPair
     (hΩ_right : ∀ (v : InfinitePlace E → fockSpace η) (y : GInf E t),
       Ω (1, y) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π' w (y w) (v w)) :
     IsHalfEdge Ω (typeKernel (-l) s) (typeKernel l' t)

@@ -442,6 +442,10 @@ lemma besselKernel_mul_mul_inv {side : FullOrCut} {σ τ : S.G E}
   · simp [besselKernel, hM, hN, mul_assoc]
   · simp [besselKernel, mulVec, dotProduct, sum_prod_type, Fintype.sum_mul_sum, mul_mul_mul_comm]
 
+section Admissible
+
+variable [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+
 open scoped Classical in
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
 (`IsAdmissible`). The classes `c` index the double cosets of the unitary group of `X₀`, with
@@ -453,8 +457,8 @@ indices `BesselCoord` are the coordinates of those values. Then the sum of ampli
 `unipotentCovolume • M` over this block and `0` over the blocks `(c, s, d)` with `d ≠ c'`; here
 `unipotentCovolume` is the positive constant that stands for the covolume of the unipotent lattice
 at a class. -/
-lemma amplitudeSum_besselS_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {γ : S.G E}
-    {c c' : S.Classes} {s : S.ResidueGL} (hγ : γ ∈ besselS) (hγ_over : γ ∈ S.termsOver c s c')
+lemma amplitudeSum_besselS_apply {γ : S.G E} {c c' : S.Classes} {s : S.ResidueGL}
+    (hγ : γ ∈ besselS) (hγ_over : γ ∈ S.termsOver c s c')
     {M : Matrix S.BesselCoord S.BesselCoord ℂ}
     (hM : ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
       S.besselFn .full (S.ratToInf γ * y) = M *ᵥ S.besselFn .full y)
@@ -476,8 +480,7 @@ lemma amplitudeSum_besselS_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {γ :
 (`amplitudeSum`, for the full Bessel function) of the terms in the Bessel subgroup `besselS` over
 `(d, s⁻¹, c)` is the adjoint of that over `(c, s, d)`, as a matrix indexed by the coordinates of the
 Bessel function. -/
-lemma amplitudeSum_besselS_inv [HasPrimitiveRoot5040 E] [S.IsAdmissible] (c d : S.Classes)
-    (s : S.ResidueGL) (i j : S.BesselCoord) :
+lemma amplitudeSum_besselS_inv (c d : S.Classes) (s : S.ResidueGL) (i j : S.BesselCoord) :
     S.amplitudeSum .full (S.ratMiddle E).besselS d s⁻¹ c (j, i) =
       star (S.amplitudeSum .full (S.ratMiddle E).besselS c s d (i, j)) := by
   by_cases h : ∃ γ ∈ (S.ratMiddle E).besselS, γ ∈ S.termsOver c s d
@@ -501,8 +504,8 @@ lemma amplitudeSum_besselS_inv [HasPrimitiveRoot5040 E] [S.IsAdmissible] (c d : 
 full Bessel function by `N`, and let `T` be a set of terms that is stable with `T δ = T`. Then the
 sum of amplitudes of `T`, for the full function, over `(c, s t⁻¹, d)` is `A Nᴴ`, where `A` is that
 over `(c, s, d')`. -/
-lemma amplitudeSum_mul_inv_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {T : Set (S.G E)}
-    (hT : S.IsStable T) {δ : S.G E} {d d' : S.Classes} {t : S.ResidueGL} (hδ : δ ∈ besselS)
+lemma amplitudeSum_mul_inv_apply {T : Set (S.G E)} (hT : S.IsStable T) {δ : S.G E}
+    {d d' : S.Classes} {t : S.ResidueGL} (hδ : δ ∈ besselS)
     (hδ_over : δ ∈ S.termsOver d t d') (hT_mul_inv : ∀ γ : S.G E, γ ∈ T ↔ γ * δ⁻¹ ∈ T)
     {N : Matrix S.BesselCoord S.BesselCoord ℂ}
     (hN : ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
@@ -524,9 +527,8 @@ lemma amplitudeSum_mul_inv_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {T : 
 Then over each block at `s` the terms off the Bessel subgroup `besselS` have the same sum of
 amplitudes as the terms of `Γ* = remainingTerms`. These are the `γ` with `termDisc γ ≠ 0`, and those
 with agreeing characters that move the span of the isotropic frame vectors `e₁, …, e_ϱ`. -/
-lemma AvoidsScalarCosets.amplitudeSum_compl_besselS_eq [HasPrimitiveRoot5040 E] [S.IsAdmissible]
-    {side : FullOrCut} {Ω : Set S.ResidueGL} (hΩ : S.AvoidsScalarCosets Ω) {s : S.ResidueGL}
-    (hs : s ∈ Ω) (c c' : S.Classes) :
+lemma AvoidsScalarCosets.amplitudeSum_compl_besselS_eq {side : FullOrCut} {Ω : Set S.ResidueGL}
+    (hΩ : S.AvoidsScalarCosets Ω) {s : S.ResidueGL} (hs : s ∈ Ω) (c c' : S.Classes) :
     S.amplitudeSum side (S.ratMiddle E).besselSᶜ c s c' =
       S.amplitudeSum side S.remainingTerms c s c' := by
   -- The terms off `R₀` and `Γ*` whose characters do not agree (`CharsAgree` fails) form a stable
@@ -564,8 +566,8 @@ the second moment over `Ω` of the terms off the Bessel subgroup, for the full B
 square root at most `C^(1/2) + b⁻¹⁵ 𝒟_id^(1/2)`, where `b = S.b` and `𝒟_id = identitySecondMoment`
 is the order of the reduction of the Bessel subgroup times the number `sourceDim` of pairs of a
 class and a coordinate. -/
-theorem sqrt_secondMoment_compl_besselS_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
-    {Ω : Set S.ResidueGL} (hΩ : S.AvoidsScalarCosets Ω) {C : ℝ} (hC : 0 ≤ C)
+theorem sqrt_secondMoment_compl_besselS_le {Ω : Set S.ResidueGL} (hΩ : S.AvoidsScalarCosets Ω)
+    {C : ℝ} (hC : 0 ≤ C)
     (h_links : linkSecondMoment {γ : S.G E | S.termDisc γ ≠ 0} Ω ≤ .ofReal
       (C * S.unipotentCovolume ^ 2)) :
     √(secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω) ≤
@@ -598,6 +600,8 @@ theorem sqrt_secondMoment_compl_besselS_le [HasPrimitiveRoot5040 E] [S.IsAdmissi
       grw [secondMoment_sub_cut_le, h_pairs, Real.sqrt_add_le_add_sqrt, h_sqrt]
     _ = √C + 2 * (S.b ^ 5)⁻¹ * ((S.b ^ 15)⁻¹ * √S.identitySecondMoment) := by ring
     _ ≤ √C + (S.b ^ 15)⁻¹ * √S.identitySecondMoment := by grw [h_small, one_mul]
+
+end Admissible
 
 /-- Let `s` coincide at the chosen places above `p_i = levelPrime i` with an element `t` of
 `reducedImage besselS`, the reduction of the Bessel subgroup. Then the product of the norms
