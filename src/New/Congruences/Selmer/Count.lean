@@ -183,10 +183,11 @@ lemma eq_zero_on_inertiaAbove_of_tame_pair {q : ℕ} {w v : FinPlace E} {l : Aux
   have h_unr : ∀ g ∈ inertiaAbove {v}, T.ρ g = 1 := by
     rintro g ⟨u, rfl, hu⟩
     exact T.unramified g ⟨u, hv, hu⟩
-  -- The side of `v` chooses which of the two vanishing values detects inertia.
+  obtain ⟨-, -, h_tame : h_aux.isPlaceOver.tameGenerator = l.tameGenerator⟩ := h_aux.tame_gen
+  -- A cocycle that vanishes at the tame generator on the side of `v` is unramified at `v`.
   obtain ⟨side, _, _, h_side⟩ := exists_conj_side_detects (nsmul_quot_eq_zero ha)
     h_aux.isPlaceOver h_aux.notMem h_unr hw
-  rw [h_aux.tame_gen.2.2] at h_side
+  rw [h_tame] at h_side
   exact (h_side c hc (h_zero side)).1
 
 open scoped Classical in
