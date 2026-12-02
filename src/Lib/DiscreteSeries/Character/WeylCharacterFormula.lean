@@ -69,6 +69,8 @@ See also `Lib.DiscreteSeries.Character.FormalDegree`.
 
 noncomputable section
 
+open Matrix Finset
+
 namespace New.Orbital
 
 /-!
@@ -80,7 +82,7 @@ namespace New.Orbital
 
 section LaurentAlternants
 
-open Matrix Finset Int AddMonoidAlgebra UnitAddTorus AddCircle Equiv Function HCParam
+open Int AddMonoidAlgebra UnitAddTorus AddCircle Equiv Function HCParam
 
 variable {n : Type} [Fintype n] [DecidableEq n]
 
@@ -463,7 +465,7 @@ end LaurentAlternants
 
 section WeylCharacterK
 
-open Matrix Finset Complex DiscreteSeries Equiv HCParam BlockTriangular
+open Complex DiscreteSeries Equiv HCParam BlockTriangular
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l ν : HCParam (n := n) ε}
 
@@ -851,7 +853,7 @@ representation of highest weight `Λ = λ - ρ`, where `ρ` is half the sum of t
 
 section WeylDimension
 
-open Finset Complex Nat New Orbital AddCircle HCParam Matrix
+open Complex Nat New Orbital AddCircle HCParam
 /-- For an injective `l` with all signs `1`, the numbers `δ i = l.lowerCount Eq i` of the `j` with
 `l j < l i` run through `0, …, n - 1`, so their Vandermonde product, taken in the order of `l`, is
 `∏_{i < n} i !`. -/
@@ -949,8 +951,6 @@ end WeylDimension
 -/
 
 section WeylTrace
-
-open Matrix Finset
 
 namespace New.Variety
 
