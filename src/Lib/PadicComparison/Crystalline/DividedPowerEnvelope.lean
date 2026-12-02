@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 public import Lib.PadicComparison.Completion
 public import Lib.PadicComparison.ToricTower
 
@@ -78,18 +79,16 @@ private lemma factor_frobModPd [Fact ¬IsUnit (p : S)]
 lemma IsCompleteTorsionFree.p_mem_pdIdeal (h : IsCompleteTorsionFree S) : ↑p ∈ pdIdeal S := by
   -- Write `n! = p ^ v * m` with `m` prime to `p`. Then `m` is a unit, since `p` lies in the
   -- Jacobson radical of the `p`-complete ring `S`, and `v ≤ n`.
+  have h_local : IsLocalHom (Ideal.Quotient.mk (span {(p : S)})) :=
+    isLocalHom_of_le_jacobson h.complete.le_jacobson
   intro n
-  obtain ⟨a, b, hab⟩ := (coprime_ordCompl hp.out n.factorial_ne_zero).cast (R := S)
-  have h_unit : IsUnit ((p : S) * -a + 1) :=
-    Ring.mem_jacobson_iff.mp (h.complete.le_jacobson _ (subset_span rfl)) (-a)
-  have h_fact : (n ! : S) ∣ p ^ multiplicity p n ! := by
-    refine h_unit.dvd_mul_right.mp ⟨b, ?_⟩
-    -- multiply `a * p + b * m = 1` by `p ^ v` and use `p ^ v * m = n !`
-    have h_split : ((p ^ (n !).factorization p * (n ! / p ^ (n !).factorization p) : ℕ) : S) =
-        (n ! : S) :=
-      congrArg (Nat.cast : ℕ → S) (ordProj_mul_ordCompl_eq_self n ! p)
-    grind [factorization_def, hp.out]
-  exact h_fact.trans (pow_dvd_pow _ (multiplicity_factorial_le p n))
+  have h_unit : IsUnit ((ordCompl[p] n ! : ℕ) : S) :=
+    h_local.map_nonunit _ (Quotient.isUnit_mk_span_singleton_iff.mpr
+      (coprime_ordCompl hp.out n.factorial_ne_zero).cast)
+  change (n ! : S) ∣ (p : S) ^ n
+  rw [← ordProj_mul_ordCompl_eq_self n ! p, Nat.cast_mul, Nat.cast_pow, h_unit.mul_right_dvd]
+  exact pow_dvd_pow _ (by simpa only [factorization_def _ hp.out] using
+    multiplicity_factorial_le p n)
 
 /-- If `S` is `p`-torsion-free and `p`-complete, the quotient map `S → S ⧸ pdIdeal S` is a local
 homomorphism: an element whose class is a unit is a unit. -/
