@@ -133,6 +133,7 @@ it to a basis is at most `d b`: the missing dimension `d - n` is at most `4 d / 
 additional form costs at most `2 x₁² b² + b`. -/
 lemma mul_completion_cost_le {n : ℝ} (hn : (1 - 4 / D.b ^ 2) * D.targetDim ≤ n) :
     (D.targetDim - n) * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) ≤ D.targetDim * D.b := by
+  -- There are at most `4 d / b²` missing forms, and the factor `b⁻²` cancels the `b²` in their cost.
   have h_few : D.targetDim - n ≤ 4 / D.b ^ 2 * D.targetDim := by linarith
   have h_cost : 4 * (2 * D.x₁ ^ 2 + D.b⁻¹) ≤ D.b := D.le_of_hasLogBound
   calc (D.targetDim - n) * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b)
