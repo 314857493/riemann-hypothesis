@@ -263,24 +263,24 @@ variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] (f : 
 
 /-- The valuation v of the completion at w extends the w-adic valuation of K. -/
 @[local simp]
-lemma v_algebraMap_eq_valuation {w : FinPlace K} (x : K) :
+lemma v_algebraMap_eq_valuation (x : K) :
     v (algebraMap K (LocField w) x) = w.valuation K x :=
   valued_coe ..
 
 /-- An element of the completion lies in `LocInt w` if and only if its valuation is at most `1`. -/
-lemma mem_LocInt {w : FinPlace K} {x : adicCompletion K w} : x ∈ LocInt w ↔ v x ≤ 1 := .rfl
+lemma mem_LocInt {x : adicCompletion K w} : x ∈ LocInt w ↔ v x ≤ 1 := .rfl
 
 /-- On the ring of integers of K, the valuation of the completion at w is the w-adic valuation. -/
 lemma v_algebraMap_eq_intValuation : v (algebraMap K (LocField w) x) = w.intValuation x := by
   simp [valuation_of_algebraMap]
 
 /-- If an integer `x` of `K` does not lie in `w.asIdeal`, its completion valuation at `w` is `1`. -/
-lemma v_algebraMap_eq_one {w : FinPlace K} {x : 𝓞 K} (hx : x ∉ w.asIdeal) :
+lemma v_algebraMap_eq_one {x : 𝓞 K} (hx : x ∉ w.asIdeal) :
     v (algebraMap K (LocField w) x) = 1 :=
   (v_algebraMap_eq_intValuation x).trans (intValuation_eq_one_iff.2 hx)
 
 /-- The valuation on the completion `LocField w` is continuous. -/
-@[local fun_prop] lemma continuous_v {w : FinPlace K} : Continuous (v : LocField w → ℤᵐ⁰) :=
+@[local fun_prop] lemma continuous_v : Continuous (v : LocField w → ℤᵐ⁰) :=
   continuous_valuation_of_surjective (w.valuedAdicCompletion_surjective K)
 
 /-- Only finitely many finite places of K divide a given nonzero natural number n. -/
@@ -320,7 +320,7 @@ def locMap (h : w.comap f = u) : adicCompletion K u →+* adicCompletion L w :=
   -- The extension of `f` to the completions from Tau Ceti.
   u.adicCompletionExtension K L w
 
-@[fun_prop] lemma continuous_locMap {u : FinPlace K} {w : FinPlace L} (hw : w.comap f = u) :
+@[fun_prop] lemma continuous_locMap (hw : w.comap f = u) :
     Continuous (locMap f hw) :=
   let := f.toAlgebra
   have : w.asIdeal.LiesOver u.asIdeal := .mk (congrArg HeightOneSpectrum.asIdeal hw).symm
@@ -328,7 +328,7 @@ def locMap (h : w.comap f = u) : adicCompletion K u →+* adicCompletion L w :=
 
 /-- For a finite place `w` of `L` above the place `u` of `K`, the map of completions `locMap f hw`
 extends the field homomorphism `f : K →+* L`. -/
-@[simp] lemma locMap_algebraMap {u : FinPlace K} {w : FinPlace L} (hw : w.comap f = u) (x : K) :
+@[simp] lemma locMap_algebraMap (hw : w.comap f = u) (x : K) :
     locMap f hw (algebraMap K (adicCompletion K u) x) =
       algebraMap L (adicCompletion L w) (f x) := by
   let : Algebra K L := f.toAlgebra
@@ -339,7 +339,7 @@ extends the field homomorphism `f : K →+* L`. -/
 /-- Let `f : K →+* L` be an embedding of number fields and `w` a finite place of `L` above the place
 `u` of `K`. Along the induced map `locMap f hw` of completions, the valuation `v` is raised to some
 nonzero power `e`. -/
-lemma exists_v_locMap_eq_pow {u : FinPlace K} {w : FinPlace L} (hw : w.comap f = u) :
+lemma exists_v_locMap_eq_pow (hw : w.comap f = u) :
     ∃ e : ℕ, e ≠ 0 ∧ ∀ x : adicCompletion K u, v (locMap f hw x) = v x ^ e := by
   let : Algebra K L := f.toAlgebra
   have : w.asIdeal.LiesOver u.asIdeal := .mk (congrArg HeightOneSpectrum.asIdeal hw).symm
@@ -352,20 +352,20 @@ lemma exists_v_locMap_eq_pow {u : FinPlace K} {w : FinPlace L} (hw : w.comap f =
 attribute [irreducible] locMap
 
 /-- The map of completions induced by a field homomorphism preserves and reflects integrality. -/
-@[simp] lemma v_locMap_le_one_iff {u : FinPlace K} {w : FinPlace L} (hw : w.comap f = u)
+@[simp] lemma v_locMap_le_one_iff (hw : w.comap f = u)
     {x : adicCompletion K u} : v (locMap f hw x) ≤ 1 ↔ v x ≤ 1 := by
   obtain ⟨e, he, h_pow⟩ := exists_v_locMap_eq_pow f hw
   rw [h_pow x, pow_le_one_iff he]
 
 /-- The pullback of the valuation at w along the map of completions is equivalent to the valuation
 at the place u below w. -/
-lemma isEquiv_comap_locMap {u : FinPlace K} {w : FinPlace L} (hw : w.comap f = u) :
+lemma isEquiv_comap_locMap (hw : w.comap f = u) :
     (v.comap (locMap f hw)).IsEquiv v :=
   Valuation.isEquiv_of_val_le_one (by simp)
 
 /-- If some value `log v (locMap f hw z)` is `±1`, then the map of completions `locMap f hw` induced
 by f: K → L at a place w above u preserves the valuation. -/
-lemma v_locMap_eq_of_isUnit_log {u : FinPlace K} {w : FinPlace L} (hw : w.comap f = u)
+lemma v_locMap_eq_of_isUnit_log (hw : w.comap f = u)
     (h_unit : ∃ z : adicCompletion K u, IsUnit (v (locMap f hw z)).log) (x : adicCompletion K u) :
     v (locMap f hw x) = v x := by
   -- the valuation is raised to a power `e` that divides a unit of `ℤ`, so `e = 1`
@@ -376,7 +376,7 @@ lemma v_locMap_eq_of_isUnit_log {u : FinPlace K} {w : FinPlace L} (hw : w.comap 
   rw [h_pow, pow_one]
 
 /-- For a surjective field homomorphism f, the map of completions preserves the valuation. -/
-lemma v_locMap_eq_of_surjective {u : FinPlace K} {w : FinPlace L} (hw : w.comap f = u)
+lemma v_locMap_eq_of_surjective (hw : w.comap f = u)
     (hf : Function.Surjective f) : ∀ x : adicCompletion K u, v (locMap f hw x) = v x := by
   -- as `f` is onto, `v ∘ locMap f hw` takes the value `exp 1`, whose logarithm is a unit of `ℤ`
   obtain ⟨a, ha⟩ : ∃ a : K, w.valuation L (f a) = exp 1 := (w.valuation_surjective L).comp hf _
@@ -403,7 +403,7 @@ abbrev finAdeleIncl [Algebra K L] : 𝔸f K →+* 𝔸f L := adeleMap (algebraMa
 
 /-- The component at w of the image of a finite adele x is the image of the component of x at the
 place u below w. -/
-lemma adeleMap_apply {u : FinPlace K} {w : FinPlace L} (hw : w.comap f = u) (x : 𝔸f K) :
+lemma adeleMap_apply (hw : w.comap f = u) (x : 𝔸f K) :
     adeleMap f x w = locMap f hw (x u) := by
   subst hw
   rfl
@@ -534,8 +534,7 @@ complex conjugation. -/
 def conjLoc : adicCompletion E u →+* adicCompletion E w :=
   locMap (starRingEnd E) (star_eq_iff_star_eq.mp h)
 
-@[simp] lemma v_conjLoc {u w : FinPlace E} (h : star u = w) (x : adicCompletion E u) :
-    v (conjLoc h x) = v x :=
+@[simp] lemma v_conjLoc (x : adicCompletion E u) : v (conjLoc h x) = v x :=
   v_locMap_eq_of_surjective _ _ starRingAut.surjective x
 
 /-- The valuation of x̄ at the conjugate place w̄ equals the valuation of x at w. -/
@@ -676,8 +675,7 @@ lemma exists_forall_mul_mem_Ô {ι : Sort*} [Finite ι] (x : ι → 𝔸f E) :
 /-- Let `c ≠ 0` be a natural number. Every finite adele `y₀` of a number field `E` has a
 neighbourhood `U` such that `(x - x') / c` is integral for any two elements `x`, `x'` of `E` whose
 images lie in `U`. -/
-lemma exists_mem_nhds_isIntegral_sub_div {E : Type*} [Field E] [NumberField E] (y₀ : 𝔸f E) {c : ℕ}
-    (hc : c ≠ 0) :
+lemma exists_mem_nhds_isIntegral_sub_div (y₀ : 𝔸f E) {c : ℕ} (hc : c ≠ 0) :
     ∃ U ∈ nhds y₀, ∀ x x' : E, algebraMap E (𝔸f E) x ∈ U → algebraMap E (𝔸f E) x' ∈ U →
       IsIntegral ℤ ((x - x') / c) := by
   -- Take for `U` the adeles `y₀ + c z` with `z` integral.
