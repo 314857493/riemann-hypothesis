@@ -629,25 +629,26 @@ lemma smul_eq_iff_exists_frobElem_pow (h_sign : IsIdOrConjWithSign c e)
   change galOfPlaceInt v x ∈ w.asIdeal ↔ c x ∈ w.asIdeal
   rw [← eq_zero_iff_mem, ← eq_zero_iff_mem, h_frob, pow_eq_zero_iff (pow_ne_zero n hp.out.ne_zero)]
 
+section Unramified
+
+variable (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) (hp_not_dvd : ¬p ∣ P.q₁ s * P.d)
+include hp_mem hp_not_dvd
+
 /-- Let `p ∤ q₁ d` be prime and `w` a place above `p`. Then `v`, read in `Gal(E/K) = (ℤ/q₁)ˣ`, fixes
 `w` exactly when `(v, 1)` is a power of the Frobenius element `((p/d) p, (p/d))` at `p`. -/
-lemma smul_eq_self_iff_exists_frobElem_pow (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
-    (hp_not_dvd : ¬p ∣ P.q₁ s * P.d) :
+lemma smul_eq_self_iff_exists_frobElem_pow :
     v • w = w ↔ ∃ n : ℕ, (v, (1 : ℤ)) = P.frobElem s p ^ n :=
   smul_eq_iff_exists_frobElem_pow isIdOrConjWithSign_refl hp_mem hp_not_dvd
 
 /-- Let `p ∤ q₁ d` be prime and `w` a place above `p`. Then `v`, read in `Gal(E/K) = (ℤ/q₁)ˣ`, sends
 `w` to `w̄` exactly when `(v, -1)` is a power of the Frobenius element `((p/d) p, (p/d))` at `p`. -/
-lemma smul_eq_star_iff_exists_frobElem_pow (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
-    (hp_not_dvd : ¬p ∣ P.q₁ s * P.d) :
+lemma smul_eq_star_iff_exists_frobElem_pow :
     v • w = star w ↔ ∃ n : ℕ, (v, (-1 : ℤ)) = P.frobElem s p ^ n :=
   smul_eq_iff_exists_frobElem_pow isIdOrConjWithSign_star hp_mem hp_not_dvd
 
 /-- Let `p ∤ q₁ d` be prime and `w` a place of `E` above `p`. Then the norm `w.q` of `w` is `p ^ m`,
 where `m` is the order of the Frobenius element `frobElem s p` at `p`. -/
-lemma q_eq_pow_orderOf_frobElem (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
-    (hp_not_dvd : ¬p ∣ P.q₁ s * P.d) :
-    w.q = p ^ orderOf (P.frobElem s p) := by
+lemma q_eq_pow_orderOf_frobElem : w.q = p ^ orderOf (P.frobElem s p) := by
   -- The order and the residue degree `f` have the same multiples `n`: those with
   -- `x ^ p ^ n ≡ x` modulo `w` for all `x`.
   have : CharP (𝓞 (P.E s) ⧸ w.asIdeal) p := w.charP_quotient hp_mem
@@ -663,18 +664,17 @@ lemma q_eq_pow_orderOf_frobElem (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
 
 /-- Let `p ∤ q₁ d` be prime and `w` a place above `p`. Then `p` does not lie in the square of the
 prime ideal `w`. -/
-lemma natCast_notMem_sq (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) (hp_not_dvd : ¬p ∣ P.q₁ s * P.d) :
-    (p : 𝓞 (P.E s)) ∉ w.asIdeal ^ 2 := by
+lemma natCast_notMem_sq : (p : 𝓞 (P.E s)) ∉ w.asIdeal ^ 2 := by
   -- otherwise `w ^ 2 ∋ p` makes `w` divide the different, which contains `q₁ * d`
   refine fun h_sq ↦ hp_not_dvd ((w.natCast_mem_iff_dvd hp_mem).1 ?_)
   exact le_of_dvd (dvd_differentIdeal_of_mem_sq h_sq) conductor_mem_differentIdeal
 
 /-- Let `p ∤ q₁ d` be prime and `w` a finite place of `E` above `p`. Then `p` has order exactly `1`
 at `w` (multiplicative valuation `exp (-1)`); so `p` is unramified at `w`. -/
-lemma intValuation_natCast_eq_exp_neg_one (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
-    (hp_not_dvd : ¬p ∣ P.q₁ s * P.d) :
-    w.intValuation p = WithZero.exp (-1) :=
+lemma intValuation_natCast_eq_exp_neg_one : w.intValuation p = WithZero.exp (-1) :=
   w.intValuation_eq_exp_neg_one_of_mem_of_notMem_sq hp_mem (natCast_notMem_sq hp_mem hp_not_dvd)
+
+end Unramified
 
 open scoped Pointwise in
 /-- The group `Gal(E/ℚ)` acts transitively on the finite places of `E` above a prime `p`. -/
