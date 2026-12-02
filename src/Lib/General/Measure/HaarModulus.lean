@@ -381,15 +381,17 @@ variable {A : Type*} [CommRing A] {R : Subring A} {n : Type*} [Fintype n] [Decid
 /-! ### Integral matrices -/
 
 lemma IsIntMatrix.det_mem {M : Matrix n n A} (hM : IsIntMatrix R M) : M.det ∈ R := by
-  let N : Matrix n n R := fun i j ↦ ⟨M i j, hM i j⟩
-  have h_det : N.det = M.det := R.subtype.map_det N
-  simp [← h_det]
+  obtain ⟨N, rfl⟩ := hM.exists_integral_lift
+  have h_det : (N.det : A) = (N.map Subtype.val).det := R.subtype.map_det N
+  rw [← h_det]
+  exact N.det.property
 
 lemma IsIntMatrix.adjugate {M : Matrix n n A} (hM : IsIntMatrix R M) :
     IsIntMatrix R M.adjugate := by
-  let N : Matrix n n R := fun i j ↦ ⟨M i j, hM i j⟩
-  have h_adj : N.adjugate.map R.subtype = M.adjugate := R.subtype.map_adjugate N
-  simp [← h_adj, IsIntMatrix]
+  obtain ⟨N, rfl⟩ := hM.exists_integral_lift
+  have h_adj : N.adjugate.map Subtype.val = (N.map Subtype.val).adjugate := R.subtype.map_adjugate N
+  rw [← h_adj]
+  exact fun i j ↦ (N.adjugate i j).property
 
 /-! ### The generalised index for an adelic pair -/
 

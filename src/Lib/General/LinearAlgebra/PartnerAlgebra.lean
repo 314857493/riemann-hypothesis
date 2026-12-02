@@ -311,8 +311,9 @@ the subring `O`, and `f` does not vanish at the image of `M` under `π`. -/
 lemma exists_map_coe_eq_of_liftIntegralFn_ne_zero {π : O →+* R} {f : Matrix l m R → ℂ}
     {S : Matrix l m F} (hS : liftIntegralFn π f S ≠ 0) :
     ∃ M : Matrix l m O, M.map (↑) = S ∧ f (M.map π) ≠ 0 := by
-  have hS_int : ∀ (i : l) (j : m), S i j ∈ O := by_contra fun h_not ↦ hS (dite_eq_right h_not)
-  exact ⟨of fun i j ↦ ⟨S i j, hS_int i j⟩, rfl, by rwa [← liftIntegralFn_map_subtype π f]⟩
+  have hS_int : IsIntMatrix O S := by_contra fun h_not ↦ hS (dite_eq_right h_not)
+  obtain ⟨M, rfl⟩ := hS_int.exists_integral_lift
+  exact ⟨M, rfl, by rwa [← liftIntegralFn_map_subtype π f]⟩
 
 /-- Let `π : O → R` be a surjective local homomorphism from a subring `O` of `F`. If the image under
 `π` of a matrix `y` over `O` is the block `firstCols e k` of columns of some `k ∈ GL n R`, then `y`
