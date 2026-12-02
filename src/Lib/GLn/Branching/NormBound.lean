@@ -87,6 +87,21 @@ def newRowOrder (i : ∀ τ : Φ, Fin (rankAt n τ + 1)) (τ : Φ) : N τ ≃ Fi
     |>.trans (ι τ)
     |>.symm
 
+omit [Fintype Φ] [∀ τ : Φ, DecidableEq (n τ)] in
+/-- An old row keeps its relative order and skips the insertion position. -/
+lemma newRowOrder_inl (i : ∀ τ : Φ, Fin (rankAt n τ + 1)) (τ : Φ) (a : n τ) :
+    newRowOrder ι i τ (ι τ (.inl a)) =
+      Fin.cast (rankAt_eq_succ ι τ).symm ((i τ).succAbove (rowEquivFin n τ a)) := by
+  classical
+  simp [newRowOrder]
+
+omit [Fintype Φ] [∀ τ : Φ, DecidableEq (n τ)] in
+/-- The added row takes the insertion position. -/
+lemma newRowOrder_inr (i : ∀ τ : Φ, Fin (rankAt n τ + 1)) (τ : Φ) (u : Unit) :
+    newRowOrder ι i τ (ι τ (.inr u)) = Fin.cast (rankAt_eq_succ ι τ).symm (i τ) := by
+  classical
+  simp [newRowOrder]
+
 /-- The product over `τ` and `h < rankAt N τ` of the leading `h × h` minors to the power `γ τ h`
 with the added row first, and to the power `κ τ h` with it last. -/
 def branchVector (γ κ : Φ → ℕ → ℕ) : MatrixPoly ((τ : Φ) × N τ) R :=
@@ -114,8 +129,8 @@ lemma rowSubst_branchVector (s : Φ → R) :
     exact blockTriangular_diagonal _
   rw [branchVector, map_mul, rowSubst_weylKernel_permArray _ _ (h_triangular _),
     rowSubst_weylKernel_permArray _ _ (h_triangular _)]
-  simp [newRowOrder, blockScalar, rankAt_eq_succ ι, reindex_equiv (ι _), diagramWeight_apply,
-    Nat.Ioo_eq_range']
+  simp [newRowOrder_inl, newRowOrder_inr, blockScalar, rankAt_eq_succ ι, reindex_equiv (ι _),
+    diagramWeight_apply, Nat.Ioo_eq_range']
 
 /-! ### The product of the two kernels through the multiplication matrix -/
 
