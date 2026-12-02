@@ -236,6 +236,10 @@ lemma Modulus.mem_principalLevel_iff (h𝔪 : 𝔪.ideal = span {a}) (k : stdLev
   simpa [principalLevel, h𝔪, reductionGL, stdLevel.map_eq_one, ↓reduction_eq_zero_iff, map_span,
     mem_span_singleton, dvd_def, Subtype.ext_iff, Subgroup.copy] using .rfl
 
+/-- The chosen lift is supported at the places of the modulus and their conjugates. -/
+lemma Rows.liftMod_supportedOn_places : (liftMod g).val ∈ Gf.supportedOn n 𝔪.places :=
+  (exists_reductionGL_eq g).choose_spec.left
+
 /-! ### Tame characters -/
 
 /-- The multiplicative character x ↦ ∏_{w∣𝔪} ψ_w(x mod w) of O_E/𝔪, for characters ψ_w of the
