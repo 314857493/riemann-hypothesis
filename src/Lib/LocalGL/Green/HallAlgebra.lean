@@ -755,6 +755,7 @@ lemma blockAverage_mul :
       simClassOf_endOnQuot (B.mkQ.prodMap A.mkQ)] <;>
     simp [induced, endOnSub, endOnQuot, ← ker_eq_bot, ← range_eq_top]
 
+omit [Finite k] in
 /-- If the class `o` has dimension `0`, the block average of `F` at `(o, a)` and at `(a, o)` is
 `F a`. -/
 lemma blockAverage_of_dim_eq_zero {o : SimClass k} (h_dim : o.dim = 0) (a : SimClass k) :
