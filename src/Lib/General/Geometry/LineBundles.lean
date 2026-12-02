@@ -291,7 +291,7 @@ lemma LandsIn.exists_lift {t : Y ⟶ X} (ht : LandsIn t U) : ∃ t' : Y ⟶ U, t
   ⟨Y.topIso.inv ≫ t.resLE U ⊤ ht, by
     rw [assoc, t.resLE_comp_ι ht, Scheme.toIso_inv_ι_assoc]⟩
 
-lemma landsIn_iInf {V : κ → X.Opens} (p : Y ⟶ X) [Finite κ] :
+lemma landsIn_iInf {V : κ → X.Opens} [Finite κ] :
     LandsIn p (iInf V) ↔ ∀ a : κ, LandsIn p (V a) := by simp [LandsIn, ← coe_inj, coe_iInf]
 
 /-! ### Testing and gluing on a cover -/
@@ -573,7 +573,7 @@ lemma mul (hf : f.IsRegularOn U) {V : X.Opens} (hg : g.IsRegularOn V) :
 /-- Let `p : Y ⟶ X` be quasi-compact and scheme-theoretically dominant, and let `V` be an open
 cover of `Y`. Functions `f`, `g` regular on `U` agree at the points of `U` if their pull-backs
 agree at the points of each `p ⁻¹ᵁ U ⊓ V a`. -/
-lemma ext_of_dominant_of_isOpenCover (p : Y ⟶ X) [IsSchemeTheoreticallyDominant p]
+lemma ext_of_dominant_of_isOpenCover [IsSchemeTheoreticallyDominant p]
     [QuasiCompact p] (hf : f.IsRegularOn U) (hg : g.IsRegularOn U)
     {V : κ → Y.Opens} (hV : IsOpenCover V)
     (h : ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Y), LandsIn (t ≫ p) U → LandsIn t (V a) →
@@ -598,7 +598,7 @@ lemma ext_of_dominant_of_isOpenCover (p : Y ⟶ X) [IsSchemeTheoreticallyDominan
 /-- Let `p : Y ⟶ X` be quasi-compact and scheme-theoretically dominant, and let `M` be a line
 bundle on `Y`. Functions `f`, `g` regular on `U` agree at the points of `U` if their pull-backs
 agree at the points of each `p ⁻¹ᵁ U ⊓ M.opens a`. -/
-lemma ext_of_dominant (p : Y ⟶ X) (hf : f.IsRegularOn U) (hg : g.IsRegularOn U)
+lemma ext_of_dominant (hf : f.IsRegularOn U) (hg : g.IsRegularOn U)
     (M : LineBundle Y κ) [IsSchemeTheoreticallyDominant p] [QuasiCompact p]
     (h : ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Y), LandsIn (t ≫ p) U → LandsIn t (M.opens a) →
       f A (t ≫ p) = g A (t ≫ p))
@@ -733,7 +733,7 @@ lemma exists_isSection_eq_mul (π : Y ⟶ X) [Flat π] [Surjective π] [QuasiCom
 
 /-- Let `p : Y ⟶ X` be surjective. A section `r` of `M` is a frame if its pullback along `p` is
 the product of a frame `u` of the pullback of `M ⊗ L⁻¹` and the pullback of a frame `s` of `L`. -/
-lemma IsSection.isFrame_of_eq_mul (p : Y ⟶ X) [Surjective p] {r : κ → PointFn X}
+lemma IsSection.isFrame_of_eq_mul [Surjective p] {r : κ → PointFn X}
     (hr : M.IsSection r) {u : κ × ι → PointFn Y} (hu : ((M.mul L.inv).pull p).IsFrame u)
     (hs : L.IsFrame s)
     (h_eq : ∀ (i : κ) (a : ι) (A : CommRingCat) (t : Spec A ⟶ Y),
