@@ -599,7 +599,7 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
   have h_ne_zero : ∫⁻ y, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure ≠ 0 := fun h ↦ by
     rw [h, mul_zero, mul_zero, nonpos_iff_eq_zero] at h_volume
     exact besselBallVolume_ne_zero x h_volume
-  obtain ⟨c, F, hF_eq, hF, hF_int, hc, hF_norm, hF_repr⟩ :=
+  obtain ⟨c, F, hF_eq, hF, -, hc, hF_norm, hF_repr⟩ :=
     exists_normalized_besselAverage h_gap h_cont hv h_ne_zero
   have hb_two : 2 ≤ b := by linarith
   have hb_pos : 0 < b := two_pos.trans_le hb_two
@@ -610,7 +610,6 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
     { isBesselFunction
         | .full => hF
         | .cut => hF.besselCut
-      integrable := hF_int
       lintegral_sq_full_eq := hF_norm
       lintegral_sq_cut_le :=
         (lintegral_mono fun y ↦ pow_le_pow_left' (enorm_besselCut_le y) 2).trans_eq hF_norm

@@ -949,8 +949,6 @@ structure IsCutPair (b : ℝ) (f : ℕ) (rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ
     (W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)) : Prop where
   /-- W and W♭ are Bessel functions. -/
   isBesselFunction (t : FullOrCut) : IsBesselFunction rep (W t)
-  /-- W is integrable on 𝖴∖G₁. -/
-  integrable : Integrable (W .full) besselQuotMeasure
   /-- The squared L²(𝖴∖G₁) norm of W is the dimension of the value space. -/
   lintegral_sq_full_eq : ∫⁻ y : 𝔰.G₁, ‖W .full y‖ₑ ^ 2 ∂besselQuotMeasure = card I
   /-- The squared L²(𝖴∖G₁) norm of W♭ is at most that dimension. -/
@@ -966,6 +964,27 @@ structure IsCutPair (b : ℝ) (f : ℕ) (rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ
     W .cut y ≠ W .full y → b ^ (6 * 𝔰.n + 2) / 2 < besselLength y
   /-- W and W♭ decay in the length, below a common integrable majorant. -/
   exists_majorant : ∃ (A : 𝔰.G₁ → ENNReal) (a : ENNReal), IsDecayMajorant b f W A a
+
+/-- Both the full Bessel function and its cut are integrable on 𝖴∖G₁, since their norms
+are bounded by the same integrable decay majorant. -/
+lemma IsCutPair.integrable {b : ℝ} {f : ℕ} {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
+    {W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)} (hW : IsCutPair b f rep W) (t : FullOrCut) :
+    Integrable (W t) besselQuotMeasure := by
+  -- The function lies below the decay majorant `A`, whose integral is finite.
+  obtain ⟨A, a, hA⟩ : ∃ (A : 𝔰.G₁ → ENNReal) (a : ENNReal), IsDecayMajorant b f W A a :=
+    hW.exists_majorant
+  have h_le (y : 𝔰.G₁) : ‖W t y‖ₑ ≤ A y := by
+    have h_one_le_weight : 1 ≤ ENNReal.ofReal (scaledBesselLength y b ^ (3 * 𝔰.r ^ 3 * f)) :=
+      ENNReal.one_le_ofReal.2 (one_le_pow₀ (one_le_scaledBesselLength y b))
+    exact (le_mul_of_one_le_left' h_one_le_weight).trans (hA.pow_mul_enorm_le t y)
+  have h_fin : ∫⁻ y, A y ∂besselQuotMeasure < ⊤ := by
+    obtain rfl | ha := eq_or_ne a 0
+    · have h_zero (y : 𝔰.G₁) : A y = 0 := nonpos_iff_eq_zero.1 (hA.le_bound y)
+      simp [h_zero]
+    · have h_mul : a * ∫⁻ y, A y ∂besselQuotMeasure < ⊤ :=
+        hA.bound_mul_lintegral_le.trans_lt (by finiteness)
+      exact ENNReal.lt_top_of_mul_ne_top_right h_mul.ne ha
+  exact ⟨(W t).continuous.aestronglyMeasurable, (lintegral_mono h_le).trans_lt h_fin⟩
 
 variable (𝔰)
 
