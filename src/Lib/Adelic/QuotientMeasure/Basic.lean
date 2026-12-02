@@ -705,10 +705,13 @@ lemma quotMean_const_mul (c : ℂ) (F : B → ℂ) :
 @[simp]
 lemma quotMean_const (c : ℂ) : quotMean B₀ (fun _ : B ↦ c) = c := by simp [quotMean]
 
+variable (h : IsContPeriodic B₀ F)
+include h
+
 omit [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)] in
 /-- A continuous `B₀`-periodic function takes at the chosen representative of the coset of `x`
 the same value as at `x`. -/
-lemma IsContPeriodic.apply_out_mk (h : IsContPeriodic B₀ F) (x : B) :
+lemma IsContPeriodic.apply_out_mk (x : B) :
     F (mk x : B ⧸ B₀).out = F x := by
   obtain ⟨γ, hγ⟩ : ∃ γ : B₀, (mk x : B ⧸ B₀).out = x + γ := mk_out_eq_add B₀ x
   rw [hγ, add_comm, h.2 γ γ.property x]
@@ -716,7 +719,7 @@ lemma IsContPeriodic.apply_out_mk (h : IsContPeriodic B₀ F) (x : B) :
 omit [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)] in
 /-- A continuous `B₀`-periodic function, read at coset representatives, is continuous on
 `B ⧸ B₀`. -/
-lemma IsContPeriodic.continuous_out (h : IsContPeriodic B₀ F) :
+lemma IsContPeriodic.continuous_out :
     Continuous fun q : B ⧸ B₀ ↦ F q.out := by
   -- the composite with the projection is `F`
   refine (isQuotientMap_mk B₀).continuous_iff.2 ?_
@@ -724,12 +727,12 @@ lemma IsContPeriodic.continuous_out (h : IsContPeriodic B₀ F) :
 
 /-- A continuous `B₀`-periodic function, read at coset representatives, is integrable on the
 compact quotient `B ⧸ B₀`. -/
-lemma IsContPeriodic.integrable_out (h : IsContPeriodic B₀ F) :
+lemma IsContPeriodic.integrable_out :
     Integrable (fun q : B ⧸ B₀ ↦ F q.out) (Measure.addHaarMeasure ⊤) :=
   h.continuous_out.integrable_of_hasCompactSupport (.of_compactSpace _)
 
 /-- A translate of a continuous `B₀`-periodic function has the same mean over `B ⧸ B₀`. -/
-lemma quotMean_translate (h : IsContPeriodic B₀ F) (a : B) :
+lemma quotMean_translate (a : B) :
     quotMean B₀ (fun x : B ↦ F (x + a)) = quotMean B₀ F := by
   -- Haar measure on the quotient is invariant under translation by the class of `a`
   calc
@@ -739,7 +742,7 @@ lemma quotMean_translate (h : IsContPeriodic B₀ F) (a : B) :
 /-- Let `φ : A × A' → B` be a continuous surjective homomorphism that sends `A₀ × A₁` into `B₀`; all
 three quotients are compact and `A` is second countable. For `F` continuous and `B₀`-periodic, the
 mean of `F (φ (a, a'))` over `A' ⧸ A₁` and then over `A ⧸ A₀` is the mean of `F` over `B ⧸ B₀`. -/
-lemma quotMean_quotMean (h : IsContPeriodic B₀ F) [SecondCountableTopology A] {A' : Type*}
+lemma quotMean_quotMean [SecondCountableTopology A] {A' : Type*}
     [AddCommGroup A'] [TopologicalSpace A'] [IsTopologicalAddGroup A'] (A₁ : AddSubgroup A')
     [CompactSpace (A' ⧸ A₁)] (φ : A × A' →+ B) (hφ : Continuous φ)
     (h₀ : ∀ a ∈ A₀, ∀ b ∈ A₁, φ (a, b) ∈ B₀) (hs : Surjective φ) :
@@ -773,7 +776,7 @@ lemma quotMean_quotMean (h : IsContPeriodic B₀ F) [SecondCountableTopology A] 
 
 /-- The mean of a continuous `B₀`-periodic function may be computed after pull-back along a
 continuous surjective homomorphism `φ : A → B` that sends `A₀` into `B₀`. -/
-lemma quotMean_comp (h : IsContPeriodic B₀ F) (h₀ : ∀ a ∈ A₀, φ a ∈ B₀) (hs : Surjective φ)
+lemma quotMean_comp (h₀ : ∀ a ∈ A₀, φ a ∈ B₀) (hs : Surjective φ)
     (hφ : Continuous φ := by
       simp
       fun_prop) :
