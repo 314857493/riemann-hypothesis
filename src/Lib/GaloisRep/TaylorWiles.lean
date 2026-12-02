@@ -315,10 +315,10 @@ namespace New.Patching.BaseLevel
 
 open NumberField Module Filter LinearMap Submodule Gf DFinsupp
 
-variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+variable {ℓ : ℕ} [ThePrime ℓ]
   {E : Type} [Field E] [CMType E] {n : Type} [Fintype n] [DecidableEq n]
   {V : Space E n 1} {κ : Weight E} {c : ℕ} {D : BaseLevel (n := n) V κ c} {J : Type} [Finite J]
-  {L : J → FinPlace E} (t : D.Eigensystem L → PadicAlgCl ℓ)
+  {L : J → FinPlace E}
 
 open scoped Classical in
 /-- The forms of level `L` make up a finite-dimensional space: an open subgroup acts on them by a
@@ -377,7 +377,6 @@ lemma _root_.New.Patching.Isotypic.eventually_le_eigenformsAt_of_fg (x : Isotypi
   simp only [span_le] at h_le ⊢
   exact s.eventually_all.mpr fun f hf ↦ Isotypic.mem_iff_eventually.mp (h_le hf)
 
-omit [PadicIso ℓ] in
 /-- Almost every finite place is off the level `L`: it avoids `D.places`, its conjugates and the
 places above `ℓ`, and each system of level `L` has its eigenvalues there. -/
 lemma eventually_isOffLevel : ∀ᶠ w : FinPlace E in cofinite, D.IsOffLevel (ℓ := ℓ) L w := by
@@ -412,6 +411,8 @@ lemma formsOfLevel_le_levelSpace :
     _ = _ := by simp
 
 /-! ### Functions on systems as operators -/
+
+variable [PadicIso ℓ] (t : D.Eigensystem L → PadicAlgCl ℓ)
 
 open scoped Classical in
 /-- For a function `t` from systems to `PadicAlgCl ℓ`, a chosen endomorphism of the space of forms
