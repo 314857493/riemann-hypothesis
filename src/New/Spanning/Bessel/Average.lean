@@ -37,32 +37,38 @@ open RealPlace Filling
 
 variable (𝔰 : Shape)
 
+namespace Shape
+
 /-- For `h` in `U(κ)` and `g` in `G₁`, conjugation by `embedH h`, the image of `h` in `G₁`,
 preserves the unipotent group `besselU`: `embedH h * g * (embedH h)⁻¹ ∈ besselU` if and only if
 `g ∈ besselU`. -/
-lemma Shape.embedH_conj_mem_besselU_iff (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (g : 𝔰.G₁) :
+lemma embedH_conj_mem_besselU_iff (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (g : 𝔰.G₁) :
     embedH h * g * (embedH h)⁻¹ ∈ besselU ↔ g ∈ besselU :=
   (mem_normalizer_iff.1 (besselS_le_normalizer_besselU (𝔰.embedH_mem_besselS h)) g).symm
 
 /-- The group `R = U ⋊ H`, as the subgroup of `G₁ × U(κ)` of pairs `(g, h)` with
 `(embedH h)⁻¹ g` in the unipotent group `besselU`. -/
-def Shape.besselGraph : Subgroup (𝔰.G₁ × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :=
+def besselGraph : Subgroup (𝔰.G₁ × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :=
   .ofDiv {s : 𝔰.G₁ × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) | (embedH s.2)⁻¹ * s.1 ∈ besselU} ⟨1, by simp⟩
     fun s hs t ht ↦ by
     -- For `s = h u` and `t = h' u'`, the unipotent part of `s t⁻¹` is `h' u u'⁻¹ h'⁻¹`.
     simpa [mul_assoc] using (𝔰.embedH_conj_mem_besselU_iff t.2 _).2 (mul_mem hs (inv_mem ht))
 
+variable {𝔰} in
 /-- A pair `s = (g, h)` lies in `R = besselGraph` if and only if `(embedH h)⁻¹ g` lies in the
 unipotent group `besselU`. -/
-lemma Shape.mem_besselGraph {𝔰 : Shape} {s : 𝔰.G₁ × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)} :
+lemma mem_besselGraph {s : 𝔰.G₁ × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)} :
     s ∈ 𝔰.besselGraph ↔ (embedH s.2)⁻¹ * s.1 ∈ besselU := Iff.rfl
 
+variable {𝔰} in
 /-- A pair `s = (g, h)` lies in `R = besselGraph` if and only if `g (embedH h)⁻¹` lies in the
 unipotent group `besselU`: as the image `H` of `U(κ)` under `embedH` normalizes this group, the
 factor in `H` may be taken on either side. -/
-lemma Shape.mem_besselGraph_iff_mul_inv_mem {𝔰 : Shape} {s : 𝔰.G₁ × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)} :
+lemma mem_besselGraph_iff_mul_inv_mem {s : 𝔰.G₁ × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)} :
     s ∈ 𝔰.besselGraph ↔ s.1 * (embedH s.2)⁻¹ ∈ besselU := by
-  rw [Shape.mem_besselGraph, ← 𝔰.embedH_conj_mem_besselU_iff s.2, mul_inv_cancel_left]
+  rw [mem_besselGraph, ← 𝔰.embedH_conj_mem_besselU_iff s.2, mul_inv_cancel_left]
+
+end Shape
 
 /-- The group `R = besselGraph` is a closed subset of `G₁ × U(κ)`. -/
 instance : IsClosed (SetLike.coe 𝔰.besselGraph) :=
@@ -89,18 +95,20 @@ def Shape.besselGraphMeasure : Measure 𝔰.besselGraph :=
 instance : 𝔰.besselGraphMeasure.IsOpenPosMeasure :=
   𝔰.besselGraphChart.continuous.isOpenPosMeasure_map 𝔰.besselGraphChart.surjective
 
+namespace Shape
+
 /-- The measure `du dh` on `R` is finite on compact sets. -/
-instance Shape.besselGraphMeasure_finiteOnCompacts :
+instance besselGraphMeasure_finiteOnCompacts :
     IsFiniteMeasureOnCompacts 𝔰.besselGraphMeasure :=
   Measure.IsFiniteMeasureOnCompacts.map _ 𝔰.besselGraphChart
 
 /-- The measure `du dh` on `R` (`besselGraphMeasure`) is s-finite. -/
-instance Shape.besselGraphMeasure_sFinite : SFinite 𝔰.besselGraphMeasure := by
-  unfold Shape.besselGraphMeasure
+instance besselGraphMeasure_sFinite : SFinite 𝔰.besselGraphMeasure := by
+  unfold besselGraphMeasure
   infer_instance
 
 /-- The measure `du dh` on `R` (`besselGraphMeasure`) is invariant under right multiplication. -/
-instance Shape.besselGraphMeasure_isMulRightInvariant :
+instance besselGraphMeasure_isMulRightInvariant :
     𝔰.besselGraphMeasure.IsMulRightInvariant := by
   -- Right multiplication by `h' u'` sends `(u, h)` to `(h'⁻¹ u h' u', h h')`, and conjugation by
   -- `h'⁻¹` preserves `du`.
@@ -118,7 +126,7 @@ instance Shape.besselGraphMeasure_isMulRightInvariant :
     (by fun_prop)).map_eq
 
 /-- The measure `du dh` on `R` (`besselGraphMeasure`) is invariant under left multiplication. -/
-instance Shape.besselGraphMeasure_isMulLeftInvariant :
+instance besselGraphMeasure_isMulLeftInvariant :
     𝔰.besselGraphMeasure.IsMulLeftInvariant := by
   -- Left multiplication by `h' u'` sends `(u, h)` to `(c h * u, h' h)` with `c h = h⁻¹ u' h`: over
   -- each `h` this is a left translation of `U`.
@@ -135,6 +143,8 @@ instance Shape.besselGraphMeasure_isMulLeftInvariant :
   exact ((𝔰.besselGraphChart.measurable.measurePreserving _).of_semiconj
     (Measure.measurePreserving_swap.comp (h_skew.comp Measure.measurePreserving_swap)) h_semiconj
     (by fun_prop)).map_eq
+
+end Shape
 
 /-- The measure `du dh` on `R` (`besselGraphMeasure`) is a Haar measure. -/
 instance : 𝔰.besselGraphMeasure.IsHaarMeasure where
