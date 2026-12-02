@@ -97,8 +97,8 @@ variable {C : CMLattice d}
   {x : ℂˣ × (FractionalIdeal (𝓞 (QuadField d))⁰ (QuadField d))ˣ}
 
 /-- Membership in `u 𝔞`, for `x = (u, 𝔞)`: `z = u y` for some `y` in `𝔞`. -/
-lemma QuadField.mem_scaledIdeal {x : ℂˣ × (FractionalIdeal (𝓞 (QuadField d))⁰ (QuadField d))ˣ}
-    {z : ℂ} : z ∈ scaledIdeal d x ↔ ∃ y ∈ x.2.val, (x.1 : ℂ) * (y : QuadField d) = z := by
+lemma QuadField.mem_scaledIdeal {z : ℂ} :
+    z ∈ scaledIdeal d x ↔ ∃ y ∈ x.2.val, (x.1 : ℂ) * (y : QuadField d) = z := by
   simp [scaledIdeal, mem_span_singleton_mul]
 /-- For a ℤ-basis b₀, b₁ of a fractional ideal of K = ℚ(√−d) and a nonzero complex number c, the
 numbers cb₀, cb₁ are linearly independent over ℝ. -/
@@ -280,9 +280,7 @@ def QuadField.latticeEquiv (h : latticeModule C = scaledIdeal d x) : x.2 ≃+ C.
 
 /-- Let d be a prime ≡ 7 mod 8. If the lattice of C equals u𝔞, with x = (u, 𝔞), u ∈ ℂ^× and 𝔞 a
 nonzero fractional ideal of K = ℚ(√−d), then its area is |u|²·N(𝔞)·√d/2. -/
-lemma QuadField.area_eq_of_eq_scaledIdeal {C : CMLattice d}
-    {x : ℂˣ × (FractionalIdeal (𝓞 (QuadField d))⁰ (QuadField d))ˣ}
-    (hC : latticeModule C = scaledIdeal d x) :
+lemma QuadField.area_eq_of_eq_scaledIdeal (hC : latticeModule C = scaledIdeal d x) :
     C.area = ‖x.1.val‖ ^ 2 * absNorm x.2.val * √d / 2 := by
   -- `1, betaK d` is a `ℤ`-basis `B` of the ring of integers.
   obtain ⟨P, hP_gen, hP_dim⟩ : ∃ P : PowerBasis ℤ (𝓞 (QuadField d)), P.gen = betaK d ∧ P.dim = 2 :=
@@ -469,8 +467,7 @@ lemma g₂_eq_of_two_cosets {c : ℂ} (hc : c ≠ 0) (hu : u ∉ L.lattice)
 such that `L' = c (L + ℤ u₁)`, that is, `c x ∈ L'` if and only if `x + u₁` or `x` lies in `L`. Write
 `s(u) = 288 ℘(u)² / ℘''(u) - 64` (`scaledDisc`), computed with the ℘-function of the lattice in
 question. Then `s(u₁)` for `L` and `s(c u₂)` for `L'` have the product `2¹²`. -/
-lemma IsOrderTwo.scaledDisc_mul_of_isogeny {L L' : PeriodPair} {u₁ u₂ u₃ : ℂ}
-    (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u₂)
+lemma IsOrderTwo.scaledDisc_mul_of_isogeny (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u₂)
     (h₃ : L.IsOrderTwo u₃) (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) {c : ℂ} (hc : c ≠ 0)
     (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x + u₁ ∈ L.lattice ∨ x ∈ L.lattice) :
     L.scaledDisc u₁ * L'.scaledDisc (c * u₂) = 2 ^ 12 := by
@@ -759,8 +756,7 @@ lattice in each ideal class `𝒞`, with its point `t` of order two. Then
 proof first bounds it at the other points `ω t, ω̄ t` of order two, where `ω = (1 + √-d) / 2`. At a
 point of order two, `scaledDisc` is the discriminant of the lattice after rescaling so that
 `℘''(u) = 2`. -/
-lemma norm_scaledDisc_le_one {p : ℕ} [Fact p.Prime] {d : ℕ} [PrimeSevenModEight d]
-    {D : ClassGroup (𝓞 (QuadField d)) → CMLattice d}
+lemma norm_scaledDisc_le_one {p : ℕ} [Fact p.Prime]
     (hD : ∀ 𝒞 : ClassGroup (𝓞 (QuadField d)), (D 𝒞).IsInClass 𝒞)
     (ι : ℂ →+* ℂ_[p]) (𝒞 : ClassGroup (𝓞 (QuadField d))) :
     ‖ι ((D 𝒞).scaledDisc (D 𝒞).t)‖ ≤ 1 := by
@@ -798,8 +794,7 @@ has `℘''(t) = 2`, and let `ι` be a ring homomorphism `ℂ → ℂ_[p]`. Then 
 
 This is the unit property of Siegel units (Ramachandra, Robert) at the point `t` of order two only,
 expressed as norm 1 of the normalised discriminant under every ring homomorphism `ℂ → ℂ_[p]`. -/
-lemma norm_disc_eq_one {p : ℕ} [Fact p.Prime] {d : ℕ} (C : CMLattice d) [PrimeSevenModEight d]
-    (ι : ℂ →+* ℂ_[p]) : ‖ι C.a₁ ^ 4 - 64‖ = 1 := by
+lemma norm_disc_eq_one {p : ℕ} [Fact p.Prime] (ι : ℂ →+* ℂ_[p]) : ‖ι C.a₁ ^ 4 - 64‖ = 1 := by
   -- The discriminants of a family of CM lattices, one in each ideal class, are integral and have
   -- the product `±1`.
   obtain ⟨D, hD, 𝒞₀, rfl⟩ := C.exists_forall_isInClass
@@ -815,9 +810,8 @@ end CMLattice
 
 /-- In an ultrametric normed field, an element of the form `x u + y v` with `x, y` integral and
 `‖u‖, ‖v‖ < 1` has norm `< 1`. -/
-lemma norm_lt_one_of_eq_mul_add_mul {x y : K} (hx : ‖x‖ ≤ 1)
-    (hy : ‖y‖ ≤ 1) {u v z : K} (hz : z = x * u + y * v) (hu : ‖u‖ < 1) (hv : ‖v‖ < 1) :
-    ‖z‖ < 1 := by
+lemma norm_lt_one_of_eq_mul_add_mul (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) {u v z : K}
+    (hz : z = x * u + y * v) (hu : ‖u‖ < 1) (hv : ‖v‖ < 1) : ‖z‖ < 1 := by
   subst hz
   refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
   · exact (norm_mul x u).trans_lt ((mul_le_of_le_one_left (norm_nonneg u) hx).trans_lt hu)
