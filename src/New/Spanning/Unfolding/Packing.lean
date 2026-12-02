@@ -513,6 +513,10 @@ lemma tsum_le_of_le_classCutoff_mul {c : S.Classes} {s : S.ResidueGL} {α : Type
   · -- The terms `B` with the same frame are related by the unipotent group.
     exact tsum_le_of_forall_mem_classUnipotent₀ h_inj hp h_rel fun q hq ↦ h_le q (hBA hq)
 
+section ClassCutoff
+
+variable (c : S.Classes)
+
 /-- Let `E` be a CM field with a primitive 5040-th root of unity, `S` admissible filling data over
 `E` for the shape `𝔰` (`IsAdmissible`), and `c` a class in `S.Classes`. Suppose a point `y`
 satisfies `InCut` at every infinite place `v`: `besselLength (y v)`, the infimum of ‖s (y v)‖ + 1
@@ -521,7 +525,7 @@ over `s` in the Bessel subgroup, is at most `S.b ^ (6 n + 2)`, where `n = 𝔰.n
 `S.ratToInf u * y` in `boxedPoints`. The boxed points are those satisfying the same bound that are
 reduced: the entries above the diagonal of their triangular matrices of Gram–Schmidt coefficients,
 read in the rational frame, lie in a chosen residue domain. -/
-lemma exists_classUnipotent_mul_mem_boxedPoints (c : S.Classes)
+lemma exists_classUnipotent_mul_mem_boxedPoints
     {y : NumberField.InfinitePlace E → 𝔰.G₁}
     (h_cut : ∀ v : NumberField.InfinitePlace E, InCut (y v) S.b) :
     ∃ u ∈ S.classUnipotent c, S.ratToInf u * y ∈ S.boxedPoints := by
@@ -537,10 +541,12 @@ lemma exists_classUnipotent_mul_mem_boxedPoints (c : S.Classes)
 
 /-- The cutoff of a class is measurable. -/
 @[fun_prop]
-lemma measurable_classCutoff (c : S.Classes) : Measurable (S.classCutoff c) := by
+lemma measurable_classCutoff : Measurable (S.classCutoff c) := by
   obtain ⟨β, hβ, hβ_meas, -⟩ := S.exists_classCutoff_eq_mul c
   rw [hβ]
   exact hβ_meas.mul (isBoxPartitionOfUnity_reducedIndicator c).measurable
+
+end ClassCutoff
 
 end New.Filling
 
