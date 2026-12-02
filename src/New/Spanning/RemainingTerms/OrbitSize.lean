@@ -72,12 +72,8 @@ variable {S} {γ : S.G E}
 products of the frame with its image under `γ`, and `n = ϱ + 1`. -/
 lemma norm_map_termDisc_le (v : NumberField.InfinitePlace E) :
     ‖Φ v (S.termDisc γ)‖ ≤ ‖Φ v (leadingMinor (S.frameProducts γ) ⊤)‖ ^ 2 := by
-  change _ ≤ ‖Φ v (S.frameProducts γ).det‖ ^ 2
-  have h_eq : ‖Φ v (S.termDisc γ)‖ = ‖Φ v (S.frameProducts γ).det‖ ^ 2 -
-      (S.N * ‖Φ v (leadingMinor (S.frameProducts γ) 𝔰.top.castSucc)‖) ^ 2 := by
-    rw [← Complex.ofReal_inj, ← map_termDisc_eq_norm]
-    simp [frameDisc, Complex.mul_conj', mul_pow]
-  exact h_eq.le.trans (sub_le_self _ (sq_nonneg _))
+  have h_eq := norm_map_termDisc_add_sq_eq_norm_det_sq (γ := γ) v
+  exact (le_add_of_nonneg_right (sq_nonneg _)).trans_eq h_eq
 
 /-- For admissible data with size parameter `b = S.b` and a near term `γ` (see `IsNear`), the
 product of the absolute values of `S.termDisc γ` over the `f` infinite places is at most
