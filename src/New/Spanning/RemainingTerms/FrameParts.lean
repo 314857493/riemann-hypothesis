@@ -168,6 +168,7 @@ section Saturated
 variable {κ P : Type} [Fintype κ] [DecidableEq κ] [Fintype P] {H' : Matrix κ P (𝔸f E)}
   {H : Matrix P κ (𝔸f E)}
 
+omit [HasPrimitiveRoot5040 E] in
 /-- Let the adelic matrix `H` have a left inverse. A rational vector of the subspace `V` that `H`
 makes integral lies in the saturated lattice of `V`, the lattice of the vectors in the adelic span
 of `V` that `H` makes integral. -/
@@ -484,6 +485,7 @@ noncomputable def complementLattice (S : Filling E 𝔰) {r : ℕ} (c : S.Classe
     (y : Matrix 𝔰.κ (Fin r) E) : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
   saturatedLattice (S.gram_classCoordX₀ c) (LinearMap.ker yᴴ.mulVecLin)
 
+omit [HasPrimitiveRoot5040 E] in
 /-- Let `Λ` be the lattice of the class `c`. A rational vector of `Λ ∩ X₀` that is orthogonal to the
 columns of `y` lies in the lattice `P = complementLattice c y`. -/
 lemma coe_mem_complementLattice {c : S.Classes} {r : ℕ} {y : Matrix 𝔰.κ (Fin r) E} {v : 𝔰.κ → E}

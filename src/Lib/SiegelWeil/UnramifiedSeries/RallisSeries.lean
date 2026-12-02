@@ -423,13 +423,13 @@ lemma tendsto_vacuumSum_inter (h_rank : 2 * card n < card m) (hb : IsUnramifiedO
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   exact tendsto_const_nhds.congr' ((h_exhaust g).mono fun R hR ↦ (Set.indicator_of_mem hR c).symm)
 
-open scoped Classical in
+open scoped Classical
+
 omit [WeilData E] in
 /-- The finite set of finite places in `R` and their complex conjugates. -/
 private def finsetConjClosure (R : Finset (FinPlace E)) : Finset (FinPlace E) :=
   R.image star ∪ R
 
-open scoped Classical in
 /-- The sum `vacuumSum n (card m) b (A ∩ ({w, star w} ∪ S))` equals
 `(∏ u ∈ {w, star w}, loc u) * vacuumSum n (card m) b (A ∩ S)` for a finite set `S` of finite
 places disjoint from `{w, star w}`. The equality holds when `2 * card n < card m`, `b ∘ det` is
@@ -457,7 +457,6 @@ private lemma vacuumSum_inter_union_pair (h_rank : 2 * card n < card m) {w : Fin
       Finset.prod_eq_one (by simp [h_off, hw_mem, hw_star])
     simp [h_one, Set.inter_insert_of_notMem hw_mem, hw_star]
 
-open scoped Classical in
 /-- For each finite set `R` of finite places, `vacuumSum n (card m) b (A ∩ finsetConjClosure R)`
 equals `∏ u ∈ finsetConjClosure R, loc u`. The equality holds when `2 * card n < card m`, `A` is
 stable under conjugation, `b ∘ det` is unramified on `A`, `loc` equals `1` outside `A`, and
@@ -485,7 +484,6 @@ private lemma vacuumSum_inter_finsetConjClosure (h_rank : 2 * card n < card m)
     rw [h_insert, Finset.prod_union h_disj, ← ih]
     exact vacuumSum_inter_union_pair h_rank (hA w) hb h_disj (fun u _ ↦ h_off u) (h_pair w)
 
-open scoped Classical in
 /-- Let `vacuumSum n (card m) b A` be the sum, over the cosets `q` in `Gf E n` of the points
 integral at `A`, of the vacuum coefficients `(b(det g) * finMultiplier g ^ card m)⁻¹` at
 `g = cosetRep q`. It is a product over the pairs of conjugate places: let `2 * card n < card m`, let
