@@ -141,13 +141,7 @@ lemma theta_eq_of_latticeModule_eq (h : C.latticeModule = D.latticeModule) : C.�
       by simp [area_eq_of_latticeModule_eq h]⟩
   have hD : D.θ ∈ C.sections 1 := by
     simpa only [one_mul] using C.comp_mul_mem_sections h_isog D.theta_mem
-  have hθ_ne : C.θ ≠ 0 := Function.ne_iff.2 ⟨0, by simp [theta_zero]⟩
-  have h_rank : Module.finrank ℂ (C.sections 1) = 1 := IsAppellHumbert.finrank_thetaSpace_nsmul
-  have h_span : C.sections 1 = ℂ ∙ C.θ :=
-    eq_span_singleton_of_mem_of_finrank_eq_one h_rank C.theta_mem hθ_ne
-  obtain ⟨c, hc⟩ : ∃ c : ℂ, c • C.θ = D.θ := Submodule.mem_span_singleton.1 (h_span.le hD)
-  have hc_one : c = 1 := by simpa [theta_zero] using congrFun hc 0
-  simpa [hc_one] using hc
+  simpa only [D.theta_zero, one_smul] using (C.eq_smul_theta_of_mem_sections_one hD).symm
 
 variable (d) in
 /-- For a prime `d ≡ 7 mod 8`, the values `(T_u θ)(0) = exp(-π |u|² / (2 A)) θ(u)` are bounded
