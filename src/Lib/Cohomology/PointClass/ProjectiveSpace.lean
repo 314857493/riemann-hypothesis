@@ -47,11 +47,13 @@ Known; see `Lib.Cohomology.PointClass.LinearIndependence` for sources.
 
 noncomputable section
 
+open CategoryTheory Ideal MvPolynomial MonoidalCategory
+
 /-! ## Projective space as a functor, standard charts and a product map -/
 
 section ProjectiveSpace
 
-open CategoryTheory CommAlgCat Fin Ideal IsLocalRing MvPolynomial MonoidalCategory Subfunctor Set
+open CommAlgCat Fin IsLocalRing Subfunctor Set
 
 variable (k : Type) [Field k] (d : ℕ)
 
@@ -283,7 +285,7 @@ are checked near each maximal ideal of a test ring.
 
 section NormalizationPullback
 
-open MvPolynomial CategoryTheory Ideal Function MonoidalCategory CartesianMonoidalCategory
+open Function CartesianMonoidalCategory
 
 /-- A test ring `A` over `k` with a prime `m` has a geometric point `κ` that sees `A` near `m`:
 finitely many equations that hold under `κ` hold in `A` after multiplication by one element
