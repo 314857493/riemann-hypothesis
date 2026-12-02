@@ -82,19 +82,19 @@ lemma New.exists_analyticAt_double_eq {V : Type*} [NormedAddCommGroup V] [Normed
     (by simp [funext_iff, Fin.forall_fin_two] : Fin.snoc (Fin.snoc 0 z) z = fun _ : Fin 2 ↦ z)]
 
 /-- For `r > 0` and `‖z‖ ≥ r`, halving `z` lowers `⌊‖z‖ / r⌋₊`. -/
-lemma New.floor_norm_half_div_lt {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {r : ℝ}
+lemma New.floor_norm_half_div_lt {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] {r : ℝ}
     (hr : 0 < r) {z : V} (hz : ¬‖z‖ < r) :
-    ⌊‖(2⁻¹ : ℂ) • z‖ / r⌋₊ < ⌊‖z‖ / r⌋₊ := by
+    ⌊‖(2⁻¹ : ℝ) • z‖ / r⌋₊ < ⌊‖z‖ / r⌋₊ := by
   -- Halving divides `‖z‖ / r ≥ 1` by two, which lowers its floor.
   have h_le : r ≤ ‖z‖ := not_lt.1 hz
   grw [Nat.floor_lt, ← Nat.div_two_lt_floor]
-  · rw [norm_smul, norm_inv, Complex.norm_ofNat, inv_mul_eq_div, div_right_comm]
+  · rw [norm_smul, norm_inv, Real.norm_ofNat, inv_mul_eq_div, div_right_comm]
   · exact (one_le_div hr).2 h_le
   · positivity
 
 /-- Induction by doubling: a property that holds on the ball of radius `r > 0` around `0` and
 passes from `z` to `z + z` holds on the whole space. -/
-lemma New.induction_on_double {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {r : ℝ}
+lemma New.induction_on_double {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] {r : ℝ}
     (hr : 0 < r) {p : V → Prop} (h_small : ∀ z : V, ‖z‖ < r → p z)
     (h_double : ∀ z : V, p z → p (z + z)) (z : V) :
     p z := by
@@ -103,23 +103,23 @@ lemma New.induction_on_double {V : Type*} [NormedAddCommGroup V] [NormedSpace �
     by_cases hz : ‖z‖ < r
     · exact h_small z hz
     · have h := h_double _ (ih _ (floor_norm_half_div_lt hr hz))
-      rwa [← two_smul ℂ, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul] at h
+      rwa [← two_smul ℝ, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul] at h
 
 /-- A solution of `σ (2z) = σ z ^ 4 * c z` on a ball around `0` extends to the whole space. -/
-lemma New.exists_extension_double {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {r : ℝ}
-    (hr : 0 < r) {σ₀ c : V → ℂ}
+lemma New.exists_extension_double {V α : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    [Monoid α] {r : ℝ} (hr : 0 < r) {σ₀ c : V → α}
     (h₀ : ∀ z : V, ‖z‖ < r → ‖z + z‖ < r → σ₀ (z + z) = σ₀ z ^ 4 * c z) :
-    ∃ σ : V → ℂ, (∀ z : V, ‖z‖ < r → σ z = σ₀ z) ∧ ∀ z : V, σ (z + z) = σ z ^ 4 * c z := by
+    ∃ σ : V → α, (∀ z : V, ‖z‖ < r → σ z = σ₀ z) ∧ ∀ z : V, σ (z + z) = σ z ^ 4 * c z := by
   -- Outside the ball put `σ z = σ (z / 2) ^ 4 * c (z / 2)`, a recursion on `⌊‖z‖ / r⌋₊`.
-  obtain ⟨σ, hσ⟩ : ∃ σ : V → ℂ, ∀ z : V,
-      σ z = if ‖z‖ < r then σ₀ z else σ ((2⁻¹ : ℂ) • z) ^ 4 * c ((2⁻¹ : ℂ) • z) :=
+  obtain ⟨σ, hσ⟩ : ∃ σ : V → α, ∀ z : V,
+      σ z = if ‖z‖ < r then σ₀ z else σ ((2⁻¹ : ℝ) • z) ^ 4 * c ((2⁻¹ : ℝ) • z) :=
     ⟨_, (measure fun z : V ↦ ⌊‖z‖ / r⌋₊).wf.fix_eq fun z F ↦ if hz : ‖z‖ < r then σ₀ z else
-      F _ (floor_norm_half_div_lt hr hz) ^ 4 * c ((2⁻¹ : ℂ) • z)⟩
+      F _ (floor_norm_half_div_lt hr hz) ^ 4 * c ((2⁻¹ : ℝ) • z)⟩
   refine ⟨σ, fun z hz ↦ by rw [hσ, ite_eq_left hz], fun z ↦ ?_⟩
   by_cases hz : ‖z + z‖ < r
   · have hz' : ‖z‖ < r := by linarith [(SameRay.refl z).norm_add, norm_nonneg z]
     rw [hσ (z + z), hσ z, ite_eq_left hz, ite_eq_left hz', h₀ z hz' hz]
-  · rw [hσ (z + z), ite_eq_right hz, ← two_smul ℂ z, smul_smul, inv_mul_cancel₀ two_ne_zero,
+  · rw [hσ (z + z), ite_eq_right hz, ← two_smul ℝ z, smul_smul, inv_mul_cancel₀ two_ne_zero,
       one_smul]
 
 /-- Let `σ (2z) = σ z ^ 4 * (exp (q z z) * c z)` for all `z`, with `c x ≠ 0`, `Φ x` without zero
@@ -308,6 +308,39 @@ private lemma New.exists_const_logDeriv {V : Type*} [NormedAddCommGroup V] [Norm
   field_simp
   ring
 
+/-- Let `V` be a finite-dimensional complex space, `L` a `ℤ`-submodule of `V`, `q` a bilinear form
+and `B` a real-complex form on `V`. Let `σ : V → ℂ` have no zero, satisfy
+`σ (2l) = σ l ^ 4 * exp (q l l)` for `l ∈ L`, and satisfy
+`σ (z + l) = σ z * exp (B l z) * σ l / σ 0` for all `l ∈ L` and `z : V`. Then
+`σ l ^ 4 = exp (B l l) ^ 2 * σ 0 ^ 4` for `l ∈ L`. -/
+private lemma New.pow_four_eq_mul_of_double_eq {V : Type*} [FinComplexSpace V]
+    {L : Submodule ℤ V} {σ : V → ℂ} {q : V →L[ℂ] V →L[ℂ] ℂ} {B : RealComplexForm V}
+    (σ_ne : ∀ z : V, σ z ≠ 0) (σ_double : ∀ l ∈ L, σ (l + l) = σ l ^ 4 * exp (q l l))
+    (σ_add : ∀ l ∈ L, ∀ z : V, σ (z + l) = σ z * exp (B l z) * σ l / σ 0) {l : V} (hl : l ∈ L) :
+    σ l ^ 4 = exp (B l l) ^ 2 * σ 0 ^ 4 := by
+  -- Compare the two formulas for `σ (2m)` at `m = 0`, `2l` and `l`, and eliminate `exp (q l l)`.
+  have h_sq (m : V) (hm : m ∈ L) : σ m ^ 2 * σ 0 * exp (q m m) = exp (B m m) := by
+    have h_two : σ m ^ 4 * exp (q m m) = σ m * exp (B m m) * σ m / σ 0 :=
+      (σ_double m hm).symm.trans (σ_add m hm m)
+    field_simp [σ_ne] at h_two
+    linear_combination h_two
+  have h_zero : σ 0 ^ 3 = 1 := by
+    have h := h_sq 0 L.zero_mem
+    simp only [map_zero, exp_zero, mul_one] at h
+    linear_combination h
+  have h_double : σ l ^ 8 * σ 0 * exp (q l l) ^ 6 = exp (B l l) ^ 4 := by
+    have h_sq_double := h_sq (l + l) (L.add_mem hl hl)
+    simp only [σ_double l hl, map_add, _root_.add_apply, exp_add] at h_sq_double
+    linear_combination h_sq_double
+  refine mul_right_cancel₀ (pow_ne_zero 4 (exp_ne_zero (B l l))) ?_
+  calc σ l ^ 4 * exp (B l l) ^ 4
+      = σ l ^ 4 * (σ l ^ 8 * σ 0 * exp (q l l) ^ 6) * (σ 0 ^ 3) ^ 3 := by
+        rw [h_double, h_zero, one_pow, mul_one]
+    _ = (σ l ^ 2 * σ 0 * exp (q l l)) ^ 6 * σ 0 ^ 4 := by ring
+    _ = exp (B l l) ^ 2 * σ 0 ^ 4 * exp (B l l) ^ 4 := by
+        rw [h_sq l hl]
+        ring
+
 /-- Let `σ` have no zero, satisfy `σ (2l) = σ l ^ 4 * exp (q l l)` on `L` for a bilinear form `q`,
 and have the factor of automorphy `exp (B l z) * σ l / σ 0`, with `Re B` symmetric. Then `B` and
 `l ↦ σ l / σ 0 / exp (B l l / 2)` are Appell–Humbert data. -/
@@ -319,29 +352,8 @@ private lemma New.isAppellHumbert_of_double_eq {V : Type*} [FinComplexSpace V] {
     IsAppellHumbert (L := L) B fun l : V ↦ σ l / σ 0 / exp (B l l / 2) := by
   have exp_half (z : ℂ) : exp z = exp (z / 2) ^ 2 := by rw [sq, ← exp_add, add_halves]
   refine ⟨hB_symm, fun l hl ↦ ?_, fun l _ m hm ↦ ?_⟩
-  · -- Compare the two formulas for `σ (2m)` at `m = 0`, `2l` and `l`, and eliminate `exp (q l l)`.
-    have h_sq (m : V) (hm : m ∈ L) : σ m ^ 2 * σ 0 * exp (q m m) = exp (B m m) := by
-      have h_two : σ m ^ 4 * exp (q m m) = σ m * exp (B m m) * σ m / σ 0 :=
-        (σ_double m hm).symm.trans (σ_add m hm m)
-      field_simp [σ_ne] at h_two
-      linear_combination h_two
-    have h_zero : σ 0 ^ 3 = 1 := by
-      have h := h_sq 0 L.zero_mem
-      simp only [map_zero, exp_zero, mul_one] at h
-      linear_combination h
-    have h_double : σ l ^ 8 * σ 0 * exp (q l l) ^ 6 = exp (B l l) ^ 4 := by
-      have h_sq_double := h_sq (l + l) (L.add_mem hl hl)
-      simp only [σ_double l hl, map_add, _root_.add_apply, exp_add] at h_sq_double
-      linear_combination h_sq_double
-    have h_four : σ l ^ 4 = exp (B l l) ^ 2 * σ 0 ^ 4 := by
-      refine mul_right_cancel₀ (pow_ne_zero 4 (exp_ne_zero (B l l))) ?_
-      calc σ l ^ 4 * exp (B l l) ^ 4
-          = σ l ^ 4 * (σ l ^ 8 * σ 0 * exp (q l l) ^ 6) * (σ 0 ^ 3) ^ 3 := by
-            rw [h_double, h_zero, one_pow, mul_one]
-        _ = (σ l ^ 2 * σ 0 * exp (q l l)) ^ 6 * σ 0 ^ 4 := by ring
-        _ = exp (B l l) ^ 2 * σ 0 ^ 4 * exp (B l l) ^ 4 := by
-            rw [h_sq l hl]
-            ring
+  · have h_four : σ l ^ 4 = exp (B l l) ^ 2 * σ 0 ^ 4 :=
+      New.pow_four_eq_mul_of_double_eq σ_ne σ_double σ_add hl
     refine norm_eq_one_of_pow_eq_one ?_ four_ne_zero
     rw [div_pow, div_pow, h_four, exp_half (B l l)]
     field_simp [σ_ne]

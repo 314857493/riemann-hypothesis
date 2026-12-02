@@ -424,18 +424,6 @@ theorem eventually_exists_eq_corner_mul_mul_corner (ε : n → ℤˣ) {P : Set (
   rw [h_sub]
   exact h_upper.mul_mul (blockDiagAlg.inv_mem ha_mem) (one_mem _)
 
-/-- For a weight that decreases weakly along the injective order `o`, multiplying by an invertible
-lower triangular `b'` on the left and an upper triangular `b` on the right multiplies
-`weightMinors v` (the product of the leading minors of size `i` along `o` to the powers
-`v i - v (i + 1)`, with `v (n + 1) = 0`) by the characters of the two diagonals. -/
-theorem IsKDominant.weightMinors_mul_mul_of_isBorelMatrix {v : n → ℤ} (ho : o.Injective)
-    (hv : IsKDominant 1 o v) {b' y b : Matrix n n ℂ} (hb' : IsBorelMatrix (-o) b')
-    (hy : y.det ≠ 0) (hb : IsBorelMatrix o b) :
-    weightMinors v (b' * y * b) = diagChar v b' * diagChar v b * weightMinors v y := by
-  rw [hv.weightMinors_mul_borel ho ((det_mul b' y).trans_ne (mul_ne_zero hb'.2 hy))
-      mem_blockDiagAlg_one hb,
-    hv.weightMinors_oppBorel_mul ho hy mem_blockDiagAlg_one hb', mul_right_comm]
-
 /-! ### The model function -/
 
 /-- Let the order `o` put the signs `1` first and let `w` decrease weakly within each block. For
@@ -614,7 +602,7 @@ parameter for the signs `ε` with gap `500 n³ + A`; (b) for every `g` in the un
 Here `dsCoeff` is the normalised integral of Flensted-Jensen and `holMinors` the quotient of
 principal minors of weight `w`. -/
 theorem dsCoeff_eq_holMinors {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {o : n → ℤ}
-    (ho : IsPosFirstOrder ε o) [Nonempty n] (A γ : ℕ) (w : n → ℤ) (hw_dom : IsKDominant ε o w)
+    (ho : IsPosFirstOrder ε o) (A γ : ℕ) (w : n → ℤ) (hw_dom : IsKDominant ε o w)
     (hw_gap : HasHolGap ε w γ) (hγ : 500 * Fintype.card n ^ 3 + A + Fintype.card n + 1 < γ) :
     let l : HCParam ε := 2 * w + twoRho (-o) ⊤
     l.HasLargeGap A ∧ ∀ g : USign ε, l.dsCoeff g = holMinors ε w g := by

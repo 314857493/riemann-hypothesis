@@ -104,17 +104,14 @@ private lemma New.identDistrib_tsum_cutoff {Γ S : Subgroup G} [DiscreteTopology
     (hk : ∀ (γ : Γ) (y : Y) (x : G), k (γ • y) ((γ : G) * x) = k y x) :
     IdentDistrib (fun x ↦ ∑' y : T, k y x) (fun x ↦ ∑' y : T, k y x)
       (S.cutoffMeasure μ) (S.quotMeasure μ) := by
-  classical
   have : Countable S := countable_of_Lindelof_of_discrete
   have hβ := isCutoff_chosenCutoff (count : Measure S) (X := G)
   refine IsOrbitCutoff.identDistrib_cutoffMeasure ⟨hβ.1, hβ.2⟩ hm fun s x ↦ ?_
   let γ := Subgroup.inclusion hS s
-  change ∑' y : T, k y ((γ : G) * x) = ∑' y : T, k y x
-  rw [tsum_subtype T fun y ↦ k y ((γ : G) * x), ← (MulAction.toPerm γ).tsum_eq,
-    tsum_subtype T fun y ↦ k y x]
-  refine tsum_congr fun y ↦ ?_
-  have h_mem : γ • y ∈ T ↔ y ∈ T := hT s y
-  simp only [toPerm_apply, indicator, h_mem, hk γ y x]
+  -- Each element of the subgroup permutes the stable index set.
+  let e : Equiv.Perm T := (MulAction.toPerm γ).subtypePerm (hT s)
+  rw [← e.tsum_eq (fun y : T ↦ k y (s • x))]
+  exact tsum_congr fun y ↦ hk γ y x
 
 omit [Countable Y] in
 /-- The block sum is invariant under its stabilizer, and the sum over all its translates is
@@ -189,21 +186,6 @@ lemma New.integral_tsum_eq_integral_tsum_block (hi : Function.Injective i) {Γ S
     (h_fin : ∫⁻ x : G, ∑' y : C, ‖k y x‖ₑ ∂S.quotMeasure μ < ∞) :
     ∫ x : G, ∑' y : D, k y x ∂Γ.quotMeasure μ = ∫ x : G, ∑' y : C, k y x ∂S.quotMeasure μ :=
   (integral_tsum_block hi hΓ hS hC hD hk_meas hk (Or.inr h_fin)).2.1
-
-/-- Unfolding of a sum of integrals over the translates of a block. Let `i` map `Λ` isomorphically
-onto the discrete subgroup `Γ`, let `γ` carry a point of `C` into `C` exactly when `i γ` lies in
-`S ≤ Γ`, and let `D` be the union of the translates of `C`. Let the `k y` be measurable with
-`k (γ • y) (i γ * x) = k y x`. If `∑_C ‖k y‖` has finite integral over `S \ G`, then the sum over
-`D` of the integrals of `k y` against the measure of `Γ \ G` is the integral of `∑_C k y` over
-`S \ G`. -/
-lemma New.tsum_integral_eq_integral_tsum_block (hi : Function.Injective i) {Γ S : Subgroup G}
-    [DiscreteTopology Γ] (hΓ : i.range = Γ) {μ : Measure G} [IsHaarMeasure μ] {C D : Set Y}
-    (hS : S ≤ Γ) (hC : ∀ γ : Λ, ∀ y ∈ C, γ • y ∈ C ↔ i γ ∈ S)
-    (hD : ∀ y : Y, y ∈ D ↔ ∃ γ : Λ, γ • y ∈ C) {k : Y → G → ℂ} (hk_meas : ∀ y : Y, Measurable (k y))
-    (hk : ∀ (γ : Λ) (y : Y) (x : G), k (γ • y) (i γ * x) = k y x)
-    (h_fin : ∫⁻ x : G, ∑' y : C, ‖k y x‖ₑ ∂S.quotMeasure μ < ∞) :
-    ∑' y : D, ∫ x : G, k y x ∂Γ.quotMeasure μ = ∫ x : G, ∑' y : C, k y x ∂S.quotMeasure μ :=
-  (integral_tsum_block hi hΓ hS hC hD hk_meas hk (Or.inr h_fin)).2.2
 
 omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G]
   [T2Space G] [MeasurableSpace G] [BorelSpace G] [Countable Y] in

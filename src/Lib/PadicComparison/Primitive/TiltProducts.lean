@@ -26,6 +26,8 @@ noncomputable section
 
 namespace New.Variety
 
+open CategoryTheory PadicTest Equiv
+
 /-!
 ## Products of p-adic tests under tilting and product-preserving functors
 
@@ -34,7 +36,7 @@ A product of two objects is recognised here by the map `x ↦ (f x, g x)` being 
 
 section TiltProducts
 
-open CategoryTheory Limits PadicTest Perfection Equiv Function
+open Limits Perfection Function
 
 /-- If `x ↦ (f x, g x)` is bijective for linear maps `f : X ⟶ Y` and `g : X ⟶ Z`, then so is
 `x ↦ (U.map f x, U.map g x)` for every functor `U` from modules to types that preserves the
@@ -84,7 +86,7 @@ end TiltProducts
 
 section PeriodPairs
 
-open CategoryTheory Algebra TensorProduct Period PadicTest Equiv
+open Algebra TensorProduct Period
 
 variable (p : ℕ) (S : Type) [CommRing S]
   (K : Type _) [CommRing K] [Algebra S K] [ThePrime p] [Algebra Ainf S]

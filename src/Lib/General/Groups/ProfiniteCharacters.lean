@@ -12,6 +12,7 @@ import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Separation.Connected
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
 public import Lib.General.Topology
+import TauCeti.Algebra.Group.Hom.Instances
 import TauCeti.Algebra.Module.CharacterModule
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -37,9 +38,9 @@ induced by `χ` on the abelianisation, with values written multiplicatively.
   point from a closed subgroup of the abelianisation, and hence separate points.
 * `New.QZChar.exists_hom_abelianLift_eq`: every additive map from characters to `ℚ/ℤ` is evaluation
   at a point of the abelianisation, in a form that is multiplicative in a parameter.
-* `New.QZChar.continuous_iff_forall_isOpen_ker_comp`: a homomorphism from a commutative topological
-  group to the abelianisation is continuous exactly when its composite with each character has open
-  kernel.
+* `New.QZChar.continuous_iff_forall_isOpen_ker_comp`: a homomorphism from a commutative group with
+  continuous multiplication to the abelianisation is continuous exactly when its composite with each
+  character has open kernel.
 * `New.exists_monoidHom_extend`, deduced from `New.QZ.exists_extend`: a homomorphism
   `θ` from a commutative group into a divisible commutative group, trivial on the preimage of a
   subgroup `H` under a homomorphism `f` of commutative groups, factors through `f` by a homomorphism
@@ -121,15 +122,9 @@ lemma exists_ofZMod {a : QZ} (ha : n • a = 0) : ∃ b : ZMod n, ofZMod n b = a
 /-- If `A` is killed by `n`, composing with `New.QZ.ofZMod n` is a bijection from the
 homomorphisms `A →+ ZMod n` to the homomorphisms `A →+ ℚ/ℤ`. -/
 lemma bijective_ofZMod_comp (h_exp : ∀ a : A, n • a = 0) :
-    Bijective ((ofZMod n).comp (M := A)) := by
-  refine ⟨fun g g' h ↦ (cancel_left ofZMod_injective).1 h, fun f ↦ ?_⟩
-  -- Each value `f a` is killed by `n`, so it is `ofZMod n (g a)` for some `g a`.
-  have h_lift (a : A) : ∃ b : ZMod n, ofZMod n b = f a :=
-    exists_ofZMod (by rw [← map_nsmul, h_exp, map_zero])
-  choose g hg using h_lift
-  -- `g` is additive because `ofZMod n` is injective.
-  have h_add (a b : A) : g (a + b) = g a + g b := ofZMod_injective (by simp [hg])
-  exact ⟨.mk' g h_add, ext hg⟩
+    Bijective ((ofZMod n).comp (M := A)) :=
+  AddMonoidHom.compHom_bijective_of_forall_nsmul_eq_zero ofZMod_injective h_exp
+    (fun _ ha ↦ exists_ofZMod ha)
 
 end QZ
 
@@ -341,10 +336,10 @@ lemma exists_hom_abelianLift_eq {X : Type*} [Group X] (s : Additive X →+ QZCha
       AddMonoidHom.add_apply, ofAdd_add]
   exact ⟨.mk' (fun x ↦ g x) h_mul, h_ab⟩
 
-/-- Let `G` be a profinite group and `C` a commutative topological group. A homomorphism `f` from
-`C` to the topological abelianisation of `G` is continuous exactly when its composite with the map
-`abelianLift χ` induced by each character `χ : G → ℚ/ℤ` has open kernel. -/
-lemma continuous_iff_forall_isOpen_ker_comp [TopologicalSpace C] [IsTopologicalGroup C]
+/-- Let `G` be a profinite group and `C` a commutative group with continuous multiplication. A
+homomorphism `f` from `C` to the topological abelianisation of `G` is continuous exactly when its
+composite with the map `abelianLift χ` induced by each character `χ : G → ℚ/ℤ` has open kernel. -/
+lemma continuous_iff_forall_isOpen_ker_comp [TopologicalSpace C] [ContinuousMul C]
     {f : C →* TopologicalAbelianization G} :
     Continuous f ↔ ∀ χ : QZChar G, ((abelianLift χ).comp f).ker.IsOpen := by
   -- Characters separate points, so they embed the compact abelianisation in a product of

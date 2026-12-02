@@ -517,7 +517,8 @@ lemma IntegralFrame.blocks_mul_K (A : IntegralFrame F m n b) (k l : Matrix a b F
     A.blockRelations.dualL_mul_K,
     A.blockRelations.dualI_mul_K]
 
-open scoped Classical in
+open scoped Classical
+
 /-- At the matrix with blocks of coordinates `k`, `w`, `l` in the frame `A`, the function
 `A.stdDatum G` is `G (k, w)` if the three blocks are integral and `0` otherwise. -/
 lemma IntegralFrame.stdDatum_blocks (A : IntegralFrame F m n b) (G : Matrix a (b ⊕ n) F → ℂ)
@@ -535,7 +536,6 @@ lemma IntegralFrame.stdDatum_blocks (A : IntegralFrame F m n b) (G : Matrix a (b
     mul_fromCols,
     A.blocks_mul_K k l w, hI, hL]
 
-open scoped Classical in
 /-- Orthogonality of characters: the integral of `t ↦ h.ψ (c * t)` over `O` is `1` if `c` lies in
 `O` and `0` otherwise, since `h.ψ` has conductor `O` and `O` has volume one. -/
 lemma ReadsAt.setIntegral_psi_mul (h : ReadsAt S π) (c : F) :
@@ -558,7 +558,6 @@ lemma ReadsAt.mem_Ô_iff (h : ReadsAt S π) (c : 𝔸f E) :
   · exact hw.elim (h_on w) (h_conj w)
   · exact h_off w hw
 
-open scoped Classical in
 /-- Let `Φ` be a Schwartz–Bruhat function, and write `y` for the finite part of `x`. Suppose that
 on the matrices `w` whose first block in the frame of `D` is `π y`, the function `Φ` is `G` of the
 first two blocks if `w` is integral and `0` otherwise (`stdDatum`). Then `D.homSlice` (translate

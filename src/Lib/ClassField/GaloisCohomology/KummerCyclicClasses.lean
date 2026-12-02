@@ -513,10 +513,10 @@ lemma exists_carry_eq_one_sub_ite {Q : Type*} [Group Q] [Finite Q] [DecidableEq 
   grind [mul_eq_right, QZ.fracRep, Equiv.injective, toAdd_mul]
 
 /-- The integer carry after pulling back along a character of `Q`. -/
-private abbrev characterCarry {Q : Type*} [Group Q] (f : Q →* Multiplicative QZ) (p q : Q) : ℤ :=
+private abbrev characterCarry {Q : Type*} [Monoid Q] (f : Q →* Multiplicative QZ) (p q : Q) : ℤ :=
   carry (f p).toAdd (f q).toAdd
 
-private lemma carry_mul_right {Q : Type*} [Group Q] (f : Q →* Multiplicative QZ) (p q r : Q) :
+private lemma carry_mul_right {Q : Type*} [Monoid Q] (f : Q →* Multiplicative QZ) (p q r : Q) :
     characterCarry f p (q * r) =
       characterCarry f p q - (characterCarry f q r - characterCarry f (p * q) r) := by
   simp only [characterCarry, map_mul, toAdd_mul]

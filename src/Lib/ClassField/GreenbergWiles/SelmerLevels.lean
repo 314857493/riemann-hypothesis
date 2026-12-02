@@ -349,10 +349,14 @@ lemma mem_sUnits_of_nsmul_mem {r : DiscreteUnits Ω} {y : fixedSUnits N U} (hr :
     r ∈ sUnits N :=
   fun B hB ↦ by simpa [← hr, ne] using y.property.left B hB
 
+namespace SplitPlaces
+
+include s
+
 /-- Let `s : SplitPlaces m N I U ι` be split places for the open normal subgroup `U`, with chosen
 primes `s.v i` indexed by a type `ι`. If the valuation subring `B` lies over a chosen prime `s.v i`,
 then its decomposition group lies in `U`. -/
-lemma SplitPlaces.decompGroup_le (s : SplitPlaces m N I U ι) {i : ι}
+lemma decompGroup_le {i : ι}
     (h : IsPlaceOver B (s.v i)) : decompGroup G B ≤ U := by
   -- `U` is open and normal, and contains inertia and a conjugate of `s.φ i`, a Frobenius at `B`
   obtain ⟨g, rfl⟩ : ∃ g : G, g • s.valuationSubring i = B := (s.isPlaceOver i).exists_smul G h
@@ -366,7 +370,7 @@ to an open subgroup `B` that contains `U`. Let `Q` be an open normal subgroup of
 the places `(σ x)⁻¹ • s.valuationSubring i`, the primes below them in the fixed field of `B`, and
 the conjugated Frobenius elements. They form split places for `Q`, indexed by `ι × G ⧸ B`. Their
 inertia set is the preimage of `I` in `B`. -/
-def SplitPlaces.liftToSubgroup (B : OpenSubgroup G) (Q : OpenNormalSubgroup B.1) (hUB : U.1.1 ≤ B)
+def liftToSubgroup (B : OpenSubgroup G) (Q : OpenNormalSubgroup B.1) (hUB : U.1.1 ≤ B)
     (hUQ : U.1.1.subgroupOf B ≤ Q) (h_fix : ∀ g ∈ Q, cyclotomicCharMod Ω m g = 1) (σ : G ⧸ B.1 → G)
     (hσ : ∀ x : G ⧸ (B : Subgroup G), σ x = x) :
     SplitPlaces m N ((↑) ⁻¹' I) Q (ι × G ⧸ B.toSubgroup) := by
@@ -422,7 +426,7 @@ def SplitPlaces.liftToSubgroup (B : OpenSubgroup G) (Q : OpenNormalSubgroup B.1)
 /-- For split places `s : SplitPlaces m N I U ι`, with chosen primes indexed by a type `ι`, the set
 `I` (the union of the inertia groups above the primes that are not chosen and do not divide `N`)
 lies in `U` and is stable under conjugation. -/
-lemma SplitPlaces.mem_and_conj_mem (s : SplitPlaces m N I U ι) (g : G) (hg : g ∈ I) :
+lemma mem_and_conj_mem (g : G) (hg : g ∈ I) :
     g ∈ U ∧ ∀ t : G, t⁻¹ * g * t ∈ I := by
   obtain ⟨w, hN, hw, B, hB, hgB⟩ := (s.mem_inertia_iff g).1 hg
   -- The prime `w` is outside `N`, so its inertia lies in `U`; a conjugate of `g` is in the
@@ -431,6 +435,8 @@ lemma SplitPlaces.mem_and_conj_mem (s : SplitPlaces m N I U ι) (g : G) (hg : g 
   have h_conj : t⁻¹ * g * t⁻¹⁻¹ ∈ inertiaGroup G (t⁻¹ • B) := hgB.conj t⁻¹
   rw [inv_inv] at h_conj
   exact (s.mem_inertia_iff _).2 ⟨w, hN, hw, t⁻¹ • B, hB.smul _, h_conj⟩
+
+end SplitPlaces
 
 end IsLargeLevel
 

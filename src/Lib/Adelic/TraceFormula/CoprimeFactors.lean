@@ -78,7 +78,8 @@ def blockDiagonalGroup : Subgroup (GL n k) where
   mul_mem' ha hb := Commute.mul_left ha hb
   inv_mem' ha := Commute.units_inv_left ha
 
-/-- Characterization of membership in the block diagonal subgroup associated to an idempotent. -/
+/-- An invertible matrix `h` lies in the block diagonal group `blockDiagonalGroup ε` of the matrix
+`ε` if and only if `h` commutes with `ε`, that is, `h ε = ε h`. -/
 lemma mem_blockDiagonalGroup {h : GL n k} : h ∈ blockDiagonalGroup ε ↔ h.1 * ε = ε * h.1 := Iff.rfl
 
 /-- The radical of the idempotent `ε` consists of the `u` for which `u - 1` is an upper right
@@ -135,7 +136,8 @@ lemma mem_intGL_of_mul_radical (hε : IsIdempotentElem ε) (hε_int : ε ∈ O.m
 noncomputable def iwasawaSet (hε : IsIdempotentElem ε) (O : Subring k) : Set (GL n k) :=
   (intGL n O : Set (GL n k)) * ((radicalHom hε).range : Set (GL n k))
 
-/-- The set `GL_n(O) N` is invariant under right translation by the radical `N`. -/
+/-- Let `N` be the radical of the idempotent `ε`, `O` a subring of `k`, and `g`, `m` invertible
+matrices with `m ∈ N`. Then `g m` lies in the set `GL_n(O) N` if and only if `g` does. -/
 lemma mul_radical_mem_iwasawaSet_iff (hε : IsIdempotentElem ε) {g m : GL n k}
     (hm : m ∈ (radicalHom hε).range) : g * m ∈ iwasawaSet hε O ↔ g ∈ iwasawaSet hε O := by
   constructor
@@ -390,7 +392,7 @@ end Projector
 
 section Topology
 
-variable {n F : Type} [Fintype n] [DecidableEq n]
+variable {n F : Type*} [Fintype n] [DecidableEq n]
 
 /-- Over a Hausdorff topological ring the matrices with a given characteristic polynomial form a
 closed set. -/
@@ -399,22 +401,20 @@ lemma isClosed_setOf_charpoly_eq [CommRing F] [TopologicalSpace F] [IsTopologica
   simp only [AddMonoidAlgebra.ext_iff, Finsupp.ext_iff, Set.ofPred_forall]
   exact isClosed_iInter fun i ↦ isClosed_eq (Matrix.continuous_charpoly_coeff i) continuous_const
 
-variable [NormedField F]
-
 open scoped Matrix.Norms.Operator in
-/-- Over a complete normed field `GL_n` is open in the space of matrices. -/
-lemma isOpenEmbedding_coe_generalLinearGroup [CompleteSpace F] :
+/-- Over a complete normed ring `GL_n` is open in the space of matrices. -/
+lemma isOpenEmbedding_coe_generalLinearGroup [NormedRing F] [CompleteSpace F] :
     IsOpenEmbedding fun g : GL n F ↦ g.val := by
   -- `Units.isOpenEmbedding_val` asks for completeness in the uniform structure of the norm.
   let _ : UniformSpace (Matrix n n F) := PseudoMetricSpace.toUniformSpace
   have : CompleteSpace (Matrix n n F) := Pi.complete _
   exact Units.isOpenEmbedding_val
 
-/-- Over a complete normed field, let the idempotent matrices `e y` tend to the idempotent `e₀`
-along a filter, and let `O` be a neighbourhood of `1` in `GL_n(F)`. Then eventually `e y` is
+/-- Over a complete normed ring, let the idempotent matrices `e y` tend to the idempotent `e₀`
+along a filter `l`, and let `O` be a neighbourhood of `1` in `GL_n(F)`. Then eventually `e y` is
 `g e₀ g⁻¹` for some `g ∈ O`. -/
-lemma eventually_exists_semiconjBy_of_isIdempotentElem [CompleteSpace F] {Y : Type} {l : Filter Y}
-    {e : Y → Matrix n n F} {e₀ : Matrix n n F} (h_lim : Tendsto e l (𝓝 e₀))
+lemma eventually_exists_semiconjBy_of_isIdempotentElem [NormedRing F] [CompleteSpace F] {Y : Type*}
+    {l : Filter Y} {e : Y → Matrix n n F} {e₀ : Matrix n n F} (h_lim : Tendsto e l (𝓝 e₀))
     (h_idem₀ : IsIdempotentElem e₀) (h_idem : ∀ᶠ y : Y in l, IsIdempotentElem (e y))
     {O : Set (GL n F)} (hO : O ∈ 𝓝 (1 : GL n F)) :
     ∀ᶠ y : Y in l, ∃ g ∈ O, SemiconjBy g.val e₀ (e y) := by

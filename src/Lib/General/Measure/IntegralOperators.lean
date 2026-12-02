@@ -229,12 +229,14 @@ def IsL2Contraction [Fintype I] (m : Measure X) (μ n : Measure Y) (k : I → X 
   ∀ (φ : Y → ℂ) (C : ℝ), Measurable φ → (∀ y : Y, ‖φ y‖ ≤ C) →
     ∫⁻ x : X, ∑ i : I, ‖∫ y : Y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y : Y, ‖φ y‖ₑ ^ 2 ∂n
 
+namespace IsL2Contraction
+
 /-- Let `k` and `k'` be finite families of measurable kernels, integrable in the last variable
 against `μ` and `μ'`, each satisfying `IsL2Contraction`. For `k` this means
 `∫ ∑ i, |∫ φ y * k i x y dμ|² dm ≤ ∫ |φ|² dn` for every bounded measurable `φ`. Then, for s-finite
 measures, the family of products `k i x y * k' i' x' y'`, indexed by `I × I'`, satisfies the same
 bound for the product measures `m.prod m'`, `μ.prod μ'` and `n.prod n'`. -/
-lemma IsL2Contraction.prod {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y'] [Fintype I]
+lemma prod {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y'] [Fintype I]
     [Fintype I'] {m : Measure X} {m' : Measure X'} {n : Measure Y} {μ' n' : Measure Y'} [SFinite m]
     [SFinite μ] [SFinite μ'] [SFinite n] [SFinite n'] {k : I → X → Y → ℂ}
     {k' : I' → X' → Y' → ℂ} (hk : ∀ i : I, Measurable ↿(k i)) (hk' : ∀ i : I', Measurable ↿(k' i))
@@ -276,7 +278,7 @@ lemma IsL2Contraction.prod {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSp
 
 /-- The bound `New.IsL2Contraction` is unchanged by renaming the indices of the family and by
 measure preserving measurable equivalences in the two variables. -/
-lemma IsL2Contraction.of_comp_equiv {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y']
+lemma of_comp_equiv {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y']
     [Fintype I] [Fintype I'] {m : Measure X} {m' : Measure X'} {n : Measure Y} {μ' n' : Measure Y'}
     {k : I → X → Y → ℂ} {k' : I' → X' → Y' → ℂ} (EI : I' ≃ I) {EX : X' ≃ᵐ X} {EY : Y' ≃ᵐ Y}
     (hm : MeasurePreserving EX m' m) (hμ : MeasurePreserving EY μ' μ)
@@ -296,7 +298,7 @@ for each `j`, the finite family of kernels `k j i : X → Y → ℂ` is jointly 
 contraction means `∫ ∑ᵢ |∫ φ(y) kᵢ(x, y) dμ(y)|² dm(x) ≤ ∫ |φ|² dn` for every bounded measurable
 `φ`. Then the product kernels `(x, y) ↦ ∏ j, k j (i j) (x j) (y j)`, indexed by `i : ∀ j, I j`, form
 an L² contraction for `Measure.pi m`, `Measure.pi μ`, `Measure.pi n`. -/
-lemma IsL2Contraction.pi_fin {N : ℕ} {I : Fin N → Type*} [∀ j : Fin N, Fintype (I j)]
+lemma pi_fin {N : ℕ} {I : Fin N → Type*} [∀ j : Fin N, Fintype (I j)]
     {m : Fin N → Measure X} {μ n : Fin N → Measure Y} [∀ j : Fin N, SigmaFinite (m j)]
     [∀ j : Fin N, SigmaFinite (μ j)] [∀ j : Fin N, SigmaFinite (n j)]
     {k : ∀ j : Fin N, I j → X → Y → ℂ} (hk : ∀ (j : Fin N) (i : I j), Measurable ↿(k j i))
@@ -337,7 +339,7 @@ lemma IsL2Contraction.pi_fin {N : ℕ} {I : Fin N → Type*} [∀ j : Fin N, Fin
 integrable in the last variable, whose integral operator has `L²` norm at most one
 (`New.IsL2Contraction` for σ-finite measures `m v` on `X` and `μ v`, `n v` on `Y`). Then the
 same holds for the family of products `∏ v, k v (i v) (x v) (y v)` and the product measures. -/
-lemma IsL2Contraction.pi {ι : Type*} [Fintype ι] [DecidableEq ι] {I : ι → Type*}
+lemma pi {ι : Type*} [Fintype ι] [DecidableEq ι] {I : ι → Type*}
     [∀ v : ι, Fintype (I v)] {m : ι → Measure X} {μ n : ι → Measure Y} [∀ v : ι, SigmaFinite (m v)]
     [∀ v : ι, SigmaFinite (μ v)] [∀ v : ι, SigmaFinite (n v)] {k : ∀ v : ι, I v → X → Y → ℂ}
     (hk : ∀ (v : ι) (i : I v), Measurable ↿(k v i))
@@ -355,6 +357,8 @@ lemma IsL2Contraction.pi {ι : Type*} [Fintype ι] [DecidableEq ι] {I : ι → 
   exact .of_comp_equiv (e.piCongrLeft I) (measurePreserving_piCongrLeft m e)
     (measurePreserving_piCongrLeft μ e) (measurePreserving_piCongrLeft n e) h_kernel
     (pi_fin (fun j ↦ hk (e j)) (fun j ↦ hi (e j)) fun j ↦ h (e j))
+
+end IsL2Contraction
 
 /-! ### Padded tuples and units -/
 

@@ -68,10 +68,11 @@ open Fin MvPolynomial Finset Function Finite IsScalarTower FaithfulSMul Algebra 
 
 namespace New.Variety.CutsOutLocus
 
-variable {k L ι A B C : Type} [Field k] [Field L] [Algebra k L] [CommRing A] [Algebra k A]
-  {u : A} [CommRing B] [Algebra k B] [CommRing C] [Algebra k C]
-  {g : ι → B} {v : ι → A} {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1)
-  {F : MvPolynomial ι k} (φ : A →ₐ[k] C) (ψ : A →ₐ[k] L)
+section
+
+variable {k ι A B C : Type} [CommSemiring k] [CommSemiring A] [Algebra k A]
+  {u : A} [CommSemiring B] [Algebra k B] [CommSemiring C] [Algebra k C] {g : ι → B} {v : ι → A}
+  {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1) {F : MvPolynomial ι k} (φ : A →ₐ[k] C)
 
 /-! ### The cone of a coordinate vector -/
 
@@ -91,7 +92,7 @@ lemma aeval_smul_of_isHomogeneous {n : ℕ} (hF : F.IsHomogeneous n) :
   hF.eval₂_const_mul (algebraMap k A) v u
 
 /-- If `χ` kills the kernel of `φ` and `φ ∘ v` lies on the cone of `g`, then so does `χ ∘ v`. -/
-lemma IsHomogeneousSolution.of_ker {D : Type} [CommRing D] [Algebra k D] (χ : A →ₐ[k] D)
+lemma IsHomogeneousSolution.of_ker {D : Type} [CommSemiring D] [Algebra k D] (χ : A →ₐ[k] D)
     (h_ker : ∀ r : A, φ r = 0 → χ r = 0) (h_sol : IsHomogeneousSolution k g (φ ∘ v)) :
     IsHomogeneousSolution k g (χ ∘ v) := fun _ F hF h_g ↦
   -- `F (χ ∘ v) = χ (F v)`, and `φ (F v) = F (φ ∘ v) = 0`
@@ -114,6 +115,15 @@ lemma evalForms_map (v : ι → A) : evalForms Λ (φ ∘ v) = φ ∘ evalForms 
 lemma evalForms_smul : evalForms Λ (u • v) = u • evalForms Λ v := by
   simp [funext_iff, aeval_smul_of_isHomogeneous (Λ _).prop]
 
+lemma IsHomogeneousSolution.refl : IsHomogeneousSolution k v v := by tauto
+
+end
+
+variable {k L ι A B C : Type} [Field k] [Field L] [Algebra k L] [CommRing A] [Algebra k A]
+  {u : A} [CommRing B] [Algebra k B] [CommRing C] [Algebra k C]
+  {g : ι → B} {v : ι → A} {d : ℕ} (Λ : Fin (d + 1) → homogeneousSubmodule ι k 1)
+  {F : MvPolynomial ι k} (φ : A →ₐ[k] C) (ψ : A →ₐ[k] L)
+
 /-- If `t` is transcendental over the ring `B` of the entries of `g`, every polynomial that
 vanishes at `t • g`, homogeneous or not, vanishes at each point `v` of the cone of `g`. -/
 lemma IsHomogeneousSolution.aeval_eq_zero_of_transcendental [Algebra B L] [IsScalarTower k B L]
@@ -135,8 +145,6 @@ lemma IsHomogeneousSolution.aeval_eq_zero_of_transcendental [Algebra B L] [IsSca
   -- the value `F_n(g)` is the `n`-th coefficient of `P = 0`
   simpa [P, Polynomial.coeff_monomial, Finsupp.single_apply, hn] using
     congrArg (fun p : Polynomial B ↦ p.coeff n) hP
-
-lemma IsHomogeneousSolution.refl : IsHomogeneousSolution k v v := by tauto
 
 /-! ### Noether normalisation -/
 

@@ -75,7 +75,7 @@ such that, for each natural number `M ≠ 0`, `M` divides `x N - L` for all `N` 
 hyperfilter (a fixed ultrafilter on `ℕ` that contains the cofinite sets). For the topology given by
 the ideals `(M)`, existence of `L` is a form of compactness and uniqueness says that only `0` is
 divisible by every `M ≠ 0`. -/
-def IsProfiniteRing (R : Type*) [CommRing R] : Prop :=
+def IsProfiniteRing (R : Type*) [Ring R] : Prop :=
   ∀ x : ℕ → R, ∃! L : R, ∀ M ≠ (0 : ℕ), ∀ᶠ N : ℕ in Filter.hyperfilter ℕ, Nat.cast M ∣ x N - L
 
 /-- The endomorphism of the unitary group `{g : gᴴ g = 1}` over `R` given by applying entrywise a

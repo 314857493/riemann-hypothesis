@@ -51,13 +51,15 @@ an entire function is determined by its Taylor series at 0.
 
 section CircleMean
 
+namespace New
+
 open MeasureTheory Real AddCircle
 
 /-- Averaging over a probability space of measure preserving maps leaves the integral unchanged.
 Suppose `μ` is s-finite and the maps `T θ` preserve `μ` and are jointly measurable.
 If `f` is integrable and `g x` is the average of `f (T θ x)`, then `f` and `g` have the same
 integral. -/
-theorem New.integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [MeasurableSpace Ω]
+theorem integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [MeasurableSpace Ω]
     {μ : Measure G} [SFinite μ] {ν : Measure Ω} [IsProbabilityMeasure ν]
     {f g : G → ℂ} {T : Ω → G → G} (hT_meas : Measurable T.uncurry)
     (hT : ∀ θ : Ω, MeasurePreserving (T θ) μ μ) (hf : Integrable f μ)
@@ -72,7 +74,7 @@ theorem New.integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [
 
 /-- The mean value property: the mean over the unit circle of a function holomorphic on the closed
 unit disc is its value at the centre. -/
-theorem New.integral_comp_toCircle_eq_apply_zero {f : ℂ → ℂ}
+theorem integral_comp_toCircle_eq_apply_zero {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (Metric.closedBall 0 1)) :
     ∫ θ : UnitAddCircle, f θ.toCircle = f 0 := by
   -- Mathlib's mean value property, with the period of the angle rescaled from `2π` to `1`.
@@ -86,7 +88,7 @@ theorem New.integral_comp_toCircle_eq_apply_zero {f : ℂ → ℂ}
 
 /-- Halving criterion: let `f` be a real function bounded above and `c ≥ 0`. If for every upper
 bound `M ≥ 0` of `f` each value is at most `M / 2` or at most `c`, then `f ≤ c`. -/
-lemma New.le_of_halving {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB : ∀ x : X, f x ≤ B) (hc : 0 ≤ c)
+lemma le_of_halving {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB : ∀ x : X, f x ≤ B) (hc : 0 ≤ c)
     (h_halve : ∀ M ≥ (0 : ℝ), (∀ x : X, f x ≤ M) → ∀ x : X, f x ≤ M / 2 ∨ f x ≤ c) (x : X) :
     f x ≤ c := by
   -- Let `s` be the supremum of `f`. Halving the bound `|s|` gives `s ≤ max (|s| / 2) c`, which
@@ -97,6 +99,8 @@ lemma New.le_of_halving {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB : ∀ x : X,
       (fun z ↦ (h_le_sup z).trans (le_abs_self _)) y) (le_max_of_le_right hc)
   have h_sup_le : iSup f ≤ c := by grind
   exact (h_le_sup x).trans h_sup_le
+
+end New
 
 end CircleMean
 

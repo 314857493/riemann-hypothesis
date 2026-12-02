@@ -315,12 +315,12 @@ namespace New.Data
 
 open NumberField TensorProduct Seesaw Space Ideal Matrix Finset TensorChain
 
-variable {P : Parameters} (D : Data P)
+variable {P : Parameters} (D : Data P) (ϑ : D.TameChar)
 
 /-- Let `ϑ` be a tame character of `U(1)(𝔸)`, with tame part supported on the finite set of places
 `ϑ.Q`. The modulus `D.twistModulus ϑ 1`, the product of the chosen places and of the places of
 `ϑ.Q`, divides `D.piM` times the product `ϑ.normQ` of the norms of the places of `ϑ.Q`. -/
-lemma piM_mul_normQ_mem_ideal (ϑ : D.TameChar) :
+lemma piM_mul_normQ_mem_ideal :
     D.piM * (ϑ.normQ : 𝓞 D.E) ∈ (D.twistModulus ϑ 1).ideal := by
   have h_twist : (ϑ.normQ : 𝓞 D.E) ∈ ∏ w : ϑ.Q, (w : FinPlace D.E).asIdeal := by
     rw [Nat.cast_prod, prod_coe_sort ϑ.Q fun w ↦ w.asIdeal]
@@ -341,7 +341,7 @@ a finite combination of Heisenberg translates of the vacuum by adelic matrices `
 multiplication by the number of matrices modulo `D.piM`, and the absolute sum of their images under
 any automorphism of `ℂ` is at most `1`, so this bound holds whatever the proposition `p` under which
 it is asked for. -/
-lemma isAdmissibleCombination_pointDatumY (ϑ : D.TameChar) (k : ℕ) (p : Prop) :
+lemma isAdmissibleCombination_pointDatumY (k : ℕ) (p : Prop) :
     IsAdmissibleCombination
       (fun x : D.Y (k + 1) × D.Y k → 𝔸f D.E ↦
         ((D.spaceY k).hom (D.spaceY (k + 1))).finHeisenbergOp x
@@ -375,7 +375,7 @@ representation, is a finite combination of Heisenberg translates of the vacuum b
 `star D.piM * x` integral away from `q`. The coefficients become integral away from `q` after
 multiplication by the number of matrices modulo `D.piM`, and if `ϑ.Q` is empty the absolute sum of
 their images under any automorphism of `ℂ` is at most `1`. -/
-lemma isAdmissibleCombination_translatedPointDatumY (ϑ : D.TameChar) {y : ∀ k : ℕ, Gf D.E (D.Y k)}
+lemma isAdmissibleCombination_translatedPointDatumY {y : ∀ k : ℕ, Gf D.E (D.Y k)}
     (hy : ∀ k : ℕ, y k ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) (k : ℕ) :
     IsAdmissibleCombination
       (fun x : D.Y (k + 1) × D.Y k → 𝔸f D.E ↦
@@ -464,8 +464,7 @@ multiplication by `D.piM` on the rows of `Y k` and by its conjugate on those of 
 coefficients become integral away from `q` after multiplication by the numbers of matrices modulo
 `D.piM` of the two shapes, and if `ϑ.Q` is empty the absolute sum of their images under any
 automorphism of `ℂ` is at most `1`. -/
-lemma isAdmissibleCombination_arrowProduct_translatedPointDatumY (ϑ : D.TameChar)
-    {y : ∀ k : ℕ, Gf D.E (D.Y k)}
+lemma isAdmissibleCombination_arrowProduct_translatedPointDatumY {y : ∀ k : ℕ, Gf D.E (D.Y k)}
     (hy : ∀ k : ℕ, y k ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) (k : ℕ) :
     IsAdmissibleCombination
       (fun z : (D.Y k ⊕ D.Y (k + 2)) × D.Y (k + 1) → 𝔸f D.E ↦

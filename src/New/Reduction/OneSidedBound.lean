@@ -44,7 +44,7 @@ namespace New
 /-- Let `q₀ = P.q₀` and `d = P.d` be the modulus and the prime of the parameters `P`. Let
 `R_q(y) = primeRemainder d q y = ∑_{n ≤ y} λ(n) (1/n - 1/y) - log y / φ(q) - c_q`. Admissible data
 `D` for `P` include scales `x = D.x`, `x₁ = D.x₁` and `b` (`D.logB = log b`) with
-`(log b) ^ 100 ≤ x`, `x ^ 10⁶ ≤ x₁`, `x₁ ^ 10⁶ ≤ b` and `log log b ≥ 10¹² P.constantBound`, and an
+`(log b) ^ 100 ≤ x`, `x ^ 1000 ≤ x₁`, `x₁ ^ 100 ≤ b` and `log log b ≥ 100 P.constantBound`, and an
 integer `m = D.m` in `[√x, 2 √x]`. Then `R_{q₀}(x) ≤ φ(q₀) log⁶ b / m + |R_{q₀}(x₁)| + log
 b · |R₁(x₁)|`. -/
 lemma Data.primeRemainder_le {P : Parameters} (D : Data P) :
@@ -84,7 +84,7 @@ lemma Data.primeRemainder_le {P : Parameters} (D : Data P) :
           D.logB * |primeRemainder P.d 1 D.x₁| := by grw [h_ratio, ← pow_succ']
 
 /-- Let `0 < ε < 1/100`. A term `D : Data P` (admissible data) bundles all the choices that the main
-inequality needs, among them integer scales `x`, `x₁`, `b` with `x ^ 10⁶ ≤ x₁` and `x₁ ^ 10⁶ ≤ b`
+inequality needs, among them integer scales `x`, `x₁`, `b` with `x ^ 1000 ≤ x₁` and `x₁ ^ 100 ≤ b`
 (`D.logX₁ = log x₁`, `D.logB = log b`) and a power of two `m = D.m` in `[√x, 2 √x]`. For every large
 integer `x` such data exist with `D.x = x`, `log b ≤ 2 x ^ ε`, `√x ≤ m` and
 `x ^ (ε / 12) ≤ log x₁`. -/

@@ -36,11 +36,11 @@ open IsDiscreteValuationRing Matrix Module Submodule Fintype Ideal LinearMap
 
 namespace New.Selmer
 
-variable {O : Type} [CommRing O] [DVR O]
+variable {O : Type} [CommRing O]
 
 /-- Pointwise application of a coefficient map onto the elements killed by `a` identifies the
 image of a submodule of functions with the `a`-torsion of the corresponding submodule. -/
-lemma range_restrict_compLeft_eq_torsionBy {O B G I : Type*} [CommRing O] [AddCommGroup B]
+lemma range_restrict_compLeft_eq_torsionBy {O B G I : Type*} [CommRing O] [AddCommMonoid B]
     [Module O B] {a : O} (f : QuotSpan a →ₗ[O] B)
     (onto : ∀ y : B, a • y = 0 → ∃ x, f x = y)
     {W : Submodule O (G → I → QuotSpan a)} {V : Submodule O (G → I → B)}
@@ -63,6 +63,10 @@ lemma range_restrict_compLeft_eq_torsionBy {O B G I : Type*} [CommRing O] [AddCo
 variable (O) in
 /-- The divisible module K/O, where K = Frac(O). -/
 abbrev DivisibleQuot : Type := FractionRing O ⧸ (1 : Submodule O (FractionRing O))
+
+section
+
+variable [IsDomain O]
 
 /-- Division by `a`, from O/a to K/O: the class of t goes to the class of t/a. -/
 noncomputable def divQuot (a : O) : QuotSpan a →ₗ[O] DivisibleQuot O :=
@@ -111,6 +115,10 @@ lemma exists_common_denominator {ι : Type*} [Finite ι] (x : ι → DivisibleQu
   rw [← hf i, ← Submodule.Quotient.mk_smul]
   exact (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 (ha i))
 
+end
+
+variable [DVR O]
+
 /-- A torsion element `z` over a discrete valuation ring that survives multiplication by `a`
 gives an embedded copy of `O / a` in the `a`-torsion of its module. -/
 lemma exists_injective_quotSpan_torsionBy {X : Type} [AddCommGroup X] [Module O X] {a : O}
@@ -126,13 +134,12 @@ lemma exists_injective_quotSpan_torsionBy {X : Type} [AddCommGroup X] [Module O 
     simp [hb] at h_tors
   -- The element `w = c z` is killed exactly by the multiples of `a`, so `t ↦ t w` embeds `O / a`.
   let w : torsionBy O X a := ⟨c • z, by simp [smul_smul, hb]⟩
-  let mulW : O →ₗ[O] torsionBy O X a := LinearMap.toSpanSingleton O _ w
-  have h_ker : Ideal.span {a} = LinearMap.ker mulW := by
+  have h_ann : Ideal.span {a} = torsionOf O _ w := by
     ext t
     have h_smul : t • w = 0 ↔ a * c ∣ t * c := by simp [w, Subtype.ext_iff, smul_smul, hb]
-    simp [mulW, h_smul, Ideal.mem_span_singleton, mul_dvd_mul_iff_right hc]
-  let e := (quotEquivOfEq _ _ h_ker).trans mulW.quotKerEquivRange
-  exact ⟨mulW.range.subtype.comp e.toLinearMap, mulW.range.injective_subtype.comp e.injective⟩
+    simp [mem_torsionOf_iff, h_smul, Ideal.mem_span_singleton, mul_dvd_mul_iff_right hc]
+  let e := (quotEquivOfEq _ _ h_ann).trans (quotTorsionOfEquivSpanSingleton O _ w)
+  exact ⟨(O ∙ w).subtype.comp e.toLinearMap, (O ∙ w).injective_subtype.comp e.injective⟩
 
 /-- Let `X` be a torsion module over a discrete valuation ring. If the length of the `a`-torsion
 is less than the valuation of `a`, then `a` kills all of `X`. -/

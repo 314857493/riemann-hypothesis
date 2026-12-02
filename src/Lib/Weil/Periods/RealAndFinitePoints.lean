@@ -27,10 +27,10 @@ open MeasureTheory Measure
 
 noncomputable section
 
-/-- If the product `μ × η` of two nonzero σ-finite measures on groups `A` and `B` is right
+/-- If the product `μ × η` of two nonzero σ-finite measures on monoids `A` and `B` is right
 invariant, then both factors are right invariant. -/
-lemma New.isMulRightInvariant_of_prod {A B : Type*} [Group A] [MeasurableSpace A] [MeasurableMul A]
-    [Group B] [MeasurableSpace B] [MeasurableMul B] {μ : Measure A} {η : Measure B}
+lemma New.isMulRightInvariant_of_prod {A B : Type*} [Monoid A] [MeasurableSpace A] [MeasurableMul A]
+    [Monoid B] [MeasurableSpace B] [MeasurableMul B] {μ : Measure A} {η : Measure B}
     [SigmaFinite μ] [SigmaFinite η] [NeZero μ] [NeZero η]
     (h_prod : (μ.prod η).IsMulRightInvariant) :
     μ.IsMulRightInvariant ∧ η.IsMulRightInvariant := by

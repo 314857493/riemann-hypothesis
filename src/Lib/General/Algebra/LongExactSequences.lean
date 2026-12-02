@@ -75,9 +75,11 @@ structure LongExactSeq.{u} where
   /-- Exactness at A (n + 1). -/
   exact_delta_f (n : ℕ) : Exact (δ n) (f (n + 1))
 
+namespace LongExactSeq
+
 /-- Given additive maps a n, b n, c n on the terms of long exact sequences L and L', the statement
 that they form a morphism L → L', that is commute with the maps f, g and the connecting maps δ. -/
-structure LongExactSeq.Hom (L L' : LongExactSeq) (a : ∀ n : ℕ, L.A n →+ L'.A n)
+structure Hom (L L' : LongExactSeq) (a : ∀ n : ℕ, L.A n →+ L'.A n)
     (b : ∀ n : ℕ, L.B n →+ L'.B n) (c : ∀ n : ℕ, L.C n →+ L'.C n) where
   /-- The square formed by a n, b n and the maps A n → B n commutes. -/
   comm_f (n : ℕ) (x : L.A n) : b n (L.f n x) = L'.f n (a n x)
@@ -88,7 +90,7 @@ structure LongExactSeq.Hom (L L' : LongExactSeq) (a : ∀ n : ℕ, L.A n →+ L'
 
 /-- The sequence L moved by one place, 0 → 0 → A⁰ → B⁰ → C⁰ → ⋯: its terms in degree n are
 C^(n-1), Aⁿ, Bⁿ, with C^(-1) = 0. -/
-abbrev LongExactSeq.rotate (L : LongExactSeq) : LongExactSeq where
+abbrev rotate (L : LongExactSeq) : LongExactSeq where
   A
     | 0 => AddCommGrpCat.of PUnit
     | n + 1 => L.C n
@@ -109,14 +111,14 @@ abbrev LongExactSeq.rotate (L : LongExactSeq) : LongExactSeq where
 
 /-- Maps cₙ : Cⁿ → C'ⁿ between the third terms of L and L' give maps between the first terms of the
 rotated sequences: the zero map in degree 0 and cₙ in degree n + 1. -/
-def LongExactSeq.rotateMap {L L' : LongExactSeq} (c : (n : ℕ) → L.C n →+ L'.C n) :
+def rotateMap {L L' : LongExactSeq} (c : (n : ℕ) → L.C n →+ L'.C n) :
     (n : ℕ) → L.rotate.A n →+ L'.rotate.A n
   | 0 => 0
   | n + 1 => c n
 
 /-- A morphism (a, b, c) of long exact sequences L → L' gives one between the rotated sequences,
 whose components are `rotateMap c` = (0, c₀, c₁, …), a and b. -/
-lemma LongExactSeq.Hom.rotate {L L' : LongExactSeq} {a : (n : ℕ) → L.A n →+ L'.A n}
+lemma Hom.rotate {L L' : LongExactSeq} {a : (n : ℕ) → L.A n →+ L'.A n}
     {b : (n : ℕ) → L.B n →+ L'.B n} {c : (n : ℕ) → L.C n →+ L'.C n} (h : Hom L L' a b c) :
     L.rotate.Hom L'.rotate (rotateMap c) a b where
   comm_f
@@ -124,6 +126,8 @@ lemma LongExactSeq.Hom.rotate {L L' : LongExactSeq} {a : (n : ℕ) → L.A n →
     | n + 1, x => h.comm_delta n x
   comm_g := h.comm_f
   comm_delta := h.comm_g
+
+end LongExactSeq
 
 end New.Variety
 

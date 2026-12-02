@@ -594,7 +594,7 @@ compact open subgroup of `Gf E n` inside the standard level, called a level, and
 about `1`. A bounded continuous function `F` that is fixed by a cusp kernel `e` and by `J`, and left
 invariant under the rational points of the radical `N_A`, is bounded at `g y`, for `y` real, by its
 oscillation `D` on `g Z_δ y`. -/
-theorem Space.norm_le_of_oscillation [Nonempty n] (he : IsCuspKernel B e) {X : Matrix n n E}
+theorem Space.norm_le_of_oscillation (he : IsCuspKernel B e) {X : Matrix n n E}
     (hX_ne : X ≠ 0) (hX : Xᴴ * (V.J * X) = 0) {J : Subgroup (Gf E n)} [hJ : IsLevel J] {δ : ℝ}
     {g : G E s} (h_cover : (V.move g).RadicalCovered X δ J) (h_cont : Continuous F) {T : ℝ}
     (hT : ∀ x : G E s, ‖F x‖ ≤ T) (h_fix : realConv e F = F) (h_level : HasLevel F J)
@@ -645,7 +645,6 @@ a form of type `e` for `V`, that is, a bounded automorphic function fixed by rig
 isotropic subspaces vanish. -/
 theorem Space.IsForm.isCuspidal (hF : V.IsForm e F) (he : IsCuspKernel B e) : V.IsCuspidal F := by
   refine ⟨hF.continuous, hF.rat_mul, fun g X hX_ne hX ↦ ?_⟩
-  have : Nonempty n := (Function.ne_iff.1 hX_ne).nonempty
   obtain ⟨T, hT⟩ := hF.bounded
   have h_inv : ((V.move g).Γ ⊓ (V.move g).radical X).FixesLeft fun x : G E s ↦ F (g * x) :=
     fun γ hγ ↦ Space.fixesLeft_move hF.rat_mul g γ hγ.1

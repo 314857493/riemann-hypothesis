@@ -292,7 +292,7 @@ lemma two_pow_mul_pairCountScale_mul_le :
   -- `2`, `k` and `rd`, and `unipotentOrder` is at least `M ^ (2 ϱ f k)`.
   set f : ℕ := numInfPlaces E with hf_eq
   set rd : ℝ := NumberField.rootDiscr E
-  set x : ℝ := 200 * (f * 𝔰.k) * rd with hx
+  set x : ℝ := 200 * (f * 𝔰.k) * rd
   have h_discr : (1 : ℝ) ≤ |(NumberField.discr E : ℝ)| :=
     mod_cast Int.one_le_abs (NumberField.discr_ne_zero E)
   have h_rd : 1 ≤ rd := New.one_le_rootDiscr E

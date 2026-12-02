@@ -489,21 +489,25 @@ end ProperAtlas
 
 section RelationDescent
 
+namespace New.Variety
+
 open CategoryTheory GrothendieckTopology Sheaf Precoverage CartesianMonoidalCategory AddGrpObj
+
+variable {S : AlgebraicGeometry.Scheme} {A B W : Over S} [AddObj A] [AddObj B] [AddObj W]
+  (f : W ⟶ B) [IsAdditive f] (R : ∀ {T : Over S}, (T ⟶ W) → (T ⟶ A) → Prop)
+  (h_nat : ∀ {T' T : Over S} {x : T ⟶ W} {y : T ⟶ A} (a : T' ⟶ T),
+    R x y → R (T := T') (a ≫ x) (a ≫ y))
+  (h_sub : ∀ {T : Over S} {x : T ⟶ W} {y : T ⟶ A} {x' : T ⟶ W} {y' : T ⟶ A},
+    R x y → R x' y' → R (x - x') (y - y'))
+  (h_ker : ∀ {T : Over S} (x : T ⟶ W), R x 0 → x ≫ f = 0)
+
+include h_nat h_sub h_ker
 
 /-- Let `R` relate points of `W` and of `A`, stable under pull-back and subtraction, with
 `x ≫ f = 0` whenever `x` is related to `0`. If the points of `A` related to some point of `W`
 form a sieve `D` covering `A` for the canonical topology, then there is `F : A ⟶ B` with
 `y ≫ F = x ≫ f` whenever `x` is related to `y`. -/
-private lemma New.Variety.exists_comp_eq_of_rel {S : AlgebraicGeometry.Scheme}
-    {A B W : Over S} [AddObj A] [AddObj B] [AddObj W] (f : W ⟶ B) [IsAdditive f]
-    (R : ∀ {T : Over S}, (T ⟶ W) → (T ⟶ A) → Prop)
-    (h_nat : ∀ {T' T : Over S} {x : T ⟶ W} {y : T ⟶ A} (a : T' ⟶ T),
-      R x y → R (T := T') (a ≫ x) (a ≫ y))
-    (h_sub : ∀ {T : Over S} {x : T ⟶ W} {y : T ⟶ A} {x' : T ⟶ W} {y' : T ⟶ A},
-      R x y → R x' y' → R (x - x') (y - y'))
-    (h_ker : ∀ {T : Over S} (x : T ⟶ W), R x 0 → x ≫ f = 0) (D : Sieve A)
-    (hD : D ∈ canonicalTopology (Over S) A)
+private lemma exists_comp_eq_of_rel (D : Sieve A) (hD : D ∈ canonicalTopology (Over S) A)
     (hDR : ∀ {T : Over S} (y : T ⟶ A), D.arrows y ↔ ∃ x, R x y) :
     ∃ F : A ⟶ B, ∀ (T : Over S) (x : T ⟶ W) (y : T ⟶ A), R x y → y ≫ F = x ≫ f := by
   -- Two points related to the same `y` differ by a point related to `0`.
@@ -531,13 +535,7 @@ relation between T-points of W and of A. Suppose R is stable under pull-back and
 and x ≫ f = 0 whenever x is related to 0. If every member of an fpqc cover P of A is related to
 some point of W, then there is a homomorphism F : A → B with y ≫ F = x ≫ f whenever x is related
 to y. -/
-lemma New.Variety.exists_hom_of_rel {S : AlgebraicGeometry.Scheme} {A B W : Over S} [AddObj A]
-    [AddObj B] [AddObj W] (f : W ⟶ B) [IsAdditive f] (R : ∀ {T : Over S}, (T ⟶ W) → (T ⟶ A) → Prop)
-    (h_nat : ∀ {T' T : Over S} {x : T ⟶ W} {y : T ⟶ A} (a : T' ⟶ T),
-      R x y → R (T := T') (a ≫ x) (a ≫ y))
-    (h_sub : ∀ {T : Over S} {x : T ⟶ W} {y : T ⟶ A} {x' : T ⟶ W} {y' : T ⟶ A},
-      R x y → R x' y' → R (x - x') (y - y'))
-    (h_ker : ∀ {T : Over S} (x : T ⟶ W), R x 0 → x ≫ f = 0) (P : Presieve A.left)
+lemma exists_hom_of_rel (P : Presieve A.left)
     (hP : P ∈ AlgebraicGeometry.Scheme.fpqcPrecoverage A.left)
     (h_total : ∀ (Z : AlgebraicGeometry.Scheme) (g : Z ⟶ A.left),
       @P Z g → ∃ x : Over.mk (g ≫ A.hom) ⟶ W, R x ((Over.mk (g ≫ A.hom)).homMk g)) :
@@ -566,5 +564,7 @@ lemma New.Variety.exists_hom_of_rel {S : AlgebraicGeometry.Scheme} {A B W : Over
     _ = (x - x') ≫ f + x' ≫ f := by simp [sub_comp]
     _ = a ≫ (fst A A ≫ F + snd A A ≫ F) := by
       simp [← hF_spec T _ _ h_diff, ← hF_spec T _ _ hx', comp_add]
+
+end New.Variety
 
 end RelationDescent

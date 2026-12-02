@@ -337,6 +337,34 @@ modulo the maximal ideal at every element of the Galois group. -/
 def IsCongruent (x x' : Isotypic V κ) : Prop :=
   ∀ (g : Gal(Ω/E)) (i : ℕ), ‖(N x g).val.charpoly.coeff i - (N x' g).val.charpoly.coeff i‖ < 1
 
+omit [DecidableEq J] in
+/-- Let `N` send each system `x` to the twist of `x.galRep` by a character `a` with values in the
+ℓ-adic integers (`IsGalRepTwist N a`), and suppose that for every system `x` of level `L` of the
+base data `D` and every element `g` of the Galois group the coefficients of the characteristic
+polynomial of `N x g` have norm at most `1`. Let `π` be a system, and call a system `x`
+congruent to `π` (`IsCongruent N`) if the characteristic polynomials of `N x g` and `N π g` agree
+modulo the maximal ideal for every `g`. If `x'` is a system of level `L` that is not congruent to
+`π`, then there is an element `u` of the Hecke algebra `D.heckeAlgebra L` that vanishes at `x'`
+and has norm at least `1` at every system of level `L` congruent to `π`. -/
+private lemma exists_heckeAlgebra_eq_zero_and_one_le_norm (hN : IsGalRepTwist N a)
+    (h_int : ∀ (x : D.Eigensystem L) (g : Gal(Ω/E)) (i : ℕ), ‖(N x g).val.charpoly.coeff i‖ ≤ 1)
+    (π : Isotypic V κ) (x' : {x : D.Eigensystem L // ¬IsCongruent N x.val π}) :
+    ∃ u : D.heckeAlgebra L,
+      u.val x'.val = 0 ∧ ∀ x : D.Eigensystem L, IsCongruent N x.val π → 1 ≤ ‖u.val x‖ := by
+  obtain ⟨g, i, h_far⟩ : ∃ (g : Gal(Ω/E)) (i : ℕ),
+      1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N π g).val.charpoly.coeff i‖ := by
+    simpa [IsCongruent] using x'.property
+  let b : EllAdicIntegers := ⟨(N x'.val.val g).val.charpoly.coeff i, h_int x'.val g i⟩
+  let val : D.heckeAlgebra L :=
+    ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
+  have h_apart (x : D.Eigensystem L) (hx : IsCongruent N x.val π) :
+      1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N x.val g).val.charpoly.coeff i‖ := by
+    by_contra! h_near
+    refine h_far.not_gt ?_
+    rw [← sub_add_sub_cancel _ ((N x.val g).val.charpoly.coeff i)]
+    exact (IsUltrametricDist.norm_add_le_max ..).trans_lt (max_lt h_near (hx g i))
+  exact ⟨algebraMap EllAdicIntegers (D.heckeAlgebra L) b - val, sub_self _, h_apart⟩
+
 open Finset in
 omit [DecidableEq J] in
 /-- If `N` is the twist of the Galois representations by `a` (`IsGalRepTwist`) and the
@@ -355,20 +383,8 @@ lemma exists_indicator_isCongruent (hN : IsGalRepTwist N a)
   -- vanishes at all `x'` and has norm at least `1` at each congruent `x`. The indicator is
   -- `1 - ∏ (1 - sepProd / sepProd x)`.
   have separate (x' : {x : D.Eigensystem L // ¬IsCongruent N x.val π}) : ∃ u : D.heckeAlgebra L,
-      u.val x'.val = 0 ∧ ∀ x : D.Eigensystem L, IsCongruent N x.val π → 1 ≤ ‖u.val x‖ := by
-    obtain ⟨g, i, h_far⟩ : ∃ (g : Gal(Ω/E)) (i : ℕ),
-        1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N π g).val.charpoly.coeff i‖ := by
-      simpa [IsCongruent] using x'.property
-    let b : EllAdicIntegers := ⟨(N x'.val.val g).val.charpoly.coeff i, h_int x'.val g i⟩
-    let val : D.heckeAlgebra L :=
-      ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
-    have h_apart (x : D.Eigensystem L) (hx : IsCongruent N x.val π) :
-        1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N x.val g).val.charpoly.coeff i‖ := by
-      by_contra! h_near
-      refine h_far.not_gt ?_
-      rw [← sub_add_sub_cancel _ ((N x.val g).val.charpoly.coeff i)]
-      exact (IsUltrametricDist.norm_add_le_max ..).trans_lt (max_lt h_near (hx g i))
-    exact ⟨algebraMap EllAdicIntegers (D.heckeAlgebra L) b - val, sub_self _, h_apart⟩
+      u.val x'.val = 0 ∧ ∀ x : D.Eigensystem L, IsCongruent N x.val π → 1 ≤ ‖u.val x‖ :=
+    exists_heckeAlgebra_eq_zero_and_one_le_norm hN h_int π x'
   choose u u_zero u_unit using separate
   let sepProd : D.heckeAlgebra L := ∏ x', u x'
   have h_zero (x : D.Eigensystem L) (hx : ¬IsCongruent N x.val π) : sepProd.val x = 0 := by
@@ -754,6 +770,49 @@ lemma lineRep_mul_eq_self (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.plac
   simpa [← localFormRep_apply_eq_lineRep hQ hg₀] using B_fixed g₀ hg₀
 
 omit [V.IsStd] [WeilData E] in
+/-- For forms of weight `κ` on a space `V` of rank `n`, let the auxiliary places `Q.place i` be
+off the base level `D`, let `P` be a local choice at `Q.place j` for an index `j`, with uniformiser
+`ϖ` and Frobenius element `φ`, let `q` be the order of the residue field at `Q.place j`, and let
+`a` be a character. Let `U' = B 1` be `p(Ũ)` after the norm over the stabiliser of the line, where
+`p = (X - q ^ t) H`, `Ũ = a(φ) U`, and `U` is the Hecke operator of `diag (ϖ, 1, …, 1)`. Let `F`
+be an invariant positive-definite scalar product for `V.formTranslation κ`, and let `x` be a base
+eigensystem whose Hecke polynomial at `Q.place j`, scaled by `1 / a(φ)`, is a chain of `t + 1`
+roots `1, q, …, q ^ t` times a divisor of `H`. Then every base-level form `w` in `x` is orthogonal
+under `F` to `(Nm U') y` for every form `y` of level `Q.place`, where `Nm` is the sum over
+`∏ GL_n(𝔽_{Q.place i})`. -/
+private lemma pairing_norm_mul_eq_zero_of_hasRootChain
+    (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+    (hB : ∀ (f : ZMod (ℓ ^ ν) → ℤ) (y : D.formsOfLevel Q.place), ((B f).val y : V.forms κ) =
+      aevalHecke V κ P a p ((weightedSum (D.lineRep Q j) P.indLine f).val y))
+    {H : EllAdicIntegers[X]} {t : ℕ}
+    (hp : p = (X - C ((Q.place j).q ^ t : EllAdicIntegers)) * H)
+    {F : V.forms κ →ₗ⋆[ℂ] V.forms κ →ₗ[ℂ] ℂ} (hF : IsUnitary (V.formTranslation κ) F)
+    {x : D.Eigensystem Q.place} (hx : x.val ∈ D.Eigensystem ![])
+    (h_chain : HasRootChain (x.val.heckePolyAt (Q.place j)) (H.map (algebraMap EllAdicIntegers ℂ))
+      (Q.place j).q (algebraMap EllAdicIntegers ℂ (a (Q.frobData j).frob))⁻¹ (t + 1))
+    {w : V.forms κ} (hw : w ∈ x.val.val ⊓ D.formsOfLevel ![]) (y : D.formsOfLevel Q.place) :
+    F w (((∑ g : (j : J) → GL (Fin (card n)) (ResField (Q.place j)), D.residueRep Q g) *
+      B 1).val y).val = 0 := by
+  obtain ⟨-, -, -, h_sys⟩ := hQ j
+  obtain ⟨F_pos, F_inv⟩ := hF
+  have unitary : IsUnitary (localFormRep V κ (Q.apart.star_ne j j)).ρ F :=
+    ⟨F_pos, fun _ _ _ ↦ F_inv ..⟩
+  obtain ⟨w_sph, ev, poly_eq, w_eigen⟩ := hasHeckePolyAt_iff_localFormRep.1
+    (hasHeckePolyAt_of_mem_eigenformsAt (h_sys _ hx hw) (Q.apart.star_ne j j))
+  have orth_B : F w ((B 1).val y).val = 0 := by
+    rw [hB, aevalHecke, ← aeval_map_algebraMap ℂ]
+    simpa [hp, H.map_comp] using pairing_aeval_heckeCoset_eq_zero unitary w_sph poly_eq
+      w_eigen P.v_ϖ (((isUnit _).map a).map _).ne_zero h_chain
+      (weightedSum_indLine_mem_levelSpace hQ P 1 y)
+  have term (g : ∀ j, GL (Fin (card n)) (ResField (Q.place j))) :
+      F w ((D.residueRep Q g).val ((B 1).val y)).val = 0 := by
+    have w_fixed : ((D.residueRep Q g).val ⟨w, formsOfLevel_base_le _ hw.2⟩).val = w :=
+      congrArg Subtype.val (mem_formsOfLevel_empty_iff_residueRep_fixed.1 hw.2 g)
+    rw [← w_fixed]
+    exact (F_inv ..).trans orth_B
+  simp [term]
+
+omit [V.IsStd] [WeilData E] in
 /-- Let the auxiliary places `w i = Q.place i` be off the base level (`hQ`), and let `P` be a local
 choice at `w j` for an index `j`, with uniformiser `ϖ` and Frobenius element `φ`, and let `q` be the
 order of the residue field at `w j`. Let `U' = B 1` be `p(Ũ)` after the norm over the stabiliser of
@@ -772,10 +831,7 @@ lemma heckeAction_mul_norm_mul_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
         (Q.place j).q (algebraMap EllAdicIntegers ℂ (a (Q.frobData j).frob))⁻¹ (t + 1)) :
     heckeAction δ * (∑ g : (j : J) → GL (Fin (card n)) (ResField (Q.place j)), D.residueRep Q g) *
       B 1 = 0 := by
-  obtain ⟨-, -, -, h_sys⟩ := hQ j
-  obtain ⟨F, F_pos, F_inv⟩ := V.exists_isUnitary_formTranslation κ
-  have unitary : IsUnitary (localFormRep V κ (Q.apart.star_ne j j)).ρ F :=
-    ⟨F_pos, fun _ _ _ ↦ F_inv ..⟩
+  obtain ⟨F, hF⟩ := V.exists_isUnitary_formTranslation κ
   -- The values of `S = Nm U'` have base level. We show that `δ S y` is orthogonal to all `δ w` with
   -- `w` of base level, hence to itself.
   let S : D.integralEnd Q.place := (∑ g, D.residueRep Q g) * B 1
@@ -786,23 +842,8 @@ lemma heckeAction_mul_norm_mul_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
   -- `U'` by the chain lemma, and the finite groups fix it.
   have orth (x : D.Eigensystem Q.place) (hx : x.val ∈ D.Eigensystem ![]) (hδ : δ.val x ≠ 0)
       (w : V.forms κ) (hw : w ∈ x.val.val ⊓ D.formsOfLevel ![]) (y : D.formsOfLevel Q.place) :
-      F w (S.val y).val = 0 := by
-    rcases eq_or_ne w 0 with rfl | w_ne
-    · simp
-    obtain ⟨w_sph, ev, poly_eq, w_eigen⟩ := hasHeckePolyAt_iff_localFormRep.1
-      (hasHeckePolyAt_of_mem_eigenformsAt (h_sys _ hx hw) (Q.apart.star_ne j j))
-    have orth_B : F w ((B 1).val y).val = 0 := by
-      rw [hB, aevalHecke, ← aeval_map_algebraMap ℂ]
-      simpa [hp, H.map_comp] using pairing_aeval_heckeCoset_eq_zero unitary w_sph w_ne poly_eq
-        w_eigen P.v_ϖ (((isUnit _).map a).map _).ne_zero (h_chain x hx hδ)
-        (weightedSum_indLine_mem_levelSpace hQ P 1 y)
-    have term (g : ∀ j, GL (Fin (card n)) (ResField (Q.place j))) :
-        F w ((D.residueRep Q g).val ((B 1).val y)).val = 0 := by
-      have w_fixed : ((D.residueRep Q g).val ⟨w, formsOfLevel_base_le _ hw.2⟩).val = w :=
-        congrArg Subtype.val (mem_formsOfLevel_empty_iff_residueRep_fixed.1 hw.2 g)
-      rw [← w_fixed]
-      exact (F_inv ..).trans orth_B
-    simp [S, term]
+      F w (S.val y).val = 0 :=
+    pairing_norm_mul_eq_zero_of_hasRootChain hQ hB hp hF hx (h_chain x hx hδ) hw y
   have comm : Commute (heckeAction δ) S :=
     .mul_right (.sum_right _ _ _ fun g _ ↦ commute_heckeAction_residueRep Q hQ δ g)
       (localOperators.commute_heckeAction hB_mem δ)
@@ -818,7 +859,7 @@ lemma heckeAction_mul_norm_mul_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
     · simp [diagOp_apply _ ξ hw.1, hδ]
     · simp [diagOp_apply _ ξ hw.1, comm.eq, orth ξ ⟨f, ⟨hf, hf_base⟩, hf_ne⟩ hδ w hw]
   by_contra δS_ne
-  exact (F_pos _ δS_ne).ne' (orth_base (S_base y))
+  exact (hF.1 _ δS_ne).ne' (orth_base (S_base y))
 
 end OnePlace
 

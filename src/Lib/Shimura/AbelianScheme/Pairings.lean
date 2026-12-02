@@ -55,6 +55,37 @@ open CategoryTheory Over AlgebraicGeometry MonoidalCategory CartesianMonoidalCat
 
 variable {S : Scheme} {A B T : Over S}
 
+/-- If `L : LineBundle X κ` is a projective embedding, with charts indexed by `κ`, of `X` over `Y`
+along `s : X ⟶ Y`, and its transition functions `L.transition i j` equal
+`PointFn.ofSection (a j) * u i` on the chart `L.opens i` for global functions
+`a : κ → Γ(X, ⊤)` and point functions `u : κ → PointFn X`, then
+`homOfVector s a : X ⟶ 𝔸(κ; Y)` is a monomorphism. -/
+private lemma LineBundle.IsProjEmbedding.mono_homOfVector {X Y : Scheme} {κ : Type}
+    {L : LineBundle X κ} {s : X ⟶ Y} {u : κ → PointFn X} {a : κ → Γ(X, ⊤)}
+    (hL : L.IsProjEmbedding s)
+    (ha : ∀ (j i : κ) (R : CommRingCat) (t : Spec R ⟶ X), LandsIn t (L.opens i) →
+      L.transition i j R t = (PointFn.ofSection (a j) * u i) R t) :
+    Mono (homOfVector s a) := by
+  -- Two points with the same image pull back the same system, and `L` separates points.
+  have h_lin : L.IsLinearSystem := hL.isLinearSystem
+  refine ⟨fun {Z} x y hxy ↦ ?_⟩
+  have h_val (l : κ) (R : CommRingCat) (t : Spec R ⟶ Z) :
+      PointFn.ofSection (a l) R (t ≫ x) = PointFn.ofSection (a l) R (t ≫ y) := by
+    rw [← homOfVector_appTop_coord s a l, PointFn.ofSection_appTop, PointFn.ofSection_appTop,
+      Category.assoc, Category.assoc, hxy]
+  have h_base : x ≫ s = y ≫ s := by
+    rw [← homOfVector_over s a, reassoc_of% hxy]
+  suffices h_pull : L.pull x = L.pull y from hL.ext h_pull h_base
+  refine (h_lin.pull _).ext_of_transition_eq_mul (h_lin.pull _) fun i j k R t hi hj ↦ ?_
+  simp only [pull_opens, landsIn_preimage, pull_transition, PointFn.pull, Pi.mul_apply]
+    at ha hi hj ⊢
+  have h_one : PointFn.ofSection (a i) R (t ≫ y) * u i R (t ≫ y) = 1 := by
+    rw [← ha i i R (t ≫ y) hi, L.transition_self i R _ hi]
+  change L.transition j k R (t ≫ x) =
+    L.transition j i R (t ≫ x) * L.transition i k R (t ≫ y)
+  rw [ha k j R (t ≫ x) hj, ha i j R (t ≫ x) hj, ha k i R (t ≫ y) hi, h_val k, h_val i]
+  linear_combination -(PointFn.ofSection (a k) R (t ≫ y) * u j R (t ≫ x)) * h_one
+
 /-- If `L` is a projective embedding of `X` over `Y` along `s : X ⟶ Y` whose transition functions
 `L.transition i j` equal `PointFn.ofSection (a j) * u i` on `L.opens i` for global functions
 `a : κ → Γ(X, ⊤)` and point functions `u : κ → PointFn X`, then `homOfVector s a : X ⟶ 𝔸(κ; Y)`
@@ -65,26 +96,7 @@ private lemma LineBundle.IsProjEmbedding.isClosedImmersion_homOfVector {X Y : Sc
     (ha : ∀ (j i : κ) (R : CommRingCat) (t : Spec R ⟶ X), LandsIn t (L.opens i) →
       L.transition i j R t = (PointFn.ofSection (a j) * u i) R t) :
     IsClosedImmersion (homOfVector s a) := by
-  have h_lin : L.IsLinearSystem := hL.isLinearSystem
-  -- Two points with the same image pull back the same system, and `L` separates points.
-  have h_mono : Mono (homOfVector s a) := by
-    refine ⟨fun {Z} x y hxy ↦ ?_⟩
-    have h_val (l : κ) (R : CommRingCat) (t : Spec R ⟶ Z) :
-        PointFn.ofSection (a l) R (t ≫ x) = PointFn.ofSection (a l) R (t ≫ y) := by
-      rw [← homOfVector_appTop_coord s a l, PointFn.ofSection_appTop, PointFn.ofSection_appTop,
-        Category.assoc, Category.assoc, hxy]
-    have h_base : x ≫ s = y ≫ s := by
-      rw [← homOfVector_over s a, reassoc_of% hxy]
-    suffices h_pull : L.pull x = L.pull y from hL.ext h_pull h_base
-    refine (h_lin.pull _).ext_of_transition_eq_mul (h_lin.pull _) fun i j k R t hi hj ↦ ?_
-    simp only [pull_opens, landsIn_preimage, pull_transition, PointFn.pull, Pi.mul_apply]
-      at ha hi hj ⊢
-    have h_one : PointFn.ofSection (a i) R (t ≫ y) * u i R (t ≫ y) = 1 := by
-      rw [← ha i i R (t ≫ y) hi, L.transition_self i R _ hi]
-    change L.transition j k R (t ≫ x) =
-      L.transition j i R (t ≫ x) * L.transition i k R (t ≫ y)
-    rw [ha k j R (t ≫ x) hj, ha i j R (t ≫ x) hj, ha k i R (t ≫ y) hi, h_val k, h_val i]
-    linear_combination -(PointFn.ofSection (a k) R (t ≫ y) * u j R (t ≫ x)) * h_one
+  have h_mono : Mono (homOfVector s a) := hL.mono_homOfVector ha
   have hs_proper : IsProper (homOfVector s a ≫ (𝔸(κ; Y) ↘ Y)) := by
     rw [homOfVector_over]
     exact hL.isProper

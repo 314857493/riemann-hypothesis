@@ -63,9 +63,9 @@ open Function Matrix Fintype Finset Exchange Rows Ideal Quotient Space Gf LevelP
 
 variable {P : Parameters}
 
-/-- The mean of the indicator of the invertible matrices over a finite ring is the share of
+/-- The mean of the indicator of the invertible matrices over a finite semiring is the share of
 invertible matrices. -/
-lemma finMean_isUnit_indicator {n R : Type} [Fintype n] [DecidableEq n] [CommRing R] [Fintype R]
+lemma finMean_isUnit_indicator {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [Fintype R]
     [DecidablePred fun x : Matrix n n R ↦ IsUnit x] [Fintype (GL n R)] :
     finMean (fun x : Matrix n n R ↦ if IsUnit x then (1 : ℂ) else 0) =
       card (GL n R) / card R ^ card n ^ 2 := by

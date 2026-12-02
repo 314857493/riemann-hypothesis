@@ -394,7 +394,7 @@ S.levelGauge j c c' γ * S.levelGauge j' c c' γ'`. Then there exist `η`, `D : 
 `S.tailScale ^ (𝔰.k - finrank E (commonLink γ γ') + 6) * D / η ^ 𝔰.k ≤
 S.identitySecondMoment / S.tailScale ^ 10`. -/
 private lemma exists_gain_and_secondMoment_of_linkCorank_eq_zero {E : Type} [Field E] [CMType E]
-    {𝔰 : Shape} {S : Filling E 𝔰} [HasPrimitiveRoot5040 E]
+    {𝔰 : Shape} {S : Filling E 𝔰}
     {c c' : S.Classes} {γ γ' : S.G E} {j j' : Fin (𝔰.ϱ + 2)}
     (hτ : 1 ≤ S.tailScale) (h_class : ¬S.InSameLinkClass γ γ') (h_cell : S.HasCellRank j γ)
     (h_cell' : S.HasCellRank j' γ')

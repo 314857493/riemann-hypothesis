@@ -930,12 +930,12 @@ lemma TorsionCoeff.nsmul_totalH_eq_zero (y : TotalH N M.functor) : ℓ • y = 0
   have h_zero : ℓ • (1 : End M.functor) = 0 := End.ext (by bound [M.prime_smul_eq_zero])
   rw [← smul_one_smul (End M.functor) ℓ y, h_zero, zero_smul]
 
-variable [NeZero ℓ] [HasFlatValues N]
+variable [HasFlatValues N]
 
 /-- For `ℓ ≠ 0` and a functor `N` from `C` to abelian groups with flat values, the sequence
 `0 → N → N → N / ℓN → 0` is short exact; its maps are multiplication by `ℓ` and the quotient map
 `abCoker.π`. -/
-lemma shortExact_nsmul_abCoker :
+lemma shortExact_nsmul_abCoker [NeZero ℓ] :
     ∃ w : (ℓ • 𝟙 N) ≫ abCoker.π (ℓ • 𝟙 N) = 0,
       ShortComplex.ShortExact ⟨ℓ • 𝟙 N, abCoker.π (ℓ • 𝟙 N), w⟩ := by
   refine shortExact_of_app (fun c ↦ ?_) (fun _ ↦ eq_zero_iff) fun _ ↦ mk_surjective
@@ -973,7 +973,6 @@ def IdealFamily.constToZeros :
       exact (map_nsmul (oneLocConst.app c).hom ℓ (FreeAddCommGroup.of x)).trans
         (Theory.locallyConstant.prime_smul_eq_zero (g.obj c) _))⟧))
 
-omit [NeZero ℓ] in
 /-- The map `New.Variety.IdealFamily.constToZeros` sends the class of `n` times the generator to the
 class of the constant function `n`. -/
 lemma IdealFamily.constToZeros_zsmul_mk (c : C) (n : ℤ) :
@@ -989,7 +988,55 @@ lemma IdealFamily.constToZeros_zsmul_mk (c : C) (n : ℤ) :
   rw [← zsmul_one]
   rfl
 
-omit [NeZero ℓ] in
+/-- Let `C` be a category, `A` a commutative ring in which a prime `ℓ` is invertible, `g` a functor
+from `C` to tests over `A`, `Θ` a theory whose coefficient is the locally constant `ℤ/ℓ`-valued
+functions along `g`, and `I` a family of ideals of the rings of `g`. For a functor `φ : C' ⥤ C`, a
+coefficient `F'` on `C'` with Zariski descent for the rings of `φ ⋙ g`, an object `c` of `C'`, and a
+section `s` over `c` of `φ ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topLocus))` killed by
+`φ.whiskerLeft I.constToZeros`, the section `s` is locally zero for `F'`
+(`New.Variety.locallyZero`). -/
+private lemma IdealFamily.mem_locallyZero_of_constToZeros_eq_zero
+    (hΘ : Θ.functor = locConstAlong g) (hF : HasZariskiDescent (ringOf (φ ⋙ g)) F')
+    (c : C') (s : (φ ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topLocus))).obj c)
+    (hn : (φ.whiskerLeft I.constToZeros) c s = 0) :
+    s ∈ locallyZero F' (φ ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topLocus))) c := by
+  -- The section is the class of a multiple `n` of the generator.
+  obtain ⟨s, rfl⟩ := Quot.exists_rep s
+  have h_mult : s ∈ AddSubgroup.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) :=
+    relFreeAb.mem_of_mk_mem (.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)) (by simp) s
+  obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 h_mult
+  -- The constant `n` dies where `I` does, so locally it is zero or `I` is everything.
+  have h_loc : IsZariskiLocallyTop (ringOf g)
+      (zeroSection (kerComplex (I.toZerosCoeff (locConstAlong g))).X₁ ⊔
+        I.topLocus.preimage (toUnit _)) := by
+    rw [← hΘ]
+    exact Θ.isZariskiLocallyTop_ker_toZerosCoeff I
+  have h_ker_n : (I.toZerosCoeff (locConstAlong g)).app (φ.obj c)
+      ⟨LocallyConstant.const _ (n : ZMod ℓ)⟩ = 0 :=
+    (I.constToZeros_zsmul_mk _ n).symm.trans hn
+  refine (hF (h_loc.whisker φ)).of_preimage_le (pointMap ⟨⟨.const _ n⟩, h_ker_n⟩)
+    fun B f hf ↦ ?_
+  by_cases hB : ⟨⟩ ∈ (I.topLocus.whisker φ).obj B
+  · -- where `I` is everything the relative group is zero
+    have h_rel_zero (x : (relFreeAb (I.topLocus.whisker φ)).obj B) : x = 0 :=
+      AddSubgroup.mem_bot.1 (relFreeAb.mem_of_mk_mem ⊥ (fun _ ↦ relFreeAb.mk_eq_zero hB) x)
+    exact congrArg (Quot.mk _) (h_rel_zero _)
+  · -- otherwise the ring has a maximal ideal; the value `n` of the constant there is `0`
+    obtain ⟨m, hm, -⟩ := exists_le_maximal (I.ideal (φ.obj B)) hB
+    have h_cast : (n : ZMod ℓ) = 0 :=
+      congrArg (fun t ↦ t.val.down.toFun ⟨m, hm.isPrime⟩) (hf.resolve_right hB)
+    obtain ⟨r, rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd ..).1 h_cast
+    refine (eq_zero_iff _).2 ⟨r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩, ?_⟩
+    -- both sides are `ℓ * r` times the generator at `B`, which `φ.map f` fixes
+    have h_map : (relFreeAb I.topLocus).map (φ.map f.down)
+        (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) = relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩ := rfl
+    change ℓ • (r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) =
+      ((relFreeAb I.topLocus).map (φ.map f.down)).hom
+        ((↑ℓ * r) • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)
+    refine Eq.trans ?_ (map_zsmul ((relFreeAb I.topLocus).map (φ.map f.down)).hom _ _).symm
+    refine (mul_smul (ℓ : ℤ) r (relFreeAb.mk (I.topLocus.whisker φ) (A := B) ⟨⟩)).symm.trans ?_
+    exact (congrArg ((↑ℓ * r : ℤ) • ·) h_map).symm
+
 /-- Let `g` be a functor from a category `C` to tests over `A`, with a theory `Θ` whose coefficient
 is the locally constant `ℤ/ℓ`-valued functions, and `I` a family of ideals of the rings `g(c)`.
 Then for every functor `φ : C' ⥤ C` and every coefficient `F'` on `C'` with Zariski descent for the
@@ -1000,42 +1047,7 @@ lemma IdealFamily.isCohomEquiv_constToZeros (hΘ : Θ.functor = locConstAlong g)
     IsCohomEquiv F' (φ.whiskerLeft I.constToZeros) := by
   -- The map is locally injective and locally surjective, for sieves dense for `F'`
   -- (`LocalIso.isCohomEquiv`). It sends `n` times the generator to the constant function `n`.
-  refine LocalIso.isCohomEquiv ⟨fun c ↦ Quot.ind fun s hn ↦ ?_, fun c t ↦ ?_⟩
-  · -- Kernel: the section is the class of a multiple `n` of the generator.
-    have h_mult : s ∈ AddSubgroup.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) :=
-      relFreeAb.mem_of_mk_mem (.zmultiples (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)) (by simp) s
-    obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 h_mult
-    -- The constant `n` dies where `I` does, so locally it is zero or `I` is everything.
-    have h_loc : IsZariskiLocallyTop (ringOf g)
-        (zeroSection (kerComplex (I.toZerosCoeff (locConstAlong g))).X₁ ⊔
-          I.topLocus.preimage (toUnit _)) := by
-      rw [← hΘ]
-      exact Θ.isZariskiLocallyTop_ker_toZerosCoeff I
-    have h_ker_n : (I.toZerosCoeff (locConstAlong g)).app (φ.obj c)
-        ⟨LocallyConstant.const _ (n : ZMod ℓ)⟩ = 0 :=
-      (I.constToZeros_zsmul_mk _ n).symm.trans hn
-    refine (hF (h_loc.whisker φ)).of_preimage_le (pointMap ⟨⟨.const _ n⟩, h_ker_n⟩)
-      fun B f hf ↦ ?_
-    by_cases hB : ⟨⟩ ∈ (I.topLocus.whisker φ).obj B
-    · -- where `I` is everything the relative group is zero
-      have h_rel_zero (x : (relFreeAb (I.topLocus.whisker φ)).obj B) : x = 0 :=
-        AddSubgroup.mem_bot.1 (relFreeAb.mem_of_mk_mem ⊥ (fun _ ↦ relFreeAb.mk_eq_zero hB) x)
-      exact congrArg (Quot.mk _) (h_rel_zero _)
-    · -- otherwise the ring has a maximal ideal; the value `n` of the constant there is `0`
-      obtain ⟨m, hm, -⟩ := exists_le_maximal (I.ideal (φ.obj B)) hB
-      have h_cast : (n : ZMod ℓ) = 0 :=
-        congrArg (fun t ↦ t.val.down.toFun ⟨m, hm.isPrime⟩) (hf.resolve_right hB)
-      obtain ⟨r, rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd ..).1 h_cast
-      refine (eq_zero_iff _).2 ⟨r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩, ?_⟩
-      -- both sides are `ℓ * r` times the generator at `B`, which `φ.map f` fixes
-      have h_map : (relFreeAb I.topLocus).map (φ.map f.down)
-          (relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) = relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩ := rfl
-      change ℓ • (r • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩) =
-        ((relFreeAb I.topLocus).map (φ.map f.down)).hom
-          ((↑ℓ * r) • relFreeAb.mk (I.topLocus.whisker φ) ⟨⟩)
-      refine Eq.trans ?_ (map_zsmul ((relFreeAb I.topLocus).map (φ.map f.down)).hom _ _).symm
-      refine (mul_smul (ℓ : ℤ) r (relFreeAb.mk (I.topLocus.whisker φ) (A := B) ⟨⟩)).symm.trans ?_
-      exact (congrArg ((↑ℓ * r : ℤ) • ·) h_map).symm
+  refine LocalIso.isCohomEquiv ⟨I.mem_locallyZero_of_constToZeros_eq_zero φ Θ hΘ hF, fun c t ↦ ?_⟩
   · -- Cokernel: a locally constant function is constant near each maximal ideal, and constants
     -- are in the image.
     have h_loc : IsZariskiLocallyTop (ringOf g) (zeroSection (abCoker I.constToZeros)) := by
@@ -1047,7 +1059,7 @@ lemma IdealFamily.isCohomEquiv_constToZeros (hΘ : Θ.functor = locConstAlong g)
       exact congrArg _ (h_const B f hf).symm
     exact (hF (h_loc.whisker φ)).preimage _
 
-/-- For a coefficient `M` along `g` (`M.functor` is `ℓ`-torsion with Zariski descent, `ℓ ≠ 0`), let
+/-- For a coefficient `M` along `g` (`M.functor` is `ℓ`-torsion with Zariski descent), let
 L(c) be the group of locally constant functions Spec g(c) → ℤ/ℓ, and let `oneLocConst : ℤ → L` send
 the generator to the constant function 1. Then pull-back along `oneLocConst`, from total Ext(L,
 M.functor) to total Ext(ℤ, M.functor), is surjective. -/

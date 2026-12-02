@@ -73,9 +73,10 @@ lemma New.Variety.exists_etale_away_of_faithful {A S V : Type*} [CommRing A] [Is
   change IsUnit (algHom A S V (π (q.aeval P.x)))
   simpa [y, Polynomial.aeval_algHom_apply] using q_unit
 
-/-- The differentials of elements of `B` span the relative cotangent space at a `k`-point. -/
+/-- The differentials of elements of `B` span the relative cotangent space over a `B`-algebra
+`k`. -/
 lemma New.Variety.span_tmul_differential {R B : Type*} (k : Type*) [CommRing R] [CommRing B]
-    [Field k] [Algebra R B] [Algebra B k] :
+    [CommRing k] [Algebra R B] [Algebra B k] :
     Submodule.span k (Set.range (TensorProduct.mk B k Ω[B⁄R] 1 ∘ D R B)) = ⊤ := by
   simp [Set.range_comp, ← Submodule.baseChange_span, span_range_derivation]
 
@@ -239,15 +240,15 @@ lemma New.Variety.eq_zero_of_fderiv_ofSection_eq_zero {A : Type*} [CommRing A] {
   conv_lhs => rw [θ_eq]
   simp [specMap, Spec.map_comp]
 
-/-- Let `Q` be a polynomial over a ring embedded in `ℂ` by `u`, and `Z` a map that is strictly
-differentiable with surjective derivative at `b`. If `Q(Z w) = 0` for `w` near `b`, then
-`Q = 0`. -/
-lemma New.Variety.eq_zero_of_eventually_eval_eq_zero {R : Type*} [CommRing R] {d : ℕ}
-    {Z : (Fin d → ℂ) → Fin d → ℂ} {Z' : (Fin d → ℂ) →L[ℂ] Fin d → ℂ} {b : Fin d → ℂ} {u : R →+* ℂ}
-    (hu : Function.Injective u) (hZ : HasStrictFDerivAt Z Z' b) (hZ' : Z'.range = ⊤)
-    {Q : MvPolynomial (Fin d) R}
-    (hQ : ∀ᶠ w : Fin d → ℂ in nhds b, MvPolynomial.eval (Z w) (Q.map u) = 0) : Q = 0 := by
-  have poly_zero : ∀ y : Fin d → ℂ, MvPolynomial.eval y (Q.map u) = 0 :=
+/-- Let `Q` be a polynomial over a commutative semiring `R` embedded in `ℂ` by `u`, and `Z` a map
+from a complex Banach space `E` to `σ → ℂ` that is strictly differentiable with surjective
+derivative `Z'` at `b`. If `Q(Z w) = 0` for `w` near `b`, then `Q = 0`. -/
+lemma New.Variety.eq_zero_of_eventually_eval_eq_zero {R σ E : Type*} [CommSemiring R] [Fintype σ]
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {Z : E → σ → ℂ}
+    {Z' : E →L[ℂ] σ → ℂ} {b : E} {u : R →+* ℂ} (hu : Function.Injective u)
+    (hZ : HasStrictFDerivAt Z Z' b) (hZ' : Z'.range = ⊤) {Q : MvPolynomial σ R}
+    (hQ : ∀ᶠ w : E in nhds b, MvPolynomial.eval (Z w) (Q.map u) = 0) : Q = 0 := by
+  have poly_zero : ∀ y : σ → ℂ, MvPolynomial.eval y (Q.map u) = 0 :=
     eq_zero_of_submersion (.eval_mvPolynomial _) hZ hZ' hQ
   exact MvPolynomial.map_injective _ hu (MvPolynomial.funext (by simpa using poly_zero))
 

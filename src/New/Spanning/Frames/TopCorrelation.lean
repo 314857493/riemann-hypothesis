@@ -55,8 +55,8 @@ namespace New.Floors
 open Matrix MeasureTheory Measure Set ENNReal SemilocalField FloorGroups InnerProductSpace
   ComplexOrder Function PlaceData Filter Finset
 
-lemma sum_sum_mul_integral {X j : Type} [MeasurableSpace X] [Fintype j] {μ : Measure X}
-    (R : Matrix j j ℂ) {f : j → j → X → ℂ} (hf : ∀ a b : j, Integrable (f a b) μ) :
+lemma sum_sum_mul_integral {𝕜 X j : Type*} [RCLike 𝕜] [MeasurableSpace X] [Fintype j]
+    {μ : Measure X} (R : Matrix j j 𝕜) {f : j → j → X → 𝕜} (hf : ∀ a b : j, Integrable (f a b) μ) :
     ∑ a : j, ∑ b : j, R a b * ∫ x : X, f a b x ∂μ =
       ∫ x : X, ∑ a : j, ∑ b : j, R a b * f a b x ∂μ := by
   simp (disch := fun_prop) only [← integral_const_mul, ← integral_finsetSum]
@@ -91,8 +91,8 @@ lemma lintegral_ofReal_re_sum_sum_mul {X j : Type} [MeasurableSpace X] [Fintype 
 /-- Let `C` and `L` be compact sets of vectors over `A`, and let `φ` be locally constant along `Q`
 at the points of `C`. Then for all scalars `b` near `0` one has `φ (x + b • v) = φ x` whenever
 `x ∈ C`, `v ∈ L`, and both `x` and `x + b • v` lie in `Q`. -/
-lemma eventually_forall_apply_add_smul_eq {A n : Type} [SemilocalField A]
-    {Q C L : Set (n → A)} (hC : IsCompact C) (hL : IsCompact L) {φ : (n → A) → ℂ}
+lemma eventually_forall_apply_add_smul_eq {A n : Type} {α : Type*} [SemilocalField A]
+    {Q C L : Set (n → A)} (hC : IsCompact C) (hL : IsCompact L) {φ : (n → A) → α}
     (h_loc : ∀ e ∈ C, ∀ᶠ x : n → A in nhds e, x ∈ Q → φ x = φ e) :
     ∀ᶠ b : A in nhds 0, ∀ z ∈ C ×ˢ L,
       z.1 ∈ Q → z.1 + b • z.2 ∈ Q → φ (z.1 + b • z.2) = φ z.1 := by
@@ -110,9 +110,9 @@ lemma eventually_forall_apply_add_smul_eq {A n : Type} [SemilocalField A]
 /-- Let `C` and `L` be compact sets of vectors over a finite place `A`, and let `φ` be locally
 constant along `Q` at the points of `C`. Then for some unit `u` one has `φ x = φ y` whenever
 `x ∈ Q`, `y ∈ C ∩ Q` and `x - y` lies in `u • L`. -/
-lemma exists_unit_forall_apply_eq_of_inv_smul_sub_mem {A n : Type} [SemilocalField A] [StarRing A]
-    [P : IntegralPlace A] {Q C L : Set (n → A)} (hC : IsCompact C) (hL : IsCompact L)
-    {φ : (n → A) → ℂ} (h_loc : ∀ e ∈ C, ∀ᶠ x : n → A in nhds e, x ∈ Q → φ x = φ e) :
+lemma exists_unit_forall_apply_eq_of_inv_smul_sub_mem {A n : Type} {α : Type*} [SemilocalField A]
+    [StarRing A] [P : IntegralPlace A] {Q C L : Set (n → A)} (hC : IsCompact C) (hL : IsCompact L)
+    {φ : (n → A) → α} (h_loc : ∀ e ∈ C, ∀ᶠ x : n → A in nhds e, x ∈ Q → φ x = φ e) :
     ∃ u : Aˣ, ∀ x ∈ Q, ∀ y ∈ C ∩ Q, u⁻¹ • (x - y) ∈ L → φ x = φ y := by
   -- Units are dense, since almost every element is a unit.
   obtain ⟨_, ⟨u, rfl⟩, hu⟩ : ∃ b : A, IsUnit b ∧ ∀ z ∈ C ×ˢ L,
@@ -127,13 +127,13 @@ lemma exists_unit_forall_apply_eq_of_inv_smul_sub_mem {A n : Type} [SemilocalFie
 locally constant along `Q` at the points of `C`, and invariant on its support under a group `H` of
 matrices in `GL n R`, where `R = P.integers` is the ring of integers. Then `φ` agrees on `Q` with a
 compactly supported function `Φ` that is invariant under small translations and under `H`. -/
-theorem exists_step_function_extension {A n : Type} [SemilocalField A] [StarRing A]
-    [P : IntegralPlace A] [Fintype n] [DecidableEq n] {G : Subgroup (GL n A)} {H : Subgroup G}
-    (hH : H ≤ (intGL n P.integers).subgroupOf G) {Q C : Set (n → A)} (hC : IsCompact C)
-    {φ : (n → A) → ℂ} (h_supp : ∀ x : n → A, φ x ≠ 0 → x ∈ C ∩ Q)
+theorem exists_step_function_extension {A n : Type} {α : Type*} [Zero α] [SemilocalField A]
+    [StarRing A] [P : IntegralPlace A] [Fintype n] [DecidableEq n] {G : Subgroup (GL n A)}
+    {H : Subgroup G} (hH : H ≤ (intGL n P.integers).subgroupOf G) {Q C : Set (n → A)}
+    (hC : IsCompact C) {φ : (n → A) → α} (h_supp : ∀ x : n → A, φ x ≠ 0 → x ∈ C ∩ Q)
     (h_inv : ∀ k ∈ H, ∀ x : n → A, φ x ≠ 0 → φ ((k : GL n A).val *ᵥ x) = φ x)
     (h_loc : ∀ e ∈ C, ∀ᶠ x : n → A in nhds e, x ∈ Q → φ x = φ e) :
-    ∃ Φ : (n → A) → ℂ,
+    ∃ Φ : (n → A) → α,
       HasCompactSupport Φ ∧
       (∀ᶠ v : n → A in nhds 0, ∀ x : n → A, Φ (x + v) = Φ x) ∧
       (∀ k ∈ H, ∀ x : n → A, Φ ((k : GL n A).val *ᵥ x) = Φ x) ∧
@@ -143,59 +143,57 @@ theorem exists_step_function_extension {A n : Type} [SemilocalField A] [StarRing
   -- Give `Φ` this value on the class `y + u • L` if `φ y ≠ 0`, and `0` on the other classes.
   obtain ⟨hL_open, hL_compact, -⟩ := P.isOpen_isCompact_volume_intVectors (ι := n)
   obtain ⟨u, hu⟩ := exists_unit_forall_apply_eq_of_inv_smul_sub_mem hC hL_compact h_loc
-  let Near (x y : n → A) : Prop := φ y ≠ 0 ∧ u⁻¹ • (x - y) ∈ intVectors P.integers n
-  have const (x y : n → A) (hx : x ∈ Q) (hy : Near x y) : φ x = φ y :=
-    hu x hx y (h_supp y hy.1) hy.2
-  let Φ (x : n → A) : ℂ := if hx : ∃ y : n → A, Near x y then φ hx.choose else 0
-  have Φ_eq (x y : n → A) (hy : Near x y) : Φ x = φ y := by
-    have hx : ∃ y : n → A, Near x y := ⟨y, hy⟩
-    obtain ⟨h_ne, h_int⟩ : Near x hx.choose := hx.choose_spec
-    obtain ⟨hy_ne, hy_int⟩ := hy
-    have h_diff : u⁻¹ • (hx.choose - y) ∈ intVectors P.integers n := by
-      simpa [smul_sub] using sub_mem hy_int h_int
-    exact (dite_eq_left hx).trans (const hx.choose y (h_supp hx.choose h_ne).2 ⟨hy_ne, h_diff⟩)
-  have Φ_zero (x : n → A) (hx : ¬∃ y : n → A, Near x y) : Φ x = 0 := dite_eq_right hx
-  -- `Φ x'` equals `Φ x` as soon as the near points of `x` and `x'` correspond with equal values.
-  have Φ_congr (x x' : n → A) (h : ∀ y : n → A, Near x y → ∃ y' : n → A, Near x' y' ∧ φ y' = φ y)
-      (h' : ∀ y' : n → A, Near x' y' → ∃ y : n → A, Near x y) : Φ x' = Φ x := by
-    by_cases hx : ∃ y : n → A, Near x y
-    · obtain ⟨y, hy⟩ := hx
-      obtain ⟨y', hy', h_eq⟩ := h y hy
-      rw [Φ_eq x y hy, Φ_eq x' y' hy', h_eq]
-    · rw [Φ_zero x hx, Φ_zero x' fun ⟨y', hy'⟩ ↦ hx (h' y' hy')]
-  have move (k : G) (hk : k ∈ H) (x y : n → A) (hy : Near x y) :
-      Near ((k : GL n A).val *ᵥ x) ((k : GL n A).val *ᵥ y) ∧
-        φ ((k : GL n A).val *ᵥ y) = φ y := by
-    obtain ⟨hy_ne, hy_int⟩ := hy
-    have h_value : φ ((k : GL n A).val *ᵥ y) = φ y := h_inv k hk y hy_ne
-    refine ⟨⟨h_value.trans_ne hy_ne, ?_⟩, h_value⟩
-    rw [← mulVec_sub, ← mulVec_smul]
-    exact (mulVec_mem_intVectors_iff (hH hk)).2 hy_int
+  let L := (intVectors P.integers n).toAddSubgroup
+  let latticeClass (x : n → A) : (n → A) ⧸ L := (u⁻¹ • x : n → A)
+  have class_eq (x y : n → A) :
+      latticeClass x = latticeClass y ↔ u⁻¹ • (x - y) ∈ intVectors P.integers n := by
+    rw [smul_sub]
+    exact QuotientAddGroup.eq_iff_sub_mem
+  have const {x : n → A} (hx : x ∈ Q) (y : support φ) (hxy : latticeClass x = latticeClass y) :
+      φ x = φ y := hu x hx y (h_supp y y.property) ((class_eq x y).1 hxy)
+  have h_factor : (fun y : support φ ↦ φ y).FactorsThrough (fun y : support φ ↦ latticeClass y) :=
+    fun {x y} h ↦ const (h_supp x x.property).2 y h
+  let value := Function.extend (fun y : support φ ↦ latticeClass y) (fun y ↦ φ y) 0
+  let Φ (x : n → A) := value (latticeClass x)
+  have Φ_eq {x : n → A} (y : support φ) (hy : latticeClass y = latticeClass x) : Φ x = φ y :=
+    (congrArg value hy).symm.trans (h_factor.extend_apply 0 y)
+  have Φ_rep {x : n → A} (hx : Φ x ≠ 0) : ∃ y : support φ, latticeClass y = latticeClass x := by
+    by_contra h
+    exact hx (Function.extend_apply' _ _ _ h)
+  -- The matrices `k` and `k⁻¹` exchange the supported representatives of the two classes
+  -- and preserve their values.
+  have move (k : G) (hk : k ∈ H) (x : n → A) (hx : Φ x ≠ 0) :
+      Φ ((k : GL n A).val *ᵥ x) = Φ x := by
+    obtain ⟨y, hy⟩ := Φ_rep hx
+    have h_value := h_inv k hk y y.property
+    have h_class : latticeClass ((k : GL n A).val *ᵥ y) = latticeClass ((k : GL n A).val *ᵥ x) := by
+      apply (class_eq _ _).2
+      rw [← mulVec_sub, ← mulVec_smul]
+      exact (mulVec_mem_intVectors_iff (hH hk)).2 ((class_eq _ _).1 hy)
+    exact (Φ_eq ⟨_, h_value.trans_ne y.property⟩ h_class).trans (h_value.trans (Φ_eq y hy).symm)
   refine ⟨Φ, ?_, ?_, fun k hk x ↦ ?_, fun x hx ↦ ?_⟩
   · -- The support lies in `C + u • L`.
-    refine HasCompactSupport.intro (hC.add (hL_compact.smul u)) fun x hx ↦
-      Φ_zero x fun ⟨y, hy_ne, hy_int⟩ ↦ hx ?_
-    have h_diff : u • (u⁻¹ • (x - y)) = x - y := smul_inv_smul u _
-    exact ⟨y, (h_supp y hy_ne).1, x - y, ⟨u⁻¹ • (x - y), hy_int, h_diff⟩, add_sub_cancel y x⟩
+    refine HasCompactSupport.intro (hC.add (hL_compact.smul u)) fun x hx ↦ ?_
+    by_contra h_ne
+    obtain ⟨y, hy⟩ := Φ_rep h_ne
+    have h_int := (class_eq x y).1 hy.symm
+    exact hx ⟨y, (h_supp y y.property).1, x - y,
+      ⟨u⁻¹ • (x - y), h_int, smul_inv_smul u _⟩, add_sub_cancel (y : n → A) x⟩
   · -- Translation by `u • L` keeps the classes.
     have h_small : ∀ᶠ v : n → A in nhds 0, u⁻¹ • v ∈ intVectors P.integers n :=
       (hL_open.preimage (continuous_const_smul u⁻¹)).mem_nhds (by simp)
     filter_upwards [h_small] with v hv x
-    have h_iff (y : n → A) : Near (x + v) y ↔ Near x y := by
-      simp [Near, add_sub_right_comm, add_mem_cancel_right hv]
-    exact Φ_congr x (x + v) (fun y hy ↦ ⟨y, (h_iff y).2 hy, rfl⟩) fun y hy ↦ ⟨y, (h_iff y).1 hy⟩
-  · -- The matrices `k` and `k⁻¹` exchange the near points of `x` and of `k *ᵥ x`.
-    refine Φ_congr x ((k : GL n A).val *ᵥ x)
-      (fun y hy ↦ ⟨(k : GL n A).val *ᵥ y, move k hk x y hy⟩) fun y hy ↦ ?_
-    have h_back : Near (((k⁻¹ : G) : GL n A).val *ᵥ (k : GL n A).val *ᵥ x)
-        (((k⁻¹ : G) : GL n A).val *ᵥ y) :=
-      (move k⁻¹ (inv_mem hk) ((k : GL n A).val *ᵥ x) y hy).1
-    exact ⟨((k⁻¹ : G) : GL n A).val *ᵥ y, by simpa using h_back⟩
-  · by_cases h_near : ∃ y : n → A, Near x y
-    · obtain ⟨y, hy⟩ := h_near
-      rw [Φ_eq x y hy, const x y hx hy]
-    · have h_zero : φ x = 0 := by_contra fun h_ne ↦ h_near ⟨x, h_ne, by simp⟩
-      rw [Φ_zero x h_near, h_zero]
+    exact congrArg value ((class_eq (x + v) x).2 (by simpa using hv))
+  · by_cases hx : Φ x = 0
+    · by_cases hkx : Φ ((k : GL n A).val *ᵥ x) = 0
+      · exact hkx.trans hx.symm
+      · simpa using (move k⁻¹ (inv_mem hk) _ hkx).symm
+    · exact move k hk x hx
+  · by_cases h : ∃ y : support φ, latticeClass y = latticeClass x
+    · obtain ⟨y, hy⟩ := h
+      exact (Φ_eq y hy).trans (const hx y hy.symm).symm
+    · have h_zero : φ x = 0 := by_contra fun h_ne ↦ h ⟨⟨x, h_ne⟩, rfl⟩
+      exact (Function.extend_apply' _ _ _ h).trans h_zero.symm
 
 /-- The coordinate `(i, j)` of the orbital integral tensor `∫ W y ⊗ (W (γ⁻¹ * y))^* ∂μ`. -/
 lemma besselOrbitalIntegral_apply {G I : Type*} [Group G] [MeasurableSpace G] (μ : Measure G)

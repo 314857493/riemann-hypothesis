@@ -68,7 +68,7 @@ The parameters are a multiple q₀ of 18480 and a prime d ≡ q₀/2 − 1 mod q
 | index, covolume | `TwistedLattice.IndexLe`, `TwistedLattice.CovolumeLe` | index at most ∑ δ_ℓ log ℓ: at each ι one integral matrix, the same for all twists of modulus prime to ℓ, with determinant of valuation at most δ_ℓ, makes the lifts of the family integral (`TwistedLattice.integralVectors`); covolume: a bound for the logarithm of the Gram determinant of the untwisted lifts at every conjugate |
 | main amount, remainder | `D.mainAmount`, `D.totalRemainder` | m·k times the cost `D.directionAmount` of one direction; the prime sums at the a-places less their expected value |
 | prime sum, gain | `D.primeSum`, `D.localPrimeSum`, `D.gain` | the sum of Λ(ν)(1 − χ_K(ν))·(y/ν − κ(−νσ))₊ over 1 ≤ ν ≤ a, at an order y and a place σ; its part at p divided by 2 log p, and the exponent of p asked to divide the composite lift |
-| error unit, budget | `D.errorUnit`, `D.denominatorBudget`, `Selmer.clearingBound` | unit f·a·(log b)³ of the errors; that unit divided by m·k, which bounds the sum over ℓ of the numbers β_ℓ, where a determinant of ℓ-adic size at least exp(−dim·r·β_ℓ) clears the denominators of one lift (`D.ClearsProjection`); the share of one ℓ, as an exponent of ℓ |
+| error unit, budget | `D.errorUnit`, `D.denominatorBudget`, `Selmer.clearingBound` | the error unit is f·a·(log b)³. Dividing it by m·k gives the denominator budget for each lift. The local clearing bound is an exponent of ℓ. |
 | source form | `D.SourceForm`, `D.ramifiedSourceForms` | algebraic modular form on U(X₀), of weight (a, 0, …, 0) at the a-places and 0 elsewhere, of level principal at the chosen places with last row ≡ (0, …, 0, 1) mod π_N (`D.levelX`); ramified if its mean under the scalings at each prime dividing `D.piN` is 0 |
 | target form | `D.targetForms` | good form on U(Y₀): parameter `D.targetParameter` at infinity, level principal at the chosen places only, so no level at N or at the twist (`D.principalForms`) |
 | label | `IsLabel`, `labelIdem` | monic squarefree polynomial of degree r over a residue field, nonzero at 0, naming one of Green's characters of GL_r and its idempotent |
@@ -106,6 +106,8 @@ The parameters are a multiple q₀ of 18480 and a prime d ≡ q₀/2 − 1 mod q
 | even class, odd class | `Selmer.evenClasses`, `Selmer.shaOdd` | cocycle modulo ℓ^ν in a Tate twist, with local conditions above ℓ, unramified off ℓ (even classes: and off the added places), even or odd under complex conjugation; for the twist 0 odd classes have no parity condition |
 | most Frobenii | `mostFrobenii` | filter on Frobenius data; a property that holds for most of them holds on a dense set |
 
+Fix a lift index j. A regular family chooses a twist for each isomorphism ι from ℂ to ℚ̄_ℓ, and one logarithmic bound γ_ℓ works for every ι above ℓ. If Z is the space of lifts for the j-th power of the twist at ι, some operator clears the projection to Z and has determinant of ℓ-adic norm at least exp(−dim(Z)·r·γ_ℓ). For every finite set T of primes, ∑_{ℓ∈T} γ_ℓ ≤ `D.denominatorBudget`. The proof of `New.exists_isRegularFamily` takes γ_ℓ = (`Selmer.clearingBound D ℓ` + v_ℓ(h))·log ℓ, where h is the number of classes of U(1) at `D.chosenLevel`. [Definition of the budget](src/New/Determinant/Twist/FitTwists.lean) · [Construction of the regular family](src/New/Congruences/FitTwistsExist.lean)
+
 Letters used in comments, and their names in Lean:
 
 | Letter | Lean |
@@ -129,7 +131,7 @@ Some comments, names and file names use other words: column for source form (als
 
 ## 3. Sizes
 
-q₀ and d are fixed, and x → ∞; x is the point at which R_{q₀} is bounded above. The numbers q₁ = q₀T, q₂ = (q₀d)^(s+6) and Ω = exp(γ − Re L′/L(1, χ_K))·2π/rd_E depend on x, although `P.q₂` and `P.bigOmega` carry the prefix P. The primes p₀, p₁, N are ≡ 1 mod q₂², and κ_j(τ) = κ(τ) + (j + 1/2)Δ. The scales x, x₁ and b are integers, stored with their logarithms (`D.logX`, `D.logX₁`, `D.logB`). The lemma `D.scale_inequalities` collects five bounds: (log b)¹⁰⁰ ≤ x, x^(10⁶) ≤ x₁, x₁^(10⁶) ≤ b, (log x₁)⁶ ≤ log b and log log b ≥ 10¹²·`P.constantBound`. Here `P.constantBound` bounds the constants that depend on q₀ and d only. With the table below, log b, x, x₁, b, M, N increase in this order. For 0 < ε < 1/100, `eventually_exists_data` takes x₁ = ⌊exp(x^(ε/6))⌋ and log b in [x^ε, x^ε + 1].
+q₀ and d are fixed, and x → ∞; x is the point at which R_{q₀} is bounded above. The numbers q₁ = q₀T, q₂ = (q₀d)^(s+6) and Ω = exp(γ − Re L′/L(1, χ_K))·2π/rd_E depend on x, although `P.q₂` and `P.bigOmega` carry the prefix P. The primes p₀, p₁, N are ≡ 1 mod q₂², and κ_j(τ) = κ(τ) + (j + 1/2)Δ. The scales x, x₁ and b are integers, stored with their logarithms (`D.logX`, `D.logX₁`, `D.logB`). The lemma `D.scale_inequalities` collects five bounds: (log b)¹⁰⁰ ≤ x, x^1000 ≤ x₁, x₁^100 ≤ b, (log x₁)⁶ ≤ log b and log log b ≥ 100·`P.constantBound`. Here `P.constantBound` bounds the constants that depend on q₀ and d only. With the table below, log b, x, x₁, b, M, N increase in this order. For 0 < ε < 1/100, `eventually_exists_data` takes x₁ = ⌊exp(x^(ε/6))⌋ and log b in [x^ε, x^ε + 1].
 
 | Letter | Role | Size |
 |---|---|---|

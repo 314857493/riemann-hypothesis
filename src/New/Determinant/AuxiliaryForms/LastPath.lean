@@ -588,7 +588,7 @@ lemma boxes_lastPathColumns_le_natB_mul (z : Bool) {j : ℕ} (hj : j ≤ D.m) :
         boxes_le_card_mul_of_isHCParam (D.isHCParam_lastPathColumns z hj) h_entry
     _ ≤ card D.Φ * (2 * D.n D.m) * ⌈20 * D.b⌉₊ := by grw [card_lastPathIndex_le z hj]
     -- This compares orders of magnitude of the constants of `D`.
-    _ ≤ D.natB * D.r ^ 4 := by simpa using D.nat_le_of_hasLogBound
+    _ ≤ D.natB * D.r ^ 4 := D.nat_le_of_hasLogBound
 
 section Twist
 

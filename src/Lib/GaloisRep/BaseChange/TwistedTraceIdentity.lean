@@ -416,7 +416,7 @@ lemma New.exists_trace_mul_weightRep_eq_of_twistedNorm_eq [DecidableEq n] (hσ :
   have h_G_succ (l : ℕ) (δ : U (1 : Matrix n n E')) : G l (ω δ) = G (l + 1) δ := rfl
   have h_tensor (δ : U (1 : Matrix n n E')) :
       ρ δ = toLin' (of fun a b ↦ ∏ l : Fin (k + 1), G l δ (A a l) (A b l)) := by
-    refine (LinearMap.ext (stdSpace_weightRep_apply δ)).trans (congrArg _ (ext ?_))
+    refine (LinearMap.ext (stdSpace_weightRep_apply δ)).trans (congrArg _ (Matrix.ext ?_))
     -- Schur matrices and determinants are products over the places, reindexed by `e`; the two
     -- sides then agree entrywise by the definitions of `e`, `A` and `κ.baseChange`.
     simp only [weylRep, ← hi, GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply,
@@ -622,8 +622,8 @@ private structure New.IsBaseChangeMaps (σ : Gal(E'/E))
     (j : U (1 : Matrix n n E) →* U (1 : Matrix n n E'))
     (ω : U (1 : Matrix n n E') →* U (1 : Matrix n n E')) (e : U (1 : Matrix n n E') →* Gf E' n) :
     Prop where
-  j_injective : Injective j
-  e_injective : Injective e
+  j_injective : Function.Injective j
+  e_injective : Function.Injective e
   map_apply_eq_galoisGf (δ : U (1 : Matrix n n E')) : e (ω δ) = galoisGf σ (e δ)
   map_apply_eq_baseChangeGf (γ : U (1 : Matrix n n E)) :
     e (j γ) = baseChangeGf ((stdSpace E n).embFin γ)

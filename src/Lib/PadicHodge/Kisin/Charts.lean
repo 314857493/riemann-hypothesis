@@ -66,6 +66,8 @@ noncomputable section
 
 namespace New.Lift
 
+open Period Set Ideal NeZero Witt WittVector
+
 /-!
 ## Charts, Frobenius and Weierstrass division
 
@@ -75,7 +77,7 @@ namespace New.Lift
 
 section Chart
 
-open Period Ainf Set Ideal Fact NeZero IsLocalRing PowerSeries Witt WittVector WithIdeal
+open Ainf Fact IsLocalRing PowerSeries WithIdeal
 
 variable {p : ℕ} [ThePrime p] (f : ℕ+)
 
@@ -678,7 +680,7 @@ An element of the tilt is a sequence of components `PreTilt.coeff n` in the inte
 
 section ChartFixedPoints
 
-open Period Ideal WittVector RingEquiv PreTilt Set NeZero OC Witt Algebra RingHom nonZeroDivisors
+open RingEquiv PreTilt OC Algebra RingHom nonZeroDivisors
 
 variable {p : ℕ} [ThePrime p] (c : Chart) (n : ℕ)
 

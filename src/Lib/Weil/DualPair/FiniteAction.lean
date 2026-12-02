@@ -45,6 +45,8 @@ noncomputable section
 
 namespace New
 
+open NumberField Matrix Fintype G Space
+
 /-!
 ## Action of finite points of a pair on named data
 
@@ -59,7 +61,7 @@ Hom(S, T).
 
 section PairFinite
 
-open NumberField Matrix GeneralLinearGroup Kronecker Unitary Fintype Gf G Space
+open GeneralLinearGroup Kronecker Unitary Gf
 
 section
 
@@ -289,7 +291,7 @@ end PairFinite
 
 section PairSumNegation
 
-open NumberField Matrix WeilData Space Equiv CoordChange Fintype G Fock ComplexConjugate Weil Int
+open WeilData Equiv CoordChange Fock ComplexConjugate Weil Int
 
 variable {E : Type} [Field E] [CMType E] [WeilData E]
   {n n' n₁ n₂ : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype n₁]

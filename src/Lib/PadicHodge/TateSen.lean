@@ -50,12 +50,14 @@ See also `Lib.PadicHodge.Crystalline.Regularity` and `Lib.PadicHodge.PeriodRings
 
 @[expose] public section
 
+namespace New.Period
+
 /-! ## Tate's vanishing theorem for cyclotomic twists of ℂ_p -/
 
 /-- Tate's theorem: if `χ(g) ^ u • g • x = χ(g) ^ v • x` for all `g` near `1` in `Gal(ℚ̄_p/ℚ_p)`,
 with `χ` the cyclotomic character and integers `u ≠ v`, then `x = 0` in `ℂ_p`. This is
 `H⁰(U, ℂ_p(u - v)) = 0` for every open subgroup `U`, as the relation is asked only near `1`. -/
-lemma New.Period.tate_eq_zero_of_cyclotomicGp_twist {p : ℕ} [ThePrime p] {x : ℂ_[p]} {u v : ℤ}
+lemma tate_eq_zero_of_cyclotomicGp_twist {p : ℕ} [ThePrime p] {x : ℂ_[p]} {u v : ℤ}
     (hu : u ≠ v)
     (hx : ∀ᶠ g : Gp p in nhds 1, (cyclotomicGp g ^ u).val • g • x = (cyclotomicGp g ^ v).val • x) :
     x = 0 := by
@@ -95,7 +97,7 @@ open UniformSpace.Completion Submodule Units
 /-- Let `b` give coordinates on `V`. Suppose that for each nonzero `v ∈ W` to which all vectors of
 `W` supported within `v` are proportional, some `u ∈ W ⊓ W'` supported within `v` has a
 coordinate equal to `1`. Then `W ≤ W'`. -/
-lemma New.Period.le_of_echelon {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
+lemma le_of_echelon {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
     (b : V ≃ₗ[A] ι →₀ A) {W W' : Submodule A V}
     (h_exists_pivot : ∀ v ∈ W, v ≠ 0 →
       (∀ y ∈ W, (∀ i : ι, b v i = 0 → b y i = 0) → ∀ k : ι, b v k • y = b y k • v) →
@@ -144,7 +146,7 @@ lemma New.Period.le_of_echelon {A V ι : Type*} [CommRing A] [AddCommGroup V] [M
 `v ∈ W` has `v k ≠ 0` and every vector of `W` supported within `v` is proportional to `v`, then the
 normalised vector `w i = (v k)⁻¹ * v i` satisfies `χ(g) ^ u i • g • w i = χ(g) ^ u k • w i`
 eventually along `F` for every `i`. -/
-private lemma New.Period.eventually_cyclotomicGp_twist_of_minimal {p : ℕ} [ThePrime p]
+private lemma eventually_cyclotomicGp_twist_of_minimal {p : ℕ} [ThePrime p]
     {ι : Type*} [Finite ι] {F : Filter (Gp p)} (u : ι → ℤ) (W : Submodule ℂ_[p] (ι → ℂ_[p]))
     (hW : ∀ a ∈ W, ∀ᶠ g : Gp p in F, (fun i : ι ↦ (cyclotomicGp g ^ u i).val • g • a i) ∈ W)
     {v : ι → ℂ_[p]} (hv : v ∈ W) {k : ι} (hk : v k ≠ 0)
@@ -171,7 +173,7 @@ private lemma New.Period.eventually_cyclotomicGp_twist_of_minimal {p : ℕ} [The
 /-- By Tate's vanishing theorem and Ax's theorem, if `nhds 1 ≤ F` and `x ∈ ℂ_p` satisfies
 `χ(g) ^ u • g • x = χ(g) ^ v • x` eventually along `F`, then `x` is the image of an algebraic
 element `a ∈ ℚ̄_p` that is fixed along `F` and vanishes whenever `u ≠ v`. -/
-private lemma New.Period.exists_algebraic_of_eventually_cyclotomicGp_twist {p : ℕ} [ThePrime p]
+private lemma exists_algebraic_of_eventually_cyclotomicGp_twist {p : ℕ} [ThePrime p]
     {F : Filter (Gp p)} (hF : nhds 1 ≤ F) {u v : ℤ} {x : ℂ_[p]}
     (hx : ∀ᶠ g : Gp p in F,
       (cyclotomicGp g ^ u).val • g • x = (cyclotomicGp g ^ v).val • x) :
@@ -191,7 +193,7 @@ subspace `W` of `ℂ_p ^ ι` be stable along `F` under `a ↦ (χ(g) ^ u i • g
 that `W'` contains every vector `a` of `W` with coordinates in `ℚ̄_p` such that, for some `k`,
 (a) `‖a i‖ ≤ 1`, (b) `a i = 0` whenever `u i ≠ u k`, (c) `a k = 1` and (d) each `a i` is fixed
 along `F` (`h_pure`). Then `W ≤ W'`. -/
-lemma New.Period.le_of_hodgeTate_stable {p : ℕ} [ThePrime p] {ι : Type*} [Finite ι]
+lemma le_of_hodgeTate_stable {p : ℕ} [ThePrime p] {ι : Type*} [Finite ι]
     {F : Filter (Gp p)} (hF : nhds 1 ≤ F) (u : ι → ℤ) (W W' : Submodule ℂ_[p] (ι → ℂ_[p]))
     (hW : ∀ a ∈ W, ∀ᶠ g : Gp p in F, (fun i : ι ↦ (cyclotomicGp g ^ u i).val • g • a i) ∈ W)
     (h_pure : ∀ (a : ι → PadicAlgCl p) (k : ι), (↑) ∘ a ∈ W →
@@ -232,8 +234,6 @@ end Elimination
 The relevant subgroup of `Gal(ℚ̄_p/ℚ_p)` is the image of `j = toGp : Γ → Gp p`, and K is
 `New.Period.localFieldOf Γ`.
 -/
-
-namespace New.Period
 
 variable {p : ℕ} [ThePrime p] (Γ : Type*) [Group Γ] [𝒥 : OverGp Γ p] {m n : ℤ} {x : BdR}
   {y : BdRPlus}

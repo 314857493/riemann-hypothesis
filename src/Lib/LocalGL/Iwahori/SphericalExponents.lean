@@ -90,23 +90,24 @@ lemma exists_v_entry_eq_one_of_mem_intGL {k : GL (Fin N) F} (hk : k ∈ intGL (F
   exact lt_irrefl 1 h_lt
 
 open scoped Classical in
-/-- Let `q` be the order of `𝓀[F]`, let indices run over `0, …, N−1`, and let `j(c)` be the last
-non-zero coordinate of `c`. The sum of `a (j(c))` over the `c ∈ 𝓀[F]^N` that are non-zero on `I`
+/-- Let `κ` be a finite type with a distinguished zero and cardinality `q`. Let `j(c)` be the last
+nonzero coordinate of a vector `c : Fin N → κ`. The sum of `a (j(c))` over vectors nonzero on `I`
 with `j(c) ≥ m` equals `∑ q^{j+1} (1 − 1/q)^{|I ∪ {j}|} a j` over the `j ≥ m` that bound `I` from
 above. -/
-lemma sum_by_last_nonzero_coord [CompactSpace 𝒪[F]] (a : Fin N → ℂ) (I : Finset (Fin N)) :
-    letI q : ℂ := Nat.card 𝓀[F]
-    ∑ c : Fin N → 𝓀[F] with ∀ s ∈ I, c s ≠ 0, ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
+lemma sum_by_last_nonzero_coord {κ K : Type*} [Fintype κ] [Zero κ] [Field K] [CharZero K]
+    (a : Fin N → K) (I : Finset (Fin N)) :
+    letI q : K := Nat.card κ
+    ∑ c : Fin N → κ with ∀ s ∈ I, c s ≠ 0, ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
       ∑ j : Fin N with m ≤ j ∧ I ⊆ Iic j,
         q ^ N * ((1 - q⁻¹) ^ #(insert j I) / q ^ #(Ioi j)) * a j := by
   -- Sum first over `j`. The vectors `c` with last non-zero coordinate `j` and non-zero on `I` form
   -- the box `∏ r, allowed j r` if `j` bounds `I`, and there are none otherwise.
-  set q : ℂ := ↑(Nat.card 𝓀[F])
-  let allowed (j r : Fin N) : Finset 𝓀[F] := {a | (r ∈ insert j I → a ≠ 0) ∧ (r ∈ Ioi j → a = 0)}
+  set q : K := ↑(Nat.card κ)
+  let allowed (j r : Fin N) : Finset κ := {a | (r ∈ insert j I → a ≠ 0) ∧ (r ∈ Ioi j → a = 0)}
   refine (sum_comm' (s' := fun j ↦ Fintype.piFinset (allowed j)) (by grind)).trans
     (sum_congr rfl fun j hj ↦ ?_)
   -- a coordinate has `q - 1` values on `insert j I`, one value after `j`, and `q` values elsewhere
-  have card_allowed (r : Fin N) : (#(allowed j r) : ℂ) =
+  have card_allowed (r : Fin N) : (#(allowed j r) : K) =
       q * ((if r ∈ insert j I then 1 - q⁻¹ else 1) / if r ∈ Ioi j then q else 1) := by
     split_ifs with h_insert h_Ioi h_Ioi
     · grind
@@ -137,15 +138,15 @@ private def residueCol (m : Fin N) (p : blockParahoric (F := F) (N := N) (min m)
 `m` of the reduction of `k * p`. -/
 private lemma reduceParahoric_mulVec_residueCol (k p : blockParahoric (F := F) (N := N) (min m)) :
     reduceParahoric m k *ᵥ residueCol m p = residueCol m (k * p) := by
-  ext i
-  simp [residueCol, map_mul, mulVec, dotProduct, Matrix.mul_apply]
+  simp only [residueCol, map_mul, Units.val_mul, col_mul_eq_mulVec_col]
 
 /-- Let `x` be fixed by the `p ∈ blockParahoric (min m)` with column `m` in `𝔭` off the diagonal.
 Then `ρ u x` depends only on column `m` of `u` modulo `𝔭`. -/
-private lemma apply_eq_of_residueCol_eq
-    (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x)
-    {u t : blockParahoric (F := F) (N := N) (min m)} (h_eq : residueCol m u = residueCol m t) :
-    ρ u x = ρ t x := by
+private lemma factorsThrough_residueCol
+    (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x) :
+    Function.FactorsThrough (fun p : blockParahoric (F := F) (N := N) (min m) ↦ ρ p x)
+      (residueCol m) := by
+  intro u t h_eq
   -- `t⁻¹ * u` has column `m` congruent to that of `1`, so it fixes `x`.
   have h_col_eq : residueCol m (t⁻¹ * u) = residueCol m 1 := by
     rw [← reduceParahoric_mulVec_residueCol, h_eq, reduceParahoric_mulVec_residueCol,
@@ -165,7 +166,7 @@ private lemma colVector_residueCol
     (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x)
     (p : blockParahoric (F := F) (N := N) (min m)) :
     colVector m x (residueCol m p) = ρ p x :=
-  Function.FactorsThrough.extend_apply (fun _ _ h_eq ↦ apply_eq_of_residueCol_eq hx h_eq) _ p
+  (factorsThrough_residueCol hx).extend_apply 0 p
 
 private lemma colVector_eq_zero_of_not_exists {c : Fin N → 𝓀[F]}
     (hc : ¬∃ p : blockParahoric (F := F) (N := N) (min m), residueCol m p = c) :
@@ -200,7 +201,6 @@ private lemma map_colVector_eq_sum
     (hφ : ∀ k ∈ blockParahoric (min N), ∀ z : ρ, φ (ρ k z) = φ z) (c : Fin N → 𝓀[F]) :
     φ (colVector m x c) =
       ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, φ (ρ (permGL (swap m j)) x) := by
-  classical
   by_cases! h_vanish : ∀ r ≥ m, c r = 0
   · -- Column `m` of `p ∈ blockParahoric (min m)` has a unit entry in a row `r ≥ m`: take `r`
     -- with `p⁻¹ m r` and `p r m` units; `r < m` is excluded as `p⁻¹ ∈ blockParahoric (min m)`.
@@ -460,12 +460,13 @@ section SphericalExponent
 
 open WithZero Valued Finset Equiv Pi Function
 
+variable {F : Type*} [Field F] [Valued F ℤᵐ⁰] {N : ℕ} {ϖ : Fˣ}
+
 /-- Let `p` lie in the parahoric subgroup `blockParahoric (min m)`, with column `m` in `𝔭` off the
 diagonal, and let `b = diag (1, …, ϖ⁻¹, …, 1)` with `ϖ⁻¹` at `m`, for a uniformiser `ϖ`. Then
 `b⁻¹ p b` lies in the parahoric subgroup `blockParahoric (update (min m) m N)`, whose row `m` lies
 in `𝔭` off the diagonal. -/
-lemma New.conj_diagGL_mulSingle_mem_blockParahoric {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    {N : ℕ} {m : Fin N} {ϖ : Fˣ} (hϖ : v ϖ.val = exp (-1))
+lemma New.conj_diagGL_mulSingle_mem_blockParahoric {m : Fin N} (hϖ : v ϖ.val = exp (-1))
     {p : GL (Fin N) F} (hp : p ∈ blockParahoric (min (m : ℕ)))
     (hp_col : ∀ r ≠ m, v (p r m) < 1) :
     (diagGL (mulSingle m ϖ⁻¹))⁻¹ * p * diagGL (mulSingle m ϖ⁻¹) ∈
@@ -484,13 +485,14 @@ lemma New.conj_diagGL_mulSingle_mem_blockParahoric {F : Type*} [Field F] [Valued
     lia
   simpa using (conj_monomial_mem_blockParahoric d 1 ⊤ ⟨hp_level, fun _ ↦ trivial⟩ h_log_le).left
 
+variable [CompactSpace 𝒪[F]] {ρ : Rep ℂ (GL (Fin N) F)} [New.IsSmoothRep ρ.ρ]
+  {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ}
+
 /-- For an exponent `l` of character `torusChar θ`, a vector `z` fixed by the parahoric subgroup
 `blockParahoric (update (min m) m N)` and `b = diag (1, …, ϖ⁻¹, …, 1)` with `ϖ⁻¹` at `m`, one has
 `l ((m i) b z) = θ_i(ϖ)⁻¹ q ^ (N - 1 - i) l ((m i) z)`. Here `(m i)` is the permutation matrix
 `permGL (Equiv.swap m i)` and `q` is the order of the residue field. -/
-lemma New.IsExponent.apply_swap_diagGL_mulSingle {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} [IsSmoothRep ρ.ρ] {ϖ : Fˣ}
-    {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} (hl : IsExponent ρ (torusChar θ) l)
+lemma New.IsExponent.apply_swap_diagGL_mulSingle (hl : IsExponent ρ (torusChar θ) l)
     (hϖ : v ϖ.val = exp (-1)) {m : Fin N} {z : ρ}
     (hz : z ∈ levelSpace ρ.ρ (blockParahoric (update (min (m : ℕ)) m N))) (i : Fin N) :
     l (ρ (permGL (Equiv.swap m i)) (ρ (diagGL (mulSingle m ϖ⁻¹)) z)) =
@@ -515,9 +517,7 @@ lemma New.IsExponent.apply_swap_diagGL_mulSingle {F : Type*} [Field F] [Valued F
 and let `x` be fixed by the `p ∈ P` whose column `m` lies in `𝔭` off the diagonal. Write `(m i)` for
 the permutation matrix `permGL (Equiv.swap m i)`. If `l ((m i) x) = 0` for all `i ≥ j` (where
 `j : Fin (N + 1)`, so that `j = N` asks nothing), then `l x = 0`. -/
-lemma New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} [IsSmoothRep ρ.ρ] {ϖ : Fˣ}
-    {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} (hl : IsExponent ρ (torusChar θ) l)
+lemma New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero (hl : IsExponent ρ (torusChar θ) l)
     (hϖ : v ϖ.val = exp (-1)) (hθ_anti : Antitone fun i : Fin N ↦ ‖(θ i ϖ).val‖)
     (h_invariant : ∀ k ∈ blockParahoric (min N), ∀ z : ρ, l (ρ k z) = l z) {m : Fin N}
     (h_mean_eq_zero : ∀ y : ρ, l (compactMean ρ.ρ (blockParahoric (min m)) y) = 0)
@@ -593,9 +593,7 @@ exponent of unramified characters.
 This is a form, in terms of exponents, of one direction of the description of spherical
 representations of `GL_N` in the Langlands–Zelevinsky classification: a nonzero sorted unramified
 exponent forces a spherical vector. -/
-lemma New.IsExponent.eq_zero_of_eq_zero_on_spherical {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} [IsSmoothRep ρ.ρ] {ϖ : Fˣ}
-    {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} {x : ρ} (hϖ : v ϖ.val = exp (-1))
+lemma New.IsExponent.eq_zero_of_eq_zero_on_spherical {x : ρ} (hϖ : v ϖ.val = exp (-1))
     (hl : IsExponent ρ (torusChar θ) l)
     (hθ_unit : ∀ y : Fˣ, v y.val = 1 → ∀ i : Fin N, (θ i y).val = 1)
     (hθ_anti : Antitone fun i : Fin N ↦ ‖(θ i ϖ).val‖)

@@ -565,6 +565,17 @@ namespace IsPlaceOver
 open NumberField Pointwise Rat Units DiscreteUnits Ideal WithZero Cohomology IsLocalRing RingHom
   Valuation
 
+/-- Let the valuation subring `A` of `F` lie over a place `u` of `L`. If a `q`-Frobenius `g ∈ Γ`
+at `A` sends the image of `a : 𝓞 L` in `F` to that of `b`, then `b - a ^ q ∈ u.asIdeal`. -/
+lemma sub_pow_mem_asIdeal {L F Γ : Type*} [Field L] [NumberField L] [Field F] [Algebra L F]
+    [Group Γ] [MulSemiringAction Γ F] {A : ValuationSubring F} {u : FinPlace L}
+    (hu : IsPlaceOver A u) {q : ℕ} {g : Γ} (hg : IsFrob A q g) {a b : 𝓞 L}
+    (hab : g • algebraMap L F (a : L) = algebraMap L F (b : L)) : b - a ^ q ∈ u.asIdeal := by
+  apply (hu _).1
+  change A.valuation (algebraMap L F ((b : L) - (a : L) ^ q)) < 1
+  rw [_root_.map_sub, map_pow, ← hab]
+  exact hg.valuation_sub_pow_lt_one (hu.isEquiv.le_one_iff_le_one.2 (u.valuation_le_one a))
+
 open FiniteField in
 /-- A Frobenius power fixing the extension field acts above with its exponent
 divided by the residue degree. -/
@@ -582,16 +593,9 @@ lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K 
     rw [FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
   -- On the residue field of L the restricted element is the identity.
   have fixed (x : k₁) : x ^ Nat.card k₀ ^ k = x := by
-    obtain ⟨a, rfl⟩ := (Ideal.Quotient.mk_surjective :
-      Function.Surjective (Ideal.Quotient.mk u.asIdeal)) x
-    have integral := hu.isEquiv.le_one_iff_le_one.2 (u.valuation_le_one a)
-    have near := hg.2 (algebraMap L F a.val) integral
-    rw [smul_algebraMap] at near
-    rw [card, ← map_pow]
-    apply Eq.symm
-    exact Ideal.Quotient.eq.2 <| (hu (a - a ^ ((u.below K).q ^ k))).1 (by
-      change A.valuation (algebraMap L F ((a : L) - (a : L) ^ ((u.below K).q ^ k))) < 1
-      simpa only [_root_.map_sub, map_pow] using near)
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective (I := u.asIdeal) x
+    rw [card, ← map_pow, eq_comm, Ideal.Quotient.eq]
+    exact hu.sub_pow_mem_asIdeal hg (by rw [smul_algebraMap])
   -- Relative Frobenius has order [k₁ : k₀].
   obtain ⟨m, rfl⟩ : u.asIdeal.inertiaDeg (𝓞 K) ∣ k := by
     rw [inertiaDeg_eq_of_isMaximal (u.below K).asIdeal u.asIdeal,
@@ -858,10 +862,10 @@ lemma ramification_in_tower (h : IsPlaceOver A v) (U : Subgroup Γ) [hU_open : F
       fun hx ⟨⟨g, hgU⟩, hgA⟩ ↦ hx ⟨⟨g, hgA⟩, hgU⟩⟩
   have h_res_eq : residueCard (fixedFieldOf (decompGroup U A)) A =
       residueCard (fixedFieldOf (V : Subgroup (decompGroup Γ A))) A :=
-    congrArg (fun F : Subfield Ω ↦ residueCard F A) h_field
+    congr(residueCard $h_field A)
   have h_ord_eq : ordRat (fixedFieldOf (decompGroup U A)) A =
       ordRat (fixedFieldOf (V : Subgroup (decompGroup Γ A))) A :=
-    congrArg (fun F : Subfield Ω ↦ ordRat F A) h_field
+    congr(ordRat $h_field A)
   have h_q : w.q = v.q ^ f := by
     rw [← hw.residueCard_fixedFieldOf_decompGroup U, h_res_eq, hq,
       h.residueCard_fixedFieldOf_decompGroup Γ]

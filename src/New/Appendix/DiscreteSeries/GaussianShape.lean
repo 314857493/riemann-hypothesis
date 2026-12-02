@@ -332,14 +332,14 @@ lemma flenstedJensen_div_exp_sub {y : Matrix n n ℂ} {θ : ℂ} {r : maxCompact
   rw [h_int, h_def, sub_div,
     mul_div_cancel_left₀ _ (ofReal_ne_zero.2 (kTypeNormSq_pos l.lowestKType).ne'), div_right_comm]
 
-/-- Let `δ T ≤ 10 ^ (-12)`, `T ≥ 1`, `0 ≤ N ≤ T`, `0 ≤ m ≤ exp (-Q / 2)` and
-`|r| ≤ 10 ^ 6 δ (q + Q + N)`, with `δ`, `q`, `Q` nonnegative. Then `m exp (-q) |exp r - 1|` is at
+/-- Let `δ T ≤ 10 ^ (-12)`, `T ≥ 1`, `N ≤ T`, `0 ≤ m ≤ exp (-Q / 2)` and
+`|r| ≤ 10 ^ 6 δ (q + Q + N)`, with `δ` and `q` nonnegative. Then `m exp (-q) |exp r - 1|` is at
 most `exp (-q) m / 10 + exp (-5100 T)`: either `r` is small, or `m exp (-q)` is. -/
 lemma mul_norm_exp_sub_one_le {m Q N : ℝ} {r : ℂ} (hT : 1 ≤ T) (hδ_nonneg : 0 ≤ δ)
-    (hδT : δ * T ≤ 1e-12) (hq : 0 ≤ q) (hQ : 0 ≤ Q) (hN_nonneg : 0 ≤ N) (hN : N ≤ T)
+    (hδT : δ * T ≤ 1e-12) (hq : 0 ≤ q) (hN : N ≤ T)
     (hm_nonneg : 0 ≤ m) (hm : m ≤ Real.exp (-(Q / 2))) (hr : ‖r‖ ≤ 10 ^ 6 * δ * (q + Q + N)) :
     m * Real.exp (-q) * ‖cexp r - 1‖ ≤ Real.exp (-q) / 10 * m + Real.exp (-(5100 * T)) := by
-  set s : ℝ := q + Q + N with hs
+  set s : ℝ := q + Q + N
   rcases le_total s (50000 * T) with h_small | h_large
   · have hr_small : ‖r‖ ≤ 1 / 20 := by linarith [mul_le_mul_of_nonneg_left h_small hδ_nonneg]
     calc m * Real.exp (-q) * ‖cexp r - 1‖ ≤ m * Real.exp (-q) * (2 * (1 / 20)) := by
@@ -347,7 +347,7 @@ lemma mul_norm_exp_sub_one_le {m Q N : ℝ} {r : ℂ} (hT : 1 ≤ T) (hδ_nonneg
       _ ≤ _ := by linarith [Real.exp_nonneg (-(5100 * T))]
   · have hδ_le : δ ≤ 1e-12 := (le_mul_of_one_le_right hδ_nonneg hT).trans hδT
     have hr_quarter : ‖r‖ ≤ s / 4 := by
-      linarith [mul_le_mul_of_nonneg_right hδ_le (show 0 ≤ s by positivity)]
+      linarith [mul_le_mul_of_nonneg_right hδ_le (show 0 ≤ s by linarith)]
     have h_exp : ‖cexp r - 1‖ ≤ Real.exp ‖r‖ - 1 := by
       simpa using r.norm_exp_sub_sum_le_exp_norm_sub_sum 1
     calc m * Real.exp (-q) * ‖cexp r - 1‖
@@ -375,7 +375,7 @@ lemma exists_norm_dsCoeff_div_cexp_sub_le [Nonempty n] (hl : l.HasLargeGap A)
   have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hg
   have hδ_le : δ ≤ 1e-12 := (le_mul_of_one_le_right hδ_nonneg hT).trans hδT
   set Z : Matrix n n ℂ := logOneAdd ((g : Matrix n n ℂ) - 1)
-  set q : ℝ := gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4 with hq
+  set q : ℝ := gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4
   have hq_nonneg : 0 ≤ q := by positivity
   refine ⟨Real.exp (-q), ⟨Real.exp_nonneg _, Real.exp_le_one_iff.2 (by linarith)⟩, ?_⟩
   -- Step 1: a mean over `K`, at a matrix `y` whose products of minors are known.
@@ -391,9 +391,8 @@ lemma exists_norm_dsCoeff_div_cexp_sub_le [Nonempty n] (hl : l.HasLargeGap A)
       ‖(‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1)‖ ≤
         Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 + Real.exp (-(5100 * T)) := by
     rw [norm_mul, Complex.norm_of_nonneg (by positivity)]
-    exact mul_norm_exp_sub_one_le hT hδ_nonneg hδT hq_nonneg (gapWeightedNormSq_nonneg _ _)
-      (sq_nonneg _) hT_card (sq_nonneg _) (norm_weightMinors_sq_le_exp l.lowestKType k)
-      (hr_le k)
+    exact mul_norm_exp_sub_one_le hT hδ_nonneg hδT hq_nonneg hT_card (sq_nonneg _)
+      (norm_weightMinors_sq_le_exp l.lowestKType k) (hr_le k)
   -- Integrate this bound, and use the lower bound for `l.lowestKType.kTypeNormSq`.
   have h_sq : Integrable (fun k : maxCompactU ε ↦
       Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2) (haarK ε) :=

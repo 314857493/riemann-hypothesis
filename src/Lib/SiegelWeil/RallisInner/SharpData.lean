@@ -257,8 +257,7 @@ the finite points integral at `S₀ᶜ`, with `mc` the vacuum coefficient. Then 
 volume of `[U(T)]` times `c` times the absolutely convergent integral of `⟨v, Ω(x) v⟩ ⟨y', R(x) z⟩`
 over the real points `x` of `U(S)`. Here `R` is right translation and
 `Ω(x) = realPairWeil γ γ' (x, 1)`, with `γ'` the weight of `b` and `γ` arbitrary. -/
-theorem IsSharp.petersson_lift_eq_integral {S₀ : Set (FinPlace E)} {F : 𝒮 (S.hom T)}
-    {J : Subgroup (Gf E n)} {c : ℂ} (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ]
+theorem IsSharp.petersson_lift_eq_integral (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ]
     (h_rank : 2 * card n < card m) (a : AutChar E) (γ : NumberField.InfinitePlace E → ℤ)
     (v : PairFock E s t) {y y' : G E s → ℂ} (hy : y ∈ S.rapidFunctions)
     (hy' : y' ∈ S.rapidFunctions) (hJ : HasLevel y J) :
@@ -582,7 +581,7 @@ variable {S : Space E n s} {T : Space E m t} {b : AutChar E} {J : Subgroup (Gf E
 
 /-- If `Ψ` is sharp for `J`, then at a place of `𝔪` every matrix in the support of the lift of `Ψ`
 to finite adelic vectors is primitive: integral with an integral left inverse. -/
-lemma SiegelWeil.IsSharpFn.isPrimitiveMatrix (hΨ : IsSharpFn S T b 𝔪 J Ψ) {w : FinPlace E}
+lemma SiegelWeil.IsSharpFn.isPrimitiveMatrix (hΨ : IsSharpFn S T b 𝔪 J Ψ)
     (hw : w ∈ 𝔪.places) {x : m × n → 𝔸f E} (hx : 𝔪.liftFn (Ψ ∘ vecToMatrix) x ≠ 0) :
     IsPrimitiveMatrix (LocInt w).toSubring ((vecToMatrix x).map (evalAt w)) := by
   obtain ⟨A, hA⟩ := hΨ.exists_mul_eq
@@ -791,6 +790,8 @@ lemma mem_localIntGL_unit_iff (g : GL Unit (LocField w)) :
   cases j
   simpa only [Matrix.det_unique] using hv.le
 
+variable {l : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
+
 /-- The vacuum coefficient in rank one at a split place `w`. Here `vacuumCoeff M b g = (b(det g) *
 finMultiplier g ^ M)⁻¹` is the factor by which `g` changes the matrix coefficient of a vacuum. Let
 `ν` have weight `l` and tame part `ψ`, trivial at `w` and `w̄`. Let `γ = ofSplitPlace (ϖ_w ^ z)` be
@@ -799,8 +800,7 @@ Write `υ` for the splitting character (`upsilonU1` on `U(1)`), and
 `ν̃(ϖ_u) = ν.baseChange.atUniformizer u` for the value of the base change of `ν`. Then
 `vacuumCoeff (2 k) (ν υ ^ k) γ` is `(ν̃(ϖ_u) / q_u ^ k) ^ |z|`, with `u = w̄` if `z ≥ 0` and `u = w`
 otherwise, where `q_u` is the norm of `u`. -/
-lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} (hν : ν.HasWeight l ψ) (hw : w.IsSplit)
+lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow (hν : ν.HasWeight l ψ) (hw : w.IsSplit)
     (hψ : ψ w = 1) (hψ_star : ψ (star w) = 1) (k : ℕ) (z : ℤ) :
     vacuumCoeff (2 * k) (ν * upsilonU1 ^ k)
         (ofSplitPlace hw (diagGL fun _ : Unit ↦ uniformizer w ^ z)) =
@@ -839,6 +839,50 @@ lemma vacuumCoeff_ofSplitPlace_uniformizer_zpow {l : InfinitePlace E → ℤ}
     simp [h_conj, mul_pow]
     field
 
+/-- Let `w` be a split place with conjugate `w̄`, let `ν` have weight `l` and tame part `ψ`, trivial
+at `w` and `w̄`, and let `k > 1`. For `z : ℤ` let `γ_z` be the unitary point with component
+`ϖ_w ^ z` at `w`, its conjugate inverse at `w̄` and `1` elsewhere, where `ϖ_w` is the uniformizer
+at `w`. Then `∑_z vacuumCoeff (2 k) (ν υ ^ k) γ_z` is the product over `u ∈ {w, w̄}` of
+`(1 - ε_u q_u ^ (-k)) / (1 - ν̃(ϖ_u)⁻¹ q_u ^ (-k))`. Here `υ` is the splitting character
+(`upsilonU1` on `U(1)`), `ε_u = placeSign u`, `q_u` is the norm of `u`, and
+`ν̃(ϖ_u) = ν.baseChange.atUniformizer u`. -/
+private lemma hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow {k : ℕ} (hν : ν.HasWeight l ψ)
+    (hw : w.IsSplit) (hψ : ψ w = 1) (hψ_star : ψ (star w) = 1) (hk : 1 < k) :
+    HasSum (fun z : ℤ ↦ vacuumCoeff (2 * k) (ν * upsilonU1 ^ k)
+        (ofSplitPlace hw (diagGL fun _ : Unit ↦ uniformizer w ^ z)))
+      ((1 - placeSign w / w.q ^ k) / (1 - (ν.baseChange.atUniformizer w)⁻¹ / w.q ^ k) *
+        ((1 - placeSign (star w) / (star w).q ^ k) /
+          (1 - (ν.baseChange.atUniformizer (star w))⁻¹ / (star w).q ^ k))) := by
+  -- The ratios of the two geometric series.
+  let ξ (u : FinPlace E) : ℂ := ν.baseChange.atUniformizer u / u.q ^ k
+  have norm_lt (u : FinPlace E) : ‖ξ u‖ < 1 := by simp [ξ, field, one_lt_pow₀, hk.ne_zero]
+  have geometric (u : FinPlace E) : HasSum (fun i : ℕ ↦ ξ u ^ i) (1 - ξ u)⁻¹ :=
+    hasSum_geometric_of_norm_lt_one (norm_lt u)
+  have at_star := hν.atUniformizer_star hψ hψ_star
+  have h_coeff (z : ℤ) : vacuumCoeff (2 * k) (ν * upsilonU1 ^ k)
+      (ofSplitPlace hw (diagGL fun _ : Unit ↦ uniformizer w ^ z)) =
+      ξ (star w) ^ z.toNat * ξ w ^ (-z).toNat :=
+    vacuumCoeff_ofSplitPlace_uniformizer_zpow hν hw hψ hψ_star k z
+  -- By `placeSign_factor_mul` the numerators multiply to `1 - x ^ 2` with `x = (w.q ^ k)⁻¹`,
+  -- and `x ^ 2` is the product of the two ratios.
+  have numerator : (1 - placeSign w / w.q ^ k) *
+      (1 - placeSign (star w) / (star w).q ^ k) = 1 - ξ (star w) * ξ w := by
+    have h_ne : ν.baseChange.atUniformizer w ≠ 0 := Units.ne_zero _
+    rw [mul_comm, q_star, div_eq_mul_inv, div_eq_mul_inv, placeSign_factor_mul hw]
+    simp [ξ, at_star, q_star, field]
+  have denominator : (1 - (ν.baseChange.atUniformizer w)⁻¹ / w.q ^ k) *
+      (1 - (ν.baseChange.atUniformizer (star w))⁻¹ / (star w).q ^ k) =
+      (1 - ξ (star w)) * (1 - ξ w) := by simp [ξ, at_star, q_star]
+  have sum_eq : (1 - ξ (star w) * ξ w) / ((1 - ξ (star w)) * (1 - ξ w)) =
+      (1 - ξ (star w))⁻¹ + (1 - ξ w)⁻¹ * ξ w := by
+    field_simp [fun u ↦ (isUnit_one_sub_of_norm_lt_one (norm_lt u)).ne_zero]
+    ring
+  rw [div_mul_div_comm, numerator, denominator, sum_eq, funext h_coeff]
+  -- The terms with `z ≥ 0` and those with `z < 0` form one geometric series each.
+  refine .of_nat_of_neg_add_one (by simpa using geometric (star w)) ?_
+  have h_toNat (i : ℕ) : (-1 + -(i : ℤ)).toNat = 0 := by omega
+  simpa [pow_succ, add_nonneg, h_toNat] using (geometric w).mul_right (ξ w)
+
 open scoped Classical in
 /-- Let `ν` have weight `l` and tame part `ψ`, trivial at the place `w` and at its conjugate `w̄`,
 and let `k > 1`.
@@ -850,8 +894,7 @@ Here `ε = placeSign` is the sign that is `1` when `u = ū` (inert or ramified),
 place and `1` for the other of a split pair `u ≠ ū` (fixed by a well-ordering); `υ` is the splitting
 character, `upsilonU1` its restriction to `U(1)`, and `localLevel Unit {w}` consists of the points
 integral at `w`. -/
-lemma exists_hasSum_vacuumCoeff_at_place {l : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} {k : ℕ} (hν : ν.HasWeight l ψ) (hψ : ψ w = 1)
+lemma exists_hasSum_vacuumCoeff_at_place {k : ℕ} (hν : ν.HasWeight l ψ) (hψ : ψ w = 1)
     (hψ_star : ψ (star w) = 1) (hk : 1 < k) :
     ∃ (ι : Type) (r : ι → supportedOn Unit {w}),
       (∀ g : Gf E Unit, ∃! γ : ι, (r γ).val⁻¹ * g ∈ localLevel Unit {w}) ∧
@@ -877,36 +920,9 @@ lemma exists_hasSum_vacuumCoeff_at_place {l : InfinitePlace E → ℤ}
   refine ⟨ℤ, r, fun g ↦ by
     simp [r, mem_localIntGL_unit_iff, localLevel, add_eq_zero_iff_eq_neg, -det_unique,
       GeneralLinearGroup.det_ne_zero], ?_⟩
-  -- The ratios of the two geometric series.
-  let ξ (u : FinPlace E) : ℂ := ν.baseChange.atUniformizer u / u.q ^ k
-  have norm_lt (u : FinPlace E) : ‖ξ u‖ < 1 := by simp [ξ, field, one_lt_pow₀, hk.ne_zero]
-  have geometric (u : FinPlace E) : HasSum (fun i : ℕ ↦ ξ u ^ i) (1 - ξ u)⁻¹ :=
-    hasSum_geometric_of_norm_lt_one (norm_lt u)
-  have at_star := hν.atUniformizer_star hψ hψ_star
-  have h_coeff (z : ℤ) : vacuumCoeff (2 * k) (ν * upsilonU1 ^ k) (r z).val =
-      ξ (star w) ^ z.toNat * ξ w ^ (-z).toNat :=
-    vacuumCoeff_ofSplitPlace_uniformizer_zpow hν hw hψ hψ_star k z
-  -- By `placeSign_factor_mul` the numerators multiply to `1 - x ^ 2` with `x = (w.q ^ k)⁻¹`,
-  -- and `x ^ 2` is the product of the two ratios.
-  have numerator : (1 - placeSign w / w.q ^ k) *
-      (1 - placeSign (star w) / (star w).q ^ k) = 1 - ξ (star w) * ξ w := by
-    have h_ne : ν.baseChange.atUniformizer w ≠ 0 := Units.ne_zero _
-    rw [mul_comm, q_star, div_eq_mul_inv, div_eq_mul_inv, placeSign_factor_mul hw]
-    simp [ξ, at_star, q_star, field]
-  have denominator : (1 - (ν.baseChange.atUniformizer w)⁻¹ / w.q ^ k) *
-      (1 - (ν.baseChange.atUniformizer (star w))⁻¹ / (star w).q ^ k) =
-      (1 - ξ (star w)) * (1 - ξ w) := by simp [ξ, at_star, q_star]
-  have sum_eq : (1 - ξ (star w) * ξ w) / ((1 - ξ (star w)) * (1 - ξ w)) =
-      (1 - ξ (star w))⁻¹ + (1 - ξ w)⁻¹ * ξ w := by
-    field_simp [fun u ↦ (isUnit_one_sub_of_norm_lt_one (norm_lt u)).ne_zero]
-    ring
-  rw [prod_pair (Ne.symm hw), div_mul_div_comm, numerator, denominator, sum_eq, funext h_coeff]
-  -- The terms with `z ≥ 0` and those with `z < 0` form one geometric series each.
-  refine .of_nat_of_neg_add_one (by simpa using geometric (star w)) ?_
-  have h_toNat (i : ℕ) : (-1 + -(i : ℤ)).toNat = 0 := by omega
-  simpa [pow_succ, add_nonneg, h_toNat] using (geometric w).mul_right (ξ w)
-
-variable {l : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
+  -- The sum over `ℤ` splits into two geometric series.
+  rw [prod_pair (Ne.symm hw)]
+  exact hasSum_vacuumCoeff_ofSplitPlace_uniformizer_zpow hν hw hψ hψ_star hk
 
 open scoped Classical in
 /-- The sum of the vacuum coefficients at one place of the real subfield. Let `ν` have weight `l`

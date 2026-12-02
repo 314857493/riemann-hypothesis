@@ -93,21 +93,21 @@ def swapFirstTwo : a ⊕ n ⊕ b ≃ n ⊕ a ⊕ b :=
   (sumAssoc a n b).symm.trans (((sumComm a n).sumCongr (Equiv.refl b)).trans (sumAssoc n a b))
 
 /-- A sum over matrices with rows `N ⊕ n` is a double sum over the two blocks of rows. -/
-lemma sum_eq_sum_fromRows (f : Matrix (N ⊕ n) a R → ℂ) :
+lemma sum_eq_sum_fromRows {M : Type*} [AddCommMonoid M] (f : Matrix (N ⊕ n) a R → M) :
     ∑ w : Matrix (N ⊕ n) a R, f w = ∑ y : Matrix N a R, ∑ z : Matrix n a R, f (fromRows y z) := by
   have h_bij : Bijective fun w : Matrix N a R × Matrix n a R ↦ fromRows w.1 w.2 :=
     ⟨fromRows_inj.uncurry, fun w ↦ ⟨(w.toRows₁, w.toRows₂), w.fromRows_toRows⟩⟩
   exact (h_bij.sum_comp f).symm.trans (sum_prod_type _)
 
 /-- A sum over matrices with columns `N ⊕ n` is a double sum over the two blocks of columns. -/
-lemma sum_eq_sum_fromCols (f : Matrix a (N ⊕ n) R → ℂ) :
+lemma sum_eq_sum_fromCols {M : Type*} [AddCommMonoid M] (f : Matrix a (N ⊕ n) R → M) :
     ∑ w : Matrix a (N ⊕ n) R, f w = ∑ z : Matrix a n R, ∑ y : Matrix a N R, f (fromCols y z) := by
   have h_bij : Bijective fun w : Matrix a N R × Matrix a n R ↦ fromCols w.1 w.2 :=
     ⟨fromCols_inj.uncurry, fun w ↦ ⟨(w.toCols₁, w.toCols₂), w.fromCols_toCols⟩⟩
   exact (h_bij.sum_comp f).symm.trans (sum_prod_type_right _)
 
 /-- A sum over `(N ⊕ n) × (a ⊕ b)` matrices is a fourfold sum over the blocks. -/
-lemma sum_eq_sum_fromBlocks (f : Matrix (N ⊕ n) (a ⊕ b) R → ℂ) :
+lemma sum_eq_sum_fromBlocks {M : Type*} [AddCommMonoid M] (f : Matrix (N ⊕ n) (a ⊕ b) R → M) :
     ∑ w : Matrix (N ⊕ n) (a ⊕ b) R, f w =
       ∑ B : Matrix N b R, ∑ A : Matrix N a R, ∑ D : Matrix n b R, ∑ C : Matrix n a R,
         f (fromBlocks A B C D) := by
@@ -140,8 +140,8 @@ lemma star_nextDatum [DecidableEq R] (p : Matrix n a R → ℂ) :
 
 /-- If `f g = χ (det g) v` for all invertible `g`, the sum of `χ⁻¹ (det u) f u` over all square
 matrices `u` is `v` times the order of the general linear group. -/
-lemma sum_inv_det_mul_eq_card_mul [DecidableEq R] (χ : MulChar R ℂ) {f : Matrix a a R → ℂ} {v : ℂ}
-    (hf : ∀ g : GL a R, f g.val = χ g.val.det * v) :
+lemma sum_inv_det_mul_eq_card_mul [DecidableEq R] {K : Type*} [Field K] (χ : MulChar R K)
+    {f : Matrix a a R → K} {v : K} (hf : ∀ g : GL a R, f g.val = χ g.val.det * v) :
     ∑ u : Matrix a a R, χ⁻¹ u.det * f u = Fintype.card (GL a R) * v := by
   have h_ne (g : GL a R) : χ g.val.det ≠ 0 := ((isUnits_det_units g).map χ).ne_zero
   calc _ = ∑ g : GL a R, χ⁻¹ g.val.det * f g.val := by

@@ -256,6 +256,19 @@ lemma ribetCocycles.mem_selmerModule [Fintype Y] {u : Y → AbsGal D →* Matrix
   ext
   simp [← hv]
 
+/-- For a conjugate self-dual representation `u` of twist `t`, a family `f : K → AbsGal D`, an
+index `j : K`, a natural number `i`, and a Galois element `g : AbsGal D`, duality expresses the
+trace of `u` at `withConjInv f (j, false) ^ i * g` as
+`cyclotomicInv ℓ D.E O (withConjInv f (j, false) ^ i * g) ^ (t - 1)` times the trace at
+`f j ^ i * (conjGal g)⁻¹`. -/
+private lemma IsConjSelfDual.trace_withConjInv_pow_mul {u : GalRep ℓ D.E n}
+    (hu : IsConjSelfDual t u) (f : K → AbsGal D) (j : K) (i : ℕ) (g : AbsGal D) :
+    (u (withConjInv f (j, false) ^ i * g)).val.trace =
+      cyclotomicInv ℓ D.E O (withConjInv f (j, false) ^ i * g) ^ (t - 1) •
+        (u (f j ^ i * (conjGal g)⁻¹)).val.trace := by
+  simpa [idOrConjInv, cyclotomicInv, trace_mul_comm _⁻¹, O.val.smul_def] using
+    hu.trace_conj ((f j)⁻¹ ^ i * conjGal g)
+
 /-- Let every `u x` be conjugate self-dual with twist `t`. Let `w j` be new places with tame
 generators `τ j` and elements `φ j` that fix the `ℓ ^ ν`-th roots of unity. Let `𝒥` be a trace
 ideal. Then `𝒥` is also a trace ideal for the doubled families `withConjInv τ`, `withConjInv φ`,
@@ -279,9 +292,8 @@ lemma isTraceIdeal_withConjInv (hw : IsTameGeneratorFamily ν w τ φ)
   let χ : AbsGal D →* O := cyclotomicInv ℓ D.E O
   have h_dual (f : K → AbsGal D) (i : ℕ) (x : Y) :
       (u x (withConjInv f k ^ i * g)).val.trace =
-        χ (withConjInv f k ^ i * g) ^ (t - 1) • (u x (f j ^ i * g')).val.trace := by
-    simpa [k, g', χ, idOrConjInv, cyclotomicInv, trace_mul_comm _⁻¹, O.val.smul_def] using
-      (hu x).trace_conj ((f j)⁻¹ ^ i * conjGal g)
+        χ (withConjInv f k ^ i * g) ^ (t - 1) • (u x (f j ^ i * g')).val.trace :=
+    (hu x).trace_withConjInv_pow_mul (O := O) f j i g
   obtain ⟨hχτ : χ (withConjInv τ k) = 1, hχφ⟩ := hw.cyclotomicInv_withConjInv_eq_one_and_dvd O k
   have h_cong : ∀ i : ℕ, ∃ a : ↑O, χ (withConjInv φ k) ^ i - 1 = ℓ ^ ν * a := hχφ
   choose d hd using h_cong

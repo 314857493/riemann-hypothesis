@@ -320,30 +320,31 @@ lemma isSchwartzVector_realBoxProd {ι ι₁ ι₂ : Type*} [Fintype ι] [Decida
 
 /-- Matrix inversion agrees, near a matrix `A₀` of nonzero determinant, with a function that is
 smooth on all matrices. -/
-lemma exists_contDiff_eventuallyEq_inv {A₀ : Matrix b b ℂ} (hdet : A₀.det ≠ 0) :
-    ∃ γ : Matrix b b ℂ → Matrix b b ℂ,
-      ContDiff ℝ ∞ γ ∧ γ =ᶠ[nhds A₀] fun A : Matrix b b ℂ ↦ A⁻¹ := by
+lemma exists_contDiff_eventuallyEq_inv {𝕜 : Type*} [RCLike 𝕜] {A₀ : Matrix b b 𝕜}
+    (hdet : A₀.det ≠ 0) :
+    ∃ γ : Matrix b b 𝕜 → Matrix b b 𝕜,
+      ContDiff ℝ ∞ γ ∧ γ =ᶠ[nhds A₀] fun A : Matrix b b 𝕜 ↦ A⁻¹ := by
   obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det A₀).2 hdet.isUnit
   apply exists_contDiff_eventuallyEq
   simp only [nonsing_inv_eq_ringInverse]
   -- Transport smoothness of ring inversion from the operator norm to the entrywise norm.
   open Norms.Operator in
   exact
-    let e : (b → b → ℂ) ≃L[ℝ] Matrix b b ℂ := .refl ..
-    let x : b → b → ℂ := (u : Matrix b b ℂ)
+    let e : (b → b → 𝕜) ≃L[ℝ] Matrix b b 𝕜 := .refl ..
+    let x : b → b → 𝕜 := (u : Matrix b b 𝕜)
     show ContDiffAt ℝ ω (e.symm ∘ Ring.inverse ∘ e) x from
       e.symm.contDiff.comp_contDiffAt x ((contDiffAt_ringInverse ℝ u).comp x e.contDiff.contDiffAt)
 
 /-- If `x * A` has an invertible Gram matrix for `J` and equals `g * x₀ * c` with `g` in the unitary
 group `U J`, then `x` has the same form `g * x₀ * c'`, and `c'` carries the Gram matrix of `x₀` to
 that of `x`. -/
-lemma exists_mul_mul_eq_and_gram_eq {J : Matrix m m ℂ} (g : U J) {x₀ x : Matrix m b ℂ}
-    {A c : Matrix b b ℂ}
-    (hc : (g : Matrix m m ℂ) * x₀ * c = x * A) (hdet : ((x * A)ᴴ * J * (x * A)).det ≠ 0) :
-    ∃ c' : Matrix b b ℂ,
-      (g : Matrix m m ℂ) * x₀ * c' = x ∧ c'ᴴ * (x₀ᴴ * J * x₀) * c' = xᴴ * J * x := by
+lemma exists_mul_mul_eq_and_gram_eq {K : Type*} [Field K] [StarRing K] {J : Matrix m m K}
+    (g : U J) {x₀ x : Matrix m b K} {A c : Matrix b b K}
+    (hc : (g : Matrix m m K) * x₀ * c = x * A) (hdet : ((x * A)ᴴ * J * (x * A)).det ≠ 0) :
+    ∃ c' : Matrix b b K,
+      (g : Matrix m m K) * x₀ * c' = x ∧ c'ᴴ * (x₀ᴴ * J * x₀) * c' = xᴴ * J * x := by
   rw [gram_mul, det_mul] at hdet
-  have hx : (g : Matrix m m ℂ) * x₀ * (c * A⁻¹) = x := by
+  have hx : (g : Matrix m m K) * x₀ * (c * A⁻¹) = x := by
     rw [← Matrix.mul_assoc, hc, Matrix.mul_assoc,
       mul_nonsing_inv _ (isUnit_iff_ne_zero.2 (right_ne_zero_of_mul hdet)), Matrix.mul_one]
   exact ⟨c * A⁻¹, hx, by conv_rhs => rw [← hx, gram_mul, U.gram_invariant]⟩

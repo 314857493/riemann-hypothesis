@@ -59,18 +59,23 @@ abstract algebraic varieties, Invent. Math. 123 (1996), §§4–6.
 
 @[expose] public section
 
-open CategoryTheory Function CommAlgCat New.Variety CutsOutLocus IsCoordsWithUnit projSpace
+namespace New.Variety
+
+open CategoryTheory Function CommAlgCat CutsOutLocus IsCoordsWithUnit projSpace
   MvPolynomial Finset RingHom Fin CommAlg IsLocalization Away Field Submodule Algebra Ideal
   EtaleChart CartesianMonoidalCategory MonoidalCategory
 
 attribute [local instance] FractionRing.liftAlgebra FormallyEtale.of_isSeparable
 
+variable {k : Type} {R : CommRingCat} {Y : Over (AlgebraicGeometry.Spec R)} {d n : ℕ} {ι F : Type}
+  {L : LineBundle Y.left ι}
+
+variable (L) in
 /-- The chart `c` with coordinates `w`, embedded in a field by `κ`, is a generic point of the
 component of the `k`-point `z` (coordinates `v`), with a Noether normalisation `Λ` of `κ ∘ w`. -/
-structure New.Variety.IsGenericChart {k : Type} [Field k] {R : CommRingCat} [Algebra R k]
-    {Y : Over (AlgebraicGeometry.Spec R)} {d : ℕ} {ι : Type} [Finite ι] (L : LineBundle Y.left ι)
-    (z : PointsIn Y (of k k)) (c : EtaleChart d (algPointsOf k R Y)) {F : Type} [Field F]
-    [Algebra k F] (κ : c.coordRing ⟶ of k F) (w : ι → c.coordRing) {n : ℕ}
+structure IsGenericChart [Field k] [Algebra R k] [Finite ι]
+    (z : PointsIn Y (of k k)) (c : EtaleChart d (algPointsOf k R Y)) [Field F]
+    [Algebra k F] (κ : c.coordRing ⟶ of k F) (w : ι → c.coordRing)
     (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1) (v : ι → k) : Prop where
   /-- `κ` is injective. -/
   injective : Function.Injective κ
@@ -88,7 +93,7 @@ structure New.Variety.IsGenericChart {k : Type} [Field k] {R : CommRingCat} [Alg
 /-- In a reduced `k`-algebra `A` of finite type, below the kernel of a point `ζ : A →ₐ[k] k` lies
 a minimal prime `q` that is the annihilator of an element `γ`. Its residue map `ψ` has kernel
 inside `ker ζ`, kills exactly the `x` with `x * γ = 0`, and does not kill `γ`. -/
-private lemma New.Variety.exists_residueField_algHom_ker_le {k A : Type} [Field k] [CommRing A]
+private lemma exists_residueField_algHom_ker_le {A : Type} [Field k] [CommRing A]
     [Algebra k A] [Algebra.FiniteType k A] [IsReduced A] (ζ : A →ₐ[k] k) :
     ∃ (q : Ideal A) (_ : q.IsPrime) (γ : A) (ψ : A →ₐ[k] q.ResidueField),
       ker ψ ≤ ker ζ ∧ (∀ x : A, ψ x = 0 ↔ x * γ = 0) ∧ ψ γ ≠ 0 := by
@@ -104,6 +109,7 @@ private lemma New.Variety.exists_residueField_algHom_ker_le {k A : Type} [Field 
   refine ⟨q, h_q_prime, γ, ψ, hψ ▸ hζ, hψ_iff, ?_⟩
   simpa [hψ_iff, ← sq] using hψ_iff 1
 
+variable (L) in
 /-- Let `k` be a field of characteristic zero and an `R`-algebra, and let `Y` be a scheme over
 `Spec R` with an atlas of dimension `d` on its points (`HasAtlas`), projectively embedded by the
 line bundle `L` with sections indexed by the finite type `ι` (`IsProjEmbedding`, which includes
@@ -112,10 +118,9 @@ extension `F` of `k` with a map `κ : c.coordRing ⟶ F`, coordinates `w : ι �
 forms `Λ 0`, …, `Λ n` over `k` in the variables `ι` and coordinates `v : ι → k` of `z` with
 `IsGenericChart L z c κ w Λ v`: the map `κ` is a generic point of a component of `Y` containing
 `z`, and `Λ` is a Noether normalisation of `κ ∘ w`. -/
-lemma New.Variety.exists_generic_chart {k : Type} [Field k] [CharZero k] {R : CommRingCat}
-    [Algebra R.carrier k] {Y : Over (AlgebraicGeometry.Spec R)} {d : ℕ}
-    [HasAtlas d (algPointsOf k R Y)] {ι : Type} [Finite ι] (L : LineBundle Y.left ι)
-    [Fact (L.IsProjEmbedding Y.hom)] (z : PointsIn Y (of k k)) :
+lemma exists_generic_chart [Field k] [CharZero k] [Algebra R.carrier k]
+    [HasAtlas d (algPointsOf k R Y)] [Finite ι] [Fact (L.IsProjEmbedding Y.hom)]
+    (z : PointsIn Y (of k k)) :
     ∃ (c : EtaleChart d (algPointsOf k R Y)) (F : Type) (_ : Field F) (_ : Algebra k F)
       (κ : c.coordRing ⟶ of k F) (w : ι → c.coordRing) (n : ℕ)
         (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1)
@@ -162,8 +167,8 @@ lemma New.Variety.exists_generic_chart {k : Type} [Field k] [CharZero k] {R : Co
 
 /-- If `Λ` is a Noether normalisation of the image of `w` in a field and `Λ 0` is `1` at `w`, then
 the values of `Λ 1`, …, `Λ n` at `w` are algebraically independent. -/
-lemma New.Variety.injective_aeval_of_isNoetherNormalization {k A F ι : Type} [Field k] [CommRing A]
-    [Algebra k A] [Field F] [Algebra k F] (κ : A →ₐ[k] F) {w : ι → A} {n : ℕ}
+lemma injective_aeval_of_isNoetherNormalization {A : Type} [Field k] [CommRing A]
+    [Algebra k A] [Field F] [Algebra k F] (κ : A →ₐ[k] F) {w : ι → A}
     {Λ : Fin (n + 1) → homogeneousSubmodule ι k 1} (hw₁ : evalForms Λ w 0 = 1)
     (hΛ : IsNoetherNormalization Λ (κ ∘ w)) :
     Function.Injective (aeval (R := k) (evalForms Λ w ∘ succ)) := by
@@ -189,10 +194,9 @@ lemma New.Variety.injective_aeval_of_isNoetherNormalization {k A F ι : Type} [F
 constant term. If an open `V` contains `η`, then for some `q`, every field point `x` of `Y` lies in
 `V` when its `L`-coordinates `v` lie on the cone of `κ ∘ w` (homogeneous polynomials vanishing at
 `κ ∘ w` vanish at `v`) and satisfy `Λ v = [1 : q]`. -/
-lemma New.Variety.exists_fiber_mem_of_isOpenSubfunctor {k : Type} [Field k] [CharZero k]
-    {R : CommRingCat} [Algebra R.carrier k] {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type}
-    [Finite ι] {L : LineBundle Y.left ι} [Fact (L.IsProjEmbedding Y.hom)] {A : CommAlg k} {F : Type}
-    [Field F] [Algebra k F] {κ : A ⟶ of k F} (hκ : Function.Injective κ) {w : ι → A} {n : ℕ}
+lemma exists_fiber_mem_of_isOpenSubfunctor [Field k] [CharZero k] [Algebra R.carrier k]
+    [Finite ι] [Fact (L.IsProjEmbedding Y.hom)] {A : CommAlg k} [Field F] [Algebra k F]
+    {κ : A ⟶ of k F} (hκ : Function.Injective κ) {w : ι → A}
     {Λ : Fin (n + 1) → homogeneousSubmodule ι k 1} (hw₁ : evalForms Λ w 0 = 1)
     (h_root : ∀ r : A, r ≠ 0 → ∃ P : Polynomial (MvPolynomial (Fin n) k),
       P.coeff 0 ≠ 0 ∧ P.eval₂ (aeval (R := k) (evalForms Λ w ∘ succ)).toRingHom r = 0)
@@ -231,13 +235,10 @@ lemma New.Variety.exists_fiber_mem_of_isOpenSubfunctor {k : Type} [Field k] [Cha
 /-- Let `w` be coordinates, with a unit entry, of the point of the chart `c`, and `κ` a map of its
 ring to a field. The values `κ r` lie in any intermediate field `M` that contains every `κ (w i)`:
 the point of `c` over the field comes from a point of `c` over `M`. -/
-lemma New.Variety.EtaleChart.apply_mem_of_coords_mem {k : Type} [Field k] {R : CommRingCat}
-    [Algebra R.carrier k] {Y : Over (AlgebraicGeometry.Spec R)} {d : ℕ} {ι : Type} [Finite ι]
-    {L : LineBundle Y.left ι} [Fact (L.IsProjEmbedding Y.hom)]
-    (c : EtaleChart d (algPointsOf k R Y)) {F : Type} [Field F] [Algebra k F]
-      {κ : c.coordRing ⟶ of k F}
-    {w : ι → c.coordRing} (hw : IsCoordsWithUnit L c.point w) (M : IntermediateField k F)
-    (h_mem : ∀ i : ι, κ (w i) ∈ M) (r : c.coordRing) : κ r ∈ M := by
+lemma EtaleChart.apply_mem_of_coords_mem [Field k] [Algebra R.carrier k] [Finite ι]
+    [Fact (L.IsProjEmbedding Y.hom)] (c : EtaleChart d (algPointsOf k R Y)) [Field F] [Algebra k F]
+    {κ : c.coordRing ⟶ of k F} {w : ι → c.coordRing} (hw : IsCoordsWithUnit L c.point w)
+    (M : IntermediateField k F) (h_mem : ∀ i : ι, κ (w i) ∈ M) (r : c.coordRing) : κ r ∈ M := by
   have hg : IsCoordsWithUnit L (PointsIn.map κ c.point) (κ ∘ w) := hw.comp κ
   -- Where a polynomial `b`, non-zero at `κ ∘ w`, is a unit, the cone gives points of `c`.
   obtain ⟨b, hb, h_lift⟩ := hg.exists_mem_open_of_isUnit c.isOpenSubfunctor ⟨_, rfl⟩
@@ -255,13 +256,12 @@ lemma New.Variety.EtaleChart.apply_mem_of_coords_mem {k : Type} [Field k] {R : C
   rw [← hφκ]
   exact (φ.hom' r).prop
 
+variable (L) in
 /-- `U` is an étale projection chart for `Λ` on the cone of `g`: its étale coordinates are the
 values of `Λ 1`, …, `Λ n`, and it contains the field points of the cone over `[1 : q]`. -/
-structure New.Variety.IsEtaleProjection {k : Type} [Field k] {R : CommRingCat} [Algebra R k]
-    {Y : Over (AlgebraicGeometry.Spec R)} {ι : Type} [Finite ι] (L : LineBundle Y.left ι)
-    {F : Type} [Field F] [Algebra k F] (g : ι → F) {n : ℕ}
-    (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1) (U : EtaleChart n (algPointsOf k R Y))
-    (w' : ι → U.coordRing) (q : Fin n → k) : Prop where
+structure IsEtaleProjection [Field k] [Algebra R k] [Finite ι] [Field F] [Algebra k F]
+    (g : ι → F) (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1)
+    (U : EtaleChart n (algPointsOf k R Y)) (w' : ι → U.coordRing) (q : Fin n → k) : Prop where
   /-- `w'` are homogeneous coordinates of the point of `U`, with a unit entry. -/
   isCoordsWithUnit : IsCoordsWithUnit L U.point w'
   /-- `w'` lies on the cone cut out by the homogeneous equations of `g`. -/
@@ -283,12 +283,9 @@ entry a unit, and let `Λ` be a Noether normalisation of `κ ∘ w` with `Λ 0` 
 `n = d`, and there is an `n`-dimensional chart `U` whose étale coordinates are the values of `Λ 1`,
 …, `Λ n` (at coordinates `w'` of its point) and which contains the field points of the cone of
 `κ ∘ w` over some point `[1 : q]` (`IsEtaleProjection`). -/
-lemma New.Variety.exists_etale_projection {k : Type} [Field k] [CharZero k] {R : CommRingCat}
-    [Algebra R k] {Y : Over (AlgebraicGeometry.Spec R)} {d : ℕ} {ι : Type} [Finite ι]
-    {L : LineBundle Y.left ι} [Fact (L.IsProjEmbedding Y.hom)]
-    (c : EtaleChart d (algPointsOf k R Y)) {F : Type} [Field F] [Algebra k F]
-    {κ : c.coordRing ⟶ of k F}
-    {w : ι → c.coordRing} {n : ℕ} {Λ : Fin (n + 1) → homogeneousSubmodule ι k 1}
+lemma exists_etale_projection [Field k] [CharZero k] [Algebra R k] [Finite ι]
+    [Fact (L.IsProjEmbedding Y.hom)] (c : EtaleChart d (algPointsOf k R Y)) [Field F] [Algebra k F]
+    {κ : c.coordRing ⟶ of k F} {w : ι → c.coordRing} {Λ : Fin (n + 1) → homogeneousSubmodule ι k 1}
     (hκ : Function.Injective κ) (hw : IsCoordsWithUnit L c.point w) (hw₁ : evalForms Λ w 0 = 1)
     (hΛ : IsNoetherNormalization Λ (κ ∘ w)) :
     n = d ∧ ∃ (U : EtaleChart n (algPointsOf k R Y)) (w' : ι → U.coordRing) (q : Fin n → k),
@@ -356,11 +353,9 @@ lemma New.Variety.exists_etale_projection {k : Type} [Field k] [CharZero k] {R :
 field, `k` algebraically closed. Let `z₀` be a `k`-point with coordinates `v₀` on the cone of `g`,
 and `y` a `k`-point whose image over a non-zero `k`-algebra `K` has coordinates `v` on that cone.
 Then `y` and `z₀` have the same class, since global functions are constant on the cone. -/
-lemma New.Variety.pointClass_eq_of_isHomogeneousSolution {k : Type} [Field k] [CharZero k]
-    [IsAlgClosed k]
-    {R : CommRingCat} [Algebra R.carrier k] {Y : Over (AlgebraicGeometry.Spec R)} {d : ℕ}
-    [HasAtlas d (algPointsOf k R Y)] {ι : Type} [Finite ι] {L : LineBundle Y.left ι}
-    [Fact (L.IsProjEmbedding Y.hom)] {F : Type} [Field F] [Algebra k F] {η : PointsIn Y (of k F)}
+lemma pointClass_eq_of_isHomogeneousSolution [Field k] [CharZero k] [IsAlgClosed k]
+    [Algebra R.carrier k] [HasAtlas d (algPointsOf k R Y)] [Finite ι]
+    [Fact (L.IsProjEmbedding Y.hom)] [Field F] [Algebra k F] {η : PointsIn Y (of k F)}
     {g : ι → F} (hg : IsCoordsWithUnit L η g) {z₀ : PointsIn Y (of k k)} {v₀ : ι → k}
     (hz₀ : IsCoordsWithUnit L z₀ v₀) (hv₀ : CutsOutLocus.IsHomogeneousSolution k g v₀)
     {K : CommAlg k} [Nontrivial K] {y : PointsIn Y (of k k)} {v : ι → K}
@@ -384,10 +379,9 @@ lemma New.Variety.pointClass_eq_of_isHomogeneousSolution {k : Type} [Field k] [C
 the pairs `(x, [Λ(v)])` where `v` are coordinates of `x` with a unit entry and the values `Λ(v)`
 generate the unit ideal (`hΓ`). If the first projection `Γ → Y` is a monomorphism, then `Γ` is
 covered by charts of the dimension `d` of `Y`. -/
-lemma New.Variety.isChartCovered_graph_projection {k : Type} [Field k]
-    {R : CommRingCat} [Algebra R.carrier k] {Y : Over (AlgebraicGeometry.Spec R)} {d n : ℕ}
-    [HasAtlas d (algPointsOf k R Y)] {ι : Type} {L : LineBundle Y.left ι}
-    [Fact (L.IsProjEmbedding Y.hom)] {Λ : Fin (n + 1) → homogeneousSubmodule ι k 1}
+lemma isChartCovered_graph_projection [Field k] [Algebra R.carrier k]
+    [HasAtlas d (algPointsOf k R Y)] [Fact (L.IsProjEmbedding Y.hom)]
+    {Λ : Fin (n + 1) → homogeneousSubmodule ι k 1}
     {Γ : Subfunctor (algPointsOf k R Y ⊗ projSpace k n)}
     (hΓ : ∀ (A : CommAlg k) (x : (algPointsOf k R Y ⊗ projSpace k n).obj A),
       x ∈ Γ.obj A ↔
@@ -417,8 +411,7 @@ lemma New.Variety.isChartCovered_graph_projection {k : Type} [Field k]
 /-- Let `u` and `u'` be maps to a separated `X` and `V` an open subfunctor of `W`. The points `x` of
 `W` whose values in fields lie in `V` wherever `u` and `u'` agree (the `fieldLocus` of this
 condition: points all of whose images in fields satisfy it) form an open subfunctor. -/
-lemma New.Variety.isOpenSubfunctor_fieldLocus_eq_imp_mem {k : Type} [CommRing k]
-    {W X : CommAlg k ⥤ Type 1}
+lemma isOpenSubfunctor_fieldLocus_eq_imp_mem [CommRing k] {W X : CommAlg k ⥤ Type 1}
     [IsSeparatedFunctor X] (u u' : W ⟶ X) {V : Subfunctor W} (hV : IsOpenSubfunctor V) :
     IsOpenSubfunctor
       (fieldLocus fun (K : CommAlg k) (x : W.obj K) ↦ u.app K x = u'.app K x → x ∈ V.obj K) := by
@@ -436,10 +429,9 @@ lemma New.Variety.isOpenSubfunctor_fieldLocus_eq_imp_mem {k : Type} [CommRing k]
 /-- A point `x` with coordinates `v` on the cone of `g`, the coordinates of a field point `η`,
 avoids the `k`-points of `T` whose class differs from that of `z₀`, if `z₀` has coordinates `v₀` on
 that cone: no value of `x` in a field comes from such a point. -/
-lemma New.Variety.mem_offPoints_of_isHomogeneousSolution {k : Type} [Field k] [CharZero k]
-    [IsAlgClosed k] {R : CommRingCat} [Algebra R.carrier k] {Y : Over (AlgebraicGeometry.Spec R)}
-    {d : ℕ} [HasAtlas d (algPointsOf k R Y)] {ι : Type} [Finite ι] {L : LineBundle Y.left ι}
-    [Fact (L.IsProjEmbedding Y.hom)] {F : Type} [Field F] [Algebra k F] {η : PointsIn Y (of k F)}
+lemma mem_offPoints_of_isHomogeneousSolution [Field k] [CharZero k] [IsAlgClosed k]
+    [Algebra R.carrier k] [HasAtlas d (algPointsOf k R Y)] [Finite ι]
+    [Fact (L.IsProjEmbedding Y.hom)] [Field F] [Algebra k F] {η : PointsIn Y (of k F)}
     {g : ι → F} (hg : IsCoordsWithUnit L η g) {z₀ : PointsIn Y (of k k)} {v₀ : ι → k}
     (hz₀ : IsCoordsWithUnit L z₀ v₀) (hv₀ : CutsOutLocus.IsHomogeneousSolution k g v₀)
     {A : CommAlg k} {x : PointsIn Y A} {v : ι → A} (hx : IsCoordsWithUnit L x v)
@@ -455,7 +447,7 @@ lemma New.Variety.mem_offPoints_of_isHomogeneousSolution {k : Type} [Field k] [C
 /-- Pull-back along a map `u` injective on points sends the class of `x` to the sum of the classes
 of the points of `s`, if `u` sends the points of `s` to `x` and every field point over `x` comes
 from a point of `s`. -/
-lemma New.Variety.map_pointClass_eq_sum_of_injective {k : Type} [Field k] [CharZero k] {d : ℕ}
+lemma map_pointClass_eq_sum_of_injective [Field k] [CharZero k]
     {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W] [IsChartCovered d W] [HasAtlas d X]
     (x : X.obj (of k k)) (u : W ⟶ X) (hu : ∀ A : CommAlg k, Function.Injective (u.app A))
     (s : Finset (W.obj (of k k))) (hs_mem : ∀ y ∈ s, u.app (of k k) y = (constMap x).app (of k k) y)
@@ -469,7 +461,7 @@ lemma New.Variety.map_pointClass_eq_sum_of_injective {k : Type} [Field k] [CharZ
 
 /-- Pull-back along a map `u` that is injective on points sends the class of the image `u y` of a
 `k`-point `y` to the class of `y`. -/
-lemma New.Variety.map_pointClass_app_of_injective {k : Type} [Field k] [CharZero k] {d : ℕ}
+lemma map_pointClass_app_of_injective [Field k] [CharZero k]
     {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W] [IsChartCovered d W] [HasAtlas d X]
     (u : W ⟶ X) (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (y : W.obj (of k k)) :
     HodgeH.map (freeAb.map u) (pointClass d (u.app (of k k) y)) = pointClass d y := by
@@ -484,7 +476,7 @@ lemma New.Variety.map_pointClass_app_of_injective {k : Type} [Field k] [CharZero
 
 /-- Pull-back along a map `u` that is injective on points kills the class of a `k`-point `z` over
 which `u` has no field point. -/
-lemma New.Variety.map_pointClass_eq_zero_of_injective {k : Type} [Field k] [CharZero k] {d : ℕ}
+lemma map_pointClass_eq_zero_of_injective [Field k] [CharZero k]
     {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W] [IsChartCovered d W] [HasAtlas d X]
     (u : W ⟶ X) (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (z : X.obj (of k k))
     (h_none : ∀ K : CommAlg k, IsField K → ∀ y : W.obj K, u.app K y ≠ (constMap z).app K y) :
@@ -496,9 +488,8 @@ lemma New.Variety.map_pointClass_eq_zero_of_injective {k : Type} [Field k] [Char
 space `ℙⁿ` such that pull-back along `proj` is injective on the `genericCoeff` classes of degree
 `n + n` (`h_inj`). If the fibre of `proj` over a `k`-point `Q` is a finite reduced set `t` of points
 whose classes all equal `c`, then the Hodge–Tate map does not kill `c`. -/
-lemma New.Variety.hodgeTateMap_ne_zero_of_isCoincidenceSet {p : ℕ} {k : Type} [Field k]
-    [EmbeddedInQpBar p k] {n : ℕ} {O : CommAlg k ⥤ Type 1} [IsSeparatedFunctor O]
-    [IsChartCovered n O] (proj : O ⟶ projSpace k n)
+lemma hodgeTateMap_ne_zero_of_isCoincidenceSet {p : ℕ} [Field k] [EmbeddedInQpBar p k]
+    {O : CommAlg k ⥤ Type 1} [IsSeparatedFunctor O] [IsChartCovered n O] (proj : O ⟶ projSpace k n)
     (h_inj : Function.Injective
       (H.map genericCoeff (genericOver.whiskerLeft (freeAb.map proj)) (n + n)))
     (Q : (projSpace k n).obj (of k k)) (t : Finset (O.obj (of k k)))
@@ -519,13 +510,14 @@ lemma New.Variety.hodgeTateMap_ne_zero_of_isCoincidenceSet {p : ℕ} {k : Type} 
   exact hodgeTateMap_pointClass_ne_zero Q (by rw [hη, hη₀, map_zero])
 
 /-- A functor with a map `j` to a separated functor `X` that is injective on points is separated. -/
-lemma New.Variety.isSeparatedFunctor_of_injective {k : Type} [CommRing k] {W X : CommAlg k ⥤ Type 1}
+lemma isSeparatedFunctor_of_injective [CommRing k] {W X : CommAlg k ⥤ Type 1}
     [hX : IsSeparatedFunctor X] (j : W ⟶ X) (hj : ∀ A : CommAlg k, Function.Injective (j.app A)) :
     IsSeparatedFunctor W :=
   ⟨fun A y y' ↦ by
     simpa only [← (hj _).eq_iff, j.naturality_apply] using
       hX.exists_ideal A (j.app A y) (j.app A y')⟩
 
+variable (L) in
 /-- Let `k` be algebraically closed of characteristic zero with an embedding in Q̄_p, and let `Y` be
 a scheme over Spec `R`, embedded in projective space by `L` and having an atlas of étale charts of
 dimension `d`. Let `pointClass d z` denote the class of a `k`-point `z` of `Y` in degree-`d` Hodge
@@ -533,9 +525,8 @@ cohomology. Then for a `k`-point `z₀` and a finite set `T` of `k`-points, ther
 from `k`-algebras to sets and a map `j : W ⟶ Y` with two properties: pull-back along `j` kills the
 class of every point of `T` whose class differs from that of `z₀`, and the Hodge–Tate map
 `hodgeTateMap d` does not kill the pull-back of the class of `z₀`. -/
-lemma New.Variety.exists_map_separating_class {p : ℕ} {k : Type} [Field k] [EmbeddedInQpBar p k]
-    [IsAlgClosed k] {R : CommRingCat} [Algebra R.carrier k] {Y : Over (AlgebraicGeometry.Spec R)}
-    {d : ℕ} [HasAtlas d (algPointsOf k R Y)] {ι : Type} [Finite ι] (L : LineBundle Y.left ι)
+lemma exists_map_separating_class {p : ℕ} [Field k] [EmbeddedInQpBar p k] [IsAlgClosed k]
+    [Algebra R.carrier k] [HasAtlas d (algPointsOf k R Y)] [Finite ι]
     [Fact (L.IsProjEmbedding Y.hom)] (z₀ : PointsIn Y (of k k)) {T : Set (PointsIn Y (of k k))}
     (hT : T.Finite) :
     ∃ (W : CommAlg k ⥤ Type 1) (j : W ⟶ algPointsOf k R Y),
@@ -638,10 +629,8 @@ lemma New.Variety.exists_map_separating_class {p : ℕ} {k : Type} [Field k] [Em
 /-- Let `k` be an algebraically closed field with a map to `Q̄_p` and `Y` a projectively embedded
 scheme over `R` whose points in `k`-algebras have an atlas of dimension `d`. Then the Hodge–Tate
 map of weight `d` sends the distinct classes of `k`-points to linearly independent elements. -/
-lemma New.Variety.linearIndepOn_hodgeTateMap_pointClass {p : ℕ} {k : Type} [Field k]
-    [EmbeddedInQpBar p k] [IsAlgClosed k] {R : CommRingCat} [Algebra R.carrier k]
-    {Y : Over (AlgebraicGeometry.Spec R)} {d : ℕ} [hX : HasAtlas d (algPointsOf k R Y)]
-    (hE : HasProjEmbedding Y.hom) :
+lemma linearIndepOn_hodgeTateMap_pointClass {p : ℕ} [Field k] [EmbeddedInQpBar p k] [IsAlgClosed k]
+    [Algebra R.carrier k] [hX : HasAtlas d (algPointsOf k R Y)] (hE : HasProjEmbedding Y.hom) :
     LinearIndepOn k (hodgeTateMap d) (Set.range (pointClass (X := algPointsOf k R Y) d)) := by
   obtain @⟨ι, L, h_finite, hL⟩ := hE
   have h_fact : Fact (L.IsProjEmbedding Y.hom) := ⟨hL⟩
@@ -656,3 +645,5 @@ lemma New.Variety.linearIndepOn_hodgeTateMap_pointClass {p : ℕ} {k : Type} [Fi
   have h_pull : PairH.map (freeAb.map j) (hodgeTateMap d (pointClass d z)) = 0 := by
     simp [← h_sum, ← hodgeTateMap_map, h_zero]
   exact h_ne ((hodgeTateMap_map ..).trans h_pull)
+
+end New.Variety

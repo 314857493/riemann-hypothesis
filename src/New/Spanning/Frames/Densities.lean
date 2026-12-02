@@ -84,21 +84,23 @@ structure Place.IsBessel (η : Aˣ) : Prop extends IsBoundedMeasurable W where
   ψ(η · `simpleRootSum u`). -/
   map_unipotent_mul : ∀ u ∈ T.besselU, ∀ x : T.G, W (u * x) = ψ (η * simpleRootSum u) • W x
 
+namespace PlaceData
+
 /-- W is a cut Bessel function for the place datum: Bessel of frequency `F.levelUnit⁻¹`, and zero at
 x unless ux lies in the box `F.boxSet` for some u in 𝖴 = `T.besselU`. -/
-structure PlaceData.IsCut : Prop extends P.IsBessel W F.levelUnit⁻¹ where
+structure IsCut : Prop extends P.IsBessel W F.levelUnit⁻¹ where
   /-- W vanishes off the translates of the box `F.boxSet` by the Bessel unipotent group. -/
   exists_mul_mem_box : ∀ {x : T.G}, W x ≠ 0 → ∃ u ∈ T.besselU, u * x ∈ F.boxSet
 
 /-- The squared L² norm of the correlation ⟪W x, W y⟫ for the measure `F.quotientMeasureFrom 0` in
 both variables, which stands for integration over 𝖴∖G. -/
-def PlaceData.pairingNormSq : ℝ≥0∞ :=
+def pairingNormSq : ℝ≥0∞ :=
   ∫⁻ x : T.G, ∫⁻ y : T.G, ‖⟪W x, W y⟫_ℂ‖ₑ ^ 2 ∂F.quotientMeasureFrom 0 ∂F.quotientMeasureFrom 0
 
 /-- At the position `x`: the correlation from floor `j` on (`F.partialCorrelation j`) of the kernel
 ⟨W y, W y'⟩ at the points `g`, `g x`, times the conjugate of that of the kernel ⟨W y, W (d y')⟩ at
 `w⁻¹ g`, `w⁻¹ g x`. -/
-def PlaceData.partialCorrelationProduct (d w g : T.G) : ℂ :=
+def partialCorrelationProduct (d w g : T.G) : ℂ :=
   F.partialCorrelation j (frameCorrelation W 1) g (g * x) *
     conj (F.partialCorrelation j (frameCorrelation W d) (w⁻¹ * g) (w⁻¹ * g * x))
 
@@ -106,7 +108,7 @@ def PlaceData.partialCorrelationProduct (d w g : T.G) : ℂ :=
 conj(k'(τw_p⁻¹g, τw_p⁻¹gx)) dθ_j(τ) dθ_j(σ). Here θ_j = `F.floorMeasure j`, w_p = `weylElem j p`,
 and k, k' are the correlations from floor j + 1 on of
 `New.Floors.PlaceData.partialCorrelationProduct` for the twist `weylRatio j p q`. -/
-def PlaceData.formIntegrand (ω : T.G → ℂ) (g : T.G) : ℂ :=
+def formIntegrand (ω : T.G → ℂ) (g : T.G) : ℂ :=
   ∫ σ : T.G, ∫ τ : T.G, ω (σ * τ⁻¹) *
     F.partialCorrelationProduct (j + 1) W x (weylRatio j p q) (σ * weylElem j p * τ⁻¹)
       (σ * g) ∂F.floorMeasure j ∂F.floorMeasure j
@@ -114,7 +116,7 @@ def PlaceData.formIntegrand (ω : T.G → ℂ) (g : T.G) : ℂ :=
 /-- The form 𝓘_j(p, q; ω): the density κ_j = `F.headDensity j p q` times the integral of the double
 integral `New.Floors.PlaceData.formIntegrand` over the position against 𝖬 = `F.groupMeasure` and
 over the point against 𝗆_j = `F.partialGroupMeasure 0 j`. -/
-def PlaceData.floorForm (ω : T.G → ℂ) : ℂ :=
+def floorForm (ω : T.G → ℂ) : ℂ :=
   (F.headDensity j p q).toReal *
     ∫ z : T.G × T.G, F.formIntegrand j p q W z.1 ω z.2 ∂F.groupMeasure.prod
       (F.partialGroupMeasure 0 j)
@@ -122,17 +124,19 @@ def PlaceData.floorForm (ω : T.G → ℂ) : ℂ :=
 /-- The number 𝖥_j(x; ω): at the position x, the integral against 𝗆_j = `F.partialGroupMeasure 0 j`
 of the modulus of the double integral `New.Floors.PlaceData.formIntegrand` that defines
 `F.floorForm`. -/
-def PlaceData.formIntegrandL1Norm (ω : T.G → ℂ) : ℝ≥0∞ :=
+def formIntegrandL1Norm (ω : T.G → ℂ) : ℝ≥0∞ :=
   ∫⁻ g : T.G, ‖F.formIntegrand j p q W x ω g‖ₑ ∂F.partialGroupMeasure 0 j
 
 /-- The majorant of the form at the position `x`: the integral against
 𝗆_j = `F.partialGroupMeasure 0 j` of the product of two factors `F.pivotL1Norm j`, one for each
 kernel, each the integral over floor j of the modulus of the partial correlation from floor j + 1
 on. -/
-def PlaceData.formMajorant : ℝ≥0∞ :=
+def formMajorant : ℝ≥0∞ :=
   ∫⁻ g : T.G, F.pivotL1Norm j (frameCorrelation W 1) g (g * x) *
     F.pivotL1Norm j (frameCorrelation W (weylRatio j p q)) ((weylElem j p)⁻¹ * g)
       ((weylElem j p)⁻¹ * g * x) ∂F.partialGroupMeasure 0 j
+
+end PlaceData
 
 /-- The product of the second moments `F.weightedSquareIntegral` of the two correlations at `x`,
 times the constant made of the squared product of `F.floorModulus a (p a)⁻¹` over a < j and of the
@@ -143,9 +147,11 @@ def Gauge.weightedSquareProduct : ℝ≥0∞ :=
     F.weightedSquareIntegral 0 (frameCorrelation W 1) x * F.weightedSquareIntegral j
       (frameCorrelation W (weylRatio j p q)) x
 
+namespace PlaceData
+
 /-- At the position `x`, the point `y` is active for the heads `p`, `q`: the correlation of `y` and
 `y x` is not zero, and both points are near at `j` after the Weyl elements are undone. -/
-structure PlaceData.IsActive (y : T.G) : Prop where
+structure IsActive (y : T.G) : Prop where
   /-- The correlation of the two points is not zero. -/
   inner_ne_zero : ⟪W y, W (y * x)⟫_ℂ ≠ 0
   /-- The point `w_p⁻¹ y` is near at `j`. -/
@@ -155,7 +161,7 @@ structure PlaceData.IsActive (y : T.G) : Prop where
 
 /-- At the position `x`, every active point `y` has a frame vector e_a with `j ≤ a` whose depth
 `F.depth a y x` is at least `D`. -/
-def PlaceData.HasDeepVector (D : ℝ≥0∞) : Prop :=
+def HasDeepVector (D : ℝ≥0∞) : Prop :=
   ∀ y : T.G, F.IsActive j p q W x y → ∃ a : Fin 𝔰.ϱ, j ≤ a ∧ D ≤ F.depth a y x
 
 variable {j p q W x}
@@ -163,10 +169,12 @@ variable {j p q W x}
 /-- Every active point `y` at the position `x` has a frame vector e_a with `j ≤ a` of depth at least
 `σ⁻¹` if and only if it has such a vector whose set of products `F.stableProducts a y x` has volume
 at most `σ`. -/
-lemma PlaceData.hasDeepVector_inv_iff {σ : ℝ≥0∞} : F.HasDeepVector j p q W x σ⁻¹ ↔
+lemma hasDeepVector_inv_iff {σ : ℝ≥0∞} : F.HasDeepVector j p q W x σ⁻¹ ↔
     ∀ y : T.G, F.IsActive j p q W x y →
       ∃ a : Fin 𝔰.ϱ, j ≤ a ∧ volume (F.stableProducts a y x) ≤ σ := by
   simp only [HasDeepVector, le_depth_iff, inv_inv]
+
+end PlaceData
 
 omit [TopologicalSpace A] [MeasureSpace A] [Place A] [IsHermitianUnit T.splitGram] in
 /-- For b ≤ ϱ, let x be in both R^(b+1) = `partialUnitriangularGroup (b + 1)` and G^(b) =

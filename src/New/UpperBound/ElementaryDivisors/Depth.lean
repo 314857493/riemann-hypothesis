@@ -410,7 +410,7 @@ lemma mem_lowPowerForms {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
 /-- The point attached to the matrix `A` whose entries `(y t).out` at the positions `t` lift the
 residues `y t`: its coordinate `v = (b, s)` is the linear form with coefficients `T.entryCoeff hm v`
 in the entries of `ι_s(A)`, where `ι_s = T.embedding s`, read in `L` through `x`. -/
-noncomputable def entryFormValue {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
+noncomputable def entryFormValue {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Semiring L]
     (x : MvPolynomial (Fin k × ZMod N) K →+* L) (y : Fin r × Fin (m + 1) → ResidueField W)
     (v : Fin k × ZMod N) : L :=
   (fun t : Fin r × Fin (m + 1) ↦ x (C (T.embedding v.2 (y t).out))) ⬝ᵥ x ∘ T.entryCoeff hm v
@@ -423,7 +423,7 @@ The Frobenius cycle `T` gives a power `P = T.P` of the prime `p = T.p`, ring map
 `T.isEven s` that alternates with `s`. For `k = 2 r + m`, a pair `t = (a, l)` in
 `Fin r × Fin (m + 1)` names the position of a `k × k` matrix in the row `a` and the column `a + r`
 if `l = 0` and `k - l` otherwise. -/
-lemma entryFormValue_pow {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
+lemma entryFormValue_pow {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [CommSemiring L]
     {x : MvPolynomial (Fin k × ZMod N) K →+* L} [CharP K T.p] [CharP L T.p]
     (y : Fin r × Fin (m + 1) → ResidueField W) (v : Fin k × ZMod N) (j : ℕ) :
     T.entryFormValue hm x y v ^ T.P ^ j =
@@ -782,7 +782,7 @@ lemma New.mul_sum_exponentOf {N k : ℕ} [NeZero N] (n : ℕ) (x : Fin k × ZMod
 
 /-- If every nonzero vector of a subspace `S` of functions on `ι` is nonzero at some point of a
 finite set `s`, then `dim S ≤ #s`. -/
-lemma New.finrank_le_card_of_forall_exists_ne_zero {K ι : Type*} [Field K]
+lemma New.finrank_le_card_of_forall_exists_ne_zero {K ι : Type*} [DivisionRing K]
     {S : Submodule K (ι → K)} {s : Finset ι} (hS : ∀ F ∈ S, F ≠ 0 → ∃ β ∈ s, F β ≠ 0) :
     finrank K S ≤ #s := by
   rw [← Fintype.card_coe, ← finrank_fintype_fun_eq_card K]

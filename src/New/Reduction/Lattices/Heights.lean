@@ -81,7 +81,7 @@ lemma norm_algebraMap_norm_gen_le {F : Type} [NormedField F] [CharZero F] [IsAlg
 /-- If the real parts of the iterates of `x` under each automorphism of `ℂ` over `K` are bounded
 above, then `x` is algebraic over `K`. A transcendental `x` has an automorphism taking it to
 `x + 1`, whose iterates take it to `x + n`. -/
-lemma isAlgebraic_of_bounded_real_orbits {K : Type*} [Field K] [Algebra K ℂ] {x : ℂ}
+lemma isAlgebraic_of_bounded_real_orbits {K : Type*} [CommRing K] [Algebra K ℂ] {x : ℂ}
     (h : ∀ σ : ℂ ≃ₐ[K] ℂ, ∃ b : ℝ, ∀ n : ℕ, ((σ ^ n) x).re ≤ b) : IsAlgebraic K x := by
   by_contra hx
   obtain ⟨σ, hσ⟩ := (show Transcendental K x from hx).exists_algEquiv_apply_eq_add_one

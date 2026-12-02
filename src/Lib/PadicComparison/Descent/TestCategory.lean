@@ -571,7 +571,7 @@ lemma IsReductionMod.bijective_rTensor (h_red : IsReductionMod m f) (h_kills : �
 
 /-- Two additive maps out of `M ⊗[S] L`, bundled in any type `F` of additive maps, are equal if
 they agree on pure tensors. -/
-lemma tmul_ext {P F : Type*} [AddCommGroup P] [FunLike F (M ⊗[S] L) P]
+lemma tmul_ext {P F : Type*} [AddMonoid P] [FunLike F (M ⊗[S] L) P]
     [AddMonoidHomClass F (M ⊗[S] L) P] {f g : F}
     (h_tmul : ∀ (m : M) (x : L), f (m ⊗ₜ x) = g (m ⊗ₜ x)) : f = g := by
   refine DFunLike.ext f g fun y ↦ ?_
@@ -616,7 +616,8 @@ lemma isSMulRegular_tensor_of_flat_mod {O : Type} [CommRing O] [Algebra S O] [Mo
   -- `M' ⊗ – = M' ⊗[O] (O ⊗ –)` by `cancelBaseChange`, and `M'` is flat over `O`.
   have hM'_inj : Function.Injective (ι.lTensor M') := by
     have h_comp : Function.Injective
-        ((cancelBaseChange S O O M' _).toLinearMap ∘ₗ lTensor O M' (lTensor O O ι)) :=
+        ((cancelBaseChange S O O M' _).toLinearMap ∘ₗ
+          AlgebraTensorModule.lTensor O M' (AlgebraTensorModule.lTensor O O ι)) :=
       (cancelBaseChange S O O M' _).injective.comp
         (lTensor_preserves_injective_linearMap (ι.baseChange O) hO_inj)
     rwa [← lTensor_comp_cancelBaseChange, coe_comp, LinearEquiv.coe_coe,

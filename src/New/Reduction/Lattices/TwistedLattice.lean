@@ -44,7 +44,9 @@ Notions from other files:
 
 Size-versus-divisibility bounds for a determinant are known in the literature. Related work: Bost,
 Algebraic leaves of algebraic foliations over number fields, 2001; Laurent, Linear forms in two
-logarithms and interpolation determinants, 1994.
+logarithms and interpolation determinants, Acta Arith. 66 (1994) 181–199, §5, Lemma 5 (p. 189,
+proof to p. 191); there the bound is for a non-zero minor of an interpolation matrix, by Liouville's
+inequality, not for the covolume of a lattice as in `New.TwistedLattice.covolume_add_index_nonneg`.
 -/
 
 @[expose] public section

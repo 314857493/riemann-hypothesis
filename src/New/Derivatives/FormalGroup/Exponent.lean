@@ -123,12 +123,14 @@ private lemma not_split_and_primeNorm_of_ramified (hd : p = d) :
     chiK d p ≠ 1 ∧ primeNorm d p = p := by
   simp [primeNorm, chiK_eq_zero_of_ramified hd]
 
-variable [Fact p.Prime]
+variable [Fact p.Prime] (hp : chiK d p ≠ 1)
+
+include hp
 
 /-- Let `d ≡ 7` mod `8` be a prime. A prime `p` with Legendre symbol `chiK d p = (p / d) ≠ 1` is
 ramified in `ℚ(√-d)`, with norm `q_p = primeNorm d p = p`, or inert, with `(p / d) = -1` and
 `q_p = p²`. -/
-lemma ramified_or_inert (hp : chiK d p ≠ 1) :
+lemma ramified_or_inert :
     p = d ∧ primeNorm d p = p ∨ p ≠ d ∧ chiK d p = -1 ∧ primeNorm d p = p ^ 2 := by
   rcases chiK_cases d p with ⟨hd, h_zero⟩ | ⟨hd, h_split | h_inert⟩
   · exact .inl ⟨hd, by simp [primeNorm, h_zero]⟩
@@ -137,7 +139,7 @@ lemma ramified_or_inert (hp : chiK d p ≠ 1) :
 
 /-- At a non-split prime `p` (one with `chiK d p ≠ 1`), the degree `i₀ = leastFlatDegree d p` is
 less than `q_p - 1`, where `q_p = primeNorm d p`. -/
-lemma leastFlatDegree_lt (hp : chiK d p ≠ 1) : leastFlatDegree d p < primeNorm d p - 1 := by
+lemma leastFlatDegree_lt : leastFlatDegree d p < primeNorm d p - 1 := by
   rcases ramified_or_inert hp with ⟨hd, hq⟩ | ⟨hd, -, hq⟩
   · grind [leastFlatDegree, (PrimeSevenModEight.mod_eight : d % 8 = 7)]
   · have h3 : 3 ≤ p := (Fact.out : p.Prime).two_le.lt_of_ne' (ne_two_of_chiK_ne_one hp)
@@ -146,7 +148,7 @@ lemma leastFlatDegree_lt (hp : chiK d p ≠ 1) : leastFlatDegree d p < primeNorm
 
 /-- At a non-split prime `p` (one with `chiK d p ≠ 1`), one has `p + 1 ≡ i₀ = leastFlatDegree d p`
 mod `q_p - 1`, where `q_p = primeNorm d p`. -/
-lemma add_one_modEq_leastFlatDegree (hp : chiK d p ≠ 1) :
+lemma add_one_modEq_leastFlatDegree :
     p + 1 ≡ leastFlatDegree d p [MOD primeNorm d p - 1] := by
   rcases ramified_or_inert hp with ⟨hd, hq⟩ | ⟨hd, -, -⟩
   · have h_eq : p + 1 = p - 1 + 2 := by grind [(Fact.out : p.Prime).pos]
@@ -161,7 +163,7 @@ The numbers `π_p = piPrime d p`, `q_p = primeNorm d p`, `i₀ = leastFlatDegree
 `2` if `p = d`, and `p`, `p²`, `p + 1` if `p` is inert; `π_p` is read in `ℂ_p` by the embedding `ιₚ`
 that `PadicPlace p` fixes. If `ϖ ≠ 0` and `‖ϖ‖ ^ (q_p - 1) = ‖π_p‖`, then `π_p ϖ ^ i₀ / (q_p c_ϖ)`
 has norm one. -/
-lemma norm_piPrime_mul_pow_leastFlatDegree_div (hp : chiK d p ≠ 1) {ϖ : ℂ_[p]} (hϖ0 : ϖ ≠ 0)
+lemma norm_piPrime_mul_pow_leastFlatDegree_div {ϖ : ℂ_[p]} (hϖ0 : ϖ ≠ 0)
     (hϖ : ‖ϖ‖ ^ (primeNorm d p - 1) = ‖ιₚ (piPrime d p)‖) :
     ‖ιₚ (piPrime d p) * ϖ ^ leastFlatDegree d p / (primeNorm d p * (ϖ ^ (p + 1) / p))‖ = 1 := by
   have hp0 : (p : ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
@@ -182,18 +184,11 @@ lemma norm_piPrime_mul_pow_leastFlatDegree_div (hp : chiK d p ≠ 1) {ϖ : ℂ_[
 let `q_p = primeNorm d p` be the norm of a prime above `p`. For `n > 2` we have
 `‖π_p ^ n / q_p‖ ≤ ‖π_p‖`: the number `π_p ^ n / q_p` is `p ^ (n - 2)` if `p` is inert, and
 `-π_p ^ (n - 2)` if `p = d`. -/
-lemma norm_piPrime_pow_div_le (hp : chiK d p ≠ 1) {n : ℕ} (hn : 2 < n) :
+lemma norm_piPrime_pow_div_le {n : ℕ} (hn : 2 < n) :
     ‖ιₚ (piPrime d p) ^ n / primeNorm d p‖ ≤ ‖ιₚ (piPrime d p)‖ := by
-  have hp0 : (p : ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = 2 + (k + 1) := ⟨n - 3, by omega⟩
-  have h_eq : ‖ιₚ (piPrime d p) ^ (2 + (k + 1)) / primeNorm d p‖ =
-      ‖ιₚ (piPrime d p)‖ ^ (k + 1) := by
-    rcases ramified_or_inert hp with ⟨hd, hq⟩ | ⟨hpd_ne, -, hq⟩
-    · -- Here `π_p ^ 2 = -p`.
-      simp [hq, pow_add, piPrime_sq_of_ramified hd, mul_right_comm _ _ (p : ℝ),
-        (Fact.out : p.Prime).ne_zero]
-    · simp [hq, piPrime, hpd_ne, pow_add, hp0]
-  rw [h_eq]
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = (k + 1) + 2 := ⟨n - 3, by omega⟩
+  have hπ : ‖ιₚ (piPrime d p)‖ ≠ 0 := by simp [piPrime_ne_zero]
+  rw [norm_div, norm_pow, norm_primeNorm hp, pow_add, mul_div_cancel_right₀ _ (pow_ne_zero 2 hπ)]
   exact pow_le_of_le_one (norm_nonneg _) (norm_piPrime_lt_one d).le k.succ_ne_zero
 
 end Numbers

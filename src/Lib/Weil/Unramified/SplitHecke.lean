@@ -114,11 +114,8 @@ lemma levelSpace_le_sphericalAt {S : Finset (FinPlace E)} (hw : w ∉ S) (hw' : 
     levelSpace π (stdLevel E n ⊓ trivialOn n S) ≤ sphericalAt π w := by
   -- An element supported at `w, w̄` has component 1 at the places of `S`.
   have h_supp : supportedOn n {w} ≤ trivialOn n S := by
-    intro g hg
-    have h_one : ∀ u : FinPlace E, u ≠ w → star u ≠ w → g.atPlace u = 1 := by simpa using hg
-    suffices h_S : ∀ u ∈ S, g.atPlace u = 1 by simpa [trivialOn] using h_S
-    exact fun u hu ↦ h_one u (ne_of_mem_of_not_mem hu hw)
-      (by simpa using star_injective.ne (ne_of_mem_of_not_mem hu hw'))
+    rw [← supportedOn_compl]
+    exact supportedOn_mono (Set.singleton_subset_iff.2 (by simp [Set.conjClosure, hw, hw']))
   exact levelSpace_anti (inf_le_inf_left (stdLevel E n) h_supp)
 
 /-- At a split place, spherical means fixed by `GL_n(O_w)` acting through `New.ofSplitPlace`. -/

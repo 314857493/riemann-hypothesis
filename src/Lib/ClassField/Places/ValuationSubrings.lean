@@ -146,12 +146,14 @@ theorem of_le_centerPrime [NumberField K]
 lemma isPlaceOver_below {u : FinPlace L} (hu : IsPlaceOver A u) : IsPlaceOver A (u.below K) :=
   fun x ↦ by simpa [algebraMap_apply K L Ω] using hu (mapRingHom (algebraMap K L) x)
 
+include h
+
 /-- If `A` lies over `v`, then its centre in `𝓞 Ω` lies over the prime `v` of `𝓞 K`. -/
-lemma centerPrime_liesOver (h : IsPlaceOver A v) : (centerPrime Ω A).LiesOver v.asIdeal :=
+lemma centerPrime_liesOver : (centerPrime Ω A).LiesOver v.asIdeal :=
   ⟨(ext fun x ↦ mem_centerPrime.trans (h x)).symm⟩
 
 /-- A localization with denominators outside `v` maps into every valuation ring above `v`. -/
-lemma algebraMap_mem_of_isLocalization (h : IsPlaceOver A v) {R : Subalgebra (𝓞 K) K}
+lemma algebraMap_mem_of_isLocalization {R : Subalgebra (𝓞 K) K}
     {M : Submonoid (𝓞 K)} [IsLocalization M R] (hM : M ≤ v.asIdeal.primeCompl) (x : R) :
     algebraMap R Ω x ∈ A := by
   -- `x * m = c` with `c` in `𝓞 K` and a denominator `m ∈ M`, which is a unit at `A`.
@@ -165,7 +167,7 @@ lemma algebraMap_mem_of_isLocalization (h : IsPlaceOver A v) {R : Subalgebra (�
   rwa [← map_mul, ← map_mul]
 
 /-- If `A` lies over `v`, its valuation restricted to `K` is equivalent to the `v`-adic one. -/
-lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
+lemma isEquiv [NumberField K] :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
   -- The pullback of `A` to `K` is proper and contains the local ring of `v`, which is a maximal
   -- proper valuation subring of `K`; so the two are equal.
@@ -189,16 +191,15 @@ lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
 
 /-- When `A` lies over `v`, `valuationVia K A x = 1` holds if and only if
 `v.valuation K x = 1`. -/
-lemma valuationVia_eq_one_iff [NumberField K] (h : IsPlaceOver A v) {x : K} :
+lemma valuationVia_eq_one_iff [NumberField K] {x : K} :
     valuationVia K A x = 1 ↔ v.valuation K x = 1 :=
   h.isEquiv.eq_one_iff_eq_one
 
 /-- A valuation subring lies over at most one prime of `K`. -/
-lemma unique (h : IsPlaceOver A v) (h' : IsPlaceOver A v') : v = v' :=
+lemma unique (h' : IsPlaceOver A v') : v = v' :=
   -- Both primes are the centre of `A` in `𝓞 Ω`, pulled back to `𝓞 K`.
   v.ext (h.centerPrime_liesOver.over.trans h'.centerPrime_liesOver.over.symm)
 
-include h in
 /-- In a tower of fields `K ⊆ L ⊆ Ω`, if `A` lies over the finite place `v` of `K`, then
 it lies over a finite place of `L` above `v`. -/
 lemma exists_above :
@@ -214,28 +215,28 @@ lemma exists_above :
 
 /-- When `A` lies over `v`, `A n < 1` holds for a natural number `n` if and
 only if `(n : 𝓞 K) ∈ v.asIdeal`. -/
-lemma valuation_natCast_lt_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n < 1 ↔ ↑n ∈ v.asIdeal :=
+lemma valuation_natCast_lt_one_iff {n : ℕ} : A n < 1 ↔ ↑n ∈ v.asIdeal :=
   mod_cast h n
 
 /-- When `A` lies over `v`, `A n = 1` holds for a natural number `n` if and
 only if `(n : 𝓞 K) ∉ v.asIdeal`. -/
-lemma valuation_natCast_eq_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n = 1 ↔ ↑n ∉ v.asIdeal := by
+lemma valuation_natCast_eq_one_iff {n : ℕ} : A n = 1 ↔ ↑n ∉ v.asIdeal := by
   simp [← h n, le_antisymm_iff]
 
 /-- When `A` lies over `v`, the valuation of `v.q` in `A` is strictly less
 than `1`. -/
-lemma valuation_q_lt_one [NumberField K] (h : IsPlaceOver A v) : A v.q < 1 :=
+lemma valuation_q_lt_one [NumberField K] : A v.q < 1 :=
   h.valuation_natCast_lt_one_iff.mpr (absNorm_mem _)
 
 /-- If `A` lies over `v`, its uniformisers in `K` are the elements of `v`-adic valuation
 `exp (-1)`. -/
-lemma isUniformizer_iff [NumberField K] (h : IsPlaceOver A v) {π : K} :
+lemma isUniformizer_iff [NumberField K] {π : K} :
     IsUniformizer A π ↔ v.valuation K π = exp (-1) :=
   isUniformizer_iff_of_isEquiv h.isEquiv (v.valuation_exists_uniformizer K)
 
 /-- An element `g` of `Γ` whose action commutes with `K` carries a place over `v` to a place over
 `v`. -/
-lemma smul (h : IsPlaceOver A v) [SMulCommClass Γ K Ω] (g : Γ) : IsPlaceOver (g • A) v :=
+lemma smul [SMulCommClass Γ K Ω] (g : Γ) : IsPlaceOver (g • A) v :=
   fun x ↦ by simpa using (smul_apply_smul_lt_one_iff g).trans (h x)
 
 end IsPlaceOver
@@ -300,8 +301,9 @@ lemma exists_rat_place_of_prime {p : ℕ} (hp : p.Prime) :
 
 variable [NumberField K] [NumberField L]
 
-variable (K) [TopologicalSpace Γ] [G : IsProGalois Γ K Ω] [Algebra.IsAlgebraic K Ω]
+variable (K) [TopologicalSpace Γ] [G : IsProGalois Γ K Ω]
 
+variable [Algebra.IsAlgebraic K Ω] in
 instance : Algebra.IsAlgebraic (𝓞 K) Ω :=
   IsFractionRing.comap_isAlgebraic_iff.mpr (inferInstance : Algebra.IsAlgebraic K Ω)
 
@@ -310,6 +312,7 @@ instance : IsGaloisGroup Γ (𝓞 K) (𝓞 Ω) := by
     IsIntegralClosure.isFractionRing_of_algebraic (𝓞 K) (𝓞 Ω) (by simp)
   exact G.of_isFractionRing ..
 
+variable [Algebra.IsAlgebraic K Ω] in
 /-- For `Ω / K` algebraic, a valuation subring `A` whose valuation is not `1` at some nonzero `x`
 lies over a prime of `K`. -/
 lemma exists_isPlaceOver_of_val_ne_one {x : Ω} (hx : x ≠ 0) (hx_val : A x ≠ 1) :
@@ -369,7 +372,7 @@ include h
 
 /-- The Galois group acts transitively on the places over `v`: if `A` lies over `v` (the section
 hypothesis `h : IsPlaceOver A v`) and so does `A'`, then `g • A = A'` for some `g` in `Γ`. Here
-`Γ` is a profinite Galois group of `Ω / K` (`G : IsProGalois Γ K Ω`) and `Ω / K` is algebraic. -/
+`Γ` is a profinite Galois group of `Ω / K` (`G : IsProGalois Γ K Ω`). -/
 lemma IsPlaceOver.exists_smul (hA' : IsPlaceOver A' v) : ∃ g : Γ, g • A = A' := by
   -- Some `g` carries the centre of `A` in `𝓞 Ω` to that of `A'`, both over `v`. Then `g • A` and
   -- `A'` lie over the same prime of any finite extension `F` of `K` in `Ω`, so they agree on `F`.

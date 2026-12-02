@@ -62,7 +62,7 @@ determinant of `pr T` on the range of `u`, times `u.normDet ^ 2 = det (u* u)`, i
 lemma normDet_sq_mul_det_compression {U V : Type}
     [NormedAddCommGroup U] [InnerProductSpace ℂ U] [Module.Finite ℂ U]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] [Module.Finite ℂ V]
-    (T : End ℂ V) {u : U →ₗ[ℂ] V} (hu : Injective u) :
+    (T : End ℂ V) {u : U →ₗ[ℂ] V} (hu : Function.Injective u) :
     u.normDet ^ 2 * (u.range.orthogonalProjectionOnto.toLinearMap ∘ₗ T.domRestrict u.range).det =
       (u.adjoint ∘ₗ T ∘ₗ u).det := by
   -- `u*` kills the orthogonal complement of the range, so `u* u (u⁻¹ pr T u) = u* T u`.
@@ -639,6 +639,43 @@ lemma IsComparisonOperator.exists_normDet_sq_mul_det_eq {j : D.LiftIndex}
   rw [liftCompression, normDet_sq_mul_det_compression _ (by simp [singleLift_injective]), h_comp,
     LinearMap.det_smul, mul_comm]
 
+/-- For parameters `P`, data `D : Data P`, a lift index `j`, a comparison operator `U`, a twist
+`ϑ`, an isomorphism `ι : PrimePadicIso` of `ℂ` with `ℚ̄_l` whose prime `l = ι.prime` is coprime to
+`ϑ.normQ`, and an endomorphism `Λ` on the range of `D.goodLift ϑ j` such that `Λ (pr y)` is
+integral at `ι` for every integral form `y` orthogonal to the false lifts (where `pr` is the
+orthogonal projection onto the lifts), the determinant of `Λ pr U_ϑ` has norm at most `1` at `ι`. -/
+private lemma IsComparisonOperator.norm_padic_det_mul_liftCompression_le_one {j : D.LiftIndex}
+    {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} (hU : IsComparisonOperator j U)
+    (ϑ : D.Twist) (ι : PrimePadicIso) (hι : (ι.prime : ℕ).Coprime ϑ.normQ)
+    {Λ : End ℂ (D.goodLift ϑ j).range}
+    (hΛ_integral :
+      ∀ y ∈ integralForms ⟨(algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime]).comp ι.iso.toRingHom⟩,
+        (D.descentPair ϑ j).IsOrthogonalToFalseLifts D.e₀ (D.goodLift ϑ j).rangeᗮ y →
+          (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto y) : (D.descentPair ϑ j).FormV) ∈
+            integralForms ⟨(algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime]).comp ι.iso.toRingHom⟩) :
+    ‖ι.iso (Λ * liftCompression U ϑ).det‖ ≤ 1 := by
+  rw [← one_pow (finrank ℂ (D.goodLift ϑ j).range)]
+  refine norm_map_det_le_pow ι.iso.toRingHom _ fun α z hz ↦ ?_
+  let ιp : PadicPlace ι.prime := ⟨(algebraMap _ ℂ_[ι.prime]).comp ι.iso.toRingHom⟩
+  obtain ⟨c, -, h_int, h_least⟩ : ∃ c : ℂ, c ≠ 0 ∧ c • z.val ∈ integralForms ιp ∧
+      ∀ μ : ℂ, μ • c • z.val ∈ integralForms ιp → ‖ιp.ιₚ μ‖ ≤ 1 :=
+    DescentPair.exists_smul_mem_integralForms_maximal (Subtype.coe_ne_coe.2 hz.2) ιp
+  have h_image : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
+      (D.descentPair ϑ j).FormV) ∈ integralForms ιp :=
+    -- `U_ϑ (c • z)` is integral and orthogonal to the false lifts.
+    hΛ_integral _ (hU.mem_integralForms ϑ ι.prime ιp hι _ h_int)
+      (hU.isOrthogonalToFalseLifts ϑ (c • z))
+  have h_apply : Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ z.val)) = α • z :=
+    hz.apply_eq_smul
+  have h_eigen : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
+      (D.descentPair ϑ j).FormV) = α • c • z.val := by
+    rw [map_smul, map_smul, map_smul, h_apply, smul_comm α c]
+    rfl
+  rw [h_eigen] at h_image
+  -- The place `ιp` is `ι` followed by the isometric inclusion of `ℚ̄_l` into `ℂ_l`.
+  have h_norm : ‖algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime] (ι.iso α)‖ ≤ 1 := h_least α h_image
+  simpa using h_norm
+
 /-- Let `ϑ` be a twist, ramified at a finite set `Q` of places with product of norms `ϑ.normQ`, and
 `ι` an isomorphism of `ℂ` with `ℚ̄_l` for a prime `l` that does not divide `ϑ.normQ`. Let `U` be a
 comparison operator: `U_ϑ` takes lifts to forms orthogonal to the false lifts and keeps integrality
@@ -656,28 +693,9 @@ lemma IsComparisonOperator.norm_padic_det_liftCompression_le {j : D.LiftIndex}
   -- If `Λ` clears the denominator of the projection, then `Λ pr U_ϑ` keeps the integral lifts, so
   -- its eigenvalues are integral.
   obtain ⟨Λ, h_det, hΛ_integral⟩ := h_clears
-  have h_one : ‖ι.iso (Λ * liftCompression U ϑ).det‖ ≤ 1 ^ finrank ℂ (D.goodLift ϑ j).range := by
-    refine norm_map_det_le_pow ι.iso.toRingHom _ fun α z hz ↦ ?_
-    let ιp : PadicPlace ι.prime := ⟨(algebraMap _ ℂ_[ι.prime]).comp ι.iso.toRingHom⟩
-    obtain ⟨c, -, h_int, h_least⟩ : ∃ c : ℂ, c ≠ 0 ∧ c • z.val ∈ integralForms ιp ∧
-        ∀ μ : ℂ, μ • c • z.val ∈ integralForms ιp → ‖ιp.ιₚ μ‖ ≤ 1 :=
-      DescentPair.exists_smul_mem_integralForms_maximal (Subtype.coe_ne_coe.2 hz.2) ιp
-    have h_image : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
-        (D.descentPair ϑ j).FormV) ∈ integralForms ιp :=
-      -- `U_ϑ (c • z)` is integral and orthogonal to the false lifts.
-      hΛ_integral _ (hU.mem_integralForms ϑ ι.prime ιp hι _ h_int)
-        (hU.isOrthogonalToFalseLifts ϑ (c • z))
-    have h_apply : Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ z.val)) = α • z :=
-      hz.apply_eq_smul
-    have h_eigen : (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto (U ϑ (c • z.val))) :
-        (D.descentPair ϑ j).FormV) = α • c • z.val := by
-      rw [map_smul, map_smul, map_smul, h_apply, smul_comm α c]
-      rfl
-    rw [h_eigen] at h_image
-    -- The place `ιp` is `ι` followed by the isometric inclusion of `ℚ̄_l` into `ℂ_l`.
-    have h_norm : ‖algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime] (ι.iso α)‖ ≤ 1 := h_least α h_image
-    simpa using h_norm
-  rw [map_mul, map_mul, norm_mul, one_pow] at h_one
+  have h_one : ‖ι.iso (Λ * liftCompression U ϑ).det‖ ≤ 1 :=
+    hU.norm_padic_det_mul_liftCompression_le_one ϑ ι hι hΛ_integral
+  rw [map_mul, map_mul, norm_mul] at h_one
   rw [finrank_range_goodLift] at h_det
   set d : ℕ := finrank ℂ (D.goodForms (D.spaceW j))
   have h_mul : exp (-(d * (D.r * β))) * ‖ι.iso (liftCompression U ϑ).det‖ ≤ 1 :=
@@ -781,11 +799,13 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
       fun T hT ↦ ?_
     · simpa only [mul_div_cancel₀ _ (hΔ_ne 1)] using h_padic ι
     · grw [← mul_sum, ← mul_sum, hβ_sum T hT]
-  refine (h_height.mul ((heightLe_inv_heckeValueProd_div hθ j).pow d)).mono ?_ fun ι ↦ ?_
+  have h_values := heightLe_inv_heckeValueProd_div_of_mainPair hθ j
+    (heightLe_inv_ratio_mainPairHeightBound hθ j)
+  refine (h_height.mul (h_values.pow d)).mono ?_ fun ι ↦ ?_
   · have h_bound : 3 * A + D.r * D.denominatorBudget +
-      (10 * D.m * D.x₁ + D.k * (6 * D.denominatorBudget - D.directionAmount)) ≤
+      (10 * D.m * D.x₁ + D.k * D.mainPairHeightBound) ≤
         D.k * (D.logB * D.denominatorBudget - D.directionAmount) := by
-      simpa [A, mul_sub, add_sub] using D.le_of_hasLogBound
+      simpa [A, mainPairHeightBound, mul_sub, add_sub] using D.le_of_hasLogBound
     rw [← mul_add, ← mul_add]
     gcongr
   · rw [liftDeterminant_one_div_eq hC h_cancel h_ratio hΔ_ne (θ ι), Pi.mul_apply, Pi.pow_apply]

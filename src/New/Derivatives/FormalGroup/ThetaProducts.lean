@@ -113,12 +113,15 @@ place of the class of `-p ^ e` modulo `q₁` (the identity if this class is not 
 noncomputable def partner (P : Parameters) (s p e : ℕ) (τ : P.Φ s) : P.Φ s :=
   P.placeOfInt s (-p ^ e) * τ
 
+variable {P : Parameters} {s p : ℕ} [Fact p.Prime] [PadicPlace p]
+
+variable (P) in
 /-- Let `p` be non-split in `K = ℚ(√-d)` (`χ_K(p) ≠ 1`) and let `ϖ` have valuation
 `ρ_p = varpiValuation P.d p`, which is `1 / (p² - 1)` if `p` is inert and `1 / (2 p - 2)` if
 `p = d`. Then `c_ϖ π_p` has valuation `1 / (p - 1)`, where `c_ϖ = ϖ ^ (p + 1) / p` and `π_p` is
 `√-d` if `p = d` and `p` otherwise. -/
-lemma norm_pow_succ_div_mul_piPrimeInt (P : Parameters) {p : ℕ} [Fact p.Prime] [PadicPlace p]
-    (hp : chiK P.d p ≠ 1) {ϖ : ℂ_[p]} (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p)) :
+lemma norm_pow_succ_div_mul_piPrimeInt (hp : chiK P.d p ≠ 1) {ϖ : ℂ_[p]}
+    (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p)) :
     ‖ϖ ^ (p + 1) / p * (piPrimeInt P.d : valRingCp p)‖ = p ^ (-(1 / (p - 1)) : ℝ) := by
   -- The valuations of `ϖ ^ (p + 1)`, `1 / p` and `π_p` add up to `1 / (p - 1)`.
   have hp_gt : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
@@ -141,8 +144,8 @@ adjoined, `s` being the level in the tower of these fields. Let `e` be in
 `τ' = -p ^ e τ = P.partner s p e τ` its partner: the product of `τ` with the class of `-p ^ e` in
 the group `Gal(E/K) = (ℤ/q₁)ˣ` of places. Then `τ(α) ^ p ^ e ≡ conj (τ'(α))` modulo `π_p` for `α` in
 `𝓞 E`. -/
-lemma norm_pow_sub_conj_partner_le {P : Parameters} {s p : ℕ} [Fact p.Prime] [PadicPlace p] {e : ℕ}
-    (he : e ∈ partnerExponents P.d p) (τ : P.Φ s) (α : 𝓞 (P.E s)) :
+lemma norm_pow_sub_conj_partner_le {e : ℕ} (he : e ∈ partnerExponents P.d p) (τ : P.Φ s)
+    (α : 𝓞 (P.E s)) :
     ‖ιₚ (Φ τ α) ^ p ^ e - ιₚ (conj (Φ (P.partner s p e τ) α))‖ ≤ ‖ιₚ (piPrime P.d p)‖ := by
   -- Both sides are ring maps to `𝒪 / π_p`. By `forall_map_galOfPlaceInt_eq_pow_iff` it suffices
   -- that they agree at the root of unity, which holds by the choice of the partner, and at `√-d`.
@@ -184,8 +187,8 @@ adjoined, `s` being the level in the tower of these fields. Let `e` be in
 `τ' = -p ^ e τ = P.partner s p e τ` its partner: the product of `τ` with the class of `-p ^ e` in
 the group `Gal(E/K) = (ℤ/q₁)ˣ` of places. Then `conj (τ(y)) ^ p ^ e ≡ τ'(y)` modulo `π_p` for `y` in
 `E` integral at all primes above `p`. -/
-lemma norm_conj_pow_sub_partner_le {P : Parameters} {s p : ℕ} [Fact p.Prime] [PadicPlace p] {e : ℕ}
-    (he : e ∈ partnerExponents P.d p) (τ : P.Φ s) {y : P.E s} (hy : IsIntegralAbove p y) :
+lemma norm_conj_pow_sub_partner_le {e : ℕ} (he : e ∈ partnerExponents P.d p) (τ : P.Φ s)
+    {y : P.E s} (hy : IsIntegralAbove p y) :
     ‖ιₚ (conj (Φ τ y)) ^ p ^ e - ιₚ (Φ (P.partner s p e τ) y)‖ ≤ ‖ιₚ (piPrime P.d p)‖ := by
   -- Write `y = α / N` with `N` prime to `p`, use the congruence for `conj α`, and cancel the unit
   -- `N ^ p ^ e ≡ N`.
@@ -218,8 +221,7 @@ power of the linear form `y† z = ∑ conj (τ(y_c)) z_(τ,c)` is `∑ τ'(y_c)
 `τ' = -p ^ e τ = P.partner s p e τ` is the product of `τ` with the class of `-p ^ e` in the group
 `Gal(E/K) = (ℤ/q₁)ˣ` of places. `μ`, `ν` are the coefficients of the form and of the sum, read as
 integers of `ℂ_p` through the embedding `ιₚ : ℂ → ℂ_p`. -/
-lemma dvd_pow_sub_sum_partner {P : Parameters} {s p : ℕ} [Fact p.Prime] [PadicPlace p] {e : ℕ}
-    {n : Type} [Fintype n] (he : e ∈ partnerExponents P.d p)
+lemma dvd_pow_sub_sum_partner {e : ℕ} {n : Type} [Fintype n] (he : e ∈ partnerExponents P.d p)
     {y : n → P.E s} (hy : ∀ i : n, IsIntegralAbove p (y i))
     {μ ν : P.Φ s × n → valRingCp p} (hμ : ∀ x : P.Φ s × n, (μ x : ℂ_[p]) = ιₚ (dagger y x))
     (hν : ∀ x : P.Φ s × n, (ν x : ℂ_[p]) = ιₚ (Φ (P.partner s p e x.1) (y x.2))) :
@@ -234,24 +236,23 @@ lemma dvd_pow_sub_sum_partner {P : Parameters} {s p : ℕ} [Fact p.Prime] [Padic
   rw [smul_pow, ← sub_smul, smul_eq_C_mul]
   exact (map_dvd C (h_coeff x)).mul_right _
 
+variable (P s) in
 /-- For vectors `u_j` over `E = P.E s` integral above `p`, the linear forms `u_j† z`, whose
 coefficient at `z_(τ,c)` is `conj (τ(u_{j,c}))` read in `ℂ_p` through the embedding `ιₚ` of `ℂ`,
 have integral coefficients. -/
-lemma norm_daggerForms_le_one (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime] [PadicPlace p]
-    {n J : Type} {u : J → n → P.E s}
+lemma norm_daggerForms_le_one {n J : Type} {u : J → n → P.E s}
     (hu : ∀ (j : J) (i : n), IsIntegralAbove p (u j i)) (j : J) (x : P.Φ s × n) :
     ‖(daggerForms u j x : ℂ_[p])‖ ≤ 1 :=
   (hu j x.2).norm_conj_le_one _
 
+variable (P s) in
 /-- Let `E = P.E s` be `K = ℚ(√-d)` (`d = P.d`) with a root of unity of order `q₁ = P.q₁ s`
 adjoined, `s` being the tower level, and let `e` be in `I_p° = partnerExponents P.d p`. Let the
 vectors `u_j` of `Eⁿ`, integral above `p` and each taken `m_j` times, be a resolution of the
 identity: `z = ∑ m_j (u_j† z) u_j`. Then `∑ m_j (u_j† z) ^ p ^ e * (u_j† z)` is the coupling
 `Γ_e = ∑ z_(τ,c) ^ p ^ e * z_(τ',c)` modulo `π_p`. -/
-lemma piPrimeInt_dvd_sum_linearSeries_sub_coupling (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime]
-    [PadicPlace p]
-    {n J : Type} [Fintype n] [Fintype J] {u : J → n → P.E s} {m : J → ℕ} [DecidableEq n]
-    {e : ℕ} (he : e ∈ partnerExponents P.d p)
+lemma piPrimeInt_dvd_sum_linearSeries_sub_coupling {n J : Type} [Fintype n] [Fintype J]
+    {u : J → n → P.E s} {m : J → ℕ} [DecidableEq n] {e : ℕ} (he : e ∈ partnerExponents P.d p)
     (h_res : IsResolution u m) (hu : ∀ (j : J) (i : n), IsIntegralAbove p (u j i))
     {μ : J → P.Φ s × n → valRingCp p}
     (hμ : ∀ (j : J) (x : P.Φ s × n), (μ j x : ℂ_[p]) = daggerForms u j x) :
@@ -298,6 +299,50 @@ open MvPowerSeries WithPiTopology
 namespace New
 variable {p : ℕ} [Fact p.Prime]
 
+/-- Let `p` be a prime and `π ∣ p`, let `T = ∑ λ_{e j} (z ^ p ^ e * z) ^ p ^ j` over `e ∈ S` and
+`j`, with `λ_{e j} = l e j`, and let `partner e` be a self-map of the set `Φ` of places with
+`Γ_e = coupling partner e = ∑ z_(τ,c) ^ p ^ e * z_(partner e τ,c)` summed over `(τ, c)` in `Φ × n`.
+If series `L_i` (indexed by `J`) without constant term and multiplicities `m_i` satisfy
+`∑ m_i L_i ^ p ^ e * L_i ≡ Γ_e` modulo `π` for `e ∈ S`, then `∑ m_i T(L_i)` is
+`couplingSum S partner l = ∑ λ_{e j} Γ_e ^ p ^ j` modulo `π`. -/
+private lemma dvd_sum_mul_subst_tsum_sub_couplingSum {Φ n J : Type} [Fintype Φ] [Fintype n]
+    [Fintype J] {S : Set ℕ} {partner : ℕ → Φ → Φ} {l : ℕ → ℕ → valRingCp p} {π : valRingCp p}
+    (hπ : π ∣ p) {L : J → MvPowerSeries (Φ × n) (valRingCp p)}
+    (hL : ∀ i : J, constantCoeff (L i) = 0) {m : J → ℕ}
+    (hΓ : ∀ e ∈ S, C π ∣ ∑ i : J, m i * (L i ^ p ^ e * L i) - coupling partner e) :
+    C π ∣ ∑ i : J, m i *
+        PowerSeries.subst (L i)
+          (∑' x : S × ℕ, l x.1 x.2 • (PowerSeries.X ^ p ^ (x.1 : ℕ) * PowerSeries.X) ^ p ^ x.2 :
+            PowerSeries (valRingCp p)) -
+      couplingSum S partner l := by
+  have h_sum (i : J) :
+      HasSum (fun x : S × ℕ ↦ l x.1 x.2 • (L i ^ p ^ (x.1 : ℕ) * L i) ^ p ^ x.2)
+        (PowerSeries.subst (L i)
+          (∑' x : S × ℕ, l x.1 x.2 • (PowerSeries.X ^ p ^ (x.1 : ℕ) * PowerSeries.X) ^ p ^ x.2 :
+            PowerSeries (valRingCp p))) := by
+    have h_subst : PowerSeries.HasSubst (L i) := .of_constantCoeff_zero (hL i)
+    -- Substitution is continuous, so it maps the sum term by term.
+    have h_cont : Continuous (PowerSeries.substAlgHom (R := valRingCp p) h_subst) := by
+      rw [PowerSeries.coe_substAlgHom]
+      exact continuous_subst_of_constantCoeff_eq_zero fun _ ↦ hL i
+    rw [← PowerSeries.coe_substAlgHom h_subst]
+    simpa only [Function.comp_def, map_smul, map_pow, map_mul, PowerSeries.substAlgHom_X] using
+      (summable_smul_X_pow_mul_X_pow S l).hasSum.map _ h_cont
+  -- Term by term: `p ^ j`-th powers are additive modulo `π`.
+  refine C_dvd_of_hasSum ((hasSum_sum fun i _ ↦ (h_sum i).mul_left _).sub hasSum_couplingSum) ?_
+  rintro ⟨⟨e, he⟩, j⟩
+  -- A sum with multiplicities is a sum over the pairs `(i, k)` with `k < m i`.
+  have h_add : C π ∣
+      (∑ i, m i * (L i ^ p ^ e * L i)) ^ p ^ j - ∑ i, m i * (L i ^ p ^ e * L i) ^ p ^ j := by
+    simpa [Fintype.sum_sigma] using dvd_sum_pow_sub_sum (mod_cast map_dvd C hπ) .univ
+      (fun x : Σ i, Fin (m i) ↦ L x.1 ^ p ^ e * L x.1) j
+  have h_diff : C π ∣ ∑ i, m i * (L i ^ p ^ e * L i) ^ p ^ j - coupling partner e ^ p ^ j := by
+    simpa only [sub_sub_sub_cancel_left] using
+      ((hΓ e he).trans (sub_dvd_pow_sub_pow _ _ (p ^ j))).sub h_add
+  -- The common factor `λ_{e j}` comes out of the sum.
+  simp only [smul_eq_C_mul, mul_left_comm _ (C (l e j)), ← Finset.mul_sum, ← mul_sub]
+  exact h_diff.mul_left _
+
 /-- Let `π ∣ p`, let `Ξ` be a series in one variable congruent to
 `∑ λ_{e j} (z ^ p ^ e * z) ^ p ^ j` modulo `π`, the sum over `e ∈ S` and `j` with
 `λ_{e j} = l e j`, and let `partner e` be a self-map of the set `Φ` of places, with
@@ -320,31 +365,9 @@ lemma dvd_sum_subst_sub_couplingSum {Φ n J : Type} [Fintype Φ] [Fintype n] [Fi
     obtain ⟨G, hG⟩ : C π ∣ Ξ - T := hΞ
     exact ⟨PowerSeries.subst (L i) G, by rw [← PowerSeries.subst_sub (h_subst i), hG,
       ← smul_eq_C_mul, ← smul_eq_C_mul, PowerSeries.subst_smul (h_subst i)]⟩
-  have h_sum (i : J) :
-      HasSum (fun x : S × ℕ ↦ l x.1 x.2 • (L i ^ p ^ (x.1 : ℕ) * L i) ^ p ^ x.2)
-        (T.subst (L i)) := by
-    -- Substitution is continuous, so it maps the sum `T` term by term.
-    have h_cont : Continuous (PowerSeries.substAlgHom (R := valRingCp p) (h_subst i)) := by
-      rw [PowerSeries.coe_substAlgHom]
-      exact continuous_subst_of_constantCoeff_eq_zero fun _ ↦ hL i
-    rw [← PowerSeries.coe_substAlgHom (h_subst i)]
-    simpa only [Function.comp_def, map_smul, map_pow, map_mul, PowerSeries.substAlgHom_X] using
-      (summable_smul_X_pow_mul_X_pow S l).hasSum.map _ h_cont
   -- Term by term: `p ^ j`-th powers are additive modulo `π`.
-  have h_tsum_congr : C π ∣ ∑ i, m i * T.subst (L i) - couplingSum S partner l := by
-    refine C_dvd_of_hasSum ((hasSum_sum fun i _ ↦ (h_sum i).mul_left _).sub hasSum_couplingSum) ?_
-    rintro ⟨⟨e, he⟩, j⟩
-    -- A sum with multiplicities is a sum over the pairs `(i, k)` with `k < m i`.
-    have h_add : C π ∣
-        (∑ i, m i * (L i ^ p ^ e * L i)) ^ p ^ j - ∑ i, m i * (L i ^ p ^ e * L i) ^ p ^ j := by
-      simpa [Fintype.sum_sigma] using dvd_sum_pow_sub_sum (mod_cast map_dvd C hπ) .univ
-        (fun x : Σ i, Fin (m i) ↦ L x.1 ^ p ^ e * L x.1) j
-    have h_diff : C π ∣ ∑ i, m i * (L i ^ p ^ e * L i) ^ p ^ j - coupling partner e ^ p ^ j := by
-      simpa only [sub_sub_sub_cancel_left] using
-        ((hΓ e he).trans (sub_dvd_pow_sub_pow _ _ (p ^ j))).sub h_add
-    -- The common factor `λ_{e j}` comes out of the sum.
-    simp only [smul_eq_C_mul, mul_left_comm _ (C (l e j)), ← Finset.mul_sum, ← mul_sub]
-    exact h_diff.mul_left _
+  have h_tsum_congr : C π ∣ ∑ i, m i * T.subst (L i) - couplingSum S partner l :=
+    dvd_sum_mul_subst_tsum_sub_couplingSum hπ hL hΓ
   have h_sum_replace : C π ∣
       ∑ i, (m i : MvPowerSeries (Φ × n) (valRingCp p)) * (Ξ.subst (L i) - T.subst (L i)) :=
     Finset.dvd_sum fun i _ ↦ (h_replace i).mul_left _

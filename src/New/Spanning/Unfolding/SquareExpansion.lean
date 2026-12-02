@@ -93,16 +93,28 @@ lemma sum_subgroup_filter {G : Type*} [Group G] [Fintype G] (H : Subgroup G) (p 
     (β : G → ℝ) : ∑ s : H with p s.val, β s.val = ∑ s : G with s ∈ H ∧ p s, β s := by
   rw [← filter_filter, sum_filter, sum_filter p, sum_subtype (p := (· ∈ H)) _ (by simp)]
 
-/-- If row `j` of `M` vanishes before the index `b`, and `v` vanishes after `b` and is `1` at `b`,
-then the entry `j` of `M v` is `M j b`. -/
-lemma mulVec_apply_eq_of_eq_zero_of_lt {R m n : Type*} [Semiring R] [Fintype n] [LinearOrder n]
+/-- If row `j` of `M` vanishes before `b` and `v` vanishes after `b`, then only
+`M j b * v b` contributes to entry `j` of `M v`. -/
+lemma mulVec_apply_eq_mul_of_eq_zero_of_lt {R m n : Type*} [Semiring R] [Fintype n] [LinearOrder n]
     {M : Matrix m n R} {v : n → R} {j : m} {b : n} (hM : ∀ a : n, a < b → M j a = 0)
-    (hv : ∀ a : n, b < a → v a = 0) (hb : v b = 1) : (M *ᵥ v) j = M j b := by
-  rw [mulVec_apply_eq_sum, Fintype.sum_eq_single b, hb, mul_one]
+    (hv : ∀ a : n, b < a → v a = 0) : (M *ᵥ v) j = M j b * v b := by
+  rw [mulVec_apply_eq_sum, Fintype.sum_eq_single b]
   intro a ha
   obtain h | h := ha.lt_or_gt <;> simp [hM, hv, h]
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
+
+/-- Let `(c, c')` occur at column `b` in the frame `f` and its image `γ f`. If row `j` vanishes
+on the earlier columns of both frames, then `(γ f) j b * c' = f j b * c`. -/
+lemma PairOccursAt.frameImage_mul_eq {R : Type} [CommRing R] [StarRing R] {T : 𝔰.Form R}
+    {γ : T.G} {c c' : R} {b : Fin (𝔰.ϱ + 1)} (h_pair : PairOccursAt γ c c' b)
+    {j : 𝔰.BesselIndex} (h_one : ∀ a < b, frameImage (R := R) 1 j a = 0)
+    (h_γ : ∀ a < b, frameImage γ.val.val j a = 0) :
+    frameImage γ.val.val j b * c' = frameImage (R := R) 1 j b * c := by
+  obtain ⟨x, y, hxy, rfl, rfl, h_zero⟩ := h_pair
+  -- In row `j` of the relation at index `b` only the two terms at `b` remain.
+  rw [← mulVec_apply_eq_mul_of_eq_zero_of_lt h_γ (fun a ha ↦ (h_zero a ha).2),
+    ← mulVec_apply_eq_mul_of_eq_zero_of_lt h_one (fun a ha ↦ (h_zero a ha).1), hxy]
 
 /-- Suppose that for every index `a` the frame and its image under `γ` have a common vector that is
 a combination of their vectors up to `a`, with coefficient `1` at `a` in both
@@ -113,15 +125,12 @@ lemma mem_besselS_of_pairOccursAt {γ : S.G E}
   have h_col (j : 𝔰.BesselIndex) (b : Fin (𝔰.ϱ + 1)) (hb : b.val ≤ BesselIndex.level j) :
       frameImage (γ : GL 𝔰.BesselIndex E).val j b = frameImage 1 j b := by
     induction b using WellFoundedLT.induction with | ind b ih
-    obtain ⟨x, y, hxy, hx, hy, h_zero⟩ := h_pairs b
-    -- In row `j` of the relation at index `b` only the two terms at `b` remain.
     have h_one (a : Fin (𝔰.ϱ + 1)) (ha : a < b) :
         frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) j a = 0 :=
       one_apply_ne fun hj : j = _ ↦ ha.not_ge (by rwa [hj, level_besselFrame] at hb)
     have h_γ (a : Fin (𝔰.ϱ + 1)) (ha : a < b) : frameImage (γ : GL _ E).val j a = 0 := by
       rw [ih a ha (le_trans ha.le hb), h_one a ha]
-    rw [← mulVec_apply_eq_of_eq_zero_of_lt h_γ (fun a ha ↦ (h_zero a ha).2) hy,
-      ← mulVec_apply_eq_of_eq_zero_of_lt h_one (fun a ha ↦ (h_zero a ha).1) hx, hxy]
+    simpa only [mul_one] using (h_pairs b).frameImage_mul_eq h_one h_γ
   exact Filling.mem_besselS_iff_frameImage.2 h_col
 
 /-- If the first frame vector satisfies `ζ e₁ = γ e₁` in the form of `PairOccursAt` at the
@@ -129,9 +138,8 @@ index `0`, then `ζ` is the diagonal entry of `γ` at `e₁`. -/
 lemma PairOccursAt.apply_besselFrame_zero {γ : S.G E} {ζ : E}
     (h_pair : PairOccursAt γ ζ 1 0) :
     (γ : GL 𝔰.BesselIndex E).val (𝔰.besselFrame 0) (𝔰.besselFrame 0) = ζ := by
-  obtain ⟨x, y, hxy, hx, hy, h_zero⟩ := h_pair
-  simpa [mulVec_eq_sum, Fin.sum_univ_succ, hx, hy, h_zero, Matrix.one_apply] using
-    congrFun hxy.symm (𝔰.besselFrame 0)
+  simpa [frameImage, Matrix.one_apply] using
+    h_pair.frameImage_mul_eq (j := 𝔰.besselFrame 0) (by simp) (by simp)
 
 /-- Let `ζ ζ̄ = 1`. If the frame and its image under `γ` have common vectors with leading
 coefficients `ζ` and `1` at every index, then `ζ⁻¹ γ` lies in the Bessel subgroup. -/

@@ -92,7 +92,8 @@ lemma mul_firstCols (g k : GL n R) :
 multiplicative character `χ` over `O` if `Φ` vanishes off the matrices `invLastRows e k` and `Ψ` off
 the matrices `firstCols e k`, for `k` in `GL_n(O)`, and
 `Φ (invLastRows e k) = χ (det k) * Ψ (firstCols e k)` for all such `k`. -/
-structure AreMatched (χ : MulChar R ℂ) (Φ : Matrix a n R → ℂ) (Ψ : Matrix n b R → ℂ) where
+structure AreMatched {S : Type*} [CommMonoidWithZero S] (χ : MulChar R S) (Φ : Matrix a n R → S)
+    (Ψ : Matrix n b R → S) where
   /-- `Φ` vanishes off the matrices `invLastRows e k`, the rows `a` of `k⁻¹`, for `k` in
   `GL_n(O)`. -/
   supp_left (x : Matrix a n R) : Φ x ≠ 0 → ∃ k ∈ intGL n O, x = invLastRows e k
@@ -338,8 +339,8 @@ variable {R a b n : Type} [CommRing R] [Fintype a] [Fintype b] [Fintype n] [Deci
 omit [Fintype a] [Fintype b] in
 /-- Transposing both matrix arguments exchanges the two partners and preserves the
 matching character. -/
-lemma transpose {O : Subring R} {e : b ⊕ a ≃ n} {χ : MulChar R ℂ}
-    {Φ : Matrix a n R → ℂ} {Ψ : Matrix n b R → ℂ} (h : AreMatched O e χ Φ Ψ) :
+lemma transpose {S : Type*} [CommMonoidWithZero S] {O : Subring R} {e : b ⊕ a ≃ n}
+    {χ : MulChar R S} {Φ : Matrix a n R → S} {Ψ : Matrix n b R → S} (h : AreMatched O e χ Φ Ψ) :
     AreMatched O ((Equiv.sumComm a b).trans e) χ (fun x ↦ Ψ xᵀ) (fun y ↦ Φ yᵀ) := by
   refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_, fun k hk ↦ ?_⟩
   · exact (exists_invLastRows_iff_transpose _).2 (h.supp_right xᵀ hx)
@@ -387,8 +388,8 @@ lemma lift_of_reduction {e : b ⊕ a ≃ n} {χ : MulChar R ℂ} {Φ : Matrix a 
 
 variable [DecidableEq a] [DecidableEq b]
 
-variable {O : Subring R} {e : b ⊕ a ≃ n} {χ : MulChar R ℂ} {Φ : Matrix a n R → ℂ}
-  {Ψ : Matrix n b R → ℂ}
+variable {S : Type*} [CommMonoidWithZero S] {O : Subring R} {e : b ⊕ a ≃ n} {χ : MulChar R S}
+  {Φ : Matrix a n R → S} {Ψ : Matrix n b R → S}
 omit [Fintype b] [DecidableEq b] in
 /-- If `Φ`, `Ψ` are partners for `χ` over `O` (supported on the rows `a` of `k⁻¹` and the columns
 `b` of `k` for `k ∈ GL n O`, with values differing by the factor `χ (det k)`), then
@@ -406,7 +407,7 @@ lemma left_mul [Finite b] (h : AreMatched O e χ Φ Ψ) {g : GL a R} {x : Matrix
     simp only [Units.val_one, Matrix.mul_one, det_one, mul_one] at hj_cols hj_det
     calc χ g.val.det * Φ (g.val * invLastRows e k)
         = χ g.val.det * (χ j.val.det * Ψ (firstCols e j)) := by rw [← hj_rows, h.apply_eq j hj]
-      _ = χ k.val.det * Ψ (firstCols e k) := by rw [← hj_det, hj_cols, map_mul]; ring
+      _ = χ k.val.det * Ψ (firstCols e k) := by rw [← hj_det, hj_cols, map_mul]; ac_rfl
       _ = Φ (invLastRows e k) := (h.apply_eq k hk).symm
   · -- `g * x` is not of the form `invLastRows e k` either, so both sides vanish
     have h_left : Φ (g.val * x) = 0 := by_contra fun h_ne ↦

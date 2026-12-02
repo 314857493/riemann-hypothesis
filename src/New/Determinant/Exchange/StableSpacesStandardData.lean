@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.SiegelWeil.Tower.LineGaussSums
@@ -106,8 +107,9 @@ lemma exists_pow_smul_add_eq (hΨ : IsLocallyConstant Ψ) (hΦΨ : AreMatched V.
     isLocallyConstant_curry hΨ_mem (· + ·) (-· + ·) neg_add_cancel_left
   have h_maps : ∀ᶠ c : ℕ in .atTop, Set.MapsTo (V.ϖ.val ^ c • ContinuousMap.id (Matrix n b F))
       (SetLike.coe V.O).matrix {t | (fun y ↦ Ψ (t + y)) = Ψ} :=
-    (V.isTopologicallyNilpotent_ϖ.smul_const (.id _)).eventually <| ContinuousMap.eventually_mapsTo
-      isCompact_O.matrix (h_translate.isOpen_fiber Ψ) (by simp_intro _ _)
+    (V.isTopologicallyNilpotent_ϖ.smul_const (ContinuousMap.id _)).eventually <|
+      ContinuousMap.eventually_mapsTo isCompact_O.matrix (h_translate.isOpen_fiber Ψ)
+        (by simp_intro _ _)
   exact h_maps.exists.imp fun c hc t ht ↦ congrFun (hc ht)
 
 /-- Let χ be tame (χ⁻¹ on the units of O is a primitive character of the finite ring O/ϖO), let Φ be
@@ -271,11 +273,6 @@ lemma invOnUnits_det_eq_resChar_det (N : Matrix b b V.O) :
   simpa [RingHom.map_det, ← V.O.subtype_apply, -Subring.subtype_apply] using
     hχ.isPrimitive_resChar_and_invOnUnits_eq.right N.det
 
-omit [Fintype b] [DecidableEq b] in
-private lemma exists_integral_lift {M : Matrix b b F} (hM : IsIntMatrix O M) :
-    ∃ M₀ : Matrix b b V.O, M₀.map Subtype.val = M :=
-  ⟨of fun i j ↦ ⟨M i j, hM i j⟩, rfl⟩
-
 /-- Let χ be tame: there are a reduction π of O onto a finite ring with kernel ϖO and a primitive
 character η of that ring with η ∘ π equal to χ⁻¹ on units and 0 on the rest of O. Let A be an
 integral frame (an integral basis with column blocks K, I, L, whose integral inverse has row blocks
@@ -293,8 +290,8 @@ lemma IntegralFrame.stdColDatum_mul_sub_smul (A : IntegralFrame F n m b) (r : Ma
       (.mul (fun i j ↦ (r i j).property) (h_blocks.isIntMatrix_dualK.mul hx))).sub (hx.smul ϖ_mem)
   -- With `k`, `u` the lifts of `A.dualK * x`, `A.dualL * x` to `O`, `A.dualL * y` is
   -- `r * k - ϖ • u`.
-  obtain ⟨k, hk⟩ := exists_integral_lift (h_blocks.isIntMatrix_dualK.mul hx)
-  obtain ⟨u, hu⟩ := exists_integral_lift (h_blocks.isIntMatrix_dualL.mul hx)
+  obtain ⟨k, hk⟩ := (h_blocks.isIntMatrix_dualK.mul hx).exists_integral_lift
+  obtain ⟨u, hu⟩ := (h_blocks.isIntMatrix_dualL.mul hx).exists_integral_lift
   let N : Matrix b b V.O := r * k - (⟨V.ϖ.val, ϖ_mem⟩ : V.O) • u
   have hN : A.dualL * y = N.map Subtype.val := by
     simp [N, hy, ← Matrix.mul_assoc, h_blocks.dualL_mul_L, ← hk, ← hu, ← Matrix.ext_iff,
@@ -352,7 +349,7 @@ private lemma IntegralFrame.sum_resChar_smul_shear_mem (A : IntegralFrame F n m 
     have h_single : IsIntMatrix O (single j i a) := fun _ _ ↦ by simp [single_apply, ite_mem, ha]
     simpa [S, A.stdColDatum_shear_of_isIntMatrix h_single, h_std, trace_mul_single] using
       hΛ (single j i a)
-  obtain ⟨T₀, rfl⟩ := exists_integral_lift hT
+  obtain ⟨T₀, rfl⟩ := hT.exists_integral_lift
   -- `T` is not unimodular, so the Gauss sum of index `T` is zero.
   have h_det : hχ.resChar (T₀.map hχ.reduction).det = 0 := by
     rw [← invOnUnits_det_eq_resChar_det, invOnUnits,
@@ -718,8 +715,7 @@ lemma New.Exchange.IsEquivariantLift.exists_linear_partialMean
   refine ⟨L, fun Ψ hΨ ↦ ⟨hL Ψ hΨ, fun w ↦ ?_⟩⟩
   -- Lift `w` to an adelic row `N`. The shift `ν` by the part of `N` on `𝔠.ramifiedPlaces` acts on
   -- the datum by the given map, and it fixes the partial mean.
-  obtain ⟨N, rfl⟩ : ∃ N : Matrix Unit b (𝔸 E), N.map (componentsAt 𝔠) = w :=
-    ⟨w.map (0, adeleOfLocal _ ·), ext fun i j ↦ evalPlaces_adeleOfLocal _ (w i j)⟩
+  obtain ⟨N, rfl⟩ := Matrix.map_surjective (componentsAt_surjective 𝔠) w
   let e : 𝔸 E := idemAdele 𝔠.ramifiedPlaces
   let ν : G E r := A.symm.lineShift B (e • N)
   have h_coord : D.lCoord = B.lCoord * A.iCoord := lCoord_eq_lCoord_mul_iCoord hD

@@ -528,15 +528,17 @@ def _root_.New.Rows.evalForm (g : Gf E n) : S.LevelForm H χ κ e →ₗ[ℂ] We
 /-- Evaluates a level form `φ` at `g` as `Rows.evalForm g φ` by definition. -/
 lemma _root_.New.Rows.apply_eq_evalForm (g : Gf E n) : φ g = Rows.evalForm g φ := rfl
 
+namespace LevelForm
+
 /-- An algebraic form of level H on the standard definite space, viewed as a smooth form, that is, a
 form with open stabiliser under right translation. -/
-def LevelForm.toSmoothForm : S.LevelForm H χ κ e →ₗ[ℂ] (stdSpace E n).forms (κ, e) :=
+def toSmoothForm : S.LevelForm H χ κ e →ₗ[ℂ] (stdSpace E n).forms (κ, e) :=
   Submodule.subtype _
 
 /-- For an automorphism σ of ℂ, the pairing sending (φ, φ') to σ⁻¹ of the class sum of
 conj(σ φ(g))ᵀ G (σ φ'(g)), with G the integral Gram matrix of weight κ. -/
 @[irreducible]
-def LevelForm.innerAt :
+def innerAt :
     S.LevelForm H χ κ e →ₛₗ[(↑σ⁻¹ : ℂ →+* ℂ).comp ((starRingEnd ℂ).comp (↑σ : ℂ →+* ℂ))]
       S.LevelForm H χ κ e →ₗ[ℂ] ℂ :=
   -- the Gram form with `σ⁻¹ ∘ conj ∘ σ` as conjugation is invariant by `gramForm_map_weightRep`
@@ -550,7 +552,7 @@ def LevelForm.innerAt :
     (toSmoothForm (χ := χ)) ∘ₛₗ toSmoothForm (χ := χ) (e := e)
 
 /-- An element `k` of the level acts on a form, by right translation, through the character `χ`. -/
-lemma LevelForm.apply_mul_eq_smul {k : Gf E n} (hk : k ∈ levelOf S.placeAt H) (g : Gf E n) :
+lemma apply_mul_eq_smul {k : Gf E n} (hk : k ∈ levelOf S.placeAt H) (g : Gf E n) :
     φ (g * k) = χ (levelOf.reduction S.placeAt H ⟨k, hk⟩) • φ g :=
   congrFun (congrArg Subtype.val (φ.property ⟨k, hk⟩)) g
 
@@ -560,7 +562,7 @@ forms and `σ` an automorphism of `ℂ`. The pairing `innerAt σ φ φ'` equals 
 the level `levelOf S.placeAt H`, which consists of the elements of `K₀` whose reductions at the
 places of `S` lie in `H`. That class sum is the sum over double cosets `c` of the rational points
 and this level in `Gf E n` of `gramForm (σ ∘ φ g_c) (σ ∘ φ' g_c) / #Aut(g_c)`. -/
-lemma LevelForm.innerAt_eq_stdClassSum :
+lemma innerAt_eq_stdClassSum :
     innerAt σ φ φ' =
       σ⁻¹ (stdClassSum (levelOf S.placeAt H) fun g : Gf E n ↦ gramForm (σ ∘ φ g) (σ ∘ φ' g)) := by
   -- The pairing is the index of the level times the integral of `f`; as `f` is invariant under the
@@ -589,13 +591,13 @@ lemma LevelForm.innerAt_eq_stdClassSum :
   simp [f, Rat.smul_def, map_classSum]
 
 /-- The pairing `innerAt σ` is Hermitian for the conjugation `σ⁻¹ ∘ conj ∘ σ`. -/
-lemma LevelForm.conj_innerAt : σ⁻¹ (conj (σ (φ'.innerAt σ φ))) = φ.innerAt σ φ' := by
+lemma conj_innerAt : σ⁻¹ (conj (σ (φ'.innerAt σ φ))) = φ.innerAt σ φ' := by
   -- The Gram matrix is Hermitian.
   simp [innerAt_eq_stdClassSum, starRingEnd_apply, map_classSum, gramForm_apply,
     weylGramOver_posDef.1.star_dotProduct_mulVec_comm]
 
 /-- The pairing `innerAt σ` is definite: a form whose pairing with itself is zero is zero. -/
-lemma LevelForm.eq_zero_of_innerAt_self (h_zero : φ.innerAt σ φ = 0) : φ = 0 := by
+lemma eq_zero_of_innerAt_self (h_zero : φ.innerAt σ φ = 0) : φ = 0 := by
   -- A form is determined by its values at the representatives of the classes; if `φ` did not
   -- vanish at one of them, the class sum would be positive.
   suffices h_out : ∀ c : StdClasses (levelOf S.placeAt H), φ c.out = 0 from
@@ -606,6 +608,8 @@ lemma LevelForm.eq_zero_of_innerAt_self (h_zero : φ.innerAt σ φ = 0) : φ = 0
     weylGramOver_posDef.posSemidef.dotProduct_mulVec_nonneg _
   have hc_ne : σ ∘ φ c.out ≠ 0 := by simpa [_root_.funext_iff] using hc
   exact (classSum_pos h_nonneg (weylGramOver_posDef.dotProduct_mulVec_pos hc_ne)).ne' h_zero
+
+end LevelForm
 
 instance : NormedAddCommGroup (S.LevelForm H χ κ e) :=
   InnerProductSpace.Core.toNormedAddCommGroup
@@ -736,7 +740,7 @@ lemma _root_.New.map_inv_weightEmbedding_comp_conj (g : Gf E n) (τ : InfinitePl
 at `g` for `j`, then the Gram pairing of `u` and `v` lies in the valuation ring `embValRing` of `j`.
 -/
 lemma _root_.New.gramForm_mem_embValRing {g : Gf E n} {u v : WeylIndex n κ → ℂ}
-    (hu : weylGauge (ι := ⟨j.ιₚ.comp conj⟩) κ e g u ≤ 1)
+    (hu : weylGauge (ι := j.conj) κ e g u ≤ 1)
     (hv : weylGauge (ι := j) κ e g v ≤ 1) : gramForm (n := n) u v ∈ embValRing (ι := j) := by
   -- For `j ∘ conj` the point `g⁻¹` acts by the transposes of the matrices `a τ` of `g` at `j`, and
   -- a matrix and its transpose are adjoint for the integral Gram matrix `G`.
@@ -746,7 +750,9 @@ lemma _root_.New.gramForm_mem_embValRing {g : Gf E n} {u v : WeylIndex n κ → 
   let x : WeylIndex n κ → ℂ_[l] :=
     weylRep κ e (fun τ ↦ transposeGL (a τ)) *ᵥ j.ιₚ.comp conj ∘ u
   let y : WeylIndex n κ → ℂ_[l] := weylRep κ e a⁻¹ *ᵥ j.ιₚ ∘ v
-  have hx : ‖x‖ ≤ 1 := by simpa only [weylGauge, map_inv_weightEmbedding_comp_conj] using hu
+  have hx : ‖x‖ ≤ 1 := by
+    change weylGauge (ι := ⟨j.ιₚ.comp conj⟩) κ e g u ≤ 1 at hu
+    simpa only [weylGauge, map_inv_weightEmbedding_comp_conj, x, a] using hu
   have hy : ‖y‖ ≤ 1 := by simpa [weylGauge, a, y, Pi.inv_def] using hv
   -- The two matrices cancel in the pairing, because they are adjoint for `G`.
   have h_pairing : x ⬝ᵥ G *ᵥ y = j.ιₚ (gramForm u v) :=
@@ -781,7 +787,7 @@ K = `levelOf S.placeAt H`. If the level form φ is integral at j ∘ conj and φ
 (their values have gauge `weylGauge` at most 1), then |j(A·⟨φ, φ'⟩)| ≤ 1. -/
 lemma norm_nsmul_inner_le_one {A : ℕ}
     (hA : ∀ g : Gf E n, Nat.card (classAut stdRatPoints (levelOf S.placeAt H) g) ∣ A)
-    (hφ : φ ∈ integralForms ⟨j.ιₚ.comp conj⟩) (hφ' : φ' ∈ integralForms j) :
+    (hφ : φ ∈ integralForms j.conj) (hφ' : φ' ∈ integralForms j) :
     ‖j.ιₚ (A • inner ℂ φ φ')‖ ≤ 1 := by
   -- Every term of the class sum is integral, and `A` clears the weights `1 / #classAut`.
   rw [inner_eq_stdClassSum]

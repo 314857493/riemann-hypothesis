@@ -5,6 +5,7 @@ import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Tactic.Linter.Style
+import TauCeti.FieldTheory.Finite.Irreducible
 public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.LocalGL.Green.HallAlgebra
 import Lib.General.NumberTheory.FrobeniusOrbits
@@ -605,11 +606,9 @@ lemma rankInner_greenTau (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) (hm : P.Mon
   let θ (χ : MulChar L ℂ) : MulChar K ℂ := thetaChar T (.card L) (j χ)
   have h_root {S : k[X]} (hS : Irreducible S) (hS0 : S.coeff 0 ≠ 0)
       (hS_deg : S.natDegree = finrank k L) : ∃ ξ : MulChar L ℂ, S.aeval (j ξ) = 0 := by
-    have h_fact : Fact (Irreducible S) := ⟨hS⟩
-    obtain ⟨φ⟩ : Nonempty (AdjoinRoot S →ₐ[k] L) :=
-      nonempty_algHom_of_finrank_dvd (finrank_quotient_span_eq_natDegree.trans hS_deg).dvd
-    have hy : S.aeval (φ (.root S)) = 0 := AdjoinRoot.aeval_algHom_eq_zero S φ
-    have hy0 : φ (.root S) ≠ 0 := fun h ↦ hS0 (by simpa [h, aeval_def] using hy)
+    obtain ⟨y, hy⟩ : ∃ y : L, S.aeval y = 0 :=
+      hS.exists_aeval_eq_zero_of_natDegree_dvd_finrank hS_deg.dvd
+    have hy0 : y ≠ 0 := fun h ↦ hS0 (by simpa [h, aeval_def] using hy)
     exact ⟨(charName T).symm (.mk0 _ hy0), by simp [j, hy]⟩
   obtain ⟨χ, hχ⟩ := h_root hP h0 h_deg
   -- Orthogonality of the characters of `Lˣ`.
@@ -777,7 +776,6 @@ classes. There is a natural number `B ≤ q ^ r` such that the pairing of `label
 private lemma exists_le_rankInner_labelChar_mul_eq (hc : IsLabel r c) :
     ∃ B ≤ Nat.card k ^ r,
       rankInner r (labelChar T c) (identityIndicator k).mulMoebius * B = (-1) ^ r := by
-  classical
   -- Induction over the irreducible factors, each contributing `q ^ deg P - 1` to `B`.
   refine hc.induction_irreducible_mul K ⟨1, ?_⟩ fun P m c' _ξ hm hP _hP_coeff _hξ ih ↦ ?_
   · simp [identityIndicator, mulMoebius, moebius_eq_one_of_dim_eq_zero, rankInner, finMean,

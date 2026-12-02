@@ -83,7 +83,8 @@ def ideleModule : (mixedSpace K)ˣ × (𝔸f K)ˣ →* ℝ :=
   (normHom.toMonoidHom.comp ((Algebra.norm ℝ).comp (coeHom (mixedSpace K)))).coprod
     (finIdeleAbs (E := K))
 
-open scoped Classical in
+open scoped Classical
+
 /-- The function on adeles x = (x_∞, x_f) equal to the tent max(r − dist(x_∞, 1), 0) if x_f lies
 in 1 + d⁻¹Ô, and 0 otherwise. -/
 @[simp]
@@ -116,7 +117,6 @@ lemma continuous_adelicTent : Continuous (adelicTent r d) := by
     IsClopen.preimage ⟨isCompact_Ô.isClosed, isOpen_Ô⟩ (by fun_prop)
   exact h_clopen.continuous_indicator (by fun_prop)
 
-open scoped Classical in
 /-- Multiplication by an idele `a` on `mixedSpace K × 𝔸f K` takes the Haar measure `volume` to
 `(ideleModule a)⁻¹ • volume`. -/
 lemma measurePreserving_idele_mul :
@@ -150,14 +150,12 @@ lemma ideleModule_principal_eq_one : ∀ γ : principalIdeles K, ideleModule γ.
       Matrix.det_apply', leftMulMatrix_eq_repr_mul, latticeBasis_repr_apply]
   simp [principalIdeles, ideleModule, finIdeleAbs_principalIdele, field, h_norm]
 
-open scoped Classical in
 /-- The adelic tent is nonzero exactly on the open ball of radius `r` at infinity
 and the coset `1 + d⁻¹ Ô` at the finite places. -/
 lemma adelicTent_ne_zero_iff {x : mixedSpace K × 𝔸f K} :
     adelicTent r d x ≠ 0 ↔ dist x.fst 1 < r ∧ d.val * (x.snd - 1) ∈ Ô K := by
   by_cases h : d.val * (x.snd - 1) ∈ Ô K <;> simp [adelicTent, h]
 
-open scoped Classical in
 /-- Where `adelicTent r d` is nonzero, the infinite part is within `r` of `1` and `d` times the
 finite part minus `1` is integral. -/
 lemma dist_le_and_mem_of_adelicTent_ne_zero {x : mixedSpace K × 𝔸f K}
@@ -179,7 +177,6 @@ lemma hasCompactSupport_adelicTent_mul :
   obtain ⟨h_dist, h_mem⟩ := dist_le_and_mem_of_adelicTent_ne_zero r d h_ne
   exact ⟨h_dist, a.snd.val * x.snd - 1, h_mem, sub_add_cancel _ _⟩
 
-open scoped Classical in
 /-- Moving `x` by `w` with `‖w.1‖ ≤ ε * r / 3` and `d * w.2` integral, and lowering the tent from
 `r / 3` to `(r - ε * r) / 3`, changes `adelicTent` by at most `ε * adelicTent r d x`. -/
 lemma abs_adelicTent_add_sub_le {ε : ℝ} (hr : 0 < r) (hε : 0 < ε) (x w : mixedSpace K × 𝔸f K)
@@ -196,18 +193,15 @@ lemma abs_adelicTent_add_sub_le {ε : ℝ} (hr : 0 < r) (hε : 0 < ε) (x w : mi
   · exact abs_max_sub_max_le_mul_max hr hε h_dist
   · simp
 
-open scoped Classical in
 /-- The box `ball 0 ρ ×ˢ d⁻¹ Ô` in `mixedSpace K × 𝔸f K`: the points whose infinite part has norm
 less than `ρ` and whose finite part times `d` is integral. -/
 def adelicBox (ρ : ℝ) : Set (mixedSpace K × 𝔸f K) :=
   ball (0 : mixedSpace K) ρ ×ˢ ((d.val * ·) ⁻¹' (Ô K : Set (𝔸f K)))
 
-open scoped Classical in
 /-- The box `adelicBox d ρ` is open in `mixedSpace K × 𝔸f K`. -/
 lemma isOpen_adelicBox (ρ : ℝ) : IsOpen (adelicBox d ρ) :=
   isOpen_ball.prod (isOpen_Ô.preimage (continuous_const_mul d.val))
 
-open scoped Classical in
 /-- Blichfeldt's lemma for ideles. Let `F` be a fundamental domain for `K` in
 `mixedSpace K × 𝔸f K`, and suppose the preimage, under multiplication by `a`, of the box
 `ball 0 ρ ×ˢ d⁻¹ Ô` has more volume than `F`. Then for some principal idele `γ` the idele `a * γ`
@@ -310,7 +304,6 @@ lemma hasSum_adelicTent_mul_range
     _ = ∑' γ' : principalIdeles K, adelicTent ρ d ((γ'.val * b).map val val) :=
       (Equiv.mulLeft γ).tsum_eq fun γ' ↦ adelicTent ρ d ((γ'.val * b).map val val)
 
-open scoped Classical in
 /-- Multiplication by an idele `b`: for `t > 0`, the preimage of `adelicBox d (t * ρ)` has
 `(ideleModule b)⁻¹ * t ^ [K : ℚ]` times the volume of `adelicBox d ρ`. -/
 lemma volume_preimage_idele_mul_adelicBox {t ρ : ℝ} (ht : 0 < t) (b : (mixedSpace K)ˣ × (𝔸f K)ˣ) :
@@ -321,7 +314,6 @@ lemma volume_preimage_idele_mul_adelicBox {t ρ : ℝ} (ht : 0 < t) (b : (mixedS
   simp only [adelicBox, Measure.volume_eq_prod (mixedSpace K) (𝔸f K), Measure.prod_prod,
     addHaar_ball_mul_of_pos volume (0 : mixedSpace K) ht ρ, mixedEmbedding.finrank, mul_assoc]
 
-open scoped Classical in
 open scoped Pointwise in
 /-- One cell of the Riemann sum. Let `F ⊆ closedBall 0 R ×ˢ Ô K` be measurable of volume one, let
 `c` be an idele with infinite part of norm less than `t * r / 3` and `d` times its finite part
@@ -362,13 +354,10 @@ of `b` modulo the principal ideles. -/
 def thetaSum (ρ : ℝ) (b : (mixedSpace K)ˣ × (𝔸f K)ˣ) : ℝ :=
   ∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * b).map val val)
 
-open scoped Classical in
-/-- Given a volume-one fundamental domain `F` and `n > 0` with
-`1 < n * volume (adelicBox d (r / 6))`, any idele `b` of module `l > 0` admits a principal idele
-`γ` such that `b * γ` has infinite part of norm less than `((n * l) ^ [K : ℚ]⁻¹) * r / 3` and `d`
-times its finite part integral. -/
+/-- Given a volume-one fundamental domain `F` and `n` with `1 < n * volume (adelicBox d (r / 6))`,
+any idele `b` of module `l` admits a principal idele `γ` such that `b * γ` has infinite part of norm
+less than `((n * l) ^ [K : ℚ]⁻¹) * r / 3` and `d` times its finite part integral. -/
 private lemma exists_principal_mul_small {F : Set (mixedSpace K × 𝔸f K)} {n : ℕ} {l : ℝ}
-    (hn : 0 < n) (hl : 0 < l)
     (hF :
       IsAddFundamentalDomain ((mixedEmbedding K).prod (algebraMap K (𝔸f K))).toAddMonoidHom.range F)
     (hF_vol : volume F = 1) (hn_vol : 1 < (n : ℝ≥0∞) * volume (adelicBox d (r / 6)))
@@ -376,6 +365,8 @@ private lemma exists_principal_mul_small {F : Set (mixedSpace K × 𝔸f K)} {n 
     ∃ γ : principalIdeles K,
       ‖((b * γ.val).map val val).fst‖ < ((n : ℝ) * l) ^ (finrank ℚ K : ℝ)⁻¹ * r / 3 ∧
         d.val * ((b * γ.val).map val val).snd ∈ Ô K := by
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hn_vol
+  have hl : 0 < l := hb ▸ ideleModule_pos b
   let t : ℝ := ((n : ℝ) * l) ^ (finrank ℚ K : ℝ)⁻¹
   have ht : 0 < t := by positivity
   -- Blichfeldt: as `t ^ [K : ℚ] = n * l`, the preimage of the box of radius `t * (r / 6)` under
@@ -389,7 +380,7 @@ private lemma exists_principal_mul_small {F : Set (mixedSpace K × 𝔸f K)} {n 
   obtain ⟨γ, hγ_inf, hγ_fin⟩ := exists_principal_mul_mem_box d b hF h_vol
   exact ⟨γ, by linarith, hγ_fin⟩
 
-open scoped Classical Pointwise in
+open scoped Pointwise in
 /-- Given a volume-one fundamental domain `F ⊆ closedBall 0 R ×ˢ Ô K` and a principal idele `γ`
 making `b * γ` have infinite part of norm less than `t * r / 3` and `d` times its finite part
 integral, the Riemann sum `thetaSum d (r / 3) b` is within `R * t * |thetaSum d r b|` of the
@@ -469,7 +460,7 @@ lemma exists_abs_sub_thetaSum_le (hr_pos : 0 < r) (hr : r < 1) :
     R * (n : ℝ) ^ (finrank ℚ K : ℝ)⁻¹, fun l hl ↦ ?_⟩
   let t : ℝ := ((n : ℝ) * l) ^ (finrank ℚ K : ℝ)⁻¹
   refine ⟨∫ x, adelicTent ((r - R * t * r) / 3) d x ∂(ENNReal.ofReal l⁻¹ • volume), fun b hb ↦ ?_⟩
-  obtain ⟨γ, hγ_small, hγ_fin⟩ := exists_principal_mul_small r d hn hl hF hF_vol hn_vol hb
+  obtain ⟨γ, hγ_small, hγ_fin⟩ := exists_principal_mul_small r d hF hF_vol hn_vol hb
   rw [mul_assoc R ((n : ℝ) ^ _), ← Real.mul_rpow n.cast_nonneg hl.le]
   exact abs_integral_sub_thetaSum_le r d hr_pos hr hR (by positivity) h_disc hF_sub hF_meas hF_vol
     hF hb hγ_small hγ_fin

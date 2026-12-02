@@ -126,16 +126,19 @@ lemma exists_sub_one_mul_eq_initCols_mul (g : positionGroup ε v) :
 
 namespace IsPosition
 
+variable (hP : IsPosition ε η d v i₀)
+include hP
+
 /-- For a position `(v, i₀)`, the sum of the coefficients of `v_j` in `g v_{j + 1}` is additive on
 the group `positionGroup ε v`. -/
-lemma positionSum_mul (hP : IsPosition ε η d v i₀) (g₁ g₂ : positionGroup ε v) :
+lemma positionSum_mul (g₁ g₂ : positionGroup ε v) :
     positionSum (g₁ * g₂) = positionSum g₁ + positionSum g₂ :=
   hP.lowersFlag_unique (lowersFlag_positionSum (g₁ * g₂))
     ((lowersFlag_positionSum g₁).mul (lowersFlag_positionSum g₂))
 
 /-- For a position `(v, i₀)`, the group `positionGroup ε v` of the `g` for which `g - 1` lowers the
 flag of the columns of `v` is closed in `U(ε)`. -/
-lemma isClosed_positionGroup (hP : IsPosition ε η d v i₀) :
+lemma isClosed_positionGroup :
     IsClosed (positionGroup ε v : Set (USign ε)) := by
   -- In coordinates `Z` along `v₁, …, v_d` the matrix of `g - 1` is `Z (g - 1) v`.
   obtain ⟨Z, -, hZ : Z * initCols v = 1⟩ := hP.exists_mul_eq_zero_and_mul_initCols_eq_one
@@ -154,7 +157,7 @@ lemma isClosed_positionGroup (hP : IsPosition ε η d v i₀) :
 
 /-- For a position `(v, i₀)` and `g` in the group `positionGroup ε v`, the image of `(g - 1) i₀` is
 orthogonal to the columns of `v` for the form of signs `ε`. -/
-lemma vec_orthogonal_sub_one_mul (hP : IsPosition ε η d v i₀) (g : positionGroup ε v) :
+lemma vec_orthogonal_sub_one_mul (g : positionGroup ε v) :
     vᴴ * signMatrix ε * (((g : Matrix n n ℂ) - 1) * i₀) = 0 := by
   -- The adjoint `Y† = g⁻¹ - 1` maps the columns of `v` into the span of the first `d` columns.
   set Y : Matrix n n ℂ := (g : Matrix n n ℂ) - 1 with hY
@@ -173,7 +176,7 @@ form of signs `ε` vanish except that the last has norm `±1`, `i₀` is an isom
 their orthogonal complement, and `card n = card m + 2 d + 1`. Let `g` lie in `positionGroup ε v`, so
 `g` is in `U(ε)` and `g - 1` maps each column of `v` into the span of the earlier ones. Then `g`
 acts by `i₀† g i₀` on the image of `i₀` modulo the span of the first `d` columns of `v`. -/
-lemma inducesOn (hP : IsPosition ε η d v i₀) (g : positionGroup ε v) :
+lemma inducesOn (g : positionGroup ε v) :
     InducesOn d v i₀ ((g : Matrix n n ℂ) - 1)
       (formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀ - 1) := by
   set Y : Matrix n n ℂ := (g : Matrix n n ℂ) - 1 with hY
@@ -207,7 +210,7 @@ form of signs `ε` vanish except that the last has norm `±1`, `i₀` is an isom
 their orthogonal complement, and `card n = card m + 2 d + 1`. Then `g ↦ i₀† g i₀` is multiplicative
 on the group `positionGroup ε v` of the `g` in `U(ε)` such that `g - 1` maps each column of `v` into
 the span of the earlier ones. -/
-lemma formAdjoint_conj_mul (hP : IsPosition ε η d v i₀) (g₁ g₂ : positionGroup ε v) :
+lemma formAdjoint_conj_mul (g₁ g₂ : positionGroup ε v) :
     formAdjoint ε η i₀ * (↑(g₁ * g₂) : Matrix n n ℂ) * i₀ =
       formAdjoint ε η i₀ * (g₁ : Matrix n n ℂ) * i₀ *
         (formAdjoint ε η i₀ * (g₂ : Matrix n n ℂ) * i₀) := by
@@ -229,7 +232,7 @@ lemma formAdjoint_conj_mul (hP : IsPosition ε η d v i₀) (g₁ g₂ : positio
 
 /-- For a position `(v, i₀)` and `g` in `positionGroup ε v`, the matrix `i₀† g i₀` preserves the
 form of signs `η`, where `i₀† = formAdjoint ε η i₀`. -/
-lemma isometry_formAdjoint_conj (hP : IsPosition ε η d v i₀) (g : positionGroup ε v) :
+lemma isometry_formAdjoint_conj (g : positionGroup ε v) :
     (formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀)ᴴ * signMatrix η *
       (formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀) = signMatrix η := by
   refine isometry_of_formAdjoint_mul_self ?_
@@ -240,18 +243,18 @@ lemma isometry_formAdjoint_conj (hP : IsPosition ε η d v i₀) (g : positionGr
 
 /-- The map `g ↦ g' = i₀† g i₀` from the group `positionGroup ε v` of a position `(v, i₀)` to
 `U(η)`, where `i₀† = formAdjoint ε η i₀`. -/
-def inducedHom (hP : IsPosition ε η d v i₀) : positionGroup ε v →* USign η :=
+def inducedHom : positionGroup ε v →* USign η :=
   MonoidHom.mk'
     (fun g ↦ U.of IsHermitianInvolution.isUnit (formAdjoint ε η i₀ * g.val.val.val * i₀)
       (hP.isometry_formAdjoint_conj g))
     fun g₁ g₂ ↦ Subtype.ext (Units.ext (hP.formAdjoint_conj_mul g₁ g₂))
 
-lemma inducedHom_val (hP : IsPosition ε η d v i₀) (g : positionGroup ε v) :
+lemma inducedHom_val (g : positionGroup ε v) :
     (hP.inducedHom g : Matrix m m ℂ) = formAdjoint ε η i₀ * (g : Matrix n n ℂ) * i₀ := rfl
 
 /-- For a position `(v, i₀)`, if `g` in `positionGroup ε v` acts by `y` on the image of `i₀` modulo
 the span of the first `d` columns of `v`, then `y` is the image `i₀† g i₀` of `g` in `U(η)`. -/
-lemma inducedHom_eq (hP : IsPosition ε η d v i₀) {g : positionGroup ε v} {y : USign η}
+lemma inducedHom_eq {g : positionGroup ε v} {y : USign η}
     (h_induces : InducesOn d v i₀ ((g : Matrix n n ℂ) - 1) ((y : Matrix m m ℂ) - 1)) :
     hP.inducedHom g = y := by
   obtain ⟨C, hC⟩ := h_induces
@@ -267,7 +270,7 @@ lemma inducedHom_eq (hP : IsPosition ε η d v i₀) {g : positionGroup ε v} {y
 `U(η)`; `c_l`, `c_k` are their discrete series coefficients `HCParam.dsCoeff`, given by
 Flensted-Jensen's normalised integral over the maximal compact subgroup (`HCParam.flenstedJensen`);
 `g' = inducedHom g = i₀† g i₀`; and `σ` is the sum `positionSum`. -/
-def periodIntegrand (hP : IsPosition ε η d v i₀) (l : HCParam ε) (k : HCParam η)
+def periodIntegrand (l : HCParam ε) (k : HCParam η)
     (g : positionGroup ε v) : ℂ :=
   l.dsCoeff (g : Matrix n n ℂ) * conj (k.dsCoeff (hP.inducedHom g : Matrix m m ℂ)) *
     Complex.exp (conj (positionSum g) - positionSum g)
@@ -277,7 +280,7 @@ form of signs `ε` vanish except that the last has norm `±1`, `i₀` is an isom
 their orthogonal complement, and `card n = card m + 2 d + 1`. Every `y` in the unitary group
 `U(η) = USign η` of the form of signs `η` is the image `i₀† g i₀` of an element `g` of
 `positionGroup ε v` that acts by `y` on the image of `i₀` and fixes its orthogonal complement. -/
-lemma exists_inducedHom_eq (hP : IsPosition ε η d v i₀) (y : USign η) :
+lemma exists_inducedHom_eq (y : USign η) :
     ∃ g : positionGroup ε v, hP.inducedHom g = y ∧
       (g : Matrix n n ℂ) - 1 = i₀ * ((y : Matrix m m ℂ) - 1) * formAdjoint ε η i₀ := by
   -- Extend `y` by the identity on the complement; the adjoint is the extension of `y⁻¹`.

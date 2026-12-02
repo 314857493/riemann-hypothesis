@@ -317,6 +317,7 @@ lemma minorNorm_sq_le_linkDiscSq_mul (hs : S.Agrees s) (h_term : γ ∈ S.termsO
     positivity
   grw [h_liouville, mul_assoc, h_minor]
 
+omit [HasPrimitiveRoot5040 E] in
 /-- Let `V` be a subspace of `X₀` and let `Λ` be the lattice of the class `c`. Let the frame be
 `e₁, …, e_ϱ, z`, with isotropic part `A` spanned by `e₁, …, e_ϱ`, and let
 `k = S.translateByClassReps c c' γ`. The index of `Λ ∩ V ∩ L_γ` in the saturated lattice `Λ ∩ V`
@@ -686,7 +687,6 @@ lemma HasIntegralLifts.isIntMatrix_linkForm {c c' : S.Classes} {s : S.ResidueGL}
   -- The matrix `k` of `δ = γ γ'⁻¹` in the basis of the lattice is congruent to `1` modulo `M`. The
   -- pairing is `-nᴴ J (k - 1) n' / M` for the integral lifts `n`, `n'` of `w`, `w'` and the Gram
   -- matrix `J` of the lattice.
-  classical
   obtain ⟨ρ, _, t, u, ht_orth, hn_int, rfl⟩ := h_lift
   obtain ⟨ρ', _, t', u', ht'_orth, hn'_int, rfl⟩ := h_lift'
   set n : Matrix 𝔰.BesselIndex τ (𝔸f E) := S.classCoord c * finAdeleMatrix t * u with hn

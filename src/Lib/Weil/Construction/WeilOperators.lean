@@ -536,18 +536,20 @@ def Rep.right : H₂.Rep X where
   norm_map := by simp [norm_map]
   cont := by fun_prop
 
+namespace OrthogonalSum
+
 /-- The tensor product of model vectors, a bounded bilinear map
 `Model H₁ →L[ℂ] Model H₂ →L[ℂ] Model H`. With `φ = S.equiv`, it sends `v`, `w` to the iterated
 integral `∫ v(y₁) ρ(φ(y₁, 0)) (∫ w(y₂) ρ(φ(0, y₂)) e dμ₂) dμ₁`, where `ρ` acts on the model space of
 `e`. As a function it is `φ(x₁, x₂) ↦ v x₁ * w x₂`, see
 `New.Heisenberg.OrthogonalSum.tmul_apply`. -/
-noncomputable def OrthogonalSum.tmul : Model H₁ →L[ℂ] Model H₂ →L[ℂ] Model H :=
+noncomputable def tmul : Model H₁ →L[ℂ] Model H₂ →L[ℂ] Model H :=
   ((heisenbergRep.left S).integrated.flip ∘L (heisenbergRep.right S).integrated.flip vacElem).flip
 
 /-- Let `S` split `H` along `S.equiv : W₁ × W₂ ≃ W`, with `e` the product of the vacua `e₁` (for
 `μ₁`) and `e₂` (for `μ₂`). Then `e` is a vacuum for `H` and the image of `μ₁ × μ₂` under
 `S.equiv`. -/
-lemma OrthogonalSum.isVacuum [LocallyCompactSpace W₁] [LocallyCompactSpace W₂] :
+lemma isVacuum [LocallyCompactSpace W₁] [LocallyCompactSpace W₂] :
     H.IsVacuum ((μ₁.prod μ₂).map S.equiv) e := by
   -- Read through `S.equiv`, `e` is the product of the two vacua, and each property holds
   -- factorwise.
@@ -567,21 +569,21 @@ lemma OrthogonalSum.isVacuum [LocallyCompactSpace W₁] [LocallyCompactSpace W�
     simpa [Function.comp_def, vac_equiv] using h₁.integrable.mul_prod h₂.integrable
 
 /-- A vacuum fixes the normalisation of the Haar measure, so `S.equiv` carries `μ₁ × μ₂` to `μ`. -/
-lemma OrthogonalSum.measurePreserving_equiv [LocallyCompactSpace W] [LocallyCompactSpace W₁]
+lemma measurePreserving_equiv [LocallyCompactSpace W] [LocallyCompactSpace W₁]
     [LocallyCompactSpace W₂] : MeasurePreserving S.equiv (μ₁.prod μ₂) μ where
   measurable := by fun_prop
   map_eq :=
     addHaar_eq_of_integral_eq_one he.integral_norm_sq_eq_one S.isVacuum.integral_norm_sq_eq_one
 
 omit [CompleteSpace X] in
-lemma OrthogonalSum.integral_eq_integral_prod [LocallyCompactSpace W] [LocallyCompactSpace W₁]
+lemma integral_eq_integral_prod [LocallyCompactSpace W] [LocallyCompactSpace W₁]
     [LocallyCompactSpace W₂] (f : W → X) :
     ∫ x : W, f x ∂μ = ∫ x : W₁ × W₂, f (S.equiv x) ∂μ₁.prod μ₂ := by
   rw [← S.measurePreserving_equiv.map_eq]
   exact S.equiv.isClosedEmbedding.integral_map f
 
 /-- Integrate a product of functions on the two factors of an orthogonal sum. -/
-private lemma OrthogonalSum.integral_eq_mul [LocallyCompactSpace W] [LocallyCompactSpace W₁]
+private lemma integral_eq_mul [LocallyCompactSpace W] [LocallyCompactSpace W₁]
     [LocallyCompactSpace W₂] (F : W → ℂ) (f₁ : W₁ → ℂ) (f₂ : W₂ → ℂ)
     (h : ∀ x : W₁ × W₂, F (S.equiv x) = f₁ x.1 * f₂ x.2) :
     ∫ x, F x ∂μ = (∫ a, f₁ a ∂μ₁) * ∫ b, f₂ b ∂μ₂ := by
@@ -596,7 +598,7 @@ and e₂, the integrable functions reproduced by e₁ and e₂. Read through φ,
 `S.tmul v w` is the function (x₁, x₂) ↦ v x₁ * w x₂, so its value at x is
 v((φ⁻¹x).1) · w((φ⁻¹x).2). -/
 @[local simp]
-lemma OrthogonalSum.tmul_apply : S.tmul v w x = v (S.equiv.symm x).1 * w (S.equiv.symm x).2 := by
+lemma tmul_apply : S.tmul v w x = v (S.equiv.symm x).1 * w (S.equiv.symm x).2 := by
   obtain ⟨⟨a, b⟩, rfl⟩ := S.equiv.surjective x
   -- The translate of the vacuum by `S.equiv (y₁, y₂)` is the product of the two reproducing
   -- kernels, so the double integral that defines `S.tmul` reproduces `v` at `a` and `w` at `b`.
@@ -625,7 +627,7 @@ open scoped ComplexConjugate in
 which β and e are the products β₁β₂ and e₁e₂. The tensor product `S.tmul` of model vectors (elements
 of the reproducing spaces of e₁ and e₂) is multiplicative for the inner products ⟨v, w⟩ = ∫ conj(v)
 w dμ: `⟨v ⊗ w, v' ⊗ w'⟩ = ⟨v, v'⟩ ⟨w, w'⟩`. -/
-lemma OrthogonalSum.modelInner_tmul [LocallyCompactSpace W] [LocallyCompactSpace W₁]
+lemma modelInner_tmul [LocallyCompactSpace W] [LocallyCompactSpace W₁]
     [LocallyCompactSpace W₂] (v v' : Model H₁) (w w' : Model H₂) :
     modelInner (S.tmul v w) (S.tmul v' w') = modelInner v v' * modelInner w w' := by
   -- Read through `S.equiv`, the integrand on `W₁ × W₂` is a function of the first coordinate
@@ -640,7 +642,7 @@ lemma OrthogonalSum.modelInner_tmul [LocallyCompactSpace W] [LocallyCompactSpace
 `W₁ × W₂` by `S.equiv`, and let `A`, `A₁`, `A₂` be actions with cocycle 1 of groups `G`, `G₁`,
 `G₂` on `W`, `W₁`, `W₂`. If `g` acts as `(g₁, g₂)` and its multiplier is the product of theirs,
 then the Weil operator of `g` is the tensor product of those of `g₁` and `g₂`. -/
-lemma OrthogonalSum.weilRep_tmul [LocallyCompactSpace W] [LocallyCompactSpace W₁]
+lemma weilRep_tmul [LocallyCompactSpace W] [LocallyCompactSpace W₁]
     [LocallyCompactSpace W₂] {G G₁ G₂ : Type*} [Group G] [TopologicalSpace G]
     [DistribMulAction G W] [ContinuousSMul G W] [Group G₁] [TopologicalSpace G₁]
     [DistribMulAction G₁ W₁] [ContinuousSMul G₁ W₁] [Group G₂] [TopologicalSpace G₂]
@@ -663,6 +665,8 @@ lemma OrthogonalSum.weilRep_tmul [LocallyCompactSpace W] [LocallyCompactSpace W�
     S.equiv.symm_apply_apply, Prod.mk_sub_mk]
   ring
 
+end OrthogonalSum
+
 /-- Integrating `v ⊗ w` against `R` is integrating `w` against the restriction `R.right S` of `R` to
 `W₂`, then `v` against its restriction `R.left S` to `W₁`. -/
 lemma Rep.integrated_tmul [LocallyCompactSpace W] [LocallyCompactSpace W₁]
@@ -676,26 +680,28 @@ lemma Rep.integrated_tmul [LocallyCompactSpace W] [LocallyCompactSpace W₁]
   simp_rw [map_integrated_eq_integral, ← integral_smul, smul_smul]
   simp [mul, OrthogonalSum.beta_equiv, ← map_add]
 
+namespace OrthogonalSum
+
 omit [μ₁.IsAddHaarMeasure] [μ₂.IsAddHaarMeasure] in
 /-- Let `S` be an orthogonal sum: an isomorphism φ : W₁ × W₂ ≃ W of topological groups under which
 β = β₁β₂ and e = e₁e₂. Then the tensor product `S.tmul`, which sends `v`, `w` to the function φ(x₁,
 x₂) ↦ v(x₁) w(x₂) in `Model H`, takes the pair of vacua `vacElem` (e₁ and e₂) to the vacuum
 `vacElem` (e). -/
-lemma OrthogonalSum.tmul_vacElem : S.tmul vacElem vacElem = vacElem := by
-  simp [← S.vac_equiv, IsVacuum.ext_iff]
+lemma tmul_vacElem : S.tmul vacElem vacElem = vacElem := by
+  simp [tmul_apply, ← S.vac_equiv, IsVacuum.ext_iff]
 
 /-- Let `S` be an orthogonal sum φ : W₁ × W₂ ≃ W, under which β = β₁β₂ and e = e₁e₂, and let
 v ⊗ w = `S.tmul v w` be the model vector φ(x₁, x₂) ↦ v(x₁) w(x₂). Then ρ(x) of `v ⊗ w` is ρ₁(x₁)
 v ⊗ ρ₂(x₂) w, where (x₁, x₂) = `S.equiv.symm x` and ρ(x) is `heisenbergOp x`, v ↦ (z ↦ β(x,z)
 v(z − x)). -/
-lemma OrthogonalSum.heisenbergOp_tmul :
+lemma heisenbergOp_tmul :
     IsVacuum.heisenbergOp x (S.tmul v w) =
       S.tmul (IsVacuum.heisenbergOp (S.equiv.symm x).1 v)
         (IsVacuum.heisenbergOp (S.equiv.symm x).2 w) := by
-  simp [map_sub, mul_mul_mul_comm, ← S.beta_equiv, IsVacuum.ext_iff]
+  simp [tmul_apply, map_sub, mul_mul_mul_comm, ← S.beta_equiv, IsVacuum.ext_iff]
 
 /-- A translate of the vacuum is the product of translates of the two vacua. -/
-lemma OrthogonalSum.heisenbergOp_equiv_vacElem (a : W₁) (b : W₂) :
+lemma heisenbergOp_equiv_vacElem (a : W₁) (b : W₂) :
     IsVacuum.heisenbergOp (S.equiv (a, b)) vacElem =
       S.tmul (IsVacuum.heisenbergOp a vacElem) (IsVacuum.heisenbergOp b vacElem) := by
   rw [← S.tmul_vacElem, S.heisenbergOp_tmul, S.equiv.symm_apply_apply]
@@ -703,7 +709,7 @@ lemma OrthogonalSum.heisenbergOp_equiv_vacElem (a : W₁) (b : W₂) :
 /-- Restriction of functions to `W₂` along `φ = S.equiv` is a bounded map `r` from the model of `e`
 to the model of `e₂`, and ∫ v(y) ρ(φ(y, 0)) u dμ₁(y) = v ⊗ r u for `v` in the model of `e₁` and
 `u` in the model of `e`. -/
-lemma OrthogonalSum.exists_restriction :
+lemma exists_restriction :
     ∃ r : Model H →L[ℂ] Model H₂,
       (∀ (u : Model H) (b : W₂), r u b = u (S.equiv (0, b))) ∧
       ∀ (v : Model H₁) (u : Model H), (heisenbergRep.left S).integrated v u = S.tmul v (r u) := by
@@ -743,6 +749,8 @@ lemma OrthogonalSum.exists_restriction :
   rintro ⟨a, b⟩
   rw [S.heisenbergOp_equiv_vacElem]
   exact h_tmul v (heisenbergOp a vacElem) (heisenbergOp b vacElem)
+
+end OrthogonalSum
 
 end New.Heisenberg
 

@@ -32,19 +32,21 @@ namespace New.Floors
 
 open MeasureTheory Measure ProbabilityTheory Matrix Real Fintype Set RealPlace
 
-/-- If the entries of a vector of ℂ^κ have modulus at most R, then its squared norm is at most
-|κ| R². -/
-lemma re_star_dotProduct_self_le {κ : Type} [Fintype κ] {y : κ → ℂ} {R : ℝ}
-    (h_le : ∀ i : κ, ‖y i‖ ≤ R) : (star y ⬝ᵥ y).re ≤ card κ * R ^ 2 :=
-  calc (star y ⬝ᵥ y).re = ∑ i : κ, ‖y i‖ ^ 2 := by
-        simp [dotProduct, Complex.conj_mul', ← Complex.ofReal_pow]
+/-- For `𝕜` equal to `ℝ` or `ℂ`, if the entries of a vector of `𝕜^κ` have modulus at most `R`, then
+its squared norm is at most `|κ| R²`. -/
+lemma re_star_dotProduct_self_le {κ 𝕜 : Type*} [Fintype κ] [RCLike 𝕜] {y : κ → 𝕜} {R : ℝ}
+    (h_le : ∀ i : κ, ‖y i‖ ≤ R) : RCLike.re (star y ⬝ᵥ y) ≤ card κ * R ^ 2 :=
+  calc RCLike.re (star y ⬝ᵥ y) = ∑ i : κ, ‖y i‖ ^ 2 := by
+        simp [dotProduct, RCLike.star_def, RCLike.norm_sq_eq_def]
     _ ≤ ∑ _ : κ, R ^ 2 := by
         gcongr with i
         exact h_le i
     _ = card κ * R ^ 2 := by simp
 
+variable {κ : Type} [Fintype κ] [DecidableEq κ]
+
 /-- A unitary multiple of `√r • Pi.single i₀ 1` has standard Hermitian form `r` for `0 ≤ r`. -/
-private lemma star_unitary_mulVec_single_dotProduct {κ : Type} [Fintype κ] [DecidableEq κ] (i₀ : κ)
+private lemma star_unitary_mulVec_single_dotProduct (i₀ : κ)
     {r : ℝ} (hr : 0 ≤ r) (h : U (1 : Matrix κ κ ℂ)) :
     star (h.val.val *ᵥ √r • Pi.single i₀ 1) ⬝ᵥ
       (1 : Matrix κ κ ℂ) *ᵥ (h.val.val *ᵥ √r • Pi.single i₀ 1) = r := by
@@ -53,8 +55,8 @@ private lemma star_unitary_mulVec_single_dotProduct {κ : Type} [Fintype κ] [De
 
 /-- Polar-coordinate disintegration of the volume on `κ → ℂ` into invariant sphere measures
 indexed by `β : skewAdjoint ℂ` with squared radius `2 * β.val.im`. -/
-private lemma lintegral_eq_lintegral_sphereMass {κ : Type} [Fintype κ] [DecidableEq κ]
-    (hκ : 1 < card κ) (i₀ : κ) {f : ℂ × (κ → ℂ) → ENNReal} (hf : Measurable f) :
+private lemma lintegral_eq_lintegral_sphereMass (hκ : 1 < card κ) (i₀ : κ)
+    {f : ℂ × (κ → ℂ) → ENNReal} (hf : Measurable f) :
     ∫⁻ y : κ → ℂ, f (star y ⬝ᵥ (1 : Matrix κ κ ℂ) *ᵥ y, y) =
       ∫⁻ β : skewAdjoint ℂ, ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) *
         (∫⁻ h : U (1 : Matrix κ κ ℂ),
@@ -89,8 +91,7 @@ private lemma lintegral_eq_lintegral_sphereMass {κ : Type} [Fintype κ] [Decida
 
 /-- The `sphereDensity`-weighted invariant sphere measure at level `β` gives the coordinate box
 `{y | ∀ i, ‖y i‖ ≤ R}` mass at most `sphereDensity (card κ) (card κ * R ^ 2)`. -/
-private lemma sphereMass_box_le {κ : Type} [Fintype κ] [DecidableEq κ] (hκ : 1 < card κ) (i₀ : κ)
-    (β : skewAdjoint ℂ) (R : ℝ) :
+private lemma sphereMass_box_le (hκ : 1 < card κ) (i₀ : κ) (β : skewAdjoint ℂ) (R : ℝ) :
     ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) *
         volume ((fun h : U (1 : Matrix κ κ ℂ) ↦ h.val.val *ᵥ √(2 * β.val.im) • Pi.single i₀ 1) ⁻¹'
           {y : κ → ℂ | ∀ i : κ, ‖y i‖ ≤ R}) ≤
@@ -118,8 +119,7 @@ the integral of f (y* y, y) over the volume is the iterated integral of f (-2 i 
 and then β, and for continuous compactly supported g ≥ 0 the integral of g against l β is finite
 and continuous in β. Moreover the mass that l β gives to the vectors with entries of modulus at
 most R is at most `sphereDensity k (k R²)`, where `sphereDensity k r` = 2 π^k r^(k-1) / (k-1)!. -/
-theorem exists_isDisintegration_le_sphereDensity {κ : Type} [Fintype κ] [DecidableEq κ]
-    (hκ : 1 < card κ) :
+theorem exists_isDisintegration_le_sphereDensity (hκ : 1 < card κ) :
     ∃ l : Kernel (skewAdjoint ℂ) (κ → ℂ), IsSFiniteKernel l ∧
       complexPlace.IsDisintegration volume (1 : Matrix κ κ ℂ) l ∧
       ∀ (β : skewAdjoint ℂ) (R : ℝ), l β {y : κ → ℂ | ∀ i : κ, ‖y i‖ ≤ R} ≤

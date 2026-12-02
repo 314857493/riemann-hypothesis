@@ -498,18 +498,13 @@ lemma weightMinors_conjTranspose_mul_mul_borel (hl : l.Injective) {w : n → ℤ
     (hM_det : M.det ≠ 0) :
     weightMinors w (((y : Matrix n n ℂ) * b)ᴴ * M * (y * b)) =
       ‖diagChar w b‖ ^ 2 * weightMinors w ((y : Matrix n n ℂ)ᴴ * M * y) := by
-  have hb' : IsBorelMatrix (-l) bᴴ :=
-    ⟨fun i j hij ↦ by rw [conjTranspose_apply, hb.1 (neg_lt_neg_iff.1 hij), star_zero],
-      by rw [det_conjTranspose]; exact star_ne_zero.2 hb.2⟩
+  have hb' : IsBorelMatrix (-l) bᴴ := isBorelMatrix_conjTranspose (by simpa using hb)
+  have hz : ((y : Matrix n n ℂ)ᴴ * M * y).det ≠ 0 := by
+    simp [GeneralLinearGroup.det_ne_zero, hM_det]
   have h_conj : diagChar w bᴴ * diagChar w b = ‖diagChar w b‖ ^ 2 := by
     simp only [diagChar, conjTranspose_apply, star_def, ↓← conj_mul', map_prod, map_zpow₀]
-  calc _ = diagChar w bᴴ * (weightMinors w ((y : Matrix n n ℂ)ᴴ * M * y) * diagChar w b) := by
-        simp only [conjTranspose_mul, mul_assoc bᴴ, ← mul_assoc _ (y : Matrix n n ℂ), det_mul,
-          det_conjTranspose, star_def, ne_eq, mul_eq_zero, map_eq_zero,
-          GeneralLinearGroup.det_ne_zero, hM_det, or_self, hb.2, not_false_eq_true,
-          mem_blockDiagAlg_one, hb', hw.weightMinors_oppBorel_mul (ε := 1) hl, hb,
-          hw.weightMinors_mul_borel (ε := 1) hl]
-    _ = _ := by linear_combination weightMinors w ((y : Matrix n n ℂ)ᴴ * M * y) * h_conj
+  simpa only [conjTranspose_mul, Matrix.mul_assoc, h_conj] using
+    hw.weightMinors_mul_mul_of_isBorelMatrix hl hb' hz hb
 
 /-- For injective `l` and invertible `b` upper triangular for `l`, the quotient of
 `diagChar w b = ∏ k, b k k ^ w k` at the weights `-l.compactForm.lowestKType` and `-paramAddRho l`

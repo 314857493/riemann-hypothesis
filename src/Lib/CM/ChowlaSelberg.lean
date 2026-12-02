@@ -234,9 +234,11 @@ open Complex NumberField Real FractionalIdeal Finset Prod QuadField ClassGroup I
 
 variable {d : ℕ} [PrimeSevenModEight d]
 
+namespace CMLattice
+
 /-- The lattice of a CM lattice `D` is `w 𝔠²` for a nonzero number `w` and a nonzero integral ideal
 `𝔠` of `K = ℚ(√-d)`, because every ideal class of `K` is a square. -/
-lemma CMLattice.exists_latticeModule_eq_scaledIdeal_sq (D : CMLattice d) :
+lemma exists_latticeModule_eq_scaledIdeal_sq (D : CMLattice d) :
     ∃ (w : ℂˣ) (𝔠 : nonZeroDivisors (Ideal (𝓞 (QuadField d)))),
       D.latticeModule = scaledIdeal d (w, FractionalIdeal.mk0 (QuadField d) 𝔠 ^ 2) := by
   -- The lattice is `v 𝔞`; take `𝔠` with `𝔠²` in the class of `𝔞`, so that `u 𝔠² / 𝔞` fixes `v 𝔞`.
@@ -257,7 +259,7 @@ adeles, applying `σ` to the coefficients of the Taylor series at 0 of the degre
 `z ↦ exp(−π(z·ȳ + |y|²/2)/A)·θ(z + y)` of `C.θ` by `y = x Ω₀` (with `A` the area of the lattice)
 gives the Taylor series at 0 of the degree-1 twisted translate of the conjugate curve's `θ` by
 `x' Ω`. -/
-lemma CMLattice.exists_finAdele_taylorVia_twistedTranslate_theta (C : CMLattice d)
+lemma exists_finAdele_taylorVia_twistedTranslate_theta (C : CMLattice d)
     (σ : Gal(ℂ/QuadField d)) {Ω₀ : ℂˣ} (h₀ : C.latticeModule = scaledIdeal d (Ω₀, 1)) {Ω : ℂ}
     {e : ℕ} (he : e ≠ 0) (hΩ : Ω * e ∈ (C.galConjugate σ).Λ)
     (h_le : ∀ v ∈ (C.galConjugate σ).Λ,
@@ -312,7 +314,7 @@ lemma CMLattice.exists_finAdele_taylorVia_twistedTranslate_theta (C : CMLattice 
 an automorphism `σ` of `ℂ` over `K`. The number `Ω` scales the lattice of the conjugate curve
 `C.galConjugate σ`, and the finite adele `β` of `K` describes the action of `σ` on the translates
 of `θ` by the points `x Ω₀` with `x ∈ K`. -/
-structure CMLattice.IsComplexMultiplicationData (C : CMLattice d) (σ : Gal(ℂ/QuadField d))
+structure IsComplexMultiplicationData (C : CMLattice d) (σ : Gal(ℂ/QuadField d))
     (Ω₀ Ω : ℂˣ) (β : 𝔸f (QuadField d)) : Prop where
   /-- The lattice of the conjugate curve has the area `|Ω|² √d / 2`. -/
   area_eq : (C.galConjugate σ).area = ‖Ω.val‖ ^ 2 * √d / 2
@@ -336,7 +338,7 @@ the finite adeles, `σ` takes the Taylor series of the translate of `θ` by `x �
 translate by `x' Ω` of the theta function of the conjugate curve. A case of the main theorem of
 complex multiplication (Shimura, Introduction to the arithmetic theory of automorphic functions,
 1971, Theorem 5.4), without the reciprocity law. -/
-lemma CMLattice.complex_multiplication_theta (C : CMLattice d) (σ : Gal(ℂ/QuadField d)) {Ω₀ : ℂˣ}
+lemma complex_multiplication_theta (C : CMLattice d) (σ : Gal(ℂ/QuadField d)) {Ω₀ : ℂˣ}
     (h₀ : C.latticeModule = scaledIdeal d (Ω₀, 1)) :
     ∃ (Ω : ℂˣ) (β : 𝔸f (QuadField d)),
       C.IsComplexMultiplicationData σ Ω₀ Ω β := by
@@ -366,6 +368,8 @@ lemma CMLattice.complex_multiplication_theta (C : CMLattice d) (σ : Gal(ℂ/Qua
     { area_eq := h_area
       exists_mul_mem_latticeModule := ⟨⟨𝔠.absNorm, Nat.pos_of_ne_zero hn⟩, h_multiple⟩
       taylorVia_twistedTranslate_theta := hβ }⟩
+
+end CMLattice
 
 /-- Grouping the ideals of a number field by their classes, as for its Dedekind zeta function. Let
 the fractional ideals `𝔟 c` represent each ideal class once, let `f 0 = 0`, let `S c` be the sum of

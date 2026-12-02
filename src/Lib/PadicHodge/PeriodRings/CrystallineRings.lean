@@ -211,8 +211,8 @@ instance actAmax : MulSemiringAction FrobGal Amax := by
   -- `m` on `Ainf` and sends `X = ξ / p` to `(m • ξ) / p`. The quotient exists since `m • ξ` lies in
   -- the ideal `(p, ξ)`.
   refine extendAction FrobGal (algebraMap Ainf Amax) _
-    (fun _ ↦
-      (exists_lift ((algebraMap Ainf Amax).comp (toRingHom FrobGal Ainf _)) _
+    (fun m ↦
+      (exists_lift ((algebraMap Ainf Amax).comp (toRingHom FrobGal Ainf m)) _
         (pow_one (p : Amax) ▸ p_pow_dvd_of_mem_pow (by simp
           [smul_xi_mem_span])).choose_spec).choose_spec.1)
     fun {F G} h ↦ ringHom_ext_of_approx (p := p) fun y n ↦ ?_
@@ -416,23 +416,19 @@ lemma p_pow_dvd_of_dvd_aeval_mul (hf_monic : f.Monic) (y : Amax) (m : ℕ)
   obtain ⟨F, hF, h_ker⟩ := exists_reduction_mod_p (p := p)
   simp [hF, h_ker, (hf_monic.map _).isRegular]
 
-/-- Let `Amax` be the period ring A, the p-adic completion of A_inf[X]/(pX − ξ), and let `ν ∈ A_inf`
-with `ξ` in the ideal `(p, ν)`, that is, `ν ∣ ξ - p b` for some `b ∈ A_inf`. For every `n` and every
-`y` in A there are `a ∈ A_inf` and `z` in A with `p ^ n y = a + ν ^ n z`. -/
-lemma exists_p_pow_mul_eq_add {ν : Ainf} (h_xi : ∃ b : Ainf, ν ∣ xi - p * b) (n : ℕ) (y : Amax) :
-    ∃ (a : Ainf) (z : Amax), p ^ n * y = a + ν ^ n * z := by
-  -- With `ξ - p b = ν g` we have `p (X - b) = ν g`. Divide by `X - b` with remainder in `Ainf`,
-  -- so that each factor `p` yields a factor `ν`, up to an element of `Ainf`.
-  obtain ⟨b, g, hξ⟩ := h_xi
-  -- Every `z` is `c + (X - b) w` with `c` in `Ainf`. By `mem_range_of_approx` it suffices to show
-  -- this modulo `p`, given that `shiftDiff` is onto for the source `Ainf × Amax`.
+/-- Let `X = xiDivP` and `b ∈ A_inf`. Then every `z` in the period ring A is `c + (X - b) w` with
+`c ∈ A_inf` and `w` in A. -/
+private lemma exists_eq_add_sub_mul (b : Ainf) (z : Amax) :
+    ∃ (c : Ainf) (w : Amax), z = (c : Amax) + (xiDivP - b) * w := by
+  -- By `mem_range_of_approx` it suffices to show this modulo `p`, given that `shiftDiff` is onto
+  -- for the source `Ainf × Amax`.
   have h_surj : Fact (shiftDiff (Ainf × Amax) (p : Ainf)).Surjective := ⟨fun u ↦ by
     obtain ⟨a, ha⟩ := (Fact.out : (shiftDiff Ainf (p : Ainf)).Surjective) fun j ↦ (u j).fst
     obtain ⟨z, hz⟩ := (Fact.out : (shiftDiff Amax (p : Ainf)).Surjective) fun j ↦ (u j).snd
     exact ⟨fun j ↦ (a j, z j), funext fun j ↦ Prod.ext (congrFun ha j) (congrFun hz j)⟩⟩
   let f : Ainf × Amax →+ Amax := (algebraMap Ainf Amax).toAddMonoidHom.coprod
     (.mulLeft (xiDivP - b))
-  have h_div (z : Amax) : ∃ c : Ainf × Amax, f c = z := by
+  obtain ⟨⟨c, w⟩, rfl⟩ : ∃ c : Ainf × Amax, f c = z := by
     refine mem_range_of_approx f (map_natCast_smul _ Ainf ℤ p) id (fun x ↦ ?_) z
     -- modulo `p` an element is a polynomial in `X`: divide that by `X - b`
     obtain ⟨P, y, hP⟩ := exists_p_pow_dvd_sub_aeval x 1
@@ -445,19 +441,30 @@ lemma exists_p_pow_mul_eq_add {ν : Ainf} (h_xi : ∃ b : Ainf, ν ∣ xi - p * 
     have hx : x = aeval xiDivP P + p * y := by linear_combination hP
     refine ⟨(P.eval b, aeval xiDivP (P /ₘ (.X - C b))), y, ?_⟩
     simp [hx, h_divmod, f]
+  exact ⟨c, w, rfl⟩
+
+/-- Let `Amax` be the period ring A, the p-adic completion of A_inf[X]/(pX − ξ), and let `ν ∈ A_inf`
+with `ξ` in the ideal `(p, ν)`, that is, `ν ∣ ξ - p b` for some `b ∈ A_inf`. For every `n` and every
+`y` in A there are `a ∈ A_inf` and `z` in A with `p ^ n y = a + ν ^ n z`. -/
+lemma exists_p_pow_mul_eq_add {ν : Ainf} (h_xi : ∃ b : Ainf, ν ∣ xi - p * b) (n : ℕ) (y : Amax) :
+    ∃ (a : Ainf) (z : Amax), p ^ n * y = a + ν ^ n * z := by
+  -- With `ξ - p b = ν g` we have `p (X - b) = ν g`. Divide by `X - b` with remainder in `Ainf`,
+  -- so that each factor `p` yields a factor `ν`, up to an element of `Ainf`.
+  obtain ⟨b, g, hξ⟩ := h_xi
   have h_pX : (p : Amax) * (xiDivP - b) = ν * g := by
     simpa [mul_sub] using congrArg (algebraMap Ainf Amax) hξ
+  have h_div (z : Amax) :
+      ∃ (c : Ainf) (w : Amax), z = (c : Amax) + (xiDivP - b) * w := exists_eq_add_sub_mul b z
   induction n with
   | zero => exact ⟨0, by simp⟩
   | succ n ih =>
     obtain ⟨a, z, hy⟩ := ih
-    obtain ⟨⟨c, w⟩, rfl⟩ := h_div z
+    obtain ⟨c, w, rfl⟩ := h_div z
     -- multiply `a + ν ^ n (c + (X - b) w)` by `p` and use `h_pX`
     refine ⟨p * (a + ν ^ n * c), g * w, ?_⟩
-    have h_f : f (c, w) = (c : Amax) + (xiDivP - b) * w := rfl
     calc (p : Amax) ^ (n + 1) * y = p * (p ^ n * y) := by ring
       _ = p * (a + ν ^ n * c) + ν ^ n * (p * (xiDivP - b)) * w := by
-        rw [hy, h_f]
+        rw [hy]
         ring
       _ = ((p * (a + ν ^ n * c) : Ainf) : Amax) + ν ^ (n + 1) * (g * w) := by
         rw [h_pX]

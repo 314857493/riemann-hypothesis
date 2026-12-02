@@ -621,10 +621,10 @@ lemma JumpLattice.kisinModule_eq_span_of_trivial {L : JumpLattice O}
   rw [h_retract]
   exact sum_mem fun j _ ↦ smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))
 
-/-- In a commutative ring, let `s * E ^ n` and `q ^ (κ + 1)` lie in an ideal `I`. Then
+/-- In a commutative semiring, let `s * E ^ n` and `q ^ (κ + 1)` lie in an ideal `I`. Then
 `s * (u * E + v * q) ^ (n + κ)` lies in `I`: each monomial `E ^ a * q ^ b` with
 `a + b = n + κ` has `a ≥ n` or `b ≥ κ + 1`. -/
-lemma mul_add_pow_mem_of_mul_pow_mem {R : Type*} [CommRing R] {I : Ideal R} {s E q u v : R}
+lemma mul_add_pow_mem_of_mul_pow_mem {R : Type*} [CommSemiring R] {I : Ideal R} {s E q u v : R}
     {n κ : ℕ} (hE : s * E ^ n ∈ I) (hq : q ^ (κ + 1) ∈ I) : s * (u * E + v * q) ^ (n + κ) ∈ I := by
   have hE_colon : (u * E) ^ n ∈ I.colon {s} := by
     simpa [mem_colon_singleton, mul_pow, mul_assoc, mul_comm s] using I.mul_mem_left (u ^ n) hE

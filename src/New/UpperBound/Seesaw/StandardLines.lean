@@ -458,6 +458,11 @@ lemma map_stringMapFin_latticePlus (hL : Y.SpansLattice a π (divStar a ^ ((s + 
       exact Finset.sum_congr rfl fun i hi ↦ by simp only [t', ite_eq_left (Finset.mem_range.1 hi)]
     exact ⟨Y.stringSum t', h_mem, h_shift⟩
 
+variable {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u) (hπ : IsSplitSquarefree P N π)
+  (hy : y ∈ Y.latticePlus 1) (hy_notMem : y ∉ Y.latticeMinus 1)
+
+include hL hπ hy hy_notMem
+
 /-- Let `Λ⁻ = Y.latticeMinus 1` and `Λ⁺ = Y.latticePlus 1` be the intersection with and the
 projection to the span of the string of the lattice with standard basis `gradedLatticeBasis` for
 `a`, `π` and any unitary scale `u`, in which the string vector `b` is multiplied by
@@ -465,8 +470,7 @@ projection to the span of the string of the lattice with standard basis `gradedL
 has a middle index `m = m.rev`, and the coordinate of `y` there, divided by `lineIdele a u m`, which
 generates `Λ⁻` on this line, has a pole at a place `w` above `N`: a place of `P` or a conjugate of
 one. -/
-lemma exists_pole_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
-    (hπ : IsSplitSquarefree P N π) (hy : y ∈ Y.latticePlus 1) (hy_notMem : y ∉ Y.latticeMinus 1) :
+lemma exists_pole_of_notMem_latticeMinus :
     ∃ (m : Fin s) (w : FinPlace E), m = m.rev ∧ (w ∈ P ∨ star w ∈ P) ∧
       1 < v (((lineIdele a u m)⁻¹.val * y (Y.indexEquiv (.inr m))) w) := by
   obtain ⟨hy_string, hy_line⟩ := (hL.mem_latticePlus_iff hπ).1 hy
@@ -482,9 +486,7 @@ lemma exists_pole_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLatti
 projection to the span of the string of the lattice with basis `New.gradedLatticeBasis`, and let
 `N = π π̄` be split and squarefree. If some vector of `Λ⁺` lies outside `Λ⁻`, then the length `s`
 of the string is odd. -/
-lemma odd_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
-    (hπ : IsSplitSquarefree P N π) (hy : y ∈ Y.latticePlus 1) (hy_notMem : y ∉ Y.latticeMinus 1) :
-    Odd s := by
+lemma odd_of_notMem_latticeMinus : Odd s := by
   obtain ⟨m, -, hm, -⟩ := hL.exists_pole_of_notMem_latticeMinus hπ hy hy_notMem
   exact odd_of_eq_rev hm
 
@@ -494,8 +496,7 @@ lemma odd_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLattice a π 
 `N = π π̄` be split and squarefree. A vector `y` of `Λ⁺` outside `Λ⁻` generates `Λ⁺` over `Λ⁻` at
 some place `w` above `N`: every `z` in `Λ⁺` differs from a multiple `c • y` with `c ∈ Ô E` by a
 vector whose component at `w` lies in `Λ⁻`. -/
-lemma exists_place_generates_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
-    (hπ : IsSplitSquarefree P N π) (hy : y ∈ Y.latticePlus 1) (hy_notMem : y ∉ Y.latticeMinus 1) :
+lemma exists_place_generates_of_notMem_latticeMinus :
     ∃ w : FinPlace E, (w ∈ P ∨ star w ∈ P) ∧ ∀ z ∈ Y.latticePlus 1,
       ∃ c ∈ Ô E, (idem {w} : 𝔸f E) • (z - c • y) ∈ Y.latticeMinus 1 := by
   -- At a place `w` where the middle coordinate of `y` has a pole, it divides that of `z`.
@@ -537,8 +538,7 @@ lemma exists_place_generates_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y
 projection to the span of the string of the lattice with basis `New.gradedLatticeBasis`. If `y` is
 a vector of `Λ⁺` outside `Λ⁻`, then `s` is odd and `y` generates `Λ⁺` over `Λ⁻` at some place `w`
 above `N = π π̄`, that is, a place of `P` or a conjugate of one. -/
-lemma odd_and_exists_place_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
-    (hπ : IsSplitSquarefree P N π) (hy : y ∈ Y.latticePlus 1) (hy_notMem : y ∉ Y.latticeMinus 1) :
+lemma odd_and_exists_place_of_notMem_latticeMinus :
     Odd s ∧
       ∃ w : FinPlace E, (w ∈ P ∨ star w ∈ P) ∧ ∀ z ∈ Y.latticePlus 1,
         ∃ c ∈ Ô E, (idem {w} : 𝔸f E) • (z - c • y) ∈ Y.latticeMinus 1 :=
