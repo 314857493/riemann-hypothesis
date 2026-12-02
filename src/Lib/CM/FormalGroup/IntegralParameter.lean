@@ -569,13 +569,17 @@ lemma C_dvd_sub_pow_sub_X_of_rescale_eq {R : Type*} [CommRing R] [IsDomain R] {�
       ← C.eq_def, add_sub_right_comm] using C_dvd_sub_X_of_rescale_eq hπ₀ hS₀ hS₁ h_rescale
   exact (dvd_add_left (dvd_mul_right (C π) (subst S E))).1 h_dvd
 
+section RescaleSubPow
+
+variable {π : valRingCp p} (hπ₀ : π ≠ 0) (hπ : ‖(π : ℂ_[p])‖ < 1) {q : ℕ} (hq : 1 < q)
+  {E : (valRingCp p)⟦X⟧} (hE : X ^ 2 ∣ E) {Y : ℂ_[p]⟦X⟧} (hY₀ : constantCoeff Y = 0)
+  (hY₁ : coeff 1 Y = 1)
+  (h_rescale : rescale (π : ℂ_[p]) Y = (π : ℂ_[p]) • subst Y (seriesToCp (X - X ^ q + C π * E)))
+include hπ₀ hπ hq hE hY₀ hY₁ h_rescale
+
 /-- Let `0 < |π| < 1`, `q > 1` and let `E` be integral of order at least two. A series `Y = z + ⋯`
 with `Y(π z) / π = Y - Y ^ q + π E(Y)` is integral. -/
-lemma mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow {π : valRingCp p} (hπ₀ : π ≠ 0)
-    (hπ : ‖(π : ℂ_[p])‖ < 1) {q : ℕ} (hq : 1 < q) {E : (valRingCp p)⟦X⟧} (hE : X ^ 2 ∣ E)
-    {Y : ℂ_[p]⟦X⟧} (hY₀ : constantCoeff Y = 0) (hY₁ : coeff 1 Y = 1)
-    (h_rescale : rescale (π : ℂ_[p]) Y = (π : ℂ_[p]) • subst Y (seriesToCp (X - X ^ q + C π * E))) :
-    Y ∈ seriesToCp.range := by
+lemma mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow : Y ∈ seriesToCp.range := by
   have h_order : X ^ 2 ∣ X - X ^ q + C π * E - X := by
     rw [show X - X ^ q + C π * E - X = C π * E - X ^ q by ring]
     exact (hE.mul_left _).sub (pow_dvd_pow X hq)
@@ -584,10 +588,7 @@ lemma mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow {π : valRingCp p} (hπ₀ 
 /-- Let `0 < |π| < 1`, `q > 1` and let `E` be integral of order at least two. A series `Y = z + ⋯`
 with `Y(π z) / π = Y - Y ^ q + π E(Y)` comes from an integral series `S`, and `S - S ^ q ≡ z`
 modulo `π`. -/
-lemma exists_seriesToCp_eq_of_rescale_eq {π : valRingCp p} (hπ₀ : π ≠ 0) (hπ : ‖(π : ℂ_[p])‖ < 1)
-    {q : ℕ} (hq : 1 < q) {E : (valRingCp p)⟦X⟧} (hE : X ^ 2 ∣ E) {Y : ℂ_[p]⟦X⟧}
-    (hY₀ : constantCoeff Y = 0) (hY₁ : coeff 1 Y = 1)
-    (h_rescale : rescale (π : ℂ_[p]) Y = (π : ℂ_[p]) • subst Y (seriesToCp (X - X ^ q + C π * E))) :
+lemma exists_seriesToCp_eq_of_rescale_eq :
     ∃ S : (valRingCp p)⟦X⟧, seriesToCp S = Y ∧ C π ∣ S - S ^ q - X := by
   obtain ⟨S, rfl⟩ : Y ∈ seriesToCp.range :=
     mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow hπ₀ hπ hq hE hY₀ hY₁ h_rescale
@@ -597,6 +598,8 @@ lemma exists_seriesToCp_eq_of_rescale_eq {π : valRingCp p} (hπ₀ : π ≠ 0) 
   have h_int : rescale π S = π • subst S (X - X ^ q + C π * E) := seriesToCp_injective <| by
     rwa [seriesToCp_smul, map_subst (.of_constantCoeff_zero' hS₀), seriesToCp_eq_map, ← rescale_map]
   exact ⟨S, rfl, C_dvd_sub_pow_sub_X_of_rescale_eq hπ₀ hS₀ hS₁ h_int⟩
+
+end RescaleSubPow
 
 /-- In characteristic `p`, if `s - s ^ q = x` with `q = p ^ e`, then
 `s = ∑_{l < B} x ^ q ^ l + s ^ q ^ B` for every `B`. -/
