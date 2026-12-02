@@ -138,8 +138,7 @@ private def residueCol (m : Fin N) (p : blockParahoric (F := F) (N := N) (min m)
 `m` of the reduction of `k * p`. -/
 private lemma reduceParahoric_mulVec_residueCol (k p : blockParahoric (F := F) (N := N) (min m)) :
     reduceParahoric m k *ᵥ residueCol m p = residueCol m (k * p) := by
-  ext i
-  simp [residueCol, map_mul, mulVec, dotProduct, Matrix.mul_apply]
+  simp only [residueCol, map_mul, Units.val_mul, col_mul_eq_mulVec_col]
 
 /-- Let `x` be fixed by the `p ∈ blockParahoric (min m)` with column `m` in `𝔭` off the diagonal.
 Then `ρ u x` depends only on column `m` of `u` modulo `𝔭`. -/
