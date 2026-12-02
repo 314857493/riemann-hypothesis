@@ -120,10 +120,14 @@ lemma coe_quadricIndex {r : A} (hr : star r = r) : (quadricIndex r : A) = P.skew
   simp only [quadricIndex, star_mul', star_skewUnit, hr]
   linear_combination P.skewUnit * r * P.element_add_star
 
+namespace IsDisintegration
+
+variable {μ : Measure (κ → A)}
+
 /-- Let the measures l(b) disintegrate μ along h(x, x) = x̄ᵀJx. Then ∫ G(index of h(x, x), x) dμ is
 the double integral of G(b, x) against dl(b) and the Haar measure ν = `skewMeasure` of skew b. Here
 the index of r is `quadricIndex r`, which is δr for hermitian r. -/
-lemma IsDisintegration.lintegral_quadricIndex {μ : Measure (κ → A)} {J : Matrix κ κ A}
+lemma lintegral_quadricIndex {J : Matrix κ κ A}
     {l : skewAdjoint A → Measure (κ → A)} (hl : IsDisintegration μ J l)
     {G : skewAdjoint A × (κ → A) → ℝ≥0∞} (hG : Measurable G) :
     ∫⁻ x : κ → A, G (quadricIndex (star x ⬝ᵥ J *ᵥ x), x) ∂μ =
@@ -139,7 +143,7 @@ lemma IsDisintegration.lintegral_quadricIndex {μ : Measure (κ → A)} {J : Mat
 lives on the vectors whose value under the form has index b (`quadricIndex`). On the quadric of
 index β of the sum of the forms, one may let the first vector run freely and solve for the second,
 or the reverse: the two iterated integrals agree. -/
-theorem IsDisintegration.lintegral_lintegral_comm {μ : Measure (κ → A)} {μ' : Measure (B → A)}
+theorem lintegral_lintegral_comm {μ' : Measure (B → A)}
     {J : Matrix κ κ A} {J' : Matrix B B A} {l : Kernel (skewAdjoint A) (κ → A)}
     {l' : Kernel (skewAdjoint A) (B → A)} [IsSFiniteKernel l] [IsSFiniteKernel l']
     (hl : IsDisintegration μ J l) (hl' : IsDisintegration μ' J' l') (β : skewAdjoint A)
@@ -166,6 +170,8 @@ theorem IsDisintegration.lintegral_lintegral_comm {μ : Measure (κ → A)} {μ'
     _ = ∫⁻ b : skewAdjoint A, ∫⁻ z : B → A, ∫⁻ y : κ → A, f (y, z) ∂l (β - b) ∂l' b ∂skewMeasure :=
       lintegral_congr fun b ↦ lintegral_lintegral_swap (by fun_prop)
     _ = _ := (hl'.lintegral_quadricIndex h_meas').symm
+
+end IsDisintegration
 
 omit [TopologicalSpace A] [MeasureSpace A] [Place A] [Fintype B] [Fintype κ] in
 /-- Let T be hermitian and let e split κ into κ₂ and B so that the basis vectors indexed by B are
