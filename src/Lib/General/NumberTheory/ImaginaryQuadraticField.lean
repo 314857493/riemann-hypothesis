@@ -321,23 +321,29 @@ lemma exists_natCast_mem : ∃ w : FinPlace F, (p : 𝓞 F) ∈ w.asIdeal := by
 
 variable {F p} (w : FinPlace F)
 
-lemma charP_quotient (hw : (p : 𝓞 F) ∈ w.asIdeal) : CharP (𝓞 F ⧸ w.asIdeal) p :=
+section OverPrime
+
+variable (hw : (p : 𝓞 F) ∈ w.asIdeal)
+
+include hw
+
+lemma charP_quotient : CharP (𝓞 F ⧸ w.asIdeal) p :=
   (CharP.charP_iff_prime_eq_zero hp.out).2 (eq_zero_iff_mem.2 hw)
 
-protected lemma natCast_mem_iff_dvd (hw : (p : 𝓞 F) ∈ w.asIdeal) {n : ℕ} :
+protected lemma natCast_mem_iff_dvd {n : ℕ} :
     (n : 𝓞 F) ∈ w.asIdeal ↔ p ∣ n := by
   rw [← (w.charP_quotient hw).cast_eq_zero_iff, ← map_natCast (Ideal.Quotient.mk _),
     eq_zero_iff_mem]
 
 /-- A finite place containing a rational prime `p` contains a rational prime `q` if and only if
 `p = q`. -/
-protected lemma natCast_prime_mem_iff_eq (hw : (p : 𝓞 F) ∈ w.asIdeal) {q : ℕ}
-    [hq : Fact q.Prime] : (q : 𝓞 F) ∈ w.asIdeal ↔ p = q :=
+protected lemma natCast_prime_mem_iff_eq {q : ℕ} [hq : Fact q.Prime] :
+    (q : 𝓞 F) ∈ w.asIdeal ↔ p = q :=
   (w.natCast_mem_iff_dvd hw).trans (Nat.prime_dvd_prime_iff_eq hp.out hq.out)
 
 /-- If the finite place `w` lies above the prime `p`, its absolute norm `w.q` is `p ^ f`, where
 `f = w.asIdeal.inertiaDeg ℤ` is the residue degree of `w`. -/
-lemma q_eq_pow_inertiaDeg (hw : (p : 𝓞 F) ∈ w.asIdeal) : w.q = p ^ w.asIdeal.inertiaDeg ℤ := by
+lemma q_eq_pow_inertiaDeg : w.q = p ^ w.asIdeal.inertiaDeg ℤ := by
   have : w.asIdeal.LiesOver (span {(p : ℤ)}) :=
     (liesOver_span_iff w.isPrime.ne_top (Nat.prime_iff_prime_int.1 hp.out)).2 (by simpa using hw)
   exact (pow_inertiaDeg p w.asIdeal).symm
@@ -345,7 +351,7 @@ lemma q_eq_pow_inertiaDeg (hw : (p : 𝓞 F) ∈ w.asIdeal) : w.q = p ^ w.asIdea
 /-- The residue degree is the order of Frobenius: if the finite place `w` lies above the prime `p`,
 then `x ↦ x ^ p ^ n` is the identity modulo `w` exactly when the residue degree of `w` divides
 `n`. -/
-lemma inertiaDeg_dvd_iff_forall_pow_eq (hw : (p : 𝓞 F) ∈ w.asIdeal) (n : ℕ) :
+lemma inertiaDeg_dvd_iff_forall_pow_eq (n : ℕ) :
     w.asIdeal.inertiaDeg ℤ ∣ n ↔
       ∀ x : 𝓞 F, Ideal.Quotient.mk w.asIdeal x ^ p ^ n = Ideal.Quotient.mk w.asIdeal x := by
   have : CharP (𝓞 F ⧸ w.asIdeal) p := w.charP_quotient hw
@@ -360,13 +366,15 @@ lemma inertiaDeg_dvd_iff_forall_pow_eq (hw : (p : 𝓞 F) ∈ w.asIdeal) (n : �
 /-- If the finite place `w` lies above the prime `p`, there is an `f` such that the absolute norm
 `w.q` is `p ^ f` and `x ↦ x ^ p ^ n` is the identity modulo `w` exactly when `f ∣ n`. This `f` is
 the residue degree of `w`. -/
-lemma exists_q_eq_pow (hw : (p : 𝓞 F) ∈ w.asIdeal) :
+lemma exists_q_eq_pow :
     ∃ f : ℕ,
       w.q = p ^ f ∧
       ∀ n : ℕ,
         f ∣ n ↔
           ∀ x : 𝓞 F, Ideal.Quotient.mk w.asIdeal x ^ p ^ n = Ideal.Quotient.mk w.asIdeal x :=
   ⟨w.asIdeal.inertiaDeg ℤ, w.q_eq_pow_inertiaDeg hw, w.inertiaDeg_dvd_iff_forall_pow_eq hw⟩
+
+end OverPrime
 
 /-- If `(a) = w`, then `w` is the only finite place that contains `a`. -/
 lemma mem_asIdeal_iff_of_span_eq {a : 𝓞 F} (h_span : span {a} = w.asIdeal) (u : FinPlace F) :

@@ -860,15 +860,17 @@ private lemma isPotentiallyCrystalline_of_period {ρ : Γ →* End (PadicAlgCl p
   exact top_unique ((span_range_one_tmul_mul_eq_top (hy.map _)).ge.trans
     (Submodule.span_mono h_fixed))
 
-variable [TopologicalSpace Γ]
+section UnramifiedChar
+
+variable [TopologicalSpace Γ] (h_emb : IsOpenEmbedding 𝒥.toGp) (hν : Continuous ν)
+  (hν_inertia : ∀ᶠ g : Γ in 𝓝 1, IsWeilPair (toGp g) 0 → ν g = 1)
+  {ρ : Γ →* End (PadicAlgCl p) T} (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x)
+include h_emb hν hν_inertia hρ
 
 /-- Let `𝒥.toGp` be an open embedding and `ν` a continuous character of `Γ`, trivial on inertia near
 `1`. If `ρ` acts on a commutative `ℚ̄_p`-algebra `T` by the scalars `ν g`, then `ρ` is potentially
 crystalline. -/
-lemma IsPotentiallyCrystalline.of_unramified_char (h_emb : IsOpenEmbedding 𝒥.toGp)
-    (hν : Continuous ν) (hν_inertia : ∀ᶠ g : Γ in 𝓝 1, IsWeilPair (toGp g) 0 → ν g = 1)
-    {ρ : Γ →* End (PadicAlgCl p) T} (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x) :
-    IsPotentiallyCrystalline ρ := by
+lemma IsPotentiallyCrystalline.of_unramified_char : IsPotentiallyCrystalline ρ := by
   obtain ⟨O, y, hy, -, h_near⟩ := exists_period_of_character h_emb hν hν_inertia
   exact isPotentiallyCrystalline_of_period hρ hy h_near
 
@@ -876,10 +878,7 @@ omit [Algebra ℤ_[p] T] [IsScalarTower ℤ_[p] (PadicAlgCl p) T] in
 /-- Let `𝒥.toGp` be an open embedding and `ν` a continuous character of `Γ`, trivial on inertia near
 `1`. If `ρ` acts on a commutative `ℚ̄_p`-algebra `T` by the scalars `ν g`, then `ρ` has the jumps
 (Hodge–Tate weights with multiplicity) of the trivial representation on `T`. -/
-lemma jump_eq_jump_one_of_unramified_char (h_emb : IsOpenEmbedding 𝒥.toGp) (hν : Continuous ν)
-    (hν_inertia : ∀ᶠ g : Γ in 𝓝 1, IsWeilPair (toGp g) 0 → ν g = 1) {ρ : Γ →* End (PadicAlgCl p) T}
-    (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x) :
-    jump ρ = jump (1 : Γ →* End (PadicAlgCl p) T) := by
+lemma jump_eq_jump_one_of_unramified_char : jump ρ = jump (1 : Γ →* End (PadicAlgCl p) T) := by
   obtain ⟨O, y, hy, -, h_near⟩ := exists_period_of_character h_emb hν hν_inertia
   exact jump_eq_jump_one_of_period hρ hy h_near
 
@@ -887,9 +886,7 @@ lemma jump_eq_jump_one_of_unramified_char (h_emb : IsOpenEmbedding 𝒥.toGp) (h
 `1`, and let `ρ` act on a commutative `ℚ̄_p`-algebra `T` by the scalars `ν g`. For a Weil pair
 `(toGp s, k)`, the polynomial `X - ν s` kills `ρ` at `s` and `k`: `ρ` is potentially crystalline and
 `linearFrob ρ s k` is multiplication by `ν s` on `Bmax ⊗ T`. -/
-lemma isKilledBy_X_sub_C_of_unramified_char (h_emb : IsOpenEmbedding 𝒥.toGp) (hν : Continuous ν)
-    (hν_inertia : ∀ᶠ g : Γ in 𝓝 1, IsWeilPair (toGp g) 0 → ν g = 1) {ρ : Γ →* End (PadicAlgCl p) T}
-    (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x) {s : Γ} {k : ℕ} (hs : IsWeilPair (toGp s) k) :
+lemma isKilledBy_X_sub_C_of_unramified_char {s : Γ} {k : ℕ} (hs : IsWeilPair (toGp s) k) :
     IsKilledBy ρ s k (X - C (ν s).val) := by
   -- It is enough to compute `linearFrob` on the elements `(1 ⊗ x) * y`, with `y` the period of
   -- `exists_period_of_character`: they span `Bmax ⊗ T` because `y` is a unit.
@@ -901,6 +898,8 @@ lemma isKilledBy_X_sub_C_of_unramified_char (h_emb : IsOpenEmbedding 𝒥.toGp) 
     simp [linearFrob_apply h_pcr hs, tensorAction_one_tmul_mul_toBmaxTensor hρ _ s,
       one_tmul_mul_toBmaxTensor_mem_dpcris hρ h_near x, h_weil (toGp s) k hs]
   exact ⟨h_pcr, by simp [h_frob]⟩
+
+end UnramifiedChar
 
 end New.Period
 
