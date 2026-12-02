@@ -42,7 +42,7 @@ noncomputable section
 lemma New.hasDerivAt_det_of_eq_one {n : Type*} [Fintype n] [DecidableEq n] {γ : ℝ → Matrix n n ℂ}
     {Y : Matrix n n ℂ} {s : ℝ} (hγ_one : γ s = 1) (hγ_deriv : HasDerivAt γ Y s) :
     HasDerivAt (fun t : ℝ ↦ (γ t).det) Y.trace s := by
-  open scoped Matrix.Norms.Operator in
+  open scoped Matrix.Norms.Frobenius in
   have hdet := (Matrix.hasFDerivAt_det_one (n := n) (𝕜 := ℂ)).restrictScalars ℝ
   exact hdet.comp_hasDerivAt_of_eq s hγ_deriv hγ_one.symm
 
