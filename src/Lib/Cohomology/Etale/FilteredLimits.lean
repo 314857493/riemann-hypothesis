@@ -70,6 +70,8 @@ See also `Lib.Cohomology.ProperBaseChange.Theorem`.
 
 noncomputable section
 
+open CategoryTheory
+
 namespace New.Variety
 
 /-!
@@ -84,7 +86,7 @@ namespace New.Variety
 
 section FilteredColimits
 
-open CategoryTheory Limits Function Functor AddCommGrpCat MorphismProperty colimit Arrow
+open Limits Function Functor AddCommGrpCat MorphismProperty colimit Arrow
   LongExactSeq H Comparison
 
 variable {C : Type 1} [Category C] {F : AbFunctor C}
@@ -271,7 +273,7 @@ end FilteredColimits
 
 section AcyclicTests
 
-open CategoryTheory Limits colimit Concrete Function Abelian.Ext LocallyConstant PrimeSpectrum
+open Limits colimit Concrete Function Abelian.Ext LocallyConstant PrimeSpectrum
   Comparison ULift IsFiltered
 
 variable {Λ : Ab} {J : Type _}
@@ -506,7 +508,7 @@ test rings are cut down to a small family.
 
 section TestEnvelope
 
-open CategoryTheory CommRingCat MvPolynomial Ideal.Quotient
+open CommRingCat MvPolynomial Ideal.Quotient
 
 variable (B : Type _) {W V J : Type} [CommRing B] [CommRing W] [CommRing V] (g : W →+* V)
 
@@ -640,7 +642,7 @@ representable. This is the analogue of an affine morphism.
 
 namespace New.Variety
 
-open CategoryTheory CommRingCat IsLocalization Ideal Quotient
+open CommRingCat IsLocalization Ideal Quotient
 
 variable {X Y W V : PointFunctor} {p : X ⟶ Y} {u : W ⟶ Y} {q : V ⟶ W} {v : V ⟶ X} {R : CommRingCat}
   (s : X ⟶ reprBy R) (I : Set R)
@@ -731,7 +733,7 @@ end New.Variety
 
 section ContinuityAtlas
 
-open CategoryTheory Limits IsLimit colimit Functor essImage Over Comma Subfunctor Subalgebra Algebra
+open Limits IsLimit colimit Functor essImage Over Comma Subfunctor Subalgebra Algebra
   CostructuredArrow.CreatesConnected Types FilteredColimit Preorder
 
 namespace New.Variety
