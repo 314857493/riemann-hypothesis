@@ -268,9 +268,13 @@ lemma isProperMap_besselPairHom_fst (x : 𝔰.G₁) :
   exact ((Homeomorph.smul (x⁻¹ : ConjAct 𝔰.G₁)).trans frameEquiv.toHomeomorph).isProperMap.comp
     (isProperMap_fst_of_compactSpace.restrict inferInstance)
 
+section BesselPairHom
+
+variable (s : 𝔰.besselGraph) (x : 𝔰.G₁)
+
 /-- The first entry of `subOnePair (besselPairHom x) s`, the first component minus one, is the
 conjugate of `s - 1` by `x p`, where `p` is the frame of signs `ε`. -/
-lemma subOnePair_besselPairHom_fst (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
+lemma subOnePair_besselPairHom_fst :
     (subOnePair (besselPairHom x) s).fst =
       (x.val * p.matrix)⁻¹.val * ((s.val.fst : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) - 1) *
         (x.val * p.matrix).val := by
@@ -286,12 +290,14 @@ lemma subOnePair_besselPairHom_fst (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
   rfl
 
 /-- The second component of `besselPairHom x s` has the matrix of the image of `s` in `H`. -/
-lemma besselPairHom_snd_val (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
+lemma besselPairHom_snd_val :
     ((besselPairHom (ε := ε) x s).snd : Matrix 𝔰.κ 𝔰.κ ℂ) = (s.val.snd : Matrix 𝔰.κ 𝔰.κ ℂ) := rfl
 
 /-- The second entry of `subOnePair (besselPairHom x) s` is the image of `s` in `H`, minus one. -/
-lemma subOnePair_besselPairHom_snd (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
+lemma subOnePair_besselPairHom_snd :
     (subOnePair (besselPairHom (ε := ε) x) s).snd = (s.val.snd : Matrix 𝔰.κ 𝔰.κ ℂ) - 1 := rfl
+
+end BesselPairHom
 
 variable {v : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ} {i₀ : Matrix 𝔰.BesselIndex 𝔰.κ ℂ}
 
