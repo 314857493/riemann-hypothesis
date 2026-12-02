@@ -755,8 +755,10 @@ zero. -/
 /-- The zeroth Witt coefficient of `ξ`, its reduction modulo `p`, is nonzero. -/
 lemma constantCoeff_xi_ne_zero : constantCoeff xi ≠ 0 := not_p_dvd_xi ∘ Witt.p_dvd_iff.mpr
 
+namespace OFlat
+
 /-- In `O^♭` every non-zero element divides a power of any given non-unit. -/
-lemma OFlat.exists_dvd_pow {u : OFlat} (hu : ¬IsUnit u) (ht : t ≠ 0) : ∃ n : ℕ, t ∣ u ^ n := by
+lemma exists_dvd_pow {u : OFlat} (hu : ¬IsUnit u) (ht : t ≠ 0) : ∃ n : ℕ, t ∣ u ^ n := by
   -- Units, zero and divisibility in `OFlat` can be read on the untilts in `OC`.
   simp_all [OFlat, ← zero_dvd_iff, ← PreTilt.untilt_dvd_untilt_iff, OC.exists_dvd_pow,
     ← theta_teichmuller, isUnit_iff_dvd_one]
@@ -765,7 +767,7 @@ lemma OFlat.exists_dvd_pow {u : OFlat} (hu : ¬IsUnit u) (ht : t ≠ 0) : ∃ n 
 
 /-- If `t ∈ O^♭` is not a unit, then each coordinate `PreTilt.coeff k t` of `t` in `O_C / p` is
 nilpotent. -/
-lemma OFlat.exists_pow_coeff_eq_zero (h : ¬IsUnit t) (k : ℕ) :
+lemma exists_pow_coeff_eq_zero (h : ¬IsUnit t) (k : ℕ) :
     ∃ N : ℕ, PreTilt.coeff k t ^ N = 0 := by
   -- The untilt of a nonunit is a nonunit, so a power of it is divisible by `p`.
   have h_untilt : ¬IsUnit t.untilt := by
@@ -783,7 +785,7 @@ lemma OFlat.exists_pow_coeff_eq_zero (h : ¬IsUnit t) (k : ℕ) :
 
 /-- The tilt is complete for a nonunit: a power has vanishing zeroth coordinate and defines
 the same adic topology. -/
-lemma OFlat.isAdicComplete_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
+lemma isAdicComplete_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
     IsAdicComplete (span {t}) OFlat := by
   obtain ⟨n, hn⟩ := exists_pow_coeff_eq_zero h 0
   have : IsAdicComplete (span {t} ^ (n + 1)) OFlat := by
@@ -795,9 +797,11 @@ lemma OFlat.isAdicComplete_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
     le_rfl ((pow_one _).trans_le (Ideal.pow_le_self n.succ_ne_zero))
 
 /-- If `t ∈ O^♭` is not a unit, then `O^♭` is `t`-adically separated. -/
-lemma OFlat.isHausdorff_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
+lemma isHausdorff_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
     IsHausdorff (span {t}) OFlat :=
   (isAdicComplete_span_singleton_of_not_isUnit h).toIsHausdorff
+
+end OFlat
 
 /-- If a ∈ A_inf satisfies θ(φ^j a) = 0 for all j ≥ 0, then μ divides a in A_inf. -/
 lemma mu_dvd_of_theta_frobEnd {a : Ainf} (h_theta : ∀ j : ℕ, theta (frobEnd^[j] a) = 0) :
