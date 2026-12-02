@@ -54,15 +54,21 @@ variable {R G : Type} [CommRing R] [Group G] [TopologicalSpace G]
 
 /-! ### Finite modules, Higman's criterion and function modules -/
 
+section SubgroupAction
+
+variable (Q : Subgroup G)
+
 /-- Higman's criterion for the discrete `G`-module `A` relative to a subgroup `Q` of finite index:
 some additive `τ : A → A` has `∑ g τ g⁻¹ = 1`, summed over the chosen representatives `g.out` of the
 cosets in `G ⧸ Q`. The map `τ` is not asked to commute with `Q`. If `Q` acts trivially on `A`, the
 choice of representatives does not matter. -/
-def IsHigmanProjective (Q : Subgroup G) [Finite (G ⧸ Q)] (A : DiscreteModule R G) : Prop :=
+def IsHigmanProjective [Finite (G ⧸ Q)] (A : DiscreteModule R G) : Prop :=
   ∃ τ : A →+ A, ∀ a : A.V, ∑ g : G ⧸ Q, A.ρ g.out (τ (A.ρ g.out⁻¹ a)) = a
 
 /-- The subgroup `Q` of `G` acts trivially on the discrete `G`-module `A`. -/
-abbrev TrivialOn (Q : Subgroup G) (A : DiscreteModule R G) : Prop := ∀ g ∈ Q, ∀ m : A.V, A.ρ g m = m
+abbrev TrivialOn (A : DiscreteModule R G) : Prop := ∀ g ∈ Q, ∀ m : A.V, A.ρ g m = m
+
+end SubgroupAction
 
 /-- For a discrete `G`-module `A` and a finite set `Y` with an action of a discrete group `Δ`, the
 `G × Δ`-module of functions `f : Y → A`, with `((g, δ) f) x = g (f (δ⁻¹ x))`. -/
