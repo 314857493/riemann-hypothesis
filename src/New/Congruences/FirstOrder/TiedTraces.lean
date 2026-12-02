@@ -337,6 +337,34 @@ modulo the maximal ideal at every element of the Galois group. -/
 def IsCongruent (x x' : Isotypic V κ) : Prop :=
   ∀ (g : Gal(Ω/E)) (i : ℕ), ‖(N x g).val.charpoly.coeff i - (N x' g).val.charpoly.coeff i‖ < 1
 
+omit [DecidableEq J] in
+/-- Let `N` send each system `x` to the twist of `x.galRep` by a character `a` with values in the
+ℓ-adic integers (`IsGalRepTwist N a`), and suppose that for every system `x` of level `L` of the
+base data `D` and every element `g` of the Galois group the coefficients of the characteristic
+polynomial of `N x g` have norm at most `1`. Let `π` be a system, and call a system `x`
+congruent to `π` (`IsCongruent N`) if the characteristic polynomials of `N x g` and `N π g` agree
+modulo the maximal ideal for every `g`. If `x'` is a system of level `L` that is not congruent to
+`π`, then there is an element `u` of the Hecke algebra `D.heckeAlgebra L` that vanishes at `x'`
+and has norm at least `1` at every system of level `L` congruent to `π`. -/
+private lemma exists_heckeAlgebra_eq_zero_and_one_le_norm (hN : IsGalRepTwist N a)
+    (h_int : ∀ (x : D.Eigensystem L) (g : Gal(Ω/E)) (i : ℕ), ‖(N x g).val.charpoly.coeff i‖ ≤ 1)
+    (π : Isotypic V κ) (x' : {x : D.Eigensystem L // ¬IsCongruent N x.val π}) :
+    ∃ u : D.heckeAlgebra L,
+      u.val x'.val = 0 ∧ ∀ x : D.Eigensystem L, IsCongruent N x.val π → 1 ≤ ‖u.val x‖ := by
+  obtain ⟨g, i, h_far⟩ : ∃ (g : Gal(Ω/E)) (i : ℕ),
+      1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N π g).val.charpoly.coeff i‖ := by
+    simpa [IsCongruent] using x'.property
+  let b : EllAdicIntegers := ⟨(N x'.val.val g).val.charpoly.coeff i, h_int x'.val g i⟩
+  let val : D.heckeAlgebra L :=
+    ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
+  have h_apart (x : D.Eigensystem L) (hx : IsCongruent N x.val π) :
+      1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N x.val g).val.charpoly.coeff i‖ := by
+    by_contra! h_near
+    refine h_far.not_gt ?_
+    rw [← sub_add_sub_cancel _ ((N x.val g).val.charpoly.coeff i)]
+    exact (IsUltrametricDist.norm_add_le_max ..).trans_lt (max_lt h_near (hx g i))
+  exact ⟨algebraMap EllAdicIntegers (D.heckeAlgebra L) b - val, sub_self _, h_apart⟩
+
 open Finset in
 omit [DecidableEq J] in
 /-- If `N` is the twist of the Galois representations by `a` (`IsGalRepTwist`) and the
@@ -355,20 +383,8 @@ lemma exists_indicator_isCongruent (hN : IsGalRepTwist N a)
   -- vanishes at all `x'` and has norm at least `1` at each congruent `x`. The indicator is
   -- `1 - ∏ (1 - sepProd / sepProd x)`.
   have separate (x' : {x : D.Eigensystem L // ¬IsCongruent N x.val π}) : ∃ u : D.heckeAlgebra L,
-      u.val x'.val = 0 ∧ ∀ x : D.Eigensystem L, IsCongruent N x.val π → 1 ≤ ‖u.val x‖ := by
-    obtain ⟨g, i, h_far⟩ : ∃ (g : Gal(Ω/E)) (i : ℕ),
-        1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N π g).val.charpoly.coeff i‖ := by
-      simpa [IsCongruent] using x'.property
-    let b : EllAdicIntegers := ⟨(N x'.val.val g).val.charpoly.coeff i, h_int x'.val g i⟩
-    let val : D.heckeAlgebra L :=
-      ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
-    have h_apart (x : D.Eigensystem L) (hx : IsCongruent N x.val π) :
-        1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N x.val g).val.charpoly.coeff i‖ := by
-      by_contra! h_near
-      refine h_far.not_gt ?_
-      rw [← sub_add_sub_cancel _ ((N x.val g).val.charpoly.coeff i)]
-      exact (IsUltrametricDist.norm_add_le_max ..).trans_lt (max_lt h_near (hx g i))
-    exact ⟨algebraMap EllAdicIntegers (D.heckeAlgebra L) b - val, sub_self _, h_apart⟩
+      u.val x'.val = 0 ∧ ∀ x : D.Eigensystem L, IsCongruent N x.val π → 1 ≤ ‖u.val x‖ :=
+    exists_heckeAlgebra_eq_zero_and_one_le_norm hN h_int π x'
   choose u u_zero u_unit using separate
   let sepProd : D.heckeAlgebra L := ∏ x', u x'
   have h_zero (x : D.Eigensystem L) (hx : ¬IsCongruent N x.val π) : sepProd.val x = 0 := by

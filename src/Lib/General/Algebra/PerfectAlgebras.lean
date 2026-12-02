@@ -50,9 +50,9 @@ section LaurentConstant
 
 open Polynomial LaurentPolynomial
 
-/-- `H⁰(ℙ¹, 𝒪) = k`: if `P(T) = Q(T⁻¹)` as Laurent polynomials over the commutative ring `k`, then
-`P` and `Q` are the same constant. -/
-lemma New.Variety.eq_C_of_toLaurent_eq {k : Type} [CommRing k] (P Q : k[X])
+/-- `H⁰(ℙ¹, 𝒪) = k`: if `P(T) = Q(T⁻¹)` as Laurent polynomials over the commutative semiring `k`,
+then `P` and `Q` are the same constant. -/
+lemma New.Variety.eq_C_of_toLaurent_eq {k : Type} [CommSemiring k] (P Q : k[X])
     (hPQ : P.toLaurent = invert Q.toLaurent) :
     ∃ c : k, P = Polynomial.C c ∧ Q = Polynomial.C c := by
   -- `trunc` cuts off the negative powers of `T`: it returns `P` on the left side, and of the right
@@ -161,8 +161,8 @@ lemma surjective_toLaurent_add_invert :
 /-! ### Algebras over a ring with p = 0: colimits and perfection -/
 
 omit [ThePrime p] in
-/-- If `p = 0` in `S`, then `p = 0` in every commutative `S`-algebra `B`. -/
-lemma natCast_eq_zero_of_algebra (hp : (p : S) = 0) (B : Type) [CommRing B] [Algebra S B] :
+/-- If `p = 0` in `S`, then `p = 0` in every `S`-algebra `B`. -/
+lemma natCast_eq_zero_of_algebra (hp : (p : S) = 0) (B : Type) [Semiring B] [Algebra S B] :
     (p : B) = 0 := by
   rw [← map_natCast (algebraMap S B), hp, map_zero]
 
