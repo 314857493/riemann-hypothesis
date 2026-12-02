@@ -269,7 +269,8 @@ theorem PlaceData.exists_mem_congruenceSubgroup_of_inner_ne_zero (Z : F.Intermed
   obtain ⟨v, hv, hvy⟩ : ∃ v ∈ T.besselU, v⁻¹ * (y * c.out.val⁻¹) ∈ F.congruenceSubgroup :=
     exists_besselU_of_extendedBesselChar_ne_zero fun h_zero ↦ hc (by rw [h_zero, inner_zero_right])
   -- The inverse of the coset representative belongs to `Z`, so it normalises K(g).
-  have h_norm := Z.le_normalizer_congruenceSubgroup (Z.val.inv_mem c.out.property)
+  have h_norm : c.out.val⁻¹ ∈ Subgroup.normalizer F.congruenceSubgroup :=
+    Z.le_normalizer_congruenceSubgroup (Z.val.inv_mem c.out.property)
   refine ⟨u⁻¹, inv_mem hu, v⁻¹, inv_mem hv, ?_, ?_⟩
   · simpa [mul_assoc] using mul_mem (unitaryLevel_le_unitaryLevel_one hux)
       (Z.le_unitaryLevel_one c.out.property)
