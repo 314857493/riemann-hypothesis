@@ -180,22 +180,13 @@ is the value at `coordRetract y`. -/
 lemma valueAt_coordRetract_sub_mem_hodgeFil (hμ : μ ∈ L.forms) (y : L.kisinLocAinf) {v : BdR}
     (hv : v ∈ valueField a) (hy : valueAt a μ y - v ∈ hodgeFil n) :
     valueAt a μ (coordRetract y) - v ∈ hodgeFil n := by
-  -- Write `y = ∑ rᵢ wᵢ` with `wᵢ` in `L.kisinLoc`; then `coordRetract y = ∑ k.coord₀ rᵢ • wᵢ`. Both
-  -- differences are sums over `Option` with the values `-v`, `valueAt a μ wᵢ` in `valueField a`:
-  -- the first has the coefficients `1`, `rᵢ`, the second their images under `k.coord₀`. So
-  -- `sum_phiInvToBdR_map_mul_mem_of_mem_valueField` applies.
+  -- Use a spanning family in `L.kisinLoc` and retract only its coefficients.
   obtain ⟨m, r, w, hw⟩ : ∃ (m : ℕ) (r : Fin m → Ainf) (w : Fin m → L.kisinLoc),
       ∑ s, r s • (w s : L.Ambient) = y := mem_span_set'.1 (span_kisinLoc.ge y.property)
-  let coeff : Option (Fin m) → Ainf := fun s ↦ s.elim 1 r
-  let value : Option (Fin m) → BdR := fun s ↦ s.elim (-v) fun s ↦ valueAt a μ (w s)
-  have h_value : ∀ s, value s ∈ valueField a :=
-    Option.forall.2 ⟨neg_mem hv, fun s ↦ valueAt_mem_valueField hμ (w s).property⟩
-  have h_sum : ∑ s, phiInvToBdR a (coeff s) * value s ∈ hodgeFil n := by
-    simpa [coeff, value, ← hw, sub_eq_neg_add] using hy
-  have h_sum_coord : ∑ s, phiInvToBdR a (k.coord₀ (coeff s)) * value s ∈ hodgeFil n :=
-    sum_phiInvToBdR_map_mul_mem_of_mem_valueField k.coord₀ value coeff h_value h_sum
   rw [coordRetract_sum (fun s ↦ (w s).property) hw]
-  simpa [coeff, value, smul_eq_val_smul, sub_eq_neg_add] using h_sum_coord
+  simpa [smul_eq_val_smul] using valueAt_sum_smul_sub_mem_of_mem_valueField
+    (a := a) (μ := μ) k.coord₀ (fun s ↦ (w s : L.Ambient)) r
+    (fun s ↦ valueAt_mem_valueField hμ (w s).property) hv (by simpa only [hw] using hy)
 
 /-- If `μ` is a form and the value `valueAt a μ y = μ (φ^(-a) y)` at an element `y` of
 `L.kisinLocAinf` lies in `hodgeFil n = tⁿ B_dR⁺`, so does the value at `coordRetract y`. -/

@@ -247,6 +247,23 @@ private lemma nonempty_frame : Nonempty (Frame L) := by
   choose n hn using fun i : Fin (finrank ℤ_[p] L.Carrier) ↦ h_surj (latticeVec L (Qᵀ i))
   exact ⟨⟨M, U, v, hM, Q, Q', Z, Y, B, hQQ', hZ, hUZ, hYZ, hφQ, hZ_gal, n, hn⟩⟩
 
+/-- Applying an `S`-linear map to the coefficients of a finite sum preserves a congruence
+between its value and `v₀ ∈ valueField a`. The map sends the constant coefficient `1` to
+`f 1`, so the new comparison value is `phiInvToBdR a (f 1) * v₀`. -/
+lemma valueAt_sum_smul_sub_mem_of_mem_valueField {a : ℕ} {μ : L.Functional}
+    (f : Ainf →ₗ[k.S] k.S) {ι : Type*} [Fintype ι] (v : ι → L.Ambient) (c : ι → Ainf)
+    (hv : ∀ i, valueAt a μ (v i) ∈ valueField a) {v₀ : BdR} (hv₀ : v₀ ∈ valueField a)
+    {W : Submodule BdRPlus BdR} (h : valueAt a μ (∑ i, c i • v i) - v₀ ∈ W) :
+    valueAt a μ (∑ i, f (c i) • v i) - phiInvToBdR a (f 1) * v₀ ∈ W := by
+  -- Give the comparison value its own term, with coefficient one.
+  let coefficients : Option ι → Ainf := fun i ↦ i.elim 1 c
+  let values : Option ι → BdR := fun i ↦ i.elim (-v₀) fun j ↦ valueAt a μ (v j)
+  have h_values : ∀ i, values i ∈ valueField a := Option.forall.2 ⟨neg_mem hv₀, hv⟩
+  have h_sum : ∑ i, phiInvToBdR a (coefficients i) * values i ∈ W := by
+    simpa [coefficients, values, smul_eq_val_smul, sub_eq_neg_add] using h
+  simpa [coefficients, values, smul_eq_val_smul, sub_eq_neg_add] using
+    sum_phiInvToBdR_map_mul_mem_of_mem_valueField f values coefficients h_values h_sum
+
 namespace Frame
 
 /-- The combination `F.comb m t = ∑ i, t i • φ ^ m • F.n i`. -/
@@ -433,19 +450,19 @@ private lemma sum_map_smul_eq_zero_of_sum_smul_eq_zero (F : Frame L) (f : Ainf �
     (hv : ∀ i : ι, v i ∈ L.valueFieldPoints L.fracSpan) (hc : ∑ i : ι, c i • v i = 0) :
     ∑ i : ι, f (c i) • v i = 0 := by
   -- A non-zero multiple of the sum is `F.comb 0 t`. The crystalline forms kill it, because
-  -- `sum_phiInvToBdR_map_mul_mem_of_mem_valueField` carries the relation `μ (∑ i, c i • v i) = 0`
+  -- coordinate retraction carries the relation `μ (∑ i, c i • v i) = 0`
   -- through `f`; so `t = 0`.
   choose hv_frac hv_val using hv
   obtain ⟨r, hr, h_mem⟩ := fracSpan.sum_smul_mem (fun i ↦ f (c i)) (t := univ) fun i _ ↦ hv_frac i
   obtain ⟨t, ht⟩ := F.exists_comb_eq_tau_pow_smul_of_mem_ainfLattice h_mem
   have h_kill : ∀ μ ∈ L.crysForms, μ (F.comb 0 t) = 0 := by
     rintro μ ⟨hμ, -⟩
-    have h_rel : ∑ i, phiInvToBdR 0 (c i) * μ (v i) ∈ (⊥ : Submodule BPlus BdR) := by
-      simpa [smul_def', phiInvToBdR] using congrArg μ hc
-    have h_zero : ∑ i, algebraMap Ainf BdR (f (c i)).val * μ (v i) = 0 := by
-      simpa [phiInvToBdR] using
-        sum_phiInvToBdR_map_mul_mem_of_mem_valueField f _ c (fun i ↦ hv_val i μ hμ) (W := ⊥) h_rel
-    simp [ht, smul_def', h_zero]
+    have h_zero : μ (∑ i, f (c i) • v i) = 0 := by
+      simpa [valueAt] using valueAt_sum_smul_sub_mem_of_mem_valueField
+        (a := 0) (μ := μ) f v c (fun i ↦ by simpa [valueAt] using hv_val i μ hμ)
+        (v₀ := 0) (zero_mem _) (W := ⊥) (by simp [hc])
+    change F.comb 0 t = tau ^ L.jumpBound • (r • ∑ i, f (c i) • v i) at ht
+    simp only [ht, map_smul, h_zero, smul_zero]
   have ht_zero (i : Fin (finrank ℤ_[p] L.Carrier)) : t i = 0 :=
     F.coeff_eq_zero_of_forall_crysForms t h_kill i
   simpa [comb, nonZeroDivisors.ne_zero hr, ht_zero, smul_eq_val_smul,
