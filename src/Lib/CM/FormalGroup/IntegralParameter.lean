@@ -7,6 +7,7 @@ import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 public import Lib.General.Algebra.IntegralPowerSeries
 public import Lib.CM.Sigma.Basic
 import Lib.CM.Integrality.TorsionValues
@@ -121,6 +122,11 @@ variable {B : Subring ℂ_[p]⟦X⟧} {T : ℂ_[p]⟦X⟧}
 
 /-! ### Properties of `𝔬[[T]]` -/
 
+/-- The ambient change of parameter attached to a generator `T = X + ⋯`. -/
+private noncomputable def coordinate (hB : IsSeriesGenerator B T) :
+    TauCeti.FormalCoordinate ℂ_[p] :=
+  ⟨T, hB.constantCoeff_eq_zero, by simp [hB.coeff_one]⟩
+
 /-- Let `B = 𝔬[[T]]`, with `𝔬` the valuation ring of `ℂ_[p]`. The generator `T` has a
 compositional inverse `Z`, and `f ∈ B` exactly when `f(Z)` has integral coefficients. -/
 lemma exists_subst_inverse (hB : IsSeriesGenerator B T) :
@@ -130,16 +136,14 @@ lemma exists_subst_inverse (hB : IsSeriesGenerator B T) :
       subst T Z = X ∧
       ∀ {f : ℂ_[p]⟦X⟧}, f ∈ B ↔ subst Z f ∈ seriesToCp.range := by
   -- `Z` is the compositional inverse of `T`, so `f = g(T)` if and only if `f(Z) = g`.
-  have h_unit : IsUnit (coeff 1 T) := by simp [hB.coeff_one]
-  let Z : ℂ_[p]⟦X⟧ := T.substInvOfIsUnit h_unit
-  have hZT : subst Z T = X := subst_substInvOfIsUnit_right T hB.constantCoeff_eq_zero h_unit
-  have hTZ : subst T Z = X := subst_substInvOfIsUnit_left T hB.constantCoeff_eq_zero h_unit
-  have hT : HasSubst T := .of_constantCoeff_zero' hB.constantCoeff_eq_zero
-  have hZ : HasSubst Z := .of_constantCoeff_zero' (by simp [Z])
-  refine ⟨Z, by simp [Z], hZT, hTZ, fun {f} ↦
-    (hB.mem_iff f).trans (exists_congr fun g ↦ ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩)⟩
-  · rw [hg, subst_comp_subst_apply hT hZ, hZT, X_subst]
-  · rw [hg, subst_comp_subst_apply hZ hT, hTZ, X_subst]
+  let φ := hB.coordinate
+  let Z : ℂ_[p]⟦X⟧ := φ⁻¹.toPowerSeries
+  have hZT : subst Z T = X := φ.toPowerSeries_mul_inv
+  have hTZ : subst T Z = X := φ.toPowerSeries_inv_mul
+  refine ⟨Z, φ⁻¹.constantCoeff_toPowerSeries, hZT, hTZ, fun {f} ↦ ?_⟩
+  refine (hB.mem_iff f).trans (exists_congr fun g ↦ ?_)
+  simpa [Z, φ, coordinate] using
+    eq_comm.trans (φ.substAlgEquiv.eq_symm_apply (x := f) (y := seriesToCp g)).symm
 
 /-- If `T` generates `B` in the sense of `IsSeriesGenerator`, then `T` lies in `B`. -/
 lemma generator_mem (hB : IsSeriesGenerator B T) : T ∈ B := by
@@ -179,10 +183,9 @@ lemma of_mem (hB : IsSeriesGenerator B T) {f : ℂ_[p]⟦X⟧} (hf : f ∈ B) (h
   have hF₀ : constantCoeff F = 0 := by simpa [hT₀, constantCoeff_seriesToCp] using hf₀
   have hF₁ : coeff 1 F = 1 := by
     simpa [coeff_one_subst hT₀, hB.coeff_one, coeff_seriesToCp] using hf₁
-  have h_surj : (subst F : (valRingCp p)⟦X⟧ → (valRingCp p)⟦X⟧).Surjective := fun G ↦
-    ⟨subst (F.substInvOfIsUnit (by simp [hF₁])) G, by
-      rw [subst_comp_subst_apply (.of_constantCoeff_zero' (by simp)) (.of_constantCoeff_zero' hF₀),
-        subst_substInvOfIsUnit_left F hF₀, X_subst]⟩
+  let φ : TauCeti.FormalCoordinate (valRingCp p) := ⟨F, hF₀, by simp [hF₁]⟩
+  have h_surj : (subst F : (valRingCp p)⟦X⟧ → (valRingCp p)⟦X⟧).Surjective := by
+    simpa [Function.Surjective, φ] using φ.substAlgEquiv.surjective
   refine ⟨hf₀, hf₁, fun S ↦ ?_⟩
   rw [hB.mem_iff, h_surj.exists]
   simp only [subst_seriesToCp_subst hT₀ hF₀]
@@ -417,10 +420,8 @@ lemma congruencePart_subst {m : ℕ} {T : ℂ_[p]⟦X⟧} [NeZero m] (hT₀ : co
 /-- If `T` generates `B`, that is `B = 𝔬[[T]]` with `T = X + ⋯`, then `f ↦ f(T)` is injective. -/
 lemma IsSeriesGenerator.subst_injective {T : ℂ_[p]⟦X⟧} {B : Subring ℂ_[p]⟦X⟧}
     (hT : IsSeriesGenerator B T) : (subst T : ℂ_[p]⟦X⟧ → ℂ_[p]⟦X⟧).Injective := by
-  obtain ⟨Z, hZ₀, hZ : subst Z T = X, -, -⟩ := hT.exists_subst_inverse
-  refine Function.LeftInverse.injective (g := subst Z) fun f ↦ ?_
-  rw [subst_comp_subst_apply (.of_constantCoeff_zero' hT.constantCoeff_eq_zero)
-    (.of_constantCoeff_zero' hZ₀), hZ, X_subst]
+  simpa [Function.Injective, IsSeriesGenerator.coordinate] using
+    hT.coordinate.substAlgEquiv.injective
 
 variable (p) in
 /-- The ring of the power series whose coefficients in degrees below `n` are integral. -/
