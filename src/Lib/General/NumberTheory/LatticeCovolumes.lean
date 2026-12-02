@@ -442,12 +442,14 @@ private lemma eq_mul_toRows_add_of_orthogonal {J : Matrix π π A} (hJ : IsUnimo
     rw [mulVec_mulVec]
     exact funext fun i : σ ↦ congrFun₂ hx i k
   -- The columns of `(ι | B)` span the orthogonal complement of `ι`.
-  obtain ⟨c, rfl⟩ : ∃ c, fromCols ι B * c = x :=
+  obtain ⟨c, h_eq⟩ : ∃ c, fromCols ι B * c = x :=
     exists_mul_eq_of_range_le fun k ↦
       exists_mulVec_eq_of_orthogonal h_herm ⟨l, hl⟩ ⟨l.toRows₁, h_left⟩ h_cols h_card (h_col k)
-  -- Multiplying by the left inverse recovers the coordinates in the two column blocks.
-  rw [← fromCols_mul_fromRows, ← fromRows_mul, fromRows_toRows, ← Matrix.mul_assoc l, hl,
-    Matrix.one_mul]
+  -- As `l` is a left inverse of `(ι | B)`, the coefficients `c` of `x` are given by `l * x`.
+  have h_coeff : c = l * x := by rw [← h_eq, ← Matrix.mul_assoc, hl, Matrix.one_mul]
+  calc x = fromCols ι B * (l * x) := by rw [← h_coeff, h_eq]
+    _ = ι * (l.toRows₁ * x) + B * (l.toRows₂ * x) := by
+      rw [← fromCols_mul_fromRows, ← fromRows_mul, fromRows_toRows]
 
 /-- Let `R` be an adelic ring and `Λ = R ^ π` unimodular for `J`. Let the columns of `ι₀` span an
 isotropic space `I`, and let those of `(ι₀ | y)` be a basis of `I^⊥`: they have a left inverse, are
