@@ -460,12 +460,13 @@ section SphericalExponent
 
 open WithZero Valued Finset Equiv Pi Function
 
+variable {F : Type*} [Field F] [Valued F ℤᵐ⁰] {N : ℕ} {ϖ : Fˣ}
+
 /-- Let `p` lie in the parahoric subgroup `blockParahoric (min m)`, with column `m` in `𝔭` off the
 diagonal, and let `b = diag (1, …, ϖ⁻¹, …, 1)` with `ϖ⁻¹` at `m`, for a uniformiser `ϖ`. Then
 `b⁻¹ p b` lies in the parahoric subgroup `blockParahoric (update (min m) m N)`, whose row `m` lies
 in `𝔭` off the diagonal. -/
-lemma New.conj_diagGL_mulSingle_mem_blockParahoric {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    {N : ℕ} {m : Fin N} {ϖ : Fˣ} (hϖ : v ϖ.val = exp (-1))
+lemma New.conj_diagGL_mulSingle_mem_blockParahoric {m : Fin N} (hϖ : v ϖ.val = exp (-1))
     {p : GL (Fin N) F} (hp : p ∈ blockParahoric (min (m : ℕ)))
     (hp_col : ∀ r ≠ m, v (p r m) < 1) :
     (diagGL (mulSingle m ϖ⁻¹))⁻¹ * p * diagGL (mulSingle m ϖ⁻¹) ∈
@@ -484,13 +485,14 @@ lemma New.conj_diagGL_mulSingle_mem_blockParahoric {F : Type*} [Field F] [Valued
     lia
   simpa using (conj_monomial_mem_blockParahoric d 1 ⊤ ⟨hp_level, fun _ ↦ trivial⟩ h_log_le).left
 
+variable [CompactSpace 𝒪[F]] {ρ : Rep ℂ (GL (Fin N) F)} [New.IsSmoothRep ρ.ρ]
+  {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ}
+
 /-- For an exponent `l` of character `torusChar θ`, a vector `z` fixed by the parahoric subgroup
 `blockParahoric (update (min m) m N)` and `b = diag (1, …, ϖ⁻¹, …, 1)` with `ϖ⁻¹` at `m`, one has
 `l ((m i) b z) = θ_i(ϖ)⁻¹ q ^ (N - 1 - i) l ((m i) z)`. Here `(m i)` is the permutation matrix
 `permGL (Equiv.swap m i)` and `q` is the order of the residue field. -/
-lemma New.IsExponent.apply_swap_diagGL_mulSingle {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} [IsSmoothRep ρ.ρ] {ϖ : Fˣ}
-    {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} (hl : IsExponent ρ (torusChar θ) l)
+lemma New.IsExponent.apply_swap_diagGL_mulSingle (hl : IsExponent ρ (torusChar θ) l)
     (hϖ : v ϖ.val = exp (-1)) {m : Fin N} {z : ρ}
     (hz : z ∈ levelSpace ρ.ρ (blockParahoric (update (min (m : ℕ)) m N))) (i : Fin N) :
     l (ρ (permGL (Equiv.swap m i)) (ρ (diagGL (mulSingle m ϖ⁻¹)) z)) =
@@ -515,9 +517,7 @@ lemma New.IsExponent.apply_swap_diagGL_mulSingle {F : Type*} [Field F] [Valued F
 and let `x` be fixed by the `p ∈ P` whose column `m` lies in `𝔭` off the diagonal. Write `(m i)` for
 the permutation matrix `permGL (Equiv.swap m i)`. If `l ((m i) x) = 0` for all `i ≥ j` (where
 `j : Fin (N + 1)`, so that `j = N` asks nothing), then `l x = 0`. -/
-lemma New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} [IsSmoothRep ρ.ρ] {ϖ : Fˣ}
-    {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} (hl : IsExponent ρ (torusChar θ) l)
+lemma New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero (hl : IsExponent ρ (torusChar θ) l)
     (hϖ : v ϖ.val = exp (-1)) (hθ_anti : Antitone fun i : Fin N ↦ ‖(θ i ϖ).val‖)
     (h_invariant : ∀ k ∈ blockParahoric (min N), ∀ z : ρ, l (ρ k z) = l z) {m : Fin N}
     (h_mean_eq_zero : ∀ y : ρ, l (compactMean ρ.ρ (blockParahoric (min m)) y) = 0)
@@ -593,9 +593,7 @@ exponent of unramified characters.
 This is a form, in terms of exponents, of one direction of the description of spherical
 representations of `GL_N` in the Langlands–Zelevinsky classification: a nonzero sorted unramified
 exponent forces a spherical vector. -/
-lemma New.IsExponent.eq_zero_of_eq_zero_on_spherical {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} [IsSmoothRep ρ.ρ] {ϖ : Fˣ}
-    {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} {x : ρ} (hϖ : v ϖ.val = exp (-1))
+lemma New.IsExponent.eq_zero_of_eq_zero_on_spherical {x : ρ} (hϖ : v ϖ.val = exp (-1))
     (hl : IsExponent ρ (torusChar θ) l)
     (hθ_unit : ∀ y : Fˣ, v y.val = 1 → ∀ i : Fin N, (θ i y).val = 1)
     (hθ_anti : Antitone fun i : Fin N ↦ ‖(θ i ϖ).val‖)
