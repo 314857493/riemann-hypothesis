@@ -95,6 +95,24 @@ lemma IsLowestTerm.mul {w : X → ℕ} {f g : MvPowerSeries X R} {D D' : X →�
   · -- `x` is heavier than `D`, so `y` is lighter than `D'` and both second factors vanish.
     rw [hg y (by omega), coeff_monomial_ne (fun h ↦ by subst h; omega), mul_zero, mul_zero]
 
+/-- If `c z^m` is the lowest term of `f` for `w`, the coefficient at `m` after right
+multiplication by `g` is `c` times the constant coefficient of `g`. -/
+lemma IsLowestTerm.coeff_mul_right {w : X → ℕ}
+    {f : MvPowerSeries X R} {m : X →₀ ℕ} {c : R} (hf : IsLowestTerm w f m c)
+    (g : MvPowerSeries X R) : coeff m (f * g) = c * g.constantCoeff := by
+  classical
+  calc
+    coeff m (f * g) = coeff m (monomial m c * g) := by
+      rw [coeff_mul, coeff_mul]
+      refine Finset.sum_congr rfl fun ⟨a, b⟩ hab ↦ ?_
+      -- Only coefficients indexed by `a` with weight at most that of `m` enter this sum.
+      have hsum : a + b = m := mem_antidiagonal.1 hab
+      have ha : a.weight w ≤ m.weight w := by
+        rw [← hsum, map_add]
+        exact Nat.le_add_right _ _
+      rw [hf a ha]
+    _ = c * g.constantCoeff := by simp [coeff_monomial_mul, coeff_zero_eq_constantCoeff_apply]
+
 end LowestTerm
 
 /-- A series with constant term `1` has lowest term `1 = 1 z ^ 0` for the total degree:
@@ -635,18 +653,18 @@ lemma leastValLE_zero_of_span [DecidableEq X] {μ : J → X → ℂ_[p]}
   -- lowest term `s z_x`.
   choose G hG_mem hG_low using fun x : X ↦
     C.exists_mem_multiSeriesRing_isLowestTerm_single (ha x)
-  have h_low : IsLowestTerm (fun _ ↦ 1) ((∏ x, G x ^ ν x) * C.thetaProd μ m) ν (∏ x, s ^ ν x) := by
-    have h := (IsLowestTerm.prod (s := univ) fun x _ ↦ (hG_low x).pow (ν x)).mul
-      (C.isLowestTerm_thetaProd μ m)
-    rw [add_zero, mul_one, show (∑ x : X, ν x • Finsupp.single x 1) = ν by
+  have h_low : IsLowestTerm (fun _ ↦ 1) (∏ x, G x ^ ν x) ν (∏ x, s ^ ν x) := by
+    have h := IsLowestTerm.prod (s := univ) fun x _ ↦ (hG_low x).pow (ν x)
+    rw [show (∑ x : X, ν x • Finsupp.single x 1) = ν by
       simp only [Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.univ_sum_single]] at h
     exact h
   -- one copy has a unit coefficient at `ν`; the other five are taken in degree `0`
   have h_one_copy : C.LeastValLE μ m 1 ν 0 :=
     ⟨fun _ ↦ ∏ x, G x ^ ν x, fun _ ↦ prod_mem fun x _ ↦ pow_mem (hG_mem x) _, fun _ ↦ ν,
       Fin.sum_univ_one _, by
-        rw [neg_zero, Real.rpow_zero, Fin.prod_univ_one, h_low ν le_rfl, coeff_monomial_same,
-          norm_prod, prod_eq_one fun x _ ↦ by rw [norm_pow, hs, one_pow]]⟩
+        rw [neg_zero, Real.rpow_zero, Fin.prod_univ_one, h_low.coeff_mul_right,
+          constantCoeff_thetaProd, mul_one, norm_prod,
+          prod_eq_one fun x _ ↦ by rw [norm_pow, hs, one_pow]]⟩
   rw [← add_zero ν, ← add_zero (0 : ℝ)]
   exact h_one_copy.add (leastValLE_zero (n := 5))
 
