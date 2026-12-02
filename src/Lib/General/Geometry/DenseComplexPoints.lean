@@ -259,10 +259,14 @@ lemma eq_map_C_of_ne_bot_of_le_map_C {A σ : Type*} [CommRing A] [IsDomain A]
   refine hJ_le.antisymm (map_le_of_le_comap fun a ha ↦ ?_)
   simpa [J'] using h_eq.ge (mem_map_of_mem C ha)
 
+section ValuationRankOne
+
+variable {K : Type*} [Field K] (V : ValuationSubring K)
+
 /-- Let `V` be a valuation subring of a field in which every nonzero prime ideal contains the
 maximal ideal. Then the valuation of `V` is archimedean: every value is bounded by a
 power of any value above one. -/
-lemma exists_valuation_le_pow_of_maximalIdeal_le {K : Type*} [Field K] (V : ValuationSubring K)
+lemma exists_valuation_le_pow_of_maximalIdeal_le
     (hV : ∀ J : Ideal V, J.IsPrime → J ≠ ⊥ → maximalIdeal V ≤ J) (z : K)
     {y : K} (hy : 1 < V.valuation y) :
     ∃ n : ℕ, V.valuation z ≤ V.valuation y ^ n := by
@@ -287,7 +291,7 @@ lemma exists_valuation_le_pow_of_maximalIdeal_le {K : Type*} [Field K] (V : Valu
 
 /-- A valuation subring `V` of a field, in which every prime ideal with a nonzero element `c`
 contains the maximal ideal, is the ring of a valuation with values in `ℝ≥0`. -/
-lemma exists_nnreal_valuation {K : Type*} [Field K] (V : ValuationSubring K)
+lemma exists_nnreal_valuation
     (hV : ∀ J : Ideal V, J.IsPrime → ∀ c ∈ nonZeroDivisors V, c ∈ J → maximalIdeal V ≤ J) :
     ∃ v : Valuation K NNReal, v.valuationSubring = V := by
   -- The canonical valuation of the valuative relation of `V` is equivalent to that of `V`.
@@ -302,6 +306,8 @@ lemma exists_nnreal_valuation {K : Type*} [Field K] (V : ValuationSubring K)
         (h.one_lt_iff_one_lt.1 hy)).imp fun n hn ↦ by rwa [← map_pow, h.le_iff_le, map_pow]⟩
   exact ⟨(valuation K).map ⟨g, hg.monotone⟩, V.valuationSubring_valuation ▸
     (isEquiv_iff_valuationSubring _ _).1 ((isEquiv_map_self_of_strictMono _ hg.injective).trans h)⟩
+
+end ValuationRankOne
 
 /-- Blowing up inside a valuation ring. Let `O ⟶ W` be a local map from a noetherian local ring to
 a valuation ring. Then `W` has a noetherian `O`-subalgebra `A` with a prime `p` that is minimal
