@@ -445,8 +445,8 @@ lemma New.IsLargeLevel.SplitPlaces.card_trivialized_of_isHigmanProjective {G K R
   --
   -- Dirichlet: independent equivariant real forms `Λ` on (`N`-units) `× ℤ`, one for each
   -- `U`-orbit of places; the rank is at most the number of orbits.
-  obtain ⟨h_units_fg, Λ, hΛ, h_indep, h_rank⟩ := dirichlet_fixedSUnits G N U
-  obtain ⟨hV_finite, h_tors, h_triv, h_inj⟩ := hV_fin
+  obtain ⟨_, Λ, hΛ, h_indep, h_rank⟩ := dirichlet_fixedSUnits G N U
+  obtain ⟨_, h_tors, h_triv, h_inj⟩ := hV_fin
   obtain ⟨τ, hτ_out⟩ := hV_proj
   have hV_module : Module (ZMod l) V := AddCommGroup.zmodModule h_tors
   -- `γ i` is an element of inertia above `s.v i` that multiplies an `l`-th root of a uniformiser
