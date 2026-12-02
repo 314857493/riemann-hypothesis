@@ -75,10 +75,15 @@ lemma exists_skew_adele [WeilData E] {A : Set (FinPlace E)} (hA : A.Finite) :
     rw [map_div₀, lt_div_iff₀ (pos_iff_ne_zero.2 hN'), one_mul]
     exact h_w.trans_lt (mul_lt_of_lt_one_left (pos_iff_ne_zero.2 hJ) (by decide))
 
+section IsotropicShear
+
+variable {z : 𝔸f E} (hz : star z = -z) {x : Matrix m n (𝔸f E)} (hx : xᴴ * x = 0)
+include hz hx
+
 /-- If `z̄ = -z` and `xᴴ x = 0`, the matrix `1 + z x xᴴ` is unitary: `x xᴴ` is hermitian with
 square `x (xᴴ x) xᴴ = 0`. -/
-lemma conjTranspose_mul_isotropicShear {z : 𝔸f E} (hz : star z = -z) {x : Matrix m n (𝔸f E)}
-    (hx : xᴴ * x = 0) : (1 + z • (x * xᴴ))ᴴ * 1 * (1 + z • (x * xᴴ)) = 1 := by
+lemma conjTranspose_mul_isotropicShear :
+    (1 + z • (x * xᴴ))ᴴ * 1 * (1 + z • (x * xᴴ)) = 1 := by
   have h_sq : x * xᴴ * (x * xᴴ) = 0 := by
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc xᴴ, hx, Matrix.zero_mul, Matrix.mul_zero]
   have h_adj : (1 + z • (x * xᴴ))ᴴ = 1 - z • (x * xᴴ) := by
@@ -93,13 +98,14 @@ lemma conjTranspose_mul_isotropicShear {z : 𝔸f E} (hz : star z = -z) {x : Mat
 
 /-- The shear `1 + z x xᴴ` as an element of the finite unitary group, for `z̄ = -z` and an
 isotropic frame `x` (`xᴴ x = 0`). -/
-def isotropicShear {z : 𝔸f E} (hz : star z = -z) {x : Matrix m n (𝔸f E)} (hx : xᴴ * x = 0) :
-    Gf E m :=
+def isotropicShear : Gf E m :=
   U.of isUnit_one (1 + z • (x * xᴴ)) (conjTranspose_mul_isotropicShear hz hx)
 
 /-- The matrix of `isotropicShear hz hx` is `1 + z x xᴴ`. -/
-lemma coe_isotropicShear {z : 𝔸f E} (hz : star z = -z) {x : Matrix m n (𝔸f E)} (hx : xᴴ * x = 0) :
+lemma coe_isotropicShear :
     ((isotropicShear hz hx : Gf E m) : Matrix m m (𝔸f E)) = 1 + z • (x * xᴴ) := rfl
+
+end IsotropicShear
 
 /-- If `z` is zero outside `A` and its conjugate, the shear `1 + z x xᴴ` is supported there. -/
 lemma isotropicShear_mem_supportedOn {A : Set (FinPlace E)} {z : 𝔸f E} (hz : star z = -z)
