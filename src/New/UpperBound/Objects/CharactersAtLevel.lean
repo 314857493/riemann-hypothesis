@@ -89,14 +89,17 @@ lemma liftKernel_omega_scaling {z : unitary (𝔸f D.E)} (hz : D.IsScalingAt w z
       (D.scalarFin_mem_maxCompactAt_of_isScalingAt w m hz)
   simp [liftKernel_ω, Seesaw.pairWeilFinite_scalarFin, Prod.mk_one_one, h_det]
 
+section TensorChainScaling
+
+variable {m j : ℕ} (hj : j < m) (t : TensorChain (fun i : ℕ ↦ (D.homX i).finitePart) m)
+include hj
+
 /-- Let `t` be a tensor of data of the first `m` lifts, so that `TensorChain.lift` is the composite
 of these lifts, extended linearly in `t`. Let `z` be a scaling at a prime `w` dividing `π = D.piN`,
 the integer of `E` with `π π̄ = N` for the level `N = D.N`, and let `j < m`. If `ω(1, z)`, acting on
 factor `j` alone, fixes `t`, then the chain with data `t` sends `ψ - z ψ` to `0` for every algebraic
 form `ψ` on `X_0`. -/
-theorem tensorChainLift_sub_scaling_eq_zero {m j : ℕ} (hj : j < m)
-    (t : TensorChain (fun i : ℕ ↦ (D.homX i).finitePart) m) {z : unitary (𝔸f D.E)}
-    (hz : D.IsScalingAt w z)
+theorem tensorChainLift_sub_scaling_eq_zero {z : unitary (𝔸f D.E)} (hz : D.IsScalingAt w z)
     (h_fix : TensorChain.map (fun i : ℕ ↦
       if i = j then (D.liftKernel ϑ i).ω (1, scalarFin (D.X (i + 1)) z) else 1) m t = t)
     (ψ : D.FormX 0) :
@@ -117,8 +120,7 @@ acting on factor `j` alone, fixes `t`, then the chain of lifts with data `t` ann
 ramified source forms: the forms on `X_0` of level `D.levelX 0` whose translates by `z_v ^ k`,
 `0 ≤ k < N - 1`, have sum `0` for each prime `v` dividing `π`, where `z_v = D.scalingGenerator v` is
 the chosen scaling at `v` (integral, `1` off `v` and `v̄`, of order `N - 1` modulo `v`). -/
-theorem tensorChainLift_eq_zero_of_ramified {m j : ℕ} (hj : j < m)
-    (t : TensorChain (fun i : ℕ ↦ (D.homX i).finitePart) m)
+theorem tensorChainLift_eq_zero_of_ramified
     (h_fix : TensorChain.map (fun i : ℕ ↦ if i = j then
       (D.liftKernel ϑ i).ω (1, scalarFin (D.X (i + 1)) (D.scalingGenerator w)) else 1) m t = t)
     {φ : D.SourceForm} (hφ : φ ∈ D.ramifiedSourceForms) :
@@ -129,6 +131,8 @@ theorem tensorChainLift_eq_zero_of_ramified {m j : ℕ} (hj : j < m)
     D.exists_eq_sub_scalingGenerator w hφ
   rw [hψ]
   exact D.tensorChainLift_sub_scaling_eq_zero ϑ w hj t (D.isScalingAt_scalingGenerator w) h_fix ψ
+
+end TensorChainScaling
 
 /-- For each `l`, the finite adelic unitary groups of the definite spaces `X_l` and `X_{l+1}` act
 by the twisted Weil action `ω` on the data (Schwartz functions in `(D.homX l).finitePart`) of the
