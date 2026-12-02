@@ -773,9 +773,9 @@ lemma abs_defect_sub_copyWeight_le (ha : (a : ℕ) + 1 = (a' : ℕ)) (i : ZMod N
   -- Let `D` be the weight of `ν` and `E` be `1 - 1 / q` times the defect `Δ`. For `ε = ± 1 / 2`,
   -- `mul_defect_sub_copyWeight_le` and `L ≤ 1 / 2` give `ε (E - D) ≤ c + 1 / 2`, so
   -- `|E - D| ≤ 2 c + 1`. Also `|Δ - E| ≤ 1`, and `2 c + 2 ≤ 3 k c` because `k ≥ 2` and `c ≥ 1`.
-  set Δ : ℝ := weight (T.defectWeight (i + ℓ) a a') (exponentOf β) with hΔ
+  set Δ : ℝ := weight (T.defectWeight (i + ℓ) a a') (exponentOf β)
   let E : ℝ := (1 - 1 / T.q) * Δ
-  set D : ℝ := T.copyWeight ℓ a a' i ν with hD
+  set D : ℝ := T.copyWeight ℓ a a' i ν
   let L : ℝ := N * n * k * (ℓ + 2) / (2 * T.P ^ ℓ)
   have h_loss : L ≤ 2⁻¹ := by
     have h_cast : (N * n * k * (ℓ + 2) : ℝ) ≤ T.P ^ ℓ := by exact_mod_cast hn_le
