@@ -149,6 +149,14 @@ theorem extendedBesselChar_mul_of_mem_unitaryLevel {y k : T.G} {g : Aˣ}
   classical
   simp only [extendedBesselChar, ← mul_assoc, mul_mem_cancel_right hk]
 
+/-- For a unit `g` let `K(g)` be the subgroup of points integral over `P.integers` and congruent to
+`1` modulo `g`. The finite Bessel function `extendedBesselChar g` is constant on the cosets
+`y K(g)`: if `y⁻¹ z` lies in `K(g)`, it takes the same value at `z` as at `y`. -/
+lemma extendedBesselChar_eq_of_inv_mul_mem {g : Aˣ} {y z : T.G}
+    (hyz : y⁻¹ * z ∈ unitaryLevel P.integers g T.splitGram) :
+      extendedBesselChar g z = extendedBesselChar g y := by
+  rw [← extendedBesselChar_mul_of_mem_unitaryLevel (y := y) hyz, mul_inv_cancel_left]
+
 /-- Left translation by an element `u` of the Bessel unipotent group multiplies χ_g =
 `extendedBesselChar g` by ψ(σ(u) / g), where ψ is the character of the place and σ =
 `simpleRootSum`. -/
@@ -260,11 +268,12 @@ theorem PlaceData.exists_mem_congruenceSubgroup_of_inner_ne_zero (Z : F.Intermed
     exists_besselU_of_extendedBesselChar_ne_zero fun h_zero ↦ hc (by rw [h_zero, inner_zero_left])
   obtain ⟨v, hv, hvy⟩ : ∃ v ∈ T.besselU, v⁻¹ * (y * c.out.val⁻¹) ∈ F.congruenceSubgroup :=
     exists_besselU_of_extendedBesselChar_ne_zero fun h_zero ↦ hc (by rw [h_zero, inner_zero_right])
-  -- The representative of `c` is integral, so it normalises K(g).
-  have hc_int : c.out.val ∈ unitaryLevel integers 1 T.splitGram := Z.le_unitaryLevel_one c.out.prop
+  -- The inverse of the coset representative belongs to `Z`, so it normalises K(g).
+  have h_norm := Z.le_normalizer_congruenceSubgroup (Z.val.inv_mem c.out.property)
   refine ⟨u⁻¹, inv_mem hu, v⁻¹, inv_mem hv, ?_, ?_⟩
-  · simpa [mul_assoc] using mul_mem (unitaryLevel_le_unitaryLevel_one hux) hc_int
-  · simpa [mul_assoc] using conj_mem_unitaryLevel (inv_mem hc_int) (mul_mem (inv_mem hux) hvy)
+  · simpa [mul_assoc] using mul_mem (unitaryLevel_le_unitaryLevel_one hux)
+      (Z.le_unitaryLevel_one c.out.property)
+  · simpa [mul_assoc] using (h_norm _).1 (mul_mem (inv_mem hux) hvy)
 
 /-- A group `Z` with K(g) ≤ Z ≤ K is open, since it contains the open subgroup K(g). -/
 theorem PlaceData.IntermediateGroup.isOpen : Z.val.IsOpen :=

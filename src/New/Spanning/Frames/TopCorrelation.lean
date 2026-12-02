@@ -282,9 +282,8 @@ lemma PlaceData.besselVector_mul_left {F : PlaceData ι T (m + 1)} (Z : F.Interm
 lemma PlaceData.besselVector_mul_right (x : T.G) {k : T.G} (hk : k ∈ F.congruenceSubgroup) :
     Z.besselVector (x * k) = Z.besselVector x := by
   ext c
-  simpa [besselVector_apply, mul_assoc] using
-    P.extendedBesselChar_mul_of_mem_unitaryLevel (y := x * (c.out : T.G)⁻¹)
-      ((Z.le_normalizer_congruenceSubgroup c.out.property k).1 hk)
+  apply IntegralPlace.extendedBesselChar_eq_of_inv_mul_mem
+  simpa [mul_assoc] using (Z.le_normalizer_congruenceSubgroup c.out.property k).1 hk
 
 /-- The finite Bessel vector of `Z` is a continuous function on the unitary group `T.G`. -/
 @[fun_prop] lemma PlaceData.continuous_besselVector : Continuous Z.besselVector := by
