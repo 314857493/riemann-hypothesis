@@ -4,6 +4,7 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
 import TauCeti.NumberTheory.NumberField.Countable
 public import Lib.Adelic.Adeles.IdeleModulus
 import Lib.Adelic.Adeles.StrongApproximation
@@ -142,13 +143,10 @@ lemma measurePreserving_idele_mul :
 /-- The product formula: a principal idele has module one. -/
 @[simp]
 lemma ideleModule_principal_eq_one : ∀ γ : principalIdeles K, ideleModule γ.val = 1 := by
-  -- The finite part of the module of `x` is `|norm ℚ x|⁻¹` (`finIdeleAbs_principalIdele`), so it is
-  -- enough to compare the two norms of `x`; the matrices of multiplication by `x` in
-  -- `latticeBasis K` and `integralBasis K` have the same entries.
-  have h_norm (x : K) : norm ℝ (mixedEmbedding K x) = norm ℚ x := by
-    simp [← map_mul, norm_eq_matrix_det (latticeBasis K), norm_eq_matrix_det (integralBasis K),
-      Matrix.det_apply', leftMulMatrix_eq_repr_mul, latticeBasis_repr_apply]
-  simp [principalIdeles, ideleModule, finIdeleAbs_principalIdele, field, h_norm]
+  -- The infinite part of the module of `x` is `|norm ℚ x|` (`abs_algebraNorm`, `norm_eq_norm`)
+  -- and the finite part is `|norm ℚ x|⁻¹` (`finIdeleAbs_principalIdele`).
+  simp [principalIdeles, ideleModule, abs_algebraNorm, norm_eq_norm, finIdeleAbs_principalIdele,
+    -TauCeti.Algebra.norm_prod, field]
 
 /-- The adelic tent is nonzero exactly on the open ball of radius `r` at infinity
 and the coset `1 + d⁻¹ Ô` at the finite places. -/
