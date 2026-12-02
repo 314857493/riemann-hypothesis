@@ -51,6 +51,7 @@ open Period BPlus Algebra Matrix MulSemiringAction Function Witt RingHom Ideal Q
 open WittVector renaming constantCoeff → π
 
 variable {p : ℕ} [ThePrime p] {d : Type _} {c : Chart} [Fintype d] [DecidableEq d]
+  {Q : Matrix d d Ainf} {U Z : Matrix d d BPlus} {B : Matrix d d c.S} {h : ℕ} {v : Ainfˣ}
 
 /-- Let R: S → D be a homomorphism to a nontrivial semiring and X a set of vectors over S. If
 R(t·x) = 0 for all x in X forces R(t) = 0, some square matrix N with rows in X has R(det N)
@@ -112,7 +113,7 @@ over `S` whose `S`-linear coordinates are `c.adicBasis.coord i`. Let `Q` be a ma
 such that, for `t` over `S`, `p` divides every entry of `Q t` only if `p` divides every entry of `t`
 (`π (t i) = 0`). Then there are `N` over `S` with `p ∤ det N`, and `σ`, `τ`, such that `(N t) k` is
 the coordinate `σ k` of entry `τ k` of `Q t`. -/
-lemma exists_det_ne_zero_and_mulVec_eq_coord {Q : Matrix d d Ainf}
+lemma exists_det_ne_zero_and_mulVec_eq_coord
     (hsat : ∀ t : d → c.S,
       (∀ j : d, ↑p ∣ (Q *ᵥ fun i : d ↦ (t i : Ainf)) j) → ∀ i : d, π (t i).val = 0) :
     ∃ (N : Matrix d d c.S) (σ : d → c.adicBasis.Index) (τ : d → d),
@@ -163,7 +164,7 @@ omit [DecidableEq d] in
 /-- Let `m ∈ FrobGal` and `C = ρ m(Q)` for matrices over `A_inf`. Then `m` maps the kernel of the
 reduction of `Q` modulo `p` into the kernel of the reduction of `C`: if `π(Q) a = 0` then
 `π(C) m(a) = 0`. -/
-lemma map_mulVec_comp_eq_zero_of_eq_mul_smul {Q ρ C : Matrix d d Ainf} {m : FrobGal}
+lemma map_mulVec_comp_eq_zero_of_eq_mul_smul {ρ C : Matrix d d Ainf} {m : FrobGal}
     {a : d → OFlat} (hC : C = ρ * m • Q) (ha : Q.map π *ᵥ a = 0) :
     C.map π *ᵥ toRingHom FrobGal OFlat m ∘ a = 0 := by
   -- `π` commutes with the action of `m`
@@ -174,8 +175,7 @@ lemma map_mulVec_comp_eq_zero_of_eq_mul_smul {Q ρ C : Matrix d d Ainf} {m : Fro
 /-- Let `Q B` be a left multiple of the Frobenius twist of `Q`, and let `a` be in the kernel of
 the reduction `π(Q)`. For every `n` there is a matrix `C` over `S` such that `π(Q)` kills
 `π(C) a ^ p ^ n` and `K · π(det C)` divides `K ^ p ^ n`, where `K = π(det B) · k`. -/
-private lemma exists_dvd_pow_and_mulVec_pow_eq_zero {Q ρ : Matrix d d Ainf}
-    {B : Matrix d d c.S} {a : d → OFlat}
+private lemma exists_dvd_pow_and_mulVec_pow_eq_zero {ρ : Matrix d d Ainf} {a : d → OFlat}
     (hφ : Q * B.map (↑) = ρ * ((Multiplicative.ofAdd 1, 1) : FrobGal) • Q)
     (ha : Q.map π *ᵥ a = 0) (k : OFlat) (n : ℕ) :
     ∃ C : Matrix d d c.S,
@@ -209,7 +209,7 @@ private lemma exists_dvd_pow_and_mulVec_pow_eq_zero {Q ρ : Matrix d d Ainf}
 `S`, only if `p` divides every entry of `t`), with `Q B` a left multiple of the Frobenius twist of
 `Q`, `p ∤ det B`, and `Q` a left multiple of `(1, g) • Q` for each `g` in `Gp p` fixing `S` (`g`
 acts on `A_inf` as `(1, g)` in `FrobGal`). Then `p ∤ det Q`. -/
-lemma not_dvd_det_of_frobenius {Q ρ : Matrix d d Ainf} {B : Matrix d d c.S}
+lemma not_dvd_det_of_frobenius {ρ : Matrix d d Ainf}
     (hsat : ∀ t : d → c.S,
       (∀ j : d, ↑p ∣ (Q *ᵥ fun i : d ↦ (t i : Ainf)) j) → ∀ i : d, π (t i).val = 0)
     (hφ : Q * B.map (↑) = ρ * ((Multiplicative.ofAdd 1, 1) : FrobGal) • Q) (hB : π B.det.val ≠ 0)
@@ -273,7 +273,7 @@ lemma not_dvd_det_of_frobenius {Q ρ : Matrix d d Ainf} {B : Matrix d d c.S}
 omit [DecidableEq d] in
 /-- Apply `m` to `U Z = E ^ h Q`, given `ρ m(U) = U F` and `w m(E) = E r`: then
 `U w ^ h F m(Z) = E ^ h r ^ h ρ m(Q)`. Here `m` in `FrobGal` acts entrywise on matrices. -/
-lemma mul_smul_mul_smul_eq_smul_map_of_mul_eq {U Z : Matrix d d BPlus} {Q : Matrix d d Ainf} {h : ℕ}
+lemma mul_smul_mul_smul_eq_smul_map_of_mul_eq
     (hUZ : U * Z = c.E.val ^ h • Q.map ainfToBPlus) (m : FrobGal) (ρ : Matrix d d Ainf)
     (F : Matrix d d BPlus) (w : BPlus) (r : Ainf) (hU : ρ.map ainfToBPlus * m • U = U * F)
     (hE : w * ainfToBPlus (m • c.E.val) = ainfToBPlus (c.E.val * r)) :
@@ -292,7 +292,7 @@ lemma mul_smul_mul_smul_eq_smul_map_of_mul_eq {U Z : Matrix d d BPlus} {Q : Matr
 `τ = [ε^{1/p}] - 1`, and `B⁺ = A_max[1/p]`. Let `U`, `U'` over `B⁺` satisfy `U U' = (E τ) ^ h`. If
 every solution of `U Y = E ^ h X` with `X` over `A_inf` and `Y` over `B⁺` has `X = Q L` for some `L`
 over `A_inf`, then `Q L = τ ^ h` for some `L` and `Q` divides `U` over `B⁺`. -/
-lemma exists_mul_eq_tau_pow_and_map_dvd {U U' : Matrix d d BPlus} {Q : Matrix d d Ainf} {h : ℕ}
+lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
     (hUU' : U * U' = (c.E * tau) ^ h • 1)
     (hQ : ∀ {X : Matrix d d Ainf} {Y : Matrix d d BPlus},
       U * Y = c.E.val ^ h • X.map ainfToBPlus → ∃ L : Matrix d d Ainf, Q * L = X) :
@@ -327,7 +327,7 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U U' : Matrix d d BPlus} {Q : Matrix d 
     map_smul']
 
 /-- If `det Q ≠ 0` and `φ Q = v Q B` with `v` a unit and `B` over `S`, then `p ∤ det B`. -/
-lemma constantCoeff_det_ne_zero {Q : Matrix d d Ainf} {B : Matrix d d c.S} {v : Ainfˣ}
+lemma constantCoeff_det_ne_zero
     (hQ₀ : Q.det ≠ 0) (hB : Q.map frobEnd = v • (Q * B.map (↑))) :
     π B.det.val ≠ 0 := by
   -- If `p ∣ det B` then `p ^ n ∣ det Q` gives `p ^ (n + 1) ∣ φ (det Q)`, so `det Q = 0`.
@@ -344,8 +344,8 @@ lemma constantCoeff_det_ne_zero {Q : Matrix d d Ainf} {B : Matrix d d c.S} {v : 
 over `A_inf` with `U y = E ^ h x` for some `y` over `S_B` be `Q s` with `s` over `S` (`hspan`), let
 `φ(U) = v U F` with `F` over `S_B`, and let `u ∈ S_B` invert `φ(E)`. Then `Q B = v⁻¹ φ(Q)` for a
 matrix `B` over `S`; here `(ofAdd 1, 1)` in `FrobGal` acts as the Frobenius `φ`. -/
-lemma exists_mul_map_eq_frobenius_smul {U Z F : Matrix d d BPlus} {Q : Matrix d d Ainf} {h : ℕ}
-    {v : Ainfˣ} {u : BPlus} (hZ : ∀ i j : d, Z i j ∈ c.bicommutant)
+lemma exists_mul_map_eq_frobenius_smul {F : Matrix d d BPlus} {u : BPlus}
+    (hZ : ∀ i j : d, Z i j ∈ c.bicommutant)
     (hUZ : U * Z = c.E.val ^ h • Q.map ainfToBPlus)
     (hspan : ∀ (x : d → Ainf) (y : d → BPlus), (∀ i : d, y i ∈ c.bicommutant) →
       U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x → ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = x)
@@ -378,8 +378,7 @@ lemma exists_mul_map_eq_frobenius_smul {U Z F : Matrix d d BPlus} {Q : Matrix d 
 For `g` satisfying `c.FixesThetaZ` (this holds when `g` fixes `S` pointwise; the Frobenius factor
 `v` is not used) there is `ρ` over `A_inf` with `U g(Z) = E ^ h ρ g(Q)`; here `(1, g)` in `FrobGal`
 acts as `g`. -/
-lemma IsPeriodMatrix.exists_mul_smul_eq_of_fixesThetaZ {U Z : Matrix d d BPlus}
-    {Q : Matrix d d Ainf} {h : ℕ} {v : Ainfˣ} (hU : c.IsPeriodMatrix U h v)
+lemma IsPeriodMatrix.exists_mul_smul_eq_of_fixesThetaZ (hU : c.IsPeriodMatrix U h v)
     (hUZ : U * Z = c.E.val ^ h • Q.map ainfToBPlus) {g : Gp p} (hg : c.FixesThetaZ g) :
     ∃ ρ : Matrix d d Ainf,
       U * g • Z = c.E.val ^ h • (ρ * ((1, g) : FrobGal) • Q).map ainfToBPlus := by
@@ -398,8 +397,8 @@ lemma IsPeriodMatrix.exists_mul_smul_eq_of_fixesThetaZ {U Z : Matrix d d BPlus}
 /-- Saturation step of the frame theorem. Let `det Q ≠ 0`, `U Z = E ^ h Q` with `Z` over `S_B`,
 let `hspan` be as in `exists_basis`, and let `q ∈ S_B` invert `p`. If `p` divides every entry of
 `Q s` for `s` over `S`, then `p` divides every entry of `s`: `π (s i) = 0`. -/
-lemma constantCoeff_eq_zero_of_p_dvd_mulVec {U Z : Matrix d d BPlus} {Q : Matrix d d Ainf}
-    {h : ℕ} {q : BPlus} (hQ₀ : Q.det ≠ 0) (hUZ : U * Z = c.E.val ^ h • Q.map ainfToBPlus)
+lemma constantCoeff_eq_zero_of_p_dvd_mulVec {q : BPlus} (hQ₀ : Q.det ≠ 0)
+    (hUZ : U * Z = c.E.val ^ h • Q.map ainfToBPlus)
     (hspan : ∀ (x : d → Ainf) (y : d → BPlus), (∀ i : d, y i ∈ c.bicommutant) →
       U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x → ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = x)
     (hZ : ∀ i j : d, Z i j ∈ c.bicommutant) (hq : q ∈ c.bicommutant) (hqp : q * p = 1)
@@ -425,8 +424,7 @@ lemma constantCoeff_eq_zero_of_p_dvd_mulVec {U Z : Matrix d d BPlus} {Q : Matrix
 /-- Galois step for `p ∤ det Q`. Let `U Z = E ^ h Q` with `Z` over `S_B` for a period matrix `U`.
 For an element `g` of `G_p` that fixes `S` pointwise there is `ρ` over `A_inf` with `Q = ρ g(Q)`;
 here `(1, g)` in `FrobGal` acts as `g`. -/
-lemma IsPeriodMatrix.exists_eq_mul_smul_of_forall_smul_eq {U Z : Matrix d d BPlus}
-    {Q : Matrix d d Ainf} {h : ℕ} {v : Ainfˣ} (hU : c.IsPeriodMatrix U h v)
+lemma IsPeriodMatrix.exists_eq_mul_smul_of_forall_smul_eq (hU : c.IsPeriodMatrix U h v)
     (hZ : ∀ i j : d, Z i j ∈ c.bicommutant) (hUZ : U * Z = c.E.val ^ h • Q.map ainfToBPlus)
     (g : Gp p) (hg : ∀ s : c.S, g • s.val = s) :
     ∃ ρ : Matrix d d Ainf, Q = ρ * ((1, g) : FrobGal) • Q := by
@@ -451,7 +449,7 @@ lemma IsPeriodMatrix.exists_eq_mul_smul_of_forall_smul_eq {U Z : Matrix d d BPlu
 /-- Span step of the frame theorem. Let `p ∤ det Q` and let `hdvd` be as in
 `exists_basis`. Then every solution of `U Y = E ^ h X` with `X` over `A_inf` has `X = Q L` for
 some `L` over `A_inf`. -/
-lemma exists_mul_eq_of_mul_eq_smul {U : Matrix d d BPlus} {Q : Matrix d d Ainf} {h : ℕ}
+lemma exists_mul_eq_of_mul_eq_smul
     (hdvd : ∀ (x : d → Ainf) (y : d → BPlus), U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
       ∀ (δ : Ainf) (l g : d → Ainf), ¬↑p ∣ δ → l ᵥ* Q = δ • g → δ ∣ l ⬝ᵥ x)
     (hp : ¬↑p ∣ Q.det) {X : Matrix d d Ainf} {Y : Matrix d d BPlus}
@@ -477,8 +475,7 @@ some `G` over `A_inf`. Scalars stand for scalar matrices.
 This proves the case of Kisin's theorem on the φ-module of a crystalline lattice over the
 Breuil–Kisin ring that is used: it is stated for matrices, starts from a given period matrix over
 `B⁺`, and says nothing on finite height. -/
-lemma IsPeriodMatrix.exists_frame {U : Matrix d d BPlus} {h : ℕ} {v : Ainfˣ}
-    (hU : c.IsPeriodMatrix U h v) :
+lemma IsPeriodMatrix.exists_frame (hU : c.IsPeriodMatrix U h v) :
     ∃ (Q L : Matrix d d Ainf) (Z Z' : Matrix d d BPlus) (B : Matrix d d c.S),
       Q * L = tau ^ h • 1 ∧
       (∀ (i : d) (j : d), Z i j ∈ c.bicommutant) ∧
