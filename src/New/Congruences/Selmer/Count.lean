@@ -242,7 +242,8 @@ def tiedSetting (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
     exact ⟨fun g ↦ T.ρ g • b - b, mem_selmerModule_of_subset
       (T.coboundary_mem_selmerModule hp (fun g ↦ (hV g).mp) ha b) .rfl (Set.subset_univ _), hb⟩
 
-open scoped Classical in
+open scoped Classical
+
 /-- Let `J` be a set of tied primes with first prime `P₀`, where `V i g` says that `g` acts
 trivially on `T / ℓ ^ M`, let `M < N` and `a ∣ ℓ ^ M`, and let `A v` be a place over each prime `v`.
 Put `S' = T.places ∪ I ∪ Ī` with `I = J \ {P₀}`. Let `c` be a locally constant cocycle with values
@@ -285,7 +286,6 @@ lemma tiedSetting_avoids (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
   obtain hv | hv | ⟨w, hw, rfl⟩ := hv
   exacts [h_places_notMem hv, h_later hv, mt star_mem_placesDividing.1 (h_later hw)]
 
-open scoped Classical in
 /-- The dual `Sel^*(J)` of the tied Selmer group modulo `a`, given as the module of relations off
 `R \ {P₀, P̄₀}`, for a finite set `R` of primes. These are the equivariant homomorphisms from
 `U = T.reductionKer M N` to the character module of `T / a` that are unramified outside that set, so
@@ -364,7 +364,6 @@ lemma length_add_length_tiedSelmer_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x
   rw [← length_map_add_length_inf_ker Z ev, h_onto, length_top]
   exact add_le_add_right (length_mono h_ker) _
 
-open scoped Classical in
 /-- A case of the Greenberg–Wiles inequality. Let `J` be a set of tied primes, where `V i g` says
 that `g` acts trivially on `T / ℓ ^ M`, let `M < N` and `a ∣ ℓ ^ M`, and let `A v` be a place over
 each prime `v`. Put `S' = T.places ∪ I ∪ Ī` with `I = J \ {P₀}`. For a suitable finite set `R` of
@@ -476,7 +475,6 @@ lemma sum_length_localCocycles_placeOver_le (ha : a ≠ 0) :
       (length_mono (T.localCocycles_le_of_relations_subset (Set.empty_subset _))).trans
         (tsub_le_iff_left.1 (le_iSup₂_of_le a ha le_rfl))
 
-open scoped Classical in
 /-- Let `J` be a set of tied primes with first prime `P₀` and let `a ∣ ℓ ^ M`. Put `S' = S ∪ I ∪ Ī`
 with `S = T.places` and `I = J \ {P₀}`. For suitable places `A v` over the primes `v`, the modules
 at `A v`, for `v ∈ S'`, of local cocycles that obey the local conditions `T.localRelations` and the
