@@ -412,6 +412,7 @@ variable {Γ k : Type*} {Ω : Type w} [Group Γ] [TopologicalSpace Γ] [Field k]
 /-- The order `q = residueCard k A` of the residue field of `O = A ∩ k` lies in the maximal ideal
 of `A`: its valuation `A q` is less than `1`. -/
 lemma valuation_residueCard_lt_one : A (residueCard k A) < 1 := by
+  -- The order of the residue field is the index of the maximal ideal, and kills `1` modulo it.
   have h_mem : (residueCard k A : valRingBelow k A) ∈ maximalIdeal (valRingBelow k A) := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, map_natCast]
     exact Ideal.Quotient.index_eq_zero _
