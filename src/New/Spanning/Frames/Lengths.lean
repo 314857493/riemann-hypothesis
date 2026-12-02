@@ -157,11 +157,11 @@ lemma coe_weylRatio :
   rw [weylRatio, ← weylElem_star]
   change ((weylElem j (star q) : T.G).val.val * (weylElem j p : T.G).val.val) i k = _
   simp only [weylElem, mul_weylOn_apply]
-  by_cases hk : floorOf k < j ∧ floorOf k < 𝔰.ϱ
+  by_cases floorOf k < j ∧ floorOf k < 𝔰.ϱ
   · have reflect : level (oppositeIndex k) < 𝔰.ϱ ↔ ¬level k < 𝔰.ϱ := by
       have := level_oppositeIndex_add_level k
       rcases floorOf_level_cases k with ⟨h | h, _⟩ | ⟨_, h, _⟩ <;> omega
-    by_cases hl : level k < 𝔰.ϱ <;> obtain rfl | hne := eq_or_ne i k <;>
+    by_cases level k < 𝔰.ϱ <;> obtain rfl | hne := eq_or_ne i k <;>
       simp [weylOn, floorOf_oppositeIndex, oppositeIndex_oppositeIndex, *, div_eq_mul_inv, mul_comm]
   · obtain rfl | hne := eq_or_ne i k <;> simp [weylOn, *]
 
