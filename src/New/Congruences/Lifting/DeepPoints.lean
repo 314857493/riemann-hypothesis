@@ -285,6 +285,10 @@ lemma pointsOver_stopOrders_nonempty {a η : ℕ} {i : k.Letter} {c' : S'.paramL
       split_ifs <;> omega
   exact pointsOver_nonempty_of_near_steps hk hβ_gap ⟨_, h_frob⟩ h_steps h_exponent
 
+namespace SidePairing
+
+variable (P : S.SidePairing S')
+
 /-- On an unramified chart `k` with Frobenius `φ = FrobGroup.φ` and distinguished element `E`, let
 `P` be a pairing of the sides `S` and `S'`. At a letter `i`, let `p ^ κ * E ^ a` kill the cokernel
 of `P.tateDualSide`, let `p` divide no nonzero integer within `n ≥ a + t + η` of `0` or `±β`, where
@@ -296,7 +300,7 @@ lie in `S.pointsOver` over `p ^ κ • c` with orders `raisedOrdersAtZero (-t)` 
 Then either `S` has a stop `q ∈ S.stopPoints c i κ t 1` with
 `P.IsSafeMoveSnd κ q (φ ^ 1 • x₀' - x')`, or `S'` has a stop `q' ∈ S'.stopPoints c' i 0 t 1` with
 `P.IsSafeMoveFst κ (φ ^ 1 • x₀ - x) q'`. -/
-private lemma SidePairing.exists_stop_of_jumps_nonpos (P : S.SidePairing S') {a κ η t W n β : ℕ}
+private lemma exists_stop_of_jumps_nonpos {a κ η t W n β : ℕ}
     {σ : ℤˣ} {i : k.Letter} {c : S.paramLattice.Carrier} {c' : S'.paramLattice.Carrier}
     {d₀ d' : ℕ → ℤ → ℤ} {x₀ x : S.extensionLattice.Ambient} {x₀' x' : S'.extensionLattice.Ambient}
     (hk : k.IsUnramified) (h_kill_tateDual : P.tateDualSide.KillsCokernel i κ a)
@@ -337,7 +341,7 @@ the cokernels of `S` and of `P.tateDualSide`, and let `p` divide no nonzero inte
 `-ε i • [b i, b i + W]` for a sign `ε i = ±1`, and let the jumps of `S'` lie in `[-η, 0]`. Then for
 `H ≥ 2 κ` the cup product of the cocycles that `S` and `S'` attach to `c` and `p ^ H • c'` is a
 continuous coboundary. -/
-lemma SidePairing.isScaledCupCoboundary_of_jumps_nonpos (P : S.SidePairing S') {a κ η H W n : ℕ}
+lemma isScaledCupCoboundary_of_jumps_nonpos {a κ η H W n : ℕ}
     {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ} (hk : k.IsUnramified)
     (h_kill_tateDual : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ a)
     (h_kill : ∀ i : k.Letter, S.KillsCokernel i κ a)
@@ -376,7 +380,7 @@ in the opposite far windows `∓ε i • [b i, b i + W]` for `ε i = ±1`, and s
 `S'` lies in `[-a, 0)`. Then for `H ≥ 3 κ + 2 (4 a + 4 η + W) k.differentBound` and elements `c`
 and `c'` of the parameter lattices of `S` and `S'`, the cup product of the cocycles that `S` and
 `S'` attach to `c` and `p ^ H • c'` is a continuous coboundary. -/
-private lemma SidePairing.isScaledCupCoboundary_of_no_gap_jump (P : S.SidePairing S')
+private lemma isScaledCupCoboundary_of_no_gap_jump
     {a κ η H W n : ℕ} {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
     (h_kill_tateDual : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ a)
     (h_kill : ∀ i : k.Letter, S.KillsCokernel i κ a)
@@ -426,7 +430,7 @@ and `P.tateDualSide`, let `p` divide no nonzero integer within `n ≥ a + max a 
 is unramified and the jumps of `S'` lie in `[-η, 0]`. Then for
 `H ≥ 3 κ + 2 (4 a + 4 η + W) k.differentBound` the cup product of the cocycles of `c` and
 `p ^ H • c'` is a continuous coboundary. -/
-lemma SidePairing.isScaledCupCoboundary_of_killsCokernel (P : S.SidePairing S') {a κ η H W n : ℕ}
+lemma isScaledCupCoboundary_of_killsCokernel {a κ η H W n : ℕ}
     {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
     (h_kill_tateDual : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ a)
     (h_kill : ∀ i : k.Letter, S.KillsCokernel i κ a)
@@ -448,5 +452,7 @@ lemma SidePairing.isScaledCupCoboundary_of_killsCokernel (P : S.SidePairing S') 
       h_window h_window' h_gap hH c c'
   · exact P.isScaledCupCoboundary_of_jumps_nonpos hk h_kill_tateDual h_kill hb_gap hn h_window
       h_nonpos (by omega) c c'
+
+end SidePairing
 
 end New.Lift.KummerChart.PairingSide

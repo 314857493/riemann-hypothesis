@@ -69,26 +69,30 @@ structure IsAmpleType (χ : V → ℂ) extends isAppellHumbert : IsAppellHumbert
   /-- The multiplier `χ` has finite order on `L`. -/
   finite_order : ∃ n ≠ (0 : ℕ), ∀ l ∈ L, χ l ^ n = 1
 
+namespace LatticeForm
+
 /-- The size of f at a vector x of V of finite order modulo L: the value
 v(exp(−B(x, x)/2)·f(x)). -/
-def LatticeForm.sizeAt (f : V → ℂ) (x : torsionPoints L) : ℝ≥0 := v (B.thetaShift x f 0)
+def sizeAt (f : V → ℂ) (x : torsionPoints L) : ℝ≥0 := v (B.thetaShift x f 0)
 
 /-- The sup norm of f in degree B: the supremum of its sizes `New.ThetaTori.LatticeForm.sizeAt` over
 all torsion points of V/L. -/
-abbrev LatticeForm.thetaNorm (v : Valuation ℂ ℝ≥0) (f : V → ℂ) : ℝ≥0 := iSup (B.sizeAt v f)
+abbrev thetaNorm (v : Valuation ℂ ℝ≥0) (f : V → ℂ) : ℝ≥0 := iSup (B.sizeAt v f)
 
 /-- The sizes of degree B: the functions `New.ThetaTori.LatticeForm.sizeAt` of f on the torsion
 points of V/L, for f a theta function of type (B, χ) (f is holomorphic, and for l in L, f(z + l) is
 χ(l) times an exponential factor fixed by B, times f(z)), with any χ such that
 `New.ThetaTori.IsAmpleType` holds for B and χ (a twisted theta function of degree B). -/
-inductive LatticeForm.IsSize : (torsionPoints L → ℝ≥0) → Prop
+inductive IsSize : (torsionPoints L → ℝ≥0) → Prop
   /-- For `f` in `B.thetaSpace χ` with `IsAmpleType B χ`, the function `B.sizeAt v f` belongs to
   `LatticeForm.sizes`. -/
   | of_mem_thetaSpace {χ f : V → ℂ} : IsAmpleType B χ → f ∈ B.thetaSpace χ → IsSize (B.sizeAt v f)
 
 /-- The set of the functions satisfying `New.ThetaTori.LatticeForm.IsSize` (`Set` is a structure, so
 an inductive predicate cannot be a `Set` directly). -/
-abbrev LatticeForm.sizes : Set (torsionPoints L → ℝ≥0) := {φ | B.IsSize v φ}
+abbrev sizes : Set (torsionPoints L → ℝ≥0) := {φ | B.IsSize v φ}
+
+end LatticeForm
 
 /-- The analytic form of good reduction of V/L at v: for all degrees B, C and all sizes φ, ψ of
 these degrees (sizes of twisted theta functions f, g), the sup norm of the product φψ, the size of
