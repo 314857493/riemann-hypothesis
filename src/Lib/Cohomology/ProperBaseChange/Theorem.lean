@@ -184,8 +184,7 @@ map from `D` to the residue field at `q`. A place `x` with values in `C` that is
 kills `J` gives a ring map `B / J B → C`, naturally in `C`, which sends the class of the residue
 of `t` to the value of `x` at `t` (`ResiduePlace.baseRingMap_valueMap_mk`). -/
 @[no_expose]
-def New.Variety.ResiduePlace.valueMap {Y : PointFunctor} {D P : CommRingCat} {s : Y ⟶ reprBy D}
-    {ξ : Y.obj P} {q : Ideal P} [q.IsMaximal] (z : ValuativeLift s ξ) (J : Ideal D)
+def New.Variety.ResiduePlace.valueMap (z : ValuativeLift s ξ) (J : Ideal D)
     (B : Subrings s ξ q) :
     (placesFiniteOn z J B.val).toFunctor ⟶ reprBy ((quotientFunctor J _).obj B) where
   app C := ↾fun x ↦ ⟨ofHom (lift _ ((residueValue x.val).comp (B.val.inclusion x.prop.right))
@@ -207,10 +206,7 @@ def New.Variety.ResiduePlace.valueMap {Y : PointFunctor} {D P : CommRingCat} {s 
 
 /-- The value map sends the class of the residue of `t` to `c` when the place `x` gives `t` the
 value `c`. -/
-lemma New.Variety.ResiduePlace.baseRingMap_valueMap_mk {Y : PointFunctor} {D P : CommRingCat}
-    {s : Y ⟶ reprBy D} {ξ : Y.obj P} {z : ValuativeLift s ξ} {q : Ideal P} [q.IsMaximal]
-    {J : Ideal D}
-    (B : Subrings s ξ q)
+lemma New.Variety.ResiduePlace.baseRingMap_valueMap_mk (B : Subrings s ξ q)
     {C : CommRingCat} {x : (placesFiniteOn z J B.val).toFunctor.obj C} {t : P} {c : C}
     (ht : algebraMap P q.ResidueField t ∈ B.val) (h_graph : (t, c) ∈ placeGraph x.val.val) :
     baseRingMap (B := C) (valueMap z J B) x
