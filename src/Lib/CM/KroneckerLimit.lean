@@ -38,12 +38,18 @@ open Complex Nat Equiv MeasureTheory Set Real Function Periodic ModularForm Filt
 
 namespace New
 
+section LatticeScaling
+
+variable {L : PeriodPair} {a : ℂ} {τ : UpperHalfPlane} {e : ℤ × ℤ ≃ L.lattice}
+  (hL : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) (ha : a ≠ 0)
+  (h_area : L.area = ‖a‖ ^ 2 * τ.im)
+
+include hL ha h_area
+
 /-- If the lattice of `L` is `a (ℤ τ + ℤ)`, enumerated by `e`, then the logarithmic period of `τ` is
 `log A - log π + log |g₂³ - 27 g₃²| / 6`, `A` being the area of `L`. This uses
 `g₂³ - 27 g₃² = (2 π / a)^12 * q * ∏ (1 - q^(j+1))^24` and `|q| = exp (-2 π Im τ)`. -/
-private lemma logPeriod_eq_of_eq_mul_tau {L : PeriodPair} {a : ℂ} {τ : UpperHalfPlane}
-    {e : ℤ × ℤ ≃ L.lattice} (hL : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) (ha : a ≠ 0)
-    (h_area : L.area = ‖a‖ ^ 2 * τ.im) :
+private lemma logPeriod_eq_of_eq_mul_tau :
     UpperHalfPlane.logPeriod τ =
       Real.log L.area - Real.log π + Real.log ‖L.g₂ ^ 3 - 27 * L.g₃ ^ 2‖ / 6 := by
   have hy := τ.im_pos
@@ -62,14 +68,14 @@ private lemma logPeriod_eq_of_eq_mul_tau {L : PeriodPair} {a : ℂ} {τ : UpperH
 
 /-- If the lattice of `L` is `a (ℤ τ + ℤ)`, enumerated by `e`, the factor `‖a‖ ^ 2` cancels between
 `‖e p‖ ^ 2` and the area: `‖e p‖ ^ 2 / k / A = (k Im τ / |p₁ τ + p₂|²)⁻¹`. -/
-private lemma norm_sq_div_area_eq_inv {L : PeriodPair} {a : ℂ} {τ : UpperHalfPlane}
-    {e : ℤ × ℤ ≃ L.lattice} (hL : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) (ha : a ≠ 0)
-    (h_area : L.area = ‖a‖ ^ 2 * τ.im) {k : ℝ} (hk : k ≠ 0) (p : ℤ × ℤ) :
+private lemma norm_sq_div_area_eq_inv {k : ℝ} (hk : k ≠ 0) (p : ℤ × ℤ) :
     ‖(e p : ℂ)‖ ^ 2 / k / L.area = (k * (τ.im / ‖(p.1 : ℂ) * τ + p.2‖ ^ 2))⁻¹ := by
   rw [hL, norm_mul, mul_pow, h_area]
   by_cases hw : ‖(p.1 : ℂ) * τ + p.2‖ = 0
   · simp [hw]
   field_simp
+
+end LatticeScaling
 
 /-- Let `0 < k`, and let `F s = k ^ s * ((s - 1) * E s)` for `1 < s` and `F 1 = π * k`. If
 `E s - π / (s - 1)` tends to `c` as `s` decreases to `1`, then `F` has the right derivative

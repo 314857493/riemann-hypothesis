@@ -223,6 +223,17 @@ lemma _root_.New.Space.coordMatrix_mul_natCast_smul_ne_zero {q : Type} [Fintype 
   simpa using T.coordMatrix_mul_ne_zero hx 1 hy
 
 
+section SchrodingerOp
+
+variable {P : Set (FinPlace E)} (hP : Set.IsConjDisjoint P)
+  {Ψ : (n' × n → 𝔸f E) → ℂ} (hΨ : IsSchwartzBruhat P Ψ)
+  {v : Fock.fockSpace (realSigns E (homSigns s s'))} {R : Type*} [CommRing R] [Nontrivial R]
+  (φ : 𝔸f E →+* R) (hv : Exchange.IsSchwartzVector v) {g : G E s}
+  (h_supp : ∀ y : n' × n → 𝔸f E, Ψ y ≠ 0 →
+    HasLeftInv ((vecToMatrix y * (S.coordMatrix g (D.k.fromCols D.i)).map Prod.snd).map φ)ᵀ)
+
+include hP hΨ φ hv h_supp
+
 /-- Let `D` split `S` over `S₀`, let `Ψ` be Schwartz–Bruhat above a set `P` of finite places
 disjoint from its conjugate, and let `v` be a Fock vector whose moments `fockMoment N v` are all
 finite. Suppose that for every y with Ψ y ≠ 0, the product y·c becomes right invertible after a ring
@@ -231,12 +242,7 @@ g⁻¹x_S⁻¹(k | i) (x_S the point of S) of the frame `(D.k | D.i)` spanning t
 of `D.k`. Then for f = v ⊗ Ψ ⊗ vac = ∫ v(y) ϱ(y)(Ψ⊗ e) dy, with e the vacuum of 𝒮(Hom(S,T)), the sum
 over rational n' × p matrices x of |θ((ω_{a,b}(g,k)f)[x])| (`thetaTerm`, f[x] the slice of f over
 the maps sending `D.k` to x) is bounded uniformly in k ∈ G E s'. -/
-lemma exists_tsum_thetaTerm_schrodingerOp_le {P : Set (FinPlace E)} (hP : Set.IsConjDisjoint P)
-    {Ψ : (n' × n → 𝔸f E) → ℂ} (hΨ : IsSchwartzBruhat P Ψ)
-    {v : Fock.fockSpace (realSigns E (homSigns s s'))} {R : Type*} [CommRing R] [Nontrivial R]
-    (φ : 𝔸f E →+* R) (hv : Exchange.IsSchwartzVector v) {g : G E s}
-    (h_supp : ∀ y : n' × n → 𝔸f E, Ψ y ≠ 0 →
-      HasLeftInv ((vecToMatrix y * (S.coordMatrix g (D.k.fromCols D.i)).map Prod.snd).map φ)ᵀ) :
+lemma exists_tsum_thetaTerm_schrodingerOp_le :
     ∃ C : NNReal, ∀ k : G E s',
       ∑' x : Matrix n' p E, ‖D.thetaTerm T a b
         (integrated (S.hom T) v (schrodingerOp (S.hom T) P Ψ (vacElem (S.hom T)))) g x k‖ₑ ≤ C := by
@@ -306,12 +312,7 @@ finite. Suppose that whenever Ψ(y) ≠ 0, the product y·c becomes right invert
 function h ↦ ∑_ξ |θ((ω_{a,b}(g,h)f)[ξ])| has finite integral over the adelic quotient of U(T)
 (`HasIntegrableTerms`), with ξ over rational n' × p matrices and f[ξ] the slice of f over the maps
 sending `D.k` to ξ. -/
-lemma hasIntegrableTerms_integrated_schrodingerOp {P : Set (FinPlace E)} (hP : Set.IsConjDisjoint P)
-    {Ψ : (n' × n → 𝔸f E) → ℂ} (hΨ : IsSchwartzBruhat P Ψ)
-    {v : Fock.fockSpace (realSigns E (homSigns s s'))} {R : Type*} [CommRing R] [Nontrivial R]
-    (φ : 𝔸f E →+* R) (hv : Exchange.IsSchwartzVector v) {g : G E s}
-    (h_supp : ∀ y : n' × n → 𝔸f E, Ψ y ≠ 0 →
-      HasLeftInv ((vecToMatrix y * (S.coordMatrix g (D.k.fromCols D.i)).map Prod.snd).map φ)ᵀ) :
+lemma hasIntegrableTerms_integrated_schrodingerOp :
     D.HasIntegrableTerms T a b (integrated (S.hom T) v
       (schrodingerOp (S.hom T) P Ψ (vacElem (S.hom T))))
       g := by
@@ -319,6 +320,8 @@ lemma hasIntegrableTerms_integrated_schrodingerOp {P : Set (FinPlace E)} (hP : S
   obtain ⟨C, h_le⟩ := D.exists_tsum_thetaTerm_schrodingerOp_le T a b hP hΨ φ hv h_supp
   exact IsFiniteMeasure.lintegral_lt_top_of_bounded_to_ennreal _
     ⟨C, fun k ↦ by simpa only [mul_one] using h_le k⟩
+
+end SchrodingerOp
 
 end New.Space.Splitting
 

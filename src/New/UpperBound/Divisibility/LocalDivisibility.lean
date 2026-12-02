@@ -179,14 +179,17 @@ lemma gaugeLe_restrictedChain_of_mem_raises (hN : p ≠ D.N) {r : ℕ → ℝ}
   exact GaugeLe.restrictToY D hN (hΨ.gaugeLe_chain hQ (t := 1) (by simp) (d := 1)
     h_raises hv.2)
 
+variable {v : D.SourceForm} (hv : v ∈ D.integralSourceForms)
+
+include hv
+
 /-- Let `Ψ` be a weak chain datum for the twist `ϑ`: coefficients, subject to integrality and
 invariance conditions, of tuples of translations. Let `p` be a prime prime to the norm of the level
 of `ϑ` and different from the level `N` and from `d`, the prime parameter that defines the quadratic
 character `χ_K`. Then `restrictedChain ϑ Ψ`, the combination with coefficients `Ψ` of chains of `m`
 theta lifts, sends an integral source form `v` to an integral form: in `GaugeLe 1 1`, the first `1`
 is the base point, the second the bound on the `p`-adic gauge. -/
-lemma gaugeLe_restrictedChain_one {v : D.SourceForm} (hv : v ∈ D.integralSourceForms)
-    (hN : p ≠ D.N) (hd : p ≠ P.d) :
+lemma gaugeLe_restrictedChain_one (hN : p ≠ D.N) (hd : p ≠ P.d) :
     GaugeLe 1 1 (restrictedChain ϑ Ψ v) := by
   -- The data are standard for `δ = piMBar` and the scale is `star δ`, so each lift multiplies
   -- gauges by at most a power of `‖ιₚ d‖⁻¹ = 1`.
@@ -213,8 +216,7 @@ least `gain p - loss p - m * collisionSum p ∅`.
 
 Here `gain p` is the divisibility asked of the chain at `p` and `loss p = f a (log b)² / p`, times
 `m` if `p ≡ ±1` modulo `m`. -/
-lemma gaugeLe_restrictedChain_collisionSum {v : D.SourceForm} (hv : v ∈ D.integralSourceForms)
-    (hp_small : D.IsSmallNonsplit p) :
+lemma gaugeLe_restrictedChain_collisionSum (hp_small : D.IsSmallNonsplit p) :
     GaugeLe 1 (p ^ (D.m * D.collisionSum p ∅ + D.loss p - D.gain p)) (restrictedChain ϑ Ψ v) := by
   obtain ⟨hp_M, hp_N, -⟩ := hp_small.not_dvd_M_mul_N
   have hm_pos : (0 : ℝ) < D.m := HasLogBound.pos D
@@ -240,8 +242,7 @@ lemma gaugeLe_restrictedChain_collisionSum {v : D.SourceForm} (hv : v ∈ D.inte
 (`IsSmallNonsplit`) prime to the norm of the level of `ϑ`. For an integral source form `v` and
 `j_p = D.collisionExponent p = ⌈2 m f a / p⌉`, the image of `p ^ j_p • v` under the combination
 `restrictedChain ϑ Ψ` of chains of `m` theta lifts has valuation at least `gain p - loss p`. -/
-lemma gaugeLe_pow_collisionExponent_smul {v : D.SourceForm} (hv : v ∈ D.integralSourceForms)
-    (hp_small : D.IsSmallNonsplit p) :
+lemma gaugeLe_pow_collisionExponent_smul (hp_small : D.IsSmallNonsplit p) :
     GaugeLe 1 (p ^ (D.loss p - D.gain p))
       (restrictedChain ϑ Ψ ((p : ℂ) ^ D.collisionExponent p • v)) := by
   have hp_pos : (0 : ℝ) < p := mod_cast hp.out.pos
@@ -268,8 +269,7 @@ and let `Y` be the product of the scaled Hecke operators at its members. The res
 `Λ`. A full mark covers every conjugate pair and gives `C = 0`. Equivalently, the `p`-adic
 gauge is at most `p ^ (m * C + 2 * loss p - gain p)`. Here `gain p` is the divisibility asked of
 the chain. At an exceptional prime `loss p = f a (log b)² / p` since `p ≢ ±1` modulo `m`. -/
-theorem gaugeLe_restrictedChain_of_isMarked {v : D.SourceForm} (hv : v ∈ D.integralSourceForms)
-    (hΛ : D.IsMarked Λ) :
+theorem gaugeLe_restrictedChain_of_isMarked (hΛ : D.IsMarked Λ) :
     GaugeLe 1 (p ^ (D.m * D.collisionSum p (placesInducing Λ) + 2 * D.loss p - D.gain p))
       (restrictedChain ϑ Ψ (((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m) v)) := by
   have hm_pos : 0 < (D.m : ℝ) := HasLogBound.pos D
