@@ -61,6 +61,8 @@ Known result: the integrality of Siegel functions at torsion points. Source: Kub
 
 @[expose] public section
 
+open Complex
+
 /-! ## Integrality of the coefficient `a₁` -/
 
 namespace New.CMLattice
@@ -102,7 +104,7 @@ The torsion value of a function with a degree, and its rules for powers and pull
 
 section TorsionValues
 
-open Complex ComplexConjugate
+open ComplexConjugate
 open scoped Real
 
 namespace New.CMLattice
@@ -181,8 +183,6 @@ most a constant times `h ^ m`.
 -/
 
 section NaiveHeight
-
-open Complex
 
 namespace New.CMLattice
 variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
@@ -303,8 +303,6 @@ at most `1`.
 -/
 
 section HeightComparison
-
-open Complex
 
 namespace New.CMLattice
 variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
