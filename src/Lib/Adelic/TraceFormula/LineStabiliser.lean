@@ -254,7 +254,7 @@ omit [Fintype n] in
 and of column `i`, and off both. -/
 lemma forall_entries (i : n) {p : n → n → Prop} (h_diag : p i i) (h_row : ∀ j ≠ i, p i j)
     (h_col : ∀ j ≠ i, p j i) (h_rest : ∀ a ≠ i, ∀ b ≠ i, p a b) (a b : n) : p a b := by
-  by_cases ha : a = i <;> by_cases hb : b = i <;> simp_all
+  by_cases a = i <;> by_cases b = i <;> simp_all
 
 /-- Conjugation `g ↦ t⁻¹ g t` by `t = diag (ϖ, 1, …, 1)`, where the uniformiser `ϖ` is at the index
 `i`, takes the stabiliser in `GL_n(𝒪)` of the hyperplane spanned by the `e_j`, `j ≠ i`, modulo `w`

@@ -397,12 +397,17 @@ theorem IsIdempotentKernel.isBoundedMeasurable_of_inner_eq (hψ : IsIdempotentKe
     simp [← hψ_one, hψ.apply_one_ne_zero]
   exact ⟨w_cont.stronglyMeasurable, √q, fun a ↦ Real.le_sqrt_of_sq_le (h_norm a).le⟩
 
+namespace IsIdempotentKernel
+
+variable (hx : Integrable x) (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d)
+  (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
+  (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q)
+include hx hψ hψ_one hx_conv hw
+
 /-- Let `ψ` be an idempotent kernel with `ψ 1 = d`, `x` integrable with `ψ * x = x`, and
 `⟪w a, w b⟫ = ψ (a⁻¹ * b) / d * q`. Then the coefficient of `convolve w x g` with `w a` is
 `q / d * x (a⁻¹ * g)`. -/
-theorem IsIdempotentKernel.inner_convolve_eq (hx : Integrable x) (hψ : IsIdempotentKernel ψ)
-    (hψ_one : ψ 1 = d) (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
-    (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) (a g : G) :
+theorem inner_convolve_eq (a g : G) :
     ⟪w a, convolve w x g⟫_ℂ = q / d * x (a⁻¹ * g) := by
   calc ⟪w a, convolve w x g⟫_ℂ
     _ = ∫ t : G, x t⁻¹ * ⟪w a, w (g * t)⟫_ℂ :=
@@ -414,9 +419,7 @@ theorem IsIdempotentKernel.inner_convolve_eq (hx : Integrable x) (hψ : IsIdempo
 /-- For an idempotent kernel `ψ` with `ψ 1 = d`, an integrable `x` with `ψ * x = x` and vectors
 with `⟪w a, w b⟫ = ψ (a⁻¹ * b) / d * q`, the squared norm of `convolve w x 1` is
 `‖x‖₂ ^ 2 * q / d`. -/
-theorem IsIdempotentKernel.norm_convolve_sq (hx : Integrable x) (hψ : IsIdempotentKernel ψ)
-    (hψ_one : ψ 1 = d) (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
-    (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) :
+theorem norm_convolve_sq :
     ‖convolve w x 1‖ ^ 2 = (∫ y : G, ‖x y‖ ^ 2) / d * q := by
   have h_point (a : G) : x a⁻¹ * ⟪convolve w x 1, w a⟫_ℂ = (‖x a⁻¹‖ ^ 2 / d * q : ℝ) := by
     rw [← inner_conj_symm, hψ.inner_convolve_eq hx hψ_one hx_conv hw, mul_one]
@@ -437,10 +440,7 @@ theorem IsIdempotentKernel.norm_convolve_sq (hx : Integrable x) (hψ : IsIdempot
 /-- Let `ψ` be an idempotent kernel with `ψ 1 = d`, `x` integrable with `ψ * x = x`, and
 `⟪w a, w b⟫ = ψ (a⁻¹ * b) / d * q`. For `u` in the span of the `w a`, the coefficient
 `g ↦ ⟪u, convolve w x g⟫` is integrable. -/
-theorem IsIdempotentKernel.integrable_inner_convolve (hx : Integrable x)
-    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
-    (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) {u : E}
-    (hu : u ∈ Submodule.span ℂ (Set.range w)) :
+theorem integrable_inner_convolve {u : E} (hu : u ∈ Submodule.span ℂ (Set.range w)) :
     Integrable fun g : G ↦ ⟪u, convolve w x g⟫_ℂ := by
   induction hu using Submodule.span_induction with
   | mem u hu =>
@@ -449,6 +449,8 @@ theorem IsIdempotentKernel.integrable_inner_convolve (hx : Integrable x)
   | zero => simp
   | add u u' _ _ h h' => simpa only [inner_add_left] using h.fun_add h'
   | smul t u _ h => simpa only [inner_smul_left] using h.const_mul _
+
+end IsIdempotentKernel
 
 /-- Schur's orthogonality relation for the translates of `v = convolve w x 1` and finite
 combinations `u`, `u'` of the vectors `w a`: `∫ ⟪u, convolve w x g⟫ * ⟪convolve w x g, u'⟫ dg` is

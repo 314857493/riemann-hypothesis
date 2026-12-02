@@ -433,9 +433,14 @@ def liftBilin : X →ₗ[ℂ] S.rapidFunctions.toSubmodule →ₗ[ℂ] G E t →
     (by simp [funext_iff, mul_add, integral_add, integrable_theta_mul, lift])
     (by simp [funext_iff, mul_left_comm, lift, ← integral_const_mul])
 
+section RapidLift
+
+variable (hy : y ∈ S.rapidFunctions)
+include hy
+
 /-- For y automorphic of rapid decay for S and each h in the group of T, the value at h of the
 theta lift of y is a continuous linear functional of the datum φ. -/
-lemma exists_clm_lift (hy : y ∈ S.rapidFunctions) :
+lemma exists_clm_lift :
     ∃ L : G E t → X →L[ℂ] ℂ, ∀ (φ : X) (h : G E t), lift K φ y h = L h φ := by
   -- `L h` is the strong integral over `g` of the functionals `y g • K.θ ∘L K.ω (g, h)`.
   refine ⟨fun h ↦ strongIntegral S.quotMeasure fun g ↦ y g • K.θ ∘L K.ω (g, h), fun φ h ↦ ?_⟩
@@ -443,7 +448,7 @@ lemma exists_clm_lift (hy : y ∈ S.rapidFunctions) :
 
 /-- The theta lift of an automorphic function `y` of rapid decay for `S`, with any datum `φ`, is a
 continuous function on the group of `T`. -/
-lemma continuous_lift (hy : y ∈ S.rapidFunctions) : Continuous (lift K φ y) := by
+lemma continuous_lift : Continuous (lift K φ y) := by
   -- The value at `h` is the value at `1` of the lift with datum `K.ω (1, h) φ`, and the value at
   -- `1` is a continuous linear functional of the datum.
   obtain ⟨L, hL⟩ := K.exists_clm_lift hy
@@ -455,7 +460,7 @@ lemma continuous_lift (hy : y ∈ S.rapidFunctions) : Continuous (lift K φ y) :
 
 /-- The theta lift of an automorphic function `y` of rapid decay for `S` has moderate growth on the
 group of `T`: its norm is at most a constant times a power of the height. -/
-lemma isModerate_lift (hy : y ∈ S.rapidFunctions) : T.IsModerate (lift K φ y) := by
+lemma isModerate_lift : T.IsModerate (lift K φ y) := by
   -- The integrand is bounded by a constant times a power of the height of `h`, and the quotient
   -- `[S]` has finite volume.
   obtain ⟨C, A, h_bound⟩ := K.exists_norm_theta_mul_le hy
@@ -468,7 +473,7 @@ lemma isModerate_lift (hy : y ∈ S.rapidFunctions) : T.IsModerate (lift K φ y)
 
 /-- For y, y' automorphic of rapid decay on S, T, the Petersson product of y' with the lift of y
 is linear in the datum. -/
-lemma isLinearMap_petersson_lift (hy : y ∈ S.rapidFunctions) (hy' : y' ∈ T.rapidFunctions) :
+lemma isLinearMap_petersson_lift (hy' : y' ∈ T.rapidFunctions) :
     IsLinearMap ℂ fun φ : X ↦ T.petersson y' (lift K φ y) := by
   obtain ⟨L, hL⟩ := K.exists_clm_lift hy
   obtain ⟨h_aut, h_decay⟩ := star_mem_rapidFunctions hy'
@@ -484,7 +489,7 @@ lemma isLinearMap_petersson_lift (hy : y ∈ S.rapidFunctions) (hy' : y' ∈ T.r
 /-- Let y and F be of rapid decay for S and U, and w a `New.Space.ModerateWeight` from U to T, with
 weight function `M = w.weightFn` and map `j = w.comparisonMap`. Then
 `(v, g) ↦ M(v) F(v) θ(ω(g, j v) φ) y(g)` is integrable for the product of the quotient measures. -/
-lemma integrable_prod_weightFn (hy : y ∈ S.rapidFunctions) {m : Type} [Fintype m] [DecidableEq m]
+lemma integrable_prod_weightFn {m : Type} [Fintype m] [DecidableEq m]
     {u : m → ℤˣ} {F : G E u → ℂ} {U : Space E m u} (w : U.ModerateWeight T)
     (hF : F ∈ U.rapidFunctions) (φ : X) :
     Integrable (fun p : G E u × G E s ↦ (⇑w.weightFn * F) p.1 *
@@ -507,8 +512,7 @@ lemma integrable_prod_weightFn (hy : y ∈ S.rapidFunctions) {m : Type} [Fintype
 
 /-- For a kernel (ω, θ), y automorphic and rapid on S, and y' automorphic and rapid on T, ∫_{[T]}
 y'·(lift of y by φ) equals ∫_{[S]} y·(transposed lift of y' by φ). -/
-lemma integral_mul_lift_eq_integral_mul_lift_swap (hy : y ∈ S.rapidFunctions)
-    (hy' : y' ∈ T.rapidFunctions) :
+lemma integral_mul_lift_eq_integral_mul_lift_swap (hy' : y' ∈ T.rapidFunctions) :
     ∫ h : G E t, y' h * lift K φ y h ∂T.quotMeasure =
       ∫ g : G E s, y g * lift K.swap φ y' g ∂S.quotMeasure := by
   -- Fubini for `y' h * K.θ (K.ω (g, h) φ) * y g`, integrable by `integrable_prod_weightFn` for the
@@ -525,11 +529,12 @@ lemma integral_mul_lift_eq_integral_mul_lift_swap (hy : y ∈ S.rapidFunctions)
 
 /-- On automorphic functions of rapid decay, the adjoint of the lift for the Petersson products is
 the descent, which sends `y'` to the conjugate of the transposed lift of the conjugate of `y'`. -/
-lemma petersson_lift_eq_petersson_descent (hy : y ∈ S.rapidFunctions)
-    (hy' : y' ∈ T.rapidFunctions) :
+lemma petersson_lift_eq_petersson_descent (hy' : y' ∈ T.rapidFunctions) :
     T.petersson y' (lift K φ y) = S.petersson (star (lift K.swap φ (star y'))) y := by
   simpa only [petersson, starRingEnd_apply, Pi.star_apply, star_star, mul_comm (y _)] using
     K.integral_mul_lift_eq_integral_mul_lift_swap hy (star_mem_rapidFunctions hy')
+
+end RapidLift
 
 end ThetaKernel
 

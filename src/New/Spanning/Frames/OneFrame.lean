@@ -667,7 +667,7 @@ lemma PlaceData.headDensity_sq_mul_eq_modulus (F : PlaceData ι T m) (p q : ℕ 
     ← prod_mul_distrib, ← prod_mul_distrib]
   refine prod_congr rfl fun a ha ↦ ?_
   rw [floorModulus]
-  set r : ℕ := 𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)) with hr
+  set r : ℕ := 𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))
   have h_exp : 𝔰.k + 2 * (𝔰.ϱ - a) = r + 1 := by grind
   have h_sqrt (z : ℝ≥0∞) : (z ^ (2⁻¹ : ℝ)) ^ 2 = z := rpow_inv_natCast_pow two_ne_zero z
   -- An identity of monomials in the units `p a`, `q a`: compare exponents additively.

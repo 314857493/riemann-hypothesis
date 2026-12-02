@@ -269,9 +269,13 @@ lemma gridSigns_eq_one (hj : D.m ≤ j) : D.gridSigns z 0 i j = 1 := by
     simp [entrySign_eq_neg_one_pow, h_le, ← two_mul]
   all_goals rfl
 
+section BlockAboveCount
+
+variable (x A : ℤ) (n : ℕ)
+
 /-- The number of entries above `x` of the falling block `A, A - 2, …` of length `n` is
 `⌊(A + 1 - x) / 2⌋`, clamped to the interval `[0, n]`. -/
-lemma sum_ite_lt_sub_two_mul (x A : ℤ) (n : ℕ) :
+lemma sum_ite_lt_sub_two_mul :
     ∑ b : Fin n, (if x < A - 2 * b then 1 else 0 : ℤ) = max 0 (min (n : ℤ) ((A + 1 - x) / 2)) := by
   induction n with
   | zero => simp
@@ -279,12 +283,14 @@ lemma sum_ite_lt_sub_two_mul (x A : ℤ) (n : ℕ) :
 
 /-- The number of entries above `x` of the rising block `A, A + 2, …` of length `n` is
 `⌊(A + 2 n - 1 - x) / 2⌋`, clamped to the interval `[0, n]`. -/
-lemma sum_ite_lt_add_two_mul (x A : ℤ) (n : ℕ) :
+lemma sum_ite_lt_add_two_mul :
     ∑ b : Fin n, (if x < A + 2 * b then 1 else 0 : ℤ) =
       max 0 (min (n : ℤ) ((A + 2 * n - 1 - x) / 2)) := by
   induction n with
   | zero => simp
   | succ n ih => grind [Fin.sum_univ_castSucc]
+
+end BlockAboveCount
 
 /-- Two blocks with step `2` and the same centre `c`, of lengths `n + 1` and `n`, interlace. The
 left side is the number of entries above `x` of the longer block, less that of the shorter one. It

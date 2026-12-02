@@ -377,7 +377,7 @@ lemma mem_pointsOver_plainDepth_of_cutOrders {s β : k.Letter → ℕ} {η V W �
     x ∈ S.pointsOver c i e (raisedOrdersAtZero (-η)) (plainDepth (s i) η l η) := by
   have h_shift : s i = 0 ∨ s i < β i := h_cut.shift_eq_zero_or_lt.imp_right And.left
   have h_gap : ∀ u ∈ S.jumpSet i, -(s i : ℤ) ≤ u → -(η : ℤ) ≤ u := by
-    intro u hu hu_ge
+    intro u hu _
     obtain h_low | h_pos | h_neg := low_or_far_of_fitsWindows hU hu <;> omega
   have h_pole : x ∈ S.pointsOver c i e (raisedOrdersAtZero (-η)) (standardDepth (s i) η (l + 1)) :=
     mem_pointsOver_raisedOrdersAtZero_of_gap hx (Int.natCast_nonneg η) h_gap

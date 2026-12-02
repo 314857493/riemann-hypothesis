@@ -178,7 +178,7 @@ lemma SidePairing.isScaledCupCoboundary_of_gap (P : S.SidePairing S') {a κ η H
     (fun i ↦ mem_standardPoints_of_plainDepth (hx i))
     (fun i ↦ mem_standardPoints_of_plainDepth (hx' i)) (fun i ↦ ?_) (by omega)
   have h_sign : ∀ j < 1, ε (i.stepBack j) = ε i ∨ b (i.stepBack j) + W ≤ η := by
-    intro j hj
+    intro j _
     obtain rfl : j = 0 := by omega
     exact .inl (by rw [stepBack_zero])
   exact P.exists_stop_of_aligned_windows h_window h_window' one_pos (h_kill_tateDual i) h_sign

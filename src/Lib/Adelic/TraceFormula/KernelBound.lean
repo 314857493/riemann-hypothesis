@@ -205,7 +205,6 @@ lemma mulVec_eq_self_of_norm_sub_one_le {x : G E s} {γ : U V.J} {b : ℕ}
   have h_mem : γ.val.val *ᵥ y - y ∈ (V.move x).baseLattice := h_mem_of_integral h_fin hy_mem
   by_contra h_ne
   refine (firstMinimum_le h_mem (sub_ne_zero.2 h_ne)).not_gt ?_
-  have h_height : 0 < V.height x := V.height_pos x
   rw [Nat.cast_one, one_mul] at h_norm
   calc ‖(V.move x).archCoords (γ.val.val *ᵥ y - y)‖
       ≤ ((b + 1) * V.height x ^ 2)⁻¹ * (b * V.height x) := h_norm.trans (by gcongr)

@@ -62,11 +62,14 @@ end Auerbach
 
 /-! ## Sup norm bound for matrix–vector products over ultrametric rings -/
 
+section UltrametricMulVec
+
+variable {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
+  [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ}
+
 /-- Over an ultrametric non-unital seminormed ring, a matrix whose entries have norm at most
 `c ≥ 0` multiplies the sup norm of a vector by at most `c`, whatever the size of the matrix. -/
-lemma norm_mulVec_le_of_nonneg {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
-    [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ} (hc : 0 ≤ c)
-    (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K) :
+lemma norm_mulVec_le_of_nonneg (hc : 0 ≤ c) (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K) :
     ‖M.mulVec x‖ ≤ c * ‖x‖ := by
   refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
   -- In an ultrametric ring a sum is bounded by its largest term.
@@ -78,11 +81,12 @@ lemma norm_mulVec_le_of_nonneg {K l m : Type*} [NonUnitalSeminormedRing K] [IsUl
 `c`, then `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm. This is the form of
 `New.norm_mulVec_le_of_nonneg` for explicit constants: the hypothesis `0 ≤ c` comes last and is
 proved by `simp` when omitted. -/
-lemma norm_mulVec_le {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
-    [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ} (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c)
-    (x : m → K) (hc : 0 ≤ c := by simp) :
+lemma norm_mulVec_le (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K)
+    (hc : 0 ≤ c := by simp) :
     ‖M.mulVec x‖ ≤ c * ‖x‖ :=
   norm_mulVec_le_of_nonneg hc hM x
+
+end UltrametricMulVec
 
 /-!
 ## Duality for Gram norms

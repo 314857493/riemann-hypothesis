@@ -341,9 +341,13 @@ open CategoryTheory Ideal ValuationRing Pi Filter Germ Envelope Quot Adic IsLoca
 
 variable {p : ℕ}
 
+section HyperfilterGerm
+
+variable {R : Type} [CommRing R]
+
 /-- An ultrapower of a ring in which divisibility is total, along the hyperfilter on `ℕ`, is again
 such a ring (`PreValuationRing`): of two germs, one divides the other at almost all indices. -/
-lemma preValuationRing_hyperfilter_germ {R : Type} [CommRing R] [PreValuationRing R] :
+lemma preValuationRing_hyperfilter_germ [PreValuationRing R] :
     PreValuationRing ((hyperfilter ℕ).Germ R) := by
   let γ : (ℕ → R) →+* (hyperfilter ℕ).Germ R := coeRingHom _
   have hγ : Surjective γ := exists_rep
@@ -355,7 +359,7 @@ lemma preValuationRing_hyperfilter_germ {R : Type} [CommRing R] [PreValuationRin
 
 /-- In an ultrapower along the hyperfilter on `ℕ`, every system `x j - a * x (j + 1) = c j` is
 solvable (`shiftDiff`), for a natural number `a`. -/
-lemma surjective_shiftDiff_hyperfilter_germ {R : Type} [CommRing R] (a : ℕ) :
+lemma surjective_shiftDiff_hyperfilter_germ (a : ℕ) :
     Surjective (shiftDiff ((hyperfilter ℕ).Germ R) (a : (hyperfilter ℕ).Germ R)) := by
   let γ : (ℕ → R) →+* (hyperfilter ℕ).Germ R := coeRingHom _
   have hγ : Surjective γ := exists_rep
@@ -365,6 +369,8 @@ lemma surjective_shiftDiff_hyperfilter_germ {R : Type} [CommRing R] (a : ℕ) :
   let x : ℕ → ℕ → R := fun j k ↦ (List.Ico j k).foldr (fun i z ↦ c i k + a * z) 0
   refine ⟨fun j ↦ γ (x j), funext fun j ↦ sound (Nat.hyperfilter_le_atTop ?_)⟩
   exact (eventually_gt_atTop j).mono fun k hk ↦ by simp [x, List.Ico.eq_cons hk]
+
+end HyperfilterGerm
 
 /-! ### Cells and universal covers -/
 

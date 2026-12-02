@@ -208,8 +208,13 @@ prime `l`. -/
 noncomputable def embeddingToward (l : FinPlace D.E) (σ : D.Φ) : D.E →+* ℂ :=
   if inducedPlace σ = l then Φ σ else (Φ σ).comp conj
 
+section EmbeddingToward
+
+variable {σ : D.Φ} (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l)
+include hσ
+
 /-- If `σ` induces `l` or its conjugate, then `embeddingToward l σ` induces `l`. -/
-lemma placeOfEmb_embeddingToward {σ : D.Φ} (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l) :
+lemma placeOfEmb_embeddingToward :
     placeOfEmb (ιₚ.comp (embeddingToward l σ)) = l := by
   rw [embeddingToward]
   split_ifs with h
@@ -219,11 +224,13 @@ lemma placeOfEmb_embeddingToward {σ : D.Φ} (hσ : inducedPlace σ = l ∨ indu
 
 /-- If `σ` induces `l` or its conjugate, then `embeddingToward l σ` maps the valuation ring of `l`
 into `embValRing`. -/
-lemma embeddingToward_mem_embValRing {σ : D.Φ} (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l)
-    {x : D.E} (hx : x ∈ l.valuationSubringAtPrime D.E) : embeddingToward l σ x ∈ embValRing := by
+lemma embeddingToward_mem_embValRing {x : D.E} (hx : x ∈ l.valuationSubringAtPrime D.E) :
+    embeddingToward l σ x ∈ embValRing := by
   rw [l.valuationSubringAtPrime_eq_valuationSubring, Valuation.mem_valuationSubring_iff,
     ← placeOfEmb_embeddingToward hσ] at hx
   exact (isEquiv_placeOfEmb (ιₚ.comp (embeddingToward l σ))).le_one_iff_le_one.2 hx
+
+end EmbeddingToward
 
 /-- For an infinite place `σ` that induces `l` or its conjugate, `embeddingToward l σ` as a map
 from the valuation ring of `l` to `embValRing`. -/

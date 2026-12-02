@@ -507,6 +507,16 @@ lemma exists_prod_rescale_rescale_thetaProd_eq [PadicPlace p] {J X : Type} [Fint
   · simpa using (δ c).norm_le_one
   · simp only [hU, scaledThetaProd, map_prod, rescale_rescale, mul_comm]
 
+section CouplingFamilySix
+
+variable [PadicPlace p] {J Φ : Type} [Fintype J] [Fintype Φ] {μ : J → Φ × Unit → ℂ_[p]}
+  {m : J → ℕ} {pr : ℕ → Φ → Φ} {ϖ : ℂ_[p]} {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ}
+  (h_inert : chiK d p = -1) (hμ : ∀ (i : J) (x : Φ × Unit), ‖μ i x‖ ≤ 1)
+  (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p)) (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0))
+  (hΘ : HasNormalForm (partnerExponents d p) pr ϖ l (C.thetaProd μ m))
+  (he : IsCouplingFamily pr Φ₀ e) (j : Φ → ℕ)
+include h_inert hμ hϖ hl hΘ he
+
 /-- Let `C` be a CM lattice for a prime `d ≡ 7 mod 8`, and let `θ`, `y` be the series over `ℂ_[p]`
 of the normalized theta function `C.θ` and of the function `C.translatedY` of `℘` and `℘'` at
 `z + t`. Let `Θ = C.thetaProd μ m = ∏ θ(μ_i z) ^ m i` for integral linear forms `μ_i`. The ring
@@ -522,13 +532,7 @@ odd and `pr a τ₁ = τ⁺`) let `ν = ν' + ν''` be the degree of `∏ (z_τ 
 valuation of a coefficient of degree `ν` in a product `∏ (H_c Θ)(z_c)` over six copies, with
 `H_c ∈ C.multiSeriesRing μ`. Then `v(ν''!) + val₆(ν) ≤ |j| / (p - 1) - |j| - ρ_p |ν|` with
 `|j| = ∑ j τ` and `ν''! = ∏ (ν'' x)!`. -/
-lemma leastValLE_partnerDegree_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
-    [Fintype J] [Fintype Φ] {μ : J → Φ × Unit → ℂ_[p]} {m : J → ℕ} {pr : ℕ → Φ → Φ} {ϖ : ℂ_[p]}
-    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1)
-    (hμ : ∀ (i : J) (x : Φ × Unit), ‖μ i x‖ ≤ 1) (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p))
-    (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0))
-    (hΘ : HasNormalForm (partnerExponents d p) pr ϖ l (C.thetaProd μ m))
-    (he : IsCouplingFamily pr Φ₀ e) (j : Φ → ℕ) :
+lemma leastValLE_partnerDegree_of_isCouplingFamily :
     C.LeastValLE μ m 6 (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j)
       ((∑ τ ∈ Φ₀, (j τ : ℝ)) / (p - 1) - ∑ τ ∈ Φ₀, (j τ : ℝ) -
         varpiValuation d p * (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j).degree -
@@ -593,13 +597,7 @@ six copies, with `H_c` in the ring `C.multiSeriesRing μ` of integral series in 
 `y` is the series of `C.translatedY`. Then `val₆(ν) ≤ -|j|` and
 `v(ν'! ν''!) + val₆(ν) ≤ γ_p |ν| - |j|`, where `|j| = ∑ j τ` and
 `γ_p = gammaPrime d p = 1 / (p - 1) - ρ_p = p / (p² - 1)`. -/
-lemma leastValLE_six_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
-    [Fintype J] [Fintype Φ] {μ : J → Φ × Unit → ℂ_[p]} {m : J → ℕ} {pr : ℕ → Φ → Φ} {ϖ : ℂ_[p]}
-    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1)
-    (hμ : ∀ (i : J) (x : Φ × Unit), ‖μ i x‖ ≤ 1) (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p))
-    (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0))
-    (hΘ : HasNormalForm (partnerExponents d p) pr ϖ l (C.thetaProd μ m))
-    (he : IsCouplingFamily pr Φ₀ e) (j : Φ → ℕ) :
+lemma leastValLE_six_of_isCouplingFamily :
     C.LeastValLE μ m 6 (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j) (-∑ τ ∈ Φ₀, (j τ : ℝ)) ∧
     C.LeastValLE μ m 6 (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j)
       (gammaPrime d p * (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j).degree -
@@ -633,6 +631,8 @@ lemma leastValLE_six_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
         (padicValNat_factorial_mem_Icc (Nat.lt_pow_self (Fact.out : p.Prime).one_lt)).2
     rw [gammaPrime, sub_mul, one_div_mul_eq_div, h_degree, add_div]
     linarith
+
+end CouplingFamilySix
 
 end CMLattice
 
