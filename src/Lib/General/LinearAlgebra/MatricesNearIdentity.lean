@@ -161,16 +161,21 @@ lemma hasDerivAt_integral_inv_one_add_smul_mul (hX : ‖X‖ ≤ 2⁻¹) {s : �
 lemma commute_inv_one_add_smul (hY : Commute Y X) (s : ℝ) : Commute Y (1 + s • X)⁻¹ := by
   simpa using Matrix.Commute.zpow_right ((Commute.one_right Y).add_right (hY.smul_right s)) (-1)
 
-/-- A matrix that commutes with all values of a continuous function `G` commutes with its
-integral. -/
-lemma commute_intervalIntegral {G : ℝ → Matrix n n ℂ} {a b : ℝ}
-    (hG : ContinuousOn G (Set.uIcc a b)) (hY : ∀ s : ℝ, Commute Y (G s)) :
-    Commute Y (∫ s in a..b, G s) :=
-  calc Y * ∫ s in a..b, G s = ∫ s in a..b, Y * G s :=
-        ((ContinuousLinearMap.mul ℝ _ Y).intervalIntegral_comp_comm hG.intervalIntegrable).symm
-    _ = ∫ s in a..b, G s * Y := by simp only [(hY _).eq]
-    _ = (∫ s in a..b, G s) * Y :=
-        ((ContinuousLinearMap.mul ℝ _).flip Y).intervalIntegral_comp_comm hG.intervalIntegrable
+open MeasureTheory in
+/-- An element commuting with the values of an algebra-valued function almost everywhere on an
+interval commutes with its integral. -/
+lemma commute_intervalIntegral {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
+    {c : A} {G : ℝ → A} {a b : ℝ}
+    (hc : ∀ᵐ s ∂volume.restrict (Set.uIoc a b), Commute c (G s)) :
+    Commute c (∫ s in a..b, G s) := by
+  by_cases hG : IntervalIntegrable G volume a b
+  · calc c * ∫ s in a..b, G s = ∫ s in a..b, c * G s :=
+          ((ContinuousLinearMap.mul ℝ _ c).intervalIntegral_comp_comm hG).symm
+      _ = ∫ s in a..b, G s * c := intervalIntegral.integral_congr_ae_restrict hc
+      _ = (∫ s in a..b, G s) * c :=
+          ((ContinuousLinearMap.mul ℝ _).flip c).intervalIntegral_comp_comm hG
+  · rw [intervalIntegral.integral_undef hG]
+    exact Commute.zero_right c
 
 /-- For `‖X‖ ≤ 1 / 2` the function `s ↦ tr (D * (1 + s • X)⁻¹ * X)` is integrable on `[0, 1]`. -/
 lemma intervalIntegrable_trace_mul_inv_one_add_smul_mul (hX : ‖X‖ ≤ 2⁻¹) (D : Matrix n n ℂ) :
@@ -215,17 +220,13 @@ lemma exp_logOneAdd (hX : ‖X‖ ≤ 2⁻¹) : NormedSpace.exp (logOneAdd X) = 
   -- `exp (-L t) * (1 + t X)` has derivative zero on `[0, 1]`.
   let G (s : ℝ) : Matrix n n ℂ := (1 + s • X)⁻¹ * X
   let L (t : ℝ) : Matrix n n ℂ := ∫ s in 0..t, G s
-  have hL_comm {Y : Matrix n n ℂ} (hY : Commute Y X) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-      Commute Y (L t) :=
-    commute_intervalIntegral ((continuousOn_inv_one_add_smul_mul hX).mono
-      (Set.uIcc_subset_uIcc_left (by simpa using ht)))
-      fun s ↦ (commute_inv_one_add_smul hY s).mul_right hY
-  have hLL {s t : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-      Commute (L s) (L t) := hL_comm (hL_comm (.refl X) hs).symm ht
+  have hL_comm {Y : Matrix n n ℂ} (hY : Commute Y X) (t : ℝ) : Commute Y (L t) :=
+    commute_intervalIntegral (.of_forall fun s ↦ (commute_inv_one_add_smul hY s).mul_right hY)
+  have hLL (s t : ℝ) : Commute (L s) (L t) := hL_comm (hL_comm (.refl X) s).symm t
   have h_exp (s : ℝ) (hs : s ∈ Set.Icc (0 : ℝ) 1) : HasDerivWithinAt
       (fun t ↦ NormedSpace.exp (-L t)) (NormedSpace.exp (-L s) * -G s) (Set.Icc 0 1) s :=
     hasDerivWithinAt_exp_neg_of_commute (hasDerivAt_integral_inv_one_add_smul_mul hX hs)
-      fun _ ht ↦ hLL hs ht
+      fun t _ ↦ hLL s t
   have h_deriv (s : ℝ) (hs : s ∈ Set.Icc (0 : ℝ) 1) : HasDerivWithinAt
       (fun t ↦ NormedSpace.exp (-L t) * (1 + t • X)) 0 (Set.Icc 0 1) s := by
     have h_line : HasDerivAt (fun t : ℝ ↦ 1 + t • X) X s := by
