@@ -129,7 +129,7 @@ lemma injective_pow_add_one_mul_pow :
   have hmax : e + j = e' + j' :=
     Nat.succ.inj (by simpa only [larger] using congrArg (Nat.clog p) h)
   rw [hmax, Nat.add_left_cancel_iff] at h
-  have hj := Nat.pow_right_injective hp h
+  have hj : j = j' := Nat.pow_right_injective hp h
   exact Prod.ext (by omega) hj
 
 /-- For `2 ≤ p` one has `p ^ i + p ^ i' = (p ^ e + 1) p ^ j` exactly if `j` is the smaller
@@ -305,19 +305,17 @@ each `G e` has order at least `p ^ e + 1`. -/
 lemma summable_smul_pow_pow [TopologicalSpace R] {p : ℕ} (hp : 1 < p) {G : ℕ → MvPowerSeries σ R}
     (hG : ∀ e : ℕ, ((p ^ e + 1 : ℕ) : ℕ∞) ≤ (G e).order) (S : Set ℕ) (l : ℕ → ℕ → R) :
     Summable fun x : S × ℕ ↦ l x.1 x.2 • G x.1 ^ p ^ x.2 := by
-  have h_fin (n : ℕ) : {x : S × ℕ | (x.1 : ℕ) ≤ n ∧ x.2 ≤ n}.Finite :=
-    ((Set.finite_Iic n).preimage Subtype.val_injective.injOn).prod (Set.finite_Iic n)
-  refine summable_of_finite_order_le fun n ↦ (h_fin n).subset ?_
+  let deg (x : S × ℕ) := (p ^ (x.1 : ℕ) + 1) * p ^ x.2
+  have inj : Function.Injective deg :=
+    (injective_pow_add_one_mul_pow hp).comp (Subtype.val_injective.prodMap Function.injective_id)
+  -- The degree bound of each low-order term belongs to the finite interval [0, n].
+  refine summable_of_finite_order_le fun n ↦ ((Set.finite_Iic n).preimage inj.injOn).subset ?_
   rintro ⟨⟨e, _⟩, j⟩ (hx : (l e j • G e ^ p ^ j).order ≤ n)
-  have h_order : ((p ^ j * (p ^ e + 1) : ℕ) : ℕ∞) ≤ n :=
-    calc ((p ^ j * (p ^ e + 1) : ℕ) : ℕ∞) = p ^ j • ((p ^ e + 1 : ℕ) : ℕ∞) := by simp [mul_add]
-      _ ≤ p ^ j • (G e).order := by grw [hG e]
-      _ ≤ (G e ^ p ^ j).order := by grw [← le_order_pow]
-      _ ≤ n := le_order_smul.trans hx
-  have h_degree : p ^ j * (p ^ e + 1) ≤ n := Nat.cast_le.1 h_order
-  have he_lt : e < p ^ e := Nat.lt_pow_self hp
-  have hj_lt : j < p ^ j := Nat.lt_pow_self hp
-  exact ⟨show e ≤ n by nlinarith, show j ≤ n by nlinarith⟩
+  have bound : p ^ j • ((p ^ e + 1 : ℕ) : ℕ∞) ≤ n :=
+    (nsmul_le_nsmul_right (hG e) _).trans ((le_order_pow _).trans (le_order_smul.trans hx))
+  change (p ^ e + 1) * p ^ j ≤ n
+  rw [mul_comm]
+  exact ENat.natCast_le_natCast.mp (by simpa [mul_add] using bound)
 
 variable {p : ℕ} [Fact p.Prime]
 
