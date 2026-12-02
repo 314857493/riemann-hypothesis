@@ -3,6 +3,7 @@ module
 import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.Data.ZMod.IntUnitsPower
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 public import Lib.ClassField.Grunwald
 import Lib.Adelic.Reduction.FirstMinimumShortBases
@@ -222,17 +223,12 @@ private lemma sqrtSign_conjGal [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
       _ = _ := by simp
 
 private noncomputable def signToQZ : ℤˣ →* Multiplicative QZ :=
-  (QZ.ofZMod 2).toMultiplicative.comp <|
-    MonoidHom.mk' (fun u : ℤˣ ↦ Multiplicative.ofAdd (if u = 1 then 0 else 1)) fun u v ↦ by
-      rcases Int.units_eq_one_or u with rfl | rfl
-      · simp
-      · rcases Int.units_eq_one_or v with rfl | rfl <;>
-          simp [← ofAdd_add, show (1 : ZMod 2) + 1 = 0 from rfl]
+  (QZ.ofZMod 2).toMultiplicative.comp
+    (AddEquiv.toMultiplicativeRight TauCeti.additiveIntUnitsAddEquiv).toMonoidHom
 
 private lemma signToQZ_eq_one_iff (u : ℤˣ) : signToQZ u = 1 ↔ u = 1 := by
-  rcases Int.units_eq_one_or u with rfl | rfl
-  · simp
-  · simpa [signToQZ] using (QZ.ofZMod_injective (n := 2)).ne (by decide : (1 : ZMod 2) ≠ 0)
+  apply map_eq_one_iff signToQZ
+  exact QZ.ofZMod_injective.comp TauCeti.additiveIntUnitsAddEquiv.injective
 
 /-- The quadratic character `Gal(Ω/E) → ℚ/ℤ` of `E(b)`, composing `sqrtSign` with `ℤˣ ↪ ℚ/ℤ`. -/
 private noncomputable def sqrtChar (hb : b ^ 2 = algebraMap E Ω x) (hb_ne : b ≠ 0) :
