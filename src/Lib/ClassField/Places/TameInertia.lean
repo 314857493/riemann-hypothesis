@@ -55,6 +55,8 @@ Known; see `Lib.ClassField.Places.LocalFields` for sources.
 
 @[expose] public section
 
+open New.Cohomology Finset
+
 /-!
 ## Tame characters of inertia and roots of a uniformiser
 
@@ -65,7 +67,7 @@ multiplicatively: value `1` means a unit of `A`, value below `1` the maximal ide
 
 namespace New
 
-open Polynomial IsSepClosed MulAction Subgroup Cohomology Set QuotientGroup Finset
+open Polynomial IsSepClosed MulAction Subgroup Set QuotientGroup
 
 variable {Γ k Ω : Type*} [Group Γ] [Field k] [Field Ω] [Algebra k Ω] [MulSemiringAction Γ Ω]
   {A : ValuationSubring Ω} {π : kˣ} (hπ : IsUniformizer A π.val) {s : Γ} (hs : s ∈ inertiaGroup Γ A)
@@ -430,7 +432,7 @@ end FrobeniusOnRoots
 
 section CyclotomicRamification
 
-open Finset PadicInt Cohomology Units Period HasEnoughRootsOfUnity
+open PadicInt Units Period HasEnoughRootsOfUnity
 
 variable {p : ℕ} [ThePrime p]
 
