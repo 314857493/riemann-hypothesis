@@ -104,10 +104,14 @@ lemma sum_addChar_trace_mul (ρ : Matrix a N R) :
   simpa [← vec_bijective.sum_comp, vec_dotProduct_vec, card_of_bijective vec_bijective]
     using sum_addChar_dotProduct hψ ρᵀ.vec
 
+section MatrixInversion
+
+variable (f : Matrix N a R → ℂ)
+
 /-- Fourier inversion for matrices over a finite commutative ring R with a primitive additive
 character ψ: applying the transform `New.Exchange.matrixFourier` twice to f gives y ↦ f(−y) times
 the number of matrices. -/
-lemma Exchange.matrixFourier_matrixFourier (f : Matrix N a R → ℂ) (y : Matrix N a R) :
+lemma Exchange.matrixFourier_matrixFourier (y : Matrix N a R) :
     matrixFourier ψ (matrixFourier ψ f) y = f (-y) * Fintype.card (Matrix a N R) := by
   -- Exchange the two sums: by `sum_addChar_trace_mul` the inner sum `∑ u, ψ (tr ((v + y) u))`
   -- vanishes unless `v = -y`.
@@ -130,13 +134,15 @@ lemma Exchange.matrixFourier_matrixFourier (f : Matrix N a R → ℂ) (y : Matri
 /-- For a primitive additive character ψ of a finite commutative ring R, every complex function
 f on N × a matrices over R is a linear combination of the characters y ↦ ψ(tr(yu)), for u
 ranging over the a × N matrices. -/
-lemma exists_sum_smul_addChar_trace_eq (f : Matrix N a R → ℂ) :
+lemma exists_sum_smul_addChar_trace_eq :
     ∃ c : Matrix a N R → ℂ,
       ∑ u : Matrix a N R, c u • (fun y : Matrix N a R ↦ ψ (y * u).trace) = f := by
   -- Fourier inversion: the coefficients are the transform of `t ↦ f (-t)`, normalised.
   refine ⟨Exchange.matrixFourier ψ fun t ↦ f (-t) / card (Matrix a N R), funext fun y ↦ ?_⟩
   simpa [Exchange.matrixFourier, card_ne_zero] using
     Exchange.matrixFourier_matrixFourier hψ (fun t ↦ f (-t) / card (Matrix a N R)) y
+
+end MatrixInversion
 
 /-- Gauss sums of square matrices over a finite ring `R`. Let `ψ` be primitive and `χ` primitive in
 the sense of `New.Exchange.IsPrimitiveMulChar`, and let `n` be the cardinality of `a`. There is a
