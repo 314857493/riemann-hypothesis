@@ -110,7 +110,7 @@ private lemma exists_finset_subset_span_of_isIntegral (L : Subalgebra A D)
 /-- Let `M a b` be submodules of an `S`-algebra `R`, indexed by pairs of integers, with
 `M a b * M c d ≤ M (a + c - k) (b + d + k)` for all `a, b, c, d`, and `1 ∈ M (-k) k`. Then every
 power of `M (-k) k` lies in some `M i j`. -/
-private lemma exists_pow_le_of_mul_le {S R : Type} [CommRing S] [CommRing R] [Algebra S R]
+private lemma exists_pow_le_of_mul_le {S R : Type*} [CommSemiring S] [Semiring R] [Algebra S R]
     (M : ℤ → ℤ → Submodule S R) (k : ℤ) (h_one : (1 : R) ∈ M (-k) k)
     (h_mul : ∀ a b c d : ℤ, M a b * M c d ≤ M (a + c + -k) (b + d + k)) (n : ℕ) :
     ∃ i j : ℤ, M (-k) k ^ n ≤ M i j := by
