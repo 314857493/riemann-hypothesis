@@ -147,12 +147,15 @@ end Columns
 
 variable {E : Type} [Field E] [CMType E]
 
+section LatticeSpan
+
+variable {𝔰 : Shape} {ι : Type} [Fintype ι] {S : Filling E 𝔰} {c : S.Classes}
+
 /-- Let `S` be filling data of shape `𝔰` over the CM field `E`, let `c` be a class, and let `ι` be a
 finite set. The image under `conjColumnsAtInfinity` of every `ι`-tuple of vectors of `X₀` lies in
 the `ℝ`-span of `S.columnLattice ι c`, as a nonzero integer multiple of the tuple has integral
 coordinates. -/
-private lemma range_conjColumnsAtInfinity_subset_span {𝔰 : Shape} {ι : Type} [Fintype ι]
-    {S : Filling E 𝔰} {c : S.Classes} :
+private lemma range_conjColumnsAtInfinity_subset_span :
     Set.range (conjColumnsAtInfinity E 𝔰 ι) ⊆
       Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) := by
   rintro _ ⟨q, rfl⟩
@@ -175,13 +178,15 @@ unitary group of `X₀ = E ^ 𝔰.κ`, with lattice `Λ`, and let `ι` be a fini
 `S.columnLattice ι c` is the image of the `ι`-tuples of vectors of `Λ ∩ X₀`, under the conjugates
 of the chosen complex embeddings of `E`, in the product over the infinite places of `E` of the
 spaces of `ι`-tuples of vectors of `ℂ ^ 𝔰.κ`. It spans this product over `ℝ`. -/
-lemma span_columnLattice {𝔰 : Shape} {ι : Type} [Fintype ι] {S : Filling E 𝔰} {c : S.Classes} :
+lemma span_columnLattice :
     Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) = ⊤ := by
   -- The span is closed and contains the dense image of the rational columns.
   refine Submodule.eq_top_iff'.2 fun x ↦ denseRange_conjColumnsAtInfinity.induction_on x
     (Submodule.isClosed_of_finiteDimensional _) ?_
   -- Every tuple of vectors of `X₀` has a nonzero integer multiple in `Λ ∩ X₀`.
   exact fun q ↦ range_conjColumnsAtInfinity_subset_span ⟨q, rfl⟩
+
+end LatticeSpan
 
 /-- For an algebraic integer `y` of the CM field `E`, the sum over the infinite places `v` of twice
 the real parts of the images `Φ v y` under the chosen embeddings is the trace of `y`, so it is an
