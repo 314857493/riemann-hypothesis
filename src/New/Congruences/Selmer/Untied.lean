@@ -59,12 +59,12 @@ open Matrix.Module
 
 variable {E O n B : Type} [Field E] [EmbeddedNumberField E] [CommRing O] [Fintype n] [DecidableEq n]
   [AddCommGroup B] [Module O B] {ρ : Gal(Ω/E) →* Matrix n n O} {c : Gal(Ω/E) → n → B}
+  (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h)
 
 /-- If `g` acts through `ρ` by the scalar `α`, then the affine action `u ↦ c(g) + g u` of the
 cocycle `c` has `k`-th iterate `u ↦ α ^ k u + ∑ i < k, α ^ i c(g)` at `g`. At `u = 0` this says
 `c(g ^ k) = ∑ i < k, α ^ i c(g)`. -/
-lemma affineAction_pow_apply (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h)
-    {g : Gal(Ω/E)} {α : O} (hg : ρ g = α • 1) (k : ℕ) (u : n → B) :
+lemma affineAction_pow_apply {g : Gal(Ω/E)} {α : O} (hg : ρ g = α • 1) (k : ℕ) (u : n → B) :
     (affineAction hc g ^ k) u = α ^ k • u + (∑ i ∈ range k, α ^ i) • c g := by
   induction k with
   | zero => simp
@@ -76,8 +76,8 @@ lemma affineAction_pow_apply (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g �
 /-- If `g` acts through `ρ` by the scalar `α` and `∑ i < k, α ^ i = 0`, then the affine action
 `u ↦ c(g) + g u` of the cocycle `c` at `g` has `k`-th power `1`: the element `g ^ k` acts trivially
 and `c` vanishes at it. -/
-lemma affineAction_pow_eq_one (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h)
-    {g : Gal(Ω/E)} {α : O} (hg : ρ g = α • 1) {k : ℕ} (hα : ∑ i ∈ range k, α ^ i = 0) :
+lemma affineAction_pow_eq_one {g : Gal(Ω/E)} {α : O} (hg : ρ g = α • 1) {k : ℕ}
+    (hα : ∑ i ∈ range k, α ^ i = 0) :
     affineAction hc g ^ k = 1 := by
   exact Equiv.ext fun u ↦ by
     simp [affineAction_pow_apply hc hg, hα, TauCeti.pow_eq_one_of_geom_sum_eq_zero hα]
@@ -86,8 +86,8 @@ lemma affineAction_pow_eq_one (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g 
 Suppose each inertial `g` acts by the affine map `u ↦ c g + ρ g • u` (`affineAction`) of exponent
 dividing `q`, with `q` prime to `A`. A Frobenius of norm `k` or its inverse commutes with the
 affine map of an inertial `γ` at `A` exactly when `k` is one modulo the order of that map. -/
-lemma commute_affineAction_iff (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h)
-    {A : ClosurePlace} {v : FinPlace E} (hA : IsPlaceOver A v) (hc_lc : IsLocallyConstant c)
+lemma commute_affineAction_iff {A : ClosurePlace} {v : FinPlace E} (hA : IsPlaceOver A v)
+    (hc_lc : IsLocallyConstant c)
     (h_open : ∀ᶠ g : Gal(Ω/E) in nhds 1, g ∈ inertiaGroup Gal(Ω/E) A → ρ g = 1) {q k : ℕ}
     (hq : A.valuation (q : ℕ) = 1)
     (h_pow : ∀ g ∈ inertiaGroup Gal(Ω/E) A, affineAction hc g ^ q = 1) {φ γ : Gal(Ω/E)}
@@ -110,8 +110,8 @@ lemma commute_affineAction_iff (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g
 
 /-- If the affine maps `u ↦ c(g) + g u` of the cocycle `c` at `g = φ` and `g = γ` commute, then
 `c(γ φ) = c(φ γ)`, which is `(φ - 1) c(γ) = (γ - 1) c(φ)` by the cocycle rule. -/
-lemma sub_one_smul_eq_of_commute (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h)
-    {φ γ : Gal(Ω/E)} (h_comm : Commute (affineAction hc φ) (affineAction hc γ)) :
+lemma sub_one_smul_eq_of_commute {φ γ : Gal(Ω/E)}
+    (h_comm : Commute (affineAction hc φ) (affineAction hc γ)) :
     (ρ φ - 1) • c γ = (ρ γ - 1) • c φ := by
   have h_swap : c φ + ρ φ • c γ = c γ + ρ γ • c φ := by
     simpa [affineAction_apply] using DFunLike.congr_fun h_comm.eq 0
@@ -121,8 +121,8 @@ lemma sub_one_smul_eq_of_commute (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ
 /-- Suppose the affine action of inertia at `A` is killed by `q` prime to `A`. For inertial `γ`
 and a Frobenius `φ` or its inverse, the cocycle satisfies `(φ - 1) c(γ) = (γ - 1) c(φ)`
 whenever the norm is one modulo the order of the affine map of `γ`. -/
-lemma sub_one_smul_eq_of_tame (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h)
-    {A : ClosurePlace} {v : FinPlace E} (hA : IsPlaceOver A v) (hc_lc : IsLocallyConstant c)
+lemma sub_one_smul_eq_of_tame {A : ClosurePlace} {v : FinPlace E} (hA : IsPlaceOver A v)
+    (hc_lc : IsLocallyConstant c)
     (h_open : ∀ᶠ g : Gal(Ω/E) in nhds 1, g ∈ inertiaGroup Gal(Ω/E) A → ρ g = 1) {q k : ℕ}
     (hq : A.valuation (q : ℕ) = 1)
     (h_pow : ∀ g ∈ inertiaGroup Gal(Ω/E) A, affineAction hc g ^ q = 1) {φ γ : Gal(Ω/E)}
