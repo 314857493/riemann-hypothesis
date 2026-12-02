@@ -2,9 +2,9 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 82
+- compared, place confirmed: 83
 - not compared, no place given: 7
-- place confirmed at second hand: 32
+- place confirmed at second hand: 31
 - work found, no place given: 106
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
@@ -54,7 +54,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | C. L. Siegel, [On Advanced Analytic Number Theory](https://mathweb.tifr.res.in/Documents/Publications/Lectures/tifr23.pdf#page=17), TIFR lecture notes 23 (first published 1961), TIFR reprint, Chapter I, §1, Theorem 1, p. 13 | compared, place confirmed | `Lib/CM/KroneckerLimit` |
 | C. L. Siegel, Über die analytische Theorie der quadratischen Formen | work found, no place given | `Lib/DiscreteSeries/Haar/GramFibre`, `Lib/DiscreteSeries/Haar/GramPolar` |
 | Carter, Finite groups of Lie type (1985) | work found, no place given | `Lib/LocalGL/Green/CuspidalFunctions` |
-| Coates–Sinnott, An analogue of Stickelberger's theorem for the higher K-groups, Invent. Math. 24 (1974) | place confirmed at second hand | `Lib/Cyclotomic/Kolyvagin/ReciprocityComponentBounds` |
+| Coates–Sinnott, An analogue of Stickelberger's theorem for the higher K-groups, Invent. Math. 24 (1974) 149–161, Thm 1.2 (p. 152), Thm 2.1 (p. 157) | compared, place confirmed | `Lib/Cyclotomic/Kolyvagin/ReciprocityComponentBounds` |
 | Crapo, [The Möbius function of a lattice](https://doi.org/10.1016/S0021-9800(66)80009-1), corollary to Theorem 3 | place confirmed at second hand | `Lib/LocalGL/Green/CuspidalFunctions` |
 | D. Blasius, J. Rogawski, Motives for Hilbert modular forms | work found, no place given | `Lib/GaloisRep/Main/ThetaLift` |
 | D. Cox, Primes of the form x²+ny² (1989) | place confirmed at second hand | `Lib/CM/ChowlaSelberg` |

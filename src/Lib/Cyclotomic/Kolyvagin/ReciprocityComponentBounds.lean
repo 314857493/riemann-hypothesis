@@ -61,8 +61,14 @@ multiples (a^(e+1) − 1) X, for a ≡ 1 mod N, are congruent modulo each m prim
 Stickelberger sum at level N m, and which for each prime ℓ is divisible by (a^e − 1)(a^(e+1) − 1)
 for some such a prime to ℓ, 4X² kills the odd component at every prime. For large primes ℓ, at most
 v_ℓ(X)+1 Galois elements detect its classes. Source: J. Coates, W. Sinnott, An analogue of
-Stickelberger's theorem for the higher K-groups, Invent. Math. 24 (1974); K. Rubin, Euler Systems,
-2000, III.4, Thm 4.6.
+Stickelberger's theorem for the higher K-groups, Invent. Math. 24 (1974) 149–161, Thm 1.2 (p. 152,
+the congruence for partial zeta values) and Thm 2.1 (p. 157, proof to p. 159). There F is a totally
+real abelian field, k is odd and ℓ (the paper's l) is an odd prime; the Stickelberger element
+S_k(b) in ℤ[Gal(F/ℚ)], built from the partial zeta values of F at −k for b prime to the conductor of
+F, kills the Gal(F(μ_{ℓ^∞})/F)-invariants of the minus part, under complex conjugation, of the union
+of the ℓ-primary class groups of the fields F(μ_{ℓ^n}), twisted k times by the ℓ-adic Tate module;
+`New.OddPart.nsmul_component_eq_zero` kills the module of cocycles for (cyc^e ψ)⁻¹ by 4X², for one
+integer X with the Stickelberger property; K. Rubin, Euler Systems, 2000, III.4, Thm 4.6.
 -/
 
 @[expose] public section
