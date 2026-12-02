@@ -8,6 +8,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Data.Fin.Basic
 public import Lib.GLn.SchurModule.GramMatrix
 public import Lib.GLn.SchurModule.WeylKernel
 import Lib.Base
@@ -481,11 +482,8 @@ lemma exists_smul_weylKernel_mul_eq_toPoly [DecidableEq Φ] {q : ℕ}
   -- The cyclic shift moves every row but the first one place back, so
   -- `exists_smul_weylKernel_mul_weylKernel_eq_toPoly` applies to the shifted row order.
   have h_rotate (M : ℕ) (i : Fin M) : (finRotate M i : ℕ) ≤ i + 1 := by
-    cases M with
-    | zero => exact i.elim0
-    | succ M =>
-      rw [coe_finRotate]
-      split_ifs <;> omega
+    rw [Fin.coe_finRotate_eq_ite]
+    split_ifs <;> omega
   refine exists_smul_weylKernel_mul_weylKernel_eq_toPoly
     (fun τ : Φ ↦ (rowEquivFin n τ).trans (finRotate (rankAt n τ)).symm) (fun τ a ↦ ?_) hq hκ₀
   obtain ⟨i, hi⟩ := (finRotate (rankAt n τ)).surjective (rowEquivFin n τ a)
