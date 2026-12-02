@@ -118,22 +118,16 @@ section
 
 /-! ### Roots of unity modulo a valuation -/
 
-open Finset in
 /-- A ring homomorphism from an integral domain preserves primitivity of an `N`-th root of unity
 when `N` is nonzero in the target ring. -/
 lemma _root_.IsPrimitiveRoot.map_of_neZero_natCast {R S : Type*} [CommRing R] [IsDomain R]
     [CommRing S] [NeZero (N : S)] {x : R} (hx : IsPrimitiveRoot x N) (f : R →+* S) :
     IsPrimitiveRoot (f x) N := by
   refine ⟨by rw [← map_pow, hx.pow_eq_one, map_one], fun l hl ↦ ?_⟩
-  have h_dvd : orderOf (f x) ∣ N :=
-    orderOf_dvd_iff_pow_eq_one.mpr (by rw [← map_pow, hx.pow_eq_one, map_one])
-  have h_not_mem : ((N / orderOf (f x) : ℕ) : R) ∉ RingHom.ker f := fun h ↦
-    NeZero.ne (N : S) <| by
-      rw [← Nat.div_mul_cancel h_dvd, Nat.cast_mul,
-        show ((N / orderOf (f x) : ℕ) : S) = 0 from by simpa using h, zero_mul]
-  have h_pow : x ^ orderOf (f x) = 1 := TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem h_not_mem
-    (by rw [← pow_mul, Nat.mul_div_cancel' h_dvd, hx.pow_eq_one]) (by simp [pow_orderOf_eq_one])
-  exact (hx.dvd_of_pow_eq_one _ h_pow).trans (orderOf_dvd_iff_pow_eq_one.mpr hl)
+  have h_not_mem : (N : R) ∉ RingHom.ker f := by simpa using NeZero.ne (N : S)
+  have h_pow : x ^ l = 1 := TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem h_not_mem
+    (by rw [pow_right_comm, hx.pow_eq_one, one_pow]) (by simpa [sub_eq_zero] using hl)
+  exact hx.dvd_of_pow_eq_one l h_pow
 
 /-- An `N`-th root of unity `x` in `Ω` with `A.valuation (x - 1) < A.valuation N` is `1`. -/
 private lemma root_eq_one_of_val_sub_lt {x : Ω} (hx : x ^ N = 1)
