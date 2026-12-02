@@ -962,6 +962,8 @@ private lemma continuous_diagonal_zpow_prod_inv_mul {u : Φ → n → ℤ} {q : 
           h_circ.continuousAt)
   exact (continuous_pi fun _ ↦ h_d).prodMk h_weight
 
+namespace IsHolOfWeight
+
 /-- The mean over the circle `diag (s ^ o)` of a function of weight `u`. Let `o` be injective and
 `ε'` be `1` or `ε`, and let `F` on `(USign ε)^Φ`, the tuples in the unitary group of `diag ε`, be
 holomorphic of weight `u` for `o` and `ε'` (`IsHolOfWeight`), with each `u τ` `K`-dominant:
@@ -970,7 +972,7 @@ let `q` be analytic on a neighbourhood of the closed unit disc. Then the mean ov
 `F (diag (s ^ o) * g) * ((∏ τ, ∏ i, (s ^ o i) ^ u τ i)⁻¹ * q s)` is
 `q 0 * (∏ τ, weightMinors (u τ) (g τ)) * F 1`, where `weightMinors l g` is the product over all
 integers `t` of the principal minor of `g` on `{i | t ≤ l i}`, divided by `det g` when `t ≤ 0`. -/
-theorem IsHolOfWeight.circle_mean_weightMinors (ho : o.Injective) {u : Φ → n → ℤ}
+theorem circle_mean_weightMinors (ho : o.Injective) {u : Φ → n → ℤ}
     {F : (Φ → USign ε) → ℂ} {g : Φ → USign ε} (hF : IsHolOfWeight ε o u F ε')
     (hε : ε' = 1 ∨ ε' = ε) (hu : ∀ τ : Φ, IsKDominant ε' o (u τ))
     (hg : ∀ τ : Φ, (g τ : Matrix n n ℂ) ∈ blockDiagAlg ε')
@@ -1048,7 +1050,7 @@ theorem IsHolOfWeight.circle_mean_weightMinors (ho : o.Injective) {u : Φ → n 
 `w`, with `w` dominant within the blocks of `ε`. For `k` in `K = U(diag ε) ∩ U(n)`, the mean over
 the circle `θ ↦ diag (θ ^ o)` of the left translates of `F k * conj (weightMinors w k)` is
 `conj (weightMinors w k) * weightMinors w k * F 1`. -/
-private theorem IsHolOfWeight.integral_circle_mul_conj_weightMinors
+private theorem integral_circle_mul_conj_weightMinors
     {F : (Unit → USign ε) → ℂ} (ho : o.Injective) {w : HCParam ε} (hw : IsKDominant ε o w)
     (hF : IsHolOfWeight ε o (fun _ : Unit ↦ w) F ε) (k : maxCompactU ε) :
     ∫ θ : UnitAddCircle,
@@ -1089,7 +1091,7 @@ probability measure `haarK ε` of `K = U(diag ε) ∩ U(n)` is `w.kTypeNormSq * 
 `w.kTypeNormSq = ∫ ‖weightMinors w k‖ ^ 2`. A case of Schur's orthogonality relations for `K`:
 integration against `conj (weightMinors w) / w.kTypeNormSq` fixes the highest vectors of weight
 `w`. -/
-theorem IsHolOfWeight.integral_mul_conj_weightMinors {F : (Unit → USign ε) → ℂ} (ho : o.Injective)
+theorem integral_mul_conj_weightMinors {F : (Unit → USign ε) → ℂ} (ho : o.Injective)
     {w : HCParam ε} (hw : IsKDominant ε o w) (hF : IsHolOfWeight ε o (fun _ : Unit ↦ w) F ε)
     (F_cont : Continuous F) :
     ∫ k : maxCompactU ε, F (fun _ : Unit ↦ k) * conj (weightMinors w k) ∂haarK ε =
@@ -1117,5 +1119,7 @@ theorem IsHolOfWeight.integral_mul_conj_weightMinors {F : (Unit → USign ε) �
   rw [← integral_complex_ofReal]
   congr 1; ext k
   rw [Complex.conj_mul', Complex.ofReal_pow]
+
+end IsHolOfWeight
 
 end New

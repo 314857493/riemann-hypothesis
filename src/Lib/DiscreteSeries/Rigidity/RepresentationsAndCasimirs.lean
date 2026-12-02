@@ -124,21 +124,25 @@ vectors `β` with `o ⬝ᵥ β ≤ 0` for every integer vector `o` that strictly
 def HCParam.rootCone : Set (n → ℤ) :=
   {β : n → ℤ | ∀ o : n → ℤ, (∀ i j : n, l j < l i → o i < o j) → o ⬝ᵥ β ≤ 0}
 
+namespace GlModule
+
 /-- The maps c(g) : M → X form a coefficient map for ρ: for Y in Lie U(J), the derivative of
 t ↦ c(g exp tY)v is c(g exp tY)(ρ(Y)v). -/
-def GlModule.IsCoeffMap (c : U J → M →ₗ[ℂ] X) : Prop :=
+def IsCoeffMap (c : U J → M →ₗ[ℂ] X) : Prop :=
   ∀ (g : U J) (Y : unitaryLie J) (v : M) (t : ℝ),
     HasDerivAt (fun s : ℝ ↦ c (g * expU (s • Y)) v) (c (g * expU (t • Y)) (ρ Y v)) t
 
 /-- For a relation r on indices, the endomorphism Σ E_ab E_ba of a gl_n-module, summed over the
 pairs (a,b) with r(a,b). -/
-def GlModule.casimir (r : n → n → Prop) [DecidableRel r] : End ℂ M :=
+def casimir (r : n → n → Prop) [DecidableRel r] : End ℂ M :=
   ∑ a : n, ∑ b : n with r a b, ρ.E a b * ρ.E b a
 
 variable (ε) in
 /-- The Casimir operator of K: the endomorphism Σ E_ab E_ba of a gl_n-module, summed over the
 index pairs with ε_a = ε_b. -/
-abbrev GlModule.casimirK : End ℂ M := ρ.casimir fun a b ↦ ε a = ε b
+abbrev casimirK : End ℂ M := ρ.casimir fun a b ↦ ε a = ε b
+
+end GlModule
 
 end New
 

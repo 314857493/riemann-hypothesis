@@ -89,22 +89,28 @@ variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
   {S : Set (FinPlace E)} {P : FinPlace E → Polynomial ℂ}
   {P' : FinPlace (stepField χ) → Polynomial ℂ} {r' : GalRep ℓ (stepField χ) n}
 
+namespace QZChar
+
+variable (χ)
+
 /-- The subgroup Gal(Ω/L) ∩ ker χ of Gal(Ω/E), where L = `New.QZChar.stepField` χ: the elements
 killed by χ and by its symmetrisation. -/
-noncomputable abbrev QZChar.stepKer (χ : QZChar Gal(Ω/E)) : Subgroup Gal(Ω/E) :=
+noncomputable abbrev stepKer : Subgroup Gal(Ω/E) :=
   ker (symmetrize χ) ⊓ ker χ
 
-lemma QZChar.isOpen_stepKer (χ : QZChar Gal(Ω/E)) : (stepKer χ).IsOpen :=
+lemma isOpen_stepKer : (stepKer χ).IsOpen :=
   (isOpen_ker (symmetrize χ)).inter (isOpen_ker χ)
 
-lemma QZChar.stepKer_le_fixingSubgroup (χ : QZChar Gal(Ω/E)) :
+lemma stepKer_le_fixingSubgroup :
     stepKer χ ≤ (stepField χ).fixingSubgroup :=
   fun s hs x ↦ x.prop ⟨s, (mem_inf.1 hs).1⟩
 
 /-- The inclusion of Gal(Ω/L) ∩ ker χ in Gal(Ω/L), where L = `New.QZChar.stepField` χ. -/
-noncomputable def QZChar.stepKerInclusion (χ : QZChar Gal(Ω/E)) :
+noncomputable def stepKerInclusion :
     stepKer χ →* Gal(Ω/stepField χ) :=
   (stepField χ).fixingSubgroupEquiv.toMonoidHom.comp (inclusion (stepKer_le_fixingSubgroup χ))
+
+end QZChar
 
 /-- The local conditions at the valuation subring A of Ω pass from the representation r' of
 Gal(Ω/L), where L = `New.QZChar.stepField` χ, to the representation r of Gal(Ω/E). -/

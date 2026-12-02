@@ -293,9 +293,11 @@ class KummerChart extends chart : Chart where
   exists_smul_z (l : ℕ) :
     ∃ g : subgroup, toGp (g : Γ) • (chart.z : Ainf) = teichmuller p epsTilt ^ l * chart.z
 
+namespace KummerChart
+
 /-- The map `thetaPhiInv a` = θ ∘ φ^{−a} sends φ^a • r to θ(r), for r in A_inf and φ = (1, 1). -/
 @[simp]
-lemma KummerChart.thetaPhiInv_phi_pow [GroupOverGp p] (a : ℕ) (r : Ainf) :
+lemma thetaPhiInv_phi_pow [GroupOverGp p] (a : ℕ) (r : Ainf) :
     thetaPhiInv a (FrobGroup.φ ^ a • r) = theta r := by
   induction a with
   | zero => simp [thetaPhiInv]
@@ -304,19 +306,21 @@ lemma KummerChart.thetaPhiInv_phi_pow [GroupOverGp p] (a : ℕ) (r : Ainf) :
 variable {Γ} [k : KummerChart Γ]
 
 /-- The number d = 0 if the ramification index e of the chart is 1, and d = v_p(e) + 1 otherwise. -/
-def KummerChart.differentBound : ℕ := if k.e = 1 then 0 else padicValNat p k.e + 1
+def differentBound : ℕ := if k.e = 1 then 0 else padicValNat p k.e + 1
 
 /-- The Kummer chart is unramified: E = z + p and the ramification index e is 1. The third
 condition d = 0 follows from e = 1 by the definition of `New.Lift.KummerChart.differentBound`; it is
 recorded for convenience. -/
-def KummerChart.IsUnramified : Prop := k.E = k.z + p ∧ k.e = 1 ∧ k.differentBound = 0
+def IsUnramified : Prop := k.E = k.z + p ∧ k.e = 1 ∧ k.differentBound = 0
 
 /-- The chart of a Kummer chart belongs to the field fixed by j(Γ): every element of G_p that fixes
 Λ pointwise and fixes θ(z) lies in j(Γ). -/
-lemma KummerChart.chart_isChartOf : k.chart.IsChartOf Γ.overGp.toGp := by
+lemma chart_isChartOf : k.chart.IsChartOf Γ.overGp.toGp := by
   intro σ hσ
   obtain ⟨g, hg⟩ := k.isChartOf σ hσ
   exact ⟨g, hg⟩
+
+end KummerChart
 
 /-- Let Γ act on Q̄_p through j : Γ → G_p, and let c be a chart whose element ϖ^♭ of O^♭ has untilt
 π₀ ∈ Q̄_p. If j(Γ) is transitive on the n-th roots of π₀ for every n > 0, then for every l some

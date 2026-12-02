@@ -64,9 +64,11 @@ lemma norm_lie_coordProj_apply (X : Matrix n n ℂ) (i j : n) :
     ‖⁅coordProj p, X⁆ i j‖ = if p i ↔ p j then 0 else ‖X i j‖ := by
   by_cases hi : p i <;> by_cases hj : p j <;> simp [coordProj, Ring.lie_def, hi, hj]
 
+variable (p)
+
 /-- The squared Frobenius norm of the commutator with the coordinate projection is the sum of the
 squared Frobenius norms of the two off-diagonal blocks. -/
-private lemma norm_lie_coordProj_sq_eq_blocks (p : n → Prop) [DecidablePred p] (X : Matrix n n ℂ) :
+private lemma norm_lie_coordProj_sq_eq_blocks (X : Matrix n n ℂ) :
     ‖⁅coordProj p, X⁆‖ ^ 2 =
       ‖X.toBlock p (fun i ↦ ¬p i)‖ ^ 2 + ‖X.toBlock (fun i ↦ ¬p i) p‖ ^ 2 := by
   have hp (i : {i // p i}) : p i := i.property
@@ -76,8 +78,7 @@ private lemma norm_lie_coordProj_sq_eq_blocks (p : n → Prop) [DecidablePred p]
 
 /-- The two blocks of a unitary matrix on the columns indexed by `p` have total squared Frobenius
 norm equal to the number of those columns. -/
-private lemma norm_sq_add_norm_sq_block (p : n → Prop) [DecidablePred p]
-    {k : Matrix n n ℂ} (hk : kᴴ * k = 1) :
+private lemma norm_sq_add_norm_sq_block {k : Matrix n n ℂ} (hk : kᴴ * k = 1) :
     ‖k.toBlock p p‖ ^ 2 + ‖k.toBlock (fun i ↦ ¬p i) p‖ ^ 2 = Fintype.card {i // p i} := by
   have h : (k.toBlock p p)ᴴ * k.toBlock p p +
       (k.toBlock (fun i ↦ ¬p i) p)ᴴ * k.toBlock (fun i ↦ ¬p i) p = 1 :=
@@ -91,7 +92,7 @@ private lemma norm_sq_add_norm_sq_block (p : n → Prop) [DecidablePred p]
 /-- Size of one minor: let `k` be a unitary matrix, `S` the set of indices satisfying `p`, and
 `P = coordProj p` the diagonal projection to `S`. Then the principal minor of `k` on `S` satisfies
 `|det_S k|² ≤ exp (-‖[P, k]‖² / 2)`. -/
-theorem norm_principalMinor_sq_le_exp (p : n → Prop) [DecidablePred p] (hk : kᴴ * k = 1) :
+theorem norm_principalMinor_sq_le_exp (hk : kᴴ * k = 1) :
     ‖principalMinor k p‖ ^ 2 ≤ Real.exp (-(‖⁅coordProj p, k⁆‖ ^ 2 / 2)) := by
   -- Apply the column identity to the matrix and its adjoint to account for both crossing blocks.
   have hcol := norm_sq_add_norm_sq_block p hk
