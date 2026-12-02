@@ -312,16 +312,16 @@ end
 
 /-! ### The projective line formula over a valuation ring -/
 
-variable {ℓ : ℕ} (A : Type) [CommRing A] [InvertsPrime A ℓ] [PreValuationRing A]
+variable [InvertsPrime A ℓ] [PreValuationRing A]
 
+variable (A) in
 /-- If every non-zero element of A is a unit in every test g(d) (so every g(d) lies over the generic
 point of A) and `New.Variety.etaOneClass` vanishes at the residue field of A at its generic point
 (`residueTest (TestOver.ofSelf A) ⊥`, with A seen as a test over itself), then y · η = 0 over the
 points of ℙ¹ for every class y of M on the point; here y · η is the Leray–Hirsch map of (1,
 η) = `New.Variety.TorsionCoeff.lineBasis` at (y at `false`, 0). -/
-lemma lerayHirsch_lineBasis_single_false_eq_zero_of_etaOneClass_eq_zero {C : Type _} [Category C]
-    {g : C ⥤ TestOver A} (hg : ∀ d : C, ∀ a ≠ (0 : A), IsUnit (algebraMap A (g d).obj a))
-    (M : TorsionCoeff g)
+lemma lerayHirsch_lineBasis_single_false_eq_zero_of_etaOneClass_eq_zero
+    (hg : ∀ d : C, ∀ a ≠ (0 : A), IsUnit (algebraMap A (g d).obj a)) (M : TorsionCoeff g)
     (h_generic : etaOneClass (ℓ := ℓ) (residueTest (TestOver.ofSelf A) ⊥).right = 0)
     (y : TotalH (freeAb.obj (onePointFunctor C)) M.functor) :
     lerayHirsch M.lineBasis (freeAb (onePointFunctor C)) (Finsupp.single false y) = 0 := by
@@ -359,7 +359,6 @@ lemma lerayHirsch_lineBasis_single_false_eq_zero_of_etaOneClass_eq_zero {C : Typ
   exact (congrArg (fun x ↦ comp x T') (DirectSum.of _ 2).map_zero).trans
     (DFunLike.congr_fun comp.map_zero T')
 
-variable {A} in
 /-- If `New.Variety.etaOneClass` vanishes at a test k over A that is a field, then it vanishes at
 the residue field of A at its generic point. -/
 lemma etaOneClass_residueTest_bot_eq_zero {k : TestOver A} (k_field : IsField k.obj)
@@ -387,6 +386,7 @@ lemma etaOneClass_residueTest_bot_eq_zero {k : TestOver A} (k_field : IsField k.
   have h_specializes : (⊥ : PrimeSpectrum A) ⤳ Q := (PrimeSpectrum.le_iff_specializes ..).mp bot_le
   exact h_specializes.mem_open h_open h_eta_under
 
+variable (A) in
 -- Keeps unification from unfolding these two functors and the group structure of the Ext groups.
 seal locConstCoeff projLine addCommGroupH in
 /-- Let A be a valuation ring that is an absolutely integrally closed local domain (not a separate
@@ -398,7 +398,7 @@ y · η ≠ 0 over the points of ℙ¹, where η is the degree-2 class of
 family (1, η) = `lineBasis` at the family with y at the index `false` and 0 at the other index. Then
 the projective line formula holds for locally constant ℤ/ℓ-valued functions on tests over A: 1 and η
 form a basis of H(ℙ¹ × S) over H(S) for every S. -/
-lemma hasLineFormula_of_lerayHirsch_ne_zero {C : Type _} [Category C] {g : C ⥤ TestOver A}
+lemma hasLineFormula_of_lerayHirsch_ne_zero
     (hg : ∀ d : C, ∀ a ≠ (0 : A), IsUnit (algebraMap A (g d).obj a)) (M : TorsionCoeff g)
     (h_ne :
       ¬∀ y : TotalH (freeAb.obj (onePointFunctor C)) M.functor,
@@ -474,6 +474,7 @@ lemma hasLineFormula_of_lerayHirsch_ne_zero {C : Type _} [Category C] {g : C ⥤
   exact isLerayHirschBasis_lineBasis_of_basis Θ (fun i : b ↦ i.val.snd)
     ⟨⟨2, Θ.cupClass⟩, h_eta_mem h_eta_ne⟩ rfl h_basis_point h_basis_line
 
+variable (A) in
 /-- Let `A` be a valuation ring (`PreValuationRing A`) that is local and absolutely integrally
 closed, with ℓ invertible in it (`InvertsPrime A ℓ`), and that has an injective ring map to ℂ_ℓ. A
 test over `A` is a commutative `A`-algebra whose underlying ring is a test ring. Then the theory
