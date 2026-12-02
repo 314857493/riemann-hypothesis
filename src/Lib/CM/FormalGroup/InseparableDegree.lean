@@ -243,7 +243,7 @@ private lemma exists_norm_coeff_eq_one {α : ℂ} {ν : ℕ} (h_isog : C.IsIsoge
     have h_deg : monomialDeg (2 * ν - 2 * i, i, 0) = 2 * ν := by lia
     simpa only [h_deg] using C.hasIntegralValues_monomialSection (2 * ν - 2 * i, i, 0) _
       (C.isTorsion_t_div hα hα₀ hν)
-  obtain ⟨i, hi, h_le⟩ : ∃ i ∈ Finset.range (ν + 1),
+  obtain ⟨i, hi, _⟩ : ∃ i ∈ Finset.range (ν + 1),
       ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ ≤ ‖ιₚ (R.coeff i * m i)‖ :=
     IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty Finset.nonempty_range_add_one _
   have hi_le : i ≤ ν := Finset.mem_range_succ_iff.1 hi
@@ -333,7 +333,7 @@ of `C.translatedY`. -/
 lemma insepDegree_le {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : α ≠ 0) {ν : ℕ} (hν : α * conj α = ν) :
     C.insepDegree (p := p) α ≤ ν := by
   -- We have `x(α z) v ^ 2 = R(x)` with the unit `v = θ(α z) / θ ^ ν`; compare the orders.
-  obtain ⟨R, hR_int, ⟨i, hi_le, hi_unit⟩, hR⟩ :=
+  obtain ⟨R, hR_int, ⟨i, _, hi_unit⟩, hR⟩ :=
     C.exists_rescale_sigma_sq_eq (p := p) hα hα₀ hν
   obtain ⟨v, hv, hv₀, hθ⟩ := C.exists_rescale_theta_eq_pow_mul_of_mem_quadInt (p := p) hα hν
   set x : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedX

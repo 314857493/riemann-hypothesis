@@ -280,7 +280,6 @@ lemma hasSum_gammaPrime (d p : ℕ) [Fact d.Prime] [Fact p.Prime] :
     rw [← zero_div ((p : ℝ) ^ e), ← ite_div, ← one_sub_chiK_pow_div_two, div_pow, inv_pow]
     ring
   have h_value : gammaPrime d p = ((1 - (p : ℝ)⁻¹)⁻¹ - (1 - chiK d p / p : ℝ)⁻¹) / 2 := by
-    have h_sq : (p : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
     obtain ⟨rfl, h_zero⟩ | ⟨-, h_split | h_inert⟩ := chiK_cases d p
     · rw [gammaPrime_self, h_zero]
       grind

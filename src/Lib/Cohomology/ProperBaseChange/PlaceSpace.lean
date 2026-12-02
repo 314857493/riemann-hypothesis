@@ -65,9 +65,14 @@ structure IsProperOver (s : Z ⟶ reprBy D) where
     (∀ d : D, baseRingMap (B := of K) s z d ∈ O) →
       ∃ u : T ⟶ of O, Z.map (u ≫ ofHom O.subtype) a = z
 
+namespace IsProperOver
+
+variable (hs : IsProperOver s)
+include hs
+
 /-- Two points of a proper functor over `C` are equal if they become equal along a jointly
 injective family of ring maps `C ⟶ K j`. -/
-lemma IsProperOver.ext_of_jointly_injective (hs : IsProperOver s) {J : Sort*} {K : J → CommRingCat}
+lemma ext_of_jointly_injective {J : Sort*} {K : J → CommRingCat}
     (π : ∀ j : J, C ⟶ K j) (hπ : ∀ c : C, (∀ j : J, π j c = 0) → c = 0) {x y : Z.obj C}
     (h_eq : ∀ j : J, Z.map (π j) x = Z.map (π j) y) :
     x = y := by
@@ -80,9 +85,11 @@ lemma IsProperOver.ext_of_jointly_injective (hs : IsProperOver s) {J : Sort*} {K
 
 /-- For `Z` proper over `D` and a valuation subring `U` of a field `F`, the map `Z(U) → Z(F)` is
 injective. -/
-lemma IsProperOver.injective_map_valuationSubring (hs : IsProperOver s) (U : ValuationSubring F) :
+lemma injective_map_valuationSubring (U : ValuationSubring F) :
     (Z.map (ofHom U.subtype) ·).Injective := fun _ _ hxy ↦
   hs.ext_of_jointly_injective (fun _ : Unit ↦ ofHom U.subtype) (by simp) fun _ ↦ hxy
+
+end IsProperOver
 
 /-- For `α : D → P`, a place is a prime `q` of `P` together with a valuation ring `O` of the residue
 field `κ(q)` that contains the image of `D`. -/

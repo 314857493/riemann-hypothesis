@@ -264,7 +264,7 @@ lemma sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measure �
         refine setLIntegral_mono' (by measurability) fun y hy ↦ trace i d _ ?_ ?_
         · simp only [← pi_univ_Icc, mem_univ_pi] at hy ⊢
           intro j
-          by_cases hj : j ∈ s <;> simp_all [updateFinset, hε.le]
+          by_cases j ∈ s <;> simp_all [updateFinset, hε.le]
         · simp [updateFinset, hd_notMem]
       _ = .ofReal (2 / ε) * ((∫⋯∫⁻_s, (fun x ↦ ∫⁻ t, normSq i (update x d t) ∂μ d) ∂μ) 0 +
           .ofReal (card L * Λ ^ 2) *
