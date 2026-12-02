@@ -181,7 +181,7 @@ image of W(F_{p^f}) in A_inf pointwise. -/
 lemma fixes_roots_iff_fixesLambda (g : Gp p) :
     (∀ ζ : PadicAlgCl p, ζ ^ (p ^ f.val - 1) = 1 → g ζ = ζ) ↔ FixesLambda f g := by
   constructor
-  · intro h_roots c
+  · intro _ c
     -- `g` acts coefficientwise, and fixes each coefficient because it fixes its Teichmüller lift
     have h_teich (a : flatFq f) :
         g • algebraMap (WittFq f) Ainf (teichmuller p a) =
