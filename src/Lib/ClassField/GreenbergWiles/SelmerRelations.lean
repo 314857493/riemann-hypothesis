@@ -377,16 +377,21 @@ lemma exists_three_values {m : ℕ} [NeZero m] [Module (ZMod m) M] {q : ℕ}
   simp [P_val, f, χ, Pi.single_apply, apply_ite (M.ρ _), ite_and, ← mk_inv, ← mk_one, out_act,
     ZMod.map_smul, sub_smul]
 
+section TrivializedRelations
+
+variable (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, M.ρ g = 1)
+  (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v)
+  (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
+  (hL : ∀ v ∈ S, (coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ).range ≤ L v)
+  (hcM : ∀ {c : Gal(Ω/K)}, IsComplexConj c → M.ρ c = 1)
+include hu hA hL hcM
+
 /-- Let `M` be unramified outside `S`, let complex conjugations act trivially on `M`, let `A v` lie
 over `v`, and let `L v` contain the local coboundaries for `v ∈ S`. If `q` lies in every prime of
 `S`, the part `P.2` of a cocycle `P` trivialised above `q` and infinity and zero on the inertia set
 `I` of `s` is a Selmer cocycle (in `L v` at each `v ∈ S`, zero at complex conjugations) that may
 ramify at the split primes of `s`. -/
-lemma trivialized_mem_selmer (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, M.ρ g = 1)
-    (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v)
-    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
-    (hL : ∀ v ∈ S, (coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ).range ≤ L v)
-    (hcM : ∀ {c : Gal(Ω/K)}, IsComplexConj c → M.ρ c = 1) {m : ℕ} [NeZero m] {q : ℕ}
+lemma trivialized_mem_selmer {m : ℕ} [NeZero m] {q : ℕ}
     {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)}
     {J : Type} (s : SplitPlaces m q I U J) (hS : ∀ v ∈ S, ↑q ∈ v.asIdeal)
     {P : (PlaceAboveLevel q → M) × (Gal(Ω/K) → M)}
@@ -421,11 +426,7 @@ Then the number of families `n` of maps into `QZ` (ℚ/ℤ) with `∑ i, n i (x 
 Selmer cocycles `x` that may ramify at the `s.v i`, times `#M` and the orders of the groups of local
 cocycles in `L v`, `v ∈ S`, is at least `#M ^ (#S + #(infinite places of K))` times the number of
 Selmer cocycles without extra ramification. -/
-lemma card_relations_ge (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, M.ρ g = 1)
-    (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v)
-    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
-    (hL : ∀ v ∈ S, (coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ).range ≤ L v)
-    (hcM : ∀ {c : Gal(Ω/K)}, IsComplexConj c → M.ρ c = 1) {m : ℕ} [NeZero m] [Finite M]
+lemma card_relations_ge {m : ℕ} [NeZero m] [Finite M]
     {q : ℕ} {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)}
     {ι : Type} [NeZero q] [Fintype ι] (s : SplitPlaces m q I U ι) (γ : ι → Gal(Ω/K))
     (hS : ∀ v ∈ S, ↑q ∈ v.asIdeal) (h_few : M.HasFewCocycles (PlaceAboveLevel q) I (card ι + 1))
@@ -468,5 +469,7 @@ lemma card_relations_ge (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
         gcongr
     _ ≤ ann * (Nat.card M ^ (card ι + 1) * loc) := by gcongr
     _ = Nat.card M ^ card ι * (ann * Nat.card M * loc) := by ring
+
+end TrivializedRelations
 
 end New.selmerZ1
