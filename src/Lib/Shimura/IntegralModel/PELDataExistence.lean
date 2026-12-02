@@ -414,7 +414,7 @@ private lemma map_dualOfIntegral_le_torsionBySet {E : Type} [Field E] [NumberFie
 
 /-- A purely imaginary `ξ` (`star ξ = -ξ`) has real part `0` under every embedding `Φ v` of the
 CM type. -/
-private lemma re_Φ_eq_zero_of_star_eq_neg {E : Type} [Field E] [CMBase E] {ξ : E}
+private lemma re_Φ_eq_zero_of_star_eq_neg {E : Type} [Field E] [CMType E] {ξ : E}
     (hξ_star : star ξ = -ξ) (v : InfinitePlace E) : (Φ v ξ).re = 0 := by
   have h_conj : (Φ v (star ξ)).re = (Φ v (-ξ)).re := by rw [hξ_star]
   exact self_eq_neg.mp (by simpa using h_conj)
