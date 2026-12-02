@@ -265,7 +265,7 @@ The prime number theorem in this table is known (Montgomery and Vaughan, Multipl
 | Commutativity of the spherical Hecke algebra of GL_n | `Lib/General/LinearAlgebra/IntegralLattices` | `Lib/Weil/Unramified/SplitHecke` | J. Tits, Reductive groups over local fields, Corvallis 1979, 3.3.3; T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963) |
 | Auerbach's lemma, here for a compact family of linear forms | `Lib/General/LinearAlgebra/MatrixNormBounds` |  |  |
 | Fibre measures | `Lib/General/Measure/FibreMeasure` |  | Weil, Sur la formule de Siegel dans la théorie des groupes classiques, no. 6 |
-| Dirichlet's S-unit theorem and an explicit class number bound from Minkowski's bound | `Lib/General/NumberTheory/SUnitsAndClassNumber` |  |  |
+| Dirichlet's S-unit theorem | `Lib/General/NumberTheory/SUnitsAndClassNumber` |  |  |
 | Teichmüller representatives as limits of powers | `Lib/General/NumberTheory/PadicLimitsValuation` |  | Serre, Local Fields, Chapter II |
 | Gauss norms and Gauss's lemma for polynomials over the integral elements of ℚ̄_ℓ | `Lib/General/NumberTheory/GaussValuation` |  | Bosch, Güntzer, Remmert, Non-Archimedean Analysis |
 | The Satake parameters of unitary unramified representations of GL_N come in chains | `Lib/LocalGL/SphericalChainLemma` |  | Tadić, Classification of unitary representations in irreducible representations of general linear group (non-archimedean case), Ann. ENS 19 (1986); Bernstein, P-invariant distributions on GL(N), LNM 1041 (1983) for the inequality at the ends of segments |

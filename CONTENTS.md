@@ -926,7 +926,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/NumberTheory/FrobeniusOrbits` (146): Frobenius orbits of roots over finite fields and residue fields at self-conjugate places
 - `Lib/General/NumberTheory/EmbeddingsAndDifferent` (158): Embeddings, differents and the maximal real subfield of a CM field
 - `Lib/General/NumberTheory/ImaginaryQuadraticField` (341): The imaginary quadratic field ℚ(√−d): characters, Frobenius and splitting of primes
-- `Lib/General/NumberTheory/SUnitsAndClassNumber` (157): Principal ideal powers, S-units and a class number bound
+- `Lib/General/NumberTheory/SUnitsAndClassNumber` (157): Principal ideal powers and S-units
 - `Lib/General/NumberTheory/CMFields` (115): Criteria for CM fields
 - `Lib/General/NumberTheory/CoefficientRings` (119): Coefficient rings of ℓ-adic lattices, and length versus cardinality of modules
 - `Lib/General/NumberTheory/LatticeCovolumes` (532): Lattice indices, primitive matrices, Jacobi's identity and covolumes of fundamental domains
