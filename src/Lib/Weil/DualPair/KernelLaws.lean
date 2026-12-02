@@ -164,6 +164,17 @@ lemma pairWeil_modDatum_stdLevel (k : stdLevel E n) (k' : stdLevel E n')
     pairWeil_schrodingerOp_of_mem 𝔪.isConjDisjoint_places k.property k'.property, h_vac, map_smul,
     map_smul, h_lift, modDatum]
 
+/-- Right translation of `modKernel S T a b 𝔪 Ψ P` by integral finite `k`, `k'` scales `Ψ` by
+`a (det k') * b (det k)⁻¹` and acts on its argument by `x ↦ k'⁻¹ x k` modulo `𝔪`. -/
+lemma modKernel_mul_stdLevel (k : stdLevel E n) (k' : stdLevel E n')
+    (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
+    (g : G E s) (h : G E s') :
+    modKernel S T a b 𝔪 Ψ P (g * (1, k.val)) (h * (1, k'.val)) =
+      modKernel S T a b 𝔪 ((a.val (detFin s' k'.val) * (b.val (detFin s k.val))⁻¹).val •
+        fun x ↦ Ψ ((𝔪.reductionGL k')⁻¹.val * x * (𝔪.reductionGL k).val)) P g h := by
+  rw [modKernel, modKernel, ← Prod.mk_mul_mk, pairTheta_mul, pairWeil_modDatum_stdLevel]
+  simp [modDatum, Pi.smul_comp]
+
 /-- Let `modKernel S T a b 𝔪 Ψ P` be the theta kernel (g, h) ↦ θ(ω_{a,b}(g, h) f) on the adelic
 unitary groups of `S` and `T`, where the datum f is built from a function `Ψ` on n′ × n matrices
 modulo `𝔪` and the Fock vector of the polynomial `P`. For `k` in the stabiliser of Ô^n in the finite
@@ -174,14 +185,7 @@ lemma modKernel_mul_stdLevel_left (k : stdLevel E n) (Ψ : Matrix n' n 𝔪.Resi
     modKernel S T a b 𝔪 Ψ P (g * (1, k.val)) h =
       modKernel S T a b 𝔪 ((b.val (detFin s k.val) : ℂ)⁻¹ •
         fun x : Matrix n' n 𝔪.ResidueRing ↦ Ψ (x * (𝔪.reductionGL k).val)) P g h := by
-  -- The pair `((1, k), 1)` acts on the datum of `Ψ` as stated.
-  have h_act (v : Heisenberg.IsVacuum.Model (realHeisenberg (realSigns E (homSigns s s')))) :
-      pairWeil S T a b ((1, k.val), 1) (modDatum S T 𝔪 Ψ v) = modDatum S T 𝔪
-        ((b.val (detFin s k.val) : ℂ)⁻¹ • fun x ↦ Ψ (x * (𝔪.reductionGL k).val)) v := by
-    simpa [Prod.mk_one_one, modDatum, Pi.smul_comp] using pairWeil_modDatum_stdLevel S T a b 𝔪 k 1 Ψ
-      v
-  rw [modKernel, modKernel, ← h_act, ← pairTheta_mul]
-  simp
+  simpa [Prod.mk_one_one] using modKernel_mul_stdLevel S T a b 𝔪 k 1 Ψ P g h
 
 /-- Let `modKernel S T a b 𝔪 Ψ P` be the theta kernel (g, h) ↦ θ(ω_{a,b}(g, h) f) on the adelic
 unitary groups of `S` and `T`, where the datum f is built from a function `Ψ` on n′ × n matrices
@@ -193,14 +197,7 @@ lemma modKernel_mul_stdLevel_right (k : stdLevel E n') (Ψ : Matrix n' n 𝔪.Re
     modKernel S T a b 𝔪 Ψ P g (x, h * k.val) =
       modKernel S T a b 𝔪 ((a.val (detFin s' k.val) : ℂ) •
         fun y : Matrix n' n 𝔪.ResidueRing ↦ Ψ ((𝔪.reductionGL k)⁻¹.val * y)) P g (x, h) := by
-  -- The pair `(1, (1, k))` acts on the datum of `Ψ` as stated.
-  have h_act (v : Heisenberg.IsVacuum.Model (realHeisenberg (realSigns E (homSigns s s')))) :
-      pairWeil S T a b (1, 1, k.val) (modDatum S T 𝔪 Ψ v) = modDatum S T 𝔪
-        ((a.val (detFin s' k.val) : ℂ) • fun y ↦ Ψ ((𝔪.reductionGL k)⁻¹.val * y)) v := by
-    simpa [Prod.mk_one_one, modDatum, Pi.smul_comp] using pairWeil_modDatum_stdLevel S T a b 𝔪 1 k Ψ
-      v
-  rw [modKernel, modKernel, ← h_act, ← pairTheta_mul]
-  simp
+  simpa [Prod.mk_one_one] using modKernel_mul_stdLevel S T a b 𝔪 1 k Ψ P g (x, h)
 
 omit [DecidableEq n] [DecidableEq n₁] [DecidableEq n₂] [WeilData E] in
 /-- Along a splitting `e` of the coordinates, the lift `liftFn` to finite adelic vectors (Φ of the
@@ -387,6 +384,34 @@ lemma exists_conj_modKernel_eq_mul_modKernel_neg :
 
 variable {S T a b 𝔪}
 
+omit [WeilData E] in
+/-- For a CM field `E`, moduli `𝔪` and `𝔪'` with `𝔪'.ideal ≤ 𝔪.ideal`, a set `R` of finite places
+such that `𝔪.places ∪ R = 𝔪'.places`, a finite index type `ι`, and a function `Ψ` on `ι`-tuples
+over `𝔪.ResidueRing`, multiplying `𝔪.liftFn Ψ` by the box indicator `boxIndicator ι R` gives the
+lift at `𝔪'` of `Ψ` composed with the reduction map `factor h`. -/
+private lemma liftFn_mul_boxIndicator {ι : Type _} [Fintype ι] {𝔪' : Modulus E}
+    (h : 𝔪'.ideal ≤ 𝔪.ideal) {R : Set (FinPlace E)}
+    (h_union : 𝔪.places ∪ R = 𝔪'.places) (Ψ : (ι → 𝔪.ResidueRing) → ℂ) :
+    𝔪.liftFn Ψ * boxIndicator ι R =
+      𝔪'.liftFn fun x : ι → 𝔪'.ResidueRing ↦ Ψ (factor h ∘ x) := by
+  have h_sub : 𝔪.places ⊆ 𝔪'.places := h_union ▸ Set.subset_union_left
+  funext x
+  have h_int : (∀ i : ι, idem 𝔪'.places * x i ∈ Ô E) ↔
+      (∀ i : ι, idem 𝔪.places * x i ∈ Ô E) ∧ x ∈ integralBox ι R := by
+    simp [← h_union, idem_mul_mem_Ô, mem_integralBox, or_imp, forall_and]
+  simp only [Pi.mul_apply, liftFn_apply, boxIndicator_apply]
+  by_cases hx : ∀ i : ι, idem 𝔪'.places * x i ∈ Ô E
+  · obtain ⟨hx_old, hx_new⟩ := h_int.1 hx
+    -- The parts of `x` at the two sets of places agree modulo `𝔪`.
+    have h_red (i : ι) : 𝔪.reduction ⟨idem 𝔪.places * x i, hx_old i⟩ =
+        factor h (𝔪'.reduction ⟨idem 𝔪'.places * x i, hx i⟩) := by
+      simpa using 𝔪.reduction_congr fun w hw ↦ by simp [hw, h_sub hw]
+    simp [dite_eq_left hx, dite_eq_left hx_old, ite_eq_left hx_new, h_red, Function.comp_def]
+  · -- Either `x` is not integral at `𝔪.places`, or it lies outside the box at `R`.
+    obtain hx_old | hx_new := not_and_or.1 (mt h_int.2 hx)
+    · rw [dite_eq_right hx, dite_eq_right hx_old, zero_mul]
+    · rw [dite_eq_right hx, ite_eq_right hx_new, mul_zero]
+
 /-- If the ideal 𝔪′ is contained in 𝔪, the datum modulo 𝔪′ given by the pullback of Ψ under
 reduction to O_E/𝔪 and by the real Fock vector v equals the datum modulo 𝔪 given by Ψ and v. -/
 lemma modDatum_factor {𝔪' : Modulus E} (h : 𝔪'.ideal ≤ 𝔪.ideal) (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ)
@@ -403,24 +428,8 @@ lemma modDatum_factor {𝔪' : Modulus E} (h : 𝔪'.ideal ≤ 𝔪.ideal) (Ψ :
   have h_diff : R.IsConjDisjoint :=
     𝔪'.isConjDisjoint_places.mono Set.sdiff_subset (Set.preimage_mono Set.sdiff_subset)
   have h_lift : 𝔪.liftFn (Ψ ∘ vecToMatrix) * boxIndicator (n' × n) R =
-      𝔪'.liftFn ((fun X : Matrix n' n 𝔪'.ResidueRing ↦ Ψ (X.map (factor h))) ∘ vecToMatrix) := by
-    funext x
-    have h_int : (∀ i : n' × n, idem 𝔪'.places * x i ∈ Ô E) ↔
-        (∀ i : n' × n, idem 𝔪.places * x i ∈ Ô E) ∧ x ∈ integralBox (n' × n) R := by
-      simp [← h_union, idem_mul_mem_Ô, mem_integralBox, or_imp, forall_and]
-    simp only [Pi.mul_apply, liftFn_apply, boxIndicator_apply]
-    by_cases hx : ∀ i : n' × n, idem 𝔪'.places * x i ∈ Ô E
-    · obtain ⟨hx_old, hx_new⟩ := h_int.1 hx
-      -- The parts of `x` at the two sets of places agree modulo `𝔪`.
-      have h_red (i : n' × n) : 𝔪.reduction ⟨idem 𝔪.places * x i, hx_old i⟩ =
-          factor h (𝔪'.reduction ⟨idem 𝔪'.places * x i, hx i⟩) := by
-        simpa using 𝔪.reduction_congr fun w hw ↦ by simp [hw, h_sub hw]
-      simp [dite_eq_left hx, dite_eq_left hx_old, ite_eq_left hx_new, h_red, vecToMatrix,
-        Matrix.map]
-    · -- Either `x` is not integral at `𝔪.places`, or it lies outside the box at `R`.
-      obtain hx_old | hx_new := not_and_or.1 (mt h_int.2 hx)
-      · rw [dite_eq_right hx, dite_eq_right hx_old, zero_mul]
-      · rw [dite_eq_right hx, ite_eq_right hx_new, mul_zero]
+      𝔪'.liftFn ((fun X : Matrix n' n 𝔪'.ResidueRing ↦ Ψ (X.map (factor h))) ∘ vecToMatrix) :=
+    liftFn_mul_boxIndicator h h_union (Ψ ∘ vecToMatrix)
   rw [modDatum, modDatum, ← h_lift, ← h_union,
     schrodingerOp_union _ h_conj disjoint_sdiff_self_right,
     schrodingerOp_boxIndicator h_diff, projOn_vacElem]

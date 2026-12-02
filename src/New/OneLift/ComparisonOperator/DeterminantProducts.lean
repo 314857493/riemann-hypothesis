@@ -69,19 +69,20 @@ lemma New.exists_det_fromCols_eq_mul_det (e : L ≃ a ⊕ N) (Z : Matrix L N ℂ
 
 namespace New.Rows
 
-/-- The substitution `x_τ ↦ c_τᵀ x_τ g_τᵀ` on complex polynomials in the entries of `N × L`
-matrices `x_τ`. -/
-abbrev twoSidedSubst (c : Φ → Matrix N N ℂ) (g : Φ → Matrix L L ℂ) :
-    MvPolynomial (Φ × N × L) ℂ →ₐ[ℂ] MvPolynomial (Φ × N × L) ℂ :=
-  aeval (R := ℂ) fun ((τ, a, b) : Φ × N × L) ↦
-    ∑ i : N, ∑ j : L, (c τ i a * g τ b j) • X (R := ℂ) (τ, i, j)
+/-- The substitution `x_τ ↦ c_τᵀ x_τ g_τᵀ` on polynomials, with coefficients in a commutative
+semiring `A`, in the entries of `N × L` matrices `x_τ`. -/
+abbrev twoSidedSubst {A : Type*} [CommSemiring A] (c : Φ → Matrix N N A) (g : Φ → Matrix L L A) :
+    MvPolynomial (Φ × N × L) A →ₐ[A] MvPolynomial (Φ × N × L) A :=
+  aeval (R := A) fun ((τ, a, b) : Φ × N × L) ↦
+    ∑ i : N, ∑ j : L, (c τ i a * g τ b j) • X (R := A) (τ, i, j)
 
-/-- Rewrites a polynomial in matrix entries `x_{τ,i,j}` as a polynomial in the first `p` columns,
-with coefficients polynomials in the entries of the columns indexed by `L`. -/
-def inFirstCols {p : ℕ} :
-    MvPolynomial (Φ × N × (Fin p ⊕ L)) ℂ →ₐ[ℂ]
-      MatrixPoly ((_ : Φ) × N) (MvPolynomial (Φ × N × L) ℂ) :=
-  aeval (R := ℂ) fun ((τ, a, b) : Φ × N × (Fin p ⊕ L)) ↦
+/-- Rewrites a polynomial in matrix entries `x_{τ,i,j}` over a commutative ring `A` as a polynomial
+in the first `p` columns, with coefficients polynomials in the entries of the columns indexed by
+`L`. -/
+def inFirstCols {A : Type} [CommRing A] {p : ℕ} :
+    MvPolynomial (Φ × N × (Fin p ⊕ L)) A →ₐ[A]
+      MatrixPoly ((_ : Φ) × N) (MvPolynomial (Φ × N × L) A) :=
+  aeval (R := A) fun ((τ, a, b) : Φ × N × (Fin p ⊕ L)) ↦
     Sum.elim (fun i : Fin p ↦ X ⟨⟨τ, a⟩, i.val⟩) (fun l : L ↦ C (X (τ, a, l))) b
 
 /-- The product over `τ` and `k` of the determinants of `M τ k` stacked over the variable matrix
@@ -163,7 +164,7 @@ lemma twoSidedSubst_firstColsCoord {p : ℕ} [Fintype Φ] (c : Φ → Matrix N N
       twoSidedSubst c g (fockPairing R G (v l')) = fockPairing R (map φ G) (v l') := by
     simpa [φ, v] using map_fockPairing φ G (v l')
   have h_schur : rowSubst (fun τ ↦ (c τ).map C) (v l) = ∑ l', (C (schur κ c l l') : R) • v l' := by
-    simp [R, v, ← sum_schur_smul_nablaBasis, detPow, schur_map]
+    simp [R, v, ← sum_schur_smul_nablaBasis, schur_map]
   have h_adjoint : fockPairing R (inFirstCols (s • F)) (v l) =
       ∑ l', schur κ c l l' • fockPairing R (map φ (inFirstCols F')) (v l') := by
     rw [← h_subst, ← inFirstCols.comp_apply, h_split]

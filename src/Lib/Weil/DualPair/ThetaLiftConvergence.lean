@@ -80,14 +80,14 @@ lemma exists_norm_le_of_isCompact {K : Set (G E s × G E t)} (hK : IsCompact K) 
   ContRepresentation.exists_norm_le_of_isCompact (π := .ofMonoidHom Θ.ω)
     (fun _ ↦ Θ.continuous.comp₂ continuous_id continuous_const) hK
 
-/-- One step of reduction: for `g` an adelic point of the unitary group of `V`, there is an
-archimedean point `y` with operator norm at most `2` at every infinite place such that the height of
-`g (y,1)⁻¹` is at most half the height of `g`, or at most `2`. Height is 1/λ, where λ is the first
-minimum, cut off at 1, of `V` moved by `g`. -/
-theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G E t) :
-    ∃ y : GInf E t, (∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2) ∧
-      V.height (g * (y, 1)⁻¹) ≤ max (V.height g / 2) 2 := by
-  -- The point `y` doubles the lattice vectors of length below `1` and at most halves the others.
+/-- There is an archimedean unitary element `y` of operator norm at most `2` at each place such
+that moving from `g` to `g (y, 1)⁻¹` doubles the coordinates of every lattice vector of length
+below `1` at `g`. These vectors span a totally isotropic subspace, so a single dilation works for
+all of them. -/
+private lemma exists_short_vector_dilation (V : Space E n' t) (g : G E t) :
+    ∃ y : GInf E t, (∀ w : InfinitePlace E, ‖((y w : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2) ∧
+      ∀ ξ ∈ (V.move g).baseLattice, ‖(V.move g).archCoords ξ‖ < 1 →
+        (V.move (g * (y⁻¹, 1))).archCoords ξ = (2 : ℂ) • (V.move g).archCoords ξ := by
   let W : Space E n' t := V.move g
   -- The lattice vectors of length below `1` are orthogonal to one another, so they span an
   -- isotropic space.
@@ -108,8 +108,29 @@ theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G 
   have y_norm (w : InfinitePlace E) : ‖((y w : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
     grw [norm_le_norm_add_const_of_dist_le (y_near w), (IsStarProjection.one _).norm_le,
       one_add_one_eq_two]
-  -- At `g y⁻¹` the lattice is no larger, and a vector has at least half its length at `g`, and
-  -- twice it if that is below `1`.
+  let W' : Space E n' t := V.move (g * (y⁻¹, 1))
+  refine ⟨y, y_norm, fun ξ hξ hξ_short ↦ ?_⟩
+  have h_vec : W'.vecAtPoint ξ = adeleMatrix ((y, 1) : G E t) *ᵥ W.vecAtPoint ξ := by
+    simp [W, W', vecAtPoint_move, adeleMatrix_mul]
+  ext ⟨w, i⟩
+  calc W'.archCoords ξ (w, i) = evalInf w ((adeleMatrix ((y, 1) : G E t) *ᵥ W.vecAtPoint ξ) i) :=
+      congrArg (fun v : n' → 𝔸 E ↦ evalInf w (v i)) h_vec
+    _ = (((y w : GL n' ℂ) : Matrix n' n' ℂ) * A w) i ⟨ξ, hξ, hξ_short⟩ :=
+      (evalInf w).map_mulVec _ _ i
+    _ = ((2 : ℂ) • W.archCoords ξ) (w, i) := by
+      rw [y_dil]
+      rfl
+
+/-- One step of reduction: for `g` an adelic point of the unitary group of `V`, there is an
+archimedean point `y` with operator norm at most `2` at every infinite place such that the height of
+`g (y,1)⁻¹` is at most half the height of `g`, or at most `2`. Height is 1/λ, where λ is the first
+minimum, cut off at 1, of `V` moved by `g`. -/
+theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G E t) :
+    ∃ y : GInf E t, (∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2) ∧
+      V.height (g * (y, 1)⁻¹) ≤ max (V.height g / 2) 2 := by
+  obtain ⟨y, y_norm, h_double⟩ := exists_short_vector_dilation V g
+  let W : Space E n' t := V.move g
+  -- At `g y⁻¹` the lattice is no larger, and every vector keeps at least half its length at `g`.
   let W' : Space E n' t := V.move (g * (y⁻¹, 1))
   have h_half (ξ : n' → E) : (ξ ∈ W'.baseLattice → ξ ∈ W.baseLattice) ∧
       ‖W.archCoords ξ‖ ≤ 2 * ‖W'.archCoords ξ‖ := by
@@ -122,25 +143,13 @@ theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G 
       simp [W, W', -inv_mk, vecAtPoint_move, adeleMatrix]
     simpa [ite_mem, Matrix.one_apply] using
       W.mem_and_norm_le_of_vecAtPoint ξ W' ξ (adeleMatrix (y⁻¹, 1)) 1 h_norm h_crd
-  have h_double (ξ : n' → E) (hξ : ξ ∈ W.baseLattice) (hξ_short : ‖W.archCoords ξ‖ < 1) :
-      W'.archCoords ξ = (2 : ℂ) • W.archCoords ξ := by
-    have h_vec : W'.vecAtPoint ξ = adeleMatrix ((y, 1) : G E t) *ᵥ W.vecAtPoint ξ := by
-      simp [W, W', vecAtPoint_move, adeleMatrix_mul]
-    ext ⟨w, i⟩
-    calc W'.archCoords ξ (w, i) = evalInf w ((adeleMatrix ((y, 1) : G E t) *ᵥ W.vecAtPoint ξ) i) :=
-        congrArg (fun v : n' → 𝔸 E ↦ evalInf w (v i)) h_vec
-      _ = (((y w : GL n' ℂ) : Matrix n' n' ℂ) * A w) i ⟨ξ, hξ, hξ_short⟩ :=
-        (evalInf w).map_mulVec _ _ i
-      _ = ((2 : ℂ) • W.archCoords ξ) (w, i) := by
-        rw [y_dil]
-        rfl
   have h_min : min (2 * W.firstMinimum) 2⁻¹ ≤ W'.firstMinimum := by
     refine le_firstMinimum_iff.mpr ⟨min_le_of_right_le (by norm_num), fun ξ hξ hξ_ne ↦ ?_⟩
     obtain ⟨h_lattice, h_le⟩ := h_half ξ
     by_cases hξ_short : ‖W.archCoords ξ‖ < 1
     · -- A short vector has twice its length at `g y⁻¹`.
       have h_norm_eq : ‖W'.archCoords ξ‖ = 2 * ‖W.archCoords ξ‖ := by
-        simp [h_double ξ (h_lattice hξ) hξ_short, norm_smul]
+        simpa [norm_smul] using congrArg norm (h_double ξ (h_lattice hξ) hξ_short)
       exact min_le_of_left_le (by linarith [firstMinimum_le (h_lattice hξ) hξ_ne])
     · -- A long vector keeps at least half its length.
       exact min_le_of_right_le (by linarith)
@@ -151,6 +160,32 @@ theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G 
     _ ≤ max (V.height g / 2) 2 := by
       rcases min_choice (2 * W.firstMinimum) 2⁻¹ with h_eq | h_eq <;>
         simp [h_eq, height, W, div_eq_mul_inv]
+
+/-- Let `Ω` contain a rational translate `γ g` of every `g` of height at most `2`. Then every `g`
+of height at most `2 ^ (k + 1)` has a rational `γ` and a list `l` of `k` real points of norm at
+most `2` with `γ g x⁻¹ ∈ Ω` for the product `x` of `l`, and `x` has operator norm at most `2 ^ k`
+at every infinite place. -/
+private lemma exists_reduction_of_height_le_two_pow {Ω : Set (G E t)}
+    (h_mahler : ∀ g : G E t, V.height g ≤ 2 → ∃ γ ∈ V.Γ, γ * g ∈ Ω) (k : ℕ) (g : G E t)
+    (hg : V.height g ≤ 2 ^ (k + 1)) :
+    ∃ γ ∈ V.Γ, ∃ l : List (GInf E t), l.length = k ∧ γ * g * (l.prod, 1)⁻¹ ∈ Ω ∧
+      (∀ τ : InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 ^ k) ∧
+      ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
+  induction k generalizing g with
+  | zero =>
+    obtain ⟨γ, hγ, h_mem⟩ := h_mahler g (by simpa using hg)
+    refine ⟨γ, hγ, [], rfl, by simpa [mul_def] using h_mem, fun τ ↦ ?_, by simp⟩
+    simpa using (IsStarProjection.one _).norm_le
+  | succ k ih =>
+    -- One halving step by `y`, then the induction hypothesis at `g y⁻¹`.
+    obtain ⟨y, hy_norm, hy_height⟩ := V.exists_height_mul_inv_le_max g
+    have h_height : V.height (g * (y, 1)⁻¹) ≤ 2 ^ (k + 1) :=
+      hy_height.trans (max_le (by linarith [pow_succ (2 : ℝ) (k + 1)])
+        (le_self_pow₀ one_le_two k.succ_ne_zero))
+    obtain ⟨γ, hγ, l, rfl, h_mem, hl_norm, hl_factors⟩ := ih _ h_height
+    refine ⟨γ, hγ, l ++ [y], by simp, by simpa [mul_assoc] using h_mem, fun τ ↦ ?_, ?_⟩
+    · simpa [pow_succ] using norm_mul_le_of_le (hl_norm τ) (hy_norm τ)
+    · simpa [or_imp, forall_and] using ⟨hl_factors, hy_norm⟩
 
 /-- Reduction theory with a height bound: there is a compact set `Ω` such that every `g` has a
 rational `γ` and a real point `x` with `γ g x⁻¹ ∈ Ω` and operator norm at most the height of `g`
@@ -169,22 +204,8 @@ theorem _root_.New.Space.exists_reduction_norm_le_height (V : Space E n' t) :
   have h_reduce (k : ℕ) (g : G E t) (hg : V.height g ≤ 2 ^ (k + 1)) :
       ∃ γ ∈ V.Γ, ∃ l : List (GInf E t), l.length = k ∧ γ * g * (l.prod, 1)⁻¹ ∈ Ω ∧
         (∀ τ : InfinitePlace E, ‖((l.prod τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 ^ k) ∧
-        ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
-    induction k generalizing g with
-    | zero =>
-      obtain ⟨γ, hγ, h_mem⟩ := h_mahler g (by simpa using hg)
-      refine ⟨γ, hγ, [], rfl, by simpa [mul_def] using h_mem, fun τ ↦ ?_, by simp⟩
-      simpa using (IsStarProjection.one _).norm_le
-    | succ k ih =>
-      -- One halving step by `y`, then the induction hypothesis at `g y⁻¹`.
-      obtain ⟨y, hy_norm, hy_height⟩ := V.exists_height_mul_inv_le_max g
-      have h_height : V.height (g * (y, 1)⁻¹) ≤ 2 ^ (k + 1) :=
-        hy_height.trans (max_le (by linarith [pow_succ (2 : ℝ) (k + 1)])
-          (le_self_pow₀ one_le_two k.succ_ne_zero))
-      obtain ⟨γ, hγ, l, rfl, h_mem, hl_norm, hl_factors⟩ := ih _ h_height
-      refine ⟨γ, hγ, l ++ [y], by simp, by simpa [mul_assoc] using h_mem, fun τ ↦ ?_, ?_⟩
-      · simpa [pow_succ] using norm_mul_le_of_le (hl_norm τ) (hy_norm τ)
-      · simpa [or_imp, forall_and] using ⟨hl_factors, hy_norm⟩
+        ∀ y ∈ l, ∀ τ : InfinitePlace E, ‖((y τ : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 :=
+    exists_reduction_of_height_le_two_pow h_mahler k g hg
   refine ⟨Ω, hΩ, fun g ↦ ?_⟩
   obtain ⟨k, h_le, h_lt⟩ := exists_nat_pow_near (one_le_height g) one_lt_two
   obtain ⟨γ, hγ, l, rfl, h_mem, hl_norm, hl_factors⟩ := h_reduce k g h_lt.le
@@ -234,8 +255,7 @@ theorem _root_.New.exists_norm_pairWeil_mul_real_le [WeilData E] (S : Space E n 
             (Fintype.card n * Fintype.card n') := by
   -- The operators are bounded on `Ξ`; at a real point the characters have modulus one and the
   -- multiplier is a product of minors of size at most `n n'`.
-  obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ z ∈ Ξ, ‖pairWeil S T a b z‖ ≤ C :=
-    (pairThetaKer S T a b).exists_norm_le_of_isCompact hΞ
+  obtain ⟨C, hC⟩ := (pairThetaKer S T a b).exists_norm_le_of_isCompact hΞ
   refine ⟨C * ‖(S.hom T).vacElem‖, fun z hz y y' ↦ ?_⟩
   have h_char : ‖pairWeil S T a b ((y, 1), (y', 1))‖ =
       ‖(S.hom T).ω (G.onHom ((y, 1), (y', 1)))‖ := by
@@ -332,11 +352,8 @@ lemma moderate_growth :
   -- under left multiplication by a rational pair `(γ, δ)`, and `K.ω (γ * g, δ * h)` is the product
   -- of `K.ω (γ * g, 1)` and `K.ω (1, δ * h)`, each bounded by
   -- `eventually_exists_norm_omega_le_mul_height_pow`.
-  obtain ⟨A, h_left, h_right⟩ : ∃ A : ℕ,
-      (∀ g : G E s, ∃ γ ∈ S.Γ, ‖K.swap.ω (1, γ * g)‖ ≤ 2 ^ A * S.height g ^ A) ∧
-      ∀ h : G E t, ∃ δ ∈ T.Γ, ‖K.ω (1, δ * h)‖ ≤ 2 ^ A * T.height h ^ A :=
-    ((K.swap.eventually_exists_norm_omega_le_mul_height_pow 1).and
-      (K.eventually_exists_norm_omega_le_mul_height_pow 1)).exists
+  obtain ⟨A, h_left, h_right⟩ := ((K.swap.eventually_exists_norm_omega_le_mul_height_pow 1).and
+    (K.eventually_exists_norm_omega_le_mul_height_pow 1)).exists
   refine ⟨‖K.θ‖ * 2 ^ A * 2 ^ A, A, fun g h φ ↦ ?_⟩
   obtain ⟨γ, hγ, hγ_le⟩ := h_left g
   obtain ⟨δ, hδ, hδ_le⟩ := h_right h
@@ -378,10 +395,7 @@ datum `φ`. -/
 lemma lift_omega_left (hy : S.IsAutomorphic y) (k : G E s) :
     lift K (K.ω (k, 1) φ) y = lift K φ fun g : G E s ↦ y (g * k⁻¹) := by
   funext h
-  have h_eq : lift K (K.ω (k, 1) φ) y (h * 1) =
-      lift K (K.ω (k⁻¹, 1) (K.ω (k, 1) φ)) (fun g : G E s ↦ y (g * k⁻¹)) h :=
-    K.lift_equivariant hy (K.ω (k, 1) φ) k⁻¹ 1 h
-  simpa [lift, rep_apply_apply] using h_eq
+  simpa [lift, rep_apply_apply] using K.lift_equivariant hy (K.ω (k, 1) φ) k⁻¹ 1 h
 
 end
 
@@ -410,11 +424,8 @@ lemma integrable_theta_mul (hy : y ∈ S.rapidFunctions) (φ : X) (h : G E t) :
   obtain ⟨hy_aut, hy_rapid⟩ : S.IsAutomorphic y ∧ S.IsRapid y := hy
   exact (hy_rapid.mul (K.isModerate φ h)).integrable (.mul (by fun_prop) hy_aut.continuous)
 
-variable (hr : y ∈ S.rapidFunctions) in
-include hr in
 /-- The theta lift (φ, y) ↦ `New.Space.lift` K φ y as a ℂ-bilinear map from X and rapidly
-decaying automorphic functions for S to functions on the group of T. The definition also takes an
-argument `hr : y ∈ S.rapidFunctions` for a function `y` that the map does not use. -/
+decaying automorphic functions for S to functions on the group of T. -/
 def liftBilin : X →ₗ[ℂ] S.rapidFunctions.toSubmodule →ₗ[ℂ] G E t → ℂ :=
   LinearMap.mk₂ ℂ (fun φ y ↦ lift K φ y)
     (by simp [add_mul, funext_iff, integral_add, integrable_theta_mul, lift])
@@ -435,8 +446,7 @@ continuous function on the group of `T`. -/
 lemma continuous_lift (hy : y ∈ S.rapidFunctions) : Continuous (lift K φ y) := by
   -- The value at `h` is the value at `1` of the lift with datum `K.ω (1, h) φ`, and the value at
   -- `1` is a continuous linear functional of the datum.
-  obtain ⟨L, hL⟩ : ∃ L : G E t → X →L[ℂ] ℂ, ∀ (ψ : X) (h : G E t), lift K ψ y h = L h ψ :=
-    K.exists_clm_lift hy
+  obtain ⟨L, hL⟩ := K.exists_clm_lift hy
   have h_value (h : G E t) : lift K φ y h = L 1 (K.ω (1, h) φ) := by
     rw [← hL, ← lift_mul_right, one_mul]
   have h_orbit : Continuous fun h : G E t ↦ K.ω (1, h) φ := by fun_prop
@@ -448,9 +458,7 @@ group of `T`: its norm is at most a constant times a power of the height. -/
 lemma isModerate_lift (hy : y ∈ S.rapidFunctions) : T.IsModerate (lift K φ y) := by
   -- The integrand is bounded by a constant times a power of the height of `h`, and the quotient
   -- `[S]` has finite volume.
-  obtain ⟨C, A, h_bound⟩ : ∃ (C : ℝ) (A : ℕ), ∀ (ψ : X) (g : G E s) (h : G E t),
-      ‖K.θ (K.ω (g, h) ψ) * y g‖ ≤ T.height h ^ A * |C| * ‖ψ‖ :=
-    K.exists_norm_theta_mul_le hy
+  obtain ⟨C, A, h_bound⟩ := K.exists_norm_theta_mul_le hy
   refine ⟨S.quotMeasure.real Set.univ * |C| * ‖φ‖, A, fun h ↦ ?_⟩
   calc ‖lift K φ y h‖
       = ‖∫ g : G E s, K.θ (K.ω (g, h) φ) * y g ∂S.quotMeasure‖ := rfl
@@ -462,8 +470,7 @@ lemma isModerate_lift (hy : y ∈ S.rapidFunctions) : T.IsModerate (lift K φ y)
 is linear in the datum. -/
 lemma isLinearMap_petersson_lift (hy : y ∈ S.rapidFunctions) (hy' : y' ∈ T.rapidFunctions) :
     IsLinearMap ℂ fun φ : X ↦ T.petersson y' (lift K φ y) := by
-  obtain ⟨L, hL⟩ : ∃ L : G E t → X →L[ℂ] ℂ, ∀ (φ : X) (h : G E t), lift K φ y h = L h φ :=
-    K.exists_clm_lift hy
+  obtain ⟨L, hL⟩ := K.exists_clm_lift hy
   obtain ⟨h_aut, h_decay⟩ := star_mem_rapidFunctions hy'
   have h_int (φ : X) : Integrable (fun h : G E t ↦ star (y' h) * L h φ) T.quotMeasure := by
     have h_rapid : T.IsRapid (lift K φ y * star y') := h_decay.mul (K.isModerate_lift hy)

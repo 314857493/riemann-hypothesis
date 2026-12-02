@@ -6,8 +6,11 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.BoxIntegral.UnitPartition
 import Mathlib.Analysis.Convex.Measure
 import Mathlib.RingTheory.Etale.Weakly
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
 import Std.Tactic.BVDecide.Normalize.Bool
-public import New.UpperBound.ElementaryDivisors.PieriCone
+public import TauCeti.MeasureTheory.Measure.Lebesgue.PieriCone
+import TauCeti.MeasureTheory.Constructions.Pi
 public import New.UpperBound.ElementaryDivisors.RootLemma
 import Lib.General.Measure.IntegralOperators
 import Lib.LocalGL.Green.CuspidalFunctions
@@ -51,8 +54,8 @@ Notions from other files:
   blocks of sizes a', k − a' and every β of defect above h along (a, a') at some letter, the
   coefficient of g·F at β lies in a given ideal I. In this file I = ⊥.
 * `levi W (twoBlock k r)`: The block diagonal matrices with blocks r and k − r.
-* `degreeSlab k D`: The real vectors β ≥ 0 whose degree ∑_b β(b,s) in each letter s lies in [D
-  s − 1, D s].
+* `TauCeti.degreeSlab k D`: The real vectors β ≥ 0 whose degree ∑_b β(b,s) in each letter s lies
+  in [D s − 1, D s].
 
 ## Notation
 
@@ -82,8 +85,11 @@ open Subgroup MvPolynomial Matrix Finset Module Nat Fintype Finsupp MeasureTheor
 
 namespace New
 
+open TauCeti (pieriStepMap pieriStepMap_apply pieriCone mem_pieriCone degreeSlab mem_degreeSlab
+  isBounded_degreeSlab isClosed_degreeSlab prod_mul_volume_real_inter_degreeSlab)
+
 variable {N k : ℕ}
-  {W K : Type} [NeZero N] [CommRing W] [IsLocalRing W] [Field K]
+  {W K : Type} [NeZero N] [CommRing W] [IsLocalRing W] [Field K] (T : FrobeniusCycle N W K)
 
 /-- Over a local ring `W` with finite residue field, the parahoric subgroup of `GL_k(W)` of every
 labelling `τ` has finite index. -/
@@ -91,37 +97,55 @@ instance [Finite (IsLocalRing.ResidueField W)] (τ : Fin k → ℕ) :
     (parahoric (k := k) W τ).FiniteIndex :=
   finiteIndex_of_le (ker_le_comap (GeneralLinearGroup.map (IsLocalRing.residue W)) _)
 
-/-- Bound for the number of full flags over a finite field `K` with `q` elements: the index of the
-subgroup of lower triangular matrices in `GL_k(K)` is at most `∏ (q ^ (l + 1) - 1) / (q - 1)` over
-`l < k`. -/
-lemma index_borel_le [Finite K] :
-    (parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ))).index ≤
+/-- Over a finite field `K`, the lower triangular subgroup of `GL_k(K)`, written as the block
+triangular group of `OrderDual.toDual`, has `∏ i, (|K| - 1) * |K| ^ i` elements. -/
+private lemma natCard_blockTriangularGroup_toDual [Finite K] :
+    (Nat.card (TauCeti.blockTriangularGroup K (OrderDual.toDual : Fin k → (Fin k)ᵒᵈ)) : ℝ) =
+      ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val := by
+  let b : Fin k → (Fin k)ᵒᵈ := OrderDual.toDual
+  -- The diagonal blocks are singletons. Below the diagonal, row `i` has `i` free entries.
+  have h_diag (i : (Fin k)ᵒᵈ) :
+      (Nat.card (GL {j : Fin k // b j = i} K) : ℝ) = Nat.card K - 1 := by
+    have h_size : Fintype.card {j : Fin k // b j = i} = 1 := by
+      rw [← Nat.card_eq_fintype_card]
+      change Nat.card {j : Fin k // j = OrderDual.ofDual i} = 1
+      exact Nat.card_unique
+    rw [card_GL_eq_prod (R := ℝ), h_size]
+    simp
+  have h_entries : Nat.card {p : Fin k × Fin k // b p.1 < b p.2} = ∑ i : Fin k, i.val := by
+    change Nat.card {p : Fin k × Fin k // p.2 < p.1} = _
+    rw [Nat.card_congr (Equiv.subtypeProdEquivSigmaSubtype (fun i j : Fin k ↦ j < i)),
+      Nat.card_sigma]
+    change (∑ i : Fin k, (Set.Iio i).ncard) = _
+    simp [← Finset.coe_Iio]
+  change (Nat.card (TauCeti.blockTriangularGroup K b) : ℝ) = _
+  rw [TauCeti.natCard_blockTriangularGroup, h_entries, Nat.cast_mul, Nat.cast_prod,
+    Nat.cast_pow, prod_mul_distrib, prod_pow_eq_pow_sum]
+  simp [h_diag]
+
+/-- Over a finite field of order `q`, the index of the lower triangular subgroup of `GL_k`
+counts the full flags. Its factor for `l < k` is `(q ^ (l + 1) - 1) / (q - 1)`. -/
+lemma index_borel_eq [Finite K] :
+    ((parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ))).index : ℝ) =
       ∏ l : Fin k, ((Nat.card K : ℝ) ^ (l.val + 1) - 1) / (Nat.card K - 1) := by
-  -- A unit on the diagonal and `i` free entries left of it, in each row `i`, give
-  -- `∏ (q - 1) q ^ i` elements of `B`. Divide `#GL = ∏ q ^ i (q ^ (i + 1) - 1)` by this number.
-  set B : Subgroup (GL (Fin k) K) := parabolic (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ))
-  let Rows : Type := ∀ i : Fin k, Kˣ × (Set.Iio i → K)
-  let low (x : Rows) : Matrix (Fin k) (Fin k) K :=
-    of fun i j ↦ if i < j then 0 else if h : j < i then (x i).2 ⟨j, h⟩ else (x i).1
-  let f (x : Rows) : B :=
-    ⟨.mkOfDetNeZero (low x) <| by
-      simp +contextual [low, BlockTriangular, det_of_isLowerTriangular, univ.prod_eq_zero_iff],
-      fun _ _ hij ↦ ite_eq_left hij⟩
-  have f_inj : f.Injective := fun x y hxy ↦ by
-    have h_low : low x = low y :=
-      congrArg (fun g : B ↦ ((g : GL (Fin k) K) : Matrix (Fin k) (Fin k) K)) hxy
-    ext i j
-    · simpa [low] using congrFun₂ h_low i i
-    · simpa [low, Set.mem_Iio.1 j.property,
-      (Set.mem_Iio.1 j.property).not_gt] using congrFun₂ h_low i j
-  have h_card : (B.index : ℝ) * Nat.card Rows ≤ Nat.card (GL (Fin k) K) :=
-    mod_cast (mul_le_mul_right (card_le_card_of_injective f f_inj) _).trans B.index_mul_card.le
-  simp [Rows, Nat.card_pi, Nat.card_units, card_GL_eq_prod, prod_range] at h_card
+  let b : Fin k → (Fin k)ᵒᵈ := OrderDual.toDual
+  let B := TauCeti.blockTriangularGroup K b
+  have hB : parabolic (R := K) (OrderDual.toDual ∘ (Fin.val : Fin k → ℕ)) = B := by
+    ext g
+    simp [B, b, parabolic, BlockTriangular]
+  have h_card : (Nat.card B : ℝ) = ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val :=
+    natCard_blockTriangularGroup_toDual
   have hq : 1 < (Nat.card K : ℝ) := Nat.one_lt_cast.2 Finite.one_lt_card
-  refine le_of_mul_le_mul_right (h_card.trans_eq ?_)
-    (prod_pos fun i _ ↦ mul_pos (sub_pos.2 hq) (pow_pos (one_pos.trans hq) _))
+  have h_index : (B.index : ℝ) * Nat.card B = Nat.card (GL (Fin k) K) := by
+    exact_mod_cast B.index_mul_card
+  rw [h_card, card_GL_eq_prod, Fintype.card_fin, prod_range] at h_index
+  rw [hB]
+  apply mul_right_cancel₀ (b := ∏ i : Fin k, ((Nat.card K : ℝ) - 1) * Nat.card K ^ i.val)
+    (prod_pos fun i _ ↦ mul_pos (sub_pos.2 hq) (pow_pos (one_pos.trans hq) _)).ne'
+  refine h_index.trans ?_
   rw [← prod_mul_distrib]
-  exact prod_congr rfl fun i _ ↦ by field [(sub_pos.2 hq).ne']
+  simp_rw [← mul_assoc, div_mul_cancel₀ _ (sub_pos.2 hq).ne']
+  simp [mul_comm]
 
 /-- The defect of a vector `β` indexed by `(b, s) ∈ Fin k × ZMod N`, at the letter `i` along the
 root `(b, b')`, is the linear form with coefficients `T.defectWeight i b b'`, namely
@@ -129,9 +153,9 @@ root `(b, b')`, is the linear form with coefficients `T.defectWeight i b b'`, na
 `s`, and `v = (b', i)` for even `i`, `v = (b, i)` for odd `i`. The set `T.defectCone a h` consists
 of the real vectors `β` whose defect, at every letter, is at most `h` along the simple root
 `(a, a + 1)` and at most `0` along the other simple roots `(b, b + 1)`. For `h = 0` these are
-Pieri's inequalities, see `New.FrobeniusCycle.permStep_mem_defectCone_iff`. The condition `β ≥ 0` is
-not part of this set; it comes with the slab. -/
-def FrobeniusCycle.defectCone (T : FrobeniusCycle N W K) (a : Fin k) (h : ℝ) :
+Pieri's inequalities, see `New.FrobeniusCycle.pieriStepMap_mem_defectCone_iff`. The condition
+`β ≥ 0` is not part of this set; it comes with the slab. -/
+def FrobeniusCycle.defectCone (a : Fin k) (h : ℝ) :
     Set (Fin k × ZMod N → ℝ) :=
   {β : Fin k × ZMod N → ℝ |
     ∀ (i : ZMod N) (b b' : Fin k), b.val + 1 = b' → T.defectWeight i b b' ⬝ᵥ β ≤
@@ -140,10 +164,13 @@ def FrobeniusCycle.defectCone (T : FrobeniusCycle N W K) (a : Fin k) (h : ℝ) :
 /-- The vectors `β ≥ 0` with degree `∑ b, β (b, s)` in `[D s - 1, D s]` for each letter `s`, and
 with defect at every letter at most `h` along `(a, a + 1)` and at most `0` along the other simple
 roots `(b, b + 1)`, form a convex set. -/
-lemma FrobeniusCycle.convex_defectCone_inter_degreeSlab (T : FrobeniusCycle N W K) (a : Fin k)
+lemma FrobeniusCycle.convex_defectCone_inter_degreeSlab (a : Fin k)
     (h : ℝ) (D : ZMod N → ℝ) :
     Convex ℝ (T.defectCone a h ∩ degreeSlab k D) := by
-  rintro x ⟨hx_cone, hx_nonneg, hx_deg⟩ y ⟨hy_cone, hy_nonneg, hy_deg⟩ s t hs ht hst
+  intro x hx y hy s t hs ht hst
+  rw [mem_inter_iff, mem_degreeSlab] at hx hy ⊢
+  obtain ⟨hx_cone, hx_nonneg, hx_deg⟩ := hx
+  obtain ⟨hy_cone, hy_nonneg, hy_deg⟩ := hy
   refine ⟨fun i b b' hb ↦ ?_, add_nonneg (smul_nonneg hs hx_nonneg) (smul_nonneg ht hy_nonneg),
     fun j ↦ ?_⟩
   · rw [dotProduct_add, dotProduct_smul, dotProduct_smul]
@@ -154,7 +181,7 @@ lemma FrobeniusCycle.convex_defectCone_inter_degreeSlab (T : FrobeniusCycle N W 
 omit [NeZero N] in
 /-- In characteristic `T.p`, the values of the embedding `T.embedding s` of each letter `s` are
 fixed by raising to the power `q ^ j`, with `q = T.q = P ^ N`. -/
-lemma FrobeniusCycle.embedding_pow_q_pow (T : FrobeniusCycle N W K) [CharP K T.p]
+lemma FrobeniusCycle.embedding_pow_q_pow [CharP K T.p]
     (s : ZMod N) (y : W) (j : ℕ) :
     T.embedding s y ^ T.q ^ j = T.embedding s y := by
   have h_dvd := T.frobenius_pow_congr (N * j) s y
@@ -165,7 +192,7 @@ lemma FrobeniusCycle.embedding_pow_q_pow (T : FrobeniusCycle N W K) [CharP K T.p
 /-- In characteristic `T.p`, the linear substitution `T.polyAction g` by which a matrix `g` acts on
 polynomials over `K` commutes with the substitution `x ↦ x ^ m` of the variables, for every power
 `m` of `q = T.q`. -/
-lemma FrobeniusCycle.polyAction_commute_expand (T : FrobeniusCycle N W K) [CharP K T.p]
+lemma FrobeniusCycle.polyAction_commute_expand [CharP K T.p]
     {m j : ℕ} (hm : m = T.q ^ j) (g : GL (Fin k) W) :
     Commute (T.polyAction g) (expand m) := by
   -- Raising to the power `m` is additive and fixes the entries of the twisted matrices.
@@ -184,7 +211,7 @@ one for each letter `s ∈ ℤ/N`, with `ι (s + 1) ≡ ι s ^ P` modulo the pri
 transpose of `g` for odd `s`. This action keeps the degree in each letter: if `x ^ ε` occurs in the
 translate by `g` of the monomial `x ^ γ`, then `ε` and `γ` have the same degree in the letter
 `s`. -/
-lemma FrobeniusCycle.sum_eq_of_coeff_polyAction_monomial (T : FrobeniusCycle N W K)
+lemma FrobeniusCycle.sum_eq_of_coeff_polyAction_monomial
     {g : GL (Fin k) W} {γ ε : Fin k × ZMod N →₀ ℕ}
     (hε : (T.polyAction g (monomial γ 1)).coeff ε ≠ 0) (s : ZMod N) :
     ∑ b : Fin k, ε (b, s) = ∑ b : Fin k, γ (b, s) := by
@@ -285,7 +312,7 @@ Let `m` be a power of `q`. The forms `F u`, of degree `n` in each letter, are pa
 Translating by `g` replaces each monomial `x ^ γ u` by its translate and each `F u` by its
 translate, which has the coefficients `T.letterRep n g *ᵥ F u`; here `T.letterRep n g` is the matrix
 of the action on such forms. -/
-lemma FrobeniusCycle.polyAction_powerPacking (T : FrobeniusCycle N W K) {n m j : ℕ} {a : Fin k}
+lemma FrobeniusCycle.polyAction_powerPacking {n m j : ℕ} {a : Fin k}
     {g : GL (Fin k) W} {F : (Fin k × ZMod N → Fin m) → Exponents N k n → K} [CharP K T.p]
     (hm : m = T.q ^ j) :
     T.polyAction g (powerPacking a n m F) =
@@ -305,7 +332,7 @@ letter, are packed into `powerPacking a n m F = ∑ u, F u (x ^ m) * x ^ γ u`, 
 the translate of this polynomial by `g ∈ GL_k(W)` is `m δ + ε`, where `δ` is an exponent of the
 translate `T.letterRep n g *ᵥ F u` of some `F u` and `ε` has degree in `[m k, m k + m]` in each
 letter. -/
-lemma FrobeniusCycle.exists_eq_add_of_coeff_polyAction_powerPacking (T : FrobeniusCycle N W K)
+lemma FrobeniusCycle.exists_eq_add_of_coeff_polyAction_powerPacking
     {n m j : ℕ} {a : Fin k} {g : GL (Fin k) W} {α : Fin k × ZMod N →₀ ℕ}
     {F : (Fin k × ZMod N → Fin m) → Exponents N k n → K} [CharP K T.p] (hm : m = T.q ^ j)
     (hα : (T.polyAction g (powerPacking a n m F)).coeff α ≠ 0) :
@@ -332,7 +359,7 @@ letter, are packed into `powerPacking a n m F = ∑ u, F u (x ^ m) * x ^ γ u`, 
 `γ u` is the class `u` modulo `m` with multiples of `m` added at the index `a`. Each exponent `α` of
 the translate of this polynomial by `g ∈ GL_k(W)` has degree in `[m (n + k), m (n + k + 1)]` in each
 letter `s`. -/
-lemma FrobeniusCycle.sum_mem_Icc_of_coeff_polyAction_powerPacking (T : FrobeniusCycle N W K)
+lemma FrobeniusCycle.sum_mem_Icc_of_coeff_polyAction_powerPacking
     {n m j : ℕ} {a : Fin k} {g : GL (Fin k) W} {α : Fin k × ZMod N →₀ ℕ}
     {F : (Fin k × ZMod N → Fin m) → Exponents N k n → K} [CharP K T.p] (hm : m = T.q ^ j)
     (hα : (T.polyAction g (powerPacking a n m F)).coeff α ≠ 0) (s : ZMod N) :
@@ -354,7 +381,7 @@ matrices with blocks `a'` and `k - a'`, and let `g ∈ L`. Let the `F u` lie in
 `∑ u, F u (x ^ m) * x ^ residueExponent a u` has defect at most `m (h + 2 (k + 1))` along `(a, a')`,
 at every letter `i`. -/
 lemma FrobeniusCycle.weight_defectWeight_le_of_coeff_polyAction_powerPacking
-    (T : FrobeniusCycle N W K) {n m j : ℕ} {a a' : Fin k} {h : ℝ} {g : GL (Fin k) W}
+    {n m j : ℕ} {a a' : Fin k} {h : ℝ} {g : GL (Fin k) W}
     {α : Fin k × ZMod N →₀ ℕ} {F : (Fin k × ZMod N → Fin m) → Exponents N k n → K} [CharP K T.p]
     (hm : m = T.q ^ j) (hF : ∀ u : Fin k × ZMod N → Fin m, F u ∈ T.defectConditions n a a' ⊥ h)
     (hg : g ∈ levi W (twoBlock k a')) (hα : (T.polyAction g (powerPacking a n m F)).coeff α ≠ 0)
@@ -376,7 +403,7 @@ sends the variable `u` to a multiple of itself, by a diagonal entry of `T.letter
 a linear combination of variables of height at least `height u + 1`. The latter is stated as
 membership in the Gauss filtration for the heights and the powers of the square root
 `T.sqrtPrime = 0` of `T.p`. -/
-lemma FrobeniusCycle.polyAction_X_sub_mem_gaussFiltration (T : FrobeniusCycle N W K) [CharP K T.p]
+lemma FrobeniusCycle.polyAction_X_sub_mem_gaussFiltration [CharP K T.p]
     {g : GL (Fin k) W} (hg : g ∈ parahoric W Fin.val) {height : Fin k × ZMod N → ℝ}
     (h_height : ∀ y : Fin k × ZMod N, height y = if T.isEven y.2 then (y.1 : ℝ) else -y.1)
     (u : Fin k × ZMod N) :
@@ -408,7 +435,7 @@ letters, and let all terms of `f` have height at least that of `α`. In characte
 matrix `g` that is lower triangular modulo the maximal ideal multiplies the coefficient of `f` at
 `α` by a product of diagonal entries, because it sends each monomial to a multiple of itself plus
 monomials of greater height. -/
-lemma FrobeniusCycle.coeff_polyAction_of_mem_parahoric (T : FrobeniusCycle N W K) [CharP K T.p]
+lemma FrobeniusCycle.coeff_polyAction_of_mem_parahoric [CharP K T.p]
     {g : GL (Fin k) W} (hg : g ∈ parahoric W Fin.val) {height : Fin k × ZMod N → ℝ}
     (h_height : ∀ y : Fin k × ZMod N, height y = if T.isEven y.2 then (y.1 : ℝ) else -y.1)
     {f : MvPolynomial (Fin k × ZMod N) K} {α : Fin k × ZMod N →₀ ℕ}
@@ -455,7 +482,7 @@ let `R` represent the right cosets in `L` of its intersection with the lower Iwa
 `parahoric W Fin.val` of matrices that are lower triangular modulo the maximal ideal. Some translate
 of a polynomial `f ≠ 0` by an element `x` of `R` has an exponent `α` of defect at most `0` along all
 simple roots `(b, b + 1)` with `τ b = τ (b + 1)`, at all letters. -/
-lemma FrobeniusCycle.exists_coeff_ne_zero_weight_defectWeight_nonpos (T : FrobeniusCycle N W K)
+lemma FrobeniusCycle.exists_coeff_ne_zero_weight_defectWeight_nonpos
     [CharP K T.p] {τ : Fin k → ℕ} {R : Set (levi W τ)}
     (hR : IsComplement ((parahoric W Fin.val).subgroupOf (levi W τ) : Set (levi W τ)) R)
     {f : MvPolynomial (Fin k × ZMod N) K} (hf : f ≠ 0) :
@@ -484,10 +511,9 @@ lemma FrobeniusCycle.exists_coeff_ne_zero_weight_defectWeight_nonpos (T : Froben
         (h_least x x.val.property)] at hα
     exact right_ne_zero_of_mul hα
   refine ⟨x, α, h_occurs, fun i b b' hb h_block ↦ ?_⟩
-  have h_ne : b ≠ b' := fun h_eq ↦ by simp [h_eq] at hb
   have h_step (s : ZMod N) : height (T.rootVar b b' s) - height (T.rootVar b' b s) = 1 := by
     cases h_even : T.isEven s <;> simp [height, rootVar, h_even, ← hb]
-  refine T.weight_defectWeight_nonpos_of_least i h_ne h_step (fun g' hg' ↦ ?_) h_occurs
+  refine T.weight_defectWeight_nonpos_of_least i h_step (fun g' hg' ↦ ?_) h_occurs
   rw [← AlgHom.mul_apply, ← map_mul]
   exact h_least _ (mul_mem (rootSL_le_levi h_block hg') x.val.property)
 
@@ -497,12 +523,12 @@ lemma FrobeniusCycle.exists_coeff_ne_zero_weight_defectWeight_nonpos (T : Froben
 root `(a, a')`, is the linear form with coefficients `T.defectWeight i a a'`, namely `β v + ∑ s, ± P
 ^ ((s - i) mod N) * (β (a', s) - β (a, s)) / (q - 1)`, with the sign `+` at even `s`, where
 `v = T.rootVar a a' i` is `(a', i)` for even `i` and `(a, i)` for odd `i`. Let
-`β = permStep T.isEven T.P 1 ν`, that is, `β (b, s) = ± (P * ν (b, s + 1) - ν (b, s))` with the same
-signs. Then the defect of `β` is `β v - (ν (a, i) - ν (a', i))`. -/
-lemma FrobeniusCycle.defectWeight_dotProduct_permStep (T : FrobeniusCycle N W K) {a a' : Fin k}
+`β = pieriStepMap T.isEven T.P 1 ν`, that is, `β (b, s) = ± (P * ν (b, s + 1) - ν (b, s))` with
+the same signs. Then the defect of `β` is `β v - (ν (a, i) - ν (a', i))`. -/
+lemma FrobeniusCycle.defectWeight_dotProduct_pieriStepMap {a a' : Fin k}
     (i : ZMod N) (ν : Fin k × ZMod N → ℝ) :
-    T.defectWeight i a a' ⬝ᵥ permStep T.isEven T.P 1 ν =
-      permStep T.isEven T.P 1 ν (T.rootVar a a' i) - (ν (a, i) - ν (a', i)) := by
+    T.defectWeight i a a' ⬝ᵥ pieriStepMap T.isEven T.P 1 ν =
+      pieriStepMap T.isEven T.P 1 ν (T.rootVar a a' i) - (ν (a, i) - ν (a', i)) := by
   -- Each letter `s` contributes `telescope (s - 1) - telescope s`, and these terms cancel in the
   -- sum over all letters. The letter `i` contributes the right side in addition.
   have hq : ((T.p : ℝ) ^ T.frobExp) ^ N - 1 ≠ 0 := mod_cast (sub_pos.2 T.one_lt_q).ne'
@@ -512,9 +538,9 @@ lemma FrobeniusCycle.defectWeight_dotProduct_permStep (T : FrobeniusCycle N W K)
       T.P ^ (if s = i then N else (s - i).val) * (ν (a, s) - ν (a', s)) / (T.q - 1) := by
     simp [telescope, one_add_val_sub_one_sub]
   have h_letter (s : ZMod N) :
-      ∑ b : Fin k, T.defectWeight i a a' (b, s) * permStep T.isEven T.P 1 ν (b, s) =
+      ∑ b : Fin k, T.defectWeight i a a' (b, s) * pieriStepMap T.isEven T.P 1 ν (b, s) =
         telescope (s - 1) - telescope s +
-        if s = i then permStep T.isEven T.P 1 ν (T.rootVar a a' i) - (ν (a, i) - ν (a', i))
+        if s = i then pieriStepMap T.isEven T.P 1 ν (T.rootVar a a' i) - (ν (a, i) - ν (a', i))
         else 0 := by
     rw [h_prev]
     simp only [telescope, defectWeight, rootVar, one_add_val_sub_one_sub]
@@ -524,18 +550,18 @@ lemma FrobeniusCycle.defectWeight_dotProduct_permStep (T : FrobeniusCycle N W K)
   have h_circle : ∑ s : ZMod N, telescope (s - 1) = ∑ s : ZMod N, telescope s :=
     (Equiv.subRight 1).sum_comp telescope
   rw [dotProduct, Fintype.sum_prod_type_right, sum_congr rfl fun s _ ↦ h_letter s]
-  simp [sum_add_distrib, h_circle, -permStep_apply]
+  simp [sum_add_distrib, h_circle, -pieriStepMap_apply]
 
 /-- There is an integral vector `σ ≥ 0` of degree `∑ b, σ (b, s)` at most `P ^ (2 (a + 1)) - 1` in
 each letter `s` that lies in `T.defectCone a (-1)`: its defect, at every letter, is at most `-1`
 along `(a, a + 1)` and at most `0` along the other simple roots `(b, b + 1)`. -/
-lemma FrobeniusCycle.exists_mem_defectCone_sum_le (T : FrobeniusCycle N W K) (a : Fin k) :
+lemma FrobeniusCycle.exists_mem_defectCone_sum_le (a : Fin k) :
     ∃ σ ∈ T.defectCone a (-1),
       0 ≤ σ ∧
       (∀ x : Fin k × ZMod N, ∃ z : ℤ, σ x = z) ∧
       ∀ s : ZMod N, ∑ b : Fin k, σ (b, s) ≤ (T.P ^ (2 * (a.val + 1)) - 1 : ℝ) := by
   -- Let `μ = (P ^ (2 a), …, P ^ 2, 1, 0, …, 0)`, and let `ν` be `μ` at even and `P μ` at odd
-  -- letters. Then `σ = permStep ν` is `(P ^ 2 - 1) μ` at even and `0` at odd letters.
+  -- letters. Then `σ = pieriStepMap ν` is `(P ^ 2 - 1) μ` at even and `0` at odd letters.
   have hP_sq : (0 : ℝ) ≤ T.P ^ 2 - 1 := sub_nonneg.2 (one_le_pow₀ T.one_lt_P.le)
   let μ (b : Fin k) : ℝ := if b ≤ a then (T.P ^ 2) ^ (a.val - b) else 0
   let ν (x : Fin k × ZMod N) : ℝ := (if T.isEven x.2 then 1 else T.P : ℝ) * μ x.1
@@ -554,13 +580,13 @@ lemma FrobeniusCycle.exists_mem_defectCone_sum_le (T : FrobeniusCycle N W K) (a 
     · simp [μ, show ¬b' ≤ b by omega]
     · simp [μ, h_gt.ne', show ¬b' ≤ a by omega, h_gt.not_ge]
   have hσ (b : Fin k) (i : ZMod N) :
-      permStep T.isEven T.P 1 ν (b, i) = if T.isEven i then (T.P ^ 2 - 1) * μ b else 0 := by
+      pieriStepMap T.isEven T.P 1 ν (b, i) = if T.isEven i then (T.P ^ 2 - 1) * μ b else 0 := by
     by_cases h_even : T.isEven i <;> simp [ν, T.isEven_succ, h_even]; ring
-  refine ⟨permStep T.isEven T.P 1 ν, fun i b b' hb ↦ ?_, fun (b, i) ↦ ?_, fun (b, i) ↦ ?_,
+  refine ⟨pieriStepMap T.isEven T.P 1 ν, fun i b b' hb ↦ ?_, fun (b, i) ↦ ?_, fun (b, i) ↦ ?_,
     fun s ↦ ?_⟩
   · -- The defects are `P ^ 2 μ b' - μ b` at even and `P (μ b' - μ b)` at odd letters.
     have h_gap : 0 ≤ (T.P ^ 2 - 1) * μ b' := mul_nonneg hP_sq (hμ_nonneg b')
-    rw [defectWeight_dotProduct_permStep]
+    rw [defectWeight_dotProduct_pieriStepMap]
     by_cases h_even : T.isEven i
     · simp only [rootVar, hσ, ν, h_even, ite_true, hμ_succ b b' hb]
       split_ifs <;> linarith
@@ -581,12 +607,13 @@ lemma FrobeniusCycle.exists_mem_defectCone_sum_le (T : FrobeniusCycle N W K) (a 
 `[D s - 1, D s]` for each letter `s`. Let `h ≥ 0`, and let `σ ≥ 0` lie in `T.defectCone a (-1)`.
 Adding `h σ` to a vector `β` of `T.defectCone a h` in the slab of degrees in `[d - 1, d]` gives a
 vector of `T.defectCone a 0` in the slab whose degrees are raised by those of `h σ`. -/
-lemma FrobeniusCycle.smul_add_mem_defectCone_inter_degreeSlab (T : FrobeniusCycle N W K)
+lemma FrobeniusCycle.smul_add_mem_defectCone_inter_degreeSlab
     {a : Fin k} {σ β : Fin k × ZMod N → ℝ} {h d : ℝ} (h_factor : 0 ≤ h)
     (hσ_cone : σ ∈ T.defectCone a (-1)) (hσ_nonneg : 0 ≤ σ)
     (hβ : β ∈ T.defectCone a h ∩ degreeSlab k fun _ : ZMod N ↦ d) :
     h • σ + β ∈
       T.defectCone a 0 ∩ degreeSlab k fun s : ZMod N ↦ d + ∑ b : Fin k, (h • σ) (b, s) := by
+  rw [mem_inter_iff, mem_degreeSlab] at hβ ⊢
   obtain ⟨h_cone, h_nonneg, h_deg⟩ := hβ
   refine ⟨fun i b b' hb ↦ ?_, add_nonneg (smul_nonneg h_factor hσ_nonneg) h_nonneg, fun s ↦ ?_⟩
   · have hβ_le : T.defectWeight i b b' ⬝ᵥ β ≤ if b = a then h else 0 := h_cone i b b' hb
@@ -620,7 +647,7 @@ exponent `α` of the translate of this polynomial by `g` has defect at most `0` 
 roots `(b, b + 1)` inside the blocks, then `α / m` has degree in `[n + k, n + k + 1]` in each letter
 and lies in `T.defectCone a (4 t)`: its defect is at most `4 t` along `(a, a')` and at most `0`
 along the other simple roots. -/
-lemma FrobeniusCycle.div_mem_defectCone_inter_degreeSlab (T : FrobeniusCycle N W K) [CharP K T.p]
+lemma FrobeniusCycle.div_mem_defectCone_inter_degreeSlab [CharP K T.p]
     {a a' : Fin k} (ha : a.val + 1 = a') {n m j : ℕ} (hm : m = T.q ^ j)
     {t : ℝ} (ht : 2 * (k + 1) ≤ t) {F : (Fin k × ZMod N → Fin m) → Exponents N k n → K}
     (hF : ∀ u : Fin k × ZMod N → Fin m, F u ∈ T.defectConditions n a a' ⊥ (3 * t))
@@ -631,6 +658,7 @@ lemma FrobeniusCycle.div_mem_defectCone_inter_degreeSlab (T : FrobeniusCycle N W
     (fun y : Fin k × ZMod N ↦ (α y : ℝ) / m) ∈
       T.defectCone a (4 * t) ∩ degreeSlab k fun _ : ZMod N ↦ n + k + 1 := by
   have hm_pos : (0 : ℝ) < m := by simpa [hm] using pow_pos (one_pos.trans T.one_lt_q) j
+  rw [mem_inter_iff, mem_degreeSlab]
   refine ⟨fun i b b' hb ↦ ?_, fun _ ↦ by positivity, fun s ↦ ?_⟩
   · have h_dot : (T.defectWeight i b b' ⬝ᵥ fun y ↦ (α y : ℝ) / m) =
         weight (T.defectWeight i b b') α / m := by
@@ -647,7 +675,6 @@ lemma FrobeniusCycle.div_mem_defectCone_inter_degreeSlab (T : FrobeniusCycle N W
   · obtain ⟨h_low, h_up⟩ := T.sum_mem_Icc_of_coeff_polyAction_powerPacking hm hα s
     rw [← sum_div, ← cast_sum, Set.mem_Icc, le_div_iff₀' hm_pos, div_le_iff₀' hm_pos,
       add_sub_cancel_right]
-    beta_reduce
     exact ⟨mod_cast h_low, mod_cast h_up⟩
 
 open Pointwise in
@@ -674,7 +701,7 @@ second is the number of points of `m⁻¹ ℤ ^ (k N)` in the cone `T.defectCone
 inequalities, cut by the slab of vectors `β ≥ 0` with degrees in `[D s - 1, D s]`. This cone
 consists of the vectors whose defect is at most `0` along all simple roots `(b, b + 1)` at all
 letters. -/
-lemma FrobeniusCycle.finrank_defectConditions_mul_pow_le (T : FrobeniusCycle N W K) [CharP K T.p]
+lemma FrobeniusCycle.finrank_defectConditions_mul_pow_le [CharP K T.p]
     {a a' : Fin k} (ha : a.val + 1 = a') (n : ℕ) {t : ℕ} (ht : 2 * (k + 1) ≤ t)
     {m j : ℕ} (hm : m = T.q ^ j)
     {σ : Fin k × ZMod N → ℝ} (hσ_cone : σ ∈ T.defectCone a (-1)) (hσ_nonneg : 0 ≤ σ)
@@ -698,7 +725,8 @@ lemma FrobeniusCycle.finrank_defectConditions_mul_pow_le (T : FrobeniusCycle N W
   obtain ⟨R, hR, -⟩ :=
     ((parahoric W Fin.val).subgroupOf (levi W (twoBlock k a'))).exists_isComplement_right 1
   let : Fintype R := hR.finite_right.fintype
-  let : Fintype Λ := ((ZSpan.setFinite_inter _ (isBounded_inter_degreeSlab ..)).subset
+  let : Fintype Λ := ((ZSpan.setFinite_inter _
+      ((isBounded_degreeSlab ..).subset inter_subset_right)).subset
     (inf_le_inf_left _ (ZSpan.smul _ (NeZero.ne _)).le)).fintype
   let pack : ((Fin k × ZMod N → Fin m) → S) →ₗ[K] MvPolynomial (Fin k × ZMod N) K :=
     powerPacking a n m ∘ₗ S.subtype.compLeft _
@@ -752,7 +780,7 @@ lower Iwahori subgroup `parahoric W Fin.val` of matrices that are lower triangul
 maximal ideal, times the volume of the cone `T.defectCone a 0` of Pieri's inequalities (defect at
 most `0` along all simple roots `(b, b + 1)` at all letters) cut by the slab of vectors `β ≥ 0` with
 degrees in `[D s - 1, D s]`. -/
-lemma FrobeniusCycle.exists_finrank_defectConditions_le_volume (T : FrobeniusCycle N W K)
+lemma FrobeniusCycle.exists_finrank_defectConditions_le_volume
     [CharP K T.p] {a a' : Fin k} (ha : a.val + 1 = a') (n : ℕ) {t : ℕ} (ht : 2 * (k + 1) ≤ t) :
     ∃ D : ZMod N → ℝ,
       (∀ s : ZMod N, D s ∈ Set.Icc 1 (n + 4 * t * T.P ^ (2 * a'.val) : ℝ)) ∧
@@ -773,13 +801,15 @@ lemma FrobeniusCycle.exists_finrank_defectConditions_le_volume (T : FrobeniusCyc
   -- by `m ^ (k N)`, tends to its volume. It suffices to bound the dimension along `m = q ^ j`.
   set Y : Set (Fin k × ZMod N → ℝ) := T.defectCone a 0 ∩ degreeSlab k D
   have h_meas : MeasurableSet Y := by
-    simp only [Y, defectCone, degreeSlab, dotProduct]
+    refine MeasurableSet.inter ?_ (isClosed_degreeSlab k D).measurableSet
+    simp only [defectCone, dotProduct]
     measurability
   have h_frontier : volume (frontier Y) = 0 :=
     (T.convex_defectCone_inter_degreeSlab a 0 D).addHaar_frontier _
   have h_limit := Filter.Tendsto.const_mul
     ((parahoric W Fin.val).relIndex (levi W (twoBlock k a')) : ℝ)
-    (tendsto_card_div_pow_atTop_volume Y (isBounded_inter_degreeSlab ..) h_meas h_frontier)
+    (tendsto_card_div_pow_atTop_volume Y ((isBounded_degreeSlab ..).subset inter_subset_right)
+      h_meas h_frontier)
   refine ge_of_tendsto_of_frequently h_limit
     (frequently_atTop'.2 fun j ↦ ⟨T.q ^ j, j.lt_pow_self (mod_cast T.one_lt_q), ?_⟩)
   rw [← mul_div_assoc, le_div_iff₀ (pow_pos (mod_cast pow_pos (one_pos.trans T.one_lt_q) j) _),
@@ -798,46 +828,39 @@ open Finset Module MeasureTheory Measure Real Nat Subgroup Set Matrix
 
 namespace New
 
+open TauCeti (pieriStepMap pieriStepMap_apply pieriCone mem_pieriCone degreeSlab mem_degreeSlab
+  isBounded_degreeSlab isClosed_degreeSlab prod_mul_volume_real_inter_degreeSlab)
+
 variable {N k : ℕ}
-  {W K : Type} [NeZero N] [CommRing W] [IsLocalRing W] [Field K]
+  {W K : Type} [NeZero N] [CommRing W] [IsLocalRing W] [Field K] (T : FrobeniusCycle N W K)
 
 /-- The slab of nonnegative vectors in `ℝ ^ (n + 1)` with sum in `[d - 1, d]`, where `d ≤ D`, has
 volume at most `|Dⁿ / n!|`. -/
 lemma volume_sum_mem_Icc_le {n : ℕ} {d D : ℝ} (hd : d ≤ D) :
     volume {y : Fin n.succ → ℝ | (∀ b : Fin n.succ, 0 ≤ y b) ∧ univ.sum y ∈ Set.Icc (d - 1) d} ≤
       ‖D ^ n / n !‖ₑ := by
-  -- Slice along the first coordinate `x`. A nonempty slice has `0 ≤ x ≤ D` and lies in the slab
-  -- for `d - x ≤ D - x`; integrating `(D - x) ^ n / n !` gives `D ^ (n + 1) / (n + 1)!`.
-  induction n generalizing d D with
-  | zero =>
-    refine (measure_mono (t := Set.univ.pi fun _ : Fin 1 ↦ Set.Icc (d - 1) d) fun y hy ↦ by
-      simpa [Set.pi] using hy.right).trans ?_
-    simp [volume_pi_pi, -Set.pi_univ_Icc]
-  | succ n ih =>
-    set S : Set (Fin (n + 1).succ → ℝ) :=
-      {y | (∀ b, 0 ≤ y b) ∧ univ.sum y ∈ Icc (d - 1) d}
-    let slice (x : ℝ) : Set (Fin n.succ → ℝ) := {y : Fin n.succ → ℝ | Fin.cons x y ∈ S}
-    have mem_slice (x : ℝ) (y : Fin n.succ → ℝ) :
-        y ∈ slice x ↔ 0 ≤ x ∧ (∀ b, 0 ≤ y b) ∧ univ.sum y ∈ Icc (d - x - 1) (d - x) := by
-      simp [slice, S, Fin.sum_cons, Fin.forall_fin_succ (n := n.succ)]
-      grind
-    have h_support : (fun x ↦ volume (slice x)).support ⊆ .uIcc D 0 := fun x hx ↦ by
-      obtain ⟨y, hy⟩ := nonempty_of_measure_ne_zero hx
-      obtain ⟨hx_nonneg, hy_nonneg, -, h_sum_le⟩ := (mem_slice x y).1 hy
-      exact Set.mem_uIcc.2 (.inr ⟨hx_nonneg, by linarith [univ.sum_nonneg fun b _ ↦ hy_nonneg b]⟩)
-    calc
-      volume S = ∫⁻ x, volume (slice x) := by
-        rw [← (volume_preserving_piFinSuccAbove _ 0).symm.measure_preimage_equiv, volume_eq_prod,
-          volume.prod_apply (by measurability)]
-        simp [slice, Set.preimage, Fin.consEquiv]
-      _ = ∫⁻ x in .uIoc D 0, volume (slice x) := by
-        rw [setLIntegral_congr uIoc_ae_eq_interval, setLIntegral_eq_of_support_subset h_support]
-      _ ≤ ∫⁻ x in .uIoc D 0, ‖(D - x) ^ n / n !‖ₑ := lintegral_mono fun x ↦
-        (measure_mono fun y hy ↦ ((mem_slice x y).1 hy).right).trans (ih (sub_le_sub_right hd x))
-      _ = ‖D ^ (n + 1) / (n + 1)!‖ₑ := by
-        rw [← ofReal_integral_norm_eq_lintegral_eNorm (Continuous.integrableOn_uIoc (by fun_prop))]
-        simp [← ofReal_norm, integral_div, abs_sub_comm D, integral_pow_abs_sub_uIoc, factorial,
-          abs_of_nonneg (show (0 : ℝ) ≤ n + 1 by positivity), div_div]
+  -- Push forward the positive orthant by `∑ b, y b`, then bound the density by `|D ^ n / n !|`.
+  have hmeas : Measurable fun y : Fin n.succ → ℝ ↦ ∑ b, y b := by fun_prop
+  have h_eq : {y : Fin n.succ → ℝ | (∀ b : Fin n.succ, 0 ≤ y b) ∧ univ.sum y ∈ Icc (d - 1) d} =
+      (fun y : Fin n.succ → ℝ ↦ ∑ b, y b) ⁻¹' Icc (d - 1) d ∩ Set.univ.pi fun _ ↦ Ici 0 :=
+    Set.ext fun _ ↦
+      ⟨fun ⟨h1, h2⟩ ↦ ⟨h2, fun b _ ↦ h1 b⟩, fun ⟨h2, h1⟩ ↦ ⟨fun b ↦ h1 b (Set.mem_univ b), h2⟩⟩
+  rw [h_eq, ← Measure.restrict_apply (measurableSet_Icc.preimage hmeas),
+    ← Measure.map_apply hmeas measurableSet_Icc, TauCeti.map_volume_restrict_pi_Ici_sum,
+    withDensity_apply _ measurableSet_Icc, Measure.restrict_restrict measurableSet_Icc]
+  simp_rw [show Fintype.card (Fin n.succ) - 1 = n by rw [Fintype.card_fin]; rfl]
+  calc ∫⁻ s in Icc (d - 1) d ∩ Ici 0, ENNReal.ofReal (s ^ n / n !)
+      ≤ ∫⁻ _ in Icc (d - 1) d ∩ Ici 0, ENNReal.ofReal |D ^ n / n !| := by
+        refine setLIntegral_mono' (measurableSet_Icc.inter measurableSet_Ici)
+          fun s ⟨hs, hs0⟩ ↦ ENNReal.ofReal_le_ofReal ?_
+        exact (div_le_div_of_nonneg_right
+          (pow_le_pow_left₀ hs0 (hs.2.trans hd) n) (Nat.cast_nonneg _)).trans (le_abs_self _)
+    _ = ‖D ^ n / n !‖ₑ * volume (Icc (d - 1) d ∩ Ici 0) := by
+        rw [setLIntegral_const, Real.eNorm_eq_ofReal_abs]
+    _ ≤ ‖D ^ n / n !‖ₑ * 1 := by
+        grw [measure_mono inter_subset_left]
+        rw [Real.volume_Icc, sub_sub_cancel, ENNReal.ofReal_one]
+    _ = ‖D ^ n / n !‖ₑ := mul_one _
 
 /-- If `D s ≤ B` for all `N` letters `s`, then the slab of nonnegative vectors with `k + 1` entries
 in each letter and degree in `[D s - 1, D s]` has volume at most `|B ^ k / k !| ^ N`. -/
@@ -848,9 +871,11 @@ lemma volume_degreeSlab_le {k : ℕ} {D : ZMod N → ℝ} {B : ℝ} (h_deg : ∀
   calc
     volume (degreeSlab (k + 1) D) ≤ volume (Set.univ.pi block) := by
       have h_subset : degreeSlab (k + 1) D ⊆ (fun β s b ↦ β (b, s)) ⁻¹' Set.univ.pi block :=
-        fun β ⟨hβ_nonneg, hβ_deg⟩ s _ ↦ ⟨fun b ↦ hβ_nonneg (b, s), hβ_deg s⟩
+        fun β hβ s _ ↦ ⟨fun b ↦ (mem_degreeSlab.1 hβ).1 (b, s), (mem_degreeSlab.1 hβ).2 s⟩
+      have h_curry :=
+        TauCeti.measurePreserving_curry (fun (_ : Fin k.succ) (_ : ZMod N) ↦ (volume : Measure ℝ))
       exact (measure_mono h_subset).trans
-        ((measurePreserving_flip.comp measurePreserving_curry).measure_preimage_le _)
+        ((measurePreserving_flip.comp h_curry).measure_preimage_le _)
     _ = ∏ s : ZMod N, volume (block s) := volume_pi_pi block
     _ ≤ ∏ _s : ZMod N, ‖B ^ k / k !‖ₑ :=
         prod_le_prod fun s _ ↦ volume_sum_mem_Icc_le (h_deg s)
@@ -869,7 +894,7 @@ omit [NeZero N] in
 Frobenius cycle `T` enters only through this number. The index in `GL_k(W)` of the parahoric
 subgroup with blocks `r` and `k - r`, times the number of flags of its Levi subgroup `L`, is at most
 `∏ (q ^ (l + 1) - 1) / (q - 1)` over `l < k`. -/
-lemma FrobeniusCycle.index_mul_relIndex_le (T : FrobeniusCycle N W K) (r : ℕ) :
+lemma FrobeniusCycle.index_mul_relIndex_le (r : ℕ) :
     ((parahoric W (twoBlock k r)).index *
         (parahoric W Fin.val).relIndex (levi W (twoBlock k r)) : ℝ) ≤
       ∏ l : Fin k, (((T.P : ℝ) ^ N) ^ (l.val + 1) - 1) / (T.P ^ N - 1) := by
@@ -889,30 +914,31 @@ lemma FrobeniusCycle.index_mul_relIndex_le (T : FrobeniusCycle N W K) (r : ℕ) 
   grw [relIndex_le_of_le_right h_levi index_ne_zero_of_finite, mul_comm, ← cast_mul,
     relIndex_mul_index h_iwahori_le, parahoric, index_comap,
     relIndex_le_of_le_right le_top index_ne_zero_of_finite, relIndex_top_right,
-    index_borel_le, T.card_residueField, cast_pow]
+    index_borel_eq, T.card_residueField, cast_pow]
 
-/-- The image of `ν` under `New.permStep` with trivial permutations, that is, the vector
+/-- The image of `ν` under `TauCeti.pieriStepMap` with trivial permutations, that is, the vector
 `± (P ν (b, s + 1) - ν (b, s))` with the sign `+` at even letters, has defect at most `0` along all
-simple roots if and only if `ν` lies in `New.pieriCone`, the cone of Pieri's inequalities in the
+simple roots if and only if `ν` lies in `TauCeti.pieriCone`, the cone of Pieri's inequalities in the
 coordinates `ν`. The index `a'` does not matter, as the bound is `0` at every root. -/
-lemma FrobeniusCycle.permStep_mem_defectCone_iff (T : FrobeniusCycle N W K) {a' : Fin k}
+lemma FrobeniusCycle.pieriStepMap_mem_defectCone_iff {a' : Fin k}
     (ν : Fin k × ZMod N → ℝ) :
-    permStep T.isEven T.P 1 ν ∈ T.defectCone a' 0 ↔ ν ∈ pieriCone T.isEven (T.P : ℝ) := by
-  change (∀ (i : ZMod N) (b b' : Fin k), b.val + 1 = b' →
-      T.defectWeight i b b' ⬝ᵥ permStep T.isEven T.P 1 ν ≤ if b = a' then (0 : ℝ) else 0) ↔
-    ∀ (i : ZMod N) (b b' : Fin k), b.val + 1 = b' →
-      permStep T.isEven T.P 1 ν ((if T.isEven i then b' else b), i) ≤ ν (b, i) - ν (b', i)
+    pieriStepMap T.isEven T.P 1 ν ∈ T.defectCone a' 0 ↔ ν ∈ pieriCone T.isEven (T.P : ℝ) := by
+  rw [mem_pieriCone]
   refine forall₄_congr fun i b b' hb ↦ ?_
-  rw [defectWeight_dotProduct_permStep, ite_self, sub_nonpos, rootVar]
+  rw [defectWeight_dotProduct_pieriStepMap, ite_self, sub_nonpos, rootVar]
+  cases h_even : T.isEven i <;>
+    simp only [h_even, cast_pow, Bool.false_eq_true, ↓reduceIte, pieriStepMap_apply, Pi.one_apply,
+      Equiv.Perm.coe_one, id_eq, neg_mul, one_mul, neg_sub, tsub_le_iff_right, sub_add_cancel]
+  constructor <;> intro <;> linarith
 
 /-- For a Frobenius cycle `T` with `q = T.P ^ N`, the cone `T.defectCone a 0` of Pieri's
 inequalities fills the part `∏ (q - 1) / (q ^ (l + 1) - 1)`, over `l < k`, of the volume of every
 slab of vectors `β ≥ 0` with degrees in `[D s - 1, D s]`. -/
-lemma FrobeniusCycle.prod_mul_volume_defectCone_inter_degreeSlab (T : FrobeniusCycle N W K)
+lemma FrobeniusCycle.prod_mul_volume_defectCone_inter_degreeSlab
     {a : Fin k} (D : ZMod N → ℝ) :
     (∏ l : Fin k, (((T.P : ℝ) ^ N) ^ (l.val + 1) - 1) / (T.P ^ N - 1)) *
       volume.real (T.defectCone a 0 ∩ degreeSlab k D) = volume.real (degreeSlab k D) :=
-  prod_mul_volume_real_inter_degreeSlab T.one_lt_P D T.permStep_mem_defectCone_iff
+  prod_mul_volume_real_inter_degreeSlab T.one_lt_P D (Set.ext T.pieriStepMap_mem_defectCone_iff)
 
 /-- Few forms have bounded defect. Let `T` be a Frobenius cycle from the local ring `W` to the field
 `K` of characteristic `T.p`: ring maps `ι s : W → K`, one for each letter `s ∈ ℤ/N`, with
@@ -932,7 +958,7 @@ defect above `3 t` along `(a, a')` at some letter. Let `θ ≤ 1`, and let `n > 
 `8 N k t P ^ (2 a') ≤ θ n`. Then the index in `GL_k(W)` of the parahoric subgroup of these blocks
 (upper right block in the maximal ideal) times `dim S` is at most `1 + θ` times the number of
 `N`-tuples of monomials of degree `n` in `k` variables. -/
-lemma FrobeniusCycle.index_mul_finrank_defectConditions_le (T : FrobeniusCycle N W K) {a a' : Fin k}
+lemma FrobeniusCycle.index_mul_finrank_defectConditions_le {a a' : Fin k}
     [CharP K T.p] (ha : a.val + 1 = a') {n t : ℕ} {θ : ℝ} (hn : 0 < n) (ht : 2 * (k + 1) ≤ t)
     (hθ : θ ≤ 1) (h_large : 8 * N * k * t * T.P ^ (2 * a'.val) ≤ θ * n) :
     (parahoric W (twoBlock k a')).index * finrank K (T.defectConditions n a a' ⊥ (3 * t)) ≤

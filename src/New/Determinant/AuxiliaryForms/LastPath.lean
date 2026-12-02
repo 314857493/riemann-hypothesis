@@ -132,7 +132,6 @@ lemma boxes_le_boxes_of_interlace {n n' : Type} [Fintype n] [Fintype n'] (hn : c
         Icc (e w + diagramWeight (fun _ : Φ ↦ card n') κ (w, q + 1) : ℤ)
           (e w + diagramWeight (fun _ : Φ ↦ card n') κ (w, q))) :
     boxes κ₀ (card n) ≤ boxes κ (card n') := by
-  classical
   -- No height lies strictly between `#n` and `#n + 1`.
   have h_fits : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') κ := by grind
   rw [← FitsRanks.refl.sum_diagramWeight_eq_boxes, ← h_fits.sum_diagramWeight_eq_boxes]
@@ -410,8 +409,8 @@ theorem exists_isLiftWeight_isHCParam :
     have h_columns : κ τ (card (ι (j + 1))) = D.gap - D.t - z.toNat := by
       simp [h_above τ _ (h_mono j.succ_pos), κ₁]
     simp only [e, h_columns]
-    -- `D.liftWeight` grows by `D.gap` from `j + 1` to `j + 2`, and half the rank by `D.t + z` in
-    -- two steps.
+    -- `D.liftWeight` grows by `D.gap` from `j + 1` to `j + 2`. The rank grows by `2 (D.t + z)`
+    -- from `j` to `j + 2`, so its half grows by `D.t + z`, and `D.t + 1 ≤ D.gap`.
     simp only [gridWeight, card_gridIndex, ι]
     cases z <;> grind
   refine ⟨κ, e, h_up, h_next, fun j hj ↦ ?_⟩
@@ -589,7 +588,7 @@ lemma boxes_lastPathColumns_le_natB_mul (z : Bool) {j : ℕ} (hj : j ≤ D.m) :
         boxes_le_card_mul_of_isHCParam (D.isHCParam_lastPathColumns z hj) h_entry
     _ ≤ card D.Φ * (2 * D.n D.m) * ⌈20 * D.b⌉₊ := by grw [card_lastPathIndex_le z hj]
     -- This compares orders of magnitude of the constants of `D`.
-    _ ≤ D.natB * D.r ^ 4 := by simpa using D.nat_le_of_hasLogBound
+    _ ≤ D.natB * D.r ^ 4 := D.nat_le_of_hasLogBound
 
 section Twist
 

@@ -182,17 +182,19 @@ lemma atPlace_embedGL_diagN (w : P) : (embedGL (diagN (P := P) (N := N) n S)).at
   (atPlace_ofSplitPlaces star_notMem _ w).trans (by simp [diagN, Units.ext_iff])
 
 omit [WeilData E] [Fact N.Prime] in
+/-- Embedding `g : GL n (LocProd P)` via `embedGL` lies in `supportedOn n P`. -/
 lemma embedGL_mem_supportedOn (g : GL n (LocProd P)) : embedGL g ∈ supportedOn n P :=
   ofSplitPlaces_mem_supportedOn star_notMem _
-
-include h
 
 section
 
 omit [WeilData E] [Fact N.Prime]
 
+include h in
+/-- The place set `P` is conjugate-disjoint (`Set.IsConjDisjoint`). -/
 lemma isConjDisjoint : Set.IsConjDisjoint (E := E) P := by grind [star_notMem]
 
+/-- For every place `w ∈ P`, the integer `↑N` lies in `w.asIdeal`. -/
 lemma natCast_level_mem : ∀ w ∈ P, ↑N ∈ w.asIdeal := fun w hw ↦ (h.natCast_mem_iff w).2 (.inl hw)
 
 /-- Let `P` hold one place of each conjugate pair above the prime `N` (`IsSplitLevel P N`). An
@@ -221,13 +223,12 @@ lemma reduction_eq_iff_idem_mul_mem {x : O (F := LocProd P)} {c : P → ZMod N} 
     h.reduction x = c ↔ idem P * (u - residueOverN c) ∈ Ô E := by
   simp +contextual [hx, reduction_eq_iff, sub_div, idem_mul_mem_Ô, NeZero.ne]
 
-omit h in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`), and let `w` be in `P`. Let `ν` be an integral finite adele of norm one that
 is `1` away from `w` and `w̄`. Then there is a unit `x` of the integers at `P`, with reduction `1`
 modulo `N` at the places of `P` other than `w`, such that the scalar matrix `ν` is the unitary
 element `embedGL` supported above `N` whose component at `P` is the scalar matrix `x`. -/
-lemma exists_embedGL_scalar_eq_scalarFin [h : IsSplitLevel P N] {ν : unitary (𝔸f E)} (w : P)
+lemma exists_embedGL_scalar_eq_scalarFin {ν : unitary (𝔸f E)} (w : P)
     (h_int : ν.val ∈ Ô E) (h_supp : ∀ v : FinPlace E, v ≠ w.val → star v ≠ w.val → ν.val v = 1) :
     ∃ x : (O (F := LocProd P))ˣ, (∀ v : P, v ≠ w → h.reduction x v = 1) ∧
       h.embedGL (inclGL (scalar n x)) = scalarFin n ν := by
@@ -246,14 +247,14 @@ lemma exists_embedGL_scalar_eq_scalarFin [h : IsSplitLevel P N] {ν : unitary (�
   · simp +contextual (disch := grind) [Units.ext_iff, h_supp]
   · simp [x, Subtype.forall', embedGL, Units.ext_iff]
 
-omit h [DecidableEq n] [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`), so that `residueEquiv` identifies the residue fields at `P` with `ZMod N`.
 Let `f` be a function of matrices modulo `N`, and `h.liftFn f` the function of matrices at `P` that
 is `f` of the reduction on integral matrices and zero elsewhere. Evaluated on finite adelic matrices
 through their components at `P`, it is the residue datum of `f`: the value of `f` at the residues
 at `P` if the matrix is integral there, and zero otherwise. -/
-lemma liftFn_eq_residueDatum [h : IsSplitLevel P N] (f : Matrix n' n (P → ZMod N) → ℂ) :
+lemma liftFn_eq_residueDatum (f : Matrix n' n (P → ZMod N) → ℂ) :
     (h.liftFn f ∘ fun T : n' × n → 𝔸f E ↦ (vecToMatrix T).map (evalPlaces P)) =
     residueDatum (fun w : P ↦ w.val) fun T : (w : P) → Matrix n' n (ResField w.val) ↦
       f (of fun (i : n') (j : n) (w : P) ↦ residueEquiv w (T w i j)) := by
@@ -273,13 +274,12 @@ instance isSchwartzBruhat_liftFn (f : Matrix n' n (P → ZMod N) → ℂ) :
   simpa [liftFn_eq_residueDatum] using
     isSchwartzBruhat_residueDatum (w := fun w : P ↦ w.val) _ (by grind [star_notMem])
 
-omit h in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`). Let `f` be a function of matrices modulo `N`, and `h.liftFn f` the function of
 matrices at `P` that is `f` of the reduction on integral matrices and zero elsewhere. For invertible
 matrices `g` and `k` at `P`, the function `T ↦ h.liftFn f (k⁻¹ T g)` of finite adelic matrices, read
 through their components at `P`, is Schwartz–Bruhat at `P`. -/
-lemma isSchwartzBruhat_liftFn_mul [h : IsSplitLevel P N] (g : GL n (LocProd P))
+lemma isSchwartzBruhat_liftFn_mul (g : GL n (LocProd P))
     (f : Matrix n' n (P → ZMod N) → ℂ) (k : GL n' (LocProd P)) :
     IsSchwartzBruhat P fun T : n' × n → 𝔸f E ↦
       h.liftFn f (k⁻¹.val * (vecToMatrix T).map (evalPlaces P) * g.val) := by
@@ -292,7 +292,6 @@ lemma isSchwartzBruhat_liftFn_mul [h : IsSplitLevel P N] (g : GL n (LocProd P))
 
 end
 
-omit h in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`). Let `Ψ = liftFn f` be `f` of the reduction modulo `N` on integral matrices at
 `P` and zero elsewhere. Let `v` lie in the finite part of the Schwartz space of
@@ -303,7 +302,7 @@ into `(T ↦ Ψ (k⁻¹ T g)) ⊗ v`, times a scalar. The scalar is a quotient o
 `detCharAt χ l : x ↦ χ (det x) |det x| ^ (-l / 2)`, for `χ = c.spaceChar l` the base change of `c`
 divided by `υ ^ l`, with `υ` the splitting character: the value at `k` for `c = a`, `l = card n`,
 over the value at `g` for `c = b`, `l = card n'`. -/
-lemma pairWeilFinite_schrodingerOpAt [h : IsSplitLevel P N] (g : GL n (LocProd P))
+lemma pairWeilFinite_schrodingerOpAt (g : GL n (LocProd P))
     (f : Matrix n' n (P → ZMod N) → ℂ) (a b : AutChar E) (k : GL n' (LocProd P))
     (v : ((stdSpace E n).hom (stdSpace E n')).finitePart) :
     pairWeilFinite (stdSpace E n) (stdSpace E n') a b (h.embedGL g, h.embedGL k)
@@ -323,7 +322,7 @@ lemma pairWeilFinite_schrodingerOpAt [h : IsSplitLevel P N] (g : GL n (LocProd P
   congr 1
   simp [-atPlaces_embedGL, field]
 
-omit h [Fact N.Prime] in
+omit [Fact N.Prime] in
 /-- Suppose the base change of `a` is unramified at every place of `P`. Let
 `χ = a.spaceChar i` be this base change divided by the `i`-th power of the splitting character `υ`.
 The character `detCharAt χ k: x ↦ χ (det x) |det x| ^ (-k / 2)` of the invertible matrices at `P` is
@@ -345,15 +344,14 @@ section
 
 omit [WeilData E]
 
-omit h in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`). The character `detCharAt χ k` is `g ↦ χ (det g) |det g| ^ (-k / 2)` over the
 completions at `P`, and `diagN (P := P) (N := N) n S` is `diag (1, …, 1, N)` at `P ∩ S` and `1` at
 `P \ S`. For an embedding `ι` of `ℂ` into `ℂ_[N]` and `k ≤ k'`, the `N`-adic size of
 `detCharAt χ k'` at this matrix is at most that of `detCharAt χ k`, whatever the sizes of the two
 matrices. -/
-lemma norm_detCharAt_diagN_anti [h : IsSplitLevel P N] {ι : ℂ →+* ℂ_[N]} {χ : HeckeChar E}
-    {k k' : ℕ} (hk : k ≤ k') :
+lemma norm_detCharAt_diagN_anti {F : Type*} [FunLike F ℂ ℂ_[N]]
+    [RingHomClass F ℂ ℂ_[N]] {ι : F} {χ : HeckeChar E} {k k' : ℕ} (hk : k ≤ k') :
     ‖ι (detCharAt χ k' (diagN (P := P) (N := N) n S))‖ ≤
       ‖ι (detCharAt χ k (diagN (P := P) (N := N) n' S))‖ := by
   classical
@@ -390,13 +388,12 @@ lemma diagN_eq_sdiff_mul (S : Finset (FinPlace E)) :
       diagN (P := P) (N := N) n (P \ S) * diagN (P := P) (N := N) n S := by
   simp +contextual [diagN, ← map_mul, Pi.mul_def]
 
-omit h in
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`). An adele is integral at `P` if it lies in the integral adeles `Ô E` after
 multiplication by `idem P`, the adele that is `1` at `P` and `0` elsewhere. If `N z` is integral at
 `P`, then `z - y / N` is integral at `P` for exactly one class `y` modulo `N`, and otherwise for
 none. -/
-lemma exists_sub_residueOverN_mem_iff [h : IsSplitLevel P N] (z : 𝔸f E) :
+lemma exists_sub_residueOverN_mem_iff (z : 𝔸f E) :
     ∃ b : P → ZMod N, ∀ y : P → ZMod N,
       idem P * (z - residueOverN y) ∈ Ô E ↔ idem P * ((N : 𝔸f E) * z) ∈ Ô E ∧ b = y := by
   -- `b` is the residue of `N z` at `P` when `N z` is integral there.
@@ -510,7 +507,7 @@ lemma sum_translate_eq_gluedDatum [hP : IsSplitLevel P N] (hS : IsSplitLevel S N
     generalize hc : hP.reduction _ = c
     have h_prod : ∑ i, j * (T (i, .inr ()) - residueOverN (b i)) *
         (j * (R (.inr (), i) - star (residueOverN (b i)))) ∈ Ô E :=
-      sum_mem fun i _ ↦ ((hb i).2 (by grind)).elim mul_mem
+      sum_mem fun i _ ↦ ((hb i).2 (by aesop)).elim mul_mem
     have h_red : j * (∑ i, R (.inr (), i) * T (i, .inr ()) - residueOverN c) ∈ Ô E := by
       refine (reduction_eq_iff_idem_mul_mem ?_).1 hc
       simp [-map_mul, mul_sum]
@@ -602,12 +599,14 @@ variable {P : Parameters} (D : Data P) (j : ℕ) {w : FinPlace D.E}
 
 /-! ### The primes dividing `π` -/
 
+/-- The integer `D.piN` of E is nonzero. -/
 @[simp] lemma piN_ne_zero : D.piN ≠ 0 := by grind [piN_mul_star, NeZero.natCast_ne]
 
 /-- The finite set of primes w of E dividing π = `D.piN`, the integer of E with π π̄ = N. -/
 def piNPlaces : Finset (FinPlace D.E) :=
   (finite_factors (span_singleton_eq_bot.ne.mpr D.piN_ne_zero)).toFinset
 
+/-- A finite place `w` lies in `D.piNPlaces` if and only if `D.piN` lies in the ideal of `w`. -/
 lemma mem_piNPlaces : w ∈ D.piNPlaces ↔ D.piN ∈ w.asIdeal := by simp [piNPlaces]
 
 /-- Of a place `w` above the prime `D.N` and its conjugate `star w`, exactly one lies in
@@ -652,6 +651,7 @@ def levelX : Subgroup (Gf D.E (D.X j)) :=
     (congruenceGL (Ô D.E ∙ algebraMap (NumberField.RingOfIntegers D.E) (𝔸f D.E) D.piN)
         Sum.inr).subgroupOf (U 1)
 
+/-- The principal level of `D.X j` at `D.piM * D.piN` is contained in `D.levelX j`. -/
 lemma principalLevel_le_levelX : principalLevel (D.X j) (D.piM * D.piN) ≤ D.levelX j := by
   -- Level `piM * π` lies in level `piM` and in level `π`; the latter constrains every row.
   intro g hg
@@ -670,9 +670,11 @@ def lastIndexEquiv : D.Y D.m ≃ D.InitIndex D.m :=
     simp only [BlockIndex.card, card_sum, Fintype.card_fin, card_unique]
     grind [ϱ, n]
 
+/-- The index set `D.X j` has `D.n j` elements. -/
 lemma card_X : card (D.X j) = D.n j := by
   simpa using Nat.sub_add_cancel (by grind [n] : 1 ≤ D.n j)
 
+/-- The index set `D.Y D.m` has `D.n D.m - 1` elements. -/
 lemma card_Y_m : card (D.Y D.m) = D.n D.m - 1 :=
   (card_congr D.lastIndexEquiv).trans (Fintype.card_fin _)
 
@@ -725,7 +727,15 @@ lemma exists_sum_columnsY_le_and_pow_le_exp :
     · exact Nat.mul_le_mul_right _ (by grind [Nat.card_Ico])
   · refine Real.le_exp_of_log_le ?_
     push_cast [sum_const, card_univ, smul_eq_mul, Real.log_pow]
-    exact D.le_of_hasLogBound
+    -- `scale_arith` splits every `max` and times out, and the kernel cannot check `grind` with the
+    -- large numerals of `scale_inequalities'`: derive bounds with small numerals for `grind`.
+    exact D.le_of_hasLogBound (by
+      obtain ⟨⟨h64, -, -, -⟩, hc, hL, hX, hX₁, -⟩ := New.Data.scale_inequalities' D
+      have hcL : P.constantBound ≤ Real.log D.logB := by linarith
+      have hXB : D.logX ≤ D.logB := by linarith
+      clear hc hX hX₁
+      simp only [Bool.false_eq_true, ↓reduceIte, Nat.cast_ofNat]
+      grind)
 
 /-- There is an integer matrix `br` from the Weyl module on `X_m` to that on `Y_m` that is a
 branching map (`IsBranchingMap`). It is equivariant for the block matrices `diag (g, z)` up to the
@@ -738,27 +748,22 @@ lemma exists_isBranchingMap :
       D.IsBranchingMap br := by
   -- The weights interlace: the columns counted by `keptColumns` keep their height, the others lose
   -- a box. As `keptColumns` vanishes below height `k`, the norm bound omits the heights below `k`.
-  have h_split : (D.columnCount - fun _ ↦ D.keptColumns) + (fun _ ↦ D.keptColumns) =
-    D.columnCount :=
-    tsub_add_cancel_of_le fun τ u ↦ D.keptColumns_le_columnCount τ u
-  have h_last (τ : D.Φ) :
-      D.lastEntry D.m τ = D.lastEntry D.m τ + D.keptColumns (card (D.Y D.m)) := by
-    rw [card_Y_m, keptColumns_n_sub_one, Nat.cast_zero, add_zero]
-  have h_interlace (τ : D.Φ) (u : ℕ) (_ : u ∈ Ioo 0 (card (D.Y D.m))) :
-      D.columnsY τ u = D.keptColumns u + (D.columnCount τ (u + 1) - D.keptColumns (u + 1)) := rfl
-  obtain ⟨br, h_equivariant, h_norm, h_span⟩ := exists_branching_matrix
+  obtain ⟨br, h_eq, h_norm, h_span⟩ := exists_branching_matrix
     (fun _ : D.Φ ↦ D.lastIndexEquiv.sumCongr (.refl Unit)) D.columnsY D.k (D.lastEntry D.m)
-    (D.lastEntry D.m) h_split h_interlace (fun _ _ ↦ D.keptColumns_eq_zero_of_lt_k) h_last
-  refine ⟨br, fun R _ _ g z y hy ↦ ?_, fun ξ ↦ ?_, h_span⟩
-  · rw [h_equivariant R g z y hy]
-    simp only [diagramWeight_apply, rankAt, card_X, branchExponent_eq_sum_columns, Pi.sub_apply]
-  · obtain ⟨l, h_boxes, h_exp⟩ := D.exists_sum_columnsY_le_and_pow_le_exp
-    exact (h_norm l h_boxes ξ).trans (mul_le_mul_of_nonneg_right h_exp (weylNormSq_nonneg ξ))
+    (D.lastEntry D.m) (tsub_add_cancel_of_le (b := D.columnCount) D.keptColumns_le_columnCount)
+    (fun _ _ _ ↦ rfl) (fun _ _ ↦ D.keptColumns_eq_zero_of_lt_k)
+    (fun _ ↦ by simp only [rankAt, card_Y_m, keptColumns_n_sub_one, Nat.cast_zero, add_zero])
+  obtain ⟨l, h_boxes, h_exp⟩ := D.exists_sum_columnsY_le_and_pow_le_exp
+  refine ⟨br, fun R _ _ g z y hy ↦ ?_, fun ξ ↦
+    (h_norm l h_boxes ξ).trans (mul_le_mul_of_nonneg_right h_exp (weylNormSq_nonneg ξ)), h_span⟩
+  rw [h_eq R g z y hy]
+  simp only [diagramWeight_apply, rankAt, card_X, branchExponent_eq_sum_columns, Pi.sub_apply]
 
 /-- A fixed branching map `br` from the Weyl module of `μ(X_m)` to that of `μ(Y_m)`. -/
 def branching : Matrix (WeylIndex (D.Y D.m) D.columnsY) (WeylIndex (D.X D.m) D.columnCount) ℤ :=
   D.exists_isBranchingMap.choose
 
+/-- The matrix `D.branching` is a branching map. -/
 lemma isBranchingMap_branching : D.IsBranchingMap D.branching :=
   D.exists_isBranchingMap.choose_spec
 

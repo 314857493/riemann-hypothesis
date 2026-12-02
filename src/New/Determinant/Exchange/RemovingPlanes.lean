@@ -9,7 +9,6 @@ public import Lib.SiegelWeil.Tower.LargeSideConstantTerm
 import Lib.Adelic.Landherr
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Witt.WittTheorem
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.Weil.Construction.CanonicalTheta
 import Lib.Weil.DualPair.ThetaLiftConvergence
 
@@ -414,7 +413,7 @@ lemma theta_zeroTerm_stdColDatum_eq_zero (U : Space E b u) {μ : NumberField.Inf
         (vecToMatrix w * (1 : Matrix n n (𝔸 E)).map (RingHom.snd _ _)) ≠ 0 := by
     obtain ⟨-, -, h_subset⟩ := h_mem
     have h_ne : X.k ≠ 0 := fun h_zero ↦ by simpa [h_zero] using X.gram_lk
-    exact U.coordMatrix_mul_ne_zero (by simpa using h_ne) 1 (h_subset hw)
+    exact U.coordMatrix_mul_ne_zero h_ne 1 (h_subset hw)
   have h_kill (f : 𝒮 (W.hom U)) :
       ℓ (Space.schrodingerOp (W.hom U) (star ⁻¹' 𝔠.ramifiedPlaces) Ψ f) = 0 :=
     map_schrodingerOp_eq_zero_of_invariant hπ.disjoint_star (hΨ := hπ.isSchwartzBruhat h_mem) x 1
@@ -441,7 +440,6 @@ lemma integral_thetaSmall_lineRadical_eq_mul_thetaSmall (U : Space E b u) (A : W
         (lineRadical A q * A.levi (1, g)) ∂radicalMeasure =
       (vacuumFactor (isAdapted_homSource A U)).val *
         thetaSmall W U 𝔠 (realSlice A U 0 y) (stdColDatum 𝔠.semilocalChar z) g := by
-  classical
   -- The constant term is a sum over rational vectors `x` of `U`, of which only the isotropic ones
   -- contribute. The term `x = 0` is the right side; the others vanish, since the standard datum
   -- lives on matrices of full rank. Both sides are integrals over `[U(U)]`; compare at `h`.

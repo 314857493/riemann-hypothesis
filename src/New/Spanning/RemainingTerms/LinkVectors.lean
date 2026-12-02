@@ -116,6 +116,27 @@ theorem HasCellRank.exists_linkIsometry_symm_eq_smul (hγ : S.HasCellRank j γ)
     simp [h_coord]
   · simp
 
+/-- For a filling `S` of shape `𝔰` over `E` and a rational point `γ` in `S.G E` whose frame-product
+matrix `S.frameProducts γ` has nonzero determinant `δ`, the `z⁺`-coordinate (`inr ()`) of
+`Υ_γ⁻¹ z⁺`, where `Υ_γ = linkIsometry γ` is the link isometry of `γ` and
+`z⁺ = Pi.single (inr ()) 1`, equals `-(S.N / δ)` times the leading minor
+`leadingMinor (S.frameProducts γ) 𝔰.top.castSucc`. -/
+private lemma linkIsometry_symm_single_inr_eq (γ : S.G E) (hδ : (S.frameProducts γ).det ≠ 0) :
+    (linkIsometry γ).symm (Pi.single (inr ()) 1) (inr ()) =
+      -(S.N / (S.frameProducts γ).det) * leadingMinor (S.frameProducts γ) 𝔰.top.castSucc := by
+  -- Let `δ` be the determinant of the products and `δ'` the minor before it. The link sends
+  -- `y₀ + δ' z⁺` to `-(δ / N) z⁺` for some `y₀` in `X₀`, so `Υ_γ⁻¹ z⁺ = -(N / δ) (y₀ + δ' z⁺)`.
+  obtain ⟨y, hy, hy_top⟩ : ∃ y : Fin (𝔰.ϱ + 1) → E,
+      S.frameProducts γ *ᵥ y = Pi.single 𝔰.top (S.frameProducts γ).det ∧
+      y 𝔰.top = leadingMinor (S.frameProducts γ) 𝔰.top.castSucc :=
+    exists_mulVec_eq_single_det (S.frameProducts γ)
+  have h_image : linkIsometry γ (-(S.N / (S.frameProducts γ).det) •
+      (((frameImage γ *ᵥ y) ∘ 𝔰.indexX₀) ⊕ᵥ fun _ : Unit ↦ y 𝔰.top)) = Pi.single (inr ()) 1 := by
+    rw [map_smul, linkIsometry_frameImage_mulVec hy]
+    ext (i | i) <;> simp [Nat.cast_ne_zero.2 S.N_prime.ne_zero, hδ]
+  rw [← h_image, LinearEquiv.symm_apply_apply, ← hy_top]
+  rfl
+
 /-- Let `γ` have the cell rank `j`: it is in the normal form `NormOnePairOccursFrom j γ`, the
 leading minor `δ_j` of order `j` of the products of the frame with its image under `γ` is not zero,
 and `j` is the top index exactly if the discriminant `𝗀` of these two frames is not zero. Then
@@ -138,22 +159,11 @@ lemma HasCellRank.termDisc_eq_mul_linkIsometry_symm (hγ : S.HasCellRank j γ) :
       simp
     rw [hμ, dotProduct_positiveGram_mulVec_eq_sum_add] at h_norm
     simp [h_disc, hμ, show star μ * μ = 1 by simpa [hN] using h_norm]
-  · -- Let `δ` be the determinant of the products and `δ'` the minor before it. The link sends
-    -- `y₀ + δ' z⁺` to `-(δ / N) z⁺` for some `y₀` in `X₀`, so `w = -(N / δ) (y₀ + δ' z⁺)`.
-    obtain rfl : j = ⊤ := Fin.eq_last_of_not_lt (not_lt.2 (hγ.lt_iff_termDisc_ne_zero.2 h_disc))
+  · obtain rfl : j = ⊤ := Fin.eq_last_of_not_lt (not_lt.2 (hγ.lt_iff_termDisc_ne_zero.2 h_disc))
     have hδ : (S.frameProducts γ).det ≠ 0 := ((termDisc_pos_or_eq_zero γ).resolve_right h_disc).2
-    obtain ⟨y, hy, hy_top⟩ : ∃ y : Fin (𝔰.ϱ + 1) → E,
-        S.frameProducts γ *ᵥ y = Pi.single 𝔰.top (S.frameProducts γ).det ∧
-        y 𝔰.top = leadingMinor (S.frameProducts γ) 𝔰.top.castSucc :=
-      exists_mulVec_eq_single_det (S.frameProducts γ)
-    have h_image : linkIsometry γ (-(S.N / (S.frameProducts γ).det) •
-        (((frameImage γ *ᵥ y) ∘ 𝔰.indexX₀) ⊕ᵥ fun _ : Unit ↦ y 𝔰.top)) = Pi.single (inr ()) 1 := by
-      rw [map_smul, linkIsometry_frameImage_mulVec hy]
-      ext (i | i) <;> simp [hN, hδ]
     have h_coord : w (inr ()) = -(S.N / (S.frameProducts γ).det) *
-        leadingMinor (S.frameProducts γ) 𝔰.top.castSucc := by
-      rw [hw, ← h_image, LinearEquiv.symm_apply_apply, ← hy_top]
-      rfl
+        leadingMinor (S.frameProducts γ) 𝔰.top.castSucc :=
+      linkIsometry_symm_single_inr_eq γ hδ
     have h_minor : leadingMinor (S.frameProducts γ) ⊤ = (S.frameProducts γ).det := rfl
     rw [h_coord, h_minor, termDisc, frameDisc, star_mul', star_neg, star_div₀, star_natCast]
     field_simp [star_ne_zero.2 hδ]
@@ -170,7 +180,7 @@ lemma gram_linkVectors (γ : S.G E) :
   have h_first : ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ Pi.single (inr ()) 1 =
       ![(S.N : E), S.N * star (w (inr ()))] := by
     ext i
-    fin_cases i <;> simp [linkVectors, positiveGram, Matrix.mul_apply, hw, mul_comm]
+    fin_cases i <;> simp [linkVectors, positiveGram, hw, mul_comm]
   have h_second : ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ w = ![S.N * w (inr ()), S.N] := by
     simp [linkVectors_mulVec, hw]
   ext i k

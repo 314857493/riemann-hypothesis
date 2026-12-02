@@ -95,12 +95,6 @@ section Valuation
 
 variable {ℓ : ℕ} [ThePrime ℓ] {a b c : PadicAlgCl ℓ} {M : ℝ≥0∞}
 
-/-- The ultrametric inequality for the valuation `v = ellVal` of `ℚ̄_ℓ`. -/
-lemma le_ellVal_add (ha : M ≤ ellVal a) (hb : M ≤ ellVal b) : M ≤ ellVal (a + b) := by
-  obtain h | h := le_max_iff.1 (IsUltrametricDist.norm_add_le_max a b)
-  · exact ha.trans (ellVal_le_ellVal h)
-  · exact hb.trans (ellVal_le_ellVal h)
-
 lemma ellVal_eq_of_lt_ellVal_sub (h_lt : ellVal b < ellVal (a - b)) : ellVal a = ellVal b := by
   have h_norm : ‖a - b‖ < ‖b‖ := lt_of_not_ge fun h_le ↦ h_lt.not_ge (ellVal_le_ellVal h_le)
   refine ellVal_congr_norm ?_
@@ -365,14 +359,16 @@ lemma eventually_le_ellVal_sub (M : ℕ) :
 
 variable {U : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {N : ℕ} {P₀ : FinPlace E}
   {J : Finset (FinPlace E)} {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
+  (h_tied : IsTiedPrimes ℓ S₀ U W N P₀ J x)
+
+include h_tied
 
 open scoped Classical in
 /-- The norm relation of a Stickelberger system along tied primes. If `ζ ^ ℓ ^ N = 1`, the value of
 the character `ζ ^ h_{P₀}` at `Θ_J` is its value at `Θ_{P₀}` times the product, over `v ≠ P₀` in `J`
 and all `e`, of `(1 - a q ^ (-e)) (1 - a⁻¹ q ^ (-e))` (`eulerFactor`), where `a = ϑ(φ_v) ζ` and `q`
 is the norm of `v`. -/
-lemma groupRingEval_element_eq_mul_prod_eulerFactor (h_tied : IsTiedPrimes ℓ S₀ U W N P₀ J x)
-    {ζ : PadicAlgCl ℓ} (hζ : ζ ^ ℓ ^ N = 1) :
+lemma groupRingEval_element_eq_mul_prod_eulerFactor {ζ : PadicAlgCl ℓ} (hζ : ζ ^ ℓ ^ N = 1) :
     groupRingEval ((AddChar.zmodChar (ℓ ^ N) hζ).toMonoidHom.comp (x P₀).1.character)
         (Y.element J) =
       groupRingEval ((AddChar.zmodChar (ℓ ^ N) hζ).toMonoidHom.comp (x P₀).1.character)
@@ -406,8 +402,7 @@ The polynomials `P(X, 0)` and `R₀(X)` are the values of `(1 + X) ^ h₀` (`lin
 `Θ_{P₀}`, where `h₀ = (x P₀).1.character`, and `j₀ = #(J \ {P₀}) * r` with `r` the length of
 `Y.exponents`. The polynomial `R` collects the Euler factors at the primes other than `P₀`, and its
 Gauss valuation of radius `ρ` is at most `2 j₀ ρ`. -/
-lemma exists_congruence_lineChar_element (h_tied : IsTiedPrimes ℓ S₀ U W N P₀ J x) (hN : N ≠ 0)
-    (ρ : ℚ≥0) :
+lemma exists_congruence_lineChar_element (hN : N ≠ 0) (ρ : ℚ≥0) :
     ∃ R : (intQpBar ℓ)[X],
       gaussVal ρ R ≤ #(J.erase P₀) * (Y.exponents.length * (2 * (ρ : ℝ≥0))) ∧
       (1 + X) ^ ℓ ^ N - 1 ∣
@@ -451,8 +446,7 @@ tied auxiliary primes with first prime `P₀`, so the norm `q` of `P₀` is `≡
 let `φ = (x P₀).1.frob` be its Frobenius element. If `β < M ≤ N` and `ϑ(φ) ≡ ϑ(g₀)` modulo `ℓ ^ M`,
 then `v(1(Θ_{P₀})) ≤ β`, since each factor `1 - ϑ(φ) ^ (±1) q ^ (-e)` is congruent to
 `1 - ϑ(g₀) ^ (±1)` modulo `ℓ ^ M`. -/
-lemma ellVal_one_element_singleton_le (h_tied : IsTiedPrimes ℓ S₀ U W N P₀ J x) {M : ℕ}
-    (hM : Y.β < M) (hMN : M ≤ N)
+lemma ellVal_one_element_singleton_le {M : ℕ} (hM : Y.β < M) (hMN : M ≤ N)
     (h_frob : (M : ℝ≥0∞) ≤ ellVal (Y.twistChar (x P₀).1.frob - Y.twistChar g₀ : PadicAlgCl ℓ)) :
     ellVal (groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) (Y.element {P₀})) ≤ Y.β := by
   classical
@@ -466,14 +460,51 @@ lemma ellVal_one_element_singleton_le (h_tied : IsTiedPrimes ℓ S₀ U W N P₀
     h_frob ((Nat.cast_le.2 hMN).trans (le_ellVal_natCast_sub_one h_data.norm_modEq))
     (le_add_self.trans_lt hM)))
 
+/-- Let `J` be tied auxiliary primes with first prime `P₀`, let `β = Y.β < M ≤ N`, let
+`ϑ = Y.twistChar` and `φ_{P₀}` the Frobenius at `P₀`, let `r` be the length of `Y.exponents` and
+`v_ρ = gaussVal ρ`. If `ϑ(φ_{P₀}) ≡ ϑ(g₀)` modulo `ℓ ^ M` and `2 r #J ≤ s₀`, then for some `j` and
+`R₁` the congruence `(1 + X) ^ j P(X, 0) ≡ R₀(X) R₁(X)` modulo `(1 + X) ^ ℓ ^ N - 1` holds with
+Gauss valuation `v_ρ(R₀ R₁) ≤ β + s₀ ρ`; here `P(X, 0)` and `R₀` are the values of `lineChar` at
+`Θ_J` and `Θ_{P₀}`, where `Θ_Q = Y.element Q`. -/
+private lemma exists_congruence_gaussVal_mul_le {M s₀ : ℕ} (hM : Y.β < M) (hMN : M ≤ N)
+    (h_frob : (M : ℝ≥0∞) ≤ ellVal (Y.twistChar (x P₀).1.frob - Y.twistChar g₀ : PadicAlgCl ℓ))
+    (h_card : 2 * Y.exponents.length * #J ≤ s₀) (ρ : ℚ≥0) :
+    ∃ (j : ℕ) (R₁ : (intQpBar ℓ)[X]),
+      (1 + X) ^ ℓ ^ N - 1 ∣
+        (1 + X) ^ j * groupRingEval (lineChar (x P₀).1.character) (Y.element J) -
+          groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀}) * R₁ ∧
+      gaussVal ρ (groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀}) * R₁) ≤
+        Y.β + s₀ * (ρ : ℝ≥0) := by
+  classical
+  have hN : N ≠ 0 := ((Nat.cast_pos.1 hM.pos : 0 < M).trans_le hMN).ne'
+  let R₀ : (intQpBar ℓ)[X] := groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀})
+  obtain ⟨R₁, hR₁_le, h_congr⟩ : ∃ R₁ : (intQpBar ℓ)[X],
+      gaussVal ρ R₁ ≤ #(J.erase P₀) * (Y.exponents.length * (2 * (ρ : ℝ≥0))) ∧
+      (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) *
+        groupRingEval (lineChar (x P₀).1.character) (Y.element J) - R₀ * R₁ :=
+    Y.exists_congruence_lineChar_element h_tied hN ρ
+  have hR₀ : gaussVal ρ R₀ ≤ Y.β := by
+    refine (gaussVal_le_eval_zero R₀).trans ?_
+    rw [coe_eval_zero_groupRingEval_lineChar]
+    exact Y.ellVal_one_element_singleton_le h_tied hM hMN h_frob
+  have hR₁ : gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := by
+    have h_count : #(J.erase P₀) * (Y.exponents.length * 2) ≤ s₀ :=
+      calc #(J.erase P₀) * (Y.exponents.length * 2) ≤ #J * (Y.exponents.length * 2) :=
+          Nat.mul_le_mul_right _ card_erase_le
+        _ = 2 * Y.exponents.length * #J := by ring
+        _ ≤ s₀ := h_card
+    calc gaussVal ρ R₁ ≤ #(J.erase P₀) * (Y.exponents.length * 2) * (ρ : ℝ≥0) := by
+          rwa [mul_assoc, mul_assoc]
+      _ ≤ s₀ * (ρ : ℝ≥0) := mul_le_mul_left (mod_cast h_count) _
+  exact ⟨_, R₁, h_congr, (gaussVal_mul _ _).trans_le (add_le_add hR₀ hR₁)⟩
+
 /-- The system `Y`, for a set `S₀` of places and `g₀ ∈ Gal(Ω/E)`, gives elements `Θ_Q = Y.element Q`
 of the group rings of class groups `Cl_Q` with a norm relation, a character `ϑ = Y.twistChar` and
 `r` integers (`Y.exponents`); `β = v(1(Θ_∅)) + 2 r v(ϑ(g₀) - 1)`, with `v = ellVal`. Suppose
 `ϑ(φ_{P₀}) ≡ ϑ(g₀)` modulo `ℓ ^ M`, `β + 1 < M ≤ N ρ`, and a natural number `s₀ ≥ 1` satisfies
 `2 r #J ≤ s₀` and `s₀ ρ < 1`. Then `v(P(y)) ≤ β + s₀ ρ` at some point `y` whose coordinates have
 valuation at least `ρ`. -/
-theorem exists_point_ellVal_universalChar_le (h_tied : IsTiedPrimes ℓ S₀ U W N P₀ J x)
-    {M s₀ : ℕ} {ρ : ℚ≥0} (hM : Y.β + 1 < M)
+theorem exists_point_ellVal_universalChar_le {M s₀ : ℕ} {ρ : ℚ≥0} (hM : Y.β + 1 < M)
     (h_frob : (M : ℝ≥0∞) ≤ ellVal (Y.twistChar (x P₀).1.frob - Y.twistChar g₀ : PadicAlgCl ℓ))
     (hs₀ : 1 ≤ s₀) (h_card : 2 * Y.exponents.length * #J ≤ s₀) (hρ : s₀ * ρ < 1)
     (h_level : M ≤ N * ρ) :
@@ -487,27 +518,11 @@ theorem exists_point_ellVal_universalChar_le (h_tied : IsTiedPrimes ℓ S₀ U W
   have hρ_le : ρ ≤ 1 := (le_mul_of_one_le_left zero_le (mod_cast hs₀)).trans hρ.le
   have hMN : M ≤ N := mod_cast h_level.trans (mul_le_of_le_one_right zero_le hρ_le)
   let R₀ : (intQpBar ℓ)[X] := groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀})
-  have hN : N ≠ 0 := ((Nat.cast_pos.1 hM.pos : 0 < M).trans_le hMN).ne'
-  obtain ⟨R₁, hR₁_le, h_congr⟩ : ∃ R₁ : (intQpBar ℓ)[X],
-      gaussVal ρ R₁ ≤ #(J.erase P₀) * (Y.exponents.length * (2 * (ρ : ℝ≥0))) ∧
-      (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) *
-        groupRingEval (lineChar (x P₀).1.character) (Y.element J) - R₀ * R₁ :=
-    Y.exists_congruence_lineChar_element h_tied hN ρ
-  have hR₀ : gaussVal ρ R₀ ≤ Y.β := by
-    refine (gaussVal_le_eval_zero R₀).trans ?_
-    rw [coe_eval_zero_groupRingEval_lineChar]
-    exact Y.ellVal_one_element_singleton_le h_tied (le_self_add.trans_lt hM) hMN h_frob
-  have hR₁ : gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := by
-    have h_count : #(J.erase P₀) * (Y.exponents.length * 2) ≤ s₀ :=
-      calc #(J.erase P₀) * (Y.exponents.length * 2) ≤ #J * (Y.exponents.length * 2) :=
-          Nat.mul_le_mul_right _ card_erase_le
-        _ = 2 * Y.exponents.length * #J := by ring
-        _ ≤ s₀ := h_card
-    calc gaussVal ρ R₁ ≤ #(J.erase P₀) * (Y.exponents.length * 2) * (ρ : ℝ≥0) := by
-          rwa [mul_assoc, mul_assoc]
-      _ ≤ s₀ * (ρ : ℝ≥0) := mul_le_mul_left (mod_cast h_count) _
-  have hR : gaussVal ρ (R₀ * R₁) ≤ Y.β + s₀ * (ρ : ℝ≥0) :=
-    (gaussVal_mul _ _).trans_le (add_le_add hR₀ hR₁)
+  obtain ⟨j, R₁, h_congr, hR⟩ : ∃ (j : ℕ) (R₁ : (intQpBar ℓ)[X]),
+      (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ j *
+        groupRingEval (lineChar (x P₀).1.character) (Y.element J) - R₀ * R₁ ∧
+      gaussVal ρ (R₀ * R₁) ≤ Y.β + s₀ * (ρ : ℝ≥0) :=
+    Y.exists_congruence_gaussVal_mul_le h_tied (le_self_add.trans_lt hM) hMN h_frob h_card ρ
   have hR_lt : gaussVal ρ (R₀ * R₁) < N * (ρ : ℝ≥0) :=
     calc gaussVal ρ (R₀ * R₁) ≤ Y.β + s₀ * (ρ : ℝ≥0) := hR
       _ ≤ Y.β + 1 := add_le_add le_rfl (mod_cast hρ.le)

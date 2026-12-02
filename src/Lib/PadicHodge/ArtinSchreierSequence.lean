@@ -80,11 +80,6 @@ lemma teichmuller_mem_wittOfMaxIdeal {x : OFlat} (hx : ¬IsUnit x) :
     | 0 => hx
     | n + 1 => by simp
 
-/-- An element `σ` of `Gp p` acts on `O^♭` as the map of tilts induced by its action on `O_C`. -/
-private lemma smul_oFlat_eq_tiltMap (σ : Gp p) (x : OFlat) :
-    σ • x = tiltMap (MulSemiringAction.toRingHom (Gp p) OC σ) x :=
-  pow_one _
-
 /-- The `n`-th coordinate of `O^♭ = PreTilt OC p` is multiplicative (stated for `O^♭`, which is the
 perfection of `O_C / p` only by definition). -/
 private lemma coeff_oFlat_mul (n : ℕ) (a b : OFlat) :
@@ -97,18 +92,47 @@ modulo `p`: it comes from the translate of `x.untiltRoot n`, whose orbit map is 
 lemma eventually_coeff_smul_eq (x : OFlat) (g : Gp p) (n : ℕ) :
     ∀ᶠ h : Gp p in nhds g, Perfection.coeff (ModP OC p) p n (h • x) =
       Perfection.coeff (ModP OC p) p n (g • x) := by
-  -- `σ` acts on the tilt coordinate by coordinate (`tiltMap`), so the `n`-th coordinate of `σ • x`
-  -- is the class modulo `p` of `σ • x.untiltRoot n`.
-  have h_coeff_smul (σ : Gp p) : Perfection.coeff (ModP OC p) p n (σ • x) =
-      Ideal.Quotient.mk (span {↑p}) (σ • x.untiltRoot n) :=
-    (congrArg _ (smul_oFlat_eq_tiltMap σ x)).trans (coeff_tiltMap _ (x.mk_untiltRoot n)).symm
   have h_near : ∀ᶠ h : Gp p in nhds g,
       dist (h • (x.untiltRoot n).val) (g • (x.untiltRoot n).val) < ‖(p : ℂ_[p])‖ :=
     tendsto_nhds.mp (continuousAt_id.smul_const _) _ (by simp [Nat.pos_of_neZero])
   filter_upwards [h_near] with h h_dist
   -- The two classes agree as the distance is at most `‖p‖`.
-  rw [h_coeff_smul, h_coeff_smul, Ideal.Quotient.eq]
+  rw [OFlat.coeff_smul_eq, OFlat.coeff_smul_eq, Ideal.Quotient.eq]
   simpa [mem_span_singleton, valRingCp.dvd_iff_norm_le, dist_eq_norm] using h_dist.le
+
+/-- For a prime `p` and the valuation topology on `C^♭`, the orbit map `g ↦ g • (x : CFlat)` of an
+integral element `x : OFlat` is continuous for the action of `Gp p`. -/
+private lemma continuous_smul_cFlat_of_oFlat (x : OFlat) :
+    letI : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
+      mk' (ValuationRing.valuation OFlat CFlat)
+    Continuous fun g : Gp p ↦ g • (x : CFlat) := by
+  let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
+    mk' (ValuationRing.valuation OFlat CFlat)
+  refine continuous_iff_continuousAt.mpr fun g s hs ↦ ?_
+  -- The type of this ball is left to Lean: written out, it is too slow to elaborate.
+  obtain ⟨γ, h_ball⟩ := mem_nhds.mp hs
+  -- The radius `γ` is the valuation of a fraction `c / e`; some coordinate of `c` is not zero.
+  obtain ⟨⟨c, e⟩, hγ⟩ : ∃ z : OFlat × OFlat⁰,
+      restrict₀ (MonoidWithZeroHom.ofClass
+        (Valued.v : Valuation CFlat (ValuationRing.ValueGroup OFlat CFlat)))
+        (IsLocalization.mk' CFlat z.1 z.2) = γ.val :=
+    ((restrict₀_surjective _).comp (mk'_surjective OFlat⁰)) γ.val
+  obtain ⟨n, hn⟩ :
+      ∃ n : ℕ, Perfection.coeff (ModP OC p) p n c ≠ Perfection.coeff (ModP OC p) p n 0 :=
+    not_forall.mp fun h_all ↦ γ.ne_zero <|
+      hγ.symm.trans (restrict₀_eq_zero_iff.2 (by simp [show c = 0 from ext h_all]))
+  refine (eventually_coeff_smul_eq x g n).mono fun h h_coeff ↦ ?_
+  -- Were `h • x` outside the ball, `c / e` would be an integral multiple of `h • x - g • x`,
+  -- whose `n`-th coordinate is zero; so that of `c` would be zero too.
+  refine h_ball ?_
+  rw [← hγ]
+  refine v.restrict_lt_iff.mpr (not_le.mp fun ⟨t, ht⟩ ↦ hn ?_)
+  have c_eq : t * (h • x - g • x) * e = c := by
+    simpa [eq_div_iff, Algebra.smul_def, ← map_mul, ← map_sub] using ht
+  rw [← c_eq, coeff_oFlat_mul, coeff_oFlat_mul]
+  have h_diff : Perfection.coeff (ModP OC p) p n (h • x - g • x) = 0 :=
+    (map_sub (Perfection.coeff (ModP OC p) p n) _ _).trans (sub_eq_zero.mpr h_coeff)
+  rw [h_diff, mul_zero, zero_mul, map_zero]
 
 /-- For the valuation topology on `C^♭`, the orbit map `g ↦ g • y` of each `y` is continuous. -/
 private lemma continuous_smul_cFlat (y : CFlat) :
@@ -118,32 +142,8 @@ private lemma continuous_smul_cFlat (y : CFlat) :
   let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
     mk' (ValuationRing.valuation OFlat CFlat)
   -- It is enough to treat an integral `x`, since every element is a quotient of two such.
-  have cont_int (x : OFlat) : Continuous fun g : Gp p ↦ g • (x : CFlat) := by
-    refine continuous_iff_continuousAt.mpr fun g s hs ↦ ?_
-    -- The type of this ball is left to Lean: written out, it is too slow to elaborate.
-    obtain ⟨γ, h_ball⟩ := mem_nhds.mp hs
-    -- The radius `γ` is the valuation of a fraction `c / e`; some coordinate of `c` is not zero.
-    obtain ⟨⟨c, e⟩, hγ⟩ : ∃ z : OFlat × OFlat⁰,
-        restrict₀ (MonoidWithZeroHom.ofClass
-          (Valued.v : Valuation CFlat (ValuationRing.ValueGroup OFlat CFlat)))
-          (IsLocalization.mk' CFlat z.1 z.2) = γ.val :=
-      ((restrict₀_surjective _).comp (mk'_surjective OFlat⁰)) γ.val
-    obtain ⟨n, hn⟩ :
-        ∃ n : ℕ, Perfection.coeff (ModP OC p) p n c ≠ Perfection.coeff (ModP OC p) p n 0 :=
-      not_forall.mp fun h_all ↦ γ.ne_zero <|
-        hγ.symm.trans (restrict₀_eq_zero_iff.2 (by simp [show c = 0 from ext h_all]))
-    refine (eventually_coeff_smul_eq x g n).mono fun h h_coeff ↦ ?_
-    -- Were `h • x` outside the ball, `c / e` would be an integral multiple of `h • x - g • x`,
-    -- whose `n`-th coordinate is zero; so that of `c` would be zero too.
-    refine h_ball ?_
-    rw [← hγ]
-    refine v.restrict_lt_iff.mpr (not_le.mp fun ⟨t, ht⟩ ↦ hn ?_)
-    have c_eq : t * (h • x - g • x) * e = c := by
-      simpa [eq_div_iff, Algebra.smul_def, ← map_mul, ← map_sub] using ht
-    rw [← c_eq, coeff_oFlat_mul, coeff_oFlat_mul]
-    have h_diff : Perfection.coeff (ModP OC p) p n (h • x - g • x) = 0 :=
-      (map_sub (Perfection.coeff (ModP OC p) p n) _ _).trans (sub_eq_zero.mpr h_coeff)
-    rw [h_diff, mul_zero, zero_mul, map_zero]
+  have cont_int (x : OFlat) : Continuous fun g : Gp p ↦ g • (x : CFlat) :=
+    continuous_smul_cFlat_of_oFlat x
   obtain ⟨⟨c, e⟩, rfl⟩ := mk'_surjective OFlat⁰ y
   have h_div :
       Continuous ((fun g : Gp p ↦ g • (c : CFlat)) / fun g ↦ g • ((e : OFlat) : CFlat)) :=
@@ -160,10 +160,11 @@ lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
   -- Unfold `WittCFlat` to the Witt vectors of `CFlat`, which the rest of the proof uses.
   unfold WittCFlat at *
   let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-    mk' (ValuationRing.valuation OFlat CFlat)
+    Valued.mk' (ValuationRing.valuation OFlat CFlat)
   -- `Z` is `(g • a - a) * d` as a Witt vector of continuous functions of `g`.
   let Z : WittVector p C(Gp p, CFlat) :=
-    (mk p (fun i ↦ (⟨fun g ↦ g • a.coeff i, continuous_smul_cFlat _⟩ : C(Gp p, CFlat))) - a) * d
+    (WittVector.mk p
+        (fun i ↦ (⟨fun g ↦ g • a.coeff i, continuous_smul_cFlat _⟩ : C(Gp p, CFlat))) - a) * d
   have eval_Z (g : Gp p) :
       Z.map (ContinuousMap.evalAlgHom ℤ _ g).toRingHom = (g • a - a) * d := by aesop
   have h_coeff (g : Gp p) (i : ℕ) : ((g • a - a) * d).coeff i = Z.coeff i g :=
@@ -185,7 +186,7 @@ lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
     exact ⟨⟨c, hc_max⟩, hc⟩
   filter_upwards [(Finset.range m).eventually_all.mpr fun i _ ↦ near_one i] with g hg
   choose! c hc using hg
-  refine ⟨mk p fun i ↦ c i, mem_wittOfMaxIdeal.mpr fun i ↦ (c i).prop, ?_⟩
+  refine ⟨WittVector.mk p fun i ↦ c i, mem_wittOfMaxIdeal.mpr fun i ↦ (c i).prop, ?_⟩
   -- Compare the first `m` coefficients: the `i`-th one of `(g • a - a) * d` is `Z.coeff i g`, and
   -- that of the Witt vector of the `c i` is `Z.coeff i g - Z.coeff i 1` (`hc`), with
   -- `Z.coeff i 1 = 0`.
@@ -264,6 +265,8 @@ lemma _root_.New.Lift.diagTensor_induction {P : DiagTensor ρ → Prop}
     (x : DiagTensor ρ) : P x :=
   DiagTensor.induction x h h_add
 
+/-- An element `m` of `ℤ × Γ` acts on the pure tensor `a ⊗ t` by acting on `a` and, through its
+second component, on `t`. -/
 @[simp]
 lemma smul_mk (m : FrobGroup Γ) (a : WittCFlat) (t : ρ) :
     m • no_index (mk a t) = mk (m • a) (ρ.ρ (FrobGroup.snd m) t) :=
@@ -277,9 +280,12 @@ instance [SMul (FrobGroup Γ) R] [SMulDistribClass (FrobGroup Γ) R WittCFlat] :
     | h_mk a t => exact congrArg (mk · _) (smul_distrib_smul m r a)
     | h_add x y hx hy => rw [smul_add, smul_add, smul_add, smul_add, hx, hy]
 
+/-- The map `1 ⊗ f` sends the pure tensor `a ⊗ t` to `a ⊗ f t`. -/
 @[simp]
 lemma map_mk (a : WittCFlat) (t : ρ) : map f (no_index (mk a t)) = mk a (f t) := rfl
 
+/-- The extension of the bilinear map `b` sends the pure tensors `a ⊗ t` and `a' ⊗ t'` to the pure
+tensor `a a' ⊗ b t t'`. -/
 @[simp]
 lemma pair_mk (a a' : WittCFlat) (t : ρ) (t' : ρ') :
     pair b (no_index (mk a t)) (no_index (mk a' t')) = mk (a * a') (b t t') :=
@@ -319,6 +325,7 @@ lemma FrobGroup.snd_inr (g : GroupOverGp.G) : snd (FrobGroup.inr g) = g := rfl
 @[simp]
 lemma FrobGroup.snd_phi : snd φ = 1 := rfl
 
+/-- The Frobenius `φ` commutes with every element of `ℤ × Γ`. -/
 lemma FrobGroup.commute_phi (n : FrobGroup Γ) : Commute φ n :=
   .prod (.all _ _) (.one_left _)
 
@@ -395,10 +402,12 @@ private def TateTwist.oneTmul (m : ℕ) (x : WittCFlat) :
     DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ)) :=
   .mk x 1
 
+/-- Every element of `W(C^♭) ⊗ ℤ_p/p^m(1)` is of the form `x ⊗ 1`. -/
 private lemma TateTwist.oneTmul_surjective (m : ℕ) :
     Function.Surjective (TateTwist.oneTmul (Γ := Γ) m) :=
   flip_mk_surjective _ mk_surjective
 
+/-- The difference of `x ⊗ 1` and `y ⊗ 1` is `(x - y) ⊗ 1`. -/
 private lemma TateTwist.oneTmul_sub_oneTmul {m : ℕ} (x y : WittCFlat) :
     TateTwist.oneTmul (Γ := Γ) m x - TateTwist.oneTmul m y = TateTwist.oneTmul m (x - y) :=
   (LinearMap.map_sub₂ ..).symm

@@ -2,13 +2,11 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.PiTopology
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Order.CompletePartialOrder
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.PowerSeries.Expand
+public import Lib.General.Algebra.AdicCompletion
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.MvPowerSeries.Dvd
 import TauCeti.RingTheory.MvPowerSeries.Order
-public import Lib.General.Algebra.AdicCompletion
+import Mathlib.RingTheory.PowerSeries.Expand
 
 /-!
 # Power series with prime power exponents, congruences and convergent sums
@@ -109,8 +107,12 @@ lemma exists_pow_add_pow_eq (p i i' : ℕ) :
   obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h
   exact ⟨e, i', by grind, by ring⟩
 
+variable (hp : p ≠ 2)
+
+include hp
+
 /-- For an odd prime `p` the numbers `e` and `j` are determined by `(p ^ e + 1) p ^ j`. -/
-lemma injective_pow_add_one_mul_pow (hp : p ≠ 2) :
+lemma injective_pow_add_one_mul_pow :
     Function.Injective fun x : ℕ × ℕ ↦ (p ^ x.1 + 1) * p ^ x.2 := by
   have h_prime : p.Prime := Fact.out
   have h_not_dvd (e : ℕ) : ¬p ∣ p ^ e + 1 := by
@@ -127,7 +129,7 @@ lemma injective_pow_add_one_mul_pow (hp : p ≠ 2) :
 
 /-- For an odd prime `p` one has `p ^ i + p ^ i' = (p ^ e + 1) p ^ j` exactly if `j` is the smaller
 and `e + j` the larger of the numbers `i` and `i'`. -/
-lemma pow_add_pow_eq_iff (hp : p ≠ 2) {i i' e j : ℕ} :
+lemma pow_add_pow_eq_iff {i i' e j : ℕ} :
     p ^ i + p ^ i' = (p ^ e + 1) * p ^ j ↔ (i, i') = (e + j, j) ∨ (i, i') = (j, e + j) := by
   refine ⟨fun h ↦ ?_, by rintro (⟨⟨⟩⟩ | ⟨⟨⟩⟩) <;> ring⟩
   wlog h_le : i' ≤ i generalizing i i' with h_symm
@@ -141,7 +143,7 @@ open scoped Classical in
 /-- For an odd prime `p` the coefficient of degree `(p ^ e + 1) p ^ j` in the product of
 `primePowerSeries R p I = ∑_{i ∈ I} z ^ p ^ i` and `primePowerSeries R p J = ∑_{i' ∈ J} z ^ p ^ i'`
 counts the pairs `(i, i') ∈ I × J` among `(e + j, j)` and `(j, e + j)`. -/
-lemma coeff_primePowerSeries_mul (hp : p ≠ 2) (e j : ℕ) :
+lemma coeff_primePowerSeries_mul (e j : ℕ) :
     coeff ((p ^ e + 1) * p ^ j) (primePowerSeries R p I * primePowerSeries R p J) =
       ∑ x ∈ ({(e + j, j), (j, e + j)} : Finset (ℕ × ℕ)), if x.1 ∈ I ∧ x.2 ∈ J then 1 else 0 := by
   have h_inj : Function.Injective fun i : ℕ ↦ p ^ i :=
@@ -161,7 +163,7 @@ lemma coeff_primePowerSeries_mul (hp : p ≠ 2) (e j : ℕ) :
 
 /-- For an odd prime `p` and odd `e` the product of `∑_{i odd} z ^ p ^ i` and `∑_{i even} z ^ p ^ i`
 has coefficient `1` in degree `(p ^ e + 1) p ^ j`. -/
-lemma coeff_primePowerSeries_odd_mul_even (hp : p ≠ 2) {e : ℕ} (he : Odd e) (j : ℕ) :
+lemma coeff_primePowerSeries_odd_mul_even {e : ℕ} (he : Odd e) (j : ℕ) :
     coeff ((p ^ e + 1) * p ^ j)
       (primePowerSeries R p {i : ℕ | Odd i} * primePowerSeries R p {i : ℕ | Even i}) = 1 := by
   have h_ne : (e + j, j) ≠ (j, e + j) := by simpa using he.pos.ne'
@@ -172,7 +174,7 @@ lemma coeff_primePowerSeries_odd_mul_even (hp : p ≠ 2) {e : ℕ} (he : Odd e) 
 
 /-- For an odd prime `p` the square of `primePowerSeries R p Set.univ = ∑_i z ^ p ^ i` has in degree
 `(p ^ e + 1) p ^ j` the coefficient `1` if `e = 0`, and `2` otherwise. -/
-lemma coeff_primePowerSeries_univ_sq (hp : p ≠ 2) (e j : ℕ) :
+lemma coeff_primePowerSeries_univ_sq (e j : ℕ) :
     coeff ((p ^ e + 1) * p ^ j) (primePowerSeries R p Set.univ ^ 2) = if e = 0 then 1 else 2 := by
   rw [sq, coeff_primePowerSeries_mul hp]
   split_ifs with he <;> simp [he]
@@ -184,7 +186,7 @@ variable [TopologicalSpace R]
 /-- Let `p` be an odd prime. A series `f` that has terms only in the degrees `(p ^ e + 1) p ^ j`
 with `e ∈ S`, with coefficients `l e j`, is the sum of the `l e j • (z ^ p ^ e z) ^ p ^ j` in the
 topology of coefficientwise convergence. -/
-lemma hasSum_smul_X_pow_mul_X_pow (hp : p ≠ 2) {S : Set ℕ} {l : ℕ → ℕ → R} {f : R⟦X⟧}
+lemma hasSum_smul_X_pow_mul_X_pow {S : Set ℕ} {l : ℕ → ℕ → R} {f : R⟦X⟧}
     (h_coeff : ∀ e ∈ S, ∀ j : ℕ, coeff ((p ^ e + 1) * p ^ j) f = l e j)
     (h_support : ∀ n : ℕ, coeff n f ≠ 0 → ∃ e ∈ S, ∃ j : ℕ, n = (p ^ e + 1) * p ^ j) :
     HasSum (fun x : S × ℕ ↦ l x.1 x.2 • (X ^ p ^ (x.1 : ℕ) * X : R⟦X⟧) ^ p ^ x.2) f := by
@@ -203,7 +205,7 @@ lemma hasSum_smul_X_pow_mul_X_pow (hp : p ≠ 2) {S : Set ℕ} {l : ℕ → ℕ 
 
 /-- For an odd prime `p` and `l ∈ R` the series `l (∑_{i odd} z ^ p ^ i) (∑_{i even} z ^ p ^ i)` is
 the sum of the `l (z ^ p ^ e z) ^ p ^ j` over the odd `e` and all `j`. -/
-lemma hasSum_primePowerSeries_odd_mul_even (hp : p ≠ 2) (l : R) :
+lemma hasSum_primePowerSeries_odd_mul_even (l : R) :
     HasSum (fun x : {e : ℕ | Odd e} × ℕ ↦ l • (X ^ p ^ (x.1 : ℕ) * X : R⟦X⟧) ^ p ^ x.2)
       (l • (primePowerSeries R p {i : ℕ | Odd i} * primePowerSeries R p {i : ℕ | Even i})) := by
   refine hasSum_smul_X_pow_mul_X_pow hp (l := fun _ _ ↦ l) (fun e he j ↦ ?_) fun n hn ↦ ?_
@@ -218,7 +220,7 @@ lemma hasSum_primePowerSeries_odd_mul_even (hp : p ≠ 2) (l : R) :
 `P = primePowerSeries R p Set.univ = ∑_i z ^ p ^ i`. Then `l (P ^ 2 - z ^ 2 / 2)` is the sum of the
 `l_{e j} (z ^ p ^ e z) ^ p ^ j` over all `e` and `j`, where `l_{0 0} = l / 2`, `l_{0 j} = l` for
 `j ≥ 1`, and `l_{e j} = 2 l` for `e ≥ 1`. -/
-lemma hasSum_primePowerSeries_univ_sq_sub (hp : p ≠ 2) {half : R} (h_half : 2 * half = 1) (l : R) :
+lemma hasSum_primePowerSeries_univ_sq_sub {half : R} (h_half : 2 * half = 1) (l : R) :
     HasSum (fun x : ↥(Set.univ : Set ℕ) × ℕ ↦
         (if (x.1 : ℕ) = 0 then if x.2 = 0 then l * half else l else 2 * l) •
           (X ^ p ^ (x.1 : ℕ) * X : R⟦X⟧) ^ p ^ x.2)
@@ -269,7 +271,8 @@ lemma dvd_sum_pow_sub_sum {p : ℕ} [Fact p.Prime] {π : R} (hπ : π ∣ (p : R
 /-- Substitution of series `Z x` without constant term for finitely many variables `x` is continuous
 in the topology of coefficientwise convergence. -/
 lemma continuous_subst_of_constantCoeff_eq_zero [Finite σ] [TopologicalSpace R]
-    [IsTopologicalRing R] {Z : σ → MvPowerSeries τ R} (hZ : ∀ x : σ, constantCoeff (Z x) = 0) :
+    [IsTopologicalSemiring R] {Z : σ → MvPowerSeries τ R}
+    (hZ : ∀ x : σ, constantCoeff (Z x) = 0) :
     Continuous fun F : MvPowerSeries σ R ↦ F.subst Z := by
   -- Each coefficient of `F.subst Z` is a linear form in finitely many coefficients of `F`.
   have h_fin (n : ℕ) : {d : σ →₀ ℕ | d.degree ≤ n}.Finite := Finsupp.finite_of_degree_le n
@@ -354,14 +357,10 @@ lemma dvd_sub_smul_of_dvd_sub {R : Type*} [CommRing R] {l : R} {D F G H : R⟦X�
 lemma norm_sub_le_of_norm_one_sub_mul_sub_le {p : ℕ} [Fact p.Prime] {π t x a : ℂ_[p]}
     (hπ : ‖π‖ < 1) (ht : ‖t‖ ≤ ‖π‖) (ha : ‖a‖ ≤ 1) (hx : ‖(1 - t) * x - a‖ ≤ ‖π‖) :
     ‖x - a‖ ≤ ‖π‖ := by
-  have h_lt : ‖-t‖ < ‖(1 : ℂ_[p])‖ := by simpa using ht.trans_lt hπ
-  have h_unit : ‖1 - t‖ = 1 := by
-    rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h_lt.ne',
-      max_eq_left h_lt.le, norm_one]
-  have h_mul : ‖t * a‖ ≤ ‖π‖ := by grw [norm_mul, ha, mul_one, ht]
-  calc ‖x - a‖ = ‖(1 - t) * (x - a)‖ := by rw [norm_mul, h_unit, one_mul]
+  calc ‖x - a‖ = ‖(1 - t) * (x - a)‖ := by simp [ht.trans_lt hπ]
     _ = ‖((1 - t) * x - a) + t * a‖ := by ring_nf
-    _ ≤ ‖π‖ := (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hx h_mul)
+    _ ≤ ‖π‖ := (IsUltrametricDist.norm_add_le_max _ _).trans
+      (max_le hx (by grw [norm_mul, ha, mul_one, ht]))
 
 end New
 

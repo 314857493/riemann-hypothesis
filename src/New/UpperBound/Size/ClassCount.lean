@@ -40,11 +40,14 @@ section ClassCountBound
 
 open NumberField Matrix Fintype DoubleCoset Units
 
-/-- If the entries of `M` and `M'` have absolute values at most `a` and `b` under a complex
-embedding `φ`, then those of `M M'` have absolute value at most `#n · a b`. -/
-lemma New.Space.norm_map_mul_apply_le {E n : Type} [Field E] [Fintype n] (φ : E →+* ℂ)
-    {M M' : Matrix n n E} {a b : ℝ}
-    (hM : ∀ i j : n, ‖φ (M i j)‖ ≤ a) (hM' : ∀ i j : n, ‖φ (M' i j)‖ ≤ b) (i j : n) :
+namespace New.Space
+
+/-- If `M` is an `m × n` matrix and `M'` is an `n × l` matrix over a semiring `E` whose entries
+have norms at most `a` and `b` under a ring homomorphism `φ : E →+* K` into a seminormed ring
+with multiplicative norm, then each entry of `M * M'` has norm at most `#n · a b`. -/
+lemma norm_map_mul_apply_le {E K m n l : Type*} [Semiring E] [SeminormedRing K]
+    [NormMulClass K] [Fintype n] (φ : E →+* K) {M : Matrix m n E} {M' : Matrix n l E} {a b : ℝ}
+    (hM : ∀ i k, ‖φ (M i k)‖ ≤ a) (hM' : ∀ k j, ‖φ (M' k j)‖ ≤ b) (i : m) (j : l) :
     ‖φ ((M * M') i j)‖ ≤ card n * (a * b) := calc
   ‖φ ((M * M') i j)‖ ≤ ∑ k, ‖φ (M i k)‖ * ‖φ (M' k j)‖ := by
     simpa [Matrix.mul_apply] using norm_sum_le _ fun k ↦ φ (M i k) * φ (M' k j)
@@ -55,7 +58,7 @@ lemma New.Space.norm_map_mul_apply_le {E n : Type} [Field E] [Fintype n] (φ : E
 /-- Let `c = shortBasisConst E n N = 6 N (f #n)²`, with `f` the number of infinite places of `E`.
 If at the infinite place `w` (with embedding `Φ w`) the entries of `Y` have size at most `c` and
 those of `X` at most `(2 f)² N`, then the entries of `Yᴴ Y` and `Yᴴ Y X` have size at most `c³`. -/
-lemma New.Space.norm_gram_apply_le_cube {E n : Type} [Field E] [CMType E] [Fintype n] {N : ℕ}
+lemma norm_gram_apply_le_cube {E n : Type} [Field E] [CMType E] [Fintype n] {N : ℕ}
     [NeZero N] {Y X : Matrix n n E} {w : InfinitePlace E}
     (hY : ∀ i j : n, ‖Φ w (Y i j)‖ ≤ shortBasisConst E n N)
     (hX : ∀ i j : n, ‖Φ w (X i j)‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N) (i j : n) :
@@ -88,7 +91,7 @@ lemma New.Space.norm_gram_apply_le_cube {E n : Type} [Field E] [CMType E] [Finty
 /-- Let `g` be a finite adelic unitary matrix and `Y`, `Z` matrices over `E` such that `g Y` and
 `g Z` have entries in the integral finite adeles `Ô E`. Then the entries of `Yᴴ Z` are algebraic
 integers. -/
-lemma New.Space.isIntegral_conjTranspose_mul_apply {E n : Type} [Field E] [CMType E] [Fintype n]
+lemma isIntegral_conjTranspose_mul_apply {E n : Type} [Field E] [CMType E] [Fintype n]
     [DecidableEq n] (g : Gf E n) {Y Z : Matrix n n E}
     (hY : IsIntMatrix (Ô E) ((g : Matrix n n (𝔸f E)) * Y.map (algebraMap E (𝔸f E))))
     (hZ : IsIntMatrix (Ô E) ((g : Matrix n n (𝔸f E)) * Z.map (algebraMap E (𝔸f E)))) (i j : n) :
@@ -104,7 +107,7 @@ lemma New.Space.isIntegral_conjTranspose_mul_apply {E n : Type} [Field E] [CMTyp
 /-- Let `g`, `g'` be double cosets in `StdClasses K₀ = Γ \ G_f / K₀`, with representatives `g.out`,
 `g'.out`, and let `Y`, `Y'` in `GL n E` have the same Gram matrix. Put `A = g.out⁻¹ Y` and
 `A' = g'.out⁻¹ Y'`. If `A' A⁻¹` has entries in `Ô`, then `g' = g`. -/
-lemma New.Space.stdClasses_eq_of_gram_eq {E n : Type} [Field E] [CMType E] [Fintype n]
+lemma stdClasses_eq_of_gram_eq {E n : Type} [Field E] [CMType E] [Fintype n]
     [DecidableEq n] {g g' : StdClasses (stdLevel E n)} {Y Y' : GL n E} {A A' : GL n (𝔸f E)}
     (hA : A = (g.out⁻¹ : Gf E n) * Y.map (algebraMap E (𝔸f E)))
     (hA' : A' = (g'.out⁻¹ : Gf E n) * Y'.map (algebraMap E (𝔸f E)))
@@ -125,7 +128,7 @@ lemma New.Space.stdClasses_eq_of_gram_eq {E n : Type} [Field E] [CMType E] [Fint
 /-- Let `E` be a CM field with `f` infinite places, `N ≠ 0` a natural number in the different of
 `E`, and `r = #n`. Then the set `StdClasses K₀` of double cosets `Γ \ G_f / K₀` has at most
 `(1 + 2 c³) ^ (4 f r²)` elements, where `c = shortBasisConst E n N = 6 N (f r)²`. -/
-lemma New.Space.card_stdClasses_le {E : Type} [Field E] [CMType E] {N : ℕ} [NeZero N]
+lemma card_stdClasses_le {E : Type} [Field E] [CMType E] {N : ℕ} [NeZero N]
     (hN_different : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {n : Type} [Fintype n] [DecidableEq n] :
     Nat.card (StdClasses (stdLevel E n)) ≤
       (1 + 2 * shortBasisConst E n N ^ 3) ^ (4 * Core.numInfPlaces E * card n ^ 2) := by
@@ -184,12 +187,14 @@ lemma New.Space.card_stdClasses_le {E : Type} [Field E] [CMType E] {N : ℕ} [Ne
   have h_card : (Set.univ : Set (StdClasses (stdLevel E n))).encard ≤
       ENNReal.ofReal ((1 + 2 * shortBasisConst E n N ^ 3) ^
         (card (Bool × n × n) * Core.numInfPlaces E * 2)) :=
-    Filling.encard_le_of_isIntegral_norm_le invariant (by positivity)
+    Filling.encard_le_of_isIntegral_norm_le invariant
       (fun g _ ⟨k, i, j⟩ ↦ ⟨h_invariant_int g k i j, h_invariant_le g k i j⟩)
       h_invariant_inj.injOn
   rw [← Set.ncard_univ, show 4 * Core.numInfPlaces E * card n ^ 2 =
     card (Bool × n × n) * Core.numInfPlaces E * 2 by simp [sq, mul_comm, mul_left_comm]]
   exact ENat.toNat_le_of_le_natCast (mod_cast h_card)
+
+end New.Space
 
 end ClassCountBound
 

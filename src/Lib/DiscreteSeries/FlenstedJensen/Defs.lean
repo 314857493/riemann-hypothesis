@@ -7,6 +7,7 @@ import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.Topology.Algebra.Group.Units -- shake: keep (needed public by an exposed definition)
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Data.Finset.Basic
 public import Lib.DiscreteSeries.Haar.CayleyChart
 
 /-!
@@ -151,11 +152,12 @@ def haarK : Measure (maxCompactU ε) := Measure.haarMeasure ⊤
 /-- The continuous linear map that keeps the entries `(i, j)` of a matrix with `r i j` and puts `0`
 elsewhere. -/
 @[simp]
-def entryMask (r : n → n → Prop) [DecidableRel r] : Matrix n n ℂ →L[ℂ] Matrix n n ℂ :=
+def entryMask {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] (r : n → n → Prop)
+    [DecidableRel r] : Matrix n n 𝕜 →L[𝕜] Matrix n n 𝕜 :=
   LinearMap.toContinuousLinearMap
     ({ toFun Z := Matrix.of fun i j ↦ if r i j then Z i j else 0
        map_add' := by aesop
-       map_smul' := by aesop } : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ)
+       map_smul' := by aesop } : Matrix n n 𝕜 →ₗ[𝕜] Matrix n n 𝕜)
 
 /-- For signs ε, the continuous linear map that keeps the entries (i, j) of a matrix with ε_i=ε_j
 and puts zero elsewhere. -/
@@ -239,17 +241,22 @@ variable {α β : Type*} [Fintype α] [Fintype β] (a : α → ℤˣ) {b : β �
 @[local simp]
 def negCount : ℕ := Fintype.card {x // a x = -1}
 
+/-- The sign vectors `-a` and `a` have, together, as many negative signs as there are indices. -/
 lemma negCount_neg_add : negCount (-a) + negCount a = Fintype.card α := by
   simp [← units_ne_iff_eq_neg, card_subtype_le]
 
+/-- The number of negative signs of `a ⊕ᵥ b` is the sum of those of `a` and of `b`. -/
 @[simp]
 lemma negCount_sumElim : negCount (a ⊕ᵥ b) = negCount a + negCount b :=
   (card_congr subtypeSum).trans card_sum
 
+/-- The constant sign vector `1` has no negative signs. -/
 lemma negCount_one : negCount (1 : α → ℤˣ) = 0 := by simp
 
+/-- The constant sign vector `-1` has a negative sign at every index. -/
 lemma negCount_neg_one : negCount (-1 : α → ℤˣ) = Fintype.card α := by simp
 
+/-- The sign vector `1` has no negative signs and `-1` has as many as there are indices. -/
 @[simp]
 lemma negCount_one_and_neg_one :
     negCount (1 : α → ℤˣ) = 0 ∧ negCount (-1 : α → ℤˣ) = Fintype.card α :=
@@ -306,13 +313,8 @@ theorem twoRho_neg (r : n → n → Prop) [DecidableRel r] (i : n) (l : n → �
 `l i < l j`, plus one for `i` itself, is the number of all indices. -/
 theorem card_lt_add_card_gt_add_one {l : n → ℤ} (hl : l.Injective) (i : n) :
     #{j : n | l j < l i} + #{j : n | l i < l j} + 1 = Fintype.card n := by
-  classical
-  set below : Finset n := {j | l j < l i}
-  set above : Finset n := {j | l i < l j}
-  have h_disj : Disjoint below above := disjoint_filter.mpr fun j _ h_lt h_gt ↦ lt_asymm h_lt h_gt
-  have h_not : i ∉ below ∪ above := by simp [below, above]
-  have h_univ : insert i (below ∪ above) = univ := by grind [hl.eq_iff]
-  rw [← card_union_of_disjoint h_disj, ← card_insert_of_notMem h_not, h_univ, card_univ]
+  simpa [filter_image, card_image_of_injective _ hl] using
+    card_filter_lt_add_card_filter_gt_add_one (mem_image_of_mem l (mem_univ i))
 
 /-- `2(λ + ρ) = l + 2ρ`, where `2ρ = New.twoRho l ⊤` is the sum of the roots positive for `l`: for a
 parameter `l = 2λ` of some gap (distinct entries congruent to `n - 1` mod 2) the division by 2 in
@@ -360,6 +362,7 @@ theorem abs_lowestKType_le (hg : l.HasGap h) {L : ℕ} (hL : ∀ a : n, |l a| �
   have h_eq : |twoRho l (fun a b : n ↦ ε a = ε b) a| ≤ Fintype.card n := abs_twoRho_le _ a l
   grind [hL a]
 
+/-- A parameter of gap `h` is also a parameter of every smaller gap `h'`. -/
 theorem HCParam.HasGap.mono (hg : l.HasGap h) (h_le : h' ≤ h) : l.HasGap h' :=
   { hg with gap i j h_ne := by linarith [hg.gap i j h_ne] }
 
@@ -370,11 +373,14 @@ well. -/
 theorem HCParam.HasGap.signs_one (hg : l.HasGap h) : l.compactForm.HasGap h :=
   { hg with gap := by simp }
 
+/-- If `l` is a parameter of gap `h`, then so is `-l`. -/
 theorem HCParam.HasGap.neg (hg : l.HasGap h) : (-l).HasGap h where
   injective := neg_injective.comp hg.injective
   parity i := by grind [hg.parity i, Pi.neg_apply]
   gap i j h_ne := by simpa [abs_sub_comm, neg_add_eq_sub] using hg.gap i j h_ne
 
+/-- For a parameter `l` with a gap, the lowest K-type vector of `-l` is the negative of that of
+`l`. -/
 @[simp]
 theorem lowestKType_neg (hg : l.HasGap h) : (-l).lowestKType = -l.lowestKType := by
   funext i
@@ -405,6 +411,18 @@ variable {n Φ : Type} [Fintype n] [DecidableEq n] (ε : n → ℤˣ) (o w : n �
 /-- For an integer vector w and a complex square matrix b, the product over i of the diagonal
 entries b_ii raised to the power w_i. -/
 def diagChar : ℂ := ∏ i : n, b i i ^ w i
+
+omit [DecidableEq n] in
+/-- On a matrix with nonzero diagonal, adding weights multiplies their diagonal characters. -/
+theorem diagChar_add (u v : n → ℤ) {b : Matrix n n ℂ} (hb : ∀ i, b i i ≠ 0) :
+    diagChar (u + v) b = diagChar u b * diagChar v b := by
+  simp [diagChar, zpow_add₀, hb, Finset.prod_mul_distrib]
+
+omit [DecidableEq n] in
+/-- A diagonal character is nonzero when all diagonal entries are nonzero. -/
+theorem diagChar_ne_zero (w : n → ℤ) {b : Matrix n n ℂ} (hb : ∀ i, b i i ≠ 0) :
+    diagChar w b ≠ 0 :=
+  Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hb i)
 
 /-- The matrix b is invertible and block upper triangular for o: b_ij = 0 whenever o_j < o_i. For
 injective o it is upper triangular in the order given by o. -/

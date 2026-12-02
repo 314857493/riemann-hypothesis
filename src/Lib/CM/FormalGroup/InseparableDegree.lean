@@ -100,14 +100,11 @@ lemma reducedOrder_subst {T : ℂ_[p]⟦X⟧} (hT : T ∈ C.integralSeriesRing) 
   obtain ⟨u, rfl⟩ := C.mem_integralSeriesRing.1 hT
   set y : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedY
   have hy₀ : constantCoeff y = 0 := C.constantCoeff_taylorVia_translatedY
-  have hu₀ : constantCoeff u = 0 := Subtype.ext (by rwa [constantCoeff_subst_eq hy₀] at hT₀)
+  have hu₀ : constantCoeff u = 0 :=
+    Subtype.ext (by rwa [constantCoeff_subst_of_constantCoeff_zero' hy₀] at hT₀)
   have hu : HasSubst u := .of_constantCoeff_zero' hu₀
-  have h_comp : (subst (subst y (seriesToCp u) : ℂ_[p]⟦X⟧) (seriesToCp g) : ℂ_[p]⟦X⟧) =
-      subst y (seriesToCp (subst u g)) := by
-    rw [show seriesToCp (subst u g) = subst (seriesToCp u) (seriesToCp g) from map_subst hu g,
-      subst_comp_subst_apply (.of_constantCoeff_zero (by rwa [constantCoeff_subst_eq hy₀] at hT₀))
-        (.of_constantCoeff_zero' hy₀)]
-  rw [h_comp, reducedOrder_subst_translatedY, reducedOrder_subst_translatedY,
+  rw [← subst_seriesToCp_subst hy₀ hu₀ g,
+    reducedOrder_subst_translatedY, reducedOrder_subst_translatedY,
     show map (residue (valRingCp p)) (subst u g) = subst (u.map _) (g.map _) from map_subst hu g,
     PowerSeries.order_subst (by simp [← coeff_zero_eq_constantCoeff_apply, hu₀]), mul_comm]
 
@@ -116,7 +113,7 @@ reduced order (the order in `y` modulo the maximal ideal) zero. -/
 lemma reducedOrder_eq_zero {f : ℂ_[p]⟦X⟧} (hf : f ∈ C.integralSeriesRing)
     (hf₀ : ‖constantCoeff f‖ = 1) : C.reducedOrder f = 0 := by
   obtain ⟨u, rfl⟩ := C.mem_integralSeriesRing.1 hf
-  rw [constantCoeff_subst_eq C.constantCoeff_taylorVia_translatedY] at hf₀
+  rw [constantCoeff_subst_of_constantCoeff_zero' C.constantCoeff_taylorVia_translatedY] at hf₀
   have hu : IsUnit u := isUnit_iff_constantCoeff.2 (isUnit_integer_iff_norm_eq_one.2 hf₀)
   rw [reducedOrder_subst_translatedY, order_zero_of_isUnit (hu.map _)]
 
@@ -125,7 +122,7 @@ norm one has the reduced order (the order in `y` modulo the maximal ideal) one. 
 lemma reducedOrder_eq_one {T : ℂ_[p]⟦X⟧} (hT : T ∈ C.integralSeriesRing) (hT₀ : constantCoeff T = 0)
     (hT₁ : ‖coeff 1 T‖ = 1) : C.reducedOrder T = 1 := by
   obtain ⟨u, rfl⟩ := C.mem_integralSeriesRing.1 hT
-  rw [constantCoeff_subst_eq C.constantCoeff_taylorVia_translatedY] at hT₀
+  rw [constantCoeff_subst_of_constantCoeff_zero' C.constantCoeff_taylorVia_translatedY] at hT₀
   rw [coeff_one_subst C.constantCoeff_taylorVia_translatedY, coeff_one_taylorVia_translatedY,
     mul_one, Algebra.algebraMap_self_apply] at hT₁
   rw [reducedOrder_subst_translatedY, ← Nat.cast_one, order_eq_nat]
@@ -221,6 +218,39 @@ lemma isTorsion_t_div {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : α ≠ 0) {�
   exact ⟨2 * ν, mul_ne_zero two_ne_zero fun hν_zero ↦ by simp [hν_zero, hα₀] at hν,
     by simpa only [h_eq] using C.mul_mem_of_quadInt (conj_mem_quadInt hα) C.two_t_mem⟩
 
+/-- Let `C` be a CM lattice for `quadInt d` with sigma function `σ` and torsion point `t`, let
+`α ≠ 0` in `quadInt d` have the norm `ν`, and let the polynomial `R` be an integral even expansion
+of `σ(α z) ^ 2` in degree `2 ν`. Then `R` has a coefficient that is a unit at the chosen place
+`ιₚ : ℂ →+* ℂ_[p]` in a degree at most `ν`. -/
+private lemma exists_norm_coeff_eq_one {α : ℂ} {ν : ℕ} (h_isog : C.IsIsogeny C.periodPair α ν)
+    (hα : α ∈ quadInt d) (hα₀ : α ≠ 0) (hν : α * conj α = ν) {R : Polynomial ℂ}
+    (hR : C.IsIntegralEvenExpansion (p := p) (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) R) :
+    ∃ i ≤ ν, ‖ιₚ (R.coeff i)‖ = 1 := by
+  -- At `t / α` the torsion value of `σ(α z) ^ 2` is that of `σ ^ 2` at `t`, which is a unit.
+  let m (i : ℕ) : ℂ := C.torsionValue (2 * ν) (C.monomialSection (2 * ν - 2 * i, i, 0)) (C.t / α)
+  have h_value : C.torsionValue 2 (C.σ ^ 2) C.t =
+      ∑ i ∈ Finset.range (ν + 1), R.coeff i * m i := calc
+    _ = C.torsionValue (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) (C.t / α) := by
+      rw [C.torsionValue_comp_isogeny h_isog, mul_div_cancel₀ C.t hα₀]
+    _ = ∑ i ∈ Finset.range (ν + 1), R.coeff i * m i := by
+      simp only [m, torsionValue_eq, hR.eq_sum, Nat.mul_div_cancel_left ν two_pos,
+        Finset.sum_mul, mul_assoc]
+  -- The monomials have integral torsion values, so the largest term has a unit coefficient.
+  have hm (i : ℕ) (hi : i ≤ ν) : ‖ιₚ (m i)‖ ≤ 1 := by
+    have h_deg : monomialDeg (2 * ν - 2 * i, i, 0) = 2 * ν := by lia
+    simpa only [h_deg] using C.hasIntegralValues_monomialSection (2 * ν - 2 * i, i, 0) _
+      (C.isTorsion_t_div hα hα₀ hν)
+  obtain ⟨i, hi, h_le⟩ : ∃ i ∈ Finset.range (ν + 1),
+      ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ ≤ ‖ιₚ (R.coeff i * m i)‖ :=
+    IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty Finset.nonempty_range_add_one _
+  have hi_le : i ≤ ν := Finset.mem_range_succ_iff.1 hi
+  refine ⟨i, hi_le, (hR.norm_coeff_le_one i).antisymm ?_⟩
+  calc
+    1 = ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ := by
+      rw [← map_sum, ← h_value, C.norm_torsionValue_sigma_sq_t]
+    _ ≤ ‖ιₚ (R.coeff i)‖ * ‖ιₚ (m i)‖ := by rwa [← norm_mul, ← map_mul]
+    _ ≤ ‖ιₚ (R.coeff i)‖ := mul_le_of_le_one_right (norm_nonneg _) (hm i hi_le)
+
 /-- Let `α ≠ 0` lie in the ring of integers `quadInt d` and have the norm `ν`. As Taylor series over
 `ℂ_[p]`, `σ(α z) ^ 2 = θ ^ (2 ν) R(x)` with `x` the series of `C.translatedX`, for a polynomial `R`
 whose coefficients are integral at the place `ιₚ` and which has a unit coefficient in a degree at
@@ -246,32 +276,8 @@ lemma exists_rescale_sigma_sq_eq {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : �
   obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ,
       C.IsIntegralEvenExpansion (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) R :=
     C.exists_polynomial_of_even (C.comp_mul_mem_sections h_isog h_sec) h_le h_even
-  refine ⟨R, hR.norm_coeff_le_one, ?_,
+  exact ⟨R, hR.norm_coeff_le_one, C.exists_norm_coeff_eq_one h_isog hα hα₀ hν hR,
     by rw [← hR.taylorVia_eq, taylorVia, taylorVia, taylorAtZero_comp_mul, rescale_map]⟩
-  -- At `t / α` the torsion value of `σ(α z) ^ 2` is that of `σ ^ 2` at `t`, which is a unit.
-  let m (i : ℕ) : ℂ := C.torsionValue (2 * ν) (C.monomialSection (2 * ν - 2 * i, i, 0)) (C.t / α)
-  have h_value : C.torsionValue 2 (C.σ ^ 2) C.t =
-      ∑ i ∈ Finset.range (ν + 1), R.coeff i * m i := calc
-    _ = C.torsionValue (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) (C.t / α) := by
-      rw [C.torsionValue_comp_isogeny h_isog, mul_div_cancel₀ C.t hα₀]
-    _ = ∑ i ∈ Finset.range (ν + 1), R.coeff i * m i := by
-      simp only [m, torsionValue_eq, hR.eq_sum, Nat.mul_div_cancel_left ν two_pos,
-        Finset.sum_mul, mul_assoc]
-  -- The monomials have integral torsion values, so the largest term has a unit coefficient.
-  have hm (i : ℕ) (hi : i ≤ ν) : ‖ιₚ (m i)‖ ≤ 1 := by
-    have h_deg : monomialDeg (2 * ν - 2 * i, i, 0) = 2 * ν := by lia
-    simpa only [h_deg] using C.hasIntegralValues_monomialSection (2 * ν - 2 * i, i, 0) _
-      (C.isTorsion_t_div hα hα₀ hν)
-  obtain ⟨i, hi, h_le⟩ : ∃ i ∈ Finset.range (ν + 1),
-      ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ ≤ ‖ιₚ (R.coeff i * m i)‖ :=
-    IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty Finset.nonempty_range_add_one _
-  have hi_le : i ≤ ν := Finset.mem_range_succ_iff.1 hi
-  refine ⟨i, hi_le, (hR.norm_coeff_le_one i).antisymm ?_⟩
-  calc
-    1 = ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ := by
-      rw [← map_sum, ← h_value, C.norm_torsionValue_sigma_sq_t]
-    _ ≤ ‖ιₚ (R.coeff i)‖ * ‖ιₚ (m i)‖ := by rwa [← norm_mul, ← map_mul]
-    _ ≤ ‖ιₚ (R.coeff i)‖ := mul_le_of_le_one_right (norm_nonneg _) (hm i hi_le)
 
 omit [PrimeSevenModEight d] in
 /-- The Taylor series of `σ ^ 2` is `x θ ^ 2`. Here `σ` is the sigma function of the lattice, `θ`

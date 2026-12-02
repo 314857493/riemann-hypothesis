@@ -6,8 +6,11 @@ import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.Artinian.Instances
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PicardGroup
+import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.RepresentationTheory.Character.Basic
-public import Lib.General.Geometry.GaloisCovers
+import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
+import TauCeti.RepresentationTheory.Simple.Basic
+public import Lib.LocalGL.Green.TauFunctions
 public import Lib.LocalGL.Shintani.CosetDescent
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.CuspidalFunctions
@@ -104,16 +107,9 @@ lemma labelChar_X_sub_C (χ : MulChar k ℂ) :
 algebraically closed field `K` is fixed by `x ↦ x ^ q`, where `q` is the order of `k`. -/
 lemma splits_of_forall_root_pow_card_eq [IsAlgClosed K]
     (h_roots_fixed : ∀ x : K, aeval x c = 0 → x ^ Nat.card k = x) : c.Splits := by
-  -- It suffices that each root `x` lies in `k`, that is, that its minimal polynomial is linear.
-  refine .of_splits_map_of_injective (algebraMap k K).injective (IsAlgClosed.splits _)
-    fun x hx_mem ↦ ?_
-  obtain ⟨hc_ne, hx_root⟩ : c ≠ 0 ∧ aeval x c = 0 := mem_aroots.mp hx_mem
-  have hx_fixed : x ^ Nat.card k ^ 1 = x := by rw [pow_one, h_roots_fixed x hx_root]
-  have h_irred : Irreducible (minpoly k x) :=
-    minpoly.irreducible (IsAlgebraic.isIntegral ⟨c, hc_ne, hx_root⟩)
-  have h_deg_dvd : (minpoly k x).natDegree ∣ 1 :=
-    (root_pow_card_pow_eq_self_iff h_irred (minpoly.aeval k x)).mp hx_fixed
-  exact minpoly.natDegree_eq_one_iff.mp (Nat.dvd_one.mp h_deg_dvd)
+  refine .of_splits_map_of_injective (algebraMap k K).injective (IsAlgClosed.splits _) fun x hx ↦ ?_
+  exact (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := k) x).mp
+    (h_roots_fixed x (mem_aroots.mp hx).2)
 
 /-- A label `c` of degree `r` that splits over `k` is the product of the `X - charName T (χ i)`
 for some `r` multiplicative characters `χ i` of `k`. -/
@@ -323,6 +319,23 @@ attribute [local instance low] Fintype.ofFinite
 variable {n ι : Type _} [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι] {k : Type _}
   [Field k] [Finite k]
 
+/-- For a Green label `p`, the label idempotent equals the primitive central idempotent of an
+irreducible representation with Green character `Ξ_p`. -/
+private lemma labelIdem_eq_primitiveCentralIdempotent
+    [Invertible (Nat.card (GL n k) : ℂ)] (p : Polynomial k) (hp : IsLabel (Fintype.card n) p)
+    (V : FDRep ℂ (GL n k)) [Representation.IsIrreducible V.ρ]
+    (hV : V.character = (labelChar (faithfulChar k) p).evalGL) :
+    labelIdem n p = TauCeti.Representation.primitiveCentralIdempotent V.ρ := by
+  classical
+  ext x
+  simp only [labelIdem, hp, ite_true, coeff_groupAlgElem,
+    Finsupp.equivFunOnFinite_symm_apply_apply,
+    TauCeti.Representation.primitiveCentralIdempotent_coeff, ← hV]
+  change V.character 1 / Nat.card (GL n k) * starRingEnd ℂ (V.character x) =
+    (Nat.card (GL n k) : ℂ)⁻¹ * V.character 1 * V.character x⁻¹
+  have hchar : IsChar V.character := ⟨V, rfl⟩
+  rw [div_eq_inv_mul, hchar.apply_inv]
+
 /-- Each polynomial c over k gives an element e_c of ℂ[G], where G = GL_n(k). If c is a label of
 degree |n| (monic, squarefree, nonzero constant term), e_c = ∑_g (Ξ_c(1)/|G|)·conj Ξ_c(g)·g, with
 Green's class function Ξ_c formed with a fixed faithful character. If c is not such a label,
@@ -334,17 +347,30 @@ lemma labelIdem_orthogonal : OrthogonalIdempotents (labelIdem (k := k) n) := by
   obtain h | ⟨hc, hd⟩ := em' (IsLabel (Fintype.card n) c ∧ IsLabel (Fintype.card n) d)
   · -- If `c` or `d` is not a label of degree `|n|`, one factor is `0`.
     aesop (add simp labelIdem)
-  ext x
-  -- Convolution identity of the irreducible character `Ξ d` paired with `Ξ c`.
-  have h_conv := (hd.isIrreducibleChar_labelChar (n := n) (faithfulChar k)).mul_classInner_translate
-    (φ := (labelChar (faithfulChar k) c).evalGL) isClassFunction_evalGL x⁻¹
-  simp only [classInner_evalGL, rankInner_labelChar _ hd c hc, finMean,
-    finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card] at h_conv
-  simp [hc, hd, apply_ite (coeff · x), eq_comm (a := c),
-    ← (hc.isIrreducibleChar_labelChar (n := n) (faithfulChar k)).isChar.apply_inv,
-    mul_mul_mul_comm _ _ (_ / _), ← mul_sum, labelIdem, coeff_mul_apply_right,
-    Finsupp.sum_fintype]
-  grind
+  let : Invertible (Nat.card (GL n k) : ℂ) :=
+    invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+  obtain ⟨V, hV_simple, hV⟩ := hc.isIrreducibleChar_labelChar (n := n) (faithfulChar k)
+  have := FDRep.isIrreducible_of_simple V
+  by_cases hcd : c = d
+  · subst d
+    rw [ite_eq_left rfl, labelIdem_eq_primitiveCentralIdempotent c hc V hV,
+      TauCeti.Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent,
+      ite_eq_left ⟨Representation.Equiv.refl _⟩]
+  obtain ⟨W, hW_simple, hW⟩ := hd.isIrreducibleChar_labelChar (n := n) (faithfulChar k)
+  have := FDRep.isIrreducible_of_simple W
+  have hne : ¬ Nonempty (Representation.Equiv V.ρ W.ρ) := by
+    rintro ⟨e⟩
+    have he := Representation.char_iso e
+    change V.character = W.character at he
+    have hnorm := (hc.isIrreducibleChar_labelChar (n := n) (faithfulChar k)).classInner_self
+    have hzero := rankInner_labelChar (faithfulChar k) hc d hd
+    rw [ite_eq_right hcd] at hzero
+    rw [← classInner_evalGL, ← hV, ← hW, ← he, hV, hnorm] at hzero
+    exact one_ne_zero hzero
+  rw [ite_eq_right hcd, labelIdem_eq_primitiveCentralIdempotent c hc V hV,
+    labelIdem_eq_primitiveCentralIdempotent d hd W hW,
+    TauCeti.Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent,
+    ite_eq_right hne]
 
 /-- The coefficients of `e_c = New.labelIdem n c` form a class function on `GL_n(k)`: they are
 constant on conjugacy classes. -/
@@ -352,33 +378,21 @@ lemma isClassFunction_labelIdem_coeff (c : Polynomial k) :
     IsClassFunction (labelIdem n c).coeff := by
   aesop (add simp [labelIdem, isClassFunction_evalGL])
 
-/-- Let χ be a multiplicative character of k whose name x_χ ∈ kˣ (`New.charName`) is not a root of
-the polynomial c, and let l be a nonzero vector. Here e_c = `labelIdem n c` is ∑ (Ξ_c(1)/|G|)·conj
-Ξ_c(g)·g in ℂ[G], G = GL_n(k), with Ξ_c formed with `New.faithfulChar` k, a fixed injective
-multiplicative character of an algebraically closed field over k (`New.IsFaithfulMulChar`), when c
-is a label of degree
-|n|, and is 0 otherwise. Then the sum of χ(det h)⁻¹ h over the invertible h = 1 + u lᵀ (the matrices
-that fix the hyperplane l ⬝ᵥ x = 0 pointwise), multiplied on the right by e_c, is zero. -/
-lemma hyperplaneSum_mul_labelIdem {c : Polynomial k} {χ : MulChar k ℂ}
-    (hχ : ¬c.IsRoot (charName (faithfulChar k) χ)) {l : n → k} (hl : l ≠ 0) :
-    hyperplaneSum χ l * labelIdem n c = 0 := by
-  -- Let `N` be the group of invertible `1 + u lᵀ`. The character of `c` restricted to `N` is
-  -- orthogonal to `χ ∘ det`: in a suitable basis `N` consists of the block triangular matrices with
-  -- diagonal blocks a scalar and `1`, so the inner product is a value of the skew function, which
-  -- vanishes by `skew_detChar_labelChar_eq_zero`.
-  rw [IsClassFunction.commute (isClassFunction_labelIdem_coeff c)]
-  obtain hc | hc := em' (IsLabel (Fintype.card n) c)
-  · -- If `c` is not a label of degree `|n|`, then `e_c = 0`.
-    simp [hc, labelIdem]
-  let N : Submonoid (GL n k) :=
-    { carrier := {g : GL n k | ∃ u : n → k, g.val = 1 + vecMulVec u l}
-      mul_mem' := by
-        simp_all [mul_add, mul_vecMulVec, add_assoc, ← add_vecMulVec, add_mulVec]
-        tauto
-      one_mem' := by simp }
-  -- A finite submonoid of a group is a group: `N` inherits left cancellation from `GL n k`.
-  let inst_cancel : LeftCancelMonoid N := {}
-  let inst_group : Group N := LeftCancelMonoid.groupOfFinite
+/-- For a finite field `k`, a finite type `n`, an algebraically closed extension `K` of `k` with
+an injective multiplicative character `T : MulChar K ℂ` (`New.IsFaithfulMulChar`), a label
+`c : Polynomial k` of degree `|n|` (`New.IsLabel`), a multiplicative character `χ : MulChar k ℂ`
+whose name `charName T χ` is not a root of `c`, and a nonzero vector `l : n → k`, the average over
+the hyperplane subgroup `hyperplaneGroup l` of invertible matrices `g = 1 + u lᵀ` (`u : n → k`) of
+`(labelChar T c).evalGL g * χ⁻¹ (det g)` is zero. -/
+private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K] [Algebra k K]
+    (T : MulChar K ℂ) [IsFaithfulMulChar K T] {c : Polynomial k} (hc : IsLabel (Fintype.card n) c)
+    {χ : MulChar k ℂ} (hχ : ¬c.IsRoot (charName T χ)) {l : n → k} (hl : l ≠ 0) :
+    finMean (fun g : hyperplaneGroup l ↦
+      (labelChar T c).evalGL g.val * χ⁻¹ g.val.val.det) = 0 := by
+  -- In a suitable basis `N` consists of the block triangular matrices with diagonal blocks a
+  -- scalar and `1`, so the average is a value of the skew function, which vanishes by
+  -- `skew_detChar_labelChar_eq_zero`.
+  let N := hyperplaneGroup l
   -- Split `n → k` as `k` times a copy of the hyperplane `l ⬝ᵥ u = 0`.
   obtain ⟨L, hL⟩ := (ker (dotProductEquiv k n l)).exists_isCompl
   have h_range_dot : LinearMap.range (dotProductEquiv k n l) = ⊤ := by
@@ -403,39 +417,61 @@ lemma hyperplaneSum_mul_labelIdem {c : Polynomial k} {χ : MulChar k ℂ}
     · rintro ⟨g, x⟩ ⟨g', x'⟩ h_param_eq
       have h_vecMulVec_eq :
           vecMulVec (E.symm (g.val - 1, x)) l = vecMulVec (E.symm (g'.val - 1, x')) l := by
-        simpa [param, Units.ext_iff] using h_param_eq
+        simpa [param, Units.ext_iff] using congrArg Subtype.val h_param_eq
       have h_zero : vecMulVec (E.symm (g.val - 1, x) - E.symm (g'.val - 1, x')) l = 0 := by
         rw [sub_vecMulVec, h_vecMulVec_eq, sub_self]
       simpa [Units.ext_iff] using E.symm.injective
         (sub_eq_zero.mp ((vecMulVec_eq_zero.mp h_zero).resolve_right hl))
-    · simp_all [param, E, Units.smul_def, Units.ext_iff]
+    · apply Subtype.ext
+      simp_all [param, E, Units.smul_def, Units.ext_iff]
+  -- Through `param`, the mean over `N` becomes the mean over the scalar block `g` of `χ⁻¹(det g)`
+  -- times the block average over `x`: a value of the skew function of `χ ∘ det`.
+  have h_skew : skew (Module.finrank k k) ((detChar χ).rankPart (Module.finrank k k))
+      (labelChar T c) = 0 := by
+    simpa using skew_detChar_labelChar_eq_zero T hc hχ
+  have h_skew_at : (finMean fun g : (Module.End k k)ˣ ↦
+      starRingEnd ℂ ((detChar χ).rankPart (Module.finrank k k) (simClassOf g.val)) *
+        finMean fun x : k →ₗ[k] (n → k) ⧸ L ↦
+          labelChar T c (simClassOf (blockTriangularEnd 1 g.val x))) = 0 := by
+    simpa only [skew, rankInner_eq_classInner_simClassOf, classInner, blockAverage_simClassOf,
+      Hall.zero_apply] using congrFun h_skew (simClassOf (1 : Module.End k ((n → k) ⧸ L)))
+  have h_term (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L) :
+      (labelChar T c).evalGL (param g x).val * χ⁻¹ (param g x).val.val.det =
+        starRingEnd ℂ ((detChar χ).rankPart (Module.finrank k k) (simClassOf g.val)) *
+          labelChar T c (simClassOf (blockTriangularEnd 1 g.val x)) := by
+    have h_const : g.val 1 = -(LinearMap.charpoly g.val).coeff 0 := by
+      simp [← LinearMap.det_ring, LinearMap.det_eq_sign_charpoly_coeff]
+    simp [param, mul_comm (labelChar _ c _), h_det, h_cls, ← χ.star_apply', Hall.evalGL,
+      h_const, detChar]
+  rw [finMean_equiv (.ofBijective _ h_param) (fun p ↦ h_term p.1 p.2), finMean_prod]
+  simpa only [finMean_const_mul] using h_skew_at
+
+/-- Let χ be a multiplicative character of k whose name x_χ ∈ kˣ (`New.charName`) is not a root of
+the polynomial c, and let l be a nonzero vector. Here e_c = `labelIdem n c` is ∑ (Ξ_c(1)/|G|)·conj
+Ξ_c(g)·g in ℂ[G], G = GL_n(k), with Ξ_c formed with `New.faithfulChar` k, a fixed injective
+multiplicative character of an algebraically closed field over k (`New.IsFaithfulMulChar`), when c
+is a label of degree
+|n|, and is 0 otherwise. Then the sum of χ(det h)⁻¹ h over the invertible h = 1 + u lᵀ (the matrices
+that fix the hyperplane l ⬝ᵥ x = 0 pointwise), multiplied on the right by e_c, is zero. -/
+lemma hyperplaneSum_mul_labelIdem {c : Polynomial k} {χ : MulChar k ℂ}
+    (hχ : ¬c.IsRoot (charName (faithfulChar k) χ)) {l : n → k} (hl : l ≠ 0) :
+    hyperplaneSum χ l * labelIdem n c = 0 := by
+  -- Let `N` be the group of invertible `1 + u lᵀ`. The character of `c` restricted to `N` is
+  -- orthogonal to `χ ∘ det` by `finMean_labelChar_mul_inv_det_hyperplaneGroup`.
+  rw [IsClassFunction.commute (isClassFunction_labelIdem_coeff c)]
+  obtain hc | hc := em' (IsLabel (Fintype.card n) c)
+  · -- If `c` is not a label of degree `|n|`, then `e_c = 0`.
+    simp [hc, labelIdem]
+  let N := hyperplaneGroup l
   -- `ρ` is the one-dimensional representation `χ⁻¹ ∘ det` of `N`.
   let ρ : Representation ℂ N ℂ :=
     .comp .smulOneHom { toFun g := χ⁻¹ g.val.det, map_one' := by simp, map_mul' := by simp }
   let Ξ : GL n k → ℂ := (labelChar (faithfulChar k) c).evalGL
   have h_isChar := (hc.isIrreducibleChar_labelChar (n := n) (faithfulChar k)).isChar
   have h_orth : finMean (Ξ ∘ N.subtype * ρ.character) = 0 := by
-    -- Through `param`, the mean over `N` becomes the mean over the scalar block `g` of `χ⁻¹(det g)`
-    -- times the block average over `x`: a value of the skew function of `χ ∘ det`.
-    have h_skew : skew (Module.finrank k k) ((detChar χ).rankPart (Module.finrank k k))
-        (labelChar (faithfulChar k) c) = 0 := by
-      simpa using skew_detChar_labelChar_eq_zero (faithfulChar k) hc hχ
-    have h_skew_at : (finMean fun g : (Module.End k k)ˣ ↦
-        starRingEnd ℂ ((detChar χ).rankPart (Module.finrank k k) (simClassOf g.val)) *
-          finMean fun x : k →ₗ[k] (n → k) ⧸ L ↦
-            labelChar (faithfulChar k) c (simClassOf (blockTriangularEnd 1 g.val x))) = 0 := by
-      simpa only [skew, rankInner_eq_classInner_simClassOf, classInner, blockAverage_simClassOf,
-        Hall.zero_apply] using congrFun h_skew (simClassOf (1 : Module.End k ((n → k) ⧸ L)))
-    have h_term (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L) :
-        (Ξ ∘ N.subtype * ρ.character) (param g x) =
-          starRingEnd ℂ ((detChar χ).rankPart (Module.finrank k k) (simClassOf g.val)) *
-            labelChar (faithfulChar k) c (simClassOf (blockTriangularEnd 1 g.val x)) := by
-      have h_const : g.val 1 = -(LinearMap.charpoly g.val).coeff 0 := by
-        simp [← LinearMap.det_ring, LinearMap.det_eq_sign_charpoly_coeff]
-      simp [Ξ, ρ, param, mul_comm (labelChar _ c _), h_det, h_cls, ← χ.star_apply', Hall.evalGL,
-        h_const, character, detChar]
-    rw [finMean_equiv (.ofBijective _ h_param) (fun p ↦ h_term p.1 p.2), finMean_prod]
-    simpa only [finMean_const_mul] using h_skew_at
+    have h_char (g : N) : ρ.character g = χ⁻¹ g.val.val.det := by simp [ρ, character]
+    simpa [Ξ, Pi.mul_def, h_char] using
+      finMean_labelChar_mul_inv_det_hyperplaneGroup (faithfulChar k) hc hχ hl
   -- Orthogonality kills every translate of the character, hence every coefficient of the product.
   ext x
   -- The coefficient at `x` is `Ξ 1 / |GL n k|` times this sum, which simp writes over the subtype
@@ -566,6 +602,42 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
   simpa [h_period] using
     iterate_injOn_Iio_minimalPeriod (f := fun x : K ↦ x ^ Nat.card k) (x := ξ ^ l ^ a)
 
+/-- Let `K` be the algebraically closed field over the finite field `k`, and `T` its faithful
+character. Let `P` be monic and irreducible over `k`, with nonzero constant term and a root `y` in
+`K`, and let `a` be a unit of `k`. Then at every similarity class `x`, `labelChar T (P.scaleRoots a)
+x` equals `labelChar T P x` times `thetaChar T (Nat.card k) a` at the product of the eigenvalues of
+`x` in `K`. -/
+private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : K}
+    (hP_monic : P.Monic) (hP_irred : Irreducible P) (hP_coeff : P.coeff 0 ≠ 0)
+    (hy : P.aeval y = 0) :
+    labelChar T (P.scaleRoots a) = fun x : SimClass k ↦ labelChar T P x *
+      thetaChar T (Nat.card k) (algebraMap k K a) (x.charpoly.aroots K).prod := by
+  let θ : MulChar K ℂ := thetaChar T (.card k) (algebraMap k K a)
+  let w (x : SimClass k) : ℂ := θ (x.charpoly.aroots K).prod
+  change labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x
+  ext m f
+  have hP_irred_scaled : Irreducible (P.scaleRoots a) := hP_irred.map (scaleRootsEquiv a)
+  -- `greenTau` may be computed with any root: take `y` for `P` and `a * y` for the scaled `P`.
+  rw [labelChar_eq_greenTau T hP_irred_scaled ((monic_scaleRoots_iff _).mpr hP_monic),
+    labelChar_eq_greenTau T hP_irred hP_monic, greenTau_eq hP_irred hP_coeff hy,
+    greenTau_eq hP_irred_scaled (by simpa) (scaleRoots_aeval_eq_zero hy)]
+  suffices h_cusp : m = P.natDegree →
+    greenCuspidal k (thetaChar T (.card k ^ P.natDegree) (algebraMap k K a * y)) (simClassOf f) =
+      w (simClassOf f) * greenCuspidal k (thetaChar T (.card k ^ P.natDegree) y) (simClassOf f) by
+    -- Both sides vanish unless `m = P.natDegree`, where `h_cusp` applies.
+    by_cases hm : m = P.natDegree <;> simp_all [mul_comm (w (simClassOf f)), mul_assoc]
+  -- By `greenCuspidal_simClassOf_eq_mul`, compare the two characters at `z` when the eigenvalues
+  -- of `f` are the `z ^ q ^ i`, `i < deg P`, `q = |k|`. Then `w (simClassOf f)` is `θ` at the
+  -- norm of `z`, which is the value at `z` of the character named by `a` for `q ^ deg P`
+  -- (`thetaChar_eq_apply_norm_pow`).
+  refine fun hm ↦ greenCuspidal_simClassOf_eq_mul _ _ fun z ↦ ?_
+  by_cases hz : z = 0
+  · -- At `z = 0` both sides vanish.
+    simp_all [w, θ, ← range_val, MulChar.map_zero, prod_pow_eq_pow_sum]
+  · simp_all [w, θ, thetaChar_mul, root_pow_card_pow_pred_eq_one hP_irred hP_coeff hy,
+      ← range_val, thetaChar_eq_apply_norm_pow T one_lt_card _ _ rfl (pow_one _),
+      prod_pow_eq_pow_sum, root_pow_card_pow_eq_self_iff (irreducible_X_sub_C a.val)]
+
 /-- Let T be faithful, let c be a label of degree r (monic squarefree, with nonzero constant term)
 and let χ be a multiplicative character of k. Then Ξ_c(g)·χ(det g) = Ξ_{c'}(g) for g in GL_n(k), for
 any n, where c' = `c.scaleRoots x_χ` has roots x_χ times those of c. Here Ξ_c = `labelChar T c` is
@@ -589,31 +661,6 @@ lemma evalGL_labelChar_mul_det [Algebra k K]
       w (simClassOf f) = w (simClassOf W.endOnSub) * w (simClassOf W.endOnQuot) := by
     simp [w, ← charpoly_endOnSub_mul_endOnQuot _ W, aroots_mul,
       (LinearMap.charpoly_monic _).ne_zero]
-  have h_scale_irred {P : k[X]} {y : K} (hP_monic : P.Monic) (hP_irred : Irreducible P)
-      (hP_coeff : P.coeff 0 ≠ 0) (hy : P.aeval y = 0) :
-      labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x := by
-    ext m f
-    have hP_irred_scaled : Irreducible (P.scaleRoots a) := hP_irred.map (scaleRootsEquiv a)
-    -- `greenTau` may be computed with any root: take `y` for `P` and `a * y` for the scaled `P`.
-    rw [labelChar_eq_greenTau T hP_irred_scaled ((monic_scaleRoots_iff _).mpr hP_monic),
-      labelChar_eq_greenTau T hP_irred hP_monic, greenTau_eq hP_irred hP_coeff hy,
-      greenTau_eq hP_irred_scaled (by simpa) (scaleRoots_aeval_eq_zero hy)]
-    suffices h_cusp : m = P.natDegree →
-      greenCuspidal k (thetaChar T (.card k ^ P.natDegree) (algebraMap k K a * y)) (simClassOf f) =
-        w (simClassOf f) * greenCuspidal k (thetaChar T (.card k ^ P.natDegree) y) (simClassOf f) by
-      -- Both sides vanish unless `m = P.natDegree`, where `h_cusp` applies.
-      by_cases hm : m = P.natDegree <;> simp_all [mul_comm (w (simClassOf f)), mul_assoc]
-    -- By `greenCuspidal_simClassOf_eq_mul`, compare the two characters at `z` when the eigenvalues
-    -- of `f` are the `z ^ q ^ i`, `i < deg P`, `q = |k|`. Then `w (simClassOf f)` is `θ` at the
-    -- norm of `z`, which is the value at `z` of the character named by `a` for `q ^ deg P`
-    -- (`thetaChar_eq_apply_norm_pow`).
-    refine fun hm ↦ greenCuspidal_simClassOf_eq_mul _ _ fun z ↦ ?_
-    by_cases hz : z = 0
-    · -- At `z = 0` both sides vanish.
-      simp_all [w, θ, ← range_val, MulChar.map_zero, prod_pow_eq_pow_sum]
-    · simp_all [w, θ, thetaChar_mul, root_pow_card_pow_pred_eq_one hP_irred hP_coeff hy,
-        ← range_val, thetaChar_eq_apply_norm_pow T one_lt_card _ _ rfl (pow_one _),
-        prod_pow_eq_pow_sum, root_pow_card_pow_eq_self_iff (irreducible_X_sub_C a.val)]
   have h_scaleRoots_eq : labelChar T (c.scaleRoots a) = fun x ↦ labelChar T c x * w x := by
     refine hc.induction_irreducible_mul K ?_ fun P _ c y hP_monic hP_irred hP_coeff hy ih ↦
       Hall.ext fun _ f ↦ ?_
@@ -622,7 +669,9 @@ lemma evalGL_labelChar_mul_det [Algebra k K]
       simp_all [w, eq_simClassOf_zero_of_dim_eq_zero]
     simp only [mul_scaleRoots_of_noZeroDivisors, map_mul, ih, mul_simClassOf, finsum_mul]
     refine finsum_congr fun W ↦ ?_
-    rw [h_scale_irred hP_monic hP_irred hP_coeff hy, h_w_mul W, mul_mul_mul_comm]
+    rw [show labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x from
+      labelChar_scaleRoots_of_irreducible a hP_monic hP_irred hP_coeff hy, h_w_mul W,
+      mul_mul_mul_comm]
   simp [h_det_eq, h_scaleRoots_eq, a, Hall.evalGL]
 
 end LabelTwist
