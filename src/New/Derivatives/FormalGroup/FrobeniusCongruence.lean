@@ -183,19 +183,11 @@ lemma norm_piPrime_mul_coeff_negLogTheta_le_one {n : ℕ}
       exact C.sqrt_mul_coeff_two_negLogTheta_mem_valRingCp
     exact (mul_le_mul_of_nonneg_right norm_piPrime_le_norm_sqrt_neg (norm_nonneg _)).trans h_sqrt
   | k + 3 =>
-    -- Compare the coefficients of `z ^ (k + 1)` in `g'' = g''(0) + x`.
-    have h_coeff : ((k + 1 + 2 : ℕ) : ℂ_[p]) * (k + 1 + 1 : ℕ) * coeff (k + 3) C.negLogTheta =
-        coeff (k + 1) (taylorVia ιₚ C.translatedX) := by
-      have h_coeff_eq : coeff (k + 1) (d⁄dX (d⁄dX C.negLogTheta)) =
-          coeff (k + 1) (taylorVia ιₚ C.translatedX) := by
-        rw [C.derivative_derivative_negLogTheta, map_add, coeff_succ_C, zero_add]
-      rw [← h_coeff_eq, coeff_derivative, coeff_derivative]
-      push_cast
-      ring
     calc ‖ιₚ (piPrime d p)‖ * ‖coeff (k + 3) C.negLogTheta‖
         ≤ ‖((k + 1 + 2 : ℕ) : ℂ_[p]) * (k + 1 + 1 : ℕ)‖ * ‖coeff (k + 3) C.negLogTheta‖ :=
           mul_le_mul_of_nonneg_right (norm_piPrime_le_norm_mul_succ hn) (norm_nonneg _)
-      _ = ‖coeff (k + 1) (taylorVia ιₚ C.translatedX)‖ := by rw [← norm_mul, h_coeff]
+      _ = ‖coeff (k + 1) (taylorVia ιₚ C.translatedX)‖ := by
+        rw [← norm_mul, C.coeff_succ_taylorVia_translatedX]
       _ ≤ 1 := C.norm_coeff_le_one_of_lt C.taylorVia_translatedX_mem_integralSeriesRing (by omega)
 
 /-- Let `d ≡ 7` modulo `8` be a prime and `p` a prime that does not split in `ℚ(√-d)`. For `n < q_p`
