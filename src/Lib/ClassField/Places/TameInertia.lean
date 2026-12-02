@@ -450,8 +450,8 @@ lemma exists_cyclotomicGp_eq_of_isClosed {S : Set (Gp p)} (a : ℕ) (hS : IsClos
   -- As `g ζ = ζ ^ a`, the character of `g` is `a` modulo `p ^ (k + 1)`, hence modulo `p ^ k`.
   refine ⟨_, ⟨g, hg, rfl⟩, hk.trans_le' ?_⟩
   rw [dist_eq_norm', norm_le_pow_iff_mem_span_pow, Ideal.mem_span_singleton]
-  exact (pow_dvd_cyclotomicChar_sub_iff k).mpr
-    (cyclotomicCharMod_eq_of_dvd ⟨p, rfl⟩ (cyclotomicCharMod_eq_of_isPrimitiveRoot hζ hgζ))
+  simpa only [Nat.cast_pow] using dvd_cyclotomicChar_sub_of_mod_eq (l := p)
+    (pow_dvd_pow p (Nat.le_succ k)) (cyclotomicCharMod_eq_of_isPrimitiveRoot hζ hgζ)
 
 /-- Every natural number `a` prime to `p` is the value of the `p`-adic cyclotomic character at some
 element of the inertia group of `G_p`; that is, the extension of `ℚ_p` by all `p`-power roots of

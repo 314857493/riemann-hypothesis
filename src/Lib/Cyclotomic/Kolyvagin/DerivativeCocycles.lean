@@ -138,14 +138,8 @@ lemma exists_inertia_cyclotomicChar_eq (hB : B l < 1) (ha : l.Coprime a) :
 lemma cyclotomicPowDirichlet_smul (hg : (cyclotomicCharMod Ω (N * m) g).val = a) {V : Type*}
     [AddCommGroup V] [Module O V] {x : V} (hx : m • x = 0) :
     (cyclotomicPowDirichlet l e ψ g).val • x = (a ^ e * ψ a) • x := by
-  -- Up to a unit, `m` is a power of `l` in `ℤ_[l]`, and modulo that power the `l`-adic cyclotomic
-  -- character of `g` is `a`.
-  have hm_ne : (m : ℤ_[l]) ≠ 0 := NeZero.ne _
-  have h_pow_dvd : (l : ℤ_[l]) ^ multiplicity l m ∣ (cyclotomicChar Ω l g).val - a :=
-    (pow_dvd_cyclotomicChar_sub_iff _).mpr
-      (cyclotomicCharMod_eq_of_dvd (.mul_left (pow_multiplicity_dvd l m) N) hg)
   have h_adic : (m : ℤ_[l]) ∣ (cyclotomicChar Ω l g).val - a :=
-    (PadicInt.unitCoeff_spec hm_ne).dvd.trans (by simpa [PadicInt.valuation] using h_pow_dvd)
+    dvd_cyclotomicChar_sub_of_mod_eq (dvd_mul_left m N) hg
   obtain ⟨b, hb⟩ : (m : O) ∣ algebraMap ℤ_[l] O (cyclotomicChar Ω l g).val ^ e - a ^ e := by
     simpa using map_dvd (algebraMap ℤ_[l] O) (h_adic.trans (sub_dvd_pow_sub_pow _ _ e))
   have h_scalar : ((cyclotomicPowDirichlet l e ψ g : Oˣ) : O) =
