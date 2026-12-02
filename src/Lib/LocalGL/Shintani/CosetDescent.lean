@@ -718,12 +718,12 @@ lemma exists_torus_induced_descendsTo (hrank : finrank k L = m) (φ : k' ⊗[k] 
   let b : Basis (Fin m) k L := finBasisOfFinrankEq k L hrank
   let B : Basis (Fin m) k' (k' ⊗[k] L) := basis k' b
   let : Fintype (k' ⊗[k] L) := fintypeOfFintype B
-  -- `σ` acts on `A` through the first factor, hence on coordinates in the basis `B`
+  -- The Galois action on the first tensor factor induces an action on the units.
   let g (σ : Gal(k'/k)) : k' ⊗[k] L ≃ₐ[k] k' ⊗[k] L := Algebra.TensorProduct.congr σ (1 : Gal(L/k))
-  have hrepr (σ : Gal(k'/k)) (x : k' ⊗[k] L) (j : Fin m) : B.repr (g σ x) j = σ (B.repr x j) :=
-    basis_repr_congr_one_apply k k' b σ x j
   let β : Gal(k'/k) →* MulAut (k' ⊗[k] L)ˣ :=
-    .mk' (fun σ ↦ Units.mapEquiv (g σ).toMulEquiv) (by aesop (add simp B.ext_elem_iff))
+    .mk' (fun σ ↦ Units.mapEquiv (g σ).toMulEquiv) fun σ τ ↦
+      congrArg (fun e ↦ Units.mapEquiv (AlgEquiv.toMulEquiv e))
+        (Algebra.TensorProduct.congr_trans τ σ (1 : Gal(L/k)) 1)
   -- the matrix of `g σ x` in `B` is the matrix of `x` with `σ` applied to its entries
   have hβ_matrix (σ : Gal(k'/k)) :
       (Units.map (leftMulMatrix B).toMonoidHom).comp (β σ).toMonoidHom =
