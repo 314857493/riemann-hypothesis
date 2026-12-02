@@ -138,13 +138,16 @@ lemma lineLevi_inv_mul_lAdelic_mul_levi (u c : (𝔸 E)ˣ) (g : G E s) (h : G E 
 
 end
 
+section ZeroTermLevi
+
+variable {m : Type} [Fintype m] [DecidableEq m] {σ : m → ℤˣ} (T : Space E m σ) (b b' : AutChar E)
+
 /-- For a partner space `T` of rank `card m`, characters `b`, `b'`, elements `k ∈ G(T)`, an idele
 `c`, `h ∈ G(V)` and a Schwartz function `φ` on `Hom(T, V')`, taking the zero term along the line of
 `X` intertwines `pairWeil` at `(k, lineLevi X (c, h))` with characters `(b, b' * upsilonU1)` with
 `pairWeil` at `(k, h)` with characters `(b, b')`, scaled by
 `(b.spaceChar (card m) c)⁻¹ * (√|c| ^ card m)⁻¹`. -/
-private lemma homTarget_zeroTerm_pairWeil_lineLevi {m : Type} [Fintype m] [DecidableEq m]
-    {σ : m → ℤˣ} (T : Space E m σ) (b b' : AutChar E) (k : G E σ) (c : (𝔸 E)ˣ) (h : G E t)
+private lemma homTarget_zeroTerm_pairWeil_lineLevi (k : G E σ) (c : (𝔸 E)ˣ) (h : G E t)
     (φ : 𝒮 (T.hom V')) :
     (X.homTarget T).zeroTerm (pairWeil T V' b (b' * upsilonU1) (k, lineLevi X (c, h)) φ) =
       (((b.spaceChar (card m)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card m : ℂ)⁻¹) •
@@ -157,14 +160,15 @@ private lemma homTarget_zeroTerm_pairWeil_lineLevi {m : Type} [Fintype m] [Decid
 line of `A` intertwines `pairWeil` at `(A.levi (scalar u, g), k)` with characters
 `(b * upsilonU1, b')` with `pairWeil` at `(g, k)` with characters `(b, b')`, scaled by
 `(b'.spaceChar (card m) u)⁻¹ * √|u| ^ card m`. -/
-private lemma homSource_zeroTerm_pairWeil_levi {m : Type} [Fintype m] [DecidableEq m]
-    {σ : m → ℤˣ} (T : Space E m σ) (b b' : AutChar E) (u : (𝔸 E)ˣ) (g : G E s) (k : G E σ)
+private lemma homSource_zeroTerm_pairWeil_levi (u : (𝔸 E)ˣ) (g : G E s) (k : G E σ)
     (φ : 𝒮 (W'.hom T)) :
     (A.homSource T).zeroTerm (pairWeil W' T (b * upsilonU1) b' (A.levi (.scalar _ u, g), k) φ) =
       (((b'.spaceChar (card m)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card m) •
         pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) := by
   simpa using A.homSource_zeroTerm_pairWeil T b b' _ g _
     (A.actsOnFrame_levi (.scalar _ u) g) (iCoord_levi_iAdelic A _ g) k φ
+
+end ZeroTermLevi
 
 /-- Equivariance of `lineTerm` under Levi elements. `lineTerm A X β ξ` is the term at the adele `ξ`
 from data on `Hom(W', V')` to data on `Hom(W, V)`, in one of two models chosen by `β`. Let the idele
