@@ -637,20 +637,22 @@ variable {P : Parameters} {D : Data P}
 
 section Labels
 
+namespace IsLiftSetting
+
 variable {O : DescentPair D.E r n}
   {c : (i : O.ChosenIndex) → Polynomial (ResField (O.chosenPlace i))} {ϑ : D.Twist}
 
 /-- If the labels `c` form a lift setting for the twist `ϑ` (`New.Selmer.IsLiftSetting`), the
 dimension `card n` of the space `V` of the descent pair is at most twice the rank
 `D.n D.m = D.k + D.m * (D.t + 1)`. -/
-lemma IsLiftSetting.card_le (hc : IsLiftSetting O c ϑ) : card n ≤ 2 * D.n D.m := by
+lemma card_le (hc : IsLiftSetting O c ϑ) : card n ≤ 2 * D.n D.m := by
   -- `card n ≤ D.r + D.t` with `D.t = 5 * D.r`, while `D.n D.m ≥ D.m * D.t ≥ 10000 * D.t`.
   have h_card : card n ≤ D.r + D.t := by grind [hc.rank_le]
   grind [Data.n, mul_le_mul_left D.ten_thousand_le_m D.t]
 
 /-- If the labels `c` form a lift setting for the twist `ϑ` (`New.Selmer.IsLiftSetting`), every
 place `O.chosenPlace i` of the descent pair is chosen in the sense of `New.Data.IsChosen`. -/
-lemma IsLiftSetting.isChosen_chosenPlace (hc : IsLiftSetting O c ϑ) (i : O.ChosenIndex) :
+lemma isChosen_chosenPlace (hc : IsLiftSetting O c ϑ) (i : O.ChosenIndex) :
     D.IsChosen (O.chosenPlace i) := by
   obtain ⟨j, hj⟩ : O.chosenPlace i ∈ Set.range (D.levelPlaces ϑ).chosenPlace := by
     rw [← hc.toLevelPlaces_eq]
@@ -660,16 +662,14 @@ lemma IsLiftSetting.isChosen_chosenPlace (hc : IsLiftSetting O c ϑ) (i : O.Chos
 open scoped Classical in
 /-- The idempotent `typeProjection O c`, by which the tuple of labels `c` acts on the forms on the
 space `V` of the descent pair `O`, is self-adjoint. -/
-lemma IsLiftSetting.isSymmetric_typeProjection [DecidableEq n] : (typeProjection O c).IsSymmetric :=
+lemma isSymmetric_typeProjection [DecidableEq n] : (typeProjection O c).IsSymmetric :=
   O.innerAt_groupAlgAction (isCentralProj_tupleIdem c) _
 
 open scoped Classical in
 /-- The idempotent `typeProjection O c` fixes every form `y` in its range. -/
-lemma IsLiftSetting.typeProjection_eq_self_of_mem_range [DecidableEq n] {y : O.FormV}
+lemma typeProjection_eq_self_of_mem_range [DecidableEq n] {y : O.FormV}
     (hy : y ∈ (typeProjection O c).range) : typeProjection O c y = y :=
   (LinearMap.IsIdempotentElem.mem_range_iff ((isCentralProj_tupleIdem c).1.map _)).1 hy
-
-end Labels
 
 /-- Let `c` be a tuple of polynomials over the residue fields at the chosen places of the descent
 pair `O`, and `typeProjection O c` the idempotent by which the tensor product of their label
@@ -678,8 +678,7 @@ idempotents (`New.tupleIdem`) acts on the forms on `V`. Let `w` be a split place
 `typeProjection O c` is stable under the Hecke polynomial at `w` evaluated at `x`, the operator
 `∑_{i ≤ card n} (-x) ^ i q ^ (i (i - 1) / 2) T_{w,i}`, with `q` the norm of `w` and `T_{w,i}` the
 Hecke operators at `w`. -/
-lemma IsLiftSetting.range_typeProjection_mem_invtSubmodule {O : DescentPair D.E r n}
-    {c : (i : O.ChosenIndex) → Polynomial (ResField (O.chosenPlace i))} [DecidableEq n]
+lemma range_typeProjection_mem_invtSubmodule [DecidableEq n]
     {w : FinPlace D.E} (hw : star w ≠ w) (hw_places : w ∉ O.places.conjClosure) (x : ℂ) :
     (typeProjection O c).range ∈ (O.heckePolyOnForms hw hw_places x).invtSubmodule := by
   -- It suffices that the action of each group element `g` on forms commutes with the Hecke
@@ -695,6 +694,10 @@ lemma IsLiftSetting.range_typeProjection_mem_invtSubmodule {O : DescentPair D.E 
   -- The action of `g` is a scalar multiple of this translation, so both pass through the operator.
   refine (map_smul ..).trans (congrArg _ (map_heckePolyOp (algFormRep _ _ _) x fun u hu ↦ ?_).symm)
   rw [← mul_apply_eq_comp, ← (h_comm u hu).map, mul_apply_eq_comp]
+
+end IsLiftSetting
+
+end Labels
 
 /-- Infinitely many places of `E` are split and are, with their conjugates, outside the places of
 the descent pair `O`. -/
