@@ -663,10 +663,12 @@ variable {P : Parameters} {D : Data P}
 /-- The powers of `ϖ = D.piM` are not zero. -/
 instance fact_piM_pow_ne_zero (c : ℕ) : Fact (D.piM ^ c ≠ 0) := ⟨by simp⟩
 
+variable {c : ℕ} [NeZero c]
+
 /-- For c ≠ 0 and a tame character ϑ, the finite places of E dividing the modulus
 `D.twistModulus ϑ c` are exactly the chosen places (`New.Data.IsChosen`) together with the places in
 the set Q of ϑ. -/
-lemma places_twistModulus {c : ℕ} [NeZero c] (ϑ : D.TameChar) :
+lemma places_twistModulus (ϑ : D.TameChar) :
     (D.twistModulus ϑ c).places = {w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q := by
   simp [Rows.places_levelModulus, levelPlaces, range_chosenPlace]
 
@@ -677,7 +679,7 @@ characters of the residue fields, is non-trivial exactly on the finite set of pl
 on rational points, of weight `γ` and tame part `ψ * ϑ.tamePart`, where `ψ` is non-trivial exactly
 at the chosen places. Then `ν` is tame for this modulus: its tame part is non-trivial exactly at the
 places dividing it. -/
-lemma isTameFor_of_hasWeight {c : ℕ} [NeZero c] {ν : AutChar D.E}
+lemma isTameFor_of_hasWeight {ν : AutChar D.E}
     {γ : NumberField.InfinitePlace D.E → ℤ} {ψ : (w : FinPlace D.E) → MulChar (ResField w) ℂ}
     (ϑ : D.Twist) (hν : AutChar.HasWeight ν γ (ψ * ϑ.tamePart))
     (hψ : ∀ w : FinPlace D.E, ψ w ≠ 1 ↔ D.IsChosen w) :
@@ -696,7 +698,7 @@ on the set of places `ϑ.Q`. The modulus `D.twistModulus ϑ c` is the `c`-th pow
 the chosen places times the product of the places in `ϑ.Q`. The character `twistedChiMPow ϑ j` =
 χ^j·ϑ, with χ = `D.chiM` of tame part ω = `D.chiMLocal`, has weight 0 and ramifies exactly at the
 places dividing this modulus, with the character ∏_w ω_w^j ϑ_w of the residue ring. -/
-lemma isTameFor_twistedChiMPow {c : ℕ} [NeZero c] (j : D.LiftIndex) (ϑ : D.Twist) :
+lemma isTameFor_twistedChiMPow (j : D.LiftIndex) (ϑ : D.Twist) :
     Exchange.IsTameFor (D.twistModulus ϑ c) (twistedChiMPow ϑ j) 0
       (Modulus.charOfTamePart (D.twistModulus ϑ c) (D.liftTamePart ϑ j)) := by
   -- the tame part is `D.chiMLocal ^ j * ϑ.tamePart`, and `D.chiMLocal ^ j` is non-trivial exactly
