@@ -224,17 +224,24 @@ lemma adeleMap_idem_placesAbove :
   ext1 u
   aesop (add simp [adeleMap_apply, idem_apply, placesAbove])
 
+namespace IsStep
+
+variable (hμ : IsStep E' μ)
+include hμ
+
 /-- For a step `hμ : IsStep E' μ`, the underlying carrier of
 `kerCompNorm E' μ` is clopen. -/
-lemma IsStep.isClopen_kerCompNorm (hμ : IsStep E' μ) : IsClopen (kerCompNorm E' μ).carrier :=
+lemma isClopen_kerCompNorm : IsClopen (kerCompNorm E' μ).carrier :=
   OpenSubgroup.isClopen ⟨kerCompNorm E' μ, hμ.isOpen_ker.preimage_of_continuous⟩
 
 /-- For a step `hμ : IsStep E' μ`, there exists a nontrivial element
 `σ : Gal(E'/E)`. -/
-lemma IsStep.exists_gal_ne_one (hμ : IsStep E' μ) : ∃ σ : Gal(E'/E), σ ≠ 1 := by
+lemma exists_gal_ne_one : ∃ σ : Gal(E'/E), σ ≠ 1 := by
   -- The order of the Galois group is the degree, which is prime.
   refine Fintype.exists_ne_of_one_lt_card ?_ 1
   simpa [← card_aut_eq_finrank] using hμ.out.one_lt
+
+end IsStep
 
 /-- Raising `adeleMap (σ : E' →+* E')` to the power `finrank E E'` gives
 `1` when `E'` is Galois over `E`. -/
