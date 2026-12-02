@@ -416,11 +416,14 @@ lemma exists_ellVal_eval_update_le_add [DecidableEq σ] [Fintype ι] {ρ : ℚ�
   · exact (h_each i).trans (add_le_add_left (h_compare i) _)
   · exact h_sum.trans (add_le_add_left h_compare_sum _)
 
+section Piecewise
+
+variable [DecidableEq σ] [Fintype σ] [Fintype ι] {ρ : ℚ≥0} {h₀ : ℕ} {δ β : ℝ≥0}
+
 /-- Move the coordinates in `t` in turn by a common one-coordinate replacement. At each step the
 rule chooses a root of unity and bounds both the increase of every valuation and the increase of
 their sum by `δ`. Starting with total at most `β`, the increases over `t` are at most `#t * δ`. -/
-lemma exists_ellVal_eval_piecewise_of_update [DecidableEq σ] [Fintype σ] [Fintype ι]
-    {ρ : ℚ≥0} {h₀ : ℕ} {δ β : ℝ≥0} (P : ι → MvPolynomial σ (intQpBar ℓ))
+lemma exists_ellVal_eval_piecewise_of_update (P : ι → MvPolynomial σ (intQpBar ℓ))
     (step : ∀ (y : ι → σ → intQpBar ℓ) (j : σ),
       (∀ i, (ρ : ℝ≥0) ≤ ellVal (y i j).val) →
       (∑ i, ellVal (MvPolynomial.eval (y i) (P i)).val) ≤ (β + Fintype.card σ * δ : ℝ≥0) →
@@ -474,8 +477,7 @@ times the sum of `1 / (h + 1)` over the exponents `1 ≤ h ≤ h₀` with `1 / �
 with `j ∈ t` can be replaced by numbers `ζ j - 1`, the same for all `i`, with `ζ j ^ ℓ ^ h₀ = 1` and
 `v(ζ j - 1) ≤ ρ`, so that each `v(P i (x i))` grows by at most `#t δ` and their sum stays at most
 `β + #t δ`. -/
-lemma exists_ellVal_eval_piecewise_le_add [DecidableEq σ] [Fintype σ] [Fintype ι] {ρ : ℚ≥0} {h₀ : ℕ}
-    {δ β : ℝ≥0} (hδ : δ < 1)
+lemma exists_ellVal_eval_piecewise_le_add (hδ : δ < 1)
     (h_harmonic : β + 1 < δ * ∑ h ∈ radiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹)
     (hσ_card : Fintype.card σ * δ ≤ 1) (P : ι → MvPolynomial σ (intQpBar ℓ))
     {x : ι → σ → intQpBar ℓ} (hx : ∀ (i : ι) (j : σ), (ρ : ℝ≥0) ≤ ellVal (x i j).val)
@@ -490,6 +492,8 @@ lemma exists_ellVal_eval_piecewise_le_add [DecidableEq σ] [Fintype σ] [Fintype
   exact exists_ellVal_eval_piecewise_of_update P (fun y j hy total ↦
     exists_ellVal_eval_update_le_add (j := j) hδ h_harmonic P hy
       (total.trans (mod_cast add_le_add_right hσ_card β))) hx hP t
+
+end Piecewise
 
 /-- Let a natural number `s₀`, a rational `ρ > 0`, `β ≥ 0` and `ε > 0` be given. There is an `h₀`
 with the following property. Let `P i` be finitely many polynomials over `ℤ̄_ℓ = intQpBar ℓ` in one
