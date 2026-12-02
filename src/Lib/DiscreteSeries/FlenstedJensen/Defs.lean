@@ -316,10 +316,13 @@ theorem card_lt_add_card_gt_add_one {l : n → ℤ} (hl : l.Injective) (i : n) :
   simpa [filter_image, card_image_of_injective _ hl] using
     card_filter_lt_add_card_filter_gt_add_one (mem_image_of_mem l (mem_univ i))
 
+variable (hg : l.HasGap h)
+include hg
+
 /-- `2(λ + ρ) = l + 2ρ`, where `2ρ = New.twoRho l ⊤` is the sum of the roots positive for `l`: for a
 parameter `l = 2λ` of some gap (distinct entries congruent to `n - 1` mod 2) the division by 2 in
 `New.paramAddRho l` is exact. -/
-theorem two_mul_paramAddRho (hg : l.HasGap h) (i : n) :
+theorem two_mul_paramAddRho (i : n) :
     2 * paramAddRho l i = l i + twoRho l ⊤ i := by
   -- The counts below and above `i` add up to `n - 1`, which has the parity of `l i`.
   have h_even : Even (l i + twoRho l ⊤ i) := by
@@ -333,7 +336,7 @@ indices with different signs `ε` at least `2h` apart), twice
 the roots `e_i - e_j` with `l j < l i` and with `ε i ≠ ε j`, respectively `ε i = ε j`, and
 `New.twoRho l r` is the sum of those roots for the relation `r`. -/
 @[local grind .]
-theorem two_mul_lowestKType (hg : l.HasGap h) (i : n) :
+theorem two_mul_lowestKType (i : n) :
     2 * l.lowestKType i =
       l i + twoRho l (fun a b : n ↦ ε a ≠ ε b) i - twoRho l (fun a b : n ↦ ε a = ε b) i := by
   -- `twoRho` of all roots is the sum of its parts with different and with equal signs.
@@ -353,7 +356,7 @@ theorem two_mul_lowestKType (hg : l.HasGap h) (i : n) :
 mod 2, those at indices with different signs at least `2h` apart) and `|l a| ≤ L` for all `a`,
 then every entry of `Λ = New.HCParam.lowestKType l`, the vector `λ + ρ - 2ρ_c`, satisfies
 `|Λ a| ≤ L + n`, where `n` is the number of indices. -/
-theorem abs_lowestKType_le (hg : l.HasGap h) {L : ℕ} (hL : ∀ a : n, |l a| ≤ L) (a : n) :
+theorem abs_lowestKType_le {L : ℕ} (hL : ∀ a : n, |l a| ≤ L) (a : n) :
     |l.lowestKType a| ≤ ↑(L + Fintype.card n) := by
   -- Twice `|Λ a|` is at most `|l a|` plus two terms `|twoRho l r a| ≤ n`.
   have h_two : 2 * l.lowestKType a = l a + twoRho l (fun a b : n ↦ ε a ≠ ε b) a -
@@ -363,18 +366,18 @@ theorem abs_lowestKType_le (hg : l.HasGap h) {L : ℕ} (hL : ∀ a : n, |l a| �
   grind [hL a]
 
 /-- A parameter of gap `h` is also a parameter of every smaller gap `h'`. -/
-theorem HCParam.HasGap.mono (hg : l.HasGap h) (h_le : h' ≤ h) : l.HasGap h' :=
+theorem HCParam.HasGap.mono (h_le : h' ≤ h) : l.HasGap h' :=
   { hg with gap i j h_ne := by linarith [hg.gap i j h_ne] }
 
 /-- If l = 2λ is a parameter of gap h for the signs ε (distinct entries congruent to n − 1 mod 2,
 those at indices with different signs at least 2h apart), then `l.compactForm`, the same vector
 for the constant signs +1 (that is, for the compact group U(n)), is a parameter of gap h as
 well. -/
-theorem HCParam.HasGap.signs_one (hg : l.HasGap h) : l.compactForm.HasGap h :=
+theorem HCParam.HasGap.signs_one : l.compactForm.HasGap h :=
   { hg with gap := by simp }
 
 /-- If `l` is a parameter of gap `h`, then so is `-l`. -/
-theorem HCParam.HasGap.neg (hg : l.HasGap h) : (-l).HasGap h where
+theorem HCParam.HasGap.neg : (-l).HasGap h where
   injective := neg_injective.comp hg.injective
   parity i := by grind [hg.parity i, Pi.neg_apply]
   gap i j h_ne := by simpa [abs_sub_comm, neg_add_eq_sub] using hg.gap i j h_ne
@@ -382,7 +385,7 @@ theorem HCParam.HasGap.neg (hg : l.HasGap h) : (-l).HasGap h where
 /-- For a parameter `l` with a gap, the lowest K-type vector of `-l` is the negative of that of
 `l`. -/
 @[simp]
-theorem lowestKType_neg (hg : l.HasGap h) : (-l).lowestKType = -l.lowestKType := by
+theorem lowestKType_neg : (-l).lowestKType = -l.lowestKType := by
   funext i
   -- Compare `2Λ = l + 2ρ_n - 2ρ_c` for `l` and for `-l`.
   grind [two_mul_lowestKType hg i, two_mul_lowestKType hg.neg i, twoRho_neg, Pi.neg_apply]
