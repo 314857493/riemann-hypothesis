@@ -344,7 +344,7 @@ lemma single_mem_lowPowerForms_of_ne_zero {r m : ℕ} (hm : 2 * r + m = k) {L : 
         constructor <;> intro h <;> lia
     dsimp only [row, Pi.pow_apply, Function.comp_apply, entryCoeff, rootVar, M, Matrix.of_apply]
     simp only [hJ_even, ↓reduceIte, mul_one, Prod.mk.injEq, and_true, h_same_col]
-    split_ifs with ht
+    split_ifs
     · rw [map_pow]
       rfl
     · rw [RingHom.map_zero, zero_pow (pow_ne_zero _ (pow_ne_zero _ T.prime.ne_zero))]
