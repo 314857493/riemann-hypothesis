@@ -405,7 +405,11 @@ lemma IsTangentPoly.constIfCoincident {c u : W ⟶ X} {w : W.obj (CommAlgCat.of 
   -- `jetTangent v 0` is constant: both sides are images of `v` under the same map
   -- `k ⊕ T* → k → k[ε]`.
   have h_map : ofHom (TrivSqZeroExt.map (Dual.eval k T 0)) = SqZeroExt.fst ≫ structureMap := by
-    ext r <;> simp [SqZeroExt.fst, algebraMap_eq_inl']
+    ext r
+    · change (TrivSqZeroExt.map (Dual.eval k T 0) (inr r)).fst = (algebraMap k k[ε] 0).fst
+      rw [fst_map, fst_inr, algebraMap_eq_inl', fst_inl, map_zero]
+    · change (TrivSqZeroExt.map (Dual.eval k T 0) (inr r)).snd = (algebraMap k k[ε] 0).snd
+      rw [snd_map, snd_inr, map_zero, LinearMap.zero_apply, algebraMap_eq_inl', snd_inl]
   change jetTangent v 0 = W.map (SqZeroExt.fst ≫ structureMap) (jetTangent v 0)
   simp only [jetTangent, h_map, W.map_comp_apply, map_map_structureMap]
 
