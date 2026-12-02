@@ -165,17 +165,17 @@ open MeasureTheory in
 /-- An element commuting with the values of an algebra-valued function almost everywhere on an
 interval commutes with its integral. -/
 lemma commute_intervalIntegral {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
-    {Y : A} {G : ℝ → A} {a b : ℝ}
-    (hY : ∀ᵐ s ∂volume.restrict (Set.uIoc a b), Commute Y (G s)) :
-    Commute Y (∫ s in a..b, G s) := by
+    {c : A} {G : ℝ → A} {a b : ℝ}
+    (hc : ∀ᵐ s ∂volume.restrict (Set.uIoc a b), Commute c (G s)) :
+    Commute c (∫ s in a..b, G s) := by
   by_cases hG : IntervalIntegrable G volume a b
-  · calc Y * ∫ s in a..b, G s = ∫ s in a..b, Y * G s :=
-          ((ContinuousLinearMap.mul ℝ _ Y).intervalIntegral_comp_comm hG).symm
-      _ = ∫ s in a..b, G s * Y := intervalIntegral.integral_congr_ae_restrict hY
-      _ = (∫ s in a..b, G s) * Y :=
-          ((ContinuousLinearMap.mul ℝ _).flip Y).intervalIntegral_comp_comm hG
+  · calc c * ∫ s in a..b, G s = ∫ s in a..b, c * G s :=
+          ((ContinuousLinearMap.mul ℝ _ c).intervalIntegral_comp_comm hG).symm
+      _ = ∫ s in a..b, G s * c := intervalIntegral.integral_congr_ae_restrict hc
+      _ = (∫ s in a..b, G s) * c :=
+          ((ContinuousLinearMap.mul ℝ _).flip c).intervalIntegral_comp_comm hG
   · rw [intervalIntegral.integral_undef hG]
-    exact Commute.zero_right Y
+    exact Commute.zero_right c
 
 /-- For `‖X‖ ≤ 1 / 2` the function `s ↦ tr (D * (1 + s • X)⁻¹ * X)` is integrable on `[0, 1]`. -/
 lemma intervalIntegrable_trace_mul_inv_one_add_smul_mul (hX : ‖X‖ ≤ 2⁻¹) (D : Matrix n n ℂ) :
