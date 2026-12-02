@@ -289,8 +289,7 @@ lemma exists_compactMean_and_swap_eq_sum [IsSmoothRep ρ.ρ]
   let q : ℂ := Nat.card 𝓀[F]
   have φ_Y (I : Finset (Fin N)) : φ (Y I) = ∑ j with m ≤ j ∧ I ⊆ Iic j,
       q ^ N * ((1 - q⁻¹) ^ #(insert j I) / q ^ #(Ioi j)) * φ (ρ (permGL (swap m j)) x) := by
-    simpa only [Y, map_sum, map_colVector_eq_sum hx hφ] using
-      sum_by_last_nonzero_coord (κ := 𝓀[F]) _ I
+    simpa only [Y, map_sum, map_colVector_eq_sum hx hφ] using sum_by_last_nonzero_coord _ I
   refine ⟨Y ∅, Y {m}, mem_levelSpace.mpr fun k ↦ ?_, ?_, fun i hi ↦ ?_⟩
   · -- the group of level `update (min m) m N` lies in `P` and fixes `Y {m}`
     have hk_mem : k.val ∈ blockParahoric (min m) := by grind
