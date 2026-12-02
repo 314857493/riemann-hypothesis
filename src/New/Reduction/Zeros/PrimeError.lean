@@ -96,12 +96,6 @@ lemma lambdaKResidueClass_le_two_mul_vonMangoldt (n : ℕ) :
   rw [lambdaKResidueClass, mul_comm 2]
   exact mul_le_mul (residueClass_le 1 n) h_chi_le h_chi_nonneg vonMangoldt_nonneg
 
-lemma lambdaKResidueClass_le_two_mul (n : ℕ) : lambdaKResidueClass d q n ≤ 2 * n :=
-  calc
-    lambdaKResidueClass d q n ≤ 2 * vonMangoldt n := lambdaKResidueClass_le_two_mul_vonMangoldt n
-    _ ≤ 2 * Real.log n := mul_le_mul_of_nonneg_left vonMangoldt_le_log zero_le_two
-    _ ≤ 2 * n := mul_le_mul_of_nonneg_left (Real.log_le_self n.cast_nonneg) zero_le_two
-
 /-- A bound of Mertens's type: `∑_{n ≤ N} Λ(n) / n ≤ 2 log N`. -/
 lemma sum_vonMangoldt_div_le (N : ℕ) : ∑ n ∈ Ioc 0 N, vonMangoldt n / n ≤ 2 * Real.log N := by
   -- Use `N / n ≤ 2 ⌊N / n⌋` for `n ≤ N` and `∑ Λ(n) ⌊N / n⌋ = log N! ≤ N log N`.
@@ -123,29 +117,6 @@ lemma sum_vonMangoldt_div_le (N : ℕ) : ∑ n ∈ Ioc 0 N, vonMangoldt n / n �
           vonMangoldt_mul_zeta, log_apply]
     _ ≤ 2 * ∑ _n ∈ Ioc 0 N, Real.log N := by gcongr with n hn <;> simp_all [mem_Ioc]
     _ = N * (2 * Real.log N) := by simp [mul_left_comm]
-
-
-/-- Growth of the partial sums. Let `d` be a prime, `q` any natural number, and
-`λ = lambdaKResidueClass d q` the weight `Λ(n) (1 - (n/d))` on `n ≡ 1` mod `q` and `0` elsewhere,
-with `(·/d)` the Legendre symbol. For every `r : ℕ` and real `v`, the sum `lambdaKSum d q r y = y ^
-(-r) ∑_{1 ≤ n ≤ y} λ(n) n ^ (r - 1)` at `y = e ^ v` has absolute value at most `2 e ^ v`. -/
-lemma abs_lambdaKSum_exp_le (r : ℕ) (v : ℝ) : |lambdaKSum d q r (rexp v)| ≤ 2 * rexp v := by
-  -- There are at most `exp v` terms, each at most `2 * exp v ^ r` since `0 ≤ λ(n) ≤ 2 n`.
-  have h_term (n : ℕ) (hn : n ∈ Icc 1 ⌊rexp v⌋₊) :
-      |lambdaKResidueClass d q n / n * n ^ r| ≤ 2 * rexp v ^ r := by
-    have hn_le : (n : ℝ) ≤ rexp v := (le_floor_iff (exp_nonneg v)).1 (mem_Icc.1 hn).2
-    have h_div : lambdaKResidueClass d q n / n ≤ 2 :=
-      div_le_of_le_mul₀ n.cast_nonneg zero_le_two (lambdaKResidueClass_le_two_mul d q n)
-    rw [abs_mul, abs_div, abs_pow, Nat.abs_cast, abs_of_nonneg (lambdaKResidueClass_nonneg d q n)]
-    gcongr
-  rw [lambdaKSum, abs_div, abs_pow, Real.abs_exp, div_le_iff₀ (by positivity), mul_assoc,
-    mul_left_comm]
-  calc |∑ n ∈ Icc 1 ⌊rexp v⌋₊, lambdaKResidueClass d q n / n * n ^ r|
-      ≤ ∑ _n ∈ Icc 1 ⌊rexp v⌋₊, 2 * rexp v ^ r :=
-        (abs_sum_le_sum_abs _ _).trans (sum_le_sum h_term)
-    _ = ⌊rexp v⌋₊ * (2 * rexp v ^ r) := by simp
-    _ ≤ rexp v * (2 * rexp v ^ r) :=
-      mul_le_mul_of_nonneg_right (floor_le (exp_nonneg v)) (by positivity)
 
 variable [NeZero q]
 
@@ -204,24 +175,6 @@ lemma analyticAt_logDerivMean_div_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) :
     AnalyticAt ℂ (fun z ↦ logDerivMean d q z / z) s :=
   (analyticAt_logDerivMean_of_one_le_re d q hs).div analyticAt_id
     (ne_zero_of_re_pos (zero_lt_one.trans_le hs))
-
-/-- Growth of the remainder: for a prime `d`, `q ≥ 1` and `v ≥ 0`,
-`|R_q(e ^ v)| ≤ (|re G_q(1)| + 5) e ^ v`. -/
-lemma abs_primeRemainder_exp_le {v : ℝ} (hv : 0 ≤ v) :
-    |primeRemainder d q (rexp v)| ≤ (|re (logDerivMean d q 1)| + 5) * rexp v := by
-  have h_log : |v / φ q| ≤ rexp v := by
-    rw [abs_of_nonneg (by positivity)]
-    linarith only [div_le_self hv (mod_cast NeZero.one_le : (1 : ℝ) ≤ φ q), add_one_le_exp v]
-  set c : ℝ := re (logDerivMean d q 1) with hc
-  calc
-    |primeRemainder d q (rexp v)|
-        ≤ |lambdaKSum d q 0 (rexp v)| + |lambdaKSum d q 1 (rexp v)| + |v / φ q| + |c| := by
-      grw [primeRemainder, Real.log_exp, ← hc, abs_sub, abs_sub, abs_sub]
-    _ ≤ 2 * rexp v + 2 * rexp v + rexp v + |c| * rexp v := by
-      gcongr
-      exacts [abs_lambdaKSum_exp_le d q 0 v, abs_lambdaKSum_exp_le d q 1 v,
-        le_mul_of_one_le_right (abs_nonneg c) (one_le_exp hv)]
-    _ = (|c| + 5) * rexp v := by ring
 
 variable {d q}
 
@@ -309,11 +262,11 @@ lemma LSeriesHasSum_lambdaKResidueClass (hd : d ≠ 2) (h_cop : q.Coprime d) {s 
   unfold logDerivMean
   field
 
-/-- For an odd prime `d` coprime to `q ≥ 1` and `re s > 1`, the Laplace transform of
-`v ↦ R_q(e ^ v)` at `s - 1` is `(G_q(s) / s - re G_q(1)) / (s - 1)`. -/
-lemma integral_primeRemainder (hd : d ≠ 2) (h_cop : q.Coprime d) {s : ℂ} (hs : 1 < s.re) :
-    ∫ v : ℝ in Set.Ioi 0, primeRemainder d q (Real.exp v) * Complex.exp ((1 - s) * v) =
-      (logDerivMean d q s / s - re (logDerivMean d q 1)) / (s - 1) := by
+/-- For an odd prime `d` coprime to `q ≥ 1`, the Laplace transform of `v ↦ R_q(e ^ v)` at
+`s - 1` converges absolutely when `re s > 1` and has value `(G_q(s) / s - re G_q(1)) / (s - 1)`. -/
+lemma hasLaplace_primeRemainder (hd : d ≠ 2) (h_cop : q.Coprime d) {s : ℂ} (hs : 1 < s.re) :
+    TauCeti.HasLaplace (fun v : ℝ ↦ (primeRemainder d q (Real.exp v) : ℂ)) (s - 1)
+      ((logDerivMean d q s / s - re (logDerivMean d q 1)) / (s - 1)) := by
   let a (n : ℕ) : ℂ := lambdaKResidueClass d q n
   have h_series : LSeriesHasSum a s _ := LSeriesHasSum_lambdaKResidueClass hd h_cop hs
   have h_remainder (u : ℝ) : (primeRemainder d q (rexp u) : ℂ) =
@@ -321,12 +274,22 @@ lemma integral_primeRemainder (hd : d ≠ 2) (h_cop : q.Coprime d) {s : ℂ} (hs
         re (logDerivMean d q 1) := by
     simpa only [Real.log_exp] using primeRemainder_eq_normalized_rieszSum (d := d) (q := q)
       (Real.exp_pos u)
-  have h := (TauCeti.hasLaplace_normalized_riesz_remainder hs h_series.LSeriesSummable
-    (φ q : ℂ)⁻¹ (re (logDerivMean d q 1))).integral_eq
-  simp only [← h_remainder, neg_sub, smul_eq_mul, mul_comm (cexp _)] at h
-  rw [h, h_series.LSeries_eq]
+  have h := TauCeti.hasLaplace_normalized_riesz_remainder hs h_series.LSeriesSummable
+    (φ q : ℂ)⁻¹ (re (logDerivMean d q 1))
   have hs_ne : s ≠ 0 := ne_zero_of_re_pos (by linarith)
-  field
+  have h_value : (LSeries a s / s - (φ q : ℂ)⁻¹ / (s - 1) - re (logDerivMean d q 1)) / (s - 1) =
+      (logDerivMean d q s / s - re (logDerivMean d q 1)) / (s - 1) := by
+    rw [h_series.LSeries_eq]
+    field
+  simpa only [← h_remainder, h_value] using h
+
+/-- For an odd prime `d` coprime to `q ≥ 1` and `re s > 1`, the Laplace transform of
+`v ↦ R_q(e ^ v)` at `s - 1` is `(G_q(s) / s - re G_q(1)) / (s - 1)`. -/
+lemma integral_primeRemainder (hd : d ≠ 2) (h_cop : q.Coprime d) {s : ℂ} (hs : 1 < s.re) :
+    ∫ v : ℝ in Set.Ioi 0, primeRemainder d q (Real.exp v) * Complex.exp ((1 - s) * v) =
+      (logDerivMean d q s / s - re (logDerivMean d q 1)) / (s - 1) := by
+  simpa only [neg_sub, smul_eq_mul, mul_comm (cexp _)] using
+    (hasLaplace_primeRemainder hd h_cop hs).integral_eq
 
 /-- For an odd prime `d` coprime to `q ≥ 1`, the number `G_q(1)` is real, so it equals the constant
 `re G_q(1)` subtracted in `primeRemainder d q`. Here `G_q = logDerivMean d q` is
@@ -420,15 +383,11 @@ lemma isPolar_primeRemainder (hd : d % 8 = 7) (h_cop : q.Coprime d) :
   have hd_ne : d ≠ 2 := by lia
   let c : ℝ := re (logDerivMean d q 1)
   let F (s : ℂ) : ℂ := logDerivMean d q s / s - c
-  have h_meas : Measurable fun v : ℝ ↦ primeRemainder d q (rexp v) := by
-    fun_prop [primeRemainder, lambdaKSum]
   have h_mero : Meromorphic fun s : ℂ ↦ F s / (s - 1) := fun _ ↦ by fun_prop [logDerivMean]
-  have h_transform (s : ℂ) (hs : 2 < s.re) : F s / (s - 1) =
-      ∫ v : ℝ in Set.Ioi 0, primeRemainder d q (rexp v) * cexp ((1 - s) * v) :=
-    (integral_primeRemainder hd_ne h_cop (one_lt_two.trans hs)).symm
-  have h_growth (v : ℝ) (hv : 0 ≤ v) : |primeRemainder d q (rexp v)| ≤ (|c| + 5) * rexp v :=
-    abs_primeRemainder_exp_le d q hv
-  refine isPolar_of_tendsto h_meas h_growth (fun z _ ↦ h_mero z) h_transform fun ρ hρ ↦ ?_
+  have h_transform (s : ℂ) (hs : 2 < s.re) :
+      TauCeti.HasLaplace (fun v : ℝ ↦ (primeRemainder d q (rexp v) : ℂ)) (s - 1) (F s / (s - 1)) :=
+    hasLaplace_primeRemainder hd_ne h_cop (one_lt_two.trans hs)
+  refine isPolar_of_tendsto (fun z _ ↦ h_mero z) h_transform fun ρ hρ ↦ ?_
   obtain rfl | hρ₁ := eq_or_ne ρ 1
   · have hF : AnalyticAt ℂ F 1 :=
       (analyticAt_logDerivMean_div_of_one_le_re d q one_re.ge).sub analyticAt_const

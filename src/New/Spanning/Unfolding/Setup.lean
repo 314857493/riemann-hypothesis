@@ -621,7 +621,7 @@ lemma finite_classUnipotent_inter_compact (c : S.Classes) {m : Type*} [Finite m]
   -- Hence every entry of a point of the intersection takes one of finitely many values.
   refine (Finite.pi' fun v ↦ Finite.pi' fun i ↦ Finite.pi' fun j ↦
     (h_fin i j).image fun x : E ↦ Φ v x * (S.basisScale v (f j) / S.basisScale v (f i))).subset ?_
-  rintro _ ⟨hu, ⟨u, hu_unip, k, hk_ker, hk⟩, rfl⟩ v i j
+  rintro _ ⟨hu, ⟨u, _, k, _, hk⟩, rfl⟩ v i j
   let z : InfinitePlace E → Matrix m m ℂ := fun w ↦ (S.ratToInf u w).val.val.submatrix f f
   -- The element `k` of K(M) is `h_c⁻¹ u h_c`, so `(z, k)` gives the adele of the entry.
   have hk_eq : k.val = (S.classRep c)⁻¹ * S.ratToFin u * S.classRep c := hk
@@ -650,7 +650,7 @@ lemma discreteTopology_map_ratToInf :
     (tendsto_cofinite_cocompact_iff.2 fun C hC ↦ ?_)
   -- The matrices of `Γ` are among those of 𝖴_c(M), of which only finitely many lie in `C`.
   refine (S.finite_classUnipotent_inter_compact c id hC).of_injOn (f := toMatrices) ?_ h_inj.injOn
-  rintro ⟨_, u, hu, rfl⟩ hγ
+  rintro ⟨_, u, _, rfl⟩ hγ
   exact ⟨hγ, u, rfl⟩
 
 /-- Take a class `c` in `S.Classes` and a subgroup `K` of 𝖴_c(M) = `S.classUnipotent c`: the

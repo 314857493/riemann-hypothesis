@@ -773,6 +773,26 @@ lemma colLattice_le {L : Submodule R (m → A)} (h_col : ∀ j : n, M.col j ∈ 
 
 variable [DecidableEq n]
 
+/-- If `M * a` is primitive, the vectors sent to integral vectors by `M` are exactly the
+`R`-linear combinations of the columns of the square matrix `a`. -/
+lemma IsPrimitiveMatrix.preimageLattice_eq_colLattice [Fintype m] {a : Matrix n n A}
+    (h : IsPrimitiveMatrix R (M * a)) : preimageLattice R M = colLattice R a := by
+  obtain ⟨h_int, l, hl_int, hl⟩ := h
+  refine le_antisymm ?_ (colLattice_le h_int.transpose)
+  -- Conversely, if `M v` is integral then `v = a (l M v)`, as `l * M` is inverse to `a`.
+  intro v (hv : M *ᵥ v ∈ intVectors R m)
+  have hv_int : l *ᵥ M *ᵥ v ∈ intVectors R n := hl_int.mulVec hv
+  have h_inv : a * (l * M) = 1 := mul_eq_one_comm.1 (by rw [Matrix.mul_assoc, hl])
+  exact ⟨l *ᵥ M *ᵥ v, hv_int, by simp [h_inv]⟩
+
+/-- A primitive matrix has precisely the integral vectors as its preimage lattice. -/
+lemma IsPrimitiveMatrix.preimageLattice_eq_intVectors [Fintype m] (h : IsPrimitiveMatrix R M) :
+    preimageLattice R M = intVectors R n := by
+  have h_one : IsPrimitiveMatrix R (M * (1 : Matrix n n A)) := by simpa using h
+  rw [h_one.preimageLattice_eq_colLattice]
+  ext v
+  simp [colLattice]
+
 /-- If `b M a` has entries in `R` for some `a` in GL_n(R) and `b` in GL_m(R), then so has
 `M = b⁻¹ (b M a) a⁻¹`. -/
 lemma IsIntMatrix.of_intGL_mul_mul [Fintype m] [DecidableEq m] {a : GL n A} {b : GL m A}

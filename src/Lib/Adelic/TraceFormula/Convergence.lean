@@ -67,21 +67,26 @@ namespace Space
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Nonempty n]
   {s : n → ℤˣ} (V : Space E n s)
 
+section KernelTerms
+
+variable (k : GInf E s → ℂ) (φ : Gf E n → ℂ)
+
 /-- The term of the rational point `γ`, with the weight `a γ`, in the kernel of `k ⊗ φ` at the
 pair of points `g, x`: the weight times the value of `k ⊗ φ` at `g⁻¹ γ x`. -/
-def kernelTerm (k : GInf E s → ℂ) (φ : Gf E n → ℂ) (a : U V.J → ℂ) (g : G E s) (γ : U V.J)
-    (x : G E s) : ℂ :=
+def kernelTerm (a : U V.J → ℂ) (g : G E s) (γ : U V.J) (x : G E s) : ℂ :=
   a γ * (k (g⁻¹ * V.ratEmbed γ * x).1 * φ (g⁻¹ * V.ratEmbed γ * x).2)
 
 /-- The value of `k ⊗ φ` at `x⁻¹ γ x` if the characteristic polynomial of `γ` lies in `S`, and
 `0` otherwise. -/
-abbrev polyTerm (k : GInf E s → ℂ) (φ : Gf E n → ℂ) (S : Set E[X]) (γ : U V.J) (x : G E s) : ℂ :=
+abbrev polyTerm (S : Set E[X]) (γ : U V.J) (x : G E s) : ℂ :=
   V.kernelTerm k φ (fun γ : U V.J ↦ S.indicator 1 ((γ : GL n E) : Matrix n n E).charpoly) x γ x
 
 /-- The value of `k ⊗ φ` at `x⁻¹ γ x` if the characteristic polynomial of `γ` is irreducible, and
 `0` otherwise. -/
-abbrev irreducibleTerm (k : GInf E s → ℂ) (φ : Gf E n → ℂ) (γ : U V.J) (x : G E s) : ℂ :=
+abbrev irreducibleTerm (γ : U V.J) (x : G E s) : ℂ :=
   V.polyTerm k φ {P : E[X] | Irreducible P} γ x
+
+end KernelTerms
 
 section
 

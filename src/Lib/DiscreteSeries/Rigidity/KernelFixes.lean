@@ -151,11 +151,16 @@ theorem map_integratedRep (T : X →L[ℂ] Y) (x : X) :
 
 /-! ### The kernel `e_λ`, its bump function, and the operator `π(e_λ)` -/
 
+namespace HCParam.HasLargeGap
+
+variable (hg : l.HasLargeGap A)
+include hg
+
 /-- For n ≥ 1 (`Nonempty n`) and a doubled parameter l = 2λ for the signs ε with gap 500n³+A
 (`HasLargeGap`), the function `l.dsKernel` on U(diag ε), e_λ(g) = deg_λ·conj(c_λ(g)), is an
 idempotent kernel in the sense of `New.IsIdempotentKernel`. That is, it is continuous and
 integrable, e(g⁻¹) = conj e(g), e(1) ≠ 0, and ∫ e(z) e(x⁻¹z⁻¹y) dz = e(x⁻¹) e(y)/e(1). -/
-theorem HCParam.HasLargeGap.isIdempotentKernel_dsKernel (hg : l.HasLargeGap A) :
+theorem isIdempotentKernel_dsKernel :
     IsIdempotentKernel l.dsKernel where
   continuous := by fun_prop
   integrable := by simpa using hg.integrable_dsKernel_mul_norm_pow 0 (Nat.zero_le _)
@@ -179,7 +184,7 @@ theorem HCParam.HasLargeGap.isIdempotentKernel_dsKernel (hg : l.HasLargeGap A) :
 smooth compactly supported `α` on `U(diag ε)` with `∫ α(x⁻¹) e_λ(x⁻¹ g) dx = e_λ(g)` for all `g`. So
 `β * e_λ = e_λ` for the function `β(x) = α(x⁻¹)`; the inverse comes from the convention of
 `New.DiscreteSeries.smear`. -/
-theorem HCParam.HasLargeGap.exists_bump_conv_dsKernel (hg : l.HasLargeGap A) :
+theorem exists_bump_conv_dsKernel :
     ∃ α : Bumps ε, ∀ g : USign ε,
       ∫ x : USign ε, α.val.val x⁻¹ * l.dsKernel (x⁻¹ * g) = l.dsKernel g := by
   -- `smear l.dsCoeffSmooth.1 α` is `g ↦ ∫ y, α y⁻¹ • l.dsCoeff (g * y)`
@@ -190,6 +195,8 @@ theorem HCParam.HasLargeGap.exists_bump_conv_dsKernel (hg : l.HasLargeGap A) :
   have h_eval : ∫ y : USign ε, α.val.val y⁻¹ * l.dsCoeff ↑(g⁻¹ * y) = l.dsCoeff ↑g⁻¹ := by
     simpa using congrFun hα g⁻¹
   simpa [↓← dsCoeff_inv, mul_left_comm, dsKernel, integral_const_mul, ne_of_gt] using h_eval
+
+end HCParam.HasLargeGap
 
 /-- Integration by parts. Let `λ = l / 2` have gap `500 n³ + A`, and let `π` be as in
 `New.IsUnitaryRep` with derivative `ρ` along `ι`. Let `(-l).DsModule` be the space U(𝔤)c_{−λ}
@@ -572,7 +579,7 @@ theorem exists_isUnitaryCasimirGe_generatedModule (hu : IsUnitaryRep A π B)
   refine ⟨σ, σ_apply, ?_⟩
   change IsUnitaryCasimirGe l (σ.generatedModule x)
   refine ⟨?_, fun y ↦ ?_⟩
-  · rintro a b ⟨y, hy⟩ ⟨z, hz⟩
+  · rintro a b ⟨y, _⟩ ⟨z, _⟩
     obtain ⟨u, rfl⟩ := jι.surjective_rangeRestrict y
     obtain ⟨w, rfl⟩ := jι.surjective_rangeRestrict z
     have gen_apply (Y : Matrix n n ℂ) (u : M) (hu_mem : jι.rangeRestrict u ∈ σ.filtration 1 x 0) :
@@ -637,7 +644,7 @@ theorem coeff_eq_dsCoeff_of_isKHighest (hg : l.HasLargeGap A) (hu : IsUnitaryRep
   have coef_apply (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)) :
       coef g w = B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g := rfl
   have is_coef : P.IsCoeffMap coef := by
-    rintro g Y ⟨⟨y, hy⟩, w⟩ t
+    rintro g Y ⟨⟨y, _⟩, w⟩ t
     obtain ⟨u, rfl⟩ := jι.surjective_rangeRestrict y
     simp only [coef_apply, P_apply, WithLp.toLp_fst, WithLp.toLp_snd, gen_apply]
     refine .sub ?_ (.const_mul _ (hasDerivAt_rightDeriv_expU ..))

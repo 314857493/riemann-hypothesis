@@ -138,33 +138,38 @@ lemma IsSplitOffLevel.ofSplitPlace_mem {D : Data P} {w : FinPlace D.E} (hw : D.I
   exact mem_trivialOn.2 fun u hu ↦ atPlace_ofSplitPlace_of_ne hw.isSplit g
     (ne_of_mem_of_not_mem hu hw_off) fun h_eq ↦ hw_star_off (by simpa [← h_eq] using hu)
 
+section SplitOffLevel
+
+variable {w : FinPlace D.E} (hw : D.IsSplitOffLevel w)
+include hw
+
 /-- If `w` is split and not above `M`, the forms of principal level are spherical at `w`, that is,
 fixed by the part of `K₀` supported at `w` and its conjugate. -/
-lemma principalForms_le_sphericalAt {w : FinPlace D.E} (hw : D.IsSplitOffLevel w) :
+lemma principalForms_le_sphericalAt :
     D.principalForms V ≤ sphericalAt (V.formRep (typeKernel D.paramW s)) w :=
   levelSpace_anti (maxCompactAt_le_levelOf hw.notMem_conjClosure)
 
 /-- Let `w` be a split place such that neither it nor its conjugate is a chosen place above the
 level `M`. The Hecke operator `T_{w,i}` keeps the forms of principal level on `V`. -/
-lemma heckeSplit_mem_principalForms {w : FinPlace D.E} (hw : D.IsSplitOffLevel w) (i : ℕ)
-    {y : V.Form (typeKernel D.paramW s)} (hy : y ∈ D.principalForms V) :
+lemma heckeSplit_mem_principalForms (i : ℕ) {y : V.Form (typeKernel D.paramW s)}
+    (hy : y ∈ D.principalForms V) :
     heckeSplit (V.formRep (typeKernel D.paramW s)) hw.isSplit i y ∈ D.principalForms V :=
   heckeSplit_mem_levelSpace hw.isSplit i (D.principalForms_le_sphericalAt V hw hy)
     levelOf_le_stdLevel hy
 
 /-- The restriction of the Hecke operator `T_{w,i}` to the forms of principal level on `V`, at a
 split place `w` such that neither it nor its conjugate is a chosen place above the level `M`. -/
-def principalHeckeSplit {w : FinPlace D.E} (hw : D.IsSplitOffLevel w) (i : ℕ) :
-    End ℂ (D.principalForms V) :=
+def principalHeckeSplit (i : ℕ) : End ℂ (D.principalForms V) :=
   (heckeSplit (V.formRep (typeKernel D.paramW s)) hw.isSplit i).restrict
     fun _ hy ↦ D.heckeSplit_mem_principalForms V hw i hy
 
 /-- The restriction `D.principalHeckeSplit V hw i` of `T_{w,i}` to the forms of principal level
 acts on a form `y` as `T_{w,i}` does. -/
-lemma coe_principalHeckeSplit_apply {w : FinPlace D.E} (hw : D.IsSplitOffLevel w) (i : ℕ)
-    (y : D.principalForms V) :
+lemma coe_principalHeckeSplit_apply (i : ℕ) (y : D.principalForms V) :
     (D.principalHeckeSplit V hw i y).val =
       heckeSplit (V.formRep (typeKernel D.paramW s)) hw.isSplit i y := rfl
+
+end SplitOffLevel
 
 /-- The spherical elements away from `M`: the elements of the group algebra of
 `G^M = D.offLevelGroup` that keep the vectors fixed by the principal level `J_M = D.chosenLevel` in
