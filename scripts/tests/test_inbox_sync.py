@@ -256,6 +256,22 @@ class Sweep(unittest.TestCase):
         sweep(gh)
         self.assertEqual(gh.writes, [("remove", 1, "alpoge-inbox")])
 
+    def test_a_stale_closed_search_keeps_the_label_after_reopening(self):
+        for name in [*inbox.INBOXES.values(), inbox.NEED]:
+            with self.subTest(label=name):
+                gh = Fake([node(1, state="CLOSED", labels=[name])])
+                gh.later[1] = node(1, labels=[name], events=[("reopened", 3)])
+                sweep(gh)
+                self.assertEqual(gh.writes, [])
+
+    def test_closed_search_skips_a_pull_request_whose_label_is_already_gone(self):
+        for name in [*inbox.INBOXES.values(), inbox.NEED]:
+            with self.subTest(label=name):
+                gh = Fake([node(1, state="CLOSED", labels=[name])])
+                gh.later[1] = node(1, state="CLOSED")
+                sweep(gh)
+                self.assertEqual(gh.writes, [])
+
     def test_drafts_batches_and_decided_pull_requests_come_out(self):
         gh = Fake([waiting(1, draft=True), waiting(2, ref="batch/x"),
                    waiting(3, labels=["batch queue"]), waiting(4, labels=["batch-building"])])
@@ -911,6 +927,23 @@ class Gh(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(RuntimeError) as caught:
             self.answering(body, code=1).pull(1)
         self.assertIn("bad", str(caught.exception))
+
+    def test_graphql_internal_error_retries_the_same_read_once(self):
+        internal = subprocess.CompletedProcess([], 1, b'{"data":null,"errors":[{"type":"INTERNAL"}]}', b"")
+        success = subprocess.CompletedProcess([], 0, b'{"data":{"repository":{"pullRequest":null}}}', b"")
+        for last in (success, internal):
+            with self.subTest(last=last.returncode), mock.patch.object(inbox._rest.time, "sleep") as sleep:
+                gh = inbox.GitHub("o/r")
+                gh.run = mock.Mock(side_effect=[internal, last])
+                with contextlib.redirect_stderr(io.StringIO()):
+                    if last is success:
+                        self.assertIsNone(gh.pull(1))
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "INTERNAL"):
+                            gh.pull(1)
+                self.assertEqual(gh.queries, 2)
+                self.assertEqual(gh.run.call_args_list[0], gh.run.call_args_list[1])
+                sleep.assert_called_once()
 
     def test_a_body_that_is_not_json_still_gives_the_status(self):
         gh = self.answering(b"HTTP/2.0 502 Bad Gateway\r\n\r\n<html>oops</html>", code=1)
