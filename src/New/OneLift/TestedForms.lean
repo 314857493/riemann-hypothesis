@@ -73,14 +73,15 @@ open Matrix NumberField ComplexConjugate
 
 variable {E r n : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r]
   [Fintype n] [DecidableEq n] {O : DescentPair E r n}
+variable {Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeAt (Sum.inl i)))}
 
+variable (Y) in
 /-- The element `k` of the integral level `New.stdLevel` has component 1 at every finite place
 other than those of M and Q (the set `O.places`) and their conjugates, its reductions at the chosen
 places `O.placeAt (Sum.inl i)` have the columns `Y i` at the indices `O.incl`, and its reductions at
 the places `O.placeAt (Sum.inr i)` of the twist have unit vectors in the rows `e`. Columns are
 selected by `inclMatrix R u`, the matrix whose columns are the unit vectors at the indices `u`. -/
-structure IsPointLift (Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeAt (Sum.inl i))))
-    (e : r ↪ n) (k : stdLevel E n) : Prop where
+structure IsPointLift (e : r ↪ n) (k : stdLevel E n) : Prop where
   /-- `k` is supported on the places of `O` and their conjugates. -/
   mem_supportedOn : (k : Gf E n) ∈ Gf.supportedOn n O.places
   /-- At a place of `O.ChosenIndex` the columns `O.incl` of the reduction of `k` form `Y i`. -/
@@ -98,8 +99,7 @@ structure IsPointLift (Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeA
 `O.ChosenIndex` and `r` distinct rows `e`, there is an element `k` of the integral level
 `New.stdLevel` with `IsPointLift Y e k`: it is supported on the places of `O`, has the columns `Y i`
 at `O.ChosenIndex`, and has unit vectors in the rows `e` at `O.TwistIndex`. -/
-lemma exists_isPointLift {Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeAt (Sum.inl i)))}
-    (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n) :
+lemma exists_isPointLift (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n) :
     ∃ k : stdLevel E n, IsPointLift Y e k := by
   -- At the places of `O.ChosenIndex` extend `Y i` to an invertible matrix `A i`; at those of
   -- `O.TwistIndex` take `B i` whose columns `e` are the unit vectors `O.incl`. Lift the family
@@ -185,12 +185,10 @@ lemma normalizedDescent_classForm [WeilData E] (h : Gf E n) (v : WeylIndex n O.c
 integral level `New.stdLevel` as in `exists_isPointLift`. Its properties are stated in
 `isPointLift_pointLift`. -/
 noncomputable def pointLift
-    {Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeAt (Sum.inl i)))}
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n) : stdLevel E n :=
   (exists_isPointLift hY e).choose
 
 lemma isPointLift_pointLift
-    {Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeAt (Sum.inl i)))}
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n) :
     IsPointLift Y e (pointLift hY e) :=
   (exists_isPointLift hY e).choose_spec
@@ -200,7 +198,6 @@ where `A = pointLift hY e`. The finite datum of its descent is `1[T = Y i]` at `
 `ψ (det T_e)` at `O.TwistIndex`, with `T_e` the rows `e` of `T` (`pointFormDatum`,
 `normalizedDescent_pointForm`). -/
 noncomputable def pointForm (h : Gf E n)
-    {Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeAt (Sum.inl i)))}
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n) :
     (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] O.FormV :=
   classForm O (h * pointLift hY e)
@@ -208,20 +205,19 @@ noncomputable def pointForm (h : Gf E n)
 /-- The inner product of the point form made from `v` with a form `φ` is the Gram pairing `gramForm`
 of `v` with the value of `φ` at the point `h A`, where `A = pointLift hY e`. -/
 lemma inner_pointForm (h : Gf E n)
-    {Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeAt (Sum.inl i)))}
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n)
     (φ : O.FormV) (v : WeylIndex n O.columnCount → ℂ) :
     inner ℂ (pointForm h hY e v) φ = gramForm v (φ (h * pointLift hY e)) :=
   inner_classForm (h * (pointLift hY e : Gf E n)) φ v
 
 open scoped Classical in
+variable (Y) in
 /-- The finite datum of the descent of a point form, as a function of families `X` of matrices over
 the residue fields at the places of `O`. If `X` equals `Y` at every place of `O.ChosenIndex`, it is
 the product over the places `w` of `O.TwistIndex` of `O.tamePart w` of the determinant of the rows
 `e` of `X` at `w`; otherwise it is `0`. Here `O.tamePart w` is the character of the residue field at
 `w` given by `O`. -/
-noncomputable def pointFormDatum
-    (Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeAt (Sum.inl i)))) (e : r ↪ n)
+noncomputable def pointFormDatum (e : r ↪ n)
     (X : ∀ i : O.ChosenIndex ⊕ O.TwistIndex, Matrix n r (ResField (O.placeAt i))) : ℂ :=
   if ∀ i : O.ChosenIndex, X (Sum.inl i) = Y i then
     ∏ i : O.TwistIndex, O.tamePart (O.placeAt (Sum.inr i)) ((X (Sum.inr i)).submatrix e id).det
@@ -237,7 +233,6 @@ then the product over w in Q of `O.tamePart w`, a character of the residue field
 of the rows `O.incl`. At the family `A⁻¹ X` it equals `pointFormDatum Y e X`, the same expression
 with `Y i` for the inclusion matrix and the rows `e` for `O.incl`. -/
 lemma residueBlockDatum_inv_pointLift_mul
-    {Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeAt (Sum.inl i)))}
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n)
     (X : ∀ i : O.ChosenIndex ⊕ O.TwistIndex, Matrix n r (ResField (O.placeAt i))) :
     O.residueBlockDatum (fun i : O.ChosenIndex ⊕ O.TwistIndex ↦
@@ -276,7 +271,6 @@ linearly to the conjugate weight vector. Its datum applies `pointFormDatum Y e` 
 and is then the product over w in Q of `O.tamePart w`, a character of the residue field, at the
 determinant of the rows `e`. -/
 lemma normalizedDescent_pointForm [WeilData E] (h : Gf E n)
-    {Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeAt (Sum.inl i)))}
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n)
     (v : WeylIndex n O.columnCount → ℂ) (g : G E O.signs) :
     O.normalizedDescent (pointForm h hY e v) g = conj
