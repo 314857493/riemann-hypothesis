@@ -2,7 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import New.Appendix.DiscreteSeries.Positions
 public import New.Appendix.DiscreteSeries.SteepParameters
 import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
@@ -507,28 +507,14 @@ lemma norm_noncompactPart_mul_of_mem_blockDiagAlg {g₀ : USign ε}
 
 /-! ### Decay away from the maximal compact subgroup -/
 
-/-- For nonnegative reals `μ i`, one has `1 + ∑ μ i ≤ ∏ (1 + μ i)`. -/
-lemma one_add_sum_le_prod_one_add {ι : Type*} (s : Finset ι) {μ : ι → ℝ} (hμ : ∀ i : ι, 0 ≤ μ i) :
-    1 + ∑ i ∈ s, μ i ≤ ∏ i ∈ s, (1 + μ i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [sum_insert ha, prod_insert ha]
-    nlinarith [hμ a, s.sum_nonneg fun i _ ↦ hμ i]
-
 /-- For a complex square matrix `A` with its Frobenius norm, `1 + ‖A‖² ≤ |det (1 + Aᴴ A)|`. -/
 lemma one_add_norm_sq_le_norm_det_one_add (A : Matrix n n ℂ) :
     1 + ‖A‖ ^ 2 ≤ ‖(1 + Aᴴ * A).det‖ := by
-  -- In terms of the eigenvalues `μ i ≥ 0` of `Aᴴ * A` this is `1 + ∑ μ i ≤ ∏ (1 + μ i)`.
-  have hA := A.posSemidef_conjTranspose_mul_self
-  convert one_add_sum_le_prod_one_add Finset.univ hA.eigenvalues_nonneg using 2
-  · rw [← ofReal_inj, ← trace_star_mul_self_eq_norm_sq, hA.isHermitian.trace_eq_sum_eigenvalues]
-    simp
-  · rw [show (1 + Aᴴ * A).det = ((∏ i, (1 + hA.isHermitian.eigenvalues i) : ℝ) : ℂ) by
-        simpa using hA.isHermitian.det_one_sub_smul (-1 : ℂ)]
-    exact Complex.norm_of_nonneg
-      (prod_nonneg fun i _ ↦ add_nonneg zero_le_one (hA.eigenvalues_nonneg i))
+  calc
+    1 + ‖A‖ ^ 2 = 1 + (Aᴴ * A).trace.re := by rw [trace_star_mul_self_eq_norm_sq, ofReal_re]
+    _ ≤ (1 + Aᴴ * A).det.re :=
+      A.posSemidef_conjTranspose_mul_self.one_add_re_trace_le_re_det_one_add
+    _ ≤ _ := re_le_norm _
 
 /-- The part of `gᴴ ε g = ε` that commutes with `ε` reads `aᴴ a = 1 + yᴴ y`, for the compact part
 `a = blockDiagPart ε g` and the noncompact part `y = noncompactPart ε g`. -/
