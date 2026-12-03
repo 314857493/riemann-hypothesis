@@ -51,12 +51,7 @@ namespace New.RealPlace
 
 open Matrix MeasureTheory Measure Complex Fintype ENNReal Norms.L2Operator
 
-variable {𝔰 : Shape} {n : Type} [Fintype n] [DecidableEq n]
-
-/-- The columns of `definiteCols`, the basis vectors `x_i` of `X₀`, are orthonormal for the standard
-hermitian form. -/
-theorem conjTranspose_definiteCols_mul_self : 𝔰.definiteColsᴴ * 𝔰.definiteCols = 1 :=
-  inclMatrix_gram_eq_one (by simp)
+variable {𝔰 : Shape} {n : Type} [Fintype n]
 
 /-- The matrix `J₁` of the form fixes the basis vectors `x_i` of `X₀`. -/
 theorem J₁_mul_definiteCols : 𝔰.J₁ * 𝔰.definiteCols = 𝔰.definiteCols := by
@@ -64,14 +59,6 @@ theorem J₁_mul_definiteCols : 𝔰.J₁ * 𝔰.definiteCols = 𝔰.definiteCol
     conjTranspose_definiteCols_mul_self,
     inclMatrix_gram_eq_zero]
 
-/-- For `h` in the unitary group `H` of `X₀`, the element `embedH h` of `G₁` acts on the basis
-vectors `x_i` of `X₀` by the matrix `h`. -/
-theorem embedH_mul_definiteCols (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
-    (embedH h).val.val * 𝔰.definiteCols = 𝔰.definiteCols * h.val.val := by
-  simp [coe_embedH, actOnCols, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_assoc,
-    conjTranspose_definiteCols_mul_self]
-
-omit [DecidableEq n] in
 /-- Let `f` be a measurable map to the unitary group `G₁` whose values all fix the tuple of
 vectors given by the columns of `E`. Then almost every element for the image of `μ` under `f`
 fixes this tuple. -/
@@ -117,7 +104,7 @@ probability measure of `H = U(X₀)`, embedded in `G₁` by `embedH`, is at most
 `vol U(r) / (vol U(k) 2 ^ (2 ϱ + 1))` times Haar measure of `G₁`, normalised through its compact
 dual. Here `inclMatrix ℂ f` has the basis vectors with indices `f j` as columns and `volU j` is
 `vol U(j)`. -/
-theorem _root_.New.LeGramFiber.mconv_embedH_le (e : n ⊕ 𝔰.κ ≃ 𝔰.BesselIndex)
+theorem _root_.New.LeGramFiber.mconv_embedH_le [DecidableEq n] (e : n ⊕ 𝔰.κ ≃ 𝔰.BesselIndex)
     (he : ∀ i : 𝔰.κ, e (Sum.inr i) = 𝔰.indexX₀ i) {m : Measure 𝔰.G₁} [SFinite m]
     (hm : LeGramFiber 𝔰.J₁ (inclMatrix ℂ (e ∘ Sum.inl)) m) :
     m ∗ₘ volume.map embedH ≤ ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k / 2 ^ (2 * 𝔰.ϱ + 1)) • volume := by
@@ -177,19 +164,6 @@ the basis vectors. -/
 theorem card_frame_add_card_free :
     card (Fin (𝔰.ϱ + 1)) + card (Fin 𝔰.ϱ ⊕ 𝔰.κ) = card 𝔰.BesselIndex := by
   simp +arith
-
-/-- For `q = (b, s)` in `UnipotentParams`, with `b` a complex `ϱ × k` matrix and `s` a real `ϱ × ϱ`
-matrix, and `u = unipotentOf q` the element of 𝖴⁰ with parameters `q`, the tuple `u (e* + e a)` is
-`e* + e (skewOfReal s + a - b bᴴ / 2) - x bᴴ`, where `e`, `x`, `e*` are the matrices
-`isotropicCols`, `definiteCols`, `dualCols` with columns `e_i`, `x_i`, `e*_i`, and `skewOfReal s` is
-the skew-hermitian matrix with real coordinates `s`. -/
-theorem unipotentOf_mul_dualCols_add (q : 𝔰.UnipotentParams) (a : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℂ) :
-    (unipotentOf q).val.val * (𝔰.dualCols + 𝔰.isotropicCols * a) =
-      𝔰.dualCols + 𝔰.isotropicCols * (skewOfReal q.2 + a - (2⁻¹ : ℂ) • (q.1 * q.1ᴴ)) +
-        𝔰.definiteCols * -q.1ᴴ := by
-  simp [val_unipotentOf_coe, Matrix.mul_add, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_sub,
-    Matrix.mul_assoc, inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, inclMatrix_gram_mul_eq_zero]
-  abel
 
 /-- Coordinates on the `ϱ`-tuples `e* + e a + x c`, `p = (a, c)`, which are the tuples dual to
 `e_0, …, e_{ϱ-1}` and orthogonal to `z`; `e*` is `dualCols`, `e` is `isotropicCols`, and `(e, x)` is
@@ -300,11 +274,8 @@ theorem _root_.New.LeGramFiber.mconv_fixerHaar_le {m : Measure 𝔰.G₁} [SFini
       (bijective_iff_injective_and_card _).2
         ⟨by simp [Function.Injective, Fin.forall_fin_succ'], by simp +arith⟩
   let ν : Measure 𝔰.G₁ := 𝔰.besselHaar₀.map Subtype.val
-  have h_fix : ∀ᵐ g : 𝔰.G₁ ∂ν, g.val.val * 𝔰.frameCols = 𝔰.frameCols := by
-    refine ae_map_mul_eq measurable_subtypeVal fun u ↦ ?_
-    obtain ⟨q, hq⟩ := mem_besselU0_iff_unipotentOf.1 u.property
-    simp [hq, val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc,
-      inclMatrix_gram_eq_zero, Fin.forall_fin_succ']
+  have h_fix : ∀ᵐ g : 𝔰.G₁ ∂ν, g.val.val * 𝔰.frameCols = 𝔰.frameCols :=
+    ae_map_mul_eq measurable_subtypeVal fun u ↦ mul_frameCols_of_mem_besselU0 u.property
   have h_pairs : LeGramFiber 𝔰.J₁ (inclMatrix ℂ (e ∘ Sum.inl)) (m ∗ₘ (((2 : ℝ≥0∞) ^ 𝔰.ϱ)⁻¹ • ν)) :=
     hm.append (.refl _) (by ext i (j | j) <;> rfl) leFiberMeasure_dualCols
       (ae_smul_measure h_fix _)

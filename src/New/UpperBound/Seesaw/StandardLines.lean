@@ -46,6 +46,8 @@ See `New.UpperBound.Seesaw.SeesawIdentity` for related work.
 
 @[expose] public section
 
+open IsDedekindDomain (FiniteAdeleRing)
+
 open Matrix Pointwise Valued
 
 noncomputable section
@@ -70,10 +72,18 @@ def lineIdele (a : (𝔸f E)ˣ) (u : unitary (𝔸f E)) (b : Fin s) : (𝔸f E)�
 `𝔩_i` for the fractional ideal that it generates. -/
 def powerIdele (a : (𝔸f E)ˣ) (s i : ℕ) : (𝔸f E)ˣ := a ^ (s - i : ℤ) * star a ^ (-1 - i : ℤ)
 
+/-- For `0 < s`, `powerIdele a s i = a * powerIdele a (s - 1) i`. -/
 lemma powerIdele_eq_mul (hs : 0 < s) (i : ℕ) : powerIdele a s i = a * powerIdele a (s - 1) i := by
   rw [powerIdele, powerIdele, show (s - i : ℤ) = 1 + ((s - 1 : ℕ) - i : ℤ) by omega,
     _root_.zpow_one_add, mul_assoc]
 
+/-- Multiplying `powerIdele a s i = a ^ (s - i) ā ^ (-1 - i)` by `(a ā) ^ n` adds `n` to both
+exponents. -/
+lemma powerIdele_mul_zpow (i : ℕ) (n : ℤ) : powerIdele a s i * (a * star a) ^ n =
+    a ^ (s - i + n : ℤ) * star a ^ (-1 - i + n : ℤ) := by
+  rw [powerIdele, mul_zpow, mul_mul_mul_comm, ← _root_.zpow_add, ← _root_.zpow_add]
+
+/-- `Unitary.toUnits (divStar a ^ k) = a ^ k * star a ^ (-k)`. -/
 lemma toUnits_divStar_pow (k : ℕ) :
     Unitary.toUnits (divStar a ^ k) = a ^ (k : ℤ) * star a ^ (-k : ℤ) := by
   rw [map_pow, show Unitary.toUnits (divStar a) = a * (star a)⁻¹ from Units.ext (coe_divStar a),
@@ -86,10 +96,10 @@ For the scale `u = (a / ā) ^ ⌊(s + 2) / 2⌋`, where `divStar a = a / ā`, th
 lemma lineIdele_divStar_pow (b : Fin s) :
     lineIdele a (divStar a ^ ((s + 2) / 2)) b = powerIdele a s b *
       (a * star a) ^ (b - (if 2 * b.val < s then s else s - 1 : ℤ) / 2 : ℤ) := by
-  set k : ℕ := (s + 2) / 2 with hk
-  set n : ℤ := b - (if 2 * b.val < s then s else s - 1 : ℤ) / 2 with hn
+  set k : ℕ := (s + 2) / 2
+  set n : ℤ := b - (if 2 * b.val < s then s else s - 1 : ℤ) / 2
   -- Both sides are a power of `a` times a power of `ā`; compare the exponents in each case.
-  rw [lineIdele, toUnits_divStar_pow, powerIdele, mul_zpow, mul_mul_mul_comm, ← _root_.zpow_add, ← _root_.zpow_add]
+  rw [lineIdele, toUnits_divStar_pow, powerIdele_mul_zpow]
   by_cases hs : Odd s
   · have hs_mod : s % 2 = 1 := Nat.odd_iff.1 hs
     obtain ⟨h_left, h_right⟩ : (s - b + n : ℤ) = k ∧ (-1 - b + n : ℤ) = -k := by omega
@@ -101,13 +111,16 @@ lemma lineIdele_divStar_pow (b : Fin s) :
   · obtain ⟨h_left, h_right⟩ : (s - b + n : ℤ) = k ∧ (-1 - b + n : ℤ) = -k + 1 := by omega
     simp [hs, hb, h_left, h_right, _root_.zpow_add_one, mul_assoc]
 
-lemma eq_rev_iff (b : Fin s) : b = b.rev ↔ 2 * b.val + 1 = s := by
+/-- Characterize fixed points `b = b.rev` of `Fin.rev` on `Fin s` by `2 * b.val + 1 = s`. -/
+lemma eq_rev_iff {b : Fin s} : b = b.rev ↔ 2 * b.val + 1 = s := by
   rw [Fin.ext_iff, Fin.val_rev]
   omega
 
+/-- Show `s` is odd when some element `b : Fin s` equals `b.rev`. -/
 lemma odd_of_eq_rev {b : Fin s} (hb : b = b.rev) : Odd s :=
-  ⟨b.val, ((eq_rev_iff b).1 hb).symm⟩
+  ⟨b.val, (eq_rev_iff.1 hb).symm⟩
 
+/-- Show two elements `b, b' : Fin s` equal to their own reverses are equal. -/
 lemma eq_of_eq_rev {b b' : Fin s} (hb : b = b.rev) (hb' : b' = b'.rev) : b = b' := by
   rw [eq_rev_iff] at hb hb'
   exact Fin.ext (by omega)
@@ -118,7 +131,7 @@ of `P` conjugate to a place of `P`. Then `N` is a uniformiser at the places of `
 conjugates, and a unit elsewhere. -/
 lemma Seesaw.IsSplitSquarefree.v_algebraMap (hπ : IsSplitSquarefree P N π) (w : FinPlace E) :
     v (algebraMap E (𝔸f E) N w) = if w ∈ P ∨ star w ∈ P then WithZero.exp (-1) else 1 := by
-  rw [hπ.algebraMap_eq_mul_star, finAdele_mul_apply, map_mul, v_star_apply, hπ.v_apply,
+  rw [hπ.algebraMap_eq_mul_star, FiniteAdeleRing.mul_apply, map_mul, v_star_apply, hπ.v_apply,
     hπ.v_apply]
   by_cases hw : w ∈ P <;> simp +contextual [hw, hπ.star_notMem w]
 
@@ -153,7 +166,7 @@ lemma Grading.lineIdele_inv_mul_stringSum_mem_iff
       v (((if 2 * b.val < s then 1 else algebraMap E (𝔸f E) N) * ((a * star a) ^ n).val) w) := by
     have h_unit : ((a * star a) ^ n).val w = (a.val * star a.val) w ^ n :=
       map_zpow ((evalAt w).toMonoidHom.comp (Units.coeHom (𝔸f E))) (a * star a) n
-    rw [finAdele_mul_apply, h_unit, map_mul, map_zpow₀, ← hc]
+    rw [FiniteAdeleRing.mul_apply, h_unit, map_mul, map_zpow₀, ← hc]
     split_ifs with hb <;> simp [powerCoeff, hn, hb]
   -- At each place the valuation of `(a ā) ^ n` cancels.
   have h_cancel (w : FinPlace E) :
@@ -161,8 +174,8 @@ lemma Grading.lineIdele_inv_mul_stringSum_mem_iff
           (algebraMap E (𝔸f E) (Y.powerCoeff b) * t b))) w) =
         v ((r * (if 2 * b.val < s then 1 else algebraMap E (𝔸f E) N) *
           ((powerIdele a s b)⁻¹.val * t b)) w) := by
-    simp only [finAdele_mul_apply, map_mul, h_val, idele_inv_apply_and_ne_zero, Units.val_mul,
-      map_inv₀]
+    simp only [FiniteAdeleRing.mul_apply, map_mul, h_val, idele_inv_apply_and_ne_zero,
+      Units.val_mul, map_inv₀]
     have h_ne : v (((a * star a) ^ n).val w) ≠ 0 := by simp [idele_inv_apply_and_ne_zero]
     field_simp
   simp only [mem_Ô, h_cancel]
@@ -192,12 +205,17 @@ lemma gradedLatticeBasis_mulVec_apply_inr (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) (c
 
 namespace Grading.SpansLattice
 
+section LatticeMembership
+
+variable (hL : Y.SpansLattice a π u)
+include hL
+
 omit [Fintype X] in
 /-- Suppose `hL : Y.SpansLattice a π u`, that is, the lattice `V.lattice 1` is spanned over `Ô E` by
 the columns of `gradedLatticeBasis Y.indexEquiv a π u`. Then every vector `y : ι → 𝔸f E` has
 coordinates `c` in this basis. Moreover, `y` lies in `V.lattice 1` if and only if every `c i` lies
 in `Ô E`. -/
-lemma exists_gradedLatticeBasis_mulVec_eq (hL : Y.SpansLattice a π u) (y : ι → 𝔸f E) :
+lemma exists_gradedLatticeBasis_mulVec_eq (y : ι → 𝔸f E) :
     ∃ c : ι → 𝔸f E, gradedLatticeBasis Y.indexEquiv a π u *ᵥ c = y ∧
       (y ∈ V.lattice 1 ↔ ∀ i : ι, c i ∈ Ô E) := by
   obtain ⟨k, hk, h_frame⟩ : ∃ k ∈ intGL ι (Ô E),
@@ -216,7 +234,7 @@ attached to the ideles `a`, `π` and the unitary scale `u`: the vectors of `X`, 
 if three conditions hold, on its coordinates at `X`, at the last index, and on the string. The only
 condition that links two coordinates glues the last index to the middle, the `b` with
 `b = b.rev`. -/
-lemma mem_lattice_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u) :
+lemma mem_lattice_iff {y : ι → 𝔸f E} :
     y ∈ V.lattice 1 ↔
       (∀ i : X, y (Y.indexEquiv (.inl (.inl i))) ∈ Ô E) ∧
       (if Odd s then star π.val else 1) * y (Y.indexEquiv (.inl (.inr ()))) ∈ Ô E ∧
@@ -256,7 +274,7 @@ lemma mem_lattice_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u) :
 `V.lattice 1` has the standard basis for `a`, `π`, `u` (the basis vectors rescaled, except that for
 odd `s` the last vector of `X ⊕ Unit` is combined with the middle string vector), then it contains
 the part in each grade of each of its vectors, since both combined vectors have grade `0`. -/
-lemma isGraded (hL : Y.SpansLattice a π u) : Y.IsGraded (V.lattice 1) := by
+lemma isGraded : Y.IsGraded (V.lattice 1) := by
   intro d y hy
   have h_proj (i : ι) : Y.gradeProj d y i = if Y.gradeOf i = d then y i else 0 := by
     simp [gradeProj, mulVec_diagonal]
@@ -269,7 +287,7 @@ lemma isGraded (hL : Y.SpansLattice a π u) : Y.IsGraded (V.lattice 1) := by
     exact ite_mem.2 ⟨fun _ ↦ h_last, fun _ ↦ zero_mem _⟩
   · specialize h_line b
     by_cases hb : b = b.rev
-    · have hb_val : 2 * b.val + 1 = s := (eq_rev_iff b).1 hb
+    · have hb_val : 2 * b.val + 1 = s := eq_rev_iff.1 hb
       have h_grade : (s - 1 - 2 * b.val : ℤ) = 0 := by omega
       rw [ite_eq_left hb] at h_line ⊢
       by_cases hd : 0 = d <;> simp [h_grade, hd, h_line]
@@ -280,7 +298,7 @@ lemma isGraded (hL : Y.SpansLattice a π u) : Y.IsGraded (V.lattice 1) := by
 `Λ⁻ = Y.latticeMinus 1` with the span of the string, onto which `Y.stringProj` projects, is the sum
 of its lines: the multiples of the string vector `b` by the fractional ideal of
 `lineIdele a u b`. -/
-lemma mem_latticeMinus_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u) :
+lemma mem_latticeMinus_iff {y : ι → 𝔸f E} :
     y ∈ Y.latticeMinus 1 ↔ Y.stringProj y = y ∧
       ∀ b : Fin s, (lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b)) ∈ Ô E := by
   rw [mem_latticeMinus, and_comm, hL.mem_lattice_iff]
@@ -288,13 +306,47 @@ lemma mem_latticeMinus_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u) :
   simp [stringProj_eq_self_iff.1 hy]
 
 /-- Let `Λ = V.lattice 1` have the standard basis for the ideles `a`, `π` and the unitary scale `u`,
+and let `N = π π̄` be split and squarefree. If `y` lies in the span of the string and each
+coordinate `(lineIdele a u b)⁻¹ y_b` on the string is integral, times `N` at the middle vector,
+then `y` lies in `Λ⁺ = Y.latticePlus 1`. -/
+private lemma mem_latticePlus_of_forall_mul_mem {y : ι → 𝔸f E}
+    (hπ : IsSplitSquarefree P N π) (hy : Y.stringProj y = y)
+    (h_line : ∀ b : Fin s, (if b = b.rev then algebraMap E (𝔸f E) N else 1) *
+      ((lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b))) ∈ Ô E) :
+    y ∈ Y.latticePlus 1 := by
+  have hy_zero := stringProj_eq_self_iff.1 hy
+  -- Let `η` be the middle coordinate divided by its generator, or `0` for even `s`. The
+  -- coordinate `π η` at the last index of `X ⊕ Unit` glues `y` to a vector `z` of the lattice.
+  let η : 𝔸f E := ∑ b : Fin s with b = b.rev,
+    (lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b))
+  have hη (b : Fin s) (hb : b = b.rev) :
+      η = (lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b)) :=
+    Finset.sum_eq_single_of_mem b (by simpa using hb) fun b' hb' h_ne ↦
+      (h_ne (eq_of_eq_rev (by simpa using hb') hb)).elim
+  have hη_mem : (if Odd s then star π.val else 1) * (π.val * η) ∈ Ô E := by
+    rw [← mul_assoc, Finset.mul_sum]
+    refine sum_mem fun b hb_mem ↦ ?_
+    have hb : b = b.rev := by simpa using hb_mem
+    rw [ite_eq_left (odd_of_eq_rev hb), mul_comm (star π.val), ← hπ.algebraMap_eq_mul_star]
+    simpa only [ite_eq_left hb] using h_line b
+  let z : ι → 𝔸f E := Function.update y (Y.indexEquiv (.inl (.inr ()))) (π.val * η)
+  have hz : z ∈ V.lattice 1 := by
+    refine hL.mem_lattice_iff.2 ⟨fun i ↦ by simp [z, hy_zero],
+      by simpa only [z, Function.update_self] using hη_mem, fun b ↦ ?_⟩
+    by_cases hb : b = b.rev
+    · simp [z, ite_eq_left hb, hη b hb]
+    · simpa [z, hb] using h_line b
+  refine mem_latticePlus.2 ⟨z, hz, funext fun i ↦ ?_⟩
+  obtain ⟨i | b, rfl⟩ := Y.indexEquiv.surjective i <;>
+    simp [z, stringProj_apply_inl, stringProj_apply_inr, hy_zero]
+
+/-- Let `Λ = V.lattice 1` have the standard basis for the ideles `a`, `π` and the unitary scale `u`,
 in which the string vector `b` is multiplied by `lineIdele a u b` and, for odd `s`, the last vector
 of `X ⊕ Unit` is combined with the middle one. Let `N = π π̄` be split and squarefree, `P` being the
 places of `π`. Then the projection `Λ⁺ = Y.latticePlus 1` of `Λ` by `Y.stringProj` to the span of
 the string is the sum of its lines: the multiples of the string vector `b` by the fractional ideal
 of `lineIdele a u b`, times `N⁻¹` at the middle vector, the `b` with `b = b.rev`. -/
-lemma mem_latticePlus_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
-    (hπ : IsSplitSquarefree P N π) :
+lemma mem_latticePlus_iff {y : ι → 𝔸f E} (hπ : IsSplitSquarefree P N π) :
     y ∈ Y.latticePlus 1 ↔ Y.stringProj y = y ∧ ∀ b : Fin s,
       (if b = b.rev then algebraMap E (𝔸f E) N else 1) *
         ((lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b))) ∈ Ô E := by
@@ -315,31 +367,9 @@ lemma mem_latticePlus_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
         add_mem (mul_mem hπ.algebraMap_mem_Ô h_line) h_last
     · simpa [hb] using h_line
   · rintro ⟨hy, h_line⟩
-    have hy_zero := stringProj_eq_self_iff.1 hy
-    -- Let `η` be the middle coordinate divided by its generator, or `0` for even `s`. The
-    -- coordinate `π η` at the last index of `X ⊕ Unit` glues `y` to a vector `z` of the lattice.
-    let η : 𝔸f E := ∑ b : Fin s with b = b.rev,
-      (lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b))
-    have hη (b : Fin s) (hb : b = b.rev) :
-        η = (lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b)) :=
-      Finset.sum_eq_single_of_mem b (by simpa using hb) fun b' hb' h_ne ↦
-        (h_ne (eq_of_eq_rev (by simpa using hb') hb)).elim
-    have hη_mem : (if Odd s then star π.val else 1) * (π.val * η) ∈ Ô E := by
-      rw [← mul_assoc, Finset.mul_sum]
-      refine sum_mem fun b hb_mem ↦ ?_
-      have hb : b = b.rev := by simpa using hb_mem
-      rw [ite_eq_left (odd_of_eq_rev hb), mul_comm (star π.val), ← hπ.algebraMap_eq_mul_star]
-      simpa only [ite_eq_left hb] using h_line b
-    let z : ι → 𝔸f E := Function.update y (Y.indexEquiv (.inl (.inr ()))) (π.val * η)
-    have hz : z ∈ V.lattice 1 := by
-      refine hL.mem_lattice_iff.2 ⟨fun i ↦ by simp [z, hy_zero],
-        by simpa only [z, Function.update_self] using hη_mem, fun b ↦ ?_⟩
-      by_cases hb : b = b.rev
-      · simp [z, ite_eq_left hb, hη b hb]
-      · simpa [z, hb] using h_line b
-    refine mem_latticePlus.2 ⟨z, hz, funext fun i ↦ ?_⟩
-    obtain ⟨i | b, rfl⟩ := Y.indexEquiv.surjective i <;>
-      simp [z, stringProj_apply_inl, stringProj_apply_inr, hy_zero]
+    exact hL.mem_latticePlus_of_forall_mul_mem hπ hy h_line
+
+end LatticeMembership
 
 /-- The grading `Y` of the hermitian space `V` has a string of `s` basis vectors; `𝔢 ^ i` is a
 multiple of the string vector `i` by an element of `E` and has grade `s - 1 - 2 i`, and `N` is the
@@ -352,7 +382,7 @@ constant `c` of `Y` have the valuations of `a ā`. Then `Y.stringSum t = ∑ t i
 lemma stringSum_mem_latticeMinus_iff (hL : Y.SpansLattice a π (divStar a ^ ((s + 2) / 2)))
     (hc : ∀ w : FinPlace E, v (algebraMap E (𝔸f E) Y.genericConst.val w) = v
       ((a.val * star a.val) w))
-    (t : ℕ → 𝔸f E) :
+    {t : ℕ → 𝔸f E} :
     Y.stringSum t ∈ Y.latticeMinus 1 ↔ ∀ i : ℕ, i < s →
       (if 2 * i < s then 1 else algebraMap E (𝔸f E) N) *
         ((powerIdele a s i)⁻¹.val * t i) ∈ Ô E := by
@@ -373,7 +403,7 @@ lemma stringSum_mem_latticePlus_iff (hL : Y.SpansLattice a π (divStar a ^ ((s +
     (hπ : IsSplitSquarefree P N π)
     (hc : ∀ w : FinPlace E, v (algebraMap E (𝔸f E) Y.genericConst.val w) = v
       ((a.val * star a.val) w))
-    (t : ℕ → 𝔸f E) :
+    {t : ℕ → 𝔸f E} :
     Y.stringSum t ∈ Y.latticePlus 1 ↔ ∀ i : ℕ, i < s →
       (if 2 * i + 1 < s then 1 else algebraMap E (𝔸f E) N) *
         ((powerIdele a s i)⁻¹.val * t i) ∈ Ô E := by
@@ -418,21 +448,26 @@ lemma map_stringMapFin_latticePlus (hL : Y.SpansLattice a π (divStar a ^ ((s + 
     obtain ⟨t, rfl⟩ := exists_stringSum_eq (stringProj_eq_of_mem_latticePlus hy)
     refine ⟨Y'.stringSum fun i ↦ a⁻¹.val * t i, ?_,
       by simp [h_smul, stringMapFin_stringSum hconst_eq]⟩
-    refine (hL'.stringSum_mem_latticeMinus_iff hc' _).2 fun i hi ↦ ?_
+    refine (hL'.stringSum_mem_latticeMinus_iff hc').2 fun i hi ↦ ?_
     rw [← h_line i hi, Units.mul_inv_cancel_left]
-    exact (hL.stringSum_mem_latticePlus_iff hπ hc t).1 hy i (by omega)
+    exact (hL.stringSum_mem_latticePlus_iff hπ hc).1 hy i (by omega)
   · rintro _ ⟨z, hz, rfl⟩
     obtain ⟨t, rfl⟩ := exists_stringSum_eq (mem_latticeMinus.1 hz).right
     let t' (i : ℕ) : 𝔸f E := if i < s - 1 then a.val * t i else 0
     have h_mem : Y.stringSum t' ∈ Y.latticePlus 1 := by
-      refine (hL.stringSum_mem_latticePlus_iff hπ hc t').2 fun i _ ↦ ?_
+      refine (hL.stringSum_mem_latticePlus_iff hπ hc).2 fun i _ ↦ ?_
       by_cases hi : i < s - 1
-      · simpa [t', hi, h_line i hi] using (hL'.stringSum_mem_latticeMinus_iff hc' t).1 hz i hi
+      · simpa [t', hi, h_line i hi] using (hL'.stringSum_mem_latticeMinus_iff hc').1 hz i hi
       · simp [t', hi]
     have h_shift : Y.stringMapFin Y' (Y.stringSum t') = a.val • Y'.stringSum t := by
       rw [stringMapFin_stringSum hconst_eq, h_smul, stringSum, stringSum]
       exact Finset.sum_congr rfl fun i hi ↦ by simp only [t', ite_eq_left (Finset.mem_range.1 hi)]
     exact ⟨Y.stringSum t', h_mem, h_shift⟩
+
+variable {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u) (hπ : IsSplitSquarefree P N π)
+  (hy : y ∈ Y.latticePlus 1) (hy_notMem : y ∉ Y.latticeMinus 1)
+
+include hL hπ hy hy_notMem
 
 /-- Let `Λ⁻ = Y.latticeMinus 1` and `Λ⁺ = Y.latticePlus 1` be the intersection with and the
 projection to the span of the string of the lattice with standard basis `gradedLatticeBasis` for
@@ -441,8 +476,7 @@ projection to the span of the string of the lattice with standard basis `gradedL
 has a middle index `m = m.rev`, and the coordinate of `y` there, divided by `lineIdele a u m`, which
 generates `Λ⁻` on this line, has a pole at a place `w` above `N`: a place of `P` or a conjugate of
 one. -/
-lemma exists_pole_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
-    (hπ : IsSplitSquarefree P N π) (hy : y ∈ Y.latticePlus 1) (hy_notMem : y ∉ Y.latticeMinus 1) :
+lemma exists_pole_of_notMem_latticeMinus :
     ∃ (m : Fin s) (w : FinPlace E), m = m.rev ∧ (w ∈ P ∨ star w ∈ P) ∧
       1 < v (((lineIdele a u m)⁻¹.val * y (Y.indexEquiv (.inr m))) w) := by
   obtain ⟨hy_string, hy_line⟩ := (hL.mem_latticePlus_iff hπ).1 hy
@@ -451,16 +485,14 @@ lemma exists_pole_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLatti
   have h_mem := mem_Ô.1 (hy_line m) w
   have hm : m = m.rev := by_contra fun hm ↦ h_pole.not_ge (by simpa [hm] using h_mem)
   refine ⟨m, w, hm, by_contra fun hw ↦ h_pole.not_ge ?_, h_pole⟩
-  simpa only [ite_eq_left hm, finAdele_mul_apply (algebraMap E (𝔸f E) N), map_mul,
+  simpa only [ite_eq_left hm, FiniteAdeleRing.mul_apply (algebraMap E (𝔸f E) N), map_mul,
     hπ.v_algebraMap, ite_eq_right hw, one_mul] using h_mem
 
 /-- Let `Λ⁻ = Y.latticeMinus 1` and `Λ⁺ = Y.latticePlus 1` be the intersection with and the
 projection to the span of the string of the lattice with basis `New.gradedLatticeBasis`, and let
 `N = π π̄` be split and squarefree. If some vector of `Λ⁺` lies outside `Λ⁻`, then the length `s`
 of the string is odd. -/
-lemma odd_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
-    (hπ : IsSplitSquarefree P N π) (hy : y ∈ Y.latticePlus 1) (hy_notMem : y ∉ Y.latticeMinus 1) :
-    Odd s := by
+lemma odd_of_notMem_latticeMinus : Odd s := by
   obtain ⟨m, -, hm, -⟩ := hL.exists_pole_of_notMem_latticeMinus hπ hy hy_notMem
   exact odd_of_eq_rev hm
 
@@ -470,8 +502,7 @@ lemma odd_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLattice a π 
 `N = π π̄` be split and squarefree. A vector `y` of `Λ⁺` outside `Λ⁻` generates `Λ⁺` over `Λ⁻` at
 some place `w` above `N`: every `z` in `Λ⁺` differs from a multiple `c • y` with `c ∈ Ô E` by a
 vector whose component at `w` lies in `Λ⁻`. -/
-lemma exists_place_generates_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
-    (hπ : IsSplitSquarefree P N π) (hy : y ∈ Y.latticePlus 1) (hy_notMem : y ∉ Y.latticeMinus 1) :
+lemma exists_place_generates_of_notMem_latticeMinus :
     ∃ w : FinPlace E, (w ∈ P ∨ star w ∈ P) ∧ ∀ z ∈ Y.latticePlus 1,
       ∃ c ∈ Ô E, (idem {w} : 𝔸f E) • (z - c • y) ∈ Y.latticeMinus 1 := by
   -- At a place `w` where the middle coordinate of `y` has a pole, it divides that of `z`.
@@ -487,7 +518,7 @@ lemma exists_place_generates_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y
   obtain ⟨hz_string, hz_line⟩ := (h_plus z).1 hz
   -- The pole of the middle coordinate of `z` at `w` is at most simple.
   have hz_bound : WithZero.exp (-1) * v (coord z m w) ≤ 1 := by
-    simpa only [ite_eq_left hm, finAdele_mul_apply (algebraMap E (𝔸f E) N), map_mul,
+    simpa only [ite_eq_left hm, FiniteAdeleRing.mul_apply (algebraMap E (𝔸f E) N), map_mul,
       hπ.v_algebraMap, ite_eq_left hw] using mem_Ô.1 (hz_line m) w
   have h_le_pole : v (coord z m w) ≤ v (coord y m w) :=
     calc v (coord z m w)
@@ -497,7 +528,7 @@ lemma exists_place_generates_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y
   obtain ⟨c, hc, h_quot⟩ : ∃ c ∈ Ô E, idem {w} * coord z m = coord y m * c := by
     refine exists_eq_mul_iff_v_le.2 fun w' ↦ ?_
     obtain rfl | hw' := eq_or_ne w' w
-    · simpa [finAdele_mul_apply] using h_le_pole
+    · simpa [FiniteAdeleRing.mul_apply] using h_le_pole
     · simp [hw']
   refine ⟨c, hc, hL.mem_latticeMinus_iff.2 ⟨by simp [hy_string, hz_string], fun b ↦ ?_⟩⟩
   suffices idem {w} * (coord z b - c * coord y b) ∈ Ô E by
@@ -513,8 +544,7 @@ lemma exists_place_generates_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y
 projection to the span of the string of the lattice with basis `New.gradedLatticeBasis`. If `y` is
 a vector of `Λ⁺` outside `Λ⁻`, then `s` is odd and `y` generates `Λ⁺` over `Λ⁻` at some place `w`
 above `N = π π̄`, that is, a place of `P` or a conjugate of one. -/
-lemma odd_and_exists_place_of_notMem_latticeMinus {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
-    (hπ : IsSplitSquarefree P N π) (hy : y ∈ Y.latticePlus 1) (hy_notMem : y ∉ Y.latticeMinus 1) :
+lemma odd_and_exists_place_of_notMem_latticeMinus :
     Odd s ∧
       ∃ w : FinPlace E, (w ∈ P ∨ star w ∈ P) ∧ ∀ z ∈ Y.latticePlus 1,
         ∃ c ∈ Ô E, (idem {w} : 𝔸f E) • (z - c • y) ∈ Y.latticeMinus 1 :=
