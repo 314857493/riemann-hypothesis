@@ -148,7 +148,7 @@ private lemma exists_perm_dotProduct_comp_add_le {ε : n → ℤˣ} {l : HCParam
   obtain ⟨w, hw, rfl⟩ : ∃ w : Perm n, ε = ε ∘ w ∧ μ = (-β + γ) ∘ w := by
     -- The alternant of `μ` has a term at `-β + γ`; invert its permutation.
     rw [alternant_apply] at μ_alt
-    obtain ⟨v, -, hv⟩ := exists_ne_zero_of_sum_ne_zero μ_alt
+    obtain ⟨v, -, _⟩ := exists_ne_zero_of_sum_ne_zero μ_alt
     obtain ⟨v_fixes, v_eq⟩ : ε ∘ v = ε ∧ μ ∘ v = -β + γ := by simp_all
     exact ⟨v.symm, (v.eq_comp_symm _ _).2 v_fixes, (v.eq_comp_symm _ _).2 v_eq⟩
   have cone_le : o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ β ∘ w + o ⬝ᵥ a := by
@@ -191,7 +191,7 @@ lemma coeff_top_of_isConeSeriesMultiple {ε : n → ℤˣ} {l : HCParam ε} {o a
       have lt_iff (i j : n) : b j < b i ↔ l j < l i := by
         have : l i < l j → b i < b j := hb j i
         grind [hl.eq_iff (a := i) (b := j)]
-      have b_inj : b.Injective := fun i j h_eq ↦ hl (by grind [lt_iff i j, lt_iff j i])
+      have b_inj : b.Injective := fun i j _ ↦ hl (by grind [lt_iff i j, lt_iff j i])
       have o_anti (i j : n) (h_lt : b j < b i) : o i < o j := ho i j ((lt_iff i j).1 h_lt)
       obtain rfl : w = 1 := Perm.ext fun i ↦ b_inj <| by
         grind [dotProduct_add_gain_le_comp_perm o b o_anti w i, Perm.one_apply]
@@ -202,7 +202,7 @@ lemma coeff_top_of_isConeSeriesMultiple {ε : n → ℤˣ} {l : HCParam ε} {o a
           sum_eq_single (k • δ) (fun β _ hβ ↦ only_top β hβ) (by simp +contextual)
       _ = 1 := by rw [coeff_top, one_mul, ← hab, add_comm a, neg_add_cancel_left, t_a]
   · obtain ⟨β, -, hβ⟩ := exists_ne_zero_of_sum_ne_zero hγ
-    exact (exists_perm_level_le γ β hβ).imp fun w hw ↦ by lia
+    exact (exists_perm_level_le γ β hβ).imp fun w _ ↦ by lia
 
 /-- The product of the compact roots that are positive for `l` times that of the noncompact ones is
 the product of all positive roots, which is the Weyl denominator of the compact form. -/
@@ -222,7 +222,7 @@ lemma prod_noncompact_neg {ε : n → ℤˣ} {h : ℕ} {l : HCParam ε} (hgap : 
   have sign_eq : (∏ p ∈ oppositePairs ε, if (-l) p.2 < (-l) p.1 then (1 : ℂ) else -1) =
       (-1) ^ #(oppositePairs ε) * ∏ p ∈ oppositePairs ε, if l p.2 < l p.1 then (1 : ℂ) else -1 := by
     rw [← prod_neg]
-    exact prod_congr rfl fun p hp ↦ by
+    exact prod_congr rfl fun p _ ↦ by
       grind [oppositePairs, Pi.neg_apply, hgap.injective.eq_iff (a := p.1) (b := p.2)]
   rw [map_smul, smul_eq_mul, torusEval_rootProd_noncompact hgap.neg.injective,
     torusEval_rootProd_noncompact hgap.injective, sign_eq, mul_assoc]
@@ -260,7 +260,7 @@ lemma add_smul_lowerCount_lt {ε : n → ℤˣ} {l : HCParam ε} {κ : n → ℤ
     Pi.mul_apply, Pi.natCast_apply]
   -- Either `κ` drops by more than `N n`, which bounds the change of the second term, or by the gap
   -- all indices from `j` to `i` have the same sign, so the count at `j` is at most that at `i`.
-  by_cases h_drop : N * card n < κ i - κ j
+  by_cases N * card n < κ i - κ j
   · grw [card_le_univ]
     lia
   · have same_sign (a : n) (ha : l j ≤ l a) (ha' : l a ≤ l i) : ε a = ε i := by
@@ -466,7 +466,7 @@ lemma formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent [Nonempty n] {l : HCPara
   obtain ⟨P_top, P_low⟩ : P.coeff top = 1 ∧
       ∀ γ : n → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ top :=
     coeff_top_of_isConeSeriesMultiple hgap.injective o_anti top_mono hP.isConeSeriesMultiple top_eq
-  have κ_inj : κ.Injective := fun i j h_eq ↦ hgap.injective (by grind [two_κ i, two_κ j])
+  have κ_inj : κ.Injective := fun i j _ ↦ hgap.injective (by grind [two_κ i, two_κ j])
   obtain ⟨numerator_top, numerator_low⟩ : (numerator ε).coeff top = 1 ∧
       ∀ γ : n → ℤ, (numerator ε).coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ top :=
     coeff_top_of_isConeSeriesMultiple hgap.injective o_anti top_mono
