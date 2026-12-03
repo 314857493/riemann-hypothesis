@@ -327,22 +327,34 @@ lemma map_termDisc_eq_norm (v : InfinitePlace E) :
     simp [hq, h_last, mul_pow, frameDisc, mul_conj']
   exact eq_coe_norm_of_nonneg (by rwa [h_disc, zero_le_real])
 
+/-- At an infinite place, the squared norm of the frame-product determinant is the norm of the
+discriminant plus `N²` times the squared norm of the preceding leading minor. -/
+lemma norm_map_termDisc_add_sq_eq_norm_det_sq (v : InfinitePlace E) :
+    ‖Φ v (S.termDisc γ)‖ + (S.N * ‖Φ v (leadingMinor (S.frameProducts γ) 𝔰.top.castSucc)‖) ^ 2 =
+      ‖Φ v (S.frameProducts γ).det‖ ^ 2 := by
+  apply eq_sub_iff_add_eq.mp
+  rw [← Complex.ofReal_inj, ← map_termDisc_eq_norm]
+  simp [frameDisc, Complex.mul_conj', mul_pow]
+
+/-- If the matrix of products of the frame with its image under `γ` is singular, then
+`S.termDisc γ` vanishes. -/
+lemma termDisc_eq_zero_of_det_eq_zero (h_det : (S.frameProducts γ).det = 0) :
+    S.termDisc γ = 0 := by
+  -- At an infinite place the norm of the discriminant is then the negative of a square.
+  let v : InfinitePlace E := Classical.ofNonempty
+  have h_sum := norm_map_termDisc_add_sq_eq_norm_det_sq (γ := γ) v
+  rw [h_det, map_zero, norm_zero, zero_pow (by decide)] at h_sum
+  have h_norm : ‖Φ v (S.termDisc γ)‖ = 0 :=
+    ((add_eq_zero_iff_of_nonneg (norm_nonneg _) (sq_nonneg _)).mp h_sum).1
+  simpa using h_norm
+
 /-- If `S.termDisc γ` is nonzero, then `γ` has cell rank `ϱ + 1` (`S.HasCellRank` at
 `last (𝔰.ϱ + 1)`). First, `NormOnePairOccursFrom (ϱ + 1)` holds vacuously, since no frame index lies
 beyond it. Second, the determinant of `S.frameProducts γ` is nonzero. -/
 lemma hasCellRank_last (h_disc_ne : S.termDisc γ ≠ 0) : S.HasCellRank (last (𝔰.ϱ + 1)) γ := by
   have h_form : NormOnePairOccursFrom (last (𝔰.ϱ + 1)).val γ :=
     ⟨1, by simp, fun a ha ↦ absurd ha (by simp [a.is_le])⟩
-  refine ⟨h_form, fun (h_det : (S.frameProducts γ).det = 0) ↦ ?_, by simp [h_disc_ne]⟩
-  -- If `det (S.frameProducts γ) = 0`, then `S.termDisc γ = -N² |D_ϱ|²`, while
-  -- `map_termDisc_eq_norm` makes it nonnegative at an infinite place; so it vanishes.
-  let v₀ : InfinitePlace E := Classical.ofNonempty
-  have h_eval : ‖Φ v₀ (S.termDisc γ)‖ =
-      -(S.N * ‖Φ v₀ (leadingMinor (S.frameProducts γ) 𝔰.top.castSucc)‖) ^ 2 := by
-    rw [← ofReal_inj, ← map_termDisc_eq_norm]
-    simp [frameDisc, h_det, mul_pow, mul_conj']
-  have h_zero : ‖Φ v₀ (S.termDisc γ)‖ = 0 := by nlinarith [norm_nonneg (Φ v₀ (S.termDisc γ))]
-  exact h_disc_ne (by simpa using h_zero)
+  exact ⟨h_form, mt termDisc_eq_zero_of_det_eq_zero h_disc_ne, by simp [h_disc_ne]⟩
 
 /-- Either `S.termDisc γ` is totally positive, and then the matrix of products of the two frames
 has a nonzero determinant, or `S.termDisc γ` vanishes. -/
@@ -350,7 +362,7 @@ theorem termDisc_pos_or_eq_zero (γ : S.G E) :
     ((∀ v : InfinitePlace E, 0 < Φ v (S.termDisc γ)) ∧ (S.frameProducts γ).det ≠ 0) ∨
       S.termDisc γ = 0 := by
   refine or_iff_not_imp_right.2 fun h_ne ↦
-    ⟨fun v ↦ ?_, (hasCellRank_last h_ne).leadingMinor_ne_zero⟩
+    ⟨fun v ↦ ?_, mt termDisc_eq_zero_of_det_eq_zero h_ne⟩
   rw [map_termDisc_eq_norm, zero_lt_real, norm_pos_iff]
   exact (map_ne_zero (Φ v)).2 h_ne
 
