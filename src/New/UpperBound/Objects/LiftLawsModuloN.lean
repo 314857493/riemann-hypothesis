@@ -73,6 +73,7 @@ omit [Fact N.Prime] in
 @[simp] lemma residueOverN_apply (y : P → ZMod N) (w : FinPlace E) :
     residueOverN y w = if h : w ∈ P then ((y ⟨w, h⟩).val / N : LocField w) else 0 := rfl
 
+omit [Fact N.Prime] in
 /-- The adele `residueOverN y` is supported on `P`, so the idempotent `idem P` (which is `1` at the
 places of `P` and `0` elsewhere) fixes it. -/
 lemma idem_mul_residueOverN (y : P → ZMod N) : idem P * residueOverN y = residueOverN y := by

@@ -847,7 +847,7 @@ lemma termDisc_eq_zero_iff_exists {γ : S.G E} :
   · -- Here `termDisc γ = 0`, and a nonzero vector of the kernel is shared.
     obtain ⟨y, hy, h_ker⟩ := exists_mulVec_eq_zero_iff.2 h_det
     obtain ⟨x, hxy⟩ := exists_frameImage_eq_of_frameProducts_mulVec_eq_zero h_ker
-    exact iff_of_true ((termDisc_pos_or_eq_zero γ).resolve_left fun h ↦ h.2 h_det) ⟨x, y, hy, hxy⟩
+    exact iff_of_true (termDisc_eq_zero_of_det_eq_zero h_det) ⟨x, y, hy, hxy⟩
   -- The last column `c` of the adjugate has the products `(0, …, 0, δ)` and the last entry `δ'`,
   -- so `termDisc γ` is `N ⟨y₀, y₀⟩` for the `X₀`-part `y₀` of `γ f · c`.
   obtain ⟨c, h_products, hc_top⟩ := exists_mulVec_eq_single_det (S.frameProducts γ)

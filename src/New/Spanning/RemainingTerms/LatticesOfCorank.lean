@@ -457,11 +457,8 @@ lemma exists_saturatedLattice_encard_rowVanishesModPiN_le (u : Gf E 𝔰.κ)
         discriminant r L = sublatticeDiscriminant u.val.val_inv V * genIndex A.val.det :=
     hL.exists_eq_colLattice_sublatticeBasis_mul u.val.val_inv h_le
   let m : Matrix 𝔰.κ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis u.val.val_inv V).val
-  have hm : IsPrimitiveMatrix (Ô E) (u.val.inv * m) :=
-    isPrimitiveMatrix_mul_sublatticeBasis u.val.val_inv V
-  have h_inv : HasLeftInv m := by
-    obtain ⟨p, -, hp⟩ := hm.right
-    exact ⟨p * u.val.inv, by rw [Matrix.mul_assoc, hp]⟩
+  have h_inv : HasLeftInv m :=
+    (isPrimitiveMatrix_mul_sublatticeBasis u.val.val_inv V).hasLeftInv.of_mul
   have h_index : submoduleIndex (colLattice (Ô E) (m * A.val)) (saturatedLattice u.val.val_inv V) =
       genIndex A.val.det := submoduleIndex_colLattice_mul h_inv hA
   refine ⟨V, rfl, colLattice_mul_le m hA, ?_, by rw [h_index, h_disc], ?_⟩

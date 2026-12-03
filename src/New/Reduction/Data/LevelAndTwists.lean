@@ -125,12 +125,12 @@ lemma log_shiftedWeight_le {i : ℕ} (hi : i ≤ 4 * D.m) (σ : D.Φ) :
 
 /-- For `j ≤ 2 m` the shifted weight `κ_j = D.liftWeight j σ` is at most `κ + x⁴²`, with
 `κ = D.weight σ`. -/
-lemma liftWeight_le_weight_add {j : ℕ} (hj : j ≤ 2 * D.m) (σ : D.Φ) :
+lemma liftWeight_le_weight_add (hj : j ≤ 2 * D.m) (σ : D.Φ) :
     (D.liftWeight j σ : ℝ) ≤ D.weight σ + D.x ^ 42 :=
   (D.shiftedWeight_mem_Icc (by omega) σ).2
 
 /-- For `j ≤ 2 m` the shifted weight `κ_j = D.liftWeight j σ` is at most `2 b`. -/
-lemma liftWeight_le_two_mul_b {j : ℕ} (hj : j ≤ 2 * D.m) (σ : D.Φ) :
+lemma liftWeight_le_two_mul_b (hj : j ≤ 2 * D.m) (σ : D.Φ) :
     (D.liftWeight j σ : ℝ) ≤ 2 * D.b :=
   (D.liftWeight_le_weight_add hj σ).trans (D.weight_add_x_pow_le_two_mul_b σ)
 
@@ -147,7 +147,7 @@ instance {l : ℝ} [D.HasLogLower (D.weight σ) l] : D.HasLogLower (D.liftWeight
 
 /-- For `j ≤ 2 m` the shifted weight `κ_j = D.liftWeight j σ` has `log κ_j ≤ log κ + 1 / x`, with
 `κ = D.weight σ`. -/
-lemma log_liftWeight_le {j : ℕ} (hj : j ≤ 2 * D.m) (σ : D.Φ) :
+lemma log_liftWeight_le (hj : j ≤ 2 * D.m) (σ : D.Φ) :
     log (D.liftWeight j σ) ≤ log (D.weight σ) + D.x⁻¹ :=
   D.log_shiftedWeight_le (by omega) σ
 

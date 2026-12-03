@@ -242,7 +242,7 @@ lemma coe_normAbsChar_locField (x : (LocField w)ˣ) : (normAbsChar x).val = ‖x
 /-- For `N ≥ 1` and a uniformiser `ϖ` (`hϖ`), write `t = (ϖ, 1, …, 1)` and `K0 = proIwahori`.
 Then (a) `t` is dominant; (b) on `K0`-fixed vectors the Hecke operator of `K0 t K0` is
 `q ^ (N - 1)` times the mean over `K0` of `ρ t`, where `q` is the order of the residue field. -/
-lemma heckeCoset_mulSingle_zero_eq (hϖ : v ϖ.val = exp (-1)) {x : V} [IsSmoothRep ρ] [NeZero N]
+lemma heckeCoset_mulSingle_zero_eq (hϖ : v ϖ.val = exp (-1)) [IsSmoothRep ρ] [NeZero N]
     (hx : x ∈ levelSpace ρ proIwahori) :
     let t : Fin N → (LocField w)ˣ := mulSingle 0 ϖ
     t ∈ dominantTorus ∧
@@ -561,7 +561,7 @@ lemma card_echelonRows_mem_residueKer (hg : g ∈ partialCosets r (j + 1)) :
 
 /-- If `x` is fixed by `GL_N(𝒪)` (`hx`), then `partialHecke ρ m j x` is fixed by the parahoric
 subgroup whose blocks are given by the level function `i ↦ i + 1 - m` (truncated subtraction). -/
-lemma partialHecke_mem_levelSpace {x : V} (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) :
+lemma partialHecke_mem_levelSpace (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) :
     partialHecke ρ m j x ∈ levelSpace ρ (blockParahoric fun i : ℕ ↦ i + 1 - m) := by
   classical
   exact heckeFun_mem_levelSpace hasFiniteCosets_partialCosets
@@ -572,7 +572,7 @@ lemma partialHecke_mem_levelSpace {x : V} (hx : x ∈ levelSpace ρ (localIntGL 
 
 /-- Every lattice of colength `0` is `𝒪^N` and contains all basis vectors, so
 `partialHecke ρ m 0` fixes a vector `x` fixed by `GL_N(𝒪)`. -/
-lemma partialHecke_zero_right {x : V} (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) :
+lemma partialHecke_zero_right (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) :
     partialHecke ρ m 0 x = x := by
   -- Every `g ∈ basicDoubleCoset (Fin N) w 0` is integral with unit determinant, so `g⁻¹` is
   -- integral too.
@@ -657,7 +657,7 @@ cosets in `partialCosets r j`. Let `b` be diagonal with `ϖ` at the index `r` (c
 `1` elsewhere, and let the linear map `ψ` be invariant under `ρ k` for every `k` in the pro-`p`
 Iwahori subgroup `proIwahori` whose off-diagonal entries vanish outside row `r`. Then
 `q ^ (N - 1 - r) ψ (ρ b (T (r + 1) j x)) = ψ (q ^ j (T r (j + 1) x - T (r + 1) (j + 1) x))`. -/
-lemma partialHecke_hyperplane_count_of_invariant (hϖ : v ϖ.val = exp (-1)) {x : V}
+lemma partialHecke_hyperplane_count_of_invariant (hϖ : v ϖ.val = exp (-1))
     (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) (r : Fin N) {W : Type*} [AddCommGroup W]
     [Module ℂ W] {ψ : V →ₗ[ℂ] W}
     (hψ : ∀ k ∈ proIwahori, (∀ i ≠ r, ∀ l ≠ i, k.val i l = 0) → ∀ z : V, ψ (ρ k z) = ψ z) (j : ℕ) :
@@ -711,7 +711,7 @@ lemma partialHecke_hyperplane_count_of_invariant (hϖ : v ϖ.val = exp (-1)) {x 
 under `ρ k⁻¹` whenever `k⁻¹ ∈ proIwahori` and `k` has no off-diagonal entry outside row `r`. Write
 `T r j` for `partialHecke ρ r j` and `b` for the diagonal matrix with `ϖ` at `r` and `1` elsewhere:
 `q ^ (N - 1 - r) ψ (ρ b (T (r + 1) j x)) = ψ (q ^ j (T r (j + 1) x - T (r + 1) (j + 1) x))`. -/
-lemma partialHecke_hyperplane_count (hϖ : v ϖ.val = exp (-1)) {x : V}
+lemma partialHecke_hyperplane_count (hϖ : v ϖ.val = exp (-1))
     (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) (r : Fin N) {W : Type*} [AddCommGroup W]
     [Module ℂ W] {ψ : V →ₗ[ℂ] W}
     (hψ : ∀ k : GL (Fin N) (LocField w), (∀ i ≠ r, ∀ l ≠ i, k.val i l = 0) →
@@ -754,7 +754,7 @@ open Multiset in
 `partialCosets r j`) is `e_j (y r, …, y (N - 1)) / q ^ (j (j - 1) / 2)` times `l x`, with `e_j` the
 elementary symmetric function. The case `r = 0` is Satake's formula for the `j`-th Hecke operator of
 `GL_N`. -/
-lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1)) {x : V}
+lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1))
     (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) [IsSmoothRep ρ] {θ : Fin N → (LocField w)ˣ →* ℂˣ}
     {l : Rep.of ρ →ₗ[ℂ] ℂ} (hl : IsExponent (Rep.of ρ) (torusChar θ) l) {r : ℕ} (hr_le : r ≤ N) :
     ∀ j : ℕ, l (partialHecke ρ r j x) =
