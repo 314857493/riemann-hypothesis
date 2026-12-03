@@ -409,6 +409,7 @@ lemma exists_sub_residueOverN_mem_iff (z : 𝔸f E) :
     Function.invFun_eq (by simpa [mem_O_locProd, idem_mul_mem_Ô] using hz)
   exact (reduction_eq_iff_idem_mul_mem hx).symm
 
+omit [Fact N.Prime] in
 /-- The finite adele `residueOverN y`, which is `y w / N` at each `w ∈ P` and `0` elsewhere,
 multiplied on the left by its conjugate `star (residueOverN y)`, is zero. -/
 lemma star_residueOverN_mul_self (y : P → ZMod N) : star (residueOverN y) * residueOverN y = 0 := by
