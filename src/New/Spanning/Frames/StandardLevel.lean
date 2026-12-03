@@ -663,7 +663,7 @@ lemma exists_isCommonBound {α : Aˣ} (hα : α.val ∈ integers) {S : Size T}
       F.IsCommonBound S (2 / P.modulus α) (F.commonVectors x z v) φ := by
   -- Take for φ(u) the content index of `Yᴴ u`, where the integral combinations of the columns of
   -- `Y` are common vectors.
-  obtain ⟨-, hm, h_card⟩ := h.zeta_le_and_le_card
+  obtain ⟨-, hm, _⟩ := h.zeta_le_and_le_card
   simp only [h.volume_le_and_boxSet_closePairs_positions_eq] at hx hz
   obtain ⟨_, ⟨y, n, hn, rfl⟩, k, hk, rfl⟩ := Set.mem_mul.1 hz
   let σ : SplitIndex 𝔰.ϱ (Fin 𝔰.ϱ) ⊕ Fin (F.volumeExponent + (m + 5)) ≃ F.FreeIndex :=
