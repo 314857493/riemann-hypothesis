@@ -316,6 +316,37 @@ lemma mul_stdClassSum_eq_integral_mul_modKernel {t : b → ℤˣ} (V' : Space E 
   congr 1 with h'
   linear_combination c₀ * coef h' * (h_one h').right
 
+/-- Right translating the finite modulus datum `ψ` by `γ ∈ GL_b (𝒪 / 𝔪)` leaves the quotient
+integral of `F * modKernel V' W' a β' 𝔪 ψ P · g` unchanged and preserves integrability, when `F`
+is rapidly decreasing of full level `stdLevel` and `β'` has trivial tame part. -/
+private lemma integral_mul_modKernel_translate_right {t : b → ℤˣ} (V' : Space E b t)
+    (W' : Space E n s) (a : AutChar E) {β' : AutChar E} {wt : InfinitePlace E → ℤ}
+    (hβ' : β'.HasWeight wt 1) {F : G E t → ℂ} (hF : F ∈ V'.rapidFunctions)
+    (hF_level : HasLevel F (stdLevel E b)) (ψ : Matrix n b 𝔪.ResidueRing → ℂ)
+    (P : MvPolynomial (InfinitePlace E × n × b) ℂ) (g : G E s) (γ : GL b 𝔪.ResidueRing) :
+    ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g ∂V'.quotMeasure =
+        ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 ψ P x g ∂V'.quotMeasure ∧
+      Integrable (fun x : G E t ↦ F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g)
+        V'.quotMeasure := by
+  obtain ⟨hF_aut, hF_rapid⟩ := hF
+  let I (ψ₀ : Matrix n b 𝔪.ResidueRing → ℂ) (x : G E t) : ℂ := F x * modKernel V' W' a β' 𝔪 ψ₀ P x g
+  have I_cont : Continuous (I ψ) := hF_aut.continuous.mul (by fun_prop [modKernel])
+  have I_rat : V'.Γ.FixesLeft (I ψ) := fun δ hδ x ↦
+    congrArg₂ (· * ·) (hF_aut.rat_mul δ hδ x) ((pairThetaKer V' W' a β').theta_rat_mul δ hδ x)
+  have I_rapid : V'.IsRapid (I ψ) := by
+    simpa [I, Pi.mul_def, mul_comm, modKernel, pairTheta] using
+      hF_rapid.mul ((pairThetaKer V' W' a β').isModerate _ g)
+  -- The integrand for `ψ (· γ)` is that for `ψ`, translated by a lift of `γ`.
+  have I_translate : I (fun y ↦ ψ (y * γ.val)) = fun x ↦ I ψ (x * (1, (liftMod γ).val)) := by
+    have h_char : (β'.val (detFin t (liftMod γ).val) : ℂ) = 1 := by
+      rw [hβ'.apply_det_eq_charOfTamePart (𝔪 := 𝔪) (by simp)]
+      exact finprod_eq_one_of_forall_eq_one fun w ↦
+        MulChar.one_apply (((isUnit_iff_isUnit_det _).1 (Units.isUnit _)).map _)
+    ext x
+    simp [I, modKernel_mul_stdLevel_left, h_char, hF_level _ (liftMod γ).property]
+  simpa [I, I_translate, I_rapid.integrable I_cont] using
+    V'.integral_comp_mul_right (1, (liftMod γ).val) I_rat I_cont
+
 /-- Let `V'` and `W'` be hermitian spaces, and let `F` on the adelic unitary group of `V'` be
 automorphic, rapidly decreasing (`rapidFunctions`) and right invariant under the full level
 `stdLevel`. Let `β'`, the character that twists the action of `U(V')` in the theta kernel of
@@ -333,31 +364,16 @@ lemma integral_mul_modKernel_sum_translates {t : b → ℤˣ} (V' : Space E b t)
         ∑ γ : GL b 𝔪.ResidueRing, ψ (y.map (factor h_le) * γ.val)) P x g ∂V'.quotMeasure =
       Fintype.card (GL b 𝔪.ResidueRing) *
         ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 ψ P x g ∂V'.quotMeasure := by
-  obtain ⟨hF_aut, hF_rapid⟩ := hF
-  let I (ψ₀ : Matrix n b 𝔪.ResidueRing → ℂ) (x : G E t) : ℂ := F x * modKernel V' W' a β' 𝔪 ψ₀ P x g
-  have I_cont : Continuous (I ψ) := hF_aut.continuous.mul (by fun_prop [modKernel])
-  have I_rat : V'.Γ.FixesLeft (I ψ) := fun δ hδ x ↦
-    congrArg₂ (· * ·) (hF_aut.rat_mul δ hδ x) ((pairThetaKer V' W' a β').theta_rat_mul δ hδ x)
-  have I_rapid : V'.IsRapid (I ψ) := by
-    simpa [I, Pi.mul_def, mul_comm, modKernel, pairTheta] using
-      hF_rapid.mul ((pairThetaKer V' W' a β').isModerate _ g)
-  -- The integrand for `ψ (· γ)` is that for `ψ`, translated by a lift of `γ`.
-  have I_translate (γ : GL b 𝔪.ResidueRing) :
-      I (fun y ↦ ψ (y * γ.val)) = fun x ↦ I ψ (x * (1, (liftMod γ).val)) := by
-    have h_char : (β'.val (detFin t (liftMod γ).val) : ℂ) = 1 := by
-      rw [hβ'.apply_det_eq_charOfTamePart (𝔪 := 𝔪) (by simp)]
-      exact finprod_eq_one_of_forall_eq_one fun w ↦
-        MulChar.one_apply (((isUnit_iff_isUnit_det _).1 (Units.isUnit _)).map _)
-    ext x
-    simp [I, modKernel_mul_stdLevel_left, h_char, hF_level _ (liftMod γ).property]
   have h_same (γ : GL b 𝔪.ResidueRing) :
-      ∫ x, I (fun y ↦ ψ (y * γ.val)) x ∂V'.quotMeasure = ∫ x, I ψ x ∂V'.quotMeasure ∧
-      Integrable (I fun y ↦ ψ (y * γ.val)) V'.quotMeasure := by
-    simpa [I_translate, I_rapid.integrable I_cont] using
-      V'.integral_comp_mul_right (1, (liftMod γ).val) I_rat I_cont
-  calc _ = ∫ x, ∑ γ : GL b 𝔪.ResidueRing, I (fun y ↦ ψ (y * γ.val)) x ∂V'.quotMeasure := by
-        simp [I, ← modKernel_factor h_le, ← Finset.sum_fn, ← modKernelBilin_apply, mul_sum]
-    _ = _ := by simp [integral_finsetSum, h_same, I]
+      ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g ∂V'.quotMeasure =
+        ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 ψ P x g ∂V'.quotMeasure ∧
+      Integrable (fun x : G E t ↦ F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g)
+        V'.quotMeasure :=
+    integral_mul_modKernel_translate_right V' W' a hβ' hF hF_level ψ P g γ
+  calc _ = ∫ x, ∑ γ : GL b 𝔪.ResidueRing,
+          F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g ∂V'.quotMeasure := by
+        simp [← modKernel_factor h_le, ← Finset.sum_fn, ← modKernelBilin_apply, mul_sum]
+    _ = _ := by simp [integral_finsetSum, h_same]
 
 open scoped Classical in
 omit [WeilData E] in
