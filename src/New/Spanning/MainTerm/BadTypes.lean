@@ -64,7 +64,8 @@ private lemma New.isPrimitivePolynomial_iff {k : Type*} [Field k] [Finite k] {r 
     obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure k) c
       (degree_pos_of_irreducible hc.irreducible).ne'
     exact ⟨⟨hc.monic, hc.irreducible.squarefree, rfl, hc.coeff_zero_ne_zero⟩, hc.irreducible,
-      ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).1 hc).2.2⟩
+      ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr
+        ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).1 hc).2.2⟩
 
 open scoped Classical in
 /-- Over a field with `q` elements, `r` times the number of primitive polynomials of degree `r`
