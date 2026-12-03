@@ -842,13 +842,17 @@ lemma norm_last_le (h : IsTriangularBasis hi y Z ω L)
     _ ≤ ‖(u * y).val.val‖ := norm_frameVector_le _
     _ ≤ θ := hu_le
 
+section LowerLevels
+
+variable (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ = Z)
+  (hγ : NormOnePairOccursFrom i γ) (hδ : (subframeBlock hi Z).det ≠ 0)
+include h hZ hγ hδ
+
 /-- Let norm-one pairs occur for `γ` from level `i`, let `Z` be the products of the frames with
 invertible subframe block, and let `(ω, L)` be a triangular basis at `y`. For the basis
 `ω' = imageBasis hi γ Z L`, the last vector `ω'_z` is `J₁`-orthogonal to `ω'_z - ω_z` and has
 `J₁`-square `-|L_zz|²`. -/
-private lemma imageBasis_last_J₁_entries (h : IsTriangularBasis hi y Z ω L)
-    (hZ : realFrameGram γ = Z) (hγ : NormOnePairOccursFrom i γ)
-    (hδ : (subframeBlock hi Z).det ≠ 0) :
+private lemma imageBasis_last_J₁_entries :
     ((imageBasis hi γ Z L)ᴴ * 𝔰.J₁ * (imageBasis hi γ Z L - ω)) (last i) (last i) = 0 ∧
       ((imageBasis hi γ Z L)ᴴ * 𝔰.J₁ * imageBasis hi γ Z L) (last i) (last i) =
         -(‖L (last i) (last i)‖ ^ 2 : ℝ) := by
@@ -886,9 +890,7 @@ frames, with invertible block of the subframe `e₁, …, e_i, z`. Let `(ω, L)`
 subframe. Let `ω'` be the basis of the span of `γ e₁, …, γ e_i, γ z` with the same products `L`, and
 let `v_z`, the last column of `differenceX₀`, be the part in `X₀` of `ω'_z - ω_z`. Then
 `|L_zz|² = 1 + |v_z|²`. -/
-lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis hi y Z ω L)
-    (hZ : realFrameGram γ = Z)
-    (hγ : NormOnePairOccursFrom i γ) (hδ : (subframeBlock hi Z).det ≠ 0) :
+lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ :
     (‖L (last i) (last i)‖ ^ 2 : ℝ) = 1 + star ((differenceX₀ hi γ Z ω L).col (last i)) ⬝ᵥ
       (differenceX₀ hi γ Z ω L).col (last i) := by
   -- The last vector `ω'_z` is orthogonal to `ω'_z - ω_z`. Hence
@@ -910,6 +912,8 @@ lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis h
     linear_combination h_eq
   change _ = 1 + ((differenceX₀ hi γ Z ω L)ᴴ * differenceX₀ hi γ Z ω L) (last i) (last i)
   linear_combination h_entry
+
+end LowerLevels
 
 /-- **The last column.** Let norm-one pairs occur for `γ ∈ G₁` from level `j ≤ n = ϱ + 1`, let
 `i = min ϱ j` and let `Z` be the products of the frames `f` and `γ f`, with invertible block of the
