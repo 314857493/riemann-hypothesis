@@ -272,14 +272,6 @@ theorem hasFDerivAt_gramCoords {V : Type*} [NormedAddCommGroup V] [NormedSpace �
   ⟨_, skewCoords.toContinuousLinearMap.hasFDerivAt.comp t
     (((hσ.star.mul_const' J).mul' hσ).const_smul I), fun _ ↦ rfl⟩
 
-/-- The Gram map `Y ↦ Yᴴ J Y` on square matrices, read in the real coordinates of
-`gramCoords`, is continuously differentiable. -/
-theorem contDiff_gramCoords [DecidableEq ι] (J : Matrix ι ι ℂ) :
-    ContDiff ℝ 1 (gramCoords J : Matrix ι ι ℂ → Matrix ι ι ℝ) := by
-  have h_star : ContDiff ℝ 1 fun Y : Matrix ι ι ℂ ↦ Yᴴ := (starL' ℝ).contDiff
-  exact skewCoords.toContinuousLinearMap.contDiff.comp
-    (((h_star.mul contDiff_const).mul contDiff_id).const_smul I)
-
 /-- The isomorphism `(t, s) ↦ S + T / 2` onto the complex matrices, where `S` is the skew-hermitian
 matrix with coordinates `s` and `T` the hermitian matrix with coordinates `t`. The inverse reads
 `T = Z + Zᴴ` and `S = (Z - Zᴴ) / 2`. -/
