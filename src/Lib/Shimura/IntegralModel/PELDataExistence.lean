@@ -300,7 +300,7 @@ lemma pel_good_of_safe {d : ℕ} {E : Type} [Field E] [CMBase E]
   -- No prime `P` contains both the level and `w * (p, star β - b)`.
   refine (coprime_of_no_prime_ge fun P h𝔑P h_prod hP ↦ ?_).sup_eq
   simp only [Submodule.span_singleton_le_iff_mem, span_insert, hP.mul_le, sup_le_iff] at h𝔑P h_prod
-  obtain h_le | ⟨hpP, hbP⟩ := h_prod
+  obtain h_le | ⟨_, hbP⟩ := h_prod
   · exact hw𝔑 (by rwa [← w.isMaximal.eq_of_le hP.ne_top' h_le] at h𝔑P)
   -- `P` lies over `u` or `star u`, and not over `u`: `betaK d - b` is prime to its conjugate.
   let P' : FinPlace E := ⟨P, hP, fun h_bot ↦ D.level_ne_zero (h_bot.le h𝔑P)⟩
