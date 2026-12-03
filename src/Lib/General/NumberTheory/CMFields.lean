@@ -5,6 +5,7 @@ import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.IsAdjoinRoot
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrCMSubfield
 public import Lib.Adelic.Adeles.Basic
 import Lib.Adelic.Adeles.IdeleModulus
@@ -57,24 +58,6 @@ lemma New.isCMField_intermediateField {E L : Type*} [Field E] [NumberField E] [I
 
 /-! ## A CM criterion via a conjugation on the field -/
 
-section CMCriterion
-
-open InfinitePlace Module Fintype
-
-/-- For a field `L` with a global conjugation witness `h_conj`, two infinite places of
-`L` that agree on `maximalRealSubfield L` are equal. -/
-private lemma infinitePlace_eq_of_comap_eq {L : Type*} [Field L]
-    (h_conj : ∀ x : L, ∃ y : L, ∀ φ : L →+* ℂ, φ y = star (φ x))
-    {v w : InfinitePlace L}
-    (hvw : v.comap (maximalRealSubfield L).subtype =
-      w.comap (maximalRealSubfield L).subtype) :
-    v = w := by
-  ext x
-  obtain ⟨y, hy⟩ := h_conj x
-  have h_eq : v (x * y) = w (x * y) :=
-    DFunLike.congr_fun hvw ⟨x * y, fun φ ↦ by simp [hy φ, mul_comm]⟩
-  simpa [← norm_embedding_eq, hy, ← sq] using h_eq
-
 /-- Let L be a number field extending a totally complex field E. If every x ∈ L has a y ∈ L with
 φ(y) equal to the complex conjugate of φ(x) for all embeddings φ : L → ℂ, then L is a CM
 field. -/
@@ -83,13 +66,7 @@ lemma New.isCMField_of_forall_exists_conj (E : Type*) {L : Type*} [Field E] [IsT
     (h_conj : ∀ x : L, ∃ y : L, ∀ φ : L →+* ℂ, φ y = star (φ x)) :
     IsCMField L := by
   have : IsTotallyComplex L := isTotallyComplex_of_algebra E L
-  -- Places of `L` are determined by their restriction to `maximalRealSubfield L`.
-  have h_card : card (InfinitePlace L) = card (InfinitePlace (maximalRealSubfield L)) :=
-    card_of_bijective ⟨fun v w hvw ↦ infinitePlace_eq_of_comap_eq h_conj hvw, comap_surjective⟩
-  exact { is_quadratic := ⟨by
-    simpa [← sum_mult_eq, h_card] using finrank_mul_finrank ℚ (maximalRealSubfield L) L⟩ }
-
-end CMCriterion
+  exact TauCeti.NumberField.isCMField_of_forall_exists_conj h_conj
 
 /-! ## CM fields obtained by adjoining a root, and their finite adeles -/
 
