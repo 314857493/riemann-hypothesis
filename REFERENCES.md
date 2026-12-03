@@ -29,7 +29,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | B. Wang Peng Jun, Global theta lifting and automorphic periods associated to nilpotent orbits | compared, place confirmed | `Lib/Weil/Periods/Unfolding`, `New/UpperBound/Seesaw/SeesawIdentity` |
 | Bannai and Kobayashi, no title given | work found, no place given | `New/Derivatives/Divisibility/Count`, `New/UpperBound/Kernels/JetConjugatesAndBounds` |
 | Bannai–Kobayashi, Algebraic theta functions and the p-adic interpolation of Eisenstein–Kronecker numbers | compared, place confirmed | `New/Derivatives/FormalGroup/Exponent` |
-| Bannai–Kobayashi, Integral structures on p-adic Fourier theory | work found, no place given | `New/Derivatives/FormalGroup/Exponent` |
+| Bannai–Kobayashi, Integral structures on p-adic Fourier theory, Ann. Inst. Fourier 66 (2016), Corollary 5.6 i) (p. 547), Theorem 5.8 i) (p. 549) | compared, place confirmed | `New/Derivatives/FormalGroup/Exponent` |
 | Bannai–Kobayashi–Yasuda, The radius of convergence of the p-adic sigma function | work found, no place given | `New/Derivatives/FormalGroup/Exponent` |
 | Beauville, Theta functions, old and new | compared, place confirmed | `Lib/Weil/Construction/ThetaDictionary` |
 | Benson–Doty, Schur–Weyl duality over finite fields, 2009 | work found, no place given | `New/UpperBound/ElementaryDivisors/AveragingMap`, `New/UpperBound/ElementaryDivisors/InvariantAverage` |

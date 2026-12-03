@@ -49,9 +49,12 @@ Notions from other files:
 
 Earlier bounds for one curve at inert primes, which are not used: Bannai–Kobayashi, Algebraic theta
 functions and the p-adic interpolation of Eisenstein–Kronecker numbers (first arXiv version, Theorem
-4.1); Bannai–Kobayashi, Integral structures on p-adic Fourier theory; Bannai–Kobayashi–Yasuda, The
-radius of convergence of the p-adic sigma function; Fujiwara, On divisibilities of special values of
-real analytic Eisenstein series.
+4.1); Bannai–Kobayashi, Integral structures on p-adic Fourier theory, Ann. Inst. Fourier 66 (2016)
+521–550, Corollary 5.6 i) (p. 547) and Theorem 5.8 i) (p. 549), numbered alike in arXiv:0804.4338v3
+(pp. 24, 26); there the bound is `|c(n) / ϖ_p ^ n| ≤ p` for the Bernoulli–Hurwitz numbers `BH`,
+with `c(n) = (1 - p ^ n) (1 - b ^ (n + 2)) BH(n + 2) / (n + 2)`, not integrality of `θ(ϖ z)` up to
+an exponential; Bannai–Kobayashi–Yasuda, The radius of convergence of the p-adic sigma function;
+Fujiwara, On divisibilities of special values of real analytic Eisenstein series.
 -/
 
 @[expose] public section
