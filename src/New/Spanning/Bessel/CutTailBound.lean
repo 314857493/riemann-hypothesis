@@ -323,7 +323,7 @@ lemma enorm_besselCut_le (y : 𝔰.G₁) : ‖besselCut b F y‖ₑ ≤ ‖F y�
 /-- `besselCut b F y` is `F y` multiplied by a number in `[0, 1]` (a cutoff evaluated at
 `besselLength y`), so it differs from `F y` by at most `‖F y‖`. -/
 lemma enorm_besselCut_sub_le (y : 𝔰.G₁) : ‖besselCut b F y - F y‖ₑ ≤ ‖F y‖ₑ := by
-  obtain ⟨h_nonneg, h_le⟩ := besselCutoff_mem_Icc (b ^ (6 * 𝔰.n + 2)) (besselLength y)
+  obtain ⟨_, _⟩ := besselCutoff_mem_Icc (b ^ (6 * 𝔰.n + 2)) (besselLength y)
   nth_rw 1 [← one_smul ℝ (F y)]
   rw [besselCut_apply, ← sub_smul, eNorm_le_iff_norm_le, norm_smul]
   exact mul_le_of_le_one_left (norm_nonneg _) (abs_le.2 ⟨by linarith, by linarith⟩)
@@ -414,7 +414,7 @@ lemma lintegral_besselGraph_mul_eq {x : 𝔰.G₁} (φ : 𝔰.G₁ → ℝ≥0�
     (y : 𝔰.G₁) :
     ∫⁻ s : 𝔰.besselGraph, φ (x⁻¹ * (s.val.fst * (t * y))) ∂𝔰.besselGraphMeasure =
       ∫⁻ s : 𝔰.besselGraph, φ (x⁻¹ * (s.val.fst * y)) ∂𝔰.besselGraphMeasure := by
-  obtain ⟨u, hu, k, rfl⟩ := exists_besselU_mul_toBesselH ht
+  obtain ⟨u, _, k, rfl⟩ := exists_besselU_mul_toBesselH ht
   have h_mem : (u * toBesselH 𝔰 1 k, k) ∈ 𝔰.besselGraph := by
     rw [Shape.mem_besselGraph_iff_mul_inv_mem]
     dsimp only [RealPlace.embedH]
