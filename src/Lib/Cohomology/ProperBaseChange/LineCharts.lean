@@ -6,6 +6,7 @@ import Mathlib.Data.Finset.Functor
 import Mathlib.Order.Filter.AtTopBot.Interval
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.Algebra.AdicCompletion
@@ -371,15 +372,6 @@ lemma exists_pow_eq_mul_of_local (hts : (t * s : D) = 1)
   linear_combination h_ev_expand + (ϖ : D) * h_ev_p + (ϖ * ℓ : D) * h_ev_c
     - (ϖ * (G + y₀) : D) * h_u
 
-/-- Let `ℓ` be a unit of `A` and `ζ ∈ A` a root of the `ℓ`-th cyclotomic polynomial. Then the image
-of `ζ` under any ring map `ψ` from `A` to a domain is a primitive `ℓ`-th root of unity. -/
-private lemma isPrimitiveRoot_map_of_isRoot_cyclotomic {ℓ : ℕ} (hℓ : IsUnit (ℓ : A)) {ζ : A}
-    (hζ : (cyclotomic ℓ A).IsRoot ζ) {S : Type} [CommRing S] [IsDomain S] (ψ : A →+* S) :
-    IsPrimitiveRoot (ψ ζ) ℓ := by
-  have h_neZero : NeZero (ℓ : S) := ⟨by simpa using (hℓ.map ψ).ne_zero⟩
-  rw [← isRoot_cyclotomic_iff, ← map_cyclotomic ℓ ψ]
-  exact hζ.map ψ
-
 /-- Logarithms of roots of unity on a spectrum. Let `ℓ` be a unit of `A` and `ζ ∈ A` a root of the
 `ℓ`-th cyclotomic polynomial. If `y ^ ℓ = 1` in an `A`-algebra `S`, then there is a locally constant
 `e : Spec S → ℕ` such that `y - ζ ^ e p` lies in each prime `p` of `S`. -/
@@ -414,6 +406,10 @@ lemma exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDomain D] {ℓ
   change LocallyConstant (PrimeSpectrum (D ⧸ K)) (ZMod ℓ) at v
   obtain ⟨ζ, hζ⟩ : ∃ x : A, (cyclotomic ℓ A).IsRoot x :=
     exists_root _ (cyclotomic.monic ℓ A) (by simp [NeZero.pos, natDegree_cyclotomic])
+  have hζ_map {S : Type} [CommRing S] [IsDomain S] (ψ : A →+* S) :
+      IsPrimitiveRoot (ψ ζ) ℓ := by
+    have : NeZero (ℓ : S) := ⟨by simpa using (hℓ.map ψ).ne_zero⟩
+    exact Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ ψ
   -- `φ` turns a locally constant `u` with values in `A` into the element of `D ⧸ K` that equals
   -- `u p` in the localisation at each prime `p`.
   obtain ⟨φ, hφ⟩ : ∃ φ : LocallyConstant (PrimeSpectrum (D ⧸ K)) A →+* D ⧸ K,
@@ -421,7 +417,7 @@ lemma exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDomain D] {ℓ
         algebraMap (D ⧸ K) (Localization.AtPrime q.asIdeal) (φ u) =
           algebraMap A (Localization.AtPrime q.asIdeal) (u q) :=
     exists_ringHom_of_locallyConstant A (D ⧸ K)
-  have hζ_pow : ζ ^ ℓ = 1 := (isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (.id A)).pow_eq_one
+  have hζ_pow : ζ ^ ℓ = 1 := (hζ_map (.id A)).pow_eq_one
   let z : LocallyConstant (PrimeSpectrum (D ⧸ K)) A := v.map fun x : ZMod ℓ ↦ ζ ^ x.val
   have h_root : z ^ ℓ = 1 :=
     LocallyConstant.ext fun p ↦ (pow_right_comm ζ (v p).val ℓ).trans (by simp [hζ_pow])
@@ -432,7 +428,7 @@ lemma exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDomain D] {ℓ
   obtain ⟨y, rfl⟩ : ∃ y : C, y ^ ℓ = b := exists_pow_eq ℓ b
   -- `W` and `x * y` have the same `ℓ`-th power in the domain `D`.
   have hζ_D : IsPrimitiveRoot (algebraMap A D ζ) ℓ :=
-    isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (algebraMap A D)
+    hζ_map (algebraMap A D)
   obtain ⟨i, -, rfl⟩ : ∃ i < ℓ, algebraMap A D ζ ^ i * (x * y) = W := by
     simpa [← mul_pow, ← mem_nthRoots, NeZero.pos, hζ_D.nthRoots_eq rfl] using hW
   obtain ⟨ex, hex : ∀ p : PrimeSpectrum (B ⧸ J), mk J x - (ζ : B ⧸ J) ^ ex p ∈ p.asIdeal⟩ :=
@@ -448,7 +444,7 @@ lemma exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDomain D] {ℓ
   let pB : PrimeSpectrum (B ⧸ J) := p.comap (J.quotientMap K (algebraMap B D) hJK)
   let pC : PrimeSpectrum (C ⧸ L) := p.comap (L.quotientMap K (algebraMap C D) hLK)
   have hη : IsPrimitiveRoot η ℓ :=
-    isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (ρ.comp (algebraMap A (D ⧸ K)))
+    hζ_map (ρ.comp (algebraMap A (D ⧸ K)))
   -- `x` and `y` are powers of `η` at `p`, by `hex` and `hey` at the primes `pB` and `pC` below `p`
   have hx : ρ (algebraMap B (D ⧸ K) x) = η ^ ex pB := by
     simpa +zetaDelta [← p.asIdeal.algebraMap_residueField_eq_zero, sub_eq_zero,
