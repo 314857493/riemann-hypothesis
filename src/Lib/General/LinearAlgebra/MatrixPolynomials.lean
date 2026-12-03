@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import Lib.General.Groups.CongruenceSubgroups
@@ -165,17 +166,8 @@ lemma aeval_eq_of_charpoly_dvd_sub {p q : R[X]} (h : Y.charpoly ∣ p - q) :
 
 /-- The characteristic polynomial of `Y` divides `χ(q(X))`, where `χ` is the characteristic
 polynomial of `q(Y)`. -/
-lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).charpoly.comp q := by
-  -- In `R[X][X]` the polynomial `C X - X` divides `C q - q.map C`. Evaluate the outer variable at
-  -- `Y`, so that `X - Y` divides `q(X) - q(Y)` as matrices over `R[X]`, and take determinants.
-  have h_poly : (C X - X : R[X][X]) ∣ C q - q.map C := by
-    simpa [eval_map] using ((q.map C).map C).sub_dvd_eval_sub (C X) X
-  have h_mat : charmatrix Y ∣ scalar n q - (aeval Y q).map C := by
-    simpa [charmatrix, algebraMap_eq_diagonal, Pi.algebraMap_def] using
-      aeval_dvd (Y.map C) h_poly
-  have h_det : det (scalar n q - (aeval Y q).map C) = (aeval Y q).charpoly.comp q := by
-    rw [← eval_charpoly, charpoly_map, eval_map, Polynomial.comp]
-  simpa only [coe_detMonoidHom, h_det, ← charpoly.eq_def] using map_dvd detMonoidHom h_mat
+lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).charpoly.comp q :=
+  Matrix.charpoly_dvd_charpoly_aeval_comp Y q
 
 /-- The matrix `z(Y)` is invertible if and only if the polynomial `z` is coprime to the
 characteristic polynomial of `Y`. -/
