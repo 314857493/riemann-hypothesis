@@ -1093,6 +1093,34 @@ lemma Filling.mem_besselS_iff_frameImage :
     obtain ⟨a, rfl⟩ := exists_besselFrame_of_floor_and_level h_floor h_level
     exact h i a (by rwa [level_besselFrame] at hji)
 
+/-- On the frame, a Bessel element agrees with the identity on and below the diagonal. -/
+lemma frameMatrix_unitriangular_of_mem_besselS (hs : s ∈ besselS) (a b : Fin (𝔰.ϱ + 1))
+    (hba : b ≤ a) : frameMatrix s a b = (1 : Matrix (Fin (𝔰.ϱ + 1)) _ R) a b := by
+  simpa [frameMatrix, frameImage, Matrix.one_apply, besselFrame_injective.eq_iff] using
+    Filling.mem_besselS_iff_frameImage.1 hs (𝔰.besselFrame a) b
+      (by simpa [level_besselFrame] using hba)
+
+/-- A Bessel element preserves the span of the frame. Thus the frame columns of `M * s`
+are the frame columns of `M` multiplied by the frame matrix of `s`, on any selected rows. -/
+lemma submatrix_mul_besselFrame_of_mem_besselS {m n : Type*} (hs : s ∈ besselS)
+    (M : Matrix m 𝔰.BesselIndex R) (e : n → m) :
+    (M * s.val.val).submatrix e 𝔰.besselFrame = M.submatrix e 𝔰.besselFrame * frameMatrix s := by
+  ext i b
+  simp only [Matrix.submatrix_apply, Matrix.mul_apply, frameMatrix]
+  symm
+  apply Fintype.sum_of_injective 𝔰.besselFrame besselFrame_injective _
+    (fun k ↦ M (e i) k * s.val.val k (𝔰.besselFrame b)) ?_ (fun _ ↦ rfl)
+  intro k hk
+  -- An index outside the frame lies in the middle block or the dual block.
+  have h_le : b.val ≤ BesselIndex.level k := by
+    obtain a | j := k
+    · exact (hk ⟨a.castSucc, besselFrame_castSucc a⟩).elim
+    · exact (Nat.le_of_lt_succ b.isLt).trans (le_level_inr j)
+  have h_col := Filling.mem_besselS_iff_frameImage.1 hs k b h_le
+  have h_zero : s.val.val k (𝔰.besselFrame b) = 0 :=
+    h_col.trans (one_apply_ne fun heq ↦ hk ⟨b, heq.symm⟩)
+  exact mul_eq_zero_of_right _ h_zero
+
 /-! ### `S` normalises `𝖴` -/
 
 /-- The Bessel subgroup `S`, whose elements are unitriangular in the columns of the frame vectors,
@@ -1114,6 +1142,21 @@ lemma besselS_le_normalizer_besselU : T.besselS ≤ normalizer T.besselU := by
       lia
   -- So is `s⁻¹`, and conjugation by such a matrix keeps the unitriangular group.
   exact conj_mem_unitriangular (d := s.val⁻¹) ((parabolic _).inv_mem h_tri) (mem_subgroupOf.1 hu)
+
+/-- The Bessel subgroup normalises the elements of its unipotent subgroup that fix the frame. -/
+lemma Floors.FloorGroups.besselS_le_normalizer_besselU0 : T.besselS ≤ Subgroup.normalizer T.besselU0 := by
+  refine le_normalizer_iff.2 fun s hs u hu ↦ ?_
+  obtain ⟨hu, h_frame⟩ := mem_besselU0_iff.1 hu
+  refine mem_besselU0_iff.2 ⟨(besselS_le_normalizer_besselU hs u).1 hu, ?_⟩
+  -- Restrict the conjugation to the frame, where `u` acts as the identity.
+  have h_mul (g : T.G) :
+      frameMatrix (g * s⁻¹) = frameMatrix g * frameMatrix s⁻¹ :=
+    submatrix_mul_besselFrame_of_mem_besselS (inv_mem hs) g.val.val 𝔰.besselFrame
+  calc
+    frameMatrix (s * u * s⁻¹) = frameMatrix s * frameMatrix s⁻¹ := by
+      rw [h_mul, frameMatrix_mul hu, h_frame, mul_one]
+    _ = frameMatrix (s * s⁻¹) := (h_mul s).symm
+    _ = 1 := by simpa using (mem_besselU0_iff.1 (one_mem T.besselU0)).2
 
 /-! ### The additive character on `S` -/
 
@@ -1146,7 +1189,7 @@ lemma simpleRootSum_mul (hh : h ∈ besselS) (hu : u ∈ besselS) :
       rw [h_col, one_apply_ne hzy, mul_zero]
   have diag {s : T.G} (hs : s ∈ besselS) (b : Fin 𝔰.n) :
       s.val (𝔰.besselFrame b) (𝔰.besselFrame b) = 1 :=
-    (Filling.mem_besselS_iff_frameImage.mp hs _ b (level_besselFrame b).ge).trans (one_apply_eq _)
+    (frameMatrix_unitriangular_of_mem_besselS hs b b le_rfl).trans (one_apply_eq _)
   rw [h_entry, diag hh i.castSucc, diag hu i.succ, mul_one, one_mul]
 
 /-! ### Principal congruence subgroups and the factor `H` -/

@@ -313,21 +313,6 @@ lemma _root_.New.mem_besselS : s ∈ besselS ↔ ∃ u ∈ besselU, ∃ h ∈ be
     exact mul_mem (mem_partialUnitriangularGroup_of_mem_besselU hu)
       (mem_partialUnitriangularGroup_of_mem_floorGroup hh)
 
-/-- If the Gram matrix of the whole space is hermitian and invertible, then the Bessel subgroup
-`besselS` normalises `besselU0`, the group of the elements of `besselU` that fix the frame. -/
-lemma besselS_le_normalizer_besselU0 : T.besselS ≤ Subgroup.normalizer T.besselU0 := by
-  refine le_normalizer_iff.2 fun s hs u hu ↦ ?_
-  obtain ⟨hu, h_frame⟩ := mem_besselU0_iff.1 hu
-  refine mem_besselU0_iff.2 ⟨(besselS_le_normalizer_besselU hs u).1 hu, ?_⟩
-  -- with `s⁻¹ = v * h`, the frame block ignores `h` and is multiplicative in `u` and `v`
-  obtain ⟨v, hv, h, hh, hs_inv⟩ := mem_besselS.1 (inv_mem hs)
-  calc
-    frameMatrix (s * u * s⁻¹) = frameMatrix s * frameMatrix u * frameMatrix v := by
-      rw [hs_inv, ← mul_assoc, frameMatrix_mul_besselH _ hh, frameMatrix_mul hv, frameMatrix_mul hu]
-    _ = frameMatrix (s * s⁻¹) := by
-      rw [h_frame, mul_one, hs_inv, ← mul_assoc, frameMatrix_mul_besselH _ hh, frameMatrix_mul hv]
-    _ = 1 := by simpa using (mem_besselU0_iff.1 (one_mem T.besselU0)).2
-
 /-- Induction along the groups N_(<j), for a hermitian invertible Gram matrix. Suppose C 0 1 holds,
 and C j ν implies C (j+1) (γν) for all γ in N_j. Then C j s holds for every s in N_(<j). -/
 lemma unipotentBelow_induction {C : ℕ → T.G → Prop} (h_one : C 0 1)
