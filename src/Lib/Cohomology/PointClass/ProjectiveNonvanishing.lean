@@ -964,22 +964,16 @@ private lemma tensorPoint_origin_comp_mulPairing_eq_id
 private lemma projFirst_comp_map_app_false [ThePrime p] {F : PadicTest ⥤ Type 1}
     (a : tilt ⋙ reprBy (monoidAlg ℚ≥0) ⟶ F) (c : PadicTest)
     (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c) :
-    ((projFirst ≫ freeAb.map a).app c).hom (.of (⟨⟨false⟩, t⟩ : twoDiscs.obj c)) = 0 := by
-  change ((freeAb.map a).app c).hom
-    (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom (.of ⟨⟨false⟩, t⟩)) = 0
-  exact (congrArg ((freeAb.map a).app c).hom
-    (projFirst_false (B := fun _ ↦ monoidAlg ℚ≥0) c t)).trans (map_zero _)
+    ((projFirst ≫ freeAb.map a).app c).hom (.of (⟨⟨false⟩, t⟩ : twoDiscs.obj c)) = 0 :=
+  projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) _ c t
 
 /-- `projFirst` followed by the map `ℤ[a]` sends a point `t` of the disc `true` to `[a t]`. -/
 private lemma projFirst_comp_map_app_true [ThePrime p] {F : PadicTest ⥤ Type 1}
     (a : tilt ⋙ reprBy (monoidAlg ℚ≥0) ⟶ F) (c : PadicTest)
     (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c) :
     ((projFirst ≫ freeAb.map a).app c).hom (.of (⟨⟨true⟩, t⟩ : twoDiscs.obj c)) =
-      FreeAddCommGroup.of (a c t) := by
-  change ((freeAb.map a).app c).hom
-    (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom (.of ⟨⟨true⟩, t⟩)) = _
-  exact (congrArg ((freeAb.map a).app c).hom
-    (projFirst_true (B := fun _ ↦ monoidAlg ℚ≥0) c t)).trans (freeAb.map_of ..)
+      FreeAddCommGroup.of (a c t) :=
+  (projFirst_comp_true (B := fun _ ↦ monoidAlg ℚ≥0) _ c t).trans (freeAb.map_of ..)
 
 /-- If `a` is invariant under the twists of the two discs (`ha`), then `projFirst` followed by the
 map `ℤ[a]` kills one minus the twist. -/
