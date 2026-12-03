@@ -9,6 +9,7 @@ import Mathlib.FieldTheory.IsAlgClosed.Classification
 import Mathlib.RingTheory.Localization.Cardinality
 import Mathlib.Tactic.Algebraize
 import TauCeti.Analysis.Complex.FieldEmbedding
+import TauCeti.FieldTheory.IsAlgClosed.Embedding
 public import Lib.Speed
 
 /-!
@@ -52,18 +53,9 @@ closed field up to isomorphism), refined so that the isomorphism respects the gi
 lemma New.exists_ringEquiv_extend {L : Type} {K : Type*} [Field L] [IsAlgClosed L] [CommRing K]
     [Countable K] (h_mk : #ℂ = #L) (f : K →+* ℂ) (g : K →+* L)
     (hf : Function.Injective f) (hg : Function.Injective g) :
-    ∃ σ : ℂ ≃+* L, ∀ a : K, σ (f a) = g a := by
-  -- Use the two embeddings to regard the ambient fields as faithful `K`-algebras.
-  algebraize [f, g]
-  have : FaithfulSMul K ℂ := (faithfulSMul_iff_algebraMap_injective K ℂ).2 hf
-  have : FaithfulSMul K L := (faithfulSMul_iff_algebraMap_injective K L).2 hg
-  have := IsDomain.of_faithfulSMul K ℂ
-  have : Countable (FractionRing K) := mk_le_aleph0_iff.mp (by simp)
-  let := FractionRing.liftAlgebra K ℂ
-  let := FractionRing.liftAlgebra K L
-  obtain ⟨σ⟩ := TauCeti.Complex.nonempty_algEquiv (k := FractionRing K) (E := L)
-    (h_mk.symm.trans mk_complex)
-  exact ⟨σ.symm.toRingEquiv, (σ.symm.restrictScalars K).commutes⟩
+    ∃ σ : ℂ ≃+* L, ∀ a : K, σ (f a) = g a :=
+  TauCeti.IsAlgClosed.exists_ringEquiv_extend (by simp [aleph0_lt_continuum]) (by rw [h_mk])
+    f g hf hg
 
 end ExtendEmbedding
 

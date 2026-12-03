@@ -231,7 +231,7 @@ lemma HasDegreeGe.mul {R ι κ : Type*} [NonUnitalNonAssocSemiring R]
     {d d' : ℤ} {y : Matrix ι' ι R} {x : Matrix κ ι' R} (hx : HasDegreeGe w'' w' d x)
     (hy : HasDegreeGe w' w d' y) {e : ℤ} (he : e ≤ d + d') :
     HasDegreeGe w'' w e (x * y) := by
-  refine fun c a hca ↦ Finset.sum_eq_zero fun b _ ↦ ?_
+  refine fun c a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
   -- In each term `x c b * y b a` of the entry, one of the two factors vanishes.
   obtain hcb | hcb := lt_or_ge (w'' c) (w' b + d)
   · simp [hx c b hcb]
@@ -281,7 +281,7 @@ lemma hasDegreeGe_two_of_odd {g : G E ε} (hs : Odd s) (hg : g ∈ Y.unipotent) 
     HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix g - 1) := by
   have h_even (i : ι) : Even (Y.gradeOf i) := by
     obtain ⟨x | a, rfl⟩ := Y.indexEquiv.surjective i <;> simp [hs, parity_simps]
-  exact fun i k hik ↦ Y.mem_unipotent.1 hg i k (by grind [h_even i, h_even k])
+  exact fun i k _ ↦ Y.mem_unipotent.1 hg i k (by grind [h_even i, h_even k])
 
 omit [Fintype X] in
 /-- Membership in the Bessel subgroup, by the vanishing of entries of `g - 1`. The vectors of `X`
@@ -305,7 +305,7 @@ unipotent subgroup `Y.unipotent` is contained in the Bessel (Fourier–Jacobi) s
 `Y.besselGroup`. Here `Y.unipotent` consists of the `g` whose matrix in rational coordinates minus 1
 strictly raises grades. -/
 lemma unipotent_le_besselGroup : Y.unipotent ≤ Y.besselGroup := fun _ hg ↦
-  Y.mem_besselGroup_iff_sub_one.2 fun i k _ h_le ↦ Y.mem_unipotent.1 hg i k (by lia)
+  Y.mem_besselGroup_iff_sub_one.2 fun i k _ _ ↦ Y.mem_unipotent.1 hg i k (by lia)
 
 /-- The Bessel group `Y.besselGroup` is closed. -/
 instance isClosed_besselGroup : IsClosed (Y.besselGroup : Set (G E ε)) := by
@@ -879,13 +879,13 @@ lemma degreePart_eq_zero {d d' : ℤ} {A : Matrix ι ι (𝔸 E)}
     (hA : HasDegreeGe Y.gradeOf Y.gradeOf d' A) (hd : d < d') : Y.degreePart d A = 0 := by
   refine Matrix.ext fun b a ↦ ?_
   rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ hA b a (by omega)
+  exact fun _ ↦ hA b a (by omega)
 
 omit [Fintype X] in
 lemma degreePart_one {d : ℤ} (hd : d ≠ 0) : Y.degreePart d 1 = 0 := by
   refine Matrix.ext fun b a ↦ ?_
   rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ one_apply_ne (by rintro rfl; omega)
+  exact fun _ ↦ one_apply_ne (by rintro rfl; omega)
 
 omit [Fintype X] in
 /-- If the matrices of `u` and `u'` in rational coordinates differ from `1` by terms raising

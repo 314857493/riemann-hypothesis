@@ -548,6 +548,8 @@ variable {π : Aˣ} [IsHermitianUnit (latticeMiddleGram 𝔰 N).splitGram]
 
 namespace IntegralPlace.IsLargeLatticeData
 
+variable {F : PlaceData ι (latticeMiddleGram 𝔰 N) (m + 1)} (Z : F.IntermediateGroup)
+
 /-- Descent from the last entry. Let `π` be a unit with `π * star π = N`, and `F` a large lattice
 datum of `latticeMiddleGram 𝔰 N`. This is the Gram matrix in the lattice basis of the sum of the
 standard form on `𝔰.κ → A` and a line spanned by `z` of norm `-N`. The density
@@ -556,9 +558,8 @@ vectors `e` of the last vector quadric with `⟨z, e⟩ = p 𝔰.ϱ`. Replace th
 by `unitOrOne t` (`t` if it is a unit, else `1`). Then the density times `P.ψ (ξ t)` is integrable
 in `t`. Its integral is `F.floorForm 𝔰.ϱ p q Z.besselVector` with the weight `P.ψ (ξ θ)`, where `θ`
 is the last diagonal entry of the frame Gram matrix. -/
-lemma integral_lastEntryDensity {F : PlaceData ι (latticeMiddleGram 𝔰 N) (m + 1)}
-    (Z : F.IntermediateGroup)
-    (p q : ℕ → Aˣ) [h : P.IsLargeLatticeData F] [IsOpenUnits A] (hN : π * star ↑π = N) (ξ : A) :
+lemma integral_lastEntryDensity (p q : ℕ → Aˣ) [h : P.IsLargeLatticeData F] [IsOpenUnits A]
+    (hN : π * star ↑π = N) (ξ : A) :
     let f (t : A) : ℂ := P.ψ (ξ * t) *
       lastEntryDensity π Z (update p 𝔰.ϱ (unitOrOne t)) (update q 𝔰.ϱ (unitOrOne t))
     Integrable f ∧ ∫ t : A, f t = F.floorForm 𝔰.ϱ p q Z.besselVector
@@ -603,8 +604,8 @@ lemma integral_lastEntryDensity {F : PlaceData ι (latticeMiddleGram 𝔰 N) (m 
 /-- Let `π` be a unit with `π * star π = N`, and let `F` be a large lattice datum of the lattice
 form `latticeMiddleGram 𝔰 N`, whose last frame vector `z` has norm `-N`. Then the density
 `lastEntryDensity π Z p q` is continuous as a function of the pair `(p, q)`. -/
-lemma continuous_lastEntryDensity {F : PlaceData ι (latticeMiddleGram 𝔰 N) (m + 1)}
-    (Z : F.IntermediateGroup) [h : P.IsLargeLatticeData F] [IsOpenUnits A] (hN : π * star ↑π = N) :
+lemma continuous_lastEntryDensity [h : P.IsLargeLatticeData F] [IsOpenUnits A]
+    (hN : π * star ↑π = N) :
     Continuous (lastEntryDensity π Z).uncurry := by
   -- Near `(p, q)` the fiber pairing does not change, and its step function `Φ` does not see the
   -- change of the last entry. What moves is the sphere; the fiber measures are weakly continuous.
@@ -644,9 +645,8 @@ lemma continuous_lastEntryDensity {F : PlaceData ι (latticeMiddleGram 𝔰 N) (
 pairing at `vectorOfLastEntry π t x = x - N⁻¹ t z` is integrable in `x` for
 `P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π t)`, the fiber measure `dx / d⟨x, x⟩` of the sphere
 `x* x = t t̄ / N - N`. -/
-lemma integrable_fiberPairing_vectorOfLastEntry {F : PlaceData ι (latticeMiddleGram 𝔰 N) (m + 1)}
-    (Z : F.IntermediateGroup) (p q : ℕ → Aˣ) [h : P.IsLargeLatticeData F] [IsOpenUnits A]
-    (hN : π * star ↑π = N) (t : A) :
+lemma integrable_fiberPairing_vectorOfLastEntry (p q : ℕ → Aˣ) [h : P.IsLargeLatticeData F]
+    [IsOpenUnits A] (hN : π * star ↑π = N) (t : A) :
     Integrable (fun x : 𝔰.κ → A ↦ fiberPairing Z p q (vectorOfLastEntry π t x))
       (P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π t)) := by
   -- On the sphere the pairing agrees with a continuous function of compact support.
@@ -666,9 +666,7 @@ lemma integrable_fiberPairing_vectorOfLastEntry {F : PlaceData ι (latticeMiddle
 /-- For heads `ω a` with a common last entry `t`, the sum of the densities against a matrix `R` is
 `(modulus π)⁻¹` times the sum against `R` of the integrals of the fiber pairings over the sphere of
 `t`. -/
-lemma _root_.New.Floors.PlaceData.sum_lastEntryDensity_eq
-    {F : PlaceData ι (latticeMiddleGram 𝔰 N) (m + 1)}
-    (Z : F.IntermediateGroup) (R : Matrix j j ℂ) (ω : j → ℕ → Aˣ)
+lemma _root_.New.Floors.PlaceData.sum_lastEntryDensity_eq (R : Matrix j j ℂ) (ω : j → ℕ → Aˣ)
     {t : Aˣ} (ht : ∀ a : j, ω a 𝔰.ϱ = t) :
     ∑ a : j, ∑ b : j, R a b * lastEntryDensity π Z (ω a) (ω b) =
       (P.modulus π)⁻¹.toReal * ∑ a : j, ∑ b : j, R a b * ∫ x : 𝔰.κ → A,
@@ -679,9 +677,8 @@ lemma _root_.New.Floors.PlaceData.sum_lastEntryDensity_eq
 /-- Let `π * star π = N`, and let `F` be a large lattice datum of `latticeMiddleGram 𝔰 N`. Suppose
 the heads `ω a` have a common last entry `ω a 𝔰.ϱ = t`, and `R` is a positive semidefinite matrix.
 Then the sum `∑ a, ∑ b, R a b * lastEntryDensity π Z (ω a) (ω b)` is a nonnegative real. -/
-lemma sum_lastEntryDensity_nonneg {F : PlaceData ι (latticeMiddleGram 𝔰 N) (m + 1)}
-    (Z : F.IntermediateGroup) [h : P.IsLargeLatticeData F] [IsOpenUnits A] (hN : π * star ↑π = N)
-    {R : Matrix j j ℂ} (hR : R.PosSemidef) (ω : j → ℕ → Aˣ)
+lemma sum_lastEntryDensity_nonneg [h : P.IsLargeLatticeData F] [IsOpenUnits A]
+    (hN : π * star ↑π = N) {R : Matrix j j ℂ} (hR : R.PosSemidef) (ω : j → ℕ → Aˣ)
     {t : Aˣ} (ht : ∀ a : j, ω a 𝔰.ϱ = t) :
     0 ≤ ∑ a : j, ∑ b : j, R a b * lastEntryDensity π Z (ω a) (ω b) := by
   rw [sum_lastEntryDensity_eq Z R ω ht]
@@ -697,10 +694,8 @@ matrix `R`. Then the sum of `lastEntryDensity π Z (ω a) (ω b)` against `R` is
 `vectorOfLastEntry π t x = x - N⁻¹ t z`. Here `x` is integrated against
 `P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π t)`, the fiber measure `dx / d⟨x, x⟩` of the sphere
 `x* x = t t̄ / N - N`. -/
-lemma sum_lastEntryDensity_nonneg_and_eq_inv_mul_lintegral
-    {F : PlaceData ι (latticeMiddleGram 𝔰 N) (m + 1)}
-    (Z : F.IntermediateGroup) [h : P.IsLargeLatticeData F] [IsOpenUnits A] (hN : π * star ↑π = N)
-    {R : Matrix j j ℂ} (hR : R.PosSemidef) (ω : j → ℕ → Aˣ)
+lemma sum_lastEntryDensity_nonneg_and_eq_inv_mul_lintegral [h : P.IsLargeLatticeData F]
+    [IsOpenUnits A] (hN : π * star ↑π = N) {R : Matrix j j ℂ} (hR : R.PosSemidef) (ω : j → ℕ → Aˣ)
     {t : Aˣ} (ht : ∀ a : j, ω a 𝔰.ϱ = t) :
     0 ≤ ∑ a : j, ∑ b : j, R a b * lastEntryDensity π Z (ω a) (ω b) ∧
       ENNReal.ofReal (∑ a : j, ∑ b : j, R a b * lastEntryDensity π Z (ω a) (ω b)).re =

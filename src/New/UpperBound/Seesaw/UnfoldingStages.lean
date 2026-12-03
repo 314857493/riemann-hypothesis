@@ -1013,8 +1013,8 @@ Let `u` be a finite point of U(X_{2i+2}) whose image in U(Y_{2i+2}), conjugated 
 lies in `levelY ϑ`: it is integral and reduces to `1` at the chosen places and at those of `ϑ.Q`.
 Then `(1, u)`, acting on the second tensor factor through the Weil action `ω` of the theta kernel
 `D.liftKernel ϑ (2 * i + 1)`, fixes `evaluatedDatum ϑ y i`. -/
-lemma map_evaluatedDatum_of_conj_mem (ϑ : D.TameChar) (y : ∀ k : ℕ, Gf D.E (D.Y k)) (i : ℕ)
-    (hi : 2 * i + 1 + 1 ≤ 2 * D.ϱ + 1) {u : Gf D.E (D.X (2 * i + 1 + 1))}
+lemma map_evaluatedDatum_of_conj_mem (i : ℕ) (hi : 2 * i + 1 + 1 ≤ 2 * D.ϱ + 1)
+    {u : Gf D.E (D.X (2 * i + 1 + 1))}
     (hu : (y (2 * i + 1 + 1))⁻¹ * ((D.gradingY (2 * i + 1 + 1) hi).inclXFin u * y (2 * i + 1 + 1)) ∈
       levelY ϑ (2 * i + 1 + 1)) :
     TensorProduct.map .id ((D.liftKernel ϑ (2 * i + 1)).ω (1, u)) (evaluatedDatum ϑ y i) =

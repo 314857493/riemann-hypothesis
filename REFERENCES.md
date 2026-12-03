@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 84
+- compared, place confirmed: 85
 - not compared, no place given: 7
 - place confirmed at second hand: 31
-- work found, no place given: 105
+- work found, no place given: 104
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -29,7 +29,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | B. Wang Peng Jun, Global theta lifting and automorphic periods associated to nilpotent orbits | compared, place confirmed | `Lib/Weil/Periods/Unfolding`, `New/UpperBound/Seesaw/SeesawIdentity` |
 | Bannai and Kobayashi, no title given | work found, no place given | `New/Derivatives/Divisibility/Count`, `New/UpperBound/Kernels/JetConjugatesAndBounds` |
 | Bannai–Kobayashi, Algebraic theta functions and the p-adic interpolation of Eisenstein–Kronecker numbers | compared, place confirmed | `New/Derivatives/FormalGroup/Exponent` |
-| Bannai–Kobayashi, Integral structures on p-adic Fourier theory | work found, no place given | `New/Derivatives/FormalGroup/Exponent` |
+| Bannai–Kobayashi, Integral structures on p-adic Fourier theory, Ann. Inst. Fourier 66 (2016), Corollary 5.6 i) (p. 547), Theorem 5.8 i) (p. 549) | compared, place confirmed | `New/Derivatives/FormalGroup/Exponent` |
 | Bannai–Kobayashi–Yasuda, The radius of convergence of the p-adic sigma function | work found, no place given | `New/Derivatives/FormalGroup/Exponent` |
 | Beauville, Theta functions, old and new | compared, place confirmed | `Lib/Weil/Construction/ThetaDictionary` |
 | Benson–Doty, Schur–Weyl duality over finite fields, 2009 | work found, no place given | `New/UpperBound/ElementaryDivisors/AveragingMap`, `New/UpperBound/ElementaryDivisors/InvariantAverage` |
@@ -45,7 +45,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Borel, Automorphic forms on reductive groups (Park City) | work found, no place given | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Bosch, Güntzer, Remmert, Non-Archimedean Analysis | work found, no place given | `Lib/General/Algebra/SeriesBounds`, `Lib/General/NumberTheory/GaussValuation` |
 | Bosch, Lütkebohmert, Raynaud, Néron Models (1990) | compared, place confirmed | `Lib/Shimura/AbelianScheme/IsogenyFlatness` |
-| Bost, Algebraic leaves of algebraic foliations over number fields, 2001 | work found, no place given | `New/Reduction/Lattices/TwistedLattice` |
+| Bost, Algebraic leaves of algebraic foliations over number fields, Publ. Math. IHÉS 93 (2001) 161–221, §4.1.4, Proposition 4.5 (p. 199) | compared, place confirmed | `New/Reduction/Lattices/TwistedLattice` |
 | Bourbaki, Algebra, Chapter IV | work found, no place given | `Lib/General/Algebra/SeriesCongruences` |
 | Bourbaki, Intégration VII, 1963 | compared, place confirmed | `Lib/Adelic/QuotientMeasure/Basic` |
 | Böcherer, Über die Fourier-Jacobi-Entwicklung Siegelscher Eisensteinreihen, Math. Z. 183 (1983) | work found, no place given | `Lib/SiegelWeil/Reproduction` |
@@ -88,7 +88,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | G. Banaszak, W. Gajda, Euler systems for higher K-theory of number fields | work found, no place given | `Lib/Cyclotomic/Kolyvagin/DerivativeCocycles` |
 | G. Chenevier and M. Harris, Construction of automorphic Galois representations, II, Cambridge J. Math. 1 (2013), no. 1, 53–73, Theorem 3.2.3 (pp. 66–67) | compared, place confirmed | `Lib/GaloisRep/Main/AllRanks` |
 | G. Shimura, Introduction to the Arithmetic Theory of Automorphic Functions (1971) | place confirmed at second hand | `Lib/CM/ChowlaSelberg` |
-| Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second term identity), 2014 | work found, no place given | `New/Determinant/Exchange/TheoremForPartners` |
+| Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second term identity), 2014, arXiv 1207.4709v3, Theorem 8.1(ii) (§8.1) | compared, place confirmed | `New/Determinant/Exchange/TheoremForPartners` |
 | Gaudron, Pentes des fibrés vectoriels adéliques sur un corps global (2006 preprint, arXiv v1), [Definition 4.10, equation (29), p. 20](https://arxiv.org/pdf/math/0605408v1#page=20) | compared, place confirmed | `New/Reduction/Lattices/Heights` |
 | Gentner, Last, Math. Z. 267 (2011) | compared, place confirmed | `Lib/Adelic/QuotientMeasure/Basic` |
 | Godement, Série de Poincaré et Spitzenformen, exp. 10 | place confirmed at second hand | `Lib/Adelic/AutomorphicForms/Cuspidality` |
@@ -137,7 +137,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Kallenberg, Invariant measures and disintegrations with applications to Palm and related kernels, PTRF 139 (2007) 285-310, §2: Lemma 2.1 and the definition of proper action (pp. 287–288), kernel (1) and Thm 2.4 (p. 289) | compared, place confirmed | `Lib/Adelic/QuotientMeasure/Basic` |
 | Kashiwara, Vergne, On the Segal–Shale–Weil representations and harmonic polynomials | compared, place confirmed | `Lib/Weil/DualPair/HolomorphicData` |
 | Kashiwara–Vergne 1978 | work found, no place given | `Lib/Weil/CompactLift/DefiniteThetaLift` |
-| Katz, Divisibilities, congruences, and Cartier duality | work found, no place given | `New/Derivatives/Sharpness/OneCurve` |
+| Katz, Divisibilities, congruences, and Cartier duality, J. Fac. Sci. Univ. Tokyo 28 (1981), Main Theorem 3.11 I (p. 672), §IV | compared, place confirmed | `New/Derivatives/Sharpness/OneCurve` |
 | Kisin 2006, Prop. (2.1.5), Lemma (2.1.15) (pp. 21, 24 of the preprint); Bhatt-Morrow-Scholze 2018, Thm 4.4, Prop. 4.34 (arXiv v3, pp. 33, 44) | compared, place confirmed | `Lib/PadicHodge/Kisin/FrameTheorem` |
 | Kisin, Crystalline representations and F-crystals, Progr. Math. 253 (2006) | compared, place confirmed | `Lib/PadicHodge/RadiusLemma` |
 | Kisin, Potentially semi-stable deformation rings, JAMS 21 (2008) | compared, place confirmed | `Lib/PadicHodge/RadiusLemma` |

@@ -70,7 +70,10 @@ at 1,…,e. Equal theta lifts of characters of complementary groups are known fo
 characters, J. Number Theory 122 (2007), arXiv math/0509486, Main Theorem (§1.1); Erez, Matchings of
 theta lifts associated to non-trivial automorphic characters of odd orthogonal groups, arXiv
 2401.13469, 2024, Theorem 1.1 (§1.2); Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second
-term identity) and the Rallis inner product formula, 2014.
+term identity) and the Rallis inner product formula, Invent. Math. 198 (2014), arXiv 1207.4709v3,
+Theorem 8.1(ii) (§8.1, p. 35). That is for trivial characters: modulo the image of A₋₁, the
+constant term A₀ of the Siegel–Eisenstein series is the coefficient B₋₁ of the regularized theta
+integral over V minus a constant times the coefficient B₀ of the one over the complementary V'.
 -/
 
 @[expose] public section
@@ -1053,7 +1056,7 @@ lemma exchange_theorem (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount t +
   replace hc : C * ‖c‖ ^ 2 = lValueProd 𝔪.places ν e * C₀ := by
     rw [hc, show (card a - card n / 2 : ℤ) = e by omega, hL, h_value]
   have hL_ne : lValueProd 𝔪.places ν e ≠ 0 := hL.symm.trans_ne (lValueProdInt_pos 𝔠 e).ne'
-  obtain ⟨hC, hc_ne⟩ : C ≠ 0 ∧ c ≠ 0 := by simpa using hc.trans_ne (mul_ne_zero hL_ne hC₀)
+  obtain ⟨_, hc_ne⟩ : C ≠ 0 ∧ c ≠ 0 := by simpa using hc.trans_ne (mul_ne_zero hL_ne hC₀)
   have h_size : ‖c‖ ^ 2 = C₀ / C * lValueProd 𝔪.places ν e := by
     field_simp
     linear_combination hc

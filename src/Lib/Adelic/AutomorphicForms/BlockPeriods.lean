@@ -102,13 +102,13 @@ lemma isAutomorphic_algFormCoeff_blockEmb (σ : ι ⊕ Unit ≃ X)
         algFormCoeff 1 t ψ (G.blockEmb (one_comp_eq_one_elim_one σ) (h, 1, u)) := by
   let j : G E (1 : ι → ℤˣ) × G E (1 : Unit → ℤˣ) →* G E (1 : X → ℤˣ) :=
     G.blockEmb (one_comp_eq_one_elim_one σ)
-  obtain ⟨h_cont, h_rat, K', h_level⟩ := (stdSpace E X).isAutomorphic_algFormCoeff (L := t) ψ
+  obtain ⟨_, h_rat, K', h_level⟩ := (stdSpace E X).isAutomorphic_algFormCoeff (L := t) ψ
   -- `jf` is the block embedding `k ↦ diag(k, 1)` on finite points.
   let jf : Gf E ι →* Gf E X :=
     (MonoidHom.snd _ _).comp (j.comp (((MonoidHom.inr _ _).prod 1)))
   have jf_cont : Continuous fun k : Gf E ι ↦ (j ((1, k), 1)).2 := by fun_prop
   have j_fin (k : Gf E ι) : j ((1, k), 1) = (1, jf k) := Prod.ext (fst_blockEmb_one_one σ k) rfl
-  refine ⟨by fun_prop, fun γ hγ g ↦ ?_, K'.comap jf jf_cont, fun k hk g ↦ ?_⟩
+  refine ⟨by fun_prop, fun γ _ g ↦ ?_, K'.comap jf jf_cont, fun k hk g ↦ ?_⟩
   · -- `diag(γ, 1)` is a rational point
     have hγ_rat : j (γ, 1) ∈ (stdSpace E X).Γ := by simpa [j]
     calc algFormCoeff 1 t ψ (j (γ * g, 1, u))

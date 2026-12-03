@@ -670,9 +670,9 @@ lemma isClosedClass_isFiniteLerayHirsch : IsClosedClass D.IsFiniteLerayHirsch :=
   obtain ⟨h_exact_mid, -, h_exact_quot⟩ := exact_triangle hX L
   have h_fin_iff : Finite (TotalH X.X₂ L) ↔ Finite (TotalH X.X₃ L) := by
     constructor
-    · intro h_fin₂
+    · intro _
       exact finite_of_exact h_exact_quot
-    · intro h_fin₃
+    · intro _
       exact finite_of_exact h_exact_mid
   exact h_bij_iff.and h_fin_iff
 

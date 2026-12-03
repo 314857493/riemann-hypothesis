@@ -697,7 +697,7 @@ lemma matchesDenominators_middleDoubleLift {V : Space E ι ε} {V' : Space E ι'
     (h_string : HasConsecutiveStrings Y Y' Y'')
     (h_card : Even (Fintype.card ι + Fintype.card ι'')) (hm : m ≠ 1) {β : Ô E} :
     (middleDoubleLift Y Y' Y'' h_string h_card hm).MatchesDenominators 1 β := by
-  rintro (i | i) (b | b) h_ne w <;>
+  rintro (i | i) (b | b) _ w <;>
     simp_all [middleDoubleLift, selfOrConj, inclMatrix, Matrix.one_apply]
 
 variable (X X'') in

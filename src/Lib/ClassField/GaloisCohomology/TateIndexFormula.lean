@@ -402,10 +402,15 @@ namespace New
 
 variable {K L : Type} [Field K] [Field L] [Algebra K L] [IsGalois K L]
 
+section GaloisStable
+
+variable (U : Subgroup Lˣ) (hU : ∀ g : Gal(L/K), ∀ y ∈ U, g • y ∈ U)
+
+include hU
+
 /-- The norm of an element of a Galois-stable subgroup `U ≤ Lˣ` is the product of its conjugates,
 so it lies in `U ∩ Kˣ`. -/
-private lemma norm_range_le_comap [FiniteDimensional K L] (U : Subgroup Lˣ)
-    (hU : ∀ g : Gal(L/K), ∀ y ∈ U, g • y ∈ U) :
+private lemma norm_range_le_comap [FiniteDimensional K L] :
     ((Units.map (norm K : L →* K)).domRestrict U).range ≤
       U.comap (Units.map (algebraMap K L : K →* L)) := by
   rintro _ ⟨y, rfl⟩
@@ -415,8 +420,7 @@ private lemma norm_range_le_comap [FiniteDimensional K L] (U : Subgroup Lˣ)
 
 /-- For a Galois-stable subgroup `U ≤ Lˣ` and a generator `g` of `Gal(L/K)`, an element of `U` is
 fixed by `g` (hence by the whole Galois group) if and only if it comes from `U ∩ Kˣ`. -/
-private lemma exact_subgroupComap_sub_one (U : Subgroup Lˣ)
-    (hU : ∀ g' : Gal(L/K), ∀ y ∈ U, g' • y ∈ U) {g : Gal(L/K)}
+private lemma exact_subgroupComap_sub_one {g : Gal(L/K)}
     (hg : ∀ g' : Gal(L/K), g' ∈ Subgroup.zpowers g) :
     Function.Exact
       (subgroupComap (Units.map (algebraMap K L : K →* L)) U).toAdditive.toIntLinearMap
@@ -436,8 +440,7 @@ private lemma exact_subgroupComap_sub_one (U : Subgroup Lˣ)
 /-- For a Galois-stable subgroup `U ≤ Lˣ` with `H¹(Gal(L/K), U) = 0` and a generator `g` of
 `Gal(L/K)`, the kernel of the norm `U → U ∩ Kˣ` consists of the elements `g • w / w` with
 `w ∈ U`. -/
-private lemma exact_sub_one_norm [FiniteDimensional K L] (U : Subgroup Lˣ)
-    (hU : ∀ g' : Gal(L/K), ∀ y ∈ U, g' • y ∈ U)
+private lemma exact_sub_one_norm [FiniteDimensional K L]
     (hH1 : ∀ z : Lˣ, (∀ g' : Gal(L/K), g' • z / z ∈ U) →
       ∃ x : Kˣ, x.map (algebraMap K L) / z ∈ U)
     {g : Gal(L/K)} (hg : ∀ g' : Gal(L/K), g' ∈ Subgroup.zpowers g) :
@@ -481,6 +484,8 @@ private lemma exact_sub_one_norm [FiniteDimensional K L] (U : Subgroup Lˣ)
     change ((g • w / w : Lˣ) : L) = val y
     rw [← hz]
     simp [w, field]
+
+end GaloisStable
 
 /-- Tate's index formula for the norm `N` of a Galois extension `L / K` of prime degree `l`.
 Let `U ≤ Lˣ` be Galois-stable, `V = U ∩ Kˣ`, and suppose that every Galois-fixed class of

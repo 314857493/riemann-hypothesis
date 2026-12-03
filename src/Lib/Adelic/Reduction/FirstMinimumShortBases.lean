@@ -9,6 +9,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Module.ZLattice.Covolume
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.General.NumberTheory.EmbeddingsAndDifferent
 import Lib.Adelic.Adeles.StrongApproximation
@@ -726,7 +727,7 @@ lemma smul_mem_baseLattice_of_trace_int {d : 𝓞 E} (h_diff : d ∈ differentId
           algebraMap E (𝔸f E) (star ξ ⬝ᵥ V.J *ᵥ a) := by
         rw [← toAdele_apply_snd, ← stdForm_vecAtPoint]
         simp [dotProduct, stdForm, mulVec_diagonal, snd_sum]
-      simpa [h_pair, ψf_coe, fourierChar_eq_one_iff] using h_trace ξ fun j ↦ hξ j trivial
+      simpa [h_pair, ψf_coe, Real.fourierChar_eq_one_iff] using h_trace ξ fun j ↦ hξ j trivial
   -- So the finite part of each coordinate of `V.vecAtPoint a` lies in the inverse different.
   intro i
   refine (by simpa [↓map_smulₛₗ] using forall_ψf_mul_eq_one_iff.1 · d h_diff) fun u hu ↦ by

@@ -249,17 +249,8 @@ monomials, so it is not zero. -/
 lemma _root_.New.det_X_pow_ne_zero {ι σ R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     [Nontrivial R] {v : ι → ι → σ} (hv_index : ∀ u u' b b' : ι, v u b = v u' b' → b = b')
     {e : ι → ℕ} (he_inj : Function.Injective e) :
-    (of fun u b : ι ↦ (X (v u b) : MvPolynomial σ R) ^ e u).det ≠ 0 := by
-  classical
-  -- Collapse each column's variables `X (v u b)` to `X b` to get the alternant `det (X b ^ e u)`.
-  let φ : MvPolynomial σ R →ₐ[R] MvPolynomial ι R :=
-    aeval fun s ↦ if h : ∃ b u, v u b = s then X h.choose else 0
-  have hφ (u b : ι) : φ (X (v u b)) = X b := by
-    have h : ∃ b' u', v u' b' = v u b := ⟨b, u, rfl⟩
-    simpa [φ, h] using congrArg (X (R := R)) (hv_index _ _ _ _ h.choose_spec.choose_spec)
-  refine fun h_zero ↦ TauCeti.alternant_ne_zero_of_injective (R := R) he_inj ?_
-  rw [TauCeti.alternant_def, ← det_transpose, ← map_zero φ, ← h_zero, AlgHom.map_det]
-  exact congrArg det (Matrix.ext fun b u ↦ by simp [hφ])
+    (of fun u b : ι ↦ (X (v u b) : MvPolynomial σ R) ^ e u).det ≠ 0 :=
+  TauCeti.det_X_pow_ne_zero v hv_index e he_inj
 
 end DeepForms
 

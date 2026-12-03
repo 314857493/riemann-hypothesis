@@ -204,8 +204,7 @@ lemma submoduleIndex_smul_saturatedLattice (h_inv : H' * H = 1) (V : Submodule E
   -- If `m` is the basis of `Λ`, then `d Λ` has the basis `m A`, with `A` the scalar matrix of `d`.
   let m : Matrix κ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis h_inv V).val
   let A : GL (Fin (finrank E V)) (𝔸f E) := d • 1
-  obtain ⟨p, -, hp : p * (H * m) = 1⟩ := (isPrimitiveMatrix_mul_sublatticeBasis h_inv V).right
-  have hm : HasLeftInv m := ⟨p * H, by rw [Matrix.mul_assoc, hp]⟩
+  have hm : HasLeftInv m := (isPrimitiveMatrix_mul_sublatticeBasis h_inv V).hasLeftInv.of_mul
   have hA : A.val = d.val • 1 := rfl
   have h_basis : d • saturatedLattice h_inv V = colLattice (Ô E) (m * A.val) := by
     rw [hA, Matrix.mul_smul, Matrix.mul_one, saturatedLattice, ← colLattice_smul, Units.smul_def]
