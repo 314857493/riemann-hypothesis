@@ -60,12 +60,12 @@ variable {C : Type 1} [Category C] {F G F' G' : AbFunctor C}
 
 /-! ### The sign rule for connecting classes -/
 
-/-- Let `Φ`, `Ψ` be exact functors and `Ξ` an additive functor to `AbFunctor C`, with natural maps
+/-- Let `Φ`, `Ψ` be exact functors and `Ξ` a functor to `AbFunctor C`, with natural maps
 `i : Ψ ⟶ Ξ` and `p : Ξ ⟶ Φ` such that `0 → ΨK → ΞK → ΦK → 0` is short exact for every `K`. For `x`
 in `Ext^a(F,G)`, `Φ(x)` followed by the extension class at `G` equals `(−1)^a` times the extension
 class at `F` followed by `Ψ(x)`, in total Ext. -/
 lemma TotalH.extClass_sign_comm {Ψ Ξ Φ : (C ⥤ Ab) ⥤ AbFunctor C} [IsExactFunctor Φ]
-    [IsExactFunctor Ψ] [Ξ.Additive] {i : Ψ ⟶ Ξ} {p : Ξ ⟶ Φ}
+    [IsExactFunctor Ψ] {i : Ψ ⟶ Ξ} {p : Ξ ⟶ Φ}
     {hw_zero : ∀ K : C ⥤ Ab, i.app K ≫ p.app K = 0}
     (h_row : ∀ K : C ⥤ Ab, ShortExact ⟨i.app K, p.app K, hw_zero K⟩) {a : ℕ} (x : H F G a) :
     comp (map Φ (DirectSum.of (H F G) a x)) (h_row G).extClass.toTotalH =

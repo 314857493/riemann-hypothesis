@@ -233,7 +233,7 @@ lemma zeroTerm_omega_of_inclMatrix [WeilData E] (D : U.Splitting V₀ {i // 0 < 
     let Δ : Matrix n n₀ (𝔸 E) :=
       U.ratCoordMatrix g * D.i.map toAdele - D.i.map toAdele * V₀.ratCoordMatrix g₀
     have hΔ : D.iCoord * (U.x⁻¹.val * Δ) = 0 := by
-      obtain ⟨-, h_iCoord_k, -⟩ := D.coord_mul_frame_mul.1 (Δ.submatrix val id)
+      obtain ⟨-, _, -⟩ := D.coord_mul_frame_mul.1 (Δ.submatrix val id)
       rwa [← kAdelic_mul_submatrix D hD Δ h_rows]
     obtain ⟨-, h_iCoord, -⟩ := D.coord_mul_frame_mul.2.1 g₀.adeleMatrix
     -- Back in standard coordinates the defect is `g.adeleMatrix * D.iAdelic - D.iAdelic *
