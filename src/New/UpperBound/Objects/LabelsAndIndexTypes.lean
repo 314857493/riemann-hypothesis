@@ -219,7 +219,7 @@ def BlockIndex.equivSum (ν : S ≃ α) : (j : ℕ) → BlockIndex S T j ≃ α 
 
 /-- The union of `S` and `j` copies of `T` has `|S| + j |T|` elements. -/
 @[simp]
-lemma BlockIndex.card (j : ℕ) :
+lemma BlockIndex.card {S T : Type} [Fintype S] [Fintype T] (j : ℕ) :
     card (BlockIndex S T j) = card S + j * card T := by
   simp [card_congr (equivSum (.refl S) j)]
 
