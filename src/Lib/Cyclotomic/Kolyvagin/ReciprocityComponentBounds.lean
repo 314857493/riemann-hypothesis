@@ -871,7 +871,7 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
   -- At a Frobenius `σ` above `p ≡ 1 mod N l ^ ν`, Artin's law for a Jacobi sum shows that the
   -- Stickelberger sum kills `2 (a ^ e - 1) z σ`, hence `2 X² z σ = 0`. If `4 X² z ≠ 0`, Chebotarev
   -- gives such a `σ` with `2 X² z σ ≠ 0`.
-  by_contra h_ne
+  by_contra
   -- The character of `z` is `-1` at `cmConj`, so `not_cycloGalGroup_le_openCocycleKer` asks for
   -- `-2 • 2 X² z ≠ 0`.
   have h_conj_zero : ((2 * X * X) • z) cmConj = 0 := by
@@ -1005,7 +1005,7 @@ lemma exists_ne_zero_forall_isTrivialAbove {m : ℕ}
   choose! σ _hσ_frob hσ using h_detect
   obtain ⟨x, hx, hx_zero, hx_ne⟩ := h_blind fun i ↦ σ T.toList[i]!
   -- Replace `x` by its last non-zero multiple `l ^ k • x`.
-  obtain ⟨k, hk, hk_succ⟩ : ∃ k : ℕ, l ^ k • x ≠ 0 ∧ l ^ (k + 1) • x = 0 :=
+  obtain ⟨k, hk, _⟩ : ∃ k : ℕ, l ^ k • x ≠ 0 ∧ l ^ (k + 1) • x = 0 :=
     exists_not_and_succ_of_not_zero_of_exists (p := fun k ↦ l ^ k • x = 0) (by simpa using hx_ne)
       ⟨ν, funext fun g ↦ nsmul_quot_eq_zero dvd_rfl (x g)⟩
   have h_tors : l • l ^ k • x = 0 := by rwa [← mul_nsmul]
