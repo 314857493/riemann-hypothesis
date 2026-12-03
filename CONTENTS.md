@@ -862,7 +862,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Algebra/FittingIdealsAndLengths` (424): Relations, relative lengths and Fitting ideals for Selmer group estimates
 - `Lib/General/Algebra/BlockFittingBound` (115): A matrix of relations with small block determinant valuation
 - `Lib/General/Algebra/SeriesBounds` (271): Integrality of exponentials, logarithms and roots of power series
-- `Lib/General/Algebra/SharpMinors` (181): Maximal minors and lengths
 - `Lib/General/Algebra/LevelModulus` (229): Level moduli, residue data as Schwartz–Bruhat functions, and descent in positive degree
 - `Lib/General/Algebra/ValuativeIntegrality` (18): The valuative criterion for integrality
 - `Lib/General/Algebra/IntegerPowerProducts` (20): Products of integer powers of a nonzero field element
