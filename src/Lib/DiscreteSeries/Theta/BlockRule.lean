@@ -84,10 +84,8 @@ structure IsBlockRule {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {
 /-- The points of (d−1)/2 + ℤ of modulus below d/2 form [d]; here all is doubled. -/
 lemma mem_doubledBlock {d : ℕ} {x : ℤ} :
     x ∈ doubledBlock d ↔ |x| < d ∧ Even (x + d - 1) := by
-  simp only [doubledBlock, Finset.mem_image, Finset.mem_range, abs_lt, Int.even_iff]
-  refine ⟨?_, fun _ ↦ ⟨(((d : ℤ) - 1 - x) / 2).toNat, by omega, by omega⟩⟩
-  rintro ⟨b, _, rfl⟩
-  omega
+  simpa only [TauCeti.DiscreteSeries.doubledBlock_def, doubledBlock] using
+    (TauCeti.DiscreteSeries.mem_doubledBlock (d := d) (x := x))
 
 lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
     y ∈ centeredBlock e d ↔ ∃ b : ℕ, b < d ∧ y = 2 * e + d - 1 - 2 * b := by
@@ -108,7 +106,8 @@ lemma mem_centeredBlock_iff_abs_lt_and_odd {e y : ℤ} {d : ℕ} :
     exact ⟨y - 2 * e, ⟨hy, by omega⟩, by omega⟩
 
 lemma card_doubledBlock (d : ℕ) : (doubledBlock d).card = d := by
-  rw [doubledBlock, card_image_of_injective _ fun a b hab ↦ by simpa using hab, card_range]
+  simpa only [TauCeti.DiscreteSeries.doubledBlock_def, doubledBlock] using
+    TauCeti.DiscreteSeries.card_doubledBlock d
 
 lemma card_centeredBlock (e : ℤ) (d : ℕ) : (centeredBlock e d).card = d := by
   rw [centeredBlock, Finset.card_image_of_injective _ (add_right_injective _), card_doubledBlock]
