@@ -245,7 +245,7 @@ lemma QZChar.eq_zero_of_unramified_off (h_gen : principalIdele.range ⊔ idelesU
   -- Test `z g` against every `u : V →+ ℚ/ℤ`. The character `χ = u ∘ z` kills all Artin symbols by
   -- `sup_le_ker_abelianLift_artinMap` with `n = 1`, and `artinMap` is onto.
   refine eq_zero_of_forall_hom_eq_zero fun u ↦ ?_
-  obtain ⟨hz_cont, hz_add⟩ := z.property
+  obtain ⟨_, hz_add⟩ := z.property
   let χ : QZChar Γ := ⟨u ∘ z.val, by fun_prop, fun g h ↦ by simp [hz_add]⟩
   have hχ_apply (g : Γ) : χ.val g = u (z.val g) := rfl
   obtain ⟨a, ha⟩ : ∃ a : (𝔸f K)ˣ, artinMap Γ a = g := artinMap_surjective Γ g
