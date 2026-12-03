@@ -114,6 +114,30 @@ lemma New.Selmer.linearIndependent_of_notMem_span_Iio {F V J : Type} [DivisionRi
     exact ih.insert fun h ↦ hv j (Submodule.span_mono
       (Set.image_mono (s := (s : Set J)) (t := Set.Iio j) fun x hx ↦ h_lt x hx) h)
 
+/-- A submodule `N` of `ι → ZMod (ℓ ^ ν)` (`ν > 0`) whose coordinatewise reduction modulo `ℓ`
+surjects onto `ι → ZMod ℓ` is the whole module, by Nakayama's lemma since `(ℓ)` is nilpotent in
+`ZMod (ℓ ^ ν)`. -/
+private lemma New.Selmer.eq_top_of_surjective_castMod {ℓ ν : ℕ} [NeZero ℓ] (hν : 0 < ν) {ι : Type}
+    [Fintype ι] (N : Submodule (ZMod (ℓ ^ ν)) (ι → ZMod (ℓ ^ ν)))
+    (h_surj : ∀ v : ι → ZMod (ℓ ^ ν), ∃ w ∈ N,
+      ∀ i : ι, ZMod.castHom (dvd_pow_self ℓ hν.ne') (ZMod ℓ) (w i) =
+        ZMod.castHom (dvd_pow_self ℓ hν.ne') (ZMod ℓ) (v i)) :
+    N = ⊤ := by
+  let 𝔪 : Ideal (ZMod (ℓ ^ ν)) := .span {(ℓ : ZMod (ℓ ^ ν))}
+  have h_sup : ⊤ ≤ N ⊔ 𝔪 • ⊤ := fun v _ ↦ by
+    obtain ⟨w, hw, h_eq⟩ := h_surj v
+    have h_dvd (i : ι) : (ℓ : ZMod (ℓ ^ ν)) ∣ v i - w i := by
+      simpa using map_dvd (Int.castRingHom (ZMod (ℓ ^ ν)))
+        ((ZMod.natCast_eq_natCast_iff (w i).val (v i).val ℓ).1
+          (by simpa using h_eq i)).dvd
+    choose t ht using h_dvd
+    rw [show v = w + (ℓ : ZMod (ℓ ^ ν)) • t from funext fun i ↦ by simp [← ht i]]
+    exact Submodule.add_mem_sup hw
+      (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top)
+  have h_jacobson : 𝔪 ≤ Ring.jacobson (ZMod (ℓ ^ ν)) := (Ideal.span_singleton_le_iff_mem _).2
+    (nilradical_le_jacobson _ ⟨ν, (Nat.cast_pow ℓ ν).symm.trans (ZMod.natCast_self _)⟩)
+  exact eq_top_iff.2 (Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top h_jacobson h_sup)
+
 /-- Let `ν > 0`, and let the maps `ψ i` from a group to `ℤ/ℓ^ν` send products to sums. If their
 reductions modulo `ℓ` are linearly independent, then together they take every family of values (by
 Nakayama's lemma). -/
@@ -132,22 +156,12 @@ lemma New.Selmer.surjective_of_linearIndependent_cast {ℓ ν : ℕ} [Fact ℓ.P
     exact fun _ ⟨a, ha⟩ ↦ ⟨.ofMul a, ha⟩
   -- So the image and the multiples of `ℓ` generate everything.
   let N : Submodule (ZMod (ℓ ^ ν)) (ι → ZMod (ℓ ^ ν)) := Ψ.range.toZModSubmodule (ℓ ^ ν)
-  let 𝔪 : Ideal (ZMod (ℓ ^ ν)) := .span {(ℓ : ZMod (ℓ ^ ν))}
-  have h_sup : ⊤ ≤ N ⊔ 𝔪 • ⊤ := fun v _ ↦ by
-    obtain ⟨a, ha⟩ : ∃ a, Ψ₁ a = fun i ↦ red (v i) := h_span Submodule.mem_top
-    have h_dvd (i : ι) : (ℓ : ZMod (ℓ ^ ν)) ∣ v i - Ψ a i := by
-      simpa using map_dvd (Int.castRingHom (ZMod (ℓ ^ ν)))
-        ((ZMod.natCast_eq_natCast_iff (Ψ a i).val (v i).val ℓ).1
-          (by simpa [Ψ₁, red] using congrFun ha i)).dvd
-    choose t ht using h_dvd
-    rw [show v = Ψ a + (ℓ : ZMod (ℓ ^ ν)) • t from funext fun i ↦ by simp [← ht i]]
-    exact Submodule.add_mem_sup ⟨a, rfl⟩
-      (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top)
-  have h_jacobson : 𝔪 ≤ Ring.jacobson (ZMod (ℓ ^ ν)) := (Ideal.span_singleton_le_iff_mem _).2
-    (nilradical_le_jacobson _ ⟨ν, (Nat.cast_pow ℓ ν).symm.trans (ZMod.natCast_self _)⟩)
+  have h_top : N = ⊤ :=
+    New.Selmer.eq_top_of_surjective_castMod hν N fun v ↦ by
+      obtain ⟨a, ha⟩ : ∃ a, Ψ₁ a = fun i ↦ red (v i) := h_span Submodule.mem_top
+      exact ⟨Ψ a, ⟨a, rfl⟩, fun i ↦ congrFun ha i⟩
   intro v
-  obtain ⟨a, ha⟩ : v ∈ N := Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
-    h_jacobson h_sup Submodule.mem_top
+  obtain ⟨a, ha⟩ : v ∈ N := h_top ▸ Submodule.mem_top
   exact ⟨a.toMul, ha⟩
 
 namespace New.Selmer
