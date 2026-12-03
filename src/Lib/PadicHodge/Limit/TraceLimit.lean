@@ -606,10 +606,14 @@ lemma finite_setOf_jump_approx_ne_zero (h : IsTraceLimit r A F a ρ) [PadicPlace
 
 variable [NeBot F]
 
+section LimitProperties
+
+variable (h : IsTraceLimit r A F a ρ)
+include h
+
 /-- In a chart at `A`, one Tate twist, by `χ ^ (-d)` (`tateTwistHom A d`), makes `r` and all
 `ρ η i` crystalline with jumps in `[0, 2 d]` (`IsCrystallineUpTo (2 * d)`). -/
-lemma exists_isCrystallineUpTo_tateTwistHom (h : IsTraceLimit r A F a ρ)
-    [PadicPlaceEmbedding E A ℓ] :
+lemma exists_isCrystallineUpTo_tateTwistHom [PadicPlaceEmbedding E A ℓ] :
     ∃ d : ℕ, IsCrystallineUpTo (2 * d) (viaGroupRing (tateTwistHom A d) ⟨r⟩) ∧
       ∀ (η : I) (i : ι η), IsCrystallineUpTo (2 * d) (viaGroupRing (tateTwistHom A d) (ρ η i)) := by
   -- Take `d` above all jumps. The twist of `r` is crystalline as a limit.
@@ -626,7 +630,7 @@ lemma exists_isCrystallineUpTo_tateTwistHom (h : IsTraceLimit r A F a ρ)
 
 /-- In a chart at `A` (an embedding `PadicPlaceEmbedding E A ℓ`), the restriction of `r` to the
 decomposition group at `A` is crystalline. -/
-lemma isCrystalline (h : IsTraceLimit r A F a ρ) [PadicPlaceEmbedding E A ℓ] :
+lemma isCrystalline [PadicPlaceEmbedding E A ℓ] :
     IsCrystalline (decompRep r A) := by
   obtain ⟨d, ⟨h_twist_crys, -⟩, -⟩ := h.exists_isCrystallineUpTo_tateTwistHom
   -- the twist by `χ ^ d` undoes `tateTwistHom A d`
@@ -638,7 +642,7 @@ lemma isCrystalline (h : IsTraceLimit r A F a ρ) [PadicPlaceEmbedding E A ℓ] 
 
 /-- A limit of traces of representations that are unramified or crystalline at `A` is unramified or
 crystalline at `A`. -/
-theorem isGoodAt (h : IsTraceLimit r A F a ρ) : IsGoodAt r A := by
+theorem isGoodAt : IsGoodAt r A := by
   refine ⟨fun hA s hs ↦ ?_, h.isCrystalline⟩
   -- Off ℓ, the relation s - 1 = 0 on inertia passes to the limit.
   have h_unram (θ : I) (x : ι θ) : (ρ θ x).rep s = 1 := (h.isGoodAt_approx θ x).left hA s hs
@@ -655,8 +659,7 @@ embedding of Ω into ℚ̄_ℓ inducing `A`, with a compatible map from the deco
 Gal(ℚ̄_ℓ/ℚ_ℓ) (`PadicPlaceEmbedding E A ℓ`). Then for every `γ` and `w`, the multiplicity of the
 Hodge–Tate jump `w` at `γ` of `r` restricted to the decomposition group at `A` is the limit along
 `F` of ∑ᵢ a η i · (the multiplicity of `w` at `γ` for the corresponding restriction of `ρ η i`). -/
-theorem tendsto_jump (h : IsTraceLimit r A F a ρ) [PadicPlaceEmbedding E A ℓ]
-    (γ : PadicAlgCl ℓ →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (w : ℤ) :
+theorem tendsto_jump [PadicPlaceEmbedding E A ℓ] (γ : PadicAlgCl ℓ →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (w : ℤ) :
     Tendsto (fun η : I ↦ ∑ i : ι η, a η i * jump (decompRep (ρ η i).rep A) γ w) F
       (nhds (jump (decompRep r A) γ w)) := by
   -- After a common twist the image `L θ` of the group ring in r and the `ρ θ x`, listed as `X θ o`,
@@ -702,7 +705,7 @@ theorem tendsto_jump (h : IsTraceLimit r A F a ρ) [PadicPlaceEmbedding E A ℓ]
 `R`-related to the multiplicity in `J` whenever numbers `x η i` are `R'`-related to the
 multiplicities in `J' η i` and ∑ᵢ a η i · x η i tends to `n`. Then the jump multiplicities of `r`
 are `R`-related to `J`. -/
-theorem jumpsRelAt (h : IsTraceLimit r A F a ρ) {R R' : ℕ → ℕ → Prop} {J : (E →+* ℂ) → Multiset ℤ}
+theorem jumpsRelAt {R R' : ℕ → ℕ → Prop} {J : (E →+* ℂ) → Multiset ℤ}
     {J' : (η : I) → ι η → (E →+* ℂ) → Multiset ℤ}
     (h_jump : ∀ (η : I) (i : ι η), JumpsRelAt (ρ η i).rep A R' (J' η i))
     (h_rel : ∀ (τ : E →+* ℂ) (u : ℤ) (x : (η : I) → ι η → ℕ) (n : ℕ),
@@ -716,7 +719,7 @@ theorem jumpsRelAt (h : IsTraceLimit r A F a ρ) {R R' : ℕ → ℕ → Prop} {
 the `Q η i` and of `P` converge (`h_coeff`). If the group ring elements `y θ l` satisfy, in each
 `ρ θ x`, the relation with the coefficients of `Q θ x`, and their combination with the
 coefficients of `P` has in `r` a value `M` that does not depend on `θ`, then `M = 0`. -/
-lemma eq_zero_of_relation (h : IsTraceLimit r A F a ρ) {n : ℕ} {P : (PadicAlgCl ℓ)[X]}
+lemma eq_zero_of_relation {n : ℕ} {P : (PadicAlgCl ℓ)[X]}
     {Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]}
     (h_coeff : ∀ l : ℕ, TendstoUniformly
         (fun (η : I) (g : Gal(Ω/E)) ↦
@@ -731,6 +734,8 @@ lemma eq_zero_of_relation (h : IsTraceLimit r A F a ρ) {n : ℕ} {P : (PadicAlg
     M = 0 :=
   matrix_eq_zero_of_relation_of_limit F h.isTraceNondeg a ρ (range n)
     (c := fun l η x ↦ (Q η x).coeff l) h_coeff y hy_rel hM_eq
+
+end LimitProperties
 
 omit [PadicIso ℓ] in
 /-- Untwisting the powers of a Weil element. Let the twist of `σ` by `χ ^ (-d)` be crystalline with
