@@ -234,17 +234,6 @@ lemma mem_fixer {places : Finset (S.chosenPlaces 0)}
     s ∈ S.fixer places vectors ↔ ∀ w ∈ places, s ∈ S.vectorFixer w (vectors w) := by
   simp [fixer, Subgroup.mem_iInf]
 
-open scoped Classical in
-/-- For `w` not in `places`, `s` lies in `S.fixer` for `insert w places` and `update vectors w d`
-iff `s` lies in `S.fixer places vectors` and in `S.vectorFixer w d`, the subgroup fixing the vector
-`d` at `w`. -/
-lemma mem_fixer_insert {places : Finset (S.chosenPlaces 0)} {w : S.chosenPlaces 0} (hw : w ∉ places)
-    {vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w} {d : S.FrameVector w} {s : S.ResidueGL} :
-    s ∈ S.fixer (insert w places) (update vectors w d) ↔
-      s ∈ S.fixer places vectors ∧ s ∈ S.vectorFixer w d := by
-  rw [mem_fixer, mem_fixer, forall_mem_insert, update_self, and_comm]
-  exact and_congr_left' (forall₂_congr fun v hv ↦ by rw [update_of_ne (ne_of_mem_of_not_mem hv hw)])
-
 /-- The element `s` is open: at some chosen place `w` above the first level prime, the leading
 principal minors of order less than `𝔰.n = ϱ + 1` of the matrix `(h(f_j, s f_l))` are all nonzero.
 Here `f` is the frame, which has `𝔰.n` vectors, `h` is the form in the lattice basis modulo `w`
