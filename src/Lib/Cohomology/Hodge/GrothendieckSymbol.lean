@@ -878,7 +878,7 @@ lemma EtaleChart.symbolClass_eq_of_cutsOutLocus {f g : Fin d → a.coordRing}
     simp [funext_iff, ← hM, Matrix.mulVec, dotProduct, μ_fst _]
   -- The pull-back is injective, so compare there. The two composite maps of relative chains are
   -- induced by the tuples `μ ∘ f` and `μ ∘ g`.
-  obtain ⟨h_le, h_bij⟩ := h_eqv hf.preimage_fieldLocus_not
+  obtain ⟨_, h_bij⟩ := h_eqv hf.preimage_fieldLocus_not
   apply (h_bij d).injective
   refine (H.map_comp ..).symm.trans ((symbolClass_transformation (f := μ ∘ f) (g := μ ∘ g)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (by simp [comp_def, μ_fst _]) M M 1 hf_eq h_leibniz
@@ -933,7 +933,7 @@ lemma IsLocalSymbol.map {y : X.obj R} {P : (K : CommAlg k) → X.obj K → Prop}
     (h_symbol : IsLocalSymbol ξ y P g m) (φ : R ⟶ R') :
     IsLocalSymbol ξ (X.map φ y) P (φ ∘ g) m := by
   -- Pull the equation back along the map `Spec R' ⟶ Spec R` induced by `φ`.
-  obtain ⟨h_cut, h_le, h_eq⟩ := h_symbol
+  obtain ⟨h_cut, _, h_eq⟩ := h_symbol
   have cut : CutsOutLocus X P (X.map φ y) (φ ∘ g) := fun A ψ ↦ by
     simpa [span_le, Set.range_subset_iff] using h_cut A (φ ≫ ψ)
   use cut
@@ -1045,7 +1045,7 @@ private lemma IsPointSum.of_eq_add {s t : Set (X (CommAlgCat.of k k))}
     by_contra h_notMem
     have hw_mem : w ∈ (offPoints t').obj (CommAlgCat.of k k) := by
       aesop (add simp [mem_offPoints_iff, ComesFromPoints, toIsField])
-    obtain ⟨O, -, h_mem_O, hO_le⟩ := exists_isOpenSubfunctor_le_offPoints hw_mem hK h_notMem
+    obtain ⟨O, -, _, _⟩ := exists_isOpenSubfunctor_le_offPoints hw_mem hK h_notMem
     tauto
   exact ⟨a, g, ha, cut, _, by simpa [h_sum, h_vanish] using local_eq⟩
 
