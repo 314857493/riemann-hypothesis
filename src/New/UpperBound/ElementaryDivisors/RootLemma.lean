@@ -507,7 +507,7 @@ lemma swapTransvection_mem_rootSL {T : FrobeniusCycle N W R} (D : T.RootAt k) (r
         Finset.prod_update_of_mem, Pi.one_apply, Finset.prod_const_one, mul_one,
         Units.val_neg, Units.val_one]
     rw [swapTransvection, Units.val_mul, det_mul, h_diag]
-    simp only [transvectionGL, Units.val_mul, GeneralLinearGroup.val_swap, swap, det_mul,
+    simp only [val_transvectionGL, Units.val_mul, GeneralLinearGroup.val_swap, swap, det_mul,
       det_permutation, Equiv.Perm.sign_swap D.ne, Units.val_neg, Units.val_one,
       Int.reduceNeg, Int.cast_neg, Int.cast_one, det_transvection_of_ne _ _ D.ne, mul_one,
       mul_neg, neg_neg]
@@ -541,9 +541,9 @@ lemma polyAction_swapTransvection_X [NeZero N] {T : FrobeniusCycle N W R} (D : T
     if T.isEven z.2 then transvection D.fst D.snd x else (transvection D.fst D.snd (-x))ᵀ
   have h_column : T.polyAction (.swap W D.fst D.snd * transvectionGL D.ne x) (X z) =
       ∑ b : Fin k, C (T.embedding z.2 (M b z.1)) * X (Equiv.swap D.fst D.snd b, z.2) := by
-    simp only [GeneralLinearGroup.swap, swap, transvectionGL, map_mul, AlgHom.mul_apply,
-      polyAction_X, letterMatrix_apply, Units.inv_mk, map_apply, map_sum, algHom_C,
-      MvPolynomial.algebraMap_eq, transpose_permMatrix, Equiv.swap_inv, ite_self,
+    simp only [GeneralLinearGroup.swap, swap, val_transvectionGL, val_inv_transvectionGL, map_mul,
+      AlgHom.mul_apply, polyAction_X, letterMatrix_apply, Units.inv_mk, map_apply, map_sum,
+      algHom_C, MvPolynomial.algebraMap_eq, transpose_permMatrix, Equiv.swap_inv, ite_self,
       PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq,
       Equiv.swap_apply_eq_iff, MonoidWithZeroHom.map_ite_one_zero, ite_mul, one_mul,
       zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, M]

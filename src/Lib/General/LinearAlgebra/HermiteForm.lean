@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import Lib.General.LinearAlgebra.IntegralLattices
 
 /-!
@@ -54,10 +55,10 @@ variable {A n k : Type*} [CommRing A] {R : Subring A} [Fintype n] [DecidableEq n
 
 /-- The transvection `1 + a E_{ij}` with `a` in the subring `R` lies in `GL_n(R)`. -/
 lemma transvectionGL_mem_intGL {i j : n} {a : A} (hij : i ≠ j) (ha : a ∈ R) :
-    transvectionGL hij a ∈ intGL n R := by
-  -- the entries of `1 ± a E_{ij}` are `0`, `1` or `±a`
-  refine mem_intGL.2 ⟨fun r c ↦ ?_, fun r c ↦ ?_⟩ <;>
-    aesop (add simp [Matrix.one_apply, single, transvection, transvectionGL])
+    transvectionGL hij a ∈ intGL n R :=
+  ⟨TauCeti.transvectionUnit hij (⟨a, ha⟩ : R),
+    (TauCeti.map_transvectionUnit R.subtype hij _).trans
+      (TauCeti.transvectionUnit_eq_transvection hij a)⟩
 
 /-- If divisibility in `A` is total, then `A` is a valuation pair with its top subring. -/
 lemma isValuationPair_top [PreValuationRing A] : IsValuationPair (⊤ : Subring A) :=
