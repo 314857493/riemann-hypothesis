@@ -204,7 +204,7 @@ def baseChangeMap (n : ℕ) :
         rfl
   map_smul' t x := by
     induction x with
-    | add x y hx hy => simp_all
+    | add x y _ _ => simp_all
     | tmul m x =>
       -- By `push_comp`, as `tensorWith.mk T (t • m) Φ` is `tensorWith.mk T m Φ` followed by `t`.
       exact .symm (push_comp ..).symm
@@ -443,7 +443,7 @@ pull-back of locally constant Λ-valued functions from Spec S to Spec S' is onto
 lemma comapAddMonoidHom_surjective_of_isComparableRing (h_comparable : IsComparableRing f) :
     Surjective (comapAddMonoidHom (Z := Λ) ⟨PrimeSpectrum.comap f, continuous_comap f⟩) := by
   -- It suffices to hit the function equal to `a` on the locus of an idempotent `y`.
-  refine locallyConstant_mem_of_indicator (S := AddMonoidHom.range _) fun a y hy ↦ ?_
+  refine locallyConstant_mem_of_indicator (S := AddMonoidHom.range _) fun a y _ ↦ ?_
   obtain ⟨e, he, h₁, h₂⟩ : ∃ e : S, IsIdempotentElem e ∧
       y ∣ f e * (1 - y) ∧ 1 - y ∣ (1 - f e) * y := h_comparable y (1 - y)
   -- Multiply `h₁` by `1 - y` and `h₂` by `y`: both `f e (1 - y)` and `(1 - f e) y` vanish.

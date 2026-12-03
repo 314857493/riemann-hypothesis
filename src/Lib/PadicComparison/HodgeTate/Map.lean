@@ -812,7 +812,7 @@ lemma HodgeTatePair.hasPartitions_scalarCoeff :
   refine ⟨_, l, h_kill, h_surj, h_ker, fun D g hg ↦ ?_⟩
   -- A map out of the cut pair is given by a map of tests and the images of the basis.
   obtain ⟨g₀, hg₀, hg₀_unique⟩ := h_factor _ hg
-  refine (existsUnique_congr fun s ↦ ⟨fun hs ↦ ?_, ?_⟩).1
+  refine (existsUnique_congr fun s ↦ ⟨fun _ ↦ ?_, ?_⟩).1
     (existsUnique_hom ⟨d, A.rank⟩ D g₀ fun i ↦ g.2 (single i 1))
   · -- `l ≫ s` and `g` have the same map of tests and send the basis to the same elements.
     -- `simpa [*]`: `hg₀` is stated between `toTest.obj` objects, the goal between `.test` objects,
