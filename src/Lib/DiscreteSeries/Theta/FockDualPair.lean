@@ -471,7 +471,7 @@ variable {R C : Type} {ι : Type _} [Fintype R] [Fintype C]
 data with rows and columns exchanged and the sign `σ` negated. -/
 theorem FockDualPair.IsMatchedPair.swap {l' : HCParam ε'} {l : HCParam ε} {r : R} {c : C}
     (hrc : T.IsMatchedPair l l' r c) : T.swap.IsMatchedPair l' l c r := by
-  obtain ⟨h_param, h_large⟩ := hrc
+  obtain ⟨h_param, _⟩ := hrc
   -- Both the sign of the variable and the centred parameter change sign.
   have h_sign : (T.swap.varSign (c, r) : ℤ) = -T.varSign (r, c) := by
     simp [pairSign, mul_right_comm]
@@ -528,7 +528,7 @@ theorem oscRows_E_eq_polarization_sub {a b : R} {P : MvPolynomial ι ℂ} (hab :
   have h_term (c : C) : glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c)) P =
       if T.varSign (b, c) = 1 then X (T.varEquiv (a, c)) * pderiv (T.varEquiv (b, c)) P
       else -(X (T.varEquiv (b, c)) * pderiv (T.varEquiv (a, c)) P) - if a = b then P else 0 := by
-    split_ifs with h h_eq <;>
+    split_ifs <;>
       simp [glOp, raiseOp, lowerOp, *]; ring
   simp [oscRows_E, oscRowsUnit, hab, h_term, h_sign, sum_ite, polarization, vacuumWeight,
     pairSign, units_ne_iff_eq_neg, sum_sub_distrib, DFunLike.ite_apply]
@@ -715,7 +715,7 @@ theorem mapsTo_perpInDegree {a : R} {N G : Submodule ℂ (MvPolynomial ι ℂ)} 
       -FockDualPair.indexSign]
     grind [smul_mem, add_mem]
   have h_adj (y z : MvPolynomial ι ℂ) : ⟪z, T.oscRows.E a b y⟫_ℂ = ⟪T.oscRows.E b a z, y⟫_ℂ := by
-    obtain rfl | h_ne := eq_or_ne a b <;>
+    obtain rfl | _ := eq_or_ne a b <;>
       simp [oscRows_E_eq_polarization_sub, polarization, *, Ne.symm, mul_comm, pairSign]
   intro y ⟨hy_perp, hy_deg⟩
   refine ⟨fun z ⟨hz_deg, hz_mem⟩ ↦ ?_, h_deg hab hy_deg⟩
