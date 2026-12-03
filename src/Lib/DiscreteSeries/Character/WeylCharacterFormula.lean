@@ -106,6 +106,8 @@ def oppositePairs (ε : n → ℤˣ) : Finset (n × n) :=
   univ.filter (ε · = 1) ×ˢ univ.filter (ε · ≠ 1)
 
 omit [DecidableEq n] in
+/-- Characterization of opposite sign pairs in root systems. A pair `p = (a, b)` belongs to
+`oppositePairs ε` if and only if `ε a = 1` and `ε b ≠ 1`. -/
 lemma mem_oppositePairs {ε : n → ℤˣ} {p : n × n} :
     p ∈ oppositePairs ε ↔ ε p.1 = 1 ∧ ε p.2 ≠ 1 := by
   simp [oppositePairs]
@@ -140,6 +142,8 @@ def leadingMonomials (l : n → ℤ) : Submonoid (Multiplicative (n → ℤ) × 
   one_mem' := by simp [← Finsupp.mem_support_iff]
 
 omit [DecidableEq n] in
+/-- `(a, P)` lies in `leadingMonomials l` iff the coefficient of `P` at `a` is `1` and
+every `γ` with nonzero coefficient satisfies `0 ≤ γ` and either `γ = a` or `l ⬝ᵥ γ < l ⬝ᵥ a`. -/
 lemma mem_leadingMonomials_iff (l : n → ℤ) {a : n → ℤ} {P : ℂ[n → ℤ]} :
     (Multiplicative.ofAdd a, P) ∈ leadingMonomials l ↔
       P.coeff a = 1 ∧ ∀ γ : n → ℤ, P.coeff γ ≠ 0 → 0 ≤ γ ∧ (γ = a ∨ l ⬝ᵥ γ < l ⬝ᵥ a) :=
@@ -173,10 +177,13 @@ of the product of the first terms `x_a` of the factors of `New.HCParam.rootProd 
 def _root_.New.HCParam.lowerCount (a : n) : ℤ := (#{b : n | r (ε a) (ε b) ∧ l b < l a} : ℤ)
 
 omit [DecidableEq n] in
+/-- Non-negativity of Harish-Chandra parameter lower counts. -/
 lemma _root_.New.HCParam.lowerCount_nonneg (a : n) : 0 ≤ l.lowerCount r a :=
   Nat.cast_nonneg _
 
 omit [DecidableEq n] in
+/-- Cardinality bound on Harish-Chandra parameter lower counts. The number of strictly lower
+parameters is bounded by the total dimension `Fintype.card n`. -/
 lemma _root_.New.HCParam.lowerCount_le_card (a : n) : l.lowerCount r a ≤ Fintype.card n :=
   Nat.cast_le.2 (card_le_univ _)
 
@@ -237,6 +244,7 @@ section
 
 omit [DecidableEq n]
 
+/-- Evaluation of a Laurent polynomial on the torus is continuous. -/
 @[fun_prop]
 lemma continuous_torusEval : Continuous fun x : n → Circle ↦ torusEval x P := by continuity
 
