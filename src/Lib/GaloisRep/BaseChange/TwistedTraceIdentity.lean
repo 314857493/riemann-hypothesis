@@ -1036,20 +1036,6 @@ private lemma New.IsMatchingRoots.exists_bijOn_of_ne_zero [IsGalois E E']
 
 end MatchingRoots
 
-/-- The embedding of the rational unitary points of the standard space over `E'` in the finite
-adelic unitary group is entrywise, through `algebraMap E' (𝔸f E')`. -/
-lemma New.stdSpace_embFin_eq {E' n : Type} [Field E'] [CMType E'] [Fintype n] [DecidableEq n] :
-    (stdSpace E' n).embFin =
-      U.map (algebraMap E' (𝔸f E')) (fun x : E' ↦ (star_algebraMap_finAdele x).symm)
-        (map_one (algebraMap E' (𝔸f E')).mapMatrix) :=
-  MonoidHom.ext fun γ ↦ Subtype.ext (Units.ext (by
-    change (((stdSpace E' n).ratEmbed γ).2 : Matrix n n (𝔸f E')) = _
-    dsimp only [Space.ratEmbed, Space.toRatCoords, stdSpace, G.toUnitary,
-      MonoidHom.comp_apply, MulEquiv.symm_trans_apply, MulEquiv.coe_toMonoidHom,
-      MulEquiv.coe_mk, Equiv.coe_fn_symm_mk]
-    simp only [U.map, U.conj, inv_one, one_mul, mul_one]
-    rfl))
-
 /-- The comparison of the trace sums in `New.twisted_trace_identity`. Let `(f, φ)` have matching
 roots (`New.IsMatchingRoots`) for base change maps `j`, `ω`, `e` (`New.IsBaseChangeMaps`), let `s`
 intertwine `ρ` with its twist by `ω` (`hs`) with `tr (s * ρ δ)` the character of `κ` at `γ` when `δ`
@@ -1159,7 +1145,14 @@ lemma New.twisted_trace_identity {E E' n : Type} [Field E] [CMType E] [Field E']
   let e : U (1 : Matrix n n E') →* Gf E' n :=
     U.map (algebraMap E' (𝔸f E')) (fun x : E' ↦ (star_algebraMap_finAdele x).symm)
       (map_one (algebraMap E' (𝔸f E')).mapMatrix)
-  have h_emb : (stdSpace E' n).embFin = e := stdSpace_embFin_eq
+  have h_emb : (stdSpace E' n).embFin = e :=
+    MonoidHom.ext fun γ ↦ Subtype.ext (Units.ext (by
+      change (((stdSpace E' n).ratEmbed γ).2 : Matrix n n (𝔸f E')) = _
+      dsimp only [Space.ratEmbed, Space.toRatCoords, stdSpace, G.toUnitary,
+        MonoidHom.comp_apply, MulEquiv.symm_trans_apply, MulEquiv.coe_toMonoidHom,
+        MulEquiv.coe_mk, Equiv.coe_fn_symm_mk]
+      simp only [U.map, U.conj, inv_one, one_mul, mul_one]
+      rfl))
   have h_maps : New.IsBaseChangeMaps σ j ω e := New.isBaseChangeMaps μ hσ
   -- The trace formula over `E` (untwisted) and over `E'` (twisted by `σ`, as an automorphism).
   let τ : U 1 ≃* U 1 := by
