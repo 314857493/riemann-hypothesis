@@ -109,9 +109,6 @@ theorem Fock.canonical_commutation [DecidableEq R] (η : R → ℤˣ) (a b : R) 
 
 /-! ### Dual pair data and signs of the variables -/
 
-/-- The sign `σ * ε r * ε' c` of the variable in row `r` and column `c`, where `i = (r, c)`. -/
-def pairSign (σ : ℤˣ) (ε : R → ℤˣ) (ε' : C → ℤˣ) (i : R × C) : ℤˣ := σ * ε i.1 * ε' i.2
-
 /-- The data of a dual pair in Fock space for the signs `ε`, `ε'`: a sign `σ` (`globalSign`), two
 integers `γ` (`rowShift`) and `γ'` (`columnShift`), and a bijection from `R × C` to the index set
 `ι` of the variables. -/
@@ -236,9 +233,9 @@ theorem sum_glOp_commutator (a b c d : R) :
 
 /-- For a sign `σ`, the factor that is `1` if `s = t` and `σ` if not is multiplicative along three
 signs `s`, `t`, `u`. -/
-theorem _root_.New.ite_units_eq_mul_ite_units_eq (σ s t u : ℤˣ) :
-    (if s = t then 1 else σ : ℂ) * (if t = u then 1 else σ : ℂ) =
-      (if s = u then 1 else σ : ℂ) := by
+theorem _root_.New.ite_units_eq_mul_ite_units_eq {A : Type*} [Ring A] (σ s t u : ℤˣ) :
+    (if s = t then 1 else σ : A) * (if t = u then 1 else σ : A) =
+      (if s = u then 1 else σ : A) := by
   -- There are only two signs, so this is a check of cases.
   rcases Int.units_eq_one_or σ with rfl | rfl <;> rcases Int.units_eq_one_or s with rfl | rfl <;>
     rcases Int.units_eq_one_or t with rfl | rfl <;> rcases Int.units_eq_one_or u with rfl | rfl <;>
@@ -312,6 +309,20 @@ theorem oscRows_E (a b : R) : T.oscRows.E a b = T.oscRowsUnit a b := by
 matrix unit `E a b` of `New.FockDualPair.oscRows` that lowers the degree. -/
 def fockLaplacian (a b : R) : Module.End ℂ (MvPolynomial ι ℂ) :=
   ∑ c : C with T.varSign (a, c) = -1, glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c))
+
+omit [Fintype R] [DecidableEq R] [DecidableEq C] in
+/-- For rows `a` and `b` of opposite signs, the Laplacian is the negative sum of their mixed
+partial derivatives over the columns where `(a, c)` has negative sign. -/
+theorem fockLaplacian_apply_eq_neg_sum_pderiv {a b : R} (hab : ε a ≠ ε b)
+    (P : MvPolynomial ι ℂ) :
+    T.fockLaplacian a b P = -∑ c with T.varSign (a, c) = -1,
+      pderiv (T.varEquiv (a, c)) (pderiv (T.varEquiv (b, c)) P) := by
+  rw [fockLaplacian, LinearMap.sum_apply, ← sum_neg_distrib]
+  refine sum_congr rfl fun c hc ↦ ?_
+  have ha : T.varSign (a, c) = -1 := (mem_filter.1 hc).2
+  have hb : T.varSign (b, c) = 1 := by
+    simpa [pairSign, Int.units_ne_iff_eq_neg.1 hab] using ha
+  simp [glOp, raiseOp, lowerOp, ha, hb]
 
 /-- The polarisation `∑ c, X_{a c} * ∂Φ/∂X_{b c}` of the polynomial `Φ`, summed over the columns `c`
 where the variable `(b, c)` has sign `s`. -/
@@ -450,7 +461,7 @@ variable {R C : Type} {ι : Type _} [Fintype R] [Fintype C]
 data with rows and columns exchanged and the sign `σ` negated. -/
 theorem FockDualPair.IsMatchedPair.swap {l' : HCParam ε'} {l : HCParam ε} {r : R} {c : C}
     (hrc : T.IsMatchedPair l l' r c) : T.swap.IsMatchedPair l' l c r := by
-  obtain ⟨h_param, h_large⟩ := hrc
+  obtain ⟨h_param, _⟩ := hrc
   -- Both the sign of the variable and the centred parameter change sign.
   have h_sign : (T.swap.varSign (c, r) : ℤ) = -T.varSign (r, c) := by
     simp [pairSign, mul_right_comm]
@@ -507,7 +518,7 @@ theorem oscRows_E_eq_polarization_sub {a b : R} {P : MvPolynomial ι ℂ} (hab :
   have h_term (c : C) : glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c)) P =
       if T.varSign (b, c) = 1 then X (T.varEquiv (a, c)) * pderiv (T.varEquiv (b, c)) P
       else -(X (T.varEquiv (b, c)) * pderiv (T.varEquiv (a, c)) P) - if a = b then P else 0 := by
-    split_ifs with h h_eq <;>
+    split_ifs <;>
       simp [glOp, raiseOp, lowerOp, *]; ring
   simp [oscRows_E, oscRowsUnit, hab, h_term, h_sign, sum_ite, polarization, vacuumWeight,
     pairSign, units_ne_iff_eq_neg, sum_sub_distrib, DFunLike.ite_apply]
@@ -518,7 +529,7 @@ makes them a normed group. -/
 scoped instance : NormedAddCommGroup (MvPolynomial ι ℂ) :=
   Core.toNormedAddCommGroup
     (cd :=
-      ⟨⟨⟨(fockPairing ℂ <| map (starRingEnd ℂ) ·)⟩,
+      ⟨⟨⟨(fockPairing ℂ <| MvPolynomial.map (starRingEnd ℂ) ·)⟩,
           -- conjugate symmetry
           by simp [map_fockPairing, fockPairing_comm, map_leftInverse conj_conj _],
           -- `0 ≤ re ⟪P, P⟫`
@@ -694,7 +705,7 @@ theorem mapsTo_perpInDegree {a : R} {N G : Submodule ℂ (MvPolynomial ι ℂ)} 
       -FockDualPair.indexSign]
     grind [smul_mem, add_mem]
   have h_adj (y z : MvPolynomial ι ℂ) : ⟪z, T.oscRows.E a b y⟫_ℂ = ⟪T.oscRows.E b a z, y⟫_ℂ := by
-    obtain rfl | h_ne := eq_or_ne a b <;>
+    obtain rfl | _ := eq_or_ne a b <;>
       simp [oscRows_E_eq_polarization_sub, polarization, *, Ne.symm, mul_comm, pairSign]
   intro y ⟨hy_perp, hy_deg⟩
   refine ⟨fun z ⟨hz_deg, hz_mem⟩ ↦ ?_, h_deg hab hy_deg⟩
