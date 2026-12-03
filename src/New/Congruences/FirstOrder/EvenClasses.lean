@@ -163,7 +163,7 @@ lemma IsTameGeneratorFamily.cyclotomicInv_withConjInv_eq_one_and_dvd {ℓ : ℕ}
     cyclotomicInv ℓ E O (withConjInv τ k) = 1 ∧
     ∀ e : ℕ, (ℓ ^ ν : ↑O) ∣ cyclotomicInv ℓ E O (withConjInv φ k) ^ e - 1 := by
   -- The cyclotomic character is invariant under `conjGal`, so only `τ j` and `φ j` matter.
-  obtain ⟨h_off, h_fix, A, hA, hτ⟩ := hw k.1
+  obtain ⟨h_off, _, A, hA, hτ⟩ := hw k.1
   refine ⟨?_, fun e ↦ ?_⟩
   · -- `τ j` lies in an inertia group at `w j`, which is not above `ℓ`.
     have h_cyc_τ : cyclotomicChar Ω ℓ (τ k.1) = 1 := by

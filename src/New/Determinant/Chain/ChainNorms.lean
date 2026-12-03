@@ -8,6 +8,7 @@ public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle.Basic
 public import New.Determinant.Chain.Moduli
 public import New.Determinant.Chain.TriangleLifts
 public import New.Determinant.Chain.TriangleNorms
+public import New.UpperBound.Objects.RowChain
 import New.Determinant.Exchange.OneSquare
 
 /-!

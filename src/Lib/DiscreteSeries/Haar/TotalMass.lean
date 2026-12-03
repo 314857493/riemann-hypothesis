@@ -291,7 +291,7 @@ theorem exists_hasGramDensity :
   induction hk : card n generalizing n with
   | zero =>
     rw [card_eq_zero_iff] at hk
-    refine ⟨univ, isOpen_univ, trivial, fun G hG _ ↦ ?_⟩
+    refine ⟨univ, isOpen_univ, trivial, fun G _ _ ↦ ?_⟩
     simp [volU, volume_eq_dirac_of_isEmpty (1 : Matrix n n ℂ),
       volume_eq_dirac_of_isEmpty (gramCoords 1 (1 : Matrix n n ℂ))]
   | succ k ih =>
