@@ -65,6 +65,8 @@ section
 
 omit [DecidableEq I]
 
+/-- The Leray-Hirsch map on a single component `.single i x` evaluates to the composition
+`.comp (.map Φ x) (θ i).toTotalH`. -/
 lemma lerayHirsch_single (i : I) (x : TotalH S G) :
     lerayHirsch θ S (.single i x) = .comp (.map Φ x) (θ i).toTotalH := by
   simp [lerayHirsch, mapThenComp]
