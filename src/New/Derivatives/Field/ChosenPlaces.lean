@@ -321,8 +321,8 @@ instance New.Data.finite_criticalPair {P : Parameters} {D : Data P} : Finite D.C
     obtain ⟨hc, -, hψ⟩ := h_data hq
     exact hc ▸ hψ ▸ q.hasWeight
   · -- Two pairs with the same data and the same character agree; the other fields are proofs.
-    rintro q ⟨-, hq⟩ q' ⟨-, hq'⟩ hν
-    obtain ⟨hc, hz, hψ⟩ := h_data (hq.trans hq'.symm)
+    rintro q ⟨-, hq⟩ q' ⟨-, hq'⟩ _
+    obtain ⟨hc, _, hψ⟩ := h_data (hq.trans hq'.symm)
     cases q
     cases q'
     congr
@@ -384,7 +384,7 @@ instance hasLogBound_deltaE (v : D.Φ) (u : Bool) :
   -- Instance search bounds the product `exp (log A) * towerDeg s * √d` factor by factor. The
   -- sum of the exponents is compared with `10 log x` and `12 log x` by `h_log` and
   -- `D.scale_inequalities`.
-  obtain ⟨h_log_ge, h_log_le⟩ := abs_le.mp h_log
+  obtain ⟨_, _⟩ := abs_le.mp h_log
   exact .of_lower_of_upper (by cases u <;> scale_arith D)
 
 /-- The root discriminant `rd_E = D.rootDisc` of the field `E = D.E` lies in `[x ^ 10, x ^ 12]`. -/
