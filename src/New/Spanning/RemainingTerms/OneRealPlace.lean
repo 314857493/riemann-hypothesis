@@ -981,7 +981,7 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
       _).ennreal_ofReal
   · -- The integral is Hua's; it remains to bound `det L` and the last column.
     have h_det : ‖L.det‖ = ‖L₁.det‖ * ‖L (last i) (last i)‖ := h.norm_det_eq_mul_norm_last
-    obtain ⟨hL₁, hL_last⟩ : L₁.det ≠ 0 ∧ L (last i) (last i) ≠ 0 := by
+    obtain ⟨hL₁, -⟩ : L₁.det ≠ 0 ∧ L (last i) (last i) ≠ 0 := by
       simpa [h_det] using norm_ne_zero_iff.2 h.det_ne_zero
     have h_last_ratio : ‖L (last i) (last i)‖ ^ 2 / ‖G.det‖ ≤ θ ^ (2 * (j - i)) :=
       div_le_of_le_mul₀ (norm_nonneg _) ((even_two_mul _).pow_nonneg θ)
