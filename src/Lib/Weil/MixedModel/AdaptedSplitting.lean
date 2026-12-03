@@ -64,23 +64,10 @@ lemma Matrix.submatrix_conjTranspose_mul_mul {α m k l : Type*} [Fintype m]
 /-- The splitting of hyperbolic space of rank 2p over the zero space. Here l is the first p basis
 vectors and k is the last p basis vectors. -/
 noncomputable def New.hyperbolicSplitting (E p : Type*) [Field E] [CMType E] [WeilData E]
-    [Fintype p] [DecidableEq p] : (hyperbolicSpace E p).Splitting (stdSpace E Empty) p where
-  k := Matrix.fromRows 0 1
-  l := Matrix.fromRows 1 0
-  i := 0
-  gram_kk := by
+    [Fintype p] [DecidableEq p] : (hyperbolicSpace E p).Splitting (stdSpace E Empty) p :=
+  Space.Splitting.ofDualFrames (Matrix.fromRows 0 1) (Matrix.fromRows 1 0) (by
     simp [Matrix.conjTranspose_fromRows_eq_fromCols_conjTranspose, Matrix.fromCols_mul_fromBlocks,
-      Matrix.fromCols_mul_fromRows]
-  gram_ll := by
-    simp [Matrix.conjTranspose_fromRows_eq_fromCols_conjTranspose, Matrix.fromCols_mul_fromBlocks,
-      Matrix.fromCols_mul_fromRows]
-  gram_lk := by
-    simp [Matrix.conjTranspose_fromRows_eq_fromCols_conjTranspose, Matrix.fromCols_mul_fromBlocks,
-      Matrix.fromCols_mul_fromRows]
-  gram_ii := Subsingleton.elim ..
-  gram_ik := by simp
-  gram_il := by simp
-  card_eq := by simp +arith
+      Matrix.fromCols_mul_fromRows])
 
 namespace New.Exchange
 
@@ -114,7 +101,8 @@ noncomputable def removePlanes : (hyperbolicSum p V).Splitting V p := by
 instance : IsBaseAdapted (removePlanes p V) where
   isOrthoIntegral := by
     -- The frame is the block matrix of the inverse base point of hyperbolic space and `1`.
-    refine (isOrthoIntegral_hyperbolicSpace.right.block_diag .one).of_eq_submatrix_mul id .one ?_
+    convert (isOrthoIntegral_hyperbolicSpace (E := E) (p := p)).right.block_diag
+      (.one (n := n)) using 1
     simp [← ext_iff, Matrix.mul_apply, lAdelic, kAdelic, iAdelic, Space.ratMap, removePlanes,
       hyperbolicSum, sum, blockGL, fromRows_map, fromBlocks_mul_fromRows, Matrix.one_apply]
 
@@ -227,25 +215,23 @@ section AdaptedStages
 
 open Matrix Space Splitting Fintype Equiv
 
-variable {E : Type} [Field E] [CMType E] [WeilData E]
+variable {E : Type} [Field E] [CMType E]
   {n m p q n₁ : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype p]
   [DecidableEq p] [Fintype q] [DecidableEq q] [Fintype n₁] [DecidableEq n₁]
   {s : n → ℤˣ} {t : m → ℤˣ} {V' : Space E m t} {V : Space E n s} (D : V'.Splitting V p)
+  [hD : IsBaseAdapted D]
 
 /-- If `D` is adapted, so is `D.symm`, the splitting with the frames `k` and `l` exchanged. -/
-instance [hD : IsBaseAdapted D] : IsBaseAdapted D.symm where
+instance : IsBaseAdapted D.symm where
   isOrthoIntegral := by
     -- Exchanging `k` and `l` permutes the columns of the adelic frame.
-    have h_frame : (D.symm.lAdelic.fromCols D.symm.kAdelic).fromCols D.symm.iAdelic =
-        ((D.lAdelic.fromCols D.kAdelic).fromCols D.iAdelic).submatrix id (Sum.map Sum.swap id) *
-          (1 : Matrix ((p ⊕ p) ⊕ n) ((p ⊕ p) ⊕ n) (𝔸 E)) := by aesop
-    exact hD.isOrthoIntegral.of_eq_submatrix_mul (Sum.map Sum.swap id) .one h_frame
+    convert hD.isOrthoIntegral.submatrix_cols (Sum.map Sum.swap id) using 1
+    aesop
 
-omit [WeilData E] in
 /-- For an adapted splitting `D`, the adelic matrices `D.kAdelic` (the frame `k` in standard
 coordinates) and `D.lCoord` have integral entries: they lie in the ring `O` of adeles whose finite
 part lies in `Ô E`, the integral finite adeles. -/
-lemma isIntMatrix_kAdelic_and_lCoord [hD : IsBaseAdapted D] :
+lemma isIntMatrix_kAdelic_and_lCoord :
     let O := (Ô E).comap (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
     IsIntMatrix O D.kAdelic ∧ IsIntMatrix O D.lCoord := by
   intro O
@@ -256,10 +242,12 @@ lemma isIntMatrix_kAdelic_and_lCoord [hD : IsBaseAdapted D] :
   exact ⟨fun i j ↦ by simpa [O] using h_k i j,
     fun i j ↦ by simpa [O, lCoord, stdForm] using star_mem_Ô (h_k j i)⟩
 
+variable [WeilData E]
+
 /-- Let `D` be an adapted splitting of `V'` over `V` with a single hyperbolic plane, given by
 `e : Unit ≃ p`. Then there is an adapted splitting indexed by `Unit` with the same embedding `i`,
 whose frame `k` is that of `D` reindexed by `e`. -/
-lemma exists_isBaseAdapted_reindex [hD : IsBaseAdapted D] (e : Unit ≃ p) :
+lemma exists_isBaseAdapted_reindex (e : Unit ≃ p) :
     ∃ A' : V'.Splitting V Unit, IsBaseAdapted A' ∧ A'.k = D.k.submatrix id e ∧ A'.i = D.i := by
   -- Reindex the columns of the frame `(l, k, i)` of `D` along `e`.
   let ε : (Unit ⊕ Unit) ⊕ n ≃ (p ⊕ p) ⊕ n := (e.sumCongr e).sumCongr (.refl n)
@@ -269,11 +257,50 @@ lemma exists_isBaseAdapted_reindex [hD : IsBaseAdapted D] (e : Unit ≃ p) :
     aesop (add simp hyperbolicSum)
   let A' : V'.Splitting V Unit :=
     splittingOfGram (M.submatrix id ε) h_gram (by rw [card_congr e, D.card_eq])
-  have h_frame : (A'.lAdelic.fromCols A'.kAdelic).fromCols A'.iAdelic =
-      ((D.lAdelic.fromCols D.kAdelic).fromCols D.iAdelic).submatrix id ε *
-        (1 : Matrix ((Unit ⊕ Unit) ⊕ n) ((Unit ⊕ Unit) ⊕ n) (𝔸 E)) := by
-    aesop
-  exact ⟨A', ⟨hD.isOrthoIntegral.of_eq_submatrix_mul ε .one h_frame⟩, rfl, rfl⟩
+  refine ⟨A', ⟨?_⟩, rfl, rfl⟩
+  convert hD.isOrthoIntegral.submatrix_cols ε using 1
+  aesop
+
+/-- Column equivalence regrouping the frame `(l, k, i)` of a splitting with `p ≃ n₁ ⊕ q` planes
+into the `n₁` outer planes followed by the `q` inner planes and `V`. -/
+private def stageColEquiv (e : n₁ ⊕ q ≃ p) :
+    (n₁ ⊕ n₁) ⊕ (q ⊕ q) ⊕ n ≃ (p ⊕ p) ⊕ n :=
+  (sumAssoc (n₁ ⊕ n₁) (q ⊕ q) n).symm.trans
+    (((sumSumSumComm n₁ n₁ q q).trans (e.sumCongr e)).sumCongr (Equiv.refl n))
+
+omit hD in
+/-- Given a splitting `D` of `V'` over `V` with `p` planes and `e : n₁ ⊕ q ≃ p`, the staged
+splitting of `V'` over `hyperbolicSum q V` with `n₁` planes obtained by regrouping the columns of
+the frame `(l, k, i)` of `D` along `stageColEquiv e`. -/
+private noncomputable def stageSplitting (e : n₁ ⊕ q ≃ p) :
+    V'.Splitting (hyperbolicSum q V) n₁ := by
+  let M : Matrix m ((p ⊕ p) ⊕ n) E := (D.l.fromCols D.k).fromCols D.i
+  have h_gram : (M.submatrix id (stageColEquiv e))ᴴ * V'.J * M.submatrix id (stageColEquiv e) =
+      (hyperbolicSum n₁ (hyperbolicSum q V)).J := by
+    -- It is the Gram matrix of `(l, k, i)`, with rows and columns reordered by `stageColEquiv e`.
+    rw [← Matrix.submatrix_conjTranspose_mul_mul, D.gram_eq_hyperbolicSum]
+    simp [← ext_iff, stageColEquiv, sum, hyperbolicSum, Matrix.one_apply]
+  have h_card : card m = card ((q ⊕ q) ⊕ n) + 2 * card n₁ := by
+    simp +arith [D.card_eq, ← card_congr e]
+  exact splittingOfGram (M.submatrix id (stageColEquiv e)) h_gram h_card
+
+/-- If `D` is adapted, then the staged splitting `stageSplitting D e` of `V'` over
+`hyperbolicSum q V` is adapted. -/
+private lemma isBaseAdapted_stageSplitting (e : n₁ ⊕ q ≃ p) :
+    IsBaseAdapted (stageSplitting D e) := by
+  -- The change of frame: `1` on the planes indexed by `n₁`, the base point of hyperbolic space
+  -- on the planes indexed by `q`, and `1` on `V`.
+  let C : Matrix ((n₁ ⊕ n₁) ⊕ (q ⊕ q) ⊕ n) ((n₁ ⊕ n₁) ⊕ (q ⊕ q) ⊕ n) (𝔸 E) :=
+    fromBlocks 1 0 0 (fromBlocks (hyperbolicSpace E q).x.val 0 0 1)
+  have h_C : IsOrthoIntegral C := .block_diag .one
+    (isOrthoIntegral_hyperbolicSpace.left.block_diag .one)
+  have h_frame :
+      ((stageSplitting D e).lAdelic.fromCols (stageSplitting D e).kAdelic).fromCols
+        (stageSplitting D e).iAdelic =
+      ((D.lAdelic.fromCols D.kAdelic).fromCols D.iAdelic).submatrix id (stageColEquiv e) * C := by
+    simp [← ext_iff, Matrix.mul_apply, stageColEquiv, stageSplitting, C, sum, splittingOfGram,
+      toCols₁, toCols₂, lAdelic, hyperbolicSum, kAdelic, iAdelic, ratMap, Matrix.one_apply]
+  exact ⟨hD.isOrthoIntegral.of_eq_submatrix_mul (stageColEquiv e) h_C h_frame⟩
 
 /-- Let `D` be an adapted splitting (`IsBaseAdapted`) of `V'` over `V` with `card p` hyperbolic
 planes. A splitting is a Witt decomposition with isotropic frames `l`, `k` and an embedding `i` of
@@ -283,53 +310,29 @@ splitting `A₁` of `V'` over `hyperbolicSum q V` with `card n₁` planes such t
 `A₁.comp (removePlanes q V)` has frame `k` equal to `D.k` reindexed by `e` and embedding `i` equal
 to `D.i`, where `removePlanes q V` is the tautological splitting of `hyperbolicSum q V` over `V`
 with `card q` planes. -/
-lemma exists_isBaseAdapted_comp_removePlanes [hD : IsBaseAdapted D] (e : n₁ ⊕ q ≃ p) :
+lemma exists_isBaseAdapted_comp_removePlanes (e : n₁ ⊕ q ≃ p) :
     ∃ A₁ : V'.Splitting (hyperbolicSum q V) n₁,
       IsBaseAdapted A₁ ∧
       (A₁.comp (removePlanes q V)).k = D.k.submatrix id e ∧
       (A₁.comp (removePlanes q V)).i = D.i := by
-  -- Regroup the columns of the frame `(l, k, i)` of `D`: first the planes indexed by `n₁`, then
-  -- those indexed by `q` together with `V`.
-  let ε : (n₁ ⊕ n₁) ⊕ (q ⊕ q) ⊕ n ≃ (p ⊕ p) ⊕ n :=
-    (sumAssoc (n₁ ⊕ n₁) (q ⊕ q) n).symm.trans
-      (((sumSumSumComm n₁ n₁ q q).trans (e.sumCongr e)).sumCongr (Equiv.refl n))
-  let M : Matrix m ((p ⊕ p) ⊕ n) E := (D.l.fromCols D.k).fromCols D.i
-  have h_gram : (M.submatrix id ε)ᴴ * V'.J * M.submatrix id ε =
-      (hyperbolicSum n₁ (hyperbolicSum q V)).J := by
-    -- It is the Gram matrix of `(l, k, i)`, with rows and columns reordered by `ε`.
-    rw [← Matrix.submatrix_conjTranspose_mul_mul, D.gram_eq_hyperbolicSum]
-    simp [← ext_iff, ε, sum, hyperbolicSum, Matrix.one_apply]
-  have h_card : card m = card ((q ⊕ q) ⊕ n) + 2 * card n₁ := by
-    simp +arith [D.card_eq, ← card_congr e]
-  let A₁ : V'.Splitting (hyperbolicSum q V) n₁ := splittingOfGram (M.submatrix id ε) h_gram h_card
-  -- The change of frame: `1` on the planes indexed by `n₁`, the base point of hyperbolic space
-  -- on the planes indexed by `q`, and `1` on `V`.
-  let C : Matrix ((n₁ ⊕ n₁) ⊕ (q ⊕ q) ⊕ n) ((n₁ ⊕ n₁) ⊕ (q ⊕ q) ⊕ n) (𝔸 E) :=
-    fromBlocks 1 0 0 (fromBlocks (hyperbolicSpace E q).x.val 0 0 1)
-  have h_C : IsOrthoIntegral C := .block_diag .one
-    (isOrthoIntegral_hyperbolicSpace.left.block_diag .one)
-  have h_frame : (A₁.lAdelic.fromCols A₁.kAdelic).fromCols A₁.iAdelic =
-      ((D.lAdelic.fromCols D.kAdelic).fromCols D.iAdelic).submatrix id ε * C := by
-    simp [← ext_iff, Matrix.mul_apply, ε, A₁, M, C, sum, splittingOfGram, toCols₁, toCols₂, lAdelic,
-      hyperbolicSum, kAdelic, iAdelic, ratMap, Matrix.one_apply]
-  refine ⟨A₁, ⟨hD.isOrthoIntegral.of_eq_submatrix_mul ε h_C h_frame⟩, ?_⟩
+  refine ⟨stageSplitting D e, isBaseAdapted_stageSplitting D e, ?_⟩
   -- The composite has the frame `k` of `D`, reindexed by `e`, and the embedding `i` of `D`.
-  simp [← ext_iff, Matrix.mul_apply, ε, A₁, M, removePlanes, splittingOfGram, toCols₁, toCols₂,
-    Splitting.comp, Matrix.one_apply]
+  simp [← ext_iff, Matrix.mul_apply, stageColEquiv, stageSplitting, removePlanes, splittingOfGram,
+    toCols₁, toCols₂, Splitting.comp, Matrix.one_apply]
 
 /-- If `D` (a splitting of `V'` over `V`) and `A` (a splitting of `V` over `W`) are adapted, so
 is their composite `D.comp A`, a splitting of `V'` over `W`. -/
-instance [hD : IsBaseAdapted D] {r : n₁ → ℤˣ} {W : Space E n₁ r} {A : V.Splitting W q}
+instance {r : n₁ → ℤˣ} {W : Space E n₁ r} {A : V.Splitting W q}
     [hA : IsBaseAdapted A] : IsBaseAdapted (D.comp A) where
   isOrthoIntegral := by
     -- Up to the order of the columns, the frame of the composite is the frame of `D` times the
     -- block matrix of `1` and the frame of `A`.
-    refine (hD.isOrthoIntegral.mul (.block_diag (.one (n := p ⊕ p))
-      hA.isOrthoIntegral)).of_eq_submatrix_mul
-      (sumAssoc (p ⊕ p) (q ⊕ q) n₁ ∘ Sum.map (sumSumSumComm p q p q) id) .one ?_
+    convert (hD.isOrthoIntegral.mul (.block_diag (.one (n := p ⊕ p))
+      hA.isOrthoIntegral)).submatrix_cols
+      (sumAssoc (p ⊕ p) (q ⊕ q) n₁ ∘ Sum.map (sumSumSumComm p q p q) id) using 1
     -- The frames `k`, `l` of the composite are `(k, i k')`, `(l, i l')`, its embedding is `i i'`.
-    aesop (add simp [lAdelic, Splitting.comp, fromCols_map, kAdelic, iAdelic, ratMap,
-      Matrix.mul_assoc, fromCols_mul_fromBlocks])
+    aesop (add simp [comp_lAdelic, comp_kAdelic, comp_iAdelic, Matrix.mul_assoc,
+      fromCols_mul_fromBlocks])
 
 end AdaptedStages
 

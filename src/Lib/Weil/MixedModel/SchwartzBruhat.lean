@@ -91,15 +91,18 @@ section
 variable {E : Type*} [Field E] [NumberField E] {n : Type*} {S : Set (FinPlace E)}
 
 open scoped Classical in
+/-- The indicator function of the integral box evaluates to 1 on `integralBox` and 0 outside. -/
 @[simp]
 lemma boxIndicator_apply (x : n → 𝔸f E) :
     boxIndicator n S x = (if x ∈ integralBox n S then 1 else 0) :=
   rfl
 
+/-- Membership in the integral box is equivalent to component integrality after scaling. -/
 lemma mem_integralBox {x : n → 𝔸f E} : x ∈ integralBox n S ↔ ∀ i : n, idem S * x i ∈ Ô E := .rfl
 
 variable [Fintype n]
 
+/-- The integral box `integralBox n S` is an open subset in the adelic topology. -/
 lemma isOpen_integralBox : (integralBox n S).IsOpen := isOpen_stdLattice.preimage (by continuity)
 
 variable [IsCMField E] [DecidableEq n] (g : Gf E n)
@@ -130,6 +133,27 @@ lemma detOn_eq_prod (T : Finset (FinPlace E)) :
     -- The first call evaluates both sides at `v`; the second evaluates the product over `T`.
     simp [locFullIdele, snd_prod, ← evalAt_apply]
     simp_all [T.prod_eq_ite v, eq_comm]
+
+/-- At a single finite place, the cut determinant is the idele supported there. -/
+lemma detOn_singleton (w : FinPlace E) :
+    detOn ({w} : Set (FinPlace E)) g.val = locFullIdele w (g.atPlace w).det := by
+  simpa using detOn_eq_prod g ({w} : Finset (FinPlace E))
+
+end
+
+section
+
+variable {E ι : Type*} [Field E] [NumberField E]
+
+/-- The preimage of the integral box at `S` under coordinatewise multiplication by `d`. -/
+def weightedIntegralBox (S : FinPlace E → Prop) (d : ι → 𝔸f E) : AddSubgroup (ι → 𝔸f E) :=
+  ((integralBox ι {w | S w}).comap (AddMonoidHom.mulLeft d)).copy
+    {x | ∀ i w, S w → Valued.v (evalAt w (d i * x i)) ≤ 1} (by
+      ext x
+      simp [mem_integralBox, idem_mul_mem_Ô, AddMonoidHom.mulLeft, evalAt_apply])
+
+@[simp] lemma mem_weightedIntegralBox {S : FinPlace E → Prop} {d x : ι → 𝔸f E} :
+    x ∈ weightedIntegralBox S d ↔ ∀ i w, S w → Valued.v ((d i * x i) w) ≤ 1 := Iff.rfl
 
 end
 
@@ -410,15 +434,12 @@ function. -/
 lemma schrodingerAct_boxIndicator {y : n → 𝔸f E} (hy : y ∈ integralBox n S.conjClosure) :
     semichar (idem S.conjClosure • y) • schrodingerAct S y (boxIndicator n S) =
       boxIndicator n S := by
-  classical
   -- Translation by `y` preserves the box, and on the box the phase of
   -- `semichar_smul_schrodingerAct` is `selfDualAddChar E` of an integral element.
-  have h_idem : star (idem S.conjClosure) * idem S = idem S := by
-    simp [idem_conjClosure_eq_add_star hS, mul_add, idem_mul_self, mul_comm _ (idem S),
-      idem_mul_star hS]
+  have h_idem : idem S.conjClosure * idem S = idem S := by
+    rw [idem_mul_idem, Set.inter_eq_right.2 Set.subset_union_left]
   have hyS : idem S • y ∈ stdLattice E n := by
-    simpa [idem_conjClosure_eq_add_star hS, idem_mul_star hS, smul_smul, mul_add,
-      idem_mul_self] using smul_mem_stdLattice (idem_mem_Ô S) hy
+    simpa [smul_smul, mul_comm (idem S), h_idem] using smul_mem_stdLattice (idem_mem_Ô S) hy
   have h_phase (x : n → 𝔸f E) (hx : idem S • x ∈ stdLattice E n) :
       selfDualAddChar E (star y ⬝ᵥ idem S • (x + (traceOneAdele : 𝔸f E) • y)) = 1 := by
     have h_vec : idem S • (x + (traceOneAdele : 𝔸f E) • y) ∈ stdLattice E n := by
@@ -426,7 +447,8 @@ lemma schrodingerAct_boxIndicator {y : n → 𝔸f E} (hy : y ∈ integralBox n 
       exact add_mem hx (smul_mem_stdLattice traceOneAdele_mem hyS)
     have h_int : star (idem S.conjClosure • y) ⬝ᵥ idem S • (x + (traceOneAdele : 𝔸f E) • y) ∈
         Ô E := star_dotProduct_mem h_vec hy
-    rw [star_smul, smul_dotProduct, ← dotProduct_smul, smul_smul, h_idem] at h_int
+    rw [star_smul, smul_dotProduct, ← dotProduct_smul, smul_smul, star_idem_conjClosure,
+      h_idem] at h_int
     exact selfDualAddChar_eq_one_of_mem h_int
   rw [semichar_smul_schrodingerAct hS]
   ext x
@@ -525,7 +547,7 @@ lemma _root_.New.Space.mem_range_schrodingerCombination {S : Set (FinPlace E)}
   let B : OpenAddSubgroup (n → 𝔸f E) :=
     comap (smulAddHom (𝔸f E) (n → 𝔸f E) (star t⁻¹.val)) (continuous_const_smul _)
       ⟨stdLattice E n, isOpen_stdLattice⟩
-  have h_fintype : Fintype (stdLattice E n ⧸ B.toAddSubgroup.addSubgroupOf (stdLattice E n)) :=
+  let h_fintype : Fintype (stdLattice E n ⧸ B.toAddSubgroup.addSubgroupOf (stdLattice E n)) :=
     fintypeOfIndexNeZero (isCompact_stdLattice.relIndex_ne_zero_add B.isOpen)
   let f (q : stdLattice E n ⧸ B.toAddSubgroup.addSubgroupOf (stdLattice E n)) : (n → 𝔸f E) → ℂ :=
     schrodingerAct S (idem S • -z)

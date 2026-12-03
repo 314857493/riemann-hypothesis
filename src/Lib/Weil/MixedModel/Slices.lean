@@ -79,10 +79,6 @@ variable {E : Type _} [Field E] [CMType E] [WeilData E] {n n₀ p : Type} [Finty
   [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ}
   {V : Space E n s} {V₀ : Space E n₀ s₀} {D : V.Splitting V₀ p} {t : GL p (𝔸 E)}
 
-@[simp]
-lemma scaleIdele_fst_apply_ne_zero (v : InfinitePlace E) : (scaleIdele E).val.1 v ≠ 0 :=
-  Units.ne_zero _
-
 /-- For a splitting adapted at `1`, the nonzero constant `c` such that the mixed term `D.slice x` at
 `x` of the vacuum of `V` is `c * ‖vacuumFn (tᴴ x)‖ ^ 2` times the vacuum of `V₀`
 (`slice_vacElem_eq_vacuumFactor_smul`). It is chosen from `IsAdapted.slice_omega_vacElem`. -/
@@ -288,6 +284,8 @@ the idempotent of `𝔸f E` that is 1 at the places of `S` and 0 elsewhere
 (`ReadsAt.continuous_lift_and_apply_lift`). -/
 def ReadsAt.lift (h : ReadsAt S π) : F →+ 𝔸f E := h.exists_section.2.choose
 
+/-- The chosen section `h.lift` is continuous, satisfies `π (h.lift y) = y` for all `y`, and
+`h.lift (π x) = idem S * x` for all `x`. -/
 lemma ReadsAt.continuous_lift_and_apply_lift (h : ReadsAt S π) :
     Continuous h.lift ∧ (∀ y : F, π (h.lift y) = y) ∧ ∀ x : 𝔸f E, h.lift (π x) = idem S * x :=
   h.exists_section.2.choose_spec
@@ -299,6 +297,7 @@ lemma ReadsAt.apply_lift (h : ReadsAt S π) (y : F) : π (h.lift y) = y := by
   obtain ⟨-, h_section, -⟩ := h.continuous_lift_and_apply_lift
   exact h_section y
 
+/-- The lift of `π x` equals the multiplication `idem S * x`. -/
 lemma ReadsAt.lift_apply (h : ReadsAt S π) (x : 𝔸f E) : h.lift (π x) = idem S * x := by
   obtain ⟨-, -, h_idem⟩ := h.continuous_lift_and_apply_lift
   exact h_idem x
@@ -524,7 +523,8 @@ lemma IntegralFrame.blocks_mul_K (A : IntegralFrame F m n b) (k l : Matrix a b F
     A.blockRelations.dualL_mul_K,
     A.blockRelations.dualI_mul_K]
 
-open scoped Classical in
+open scoped Classical
+
 /-- At the matrix with blocks of coordinates `k`, `w`, `l` in the frame `A`, the function
 `A.stdDatum G` is `G (k, w)` if the three blocks are integral and `0` otherwise. -/
 lemma IntegralFrame.stdDatum_blocks (A : IntegralFrame F m n b) (G : Matrix a (b ⊕ n) F → ℂ)
@@ -542,7 +542,6 @@ lemma IntegralFrame.stdDatum_blocks (A : IntegralFrame F m n b) (G : Matrix a (b
     mul_fromCols,
     A.blocks_mul_K k l w, hI, hL]
 
-open scoped Classical in
 /-- Orthogonality of characters: the integral of `t ↦ h.ψ (c * t)` over `O` is `1` if `c` lies in
 `O` and `0` otherwise, since `h.ψ` has conductor `O` and `O` has volume one. -/
 lemma ReadsAt.setIntegral_psi_mul (h : ReadsAt S π) (c : F) :
@@ -565,7 +564,6 @@ lemma ReadsAt.mem_Ô_iff (h : ReadsAt S π) (c : 𝔸f E) :
   · exact hw.elim (h_on w) (h_conj w)
   · exact h_off w hw
 
-open scoped Classical in
 /-- Let `Φ` be a Schwartz–Bruhat function, and write `y` for the finite part of `x`. Suppose that
 on the matrices `w` whose first block in the frame of `D` is `π y`, the function `Φ` is `G` of the
 first two blocks if `w` is integral and `0` otherwise (`stdDatum`). Then `D.homSlice` (translate

@@ -93,21 +93,21 @@ def swapFirstTwo : a ⊕ n ⊕ b ≃ n ⊕ a ⊕ b :=
   (sumAssoc a n b).symm.trans (((sumComm a n).sumCongr (Equiv.refl b)).trans (sumAssoc n a b))
 
 /-- A sum over matrices with rows `N ⊕ n` is a double sum over the two blocks of rows. -/
-lemma sum_eq_sum_fromRows (f : Matrix (N ⊕ n) a R → ℂ) :
+lemma sum_eq_sum_fromRows {M : Type*} [AddCommMonoid M] (f : Matrix (N ⊕ n) a R → M) :
     ∑ w : Matrix (N ⊕ n) a R, f w = ∑ y : Matrix N a R, ∑ z : Matrix n a R, f (fromRows y z) := by
   have h_bij : Bijective fun w : Matrix N a R × Matrix n a R ↦ fromRows w.1 w.2 :=
     ⟨fromRows_inj.uncurry, fun w ↦ ⟨(w.toRows₁, w.toRows₂), w.fromRows_toRows⟩⟩
   exact (h_bij.sum_comp f).symm.trans (sum_prod_type _)
 
 /-- A sum over matrices with columns `N ⊕ n` is a double sum over the two blocks of columns. -/
-lemma sum_eq_sum_fromCols (f : Matrix a (N ⊕ n) R → ℂ) :
+lemma sum_eq_sum_fromCols {M : Type*} [AddCommMonoid M] (f : Matrix a (N ⊕ n) R → M) :
     ∑ w : Matrix a (N ⊕ n) R, f w = ∑ z : Matrix a n R, ∑ y : Matrix a N R, f (fromCols y z) := by
   have h_bij : Bijective fun w : Matrix a N R × Matrix a n R ↦ fromCols w.1 w.2 :=
     ⟨fromCols_inj.uncurry, fun w ↦ ⟨(w.toCols₁, w.toCols₂), w.fromCols_toCols⟩⟩
   exact (h_bij.sum_comp f).symm.trans (sum_prod_type_right _)
 
 /-- A sum over `(N ⊕ n) × (a ⊕ b)` matrices is a fourfold sum over the blocks. -/
-lemma sum_eq_sum_fromBlocks (f : Matrix (N ⊕ n) (a ⊕ b) R → ℂ) :
+lemma sum_eq_sum_fromBlocks {M : Type*} [AddCommMonoid M] (f : Matrix (N ⊕ n) (a ⊕ b) R → M) :
     ∑ w : Matrix (N ⊕ n) (a ⊕ b) R, f w =
       ∑ B : Matrix N b R, ∑ A : Matrix N a R, ∑ D : Matrix n b R, ∑ C : Matrix n a R,
         f (fromBlocks A B C D) := by
@@ -140,8 +140,8 @@ lemma star_nextDatum [DecidableEq R] (p : Matrix n a R → ℂ) :
 
 /-- If `f g = χ (det g) v` for all invertible `g`, the sum of `χ⁻¹ (det u) f u` over all square
 matrices `u` is `v` times the order of the general linear group. -/
-lemma sum_inv_det_mul_eq_card_mul [DecidableEq R] (χ : MulChar R ℂ) {f : Matrix a a R → ℂ} {v : ℂ}
-    (hf : ∀ g : GL a R, f g.val = χ g.val.det * v) :
+lemma sum_inv_det_mul_eq_card_mul [DecidableEq R] {K : Type*} [Field K] (χ : MulChar R K)
+    {f : Matrix a a R → K} {v : K} (hf : ∀ g : GL a R, f g.val = χ g.val.det * v) :
     ∑ u : Matrix a a R, χ⁻¹ u.det * f u = Fintype.card (GL a R) * v := by
   have h_ne (g : GL a R) : χ g.val.det ≠ 0 := ((isUnits_det_units g).map χ).ne_zero
   calc _ = ∑ g : GL a R, χ⁻¹ g.val.det * f g.val := by
@@ -152,14 +152,18 @@ lemma sum_inv_det_mul_eq_card_mul [DecidableEq R] (χ : MulChar R ℂ) {f : Matr
 
 /-! ### Consequences of the square law -/
 
+namespace SquareLaw
+
+variable [DecidableEq R] {χ : MulChar R ℂ} {c : ℂ}
+
 /-- The square law at a point. The hypothesis `hL` says that `L (k x) = χ (det k) L x` and
 `L' (y k) = χ (det k) L' y` for invertible `k`, and that `∑ Ψ L' = c ∑ Φ L` for all matched `Φ`,
 `Ψ`: they vanish off the rows `a` of `γ⁻¹`, resp. the columns `b` of `γ`, for invertible `γ`, and
 there `Φ` is `χ (det γ)` times `Ψ`. Then for an `a × b` matrix `w`, the value of `L'` at `(1; -w)`
 times `#GL b R` is `c` times the value of `L` at `(w 1)` times `#GL a R`; the index set `b ⊕ a` of
 these two block matrices is identified with `n` by `σ`. -/
-lemma SquareLaw.card_mul_apply_fromRows_eq [DecidableEq R] {χ : MulChar R ℂ} {σ : b ⊕ a ≃ n} {c : ℂ}
-    {L : Matrix a n R → ℂ} {L' : Matrix n b R → ℂ} (hL : SquareLaw χ σ c L L') (w : Matrix a b R) :
+lemma card_mul_apply_fromRows_eq {σ : b ⊕ a ≃ n} {L : Matrix a n R → ℂ} {L' : Matrix n b R → ℂ}
+    (hL : SquareLaw χ σ c L L') (w : Matrix a b R) :
     Fintype.card (GL b R) * L' ((fromRows 1 (-w)).submatrix σ.symm id) =
       c * (Fintype.card (GL a R) * L ((fromCols w 1).submatrix id σ.symm)) := by
   -- Apply the law to the matched functions `χ⁻¹(det x₂) δ(x₂⁻¹ x₁)` and `χ⁻¹(det y₁) δ(-y₂ y₁⁻¹)`,
@@ -191,8 +195,7 @@ whenever `Φ`, `Ψ` vanish off the rows `n ⊕ b` of `γ⁻¹`, resp. the column
 `(1; 0)` of `a` in `a ⊕ b`, and `L` at the inclusion matrix of `n` in `n ⊕ b` placed left of `x`.
 Then `#GL a R` times the sum of `L'` weighted by `p y` is `c` times `#GL (n ⊕ b) R` times the sum of
 `L` weighted by `nextDatum p x`. -/
-lemma SquareLaw.sum_eq_nextDatum [DecidableEq R] {χ : MulChar R ℂ} {c : ℂ}
-    {L : Matrix (n ⊕ b) (n ⊕ a ⊕ b) R → ℂ} {L' : Matrix (n ⊕ a ⊕ b) a R → ℂ}
+lemma sum_eq_nextDatum {L : Matrix (n ⊕ b) (n ⊕ a ⊕ b) R → ℂ} {L' : Matrix (n ⊕ a ⊕ b) a R → ℂ}
     (hL : SquareLaw χ (swapFirstTwo : a ⊕ n ⊕ b ≃ n ⊕ a ⊕ b) c L L') (p : Matrix n a R → ℂ) :
     Fintype.card (GL a R) * ∑ y : Matrix n a R, p y * L' (fromRows y (inclMatrix R Sum.inl)) =
       c * Fintype.card (GL (n ⊕ b) R) *
@@ -223,6 +226,8 @@ lemma SquareLaw.sum_eq_nextDatum [DecidableEq R] {χ : MulChar R ℂ} {c : ℂ}
         exact sum_congr rfl fun s _ ↦ by
           linear_combination p (-η) / card (Matrix n b R) * h_shear η s
 
+end SquareLaw
+
 /-! ### The matched function of a function, and blocks of invertible matrices -/
 
 /-- The embedding `g ↦ g ⊕ 1` of `GL b R` in `GL n R`, in the order of the basis given by `e`. -/
@@ -240,25 +245,6 @@ def matchOf (χ : MulChar R ℂ) (e : b ⊕ a ≃ n) (Ψ : Matrix n b R → ℂ)
   extend (invLastRows e) (fun γ : GL n R ↦ χ γ.val.det * Ψ (firstCols e γ)) 0
 
 variable {χ : MulChar R ℂ} {e : b ⊕ a ≃ n} {Φ Φ' : Matrix a n R → ℂ} {Ψ : Matrix n b R → ℂ}
-
-omit [Fintype R] [DecidableEq a] in
-/-- If the rows `a` of `γ⁻¹` and `γ'⁻¹` agree, then the columns `b` of `γ'` are those of `γ`
-multiplied on the right by an invertible `h` with `det γ' = det γ * det h`. -/
-lemma exists_firstCols_eq_mul_of_invLastRows_eq {γ γ' : GL n R}
-    (h_eq : invLastRows e γ = invLastRows e γ') :
-    ∃ h : GL b R, firstCols e γ' = firstCols e γ * h.val ∧ γ'.val.det = γ.val.det * h.val.det := by
-  have h_cols : firstCols e γ * (invFirstRows e γ * firstCols e γ') = firstCols e γ' :=
-    firstCols_mul_invFirstRows_mul e γ (by rw [h_eq, invLastRows_mul_firstCols])
-  let h : GL b R := .mk'' (invFirstRows e γ * firstCols e γ') <|
-    isUnit_det_of_left_inverse (B := invFirstRows e γ' * firstCols e γ) <| by
-      rw [Matrix.mul_assoc, h_cols, invFirstRows_mul_firstCols]
-  refine ⟨h, h_cols.symm, ?_⟩
-  let d : R := ((fromRows (invFirstRows e γ) (invLastRows e γ)).submatrix e.symm id).det
-  have h_one : d * γ.val.det = 1 := by
-    rw [det_fromRows_invLastRows, invFirstRows_mul_firstCols, det_one]
-  have h_mixed : d * γ'.val.det = h.val.det := by
-    simp only [d, h, h_eq, det_fromRows_invLastRows, GeneralLinearGroup.val_mk'']
-  linear_combination γ.val.det * h_mixed - γ'.val.det * h_one
 
 omit [DecidableEq a] [Fintype R] in
 /-- If `Ψ` vanishes off the matrices `firstCols e γ` (the columns `b` of an invertible `γ`) and
@@ -303,18 +289,14 @@ lemma _root_.New.AreMatched.translate
     (h_matched : AreMatched (⊤ : Subring R) e χ Φ Ψ) (c : ℂ) (g : GL n R) :
     AreMatched (⊤ : Subring R) e χ (fun x : Matrix a n R ↦ c * χ g.val.det * Φ (x * g.val))
       fun y : Matrix n b R ↦ c * Ψ (g⁻¹.val * y) := by
-  have h_rows (k γ : GL n R) : invLastRows e γ * k.val = invLastRows e (k⁻¹ * γ) := by
-    simp [← ext_iff, Matrix.mul_apply]
-  have h_cols (k γ : GL n R) : k.val * firstCols e γ = firstCols e (k * γ) := by
-    simp [← ext_iff, Matrix.mul_apply]
   have h_mem_top (γ : GL n R) : γ ∈ intGL n (⊤ : Subring R) := by simp [mem_intGL]
   refine ⟨fun x h_ne ↦ ?_, fun y h_ne ↦ ?_, fun γ _ ↦ ?_⟩
   · obtain ⟨γ, -, hγ⟩ := h_matched.supp_left (x * g.val) (right_ne_zero_of_mul h_ne)
-    exact ⟨g * γ, h_mem_top _, by simpa [← hγ] using h_rows g⁻¹ γ⟩
+    exact ⟨g * γ, h_mem_top _, by simpa [← hγ] using invLastRows_mul e g⁻¹ γ⟩
   · obtain ⟨γ, -, hγ⟩ := h_matched.supp_right (g⁻¹.val * y) (right_ne_zero_of_mul h_ne)
-    exact ⟨g * γ, h_mem_top _, by simp [← h_cols, ← hγ]⟩
+    exact ⟨g * γ, h_mem_top _, by simp [← mul_firstCols, ← hγ]⟩
   · have h_det : γ.val.det = g.val.det * (g⁻¹ * γ).val.det := by simp [← det_mul]
-    rw [h_rows, h_cols, h_matched.apply_eq _ (h_mem_top _), h_det, map_mul]
+    rw [invLastRows_mul, mul_firstCols, h_matched.apply_eq _ (h_mem_top _), h_det, map_mul]
     ring
 
 omit [Fintype N] [DecidableEq a] in
@@ -348,11 +330,11 @@ lemma hasLeftInv_toCols_of_hasLeftInv_toRows (e : b ⊕ a ≃ N ⊕ n) (k : GL (
   -- (`hasLeftInv_submatrix_invLastRows`).
   refine ⟨fun ⟨L, hL⟩ ↦ ?_, fun ⟨L, hL⟩ ↦ ?_⟩
   · have h_ext : fromCols L (0 : Matrix b n R) * firstCols e k = 1 := by
-      simpa [← ext_iff, Matrix.mul_apply] using hL
+      rw [← fromRows_toRows (firstCols e k), fromCols_mul_fromRows, Matrix.zero_mul, add_zero, hL]
     have h_zero : (fromCols L (0 : Matrix b n R)).submatrix id Sum.inr = 0 := toCols₂_fromCols L 0
     exact hasLeftInv_submatrix_invLastRows k h_ext Sum.inr_injective h_zero
   · have h_ext : fromCols (0 : Matrix b N R) L * firstCols e k = 1 := by
-      simpa [← ext_iff, Matrix.mul_apply] using hL
+      rw [← fromRows_toRows (firstCols e k), fromCols_mul_fromRows, Matrix.zero_mul, zero_add, hL]
     have h_zero : (fromCols (0 : Matrix b N R) L).submatrix id Sum.inl = 0 := toCols₁_fromCols 0 L
     exact hasLeftInv_submatrix_invLastRows k h_ext Sum.inl_injective h_zero
 

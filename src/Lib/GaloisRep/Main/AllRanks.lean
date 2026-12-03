@@ -21,7 +21,6 @@ import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Limit.TraceLimit
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # Isotypic spaces of eigenforms and attached Galois representations in every positive rank
@@ -57,7 +56,11 @@ Frobenii `s` at places `w` (`New.mostFrobenii`).
 These replace base change to `GL_n` (Labesse), Galois representations with local–global
 compatibility (Shin, Chenevier–Harris, Barnet-Lamb–Gee–Geraghty–Taylor) and the local Langlands
 correspondence. Local polynomials kill but need not be characteristic. No Weil–Deligne
-representation is built.
+representation is built. For Chenevier–Harris: G. Chenevier, M. Harris, Construction of
+automorphic Galois representations, II, Cambridge J. Math. 1 (2013) 53–73, Thm 3.2.3
+(pp. 66–67); there for GL_n over a CM field, with local–global compatibility at places not above ℓ
+only up to Frobenius semisimplification and the partial order ≺ (part (a′), Remark 4.3); full
+compatibility is due to Caraiani.
 
 Plan. `Lib.Shimura`: models of signature `(1, n - 1)`, the congruence relation and, for odd `n`,
 eigenvalues of forms with a cuspidal type in cohomology. `Lib.Cohomology`: base change, fixed point
@@ -144,7 +147,7 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
     -torsionOrder E * ((-e v).toNat + (if v = Classical.ofNonempty then i.val else 0))
   -- An integral `u` with `u ū = 1` is a root of unity, so `u ^ torsionOrder E = 1`.
   have h_exists (i : Fin 2) : ∃ μ : AutChar E, μ.HasWeight (c i) fun _ : FinPlace E ↦ 1 := by
-    refine exists_hasWeight_of_prod_eq_one (S := ∅) (fun _ _ ↦ rfl) fun u hu ↦ ?_
+    refine exists_hasWeight_of_prod_eq_one (S := ∅) (fun _ _ ↦ rfl) fun u _ ↦ ?_
     have hu_root : (u : E) ^ torsionOrder E = 1 := by simp_all [pow_torsionOrder_eq_one]
     simp [c, _root_.zpow_mul, ← map_pow, hu_root]
   choose μ hμ using h_exists
@@ -154,12 +157,11 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
   -- Comparing arguments in `h_val`, the quotient `μ 0 / μ 1` is trivial at `u = ϖ / star ϖ`.
   let u : unitary (𝔸 E) := divStar (locFullIdele w (uniformizer w))
   -- The value of the base change of `μ i` at `ϖ` is the value of `μ i` at `u`.
-  have h_base (i : Fin 2) :
-      (AutChar.baseChange (μ i)).val (finIdeleIncl (locIdele w (uniformizer w))) = (μ i).val u :=
-    rfl
+  have h_base (i : Fin 2) : (μ i).baseChange.atUniformizer w = (μ i).val u := rfl
   have h_val_u : ((μ 0).val u : ℂ) = (μ 1).val u := by
-    simpa [h_base, heckeCoeff, HasWeight.toAlgebraic, HeckeChar.finPart, abs_of_nonneg,
-      Real.sqrt_eq_zero', Circle.norm_coe, zpow_ne_zero, (zero_lt_one.trans w.one_lt_q).ne'] using
+    simp only [AlgHeckeChar.character, HasWeight.heckeCoeff_toAlgebraic, h_base] at h_val
+    simpa [HeckeChar.atUniformizer, HeckeChar.finPart, abs_of_nonneg, Real.sqrt_eq_zero',
+      Circle.norm_coe, zpow_ne_zero, (zero_lt_one.trans w.one_lt_q).ne'] using
       congrArg (fun a : ℂ ↦ a / ‖a‖) h_val
   have h_triv : (μ 0 * (μ 1)⁻¹).val u = 1 := mul_inv_eq_one.mpr (Circle.ext h_val_u)
   -- There are `n > 0` and `γ` with `u ^ n * γ` a unit at all finite places; the `n`-th power of the
@@ -179,15 +181,16 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
   simpa [u, coe_divStar, locFullIdele, hw, ← map_inv, hγ_val, hn_pos.ne'] using h_unit w
 
 /-- Let `r` be continuous with non-degenerate trace form, and let its trace be that of `ρ` minus the
-traces of the one-dimensional representations `χ l`. Let `ρ` and every `χ l` be continuous and
+traces of the representations `χ l`. Let `ρ` and every `χ l` be continuous and
 unramified or crystalline at `A`, with jumps `J + ∑ l, j l` for `ρ` and `j l` for `χ l`. Then `r` is
 unramified or crystalline at `A` and has the jumps `J`. Moreover, every polynomial `P` that kills
 `s` at `A` for `ρ` and for every `χ l` kills it for `r` (`PolyKillsAt`: `P(r s) = 0` if ℓ is a unit
 at `A`, and otherwise `P` kills the Weil pairs of `s` along each local datum at `A`). -/
 lemma New.GaloisRep.isGoodAt_hasJumpsAt_of_trace_eq_sub {ℓ : ℕ} {E n m T : Type} [ThePrime ℓ]
-    [PadicIso ℓ]
-    [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
-    [Fintype T] {r : GalRep ℓ E n} {ρ : GalRep ℓ E m} {χ : T → GalRep ℓ E (Fin 1)}
+    [PadicIso ℓ] [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
+    [Fintype m] [DecidableEq m] [Fintype T] {nχ : T → Type}
+    [∀ l, Fintype (nχ l)] [∀ l, DecidableEq (nχ l)]
+    {r : GalRep ℓ E n} {ρ : GalRep ℓ E m} {χ : (l : T) → GalRep ℓ E (nχ l)}
     {A : ClosurePlace} {J : (E →+* ℂ) → Multiset ℤ} {j : T → (E →+* ℂ) → Multiset ℤ}
     (hr : Continuous r) (hr_nondeg : IsTraceNondeg r)
     (htr : ∀ g : Gal(Ω/E), (r g).val.trace = (ρ g).val.trace - ∑ l : T, (χ l g).val.trace)
@@ -198,26 +201,19 @@ lemma New.GaloisRep.isGoodAt_hasJumpsAt_of_trace_eq_sub {ℓ : ℕ} {E n m T : T
     ∀ (s : Gal(Ω/E)) (P : (PadicAlgCl ℓ)[X]), PolyKillsAt ρ A s P →
       (∀ l : T, PolyKillsAt (χ l) A s P) → PolyKillsAt r A s P := by
   -- Regard the trace subtraction as a finite linear combination in `IsTraceLimit`.
-  -- The coefficients are `1` for `ρ` and `-1` for the characters. The filter `pure ()`
+  -- The coefficients are `1` for `ρ` and `-1` for the `χ l`. The filter `pure ()`
   -- makes convergence an equality; the limit representation is already given, not constructed.
   let a : Option T → PadicAlgCl ℓ := Option.elim' 1 (-1)
   let σ : Option T → Period.PadicRep Gal(Ω/E) ℓ := Option.elim' ⟨ρ⟩ fun l ↦ ⟨χ l⟩
   have hσ_jumps : ∀ i : Option T, HasJumpsAt (σ i).rep A (Option.elim' (J + ∑ l : T, j l) j i) :=
     Option.forall.mpr ⟨hρ_jumps, hχ_jumps⟩
   have h_limit : IsTraceLimit r A (pure ()) (fun _ ↦ a) fun _ ↦ σ :=
-    { continuous_limit := hr
-      isTraceNondeg := hr_nondeg
-      continuous_approx := fun _ ↦ Option.forall.mpr ⟨hρ_cont, hχ_cont⟩
-      isGoodAt_approx := fun _ ↦ Option.forall.mpr ⟨hρ_good, hχ_good⟩
-      finite_or_hasJumpsAt := .inl inferInstance
-      tendstoUniformly_trace := by simp +instances [tendstoUniformly_iff, htr, a, σ] }
+    .of_trace_eq_sum hr hr_nondeg (Option.forall.mpr ⟨hρ_cont, hχ_cont⟩)
+      (Option.forall.mpr ⟨hρ_good, hχ_good⟩) (by simp +instances [htr, a, σ, sub_eq_add_neg])
   refine ⟨h_limit.isGoodAt, h_limit.jumpsRelAt (fun _ ↦ hσ_jumps) ?_, fun s P hρ_kill hχ_kill ↦ ?_⟩
   · -- The count of a jump in `J` is its count in `J + ∑ l, j l` minus its counts in the `j l`.
     simp +contextual [eq_comm, Multiset.count_sum', a]
-  · -- All members of the family are killed by the same polynomial `P`.
-    refine h_limit.polyKillsAt (n := P.natDegree + 1) (Q := fun _ _ ↦ P) (Nat.lt_add_one _)
-      (fun _ _ ↦ Nat.lt_add_one _) (fun _ ↦ Option.forall.mpr ⟨hρ_kill, hχ_kill⟩) fun d ↦ ?_
-    simp +instances [tendstoUniformly_iff, htr, mul_sub, mul_sum, a, σ]
+  · exact h_limit.polyKillsAt_of_forall fun _ ↦ Option.forall.mpr ⟨hρ_kill, hχ_kill⟩
 
 /-- If `P` and `Q` kill `s` for `r` at `A`, so does `P + Q`. -/
 private lemma New.GaloisRep.PolyKillsAt.add {ℓ : ℕ} {E n : Type} [ThePrime ℓ] [Field E]
@@ -260,12 +256,7 @@ lemma New.GaloisRep.Attached.tendsto_trace_sub {ℓ : ℕ} {E n m T : Type} [The
       (mostFrobeniiAt E g) (nhds ((ρ g).val.trace - ∑ l : T, (ψ l g).val)) := by
   -- `tr ρ g` is minus the coefficient of degree `card m - 1` of `det (X - ρ g)`, the limit of that
   -- coefficient of `P w * ∏ l, (X - c l w)`; this coefficient is additive for monic products.
-  rw [trace_eq_neg_charpoly_coeff]
   let R (w : FinPlace E) : ℂ[X] := ∏ l : T, (X - C (c l w))
-  have h_charpoly : Tendsto
-      (fun y : FrobeniusDatum E ↦ ιℓ ((P y.place * R y.place).coeff (card m - 1)))
-      (mostFrobeniiAt E g) (nhds ((ρ g).val.charpoly.coeff (card m - 1))) :=
-    hρ.tendsto_charpoly_coeff g (card m - 1)
   have h_chars : Tendsto (fun y : FrobeniusDatum E ↦ ∑ l : T, (ψ l y.frob).val)
       (mostFrobeniiAt E g) (nhds (∑ l : T, (ψ l g).val)) :=
     tendsto_mostFrobeniiAt fun g : Gal(Ω/E) ↦ ∑ l : T, (ψ l g).val
@@ -280,7 +271,7 @@ lemma New.GaloisRep.Attached.tendsto_trace_sub {ℓ : ℕ} {E n m T : Type} [The
     simpa [R, hy_val, ↓prod_X_sub_C_nextCoeff, nextCoeff, hy_monic.monic.natDegree_mul,
       hy_monic.natDegree_eq, hcard, monic_prod_X_sub_C, sub_eq_iff_eq_add'] using
       congrArg (fun z : ℂ ↦ -ιℓ z) h_next
-  exact (h_charpoly.neg.sub h_chars).congr' (mem_inf_of_left h_coeff)
+  exact ((hρ.tendsto_trace g).sub h_chars).congr' (mem_inf_of_left h_coeff)
 
 /-- Let `ρ` be attached to `P * R`, where at most Frobenii `ιℓ (R w)` is `∏ l, (X - ψ l s)`, with
 `s` the Frobenius element and `ψ l` continuous characters. A representation `r` with
@@ -347,8 +338,7 @@ lemma New.GaloisRep.Attached.exists_attached_of_mul_prod {ℓ : ℕ} {E n m T : 
   · filter_upwards [hψ_val] with y hy_val
     simp [hy_val, Polynomial.map_prod]
   · -- The trace of `r` is the same limit.
-    rw [trace_eq_neg_charpoly_coeff]
-    exact tendsto_nhds_unique (hr.tendsto_charpoly_coeff g (Fintype.card n - 1)).neg (htrace g i)
+    exact tendsto_nhds_unique (hr.tendsto_trace g) (htrace g i)
 
 /-- Let `σ` be attached to `Q` and let `ν` be a continuous character. Suppose that at most Frobenii
 `ν` takes the value `ιℓ (z w)`, `Q w` is monic of degree `card m`, and `Q w` with its roots
@@ -620,26 +610,30 @@ def Isotypic : Type :=
 variable {V κ} {S : Finset (FinPlace E)} {a : V.forms κ →ₗ[ℂ] V.forms κ} {f : V.forms κ}
   {v w : FinPlace E} {t : ℕ → ℂ} (x : Isotypic V κ)
 
+namespace Isotypic
+
 /-- An isotypic space `x` is cut out by some system `t` of Hecke eigenvalues: a form lies in `x`
 exactly when it lies in `eigenformsAt V κ w (t w)` at all but finitely many places `w`. -/
-lemma Isotypic.exists_heckeEigenvalues :
+lemma exists_heckeEigenvalues :
     ∃ t : FinPlace E → ℕ → ℂ, ∀ f : V.forms κ,
       f ∈ x.val ↔ ∀ᶠ w : FinPlace E in cofinite, f ∈ eigenformsAt V κ w (t w) :=
   x.prop
 
 /-- A chosen system of Hecke eigenvalues, one sequence for each finite place, whose isotypic
 space is x (`Isotypic.exists_heckeEigenvalues`). -/
-abbrev Isotypic.heckeEigenvalues : FinPlace E → ℕ → ℂ := x.exists_heckeEigenvalues.choose
+abbrev heckeEigenvalues : FinPlace E → ℕ → ℂ := x.exists_heckeEigenvalues.choose
 
 /-- The Hecke polynomial `heckePoly w.q (card n)` of the chosen eigenvalues of the isotypic space x
 at w. -/
-abbrev Isotypic.heckePolyAt (w : FinPlace E) : Polynomial ℂ :=
+abbrev heckePolyAt (w : FinPlace E) : Polynomial ℂ :=
   heckePoly w.q (card n) (x.heckeEigenvalues w)
 
 /-- A chosen representation `Gal(Ω/E) → GL_n(ℚ̄_ℓ)` attached to the Hecke polynomials of the
 isotypic space x; arbitrary if none exists. -/
-def Isotypic.galRep [Algebra E Ω] : Gal(Ω/E) →* GL n (PadicAlgCl ℓ) :=
+def galRep [Algebra E Ω] : Gal(Ω/E) →* GL n (PadicAlgCl ℓ) :=
   Classical.epsilon (Attached (n := n) x.heckePolyAt)
+
+end Isotypic
 
 end
 
@@ -707,7 +701,7 @@ lemma Isotypic.map_mem (ha : a ∈ localGroupAlgebra v) (hf : f ∈ x.val) : a f
     exact (LinearMap.congr_fun (commute_of_mem_localGroupAlgebra ha hg_off).eq f).symm
   -- hence it keeps the vectors fixed by `maxCompactAt n w` and the eigenspaces of the `T_{w,j}`
   refine mem_eigenformsAt_iff.mpr fun hw_split ↦ ?_
-  obtain ⟨hf_sph, hf_eig⟩ := mem_eigenformsAt_iff.mp hfw hw_split
+  obtain ⟨_, hf_eig⟩ := mem_eigenformsAt_iff.mp hfw hw_split
   refine ⟨?_, fun j ↦ ?_⟩
   · -- `maxCompactAt n w` is supported at `w`, so its elements commute with `a` on `f`
     simp_all [← h_comm]
@@ -746,11 +740,13 @@ lemma exists_isotypic_of_isSphericalOff {P : FinPlace E → Polynomial ℂ}
 
 /-! ### Independence and the attached Galois representation -/
 
+namespace Isotypic
+
 /-- Let `s` be a set of isotypic subspaces of `V.forms κ`, where an isotypic subspace is one given
 by a system of Hecke eigenvalues at all finite places: it consists of the forms that are eigenforms
 with those eigenvalues at all but finitely many places. Then these subspaces are independent, so
 their sum is direct. -/
-lemma Isotypic.iSupIndep_val {s : Set (Isotypic V κ)} : iSupIndep fun x : s ↦ x.val.val := by
+lemma iSupIndep_val {s : Set (Isotypic V κ)} : iSupIndep fun x : s ↦ x.val.val := by
   -- Let a finite sum of forms `φ x ∈ x` vanish. At almost all places every `φ x` is an eigenform
   -- with the eigenvalues chosen for `x`. The joint eigenspaces of the Hecke operators at these
   -- places are independent, and the eigenvalues at these places determine `x`.
@@ -789,7 +785,7 @@ lemma Isotypic.iSupIndep_val {s : Set (Isotypic V κ)} : iSupIndep fun x : s ↦
 
 /-- If some representation is attached to the Hecke polynomials of the isotypic space `x`, then
 the chosen `x.galRep` is attached to them. -/
-lemma Isotypic.attached_galRep_of_exists [Algebra E Ω]
+lemma attached_galRep_of_exists [Algebra E Ω]
     (h_exists : ∃ r : GalRep ℓ E n, Attached x.heckePolyAt r) :
     Attached x.heckePolyAt x.galRep :=
   Classical.epsilon_spec h_exists
@@ -797,7 +793,7 @@ lemma Isotypic.attached_galRep_of_exists [Algebra E Ω]
 /-- If the isotypic space `x` on the standard definite space `V` holds a form `f ≠ 0`, then some
 Galois representation is attached to the Hecke polynomials of `x`. Here `Ω` is the algebraic
 closure of `ℚ`, an `E`-algebra, and a representation is a homomorphism `Gal(Ω/E) → GL_n(ℚ̄_ℓ)`. -/
-lemma Isotypic.exists_attached [Algebra E Ω] [Nonempty n] [V.IsStd] [WeilData E] (hf : f ∈ x.val)
+lemma exists_attached [Algebra E Ω] [Nonempty n] [V.IsStd] [WeilData E] (hf : f ∈ x.val)
     (hf_ne : f ≠ 0) : ∃ r : GalRep ℓ E n, Attached x.heckePolyAt r := by
   -- `V` is the standard space and `f` an eigenform on it, so `sphericalCompat_std` gives an
   -- attached representation; its existence clause does not depend on the place, so any place
@@ -807,9 +803,11 @@ lemma Isotypic.exists_attached [Algebra E Ω] [Nonempty n] [V.IsStd] [WeilData E
 
 /-- If the isotypic space `x` on the standard definite space `V` holds a form `f ≠ 0`, then
 `x.galRep` is attached to its Hecke polynomials. -/
-lemma Isotypic.attached_galRep [Algebra E Ω] [Nonempty n] [V.IsStd] [WeilData E] (hf : f ∈ x.val)
+lemma attached_galRep [Algebra E Ω] [Nonempty n] [V.IsStd] [WeilData E] (hf : f ∈ x.val)
     (hf_ne : f ≠ 0) : Attached x.heckePolyAt x.galRep :=
-  attached_galRep_of_exists (Isotypic.exists_attached hf hf_ne)
+  attached_galRep_of_exists (exists_attached hf hf_ne)
+
+end Isotypic
 
 end New.Patching
 
