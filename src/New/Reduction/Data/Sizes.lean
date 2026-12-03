@@ -184,6 +184,6 @@ discriminant, and `log b = D.logB`. -/
 lemma log_M_mul_rootDisc_mem_Icc :
     log (D.M * D.rootDisc / (2 * π)) ∈ Icc (19 * D.logB) (23 * D.logB) :=
   log_mul_div_two_pi_mem_Icc D.le_of_hasLogBound D.M_mem_Icc
-    ⟨one_le_rootDiscr D.E, D.le_of_hasLogBound⟩
+    ⟨TauCeti.NumberField.one_le_rootDiscr D.E, D.le_of_hasLogBound⟩
 
 end New.Data

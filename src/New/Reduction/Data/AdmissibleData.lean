@@ -297,7 +297,7 @@ open Real Module
 discriminant of `K` lies between `1` and `c`. -/
 lemma rootDiscr_mem_Icc {K : Type*} [Field K] [NumberField K] {c : ℕ} (hc : c ≠ 0)
     (h_mem : (c : 𝓞 K) ∈ differentIdeal ℤ (𝓞 K)) : rootDiscr K ∈ Icc (1 : ℝ) c := by
-  refine ⟨one_le_rootDiscr K, ?_⟩
+  refine ⟨TauCeti.NumberField.one_le_rootDiscr K, ?_⟩
   -- the norm of the different is `|discr K|`, and it divides the norm `c ^ [K : ℚ]` of `c`
   have h_dvd : (discr K).natAbs ∣ c ^ finrank ℚ K := by
     rw [← absNorm_differentIdeal K (𝓞 K), ← RingOfIntegers.rank, ← Ideal.absNorm_span_natCast]
