@@ -102,9 +102,8 @@ open NumberField Space in
 (κ, e), through its components at the infinite places and `New.conjWeylRep`. A component acts
 through its entrywise conjugate, which for signs all 1 is its inverse transpose. -/
 @[simps! -isSimp apply]
-def Space.weightRep {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
-    (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ) {s : n → ℤˣ}
-    (V : Space E n s) : Representation ℂ (U V.J) (WeylIndex n κ → ℂ) :=
+def Space.weightRep {E : Type} [Field E] [CMType E] (κ : InfinitePlace E → ℕ → ℕ)
+    (e : InfinitePlace E → ℤ) (V : Space E n s) : Representation ℂ (U V.J) (WeylIndex n κ → ℂ) :=
   (conjWeylRep κ e).comp ((MonoidHom.fst (InfinitePlace E → USign s) (Gf E n)).comp V.ratEmbed)
 
 /-! ### Highest vector and Harish-Chandra parameter -/
