@@ -552,39 +552,32 @@ open Limits CommAlgCat Quotient Subfunctor ShortComplex
 omit [ι.Full] [ι.Faithful] [HasCoveringPoints ι] in
 /-- Let `ι` be any functor from `C` to `A`-algebras, and let `X` be a separated functor on
 `A`-algebras, meaning that for any two points of X(B) there is an ideal J of B such that a map φ :
-B → B' makes them equal exactly when φ kills J. Let `y` be a point of `X` over `B` and `η : B ⟶ T`.
-Then the fibre powers (`New.Variety.cech`, `m + 1` factors) of the composite h_T → h_B → X, given by
-`η` and `y`, are affinely covered relative to `ι`: each is separated and has a single point over
-some `A`-algebra from which every point over every `ι c` is obtained by some map
-(`New.Variety.IsAffinelyCovered`). -/
-lemma isAffinelyCovered_cech {X : CommAlg A ⥤ Type 1} (hX : IsSeparatedFunctor X) {T B : CommAlg A}
-    (η : B ⟶ T) (y : X.obj B) (m : ℕ) :
-    IsAffinelyCovered ι (cech (reprMap η ≫ pointMap y) m) := by
+B → B' makes them equal exactly when φ kills J. For a map `p : h_T ⟶ X`, its `(m + 1)`-fold fibre
+power is affinely covered relative to `ι`. Quotient the tensor power of `T` by the ideals equating
+each later image with the first to obtain a single tuple covering the fibre power. -/
+lemma isAffinelyCovered_cech {X : CommAlg A ⥤ Type 1} (hX : IsSeparatedFunctor X) {T : CommAlg A}
+    (p : reprBy T ⟶ X) (m : ℕ) : IsAffinelyCovered ι (cech p m) := by
   constructor
   · -- two tuples agree exactly where the differences of their coordinates vanish
     refine ⟨fun _ x x' ↦ ⟨⨆ (i) (a), span {(x.val i).down.hom a - (x'.val i).down.hom a}, ?_⟩⟩
-    simp +instances [cech, funext_iff, reprFunctor, ConcreteCategory.hom_ext_iff, sub_eq_zero]
-  -- On the tensor power of `T`, with coprojections `e i`, the images of `y` along `e i` and `e j`
-  -- become equal exactly when an ideal `J i j` is killed, because `X` is separated.
+    simp +instances [cech, funext_iff, reprBy, reprFunctor, ConcreteCategory.hom_ext_iff,
+      sub_eq_zero]
   let e : Fin (m + 1) → (T ⟶ ∐ fun _ ↦ T) := Sigma.ι fun _ ↦ T
-  choose J hJ_raw using fun i j ↦ hX.exists_ideal _ (X.map (η ≫ e i) y) (X.map (η ≫ e j) y)
-  have hJ : ∀ (i j : Fin (m + 1)) (B' : CommAlg A) (φ : (∐ fun _ ↦ T) ⟶ B'),
-      X.map (η ≫ Sigma.ι (fun _ ↦ T) i ≫ φ) y = X.map (η ≫ Sigma.ι (fun _ ↦ T) j ≫ φ) y ↔
-        J i j ≤ RingHom.ker φ.hom := by
-    simpa [e, ← X.map_comp_apply, -Functor.map_comp] using hJ_raw
-  -- so the universal tuple over the quotient by all `J i j` lies in the fibre power
-  let π : (∐ fun _ : Fin (m + 1) ↦ T) ⟶ of A ((↑(∐ fun _ ↦ T) : Type) ⧸ iSup (uncurry J)) :=
-    ofHom (mkₐ A (iSup J.uncurry))
-  refine ⟨_, ⟨fun i ↦ ⟨e i ≫ π⟩, fun i j ↦ ?_⟩, fun d x ↦ ?_⟩
-  · exact (hJ i j _ π).mpr ((le_iSup J.uncurry (i, j)).trans mk_ker.ge)
-  -- and every point `x` of the fibre power kills all `J i j`, so it factors through the quotient
+  choose J hJ using fun i : Fin m ↦ hX.exists_ideal _ (p.app _ ⟨e i.succ⟩) (p.app _ ⟨e 0⟩)
+  have eq_iff_ker {S : CommAlg A} (φ : (∐ fun _ : Fin (m + 1) ↦ T) ⟶ S) (i : Fin m) :
+      p.app S ⟨e i.succ ≫ φ⟩ = p.app S ⟨e 0 ≫ φ⟩ ↔ J i ≤ RingHom.ker φ.hom := by
+    have natural (j : Fin (m + 1)) : p.app S ⟨e j ≫ φ⟩ = X.map φ (p.app _ ⟨e j⟩) :=
+      NatTrans.naturality_apply p φ ⟨e j⟩
+    simpa only [natural] using hJ i S φ
+  let π : (∐ fun _ : Fin (m + 1) ↦ T) ⟶ of A ((↑(∐ fun _ ↦ T) : Type) ⧸ iSup J) :=
+    ofHom (mkₐ A (iSup J))
+  have eq_first (i : Fin (m + 1)) : p.app _ ⟨e i ≫ π⟩ = p.app _ ⟨e 0 ≫ π⟩ :=
+    Fin.cases rfl (fun j ↦ (eq_iff_ker π j).2 ((le_iSup J j).trans mk_ker.ge)) i
+  refine ⟨_, ⟨fun i ↦ ⟨e i ≫ π⟩, fun i j ↦ (eq_first i).trans (eq_first j).symm⟩, fun d x ↦ ?_⟩
+  -- A compatible tuple kills every defining ideal and factors through the quotient.
   let σ : (∐ fun _ ↦ T) ⟶ ι.obj d := Limits.Sigma.desc fun i : Fin (m + 1) ↦ (x.val i).down
-  have h_agree (i j : Fin (m + 1)) :
-      X.map (η ≫ Sigma.ι (fun _ ↦ T) i ≫ σ) y = X.map (η ≫ Sigma.ι (fun _ ↦ T) j ≫ σ) y := by
-    -- `using!`: the maps `pointMap y` and `reprMap η` unfold to `X.map` only by definition.
-    simpa [σ, -Functor.map_comp] using! x.prop i j
-  have h_kill : iSup J.uncurry ≤ RingHom.ker σ.hom :=
-    iSup_le fun ⟨i, j⟩ ↦ (hJ i j (ι.obj d) σ).mp (h_agree i j)
+  have h_kill : iSup J ≤ RingHom.ker σ.hom := iSup_le fun i ↦ (eq_iff_ker σ i).1 (by
+    simpa [e, σ] using! x.prop i.succ 0)
   -- coordinate `i` of the factored tuple is `Sigma.ι i ≫ σ`, which is `x.val i`
   exact ⟨⟨ofHom (liftₐ _ _ h_kill)⟩, Subtype.ext <| funext fun i ↦
     congrArg ULift.up (Sigma.ι_comp_desc (fun i ↦ (x.val i).down) i)⟩
@@ -627,7 +620,7 @@ lemma IsAffinelyCovered.devissage_bijective {M N : C ⥤ Ab → ℕ → Type _}
       h.isClosedClass.freeAb_of_bijective _ (pointMap_id_bijective_of_fullyFaithful ι c) (h_rep c)
     have h_range : BijectiveUpTo (f (freeAb.obj Q.toFunctor)) (r + 1) :=
       cech_descent_step _ h.toStepwiseFourLemma (allBijective_iff_forall_bijectiveUpTo.mp h_cover _)
-        fun m ↦ ih (isAffinelyCovered_cech hY_sep η y m)
+        fun m ↦ ih (isAffinelyCovered_cech hY_sep q m)
     -- pass along the isomorphism from the image, whose kernel is zero
     have h_ker : AllBijective (f (kernel (freeAb.map Q.ι))) :=
       h.isClosedClass.1 _ ((isZero_kernel_of_mono _).eq_of_src _ _)
