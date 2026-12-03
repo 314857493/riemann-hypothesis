@@ -127,6 +127,21 @@ lemma CoeffRing.exists_mem_iff (O : CoeffRing ℓ) :
   obtain ⟨_, K, rfl⟩ := O
   exact ⟨K, fun x ↦ Iff.rfl⟩
 
+/-- A coefficient ring is isomorphic, with the same norm, to the valuation ring of a finite
+Galois extension of `ℚ_[ℓ]`. -/
+theorem CoeffRing.exists_integerEquiv (O : CoeffRing ℓ) :
+    ∃ (K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ))
+      (e : O.val ≃+* (NormedField.valuation (K := K)).integer),
+      ∀ x : O.val, ‖(e x : K)‖ = ‖x.val‖ := by
+  obtain ⟨_, K, rfl⟩ := O
+  exact ⟨K, {
+    toFun x := ⟨⟨x.val, x.property.2⟩, x.property.1⟩
+    invFun y := ⟨y.val.val, y.property, y.val.property⟩
+    left_inv _ := rfl
+    right_inv _ := rfl
+    map_mul' _ _ := rfl
+    map_add' _ _ := rfl }, fun _ ↦ rfl⟩
+
 /-- The elements of a coefficient ring have norm at most 1. -/
 @[simp]
 lemma CoeffRing.norm_le_one (x : ↑O) : ‖x.val‖ ≤ 1 :=
@@ -159,16 +174,9 @@ instance : Module.Finite ℤ_[ℓ] O := by
 
 /-- In a coefficient ring, x divides y exactly when the norm of y is at most the norm of x. -/
 lemma CoeffRing.dvd_iff_norm_le (x y : ↑O) : x ∣ y ↔ ‖y.val‖ ≤ ‖x.val‖ := by
-  obtain ⟨K, hK⟩ := CoeffRing.exists_mem_iff O
-  refine ⟨?_, fun h_le ↦ ?_⟩
-  · rintro ⟨c, rfl⟩
-    simp [mul_le_of_le_one_right, norm_le_one]
-  · -- the quotient `y / x` has norm at most `1` and lies in the field `K`
-    have h_mem (z : ↑O) : z.val ∈ K.toIntermediateField := ((hK z).mp z.prop).2
-    have h_norm : ‖y.val / x.val‖ ≤ 1 := by simpa using div_le_one_of_le₀ h_le (norm_nonneg _)
-    have h_quot : y.val / x.val ∈ O.val := (hK _).mpr ⟨h_norm, div_mem (h_mem y) (h_mem x)⟩
-    have h_zero (hx : x.val = 0) : y.val = 0 := by simpa [hx] using h_le
-    exact ⟨⟨y.val / x.val, h_quot⟩, Subtype.ext (mul_div_cancel_of_imp' h_zero).symm⟩
+  obtain ⟨K, e, hnorm⟩ := O.exists_integerEquiv
+  rw [← map_dvd_iff e, ← hnorm x, ← hnorm y]
+  exact (Valuation.integer.integers _).dvd_iff_le
 
 /-- In a coefficient ring `O`, an element `x` is a unit if and only if
 `‖x.val‖ = 1`. -/
@@ -179,8 +187,9 @@ lemma CoeffRing.isUnit_iff_norm_eq_one (x : ↑O) : IsUnit x ↔ ‖x.val‖ = 1
 Noetherian valuation ring, and it is not a field. -/
 instance : DVR O :=
   have : IsNoetherianRing O := .of_finite ℤ_[ℓ] O
-  have h_total (x y : ↑O) : x ∣ y ∨ y ∣ x := by simp [CoeffRing.dvd_iff_norm_le, le_total]
-  have : ValuationRing O := ValuationRing.iff_dvd_total.2 ⟨h_total⟩
+  have : ValuationRing O := by
+    obtain ⟨_, e, _⟩ := O.exists_integerEquiv
+    exact e.symm.surjective.valuationRing e.symm.toRingHom
   -- the maximal ideal of `O` lies over that of `ℤ_[ℓ]`, which is not zero
   { not_a_field' := Ideal.ne_bot_of_liesOver_of_ne_bot (not_a_field ℤ_[ℓ]) _ }
 
