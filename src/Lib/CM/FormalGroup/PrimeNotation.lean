@@ -5,6 +5,7 @@ public import TauCeti.Analysis.Normed.Ring.Ultra
 public import Lib.General.Algebra.AdicCompletion
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 import TauCeti.Data.Nat.GCD
+import TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import Lib.General.NumberTheory.PadicLimitsValuation
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -267,28 +268,21 @@ lemma hasSum_gammaPrime (d p : ℕ) [Fact d.Prime] [Fact p.Prime] :
     HasSum
       (fun e : ℕ ↦ if e ∈ positivePartnerExponents d p then piPrimeValuation d p / p ^ e else 0)
       (gammaPrime d p) := by
-  -- With `χ = chiK d p`, the `e`-th term is `(p⁻¹ ^ e - (χ / p) ^ e) / 2`: half the difference
-  -- of two geometric series.
-  have hp : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
-  have h_inv : |(p : ℝ)⁻¹| < 1 := by simp [inv_lt_one_of_one_lt₀ hp]
-  have h_quot : |(chiK d p / p : ℝ)| < 1 := by
-    obtain ⟨-, hχ⟩ | ⟨-, hχ | hχ⟩ := chiK_cases d p <;>
-      simp [hχ, neg_div, inv_lt_one_of_one_lt₀ hp]
-  have h_term (e : ℕ) :
-      (if e ∈ positivePartnerExponents d p then piPrimeValuation d p / p ^ e else 0) =
-        ((p : ℝ)⁻¹ ^ e - (chiK d p / p) ^ e) / 2 := by
-    rw [← zero_div ((p : ℝ) ^ e), ← ite_div, ← one_sub_chiK_pow_div_two, div_pow, inv_pow]
-    ring
-  have h_value : gammaPrime d p = ((1 - (p : ℝ)⁻¹)⁻¹ - (1 - chiK d p / p : ℝ)⁻¹) / 2 := by
-    obtain ⟨rfl, h_zero⟩ | ⟨-, h_split | h_inert⟩ := chiK_cases d p
-    · rw [gammaPrime_self, h_zero]
-      grind
-    · simp [gammaPrime_of_split h_split, h_split]
-    · rw [gammaPrime_of_inert h_inert, h_inert]
-      grind
-  simp only [h_term, h_value]
-  exact ((hasSum_geometric_of_abs_lt_one h_inv).sub
-    (hasSum_geometric_of_abs_lt_one h_quot)).div_const 2
+  have h_partners : TauCeti.ComplexMultiplication.positivePartnerExponents d p =
+      positivePartnerExponents d p := by
+    ext e
+    simp [mem_positivePartnerExponents, mem_partnerExponents, chiK_eq_legendreSym, and_comm]
+  have h_gamma : TauCeti.ComplexMultiplication.gammaPrime d p = gammaPrime d p := by
+    rw [TauCeti.ComplexMultiplication.gammaPrime_def, TauCeti.ComplexMultiplication.rhoPrime_def,
+      TauCeti.ComplexMultiplication.piPrimeValuation_def,
+      TauCeti.ComplexMultiplication.primeNorm_def]
+    simp [gammaPrime, varpiValuation, piPrimeValuation, primeNorm, chiK_eq_legendreSym]
+  -- Pass from the sum over the subtype of positive partners to the indicator on ℕ.
+  have h_sum := (hasSum_subtype_iff_indicator
+    (f := fun e : ℕ ↦ TauCeti.ComplexMultiplication.piPrimeValuation d p / (p : ℝ) ^ e)).1
+    (TauCeti.ComplexMultiplication.hasSum_gammaPrime (d := d) (p := p))
+  rw [h_partners, h_gamma, TauCeti.ComplexMultiplication.piPrimeValuation_def] at h_sum
+  exact h_sum.congr_fun fun e ↦ by simp [Set.indicator, piPrimeValuation]
 
 /-- For primes `d` and `p` and a real number `c`, the sum of `c p⁻ᵉ` over
 `e ∈ I_p = positivePartnerExponents d p` is `c γ_p / v(π_p)`, where `γ_p = gammaPrime d p` and
