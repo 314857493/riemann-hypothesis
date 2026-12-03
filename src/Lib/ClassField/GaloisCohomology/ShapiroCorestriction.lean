@@ -334,6 +334,29 @@ lemma resH2_subgroupOf_eq_zero_symm {U V : Subgroup Γ} {α : M.H2} :
     rfl
   rw [h_comp, h_zero, map_zero]
 
+/-- In a finite group `G`, let `K` be a subgroup of prime-power order `l ^ n` for a prime `l`
+dividing the index `K.index`. Then `K` lies as a normal subgroup of relative index `l` in a
+subgroup `L` of `G` of order `l ^ (n + 1)`. -/
+private lemma exists_subgroup_card_pow_succ_normal {G : Type*} [Group G] [Finite G] {l n : ℕ}
+    (hl : l.Prime) {K : Subgroup G} (hK : Nat.card K = l ^ n) (hdvd : l ∣ K.index) :
+    ∃ L : Subgroup G,
+      Nat.card L = l ^ (n + 1) ∧ K ≤ L ∧ K.relIndex L = l ∧ (K.subgroupOf L).Normal := by
+  have pow_dvd : l ^ (n + 1) ∣ Nat.card G :=
+    calc l ^ (n + 1) = Nat.card K * l := by rw [pow_succ, hK]
+      _ ∣ Nat.card K * K.index := mul_dvd_mul_left (Nat.card K) hdvd
+      _ = Nat.card G := K.card_mul_index
+  obtain ⟨L, card_L, K_le⟩ : ∃ L : Subgroup G, Nat.card L = l ^ (n + 1) ∧ K ≤ L :=
+    Sylow.exists_subgroup_card_pow_succ (hp := ⟨hl⟩) pow_dvd hK
+  -- Indices multiply along `⊥ ≤ K ≤ L`: `l ^ n * [L : K] = l ^ (n + 1)`.
+  have index_eq : K.relIndex L = l :=
+    TauCeti.index_eq_of_natCard_eq_mul (pow_pos hl.pos n)
+      ((Nat.card_congr (subgroupOfEquivOfLe K_le).toEquiv).trans hK)
+      (card_L.trans (pow_succ l n))
+  have h_minFac : l = (Nat.card L).minFac := by simp [card_L, hl.pow_minFac]
+  have hK_normal : (K.subgroupOf L).Normal :=
+    normal_of_index_eq_minFac_card (index_eq.trans h_minFac)
+  exact ⟨L, card_L, K_le, index_eq, hK_normal⟩
+
 /-- Let `S ≤ H²(Γ, M)`, and let `α` vanish on an open normal subgroup `W`. Suppose that for
 all open `W ≤ V ≤ U` with `V` normal of prime index in `U`: if `α - s` vanishes on `V` for
 some `s ∈ S`, then `α - s'` vanishes on `U` for some `s' ∈ S`. Then `α ∈ S`. -/
@@ -370,22 +393,12 @@ lemma mem_of_prime_step (S : AddSubgroup M.H2) {α : M.H2} {W : OpenSubgroup Γ}
     calc K.index • mk' S α = mk' S (UK.index • (α - s)) := by
           rw [map_nsmul, map_sub, hs_zero, sub_zero, h_index]
       _ = 0 := by rw [index_smul_eq_zero_of_resH2 UK hK_dies, map_zero]
-  have pow_dvd : l ^ (n + 1) ∣ Nat.card (Γ ⧸ W.toSubgroup) :=
-    calc l ^ (n + 1) = Nat.card K * l := by rw [pow_succ, card_K]
-      _ ∣ Nat.card K * K.index :=
-        mul_dvd_mul_left (Nat.card K) (l_dvd.trans (addOrderOf_dvd_of_nsmul_eq_zero index_kills))
-      _ = Nat.card (Γ ⧸ W.toSubgroup) := K.card_mul_index
-  obtain ⟨L, card_L, K_le⟩ : ∃ L : Subgroup (Γ ⧸ W.toSubgroup), Nat.card L = l ^ (n + 1) ∧ K ≤ L :=
-    Sylow.exists_subgroup_card_pow_succ (hp := ⟨l_prime⟩) pow_dvd card_K
-  -- Indices multiply along `⊥ ≤ K ≤ L`: `l ^ n * [L : K] = l ^ (n + 1)`.
-  have index_eq : K.relIndex L = l :=
-    TauCeti.index_eq_of_natCard_eq_mul (pow_pos l_prime.pos n)
-      ((Nat.card_congr (subgroupOfEquivOfLe K_le).toEquiv).trans card_K)
-      (card_L.trans (pow_succ l n))
+  obtain ⟨L, card_L, K_le, index_eq, hK_normal⟩ :
+      ∃ L : Subgroup (Γ ⧸ W.toSubgroup),
+        Nat.card L = l ^ (n + 1) ∧ K ≤ L ∧ K.relIndex L = l ∧ (K.subgroupOf L).Normal :=
+    exists_subgroup_card_pow_succ_normal l_prime card_K
+      (l_dvd.trans (addOrderOf_dvd_of_nsmul_eq_zero index_kills))
   -- `K` is normal of index `l` in `L`, so `h_step` lifts the vanishing to `L`, against maximality.
-  have h_minFac : l = (Nat.card L).minFac := by simp [card_L, l_prime.pow_minFac]
-  have hK_normal : (K.subgroupOf L).Normal :=
-    normal_of_index_eq_minFac_card (index_eq.trans h_minFac)
   let U : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) L, comap_open⟩
   let V : OpenSubgroup U.toSubgroup :=
     ⟨(comap (mk' W.toSubgroup) K).subgroupOf U, subgroupOf_isOpen _ _ comap_open⟩

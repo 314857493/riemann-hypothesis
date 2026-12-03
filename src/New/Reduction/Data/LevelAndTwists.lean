@@ -49,15 +49,17 @@ Notions from other files:
 
 noncomputable section
 
+namespace New.Data
+
+variable {P : Parameters} (D : Data P)
+
 /-! ## Bounds for the weights κ and κ_j -/
 
 section Weights
 
 open Real Set
 
-namespace New.Data
-
-variable {P : Parameters} (D : Data P) {j : ℕ} (σ : D.Φ)
+variable {j : ℕ} (σ : D.Φ)
 
 /-- The weight `κ = D.weight σ` of an infinite place `σ : D.Φ` of the field `E = D.E` satisfies
 `a / x₁ ≤ κ ≤ a / x`, where `x ≤ x₁ ≤ b` are the scales of the data and `a = x b`. -/
@@ -149,11 +151,7 @@ lemma log_liftWeight_le {j : ℕ} (hj : j ≤ 2 * D.m) (σ : D.Φ) :
     log (D.liftWeight j σ) ≤ log (D.weight σ) + D.x⁻¹ :=
   D.log_shiftedWeight_le (by omega) σ
 
-end New.Data
-
 end Weights
-
-namespace New.Data
 
 /-!
 ## The row parameter, the level N, twists and the characters of the lifts
@@ -165,8 +163,6 @@ sizes are recorded here as instances.
 section Level
 
 open NumberField Set Nat WeilData Parameters
-
-variable {P : Parameters} (D : Data P)
 
 /-- The row parameter `(k/2 - 1, k/2 - 2, …; -κ_{1/2}, -κ_{3/2}, …)` at the infinite place `v` of
 `E`, the sequence from which the Harish-Chandra parameters at `v` of the unitary groups in the chain
@@ -210,9 +206,6 @@ instance {u : Bool} : D.HasLogBound u (P.bigOmega D.towerExp) (if u then 0 else 
     have h_sum : 0 ≤ ∑ w ∈ primitiveRoots P.q₀ ℂ,
         |Real.log ‖(Polynomial.cyclotomic P.q₀ ℂ).derivative.eval w‖| :=
       Finset.sum_nonneg fun w _ ↦ abs_nonneg _
-    have h_const : (0 : ℝ) ≤ P.vacuumBoundConst := P.vacuumBoundConst.cast_nonneg
-    have h_q₀ : (0 : ℝ) ≤ P.q₀ := P.q₀.cast_nonneg
-    have h_d : (0 : ℝ) ≤ P.d := P.d.cast_nonneg
     have h_le : |chowlaSelbergConst P.d| + 6 ≤ P.constantBound := by
       rw [constantBound]
       linarith
@@ -375,8 +368,6 @@ end Level
 /-! ## Powers of tame characters and m-fold twists -/
 
 section MFoldTwists
-
-variable {P : Parameters} (D : Data P)
 
 /-- For a tame character ϑ and a natural number n, the tame character ϑⁿ, with the same set Q and
 tame part `ϑ.tamePart ^ n`. -/

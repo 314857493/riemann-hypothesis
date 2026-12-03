@@ -4,17 +4,17 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 import TauCeti.Analysis.Analytic.TaylorSeries
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Deriv.Second
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.Geometry.Manifold.Algebra.SMul
-import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Speed
 import Lib.General.Measure.IdempotentKernel
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
 # Circle means, Taylor series at zero, a power bound, and smooth matrix operations
@@ -52,13 +52,15 @@ an entire function is determined by its Taylor series at 0.
 
 section CircleMean
 
+namespace New
+
 open MeasureTheory Real AddCircle
 
 /-- Averaging over a probability space of measure preserving maps leaves the integral unchanged.
 Suppose `μ` is s-finite and the maps `T θ` preserve `μ` and are jointly measurable.
 If `f` is integrable and `g x` is the average of `f (T θ x)`, then `f` and `g` have the same
 integral. -/
-theorem New.integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [MeasurableSpace Ω]
+theorem integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [MeasurableSpace Ω]
     {μ : Measure G} [SFinite μ] {ν : Measure Ω} [IsProbabilityMeasure ν]
     {f g : G → ℂ} {T : Ω → G → G} (hT_meas : Measurable T.uncurry)
     (hT : ∀ θ : Ω, MeasurePreserving (T θ) μ μ) (hf : Integrable f μ)
@@ -73,21 +75,18 @@ theorem New.integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [
 
 /-- The mean value property: the mean over the unit circle of a function holomorphic on the closed
 unit disc is its value at the centre. -/
-theorem New.integral_comp_toCircle_eq_apply_zero {f : ℂ → ℂ}
+theorem integral_comp_toCircle_eq_apply_zero {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (Metric.closedBall 0 1)) :
     ∫ θ : UnitAddCircle, f θ.toCircle = f 0 := by
-  -- Mathlib's mean value property, with the period of the angle rescaled from `2π` to `1`.
   calc ∫ θ : UnitAddCircle, f θ.toCircle
-      = ∫ t in (0 : ℝ)..1, f (Circle.exp (2 * π * t)) := by
-        simp [← AddCircle.intervalIntegral_preimage 1 0, toCircle, -Circle.coe_exp]
-    _ = circleAverage f 0 1 := by
-        rw [intervalIntegral.integral_comp_mul_left (fun t : ℝ ↦ f (Circle.exp t)) (by positivity)]
-        simp [circleAverage, circleMap]
+      = circleAverage f 0 1 := by
+        simpa only [AddCircle.integral_haarAddCircle, inv_one, one_smul, Complex.ofReal_one,
+          one_mul, add_zero] using AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) f 0 1
     _ = f 0 := (hf.diffContOnCl_ball (by rw [abs_one])).circleAverage
 
 /-- Halving criterion: let `f` be a real function bounded above and `c ≥ 0`. If for every upper
 bound `M ≥ 0` of `f` each value is at most `M / 2` or at most `c`, then `f ≤ c`. -/
-lemma New.le_of_halving {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB : ∀ x : X, f x ≤ B) (hc : 0 ≤ c)
+lemma le_of_halving {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB : ∀ x : X, f x ≤ B) (hc : 0 ≤ c)
     (h_halve : ∀ M ≥ (0 : ℝ), (∀ x : X, f x ≤ M) → ∀ x : X, f x ≤ M / 2 ∨ f x ≤ c) (x : X) :
     f x ≤ c := by
   -- Let `s` be the supremum of `f`. Halving the bound `|s|` gives `s ≤ max (|s| / 2) c`, which
@@ -98,6 +97,8 @@ lemma New.le_of_halving {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB : ∀ x : X,
       (fun z ↦ (h_le_sup z).trans (le_abs_self _)) y) (le_max_of_le_right hc)
   have h_sup_le : iSup f ≤ c := by grind
   exact (h_le_sup x).trans h_sup_le
+
+end New
 
 end CircleMean
 
@@ -243,14 +244,9 @@ variable {X l m o : Type*}
 lemma exists_contDiff_eventuallyEq {Y : Type*} [FiniteDimensional ℝ X] [NormedAddCommGroup Y]
     [NormedSpace ℝ Y] {f : X → Y} {x : X} (hf : ContDiffAt ℝ ω f x) :
     ∃ g : X → Y, ContDiff ℝ ∞ g ∧ g =ᶠ[nhds x] f := by
-  -- Multiply `f` by a bump function supported in the neighbourhood of `x` where `f` is analytic.
-  have h_near : {y : X | ContDiffAt ℝ ω f y} ∈ nhds x := hf.eventually (by simp)
-  obtain ⟨b, -, (h_supp : tsupport b ⊆ {y : X | ContDiffAt ℝ ω f y})⟩ :=
-    (SmoothBumpFunction.nhds_basis_tsupport (I := modelWithCornersSelf ℝ X) x).mem_iff.1 h_near
-  refine ⟨fun y ↦ b y • f y, ?_, b.eventuallyEq_one.mono fun y (hy : b y = 1) ↦ by simp [hy]⟩
-  refine (contMDiff_of_tsupport fun y hy ↦ ?_).contDiff
-  have hf_y : ContDiffAt ℝ ω f y := h_supp (tsupport_smul_subset_left _ _ hy)
-  exact b.contMDiffAt.smul (hf_y.contMDiffAt.of_le le_top)
+  obtain ⟨s, hs, hfs⟩ := hf.contDiffOn (m := ∞) (by simp) (by simp)
+  obtain ⟨g, hg, _, hgf⟩ := hfs.exists_contDiff_eventuallyEq_of_finiteDimensional hs
+  exact ⟨g, hg, hgf⟩
 
 /-- Complex conjugation is smooth over `ℝ`, of every order `N`. -/
 @[fun_prop]

@@ -204,6 +204,16 @@ def toAlgebraic : AlgHeckeChar E :=
       congr 1
       simp +arith)
 
+omit hψ_w hψ_star in
+/-- At a chosen uniformiser, the algebraic Hecke character of `ν` has the base-change value
+times the inverse `k`-th power of the splitting character and the `(k - 2 * j)`-th power of
+`√q_w`. -/
+lemma heckeCoeff_toAlgebraic (v : FinPlace E) :
+    heckeCoeff (h.toAlgebraic k j).val.fst ∅ v =
+      ν.baseChange.atUniformizer v * (υ.atUniformizer v ^ k)⁻¹ *
+        (√v.q : ℂ) ^ (k - 2 * j) := by
+  simp [HeckeChar.atUniformizer, heckeCoeff, toAlgebraic]
+
 /-- The algebraic character made from `ν` is unramified at `w` if the tame part of `ν` is trivial at
 `w` and at `w̄` (the section hypotheses `hψ_w`, `hψ_star`). -/
 lemma charUnramifiedAt_toAlgebraic : CharUnramifiedAt (h.toAlgebraic k j).val.fst w := by
@@ -234,19 +244,21 @@ variable {E K₀ : Type _}
 open Polynomial GaloisRep Units Fintype Period
 
 /-- For the norm from `E` to `K₀`: `∏ s, s (N x) ^ n s = ∏ σ, σ x ^ n (σ|K₀)`, the products running
-over the complex embeddings of `K₀` and of `E`. -/
-lemma prod_norm_zpow [Algebra K₀ E] (x : E) (n : (K₀ →+* ℂ) → ℤ) :
-    ∏ s : K₀ →+* ℂ, s (Algebra.norm K₀ x) ^ n s =
-      ∏ σ : E →+* ℂ, σ x ^ n (σ.comp (algebraMap K₀ E)) := by
+over the embeddings of `K₀` and of `E` into an algebraically closed field `L` of characteristic
+zero. -/
+lemma prod_norm_zpow {L : Type*} [Field L] [CharZero L] [IsAlgClosed L] [Algebra K₀ E] (x : E)
+    (n : (K₀ →+* L) → ℤ) :
+    ∏ s : K₀ →+* L, s (Algebra.norm K₀ x) ^ n s =
+      ∏ σ : E →+* L, σ x ^ n (σ.comp (algebraMap K₀ E)) := by
   classical
   -- Group the `σ` by their restriction `s`; the norm is the product over the `σ` that extend `s`.
-  rw [← prod_fiberwise fun σ : E →+* ℂ ↦ σ.comp (algebraMap K₀ E)]
+  rw [← prod_fiberwise fun σ : E →+* L ↦ σ.comp (algebraMap K₀ E)]
   refine Finset.prod_congr rfl fun s _ ↦ ?_
-  let s_algebra : Algebra K₀ ℂ := s.toAlgebra
-  let extensions : {σ : E →+* ℂ // σ.comp (algebraMap K₀ E) = s} ≃ (E →ₐ[K₀] ℂ) :=
+  let s_algebra : Algebra K₀ L := s.toAlgebra
+  let extensions : {σ : E →+* L // σ.comp (algebraMap K₀ E) = s} ≃ (E →ₐ[K₀] L) :=
     { toFun σ := ⟨σ.val, RingHom.congr_fun σ.prop⟩
       invFun τ := ⟨τ, τ.comp_algebraMap⟩ }
-  rw [show s (Algebra.norm K₀ x) = ∏ τ : E →ₐ[K₀] ℂ, τ x from Algebra.norm_eq_prod_embeddings ..,
+  rw [show s (Algebra.norm K₀ x) = ∏ τ : E →ₐ[K₀] L, τ x from Algebra.norm_eq_prod_embeddings ..,
     ← Finset.prod_zpow]
   exact (prod_equiv extensions _ (fun τ ↦ τ x ^ n s)
     fun σ ↦ congrArg (fun t ↦ σ.val x ^ n t) σ.prop).symm

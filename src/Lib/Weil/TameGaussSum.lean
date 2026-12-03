@@ -174,6 +174,57 @@ private lemma gaussSum_mulShift_of_isPrimitiveMulChar {R : Type*} [CommRing R] [
       (by simpa [hu] using hc_ne_one), χ⁻¹.map_nonunit hb, zero_mul]
 
 open scoped Classical in
+/-- For a tame character `χ` (`hχ`) and continuous additive character `ψ` (`hψ_cont`) on a semilocal
+field `F` with integers `O` and uniformizer `ϖ`, suppose `φ` is an additive character of the
+residue ring `hχ.ResidueRing` satisfying `φ (hχ.reduction x) = ψ (ϖ⁻¹ * x)` on `O` (`hφψ`),
+`hχ.resChar` pulls back to `invOnUnits χ` on `O` (`hη`), and the Gauss sum of `φ.mulShift u` equals
+`hχ.resChar⁻¹ u` times that of `φ` (`h_gaussShift`). For any `t : F` with `ϖ * t ∈ O` (`ht`) such
+that the integral of `invOnUnits χ x * ψ (t * x)` over `O` is invariant under translation by
+elements of `O` (`h_shift`), averaging over representatives of `hχ.ResidueRing` evaluates that
+integral as `gaussSum hχ.resChar φ / card hχ.ResidueRing / invOnUnits χ (ϖ * t)`. -/
+private lemma integral_invOnUnits_mul_of_mem_O {χ : MulChar F ℂ} (hχ : TameLocalChar χ)
+    {ψ : AddChar F ℂ} (hψ_cont : Continuous ψ) {φ : AddChar hχ.ResidueRing ℂ}
+    (hφψ : ∀ x : (O : Subring F), φ (hχ.reduction x) = ψ (((ϖ⁻¹ : Fˣ) : F) * x))
+    (hη : ∀ x : (O : Subring F), invOnUnits χ x.val = hχ.resChar (hχ.reduction x))
+    (h_gaussShift : ∀ u : hχ.ResidueRing,
+      gaussSum hχ.resChar (φ.mulShift u) = hχ.resChar⁻¹ u * gaussSum hχ.resChar φ)
+    {t : F} (ht : (ϖ : Fˣ) * t ∈ O)
+    (h_shift : ∀ s ∈ (O : Subring F),
+      ∫ x in (O : Subring F), invOnUnits χ (s + x) * ψ (t * (s + x)) =
+        ∫ x in (O : Subring F), invOnUnits χ x * ψ (t * x)) :
+    ∫ x in (O : Subring F), invOnUnits χ x * ψ (t * x) =
+      gaussSum hχ.resChar φ / card hχ.ResidueRing / invOnUnits χ ((ϖ : Fˣ) * t) := by
+  have h_cont : Continuous (invOnUnits χ) := hχ.isLocallyConstant_invOnUnits.continuous
+  let Γ : ℂ := gaussSum hχ.resChar φ
+  let f (x : F) : ℂ := invOnUnits χ x * ψ (t * x)
+  let rep : hχ.ResidueRing → (O : Subring F) :=
+    Function.surjInv hχ.reduction_surjective_and_eq_zero_iff.1
+  let u : hχ.ResidueRing := hχ.reduction ⟨(ϖ : Fˣ) * t, ht⟩
+  -- on `O`, the function `f` factors through `ResidueRing`
+  have h_factor (z : (O : Subring F)) :
+      f z = hχ.resChar (hχ.reduction z) * φ (u * hχ.reduction z) := by
+    simp [f, u, hη, ← map_mul, hφψ, mul_assoc]
+  have h_sum (x : (O : Subring F)) : ∑ r, f (rep r + x) = hχ.resChar⁻¹ u * Γ := by
+    -- Translation by `reduction x` permutes the residue ring.
+    calc ∑ r, f (rep r + x) = gaussSum hχ.resChar (φ.mulShift u) :=
+          sum_equiv (.addRight (hχ.reduction x)) _ _ fun r ↦ by
+            simpa [gaussSum, rep, Function.surjInv_eq, AddChar.mulShift_apply]
+              using h_factor (rep r + x)
+      _ = hχ.resChar⁻¹ u * Γ := h_gaussShift u
+  have h_avg : (∫ x in (O : Subring F), f x) * card hχ.ResidueRing = hχ.resChar⁻¹ u * Γ := by
+    calc (∫ x in (O : Subring F), f x) * card hχ.ResidueRing
+      _ = ∑ r, ∫ x in (O : Subring F), f (rep r + x) := by
+        rw [mul_comm]
+        simp [f, h_shift]
+      _ = ∫ x in (O : Subring F), ∑ r, f (rep r + x) :=
+        (integral_finsetSum _ fun r _ ↦
+          ContinuousOn.integrableOn_compact isCompact_O (by fun_prop)).symm
+      _ = ∫ _ : F in (O : Subring F), hχ.resChar⁻¹ u * Γ :=
+        setIntegral_congr_fun isCompact_O.measurableSet fun x hx ↦ h_sum ⟨x, hx⟩
+      _ = hχ.resChar⁻¹ u * Γ := by simp [Set.univ_inter, volume_O, Measure.real]
+  simpa [u, hη ⟨_, ht⟩, MulChar.inv_apply_eq_inv', field] using h_avg
+
+open scoped Classical in
 /-- The local Gauss sum. Let `F` be semilocal, with Haar measure giving `O` volume one. Let `χ` be
 tame, that is, `χ⁻¹` on the units of `O` is the pullback of a primitive character of the finite
 residue ring `R = O / ϖ`, and let `ψ` be a continuous additive character of conductor `O`, so that
@@ -196,7 +247,6 @@ lemma exists_local_gauss_sum {χ : MulChar F ℂ} (hχ : TameLocalChar χ) {ψ :
   obtain ⟨φ, hφ_prim, hφψ⟩ := exists_primitive_residue_addChar
     hχ.reduction_surjective_and_eq_zero_iff hψ_cond
   obtain ⟨h_prim, hη⟩ := hχ.isPrimitive_resChar_and_invOnUnits_eq
-  have h_cont : Continuous (invOnUnits χ) := hχ.isLocallyConstant_invOnUnits.continuous
   let Γ : ℂ := gaussSum hχ.resChar φ
   have h_gaussShift := gaussSum_mulShift_of_isPrimitiveMulChar h_prim φ
   have h_norm : ‖Γ‖ ^ 2 = card hχ.ResidueRing := by
@@ -211,30 +261,7 @@ lemma exists_local_gauss_sum {χ : MulChar F ℂ} (hχ : TameLocalChar χ) {ψ :
       ∫ x in (O : Subring F), f (s + x) = ∫ x in (O : Subring F), f x :=
     setIntegral_add_left_eq_self_of_mem (M := O.toAddSubgroup) f hs
   by_cases ht : (ϖ : Fˣ) * t ∈ O
-  · let rep : hχ.ResidueRing → (O : Subring F) :=
-      Function.surjInv hχ.reduction_surjective_and_eq_zero_iff.1
-    let u : hχ.ResidueRing := hχ.reduction ⟨(ϖ : Fˣ) * t, ht⟩
-    -- on `O`, the function `f` factors through `ResidueRing`
-    have h_factor (z : (O : Subring F)) :
-        f z = hχ.resChar (hχ.reduction z) * φ (u * hχ.reduction z) := by
-      simp [f, u, hη, ← map_mul, hφψ, mul_assoc]
-    have h_sum (x : (O : Subring F)) : ∑ r, f (rep r + x) = hχ.resChar⁻¹ u * Γ := by
-      -- Translation by `reduction x` permutes the residue ring.
-      calc ∑ r, f (rep r + x) = gaussSum hχ.resChar (φ.mulShift u) :=
-            sum_equiv (.addRight (hχ.reduction x)) _ _ fun r ↦ by
-              simpa [gaussSum, rep, Function.surjInv_eq, AddChar.mulShift_apply]
-                using h_factor (rep r + x)
-        _ = hχ.resChar⁻¹ u * Γ := h_gaussShift u
-    have h_avg : (∫ x in (O : Subring F), f x) * card hχ.ResidueRing = hχ.resChar⁻¹ u * Γ := by
-      calc (∫ x in (O : Subring F), f x) * card hχ.ResidueRing
-        _ = ∑ r, ∫ x in (O : Subring F), f (rep r + x) := by simp [h_shift, mul_comm]
-        _ = ∫ x in (O : Subring F), ∑ r, f (rep r + x) :=
-          (integral_finsetSum _ fun r _ ↦
-            ContinuousOn.integrableOn_compact isCompact_O (by fun_prop)).symm
-        _ = ∫ _ : F in (O : Subring F), hχ.resChar⁻¹ u * Γ :=
-          setIntegral_congr_fun isCompact_O.measurableSet fun x hx ↦ h_sum ⟨x, hx⟩
-        _ = hχ.resChar⁻¹ u * Γ := by simp [Set.univ_inter, volume_O, Measure.real]
-    simpa [u, hη ⟨_, ht⟩, MulChar.inv_apply_eq_inv', field] using h_avg
+  · exact integral_invOnUnits_mul_of_mem_O hχ hψ_cont hφψ hη h_gaussShift ht h_shift
   · -- translating by `ϖ * s` multiplies the integral by `ψ (ϖ * t * s)`, which is not always `1`
     have h_zero : ∫ x in (O : Subring F), f x = 0 := by
       by_contra h_ne

@@ -183,7 +183,8 @@ open Filling NumberField FinitePlace MeasureTheory Valued Pi Pointwise Semilocal
 variable {E : Type} [Field E] [NumberField E] (S : Finset (FinPlace E))
 
 /-- The ring of finite adeles of `E` that are integral at every place outside `S`. -/
-def integralOff : Subring (𝔸f E) := ⨅ w ∉ S, (LocInt w).toSubring.comap (evalAt w)
+def integralOff : Subring (𝔸f E) :=
+  (IsDedekindDomain.FiniteAdeleRing.sIntegralAdeles (𝓞 E) E S).toSubring
 
 /-- The diagonal ring homomorphism from `E` to the product of the completions `E_w`, `w ∈ S`. -/
 abbrev ratToPlaces : E →+* LocProd S := (evalPlaces S).comp (algebraMap E (𝔸f E))
@@ -195,12 +196,12 @@ abbrev Filling.ratIntegralOff : Subring E := (integralOff S).comap (algebraMap E
 have valuation at most `1`. -/
 lemma mem_integralOff {x : 𝔸f E} :
     x ∈ integralOff S ↔ ∀ w : FinPlace E, w ∉ S → v (x w) ≤ 1 := by
-  simp [integralOff, IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers]
+  simp [integralOff, IsDedekindDomain.FiniteAdeleRing.mem_sIntegralAdeles,
+    IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers]
 
 /-- The subgroup `integralOff S` of finite adeles integral outside `S` is open. -/
 lemma isOpen_integralOff : IsOpen (integralOff S : Set (𝔸f E)) :=
-  AddSubgroup.isOpen_mono (H₁ := (Ô E).toAddSubgroup) (H₂ := (integralOff S).toAddSubgroup)
-    (fun _ hx ↦ (mem_integralOff S).2 fun w _ ↦ mem_Ô.1 hx w) isOpen_Ô
+  IsDedekindDomain.FiniteAdeleRing.isOpen_sIntegralAdeles (𝓞 E) E S
 
 /-- Extending `x : LocProd S` by zero lies in `integralOff S`. -/
 @[simp]
@@ -394,6 +395,12 @@ lemma star_mem_of_starStable [IsCMField E] [hS : S.StarStable] {w : FinPlace E} 
     star w ∈ S :=
   hS.out w hw
 
+variable {S} in
+/-- Conjugation preserves and reflects membership in a conjugation-stable set of places. -/
+lemma star_mem_iff_of_starStable [IsCMField E] [S.StarStable] {w : FinPlace E} :
+    star w ∈ S ↔ w ∈ S :=
+  ⟨fun hw ↦ by simpa using star_mem_of_starStable hw, star_mem_of_starStable⟩
+
 variable [IsCMField E] [S.StarStable]
 
 /-- The involution of `LocProd S`: the component of `star x` at `w` is the conjugate of the
@@ -415,7 +422,7 @@ lemma adeleOfLocal_star (x : LocProd S) : adeleOfLocal S (star x) = star (adeleO
   -- Write `x = evalPlaces S y`. The map `adeleOfLocal S ∘ evalPlaces S` multiplies by `idem S`,
   -- which `star` fixes because `S` is stable under `star`.
   have hS : star ⁻¹' (S : Set (FinPlace E)) = S :=
-    Set.ext fun w ↦ ⟨fun hw ↦ by simpa using star_mem_of_starStable hw, star_mem_of_starStable⟩
+    Set.ext fun _ ↦ star_mem_iff_of_starStable
   obtain ⟨y, rfl⟩ : ∃ y : 𝔸f E, evalPlaces S y = x := ⟨_, evalPlaces_adeleOfLocal S x⟩
   rw [star_evalPlaces, adeleOfLocal_evalPlaces, adeleOfLocal_evalPlaces, star_mul', star_idem, hS]
 

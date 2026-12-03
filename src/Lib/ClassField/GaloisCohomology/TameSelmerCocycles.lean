@@ -78,10 +78,15 @@ lemma mem_selmerModule_iff :
   change _ ∧ IsLocallyConstant c ↔ _
   simp [obeying, or_imp, forall_and, and_assoc]
 
+section SelmerMonotonicity
+
+variable (hc : c ∈ selmerModule ρ S L B) (hKL : K ⊆ L)
+include hc hKL
+
 /-- Let `c` lie in the Selmer module for the places `S` and the relations `L`. If `K ⊆ L` and `c`
 vanishes on the inertia groups above every place of `S` outside `T`, then `c` lies in the Selmer
 module for `T` and `K`. -/
-lemma mem_selmerModule_of_eq_zero_on_inertiaAbove (hc : c ∈ selmerModule ρ S L B) (hKL : K ⊆ L)
+lemma mem_selmerModule_of_eq_zero_on_inertiaAbove
     (h_unr : ∀ v : FinPlace E, v ∈ S \ T → ∀ g : Gal(Ω/E), g ∈ inertiaAbove {v} → c g = 0) :
     c ∈ selmerModule ρ T K B := by
   obtain ⟨h_cocycle, h_unr_compl, h_obey, h_locConst⟩ := mem_selmerModule_iff.1 hc
@@ -96,9 +101,11 @@ lemma mem_selmerModule_of_eq_zero_on_inertiaAbove (hc : c ∈ selmerModule ρ S 
 
 /-- The Selmer module grows when more places may ramify and fewer relations are imposed: a member
 for the places `S` and the relations `L` is a member for `T ⊇ S` and `K ⊆ L`. -/
-lemma mem_selmerModule_of_subset (hc : c ∈ selmerModule ρ S L B) (hKL : K ⊆ L) (hST : S ⊆ T) :
+lemma mem_selmerModule_of_subset (hST : S ⊆ T) :
     c ∈ selmerModule ρ T K B :=
   mem_selmerModule_of_eq_zero_on_inertiaAbove hc hKL fun _ ⟨hvS, hvT⟩ ↦ absurd (hST hvS) hvT
+
+end SelmerMonotonicity
 
 end SelmerMembership
 

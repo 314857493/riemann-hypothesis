@@ -258,8 +258,10 @@ instance : (volume (α := V × W)).IsAddHaarMeasure :=
 matrices over V is so for the sum of q over the entries, with exponent a n m. -/
 instance {m : Type} [Fintype m] :
     HasGaussianIntegral (V := Matrix m n V) (a * card n * card m) fun x : Matrix m n V ↦
-      ∑ i : m, ∑ j : n, q (x i j) :=
-  h_gauss.pi.pi
+      ∑ i : m, ∑ j : n, q (x i j) where
+  integral_exp_eq ht := by
+    rw [volume_matrix_eq_pi]
+    exact HasGaussianIntegral.integral_exp_eq (V := m → n → V) ht
 
 /-! ### The scalar circle, and volumes normalised by a Gaussian -/
 
@@ -398,6 +400,7 @@ def haarU : Measure (U J) :=
 /-- The measure space structure on U(J) whose `volume` is `New.haarU` J. -/
 instance measureSpaceU : MeasureSpace (U J) := ⟨haarU J⟩
 
+/-- The volume `volU j` of the unitary group `U(j)` is positive. -/
 @[simp]
 lemma volU_pos (j : ℕ) : 0 < volU j := by
   unfold volU
@@ -408,6 +411,7 @@ section
 variable {J J' y} [IsHermitianInvolution J']
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
+/-- The Cayley coordinate chart `cayleyChart J` is a measurable map. -/
 @[fun_prop]
 theorem measurable_cayleyChart : Measurable (cayleyChart J) := by
   suffices h : Measurable fun y : Matrix n n ℝ ↦ (cayleyChart J y : Matrix n n ℂ) by
@@ -416,6 +420,7 @@ theorem measurable_cayleyChart : Measurable (cayleyChart J) := by
   fun_prop
 
 omit [IsHermitianInvolution J] in
+/-- The denominator function `cayleyDenom J` of the Cayley chart is continuous. -/
 @[fun_prop]
 theorem continuous_cayleyDenom : Continuous (cayleyDenom J) := by fun_prop [cayleyDenom]
 
@@ -523,6 +528,30 @@ theorem lintegral_eq_cayleyChart (f : U J → ENNReal) :
         setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable _ (by measurability) _
           measurableSet_det_cayleyDenom_ne_zero (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)
 
+omit [IsHermitianInvolution J] in
+/-- Let `J'` be a hermitian involution with `bᴴ (ε J) b = J'`. Then the matrix
+`C = (cayleyDenom J y)⁻¹ * b` has `‖det C‖ ^ (2 N) * |ε| ^ (N N) = cayleyDensity J y`, where
+`N = card n`. -/
+private lemma norm_det_pow_mul_abs_pow_eq_cayleyDensity {b : GL n ℂ} {ε : ℝˣ}
+    (hb : (b : Matrix n n ℂ)ᴴ * ε • J * b = J') :
+    ‖((cayleyDenom J y)⁻¹ * (b : Matrix n n ℂ)).det‖ ^ (2 * card n) *
+        |(ε : ℝ)| ^ (card n * card n) = cayleyDensity J y := by
+  -- `J'` is an involution, so `|det J'| = 1`.
+  have h_detJ' : ‖J'.det‖ = 1 := by
+    simpa [← pow_two, pow_eq_one_iff_of_nonneg] using
+      congrArg (fun M ↦ ‖det M‖) (IsHermitianInvolution.mul_self (J := J'))
+  have h_gram : ‖(b : Matrix n n ℂ).det‖ ^ 2 * |(ε : ℝ)| ^ card n * ‖J.det‖ = 1 := by
+    rw [← h_detJ', ← hb]
+    simp [ε.smul_def, ← Complex.coe_smul]
+    ring
+  -- `h_gram` trades `|det b| ^ 2 |ε| ^ N` for `|det J|⁻¹`.
+  have h_base : ‖((cayleyDenom J y)⁻¹ * (b : Matrix n n ℂ)).det‖ ^ 2 * |(ε : ℝ)| ^ card n =
+      (‖J.det‖ * ‖(cayleyDenom J y).det‖ ^ 2)⁻¹ := by
+    rw [mul_inv, ← eq_inv_of_mul_eq_one_left h_gram]
+    simp [mul_pow]
+    ring
+  rw [pow_mul, pow_mul, ← mul_pow, h_base, inv_pow]
+
 /-- Let `J`, `J'` be hermitian involutions, `V` a finite-dimensional real normed space with
 coordinates `e : V ≃ Matrix n n ℝ`, and `y : V → Matrix n n ℝ` with derivative `L` at `p`. Write `S`
 for the skew-hermitian matrix with coordinates `y p` and `X = ½ J⁻¹ S`, and assume `det(1 − X) ≠ 0`.
@@ -543,14 +572,6 @@ theorem cayleyChart_jacobian (a b : GL n ℂ) (ε : ℝˣ)
   -- to `skewOfReal (ε • L v)`. By `abs_det_skew_congruence` such a congruence multiplies the
   -- absolute determinant by `|det C| ^ (2 n)`.
   obtain ⟨h_diff, h_log⟩ := logDerivU_cayleyChart h_det
-  -- `J'` is an involution, so `|det J'| = 1`.
-  have h_detJ' : ‖J'.det‖ = 1 := by
-    simpa [← pow_two, pow_eq_one_iff_of_nonneg] using
-      congrArg (fun M ↦ ‖det M‖) (IsHermitianInvolution.mul_self (J := J'))
-  have h_gram : ‖(b : Matrix n n ℂ).det‖ ^ 2 * |(ε : ℝ)| ^ card n * ‖J.det‖ = 1 := by
-    rw [← h_detJ', ← hb]
-    simp [ε.smul_def, ← Complex.coe_smul]
-    ring
   have h_deriv : HasFDerivAt (fun q : V ↦ (Φ q : Matrix n n ℂ)) _ p :=
     (((h_diff.hasFDerivAt.comp p hy).const_mul (a : Matrix n n ℂ)).mul_const'
       (b : Matrix n n ℂ)).congr_of_eventuallyEq h_near
@@ -579,26 +600,23 @@ theorem cayleyChart_jacobian (a b : GL n ℂ) (ε : ℝˣ)
   have h_smul : |(e.symm ∘ₗ (ε • L).toLinearMap).det| =
       |(ε : ℝ)| ^ (card n * card n) * |(e.symm ∘ₗ L.toLinearMap).det| := by
     simp [LinearMap.comp_smul, e.finrank_eq, Module.finrank_matrix, ε.smul_def]
-  -- `h_gram` trades `|det b| ^ 2 |ε| ^ n` for `|det J|⁻¹`.
-  have h_base :
-      ‖C.det‖ ^ 2 * |(ε : ℝ)| ^ card n = (‖J.det‖ * ‖(cayleyDenom J (y p)).det‖ ^ 2)⁻¹ := by
-    rw [mul_inv, ← eq_inv_of_mul_eq_one_left h_gram]
-    simp [C, mul_pow]
-    ring
-  have h_density :
-      ‖C.det‖ ^ (2 * card n) * |(ε : ℝ)| ^ (card n * card n) = cayleyDensity J (y p) := by
-    rw [pow_mul, pow_mul, ← mul_pow, h_base, inv_pow]
   refine ⟨h_deriv.differentiableAt, ?_⟩
-  rw [h_congr, abs_det_skew_congruence, h_smul, ← h_density]
+  rw [h_congr, abs_det_skew_congruence, h_smul,
+    ← norm_det_pow_mul_abs_pow_eq_cayleyDensity (y := y p) hb]
   ring
 
-theorem differentiableAtU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
+section CayleyChartLogDeriv
+
+variable (h_det : (cayleyDenom J y).det ≠ 0)
+include h_det
+
+theorem differentiableAtU_cayleyChart :
     DifferentiableAtU (cayleyChart J) y :=
   (logDerivU_cayleyChart h_det).1
 
 /-- On the domain of the Cayley chart g, the Jacobian of the form Jg⁻¹dg (`New.logDerivU`) in the
 coordinates `New.skewCoords` is the density `New.cayleyDensity`. -/
-theorem abs_det_skewCoords_comp_logDerivU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
+theorem abs_det_skewCoords_comp_logDerivU_cayleyChart :
     |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y := by
   obtain ⟨-, h_jac⟩ := cayleyChart_jacobian (Φ := cayleyChart J) (a := 1) (b := 1) (ε := 1)
     (by simp) (.refl ℝ (Matrix n n ℝ)) (hasFDerivAt_id y) h_det (by simp)
@@ -610,10 +628,12 @@ assume that `cayleyDenom J y` = 1 − X has nonzero determinant. Then the Cayley
 v ↦ `skewCoords`(Φ(y)ᴴ J dΦ_y(v)), which is the form Jg⁻¹dg pulled back by Φ = `cayleyChart J` and
 written in real coordinates, has absolute determinant `cayleyDensity J y` =
 (|det J| · |det(1 − X)|²)^(−N), where N = card n. -/
-theorem abs_det_logDerivU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
+theorem abs_det_logDerivU_cayleyChart :
     DifferentiableAtU (cayleyChart J) y ∧
     |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y :=
   ⟨differentiableAtU_cayleyChart h_det, abs_det_skewCoords_comp_logDerivU_cayleyChart h_det⟩
+
+end CayleyChartLogDeriv
 
 omit [IsHermitianInvolution J] in
 /-- If Φ from a real normed space V into U(J) is differentiable at p and c Φ(p) + 1 is invertible,
@@ -640,6 +660,27 @@ theorem ae_isUnit_circleScalar_mul_add_one (x : Matrix n n ℂ) :
   simpa [Algebra.smul_def, circleScalar, circleMap, add_comm, ← map_mul, Matrix.mul_add] using
     (circleScalar t : U J).val.isUnit.mul h_resolvent
 
+/-- Let `Φ` from `V` to `U(J)` be differentiable at each point of a measurable set `A`, and let `μ`
+be s-finite. For almost every real `t`, some measurable set `O` of full `μ`-measure in `A` consists
+of points `p ∈ A` at which `e^{it} Φ p + 1` is invertible. -/
+private lemma ae_exists_measurableSet_isUnit_circleScalar_mul_add_one [MeasurableSpace V]
+    [BorelSpace V] {μ : Measure V} [SFinite μ] {A : Set V} {Φ : V → U J}
+    (hA : MeasurableSet A) (hΦ_diff : ∀ p ∈ A, DifferentiableAtU Φ p) :
+    ∀ᵐ t : ℝ, ∃ O ∈ ae (μ.restrict A), MeasurableSet O ∧ ∀ p ∈ O, p ∈ A ∧
+      IsUnit (((circleScalar t : U J) : Matrix n n ℂ) * (Φ p : Matrix n n ℂ) + 1) := by
+  have hΦ_meas : AEMeasurable (fun p ↦ (Φ p : Matrix n n ℂ)) (μ.restrict A) :=
+    (continuousOn_of_forall_continuousAt fun p hp ↦ (hΦ_diff p hp).continuousAt).aemeasurable hA
+  -- Fubini for null sets, against the image of the measure on `A` in the space of matrices
+  have h_meas : MeasurableSet {z : Matrix n n ℂ × ℝ |
+      IsUnit (((circleScalar z.2 : U J) : Matrix n n ℂ) * z.1 + 1)} := by
+    simp only [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, circleScalar, U.val_of_coe]
+    exact (by fun_prop : Continuous _).isOpen_support.measurableSet
+  have h_swap : ∀ᵐ t, ∀ᵐ x ∂(μ.restrict A).map fun p ↦ (Φ p : Matrix n n ℂ),
+      IsUnit (((circleScalar t : U J) : Matrix n n ℂ) * x + 1) :=
+    (ae_ae_comm h_meas).1 (.of_forall ae_isUnit_circleScalar_mul_add_one)
+  filter_upwards [h_swap] with t ht
+  exact ((ae_restrict_mem hA).and (ae_of_ae_map hΦ_meas ht)).exists_measurable_mem
+
 /-- Change of variables for a parametrisation of part of U(J), J a hermitian involution. Let e be a
 measure preserving linear isomorphism from V to the real n×n matrices, A ⊆ V measurable and Φ :
 V → U(J) injective on A and differentiable at each p ∈ A. Let w p be the Jacobian of Φ at p ∈ A: the
@@ -659,21 +700,10 @@ theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V
   -- For almost every `t`, the points `circleScalar t * Φ p` lie in the Cayley chart for almost all
   -- `p ∈ A`. On a set `O` of such `p`, change variables by
   -- `Ψ p = cayleyChartInv (circleScalar t * Φ p)`.
-  have hΦ_meas : AEMeasurable (fun p ↦ (Φ p : Matrix n n ℂ)) (volume.restrict A) :=
-    (continuousOn_of_forall_continuousAt fun p hp ↦ (hΦ_diff p hp).continuousAt).aemeasurable hA
-  -- Fubini for null sets, against the image of the measure on `A` in the space of matrices
-  have h_meas : MeasurableSet {z : Matrix n n ℂ × ℝ |
-      IsUnit (((circleScalar z.2 : U J) : Matrix n n ℂ) * z.1 + 1)} := by
-    simp only [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, circleScalar, U.val_of_coe]
-    exact (by fun_prop : Continuous _).isOpen_support.measurableSet
-  have h_swap : ∀ᵐ t, ∀ᵐ x ∂(volume.restrict A).map fun p ↦ (Φ p : Matrix n n ℂ),
-      IsUnit (((circleScalar t : U J) : Matrix n n ℂ) * x + 1) :=
-    (ae_ae_comm h_meas).1 (.of_forall ae_isUnit_circleScalar_mul_add_one)
-  filter_upwards [h_swap] with t ht f
+  filter_upwards [ae_exists_measurableSet_isUnit_circleScalar_mul_add_one (μ := volume) hA
+    hΦ_diff] with t ht f
   set c : U J := circleScalar t
-  obtain ⟨O, hO_ae, hO_meas, hO⟩ : ∃ O ∈ ae (volume.restrict A), MeasurableSet O ∧
-      ∀ p ∈ O, p ∈ A ∧ IsUnit ((c : Matrix n n ℂ) * (Φ p : Matrix n n ℂ) + 1) :=
-    ((ae_restrict_mem hA).and (ae_of_ae_map hΦ_meas ht)).exists_measurable_mem
+  obtain ⟨O, hO_ae, hO_meas, hO⟩ := ht
   obtain ⟨hO_sub, hO_unit⟩ := forall₂_and.1 hO
   let Ψ (p : V) : Matrix n n ℝ := cayleyChartInv (c * Φ p)
   have h_chart (p : V) (hp : p ∈ O) :

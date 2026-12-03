@@ -107,7 +107,7 @@ lemma New.integral_quotMeasure_stages [T2Space H] {Z : Type*} [MeasurableSpace Z
   have h_dist :
       IdentDistrib F (fun p : Z × H ↦ F (i p.2 * T p.1)) (Γ.quotMeasure μ)
         (m.prod (Λ.quotMeasure ν)) :=
-    identDistrib_orbitMeasure_of_unfold (measurePreserving_count e.toEquiv) h_unfold hF
+    identDistrib_orbitMeasure_of_unfold e.toEquiv.measurePreserving_count h_unfold hF
       hT.measurable fun γ ↦ hF_inv γ γ.property
   have h_int := h_dist.integrable_snd hF_int
   exact ⟨h_int.integral_prod_left, h_dist.integral_eq.trans (integral_prod _ h_int)⟩
@@ -119,9 +119,10 @@ noncomputable def New.cosetMeasure (i : H →* G) : Measure G :=
   letI := compHom G i
   orbitMeasure ν μ
 
+variable [ν.IsMulRightInvariant]
+
 /-- For a closed embedding, the coset measure is s-finite and unfolds to Haar measure. -/
-private lemma New.cosetMeasure_unfold [ν.IsMulRightInvariant]
-    {i : H →* G} (hi : IsClosedEmbedding i) :
+private lemma New.cosetMeasure_unfold {i : H →* G} (hi : IsClosedEmbedding i) :
     SFinite (cosetMeasure μ ν i) ∧ MeasurePreserving (fun p : G × H ↦ i p.2 * p.1)
       ((cosetMeasure μ ν i).prod ν) μ := by
   let : MulAction H G := compHom G i
@@ -134,8 +135,7 @@ private lemma New.cosetMeasure_unfold [ν.IsMulRightInvariant]
 unimodular group `H`, and `F` measurable, left `i(Λ)`-invariant and integrable on `i(Λ) \ G`. Then
 (a) the integral of `a ↦ F (i a * g)` over `Λ \ H` is integrable in `g` on `i(H) \ G` and (b) its
 integral there is the integral of `F` over `i(Λ) \ G`. -/
-lemma New.integral_quotMeasure_eq_integral_cosetMeasure [T2Space H]
-    [ν.IsMulRightInvariant] {i : H →* G}
+lemma New.integral_quotMeasure_eq_integral_cosetMeasure [T2Space H] {i : H →* G}
     (hi : IsClosedEmbedding i) {F : G → V} (hF : Measurable F) (hF_inv : (Λ.map i).FixesLeft F)
     (hF_int : Integrable F ((Λ.map i).quotMeasure μ)) :
     Integrable (fun g : G ↦ ∫ a : H, F (i a * g) ∂Λ.quotMeasure ν) (cosetMeasure μ ν i) ∧
@@ -146,11 +146,18 @@ lemma New.integral_quotMeasure_eq_integral_cosetMeasure [T2Space H]
   exact integral_quotMeasure_stages Λ ν (T := fun g : G ↦ g) hi.injective h_unfold (hΓ := rfl) hF
     hF_inv hF_int
 
+namespace New
+
+section ZeroIntegral
+
+variable {i : H →* G} (hi : IsClosedEmbedding i)
+
+include hi
+
 /-- Let `i : H → G` be a closed embedding of a unimodular group and `ρ ≥ 0` a function on `G`,
 invariant under left translation by `i(H)`, integrable and with integral zero for the quotient
 measure `New.cosetMeasure` on `i(H) \ G`. Then `ρ` vanishes on a dense set. -/
-lemma New.dense_eq_zero_of_integral_cosetMeasure_eq_zero [ν.IsMulRightInvariant] {i : H →* G}
-    (hi : IsClosedEmbedding i) {ρ : G → ℝ} (hρ_nonneg : 0 ≤ ρ)
+lemma dense_eq_zero_of_integral_cosetMeasure_eq_zero {ρ : G → ℝ} (hρ_nonneg : 0 ≤ ρ)
     (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g) (hρ_int : Integrable ρ (cosetMeasure μ ν i))
     (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) : Dense {g : G | ρ g = 0} := by
   let : MulAction H G := compHom G i
@@ -162,10 +169,10 @@ lemma New.dense_eq_zero_of_integral_cosetMeasure_eq_zero [ν.IsMulRightInvariant
 /-- Let `i : H → G` be a closed embedding of a unimodular group and `ρ ≥ 0` a continuous function
 on `G`, invariant under left translation by `i(H)` and integrable for the quotient measure
 `New.cosetMeasure` on `i(H) \ G`. If its integral is zero, then `ρ = 0`. -/
-lemma New.eq_zero_of_integral_cosetMeasure_eq_zero [ν.IsMulRightInvariant] {i : H →* G}
-    (hi : IsClosedEmbedding i) {ρ : G → ℝ} (hρ_cont : Continuous ρ) (hρ_nonneg : 0 ≤ ρ)
-    (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g) (hρ_int : Integrable ρ (cosetMeasure μ ν i))
-    (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) : ρ = 0 :=
+lemma eq_zero_of_integral_cosetMeasure_eq_zero {ρ : G → ℝ} (hρ_cont : Continuous ρ)
+    (hρ_nonneg : 0 ≤ ρ) (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g)
+    (hρ_int : Integrable ρ (cosetMeasure μ ν i)) (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) :
+    ρ = 0 :=
   hρ_cont.ext_on (dense_eq_zero_of_integral_cosetMeasure_eq_zero μ ν hi hρ_nonneg hρ_inv hρ_int
     h_zero) continuous_zero fun _ hg ↦ hg
 
@@ -173,14 +180,19 @@ lemma New.eq_zero_of_integral_cosetMeasure_eq_zero [ν.IsMulRightInvariant] {i :
 left translation by `i(H)`, with nonnegative real part, integrable and with integral zero for the
 quotient measure `New.cosetMeasure` on `i(H) \ G`. Then the real part of `ρ` vanishes on a dense
 set. -/
-lemma New.dense_re_eq_zero_of_integral_cosetMeasure_eq_zero [ν.IsMulRightInvariant] {i : H →* G}
-    (hi : IsClosedEmbedding i) {ρ : G → ℂ} (hρ_nonneg : ∀ g : G, 0 ≤ (ρ g).re)
-    (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g) (hρ_int : Integrable ρ (cosetMeasure μ ν i))
-    (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) : Dense {g : G | (ρ g).re = 0} :=
+lemma dense_re_eq_zero_of_integral_cosetMeasure_eq_zero {ρ : G → ℂ}
+    (hρ_nonneg : ∀ g : G, 0 ≤ (ρ g).re) (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g)
+    (hρ_int : Integrable ρ (cosetMeasure μ ν i)) (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) :
+    Dense {g : G | (ρ g).re = 0} :=
   dense_eq_zero_of_integral_cosetMeasure_eq_zero μ ν hi (ρ := fun g ↦ (ρ g).re) hρ_nonneg
     (fun a g ↦ by rw [hρ_inv]) hρ_int.re ((integral_re hρ_int).trans (congrArg Complex.re h_zero))
 
-variable [T2Space H]
+end ZeroIntegral
+
+end New
+
+variable [T2Space H] {L : Type*} [Group L] [TopologicalSpace L] [MeasurableSpace L]
+  (κ : Measure L) [κ.IsMulRightInvariant]
 
 omit [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
   [BorelSpace G] in
@@ -188,9 +200,8 @@ omit [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [Measurable
 right invariant Haar measure on `H`, and `F` continuous, left invariant under the image of the
 discrete `Λ ≤ H`. The integral of `F (i (l, a) * g)` over `a` in `Λ \ H` and then over `l` in `L`
 is unchanged if `g` is replaced by `i k * g`. -/
-lemma New.integral_integral_quotMeasure_translate {L : Type*} [Group L] [TopologicalSpace L]
-    [MeasurableSpace L] [MeasurableMul L] (κ : Measure L) [κ.IsMulRightInvariant]
-    [ν.IsMulRightInvariant] {i : L × H →* G} (hi : Continuous i) {F : G → ℂ} (hF : Continuous F)
+lemma New.integral_integral_quotMeasure_translate [MeasurableMul L] {i : L × H →* G}
+    (hi : Continuous i) {F : G → V} (hF : Continuous F)
     (hF_inv : (Λ.map (i.comp (MonoidHom.inr L H))).FixesLeft F) (k : L × H) (g : G) :
     ∫ l : L, ∫ a : H, F (i (l, a) * (i k * g)) ∂Λ.quotMeasure ν ∂κ =
       ∫ l : L, ∫ a : H, F (i (l, a) * g) ∂Λ.quotMeasure ν ∂κ := by
@@ -209,15 +220,16 @@ lemma New.integral_integral_quotMeasure_translate {L : Type*} [Group L] [Topolog
     _ = ∫ l, ∫ a, F (i (l, a) * g) ∂Λ.quotMeasure ν ∂κ :=
       integral_mul_right_eq_self (fun l ↦ ∫ a, F (i (l, a) * g) ∂Λ.quotMeasure ν) k.1
 
+variable [IsTopologicalGroup L] [PolishSpace L] [LocallyCompactSpace L] [BorelSpace L]
+  [IsHaarMeasure κ]
+
 /-- Let `i` embed `L × H` as a closed subgroup of `G`, with `L` and `H` unimodular, and let `Λ ≤ H`
 be discrete with image `Γ`. For `F` continuous, left `Γ`-invariant and integrable on `Γ \ G`, the
 integral of `F (i (l, a) * g)` over `a` in `Λ \ H` and then over `l` in `L` is integrable in `g` on
 the quotient of `G` by `L × H`, and its integral there is the integral of `F` over `Γ \ G`. -/
-lemma New.integral_quotMeasure_eq_integral_cosetMeasure_prod {L : Type*} [Group L]
-    [TopologicalSpace L] [IsTopologicalGroup L] [PolishSpace L] [LocallyCompactSpace L]
-    [MeasurableSpace L] [BorelSpace L] (κ : Measure L) [IsHaarMeasure κ] [κ.IsMulRightInvariant]
-    [ν.IsMulRightInvariant] {i : L × H →* G} (hi : IsClosedEmbedding i) {F : G → ℂ}
-    (hF : Continuous F) (hF_inv : (Λ.map (i.comp (MonoidHom.inr L H))).FixesLeft F)
+lemma New.integral_quotMeasure_eq_integral_cosetMeasure_prod {i : L × H →* G}
+    (hi : IsClosedEmbedding i) {F : G → V} (hF : Continuous F)
+    (hF_inv : (Λ.map (i.comp (MonoidHom.inr L H))).FixesLeft F)
     (hF_int : Integrable F ((Λ.map (i.comp (MonoidHom.inr L H))).quotMeasure μ)) :
     Integrable (fun g : G ↦ ∫ l : L, ∫ a : H, F (i (l, a) * g) ∂Λ.quotMeasure ν ∂κ)
       (cosetMeasure μ (κ.prod ν) i) ∧
@@ -248,11 +260,9 @@ that is nonnegative, and nonzero near some point `g₀`. There is `R ≠ 0`, ind
 on `Γ \ G`. Suppose (b) each `g` has a `k` in `L × H` for which the integral of
 `F (i (l, a) * (i k * g))` over `a` in `Λ \ H` and then over `l` in `L` is `ρ g * c`. Then the
 integral of `F` over `Γ \ G` is `R * c`. -/
-lemma New.Exchange.exists_integral_stages_eq_mul {L : Type*} [Group L] [TopologicalSpace L]
-    [IsTopologicalGroup L] [PolishSpace L] [LocallyCompactSpace L] [MeasurableSpace L]
-    [BorelSpace L] (κ : Measure L) [IsHaarMeasure κ] [κ.IsMulRightInvariant] [ν.IsMulRightInvariant]
-    (i : L × H →* G) (hi : IsClosedEmbedding i) {g₀ : G} (ρ : G → ℂ)
-    (hρ_nonneg : ∀ g : G, 0 ≤ (ρ g).re) (hρ_ne : ∀ᶠ g : G in 𝓝 g₀, (ρ g).re ≠ 0) :
+lemma New.Exchange.exists_integral_stages_eq_mul (i : L × H →* G) (hi : IsClosedEmbedding i)
+    {g₀ : G} (ρ : G → ℂ) (hρ_nonneg : ∀ g : G, 0 ≤ (ρ g).re)
+    (hρ_ne : ∀ᶠ g : G in 𝓝 g₀, (ρ g).re ≠ 0) :
     ∃ R : ℂ, R ≠ 0 ∧ ∀ F : G → ℂ, Continuous F →
       (Λ.map (i.comp (MonoidHom.inr L H))).FixesLeft F →
       Integrable F ((Λ.map (i.comp (MonoidHom.inr L H))).quotMeasure μ) →

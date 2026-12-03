@@ -90,11 +90,15 @@ lemma iteratedDeriv_transform {R : ℝ → ℝ} {C : ℝ} {Φ : ℂ → ℂ} (hR
 
 variable {R : ℝ → ℝ} {F Φ : ℂ → ℂ} {C L : ℝ}
 
+section SlopeEstimates
+
+variable {H η M : ℝ}
+
 /-- Cauchy's estimate for the derivatives of the slope `(F s - F 1) / (s - 1)`, written
 `dslope F 1`, at `1 + H`: if `F` is holomorphic and at most `M` in norm on the disc of radius
 `H + η` about `1 + H`, the `k`-th one is at most `k! (2 M / η) / (H + η) ^ k`. Indeed
 `|s - 1| ≥ η` on the boundary of the disc. -/
-lemma norm_iteratedDeriv_dslope_le {H η M : ℝ} (hH : 0 ≤ H) (hη : 0 < η)
+lemma norm_iteratedDeriv_dslope_le (hH : 0 ≤ H) (hη : 0 < η)
     (hF : ∀ s ∈ closedBall (1 + H : ℂ) (H + η), DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ M) (k : ℕ) :
     ‖iteratedDeriv k (dslope F 1) (1 + H)‖ ≤ k ! * (2 * M / η) / (H + η) ^ k := by
   have h_one : (1 : ℂ) ∈ ball (1 + H : ℂ) (H + η) := by
@@ -120,7 +124,7 @@ lemma norm_iteratedDeriv_dslope_le {H η M : ℝ} (hH : 0 ≤ H) (hη : 0 < η)
 that is `(F s - F 1) / (s - 1)`, is at most `4 M H / η · exp (-(k + 1) η / (2 H))` in norm if `F`
 is holomorphic and at most `M` in norm on the disc about `1 + H` that reaches to `1 - η`, with
 `0 < η ≤ H`. The exponential bounds the gain `(H / (H + η)) ^ (k + 1)`. -/
-lemma norm_taylorCoeff_dslope_le {H η M : ℝ} (hη : 0 < η) (hηH : η ≤ H)
+lemma norm_taylorCoeff_dslope_le (hη : 0 < η) (hηH : η ≤ H)
     (hF : ∀ s ∈ closedBall (1 + H : ℂ) (H + η), DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ M) (k : ℕ) :
     ‖(-H) ^ k * H / k ! * iteratedDeriv k (dslope F 1) (1 + H)‖ ≤
       4 * M * H / η * rexp (-((k + 1) * (η / (2 * H)))) := by
@@ -144,6 +148,8 @@ lemma norm_taylorCoeff_dslope_le {H η M : ℝ} (hη : 0 < η) (hηH : η ≤ H)
     _ = 4 * M * H / η * rexp (-((k + 1) * (η / (2 * H)))) := by
         rw [← Real.exp_natCast_mul, Nat.cast_succ]
         ring_nf
+
+end SlopeEstimates
 
 /-- If `|R v - R u| ≤ L (v - u)` for all steps `0 ≤ u ≤ v ≤ u + 1`, then `R` is Lipschitz with
 constant `L` on `[0, ∞)`. -/

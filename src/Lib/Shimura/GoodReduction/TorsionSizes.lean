@@ -69,26 +69,30 @@ structure IsAmpleType (χ : V → ℂ) extends isAppellHumbert : IsAppellHumbert
   /-- The multiplier `χ` has finite order on `L`. -/
   finite_order : ∃ n ≠ (0 : ℕ), ∀ l ∈ L, χ l ^ n = 1
 
+namespace LatticeForm
+
 /-- The size of f at a vector x of V of finite order modulo L: the value
 v(exp(−B(x, x)/2)·f(x)). -/
-def LatticeForm.sizeAt (f : V → ℂ) (x : torsionPoints L) : ℝ≥0 := v (B.thetaShift x f 0)
+def sizeAt (f : V → ℂ) (x : torsionPoints L) : ℝ≥0 := v (B.thetaShift x f 0)
 
 /-- The sup norm of f in degree B: the supremum of its sizes `New.ThetaTori.LatticeForm.sizeAt` over
 all torsion points of V/L. -/
-abbrev LatticeForm.thetaNorm (v : Valuation ℂ ℝ≥0) (f : V → ℂ) : ℝ≥0 := iSup (B.sizeAt v f)
+abbrev thetaNorm (v : Valuation ℂ ℝ≥0) (f : V → ℂ) : ℝ≥0 := iSup (B.sizeAt v f)
 
 /-- The sizes of degree B: the functions `New.ThetaTori.LatticeForm.sizeAt` of f on the torsion
 points of V/L, for f a theta function of type (B, χ) (f is holomorphic, and for l in L, f(z + l) is
 χ(l) times an exponential factor fixed by B, times f(z)), with any χ such that
 `New.ThetaTori.IsAmpleType` holds for B and χ (a twisted theta function of degree B). -/
-inductive LatticeForm.IsSize : (torsionPoints L → ℝ≥0) → Prop
+inductive IsSize : (torsionPoints L → ℝ≥0) → Prop
   /-- For `f` in `B.thetaSpace χ` with `IsAmpleType B χ`, the function `B.sizeAt v f` belongs to
   `LatticeForm.sizes`. -/
   | of_mem_thetaSpace {χ f : V → ℂ} : IsAmpleType B χ → f ∈ B.thetaSpace χ → IsSize (B.sizeAt v f)
 
 /-- The set of the functions satisfying `New.ThetaTori.LatticeForm.IsSize` (`Set` is a structure, so
 an inductive predicate cannot be a `Set` directly). -/
-abbrev LatticeForm.sizes : Set (torsionPoints L → ℝ≥0) := {φ | B.IsSize v φ}
+abbrev sizes : Set (torsionPoints L → ℝ≥0) := {φ | B.IsSize v φ}
+
+end LatticeForm
 
 /-- The analytic form of good reduction of V/L at v: for all degrees B, C and all sizes φ, ψ of
 these degrees (sizes of twisted theta functions f, g), the sup norm of the product φψ, the size of
@@ -124,11 +128,14 @@ variable {v : Valuation ℂ ℝ≥0} {B B' : LatticeForm L} {χ g : V → ℂ}
 
 /-! ### Products, translates and periodicity of sizes -/
 
+/-- The size of the product `f * g` in degree `B + B'` is the product of the size of `f` in degree
+`B` and the size of `g` in degree `B'`. -/
 @[simp]
 lemma sizeAt_mul : (B + B').sizeAt v (f * g) = B.sizeAt v f * B'.sizeAt v g := by
   ext
   simp [sizeAt]
 
+/-- The size of `f ^ n` in degree `n • B` is the `n`-th power of the size of `f` in degree `B`. -/
 lemma sizeAt_pow : (n • B).sizeAt v (f ^ n) = B.sizeAt v f ^ n := by
   ext
   simp [sizeAt]
@@ -152,6 +159,7 @@ lemma sizeAt_sum_le {ι : Type*} {s : Finset ι} {F : ι → V → ℂ} {M : ℝ
   rw [sizeAt, map_sum, Finset.sum_apply]
   exact v.map_sum_le h_le
 
+/-- An `n`-th root of unity `ζ` in `ℂ`, with `n ≠ 0`, has valuation `v ζ = 1`. -/
 lemma valuation_eq_one_of_pow_eq_one {ζ : ℂ} (hn : n ≠ 0) (hζ : ζ ^ n = 1) : v ζ = 1 := by
   simpa [hn] using congrArg v hζ
 
@@ -340,7 +348,7 @@ lemma _root_.New.IsAppellHumbert.pow_four_mul_mem_span_thetaShift (hB : IsAppell
   obtain rfl | hg0 := eq_or_ne g 0
   · simp [hn]
   have hg₂ : (g ∘ ((2 : ℂ) • ·)) ^ n ∈ ((4 * n) • B).thetaSpace (χ ^ (4 * n)) := by
-    obtain ⟨h_diff, h_per⟩ := hg
+    obtain ⟨_, h_per⟩ := hg
     refine ⟨by fun_prop, fun l hl z ↦ ?_⟩
     -- both multipliers `χ (2 l) ^ n` and `χ l ^ (4 * n)` are `1`; the exponents agree
     have h1 : χ (2 • l) ^ n = 1 := hχn _ (nsmul_mem hl 2)
@@ -399,11 +407,16 @@ private lemma le_one_sup_of_pow_le_pow_mul {M : ℝ≥0} {k : ℕ} (hk : n < k)
       _ ≤ M ^ k := pow_le_pow_right₀ hM.le hk
       _ ≤ M ^ n * C := h
 
+section SizeBounds
+
+variable (hφ : φ ∈ B.sizes v)
+include hφ
+
 /-- Let `L` be a full lattice in a finite-dimensional complex space `V`, and let `v` be an
 ℝ≥0-valued valuation on ℂ. A size φ of degree `B` is the function `sizeAt` of `f` on the torsion
 points of `V/L`, where `f` is a theta function of type (`B`, χ) for some χ with `IsAmpleType B χ`.
 Every such φ is bounded above. -/
-lemma bddAbove_of_mem_sizes (hφ : φ ∈ B.sizes v) : BddAbove (range φ) := by
+lemma bddAbove_of_mem_sizes : BddAbove (range φ) := by
   -- Let `φ` be the size of `g`, with multiplier of order dividing `n`. Then `g ^ (4 * n)` is a
   -- combination of translates of `g (2 ·) ^ n`, with coefficients `c i`. Write `|c i|` for
   -- `v (c i)`.
@@ -436,7 +449,9 @@ lemma bddAbove_of_mem_sizes (hφ : φ ∈ B.sizes v) : BddAbove (range φ) := by
   exact (le_ciSup h_fin.bddAbove ⟨⟨x, m, hm, hx⟩, hx_H⟩).trans <|
     le_one_sup_of_pow_le_pow_mul (by lia) (iSup_sizeAt_pow_four_mul_le hB h_fin.bddAbove ht_H hc)
 
-lemma le_iSup_of_mem_sizes (hφ : φ ∈ B.sizes v) (x : ↥(torsionPoints L)) : φ x ≤ iSup φ :=
+/-- Each value `φ x` of a size `φ` of degree `B` (an element of `LatticeForm.sizes`) is at most
+the supremum of `φ` over the torsion points. -/
+lemma le_iSup_of_mem_sizes (x : ↥(torsionPoints L)) : φ x ≤ iSup φ :=
   le_ciSup (bddAbove_of_mem_sizes hφ) x
 
 /-- Let `L` be a full-rank lattice in `V`, `v` a valuation on ℂ, `x`, `y`, `w` torsion points, and
@@ -444,7 +459,7 @@ lemma le_iSup_of_mem_sizes (hφ : φ ∈ B.sizes v) (x : ↥(torsionPoints L)) :
 points, for f a twisted theta function of degree B). Suppose every size ρ of degree B + B' satisfies
 (sup ρ)² ≤ sup_z ρ(z)·ρ(z + (y − x − w)), which is `HasShiftBound` for y − x − w with C = 1. Then
 φ(x)ψ(y) ≤ sup_z φ(z)ψ(z + w). -/
-lemma mul_le_iSup_of_hasShiftBound (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.sizes v)
+lemma mul_le_iSup_of_hasShiftBound (hψ : ψ ∈ B'.sizes v)
     (h_shift : (B + B').HasShiftBound v (y - x - w) 1) :
     φ x * ψ y ≤ ⨆ z : ↥(torsionPoints L), φ z * ψ (z + w) := by
   -- With `d = y - x - w`, let `ρ k` be the sup of `φ · ψ (· + w + k d)`. Then `ρ n = ρ 0` for
@@ -483,7 +498,10 @@ lemma mul_le_iSup_of_hasShiftBound (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.siz
     | succ k ih => nlinarith [h_convex k, (zero_le : 0 ≤ ρ k)]
   exact (strictMono_nat_of_lt_succ h_step hn.pos).ne h_per
 
+end SizeBounds
+
 omit [IsFullRankLattice L] in
+/-- If `B` and `χ` satisfy `IsAmpleType`, then so do `n • B` and `χ ^ n` for `n ≠ 0`. -/
 lemma IsAmpleType.nsmul (h_ample : IsAmpleType B χ) (hn : n ≠ 0) : IsAmpleType (n • B) (χ ^ n) := by
   obtain ⟨m, hm, hχm⟩ := h_ample.finite_order
   exact ⟨h_ample.isAppellHumbert.nsmul n, h_ample.isPosRiemann.nsmul hn, m, hm,
@@ -530,17 +548,57 @@ lemma exists_torsion_thetaShift_mul_mem {ζ : V → ℂ} (hB : IsAppellHumbert B
     simp only [map_add, map_neg, LinearMap.add_apply, LinearMap.neg_apply, map_sub]
     rw [riemannForm_swap (B := B) (↑u) l, hu₀ l, ← riemannForm_swap (B := B') (↑t) l]
     ring
-  simp only [Pi.mul_apply, RealComplexForm.riemannPhase, coe_fourierChar_eq_exp, Pi.inv_apply]
-  have h_mul_exp :
-      cexp (2 * ↑Real.pi * I * ↑(B'.riemannForm l (↑u - ↑t))) *
-        cexp (2 * ↑Real.pi * I * ↑((B + -B').riemannForm l ↑u)) = 1 := by
-    rw [← exp_add, ← mul_add, ← Complex.ofReal_add, h_eq, Complex.ofReal_zero, mul_zero, exp_zero]
-  calc (ζ l * cexp (2 * ↑Real.pi * I * ↑(B'.riemannForm l (↑u - ↑t)))) *
-        (χ l * (ζ l)⁻¹ * cexp (2 * ↑Real.pi * I * ↑((B + -B').riemannForm l ↑u)))
-      = χ l * (ζ l * (ζ l)⁻¹) *
-          (cexp (2 * ↑Real.pi * I * ↑(B'.riemannForm l (↑u - ↑t))) *
-            cexp (2 * ↑Real.pi * I * ↑((B + -B').riemannForm l ↑u))) := by ring
-    _ = χ l := by rw [mul_inv_cancel₀ (hζ.ne_zero hl), mul_one, h_mul_exp, mul_one]
+  -- The opposite arguments give inverse phases, and the two factors of ζ cancel.
+  simp only [Pi.mul_apply, Pi.inv_apply, RealComplexForm.riemannPhase,
+    eq_neg_of_add_eq_zero_left h_eq, AddChar.map_neg_eq_inv, Circle.coe_inv]
+  field_simp [hζ.ne_zero hl]
+
+variable (x y) in
+/-- Let `v : Valuation ℂ ℝ≥0` be a valuation on `ℂ`, let `(B, χ)`, `(B', ζ)`, and
+`(B + -B', χ * ζ⁻¹)` satisfy `IsAmpleType`, and let `f ∈ B'.thetaSpace ζ` and
+`g ∈ (B + -B').thetaSpace (χ * ζ⁻¹)`. If every theta function of type `(B, χ)` satisfies the bound
+of `LatticeForm.HasShiftBound` with respect to `v` for `w` with constant `C`, then for all torsion
+points `x` and `y`, the sizes `φ = B'.sizeAt v f` and `σ = (B + -B').sizeAt v g` satisfy
+`φ x ^ 2 * σ y ^ 2 ≤ C * ((⨆ z, φ z * φ (z + w)) * iSup σ ^ 2)`. -/
+private lemma sizeAt_sq_mul_sizeAt_sq_le {ζ : V → ℂ} (h_ample : IsAmpleType B χ)
+    (h_ample_B' : IsAmpleType B' ζ) (h_ample' : IsAmpleType (B + -B') (χ * ζ⁻¹))
+    (hf : f ∈ B'.thetaSpace ζ) (hg : g ∈ (B + -B').thetaSpace (χ * ζ⁻¹))
+    (h_shift : ∀ h ∈ B.thetaSpace χ, ∀ z₀ : ↥(torsionPoints L),
+      B.sizeAt v h z₀ ^ 2 ≤
+        C * ⨆ z : ↥(torsionPoints L), B.sizeAt v h z * B.sizeAt v h (z + w)) :
+    B'.sizeAt v f x ^ 2 * (B + -B').sizeAt v g y ^ 2 ≤
+      C * ((⨆ z, B'.sizeAt v f z * B'.sizeAt v f (z + w)) *
+        iSup ((B + -B').sizeAt v g) ^ 2) := by
+  have hφ : B'.sizeAt v f ∈ B'.sizes v := IsSize.of_mem_thetaSpace h_ample_B' hf
+  have hσ : (B + -B').sizeAt v g ∈ (B + -B').sizes v := ⟨h_ample', hg⟩
+  set φ : torsionPoints L → ℝ≥0 := B'.sizeAt v f
+  set σ : torsionPoints L → ℝ≥0 := (B + -B').sizeAt v g
+  -- Choose translates of `f` and `g` whose product has type `(B, χ)`, apply `h_shift`, and bound
+  -- the two factors of `σ` on the right by `iSup σ`.
+  let t : torsionPoints L := y - x
+  obtain ⟨u, h_mem⟩ := exists_torsion_thetaShift_mul_mem h_ample.isAppellHumbert
+    h_ample.isPosRiemann h_ample_B'.isAppellHumbert hf hg t
+  have h_size (z : torsionPoints L) :
+      B.sizeAt v (B'.thetaShift (u - t) f * (B + -B').thetaShift u g) z =
+        φ (z + (u - t)) * σ (z + u) := by
+    rw [show B.sizeAt v = (B' + (B + -B')).sizeAt v by
+      rw [← sub_eq_add_neg, add_sub_cancel], sizeAt_mul, Pi.mul_apply]
+    exact congrArg₂ (· * ·) (h_ample_B'.sizeAt_thetaShift (u - t) z)
+      (h_ample'.sizeAt_thetaShift u z)
+  calc
+    φ x ^ 2 * σ y ^ 2 = (φ (y - u + (u - t)) * σ (y - u + u)) ^ 2 := by
+      dsimp only [t]
+      rw [sub_add_sub_cancel, sub_add_cancel, sub_sub_cancel, mul_pow]
+    _ ≤ C * ⨆ z, φ (z + (u - t)) * σ (z + u) * (φ (z + w + (u - t)) * σ (z + w + u)) := by
+      simp only [← h_size]
+      exact h_shift _ h_mem _
+    _ ≤ C * ((⨆ z, φ z * φ (z + w)) * iSup σ ^ 2) := by
+      gcongr
+      refine ciSup_le' fun z ↦ ?_
+      rw [mul_mul_mul_comm, add_right_comm z w, sq]
+      gcongr
+      exacts [le_iSup_of_mem_sizes (mul_shift_mem_sizes hφ hφ w) _, le_iSup_of_mem_sizes hσ _,
+        le_iSup_of_mem_sizes hσ _]
 
 /-- Let L be a lattice of full rank in the finite-dimensional complex space V, let (L, B, χ) satisfy
 `New.ThetaTori.IsAmpleType`, and let the Riemann form of B − B' be positive. If the bound of
@@ -553,47 +611,20 @@ lemma LatticeForm.HasShiftBound.of_isPosRiemann_sub (h_ample : IsAmpleType B χ)
         C * ⨆ x : ↥(torsionPoints L), B.sizeAt v f x * B.sizeAt v f (x + w)) :
     B'.HasShiftBound v w C := by
   -- Let `φ` be the size of `f`, of degree `B'` and multiplier `ζ`, and `σ` the size of a nonzero
-  -- `g` of degree `B - B'` and multiplier `χ / ζ`. Apply the hypothesis to a product of translates
-  -- of `f` and `g` with multiplier `χ`, bound the two factors `σ` on the right by `iSup σ`, take
-  -- the sup over `s` on the left, and cancel `iSup σ ^ 2 > 0`.
+  -- `g` of degree `B - B'` and multiplier `χ / ζ`. Apply `sizeAt_sq_mul_sizeAt_sq_le`, take the
+  -- sup over `s` on the left, and cancel `iSup σ ^ 2 > 0`.
   intro φ₀ hφ₀ x
   obtain @⟨ζ, f, h_ample_B', hf⟩ := hφ₀
-  have hφ : B'.sizeAt v f ∈ B'.sizes v := IsSize.of_mem_thetaSpace h_ample_B' hf
   have h_ample' : IsAmpleType (B + -B') (χ * ζ⁻¹) := h_ample.add_neg h_ample_B' h_pos
   obtain ⟨g, hg, hg0⟩ := h_ample'.exists_mem_thetaSpace_ne_zero
-  have hσ : (B + -B').sizeAt v g ∈ (B + -B').sizes v := ⟨h_ample', hg⟩
   have hσ_pos : 0 < iSup ((B + -B').sizeAt v g) := h_ample'.thetaNorm_pos hg hg0
   set φ : torsionPoints L → ℝ≥0 := B'.sizeAt v f
   set σ : torsionPoints L → ℝ≥0 := (B + -B').sizeAt v g
   set S : ℝ≥0 := ⨆ z, φ z * φ (z + w)
-  have h_sq_le (s : torsionPoints L) : φ x ^ 2 * σ s ^ 2 ≤ C * (S * iSup σ ^ 2) := by
-    let t : torsionPoints L := s - x
-    obtain ⟨u, h_mem⟩ := exists_torsion_thetaShift_mul_mem h_ample.isAppellHumbert
-      h_ample.isPosRiemann h_ample_B'.isAppellHumbert hf hg t
-    have h_size (y : torsionPoints L) :
-        B.sizeAt v (B'.thetaShift (u - t) f * (B + -B').thetaShift u g) y =
-          φ (y + (u - t)) * σ (y + u) := by
-      rw [show B.sizeAt v = (B' + (B + -B')).sizeAt v by
-        rw [← sub_eq_add_neg, add_sub_cancel], sizeAt_mul, Pi.mul_apply]
-      exact congrArg₂ (· * ·) (h_ample_B'.sizeAt_thetaShift (u - t) y)
-        (h_ample'.sizeAt_thetaShift u y)
-    calc
-      φ x ^ 2 * σ s ^ 2 = (φ (s - u + (u - t)) * σ (s - u + u)) ^ 2 := by
-        dsimp only [t]
-        rw [sub_add_sub_cancel, sub_add_cancel, sub_sub_cancel, mul_pow]
-      _ ≤ C * ⨆ z, φ (z + (u - t)) * σ (z + u) * (φ (z + w + (u - t)) * σ (z + w + u)) := by
-        simp only [← h_size]
-        exact h_shift _ h_mem _
-      _ ≤ C * (S * iSup σ ^ 2) := by
-        gcongr
-        refine ciSup_le' fun z ↦ ?_
-        rw [mul_mul_mul_comm, add_right_comm z w, sq]
-        gcongr
-        exacts [le_iSup_of_mem_sizes (mul_shift_mem_sizes hφ hφ w) _, le_iSup_of_mem_sizes hσ _,
-          le_iSup_of_mem_sizes hσ _]
   refine le_of_mul_le_mul_right ?_ (pow_pos hσ_pos 2)
   calc φ x ^ 2 * iSup σ ^ 2 = φ x ^ 2 * ⨆ s, σ s ^ 2 := by rw [iSup_pow]
-    _ ≤ C * (S * iSup σ ^ 2) := mul_iSup_le h_sq_le
+    _ ≤ C * (S * iSup σ ^ 2) :=
+      mul_iSup_le fun s ↦ sizeAt_sq_mul_sizeAt_sq_le x s h_ample h_ample_B' h_ample' hf hg h_shift
     _ = C * S * iSup σ ^ 2 := (mul_assoc C S _).symm
 
 omit [IsFullRankLattice L] in

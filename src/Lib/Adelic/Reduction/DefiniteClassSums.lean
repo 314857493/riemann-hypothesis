@@ -2,6 +2,7 @@ module
 
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.Topology.Algebra.ProperConstSMul
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Reduction.FiniteVolume
@@ -195,7 +196,7 @@ instance hasFiniteType_of_isLevel {K : Subgroup (Gf E n)} [hK : IsLevel K] :
   refine ⟨?_, fun g ↦ ?_, hK.isOpen, hK.isCompact⟩
   · -- A compact set `C` with `Γf C = Gf` meets finitely many cosets of the open group `K`.
     obtain ⟨C, hC, hcover⟩ := V.isCocompact_finitePart
-    refine (finite_quotient_image_of_isCompact hK.isOpen hC).of_surjective
+    refine (hC.finite_image_mk ⟨K, hK.isOpen⟩).of_surjective
       (fun c ↦ ⟦c.val.out⟧) (Quot.ind fun g ↦ ?_)
     -- the class of `g` comes from the coset of `γ * g ∈ C`
     obtain ⟨γ, hγ, (hγg : γ * g ∈ C)⟩ := hcover g
@@ -294,7 +295,6 @@ lemma integral_indicator_univ_prod_coset {F : G E (1 : n → ℤˣ) → W} {f : 
     (h_int : Integrable ((univ ×ˢ ((u * ·) '' (K : Set (Gf E n)))).indicator F)) :
     ∫ g : GInf E (1 : n → ℤˣ) × Gf E n, (univ ×ˢ ((u * ·) '' (K : Set (Gf E n)))).indicator F g =
       (stdLevelIndex K : W)⁻¹ * f u := by
-  classical
   let Φ : G E (1 : n → ℤˣ) → W := (univ ×ˢ ((u * ·) '' K)).indicator F
   -- As `f` is constant on `u K`, the integral is `vol K * f u`.
   have h_slice (k : Gf E n) :
@@ -351,18 +351,12 @@ lemma integral_quotMeasure_eq_classSum {V : Space E n 1} {F : G E (1 : n → ℤ
       count_apply_finset, ENNReal.toReal_natCast]
   -- Only the class `c` of `g.2` contributes, with as many terms as `c.out` has automorphisms.
   let weight (c : DoubleCosets V.Γf K) : ℝ := (Nat.card (classAut V.Γf K c.out) : ℝ)⁻¹
-  have h_weight (c : DoubleCosets V.Γf K) : weight c * Nat.card (classAut V.Γf K c.out) = 1 :=
-    have h_finite : Finite (classAut V.Γf K c.out) := finite_aut c.out
-    inv_mul_cancel₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')
-  have h_term (g : G E (1 : n → ℤˣ)) (c : DoubleCosets V.Γf K) :
-      weight c • ∫ γ : V.Γ, Φ c.out (γ • g) ∂count =
-        if c = DoubleCoset.mk V.Γf K g.2 then F g else 0 := by
-    rw [h_orbit, card_T, out_eq', smul_smul]
-    split_ifs
-    · rw [h_weight, one_smul]
-    · rw [Nat.cast_zero, mul_zero, zero_smul]
   have h_sum (g : G E (1 : n → ℤˣ)) : F g = ∑ c, weight c • ∫ γ : V.Γ, Φ c.out (γ • g) ∂count := by
-    simp only [h_term, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    -- The transporter cardinalities have total weight one.
+    have h_mass : ∑ c : DoubleCosets V.Γf K, weight c * ((T c.out g.2).card : ℝ) = 1 := by
+      simpa only [classSum, finsum_eq_sum_of_fintype, Rat.smul_def, Rat.cast_inv, Rat.cast_natCast,
+        weight, card_T] using (classSum_ite_card_classAut (Γ := V.Γf) (K := K) g.2)
+    simp only [h_orbit, smul_smul, ← Finset.sum_smul, h_mass, one_smul]
   have h_unfold (c : DoubleCosets V.Γf K) :
       Integrable (fun g : G E (1 : n → ℤˣ) ↦ ∫ γ : V.Γ, Φ c.out (γ • g) ∂count) V.quotMeasure ∧
         ∫ g, ∫ γ : V.Γ, Φ c.out (γ • g) ∂count ∂V.quotMeasure = ∫ g, Φ c.out g :=

@@ -338,7 +338,7 @@ Then `normalizedRep O R`, the twist of `R` by `normalizingAvatar O`, satisfies `
 the jumps `normalizedJumps O` and the properties of a conjugate self-dual representation of level
 `S`, and inertia at the chosen places acts through the roots of
 `scaledTypePoly O c i * (X - 1) ^ t'`, with `t' = O.rankDiff = card n - card r`. -/
-lemma isRepOfType_normalizedRep [Nonempty n] {ϑ : D.Twist}
+lemma isRepOfType_normalizedRep {ϑ : D.Twist}
     {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} (h_lift : IsLiftSetting O c ϑ)
     {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} {H : FinPlace D.E → ℂ[X]}
       {R : GalRep ℓ D.E n}
@@ -352,6 +352,7 @@ lemma isRepOfType_normalizedRep [Nonempty n] {ϑ : D.Twist}
     IsRepOfType O O.rankDiff (normalizedJumps O)
       (fun i : O.ChosenIndex ↦ scaledTypePoly O c i * (X - 1) ^ O.rankDiff) S
       (normalizedRep O R) := by
+  have : Nonempty n := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt O.rank_lt)
   have h_type_R : IsRepOfType O (Fintype.card n) (jumps (O.columnCount, O.detExp) (Fintype.card n))
       (fun i : O.ChosenIndex ↦ scaledTypePoly O c i * (X - 1) ^ O.rankDiff) S R :=
     isRepOfType_of_hasProductLabel h_lift f.property h_eig h_att h_sph h_lab
@@ -384,7 +385,8 @@ lemma apply_ofSplitPlace_eq_formTranslation
     simp only [singleton_subset_iff, mem_range,
       exists_apply_eq_apply]) (ofSplitPlace_mem_supportedOn _ k))
 
-open scoped Classical in
+open scoped Classical
+
 /-- Let the labels `c` form a lift setting for `O` and `ϑ`. Let `π` be a representation on forms of
 weight `(O.columnCount, O.detExp)` that agrees with right translation (`formTranslation`) on the
 elements supported at the places of `O`, and let `u` have the level and character of `O` under `π`.
@@ -476,7 +478,6 @@ lemma hasTwistParahoricType_levelSpace
     cons_val_fin_one, Fin.succ_one_eq_two, one_mul, coe_det_isEmpty, Function.const_apply,
     one_ne_zero, one_smul]
 
-open scoped Classical in
 /-- Let `B` be base data at the places of `O`. The maximal level (`levelOf` of the empty family),
 acting through its components off these places and their conjugates (`B.repOff`), fixes every form
 of `O`. -/
@@ -519,7 +520,6 @@ lemma exists_mem_levelSpace_chosenGLRep_map_eq {W : Type*} [AddCommGroup W] [Mod
   have h_comm (k : stdLevel D.E n) : π k (T v) = T (π k v) := LinearMap.congr_fun (hT k).eq v
   simp only [coe_asAlgebraHom_chosenGLRep_apply, h_comm, map_sum, map_smul]
 
-open scoped Classical in
 variable (O) in
 /-- Right translation of forms of weight `(O.columnCount, O.detExp)` by the components of an element
 at the places of `O` and their conjugates (`componentOn`, which puts `1` at all other places). -/
@@ -528,14 +528,12 @@ noncomputable abbrev translationAtPlaces :
   ((stdSpace D.E n).formTranslation (O.columnCount, O.detExp)).comp
     (componentOn n O.places.toFinset)
 
-open scoped Classical in
 /-- Translation at the chosen places agrees with full translation on elements supported there. -/
 lemma translationAtPlaces_apply_of_mem_supportedOn (k : Gf D.E n)
     (hk : k ∈ supportedOn n O.places) :
     translationAtPlaces O k = (stdSpace D.E n).formTranslation (O.columnCount, O.detExp) k := by
   simp only [translationAtPlaces, MonoidHom.comp_apply, Set.coe_toFinset, Gf.componentOn_eq_self hk]
 
-open scoped Classical in
 variable (O) in
 /-- A `(c, S)`-form, for labels `c` at the chosen places of the descent pair `O` and a set `S` of
 places: an eigenform `f` on the larger space of `O`, of the weight `(O.columnCount, O.detExp)` of
@@ -567,7 +565,7 @@ its Hecke polynomials. Then the normalised representation `normalizedRep O R` is
 of a type (`IsRepOfType`): it is conjugate self-dual with jumps `normalizedJumps O` and level `ϑ.Q`,
 `S` and their conjugates, and inertia at the chosen places acts through the roots of
 `scaledTypePoly O c i * (X - 1) ^ O.rankDiff`. -/
-theorem IsFormOfType.isRepOfType_normalizedRep [Nonempty n] {ϑ : D.Twist}
+theorem IsFormOfType.isRepOfType_normalizedRep {ϑ : D.Twist}
     {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} {S : Set (FinPlace D.E)}
     {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} {H : FinPlace D.E → ℂ[X]}
     (hf : IsFormOfType O c S f H) (h_lift : IsLiftSetting O c ϑ)
@@ -614,7 +612,7 @@ Then there are jumps `J` and base data `B` of that weight with three properties.
   `scaledTypePoly O c i` (`c i` with roots scaled according to `(O.tamePart _)⁻¹`) times
   `(X - 1) ^ O.rankDiff`. Each `g` in the inertia above `ϑ.Q` and its conjugate satisfies
   `(R g - ϑ.invAvatar g) (R g - 1) = 0`. -/
-lemma exists_baseLevel [Nonempty n] {ϑ : D.Twist}
+lemma exists_baseLevel {ϑ : D.Twist}
     {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} (h_lift : IsLiftSetting O c ϑ)
     (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q) :
     ∃ J : (D.E →+* ℂ) → Multiset ℤ,
@@ -637,6 +635,7 @@ lemma exists_baseLevel [Nonempty n] {ϑ : D.Twist}
         ∀ g ∈ inertiaAbove (Set.conjClosure ϑ.Q),
           ((R g).val - ϑ.invAvatar g • 1) * ((R g).val - 1) = 0 := by
   classical
+  have : Nonempty n := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt O.rank_lt)
   -- Let `π` act on forms through the components at the places `O.places` only. The space `Y`
   -- consists of the forms with the level and character of `O` under `π` that the idempotent `ρ` of
   -- the labels `c` fixes.

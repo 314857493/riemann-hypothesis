@@ -2,6 +2,7 @@ module
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.RingTheory.Invariant.Profinite
@@ -145,12 +146,28 @@ theorem of_le_centerPrime [NumberField K]
 lemma isPlaceOver_below {u : FinPlace L} (hu : IsPlaceOver A u) : IsPlaceOver A (u.below K) :=
   fun x ↦ by simpa [algebraMap_apply K L Ω] using hu (mapRingHom (algebraMap K L) x)
 
+include h
+
 /-- If `A` lies over `v`, then its centre in `𝓞 Ω` lies over the prime `v` of `𝓞 K`. -/
-lemma centerPrime_liesOver (h : IsPlaceOver A v) : (centerPrime Ω A).LiesOver v.asIdeal :=
+lemma centerPrime_liesOver : (centerPrime Ω A).LiesOver v.asIdeal :=
   ⟨(ext fun x ↦ mem_centerPrime.trans (h x)).symm⟩
 
+/-- A localization with denominators outside `v` maps into every valuation ring above `v`. -/
+lemma algebraMap_mem_of_isLocalization {R : Subalgebra (𝓞 K) K}
+    {M : Submonoid (𝓞 K)} [IsLocalization M R] (hM : M ≤ v.asIdeal.primeCompl) (x : R) :
+    algebraMap R Ω x ∈ A := by
+  -- `x * m = c` with `c` in `𝓞 K` and a denominator `m ∈ M`, which is a unit at `A`.
+  obtain ⟨⟨c, m⟩, hx : x * algebraMap (𝓞 K) R m = algebraMap (𝓞 K) R c⟩ := IsLocalization.surj M x
+  have hm_unit : 1 ≤ A.valuation (algebraMap R Ω (algebraMap (𝓞 K) R m)) :=
+    not_lt.mp fun hm_lt ↦ hM m.prop ((h m).mp hm_lt)
+  have h_le : A.valuation (algebraMap R Ω (x * algebraMap (𝓞 K) R m)) ≤ 1 := by
+    rw [A.valuation_le_one_iff, hx]
+    exact Cohomology.algebraMap_ringOfIntegers_mem A c
+  refine A.mem_of_valuation_le_one _ (le_of_mul_le_of_one_le_left ?_ hm_unit)
+  rwa [← map_mul, ← map_mul]
+
 /-- If `A` lies over `v`, its valuation restricted to `K` is equivalent to the `v`-adic one. -/
-lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
+lemma isEquiv [NumberField K] :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
   -- The pullback of `A` to `K` is proper and contains the local ring of `v`, which is a maximal
   -- proper valuation subring of `K`; so the two are equal.
@@ -158,11 +175,9 @@ lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
   have h_mem_iff (y : 𝓞 K) :
       y ∈ v.asIdeal ↔ algebraMap K Ω y = 0 ∨ (algebraMap K Ω y)⁻¹ ∉ A :=
     (h y).symm.trans A.mem_nonunits_iff_or
-  have h_le : v.valuationSubringAtPrime K ≤ A.comap (algebraMap K Ω) := by
-    -- A denominator `s ∉ v` has its inverse in `A`, so the fraction `a / s` lies in `A`.
-    rintro _ ⟨a, s, hs, rfl⟩
-    have hs_inv : (algebraMap K Ω s)⁻¹ ∈ A := by simp_all [Ideal.primeCompl]
-    simp_all [mul_mem, algebraMap_ringOfIntegers_mem]
+  have h_le : v.valuationSubringAtPrime K ≤ A.comap (algebraMap K Ω) := fun x hx ↦
+    h.algebraMap_mem_of_isLocalization (R := Localization.subalgebra.ofField K _
+      v.asIdeal.primeCompl_le_nonZeroDivisors) le_rfl ⟨x, hx⟩
   -- If the pullback were all of `K`, no nonzero integer would be a nonunit of `A`, so `v = 0`.
   have h_ne : A.comap (algebraMap K Ω) ≠ ⊤ := fun h_top ↦ by
     refine v.ne_bot ((Submodule.eq_bot_iff _).mpr fun y hy ↦ ?_)
@@ -176,16 +191,15 @@ lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
 
 /-- When `A` lies over `v`, `valuationVia K A x = 1` holds if and only if
 `v.valuation K x = 1`. -/
-lemma valuationVia_eq_one_iff [NumberField K] (h : IsPlaceOver A v) {x : K} :
+lemma valuationVia_eq_one_iff [NumberField K] {x : K} :
     valuationVia K A x = 1 ↔ v.valuation K x = 1 :=
   h.isEquiv.eq_one_iff_eq_one
 
 /-- A valuation subring lies over at most one prime of `K`. -/
-lemma unique (h : IsPlaceOver A v) (h' : IsPlaceOver A v') : v = v' :=
+lemma unique (h' : IsPlaceOver A v') : v = v' :=
   -- Both primes are the centre of `A` in `𝓞 Ω`, pulled back to `𝓞 K`.
   v.ext (h.centerPrime_liesOver.over.trans h'.centerPrime_liesOver.over.symm)
 
-include h in
 /-- In a tower of fields `K ⊆ L ⊆ Ω`, if `A` lies over the finite place `v` of `K`, then
 it lies over a finite place of `L` above `v`. -/
 lemma exists_above :
@@ -201,28 +215,28 @@ lemma exists_above :
 
 /-- When `A` lies over `v`, `A n < 1` holds for a natural number `n` if and
 only if `(n : 𝓞 K) ∈ v.asIdeal`. -/
-lemma valuation_natCast_lt_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n < 1 ↔ ↑n ∈ v.asIdeal :=
+lemma valuation_natCast_lt_one_iff {n : ℕ} : A n < 1 ↔ ↑n ∈ v.asIdeal :=
   mod_cast h n
 
 /-- When `A` lies over `v`, `A n = 1` holds for a natural number `n` if and
 only if `(n : 𝓞 K) ∉ v.asIdeal`. -/
-lemma valuation_natCast_eq_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n = 1 ↔ ↑n ∉ v.asIdeal := by
+lemma valuation_natCast_eq_one_iff {n : ℕ} : A n = 1 ↔ ↑n ∉ v.asIdeal := by
   simp [← h n, le_antisymm_iff]
 
 /-- When `A` lies over `v`, the valuation of `v.q` in `A` is strictly less
 than `1`. -/
-lemma valuation_q_lt_one [NumberField K] (h : IsPlaceOver A v) : A v.q < 1 :=
+lemma valuation_q_lt_one [NumberField K] : A v.q < 1 :=
   h.valuation_natCast_lt_one_iff.mpr (absNorm_mem _)
 
 /-- If `A` lies over `v`, its uniformisers in `K` are the elements of `v`-adic valuation
 `exp (-1)`. -/
-lemma isUniformizer_iff [NumberField K] (h : IsPlaceOver A v) {π : K} :
+lemma isUniformizer_iff [NumberField K] {π : K} :
     IsUniformizer A π ↔ v.valuation K π = exp (-1) :=
   isUniformizer_iff_of_isEquiv h.isEquiv (v.valuation_exists_uniformizer K)
 
 /-- An element `g` of `Γ` whose action commutes with `K` carries a place over `v` to a place over
 `v`. -/
-lemma smul (h : IsPlaceOver A v) [SMulCommClass Γ K Ω] (g : Γ) : IsPlaceOver (g • A) v :=
+lemma smul [SMulCommClass Γ K Ω] (g : Γ) : IsPlaceOver (g • A) v :=
   fun x ↦ by simpa using (smul_apply_smul_lt_one_iff g).trans (h x)
 
 end IsPlaceOver
@@ -230,16 +244,14 @@ end IsPlaceOver
 /-- The chosen place `placeOver v` of `New.Ω`, the algebraic closure of `ℚ`, lies over `v`. -/
 lemma FinPlace.isPlaceOver_placeOver [NumberField K] [Algebra K New.Ω] (v : FinPlace K) :
     IsPlaceOver (placeOver v) v := by
-  -- It is enough to find one valuation subring over `v`; take one dominating the local ring of `v`.
+  -- It is enough to find one valuation subring over `v`.
   suffices h_ex : ∃ A : ClosurePlace, IsPlaceOver A v from
     isPlaceOver_placeOver_of_exists v h_ex
-  obtain ⟨B, hB, h_loc⟩ :=
-    exists_factor_valuationRing (algebraMap (v.valuationSubringAtPrime K) New.Ω)
-  refine ⟨B, .of_le_centerPrime fun x hx hx_unit ↦ ?_⟩
-  -- `x ∈ v` is a nonunit of the local ring, and a local map keeps it a nonunit in `B`.
-  have hx_max : algebraMap (𝓞 K) (v.valuationSubringAtPrime K) x ∈ maximalIdeal _ :=
-    (over_def (maximalIdeal _) v.asIdeal).le hx
-  exact hx_max (h_loc.map_nonunit _ hx_unit)
+  obtain ⟨A, hA⟩ := (v.valuation K).valuationSubring.exists_comap_eq (algebraMap K New.Ω)
+  -- The restricted valuation has the same strict unit ball as the valuation at `v`.
+  have h_equiv : (A.valuation.comap (algebraMap K New.Ω)).IsEquiv (v.valuation K) :=
+    (isEquiv_iff_valuationSubring _ _).mpr (by simpa [SetLike.ext_iff] using hA)
+  exact ⟨A, fun x ↦ h_equiv.lt_one_iff_lt_one.trans (v.valuation_lt_one_iff_mem x)⟩
 
 /-- The place of `ℚ` at a prime number `p`: the prime ideal `(p)` of `𝓞 ℚ`. -/
 def ratPlace {p : ℕ} (hp : p.Prime) : FinPlace ℚ :=
@@ -289,8 +301,9 @@ lemma exists_rat_place_of_prime {p : ℕ} (hp : p.Prime) :
 
 variable [NumberField K] [NumberField L]
 
-variable (K) [TopologicalSpace Γ] [G : IsProGalois Γ K Ω] [Algebra.IsAlgebraic K Ω]
+variable (K) [TopologicalSpace Γ] [G : IsProGalois Γ K Ω]
 
+variable [Algebra.IsAlgebraic K Ω] in
 instance : Algebra.IsAlgebraic (𝓞 K) Ω :=
   IsFractionRing.comap_isAlgebraic_iff.mpr (inferInstance : Algebra.IsAlgebraic K Ω)
 
@@ -299,6 +312,7 @@ instance : IsGaloisGroup Γ (𝓞 K) (𝓞 Ω) := by
     IsIntegralClosure.isFractionRing_of_algebraic (𝓞 K) (𝓞 Ω) (by simp)
   exact G.of_isFractionRing ..
 
+variable [Algebra.IsAlgebraic K Ω] in
 /-- For `Ω / K` algebraic, a valuation subring `A` whose valuation is not `1` at some nonzero `x`
 lies over a prime of `K`. -/
 lemma exists_isPlaceOver_of_val_ne_one {x : Ω} (hx : x ≠ 0) (hx_val : A x ≠ 1) :
@@ -358,7 +372,7 @@ include h
 
 /-- The Galois group acts transitively on the places over `v`: if `A` lies over `v` (the section
 hypothesis `h : IsPlaceOver A v`) and so does `A'`, then `g • A = A'` for some `g` in `Γ`. Here
-`Γ` is a profinite Galois group of `Ω / K` (`G : IsProGalois Γ K Ω`) and `Ω / K` is algebraic. -/
+`Γ` is a profinite Galois group of `Ω / K` (`G : IsProGalois Γ K Ω`). -/
 lemma IsPlaceOver.exists_smul (hA' : IsPlaceOver A' v) : ∃ g : Γ, g • A = A' := by
   -- Some `g` carries the centre of `A` in `𝓞 Ω` to that of `A'`, both over `v`. Then `g • A` and
   -- `A'` lie over the same prime of any finite extension `F` of `K` in `Ω`, so they agree on `F`.
@@ -594,11 +608,27 @@ lemma adeleExtension_star :
     rw [star_algebraMap_finAdele, adeleExtension_algebraMap, adeleExtension_algebraMap]
     rfl
 
+/-- Evaluating the finite idele `y / ȳ` at `σ` gives the value of `y` at `σ` divided by
+its value at the conjugate embedding. -/
+lemma adeleExtension_mul_star_inv (y : (𝔸f E)ˣ) :
+    adeleExtension σ (y.val * star (y⁻¹).val) =
+      adeleExtension σ y.val / adeleExtension (σ.comp conj) y.val := by
+  -- The conjugate embedding reads `y` at the conjugate prime.
+  have h_star : adeleExtension σ (star (y⁻¹).val) = (adeleExtension (σ.comp conj) y.val)⁻¹ := by
+    rw [adeleExtension_star, map_units_inv]
+  rw [map_mul, h_star, div_eq_mul_inv]
+
 /-- The embedding `x ↦ ι (Φ v (conj x))` of `E` into `F`, for `ι : ℂ →+* F` and an infinite
 place `v` with chosen complex embedding `Φ v`. -/
 abbrev weightEmbedding {E : Type*} [Field E] [CMType E]
     (ι : ℂ →+* F) (v : InfinitePlace E) : E →+* F :=
   (ι.comp (Φ v)).comp (starRingEnd E)
+
+/-- Composing `ι` with the conjugate of the chosen complex embedding gives the weight embedding. -/
+lemma comp_star_Φ_eq_weightEmbedding {K L : Type*} [Field K] [CMType K] [NormedField L]
+    (ι : ℂ →+* L) (w : InfinitePlace K) :
+    ι.comp (star (Φ w)) = weightEmbedding ι w :=
+  congrArg ι.comp (IsCMField.isConj_complexConj K (Φ w))
 
 end New
 

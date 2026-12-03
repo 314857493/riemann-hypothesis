@@ -189,10 +189,12 @@ section CrystallineBound
 
 open New Lift Nat Module Finset Period Real
 
+variable {ℓ : ℕ} [hp : ThePrime ℓ]
+
 /-- The crystalline loss `crystallineLoss h b ℓ` is the `ℓ`-adic valuation of `(2 b)!` times the
 `h³`-th power of the product of the positive integers in `(b - 30 h³, b + 30 h³]`. If `ℓ ^ n`
 divides this number, then `n ≤ crystallineLoss h b ℓ`. -/
-lemma New.Selmer.le_crystallineLoss_of_pow_dvd {ℓ h b n : ℕ} [ThePrime ℓ]
+lemma New.Selmer.le_crystallineLoss_of_pow_dvd {h b n : ℕ}
     (hn : ℓ ^ n ∣ (2 * b)! * (∏ k ∈ Ioc (b - 30 * h ^ 3) (b + 30 * h ^ 3), k) ^ h ^ 3) :
     n ≤ crystallineLoss h b ℓ := by
   rwa [crystallineLoss, Nat.padicValNat_def,
@@ -201,7 +203,7 @@ lemma New.Selmer.le_crystallineLoss_of_pow_dvd {ℓ h b n : ℕ} [ThePrime ℓ]
 /-- The bound `2 b < ℓ (crystallineLoss h b ℓ + 1)` on the crystalline loss `crystallineLoss h b ℓ`,
 the `ℓ`-adic valuation of `(2 b)! (∏ k) ^ h³`, where `k` runs over the positive integers in
 `(b - 30 h³, b + 30 h³]`. The factor `(2 b)!` alone gives it. -/
-lemma New.Selmer.two_mul_lt_mul_crystallineLoss_succ {ℓ : ℕ} [hp : ThePrime ℓ] (h b : ℕ) :
+lemma New.Selmer.two_mul_lt_mul_crystallineLoss_succ (h b : ℕ) :
     2 * b < ℓ * (crystallineLoss h b ℓ + 1) := by
   have h_val : multiplicity ℓ (2 * b)! ≤ crystallineLoss h b ℓ :=
     le_crystallineLoss_of_pow_dvd ((pow_multiplicity_dvd ℓ _).mul_right _)
@@ -213,13 +215,13 @@ lemma New.Selmer.two_mul_lt_mul_crystallineLoss_succ {ℓ : ℕ} [hp : ThePrime 
 
 /-- If `ℓ` divides some positive integer in `(b - 30 h³, b + 30 h³]`, then the crystalline loss
 `crystallineLoss h b ℓ` is at least `h³`. -/
-lemma New.Selmer.cube_le_crystallineLoss_of_dvd {ℓ h b n : ℕ} [ThePrime ℓ]
+lemma New.Selmer.cube_le_crystallineLoss_of_dvd {h b n : ℕ}
     (hn : n ∈ Ioc (b - 30 * h ^ 3) (b + 30 * h ^ 3)) (hℓ : ℓ ∣ n) : h ^ 3 ≤ crystallineLoss h b ℓ :=
   le_crystallineLoss_of_pow_dvd
     ((pow_dvd_pow_of_dvd (hℓ.trans (dvd_prod_of_mem _ hn)) _).mul_left _)
 
 /-- If `H ≤ 4 b` and `2 log (4 b) < m`, then `⌊log_ℓ H⌋ < m`, because `log ℓ ≥ 1 / 2`. -/
-lemma New.Selmer.natLog_lt_of_two_mul_log_lt {ℓ H b m : ℕ} [hp : ThePrime ℓ]
+lemma New.Selmer.natLog_lt_of_two_mul_log_lt {H b m : ℕ}
     (hm : 2 * Real.log (4 * b : ℝ) < m) (hH : H ≤ 4 * b) : ℓ.log H < m := by
   have h_half : (2 : ℝ)⁻¹ ≤ Real.log ℓ := by
     grw [← hp.out.two_le, cast_two, ← one_sub_inv_le_log_of_pos two_pos]
@@ -266,8 +268,8 @@ structure New.Selmer.CrystallineSizes (Q m h G b δ η W : ℕ) : Prop where
 
 /-- The lattice `L` has few low jumps: at each embedding the negative members of `U` and `U'` are
 at most `-h / 2`, and at most `μ` jumps of `L` lie in `[-η, η]`. -/
-structure New.Selmer.HasFewLowJumps {ℓ : ℕ} [ThePrime ℓ] {Γ : Type} [Group Γ] [OverGp Γ ℓ]
-    {O : CoeffRing ℓ} (L : GalLattice O Γ) (h μ η : ℕ) (U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ) :
+structure New.Selmer.HasFewLowJumps {Γ : Type} [Group Γ] [OverGp Γ ℓ] {O : CoeffRing ℓ}
+    (L : GalLattice O Γ) (h μ η : ℕ) (U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ) :
     Prop where
   /-- The negative members of `U g` and `U' g` are at most `-h / 2`. -/
   two_mul_le (g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (u : ℤ) (hu : u < 0) (h_mem : u ∈ U g ∨ u ∈ U' g) :
@@ -280,7 +282,7 @@ structure New.Selmer.HasFewLowJumps {ℓ : ℕ} [ThePrime ℓ] {Γ : Type} [Grou
 at thick `g` and, if `Q < ℓ`, at every `g`. Here `k` is a Kummer chart, the prime `ℓ` is small if
 `ℓ ≤ Q`, and `h` bounds the ramification. The degree of `k` is the index of `Γ`, the chart is
 unramified with `ℓ ≥ 7`, or `ℓ ≤ Q` and all signs agree; for `ℓ ≤ Q` thick letters are sparse. -/
-structure New.Selmer.LettersReadThick {ℓ : ℕ} [ThePrime ℓ] {Γ : GroupOverGp ℓ}
+structure New.Selmer.LettersReadThick {Γ : GroupOverGp ℓ}
     (k : KummerChart Γ) {ι : Type} (letter : ι → ℂ_[ℓ]) (th : ι → Prop) (ε : ι → ℤˣ) (Q h : ℕ)
     (T : ℂ_[ℓ] → Prop) (s : ℂ_[ℓ] → ℤˣ) : Prop where
   /-- The degree `e f` of the chart is the index of the image of `Γ` in `G_ℓ`. -/
@@ -298,6 +300,8 @@ structure New.Selmer.LettersReadThick {ℓ : ℕ} [ThePrime ℓ] {Γ : GroupOver
   not_thick_pow (hℓ : ℓ ≤ Q) (z : ℂ_[ℓ]) (a : ℕ) (ha : a ∈ Icc 1 (ℓ.log (h ^ 3))) (a' : ℕ)
     (ha' : a' ∈ Icc 1 (ℓ.log (h ^ 3))) (hz : T z) (hz' : T (z ^ ℓ ^ a)) : ¬T (z ^ ℓ ^ (a + a'))
 
+variable [Γ : GroupOverGp ℓ] {O : CoeffRing ℓ} {L : GalLattice O Γ}
+
 open scoped Classical in
 /-- Let `k` be a Kummer chart of `Γ`. Its letters `i` are the units of `𝔽_{ℓ^f}`, and
 `ω = theta (k.letterTeich i)` is the root of unity in `ℂ_ℓ` that Fontaine's map `θ` gives to the
@@ -308,8 +312,8 @@ and sign through `T` and `s` at thick `g`, and at all `g` if `Q < ℓ`. Then `k.
 the union of `{0}` and the `U g` with `g ζ = ω`, fits the windows given by `T ω` and `s ω`, with the
 low window widened to `[-2 G, 2 G]` if `ℓ ≤ Q`: it holds the old low window as `η ≤ G`, and the far
 windows of the thin `g` as `δ + W ≤ G`. -/
-lemma New.Selmer.fitsWindows_letterJumps {ℓ : ℕ} [ThePrime ℓ] [Γ : GroupOverGp ℓ]
-    {O : CoeffRing ℓ} {k : KummerChart Γ} {ζ : k.LetterRoot O} {Q G b δ η W : ℕ}
+lemma New.Selmer.fitsWindows_letterJumps {k : KummerChart Γ} {ζ : k.LetterRoot O}
+    {Q G b δ η W : ℕ}
     {th : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Prop} {ε : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → ℤˣ}
     {U : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} {T : ℂ_[ℓ] → Prop} {s : ℂ_[ℓ] → ℤˣ}
     (h_thick : ∀ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], th g ∨ Q < ℓ → (th g ↔ T (g ζ)))
@@ -341,8 +345,8 @@ lemma New.Selmer.fitsWindows_letterJumps {ℓ : ℕ} [ThePrime ℓ] [Γ : GroupO
 chart `k` is at most `h`, and that `2 (b + δ) < h² K`. Then `20 (⌊log_ℓ h³⌋ + 1 + d) · 2 G + ⌊log_ℓ
 (2 (b + δ + 10 G))⌋ ≤ K`, where `d = k.differentBound` is `0` if `e = 1` and `v_ℓ(e) + 1`
 otherwise. -/
-lemma New.Selmer.CrystallineSizes.differentBound_mul_add_log_le {ℓ : ℕ} [ThePrime ℓ]
-    [Γ : GroupOverGp ℓ] {k : KummerChart Γ} {Q m h G b δ η W K : ℕ}
+lemma New.Selmer.CrystallineSizes.differentBound_mul_add_log_le {k : KummerChart Γ}
+    {Q m h G b δ η W K : ℕ}
     (h_sizes : CrystallineSizes Q m h G b δ η W) (he : k.e ≤ h) (hK : 2 * (b + δ) < h ^ 2 * K) :
     20 * (ℓ.log (h ^ 3) + 1 + k.differentBound) * (2 * G) +
       ℓ.log (2 * (b + δ + 5 * (2 * G))) ≤ K := by
@@ -367,6 +371,8 @@ lemma New.Selmer.CrystallineSizes.differentBound_mul_add_log_le {ℓ : ℕ} [The
   grw [h_bracket, h_last]
   nlinarith only [hK, hb]
 
+variable [TopologicalSpace Γ]
+
 /-- The exponent for small primes `ℓ ≤ Q`. Let `Γ → G_ℓ` be an open embedding. The hypothesis
 `h_sizes` is the list of inequalities `Q² ≪ h`, `m ≪ h`, `W Q ≪ h`, `h³ ≪ G`, `h³ G ≪ b`,
 `Q η ≪ h³`, `2 log (4 b) < m` and `δ < η`. `InClass ⊤ ⊥ U` is the class of crystalline lattices
@@ -381,8 +387,7 @@ from `U` and `U'` lie in the union of `[-2 G, 2 G]` and opposite far windows of 
 at `b + δ` if the letter is thick and at `G + δ` otherwise. If `2 (b + δ) < h² K`, then
 `ℓ ^ (1600 K (⌊log_ℓ h³⌋ + 1))` times any crystalline cocycle of `L` is orthogonal under cup
 products to the class for `U`. -/
-lemma New.Selmer.LettersReadThick.hasCupExponent_of_le {ℓ : ℕ} [hp : ThePrime ℓ]
-    [Γ : GroupOverGp ℓ] [TopologicalSpace Γ] {O : CoeffRing ℓ} {L : GalLattice O Γ}
+lemma New.Selmer.LettersReadThick.hasCupExponent_of_le
     {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} {k : KummerChart Γ} {ι : Type} {letter : ι → ℂ_[ℓ]}
     {th : ι → Prop} {ε : ι → ℤˣ} {Q m h G b δ η W K : ℕ} {T : ℂ_[ℓ] → Prop} [DecidablePred T]
     {s : ℂ_[ℓ] → ℤˣ} (h_chart : LettersReadThick k letter th ε Q h T s)
@@ -435,9 +440,8 @@ Teichmüller root of unity of `i`. At each letter let the jumps from `U` and `U'
 `[-η, η]` and the far windows `-s i · [a, a + W]` and `s i · [a, a + W]`, where `a = b + δ` if `T i`
 holds and `a = G + δ` otherwise. If `2 b < ℓ (v + 1)` and `2 v < (K + 1) Q`, then `ℓ ^ (1600 K m)`
 times any crystalline cocycle of `L` is orthogonal under cup products to the class for `U`. -/
-lemma New.Selmer.CrystallineSizes.hasCupExponent_of_cube_le {ℓ : ℕ} [ThePrime ℓ]
-    [Γ : GroupOverGp ℓ] [TopologicalSpace Γ] {O : CoeffRing ℓ} {L : GalLattice O Γ}
-    {Q m h G b δ η W v K : ℕ} {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ}
+lemma New.Selmer.CrystallineSizes.hasCupExponent_of_cube_le {Q m h G b δ η W v K : ℕ}
+    {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ}
     (h_sizes : CrystallineSizes Q m h G b δ η W) {k : KummerChart Γ} (h_un : k.IsUnramified)
     (h_seven : 7 ≤ ℓ) (hℓ : Q < ℓ) (ζ : k.LetterRoot O)
     (h_open : Topology.IsOpenEmbedding Γ.overGp.toGp) (hL : InClass ⊤ ⊥ U' L)
@@ -497,8 +501,7 @@ Then the defect of `L` for the class of `U`, the length of the crystalline cocyc
 orthogonal, under cup products, to the crystalline cocycles of the lattices in the class, normalised
 so that `O / ℓ` has length `1`, is at most `[G_ℓ : Γ] · y` for any
 `y ≥ 3200 rank L · K m + 33 μ v`. -/
-lemma New.Selmer.normLength_dualDefect_le_of_noMultipleNear {ℓ : ℕ} [ThePrime ℓ] [Γ : GroupOverGp ℓ]
-    [TopologicalSpace Γ] {O : CoeffRing ℓ} {L : GalLattice O Γ} {Q m h μ G b δ η W v K : ℕ}
+lemma New.Selmer.normLength_dualDefect_le_of_noMultipleNear {Q m h μ G b δ η W v K : ℕ}
     {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} (h_sizes : CrystallineSizes Q m h G b δ η W)
     {k : KummerChart Γ} (h_un : k.IsUnramified) (h_seven : 7 ≤ ℓ)
     (h_index : k.f = Γ.overGp.toGp.range.index) (ζ : k.LetterRoot O)
@@ -580,9 +583,8 @@ whose jumps at each `g` lie in `U g`. Assume:
 The defect `dualDefect (InClass ⊤ ⊥ U) L` is the length of the crystalline cocycles of `L` modulo
 those orthogonal, under cup products, to the crystalline cocycles of all lattices in the class.
 Normalised so that `O / ℓ` has length `1`, it is at most `[G_ℓ : Γ] · y`. -/
-lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes {ℓ : ℕ} [hp : ThePrime ℓ]
-    [Γ : GroupOverGp ℓ] [TopologicalSpace Γ] {O : CoeffRing ℓ} {L : GalLattice O Γ}
-    (Q m h μ : ℕ) {G b δ η W : ℕ} {th : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Prop} {ε : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → ℤˣ}
+lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {G b δ η W : ℕ}
+    {th : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Prop} {ε : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → ℤˣ}
     {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} (h_sizes : CrystallineSizes Q m h G b δ η W)
     (hU : ∀ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], FitsWindows η (-ε g) ((if th g then b else G) + δ) W (U g))
     (hU' : ∀ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], FitsWindows η (ε g) ((if th g then b else G) + δ) W (U' g))

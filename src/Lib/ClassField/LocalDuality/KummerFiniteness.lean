@@ -103,11 +103,13 @@ lemma New.exists_local_root_near_one (Γ : Type*) {L Ω : Type} [Group Γ] [Topo
   obtain ⟨x, rfl⟩ : ∃ a : L, algebraMap L Ω a = z := hLocal.isInvariant.isInvariant z h_fixed
   exact ⟨x, (algebraMap L Ω).injective (by simp [hz_pow]), hz⟩
 
+variable {Γ L Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field L] [Field Ω] [Algebra L Ω]
+  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
+
 /-- In a local field `L` with absolute Galois group `Γ` (`New.IsLocalGalois Γ L A`), the quotient of
 the integers `O = New.valRingBelow L A` by a nonzero principal ideal is finite. -/
-lemma New.IsLocalGalois.finite_quotient_span_singleton {Γ L Ω : Type} [Group Γ]
-    [TopologicalSpace Γ] [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω]
-    {A : ValuationSubring Ω} (hLocal : IsLocalGalois Γ L A) {x : valRingBelow L A} (hx : x ≠ 0) :
+lemma New.IsLocalGalois.finite_quotient_span_singleton (hLocal : IsLocalGalois Γ L A)
+    {x : valRingBelow L A} (hx : x ≠ 0) :
     Finite (valRingBelow L A ⧸ span {x}) := by
   have h_dvr : IsDiscreteValuationRing (valRingBelow L A) := hLocal.isDiscreteValuationRing
   have h_residue : Finite (ResidueField (valRingBelow L A)) := hLocal.finite_residue
@@ -115,8 +117,7 @@ lemma New.IsLocalGalois.finite_quotient_span_singleton {Γ L Ω : Type} [Group �
 
 /-- Let `A` be a valuation subring of `Ω` and `L → Ω` a field embedding. An `l`-th root of unity
 `u` in `L` with `|u - 1| < |l|` (for the valuation of `A`) is `1`. -/
-lemma New.eq_one_of_pow_eq_one_of_valuation_sub_lt {L Ω : Type} [Field L] [Field Ω] [Algebra L Ω]
-    {A : ValuationSubring Ω} {l : ℕ} {u : L} (h_pow : u ^ l = 1)
+lemma New.eq_one_of_pow_eq_one_of_valuation_sub_lt {l : ℕ} {u : L} (h_pow : u ^ l = 1)
     (h_close : A.valuation (algebraMap L Ω u - 1) < A.valuation l) : u = 1 := by
   simpa using eq_of_pow_eq_of_val_sub_lt (x := algebraMap L Ω u)
     (by rw [← map_pow, h_pow, map_one, one_pow]) (by simp) h_close
@@ -125,9 +126,8 @@ lemma New.eq_one_of_pow_eq_one_of_valuation_sub_lt {L Ω : Type} [Field L] [Fiel
 (`New.IsLocalGalois Γ L A`) with absolute value `|x| = A.valuation x`, `π` a uniformiser and `Y` an
 additive group isomorphic to `Lˣ` (by `y`). Then some surjective `f : Y → ℤ` has
 `|y a| = |π| ^ n` exactly when `f a = n`. -/
-lemma New.IsLocalGalois.exists_surjective_ord {Γ L Ω : Type} [Group Γ] [TopologicalSpace Γ]
-    [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
-    (hLocal : IsLocalGalois Γ L A) {π : Lˣ} (hπ : IsUniformizer A π.val) {Y : Type} [AddCommGroup Y]
+lemma New.IsLocalGalois.exists_surjective_ord (hLocal : IsLocalGalois Γ L A) {π : Lˣ}
+    (hπ : IsUniformizer A π.val) {Y : Type*} [AddGroup Y]
     (y : Y ≃+ Additive Lˣ) :
     ∃ f : Y →+ ℤ, Function.Surjective f ∧ ∀ (a : Y) (n : ℤ),
       A.valuation.comap (algebraMap L Ω) (y a).toMul = A.valuation.comap (algebraMap L Ω) π ^ n ↔
@@ -151,8 +151,8 @@ lemma New.IsLocalGalois.exists_surjective_ord {Γ L Ω : Type} [Group Γ] [Topol
 
 /-- In a field `L` over a characteristic-zero field `Ω` with valuation
 `w = A.valuation.comap (algebraMap L Ω)`, `x / (l * π) ∈ valRingBelow L A` iff `w x ≤ w (l * π)`. -/
-private lemma New.div_mul_mem_valRingBelow_iff {L Ω : Type} [Field L] [Field Ω] [CharZero Ω]
-    [Algebra L Ω] {A : ValuationSubring Ω} (l : ℕ) [NeZero l] (π : Lˣ) {x : L} :
+private lemma New.div_mul_mem_valRingBelow_iff [CharZero Ω] (l : ℕ) [NeZero l] (π : Lˣ)
+    {x : L} :
     x / (l * π) ∈ valRingBelow L A ↔
       (A.valuation.comap (algebraMap L Ω)) x ≤
         (A.valuation.comap (algebraMap L Ω)) (l * π) := by
@@ -160,9 +160,8 @@ private lemma New.div_mul_mem_valRingBelow_iff {L Ω : Type} [Field L] [Field Ω
 
 /-- The principal unit subgroup `1 + l π O` inside the unit group `f.ker` (where `f : Y →ₗ[ℤ] ℤ`
 is the valuation order map on `Y ≃+ Additive Lˣ`). -/
-private noncomputable def New.localUnitSubgroup {Γ L Ω : Type} [Group Γ] [TopologicalSpace Γ]
-    [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
-    (hLocal : IsLocalGalois Γ L A) (π : Lˣ) (l : ℕ) [NeZero l]
+private noncomputable def New.localUnitSubgroup (hLocal : IsLocalGalois Γ L A) (π : Lˣ) (l : ℕ)
+    [NeZero l]
     {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
     (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
     Submodule ℤ f.ker := by
@@ -179,12 +178,16 @@ private noncomputable def New.localUnitSubgroup {Γ L Ω : Type} [Group Γ] [Top
       simpa [hb1, div_mem, ← division_def, ← sub_div, div_sub_one] using
         sub_mem ha.out hb.out).toIntSubmodule
 
+section LocalUnitSubgroup
+
+variable (hLocal : New.IsLocalGalois Γ L A) {π : Lˣ} (hπ : New.IsUniformizer A (π : L)) (l : ℕ)
+  [NeZero l] {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
+
+include hπ
+
 /-- Reduction modulo `l π` embeds the unit quotient `Oˣ / (1 + l π O)` into the finite ring
 `O / l π`, so `1 + l π O` has finite index in `f.ker`. -/
-private lemma New.finite_quotient_localUnitSubgroup {Γ L Ω : Type} [Group Γ] [TopologicalSpace Γ]
-    [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
-    (hLocal : IsLocalGalois Γ L A) {π : Lˣ} (hπ : IsUniformizer A (π : L)) (l : ℕ) [NeZero l]
-    {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
+private lemma New.finite_quotient_localUnitSubgroup
     (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
     Finite (f.ker ⧸ localUnitSubgroup hLocal π l y h_val) := by
   have h_fields := hLocal
@@ -206,11 +209,7 @@ private lemma New.finite_quotient_localUnitSubgroup {Γ L Ω : Type} [Group Γ] 
 /-- On `V = 1 + l π O`, multiplication by `l` is injective (no nontrivial `l`-th roots of unity
 lie closer to `1` than `|l|`), and `a ↦ (a - 1) / (l π)` induces a surjection `V → O / l` whose
 kernel is `l V` by Hensel's lemma. -/
-private lemma New.exists_exact_localUnitSubgroup_quotient {Γ L Ω : Type} [Group Γ]
-    [TopologicalSpace Γ] [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω]
-    {A : ValuationSubring Ω} (hLocal : IsLocalGalois Γ L A) {π : Lˣ}
-    (hπ : IsUniformizer A (π : L)) (l : ℕ) [NeZero l] {Y : Type} [AddCommGroup Y]
-    (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
+private lemma New.exists_exact_localUnitSubgroup_quotient
     (h_ker : ∀ a : Y, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1 ↔ f a = 0)
     (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
     let V := localUnitSubgroup hLocal π l y h_val
@@ -271,14 +270,15 @@ private lemma New.exists_exact_localUnitSubgroup_quotient {Γ L Ω : Type} [Grou
       simp [oneAdd, hx_pow]
   exact ⟨ker_pow, red, red_surj, red_exact⟩
 
+end LocalUnitSubgroup
+
 /-- The index of `l`-th powers in a field `L`, where `Γ = Gal(Ω/L)` with `Ω` algebraically closed of
 characteristic 0 and `O = New.valRingBelow L A` a discrete valuation ring with finite residue field
 (`New.IsLocalGalois Γ L A`). Let `l ≠ 0` and let `Y` be an additive group isomorphic to `Lˣ` (by
 `y`). For multiplication by `l` on `Y`, the index `#(Y / l Y) / #Y[l]` (a) is not `0`, that is, both
 groups are finite; (b) equals `l · #(O / l O)`. -/
-lemma New.cokerKerIndex_local_units {Γ L Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field L]
-    [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
-    (hLocal : IsLocalGalois Γ L A) (l : ℕ) [NeZero l] {Y : Type} [AddCommGroup Y]
+lemma New.cokerKerIndex_local_units (hLocal : IsLocalGalois Γ L A) (l : ℕ) [NeZero l]
+    {Y : Type} [AddCommGroup Y]
     (y : Y ≃+ Additive Lˣ) :
     -- (a) both groups are finite
     cokerKerIndex (l : End ℤ Y) ≠ 0 ∧

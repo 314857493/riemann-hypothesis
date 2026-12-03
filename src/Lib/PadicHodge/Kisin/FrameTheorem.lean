@@ -49,8 +49,16 @@ of unity, and `τ = φ⁻¹ μ`.
   (`New.Lift.KummerChart.JumpLattice.mem_smul_kisinAinf_of_crysForms`).
 
 This is a substitute, in the form needed here, for part of Kisin's theorem on the module of a
-crystalline lattice (Kisin 2006; Bhatt–Morrow–Scholze 2018). The inclusion `E^n N ⊆ S φ N` and an
-equivalence of categories are not stated.
+crystalline lattice: M. Kisin, Crystalline representations and F-crystals, Progr. Math. 253 (2006),
+Prop. (2.1.5) and Lemma (2.1.15) (pp. 21 and 24 of the author's preprint); B. Bhatt, M. Morrow,
+P. Scholze, Integral p-adic Hodge theory, Publ. IHÉS 128 (2018), Thm 4.4 and Prop. 4.34
+(arXiv:1602.03148v3, pp. 33 and 44). There, for a `ℤ_p`-lattice `T` in a crystalline
+representation `V` of `G_K`, the Breuil–Kisin module M(T) is built from the filtered φ-module
+D_crys(V) of `V`, and is characterised by a φ- and Galois-equivariant isomorphism
+M(T) ⊗_S W(C♭) ≅ T ⊗ W(C♭); Prop. 4.34 identifies the `B_dR⁺`-lattice of M(T) ⊗_S A_inf inside
+T ⊗ B_dR with D_dR(V) ⊗_K B_dR⁺, D_dR(V) being the de Rham module of `V`. Here `L.kisinModule` is
+instead cut out of A_inf[1/τ] ⊗ L on one Kummer chart by `B_dR`-valued forms.
+The inclusion `E^n N ⊆ S φ N` and an equivalence of categories are not stated.
 
 Contents of the files. `Charts`: coordinates and an approximation lemma.
 `Bicommutant`: extension to `B⁺`.
@@ -971,18 +979,22 @@ lemma pow_smul_gal_sub_mem_span_of_dvd {g : Gp p} {d : BPlus} {m : ℕ} {x : BdR
   refine mem_span_singleton.mpr ⟨v • (k.E.val ^ m • t - r * s), ?_⟩
   simpa [hF, Algebra.smul_def, ← IsScalarTower.algebraMap_apply, pow_mul'] using h_key.symm
 
+section Normalizer
+
+variable {g : GroupOverGp.G} (hg : ∀ γ ∈ k.subgroup, g * γ * g⁻¹ ∈ k.subgroup)
+
+include hg
+
 /-- Let `g ∈ Γ` satisfy `g Γ' g⁻¹ ⊆ Γ'`, and let `μ` be a `Γ'`-equivariant form (`forms`). Then the
 conjugate `conjForm μ g`, the form `y ↦ g⁻¹ • μ (g • y)`, is `Γ'`-equivariant. -/
-lemma conjForm_mem_forms {g : GroupOverGp.G} (hg : ∀ γ ∈ k.subgroup, g * γ * g⁻¹ ∈ k.subgroup)
-    (hμ : μ ∈ L.forms) : conjForm μ g ∈ L.forms := by
+lemma conjForm_mem_forms (hμ : μ ∈ L.forms) : conjForm μ g ∈ L.forms := by
   -- For `γ ∈ Γ'`, use the equivariance of `μ` under `g γ g⁻¹ ∈ Γ'` at the vector `g t`.
   intro t γ
   simpa [mul_smul, inv_smul_eq_iff] using hμ (L.ρ g t) ⟨g * γ * g⁻¹, hg γ γ.prop⟩
 
 /-- Let `g ∈ Γ` satisfy `g Γ' g⁻¹ ⊆ Γ'`. Then `g`, acting through `inr`, maps the module `kisinAinf`
 of `L` into itself. -/
-lemma smul_mem_kisinAinf {g : GroupOverGp.G} (hg : ∀ γ ∈ k.subgroup, g * γ * g⁻¹ ∈ k.subgroup)
-    (hx : x ∈ L.kisinAinf) : inr g • x ∈ L.kisinAinf := by
+lemma smul_mem_kisinAinf (hx : x ∈ L.kisinAinf) : inr g • x ∈ L.kisinAinf := by
   obtain ⟨⟨_, ⟨N, rfl⟩, hτx⟩, h_fil⟩ := hx
   refine ⟨?_, fun n μ hμ ↦ ?_⟩
   · -- `g • τ ^ N` multiplies `g • x` into `L.ainfLattice`, and it divides `τ ^ N`.
@@ -998,5 +1010,7 @@ lemma smul_mem_kisinAinf {g : GroupOverGp.G} (hg : ∀ γ ∈ k.subgroup, g * γ
     have h_comm : φ ^ (n + 1) * inr g = inr g * φ ^ (n + 1) :=
       ((FrobGroup.commute_phi (inr g)).pow_left (n + 1)).eq
     rwa [smul_smul, h_comm, ← smul_smul]
+
+end Normalizer
 
 end New.Lift.KummerChart.JumpLattice

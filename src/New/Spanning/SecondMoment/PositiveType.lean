@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Lib.General.LinearAlgebra.IntegralLattices
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.RepresentationTheory.SingularMinor
 
 /-!
@@ -15,8 +16,6 @@ singular minor mass bound to `TauCeti.GroupTheory.PositiveDefinite.GramSum` and
 
 ## Main definitions and results
 
-* `New.inner_sum_sum_eq_card_mul`: `⟪∑ a, u a, ∑ a, v a⟫ = |G| · ∑ s, f s` when
-  `⟪u a, v b⟫ = f (a⁻¹ * b)`.
 * `New.card_mul_sum_det_eq_zero_le`: bounds the `Θ`-mass of `{s | det (A₁ᵀ π(s) A₀) = 0}` by
   `(2 Θ(G) + q ^ (|m| + |n| / 2) Y) / q`.
 
@@ -35,13 +34,6 @@ namespace New
 variable {G H k n m : Type*} [Group G] [Fintype G] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   [Field k] [Fintype n] [DecidableEq n] [Fintype m] {u : G → H}
 
-/-- If the inner product of two families of vectors indexed by a finite group `G` has the form
-`⟪u a, v b⟫ = f (a⁻¹ * b)`, then `⟪∑ a, u a, ∑ a, v a⟫ = |G| · ∑ s, f s`. -/
-lemma inner_sum_sum_eq_card_mul {v : G → H} (f : G → ℂ)
-    (h : ∀ a b : G, ⟪u a, v b⟫_ℂ = f (a⁻¹ * b)) :
-    ⟪∑ a : G, u a, ∑ a : G, v a⟫_ℂ = Fintype.card G * ∑ s : G, f s :=
-  TauCeti.inner_sum_sum_eq_card_mul_sum f h
-
 /-- Let `π` be a representation of a finite group `G` by `n × n` matrices over a field with `q`
 elements, and let `π' s` be the inverse transpose of `π s`. Let `A₀` and `A₁` be two `n × m`
 matrices, and let `Θ ≥ 0` be of positive type: `Θ (a⁻¹ * b) = ⟪u a, u b⟫`. Suppose that, for every
@@ -59,11 +51,8 @@ lemma card_mul_sum_det_eq_zero_le [DecidableEq m] [Fintype k] [DecidableEq k] (�
         Fintype.card k ^ Fintype.card m * √(Fintype.card k ^ Fintype.card n) * Y := by
   have h_row (g : GL n k) (x : n → k) :
       x ᵥ* (g : Matrix n n k) = x ↔ x = invTransposeGL g • x := by
-    have hinv : (invTransposeGL g • x) = x ᵥ* (g⁻¹ : Matrix n n k) := by
-      simp [invTransposeGL, transposeGL, Units.smul_def, mulVec_transpose]
-    rw [hinv]
-    exact ⟨fun h ↦ by simpa [vecMul_vecMul] using congrArg (· ᵥ* (g⁻¹ : Matrix n n k)) h,
-      fun h ↦ by simpa [vecMul_vecMul] using congrArg (· ᵥ* (g : Matrix n n k)) h⟩
+    simpa [invTransposeGL_apply, Units.smul_def, mulVec_transpose] using
+      GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv g x x
   simpa only [Nat.cast_pow] using TauCeti.PositiveType.card_mul_sum_det_eq_zero_le π A₀ A₁ hΘ hu hY
     (fun v hv ↦ by simpa only [Units.smul_def, Matrix.smul_eq_mulVec, eq_comm] using h_fix₀ v hv)
     (fun v hv ↦ by simpa only [h_row] using h_fix₁ v hv)

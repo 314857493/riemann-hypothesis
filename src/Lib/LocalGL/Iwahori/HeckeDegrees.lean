@@ -78,22 +78,6 @@ cosets in `K0 t K0 / K0`, the factor in `New.heckeFun_iwahoriDoubleCoset_eq_iwah
 def iwahoriDegree (t : Fin N → (LocField w)ˣ) : ℂ :=
   ∏ p : Fin N × Fin N with p.1 < p.2, ‖(t p.2 / t p.1).val‖
 
-/-- Multiplying on the left by an upper unitriangular `u` keeps the difference of the entries
-`(i, l)` of two matrices whose columns `l` agree below row `i`. -/
-lemma mul_apply_sub_mul_apply_of_unitriangular {u : GL (Fin N) (LocField w)}
-    (hu : u ∈ unitriangular id (LocField w)) {A B : Matrix (Fin N) (Fin N) (LocField w)}
-    {i l : Fin N} (h_below : ∀ a : Fin N, i < a → A a l = B a l) :
-    (u.val * A) i l - (u.val * B) i l = A i l - B i l := by
-  have h_entry (a : Fin N) (ha : a ≤ i) :
-      u.val i a = (1 : Matrix (Fin N) (Fin N) (LocField w)) i a :=
-    mem_agreeWithOneOn.mp hu i a ha
-  rw [Matrix.mul_apply, Matrix.mul_apply, ← sum_sub_distrib, sum_eq_single i _ (by simp)]
-  · simp [h_entry i le_rfl]
-  · intro a _ ha
-    obtain ha | ha := ha.lt_or_gt
-    · simp [h_entry a ha.le, ha.ne']
-    · simp [h_below a ha]
-
 /-- Let `t` be a torus element and `x` be fixed by `K = proIwahori`. If the `r c * t`, for `c` in a
 finite type `C` and `r c ∈ K`, represent each coset of `K t K / K` exactly once, then the operator
 of the double coset `K t K` sends `x` to `#C` times the mean over `K` of `ρ t x`. -/
@@ -106,22 +90,14 @@ private lemma heckeFun_iwahoriDoubleCoset_eq_card_smul [IsSmoothRep ρ] {t : Fin
   set f : GL (Fin N) (LocField w) → ℂ := (iwahoriDoubleCoset t).indicator 1
   have hf : IsHeckeFunction proIwahori f := isHeckeFunction_doubleCoset isOpen_proIwahori (diagGL t)
   -- The `r c * t` represent the cosets of the double coset, each once.
-  have h_distinct : Set.InjOn
-      (fun c ↦ (↑(r c * diagGL t) : GL (Fin N) (LocField w) ⧸ proIwahori)) (univ : Finset C) :=
-    fun c _ d _ hcd ↦
-      (h_unique (r c) (hr_mem c)).unique (by simp [one_mem]) (QuotientGroup.eq.mp hcd)
-  have h_cover (g : GL (Fin N) (LocField w)) (hg : f g ≠ 0) :
-      ∃ c ∈ (univ : Finset C), (↑(r c * diagGL t) : GL (Fin N) (LocField w) ⧸ proIwahori) = g := by
-    obtain ⟨k, hk, l, hl, rfl⟩ : ∃ k ∈ proIwahori, ∃ l ∈ proIwahori, g = k * diagGL t * l :=
-      mem_doubleCoset.mp (Set.mem_of_indicator_ne_zero hg)
-    obtain ⟨c, hc, -⟩ := h_unique k hk
-    exact ⟨c, mem_univ c,
-      (QuotientGroup.eq.mpr hc).symm.trans (QuotientGroup.mk_mul_of_mem _ hl).symm⟩
-  have hf_one (c : C) : f (r c * diagGL t) = 1 :=
-    Set.indicator_of_mem (mem_doubleCoset.mpr ⟨r c, hr_mem c, 1, one_mem _, (mul_one _).symm⟩) 1
   have h_sum : heckeFun ρ proIwahori f x = ∑ c : C, ρ (r c) (ρ (diagGL t) x) := by
-    rw [(heckeFun_eq_sum (fun g k ↦ (hf.right g k.val k.prop).left) hx h_distinct h_cover).2]
-    simp [hf_one]
+    have hs := heckeCoset_eq_sum (t := diagGL t) (s := univ) (r := fun c ↦ r c * diagGL t) hx
+      (fun c _ ↦ (DoubleCoset.mul_mem_doubleCoset_iff (hr_mem c)).2 (mem_doubleCoset_self _ _ _))
+      (fun c _ d _ h ↦ (h_unique (r c) (hr_mem c)).unique (by simp [one_mem]) h)
+      (fun k hk ↦ by
+        obtain ⟨c, hc, -⟩ := h_unique k hk
+        exact ⟨c, mem_univ c, by simpa using inv_mem hc⟩)
+    simpa [heckeCoset, f] using hs
   -- The left side is fixed by `K`, so it equals its mean.
   calc heckeFun ρ proIwahori f x
       = compactMean ρ proIwahori (heckeFun ρ proIwahori f x) :=
@@ -643,6 +619,38 @@ private lemma sum_echelonRows_indicator_partialCosets_eq (hϖ : v ϖ.val = exp (
       hg ⟨h_basic, fun c a hc ↦ h_cols c a (hc.trans (Nat.lt_succ_self r))⟩
     simp [mul_assoc, h_shift, hn_fix, hg, hg_succ]
 
+/-- For each row `u` over the residue field there is an element `n u` of the pro-`p` Iwahori
+subgroup `proIwahori` whose off-diagonal entries vanish outside row `r`, and whose row `r` reduces
+to `u` modulo the maximal ideal when `u` lies in `echelonRows r`. -/
+private lemma exists_proIwahori_row_eq (r : Fin N) :
+    ∃ n : (Fin N → ResField w) → GL (Fin N) (LocField w), (∀ u, n u ∈ proIwahori) ∧
+      (∀ u ∈ echelonRows r, (n u).val.map residueOrZero r = u) ∧
+      ∀ u, ∀ i ≠ r, ∀ l ≠ i, (n u).val i l = 0 := by
+  classical
+  -- `M u` is the identity matrix with row `r` replaced by representatives of `u` right of `r`.
+  let M (u : Fin N → ResField w) : Matrix (Fin N) (Fin N) (LocField w) :=
+    of fun i k ↦ (if k ≤ i ∨ i ≠ r then diagonal 1 i k else (u k).out : LocInt w).val
+  have hM_tri (u : Fin N → ResField w) :
+      (∀ i k : Fin N, k < i → v (M u i k) < 1) ∧ ∀ i : Fin N, v (M u i i - 1) < 1 := by
+    refine ⟨fun i k hk ↦ ?_, fun i ↦ ?_⟩
+    · simp only [M, of_apply, hk.le, true_or, ↓reduceIte, diagonal_apply_ne _ hk.ne',
+        ZeroMemClass.coe_zero, map_zero, _root_.zero_lt_one]
+    · simp only [M, of_apply, le_refl, true_or, ↓reduceIte, diagonal_apply_eq, Pi.one_apply,
+        OneMemClass.coe_one, sub_self, map_zero, _root_.zero_lt_one]
+  have h_lift (u : Fin N → ResField w) : ∃ g ∈ proIwahori, g.val = M u :=
+    exists_proIwahori_coe_eq (M u)
+      (fun i k ↦ (if k ≤ i ∨ i ≠ r then diagonal 1 i k else (u k).out : LocInt w).2) (hM_tri u)
+  choose n hn_mem hn_val using h_lift
+  refine ⟨n, hn_mem, fun u hu ↦ ?_, fun u ↦ by simp +contextual [hn_val, M, eq_comm]⟩
+  obtain ⟨h_one, h_zero⟩ := (mem_echelonRows r).mp hu
+  ext i
+  simp only [hn_val, M, Matrix.map_apply, of_apply, residueOrZero_coe]
+  split_ifs with h
+  · rcases lt_or_eq_of_le (h.resolve_right (not_not.mpr rfl)) with hi | rfl
+    · rw [diagonal_apply_ne _ hi.ne', (IsLocalRing.residue _).map_zero, h_zero i hi]
+    · rw [diagonal_apply_eq, Pi.one_apply, (IsLocalRing.residue _).map_one, h_one]
+  · exact (u i).out_eq
+
 /-- The count of hyperplanes. Let `ϖ` be a uniformiser (`v ϖ = exp (-1)`), `q = w.q`, `x` a vector
 fixed by `GL_N(𝒪_w)` (`localIntGL`), and `T r j = partialHecke ρ r j`, the sum of `ρ g` over the
 cosets in `partialCosets r j`. Let `b` be diagonal with `ϖ` at the index `r` (counted from `0`) and
@@ -661,34 +669,10 @@ lemma partialHecke_hyperplane_count_of_invariant (hϖ : v ϖ.val = exp (-1)) {x 
   -- lattice of `partialCosets r (j + 1)` occurs once for each `u` that kills it modulo `ϖ`: never
   -- if it contains the basis vector `r`, and `q ^ j` times otherwise.
   set b : GL (Fin N) (LocField w) := diagGL (mulSingle r ϖ)
-  -- `M u` is the identity matrix with row `r` replaced by representatives of `u` right of `r`.
-  let M (u : Fin N → ResField w) : Matrix (Fin N) (Fin N) (LocField w) :=
-    of fun i k ↦ (if k ≤ i ∨ i ≠ r then diagonal 1 i k else (u k).out : LocInt w).val
-  have hM_tri (u : Fin N → ResField w) :
-      (∀ i k : Fin N, k < i → v (M u i k) < 1) ∧ ∀ i : Fin N, v (M u i i - 1) < 1 := by
-    refine ⟨fun i k hk ↦ ?_, fun i ↦ ?_⟩
-    · simp only [M, of_apply, hk.le, true_or, ↓reduceIte, diagonal_apply_ne _ hk.ne',
-        ZeroMemClass.coe_zero, map_zero, _root_.zero_lt_one]
-    · simp only [M, of_apply, le_refl, true_or, ↓reduceIte, diagonal_apply_eq, Pi.one_apply,
-        OneMemClass.coe_one, sub_self, map_zero, _root_.zero_lt_one]
-  have h_lift (u : Fin N → ResField w) : ∃ g ∈ proIwahori, g.val = M u :=
-    exists_proIwahori_coe_eq (M u)
-      (fun i k ↦ (if k ≤ i ∨ i ≠ r then diagonal 1 i k else (u k).out : LocInt w).2) (hM_tri u)
-  choose n hn_mem hn_val using h_lift
-  have hn_row (u : Fin N → ResField w) (hu : u ∈ echelonRows r) :
-      (n u).val.map residueOrZero r = u := by
-    obtain ⟨h_one, h_zero⟩ := (mem_echelonRows r).mp hu
-    ext i
-    simp only [hn_val, M, Matrix.map_apply, of_apply, residueOrZero_coe]
-    split_ifs with h
-    · rcases lt_or_eq_of_le (h.resolve_right (not_not.mpr rfl)) with hi | rfl
-      · rw [diagonal_apply_ne _ hi.ne', (IsLocalRing.residue _).map_zero, h_zero i hi]
-      · rw [diagonal_apply_eq, Pi.one_apply, (IsLocalRing.residue _).map_one, h_one]
-    · exact (u i).out_eq
+  -- `n u ∈ proIwahori` has row `r` congruent to `u` and the other rows of `1`.
+  obtain ⟨n, hn_mem, hn_row, hn_diag⟩ := exists_proIwahori_row_eq (w := w) r
   have hψ_inv (u : Fin N → ResField w) (z : V) : ψ (ρ (n u)⁻¹ z) = ψ z := by
-    have h_diag : ∀ i ≠ r, ∀ l ≠ i, (n u).val i l = 0 := by
-      simp +contextual [hn_val, M, eq_comm]
-    simpa using (hψ (n u) (hn_mem u) h_diag (ρ (n u)⁻¹ z)).symm
+    simpa using (hψ (n u) (hn_mem u) (hn_diag u) (ρ (n u)⁻¹ z)).symm
   -- The coefficient of the coset of `g` on the two sides.
   have h_coeff (g : GL (Fin N) (LocField w)) :
       ∑ u ∈ echelonRows r, (partialCosets (r + 1) j).indicator 1 (((n u)⁻¹ * b)⁻¹ * g) =
@@ -739,6 +723,29 @@ lemma partialHecke_hyperplane_count (hϖ : v ϖ.val = exp (-1)) {x : V}
   -- apply the invariance to `k⁻¹ ∈ proIwahori` and the vector `ρ k z`
   simpa using (hψ k h_diag (inv_mem hk) (ρ k z)).symm
 
+/-- Let `ϖ` be a uniformiser with `v ϖ = exp (-1)` and `t` the diagonal with `ϖ` at the index `i`
+and `1` elsewhere. For `b < a`, either `v (t b) ≤ v (t a)`, or
+`a + 1 - (i + 1) ≤ b + 1 - (i + 1)` (truncated subtraction) and `v (t b) ≤ v (t a) * exp 1`. -/
+private lemma valuation_mulSingle_le_or (hϖ : v ϖ.val = exp (-1)) {i : ℕ} (hi : i < N)
+    {a b : Fin N} (hba : b < a) :
+    v ((mulSingle ⟨i, hi⟩ ϖ : Fin N → (LocField w)ˣ) b).val ≤
+        v ((mulSingle ⟨i, hi⟩ ϖ : Fin N → (LocField w)ˣ) a).val ∨
+      a.val + 1 - (i + 1) ≤ b.val + 1 - (i + 1) ∧
+        v ((mulSingle ⟨i, hi⟩ ϖ : Fin N → (LocField w)ˣ) b).val ≤
+          v ((mulSingle ⟨i, hi⟩ ϖ : Fin N → (LocField w)ˣ) a).val * exp 1 := by
+  by_cases hb : b = ⟨i, hi⟩
+  · left
+    have ha : a ≠ ⟨i, hi⟩ := by rintro rfl; exact hba.ne hb
+    rw [hb, mulSingle_eq_same, mulSingle_eq_of_ne ha, hϖ, Units.val_one, map_one, ← exp_zero]
+    exact exp_le_exp.mpr (by decide)
+  · by_cases ha : a = ⟨i, hi⟩
+    · right
+      refine ⟨by rw [ha, Fin.val_mk, Nat.sub_self]; exact Nat.zero_le _, ?_⟩
+      rw [ha, mulSingle_eq_same, mulSingle_eq_of_ne hb, hϖ, Units.val_one, map_one,
+        ← exp_add, neg_add_cancel, exp_zero]
+    · left
+      rw [mulSingle_eq_of_ne ha, mulSingle_eq_of_ne hb]
+
 open Multiset in
 /-- Satake's formula, in stages. Let `ρ` be a smooth representation of `GL_N` over the completion at
 `w`, `ϖ` a uniformiser (`v ϖ = exp (-1)`), `q = w.q`, `x` fixed by `GL_N(𝒪_w)` (`localIntGL`),
@@ -765,23 +772,8 @@ lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1)) {x : V}
     -- the valuations of the entries of `t`, against the levels `i + 1 - (r + 1)` of the
     -- parahoric subgroup that fixes `partialHecke ρ (r + 1) j x`
     have h_levels : ∀ a b : Fin N, b < a → v (t b).val ≤ v (t a).val ∨
-        a.val + 1 - (r + 1) ≤ b.val + 1 - (r + 1) ∧ v (t b).val ≤ v (t a).val * exp 1 := by
-      intro a b hba
-      by_cases hb : b = ⟨r, hr⟩
-      · left
-        have ha : a ≠ ⟨r, hr⟩ := by rintro rfl; exact hba.ne hb
-        dsimp only [t]
-        rw [hb, mulSingle_eq_same, mulSingle_eq_of_ne ha, hϖ, Units.val_one, map_one, ← exp_zero]
-        exact exp_le_exp.mpr (by decide)
-      · by_cases ha : a = ⟨r, hr⟩
-        · right
-          refine ⟨by rw [ha, Fin.val_mk, Nat.sub_self]; exact Nat.zero_le _, ?_⟩
-          dsimp only [t]
-          rw [ha, mulSingle_eq_same, mulSingle_eq_of_ne hb, hϖ, Units.val_one, map_one,
-            ← exp_add, neg_add_cancel, exp_zero]
-        · left
-          dsimp only [t]
-          rw [mulSingle_eq_of_ne ha, mulSingle_eq_of_ne hb]
+        a.val + 1 - (r + 1) ≤ b.val + 1 - (r + 1) ∧ v (t b).val ≤ v (t a).val * exp 1 :=
+      fun a b hba ↦ valuation_mulSingle_le_or hϖ hr hba
     -- the eigenvalue of the diagonal matrix with `ϖ` at `r`, on a vector fixed by the parahoric
     have h_eigen : l (ρ (diagGL t) (partialHecke ρ (r + 1) j x)) =
         θ ⟨r, hr⟩ ϖ / w.q ^ (N - (r + 1)) * l (partialHecke ρ (r + 1) j x) := by

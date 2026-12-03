@@ -326,7 +326,7 @@ lemma map_prod_esymm_eq_zero [Fintype ι] {A : Type*} {c : ι × S → A → K}
       MvPolynomial.aeval c (monomial (expo y) (1 : K)) :=
     ((basisMonomials (ι × S) K).linearIndependent.map_injOn (MvPolynomial.aeval c).toLinearMap
       hc.injOn).comp expo (equivFunOnFinite.symm.injective.comp Fin.val_injective.comp_left)
-  refine Fintype.linearIndependent_iff.1 indep (fun y ↦ L (∏ p, e p.2 (y p))) ?_ y
+  refine Fintype.linearIndependent_iff.1 indep (fun y ↦ L (∏ p : ι × S, e p.2 (y p))) ?_ y
   ext α
   simpa [expo, MvPolynomial.aeval_monomial, mul_comm] using expand α
 

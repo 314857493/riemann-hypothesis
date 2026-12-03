@@ -55,10 +55,10 @@ namespace New
 /-- Let `S` be a ring of power series that is preserved by partial derivatives and whose elements
 have integral constant terms, and let `φ : R →+* ℂ_[p]` have integral values. Then the jet
 `(φ(Q)(∂) F)(0)` is integral for `F` in `S` and every polynomial `Q` over `R`. -/
-lemma norm_jet_le_one_of_pderiv_mem {p : ℕ} [Fact p.Prime] {X : Type}
+lemma norm_jet_le_one_of_pderiv_mem {p : ℕ} [Fact p.Prime] {X : Type*}
     {S : Subring (MvPowerSeries X ℂ_[p])} (h_const : ∀ F ∈ S, ‖constantCoeff F‖ ≤ 1)
     (h_deriv : ∀ F ∈ S, ∀ x : X, pderiv x F ∈ S)
-    {R : Type} [CommRing R] {φ : R →+* ℂ_[p]} (hφ : ∀ a : R, ‖φ a‖ ≤ 1) (Q : MvPolynomial X R)
+    {R : Type*} [CommSemiring R] {φ : R →+* ℂ_[p]} (hφ : ∀ a : R, ‖φ a‖ ≤ 1) (Q : MvPolynomial X R)
     {F : MvPowerSeries X ℂ_[p]} (hF : F ∈ S) : ‖jetPairing (Q.map φ) F‖ ≤ 1 := by
   induction Q using MvPolynomial.induction_on generalizing F with
   | C a =>

@@ -200,6 +200,8 @@ section Properties
 variable {k : Type} [CommRing k] {d : ℕ} {X Y : CommAlg k ⥤ Type 1} {V W : Subfunctor X}
   {A B : CommAlg k} (I : Ideal A)
 
+/-- A point `x` of `X` over `B` lies in the locus of the chart `a` if and only if
+`x = X.map φ a.point` for some `φ : a.coordRing ⟶ B`. -/
 lemma EtaleChart.mem_locus_iff (a : EtaleChart d X) {x : X.obj B} :
     x ∈ a.locus B ↔ ∃ φ : a.coordRing ⟶ B, X.map φ a.point = x :=
   ULift.exists
@@ -211,6 +213,7 @@ lemma EtaleChart.eq_comp_of_map_point_eq (a : EtaleChart d X) (φ : A ⟶ B) {ψ
     {χ : a.coordRing ⟶ B} (h_map : X.map χ a.point = X.map φ (X.map ψ a.point)) : χ = ψ ≫ φ :=
   a.injective B (by simp [h_map])
 
+/-- If some coordinate `v i` is a unit in `A`, the coordinate ideal spans the whole ring. -/
 lemma projSpace.span_eq_top_of_isUnit {v : Fin d → A} (i : Fin d) (hi : IsUnit (v i)) :
     span (Set.range v) = ⊤ :=
   eq_top_of_isUnit_mem _ (subset_span (mem_range_self i)) hi
@@ -239,6 +242,11 @@ lemma map_eq_top_iff_forall_isField (φ : A ⟶ B) :
     refine h_fields (CommAlgCat.of k (B ⧸ m)) (ofHom (mkₐ k m)) (Quotient.field m).toIsField ?_
     simpa [← map_eq_bot_iff_le_ker, ← map_mapₐ] using! map_mk_eq_bot_of_le h_le
 
+/-- An ideal is the unit ideal exactly when no map to a field kills it. -/
+lemma eq_top_iff_forall_isField :
+    I = ⊤ ↔ ∀ (K : CommAlg k) (ψ : A ⟶ K), IsField K → ¬I ≤ ker ψ.hom := by
+  simpa using map_eq_top_iff_forall_isField I (𝟙 A)
+
 /-- If `V` is open, a point lies in `V` as soon as all its values in fields do. Here
 `fieldLocus V` is the subfunctor of points whose values in fields lie in `V`. -/
 lemma IsOpenSubfunctor.fieldLocus_le (hV : IsOpenSubfunctor V) :
@@ -247,10 +255,10 @@ lemma IsOpenSubfunctor.fieldLocus_le (hV : IsOpenSubfunctor V) :
   obtain ⟨I, hI⟩ : ∃ I : Ideal A, ∀ (B : CommAlg k) (φ : A ⟶ B),
       X.map φ x ∈ V B ↔ I.map φ.hom = ⊤ := hV A x
   -- `I` generates the unit ideal in every field over `A`, so it is the unit ideal.
-  have h_top : I.map (𝟙 A : A ⟶ A).hom = ⊤ :=
-    (map_eq_top_iff_forall_isField I _).2 fun K ψ hK ↦ by
+  have h_top : I = ⊤ :=
+    (eq_top_iff_forall_isField I).2 fun K ψ hK ↦ by
       simpa using (map_eq_top_iff_not_le_ker_of_isField I ψ hK).1 ((hI K ψ).1 (hx K ψ hK))
-  simpa using (hI A (𝟙 A)).2 h_top
+  simpa [h_top] using hI A (𝟙 A)
 
 /-- If the image of `x ∈ X(A)` under a map `φ` to a field `B` lies in the open subfunctor `V` of
 `X`, there is an `f ∈ A`, non-zero in `B`, such that `x` maps into `V` wherever `f` becomes a
@@ -305,6 +313,7 @@ lemma IsOpenSubfunctor.inf (hV : IsOpenSubfunctor V) (hW : IsOpenSubfunctor W) :
   -- A product of ideals is the unit ideal iff both factors are.
   exact ⟨I * J, fun B φ ↦ by simp [hI, hJ, Ideal.map_mul, ← one_eq_top]⟩
 
+/-- The preimage of an open subfunctor under a natural transformation is open. -/
 lemma IsOpenSubfunctor.preimage (hV : IsOpenSubfunctor V) (u : Y ⟶ X) :
     IsOpenSubfunctor (V.preimage u) := by
   intro A y
@@ -334,7 +343,6 @@ lemma map_map_structureMap (φ : A ⟶ B) (z : X.obj (of k k)) :
 subfunctor of points none of whose values in fields comes from `s`, is open. -/
 lemma isOpenSubfunctor_offPoints [IsSeparatedFunctor X] {s : Set (X.obj (of k k))} [Finite s] :
     IsOpenSubfunctor (offPoints s) := by
-  classical
   refine isOpenSubfunctor_fieldLocus fun A x ↦ ?_
   -- Separatedness: for each `k`-point `z`, an ideal `J z` cuts out the locus where `x` equals `z`.
   choose J hJ using fun z : X.obj (of k k) ↦

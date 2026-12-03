@@ -2,6 +2,7 @@ module
 
 import TauCeti.RingTheory.AdicCompletion.DiscreteValuationRing
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
@@ -141,9 +142,8 @@ lemma p_mul_X : p * Amax.xiDivP = xi :=
 lemma Amax.p_mem_nonZeroDivisors : ↑p ∈ Amax⁰ := by
   -- The zeroth Witt coordinate of `ξ` is nonzero, and Fontaine's map sends `ξ` to zero.
   have h_pair : RingTheory.Sequence.IsWeaklyRegular Ainf [(p : Ainf), xi] := by
-    have h_coeff : xi.coeff 0 ≠ 0 := mt (Witt.p_dvd_iff (a := xi)).mpr not_p_dvd_xi
     exact (WittVector.isRegular_natCast_cons_singleton_of_map_eq_zero xi
-      (mem_nonZeroDivisors_of_ne_zero h_coeff) theta theta_xi).toIsWeaklyRegular
+      (mem_nonZeroDivisors_of_ne_zero constantCoeff_xi_ne_zero) theta theta_xi).toIsWeaklyRegular
   have h_reg : IsSMulRegular (AdjoinRoot (C (p : Ainf) * .X - C xi)) p := by
     simpa only [IsSMulRegular, Algebra.smul_def, map_natCast, ← nsmul_eq_mul] using
       h_pair.isSMulRegular_adjoinRoot_C_mul_X_sub_C
@@ -212,8 +212,8 @@ instance actAmax : MulSemiringAction FrobGal Amax := by
   -- `m` on `Ainf` and sends `X = ξ / p` to `(m • ξ) / p`. The quotient exists since `m • ξ` lies in
   -- the ideal `(p, ξ)`.
   refine extendAction FrobGal (algebraMap Ainf Amax) _
-    (fun _ ↦
-      (exists_lift ((algebraMap Ainf Amax).comp (toRingHom FrobGal Ainf _)) _
+    (fun m ↦
+      (exists_lift ((algebraMap Ainf Amax).comp (toRingHom FrobGal Ainf m)) _
         (pow_one (p : Amax) ▸ p_pow_dvd_of_mem_pow (by simp
           [smul_xi_mem_span])).choose_spec).choose_spec.1)
     fun {F G} h ↦ ringHom_ext_of_approx (p := p) fun y n ↦ ?_
@@ -417,23 +417,19 @@ lemma p_pow_dvd_of_dvd_aeval_mul (hf_monic : f.Monic) (y : Amax) (m : ℕ)
   obtain ⟨F, hF, h_ker⟩ := exists_reduction_mod_p (p := p)
   simp [hF, h_ker, (hf_monic.map _).isRegular]
 
-/-- Let `Amax` be the period ring A, the p-adic completion of A_inf[X]/(pX − ξ), and let `ν ∈ A_inf`
-with `ξ` in the ideal `(p, ν)`, that is, `ν ∣ ξ - p b` for some `b ∈ A_inf`. For every `n` and every
-`y` in A there are `a ∈ A_inf` and `z` in A with `p ^ n y = a + ν ^ n z`. -/
-lemma exists_p_pow_mul_eq_add {ν : Ainf} (h_xi : ∃ b : Ainf, ν ∣ xi - p * b) (n : ℕ) (y : Amax) :
-    ∃ (a : Ainf) (z : Amax), p ^ n * y = a + ν ^ n * z := by
-  -- With `ξ - p b = ν g` we have `p (X - b) = ν g`. Divide by `X - b` with remainder in `Ainf`,
-  -- so that each factor `p` yields a factor `ν`, up to an element of `Ainf`.
-  obtain ⟨b, g, hξ⟩ := h_xi
-  -- Every `z` is `c + (X - b) w` with `c` in `Ainf`. By `mem_range_of_approx` it suffices to show
-  -- this modulo `p`, given that `shiftDiff` is onto for the source `Ainf × Amax`.
+/-- Let `X = xiDivP` and `b ∈ A_inf`. Then every `z` in the period ring A is `c + (X - b) w` with
+`c ∈ A_inf` and `w` in A. -/
+private lemma exists_eq_add_sub_mul (b : Ainf) (z : Amax) :
+    ∃ (c : Ainf) (w : Amax), z = (c : Amax) + (xiDivP - b) * w := by
+  -- By `mem_range_of_approx` it suffices to show this modulo `p`, given that `shiftDiff` is onto
+  -- for the source `Ainf × Amax`.
   have h_surj : Fact (shiftDiff (Ainf × Amax) (p : Ainf)).Surjective := ⟨fun u ↦ by
     obtain ⟨a, ha⟩ := (Fact.out : (shiftDiff Ainf (p : Ainf)).Surjective) fun j ↦ (u j).fst
     obtain ⟨z, hz⟩ := (Fact.out : (shiftDiff Amax (p : Ainf)).Surjective) fun j ↦ (u j).snd
     exact ⟨fun j ↦ (a j, z j), funext fun j ↦ Prod.ext (congrFun ha j) (congrFun hz j)⟩⟩
   let f : Ainf × Amax →+ Amax := (algebraMap Ainf Amax).toAddMonoidHom.coprod
     (.mulLeft (xiDivP - b))
-  have h_div (z : Amax) : ∃ c : Ainf × Amax, f c = z := by
+  obtain ⟨⟨c, w⟩, rfl⟩ : ∃ c : Ainf × Amax, f c = z := by
     refine mem_range_of_approx f (map_natCast_smul _ Ainf ℤ p) id (fun x ↦ ?_) z
     -- modulo `p` an element is a polynomial in `X`: divide that by `X - b`
     obtain ⟨P, y, hP⟩ := exists_p_pow_dvd_sub_aeval x 1
@@ -446,19 +442,30 @@ lemma exists_p_pow_mul_eq_add {ν : Ainf} (h_xi : ∃ b : Ainf, ν ∣ xi - p * 
     have hx : x = aeval xiDivP P + p * y := by linear_combination hP
     refine ⟨(P.eval b, aeval xiDivP (P /ₘ (.X - C b))), y, ?_⟩
     simp [hx, h_divmod, f]
+  exact ⟨c, w, rfl⟩
+
+/-- Let `Amax` be the period ring A, the p-adic completion of A_inf[X]/(pX − ξ), and let `ν ∈ A_inf`
+with `ξ` in the ideal `(p, ν)`, that is, `ν ∣ ξ - p b` for some `b ∈ A_inf`. For every `n` and every
+`y` in A there are `a ∈ A_inf` and `z` in A with `p ^ n y = a + ν ^ n z`. -/
+lemma exists_p_pow_mul_eq_add {ν : Ainf} (h_xi : ∃ b : Ainf, ν ∣ xi - p * b) (n : ℕ) (y : Amax) :
+    ∃ (a : Ainf) (z : Amax), p ^ n * y = a + ν ^ n * z := by
+  -- With `ξ - p b = ν g` we have `p (X - b) = ν g`. Divide by `X - b` with remainder in `Ainf`,
+  -- so that each factor `p` yields a factor `ν`, up to an element of `Ainf`.
+  obtain ⟨b, g, hξ⟩ := h_xi
   have h_pX : (p : Amax) * (xiDivP - b) = ν * g := by
     simpa [mul_sub] using congrArg (algebraMap Ainf Amax) hξ
+  have h_div (z : Amax) :
+      ∃ (c : Ainf) (w : Amax), z = (c : Amax) + (xiDivP - b) * w := exists_eq_add_sub_mul b z
   induction n with
   | zero => exact ⟨0, by simp⟩
   | succ n ih =>
     obtain ⟨a, z, hy⟩ := ih
-    obtain ⟨⟨c, w⟩, rfl⟩ := h_div z
+    obtain ⟨c, w, rfl⟩ := h_div z
     -- multiply `a + ν ^ n (c + (X - b) w)` by `p` and use `h_pX`
     refine ⟨p * (a + ν ^ n * c), g * w, ?_⟩
-    have h_f : f (c, w) = (c : Amax) + (xiDivP - b) * w := rfl
     calc (p : Amax) ^ (n + 1) * y = p * (p ^ n * y) := by ring
       _ = p * (a + ν ^ n * c) + ν ^ n * (p * (xiDivP - b)) * w := by
-        rw [hy, h_f]
+        rw [hy]
         ring
       _ = ((p * (a + ν ^ n * c) : Ainf) : Amax) + ν ^ (n + 1) * (g * w) := by
         rw [h_pX]
@@ -546,23 +553,6 @@ lemma exists_tau_dvd_xi_sub_p_mul : ∃ b : Ainf, tau ∣ xi - p * b :=
 
 /-! ### `A_inf ∩ y B⁺ = y A_inf`: reduction modulo `(y, p ^ n)` extends to `Amax` -/
 
-omit [ThePrime p] in
-/-- A commutative ring in which a power of `p` vanishes is `p`-adically complete. -/
-lemma isAdicComplete_of_p_pow_eq_zero {Q : Type*} [CommRing Q] {n : ℕ}
-    (h_zero : (p : Q) ^ n = 0) : IsAdicComplete (span {(p : Q)}) Q := by
-  -- From `n` on, the powers of the ideal `(p)` are zero.
-  have h_bot (k : ℕ) (h_le : n ≤ k) : (span {(p : Q)} ^ k • ⊤ : Submodule Q Q) = ⊥ := by
-    simp [span_singleton_pow, pow_eq_zero_of_le h_le h_zero]
-  refine { haus' := fun x hx ↦ ?_, prec' := fun f hf ↦ ⟨f n, fun k ↦ ?_⟩ }
-  · have hx_n : x ≡ 0 [SMOD (span {(p : Q)} ^ n • ⊤ : Submodule Q Q)] := hx n
-    rwa [h_bot n le_rfl, SModEq.bot] at hx_n
-  · rcases le_total k n with h_le | h_le
-    · exact hf h_le
-    · have h_eq : f n ≡ f k [SMOD (span {(p : Q)} ^ n • ⊤ : Submodule Q Q)] := hf h_le
-      rw [h_bot n le_rfl, SModEq.bot] at h_eq
-      rw [h_bot k h_le, SModEq.bot]
-      exact h_eq.symm
-
 /-- Let `ξ ≡ p b` modulo `y` in `A_inf`. Then for every `n` the reduction of `A_inf` modulo the
 ideal `(y, p ^ n)` extends to a ring homomorphism on the period ring `Amax`. -/
 lemma Amax.exists_lift_quotient {y b : Ainf} (hb : y ∣ xi - p * b) (n : ℕ) :
@@ -576,7 +566,7 @@ lemma Amax.exists_lift_quotient {y b : Ainf} (hb : y ∣ xi - p * b) (n : ℕ) :
     simpa using Ideal.Quotient.eq_zero_iff_mem.mpr hp_mem
   have h_complete : IsAdicComplete (span {(p : Ainf ⧸ span {y, (p : Ainf) ^ n})})
       (Ainf ⧸ span {y, (p : Ainf) ^ n}) :=
-    isAdicComplete_of_p_pow_eq_zero h_pow
+    TauCeti.isAdicComplete_of_pow_smul_eq_bot (k := n) (by simp [span_singleton_pow, h_pow])
   -- In the quotient `ξ = p b`.
   have h_xi : Ideal.Quotient.mk (span {y, (p : Ainf) ^ n}) xi =
       p * Ideal.Quotient.mk (span {y, (p : Ainf) ^ n}) b := by
@@ -996,6 +986,52 @@ lemma New.Period.xi_pow_dvd_of_algebraMap_BPlus_dvd {p : ℕ} [ThePrime p] {a : 
     exact theta_eq_zero_iff_xi_dvd.mp (by simpa using hb)
   exact pow_dvd_of_map (map_mul (algebraMap Ainf BPlus) xi) hξ_reg h_one h_dvd
 
+/-- Let `p` be a prime, `V ⊆ B⁺` a subset with chosen `Amax`-preimages `y v` (`v ∈ V`), `n : ℕ`,
+and `u ∈ A_inf`. Suppose every `v ∈ V` satisfies `ξ ^ n • v = u • φ w` for some `w ∈ V`, where
+`ξ = New.Period.xi`, `τ = New.Period.tau`, and `φ` (`frobEnd`) is the Frobenius of `B⁺`. Then for
+every `v ∈ V` and `k : ℕ`, `p ^ (n + 1) * y v` is congruent modulo `τ ^ (n + 1) * p ^ k * Amax` to
+the image of some `a ∈ A_inf`. -/
+private lemma New.Period.exists_Ainf_eq_sub_tau_pow_mul_p_pow {p : ℕ} [ThePrime p]
+    {V : Set BPlus} {n : ℕ} {u : Ainf} {y : BPlus → Amax} (hy : ∀ v ∈ V, (y v : BPlus) = v)
+    (h_phi : ∀ v ∈ V, ∃ w ∈ V, xi ^ n • v = u • frobEnd w) (v : BPlus) (hv : v ∈ V) (k : ℕ) :
+    ∃ (a : Ainf) (z : Amax), a = p ^ n.succ * y v - tau ^ n.succ * z * p ^ k := by
+  induction k generalizing v with
+  | zero =>
+    simpa [eq_sub_iff_add_eq, eq_comm] using
+      (y v).exists_p_pow_mul_eq_add exists_tau_dvd_xi_sub_p_mul n.succ
+  | succ k ih =>
+    obtain ⟨w, hw, hvw⟩ : ∃ w ∈ V, xi ^ n • v = u • frobEnd w := h_phi v hv
+    obtain ⟨c, z, hc⟩ := ih w hw
+    -- Apply `φ` to `hc` and map to `B⁺`; here `φ τ = μ = ξ τ`.
+    have h_frob : ((frobEnd c : Ainf) : BPlus) =
+        p ^ n.succ * frobEnd w - (xi * tau) ^ n.succ * (frobEnd z : Amax) * p ^ k := by
+      have h_w : algebraMap Amax BPlus (frobEnd (y w)) = frobEnd w :=
+        (frobEnd_algebraMap (y w)).symm.trans (congrArg frobEnd (hy w hw))
+      simpa [h_w, ← xi_mul_tau, ← IsScalarTower.algebraMap_apply, -p_mul_X] using
+        congrArg (fun x : Amax ↦ algebraMap Amax BPlus (frobEnd x)) hc
+    -- Multiply by `u`. On the first term `u φ w = ξ ^ n v`. On the second, one of the `n + 1`
+    -- factors `ξ = p X` gains a power of `p`.
+    have h_uw : (u : BPlus) * frobEnd w = xi ^ n * v := by simpa [smul_def] using hvw.symm
+    have h_pX : (xi : BPlus) = p * (xiDivP : Amax) := by
+      simp [IsScalarTower.algebraMap_apply Ainf Amax BPlus]
+    let z' : Amax := u * xiDivP * frobEnd z
+    have h_mul : ((u * frobEnd c : Ainf) : BPlus) =
+        xi ^ n * (p ^ n.succ * y v - tau ^ n.succ * z' * p ^ (k + 1) : Amax) :=
+      calc ((u * frobEnd c : Ainf) : BPlus)
+          = p ^ n.succ * (u * frobEnd w) -
+              xi ^ n * xi * tau ^ n.succ * u * (frobEnd z : Amax) * p ^ k := by
+            rw [algebraMap.coe_mul, h_frob, mul_pow, pow_succ (xi : BPlus)]
+            ring
+        _ = xi ^ n * (p ^ n.succ * v -
+              tau ^ n.succ * (u * (xiDivP : Amax) * (frobEnd z : Amax)) * p ^ (k + 1)) := by
+            rw [h_uw, h_pX]
+            ring
+        _ = _ := by simp [z', hy v hv, ← IsScalarTower.algebraMap_apply]
+    -- So `u φ c = ξ ^ n d` with `d` in `A_inf`; cancel `ξ ^ n`.
+    obtain ⟨d, hd⟩ : xi ^ n ∣ u * frobEnd c := xi_pow_dvd_of_algebraMap_BPlus_dvd ⟨_, h_mul⟩
+    rw [hd, algebraMap.coe_mul, algebraMap.coe_pow] at h_mul
+    exact ⟨d, z', injective_Amax_BPlus ((BPlus.isRegular_xi.pow n).left h_mul)⟩
+
 /-- Contraction: let `B⁺ = A[1/p]`, where `A` is the period ring `Amax`, and let `V ⊆ B⁺` lie in
 `amaxImage`, the image of `A` in `B⁺`. Let `u` be in `A_inf`, and suppose every `v` in `V` satisfies
 `ξ ^ n • v = u • φ w` for some `w` in `V`. Here `ξ = ∑_{i<p} [ε^{1/p}]^i ∈ A_inf`, and `φ`
@@ -1011,43 +1047,8 @@ lemma New.Period.exists_Ainf_eq_of_contraction {p : ℕ} [ThePrime p] (V : Set B
   have h_preimage : ∀ v ∈ V, ∃ y : Amax, (y : BPlus) = v := hV
   choose! y hy using h_preimage
   have h_approx (k : ℕ) :
-      ∃ (a : Ainf) (z : Amax), a = p ^ n.succ * y v - tau ^ n.succ * z * p ^ k := by
-    induction k generalizing v with
-    | zero =>
-      simpa [eq_sub_iff_add_eq, eq_comm] using
-        (y v).exists_p_pow_mul_eq_add exists_tau_dvd_xi_sub_p_mul n.succ
-    | succ k ih =>
-      obtain ⟨w, hw, hvw⟩ : ∃ w ∈ V, xi ^ n • v = u • frobEnd w := h_phi v hv
-      obtain ⟨c, z, hc⟩ := ih w hw
-      -- Apply `φ` to `hc` and map to `B⁺`; here `φ τ = μ = ξ τ`.
-      have h_frob : ((frobEnd c : Ainf) : BPlus) =
-          p ^ n.succ * frobEnd w - (xi * tau) ^ n.succ * (frobEnd z : Amax) * p ^ k := by
-        have h_w : algebraMap Amax BPlus (frobEnd (y w)) = frobEnd w :=
-          (frobEnd_algebraMap (y w)).symm.trans (congrArg frobEnd (hy w hw))
-        simpa [h_w, ← xi_mul_tau, ← IsScalarTower.algebraMap_apply, -p_mul_X] using
-          congrArg (fun x : Amax ↦ algebraMap Amax BPlus (frobEnd x)) hc
-      -- Multiply by `u`. On the first term `u φ w = ξ ^ n v`. On the second, one of the `n + 1`
-      -- factors `ξ = p X` gains a power of `p`.
-      have h_uw : (u : BPlus) * frobEnd w = xi ^ n * v := by simpa [smul_def] using hvw.symm
-      have h_pX : (xi : BPlus) = p * (xiDivP : Amax) := by
-        simp [IsScalarTower.algebraMap_apply Ainf Amax BPlus]
-      let z' : Amax := u * xiDivP * frobEnd z
-      have h_mul : ((u * frobEnd c : Ainf) : BPlus) =
-          xi ^ n * (p ^ n.succ * y v - tau ^ n.succ * z' * p ^ (k + 1) : Amax) :=
-        calc ((u * frobEnd c : Ainf) : BPlus)
-            = p ^ n.succ * (u * frobEnd w) -
-                xi ^ n * xi * tau ^ n.succ * u * (frobEnd z : Amax) * p ^ k := by
-              rw [algebraMap.coe_mul, h_frob, mul_pow, pow_succ (xi : BPlus)]
-              ring
-          _ = xi ^ n * (p ^ n.succ * v -
-                tau ^ n.succ * (u * (xiDivP : Amax) * (frobEnd z : Amax)) * p ^ (k + 1)) := by
-              rw [h_uw, h_pX]
-              ring
-          _ = _ := by simp [z', hy v hv, ← IsScalarTower.algebraMap_apply]
-      -- So `u φ c = ξ ^ n d` with `d` in `A_inf`; cancel `ξ ^ n`.
-      obtain ⟨d, hd⟩ : xi ^ n ∣ u * frobEnd c := xi_pow_dvd_of_algebraMap_BPlus_dvd ⟨_, h_mul⟩
-      rw [hd, algebraMap.coe_mul, algebraMap.coe_pow] at h_mul
-      exact ⟨d, z', injective_Amax_BPlus ((BPlus.isRegular_xi.pow n).left h_mul)⟩
+      ∃ (a : Ainf) (z : Amax), a = p ^ n.succ * y v - tau ^ n.succ * z * p ^ k :=
+    exists_Ainf_eq_sub_tau_pow_mul_p_pow hy h_phi v hv k
   choose a z ha using h_approx
   -- For `k ≤ l`, `p ^ k` divides `a k - a l` in `Amax`, which puts it in `(p, ξ) ^ k`.
   have h_cauchy {k l : ℕ} (hk : k ≤ l) : a k - a l ∈ span {↑p, xi} ^ k := by

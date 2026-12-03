@@ -63,9 +63,13 @@ variable {d : ℕ} (C : CMLattice d)
 lemma twistedTranslate_t_sigma_zero_ne_zero : C.twistedTranslate 1 C.t C.σ 0 ≠ 0 := by
   simp [thetaShift_apply, C.t_notMem]
 
+section ShiftByT
+
+variable (z : ℂ)
+
 /-- The identity `T_t σ = c₀ θ` with `c₀ = (T_t σ)(0)`, with the exponential factor of the twisted
 translation `T_t` written out. -/
-lemma sigma_add_t (z : ℂ) :
+lemma sigma_add_t :
     C.σ (z + C.t) = exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2) *
       (C.twistedTranslate 1 C.t C.σ 0 * C.θ z) := by
   rw [θ, mul_div_cancel₀ _ C.twistedTranslate_t_sigma_zero_ne_zero, twistedTranslate,
@@ -73,7 +77,7 @@ lemma sigma_add_t (z : ℂ) :
 
 /-- The identity `c₀ T_t θ = -σ` with `c₀ = (T_t σ)(0)`, with the exponential factor of the twisted
 translation `T_t` written out. -/
-lemma theta_add_t (z : ℂ) :
+lemma theta_add_t :
     C.twistedTranslate 1 C.t C.σ 0 * C.θ (z + C.t) =
       -exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2) * C.σ z := by
   have h_exponent : -(C.hermitianForm C.t (z + C.t) + C.hermitianForm C.t C.t / 2) +
@@ -85,6 +89,8 @@ lemma theta_add_t (z : ℂ) :
     thetaShift_apply_apply, one_smul, add_assoc z, C.sigma_add_two_t, ← h_exponent]
   simp only [exp_add]
   ring
+
+end ShiftByT
 
 /-- For a CM lattice `C` with point `t` of order two, the number `c₀ = (T_t σ)(0)` is a fourth root
 of unity: `c₀ ^ 4 = 1`. Here `T_t` is the twisted translation of degree `1` by `t`, so
@@ -196,48 +202,43 @@ lemma doublingForms_smul (c a : R) (w : R × R) :
 
 end Forms
 
-variable {p : ℕ} [Fact p.Prime]
+variable {p : ℕ} [Fact p.Prime] {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
+
+include hc h_disc
 
 /-- If `c`, `u`, `v ∈ ℂ_p` are integral, `c ^ 4 - 64` is a unit, and `u² - v²` and the second form
 of `doublingForms c` at `(u, v)` have norm less than `1`, so has `u`: a combination of the two with
 integral coefficients is `(c ^ 4 - 64) u ^ 5`. -/
-lemma norm_lt_one_of_doublingForms_lt_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
-    {u v : ℂ_[p]} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) (h₀ : ‖u ^ 2 - v ^ 2‖ < 1)
-    (h₁ : ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1) : ‖u‖ < 1 := by
-  have hc_mem : c ∈ valRingCp p := hc
-  have hu : u ∈ valRingCp p := hu
-  have hv : v ∈ valRingCp p := hv
-  let x : ℂ_[p] := c ^ 2 * u - 8 * v
-  let y : ℂ_[p] := (x * (c ^ 2 * u + 4 * v) - 64 * u ^ 2) * u
-  have hcu : c ^ 2 * u ∈ valRingCp p := mul_mem (pow_mem hc_mem 2) hu
-  have hx : x ∈ valRingCp p := sub_mem hcu (mul_mem (ofNat_mem _ 8) hv)
-  have hy : y ∈ valRingCp p :=
-    mul_mem (sub_mem (mul_mem hx (add_mem hcu (mul_mem (ofNat_mem _ 4) hv)))
-      (mul_mem (ofNat_mem _ 64) (pow_mem hu 2))) hu
-  have h_eq : (c ^ 4 - 64) * u ^ 5 =
-      x * (u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)) + y * (u ^ 2 - v ^ 2) := by
-    simp only [x, y]
+lemma norm_lt_one_of_doublingForms_lt_one {u v : ℂ_[p]} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1)
+    (h₀ : ‖u ^ 2 - v ^ 2‖ < 1) (h₁ : ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1) :
+    ‖u‖ < 1 := by
+  let c' : valRingCp p := ⟨c, hc⟩
+  let u' : valRingCp p := ⟨u, hu⟩
+  let v' : valRingCp p := ⟨v, hv⟩
+  let x := c' ^ 2 * u' - 8 * v'
+  let y := (x * (c' ^ 2 * u' + 4 * v') - 64 * u' ^ 2) * u'
+  have h_eq : (c' ^ 4 - 64) * u' ^ 5 =
+      x * (u' * v' * (4 * u' ^ 2 + c' ^ 2 * u' * v' + 4 * v' ^ 2)) + y * (u' ^ 2 - v' ^ 2) := by
+    dsimp only [x, y]
     ring
   have h_lt : ‖(c ^ 4 - 64) * u ^ 5‖ < 1 := by
+    change ‖(((c' ^ 4 - 64) * u' ^ 5 : valRingCp p) : ℂ_[p])‖ < 1
     rw [h_eq]
     refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
-    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) hx).trans_lt h₁)
-    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) hy).trans_lt h₀)
+    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) x.property).trans_lt h₁)
+    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) y.property).trans_lt h₀)
   rw [norm_mul, h_disc, one_mul, norm_pow] at h_lt
   exact (pow_lt_one_iff_of_nonneg (norm_nonneg u) (by norm_num)).1 h_lt
 
 /-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` take
 pairs of maximum norm `1` to pairs of maximum norm `1`. -/
-lemma norm_doublingForms_eq_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
-    {w : ℂ_[p] × ℂ_[p]} (hw : ‖w‖ = 1) : ‖doublingForms c w‖ = 1 := by
-  have hc_mem : c ∈ valRingCp p := hc
+lemma norm_doublingForms_eq_one {w : ℂ_[p] × ℂ_[p]} (hw : ‖w‖ = 1) : ‖doublingForms c w‖ = 1 := by
   obtain ⟨u, v⟩ := w
   have hu : u ∈ valRingCp p := (norm_fst_le (u, v)).trans hw.le
   have hv : v ∈ valRingCp p := (norm_snd_le (u, v)).trans hw.le
-  refine le_antisymm (max_le ?_ ?_) (not_lt.1 fun h_lt ↦ ?_)
-  · exact pow_mem (sub_mem (pow_mem hu 2) (pow_mem hv 2)) 2
-  · exact mul_mem (mul_mem hu hv) (add_mem (add_mem (mul_mem (ofNat_mem _ 4) (pow_mem hu 2))
-      (mul_mem (mul_mem (pow_mem hc_mem 2) hu) hv)) (mul_mem (ofNat_mem _ 4) (pow_mem hv 2)))
+  refine le_antisymm ?_ (not_lt.1 fun h_lt ↦ ?_)
+  · let w' := doublingForms (⟨c, hc⟩ : valRingCp p) (⟨u, hu⟩, ⟨v, hv⟩)
+    exact max_le w'.1.property w'.2.property
   -- Otherwise both coordinates of the pair have norm less than `1`.
   · obtain ⟨h₀, h₁⟩ : ‖(u ^ 2 - v ^ 2) ^ 2‖ < 1 ∧
         ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1 := max_lt_iff.1 h_lt
@@ -251,8 +252,7 @@ lemma norm_doublingForms_eq_one {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖
 
 /-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` raise
 the maximum norm of a pair to the fourth power. -/
-lemma norm_doublingForms {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
-    (w : ℂ_[p] × ℂ_[p]) : ‖doublingForms c w‖ = ‖w‖ ^ 4 := by
+lemma norm_doublingForms (w : ℂ_[p] × ℂ_[p]) : ‖doublingForms c w‖ = ‖w‖ ^ 4 := by
   -- By homogeneity, divide by the coordinate of larger norm.
   obtain ⟨a, ha⟩ : ∃ a : ℂ_[p], ‖w‖ = ‖a‖ :=
     (max_choice ‖w.1‖ ‖w.2‖).elim (fun h ↦ ⟨w.1, h⟩) (fun h ↦ ⟨w.2, h⟩)

@@ -100,12 +100,16 @@ lemma exists_mapsTo_ratVectors : ∃ g : G E s, ∀ γ ∈ V.ratVectors, g • �
   rintro γ ⟨y, rfl⟩
   exact ⟨a *ᵥ y, by simp [hx, adeleMatrix, RingHom.map_mulVec, vecAtPoint, comp_def]⟩
 
+section MapsToRatVectors
+
+variable {g : G E s} (h_maps : ∀ γ ∈ (signedSpace E s).ratVectors, g • γ ∈ V.ratVectors)
+include h_maps
+
 /-- The functional `θ_V` does not depend on the group element chosen in its definition: for every
 `g` in the adelic unitary group `G E s` that carries the rational vectors of the sum of lines with
 signs `s` into the rational vectors of `V`, the functional `θ_V ∘ ω(g)` is the fixed theta
 functional of the sum of lines. -/
-lemma theta_omega_eq_of_mapsTo_ratVectors {g : G E s}
-    (h_maps : ∀ γ ∈ (signedSpace E s).ratVectors, g • γ ∈ V.ratVectors) (f : 𝒮 V) :
+lemma theta_omega_eq_of_mapsTo_ratVectors (f : 𝒮 V) :
     V.θ (V.ω g f) = (exists_isThetaFunctional_signedSpace (E := E) (s := s)).choose f := by
   -- By definition θ_V is the fixed functional after ω(g₀), for a chosen g₀ that carries the
   -- rational vectors of V to those of the sum of lines. Then g g₀ keeps the rational vectors
@@ -131,11 +135,12 @@ lemma theta_omega_eq_of_mapsTo_ratVectors {g : G E s}
 /-- The law that fixes the phase of `θ`: for every `g` that carries the rational vectors of the
 sum of lines into those of `V`, the value of `θ_V ∘ ω(g)` on the translate of the vacuum by `x`
 is the product of the rank-one theta values at the coordinates of `x`. -/
-lemma theta_omega_rho_vacElem_eq_prod_lineTheta {g : G E s}
-    (h_maps : ∀ γ ∈ (signedSpace E s).ratVectors, g • γ ∈ V.ratVectors) (x : n → 𝔸 E) :
+lemma theta_omega_rho_vacElem_eq_prod_lineTheta (x : n → 𝔸 E) :
     V.θ (V.ω g (V.ϱ x V.vacElem)) = ∏ i : n, lineTheta (s i) (x i) := by
   rw [theta_omega_eq_of_mapsTo_ratVectors h_maps]
   exact (exists_isThetaFunctional_signedSpace (E := E) (s := s)).choose_spec.2 x
+
+end MapsToRatVectors
 
 /-- Let `W` and `V` be hermitian spaces with a point over the CM number field `E` with Weil data.
 Both have the same signs `s`, and `g` is an element of the adelic unitary group `G E s`. If `g`
