@@ -594,7 +594,7 @@ lemma exists_linearMap_apply_eq_dualSelmer_conj
       θ α (t • z (conjGal h')) = y h' (t • π α) := by
     induction α using Finsupp.induction_linear with
     | zero => simp
-    | add α β hα hβ => simp [characterModule_add_apply, hα, hβ]
+    | add α β hα hβ => simp [hα, hβ]
     | single h s =>
       have h_form := mirrorForm_eq_zero hy hz hz_frobInTameImage (t * s) h.property hh'
       rw [mirrorForm, sub_eq_zero] at h_form
@@ -631,7 +631,7 @@ lemma mem_conjDualHom_of_apply_eq (hz_coc : ∀ g g' : Gal(Ω/E), z (g * g') = z
           (T.mem_reductionKer_of_mem_sahGroup (conjGal_mem_sahGroup hh)),
           hη h hh]
   | zero => simp
-  | add u u' _ _ hu hu' => simp [characterModule_add_apply, hu, hu']
+  | add u u' _ _ hu hu' => simp [hu, hu']
   | smul t u _ hu => simp [smul_comm _ t, hu]
 
 end

@@ -53,16 +53,13 @@ open Matrix Norms.L2Operator ComplexOrder Fintype
 
 variable {m n 𝕜 : Type*} [Fintype m] [Fintype n] [DecidableEq n] [RCLike 𝕜] {A : Matrix m n 𝕜}
 
-lemma l2_opNorm_single [DecidableEq m] {i : m} {j : n} {c : 𝕜} : ‖single i j c‖ = ‖c‖ := by
-  simp [← mul_self_inj, ← l2_opNorm_conjTranspose_mul_self, ← diagonal_single, Pi.norm_single]
-
 /-- If all entries of an `m × n` real or complex matrix `A` have norm at most `M`, then the `ℓ²`
 operator norm of `A` is at most `|m| |n| M`. -/
 lemma l2_opNorm_le_of_apply {M : ℝ} (h_apply : ∀ (i : m) (j : n), ‖A i j‖ ≤ M) :
     ‖A‖ ≤ card m * card n * M := by
   classical
   -- `A` is the sum of `card m * card n` matrices with one entry each.
-  grw [A.matrix_eq_sum_single, norm_sum_le, norm_sum_le, l2_opNorm_single.le, h_apply]
+  grw [A.matrix_eq_sum_single, norm_sum_le, norm_sum_le, (l2_opNorm_single _ _ _).le, h_apply]
   simp [field]
 
 end New

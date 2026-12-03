@@ -153,7 +153,8 @@ with the substitution of the formal parameter. -/
 lemma congruencePart_subst_formalParam (r : ℕ) (f : ℂ_[p]⟦X⟧) :
     congruencePart (primeNorm d p - 1) r (f.subst C.formalParam) =
       (congruencePart (primeNorm d p - 1) r f).subst C.formalParam :=
-  congruencePart_subst C.constantCoeff_formalParam (congruencePart_congruencePart _) r f
+  congruencePart_subst (.of_constantCoeff_zero' C.constantCoeff_formalParam)
+    (congruencePart_congruencePart_self _) f
 
 /-- Let `d` be a prime `≡ 7 mod 8`, `p` a prime with fixed `p`-adic place `ιₚ`, `q = primeNorm d p`
 (`p²` if `(p/d) = -1`, else `p`), `π = piPrime d p` (`√-d` if `p = d`, else `p`; `piPrimeInt d` is
@@ -205,7 +206,7 @@ lemma exists_rescale_piPrime_formalParam_eq : ∃ g : (valRingCp p)⟦X⟧,
   have h_part : congruencePart (primeNorm d p - 1) 1 (seriesToCp g) = seriesToCp g := by
     apply hT.subst_injective
     rw [← congruencePart_subst_formalParam, ← hg, congruencePart_rescale, formalParam,
-      congruencePart_congruencePart]
+      congruencePart_congruencePart_self]
   have hg₀ : coeff 0 g = 0 := by
     simpa [constantCoeff_rescale,
       constantCoeff_subst_of_constantCoeff_zero' C.constantCoeff_formalParam,

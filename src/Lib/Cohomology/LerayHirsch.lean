@@ -176,8 +176,7 @@ lemma isLerayHirschBasis_iff_allBijective_truncMap : IsLerayHirschBasis θ S ↔
 /-- If precomposition with ξ and with ζ is exact on total Ext groups, it is exact on the truncated
 families. Here `S`, `M`, `N`, `F` are functors `C ⥤ Ab`, and `ξ`, `ζ` are classes of degrees `e`
 and `n`. -/
-lemma truncMap.exact_of_exact {S : AbFunctor C} {n e : ℕ} {F N M : AbFunctor C} {I : Type _}
-    [DecidableEq I] {d : I → ℕ} {ξ : H M N e} {ζ : H S M n}
+lemma truncMap.exact_of_exact {S : AbFunctor C} {ξ : H M N e} {ζ : H S M n}
     (h_exact : Exact (TotalH.comp (F := F) (of (H M N) e ξ))
       (TotalH.comp (C := C) (of (H S M) n ζ))) (m : ℕ) :
     Exact (truncMap (degreeTrunc_comp_precomp (n := m) (F := F) (d := d) ξ))
