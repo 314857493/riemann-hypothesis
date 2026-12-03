@@ -466,10 +466,15 @@ lemma withOrders_le_kisinLocAinf : L.withOrders i c ≤ L.kisinLocAinf :=
 lemma withOrders_le_letterPart : L.withOrders i c ≤ L.letterPart i :=
   inf_le_left.trans inf_le_right
 
+section WithOrders
+
+variable (hx : x ∈ L.withOrders i c)
+include hx
+
 /-- If `x` has orders `c` at the letter `i`, `u` is a jump at the letter `i.stepBack a` and `μ`
 is a form of type `u` at that letter, then `L.valueAt a μ x` lies in `hodgeFil (c a u)`. -/
-lemma valueAt_mem_hodgeFil_of_mem_withOrders (hx : x ∈ L.withOrders i c)
-    (hu : u ∈ L.jumpSet (i.stepBack a)) (hμ : μ ∈ L.formsOfType (i.stepBack a) u) :
+lemma valueAt_mem_hodgeFil_of_mem_withOrders (hu : u ∈ L.jumpSet (i.stepBack a))
+    (hμ : μ ∈ L.formsOfType (i.stepBack a) u) :
     L.valueAt a μ x ∈ hodgeFil (c a u) :=
   (mem_withOrders_iff.1 hx).right.right a u hu μ hμ
 
@@ -480,7 +485,7 @@ Kisin module with all φ^a E inverted. Second, x lies in the part at i. Third,
 `valueAt a μ x` = μ(φ^{−a}x) lies in t^{c(a,u)}B_dR^+ for all a, all jumps u at the letter
 j = `i.stepBack a` and all forms μ of type u at j. Suppose μ(φ^{−a}x) lies in t^{c'(a,u)}B_dR^+ for
 all such a, u and μ with c(a, u) < c'(a, u). Then x has orders c' at i. -/
-lemma mem_withOrders_of_mem_hodgeFil (hx : x ∈ L.withOrders i c)
+lemma mem_withOrders_of_mem_hodgeFil
     (h_raise : ∀ a : ℕ, ∀ u ∈ L.jumpSet (i.stepBack a), c a u < c' a u →
       ∀ μ ∈ L.formsOfType (i.stepBack a) u, L.valueAt a μ x ∈ hodgeFil (c' a u)) :
     x ∈ L.withOrders i c' := by
@@ -491,9 +496,11 @@ lemma mem_withOrders_of_mem_hodgeFil (hx : x ∈ L.withOrders i c)
 
 /-- An element with orders `c` also has all smaller orders `c'`; only the values at the
 jumps are compared. -/
-lemma mem_withOrders_of_le (hx : x ∈ L.withOrders i c)
-    (h_le : ∀ a : ℕ, ∀ u ∈ L.jumpSet (i.stepBack a), c' a u ≤ c a u) : x ∈ L.withOrders i c' :=
+lemma mem_withOrders_of_le (h_le : ∀ a : ℕ, ∀ u ∈ L.jumpSet (i.stepBack a), c' a u ≤ c a u) :
+    x ∈ L.withOrders i c' :=
   mem_withOrders_of_mem_hodgeFil hx fun a u hu h_lt ↦ absurd h_lt (h_le a u hu).not_gt
+
+end WithOrders
 
 /-- Let x lie in the A_inf-span `L.ainfLattice` of 1 ⊗ L, at the letter i, and let μ be a form of
 type u at the letter `i.stepBack a`, a steps before i. Then μ(φ^{−a}x) lies in t^{−u}B_dR^+. -/
