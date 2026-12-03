@@ -78,14 +78,8 @@ lemma simClassOf_radicalHom (T : Finset n) (Z : Matrix n n k) :
   have h_blocks : (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)).val.submatrix e e =
       fromBlocks 1 0 (Z.submatrix Subtype.val Subtype.val) 1 := by
     ext (⟨i, hi⟩ | ⟨i, hi⟩) (⟨j, hj⟩ | ⟨j, hj⟩) <;> simp [h_entry, e, Matrix.one_apply] <;> grind
-  rw [← simClassOf_submatrix e, h_blocks]
-  -- splitting a vector into its coordinates outside and in `T` intertwines the two endomorphisms
-  refine simClassOf_eq_iff.2
-    ⟨LinearEquiv.sumArrowLequivProdArrow _ _ k k, fun x ↦ Prod.ext ?_ ?_⟩
-  all_goals
-    ext i
-    simp [fromBlocks_mulVec, upperRightBlock, Function.comp_def,
-      LinearEquiv.sumArrowLequivProdArrow, Equiv.sumArrowEquivProdArrow]
+  rw [← simClassOf_submatrix e, h_blocks, simClassOf_fromBlocks_zero₁₂]
+  simp [upperRightBlock, Module.End.one_eq_id]
 
 /-- A function of the upper right block of a matrix has the same mean over all matrices as over all
 linear maps. -/
@@ -150,8 +144,8 @@ lemma sum_coeff_labelIdem_radicalHom {c : k[X]} (hc : IsLabel (Fintype.card n) c
   have h_coeff (u : GL n k) : (labelIdem n c).coeff (y * (u * z)) =
       χ 1 / Nat.card (GL n k) * starRingEnd ℂ (χ (u * (z * y))) := by
     have h_conj : χ (y * (u * z)) = χ (u * (z * y)) := by
-      rw [show y * (u * z) = y * (u * (z * y)) * y⁻¹ by group]
-      exact isClassFunction_evalGL _ y
+      have hχ_class : IsClassFunction χ := isClassFunction_evalGL
+      simpa only [mul_assoc] using hχ_class.apply_mul_comm y (u * z)
     simp [← h_conj, labelIdem, hc, χ, groupAlgElem]
   calc ∑ᶠ Z : Matrix n n k, (labelIdem n c).coeff (y * (U (ofAdd Z) * z))
       = χ 1 / Nat.card (GL n k) *
@@ -181,15 +175,12 @@ lemma convIndicator_mapDomain_liftResidue [hw : IsConjApart w]
       (mapDomain (fun s : ∀ i : ι, GL n (ResField (w i)) ↦ (liftResidue s).val) a)).val k.val =
       a.coeff (stdLevel.reduceFamily w k) := by
   classical
-  induction a using induction_linear with
-  | zero => simp
-  | add a b ha hb =>
-    simp [mapDomain_add, ha, hb]
-  | single s c =>
-    have h_iff : (liftResidue s).val⁻¹ * k.val ∈ levelOf w ⊥ ↔ s = stdLevel.reduceFamily w k := by
-      rw [← Subgroup.coe_inv, ← Subgroup.coe_mul, coe_mem_levelOf_bot, map_mul, map_inv,
-        reduceFamily_liftResidue, inv_mul_eq_one]
-    simp [convIndicator_single, Finsupp.single_apply, h_iff]
+  have h_coset (s : ∀ i : ι, GL n (ResField (w i))) :
+      (liftResidue s).val⁻¹ * k.val ∈ levelOf w ⊥ ↔ s = stdLevel.reduceFamily w k := by
+    rw [← Subgroup.coe_inv, ← Subgroup.coe_mul, coe_mem_levelOf_bot, map_mul, map_inv,
+      reduceFamily_liftResidue, inv_mul_eq_one]
+  conv_lhs => rw [← sum_coeff_single a, mapDomain_sum]
+  simp +contextual [Finsupp.sum, convIndicator_single, h_coset]
 
 /-- For places `w i`, none conjugate to another or to itself, the test function `convIndicator` of
 an element of the group algebra of their finite groups, lifted by the section `liftResidue` of
@@ -201,14 +192,9 @@ lemma convIndicator_mapDomain_liftResidue_of_notMem [hw : IsConjApart w]
     (a : ℂ[∀ i : ι, GL n (ResField (w i))]) {g : Gf E n} (hg : g ∉ stdLevel E n) :
     (convIndicator hK_open hK_compact
       (mapDomain (fun s : ∀ i : ι, GL n (ResField (w i)) ↦ (liftResidue s).val) a)).val g = 0 := by
-  induction a using induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [mapDomain_add, ha, hb]
-  | single s c =>
-    have h_notMem : (liftResidue s).val⁻¹ * g ∉ levelOf w ⊥ := fun h_mem ↦
-      hg (((stdLevel E n).mul_mem_cancel_left (inv_mem (liftResidue s).property)).1
-        (levelOf_le_stdLevel h_mem))
-    rw [mapDomain_single, convIndicator_single, ite_eq_right h_notMem]
+  refine convIndicator_mapDomain_eq_zero hK_open hK_compact a fun s _ h_mem ↦ ?_
+  exact hg (((stdLevel E n).mul_mem_cancel_left (inv_mem (liftResidue s).property)).1
+    (levelOf_le_stdLevel h_mem))
 
 variable [DecidableEq ι]
 
@@ -230,7 +216,7 @@ lemma sum_coeff_tupleIdem_radicalHom {k : ι → Type} [∀ i : ι, Field (k i)]
         (labelIdem n (c i)).coeff (s i * Pi.mulSingle (M := fun i : ι ↦ GL n (k i)) x u i) := by
       simp [tupleIdem]
     rw [h_prod, Fintype.prod_eq_mul_prod_compl x, Pi.mulSingle_eq_same]
-    exact congrArg _ (prod_congr rfl fun i hi ↦ by
+    exact congrArg _ (prod_congr rfl fun i _ ↦ by
       simp_all [Pi.mulSingle_eq_of_ne])
   simp only [h_coeff]
   rw [← finsum_mul, sum_coeff_labelIdem_radicalHom hc hc_irr hT_empty hT_univ, zero_mul]

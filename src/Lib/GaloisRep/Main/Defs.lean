@@ -28,6 +28,8 @@ polynomials built from the eigenvalues of the Hecke operators `New.heckeSplit`, 
   split places outside a finite set and its conjugate.
 * `New.HasHeckePolyAt.isMonicOfDegree`: the Hecke polynomial of a nonzero spherical eigenvector
   (`New.HasHeckePolyAt`) of rank `n` is monic of degree `n`.
+* `New.Patching.TaylorWilesPlaces` records Frobenius data at distinct places, no two conjugate,
+  with residue-field sizes congruent to `1` modulo `m`.
 * `New.mostFrobenii`: the filter. `New.mostFrobeniiAt` adds that the Frobenius element `frob` tends
   to `g`.
 * `New.dense_of_mostFrobenii`: a property of most Frobenius elements holds on a dense set; hence the
@@ -77,9 +79,9 @@ variable (E) in
 of height `h` of a Young diagram, and `κ.2 v` is an integer exponent of the determinant. -/
 abbrev Weight : Type := (InfinitePlace E → ℕ → ℕ) × (InfinitePlace E → ℤ)
 
-/-- For natural numbers q, N and a sequence t in a commutative ring, the polynomial Σ_{j=0}^{N}
+/-- For natural numbers q, N and a sequence t in a ring, the polynomial Σ_{j=0}^{N}
 (−1)^j q^{j(j−1)/2} t_j X^{N−j}. -/
-def heckePoly {R : Type} [CommRing R] (q N : ℕ) (t : ℕ → R) : R[X] :=
+def heckePoly {R : Type*} [Ring R] (q N : ℕ) (t : ℕ → R) : R[X] :=
   ∑ j ∈ Finset.range (N + 1), C ((-1) ^ j * q ^ j.choose 2 * t j) * X ^ (N - j)
 
 /-- `f` is spherical at the split place `w` with Hecke polynomial `P`: the maximal compact subgroup
@@ -150,7 +152,7 @@ variable {E n : Type} {M : Type} [Field E] [New.CMType E] [Fintype n]
 /-- The coefficient of `X ^ j` in `heckePoly q N t` is
 `(-1) ^ (N - j) q ^ (N - j choose 2) t (N - j)` for `j ≤ N`, and `0` otherwise. -/
 @[simp]
-lemma New.coeff_heckePoly {R : Type} [CommRing R] (q N : ℕ) (t : ℕ → R) (j : ℕ) :
+lemma New.coeff_heckePoly {R : Type*} [Ring R] (q N : ℕ) (t : ℕ → R) (j : ℕ) :
     (heckePoly q N t).coeff j =
       (if j ≤ N then (-1) ^ (N - j) * q ^ (N - j).choose 2 else 0 : ℤ) * t (N - j) := by
   rw [heckePoly, finsetSum_coeff]
@@ -218,6 +220,32 @@ structure FrobeniusDatum where
   isPlaceOver : IsPlaceOver valuationSubring place
   /-- The inverse of the element is an arithmetic Frobenius at the valuation subring. -/
   isFrob_inv : IsFrob valuationSubring place.q frob⁻¹
+
+namespace Patching
+
+/-- Auxiliary places as in the Taylor–Wiles method: for each index `j` a Frobenius datum at a
+finite place `w j` of `E`, such that no two of these places are equal or conjugate and `m` divides
+`q_j − 1`, where `q_j` is the order of the residue field at `w j`. -/
+structure TaylorWilesPlaces (E J : Type) [Field E] [NumberField E] [NumberField.IsCMField E] (m : ℕ)
+    [Algebra E Ω] where
+  /-- For each index `j`, the Frobenius datum at the place `w j`. -/
+  frobData : J → FrobeniusDatum E
+  /-- No two of the places `w j` are equal or conjugate. -/
+  apart : IsConjApart (frobData · |>.place)
+  /-- `m` divides `q_j − 1` for each `j`. -/
+  dvd_q_sub_one (j : J) : m ∣ (frobData j).place.q - 1
+
+variable {J : Type}
+
+/-- The place `w j` of `Q`: the finite place of its Frobenius datum with index `j`. -/
+abbrev TaylorWilesPlaces.place {E : Type} [Field E] [NumberField E] [NumberField.IsCMField E]
+    {m : ℕ} [Algebra E Ω] (Q : TaylorWilesPlaces E J m) (j : J) :
+    FinPlace E :=
+  (Q.frobData j).place
+
+attribute [instance] TaylorWilesPlaces.apart
+
+end Patching
 
 /-- The filter 'most Frobenii' on `New.FrobeniusDatum E`. A set `X` of data `(w, A, s)` belongs to
 it if each nonempty open `V ⊆ Gal(Ω/E)` has a nonempty open part `O` such that, for almost all `w`,

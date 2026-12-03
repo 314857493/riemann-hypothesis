@@ -3,6 +3,7 @@ module
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.Topology.Algebra.Group.Subgroup
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Connected.Separation
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
@@ -55,7 +56,7 @@ noncomputable def Ω.fieldEmb (K : Type*) [Field K] [NumberField K] : K →+* Ω
 section
 
 variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
-  (H U : Subgroup Γ) [h : IsClosed (X := Γ) H] [Fact (IsOpen (X := Γ) U)]
+  (U : Subgroup Γ) [Fact (IsOpen (X := Γ) U)]
 
 instance (U : OpenSubgroup Γ) : Fact (IsOpen (X := Γ) U.toSubgroup) := ⟨U.isOpen⟩
 
@@ -65,9 +66,6 @@ instance [IsGalois K Ω] : IsProGalois Gal(Ω/K) K Ω := ⟨stabilizer_isOpen_of
 
 /-- An open subgroup `U` of a topological group is closed. -/
 instance [ContinuousMul Γ] : IsClosed (X := Γ) U := U.isClosed_of_isOpen out
-
-/-- A closed subgroup `H` of a compact group is compact. -/
-instance [CompactSpace Γ] : CompactSpace H := isCompact_iff_compactSpace.mp h.isCompact
 
 end
 
@@ -128,6 +126,23 @@ lemma toAlgAut_surjective : Surjective (toAlgAut Γ K Ω) := by
   obtain ⟨y, rfl⟩ : ∃ y : K, algebraMap K Ω y = x := G.isInvariant.isInvariant x h_fixed
   exact σ.commutes y
 
+/-- The action of a profinite Galois group identifies it with the automorphism group
+equipped with the Krull topology. -/
+noncomputable def proGaloisEquiv : Γ ≃ₜ* Gal(Ω/K) := by
+  let e := MulEquiv.ofBijective (toAlgAut Γ K Ω)
+    ⟨fun g h he ↦ G.faithful.eq_of_smul_eq_smul fun x ↦
+      congrArg (fun σ : Gal(Ω/K) ↦ σ x) he, toAlgAut_surjective Γ⟩
+  have he : Continuous e := continuous_of_equivariant_emb 1 fun _ _ ↦ rfl
+  have he_symm : Continuous e.symm := by
+    apply continuous_of_equivariant_emb (K := K) (L := K) (j := 1)
+    intro σ x
+    exact congrArg (fun τ : Gal(Ω/K) ↦ τ x) (e.apply_symm_apply σ)
+  exact ⟨e, he, he_symm⟩
+
+/-- Under `proGaloisEquiv`, evaluating an automorphism is the original group action. -/
+lemma proGaloisEquiv_apply (g : Γ) (x : Ω) :
+    proGaloisEquiv (K := K) Γ g x = g • x := rfl
+
 /-- The units of `K` are exactly the `Γ`-invariant units of `Ω`. -/
 lemma DiscreteUnits.ofBase_bijective : Bijective (ofBase Γ Ω (K := K)) := by
   refine ⟨coind_injective _ (map_injective (algebraMap K Ω).injective), fun x ↦ ?_⟩
@@ -171,13 +186,17 @@ lemma exists_galois_restrict [IsProGalois Γ' L Ω']
 variable {Γ Γ'} [Algebra K L] [Algebra L Ω] [MulSemiringAction Γ' Ω] [IsScalarTower K L Ω]
   [J : IsProGalois Γ' L Ω] (φ : Γ' →* Γ)
 
+section ActionCompatible
+
+variable (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x)
+include hφ
+
 include J in
 omit [Algebra K L] [IsScalarTower K L Ω] in
 /-- For `K ⊆ Ω`, `L ⊆ Ω` with profinite Galois groups `Γ` of `Ω / K` (`G`) and `Γ'` of `Ω / L`
 (`J`), a homomorphism `φ: Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` (such as
 `AlgEquiv.restrictScalarsHom`) is a closed embedding. -/
-lemma isClosedEmbedding_of_smul_eq_smul (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) :
-    IsClosedEmbedding φ := by
+lemma isClosedEmbedding_of_smul_eq_smul : IsClosedEmbedding φ := by
   -- `φ` is injective because `Γ'` acts faithfully on `Ω`.
   have h_inj : Injective φ := fun g g' h_eq ↦
     J.faithful.eq_of_smul_eq_smul fun x ↦ by rw [← hφ, h_eq, hφ]
@@ -188,7 +207,7 @@ omit [Algebra K L] [IsScalarTower K L Ω] in
 /-- For `K ⊆ Ω`, `L ⊆ Ω` with Galois groups `Γ` of `Ω / K` and `Γ'` of `Ω / L`, the range of a
 homomorphism `φ: Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` is the subgroup of `Γ` fixing
 `L` pointwise. -/
-lemma range_eq_fixingSubgroup_of_smul_eq_smul (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) :
+lemma range_eq_fixingSubgroup_of_smul_eq_smul :
     φ.range = fixingSubgroup Γ (Set.range (algebraMap L Ω)) := by
   refine le_antisymm ?_ fun g hg ↦ ?_
   · -- The image of `φ` fixes `L`, since `Γ'` does.
@@ -204,14 +223,15 @@ lemma range_eq_fixingSubgroup_of_smul_eq_smul (hφ : ∀ (g : Γ') (x : Ω), φ 
 /-- For `K ⊆ L ⊆ Ω` with Galois groups `Γ` of `Ω / K` and `Γ'` of `Ω / L`, the range of a
 homomorphism `φ : Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` has index `[L : K]` in `Γ`
 (both sides are `0` if the degree is infinite). -/
-lemma index_range_eq_finrank_of_smul_eq_smul (hφ : ∀ (g : Γ') (x : Ω), φ g • x = g • x) :
-    φ.range.index = finrank K L := by
+lemma index_range_eq_finrank_of_smul_eq_smul : φ.range.index = finrank K L := by
   -- The index is that of the group fixing the image of `L`, pulled back along `Γ → Gal(Ω/K)`.
   rw [range_eq_fixingSubgroup_of_smul_eq_smul φ hφ,
     (toAlgHom K L Ω).equivFieldRange.toLinearEquiv.finrank_eq, finrank_eq_fixingSubgroup_index,
     ← index_comap_of_surjective _ (toAlgAut_surjective Γ)]
   -- The subgroup of `Γ` fixing `L` is, by definition, the preimage of the one in `Gal(Ω/K)`.
   rfl
+
+end ActionCompatible
 
 /-- Restriction to a smaller base field. For `K ⊆ L ⊆ Ω` with Galois groups `Γ` of `Ω / K` and `Γ'`
 of `Ω / L`, a homomorphism `φ : Γ' →* Γ` compatible with the actions on `Ω` is (a) a closed
