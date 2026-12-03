@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.General.Analysis.FourierTransforms
 import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.General.Topology
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 
 /-!
@@ -577,7 +578,8 @@ lemma IsPosRiemann.isDualFamily :
     intro a ha
     have ha_dual : a ∈ B.dualLattice := by rwa [RealComplexForm.dualLattice, copy_eq]
     have h_one : (𝐞 (B.riemannForm x a) : ℂ) = 1 := hx ⟨a, ha_dual⟩
-    simpa [↓Circle.coe_eq_one, ↓fourierChar_eq_one_iff, riemannForm_swap x, eq_comm] using h_one
+    simpa [↓Circle.coe_eq_one, ↓Real.fourierChar_eq_one_iff, riemannForm_swap x, eq_comm] using
+      h_one
   eq_zero_of_forall_eq_one a ha := by
     have h_form_zero : B.riemannForm.flip (a : V) = 0 := eq_zero_of_forall_fourierChar_eq_one _ ha
     simpa using LinearMap.ker_eq_bot'.mp hp.nondegenerate.flip.ker_eq_bot _ h_form_zero

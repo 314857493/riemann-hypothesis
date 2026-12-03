@@ -272,10 +272,10 @@ lemma mem_ramified_of_mem_ramifiedSourceForms {φ : D.SourceForm} (hφ : φ ∈ 
     φ.val ∈ ramified (D.formRepAtN 0) := by
   intro w
   -- One of `w`, `w̄` is a place `u ∣ π`, and the scaling at `u` is an integral unit scalar at `w`.
-  obtain ⟨u, hu⟩ : ∃ u : D.piNPlaces, w.val = u ∨ star w.val = u := by
+  obtain ⟨u, _⟩ : ∃ u : D.piNPlaces, w.val = u ∨ star w.val = u := by
     simpa [and_or_left, exists_or] using
       (D.isSplitLevel_piNPlaces.natCast_mem_iff _).1 (natCast_level_mem _ w.prop)
-  obtain ⟨h_int, h_supp⟩ := D.isScalingAt_scalingGenerator u
+  obtain ⟨h_int, _⟩ := D.isScalingAt_scalingGenerator u
   have h_supp_w : ∀ u' ≠ w.val, star u' ≠ w → (D.scalingGenerator u).val u' = 1 := by aesop
   obtain ⟨x, hx_one, hx⟩ := exists_embedGL_scalar_eq_scalarFin (n := D.X 0) w h_int h_supp_w
   -- A scalar is not changed by the passage to a basis of `L_0`.

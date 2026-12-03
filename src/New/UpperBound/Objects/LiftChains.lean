@@ -289,7 +289,7 @@ lemma kernelProduct_induction (P : ∀ j : ℕ, Gf E (n j) → (WeylIndex (n j) 
     P m (g m) (kernelProduct k Φ φ g m) := by
   induction m with
   | zero => exact h_base (g 0)
-  | succ j ih => exact h_step j j.lt_succ_self _ _ _ (ih fun i hi ↦ h_step i (by omega))
+  | succ j ih => exact h_step j j.lt_succ_self _ _ _ (ih fun i _ ↦ h_step i (by omega))
 
 omit [∀ j, IsLevel (K j)] in
 /-- Let `size j g v` be a size of a vector `v` of the Weyl module of stage `j` at a point `g`, and

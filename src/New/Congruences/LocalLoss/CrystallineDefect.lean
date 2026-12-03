@@ -93,7 +93,7 @@ lemma New.Selmer.fitsWindows_and_image_neg_sub_one {t i : ℕ}
       u.natAbs ≤ D.halfGap ^ 2 ∨
       ((cmSign σ : ℤ) = 1 ∧ S + D.t ≤ -u ∧ -u ≤ S + 3 * D.t) ∨
       ((cmSign σ : ℤ) = -1 ∧ S + D.t ≤ u ∧ u ≤ S + 3 * D.t) := by
-    obtain huJ | ⟨c, hc, rfl⟩ := hU u hu
+    obtain huJ | ⟨c, _, rfl⟩ := hU u hu
     · obtain ⟨-, h_low⟩ | h_high := hJ u huJ
       · exact .inl (h_low.trans h_low_le)
       have hσ : (cmSign σ : ℤ) = 1 ∨ (cmSign σ : ℤ) = -1 := Int.isUnit_iff.1 (cmSign σ).isUnit
@@ -340,7 +340,7 @@ lemma New.Selmer.IsMainSummandWeights.le_two_mul_natAbs {r t : ℕ}
   obtain ⟨i, -, h_mem⟩ := hJ.low_or_high
   have ht_small : 3 * D.t ≤ D.halfGap := D.nat_le_of_hasLogBound
   have hw : D.halfGap ≤ D.liftWeight i (InfinitePlace.mk σ) := by grind
-  obtain ⟨h_low, -⟩ | h_high := h_mem σ u hu
+  obtain ⟨_, -⟩ | h_high := h_mem σ u hu
   · grind [Data.gap]
   · have ht_pos : 0 < D.t := D.t_odd.pos
     have h_lt : D.halfGap / 2 < u.natAbs := lt_natAbs_of_abs_add_liftWeight_le (by omega) h_high
@@ -463,10 +463,10 @@ lemma New.Selmer.hasFewLowJumps_tateDual_of_isMainSummandWeights [OverGp Γ ℓ]
     (hU : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], ∀ u ∈ U γ, u ∈ J (σ γ) ∨ ∃ c < t, u = (c : ℕ))
     (hU' : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], ∀ u ∈ U' γ, jump L.tateDual.ρ γ u ≠ 0) :
     HasFewLowJumps L.tateDual D.halfGap (r * D.m / D.k) (D.halfGap ^ 2 + 1) U U' := by
-  refine ⟨fun γ u hu_neg h_mem ↦ ?_, fun γ ↦ ?_⟩
+  refine ⟨fun γ u _ h_mem ↦ ?_, fun γ ↦ ?_⟩
   · obtain hu | hu := h_mem
     · -- A negative member of `U γ` is a jump of the main summand.
-      have h_main : u ∈ J (σ γ) := (hU γ u hu).resolve_right fun ⟨_, _, hc⟩ ↦ by omega
+      have h_main : u ∈ J (σ γ) := (hU γ u hu).resolve_right fun ⟨_, _, _⟩ ↦ by omega
       have h_size : D.halfGap ≤ 2 * u.natAbs := hJ.le_two_mul_natAbs h_main
       omega
     · have h_main : -u - 1 ∈ J (σ γ) := by simpa [jump_tateDual hL, h_jumps] using hU' γ u hu

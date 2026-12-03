@@ -3,12 +3,12 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Std.Tactic.BVDecide.Normalize.Bool
+import TauCeti.GroupTheory.Index.Pi
 public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle.Basic
 public import New.Determinant.Chain.Moduli
 public import New.Determinant.Chain.TriangleLifts
 public import New.Determinant.Chain.TriangleNorms
 public import New.UpperBound.Objects.RowChain
-import Lib.General.Groups.IndexOfProduct
 import New.Determinant.Exchange.OneSquare
 
 /-!
@@ -699,7 +699,7 @@ lemma stdLevelIndex_lastLevel_eq_prod (ϑ : D.MFoldTwist) :
         ∏ w : (D.levelPlaces ϑ).TwistIndex,
           (parabolic (R := ResField ((D.levelPlaces ϑ).twistPlace w))
             (blockNumber (R := D.RowIndex) (T := Fin D.t) D.m)).index := by
-  simp +instances [lastResidueLevel, relIndex_levelOf, Seesaw.index_pi_univ, placeAt,
+  simp +instances [lastResidueLevel, relIndex_levelOf, TauCeti.subgroup_index_pi_univ, placeAt,
     -Nat.card_eq_fintype_card]
 
 /-- The weight `triangleGLCard false ϑ n` is the product of the orders of the general linear group
@@ -759,7 +759,7 @@ lemma exists_stdLevelIndex_lastLevel_eq :
   simp +instances [κ, index_rangeParabolic_inl_eq, no_places, ← card_GL_eq 1, ← card_GL_eq D.m,
     DescentPair.gramFactor, descentPair, DescentPair.rankDiff, descentResidueLevel,
     card_levelModulus_residueRing, card_ResField, relIndex_levelOf, Nat.card_pi,
-      Seesaw.index_pi_univ,
+      TauCeti.subgroup_index_pi_univ,
     div_pow, prod_eq_zero_iff, zpow_sub₀, zpow_add₀, zpow_mul, prod_pow,
     -Nat.card_eq_fintype_card, prod_mul_distrib, IsDedekindDomain.HeightOneSpectrum.ne_bot]
   field_simp [prod_eq_zero_iff, NeZero.ne, index_ne_zero_of_finite,

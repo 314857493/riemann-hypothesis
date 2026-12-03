@@ -554,7 +554,7 @@ lemma isHCParam_paramY : IsHCParam D.columnsY (D.lastEntry D.m) (D.paramY D.m) :
     (D.n_succ l).ge.trans (D.n_mono hl)
   have h_even : D.m % 2 = 0 := even_iff.1 D.m_even
   refine (D.gridBlockEquiv (z := false) (i := 0)).forall_congr_left.2 ?_
-  rintro ((⟨y, hy⟩ | ⟨⟨-, ⟨⟩⟩, -⟩) | ⟨l, b⟩)
+  rintro ((⟨y, _⟩ | ⟨⟨-, ⟨⟩⟩, -⟩) | ⟨l, b⟩)
   · -- The entry `y` of the target parameter; the summand indexed by `Fin 0` is empty.
     simp [paramY, gridParam, h_even]
     by_cases h_head : y + 1 < D.k
@@ -820,7 +820,7 @@ private lemma image_shifted_paramV_eq_descentEntries (ϑ : D.TameChar) (τ : D.�
     · exact .inl ⟨p, by omega, rfl⟩
     · exact .inr ⟨p - D.posRank j, by omega, rfl⟩
     · exact .inl ⟨p - D.t, by omega, rfl⟩
-  · rintro (⟨p, hp, rfl⟩ | ⟨b, hb, rfl⟩)
+  · rintro (⟨p, hp, rfl⟩ | ⟨b, _, rfl⟩)
     · -- An entry of `ς` keeps its position above the block and moves down by `t` below it.
       by_cases h_above : p < D.posRank j
       · refine ⟨p, by omega, ?_⟩

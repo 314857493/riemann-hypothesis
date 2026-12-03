@@ -334,7 +334,7 @@ lemma New.Selmer.fitsWindows_letterJumps {k : KummerChart Γ} {ζ : k.LetterRoot
   by_cases h_read : th g ∨ Q < ℓ
   · -- The letter reads `th g` and `ε g`, so only the low window changes.
     simp only [← h_sign g h_read, ← h_thick g h_read, ← ite_add]
-    exact h_win.imp_left fun h_low ↦ by split_ifs <;> omega
+    exact h_win.imp_left fun _ ↦ by split_ifs <;> omega
   · -- The embedding is thin and `ℓ ≤ Q`: both windows of `g` lie in `[-2 G, 2 G]`.
     obtain ⟨h_thin, hℓ⟩ := not_or.1 h_read
     rw [ite_eq_right h_thin] at h_win

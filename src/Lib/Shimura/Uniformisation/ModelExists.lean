@@ -8,6 +8,7 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.LinearAlgebra.Pi
 public import Lib.Shimura.Uniformisation.TorusModel
 import Lib.Adelic.Adeles.StrongApproximation
@@ -129,7 +130,7 @@ lemma exists_map_eq_and_eq_polarisationForm_of_fourierChar_eq
   -- rational value of `R y z`.
   have h_rat (z y : D.Index → E) : ∃ q : ℚ, q = R (toRealVectors y) (toRealVectors z) := by
     obtain ⟨a, j, hj⟩ : ∃ (a : ℚ) (j : ℤ), R (toRealVectors y) (toRealVectors z) - a = j := by
-      simp only [← fourierChar_eq_one_iff, AddChar.map_sub_eq_div, div_eq_one]
+      simp only [← Real.fourierChar_eq_one_iff, AddChar.map_sub_eq_div, div_eq_one]
       exact ⟨_, h_weil y z⟩
     exact ⟨j + a, mod_cast (eq_add_of_sub_eq hj).symm⟩
   choose r hr using h_rat

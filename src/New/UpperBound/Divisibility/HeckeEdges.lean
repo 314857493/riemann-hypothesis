@@ -812,7 +812,7 @@ private lemma exists_edgeCoordinates {P : Parameters} {p : ℕ} {D : Data P} [Fa
           (fun τ ↦ (C.rationalPart e).val.val.map ((Φ τ.val).comp conj)) =
             m.val.map embValRing.subtype := by
     refine exists_schur_eq_map fun τ hτ hτQ ↦ ?_
-    obtain ⟨h_ne, h_ne_star⟩ : inducedPlace τ ≠ l ∧ inducedPlace τ ≠ star l := by
+    obtain ⟨_, h_ne_star⟩ : inducedPlace τ ≠ l ∧ inducedPlace τ ≠ star l := by
       simpa [hQ, hτ] using hτQ
     exact C.localGL_rationalPart_mem_localIntGL e (by simpa using D.p_mem_inducedPlace τ)
       (star_involutive.eq_iff.not.2 h_ne_star) (by rwa [star_star])
