@@ -2,6 +2,7 @@ module
 
 import Mathlib.Data.Pi.Interval
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
 public import New.Reduction.Data.Magnitudes
 
 /-!
@@ -389,18 +390,13 @@ instance hasLogBound_deltaE (v : D.Φ) (u : Bool) :
 
 /-- The root discriminant `rd_E = D.rootDisc` of the field `E = D.E` lies in `[x ^ 10, x ^ 12]`. -/
 lemma rootDisc_mem_Icc : D.rootDisc ∈ Set.Icc (D.x ^ 10) (D.x ^ 12) := by
-  have h_prod : D.rootDisc ^ D.f = ∏ v : D.Φ, v (P.deltaE D.towerExp) :=
-    prod_deltaE_eq_rootDiscr_pow.symm
-  have h_lower (v : D.Φ) : D.x ^ 10 ≤ v (P.deltaE D.towerExp) := by
-    simpa [← exp_natCast_mul] using D.hasLogLower_iff.1 (D.hasLogBound_deltaE v false)
-  have h_upper (v : D.Φ) : v (P.deltaE D.towerExp) ≤ D.x ^ 12 := by
-    simpa [← exp_natCast_mul] using le_of_abs_le (D.hasLogUpper_iff.1 (D.hasLogBound_deltaE v true))
-  -- Compare `f`-th powers, `f` the number of infinite places.
+  apply TauCeti.NumberField.rootDiscr_mem_Icc_of_different_generator
+    (P.differentIdeal_eq_span_deltaE (s := D.towerExp))
+  intro v
   constructor
-  · refine le_of_pow_le_pow_left₀ (ne D.f) (rootDiscr_pos D.E).le ?_
-    grw [h_prod, ← h_lower, prod_const, card_univ]
-  · refine le_of_pow_le_pow_left₀ (ne D.f) (by positivity) ?_
-    grw [h_prod, h_upper, prod_const, card_univ]
+  · simpa [← exp_natCast_mul] using D.hasLogLower_iff.1 (D.hasLogBound_deltaE v false)
+  · simpa [← exp_natCast_mul] using
+      le_of_abs_le (D.hasLogUpper_iff.1 (D.hasLogBound_deltaE v true))
 
 /-- The root discriminant of `E` has the upper exponent `12 log x` (`u = true`) and the lower
 exponent `10 log x` (`u = false`), where `log x = D.logX`. -/
