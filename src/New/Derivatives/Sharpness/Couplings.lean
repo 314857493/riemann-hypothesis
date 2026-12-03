@@ -187,7 +187,7 @@ lemma exists_jet_mul_prod_X {κ : ℂ_[p]} (hκ : 1 < ‖κ‖) {G : MvPowerSeri
         jetPairing (f * ∏ i ∈ T, .X (t i)) G = κ ^ #T * jetPairing f (seriesToCp g * G) := by
   induction T using cons_induction with
   | empty => exact ⟨1, by simp, by simp⟩
-  | cons i T hi ih =>
+  | cons i T _ ih =>
     obtain ⟨g, hg_res, hg_jet⟩ := ih
     obtain ⟨B, hB⟩ := hG i
     obtain ⟨g', hg'_deriv, hg'_res⟩ := exists_pderiv_mul_eq_smul hκ hB g
