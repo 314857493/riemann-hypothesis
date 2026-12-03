@@ -494,7 +494,6 @@ lemma IsAdapted.map_projReal_eq_integral_frameAt {g : G E s} {t : GL p (𝔸 E)}
     V.map_integrated_eq_integral_realVec Fock.vacVector f S]
   refine h_outer.symm.trans ((inner.measurePreserving_equiv.integral_integral_comp
     h_int'.integral_prod_left).symm.trans ?_)
-  -- In these coordinates the Gaussian factors, and `y` is the frame applied to `(c, b, w)`.
   simp only [Function.comp_apply, realVac_realMatrix_mulVec _ hg, OrthogonalSum.vac_equiv,
     realVec_realMatrix_mulVec, outer, inner, realVec_realCoordSum]
 
@@ -515,15 +514,12 @@ lemma IsMixedLaw.apply_omega_rho_frameAt_mulVec (hT : D.IsMixedLaw T) (g : G E s
     (t : GL p (𝔸 E)) (x a b : p → 𝔸 E) (w : n₀ → 𝔸 E) (f : 𝒮 V) :
     T (t.val⁻¹ᴴ *ᵥ x) (V.ω g (V.ϱ (D.frameAt g t *ᵥ ((a ⊕ᵥ b) ⊕ᵥ w)) f)) =
       (adelicHeisenberg E 1).β (x + (x + a)) b • V₀.ϱ w (T (t.val⁻¹ᴴ *ᵥ (x + a)) (V.ω g f)) := by
-  -- `g` maps the frame vector to `l ((t⁻¹)ᴴ a) + k (t b) + ι w`, which has the coordinates
-  -- `((t⁻¹)ᴴ a, t b, w)`.
   have h_vec : g.adeleMatrix *ᵥ (D.frameAt g t *ᵥ ((a ⊕ᵥ b) ⊕ᵥ w)) =
       D.lAdelic *ᵥ (t.val⁻¹ᴴ *ᵥ a) + D.kAdelic *ᵥ (t.val *ᵥ b) + D.iAdelic *ᵥ w := by
     rw [mulVec_mulVec, frameAt, ← Matrix.mul_assoc, ← G.adeleMatrix_mul, mul_inv_cancel,
       G.adeleMatrix_one, Matrix.one_mul, fromCols_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr,
       fromCols_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, ← mulVec_mulVec, ← mulVec_mulVec,
       coe_units_inv]
-  -- The bicharacter is invariant under `((t⁻¹)ᴴ, t)`.
   have h_beta (u v : p → 𝔸 E) :
       (adelicHeisenberg E 1).β (t.val⁻¹ᴴ *ᵥ u) (t.val *ᵥ v) = (adelicHeisenberg E 1).β u v := by
     dsimp only [adelicHeisenberg]
@@ -547,8 +543,6 @@ lemma IsAdapted.map_apply_omega_projReal_eq_integral (hT : D.IsMixedLaw T) {g : 
     M (T (t.val⁻¹ᴴ *ᵥ realVec x) (V.ω g (V.projReal f))) = exp (-(star x ⬝ᵥ x)) •
       ∫ c, (realVac c ^ 2 * 2 ^ card (InfinitePlace E × p)) •
         M (V₀.projReal (T (t.val⁻¹ᴴ *ᵥ realVec c) (V.ω g f))) ∂normalizedVolume _ := by
-  -- Take `P f` in the coordinates `(c, b, w)` of the frame. By the law of `T` in these
-  -- coordinates the `b`-integral is a Gaussian integral (`integral_beta_mul_realVac`).
   -- The w-integral is the projection on the real vacuum of `V₀`.
   have h_proj (u : 𝒮 V₀) :
       ∫ w, realVac w • M (V₀.ϱ (realVec w) u) ∂normalizedVolume _ = M (V₀.projReal u) :=
@@ -601,9 +595,11 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
     rw [projReal, integrated_integrated,
       IsVacuum.vacElem_apply (H := realHeisenberg (realSigns E s₀)),
       IsVacuum.apply_zero (H := realHeisenberg (realSigns E s₀)), one_smul]
-  have h_zero := hg.map_apply_omega_projReal_eq_integral hT 0 V₀.projReal f
-  simp only [map_zero, mulVec_zero, star_zero, zero_dotProduct, neg_zero, Complex.exp_zero,
-    one_smul, h_proj_idem] at h_zero
+  have h_zero : V₀.projReal (T 0 (V.ω g (V.projReal f))) =
+      ∫ c, (realVac c ^ 2 * 2 ^ Fintype.card (InfinitePlace E × p)) •
+        V₀.projReal (T (t.val⁻¹ᴴ *ᵥ realVec c) (V.ω g f)) ∂normalizedVolume _ := by
+    simpa only [map_zero, mulVec_zero, star_zero, zero_dotProduct, neg_zero, Complex.exp_zero,
+      one_smul, h_proj_idem] using hg.map_apply_omega_projReal_eq_integral hT 0 V₀.projReal f
   rw [h_zero]
   exact hg.map_apply_omega_projReal_eq_integral hT a 1 f
 
