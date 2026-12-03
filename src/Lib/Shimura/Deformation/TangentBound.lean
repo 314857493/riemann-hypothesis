@@ -139,7 +139,7 @@ modulo ε. Then y is killed by the characteristic of k. Suppose further that the
 `x.baseHom : 𝓞 E →+* k[ε]` factors as some ψ : k → k[ε] after `x₀.baseHom`. Then y is also killed
 by (β* − b)·c, for every integer b and every c in 𝓞 E such that β − b and c both map to 0 under
 `x₀.baseHom`; here `D.β` is the integer β of `E` that the PEL datum `D` carries. -/
-lemma AgreeModEps.ringChar_smul_and_smul_eq_zero (hq : IsPullbackAlong (sqZeroReduction k k) x₀ x)
+lemma AgreeModEps.ringChar_smul_and_smul_eq_zero
     {T : Over (Spec (of (TrivSqZeroExt k k)))}
     {y : T ⟶ x.groupScheme} (h_agree : AgreeModEps hq hq T y 0) :
     ringChar k • y = 0 ∧
@@ -206,8 +206,7 @@ points of `x'.groupScheme` that vanish modulo `ε`. Then some homomorphism
 `F : x.groupScheme ⟶ x'.groupScheme` reduces to multiplication by `c`: composed with the inclusion
 `hq.schemeMap` of the reduction `x₀.groupScheme` into `x.groupScheme`, it is `c` times the
 inclusion `hq'.schemeMap`. Also `y ≫ F = c • y'` whenever `y` and `y'` agree modulo `ε`. -/
-lemma drinfeld_lift (hq : IsPullbackAlong (sqZeroReduction k k) x₀ x)
-    (hq' : IsPullbackAlong (sqZeroReduction k k) x₀ x') {c : 𝓞 E}
+lemma drinfeld_lift {c : 𝓞 E}
     (hc : ∀ (T : Over (Spec (of (TrivSqZeroExt k k)))) (y : T ⟶ x'.groupScheme),
       AgreeModEps hq' hq' T y 0 → c • y = 0) :
     ∃ F : x.groupScheme ⟶ x'.groupScheme,
