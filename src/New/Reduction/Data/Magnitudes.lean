@@ -202,7 +202,7 @@ at most `1000`. -/
 lemma scale_inequalities_small :
     64 ≤ P.constantBound ∧ 100 * P.constantBound ≤ log D.logB ∧ 100 * log D.logB ≤ D.logX ∧
       1000 * D.logX ≤ D.logX₁ ∧ 100 * D.logX₁ ≤ D.logB := by
-  obtain ⟨⟨h64, -, -, -⟩, hc, hL, hX, hX₁, -⟩ := D.scale_inequalities'
+  obtain ⟨⟨h64, -, -, -⟩, _, hL, _, _, -⟩ := D.scale_inequalities'
   exact ⟨h64, by linarith, hL, by linarith, by linarith⟩
 
 /-- `scale_grind D` proves an inequality between exponents of the data `D` that `scale_arith` does
@@ -664,7 +664,7 @@ lemma k_pos : 0 < D.k := by
   exact h_one
 
 /-- The ranks `n j = k + j (t + 1)` increase with `j`. -/
-lemma n_mono : Monotone D.n := fun i j hij ↦ by
+lemma n_mono : Monotone D.n := fun i j _ ↦ by
   simp only [n]
   gcongr
 

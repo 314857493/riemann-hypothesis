@@ -113,7 +113,7 @@ lemma New.exists_sq_eq_q_of_star_eq {i : 𝓞 E} (hi_sq : i * i = -1) (hi_star :
   let : Field (𝓞 E ⧸ w.asIdeal) := Quotient.field w.asIdeal
   let π : 𝓞 E →+* 𝓞 E ⧸ w.asIdeal := Ideal.Quotient.mk w.asIdeal
   let conj : 𝓞 E ⧸ w.asIdeal →+* 𝓞 E ⧸ w.asIdeal :=
-    quotientMap w.asIdeal (starRingEnd (𝓞 E)) fun x hx ↦ mem_star_place.1 (by rwa [hw])
+    quotientMap w.asIdeal (starRingEnd (𝓞 E)) fun x _ ↦ mem_star_place.1 (by rwa [hw])
   let : StarRing (𝓞 E ⧸ w.asIdeal) := starRingOfInvolution conj <|
     Ideal.Quotient.mk_surjective.forall.2 fun x ↦ congrArg π (star_star x)
   have πi_sq : π i * π i = -1 := by simp [← map_mul, hi_sq]

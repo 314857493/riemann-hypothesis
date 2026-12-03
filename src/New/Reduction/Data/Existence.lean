@@ -160,7 +160,7 @@ lemma Parameters.exists_large_isSparse (P : Parameters) {s n H L : ℕ}
     simp
   refine ⟨S.image place, forall_mem_image.2 fun e _ ↦ h_class _ (dvd_mul_left P.q₀ (3 * l₀ s)) e,
     by rwa [card_image_of_injOn h_inj], ?_⟩
-  rintro ℓ hℓ hℓL i j hi hij hj φ ⟨σ, hσ, τ, hτ, ρ, hρ, ε, ε', h_ratio_i, h_ratio_j⟩
+  rintro ℓ hℓ _ i j hi _ _ φ ⟨σ, hσ, τ, hτ, ρ, hρ, ε, ε', h_ratio_i, h_ratio_j⟩
   obtain ⟨e₁, he₁, rfl⟩ := mem_image.1 hσ
   obtain ⟨e₂, he₂, rfl⟩ := mem_image.1 hτ
   obtain ⟨e₃, he₃, rfl⟩ := mem_image.1 hρ
@@ -185,7 +185,7 @@ lemma Parameters.exists_large_isSparse (P : Parameters) {s n H L : ℕ}
     have h_rel : ψ (place e₂ / place e₁) ^ (2 * j) = ψ (place e₃ / place e₁) ^ (2 * i) :=
       P.placeClass_pow_eq_of_two_returns hℓ h_ratio_i h_ratio_j hv (h_coprime_two _)
     -- compare exponents of `g`: `2 j e₂ ≡ 2 (j - i) e₁ + 2 i e₃`
-    obtain ⟨a, ha, rfl⟩ : ∃ a > 0, a + i = j := ⟨j - i, by omega, by omega⟩
+    obtain ⟨a, _, rfl⟩ : ∃ a > 0, a + i = j := ⟨j - i, by omega, by omega⟩
     have h_cong : (2 * a + 2 * i) * e₂ ≡ 2 * a * e₁ + 2 * i * e₃ [MOD orderOf (ψ g)] := by
       have h_ψ (e : ℕ) : ψ (place e / place e₁) = ψ g ^ e / ψ g ^ e₁ := by
         simp only [place, mul_div_mul_left_eq_div, map_div, map_pow]

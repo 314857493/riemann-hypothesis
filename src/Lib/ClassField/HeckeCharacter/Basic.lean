@@ -129,6 +129,15 @@ def baseChange : AutChar E →* HeckeChar E :=
   MonoidHom.mk' (fun μ ↦ ⟨μ.val.comp divStar, comp_divStar_mem_charsTrivialOnPrincipal μ⟩) fun _ _ ↦
     rfl
 
+/-- Conjugating an idele inverts the value of the base change of a character of `U(1)`,
+since conjugation interchanges the numerator and denominator of `x / x̄`. -/
+lemma baseChange_star (ν : AutChar E) (x : (𝔸 E)ˣ) :
+    ν.baseChange.val (star x) = (ν.baseChange.val x)⁻¹ := by
+  have h : divStar (star x) = (divStar x)⁻¹ :=
+    Subtype.ext (by change _ = star (divStar x).val; simp [coe_divStar, mul_comm, ← star_inv])
+  change ν.val (divStar (star x)) = (ν.val (divStar x))⁻¹
+  rw [h, map_inv]
+
 /-- On a unitary adele `w`, where `w / w̄ = w * w`, the base change of `ν` is `ν (w * w)`. -/
 lemma baseChange_toUnits (ν : AutChar E) (w : unitary (𝔸 E)) :
     ν.baseChange.val (Unitary.toUnits w) = ν.val (w * w) := by
@@ -589,7 +598,7 @@ lemma exists_hasWeight_of_prod_eq_one (hS : ∀ w : FinPlace E, w ∉ S → ψ w
   -- that kills all rational points.
   have h_θ_rat : ∀ u : integralU1 (∅ : Finset (FinPlace E)),
       (u : unitary (𝔸 E)) ∈ rationalU1 → θ.toHomUnits u = 1 := by
-    rintro ⟨⟨x, hx_unitary⟩, hx_int⟩ hx_rat
+    rintro ⟨⟨x, _⟩, hx_int⟩ hx_rat
     obtain ⟨y, rfl⟩ := exists_unitary_of_mem_rationalU1 hx_rat
     exact ext (h_one y (snd_mem_Ô_of_mem_integralU1 hx_int))
   obtain ⟨χ, h_rat, hχ⟩ : ∃ χ : unitary (𝔸 E) →* ℂˣ, rationalU1 ≤ χ.ker ∧

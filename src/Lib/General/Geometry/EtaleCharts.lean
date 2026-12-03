@@ -586,7 +586,7 @@ lemma etale_polyEval_of_existsUnique_lift [FiniteType k R]
     ⟨Quot.mk_surjective, show RingHom.ker (Ideal.Quotient.mk I) ^ 2 = ⊥ by rw [mk_ker, hI]⟩
   have h_var (i : Fin d) : mkₐ k I (algebraMap (MvPolynomial (Fin d) k) B (X i)) = ζ (x i) := by
     simpa [RingHom.algebraMap_toAlgebra] using (ζ.commutes (X i)).symm
-  obtain ⟨s, ⟨hs, hsx⟩, h_uniq⟩ : ∃! s : R ⟶ CommAlgCat.of k B,
+  obtain ⟨s, ⟨hs, _⟩, h_uniq⟩ : ∃! s : R ⟶ CommAlgCat.of k B,
       s ≫ ofHom (mkₐ k I) = ofHom (ζ.restrictScalars k) ∧
         ∀ i : Fin d, s (x i) = algebraMap (MvPolynomial (Fin d) k) B (X i) :=
     h_lift _ h_sq _ _ h_var

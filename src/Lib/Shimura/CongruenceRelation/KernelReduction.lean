@@ -697,11 +697,11 @@ private lemma vanishesAlong_of_map_pow_card_eq_zero [Algebra V k] {J : Type} [Fi
 `y.groupScheme` killed by `(β - b) ^ M` over a local `k`-algebra `B` with `k`-point `π`. Some
 `t ∈ ker π` makes `t ^ N` a local equation at `z` for the sections of any injective family `c` of
 `w`-torsion vectors, `N` the number of them through the closed point of `z`. -/
-lemma exists_isLocalEquation_pow_sectionCount (e : y.FullLevelStructure)
-    (ho : x.IsPullbackAlong (specMap φ) y) {b : ℤ} (hb : x.baseHom (D.β - b) = 0)
-    (h_coprime : IsCoprime (D.β - b) (star D.β - b)) (M : ℕ) {B : Type} [CommRing B]
-    [IsLocalRing B] [Algebra k B] (z : (Over.map (specMap φ)).obj (specOver k B) ⟶ y.groupScheme)
-    (hz : (D.β - b) ^ M • z = 0) (π : B →ₐ[k] k) :
+lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap φ) y) {b : ℤ}
+    (hb : x.baseHom (D.β - b) = 0) (h_coprime : IsCoprime (D.β - b) (star D.β - b)) (M : ℕ)
+    {B : Type} [CommRing B] [IsLocalRing B] [Algebra k B]
+    (z : (Over.map (specMap φ)).obj (specOver k B) ⟶ y.groupScheme) (hz : (D.β - b) ^ M • z = 0)
+    (π : B →ₐ[k] k) :
     ∃ t : B, π t = 0 ∧ ∀ ⦃J : Type⦄ (c : J → AdelicTorsion E D.Index), c.Injective →
       (∀ i : J, c i ∈ torsionBySet (𝓞 E) (AdelicTorsion E D.Index) (ker x.baseHom)) →
       IsLocalEquation e c z
@@ -782,8 +782,7 @@ private noncomputable def torsionReduction (e : y.FullLevelStructure)
 /-- The reduction of the torsion vector `s` is the point `w` exactly when the section
 `e.torsionPoint s` is, read over `k` via `φ`, the point of `y.groupScheme` that
 `ho.isGroupBaseChange.pointEquiv` matches with the `k`-point `w` of `x.groupScheme`. -/
-private lemma torsionReduction_eq_iff (e : y.FullLevelStructure)
-    (ho : x.IsPullbackAlong (specMap φ) y)
+private lemma torsionReduction_eq_iff (ho : x.IsPullbackAlong (specMap φ) y)
     (s : torsionBySet (𝓞 E) (AdelicTorsion E D.Index) (ker x.baseHom)) (w : placeTorsion x k) :
     torsionReduction e ho s = w ↔
       toUnit ((Over.map (specMap φ)).obj (specOver k k)) ≫ e.torsionPoint s =
@@ -794,7 +793,7 @@ open Pointwise in
 /-- Let `c` and `t` be elements of `𝓞 E` with `t w ⊆ (c)`, for `w = ker x.baseHom`. If the full
 structure `e` sends the torsion vector `s` to a section that `c` kills, then `t • s` is
 `w`-torsion. -/
-private lemma smul_mem_torsionBySet_of_comp_smul_eq_zero (e : y.FullLevelStructure) {c t : 𝓞 E}
+private lemma smul_mem_torsionBySet_of_comp_smul_eq_zero {c t : 𝓞 E}
     (h_dvd : t • ker x.baseHom ≤ Ideal.span {c}) {s : AdelicTorsion E D.Index}
     (hs : e.torsionPoint s ≫ (c • 𝟙 y.groupScheme) = 0) :
     t • s ∈ torsionBySet (𝓞 E) (AdelicTorsion E D.Index) (ker x.baseHom) := by

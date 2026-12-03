@@ -693,7 +693,7 @@ lemma IsLabel.induction_irreducible_mul [IsAlgClosed K] {p : ℕ → Polynomial 
 
 /-- A label stays a label over an extension field, as a finite field is perfect. -/
 lemma IsLabel.map (hc : IsLabel r c) : IsLabel r (c.map (algebraMap k K)) := by
-  obtain ⟨h_monic, h_sqfree, h_deg, h_coeff⟩ := hc
+  obtain ⟨h_monic, h_sqfree, _, _⟩ := hc
   have h_sep : c.Separable := PerfectField.separable_iff_squarefree.mpr h_sqfree
   exact ⟨h_monic.map _, h_sep.map.squarefree, by simpa, by simpa⟩
 

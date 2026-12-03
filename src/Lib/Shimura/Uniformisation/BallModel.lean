@@ -122,7 +122,7 @@ lemma New.ThetaTori.PeriodMap.isSignedFrameFor {E : Type} [Field E] [CMBase E] {
   have h_herm : H.IsHermitian := by
     refine .ext fun i j ↦ ext_inner_right ℝ fun c ↦ ?_
     simpa using h_re (Pi.single j 1) (Pi.single i c)
-  refine .of_dotProduct_mulVec_pos h_herm fun u hu ↦
+  refine .of_dotProduct_mulVec_pos h_herm fun u _ ↦
     ⟨?_, (h_herm.im_star_dotProduct_mulVec_self u).symm⟩
   -- positivity of the Riemann form at `q u`, together with `0 < (Φ v D.ξ).im`
   have hq : q u ≠ 0 := by simp_all [q, funext_iff, single_apply]
@@ -732,7 +732,7 @@ lemma exists_ball_chart (hH : H.IsHermitian) {u : n → ℂ} {a : ℂ} (ha : sta
     have rank_ker : Module.finrank ℂ φ.ker = Module.finrank ℂ (BallBase n) := by
       simpa -dsimp using h_rank
     exact ⟨j.trans (.prodCongr (.refl ℂ ℂ) (.ofFinrankEq rank_ker)), by simp -dsimp [j, φ, hu.ne']⟩
-  refine ⟨e, fun b hb s t hs ht hst ↦ ?_, he, he₀⟩
+  refine ⟨e, fun b hb s t _ _ _ ↦ ?_, he, he₀⟩
   -- Put `x = e.symm (1, b)`. As `(x - star u) ⬝ᵥ H *ᵥ u = 0`, the cross terms vanish and the value
   -- of the form at `t • b` is `a + t ^ 2 * (x ⬝ᵥ H *ᵥ star x - a)`. Its real part is a convex
   -- combination of two positive numbers.

@@ -189,7 +189,7 @@ lemma IsWeakBaseChange.attached_comp_stepKerInclusion
   filter_upwards [h_most,
     eventually_mostFrobenii_of_isOpenEmbedding h_res (FinPlace.below E)
       ((hr'.eventually_norm_coeff_le hη).and h_most')]
-  rintro x ⟨⟨hx_split, h_hecke⟩, h_inertia, h_off⟩ h_above s (hs_eq : s.val = x.frob)
+  rintro x ⟨⟨_, h_hecke⟩, h_inertia, h_off⟩ h_above s (hs_eq : s.val = x.frob)
   obtain ⟨u, hu, h_below⟩ := x.isPlaceOver.exists_above (L := stepField χ)
   -- Inertia and the Frobenius element lie in `stepKer χ`, hence so does the decomposition group.
   -- So `x.place` is matched, and `f'` has the polynomial `P x.place` at `u`.
@@ -593,7 +593,7 @@ lemma New.GaloisRep.sphericalCompat_of_odd {ℓ : ℕ} [ThePrime ℓ] [PadicIso 
     (fun T ↦ hρ (T + m)) h_gen₀ ?_ fun y A s hy hA h_frob ↦ ⟨y.q, ?_⟩
   · -- A place `x ∤ n 0` of norm at most `m` and its conjugate are off `S`, `x` is prime to `ℓ`
     -- and divides `n (T + m)`, so `ρ (T + m)` is trivial on inertia at `x`.
-    rintro s ⟨x, ⟨hx, hxm⟩, A, hA, hs⟩ c T
+    rintro s ⟨x, ⟨hx, _⟩, A, hA, hs⟩ c T
     have hA' : IsPlaceOver (c • A) x := hA.smul c
     have hs' := hs.conj c
     have hfx : f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x :=

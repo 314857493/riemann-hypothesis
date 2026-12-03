@@ -75,7 +75,7 @@ bounded by `c` and `c ^ 2` is bounded by `c`. -/
 lemma norm_le_of_sq_add_mul_eq {K : Type*} [NormedCommRing K] [NormMulClass K] [NormOneClass K]
     [IsUltrametricDist K] {g u v : K} {c : ℝ} (hu : ‖u‖ ≤ c) (hv : ‖v‖ ≤ c ^ 2)
     (hg : g ^ 2 + u * g = v) : ‖g‖ ≤ c := by
-  by_contra! h_lt
+  by_contra!
   have hc : 0 ≤ c := (norm_nonneg u).trans hu
   have h_eq : g ^ 2 = u * -g + v := by linear_combination hg
   have h_sq : ‖g‖ ^ 2 ≤ c * ‖g‖ := calc
@@ -452,7 +452,7 @@ lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
     rw [div_pow, ← C.naiveHeight_two_mul, div_mul_div_comm, div_eq_div_iff (h_pos _).ne'
       (mul_pos (h_pos _) (h_pos _)).ne', ← C.translateHeight_pow_four_mul]
     ring
-  refine (div_le_one (h_pos w)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z hz ↦ ?_) w)
+  refine (div_le_one (h_pos w)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z _ ↦ ?_) w)
   -- One of the two factors of `r(z) ^ 4` is at least `r(z) ^ 2`.
   by_contra! h_lt
   have h_mul : r (2 * z + y) * r (2 * z) < r z ^ 2 * r z ^ 2 :=

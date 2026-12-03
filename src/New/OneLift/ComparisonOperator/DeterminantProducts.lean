@@ -96,6 +96,26 @@ def inFirstCols {A : Type} [CommRing A] {p : ℕ} :
   aeval (R := A) fun ((τ, a, b) : Φ × N × (Fin p ⊕ L)) ↦
     Sum.elim (fun i : Fin p ↦ X ⟨⟨τ, a⟩, i.val⟩) (fun l : L ↦ C (X (τ, a, l))) b
 
+/-- Substituting `x_τ ↦ c_τᵀ x_τ g_τᵀ` in a single stacked determinant `det (B * g_τᵀ; x_τ)`
+multiplies `det (B; x_τ)` by `det c_τ * det g_τ`. -/
+private lemma twoSidedSubst_stackedDet (e : a ⊕ N ≃ L) (c : Φ → Matrix N N ℂ)
+    (g : Φ → Matrix L L ℂ) (τ : Φ) (B : Matrix a L ℂ) :
+    twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
+      ((c τ).det * (g τ).det) • stackedDet τ B e := by
+  -- If `A` is the matrix on the right, the matrix on the left is `diag(1, c)ᵀ · A · gᵀ`.
+  let A : Matrix (a ⊕ N) (a ⊕ N) (MvPolynomial (Φ × N × L) ℂ) :=
+    ((B.map C).fromRows (of fun i j ↦ X (τ, i, j))).submatrix id e
+  have h_left : twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
+      (C.mapMatrix (fromBlocks 1 0 0 (c τ))ᵀ * (A * C.mapMatrix ((g τ).submatrix e e)ᵀ)).det := by
+    rw [stackedDet, AlgHom.map_det]
+    congr 1
+    ext (i | i) j : 2
+    · simp [A, Matrix.mul_apply, Matrix.one_apply, ← e.sum_comp]
+    · simp [A, Matrix.mul_apply, mul_sum, mul_add, mul_assoc, mul_comm (X _), ← e.sum_comp,
+        ← C_mul']
+  simp only [h_left, det_mul, ← RingHom.map_det]
+  simpa [stackedDet, A, ← C_mul', mul_assoc] using .inl (mul_comm _ _)
+
 section StackedDetProd
 
 variable (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ → Type} [∀ τ : Φ, Fintype (ι τ)]
@@ -113,24 +133,7 @@ at `τ` multiplied by `det c_τ * det g_τ`. -/
 lemma twoSidedSubst_stackedDetProd (c : Φ → Matrix N N ℂ) (g : Φ → Matrix L L ℂ) :
     twoSidedSubst c g (stackedDetProd e fun (τ : Φ) (k : ι τ) ↦ M τ k * (g τ)ᵀ) =
       (∏ τ : Φ, ((c τ).det * (g τ).det) ^ Fintype.card (ι τ)) • stackedDetProd e M := by
-  -- It suffices to treat one factor. If `A` is its matrix on the right, the matrix on the left is
-  -- `diag(1, c)ᵀ · A · gᵀ`.
-  have h_factor (τ : Φ) (B : Matrix a L ℂ) :
-      twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
-        ((c τ).det * (g τ).det) • stackedDet τ B e := by
-    let A : Matrix (a ⊕ N) (a ⊕ N) (MvPolynomial (Φ × N × L) ℂ) :=
-      ((B.map C).fromRows (of fun i j ↦ X (τ, i, j))).submatrix id e
-    have h_left : twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
-        (C.mapMatrix (fromBlocks 1 0 0 (c τ))ᵀ * (A * C.mapMatrix ((g τ).submatrix e e)ᵀ)).det := by
-      rw [stackedDet, AlgHom.map_det]
-      congr 1
-      ext (i | i) j : 2
-      · simp [A, Matrix.mul_apply, Matrix.one_apply, ← e.sum_comp]
-      · simp [A, Matrix.mul_apply, mul_sum, mul_add, mul_assoc, mul_comm (X _), ← e.sum_comp,
-          ← C_mul']
-    simp only [h_left, det_mul, ← RingHom.map_det]
-    simpa [stackedDet, A, ← C_mul', mul_assoc] using .inl (mul_comm _ _)
-  simp only [stackedDetProd, map_prod, h_factor, prod_smul, prod_const, card_univ]
+  simp only [stackedDetProd, map_prod, twoSidedSubst_stackedDet, prod_smul, prod_const, card_univ]
 
 end StackedDetProd
 

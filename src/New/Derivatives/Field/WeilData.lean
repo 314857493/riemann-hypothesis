@@ -62,20 +62,18 @@ open NumberField IsDedekindDomain HeightOneSpectrum Ideal
 
 variable {P : Parameters} {s p : ℕ} [hp : Fact p.Prime]
 
-/-- Let `p ≡ 1` modulo `q₁ d` be prime and `w` a place of `E` above `p`. An infinite place `v`, read
-as an element of `Gal(E/K)`, fixes `w` if and only if it is the identity. -/
-lemma smul_eq_self_iff_eq_one {v : P.Φ s} {w : FinPlace (P.E s)}
-    (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d]) (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) :
-    v • w = w ↔ v = 1 := by
-  rw [smul_eq_self_iff_exists_frobElem_pow hp_mem (not_dvd_q₁_mul_d_of_modEq_one hp_mod),
-    frobElem_eq_one hp_mod]
-  simp
-
 section SplitPlace
 
 variable {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d])
   (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
 include hp_mod hp_mem
+
+/-- Let `p ≡ 1` modulo `q₁ d` be prime and `w` a place of `E` above `p`. An infinite place `v`, read
+as an element of `Gal(E/K)`, fixes `w` if and only if it is the identity. -/
+lemma smul_eq_self_iff_eq_one {v : P.Φ s} : v • w = w ↔ v = 1 := by
+  rw [smul_eq_self_iff_exists_frobElem_pow hp_mem (not_dvd_q₁_mul_d_of_modEq_one hp_mod),
+    frobElem_eq_one hp_mod]
+  simp
 
 /-- If `p ≡ 1` modulo `q₁ d` is prime, every finite place `w` of `E` above `p` has absolute norm
 `w.q = p`. -/
@@ -116,14 +114,11 @@ lemma intValuation_eq_of_mul_star {a : 𝓞 (P.E s)} {c : ℕ}
     _ = WithZero.exp (-1) := intValuation_natCast_eq_exp_neg_one hp_mem
       (not_dvd_q₁_mul_d_of_modEq_one hp_mod)
 
-end SplitPlace
-
 /-- Let `E = P.E s`, the field generated over `K` by a primitive `P.q₁ s`-th root of unity. Let `w`
 be a finite place of `E` above a prime `p ≡ 1` modulo `P.q₁ s * P.d`. Let `u` and `v` be infinite
 places in `P.Φ s`, read as elements of `Gal(E/K)`. If `v • w` is `u • w` or its conjugate
 `star (u • w)`, then `u = v`. -/
-lemma eq_of_smul_eq_or_smul_eq_star {u v : P.Φ s} {w : FinPlace (P.E s)}
-    (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d]) (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
+lemma eq_of_smul_eq_or_smul_eq_star {u v : P.Φ s}
     (huv : v • w = u • w ∨ v • w = star (u • w)) : u = v := by
   -- `u⁻¹ * v` sends `u • w` to `v • w`; it cannot conjugate `u • w`, and fixes it only if trivial
   have hp_mem_smul : (p : 𝓞 (P.E s)) ∈ (u • w).asIdeal :=
@@ -132,6 +127,8 @@ lemma eq_of_smul_eq_or_smul_eq_star {u v : P.Φ s} {w : FinPlace (P.E s)}
     simp [HeightOneSpectrum.ext_iff, Ideal.ext_iff, galOfPlaceInt, smul_smul]
   rw [← inv_mul_smul_smul, smul_eq_self_iff_eq_one hp_mod hp_mem_smul, inv_mul_eq_one] at huv
   exact huv.resolve_right (smul_ne_star hp_mod hp_mem_smul)
+
+end SplitPlace
 
 /-- Let `E = P.E s`, and let `p ≡ 1` modulo `P.q₁ s * P.d` be prime. Let `a` in `𝓞 E` satisfy
 `a * star a = p * c`, where `star` is complex conjugation and `c` is a natural number prime to `p`.
@@ -380,7 +377,7 @@ lemma exists_unit_prod_phi_eq_one_and_mul_star_eq (y : P.E s) (hy : IsOfFinOrder
       y * star (δ : P.E s) = δ := by
   -- With `y = ζ ^ k` take `δ = η ^ k`, where `η = i (ζ - 1)`, `i = ζ ^ m` and `q₁ = 4 m`.
   obtain ⟨k, -, rfl⟩ := exists_zeta_pow_eq hy
-  obtain ⟨m, hm⟩ : 4 ∣ P.q₁ s := (show 4 ∣ 12 by norm_num).trans twelve_dvd_q₁
+  obtain ⟨m, _⟩ : 4 ∣ P.q₁ s := (show 4 ∣ 12 by norm_num).trans twelve_dvd_q₁
   let η : 𝓞 (P.E s) := P.zetaInt s ^ m * (P.zetaInt s - 1)
   have hη_val : η.val = P.ζ s ^ m * (P.ζ s - 1) := rfl
   have hη_norm : Algebra.norm P.K η.val = 1 := by

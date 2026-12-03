@@ -357,6 +357,45 @@ lemma exists_valuationSubring_comap_maximalIdeal_eq {R K : Type*} [CommRing R] [
     _ ↔ e a ∈ P.map e := to_map_mem_maximal_iff _ _ (e a)
     _ ↔ a ∈ P := apply_mem_of_equiv_iff
 
+/-- If `U` is a valuation subring of `K` with centre `p.map C` over a transcendence basis `t` of
+`K` over `A`, and `q` is a prime of `U` minimal over the extension of `p.map C`, then the
+localization `U.ofPrime q` has rank at most one: every prime containing a non-zero-divisor contains
+its maximal ideal. -/
+private lemma maximalIdeal_le_of_ofPrime_minimal {A K : Type*} [CommRing A] [IsDomain A]
+    [IsNoetherianRing A] [Field K] [Algebra A K] [FaithfulSMul A K] {x : A} {p : Ideal A}
+    (hp : p ∈ (span {x} : Ideal A).minimalPrimes) {t : Set K}
+    (ht : IsTranscendenceBasis A (Subtype.val : t → K))
+    {U : ValuationSubring K} {f : MvPolynomial t A →+* U}
+    (hf : ∀ a : MvPolynomial t A, (f a : K) = (ht.1.aevalEquiv.toRingEquiv a : K))
+    (h_centre : (maximalIdeal U).comap f = p.map C) {q : Ideal U} [q.IsPrime]
+    (hq : q ∈ ((p.map C).map f).minimalPrimes) (hq_le : q ≤ maximalIdeal U)
+    (J : Ideal (U.ofPrime q)) (hJ : J.IsPrime) (c : U.ofPrime q)
+    (hc : c ∈ nonZeroDivisors (U.ofPrime q)) (hcJ : c ∈ J) :
+    maximalIdeal (U.ofPrime q) ≤ J := by
+  let V : ValuationSubring K := U.ofPrime q
+  let g : MvPolynomial t A →+* V := (algebraMap U V).comp f
+  let : Algebra (MvPolynomial t A) V := g.toAlgebra
+  rw [← map_eq_maximalIdeal q V, map_le_iff_le_comap]
+  -- The ideals of the valuation ring `U` are totally ordered, so we may assume `J ∩ U ≤ q`.
+  obtain hqJ | hJq : q ≤ J.comap (algebraMap U V) ∨ J.comap (algebraMap U V) ≤ q :=
+    (ValuationRing.le_total_ideal U).total _ _
+  · exact hqJ
+  -- As `K` is algebraic over the polynomial ring, `c` divides a polynomial `w ≠ 0`.
+  have hc_alg : IsAlgebraic (MvPolynomial t A) c :=
+    (ht.isAlgebraic.isAlgebraic (c : K)).of_ringHom_of_comp_eq _ _
+      ht.1.aevalEquiv.toRingEquiv.surjective V.subtype_injective (RingHom.ext fun a ↦ (hf a).symm)
+  obtain ⟨w, hw_ne, hcw⟩ : ∃ w : MvPolynomial t A, w ≠ 0 ∧ c ∣ g w :=
+    hc_alg.exists_ne_zero_dvd hc
+  have h_comap : J.comap g = (J.comap (algebraMap U V)).comap f := (comap_comap _ _).symm
+  have hJP : J.comap g ≤ p.map C :=
+    h_comap.trans_le ((comap_mono (hJq.trans hq_le)).trans_eq h_centre)
+  have hJ_eq : J.comap g = p.map C := eq_map_C_of_ne_bot_of_le_map_C hp
+    ((J.comap g).ne_bot_iff.2 ⟨w, mem_of_dvd J hcw hcJ, hw_ne⟩) hJP
+  -- So `J ∩ U` contains the extension of `p`, and `q` is minimal among such primes.
+  have hPJ : (p.map C).map f ≤ J.comap (algebraMap U V) :=
+    map_le_iff_le_comap.2 (hJ_eq.ge.trans_eq h_comap)
+  exact hq.2 ⟨hJ.comap _, hPJ⟩ hJq
+
 /-- Let `A` be a noetherian subring of a field `K` and `p` a prime of `A` that is minimal over one
 element. Then `A` lies in the ring of a valuation `v` of `K` with values in `ℝ≥0`, in such a way
 that `p` lies in the maximal ideal. -/
@@ -374,38 +413,14 @@ lemma exists_nnreal_valuation_le_comap_maximalIdeal {A : Type*} (K : Type*) [Com
   let e : MvPolynomial t A ≃+* (Algebra.adjoin A (range (Subtype.val : t → K))).toSubring :=
     ht.1.aevalEquiv.toRingEquiv
   obtain ⟨U, f, hf, h_centre⟩ := exists_valuationSubring_comap_maximalIdeal_eq e P
-  obtain ⟨q, ⟨⟨_, hPq⟩, hq_min⟩, hq_le⟩ :=
-    exists_minimalPrimes_le (map_le_of_le_comap h_centre.ge)
+  obtain ⟨q, hq, hq_le⟩ := exists_minimalPrimes_le (map_le_of_le_comap h_centre.ge)
+  have : q.IsPrime := hq.1.1
   let V : ValuationSubring K := U.ofPrime q
   let g : MvPolynomial t A →+* V := (algebraMap U V).comp f
-  have hg (a : MvPolynomial t A) : (g a : K) = e a := hf a
-  let : Algebra (MvPolynomial t A) V := g.toAlgebra
-  -- Every prime of `V` with a nonzero element contains the maximal ideal `q V`.
-  have h_rank (J : Ideal V) (hJ : J.IsPrime) (c : V) (hc : c ∈ nonZeroDivisors V)
-      (hcJ : c ∈ J) : maximalIdeal V ≤ J := by
-    rw [← map_eq_maximalIdeal q V, map_le_iff_le_comap]
-    -- The ideals of the valuation ring `U` are totally ordered, so we may assume `J ∩ U ≤ q`.
-    obtain hqJ | hJq : q ≤ J.comap (algebraMap U V) ∨ J.comap (algebraMap U V) ≤ q :=
-      (ValuationRing.le_total_ideal U).total _ _
-    · exact hqJ
-    -- As `K` is algebraic over the polynomial ring, `c` divides a polynomial `w ≠ 0`.
-    have hc_alg : IsAlgebraic (MvPolynomial t A) c :=
-      (ht.isAlgebraic.isAlgebraic (c : K)).of_ringHom_of_comp_eq _ _ e.surjective
-        V.subtype_injective (RingHom.ext fun a ↦ (hg a).symm)
-    obtain ⟨w, hw_ne, hcw⟩ : ∃ w : MvPolynomial t A, w ≠ 0 ∧ c ∣ g w :=
-      hc_alg.exists_ne_zero_dvd hc
-    have h_comap : J.comap g = (J.comap (algebraMap U V)).comap f := (comap_comap _ _).symm
-    have hJP : J.comap g ≤ P :=
-      h_comap.trans_le ((comap_mono (hJq.trans hq_le)).trans_eq h_centre)
-    have hJ_eq : J.comap g = P := eq_map_C_of_ne_bot_of_le_map_C hp
-      ((J.comap g).ne_bot_iff.2 ⟨w, mem_of_dvd J hcw hcJ, hw_ne⟩) hJP
-    -- So `J ∩ U` contains the extension of `p`, and `q` is minimal among such primes.
-    have hPJ : P.map f ≤ J.comap (algebraMap U V) :=
-      map_le_iff_le_comap.2 (hJ_eq.ge.trans_eq h_comap)
-    exact hq_min ⟨hJ.comap _, hPJ⟩ hJq
-  obtain ⟨v, hv⟩ := exists_nnreal_valuation V h_rank
-  exact ⟨v, hv ▸ ⟨g.comp C, fun a ↦ (hg (C a)).trans (aeval_C _ a),
-    fun a ha ↦ (under_maximalIdeal V q).ge (hPq (mem_map_of_mem f (mem_map_of_mem C ha)))⟩⟩
+  obtain ⟨v, hv⟩ := exists_nnreal_valuation V
+    (maximalIdeal_le_of_ofPrime_minimal hp ht hf h_centre hq hq_le)
+  exact ⟨v, hv ▸ ⟨g.comp C, fun a ↦ (hf (C a)).trans (aeval_C _ a),
+    fun a ha ↦ (under_maximalIdeal V q).ge (hq.1.2 (mem_map_of_mem f (mem_map_of_mem C ha)))⟩⟩
 
 /-- If the image of the closed point of `Spec K` under `t` specializes to `s`, then `t` factors
 through the spectrum of the stalk at `s` via the corresponding map on stalks. -/

@@ -200,11 +200,11 @@ lemma inv_scalar_on_blocks (hm_le : m ≤ n + 1)
   -- `∏ i, X i`; the coefficient of this monomial in `p(y) x⁻¹ = 0` gives the entries of `x⁻¹`.
   let y : Matrix N N (MvPolynomial (Fin n) k) :=
     diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C
-  obtain ⟨p, q, hq, hp_deg, hp_root⟩ :=
+  obtain ⟨p, q, hq, _, hp_root⟩ :=
     exists_factor_charpoly y (powMinor_diagonal_X_mul_eq_zero he hm_le h_vanish)
   -- As `det y ≠ 0`, the constant term of `p` contains a monomial `α`.
   have h_det : y.det ≠ 0 := by simpa [y, prod_eq_zero_iff] using (x.map _).det_ne_zero
-  obtain ⟨hp_const, hq_const⟩ : p.coeff 0 ≠ 0 ∧ q.coeff 0 ≠ 0 := by
+  obtain ⟨hp_const, _⟩ : p.coeff 0 ≠ 0 ∧ q.coeff 0 ≠ 0 := by
     simpa [det_eq_sign_charpoly_coeff, hq] using h_det
   obtain ⟨α, hα⟩ := ne_zero_iff.mp hp_const
   -- In its own variable and the `X i` together, `y.charpoly` has total degree at most `card N`,
