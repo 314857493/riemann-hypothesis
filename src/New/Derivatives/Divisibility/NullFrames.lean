@@ -3,8 +3,8 @@ module
 import Mathlib.RingTheory.PiTensorProduct
 import Std.Tactic.BVDecide.Normalize.BitVec
 public import Lib.General.Algebra.AdicCompletion
+import TauCeti.LinearAlgebra.Matrix.Divisibility
 import Lib.General.Algebra.AbsIntegrallyClosed
-import Lib.General.Algebra.SeriesCongruences
 import New.Reduction.Lattices.Colength
 
 /-!
@@ -65,12 +65,9 @@ lemma New.dvd_sum_pow_mul_of_root_dvd {p : ℕ} [Fact p.Prime] {O n : Type*} [Co
     {π : O} (hπ : π ∣ (p : O)) {e : ℕ} {root : O → O} (h_root : ∀ x : O, root x ^ p ^ e = x)
     {β y' : n → O} (h_dvd : root π ∣ ∑ a : n, root (y' a) * β a) :
     π ∣ ∑ a : n, β a ^ p ^ e * y' a := by
-  have h_pow : π ∣ (∑ a, root (y' a) * β a) ^ p ^ e := by
-    simpa only [h_root] using pow_dvd_pow_of_dvd h_dvd (p ^ e)
-  have h_additive : π ∣ (∑ a, root (y' a) * β a) ^ p ^ e - ∑ a, β a ^ p ^ e * y' a := by
-    simpa only [mul_pow, h_root, mul_comm] using
-      dvd_sum_pow_sub_sum hπ univ (fun a ↦ root (y' a) * β a) e
-  exact (dvd_sub_right h_pow).1 h_additive
+  have h := Matrix.pow_dvd_dotProduct_pow (e := e) Fact.out (d := root π) (by rwa [h_root])
+    (x := β) (y := fun a ↦ root (y' a)) (by simpa only [dotProduct, mul_comm] using h_dvd)
+  simpa only [dotProduct, h_root] using h
 
 /-- The value of the form with coefficients `∑ a, x a * y a k` on a row `u` is the pairing of `x`
 with the combination of the vectors `y · k` given by `u`. -/
