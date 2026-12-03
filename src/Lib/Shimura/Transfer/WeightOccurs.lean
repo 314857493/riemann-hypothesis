@@ -5,9 +5,9 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Lib.Shimura.TraceFormula.DefiniteTrace
 public import Lib.Shimura.TraceFormula.TestFunction
 public import Lib.Shimura.Transfer.Lefschetz
-public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
+public import Lib.GLn.SchurModule.SchurOrthogonality
+public import Lib.GaloisRep.Main.Defs
 public import Lib.General.Combinatorics
-public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.DiscreteSeries.Character.WeylCharacterFormula
 import Lib.GLn.SchurModule.SchurNorm
 import Lib.General.Algebra.IntegerPowerProducts

@@ -5,7 +5,6 @@ public import Lib.ClassField.Local.ArtinMap
 public import Lib.Weil.Construction.FiniteMultiplier
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Unitary.CongruenceLevels
-import Lib.Cohomology.Etale.Basic
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 
 /-!

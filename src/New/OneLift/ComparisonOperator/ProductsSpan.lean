@@ -1,9 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.OneLift.ComparisonOperator.ThetaKernelEstimates
-import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.DiscreteSeries.Holomorphic.ModelFunction
 import Lib.DiscreteSeries.Rigidity.HighestVectorsAndFiltration

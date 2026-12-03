@@ -9,8 +9,6 @@ public import Lib.ClassField.Places.DecompositionCyclotomic
 public import Lib.General.Groups.ProfiniteCharacters
 import TauCeti.FieldTheory.Normal.Embeddings
 import Lib.Adelic.Hecke.ClassSums
-import Lib.ClassField.Places.LocalFields
-import Lib.ClassField.Places.ProfiniteGalois
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 
 /-!

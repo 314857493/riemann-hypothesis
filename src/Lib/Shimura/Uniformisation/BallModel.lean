@@ -13,8 +13,6 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.TotallySplit
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 public import Lib.Shimura.HeckeTower.HeckeData
-import Lib.Adelic.TraceFormula.ChangingSigns
-import Lib.Adelic.Witt.WittTheorem
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.Shimura.Transfer.MarkedPairs

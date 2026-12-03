@@ -8,9 +8,7 @@ import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
 public import Lib.Adelic.Adeles.Basic
 import Lib.Adelic.Adeles.StrongApproximation
-import Lib.Cohomology.Etale.Basic
 import Lib.General.Measure.HaarModulus
-import Lib.General.Topology
 
 /-!
 # Adelic frames over a CM field, torsion classes, period lattices and period maps
