@@ -5,6 +5,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Topology.Algebra.Group.Basic
 public import Lib.PadicHodge.Characters
 public import Lib.Weil.DualPair.FiniteAction
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
@@ -225,18 +226,16 @@ coefficient of `P w`, transported by `ιℓ`, tends to that of the characteristi
 lemma GaloisRep.Attached.tendsto_charpoly_coeff [PadicIso ℓ] (hρ : Attached P ρ j) (x : H) (i : ℕ) :
     Tendsto (fun y : FrobeniusDatum E ↦ ιℓ ((P y.place).coeff i)) (mostFrobeniiAt E (j x))
       (𝓝 ((ρ x).val.charpoly.coeff i)) := by
-  -- Near `j x` a Frobenius element is `j z` with the coefficient at `z` within `η` of that at `x`,
-  -- and `P` is within `η` of the polynomial at `z`; the distance is ultrametric.
+  -- Near `j x` a Frobenius element is `j z` with the coefficient at `z` close to that at `x`,
+  -- and `P` is close to the polynomial at `z`.
   let c (z : H) : PadicAlgCl ℓ := (ρ z).val.charpoly.coeff i
   have hc : Continuous c := (continuous_charpoly_coeff i).comp (continuous_val.comp hρ.continuous)
-  refine nhds_basis_closedBall.tendsto_right_iff.2 fun η hη ↦ ?_
-  have h_nhds : j '' {z : H | c z ∈ closedBall (c x) η} ∈ 𝓝 (j x) :=
-    hρ.isOpenMap.image_mem_nhds (hc.continuousAt (closedBall_mem_nhds _ hη))
-  filter_upwards [mem_inf_of_left (hρ.eventually_norm_coeff_le hη),
-    mem_inf_of_right (map_comap_le h_nhds)] with y h_close ⟨z, hz, hzy⟩
-  have h_dist : ‖c z - ιℓ ((P y.place).coeff i)‖ ≤ η := by simpa [c] using h_close z hzy i
-  -- every point of an ultrametric ball is a centre of it
-  rwa [closedBall_eq_of_mem hz, mem_closedBall_iff_norm']
+  refine TauCeti.tendsto_of_tendsto_map_nhds (frob := FrobeniusDatum.frob)
+    (tendsto_comap.mono_left inf_le_right |>.mono_right (hρ.isOpenMap.nhds_le x))
+    hc.continuousAt fun U hU ↦ ?_
+  obtain ⟨η, hη, hηU⟩ := nhds_basis_closedBall.mem_iff.1 hU
+  filter_upwards [mem_inf_of_left (hρ.eventually_norm_coeff_le hη)] with y h_close z hzy
+  exact hηU (by simpa [c, mem_closedBall_zero_iff] using h_close z hzy i)
 
 /-- As Frobenius elements tend to `j x`, minus the coefficient of degree `card n - 1` of the
 attached Frobenius polynomials tends to the trace of `ρ x`. -/
