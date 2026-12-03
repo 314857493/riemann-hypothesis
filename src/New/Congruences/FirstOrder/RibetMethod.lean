@@ -3,6 +3,7 @@ module
 public import Lib.Speed
 import Lib.General.LinearAlgebra.Eigenvalues
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Ribet
+import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 import TauCeti.LinearAlgebra.Matrix.Trace.Ideal
 
 /-!
@@ -98,24 +99,6 @@ lemma exists_family_algHom_charpoly_mem {A : Type*} [CommRing A] [Algebra A (Y �
       (ρ (.single g 1)).charpoly.coeff k x
     rw [h_eval, charpoly_map, Polynomial.coeff_map, Pi.evalRingHom_apply]
 
-
-/-- Suppose that every matrix `χ c` is, after reindexing along `blockEquiv`, the block `ψ c` plus
-the diagonal matrix of the `η e c`. Then the determinant of a matrix `M` over `A`, read through `χ`
-as a block matrix, is the product of its determinants through `ψ` and through the `η e`. -/
-lemma Selmer.det_comp_map_eq_mul_prod {R A ι r : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
-    [Fintype r] [DecidableEq r] {t : ℕ} (blockEquiv : r ⊕ Fin t ≃ σ) {χ : A → Matrix σ σ R}
-    {ψ : A → Matrix r r R} {η : Fin t → A → R}
-    (hχ : ∀ c : A, χ c = reindex blockEquiv blockEquiv
-      (fromBlocks (ψ c) 0 0 (diagonal fun e : Fin t ↦ η e c)))
-    (M : Matrix ι ι A) :
-    (Matrix.comp ι ι σ σ R (M.map χ)).det =
-      (Matrix.comp ι ι r r R (M.map ψ)).det * ∏ e : Fin t, (M.map (η e)).det := by
-  let blockEquiv' : ι × r ⊕ ι × Fin t ≃ ι × σ :=
-    (Equiv.prodSumDistrib ι r (Fin t)).symm.trans (.prodCongr (.refl ι) blockEquiv)
-  have h_blocks : (Matrix.comp ι ι σ σ R (M.map χ)).submatrix blockEquiv' blockEquiv' =
-      fromBlocks (Matrix.comp ι ι r r R (M.map ψ)) 0 0 (blockDiagonal fun e ↦ M.map (η e)) := by
-    ext1 (a | a) (b | b) <;> simp [blockEquiv', hχ, blockDiagonal, diagonal]
-  rw [← det_submatrix_equiv_self blockEquiv', h_blocks, det_fromBlocks_zero₂₁, det_blockDiagonal]
 
 namespace Selmer
 
@@ -351,7 +334,7 @@ private lemma Selmer.eval_ribet_element_of_blocks {A r : Type*} [CommRing A] [Al
       Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   have h_det : (comp N N σ σ O (B.map (u x))).det =
       (comp N N r r O (B.map ψ)).det * ∏ e : Fin t, (B.map (η e)).det :=
-    Selmer.det_comp_map_eq_mul_prod blockEquiv hu_block B
+    Matrix.det_comp_map_of_eq_reindex_fromBlocks_diagonal B hu_block
   rw [h_value, h_coeff0, h_μ, h_det, ← map_mul (algebraMap O L), mul_comm, mul_assoc]
 
 private lemma Selmer.exists_ribet_element_of_tied_rows_aux {A r : Type*} [CommRing A]

@@ -115,7 +115,7 @@ theorem New.exists_expU_eq_maxCompactU (k : maxCompactU ε) :
 theorem New.exists_eq_expU_mul_expU (g : USign ε) :
     ∃ X Y : unitaryLie (signMatrix ε), g = expU X * expU Y := by
   -- in the polar decomposition `g = k * expU Y` the factor `k` is an exponential too
-  obtain ⟨k, z, -, g_eq, Y, exp_Y⟩ := exists_polar g
+  obtain ⟨k, _, -, g_eq, Y, exp_Y⟩ := exists_polar g
   obtain ⟨X, exp_X, -⟩ := exists_expU_eq_maxCompactU k
   exact ⟨X, Y, by rw [exp_X, exp_Y, g_eq]⟩
 

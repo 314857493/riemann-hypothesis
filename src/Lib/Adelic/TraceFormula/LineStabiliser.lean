@@ -807,8 +807,7 @@ lemma keepsLineMod_lineElement : KeepsLineMod i (lineElement w i) where
 
 /-- If `g` and `h` keep the line of `e_i` modulo `w` and one of them has a vanishing residue in the
 `(i, i)` entry, then their product keeps the line and has a vanishing residue there too. -/
-private lemma KeepsLineMod.mul_residue_eq_zero {g h : GL n (LocField w)}
-    (hg : KeepsLineMod i g) (hh : KeepsLineMod i h)
+private lemma KeepsLineMod.mul_residue_eq_zero (hg : KeepsLineMod i g) (hh : KeepsLineMod i h)
     (h_zero : residueOrZero (g i i) = 0 ∨ residueOrZero (h i i) = 0) :
     KeepsLineMod i (g * h) ∧ residueOrZero ((g * h) i i) = 0 :=
   ⟨hg.mul hh, by rw [hg.residue_mul_apply_self hh, mul_eq_zero]; exact h_zero⟩
