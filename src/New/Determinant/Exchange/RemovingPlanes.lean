@@ -647,7 +647,9 @@ lemma exists_rowColExchangeIdentity_removing_plane (U : Space E b u) (V' : Space
   -- The sign of `rk V - rk W / 2` decides on which side of Poisson's formula the cone is formed.
   cases hz : (card r - card n / 2 : ℤ) with
   | ofNat z => exact ⟨_, (h_rel.congr_second_space U V₁).cone U A X σ hn_even hz⟩
-  | negSucc z => exact ⟨_, (h_rel.congr_second_space U V₁).dualCone U A X σ hn_even hz⟩
+  | negSucc z =>
+    have hz_neg : (card r - card n / 2 : ℤ) = -(z + 1) := hz.trans (Int.negSucc_eq z)
+    exact ⟨_, (h_rel.congr_second_space U V₁).dualCone U A X σ hn_even hz_neg⟩
 
 end OnePlane
 
