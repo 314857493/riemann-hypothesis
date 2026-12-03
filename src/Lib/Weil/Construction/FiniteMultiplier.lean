@@ -659,7 +659,7 @@ def saturatingElem : Subtype (IsSaturating (Ô E).matrix g) :=
 /-- Let u be the matrix `New.saturatingElem` chosen for b, with uÔ^ι = Ô^ι ∩ b⁻¹Ô^ι. If y saturates
 the component of b at w over O_w (`New.IsSaturating`), then det u at w and det y have the same
 valuation. -/
-lemma IsSaturating.v_det_saturatingElem {b : GL ι (𝔸f E)} {w : FinPlace E} {y : GL ι (LocField w)}
+lemma IsSaturating.v_det_saturatingElem {y : GL ι (LocField w)}
     (h : IsSaturating (LocInt w).matrix (b.map (evalAt w)) y) :
     v ((saturatingElem b).val.val.det w) = v y.val.det := by
   simpa [← evalAt_apply, RingHom.map_det] using
