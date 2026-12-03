@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 84
+- compared, place confirmed: 85
 - not compared, no place given: 7
 - place confirmed at second hand: 31
-- work found, no place given: 105
+- work found, no place given: 104
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -45,7 +45,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Borel, Automorphic forms on reductive groups (Park City) | work found, no place given | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Bosch, Güntzer, Remmert, Non-Archimedean Analysis | work found, no place given | `Lib/General/Algebra/SeriesBounds`, `Lib/General/NumberTheory/GaussValuation` |
 | Bosch, Lütkebohmert, Raynaud, Néron Models (1990) | compared, place confirmed | `Lib/Shimura/AbelianScheme/IsogenyFlatness` |
-| Bost, Algebraic leaves of algebraic foliations over number fields, 2001 | work found, no place given | `New/Reduction/Lattices/TwistedLattice` |
+| Bost, Algebraic leaves of algebraic foliations over number fields, Publ. Math. IHÉS 93 (2001) 161–221, §4.1.4, Proposition 4.5 (p. 199) | compared, place confirmed | `New/Reduction/Lattices/TwistedLattice` |
 | Bourbaki, Algebra, Chapter IV | work found, no place given | `Lib/General/Algebra/SeriesCongruences` |
 | Bourbaki, Intégration VII, 1963 | compared, place confirmed | `Lib/Adelic/QuotientMeasure/Basic` |
 | Böcherer, Über die Fourier-Jacobi-Entwicklung Siegelscher Eisensteinreihen, Math. Z. 183 (1983) | work found, no place given | `Lib/SiegelWeil/Reproduction` |
