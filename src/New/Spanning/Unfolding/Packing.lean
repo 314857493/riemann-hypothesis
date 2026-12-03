@@ -445,7 +445,7 @@ private lemma tsum_le_of_forall_mem_classUnipotent₀ {α : Type*}
   -- `q ↦ (γ q)⁻¹ * γ p` injects `B` into the unipotent group, over which the cutoffs sum to one.
   have h_class (q : B) : k q = k p := (h_rel q q.property p hp).1
   have h_mem (q : B) : (γ q)⁻¹ * γ p ∈ S.classUnipotent (k p) := by
-    obtain ⟨h_unipotent, -⟩ : (γ q)⁻¹ * γ p ∈ S.classUnipotent₀ (k q) := (h_rel q q.2 p hp).2
+    obtain ⟨_, -⟩ : (γ q)⁻¹ * γ p ∈ S.classUnipotent₀ (k q) := (h_rel q q.2 p hp).2
     rwa [← h_class q]
   let ι (q : B) : S.classUnipotent (k p) := ⟨(γ q)⁻¹ * γ p, h_mem q⟩
   have hι : ι.Injective := fun q q' h_eq ↦
