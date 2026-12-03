@@ -380,7 +380,7 @@ lemma exists_unit_prod_phi_eq_one_and_mul_star_eq (y : P.E s) (hy : IsOfFinOrder
       y * star (δ : P.E s) = δ := by
   -- With `y = ζ ^ k` take `δ = η ^ k`, where `η = i (ζ - 1)`, `i = ζ ^ m` and `q₁ = 4 m`.
   obtain ⟨k, -, rfl⟩ := exists_zeta_pow_eq hy
-  obtain ⟨m, hm⟩ : 4 ∣ P.q₁ s := (show 4 ∣ 12 by norm_num).trans twelve_dvd_q₁
+  obtain ⟨m, _⟩ : 4 ∣ P.q₁ s := (show 4 ∣ 12 by norm_num).trans twelve_dvd_q₁
   let η : 𝓞 (P.E s) := P.zetaInt s ^ m * (P.zetaInt s - 1)
   have hη_val : η.val = P.ζ s ^ m * (P.ζ s - 1) := rfl
   have hη_norm : Algebra.norm P.K η.val = 1 := by
