@@ -53,7 +53,7 @@ variable {P : Parameters} (D : Data P)
 /-- The exponent `s = D.towerExp` of the tower of admissible data `D`, for which `2 ^ s = m ^ 22`
 with `m = D.m ≥ 2`, is not zero. -/
 lemma towerExp_ne_zero : D.towerExp ≠ 0 := by
-  obtain ⟨e, -, hs⟩ : ∃ e : ℕ, D.m = 2 ^ (e + 1) ∧ D.towerExp = (e + 1) * 22 :=
+  obtain ⟨e, -, _⟩ : ∃ e : ℕ, D.m = 2 ^ (e + 1) ∧ D.towerExp = (e + 1) * 22 :=
     D.exists_m_eq_two_pow
   omega
 
