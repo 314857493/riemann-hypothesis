@@ -713,7 +713,7 @@ that of `X`. The character `charV` of a descent pair is `u1Char υ ^ m`, for the
 `υ = WeilData.upsilonU1`; so the conjugate under `σ` of `X.descentPair.charV u` is
 `Y.descentPair.charV u` times `(σ υ(u) / υ(u)) ^ m`. -/
 lemma LValueData.map_charV {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n]
-    [DecidableEq n] {σ : ℂ →+* ℂ} {m : ℕ} (hm : card n = 2 * m) (X Y : LValueData E n)
+    {σ : ℂ →+* ℂ} {m : ℕ} (hm : card n = 2 * m) (X Y : LValueData E n)
     {u : unitary (𝔸 E)} (hu : Y.u1Char.val u = σ (X.u1Char.val u)) :
     σ (X.descentPair.charV.val u) =
       Y.descentPair.charV.val u *
