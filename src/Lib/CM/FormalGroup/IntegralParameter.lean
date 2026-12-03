@@ -5,8 +5,8 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.PiTensorProduct
-import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.RingTheory.PowerSeries.CongruencePart
+import TauCeti.RingTheory.PowerSeries.LubinTateEquation
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
@@ -374,12 +374,6 @@ def integralBelow (n : ℕ) : Subring ℂ_[p]⟦X⟧ where
 norm at most one. -/
 lemma mem_integralBelow : f ∈ integralBelow p n ↔ ∀ k < n, ‖coeff k f‖ ≤ 1 := Iff.rfl
 
-/-- The series `X * f` lies in `integralBelow p (n + 1)` if and only if `f` lies in
-`integralBelow p n`. -/
-lemma X_mul_mem_integralBelow : X * f ∈ integralBelow p (n + 1) ↔ f ∈ integralBelow p n := by
-  rw [mem_integralBelow, Nat.forall_lt_succ_left]
-  simp [mem_integralBelow, coeff_succ_X_mul]
-
 /-- For `T : ℂ_[p]⟦X⟧` and `n : ℕ`: if `T(0) = 0`, the coefficients of `T` in degrees below `n` have
 norm at most one and `g` is a series over the valuation ring of `ℂ_[p]`, then the coefficients of
 `g(T)` in degrees below `n` have norm at most one. -/
@@ -390,55 +384,21 @@ lemma subst_seriesToCp_mem_integralBelow (hT₀ : constantCoeff T = 0) (hT : T �
   exact finsum_induction (· ∈ valRingCp p) (zero_mem _) (fun _ _ ↦ add_mem)
     fun i ↦ mul_mem (SetLike.coe_mem (coeff i g)) (pow_mem hT i k hk)
 
-/-- The rings `integralBelow p n` decrease as `n` grows. -/
-lemma integralBelow_anti {k n : ℕ} (hkn : k ≤ n) : integralBelow p n ≤ integralBelow p k :=
-  fun _ hf j hj ↦ hf j (hj.trans_le hkn)
-
-lemma norm_pow_sub_one_eq_one {π : ℂ_[p]} (hπ : ‖π‖ < 1) {n : ℕ} (hn : n ≠ 0) :
-    ‖π ^ n - 1‖ = 1 := by
-  rw [norm_sub_rev, TauCeti.norm_one_sub_of_norm_lt_one]
-  simpa using pow_lt_one₀ (norm_nonneg π) hπ hn
-
 /-- Let `0 < |π| < 1` and let `G = z + ⋯` be a series over the valuation ring of `ℂ_[p]`, which
 `seriesToCp` maps to `ℂ_[p]⟦X⟧`. A series `Y = z + ⋯` with `Y(π z) = π G(Y)` has coefficients in
 the valuation ring, that is, lies in the range of `seriesToCp`. -/
 lemma mem_range_seriesToCp_of_rescale_eq {π : ℂ_[p]} (hπ₀ : π ≠ 0) (hπ : ‖π‖ < 1) {Y : ℂ_[p]⟦X⟧}
     (hY₀ : constantCoeff Y = 0) (hY₁ : coeff 1 Y = 1) {G : (valRingCp p)⟦X⟧} (hG : X ^ 2 ∣ G - X)
     (h_rescale : rescale π Y = π • subst Y (seriesToCp G)) : Y ∈ seriesToCp.range := by
-  -- Induction on the degree: with `G = X + X ^ 2 H`, the equation in degree `n` expresses
-  -- `(π ^ (n - 1) - 1) coeff n Y` by coefficients of lower degree, and `π ^ (n - 1) - 1` is a
-  -- unit for `n ≥ 2`.
-  obtain ⟨H : (valRingCp p)⟦X⟧, hH : G - X = X ^ 2 * H⟩ := hG
-  obtain ⟨Y₁ : ℂ_[p]⟦X⟧, hY : Y = X * Y₁⟩ := X_dvd_iff.2 hY₀
-  have hY_subst : HasSubst Y := .of_constantCoeff_zero' hY₀
-  set R : ℂ_[p]⟦X⟧ := X * (X * (Y₁ ^ 2 * subst Y (seriesToCp H))) with hR
-  have h_higher : subst Y (seriesToCp G) = Y + R := by
-    have h_map : seriesToCp G = X + X ^ 2 * seriesToCp H := by
-      simp [seriesToCp_eq_map, eq_add_of_sub_eq' hH]
-    rw [h_map, subst_add hY_subst, subst_mul hY_subst, subst_pow hY_subst, subst_X hY_subst, hR]
-    linear_combination (Y + X * Y₁) * subst Y (seriesToCp H) * hY
-  suffices h_below : ∀ n : ℕ, Y ∈ integralBelow p (n + 2) from
-    mem_range_seriesToCp.2 fun n ↦ mem_integralBelow.1 (h_below n) n (by omega)
-  intro n
-  induction n with
-  | zero =>
-    rw [mem_integralBelow, Nat.forall_lt_succ_left, Nat.forall_lt_succ_left]
-    simp [hY₀, hY₁]
-  | succ n ih =>
-    -- The higher terms involve in degree `n + 2` only coefficients of `Y` of lower degree.
-    have h_rest : R ∈ integralBelow p (n + 3) := by
-      have hY₁_below : Y₁ ∈ integralBelow p (n + 1) := by rwa [← X_mul_mem_integralBelow, ← hY]
-      rw [hR, X_mul_mem_integralBelow, X_mul_mem_integralBelow]
-      exact mul_mem (pow_mem hY₁_below 2)
-        (integralBelow_anti (by omega) (subst_seriesToCp_mem_integralBelow hY₀ ih H))
-    have h_coeff : (π ^ (n + 1) - 1) * coeff (n + 2) Y = coeff (n + 2) R := by
-      have h_eq : π ^ (n + 2) * coeff (n + 2) Y = π * (coeff (n + 2) Y + coeff (n + 2) R) := by
-        rw [← map_add, ← h_higher, ← coeff_rescale, h_rescale, coeff_smul, smul_eq_mul]
-      exact mul_left_cancel₀ hπ₀ (by linear_combination h_eq)
-    have h_norm : ‖coeff (n + 2) Y‖ = ‖coeff (n + 2) R‖ := by
-      rw [← h_coeff, norm_mul, norm_pow_sub_one_eq_one hπ n.succ_ne_zero, one_mul]
-    rw [mem_integralBelow, Nat.forall_lt_succ_right, h_norm]
-    exact ⟨mem_integralBelow.1 ih, mem_integralBelow.1 h_rest (n + 2) (by omega)⟩
+  have hG₁ : coeff 1 G = 1 := by simpa [sub_eq_zero] using X_pow_dvd_iff.1 hG 1 (by omega)
+  have hπ_max : (⟨π, hπ.le⟩ : valRingCp p) ∈ IsLocalRing.maximalIdeal (valRingCp p) := by
+    simp [IsLocalRing.mem_maximalIdeal, isUnit_integer_iff_norm_eq_one, hπ.ne]
+  have h_subst : subst Y (seriesToCp G) = G.subst Y := by
+    ext n; simp [coeff_subst' (.of_constantCoeff_zero' hY₀), Algebra.smul_def, coeff_seriesToCp]
+  refine mem_range_seriesToCp.2 fun n ↦ ?_
+  obtain ⟨c, hc⟩ := coeff_mem_range_of_rescale_eq_smul_subst hπ_max (IsRegular.of_ne_zero hπ₀).left
+    hG₁ hY₀ ⟨1, by simp [hY₁]⟩ (h_subst ▸ h_rescale) n
+  exact hc ▸ c.prop
 
 /-- Let `m ≠ 0` and let `π ≠ 0` lie in the valuation ring `𝔬` of `ℂ_[p]`. Let
 `g = π z + b₁ z ^ (1 + m) + ∑_{i ≥ 2} bᵢ z ^ (1 + i m)` have coefficients in `𝔬`, with `b₁` a unit,
@@ -479,28 +439,13 @@ lemma exists_rescale_eq_smul_X_sub_X_pow {m : ℕ} (hm : m ≠ 0) {π : valRingC
     simp [h_lt, hm]
     ring
 
-/-- Let `π ≠ 0` be an element of a domain. If `Y = z + ⋯` and `Y(π z) = π W`, then `W ≡ z`
-modulo `π`. -/
-lemma C_dvd_sub_X_of_rescale_eq {R : Type*} [CommRing R] [IsDomain R] {π : R} (hπ₀ : π ≠ 0)
-    {Y W : R⟦X⟧} (hY₀ : constantCoeff Y = 0) (hY₁ : coeff 1 Y = 1)
-    (h_rescale : rescale π Y = π • W) : C π ∣ W - X := by
-  refine ⟨mk fun n : ℕ ↦ if 2 ≤ n then π ^ (n - 2) * coeff n Y else 0, ext fun n ↦ ?_⟩
-  have h_coeff : π ^ n * coeff n Y = π * coeff n W := by
-    rw [← coeff_rescale, h_rescale, coeff_smul, smul_eq_mul]
-  apply mul_left_cancel₀ hπ₀
-  rw [map_sub, mul_sub, ← h_coeff, coeff_C_mul, coeff_mk, coeff_X]
-  rcases n with _ | _ | n <;> simp [hY₀, hY₁, pow_succ', mul_assoc]
-
 /-- Let `π ≠ 0` be an element of a domain. If `S = z + ⋯` and
 `S(π z) = π (S - S ^ q + π E(S))`, then `S - S ^ q ≡ z` modulo `π`. -/
 lemma C_dvd_sub_pow_sub_X_of_rescale_eq {R : Type*} [CommRing R] [IsDomain R] {π : R}
     (hπ₀ : π ≠ 0) {q : ℕ} {E S : R⟦X⟧} (hS₀ : constantCoeff S = 0) (hS₁ : coeff 1 S = 1)
-    (h_rescale : rescale π S = π • subst S (X - X ^ q + C π * E)) : C π ∣ S - S ^ q - X := by
-  have hS : HasSubst S := .of_constantCoeff_zero' hS₀
-  have h_dvd : C π ∣ S - S ^ q - X + C π * subst S E := by
-    simpa only [subst_add hS, subst_sub hS, subst_pow hS, subst_mul hS, subst_X hS, subst_C,
-      ← C.eq_def, add_sub_right_comm] using C_dvd_sub_X_of_rescale_eq hπ₀ hS₀ hS₁ h_rescale
-  exact (dvd_add_left (dvd_mul_right (C π) (subst S E))).1 h_dvd
+    (h_rescale : rescale π S = π • subst S (X - X ^ q + C π * E)) : C π ∣ S - S ^ q - X :=
+  C_dvd_sub_pow_sub_X_of_rescale_eq_smul_subst (IsRegular.of_ne_zero hπ₀).left
+    ⟨E, by ring⟩ hS₀ hS₁ h_rescale
 
 section RescaleSubPow
 
@@ -534,34 +479,6 @@ lemma exists_seriesToCp_eq_of_rescale_eq :
 
 end RescaleSubPow
 
-/-- In characteristic `p`, if `s - s ^ q = x` with `q = p ^ e`, then
-`s = ∑_{l < B} x ^ q ^ l + s ^ q ^ B` for every `B`. -/
-lemma eq_sum_pow_of_sub_pow_eq {R : Type*} [CommRing R] [CharP R p] {x s : R} {e : ℕ}
-    (hs : s - s ^ p ^ e = x) (B : ℕ) : s = ∑ l ∈ range B, x ^ p ^ (e * l) + s ^ p ^ (e * B) := by
-  -- The sum telescopes.
-  have h_term (l : ℕ) : x ^ p ^ (e * l) = s ^ p ^ (e * l) - s ^ p ^ (e * (l + 1)) := by
-    simp [← hs, sub_pow_char_pow, ← pow_mul, ← pow_add, mul_add, add_comm]
-  simp [h_term, sum_range_sub' fun l ↦ s ^ p ^ (e * l)]
-
-open scoped Classical in
-/-- In prime characteristic `p`, let `q = p ^ e` with `e ≠ 0`. If `S(0) = 0` and `S - S ^ q = z`,
-then `S = ∑ z ^ q ^ j`: the coefficient of degree `n` is `1` if `n` is a power of `q`, else `0`. -/
-lemma coeff_eq_of_sub_pow_eq_X {R : Type*} [CommRing R] [CharP R p] {S : R⟦X⟧} {e : ℕ}
-    (he : e ≠ 0) (hS₀ : constantCoeff S = 0) (hS : S - S ^ p ^ e = X) (n : ℕ) :
-    coeff n S = if ∃ j : ℕ, n = (p ^ e) ^ j then 1 else 0 := by
-  have : CharP R⟦X⟧ p := charP_of_injective_ringHom C_injective p
-  have hq : 1 < p ^ e := Nat.one_lt_pow he (Fact.out : p.Prime).one_lt
-  have h_tail : coeff n (S ^ (p ^ e) ^ n) = 0 := coeff_of_lt_order n
-    (lt_of_lt_of_le (mod_cast Nat.lt_pow_self hq) (le_order_pow_of_constantCoeff_eq_zero _ hS₀))
-  have h_sum : coeff n S = ∑ l ∈ range n, if n = (p ^ e) ^ l then 1 else 0 := by
-    conv_lhs => rw [eq_sum_pow_of_sub_pow_eq hS n]
-    simp [pow_mul p e, coeff_X_pow, h_tail]
-  rw [h_sum]
-  split_ifs with hn
-  · obtain ⟨j, rfl⟩ := hn
-    simp [Nat.pow_right_inj hq, Nat.lt_pow_self hq]
-  · exact sum_eq_zero fun l _ ↦ ite_eq_right fun hl ↦ hn ⟨l, hl⟩
-
 open scoped Classical in
 /-- If `π` divides `p`, `q = p ^ e` with `e ≠ 0`, `S(0) = 0` and
 `S - S ^ q ≡ z` modulo `π`, then `S ≡ ∑ z ^ q ^ j` modulo `π`. -/
@@ -569,20 +486,8 @@ lemma dvd_coeff_sub_of_C_dvd_sub_pow_sub_X {R : Type*} [CommRing R] {π : R}
     (hπp : π ∣ p) {S : R⟦X⟧} {e : ℕ} (he : e ≠ 0) (hS₀ : constantCoeff S = 0)
     (hS : C π ∣ S - S ^ p ^ e - X) (n : ℕ) :
     π ∣ coeff n S - if ∃ j : ℕ, n = (p ^ e) ^ j then 1 else 0 := by
-  by_cases hπ : IsUnit π
-  · exact hπ.dvd
-  -- Reduce modulo `π`: the quotient has characteristic `p`, where the equation determines `S`.
-  let φ : R →+* R ⧸ Ideal.span {π} := Ideal.Quotient.mk (Ideal.span {π})
-  have hφ {x : R} : φ x = 0 ↔ π ∣ x := Ideal.Quotient.eq_zero_iff_dvd π x
-  have : Nontrivial (R ⧸ Ideal.span {π}) :=
-    Ideal.Quotient.nontrivial_iff.2 (mt Ideal.span_singleton_eq_top.1 hπ)
-  have : CharP (R ⧸ Ideal.span {π}) p :=
-    (CharP.charP_iff_prime_eq_zero Fact.out).2 (by simpa using hφ.2 hπp)
-  have h_map : S.map φ - S.map φ ^ p ^ e = X := by
-    simpa [hφ.2 dvd_rfl, sub_eq_zero] using map_dvd (PowerSeries.map φ) hS
-  have h_coeff : coeff n (S.map φ) = if ∃ j : ℕ, n = (p ^ e) ^ j then 1 else 0 :=
-    coeff_eq_of_sub_pow_eq_X he (by simp [← coeff_zero_eq_constantCoeff_apply, hS₀]) h_map n
-  rw [← hφ, map_sub, ← coeff_map, h_coeff, apply_ite φ, map_one, map_zero, sub_self]
+  obtain ⟨q, hq⟩ := C_dvd_sub_sumXPowPow_of_C_dvd_sub_pow_sub_X hπp he hS₀ hS
+  exact ⟨coeff n q, by simpa [coeff_sumXPowPow, eq_comm] using congrArg (coeff n) hq⟩
 
 end New
 
