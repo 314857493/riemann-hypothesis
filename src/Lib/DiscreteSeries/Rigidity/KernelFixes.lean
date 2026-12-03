@@ -292,7 +292,7 @@ vector `v` with `ι v ≠ 0` is `K`-dominant for the order `-l`: if `ε a = ε b
 theorem HCParam.IsKHighest.isKDominant_of_isUnitaryRep {ν : n → ℤ} (hv : l.IsKHighest ρ ν v)
     (hv_ne : ι v ≠ 0) :
     IsKDominant ε (-l) ν := by
-  intro a b h_sign h_lt
+  intro a b _ _
   -- the square norm of `ι (E b a v)` is `ν a - ν b` times that of `ι v`
   obtain ⟨H, _, _, j, h_inner, -⟩ := hu.exists_innerProductSpace
   have norm_nonneg : 0 ≤ RCLike.re (B (ι (ρ.E b a v)) (ι (ρ.E b a v))) := by

@@ -415,7 +415,7 @@ theorem HCParam.IsKHighest.casimirK_eq_smul {x : M} [hg : l.HasGap g] (hx : l.Is
   obtain ⟨h_weight, h_primitive⟩ := hx
   have h_raising : σ.casimir (fun a b : n ↦ ε a = ε b ∧ l a < l b) x = 0 := by
     simp only [casimir, LinearMap.sum_apply, mul_apply_eq_comp]
-    refine sum_eq_zero fun a _ ↦ sum_eq_zero fun b hb ↦ ?_
+    refine sum_eq_zero fun a _ ↦ sum_eq_zero fun b _ ↦ ?_
     rw [h_primitive b a (by grind) (by grind), map_zero]
   rw [GlModule.casimirK, σ.casimir_eq_diag_add_twoRho_add hg.injective _ ⟨fun _ _ ↦ Eq.symm⟩]
   simp [h_raising, h_weight, casimirKValue, mul_add, add_smul, mul_comm, smul_smul,
@@ -458,7 +458,7 @@ theorem HCParam.IsKHighest.sum_card_sq_add_mul_nonneg [hg : l.HasGap g]
       ← add_smul, smul_smul, ← sum_smul, sum_add_distrib, add_right_comm]
   have h_remainder_nonpos : re ⟪x, remainder x⟫_ℂ ≤ 0 := by
     rw [h_unitary.inner_casimir, ofReal_re]
-    refine sum_nonpos fun a _ ↦ sum_nonpos fun b hb ↦ ?_
+    refine sum_nonpos fun a _ ↦ sum_nonpos fun b _ ↦ ?_
     have h_sign : ε a = -ε b := Int.units_ne_iff_eq_neg.1 (by grind)
     simp [h_sign]
   have h_value_le : l.casimirValue ≤ ∑ a : n, (c a : ℝ) := by
