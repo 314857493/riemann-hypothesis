@@ -188,12 +188,6 @@ for the form `ε`, to the span of its first `d` columns `initCols v`:
 lemma orthogonal_initCols : vᴴ * signMatrix ε * initCols v = 0 :=
   Matrix.ext fun a b ↦ hP.gram_eq_zero a b.castSucc (Or.inr b.castSucc_ne_last)
 
-/-- In a position (`hP : IsPosition ε η d v i₀`), the span of the first `d` columns `initCols v` of
-`v` is orthogonal, for the form `ε`, to the span of all the columns of `v`:
-`(initCols v)ᴴ * signMatrix ε * v = 0`. -/
-lemma initCols_isotropic : (initCols v)ᴴ * signMatrix ε * v = 0 :=
-  Matrix.ext fun a b ↦ hP.gram_eq_zero a.castSucc b (Or.inl a.castSucc_ne_last)
-
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
 forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along all the `v_j` and
