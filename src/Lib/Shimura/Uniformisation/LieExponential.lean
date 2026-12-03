@@ -3,15 +3,14 @@ module
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.Analysis.Analytic.Polynomial
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Calculus.TangentCone.Seq
-import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
+import TauCeti.Analysis.Analytic.ZeroSet.Chart
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.Geometry.GeometricPoints
@@ -399,8 +398,7 @@ end LieExponential
 namespace New
 
 open CategoryTheory AlgebraicGeometry Topology PointFn ProjSpace IsLocalRing Matrix Over Spec
-  Function AnalyticAt TopologicalSpace ContinuousLinearMap.HasRightInverse ContinuousLinearEquiv
-  MvPolynomial
+  Function AnalyticAt TopologicalSpace MvPolynomial
 
 attribute [local instance low] Fintype.ofFinite
 
@@ -439,39 +437,10 @@ lemma exists_zero_set_chart {ι σ : Type} [Finite ι] [Finite σ] {d : ℕ} {F 
       c p₀ = 0 ∧ AnalyticAt ℂ g 0 ∧
       (∀ᶠ z : Fin d → ℂ in 𝓝 0, F (g z) = 0 ∧ c (g z) = z) ∧
       ∀ᶠ p : ι → ℂ in 𝓝 p₀, F p = 0 → g (c p) = p := by
-  -- Split off the kernel of the derivative, which has dimension d: G is an isomorphism with first
-  -- component dF. Its second component c completes F to a local isomorphism (F, c).
-  let G₀ : (ι → ℂ) ≃L[ℂ] (σ → ℂ) × (fderiv ℂ F p₀).ker :=
-    equivOfRightInverse (fderiv ℂ F p₀) (of_surjective_of_finiteDimensional h_onto).choose
-      (of_surjective_of_finiteDimensional h_onto).choose_spec
-  have h_rank : Module.finrank ℂ (ι → ℂ) = Module.finrank ℂ ((σ → ℂ) × (fderiv ℂ F p₀).ker) :=
-    G₀.finrank_eq
-  have h_ker_rank : Module.finrank ℂ (fderiv ℂ F p₀).ker = Module.finrank ℂ (Fin d → ℂ) := by
-    simp_all
-  let G : (ι → ℂ) ≃L[ℂ] (σ → ℂ) × (Fin d → ℂ) :=
-    G₀.trans (.prodCongr (.refl ℂ (σ → ℂ)) (.ofFinrankEq h_ker_rank))
-  let c (p : ι → ℂ) : Fin d → ℂ := (G p - G p₀).snd
-  have hc (p : ι → ℂ) : AnalyticAt ℂ c p := ContDiffAt.analyticAt (by fun_prop)
-  have hc0 : c p₀ = 0 := sub_self (G p₀).snd
-  have hΦ : HasStrictFDerivAt (fun p : ι → ℂ ↦ (F p, c p)) G.toContinuousLinearMap p₀ :=
-    (hF _).hasStrictFDerivAt.prodMk (G.hasStrictFDerivAt.sub_const _).snd
-  -- By the inverse function theorem, g parametrises the zeros of F near p₀ by the value of c.
-  let g (z : Fin d → ℂ) : ι → ℂ := hΦ.localInverse (fun p : ι → ℂ ↦ (F p, c p)) G p₀ (F p₀, z)
-  refine ⟨c, g, hc, hc0, ?_, ?_, ?_⟩
-  · show AnalyticAt ℂ g 0
-    have h_inv_an : AnalyticAt ℂ (hΦ.localInverse (fun p : ι → ℂ ↦ (F p, c p)) G p₀) (F p₀, c p₀) :=
-      ((hF p₀).prod (hc p₀)).contDiffAt.to_localInverse hΦ.hasFDerivAt top_ne_bot |>.analyticAt
-    rw [hc0] at h_inv_an
-    exact h_inv_an.curry_right
-  · show ∀ᶠ (z : Fin d → ℂ) in 𝓝 0, F (g z) = 0 ∧ c (g z) = z
-    have h_right : ∀ᶠ z : Fin d → ℂ in 𝓝 (c p₀), (F (g z), c (g z)) = (F p₀, z) :=
-      hΦ.eventually_right_inverse.curry_nhds.self_of_nhds
-    rw [hc0] at h_right
-    filter_upwards [h_right] with z hz
-    simpa [hF0] using hz
-  · -- near `p₀`, `g` is a left inverse of `c` on the zeros of `F`
-    filter_upwards [hΦ.eventually_left_inverse] with p hp hFp
-    simpa [g, hF0, hFp] using hp
+  obtain ⟨L, g, hg, -, hfg, hgf⟩ :=
+    (hF p₀).exists_zero_set_chart (K := Fin d → ℂ) hF0 h_onto (by simpa using h_dim)
+  exact ⟨fun p ↦ L (p - p₀), g, fun p ↦ (L.analyticAt _).comp (analyticAt_id.sub analyticAt_const),
+    by simp, hg, hfg, hgf⟩
 
 /-- Let `P` present `Γ(A, U)` over `Γ(Spec ℂ, V)`, the algebra map being `A.hom.appLE V U e`. At
 a complex point `y` of `U`, a polynomial `q` in the generators takes the value of the polynomial
