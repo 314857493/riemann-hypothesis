@@ -493,20 +493,23 @@ lemma exists_detecting_tangent_vectors {R S : Type} [CommRing R] [IsLocalRing R]
   exact hL.exists_detects_tangent h_pow h_coprime.pow_left ι (by simpa using ι_ker)
     (fun W w hw ↦ ι_lift w (by simp [hw])) o
 
+section VanishesAlong
+
+variable {R B B' : Type} [CommRing R] [CommRing B] [CommRing B']
+  {A : Over (Spec (.of R))} [AddObj A] {s : Spec (.of B) ⟶ Spec (.of R)}
+
 /-- A point `p` of a group scheme `A` over `R`, with values in a ring `B`, vanishes along the ring
 map `G : B →+* B'`: the point of `A` with values in `B'` induced by `G` is zero. -/
-def VanishesAlong {R B B' : Type} [CommRing R] [CommRing B] [CommRing B']
-    {A : Over (Spec (.of R))} [AddObj A] {s : Spec (.of B) ⟶ Spec (.of R)} (p : Over.mk s ⟶ A)
-    (G : B →+* B') : Prop :=
+def VanishesAlong (p : Over.mk s ⟶ A) (G : B →+* B') : Prop :=
   (homMk (specMap G) : Over.mk (specMap G ≫ s) ⟶ Over.mk s) ≫ p = 0
 
 /-- Vanishing along `G` may be tested on any morphism `a` over `R` given by `G`. -/
-lemma vanishesAlong_iff {R B B' : Type} [CommRing R] [CommRing B] [CommRing B']
-    {A : Over (Spec (.of R))} [AddObj A] {s : Spec (.of B) ⟶ Spec (.of R)}
-    {s' : Spec (.of B') ⟶ Spec (.of R)} {p : Over.mk s ⟶ A} {G : B →+* B'}
+lemma vanishesAlong_iff {s' : Spec (.of B') ⟶ Spec (.of R)} {p : Over.mk s ⟶ A} {G : B →+* B'}
     (a : Over.mk s' ⟶ Over.mk s) (ha : a.left = specMap G) :
     VanishesAlong p G ↔ a ≫ p = 0 := by
   simp [VanishesAlong, eq_zero_iff_factors_zero_section, ha]
+
+end VanishesAlong
 
 /-- For a full structure `e` on the object `y` over `V`, a family `c` of torsion vectors and a
 point `p` of `y.groupScheme`, the number of indices `i` for which the torsion section
@@ -538,7 +541,7 @@ structure IsLocalEquation {J : Type} (c : J → AdelicTorsion E D.Index) {B : Ty
 elements not vanishing at `o` to units, and let `g` divide each `χ (θ j T - T)`. If `a` vanishes
 along the `θ j`, `j ∈ s`, then `g ^ #s` divides `χ a`. -/
 lemma pow_card_dvd_of_sections {O S B J : Type*} [CommRing O] [IsDomain O] [CommRing S]
-    [Algebra O S] [Algebra.FiniteType O S] [Algebra O k] [CommRing B] {o : S →ₐ[O] k} {T : S}
+    [Algebra O S] [Algebra.FiniteType O S] [Algebra O k] [CommSemiring B] {o : S →ₐ[O] k} {T : S}
     (hT : ∀ v : S →ₐ[O] k[ε], (∀ a : S, (v a).fst = o a) → (v T).snd = 0 → ∀ a : S, (v a).snd = 0)
     {θ : J → S →ₐ[O] O} (hθ : θ.Injective) (hθo : ∀ (j : J) (a : S), algebraMap O k (θ j a) = o a)
     {χ : S →+* B} (hχ : ∀ a : S, o a ≠ 0 → IsUnit (χ a)) {g : B}
@@ -583,7 +586,7 @@ element of `S`. Let `χ` send the elements not vanishing at `o` to units, and le
 divide `g` for each `θ j` through `o`. Some `F` vanishes along all `θ j`, and `χ F` divides
 `g ^ N`, where `N` is the number of sections through `o`. -/
 lemma exists_dvd_pow_card_of_sections {O S B J : Type*} [CommRing O] [CommRing S]
-    [Algebra O S] [Algebra O k] [CommRing B] [Finite J] {o : S →ₐ[O] k} {T : S}
+    [Algebra O S] [Algebra O k] [CommSemiring B] [Finite J] {o : S →ₐ[O] k} {T : S}
     (θ : J → S →ₐ[O] O) {χ : S →+* B} (hχ : ∀ a : S, o a ≠ 0 → IsUnit (χ a)) {g : B}
     (hg : ∀ j : J, (∀ a : S, algebraMap O k (θ j a) = o a) →
       χ (algebraMap O S (θ j T) - T) ∣ g) :
@@ -697,11 +700,11 @@ private lemma vanishesAlong_of_map_pow_card_eq_zero [Algebra V k] {J : Type} [Fi
 `y.groupScheme` killed by `(β - b) ^ M` over a local `k`-algebra `B` with `k`-point `π`. Some
 `t ∈ ker π` makes `t ^ N` a local equation at `z` for the sections of any injective family `c` of
 `w`-torsion vectors, `N` the number of them through the closed point of `z`. -/
-lemma exists_isLocalEquation_pow_sectionCount (e : y.FullLevelStructure)
-    (ho : x.IsPullbackAlong (specMap φ) y) {b : ℤ} (hb : x.baseHom (D.β - b) = 0)
-    (h_coprime : IsCoprime (D.β - b) (star D.β - b)) (M : ℕ) {B : Type} [CommRing B]
-    [IsLocalRing B] [Algebra k B] (z : (Over.map (specMap φ)).obj (specOver k B) ⟶ y.groupScheme)
-    (hz : (D.β - b) ^ M • z = 0) (π : B →ₐ[k] k) :
+lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap φ) y) {b : ℤ}
+    (hb : x.baseHom (D.β - b) = 0) (h_coprime : IsCoprime (D.β - b) (star D.β - b)) (M : ℕ)
+    {B : Type} [CommRing B] [IsLocalRing B] [Algebra k B]
+    (z : (Over.map (specMap φ)).obj (specOver k B) ⟶ y.groupScheme) (hz : (D.β - b) ^ M • z = 0)
+    (π : B →ₐ[k] k) :
     ∃ t : B, π t = 0 ∧ ∀ ⦃J : Type⦄ (c : J → AdelicTorsion E D.Index), c.Injective →
       (∀ i : J, c i ∈ torsionBySet (𝓞 E) (AdelicTorsion E D.Index) (ker x.baseHom)) →
       IsLocalEquation e c z
@@ -782,8 +785,7 @@ private noncomputable def torsionReduction (e : y.FullLevelStructure)
 /-- The reduction of the torsion vector `s` is the point `w` exactly when the section
 `e.torsionPoint s` is, read over `k` via `φ`, the point of `y.groupScheme` that
 `ho.isGroupBaseChange.pointEquiv` matches with the `k`-point `w` of `x.groupScheme`. -/
-private lemma torsionReduction_eq_iff (e : y.FullLevelStructure)
-    (ho : x.IsPullbackAlong (specMap φ) y)
+private lemma torsionReduction_eq_iff (ho : x.IsPullbackAlong (specMap φ) y)
     (s : torsionBySet (𝓞 E) (AdelicTorsion E D.Index) (ker x.baseHom)) (w : placeTorsion x k) :
     torsionReduction e ho s = w ↔
       toUnit ((Over.map (specMap φ)).obj (specOver k k)) ≫ e.torsionPoint s =
@@ -794,7 +796,7 @@ open Pointwise in
 /-- Let `c` and `t` be elements of `𝓞 E` with `t w ⊆ (c)`, for `w = ker x.baseHom`. If the full
 structure `e` sends the torsion vector `s` to a section that `c` kills, then `t • s` is
 `w`-torsion. -/
-private lemma smul_mem_torsionBySet_of_comp_smul_eq_zero (e : y.FullLevelStructure) {c t : 𝓞 E}
+private lemma smul_mem_torsionBySet_of_comp_smul_eq_zero {c t : 𝓞 E}
     (h_dvd : t • ker x.baseHom ≤ Ideal.span {c}) {s : AdelicTorsion E D.Index}
     (hs : e.torsionPoint s ≫ (c • 𝟙 y.groupScheme) = 0) :
     t • s ∈ torsionBySet (𝓞 E) (AdelicTorsion E D.Index) (ker x.baseHom) := by
@@ -873,8 +875,8 @@ lemma exists_param_pow_card_eq_zero (hw : D.IsGoodAt (ker x.baseHom))
           (c • 𝟙 y.groupScheme) h_fix
           (fun s hs ↦ ⟨⟨t • s, smul_mem_torsionBySet_of_comp_smul_eq_zero e h_dvd hs⟩, rfl⟩) h_van
       have h_point : hq.pointEquiv (specOver.map π ≫ z) =
-          (Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z := by
-        simp [hq.pointEquiv_apply]
+          (Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z :=
+        hq.pointEquiv_precomp (specOver.map π) z
       simpa [sectionCount, ν_eq, placeTorsionMap, h_point] using h_zero
     · -- `vanishesAlong` for `ψ = 𝟙` and the single section `0`, which passes through the closed
       -- point of `z`.
@@ -882,7 +884,7 @@ lemma exists_param_pow_card_eq_zero (hw : D.IsGoodAt (ker x.baseHom))
       replace h_pt : specOver.map π ≫ z = 0 := congrArg Subtype.val h_pt
       have h_count : G ((u ^ sectionCount e (fun _ : Unit ↦ 0)
           ((Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z))) = 0 := by
-        simp [sectionCount, ← hq.linear.map_zero, IsGroupBaseChange.pointEquiv, ← h_pt, hG]
+        simp [sectionCount, ← hq.pointEquiv_precomp, h_pt, hG]
       have h_van : VanishesAlong (hq.pointEquiv z ≫ 𝟙 y.groupScheme) (G : B →+* C) :=
         (h_ker (fun _ : Unit ↦ 0) (Function.injective_of_subsingleton _)
           fun _ ↦ zero_mem _).vanishesAlong (𝟙 _) (by simp) h_count

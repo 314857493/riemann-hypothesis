@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.Bessel.LargeFunction
@@ -50,7 +51,7 @@ namespace New
 open Matrix MeasureTheory ENNReal Norms.L2Operator Fintype CStarRing Set DiscreteSeries
   InnerProductSpace
 
-variable {𝔰 : Shape} {I : Type} {ε : 𝔰.BesselIndex → ℤˣ} [Fintype I] [DecidableEq I]
+variable {𝔰 : Shape} {I : Type} {ε : 𝔰.BesselIndex → ℤˣ} [Fintype I]
   [p : UnitarySignFrame 𝔰 ε]
 
 section Kernels
@@ -71,7 +72,7 @@ lemma isBoundedMeasurable_formalDegree_mul_dsCoeffInFrame (h_gap : l.HasLargeGap
 lemma norm_frame_conj_single (i j : 𝔰.BesselIndex) :
     ‖p.matrix⁻¹.val * Matrix.single i j (1 : ℂ) * p.matrix.val‖ = 1 := by
   rw [p.norm_conj]
-  simp [l2_opNorm_single]
+  simp
 
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter with `l.HasLargeGap A` (gap `500 r³ + A`) and
 entries bounded by `L`. Let `β` be a bump function whose convolution (`smear`) with `c_λ` is `c_λ`,
@@ -135,7 +136,7 @@ lemma convolve_formalDegree_mul_dsCoeffInFrame_comp_frameEquiv (l : HCParam ε) 
         ∫ a : 𝔰.G₁, (β : USign ε → ℂ) (π a)⁻¹ • l.dsCoeff (π y * π a : USign ε) := by
       simp only [← integral_const_mul, map_mul, map_inv, mul_smul_comm]
     _ = l.formalDegree * (smear l.dsCoeffSmooth.val) β (π y) := by
-      simp [smear_apply, π, ← integral_comp_frameEquiv (J := 𝔰.J₁)]
+      simp [π, ← integral_comp_frameEquiv (J := 𝔰.J₁)]
 
 omit [UnitarySignFrame 𝔰 ε] in
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter of large gap, `c_λ` the coefficient on
@@ -153,7 +154,34 @@ lemma HCParam.HasLargeGap.norm_sq_eq_formalDegree_mul_integral (h_gap : l.HasLar
   simpa [Complex.mul_conj', ← Complex.ofReal_pow, integral_complex_ofReal] using
     congrArg Complex.re h_inner
 
-omit [DecidableEq I] in
+/-- Let `F` be continuous on `G₁`, `α` a bump function on `U(diag ε)`, and `γ` a curve in `G₁`
+with `γ' t = γ t · Z`. Along `γ`, the convolution `convolve F (α ∘ frameEquiv)` has derivative
+`∑ a, ∑ b, Z a b • convolve F (E_{a, b} α ∘ frameEquiv) (γ t)` at `t`, where
+`E_{a, b} = (bumpDeriv.adTwist p.matrix⁻¹).E a b` is the action of the `(a, b)` matrix unit
+twisted by the unitary frame `p`. -/
+private lemma hasDerivAt_convolve_bump_comp_frameEquiv {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {F : 𝔰.G₁ → E} (hF : Continuous F) (α : Bumps ε) {γ : ℝ → 𝔰.G₁}
+    {Z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ} {t : ℝ}
+    (hZ : HasDerivAt (fun s : ℝ ↦ (γ s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)) (γ t * Z) t) :
+    HasDerivAt (convolve F ((α : USign ε → ℂ) ∘ frameEquiv) ∘ γ)
+      (∑ a : 𝔰.BesselIndex, ∑ b : 𝔰.BesselIndex,
+        Z a b • convolve F
+          (((bumpDeriv.adTwist p.matrix⁻¹).E a b α : USign ε → ℂ) ∘ frameEquiv) (γ t)) t := by
+  let π : 𝔰.G₁ ≃ₜ* USign ε := frameEquiv
+  have F_cont : Continuous (F ∘ π.invFun) := hF.comp π.continuous_invFun
+  have h_conv (β : Bumps ε) :
+      convolve F ((β : USign ε → ℂ) ∘ frameEquiv) = smear (F ∘ π.invFun) F_cont β ∘ π := by
+    simp [funext_iff, π, convolve, ← integral_comp_frameEquiv]
+  rw [h_conv α]
+  refine .congr_deriv (hasDerivAt_smear _ _ F_cont (X := p.matrix⁻¹.val * Z * p.matrix) ?_) ?_
+  · simpa [π, frameEquiv, U.conj, mul_assoc] using (hZ.const_mul p.matrix⁻¹.val).mul_const
+      p.matrix.val
+  · -- Conjugating by the frame twists the action; `E a b` acts by the `(a, b)` matrix unit.
+    change smear _ F_cont (bumpDeriv.adTwist p.matrix⁻¹ Z α) (π (γ t)) = _
+    rw [(bumpDeriv.adTwist p.matrix⁻¹).apply_eq_sum Z]
+    simp only [h_conv, Function.comp_apply, LinearMap.sum_apply, LinearMap.smul_apply, map_sum,
+      map_smul, Finset.sum_apply, Pi.smul_apply]
+
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter of large gap with entries bounded by `L`,
 `c_λ = l.dsCoeffInFrame` the coefficient on `G₁` of its discrete series, `deg = l.formalDegree` the
 formal degree, and `r = 𝔰.r` the size of the matrices of `G₁`. To each word `w` in the matrix units
@@ -212,26 +240,24 @@ theorem exists_derivative_kernels (h_gap : l.HasLargeGap A)
       rw [h_gap.norm_sq_eq_formalDegree_mul_integral, ← integral_comp_frameEquiv (J := 𝔰.J₁)]
       simp [X, x_eq, field, mul_pow, integral_const_mul]
     grw [← norm_sq, x_le, pow_mul']
-  · -- `F * X w = F * bump w`; differentiate the bump and expand `Z` in matrix units.
+  · -- `F * X w = F * bump w`; differentiate the pullback of `bump w` along `γ`, where `E a b`
+    -- prepends `(a, b)` to `w`.
     rw [X_nil] at F_conv
-    have F_cont : Continuous (F ∘ π.invFun) := by
-      simpa only [F_conv] using (hF.continuous_convolve idem_int).comp π.continuous_invFun
+    have F_cont : Continuous F := by
+      simpa only [F_conv] using hF.continuous_convolve idem_int
     have FX_eq (w : List (𝔰.BesselIndex × 𝔰.BesselIndex)) :
-        convolve F (X w) = smear (F ∘ π.invFun) F_cont (bump w) ∘ π := by
+        convolve F (X w) = convolve F ((bump w : USign ε → ℂ) ∘ π) := by
       rw [← X_eq, ← hF.convolve_assoc idem_int (bump_int w), F_conv]
-      simp [funext_iff, π, convolve, ← integral_comp_frameEquiv]
-    rw [FX_eq w]
-    refine .congr_deriv (hasDerivAt_smear _ _ F_cont (X := p.matrix⁻¹.val * Z * p.matrix) ?_) ?_
-    · simpa [π, frameEquiv, U.conj, mul_assoc] using (hZ.const_mul p.matrix⁻¹.val).mul_const
-        p.matrix.val
-    · -- Conjugating by the frame twists the action; the letter `(a, b)` acts by a matrix unit.
-      change smear _ F_cont (bumpDeriv.adTwist p.matrix⁻¹ Z (bump w)) (π (γ t)) = _
-      rw [(bumpDeriv.adTwist p.matrix⁻¹).apply_eq_sum Z]
-      simp only [FX_eq, Function.comp_apply, LinearMap.sum_apply, LinearMap.smul_apply, map_sum,
-        map_smul, Finset.sum_apply, Pi.smul_apply]
-      rfl
+    simp_rw [FX_eq]
+    exact hasDerivAt_convolve_bump_comp_frameEquiv F_cont (bump w) hZ
 
 end Kernels
+
+variable [DecidableEq I]
+
+namespace IsBesselFunction
+
+variable {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
 
 /-- Let `l = 2λ` satisfy `l.HasLargeGap A` (gap `500 r³ + A`), with coefficient `c_λ` on `G₁` and
 formal degree `deg`. Let `rep` be a unitary representation of `U(κ)` on `ℂ^I`. Let `F` be a Bessel
@@ -239,8 +265,8 @@ function for `rep`, integrable over `𝖴 ∖ G₁` (`besselQuotMeasure`) and fi
 `deg · c_λ`. The squared norm in `L²(G₁)` of the matrix coefficient `g ↦ ∫ ⟪F y, F (y g)⟫` is
 `‖F‖₂ ^ 4 / deg`, as this coefficient is `c_λ` times `‖F‖₂ ^ 2`. The integral in `y` and the norm
 `‖F‖₂` are taken over `𝖴 ∖ G₁`. -/
-theorem IsBesselFunction.lintegral_enorm_sq_integral_inner_translate
-    {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {l : HCParam ε} {A : ℕ}
+theorem lintegral_enorm_sq_integral_inner_translate
+    {l : HCParam ε} {A : ℕ}
     (h_gap : l.HasLargeGap A) {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBesselFunction rep F)
     (F_int : Integrable F besselQuotMeasure)
     (F_conv : convolve F (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F) :
@@ -272,8 +298,8 @@ theorem IsBesselFunction.lintegral_enorm_sq_integral_inner_translate
 /-- Let `F` be a Bessel function on `G₁` for the unitary representation `rep` of `U(κ)`: bounded,
 measurable, and transforming on the left by a character under `besselU` and by `rep` under `U(κ)`.
 Its convolution with an integrable kernel `k` on `G₁` is again a Bessel function for `rep`. -/
-lemma IsBesselFunction.convolve_of_integrable
-    {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {F : 𝔰.G₁ → EuclideanSpace ℂ I}
+lemma convolve_of_integrable
+    {F : 𝔰.G₁ → EuclideanSpace ℂ I}
     (hF : IsBesselFunction rep F) {k : 𝔰.G₁ → ℂ} (k_int : Integrable k) :
     IsBesselFunction rep (convolve F k) := by
   -- Left translations commute with the convolution, and so does each scalar or linear map.
@@ -292,8 +318,8 @@ the words `w` in the matrix units, which are again Bessel functions for `rep`. T
 `s = |w| ≤ 2 n ^ 2` and `φ` integrable on `G₁`. Then the function `g ↦ ∫ φ y • V w (g y)` has
 squared norm at most `B ^ (2 s) ‖F‖₂ ^ 2 ‖φ‖₂ ^ 2 / deg` in `L²(𝖴 ∖ G₁)`, with `‖F‖₂` taken over
 `𝖴 ∖ G₁`. -/
-theorem IsBesselFunction.hasSchurBound_of_convolve_eq
-    {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {l : HCParam ε} {A L : ℕ}
+theorem hasSchurBound_of_convolve_eq
+    {l : HCParam ε} {A L : ℕ}
     (h_gap : l.HasLargeGap A) (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L)
     {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBesselFunction rep F)
     (F_int : Integrable F besselQuotMeasure) (B : ℝ)
@@ -324,5 +350,7 @@ theorem IsBesselFunction.hasSchurBound_of_convolve_eq
           (isIdempotentKernel_dsCoeffInFrame h_gap) (by simp [HCParam.dsCoeffInFrame]) F_conv
           (isBoundedMeasurable_formalDegree_mul_dsCoeffInFrame h_gap) idem_conv φ_int
       _ ≤ _ := by grw [norm_le]
+
+end IsBesselFunction
 
 end New

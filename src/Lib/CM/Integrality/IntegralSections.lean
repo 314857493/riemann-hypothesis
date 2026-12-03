@@ -52,6 +52,7 @@ namespace New
 
 namespace CMLattice
 variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p] {f : ℂ → ℂ} {m : ℕ}
+  {P : Polynomial ℂ}
 
 /-! ### Sections as polynomials in `x` and `y` -/
 
@@ -74,7 +75,7 @@ lemma exists_eq_theta_pow_mul_eval (hf : f ∈ C.sections m) :
         (P₀.eval (C.translatedX z) + C.translatedY z * P₁.eval (C.translatedX z)) := by
   -- It suffices to treat zero, sums, and multiples of one monomial.
   refine Submodule.closure_induction ⟨0, 0, by simp⟩ ?_ ?_ (C.sections_le_span_monomialSection m hf)
-  · rintro F G - - ⟨P₀, P₁, hP₀, hP₁, hF⟩ ⟨Q₀, Q₁, hQ₀, hQ₁, hG⟩
+  · rintro F G - - ⟨P₀, P₁, _, _, hF⟩ ⟨Q₀, Q₁, _, _, hG⟩
     refine ⟨P₀ + Q₀, P₁ + Q₁, by grind [Polynomial.coeff_add], by grind [Polynomial.coeff_add],
       fun z hz ↦ ?_⟩
     rw [Pi.add_apply, hF z hz, hG z hz, Polynomial.eval_add, Polynomial.eval_add]
@@ -139,7 +140,7 @@ lemma eq_of_mem_sections_of_eq_off_translate (hf : f ∈ C.sections m) {g : ℂ 
 /-- If every exponent `i` of `P` has `2 i + 3 e ≤ m`, then `θ ^ m y ^ e P(x)` is the combination of
 the monomials of degree `m` with the coefficients of `P`, off `t + Λ`. Here `x = translatedX`
 and `y = translatedY`. -/
-lemma theta_pow_mul_eval_eq_sum {P : Polynomial ℂ} {e : ℕ}
+lemma theta_pow_mul_eval_eq_sum {e : ℕ}
     (hP : ∀ i : ℕ, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m) {z : ℂ} (hz : z + C.t ∉ C.Λ) :
     C.θ z ^ m * (C.translatedY z ^ e * P.eval (C.translatedX z)) =
       ∑ i ∈ P.support, P.coeff i * C.monomialSection (m - 2 * i - 3 * e, i, e) z := by
@@ -151,12 +152,12 @@ lemma theta_pow_mul_eval_eq_sum {P : Polynomial ℂ} {e : ℕ}
 /-- If `P` has degree at most `m / 2`, then `θ ^ m P(x)`, with `x = translatedX`, is the
 combination of the monomials of `(m - 2 i, i, 0)`, `i ≤ m / 2`, with the coefficients of `P`, off
 `t + Λ`. -/
-lemma theta_pow_mul_eval_eq_sum_range {P : Polynomial ℂ} (hP : 2 * P.natDegree ≤ m) {z : ℂ}
+lemma theta_pow_mul_eval_eq_sum_range (hP : 2 * P.natDegree ≤ m) {z : ℂ}
     (hz : z + C.t ∉ C.Λ) :
     C.θ z ^ m * P.eval (C.translatedX z) =
       ∑ i ∈ Finset.range (m / 2 + 1), P.coeff i * C.monomialSection (m - 2 * i, i, 0) z := by
   rw [Polynomial.eval_eq_sum_range' (n := m / 2 + 1) (by omega), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [C.monomialSection_eq _ z hz, show monomialDeg (m - 2 * i, i, 0) = m by grind]
   ring
 
@@ -164,7 +165,7 @@ lemma theta_pow_mul_eval_eq_sum_range {P : Polynomial ℂ} (hP : 2 * P.natDegree
 exponents `i`. Then `θ ^ m translatedY ^ e P(translatedX)` agrees off `t + Λ` with an entire
 function that is an integral combination of the monomials of the triples `(a, b, c)` with `c ≤ 1`
 and degree `a + 2 b + 3 c = m` (the set `spanningExponents m`). -/
-lemma exists_mem_span_monomialSection_eq_theta_pow_mul_eval {P : Polynomial ℂ} {e : ℕ} (he : e ≤ 1)
+lemma exists_mem_span_monomialSection_eq_theta_pow_mul_eval {e : ℕ} (he : e ≤ 1)
     (h_deg : ∀ i : ℕ, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m) (h_int : ∀ i : ℕ, ‖ιₚ (P.coeff i)‖ ≤ 1) :
     ∃ g ∈ Submodule.span ((valRingCp p).comap ιₚ) (C.monomialSection '' spanningExponents m),
       Differentiable ℂ g ∧ ∀ z : ℂ, z + C.t ∉ C.Λ →
@@ -178,7 +179,7 @@ lemma exists_mem_span_monomialSection_eq_theta_pow_mul_eval {P : Polynomial ℂ}
 
 /-- If `f = θ ^ m P(x)` off `t + Λ`, with `x = translatedX`, then the same identity holds for the
 Taylor series at `0`, with `ιₚ` applied to the coefficients. -/
-lemma taylorVia_eq_of_eq_theta_pow_mul_eval {P : Polynomial ℂ}
+lemma taylorVia_eq_of_eq_theta_pow_mul_eval
     (h_eq : ∀ z : ℂ, z + C.t ∉ C.Λ → f z = C.θ z ^ m * P.eval (C.translatedX z)) :
     taylorVia ιₚ f = taylorVia ιₚ C.θ ^ m * (P.map ιₚ).aeval (taylorVia ιₚ C.translatedX) := by
   have h_eval : map ιₚ (P.aeval (taylorAtZero C.translatedX)) =
@@ -263,6 +264,48 @@ lemma norm_cubic_eq_one {c : ℂ} (hc : ‖ιₚ c‖ ≤ 1)
     exact (norm_lt_one_of_eq_mul_add_mul (pow_mem ha₁ 2) (intCast_mem (valRingCp p) (-16))
       (by simpa using h_disc) h_coeff₂ h_coeff₁).ne (C.norm_disc_eq_one ιₚ)
 
+/-- Let `C` be a CM lattice with point `t` of order two, lattice `Λ`, theta function `θ` and
+coefficient `a₁`, let `ιₚ : ℂ → ℂ_p` be a `p`-adic place, and let `f : ℂ → ℂ` and `m : ℕ` satisfy
+`f z = θ z ^ m (P₀(x z) + y z · P₁(x z))` whenever `z + t ∉ Λ`, with `x = translatedX` and
+`y = translatedY`, and `‖ιₚ (f z)‖ ≤ h(z) ^ m` for the naive height `h`. At a point `z` with
+`z + t ∉ Λ` where `x z` is integral and `x z (4 (x z) ^ 2 + a₁ ^ 2 x z + 4)` is a unit, the values
+`P₀(x z)` and `P₁(x z)` are integral. -/
+private lemma norm_eval_translatedX_le_one {P₀ P₁ : Polynomial ℂ}
+    (h_eq : ∀ z : ℂ, z + C.t ∉ C.Λ → f z = C.θ z ^ m *
+      (P₀.eval (C.translatedX z) + C.translatedY z * P₁.eval (C.translatedX z)))
+    (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) {z : ℂ} (hz : z + C.t ∉ C.Λ)
+    (hc : ‖ιₚ (C.translatedX z)‖ ≤ 1)
+    (h_unit : ‖ιₚ (C.translatedX z *
+      (4 * C.translatedX z ^ 2 + C.a₁ ^ 2 * C.translatedX z + 4))‖ = 1) :
+    ‖ιₚ (P₀.eval (C.translatedX z))‖ ≤ 1 ∧ ‖ιₚ (P₁.eval (C.translatedX z))‖ ≤ 1 := by
+  have hz_neg : -z + C.t ∉ C.Λ := by rwa [← theta_eq_zero_iff, theta_neg, theta_eq_zero_iff]
+  -- Where `x` is integral and finite, the height is `‖ιₚ θ‖`, so the bracket is integral.
+  let F (w : ℂ) : ℂ := P₀.eval (C.translatedX w) + C.translatedY w * P₁.eval (C.translatedX w)
+  have hFz : ‖ιₚ (F z)‖ ≤ 1 := C.norm_le_one_of_norm_le_naiveHeight_pow h_eq h_le hz hc
+  have hFz_neg : ‖ιₚ (F (-z))‖ ≤ 1 :=
+    C.norm_le_one_of_norm_le_naiveHeight_pow h_eq h_le hz_neg (by rwa [translatedX_neg])
+  -- The difference of the brackets at `z` and `-z` is `x' P₁(x)`, and `x'²` is a unit.
+  have h_deriv : ‖ιₚ (deriv C.translatedX z)‖ = 1 := by
+    have h_sq : ‖ιₚ (deriv C.translatedX z)‖ ^ 2 = 1 := by
+      rw [← norm_pow, ← map_pow, C.deriv_translatedX_sq hz, h_unit]
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h_sq
+  have h₁ : ‖ιₚ (P₁.eval (C.translatedX z))‖ ≤ 1 := by
+    have h_diff : deriv C.translatedX z * P₁.eval (C.translatedX z) = F z - F (-z) := by
+      simp only [F, ← translatedY_sub_translatedY_neg, translatedX_neg]
+      ring
+    have h_mul : ‖ιₚ (deriv C.translatedX z * P₁.eval (C.translatedX z))‖ ≤ 1 := by
+      rw [h_diff, map_sub]
+      exact sub_mem (mem_valRingCp.2 hFz) (mem_valRingCp.2 hFz_neg)
+    rwa [map_mul, norm_mul, h_deriv, one_mul] at h_mul
+  -- The coordinate `y` is integral, as a root of the cubic equation, so `P₀(x)` is integral.
+  have hy : ‖ιₚ (C.translatedY z)‖ ≤ 1 := C.norm_translatedY_le_one hz hc
+  have h₀ : ‖ιₚ (P₀.eval (C.translatedX z))‖ ≤ 1 := by
+    have h_sum : ιₚ (P₀.eval (C.translatedX z)) + ιₚ (C.translatedY z) *
+        ιₚ (P₁.eval (C.translatedX z)) ∈ valRingCp p := by
+      simpa only [F, map_add, map_mul] using mem_valRingCp.2 hFz
+    exact (add_mem_cancel_right (mul_mem (mem_valRingCp.2 hy) (mem_valRingCp.2 h₁))).1 h_sum
+  exact ⟨h₀, h₁⟩
+
 /-- Let `C` be a CM lattice for a prime `d ≡ 7 mod 8`, with point `t` of order two, and let
 `ιₚ : ℂ → ℂ_p` be a `p`-adic place. Suppose `f z = θ z ^ m (P₀(x z) + y z · P₁(x z))` whenever
 `z + t ∉ Λ`, where `x = translatedX` is `℘(z + t) - ℘(t)` and `y = translatedY` is
@@ -291,32 +334,10 @@ lemma norm_coeff_le_one_of_norm_le_naiveHeight_pow {P₀ P₁ : Polynomial ℂ}
     rw [hQ_eval] at h_four_le h_a₁_le ⊢
     exact C.norm_cubic_eq_one hc h_four_le h_a₁_le
   obtain ⟨z, hz, rfl⟩ := C.exists_translatedX_eq c
-  have hz_neg : -z + C.t ∉ C.Λ := by rwa [← theta_eq_zero_iff, theta_neg, theta_eq_zero_iff]
-  -- Where `x` is integral and finite, the height is `‖ιₚ θ‖`, so the bracket is integral.
-  let F (w : ℂ) : ℂ := P₀.eval (C.translatedX w) + C.translatedY w * P₁.eval (C.translatedX w)
-  have hFz : ‖ιₚ (F z)‖ ≤ 1 := C.norm_le_one_of_norm_le_naiveHeight_pow h_eq h_le hz hc
-  have hFz_neg : ‖ιₚ (F (-z))‖ ≤ 1 :=
-    C.norm_le_one_of_norm_le_naiveHeight_pow h_eq h_le hz_neg (by rwa [translatedX_neg])
-  -- The difference of the brackets at `z` and `-z` is `x' P₁(x)`, and `x'² = Q(x)` is a unit.
-  have h_deriv : ‖ιₚ (deriv C.translatedX z)‖ = 1 := by
-    have h_sq : ‖ιₚ (deriv C.translatedX z)‖ ^ 2 = 1 := by
-      rw [← norm_pow, ← map_pow, C.deriv_translatedX_sq hz, ← hQ_eval, hQ_norm]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h_sq
-  have h₁ : ‖ιₚ (P₁.eval (C.translatedX z))‖ ≤ 1 := by
-    have h_diff : deriv C.translatedX z * P₁.eval (C.translatedX z) = F z - F (-z) := by
-      simp only [F, ← translatedY_sub_translatedY_neg, translatedX_neg]
-      ring
-    have h_mul : ‖ιₚ (deriv C.translatedX z * P₁.eval (C.translatedX z))‖ ≤ 1 := by
-      rw [h_diff, map_sub]
-      exact sub_mem (mem_valRingCp.2 hFz) (mem_valRingCp.2 hFz_neg)
-    rwa [map_mul, norm_mul, h_deriv, one_mul] at h_mul
-  -- The coordinate `y` is integral, as a root of the cubic equation, so `P₀(x)` is integral.
-  have hy : ‖ιₚ (C.translatedY z)‖ ≤ 1 := C.norm_translatedY_le_one hz hc
-  have h₀ : ‖ιₚ (P₀.eval (C.translatedX z))‖ ≤ 1 := by
-    have h_sum : ιₚ (P₀.eval (C.translatedX z)) + ιₚ (C.translatedY z) *
-        ιₚ (P₁.eval (C.translatedX z)) ∈ valRingCp p := by
-      simpa only [F, map_add, map_mul] using mem_valRingCp.2 hFz
-    exact (add_mem_cancel_right (mul_mem (mem_valRingCp.2 hy) (mem_valRingCp.2 h₁))).1 h_sum
+  -- At `z` the values `P₀(x)` and `P₁(x)` are integral, as `Q(x)` is a unit.
+  obtain ⟨h₀, h₁⟩ : ‖ιₚ (P₀.eval (C.translatedX z))‖ ≤ 1 ∧
+      ‖ιₚ (P₁.eval (C.translatedX z))‖ ≤ 1 :=
+    C.norm_eval_translatedX_le_one h_eq h_le hz hc (by rwa [hQ_eval] at hQ_norm)
   exact ⟨fun n ↦ (h_general 0 n).trans h₀, fun n ↦ (h_general 1 n).trans h₁⟩
 
 /-- Let `d` be a prime `≡ 7 (mod 8)` and fix a `p`-adic place `ιₚ`. Let `f` be a section of degree
@@ -326,7 +347,7 @@ integral in `ℂ_p`, of the monomials of the triples `(a, b, c)` with `c ≤ 1` 
 `a + 2 b + 3 c = m` (the set `spanningExponents m`); off `t + Λ` these monomials are
 `θ ^ m translatedX ^ b translatedY ^ c`. The scalars are the complex numbers whose image under `ιₚ`
 lies in the valuation ring `valRingCp p`. -/
-lemma mem_span_monomialSection {f : ℂ → ℂ} {m : ℕ} (hf : f ∈ C.sections m)
+lemma mem_span_monomialSection (hf : f ∈ C.sections m)
     (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) :
     f ∈ Submodule.span ((valRingCp p).comap ιₚ) (C.monomialSection '' spanningExponents m) := by
   obtain ⟨P₀, P₁, h_deg₀, h_deg₁, h_eq⟩ := C.exists_eq_theta_pow_mul_eval hf
@@ -363,7 +384,7 @@ height `max (‖ιₚ (σ z)‖, ‖ιₚ (θ z)‖)`. Then
 `f = ∑ Rᵢ θ ^ (m - 2 i) σ ^ (2 i)` for a polynomial `R` with `ιₚ`-integral coefficients and degree
 at most `m / 2`, and the Taylor series of `f` at `0` is that of `θ ^ m R(x)`, where
 `x(z) = ℘(z + t) - ℘(t)` is `translatedX`; these are the clauses of `IsIntegralEvenExpansion`. -/
-lemma exists_polynomial_of_even {f : ℂ → ℂ} {m : ℕ} (hf : f ∈ C.sections m)
+lemma exists_polynomial_of_even (hf : f ∈ C.sections m)
     (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) (hf_even : f.Even) :
     ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion m f R := by
   obtain ⟨R, h_deg, h_eq⟩ : ∃ R : Polynomial ℂ, (∀ i : ℕ, R.coeff i ≠ 0 → 2 * i ≤ m) ∧
@@ -382,6 +403,26 @@ lemma exists_polynomial_of_even {f : ℂ → ℂ} {m : ℕ} (hf : f ∈ C.sectio
   exact ⟨R, hR_int, h_natDegree,
     congrFun (C.eq_of_mem_sections_of_eq_off_translate hf (by fun_prop) h_off),
     C.taylorVia_eq_of_eq_theta_pow_mul_eval h_eq⟩
+
+/-- A degree-`N` isogeny pulls a height bound of degree `n` back to one of degree `n * N`. -/
+lemma norm_comp_mul_le_naiveHeight_pow {C' : CMLattice d} {a : ℂ} {N n : ℕ}
+    (h : C.IsIsogeny C'.periodPair a N)
+    (hf : ∀ w : ℂ, ‖ιₚ (f w)‖ ≤ C'.naiveHeight w ^ n) (z : ℂ) :
+    ‖ιₚ (f (a * z))‖ ≤ C.naiveHeight z ^ (n * N) := by
+  refine (hf (a * z)).trans ?_
+  rw [mul_comm n N, pow_mul]
+  exact pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h z) n
+
+/-- Pulling an even height-bounded section back along an isogeny gives an integral polynomial
+expansion in degree `n * N`, where `n` is the degree of the section and `N` that of the isogeny. -/
+lemma exists_polynomial_of_even_comp_mul {C' : CMLattice d} {a : ℂ} {N n : ℕ}
+    (h : C.IsIsogeny C'.periodPair a N) (hf : f ∈ C'.sections n)
+    (h_le : ∀ w : ℂ, ‖ιₚ (f w)‖ ≤ C'.naiveHeight w ^ n) (h_even : f.Even) :
+    ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (n * N) (fun z : ℂ ↦ f (a * z)) R := by
+  have h_mem : (fun z : ℂ ↦ f (a * z)) ∈ C.sections (n * N) := C.comp_mul_mem_sections h hf
+  have h_comp_even : Function.Even fun z : ℂ ↦ f (a * z) := fun z ↦ by
+    simpa only [mul_neg] using h_even (a * z)
+  exact C.exists_polynomial_of_even h_mem (C.norm_comp_mul_le_naiveHeight_pow h h_le) h_comp_even
 
 /-- Let `f` be a combination, with coefficients integral in `ℂ_p`, of monomials of degree `m`.
 Then `f` is analytic at `0` and its Taylor series lies in `θ ^ m 𝒪[[y]]`, where

@@ -183,10 +183,9 @@ end Neighbour
 
 variable {E X X' X'' : Type} [Field E] [CMType E] [WeilData E] [Fintype X]
   [Fintype X'] [DecidableEq X'] [Fintype X''] {N : ℕ} {P : Finset (FinPlace E)}
+  {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E} {κ : PairIndex X X'' → 𝔸f E}
 
 section Unitary
-
-variable {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E} {κ : PairIndex X X'' → 𝔸f E}
 
 section Relations
 
@@ -441,7 +440,7 @@ lemma isNeighbourVector_col_neighbourMatrix [DecidableEq X] [DecidableEq X'']
     neg_mem (add_mem (idem_mem_Ô _) hπ.one_sub_idem_mul_inv_mem)
   refine
     { mul_coeff := mul_neighbourCoeff hP hκ m
-      mem_of_ne := fun i hi₁ hi₂ ↦ by
+      mem_of_ne := fun i _ _ ↦ by
         rcases i with (i | ⟨⟩) | (i | ⟨⟩) <;>
           simp_all [neighbourMatrix_apply, neighbourAxis]
       star_mul_mem := fun i ↦ by
@@ -570,28 +569,26 @@ def kroneckerOne (ι : Type) [Fintype ι] [DecidableEq ι] : Gf E ι →* Gf E (
   (U.kroneckerHom (S := (1 : Matrix X' X' (𝔸f E))) (one_mul 1) (by simp)).comp
     (MonoidHom.inr (U (1 : Matrix X' X' (𝔸f E))) (Gf E ι))
 
+variable (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ)
+
 /-- The unitary `(γ κ) ⊗ 1`. It carries the standard lattice of `Hom (X', X⁻ ⊕ X'')` to the lattice
 that is the neighbour above `N` and has its rows scaled by `κ` elsewhere. -/
-def latticeUnitary (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) :
-    Gf E (PairIndex X X'' × X') :=
+def latticeUnitary : Gf E (PairIndex X X'' × X') :=
   kroneckerOne X' (PairIndex X X'') (neighbourUnitary X X'' hπ * scalingUnitary hκ)
 
 /-- The image of the standard lattice under `latticeUnitary`. For a pair of edges it is the lattice
 `zeroTermLattice` of their splitting, by `DoubleLiftData.zeroTermLattice_splitting_eq`. -/
-def neighbourLattice (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) :
-    AddSubgroup (PairIndex X X'' × X' → 𝔸f E) :=
+def neighbourLattice : AddSubgroup (PairIndex X X'' × X' → 𝔸f E) :=
   (stdLattice E (PairIndex X X'' × X')).map
     (DistribSMul.toAddMonoidHom (PairIndex X X'' × X' → 𝔸f E) (latticeUnitary X' hπ hκ))
 
 /-- The elements of the lattice that vanish above `N`. -/
-def awayLattice (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) :
-    AddSubgroup (PairIndex X X'' × X' → 𝔸f E) :=
+def awayLattice : AddSubgroup (PairIndex X X'' × X' → 𝔸f E) :=
   neighbourLattice X' hπ hκ ⊓ vanishingAbove (PairIndex X X'' × X') P
 
 /-- The classes of `awayLattice` modulo its integral points. Only the rows scaled by `δ` can fail
 to be integral. -/
-abbrev AwayLatticeQuotient (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) :
-    Type :=
+abbrev AwayLatticeQuotient : Type :=
   awayLattice X' hπ hκ ⧸ (stdLattice E (PairIndex X X'' × X')).addSubgroupOf (awayLattice X' hπ hκ)
 
 end Lattices
@@ -615,7 +612,7 @@ omit [WeilData E] in
 /-- The conjugate of `residueOverN y` (the adele `y w / N` at `w ∈ P`, `0` elsewhere) is unchanged
 by multiplication with the conjugate of `idem P`, so it is supported at the places conjugate to
 `P`. -/
-lemma star_idem_mul_star_residueOverN [Fact N.Prime] (y : P → ZMod N) :
+lemma star_idem_mul_star_residueOverN (y : P → ZMod N) :
     star (idem P) * star (residueOverN y) = star (residueOverN y) := by
   rw [← star_mul', idem_mul_residueOverN]
 
@@ -728,7 +725,7 @@ lemma exists_add_neighbourTranslation_mem_iff [Fact N.Prime] (hP : IsSplitLevel 
 omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X] [DecidableEq X'] [DecidableEq X''] in
 /-- The translation `n y = neighbourTranslation X X'' y` is supported at the places conjugate to
 `P`: multiplication by `star (idem P)`, the idempotent `j̄` of these places, fixes it. -/
-lemma star_idem_smul_neighbourTranslation [Fact N.Prime] (y : X' → P → ZMod N) :
+lemma star_idem_smul_neighbourTranslation (y : X' → P → ZMod N) :
     star (idem P : 𝔸f E) • neighbourTranslation X X'' y = neighbourTranslation X X'' y := by
   ext1 ⟨i, a⟩
   rcases i with (i | i) | (i | i) <;>
@@ -772,14 +769,15 @@ end Unitary
 
 section AwayFromN
 
+variable [DecidableEq X] [DecidableEq X'']
+
 /-- Let `π` be split squarefree for `N` at `P`, and let `κ` be row factors that are `1` or a fixed
 adele `δ` of norm one (`IsScalingAtM`). The unitary `latticeUnitary` is `(γ κ) ⊗ 1` for
 `γ = neighbourMatrix X X'' P π`. On a matrix `x` that vanishes at `P` and its conjugate, where `γ`
 acts trivially, it multiplies row `b` by `κ b`. -/
-lemma latticeUnitary_smul_of_mem_vanishingAbove {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E}
-    {κ : PairIndex X X'' → 𝔸f E} [DecidableEq X] [DecidableEq X'']
-    (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ)
-    {x : PairIndex X X'' × X' → 𝔸f E} (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P) :
+lemma latticeUnitary_smul_of_mem_vanishingAbove (hπ : IsSplitSquarefree P (N : E) π)
+    (hκ : IsScalingAtM N β δ κ) {x : PairIndex X X'' × X' → 𝔸f E}
+    (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P) :
     latticeUnitary X' hπ hκ • x = fun i : PairIndex X X'' × X' ↦ κ i.1 * x i := by
   have h_zero (i : PairIndex X X'' × X') : (idem P + star (idem P)) * x i = 0 := by
     simpa [← idem_conjClosure_eq_add_star hπ.isConjDisjoint] using
@@ -796,11 +794,10 @@ lemma latticeUnitary_smul_of_mem_vanishingAbove {π : (𝔸f E)ˣ} {β : Ô E} {
 conjugate, `neighbourLattice` is the standard lattice with its rows scaled by `κ`: if a matrix `x`
 vanishes at `P` and its conjugate and lies in `neighbourLattice`, then `κ⁻¹ x = κ̄ x` has integral
 entries. -/
-lemma star_mul_mem_of_mem_neighbourLattice {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E}
-    {κ : PairIndex X X'' → 𝔸f E} [DecidableEq X] [DecidableEq X'']
-    (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ)
-    {x : PairIndex X X'' × X' → 𝔸f E} (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P)
-    (hmem : x ∈ neighbourLattice X' hπ hκ) (i : PairIndex X X'' × X') :
+lemma star_mul_mem_of_mem_neighbourLattice (hπ : IsSplitSquarefree P (N : E) π)
+    (hκ : IsScalingAtM N β δ κ) {x : PairIndex X X'' × X' → 𝔸f E}
+    (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P) (hmem : x ∈ neighbourLattice X' hπ hκ)
+    (i : PairIndex X X'' × X') :
     star (κ i.1) * x i ∈ Ô E := by
   -- The matrix `x` is the image of `κ̄ x`.
   have h_vanish : (fun i ↦ star (κ i.1) * x i) ∈ vanishingAbove (PairIndex X X'' × X') P :=
@@ -818,9 +815,8 @@ denominator at most `β` in the first block and `β̄` in the second (`IsScaling
 `awayLattice`, the part of `neighbourLattice` that vanishes at `P` and its conjugate, is `κ` times
 an integral matrix. So its rows, times `β` in the first block and `β̄` in the second, are integral
 at every place, in particular at those not dividing `n`, as `weightedTranslations n` asks. -/
-lemma awayLattice_le_weightedTranslations {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E}
-    {κ : PairIndex X X'' → 𝔸f E} [DecidableEq X] [DecidableEq X'']
-    (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) (n : ℕ) :
+lemma awayLattice_le_weightedTranslations (hπ : IsSplitSquarefree P (N : E) π)
+    (hκ : IsScalingAtM N β δ κ) (n : ℕ) :
     awayLattice X' hπ hκ ≤
       weightedTranslations n fun i : PairIndex X X'' × X' ↦ selfOrConj β i.1 := by
   rintro x ⟨hx, hx_zero⟩ i w -
@@ -838,9 +834,8 @@ indexed by `X'`. The group `awayLattice` consists of the matrices in `neighbourL
 at `P` and its conjugate. `AwayLatticeQuotient` is its quotient by the matrices all of whose entries
 lie in the integral adeles `Ô E`. The order of this quotient divides the number of such matrices
 with entries in `Ô E ⧸ (β)`. -/
-lemma card_awayLatticeQuotient_dvd {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E}
-    {κ : PairIndex X X'' → 𝔸f E} [DecidableEq X] [DecidableEq X'']
-    (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) :
+lemma card_awayLatticeQuotient_dvd (hπ : IsSplitSquarefree P (N : E) π)
+    (hκ : IsScalingAtM N β δ κ) :
     Fintype.card (AwayLatticeQuotient X' hπ hκ) ∣
       Nat.card (PairIndex X X'' × X' → Ô E ⧸ Ideal.span {β}) := by
   -- Reduce the conjugate of `κ̄ x` modulo `β`. If it is `0`, then `x` is `β̄ κ` times an integral
@@ -869,15 +864,16 @@ lemma card_awayLatticeQuotient_dvd {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E}
 
 end AwayFromN
 
+variable [DecidableEq X] [DecidableEq X'']
+
 /-- Let the prime `N` be split as `P` and its conjugate, let `N = π π̄` with `π` a uniformiser on
 `P` and a unit elsewhere, and let `κ` be row factors that are `1` or `δ`, where `δ` is `1` above `N`
 (`IsScalingAtM`). Then every translation `n y` attached to residues `y` modulo `N` at `P` lies in
 `neighbourLattice`, the image of the standard lattice under `(γ κ) ⊗ 1` for
 `γ = neighbourMatrix X X'' P π`. -/
-lemma neighbourTranslation_mem_neighbourLattice {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E}
-    {κ : PairIndex X X'' → 𝔸f E} [DecidableEq X] [DecidableEq X''] [Fact N.Prime]
-    (hP : IsSplitLevel P N) (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ)
-    (y : X' → P → ZMod N) : neighbourTranslation X X'' y ∈ neighbourLattice X' hπ hκ := by
+lemma neighbourTranslation_mem_neighbourLattice [Fact N.Prime] (hP : IsSplitLevel P N)
+    (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) (y : X' → P → ZMod N) :
+    neighbourTranslation X X'' y ∈ neighbourLattice X' hπ hκ := by
   -- Write `-n y = γ x`; then `x` is integral at `star ⁻¹' P`.
   set γ := kroneckerOne X' (PairIndex X X'') (neighbourUnitary X X'' hπ)
   set x := γ⁻¹ • (-neighbourTranslation X X'' y)
@@ -899,8 +895,7 @@ unitary `γ` (`neighbourUnitary`, with matrix `neighbourMatrix X X'' P π`) act 
 `n y = neighbourTranslation X X'' y` has row `η ȳ / N` at `e` and `-ȳ / N` at `e''`, both
 supported at the places conjugate to `P`. If `z` is integral at `P`, then so is `γ z + n y`: at
 `P`, `γ` is integral and `n y` is `0`. -/
-lemma idem_mul_neighbour_add_translation_mem {π : (𝔸f E)ˣ} [DecidableEq X] [DecidableEq X'']
-    [Fact N.Prime] (hπ : IsSplitSquarefree P (N : E) π)
+lemma idem_mul_neighbour_add_translation_mem (hπ : IsSplitSquarefree P (N : E) π)
     {z : PairIndex X X'' × X' → 𝔸f E} (hz : ∀ i : PairIndex X X'' × X', idem P * z i ∈ Ô E)
     (y : X' → P → ZMod N) (i : PairIndex X X'' × X') :
     idem P * (kroneckerOne X' (PairIndex X X'') (neighbourUnitary X X'' hπ) • z +
@@ -924,9 +919,8 @@ lemma idem_mul_neighbour_add_translation_mem {π : (𝔸f E)ˣ} [DecidableEq X] 
 `N` the translations `n y` represent `neighbourLattice` modulo its integral points: for each element
 `x` there is exactly one family `y` of residues modulo `N` at `P` such that `x + n y` is integral at
 `P` and its conjugate, the places above `N`. -/
-lemma existsUnique_add_neighbourTranslation_mem {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E}
-    {κ : PairIndex X X'' → 𝔸f E} [DecidableEq X] [DecidableEq X''] [Fact N.Prime]
-    (hP : IsSplitLevel P N) (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ)
+lemma existsUnique_add_neighbourTranslation_mem [Fact N.Prime] (hP : IsSplitLevel P N)
+    (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ)
     {x : PairIndex X X'' × X' → 𝔸f E} (hx : x ∈ neighbourLattice X' hπ hκ) :
     ∃! y : X' → P → ZMod N, x + neighbourTranslation X X'' y ∈
       integralBox (PairIndex X X'' × X') (P : Set (FinPlace E)).conjClosure := by
@@ -953,11 +947,11 @@ lemma existsUnique_add_neighbourTranslation_mem {π : (𝔸f E)ˣ} {β : Ô E} {
       add_mem_cancel_left (idem_mul_neighbour_add_translation_mem hπ hz_idem y _)]
   exact ⟨y₀, (h_iff y₀).2 rfl, fun y hy ↦ ((h_iff y).1 hy).symm⟩
 
-omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X'] in
+omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X] [DecidableEq X'] [DecidableEq X''] in
 /-- Under `hπ`, the translations `n y = neighbourTranslation X X'' y` are supported above `N`:
 multiplication by the idempotent `idem` of `P` and its conjugate places fixes them. -/
-lemma idem_conjClosure_smul_neighbourTranslation {π : (𝔸f E)ˣ} [Fact N.Prime]
-    (hπ : IsSplitSquarefree P (N : E) π) (y : X' → P → ZMod N) :
+lemma idem_conjClosure_smul_neighbourTranslation (hπ : IsSplitSquarefree P (N : E) π)
+    (y : X' → P → ZMod N) :
     (idem (P : Set (FinPlace E)).conjClosure : 𝔸f E) • neighbourTranslation X X'' y =
       neighbourTranslation X X'' y := by
   rw [← star_idem_smul_neighbourTranslation, smul_smul,
@@ -966,21 +960,52 @@ lemma idem_conjClosure_smul_neighbourTranslation {π : (𝔸f E)ˣ} [Fact N.Prim
 
 /-- The representative `n y + t`, where `n y = neighbourTranslation X X'' y` is attached to residues
 `y` at `P` and `t` is the chosen representative of a class in `AwayLatticeQuotient`. -/
-def neighbourCosetRep {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E} {κ : PairIndex X X'' → 𝔸f E}
-    [DecidableEq X] [DecidableEq X'']
-    {hπ : IsSplitSquarefree P (N : E) π} {hκ : IsScalingAtM N β δ κ}
+def neighbourCosetRep {hπ : IsSplitSquarefree P (N : E) π} {hκ : IsScalingAtM N β δ κ}
     (a : (X' → P → ZMod N) × AwayLatticeQuotient X' hπ hκ) : PairIndex X X'' × X' → 𝔸f E :=
   neighbourTranslation X X'' a.1 + a.2.out.val
 
 /-- Let `N` be prime, `IsSplitLevel P N`, `IsSplitSquarefree P (N : E) π` and
 `IsScalingAtM N β δ κ`. Then `neighbourCosetRep a` lies in `neighbourLattice X' hπ hκ`, the image of
 the standard lattice under `latticeUnitary`. -/
-lemma neighbourCosetRep_mem_neighbourLattice {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E}
-    {κ : PairIndex X X'' → 𝔸f E} [DecidableEq X] [DecidableEq X''] [Fact N.Prime]
-    (hP : IsSplitLevel P N) (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ)
+lemma neighbourCosetRep_mem_neighbourLattice [Fact N.Prime] (hP : IsSplitLevel P N)
+    (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ)
     (a : (X' → P → ZMod N) × AwayLatticeQuotient X' hπ hκ) :
       neighbourCosetRep a ∈ neighbourLattice X' hπ hκ :=
   add_mem (neighbourTranslation_mem_neighbourLattice hP hπ hκ a.1) a.2.out.property.1
+
+/-- For a finite set `P` of places with `N = π π̄` split and squarefree (`IsSplitSquarefree`),
+let `z` be a matrix indexed by `PairIndex X X'' × X'`, let `y` be residues
+modulo `N` at `P` and `q` a class in `AwayLatticeQuotient`, with `κ` the factors scaling the rows
+at the places dividing `β` and `β̄`, each `1` or an adele `δ` of norm one that is `1` above `N`
+(`IsScalingAtM`), and let `e` be the idempotent of `P` and its conjugate places. Then
+`z - neighbourCosetRep (y, q)` is integral (`stdLattice`) if and only if the part above `N` of
+`neighbourTranslation X X'' y - z` is integral and `z - e • z` differs from a representative of
+`q` by an integral matrix. -/
+private lemma sub_neighbourCosetRep_mem_stdLattice_iff
+    (hπ : IsSplitSquarefree P (N : E) π) {hκ : IsScalingAtM N β δ κ}
+    (z : PairIndex X X'' × X' → 𝔸f E) (y : X' → P → ZMod N)
+    (q : AwayLatticeQuotient X' hπ hκ) :
+    let e : 𝔸f E := idem (P : Set (FinPlace E)).conjClosure
+    z - neighbourCosetRep (y, q) ∈ stdLattice E _ ↔
+      e • (-z + neighbourTranslation X X'' y) ∈ stdLattice E _ ∧
+        -q.out.val + (z - e • z) ∈ stdLattice E _ := by
+  intro e
+  have h_part : e • (z - neighbourCosetRep (y, q)) =
+      -(e • (-z + neighbourTranslation X X'' y)) := by
+    rw [neighbourCosetRep, smul_sub, smul_add, mem_vanishingAbove.1 q.out.property.2, smul_add,
+      smul_neg]
+    abel
+  have h_split : z - neighbourCosetRep (y, q) =
+      -(e • (-z + neighbourTranslation X X'' y)) + (-q.out.val + (z - e • z)) := by
+    rw [neighbourCosetRep, smul_add, smul_neg, idem_conjClosure_smul_neighbourTranslation hπ]
+    abel
+  refine ⟨fun h ↦ ?_, fun ⟨h_int, h_away⟩ ↦ ?_⟩
+  · have h_neg : -(e • (-z + neighbourTranslation X X'' y)) ∈ stdLattice E _ :=
+      by simpa only [← h_part] using smul_mem_stdLattice (idem_mem_Ô _) h
+    rw [h_split, add_mem_cancel_left h_neg] at h
+    exact ⟨neg_mem_iff.1 h_neg, h⟩
+  · rw [h_split]
+    exact add_mem (neg_mem h_int) h_away
 
 /-- Let the prime `N` be split as `P` and its conjugate, let `N = π π̄` with `π` a uniformiser on
 `P` and a unit elsewhere, and let `κ` be row factors that are `1` above `N` (`IsScalingAtM`). Then
@@ -989,9 +1014,8 @@ each `z` in `neighbourLattice` differs by a matrix with integral entries (`stdLa
 `N` at `P`, `q` is a class of lattice elements vanishing above `N` modulo integral ones, and
 `neighbourCosetRep (y, q)` is `neighbourTranslation X X'' y` plus the chosen representative of
 `q`. -/
-lemma existsUnique_sub_neighbourCosetRep_mem {π : (𝔸f E)ˣ} {β : Ô E} {δ : 𝔸f E}
-    {κ : PairIndex X X'' → 𝔸f E} [DecidableEq X] [DecidableEq X''] [Fact N.Prime]
-    (hP : IsSplitLevel P N) (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ)
+lemma existsUnique_sub_neighbourCosetRep_mem [Fact N.Prime] (hP : IsSplitLevel P N)
+    (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ)
     {z : PairIndex X X'' × X' → 𝔸f E} (hz : z ∈ neighbourLattice X' hπ hκ) :
     ∃! a : (X' → P → ZMod N) × AwayLatticeQuotient X' hπ hκ,
       z - neighbourCosetRep a ∈ stdLattice E (PairIndex X X'' × X') := by
@@ -1008,26 +1032,11 @@ lemma existsUnique_sub_neighbourCosetRep_mem {π : (𝔸f E)ˣ} {β : Ô E} {δ 
   have h_iff (y : X' → P → ZMod N) (q : AwayLatticeQuotient X' hπ hκ) :
       z - neighbourCosetRep (y, q) ∈ stdLattice E _ ↔
         e • (-z + neighbourTranslation X X'' y) ∈ stdLattice E _ ∧ q = z' := by
-    have h_part : e • (z - neighbourCosetRep (y, q)) =
-      -(e • (-z + neighbourTranslation X X'' y)) := by
-      rw [neighbourCosetRep, smul_sub, smul_add, mem_vanishingAbove.1 q.out.property.2, smul_add,
-        smul_neg]
-      abel
-    have h_split : z - neighbourCosetRep (y, q) =
-        -(e • (-z + neighbourTranslation X X'' y)) + (-q.out.val + (z - e • z)) := by
-      rw [neighbourCosetRep, smul_add, smul_neg, idem_conjClosure_smul_neighbourTranslation hπ]
-      abel
     have h_class : q = z' ↔ -q.out.val + (z - e • z) ∈ stdLattice E _ := by
       conv_lhs => rw [← q.out_eq', QuotientAddGroup.eq]
       rfl
     rw [h_class]
-    refine ⟨fun h ↦ ?_, fun ⟨h_int, h_away⟩ ↦ ?_⟩
-    · have h_neg : -(e • (-z + neighbourTranslation X X'' y)) ∈ stdLattice E _ :=
-        by simpa only [← h_part] using smul_mem_stdLattice (idem_mem_Ô _) h
-      rw [h_split, add_mem_cancel_left h_neg] at h
-      exact ⟨neg_mem_iff.1 h_neg, h⟩
-    · rw [h_split]
-      exact add_mem (neg_mem h_int) h_away
+    exact sub_neighbourCosetRep_mem_stdLattice_iff hπ z y q
   refine ⟨(y₀, z'), (h_iff _ _).2 ⟨hy₀, rfl⟩, fun ⟨y, q⟩ h ↦ ?_⟩
   obtain ⟨hy, hq⟩ := (h_iff y q).1 h
   exact Prod.ext (hy₀_unique y hy) hq

@@ -267,8 +267,8 @@ values and the columns `a` of sign `c` with `o a < i`. Then `Q` is nonzero and i
 holomorphic (`holomorphicData`), for the character weights `γ` and `w`, of weight `staircaseWeight`:
 at each column the vacuum weight shifted by `-w τ`, minus the sign times the number of these minors
 that contain the column. -/
-lemma letterPoly_highestVector_mem_holomorphicData (hO : IsPosFirstOrder s O) {E : Type} [Field E]
-    [CMType E] {o : n → ℕ} {l : n → ℤ}
+lemma letterPoly_highestVector_mem_holomorphicData (hO : IsPosFirstOrder s O) {o : n → ℕ}
+    {l : n → ℤ}
     (hl : ∀ a b : n, s a = s b → O a < O b → l a < l b) (hl_inj : l.Injective)
     (ho_count : ∀ a : n, o a = #{b : n | s b = s a ∧ s a * l a < s a * l b}) (c : ℤˣ)
     {κ : InfinitePlace E → ℕ → ℕ} {γ w : InfinitePlace E → ℤ}
@@ -309,8 +309,8 @@ prime divisor and let `card n'` exceed twice `card n`. If `ψ` is rapidly decrea
 its lift by the datum (`modDatum`) of `Q₀` and of the indicator of the matrix of `e : n ↪ n'` modulo
 `𝔪` vanishes, then `realConv (holMinorsPi s u) ψ`, the convolution of `ψ` with it over the real
 points, vanishes. -/
-lemma realConv_holMinorsPi_eq_zero_of_lift_eq_zero (ho : IsPosFirstOrder s O) {E : Type} [Field E]
-    [CMType E] [WeilData E] {𝔪 : Modulus E} {N : 𝓞 E}
+lemma realConv_holMinorsPi_eq_zero_of_lift_eq_zero (ho : IsPosFirstOrder s O) [WeilData E]
+    {𝔪 : Modulus E} {N : 𝓞 E}
     (hN : 𝔪.ideal = Ideal.span {N}) (h𝔪 : Nonempty 𝔪.places) (S : Space E n s) {c b : AutChar E}
     {γ' γ : InfinitePlace E → ℤ} {u : InfinitePlace E → n → ℤ} (hb : b.HasWeight γ 1)
     (h_dom : ∀ w : InfinitePlace E, IsKDominant s O (u w)) (h_int : Integrable (holMinorsPi s u))
@@ -357,8 +357,8 @@ points of that group. If, at each class `p`, the theta lift of `ψ` by each `Q p
 indicator of the matrix of the inclusion `e` modulo `𝔪` (the datum `modDatum`: the Fock vector
 paired by `integrated` with the Schrödinger operator of that indicator on the vacuum), vanishes,
 then the lift by `Q₀` vanishes everywhere. -/
-lemma lift_modDatum_eq_zero_of_mem_span {E : Type} [Field E] [CMType E] [WeilData E]
-    {𝔪 : Modulus E} {N : 𝓞 E} (hN : 𝔪.ideal = Ideal.span {N}) (S : Space E n s)
+lemma lift_modDatum_eq_zero_of_mem_span [WeilData E] {𝔪 : Modulus E} {N : 𝓞 E}
+    (hN : 𝔪.ideal = Ideal.span {N}) (S : Space E n s)
     {c b : AutChar E} {γ' : InfinitePlace E → ℤ} (hc : c.HasWeight γ' 1) (e : n ↪ n')
     {Q₀ : MvPolynomial (InfinitePlace E × n' × n) ℂ} {ι : Type*}
     (Q : StdClasses (principalLevel n' N) → ι → MvPolynomial (InfinitePlace E × n' × n) ℂ)
@@ -416,8 +416,8 @@ by the real points of that group. Then for each point `x` there are constants `a
 `a (p, i)` times the integral of `ψ` against the theta kernel `modKernelStdSpace` at the class `p`
 (the kernel of the lift by `pairThetaKer S (stdSpace E n') c b` with the datum `modDatum`), taken
 with polynomial `Q p i` and, modulo `𝔪`, the indicator of the matrix of the inclusion `e`. -/
-lemma reproducing_formula_modKernel (ho : IsPosFirstOrder s O) {E : Type} [Field E] [CMType E]
-    [WeilData E] {𝔪 : Modulus E} {N : 𝓞 E} [Fact (N ≠ 0)]
+lemma reproducing_formula_modKernel (ho : IsPosFirstOrder s O) [WeilData E]
+    {𝔪 : Modulus E} {N : 𝓞 E} [Fact (N ≠ 0)]
     (hN : 𝔪.ideal = Ideal.span {N}) (h𝔪 : Nonempty 𝔪.places) (S : Space E n s) {c b : AutChar E}
     {γ' γ : InfinitePlace E → ℤ} {u : InfinitePlace E → n → ℤ} (hc : c.HasWeight γ' 1)
     (hb : b.HasWeight γ 1) (h_dom : ∀ w : InfinitePlace E, IsKDominant s O (u w))

@@ -1,6 +1,7 @@
 module
 
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 public import Lib.CM.GoodReduction
 import Lib.CM.Sigma.ThetaSections
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -70,12 +71,16 @@ lemma six_mul_sumInvPow_t (C : CMLattice d) : 6 * C.sumInvPow C.t 4 = 2 := by
 
 variable [PrimeSevenModEight d]
 
+section LatticeScaling
+
+variable {c : ℂ} (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C.Λ)
+include h_mem
+
 /-- Let `d` be a prime `≡ 7 mod 8` and let `C`, `D` be CM lattices for `ℚ(√-d)`. If multiplication
 by `c` maps the lattice `C.Λ` onto `D.Λ`, then it takes the marked point `C.t` of order two to
 `D.t` modulo `D.Λ`: the marked point is the only point of order two that neither
 `ω = quadGen d = (1 + √-d) / 2` nor `ω̄` multiplies into the lattice. -/
-lemma mul_t_sub_t_mem {c : ℂ} (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C.Λ) :
-    c * C.t - D.t ∈ D.Λ := by
+lemma mul_t_sub_t_mem : c * C.t - D.t ∈ D.Λ := by
   have h_two : c * C.t + c * C.t ∈ D.Λ := by simpa [← mul_add, h_mem] using C.two_t_mem
   have h_mul {a : ℂ} (ha : a = quadGen d ∨ a = conj (quadGen d)) (hat : a * C.t ∉ C.Λ) :
       a * (c * C.t - D.t) ∈ D.Λ :=
@@ -85,17 +90,19 @@ lemma mul_t_sub_t_mem {c : ℂ} (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C
   -- Conclude with `ω + ω̄ = 1`.
   simpa [← add_mul, conj_quadGen] using add_mem (h_mul (.inl rfl) hω) (h_mul (.inr rfl) hω_conj)
 
-/-- Let `d` be a prime `≡ 7 mod 8`. If multiplication by `c ≠ 0` maps the lattice `C.Λ` of one CM
+/-- Let `d` be a prime `≡ 7 mod 8`. If multiplication by `c` maps the lattice `C.Λ` of one CM
 lattice onto the lattice `D.Λ` of another, then `c` is a fourth root of unity, as both are scaled
 so that `℘''(t) = 2` at their marked points `t` of order two. -/
-lemma pow_four_eq_one_of_mul_mem_iff {c : ℂ} (hc : c ≠ 0)
-    (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C.Λ) : c ^ 4 = 1 := by
+lemma pow_four_eq_one_of_mul_mem_iff : c ^ 4 = 1 := by
+  have hc : c ≠ 0 := fun h ↦ C.t_notMem ((h_mem C.t).1 (by simp [h]))
   have h_scale : D.sumInvPow D.t 4 = C.sumInvPow C.t 4 / c ^ 4 :=
     sumInvPow_of_mul_mem_iff 4 hc h_mem (mul_t_sub_t_mem h_mem)
   rw [eq_div_iff (pow_ne_zero 4 hc)] at h_scale
   have hC : 6 * C.sumInvPow C.t 4 = 2 := C.six_mul_sumInvPow_t
   have hD : 6 * D.sumInvPow D.t 4 = 2 := D.six_mul_sumInvPow_t
   linear_combination 3 * h_scale + (hC - c ^ 4 * hD) / 2
+
+end LatticeScaling
 
 /-- If `C` and `D` lie in the same ideal class `𝒞` (their lattices are complex multiples of ideals
 in `𝒞`), then the lattice of `C` is `c` times that of `D` for a fourth root of unity `c`. -/
@@ -109,7 +116,7 @@ lemma IsInClass.exists_pow_four_eq_one_and_eq_scaledIdeal_mul {𝒞 : ClassGroup
     change c * x ∈ C.latticeModule ↔ x ∈ D.latticeModule
     rw [hc, hv, ← map_mul, Prod.mk_mul_mk, one_mul]
     simp only [QuadField.mem_scaledIdeal, Units.val_mul, mul_assoc, Units.mul_right_inj]
-  exact ⟨c, Units.ext (by simpa using pow_four_eq_one_of_mul_mem_iff c.ne_zero h_mem), hc⟩
+  exact ⟨c, Units.ext (by simpa using pow_four_eq_one_of_mul_mem_iff h_mem), hc⟩
 
 /-- For a prime `d ≡ 7 mod 8`, only finitely many `𝓞_K`-submodules of `ℂ` are the lattice
 `C.latticeModule` of a CM lattice `C` for `K = ℚ(√-d)`. -/
@@ -117,8 +124,7 @@ lemma finite_range_latticeModule :
     (Set.range fun C : CMLattice d ↦ C.latticeModule).Finite := by
   -- Take a representative CM lattice `B 𝒞` in each ideal class `𝒞`; every CM lattice
   -- is a 4th root of unity times one of these.
-  obtain ⟨C₀, -⟩ := QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal (d := d) 1
-  obtain ⟨B, hB, -⟩ := C₀.exists_forall_isInClass
+  choose B hB using exists_isInClass (d := d)
   refine (Set.finite_range fun p : rootsOfUnity 4 ℂ × ClassGroup (𝓞 (QuadField d)) ↦
     QuadField.scaledIdeal d (p.1.val, 1) * (B p.2).latticeModule).subset ?_
   rintro _ ⟨C, rfl⟩
@@ -137,17 +143,11 @@ lemma area_eq_of_latticeModule_eq (h : C.latticeModule = D.latticeModule) : C.ar
 lemma theta_eq_of_latticeModule_eq (h : C.latticeModule = D.latticeModule) : C.θ = D.θ := by
   -- Both are sections of degree one for `C`, which form a line, and both have value `1` at `0`.
   have h_isog : C.IsIsogeny D.periodPair 1 1 :=
-    ⟨fun x hx ↦ show 1 * x ∈ D.latticeModule by rwa [one_mul, ← h],
+    ⟨fun x _ ↦ show 1 * x ∈ D.latticeModule by rwa [one_mul, ← h],
       by simp [area_eq_of_latticeModule_eq h]⟩
   have hD : D.θ ∈ C.sections 1 := by
     simpa only [one_mul] using C.comp_mul_mem_sections h_isog D.theta_mem
-  have hθ_ne : C.θ ≠ 0 := Function.ne_iff.2 ⟨0, by simp [theta_zero]⟩
-  have h_rank : Module.finrank ℂ (C.sections 1) = 1 := IsAppellHumbert.finrank_thetaSpace_nsmul
-  have h_span : C.sections 1 = ℂ ∙ C.θ :=
-    eq_span_singleton_of_mem_of_finrank_eq_one h_rank C.theta_mem hθ_ne
-  obtain ⟨c, hc⟩ : ∃ c : ℂ, c • C.θ = D.θ := Submodule.mem_span_singleton.1 (h_span.le hD)
-  have hc_one : c = 1 := by simpa [theta_zero] using congrFun hc 0
-  simpa [hc_one] using hc
+  simpa only [D.theta_zero, one_smul] using (C.eq_smul_theta_of_mem_sections_one hD).symm
 
 variable (d) in
 /-- For a prime `d ≡ 7 mod 8`, the values `(T_u θ)(0) = exp(-π |u|² / (2 A)) θ(u)` are bounded

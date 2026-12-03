@@ -62,12 +62,9 @@ variable {F : PlaceData ι T (m + 1)} {x y : T.G} (Z : F.IntermediateGroup)
 
 namespace IntegralPlace.IsLargeLatticeData
 
-variable [h : IsLargeLatticeData F]
-
 variable {j K : ℕ} (r t : ℕ) {p q : ℕ → Aˣ} {ξ : Aˣ} {Γ : Gauge F} (hj : j ≤ 𝔰.ϱ)
   (hr : r + 10 ^ 8 * 𝔰.n ^ 4 ≤ 𝔰.k) (ht : t + 10 ^ 10 * 𝔰.n ^ 4 ≤ 𝔰.k)
 
-omit h in
 /-- The shell of an ideal `J` of `R = P.integers`: the positions `x` for which `J` is the set of the
 common denominators in `R` of the entries of `(x - 1) / g`, where `g = F.levelUnit`. -/
 def _root_.New.Floors.PlaceData.idealShell (F : PlaceData ι T (m + 1)) (J : Ideal P.integers) :
@@ -77,7 +74,6 @@ def _root_.New.Floors.PlaceData.idealShell (F : PlaceData ι T (m + 1)) (J : Ide
       ∀ i k : 𝔰.BesselIndex, ε * (F.levelUnit⁻¹.val • (x.val.val - 1)) i k ∈ integers} =
     integers.subtype '' J}
 
-omit h in
 /-- For `x` in the group `T.G` and `g = F.levelUnit`, the common denominators in `R = P.integers` of
 the entries of `(x - 1) / g` form a principal ideal `J = c R`, where `c ∈ R` is a unit of `A`, and
 `J` has finite index `(modulus c)⁻¹`. -/
@@ -115,7 +111,6 @@ theorem exists_denominator_ideal (x : T.G) :
   rw [hJ, inv_inv]
   exact Set.ext h_den
 
-omit h in
 /-- If the shell `F.idealShell J` has a point `x`, then `J = c R` for a unit `c` of `A` that lies in
 `R = P.integers`, and the index of `J` is `(modulus c)⁻¹`. -/
 theorem exists_generator_of_mem_idealShell {J : Ideal P.integers} {x : T.G}
@@ -183,7 +178,6 @@ theorem exists_gauge_idealShell_subset {F : PlaceData ι T (m + 1)} [h : IsLarge
   · grw [h_card, ← Γ.two_le_loss]
     simp [div_eq_mul_inv, sq, ENNReal.mul_inv]
 
-omit h in
 /-- The dyadic shell of height `2 ^ t`: the positions for which `2 ^ t` is the least of `1, 2, 4, …`
 that bounds the index of the ideal of the common denominators of the entries of `(x - 1) / g`. -/
 def _root_.New.Floors.PlaceData.dyadicShell (F : PlaceData ι T (m + 1)) (t : ℕ) : Set T.G :=
@@ -196,6 +190,57 @@ theorem two_pow_clog_le_two_mul {N : ℕ} (hN : N ≠ 0) : 2 ^ Nat.clog 2 N ≤ 
   · have h_pred : 2 ^ (Nat.clog 2 N).pred < N := Nat.pow_pred_clog_lt_self 2 h_one
     rw [← Nat.succ_pred_eq_of_pos (Nat.clog_pos one_lt_two h_one), pow_succ']
     omega
+
+variable [h : IsLargeLatticeData F]
+
+variable (Γ) in
+/-- Let `F` be a large lattice datum and `Γ` a gauge. Then the dyadic shell `F.dyadicShell t` lies
+in the union of `Γ'.positionsOfSize` over at most `2 (2 ^ t) ^ (9 n)` gauges `Γ'`, each with
+`Γ'.loss ≤ Γ.loss (2 ^ t)²`. -/
+private theorem exists_cover_dyadicShell :
+    ∃ 𝒢 : Finset (Gauge F), (#𝒢 : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ (9 * 𝔰.n) ∧
+      F.dyadicShell t ⊆ ⋃ Γ' ∈ 𝒢, Γ'.positionsOfSize ∧
+      ∀ Γ' ∈ 𝒢, Γ'.loss ≤ Γ.loss * (2 ^ t) ^ 2 := by
+  classical
+  have h_one_le : (1 : ℝ≥0∞) ≤ 2 ^ t := one_le_pow₀ one_le_two
+  -- Take one gauge `G J` for each of the finitely many ideals of index at most `2 ^ t`.
+  obtain ⟨h_zeta, hm : m < 9 * 𝔰.n, -⟩ := h.zeta_le_and_le_card
+  -- As `idealZeta P.integers m ≤ 2`, at most `2 (2 ^ t) ^ m` ideals have index at most `2 ^ t`.
+  have h_zeta_two : idealZeta P.integers m ≤ 2 := le_two_of_pow_le_ofReal h_zeta
+  have h_ne_zero : ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≠ 0 := by simp
+  obtain ⟨h_finite, h_card⟩ :
+      ∃ h_finite : {J : {J : Ideal P.integers // J.cardQuot ≠ 0} |
+          ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≤ (J.val.cardQuot : ℝ≥0∞)⁻¹ ^ m}.Finite,
+        (#h_finite.toFinset : ℝ≥0∞) ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m :=
+    ENNReal.finset_card_const_le_le_of_tsum_le ofNat_ne_top h_zeta_two h_ne_zero
+  have h_gauge (J : {J : Ideal P.integers // J.cardQuot ≠ 0}) :
+      ∃ Γ' : Gauge F, F.idealShell J.val ⊆ Γ'.positionsOfSize ∧
+        Γ'.loss ≤ Γ.loss * J.val.cardQuot ^ 2 :=
+    exists_gauge_idealShell_subset Γ J.prop
+  choose G hG_subset hG_scale using h_gauge
+  let S : Finset {J : Ideal P.integers // J.cardQuot ≠ 0} :=
+    {J ∈ h_finite.toFinset | J.val.cardQuot ≤ 2 ^ t}
+  have hS_card : (#S : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ m :=
+    calc (#S : ℝ≥0∞) ≤ #h_finite.toFinset := Nat.cast_le.2 (card_filter_le _ _)
+      _ ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m := h_card
+      _ = 2 * (2 ^ t) ^ m := by rw [div_eq_mul_inv, ← ENNReal.inv_pow, inv_inv]
+  have hS_cover : F.dyadicShell t ⊆ ⋃ Γ' ∈ S.image G, Γ'.positionsOfSize := by
+    intro x hx
+    obtain ⟨J, ⟨hJ, rfl⟩, hxJ⟩ := Set.mem_iUnion₂.1 hx
+    have h_le : J.cardQuot ≤ 2 ^ Nat.clog 2 J.cardQuot := Nat.le_pow_clog one_lt_two _
+    have h_mem : (⟨J, hJ⟩ : {J : Ideal P.integers // J.cardQuot ≠ 0}) ∈ h_finite.toFinset := by
+      rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+      gcongr
+      exact_mod_cast h_le
+    exact Set.mem_biUnion (mem_image_of_mem G (mem_filter.2 ⟨h_mem, h_le⟩))
+      (hG_subset ⟨J, hJ⟩ hxJ)
+  have hS_scale (Γ' : Gauge F) (hΓ' : Γ' ∈ S.image G) : Γ'.loss ≤ Γ.loss * (2 ^ t) ^ 2 := by
+    obtain ⟨J, hJ, rfl⟩ := mem_image.1 hΓ'
+    have h_le : (J.val.cardQuot : ℝ≥0∞) ≤ 2 ^ t := by exact_mod_cast (mem_filter.1 hJ).2
+    grw [hG_scale J, h_le]
+  have h_few : (#(S.image G) : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ (9 * 𝔰.n) := by
+    grw [card_image_le, hS_card, pow_le_pow_right₀ h_one_le hm.le]
+  exact ⟨S.image G, h_few, hS_cover, hS_scale⟩
 
 /-- Let `F` be a large lattice datum with level unit `g = F.levelUnit`, let `Γ = h.gauge α` be the
 gauge of scale `α`, let `p`, `q` be heads of length `j` for `Γ`, and let `g⁻¹` have size 1
@@ -210,46 +255,8 @@ theorem isShell_dyadicShell {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGrou
     Γ.IsShell j p q Z.besselVector (F.dyadicShell t) (2 ^ t) := by
   classical
   have h_one_le : (1 : ℝ≥0∞) ≤ 2 ^ t := one_le_pow₀ one_le_two
-  refine ⟨h_one_le, by finiteness, ?few_gauges, fun x hx σ hσ_lt hσ ↦ ?deep_vector⟩
-  case few_gauges =>
-    -- Take one gauge `G J` for each of the finitely many ideals of index at most `2 ^ t`.
-    obtain ⟨h_zeta, hm : m < 9 * 𝔰.n, -⟩ := h.zeta_le_and_le_card
-    -- As `idealZeta P.integers m ≤ 2`, at most `2 (2 ^ t) ^ m` ideals have index at most `2 ^ t`.
-    have h_zeta_two : idealZeta P.integers m ≤ 2 := le_two_of_pow_le_ofReal h_zeta
-    have h_ne_zero : ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≠ 0 := by simp
-    obtain ⟨h_finite, h_card⟩ :
-        ∃ h_finite : {J : {J : Ideal P.integers // J.cardQuot ≠ 0} |
-            ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≤ (J.val.cardQuot : ℝ≥0∞)⁻¹ ^ m}.Finite,
-          (#h_finite.toFinset : ℝ≥0∞) ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m :=
-      ENNReal.finset_card_const_le_le_of_tsum_le ofNat_ne_top h_zeta_two h_ne_zero
-    have h_gauge (J : {J : Ideal P.integers // J.cardQuot ≠ 0}) :
-        ∃ Γ' : Gauge F, F.idealShell J.val ⊆ Γ'.positionsOfSize ∧
-          Γ'.loss ≤ Γ.loss * J.val.cardQuot ^ 2 :=
-      exists_gauge_idealShell_subset Γ J.prop
-    choose G hG_subset hG_scale using h_gauge
-    let S : Finset {J : Ideal P.integers // J.cardQuot ≠ 0} :=
-      {J ∈ h_finite.toFinset | J.val.cardQuot ≤ 2 ^ t}
-    have hS_card : (#S : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ m :=
-      calc (#S : ℝ≥0∞) ≤ #h_finite.toFinset := Nat.cast_le.2 (card_filter_le _ _)
-        _ ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m := h_card
-        _ = 2 * (2 ^ t) ^ m := by rw [div_eq_mul_inv, ← ENNReal.inv_pow, inv_inv]
-    have hS_cover : F.dyadicShell t ⊆ ⋃ Γ' ∈ S.image G, Γ'.positionsOfSize := by
-      intro x hx
-      obtain ⟨J, ⟨hJ, rfl⟩, hxJ⟩ := Set.mem_iUnion₂.1 hx
-      have h_le : J.cardQuot ≤ 2 ^ Nat.clog 2 J.cardQuot := Nat.le_pow_clog one_lt_two _
-      have h_mem : (⟨J, hJ⟩ : {J : Ideal P.integers // J.cardQuot ≠ 0}) ∈ h_finite.toFinset := by
-        rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-        gcongr
-        exact_mod_cast h_le
-      exact Set.mem_biUnion (mem_image_of_mem G (mem_filter.2 ⟨h_mem, h_le⟩))
-        (hG_subset ⟨J, hJ⟩ hxJ)
-    have hS_scale (Γ' : Gauge F) (hΓ' : Γ' ∈ S.image G) : Γ'.loss ≤ Γ.loss * (2 ^ t) ^ 2 := by
-      obtain ⟨J, hJ, rfl⟩ := mem_image.1 hΓ'
-      have h_le : (J.val.cardQuot : ℝ≥0∞) ≤ 2 ^ t := by exact_mod_cast (mem_filter.1 hJ).2
-      grw [hG_scale J, h_le]
-    have h_few : (#(S.image G) : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ (9 * 𝔰.n) := by
-      grw [card_image_le, hS_card, pow_le_pow_right₀ h_one_le hm.le]
-    exact ⟨S.image G, h_few, hS_cover, hS_scale⟩
+  refine ⟨h_one_le, by finiteness, exists_cover_dyadicShell t Γ,
+    fun x hx σ hσ_lt hσ ↦ ?deep_vector⟩
   case deep_vector =>
     -- The index of the ideal is at least half the height; one factor `Γ.loss ≥ 2` pays for this.
     obtain ⟨J, ⟨hJ, rfl⟩, hxJ⟩ := Set.mem_iUnion₂.1 hx

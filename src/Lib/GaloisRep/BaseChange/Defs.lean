@@ -75,7 +75,7 @@ such that, for each natural number `M ≠ 0`, `M` divides `x N - L` for all `N` 
 hyperfilter (a fixed ultrafilter on `ℕ` that contains the cofinite sets). For the topology given by
 the ideals `(M)`, existence of `L` is a form of compactness and uniqueness says that only `0` is
 divisible by every `M ≠ 0`. -/
-def IsProfiniteRing (R : Type*) [CommRing R] : Prop :=
+def IsProfiniteRing (R : Type*) [Ring R] : Prop :=
   ∀ x : ℕ → R, ∃! L : R, ∀ M ≠ (0 : ℕ), ∀ᶠ N : ℕ in Filter.hyperfilter ℕ, Nat.cast M ∣ x N - L
 
 /-- The endomorphism of the unitary group `{g : gᴴ g = 1}` over `R` given by applying entrywise a
@@ -232,10 +232,9 @@ section BaseChangePoints
 
 open Nat Function NumberField
 
-variable {E E' : Type*} [Field E] [NumberField E] [Field E'] [NumberField E']
-  [IsCMField E'] [Algebra E E'] {n : Type*} [Fintype n] [DecidableEq n] (σ : Gal(E'/E))
+variable {E E' : Type*} [Field E] [Field E']
+  [Algebra E E'] {n : Type*} [Fintype n] [DecidableEq n] (σ : Gal(E'/E))
 
-omit [NumberField E] [NumberField E'] [IsCMField E'] in
 /-- Moving a finite place `u` of `E'` by `σ ∈ Gal(E'/E)` does not change the place of `E`
 below it. -/
 @[simp]
@@ -245,7 +244,8 @@ lemma below_comap (u : FinPlace E') : (u.comap σ : FinPlace E').below E = u.bel
   change u.comap ((σ : E' →+* E').comp (algebraMap E E')) = u.comap (algebraMap E E')
   exact congrArg u.comap σ.toAlgHom.comp_algebraMap
 
-omit [IsCMField E'] in
+variable [NumberField E] [NumberField E']
+
 /-- In a Galois extension `E'/E` of prime degree `q = Module.finrank E E'`, the powers `σ ^ i`,
 `0 ≤ i < q`, of any `σ ≠ 1` are the elements of the Galois group, each once. -/
 lemma bijective_pow_of_ne_one_of_prime_finrank [IsGalois E E']
@@ -259,6 +259,8 @@ lemma bijective_pow_of_ne_one_of_prime_finrank [IsGalois E E']
   refine (Nat.bijective_iff_injective_and_card _).mpr ⟨fun i j h_pow_eq ↦ ?_, ?_⟩
   · exact Fin.ext (pow_injOn_Iio_orderOf (by simp [h_order]) (by simp [h_order]) h_pow_eq)
   · rw [h_card, Nat.card_fin]
+
+variable [IsCMField E']
 
 /-- The homomorphism from the finite adelic unitary group over E to the one over E' induced by
 the inclusion of finite adeles. -/

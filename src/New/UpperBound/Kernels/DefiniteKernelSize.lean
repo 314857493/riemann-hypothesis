@@ -3,6 +3,8 @@ module
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Data.Rat.Cast.OfScientific
 public import New.OneLift.ComparisonOperator.DeterminantProducts
+public import Lib.Weil.DualPair.KernelLaws
+import New.Reduction.Data.LevelAndTwists
 public import New.UpperBound.Kernels.JetConjugatesAndBounds
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.GLn.SchurModule.SchurNorm
@@ -142,8 +144,8 @@ lemma modKernelScale_ne_zero {P : Parameters} (D : Data P) (d : ℕ) :
 /-- Let `Q` be homogeneous of degree `d`. Take `s` times the datum (`vacuumDatum`) that is `Ψ` at
 the places dividing `𝔪` and elsewhere the vacuum, and translate it (`pairWeil`) by the adelic points
 `(1, g)`, `(1, h)` with trivial real parts and finite parts `g`, `h`. The pairing `Q(∂) F (0)`
-(`jet`) of `Q` with the Taylor series `F` of its theta function at scale `t` is `s * t ^ d` times
-the theta kernel `modKernelStdSpace`. -/
+(`jetPairing`) of `Q` with the Taylor series `F` of its theta function at scale `t` is `s * t ^ d`
+times the theta kernel `modKernelStdSpace`. -/
 lemma jet_jetSeries_pairWeil_vacuumDatum {P : Parameters} {D : Data P} {d : ℕ} {a b : AutChar D.E}
     {𝔪 : Modulus D.E} {Ψ : Matrix N L 𝔪.ResidueRing → ℂ}
     {Q : MvPolynomial (InfinitePlace D.E × N × L) ℂ} (hQ : Q.IsHomogeneous d) (g : Gf D.E L)
@@ -197,29 +199,32 @@ lemma norm_modKernelScale_mul_modKernelStdSpace_le_one {P : Parameters} {D : Dat
   rw [← jet_eq, ← hQ₀]
   exact norm_jet_jetSeries_le_one (by simp [δ, ne]) (pairWeil_mem_standardData ha hb h_std hg hh) _
 
-/-- Growth of a homogeneous polynomial `Q` of degree `d` under an automorphism `σ` of `ℂ`: a bound
-`B` for `‖σ (Q z)‖` on the polydisc `‖σ (z i)‖ ≤ ρ` gives the bound `B * t ^ d` on the polydisc
-`‖σ (z i)‖ ≤ t * ρ`. -/
-lemma norm_map_eval_le_of_isHomogeneous {ι : Type*} {Q : MvPolynomial ι ℂ} {d : ℕ}
-    (hQ : Q.IsHomogeneous d) (σ : ℂ ≃+* ℂ) {ρ B : ℝ}
-    (hB : ∀ z : ι → ℂ, (∀ i : ι, ‖σ (z i)‖ ≤ ρ) → ‖σ (Q.eval z)‖ ≤ B) {t : ℝ} (ht : 0 < t)
-    {z : ι → ℂ} (hz : ∀ i : ι, ‖σ (z i)‖ ≤ t * ρ) :
+/-- Growth of a homogeneous polynomial `Q` of degree `d` under a ring equivalence `σ` from a
+commutative semiring `𝕜'` to `𝕜` (`ℝ` or `ℂ`): a bound `B` for `‖σ (Q z)‖` on the polydisc
+`‖σ (z i)‖ ≤ ρ` gives the bound `B * t ^ d` on the polydisc `‖σ (z i)‖ ≤ t * ρ`. -/
+lemma norm_map_eval_le_of_isHomogeneous {𝕜' 𝕜 ι : Type*} [CommSemiring 𝕜'] [RCLike 𝕜]
+    {Q : MvPolynomial ι 𝕜'} {d : ℕ} (hQ : Q.IsHomogeneous d) (σ : 𝕜' ≃+* 𝕜) {ρ B : ℝ}
+    (hB : ∀ z : ι → 𝕜', (∀ i : ι, ‖σ (z i)‖ ≤ ρ) → ‖σ (Q.eval z)‖ ≤ B) {t : ℝ} (ht : 0 < t)
+    {z : ι → 𝕜'} (hz : ∀ i : ι, ‖σ (z i)‖ ≤ t * ρ) :
     ‖σ (Q.eval z)‖ ≤ B * t ^ d := by
   -- Scale `z` by `u = σ⁻¹ (t⁻¹)`: this divides `σ z` by `t` and `σ (Q z)` by `t ^ d`.
-  let u : ℂ := σ.symm (t : ℂ)⁻¹
+  let u : 𝕜' := σ.symm (t : 𝕜)⁻¹
   have h_eval : Q.eval (fun i ↦ u * z i) = u ^ d * Q.eval z := hQ.eval_smul u z
   have h_scaled : ‖σ (Q.eval fun i ↦ u * z i)‖ ≤ B :=
     hB _ fun i ↦ by simpa [u, abs_of_pos ht, inv_mul_le_iff₀ ht] using hz i
   rw [h_eval] at h_scaled
   simpa [u, abs_of_pos ht, inv_mul_le_iff₀ (pow_pos ht d), mul_comm B] using h_scaled
 
+section ConjugateBounds
+
+variable {P : Parameters} {D : Data P} {d : ℕ}
+
 /-- Let `M = D.M` be the principal level of the data `D` and `d ≤ M`. For every automorphism `σ` of
 `ℂ`, the number `‖σ (M ^ 2 * P.d)‖ ^ 2 / Ω` times `2 * d + 2` is at most `(M ^ 4) ^ 2`. Here `P.d`
 is the prime with `K = ℚ(√-P.d)`, and `Ω = P.bigOmega D.towerExp` is
 `exp (γ - Re L'/L(1, χ_K)) * 2π` divided by the root discriminant of the field `D.E` (`γ` is Euler's
 constant). -/
-lemma norm_map_sq_div_bigOmega_mul_le {P : Parameters} {D : Data P} {d : ℕ} (hd : d ≤ D.M)
-    (σ : ℂ ≃+* ℂ) :
+lemma norm_map_sq_div_bigOmega_mul_le (hd : d ≤ D.M) (σ : ℂ ≃+* ℂ) :
     ‖σ (D.M ^ 2 * P.d)‖ ^ 2 / P.bigOmega D.towerExp * (2 * d + 2) ≤ (D.M ^ 4) ^ 2 := by
   have hΩ : 0 < P.bigOmega D.towerExp := bigOmega_pos
   -- `σ` fixes the natural numbers, and the claim follows from the sizes of the logarithms.
@@ -233,8 +238,8 @@ whenever all `‖σ (z i)‖ ≤ M ^ 4`. Put `T = ‖σ (M ^ 2 * P.d)‖ ^ 2 / �
 `Ω = P.bigOmega D.towerExp` is `exp (γ - Re L'/L(1, χ_K)) * 2π` divided by the root discriminant
 of `D.E` (`γ` is Euler's constant). Then `HasConjugateGrowth σ Q T d 0 B` holds: for all `z` and
 real `R` with `∑ ‖σ (z i)‖ ^ 2 ≤ T * (2 * d + 2) * R`, we have `‖σ (Q z)‖ ≤ B * exp (0 + d * R)`. -/
-lemma hasConjugateGrowth_of_isHomogeneous {P : Parameters} {D : Data P} {d : ℕ} {ι : Type*}
-    [Fintype ι] {Q : MvPolynomial ι ℂ} (hd : d ≤ D.M) (hQ : Q.IsHomogeneous d) (σ : ℂ ≃+* ℂ) {B : ℝ}
+lemma hasConjugateGrowth_of_isHomogeneous {ι : Type*} [Fintype ι] {Q : MvPolynomial ι ℂ}
+    (hd : d ≤ D.M) (hQ : Q.IsHomogeneous d) (σ : ℂ ≃+* ℂ) {B : ℝ}
     (hB : ∀ z : ι → ℂ, (∀ i : ι, ‖σ (z i)‖ ≤ D.M ^ 4) → ‖σ (Q.eval z)‖ ≤ B) :
     HasConjugateGrowth σ Q (‖σ (D.M ^ 2 * P.d)‖ ^ 2 / P.bigOmega D.towerExp) d 0 B := by
   -- The hypothesis on `z` puts `σ z` in the polydisc of radius `exp R * M ^ 4`.
@@ -260,8 +265,8 @@ data `D` for the parameters `P` fix a cut-off `D.x₁` (a large integer), a rank
 `D.gap = 2 * D.r ^ 8` elements, let `d ≤ D.M`, and let the ideal `𝔪` of `𝓞 D.E` contain `D.M ^ 2`.
 The three factors are the cleared denominator, the number of matrices over
 `𝔪.ResidueRing = 𝓞 D.E / 𝔪`, and the exponential in `Parameters.jetSizeBound`. -/
-lemma M_pow_mul_card_mul_exp_le {P : Parameters} {D : Data P} {d : ℕ} {𝔪 : Modulus D.E}
-    (hL : card L ≤ D.gap) (hN : card N ≤ D.gap) (hd : d ≤ D.M) (h𝔪 : ↑(D.M ^ 2) ∈ 𝔪.ideal) :
+lemma M_pow_mul_card_mul_exp_le {𝔪 : Modulus D.E} (hL : card L ≤ D.gap) (hN : card N ≤ D.gap)
+    (hd : d ≤ D.M) (h𝔪 : ↑(D.M ^ 2) ∈ 𝔪.ideal) :
     ((D.M : ℝ) ^ 2) ^ (2 * Core.numInfPlaces D.E * card (N × L)) * card (N × L → 𝔪.ResidueRing) *
         exp (P.constantBound * (P.q₁ D.towerExp * card (N × L) + 1) ^ 2 +
           card (P.Φ D.towerExp × N × L) * log (2 * d + 2)) ≤
@@ -289,8 +294,8 @@ characters `ψ`, `ψ'` (`HasWeight`), and let `𝔪` contain `D.M ^ 2`. Let all 
 of `Ψ` have norm at most the integer `A`, and let `Q` be homogeneous of degree `d` with
 `‖σ (Q z)‖ ≤ B` whenever all `‖σ (z i)‖ ≤ D.M ^ 4`. Then the `σ`-conjugate of
 `modKernelScale L N D d` times the kernel has norm at most `exp D.x₁ * A * B`. -/
-lemma norm_modKernelScale_mul_modKernelStdSpace_le {P : Parameters} {D : Data P} {d : ℕ}
-    {a b : AutChar D.E} {ea eb : InfinitePlace D.E → ℤ}
+lemma norm_modKernelScale_mul_modKernelStdSpace_le {a b : AutChar D.E}
+    {ea eb : InfinitePlace D.E → ℤ}
     {ψ ψ' : (w : FinPlace D.E) → MulChar (ResField w) ℂ} {𝔪 : Modulus D.E}
     {Ψ : Matrix N L 𝔪.ResidueRing → ℂ} {Q : MvPolynomial (InfinitePlace D.E × N × L) ℂ}
     (hL : card L ≤ D.gap) (hN : card N ≤ D.gap) (hd : d ≤ D.M) (ha : a.HasWeight ea ψ)
@@ -327,6 +332,8 @@ lemma norm_modKernelScale_mul_modKernelStdSpace_le {P : Parameters} {D : Data P}
     _ ≤ (D.M ^ 2) ^ denomExp * (card (N × L → 𝔪.ResidueRing) * A * exp e * B) := by gcongr
     _ = (D.M ^ 2) ^ denomExp * card (N × L → 𝔪.ResidueRing) * exp e * A * B := by ring
     _ ≤ exp D.x₁ * A * B := by grw [M_pow_mul_card_mul_exp_le hL hN hd h𝔪]
+
+end ConjugateBounds
 
 variable (L N) in
 /-- The constant `c` is a scale for the theta kernels `modKernelStdSpace` of the standard definite

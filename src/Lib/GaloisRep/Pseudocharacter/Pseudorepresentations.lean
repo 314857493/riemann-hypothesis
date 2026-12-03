@@ -11,6 +11,7 @@ import Mathlib.RingTheory.TotallySplit
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.PadicComparison.Descent.TestCategory
+import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
 # Spanning criteria, limits of traces and pseudorepresentations
@@ -86,7 +87,7 @@ private lemma New.injective_residue_pow_pow_of_norm_sub_eq_one {ℓ : ℕ} [TheP
 
 /-- A square matrix that commutes with every member of a family spanning all matrices is a scalar
 multiple of `1`. -/
-private lemma Matrix.exists_eq_smul_one_of_commute_of_span_eq_top {R n ι : Type*} [CommRing R]
+private lemma Matrix.exists_eq_smul_one_of_commute_of_span_eq_top {R n ι : Type*} [CommSemiring R]
     [Fintype n] [DecidableEq n] {v : ι → Matrix n n R} (h_span : Submodule.span R (range v) = ⊤)
     {M : Matrix n n R} (h_comm : ∀ i : ι, Commute (v i) M) : ∃ α : R, M = α • 1 := by
   simpa [eq_comm, smul_one_eq_diagonal] using
@@ -343,11 +344,16 @@ lemma eval_newtonPoly (s : Multiset k) :
     simp [Nat.factorial_succ, Multiset.sum_map_mul_left, Multiset.esymm, mul_assoc]
     ring
 
+section NewtonPolyEval
+
+variable {A : Type*} [Ring A] [Algebra k A] (τ : A →ₗ[k] k) {l : k} {y : A}
+  (hy : ∀ m : ℕ, y ^ (m + 1) = l ^ m • y)
+include hy
+
 /-- Let `τ` be a linear form on a `k`-algebra `A` and `y : A` with `y ^ (m + 1) = l ^ m • y` for all
 `m`. At the values `τ (y ^ i)`, the Newton polynomial `newtonPoly (j + 1) (m + 1)` takes the value
 `l ^ m` times the product of `τ y - i * l` over `i ≤ j`. -/
-private lemma eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul {A : Type*} [Ring A] [Algebra k A]
-    (τ : A →ₗ[k] k) {l : k} {y : A} (hy : ∀ m : ℕ, y ^ (m + 1) = l ^ m • y) (j : ℕ) :
+private lemma eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul (j : ℕ) :
     ∀ m : ℕ, eval (fun i : ℕ ↦ τ (y ^ i)) (newtonPoly (j + 1) (m + 1)) =
       l ^ m * ∏ i ∈ range (j + 1), (τ y - i * l) := by
   induction j with
@@ -363,8 +369,7 @@ private lemma eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul {A : Type*} [R
 /-- Let `τ` be a linear form on a `k`-algebra `A` and `y : A` with `y ^ (m + 1) = l ^ m • y` for all
 `m`. If the Newton polynomial `newtonPoly (d + 1) 1` vanishes at the values `τ (y ^ i)`, then
 `τ y = j * l` for some natural number `j`. -/
-private lemma exists_eq_nat_mul_of_eval_newtonPoly_eq_zero {A : Type*} [Ring A] [Algebra k A]
-    (τ : A →ₗ[k] k) {l : k} {y : A} (hy : ∀ m : ℕ, y ^ (m + 1) = l ^ m • y) {d : ℕ}
+private lemma exists_eq_nat_mul_of_eval_newtonPoly_eq_zero {d : ℕ}
     (h_zero : eval (fun i : ℕ ↦ τ (y ^ i)) (newtonPoly (d + 1) 1) = 0) :
     ∃ j : ℕ, τ y = j * l := by
   -- at `m = 0` the Newton polynomial is the product of the `τ y - i * l`, `i ≤ d`, so one vanishes
@@ -372,6 +377,8 @@ private lemma exists_eq_nat_mul_of_eval_newtonPoly_eq_zero {A : Type*} [Ring A] 
     simpa using (eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul τ hy d 0).symm.trans h_zero
   obtain ⟨i, -, hi⟩ := prod_eq_zero_iff.mp h_prod
   exact ⟨i, sub_eq_zero.mp hi⟩
+
+end NewtonPolyEval
 
 /-- More than `card n ^ 2` linear forms `A ↦ trace (M i * A)` on the `n × n` matrices over a
 field are linearly dependent. -/
@@ -433,12 +440,12 @@ private lemma finite_quotient_pairingKernel (t : k[G] →ₗ[k] k)
   have h_dep (ρ : k[G] →ₐ[k] Matrix n n k) :
       ¬LinearIndependent k fun (i : Fin N) (A : Matrix n n k) ↦ (ρ (s i) * A).trace :=
     Matrix.not_linearIndependent_trace_mul_of_card_lt _ (by simp [N])
-  refine det_eval_eq_zero_iff_not_linearIndependent.mp (fun b ↦ ?_) h_indep
+  refine TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mp (fun b ↦ ?_) h_indep
   -- the minor `det (t (s i * b j))` is `t` at a polynomial that vanishes on traces
   have h_det_zero : eval t (of fun i j ↦ X (s i * b j) : Matrix (Fin N) (Fin N) _)ᵀ.det = 0 := by
     refine h_alg _ fun ρ ↦ ?_
-    simpa [det_apply, Function.flip_def] using det_eval_eq_zero_iff_not_linearIndependent.mpr
-      (h_dep ρ) (ρ ∘ b)
+    simpa [det_apply, Function.flip_def] using
+      TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr (h_dep ρ) (ρ ∘ b)
   simpa [det_apply, Function.flip_def] using h_det_zero
 
 /-- A weak form of the Procesi–Taylor theorem: over an algebraically closed field `k` of
@@ -492,7 +499,7 @@ lemma exists_rep_of_trace_identities [IsAlgClosed k] [CharZero k] {T : G → k}
     simpa [show τ (mk I x * π g) = t (x * .single g 1) from rfl] using hj
   -- Wedderburn: `π = F ∘ s`, where `s G` spans a product of matrix algebras and `F` is an algebra
   -- map from it to the quotient.
-  obtain ⟨b, d, hd, s, F, -, hs_span, hF⟩ :=
+  obtain ⟨b, d, _, s, F, -, hs_span, hF⟩ :=
     exists_wedderburn (k := k) π (.id G) (fun x _ ↦ h_semisimple x) ⟨by simp⟩
   -- On the product of matrix algebras `τ ∘ₗ F` is a trace, natural on the idempotents
   -- `piMatrixUnit i` (`τ_nat` with `l = 1`) and `card n` at `1`; so `exists_rep_of_trace` applies.
@@ -513,6 +520,31 @@ lemma exists_rep_of_trace_identities [IsAlgClosed k] [CharZero k] {T : G → k}
     _ = τ (π g) := congrArg τ (hF g)
     _ = t (.single g 1) := rfl
     _ = T g := by simp [t, linearExtension]
+
+/-- Let `N` be an approximating monoid (`IsApproximatingMonoid s c N`) and `F` a nontrivial filter
+on `N` along which each coordinate `p.val.snd x` tends to `a x`. Then the first components are
+Cauchy along `F`: the approximating sums converge along `F`, and they tend to the first component
+uniformly on `N`. -/
+private lemma cauchy_map_fst_of_tendsto {s : Set.Ioi (0 : ℝ) → ℕ}
+    {c : (η : Set.Ioi (0 : ℝ)) → Fin (s η) → K}
+    {N : Submonoid (K × ((η : Set.Ioi (0 : ℝ)) × Fin (s η) → K))}
+    (h_apx : IsApproximatingMonoid s c N) (F : Filter N) [F.NeBot]
+    {a : (η : Set.Ioi (0 : ℝ)) × Fin (s η) → K}
+    (h_tendsto : ∀ x : (η : Set.Ioi (0 : ℝ)) × Fin (s η),
+      F.Tendsto (fun p : N ↦ p.val.snd x) (nhds (a x))) :
+    Cauchy (F.map fun p : N ↦ p.val.fst) := by
+  -- For each `η` the approximating sums converge along `F`: their differences tend to `0`.
+  -- A uniform limit of such families is again Cauchy.
+  have sum_diff (η : Set.Ioi (0 : ℝ)) :
+      Tendsto (fun q : N × N ↦
+          ∑ i, c η i * q.fst.val.snd ⟨η, i⟩ - ∑ i, c η i * q.snd.val.snd ⟨η, i⟩)
+        (F ×ˢ F) (nhds 0) :=
+    ((cauchy_map_iff_tendsto F _).mp
+      (tendsto_finsetSum _ fun i _ ↦ (h_tendsto _).const_mul _).cauchy_map).right
+  refine (cauchy_map_iff_tendsto F fun p : N ↦ p.val.fst).mpr ⟨map_neBot, ?_⟩
+  exact ((h_apx.tendstoUniformly.comp Prod.fst).sub
+    (h_apx.tendstoUniformly.comp Prod.snd)).tendsto_of_eventually_tendsto
+      (.of_forall sum_diff) tendsto_const_nhds
 
 /-- A limit of traces is a trace. Let `N` be a closed submonoid of pairs `(t, φ)` on which
 `∑ i, c η i * φ (η, i)` tends to `t` uniformly as `η → 0` (`IsApproximatingMonoid s c N`). For each
@@ -536,21 +568,9 @@ lemma GaloisRep.exists_continuous_isTraceNondeg_of_tendsto_trace [TopologicalSpa
         ((R g).val.trace, fun x : (η : Set.Ioi (0 : ℝ)) × Fin (s η) ↦ (r x g).val.trace) ∈ N := by
   -- Along `F g` the first components have a limit `T g`. The approximation passes to the limit,
   -- so `T` is continuous and obeys the trace identities: it is a trace.
-  have fst_cauchy (g : G) : Cauchy ((F g).map fun p : N ↦ p.val.fst) := by
-    -- For each `η` the approximating sums converge along `F g`: their differences tend to `0`.
-    -- A uniform limit of such families is again Cauchy.
-    have sum_diff (η : Set.Ioi (0 : ℝ)) :
-        Tendsto (fun q : N × N ↦
-            ∑ i, c η i * q.fst.val.snd ⟨η, i⟩ - ∑ i, c η i * q.snd.val.snd ⟨η, i⟩)
-          (F g ×ˢ F g) (nhds 0) :=
-      ((cauchy_map_iff_tendsto (F g) _).mp
-        (tendsto_finsetSum _ fun i _ ↦ (h_tendsto g _).const_mul _).cauchy_map).right
-    refine (cauchy_map_iff_tendsto (F g) fun p : N ↦ p.val.fst).mpr ⟨map_neBot, ?_⟩
-    exact ((h_apx.tendstoUniformly.comp Prod.fst).sub
-      (h_apx.tendstoUniformly.comp Prod.snd)).tendsto_of_eventually_tendsto
-        (.of_forall sum_diff) tendsto_const_nhds
   have h_lim (g : G) : ∃ t : K, (F g).Tendsto (fun p : N ↦ p.val.fst) (nhds t) :=
-    (hL _ (fst_cauchy g) (tendsto_principal.mpr (h_mem g))).imp fun _ ht ↦ ht.2
+    (hL _ (cauchy_map_fst_of_tendsto h_apx (F g) (h_tendsto g))
+      (tendsto_principal.mpr (h_mem g))).imp fun _ ht ↦ ht.2
   choose T hT using h_lim
   -- The limit system at `g`, as a point of the closed monoid `N`.
   let point (g : G) : N := ⟨(T g, fun x ↦ (r x g).val.trace), h_apx.isClosed_carrier.mem_of_tendsto

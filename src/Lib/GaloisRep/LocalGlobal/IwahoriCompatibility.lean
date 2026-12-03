@@ -158,13 +158,17 @@ lemma GaloisRep.PolyKillsAt.of_mul_frob_pow [EmbeddedNumberField E] {r : GalRep 
   rw [← linearFrob_pow hpcr hφW, ← linearFrob_mul hpcr hs (hφW.pow m)]
   exact ((hpow m hm).2 (hs.mul (hφW.pow m))).2
 
+namespace IsIwahoriEigen
+
+variable (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
+  [EmbeddedNumberField E]
+include hf_iwahori
+
 /-- Let the eigenform `f` for the system `P` of Hecke polynomials be a pro-`p` Iwahori eigenvector
 at `w` with eigencharacter `torusChar ξ`. If the `ξ i` are unramified and `‖ξ i ϖ‖` is antitone in
 `i` for a uniformiser `ϖ`, then some eigenform for the same system `P` is spherical at `w` with
 Hecke roots `ξ i ϖ` (`New.HasHeckePolyAt`). -/
-lemma IsIwahoriEigen.exists_hasHeckePolyAt
-    (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
-    [EmbeddedNumberField E] {ϖ : (LocField w)ˣ} (he : IsEigenform f.val P)
+lemma exists_hasHeckePolyAt {ϖ : (LocField w)ˣ} (he : IsEigenform f.val P)
     (hϖ : v ϖ.val = WithZero.exp (-1))
     (hunr : ∀ y : (LocField w)ˣ, v y.val = 1 → ∀ i : Fin (card n), (ξ i y).val = 1)
     (hξ_antitone : Antitone fun i : Fin (card n) ↦ ‖(ξ i ϖ).val‖) :
@@ -221,10 +225,7 @@ lemma IsIwahoriEigen.exists_hasHeckePolyAt
 
 /-- Let `f` be a pro-`p` Iwahori eigenvector at `w` with eigencharacter `torusChar ξ`. If
 `‖ξ i (uniformizer w)‖` is antitone in `i`, so is `‖ξ i x‖` for `x` of order `k ≥ 0`. -/
-lemma IsIwahoriEigen.antitone_norm
-    (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
-    [EmbeddedNumberField E]
-    (hξ_antitone : Antitone fun i : Fin (card n) ↦ ‖(ξ i (uniformizer w)).val‖)
+lemma antitone_norm (hξ_antitone : Antitone fun i : Fin (card n) ↦ ‖(ξ i (uniformizer w)).val‖)
     {x : (LocField w)ˣ} {k : ℕ} (hx_val : v x.val = WithZero.exp (-k : ℤ)) :
     Antitone fun i : Fin (card n) ↦ ‖(ξ i x).val‖ := by
   intro i j hij
@@ -240,9 +241,7 @@ lemma IsIwahoriEigen.antitone_norm
 
 /-- Let `f` be a pro-`p` Iwahori eigenvector at `w` with eigencharacter `torusChar ξ`. If `x` has
 order `k > 0`, the `y` with `(|y|, ξ y)` a power of `(|x|, ξ x)` form a subgroup of finite index. -/
-lemma IsIwahoriEigen.finiteIndex_comap_zpowers
-    (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
-    [EmbeddedNumberField E] {x : (LocField w)ˣ} {k : ℕ}
+lemma finiteIndex_comap_zpowers {x : (LocField w)ˣ} {k : ℕ}
     (hx_val : v x.val = WithZero.exp (-k : ℤ)) (hk : 0 < k) :
     ((zpowers (normAbsChar.prod (MonoidHom.pi ξ) x)).comap
       (normAbsChar.prod (MonoidHom.pi ξ))).FiniteIndex := by
@@ -262,9 +261,7 @@ lemma IsIwahoriEigen.finiteIndex_comap_zpowers
 /-- Let `f` be a pro-`p` Iwahori eigenvector at `w` with eigencharacter `torusChar ξ`, and let `A`
 be a place above `w`. If `x` and `y` have the same local Artin symbol at `A`,
 then the absolute value and the `ξ i` agree at `x` and `y`. -/
-lemma IsIwahoriEigen.eq_of_localArtin_eq
-    (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
-    [EmbeddedNumberField E] {A : ClosurePlace} (hA : IsPlaceOver A w) {x y : (LocField w)ˣ}
+lemma eq_of_localArtin_eq {A : ClosurePlace} (hA : IsPlaceOver A w) {x y : (LocField w)ˣ}
     (hart : localArtin Gal(Ω/E) A w y = localArtin Gal(Ω/E) A w x) :
     normAbsChar.prod (MonoidHom.pi ξ) y = normAbsChar.prod (MonoidHom.pi ξ) x := by
   -- Take a uniformiser `π` in `E` and `z` with `z ^ (q - 1) = π`. The symbol of the unit `y / x` is
@@ -279,6 +276,8 @@ lemma IsIwahoriEigen.eq_of_localArtin_eq
       hA.valuation_sub_lt_one_iff_of_localArtin_eq (s := 1) (x := 1) (hA.isUniformizer_iff.mpr hπ)
         hunit h_symb hz
   exact (div_mem_ker_iff _).mp (hf_iwahori.apply_eq_one_of_principal_unit h_one)
+
+end IsIwahoriEigen
 
 omit [DecidableEq n] in
 /-- Let `ξ i` be characters of the completion at `w` and let `x` have order `k`. If `(|y|, ξ y)` is
@@ -422,8 +421,8 @@ lemma GaloisRep.Attached.local_global_of_eigencharacter_of_pos
     (hμχ x).trans (hχD x (mem_zpowers _))
   have h_artin : artinAt Gal(Ω/E) (u.below E) x = s.val :=
     hA.artinAt_eq_of_localArtin_eq hx_artin
-  have hs_sym : s.val ∈ ker (symmetrize μ) := (h_artin ▸ hx_ker :)
-  have hs_μ : s.val ∈ ker μ := (h_artin ▸ hμw x :)
+  have hs_sym : s.val ∈ QZChar.ker (symmetrize μ) := (h_artin ▸ hx_ker :)
+  have hs_μ : s.val ∈ QZChar.ker μ := (h_artin ▸ hμw x :)
   let s' : Gal(Ω/stepField μ) := (stepField μ).fixingSubgroupEquiv ⟨s, fun z ↦ z.2 ⟨s, hs_sym⟩⟩
   -- The restricted element fixes the residue field at u, so its base Frobenius exponent
   -- is a multiple of the residue degree. Read the same element as a power at u.
@@ -671,6 +670,78 @@ lemma mul_sub_one_eq_smul_sub_one {k : Type*} {N : ℕ} [Field k] [NeZero N] {F 
     simpa [Matrix.sum_apply] using congrFun₂ (h_sum b) r c
   simpa [hq_zero, sub_mul, sub_eq_zero] using h_zero
 
+/-- Let `E` be a CM field, `n` a finite nonempty index type, `V : Space E n 1` a standard definite
+space, `κ : Weight E`, `ℓ` a prime with `PadicIso ℓ` (giving `ιℓ : ℂ ≃+* PadicAlgCl ℓ`), and `w` a
+split finite place of `E` (`star w ≠ w`) with `(ℓ : 𝓞 E) ∉ w.asIdeal`. Let `A` be a place of `Ω`
+above `w`, and let `ϖ`, `u : (LocField w)ˣ` map under `localArtin Gal(Ω/E) A w` to `s` (the inverse
+of a Frobenius element at `A`) and `τ` (in the inertia group of `A`). Let `y` in the isotypic space
+`x : Isotypic V κ` lie in `parahoricEigenspace` for the block labelling `min 1` and character
+`g ↦ χ (g 0 0)` on `GL (Fin (card n)) (LocField w)`, where `χ : LocField w → ℂ` satisfies
+`χ u ≠ 0` and `χ u ^ (card n)! ≠ 1`. Put
+`U = heckeCoset (localFormRep V κ hw).ρ proIwahori (diagGL (mulSingle 0 ϖ))`,
+`F = (x.galRep s).val`, and `T = (x.galRep τ).val - 1`. Then for all
+`B`, `M : Matrix n n (PadicAlgCl ℓ)`,
+`ιℓ.symm (B * T * M).trace • U y = ιℓ.symm (B * F * T * M).trace • y`. -/
+private lemma hecke_eq_frob_on_parahoricEigenspace_degree_one (hA : IsPlaceOver A w)
+    (hϖ_artin : localArtin Gal(Ω/E) A w ϖ = s)
+    (hs_frob : IsFrob A w.q s.val⁻¹)
+    (hu_artin : localArtin Gal(Ω/E) A w u = τ) (hτ : τ.val ∈ inertiaGroup Gal(Ω/E) A)
+    (hℓ : (ℓ : 𝓞 E) ∉ w.asIdeal) (hy : y ∈ x.val) (χ : LocField w → ℂ) (hχ : χ u ≠ 0)
+    (hζ : χ u ^ (card n)! ≠ 1) {M : Matrix n n (PadicAlgCl ℓ)}
+    (hy_type : y ∈ parahoricEigenspace (localFormRep V κ hw) (min 1)
+      (χ ∘ fun g : GL (Fin (card n)) (LocField w) ↦ g 0 0))
+    (B : Matrix n n (PadicAlgCl ℓ)) :
+    let U := heckeCoset (localFormRep V κ hw).ρ proIwahori (diagGL (mulSingle 0 ϖ))
+    let F := (x.galRep s).val
+    let T := (x.galRep τ).val - 1
+    ιℓ.symm (B * T * M).trace • U y = ιℓ.symm (B * F * T * M).trace • y := by
+  intro U F T
+  let ρ := localFormRep V κ hw
+  let S : Submodule ℂ (V.forms κ) := x.val ⊓ parahoricEigenspace ρ (min 1) (χ ∘ fun g ↦ g 0 0)
+  have hϖ : v ϖ.val = WithZero.exp (-1) := by
+    simpa using hA.valuation_eq_of_localArtin_frob_pow (m := 1) (by simpa using hs_frob) hϖ_artin
+  -- Degree one. If the difference `z` of the two sides is not zero, `isParahoricCompatible_galRep`
+  -- gives it an exponent `l` with characters `θ` and `l z ≠ 0`. But both `U` (seen by `l`) and `F`
+  -- (on the image of `T`) act by `θ 0 ϖ`, so `l z = 0`.
+  let z := ιℓ.symm (B * T * M).trace • U y - ιℓ.symm (B * F * T * M).trace • y
+  refine eq_of_sub_eq_zero (by_contra fun z_ne : z ≠ 0 ↦ ?_)
+  have Uy_mem : U y ∈ S := ⟨x.map_mem (heckeFun_mem_localGroupAlgebra hw _) hy,
+    parahoricEigenspace_mem_invtSubmodule ρ hϖ hy_type⟩
+  obtain ⟨hz, z_type⟩ : z ∈ S := sub_mem (S.smul_mem _ Uy_mem) (S.smul_mem _ ⟨hy, hy_type⟩)
+  have χ_one : χ 1 = 1 :=
+    smul_left_injective ℂ z_ne (by simpa using (z_type.2 1 (one_mem _)).symm)
+  -- the unit `u` gives `χ u ≠ 1` in slot `0` and `1` in the others: it separates the two blocks
+  have χ_ne : χ u ≠ 1 := fun h ↦ hζ (by rw [h, one_pow])
+  have χ_slot (i : Fin (card n)) : χ (diagGL (mulSingle i u) 0 0) = 1 ↔ i ≠ 0 := by
+    by_cases hi : i = 0 <;> simp [hi, χ_ne, χ_one, eq_comm]
+  have blocks (i k : Fin (card n))
+      (h_eq : χ (diagGL (mulSingle i u) 0 0) = χ (diagGL (mulSingle k u) 0 0)) :
+      min 1 i.val = min 1 k.val := by
+    have h_iff : i ≠ 0 ↔ k ≠ 0 := by rw [← χ_slot, ← χ_slot, h_eq]
+    rw [← Fin.val_ne_zero_iff, ← Fin.val_ne_zero_iff] at h_iff
+    omega
+  obtain ⟨τ_roots, comm, θ, ⟨l, hl, lz_ne⟩, sτ_roots⟩ :
+      IsParahoricCompatible ρ z ϖ (fun i ↦ χ (diagGL (mulSingle i u) 0 0)) F (x.galRep τ).val :=
+    isParahoricCompatible_galRep hA hϖ_artin hs_frob hu_artin hτ hℓ hz z_ne _ z_type blocks
+  have l_U : l (U y) = θ 0 ϖ * l y := by
+    -- `U y` is `w.q ^ (card n - 1)` times the mean over `proIwahori` of
+    -- `ρ (diag (ϖ, 1, …, 1)) y`, and this degree cancels the modulus factor in `torusChar`
+    obtain ⟨dominant, U_eq⟩ : mulSingle 0 ϖ ∈ dominantTorus ∧ U y = (w.q : ℂ) ^ (card n - 1) •
+        compactMean ρ.ρ proIwahori (ρ.ρ (diagGL (mulSingle 0 ϖ)) y) :=
+      heckeCoset_mulSingle_zero_eq hϖ hy_type.1
+    have l_diag : l (ρ.ρ (diagGL (mulSingle 0 ϖ)) y) = torusChar θ (mulSingle 0 ϖ) * l y := by
+      simpa only [compactMean_eq_self (ρ := ρ.ρ) y hy_type.1] using hl dominant y
+    rw [U_eq, map_smul, hl.apply_compactMean, l_diag]
+    simp [coe_normAbsChar_locField, norm_locField_eq_q_zpow, hϖ, field]
+    exact mul_div_cancel_left₀ _
+        (pow_ne_zero _ (by exact_mod_cast (zero_lt_one.trans w.one_lt_q).ne'))
+  have F_mul_T : F * T = ιℓ (θ 0 ϖ) • T :=
+    mul_sub_one_eq_smul_sub_one (α := fun i ↦ ιℓ (θ i ϖ))
+      (fun i hi ↦ by simp only [(χ_slot i).2 hi, map_one])
+      (by simpa using hχ) (by simpa using (ιℓ.injective.ne_iff' (map_one ιℓ)).2 hζ) (by simp)
+      comm τ_roots (by simpa only [map_mul, map_pow] using sτ_roots)
+  exact lz_ne (by simp [z, l_U, mul_assoc B F T, F_mul_T, mul_left_comm, mul_assoc])
+
 /-- Let `A` lie above `w ∤ ℓ`. Let the local Artin map send the uniformiser `ϖ` to `s`, the inverse
 of a Frobenius element, and the unit `u` to the inertia element `τ`. Let `y` in the isotypic space
 `x` be fixed by the pro-`p` Iwahori subgroup at `w`, and let the stabiliser in `GL_N(𝒪_w)` of the
@@ -693,52 +764,10 @@ lemma hecke_eq_frob_on_parahoricEigenspace (hA : IsPlaceOver A w)
     ιℓ.symm (T * M).trace • aeval U G y =
       ιℓ.symm (aeval F (G.map ιℓ.toRingHom) * T * M).trace • y := by
   intro U F T
-  let ρ := localFormRep V κ hw
-  let S : Submodule ℂ (V.forms κ) := x.val ⊓ parahoricEigenspace ρ (min 1) (χ ∘ fun g ↦ g 0 0)
-  have hϖ : v ϖ.val = WithZero.exp (-1) := by
-    simpa using hA.valuation_eq_of_localArtin_frob_pow (m := 1) (by simpa using hs_frob) hϖ_artin
-  -- Degree one. If the difference `z` of the two sides is not zero, `isParahoricCompatible_galRep`
-  -- gives it an exponent `l` with characters `θ` and `l z ≠ 0`. But both `U` (seen by `l`) and `F`
-  -- (on the image of `T`) act by `θ 0 ϖ`, so `l z = 0`.
   have degree_one (B : Matrix n n (PadicAlgCl ℓ)) :
-      ιℓ.symm (B * T * M).trace • U y = ιℓ.symm (B * F * T * M).trace • y := by
-    let z := ιℓ.symm (B * T * M).trace • U y - ιℓ.symm (B * F * T * M).trace • y
-    refine eq_of_sub_eq_zero (by_contra fun z_ne : z ≠ 0 ↦ ?_)
-    have Uy_mem : U y ∈ S := ⟨x.map_mem (heckeFun_mem_localGroupAlgebra hw _) hy,
-      parahoricEigenspace_mem_invtSubmodule ρ hϖ hy_type⟩
-    obtain ⟨hz, z_type⟩ : z ∈ S := sub_mem (S.smul_mem _ Uy_mem) (S.smul_mem _ ⟨hy, hy_type⟩)
-    have χ_one : χ 1 = 1 :=
-      smul_left_injective ℂ z_ne (by simpa using (z_type.2 1 (one_mem _)).symm)
-    -- the unit `u` gives `χ u ≠ 1` in slot `0` and `1` in the others: it separates the two blocks
-    have χ_ne : χ u ≠ 1 := fun h ↦ hζ (by rw [h, one_pow])
-    have χ_slot (i : Fin (card n)) : χ (diagGL (mulSingle i u) 0 0) = 1 ↔ i ≠ 0 := by
-      by_cases hi : i = 0 <;> simp [hi, χ_ne, χ_one, eq_comm]
-    have blocks (i k : Fin (card n))
-        (h_eq : χ (diagGL (mulSingle i u) 0 0) = χ (diagGL (mulSingle k u) 0 0)) :
-        min 1 i.val = min 1 k.val := by
-      have h_iff : i ≠ 0 ↔ k ≠ 0 := by rw [← χ_slot, ← χ_slot, h_eq]
-      grind [Fin.val_ne_zero_iff]
-    obtain ⟨τ_roots, comm, θ, ⟨l, hl, lz_ne⟩, sτ_roots⟩ :
-        IsParahoricCompatible ρ z ϖ (fun i ↦ χ (diagGL (mulSingle i u) 0 0)) F (x.galRep τ).val :=
-      isParahoricCompatible_galRep hA hϖ_artin hs_frob hu_artin hτ hℓ hz z_ne _ z_type blocks
-    have l_U : l (U y) = θ 0 ϖ * l y := by
-      -- `U y` is `w.q ^ (card n - 1)` times the mean over `proIwahori` of
-      -- `ρ (diag (ϖ, 1, …, 1)) y`, and this degree cancels the modulus factor in `torusChar`
-      obtain ⟨dominant, U_eq⟩ : mulSingle 0 ϖ ∈ dominantTorus ∧ U y = (w.q : ℂ) ^ (card n - 1) •
-          compactMean ρ.ρ proIwahori (ρ.ρ (diagGL (mulSingle 0 ϖ)) y) :=
-        heckeCoset_mulSingle_zero_eq hϖ hy_type.1
-      have l_diag : l (ρ.ρ (diagGL (mulSingle 0 ϖ)) y) = torusChar θ (mulSingle 0 ϖ) * l y := by
-        simpa only [compactMean_eq_self (ρ := ρ.ρ) y hy_type.1] using hl dominant y
-      rw [U_eq, map_smul, hl.apply_compactMean, l_diag]
-      simp [coe_normAbsChar_locField, norm_locField_eq_q_zpow, hϖ, field]
-      exact mul_div_cancel_left₀ _
-          (pow_ne_zero _ (by exact_mod_cast (zero_lt_one.trans w.one_lt_q).ne'))
-    have F_mul_T : F * T = ιℓ (θ 0 ϖ) • T :=
-      mul_sub_one_eq_smul_sub_one (α := fun i ↦ ιℓ (θ i ϖ))
-        (fun i hi ↦ by simp only [(χ_slot i).2 hi, map_one])
-        (by simpa using hχ) (by simpa using (ιℓ.injective.ne_iff' (map_one ιℓ)).2 hζ) (by simp)
-        comm τ_roots (by simpa only [map_mul, map_pow] using sτ_roots)
-    exact lz_ne (by simp [z, l_U, mul_assoc B F T, F_mul_T, mul_left_comm, mul_assoc])
+      ιℓ.symm (B * T * M).trace • U y = ιℓ.symm (B * F * T * M).trace • y :=
+    hecke_eq_frob_on_parahoricEigenspace_degree_one hA hϖ_artin hs_frob hu_artin hτ hℓ hy χ hχ hζ
+      hy_type B
   -- Horner induction on `G`: the step from `p` to `p * X` applies `U` and uses degree one
   induction G using recOnHorner with
   | M0 => simp

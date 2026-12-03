@@ -119,23 +119,16 @@ lemma map_finAdeleIncl_principalIdele_mul_adeleNorm (x : (maximalRealSubfield L)
 lemma exists_map_finAdeleIncl_eq_of_star_eq {t : (𝔸f L)ˣ} (ht : star t.val = t.val) :
     ∃ b : (𝔸f (maximalRealSubfield L))ˣ,
       Units.map (finAdeleIncl (maximalRealSubfield L) L).toMonoidHom b = t := by
-  have h_one : ((1 : Gal(L/maximalRealSubfield L)) : L →+* L) = RingHom.id L :=
-    RingHom.ext fun _ ↦ rfl
-  have h_conj : (complexConj L : L →+* L) = starRingEnd L := RingHom.ext fun _ ↦ rfl
-  have h_fixed (σ : Gal(L/maximalRealSubfield L)) : adeleMap (σ : L →+* L) t.val = t.val := by
+  have lift (u : (𝔸f L)ˣ) (hu : star u = u) :
+      u.val ∈ (finAdeleIncl (maximalRealSubfield L) L).range := by
+    apply mem_range_finAdeleIncl_iff.mpr
+    intro σ
     induction σ using gal_maximalReal_induction
-    · rw [h_one, adeleMap_id]
-    · rw [h_conj, ← star_eq_adeleMap, ht]
-  -- the inverse of `t` is fixed by the Galois group too, so both come from adeles of `L⁺`
-  have h_fixed_inv (σ : Gal(L/maximalRealSubfield L)) :
-      adeleMap (σ : L →+* L) t⁻¹.val = t⁻¹.val := by
-    apply t.mul_right_inj.mp
-    rw [t.mul_inv, ← h_fixed σ, ← map_mul, t.mul_inv, map_one]
-  obtain ⟨b, hb⟩ := mem_range_finAdeleIncl_iff.mpr h_fixed
-  obtain ⟨c, hc⟩ := mem_range_finAdeleIncl_iff.mpr h_fixed_inv
-  have hbc : b * c = 1 := adeleMap_injective (algebraMap (maximalRealSubfield L) L)
-    (by rw [map_mul, hb, hc, t.mul_inv, map_one])
-  exact ⟨mkOfMulEqOne b c hbc, ext hb⟩
+    · exact adeleMap_id _
+    · exact (star_eq_adeleMap _).symm.trans (congrArg Units.val hu)
+  have ht' : star t = t := Units.ext ht
+  exact exists_units_map_eq (finAdeleIncl (maximalRealSubfield L) L).toMonoidHom
+    (adeleMap_injective _) (lift t ht') (lift t⁻¹ (by simp [ht']))
 
 /-- For an embedding of `L` in `Ω`, some character `χ` of `Gal(Ω/L⁺)` cuts out `L`: its kernel is
 `Gal(Ω/L)`. -/
@@ -204,9 +197,9 @@ lemma bijective_cmType_restrict :
     Bijective fun w : InfinitePlace L ↦ (Φ w).comp (maximalRealSubfield L).subtype := by
   -- Followed by `mk`, this is the bijection from the infinite places of `L` to those of `L⁺`; and
   -- `mk` is injective on the embeddings of `L⁺`, which are all real.
-  have h_inj : Injective fun φ : maximalRealSubfield L →+* ℂ ↦ mk φ :=
+  have h_inj : Injective fun φ : maximalRealSubfield L →+* ℂ ↦ InfinitePlace.mk φ :=
     LeftInverse.injective fun φ ↦ embedding_mk_eq_of_isReal (complexEmbedding_isReal φ)
-  have h_comp : (fun φ : maximalRealSubfield L →+* ℂ ↦ mk φ) ∘
+  have h_comp : (fun φ : maximalRealSubfield L →+* ℂ ↦ InfinitePlace.mk φ) ∘
       (fun w : InfinitePlace L ↦ (Φ w).comp (maximalRealSubfield L).subtype) =
         ⇑(equivInfinitePlace L) := by
     funext w
@@ -248,7 +241,7 @@ lemma exists_sign_eq_principalIdele_mul_adeleNorm {χ : QZChar Gal(Ω/maximalRea
     (hs : abelianLift χ (artinMap Gal(Ω/maximalRealSubfield L) b) = 1 ↔
       ∏ w : InfinitePlace L, s w = 1) :
     ∃ (x : (maximalRealSubfield L)ˣ) (y : (𝔸f L)ˣ),
-      (∀ φ : L →+* ℂ, 0 < s (mk φ) * φ x.val) ∧
+      (∀ φ : L →+* ℂ, 0 < s (InfinitePlace.mk φ) * φ x.val) ∧
         b = principalIdele x * y.map (adeleNorm (maximalRealSubfield L) L) := by
   -- The kernel of `f = χ ∘ artinMap` has index two and consists of the totally positive elements
   -- times norms.
@@ -306,7 +299,8 @@ lemma exists_eq_principalIdele_mul_mul_star_of_star_eq {t : (𝔸f L)ˣ} (ht : s
 lemma exists_sign_principalIdele_mul_norm_eq_one {s : InfinitePlace L → ℤˣ}
     (hs : ∏ w : InfinitePlace L, s w = 1) :
     ∃ (x : Lˣ) (z : (𝔸f L)ˣ),
-      (∀ φ : L →+* ℂ, 0 < s (mk φ) * φ x.val) ∧ principalIdele x * (z * star z) = 1 := by
+      (∀ φ : L →+* ℂ, 0 < s (InfinitePlace.mk φ) * φ x.val) ∧
+        principalIdele x * (z * star z) = 1 := by
   algebraize [Ω.fieldEmb L]
   obtain ⟨χ, hχ⟩ := exists_char_isProGalois_ker (L := L)
   -- `χ` kills the Artin symbol of the idele `1` of `L⁺`
@@ -635,30 +629,29 @@ private lemma New.prod_div_norm_eq_one_of_mem_idelesUnitOff {E : Type} [Field E]
   -- `a = y δ` is real and the finite part of `a b b̄` is a norm, so `∏ Φ w a > 0` by class field
   -- theory for `E/E⁺`. As `b b̄ > 0` at infinity and `∏ Φ w δ = 1`, the product is
   -- `∏ Φ w a / |∏ Φ w a| = 1`.
-  rw [← hx_eq] at hx_unit
-  have h_val (w : FinPlace E) : w.valuation E (y : E) *
-      (Valued.v ((b : 𝔸 E).2 w) * Valued.v ((b : 𝔸 E).2 (star w))) = 1 := by
-    simpa using mem_idelesUnitOff.mp hx_unit w (Set.notMem_empty w)
-  -- `ȳ / y` is an algebraic integer whose conjugates all have absolute value 1, so a root of unity
+  -- The norm factor in `x = y b b̄` cancels from `x̄ / x`. Since the finite part of `x` is a unit
+  -- everywhere, `ȳ / y` is integral and Kronecker’s theorem applies.
+  have h_ratio : star x / x = Units.map toAdele.toMonoidHom (star y / y) := by
+    have h_star : star (Units.map toAdele.toMonoidHom y) = Units.map toAdele.toMonoidHom (star y) :=
+      Units.ext (star_toAdele _)
+    rw [← hx_eq, map_div]
+    simpa [mul_comm] using h_star
   have h_int : IsIntegral ℤ (star (y : E) / y) := by
-    refine algebraMap_mem_Ô.mp (mem_Ô.mpr fun w ↦ ?_)
-    have h_star : w.valuation E (star (y : E)) *
-        (Valued.v ((b : 𝔸 E).2 (star w)) * Valued.v ((b : 𝔸 E).2 w)) = 1 := by
-      simpa using (v_star_apply _ w).trans
-        (mem_idelesUnitOff.mp hx_unit (star w) (Set.notMem_empty (star w)))
-    suffices h_ratio : w.valuation E (star (y : E)) / w.valuation E (y : E) ≤ 1 by
-      simpa using h_ratio
-    rw [eq_inv_of_mul_eq_one_left h_star, eq_inv_of_mul_eq_one_left (h_val w), mul_comm]
-    exact div_self_le_one _
-  obtain ⟨n, hn_pos, h_pow⟩ := pow_eq_one_of_norm_eq_one E ℂ h_int fun φ ↦ by simp
-  obtain ⟨δ, hδ_prod, h_yδ⟩ := hE _ (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn_pos, h_pow⟩)
+    obtain ⟨hx_int, hinv_int⟩ := idelesUnitOff_empty.le hx_unit
+    have hm : (↑(star x / x) : 𝔸 E).2 ∈ Ô E := mul_mem (star_mem_Ô hx_int) hinv_int
+    apply algebraMap_mem_Ô.mp
+    simpa [h_ratio, div_eq_mul_inv, ← map_inv] using hm
+  have h_unitary : star (y : E) / y ∈ unitary E := by
+    simp [Unitary.mem_iff_star_mul_self, field]
+  obtain ⟨δ, hδ_prod, h_yδ⟩ := hE _ (isOfFinOrder_of_isIntegral_unitary ⟨_, h_unitary⟩ h_int)
   -- `a = y δ` is real, and the finite part of `a b b̄`, a real unit, is a norm `t̄ t`
   let a : Eˣ := mk0 ((y : E) * δ) (by simp)
   have ha_real : star (a : E) = a := by simpa [a, field] using h_yδ
   let u : 𝔸f E := (toAdele (a : E) * (b * star b)).2
   have h_fin_star : star u = u := by simp [u, ha_real, mul_comm]
   have h_fin_unit (w : FinPlace E) : Valued.v (u w) = 1 := by
-    simpa [u, a, w.valuation_eq_one_iff_notMem.mpr, w.asIdeal.notMem_of_isUnit] using h_val w
+    simpa [u, a, ← hx_eq, w.valuation_eq_one_iff_notMem.mpr, w.asIdeal.notMem_of_isUnit] using
+      mem_idelesUnitOff.mp hx_unit w (Set.notMem_empty w)
   obtain ⟨t, ht⟩ := exists_unit_star_mul_self_eq h_fin_star h_fin_unit
   -- So `a z z̄ = 1` for the finite idele `z = b / t`, which forces `0 < ∏ Φ w a`
   let z : (𝔸f E)ˣ :=
@@ -850,14 +843,18 @@ private lemma ideleAt_locIdele_div_star_eq_one (a : (LocField v)ˣ)
     ideleAt w (locIdele v a / locIdele (star v) a') = 1 := by
   rw [map_div, ideleAt_locIdele_of_ne hw, ideleAt_locIdele_of_ne hw', div_one]
 
+namespace IsFromU1
+
+variable (h : IsFromU1 S I χ)
+include h
+
 /-- Let `S` and `I` be sets of finite places of the CM field `E`, and let `χ` be a character of
 `Gal(Ω/E)` with `IsFromU1 S I χ`. This means `χ(Art x) = η(x / x̄)` for an idele class character `η`
 of modulus `I` that is trivial on the local components at `S ∪ S̄`. Then `χ` kills the decomposition
 groups above `S`: if the place `A` of `Ω` lies over a place `v ∈ S` of `E` and `g` is in the
 decomposition group of `A`, then `χ g = 1`. -/
-lemma IsFromU1.eq_one_of_mem_decompGroup (h : IsFromU1 S I χ) (hv : v ∈ S)
-    (hA : IsPlaceOver A v) (hg : g ∈ decompGroup Gal(Ω/E) A) :
-    χ g = 1 := by
+lemma eq_one_of_mem_decompGroup (hv : v ∈ S) (hA : IsPlaceOver A v)
+    (hg : g ∈ decompGroup Gal(Ω/E) A) : χ g = 1 := by
   obtain ⟨η, -, hη_one, hχ⟩ := h.exists_ideleChar
   -- Match the character value at `g` by a local Artin symbol.
   obtain ⟨x, s, hx, hs⟩ := hA.exists_localArtin_eq_of_isLocallyConstant h.isLocallyConstant hg
@@ -879,8 +876,7 @@ lemma IsFromU1.eq_one_of_mem_decompGroup (h : IsFromU1 S I χ) (hv : v ∈ S)
 
 /-- If `IsFromU1 S I χ`, then `χ` is trivial on decomposition groups over `S`. A place at which
 `χ` is ramified therefore lies outside `S`. -/
-lemma IsFromU1.notMem_of_ramified (h : IsFromU1 S I χ)
-    (h_ram : ∃ g ∈ inertiaAbove {v}, χ g ≠ 1) : v ∉ S := by
+lemma notMem_of_ramified (h_ram : ∃ g ∈ inertiaAbove {v}, χ g ≠ 1) : v ∉ S := by
   intro hv
   obtain ⟨g, ⟨w, rfl, B, hB, hg⟩, h_ne⟩ := h_ram
   exact h_ne (h.eq_one_of_mem_decompGroup hv hB hg.1)
@@ -890,8 +886,8 @@ lemma IsFromU1.notMem_of_ramified (h : IsFromU1 S I χ)
 of modulus `I` that is trivial on the local components at `S ∪ S̄`. Then `χ` kills inertia outside
 `I` and its conjugates: `χ g = 1` for `g` in the inertia group of a place of `Ω` above a place of
 `E` not in `I ∪ Ī`. -/
-lemma IsFromU1.eq_one_of_mem_inertiaAbove (h : IsFromU1 S I χ) (g : Gal(Ω/E))
-    (hg_inertia : g ∈ inertiaAbove I.conjClosureᶜ) : χ g = 1 := by
+lemma eq_one_of_mem_inertiaAbove (g : Gal(Ω/E)) (hg_inertia : g ∈ inertiaAbove I.conjClosureᶜ) :
+    χ g = 1 := by
   obtain ⟨v, hv_not_mem, A, hA, hg⟩ := hg_inertia
   obtain ⟨η, -, hη_one, hχ⟩ := h.exists_ideleChar
   -- the class of an inertia element is the local Artin symbol of a unit `x`
@@ -908,5 +904,7 @@ lemma IsFromU1.eq_one_of_mem_inertiaAbove (h : IsFromU1 S I χ) (g : Gal(Ω/E))
     have hw_ne_v : w ≠ v := ne_of_mem_of_not_mem hw_I fun hv_I ↦ hv_not_mem (Or.inl hv_I)
     have hw_ne_star_v : w ≠ star v := ne_of_mem_of_not_mem hw_I fun hv_I ↦ hv_not_mem (Or.inr hv_I)
     simp [ideleAt_locIdele_div_star_eq_one _ _ hw_ne_v hw_ne_star_v]
+
+end IsFromU1
 
 end New

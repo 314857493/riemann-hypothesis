@@ -324,10 +324,9 @@ open Matrix Heisenberg Rep stdLattice Complex Fock IsVacuum
 variable {E : Type*} [Field E] [CMType E] [WeilData E]
   {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   {n₁ : Type*} [Fintype n₁] [DecidableEq n₁] {s₁ : n₁ → ℤˣ}
-  {σ : ℂ →+* ℂ} [RingHomIsometric σ]
+  {σ : ℂ →+* ℂ}
   (D : CoordChange E σ s₁ s) {V : Space E n s} {V₁ : Space E n₁ s₁}
 
-omit [RingHomIsometric σ] in
 /-- A change of coordinates φ with twist σ keeps the adelic bicharacter up to σ: σ(β₁(φx,
 φy)) = β(x, y), where β₁ and β belong to the signs `s₁` and `s`. -/
 lemma beta_phi :
@@ -337,7 +336,6 @@ lemma beta_phi :
   simp [reindex_equiv (adelicSum E s).equiv, OrthogonalSum.beta_equiv, stdLattice.finHeisenberg,
     apply_adelicSum, beta_realEquiv, selfDualAddChar_finEquiv]
 
-omit [RingHomIsometric σ] in
 /-- A change of coordinates keeps the vacuum function: e(φx) = e(x) for e = `New.vacuumFn`. -/
 lemma vacuumFn_apply : ∀ x : n → 𝔸 E, vacuumFn (D.φ x) = vacuumFn x := by
   -- `D.finEquiv` keeps the lattice and changes the sign of `x*x`, so it conjugates the finite
@@ -355,12 +353,13 @@ private lemma adelicSum_equiv_zero_fst {m : Type*} [Fintype m] [DecidableEq m] (
     (z : m → 𝔸f E) : (adelicSum E r).equiv (0, z) = finVec z := by
   aesop (add simp adelicSum)
 
-omit [RingHomIsometric σ] in
 lemma apply_finVec (x : n → 𝔸f E) : D.φ (finVec x) = finVec (D.finEquiv x) := by
   -- `apply_adelicSum` at a vector with zero real part; `realEquiv` keeps `0`.
   rw [← adelicSum_equiv_zero_fst s x, D.apply_adelicSum, map_zero, adelicSum_equiv_zero_fst]
 
 /-! ### Transport of data -/
+
+variable [RingHomIsometric σ]
 
 /-- For a change of coordinates φ with twist σ, the continuous σ-semilinear map from 𝒮(V₁) to
 𝒮(V) sending the coefficient function c to σ∘c∘φ. -/
@@ -477,9 +476,9 @@ lemma map_integrated (v : Model (realHeisenberg (realSigns E s₁))) (f : 𝒮 V
     σ (v (D.realEquiv y)) * (V.ϱ _ (D.map f)).val x
   rw [h_rho]
 
-/-- For a bijection e, units u_i of a topological ring R and a continuous involution `star`,
-the topological additive isomorphism sending x to (u_i · star x_{e(i)})_i. -/
-def starCoordEquiv {ι κ R : Type*} [Ring R] [TopologicalSpace R] [ContinuousMul R] [StarRing R]
+/-- For a bijection e, units u_i of a semiring R with continuous multiplication and a continuous
+involution `star`, the topological additive isomorphism sending x to (u_i · star x_{e(i)})_i. -/
+def starCoordEquiv {ι κ R : Type*} [Semiring R] [TopologicalSpace R] [ContinuousMul R] [StarRing R]
     [ContinuousStar R] (e : κ ≃ ι) (u : κ → Rˣ) :
     (ι → R) ≃ₜ+ (κ → R) where
   toFun x i := u i * Star.star x (e i)

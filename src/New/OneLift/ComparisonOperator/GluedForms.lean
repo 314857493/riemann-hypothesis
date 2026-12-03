@@ -174,14 +174,9 @@ lemma idem_mul_mem_of_inv_mul_mem (x : Matrix n r (𝔸f E))
   have hπ : O.genIdele.val (star w) = 1 :=
     genIdele_apply_of_notMem fun ⟨t, ht⟩ ↦
       (isConjDisjoint_places _).le_bot ⟨hw, places_levelModulus.ge ⟨inl t, ht⟩⟩
-  have h_int (k : n) : star (O.genIdele * L.point.val.valᴴ k i) ∈ Ô E := by
-    rw [← U.inv_val_eq_conjTranspose]
-    exact star_mem_Ô (L.mul_inv_mem k i)
-  have h_sum : ∑ k : n, star (O.genIdele * L.point.val.valᴴ k i) *
-      (idem (O.levelModulus 2).places * (L.point⁻¹.val.val * x) k j) ∈ Ô E :=
-    sum_mem fun k _ ↦ mul_mem (h_int k) (hx k j)
-  simpa [mul_assoc, mul_left_comm _ (idem _), ← mul_sum, ← Matrix.mul_apply,
-    ← Matrix.mul_assoc, hw, hπ] using mem_Ô.1 h_sum w
+  have h : IsIntMatrix (Ô E) (idem (O.levelModulus 2).places • (L.point⁻¹.val.val * x)) := hx
+  simpa [Matrix.smul_mul, Matrix.mul_smul, ← Matrix.mul_assoc, hw, hπ] using
+    mem_Ô.1 (L.isIntMatrix_star_genIdele_smul_point.mul h i j) w
 
 /-- The matrix over `Ô E` whose entries agree with `x` at the places of `O.levelModulus 2`
 and vanish at all other places. -/
@@ -352,7 +347,7 @@ lemma normalizedDescent_classForm_mul [WeilData E]
   have h_det : detOn (O.levelModulus 2).places L.point.val =
       detOn (Set.range O.chosenPlace) L.point.val := by
     ext w
-    · simp [detOn]
+    · simp
     · simp only [detOn_apply, places_levelModulus, Set.Sum.elim_range]
       by_cases hw : w ∈ Set.range O.chosenPlace
       · simp [hw]
@@ -463,8 +458,11 @@ lemma prod_twist_det_eq_inv_mul_charOfTamePart {s : Matrix a N O.chosenModulusSq
     -elim_inr]
 
 variable {s : Matrix a N O.chosenModulusSq.ResidueRing} {b b' : AutChar E}
+  [DecidableEq m] [Fintype a] [WeilData E] (hL : V.IsGlued s L) (hb : b * b' = O.charV)
+include hL hb
 
-open scoped Classical in
+open scoped Classical
+
 /-- Let `V.ε : N ⊕ m ≃ n` split the standard definite space on `n` as `V″ ⊕ V°`, with indices `N`
 and `m`. Let `ϖ` generate the product of the chosen places, let the lattice `L` with point `γ` be
 glued for `s` (`IsGlued`), and let the characters `b`, `b'` have product `O.charV`. The product form
@@ -480,10 +478,8 @@ determinant of the rows `e = V.fixedEmb` of `σ` if `w σ ≡ w * inclMatrix _ e
 `star y` in the basis vectors of `O.W` of sign `1`.
 * On `V°`, at `h'`: the datum is the indicator of the inclusion matrix of `z : r ↪ m`, and the
 polynomial is that of `star η` in the basis vectors of sign `-1`. -/
-lemma normalizedDescent_productForm [DecidableEq m] [Fintype a] [WeilData E]
-    (hL : V.IsGlued s L) (hb : b * b' = O.charV) (h : Gf E N)
-    (h' : Gf E m) (y : WeylIndex N O.colsPlus → ℂ) (η : WeylIndex m O.colsMinus → ℂ)
-    (g : G E O.signs) :
+lemma normalizedDescent_productForm (h : Gf E N) (h' : Gf E m)
+    (y : WeylIndex N O.colsPlus → ℂ) (η : WeylIndex m O.colsMinus → ℂ) (g : G E O.signs) :
     O.normalizedDescent (V.productForm L (h, h') y η) g =
       conj (L.weilScalar * ∑ Y : V.congruenceGroup,
         modKernelStdSpace O.W O.charW b (O.levelModulus 2)
@@ -521,7 +517,6 @@ lemma normalizedDescent_productForm [DecidableEq m] [Fintype a] [WeilData E]
       map_cartanProduct V.hasColumnsBelow.1 V.hasColumnsBelow.2 _ _ _ conj
     rw [h_star, fockPoly_cartanProduct V.hasColumnsBelow.1 V.hasColumnsBelow.2]
 
-open scoped Classical in
 /-- Let the lattice `L` with point `γ` be glued for `s`, and let `b * b' = O.charV`. Fix a point
 `h'` of `Gf E m` on `V°`. Sum (`stdClassSum`) the forms supported on the class of `diag(h, h') γ`
 and built from `φ h` and `η` (`productForm`) over the classes `h` of level `rowFixingLevel`. The
@@ -530,9 +525,8 @@ descent `O.normalizedDescent` of this sum to `O.W` is, at `g`, the complex conju
 term of `Y` is `kernelClassSum`, the theta kernel of `O.W` and `V″` summed over those classes, times
 the theta kernel `modKernelStdSpace` of `O.W` and `V°` at `h'`. Both are taken at `g` times
 `liftMod Y`, an integral lift of `Y`. -/
-lemma normalizedDescent_stdClassSum_productForm [DecidableEq m] [Fintype a] [WeilData E]
-    (hL : V.IsGlued s L) (hb : b * b' = O.charV)
-    (h' : Gf E m) (φ : Gf E N → WeylIndex N O.colsPlus → ℂ) (η : WeylIndex m O.colsMinus → ℂ)
+lemma normalizedDescent_stdClassSum_productForm (h' : Gf E m)
+    (φ : Gf E N → WeylIndex N O.colsPlus → ℂ) (η : WeylIndex m O.colsMinus → ℂ)
     (g : G E O.signs) :
     O.normalizedDescent
         (stdClassSum (rowFixingLevel O.toLevelPlaces (V.stackOverGenScalar s) V.fixedEmb)
@@ -606,7 +600,7 @@ lemma norm_schur_diagonal_piecewise_inv_le [DecidableEq l] (S : Finset l)
   -- The diagonal entry at a filling `i` is `M⁻¹` to the number of entries of `i` in `S`. These
   -- number at most the boxes in the first `#S` rows, and a row has one box at most in each column.
   simp only [schur_diagonal, diagonal_apply]
-  split_ifs with hij
+  split_ifs
   swap
   · simp
   have h_entry : ∏ τ : NumberField.InfinitePlace E, ∏ b : l,
@@ -799,17 +793,14 @@ lemma weylGauge_cartanProduct_le [DecidableEq m] [DecidableEq N]
     ((one_mul _).trans_le ?_)
   -- `g` is unitary, so the transpose of `g` is the conjugate of `g⁻¹`, and conjugation on `E`
   -- turns the conjugate embedding back into the given one.
-  have h_conj (τ : NumberField.InfinitePlace E) :
-      (weightEmbedding (E := E) (ιₚ.comp conj) τ).comp conj = weightEmbedding ιₚ τ :=
-    RingHom.ext (by simp [starRingEnd_apply (R := E)])
   have h_transpose (τ : NumberField.InfinitePlace E) :
       ((GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ))
           g⁻¹.val)⁻¹).valᵀ.submatrix id (V.ε ∘ .inr) =
         (g⁻¹.val.val.submatrix id (V.ε ∘ .inr)).map
           (adeleExtension (weightEmbedding (ιₚ.comp conj) τ)) := by
-    rw [U.inv_val_eq_conjTranspose]
-    ext i j
-    exact ((adeleExtension_star ..).trans (by rw [h_conj]; rfl)).symm
+    rw [← map_inv, show g⁻¹.val⁻¹ = g.val from inv_inv g.val]
+    exact congrArg (fun a : GL _ _ ↦ a.val.submatrix id (V.ε ∘ .inr))
+      (map_inv_weightEmbedding_comp_conj ι g τ).symm
   exact norm_vec_transpose_vecMulVec_le h_big (by simpa only [h_transpose] using h_small)
 
 end New.Rows.DividedSplitting

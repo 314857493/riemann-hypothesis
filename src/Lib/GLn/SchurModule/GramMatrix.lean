@@ -87,7 +87,7 @@ lemma fockPairing_toPoly_nablaBasis_eq_mulVec (k : WeylIndexFamily n κ) :
   simp [Fintype.linearCombination_apply, mulVec.eq_1 _ (weylGramOver *ᵥ ξ), dotProduct, h_entry,
     mul_comm]
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] in
 /-- The kernel at the permutation array of the row numbering `rowEquivFin` is the product of the
 leading minors with the rows renamed, so its Fock pairing with itself is the hook number. -/
 lemma fockPairing_weylKernel_permArray_self :
@@ -108,6 +108,28 @@ lemma fockPairing_weylKernel_permArray_self :
       simpa [f, hookNumber] using (map_fockPairing (Int.castRingHom R) (highestPoly ℤ κ (rankAt n))
         (highestPoly ℤ κ (rankAt n))).symm
 
+/-- Let `n` be the family of row types and `κ` the weight, and let `T` be a complex matrix on
+`WeylIndexFamily n κ` whose product with a vector `ξ` has `k`-th coordinate equal to the Fock
+pairing of `toPoly n κ ξ` with `nablaBasis ℂ n κ k`, for every `ξ` and `k`. Then `T` commutes with
+the Schur matrix `schur κ g` of every tuple `g` of square matrices. -/
+private lemma mul_schur_comm_of_mulVec_eq
+    {T : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ}
+    (hT : ∀ (ξ : WeylIndexFamily n κ → ℂ) (k : WeylIndexFamily n κ),
+      (T *ᵥ ξ) k = fockPairing ℂ (toPoly n κ ξ) (nablaBasis ℂ n κ k))
+    (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) : T * schur κ g = schur κ g * T := by
+  -- Both Fock pairings make `schur κ g` adjoint to the substitution by `g`.
+  refine ext_iff_mulVec.2 fun ξ ↦ funext fun k ↦ ?_
+  have h_expand : rowSubst g (nablaBasis ℂ n κ k) =
+      ∑ j : WeylIndexFamily n κ, schur κ g k j • nablaBasis ℂ n κ j := by
+    simp [← sum_schur_smul_nablaBasis FitsRanks.refl, detPow]
+  calc ((T * schur κ g) *ᵥ ξ) k
+    _ = fockPairing ℂ (rowSubst (fun τ : Φ ↦ (g τ)ᵀ) (toPoly n κ ξ)) (nablaBasis ℂ n κ k) := by
+      simp [← mulVec_mulVec, hT, toPoly_schur FitsRanks.refl, detPow]
+    _ = fockPairing ℂ (toPoly n κ ξ) (rowSubst g (nablaBasis ℂ n κ k)) :=
+      fockPairing_rowSubst _ _ _
+    _ = ((schur κ g * T) *ᵥ ξ) k := by
+      simp [h_expand, ← hT, ← mulVec_mulVec, mulVec.eq_1 (schur κ g), dotProduct]
+
 /-- The Gram matrix `weylGram n κ` has as entries the integer coefficients of the generic kernel
 `weylKernel` in the products b_i(x)·b_j(y), where b = `nablaBasis` are the basis minor products. It
 times the matrix of Fock pairings ⟨b_i,b_j⟩ = b_i(∂)b_j(0) equals the hook number
@@ -124,18 +146,8 @@ lemma weylGram_mul_fockPairing :
   have hT (ξ : WeylIndexFamily n κ → ℂ) (k : WeylIndexFamily n κ) :
       (T *ᵥ ξ) k = fockPairing ℂ (toPoly n κ ξ) (nablaBasis ℂ n κ k) :=
     (fockPairing_toPoly_nablaBasis_eq_mulVec ξ k).symm
-  have h_comm (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) : T * schur κ g = schur κ g * T := by
-    refine ext_iff_mulVec.2 fun ξ ↦ funext fun k ↦ ?_
-    have h_expand : rowSubst g (nablaBasis ℂ n κ k) =
-        ∑ j : WeylIndexFamily n κ, schur κ g k j • nablaBasis ℂ n κ j := by
-      simp [← sum_schur_smul_nablaBasis FitsRanks.refl, detPow]
-    calc ((T * schur κ g) *ᵥ ξ) k
-      _ = fockPairing ℂ (rowSubst (fun τ : Φ ↦ (g τ)ᵀ) (toPoly n κ ξ)) (nablaBasis ℂ n κ k) := by
-        simp [← mulVec_mulVec, hT, toPoly_schur FitsRanks.refl, detPow]
-      _ = fockPairing ℂ (toPoly n κ ξ) (rowSubst g (nablaBasis ℂ n κ k)) :=
-        fockPairing_rowSubst _ _ _
-      _ = ((schur κ g * T) *ᵥ ξ) k := by
-        simp [h_expand, ← hT, ← mulVec_mulVec, mulVec.eq_1 (schur κ g), dotProduct]
+  have h_comm (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) : T * schur κ g = schur κ g * T :=
+    mul_schur_comm_of_mulVec_eq hT g
   obtain ⟨c, hc⟩ : T ∈ Set.range (scalar (WeylIndexFamily n κ)) :=
     mem_range_scalar_of_commute_schur fun g _ ↦ h_comm g
   -- The frame vector `v` has the polynomial `K` with `v(K) = 1` and `⟨K, K⟩` the hook number.
@@ -367,7 +379,6 @@ lemma exists_tightFrame : ∃ η : ColumnFilling n κ → WeylIndexFamily n κ �
   -- Take for `η T` the hook number times the orthogonal projection of `T` to the Weyl module.
   -- With `F` the embedding into tensors and `G = Fᵀ F`, this means `G (η T) = hk Fᵀ T`, so
   -- `⟨η T, ξ⟩` is `hk` times the coordinate `T` of the tensor `F ξ`.
-  classical
   set hk : ℤ := hookNumber κ (rankAt n)
   let F : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) ℂ := fillingMatrixOver ℂ n κ
   have h_exists (T : ColumnFilling n κ) :

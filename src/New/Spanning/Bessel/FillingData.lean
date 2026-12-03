@@ -256,7 +256,7 @@ lemma exists_lowestKType_eq_ite (v : D.Φ) {u : Unit → D.shape.κ → ℤ}
       ∀ j : D.shape.κ, |u () j| ≤ ↑(3 * D.a) := by
   have h_card : card D.shape.κ = D.k := D.card_X₀
   -- The index `i` is the one at which `u` is largest.
-  obtain ⟨i, hi⟩ := hu.exists_decreasingPosition_eq () card_pos
+  obtain ⟨i, _⟩ := hu.exists_decreasingPosition_eq () card_pos
   have hk : D.k ≤ D.a := D.nat_le_of_hasLogBound
   -- Of the heights above `p` and below `k`, only height 1 has columns; so the sum vanishes
   -- unless `p = 0`.
@@ -326,7 +326,7 @@ lemma rank_sq_mul_log_le :
 Bessel function `F` is fixed by convolution with `deg * c_l`, then each coordinate of `F` is fixed
 by right convolution with the kernel `l.dsKernel`, carried over from `USign ε` by the frame. -/
 lemma _root_.New.IsBesselFunction.integral_dsKernel_mul_eq_of_convolve_eq {𝔰 : Shape}
-    {ε : 𝔰.BesselIndex → ℤˣ} [SignFrame 𝔰.J₁ ε] [IsHermitianInvolution 𝔰.J₁] {I : Type}
+    {ε : 𝔰.BesselIndex → ℤˣ} [SignFrame 𝔰.J₁ ε] {I : Type}
     [Fintype I] [DecidableEq I] {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
     {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBesselFunction rep F) {l : HCParam ε} {A : ℕ}
     (h_gap : l.HasLargeGap A)
@@ -404,12 +404,13 @@ lemma exists_besselSystem (v : D.Φ) :
       (hm := D.exponent_add_le_mul_sq_r) (hL_le := D.le_of_hasLogBound)
       (hf := D.nat_le_of_hasLogBound)
   have hF : IsBesselFunction rep F := h_tail.isBesselFunction .full
+  have hF_int : Integrable F besselQuotMeasure := h_tail.integrable .full
   have hF_norm : ∫⁻ y : D.shape.G₁, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I :=
     h_tail.lintegral_sq_full_eq
   have h_schur (P : ℝ) (hP : D.b ^ 5 ≤ P) :
       HasSchurBound F rep P (.ofReal l.formalDegree⁻¹ * card I) := by
     rw [← hF_norm]
-    exact hF.hasSchurBound_of_convolve_eq h_gap h_abs h_tail.integrable P hF_fix
+    exact hF.hasSchurBound_of_convolve_eq h_gap h_abs hF_int P hF_fix
       (D.le_of_hasLogBound.trans hP)
   have h_const : l.formalDegree * D.shape.scaledVolumeRatio ≤ D.b ^ (4 * D.shape.r ^ 2) := by
     grw [h_deg, D.weylDimensionPoly_mul_scaledVolumeRatio_le v h_abs]
@@ -419,7 +420,7 @@ lemma exists_besselSystem (v : D.Φ) :
     have h_coeff : ∫⁻ g : D.shape.G₁, ‖Floors.quotientPairing F F g‖ₑ ^ 2 =
         .ofReal l.formalDegree⁻¹ * card I ^ 2 := by
       rw [← hF_norm]
-      exact hF.lintegral_enorm_sq_integral_inner_translate h_gap h_tail.integrable hF_fix
+      exact hF.lintegral_enorm_sq_integral_inner_translate h_gap hF_int hF_fix
     exact Floors.exists_hasLocalBounds_of_isCutBessel ⟨h_tail, D.realPlaceSizes, h_irred⟩ h_deg_pos
       h_coeff.le h_const (fun _ ↦ formalDegree_mul_volume_ball_le h_gap h_abs D.le_of_hasLogBound
         D.le_of_hasLogBound) D.nat_le_of_hasLogBound
@@ -466,7 +467,9 @@ instance : D.HasLogLower (ofNat(2) ^ D.ϱ) (10 * D.logB) where
     -- Take logarithms and replace log 2 by a rational lower bound, which `D.le_of_hasLogBound` can
     -- compare.
     suffices h : 10 * D.logB ≤ D.ϱ * Real.log 2 by simpa [← le_log_iff_exp_le] using h
-    grw [← log_two_gt_d9]
+    -- A bound with small numerals: the exponent of a numeral `A` is `A` itself.
+    have h_log_two : (1 / 2 : ℝ) < Real.log 2 := by linarith [log_two_gt_d9]
+    grw [← h_log_two]
     norm_num
     exact D.le_of_hasLogBound
 

@@ -124,21 +124,25 @@ vectors `β` with `o ⬝ᵥ β ≤ 0` for every integer vector `o` that strictly
 def HCParam.rootCone : Set (n → ℤ) :=
   {β : n → ℤ | ∀ o : n → ℤ, (∀ i j : n, l j < l i → o i < o j) → o ⬝ᵥ β ≤ 0}
 
+namespace GlModule
+
 /-- The maps c(g) : M → X form a coefficient map for ρ: for Y in Lie U(J), the derivative of
 t ↦ c(g exp tY)v is c(g exp tY)(ρ(Y)v). -/
-def GlModule.IsCoeffMap (c : U J → M →ₗ[ℂ] X) : Prop :=
+def IsCoeffMap (c : U J → M →ₗ[ℂ] X) : Prop :=
   ∀ (g : U J) (Y : unitaryLie J) (v : M) (t : ℝ),
     HasDerivAt (fun s : ℝ ↦ c (g * expU (s • Y)) v) (c (g * expU (t • Y)) (ρ Y v)) t
 
 /-- For a relation r on indices, the endomorphism Σ E_ab E_ba of a gl_n-module, summed over the
 pairs (a,b) with r(a,b). -/
-def GlModule.casimir (r : n → n → Prop) [DecidableRel r] : End ℂ M :=
+def casimir (r : n → n → Prop) [DecidableRel r] : End ℂ M :=
   ∑ a : n, ∑ b : n with r a b, ρ.E a b * ρ.E b a
 
 variable (ε) in
 /-- The Casimir operator of K: the endomorphism Σ E_ab E_ba of a gl_n-module, summed over the
 index pairs with ε_a = ε_b. -/
-abbrev GlModule.casimirK : End ℂ M := ρ.casimir fun a b ↦ ε a = ε b
+abbrev casimirK : End ℂ M := ρ.casimir fun a b ↦ ε a = ε b
+
+end GlModule
 
 end New
 
@@ -208,13 +212,19 @@ variable {n : Type} [Fintype n] [DecidableEq n]
   {M : Type*} [AddCommGroup M] [Module ℂ M]
   {ε : n → ℤˣ} {ρ : GlModule n M} {x y : M} {s : ℕ} {a b : n} {c : ℂ}
 
+/-- Action of products of elementary matrices under a Lie algebra representation `ρ`.
+Multiplying standard basis matrices `E_ab` and `E_cd` evaluates to `ρ.E a d` when `b = c`
+and vanishes otherwise. -/
 theorem map_single_mul_single (c d : n) :
     ρ (single a b 1 * single c d 1) = if b = c then ρ.E a d else 0 := by aesop
 
+/-- Expansion of an arbitrary matrix representation operator into elementary basis
+operators `ρ.E a b`. -/
 theorem apply_eq_sum (X : Matrix n n ℂ) : ρ X = ∑ a : n, ∑ b : n, X a b • ρ.E a b := by
   simp [← map_smul, ← map_sum, ← matrix_eq_sum_single]
 
 omit [DecidableEq n] in
+/-- Commutator bracket law for representation operators: `[ρ(X), ρ(Y)] = ρ([X, Y])`. -/
 theorem apply_apply_eq_swap_add_bracket (X Y : Matrix n n ℂ) :
     ρ X (ρ Y x) = ρ Y (ρ X x) + ρ (X * Y - Y * X) x := by
   simp [map_bracket]
@@ -245,6 +255,7 @@ theorem commute_E_sum_E_mul_mul_E (f : ℤˣ → ℤˣ → ℂ) {D : End ℂ M} 
   rw [commute_iff_eq, ← sub_eq_zero, ← h_cancel]
   simp only [mul_sum, sum_mul, mul_smul_comm, smul_mul_assoc, ← sum_sub_distrib, ← smul_sub, h_term]
 
+/-- When `ε a = ε b`, `ρ.E a b` commutes with `ρ.casimirK ε`. -/
 theorem commute_E_casimirK (hab : ε a = ε b) : Commute (ρ.E a b) (ρ.casimirK ε) := by
   -- Take `D = 1` and the coefficients that keep the pairs of equal signs.
   simpa [casimir, sum_filter, Matrix.one_apply] using
@@ -277,9 +288,13 @@ theorem casimirK_one_adTwist (g : GL n ℂ) : (ρ.adTwist g).casimirK 1 = ρ.cas
 theorem filtration_mono : Monotone (ρ.filtration ε x) :=
   monotone_nat_of_le_succ fun _ ↦ le_sup_left
 
+/-- Base generator containment: the cyclic vector `x` belongs to its own
+representation filtration at stage `s`. -/
 theorem self_mem_filtration : x ∈ ρ.filtration ε x s :=
   filtration_mono s.zero_le (mem_sInf.2 fun _W hW ↦ hW.1)
 
+/-- Shift property of the filtration: applying a Lie algebra generator `ρ.E a b`
+maps the filtration at stage `s` into the next stage `s + 1`. -/
 @[local simp]
 theorem E_mem_filtration_succ (hy : y ∈ ρ.filtration ε x s) :
     ρ.E a b y ∈ ρ.filtration ε x (s + 1) :=
@@ -400,16 +415,21 @@ theorem HCParam.IsKHighest.casimirK_eq_smul {x : M} [hg : l.HasGap g] (hx : l.Is
   obtain ⟨h_weight, h_primitive⟩ := hx
   have h_raising : σ.casimir (fun a b : n ↦ ε a = ε b ∧ l a < l b) x = 0 := by
     simp only [casimir, LinearMap.sum_apply, mul_apply_eq_comp]
-    refine sum_eq_zero fun a _ ↦ sum_eq_zero fun b hb ↦ ?_
+    refine sum_eq_zero fun a _ ↦ sum_eq_zero fun b _ ↦ ?_
     rw [h_primitive b a (by grind) (by grind), map_zero]
   rw [GlModule.casimirK, σ.casimir_eq_diag_add_twoRho_add hg.injective _ ⟨fun _ _ ↦ Eq.symm⟩]
   simp [h_raising, h_weight, casimirKValue, mul_add, add_smul, mul_comm, smul_smul,
     sum_add_distrib, sum_smul]
 
+section UnitaryCasimir
+
+variable {x : H} (h_unitary : IsUnitaryCasimirGe l ρ)
+include h_unitary
+
 /-- If ρ satisfies `New.IsUnitaryCasimirGe` (only the invariance of the inner product is used),
 ⟨x, `ρ.casimir r` x⟩ is the sum of ε_a ε_b ‖E_ba x‖² over the pairs with r(a, b). -/
-theorem IsUnitaryCasimirGe.inner_casimir {x : H} (h_unitary : IsUnitaryCasimirGe l ρ)
-    (r : n → n → Prop) [DecidableRel r] : ⟪x, ρ.casimir r x⟫_ℂ =
+theorem IsUnitaryCasimirGe.inner_casimir (r : n → n → Prop) [DecidableRel r] :
+    ⟪x, ρ.casimir r x⟫_ℂ =
       ∑ a : n, ∑ b : n with r a b, ((ε a * ε b).val * ‖ρ.E b a x‖ ^ 2 : ℝ) := by
   simp [casimir, ← inner_conj_symm x, sum_inner, h_unitary.inner_E_left]
 
@@ -419,8 +439,8 @@ Re⟨y, Ωy⟩ ≥ κ_λ‖y‖² for all y (together these are `New.IsUnitaryCa
 Casimir operator and κ_λ = |λ|² − |ρ_G|², with ρ_G the half sum of the roots positive for l. Let
 x ≠ 0 be K-highest of weight Λ + ν, with Λ = `l.lowestKType` = λ + ρ_G − 2ρ_c. Then
 Σ_a (n² + ν_a(ν_a + l_a)) ≥ 0, that is, |ν|² + 2⟨ν, λ⟩ ≥ −n³. -/
-theorem HCParam.IsKHighest.sum_card_sq_add_mul_nonneg {x : H} (h_unitary : IsUnitaryCasimirGe l ρ)
-    [hg : l.HasGap g] (hx_high : l.IsKHighest ρ (l.lowestKType + ν) x) (hx_ne : x ≠ 0) :
+theorem HCParam.IsKHighest.sum_card_sq_add_mul_nonneg [hg : l.HasGap g]
+    (hx_high : l.IsKHighest ρ (l.lowestKType + ν) x) (hx_ne : x ≠ 0) :
     0 ≤ ∑ a : n, (Fintype.card n ^ 2 + ν a * (ν a + l a)) := by
   -- Write Ω = Ω_𝔭 + Ω_K and order Ω_𝔭 by `casimir_eq_diag_add_twoRho_add` for −l. On x this is
   -- ∑ c a plus a remainder with Re⟨x, remainder x⟩ ≤ 0, so κ_λ ≤ ∑ c a. Compare entry by entry.
@@ -438,7 +458,7 @@ theorem HCParam.IsKHighest.sum_card_sq_add_mul_nonneg {x : H} (h_unitary : IsUni
       ← add_smul, smul_smul, ← sum_smul, sum_add_distrib, add_right_comm]
   have h_remainder_nonpos : re ⟪x, remainder x⟫_ℂ ≤ 0 := by
     rw [h_unitary.inner_casimir, ofReal_re]
-    refine sum_nonpos fun a _ ↦ sum_nonpos fun b hb ↦ ?_
+    refine sum_nonpos fun a _ ↦ sum_nonpos fun b _ ↦ ?_
     have h_sign : ε a = -ε b := Int.units_ne_iff_eq_neg.1 (by grind)
     simp [h_sign]
   have h_value_le : l.casimirValue ≤ ∑ a : n, (c a : ℝ) := by
@@ -461,6 +481,8 @@ theorem HCParam.IsKHighest.sum_card_sq_add_mul_nonneg {x : H} (h_unitary : IsUni
     _ ≤ ∑ a : n, ((Fintype.card n : ℝ) ^ 2 + ν a * (ν a + l a)) := by
       rw [casimirValue, ← sum_sub_distrib]
       exact sum_le_sum fun a _ ↦ by linarith [h_entry_le a]
+
+end UnitaryCasimir
 
 end New
 

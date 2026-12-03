@@ -9,6 +9,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Speed
 import Lib.General.LinearAlgebra.MinorProducts
+import TauCeti.Analysis.InnerProductSpace.Gram.NormDet
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 /-!
@@ -39,7 +40,7 @@ namespace New
 
 section Basis
 
-variable {F V : Type*} [Field F] [AddCommGroup V] [Module F V] [Module.Finite F V]
+variable {F V : Type*} [DivisionRing F] [AddCommGroup V] [Module F V] [Module.Finite F V]
 
 /-- A linearly independent family `y` in a finite-dimensional space is completed to a basis by
 finitely many members `z` of a given spanning set `S`. -/
@@ -71,16 +72,7 @@ variable {W H S : Type} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [Module
 `det (u* u)`. -/
 lemma det_gram_comp (u : W →ₗ[ℂ] H) (x : S → W) (h_card : finrank ℂ W = card S) :
     (gram ℂ (u ∘ x)).det = u.normDet ^ 2 * (gram ℂ x).det := by
-  -- With `X` sending the standard basis to `x`, the two Gram determinants are the squared volumes
-  -- of `u ∘ X` and of `X`.
-  let e : OrthonormalBasis S ℂ (EuclideanSpace ℂ S) := EuclideanSpace.basisFun S ℂ
-  let X : EuclideanSpace ℂ S →ₗ[ℂ] W := e.toBasis.constr ℂ x
-  have hX (i : S) : X (e i) = x i := e.toBasis.constr_basis ℂ x i
-  have h_comp : (gram ℂ (u ∘ x)).det = (u ∘ₗ X).normDet ^ 2 := by
-    simpa [hX, Function.comp_def] using ((u ∘ₗ X).normDet_sq_eq_det_gram e).symm
-  have h_id : (gram ℂ x).det = X.normDet ^ 2 := by
-    simpa [hX] using (X.normDet_sq_eq_det_gram e).symm
-  rw [h_comp, h_id, normDet_comp_of_finrank_eq X u (by simp [h_card]), Complex.ofReal_mul, mul_pow]
+  simpa [Complex.ofReal_pow] using u.det_gram_comp_eq_normDet_sq_mul x h_card
 
 /-- Let `φ` be a family of vectors, `u'` and `u` square matrices, and `ι` a ring homomorphism from
 `ℂ` to a nonarchimedean normed field. If the inner products of the transformed families
@@ -106,14 +98,16 @@ end Gram
 
 section FormGram
 
-variable {I S : Type} [Fintype I] {G : Matrix I I ℂ}
+variable {I S : Type*} [Fintype I]
 
 /-- The matrix of the products `star (v i) ⬝ᵥ G *ᵥ v k` of a family `v` for the form `G`. -/
-noncomputable def formGram (G : Matrix I I ℂ) (v : S → I → ℂ) : Matrix S S ℂ :=
+def formGram {R : Type*} [NonUnitalNonAssocSemiring R] [Star R] (G : Matrix I I R)
+    (v : S → I → R) : Matrix S S R :=
   of fun i k ↦ star (v i) ⬝ᵥ G *ᵥ v k
 
 /-- The matrix `formGram G v` of a positive semidefinite form is positive semidefinite. -/
-lemma posSemidef_formGram (hG : G.PosSemidef) (v : S → I → ℂ) :
+lemma posSemidef_formGram {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
+    {G : Matrix I I R} (hG : G.PosSemidef) (v : S → I → R) :
     (formGram G v).PosSemidef := by
   have h_eq : formGram G v = (of v)ᵀᴴ * G * (of v)ᵀ := by
     exact Matrix.ext fun i k ↦ (Matrix.mul_mul_apply (of v)ᵀᴴ G (of v)ᵀ i k).symm
@@ -123,7 +117,8 @@ lemma posSemidef_formGram (hG : G.PosSemidef) (v : S → I → ℂ) :
 /-- For a positive semidefinite form `G`, if each diagonal product `star (v i) ⬝ᵥ G *ᵥ v i` of a
 family `v` of `n` vectors is at most `exp h`, then `‖det (formGram G v)‖ ≤ exp (n * h)`
 (Hadamard's inequality). -/
-lemma norm_det_formGram_le (hG : G.PosSemidef) {n : ℕ} {v : Fin n → I → ℂ} {h : ℝ}
+lemma norm_det_formGram_le {G : Matrix I I ℂ} (hG : G.PosSemidef) {n : ℕ} {v : Fin n → I → ℂ}
+    {h : ℝ}
     (hv : ∀ i : Fin n, (star (v i) ⬝ᵥ G *ᵥ v i).re ≤ exp h) :
     ‖(formGram G v).det‖ ≤ exp (n * h) := by
   calc ‖(formGram G v).det‖ ≤ ∏ i : Fin n, ‖formGram G v i i‖ :=

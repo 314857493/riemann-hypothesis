@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import Lib.Adelic.TraceFormula.LineCount
 public import Lib.Shimura.HeckeTower.HeckeData
@@ -100,36 +101,6 @@ lemma apply_eq_of_inv_mul_mem (hy : y ∈ levelSpace ρ J) {g h : G} (h_mem : g�
     ρ h y = ρ g y := by
   rw [← mul_inv_cancel_left g h, map_mul, mul_apply_eq_comp, apply_of_mem_levelSpace hy h_mem]
 
-/-- Membership in `J t J` is unchanged by right multiplication with an element of `J`. -/
-lemma mul_mem_doubleCoset_iff_of_mem {g k : G} (hk : k ∈ J) :
-    g * k ∈ doubleCoset t J J ↔ g ∈ doubleCoset t J J := by
-  simp only [mem_doubleCoset]
-  constructor
-  · rintro ⟨j, hj, l, hl, h_eq⟩
-    exact ⟨j, hj, l * k⁻¹, mul_mem hl (inv_mem hk), by simp [← mul_assoc, ← h_eq]⟩
-  · rintro ⟨j, hj, l, hl, rfl⟩
-    exact ⟨j, hj, l * k, mul_mem hl hk, mul_assoc (j * t) l k⟩
-
-/-- On a vector fixed by `J`, the operator of `J t J` is the sum over any family `r` in `J t J` that
-meets each coset `j t J` exactly once. -/
-lemma heckeCoset_eq_sum (hy : y ∈ levelSpace ρ J) {s : Finset ι} {r : ι → G}
-    (h_mem : ∀ a ∈ s, r a ∈ doubleCoset t J J)
-    (h_inj : ∀ a ∈ s, ∀ b ∈ s, (r a)⁻¹ * r b ∈ J → a = b)
-    (h_cover : ∀ j ∈ J, ∃ a ∈ s, (r a)⁻¹ * (j * t) ∈ J) :
-    heckeCoset ρ J t y = ∑ a ∈ s, ρ (r a) y := by
-  -- The indicator of `J t J` is right `J`-invariant, and the cosets `r a J` cover its support.
-  have h_right (g : G) (k : J) : (doubleCoset t J J).indicator (1 : G → R) (g * k) =
-      (doubleCoset t J J).indicator 1 g := by
-    classical simp [Set.indicator_apply, mul_mem_doubleCoset_iff_of_mem k.property]
-  have h_all (g : G) (hg : (doubleCoset t J J).indicator (1 : G → R) g ≠ 0) :
-      ∃ a ∈ s, (r a : G ⧸ J) = g := by
-    obtain ⟨j, hj, l, hl, rfl⟩ := mem_doubleCoset.1 (Set.mem_of_indicator_ne_zero hg)
-    obtain ⟨a, ha, h_coset⟩ := h_cover j hj
-    exact ⟨a, ha, QuotientGroup.eq.2 (by simpa only [mul_assoc] using mul_mem h_coset hl)⟩
-  rw [heckeCoset, (heckeFun_eq_sum h_right hy
-    (fun a ha b hb h_eq ↦ h_inj a ha b hb (QuotientGroup.eq.1 h_eq)) h_all).2]
-  exact sum_congr rfl fun a ha ↦ by simp [Set.indicator_of_mem (h_mem a ha)]
-
 end Module
 
 /-- In a unitary representation `ρ` of a group `G`, let `x` and `y` be fixed by the subgroup `J` and
@@ -217,10 +188,9 @@ lemma reduceGL_inv (k : localIntGL n w) : reduceGL (k⁻¹ : localIntGL n w) = (
 /-- For `k` in `GL_n(𝒪)`, the entries of `reduceGL k` are the residues of those of `k`, computed by
 `residueOrZero`, which reduces integral elements and is `0` elsewhere. -/
 lemma coe_reduceGL (k : localIntGL n w) :
-    (reduceGL k).val = (k : GL n (LocField w)).val.map residueOrZero := by
-  ext a b
+    (reduceGL k).val = (k : GL n (LocField w)).val.map residueOrZero :=
   -- The entries of `reduceGL k` are by definition the residues of the integral entries of `k`.
-  exact (residueOrZero_coe ⟨k.val a b, v_le_one_of_mem_localIntGL k.property a b⟩).symm
+  (map_subtype_residueOrZero (intGL.toMatrix k)).symm
 
 /-- An entry of the reduction of `k ∈ GL_n(𝒪)` vanishes exactly when that of `k` has valuation
 less than `1`. -/
@@ -284,7 +254,7 @@ omit [Fintype n] in
 and of column `i`, and off both. -/
 lemma forall_entries (i : n) {p : n → n → Prop} (h_diag : p i i) (h_row : ∀ j ≠ i, p i j)
     (h_col : ∀ j ≠ i, p j i) (h_rest : ∀ a ≠ i, ∀ b ≠ i, p a b) (a b : n) : p a b := by
-  by_cases ha : a = i <;> by_cases hb : b = i <;> simp_all
+  by_cases a = i <;> by_cases b = i <;> simp_all
 
 /-- Conjugation `g ↦ t⁻¹ g t` by `t = diag (ϖ, 1, …, 1)`, where the uniformiser `ϖ` is at the index
 `i`, takes the stabiliser in `GL_n(𝒪)` of the hyperplane spanned by the `e_j`, `j ≠ i`, modulo `w`
@@ -855,8 +825,8 @@ lemma keepsLineMod_of_mem_doubleCoset
     keepsLineMod_lineElement (.inr h_corner)
   exact h_left.mul_residue_eq_zero (keepsLineMod_of_mem hj') (.inl h_zero)
 
-lemma spanOn_mono {G : Type} [Group G] {D D' : Set G} (h_sub : D ⊆ D') :
-    spanOn ℂ D ≤ spanOn ℂ D' :=
+lemma spanOn_mono {k G : Type*} [CommRing k] [Group G] {D D' : Set G} (h_sub : D ⊆ D') :
+    spanOn k D ≤ spanOn k D' :=
   Submodule.span_mono (Set.image_mono h_sub)
 
 variable (w i) in

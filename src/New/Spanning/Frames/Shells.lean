@@ -70,26 +70,26 @@ structure Gauge.IsShell (Γ : Gauge F) (j : ℕ) (p q : ℕ → Aˣ) (W : T.G �
     height →
     F.HasDeepVector j p q W x (σ ^ 2)⁻¹
 
+section IsShellBasic
+
+variable {Γ : Gauge F} {j : ℕ} {p q : ℕ → Aˣ} {W : T.G → EuclideanSpace ℂ I} {S : Set T.G}
+  {height : ℝ≥0∞} (hS : Γ.IsShell j p q W S height)
+include hS
+
 /-- A shell lies in the set `F.positions` of positions of the level. -/
-lemma Gauge.IsShell.subset_positions {Γ : Gauge F} {j : ℕ} {p q : ℕ → Aˣ}
-    {W : T.G → EuclideanSpace ℂ I} {S : Set T.G} {height : ℝ≥0∞}
-    (hS : Γ.IsShell j p q W S height) : S ⊆ F.positions := by
+lemma Gauge.IsShell.subset_positions : S ⊆ F.positions := by
   obtain ⟨𝒢, -, h_subset, -⟩ := hS.exists_cover
   exact h_subset.trans (Set.iUnion₂_subset fun Γ' _ ↦ Set.sep_subset _ _)
 
 /-- The height of a shell is finite and not zero, so it cancels against its inverse. -/
-lemma Gauge.IsShell.inv_height_mul_height {Γ : Gauge F} {j : ℕ} {p q : ℕ → Aˣ}
-    {W : T.G → EuclideanSpace ℂ I} {S : Set T.G} {height : ℝ≥0∞}
-    (hS : Γ.IsShell j p q W S height) : height⁻¹ * height = 1 :=
+lemma Gauge.IsShell.inv_height_mul_height : height⁻¹ * height = 1 :=
   ENNReal.inv_mul_cancel (one_pos.trans_le hS.one_le_height).ne' hS.height_ne_top
 
 /-- Let `S` be a shell of height `height`, let `e ≤ 1` and `9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤
 F.volumeExponent`. If `a` is bounded with the gain `V * g ^ F.volumeExponent` for some `g ≤ e` such
 that `g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4)` pays for `height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2)`, then `a` is at most
 `height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W)`. -/
-private lemma Gauge.IsShell.le_inv_height_of_exists_gain {Γ : Gauge F} {j r : ℕ}
-    {p q : ℕ → Aˣ} {W : T.G → EuclideanSpace ℂ I} {S : Set T.G} {height V e a : ℝ≥0∞}
-    (hS : Γ.IsShell j p q W S height) (he : e ≤ 1)
+private lemma Gauge.IsShell.le_inv_height_of_exists_gain {r : ℕ} {V e a : ℝ≥0∞} (he : e ≤ 1)
     (hr : 9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent)
     (h_split : ∃ g : ℝ≥0∞, g ≤ e ∧
       g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4) * height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2) ≤
@@ -113,6 +113,8 @@ private lemma Gauge.IsShell.le_inv_height_of_exists_gain {Γ : Gauge F} {j r : �
         exact le_of_eq (by ring)
     _ ≤ height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W) := by
         grw [h_pay, h_scale]
+
+end IsShellBasic
 
 variable [F.groupMeasure.IsHaarMeasure] {Γ : Gauge F} {j r : ℕ} {p q : ℕ → Aˣ}
   {W : T.G → EuclideanSpace ℂ I} {f : T.G → ℝ≥0∞} {e V : ℝ≥0∞}

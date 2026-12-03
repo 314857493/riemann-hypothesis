@@ -56,6 +56,8 @@ Hodge–Tate decomposition via perfectoid spaces, Arizona Winter School 2017, §
 
 @[expose] public section
 
+open CategoryTheory AlgebraicGeometry ModuleCat.Algebra New.Period New.Variety.PadicTest
+
 /-!
 ## The period map on p-adic tests
 
@@ -68,8 +70,7 @@ tests (`New.Variety.PadicTest`, `New.Variety.testPoints`) with coefficients `Ψ`
 
 namespace New.Variety
 
-open CategoryTheory TensorProduct Function AlgebraicGeometry Functor AlgebraTensorModule Period
-  Comparison PadicTest ModuleCat.Algebra Module
+open TensorProduct Function Functor AlgebraTensorModule Comparison Module
 
 variable {p : ℕ} [ThePrime p] {R : CommRingCat} [Algebra R OC] [Algebra R Ω]
   {e : Ω →+* PadicAlgCl p} (he : ∀ r : R, e (algebraMap R Ω r) = (algebraMap R OC r : ℂ_[p]))
@@ -266,8 +267,7 @@ end New.Variety
 
 section HodgeTateVectors
 
-open CategoryTheory AlgebraicGeometry New Period IsScalarTower Variety PadicTest freeAb H
-  PairRestrictBijective ModuleCat.Algebra
+open New IsScalarTower Variety freeAb H PairRestrictBijective
 open scoped TensorProduct
 
 /-- Let `Y`, `W` be proper over `R`, with `Y` smooth of relative dimension `d` and charted over `Ω`.

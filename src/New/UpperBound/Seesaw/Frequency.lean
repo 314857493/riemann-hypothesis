@@ -237,7 +237,16 @@ lemma xFin_mulVec_finCoord_homAtPoint_sub {x : G E ε} {x' : G E ε'} (M : Matri
   -- `coe_units_inv` would turn the inverse units into matrix inverses and hide the cancellations.
   simp [matrixToVec, Matrix.mul_assoc, -coe_units_inv, h_cancel]
 
-omit [Fintype X] in
+section StringMapShift
+
+omit [Fintype X]
+variable [Finite X] [Finite X'] {μ : (n : Type) → [Fintype n] → AutChar E}
+  {t : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns E (homSigns ε ε')))}
+  {f : 𝒮 (V.hom V')} {x : G E ε} {x' : G E ε'}
+  (h_ne : Y.constTermAtStringMap Y' μ ((V.hom V').integrated t f) x x' ≠ 0) (b : (𝔸f E)ˣ)
+  (hf : ∀ y ∈ stdLattice E (ι' × ι), finHeisenbergOp (V.hom V') (b.val • y) f = f)
+include h_ne hf
+
 /-- Let `t` be a vector of the real Fock space of `Hom (V, V')`, let `f ∈ 𝒮 (V.hom V')` and
 `t ⊗ f = (V.hom V').integrated t f`. Translate `t ⊗ f` by adelic points `(x, x')` of `U(V) × U(V')`
 in the Weil representation twisted by the characters `μ ι`, `μ ι'` of `[U(1)]`. Let the constant
@@ -245,12 +254,7 @@ term of this translate at `sh` be nonzero, and let `f` be fixed by the finite He
 of `b Ô ^ (ι' × ι)`. Then some matrix `W` maps the lattice `V.lattice x.2` into `V'.lattice x'.2`
 and agrees with `b̄ / α` times the finite part of `sh` up to a matrix that does not lower grades.
 Here `α` is the finite idele of `WeilData E` that makes `Ô` self-dual. -/
-lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap [Finite X] [Finite X']
-    {μ : (n : Type) → [Fintype n] → AutChar E}
-    {t : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns E (homSigns ε ε')))}
-    {f : 𝒮 (V.hom V')} {x : G E ε} {x' : G E ε'}
-    (h_ne : Y.constTermAtStringMap Y' μ ((V.hom V').integrated t f) x x' ≠ 0) (b : (𝔸f E)ˣ)
-    (hf : ∀ y ∈ stdLattice E (ι' × ι), finHeisenbergOp (V.hom V') (b.val • y) f = f) :
+lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap :
     ∃ W : Matrix ι' ι (𝔸f E), (∀ y ∈ V.lattice x.2, W *ᵥ y ∈ V'.lattice x'.2) ∧
       HasDegreeGe Y'.gradeOf Y.gradeOf 0
         (W - (star b / α).val • (Y.stringMap Y').map Prod.snd) := by
@@ -296,7 +300,7 @@ lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap [Finite X] [Finite X'
     rw [D.conjTranspose_isotropicBasisFin, ← mulVec_mulVec, h_rat] at h_supp
     rw [← h_proj, Matrix.map_mul, Matrix.map_mul, ← mulVec_mulVec, ← mulVec_mulVec, h_supp,
       mulVec_zero, mulVec_zero]
-  refine ⟨W, fun y hy ↦ ?_, fun p q h_deg ↦ ?_⟩
+  refine ⟨W, fun y hy ↦ ?_, fun p q _ ↦ ?_⟩
   · rw [mem_lattice, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_mulVec, Units.inv_mul, one_mulVec]
     exact IsIntMatrix.mulVec (fun p q ↦ hl (p, q)) hy
   · have h_entry : (α : (𝔸f E)ˣ)⁻¹.val * sh p q = star b⁻¹.val * W p q := by
@@ -307,7 +311,6 @@ lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap [Finite X] [Finite X'
         simp [div_eq_mul_inv, mul_assoc]
       _ = 0 := by simp [h_entry, ← mul_assoc, ← star_mul]
 
-omit [Fintype X] in
 /-- The gradings `Y`, `Y'` split the bases of the Hermitian spaces `V`, `V'` (of signs `ε`, `ε'` at
 the infinite places) into blocks `X`, `X'` of grade `0` and strings of `s` and `s - 1` vectors,
 which span `X^⊥` and `X'^⊥`. The shift `sh = Y.stringMap Y'`, with finite part `Y.stringMapFin Y'`,
@@ -326,14 +329,9 @@ that the lattices of `r x.2` and `r' x'.2` are graded, that is, contain the part
 each of their vectors. Then `b̄ / α` times the finite part of `sh` maps the projection to `X^⊥` of
 the lattice of `r x.2` into the intersection with `X'^⊥` of the lattice of `r' x'.2`. Here `α` is
 the finite idele of `WeilData E` that makes `Ô` self-dual. -/
-lemma smul_map_stringMapFin_latticePlus_le [Finite X] [Finite X']
-    {μ : (n : Type) → [Fintype n] → AutChar E}
-    {t : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns E (homSigns ε ε')))}
-    {f : 𝒮 (V.hom V')} {x : G E ε} {x' : G E ε'}
-    (h_ne : Y.constTermAtStringMap Y' μ ((V.hom V').integrated t f) x x' ≠ 0) (b : (𝔸f E)ˣ)
-    (hf : ∀ y ∈ stdLattice E (ι' × ι), finHeisenbergOp (V.hom V') (b.val • y) f = f)
-    {r : Gf E ι} (hr : r ∈ Y.besselFin) (h_graded : Y.IsGraded (V.lattice (r * x.2)))
-    {r' : Gf E ι'} (hr' : r' ∈ Y'.besselFin) (h_graded' : Y'.IsGraded (V'.lattice (r' * x'.2))) :
+lemma smul_map_stringMapFin_latticePlus_le {r : Gf E ι} (hr : r ∈ Y.besselFin)
+    (h_graded : Y.IsGraded (V.lattice (r * x.2))) {r' : Gf E ι'} (hr' : r' ∈ Y'.besselFin)
+    (h_graded' : Y'.IsGraded (V'.lattice (r' * x'.2))) :
     (star b / α).val • (Y.latticePlus (r * x.2)).map ((Y.stringMapFin Y').restrictScalars (Ô E)) ≤
       Y'.latticeMinus (r' * x'.2) := by
   set c : 𝔸f E := (star b / α).val
@@ -361,6 +359,8 @@ lemma smul_map_stringMapFin_latticePlus_le [Finite X] [Finite X']
     h_graded.mulVec_mem_of_homogeneous h_graded' hW₀_mem h_part hy
   rw [stringMapFin_stringProj, mem_latticeMinus, map_smul, stringProj_stringMapFin]
   exact ⟨by simpa [stringMapFin, smul_mulVec] using h_mem, rfl⟩
+
+end StringMapShift
 
 end Grading
 

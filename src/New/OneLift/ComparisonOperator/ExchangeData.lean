@@ -100,18 +100,13 @@ lemma New.Rows.span_piM {P : Parameters} (D : Data P) :
   -- The image of `x` reduces to `0` at a place exactly if the place contains `x`.
   exact forall_congr' fun i ↦ by simp
 
-/-! ## Stacked determinants, the trivial modulus, the carrier φ° and the coefficients 𝖺 -/
+/-! ## The trivial modulus, the carrier φ° and the coefficients 𝖺 -/
 
 namespace New.Rows
 
 open Matrix MvPolynomial WeilData NumberField
 
-variable {Φ l n n' : Type} [Fintype l] [DecidableEq l] [Fintype n'] [DecidableEq n']
-
-/-- The determinant of the square matrix formed by the columns `j` of the constant matrix `η` (rows
-`l`) stacked over the matrix of variables `X (τ, a, b)` (rows `n'`), both with columns `n`. -/
-def stackedDet (τ : Φ) (η : Matrix l n ℂ) (j : l ⊕ n' → n) : MvPolynomial (Φ × n' × n) ℂ :=
-  (((η.map C).fromRows (of fun (a : n') (b : n) ↦ X (τ, a, b))).submatrix id j).det
+variable {n' : Type} [Fintype n'] [DecidableEq n']
 
 variable (E : Type) [Field E] [CMType E] [WeilData E] (m : ℕ)
 
@@ -160,15 +155,16 @@ open Ideal Matrix Rows WeilData Fintype Sum LevelPlaces NumberField
 
 variable {P : Parameters} (D : Data P)
 
-/-- The modulus ϖ^c, the c-th power of the product of the chosen places above p₀, p₁. It is the
-modulus `D.twistModulus` of the trivial character; the argument `false` leaves out the factor Q, the
-product of the places of the character. -/
-abbrev untwistedModulus : ℕ → Modulus D.E := fun c : ℕ ↦ D.twistModulus TameChar.one c false
+/-- The modulus ϖ^c, the c-th power of the product of the chosen places above p₀, p₁. It is
+definitionally the modulus `D.twistModulus` of the trivial character with `false` (leaving out
+the factor Q, the product of the places of the character). -/
+abbrev untwistedModulus : ℕ → Modulus D.E := fun c : ℕ ↦
+  placesPowModulus D.chosenPlace (fun i j ↦ D.isConjApart_chosenPlace.star_ne i j) c
 
 lemma ideal_untwistedModulus_eq_span {c : ℕ} :
     (D.untwistedModulus c).ideal = span {D.piM ^ c} := by
   rw [← span_singleton_pow, span_piM]
-  exact mul_one ((∏ i : (k : Fin 2) × D.ChosenPlace k, (D.chosenPlace i).asIdeal) ^ c)
+  rfl
 
 instance : NeZero D.m := .of_gt D.ten_thousand_le_m
 
@@ -478,8 +474,7 @@ of the lift from `W_j` to the definite space of rank `r + t`. The first has `n =
 of cardinality `r + 9 m + 1`, the column counts `colsPlus τ` in sign `+1`, none in sign `-1`, and
 `γ = D.liftWeight j τ - firstFactorCharExp j`. The second, `kernelWeight j τ`, has
 `n = D.SecondFactorIndex`, the column counts `colsMinus τ` in sign `-1` and `γ = j - ⌊m / 2⌋`. -/
-lemma conjHolomorphicWeight_eq_add_kernelWeight {P : Parameters} {D : Data P} (j : D.LiftIndex)
-    (τ : D.Φ) :
+lemma conjHolomorphicWeight_eq_add_kernelWeight :
     conjHolomorphicWeight j τ =
       staircaseWeight (FirstFactorIndex j) (D.signsW j) (untwistedDescentPair j).numbering
           (Pi.single 1 ((untwistedDescentPair j).colsPlus τ))
@@ -586,7 +581,7 @@ lemma isKDominant_kernelWeight : IsKDominant (D.signsW j) (orderW j) (kernelWeig
 the hermitian space `W_j`. The weight `conjHolomorphicWeight j τ` is `K`-dominant for the order
 `orderW j`, which lists the basis vectors by decreasing `D.basisNumber` within each sign: it
 decreases weakly along this order on vectors of one sign. -/
-lemma isKDominant_conjHolomorphicWeight {P : Parameters} {D : Data P} (j : D.LiftIndex) (τ : D.Φ) :
+lemma isKDominant_conjHolomorphicWeight :
     IsKDominant (D.signsW j) (orderW j) (conjHolomorphicWeight j τ) := by
   -- On positive vectors the weight is a constant minus a staircase sum; on negative vectors it is
   -- a constant plus the kernel weight.
@@ -617,7 +612,7 @@ lemma hasHolGap_kernelWeight : HasHolGap (D.signsW j) (kernelWeight j τ) (300 *
 /-- Every entry of the weight `conjHolomorphicWeight j τ` at a vector of sign `-1` exceeds every
 entry at a vector of sign `+1` by at least `300 n_*`. Here `n_* = nStar D = 2 f t ^ 3`, with
 `f = D.f` the number of infinite places of `D.E` and `t = D.t = 5 r` for the rank `r` of `W_j`. -/
-lemma hasHolGap_conjHolomorphicWeight {P : Parameters} {D : Data P} (j : D.LiftIndex) (τ : D.Φ) :
+lemma hasHolGap_conjHolomorphicWeight :
     HasHolGap (D.signsW j) (conjHolomorphicWeight j τ) (300 * nStar D) := by
   -- `conjHolomorphicWeight - kernelWeight` is larger at negative than at positive vectors.
   intro a b pos neg
@@ -663,10 +658,12 @@ variable {P : Parameters} {D : Data P}
 /-- The powers of `ϖ = D.piM` are not zero. -/
 instance fact_piM_pow_ne_zero (c : ℕ) : Fact (D.piM ^ c ≠ 0) := ⟨by simp⟩
 
+variable {c : ℕ} [NeZero c]
+
 /-- For c ≠ 0 and a tame character ϑ, the finite places of E dividing the modulus
 `D.twistModulus ϑ c` are exactly the chosen places (`New.Data.IsChosen`) together with the places in
 the set Q of ϑ. -/
-lemma places_twistModulus {c : ℕ} [NeZero c] (ϑ : D.TameChar) :
+lemma places_twistModulus (ϑ : D.TameChar) :
     (D.twistModulus ϑ c).places = {w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q := by
   simp [Rows.places_levelModulus, levelPlaces, range_chosenPlace]
 
@@ -677,7 +674,7 @@ characters of the residue fields, is non-trivial exactly on the finite set of pl
 on rational points, of weight `γ` and tame part `ψ * ϑ.tamePart`, where `ψ` is non-trivial exactly
 at the chosen places. Then `ν` is tame for this modulus: its tame part is non-trivial exactly at the
 places dividing it. -/
-lemma isTameFor_of_hasWeight {c : ℕ} [NeZero c] {ν : AutChar D.E}
+lemma isTameFor_of_hasWeight {ν : AutChar D.E}
     {γ : NumberField.InfinitePlace D.E → ℤ} {ψ : (w : FinPlace D.E) → MulChar (ResField w) ℂ}
     (ϑ : D.Twist) (hν : AutChar.HasWeight ν γ (ψ * ϑ.tamePart))
     (hψ : ∀ w : FinPlace D.E, ψ w ≠ 1 ↔ D.IsChosen w) :
@@ -696,7 +693,7 @@ on the set of places `ϑ.Q`. The modulus `D.twistModulus ϑ c` is the `c`-th pow
 the chosen places times the product of the places in `ϑ.Q`. The character `twistedChiMPow ϑ j` =
 χ^j·ϑ, with χ = `D.chiM` of tame part ω = `D.chiMLocal`, has weight 0 and ramifies exactly at the
 places dividing this modulus, with the character ∏_w ω_w^j ϑ_w of the residue ring. -/
-lemma isTameFor_twistedChiMPow {c : ℕ} [NeZero c] (j : D.LiftIndex) (ϑ : D.Twist) :
+lemma isTameFor_twistedChiMPow (j : D.LiftIndex) (ϑ : D.Twist) :
     Exchange.IsTameFor (D.twistModulus ϑ c) (twistedChiMPow ϑ j) 0
       (Modulus.charOfTamePart (D.twistModulus ϑ c) (D.liftTamePart ϑ j)) := by
   -- the tame part is `D.chiMLocal ^ j * ϑ.tamePart`, and `D.chiMLocal ^ j` is non-trivial exactly

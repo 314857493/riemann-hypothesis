@@ -4,12 +4,12 @@ import TauCeti.RingTheory.PowerSeries.Exp.Padic.Subst
 import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 public import Mathlib.RingTheory.PowerSeries.Log
 import Mathlib.NumberTheory.Padics.MahlerBasis
-import Mathlib.RingTheory.Valuation.Extension
-import Mathlib.RingTheory.Valuation.LocalSubring
+import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.PowerSeries.Binomial
 import TauCeti.RingTheory.PowerSeries.Substitution
 public import Lib.CM.FormalGroup.IntegralParameter
-import Lib.General.Algebra.AbsIntegrallyClosed
+import TauCeti.RingTheory.MvPolynomial.Evaluation.SimultaneousMaximum
+import TauCeti.RingTheory.Valuation.AbsoluteValue
 
 /-!
 # Integrality of exponentials, logarithms and roots of power series
@@ -57,13 +57,13 @@ valuation, and of the binomial series with exponent in `ℤ_p`.
 /-!
 ## A general integral point
 
-Each polynomial is a constant times a polynomial with nonzero reduction. As the residue field is
-infinite, there is a point at which none of the reductions vanishes.
+An `ℝ≥0`-valued valuation gives an ultrametric norm on the coefficient field. Apply simultaneous
+attainment of the polynomial Gauss norms for this norm.
 -/
 
 section IntegralityPrinciple
 
-open Finset IsLocalRing MvPolynomial New.Variety.IsAbsIntegrallyClosed
+open Finset MvPolynomial
 
 /-- Over an algebraically closed valued field there is an integral point at which each of finitely
 many polynomials takes a value at least as large as all its coefficients. -/
@@ -72,50 +72,16 @@ lemma New.exists_val_coeff_le_val_eval {K σ : Type*} {n : ℕ} [Field K] [IsAlg
     ∃ y : σ → v.valuationSubring,
       ∀ (i : Fin n) (m : σ →₀ ℕ),
         v ((f i).coeff m) ≤ v (eval (algebraMap v.valuationSubring K ∘ y) (f i)) := by
-  classical
-  -- Write `f i = c i • g i` with `g i` over `V` of nonzero reduction. The residue field is
-  -- algebraically closed, hence infinite, so at some `y` no reduction vanishes: each `g i` takes
-  -- a unit value at `y`.
-  set V : ValuationSubring K := v.valuationSubring
-  have h_scale (q : MvPolynomial σ K) :
-      ∃ (c : K) (g : MvPolynomial σ V), map (residue V) g ≠ 0 ∧ q = c • g.map (algebraMap V K) := by
-    -- A coefficient `q.coeff k` of largest valuation divides the others, with quotients `w m`.
-    obtain ⟨k, hk⟩ : ∃ k : σ →₀ ℕ, ∀ m ∈ q.support,
-        V.valuation (q.coeff m) ≤ V.valuation (q.coeff k) :=
-      Set.exists_upper_bound_image q.support (V.valuation ∘ q.coeff) (Set.toFinite _)
-    have h_dvd : ∀ m ∈ q.support, ∃ w : V, (w : K) * q.coeff k = q.coeff m :=
-      fun m hm ↦ (V.valuation_le_iff _ _).1 (hk m hm)
-    choose! w hw using h_dvd
-    let g : MvPolynomial σ V := monomial k 1 + ∑ d ∈ q.support.erase k, monomial d (w d)
-    have h_coeff (d : σ →₀ ℕ) :
-        g.coeff d = if k = d then 1 else if d ∈ q.support then w d else 0 := by
-      obtain rfl | hkd := eq_or_ne k d <;> simp [g, coeff_monomial, eq_comm, *]
-    refine ⟨q.coeff k, g, ne_of_apply_ne (·.coeff k) (by simp [coeff_map, h_coeff]), ?_⟩
-    ext d
-    rw [AddMonoidAlgebra.coeff_smul_apply, coeff_map, h_coeff]
-    split_ifs with hkd hd
-    · simp [hkd]
-    · simp [← hw d hd, mul_comm]
-    · simpa using hd
-  -- Now `f i = c i • g i`, and the reduction of each `g i` is not zero.
-  choose c g hg hfg using fun i : Fin n ↦ h_scale (f i)
-  have : IsAlgClosed (ResidueField V) :=
-    ((of_isIntegrallyClosedIn K).of_surjective residue_surjective).isAlgClosed
-  -- Over an infinite field a nonzero polynomial has a nonzero value.
-  obtain ⟨y₀, hy₀⟩ :
-      ∃ y₀ : σ → ResidueField V, eval y₀ (∏ i : Fin n, map (residue V) (g i)) ≠ eval y₀ 0 :=
-    not_forall.1 fun h_eq ↦ prod_ne_zero_iff.2 (fun i _ ↦ hg i) (MvPolynomial.funext h_eq)
-  obtain ⟨y, rfl⟩ : ∃ y : σ → V, residue V ∘ y = y₀ := residue_surjective.comp_left y₀
-  have h_unit (i : Fin n) : IsUnit (eval y (g i)) := by
-    rw [map_prod, map_zero, prod_ne_zero_iff] at hy₀
-    rw [← residue_ne_zero_iff_isUnit]
-    simpa [eval_map, ← eval₂_comp] using hy₀ i (mem_univ i)
-  refine ⟨y, fun i m ↦ ?_⟩
-  -- The factor `c i` is common, and the unit `eval y (g i)` divides every coefficient of `g i`.
-  have h_le : v (algebraMap V K ((g i).coeff m)) ≤ v (algebraMap V K (eval y (g i))) :=
-    (Valuation.integer.integers v).le_of_dvd (h_unit i).dvd
-  grw [hfg i, AddMonoidAlgebra.coeff_smul_apply, coeff_map, smul_eval, eval_map, ← eval₂_comp,
-    smul_eq_mul, map_mul, map_mul, h_le]
+  let _ : NormedField K := (v.toAbsoluteValue NNReal.toRealHom.toMonoidWithZeroHom
+    (fun _ _ h ↦ h) (fun _ ↦ NNReal.coe_eq_zero) (fun _ ↦ map_eq_zero v)).toNormedField
+  have hnorm (x : K) : ‖x‖ = (v x : ℝ) := v.toAbsoluteValue_apply ..
+  let _ : IsUltrametricDist K := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm
+    fun x y ↦ by simpa only [hnorm, ← NNReal.coe_max, NNReal.coe_le_coe] using v.map_add x y
+  obtain ⟨x, hx, h⟩ := univ.exists_forall_norm_coeff_le_norm_eval f
+  have h_int (j : σ) : v (x j) ≤ 1 := by exact_mod_cast (hnorm _ ▸ hx j)
+  refine ⟨fun j ↦ ⟨x j, h_int j⟩, fun i m ↦ ?_⟩
+  change v ((f i).coeff m) ≤ v (eval x (f i))
+  simpa only [hnorm, NNReal.coe_le_coe] using h i (mem_univ i) m
 
 end IntegralityPrinciple
 
@@ -199,39 +165,42 @@ lemma norm_coeff_subst_le_of_lt {f g : ℂ_[p]⟦X⟧} {l : ℕ} {r s : ℝ}
   rw [Finsupp.unique_single m] at hm ⊢
   exact hg _ (by simpa using hm.trans_lt hn)
 
-/-- A triangular system: let `x = X ^ 2 + ⋯` be integral below the degree `l` and `R` a polynomial.
-If the coefficients of `R(x)` below the degree `l` have norm at most `s`, then so do the
-coefficients `R_i` of `R` with `2 i < l`. -/
-lemma norm_coeff_le_of_aeval {x : ℂ_[p]⟦X⟧} {l : ℕ} {s : ℝ} (h_dvd : X ^ 2 ∣ x)
-    (h_two : coeff 2 x = 1) (hx : ∀ n < l, ‖coeff n x‖ ≤ 1) {R : Polynomial ℂ_[p]}
-    (hR : ∀ n < l, ‖coeff n (R.aeval x)‖ ≤ s) {i : ℕ} (hi : 2 * i < l) : ‖R.coeff i‖ ≤ s := by
-  -- Induction on `i`: in degree `2 i` only the powers `x ^ j` with `j ≤ i` contribute to `R(x)`,
-  -- and `x ^ i` has the coefficient `1` there.
+/-- If `x` starts with `X ^ 2`, the coefficient of degree `2 * i` in `R(x)` is `R.coeff i`
+plus the contributions from the lower powers of `x`. -/
+private lemma coeff_two_mul_aeval {A : Type*} [CommRing A] {x : A⟦X⟧} (h_dvd : X ^ 2 ∣ x)
+    (h_two : coeff 2 x = 1) (R : Polynomial A) (i : ℕ) :
+    coeff (2 * i) (R.aeval x) =
+      ∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) (x ^ j) + R.coeff i := by
   obtain ⟨u, rfl⟩ := h_dvd
   have hu : constantCoeff u = 1 := by simpa [coeff_X_pow_mul'] using h_two
   have hs : HasSubst (X ^ 2 * u) := .of_constantCoeff_zero' (by simp)
   have h_pow (j n : ℕ) :
       coeff n ((X ^ 2 * u) ^ j) = if 2 * j ≤ n then coeff (n - 2 * j) (u ^ j) else 0 := by
     rw [mul_pow, ← pow_mul, coeff_X_pow_mul']
-  induction i using Nat.strong_induction_on with | _ i ih => ?_
   have h_lead : coeff (2 * i) ((X ^ 2 * u) ^ i) = 1 := by simp [h_pow i, hu]
   have h_zero (j : ℕ) (hj : i < j) : coeff (2 * i) ((X ^ 2 * u) ^ j) = 0 := by
     rw [h_pow, ite_eq_right (by omega)]
-  have h_sum : coeff (2 * i) (R.aeval (X ^ 2 * u)) =
-      ∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) ((X ^ 2 * u) ^ j) + R.coeff i := by
-    rw [← subst_coe hs, coeff_subst' hs,
-      finsum_eq_sum_of_support_subset (s := Finset.range (i + 1)) _ fun j hj ↦ ?_,
-      Finset.sum_range_succ, h_lead]
-    · simp
-    · by_contra h_not
-      exact hj (by simp [h_zero j (by simpa using h_not)])
-  have h_lower : ‖∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) ((X ^ 2 * u) ^ j)‖ ≤ s := by
+  rw [← subst_coe hs, coeff_subst' hs,
+    finsum_eq_sum_of_support_subset (s := Finset.range (i + 1)) _ fun j hj ↦ ?_,
+    Finset.sum_range_succ, h_lead]
+  · simp
+  · by_contra h_not
+    exact hj (by simp [h_zero j (by simpa using h_not)])
+
+/-- A triangular system: let `x = X ^ 2 + ⋯` be integral below the degree `l` and `R` a polynomial.
+If the coefficients of `R(x)` below the degree `l` have norm at most `s`, then so do the
+coefficients `R_i` of `R` with `2 i < l`. -/
+lemma norm_coeff_le_of_aeval {x : ℂ_[p]⟦X⟧} {l : ℕ} {s : ℝ} (h_dvd : X ^ 2 ∣ x)
+    (h_two : coeff 2 x = 1) (hx : ∀ n < l, ‖coeff n x‖ ≤ 1) {R : Polynomial ℂ_[p]}
+    (hR : ∀ n < l, ‖coeff n (R.aeval x)‖ ≤ s) {i : ℕ} (hi : 2 * i < l) : ‖R.coeff i‖ ≤ s := by
+  induction i using Nat.strong_induction_on with | _ i ih => ?_
+  have h_lower : ‖∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) (x ^ j)‖ ≤ s := by
     refine norm_sum_le_of_forall_le_of_nonneg ((norm_nonneg _).trans (hR _ hi)) fun j hj ↦ ?_
     have hj_lt : j < i := Finset.mem_range.1 hj
-    have h_int : ‖coeff (2 * i) ((X ^ 2 * u) ^ j)‖ ≤ 1 :=
+    have h_int : ‖coeff (2 * i) (x ^ j)‖ ≤ 1 :=
       (norm_coeff_pow_le_of_lt hx j hi).trans_eq (one_pow j)
     grw [norm_mul, h_int, mul_one, ih j hj_lt (by omega)]
-  rw [eq_sub_of_add_eq' h_sum.symm, sub_eq_add_neg]
+  rw [eq_sub_of_add_eq' (coeff_two_mul_aeval h_dvd h_two R i).symm, sub_eq_add_neg]
   exact (norm_add_le_max _ _).trans (max_le (hR _ hi) (by rwa [norm_neg]))
 
 /-- If `v(c) ≥ 1 / (p - 1)`, that is, `‖c‖ ≤ p ^ (-1 / (p - 1))`, then `c ^ j / (j + 1)!` is
@@ -306,19 +275,6 @@ lemma eq_of_pow_eq_pow_of_constantCoeff_eq_one {f g : ℂ_[p]⟦X⟧} {m : ℕ} 
   simpa [hf, hg] using h_pow
 
 namespace IsSeriesGenerator
-
-/-- Let `B = 𝒪[[T]]` (`IsSeriesGenerator B T`: `T = X + ⋯` and `B` is the ring of all integral
-series in `T`), let `f` be a series with integral coefficients (an element of the range of
-`seriesToCp`) and `h ∈ B` without constant term. Then `f(h) ∈ B`. -/
-lemma subst_mem {B : Subring ℂ_[p]⟦X⟧} {T : ℂ_[p]⟦X⟧} (hB : IsSeriesGenerator B T)
-    {f h : ℂ_[p]⟦X⟧} (hf : f ∈ seriesToCp.range) (hh : h ∈ B) (hh_zero : constantCoeff h = 0) :
-    f.subst h ∈ B := by
-  obtain ⟨G, rfl⟩ : ∃ G : (valRingCp p)⟦X⟧, seriesToCp G = f := hf
-  obtain ⟨F, rfl⟩ := (hB.mem_iff h).1 hh
-  have hF : constantCoeff F = 0 := by
-    simpa [constantCoeff_subst_of_constantCoeff_zero' hB.constantCoeff_eq_zero,
-      constantCoeff_seriesToCp] using hh_zero
-  exact (hB.mem_iff _).2 ⟨G.subst F, (subst_seriesToCp_subst hB.constantCoeff_eq_zero hF G).symm⟩
 
 /-- Let `B = 𝒪[[T]]` (`IsSeriesGenerator B T`), `c ≠ 0`, `v(c) ≥ 1 / (p - 1)`, that is,
 `‖c‖ ≤ p ^ (-1 / (p - 1))`, and `g(0) = 0`. If `exp (c g) = 1 + c H` with `H ∈ B`, where `exp` is

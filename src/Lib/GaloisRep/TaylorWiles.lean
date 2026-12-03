@@ -315,10 +315,10 @@ namespace New.Patching.BaseLevel
 
 open NumberField Module Filter LinearMap Submodule Gf DFinsupp
 
-variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+variable {ℓ : ℕ} [ThePrime ℓ]
   {E : Type} [Field E] [CMType E] {n : Type} [Fintype n] [DecidableEq n]
   {V : Space E n 1} {κ : Weight E} {c : ℕ} {D : BaseLevel (n := n) V κ c} {J : Type} [Finite J]
-  {L : J → FinPlace E} (t : D.Eigensystem L → PadicAlgCl ℓ)
+  {L : J → FinPlace E}
 
 open scoped Classical in
 /-- The forms of level `L` make up a finite-dimensional space: an open subgroup acts on them by a
@@ -377,7 +377,6 @@ lemma _root_.New.Patching.Isotypic.eventually_le_eigenformsAt_of_fg (x : Isotypi
   simp only [span_le] at h_le ⊢
   exact s.eventually_all.mpr fun f hf ↦ Isotypic.mem_iff_eventually.mp (h_le hf)
 
-omit [PadicIso ℓ] in
 /-- Almost every finite place is off the level `L`: it avoids `D.places`, its conjugates and the
 places above `ℓ`, and each system of level `L` has its eigenvalues there. -/
 lemma eventually_isOffLevel : ∀ᶠ w : FinPlace E in cofinite, D.IsOffLevel (ℓ := ℓ) L w := by
@@ -412,6 +411,8 @@ lemma formsOfLevel_le_levelSpace :
     _ = _ := by simp
 
 /-! ### Functions on systems as operators -/
+
+variable [PadicIso ℓ] (t : D.Eigensystem L → PadicAlgCl ℓ)
 
 open scoped Classical in
 /-- For a function `t` from systems to `PadicAlgCl ℓ`, a chosen endomorphism of the space of forms
@@ -635,7 +636,7 @@ lemma mem_formsOfLevel_empty_iff_residueRep_fixed {y : ↥(formsOfLevel Q.place)
     simpa using
       mem_levelSpace.1 (Submodule.mem_inf.1 hy).2 ⟨_, hk_level⟩
   · -- an element `k` of `stdLevel` acts on `y` as its reduction at the auxiliary places does
-    rintro ⟨_, k, hk, rfl⟩
+    rintro ⟨_, k, _, rfl⟩
     have h_red : (D.residueRep Q ((reindexResidueGL Q).symm (reduceFamily Q.place k))).val y =
       D.repOff k y :=
       apply_liftResidue_eq (χ := 1) ⟨_, hy_level⟩ k ((reindexResidueGL Q).right_inv _).symm
@@ -782,6 +783,29 @@ lemma exists_localOperators_aeval_hecke (hQ : ∀ j : J, D.IsOffLevel (ℓ := �
   refine ⟨b, ⟨⟨T, T_local⟩ * a', fun y ↦ ?_⟩, fun y ↦ rfl⟩
   exact congrArg T (ha' y)
 
+/-- Let `m` be a multiple of the orders of all the groups `classAut Γ K g`, let `π` be a
+homomorphism on `K` and `ψ` an injective homomorphism. For a point `p` of `G ⧸ Γ`, the order of
+the preimage under `ψ` of the image under `π` of the stabiliser of `p` in `K` divides `m`. -/
+private lemma card_comap_map_stabilizer_dvd {G H Δ : Type*} [Group G] [Group H] [Group Δ]
+    {Γ K : Subgroup G} (π : K →* H) {ψ : Δ →* H} (hψ : Function.Injective ψ) {m : ℕ}
+    (h_aut : ∀ g : G, Nat.card (classAut Γ K g) ∣ m) (p : G ⧸ Γ) :
+    Nat.card (((stabilizer K p).map π).comap ψ) ∣ m := by
+  -- The stabiliser of `g Γ` in `K` has the same order as `classAut Γ K g⁻¹` by conjugation.
+  have h_stab : Nat.card (stabilizer K p) ∣ m := by
+    obtain ⟨g, rfl⟩ : ∃ a : G, (a : G ⧸ Γ) = p := QuotientGroup.mk_surjective p
+    have h_classAut : TauCeti.mackeySubgroup g⁻¹ K Γ = classAut Γ K g⁻¹ := by
+      ext δ
+      simp
+    have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
+    rw [inv_inv, h_classAut] at h_card
+    rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
+    exact h_aut g⁻¹
+  calc Nat.card (((stabilizer K p).map π).comap ψ)
+    _ ∣ Nat.card ((stabilizer K p).map π) :=
+      ((stabilizer K p).map π).card_comap_dvd_of_injective _ hψ
+    _ ∣ Nat.card (stabilizer K p) := (stabilizer K p).card_map_dvd π
+    _ ∣ m := h_stab
+
 /-- Let `Γ`, `K` be subgroups of `G`, let `π` map `K` and let `ψ` embed a finite group `Δ` into
 `H`, and let `c` be a multiple of the orders of all the groups `classAut Γ K g` = Γ ∩ gKg⁻¹. Then
 there are weights `u q d` in ℕ, for `q` in `G ⧸ Γ` and `d` in `Δ`, such that
@@ -813,21 +837,8 @@ lemma exists_orbit_weight {G H Δ : Type*} [Group G] [Group H] [Group Δ] [Finty
       simp [mul_smul, h_point, division_def]
     have h_mem : π (x (y⁻¹ • q) * y⁻¹ / x q) ∈ A q := mem_map_of_mem π h_stab_mem
     simp [hy, h_point, A, ← mul_mem_cancel_left (y := π (x q) / ψ d) h_mem]
-  · -- The stabiliser of `g Γ` in `K` has the same order as `classAut Γ K g⁻¹` by conjugation.
-    have h_stab (p : G ⧸ Γ) : Nat.card (stabilizer K p) ∣ c := by
-      obtain ⟨g, rfl⟩ : ∃ a : G, (a : G ⧸ Γ) = p := QuotientGroup.mk_surjective p
-      have h_classAut : TauCeti.mackeySubgroup g⁻¹ K Γ = classAut Γ K g⁻¹ := by
-        ext δ
-        simp
-      have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
-      rw [inv_inv, h_classAut] at h_card
-      rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
-      exact h_aut g⁻¹
-    have h_dvd : Nat.card ((A q).comap ψ) ∣ c :=
-      calc Nat.card ((A q).comap ψ)
-        _ ∣ Nat.card (A q) := (A q).card_comap_dvd_of_injective _ hψ
-        _ ∣ Nat.card (stabilizer K ((x q).val • q)) := (stabilizer K _).card_map_dvd π
-        _ ∣ c := h_stab _
+  · have h_dvd : Nat.card ((A q).comap ψ) ∣ c :=
+      card_comap_map_stabilizer_dvd π hψ h_aut _
     -- with `ψ k = π (x q)`, substitute `d⁻¹ * k` for `d`: the coset becomes `ψ⁻¹ (A q)`
     obtain ⟨k, hk⟩ : ∃ k : Δ, ψ k = π (x q) := (x q).prop
     have h_cond (d : Δ) : π (x q) / ψ ((Equiv.divLeft k).symm d) ∈ A q ↔ d ∈ (A q).comap ψ := by

@@ -84,6 +84,8 @@ lemma New.exists_congruenceGL_subset {E : Type*} [Field E] [NumberField E] {n : 
 
 namespace New
 
+open NumberField Ideal Subgroup stdLevel algebraMap
+
 /-!
 ## Reduction at places, principal levels and levels defined by reductions
 
@@ -103,6 +105,21 @@ lemma isIntMatrix_scaleAt_mul_iff {κ m R : Type*} [Fintype κ] [DecidableEq κ]
     IsIntMatrix O (scaleAt a o * l) ↔ (∀ j : m, a * l o j ∈ O) ∧ ∀ i ≠ o, ∀ j : m, l i j ∈ O := by
   simp only [IsIntMatrix, diagonal_mul]
   grind
+
+/-- Dividing row `o` by a unit `p` of `A` with value in `O` gives an integral matrix if and only if
+the original matrix is integral and every entry of row `o` is an `O`-multiple of `p`. -/
+lemma isIntMatrix_scaleAt_inv_mul_iff {κ m A : Type*} [Fintype κ] [DecidableEq κ] [CommRing A]
+    {O : Subring A} {p : Aˣ} (hp : p.val ∈ O) {o : κ} {l : Matrix κ m A} :
+    IsIntMatrix O (scaleAt p⁻¹.val o * l) ↔ IsIntMatrix O l ∧ ∀ j, l o j ∈ O ∙ p.val := by
+  rw [isIntMatrix_scaleAt_mul_iff]
+  constructor
+  · rintro ⟨h_div, h_other⟩
+    refine ⟨fun i j ↦ ?_, fun j ↦ mem_span_unit_iff.2 (h_div j)⟩
+    obtain rfl | hi := eq_or_ne i o
+    · simpa using mul_mem hp (h_div j)
+    · exact h_other i hi j
+  · rintro ⟨h_int, h_row⟩
+    exact ⟨fun j ↦ mem_span_unit_iff.1 (h_row j), fun i _ j ↦ h_int i j⟩
 
 variable {E : Type} [Field E] [CMType E]
 
@@ -140,7 +157,7 @@ end Filling
 
 section Levels
 
-open Function Matrix NumberField IsLocalRing Subgroup stdLevel Gf Ideal Valued algebraMap
+open Function Matrix IsLocalRing Gf Valued
 
 variable {n ι R S E : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [Field E]
   [NumberField E] {w : FinPlace E} {a b : 𝓞 E}
@@ -291,7 +308,7 @@ end Levels
 
 section LevelsAtPlaces
 
-open Function NumberField IsLocalRing Subgroup stdLevel Gf Ideal algebraMap
+open Function IsLocalRing Gf
 
 variable {n ι R S E : Type*} [Fintype n] [DecidableEq n] [Field E] [NumberField E] {a : 𝓞 E}
   [IsCMField E]
@@ -334,7 +351,7 @@ def levelOf.reduction (w : ι → FinPlace E) (H : Subgroup (∀ i : ι, GL n (R
 
 lemma inf_trivialOn_le_levelOf : stdLevel E n ⊓ trivialOn n (Set.range w) ≤ levelOf w H :=
   -- An element of the left side has component `1` at each `w i`, so it reduces to `1 ∈ H`.
-  fun _ ⟨hg, h_trivial⟩ ↦ mem_levelOf.2 ⟨hg, H.ker_le_comap _ <| funext fun i ↦
+  fun _ ⟨hg, _⟩ ↦ mem_levelOf.2 ⟨hg, H.ker_le_comap _ <| funext fun i ↦
     reduceAt_eq_one_of_atPlace (by simp_all [trivialOn])⟩
 
 /-- If the integer a lies in every w_i, the principal level of a is contained in
@@ -426,7 +443,7 @@ end LevelsAtPlaces
 
 section CongruenceLevel
 
-open Nat Circle NumberField Ideal Quotient RingOfIntegers Subgroup stdLevel algebraMap
+open Nat Circle Quotient RingOfIntegers
   IsDedekindDomain
 
 variable {E : Type*} [Field E] [NumberField E] {n : Type*} [Fintype n] [DecidableEq n]
@@ -443,8 +460,8 @@ lemma char_eventually_eq_one {G : Type*} [Group G] [TopologicalSpace G] [Nonarch
   filter_upwards [K.mem_nhds_one] with k hk
   exact eq_one_of_forall_pow_mem_centeredArc_pi_div_two fun m _ ↦ by simpa using hK (pow_mem hk m)
 
-/-- For a finite commutative ring R, the group GL_n(R) has at most |R|^(n²) elements. -/
-lemma card_GL_le (R : Type*) [CommRing R] [Finite R] :
+/-- For a finite semiring R, the group GL_n(R) has at most |R|^(n²) elements. -/
+lemma card_GL_le (R : Type*) [Semiring R] [Finite R] :
     Nat.card (GL n R) ≤ Nat.card R ^ Fintype.card n ^ 2 :=
   (card_le_card_of_injective (β := Matrix n n R) _ Units.val_injective).trans_eq
     (by simp [Matrix, card_pi, sq, pow_mul])

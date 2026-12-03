@@ -57,27 +57,36 @@ Publ. 61 (2014).
 
 section EqualRankConstant
 
-open New Matrix WeilData Space Splitting G Gf MulAction Set
+namespace New.Exchange
+
+open Matrix WeilData Space Splitting G Gf MulAction Set
 
 variable {E n m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype m]
   [DecidableEq m] {s : n → ℤˣ} {s₀ : m → ℤˣ} {W : Space E n s} {W₀ : Space E m s₀}
   (H : W.Splitting W₀ Unit)
+
+section RadicalInvariant
+
+variable {D : G E s → ℂ}
+  (h_rad : ∀ (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
+    (g : G E s), D (H'.radicalElement c z * g) = D g)
+  (R : Set (FinPlace E))
+
+include h_rad
 
 /-- Let `D` be left invariant under the radical elements `H'.radicalElement c z` of every splitting
 `H'` of a hyperbolic plane off `W` with complement `W₀`, and let `R` be a set of finite places. For
 each quasi-reflection `ρ` of `W₀`, given by a vector `v` and a unit `σ` with `σ + σ̄ = ⟨v, v⟩`,
 there is a torus element `a` such that `D` is left invariant under the components on `R ∪ R̄`
 (`closurePart R`) of the Levi element `H.levi (a, ρ)`. -/
-lemma New.Exchange.exists_torus_mul_quasiReflection_fixes {D : G E s → ℂ}
-    (h_rad : ∀ (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
-      (g : G E s), D (H'.radicalElement c z * g) = D g)
-    (R : Set (FinPlace E)) (hJ : IsUnit W₀.J) (v : m → E) (σ : Eˣ)
+lemma exists_torus_mul_quasiReflection_fixes (v : m → E) (σ : Eˣ)
     (hσ : σ + star (σ : E) = star v ⬝ᵥ W₀.J *ᵥ v) :
     ∃ a : GL Unit (𝔸 E), ∀ g : G E s,
-      D (closurePart R (H.levi (a, W₀.ratEmbed (quasiReflection W₀.conjTranspose_J hJ v σ hσ))) * g)
+      D (closurePart R (H.levi (a,
+        W₀.ratEmbed (quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ))) * g)
         = D g := by
   -- A product of three radical points has such a Levi component.
-  let ρ : U W₀.J := quasiReflection W₀.conjTranspose_J hJ v σ hσ
+  let ρ : U W₀.J := quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ
   let c : Matrix m Unit (𝔸 E) := W₀.x⁻¹.val * (replicateCol Unit v).map toAdele
   have hc : cᴴ * (stdForm E s₀ * c) = toAdele (σ + star ↑σ : E) • 1 := by
     ext1
@@ -128,10 +137,7 @@ lemma New.Exchange.exists_torus_mul_quasiReflection_fixes {D : G E s → ℂ}
 off `W` with complement `W₀`. Then for each set `R` of finite places and each rational point `γ` of
 `W₀` it is left invariant under the components on `R ∪ R̄` (`closurePart R`) of a Levi element with
 `W₀`-block `γ`. -/
-lemma New.Exchange.exists_torus_mul_rational_fixes {D : G E s → ℂ}
-    (h_rad : ∀ (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
-      (g : G E s), D (H'.radicalElement c z * g) = D g)
-    (R : Set (FinPlace E)) (γ : U W₀.J) :
+lemma exists_torus_mul_rational_fixes (γ : U W₀.J) :
     ∃ a : GL Unit (𝔸 E), ∀ g : G E s, D (closurePart R (H.levi (a, W₀.ratEmbed γ)) * g) = D g := by
   -- `Γ` is the group of all rational points of `W₀` with this property: those that lift to an
   -- element of the Levi group whose components on `R ∪ R̄` stabilise `D` under left translation.
@@ -148,8 +154,8 @@ lemma New.Exchange.exists_torus_mul_rational_fixes {D : G E s → ℂ}
       exact ⟨(a, _), funext ha, rfl⟩
   -- It contains all quasi-reflections.
   have hΓ (v : m → E) (σ : Eˣ) (hσ : σ + star (σ : E) = star v ⬝ᵥ W₀.J *ᵥ v) :
-      quasiReflection W₀.conjTranspose_J (by simp) v σ hσ ∈ Γ :=
-    (mem_Γ _).2 (exists_torus_mul_quasiReflection_fixes H h_rad R _ v σ hσ)
+      quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ ∈ Γ :=
+    (mem_Γ _).2 (exists_torus_mul_quasiReflection_fixes H h_rad R v σ hσ)
   -- Witt's theorem for the frames `1` and `γ` gives `γ' ∈ Γ` with `γ' * 1 = γ`.
   obtain ⟨γ', hγ'Γ, hγ⟩ :=
     witt_of_quasiReflection_mem exists_isUnit_sub_star W₀.conjTranspose_J (by simp)
@@ -157,6 +163,8 @@ lemma New.Exchange.exists_torus_mul_rational_fixes {D : G E s → ℂ}
       (by simp [show γ.val.valᴴ * _ * _ = _ from mem_unitaryGroupOf_iff.1 γ.property]) Γ hΓ
   obtain rfl : γ = γ' := Subtype.ext (Units.ext (by simp [← hγ]))
   exact (mem_Γ γ).1 hγ'Γ
+
+end RadicalInvariant
 
 /-- Let `H` split a hyperbolic plane off `W` with complement `W₀`, and let `D` be continuous on the
 adelic unitary group of `W` and left invariant under rational points (`IsAutFunction`). Let `S` be a
@@ -169,7 +177,7 @@ A weak substitute for strong approximation for special unitary groups (Kneser, P
 constancy of `D` is concluded, for isotropic `W` and under the hypothesis on the torus. The
 approximation inputs of the proof are additive strong approximation in unipotent radicals and weak
 approximation in unitary groups. -/
-lemma New.Exchange.IsAutFunction.apply_eq_apply_one {S : Set (FinPlace E)}
+lemma IsAutFunction.apply_eq_apply_one {S : Set (FinPlace E)}
     {D : G E s → ℂ} (hD : IsAutFunction W D) (hS : S.Nonempty)
     (h_on : HasLevel D (Gf.supportedOn n S)) (hK : HasLevel D (stdLevel E n ⊓ Gf.trivialOn n S))
     -- invariance under the radical implies invariance under the torus on the Levi subgroup
@@ -240,5 +248,7 @@ lemma New.Exchange.IsAutFunction.apply_eq_apply_one {S : Set (FinPlace E)}
     _ = D (closurePart Tᶜ (H.levi (t, x))) := by
       rw [h_iw, map_mul, closurePart_radicalElement, h_rad]
     _ = D 1 := h_levi Tᶜ hT t x
+
+end New.Exchange
 
 end EqualRankConstant

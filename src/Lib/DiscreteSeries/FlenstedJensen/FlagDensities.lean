@@ -105,7 +105,7 @@ lemma IsBorelMatrix.mul_mul_inv_apply (ho : o.Injective) (hb : IsBorelMatrix o b
     {y : Matrix n n ℂ} {i j : n} (hy : ∀ k l : n, o i - o j < o k - o l → y k l = 0) :
     (b * y * b⁻¹) i j = b i i * y i j * b⁻¹ j j := by
   simp_rw [Matrix.mul_apply, sum_mul, ← sum_product']
-  refine sum_eq_single_of_mem (j, i) (by simp) fun ⟨l, k⟩ _ h_ne ↦ ?_
+  refine sum_eq_single_of_mem (j, i) (by simp) fun ⟨l, k⟩ _ _ ↦ ?_
   -- An outer factor vanishes unless `o i ≤ o k` and `o l ≤ o j`; in that case `y k l` vanishes.
   have b_tri : o k < o i → b i k = 0 := fun h ↦ hb.left h
   have inv_tri : o j < o l → b⁻¹ l j = 0 := fun h ↦ hb.inv.left h
@@ -197,7 +197,7 @@ lemma abs_det_lowerLiePart (ho : o.Injective) (ε : n → ℤˣ) (hb : IsBorelMa
   -- by `b` multiplies an entry by `b i i / b j j` and adds only entries further below the diagonal,
   -- so the matrix `T` of the map is triangular, and we multiply its diagonal entries.
   let key (p : n × n) : ℤ ×ₗ ℤ ×ₗ ℤ := toLex (|o p.1 - o p.2|, toLex (o p.1, o p.2))
-  have key_inj : key.Injective := fun p q h_key ↦ by simp_all [key, ho.eq_iff, Prod.ext_iff]
+  have key_inj : key.Injective := fun p q _ ↦ by simp_all [key, ho.eq_iff, Prod.ext_iff]
   let pairOrder : LinearOrder (n × n) := .lift' key key_inj
   have h_real (i : n) : ∃ d : ℝ, 0 < d ∧ (d : ℂ) = b i i := RCLike.pos_iff_exists_ofReal.1 (h_pos i)
   choose d hd_pos hd using h_real
@@ -466,11 +466,14 @@ section UnitaryIntegrals
 
 open Matrix MeasureTheory Complex ComplexOrder Norms.L2Operator LinearMap Finset U
 
-variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ}
+variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ} (ho : o.Injective)
+
+include ho
+
 /-- Let `o` be injective, `B` its triangular group, `f` a real density on flags and `x`
 invertible. Then the integral of the positive part of `g ↦ f (x * g)` over `U(ε)` is that of the
 positive part of `f` over `U(n) ∩ x U(ε) B`. -/
-lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
+lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ε : n → ℤˣ)
     {f : Matrix n n ℂ → ℝ} (hf : IsFlagDensity o f) (x : GL n ℂ) :
     ∫⁻ g : USign ε, ENNReal.ofReal (f (x * g)) =
       ∫⁻ k in {k : USign (1 : n → ℤˣ) | (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit ε o},
@@ -488,7 +491,7 @@ lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ho : o.Injective) (ε : n �
 
 /-- Let `o` be injective, `F` a density on flags that is continuous on `GL n ℂ`, and `x`
 invertible. Then `g ↦ F (x * g)` is integrable on `U(ε)`. -/
-lemma integrable_mul_left_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
+lemma integrable_mul_left_of_isFlagDensity (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
     Integrable fun g : USign ε ↦ F (x * g) := by
   -- The integral of `‖F (x * g)‖` equals an integral over a part of the compact group `U(n)`.
@@ -503,7 +506,7 @@ lemma integrable_mul_left_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ)
 /-- Let `o` be injective, `B` its triangular group, `F` a density on flags that is continuous on
 `GL n ℂ`, and `x` invertible. Then the integral of `g ↦ F (x * g)` over `U(ε)` is that of `F` over
 `U(n) ∩ x U(ε) B`. -/
-lemma integral_mul_left_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
+lemma integral_mul_left_eq_setIntegral_openOrbit (ε : n → ℤˣ)
     {F : Matrix n n ℂ → ℂ} (hF_density : IsFlagDensity o F)
     (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
     ∫ g : USign ε, F (x * g) =
@@ -523,7 +526,7 @@ lemma integral_mul_left_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → 
 
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then `F` is
 integrable on `U(diag ε)`. -/
-lemma integrable_haar_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
+lemma integrable_haar_of_isFlagDensity (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
     Integrable fun g : USign ε ↦ F g := by
   simpa using integrable_mul_left_of_isFlagDensity ho ε hF_density hF_cont 1
@@ -532,7 +535,7 @@ lemma integrable_haar_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ) {F 
 that is continuous on `GL n ℂ`. Then the integral of `F` over `G` is its integral over the part of
 `U(n)` in `openOrbit ε o = G B`. Both groups carry their Haar measure `volume`, which in Cayley's
 chart has density `cayleyDensity (signMatrix ε) / volU (card n)`, the same rule for every `ε`. -/
-lemma integral_haar_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
+lemma integral_haar_eq_setIntegral_openOrbit (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
     ∫ g : USign ε, F g =
       ∫ k in {k : USign (1 : n → ℤˣ) | (k : Matrix n n ℂ) ∈ openOrbit ε o}, F k := by
@@ -541,7 +544,7 @@ lemma integral_haar_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤ�
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then `F` is
 integrable on `U(diag ε)`, and its integral is the integral over `U(n)` less the integral over the
 part of `U(n)` outside `openOrbit ε o`. -/
-lemma integral_eq_sub_setIntegral_compl_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
+lemma integral_eq_sub_setIntegral_compl_openOrbit (ε : n → ℤˣ)
     {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
     Integrable (fun g : USign ε ↦ F g) ∧
@@ -555,7 +558,7 @@ lemma integral_eq_sub_setIntegral_compl_openOrbit (ho : o.Injective) (ε : n →
 
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then its
 integral over `U(n)` is invariant under left translation by any invertible matrix. -/
-lemma integral_unitary_mul_left_of_density (ho : o.Injective) {F : Matrix n n ℂ → ℂ}
+lemma integral_unitary_mul_left_of_density {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
     ∫ k : USign (1 : n → ℤˣ), F (x * k) = ∫ k : USign (1 : n → ℤˣ), F k := by
   have h_mem (k : USign (1 : n → ℤˣ)) : (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit 1 o := by
@@ -599,15 +602,18 @@ theorem signBlocks_mul :
     signBlocks ε a b * signBlocks ε a' b' = signBlocks ε (a * a') (b * b') := by
   simp [signBlocks, fromBlocks_multiply]
 
+/-- The determinant of `signBlocks ε a b` factors as `a.det * b.det`. -/
 theorem det_signBlocks : (signBlocks ε a b).det = a.det * b.det := by simp [signBlocks]
 
 section
 
 omit [Fintype n]
 
+/-- Evaluating `signBlocks` on identity matrix blocks yields the identity matrix `1`. -/
 theorem signBlocks_one : signBlocks ε 1 1 = 1 := by simp [signBlocks]
 
 omit [DecidableEq n] in
+/-- The conjugate transpose of `signBlocks ε a b` is `signBlocks ε aᴴ bᴴ`. -/
 theorem conjTranspose_signBlocks : (signBlocks ε a b)ᴴ = signBlocks ε aᴴ bᴴ := by
   simp [signBlocks, fromBlocks_conjTranspose]
 
@@ -623,10 +629,11 @@ end
 /-- The matrix `signBlocks ε a b` lies in `blockDiagAlg ε`: its entries vanish at indices of
 different sign. -/
 theorem signBlocks_mem_blockDiagAlg : signBlocks ε a b ∈ blockDiagAlg ε :=
-  mem_blockDiagAlg.2 fun i j h_ne ↦ by
+  mem_blockDiagAlg.2 fun i j _ ↦ by
     grind [signBlocks_apply, Int.units_eq_one_or (ε i), Int.units_eq_one_or (ε j)]
 
 omit [Fintype n] in
+/-- The sign block matrix equals `1` if and only if both constituent blocks equal `1`. -/
 theorem signBlocks_eq_one_iff : signBlocks ε a b = 1 ↔ a = 1 ∧ b = 1 := by
   rw [← signBlocks_one (ε := ε), signBlocks, signBlocks, Equiv.apply_eq_iff_eq, fromBlocks_inj]
   simp
@@ -735,6 +742,28 @@ theorem twoRho_subtype (l : n → ℤ) {p : n → Prop} [DecidablePred p]
       (by simp +contextual [h_class])
   simp [twoRho, ← h_card]
 
+/-- Let `F` scale under right multiplication by `b` in `blockDiagAlg ε`, triangular for `-l`, by
+`|∏ i, b i i ^ (-2 ρ_c) i| ^ 2`. On block diagonal matrices `signBlocks ε y z` this is the rule
+for each block, with `-2 ρ_c` replaced by the `2 ρ` of the block for the order `-l`. -/
+private lemma apply_signBlocks_mul_of_isBorelMatrix {l : n → ℤ} {F : Matrix n n ℂ → ℂ}
+    (hF_borel : ∀ y ∈ blockDiagAlg ε, y.det ≠ 0 → ∀ b ∈ blockDiagAlg ε, IsBorelMatrix (-l) b →
+      F (y * b) = ‖diagChar (-twoRho l fun i j : n ↦ ε i = ε j) b‖ ^ 2 * F y)
+    (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ)
+    (hdet : (signBlocks ε y z).det ≠ 0)
+    {s : Matrix (PosIndex ε) (PosIndex ε) ℂ} {t : Matrix (NegIndex ε) (NegIndex ε) ℂ}
+    (hs : IsBorelMatrix (fun i : PosIndex ε ↦ (-l) i) s)
+    (ht : IsBorelMatrix (fun i : NegIndex ε ↦ (-l) i) t) :
+    F (signBlocks ε (y * s) (z * t)) =
+      ‖diagChar (twoRho (fun i : PosIndex ε ↦ (-l) i) ⊤) s *
+        diagChar (twoRho (fun i : NegIndex ε ↦ (-l) i) ⊤) t‖ ^ 2 * F (signBlocks ε y z) := by
+  have sign_pos (i j : n) (hi : ε i = 1) : ε j = 1 ↔ ε i = ε j := by grind
+  have sign_neg (i j : n) (hi : ¬ε i = 1) : ¬ε j = 1 ↔ ε i = ε j := by
+    grind [Int.units_eq_one_or (ε i), Int.units_eq_one_or (ε j)]
+  rw [twoRho_subtype l sign_pos, twoRho_subtype l sign_neg, ← signBlocks_mul,
+    ← diagChar_signBlocks]
+  exact hF_borel _ signBlocks_mem_blockDiagAlg hdet _ signBlocks_mem_blockDiagAlg
+    (isBorelMatrix_signBlocks hs ht)
+
 /-- Let `K_ℂ` be the group of invertible matrices in `blockDiagAlg ε` (entries vanish at indices of
 different sign), let `K = maxCompactU ε` be its unitary subgroup with Haar measure `haarK ε`, and
 let `l` have distinct entries. Let `B_K` be the subgroup of `K_ℂ` of matrices upper triangular in
@@ -764,30 +793,21 @@ theorem integral_haarK_mul_left_of_density {l : n → ℤ} (hl : l.Injective) {F
     simp [det_signBlocks, GeneralLinearGroup.det_ne_zero]
   have hf_cont : Continuous f.uncurry :=
     hF_cont.comp_continuous (by fun_prop) fun (y, z) ↦ ⟨signBlocks_mem_blockDiagAlg, h_det y z⟩
-  have sign_pos (i j : n) (hi : ε i = 1) : ε j = 1 ↔ ε i = ε j := by grind
-  have sign_neg (i j : n) (hi : ¬ε i = 1) : ¬ε j = 1 ↔ ε i = ε j := by
-    grind [Int.units_eq_one_or (ε i), Int.units_eq_one_or (ε j)]
   have h_inj : (-l).Injective := neg_injective.comp hl
-  -- The rule for `F` on block matrices; on each block `-2 ρ_c` is the `2 ρ` of the block.
-  have h_rule (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ)
-      {s : Matrix (PosIndex ε) (PosIndex ε) ℂ} {t : Matrix (NegIndex ε) (NegIndex ε) ℂ}
-      (hs : IsBorelMatrix op s) (ht : IsBorelMatrix oq t) :
-      F (signBlocks ε (y * s) (z * t)) =
-        ‖diagChar (twoRho op ⊤) s * diagChar (twoRho oq ⊤) t‖ ^ 2 * f y z := by
-    rw [twoRho_subtype l sign_pos, twoRho_subtype l sign_neg, ← signBlocks_mul,
-      ← diagChar_signBlocks]
-    exact hF_borel _ signBlocks_mem_blockDiagAlg (h_det y z) _ signBlocks_mem_blockDiagAlg
-      (isBorelMatrix_signBlocks hs ht)
   have h_pos (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :
       ∫ u : Up, f (y * u) z = ∫ u : Up, f u z := by
     have density : IsFlagDensity op fun s ↦ F (signBlocks ε s z) := fun y' s hs ↦ by
-      simpa [diagChar] using h_rule y' z hs ⟨blockTriangular_one, by simp⟩
+      simpa [diagChar, op] using
+        apply_signBlocks_mul_of_isBorelMatrix hF_borel y' z (h_det y' z) hs
+          ⟨blockTriangular_one, by simp⟩
     exact integral_unitary_mul_left_of_density (h_inj.comp Subtype.val_injective) density
       (hf_cont.uncurry_right z) y
   have h_neg (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :
       ∫ v : Uq, f y (z * v) = ∫ v : Uq, f y v := by
     have density : IsFlagDensity oq fun t ↦ F (signBlocks ε y t) := fun z' t ht ↦ by
-      simpa [diagChar] using h_rule y z' ⟨blockTriangular_one, by simp⟩ ht
+      simpa [diagChar, oq] using
+        apply_signBlocks_mul_of_isBorelMatrix hF_borel y z' (h_det y z')
+          ⟨blockTriangular_one, by simp⟩ ht
     exact integral_unitary_mul_left_of_density (h_inj.comp Subtype.val_injective) density
       (hf_cont.uncurry_left y) z
   have h_fubini (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :

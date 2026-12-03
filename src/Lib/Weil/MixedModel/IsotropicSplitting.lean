@@ -63,7 +63,7 @@ namespace New
 
 open NumberField Matrix stdLattice Prod Weil
 
-variable (E : Type _) [Field E] [CMType E] [WeilData E] {n : Type _} [DecidableEq n]
+variable (E : Type _) [Field E] [CMType E] {n : Type _} [DecidableEq n]
   (p : Type _) [Fintype p] [DecidableEq p] {m q : Type _} [DecidableEq q] [Fintype m]
 
 /-- The sign function on two copies of p that is +1 on the first copy and −1 on the second. -/
@@ -75,7 +75,7 @@ coordinates. The frame is `(1/√2) (1, −1; 1, 1)` at every infinite place and
 the finite places, with `c` the integral unit `New.Weil.normNegOne` (`c̄ c = −1`) and
 `ϵ = stdLattice.traceOneAdele` (`ϵ + ϵ̄ = 1`). -/
 @[simps J]
-noncomputable def hyperbolicSpace : Space E (p ⊕ p) (hyperbolicSigns p) :=
+noncomputable def hyperbolicSpace [WeilData E] : Space E (p ⊕ p) (hyperbolicSigns p) :=
   -- The identities at the finite places use `star c * c = -1` and `ϵ + star ϵ = 1`, for the chosen
   -- integral adeles `c` of norm `-1` and `ϵ` of trace `1`.
   let c := normNegOne.val.val
@@ -127,7 +127,8 @@ def Exchange.IsOrthoIntegral {E : Type _} [Field E] [NumberField E] (M : Matrix 
   ∀ (i : m) (k : n), (M i k).2 ∈ Ô E
 
 /-- The adelic frame `x` of hyperbolic space is orthonormal at infinity and integral. -/
-lemma Exchange.isOrthoIntegral_hyperbolicSpace_x : IsOrthoIntegral (hyperbolicSpace E p).x.val := by
+lemma Exchange.isOrthoIntegral_hyperbolicSpace_x [WeilData E] :
+    IsOrthoIntegral (hyperbolicSpace E p).x.val := by
   -- The entries are integral; at the infinite places the diagonal entries of
   -- `(1/√2)² (2 · 1)` are `2⁻¹ + 2⁻¹ = 1`.
   have h_half : (2⁻¹ : ℂ) + 2⁻¹ = 1 := by norm_num
@@ -138,7 +139,7 @@ lemma Exchange.isOrthoIntegral_hyperbolicSpace_x : IsOrthoIntegral (hyperbolicSp
 
 /-- The inverse `x⁻¹` of the adelic frame of hyperbolic space is orthonormal at infinity and
 integral. -/
-lemma Exchange.isOrthoIntegral_hyperbolicSpace_x_inv :
+lemma Exchange.isOrthoIntegral_hyperbolicSpace_x_inv [WeilData E] :
     IsOrthoIntegral (hyperbolicSpace E p).x⁻¹.val := by
   have h_half : (2⁻¹ : ℂ) + 2⁻¹ = 1 := by norm_num
   refine ⟨fun w ↦ ?_, ?_⟩
@@ -153,19 +154,17 @@ form with signs `+1` on the first `p` and `−1` on the last `p` coordinates. Bo
 `x⁻¹` are orthonormal at infinity and integral: at each infinite place `w` the complex matrix `M_w`
 of components satisfies `M_wᴴ M_w = 1` (unitary for the standard definite form), and every entry has
 finite part in `Ô E`. -/
-lemma Exchange.isOrthoIntegral_hyperbolicSpace :
+lemma Exchange.isOrthoIntegral_hyperbolicSpace [WeilData E] :
     IsOrthoIntegral (hyperbolicSpace E p).x.val ∧ IsOrthoIntegral (hyperbolicSpace E p).x⁻¹.val :=
   ⟨isOrthoIntegral_hyperbolicSpace_x, isOrthoIntegral_hyperbolicSpace_x_inv⟩
 
 namespace Exchange.IsOrthoIntegral
 
-omit [WeilData E] in
 /-- The diagonal Gram matrix `stdForm E s` is orthonormal at infinity and
 integral (`IsOrthoIntegral`). -/
 lemma of_stdForm [Fintype n] (s : n → ℤˣ) : IsOrthoIntegral (stdForm E s) := by
   simp [stdForm, apply_ite, ← Int.cast_mul, diagonal_apply]
 
-omit [WeilData E] in
 /-- The identity matrix over the adeles is orthonormal at infinity and
 integral (`IsOrthoIntegral`). -/
 lemma one [Fintype n] :
@@ -174,10 +173,6 @@ lemma one [Fintype n] :
 variable {A : Matrix m n (𝔸 E)} (hA : IsOrthoIntegral A)
 
 include hA
-
-section
-
-omit [WeilData E]
 
 /-- The first half of `IsOrthoIntegral A`: `A_wᴴ A_w = 1` at each infinite place `w`, where `A_w` is
 the complex matrix `A.map (evalInf w)`. -/
@@ -225,8 +220,6 @@ lemma of_eq_submatrix_mul {C : Matrix p q (𝔸 E)} (e : p → n) (hC : IsOrthoI
     (he : e.Injective := by simp [Function.Injective]) : IsOrthoIntegral B := by
   rw [h_eq]
   exact (hA.submatrix_cols e he).mul hC
-
-end
 
 end Exchange.IsOrthoIntegral
 
@@ -948,8 +941,10 @@ lemma exists_eq_radicalElement_iff :
 `y = l a + ι w + k b`, so `a = lCoord y`, `w = iCoord y`, `b = kCoord y`. Then
 `T x (ϱ y f) = β (2 x + a) b • ϱ w (T (x + a) f)`, with `β` the bicharacter of
 `adelicHeisenberg E 1`: the `l`-part translates `x`, the `k`-part multiplies by a character, and the
-`V₀`-part acts on the values. Here `𝒮 V` is the space of the Schrödinger model of `V`, and `V.ϱ y`
-is the operator on it of the adelic vector `y`. In the code `2 x + a` is written `x + (x + a)`. -/
+`V₀`-part acts on the values. Here `𝒮 V` is the Banach space `New.𝒮 V` of the Weil representation
+of `V` (integrable functions `c` on `𝔸^n` with `c(x) = ∫ c(y)β(y,x)e(x−y) dy`, not a Schrödinger
+model), and `V.ϱ y` is the operator on it of the adelic vector `y`. In the code `2 x + a` is written
+`x + (x + a)`. -/
 abbrev IsMixedLaw (T : (p → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀) : Prop :=
   ∀ (x : p → 𝔸 E) (y : n → 𝔸 E) (f : 𝒮 V),
     T x (V.ϱ y f) =
@@ -1081,17 +1076,16 @@ lemma exists_isCompact_rat_mul_radicalElement_mem (D : V.Splitting V₀ p) :
           D.radicalElement y z ∈ V.Γ ∧ D.radicalElement y z * D.radicalElement c b ∈ K := by
   -- Move first `c`, then `b`, into a compact set by rational matrices; `D.radicalElement y z` lies
   -- in `V.Γ` when `V₀.x * y` and `z` are rational.
-  obtain ⟨C, hC, h_coverC⟩ : ∃ C : Set (Matrix n₀ p (𝔸 E)), IsCompact C ∧
-      ∀ x : Matrix n₀ p (𝔸 E), ∃ γ ∈ ratMatrices E n₀ p, γ + x ∈ C :=
-    IsCovolOneLattice.exists_compact_cover (ratMatrices E n₀ p)
+  obtain ⟨C, hC, h_coverC⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E n₀ p) rfl
   obtain ⟨B, hB, h_coverB⟩ : ∃ B : Set (Matrix p p (𝔸 E)), IsCompact B ∧
       ∀ x : Matrix p p (𝔸 E), ∃ γ ∈ ratMatrices E p p, γ + x ∈ B :=
     IsCovolOneLattice.exists_compact_cover (ratMatrices E p p)
   let φ (x : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E)) : G E s :=
     D.radicalElement (V₀.x⁻¹.val * x.fst) x.snd
   refine ⟨φ '' C ×ˢ B, (hC.prod hB).image (by fun_prop), fun c b ↦ ?_⟩
-  obtain ⟨γ, ⟨y₀, hy₀⟩, h_memC⟩ : ∃ γ ∈ ratMatrices E n₀ p, γ + V₀.x.val * c ∈ C := h_coverC _
-  obtain rfl : y₀.map toAdele = γ := hy₀
+  obtain ⟨y₀, h_memC⟩ : ∃ a : Matrix n₀ p E, a.map toAdele + V₀.x.val * c ∈ C :=
+    h_coverC _
   let y : Matrix n₀ p (𝔸 E) := V₀.x⁻¹.val * y₀.map toAdele
   obtain ⟨z, hz, h_memB⟩ : ∃ z ∈ ratMatrices E p p,
       z + (toAdele (j : E) • yᴴ * stdForm E s₀ * c + b) ∈ B := h_coverB _
@@ -1124,15 +1118,6 @@ namespace New
 open Matrix Polynomial
 
 variable {E p : Type*} [Field E] [CMType E] [Fintype p]
-
-/-- The standard hermitian form `xᴴ x` over the CM field `E` is anisotropic. -/
-lemma eq_zero_of_star_dotProduct_self {x : p → E} (hx : star x ⬝ᵥ x = 0) : x = 0 := by
-  -- Any complex embedding `φ` turns the conjugation of `E` into complex conjugation.
-  obtain ⟨φ⟩ : Nonempty (E →+* ℂ) := inferInstance
-  have h_image : star (φ ∘ x) ⬝ᵥ (φ ∘ x) = 0 := by
-    simpa [dotProduct, map_star_complex] using congrArg φ hx
-  open ComplexOrder in
-  exact φ.injective.comp_left (by simpa using dotProduct_star_self_eq_zero.1 h_image)
 
 /-- Let `a`, `c` be square matrices over the CM field `E` with `aᴴ c + cᴴ a = 0` and with no common
 kernel. Then `a + t c` is invertible for some purely imaginary scalar `t`. -/

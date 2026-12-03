@@ -95,14 +95,15 @@ namespace TameChart
 
 open scoped TensorProduct
 
+variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p] {d : TameChart Γ}
+
 /-- Let `Γ` be a group with a map to `G_p = Gal(ℚ̄_p/ℚ_p)` of open image, and let `d` be a tame
 chart for it. In particular, `d` gives a normal subgroup `Γ'` of `Γ` of index prime to `p`. Let `O`
 be a finite free `ℤ_p`-algebra and `L` a finite free `O`-module with an action of `Γ` whose
 restriction to `Γ'` is crystalline. Let `μ : W(C^♭) ⊗ L → B_dR` be a crystalline form: it is
 `A_inf`-linear, `Γ'`-equivariant on `1 ⊗ L`, and its values on `1 ⊗ L` come from a `ℤ_p`-linear map
 `L → Bmax`. Then its conjugate `x ↦ g⁻¹ μ(g x)` by `g ∈ Γ` is a crystalline form. -/
-lemma conjForm_mem_crysForms {p : ℕ} [ThePrime p] [Γ : GroupOverGp p] {d : TameChart Γ}
-    {O : d.Coeffs} {L : d.JumpLattice O}
+lemma conjForm_mem_crysForms {O : d.Coeffs} {L : d.JumpLattice O}
     {μ : L.Functional} (hμ : μ ∈ L.crysForms) (g : Γ) : conjForm μ g ∈ L.crysForms := by
   obtain ⟨h_equiv, l, hl⟩ := hμ
   -- The values of the conjugate form on `1 ⊗ L` come from the conjugate `t ↦ g⁻¹ l(g t)` of `l`.
@@ -122,8 +123,7 @@ action of `Γ` that is crystalline over `Γ'`.
   all `n ≥ 1`, with `φ` the Frobenius.
 
 Then `∑ q_k • μ_k x = 0`, where `μ_k = conjForm μ (s ^ k)` is the conjugate `y ↦ s⁻ᵏ μ(sᵏ y)`. -/
-lemma sum_coeff_smul_conjForm_apply_eq_zero {p : ℕ} [ThePrime p] [Γ : GroupOverGp p]
-    {d : TameChart Γ} {O : d.Coeffs} {L : d.JumpLattice O}
+lemma sum_coeff_smul_conjForm_apply_eq_zero {O : d.Coeffs} {L : d.JumpLattice O}
     {q : ℤ_[p][X]} (hq_kills : aeval (linearFrob L.ρ d.tameGen 0) q = 0)
     {μ : L.Functional} (hμ_crys : μ ∈ L.crysForms)
     {x : L.Ambient} (hx_mem : x ∈ L.kisinAinf) :
@@ -189,8 +189,7 @@ Frobenius. Such a `y` is in `L.kisinModule` if, moreover, these forms take at `y
 subfield `valueField 0` of `B_dR`, which the chart generates over the field fixed by `Γ'`.
 
 Then, for `x` in `L.kisinModule`, `∑ q_k • s ^ k • x` is `z` times an element of `L.kisinAinf`. -/
-lemma exists_z_smul_eq_sum_tameGen {p : ℕ} [ThePrime p] [Γ : GroupOverGp p] {d : TameChart Γ}
-    {O : d.Coeffs} {L : d.JumpLattice O}
+lemma exists_z_smul_eq_sum_tameGen {O : d.Coeffs} {L : d.JumpLattice O}
     {q : ℤ_[p][X]} (hq_kills : aeval (linearFrob L.ρ d.tameGen 0) q = 0)
     {x : L.Ambient} (hx : x ∈ L.kisinModule) :
     ∃ y ∈ L.kisinAinf,
@@ -230,8 +229,8 @@ the extension `Ỹ = S.extensionLattice` of `C`, with trivial action, by `Y`.
 The hypothesis `IsKilledBy` says that `Y` is potentially crystalline and that `q`, a polynomial over
 `ℤ_p` read over `O`, kills the operator `β` induced by `s` on `Bmax ⊗ Y`. Then `q * (X - 1)` kills
 the operator `β` on `Bmax ⊗ Ỹ`. -/
-lemma aeval_linearFrob_extensionLattice_eq_zero {p : ℕ} [ThePrime p] [Γ : GroupOverGp p]
-    {d : TameChart Γ} {O : d.Coeffs} {q : ℤ_[p][X]} {S : d.PairingSide O}
+lemma aeval_linearFrob_extensionLattice_eq_zero {O : d.Coeffs} {q : ℤ_[p][X]}
+    {S : d.PairingSide O}
     (hY_killed : IsKilledBy S.ρ d.tameGen 0 (q.map (algebraMap ℤ_[p] O))) :
     aeval (linearFrob S.extensionLattice.ρ d.tameGen 0) (q * (X - 1)) = 0 := by
   -- `β - 1` maps into `Bmax ⊗ Y`, as `β = 1` on the trivial quotient; and there `q(β) = 0`.
@@ -267,8 +266,7 @@ lemma aeval_linearFrob_extensionLattice_eq_zero {p : ℕ} [ThePrime p] [Γ : Gro
 `Λ = W(𝔽_{p^f})` whose residue in `𝔽_{p^f}`, its `constantCoeff`, is a primitive `e`-th root of
 unity. So, for a monic polynomial `Q` over `ℤ_p` and `ν ≤ e`, at most `deg Q` of the `k < ν` make
 the residue of `Q(ξ ^ k) ∈ Λ` zero. -/
-lemma count_constantCoeff_aeval_tameMultiplier_pow_le {p : ℕ} [ThePrime p] [Γ : GroupOverGp p]
-    {d : TameChart Γ} {Q : ℤ_[p][X]}
+lemma count_constantCoeff_aeval_tameMultiplier_pow_le {Q : ℤ_[p][X]}
     (hQ : Q.Monic) {ν : ℕ} (hν : ν ≤ d.e)
     [DecidablePred fun k : ℕ ↦ constantCoeff (aeval (d.tameMultiplier ^ k) Q) = 0] :
     ν.count (fun k : ℕ ↦ constantCoeff (aeval (d.tameMultiplier ^ k) Q) = 0) ≤ Q.natDegree := by
@@ -300,8 +298,8 @@ of `A_inf[1/τ] ⊗ Ỹ`, `τ = [ε^{1/p}] - 1`, whose images by all positive po
 into `B_dR⁺` by the equivariant forms.
 
 If `p ^ t * z ^ (k + 1)` lies in this ideal, then so does `Q(ξ ^ (k + 1)) * p ^ t * z ^ k`. -/
-lemma aeval_tameMultiplier_pow_mul_mem_liftIdeal {p : ℕ} [ThePrime p] [Γ : GroupOverGp p]
-    {d : TameChart Γ} {O : d.Coeffs} {Q : ℤ_[p][X]} {S : d.PairingSide O}
+lemma aeval_tameMultiplier_pow_mul_mem_liftIdeal {O : d.Coeffs} {Q : ℤ_[p][X]}
+    {S : d.PairingSide O}
     (hQ_kills : aeval (linearFrob S.extensionLattice.ρ d.tameGen 0) Q = 0) (hQ_one : Q.eval 1 = 0)
     {r t k : ℕ} {i : d.Letter} (h_mem : p ^ t * d.z.val ^ (k + 1) ∈ S.liftIdeal r 0 i) :
     algebraMap (WittFq d.f) Ainf (aeval (d.tameMultiplier ^ (k + 1)) Q) * (p ^ t * d.z.val ^ k) ∈
@@ -378,8 +376,7 @@ over `ℤ_p` kills the operator induced by `s` on `Bmax ⊗ Y`; the last two con
 `IsKilledBy`, whose `0` is the power of Frobenius composed with `s`. If `e ≤ p ^ m`,
 `m (deg q + 1) ≤ κ` and `n + κ + 2 < p`, then `S.KillsCokernel i κ 0`: multiplication by
 `p ^ κ * E ^ 0 = p ^ κ`, `E` the generator of `ker θ`, kills the cokernel at `i`. -/
-lemma killsCokernel_of_isKilledBy {p : ℕ} [ThePrime p] [Γ : GroupOverGp p]
-    {d : TameChart Γ} {O : d.Coeffs} {n m : ℕ} {q : ℤ_[p][X]} {S : d.PairingSide O}
+lemma killsCokernel_of_isKilledBy {O : d.Coeffs} {n m : ℕ} {q : ℤ_[p][X]} {S : d.PairingSide O}
     (hY_killed : IsKilledBy S.ρ d.tameGen 0 (q.map (algebraMap ℤ_[p] O)))
     (h_jumps : ∀ i : d.Letter, ∀ u ∈ S.jumpSet i, u ≤ n) (hq_monic : q.Monic)
     (he_le : d.e ≤ p ^ m) {κ : ℕ} {i : d.Letter} (h_small : n + κ + 2 < p)
@@ -441,10 +438,12 @@ section TameChartExists
 
 open Period WittVector Selmer NeZero Function PadicComplex QuotientGroup
 
+variable {p : ℕ} [hp : ThePrime p]
+
 /-- Let `f` be a positive integer prime to `p`, let `e` divide `p ^ f - 1`, and let `ϖ ^ e = p` in
 `ℚ̄_p`. The elements of `Gp p = Gal(ℚ̄_p/ℚ_p)` that fix `ϖ` and the image of the Witt vectors
 `W(𝔽_{p^f})` in `A_inf` (`FixesLambda f`) form an open normal subgroup of index prime to `p`. -/
-lemma exists_normal_fixer_index_coprime {p e : ℕ} [hp : ThePrime p] {f : ℕ+} (hf : ¬p ∣ f)
+lemma exists_normal_fixer_index_coprime {e : ℕ} {f : ℕ+} (hf : ¬p ∣ f)
     (he : e ∣ p ^ f.val - 1) {ϖ : PadicAlgCl p} (hϖ : ϖ ^ e = p) :
     ∃ U : OpenSubgroup (Gp p),
       (∀ g : Gp p, g ∈ U ↔ FixesLambda f g ∧ g ϖ = ϖ) ∧ U.Normal ∧ U.index.Coprime p := by
@@ -494,7 +493,7 @@ lemma exists_normal_fixer_index_coprime {p e : ℕ} [hp : ThePrime p] {f : ℕ+}
 /-- A chart is given by constants `W(𝔽_{p^f})`, an exponent `e` and an element `ϖ^♭` of the tilt of
 `O_{ℂ_p}`, with coordinate `z = [ϖ^♭]`. If `ϖ ^ e = p`, some chart with the given `f` and `e` has
 a `ϖ^♭` that untilts to `ϖ`. -/
-lemma exists_chart_untilt_varpiFlat_eq {p e : ℕ} [ThePrime p] (f : ℕ+) {ϖ : OC} (hϖ : ϖ ^ e = p) :
+lemma exists_chart_untilt_varpiFlat_eq {e : ℕ} (f : ℕ+) {ϖ : OC} (hϖ : ϖ ^ e = p) :
     ∃ c : Chart, c.f = f ∧ c.e = e ∧ c.varpiFlat.untilt = ϖ := by
   obtain ⟨_, -, charts⟩ := exists_chart_of_pow_mul_eq_neg f (x := ϖ) (e := e) (-1) (by simp [hϖ])
   obtain ⟨c, hc_f, -, hc_untilt, hc_e, -⟩ := charts (-1) (by simp)
@@ -502,7 +501,7 @@ lemma exists_chart_untilt_varpiFlat_eq {p e : ℕ} [ThePrime p] (f : ℕ+) {ϖ :
 
 /-- Inertia is transitive on towers of roots of `p`: if `ϖ^♭` of a chart `c` (with coordinate
 `z = [ϖ^♭]`) and `x` both untilt to `e`-th roots of `p`, an element of inertia maps `z` to `[x]`. -/
-lemma exists_inertia_smul_z_eq_teichmuller {p : ℕ} [ThePrime p] (c : Chart)
+lemma exists_inertia_smul_z_eq_teichmuller (c : Chart)
     (hc_untilt_pow : c.varpiFlat.untilt ^ c.e = p) {x : OFlat}
     (hx_untilt_pow : x.untilt ^ c.e = p) :
     ∃ s ∈ inertiaGroup (Gp p) (intQpBar p), s • c.z.val = teichmuller p x := by
@@ -514,14 +513,14 @@ lemma exists_inertia_smul_z_eq_teichmuller {p : ℕ} [ThePrime p] (c : Chart)
     (hx_untilt_pow.trans hc_untilt_pow.symm)
 
 /-- An element of inertia fixes the constants `W(𝔽_{p^f})`. -/
-lemma fixesLambda_of_mem_inertiaGroup {p : ℕ} [ThePrime p] (f : ℕ+) {g : Gp p}
+lemma fixesLambda_of_mem_inertiaGroup (f : ℕ+) {g : Gp p}
     (hg : g ∈ inertiaGroup (Gp p) (intQpBar p)) : FixesLambda f g :=
   (fixes_roots_iff_fixesLambda g).1 (apply_eq_self_of_mem_inertiaGroup not_dvd_pow_sub_one hg)
 
 /-- Let `ϖ^♭` of the chart `c` (with coordinate `z = [ϖ^♭]` and exponent `e`) untilt to an `e`-th
 root of `p`, and let `a ∈ 𝔽_{p^f}` be an `e`-th root of unity. Then an element of inertia multiplies
 `z` by the constant `[a]`. -/
-lemma exists_inertia_smul_z_eq_teichmuller_mul {p : ℕ} [ThePrime p] (c : Chart)
+lemma exists_inertia_smul_z_eq_teichmuller_mul (c : Chart)
     (hc_untilt_pow : c.varpiFlat.untilt ^ c.e = p) {a : flatFq c.f} (ha : a ^ c.e = 1) :
     ∃ s ∈ inertiaGroup (Gp p) (intQpBar p),
       s • c.z.val = algebraMap (WittFq c.f) Ainf (teichmuller p a) * c.z.val := by
@@ -536,7 +535,7 @@ lemma exists_inertia_smul_z_eq_teichmuller_mul {p : ℕ} [ThePrime p] (c : Chart
 
 /-- If `g` fixes the constants `W(𝔽_{p^f})` of the chart `c` and multiplies its coordinate `z` by a
 constant `ξ`, then `g ^ n` multiplies `z` by `ξ ^ n`. -/
-lemma pow_smul_z_eq_pow_mul {p : ℕ} [ThePrime p] {c : Chart} {g : Gp p} {ξ : WittFq c.f}
+lemma pow_smul_z_eq_pow_mul {c : Chart} {g : Gp p} {ξ : WittFq c.f}
     (hg : FixesLambda c.f g) (hz : g • c.z.val = algebraMap (WittFq c.f) Ainf ξ * c.z.val)
     (n : ℕ) : g ^ n • c.z.val = algebraMap (WittFq c.f) Ainf (ξ ^ n) * c.z.val := by
   induction n with
@@ -544,17 +543,42 @@ lemma pow_smul_z_eq_pow_mul {p : ℕ} [ThePrime p] {c : Chart} {g : Gp p} {ξ : 
   | succ n ih => rw [pow_succ', mul_smul, ih, smul_mul', hg, hz, pow_succ, map_mul, mul_assoc]
 
 /-- An `e`-th root `ϖ` of `p` in `ℚ̄_p`, `e ≠ 0`, is an element of the ring of integers of `ℂ_p`. -/
-lemma exists_coe_eq_of_pow_eq_p {p e : ℕ} [ThePrime p] (he : e ≠ 0) {ϖ : PadicAlgCl p}
+lemma exists_coe_eq_of_pow_eq_p {e : ℕ} (he : e ≠ 0) {ϖ : PadicAlgCl p}
     (hϖ : ϖ ^ e = p) : ∃ ϖ' : OC, ϖ'.val = ϖ ∧ ϖ' ^ e = p := by
   have h_norm : ‖ϖ‖ ≤ 1 := by
     simpa [← pow_le_one_iff_of_nonneg (norm_nonneg ϖ) he, ← norm_pow, hϖ] using
       (PadicAlgCl.norm_p_lt_one p).le
   exact ⟨⟨ϖ, by simpa using h_norm⟩, rfl, Subtype.ext (by simp [coe_eq, ← map_pow, hϖ])⟩
 
+/-- Given a chart `c` whose `ϖ^♭` untilts to an `e`-th root of `p`, and an open subgroup `U ≤ G_p`
+of index prime to `p` cutting out `c.FixesThetaZ`, pulling `U` back along a surjection `Γ → G_p`
+produces a `KummerChart Γ`. -/
+@[instance_reducible]
+private noncomputable def kummerChartOfFixer [Γ : GroupOverGp p]
+    (hsurj : Surjective Γ.overGp.toGp) (c : Chart)
+    (hc_untilt_pow : c.varpiFlat.untilt ^ c.e = p) (U : OpenSubgroup (Gp p))
+    (hU : ∀ g : Gp p, g ∈ U ↔ c.FixesThetaZ g) (hindex : U.index.Coprime p) :
+    KummerChart Γ where
+  chart := c
+  subgroup := .comap toGp U
+  index_coprime := by rwa [U.index_comap_of_surjective hsurj]
+  fixes g := (hU _).1 g.property
+  isChartOf := hsurj.forall.2 fun g hg ↦ ⟨⟨g, (hU _).2 hg⟩, rfl⟩
+  nearOne_le := by
+    rw [Filter.map_top, Filter.le_principal_iff, Subgroup.coe_subtype, Subtype.range_coe]
+    exact Filter.preimage_mem_comap U.mem_nhds_one
+  exists_smul_z l := by
+    obtain ⟨t, ht_in, ht⟩ := hsurj.exists.1 (exists_inertia_smul_z_eq_teichmuller c
+      hc_untilt_pow (x := epsTilt ^ l * c.varpiFlat) (by simp [hc_untilt_pow]))
+    have ht' : toGp t • c.z.val = teichmuller p epsTilt ^ l * c.z :=
+      ht.trans (by simp [c.z_eq_teichmuller])
+    exact ⟨⟨t, (hU _).2 ⟨fixesLambda_of_mem_inertiaGroup c.f ht_in,
+      by simp [← theta_smul, ht']⟩⟩, ht'⟩
+
 /-- Let the structure map `Γ → G_p = Gal(ℚ̄_p/ℚ_p)` be surjective and `f` a positive integer prime
 to `p`. Let `e` divide `p ^ f - 1`, so that `𝔽_{p^f}` contains a primitive `e`-th root of unity.
 Then there is a tame chart for `Γ` of exponent (ramification index) `e`. -/
-lemma exists_tameChart {p e : ℕ} [hp : ThePrime p] [Γ : GroupOverGp p]
+lemma exists_tameChart {e : ℕ} [Γ : GroupOverGp p]
     (hsurj : Surjective Γ.overGp.toGp) (f : ℕ+) (hf : ¬p ∣ f) (he : e ∣ p ^ f.val - 1) :
     ∃ d : TameChart Γ, d.e = e := by
   -- Take the chart at a root `ϖ` of `X ^ e - p` and let `U` be the fixer of `ϖ` and the constants.
@@ -572,29 +596,17 @@ lemma exists_tameChart {p e : ℕ} [hp : ThePrime p] [Γ : GroupOverGp p]
   obtain ⟨s, hs_inertia, hz⟩ := hsurj.exists.1
     (exists_inertia_smul_z_eq_teichmuller_mul c hc_untilt_pow ha.pow_eq_one)
   refine ⟨{
-    chart := c
-    subgroup := .comap toGp U
-    index_coprime := by rwa [U.index_comap_of_surjective hsurj]
-    fixes g := mem_U.1 g.property
-    isChartOf := hsurj.forall.2 fun g hg ↦ ⟨⟨g, mem_U.2 hg⟩, rfl⟩
-    nearOne_le := by
-      rw [Filter.map_top, Filter.le_principal_iff, Subgroup.coe_subtype, Subtype.range_coe]
-      exact Filter.preimage_mem_comap U.mem_nhds_one
-    exists_smul_z l := by
-      obtain ⟨t, ht_in, ht⟩ := hsurj.exists.1 (exists_inertia_smul_z_eq_teichmuller c
-        hc_untilt_pow (x := epsTilt ^ l * c.varpiFlat) (by simp [hc_untilt_pow]))
-      have ht' : toGp t • c.z.val = teichmuller p epsTilt ^ l * c.z :=
-        ht.trans (by simp [c.z_eq_teichmuller])
-      exact ⟨⟨t, mem_U.2 ⟨fixesLambda_of_mem_inertiaGroup c.f ht_in,
-        by simp [← theta_smul, ht']⟩⟩, ht'⟩
+    toKummerChart := kummerChartOfFixer hsurj c hc_untilt_pow U (fun _ ↦ mem_U) index_coprime
     tameMultiplier := teichmuller p a
     tameGen := s
     isPrimitiveRoot_tameMultiplier := ha
     tameGen_pow_smul_z n := by
-      simpa using pow_smul_z_eq_pow_mul (fixesLambda_of_mem_inertiaGroup c.f hs_inertia) hz n
+      rw [map_pow]
+      exact pow_smul_z_eq_pow_mul (fixesLambda_of_mem_inertiaGroup c.f hs_inertia) hz n
     isWeilPair_tameGen := isWeilPair_zero_iff.2 hs_inertia
     fixesLambda_tameGen_pow n := by
-      simpa using fixesLambda_of_mem_inertiaGroup c.f (pow_mem hs_inertia n)
+      rw [map_pow]
+      exact fixesLambda_of_mem_inertiaGroup c.f (pow_mem hs_inertia n)
     ϖ := ϖ
     apply_varpi g := ((hU (toGp g.val)).1 g.property).2
     varpi_pow_eq := hϖ

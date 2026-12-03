@@ -129,7 +129,7 @@ lemma exists_inertia_cyclotomicChar_eq (hB : B l < 1) (ha : l.Coprime a) :
     exists_galois_restrict _ _ e fun g x ↦ by simp
   -- the local statement: `ℚ_l(μ_{l^∞})` is totally ramified
   have h_prime : ThePrime l := ThePrime.mk
-  obtain ⟨g, hg_ine, hg_val⟩ := exists_inertia_cyclotomicGp_eq a ha
+  obtain ⟨g, hg_ine, _⟩ := exists_inertia_cyclotomicGp_eq a ha
   exact ⟨res g, .map h_res hg_ine, by rwa [cyclotomicChar_eq_of_equivariant l (h_res g)]⟩
 
 /-- If `g` raises the `(N m)`-th roots of unity to the power `a`, then on an element `x` of an
@@ -138,14 +138,8 @@ lemma exists_inertia_cyclotomicChar_eq (hB : B l < 1) (ha : l.Coprime a) :
 lemma cyclotomicPowDirichlet_smul (hg : (cyclotomicCharMod Ω (N * m) g).val = a) {V : Type*}
     [AddCommGroup V] [Module O V] {x : V} (hx : m • x = 0) :
     (cyclotomicPowDirichlet l e ψ g).val • x = (a ^ e * ψ a) • x := by
-  -- Up to a unit, `m` is a power of `l` in `ℤ_[l]`, and modulo that power the `l`-adic cyclotomic
-  -- character of `g` is `a`.
-  have hm_ne : (m : ℤ_[l]) ≠ 0 := NeZero.ne _
-  have h_pow_dvd : (l : ℤ_[l]) ^ multiplicity l m ∣ (cyclotomicChar Ω l g).val - a :=
-    (pow_dvd_cyclotomicChar_sub_iff _).mpr
-      (cyclotomicCharMod_eq_of_dvd (.mul_left (pow_multiplicity_dvd l m) N) hg)
   have h_adic : (m : ℤ_[l]) ∣ (cyclotomicChar Ω l g).val - a :=
-    (PadicInt.unitCoeff_spec hm_ne).dvd.trans (by simpa [PadicInt.valuation] using h_pow_dvd)
+    dvd_cyclotomicChar_sub_of_mod_eq (dvd_mul_left m N) hg
   obtain ⟨b, hb⟩ : (m : O) ∣ algebraMap ℤ_[l] O (cyclotomicChar Ω l g).val ^ e - a ^ e := by
     simpa using map_dvd (algebraMap ℤ_[l] O) (h_adic.trans (sub_dvd_pow_sub_pow _ _ e))
   have h_scalar : ((cyclotomicPowDirichlet l e ψ g : Oˣ) : O) =
@@ -492,8 +486,8 @@ end
 
 section Cocycles
 
-variable {O : Type} [CommRing O] {B : ClosurePlace} {M N l n e : ℕ} [NeZero N] [Fact l.Prime]
-  [Algebra ℤ_[l] O] {ψ : DirichletCharacter O N} [Algebra (ZMod (l ^ n)) (QuotSpan (l ^ n : O))]
+variable {O : Type} [CommRing O] {B : ClosurePlace} {M N l n e : ℕ} [NeZero N]
+  {ψ : DirichletCharacter O N} [Algebra (ZMod (l ^ n)) (QuotSpan (l ^ n : O))]
   {L : ∀ q : Nat.Primes, (ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))}
   {p : Nat.Primes} {c : ℕ} {γ : Gal(Ω/ℚ)} {y : QZ → DiscreteUnits Ω} [NeZero M]
 
@@ -525,7 +519,6 @@ on `μ_M` by `a`; `J x` is a unit at places prime to `p` and has order `floorDif
 fixed primitive `lⁿ`-th root of unity `ζ`.
 -/
 
-omit [Fact l.Prime] in
 /-- Let `lⁿ • y` be a Jacobi family at level `M`. If `σ` raises the `M`-th roots of unity to the
 power `a`, then `σ (y x) / y (a x)` is an `lⁿ`-th root of unity, for every `x` killed by `M`. -/
 private lemma nsmul_galUnitsRep_sub_eq_zero_of_isJacobiFamily
@@ -534,6 +527,8 @@ private lemma nsmul_galUnitsRep_sub_eq_zero_of_isJacobiFamily
     l ^ n • (galUnitsRep σ (y x) - y (a • x)) = 0 := by
   rw [smul_sub, ← map_nsmul, sub_eq_zero]
   exact hJ.galUnitsRep_apply hx σ a ha
+
+variable [Fact l.Prime] [Algebra ℤ_[l] O]
 
 /-- Let `lⁿ • y` be a Jacobi family at level `M` and let `x` be killed by `M`. Then `commutatorLog`
 names the root of unity `γ y(x) / (g γ g⁻¹) y(x)`: its image under `rootPowHom Ω (l ^ n)` is this
@@ -550,6 +545,29 @@ private lemma rootPowHom_commutatorLog_of_isJacobiFamily
     simpa [smul_sub] using congr_arg (fun z : DiscreteUnits Ω ↦ -galUnitsRep γ z) h_fixed
   exact invFun_eq (((rootPowHom Ω (l ^ n)).prop.2 _).mpr h_root)
 
+/-- Let `lⁿ • y` be a Jacobi family at level `M`, and let `r` be a prime dividing `M` with
+`r ≡ 1 mod c`. For `x` killed by `M`, the exponents `commutatorLog (l ^ n) γ (y ·) g` satisfy the
+distribution relation: their sum over the points `x + b / r` is their value at `r • x`. -/
+private lemma sum_commutatorLog_eq_of_isJacobiFamily
+    (hJ : IsJacobiFamily p B c M (l ^ n • y)) {r : Nat.Primes} (hr_dvd : (r : ℕ) ∣ M)
+    (hr_one : (r : ℕ) ≡ 1 [MOD c]) (g : Gal(Ω/ℚ)) {x : QZ} (hx : M • x = 0) :
+    ∑ b : ZMod r, commutatorLog (l ^ n) γ (y (x + ofZMod r b)) g =
+      commutatorLog (l ^ n) γ (y ((r : ℕ) • x)) g := by
+  let D : DiscreteUnits Ω := ∑ b : ZMod r, y (x + ofZMod r b) - y ((r : ℕ) • x)
+  have h_order : IsOfFinAddOrder (l ^ n • D) := by
+    simpa [D, smul_sub, smul_sum] using hJ.isOfFinAddOrder_sum_sub hx r hr_dvd
+      hr_one.coprime_of_modEq_one.symm
+  obtain ⟨k, k_pos, hk⟩ := (h_order.of_nsmul (NeZero.ne _)).exists_nsmul_eq_zero
+  have : NeZero k := .of_pos k_pos
+  have h_level (b : ZMod r) : M • (x + ofZMod r b) = 0 := by
+    simp [← map_nsmul, (natCast_eq_zero_iff M r).mpr hr_dvd, hx]
+  have h_level_r : M • ((r : ℕ) • x) = 0 := by simp [smul_comm M, hx]
+  apply (rootPowHom Ω (l ^ n)).property.left
+  simp only [map_sum, rootPowHom_commutatorLog_of_isJacobiFamily hJ (h_level _),
+    rootPowHom_commutatorLog_of_isJacobiFamily hJ h_level_r]
+  simpa only [D, map_sub, map_sum, sum_sub_distrib, sub_sub_sub_comm,
+    sub_eq_sub_iff_sub_eq_sub] using galUnitsRep_conj_of_nsmul_eq_zero γ g hk
+
 /-- Let `lⁿ • y` be a Jacobi family at level `M`, with `N lⁿ ∣ M`, and let every prime of `I` divide
 `M` and be `≡ 1 mod c N lⁿ`. For `S ⊆ I`, the derivative sum `derivativeSum e ψ L S d` of the
 exponents `x ↦ commutatorLog (l ^ n) γ (y x) g` does not depend on the shifts `d` (the sum at
@@ -561,22 +579,6 @@ private lemma derivativeSum_commutatorLog_eq_of_isJacobiFamily
     derivativeSum e ψ L S d (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g) =
       derivativeSum e ψ L S f (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g) := by
   let F (x : QZ) : ZMod (l ^ n) := commutatorLog (l ^ n) γ (y x) g
-  have h_dist {r : Nat.Primes} (hr : r ∈ I) {x : QZ} (hx : M • x = 0) :
-      ∑ b : ZMod r, F (x + ofZMod r b) = F ((r : ℕ) • x) := by
-    let D : DiscreteUnits Ω := ∑ b : ZMod r, y (x + ofZMod r b) - y ((r : ℕ) • x)
-    have h_order : IsOfFinAddOrder (l ^ n • D) := by
-      simpa [D, smul_sub, smul_sum] using hJ.isOfFinAddOrder_sum_sub hx r (hI_dvd r hr)
-        (hI_one r hr).of_mul_right.coprime_of_modEq_one.symm
-    obtain ⟨k, k_pos, hk⟩ := (h_order.of_nsmul (NeZero.ne _)).exists_nsmul_eq_zero
-    have : NeZero k := .of_pos k_pos
-    have h_level (b : ZMod r) : M • (x + ofZMod r b) = 0 := by
-      simp [← map_nsmul, (natCast_eq_zero_iff M r).mpr (hI_dvd r hr), hx]
-    have h_level_r : M • ((r : ℕ) • x) = 0 := by simp [smul_comm M, hx]
-    apply (rootPowHom Ω (l ^ n)).property.left
-    simp only [F, map_sum, rootPowHom_commutatorLog_of_isJacobiFamily hJ (h_level _),
-      rootPowHom_commutatorLog_of_isJacobiFamily hJ h_level_r]
-    simpa only [D, map_sub, map_sum, sum_sub_distrib, sub_sub_sub_comm,
-      sub_eq_sub_iff_sub_eq_sub] using galUnitsRep_conj_of_nsmul_eq_zero γ g hk
   revert hS d f
   refine S.strongInductionOn fun S ih hS d f ↦ ?_
   have step (T : Finset Nat.Primes) (hT : T ⊆ S) :
@@ -595,7 +597,8 @@ private lemma derivativeSum_commutatorLog_eq_of_isJacobiFamily
       have h_vanish : derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f) H =
           derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f) F :=
         (derivativeSum_eq_of_prime hM h_dvd (hI_one r (hS hr)).of_mul_left hr_not
-          (h_dist (hS hr))).trans (ih _ (erase_ssubset hr) erase_le _ _)
+          (sum_commutatorLog_eq_of_isJacobiFamily hJ (hI_dvd r (hS hr))
+            (hI_one r (hS hr)).of_mul_right g)).trans (ih _ (erase_ssubset hr) erase_le _ _)
       rw [← insert_erase hr, derivativeSum_insert hr_not, derivativeSum_insert hr_not]
       calc derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f) G₁
           = derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f)
@@ -856,7 +859,7 @@ private lemma exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily
   obtain ⟨v, hv⟩ := hL
   have hq_cop : (q : ℕ).Coprime M := by
     rw [← hM_eq]
-    refine hq_one.of_mul_left.coprime_of_modEq_one.mul_right (Nat.Coprime.prod_right fun r hr ↦
+    refine hq_one.of_mul_left.coprime_of_modEq_one.mul_right (Nat.Coprime.prod_right fun r _ ↦
       (Nat.coprime_primes q.prop r.prop).mpr fun h_eq ↦ hqI ?_)
     rwa [Subtype.ext h_eq]
   have hpqM : (p : ℕ) ≡ 1 [MOD q * M] := (Nat.modEq_and_modEq_iff_modEq_mul hq_cop).mp ⟨hpq, hpM⟩

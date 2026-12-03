@@ -7,6 +7,8 @@ import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.Topology.Algebra.Group.Units -- shake: keep (needed public by an exposed definition)
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Data.Finset.Basic
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType
 public import Lib.DiscreteSeries.Haar.CayleyChart
 
 /-!
@@ -151,11 +153,12 @@ def haarK : Measure (maxCompactU ε) := Measure.haarMeasure ⊤
 /-- The continuous linear map that keeps the entries `(i, j)` of a matrix with `r i j` and puts `0`
 elsewhere. -/
 @[simp]
-def entryMask (r : n → n → Prop) [DecidableRel r] : Matrix n n ℂ →L[ℂ] Matrix n n ℂ :=
+def entryMask {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] (r : n → n → Prop)
+    [DecidableRel r] : Matrix n n 𝕜 →L[𝕜] Matrix n n 𝕜 :=
   LinearMap.toContinuousLinearMap
     ({ toFun Z := Matrix.of fun i j ↦ if r i j then Z i j else 0
        map_add' := by aesop
-       map_smul' := by aesop } : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ)
+       map_smul' := by aesop } : Matrix n n 𝕜 →ₗ[𝕜] Matrix n n 𝕜)
 
 /-- For signs ε, the continuous linear map that keeps the entries (i, j) of a matrix with ε_i=ε_j
 and puts zero elsewhere. -/
@@ -299,36 +302,31 @@ variable {n : Type} [Fintype n] {ε : n → ℤˣ} {l : HCParam ε} {h h' : ℕ}
 most the number of all indices. -/
 theorem abs_twoRho_le (r : n → n → Prop) [DecidableRel r] (i : n) (l : n → ℤ) :
     |twoRho l r i| ≤ Fintype.card n := by
-  grind [twoRho, card_le_univ]
+  simpa only [twoRho, TauCeti.twoRhoOn_def] using TauCeti.abs_twoRhoOn_le l r i
 
 /-- The vector `New.twoRho l r`, whose `i`-th entry counts the `j` related to `i` by `r` with
 `l j < l i` minus those with `l i < l j`, changes sign with `l`. -/
 theorem twoRho_neg (r : n → n → Prop) [DecidableRel r] (i : n) (l : n → ℤ) :
     twoRho (-l) r i = -twoRho l r i := by
-  simp [twoRho]
+  simpa only [twoRho, TauCeti.twoRhoOn_def] using TauCeti.twoRhoOn_neg l r i
 
 /-- For injective `l`, the number of indices `j` with `l j < l i`, plus the number of those with
 `l i < l j`, plus one for `i` itself, is the number of all indices. -/
 theorem card_lt_add_card_gt_add_one {l : n → ℤ} (hl : l.Injective) (i : n) :
     #{j : n | l j < l i} + #{j : n | l i < l j} + 1 = Fintype.card n := by
-  classical
-  set below : Finset n := {j | l j < l i}
-  set above : Finset n := {j | l i < l j}
-  have h_disj : Disjoint below above := disjoint_filter.mpr fun j _ h_lt h_gt ↦ lt_asymm h_lt h_gt
-  have h_not : i ∉ below ∪ above := by simp [below, above]
-  have h_univ : insert i (below ∪ above) = univ := by grind [hl.eq_iff]
-  rw [← card_union_of_disjoint h_disj, ← card_insert_of_notMem h_not, h_univ, card_univ]
+  simpa [filter_image, card_image_of_injective _ hl] using
+    card_filter_lt_add_card_filter_gt_add_one (mem_image_of_mem l (mem_univ i))
+
+variable (hg : l.HasGap h)
+include hg
 
 /-- `2(λ + ρ) = l + 2ρ`, where `2ρ = New.twoRho l ⊤` is the sum of the roots positive for `l`: for a
 parameter `l = 2λ` of some gap (distinct entries congruent to `n - 1` mod 2) the division by 2 in
 `New.paramAddRho l` is exact. -/
-theorem two_mul_paramAddRho (hg : l.HasGap h) (i : n) :
+theorem two_mul_paramAddRho (i : n) :
     2 * paramAddRho l i = l i + twoRho l ⊤ i := by
-  -- The counts below and above `i` add up to `n - 1`, which has the parity of `l i`.
-  have h_even : Even (l i + twoRho l ⊤ i) := by
-    simp only [twoRho, Pi.top_apply, Prop.top_eq_true, true_and]
-    grind [card_lt_add_card_gt_add_one hg.injective i, hg.parity i]
-  rw [paramAddRho, Int.mul_ediv_cancel' h_even.two_dvd]
+  simpa only [paramAddRho, TauCeti.paramAddRho_def, twoRho, TauCeti.twoRhoOn_def, Pi.top_apply,
+    Prop.top_eq_true] using TauCeti.two_mul_paramAddRho hg.injective i (hg.parity i)
 
 /-- For a parameter `l = 2λ` of some gap `h` (distinct entries congruent to `n - 1` mod 2, those at
 indices with different signs `ε` at least `2h` apart), twice
@@ -336,19 +334,14 @@ indices with different signs `ε` at least `2h` apart), twice
 the roots `e_i - e_j` with `l j < l i` and with `ε i ≠ ε j`, respectively `ε i = ε j`, and
 `New.twoRho l r` is the sum of those roots for the relation `r`. -/
 @[local grind .]
-theorem two_mul_lowestKType (hg : l.HasGap h) (i : n) :
+theorem two_mul_lowestKType (i : n) :
     2 * l.lowestKType i =
       l i + twoRho l (fun a b : n ↦ ε a ≠ ε b) i - twoRho l (fun a b : n ↦ ε a = ε b) i := by
-  -- `twoRho` of all roots is the sum of its parts with different and with equal signs.
-  have h_count (p : n → Prop) [DecidablePred p] :
-      #{j : n | p j} = #{j : n | ε i ≠ ε j ∧ p j} + #{j : n | ε i = ε j ∧ p j} := by
-    rw [← card_filter_add_card_filter_not (s := {j | p j}) (fun j ↦ ε i ≠ ε j)]
-    simp [filter_filter, and_comm]
+  -- `twoRho` of all roots is the sum of its parts with equal and with different signs.
   have h_split : twoRho l ⊤ i =
-      twoRho l (fun a b : n ↦ ε a ≠ ε b) i + twoRho l (fun a b : n ↦ ε a = ε b) i := by
-    -- Apply `h_count` to the indices below and to those above `i`.
-    simp only [twoRho, Pi.top_apply, Prop.top_eq_true, true_and]
-    grind
+      twoRho l (fun a b : n ↦ ε a = ε b) i + twoRho l (fun a b : n ↦ ε a ≠ ε b) i := by
+    simpa only [twoRho, TauCeti.twoRhoOn_def, Pi.top_apply, Prop.top_eq_true] using
+      TauCeti.twoRhoOn_top_eq_add l ε i
   rw [lowestKType, mul_sub, two_mul_paramAddRho hg, h_split]
   ring
 
@@ -356,7 +349,7 @@ theorem two_mul_lowestKType (hg : l.HasGap h) (i : n) :
 mod 2, those at indices with different signs at least `2h` apart) and `|l a| ≤ L` for all `a`,
 then every entry of `Λ = New.HCParam.lowestKType l`, the vector `λ + ρ - 2ρ_c`, satisfies
 `|Λ a| ≤ L + n`, where `n` is the number of indices. -/
-theorem abs_lowestKType_le (hg : l.HasGap h) {L : ℕ} (hL : ∀ a : n, |l a| ≤ L) (a : n) :
+theorem abs_lowestKType_le {L : ℕ} (hL : ∀ a : n, |l a| ≤ L) (a : n) :
     |l.lowestKType a| ≤ ↑(L + Fintype.card n) := by
   -- Twice `|Λ a|` is at most `|l a|` plus two terms `|twoRho l r a| ≤ n`.
   have h_two : 2 * l.lowestKType a = l a + twoRho l (fun a b : n ↦ ε a ≠ ε b) a -
@@ -366,18 +359,18 @@ theorem abs_lowestKType_le (hg : l.HasGap h) {L : ℕ} (hL : ∀ a : n, |l a| �
   grind [hL a]
 
 /-- A parameter of gap `h` is also a parameter of every smaller gap `h'`. -/
-theorem HCParam.HasGap.mono (hg : l.HasGap h) (h_le : h' ≤ h) : l.HasGap h' :=
+theorem HCParam.HasGap.mono (h_le : h' ≤ h) : l.HasGap h' :=
   { hg with gap i j h_ne := by linarith [hg.gap i j h_ne] }
 
 /-- If l = 2λ is a parameter of gap h for the signs ε (distinct entries congruent to n − 1 mod 2,
 those at indices with different signs at least 2h apart), then `l.compactForm`, the same vector
 for the constant signs +1 (that is, for the compact group U(n)), is a parameter of gap h as
 well. -/
-theorem HCParam.HasGap.signs_one (hg : l.HasGap h) : l.compactForm.HasGap h :=
+theorem HCParam.HasGap.signs_one : l.compactForm.HasGap h :=
   { hg with gap := by simp }
 
 /-- If `l` is a parameter of gap `h`, then so is `-l`. -/
-theorem HCParam.HasGap.neg (hg : l.HasGap h) : (-l).HasGap h where
+theorem HCParam.HasGap.neg : (-l).HasGap h where
   injective := neg_injective.comp hg.injective
   parity i := by grind [hg.parity i, Pi.neg_apply]
   gap i j h_ne := by simpa [abs_sub_comm, neg_add_eq_sub] using hg.gap i j h_ne
@@ -385,7 +378,7 @@ theorem HCParam.HasGap.neg (hg : l.HasGap h) : (-l).HasGap h where
 /-- For a parameter `l` with a gap, the lowest K-type vector of `-l` is the negative of that of
 `l`. -/
 @[simp]
-theorem lowestKType_neg (hg : l.HasGap h) : (-l).lowestKType = -l.lowestKType := by
+theorem lowestKType_neg : (-l).lowestKType = -l.lowestKType := by
   funext i
   -- Compare `2Λ = l + 2ρ_n - 2ρ_c` for `l` and for `-l`.
   grind [two_mul_lowestKType hg i, two_mul_lowestKType hg.neg i, twoRho_neg, Pi.neg_apply]

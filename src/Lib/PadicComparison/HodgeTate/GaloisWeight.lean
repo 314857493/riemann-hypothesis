@@ -56,9 +56,13 @@ open CategoryTheory Period PadicTest MulSemiringAction AddCommGrpCat TotalH
 
 variable {p : ℕ} {k : Type} [Field k]
 
+namespace PadicTest
+
+variable [ThePrime p] (g : Gp p) (c : PadicTest)
+
 /-- The structure map `ℂ_p → R[1/p]` of the `g`-twist of a test `c` is `g` followed by the
 structure map of `c`. -/
-lemma PadicTest.genericStructureMap_twist [ThePrime p] (g : Gp p) (c : PadicTest) (z : ℂ_[p]) :
+lemma genericStructureMap_twist (z : ℂ_[p]) :
     (twist g c).genericStructureMap z = c.genericStructureMap (g • z) := by
   -- Ring maps out of the localization `ℂ_[p]` of `OC` at `p` are determined on `OC`.
   have h_eq : (twist g c).genericStructureMap =
@@ -70,11 +74,13 @@ lemma PadicTest.genericStructureMap_twist [ThePrime p] (g : Gp p) (c : PadicTest
 
 /-- The lift of the `g`-twist of a test `c` to its thickening is `g` followed by the lift for `c`:
 both lifts reduce to the structure map, and the lift is unique (`PadicTest.eq_uniqueLift`). -/
-lemma PadicTest.uniqueLift_comp_eq_uniqueLift_twist [ThePrime p] (g : Gp p) (c : PadicTest) :
+lemma uniqueLift_comp_eq_uniqueLift_twist :
     c.uniqueLift.comp (g.toAlgHom.restrictScalars ℤ_[p]) = (PadicTest.twist g c).uniqueLift := by
   refine (PadicTest.twist g c).eq_uniqueLift _ fun z ↦ ?_
   rw [c.genericStructureMap_twist, UniformSpace.Completion.algEquiv_smul_coe]
   exact c.thickeningProj_uniqueLift (g z)
+
+end PadicTest
 
 /-- For a `p`-adic test `c` with ring `R`, let `ι = mulMu` be the additive map from `K = R[1/p]` to
 `B = W(R♭)[1/p]/(ker θ)²` sending `θ(x)` to the class of `μx`, where `μ = [ε] − 1`. For `g ∈ G_p`,
@@ -131,17 +137,20 @@ def twistGenericCoeff [ThePrime p] (g : Gp p) :
     PadicTest.twist g ⋙ genericCoeff ⟶ genericCoeff where
   app c := ofHom (AddMonoidHom.id (ULift c.GenericRing))
 
+namespace HodgeTatePair
+
+variable [EmbeddedInQpBar p k] (g : Gp p)
+
 /-- For `g` in the Galois group of `ℚ̄_p/ℚ_p`, the endofunctor of `New.Variety.HodgeTatePair`
 twisting the structure map of the underlying test by `g` and keeping all other data. -/
-def HodgeTatePair.galTwist [EmbeddedInQpBar p k] (g : Gp p) : HodgeTatePair ⥤ HodgeTatePair where
+def galTwist : HodgeTatePair ⥤ HodgeTatePair where
   obj X := ⟨PadicTest.twist g X.test, X.rank⟩
   map f := ⟨(PadicTest.twist g).map f.1, f.2⟩
 
 /-- The identity of the exterior algebra of K^n, K = R[1/p], as a natural map from
 `New.Variety.HodgeTatePair.formCoeff` to `New.Variety.HodgeTatePair.formCoeff` composed with the
 g-twist. -/
-def HodgeTatePair.twistForms [EmbeddedInQpBar p k] (g : Gp p) :
-    formCoeff ⟶ galTwist g ⋙ formCoeff where
+def twistForms : formCoeff ⟶ galTwist g ⋙ formCoeff where
   app X := ofHom (AddMonoidHom.id (ULift
     (ExteriorAlgebra X.test.GenericRing ((toHodgeTest.obj X).Index → X.test.GenericRing))))
 
@@ -149,7 +158,7 @@ def HodgeTatePair.twistForms [EmbeddedInQpBar p k] (g : Gp p) :
 pairs. Compose it with the identification `twistGenericCoeff g` of the coefficients. Then pull it
 back along the identification `twistForms g` of the exterior algebras. The result is the class
 `contractionPow h` itself. -/
-lemma HodgeTatePair.contractionPow_galTwist [EmbeddedInQpBar p k] (g : Gp p) (h : ℕ) :
+lemma contractionPow_galTwist (h : ℕ) :
     pullbackAlong (twistForms g)
         (comp (TotalH.map (restrictAlong (galTwist g)) (contractionPow h))
           (TotalH.homClass (toTest.whiskerLeft (twistGenericCoeff g)))) =
@@ -169,6 +178,8 @@ lemma HodgeTatePair.contractionPow_galTwist [EmbeddedInQpBar p k] (g : Gp p) (h 
       ← comp_assoc_of_sq (contractionCocycle.cohomClass_naturality ..), ih]
     intro _ _ _
     rfl
+
+end HodgeTatePair
 
 end GaloisTwist
 

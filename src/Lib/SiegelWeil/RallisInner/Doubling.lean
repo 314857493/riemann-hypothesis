@@ -390,12 +390,17 @@ lemma zeroTerm_graphSplitting_doubleDatum (b : AutChar E) (f f' : 𝒮 (S.hom T)
   rw [zeroTerm_graphSplitting b, weilMatrixCoeff, ← dataInner_pairWeil _ _ 1 b (g'⁻¹, 1)]
   simp [← mul_apply_eq_comp, ← map_mul, mk_one_one]
 
+section DoublingBounds
+
+variable (h_rank : 2 * card n < card m)
+include h_rank
+
 /-- Doubling. Let `T` have rank `m`, `S` rank `n`, with `2 n < m`, and let the datum `f` be clean
 (`IsClean`: only graphs of isometries have nonzero terms). The integral over `[U(T)]` of the theta
 kernel of `f` at `g` times the conjugate kernel of any datum `f'` at `g'` is the volume of `[U(T)]`
 times the sum over the rational points `γ` of `U(S)` of `⟨f', ω(g'⁻¹ γ g) f⟩`. -/
-theorem integral_conj_theta_mul_theta (h_rank : 2 * card n < card m) (a b : AutChar E)
-    {f : 𝒮 (S.hom T)} (hf : IsClean f) (f' : 𝒮 (S.hom T)) (g g' : G E s) :
+theorem integral_conj_theta_mul_theta (a b : AutChar E) {f : 𝒮 (S.hom T)} (hf : IsClean f)
+    (f' : 𝒮 (S.hom T)) (g g' : G E s) :
     ∫ x : G E t, conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) *
         θ (S.hom T) (pairWeil S T a b (g, x) f) ∂T.quotMeasure =
       T.quotMeasure.real Set.univ * ∑' γ : S.Γ, weilMatrixCoeff b f f' (g'⁻¹ * (γ * g)) := by
@@ -414,12 +419,13 @@ theorem integral_conj_theta_mul_theta (h_rank : 2 * card n < card m) (a b : AutC
         rw [← graphSplitting_lagrangian_injective.tsum_eq h_support, ← e.tsum_eq]
         exact congrArg _ (tsum_congr (zeroTerm_graphSplitting_doubleDatum b f f' g g'))
 
-open ContinuousLinearMap in
+open ContinuousLinearMap
+
 /-- Let the rank of `T` exceed twice that of `S`. There is a finite constant `C` such that, with
 absolute values inside, both sides of the doubling identity (the integral of the product of two
 theta kernels over `[U(T)]` and the sum of matrix coefficients over the rational points of `U(S)`)
 are at most `C ‖ω(g') f'‖ ‖ω(g) f‖`. -/
-lemma exists_doubling_bound (h_rank : 2 * card n < card m) : ∃ C : ENNReal, C ≠ ⊤ ∧
+lemma exists_doubling_bound : ∃ C : ENNReal, C ≠ ⊤ ∧
     ∀ (a b : AutChar E) (f f' : 𝒮 (S.hom T)) (g g' : G E s),
       ∫⁻ x : G E t, ‖conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) *
           θ (S.hom T) (pairWeil S T a b (g, x) f)‖ₑ ∂T.quotMeasure ≤
@@ -428,7 +434,7 @@ lemma exists_doubling_bound (h_rank : 2 * card n < card m) : ∃ C : ENNReal, C 
         C * (‖pairWeil S T 1 b (g', 1) f'‖ₑ * ‖pairWeil S T 1 b (g, 1) f‖ₑ) := by
   -- The theta kernel of `S ⊕ S⁻, T` at a datum `d` is at most `N x * ‖d‖` with `N` integrable, and
   -- the sum `Z` of the norms of the terms of the graphs is finite by the Siegel–Weil theorem.
-  obtain ⟨N, hN_meas, hN_int, hN⟩ := theta_normalisedTorus_le T (graphSplitting S 1) h_rank
+  obtain ⟨N, hN_meas, _, hN⟩ := theta_normalisedTorus_le T (graphSplitting S 1) h_rank
   have h_kernel (x : G E t) (d : 𝒮 ((S.sum S.neg).hom T)) :
       ‖θ ((S.sum S.neg).hom T) (splitWeil (S.sum S.neg) T (1, x) d)‖ₑ ≤ N x * ‖d‖ₑ := by
     simpa [-theta_apply] using hN x 0 d
@@ -454,13 +460,12 @@ lemma exists_doubling_bound (h_rank : 2 * card n < card m) : ∃ C : ENNReal, C 
           exact congrArg eNorm (zeroTerm_graphSplitting_doubleDatum b f f' g g' δ).symm
       _ ≤ _ := by grw [hd, mul_assoc, ← le_add_self]
 
-open ContinuousLinearMap in
 /-- Let the rank of `T` exceed twice that of `S`. For any data `f`, `f'`, both sides of the doubling
 identity, with absolute values inside (the integral over `[U(T)]` and the sum over the rational
 points of `U(S)`), are at most a finite constant times a common power of the heights `S.height`
 of `g` and `g'`. -/
-lemma exists_doubling_le_height (h_rank : 2 * card n < card m) (a b : AutChar E)
-    (f f' : 𝒮 (S.hom T)) : ∃ (l : ℕ) (C : ENNReal), C ≠ ⊤ ∧ ∀ g g' : G E s,
+lemma exists_doubling_le_height (a b : AutChar E) (f f' : 𝒮 (S.hom T)) :
+    ∃ (l : ℕ) (C : ENNReal), C ≠ ⊤ ∧ ∀ g g' : G E s,
       ∫⁻ x : G E t, ‖conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) *
           θ (S.hom T) (pairWeil S T a b (g, x) f)‖ₑ ∂T.quotMeasure ≤
         C * (.ofReal (S.height g' ^ l) * .ofReal (S.height g ^ l)) ∧
@@ -468,7 +473,7 @@ lemma exists_doubling_le_height (h_rank : 2 * card n < card m) (a b : AutChar E)
         C * (.ofReal (S.height g' ^ l) * .ofReal (S.height g ^ l)) := by
   -- Both sides are invariant under rational points, so `g` may be replaced by a point `η g * g` at
   -- which `ω` grows at most like a power of the height.
-  obtain ⟨C, hC, h_bound⟩ := exists_doubling_bound (S := S) (T := T) h_rank
+  obtain ⟨C, _, h_bound⟩ := exists_doubling_bound (S := S) (T := T) h_rank
   obtain ⟨l, hl⟩ : ∃ l : ℕ, ∀ g : G E s, ∃ γ ∈ S.Γ,
       ‖pairWeil S T 1 b (γ * g, 1)‖ ≤ 2 ^ l * S.height g ^ l :=
     ((pairThetaKer S T 1 b).swap.eventually_exists_norm_omega_le_mul_height_pow 1).exists
@@ -490,6 +495,8 @@ lemma exists_doubling_le_height (h_rank : 2 * card n < card m) (a b : AutChar E)
   simp only [h_inv, ← h_shift] at h_moved
   grw [h_norm, h_norm, mul_mul_mul_comm, ← mul_assoc C] at h_moved
   exact h_moved
+
+end DoublingBounds
 
 omit [WeilData E] in
 /-- Unfolding: `((g', g), γ) ↦ (g', g'⁻¹ * (γ * g))` carries the measure of
@@ -515,7 +522,7 @@ lemma enorm_mul_height_pow_le {y y' : G E s → ℂ} {l : ℕ} {B B' : ℝ}
         ring
     _ ≤ C * (.ofReal B' * .ofReal B) := by grw [hB, hB']
 
-open ContinuousLinearMap Continuous in
+open Continuous in
 /-- The inner product formula before the choice of a sharp datum. Let `2 n < m` for the ranks of
 `S`, `T`, let `f` be clean (`IsClean`) and `f'` any datum (by default `f`); `a`, `b` are the
 characters that twist the Weil representation `ω`. For automorphic `y`, `y'` of rapid decay
@@ -541,7 +548,7 @@ theorem inner_product_formula (h_rank : 2 * card n < card m) (a b : AutChar E)
   have hy_cont : Continuous y := hy_aut.continuous
   have hy'_cont : Continuous y' := hy'_aut.continuous
   -- Convergence: the decay of `y` and `y'` beats the powers of the heights.
-  obtain ⟨l, C, hC, h_bound⟩ := exists_doubling_le_height h_rank a b f f'
+  obtain ⟨l, C, _, h_bound⟩ := exists_doubling_le_height h_rank a b f f'
   obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ g : G E s, ‖y g‖ * S.height g ^ l ≤ B := hy_rapid l
   obtain ⟨B', hB'⟩ : ∃ B' : ℝ, ∀ g : G E s, ‖y' g‖ * S.height g ^ l ≤ B' := hy'_rapid l
   have h_finite : ∫⁻ _ : G E s × G E s, C * (.ofReal B' * .ofReal B)

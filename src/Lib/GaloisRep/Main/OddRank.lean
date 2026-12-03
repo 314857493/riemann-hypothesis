@@ -89,22 +89,28 @@ variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
   {S : Set (FinPlace E)} {P : FinPlace E → Polynomial ℂ}
   {P' : FinPlace (stepField χ) → Polynomial ℂ} {r' : GalRep ℓ (stepField χ) n}
 
+namespace QZChar
+
+variable (χ)
+
 /-- The subgroup Gal(Ω/L) ∩ ker χ of Gal(Ω/E), where L = `New.QZChar.stepField` χ: the elements
 killed by χ and by its symmetrisation. -/
-noncomputable abbrev QZChar.stepKer (χ : QZChar Gal(Ω/E)) : Subgroup Gal(Ω/E) :=
+noncomputable abbrev stepKer : Subgroup Gal(Ω/E) :=
   ker (symmetrize χ) ⊓ ker χ
 
-lemma QZChar.isOpen_stepKer (χ : QZChar Gal(Ω/E)) : (stepKer χ).IsOpen :=
+lemma isOpen_stepKer : (stepKer χ).IsOpen :=
   (isOpen_ker (symmetrize χ)).inter (isOpen_ker χ)
 
-lemma QZChar.stepKer_le_fixingSubgroup (χ : QZChar Gal(Ω/E)) :
+lemma stepKer_le_fixingSubgroup :
     stepKer χ ≤ (stepField χ).fixingSubgroup :=
   fun s hs x ↦ x.prop ⟨s, (mem_inf.1 hs).1⟩
 
 /-- The inclusion of Gal(Ω/L) ∩ ker χ in Gal(Ω/L), where L = `New.QZChar.stepField` χ. -/
-noncomputable def QZChar.stepKerInclusion (χ : QZChar Gal(Ω/E)) :
+noncomputable def stepKerInclusion :
     stepKer χ →* Gal(Ω/stepField χ) :=
   (stepField χ).fixingSubgroupEquiv.toMonoidHom.comp (inclusion (stepKer_le_fixingSubgroup χ))
+
+end QZChar
 
 /-- The local conditions at the valuation subring A of Ω pass from the representation r' of
 Gal(Ω/L), where L = `New.QZChar.stepField` χ, to the representation r of Gal(Ω/E). -/
@@ -183,7 +189,7 @@ lemma IsWeakBaseChange.attached_comp_stepKerInclusion
   filter_upwards [h_most,
     eventually_mostFrobenii_of_isOpenEmbedding h_res (FinPlace.below E)
       ((hr'.eventually_norm_coeff_le hη).and h_most')]
-  rintro x ⟨⟨hx_split, h_hecke⟩, h_inertia, h_off⟩ h_above s (hs_eq : s.val = x.frob)
+  rintro x ⟨⟨_, h_hecke⟩, h_inertia, h_off⟩ h_above s (hs_eq : s.val = x.frob)
   obtain ⟨u, hu, h_below⟩ := x.isPlaceOver.exists_above (L := stepField χ)
   -- Inertia and the Frobenius element lie in `stepKer χ`, hence so does the decomposition group.
   -- So `x.place` is matched, and `f'` has the polynomial `P x.place` at `u`.
@@ -337,11 +343,16 @@ lemma New.GaloisRep.isStepUnramifiedAt_of_decompGroup_le {E : Type} [Field E]
   change QZ.expUnit (abelianLift χ (artinMap Gal(Ω/E) (locIdele (v.below E) (localNorm E v y)))) = 1
   rw [artinMap_locIdele, h_units _ hv_norm, QZ.expUnit.map_one]
 
+namespace New.GaloisRep
+
+section LocallyConj
+
+variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {E n : Type} [Field E] [EmbeddedNumberField E]
+  [Fintype n] [DecidableEq n] {P : FinPlace E → Polynomial ℂ}
+
 /-- Two representations on normal subgroups `N₀` and `N₁` of `Gal(Ω/E)` attached to the same
 system `P` are conjugate on `N₀ ⊓ N₁`. -/
-private lemma New.GaloisRep.Attached.exists_conj_on_inf {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
-    {E n : Type} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
-    {P : FinPlace E → Polynomial ℂ} {N₀ N₁ : Subgroup Gal(Ω/E)} [N₀.Normal] [N₁.Normal]
+private lemma Attached.exists_conj_on_inf {N₀ N₁ : Subgroup Gal(Ω/E)} [N₀.Normal] [N₁.Normal]
     {ρ₀ : N₀ →* GL n (PadicAlgCl ℓ)} {ρ₁ : N₁ →* GL n (PadicAlgCl ℓ)}
     (hρ₀ : Attached P ρ₀ N₀.subtype) (hρ₁ : Attached P ρ₁ N₁.subtype) :
     ∃ Q : GL n (PadicAlgCl ℓ), ∀ g : ↥(N₀ ⊓ N₁),
@@ -363,9 +374,7 @@ private lemma New.GaloisRep.Attached.exists_conj_on_inf {ℓ : ℕ} [ThePrime �
 /-- A continuous, trace-nondegenerate representation `R` of `Gal(Ω/E)` that is conjugate on each
 open subgroup `N T` to a representation `ρ T` attached to `P` is itself attached to `P`, provided
 every prime-norm Frobenius element lies in some `N T`. -/
-private lemma New.GaloisRep.attached_of_locally_conj {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
-    {E n : Type} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
-    {P : FinPlace E → Polynomial ℂ} {N : ℕ → Subgroup Gal(Ω/E)} (N_open : ∀ T : ℕ, (N T).IsOpen)
+private lemma attached_of_locally_conj {N : ℕ → Subgroup Gal(Ω/E)} (N_open : ∀ T : ℕ, (N T).IsOpen)
     {ρ : (T : ℕ) → N T →* GL n (PadicAlgCl ℓ)} (hρ : ∀ T : ℕ, Attached P (ρ T) (N T).subtype)
     {R : GalRep ℓ E n} (R_cont : Continuous R) (R_nondeg : IsTraceNondeg R)
     (Q : ℕ → GL n (PadicAlgCl ℓ)) (R_conj : ∀ (T : ℕ) (g : N T), R g = Q T * ρ T g * (Q T)⁻¹)
@@ -388,6 +397,29 @@ private lemma New.GaloisRep.attached_of_locally_conj {ℓ : ℕ} [ThePrime ℓ] 
   rintro x (rfl : x = g) i
   rw [h_charpoly]
   exact hv B x hv_prime hB g_frob hg ⟨x, g_mem⟩ rfl i
+
+end LocallyConj
+
+end New.GaloisRep
+
+/-- Let `σ` choose for each `g` an element `σ g` of a normal subgroup `K` with `g * σ g ∈ N₀`. A
+homomorphism `ρ₀` on `N₀` that is trivial on `K` extends to the homomorphism
+`g ↦ ρ₀ (g * σ g)` on `G`. -/
+private lemma New.GaloisRep.exists_monoidHom_eq_of_mul_mem {G M : Type} [Group G] [Group M]
+    {N₀ K : Subgroup G} [K.Normal] (ρ₀ : N₀ →* M) {σ : G → G} (σ_mem : ∀ g, σ g ∈ K)
+    (mul_σ_mem : ∀ g, g * σ g ∈ N₀) (ρ₀_kills : ∀ y : N₀, y.val ∈ K → ρ₀ y = 1) :
+    ∃ R : G →* M, (∀ g, R g = ρ₀ ⟨g * σ g, mul_σ_mem g⟩) ∧ ∀ x : N₀, ρ₀ x = R x := by
+  have ρ₀_congr {x z : N₀} (h : (z.val : G ⧸ K) = x.val) : ρ₀ x = ρ₀ z :=
+    ρ₀.eq_iff.2 (ρ₀_kills (z⁻¹ * x) (QuotientGroup.eq.1 h))
+  have hq (a : G) : ((a * σ a : G) : G ⧸ K) = a := by
+    rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).2 (σ_mem a), mul_one]
+  have ρ₀_mul (g g' : G) : ρ₀ ⟨g * g' * σ (g * g'), mul_σ_mem (g * g')⟩ =
+      ρ₀ ⟨g * σ g, mul_σ_mem g⟩ * ρ₀ ⟨g' * σ g', mul_σ_mem g'⟩ := by
+    rw [← ρ₀.map_mul]
+    exact ρ₀_congr (by
+      rw [Subgroup.coe_mul, QuotientGroup.mk_mul, hq, hq, hq, QuotientGroup.mk_mul])
+  exact ⟨.mk' (fun g ↦ ρ₀ ⟨g * σ g, mul_σ_mem g⟩) ρ₀_mul, fun _ ↦ rfl,
+    fun x ↦ ρ₀_congr (hq x.val)⟩
 
 /-- Let `ρ₀` on a normal subgroup `N₀` of `Gal(Ω/E)` and the `ρ T` on open normal subgroups `N T`
 be attached to the same system `P` along the inclusions (`New.GaloisRep.Attached`: the
@@ -435,17 +467,7 @@ lemma New.GaloisRep.exists_attached_of_open_subgroups {ℓ : ℕ} [ThePrime ℓ]
     have h_sub : (⟨(1 : N 0).val * y.val, h1y⟩ : N₀) = y := Subtype.ext (one_mul y.val)
     rw [h_sub, (ρ 0).map_one, mul_one, mul_inv_cancel] at h
     exact h
-  have ρ₀_congr {x z : N₀} (h : (z.val : Gal(Ω/E) ⧸ K) = x.val) : ρ₀ x = ρ₀ z :=
-    ρ₀.eq_iff.2 (ρ₀_kills (z⁻¹ * x) (QuotientGroup.eq.1 h))
-  have hq (a : Gal(Ω/E)) : ((a * σ a : Gal(Ω/E)) : Gal(Ω/E) ⧸ K) = a := by
-    rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).2 (σ_mem a), mul_one]
-  have ρ₀_mul (g g' : Gal(Ω/E)) : ρ₀ ⟨g * g' * σ (g * g'), mul_σ_mem (g * g')⟩ =
-      ρ₀ ⟨g * σ g, mul_σ_mem g⟩ * ρ₀ ⟨g' * σ g', mul_σ_mem g'⟩ := by
-    rw [← ρ₀.map_mul]
-    exact ρ₀_congr (by
-      rw [Subgroup.coe_mul, QuotientGroup.mk_mul, hq, hq, hq, QuotientGroup.mk_mul])
-  let R : GalRep ℓ E n := .mk' (fun g ↦ ρ₀ ⟨g * σ g, mul_σ_mem g⟩) ρ₀_mul
-  have R_eq (x : N₀) : ρ₀ x = R x := ρ₀_congr (hq x.val)
+  obtain ⟨R, R_apply, R_eq⟩ := exists_monoidHom_eq_of_mul_mem ρ₀ σ_mem mul_σ_mem ρ₀_kills
   -- `R` agrees with `ρ₀` on the open subgroup `N₀`, and both have the same image.
   have R_cont : Continuous R := by
     have h_cont : Continuous fun x : N₀ ↦ R x := hρ₀.continuous.congr R_eq
@@ -456,10 +478,10 @@ lemma New.GaloisRep.exists_attached_of_open_subgroups {ℓ : ℕ} [ThePrime ℓ]
     have h_range : (Set.range fun g : Gal(Ω/E) ↦ (R g).val) ⊆
         Set.range fun g : N₀ ↦ (ρ₀ g).val := by
       rintro _ ⟨g, rfl⟩
-      exact ⟨⟨g * σ g, mul_σ_mem g⟩, rfl⟩
+      exact ⟨⟨g * σ g, mul_σ_mem g⟩, congrArg Units.val (R_apply g).symm⟩
     exact hρ₀.isTraceNondeg x (Submodule.span_mono h_range hx) fun g ↦ by rw [R_eq, h_zero]
   have R_conj (T : ℕ) (g : N T) : R g = Q T * ρ T g * (Q T)⁻¹ :=
-    h_conj T g (σ g) (σ_mem g) (mul_σ_mem g)
+    (R_apply g).trans (h_conj T g (σ g) (σ_mem g) (mul_σ_mem g))
   exact ⟨R, attached_of_locally_conj N_open hρ R_cont R_nondeg Q R_conj h_frob⟩
 
 /-- Along a quadratic step `h_quad` for a modulus `N` divisible by `ℓ`, the split case applies at
@@ -571,7 +593,7 @@ lemma New.GaloisRep.sphericalCompat_of_odd {ℓ : ℕ} [ThePrime ℓ] [PadicIso 
     (fun T ↦ hρ (T + m)) h_gen₀ ?_ fun y A s hy hA h_frob ↦ ⟨y.q, ?_⟩
   · -- A place `x ∤ n 0` of norm at most `m` and its conjugate are off `S`, `x` is prime to `ℓ`
     -- and divides `n (T + m)`, so `ρ (T + m)` is trivial on inertia at `x`.
-    rintro s ⟨x, ⟨hx, hxm⟩, A, hA, hs⟩ c T
+    rintro s ⟨x, ⟨hx, _⟩, A, hA, hs⟩ c T
     have hA' : IsPlaceOver (c • A) x := hA.smul c
     have hs' := hs.conj c
     have hfx : f ∈ sphericalAt (rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) κ.1 → ℂ)) x :=

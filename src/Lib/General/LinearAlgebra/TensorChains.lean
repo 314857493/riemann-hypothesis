@@ -1,6 +1,5 @@
 module
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.LinearAlgebra.Matrix.Swap
@@ -15,8 +14,6 @@ steps from pure data to arbitrary tensors of the data.
 
 ## Main definitions and results
 
-* `New.index_stabilizer_GL_vector`: over a field `F`, the stabiliser in `GL n F` of a nonzero
-  vector has index `|F| ^ |n| - 1`, by orbit-stabiliser.
 * `New.TensorChain`: the tensor product `S (j-1) ⊗ (⋯ ⊗ (S 0 ⊗ ℂ))`, which is `ℂ` for `j = 0`.
 * `New.TensorChain.lift`, `New.TensorChain.lift_pure`: for `x` in `M 0`, the linear map to `M j`
   that sends a pure tensor to the composite (`New.compUpTo`) of the maps `b i (f i)`, `i < j`,
@@ -73,15 +70,6 @@ lemma New.exists_GL_smul_single {v : n → R} (hv : ∃ j : n, IsUnit (v j)) (i 
   obtain ⟨j, hj⟩ := hv
   have h_det : IsUnit (updateCol 1 j v).det := by simpa [← cramer_apply] using hj
   exact ⟨.mk'' _ h_det * .swap R j i, funext fun _ ↦ by simp [Units.smul_def]⟩
-
-/-- Over a field `F`, the stabiliser in `GL n F` of a nonzero vector has index
-`Nat.card F ^ Fintype.card n - 1`. For finite `F`, this counts the nonzero vectors. -/
-lemma New.index_stabilizer_GL_vector {F : Type*} [Field F] {u : n → F} (hu : u ≠ 0) :
-    (stabilizer (GL n F) u).index = Nat.card F ^ Fintype.card n - 1 := by
-  rw [← SubMulAction.stabilizer_of_subMul
-      (⟨u, TauCeti.mem_nonzeroVectors.2 hu⟩ : TauCeti.nonzeroVectors n F),
-    index_stabilizer_of_transitive, TauCeti.natCard_nonzeroVectors,
-    Nat.card_eq_fintype_card (α := n)]
 
 end CompositionChain
 
@@ -251,16 +239,18 @@ lemma pure_sum {Y : ℕ → Type*} [∀ j : ℕ, Fintype (Y j)] (g : ∀ j : ℕ
     rw [h_init a, tmul_sum]
     exact sum_congr rfl fun z _ ↦ by rw [pure_succ, h_last]
 
+variable (τ : ∀ i : ℕ, S (2 * i) ⊗[ℂ] S (2 * i + 1)) (p : ℕ)
+
 /-- For data `τ i` in `S (2 * i) ⊗ S (2 * i + 1)` of `p` double steps, the tensor
 `τ (p-1) ⊗ ⋯ ⊗ τ 0` regrouped into `2 * p` single factors. -/
-def ofPairs (τ : ∀ i : ℕ, S (2 * i) ⊗[ℂ] S (2 * i + 1)) (p : ℕ) : TensorChain S (2 * p) :=
+def ofPairs : TensorChain S (2 * p) :=
   compUpTo (M := fun i : ℕ ↦ TensorChain S (2 * i))
     (fun i : ℕ ↦ liftInPairs (M := fun j : ℕ ↦ TensorChain S j)
       (fun j : ℕ ↦ TensorProduct.mk ℂ (S j) (TensorChain S j)) i (τ i)) p (1 : ℂ)
 
 /-- The chain of `2 * p` steps with the regrouped tensor `ofPairs τ p` as data is the composite of
 the `p` double steps with data `τ i`. -/
-lemma lift_ofPairs (τ : ∀ i : ℕ, S (2 * i) ⊗[ℂ] S (2 * i + 1)) (p : ℕ) (x : M 0) :
+lemma lift_ofPairs (x : M 0) :
     lift b x (2 * p) (ofPairs τ p) =
       compUpTo (M := fun i : ℕ ↦ M (2 * i)) (fun i : ℕ ↦ liftInPairs b i (τ i)) p x := by
   induction p with
@@ -278,7 +268,7 @@ lemma lift_ofPairs (τ : ∀ i : ℕ, S (2 * i) ⊗[ℂ] S (2 * i + 1)) (p : ℕ
 
 /-- Acting by `t j` on each factor of the regrouped tensor `ofPairs τ p` is acting by
 `t (2 * i) ⊗ t (2 * i + 1)` on each `τ i`. -/
-lemma map_ofPairs (τ : ∀ i : ℕ, S (2 * i) ⊗[ℂ] S (2 * i + 1)) (p : ℕ) :
+lemma map_ofPairs :
     map t (2 * p) (ofPairs τ p) =
       ofPairs (fun i : ℕ ↦ TensorProduct.map (t (2 * i)) (t (2 * i + 1)) (τ i)) p := by
   let mkChain (j : ℕ) : S j →ₗ[ℂ] TensorChain S j →ₗ[ℂ] TensorChain S (j + 1) :=

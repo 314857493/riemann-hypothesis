@@ -143,14 +143,14 @@ variable [StarRing R] {J : Matrix n n R}
 omit [DecidableEq n] in
 /-- A matrix `X` whose Gram matrix with respect to `J` is invertible has a left inverse. -/
 lemma HasLeftInv.of_isUnit_gram (h_gram : IsUnit (Xᴴ * J * X)) : HasLeftInv X :=
-  ⟨h_gram.unit⁻¹.val * (Xᴴ * J), by rw [Matrix.mul_assoc, h_gram.val_inv_mul]⟩
+  HasLeftInv.of_mul (Y := Xᴴ * J) ⟨_, h_gram.val_inv_mul⟩
 
 /-- Witt's theorem by quasi-reflections: over a field with involution having some z ≠ z̄, for
 invertible hermitian J and a subgroup H of the unitary group U(J) containing all quasi-reflections
 x ↦ x − v σ⁻¹ vᴴJx, left invertible X, Y with XᴴJX = YᴴJY satisfy gX = Y for some g in H.
 
 A variant of Witt's extension theorem for nondegenerate hermitian forms. -/
-lemma witt_of_quasiReflection_mem (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R}
+lemma witt_of_quasiReflection_mem (hz : ∃ z : R, IsUnit (z - star z))
     (hJ : Jᴴ = J) (hJ' : IsUnit J) (hX : HasLeftInv X) (hY : HasLeftInv Y)
     (h_gram : Xᴴ * J * X = Yᴴ * J * Y) (H : Subgroup (U J))
     (hH : ∀ (v : n → R) (σ : Rˣ) (hσ : (σ : R) + star (σ : R) = star v ⬝ᵥ J *ᵥ v),
@@ -195,7 +195,7 @@ be an invertible hermitian matrix. Left invertible `X`, `Y` with `Xᴴ * J * X =
 `g * X = Y` for some `g` in the unitary group `U J` of the `g` with `gᴴ * J * g = J`.
 
 Known result: Witt's extension theorem for hermitian forms. -/
-lemma witt (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R} (hJ : Jᴴ = J) (hJ' : IsUnit J)
+lemma witt (hz : ∃ z : R, IsUnit (z - star z)) (hJ : Jᴴ = J) (hJ' : IsUnit J)
     (hX : HasLeftInv X) (hY : HasLeftInv Y) (h_gram : Xᴴ * J * X = Yᴴ * J * Y) :
     ∃ g : U J, (g : Matrix n n R) * X = Y :=
   let ⟨g, _, hg⟩ := witt_of_quasiReflection_mem hz hJ hJ' hX hY h_gram ⊤ (by simp)
@@ -203,9 +203,8 @@ lemma witt (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R} (hJ : Jᴴ =
 
 /-- Witt's theorem for vectors: nonzero vectors with the same self-pairing are in the same
 unitary orbit. -/
-lemma witt_vec (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R}
-    (hJ : Jᴴ = J) (hJ' : IsUnit J) {x y : n → R} (hx : x ≠ 0) (hy : y ≠ 0)
-    (h_pair : star x ⬝ᵥ J *ᵥ x = star y ⬝ᵥ J *ᵥ y) :
+lemma witt_vec (hz : ∃ z : R, IsUnit (z - star z)) (hJ : Jᴴ = J) (hJ' : IsUnit J) {x y : n → R}
+    (hx : x ≠ 0) (hy : y ≠ 0) (h_pair : star x ⬝ᵥ J *ᵥ x = star y ⬝ᵥ J *ᵥ y) :
     ∃ g : U J, (g : Matrix n n R) *ᵥ x = y := by
   obtain ⟨g, hg⟩ := witt hz hJ hJ' (.of_ne_zero hx) (.of_ne_zero hy)
     (by rw [gram_replicateCol, gram_replicateCol, h_pair])
@@ -381,7 +380,6 @@ lemma exists_isUnit_add_Ô (a x y : Matrix n n (Ô E)) :
     ∃ c : Matrix n n (Ô E), IsUnit (a + (1 - a * x) * c * (1 - y * a)) := by
   -- Write `a = p * D * q` in Smith form and take `c = p * e * q`, where the diagonal idempotent `e`
   -- has `i`-th entry `1` at the places where `d i` reduces to zero, and `0` at the others.
-  classical
   obtain ⟨p, -, q, -, d, rfl : a = p.val * diagonal d * q.val⟩ :=
     isValuationPair_Ô.top.smith_normal_form a
   set D : Matrix n n (Ô E) := diagonal d
@@ -465,6 +463,19 @@ lemma witt_Ô_of_orthonormal [HasPrimitiveRoot5040 E] {X Y : Matrix n k (𝔸f E
       IsPrimitiveMatrix (Ô E) Z :=
     ⟨h_int, Zᴴ, fun i j ↦ star_mem_Ô (h_int j i), h_gram⟩
   exact witt_Ô (h_prim hX_int hX_gram) (h_prim hY_int hY_gram) (hX_gram.trans hY_gram.symm)
+
+/-- Integral columns of a finite adelic unitary matrix extend to an integral unitary matrix. -/
+lemma exists_stdLevel_eq_columns [HasPrimitiveRoot5040 E] (g : Gf E n) (f : k ↪ n)
+    (h : ∀ i j, g.val.val i (f j) ∈ Ô E) :
+    ∃ d ∈ stdLevel E n, ∀ i j, d.val.val i (f j) = g.val.val i (f j) := by
+  let X := inclMatrix (𝔸f E) f
+  have hX : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1 := by
+    simp [X, inclMatrix, Matrix.mul_apply, ← Matrix.ext_iff, Matrix.one_apply]
+  have h_int : IsIntMatrix (Ô E) (g.val.val * X) := by
+    simpa [X, IsIntMatrix, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using h
+  simpa [X, ← Matrix.ext_iff, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using
+    witt_Ô_of_orthonormal hX ((U.gram_invariant g X X).trans hX)
+      (by simp [X, IsIntMatrix, inclMatrix, ite_mem, Matrix.one_apply]) h_int
 
 end New
 

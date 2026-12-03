@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 import Mathlib.NumberTheory.MulChar.Duality
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Star.Unitary
 public import Lib.ClassField.Places.Ideles
@@ -119,15 +120,26 @@ lemma comp_divStar_mem_charsTrivialOnPrincipal (μ : AutChar E) :
   refine μ.prop _ ⟨y / star y, (star x).eq_mul_inv_iff_mul_eq.mpr ?_⟩
   simp [← hy, ← map_mul, div_mul_cancel_of_imp]
 
+namespace AutChar
+
 /-- Base change: the homomorphism sending a character μ of U(1)(𝔸), trivial on rational points,
 to the Hecke character x ↦ μ(x/x̄) of E. -/
 @[simps! -isSimp]
-def AutChar.baseChange : AutChar E →* HeckeChar E :=
+def baseChange : AutChar E →* HeckeChar E :=
   MonoidHom.mk' (fun μ ↦ ⟨μ.val.comp divStar, comp_divStar_mem_charsTrivialOnPrincipal μ⟩) fun _ _ ↦
     rfl
 
+/-- Conjugating an idele inverts the value of the base change of a character of `U(1)`,
+since conjugation interchanges the numerator and denominator of `x / x̄`. -/
+lemma baseChange_star (ν : AutChar E) (x : (𝔸 E)ˣ) :
+    ν.baseChange.val (star x) = (ν.baseChange.val x)⁻¹ := by
+  have h : divStar (star x) = (divStar x)⁻¹ :=
+    Subtype.ext (by change _ = star (divStar x).val; simp [coe_divStar, mul_comm, ← star_inv])
+  change ν.val (divStar (star x)) = (ν.val (divStar x))⁻¹
+  rw [h, map_inv]
+
 /-- On a unitary adele `w`, where `w / w̄ = w * w`, the base change of `ν` is `ν (w * w)`. -/
-lemma AutChar.baseChange_toUnits (ν : AutChar E) (w : unitary (𝔸 E)) :
+lemma baseChange_toUnits (ν : AutChar E) (w : unitary (𝔸 E)) :
     ν.baseChange.val (Unitary.toUnits w) = ν.val (w * w) := by
   have h_div : divStar (Unitary.toUnits w) = w * w :=
     Subtype.ext (congrArg (w.val * ·) (star_star w.val))
@@ -135,7 +147,7 @@ lemma AutChar.baseChange_toUnits (ν : AutChar E) (w : unitary (𝔸 E)) :
 
 /-- μ has weight e and tame part ψ: almost all residue characters ψ_w are trivial, and μ(u) = ∏_v
 u_v^{e(v)} · ∏_w ψ_w(u mod w) whenever u has integral finite part. -/
-class AutChar.HasWeight (μ : AutChar E) (e : outParam (NumberField.InfinitePlace E → ℤ))
+class HasWeight (μ : AutChar E) (e : outParam (NumberField.InfinitePlace E → ℤ))
     (ψ : outParam (∀ w : FinPlace E, MulChar (ResField w) ℂ)) where
   /-- Only finitely many of the residue characters `ψ w` are nontrivial. -/
   finite_ramification : {w : FinPlace E | ψ w ≠ 1}.Finite
@@ -145,6 +157,8 @@ class AutChar.HasWeight (μ : AutChar E) (e : outParam (NumberField.InfinitePlac
   apply_eq (u : unitary (𝔸 E)) (h : (u : 𝔸 E).snd ∈ Ô E) :
       μ.val u = (∏ v : NumberField.InfinitePlace E, (u : 𝔸 E).fst v ^ e v) *
           ∏ᶠ w : FinPlace E, ψ w (reduceAt w ⟨(u : 𝔸 E).snd, h⟩)
+
+end AutChar
 
 end New
 
@@ -218,6 +232,19 @@ lemma mem_integralU1_of_snd_eq_one {S : Finset (FinPlace E)} (hu : (u : 𝔸 E).
     u ∈ integralU1 S := by
   simp [mem_integralU1_iff, reduceAt_eq_one_iff, hu]
 
+/-- Hilbert's Theorem 90 for the finite ideles of a CM field: every norm-one finite idele is
+`y / ȳ` for some finite idele `y`. -/
+lemma finIdele_divStar_surjective {K : Type*} [Field K] [NumberField K] [IsCMField K] :
+    Function.Surjective (divStar : (𝔸f K)ˣ →ₜ* unitary (𝔸f K)) := by
+  intro u
+  let σ := complexConj K
+  -- The adele map of complex conjugation is, by definition, the involution `star`.
+  have h_star_mul : adeleMap σ u.val * u.val = 1 := Unitary.coe_star_mul_self u
+  have h_norm : ∏ i ∈ Finset.range (orderOf σ), adeleMap (↑(σ ^ i) : K →+* K) u.val = 1 := by
+    simpa [σ, orderOf_complexConj, Finset.range, AlgEquiv.aut_one] using h_star_mul
+  obtain ⟨_, ⟨y, rfl⟩, hy⟩ := hilbert90_finite_idele h_norm
+  exact ⟨y, Subtype.ext ((Units.mul_inv_eq_iff_eq_mul (star y)).2 hy.symm)⟩
+
 /-- Every `u` in U(1)(𝔸) has a finite idele `y` such that `u / divStar (finIdeleIncl y)` has finite
 part `1`. In other words, the finite part of `u` equals y / ȳ; here `finIdeleIncl y` is the idele
 with archimedean part 1 and finite part `y`.
@@ -226,22 +253,13 @@ A consequence of Hilbert's Theorem 90. Only finite parts are matched, for norm-o
 field over its real subfield. -/
 lemma exists_snd_div_divStar_finIdeleIncl_eq_one :
     ∃ y : (𝔸f E)ˣ, ((u / divStar (finIdeleIncl y) : unitary (𝔸 E)) : 𝔸 E).snd = 1 := by
-  -- Hilbert 90 for the finite part of `u`, whose norm `u ū` is `1`, gives an idele `c` with
-  -- `u c̄ = c`.
-  have h_norm : adeleMap (complexConj E) (u : 𝔸 E).snd * (u : 𝔸 E).snd = 1 :=
-    congrArg Prod.snd (Unitary.star_mul_self_of_mem u.property)
-  obtain ⟨c, hc_unit, hc⟩ : ∃ c : 𝔸f E,
-      IsUnit c ∧ (u : 𝔸 E).snd * adeleMap (complexConj E : E →+* E) c = c :=
-    hilbert90_finite_idele
-      (by simpa [orderOf_complexConj, Finset.range, AlgEquiv.aut_one] using h_norm)
-  refine ⟨hc_unit.unit, ?_⟩
-  -- The finite part of `u / (c / c̄)` is `u c̄ c⁻¹ = c c⁻¹`.
-  have h_fin : ((divStar (finIdeleIncl hc_unit.unit) : unitary (𝔸 E)) : 𝔸 E).snd =
-      c * star (↑(hc_unit.unit⁻¹) : 𝔸f E) := rfl
-  change (u : 𝔸 E).snd * star ((divStar (finIdeleIncl hc_unit.unit)).val : 𝔸 E).snd = 1
-  have h_star_c : star c = adeleMap (complexConj E : E →+* E) c := rfl
-  rw [h_fin, star_mul', star_star, ← mul_assoc, h_star_c, hc]
-  exact hc_unit.mul_val_inv
+  let uFin : unitary (𝔸f E) :=
+    ⟨(u : 𝔸 E).snd, congrArg Prod.snd u.property.1, congrArg Prod.snd u.property.2⟩
+  obtain ⟨y, hy⟩ := finIdele_divStar_surjective uFin
+  refine ⟨y, ?_⟩
+  change (u : 𝔸 E).snd * star (divStar y).val = 1
+  rw [hy]
+  exact uFin.property.2
 
 /-- If an idele `y` satisfies `y = u * ȳ` for some `u` in `U(1)(𝔸)`, then `y / ȳ = u`. -/
 lemma divStar_eq_of_eq_mul_star {y : (𝔸 E)ˣ} {u : unitary (𝔸 E)}
@@ -369,11 +387,11 @@ lemma mem_integralU1_empty_of_snd_mem_Ô {u : unitary (𝔸 E)} (h : (u : 𝔸 E
     u ∈ integralU1 (∅ : Finset (FinPlace E)) := ⟨h, nofun⟩
 
 /-- The finite part of a point `u` of `New.integralU1 S` is integral. -/
-lemma snd_mem_Ô_of_mem_integralU1 {S : Finset (FinPlace E)} {u : unitary (𝔸 E)}
-    (hu : u ∈ integralU1 S) : (u : 𝔸 E).snd ∈ Ô E := hu.1
+lemma snd_mem_Ô_of_mem_integralU1 {u : unitary (𝔸 E)} (hu : u ∈ integralU1 S) :
+    (u : 𝔸 E).snd ∈ Ô E := hu.1
 
 /-- A point `u` of `New.integralU1 S` reduces to `1` modulo every place `w` of `S`. -/
-lemma reduceAt_eq_one_of_mem_integralU1 {S : Finset (FinPlace E)} {u : unitary (𝔸 E)}
+lemma reduceAt_eq_one_of_mem_integralU1 {u : unitary (𝔸 E)}
     (hu : u ∈ integralU1 S) {w : FinPlace E} (hw : w ∈ S) :
     reduceAt w ⟨(u : 𝔸 E).snd, snd_mem_Ô_of_mem_integralU1 hu⟩ = 1 :=
   hu.2 w hw
@@ -388,7 +406,7 @@ lemma val_reduceU1 (w : FinPlace E) {u : unitary (𝔸 E)}
 /-- If the finite part of `u` in `U(1)(𝔸)` is integral, its reduction modulo `w` is a unit of the
 residue field at `w`. -/
 @[simp↓]
-lemma isUnit_reduceAt_unitary (u : unitary (𝔸 E)) (h : (u : 𝔸 E).snd ∈ Ô E) (w : FinPlace E) :
+lemma isUnit_reduceAt_unitary (h : (u : 𝔸 E).snd ∈ Ô E) (w : FinPlace E) :
     IsUnit (reduceAt w ⟨(u : 𝔸 E).snd, h⟩) := by
   rw [← val_reduceU1 w (mem_integralU1_empty_of_snd_mem_Ô h)]
   exact Units.isUnit _
@@ -402,30 +420,33 @@ lemma norm_map_unitary (φ : E →+* ℂ) (γ : unitary E) : ‖φ (γ : E)‖ =
 
 /-- At every infinite place `v`, the component of a point `u` of `U(1)(𝔸)` has absolute value 1. -/
 @[simp]
-lemma norm_unitary_fst (u : unitary (𝔸 E)) (v : InfinitePlace E) : ‖(u : 𝔸 E).fst v‖ = 1 := by
+lemma norm_unitary_fst (v : InfinitePlace E) : ‖(u : 𝔸 E).fst v‖ = 1 := by
   have h_mul : star ((u : 𝔸 E).fst v) * (u : 𝔸 E).fst v = 1 :=
     congrFun (congrArg Prod.fst (star_mul_self_of_mem u.property)) v
   exact norm_of_mem_unitary (mem_iff_star_mul_self.mpr h_mul)
+
+/-- Every complex embedding sends a unitary element to the unit circle. If the element is integral,
+Kronecker's theorem gives it finite order. -/
+lemma isOfFinOrder_of_isIntegral_unitary (γ : unitary E) (h : IsIntegral ℤ (γ : E)) :
+    IsOfFinOrder (γ : E) := by
+  obtain ⟨n, hn, h_pow⟩ := NumberField.Embeddings.pow_eq_one_of_norm_eq_one E ℂ h
+    fun φ ↦ norm_map_unitary φ γ
+  exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, h_pow⟩
 
 /-- Kronecker's theorem in a CM field `E`: an algebraic integer `γ` of `E` with `γ γ̄ = 1` satisfies
 `γ ^ n = 1`, where `n = torsionOrder E` is the number of roots of unity in `E`. -/
 lemma pow_torsionOrder_eq_one (γ : unitary E) (h : IsIntegral ℤ (γ : E)) :
     (γ : E) ^ torsionOrder E = 1 := by
-  -- Read γ as a unit of the ring of integers; it has absolute value 1 at every infinite place,
-  -- so it is a torsion unit.
-  let γ_int : 𝓞 E := ⟨γ, h⟩
-  have h_unitary : γ_int ∈ unitary (𝓞 E) :=
-    mem_iff_star_mul_self.mpr (Subtype.ext (star_mul_self_of_mem γ.property))
-  let ε : (𝓞 E)ˣ := toUnits ⟨γ_int, h_unitary⟩
-  have h_tors : ε ∈ torsion E :=
-    (mem_torsion E).mpr fun w ↦ (w.norm_embedding_eq _).symm.trans (norm_map_unitary _ γ)
-  have h_pow : (⟨ε, h_tors⟩ : torsion E) ^ torsionOrder E = 1 := pow_card_eq_one'
-  exact congrArg (fun x : torsion E ↦ ((x.val : 𝓞 E) : E)) h_pow
+  have h_fin : IsOfFinOrder (γ : E) := isOfFinOrder_of_isIntegral_unitary γ h
+  have : NeZero (orderOf (γ : E)) := ⟨h_fin.orderOf_pos.ne'⟩
+  -- Its order divides the order of the torsion subgroup of the units of the ring of integers.
+  have h_dvd : orderOf (γ : E) ∣ torsionOrder E :=
+    NumberField.Units.dvd_torsionOrder_of_isPrimitiveRoot (IsPrimitiveRoot.orderOf (γ : E))
+  exact orderOf_dvd_iff_pow_eq_one.mp h_dvd
 
 /-- If `ψ` is trivial outside `S`, the product of the `ψ_w(u mod w)` over all finite places is the
 finite product over `S`, with `u mod w` written as the unit `New.reduceU1 w u`. -/
-lemma finprod_tame_eq_prod_reduceU1 {ψ : ∀ w : FinPlace E, MulChar (ResField w) ℂ}
-    (u : unitary (𝔸 E)) {S : Finset (FinPlace E)} (hS : ∀ w : FinPlace E, w ∉ S → ψ w = 1)
+lemma finprod_tame_eq_prod_reduceU1 (hS : ∀ w : FinPlace E, w ∉ S → ψ w = 1)
     (h : (u : 𝔸 E).snd ∈ Ô E) :
     ∏ᶠ w : FinPlace E, ψ w (reduceAt w ⟨(u : 𝔸 E).snd, h⟩) =
       ∏ w ∈ S, ψ w (reduceU1 w ⟨u, mem_integralU1_empty_of_snd_mem_Ô h⟩) := by
@@ -471,14 +492,16 @@ lemma eq_of_mem_integralU1 {f g : unitary (𝔸 E) → ℂ} (hS : ∀ w : FinPla
     rw [val_reduceU1, reduceAt_eq_one_of_mem_integralU1 hu hw, map_one]
   rw [h_eq u h_int, h_tame, mul_one]
 
+namespace HasWeight
+
 /-- The trivial character has weight 0 and trivial tame part. -/
-instance HasWeight.one : HasWeight (1 : AutChar E) 0 1 where
+instance one : HasWeight (1 : AutChar E) 0 1 where
   finite_ramification := by simp
   apply_eq := by simp [MulChar.one_apply]
 
 /-- If `μ` has weight `e` and tame part `ψ`, and `ν` has weight `e'` and tame part `ψ'`, then `μ ν`
 has weight `e + e'` and tame part `ψ ψ'`. -/
-lemma HasWeight.mul (h : μ.HasWeight e ψ) (h' : ν.HasWeight e' ψ') :
+lemma mul (h : μ.HasWeight e ψ) (h' : ν.HasWeight e' ψ') :
     (μ * ν).HasWeight (e + e') (ψ * ψ') := by
   have h_fin : ({w | ψ w ≠ 1} ∪ {w | ψ' w ≠ 1} : Set (FinPlace E)).Finite :=
     h.finite_ramification.union h'.finite_ramification
@@ -503,19 +526,21 @@ lemma HasWeight.mul (h : μ.HasWeight e ψ) (h' : ν.HasWeight e' ψ') :
   ring
 
 /-- If `μ` has weight `e` and tame part `ψ`, then `μ⁻¹` has weight `-e` and tame part `ψ⁻¹`. -/
-instance HasWeight.inv [h : μ.HasWeight e ψ] : μ⁻¹.HasWeight (-e) ψ⁻¹ where
+instance inv [h : μ.HasWeight e ψ] : μ⁻¹.HasWeight (-e) ψ⁻¹ where
   finite_ramification := by simpa using h.finite_ramification
   apply_eq := by simp +contextual [apply_eq, MulChar.inv_apply_eq_inv', finprod_inv_distrib, field]
 
 /-- The `n`-th power of a character has `n` times the weight and the `n`-th power of the tame
 part. -/
-lemma HasWeight.zpow (h : μ.HasWeight e ψ) (n : ℤ) : (μ ^ n).HasWeight (n • e) (ψ ^ n) := by
+lemma zpow (h : μ.HasWeight e ψ) (n : ℤ) : (μ ^ n).HasWeight (n • e) (ψ ^ n) := by
   induction n with
-  | zero => simpa using HasWeight.one
+  | zero => simpa using one
   | succ k ih => simpa [zpow_add_one, add_smul] using ih.mul h
   | pred k ih =>
     rw [zpow_sub_one, zpow_sub_one, sub_smul, one_smul, sub_eq_add_neg]
-    exact ih.mul (HasWeight.inv (h := h))
+    exact ih.mul (inv (h := h))
+
+end HasWeight
 
 /-! ### Existence and finiteness -/
 
@@ -573,7 +598,7 @@ lemma exists_hasWeight_of_prod_eq_one (hS : ∀ w : FinPlace E, w ∉ S → ψ w
   -- that kills all rational points.
   have h_θ_rat : ∀ u : integralU1 (∅ : Finset (FinPlace E)),
       (u : unitary (𝔸 E)) ∈ rationalU1 → θ.toHomUnits u = 1 := by
-    rintro ⟨⟨x, hx_unitary⟩, hx_int⟩ hx_rat
+    rintro ⟨⟨x, _⟩, hx_int⟩ hx_rat
     obtain ⟨y, rfl⟩ := exists_unitary_of_mem_rationalU1 hx_rat
     exact ext (h_one y (snd_mem_Ô_of_mem_integralU1 hx_int))
   obtain ⟨χ, h_rat, hχ⟩ : ∃ χ : unitary (𝔸 E) →* ℂˣ, rationalU1 ≤ χ.ker ∧
@@ -644,8 +669,7 @@ lemma exists_mem_tameChars (χ : unitary (𝔸 E) ⧸ (rationalU1 ⊔ integralU1
 set `S` of finite places. Then `μ` is the pullback of a character `χ` of the class group
 `U(1)(𝔸) / (rationalU1 ⊔ integralU1 S)` of level `S`: `χ ↑u = μ u` for all `u`, where `↑u` is the
 class of `u`. This is the converse of `New.AutChar.exists_mem_tameChars`. -/
-lemma exists_classGroup_char_eq_of_hasWeight_zero {S : Finset (FinPlace E)}
-    {ψ : ∀ w : FinPlace E, MulChar (ResField w) ℂ} {μ : AutChar E} (hμ : μ.HasWeight 0 ψ)
+lemma exists_classGroup_char_eq_of_hasWeight_zero (hμ : μ.HasWeight 0 ψ)
     (hS : ∀ w : FinPlace E, w ∉ S → ψ w = 1) :
     ∃ χ : unitary (𝔸 E) ⧸ (rationalU1 ⊔ integralU1 S) →* Circle,
       ∀ u : unitary (𝔸 E), χ ↑u = μ.val u := by

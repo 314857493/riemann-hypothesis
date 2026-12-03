@@ -75,34 +75,41 @@ lemma norm_sub_ite_le {p : Prop} [Decidable p] (hs : 1 / 2 ≤ s.re) :
     linarith
   · simp
 
+/-- For `re z ≥ 1 / 2`, the factor `‖z - 1‖ / ‖z‖` times the bound
+`‖z - 1‖⁻¹ + 1 + ‖z‖ / re z` is at most `8 ‖z‖`. -/
+private lemma norm_sub_one_div_mul_le {z : ℂ} (hz : 1 / 2 ≤ z.re) (hz_pos : 0 < z.re) :
+    ‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re) ≤ 8 * ‖z‖ := by
+  rcases eq_or_ne z 1 with rfl | hz1
+  · simp
+  have hz_norm : 1 / 2 ≤ ‖z‖ := hz.trans (re_le_norm z)
+  have h_sub : ‖z - 1‖ ≤ ‖z‖ := by simpa using norm_sub_ite_le (p := True) hz
+  have hz1_pos : 0 < ‖z - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hz1)
+  have h1_le : 1 / ‖z‖ ≤ 4 * ‖z‖ := by
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith
+  have h2_le : ‖z - 1‖ / ‖z‖ ≤ 2 * ‖z‖ := by
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith
+  have h3_le : ‖z - 1‖ / z.re ≤ 2 * ‖z‖ := by
+    rw [div_le_iff₀ hz_pos]
+    nlinarith
+  calc
+    ‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)
+        = 1 / ‖z‖ + ‖z - 1‖ / ‖z‖ + ‖z - 1‖ / z.re := by
+      field_simp [hz1_pos.ne', (show (0 : ℝ) < ‖z‖ by linarith).ne', hz_pos.ne']
+    _ ≤ 8 * ‖z‖ := by linarith
+
 /-- Linear growth bound: `|𝖿_χ(s)| ≤ 8 N |s|` in `re s ≥ 1 / 2`, where `𝖿_χ` (`regularL χ`) is
 `L(s, χ)`, times `(s - 1) / s` if `χ` is principal, and `N` is the modulus of `χ`. -/
 lemma norm_regularL_le_linear (hs : 1 / 2 ≤ s.re) : ‖regularL χ s‖ ≤ 8 * N * ‖s‖ := by
   have bound_ne {z : ℂ} (hz : 1 / 2 ≤ z.re) (hz1 : z ≠ 1) :
       ‖regularL χ z‖ ≤ 8 * N * ‖z‖ := by
     have hz_pos : 0 < z.re := by linarith
-    have hz_norm : 1 / 2 ≤ ‖z‖ := hz.trans (re_le_norm z)
     by_cases hχ : χ = 1
     · have h_eq : regularL χ z = (z - 1) / z * χ.LFunction z := by
         simp [regularL, entireL, hχ, LFunctionTrivChar₁, Function.update_of_ne hz1]
         ring
-      have h_sub : ‖z - 1‖ ≤ ‖z‖ := by simpa using norm_sub_ite_le (p := True) hz
-      have h_inv : ‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re) ≤ 8 * ‖z‖ := by
-        have hz1_pos : 0 < ‖z - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hz1)
-        have h1_le : 1 / ‖z‖ ≤ 4 * ‖z‖ := by
-          rw [div_le_iff₀ (by linarith)]
-          nlinarith
-        have h2_le : ‖z - 1‖ / ‖z‖ ≤ 2 * ‖z‖ := by
-          rw [div_le_iff₀ (by linarith)]
-          nlinarith
-        have h3_le : ‖z - 1‖ / z.re ≤ 2 * ‖z‖ := by
-          rw [div_le_iff₀ hz_pos]
-          nlinarith
-        calc
-          ‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)
-              = 1 / ‖z‖ + ‖z - 1‖ / ‖z‖ + ‖z - 1‖ / z.re := by
-            field_simp [hz1_pos.ne', (show (0 : ℝ) < ‖z‖ by linarith).ne', hz_pos.ne']
-          _ ≤ 8 * ‖z‖ := by linarith
+      have h_inv := norm_sub_one_div_mul_le hz hz_pos
       calc
         ‖regularL χ z‖ = ‖z - 1‖ / ‖z‖ * ‖χ.LFunction z‖ := by rw [h_eq, norm_mul, norm_div]
         _ ≤ ‖z - 1‖ / ‖z‖ * (N * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)) := by

@@ -102,9 +102,11 @@ lemma TestFunction.exists_isLevel_invariant {E n : Type} [Field E] [NumberField 
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Nonempty n] {s : n → ℤˣ}
 
-/-- An element of a real unitary group within distance `1` of the identity has norm at most `2`. -/
-lemma norm_le_two_of_norm_sub_one_le {z : USign s} (hz : ‖z.val.val - 1‖ ≤ 1) : ‖z.val.val‖ ≤ 2 :=
-  calc ‖z.val.val‖ ≤ ‖(1 : Matrix n n ℂ)‖ + ‖z.val.val - 1‖ := norm_le_norm_add_norm_sub' _ _
+/-- An element of a seminormed additive group with `‖1‖ = 1` within distance `1` of `1` has norm at
+most `2`. -/
+lemma norm_le_two_of_norm_sub_one_le {R : Type*} [SeminormedAddGroup R] [One R] [NormOneClass R]
+    {z : R} (hz : ‖z - 1‖ ≤ 1) : ‖z‖ ≤ 2 :=
+  calc ‖z‖ ≤ ‖(1 : R)‖ + ‖z - 1‖ := norm_le_norm_add_norm_sub' _ _
     _ ≤ 1 + 1 := add_le_add norm_one.le hz
     _ = 2 := one_add_one_eq_two
 
@@ -182,7 +184,7 @@ lemma mulVec_eq_self_of_norm_sub_one_le {x : G E s} {γ : U V.J} {b : ℕ}
     {y : n → E} (hy : y ∈ (V.move x).latticeBall (b * V.height x)) :
     γ.val.val *ᵥ y = y := by
   -- Otherwise `γ y - y` would be a nonzero lattice vector shorter than the first minimum.
-  obtain ⟨hy_mem, hy_norm⟩ := hy
+  obtain ⟨hy_mem, _⟩ := hy
   set t : G E s := x⁻¹ * V.ratEmbed γ * x
   have h_arch (w : InfinitePlace E) :
       ‖(t.adeleMatrix - 1).map fun a : 𝔸 E ↦ a.1 w‖ ≤ ((b + 1) * V.height x ^ 2)⁻¹ := by
@@ -203,7 +205,6 @@ lemma mulVec_eq_self_of_norm_sub_one_le {x : G E s} {γ : U V.J} {b : ℕ}
   have h_mem : γ.val.val *ᵥ y - y ∈ (V.move x).baseLattice := h_mem_of_integral h_fin hy_mem
   by_contra h_ne
   refine (firstMinimum_le h_mem (sub_ne_zero.2 h_ne)).not_gt ?_
-  have h_height : 0 < V.height x := V.height_pos x
   rw [Nat.cast_one, one_mul] at h_norm
   calc ‖(V.move x).archCoords (γ.val.val *ᵥ y - y)‖
       ≤ ((b + 1) * V.height x ^ 2)⁻¹ * (b * V.height x) := h_norm.trans (by gcongr)
@@ -238,7 +239,7 @@ theorem exists_levelBox_disjoint {J : Subgroup (Gf E n)} (hJ : J ≤ stdLevel E 
       ∀ z ∈ levelBox E s (c * V.height x ^ 2)⁻¹ J, ∀ z' ∈ levelBox E s (c * V.height x ^ 2)⁻¹ J,
       g⁻¹ * V.ratEmbed γ * x * z = g⁻¹ * V.ratEmbed γ' * x * z' → γ = γ' := by
   -- The quotient `γ'⁻¹ γ` is conjugate to `z' z⁻¹`, which is integral and close to the identity.
-  obtain ⟨c, hc, h_one⟩ := V.exists_eq_one_of_norm_sub_one_le
+  obtain ⟨c, _, h_one⟩ := V.exists_eq_one_of_norm_sub_one_le
   refine ⟨4 * c, by linarith, fun g x γ γ' z hz z' hz' h_eq ↦ ?_⟩
   rw [mem_levelBox] at hz hz'
   have h_quot : x⁻¹ * V.ratEmbed (γ'⁻¹ * γ) * x = z' * z⁻¹ := eq_mul_inv_iff_mul_eq.2 <| by

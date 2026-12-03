@@ -76,8 +76,10 @@ open Period Finset
 
 variable {p : ℕ} [j : ThePrime p] [Γ : GroupOverGp p] {k : KummerChart Γ}
 
+namespace Letter
+
 /-- The letter `i.stepBack l` is the nearest cut before `i`. -/
-structure Letter.IsNearestCut (i : k.Letter) (cut : k.Letter → Prop) (l : ℕ) : Prop where
+structure IsNearestCut (i : k.Letter) (cut : k.Letter → Prop) (l : ℕ) : Prop where
   /-- The cut is at least one step back. -/
   pos : 0 < l
   /-- The letter `l` steps back is a cut. -/
@@ -87,14 +89,14 @@ structure Letter.IsNearestCut (i : k.Letter) (cut : k.Letter → Prop) (l : ℕ)
 
 /-- Each of the `l` letters `i.stepBack a` with `a < l` has the sign `ρ`, or its far window
 `[β, β + V]` ends at or below `η`. -/
-def Letter.HasSignBefore (i : k.Letter) (ε : k.Letter → ℤˣ) (β : k.Letter → ℕ) (η V l : ℕ)
+def HasSignBefore (i : k.Letter) (ε : k.Letter → ℤˣ) (β : k.Letter → ℕ) (η V l : ℕ)
     (ρ : ℤˣ) : Prop :=
   ∀ a < l, ε (i.stepBack a) = ρ ∨ β (i.stepBack a) + V ≤ η
 
 /-- A long gap at the pivot `i.stepBack t`, one of the `l` letters after `i.stepBack l` up to `i`:
 the far window of the pivot starts far out, and the other letters have the opposite sign or small
 far windows. The number `ω` bounds the low window and the far windows before the pivot. -/
-structure Letter.IsLongGap (i : k.Letter) (ε : k.Letter → ℤˣ) (s β : k.Letter → ℕ)
+structure IsLongGap (i : k.Letter) (ε : k.Letter → ℤˣ) (s β : k.Letter → ℕ)
     (η V J s₀ ω l t : ℕ) : Prop where
   /-- The chart is unramified. -/
   isUnramified : k.IsUnramified
@@ -115,20 +117,20 @@ structure Letter.IsLongGap (i : k.Letter) (ε : k.Letter → ℤˣ) (s β : k.Le
   far_le : ∀ a < l, t < a → β (i.stepBack a) + V ≤ ω
 
 /-- None of the `J` letters after `i` satisfies `T`. -/
-def Letter.HasThinSuccessors (i : k.Letter) (T : k.Letter → Prop) (J : ℕ) : Prop :=
+def HasThinSuccessors (i : k.Letter) (T : k.Letter → Prop) (J : ℕ) : Prop :=
   ∀ t ≥ 1, t ≤ J → ¬T ((k.letterFrob ^ t) i)
 
 /-- Suppose that no three letters with `T` follow one another with both gaps between `1` and `J`.
 If `i.stepBack r` satisfies `T` and does not have thin successors, that is, one of the `J` letters
 after it satisfies `T` too, then `i.stepBack (r + (J + 1))` has thin successors: none of the `J`
 letters before `i.stepBack r` satisfies `T`. -/
-lemma Letter.hasThinSuccessors_stepBack_add {T : k.Letter → Prop} {J : ℕ}
+lemma hasThinSuccessors_stepBack_add {T : k.Letter → Prop} {J : ℕ}
     (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
       T i → T ((k.letterFrob ^ s) i) → ¬T ((k.letterFrob ^ (s + t)) i))
     (i : k.Letter) (r : ℕ) (h_after : ¬(i.stepBack r).HasThinSuccessors T J)
     (h_thick : T (i.stepBack r)) :
     (i.stepBack (r + (J + 1))).HasThinSuccessors T J := by
-  refine fun n hn_pos hn h_before ↦ h_after fun t ht_pos ht ↦ ?_
+  refine fun n _ hn h_before ↦ h_after fun t ht_pos ht ↦ ?_
   set j : k.Letter := (k.letterFrob ^ n) (i.stepBack (r + (J + 1))) with hj
   have h_letters : (k.letterFrob ^ (J + 1 - n)) j = i.stepBack r := by
     simp [hj, pow_add, pow_sub _ (hn.trans J.le_succ)]
@@ -137,13 +139,15 @@ lemma Letter.hasThinSuccessors_stepBack_add {T : k.Letter → Prop} {J : ℕ}
   rwa [add_comm, pow_add, Equiv.Perm.mul_apply, h_letters] at h_not
 
 /-- The two kinds of letters `i` at which `p ^ κ * E ^ s i` is shown to kill the cokernel. -/
-inductive Letter.IsKillingCut (i : k.Letter) (s β : k.Letter → ℕ) (W J G s₀ κ : ℕ) : Prop
+inductive IsKillingCut (i : k.Letter) (s β : k.Letter → ℕ) (W J G s₀ κ : ℕ) : Prop
   /-- The shift is `0` and the next `J` letters have `β + W ≤ G`. -/
   | of_thin (shift_eq_zero : s i = 0)
       (next_le : ∀ t ∈ Icc 1 J, β ((k.letterFrob ^ t) i) + W ≤ G)
   /-- The chart is unramified, `p ≥ 5`, and the shift lies in `[s₀ - κ, β i)`. -/
   | of_isUnramified (shift_lt : s i < β i) (isUnramified : k.IsUnramified) (five_le : 5 ≤ p)
       (le_add_shift : s₀ ≤ κ + s i)
+
+end Letter
 
 /-- The size conditions of the scheme of cuts, for shifts `s i`, far windows that start at `β i`
 and a width `W`. The shifted far windows end at or below `2 b`, and `G` bounds `β + W` at the `J`
@@ -352,7 +356,7 @@ lemma pointsOver_cutOrders_nonempty {s β : k.Letter → ℕ} {η V W X δ κ H 
       (killsCokernel_of_isKillingCut h_sizes (fun j u ↦ (hU j).le_add (by omega)) h_cut) c
   have h_cost := h_sizes.sum_cost_windowSteps_le (σ := σ) (by omega) h_shift
       (h_cut.shift_eq_zero_or_lt.imp_right And.right)
-  refine pointsOver_nonempty_of_costs hx (i.windowSteps σ s β W J) (fun a u hu m hm_ge hm_lt ↦ ?_)
+  refine pointsOver_nonempty_of_costs hx (i.windowSteps σ s β W J) (fun a u hu m _ _ ↦ ?_)
     (by omega)
   -- The steps lie at the levels up to `l`, within `s i + η` or `η` of `-u`.
   simp only [Letter.windowSteps, mem_sigma, mem_range, mem_union, mem_Icc, ← Units.val_eq_one]
@@ -371,17 +375,52 @@ lemma mem_pointsOver_plainDepth_of_cutOrders {s β : k.Letter → ℕ} {η V W �
     (hU : FitsWindows η σ (β i) V (S.jumpSet i)) (h_cut : i.IsKillingCut s β W J G s₀ κ)
     (hx : x ∈ S.pointsOver c i e (cutOrders (s i) η l) (standardDepth (s i) η (l + 1))) :
     x ∈ S.pointsOver c i e (raisedOrdersAtZero (-η)) (plainDepth (s i) η l η) := by
-  have h_shift : s i = 0 ∨ s i < β i := h_cut.shift_eq_zero_or_lt.imp_right And.left
-  have h_gap : ∀ u ∈ S.jumpSet i, -(s i : ℤ) ≤ u → -(η : ℤ) ≤ u := by
-    intro u hu hu_ge
-    obtain h_low | h_pos | h_neg := low_or_far_of_fitsWindows hU hu <;> omega
-  have h_pole : x ∈ S.pointsOver c i e (raisedOrdersAtZero (-η)) (standardDepth (s i) η (l + 1)) :=
-    mem_pointsOver_raisedOrdersAtZero_of_gap hx (Int.natCast_nonneg η) h_gap
-      (fun a u _ ↦ by grind [cutOrders, raisedOrdersAtZero, standardDepth])
-      fun a u _ ↦ by grind [raisedOrdersAtZero, standardDepth]
-  refine mem_pointsOver_of_le h_pole (fun a u _ ↦ le_rfl) fun a u _ ↦ ?_
-  simp only [plainDepth, standardDepth]
-  omega
+  refine mem_pointsOver_plainDepth_of_fitsWindows hU (h_cut.shift_eq_zero_or_lt.imp_right And.left)
+    hx fun a u ↦ ?_
+  grind [plainDepth, standardDepth]
+
+/-- `S` has a point at the pivot of a long gap: let `S` have its jumps in `[-η, η]` and in far
+windows of width `V` at `β` with signs `σ`, with `σ = -1` at the pivot `i.stepBack t`, let the far
+window at the pivot satisfy `β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 b`, let the size
+conditions hold with `V + 4 η ≤ W`, and let the cut `i.stepBack l` be one at which the cokernel is
+killed. If the gap at the pivot is long, then `S` has a point at the pivot over `p ^ (κ + 4 δ)` of
+depth `2 b`, with orders `2 b` below `-N` for `N = s₀ + ω (1 + ⋯ + p ^ J)`. -/
+private lemma pointsOver_stepBack_nonempty_of_isLongGap {ε : k.Letter → ℤˣ}
+    {s β : k.Letter → ℕ} {η V W X δ κ b n J s₀ G ω N : ℕ} {σ : k.Letter → ℤˣ}
+    (hW : V + 4 * η ≤ W) (hU : ∀ i : k.Letter, FitsWindows η (σ i) (β i) V (S.jumpSet i))
+    (h_sizes : k.CutSizes s β W X δ κ b n J s₀ G) {i : k.Letter} {l t : ℕ}
+    (h_cut : (i.stepBack l).IsKillingCut s β W J G s₀ κ)
+    (h_gap : i.IsLongGap ε s β η V J s₀ ω l t) (h_pivot : σ (i.stepBack t) = -1)
+    (h_far_pivot : β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 * b)
+    (hN : s₀ + ω * ∑ a ∈ range (J + 1), p ^ a = N) (c : S.paramLattice) :
+    (S.pointsOver c (i.stepBack t) (κ + 4 * δ)
+      (JumpLattice.shiftedStdOrders (J + 1) fun u ↦ if u < -N then (2 * b : ℕ) else 0)
+      (JumpLattice.shiftedStdOrders (J + 1) fun _ ↦ (2 * b : ℕ))).Nonempty := by
+  -- The jumps at the `J + 1` letters from the pivot on are at most `ω`, the cokernel is killed at
+  -- the cut and at the pivot, and the far window of the pivot starts beyond `N`; this is
+  -- `pointsOver_nonempty_of_long_gap`.
+  obtain ⟨hk, hp, hs_cut, rfl, h_long, -, h_low, h_thin⟩ := h_gap
+  obtain ⟨he_one, -⟩ := hk.right
+  have h_jump (j : k.Letter) (u : ℤ) (hu : u ∈ S.jumpSet j) : u ≤ β j + W :=
+    (hU j).le_add (by omega) hu
+  have h_back (a : ℕ) : (i.stepBack t).stepBack a = i.stepBack (t + a) := by simp [pow_add]
+  have h_kill_cut : S.KillsCokernel ((i.stepBack t).stepBack (J + 1)) κ 0 := by
+    simpa only [h_back, hs_cut] using killsCokernel_of_isKillingCut h_sizes h_jump h_cut
+  have h_kill_pivot : S.KillsCokernel (i.stepBack t) 0 s₀ :=
+    killsCokernel_of_isUnramified 0 s₀ (fun j u hu ↦ (h_jump j u hu).trans
+      (by simpa using mod_cast h_sizes.far_le_of_five_le hp j)) hk hp
+  have h_small (a : ℕ) (ha : a < J + 1) : ∀ u ∈ S.jumpSet ((i.stepBack t).stepBack a), u ≤ ω := by
+    intro u hu
+    obtain rfl | ha_pos := a.eq_zero_or_pos
+    · exact (jump_le_of_fitsWindows (hU _) (.inl h_pivot) u hu).trans (mod_cast h_low)
+    · rw [h_back] at hu
+      have h_far_le : β (i.stepBack (t + a)) + V ≤ ω := h_thin (t + a) (by omega) (by omega)
+      obtain h_low_jump | h_pos | h_neg := low_or_far_of_fitsWindows (hU _) hu <;> omega
+  have h_three : 3 ≤ p ^ (J + 1) := (by omega : 3 ≤ p).trans (Nat.le_self_pow J.succ_ne_zero p)
+  have h_depth : 2 * b ≤ p ^ (J + 1) * δ := by simpa [he_one] using h_sizes.ramification_mul_le
+  rw [hN] at h_long
+  exact pointsOver_nonempty_of_long_gap hk h_three h_depth h_kill_cut h_kill_pivot h_small hN
+    (by omega) c
 
 /-- The stop at `i` when the nearest cut before it, `i.stepBack l` (`l` letters back), is followed
 by a long gap. Let `S` have its jumps in `[-η, η]` and in far windows of width `V` at `β` with signs
@@ -406,33 +445,13 @@ lemma pointsOver_longGapDepth_nonempty {ε : k.Letter → ℤˣ} {s β : k.Lette
     (S.pointsOver c i H (stopOrders η l) (longGapDepth l t (2 * b))).Nonempty := by
   -- The long gap gives a point over `p ^ (κ + 4 δ)` of depth `2 b` at the pivot. Carry it to `i` by
   -- `φ ^ t`, and raise its depth from `0` to `1` at the levels between `t` and `l`.
-  obtain ⟨hk, hp, hs_cut, rfl, h_long, -, h_low, h_thin⟩ := h_gap
-  obtain ⟨he_one, h_free⟩ := hk.right
-  have h_jump (j : k.Letter) (u : ℤ) (hu : u ∈ S.jumpSet j) : u ≤ β j + W :=
-    (hU j).le_add (by omega) hu
-  have h_back (a : ℕ) : (i.stepBack t).stepBack a = i.stepBack (t + a) := by simp [pow_add]
-  have h_kill_cut : S.KillsCokernel ((i.stepBack t).stepBack (J + 1)) κ 0 := by
-    simpa only [h_back, hs_cut] using killsCokernel_of_isKillingCut h_sizes h_jump h_cut
-  have h_kill_pivot : S.KillsCokernel (i.stepBack t) 0 s₀ :=
-    killsCokernel_of_isUnramified 0 s₀ (fun j u hu ↦ (h_jump j u hu).trans
-      (by simpa using mod_cast h_sizes.far_le_of_five_le hp j)) hk hp
-  have h_small (a : ℕ) (ha : a < J + 1) : ∀ u ∈ S.jumpSet ((i.stepBack t).stepBack a), u ≤ ω := by
-    intro u hu
-    obtain rfl | ha_pos := a.eq_zero_or_pos
-    · exact (jump_le_of_fitsWindows (hU _) (.inl h_pivot) u hu).trans (mod_cast h_low)
-    · rw [h_back] at hu
-      have h_far_le : β (i.stepBack (t + a)) + V ≤ ω := h_thin (t + a) (by omega) (by omega)
-      obtain h_low_jump | h_pos | h_neg := low_or_far_of_fitsWindows (hU _) hu <;> omega
-  have h_far_pivot : β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 * b := h_sizes.far_le _
-  have h_three : 3 ≤ p ^ (J + 1) := (by omega : 3 ≤ p).trans (Nat.le_self_pow J.succ_ne_zero p)
-  have h_depth : 2 * b ≤ p ^ (J + 1) * δ := by simpa [he_one] using h_sizes.ramification_mul_le
   obtain ⟨N, hN⟩ : ∃ N : ℕ, s₀ + ω * ∑ a ∈ range (J + 1), p ^ a = N := ⟨_, rfl⟩
+  have h_far_pivot : β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 * b := h_sizes.far_le _
+  obtain ⟨x, hx⟩ :=
+    pointsOver_stepBack_nonempty_of_isLongGap hW hU h_sizes h_cut h_gap h_pivot h_far_pivot hN c
+  obtain ⟨hk, -, -, rfl, h_long, -, -, -⟩ := h_gap
   rw [hN] at h_long
-  obtain ⟨x, hx⟩ : Set.Nonempty (S.pointsOver c (i.stepBack t) (κ + 4 * δ)
-      (JumpLattice.shiftedStdOrders (J + 1) fun u ↦ if u < -N then (2 * b : ℕ) else 0)
-      (JumpLattice.shiftedStdOrders (J + 1) fun _ ↦ (2 * b : ℕ))) :=
-    pointsOver_nonempty_of_long_gap hk h_three h_depth h_kill_cut h_kill_pivot h_small hN
-      (by omega) c
+  obtain ⟨-, h_free⟩ := hk.right
   have h_cost := h_sizes.sum_cost_windowSteps_le (σ := σ) (by omega) h_shift (.inr h_free)
   -- The point `φ ^ t • x` at `i` has the exponents and depth of `x`, shifted up by `t` levels.
   refine pointsOver_nonempty_of_sum_cost_le (phi_pow_smul_mem_pointsOver (l := t) hx)
@@ -941,7 +960,7 @@ lemma _root_.New.Lift.KummerChart.Letter.IsNearestCut.hasSignBefore_or_isLongGap
     have h_shift : s (i.stepBack 2) = 0 := hs_thin_succ _ (by rwa [i.letterFrob_stepBack_succ 1])
     exact .inr (Letter.isLongGap_two_zero hk hp (hβ_thick i h_thick) hβ_prev h_shift h_sign
       hG_le hbK hW hWK)
-  · refine .inl fun r hr ↦ .inl ?_
+  · refine .inl fun r _ ↦ .inl ?_
     obtain rfl | rfl : r = 0 ∨ r = 1 := by omega
     · rfl
     · exact by_contra fun h_sign ↦ h_opposite ⟨by omega, h_sign⟩

@@ -104,6 +104,11 @@ structure FrobeniusCycle (N : ℕ) (W R : Type) [CommRing W] [IsLocalRing W] [Co
 
 namespace FrobeniusCycle
 
+/-- The Frobenius exponent is positive because the corresponding prime power is at least five. -/
+lemma frobExp_pos {N : ℕ} {W R : Type} [CommRing W] [IsLocalRing W] [CommRing R]
+    (T : FrobeniusCycle N W R) : 0 < T.frobExp :=
+  Nat.pos_of_ne_zero fun h ↦ by simpa [h] using T.five_le_P
+
 variable {k N : ℕ} {W R R' : Type} [CommRing W] [IsLocalRing W] [CommRing R] [CommRing R']
   (φ : R →+* R') [NeZero N] (T : FrobeniusCycle N W R) (n r : ℕ) (i : ZMod N) (a a' : Fin k)
   (g : GL (Fin k) W) (s : ZMod N) (x : Fin k × ZMod N)
@@ -361,18 +366,18 @@ lemma five_mul_P_pow_le_q : 5 * T.P ^ s.val ≤ T.q :=
 
 lemma five_le_q : (5 : ℝ) ≤ T.q := mod_cast T.five_le_P.trans (Nat.le_self_pow (NeZero.ne N) T.P)
 
-/-- Let `a ≠ a'`. In the letter `s` let `u = T.rootVar a a' s` be the variable `(a', s)` if `s` is
-even and `(a, s)` if `s` is odd, and let `ū = T.rootVar a' a s` be the other of these two variables.
+/-- At the letter `s` write `u = T.rootVar a a' s` and `ū = T.rootVar a' a s`. For distinct rows,
+`u` has row `a'` at even letters and row `a` at odd letters, and `ū` has the opposite row.
 The defect of a monomial at the letter `i` along the root `(a, a')` is its weighted degree for the
 real weights `T.defectWeight i a a'`. These are `P ^ (1 + (s - 1 - i).val) / (q - 1)` at `u`,
 `-P ^ (s - i).val / (q - 1)` at `ū` and `0` at the other variables. The weight of `u` minus the
-weight of `ū` lies in `[0, 3 / 2]`. -/
-lemma defectWeight_sub_mem_Icc (T : FrobeniusCycle N W R) {i : ZMod N} {a a' : Fin k} (s : ZMod N)
-    (ha : a ≠ a') :
+weight of `ū` lies in `[0, 3 / 2]`. When the rows coincide, this difference is zero. -/
+lemma defectWeight_sub_mem_Icc (T : FrobeniusCycle N W R) {i : ZMod N} {a a' : Fin k} (s : ZMod N) :
     T.defectWeight i a a' (T.rootVar a a' s) - T.defectWeight i a a' (T.rootVar a' a s) ∈
       Set.Icc 0 (3 / 2) := by
+  obtain heq | h_ne := eq_or_ne (T.rootVar a a' s) (T.rootVar a' a s)
+  · norm_num [heq]
   have q_sub_one_pos : (0 : ℝ) < T.q - 1 := sub_pos.2 T.one_lt_q
-  have h_ne : T.rootVar a a' s ≠ T.rootVar a' a s := by grind [rootVar]
   have h_diff :
       T.defectWeight i a a' (T.rootVar a a' s) - T.defectWeight i a a' (T.rootVar a' a s) =
         (T.P ^ (1 + (s - 1 - i).val) + T.P ^ (s - i).val) / (T.q - 1) := by
@@ -403,6 +408,25 @@ lemma sum_P_pow_le (T : FrobeniusCycle N W R) (i : ZMod N) :
   have hP : 5 * S ≤ T.P * S := mul_le_mul_of_nonneg_right (mod_cast T.five_le_P) (by positivity)
   linarith [T.one_lt_q]
 
+/-- For a Frobenius cycle `T` of length `N` with prime power `P = T.P` and residue field size
+`q = T.q = P ^ N`, a letter `i`, rows `a` and `a'`, and a variable `x = (b, s)`, the defect weight
+`T.defectWeight i a a' x` has absolute value at most `P ^ (1 + (s - 1 - i).val) / (q - 1)`. -/
+private lemma abs_defectWeight_le :
+    |T.defectWeight i a a' x| ≤ T.P ^ (1 + (x.2 - 1 - i).val) / (T.q - 1) := by
+  have q_sub_one_pos : (0 : ℝ) < T.q - 1 := sub_pos.2 T.one_lt_q
+  have h_exp : (x.2 - i).val ≤ 1 + (x.2 - 1 - i).val := by
+    rw [one_add_val_sub_one_sub]
+    split_ifs
+    exacts [(ZMod.val_lt (x.2 - i)).le, le_rfl]
+  have h_pow_nonneg : 0 ≤ (T.P : ℝ) ^ (x.2 - i).val := by positivity
+  have h_pow_le : (T.P : ℝ) ^ (x.2 - i).val ≤ (T.P : ℝ) ^ (1 + (x.2 - 1 - i).val) :=
+    pow_le_pow_right₀ T.one_lt_P.le h_exp
+  -- The numerator is a difference of two numbers in `[0, P ^ (1 + (s - 1 - i))]`.
+  rw [defectWeight, abs_div, abs_of_pos q_sub_one_pos]
+  refine div_le_div_of_nonneg_right (abs_sub_le_iff.2 ⟨?_, ?_⟩) q_sub_one_pos.le
+  · split_ifs <;> linarith
+  · split_ifs <;> linarith
+
 /-- The defect of an exponent vector `α` at the letter `i` along the root `(a, a')` is the sum of
 `α x * T.defectWeight i a a' x` over the variables `x = (b, s)`. If `α` has degree at most `d` in
 each letter, then its defect has absolute value at most `2 d`. -/
@@ -412,19 +436,8 @@ lemma abs_weight_defectWeight_le (T : FrobeniusCycle N W R) {i : ZMod N} {a a' :
   have q_sub_one_pos : (0 : ℝ) < T.q - 1 := sub_pos.2 T.one_lt_q
   have hd : 0 ≤ d := le_trans (by positivity) (hα i)
   let bound (s : ZMod N) : ℝ := T.P ^ (1 + (s - 1 - i).val) / (T.q - 1)
-  have h_var (x : Fin k × ZMod N) : |T.defectWeight i a a' x| ≤ bound x.2 := by
-    have h_exp : (x.2 - i).val ≤ 1 + (x.2 - 1 - i).val := by
-      rw [one_add_val_sub_one_sub]
-      split_ifs
-      exacts [(ZMod.val_lt (x.2 - i)).le, le_rfl]
-    have h_pow_nonneg : 0 ≤ (T.P : ℝ) ^ (x.2 - i).val := by positivity
-    have h_pow_le : (T.P : ℝ) ^ (x.2 - i).val ≤ (T.P : ℝ) ^ (1 + (x.2 - 1 - i).val) :=
-      pow_le_pow_right₀ T.one_lt_P.le h_exp
-    -- The numerator is a difference of two numbers in `[0, P ^ (1 + (s - 1 - i))]`.
-    rw [defectWeight, abs_div, abs_of_pos q_sub_one_pos]
-    refine div_le_div_of_nonneg_right (abs_sub_le_iff.2 ⟨?_, ?_⟩) q_sub_one_pos.le
-    · split_ifs <;> linarith
-    · split_ifs <;> linarith
+  have h_var (x : Fin k × ZMod N) : |T.defectWeight i a a' x| ≤ bound x.2 :=
+    T.abs_defectWeight_le
   calc |α.weight (T.defectWeight i a a')|
       ≤ ∑ x : Fin k × ZMod N, α x * |T.defectWeight i a a' x| := by
         simpa [Finsupp.weight_eq_sum, abs_mul] using

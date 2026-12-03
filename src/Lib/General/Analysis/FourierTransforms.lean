@@ -13,6 +13,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.Topology.Algebra.Module.Span
 public import Lib.Adelic.QuotientMeasure.Basic
 
 /-!
@@ -33,9 +34,9 @@ measure.
 * `New.IsDualFamily.eq_zero_of_quotMean_mul_eq_zero`: a periodic function vanishes if its Fourier
   coefficients vanish at the characters that respect its quasi-periods (`New.RespectsQuasiPeriods`).
 * `New.exists_pow_mul_norm_fourier_le`: for smooth `c` and `q`, with `c` supported in a compact set
-  `K`, for `0 < ‖a‖ ≤ 1` and every `M`, the norm of the Fourier transform of `c · exp (q / a)` at
-  `b` is at most a constant times the supremum over `K` of `‖exp (q / a)‖` divided by
-  `(‖a‖ * (1 + ‖b‖)) ^ M`.
+  `K`, for `‖a‖ ≤ 1` and every `M`, the norm of the Fourier transform of `c · exp (q / a)` at
+  `b`, multiplied by `(‖a‖ * (1 + ‖b‖)) ^ M`, is bounded by a constant times any bound for
+  `‖exp (q / a)‖` on `K`.
 
 ## Relation to the literature
 
@@ -100,27 +101,40 @@ lemma stone_weierstrass_span {K : Type*} [TopologicalSpace K] [CompactSpace K]
   grw [← h_closure, ← StarAlgebra.adjoin_eq_span]
   simp [← StarSubalgebra.topologicalClosure_coe, h_top]
 
+/-- If a periodic function has nonzero mean, an identity between a constant multiple of it
+and a constant multiple of a translate forces the two constants to agree. -/
+private lemma eq_of_quotMean_ne_zero {B₀ : AddSubgroup B} {F : B → ℂ}
+    [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)] (hF : IsContPeriodic B₀ F)
+    (h_ne : quotMean B₀ F ≠ 0) (a : B) {c d : ℂ}
+    (h : ∀ x, c * F x = d * F (x + a)) : c = d := by
+  apply mul_right_cancel₀ h_ne
+  simpa only [quotMean_const_mul, quotMean_translate hF a] using
+    congrArg (quotMean B₀) (funext h)
+
 variable {I : Type*} [AddCommGroup I] {B₀ : AddSubgroup B} {F : B → ℂ} {χ : I → B → ℂ}
 
 namespace IsDualFamily
 
+variable [hχ : IsDualFamily B₀ χ]
+include hχ
+
 /-! ### First properties of the characters -/
 
 /-- The characters of a dual family do not vanish, having absolute value one. -/
-lemma apply_ne_zero [hχ : IsDualFamily B₀ χ] (i : I) (x : B) : χ i x ≠ 0 := by
+lemma apply_ne_zero (i : I) (x : B) : χ i x ≠ 0 := by
   simp [← norm_pos_iff, hχ.norm_eq_one]
 
-lemma zero_apply [hχ : IsDualFamily B₀ χ] (x : B) : χ 0 x = 1 :=
+lemma zero_apply (x : B) : χ 0 x = 1 :=
   (left_eq_mul₀ (hχ.apply_ne_zero 0 x)).1 (by simpa using hχ.add_left 0 0 x)
 
-lemma conj_apply [hχ : IsDualFamily B₀ χ] (i : I) (x : B) :
+lemma conj_apply (i : I) (x : B) :
     starRingEnd ℂ (χ i x) = χ (-i) x := by
   rw [← RCLike.inv_eq_conj (hχ.norm_eq_one i x), inv_eq_of_mul_eq_one_left]
   simp [← hχ.add_left, hχ.zero_apply]
 
 /-- The product of a character of a dual family with a continuous `B₀`-periodic function is again
 continuous and `B₀`-periodic. -/
-lemma isContPeriodic_mul [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ F) (i : I) :
+lemma isContPeriodic_mul (hF : IsContPeriodic B₀ F) (i : I) :
     IsContPeriodic B₀ fun x : B ↦ χ i x * F x := by
   obtain ⟨hχ_cont, hχ_period⟩ := hχ.periodic i
   obtain ⟨hF_cont, hF_period⟩ := hF
@@ -128,8 +142,7 @@ lemma isContPeriodic_mul [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ 
 
 /-- The characters of a dual family separate the points of `B ⧸ B₀` (evaluated at the chosen
 representatives `p.out`, `q.out`). -/
-lemma eq_of_forall_apply_out_eq [hχ : IsDualFamily B₀ χ] {p q : B ⧸ B₀}
-    (hpq : ∀ i : I, χ i p.out = χ i q.out) : p = q := by
+lemma eq_of_forall_apply_out_eq {p q : B ⧸ B₀} (hpq : ∀ i : I, χ i p.out = χ i q.out) : p = q := by
   refine p.out_equiv_out.1 (leftRel_apply.2 (hχ.mem_of_forall_eq_one _ fun i ↦ ?_))
   apply mul_left_cancel₀ (hχ.apply_ne_zero i p.out)
   rw [← hχ.add_right, add_neg_cancel_left, mul_one, hpq]
@@ -140,22 +153,20 @@ variable [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)]
 
 /-- Orthogonality: for a dual family `χ` of characters of `B` modulo `B₀`, the mean of `χ i` over
 `B ⧸ B₀` is `1` if `i = 0` and `0` otherwise. -/
-lemma quotMean_eq_ite [hχ : IsDualFamily B₀ χ] [DecidableEq I] (i : I) :
+lemma quotMean_eq_ite [DecidableEq I] (i : I) :
     quotMean B₀ (χ i) = if i = 0 then 1 else 0 := by
   split_ifs with hi
   · simp [hi, quotMean, hχ.zero_apply]
-  · -- The mean `m` satisfies `m * χ i a = m` for all `a`, and `χ i` is not trivial.
-    have h_translate (a : B) : quotMean B₀ (χ i) * χ i a = quotMean B₀ (χ i) := by
-      simpa [hχ.add_right, quotMean, integral_mul_const] using
-        quotMean_translate (hχ.periodic i) a
-    by_contra h_ne
-    exact hi (hχ.eq_zero_of_forall_eq_one i fun a ↦ (mul_eq_left₀ h_ne).1 (h_translate a))
+  · by_contra h_ne
+    refine hi (hχ.eq_zero_of_forall_eq_one i fun a ↦ ?_)
+    exact eq_of_quotMean_ne_zero (hχ.periodic i) h_ne a fun x ↦ by
+      rw [one_mul, hχ.add_right, mul_comm (χ i a)]
 
 /-- Let `χ` be a dual family of characters of `B` modulo `B₀` (characters `χ i` trivial on `B₀`,
 with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`). For a countable type `ι`, a map
 `ξ : ι → I` that vanishes exactly on `S`, and summable coefficients `c`, the mean over `B ⧸ B₀` of
 `x ↦ ∑' i, χ (ξ i) x * c i` is the sum of `c` over `S`. -/
-lemma tsum_coeff_eq_quotMean [hχ : IsDualFamily B₀ χ] {ι : Type*} {c : ι → ℂ} [Countable ι]
+lemma tsum_coeff_eq_quotMean {ι : Type*} {c : ι → ℂ} [Countable ι]
     (ξ : ι → I) {S : Set ι} (hS : ∀ i : ι, ξ i = 0 ↔ i ∈ S) (hc : Summable c) :
     ∑' i : S, c i = quotMean B₀ fun x : B ↦ ∑' i : ι, χ (ξ i) x * c i := by
   classical
@@ -172,15 +183,15 @@ lemma tsum_coeff_eq_quotMean [hχ : IsDualFamily B₀ χ] {ι : Type*} {c : ι �
 /-- Let `χ` be a dual family of characters of `B` modulo `B₀` and `F` continuous and `B₀`-periodic.
 Translating `F` by `a` divides its Fourier coefficient (the mean of `χ i * F` over `B ⧸ B₀`) by
 `χ i a`. -/
-lemma mul_quotMean_translate [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ F) (i : I) (a : B) :
+lemma mul_quotMean_translate (hF : IsContPeriodic B₀ F) (i : I) (a : B) :
     χ i a * quotMean B₀ (fun x : B ↦ χ i x * F (x + a)) = quotMean B₀ fun x : B ↦ χ i x * F x := by
   rw [← quotMean_translate (isContPeriodic_mul hF i) a, ← quotMean_const_mul]
   simp only [hχ.add_right, mul_assoc, mul_left_comm (χ i a)]
 
 /-- For a dual family `χ` of characters of `B` modulo `B₀` on a compact quotient, the span
 of the `L²` images of `c` is dense in `Lp ℂ 2 (.addHaarMeasure ⊤)`. -/
-private lemma dense_toLp_span_char [hχ : IsDualFamily B₀ χ]
-    (c : AddChar I C(B ⧸ B₀, ℂ)) (c_apply : ∀ i q, c i q = χ (-i) q.out) :
+private lemma dense_toLp_span_char (c : AddChar I C(B ⧸ B₀, ℂ))
+    (c_apply : ∀ i q, c i q = χ (-i) q.out) :
     ⊤ ≤ (span ℂ (range (toLp 2 (Measure.addHaarMeasure ⊤) ℂ ∘ c))).topologicalClosure := by
   classical
   have h_dense : Dense (span ℂ (range c) : Set C(B ⧸ B₀, ℂ)) := by
@@ -195,16 +206,15 @@ private lemma dense_toLp_span_char [hχ : IsDualFamily B₀ χ]
       (by simpa using fun i ↦ ⟨-i, star_c i⟩) (by simpa using h_separates)
   let μ : Measure (B ⧸ B₀) := .addHaarMeasure ⊤
   let toL2 : C(B ⧸ B₀, ℂ) →L[ℂ] Lp ℂ 2 μ := toLp 2 μ ℂ
-  -- The span of the image of `c` is the image of its dense span.
-  rw [top_le_iff, ← dense_iff_topologicalClosure_eq_top, range_comp, ← toL2.coe_coe,
-    span_image, map_coe]
-  exact (toLp_denseRange ℂ μ ℂ (by simp)).dense_image toL2.continuous h_dense
+  rw [top_le_iff, ← dense_iff_topologicalClosure_eq_top]
+  exact (toLp_denseRange ℂ μ ℂ (by simp)).dense_span_range_comp
+    (f := toL2.toLinearMap) toL2.continuous h_dense
 
 /-- Fourier inversion for a dual family `χ` of characters of `B` modulo `B₀` (characters `χ i`
 trivial on `B₀`, with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`): if `F` is
 continuous and `B₀`-periodic and its Fourier coefficients `a i` (the means of `χ i * F` over
 `B ⧸ B₀`) are summable, then the series `∑' i, χ (-i) x * a i` has sum `F x` for every `x`. -/
-lemma fourier_inversion [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ F) {a : I → ℂ}
+lemma fourier_inversion (hF : IsContPeriodic B₀ F) {a : I → ℂ}
     (ha : Summable a) (h_coef : ∀ i : I, a i = quotMean B₀ fun y : B ↦ χ i y * F y) (x : B) :
     HasSum (fun i : I ↦ χ (-i) x * a i) (F x) := by
   classical
@@ -244,23 +254,17 @@ lemma fourier_inversion [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ F
 `B₀`-periodic. Suppose that the Fourier coefficient of `F` at `i` (the mean of `χ i * F` over
 `B ⧸ B₀`) is zero whenever `χ i` respects the quasi-periods of `F` (that is, `χ i a = c` whenever
 `c * F (x + a) = F x` for all `x`). Then `F = 0`. -/
-lemma eq_zero_of_quotMean_mul_eq_zero [hχ : IsDualFamily B₀ χ] (hF : IsContPeriodic B₀ F)
+lemma eq_zero_of_quotMean_mul_eq_zero (hF : IsContPeriodic B₀ F)
     (h_mean : ∀ i : I, RespectsQuasiPeriods (χ i) F → quotMean B₀ (fun y : B ↦ χ i y * F y) = 0)
     (x : B) : F x = 0 := by
   -- Every Fourier coefficient of `F` vanishes, so `F = 0` by `fourier_inversion`.
   have h_coef (i : I) : 0 = quotMean B₀ fun y ↦ χ i y * F y := by
-    -- If the coefficient `m` is nonzero then `χ i` respects each quasi-period `(a, c)` of `F`,
-    -- since `χ i a * m = c * m`.
     by_contra h_ne
-    suffices h_respects : RespectsQuasiPeriods (χ i) F from h_ne (h_mean i h_respects).symm
+    refine h_ne (h_mean i ?_).symm
     intro a c h_period
-    apply mul_right_cancel₀ (Ne.symm h_ne)
-    calc χ i a * quotMean B₀ (fun y ↦ χ i y * F y)
-      _ = χ i a * quotMean B₀ (fun y ↦ c * (χ i y * F (y + a))) := by
-        simp only [mul_left_comm c, h_period]
-      _ = c * (χ i a * quotMean B₀ fun y ↦ χ i y * F (y + a)) := by
-        rw [quotMean_const_mul, mul_left_comm]
-      _ = c * quotMean B₀ fun y ↦ χ i y * F y := by rw [mul_quotMean_translate hF]
+    refine eq_of_quotMean_ne_zero (isContPeriodic_mul hF i) (Ne.symm h_ne) a fun y ↦ ?_
+    rw [hχ.add_right, ← h_period y]
+    ac_rfl
   -- So the inversion series of `F` at `x` is the zero series.
   simpa using (fourier_inversion hF summable_zero h_coef x).tsum_eq.symm
 
@@ -313,9 +317,14 @@ universe u
 variable {V : Type u} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
+section CompactSupport
+
+variable {K : Set V} (hK : IsCompact K)
+include hK
+
 /-- If `f` vanishes off a compact set `K` and is bounded there by `B`, its Fourier transform
 has norm at most `B` times the volume of `K` at every point. -/
-lemma New.norm_fourier_le_of_forall_notMem_eq_zero {K : Set V} (hK : IsCompact K) {f : V → ℂ}
+lemma New.norm_fourier_le_of_forall_notMem_eq_zero {f : V → ℂ}
     {B : ℝ} (h_zero : ∀ x ∉ K, f x = 0) (h_bound : ∀ x ∈ K, ‖f x‖ ≤ B) (b : V) :
     ‖𝓕 f b‖ ≤ B * volume.real K := by
   rw [fourier_eq, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K)
@@ -323,18 +332,60 @@ lemma New.norm_fourier_le_of_forall_notMem_eq_zero {K : Set V} (hK : IsCompact K
   exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun x hx ↦ by
     simpa using h_bound x hx
 
-/-- Let `c` and `q` be smooth functions of a parameter `s : T` and a point `x` in a
-finite-dimensional real inner product space `V`. Suppose `c (s, x) = 0` for `x` off the compact
-set `K`. For each `M` there is a `C` such that, for
-`‖s‖ ≤ 1`, `‖a‖ ≤ 1`, `a ≠ 0` and every bound `D` of `‖exp (q (s, ·) / a)‖` on `K`, the Fourier
+/-- One integration by parts in the direction `v = ‖b‖⁻¹ • b`: for smooth `c, q : V → ℂ` with `c`
+vanishing off a compact set `K`, and any `a : ℂ`, `‖a‖ * (1 + ‖b‖)` times the norm of the Fourier
+transform of `c * exp (q / a)` at `b` is at most the norm of the Fourier transform of
+`(a * (I * c + ∂_v c) + c * ∂_v q) * exp (q / a)` at `b`. -/
+private lemma New.mul_norm_fourier_le_of_contDiff {c q : V → ℂ}
+    (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q) (h_zero : ∀ x : V, x ∉ K → c x = 0)
+    (b : V) {a : ℂ} :
+    ‖a‖ * (1 + ‖b‖) * ‖𝓕 (fun x : V ↦ c x * Complex.exp (q x / a)) b‖ ≤
+      ‖𝓕 (fun x : V ↦ (a * (I * c x + fderiv ℝ c x (‖b‖⁻¹ • b)) +
+        c x * fderiv ℝ q x (‖b‖⁻¹ • b)) * Complex.exp (q x / a)) b‖ := by
+  rcases eq_or_ne a 0 with rfl | _
+  · simp
+  let v : V := ‖b‖⁻¹ • b
+  let F : 𝓢(V, ℂ) := HasCompactSupport.toSchwartzMap
+    (f := fun x ↦ c x * (q x / a).exp)
+    (.intro hK fun x hx ↦ by simp [h_zero x hx]) (by fun_prop)
+  -- With `F = c · exp (q / a)` one has
+  -- `a • (I • F + ∂_{v} F) = (a * (I * c + ∂_{v} c) + c * ∂_{v} q) · exp (q / a)`.
+  have h_parts (x : V) :
+      (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
+        (a • (I • F + ∂_{v} F)) x := by
+    have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
+    have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
+    have h_leibniz : ∂_{v} F x = fderiv ℝ c x v * (q x / a).exp +
+        c x * ((q x / a).exp * (fderiv ℝ q x v / a)) :=
+      fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
+    change _ = a * (I * (c x * (q x / a).exp) + ∂_{v} F x)
+    simp only [h_leibniz]
+    field
+  -- On the Fourier side the operator is multiplication by `a * (I + 2 π I ⟪b, v⟫)`.
+  have h_fourier :
+      𝓕 (a • (I • F + ∂_{v} F)) b = a * (I + 2 * π * I * inner ℝ b v) * 𝓕 F b := by
+    simp (disch := fun_prop) [fourier_lineDerivOp_eq, add_mul, mul_add, mul_assoc]
+  have h_factor : 1 + ‖b‖ ≤ ‖(I + 2 * π * I * inner ℝ b v : ℂ)‖ :=
+    one_add_norm_le_norm_I_add_inner b
+  rw [show (fun x : V ↦ c x * (q x / a).exp) = F from rfl, funext h_parts,
+    ← fourier_coe, ← fourier_coe]
+  grw [h_fourier, norm_mul, norm_mul, ← h_factor]
+
+end CompactSupport
+
+/-- Let `T` be a proper real normed space and `V` a finite-dimensional real inner product space.
+Let `c` and `q` be smooth functions on `T × V`, with `c (s, x) = 0` for `x` off the compact set `K`.
+For each `M` there is a `C` such that, for
+`‖s‖ ≤ 1`, `‖a‖ ≤ 1` and every bound `D` of `‖exp (q (s, ·) / a)‖` on `K`, the Fourier
 transform of `c (s, ·) * exp (q (s, ·) / a)` at any `b`, times `(‖a‖ * (1 + ‖b‖)) ^ M`, has norm at
-most `C * D`. Proof: induction on `M`, for all parameter spaces `T`. One integration by parts in the
-direction `v` of `b` gives a function of the same kind, with `v` and `a` as further parameters. -/
+most `C * D`. Proof: induction on `M`, for all such parameter spaces `T`. One integration by
+parts in the direction `v` of `b` gives a function of the same kind, with `v` and `a` as further
+parameters. -/
 lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
     [NormedSpace ℝ T] [ProperSpace T] {K : Set V} (hK : IsCompact K) (M : ℕ)
     {c q : T × V → ℂ} (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q)
     (h_zero : ∀ (s : T) (x : V), x ∉ K → c (s, x) = 0) :
-    ∃ C : ℝ, ∀ (b : V) (s : T) (a : ℂ) (D : ℝ), ‖s‖ ≤ 1 → ‖a‖ ≤ 1 → a ≠ 0 →
+    ∃ C : ℝ, ∀ (b : V) (s : T) (a : ℂ) (D : ℝ), ‖s‖ ≤ 1 → ‖a‖ ≤ 1 →
       (∀ x ∈ K, ‖Complex.exp (q (s, x) / a)‖ ≤ D) →
       (‖a‖ * (1 + ‖b‖)) ^ M *
         ‖𝓕 (fun x : V ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖ ≤ C * D := by
@@ -343,13 +394,13 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
     -- Bound the integral by the supremum of the integrand times the volume of `K`.
     obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ p ∈ Metric.closedBall (0 : T) 1 ×ˢ K, ‖c p‖ ≤ B :=
       ((isCompact_closedBall 0 1).prod hK).exists_bound_of_continuousOn hc.continuous.continuousOn
-    refine ⟨B * volume.real K, fun b s a D hs ha_le ha_ne hD ↦ ?_⟩
+    refine ⟨B * volume.real K, fun b s a D hs ha_le hD ↦ ?_⟩
     simpa [mul_right_comm] using norm_fourier_le_of_forall_notMem_eq_zero hK
       (fun x hx ↦ by simp [h_zero s x hx])
       (fun x hx ↦ norm_mul_le_of_le (hB (s, x) ⟨mem_closedBall_zero_iff.2 hs, hx⟩) (hD x hx)) b
   | succ M ih =>
-    -- With `F = c · exp (q / a)` one has `a • (I • F + ∂_{v} F) = c' · exp (q / a)`; the new
-    -- amplitude `c'` is smooth in `x` and in the parameters `(s, v, a)`, and vanishes off `K`.
+    -- The new amplitude `c'` after one integration by parts is smooth in `x` and in the parameters
+    -- `(s, v, a)`, and vanishes off `K`.
     let c' : (T × V × ℂ) × V → ℂ := fun ((s, v, a), x) ↦
       a * (I * c (s, x) + fderiv ℝ (fun y ↦ c (s, y)) x v) +
         c (s, x) * fderiv ℝ (fun y ↦ q (s, y)) x v
@@ -360,35 +411,20 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
       simp [c', h_near.fderiv_eq, h_zero s x hx]
     obtain ⟨C, hC⟩ :=
       ih (c := c') (q := fun ((s, _), x) ↦ q (s, x)) (by fun_prop) (by fun_prop) h_supp
-    refine ⟨C, fun b s a D hs ha_le ha_ne hD ↦ ?_⟩
+    refine ⟨C, fun b s a D hs ha_le hD ↦ ?_⟩
     let v : V := ‖b‖⁻¹ • b
-    let F : 𝓢(V, ℂ) := HasCompactSupport.toSchwartzMap
-      (f := fun x ↦ c (s, x) * (q (s, x) / a).exp)
-      (.intro hK fun x hx ↦ by simp [h_zero s x hx]) (by fun_prop)
-    have h_parts (x : V) :
-        c' ((s, v, a), x) * (q (s, x) / a).exp = (a • (I • F + ∂_{v} F)) x := by
-      have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
-      have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
-      have h_leibniz : ∂_{v} F x = fderiv ℝ (fun y ↦ c (s, y)) x v * (q (s, x) / a).exp +
-          c (s, x) * ((q (s, x) / a).exp * (fderiv ℝ (fun y ↦ q (s, y)) x v / a)) :=
-        fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
-      change _ = a * (I * (c (s, x) * (q (s, x) / a).exp) + ∂_{v} F x)
-      simp only [h_leibniz, c']
-      field
-    -- On the Fourier side the operator is multiplication by `a * (I + 2 π I ⟪b, v⟫)`.
-    have h_fourier :
-        𝓕 (a • (I • F + ∂_{v} F)) b = a * (I + 2 * π * I * inner ℝ b v) * 𝓕 F b := by
-      simp (disch := fun_prop) [fourier_lineDerivOp_eq, add_mul, mul_add, mul_assoc]
-    have h_factor : 1 + ‖b‖ ≤ ‖(I + 2 * π * I * inner ℝ b v : ℂ)‖ :=
-      one_add_norm_le_norm_I_add_inner b
-    -- So one factor `‖a‖ * (1 + ‖b‖)` is absorbed, and the induction hypothesis applies to `c'`.
-    calc (‖a‖ * (1 + ‖b‖)) ^ (M + 1) * ‖𝓕 F b‖
-      _ ≤ (‖a‖ * (1 + ‖b‖)) ^ M * ‖𝓕 (a • (I • F + ∂_{v} F)) b‖ := by
-        grw [h_fourier, norm_mul, norm_mul, ← h_factor, pow_succ, mul_assoc]
-      _ ≤ C * D := by
-        have h_param : ‖(s, v, a)‖ ≤ 1 := by
-          simp [Prod.norm_def, hs, ha_le, v, norm_smul, inv_mul_le_one]
-        rw [fourier_coe, ← funext h_parts]
-        exact hC b (s, v, a) a D h_param ha_le ha_ne hD
+    -- Absorb one factor `‖a‖ * (1 + ‖b‖)` by integration by parts, then apply `ih` to `c'`.
+    have h_param : ‖(s, v, a)‖ ≤ 1 := by
+      simp [Prod.norm_def, hs, ha_le, v, norm_smul, inv_mul_le_one]
+    calc (‖a‖ * (1 + ‖b‖)) ^ (M + 1) *
+          ‖𝓕 (fun x : V ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖
+      _ = (‖a‖ * (1 + ‖b‖)) ^ M *
+          (‖a‖ * (1 + ‖b‖) * ‖𝓕 (fun x : V ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖) := by
+        rw [pow_succ, mul_assoc]
+      _ ≤ (‖a‖ * (1 + ‖b‖)) ^ M *
+          ‖𝓕 (fun x : V ↦ c' ((s, v, a), x) * Complex.exp (q (s, x) / a)) b‖ := by
+        gcongr
+        exact mul_norm_fourier_le_of_contDiff hK (by fun_prop) (by fun_prop) (h_zero s) b
+      _ ≤ C * D := hC b (s, v, a) a D h_param ha_le hD
 
 end NonstationaryPhase

@@ -2,6 +2,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Instances.Matrix
+import TauCeti.MeasureTheory.Group.Measure
 public import Lib.Weil.Periods.Equivariant
 import Lib.Weil.Periods.BesselIntegral
 
@@ -26,32 +27,6 @@ Notions used in the statements:
 open MeasureTheory Measure
 
 noncomputable section
-
-/-- If the product `μ × η` of two nonzero σ-finite measures on groups `A` and `B` is right
-invariant, then both factors are right invariant. -/
-lemma New.isMulRightInvariant_of_prod {A B : Type*} [Group A] [MeasurableSpace A] [MeasurableMul A]
-    [Group B] [MeasurableSpace B] [MeasurableMul B] {μ : Measure A} {η : Measure B}
-    [SigmaFinite μ] [SigmaFinite η] [NeZero μ] [NeZero η]
-    (h_prod : (μ.prod η).IsMulRightInvariant) :
-    μ.IsMulRightInvariant ∧ η.IsMulRightInvariant := by
-  have h_map (a : A) (b : B) :
-      (μ.map (· * a)).prod (η.map (· * b)) = μ.prod η :=
-    (map_prod_map μ η (measurable_mul_const a) (measurable_mul_const b)).trans
-      (h_prod.map_mul_right_eq_self (a, b))
-  -- Test rectangles whose other factor has finite positive measure, and cancel that factor.
-  obtain ⟨U, -, -, hU_pos, hU_fin⟩ := μ.exists_subset_measure_lt_top MeasurableSet.univ
-    (measure_univ_pos.2 (NeZero.ne μ))
-  obtain ⟨V, -, -, hV_pos, hV_fin⟩ := η.exists_subset_measure_lt_top MeasurableSet.univ
-    (measure_univ_pos.2 (NeZero.ne η))
-  constructor
-  · refine ⟨fun a ↦ Measure.ext fun S _ ↦ ?_⟩
-    refine (ENNReal.mul_left_inj hV_pos.ne' hV_fin.ne).1 ?_
-    simpa only [mul_one, map_id', prod_prod] using
-      congrArg (fun ρ : Measure (A × B) ↦ ρ (S ×ˢ V)) (h_map a 1)
-  · refine ⟨fun b ↦ Measure.ext fun T _ ↦ ?_⟩
-    refine (ENNReal.mul_right_inj hU_pos.ne' hU_fin.ne).1 ?_
-    simpa only [mul_one, map_id', prod_prod] using
-      congrArg (fun ρ : Measure (A × B) ↦ ρ (U ×ˢ T)) (h_map 1 b)
 
 namespace New.Grading
 
@@ -117,7 +92,13 @@ theorem isMulRightInvariant_haar_besselReal [Fintype X] :
     rw [← h_emb.comap_map (haar.prod haar), h_mp.map_eq]
     exact IsMulRightInvariant.comap (c • haar)
       (f := Y.besselProdEquiv.toMulEquiv.toMonoidHom) h_emb
-  exact (isMulRightInvariant_of_prod h_prod).1
+  obtain ⟨U, -, -, hU_pos, hU_fin⟩ := (haar : Measure Y.besselReal).exists_subset_measure_lt_top
+    MeasurableSet.univ (measure_univ_pos.2 (NeZero.ne _))
+  obtain ⟨V, -, -, hV_pos, hV_fin⟩ := (haar : Measure Y.besselFin).exists_subset_measure_lt_top
+    MeasurableSet.univ (measure_univ_pos.2 (NeZero.ne _))
+  exact ((isMulRightInvariant_prod_iff (fun a ↦ (measurable_mul_const a).aemeasurable)
+    (fun b ↦ (measurable_mul_const b).aemeasurable)
+    ⟨U, hU_pos.ne', hU_fin.ne⟩ ⟨V, hV_pos.ne', hV_fin.ne⟩).mp h_prod).1
 
 /-- Let `K` be a level and `J = R(𝔸_fin) ∩ K`. There is a constant `c ≠ 0`, the volume of `J`
 for compatible Haar measures, with this property. Let `t₀` be a point of `R(𝔸_fin)`, and let `f`

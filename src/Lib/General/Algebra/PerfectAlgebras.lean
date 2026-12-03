@@ -50,9 +50,9 @@ section LaurentConstant
 
 open Polynomial LaurentPolynomial
 
-/-- `H⁰(ℙ¹, 𝒪) = k`: if `P(T) = Q(T⁻¹)` as Laurent polynomials over the commutative ring `k`, then
-`P` and `Q` are the same constant. -/
-lemma New.Variety.eq_C_of_toLaurent_eq {k : Type} [CommRing k] (P Q : k[X])
+/-- `H⁰(ℙ¹, 𝒪) = k`: if `P(T) = Q(T⁻¹)` as Laurent polynomials over the commutative semiring `k`,
+then `P` and `Q` are the same constant. -/
+lemma New.Variety.eq_C_of_toLaurent_eq {k : Type} [CommSemiring k] (P Q : k[X])
     (hPQ : P.toLaurent = invert Q.toLaurent) :
     ∃ c : k, P = Polynomial.C c ∧ Q = Polynomial.C c := by
   -- `trunc` cuts off the negative powers of `T`: it returns `P` on the left side, and of the right
@@ -160,14 +160,19 @@ lemma surjective_toLaurent_add_invert :
 
 /-! ### Algebras over a ring with p = 0: colimits and perfection -/
 
+section CharPBase
+
+variable (hp : (p : S) = 0)
+include hp
+
 omit [ThePrime p] in
-/-- If `p = 0` in `S`, then `p = 0` in every commutative `S`-algebra `B`. -/
-lemma natCast_eq_zero_of_algebra (hp : (p : S) = 0) (B : Type) [CommRing B] [Algebra S B] :
+/-- If `p = 0` in `S`, then `p = 0` in every `S`-algebra `B`. -/
+lemma natCast_eq_zero_of_algebra (B : Type) [Semiring B] [Algebra S B] :
     (p : B) = 0 := by
   rw [← map_natCast (algebraMap S B), hp, map_zero]
 
 /-- If p = 0 in S, a wide pushout (indexed by any type J) of perfect S-algebras is perfect. -/
-lemma PerfectAlg.isClosedUnderColimitsOfShape_widePushoutShape (hp : (p : S) = 0) (J : Type*) :
+lemma PerfectAlg.isClosedUnderColimitsOfShape_widePushoutShape (J : Type*) :
     IsClosedUnderColimitsOfShape (fun A : CommAlg S ↦ PerfectRing A p) (WidePushoutShape J) := by
   -- Frobenius is a natural endomorphism `τ` of the forgetful functor to rings, invertible on the
   -- diagram. The functor preserves connected colimits, so `τ` is invertible at the colimit too.
@@ -189,7 +194,7 @@ lemma PerfectAlg.isClosedUnderColimitsOfShape_widePushoutShape (hp : (p : S) = 0
 `S`-algebra map `φ` from `B` to a perfect `S`-algebra with `φ t = 0` factors as `ψ ∘ e`; (b)
 `e r = e s` implies `t ∣ r^{p^n} − s^{p^n}` for some `n`; (c) `e t = 0`; (d) every `y` in `c` has
 some power `y^{p^n}` in the image of `e`. -/
-lemma exists_perfection_quotient (hp : (p : S) = 0) (B : Type) [CommRing B] [Algebra S B] (t : B) :
+lemma exists_perfection_quotient (B : Type) [CommRing B] [Algebra S B] (t : B) :
     ∃ (c : PerfectAlg p S) (e : B →ₐ[S] c.obj),
       (∀ {d : PerfectAlg p S} (φ : B →ₐ[S] d.obj), φ t = 0 →
         ∃ ψ : c.obj →ₐ[S] d.obj, ψ.comp e = φ) ∧
@@ -223,7 +228,7 @@ lemma exists_perfection_quotient (hp : (p : S) = 0) (B : Type) [CommRing B] [Alg
     exact ⟨n, r, (ColimitPerfection.mk_pow_pow n _).symm⟩
 
 /-- If p = 0 in the reduced ring S and every element is a p-th power, then S is perfect. -/
-lemma perfectRing_of_pow_surjective (hp : (p : S) = 0) [IsReduced S]
+lemma perfectRing_of_pow_surjective [IsReduced S]
     (h_surj : Surjective fun x : S ↦ x ^ p) : PerfectRing S p := by
   -- Frobenius is a ring homomorphism, and its kernel consists of nilpotent elements.
   have h_inj : Injective (frobPow hp 1) := (injective_iff_map_eq_zero _).2 (by simp [ne])
@@ -233,7 +238,7 @@ lemma perfectRing_of_pow_surjective (hp : (p : S) = 0) [IsReduced S]
 
 /-- If `p = 0` in the perfect ring `S`, the tensor product of two perfect `S`-algebras is
 perfect. -/
-lemma perfectRing_tensor (hp : (p : S) = 0) [PerfectRing S p] (B D : PerfectAlg p S) :
+lemma perfectRing_tensor [PerfectRing S p] (B D : PerfectAlg p S) :
     PerfectRing (B.obj ⊗[S] D.obj) p := by
   -- The tensor product is the pushout of `B` and `D` over `S`, and all three rings are perfect.
   have h_pushout :=
@@ -248,7 +253,7 @@ lemma perfectRing_tensor (hp : (p : S) = 0) [PerfectRing S p] (B D : PerfectAlg 
 /-- Let S be perfect with p = 0 and i a map from a perfect S-algebra B to an S-algebra A. Suppose
 that for every field k and every map a : B → k some injective map η from k to a perfect S-algebra
 makes η ∘ a factor through i. Then i is injective after tensoring with any perfect S-algebra. -/
-lemma injective_rTensor_of_field_maps_factor (hp : (p : S) = 0) [PerfectRing S p]
+lemma injective_rTensor_of_field_maps_factor [PerfectRing S p]
     (B : PerfectAlg p S) {A : Type} [CommRing A] [Algebra S A] (i : B.obj →ₐ[S] A)
     (h_factor : ∀ (k : Type) [Field k] [Algebra S k] (a : B.obj →ₐ[S] k),
       ∃ (K : PerfectAlg p S) (η : k →ₐ[S] K.obj) (ψ : A →ₐ[S] K.obj),
@@ -269,6 +274,8 @@ lemma injective_rTensor_of_field_maps_factor (hp : (p : S) = 0) [PerfectRing S p
       simp [hb, ← map_mul]
     | add u v hu hv => simp [hu, hv]
   simpa [φ] using show φ x = 0 from h_inj (by simp [factor, hx])
+
+end CharPBase
 
 /-- The relation f = g T in terms of T⁻¹: (g - f T⁻¹) = -(f - g T) T⁻¹. -/
 lemma invert_toLaurent_C_sub_C_mul_X {R : Type} [CommRing R] (f g : R) :

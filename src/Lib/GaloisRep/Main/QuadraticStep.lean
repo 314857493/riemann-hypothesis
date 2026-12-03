@@ -2,8 +2,9 @@ module
 
 import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 import Mathlib.NumberTheory.LSeries.PrimesInAP
-import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.Data.ZMod.IntUnitsPower
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 public import Lib.ClassField.Grunwald
 import Lib.Adelic.Reduction.FirstMinimumShortBases
 import Lib.ClassField.Global.CMSplittingCharacters
@@ -62,6 +63,39 @@ lemma eventually_notMem_star_notMem (ℓ : ℕ) [NeZero ℓ] (S : Finset (FinPla
     (finite_natCast_mem (K := E) ℓ).eventually_cofinite_notMem] with w h h_star h_ℓ
   exact ⟨h, by simpa using h_star, h_ℓ⟩
 
+omit [IsCMField E] [HasQuadSubfield d E] in
+/-- Let `E` be a number field containing a primitive `m`-th root of unity `ζ`,
+let `p` be a prime, and let `S` be a finite set of finite places of `E` containing every place
+whose prime ideal contains `p`. If `#S * λ(m) < φ(m)`, where `λ = ArithmeticFunction.carmichael`
+and `φ = Nat.totient`, then `p ∣ m`. -/
+private lemma dvd_of_card_mul_carmichael_lt_totient {m p : ℕ} [Fact p.Prime] {ζ : E}
+    (hζ : IsPrimitiveRoot ζ m) {S : Finset (FinPlace E)}
+    (hS : ∀ v : FinPlace E, (p : 𝓞 E) ∈ v.asIdeal → v ∈ S)
+    (hk : #S * ArithmeticFunction.carmichael m < m.totient) : p ∣ m := by
+  have : NeZero m := ⟨by rintro rfl; simp at hk⟩
+  classical
+  -- If `p` does not divide `m`, each prime of `ℚ(ζ_m)` above `p` has residue degree at most the
+  -- Carmichael exponent `λ(m)`, giving `φ(m) ≤ #S * λ(m)`.
+  by_contra h_not
+  have hp : p.Prime := Fact.out
+  obtain ⟨K, _⟩ : ∃ K : IntermediateField ℚ E, IsCyclotomicExtension {m} ℚ K :=
+    ⟨_, hζ.intermediateField_adjoin_isCyclotomicExtension _⟩
+  obtain ⟨x, hx⟩ := ZMod.isUnit_prime_of_not_dvd hp h_not
+  have h_order : orderOf (p : ZMod m) ≤ ArithmeticFunction.carmichael m := by
+    rw [← hx, orderOf_units, ArithmeticFunction.carmichael_eq_exponent']
+    exact Monoid.orderOf_le_exponent Monoid.ExponentExists.of_finite x
+  have h_sum : m.totient =
+      ((span {(p : ℤ)}).primesOver (𝓞 K)).ncard * orderOf (p : ZMod m) :=
+    (TauCeti.NumberField.ncard_primesOver_mul_orderOf_eq_totient (K := K) p h_not).symm
+  grw [h_sum, h_order,
+    ncard_le_ncard (t := ↑(S.image fun v ↦ (v.below K).asIdeal)) ?_,
+    ncard_coe_finset, card_image_le] at hk
+  · exact hk.false
+  · rintro P hP
+    obtain ⟨v, ⟨⟩⟩ := FinPlace.comap_surjective (algebraMap K E)
+      ⟨P, hP.1, ne_bot_of_mem_primesOver (by simpa using hp.ne_zero) hP⟩
+    exact mem_image_of_mem _ (hS v (by simpa using hP.2.over.le))
+
 /-- Let `E` contain a primitive 5040th root of unity and contain `K = ℚ(√−d)`, let `u` be a split
 place of `K` prime to `d` (`New.GaloisRep.IsSplitPrimeToDisc`), and let `a`, `b` be places of `E`.
 Then some place `v` of `E` lies above `u` such that neither `v` nor its conjugate equals `a` or
@@ -70,36 +104,19 @@ lemma IsSplitPrimeToDisc.exists_place_above_ne [U : HasPrimitiveRoot5040 E]
     {u : FinPlace (QuadField d)} (hu : IsSplitPrimeToDisc u) (a b : FinPlace E) :
     ∃ v : FinPlace E, v.below (QuadField d) = u ∧ v ≠ a ∧ star v ≠ a ∧ v ≠ b ∧ star v ≠ b := by
   classical
-  -- If p does not divide m, each prime of ℚ(ζ_m) above p has residue degree at most the
-  -- Carmichael exponent λ(m). At most four such primes would give φ(m) ≤ 4λ(m).
-  -- Both 80 and 63 violate this bound and they are coprime.
-  by_contra h_none
+  -- At most four primes of `E` lie above `u.q`, so `u.q` divides any divisor `m` of `5040` with
+  -- `4 λ(m) < φ(m)`. Both `80` and `63` violate `φ(m) ≤ 4 λ(m)` and they are coprime.
+  by_contra
   obtain ⟨ζ, hζ⟩ := U.exists_primitive_root
   obtain ⟨-, hp, h_over⟩ := hu.isSplit_and_prime_q
   have : Fact u.q.Prime := ⟨hp⟩
-  have h_dvd (m e : ℕ) [NeZero m] (hm : 5040 = e * m)
-      (hk : 4 * ArithmeticFunction.carmichael m < m.totient) : u.q ∣ m := by
-    by_contra h_not
-    obtain ⟨K, hK⟩ : ∃ K : IntermediateField ℚ E, IsCyclotomicExtension {m} ℚ K :=
-      ⟨_, (hζ.pow (by lia) hm).intermediateField_adjoin_isCyclotomicExtension _⟩
-    obtain ⟨x, hx⟩ := ZMod.isUnit_prime_of_not_dvd hp h_not
-    have h_order : orderOf (u.q : ZMod m) ≤ ArithmeticFunction.carmichael m := by
-      rw [← hx, orderOf_units, ArithmeticFunction.carmichael_eq_exponent']
-      exact Monoid.orderOf_le_exponent Monoid.ExponentExists.of_finite x
-    have h_sum : m.totient =
-        ((span {(u.q : ℤ)}).primesOver (𝓞 K)).ncard * orderOf (u.q : ZMod m) := by
-      rw [← finrank m K, ← RingOfIntegers.rank,
-        ← sum_ramification_inertia_eq_finrank (span {(u.q : ℤ)})]
-      simp [ramificationIdx_eq_of_not_dvd _ K _ h_not, inertiaDeg_eq_of_not_dvd _ K _ h_not]
-    grw [h_sum, h_order,
-      ncard_le_ncard (t := ↑(({a, b, star a, star b} : Finset (FinPlace E)).image
-        fun v ↦ (v.below K).asIdeal)) ?_, ncard_coe_finset, card_image_le, card_le_four] at hk
-    · exact hk.false
-    · rintro P hP
-      obtain ⟨v, ⟨⟩⟩ := FinPlace.comap_surjective (algebraMap K E)
-        ⟨P, hP.1, ne_bot_of_mem_primesOver (by simpa using hp.ne_zero) hP⟩
-      exact mem_image_of_mem _ (by
-        grind [=_ below_star, star_star, (h_over (v.below _)).mpr (by simpa using hP.2.over.le)])
+  have hS : ∀ v : FinPlace E, (u.q : 𝓞 E) ∈ v.asIdeal →
+      v ∈ ({a, b, star a, star b} : Finset (FinPlace E)) := fun v hv ↦ by
+    grind [=_ below_star, star_star, (h_over (v.below _)).mpr (by simpa using hv)]
+  have h_dvd (m e : ℕ) (hm : 5040 = e * m)
+      (hk : 4 * ArithmeticFunction.carmichael m < m.totient) : u.q ∣ m :=
+    dvd_of_card_mul_carmichael_lt_totient (hζ.pow (by lia) hm) hS
+      (lt_of_le_of_lt (Nat.mul_le_mul_right _ card_le_four) hk)
   have h80 : 4 * ArithmeticFunction.carmichael 80 < Nat.totient 80 := by
     rw [show 80 = 2 ^ 4 * 5 by decide, ArithmeticFunction.carmichael_mul (by decide),
       ArithmeticFunction.carmichael_two_pow_of_ne_two (by decide),
@@ -128,9 +145,8 @@ lemma exists_norm_uniformiser (E : Type*) [Field E] [NumberField E] [IsCMField E
       P.valuation E ↑(-D : 𝓞 E) = WithZero.exp (-1) := by
   obtain ⟨i, ω, hi_sq, hi_star, hω_trace, hω_norm⟩ :=
     HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
-  obtain ⟨j, b, hb_odd, hRb⟩ := exists_eq_two_pow_mul_odd hR
+  obtain ⟨j, b, _, hRb⟩ := exists_eq_two_pow_mul_odd hR
   let C : ℕ := 1 + b * (2 + 8 * b)
-  have hC_mod_four : C % 4 = 3 := by obtain ⟨t, rfl⟩ := hb_odd; dsimp [C]; ring_nf; omega
   have hC : C.Coprime R := by cases j <;> simp [hRb, C, coprime_mul_iff_right, parity_simps]
   have : NeZero R := ⟨hR⟩
   obtain ⟨q, hq_large, hq, hq_mod⟩ : ∃ q > C * n * absNorm (differentIdeal ℤ (𝓞 E)),
@@ -206,17 +222,12 @@ private lemma sqrtSign_conjGal [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
       _ = _ := by simp
 
 private noncomputable def signToQZ : ℤˣ →* Multiplicative QZ :=
-  (QZ.ofZMod 2).toMultiplicative.comp <|
-    MonoidHom.mk' (fun u : ℤˣ ↦ Multiplicative.ofAdd (if u = 1 then 0 else 1)) fun u v ↦ by
-      rcases Int.units_eq_one_or u with rfl | rfl
-      · simp
-      · rcases Int.units_eq_one_or v with rfl | rfl <;>
-          simp [← ofAdd_add, show (1 : ZMod 2) + 1 = 0 from rfl]
+  (QZ.ofZMod 2).toMultiplicative.comp
+    (AddEquiv.toMultiplicativeRight TauCeti.additiveIntUnitsAddEquiv).toMonoidHom
 
 private lemma signToQZ_eq_one_iff (u : ℤˣ) : signToQZ u = 1 ↔ u = 1 := by
-  rcases Int.units_eq_one_or u with rfl | rfl
-  · simp
-  · simpa [signToQZ] using (QZ.ofZMod_injective (n := 2)).ne (by decide : (1 : ZMod 2) ≠ 0)
+  apply map_eq_one_iff signToQZ
+  exact QZ.ofZMod_injective.comp TauCeti.additiveIntUnitsAddEquiv.injective
 
 /-- The quadratic character `Gal(Ω/E) → ℚ/ℤ` of `E(b)`, composing `sqrtSign` with `ℤˣ ↪ ℚ/ℤ`. -/
 private noncomputable def sqrtChar (hb : b ^ 2 = algebraMap E Ω x) (hb_ne : b ≠ 0) :

@@ -296,8 +296,9 @@ lemma lagrangian_isometrySplitting_comp_eq (L : Lagrangian S) {γ δ : U S.J} {y
   rintro _ ⟨v, rfl⟩
   have h_zero : L.chosenSplitting.kᴴ * S.J * (δ.val.val * P.k) = 0 := by
     -- Cancel the invertible `y` in `γ k = δ k y`.
-    rw [← Matrix.mul_one (_ * (δ.val.val * P.k)), ← y.mul_inv, ← Matrix.mul_assoc,
-      Matrix.mul_assoc _ _ y.val, Matrix.mul_assoc δ.val.val, ← h_frame, h_orth, Matrix.zero_mul]
+    apply Matrix.mul_left_injective_of_inv y.val y⁻¹.val y.mul_inv
+    change _ * y.val = 0 * y.val
+    rw [Matrix.zero_mul, Matrix.mul_assoc, Matrix.mul_assoc δ.val.val, ← h_frame, h_orth]
   have h_dot : L.chosenSplitting.kᴴ *ᵥ S.J *ᵥ
       ((isometrySplitting δ).comp P).k.mulVecLin v = 0 := by
     simpa [Splitting.comp, isometrySplitting, Matrix.mul_assoc]
@@ -325,7 +326,8 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   -- `f = Core.numInfPlaces E`, while only `O(2 ^ (2 f ∑ t i * card p))` Lagrangians have a given
   -- `t`; the geometric series converges as `2 * card p < card m`.
   obtain ⟨Ω, hΩ, normal⟩ := exists_compact_parabolic_normal_form P
-  obtain ⟨N, hN, hN_cover⟩ := IsCovolOneLattice.exists_compact_cover (ratMatrices E p p)
+  obtain ⟨N, hN, hN_cover⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E p p) rfl
   -- The columns of `γ L * k` are orthogonal to `L`.
   choose γ hγ using fun L : Lagrangian S ↦
     exists_isometry_orthogonal P ⟨_, gram_lk _⟩ L.chosenSplitting.gram_kk
@@ -367,9 +369,7 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   -- The unipotent of a rational `b L` moves `P.levi (dyadicDiag (t L), 1) * (δ L)⁻¹` into `K`;
   -- `InK L ρ` says this with `ρ` for `δ L`.
   let diagT (L : Lagrangian S) : GL p (𝔸 E) := dyadicDiag fun i ↦ t L i
-  choose b b_mem using fun L ↦ show ∃ a : Matrix p p E,
-      a.map toAdele + (diagT L).val * ν L * (diagT L).valᴴ ∈ N by
-    simpa [ratMatrices] using hN_cover ((diagT L).val * ν L * (diagT L).valᴴ)
+  choose b b_mem using fun L ↦ hN_cover ((diagT L).val * ν L * (diagT L).valᴴ)
   let InK (L : Lagrangian S) (ρ : U S.J) : Prop :=
     P.radicalElement 0 ((b L).map toAdele) * P.levi (diagT L, 1) * S.ratEmbed ρ⁻¹ ∈ K
   have h_inK (L : Lagrangian S) : InK L (δ L) :=
@@ -747,7 +747,7 @@ lemma New.SiegelWeil.integrable_theta_splitWeil (P : SiegelWeil.CompleteSplittin
     (hm : 2 * card p < card m) (f : 𝒮 (S.hom T)) :
     Integrable (fun h : G E t ↦ θ (S.hom T) (splitWeil S T (1, h) f)) T.quotMeasure := by
   -- It is dominated by `N h * ‖f‖ₑ`: this is `theta_normalisedTorus_le` at `x = 0`.
-  obtain ⟨N, mN, hN, h_theta⟩ := theta_normalisedTorus_le T P hm
+  obtain ⟨N, mN, _, h_theta⟩ := theta_normalisedTorus_le T P hm
   refine ⟨by fun_prop, ?_⟩
   calc ∫⁻ h, ‖θ _ (splitWeil S T (1, h) f)‖ₑ ∂T.quotMeasure ≤ ∫⁻ h, N h * ‖f‖ₑ ∂T.quotMeasure :=
       lintegral_mono fun h ↦ by simpa [normalisedTorus_zero, -theta_apply] using h_theta h 0 f

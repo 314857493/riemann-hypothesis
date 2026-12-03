@@ -3,7 +3,7 @@ module
 public import Aesop.BuiltinRules
 public import Lib.Adelic.Unitary.Defs
 import Lib.Adelic.Adeles.StrongApproximation
-import Lib.General.LinearAlgebra.PartnerAlgebra
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # The Gram matrix of a space is invertible and hermitian; group elements from isometries
@@ -61,6 +61,16 @@ lemma isUnit_stdForm : IsUnit (stdForm E s) := .of_mul_eq_one _ stdForm_mul_self
 
 end
 
+/-- The standard hermitian form `xᴴ x` over the CM field `E` is anisotropic. -/
+lemma eq_zero_of_star_dotProduct_self {E p : Type*} [Field E] [CMType E] [Fintype p] {x : p → E}
+    (hx : star x ⬝ᵥ x = 0) : x = 0 := by
+  -- Any complex embedding `φ` turns the conjugation of `E` into complex conjugation.
+  obtain ⟨φ⟩ : Nonempty (E →+* ℂ) := inferInstance
+  have h_image : star (φ ∘ x) ⬝ᵥ (φ ∘ x) = 0 := by
+    simpa [dotProduct, map_star_complex] using congrArg φ hx
+  open ComplexOrder in
+  exact φ.injective.comp_left (by simpa using dotProduct_star_self_eq_zero.1 h_image)
+
 variable {E : Type*} [Field E] [CMType E] {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
 
 omit [Fintype n] in
@@ -78,6 +88,17 @@ type, commutes with the conjugate transpose of matrices. -/
 lemma conjTranspose_map_toAdele {m k : Type*} (a : Matrix m k E) :
     (a.map toAdele)ᴴ = aᴴ.map toAdele := by
   exact (conjTranspose_map _ fun x ↦ (star_toAdele x).symm).symm
+
+/-- At an infinite place `w`, the adelic pairing `xᴴ (stdForm E s) y` of two rectangular frames
+is the pairing of their components for the sign matrix. -/
+theorem conjTranspose_map_evalInf_mul_signMatrix_mul {E n : Type*} {s : n → ℤˣ} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {p q : Type*} (w : InfinitePlace E)
+    (x : Matrix n p (𝔸 E)) (y : Matrix n q (𝔸 E)) :
+    (x.map (evalInf w))ᴴ * (signMatrix s * y.map (evalInf w)) =
+      (xᴴ * (stdForm E s * y)).map (evalInf w) := by
+  have h_form : (stdForm E s).map (evalInf w) = signMatrix s := by simp [stdForm, signMatrix]
+  have h_star : xᴴ.map (evalInf w) = (x.map (evalInf w))ᴴ := rfl
+  rw [Matrix.map_mul, Matrix.map_mul, h_form, h_star]
 
 namespace Space
 /-- At the infinite place `w` the frame `V.x` carries the form `V.J` to the diagonal matrix of the
@@ -99,12 +120,12 @@ lemma map_J (V : Space E n s) : V.J.map toAdele = V.x⁻¹.valᴴ * stdForm E s 
 @[simp]
 lemma isUnit_J (V : Space E n s) : IsUnit V.J := by
   have h_adelic : IsUnit (toAdele.mapMatrix V.J) := by simp [map_J]
-  exact isUnit_of_mapMatrix toAdele h_adelic
+  exact (Matrix.isUnit_map_iff toAdele _).1 h_adelic
 
 /-- Over the adeles, `V.J⁻¹` is a left inverse to `V.J`. -/
 lemma map_J_inv_mul_map_J (V : Space E n s) : V.J⁻¹.map toAdele * V.J.map toAdele = 1 := by
   have h_det : IsUnit V.J.det := (isUnit_iff_isUnit_det V.J).mp V.isUnit_J
-  simp [← Matrix.map_mul, nonsing_inv_mul V.J h_det]
+  simp [← Matrix.map_mul, nonsing_inv_mul V.J h_det, -map_nonsing_inv]
 
 /-- Over the adeles, `V.J⁻¹` equals `V.x.val * stdForm E s * V.x.valᴴ`, where
 `V.x` is the point of `V`, an invertible adelic matrix. -/

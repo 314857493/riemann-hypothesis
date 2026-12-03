@@ -371,10 +371,15 @@ private lemma principalMinor_mul_blockDiag {ι : Type} [Fintype ι] [DecidableEq
   principalMinor_mul fun _ j k _ hj hk ↦
     .inr (mem_blockDiagAlg.1 hB j k fun h ↦ hj (h.trans hk))
 
+namespace Fock
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {u : USign ε}
+  (hu : (u : Matrix ι ι ℂ) ∈ blockDiagAlg ε)
+include hu
+
 /-- For a block diagonal isometry `u = diag(γ, z)` of the form with signs `ε` (`z` is the block on
 the negative coordinates), the multiplier of the real Weil representation is `det z⁻¹`. -/
-lemma Fock.realMultiplier_of_mem_blockDiagAlg {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
-    {u : USign ε} (hu : (u : Matrix ι ι ℂ) ∈ blockDiagAlg ε) :
+lemma realMultiplier_of_mem_blockDiagAlg :
     realMultiplier u = (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ := by
   -- The multiplier is the negative minor of `u⁻¹`, and minors of block diagonal matrices multiply.
   rw [realMultiplier, ← U.principalMinor_coe_inv]
@@ -384,8 +389,7 @@ lemma Fock.realMultiplier_of_mem_blockDiagAlg {ι : Type} [Fintype ι] [Decidabl
 
 /-- A block diagonal isometry is a unitary matrix, so it preserves the Gaussian `realVac`, which
 depends on `y` only through `star y ⬝ᵥ y`. -/
-lemma Fock.realVac_mulVec_of_mem_blockDiagAlg {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
-    {u : USign ε} (hu : (u : Matrix ι ι ℂ) ∈ blockDiagAlg ε) (y : ι → ℂ) :
+lemma realVac_mulVec_of_mem_blockDiagAlg (y : ι → ℂ) :
     realVac ((u : Matrix ι ι ℂ) *ᵥ y) = realVac y := by
   have h_unitary : (u : Matrix ι ι ℂ)ᴴ * 1 * (u : Matrix ι ι ℂ) = 1 :=
     mem_unitaryGroupOf_iff.1 (Subgroup.mem_subgroupOf.1 (mem_maxCompactU.2 hu))
@@ -398,8 +402,7 @@ vector `polyVector ε P` of a polynomial `P` by `det z⁻¹` times the substitut
 `X i ↦ ∑ j, γ j i • X j` on the positive and `X i ↦ ∑ j, z⁻¹ i j • X j` on the negative variables.
 This is the standard action of the maximal compact subgroup of `U(p, q)` in the Fock model (Folland,
 *Harmonic Analysis in Phase Space*). -/
-lemma Fock.realWeil_polyVector_of_mem_blockDiagAlg {ι : Type} [Fintype ι] [DecidableEq ι]
-    {ε : ι → ℤˣ} {u : USign ε} (hu : (u : Matrix ι ι ℂ) ∈ blockDiagAlg ε) (P : MvPolynomial ι ℂ) :
+lemma realWeil_polyVector_of_mem_blockDiagAlg (P : MvPolynomial ι ℂ) :
     realWeil u (polyVector ε P) =
       (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ •
         polyVector ε (aeval (fun i : ι ↦ ∑ j : ι,
@@ -434,6 +437,8 @@ lemma Fock.realWeil_polyVector_of_mem_blockDiagAlg {ι : Type} [Fintype ι] [Dec
   rw [weilRep_apply_of_vacuum_smul _ _ _ h_gauss, h_delta, Heisenberg.IsVacuum.smul_apply,
     ← realMultiplier_of_mem_blockDiagAlg hu, h_value]
 
+end Fock
+
 /-- The Kronecker product of matrices that are block diagonal for the signs `s'` and `s` is block
 diagonal for the product signs `New.homSigns s s'`. -/
 private lemma kronecker_mem_blockDiagAlg {A : Matrix n' n' ℂ} {B : Matrix n n ℂ}
@@ -444,6 +449,33 @@ private lemma kronecker_mem_blockDiagAlg {A : Matrix n' n' ℂ} {B : Matrix n n 
   · have h_col : s b ≠ s j := fun h_col ↦ h_sign (by simp [pairSign, h_row, h_col])
     simp [mem_blockDiagAlg.1 hB b j h_col]
   · simp [mem_blockDiagAlg.1 hA a i h_row]
+
+/-- For finite index types `n` and `n'` with signs `s` and `s'`, an element `x` of
+`U (signMatrix s)`, and an element `y` of `U (signMatrix s')` that is block diagonal for `s'`, the
+real multiplier of `pairHom s' s (x, y)` is
+`(det x⁻) ^ p' * (det x⁺) ^ q' / ((det y⁻) ^ p * (det y⁺) ^ q)`, where `det x⁺`, `det x⁻` are the
+principal minors of `x` on the `+1` and `-1` signs of `s` (and similarly for `y` and `s'`), and
+`(p, q)`, `(p', q')` are the counts of `+1` and `-1` signs of `s` and `s'`. -/
+private lemma realMultiplier_pairHom (x : U (signMatrix s)) (y : U (signMatrix s'))
+    (hy : (y : Matrix n' n' ℂ) ∈ blockDiagAlg s') :
+    realMultiplier (pairHom s' s (x, y)) =
+      principalMinor x (s · = -1) ^ card {i : n' // s' i = 1} *
+        principalMinor x (s · = 1) ^ card {i : n' // s' i = -1} /
+        (principalMinor y (s' · = -1) ^ card {i : n // s i = 1} *
+          principalMinor y (s' · = 1) ^ card {i : n // s i = -1}) := by
+  -- `realMultiplier` is the negative minor of `(y ⊗ₖ x⁻¹ᵀ)⁻¹`, that of `1 ⊗ₖ xᵀ` divided by that of
+  -- `y ⊗ₖ 1`.
+  have hy_mem : (y : Matrix n' n' ℂ) ⊗ₖ 1 ∈ blockDiagAlg (homSigns s s') :=
+    kronecker_mem_blockDiagAlg hy (one_mem _)
+  have hy_ne : principalMinor ((y : Matrix n' n' ℂ) ⊗ₖ 1) (homSigns s s' · = -1) ≠ 0 := by
+    simpa [pairHom] using U.principalMinor_sign_ne_zero (-1) (pairHom s' s (1, y))
+  rw [realMultiplier, ← U.principalMinor_coe_inv,
+    eq_div_of_mul_eq hy_ne (principalMinor_mul_blockDiag hy_mem _ (-1)).symm]
+  -- Group the rows and the columns by their sign.
+  simp [← map_inv, ← mul_kronecker_mul, principalMinor_kronecker_one, one_kronecker,
+    principalMinor_blockDiagonal, pairHom, pairSign,
+    ← prod_fiberwise' s fun c ↦ principalMinor y (s' · * c = -1),
+    ← prod_fiberwise' s' fun c ↦ principalMinor x (c * s · = -1)]
 
 /-- The maximal compact subgroups act by a substitution and the character of the vacuum. Let `x`,
 `y` be block diagonal for the signs `s`, `s'` of signatures `(p, q)`, `(p', q')`. The scalar
@@ -479,24 +511,12 @@ lemma realPairWeil_polyVector {x : GInf E s} {y : GInf E s'}
     have h_zero : ((y w : Matrix n' n' ℂ) ⊗ₖ (x w : Matrix n n ℂ)⁻¹ᵀ) c c' = 0 :=
       mem_blockDiagAlg.1 (h_place w) c c' h_sign
     simpa [pairHomInf, pairHom, blockDiagonal_apply] using fun _ ↦ mul_eq_zero.1 h_zero
-  -- `realMultiplier` is the negative minor of `(y ⊗ₖ x⁻¹ᵀ)⁻¹`, that of `1 ⊗ₖ xᵀ` divided by that of
-  -- `y ⊗ₖ 1`.
   have hΔ (w : NumberField.InfinitePlace E) : realMultiplier (pairHom s' s (x w, y w)) =
       principalMinor (x w) (s · = -1) ^ card {i : n' // s' i = 1} *
         principalMinor (x w) (s · = 1) ^ card {i : n' // s' i = -1} /
         (principalMinor (y w) (s' · = -1) ^ card {i : n // s i = 1} *
-          principalMinor (y w) (s' · = 1) ^ card {i : n // s i = -1}) := by
-    have hy_mem : (y w : Matrix n' n' ℂ) ⊗ₖ 1 ∈ blockDiagAlg (homSigns s s') :=
-      kronecker_mem_blockDiagAlg (hy w) (one_mem _)
-    have hy_ne : principalMinor ((y w : Matrix n' n' ℂ) ⊗ₖ 1) (homSigns s s' · = -1) ≠ 0 := by
-      simpa [pairHom] using U.principalMinor_sign_ne_zero (-1) (pairHom s' s (1, y w))
-    rw [realMultiplier, ← U.principalMinor_coe_inv,
-      eq_div_of_mul_eq hy_ne (principalMinor_mul_blockDiag hy_mem _ (-1)).symm]
-    -- Group the rows and the columns by their sign.
-    simp [← map_inv, ← mul_kronecker_mul, principalMinor_kronecker_one, one_kronecker,
-      principalMinor_blockDiagonal, pairHom, pairSign,
-      ← prod_fiberwise' s fun c ↦ principalMinor (y w) (s' · * c = -1),
-      ← prod_fiberwise' s' fun c ↦ principalMinor (x w) (c * s · = -1)]
+          principalMinor (y w) (s' · = 1) ^ card {i : n // s i = -1}) :=
+    realMultiplier_pairHom (x w) (y w) (hy w)
   -- The multiplier of `pairHomInf (x, y)` is the product of those at the places.
   have h_multiplier : realMultiplier (pairHomInf (x, y)) =
       ∏ w : NumberField.InfinitePlace E, realMultiplier (pairHom s' s (x w, y w)) :=

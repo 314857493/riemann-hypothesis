@@ -10,7 +10,7 @@ import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.GLn.SchurModule.SchurNorm
 import Lib.GaloisRep.BaseChange.GlobalRoot
 import Lib.General.LinearAlgebra.MatrixPolynomials
-import Lib.General.LinearAlgebra.PartnerAlgebra
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import Lib.Shimura.TraceFormula.DefiniteTrace
 
 /-!
@@ -148,7 +148,7 @@ private lemma New.Space.compLeft_comp_funLeft_mem_forms (σ : Gf E n ≃* Gf E n
     (hs : ∀ γ : U V.J, s * V.weightRep κ.fst κ.snd γ = V.weightRep κ.fst κ.snd (τ γ) * s)
     {ψ : Gf E n → WeylIndex n κ.fst → ℂ} (hψ : ψ ∈ V.forms κ) :
     (s.compLeft (Gf E n) ∘ₗ funLeft ℂ (WeylIndex n κ.fst → ℂ) σ.symm) ψ ∈ V.forms κ := by
-  obtain ⟨hψ_smooth, hψ_equivariant⟩ := hψ
+  obtain ⟨hψ_smooth, _⟩ := hψ
   refine ⟨?_, ?_⟩
   · -- the twist is fixed by the preimage under `σ⁻¹` of the right stabiliser of `ψ`, which is open
     have h_stab : (rightStabilizer ψ).comap σ.symm.toMonoidHom ≤
@@ -218,7 +218,7 @@ private lemma New.Space.range_domRestrict_levelSpace_eq_coindV_inf {L : Subgroup
       (V.weightRep κ.fst κ.snd).coindV V.embFin ⊓ Submodule.pi (∅ : Set (Gf E n)) ⊥ ⊓
         levelSpace (rightRegular ℂ (Gf E n) (WeylIndex n κ.fst → ℂ)) L := by
   refine le_antisymm ?_ fun F hF ↦ ?_
-  · rintro _ ⟨⟨⟨ψ, hψ_smooth, hψ_equivariant⟩, hψ_fixed⟩, rfl⟩
+  · rintro _ ⟨⟨⟨ψ, _, hψ_equivariant⟩, hψ_fixed⟩, rfl⟩
     exact ⟨⟨hψ_equivariant, by simp⟩, fun k ↦ congrArg Subtype.val (hψ_fixed k)⟩
   · obtain ⟨⟨hF_equivariant, _⟩, hF_fixed⟩ := hF
     exact ⟨⟨⟨F, mem_smoothFunctions_of_eigen _ hL_open hF_fixed, hF_equivariant⟩,
@@ -416,7 +416,7 @@ lemma New.exists_trace_mul_weightRep_eq_of_twistedNorm_eq [DecidableEq n] (hσ :
   have h_G_succ (l : ℕ) (δ : U (1 : Matrix n n E')) : G l (ω δ) = G (l + 1) δ := rfl
   have h_tensor (δ : U (1 : Matrix n n E')) :
       ρ δ = toLin' (of fun a b ↦ ∏ l : Fin (k + 1), G l δ (A a l) (A b l)) := by
-    refine (LinearMap.ext (stdSpace_weightRep_apply δ)).trans (congrArg _ (ext ?_))
+    refine (LinearMap.ext (stdSpace_weightRep_apply δ)).trans (congrArg _ (Matrix.ext ?_))
     -- Schur matrices and determinants are products over the places, reindexed by `e`; the two
     -- sides then agree entrywise by the definitions of `e`, `A` and `κ.baseChange`.
     simp only [weylRep, ← hi, GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply,
@@ -577,8 +577,8 @@ lemma New.exists_isRootQuotient_of_isNormRoot {E E' n : Type} [Field E] [CMType 
     simpa using (hb hν_C).left
   have h_unit_rat {ν : U 1} (hν_C : C (q ν)) : IsUnit (aeval (ν : Matrix n n E') (z₀ (q ν))) := by
     -- `e ν` is `ν` with `algebraMap E' (𝔸f E')` applied to the entries.
-    refine isUnit_of_mapMatrix (algebraMap E' (𝔸f E')) ?_
-    rw [RingHom.mapMatrix_apply, map_aeval_matrix]
+    refine (Matrix.isUnit_map_iff (algebraMap E' (𝔸f E')) _).1 ?_
+    rw [map_aeval_matrix]
     simpa [e, U.map] using (h_unit hν_C).left
   -- `A ν` and `B ν` are the unique roots for `z₀` at `ν` and for `x` at `e ν`.
   choose! A hA hA_uniq using fun ν (hν_C : C (q ν)) ↦ existsUnique_isRootQuotient (h_unit_rat hν_C)
@@ -622,8 +622,8 @@ private structure New.IsBaseChangeMaps (σ : Gal(E'/E))
     (j : U (1 : Matrix n n E) →* U (1 : Matrix n n E'))
     (ω : U (1 : Matrix n n E') →* U (1 : Matrix n n E')) (e : U (1 : Matrix n n E') →* Gf E' n) :
     Prop where
-  j_injective : Injective j
-  e_injective : Injective e
+  j_injective : Function.Injective j
+  e_injective : Function.Injective e
   map_apply_eq_galoisGf (δ : U (1 : Matrix n n E')) : e (ω δ) = galoisGf σ (e δ)
   map_apply_eq_baseChangeGf (γ : U (1 : Matrix n n E)) :
     e (j γ) = baseChangeGf ((stdSpace E n).embFin γ)

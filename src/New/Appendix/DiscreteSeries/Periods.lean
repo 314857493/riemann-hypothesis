@@ -103,7 +103,6 @@ private lemma laplace_radius_bounds {T ρ : ℝ} (hT : 1 ≤ T) (hρ : T * ρ = 
 lemma inv_one_add_sq_pow_le_exp_pow_four {T ρ : ℝ} {h : ℕ} (hT : 1 ≤ T) (hρ : T * ρ = 1e-13)
     (hh : 10 ^ 30 * T ^ 3 ≤ h) : (1 + ρ ^ 2)⁻¹ ^ h ≤ rexp (-100 * T) ^ 4 := by
   -- Take logarithms: `log (1 + ρ²) ≥ 2 ρ² / (ρ² + 2)`, `h ≥ 10³⁰ T³` and `ρ² T² = 10⁻²⁶`.
-  obtain ⟨hρ_pos, hρ_le⟩ := laplace_radius_bounds hT hρ
   have h_gap : 400 * T ≤ 10 ^ 30 * T ^ 3 * (2 * ρ ^ 2 / (ρ ^ 2 + 2)) := by
     have h_sq : T ^ 2 * ρ ^ 2 = 1e-13 ^ 2 := by rw [← mul_pow, hρ]
     field_simp
@@ -162,10 +161,15 @@ variable {n m X S : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m
   [DecidableEq X] [Group S] {ε : n → ℤˣ} {η : m → ℤˣ} {l : HCParam ε} {k : HCParam η} {τ : X → m}
   {B T ρ : ℝ} {M h : ℕ} {e : X ⊕ Fin M ≃ n} {j : S →* USign ε × USign η} {φ : S → ℂ}
 
+namespace IsLaplaceDatum
+
+variable (h_datum : IsLaplaceDatum l k j τ B e φ)
+include h_datum
+
 /-- Under `IsLaplaceDatum` the phase `φ` is imaginary, so the factor `exp (-φ s)` of
 `laplaceIntegrand` has modulus one, and the modulus at `s` is the product of the moduli of the
 discrete series coefficients at the two components of `j s`. -/
-lemma IsLaplaceDatum.norm_laplaceIntegrand (h_datum : IsLaplaceDatum l k j τ B e φ) (s : S) :
+lemma norm_laplaceIntegrand (s : S) :
     ‖l.laplaceIntegrand k j φ s‖ = ‖l.dsCoeff (j s).1‖ * ‖k.dsCoeff (j s).2‖ := by
   simp [laplaceIntegrand, Complex.norm_exp, h_datum.re_phase_eq_zero]
 
@@ -175,8 +179,8 @@ imaginary), let `T ≥ 1` and `T ρ = 10⁻¹³`, and let both doubled parameter
 `500 · (dimension)³ + h` with `h ≥ 10³⁰ T³`. If the noncompact parts `y`, `y'` of the components of
 `j s` (the entries that join indices of opposite signs) have `‖y‖² + ‖y'‖² ≥ ρ²` in the Frobenius
 norm, then `laplaceIntegrand` has modulus at most `exp (-100 T)` at `s`. -/
-lemma IsLaplaceDatum.norm_laplaceIntegrand_le_of_far (h_datum : IsLaplaceDatum l k j τ B e φ)
-    (hl : l.HasLargeGap h) (hk : k.HasLargeGap h) (hT : 1 ≤ T) (hρ : T * ρ = 1e-13)
+lemma norm_laplaceIntegrand_le_of_far (hl : l.HasLargeGap h) (hk : k.HasLargeGap h) (hT : 1 ≤ T)
+    (hρ : T * ρ = 1e-13)
     (hh : 10 ^ 30 * T ^ 3 ≤ h) {s : S}
     (h_far : ρ ^ 2 ≤ ‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2) :
     ‖l.laplaceIntegrand k j φ s‖ ≤ rexp (-100 * T) := by
@@ -193,6 +197,8 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_of_far (h_datum : IsLaplaceDatum l
         gcongr
         linarith [mul_nonneg (sq_nonneg y) (sq_nonneg y')]
     _ ≤ rexp (-100 * T) ^ 4 := inv_one_add_sq_pow_le_exp_pow_four hT hρ hh
+
+end IsLaplaceDatum
 
 /-- The matrix of the block sum `U.sum (signMatrix_sum ε η) g` of `g.1` in `U(ε)` and `g.2` in
 `U(η)` is the block diagonal matrix `fromBlocks g.1 0 0 g.2`. -/
@@ -224,7 +230,7 @@ end Modulus
 /-- Let `j s = (g, g')` in `U(ε) × U(η)`. If `s ↦ g` is proper and `s ↦ g'` is continuous, then the
 block diagonal sum `s ↦ g ⊕ g'` is a proper map to `U(ε ⊕ η)`. -/
 lemma isProperMap_sum {n m S : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
-    [Group S] {ε : n → ℤˣ} {η : m → ℤˣ} {j : S →* USign ε × USign η} [TopologicalSpace S]
+    [Monoid S] {ε : n → ℤˣ} {η : m → ℤˣ} {j : S →* USign ε × USign η} [TopologicalSpace S]
     (hj : IsProperMap fun s : S ↦ (j s).1) (hj' : Continuous fun s : S ↦ (j s).2) :
     IsProperMap ((U.sum (signMatrix_sum ε η)).comp j) := by
   have hj_cont : Continuous fun s : S ↦ (j s).1 := hj.continuous
@@ -408,16 +414,20 @@ lemma norm_le_two_mul_re_add_mul {z : ℂ} {E G : ℝ} (hE : 0 ≤ E) (hG : 0 �
       (by positivity)
   linarith [mul_self_lt_mul_self h_nonneg (by linarith : 6 * E * G < ‖z‖ - 2 * z.re)]
 
-/-- **The cone with a decaying error.** Let `j` and `φ` satisfy `IsLaplaceDatum` with `B ≥ 1`. Let
-the entries of `l` and `k` be bounded by `L`, let `log β ≥ 1` and `card n + card m + L ≤ β`, and put
+/-- **Decay and the cone.** Let `j` and `φ` satisfy `IsLaplaceDatum` with `B ≥ 1`. Let the entries
+of `l` and `k` be bounded by `L`, let `log β ≥ 1` and `card n + card m + L ≤ β`, and put
 `N = (card n + card m)²`. Let both doubled parameters have gap `500 · (dimension)³ + h`, with
 `h ≥ 10³⁰ (N log β)³`. Write `j s = (g, g')` and `z` for the value at `s` of `laplaceIntegrand`.
-Then `‖z‖ ≤ 2 re z + 6 β ^ (-50 N) (2 / ‖g ⊕ g'‖) ^ (9 N)`. -/
-lemma IsLaplaceDatum.norm_laplaceIntegrand_le_two_mul_re_add_mul_pow
+Put `G = (2 / ‖g ⊕ g'‖) ^ (9 N)` in the operator norm. Then `‖z‖ ≤ G` and
+`‖z‖ ≤ 2 re z + 6 β ^ (-50 N) G`. -/
+lemma IsLaplaceDatum.norm_laplaceIntegrand_le_two_mul_re_add
     (h_datum : IsLaplaceDatum l k j τ B e φ)
     (hl : l.HasLargeGap h) (hk : k.HasLargeGap h) (hB : 1 ≤ B) (hl_le : ∀ a : n, |l a| ≤ L)
     (hk_le : ∀ a : m, |k a| ≤ L) (hβ_le : card n + card m + L ≤ β) (hβ : 1 ≤ β.log)
     (hh : 10 ^ 30 * ((card n + card m) ^ 2 * β.log) ^ 3 ≤ h) (s : S) :
+    ‖l.laplaceIntegrand k j φ s‖ ≤
+      (2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^
+        (9 * (card n + card m) ^ 2) ∧
     ‖l.laplaceIntegrand k j φ s‖ ≤ 2 * (l.laplaceIntegrand k j φ s).re +
       6 * β⁻¹ ^ (50 * (card n + card m) ^ 2) *
         (2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^
@@ -436,33 +446,13 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_two_mul_re_add_mul_pow
       2 * (l.laplaceIntegrand k j φ s).re + 12 * (β⁻¹ ^ (50 * N)) ^ 2 :=
     (h_datum.norm_laplaceIntegrand_le_mul_re_add hl hk hB hl_le hk_le hβ_le hβ rfl hh s).trans_eq
       (by rw [h_err])
-  have h_decay : ‖l.laplaceIntegrand k j φ s‖ ≤
-      ((2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * N)) ^ 2 :=
-    (h_datum.norm_laplaceIntegrand_le_pow hl hk (by omega) s).trans_eq (pow_mul _ _ 2)
-  exact norm_le_two_mul_re_add_mul (by positivity) (by positivity) h_cone h_decay
-
-/-- **The pointwise bounds.** Let `j` and `φ` satisfy `IsLaplaceDatum` with `B ≥ 1`, let the entries
-of `l` and `k` be bounded by `L`, let `β ≥ 3` and `card n + card m + L ≤ β`, put
-`N = (card n + card m)²`, and let both parameters have gap `500 · (dimension)³ + h` with
-`h ≥ 10³⁰ (N log β)³`. Write `j s = (g, g')`, `G = (2 / ‖g ⊕ g'‖) ^ (9 N)` in the operator norm and
-`z` for the value at `s` of `laplaceIntegrand`. Then `‖z‖ ≤ G` and
-`‖z‖ ≤ 2 re z + 6 β ^ (-50 N) G`. -/
-lemma IsLaplaceDatum.norm_laplaceIntegrand_le_two_mul_re_add
-    (h_datum : IsLaplaceDatum l k j τ B e φ)
-    (hl : l.HasLargeGap h) (hk : k.HasLargeGap h) (hB : 1 ≤ B) (hl_le : ∀ a : n, |l a| ≤ L)
-    (hk_le : ∀ a : m, |k a| ≤ L) (hβ : 3 ≤ β) (hβ_le : card n + card m + L ≤ β)
-    (hh : 10 ^ 30 * ((card n + card m) ^ 2 * β.log) ^ 3 ≤ h)
-    {N : ℕ} (hN : N = (card n + card m) ^ 2) (s : S) :
-    ‖l.laplaceIntegrand k j φ s‖ ≤
-      (2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * N) ∧
-    ‖l.laplaceIntegrand k j φ s‖ ≤ 2 * (l.laplaceIntegrand k j φ s).re + 6 * β⁻¹ ^ (50 * N) *
-      (2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * N) := by
-  have h_log : 1 ≤ β.log := (le_log_iff_exp_le (by linarith)).2 (exp_one_lt_three.le.trans hβ)
-  subst hN
-  have h_gap : 18 * (card n + card m) ^ 2 ≤ h := eighteen_mul_le_of_mul_pow_three_le
-    (Nat.one_le_pow _ _ (Nat.add_pos_left card_pos _)) h_log (by simpa using hh)
+  set G := (2 / ‖(U.sum (signMatrix_sum ε η) (j s) : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * N)
+  have h_square_exp : 9 * N * 2 = 18 * N := by omega
+  have h_decay_sq : ‖l.laplaceIntegrand k j φ s‖ ≤ G ^ 2 := by
+    simpa only [G, ← pow_mul, h_square_exp] using
+      h_datum.norm_laplaceIntegrand_le_pow hl hk h_gap s
   exact ⟨h_datum.norm_laplaceIntegrand_le_pow hl hk (by omega) s,
-    h_datum.norm_laplaceIntegrand_le_two_mul_re_add_mul_pow hl hk hB hl_le hk_le hβ_le h_log hh s⟩
+    norm_le_two_mul_re_add_mul (by positivity) (by positivity) h_cone h_decay_sq⟩
 
 /-- Integration of the bound `‖f‖ ≤ 2 re f + c G`: if moreover `‖f‖ ≥ 1 / 4` on `A`, then
 `ν(A) / 4 ≤ 2 ‖∫ f‖ + c ∫ G`. -/
@@ -499,6 +489,53 @@ lemma measure_large_ball_le_pow_mul_small_ball {ι : Type} [Fintype ι] [Decidab
   simpa only [mul_one, ← pow_mul, ← mul_assoc, Nat.reduceMul] using
     measure_ball_le_covering ν J 1 h_one (by linarith) h_radii
 
+/-- **Integration step of Laplace's method.** For a proper homomorphism `J : S →* U(ζ)` with `ζ`
+indexed by nonempty `ι`, a right invariant measure `ν` on `S` that is finite on compact sets, and
+`β ≥ 10¹²`, let `N = (card ι)²` and `G s = (2 / ‖J s‖) ^ (9 N)` in the `L²` operator norm. If
+`f : S → ℂ` is a.e. strongly measurable, satisfies `‖f s‖ ≤ G s` and
+`‖f s‖ ≤ 2 re (f s) + 6 β ^ (-50 N) G s` everywhere, and satisfies `1 / 4 ≤ ‖f s‖` whenever
+`‖J s - 1‖ ≤ (200 β⁵)⁻¹`, then `f` is integrable and `ν {s | ‖J s‖ ≤ β + 1}` is at most
+`β ^ (20 N) ‖∫ f‖`. -/
+private lemma integrable_and_measure_ball_le {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {ζ : ι → ℤˣ} [TopologicalSpace S] [BorelSpace S] [IsFiniteMeasureOnCompacts ν]
+    {J : S →* USign ζ} (hJ : IsProperMap J) {f : S → ℂ} (hf_meas : AEStronglyMeasurable f ν)
+    (hβ : 10 ^ 12 ≤ β)
+    (h_decay : ∀ s : S, ‖f s‖ ≤ (2 / ‖(J s : Matrix ι ι ℂ)‖) ^ (9 * card ι ^ 2))
+    (h_cone : ∀ s : S, ‖f s‖ ≤ 2 * (f s).re + 6 * β⁻¹ ^ (50 * card ι ^ 2) *
+      (2 / ‖(J s : Matrix ι ι ℂ)‖) ^ (9 * card ι ^ 2))
+    (h_near : ∀ s : S, ‖(J s : Matrix ι ι ℂ) - 1‖ ≤ (200 * β ^ 5)⁻¹ → 1 / 4 ≤ ‖f s‖) :
+    Integrable f ν ∧
+    ν {s : S | ‖(J s : Matrix ι ι ℂ)‖ ≤ β + 1} ≤
+      ENNReal.ofReal (β ^ (20 * card ι ^ 2) * ‖∫ s : S, f s ∂ν‖) := by
+  have hβ16 : 16 ≤ β := le_trans (by norm_num) hβ
+  set N : ℕ := card ι ^ 2
+  let Large : Set S := {s : S | ‖(J s : Matrix ι ι ℂ)‖ ≤ β + 1}
+  let UnitBall : Set S := {s : S | ‖(J s : Matrix ι ι ℂ) - 1‖ ≤ 1}
+  let Small : Set S := {s : S | ‖(J s : Matrix ι ι ℂ) - 1‖ ≤ (200 * β ^ 5)⁻¹}
+  let G (s : S) : ℝ := (2 / ‖(J s : Matrix ι ι ℂ)‖) ^ (9 * N)
+  -- The decay makes `f` integrable.
+  have hN_pos : 1 ≤ N := Nat.one_le_pow _ _ card_pos
+  obtain ⟨hG_int, hG_le⟩ : Integrable G ν ∧ ∫ s, G s ∂ν ≤ 16 ^ (9 * N) * ν.real UnitBall := by
+    simpa only [mul_one] using integral_decay_le ν hJ (c := 9 * N) (by omega) 1
+  have hf_int : Integrable f ν := hG_int.mono' hf_meas (.of_forall h_decay)
+  -- The covering bound compares the large ball with the small one, on which `f` has norm at
+  -- least `1 / 4`.
+  have h_small_fin : ν Small ≠ ⊤ := measure_ball_ne_top_of_isProperMap ν hJ _
+  have h_cover : ν Large ≤ ENNReal.ofReal (β ^ (16 * N)) * ν Small :=
+    measure_large_ball_le_pow_mul_small_ball ν J hβ
+  have h_cover_real : ν.real Large ≤ β ^ (16 * N) * ν.real Small := by
+    simpa [measureReal_def, ENNReal.toReal_ofReal (by positivity : 0 ≤ β ^ (16 * N))] using
+      ENNReal.toReal_mono (by finiteness) h_cover
+  have h_large_fin : ν Large ≠ ⊤ := ne_top_of_le_ne_top (by finiteness) h_cover
+  have h_int : ν.real Small / 4 ≤ 2 * ‖∫ s, f s ∂ν‖ +
+      6 * β⁻¹ ^ (50 * N) * (16 ^ (9 * N) * ν.real Large) := by
+    refine (measureReal_div_four_le ν hf_int hG_int h_cone h_near).trans ?_
+    grw [hG_le, measureReal_mono (s₁ := UnitBall) (s₂ := Large)
+      (fun s hs ↦ (norm_le_norm_add_norm_sub' _ 1).trans (by
+        simpa only [norm_one] using add_le_add (show 1 ≤ β by linarith) hs)) h_large_fin]
+  exact ⟨hf_int, (ENNReal.le_ofReal_iff_toReal_le h_large_fin (by positivity)).2 <|
+    le_pow_mul_of_le hβ16 hN_pos measureReal_nonneg (norm_nonneg _) h_cover_real h_int⟩
+
 /-- **Laplace's method.** Let `j : S →* U(ε) × U(η)` and `φ` satisfy `IsLaplaceDatum` with `B ≥ 1`:
 the weight of the lowest `K`-type of `l` is `0` at the indices `e (inl x)`, `x : X`, and decreases
 in `[-3 B, -B]` elsewhere, that of `k` is nonnegative and `0` on the image of `τ`, the difference
@@ -520,49 +557,31 @@ theorem IsLaplaceDatum.laplace_method [TopologicalSpace S] [BorelSpace S]
     ν {s : S | ‖((j s).1 : Matrix n n ℂ)‖ ≤ β + 1 ∧ ‖((j s).2 : Matrix m m ℂ)‖ ≤ β + 1} ≤
       ENNReal.ofReal (β ^ (20 * (card n + card m) ^ 2) *
         ‖∫ s : S, l.laplaceIntegrand k j φ s ∂ν‖) := by
-  -- Integrate the pointwise bounds (cone and decay) along the proper map `J : s ↦ g ⊕ g'`, where
-  -- `j s = (g, g')`, and compare the volumes of a large and a small ball by covering.
-  have hβ16 : 16 ≤ β := le_trans (by norm_num) hβ
-  set N : ℕ := (card n + card m) ^ 2 with hN
+  -- Integrate the pointwise bounds (cone and decay) via `integrable_and_measure_ball_le`, taking
+  -- `f = l.laplaceIntegrand k j φ` and the proper map `J : s ↦ g ⊕ g'`, where `j s = (g, g')`.
+  have h_log : 1 ≤ β.log := (le_log_iff_exp_le (by positivity)).2
+    (exp_one_lt_three.le.trans (by linarith))
   let J : S →* USign (Sum.elim ε η) := (U.sum (signMatrix_sum ε η)).comp j
   have hJ : IsProperMap J := isProperMap_sum hj hj'
-  let Large : Set S := {s : S | ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖ ≤ β + 1}
-  let UnitBall : Set S := {s | ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ) - 1‖ ≤ 1}
-  let Small : Set S := {s : S | ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ) - 1‖ ≤ (200 * β ^ 5)⁻¹}
-  let G (s : S) : ℝ := (2 / ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * N)
-  have h_decay_cone : ∀ s : S, ‖l.laplaceIntegrand k j φ s‖ ≤ G s ∧ ‖l.laplaceIntegrand k j φ s‖ ≤
-      2 * (l.laplaceIntegrand k j φ s).re + 6 * β⁻¹ ^ (50 * N) * G s :=
-    h_datum.norm_laplaceIntegrand_le_two_mul_re_add hl hk hB hl_le hk_le (by linarith) hβ_le hh hN
-  -- The decay makes `laplaceIntegrand` integrable.
-  have hN_pos : 1 ≤ N := Nat.one_le_pow _ _ (Nat.add_pos_left card_pos _)
-  obtain ⟨hG_int, hG_le⟩ : Integrable G ν ∧ ∫ s, G s ∂ν ≤ 16 ^ (9 * N) * ν.real UnitBall := by
-    simpa only [mul_one] using integral_decay_le ν hJ (c := 9 * N) (by rw [card_sum]; omega) 1
   have hθ_cont : Continuous (l.laplaceIntegrand k j φ) := by
     have hj_cont : Continuous fun s : S ↦ (j s).1 := hj.continuous
     obtain rfl : (fun s : S ↦ l.phase k (subOnePair j s)) = φ := funext h_datum.phase_eq
     fun_prop [laplaceIntegrand, phase]
-  have hθ_int : Integrable (l.laplaceIntegrand k j φ) ν :=
-    hG_int.mono' hθ_cont.aestronglyMeasurable (.of_forall fun s ↦ (h_decay_cone s).1)
-  -- The covering bound compares the large ball with the small one, on which the integrand has
-  -- norm at least `1 / 4`.
-  have h_small_fin : ν Small ≠ ⊤ := measure_ball_ne_top_of_isProperMap ν hJ _
-  have h_cover : ν Large ≤ ENNReal.ofReal (β ^ (16 * N)) * ν Small := by
-    simpa only [card_sum] using measure_large_ball_le_pow_mul_small_ball ν J hβ
-  have h_cover_real : ν.real Large ≤ β ^ (16 * N) * ν.real Small := by
-    simpa [measureReal_def, ENNReal.toReal_ofReal (by positivity : 0 ≤ β ^ (16 * N))] using
-      ENNReal.toReal_mono (by finiteness) h_cover
-  have h_large_fin : ν Large ≠ ⊤ := ne_top_of_le_ne_top (by finiteness) h_cover
-  have h_int : ν.real Small / 4 ≤ 2 * ‖∫ s, l.laplaceIntegrand k j φ s ∂ν‖ +
-      6 * β⁻¹ ^ (50 * N) * (16 ^ (9 * N) * ν.real Large) := by
-    refine (measureReal_div_four_le ν hθ_int hG_int (fun s ↦ (h_decay_cone s).2) fun s hs ↦
-      h_datum.one_div_four_le_norm_laplaceIntegrand hl hk hl_le hk_le hβ_le hs).trans ?_
-    grw [hG_le, measureReal_mono (s₁ := UnitBall) (s₂ := Large)
-      (fun s hs ↦ (norm_le_norm_add_norm_sub' _ 1).trans (by
-        simpa only [norm_one] using add_le_add (show 1 ≤ β by linarith) hs)) h_large_fin]
-  refine ⟨hθ_int, (measure_mono fun s hs ↦ ?_).trans <|
-    (ENNReal.le_ofReal_iff_toReal_le h_large_fin (by positivity)).2 <|
-      le_pow_mul_of_le hβ16 hN_pos measureReal_nonneg (norm_nonneg _) h_cover_real h_int⟩
-  simpa [Large, J, norm_coe_sum_eq_max] using hs
+  have h_decay_cone : ∀ s : S,
+      ‖l.laplaceIntegrand k j φ s‖ ≤
+        (2 / ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * card (n ⊕ m) ^ 2) ∧
+      ‖l.laplaceIntegrand k j φ s‖ ≤ 2 * (l.laplaceIntegrand k j φ s).re +
+        6 * β⁻¹ ^ (50 * card (n ⊕ m) ^ 2) *
+          (2 / ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ)‖) ^ (9 * card (n ⊕ m) ^ 2) := by
+    rw [card_sum]
+    exact h_datum.norm_laplaceIntegrand_le_two_mul_re_add hl hk hB hl_le hk_le hβ_le h_log hh
+  have h_near : ∀ s : S, ‖(J s : Matrix (n ⊕ m) (n ⊕ m) ℂ) - 1‖ ≤ (200 * β ^ 5)⁻¹ →
+      1 / 4 ≤ ‖l.laplaceIntegrand k j φ s‖ :=
+    fun s hs ↦ h_datum.one_div_four_le_norm_laplaceIntegrand hl hk hl_le hk_le hβ_le hs
+  obtain ⟨hθ_int, h_vol⟩ := integrable_and_measure_ball_le ν hJ hθ_cont.aestronglyMeasurable hβ
+    (fun s ↦ (h_decay_cone s).1) (fun s ↦ (h_decay_cone s).2) h_near
+  refine ⟨hθ_int, (measure_mono fun s hs ↦ ?_).trans (by simpa only [card_sum] using h_vol)⟩
+  simpa [J, norm_coe_sum_eq_max] using hs
 
 end New.DiscreteSeries
 

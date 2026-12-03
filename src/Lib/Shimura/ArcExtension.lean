@@ -134,14 +134,14 @@ section ThetaEval
 
 variable {L : LineBundle A.left κ} {χ : V → ℂ} {θ : V → κ → ℂ} {Λ : Submodule ℤ V}
   {s : V → (MonoidalCategoryStruct.tensorUnit (Over (Spec (CommRingCat.of O))) ⟶ A)}
-  {B : ThetaTori.LatticeForm Λ}
+  {B : ThetaTori.LatticeForm Λ} (h : HasThetaCoords Λ (atGeneric s) L B χ θ)
 
 /-- For theta coordinates `θ` of `L` along `s`, a chart in which `θ z` does not vanish. -/
-private noncomputable def thetaChart (h : HasThetaCoords Λ (atGeneric s) L B χ θ) (z : V) : κ :=
+private noncomputable def thetaChart (z : V) : κ :=
   (h.hasFieldCoords z).exists_ne_zero.choose
 
 /-- The theta function `θ z` does not vanish in the chart `thetaChart h z`. -/
-private lemma apply_thetaChart_ne_zero (h : HasThetaCoords Λ (atGeneric s) L B χ θ) (z : V) :
+private lemma apply_thetaChart_ne_zero (z : V) :
     θ z (thetaChart h z) ≠ 0 :=
   (h.hasFieldCoords z).exists_ne_zero.choose_spec
 
@@ -149,7 +149,7 @@ private lemma apply_thetaChart_ne_zero (h : HasThetaCoords Λ (atGeneric s) L B 
 section `r` goes to `z ↦ θ z i * r_i (s z)` for a chart `i` with `θ z i ≠ 0`. The value does not
 depend on the chart (`New.Variety.thetaEval_eq_iff`). -/
 @[no_expose]
-noncomputable def thetaEval (h : HasThetaCoords Λ (atGeneric s) L B χ θ) : L.H0 O →ₗ[O] V → ℂ :=
+noncomputable def thetaEval : L.H0 O →ₗ[O] V → ℂ :=
   .pi fun z ↦ θ z (thetaChart h z) •
     { toFun r := r.val (thetaChart h z) (CommRingCat.of ℂ) (atGeneric s z)
       map_add' := by simp
@@ -157,7 +157,7 @@ noncomputable def thetaEval (h : HasThetaCoords Λ (atGeneric s) L B χ θ) : L.
 
 /-- `thetaEval h r` is the function `g` exactly when `r_i = g / θ_i` at each point `s z`, in each
 chart `i` with `θ z i ≠ 0`. -/
-lemma thetaEval_eq_iff (h : HasThetaCoords Λ (atGeneric s) L B χ θ) (r : L.H0 O) (g : V → ℂ) :
+lemma thetaEval_eq_iff (r : L.H0 O) (g : V → ℂ) :
     thetaEval h r = g ↔ ∀ (i : κ) (z : V),
       θ z i ≠ 0 → r.val i (CommRingCat.of ℂ) (atGeneric s z) = g z / θ z i := by
   -- the chart does not matter: `θ z i * r i = θ z j * r j` if `θ z i` and `θ z j` are not zero
@@ -172,7 +172,7 @@ lemma thetaEval_eq_iff (h : HasThetaCoords Λ (atGeneric s) L B χ θ) (r : L.H0
       apply_thetaChart_ne_zero h]
 
 /-- `thetaEval h` sends the coordinate sections to the theta functions. -/
-lemma thetaEval_coordSection (h : HasThetaCoords Λ (atGeneric s) L B χ θ) (i : κ) :
+lemma thetaEval_coordSection (i : κ) :
     thetaEval h (coordSection h.isLinearSystem i) = fun z : V ↦ θ z i := by
   simp +contextual [thetaEval_eq_iff, coordSection, h.hasFieldCoords .., field]
 
@@ -184,8 +184,7 @@ variable [IsAbelianScheme A]
 
 /-- Along a uniformisation, `thetaEval h` is injective: the points `atGeneric u.expMap z` are
 dense, so sections that agree there are equal. -/
-lemma thetaEval_injective (h : HasThetaCoords u.lattice (atGeneric u.expMap) L B χ θ) :
-    Function.Injective (thetaEval h) := by
+lemma thetaEval_injective : Function.Injective (thetaEval h) := by
   intro r r' hr
   -- in each chart `i` with `θ z i ≠ 0`, a section `s` has the value `thetaEval h s z / θ z i`
   have h_val (s : L.H0 O) : ∀ (i : κ) (z : V), θ z i ≠ 0 →
@@ -197,9 +196,8 @@ lemma thetaEval_injective (h : HasThetaCoords u.lattice (atGeneric u.expMap) L B
 
 /-- Along a uniformisation, a lift `Φ` of the translation by `u.expMap a` acts through
 `thetaEval h` as a multiple of the shift `B.thetaShift a`. -/
-lemma exists_thetaEval_eq_smul_thetaShift
-    (h : HasThetaCoords u.lattice (atGeneric u.expMap) L B χ θ)
-    (a : V) (Φ : Module.End O ↥(L.H0 O)) (hΦ : IsTranslationLift L (u.expMap a) Φ) :
+lemma exists_thetaEval_eq_smul_thetaShift (a : V) (Φ : Module.End O ↥(L.H0 O))
+    (hΦ : IsTranslationLift L (u.expMap a) Φ) :
     ∃ c : ℂ, ∀ r : ↥(L.H0 O), thetaEval h (Φ r) = c • B.thetaShift a (thetaEval h r) := by
   -- the frame `w` compares the coordinates `θ` of `L` with the shifted ones of its translate:
   -- by `riemannForm_eq_of_isFrame` it is a constant `c` times their quotient and an exponential
@@ -395,7 +393,7 @@ variable {V ι κ O : Type} [FinComplexSpace V] [CommRing O] [ValuativeArc O]
   (hs' : ∀ l ∈ u.lattice, s' l = 0) {n : ℕ} (hn : IsUnit (n : O))
   (h_tors_lift : ∀ a ∈ B.dualLattice,
     n • a ∈ u.lattice ∧ ∃ Φ : Module.End O ↥(N.H0 O), IsTranslationLift N (u.expMap a) Φ)
-  [IsProper A'.hom] {M : LineBundle A'.left κ} (hM : M.IsProjEmbedding A'.hom)
+  {M : LineBundle A'.left κ} (hM : M.IsProjEmbedding A'.hom)
 
 include h hs' hn h_tors_lift hM
 
@@ -409,8 +407,9 @@ private lemma exists_isTranslationLift_top_of_dualLattice :
   fun a ha ↦ (h_tors_lift a ha).right.imp fun _ hΦ ↦ ⟨hΦ, le_top⟩
 
 /-- Assume the standing hypotheses from the section head (`h`, `IsPosRiemann B`, unit `n` with
-`h_tors_lift`, `s'` killing `u.lattice`, `A'` proper, `hM`). Let `π : A' ⟶ A` be a homomorphism that
-sends `s' z` to `u.expMap z`. Let the theta coordinates `f` of `M` along `s'` have the same type
+`h_tors_lift`, `s'` killing `u.lattice`, and the projective embedding `hM`). Let `π : A' ⟶ A` be a
+homomorphism sending `s' z` to `u.expMap z`. Let the theta coordinates `f` of `M` along `s'` have
+the same type
 `(B, χ)` as those of `N`. Let `ν^* π^* N ⊗ M ^ m` and `ν^* M ⊗ (π^* N) ^ m` have the same class,
 where `ν` is multiplication by `n` on `A'` and `m = n ^ 2`. Then `π` has a section `e` that sends
 `u.expMap z` to `s' z` and satisfies `[e^* M] = [N]`. -/
@@ -427,6 +426,7 @@ lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V �
       (M.pull e.left).picClass = N.picClass ∧
       -- (c) `e` is a section of `π`
       e ≫ π = 𝟙 A := by
+  have : IsProper A'.hom := hM.isProper
   -- The coordinates `f` of `M`, scaled by `γ`, are sections `r j` of `N`. If they have no common
   -- zero, they define a linear system on `A` that agrees with `M` on the points of the
   -- uniformisation, hence a map `e`. Common zeros are excluded on the closure `Γ` of the `s' z`.
@@ -536,7 +536,7 @@ lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V �
 with theta coordinates of type `(B, χ)` along `u`, where `B` is positive. Let `n` be a unit of `O`
 such that each `a` in `B.dualLattice` has `n • a ∈ u.lattice` and translation by `u.expMap a` lifts
 to sections of `N`. Let `s'` be a homomorphism from `V` to the sections of a commutative group `A'`
-proper over `O` that kills `u.lattice`, and let `M` be a projective embedding of `A'` with theta
+that kills `u.lattice`, and let `M` be a projective embedding of `A'` with theta
 coordinates of type `(μ • B, χ ^ μ)` along `s'`. If the classes of `N` and `M` obey the
 parallelogram law (`ParallelogramLaw`; through `pull_nsmul_eq_sq_smul`, pulling back along
 multiplication by `d` then multiplies the class by `d ^ 2`), then there is a homomorphism
@@ -551,6 +551,7 @@ lemma exists_hom_of_hasThetaCoords (hN : N.IsProjEmbedding A.hom)
       (∀ z : V, u.expMap z ≫ ψ = s' z) ∧
       -- (b)
       M.picClass.pull ψ.left = μ • N.picClass := by
+  have : IsProper A'.hom := hM.isProper
   -- Apply `exists_section_of_hasThetaCoords` to the projection `A × A' → A`, the points
   -- `S z = (u.expMap z, s' z)`, the bundle `N ^ (μ + k)` on `A` and the embedding `M ⊠ N ^ k`, both
   -- of type `(μ + k) • B`. The section it gives is the graph of `ψ`.
