@@ -161,7 +161,7 @@ open Lagrangian CompleteSplitting
 
 /-- Every Lagrangian `L` of `S` is the span of the isotropic frame `k` of a splitting `P` of `S`
 into `r` hyperbolic planes, for some natural number `r`. -/
-lemma Lagrangian.exists_completeSplitting (L : Lagrangian S) :
+lemma Lagrangian.exists_completeSplitting :
     ∃ (r : ℕ) (P : CompleteSplitting S (Fin r)), P.lagrangian = L := by
   -- Extend a basis `k` of `L` to a splitting `S = ⟨k, l⟩ ⊥ V`. The space `V` is orthogonal to
   -- `L`, so lies in `L`; then its invertible Gram matrix is zero, and `V` has rank zero.
@@ -201,8 +201,7 @@ abbrev Lagrangian.numPlanes : ℕ := L.completeSplitting.val.fst
 abbrev Lagrangian.chosenSplitting : CompleteSplitting S (Fin L.numPlanes) :=
   L.completeSplitting.val.snd
 
-lemma Lagrangian.lagrangian_chosenSplitting (L : Lagrangian S) :
-    L.chosenSplitting.lagrangian = L :=
+lemma Lagrangian.lagrangian_chosenSplitting : L.chosenSplitting.lagrangian = L :=
   L.completeSplitting.property
 
 /-- The zero term along a Lagrangian `L`: the value at `0` in the Schrödinger model of the chosen
