@@ -197,7 +197,7 @@ def BlockIndex.firstBlock : ∀ j : ℕ, S ↪ BlockIndex S T j
 
 /-- If `S` is in bijection with `α`, then `BlockIndex S T j` is in bijection with
 `α ⊕ Fin j × T`. -/
-lemma BlockIndex.nonempty_equiv_sum {S T α : Type} (ν : S ≃ α) (j : ℕ) :
+lemma BlockIndex.nonempty_equiv_sum (ν : S ≃ α) (j : ℕ) :
     Nonempty (BlockIndex S T j ≃ α ⊕ Fin j × T) := by
   induction j with
   | zero => exact ⟨ν.trans (Equiv.sumEmpty α (Fin 0 × T)).symm⟩
@@ -236,7 +236,7 @@ instance decEqBlockIndex [DecidableEq S] [DecidableEq T] :
 
 /-- The union of `S` and `j` copies of `T` has `|S| + j |T|` elements. -/
 @[simp]
-lemma BlockIndex.card {S T : Type} [Fintype S] [Fintype T] (j : ℕ) :
+lemma BlockIndex.card (j : ℕ) :
     card (BlockIndex S T j) = card S + j * card T := by
   simp [card_congr (equivSum (.refl S) j)]
 

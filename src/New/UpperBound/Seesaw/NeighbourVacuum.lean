@@ -113,7 +113,7 @@ lemma semichar_eq_one_of_smul_eq (hπ : IsSplitSquarefree P (N : E) π) {ι : Ty
 
 section Commute
 
-variable [Fact N.Prime] {s : PairIndex X X'' × X' → ℤˣ} (Z : Space E (PairIndex X X'' × X') s)
+variable {s : PairIndex X X'' × X' → ℤˣ} (Z : Space E (PairIndex X X'' × X') s)
   {x : PairIndex X X'' × X' → 𝔸f E} (hπ : IsSplitSquarefree P (N : E) π) (y : X' → P → ZMod N)
   (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P)
 include hπ hx

@@ -552,8 +552,19 @@ lemma HasLeftInv.mul {m : Type*} [Fintype k] [DecidableEq m] {X : Matrix n k R}
   refine ⟨M * L, ?_⟩
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc L, hL, Matrix.one_mul, hM]
 
+/-- If `Y * X` has a left inverse `L`, then `L * Y` is a left inverse of `X`. -/
+lemma HasLeftInv.of_mul {l : Type*} [Fintype l] {Y : Matrix l n R} {X : Matrix n k R}
+    (h : HasLeftInv (Y * X)) : HasLeftInv X := by
+  obtain ⟨L, hL⟩ := h
+  exact ⟨L * Y, (Matrix.mul_assoc L Y X).trans hL⟩
+
 /-- The matrix X has entries in the subring O and a left inverse with entries in O. -/
 def IsPrimitiveMatrix : Prop := IsIntMatrix O X ∧ ∃ L : Matrix k n R, IsIntMatrix O L ∧ L * X = 1
+
+/-- A primitive matrix has a left inverse over the ambient ring. -/
+lemma IsPrimitiveMatrix.hasLeftInv {O : Subring R} {X : Matrix n k R}
+    (hX : IsPrimitiveMatrix O X) : HasLeftInv X :=
+  hX.2.imp fun _ hL ↦ hL.2
 
 /-- Selecting distinct columns preserves primitivity. The matching rows of an integral left
 inverse give an integral left inverse of the selected columns. -/

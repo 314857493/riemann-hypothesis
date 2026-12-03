@@ -277,7 +277,7 @@ variable [DecidableEq Φ]
 `nablaBasis R n κ U * detPow R n e` over `U : WeylIndexFamily n κ`, where `detPow` is the product
 over τ of the `e τ`-th powers of the determinants of the block-τ variables in the first |n τ|
 columns. -/
-lemma nabla_le_span_nablaBasis_mul_detPow (e : Φ → ℕ) :
+lemma nabla_le_span_nablaBasis_mul_detPow :
     nabla R Sigma.fst (diagramWeight (rankAt n) κ +
         ∑ τ : Φ, e τ • ∑ i ∈ range (rankAt n τ), Finsupp.single (τ, i) 1) ≤
       (Fintype.linearCombination R fun U : WeylIndexFamily n κ ↦
