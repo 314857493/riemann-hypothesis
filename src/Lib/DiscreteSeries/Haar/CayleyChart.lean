@@ -14,6 +14,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Cayley
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.General.LinearAlgebra.HermitianMatrices
@@ -336,32 +337,27 @@ variable {n : Type} [Fintype n] [DecidableEq n] (J J' : Matrix n n ℂ) [IsHermi
 real matrix y; the denominator in Cayley's chart. -/
 def cayleyDenom : Matrix n n ℂ := 1 - (2⁻¹ : ℂ) • (J⁻¹ * skewOfReal y)
 
-/-- The matrix 2 D⁻¹ - 1, D = `New.cayleyDenom` J y, preserves the form of the hermitian
-involution J, also where D is singular. -/
-theorem gram_two_smul_inv_cayleyDenom_sub_one :
+omit [IsHermitianInvolution J] in
+/-- For a hermitian matrix `J`, the matrix `2 D⁻¹ - 1` with `D = cayleyDenom J y` preserves `J`,
+including where `D` is singular. -/
+theorem gram_two_smul_inv_cayleyDenom_sub_one
+    (hJ : J.IsHermitian := by exact IsHermitianInvolution.isHermitian) :
     ((2 : ℂ) • (cayleyDenom J y)⁻¹ - 1)ᴴ * J * ((2 : ℂ) • (cayleyDenom J y)⁻¹ - 1) = J := by
-  -- If `D` is singular then `D⁻¹ = 0` and the matrix is `-1`. Otherwise `M = D⁻¹` satisfies
-  -- `Mᴴ J + J M = 2 Mᴴ J M`, because `J D + Dᴴ J = 2 J`.
-  set D : Matrix n n ℂ := cayleyDenom J y with hD
-  obtain ⟨-, h_inv⟩ | h_zero := D.nonsing_inv_cancel_or_zero
-  · have h_JD : J * D = J - (2⁻¹ : ℂ) • skewOfReal y := by
-      simp [hD, cayleyDenom, inv_eq_right_inv (IsHermitianInvolution.mul_self (J := J)),
-        Matrix.mul_sub, ← Matrix.mul_assoc, IsHermitianInvolution.mul_self]
-    have h_sum : J * D + Dᴴ * J = (2 : ℂ) • J := by
-      rw [show Dᴴ * J = (J * D)ᴴ by simp [isHermitian.eq], h_JD]
-      simp [isHermitian.eq]
-      module
-    have h_inv_sum : D⁻¹ᴴ * J + J * D⁻¹ = (2 : ℂ) • (D⁻¹ᴴ * J * D⁻¹) :=
-      calc
-        _ = D⁻¹ᴴ * J * (D * D⁻¹) + (D * D⁻¹)ᴴ * J * D⁻¹ := by simp [h_inv]
-        _ = D⁻¹ᴴ * (J * D + Dᴴ * J) * D⁻¹ := by simp [Matrix.mul_add, Matrix.add_mul, mul_assoc]
-        _ = _ := by simp [h_sum]
-    calc
-      _ = (2 : ℂ) • ((2 : ℂ) • (D⁻¹ᴴ * J * D⁻¹) - (D⁻¹ᴴ * J + J * D⁻¹)) + J := by
-        simp [Matrix.mul_sub, Matrix.sub_mul]
-        module
-      _ = J := by simp [h_inv_sum]
-  · simp [h_zero]
+  let X := J⁻¹ * (-((2 : ℂ)⁻¹ • skewOfReal y))
+  have hD : 1 + X = cayleyDenom J y := by simp [X, cayleyDenom, sub_eq_add_neg]
+  rw [← hD]
+  by_cases hu : IsUnit (1 + X)
+  · -- The Cayley transform of a skew-adjoint operator preserves the form.
+    have h_skew : star X * J + J * X = 0 := Matrix.star_inv_mul_mul_add hJ
+      (by simp [star_smul, Matrix.star_eq_conjTranspose])
+    have h_chart : TauCeti.cayleyCoord 1 X = (2 : ℂ) • (1 + X)⁻¹ - 1 := by
+      simpa only [mul_one, ← Matrix.nonsing_inv_eq_ringInverse, two_smul, two_mul] using
+        eq_sub_of_add_eq' (TauCeti.one_add_cayleyCoord hu)
+    rw [← h_chart]
+    exact Matrix.star_cayleyCoord_one_mul_mul_cayleyCoord_one h_skew hu
+  · -- At a singular denominator the project formula gives `-1`, which also preserves `J`.
+    rw [Matrix.nonsing_inv_apply_not_isUnit _ (mt (Matrix.isUnit_iff_isUnit_det _).mpr hu)]
+    simp
 
 attribute [local simp] cayleyDenom in
 /-- The Cayley chart. Put X = J⁻¹ (`New.skewOfReal` y) / 2, so that `New.cayleyDenom` J y = 1 - X.
@@ -371,7 +367,7 @@ U(J). Where 1 - X is singular, Mathlib's inverse is 0 and the value is -1. -/
 @[simps! -isSimp coe_val]
 def cayleyChart : U J :=
   U.of IsHermitianInvolution.isUnit ((2 : ℂ) • (cayleyDenom J y)⁻¹ - 1)
-    (by simpa using gram_two_smul_inv_cayleyDenom_sub_one J y)
+    (by simpa using gram_two_smul_inv_cayleyDenom_sub_one J y isHermitian)
 
 /-- The real number (|det J| · |det(1 − ½J⁻¹S)|²)^(−N), where S = `New.skewOfReal` y is the
 skew-hermitian matrix with coordinates y and N = card n. It is the Jacobian of the Cayley chart. -/
