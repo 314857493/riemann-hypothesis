@@ -5,6 +5,7 @@ public import Lib.ClassField.GreenbergWiles.SelmerLevels
 public import New.Congruences.Selmer.AuxiliaryPrimes
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.General.NumberTheory.CoefficientRings
+import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sah
 
 /-!
@@ -684,27 +685,22 @@ lemma length_torsionBy_characterModule_eq {ℓ : ℕ} [ThePrime ℓ] [PadicInteg
     [AddCommGroup X] [Module O X] [Finite X] (ε : O) :
     length O (torsionBy O (CharacterModule X) ε) = length O (torsionBy O X ε) := by
   let δ : X →ₗ[O] X := LinearMap.lsmul O X ε
-  let pullback := CharacterModule.dual δ.range.mkQ
+  let pullback := CharacterModule.opDual δ.range.mkQ
   -- Pullback identifies the characters of `X / ε X` with those that vanish on `ε X`.
-  have h_range : torsionBy O (CharacterModule X) ε = LinearMap.range pullback := by
-    ext χ
-    constructor
-    · intro hχ
-      have h_vanish : δ.range.toAddSubgroup ≤ AddMonoidHom.ker χ := by
-        rintro _ ⟨m, rfl⟩
-        exact (DFunLike.congr_fun ((mem_torsionBy_iff ε χ).1 hχ) m : χ (ε • m) = 0)
-      exact ⟨QuotientAddGroup.lift δ.range.toAddSubgroup χ h_vanish, by ext; rfl⟩
-    · rintro ⟨χ, rfl⟩
-      refine (mem_torsionBy_iff ε _).2 (DFunLike.ext _ _ fun x ↦ ?_)
-      change χ ((δ.range.mkQ.comp δ) x) = 0
-      rw [LinearMap.range_mkQ_comp, LinearMap.zero_apply, map_zero]
+  have descends (χ : CharacterModule X) :
+      χ ∈ torsionBy O (CharacterModule X) ε ↔ χ ∈ Set.range pullback := by
+    have dual_lsmul : CharacterModule.opDual δ χ = ε • χ :=
+      DFunLike.ext _ _ (CharacterModule.opDual_apply δ χ)
+    simpa only [mem_torsionBy_iff, dual_lsmul] using
+      CharacterModule.exact_opDual δ.exact_map_mkQ_range χ
   have h_injective : Function.Injective pullback :=
-    CharacterModule.dual_injective_of_surjective _ δ.range.mkQ_surjective
+    CharacterModule.opDual_injective_of_surjective _ δ.range.mkQ_surjective
   -- The dual has the same cardinality as the quotient, which has the cardinality of `X[ε]`.
   have : Finite (X ⧸ δ.range) := .of_surjective _ δ.range.mkQ_surjective
-  have h_card : Nat.card (torsionBy O (CharacterModule X) ε) = Nat.card (torsionBy O X ε) := by
-    rw [h_range, ← Nat.card_congr (LinearEquiv.ofInjective pullback h_injective).toEquiv]
-    exact (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
+  have h_card : Nat.card (torsionBy O (CharacterModule X) ε) = Nat.card (torsionBy O X ε) := calc
+    _ = Nat.card (CharacterModule (X ⧸ δ.range)) := Nat.card_congr
+      ((Equiv.subtypeEquivRight descends).trans (Equiv.ofInjective pullback h_injective).symm)
+    _ = _ := (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
   exact le_antisymm (length_le_of_card_dvd h_card.dvd) (length_le_of_card_dvd h_card.symm.dvd)
 
 variable {ℓ : ℕ} [ThePrime ℓ] [PadicIntegerRing O ℓ] {E : Type} [Field E]
