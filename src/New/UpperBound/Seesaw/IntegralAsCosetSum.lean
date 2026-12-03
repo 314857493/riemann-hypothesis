@@ -4,6 +4,7 @@ import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.Topology.Algebra.ProperAction.Torsor
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.GroupTheory.Index.DvdPow
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -75,19 +76,6 @@ lemma coverMultiplicity_smul (p : S) (t : H ⧸ J) :
   ext r
   simp only [mem_smul_set_iff_inv_smul_mem, inv_inv, mem_ofPred_eq, smul_eq_mul, mul_inv_rev,
     mul_smul, inv_smul_smul]
-
-/-- If the `q ^ n`-th power of every element lies in a subgroup `K` of finite index, then the index
-of `K` divides a power of `q`: in the finite quotient by the normal core of `K`, the order of every
-element divides `q ^ n`. -/
-lemma exists_index_dvd_pow_of_pow_mem {G : Type*} [Group G] {K : Subgroup G} [K.FiniteIndex]
-    {q n : ℕ} (h_pow : ∀ g : G, g ^ q ^ n ∈ K) :
-    ∃ j : ℕ, K.index ∣ q ^ j := by
-  have h_pgroup : IsPGroup q (G ⧸ K.normalCore) := by
-    rintro ⟨g⟩
-    have h_core : g ^ q ^ n ∈ K.normalCore := fun c ↦ by simpa using h_pow (c * g * c⁻¹)
-    exact ⟨n, (eq_one_iff _).mpr h_core⟩
-  obtain ⟨j, hj⟩ : ∃ j : ℕ, K.normalCore.index ∣ q ^ j := isPGroup_iff_card_dvd_pow.mp h_pgroup
-  exact ⟨j, (index_dvd_of_le (normalCore_le K)).trans hj⟩
 
 /-- Let `C ⊆ H ⧸ J` meet each `S`-orbit in at most one point, and let `T` be the union of the
 translates of `C` under `S ⊓ A`. At a point `t` of `C`, the number `coverMultiplicity S A T t` of
@@ -168,7 +156,7 @@ lemma exists_index_stabilizer_dvd_pow {S A J : Subgroup (Gf E ι)} [hA : IsLevel
     have h_relIndex : (A.subgroupOf S).relIndex (A'.subgroupOf S) ≠ 0 :=
       relIndex_comap_ne_zero S.subtype (hA'_compact.relIndex_ne_zero hA.isOpen)
     exact ⟨fun h_zero ↦ h_relIndex (relIndex_eq_zero_of_le_right hZ_le h_zero)⟩
-  refine exists_index_dvd_pow_of_pow_mem (n := n) fun ⟨z, hz⟩ ↦ ?_
+  refine Subgroup.exists_index_dvd_pow_of_forall_exists_pow_pow_mem _ fun ⟨z, hz⟩ ↦ ⟨n, ?_⟩
   have h_pow : (z : Gf E ι) ^ q ^ n ∈ A := by
     have h := hx _ (h_conj hz)
     rwa [← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul, mul_inv_cancel_right] at h
