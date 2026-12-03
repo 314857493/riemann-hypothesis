@@ -804,7 +804,13 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
   · have h_bound : 3 * A + D.r * D.denominatorBudget +
       (10 * D.m * D.x₁ + D.k * D.mainPairHeightBound) ≤
         D.k * (D.logB * D.denominatorBudget - D.directionAmount) := by
-      simpa [A, mainPairHeightBound, mul_sub, add_sub] using D.le_of_hasLogBound
+      -- Comparing all the terms at once is slow, so first bound the main-pair height.
+      have h_main : D.mainPairHeightBound ≤ 6 * D.denominatorBudget - D.directionAmount := by
+        unfold mainPairHeightBound
+        linarith only [(D.le_of_hasLogBound : D.f * D.m / D.k * D.b + 3 * D.x ^ 34 ≤
+          D.denominatorBudget), (D.le_of_hasLogBound : D.x₁ ≤ D.denominatorBudget)]
+      grw [h_main]
+      simpa [A, mul_sub, add_sub] using D.le_of_hasLogBound
     rw [← mul_add, ← mul_add]
     gcongr
   · rw [liftDeterminant_one_div_eq hC h_cancel h_ratio hΔ_ne (θ ι), Pi.mul_apply, Pi.pow_apply]
