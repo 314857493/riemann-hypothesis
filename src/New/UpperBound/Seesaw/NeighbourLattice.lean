@@ -612,7 +612,7 @@ omit [WeilData E] in
 /-- The conjugate of `residueOverN y` (the adele `y w / N` at `w ∈ P`, `0` elsewhere) is unchanged
 by multiplication with the conjugate of `idem P`, so it is supported at the places conjugate to
 `P`. -/
-lemma star_idem_mul_star_residueOverN [Fact N.Prime] (y : P → ZMod N) :
+lemma star_idem_mul_star_residueOverN (y : P → ZMod N) :
     star (idem P) * star (residueOverN y) = star (residueOverN y) := by
   rw [← star_mul', idem_mul_residueOverN]
 
@@ -725,7 +725,7 @@ lemma exists_add_neighbourTranslation_mem_iff [Fact N.Prime] (hP : IsSplitLevel 
 omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X] [DecidableEq X'] [DecidableEq X''] in
 /-- The translation `n y = neighbourTranslation X X'' y` is supported at the places conjugate to
 `P`: multiplication by `star (idem P)`, the idempotent `j̄` of these places, fixes it. -/
-lemma star_idem_smul_neighbourTranslation [Fact N.Prime] (y : X' → P → ZMod N) :
+lemma star_idem_smul_neighbourTranslation (y : X' → P → ZMod N) :
     star (idem P : 𝔸f E) • neighbourTranslation X X'' y = neighbourTranslation X X'' y := by
   ext1 ⟨i, a⟩
   rcases i with (i | i) | (i | i) <;>
@@ -895,7 +895,7 @@ unitary `γ` (`neighbourUnitary`, with matrix `neighbourMatrix X X'' P π`) act 
 `n y = neighbourTranslation X X'' y` has row `η ȳ / N` at `e` and `-ȳ / N` at `e''`, both
 supported at the places conjugate to `P`. If `z` is integral at `P`, then so is `γ z + n y`: at
 `P`, `γ` is integral and `n y` is `0`. -/
-lemma idem_mul_neighbour_add_translation_mem [Fact N.Prime] (hπ : IsSplitSquarefree P (N : E) π)
+lemma idem_mul_neighbour_add_translation_mem (hπ : IsSplitSquarefree P (N : E) π)
     {z : PairIndex X X'' × X' → 𝔸f E} (hz : ∀ i : PairIndex X X'' × X', idem P * z i ∈ Ô E)
     (y : X' → P → ZMod N) (i : PairIndex X X'' × X') :
     idem P * (kroneckerOne X' (PairIndex X X'') (neighbourUnitary X X'' hπ) • z +
@@ -950,7 +950,7 @@ lemma existsUnique_add_neighbourTranslation_mem [Fact N.Prime] (hP : IsSplitLeve
 omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X] [DecidableEq X'] [DecidableEq X''] in
 /-- Under `hπ`, the translations `n y = neighbourTranslation X X'' y` are supported above `N`:
 multiplication by the idempotent `idem` of `P` and its conjugate places fixes them. -/
-lemma idem_conjClosure_smul_neighbourTranslation [Fact N.Prime] (hπ : IsSplitSquarefree P (N : E) π)
+lemma idem_conjClosure_smul_neighbourTranslation (hπ : IsSplitSquarefree P (N : E) π)
     (y : X' → P → ZMod N) :
     (idem (P : Set (FinPlace E)).conjClosure : 𝔸f E) • neighbourTranslation X X'' y =
       neighbourTranslation X X'' y := by

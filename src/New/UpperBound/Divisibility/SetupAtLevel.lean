@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 public import New.UpperBound.Divisibility.MarkedPrimes
+public import New.UpperBound.Size.ShortColumns
 
 /-!
 # The places `Σ_N` above N and the set-up at p = N

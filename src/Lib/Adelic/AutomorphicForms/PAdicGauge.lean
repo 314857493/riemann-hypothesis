@@ -81,7 +81,7 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 
 /-- The extension to the finite adeles of an embedding `σ : E →+* ℂ_[p]` maps a unitary point that
 is integral above `p` to an integral matrix with integral inverse. -/
-lemma adeleExtension_mem_intGL (σ : E →+* ℂ_[p]) {k : Gf E n} (hk : k ∈ integralAbove n p) :
+lemma adeleExtension_mem_intGL (σ : E →+* ℂ_[p]) (hk : k ∈ integralAbove n p) :
     GeneralLinearGroup.map (adeleExtension σ) k.val ∈ intGL n valuation.integer := by
   -- The place induced by `σ` lies above `p`, so the component of `k` there is an integral `k'`.
   obtain ⟨k', hk'⟩ : k.atPlace (placeOfEmb σ) ∈ intGL n (LocInt (placeOfEmb σ)).toSubring :=

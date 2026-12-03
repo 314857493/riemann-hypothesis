@@ -1061,22 +1061,15 @@ at most `L ^ j`, and the constant whose powers bound moduli and volumes is the f
 to `L²`. -/
 def RealPlaceSizes.gauge (hρ : ρ ≤ L := by rfl) : Gauge hF.complexData := by
   obtain ⟨hk, hr, h4⟩ := hF.k_eq, hF.eight_mul_r_le_rho, hF.four_le.trans hρ
+  have hscale : (𝔰.r : ℝ) + 1 ≤ L := by linarith
+  have hgram (a b : 𝔰.BesselIndex) : ‖(𝔰.middleGram (1 : ℂ)).splitGram a b‖ ≤ L :=
+    (entry_norm_bound_of_unitary IsHermitianInvolution.mem_unitary a b).trans (by linarith)
   exact
-    { ofSize j := {x | ‖x‖ ≤ L ^ j}
+    { toSize := Size.ofGramSize (TauCeti.GramSize.ofNorm L hscale hgram
+        (by simpa only [inv_eq_left_inv IsHermitianInvolution.mul_self] using hgram))
+        (fun j ↦ {x : ℂ | ‖x‖ ≤ L ^ j})
+        (funext fun _ ↦ Set.ext fun _ ↦ TauCeti.GramSize.mem_ofNorm_ofSize)
       loss := .ofReal L ^ 2
-      mul_mem_ofSize hx hy := (norm_mul_le_of_le hx hy).trans_eq (pow_add ..).symm
-      sum_mem_ofSize h_card hf := by
-        rify at h_card
-        simp_all [pow_succ']
-        grw [norm_sum_le, hf]
-        simp
-        bound
-      neg_mem_iff_and_star_mem_iff := by simp
-      zero_one_mem_ofSize i :=
-        ⟨by simpa using by positivity, by simpa using one_le_pow₀ (by linarith)⟩
-      splitGram_and_inv_mem := by
-        simp [inv_eq_left_inv IsHermitianInvolution.mul_self, h4.trans',
-          (entry_norm_bound_of_unitary IsHermitianInvolution.mem_unitary ..).trans]
       isCompact_ofSize _ := by simpa [closedBall] using isCompact_closedBall (0 : ℂ) _
       two_le_loss := by
         simp (disch := positivity)
