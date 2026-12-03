@@ -167,16 +167,14 @@ lemma genIdele_apply_of_notMem {w : FinPlace E} (hw : w ∉ range O.chosenPlace)
 `ϖ⁻¹ ^ c * x` is integral, where `ϖ = O.genIdele` generates that product. -/
 lemma reduction_levelModulus_eq_zero_iff {c : ℕ} {x : Ô E} :
     (O.levelModulus c false).reduction x = 0 ↔ O.genIdele⁻¹.val ^ c * x ∈ Ô E := by
-  obtain ⟨-, -, h_reduction⟩ := generator_spec (O.levelModulus c false)
-  -- The product `I` of the chosen places is not `0`, as `I Q ≠ 0`. So the multiplicity of a prime
-  -- in `I ^ c` is `c` times that in `I`.
-  have h_val (w : FinPlace E) : Valued.v ((O.levelModulus c false).generator⁻¹.val w) =
-      Valued.v (O.genIdele⁻¹.val w) ^ c := by
-    have h_mult : multiplicity w.asIdeal (O.levelModulus c false).ideal =
-        c * multiplicity w.asIdeal (O.levelModulus 1 false).ideal := by
-      simp_all [levelModulus, multiplicity_pow, w.prime]
-    simp [DescentPair.genIdele, idele_inv_apply_and_ne_zero, valued_generator, h_mult]
-  simp [h_reduction, mem_Ô, h_val]
+  -- Compare ideals since the generators at the two levels are chosen independently.
+  have h_pow : (O.levelModulus c false).ideal = (O.levelModulus 1 false).ideal ^ c := by
+    rw [LevelPlaces.ideal_levelModulus_one_false]
+    simp [levelModulus]
+  rw [Modulus.reduction_eq_zero_iff, h_pow, Ideal.map_pow,
+    (O.levelModulus 1 false).isGenerator_generator.map_ideal_eq_span, Ideal.span_singleton_pow]
+  have h_int : (O.genIdele ^ c).val ∈ Ô E := by simpa using (Ô E).pow_mem O.genIntAdele.prop c
+  simpa [DescentPair.genIdele, ← inv_pow] using mem_span_integralIdele_iff h_int x
 
 namespace DividedSplitting
 
