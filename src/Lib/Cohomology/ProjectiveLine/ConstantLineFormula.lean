@@ -45,7 +45,9 @@ Known result: the projective line formula for ℤ/ℓ coefficients, where the de
 Chern class of O(1) given by the Kummer sequence. Here the formula H(ℙ¹ × S) = H(S) ⊕ η H(S) is
 stated in Leray–Hirsch form for locally constant ℤ/ℓ coefficients on test rings; the tilted
 coefficients serve only to show that η acts non-trivially. Source: SGA 4½ [Cycle]; SGA 5
-(Jouanolou); Milne, Étale Cohomology; Scholze, p-adic Hodge theory for rigid-analytic varieties.
+(LNM 589, 1977), Exp. VII (Jouanolou), Thm 2.2.1 and Cor. 2.2.4, pp. 287–289, the projective
+bundle formula, of which this is the case r = 1; Milne, Étale Cohomology; Scholze, p-adic Hodge
+theory for rigid-analytic varieties.
 -/
 
 @[expose] public section
@@ -62,8 +64,6 @@ section
 
 variable [InvertsPrime A ℓ]
 
--- Keeps definitional checks from unfolding the Ext groups, their group structure, and `projLine`.
-seal CategoryTheory.Abelian.Ext addCommGroupH projLine in
 /-- The projective line formula over a coefficient `S` with flat values, from a family that contains
 η. Let Θ be a theory along g and θ a family of classes on the points of ℙ¹ over g, of degrees `d`,
 whose member `θ i` is η (`hθ_eta`). If θ is a Leray–Hirsch basis over `S` (`h_base`) and over
@@ -78,7 +78,6 @@ lemma isLerayHirschBasis_lineBasis_of_basis (Θ : Theory g) {I : Type*} {S : AbF
     (h_base : IsLerayHirschBasis θ S)
     (h_line : IsLerayHirschBasis θ ((abTensor.obj S).obj (freeAb (projLineAlong g)))) :
     IsLerayHirschBasis Θ.lineBasis S := by
-  classical
   -- By `isLerayHirschBasis_lineBasis_of_injective` it suffices that the product with η is injective
   -- on `S`, and that `x` is such a product as soon as `hx` holds over the points of ℙ¹.
   refine isLerayHirschBasis_lineBasis_of_injective Θ (fun v w hvw ↦ ?_) fun x hx ↦ ?_
@@ -155,8 +154,6 @@ lemma comp_restrict_pull_map {D D' : Type 1} [Category D] [Category D'] (φ : D'
     _ = pullbackAlong (α ≫ (restrictAlong φ).map f)
           (mapThenComp (restrictAlong φ) T x.toTotalH) := comp_assoc ..
 
--- Keeps definitional checks from unfolding the Ext groups, their group structure, and `projLine`.
-seal CategoryTheory.Abelian.Ext addCommGroupH projLine in
 /-- Let c be a test over A and u a map from the point to the functor d ↦ Hom(c, g(d)), that is, maps
 c → g(d) natural in the object d of C. Let T be a class in total Ext from the locally constant
 ℤ/ℓ coefficient to M, both restricted to the points of ℙ¹ over g. Pull `New.Variety.etaOneClass` c
@@ -207,8 +204,6 @@ private lemma comparison_pull_zero {D D' : Type 1} [Category D] [Category D']
     c.pull α n 0 = 0 :=
   (c.pull α n).map_zero
 
--- Keeps definitional checks from unfolding the Ext groups, their group structure, and `projLine`.
-seal CategoryTheory.Abelian.Ext addCommGroupH projLine in
 /-- Let c be a test over A and u a map from the point to the functor d ↦ Hom(c, g(d)) that has
 universal points for the restriction along g of the locally constant ℤ/ℓ coefficient. Suppose that
 this restriction is a coefficient along g (`h_torsion`, `h_descent`) and that its class η, pulled
@@ -315,15 +310,16 @@ lemma pointMap_ofSelf_bijective :
 end
 
 /-! ### The projective line formula over a valuation ring -/
--- Without the seal, unification unfolds these functors, Ext groups, and their group structure.
-seal locConstCoeff projLine CategoryTheory.Abelian.Ext addCommGroupH in
+
+variable [InvertsPrime A ℓ] [PreValuationRing A]
+
+variable (A) in
 /-- If every non-zero element of A is a unit in every test g(d) (so every g(d) lies over the generic
 point of A) and `New.Variety.etaOneClass` vanishes at the residue field of A at its generic point
 (`residueTest (TestOver.ofSelf A) ⊥`, with A seen as a test over itself), then y · η = 0 over the
 points of ℙ¹ for every class y of M on the point; here y · η is the Leray–Hirsch map of (1,
 η) = `New.Variety.TorsionCoeff.lineBasis` at (y at `false`, 0). -/
-lemma lerayHirsch_lineBasis_single_false_eq_zero_of_etaOneClass_eq_zero {C : Type _} [Category C]
-    {ℓ : ℕ} (A : Type) [CommRing A] {g : C ⥤ TestOver A} [InvertsPrime A ℓ] [PreValuationRing A]
+lemma lerayHirsch_lineBasis_single_false_eq_zero_of_etaOneClass_eq_zero
     (hg : ∀ d : C, ∀ a ≠ (0 : A), IsUnit (algebraMap A (g d).obj a)) (M : TorsionCoeff g)
     (h_generic : etaOneClass (ℓ := ℓ) (residueTest (TestOver.ofSelf A) ⊥).right = 0)
     (y : TotalH (freeAb.obj (onePointFunctor C)) M.functor) :
@@ -364,8 +360,7 @@ lemma lerayHirsch_lineBasis_single_false_eq_zero_of_etaOneClass_eq_zero {C : Typ
 
 /-- If `New.Variety.etaOneClass` vanishes at a test k over A that is a field, then it vanishes at
 the residue field of A at its generic point. -/
-lemma etaOneClass_residueTest_bot_eq_zero {ℓ : ℕ} {A : Type} [CommRing A] [InvertsPrime A ℓ]
-    [PreValuationRing A] {k : TestOver A} (k_field : IsField k.obj)
+lemma etaOneClass_residueTest_bot_eq_zero {k : TestOver A} (k_field : IsField k.obj)
     (h_eta_k : etaOneClass (ℓ := ℓ) k = 0) :
     etaOneClass (ℓ := ℓ) (residueTest (TestOver.ofSelf A) ⊥).right = 0 := by
   let k_field_inst : Field k.obj := k_field.toField
@@ -390,6 +385,7 @@ lemma etaOneClass_residueTest_bot_eq_zero {ℓ : ℕ} {A : Type} [CommRing A] [I
   have h_specializes : (⊥ : PrimeSpectrum A) ⤳ Q := (PrimeSpectrum.le_iff_specializes ..).mp bot_le
   exact h_specializes.mem_open h_open h_eta_under
 
+variable (A) in
 -- Keeps unification from unfolding these two functors and the group structure of the Ext groups.
 seal locConstCoeff projLine addCommGroupH in
 /-- Let A be a valuation ring that is an absolutely integrally closed local domain (not a separate
@@ -401,8 +397,7 @@ y · η ≠ 0 over the points of ℙ¹, where η is the degree-2 class of
 family (1, η) = `lineBasis` at the family with y at the index `false` and 0 at the other index. Then
 the projective line formula holds for locally constant ℤ/ℓ-valued functions on tests over A: 1 and η
 form a basis of H(ℙ¹ × S) over H(S) for every S. -/
-lemma hasLineFormula_of_lerayHirsch_ne_zero {C : Type _} [Category C]
-    {ℓ : ℕ} (A : Type) [CommRing A] {g : C ⥤ TestOver A} [InvertsPrime A ℓ] [PreValuationRing A]
+lemma hasLineFormula_of_lerayHirsch_ne_zero
     (hg : ∀ d : C, ∀ a ≠ (0 : A), IsUnit (algebraMap A (g d).obj a)) (M : TorsionCoeff g)
     (h_ne :
       ¬∀ y : TotalH (freeAb.obj (onePointFunctor C)) M.functor,
@@ -478,14 +473,14 @@ lemma hasLineFormula_of_lerayHirsch_ne_zero {C : Type _} [Category C]
   exact isLerayHirschBasis_lineBasis_of_basis Θ (fun i : b ↦ i.val.snd)
     ⟨⟨2, Θ.cupClass⟩, h_eta_mem h_eta_ne⟩ rfl h_basis_point h_basis_line
 
+variable (A) in
 /-- Let `A` be a valuation ring (`PreValuationRing A`) that is local and absolutely integrally
 closed, with ℓ invertible in it (`InvertsPrime A ℓ`), and that has an injective ring map to ℂ_ℓ. A
 test over `A` is a commutative `A`-algebra whose underlying ring is a test ring. Then the theory
 `Theory.locallyConstant`, which sends a test B over `A` to the locally constant functions Spec
 B → ℤ/ℓ, satisfies the projective line formula: `1` and `η` form a basis of H(ℙ¹ × S) over H(S) for
 every S. -/
-lemma hasLineFormula_locallyConstant {ℓ : ℕ} (A : Type) [CommRing A] [InvertsPrime A ℓ]
-    [PreValuationRing A] [Algebra A ℂ_[ℓ]] [FaithfulSMul A ℂ_[ℓ]] :
+lemma hasLineFormula_locallyConstant [Algebra A ℂ_[ℓ]] [FaithfulSMul A ℂ_[ℓ]] :
     (Theory.locallyConstant (A := A)).HasLineFormula := by
   -- Apply `hasLineFormula_of_lerayHirsch_ne_zero` to the tilted theory Θ with coefficients
   -- S ↦ S^♭ ⊗ N ⊗ 𝔪 (S^♭ the tilt of the test S), where N = O^♭/π and π = `pFlat`. If η killed

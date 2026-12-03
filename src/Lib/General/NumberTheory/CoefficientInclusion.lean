@@ -48,11 +48,10 @@ of `O` into `ℤ̄_ℓ`. -/
 lemma CoeffRing.toIntQpBar_comp_inclusion {O O' : CoeffRing ℓ} (hO : O ≤ O') :
     O'.toIntQpBar.comp (Subalgebra.inclusion hO).toRingHom = O.toIntQpBar := rfl
 
+/-- In a coefficient ring `O`, `x` divides `y` if and only if `ellVal x.val ≤ ellVal y.val`. -/
 lemma CoeffRing.dvd_iff_ellVal_le {O : CoeffRing ℓ} {x y : O.val} :
     x ∣ y ↔ ellVal x.val ≤ ellVal y.val := by
-  have h_norm : ellVal x.val ≤ ellVal y.val ↔ ‖y.val‖ ≤ ‖x.val‖ := by
-    simpa using ellVal_le_add_iff (c := 0) (norm_le_one y)
-  rw [dvd_iff_norm_le, h_norm]
+  rw [dvd_iff_norm_le, ellVal_le_ellVal_iff, min_eq_left (norm_le_one y)]
 
 /-- The inclusion `toIntQpBar` of a coefficient ring (the integers of a finite Galois extension of
 `ℚ_ℓ`) into the ring `ℤ̄_ℓ` of integral elements of `ℚ̄_ℓ` reflects divisibility. -/
@@ -89,7 +88,7 @@ namespace Selmer
 /-- Let `f` be a ring map from `O` to `ℤ̄_ℓ = intQpBar ℓ`, the integral elements of `ℚ̄_ℓ`, that
 reflects divisibility. If `r ≤ 1`, `v(f(α - 1)) ≥ r` for the valuation `v = ellVal` with
 `v(ℓ) = 1`, and `M ≤ N r`, then `ℓ ^ M` divides `∑ i < ℓ ^ N, α ^ i`. -/
-lemma pow_dvd_geom_sum {O : Type*} [CommRing O] (f : O →+* intQpBar ℓ)
+lemma pow_dvd_geom_sum {O : Type*} [Ring O] (f : O →+* intQpBar ℓ)
     (hf : ∀ z z' : O, f z ∣ f z' → z ∣ z') {r : ℚ≥0} {M N : ℕ} (hr : r ≤ 1)
     (hMN : (M : ℚ≥0) ≤ N * r) {α : O} (hα : (r : ℝ≥0) ≤ ellVal (f (α - 1)).val) :
     (ℓ ^ M : O) ∣ ∑ i ∈ range (ℓ ^ N), α ^ i := by
