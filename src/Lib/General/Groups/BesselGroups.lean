@@ -3,8 +3,7 @@ module
 public import Aesop.BuiltinRules
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Lib.General.Groups.CongruenceSubgroups
-import TauCeti.LinearAlgebra.Matrix.LDU
-import TauCeti.LinearAlgebra.Matrix.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 /-!
 # Block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
@@ -245,31 +244,14 @@ def blockHom (a : α) : parabolic (R := R) lev →* GL {i : n // lev i = a} R :=
         refine sum_congr_set {x : n | lev x = a} _ _ (fun _ _ ↦ rfl) fun x hx ↦ ?_
         grind [@g.property i x, @h.property x j, not_lt] }
 
-open scoped Classical in
 /-- Let r be a relation on the indices such that r i j implies r i k or r k j for every k. This is
 the group of invertible matrices over R that agree with the identity matrix at every entry (i, j)
 with r i j. -/
 def agreeWithOneOn (r : n → n → Prop) (R : Type*) [CommRing R]
     (h_split : ∀ i k j : n, r i j → r i k ∨ r k j) : Subgroup (GL n R) :=
-  Subgroup.ofDiv {u : GL n R | ∀ i j : n, r i j → u i j = (1 : Matrix n n R) i j} ⟨1, by simp⟩ <| by
-    -- Compare `(x * y⁻¹) i j` with `(y * y⁻¹) i j` term by term. If `r i k` then `x i k = y i k`;
-    -- otherwise `y⁻¹ k j = 0`, as `y` is block triangular for the level function that is `0` where
-    -- `r i ·` holds and `1` elsewhere.
-    intro x hx y hy i j hij
-    have hy_inv : y⁻¹ ∈ parabolic fun k : n ↦ if r i k then 0 else 1 := by
-      refine (parabolic _).inv_mem fun a b hab ↦ ?_
-      obtain ⟨hib, hia⟩ : r i b ∧ ¬ r i a := by grind
-      have hab_ne : a ≠ b := fun h_eq ↦ hia (by rwa [h_eq])
-      exact (hy a b ((h_split i a b hib).resolve_left hia)).trans (one_apply_ne hab_ne)
-    have h_term : ∀ k : n, x.val i k * y⁻¹.val k j = y.val i k * y⁻¹.val k j := fun k ↦ by
-      by_cases hik : r i k
-      · rw [hx i k hik, hy i k hik]
-      · have h_zero : y⁻¹.val k j = 0 := hy_inv (by simp [hik, hij])
-        rw [h_zero, mul_zero, mul_zero]
-    calc (x.val * y⁻¹.val) i j = ∑ k : n, y.val i k * y⁻¹.val k j :=
-          sum_congr rfl fun k _ ↦ h_term k
-      _ = (y.val * y⁻¹.val) i j := rfl
-      _ = (1 : Matrix n n R) i j := by rw [y.mul_inv]
+  (TauCeti.agreeWithOneOn r R h_split).copy
+    {g : GL n R | ∀ i j : n, r i j → g i j = (1 : Matrix n n R) i j}
+    (Set.ext fun _ ↦ TauCeti.mem_agreeWithOneOn.symm)
 
 /-- The group of block upper triangular matrices all of whose diagonal blocks are the identity. -/
 abbrev unitriangular (R : Type*) [CommRing R] : Subgroup (GL n R) :=
