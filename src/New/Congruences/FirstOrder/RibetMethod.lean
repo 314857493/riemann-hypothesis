@@ -3,6 +3,7 @@ module
 public import Lib.Speed
 import Lib.General.LinearAlgebra.Eigenvalues
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Ribet
+import TauCeti.LinearAlgebra.Matrix.Trace.Ideal
 
 /-!
 # Amitsur's formula and Ribet's method for matrices over an algebra
@@ -18,6 +19,8 @@ ideal whose traces are controlled.
 
 * `New.exists_family_algHom_charpoly_mem`: the group representations assemble into a single
   algebra map whose characteristic polynomials have coefficients in the specified algebra.
+* `TauCeti.traceIdeal`: the elements whose traces against every element of the algebra belong to
+  a prescribed additive subgroup; cyclicity of trace makes this a two-sided ideal.
 * `AlgHom.exists_ribet_polynomial` (Tau Ceti) supplies a polynomial whose constant term is the
   block determinant, whose value annihilates the spanning rows modulo the ideal, and whose
   traces satisfy the two conditions used below.
@@ -113,24 +116,6 @@ lemma Selmer.det_comp_map_eq_mul_prod {R A ι r : Type*} [CommRing R] [Fintype �
       fromBlocks (Matrix.comp ι ι r r R (M.map ψ)) 0 0 (blockDiagonal fun e ↦ M.map (η e)) := by
     ext1 (a | a) (b | b) <;> simp [blockEquiv', hχ, blockDiagonal, diagonal]
   rw [← det_submatrix_equiv_self blockEquiv', h_blocks, det_fromBlocks_zero₂₁, det_blockDiagonal]
-
-/-- The elements of `Λ` whose traces against every element of `Λ`, through `ρ`, lie in `𝒥`. They
-form a two-sided ideal, as traces are cyclic. -/
-def Selmer.traceIdeal (ρ : Λ →ₐ[R] Matrix σ σ L) (𝒥 : Submodule R L) : TwoSidedIdeal Λ :=
-  .mk' {w | ∀ s : Λ, (ρ (w * s)).trace ∈ 𝒥}
-    (fun s ↦ by rw [zero_mul, map_zero ρ, trace_zero]; exact zero_mem 𝒥)
-    (fun hw hw' s ↦ by rw [add_mul, map_add ρ, trace_add]; exact add_mem (hw s) (hw' s))
-    (fun hw s ↦ by rw [neg_mul, map_neg ρ, trace_neg]; exact neg_mem (hw s))
-    (fun {w w'} hw' s ↦ by
-      rw [mul_assoc, map_mul ρ, trace_mul_comm, ← map_mul ρ, mul_assoc]
-      exact hw' (s * w))
-    (fun {w w'} hw s ↦ by rw [mul_assoc]; exact hw (w' * s))
-
-/-- An element `w` lies in `traceIdeal ρ 𝒥` if and only if the traces of all `ρ (w s)` lie in
-`𝒥`. -/
-lemma Selmer.mem_traceIdeal {ρ : Λ →ₐ[R] Matrix σ σ L} {𝒥 : Submodule R L} {w : Λ} :
-    w ∈ Selmer.traceIdeal ρ 𝒥 ↔ ∀ s : Λ, (ρ (w * s)).trace ∈ 𝒥 := by
-  rw [Selmer.traceIdeal, TwoSidedIdeal.mem_mk', Set.mem_ofPred_eq]
 
 namespace Selmer
 
@@ -293,7 +278,8 @@ lemma Selmer.map_mul_eq_zero_of_blocks {A r : Type*} [Semiring A] [Algebra O A] 
 
 /-- If each entry of `B *ᵥ y` is an element of the span of the trace-tied elements plus a
 combination of the `y j` times `ρ₀`, then after `mapRingHom G κ` each entry is an element of
-`Selmer.traceIdeal ρ 𝒥` plus a combination of the images of the `y j` times the image of `ρ₀`. -/
+the trace ideal of `𝒥` along `ρ` plus a combination of the images of the `y j` times the image
+of `ρ₀`. -/
 private lemma Selmer.exists_mem_traceIdeal_of_tied_rows {A n : Type*} [CommRing A]
     [Algebra A (Y → L)] [Fintype n] (u : Y → O[G] →ₐ[O] Matrix σ σ O) (κ : O →+* A)
     (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
@@ -304,12 +290,13 @@ private lemma Selmer.exists_mem_traceIdeal_of_tied_rows {A n : Type*} [CommRing 
         (fun x : Y ↦ algebraMap O L (u x w * u x (.single g 1)).trace) ∈ 𝒥},
       ∃ z ∈ span O[G] (Set.range y), (B *ᵥ y) i = a + z * ρ₀)
     (i : n) :
-    ∃ a ∈ Selmer.traceIdeal ρ 𝒥, ∃ z ∈ span A[G] (Set.range (mapRingHom G κ ∘ y)),
+    ∃ a ∈ TauCeti.traceIdeal ρ 𝒥.toAddSubgroup, ∃ z ∈ span A[G] (Set.range (mapRingHom G κ ∘ y)),
       (B.map (mapRingHom G κ) *ᵥ mapRingHom G κ ∘ y) i = a + z * mapRingHom G κ ρ₀ := by
   obtain ⟨a, ha, z, hz, h_eq⟩ := hB_tied i
-  have h_a : mapRingHom G κ a ∈ Selmer.traceIdeal ρ 𝒥 := Selmer.mem_traceIdeal.2 fun s ↦ by
-    rw [map_mul ρ, trace_mul_comm, ← map_mul ρ]
-    exact Selmer.trace_mul_mem_of_mem_span u κ ρ hρ 𝒥 ha s
+  have h_a : mapRingHom G κ a ∈ TauCeti.traceIdeal ρ 𝒥.toAddSubgroup :=
+    TauCeti.mem_traceIdeal.2 fun s ↦ by
+      rw [map_mul ρ, trace_mul_comm, ← map_mul ρ]
+      exact Selmer.trace_mul_mem_of_mem_span u κ ρ hρ 𝒥 ha s
   refine ⟨mapRingHom G κ a, h_a, mapRingHom G κ z, Selmer.map_mem_span_range _ y hz, ?_⟩
   rw [← map_mul (mapRingHom G κ), ← map_add (mapRingHom G κ), ← h_eq]
   simp only [mulVec, dotProduct, Matrix.map_apply, Function.comp_apply, map_sum,
@@ -392,8 +379,9 @@ private lemma Selmer.exists_ribet_element_of_tied_rows_aux {A r : Type*} [CommRi
         (μ₀ * (comp N N r r O (B.map (ψ x))).det * ∏ e : Fin t, (B.map (η e)).det) := by
   let ι : O[G] →+* A[G] := mapRingHom G κ
   obtain ⟨ρ, hρι, h_charpoly⟩ := exists_family_algHom_charpoly_mem u κ hκ h_coeff
-  let 𝔞 : TwoSidedIdeal A[G] := Selmer.traceIdeal ρ 𝒥
-  have mem_𝔞 (w : A[G]) : w ∈ 𝔞 ↔ ∀ s : A[G], (ρ (w * s)).trace ∈ 𝒥 := Selmer.mem_traceIdeal
+  let 𝔞 : TwoSidedIdeal A[G] := TauCeti.traceIdeal ρ 𝒥.toAddSubgroup
+  have mem_𝔞 (w : A[G]) : w ∈ 𝔞 ↔ ∀ s : A[G], (ρ (w * s)).trace ∈ 𝒥 :=
+    TauCeti.mem_traceIdeal
   have h_span (w : O[G]) (hw : w ∈ span O[G] (Set.range y)) :
       ι w ∈ span A[G] (Set.range (ι ∘ y)) :=
     Selmer.map_mem_span_range ι y hw

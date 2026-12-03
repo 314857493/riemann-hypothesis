@@ -123,7 +123,7 @@ lemma IsLowestTerm.prod {X R ι : Type} [CommSemiring R] {w : X → ℕ} {s : Fi
     IsLowestTerm w (∏ i ∈ s, f i) (∑ i ∈ s, α i) (∏ i ∈ s, c i) := by
   induction s using cons_induction with
   | empty => simp [IsLowestTerm]
-  | cons i s hi ih =>
+  | cons i s _ ih =>
     simp only [prod_cons, sum_cons]
     exact (hf i (mem_cons_self i s)).mul (ih fun j hj ↦ hf j (mem_cons_of_mem hj))
 
