@@ -82,28 +82,6 @@ lemma exists_algHom_lift [Algebra.IsAlgebraic ℤ_[p] R] :
   exact ⟨e.symm.toAlgHom.comp (γ.codRestrict _ h_range),
     fun r ↦ (congrArg Subtype.val (e.apply_symm_apply ⟨γ r, h_range r⟩)).symm⟩
 
-/-- Let R be algebraic over Z_p and let the s_i, for i in an index type ι, span T over R. If a
-γ-semilinear f: T → C_p satisfies f(g s_i) = χ(g)^(−u)·g f(s_i) for g near 1, for each i, then f
-lies in `New.Period.hodgeTateMaps` for u. -/
-lemma mem_hodgeTateMaps_of_span [Algebra.IsAlgebraic ℤ_[p] R] {ι : Sort*} {s : ι → T}
-    (hs : span R (Set.range s) = ⊤) {f : T →ₛₗ[toRingHom γ] ℂ_[p]} {u : ℤ}
-    (h_gen : ∀ i : ι,
-      ∀ᶠ g : Γ in nearOne Γ, f (ρ g (s i)) = (χ g ^ (-u)).val • toGp g • f (s i)) :
-    f ∈ hodgeTateMaps ρ γ u := by
-  change ∀ x : T, ∀ᶠ g : Γ in nearOne Γ, f (ρ g x) = (χ g ^ (-u)).val • toGp g • f x
-  intro x
-  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ
-  induction eq_top_iff'.mp hs x using span_induction with
-  | mem y hy =>
-    obtain ⟨i, rfl⟩ := hy
-    exact h_gen i
-  | zero => simp
-  | add y z _ _ hy hz => filter_upwards [hy, hz] with g hgy hgz using by simp [hgy, hgz]
-  | smul r y _ hy =>
-    -- the scalar `γ r = δ r` is algebraic, so it is fixed by `toGp g` for `g` near 1
-    filter_upwards [hy, eventually_nearOne_apply_eq Γ (δ r)] with g hgy h_fix
-    simp [hgy, hδ, h_fix]
-
 /-- The local weight space uses the same cyclotomic twist as Tau Ceti, written as scalar
 multiplication over `ℤ_[p]`. -/
 private lemma hodgeTateMaps_eq_tauceti (u : ℤ) :
@@ -113,6 +91,23 @@ private lemma hodgeTateMaps_eq_tauceti (u : ℤ) :
   change (∀ x, ∀ᶠ g : Γ in nearOne Γ, f (ρ g x) = (χ g ^ (-u)).val • toGp g • f x) ↔ _
   simp only [nearOne, PadicComplex.twist_def, Algebra.smul_def]
   rfl
+
+/-- Let R be algebraic over Z_p and let the s_i, for i in an index type ι, span T over R. If a
+γ-semilinear f: T → C_p satisfies f(g s_i) = χ(g)^(−u)·g f(s_i) for g near 1, for each i, then f
+lies in `New.Period.hodgeTateMaps` for u. -/
+lemma mem_hodgeTateMaps_of_span [Algebra.IsAlgebraic ℤ_[p] R] {ι : Sort*} {s : ι → T}
+    (hs : span R (Set.range s) = ⊤) {f : T →ₛₗ[toRingHom γ] ℂ_[p]} {u : ℤ}
+    (h_gen : ∀ i : ι,
+      ∀ᶠ g : Γ in nearOne Γ, f (ρ g (s i)) = (χ g ^ (-u)).val • toGp g • f (s i)) :
+    f ∈ hodgeTateMaps ρ γ u := by
+  rw [hodgeTateMaps_eq_tauceti]
+  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ
+  refine PadicComplex.mem_hodgeTateMaps_of_span hs (fun r ↦ ?_) ?_
+  · filter_upwards [eventually_nearOne_apply_eq Γ (δ r)] with g hg
+    simp [hδ, hg]
+  · rintro _ ⟨i, rfl⟩
+    simpa only [nearOne, PadicComplex.twist_def, Algebra.smul_def,
+      IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p]] using! h_gen i
 
 /-- Let `toGp` have open image (as the instance `OverGp Γ p` gives). Here
 `hodgeTateMaps ρ γ k` is the Q̄_p-space of γ-semilinear maps f : T → ℂ_p with f(ρ g x) = χ(g)^(−k) •
