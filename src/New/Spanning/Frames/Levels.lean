@@ -545,6 +545,46 @@ lemma weylRatio_succ_mul_floorWeyl_inv (hj : j < 𝔰.ϱ) (p q : ℕ → Aˣ) (c
   simp [coe_weylRatio, floorWeyl, weylOn, division_def, Ring.mul_inverse_rev]
   grind [Units.inv_mul, =_ star_mul, oppositeIndex_involutive_and_floorOf_level]
 
+/-- For `j < 𝔰.ϱ`, passing from `weylRatio j p q` to `weylRatio (j + 1) p q` in the integral
+against `F.quotientMeasureFrom 0` extracts the factor
+`modulus (p j / q j) ^ (𝔰.k + 2 * (𝔰.ϱ - j))` by rescaling the Weyl parameter of floor `j`. -/
+private lemma lintegral_weylRatio_succ_mul {p q : ℕ → Aˣ} (hj : j < 𝔰.ϱ) (hΦ : Measurable Φ) :
+    ∫⁻ x : T.G, Φ (weylRatio (j + 1) p q * x) ∂F.quotientMeasureFrom 0 =
+      modulus (p j / q j).val ^ (𝔰.k + 2 * (𝔰.ϱ - j)) *
+        ∫⁻ x : T.G, Φ (weylRatio j p q * x) ∂F.quotientMeasureFrom 0 := by
+  -- split off the Weyl element of floor `j`; `μ` is the rest of the convolution
+  let μ : Measure T.G :=
+    descConv F.floorMeasure (j + 1) (𝔰.ϱ - j + 1) ∗ₘ heisenbergMeasure j ∗ₘ
+      descConv F.floorMeasure 0 j
+  have hμ : F.quotientMeasureFrom 0 = weylLaw j ∗ₘ μ := by
+    rw [quotientMeasureFrom, show 𝔰.ϱ + 2 - 0 = j + (𝔰.ϱ - j + 1 + 1) by lia,
+      descConv_add, zero_add, descConv_floorMeasure_succ hj, mconv_assoc, mconv_assoc]
+  -- integrate first over the parameter `c` of that Weyl element
+  have h_split (Ψ : T.G → ℝ≥0∞) (hΨ : Measurable Ψ) :
+      ∫⁻ x : T.G, Ψ x ∂F.quotientMeasureFrom 0 =
+        ∫⁻ c : A, P.modulus c ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1))) *
+          ∫⁻ y : T.G, Ψ ((floorWeyl j c)⁻¹ * y) ∂μ := by
+    rw [hμ, lintegral_mconv hΨ, lintegral_map (by fun_prop) (by fun_prop),
+      lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
+    simp only [Pi.mul_apply]
+  -- rescaling the parameter of the Weyl element by `r` absorbs the new factor
+  set r : Aˣ := p j / q j with hr
+  have h_shift (c : Aˣ) :
+      weylRatio (j + 1) p q * (floorWeyl j (r * c : A))⁻¹ =
+        (weylRatio j p q * (floorWeyl j (c : A))⁻¹ : T.G) :=
+    weylRatio_succ_mul_floorWeyl_inv hj p q c
+  have h_exp : 𝔰.k + 2 * (𝔰.ϱ - j) = 𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1)) + 1 := by lia
+  have hΦ_shift (n : ℕ) : Measurable fun x : T.G ↦ Φ (weylRatio n p q * x) := by fun_prop
+  rw [h_split _ (hΦ_shift (j + 1)), h_split _ (hΦ_shift j)]
+  -- substitute `r * c` for `c` on the left, which costs the factor `modulus r`
+  rw [lintegral_eq_mul_lintegral_map (map_mul_volume r) (modulus_ne_zero r) (modulus_ne_top r),
+    lintegral_map (by fun_prop) (by fun_prop), ← lintegral_const_mul _ (by fun_prop),
+    ← lintegral_const_mul _ (by fun_prop)]
+  -- almost every parameter is a unit, where `h_shift` applies
+  refine lintegral_congr_ae (ae_isUnit.mono ?_)
+  rintro _ ⟨c, rfl⟩
+  simp [h_exp, h_shift, mul_pow, ← mul_assoc, pow_succ']
+
 /-- Let j ≤ ϱ = `𝔰.ϱ`, the number of hyperbolic pairs e_a, e*_a, and let `weylRatio j p q` be the
 diagonal isometry that scales e_a by p_a / q_a for a < j. Left translation by it multiplies the
 integral of a measurable Φ ≥ 0 for `F.quotientMeasureFrom 0`, the convolution of all the measures
@@ -557,40 +597,7 @@ lemma lintegral_weylRatio_mul {p q : ℕ → Aˣ} (hj : j ≤ 𝔰.ϱ) (hΦ : Me
   induction j with
   | zero => simp [weylRatio]
   | succ j ih =>
-    -- split off the Weyl element of floor `j`; `μ` is the rest of the convolution
-    let μ : Measure T.G :=
-      descConv F.floorMeasure (j + 1) (𝔰.ϱ - j + 1) ∗ₘ heisenbergMeasure j ∗ₘ
-        descConv F.floorMeasure 0 j
-    have hμ : F.quotientMeasureFrom 0 = weylLaw j ∗ₘ μ := by
-      rw [quotientMeasureFrom, show 𝔰.ϱ + 2 - 0 = j + (𝔰.ϱ - j + 1 + 1) by lia,
-        descConv_add, zero_add, descConv_floorMeasure_succ hj, mconv_assoc, mconv_assoc]
-    -- integrate first over the parameter `c` of that Weyl element
-    have h_split (Ψ : T.G → ℝ≥0∞) (hΨ : Measurable Ψ) :
-        ∫⁻ x : T.G, Ψ x ∂F.quotientMeasureFrom 0 =
-          ∫⁻ c : A, P.modulus c ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1))) *
-            ∫⁻ y : T.G, Ψ ((floorWeyl j c)⁻¹ * y) ∂μ := by
-      rw [hμ, lintegral_mconv hΨ, lintegral_map (by fun_prop) (by fun_prop),
-        lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
-      simp only [Pi.mul_apply]
-    -- rescaling the parameter of the Weyl element by `r` absorbs the new factor
-    set r : Aˣ := p j / q j with hr
-    have h_shift (c : Aˣ) :
-        weylRatio (j + 1) p q * (floorWeyl j (r * c : A))⁻¹ =
-          (weylRatio j p q * (floorWeyl j (c : A))⁻¹ : T.G) :=
-      weylRatio_succ_mul_floorWeyl_inv hj p q c
-    have h_exp : 𝔰.k + 2 * (𝔰.ϱ - j) = 𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1)) + 1 := by lia
-    have hΦ_shift (n : ℕ) : Measurable fun x : T.G ↦ Φ (weylRatio n p q * x) := by fun_prop
-    -- by induction it suffices to compare the translations by the elements of length `j + 1`, `j`
-    rw [Finset.prod_range_succ_comm, ← hr, mul_assoc, ← ih (by lia), h_split _ (hΦ_shift (j + 1)),
-      h_split _ (hΦ_shift j)]
-    -- substitute `r * c` for `c` on the left, which costs the factor `modulus r`
-    rw [lintegral_eq_mul_lintegral_map (map_mul_volume r) (modulus_ne_zero r) (modulus_ne_top r),
-      lintegral_map (by fun_prop) (by fun_prop), ← lintegral_const_mul _ (by fun_prop),
-      ← lintegral_const_mul _ (by fun_prop)]
-    -- almost every parameter is a unit, where `h_shift` applies
-    refine lintegral_congr_ae (ae_isUnit.mono ?_)
-    rintro _ ⟨c, rfl⟩
-    simp [h_exp, h_shift, mul_pow, ← mul_assoc, pow_succ']
+    rw [lintegral_weylRatio_succ_mul hj hΦ, ih (by lia), Finset.prod_range_succ_comm, mul_assoc]
 
 /-- Let S be a subgroup that contains G^(l) = `floorGroup l`, the isometries fixing the basis
 vectors of floor below l, and let R^(l) = `partialUnitriangularGroup l` be the group of the
