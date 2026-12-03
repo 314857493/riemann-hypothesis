@@ -3,6 +3,7 @@ module
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.Height.FamilyOverPairs.ProductFormula
 public import Lib.General.LinearAlgebra.GramDeterminant
 public import New.Reduction.Lattices.Colength
 public import New.Reduction.Lattices.Heights

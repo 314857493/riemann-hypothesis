@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.NumberTheory.ModularForms.Discriminant
+public import TauCeti.Analysis.Complex.AppellHumbert.LatticeSigma
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
@@ -277,21 +278,6 @@ lemma IsAppellHumbert.finrank_thetaSpace_nsmul [h : IsAppellHumbert L.hermitianF
           congrArg index (addSubgroupOf_dualLattice_nsmul_eq_range L m)
       _ = m ^ finrank ℤ Λ' := index_range_nsmul Λ' m
   simpa [Λ', ZLattice.rank ℝ] using sq_eq
-
-open scoped Classical in
-/-- The function `℘ f²` for the lattice of `L`, given the value `f′²` at the lattice points,
-where `℘` has its poles. -/
-def _root_.PeriodPair.weierstrassPMulSq (L : PeriodPair) (f : ℂ → ℂ) (z : ℂ) : ℂ :=
-  if z ∈ L.lattice then deriv f z ^ 2 else ℘[L] z * f z ^ 2
-
-lemma _root_.PeriodPair.weierstrassPMulSq_of_mem {z : ℂ} (hz : z ∈ L.lattice) :
-    L.weierstrassPMulSq f z = deriv f z ^ 2 :=
-  ite_eq_left hz
-
-/-- Off the lattice the value of `℘ f²` is the product of `℘` and `f²`. -/
-lemma _root_.PeriodPair.weierstrassPMulSq_of_notMem {z : ℂ} (hz : z ∉ L.lattice) :
-    L.weierstrassPMulSq f z = ℘[L] z * f z ^ 2 :=
-  ite_eq_right hz
 
 /-- For an entire function `f` vanishing at every point of the period lattice of `L`, the function
 `L.weierstrassPMulSq f` is entire. This function equals `℘ f²` off the lattice and takes the value

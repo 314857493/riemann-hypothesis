@@ -1,16 +1,15 @@
 module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
-import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.ZMod.UnitsCyclic
 import Mathlib.Topology.Algebra.ClopenNhdofOne
-import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.Connected
 import TauCeti.NumberTheory.Padics.PrincipalUnits
+public import TauCeti.Topology.Algebra.Group.Generation.ModKer
 public import Lib.Speed
 
 /-!
@@ -19,7 +18,7 @@ public import Lib.Speed
 This file collects auxiliary facts from topology and algebra. It characterises congruence modulo a
 principal ideal `(a)` by divisibility of the difference by `a`.
 
-## Main definitions and results
+## Main results
 
 * `New.exists_openNormalSubgroup_apply_eq`: a continuous map on a product of a compact
   topological group and a compact space is constant in the first variable on some open
@@ -28,9 +27,8 @@ principal ideal `(a)` by divisibility of the difference by `a`.
   variables, with the continuity hypothesis discharged by `fun_prop` by default.
 * `New.Selmer.exists_procyclic_generator`: a continuous character of a compact group with values in
   1 + 4ℤ_ℓ has procyclic image.
-* `MonoidHom.IsGeneratorModKer`: an element generates a topological group modulo the kernel of a
-  homomorphism; `New.Selmer.exists_isGeneratorModKer` gives one for such a character of a profinite
-  group.
+* `New.Selmer.exists_isGeneratorModKer`: for such a character of a profinite group, some element
+  generates the group modulo the kernel (Tau Ceti's `MonoidHom.IsGeneratorModKer`).
 -/
 
 @[expose] public section
@@ -151,53 +149,10 @@ lemma New.Selmer.exists_procyclic_generator {ℓ : ℕ} [Fact ℓ.Prime] [Compac
   have h_mem : (γ k ^ n)⁻¹ * g ∈ S := ker_le (by simp [-MonoidHom.coe_comp, hn])
   simpa using S.mul_mem (S.zpow_mem hγS n) h_mem
 
-/-- The element γ generates Γ modulo the kernel of κ: the only closed subgroup that contains γ and
-ker κ is Γ. -/
-def MonoidHom.IsGeneratorModKer {A : Type*} [Group A] (κ : Γ →* A) (γ : Γ) : Prop :=
-  ∀ S : Subgroup Γ, IsClosed (S : Set Γ) → κ.ker ≤ S → γ ∈ S → S = ⊤
-
-namespace MonoidHom.IsGeneratorModKer
-
-section GroupTarget
-
-variable {A : Type*} [Group A] {κ : Γ →* A} {γ : Γ} (hγ : κ.IsGeneratorModKer γ)
-include hγ
-
 /-- If γ generates Γ modulo the kernel of κ, then so does γ⁻¹. -/
-lemma inv : κ.IsGeneratorModKer γ⁻¹ :=
-  fun S S_closed S_ker h_mem ↦ hγ S S_closed S_ker (inv_mem_iff.1 h_mem)
-
-/-- Let γ generate the compact group Γ modulo the closed kernel of κ. Then every g is a product
-h q with h in ker κ and q in the closure of the powers of γ. -/
-lemma exists_mul_eq [IsTopologicalGroup Γ] [CompactSpace Γ] (h_ker : IsClosed (κ.ker : Set Γ))
-    (g : Γ) :
-    ∃ h ∈ κ.ker, ∃ q ∈ (zpowers γ).topologicalClosure, h * q = g := by
-  have h_closed : IsClosed (↑(κ.ker ⊔ (zpowers γ).topologicalClosure) : Set Γ) := by
-    simpa [normal_mul] using h_ker.mul_right_of_isCompact (isClosed_topologicalClosure _).isCompact
-  have h_top : κ.ker ⊔ (zpowers γ).topologicalClosure = ⊤ :=
-    hγ _ h_closed le_sup_left (mem_sup_right (le_topologicalClosure _ (mem_zpowers γ)))
-  exact mem_sup_of_normal_left.1 (h_top.ge (mem_top g))
-
-end GroupTarget
-
-/-- If γ generates Γ modulo the kernel of a continuous character κ with values in ℤ_ℓ^×, then
-κ(γ)^a − 1 divides κ(g)^a − 1 for every g. -/
-lemma pow_sub_one_dvd {ℓ : ℕ} [Fact ℓ.Prime] {κ : Γ →* ℤ_[ℓ]ˣ} {γ : Γ}
-    (hγ : κ.IsGeneratorModKer γ) (hκ : Continuous κ) (a : ℕ) (g : Γ) :
-    (κ γ ^ a).val - 1 ∣ (κ g ^ a).val - 1 := by
-  -- The g with this property form the kernel S of κ^a modulo the closed ideal (κ(γ)^a − 1).
-  let I : Ideal ℤ_[ℓ] := .span {(κ γ ^ a).val - 1}
-  let S : Subgroup Γ := ((Units.map (Ideal.Quotient.mk I).toMonoidHom).comp (κ ^ a)).ker
-  have mem_S (x : Γ) : x ∈ S ↔ (κ x ^ a).val - 1 ∈ I := by
-    simp [S, Units.ext_iff, ← Ideal.Quotient.eq]
-  have S_closed : IsClosed (S : Set Γ) := by
-    rw [show (S : Set Γ) = (fun x ↦ (κ x ^ a).val - 1) ⁻¹' I from Set.ext mem_S]
-    exact (IsNoetherianRing.isClosed_ideal I).preimage (by fun_prop)
-  have ker_le : κ.ker ≤ S := fun x hx ↦ by simp [mem_S, mem_ker.1 hx]
-  have h_top : S = ⊤ := hγ S S_closed ker_le ((mem_S γ).2 (Ideal.mem_span_singleton_self _))
-  exact Ideal.mem_span_singleton.1 ((mem_S g).1 (h_top.ge (mem_top g)))
-
-end MonoidHom.IsGeneratorModKer
+lemma MonoidHom.IsGeneratorModKer.inv {A : Type*} [Group A] {κ : Γ →* A} {γ : Γ}
+    (hγ : κ.IsGeneratorModKer γ) : κ.IsGeneratorModKer γ⁻¹ :=
+  inv_iff.2 hγ
 
 /-- A profinite group has a generator modulo the kernel of a continuous character with values in
 1 + 4ℤ_ℓ. -/
@@ -206,7 +161,7 @@ lemma New.Selmer.exists_isGeneratorModKer {ℓ : ℕ} [Fact ℓ.Prime] [IsTopolo
     {κ : Γ →* ℤ_[ℓ]ˣ} (hκ : Continuous κ) (hκ_four : ∀ g : Γ, 4 ∣ (κ g).val - 1) :
     ∃ γ : Γ, κ.IsGeneratorModKer γ := by
   obtain ⟨γ, hγ⟩ := exists_procyclic_generator κ hκ hκ_four
-  refine ⟨γ, fun S S_closed S_ker hγS ↦ ?_⟩
+  refine ⟨γ, MonoidHom.isGeneratorModKer_iff.2 fun S S_closed S_ker hγS ↦ ?_⟩
   -- A closed subgroup is the intersection of the open subgroups that contain it.
   have h_inf : S = sInf {N : Subgroup Γ | IsOpen (N : Set Γ) ∧ S ≤ N} :=
     ProfiniteGrp.closedSubgroup_eq_sInf_open ⟨S, S_closed⟩

@@ -6,6 +6,7 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Data.Finset.Functor
 import Mathlib.Topology.Algebra.ProperConstSMul
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -351,12 +352,6 @@ lemma realVec_realCoord_add : realVec (realCoord y) + (fun i : n ↦ (0, (y i).2
 lemma adelicSum_real_eq_realVec (s : n → ℤˣ) (y : InfinitePlace E × n → ℂ) :
     (adelicSum E (n := n) s).equiv (y, 0) = realVec y := by
   ext i <;> simp [adelicSum, realVec]
-
-/-- The coercion to `ℂ` of a finite product of elements of the circle is the product of their
-coercions. -/
-lemma _root_.Circle.coe_prod {ι : Type*} (t : Finset ι) (f : ι → Circle) :
-    ((∏ i ∈ t, f i : Circle) : ℂ) = ∏ i ∈ t, (f i : ℂ) :=
-  map_prod Circle.coeHom f t
 
 /-- The bicharacter `β` of the adelic Heisenberg datum of signs `s` is the product, over the
 coordinates `i`, of the bicharacters of the lines of sign `s i`. -/
