@@ -665,7 +665,7 @@ lemma PlaceData.headDensity_sq_mul_eq_modulus (F : PlaceData ι T m) (p q : ℕ 
       P.modulus (∏ a ∈ range j, q a)⁻¹.val := by
   rw [← Finset.prod_inv_distrib, Units.coe_prod, map_prod, headDensity, ← prod_pow, ← prod_pow,
     ← prod_mul_distrib, ← prod_mul_distrib]
-  refine prod_congr rfl fun a ha ↦ ?_
+  refine prod_congr rfl fun a _ ↦ ?_
   rw [floorModulus]
   set r : ℕ := 𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))
   have h_exp : 𝔰.k + 2 * (𝔰.ϱ - a) = r + 1 := by grind

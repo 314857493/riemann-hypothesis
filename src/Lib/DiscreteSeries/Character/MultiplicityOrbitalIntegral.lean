@@ -445,7 +445,7 @@ lemma New.Orbital.sq_norm_mul_norm_prod_sub_le [Nonempty n] (u : USign ε) (t : 
         simp [principalMinor_eq_det (x := diagonal _), oppositePairs, prod_product,
           ← diagonal_one, sub_ite, sq, mul_right_comm, prod_ite]
       · -- T is diagonal
-        exact fun _ j k _ hj hk ↦ .inr (diagonal_apply_ne _ (by grind))
+        exact fun _ j k _ hj _ ↦ .inr (diagonal_apply_ne _ (by grind))
       · -- the columns of u⁻¹ T of sign - vanish
         exact fun _ j _ _ hj ↦ by simp [prod_eq_zero (i := j), hj]
     _ ≤ (2 * ‖g.val.val‖) ^ #(oppositePairs ε) := by
@@ -579,11 +579,13 @@ structure New.Orbital.IsWeylFamily (X : (n → ℤ) → C(maxCompactU ε, ℂ))
 namespace New.Orbital.IsWeylFamily
 
 variable {l : New.HCParam ε} {X : (n → ℤ) → C(maxCompactU ε, ℂ)} {Y : (n → ℤ) → ℂ[n → ℤ]}
+  (hXY : IsWeylFamily l X Y)
+include hXY
 
 /-- Let `X`, `Y` satisfy Weyl's formula (`IsWeylFamily`). Replacing each monomial `x ^ γ` of `p`
 by `Y γ` and multiplying by the Weyl denominator antisymmetrises `p` over the Weyl group
 of K. -/
-lemma torusEval_rootProd_mul (hXY : IsWeylFamily l X Y) (p : ℂ[n → ℤ]) (x : n → Circle) :
+lemma torusEval_rootProd_mul (p : ℂ[n → ℤ]) (x : n → Circle) :
     torusEval x (l.rootProd Eq * Finsupp.linearCombination ℂ Y p.coeff) =
       ∑ w : {w : Perm n // ε ∘ w = ε}, w.val.sign * torusEval (x ∘ w.val) p := by
   have alternant_eval (γ : n → ℤ) : torusEval x (alternant ε γ) =
@@ -602,7 +604,7 @@ lemma torusEval_rootProd_mul (hXY : IsWeylFamily l X Y) (p : ℂ[n → ℤ]) (x 
 /-- Let `X`, `Y` satisfy Weyl's formula and let `l` be injective. If the antisymmetrisation of
 `p` over the Weyl group of K is the Weyl denominator times `q` on the torus, then the combination
 of the `X γ` with the coefficients of `p` is `q` on the torus. -/
-lemma linearCombination_apply_conj (hXY : IsWeylFamily l X Y) (hl : l.Injective) {p q : ℂ[n → ℤ]}
+lemma linearCombination_apply_conj (hl : l.Injective) {p q : ℂ[n → ℤ]}
     (hpq : ∀ x : n → Circle, ∑ w : {w : Perm n // ε ∘ w = ε}, w.val.sign * torusEval (x ∘ w.val) p =
       torusEval x (l.rootProd Eq * q))
     (y : maxCompactU ε) (x : n → Circle) :
@@ -618,7 +620,7 @@ lemma linearCombination_apply_conj (hXY : IsWeylFamily l X Y) (hl : l.Injective)
 /-- Let `X`, `Y` satisfy Weyl's formula and let `l` be injective. The combination of the `X γ`
 with the coefficients of `l.rootProd Eq * p` is, on the torus, the symmetrisation of `p` over the
 Weyl group of K, because the Weyl denominator is antisymmetric. -/
-lemma linearCombination_rootProd_mul_apply_conj (hXY : IsWeylFamily l X Y) (hl : l.Injective)
+lemma linearCombination_rootProd_mul_apply_conj (hl : l.Injective)
     (p : ℂ[n → ℤ]) (y : maxCompactU ε) (x : n → Circle) :
     Finsupp.linearCombination ℂ X (l.rootProd Eq * p).coeff (y * diagTorusK x * y⁻¹) =
       ∑ w : {w : Perm n // ε ∘ w = ε}, torusEval (x ∘ w.val) p := by
@@ -634,7 +636,7 @@ lemma linearCombination_rootProd_mul_apply_conj (hXY : IsWeylFamily l X Y) (hl :
 /-- Let `X`, `Y` satisfy Weyl's formula and let `l` be injective. A Laurent polynomial `D` that
 is symmetric under the Weyl group of K extends from the torus to a continuous class function
 on K. -/
-lemma exists_apply_conj_eq (hXY : IsWeylFamily l X Y) (hl : l.Injective) {D : ℂ[n → ℤ]}
+lemma exists_apply_conj_eq (hl : l.Injective) {D : ℂ[n → ℤ]}
     (hD : ∀ w : Perm n, ε ∘ w = ε → ∀ x : n → Circle, torusEval (x ∘ w) D = torusEval x D) :
     ∃ d : C(maxCompactU ε, ℂ), ∀ (y : maxCompactU ε) (x : n → Circle),
       d (y * diagTorusK x * y⁻¹) = torusEval x D := by
@@ -648,8 +650,7 @@ continuous class function on K = U(diag ε) ∩ U(n) that equals the Laurent pol
 diagonal torus, and the Weyl denominator of `l` times `Y γ` is the alternant of `γ`. If a continuous
 `d` on K satisfies `d (y diag(x) y⁻¹) = D(x)` for a Laurent polynomial `D = ∑ a_β x ^ β`, then
 `⟪X γ, d f⟫ = ∑ a_β ⟪X (-β + γ), f⟫` in L²(K) for the Haar measure of mass one. -/
-lemma inner_toLp_mul (hXY : IsWeylFamily l X Y) (hl : l.Injective) {d : C(maxCompactU ε, ℂ)}
-    {D : ℂ[n → ℤ]}
+lemma inner_toLp_mul (hl : l.Injective) {d : C(maxCompactU ε, ℂ)} {D : ℂ[n → ℤ]}
     (hd : ∀ (y : maxCompactU ε) (x : n → Circle), d (y * diagTorusK x * y⁻¹) = torusEval x D)
     (γ : n → ℤ) (f : C(maxCompactU ε, ℂ)) :
     ⟪toLp (E := ℂ) 2 (haarK ε) ℂ (X γ), toLp (E := ℂ) 2 (haarK ε) ℂ (d * f)⟫_ℂ =
@@ -684,7 +685,7 @@ lemma inner_toLp_mul (hXY : IsWeylFamily l X Y) (hl : l.Injective) {d : C(maxCom
 /-- Completeness. Let `X`, `Y` satisfy Weyl's formula, let `l` be injective and let `e` be an
 orthonormal family in L²(K) whose span contains every `X γ`. A continuous class function with
 finitely many coefficients `a i` against `e` is `∑ a i • e i`. -/
-lemma eq_linearCombination (hXY : IsWeylFamily l X Y) (hl : l.Injective) {ι : Type*}
+lemma eq_linearCombination (hl : l.Injective) {ι : Type*}
     {e : ι → C(maxCompactU ε, ℂ)} (he : Orthonormal ℂ (toLp (E := ℂ) 2 (haarK ε) ℂ ∘ e))
     (hX : ∀ γ : n → ℤ, X γ ∈ Submodule.span ℂ (Set.range e)) {h : C(maxCompactU ε, ℂ)}
     (h_class : ∀ (y : maxCompactU ε) (x : n → Circle),
@@ -716,7 +717,7 @@ lemma eq_linearCombination (hXY : IsWeylFamily l X Y) (hl : l.Injective) {ι : T
 
 /-- Let `X`, `Y` satisfy Weyl's formula. On the torus, a combination of alternants is the Weyl
 denominator times the same combination of the class functions `X γ`. -/
-lemma torusEval_linearCombination_alternant (hXY : IsWeylFamily l X Y) {ι : Type*}
+lemma torusEval_linearCombination_alternant {ι : Type*}
     (μ : ι → n → ℤ) (a : ι →₀ ℂ) (y : maxCompactU ε) (x : n → Circle) :
     torusEval x (Finsupp.linearCombination ℂ (fun i : ι ↦ alternant ε (μ i)) a) =
       torusEval x (l.rootProd Eq) *

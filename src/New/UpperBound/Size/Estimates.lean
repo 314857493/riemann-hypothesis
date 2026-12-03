@@ -1,9 +1,9 @@
 module
 
 import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.NumberTheory.Harmonic.Bounds
-public import New.UpperBound.Size.ShortColumns
+public import New.UpperBound.Objects.Columns
+public import New.UpperBound.Size.PrimeMeasures
 import New.UpperBound.Size.ClassCount
 
 /-!

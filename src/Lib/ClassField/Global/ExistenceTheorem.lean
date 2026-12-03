@@ -4,6 +4,7 @@ import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.GroupTheory.Index.Pi
 import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.GaloisCohomology.TateIndexFormula
@@ -15,7 +16,6 @@ import Lib.ClassField.Global.ArtinReciprocity
 import Lib.ClassField.Global.NormTheorems
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
-import Lib.General.Groups.IndexOfProduct
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import TauCeti.RingTheory.DedekindDomain.SInteger.Power
 
@@ -163,7 +163,7 @@ lemma index_idelesPowAt_eq_prod [Fintype S] :
   have h_pow : idelesPowAt S n = (Subgroup.pi Set.univ H).comap eval := by
     ext x
     simp [idelesPowAt, Subgroup.mem_pi, eval, H]
-  rw [h_pow, index_comap_of_surjective _ h_surj, Seesaw.index_pi_univ]
+  rw [h_pow, index_comap_of_surjective _ h_surj, TauCeti.subgroup_index_pi_univ]
 
 /-- For `n ≠ 0` and a finite set `S` of finite places of `K`, the ideles that are `n`-th powers at
 the places of `S` have finite index, at most `n ^ (2 |S| + [K : ℚ])`. -/

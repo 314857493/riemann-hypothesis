@@ -552,7 +552,8 @@ lemma normSqAt_le_add_of_innerAt_eq_zero {σ : ℂ ≃+* ℂ} {x z : O.FormV}
   have h_orth' : innerAt σ z x = 0 := by simp [← conj_innerAt σ z x, h_orth]
   have h_pythagoras : normSqAt (z + x) σ = normSqAt z σ + normSqAt x σ := by
     simp [normSqAt_eq_re_innerAt, h_orth, h_orth']
-  linarith [show 0 ≤ normSqAt x σ from finsum_nonneg fun c ↦ by simp [smul_nonneg]]
+  rw [h_pythagoras]
+  exact le_add_of_nonneg_right (x.normSqAt_nonneg σ)
 
 /-- Let e₀ be a central idempotent of the group algebra of ∏_{v ∈ M} GL_r(k_v), M the chosen places
 of the pair, acting on forms on V through `O.formAction`, and let Z be a space of forms. For a place

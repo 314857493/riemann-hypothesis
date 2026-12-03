@@ -106,13 +106,17 @@ instance : NumberField (AdjoinRoot P) :=
   have : Module.Finite E (AdjoinRoot P) := (powerBasis (Fact.out : Irreducible P).ne_zero).finite
   of_module_finite E (AdjoinRoot P)
 
+section RootMulStar
+
+variable {ν : ℚ} (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ))
+include hν
+
 omit [NumberField E] in
 /-- If all complex roots of the irreducible polynomial `P`, under all embeddings of `E`, satisfy
 `r * star r = ν`, then so does the image of the root of `P` under every embedding of
 `E[X]/(P)`. -/
-lemma adjoinRoot_embedding_root_mul_star {ν : ℚ}
-    (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ))
-    (φ : AdjoinRoot P →+* ℂ) : φ (root P) * star (φ (root P)) = ν :=
+lemma adjoinRoot_embedding_root_mul_star (φ : AdjoinRoot P →+* ℂ) :
+    φ (root P) * star (φ (root P)) = ν :=
   hν (φ.comp (of P)) (φ (root P))
     (by simp [← map_map, (Fact.out : Irreducible P).ne_zero, eval_map])
 
@@ -120,9 +124,7 @@ omit [NumberField E] in
 /-- If every complex root `r` of `P` under every embedding of `E` has
 `r * star r = ν`, then `ν / φ (root P) = conj (φ (root P))` for every
 embedding `φ` of `E[X]/(P)`. -/
-private lemma div_embedding_root_eq_conj {ν : ℚ}
-    (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ))
-    (φ : AdjoinRoot P →+* ℂ) :
+private lemma div_embedding_root_eq_conj (φ : AdjoinRoot P →+* ℂ) :
     (ν : ℂ) / φ (root P) = conj (φ (root P)) := by
   have h_mul : φ (root P) * conj (φ (root P)) = ν :=
     adjoinRoot_embedding_root_mul_star hν φ
@@ -132,8 +134,7 @@ private lemma div_embedding_root_eq_conj {ν : ℚ}
 
 /-- If all complex roots of the irreducible polynomial `P` over the CM field `E` have the same
  rational square absolute value `ν`, then `E[X]/(P)` is a CM field. -/
-lemma isCMField_adjoinRoot_of_forall_root_mul_star_eq [IsCMField E] {ν : ℚ}
-    (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ)) :
+lemma isCMField_adjoinRoot_of_forall_root_mul_star_eq [IsCMField E] :
     IsCMField (AdjoinRoot P) := by
   -- The conjugate of `q (root P)` under every embedding is the image of `q̄ (ν / root P)`.
   refine isCMField_of_forall_exists_conj E fun x ↦ ?_
@@ -147,11 +148,12 @@ lemma isCMField_adjoinRoot_of_forall_root_mul_star_eq [IsCMField E] {ν : ℚ}
 
 /-- If all complex roots of the irreducible polynomial `P` have the rational square absolute value
 `ν`, then the root of `P` in the CM field `E[X]/(P)` times its conjugate is `ν`. -/
-lemma adjoinRoot_root_mul_star [IsCMField (AdjoinRoot P)] {ν : ℚ}
-    (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ)) :
+lemma adjoinRoot_root_mul_star [IsCMField (AdjoinRoot P)] :
     root P * star (root P) = ν := by
   refine canonicalEmbedding_injective (AdjoinRoot P) (funext fun φ ↦ ?_)
   simpa [map_star_complex] using adjoinRoot_embedding_root_mul_star hν φ
+
+end RootMulStar
 
 /-- At the root of `P`, a polynomial over `E` takes the same value whether it is evaluated in
 `E[X]/(P)` or in the finite adeles of this field. -/

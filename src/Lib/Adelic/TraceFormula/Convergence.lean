@@ -231,7 +231,7 @@ theorem exists_tsum_enorm_kernelTerm_le {B : ℕ} {k : GInf E s → ℂ} {j : �
   obtain ⟨D, hD, h_crude⟩ := V.exists_tsum_majorant_le φ
   have hC_nonneg : 0 ≤ C := le_trans (by positivity) (hC 1)
   set d : ℕ := 4 * Core.numInfPlaces E * card n ^ 2
-  refine ⟨C * D, mul_nonneg hC_nonneg hD, fun Z g x r hr h_large ↦ ?_⟩
+  refine ⟨C * D, mul_nonneg hC_nonneg hD, fun Z g x r _ h_large ↦ ?_⟩
   have h_term (γ : U V.J) : ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ ≤
       C * r ^ j * majorant φ (8 * card n ^ 2 + 1) (g⁻¹ * V.ratEmbed γ * x) := by
     by_cases hγ : γ ∈ Z
@@ -345,12 +345,12 @@ theorem exists_tsum_enorm_kernelTerm_le_of_notMem {B : ℕ} {k : GInf E s → �
           (C * (δ ^ card n * V.height x) ^ (4 * Core.numInfPlaces E * card n ^ 2)) := by
   set f : ℕ := Core.numInfPlaces E
   set d : ℕ := 4 * f * card n ^ 2
-  obtain ⟨C, hC, h_bound⟩ :=
+  obtain ⟨C, _, h_bound⟩ :=
     V.exists_tsum_enorm_kernelTerm_le (add_le_of_thirteen_mul_cube_le card_pos hB) φ hk
   obtain ⟨-, h_compact, -⟩ := φ.property
   -- If `⟨y', γ y⟩ ≠ 0` for short lattice vectors, then `x⁻¹ γ x` is large at infinity, provided
   -- that its finite component lies in the support of `φ`.
-  obtain ⟨c, hc, h_large⟩ := V.exists_one_le_pow_mul_prod_norm h_compact.isCompact
+  obtain ⟨c, _, h_large⟩ := V.exists_one_le_pow_mul_prod_norm h_compact.isCompact
   refine ⟨C * (c ^ card n) ^ d, by positivity, fun x δ A Z hZ ↦ ?_⟩
   have hδ : 0 ≤ δ := by
     let j : n := Classical.choice inferInstance
@@ -379,13 +379,13 @@ theorem exists_tsum_enorm_irreducibleTerm_le {B : ℕ} {k : GInf E s → ℂ}
   -- which no rational point with irreducible polynomial keeps.
   set d : ℕ := 4 * Core.numInfPlaces E * card n ^ 2
   obtain ⟨κ, -, h_cusp⟩ := exists_height_le_or_cuspFrame (s := s) (⊤ : OpenSubgroup (Gf E n))
-  obtain ⟨C₀, hC₀, h_low⟩ := V.exists_tsum_enorm_kernelTerm_le_height
+  obtain ⟨C₀, _, h_low⟩ := V.exists_tsum_enorm_kernelTerm_le_height
     (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) φ hk
   obtain ⟨C₁, -, h_moves⟩ := V.exists_tsum_enorm_kernelTerm_le_of_notMem hB φ hk
   refine ⟨max (C₀ * κ ^ d) (C₁ * κ ^ d), fun x ↦ ?_⟩
   have h_height : 0 < V.height x := V.height_pos x
   simp only [irreducibleTerm, polyTerm_eq_kernelTerm_indicator]
-  rcases h_cusp V x with h_height_le | ⟨δ, -, h_scale, A, -⟩
+  rcases h_cusp V x with _ | ⟨δ, -, h_scale, A, -⟩
   · -- The height is bounded, so the bound by a power of the height suffices.
     refine (h_low _ x x).trans (ENNReal.ofReal_le_ofReal (le_max_of_le_left ?_))
     gcongr
@@ -416,11 +416,11 @@ theorem exists_norm_partialKernel_spanStabilizer_le {B : ℕ} {k : GInf E s → 
           ((γ : GL n E) : Matrix n n E).charpoly ∈ S} x x‖ ≤
         C * (δ ^ card n * V.height x) ^ (4 * Core.numInfPlaces E * card n ^ 2) := by
   set d : ℕ := 4 * Core.numInfPlaces E * card n ^ 2
-  obtain ⟨C, hC, h_bound⟩ := V.exists_tsum_enorm_kernelTerm_le_height
+  obtain ⟨C, _, h_bound⟩ := V.exists_tsum_enorm_kernelTerm_le_height
     (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) φ he.decay
   -- In a cusp of size `δ`, a bounded continuous function of level `J` that is fixed by `k` and
   -- invariant under the rational radical is at most `(δ / δ₀) ^ (card n * d)` times its bound.
-  obtain ⟨δ₀, hδ₀, h_decay⟩ := exists_norm_le_of_radicalCovered (s := s) he (card n * d)
+  obtain ⟨δ₀, _, h_decay⟩ := exists_norm_le_of_radicalCovered (s := s) he (card n * d)
   refine ⟨C / δ₀ ^ (card n * d), fun x δ A h_cover S ↦ ?_⟩
   set Z : Set (U V.J) :=
     {γ | γ ∈ spanStabilizer V.J A.isotropicCols ∧ ((γ : GL n E) : Matrix n n E).charpoly ∈ S}
@@ -467,14 +467,14 @@ theorem exists_norm_tsum_polyTerm_le {B : ℕ} {k : GInf E s → ℂ} (hB : 13 *
   obtain ⟨κ, -, h_cusp⟩ := exists_height_le_or_cuspFrame (s := s) ⟨J, hJ.isOpen⟩
   set d := 4 * Core.numInfPlaces E * card n ^ 2
   have hB_sum := eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB
-  obtain ⟨C₀, hC₀, h₀⟩ := V.exists_tsum_enorm_kernelTerm_le_height hB_sum φ he.decay
-  obtain ⟨C₁, hC₁, h_moves⟩ := V.exists_tsum_enorm_kernelTerm_le_of_notMem hB φ he.decay
+  obtain ⟨C₀, _, h₀⟩ := V.exists_tsum_enorm_kernelTerm_le_height hB_sum φ he.decay
+  obtain ⟨C₁, _, h_moves⟩ := V.exists_tsum_enorm_kernelTerm_le_of_notMem hB φ he.decay
   obtain ⟨C₂, h_keeps⟩ := V.exists_norm_partialKernel_spanStabilizer_le hB φ he h_level
   refine ⟨max (C₀ * κ ^ d) (C₂ * κ ^ d + C₁ * κ ^ d), fun x S ↦ ?_⟩
   have := V.height_pos x
   let inS : Set (U V.J) := {γ | ((γ : GL n E) : Matrix n n E).charpoly ∈ S}
   rw [tsum_congr fun γ ↦ V.polyTerm_eq_kernelTerm_indicator k φ S γ x]
-  rcases h_cusp V x with h_height_le | ⟨δ, ⟨hδ, -⟩, h_scale, A, h_cover⟩
+  rcases h_cusp V x with _ | ⟨δ, ⟨_, -⟩, h_scale, A, h_cover⟩
   · -- The height is bounded, so the bound by a power of the height suffices.
     refine le_max_of_le_left <| (norm_tsum_le_of_tsum_enorm_le (by positivity) (h₀ _ x x)).trans ?_
     gcongr

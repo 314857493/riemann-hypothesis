@@ -105,7 +105,7 @@ lemma val_ofBase (a : Additive Kˣ) :
 
 /-- If Ω is algebraically closed and `n ≠ 0`, every `x` in `Ωˣ` (written additively) is `n • y`
 for some `y`: the element `x` has an `n`-th root in `Ωˣ`. -/
-lemma exists_nsmul (x : DiscreteUnits Ω) [IsAlgClosed Ω] {n : ℕ} (hn : n ≠ 0) :
+lemma exists_nsmul [IsAlgClosed Ω] {n : ℕ} (hn : n ≠ 0) :
     ∃ y : DiscreteUnits Ω, n • y = x :=
   Variety.IsAbsIntegrallyClosed.exists_nsmul_unit hn x
 
@@ -171,7 +171,7 @@ lemma index_ker_flip_dvd (e : QZ ≃+ C) (β : A →+ B →+ C) : β.flip.ker.in
 /-- Let `b : A × B → C` be biadditive and let `e` identify ℚ/ℤ (`New.QZ`) with `C`. For a subgroup
 `L` of `A` with annihilator `L^⊥ = pairingAnnihilator b L` in `B`,
 `#L^⊥ · #L = #B · #(L ∩ left kernel of b)`, where `#` is `Nat.card` (`0` for infinite groups). -/
-lemma card_pairingAnnihilator_mul_card (b : A →+ B →+ C) (e : QZ ≃+ C) (L : AddSubgroup A) :
+lemma card_pairingAnnihilator_mul_card (e : QZ ≃+ C) (L : AddSubgroup A) :
     Nat.card (pairingAnnihilator b L) * Nat.card L = Nat.card B * Nat.card ↥(b.ker ⊓ L) := by
   -- Restrict `b` to `β : L × B → C`. Its two kernels have the same index (duality), the right
   -- kernel is the annihilator, and the left kernel is `b.ker ⊓ L` seen inside `L`.
@@ -187,7 +187,7 @@ lemma card_pairingAnnihilator_mul_card (b : A →+ B →+ C) (e : QZ ≃+ C) (L 
 /-- For a biadditive pairing of finite abelian groups, let `X` and `W` be orthogonal subgroups.
 If their product of orders is largest among orthogonal pairs, each is the full annihilator of the
 other. -/
-lemma eq_pairingAnnihilators_of_card_mul_max [Finite A] [Finite B] (b : A →+ B →+ C)
+lemma eq_pairingAnnihilators_of_card_mul_max [Finite A] [Finite B]
     {X : AddSubgroup A} {W : AddSubgroup B} (h_orth : W ≤ pairingAnnihilator b X)
     (h_max : ∀ (Y : AddSubgroup A) (Z : AddSubgroup B), Y ≤ pairingAnnihilator b.flip Z →
       Nat.card Y * Nat.card Z ≤ Nat.card X * Nat.card W) :
@@ -203,7 +203,7 @@ lemma eq_pairingAnnihilators_of_card_mul_max [Finite A] [Finite B] (b : A →+ B
 /-- For a biadditive pairing with values in a group isomorphic to `ℚ/ℤ`, suppose `Z` annihilates
 `Y`, `X` contains the part of `Y` in the left kernel, and `W` contains the annihilator of `X`.
 Then `#Z * #Y` divides `#W * #X`, where `#` denotes `Nat.card`. -/
-lemma card_mul_dvd_of_pairingAnnihilator_le (b : A →+ B →+ C) (e : QZ ≃+ C)
+lemma card_mul_dvd_of_pairingAnnihilator_le (e : QZ ≃+ C)
     {Y X : AddSubgroup A} {Z W : AddSubgroup B} (h_orth : Z ≤ pairingAnnihilator b Y)
     (h_ker : b.ker ⊓ Y ≤ X) (hW : pairingAnnihilator b X ≤ W) :
     Nat.card Z * Nat.card Y ∣ Nat.card W * Nat.card X := by

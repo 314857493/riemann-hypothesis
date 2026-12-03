@@ -132,17 +132,6 @@ lemma CoeffRing.exists_mem_iff (O : CoeffRing ℓ) :
 lemma CoeffRing.norm_le_one (x : ↑O) : ‖x.val‖ ≤ 1 :=
   (CoeffRing.exists_mem_iff O).elim fun _ hK ↦ ((hK x.val).mp x.prop).1
 
-/-- An element of ℚ̄_ℓ of norm at most 1 is integral over ℤ_ℓ. -/
-lemma isIntegral_padicInt_of_norm_le_one {x : PadicAlgCl ℓ} (hx : ‖x‖ ≤ 1) :
-    IsIntegral ℤ_[ℓ] x := by
-  let y : Valued.integer (PadicAlgCl ℓ) := ⟨x, Valued.integer.mem_iff.mpr hx⟩
-  have h_inclusion : (Valued.integer (PadicAlgCl ℓ)).subtype.comp
-      (TauCeti.PadicAlgCl.padicIntToInteger ℓ) = algebraMap ℤ_[ℓ] (PadicAlgCl ℓ) :=
-    RingHom.ext TauCeti.PadicAlgCl.coe_padicIntToInteger
-  rw [IsIntegral, ← h_inclusion]
-  exact (TauCeti.PadicAlgCl.isIntegral_padicIntToInteger y).map
-    (Valued.integer (PadicAlgCl ℓ)).subtype
-
 /-- A coefficient ring O, the ring of integers of a finite Galois extension of ℚ_ℓ inside ℚ̄_ℓ, is
 a finite ℤ_ℓ-module. -/
 instance : Module.Finite ℤ_[ℓ] O := by
@@ -154,7 +143,7 @@ instance : Module.Finite ℤ_[ℓ] O := by
     (K.val.restrictScalars ℤ_[ℓ]).comp (integralClosure ℤ_[ℓ] K).val
   refine .of_fg ((h_fin.fg_top.map incl.toLinearMap).of_le (S := O.val.toSubmodule) fun x hx ↦ ?_)
   obtain ⟨h_norm, h_mem⟩ := (hK x).mp hx
-  exact ⟨⟨⟨x, h_mem⟩, coe_isIntegral_iff.mp (isIntegral_padicInt_of_norm_le_one h_norm)⟩,
+  exact ⟨⟨⟨x, h_mem⟩, coe_isIntegral_iff.mp (TauCeti.PadicAlgCl.isIntegral_of_norm_le_one h_norm)⟩,
     trivial, rfl⟩
 
 /-- In a coefficient ring, x divides y exactly when the norm of y is at most the norm of x. -/

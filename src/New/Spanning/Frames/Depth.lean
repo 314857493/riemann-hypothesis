@@ -68,7 +68,7 @@ lemma IsShortFrom.isStable {l : ℕ} {g' : T.G} {ω : 𝔰.BesselIndex → A} (h
 lemma isOpen_setOf_mem_stableProducts : IsOpen
   {((x, y), c) : (T.G × T.G) × A | c ∈ F.stableProducts a x y} := by
   refine isOpen_iff_eventually.2 ?_
-  rintro ⟨⟨x, y⟩, c⟩ ⟨w, ⟨h_orth, w', h_congr, h_close⟩, hc⟩
+  rintro ⟨⟨x, y⟩, c⟩ ⟨w, ⟨h_orth, w', h_congr, _⟩, hc⟩
   -- Keep both lifts and vary their `e*_a` coordinate; closeness is an open condition.
   obtain ⟨h_open_pairs, -, -⟩ := F.isOpen_closePairs_and_zero_mem_and_isCompact_closure
   have h_open : IsOpen {r : (T.G × T.G) × A | ((r.1.1⁻¹ : T.G) *ᵥ update w (eStar a) r.2,
@@ -233,7 +233,7 @@ lemma depthWeight_div_succ :
 element ξ of `partialUnitriangularGroup j`. -/
 @[simp] lemma depthWeight_mul_left (h : ξ ∈ partialUnitriangularGroup j) :
     F.depthWeight j (ξ * x) y = F.depthWeight j x y := by
-  refine prod_congr rfl fun a ha ↦ ?_
+  refine prod_congr rfl fun a _ ↦ ?_
   have h_succ : ξ ∈ partialUnitriangularGroup (a + 1) := by grind
   rw [depth_mul_left h_succ]
 

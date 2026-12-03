@@ -63,11 +63,13 @@ See also `Lib.Cohomology.ProjectiveLine.ConstantLineFormula`.
 
 @[expose] public section
 
+open CategoryTheory Finsupp New.Variety.TotalH
+
 /-! ## Leray–Hirsch bases over the special fibre and at points of tests -/
 
 namespace New.Variety
 
-open CategoryTheory IsLocalRing TotalH ObjectProperty Finsupp CommAlgCat Ideal NatIso
+open IsLocalRing ObjectProperty CommAlgCat Ideal NatIso
 open Function hiding comp
 
 variable {D : Type 1} [Category D] {ℓ : ℕ} {A : Type} [CommRing A] {g : D ⥤ TestOver A}
@@ -393,10 +395,9 @@ and `New.Variety.sliceEquiv` passes from S ⊗ ℤ[X] to S over the category of 
 
 section TiltedLineFormula
 
-
 namespace New.Variety
 
-open CategoryTheory Limits Abelian TotalH PerfectLine projLine Finsupp
+open Limits Abelian PerfectLine projLine
 open ShortComplex (exact_cokernel ShortExact)
 open Function hiding comp comp_id comp_assoc
 

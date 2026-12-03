@@ -85,7 +85,7 @@ structure IsBlockRule {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {
 lemma mem_doubledBlock {d : ℕ} {x : ℤ} :
     x ∈ doubledBlock d ↔ |x| < d ∧ Even (x + d - 1) := by
   simp only [doubledBlock, Finset.mem_image, Finset.mem_range, abs_lt, Int.even_iff]
-  refine ⟨?_, fun hx ↦ ⟨(((d : ℤ) - 1 - x) / 2).toNat, by omega, by omega⟩⟩
+  refine ⟨?_, fun _ ↦ ⟨(((d : ℤ) - 1 - x) / 2).toNat, by omega, by omega⟩⟩
   rintro ⟨b, _, rfl⟩
   omega
 
@@ -264,7 +264,7 @@ lemma isBlockRule_iff_isMatch_of_le (hle : card n ≤ card n') :
     obtain ⟨hentries, hpos, hneg⟩ := entries_eq_of_exists_matched hd
       (shiftedEntry_injective hgap' _) (even_shiftedEntry_add_sub_one hgap' hd)
       (fun r ↦ by simpa [hdiff] using hrows r)
-    refine ⟨hgap, hgap', fun _ ↦ by simpa [hd] using hentries, fun hge ↦ ?_, hpos, hneg⟩
+    refine ⟨hgap, hgap', fun _ ↦ by simpa [hd] using hentries, fun _ ↦ ?_, hpos, hneg⟩
     -- For equal ranks the block is empty.
     simpa [show d = 0 by omega, Nat.sub_eq_zero_of_le hle, doubledBlock] using hentries.symm
 

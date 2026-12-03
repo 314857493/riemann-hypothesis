@@ -134,7 +134,7 @@ character `υ` in the character `ν_j = μ_j⁰ υ ^ n` of `exchangePair`. At ev
 the weight `D.liftWeight j v` of the `j`-th lift is at least `n + D.mainPairPoint`. -/
 lemma exponent_add_mainPairPoint_le_liftWeight (v : D.Φ) :
     j + (D.t - 11 * D.m - 1) / 2 + D.mainPairPoint ≤ D.liftWeight j v := by
-  obtain ⟨j, -, hj_le⟩ := j
+  obtain ⟨j, -, _⟩ := j
   grind [mainPairPoint]
 
 /-- If `w` is not a chosen place, raising `D.chiMLocal` to any integer power `n`

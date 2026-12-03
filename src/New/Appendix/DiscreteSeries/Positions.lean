@@ -399,7 +399,7 @@ lemma LowersFlag.mul {g₁ g₂ : Matrix n n ℂ} {σ₁ σ₂ : ℂ} (h₁ : Lo
       (N₁.submatrix id Fin.castSucc * N₂) a b = 0 := by
     rw [Matrix.mul_apply]
     refine sum_eq_zero fun (t : Fin d) _ ↦ mul_eq_zero.2 ?_
-    exact (le_or_gt t.val a.val).imp (hN₁_tri a t.castSucc) fun hat ↦ hN₂_tri t b (by omega)
+    exact (le_or_gt t.val a.val).imp (hN₁_tri a t.castSucc) fun _ ↦ hN₂_tri t b (by omega)
   have hN₁_init : Y₁ * initCols v = initCols v * N₁.submatrix id Fin.castSucc :=
     congrArg (·.submatrix id Fin.castSucc) hN₁
   refine ⟨N₁ + N₂ + N₁.submatrix id Fin.castSucc * N₂, fun a b hba ↦ ?_, ?_, ?_⟩
@@ -449,7 +449,7 @@ lemma IsStationary.gram_pow_mulVec (hP : IsStationary l k e e' d v i₀) {a b : 
     (congrFun₂ (Matrix.mul_assoc vᴴ (signMatrix ε) v) a' b').symm
   rw [h_gram_eq_pow_add, h_split, ← h_gram_eq_pow_add, hP.pow_mulVec_col_zero,
     hP.pow_mulVec_col_zero, h_gram]
-  split_ifs with h_eq
+  split_ifs
   · rw [Fin.eq_last_of_not_lt (i := a') (by omega), Fin.eq_last_of_not_lt (i := b') (by omega)]
   · exact hP.gram_eq_zero a' b' (by grind)
 
