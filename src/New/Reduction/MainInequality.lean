@@ -66,9 +66,9 @@ Notions from other files:
 | index    | Theorems A (b), B | `20 log (1 + 2 b²) · f a log³ b`    |
 | covolume | Theorem C         | `3 f a log⁴ b`                      |
 
-The index enters twice, and the table shows the doubled amount. The family has `n ≥ dim / 2`
-members, so `m rem` is at most twice the sum, and twice the sum is at most `f a log⁵ b`. The scales
-are listed in `New.Reduction.Data.Sizes`.
+The table shows the doubled index charge. The family has rank at least seven eighths of the
+target. Since `log (1 + 2 b²) ≤ (9/4) log b`, the three charges sum to at most `49 f a log⁴ b`
+per target dimension. Dividing by the covered rank gives `56 f a log⁴ b`.
 
 ## Relation to the literature
 
@@ -85,20 +85,15 @@ namespace New
 
 open Real Finset Data Module Submodule
 
-/-- **Main inequality.** For the data `D` we have `m rem ≤ f a log⁵ b`.
+/-- **Main inequality.** For the data `D` we have `m rem ≤ 56 f a log⁴ b`.
 
 The parameters `P` are a multiple `q₀` of `18480` and a prime `d ≡ q₀/2 - 1 mod q₀`. The scales are
 integers with `(log b) ^ 100 ≤ x`, `x ^ 1000 ≤ x₁`, `x₁ ^ 100 ≤ b` and
 `log log b ≥ 100 P.constantBound`. -/
-theorem star_inequality {P : Parameters} (D : Data P) :
-    D.m * D.totalRemainder ≤ D.f * D.a * D.logB ^ 5 := by
-  -- Choose many independent images of short integral forms, bound their covolume and index from
-  -- above, and compare with the lower bound `integral_forms_long`.
-  obtain ⟨h_dim_pos, t, h_translate_budget, h_span_dimension⟩ :
-      0 < D.targetDim ∧ ∃ t : Finset D.chosenGL,
-      #t * finrank ℂ D.ramifiedSourceForms ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) ∧
-      (1 - 4 / D.b ^ 2) * D.targetDim ≤ finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range) :=
-    D.enough_forms
+theorem star_inequality_log_four {P : Parameters} (D : Data P) :
+    D.m * D.totalRemainder ≤ 56 * (D.f * D.a * D.logB ^ 4) := by
+  -- Choose enough translates to cover all but a fraction `4 / b²` of the target.
+  obtain ⟨h_dim_pos, t, h_translate_budget, h_span_dimension⟩ := D.enough_forms
   let sizeError : ℝ := D.f * D.a * D.logB ^ 4
   let logNormBound : ℝ := D.mainAmount - D.m * D.totalRemainder + sizeError
   let indexBudgetPerDim : ℝ := 10 * log (1 + 2 * D.b ^ 2) * D.errorUnit
@@ -124,8 +119,8 @@ theorem star_inequality {P : Parameters} (D : Data P) :
     rw [normSqAt_targetLattice, ← hφ_eq]
     exact hφ_short g σ
   -- Index: each translate in `t` contributes `2 · errorUnit` per dimension of the source.
+  have h_errorUnit_nonneg : 0 ≤ D.errorUnit := (HasLogBound.pos D).le
   have h_index_upper : D.targetLattice.IndexLe y (D.targetDim * indexBudgetPerDim) := by
-    have h_errorUnit_nonneg : 0 ≤ D.errorUnit := (HasLogBound.pos D).le
     have hy_int (i : Fin n) : ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' D.integralRamified := by
       obtain ⟨g, hg, φ, ⟨hφ_int, -⟩, hφ_eq⟩ := h_image_short i
       exact ⟨g, hg, φ, hφ_int, hφ_eq⟩
@@ -139,29 +134,32 @@ theorem star_inequality {P : Parameters} (D : Data P) :
       D.targetDim * (D.mainAmount - 3 * sizeError) ≤
         n * logNormBound + 2 * (D.targetDim * indexBudgetPerDim) :=
     integral_forms_long h_indep h_near_full_rank h_index_upper h_covolume_upper
-  have h_loss_pos : 0 < sizeError := HasLogBound.pos D
-  have h_main_comparison :
-      n * (D.mainAmount + sizeError) ≤ D.targetDim * (D.mainAmount + sizeError) :=
-    mul_le_mul_of_nonneg_right hn_le (add_nonneg D.mainAmount_nonneg h_loss_pos.le)
-  let totalErrorPerDim : ℝ := 4 * sizeError + 2 * indexBudgetPerDim
-  have h_main_cancelled : n * (D.m * D.totalRemainder) ≤ D.targetDim * totalErrorPerDim := by
-    simp only [logNormBound, totalErrorPerDim] at h_volume_index_lower ⊢
-    linarith only [h_volume_index_lower, h_main_comparison]
-  -- Divide by `n ≥ targetDim / 2 > 0`.
-  have h_half_dimension : (D.targetDim : ℝ) ≤ n * 2 := by
-    have h_share : 4 / D.b ^ 2 ≤ 2⁻¹ := D.le_of_hasLogBound
-    calc (D.targetDim : ℝ) = (1 - 2⁻¹) * D.targetDim * 2 := by ring
-      _ ≤ (1 - 4 / D.b ^ 2) * D.targetDim * 2 := by grw [h_share]
-      _ ≤ n * 2 := by grw [h_near_full_rank]
-  have hn_pos : (0 : ℝ) < n :=
-    pos_of_mul_pos_left ((Nat.cast_pos.2 h_dim_pos).trans_le h_half_dimension) zero_le_two
-  -- The errors are of smaller order than `f a log⁵ b`.
-  have h_error_budget : |2 * totalErrorPerDim| ≤ D.f * D.a * D.logB ^ 5 := D.le_of_hasLogBound
+  have h_size : 0 ≤ sizeError := (HasLogBound.pos D).le
+  have h_share : (7 / 8 : ℝ) * D.targetDim ≤ n := by
+    refine le_trans ?_ h_near_full_rank
+    gcongr
+    linarith [show 4 / D.b ^ 2 ≤ 1 / 8 from D.le_of_hasLogBound]
+  have h_logs : log (1 + 2 * D.b ^ 2) ≤ (9 / 4 : ℝ) * D.logB :=
+    (log_le_iff_le_exp (by positivity)).2 D.le_of_hasLogBound
+  have h_index_cost : indexBudgetPerDim ≤ 45 / 2 * sizeError := calc
+    _ ≤ 10 * ((9 / 4) * D.logB) * D.errorUnit :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h_logs (by norm_num)) h_errorUnit_nonneg
+    _ = _ := by dsimp [sizeError, Data.errorUnit]; ring
+  have hn_pos : 0 < (n : ℝ) :=
+    (mul_pos (by norm_num : (0 : ℝ) < 7 / 8) (Nat.cast_pos.mpr h_dim_pos)).trans_le h_share
+  -- Cancel only the shared quantity, then compare the error with seven eighths of the target rank.
   refine le_of_mul_le_mul_left ?_ hn_pos
-  calc n * (D.m * D.totalRemainder) ≤ D.targetDim * |totalErrorPerDim| := by
-        grw [h_main_cancelled, ← le_abs_self]
-    _ ≤ n * 2 * |totalErrorPerDim| := by grw [h_half_dimension]
-    _ = n * |2 * totalErrorPerDim| := by rw [abs_mul, Nat.abs_ofNat, mul_assoc]
-    _ ≤ n * (D.f * D.a * D.logB ^ 5) := by grw [h_error_budget]
+  change n * (D.m * D.totalRemainder) ≤ n * (56 * sizeError)
+  dsimp only [logNormBound] at h_volume_index_lower
+  have h_main_compare := mul_le_mul_of_nonneg_right hn_le (add_nonneg D.mainAmount_nonneg h_size)
+  linarith only [h_volume_index_lower, h_main_compare,
+    mul_le_mul_of_nonneg_left h_index_cost (Nat.cast_nonneg D.targetDim),
+    mul_le_mul_of_nonneg_right h_share (show 0 ≤ 56 * sizeError by positivity)]
+
+/-- The fifth-power main inequality follows since the admissible scale has `56 ≤ log b`. -/
+theorem star_inequality {P : Parameters} (D : Data P) :
+    D.m * D.totalRemainder ≤ D.f * D.a * D.logB ^ 5 := by
+  grw [star_inequality_log_four D, show (56 : ℝ) ≤ D.logB from D.le_of_hasLogBound]
+  exact le_of_eq (by ring)
 
 end New
