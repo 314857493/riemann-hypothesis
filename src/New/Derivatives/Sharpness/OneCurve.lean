@@ -2,6 +2,7 @@ module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
+import TauCeti.RingTheory.MvPowerSeries.MonomialSelection
 import TauCeti.RingTheory.PowerSeries.MaxDerivNorm
 public import Lib.CM.FormalGroup.FormalParameter
 import Lib.General.Algebra.SeriesBounds
@@ -57,14 +58,14 @@ open Finset MvPowerSeries IsUltrametricDist Finsupp
 
 namespace New
 
-variable {p : ℕ} [Fact p.Prime] {I X : Type} [Finite X]
+variable {p : ℕ} [Fact p.Prime] {I X : Type}
 
 /-- Let the `f i` be finitely many series over `ℂ_p` without constant term (`HasSubst f`), and let
 `s` be a series. There is a monomial `∏ f i ^ m i` with `|m| ≤ |α|` such that the coefficient at `α`
 of `(∏ f i ^ m i) * s` is at least as large in norm as that of `G(f) * s`, for every series `G` over
 the valuation ring of `ℂ_p`; `seriesToCp G` is `G` read over `ℂ_p`. -/
-lemma exists_monomial_max_norm_coeff [Fintype I] {f : I → MvPowerSeries X ℂ_[p]} (hf : HasSubst f)
-    (s : MvPowerSeries X ℂ_[p]) (α : X →₀ ℕ) :
+lemma exists_monomial_max_norm_coeff [Finite X] [Fintype I] {f : I → MvPowerSeries X ℂ_[p]}
+    (hf : HasSubst f) (s : MvPowerSeries X ℂ_[p]) (α : X →₀ ℕ) :
     ∃ m : I →₀ ℕ, m.degree ≤ α.degree ∧ ∀ G : MvPowerSeries I (valRingCp p),
       ‖coeff α ((seriesToCp G).subst f * s)‖ ≤ ‖coeff α ((∏ i : I, f i ^ m i) * s)‖ := by
   -- Only the monomials of degree at most `|α|` contribute to the coefficient at `α`. Take the one
@@ -72,15 +73,13 @@ lemma exists_monomial_max_norm_coeff [Fintype I] {f : I → MvPowerSeries X ℂ_
   obtain ⟨m, hm_deg, hm_max⟩ := Set.exists_max_image {d : I →₀ ℕ | d.degree ≤ α.degree}
     (fun d ↦ ‖coeff α ((∏ i, f i ^ d i) * s)‖) (finite_of_degree_le _) ⟨0, by simp⟩
   refine ⟨m, hm_deg, fun G ↦ ?_⟩
-  -- As the `f i` have no constant term, `G` may be cut down to its terms of degree `≤ |α|`.
-  rw [← coeff_truncTotal_mul_truncTotal_eq_coeff_mul _ s α.degree.lt_add_one,
-    truncTotal_subst_eq_truncTotal_truncTotal_subst fun i ↦ (hf.const_coeff i).eq_zero,
-    coeff_truncTotal_mul_truncTotal_eq_coeff_mul _ s α.degree.lt_add_one]
-  simp [subst_coe, truncTotal, truncFinset, Finset.sum_mul, MvPolynomial.aeval_monomial,
-    Finsupp.prod_pow, ← Algebra.smul_def]
-  refine norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun d hd ↦ ?_
-  simpa using norm_mul_le_of_le (coeff d G).property
-    (hm_max d (by simpa [Nat.lt_succ_iff] using hd))
+  obtain ⟨e, he, h_bound⟩ := MvPowerSeries.exists_monomial_norm_coeff_subst_mul_le hf
+    (fun i ↦ (hf.const_coeff i).eq_zero) (seriesToCp G) s α
+    (fun d _ ↦ by
+      rw [seriesToCp, MvPowerSeries.coeff_map]
+      exact mem_valRingCp.1 (coeff d G).property)
+  rw [substAlgHom_apply, Finsupp.prod_pow] at h_bound
+  exact h_bound.trans (hm_max e he)
 
 end New
 
