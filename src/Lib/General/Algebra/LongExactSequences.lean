@@ -4,6 +4,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives -- s
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import Lib.Cohomology.Etale.Basic
 
 /-!
@@ -73,9 +75,11 @@ structure LongExactSeq.{u} where
   /-- Exactness at A (n + 1). -/
   exact_delta_f (n : ℕ) : Exact (δ n) (f (n + 1))
 
+namespace LongExactSeq
+
 /-- Given additive maps a n, b n, c n on the terms of long exact sequences L and L', the statement
 that they form a morphism L → L', that is commute with the maps f, g and the connecting maps δ. -/
-structure LongExactSeq.Hom (L L' : LongExactSeq) (a : ∀ n : ℕ, L.A n →+ L'.A n)
+structure Hom (L L' : LongExactSeq) (a : ∀ n : ℕ, L.A n →+ L'.A n)
     (b : ∀ n : ℕ, L.B n →+ L'.B n) (c : ∀ n : ℕ, L.C n →+ L'.C n) where
   /-- The square formed by a n, b n and the maps A n → B n commutes. -/
   comm_f (n : ℕ) (x : L.A n) : b n (L.f n x) = L'.f n (a n x)
@@ -86,7 +90,7 @@ structure LongExactSeq.Hom (L L' : LongExactSeq) (a : ∀ n : ℕ, L.A n →+ L'
 
 /-- The sequence L moved by one place, 0 → 0 → A⁰ → B⁰ → C⁰ → ⋯: its terms in degree n are
 C^(n-1), Aⁿ, Bⁿ, with C^(-1) = 0. -/
-abbrev LongExactSeq.rotate (L : LongExactSeq) : LongExactSeq where
+abbrev rotate (L : LongExactSeq) : LongExactSeq where
   A
     | 0 => AddCommGrpCat.of PUnit
     | n + 1 => L.C n
@@ -107,14 +111,14 @@ abbrev LongExactSeq.rotate (L : LongExactSeq) : LongExactSeq where
 
 /-- Maps cₙ : Cⁿ → C'ⁿ between the third terms of L and L' give maps between the first terms of the
 rotated sequences: the zero map in degree 0 and cₙ in degree n + 1. -/
-def LongExactSeq.rotateMap {L L' : LongExactSeq} (c : (n : ℕ) → L.C n →+ L'.C n) :
+def rotateMap {L L' : LongExactSeq} (c : (n : ℕ) → L.C n →+ L'.C n) :
     (n : ℕ) → L.rotate.A n →+ L'.rotate.A n
   | 0 => 0
   | n + 1 => c n
 
 /-- A morphism (a, b, c) of long exact sequences L → L' gives one between the rotated sequences,
 whose components are `rotateMap c` = (0, c₀, c₁, …), a and b. -/
-lemma LongExactSeq.Hom.rotate {L L' : LongExactSeq} {a : (n : ℕ) → L.A n →+ L'.A n}
+lemma Hom.rotate {L L' : LongExactSeq} {a : (n : ℕ) → L.A n →+ L'.A n}
     {b : (n : ℕ) → L.B n →+ L'.B n} {c : (n : ℕ) → L.C n →+ L'.C n} (h : Hom L L' a b c) :
     L.rotate.Hom L'.rotate (rotateMap c) a b where
   comm_f
@@ -122,6 +126,8 @@ lemma LongExactSeq.Hom.rotate {L L' : LongExactSeq} {a : (n : ℕ) → L.A n →
     | n + 1, x => h.comm_delta n x
   comm_g := h.comm_f
   comm_delta := h.comm_g
+
+end LongExactSeq
 
 end New.Variety
 
@@ -150,12 +156,15 @@ def BijectiveUpTo (r : ℕ) : Prop :=
 
 variable {f}
 
+/-- A sequence bijective up to `r` is injective at degree `n` when `2 * n < r`. -/
 lemma BijectiveUpTo.injective (h : BijectiveUpTo f r) (hn : 2 * n < r) : Function.Injective (f n) :=
   (h n).1 hn
 
+/-- A sequence bijective up to `r` is surjective at degree `n` when `2 * n + 1 < r`. -/
 lemma BijectiveUpTo.surjective (h : BijectiveUpTo f r) (hn : 2 * n + 1 < r) : Surjective (f n) :=
   (h n).2 hn
 
+/-- Global bijectivity is equivalent to bijectivity up to all stages `r`. -/
 lemma allBijective_iff_forall_bijectiveUpTo : AllBijective f ↔ ∀ r : ℕ, BijectiveUpTo f r :=
   -- for the converse, the first 2n + 2 conditions contain both conditions on f n
   ⟨fun h r n ↦ ⟨fun _ ↦ (h n).injective, fun _ ↦ (h n).surjective⟩,
@@ -356,7 +365,8 @@ x∘φ is the restriction of x along φ. -/
 lemma Comparison.pull_apply {F : AbFunctor C} {F' : AbFunctor C'} (c : Comparison F F')
     (α : N' ⟶ c.functor ⋙ N) (x : H N F n) :
     c.pull α n x = (mk₀ α).comp
-      ((x.mapExactFunctor (restrictAlong c.functor)).comp (mk₀ c.coeffHom) (add_zero n))
+      ((x.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C') (restrictAlong c.functor)).comp
+        (mk₀ c.coeffHom) (add_zero n))
         (zero_add n) :=
   rfl
 
@@ -374,12 +384,7 @@ lemma Comparison.pull_hom_contravariant (hS : S.ShortExact) (hS' : S'.ShortExact
     intro n (x : H S.X₁ F n)
     change c.pull (N := S.X₃) τ.τ₃ (n + 1) (hS.extClass.precomp F (add_comm 1 n) x) =
       hS'.extClass.precomp F' (add_comm 1 n) (c.pull (N := S.X₁) τ.τ₁ n x)
-    have h_pull {M : AbFunctor C} {M' : AbFunctor C'} (a : M' ⟶ c.functor ⋙ M) (m : ℕ)
-        (y : H M F m) :
-        c.pull a m y = (mk₀ a).comp ((y.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C')
-          (restrictAlong c.functor)).comp (mk₀ c.coeffHom) (add_zero m)) (zero_add m) :=
-      pull_apply c a y
-    rw [h_pull, h_pull]
+    rw [pull_apply, pull_apply]
     simp [mapExactFunctor_comp, mapExactFunctor_extClass,
       ← comp_assoc (h₁₂ := zero_add 1), add_comm, ← hS'.extClass_naturality]
 
@@ -395,12 +400,7 @@ lemma Comparison.pull_hom_covariant (hS : S.ShortExact) (hS' : S'.ShortExact) {�
   -- the extension class is natural
   change pull (N := N) ⟨φ, τ.τ₁⟩ α (n + 1) (hS.extClass.postcomp N rfl x) =
     hS'.extClass.postcomp N' rfl (pull ⟨φ, τ.τ₃⟩ α n x)
-  have h_pull {F₀ : AbFunctor C} {F₀' : AbFunctor C'} (c : Comparison F₀ F₀') {M : AbFunctor C}
-      (a : N' ⟶ c.functor ⋙ M) (m : ℕ) (y : H M F₀ m) :
-      c.pull a m y = (mk₀ a).comp ((y.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C')
-        (restrictAlong c.functor)).comp (mk₀ c.coeffHom) (add_zero m)) (zero_add m) :=
-    pull_apply c a y
-  rw [h_pull, h_pull]
+  rw [pull_apply, pull_apply]
   simp [mapExactFunctor_comp, mapExactFunctor_extClass, comp_assoc (h₂₃ := rfl),
     ShortExact.extClass_naturality (h₂ := hS')]
 
@@ -430,14 +430,9 @@ lemma isCohomEquiv_iff_subsingleton (hS : S.ShortExact) :
 /-- For a short exact sequence 0 → X₁ → X₂ → X₃ → 0 of functors with Extⁿ(X₁,F) = 0 for all n,
 the pull-back Extⁿ(X₃,F) → Extⁿ(X₂,F) is bijective for all n. -/
 lemma isCohomEquiv_quotient_of_acyclic (hS : S.ShortExact)
-    (hX₁ : ∀ (n : ℕ) (x : H S.X₁ F n), x = 0) : IsCohomEquiv F S.g := by
-  -- the pull-back along `S.g` is the first map of `contravariant hS F`, whose third terms vanish
-  intro n
-  have h_bij (L : LongExactSeq) (hC : ∀ m : ℕ, Subsingleton (L.C m)) : Bijective (L.f n) :=
-    ⟨L.f_injective_of_g_surjective fun m _ z ↦ ⟨0, (hC m).elim _ _⟩,
-      fun y ↦ (L.exact_f_g n y).1 ((hC n).elim _ _)⟩
-  have hb := h_bij (contravariant hS F) fun m ↦ ⟨fun x y ↦ (hX₁ m x).trans (hX₁ m y).symm⟩
-  exact ⟨fun x y hxy ↦ hb.1 hxy, fun y ↦ hb.2 y⟩
+    (hX₁ : ∀ (n : ℕ) (x : H S.X₁ F n), x = 0) : IsCohomEquiv F S.g := fun n ↦
+  ⟨hS.precomp_mk₀_g_injective F fun m _ _ ↦ ⟨0, (hX₁ m _).trans (hX₁ m _).symm⟩,
+    fun x ↦ contravariant_sequence_exact₂ hS F x (hX₁ n _)⟩
 
 end New.Variety
 
@@ -445,7 +440,7 @@ end New.Variety
 
 section DisjointUnions
 
-open CategoryTheory Abelian.Ext Function New.Variety Comparison LongExactSeq ShortComplex
+open CategoryTheory Function New.Variety
 
 /-- Let Y = `New.Variety.sigma X` be the disjoint union of a family of set-valued functors X_i.
 Write ℤ[Y] = `freeAb.obj Y` for the free abelian functor on Y and H^n(Y, F) for Ext^n(ℤ[Y], F).
@@ -454,36 +449,12 @@ the family of its pull-backs (`H.map`) along the maps ℤ[X_i] → ℤ[Y] induce
 lemma New.Variety.H.sigma_bijective {C : Type 1} [Category C] {ι : Type 1} (X : ι → C ⥤ Type 1)
     (F : AbFunctor C) (n : ℕ) :
     Bijective fun (x : H (freeAb.obj (sigma X)) F n) (i : ι) ↦
-      map F (freeAb.map (sigma.ι (C := C) (J := ι) X i)) n x := by
-  -- Dimension shifting: induction on `n`, for all coefficients `F` at once.
-  induction n generalizing F with
-  | zero =>
-    -- In degree zero, `H (freeAb.obj Y) F 0` is the set of maps from `Y` to `F ⋙ forget _`.
-    let e (Y : C ⥤ Type 1) : (Y ⟶ F ⋙ forget _) ≃ H (freeAb.obj Y) F 0 :=
-      ((homEquiv₀ (C := AbFunctor C)).trans (freeAb.homEquiv Y F)).symm
-    -- A map out of the disjoint union is the same as a family of maps out of the `X i`.
-    have h_bij : Bijective fun (f : sigma X ⟶ F ⋙ forget Ab) (i : ι) ↦ sigma.ι X i ≫ f :=
-      (Equiv.mk (fun f (i : ι) ↦ sigma.ι X i ≫ f) sigma.desc (fun f ↦ rfl) fun f ↦ rfl).bijective
-    -- Under `e`, pull-back along `sigma.ι X i` is composition with it.
-    refine (bijective_iff_of_comm_sq (fun f ↦ funext fun i ↦ ?_) (e _).bijective
-      (.piMap fun _ ↦ (e _).bijective)).1 h_bij
-    change map F (freeAb.map (sigma.ι X i)) 0 (e (sigma X) f) = e (X i) (sigma.ι X i ≫ f)
-    simp +instances [e, Adjunction.homEquiv, map, freeAb]
-  | succ n ih =>
-    -- Embed `F` in the injective `Injective.under F` and compare the long exact sequences of
-    -- 0 → F → Injective.under F → cokernel → 0.
-    have hS : (ShortComplex.mk _ _ (Limits.cokernel.condition (Injective.ι F))).ShortExact :=
-      ⟨exact_cokernel _⟩
-    -- The connecting maps are onto because `Injective.under F` has no cohomology in degree
-    -- `n + 1`.
-    have δ_surj (N : AbFunctor C) : Surjective ((LongExactSeq.covariant hS N).δ n) :=
-      fun y ↦ (exact_delta_f _ n y).1 (eq_zero_of_injective _)
-    -- write the pull-backs as comparison maps `pull` along the identity comparison
-    simp only [← id_pull] at ih ⊢
-    -- Pull-back is a morphism of long exact sequences (`pull_hom_covariant`), so the claim in
-    -- degree n for `Injective.under F` and for the cokernel gives it in degree n + 1 for F.
-    exact Hom.bijective_succ_family (fun _ ↦ pull_hom_covariant (φ := 𝟭 C) hS hS (𝟙 _) _) (ih _)
-      (ih _) (δ_surj _) fun _ ↦ δ_surj _
+      map F (freeAb.map (sigma.ι (C := C) (J := ι) X i)) n x :=
+  let hc := Limits.Cofan.IsColimit.mk (Limits.Cofan.mk (sigma X) (sigma.ι X))
+    (fun s ↦ sigma.desc s.inj) (fun _ _ ↦ rfl) fun _ _ hm ↦ congrArg sigma.desc (funext hm)
+  (show (extFreeCoproductAddEquiv hc F n : _ → _) = _ from
+    funext fun x ↦ funext fun i ↦ extFreeCoproductAddEquiv_apply hc F n x i) ▸
+    (extFreeCoproductAddEquiv hc F n).bijective
 
 end DisjointUnions
 

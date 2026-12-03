@@ -66,17 +66,16 @@ instance : (volume (α := U J)).IsMulRightInvariant :=
   ⟨fun g ↦ (measurePreserving_haarU 1 g 1 (.mulRight g)
     (by simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 g.property) (by simp)).map_eq⟩
 
-theorem IsHermitianInvolution.norm_det : ‖J.det‖ = 1 := by
-  refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_
-  rw [← norm_pow, sq, ← det_mul, IsHermitianInvolution.mul_self, det_one, norm_one]
+theorem IsHermitianInvolution.norm_det : ‖J.det‖ = 1 :=
+  CStarRing.norm_of_mem_unitary (Matrix.det_of_mem_unitary IsHermitianInvolution.mem_unitary)
 
 /-- Left multiplication by an element of the unitary group `U J` preserves Lebesgue measure on
 tuples of vectors. -/
 theorem measurePreserving_U_mul (g : U J) :
     MeasurePreserving fun y : Matrix ι n ℂ ↦ (g : Matrix ι ι ℂ) * y := by
   refine ⟨by fun_prop, ext_of_lintegral _ fun K hK ↦ ?_⟩
-  rw [lintegral_map hK (by fun_prop), lintegral_eq_det_mul_comp_mul_mul (P := (g : Matrix ι ι ℂ))
-    (Q := 1) (norm_pos_iff.1 (by simp)) (by simp) hK]
+  rw [lintegral_map hK (by fun_prop), lintegral_eq_det_mul_comp_mul_mul (K := K)
+    (P := (g : Matrix ι ι ℂ)) (Q := 1) (norm_pos_iff.1 (by simp)) (by simp)]
   simp [← ofReal_norm]
 
 /-- Almost every element `g` of `U(J)`, for its Haar measure, has no eigenvalue `-1`. -/
@@ -243,13 +242,16 @@ theorem abs_det_skewAddHerm_symm_comp (hσ : IsGramSection J V σ) {t y : Matrix
   exact abs_det_skew_congruence (.refl ℝ (Matrix ι ι ℝ)) (σ t)
     (skewCoords ∘ₗ logDerivU (cayleyChart J) y)
 
+variable (hσ : IsGramSection J V σ)
+include hσ
+
 /-- Let `J` be a hermitian involution, `σ` a section of the Gram map over `V`, `t ∈ V`, and `y` real
 with `det (cayleyDenom J y) ≠ 0`. Then the map `(t, y) ↦ γ(y) σ(t)`, with `γ = cayleyChart J` the
 Cayley chart, is differentiable at `(t, y)`. The absolute value of its Jacobian is the density
 `New.cayleyDensity J y`, which is the absolute Jacobian of `J γ⁻¹ dγ`. The Jacobian is read in the
 real coordinates `skewAddHerm.symm`, which send a complex matrix `Z` to the coordinates of the
 hermitian matrix `Z + Zᴴ` and of the skew-hermitian matrix `(Z - Zᴴ) / 2`. -/
-theorem exists_hasFDerivAt_cayleyChart_mul (hσ : IsGramSection J V σ) {t y : Matrix ι ι ℝ}
+theorem exists_hasFDerivAt_cayleyChart_mul {t y : Matrix ι ι ℝ}
     (ht : t ∈ V) (hy : (cayleyDenom J y).det ≠ 0) :
     ∃ D : (Matrix ι ι ℝ × Matrix ι ι ℝ) →L[ℝ] Matrix ι ι ℂ,
       HasFDerivAt
@@ -286,7 +288,7 @@ theorem exists_hasFDerivAt_cayleyChart_mul (hσ : IsGramSection J V σ) {t y : M
 of the Gram map `gramCoords J` (the real coordinates of `Yᴴ J Y`), whose values `σ t` are
 invertible. Then every complex matrix `Y` with `t = gramCoords J Y` in `V` is `γ σ(t)` for some `γ`
 in `U(J)`. -/
-theorem exists_mul_eq (hσ : IsGramSection J V σ) {Y : Matrix ι ι ℂ} (hY : gramCoords J Y ∈ V) :
+theorem exists_mul_eq {Y : Matrix ι ι ℂ} (hY : gramCoords J Y ∈ V) :
     ∃ γ : U J, (γ : Matrix ι ι ℂ) * σ (gramCoords J Y) = Y := by
   set Z : Matrix ι ι ℂ := σ (gramCoords J Y)
   have h_unit : IsUnit Z.det := (isUnit_iff_isUnit_det Z).1 (hσ.isUnit hY)
@@ -303,7 +305,7 @@ theorem exists_mul_eq (hσ : IsGramSection J V σ) {Y : Matrix ι ι ℂ} (hY : 
 Lebesgue-almost every complex matrix `Y` with `t = gramCoords J Y` in `V`, written `Y = γ σ(t)` with
 `γ` in `U(J)`, the matrix `Y + σ(t) = (γ + 1) σ(t)` is invertible; that is, `γ` has no eigenvalue
 `-1`. -/
-theorem ae_isUnit_add (hσ : IsGramSection J V σ) :
+theorem ae_isUnit_add :
     ∀ᵐ Y : Matrix ι ι ℂ, gramCoords J Y ∈ V → IsUnit (Y + σ (gramCoords J Y)) := by
   -- For each `Y` the claim holds at `g Y` for almost every `g` in `U(J)`. By Fubini's theorem it
   -- holds at almost every `g Y` for some `g`, and `g` preserves Lebesgue measure.
@@ -333,7 +335,7 @@ theorem ae_isUnit_add (hσ : IsGramSection J V σ) :
 
 /-- On `V` times the domain of the Cayley chart the map `(t, y) ↦ γ(y) σ(t)`, with `γ` the Cayley
 chart, is injective. -/
-theorem injOn_cayleyChart_mul (hσ : IsGramSection J V σ) :
+theorem injOn_cayleyChart_mul :
     (V ×ˢ {y : Matrix ι ι ℝ | (cayleyDenom J y).det ≠ 0}).InjOn
       fun p : Matrix ι ι ℝ × Matrix ι ι ℝ ↦ (cayleyChart J p.2 : Matrix ι ι ℂ) * σ p.1 := by
   rintro ⟨t, y⟩ ⟨ht, hy⟩ ⟨t', y'⟩ ⟨ht', hy'⟩ h_image
@@ -345,7 +347,7 @@ theorem injOn_cayleyChart_mul (hσ : IsGramSection J V σ) :
 
 /-- Up to a null set, the matrices `Y` with `gramCoords J Y` in `V` are the products `γ(y) σ(t)`
 with `t` in `V` and `y` in the domain of the Cayley chart `γ`. -/
-theorem preimage_gramCoords_ae_eq_image (hσ : IsGramSection J V σ) :
+theorem preimage_gramCoords_ae_eq_image :
     gramCoords J ⁻¹' V =ᵐ[volume]
       (fun p : Matrix ι ι ℝ × Matrix ι ι ℝ ↦ (cayleyChart J p.2 : Matrix ι ι ℂ) * σ p.1) ''
         (V ×ˢ {y : Matrix ι ι ℝ | (cayleyDenom J y).det ≠ 0}) := by
@@ -363,12 +365,11 @@ theorem preimage_gramCoords_ae_eq_image (hσ : IsGramSection J V σ) :
 
 /-- The polar formula in the Cayley chart. Let `J` be a hermitian involution, `gramCoords J Y` the
 real coordinates of the Gram matrix `Yᴴ J Y`, and `σ` a section of the Gram map over `V`. For
-measurable `K ≥ 0`, the integral of `K` over all of `gramCoords J ⁻¹' V` equals `2 ^ (-r)`, with
+`K ≥ 0`, the integral of `K` over all of `gramCoords J ⁻¹' V` equals `2 ^ (-r)`, with
 `r = card ι`, times the integral of `cayleyDensity J y * K (cayleyChart J y * σ t)` over `t ∈ V` and
 `y` with `det (cayleyDenom J y) ≠ 0`. Here `cayleyDensity J y` is the Jacobian of the Cayley chart
 `γ = cayleyChart J`. -/
-theorem lintegral_eq_cayleyChart_mul (hσ : IsGramSection J V σ) {K : Matrix ι ι ℂ → ℝ≥0∞}
-    (hK : Measurable K) :
+theorem lintegral_eq_cayleyChart_mul (K : Matrix ι ι ℂ → ℝ≥0∞) :
     ∫⁻ Y : Matrix ι ι ℂ in gramCoords J ⁻¹' V, K Y =
       (2 ^ card ι)⁻¹ * ∫⁻ p : Matrix ι ι ℝ × Matrix ι ι ℝ in
           V ×ˢ {y : Matrix ι ι ℝ | (cayleyDenom J y).det ≠ 0},
@@ -390,13 +391,11 @@ theorem lintegral_eq_cayleyChart_mul (hσ : IsGramSection J V σ) {K : Matrix ι
   calc ∫⁻ Y in gramCoords J ⁻¹' V, K Y = ∫⁻ Y in Φ '' A, K Y :=
         setLIntegral_congr hσ.preimage_gramCoords_ae_eq_image
     _ = (2 ^ card ι)⁻¹ * ∫⁻ p in (e ∘ Φ) '' A, K (e.symm p) := by
-      have h_meas : MeasurableSet (Φ '' A) := hA.image_of_continuousOn_injOn
-        (fun p hp ↦ (hD p hp).continuousAt.continuousWithinAt) h_inj
-      rw [← lintegral_indicator h_meas, lintegral_eq_comp_skewAddHerm (hK.indicator h_meas),
-        Set.image_comp, e.image_eq_preimage_symm,
-        ← lintegral_indicator (e.symm.continuous.measurable h_meas)]
-      simp only [← Function.comp_def K]
-      rfl
+      have he : ⇑e.symm = ⇑(skewAddHerm (n := ι)) := rfl
+      rw [Set.image_comp, e.image_eq_preimage_symm, he]
+      simpa only [Measure.restrict_smul, lintegral_smul_measure, smul_eq_mul] using
+        (measurePreserving_skewAddHerm.setLIntegral_comp_preimage_emb
+          e.symm.toHomeomorph.measurableEmbedding K (Φ '' A)).symm
     _ = (2 ^ card ι)⁻¹ * ∫⁻ p in A, ENNReal.ofReal (cayleyDensity J p.2) * K (Φ p) := by
       rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hA (fun p hp ↦
         (e.hasFDerivAt.comp p (hD p hp)).hasFDerivWithinAt) (e.injective.comp_injOn h_inj)]
@@ -413,7 +412,7 @@ with `γ` in `U(J)` and `t = gramCoords J Y` in `V`, Lebesgue measure is
 `dY = (vol U(r) / 2 ^ r) dγ dt`, where `r` is the size of the matrices, `vol U(r) = New.volU r` and
 `dγ` is the compact dual Haar measure `New.haarU J`, the `volume` of `U J`; that is,
 `∫ Y in gramCoords J ⁻¹' V, K Y` equals that constant times `∫ t in V, ∫ γ, K (γ σ(t))`. -/
-theorem lintegral_eq (hσ : IsGramSection J V σ) {K : Matrix ι ι ℂ → ℝ≥0∞} (hK : Measurable K) :
+theorem lintegral_eq {K : Matrix ι ι ℂ → ℝ≥0∞} (hK : Measurable K) :
     ∫⁻ Y : Matrix ι ι ℂ in gramCoords J ⁻¹' V, K Y =
       ENNReal.ofReal (volU (card ι) / 2 ^ card ι) *
         ∫⁻ t : Matrix ι ι ℝ in V, ∫⁻ g : U J, K ((g : Matrix ι ι ℂ) * σ t) := by
@@ -432,7 +431,7 @@ theorem lintegral_eq (hσ : IsGramSection J V σ) {K : Matrix ι ι ℂ → ℝ�
           ∫⁻ g : U J, K ((g : Matrix ι ι ℂ) * σ t) := by
     simp (disch := finiteness) only [lintegral_eq_cayleyChart, ← lintegral_const_mul',
       ← mul_assoc, h_const]
-  rw [hσ.lintegral_eq_cayleyChart_mul hK, volume_eq_prod, ← prod_restrict,
+  rw [hσ.lintegral_eq_cayleyChart_mul K, volume_eq_prod, ← prod_restrict,
     lintegral_prod _ (by fun_prop)]
   simp (disch := finiteness) only [← lintegral_const_mul', h_inner]
 
