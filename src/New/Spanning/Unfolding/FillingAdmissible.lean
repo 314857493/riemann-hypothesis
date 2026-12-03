@@ -25,9 +25,6 @@ general filling theorem applies.
   (`New.Filling.Fits`).
 * `New.Data.sourceFormCoords`: source forms in coordinates, indexed by pairs (class, Bessel
   coordinate).
-* `New.Data.goodProjTranslate`: the map from forms of level `M` on `Y₀` to the image of the good
-  idempotent `New.Data.e₀`. It is a translation followed by this idempotent, scaled by the order of
-  the finite group `𝖦`.
 * `New.Data.card_besselSystem_le_pow`, `New.Data.card_besselCoord_le_pow`: the Bessel system at one
   place has at most `b ^ (2 k)` coordinates, and their tensor product at most `b ^ (2 k f)`.
 * `New.Data.log_filling_besselDegree_mem_Icc`: two-sided bounds for the logarithm of the degree of
@@ -40,7 +37,6 @@ Notions from other files:
 * `New.Data.spaceY`: for an index `j`, the hermitian space `Y_j` with its adelic frame, hence its
   lattice `𝖬_j`, chosen as in `New.Data.exists_space_isStd_of_le_and_gram_eq_of_lt`. Only `j = 0`
   occurs in this file.
-* `New.Data.chosenGL`: The finite group 𝖦 = ∏ GL_r(𝔽_w), over the chosen places w above p₀ and p₁.
 * `New.Data.targetParameter`: The entry i (from 0) of the target parameter at v: k/2 − 1 − i for
   i < k − 1, and Δ/2 − w_{i+2−k}(v) otherwise, where Δ/2 = `D.halfGap` and
   w_j(v) = `D.liftWeight j v`.
@@ -53,7 +49,7 @@ Notions from other files:
 
 noncomputable section
 
-/-! ## Fit to Y₀, source forms in coordinates and the projection to target forms -/
+/-! ## Fit to Y₀ and source forms in coordinates -/
 
 namespace New.Data
 
@@ -105,14 +101,6 @@ def sourceFormCoords :
     ↥D.SourceForm ≃ₗ[ℂ] EuclideanSpace ℂ (D.filling.Classes × D.filling.BesselCoord) :=
   LinearEquiv.ofBijective (D.centralRep (D.latticeScale 0))
     (D.centralRep.apply_bijective (D.latticeScale 0)) ≪≫ₗ D.filling_fits.sourceFormCoords
-
-/-- For s in 𝖦, the linear map from forms of parameter ς and level M on Y₀ to the image of the good
-idempotent e₀. It is the translation by s, followed by |𝖦| times the action of e₀. -/
-abbrev goodProjTranslate (s : D.chosenGL) :
-    ↥(D.principalForms (D.spaceY 0)) →ₗ[ℂ]
-      LinearMap.range ((D.principalRep (D.spaceY 0)).asAlgebraHom D.e₀) :=
-  (Nat.card D.chosenGL : ℂ) •
-    ((D.principalRep (D.spaceY 0)).asAlgebraHom D.e₀).rangeRestrict ∘ₗ D.principalRep (D.spaceY 0) s
 
 end New.Data
 
