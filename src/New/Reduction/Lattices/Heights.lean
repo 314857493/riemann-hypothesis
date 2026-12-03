@@ -6,7 +6,7 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.Padics.PadicNormProductFormula
-public import TauCeti.NumberTheory.Height.FamilyOverPairs
+public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 import Lib.General.Algebra.ComplexEmbeddings
 import Lib.PadicComparison.Descent.TestCategory

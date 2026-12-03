@@ -72,13 +72,17 @@ lemma IsMainSummandLike.trace_lattice_conjGal (hrow : IsMainSummandLike D t J R)
   rw [← hu.trace_eq, ← hu.trace_eq] at h_dual
   simpa [Subtype.ext_iff, cyclotomicInv] using h_dual
 
+namespace IsMainSummandLike
+
+variable (hrow : IsMainSummandLike D t J R)
+include hrow
+
 /-- Let `u` be an `O`-lattice (`IsLatticeIn R u`) in a main summand `R`
 (`IsMainSummandLike D t J R`, of which conjugate self-duality is used) whose image spans all
 matrices. If `g` acts by the scalar `y`, then `(conjGal g)⁻¹ = (c g c)⁻¹`, with `c` the complex
 conjugation, acts by the scalar `cyc(g) ^ (t - 1) * y`. Here `cyc` is the cyclotomic character and
 `cyclotomicInv` is its inverse. -/
-lemma IsMainSummandLike.conjGal_inv_eq_smul_one (hrow : IsMainSummandLike D t J R)
-    (hu : IsLatticeIn R u)
+lemma conjGal_inv_eq_smul_one (hu : IsLatticeIn R u)
     (h_span_top : Submodule.span O (Set.range u) = ⊤) {g : AbsGal D} {y : ↑O} (hy : u g = y • 1) :
     u (conjGal g)⁻¹ = (cyclotomicInv ℓ D.E O g⁻¹ ^ (t - 1) * y) • 1 := by
   -- The `u x` span all matrices, so it is enough to compare traces against them.
@@ -94,15 +98,14 @@ lemma IsMainSummandLike.conjGal_inv_eq_smul_one (hrow : IsMainSummandLike D t J 
 
 /-- A scalar by which a Galois element acts through `u` is a unit. The hypothesis `hrow` is used
 only to know that `n` is not empty. -/
-lemma IsMainSummandLike.isUnit_of_eq_smul_one (hrow : IsMainSummandLike D t J R) {g : AbsGal D}
-    {y : ↑O} (hy : u g = y • 1) : IsUnit y := by
+lemma isUnit_of_eq_smul_one {g : AbsGal D} {y : ↑O} (hy : u g = y • 1) : IsUnit y := by
   have h_pow : IsUnit (y ^ card n) := by simpa [hy] using isUnits_det_units (u.toHomUnits g)
   exact (isUnit_pow_iff (Nat.ne_of_gt hrow.rank_mem.1)).1 h_pow
 
 /-- For a main summand `R`, the number of negative integers among the Hodge–Tate jumps `J σ`,
 counted with multiplicity and summed over all complex embeddings `σ` of `D.E`, is at most the number
 of infinite places of `D.E` times `card n`. -/
-lemma IsMainSummandLike.sum_countP_neg_le (hrow : IsMainSummandLike D t J R) :
+lemma sum_countP_neg_le :
     ∑ σ : D.E →+* ℂ, (J σ).countP (· < 0) ≤ Core.numInfPlaces D.E * card n := by
   -- An embedding and its conjugate have at most `card n` negative jumps together.
   let neg (σ : D.E →+* ℂ) : ℕ := (J σ).countP (· < 0)
@@ -118,8 +121,7 @@ place `v` above `ℓ` let `crysCocyclesAt v u` be the `O`-module of crystalline 
 decomposition group at `v` with values in `O ^ n`, acted on through `u`. The ranks of these modules
 add up to at most `card n` times the sum of the numbers of places of `D.E` above `ℓ` and of infinite
 places of `D.E`. -/
-lemma IsMainSummandLike.sum_finrank_crysCocyclesAt_le (hrow : IsMainSummandLike D t J R)
-    (hu : IsLatticeIn R u) :
+lemma sum_finrank_crysCocyclesAt_le (hu : IsLatticeIn R u) :
     ∑ v : placesDividing D.E ℓ, Module.finrank O (crysCocyclesAt v u) ≤
       (card (placesDividing D.E ℓ) + Core.numInfPlaces D.E) * card n := by
   -- The rank at `v` is `card n` plus the number of negative jumps at the embeddings of `v`.
@@ -144,8 +146,7 @@ character module of `W`, on which `x` acts by `y ↦ cyc(x^c) · y ∘ (x^c)⁻�
 cyclotomic character and `x^c = conjGal x`. Normalised so that `O / ℓ` has length `1`, it is at most
 `card n` times the `ℓ`-adic valuation of `D.chosenGroupOrder`, the product of the orders of
 `GL (D.r * D.t)` over the residue fields of the chosen places above `p₀` and `p₁`. -/
-lemma IsMainSummandLike.normLength_congruenceTerm_le (hrow : IsMainSummandLike D t J R)
-    (hu : IsLatticeIn R u)
+lemma normLength_congruenceTerm_le (hu : IsLatticeIn R u)
     (h_span_top : Submodule.span O (Set.range u) = ⊤) {g : AbsGal D} {l : Fin 2} {α : ↑O}
     (h_cyc : (cyclotomicChar Ω ℓ g : ℤ_[ℓ]) = D.levelPrime l ^ card n) (hg : u g = α • 1) :
     O.normLength (congruenceTerm ℓ u) ≤ card n * padicValNat ℓ D.chosenGroupOrder := by
@@ -166,6 +167,8 @@ lemma IsMainSummandLike.normLength_congruenceTerm_le (hrow : IsMainSummandLike D
     congruenceTerm_le h_span_top hg (hrow.conjGal_inv_eq_smul_one hu h_span_top hg)
   grw [h_term, O.normLength_natCast_mul, O.normLength_addVal, h_gap,
     ellVal_levelPrime_pow_sub_one_le D ℓ l hd]
+
+end IsMainSummandLike
 
 omit [PadicIso ℓ] in
 /-- For a lattice `u` in `R`, the valuation of `det (u g - 1)` in `O`, normalised by `v(ℓ) = 1`, is

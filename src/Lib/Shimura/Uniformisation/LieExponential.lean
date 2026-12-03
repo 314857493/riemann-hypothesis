@@ -171,19 +171,25 @@ private lemma eventually_natCast_smul_inv_smul {V : Type*} [MulAction ℝ V] (v 
   filter_upwards [(eventually_ne_atTop 0).filter_mono Nat.hyperfilter_le_atTop] with n hn
   exact smul_inv_smul₀ (Nat.cast_ne_zero.mpr hn) v
 
+namespace New
+
+section ExpLimit
+
+variable {G V : Type*} [AddCommGroup G] [TopologicalSpace G] [FinComplexSpace V]
+
 /-- For a map `ψ : V → G`, `x` is an exponential limit of `v` when some sequence `b` has
 `n • b n → v` and `n • ψ (b n) → x`, both along the hyperfilter of `ℕ`. -/
-private def New.IsExpLimit {G V : Type*} [AddCommGroup G] [TopologicalSpace G] [FinComplexSpace V]
-    (ψ : V → G) (v : V) (x : G) : Prop :=
+private def IsExpLimit (ψ : V → G) (v : V) (x : G) : Prop :=
   ∃ b : ℕ → V, Tendsto (fun n : ℕ ↦ (n : ℝ) • b n) (hyperfilter ℕ) (𝓝 v) ∧
     Tendsto (fun n : ℕ ↦ n • ψ (b n)) (hyperfilter ℕ) (𝓝 x)
+
+variable {φ : G → V} {ψ : V → G}
 
 /-- Exponential limits add. Let `ψ` invert `φ` on `C`, with `φ 0 = 0`, `ψ 0 = 0`, addition read in
 the chart staying in `C` near `0` and having strict derivative `(v, w) ↦ v + w` at `0`. If `x` is an
 exponential limit of `v` and `y` one of `w`, then `x + y` is one of `v + w`. -/
-private lemma New.isExpLimit_add {G V : Type*} [AddCommGroup G] [TopologicalSpace G]
-    [IsTopologicalAddGroup G] [FinComplexSpace V] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0)
-    (ψ_zero : ψ 0 = 0) {C : Set G} (hC_inv : ∀ x ∈ C, ψ (φ x) = x)
+private lemma isExpLimit_add [IsTopologicalAddGroup G] (h0 : φ 0 = 0) (ψ_zero : ψ 0 = 0)
+    {C : Set G} (hC_inv : ∀ x ∈ C, ψ (φ x) = x)
     (add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C)
     (add_deriv :
       HasStrictFDerivAt (𝕜 := ℂ) (fun p : V × V ↦ φ (ψ p.1 + ψ p.2))
@@ -209,11 +215,9 @@ private lemma New.isExpLimit_add {G V : Type*} [AddCommGroup G] [TopologicalSpac
 continuous, with `φ 0 = 0`, addition read in the chart staying in `C` near `0` and having
 strict derivative `(v, w) ↦ v + w` at `0`. If `x` is an exponential limit of a small `v`, then `x`
 lies in the chart and `φ x = v` up to a relative error `ε`. -/
-private lemma New.eventually_norm_sub_le_of_isExpLimit {G V : Type*} [AddCommGroup G]
-    [TopologicalSpace G]
-    [FinComplexSpace V] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0)
-    {C : Set G} (zero_mem : (0 : G) ∈ C) (C_closed : IsClosed C)
-    (hC_inv : ∀ x ∈ C, ψ (φ x) = x) (hC_cont : ∀ x ∈ C, ContinuousAt φ x)
+private lemma eventually_norm_sub_le_of_isExpLimit (h0 : φ 0 = 0) {C : Set G}
+    (zero_mem : (0 : G) ∈ C) (C_closed : IsClosed C) (hC_inv : ∀ x ∈ C, ψ (φ x) = x)
+    (hC_cont : ∀ x ∈ C, ContinuousAt φ x)
     (add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C)
     (add_deriv :
       HasStrictFDerivAt (𝕜 := ℂ) (fun p : V × V ↦ φ (ψ p.1 + ψ p.2))
@@ -236,11 +240,11 @@ private lemma New.eventually_norm_sub_le_of_isExpLimit {G V : Type*} [AddCommGro
       (near.mono fun n hn ↦ (multiples _ n hn).left)
   exact ⟨hC_inv x x_mem, h_est⟩
 
+omit [TopologicalSpace G] in
 /-- A homomorphism `e : V →+ G` read in the chart is analytic at `0`. Here addition read in the
 chart is analytic at `0`, `φ 0 = 0`, `e` stays in the chart near `0` (`ψ (φ (e v)) = e v`), and
 `φ ∘ e` has derivative the identity at `0`. -/
-private lemma New.analyticAt_chart_comp_of_hasFDerivAt {G V : Type*} [AddCommGroup G]
-    [FinComplexSpace V] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0)
+private lemma analyticAt_chart_comp_of_hasFDerivAt (h0 : φ 0 = 0)
     (h_add : AnalyticAt ℂ (fun p : V × V ↦ φ (ψ p.1 + ψ p.2)) 0) (e : V →+ G)
     (e_chart : ∀ᶠ v : V in 𝓝 0, ψ (φ (e v)) = e v)
     (e_deriv : HasFDerivAt (φ ∘ e) (ContinuousLinearMap.id ℂ V) 0) :
@@ -266,8 +270,7 @@ private lemma New.analyticAt_chart_comp_of_hasFDerivAt {G V : Type*} [AddCommGro
 /-- The universal property of exponential limits. Let `ψ` invert `φ` near `0`, with `φ 0 = 0`. For a
 homomorphism `γ : P →+ G`, continuous at `0` and with `φ ∘ γ` differentiable at `0`, `γ z` is an
 exponential limit of `F z`, where `F` is the derivative of `φ ∘ γ` at `0`. -/
-private lemma New.isExpLimit_fderiv_apply {G V P : Type*} [AddCommGroup G] [TopologicalSpace G]
-    [FinComplexSpace V] [FinComplexSpace P] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0)
+private lemma isExpLimit_fderiv_apply {P : Type*} [FinComplexSpace P] (h0 : φ 0 = 0)
     (h_left : ∀ᶠ x : G in 𝓝 0, ψ (φ x) = x) (γ : P →+ G) (γ_cont : ContinuousAt γ 0)
     (γ_diff : DifferentiableAt ℂ (φ ∘ γ) 0) (z : P) :
     IsExpLimit ψ (fderiv ℂ (φ ∘ γ) 0 z) (γ z) := by
@@ -284,9 +287,7 @@ private lemma New.isExpLimit_fderiv_apply {G V P : Type*} [AddCommGroup G] [Topo
 /-- Let `G` be compact, let the relation `IsExpLimit ψ` be additive, and for `v` near `0` let
 `IsExpLimit ψ v x` imply `ψ (φ x) = x` and `‖φ x - v‖ ≤ ‖v‖`, with `ψ 0 = 0`. Then
 `IsExpLimit ψ` is the graph of an additive map `e : V →+ G`. -/
-private lemma New.exists_addMonoidHom_isExpLimit {G V : Type*} [AddCommGroup G]
-    [TopologicalSpace G] [CompactSpace G] [FinComplexSpace V] {φ : G → V} {ψ : V → G}
-    (ψ_zero : ψ 0 = 0)
+private lemma exists_addMonoidHom_isExpLimit [CompactSpace G] (ψ_zero : ψ 0 = 0)
     (isExp_add : ∀ {v w : V} {x y : G},
       IsExpLimit ψ v x → IsExpLimit ψ w y → IsExpLimit ψ (v + w) (x + y))
     (isExp_approx : ∀ᶠ v : V in 𝓝 0, ∀ {x : G},
@@ -316,11 +317,10 @@ lattice as kernel; (b) `ψ ∘ φ ∘ e = e` near `0`, and `φ ∘ e` analytic a
 identity; (c) image of finite index; (d) every homomorphism `γ` from a finite-dimensional complex
 normed space, continuous at `0` and differentiable at `0` in the chart, is `e ∘ F` for a continuous
 linear `F`. -/
-lemma New.exists_lie_exponential {G V : Type*} [AddCommGroup G] [TopologicalSpace G]
-    [IsTopologicalAddGroup G] [CompactSpace G] [FinComplexSpace V] {φ : G → V} {ψ : V → G}
-    (h0 : φ 0 = 0) (h_left : ∀ᶠ x : G in 𝓝 0, ψ (φ x) = x)
-    (hφ_cont : ∀ᶠ x : G in 𝓝 0, ContinuousAt φ x) (h_right : φ ∘ ψ =ᶠ[𝓝 0] id)
-    (hψ : ContinuousAt ψ 0) (h_add : AnalyticAt ℂ (fun p : V × V ↦ φ (ψ p.1 + ψ p.2)) 0) :
+lemma exists_lie_exponential [IsTopologicalAddGroup G] [CompactSpace G] (h0 : φ 0 = 0)
+    (h_left : ∀ᶠ x : G in 𝓝 0, ψ (φ x) = x) (hφ_cont : ∀ᶠ x : G in 𝓝 0, ContinuousAt φ x)
+    (h_right : φ ∘ ψ =ᶠ[𝓝 0] id) (hψ : ContinuousAt ψ 0)
+    (h_add : AnalyticAt ℂ (fun p : V × V ↦ φ (ψ p.1 + ψ p.2)) 0) :
     ∃ e : V →+ G,
       -- (a) the kernel is a lattice
       IsFullRankLattice e.ker.toIntSubmodule ∧
@@ -387,6 +387,10 @@ lemma New.exists_lie_exponential {G V : Type*} [AddCommGroup G] [TopologicalSpac
   -- The universal property holds with `F` the derivative of `φ ∘ γ` at `0`.
   exact ⟨e, h_lattice, e_chart, e_analytic, e_deriv, finite_index, fun γ γ_cont γ_diff ↦
     ⟨fderiv ℂ (φ ∘ γ) 0, fun z ↦ isExp_eq (isExpLimit_fderiv_apply h0 h_left γ γ_cont γ_diff z)⟩⟩
+
+end ExpLimit
+
+end New
 
 end LieExponential
 

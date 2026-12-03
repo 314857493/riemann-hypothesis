@@ -211,22 +211,12 @@ lemma norm_torsionValue_sigma_sq_t : ‖ιₚ (C.torsionValue 2 (C.σ ^ 2) C.t)�
     ((ιₚ : ℂ →+* ℂ_[p]).toMonoidHom.isOfFinOrder h_root).norm_eq_one
   rw [C.torsionValue_pow 2 1, map_pow, norm_pow, hσ, one_pow]
 
-/-- If `α ≠ 0` lies in the ring of integers `quadInt d` and has the norm `ν`, then `t / α` is a
-torsion point: `2 ν · (t / α) = ᾱ · 2 t` lies in the lattice. -/
-lemma isTorsion_t_div {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : α ≠ 0) {ν : ℕ} (hν : α * conj α = ν) :
-    C.IsTorsion (C.t / α) := by
-  have h_eq : ((2 * ν : ℕ) : ℂ) * (C.t / α) = conj α * (C.t + C.t) := by
-    rw [Nat.cast_mul, Nat.cast_ofNat, ← hν]
-    field
-  exact ⟨2 * ν, mul_ne_zero two_ne_zero fun hν_zero ↦ by simp [hν_zero, hα₀] at hν,
-    by simpa only [h_eq] using C.mul_mem_of_quadInt (conj_mem_quadInt hα) C.two_t_mem⟩
-
 /-- Let `C` be a CM lattice for `quadInt d` with sigma function `σ` and torsion point `t`, let
-`α ≠ 0` in `quadInt d` have the norm `ν`, and let the polynomial `R` be an integral even expansion
+`α ≠ 0` act on the lattice with degree `ν`, and let the polynomial `R` be an integral even expansion
 of `σ(α z) ^ 2` in degree `2 ν`. Then `R` has a coefficient that is a unit at the chosen place
 `ιₚ : ℂ →+* ℂ_[p]` in a degree at most `ν`. -/
 private lemma exists_norm_coeff_eq_one {α : ℂ} {ν : ℕ} (h_isog : C.IsIsogeny C.periodPair α ν)
-    (hα : α ∈ quadInt d) (hα₀ : α ≠ 0) (hν : α * conj α = ν) {R : Polynomial ℂ}
+    (hα₀ : α ≠ 0) {R : Polynomial ℂ}
     (hR : C.IsIntegralEvenExpansion (p := p) (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) R) :
     ∃ i ≤ ν, ‖ιₚ (R.coeff i)‖ = 1 := by
   -- At `t / α` the torsion value of `σ(α z) ^ 2` is that of `σ ^ 2` at `t`, which is a unit.
@@ -242,8 +232,8 @@ private lemma exists_norm_coeff_eq_one {α : ℂ} {ν : ℕ} (h_isog : C.IsIsoge
   have hm (i : ℕ) (hi : i ≤ ν) : ‖ιₚ (m i)‖ ≤ 1 := by
     have h_deg : monomialDeg (2 * ν - 2 * i, i, 0) = 2 * ν := by lia
     simpa only [h_deg] using C.hasIntegralValues_monomialSection (2 * ν - 2 * i, i, 0) _
-      (C.isTorsion_t_div hα hα₀ hν)
-  obtain ⟨i, hi, h_le⟩ : ∃ i ∈ Finset.range (ν + 1),
+      (C.isTorsion_t_div h_isog hα₀)
+  obtain ⟨i, hi, _⟩ : ∃ i ∈ Finset.range (ν + 1),
       ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ ≤ ‖ιₚ (R.coeff i * m i)‖ :=
     IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty Finset.nonempty_range_add_one _
   have hi_le : i ≤ ν := Finset.mem_range_succ_iff.1 hi
@@ -278,7 +268,7 @@ lemma exists_rescale_sigma_sq_eq {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : �
   obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ,
       C.IsIntegralEvenExpansion (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) R :=
     C.exists_polynomial_of_even_comp_mul h_isog h_sec h_le h_even
-  exact ⟨R, hR.norm_coeff_le_one, C.exists_norm_coeff_eq_one h_isog hα hα₀ hν hR,
+  exact ⟨R, hR.norm_coeff_le_one, C.exists_norm_coeff_eq_one h_isog hα₀ hR,
     by rw [← hR.taylorVia_eq, taylorVia, taylorVia, taylorAtZero_comp_mul, rescale_map]⟩
 
 omit [PrimeSevenModEight d] in
@@ -333,7 +323,7 @@ of `C.translatedY`. -/
 lemma insepDegree_le {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : α ≠ 0) {ν : ℕ} (hν : α * conj α = ν) :
     C.insepDegree (p := p) α ≤ ν := by
   -- We have `x(α z) v ^ 2 = R(x)` with the unit `v = θ(α z) / θ ^ ν`; compare the orders.
-  obtain ⟨R, hR_int, ⟨i, hi_le, hi_unit⟩, hR⟩ :=
+  obtain ⟨R, hR_int, ⟨i, _, hi_unit⟩, hR⟩ :=
     C.exists_rescale_sigma_sq_eq (p := p) hα hα₀ hν
   obtain ⟨v, hv, hv₀, hθ⟩ := C.exists_rescale_theta_eq_pow_mul_of_mem_quadInt (p := p) hα hν
   set x : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedX

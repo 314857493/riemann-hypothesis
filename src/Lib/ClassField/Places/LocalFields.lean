@@ -108,15 +108,19 @@ private lemma New.isFrob_iff_forall_smul_residue_eq_pow {Γ Ω : Type*} [Group �
   rw [h_smul_residue, ← map_pow, h_residue_eq_iff]
   rfl
 
+namespace New.IsLocalGalois
+
+variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
+  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω} [L : IsLocalGalois Γ K A]
+include L
+
 /-- Let `Γ` be the absolute Galois group of a henselian local field `K`, `A` the valuation ring of
 the algebraic closure `Ω`, and `q` the order of the residue field of `A ∩ K`.
 (a) There is an arithmetic Frobenius: `φ ∈ Γ` with `φ • x ≡ x ^ q` modulo the maximal ideal.
 (b) For every such `φ`, the products `φ ^ n * i` (`n ≥ 0`, `i` in inertia) are dense in `Γ`.
 (c) Every element of `A` (here `New.valRingBelow Ω A`) is integral over `A ∩ K`
 (`New.valRingBelow K A`). -/
-lemma New.IsLocalGalois.frobenius_spec {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K]
-    [Field Ω] [Algebra K Ω] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
-    [L : IsLocalGalois Γ K A] :
+lemma frobenius_spec :
     -- (a) an arithmetic Frobenius exists
     (∃ φ : Γ, IsFrob A (residueCard K A) φ) ∧
     -- (b) the products of a power of a Frobenius and an inertia element are dense
@@ -179,26 +183,25 @@ lemma New.IsLocalGalois.frobenius_spec {Γ K Ω : Type*} [Group Γ] [Topological
     simpa using map_mem_closure (continuous_mul_const i) ((closure_range_zpow_eq_pow φ).le hs)
       (Set.forall_mem_range.mpr fun n ↦ Set.mem_range_self (n, i'))
 
-variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
-  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
-
-lemma New.IsLocalGalois.exists_isFrob [L : IsLocalGalois Γ K A] :
+lemma exists_isFrob :
     ∃ φ : Γ, IsFrob A (residueCard K A) φ :=
   L.frobenius_spec.left
 
 /-- For an arithmetic Frobenius `φ`, the products `φ ^ n * i` (`n : ℕ`, `i` in the inertia group
 of `A`) are dense in `Γ`. -/
-lemma New.IsLocalGalois.denseRange_frob_pow_mul_inertia [L : IsLocalGalois Γ K A] {φ : Γ}
+lemma denseRange_frob_pow_mul_inertia {φ : Γ}
     (hφ : IsFrob A (residueCard K A) φ) :
     DenseRange fun p : ℕ × inertiaGroup Γ A ↦ φ ^ p.1 * (p.2 : Γ) := by
   obtain ⟨-, h_dense, -⟩ := L.frobenius_spec
   exact h_dense hφ
 
 /-- Every element of `A` (as `New.valRingBelow Ω A`) is integral over `New.valRingBelow K A`. -/
-lemma New.IsLocalGalois.isIntegral_valRingBelow [L : IsLocalGalois Γ K A] (x : valRingBelow Ω A) :
+lemma isIntegral_valRingBelow (x : valRingBelow Ω A) :
     IsIntegral (valRingBelow K A) (x : Ω) := by
   obtain ⟨-, -, h_int⟩ := L.frobenius_spec
   exact h_int x
+
+end New.IsLocalGalois
 
 end LocalFrobenius
 

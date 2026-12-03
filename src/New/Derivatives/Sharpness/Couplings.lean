@@ -563,7 +563,7 @@ lemma leastValLE_partnerDegree_of_isCouplingFamily :
   -- Undoing the scaling by `ϖ` lowers the valuation by `ρ_p |ν|`.
   set G : MvPowerSeries ((Φ × Unit) × Fin 2) ℂ_[p] :=
     ∏ c : Fin 6, copySubst (couplingSubst δ c) (C.thetaProd μ m) with hG
-  set valFact : ℝ := ∑ x : Φ × Unit, (padicValNat p (ν'' x)! : ℝ) with h_valFact
+  set valFact : ℝ := ∑ x : Φ × Unit, (padicValNat p (ν'' x)! : ℝ)
   set sumJ : ℝ := ∑ τ ∈ Φ₀, (j τ : ℝ) with h_sumJ
   have h_degree : (pairExponent ν' ν'').degree = (ν' + ν'').degree := by
     rw [← mapDomain_fst_pairExponent, Finsupp.degree_mapDomain]

@@ -211,7 +211,7 @@ lemma New.Selmer.notMem_bPlaces_of_coefficientEmbedding_eq_pow [PadicIso ℓ] [T
   exact notMem_bPlaces_of_short_arc h_mem₀ h_mem₂
     (smul_eq_pow_of_coefficientEmbedding_eq_pow hζ hg₂ ξ hξ)
     (smul_eq_pow_of_coefficientEmbedding_eq_pow hζ hg₂₁ ξ hξ) hℓ hb_pos hb_lt
-    (h_short.trans_lt (mul_lt_l₀ D.towerExp))
+    (h_short.trans_lt (TauCeti.OneSidedBound.lt_l₀ D.towerExp))
 
 /-- Let `P : Parameters`, `D : Data P`, and `ℓ : ℕ` be a prime with a fixed `ℓ`-adic isomorphism
 `PadicIso ℓ`. Let `Γ : Type` be a group with a topology over `Gp ℓ` (`𝒥 : OverGp Γ ℓ`) and
@@ -550,15 +550,17 @@ lemma New.Selmer.normLength_dualDefect_le_defectBound_of_isTameType {P : Paramet
 section OnePlaceDefect
 
 variable {P : Parameters} {D : Data P} {ℓ : ℕ} [hp : ThePrime ℓ] {Γ : Type} [Group Γ]
-  {e : D.E →+* PadicAlgCl ℓ} {O : CoeffRing ℓ}
+  {e : D.E →+* PadicAlgCl ℓ} {O : CoeffRing ℓ} [PadicIso ℓ] [𝒥 : OverGp Γ ℓ] [TopologicalSpace Γ]
+  {r t : ℕ} {J : (D.E →+* ℂ) → Multiset ℤ} (hJ : New.Selmer.IsMainSummandWeights D r t J)
+  (h_group : New.Selmer.IsCompletionGroup e 𝒥.toGp)
+
+include hJ h_group
 
 /-- The crystalline case of `New.Selmer.normLength_dualDefect_le_of_isSummandClass`: given a Kummer
 chart whose letters read thick places and CM signs, `normLength_dualDefect_le_of_crystallineSizes`
 bounds the dual defect of a summand `L c` by `[G_ℓ : Γ] · rank (L c) · defectBound D ℓ / x`, where
 `x` is `1` for the main summand and `D.t` for a character. -/
-private lemma New.Selmer.normLength_dualDefect_le_defectBound_of_crystalline [PadicIso ℓ]
-    [𝒥 : OverGp Γ ℓ] [TopologicalSpace Γ] {r t : ℕ} {J : (D.E →+* ℂ) → Multiset ℤ}
-    (hJ : IsMainSummandWeights D r t J) (h_group : IsCompletionGroup e 𝒥.toGp)
+private lemma New.Selmer.normLength_dualDefect_le_defectBound_of_crystalline
     {L : Option (Fin t) → GalLattice O Γ}
     {U : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} {c : Option (Fin t)}
     (h_rank : finrank O (L none) = r) (h_in : InClass ⊤ ⊥ U (L c))
@@ -649,9 +651,7 @@ where `m = D.m`, `k = D.k = D.r + 1 - m`, `b = D.natB` is the weight at the b-pl
 the product of the two level primes, and `λ = crystallineLoss h₂ b ℓ` is the `ℓ`-adic valuation of
 `(2 b)! (∏ a) ^ h₂³`, with `a` over the positive integers in `(b - 30 h₂³, b + 30 h₂³]` and
 `h₂ = D.halfGap = D.r ^ 8`; the division by `x` is exact. -/
-lemma New.Selmer.normLength_dualDefect_le_of_isSummandClass [PadicIso ℓ] [𝒥 : OverGp Γ ℓ]
-    [TopologicalSpace Γ] {r t : ℕ} {J : (D.E →+* ℂ) → Multiset ℤ}
-    (hJ : IsMainSummandWeights D r t J) (h_group : IsCompletionGroup e 𝒥.toGp) :
+lemma New.Selmer.normLength_dualDefect_le_of_isSummandClass :
     ∀ᶠ O : CoeffRing ℓ in Filter.atTop,
       ∀ {L : Option (Fin t) → GalLattice O Γ} {F : Filter Γ} {K : Γ → Polynomial O → Prop}
         {U : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ},

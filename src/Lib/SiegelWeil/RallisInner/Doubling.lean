@@ -390,12 +390,17 @@ lemma zeroTerm_graphSplitting_doubleDatum (b : AutChar E) (f f' : 𝒮 (S.hom T)
   rw [zeroTerm_graphSplitting b, weilMatrixCoeff, ← dataInner_pairWeil _ _ 1 b (g'⁻¹, 1)]
   simp [← mul_apply_eq_comp, ← map_mul, mk_one_one]
 
+section DoublingBounds
+
+variable (h_rank : 2 * card n < card m)
+include h_rank
+
 /-- Doubling. Let `T` have rank `m`, `S` rank `n`, with `2 n < m`, and let the datum `f` be clean
 (`IsClean`: only graphs of isometries have nonzero terms). The integral over `[U(T)]` of the theta
 kernel of `f` at `g` times the conjugate kernel of any datum `f'` at `g'` is the volume of `[U(T)]`
 times the sum over the rational points `γ` of `U(S)` of `⟨f', ω(g'⁻¹ γ g) f⟩`. -/
-theorem integral_conj_theta_mul_theta (h_rank : 2 * card n < card m) (a b : AutChar E)
-    {f : 𝒮 (S.hom T)} (hf : IsClean f) (f' : 𝒮 (S.hom T)) (g g' : G E s) :
+theorem integral_conj_theta_mul_theta (a b : AutChar E) {f : 𝒮 (S.hom T)} (hf : IsClean f)
+    (f' : 𝒮 (S.hom T)) (g g' : G E s) :
     ∫ x : G E t, conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) *
         θ (S.hom T) (pairWeil S T a b (g, x) f) ∂T.quotMeasure =
       T.quotMeasure.real Set.univ * ∑' γ : S.Γ, weilMatrixCoeff b f f' (g'⁻¹ * (γ * g)) := by
@@ -420,7 +425,7 @@ open ContinuousLinearMap
 absolute values inside, both sides of the doubling identity (the integral of the product of two
 theta kernels over `[U(T)]` and the sum of matrix coefficients over the rational points of `U(S)`)
 are at most `C ‖ω(g') f'‖ ‖ω(g) f‖`. -/
-lemma exists_doubling_bound (h_rank : 2 * card n < card m) : ∃ C : ENNReal, C ≠ ⊤ ∧
+lemma exists_doubling_bound : ∃ C : ENNReal, C ≠ ⊤ ∧
     ∀ (a b : AutChar E) (f f' : 𝒮 (S.hom T)) (g g' : G E s),
       ∫⁻ x : G E t, ‖conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) *
           θ (S.hom T) (pairWeil S T a b (g, x) f)‖ₑ ∂T.quotMeasure ≤
@@ -459,8 +464,8 @@ lemma exists_doubling_bound (h_rank : 2 * card n < card m) : ∃ C : ENNReal, C 
 identity, with absolute values inside (the integral over `[U(T)]` and the sum over the rational
 points of `U(S)`), are at most a finite constant times a common power of the heights `S.height`
 of `g` and `g'`. -/
-lemma exists_doubling_le_height (h_rank : 2 * card n < card m) (a b : AutChar E)
-    (f f' : 𝒮 (S.hom T)) : ∃ (l : ℕ) (C : ENNReal), C ≠ ⊤ ∧ ∀ g g' : G E s,
+lemma exists_doubling_le_height (a b : AutChar E) (f f' : 𝒮 (S.hom T)) :
+    ∃ (l : ℕ) (C : ENNReal), C ≠ ⊤ ∧ ∀ g g' : G E s,
       ∫⁻ x : G E t, ‖conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) *
           θ (S.hom T) (pairWeil S T a b (g, x) f)‖ₑ ∂T.quotMeasure ≤
         C * (.ofReal (S.height g' ^ l) * .ofReal (S.height g ^ l)) ∧
@@ -490,6 +495,8 @@ lemma exists_doubling_le_height (h_rank : 2 * card n < card m) (a b : AutChar E)
   simp only [h_inv, ← h_shift] at h_moved
   grw [h_norm, h_norm, mul_mul_mul_comm, ← mul_assoc C] at h_moved
   exact h_moved
+
+end DoublingBounds
 
 omit [WeilData E] in
 /-- Unfolding: `((g', g), γ) ↦ (g', g'⁻¹ * (γ * g))` carries the measure of

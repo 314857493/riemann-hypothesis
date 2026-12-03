@@ -255,12 +255,8 @@ lemma inf_supportedOn_le_inf_localLevel {Z : Set (FinPlace E)} {M : Subgroup (Gf
   have g_one (u : FinPlace E') (hu : u ∉ placesAbove E' {w}) : g.atPlace u = 1 :=
     mem_supportedOn.mp g_supp u (fun h ↦ hu (hS h))
       (fun h ↦ hu (star_mem_placesAbove.mp (hS h)))
-  have h_disjoint (u : FinPlace E') (huZ : u ∈ placesAbove E' Z) : u ∉ placesAbove E' {w} := by
-    intro hu_w
-    have h_Z : u.below E ∈ Z ∨ star (u.below E) ∈ Z := by simpa [placesAbove] using huZ
-    apply hw
-    obtain rfl | rfl : u.below E = w ∨ star (u.below E) = w := by simpa [placesAbove] using hu_w
-    all_goals simpa [or_comm] using h_Z
+  have h_disjoint (u : FinPlace E') (huZ : u ∈ placesAbove E' Z) : u ∉ placesAbove E' {w} :=
+    Set.disjoint_left.1 (disjoint_placesAbove E' (Set.disjoint_singleton_right.2 hw)) huZ
   refine ⟨hM (mem_trivialOn.mpr fun u hu ↦ g_one u (h_disjoint u hu)),
     mem_localLevel.mpr fun u _ ↦ ?_⟩
   by_cases hu : u ∈ placesAbove E' {w}

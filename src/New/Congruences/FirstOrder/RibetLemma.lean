@@ -326,12 +326,12 @@ lemma exists_areCoordinates_ribetGenerators (u : Y → G →* Matrix σ σ O) [D
     LinearMap.mem_range.1 (hs₀.trans h_range (mem_iSup_of_mem g (mem_span_singleton_self _)))
   exact ⟨s₀, z, hz⟩
 
-section CharacterRows
+namespace CharacterRows
 
 variable {u : Y → G →* Matrix σ σ O}
 variable [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G] {t : ℕ} {ξ : Fin t → G →* O}
   [Fintype W] [DecidableEq W] {δ : W → G} {o : W → O[X]} {s₀ s : Finset G} {γ a : G} {c₁ C : O}
-  {ty : J →o Fin t} {b : Fin t → ℕ∞}
+  {ty : J →o Fin t} {b : Fin t → ℕ∞} (R : CharacterRows u ξ δ o s₀ s γ a c₁ C p τ φ ε ty b)
 
 /-- Let `R` be a system of matrices for the characters `ξ e`, `e : Fin t` (`CharacterRows`). For
 each `e` it has `R.count e` matrices `R.charMatrix e j` over `O[X j]` and weights `R.coeff e j` with
@@ -340,8 +340,7 @@ every `e`, it has a matrix `R.tiedMatrix i` over `O[X j][G]` whose determinant o
 `c₀ det (R.charMatrix e (i e))`, where `c₀ = (∏ o v (1)) C ^ #s`. Then the products over `e` of the
 determinants of `R.tiedMatrix i` on the `ξ e`, summed with the weights `∏ R.coeff e (i e)`, give
 `c₀ ^ t ∏ R.detSum e`. -/
-lemma CharacterRows.sum_prod_coeff_mul_prod_det_tiedMatrix
-    (R : CharacterRows u ξ δ o s₀ s γ a c₁ C p τ φ ε ty b) :
+lemma sum_prod_coeff_mul_prod_det_tiedMatrix :
     ∑ i : ∀ e : Fin t, Fin (R.count e),
         (∏ e : Fin t, R.coeff e (i e)) * ∏ e : Fin t,
           ((R.tiedMatrix i).map (polyChar J (ξ e))).det =
@@ -363,8 +362,7 @@ system of matrices for the characters `ξ e`, `e : Fin t` (`CharacterRows`). It 
 `R.multiplier e` has valuation at most `b e + (#{j | ty j = e} + #s) v(C)`. As the sets
 `{j | ty j = e}` partition `J`, the constant term of `∏ R.multiplier e` has valuation at most
 `∑ b e + (#J + t #s) v(C)`. -/
-lemma CharacterRows.addVal_constantCoeff_prod_le
-    (R : CharacterRows u ξ δ o s₀ s γ a c₁ C p τ φ ε ty b) :
+lemma addVal_constantCoeff_prod_le :
     addVal O (constantCoeff (∏ e : Fin t, R.multiplier e)) ≤
       ∑ e : Fin t, b e + (Fintype.card J + t * #s) * addVal O C := by
   have h_card : ∑ e : Fin t, (#{j : J | ty j = e} : ℕ∞) = Fintype.card J := by

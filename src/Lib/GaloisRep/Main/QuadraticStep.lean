@@ -78,7 +78,7 @@ private lemma dvd_of_card_mul_carmichael_lt_totient {m p : ℕ} [Fact p.Prime] {
   -- Carmichael exponent `λ(m)`, giving `φ(m) ≤ #S * λ(m)`.
   by_contra h_not
   have hp : p.Prime := Fact.out
-  obtain ⟨K, hK⟩ : ∃ K : IntermediateField ℚ E, IsCyclotomicExtension {m} ℚ K :=
+  obtain ⟨K, _⟩ : ∃ K : IntermediateField ℚ E, IsCyclotomicExtension {m} ℚ K :=
     ⟨_, hζ.intermediateField_adjoin_isCyclotomicExtension _⟩
   obtain ⟨x, hx⟩ := ZMod.isUnit_prime_of_not_dvd hp h_not
   have h_order : orderOf (p : ZMod m) ≤ ArithmeticFunction.carmichael m := by
@@ -147,7 +147,6 @@ lemma exists_norm_uniformiser (E : Type*) [Field E] [NumberField E] [IsCMField E
     HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
   obtain ⟨j, b, hb_odd, hRb⟩ := exists_eq_two_pow_mul_odd hR
   let C : ℕ := 1 + b * (2 + 8 * b)
-  have hC_mod_four : C % 4 = 3 := by obtain ⟨t, rfl⟩ := hb_odd; dsimp [C]; ring_nf; omega
   have hC : C.Coprime R := by cases j <;> simp [hRb, C, coprime_mul_iff_right, parity_simps]
   have : NeZero R := ⟨hR⟩
   obtain ⟨q, hq_large, hq, hq_mod⟩ : ∃ q > C * n * absNorm (differentIdeal ℤ (𝓞 E)),

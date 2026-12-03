@@ -193,7 +193,7 @@ theorem finite_cocycles_unramified_outside (V : DiscreteModule R G) [Finite V]
       tendsto_place_comap_cofinite (algebraMap K (fixedFieldOf U)) hS.compl_mem_cofinite
   -- `T`: a finite set of primes of the fixed field of `U` that contains those above `S`, such that
   -- principal ideles and ideles that are units outside `T` generate all finite ideles.
-  obtain ⟨T, hT_fin : Finite T, hST : FinPlace.below K ⁻¹' S ⊆ T,
+  obtain ⟨T, _ : Finite T, hST : FinPlace.below K ⁻¹' S ⊆ T,
     hT_gen : principalIdele.range ⊔ idelesUnitOff T = ⊤⟩ :=
       exists_superset_sup_idelesUnitOff_eq_top h_fin_above
   -- `res z`: the values of `z` at representatives modulo `U` and on the decomposition groups at
@@ -401,7 +401,7 @@ def liftToSubgroup (B : OpenSubgroup G) (Q : OpenNormalSubgroup B.1) (hUB : U.1.
     -- decomposition groups over `s.v i` are in `U ≤ B`, so the two cosets agree.
     obtain rfl : i = j :=
       s.v_injective (by simpa [h_below] using congrArg (FinPlace.below K) h_eq)
-    obtain ⟨t, ht⟩ := (h_eq ▸ hw (i, x) : IsPlaceOver _ (w (i, y))).exists_smul B.1 (hw (i, y))
+    obtain ⟨t, _⟩ := (h_eq ▸ hw (i, x) : IsPlaceOver _ (w (i, y))).exists_smul B.1 (hw (i, y))
     have h_dec : t * ((σ x)⁻¹ * σ y) ∈ decompGroup G ((σ y)⁻¹ • s.valuationSubring i) := by
       simpa [mul_smul]
     rw [← hσ x, ← hσ y, QuotientGroup.eq.2

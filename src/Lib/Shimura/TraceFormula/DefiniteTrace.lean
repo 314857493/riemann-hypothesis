@@ -4,9 +4,10 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import Lib.Shimura.HeckeTower.HeckeData
 import Lib.Adelic.Reduction.FiniteVolume
-import Lib.General.LinearAlgebra.PartnerAlgebra
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import Lib.Shimura.Transfer.MarkedPairs
 
 /-!
@@ -370,13 +371,13 @@ lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E]
     Classical.epsilon fun x : GL n (𝔸f E) ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = q
   obtain ⟨B, hB, h_gram_mem⟩ := exists_isCompact_gram_mkAdelicGL_mem E n
   obtain ⟨F, C, Cf, hF, -, hCf, h_mahler⟩ := exists_isBoundedDualBasis hB
-  refine (hF.image2 (fun β q ↦ ⟦rep β q⟧) (finite_quotient_image_of_isCompact hV hCf)).subset ?_
+  refine (hF.image2 (fun β q ↦ ⟦rep β q⟧) (hCf.finite_image_mk ⟨V, hV⟩)).subset ?_
   -- `x` is a signed frame for the rational form `J₀`
   rintro _ ⟨x, ⟨_ℓ, J₀, h_frame, h_sig⟩, rfl⟩
   -- The form `J₀` is positive definite at a place `v ≠ v₀`, so it is an invertible matrix `J`.
   obtain ⟨v, hv⟩ : ∃ v : NumberField.InfinitePlace E, v ≠ v₀ := exists_ne v₀
   have h_pos : (J₀.map (Φ v)).PosDef := by simpa [hv] using h_sig v
-  obtain ⟨J, rfl⟩ : IsUnit J₀ := isUnit_of_mapMatrix _ h_pos.isUnit
+  obtain ⟨J, rfl⟩ : IsUnit J₀ := (Matrix.isUnit_map_iff _ _).1 h_pos.isUnit
   -- Mahler's criterion applies to the adelic frame `g = (a, x)`, whose Gram matrix lies in `B`.
   obtain ⟨a, ha⟩ := h_gram_mem J x h_frame
   let g : GL n (𝔸 E) := mkAdelicGL (a, x)

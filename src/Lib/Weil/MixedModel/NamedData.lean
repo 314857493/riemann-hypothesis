@@ -476,8 +476,9 @@ lemma schrodingerOp_union {Ψ' : (n → 𝔸f E) → ℂ} {T : Set (FinPlace E)}
       grind [star_star]
     have h_idem (U : Set (FinPlace E)) (hU : U ⊆ S ∪ T) :
         idem (S ∪ T).conjClosure * idem U.conjClosure = idem U.conjClosure := by
-      simp [DFunLike.ext_iff, idem_apply]
-      grind
+      have h_subset : U.conjClosure ⊆ (S ∪ T).conjClosure :=
+        Set.union_subset_union hU (Set.preimage_mono hU)
+      rw [idem_mul_idem, Set.inter_eq_right.2 h_subset]
     rw [h_prod, ← rho_schrodingerOp h_half, schrodingerOp_schrodingerAct_boxIndicator h_half,
       schrodingerOp_schrodingerAct_boxIndicator hT, schrodingerOp_schrodingerAct_boxIndicator hS]
     simp [projOn_union, projOn_rho _ h_off, smul_smul, h_idem]

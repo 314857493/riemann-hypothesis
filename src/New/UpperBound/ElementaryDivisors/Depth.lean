@@ -293,23 +293,28 @@ noncomputable def entryCoeff {r m : ℕ} (hm : 2 * r + m = k) (v : Fin k × ZMod
   (if T.rootVar (entryRow hm t) (entryCol hm t) v.2 = v then
     X (T.rootVar (entryCol hm t) (entryRow hm t) v.2) else 0) * if T.isEven v.2 then 1 else -1
 
+section LowPowerForms
+
+variable {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
+
 /-- The span over `L` of the vectors `t ↦ x (T.entryCoeff hm v t) ^ P ^ j`, for the variables
 `v = (b, s)` and the `j` with `s + j = i` and `P ^ j < T.deepOrder r v`. Let `A` be a matrix over
 `W` supported on the positions `t`, and `ι_s = T.embedding s`. In characteristic `p`, the `P ^ j`-th
 power of the linear form with coefficients `T.entryCoeff hm v` in the entries of `ι_s(A)` is a
 linear form in the entries of `ι_i(A)`, and such a vector holds its coefficients, read in `L`
 through `x`. -/
-noncomputable def lowPowerForms {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
-    (x : MvPolynomial (Fin k × ZMod N) K →+* L) (i : ZMod N) :
+noncomputable def lowPowerForms (x : MvPolynomial (Fin k × ZMod N) K →+* L) (i : ZMod N) :
     Submodule L (Fin r × Fin (m + 1) → L) :=
   .span L {u : Fin r × Fin (m + 1) → L | ∃ (v : Fin k × ZMod N) (j : ℕ),
     v.2 + j = i ∧ T.P ^ j < T.deepOrder r v ∧ (x ∘ T.entryCoeff hm v) ^ T.P ^ j = u}
 
+variable {x : MvPolynomial (Fin k × ZMod N) K →+* L} (hx : Function.Injective x) (i : ZMod N)
+include hx
+
 /-- If `x` embeds the polynomials over `K` in a field `L` and `l ≠ 0`, the space
 `T.lowPowerForms hm x i` contains the unit vector at `(b, l)`. -/
-lemma single_mem_lowPowerForms_of_ne_zero {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
-    {x : MvPolynomial (Fin k × ZMod N) K →+* L} (hx : Function.Injective x) (i : ZMod N)
-    (b : Fin r) {l : Fin (m + 1)} (hl : l ≠ 0) : Pi.single (b, l) 1 ∈ T.lowPowerForms hm x i := by
+lemma single_mem_lowPowerForms_of_ne_zero (b : Fin r) {l : Fin (m + 1)} (hl : l ≠ 0) :
+    Pi.single (b, l) 1 ∈ T.lowPowerForms hm x i := by
   -- The positions `(b', l)` give an `r × r` system, with one equation for each of the `r` integers
   -- `j = J u < 2 r` such that the letter `i - j` is even.
   choose J hJ_div hJ_even using T.exists_div_two_eq_and_isEven_sub i
@@ -358,9 +363,7 @@ lemma single_mem_lowPowerForms_of_ne_zero {r m : ℕ} (hm : 2 * r + m = k) {L : 
 
 /-- If `x` embeds the polynomials over `K` in a field `L`, the space `T.lowPowerForms hm x i`
 contains the unit vector at `(b, 0)`. -/
-lemma single_zero_mem_lowPowerForms {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
-    {x : MvPolynomial (Fin k × ZMod N) K →+* L} (hx : Function.Injective x) (i : ZMod N)
-    (b : Fin r) : Pi.single (b, 0) 1 ∈ T.lowPowerForms hm x i := by
+lemma single_zero_mem_lowPowerForms (b : Fin r) : Pi.single (b, 0) 1 ∈ T.lowPowerForms hm x i := by
   -- Take `j = 0` and one deep variable `v` of the letter `i`: its vector is non-zero at `(b, 0)`,
   -- and its other non-zero entries lie at positions `(b', l)` with `l ≠ 0`.
   let v : Fin k × ZMod N := T.rootVar (entryRow hm (b, 0)) (entryCol hm (b, 0)) i
@@ -398,14 +401,14 @@ lemma single_zero_mem_lowPowerForms {r m : ℕ} (hm : 2 * r + m = k) {L : Type} 
 
 /-- If `x` embeds the polynomials over `K` in a field `L`, the space `T.lowPowerForms hm x i`
 contains every vector. -/
-lemma mem_lowPowerForms {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
-    {x : MvPolynomial (Fin k × ZMod N) K →+* L} (hx : Function.Injective x) (i : ZMod N)
-    (u : Fin r × Fin (m + 1) → L) : u ∈ T.lowPowerForms hm x i := by
+lemma mem_lowPowerForms (u : Fin r × Fin (m + 1) → L) : u ∈ T.lowPowerForms hm x i := by
   rw [pi_eq_sum_univ' u]
   refine Submodule.sum_mem _ fun ⟨b, l⟩ _ ↦ Submodule.smul_mem _ _ ?_
   obtain rfl | hl := eq_or_ne l 0
   exacts [T.single_zero_mem_lowPowerForms hm hx i b,
     T.single_mem_lowPowerForms_of_ne_zero hm hx i b hl]
+
+end LowPowerForms
 
 /-- The point attached to the matrix `A` whose entries `(y t).out` at the positions `t` lift the
 residues `y t`: its coordinate `v = (b, s)` is the linear form with coefficients `T.entryCoeff hm v`

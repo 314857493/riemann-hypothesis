@@ -89,7 +89,7 @@ theorem congr (hl : LeFibreMeasure μ ν π b l) (hπ : π =ᵐ[μ] π') : LeFib
 /-- If `l` is at most the fibre measure `dμ / dν` of `π` over `b` (see `LeFibreMeasure`) and the
 homeomorphism `e` of the base carries `ν` to `ν'`, then `l` is at most the fibre measure
 `dμ / dν'` of `e ∘ π` over `e b`. -/
-theorem comp_homeomorph [BorelSpace B] [BorelSpace B'] (hl : LeFibreMeasure μ ν π b l) (e : B ≃ₜ B')
+theorem comp_homeomorph [BorelSpace B'] (hl : LeFibreMeasure μ ν π b l) (e : B ≃ₜ B')
     (he : MeasurePreserving e ν ν') : LeFibreMeasure μ ν' (e ∘ π) (e b) l :=
   TauCeti.isLeFiberMeasure_iff.1 ((TauCeti.isLeFiberMeasure_iff.2 hl).comp_homeomorph e he)
 

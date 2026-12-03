@@ -735,22 +735,14 @@ lemma residueBlockDatum_mul (τ : descentResidueLevel O.toLevelPlaces O.incl)
     (X : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, Matrix n r (ResField (O.placeAt j))) :
     (O.residueBlockDatum fun j : O.ChosenIndex ⊕ O.TwistIndex ↦ (τ.val j).val * X j) =
       star (O.residueLevelChar τ) * O.residueBlockDatum X := by
-  classical
-  -- At a chosen place `τ` fixes `(1, 0)ᵀ`. At a place of `Q` the upper block of `τ X` is `s X'`,
-  -- where `s` is the first diagonal block of `τ`.
-  have h_chosen (i : O.ChosenIndex) : (τ.val (.inl i)).val * X (.inl i) = inclMatrix _ O.incl ↔
-      X (.inl i) = inclMatrix _ O.incl := by
-    have h_fix : (τ.val (.inl i)).val * inclMatrix _ O.incl = inclMatrix _ O.incl :=
-      mem_stabilizer_col_iff.1 (τ.prop (.inl i) trivial)
-    conv_lhs => rw [← h_fix]
-    exact Matrix.mul_right_inj_of_invertible _
-  have h_twist (i : O.TwistIndex) : ((τ.val (.inr i)).val * X (.inr i)).submatrix O.incl id =
-      (τ.val (.inr i)).val.submatrix O.incl O.incl * (X (.inr i)).submatrix O.incl id :=
-    submatrix_mul_of_mem_rangeParabolic _ (τ.prop (.inr i) trivial)
-  have h_char : O.residueLevelChar τ = ∏ i : O.TwistIndex, (O.tamePart (O.placeAt (.inr i)))⁻¹
-      ((τ.val (.inr i)).val.submatrix O.incl O.incl).det := rfl
-  simp only [residueBlockDatum, h_chosen, h_twist, h_char, star_prod, MulChar.star_apply', inv_inv,
-    det_mul, map_mul, prod_mul_distrib, mul_ite, mul_zero]
+  have h_char : O.residueLevelChar τ⁻¹ = star (O.residueLevelChar τ) := by
+    rw [map_inv]
+    exact RCLike.inv_eq_conj <|
+      (O.residueLevelChar.isOfFinOrder (isOfFinOrder_of_finite τ)).norm_eq_one
+  -- Take the right action to be trivial and the left level element to be `τ⁻¹`.
+  simpa [h_char, -Sum.elim_inl, -Sum.elim_inr] using
+    O.residueBlockDatum_inv_mul_mul (j := τ⁻¹) (k := 1) (k' := (τ⁻¹).val)
+      (fun _ ↦ by simp [-Sum.elim_inl]) (fun _ ↦ rfl) X
 
 section
 

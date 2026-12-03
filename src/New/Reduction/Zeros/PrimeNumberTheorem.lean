@@ -17,7 +17,7 @@ to `q` its absolute value is at most `(log y) ^ (-B)` for all large `y`, for eve
 Notions from other files:
 * `lambdaKResidueClass d q n` is `λ(n) = Λ(n) (1 - (n/d))` for `n ≡ 1` mod `q`, and `0` for other
   `n`.
-* `entireL ψ` is `L(s, ψ)`, multiplied by `s - 1` if `ψ` is principal; `quadTwist ψ d` is the
+* `entireL ψ` is `L(s, ψ)`, multiplied by `s - 1` if `ψ` is principal; `ψ.legendreTwist d` is the
   product of `ψ` and the Legendre symbol `(·/d)`.
 * `logDerivMean d q` is the function `G_q` that continues `∑ λ(n) n ^ (-s) - s / (φ(q) (s - 1))`
   when `d` is odd and prime to `q`.
@@ -139,12 +139,13 @@ lemma abs_primeRemainder_exp_sub_le {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
     (abs_primeRemainder_sub_le_log (d := d) (q := q) (one_le_exp hu) (exp_le_exp.2 huv))
 
 /-- For a character `ψ` mod `q` let `L_ψ = entireL ψ` be `L(s, ψ)`, times `s - 1` if `ψ` is
-principal, and let `ψ' = quadTwist ψ d` be `ψ (·/d)`. If all `logDeriv L_ψ` and `logDeriv L_ψ'` have
-norm at most `C` at `s`, then `logDerivMean d q = (∑_ψ (logDeriv L_ψ' - logDeriv L_ψ) - 1) / φ(q)`
-has norm at most `2 C + 1` at `s`, since there are `φ(q)` characters mod `q`. -/
+principal, and let `ψ' = ψ.legendreTwist d` be `ψ (·/d)`. If all `logDeriv L_ψ` and
+`logDeriv L_ψ'` have norm at most `C` at `s`, then
+`logDerivMean d q = (∑_ψ (logDeriv L_ψ' - logDeriv L_ψ) - 1) / φ(q)` has norm at most `2 C + 1` at
+`s`, since there are `φ(q)` characters mod `q`. -/
 lemma norm_logDerivMean_le {s : ℂ} {C : ℝ}
     (h_char : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL ψ) s‖ ≤ C)
-    (h_twist : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL (quadTwist ψ d)) s‖ ≤ C) :
+    (h_twist : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL (ψ.legendreTwist d)) s‖ ≤ C) :
     ‖logDerivMean d q s‖ ≤ 2 * C + 1 := by
   simpa only [logDerivMean, two_mul] using
     norm_sum_dirichletCharacter_sub_one_div_totient_le
@@ -166,8 +167,9 @@ lemma eventually_norm_logDerivMean_div_le : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ
     eventually_all.2 eventually_norm_logDeriv_entireL_le
   have h_twist : ∀ᶠ l : ℝ in atTop, ∀ (ψ : DirichletCharacter ℂ q) (s : ℂ),
       1 - 1 / l ^ 25 ≤ s.re → ‖s‖ ≤ rexp l →
-        entireL (quadTwist ψ d) s ≠ 0 ∧ ‖logDeriv (entireL (quadTwist ψ d)) s‖ ≤ 2 * l ^ 25 :=
-    eventually_all.2 fun ψ ↦ eventually_norm_logDeriv_entireL_le (quadTwist ψ d)
+        entireL (ψ.legendreTwist d) s ≠ 0 ∧
+          ‖logDeriv (entireL (ψ.legendreTwist d)) s‖ ≤ 2 * l ^ 25 :=
+    eventually_all.2 fun ψ ↦ eventually_norm_logDeriv_entireL_le (ψ.legendreTwist d)
   filter_upwards [h_char, h_twist, eventually_ge_atTop (10 : ℝ)]
     with l hl_char hl_twist hl s h_re h_norm
   have hl_two : 2 ≤ l := by linarith

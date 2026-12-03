@@ -278,12 +278,17 @@ lemma exists_linear_thetaLarge {v : PairFock E s t}
   obtain ⟨⟨h_sb, -⟩, -⟩ := hp
   exact 𝔠.readsAt.isTargetBounded hv h_sb
 
+section DifferenceLift
+
+variable {v : PairFock E s t} {v' : PairFock E s t'} (hv : IsSchwartzVector v)
+  (hv' : IsSchwartzVector v') (c : ℂ)
+
+include hv hv'
+
 /-- Given `c ∈ ℂ` and a linear map `𝒟` that agrees with `thetaLarge Φ - c • thetaSmall Ψ` on every
 same-section pair `(Φ, Ψ)`, `𝒟` is an equivariant lift (`IsEquivariantLift`) on the projection of
 `sameSectionPairs` to its second coordinate. -/
 private lemma isEquivariantLift_thetaLarge_sub_smul
-    {v : PairFock E s t} {v' : PairFock E s t'} (hv : IsSchwartzVector v)
-    (hv' : IsSchwartzVector v') (c : ℂ)
     {𝒟 : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E s → ℂ}
     (h_diff : ∀ {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
       {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ},
@@ -340,9 +345,7 @@ be locally constant with a matched function `Φ`: both are supported on blocks o
 `k`, where their values differ by `𝔠.semilocalChar (det k)`, for the character
 `𝔠.semilocalChar : t ↦ ν (t / t̄)` at `S`. Then `Ψ` lies in `M`, and
 `𝒟 Ψ = thetaLarge Φ - c • thetaSmall Ψ`. -/
-lemma exists_isEquivariantLift_eq_thetaLarge_sub_smul
-    {v : PairFock E s t}
-    {v' : PairFock E s t'} (hv : IsSchwartzVector v) (hv' : IsSchwartzVector v') (c : ℂ) :
+lemma exists_isEquivariantLift_eq_thetaLarge_sub_smul :
     ∃ (M : Submodule ℂ (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ))
       (𝒟 : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E s → ℂ),
       -- (a) `𝒟` is an equivariant map from `M` to automorphic functions
@@ -380,5 +383,7 @@ lemma exists_isEquivariantLift_eq_thetaLarge_sub_smul
     AreMatched.mem_sameSectionPairs (𝔠.tameLocalChar _)
       ⟨h_left, h_right, fun k hk ↦ by rw [h_eq k hk, h_char k hk]⟩ hΨ
   exact ⟨⟨_, h_match, rfl⟩, h_diff h_match⟩
+
+end DifferenceLift
 
 end New.Exchange

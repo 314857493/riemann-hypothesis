@@ -241,17 +241,19 @@ lemma TimesBNat.shortExact_wangComplex : (wangComplex Y).ShortExact :=
 abbrev KoszulExact {A : Sort*} {B : Type*} [Sub B] (i : A → B) (g : B → B) : Prop :=
   Injective i ∧ fixedPoints g ⊆ Set.range i ∧ Surjective (g - id)
 
+namespace TimesBNat
+
+variable {Y} {ψ : C ⥤ C'} {E : C'}
+
 /-- For `e : ψ ⋙ reprBy E ≅ incl C ⋙ Y`, the projection `Y × ℕ → Y` composed with `e⁻¹` on
 `C × Bℕ`, giving a map `(Y × ℕ) ⟶ Hom(E, ψ ∘ fst −)`. -/
-private abbrev TimesBNat.wangProj {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'} {E : C'}
-    (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) :
+private abbrev wangProj (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) :
     (TimesBNat.fst C ⋙ incl C ⋙ Y) ⊗ natWithShift ⟶ TimesBNat.fst C ⋙ ψ ⋙ reprBy E :=
   SemiCartesianMonoidalCategory.fst _ natWithShift ≫ (TimesBNat.fst C).whiskerLeft e.inv
 
 /-- If `ψ` is acyclic at `E` for `F'` (`IsAcyclicAt ψ F' E`), then pulling back along
 `TimesBNat.wangProj e : Y × ℕ ⟶ Hom(E, ψ ∘ fst −)` is bijective on cohomology. -/
-private lemma TimesBNat.isBijective_wangProj {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'} {E : C'}
-    (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) (hψ : IsAcyclicAt ψ F' E) :
+private lemma isBijective_wangProj (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) (hψ : IsAcyclicAt ψ F' E) :
     (Comparison.restrict (TimesBNat.fst C ⋙ ψ) F').IsBijective
       (freeAbMap (Y := reprBy E) (wangProj e)) := by
   refine (hψ.precomp_of_bijective _ rfl fun D ↦ (e.app D).toEquiv.symm.bijective).trans
@@ -260,8 +262,7 @@ private lemma TimesBNat.isBijective_wangProj {Y : TimesBNat C ⥤ Type 1} {ψ : 
 
 /-- Under `z ↦ homOfValue … (wangProj e) z`, precomposition with `wangSub Y` (the map
 `(x, k) ↦ (γ x, k) - (x, k + 1)`) acts as `F'(g) - 1`. -/
-private lemma TimesBNat.wangSub_comp_homOfValue_wangProj {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'}
-    {E : C'} (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) {g : E ⟶ E}
+private lemma wangSub_comp_homOfValue_wangProj (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) {g : E ⟶ E}
     (h_shift_square : CommSq (ψ.whiskerLeft (reprMap g)) e.hom e.hom (shiftEnd Y 1).asHom)
     (z : F'.obj E) :
     wangSub Y ≫ homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') (wangProj e) z =
@@ -286,9 +287,8 @@ private lemma TimesBNat.wangSub_comp_homOfValue_wangProj {Y : TimesBNat C ⥤ Ty
 /-- Pulling a section `y ∈ F'(ψ A)` back along `q : Y ⟶ Hom(A, −)` and then along
 `wangPow Y : ℤ[Y × ℕ] ⟶ ℤ[Y]` gives the section on `ℤ[Y × ℕ]` associated to `F'(i) y` via
 `wangProj e`. -/
-private lemma TimesBNat.wangPow_comp_homOfValue {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'} {A : C}
-    {E : C'} {q : Y ⟶ TimesBNat.fst C ⋙ reprBy A} (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y)
-    {i : ψ.obj A ⟶ E}
+private lemma wangPow_comp_homOfValue {A : C} {q : Y ⟶ TimesBNat.fst C ⋙ reprBy A}
+    (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) {i : ψ.obj A ⟶ E}
     (hq_eq_comp : ∀ (D : C) (f : (ψ ⋙ reprBy E).obj D),
       ψ.map (q ((incl C).obj D) (e.hom D f)).down = i ≫ f.down)
     (y : (ψ ⋙ F').obj A) :
@@ -307,6 +307,8 @@ private lemma TimesBNat.wangPow_comp_homOfValue {Y : TimesBNat C ⥤ Type 1} {ψ
   calc
     _ = F'.map (i ≫ (e.inv.app D.1 x).down) y := by rw [h_shift, h_comp]
     _ = _ := (F'.map_comp_apply _ _ _).trans r_app.symm
+
+end TimesBNat
 
 /-- For a short exact sequence `0 → S.X₁ → S.X₂ → S.X₃ → 0` and coefficients `G`, if all higher
 cohomology of `S.X₁` vanishes, `H^{n+1}(S.X₂, G)` vanishes, and precomposition with `S.f` is

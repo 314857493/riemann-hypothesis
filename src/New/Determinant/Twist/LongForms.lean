@@ -128,17 +128,16 @@ lemma HasSmallRatios.heightLe_inv_rpow_mul_prod_turnRatio {θ : PrimePadicIso �
     (le_of_eq (by simp)) fun ι ↦ le_of_eq ?_
   rw [prod_product]
 
-/-- The cost of completing a family to a basis: if `n ≥ (1 - 4 / b²) d` and `d = n + n'`, where
-`d = D.targetDim`, then `n' (2 x₁² b² + b) ≤ d b`. That is, `n'` forms, each costing `2 x₁² b² + b`,
-cost at most `d b` in total. -/
-lemma mul_completion_cost_le {n n' : ℕ} (hn : (1 - 4 / D.b ^ 2) * D.targetDim ≤ n)
-    (h_card : D.targetDim = n + n') :
-    n' * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) ≤ D.targetDim * D.b := by
-  -- There are at most `4 d / b²` forms, and the factor `b⁻²` cancels the `b²` in their cost.
-  have h_dim : (D.targetDim : ℝ) = n + n' := mod_cast h_card
-  have h_few : (n' : ℝ) ≤ 4 / D.b ^ 2 * D.targetDim := by linarith
+/-- If a family has size `n ≥ (1 - 4 / b²) d`, where `d = D.targetDim`, the cost of completing
+it to a basis is at most `d b`: the missing dimension `d - n` is at most `4 d / b²`, and each
+additional form costs at most `2 x₁² b² + b`. -/
+lemma mul_completion_cost_le {n : ℝ} (hn : (1 - 4 / D.b ^ 2) * D.targetDim ≤ n) :
+    (D.targetDim - n) * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) ≤ D.targetDim * D.b := by
+  -- There are at most `4 d / b²` missing forms, and the factor `b⁻²` cancels
+  -- the `b²` in their cost.
+  have h_few : D.targetDim - n ≤ 4 / D.b ^ 2 * D.targetDim := by linarith
   have h_cost : 4 * (2 * D.x₁ ^ 2 + D.b⁻¹) ≤ D.b := D.le_of_hasLogBound
-  calc n' * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b)
+  calc (D.targetDim - n) * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b)
       ≤ 4 / D.b ^ 2 * D.targetDim * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) := by gcongr
     _ = D.targetDim * (4 * (2 * D.x₁ ^ 2 + D.b⁻¹)) := by field
     _ ≤ D.targetDim * D.b := by gcongr
@@ -265,7 +264,7 @@ theorem integral_forms_long_with_completion_cost
       (fun ι ↦ TwistedLattice.volume_ne_zero (injective_lift_targetLattice (θ ι)))
       hc hδ (γ := fun ι ↦ γ (θ ι)) (fun ι ↦ hγ_ne (θ ι))
       (fun ι i ↦ hz_int i ι (θ ι) (h_small_ratios.coprime ι))
-      (fun ι i ↦ hz_int i ι.conj (θ ι) (h_small_ratios.coprime ι))
+      (fun ι i ↦ hz_int i ι.bar (θ ι) (h_small_ratios.coprime ι))
       hz_short h_auxiliary_scalar_height h_chain_ratio_height
   have h_dim : (D.targetDim : ℝ) = n + n' := mod_cast h_completed_card
   have h_missing_dimension : (n' : ℝ) = D.targetDim - n := by linarith
@@ -282,10 +281,7 @@ theorem integral_forms_long (hn : (1 - 4 / D.b ^ 2) * D.targetDim ≤ n)
     (hδ : D.targetLattice.IndexLe y δ) (hc : D.targetLattice.CovolumeLe y c) :
     D.targetDim * (D.mainAmount - 3 * (D.f * D.a * D.logB ^ 4)) ≤ c + 2 * δ := by
   have h_long := integral_forms_long_with_completion_cost hy hδ hc
-  have h_rank : n ≤ D.targetDim := by simpa using hy.fintype_card_le_finrank
-  have h_card : D.targetDim = n + (D.targetDim - n) := by omega
-  have h_completion := mul_completion_cost_le hn h_card
-  rw [Nat.cast_sub h_rank] at h_completion
+  have h_completion := mul_completion_cost_le hn
   -- The two terms `d b` are absorbed in the error.
   have h_b_le_error : D.targetDim * D.b ≤ D.targetDim * (D.f * D.a * D.logB ^ 4) :=
     mul_le_mul_of_nonneg_left D.le_of_hasLogBound D.targetDim.cast_nonneg

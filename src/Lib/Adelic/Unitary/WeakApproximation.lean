@@ -292,7 +292,7 @@ private lemma tendsto_map_formSkewPart_cayleyTransform (g : G E s) (e : 𝔸 E) 
       simpa [J, φ, γ, coe_comp, star_eq_conjTranspose] using
         congrArg (map · f) (mem_unitaryGroupOf_iff.1 (V.toRatCoords g).prop)
     simp [smul_smul, mul_comm (φ c), h_norm, h_gram]
-  obtain ⟨h_det_star, skew⟩ := cayleyTransform_mul_eq_neg gram hJ h_det
+  obtain ⟨_, skew⟩ := cayleyTransform_mul_eq_neg gram hJ h_det
   have u_value : u (γ.map f) (γᴴ.map f) = C := by
     simp [u, C, Matrix.mul_assoc, skew, hJ, ← two_smul K, smul_smul, h_two]
   have h_cont (A : Matrix n n K) (hA : (1 + A).det ≠ 0) : ContinuousAt cayleyTransform A :=
