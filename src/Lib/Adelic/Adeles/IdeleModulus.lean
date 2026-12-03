@@ -538,7 +538,7 @@ lemma IsPlaceOver.finite_and_localNorm_eq_norm {K : Type} [Field K] [NumberField
   rw [adeleNorm_eq_finiteAdeleNorm, TauCeti.GlobalNumberFields.finiteAdeleNorm_apply,
     finprod_eq_single _ ⟨w, inferInstance⟩]
   · rw [locIdele_apply_self]
-  · rintro ⟨v, hv⟩ hne
+  · rintro ⟨v, _⟩ hne
     rw [locIdele_apply_of_ne (fun h ↦ hne (Subtype.ext h)), map_one]
 
 /-- Shows that `adeleNorm K L y` lies in `Ô K` whenever `y ∈ Ô L`. -/
