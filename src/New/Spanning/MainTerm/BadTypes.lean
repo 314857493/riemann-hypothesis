@@ -53,6 +53,19 @@ private lemma New.isAllowedPolynomial_iff {k : Type*} [Field k] {M r : ℕ} {c :
     TauCeti.SecondMoment.isLabel_iff]
   tauto
 
+/-- The label predicate adds the degree to the usual primitive-polynomial condition. -/
+private lemma New.isPrimitivePolynomial_iff {k : Type*} [Field k] [Finite k] {r : ℕ} {c : k[X]} :
+    IsPrimitivePolynomial r c ↔ c.IsPrimitivePolynomial ∧ c.natDegree = r := by
+  constructor
+  · rintro ⟨⟨hm, -, hd, -⟩, hi, ξ, hξ, hp⟩
+    refine ⟨(Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).2 ⟨hm, hi, ?_⟩, hd⟩
+    simpa only [hd] using IsPrimitiveRoot.iff_orderOf.mp hp
+  · rintro ⟨hc, rfl⟩
+    obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure k) c
+      (degree_pos_of_irreducible hc.irreducible).ne'
+    exact ⟨⟨hc.monic, hc.irreducible.squarefree, rfl, hc.coeff_zero_ne_zero⟩, hc.irreducible,
+      ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).1 hc).2.2⟩
+
 open scoped Classical in
 /-- Over a field with `q` elements, `r` times the number of primitive polynomials of degree `r`
 is `φ (q ^ r - 1)`. These are the monic irreducibles of degree `r` having a root of order
@@ -62,19 +75,9 @@ lemma New.totient_eq_mul_card_isPrimitivePolynomial (k : Type*) [Field k] [Finit
   have hset : {c : k[X] | c.IsPrimitivePolynomial ∧ c.natDegree = r} =
       (({c ∈ monicsOfDegree k r | New.IsPrimitivePolynomial r c} : Finset k[X]) : Set k[X]) := by
     ext c
-    constructor
-    · rintro ⟨hc, hdeg⟩
-      obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure k) c
-        (degree_pos_of_irreducible hc.irreducible).ne'
-      have hord := ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).mp hc).2.2
-      rw [hdeg] at hord
-      exact mem_coe.mpr (mem_filter.mpr ⟨by simp [monicsOfDegree, hc.monic, hdeg],
-        ⟨hc.monic, hc.irreducible.squarefree, hdeg, hc.coeff_zero_ne_zero⟩,
-        hc.irreducible, ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr hord⟩)
-    · intro h
-      obtain ⟨_, ⟨hmonic, -, hdeg, -⟩, hirr, ξ, hξ, hprim⟩ := mem_filter.mp (mem_coe.mp h)
-      refine ⟨(Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).mpr ⟨hmonic, hirr, ?_⟩, hdeg⟩
-      simpa only [hdeg] using IsPrimitiveRoot.iff_orderOf.mp hprim
+    simp only [Set.mem_ofPred_eq, mem_coe, mem_filter, monicsOfDegree, Set.mem_toFinset,
+      isPrimitivePolynomial_iff]
+    exact ⟨fun h ↦ ⟨⟨h.1.monic, h.2⟩, h⟩, And.right⟩
   rw [Polynomial.totient_eq_mul_ncard_isPrimitivePolynomial (K := k) r, hset, Set.ncard_coe_finset]
 
 open scoped Classical in
@@ -104,26 +107,19 @@ lemma New.card_not_primitive_mul_le (k : Type*) [Field k] [Finite k] {q r : ℕ}
     (hq : Nat.card k = q) :
     #{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} * ((1 - r / q) / q ^ r : ℝ) ≤
       exp (-(1 / (2 * r * (2 * (r * Real.log q) + 1)))) := by
-  set nPrim : ℕ := #{c ∈ monicsOfDegree k r | IsPrimitivePolynomial r c}
-  have hq_two : 2 ≤ q := hq ▸ Finite.one_lt_card (α := k)
-  have hqr_pos : 0 < (q : ℝ) ^ r := pow_pos (Nat.cast_pos.mpr (by lia)) r
-  have totient_le : (φ (q ^ r - 1) : ℝ) / (r * (q : ℝ) ^ r) ≤ (nPrim : ℝ) / (q : ℝ) ^ r := by
-    rw [← hq, totient_eq_mul_card_isPrimitivePolynomial k r, Nat.cast_mul]
-    rcases eq_or_ne r 0 with rfl | hr
-    · simp
-    · rw [mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hr)]
-  have card_split :
-      (nPrim : ℝ) + #{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} = q ^ r := by
-    simp [nPrim, ← cast_add, card_filter_add_card_filter_not, monicsOfDegree, ofEquiv_card, ← hq]
-  have h_notPrim : (#{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} : ℝ) / (q : ℝ) ^ r =
-      1 - (nPrim : ℝ) / (q : ℝ) ^ r := by
-    rw [eq_sub_iff_add_eq, ← add_div, add_comm, card_split, div_self hqr_pos.ne']
-  calc _ ≤ #{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} * (1 / (q : ℝ) ^ r) := by
-        bound [(by positivity : 0 ≤ (r : ℝ) / q)]
-    _ = 1 - (nPrim : ℝ) / (q : ℝ) ^ r := by rw [mul_one_div, h_notPrim]
-    _ ≤ 1 - (φ (q ^ r - 1) : ℝ) / (r * (q : ℝ) ^ r) := by linarith
-    _ ≤ exp (-(1 / (2 * r * (2 * (r * Real.log q) + 1)))) := by
-        simpa [mul_assoc] using TauCeti.Nat.one_sub_totient_pow_sub_one_div_le_exp hq_two r
+  subst q
+  have hset : {c : k[X] | c.Monic ∧ c.natDegree = r ∧ ¬c.IsPrimitivePolynomial} =
+      (({c ∈ monicsOfDegree k r | ¬New.IsPrimitivePolynomial r c} : Finset k[X]) : Set k[X]) := by
+    ext c
+    simp only [Set.mem_ofPred_eq, mem_coe, mem_filter, monicsOfDegree, Set.mem_toFinset,
+      isPrimitivePolynomial_iff]
+    tauto
+  have h := Polynomial.ncard_monic_not_isPrimitivePolynomial_div_le_exp (K := k) r
+  rw [hset, Set.ncard_coe_finset] at h
+  calc _ ≤ #{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} * (1 / (Nat.card k : ℝ) ^ r) := by
+         gcongr
+         exact sub_le_self _ (by positivity)
+       _ ≤ _ := by simpa only [mul_one_div, mul_assoc] using h
 
 section TupleIdem
 
