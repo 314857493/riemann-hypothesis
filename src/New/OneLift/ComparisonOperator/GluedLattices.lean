@@ -471,9 +471,11 @@ end
 
 namespace DividedSplitting
 
+variable (V : DividedSplitting N m a O z)
+
 /-- The subgroup Γ of GL_r(`O.chosenModulusSq.ResidueRing`) of matrices that are 1 modulo ϖ. It is
 defined as the stabiliser of the scalar matrix `V.genResidue • 1` under multiplication. -/
-def congruenceGroup (V : DividedSplitting N m a O z) :
+def congruenceGroup :
     Subgroup (GL r O.chosenModulusSq.ResidueRing) :=
   MulAction.stabilizer (GL r O.chosenModulusSq.ResidueRing)
     (V.genResidue • 1 : Matrix r r O.chosenModulusSq.ResidueRing)
@@ -482,16 +484,14 @@ omit [DecidableEq n] [DecidableEq N] [DecidableEq m] in
 /-- An invertible matrix `A` lies in `V.congruenceGroup` exactly when
 `V.genResidue • A = V.genResidue • 1`. Here `V.genResidue` is the class of `ϖ = O.genIdele` modulo
 `ϖ²`, so this says that `A` is `1` modulo `ϖ`. -/
-lemma mem_congruenceGroup_iff (V : DividedSplitting N m a O z)
-    (A : GL r O.chosenModulusSq.ResidueRing) :
+lemma mem_congruenceGroup_iff (A : GL r O.chosenModulusSq.ResidueRing) :
     A ∈ V.congruenceGroup ↔ V.genResidue • A.val = V.genResidue • 1 := by
   simp [congruenceGroup, MulAction.mem_stabilizer_iff, Units.smul_def]
 
 omit [DecidableEq N] [DecidableEq m] [DecidableEq n] in
 /-- The lift of an element of the congruence group (the matrices that are `1` modulo `ϖ`) reduces to
 `1` at every chosen place. -/
-lemma reduceAt_liftMod_congruenceGroup (V : DividedSplitting N m a O z) (Y : V.congruenceGroup)
-    (i : O.ChosenIndex) :
+lemma reduceAt_liftMod_congruenceGroup (Y : V.congruenceGroup) (i : O.ChosenIndex) :
     stdLevel.reduceAt (O.placeAt (inl i)) (liftMod Y.val) = 1 := by
   -- The equation `genResidue • Y = genResidue • 1` says that the lift of `Y` is `1` modulo each
   -- chosen place.
@@ -507,8 +507,7 @@ lemma reduceAt_liftMod_congruenceGroup (V : DividedSplitting N m a O z) (Y : V.c
 its block on `V″` lies in `(1; 0) + ϖ L″_s`, where `L″_s` consists of the `u` with `s u ≡ 0` modulo
 `ϖ`. Here the `1` of `(1; 0)` stands in the rows `z` of `V°` and in the rows `V.fixedEmb` of `V″`,
 which are the rows `O.incl` of `V`. -/
-def IsBlockNormalized (V : DividedSplitting N m a O z)
-    (s : Matrix a N O.chosenModulusSq.ResidueRing)
+def IsBlockNormalized (s : Matrix a N O.chosenModulusSq.ResidueRing)
     (x : Matrix n r O.chosenModulusSq.ResidueRing) : Prop :=
   x.submatrix (V.ε ∘ inr) id = inclMatrix O.chosenModulusSq.ResidueRing z ∧
     V.stackOverGenScalar s * x.submatrix (V.ε ∘ inl) id =
@@ -520,8 +519,8 @@ blocks (`IsBlockNormalized`) for some `Y` in the congruence group, and this `Y` 
 Moreover `γ⁻¹` is integral at the chosen places on all vectors of a suitable basis of `V″`, apart
 from those indexed by `V.dividedEmb`, the chosen copy of the index set `a` of the rows of `s` in the
 index set `N` of `V″`. -/
-structure IsGlued [Fintype a] (V : DividedSplitting N m a O z)
-    (s : Matrix a N O.chosenModulusSq.ResidueRing) (L : DividedLattice O) : Prop where
+structure IsGlued [Fintype a] (s : Matrix a N O.chosenModulusSq.ResidueRing)
+    (L : DividedLattice O) : Prop where
   /-- If `γ⁻¹ x ≡ (1; 0)` modulo `ϖ`, then for exactly one `Y` that is `1` modulo `ϖ` the translate
   `x Y` satisfies the conditions on the two blocks. -/
   existsUnique (x : Matrix n r O.chosenModulusSq.ResidueRing)
@@ -540,12 +539,13 @@ structure IsGlued [Fintype a] (V : DividedSplitting N m a O z)
     V.genResidue * (L.reducedInverse.submatrix id (V.ε ∘ inl) * K.val) x y = 0
 
 open scoped Classical in
+variable {V} in
 /-- As `L` is glued for `s` (`IsGlued`), the congruence `(ϖ γ⁻¹) x ≡ ϖ • inclMatrix _ O.incl` modulo
 `ϖ²` holds exactly when `x Y` is block normalised for some `Y` in `V.congruenceGroup`, and this `Y`
 is unique. So the indicator of the congruence is the sum over `Y` of the indicators that `x Y` is
 block normalised. -/
-lemma IsGlued.indicator_eq_sum [Fintype a] {V : DividedSplitting N m a O z}
-    {s : Matrix a N O.chosenModulusSq.ResidueRing} {L : DividedLattice O} (hL : V.IsGlued s L)
+lemma IsGlued.indicator_eq_sum [Fintype a] {s : Matrix a N O.chosenModulusSq.ResidueRing}
+    {L : DividedLattice O} (hL : V.IsGlued s L)
     (x : Matrix n r O.chosenModulusSq.ResidueRing) (c : ℂ) :
     (if L.reducedInverse * x = V.genResidue • inclMatrix O.chosenModulusSq.ResidueRing O.incl then c
       else 0) =
@@ -567,8 +567,7 @@ on `V″`, the linear map sending a vector `η` of weight `O.colsMinus` on `V°`
 is supported on the class of `U.block V.ε h * γ`, the block diagonal point of `h` times the matrix
 of the lattice `L`. Its value there (`classForm`) is the product `cartanProduct V.ε 1 y η` of `y`
 and `η`, moved by the identity. -/
-def productForm (V : DividedSplitting N m a O z) (L : DividedLattice O) (h : Gf E N × Gf E m)
-    (y : WeylIndex N O.colsPlus → ℂ) :
+def productForm (L : DividedLattice O) (h : Gf E N × Gf E m) (y : WeylIndex N O.colsPlus → ℂ) :
     (WeylIndex m O.colsMinus → ℂ) →ₗ[ℂ] O.FormV :=
   classForm O (U.block V.ε h * L.point) ∘ₗ cartanProduct V.ε 1 y
 
@@ -577,8 +576,8 @@ omit [DecidableEq n] [DecidableEq N] [DecidableEq m] in
 residue ring modulo `ϖ²`. If an `r × r` matrix `Y` has `ϖ Y = 0` modulo `ϖ²`, then `1 - Y` is the
 inverse of an element of `V.congruenceGroup`, the invertible matrices modulo `ϖ²` that are `1`
 modulo `ϖ`. -/
-lemma exists_congruenceGroup_inv_eq_one_sub (V : DividedSplitting N m a O z)
-    {Y : Matrix r r O.chosenModulusSq.ResidueRing} (hY : V.genResidue • Y = 0) :
+lemma exists_congruenceGroup_inv_eq_one_sub {Y : Matrix r r O.chosenModulusSq.ResidueRing}
+    (hY : V.genResidue • Y = 0) :
     ∃ A : V.congruenceGroup, A⁻¹.val.val = 1 - Y := by
   -- `ϖ Y = 0` modulo `ϖ²` says that every entry of `Y` is divisible by `ϖ`. So `Y² = 0`, and
   -- `1 - Y` is a unit that fixes `ϖ • 1`.
@@ -614,8 +613,7 @@ Write `ι_e` for the inclusion matrix of `e`, whose `j`-th column is the basis v
 as `w` modulo `ϖ²`, and let `glueMatrix` have the blocks `D`, `-D ι_e ι_zᵀ`, `0` and the diagonal
 matrix that is `ϖ` on the range of `z` and `1` elsewhere. Then `x` is block normalised if and only
 if its rows `z` in `m` form the identity matrix and `glueMatrix` takes `x` to `ϖ ι_{inr ∘ z}`. -/
-lemma isBlockNormalized_iff (V : DividedSplitting N m a O z)
-    (s : Matrix a N O.chosenModulusSq.ResidueRing) {D : Matrix N N (Ô E)}
+lemma isBlockNormalized_iff (s : Matrix a N O.chosenModulusSq.ResidueRing) {D : Matrix N N (Ô E)}
     (h_rows : ∀ X Y : Matrix N r O.chosenModulusSq.ResidueRing,
       V.stackOverGenScalar s * X = V.stackOverGenScalar s * Y ↔
         D.map O.chosenModulusSq.reduction * X = D.map O.chosenModulusSq.reduction * Y)
@@ -660,9 +658,8 @@ is the reduction of an integral matrix `G` whose rows are ordered by `ε'` and w
 ordered by the splitting `V.ε : N ⊕ m ≃ n`, where `ε'` takes the indices `z : r ↪ m` to the indices
 `O.incl : r ↪ n`. Then `(ϖ γ⁻¹) x` is `ϖ` times the inclusion matrix of `O.incl` if and only if `G`
 takes `x`, with its rows ordered by `V.ε`, to `ϖ` times the inclusion matrix of `inr ∘ z`. -/
-lemma reducedInverse_mul_eq_iff (V : DividedSplitting N m a O z) {L : DividedLattice O}
-    {G : Matrix (N ⊕ m) (N ⊕ m) (Ô E)} {ε' : N ⊕ m ≃ n}
-    (hε' : ∀ i : r, ε' (inr (z i)) = O.incl i)
+lemma reducedInverse_mul_eq_iff {L : DividedLattice O} {G : Matrix (N ⊕ m) (N ⊕ m) (Ô E)}
+    {ε' : N ⊕ m ≃ n} (hε' : ∀ i : r, ε' (inr (z i)) = O.incl i)
     (hL : L.reducedInverse = (reindex ε' V.ε G).map O.chosenModulusSq.reduction)
     (x : Matrix n r O.chosenModulusSq.ResidueRing) :
     L.reducedInverse * x = V.genResidue • inclMatrix O.chosenModulusSq.ResidueRing O.incl ↔
@@ -684,8 +681,8 @@ lemma reducedInverse_mul_eq_iff (V : DividedSplitting N m a O z) {L : DividedLat
 omit [DecidableEq n] [DecidableEq N] [DecidableEq m] in
 /-- Right multiplication by an element of the congruence group, whose elements fix `ϖ • 1`, does not
 change whether a matrix equals `ϖ B` modulo `ϖ²`. -/
-lemma mul_congruenceGroup_eq_smul_iff (V : DividedSplitting N m a O z)
-    (A B : Matrix n r O.chosenModulusSq.ResidueRing) (Y : V.congruenceGroup) :
+lemma mul_congruenceGroup_eq_smul_iff (A B : Matrix n r O.chosenModulusSq.ResidueRing)
+    (Y : V.congruenceGroup) :
     A * Y.val.val = V.genResidue • B ↔ A = V.genResidue • B := by
   have hY : V.genResidue • Y.val.val = V.genResidue • 1 := (V.mem_congruenceGroup_iff _).1 Y.2
   have h_fix : V.genResidue • B * Y.val.val = V.genResidue • B := by
@@ -700,9 +697,9 @@ which is `s` stacked above `ϖ • 1`. Write `ι_e` for the inclusion matrix of 
 rows ordered by an `ε'` taking `z` to `O.incl`. Let `Y` be invertible and `1` modulo `ϖ`. Then `x Y`
 is block normalised if and only if the rows `z` of `x` in `m` form `Y⁻¹` and
 `(ϖ γ⁻¹) x ≡ ϖ ι_{O.incl}` modulo `ϖ²`. -/
-lemma isBlockNormalized_mul_iff (V : DividedSplitting N m a O z)
-    (s : Matrix a N O.chosenModulusSq.ResidueRing) {L : DividedLattice O} {D : Matrix N N (Ô E)}
-    {ε' : N ⊕ m ≃ n} (hε' : ∀ i : r, ε' (inr (z i)) = O.incl i)
+lemma isBlockNormalized_mul_iff (s : Matrix a N O.chosenModulusSq.ResidueRing)
+    {L : DividedLattice O} {D : Matrix N N (Ô E)} {ε' : N ⊕ m ≃ n}
+    (hε' : ∀ i : r, ε' (inr (z i)) = O.incl i)
     (hL : L.reducedInverse =
       (reindex ε' V.ε (glueMatrix O z V.fixedEmb D)).map O.chosenModulusSq.reduction)
     (h_rows : ∀ X Y : Matrix N r O.chosenModulusSq.ResidueRing,
@@ -724,7 +721,7 @@ omit [DecidableEq n] [DecidableEq m] in
 product of the chosen places of `O`, and let `s` be an `a × N` matrix over the residue ring modulo
 `ϖ²`. There are integral `N × N` matrices `B` and `D` with `B D = ϖ • 1` such that, modulo `ϖ²`,
 each of `D` and `V.stackOverGenScalar s` is a left multiple of the other. -/
-lemma exists_divisor_assoc_stackOverGenScalar [Fintype a] (V : DividedSplitting N m a O z)
+lemma exists_divisor_assoc_stackOverGenScalar [Fintype a]
     (s : Matrix a N O.chosenModulusSq.ResidueRing) :
     ∃ (B D : Matrix N N (Ô E)) (P : Matrix (a ⊕ N) N O.chosenModulusSq.ResidueRing)
       (Q : Matrix N (a ⊕ N) O.chosenModulusSq.ResidueRing),
@@ -752,7 +749,7 @@ lemma exists_divisor_assoc_stackOverGenScalar [Fintype a] (V : DividedSplitting 
 omit [DecidableEq n] [DecidableEq m] in
 /-- There is an invertible `K` such that the columns of `V.stackOverGenScalar s * K` outside
 `V.dividedEmb` vanish modulo `ϖ`, that is, are killed by `V.genResidue` modulo `ϖ²`. -/
-lemma exists_genResidue_mul_stackOverGenScalar_eq_zero [Fintype a] (V : DividedSplitting N m a O z)
+lemma exists_genResidue_mul_stackOverGenScalar_eq_zero [Fintype a]
     (s : Matrix a N O.chosenModulusSq.ResidueRing) :
     ∃ K : GL N O.chosenModulusSq.ResidueRing, ∀ i : a ⊕ N, ∀ y ∉ range V.dividedEmb,
       V.genResidue * (V.stackOverGenScalar s * K.val) i y = 0 := by
@@ -770,8 +767,7 @@ omit [DecidableEq n] in
 places, and let `e = V.fixedEmb : r ↪ N` and `z : r ↪ m` be the
 embeddings. If `B D = ϖ • 1` for integral `B` and `D`, then some integral matrix `C` satisfies
 `C * glueMatrix O z e D = ϖ • 1`. -/
-lemma exists_mul_glueMatrix_eq (V : DividedSplitting N m a O z) {B D : Matrix N N (Ô E)}
-    (hBD : B * D = O.genIntAdele • 1) :
+lemma exists_mul_glueMatrix_eq {B D : Matrix N N (Ô E)} (hBD : B * D = O.genIntAdele • 1) :
     ∃ C : Matrix (N ⊕ m) (N ⊕ m) (Ô E),
       C * glueMatrix O z V.fixedEmb D = O.genIntAdele • 1 := by
   -- `C` has the blocks `B`, `ι_e ι_zᵀ`, `0` and the diagonal matrix with `ϖ` off the range of `z`.
@@ -804,8 +800,7 @@ modulo `ϖ`, and this `Y` is unique. Block normalised means that the rows in `m`
 rows `u` in `N` have `s u ≡ s ι_e` modulo `ϖ²` and `u ≡ ι_e` modulo `ϖ`, for `e = V.fixedEmb`.
 Second, for some invertible `N × N` matrix `K`, the columns of `ϖ γ⁻¹` in `N`, multiplied by `K` on
 the right, vanish modulo `ϖ` outside the range of `V.dividedEmb : a ↪ N`. -/
-lemma exists_isGlued [Fintype a] (V : DividedSplitting N m a O z)
-    (s : Matrix a N O.chosenModulusSq.ResidueRing) :
+lemma exists_isGlued [Fintype a] (s : Matrix a N O.chosenModulusSq.ResidueRing) :
     ∃ L : DividedLattice O, V.IsGlued s L := by
   -- Take a Hermite form `D` of `V.stackOverGenScalar s`. At the chosen places `ϖ γ⁻¹` will be
   -- `glueMatrix` for `D`, up to the order of the rows, and `γ` the matrix `C` below, up to the
