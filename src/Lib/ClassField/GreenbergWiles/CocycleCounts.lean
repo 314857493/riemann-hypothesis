@@ -195,7 +195,7 @@ private noncomputable def symbolIntertwiningMap {ι : Type} [Fintype ι]
           ext y
           · simpa [β, ZMod.map_smul] using sum_equiv (.prodCongr 1 (.mulRight δ)) _ _ (by simp)
           · simpa using δ.ind' hc_fixed⟩)
-    fun _ _ ↦ by ext <;> simp [sum_add_distrib]
+    fun _ _ ↦ by apply Representation.IntertwiningMap.ext; ext <;> simp [sum_add_distrib]
 
 /-- Let `W` be the action of `G ⧸ U` on `V` (that is, `V.ρ g = W g`), let `l` kill `V`, and let
 `z - n` be injective on `V`. Let `τ` be a Higman trace: `∑ δ, δ (τ (δ⁻¹ a)) = a`. Let `b` and
@@ -235,6 +235,7 @@ private lemma mem_range_symbolIntertwiningMap {ι : Type} [Fintype ι]
   -- `x (0, 1)` is fixed by `G`.
   refine ⟨(fun i ↦ ∑ δ, W δ (τ (v (Pi.single (i, δ) 1))),
     ⟨x (0, 1), by simp [funext_iff, coboundaryMap, hW, ← x.isIntertwining]⟩), ?_⟩
+  apply Representation.IntertwiningMap.ext
   ext y
   swap
   · simp [symbolIntertwiningMap]
