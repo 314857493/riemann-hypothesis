@@ -8,6 +8,8 @@ import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.NumberTheory.Bernoulli.Polynomials
 import TauCeti.NumberTheory.DirichletCharacter.BernoulliBounds
 public import TauCeti.NumberTheory.DirichletCharacter.GroupDeterminant
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.DirichletCharacter.Voronoi.Progression
 import TauCeti.NumberTheory.MulChar.Basic
 public import Lib.Speed
 
@@ -45,7 +47,7 @@ Archive of Formal Proofs 2024, theory `Voronoi_Congruence`, theorem `voronoi_con
 H. Cohen, Number Theory II, Prop. 9.5.20). There, for even k ≥ 2, n > 0, a prime to n, and the
 Bernoulli number B_k written in lowest terms as N_k / D_k, (a^k − 1) N_k ≡ k a^(k−1) D_k ·
 ∑_{m=1}^{n−1} m^(k−1) ⌊m a / n⌋ mod n, whereas `New.OddPart.voronoi_congruence_bernoulli` is twisted
-by a character χ mod N, takes c ≡ 1 mod N and uses the primorial-scaled values
+by a character χ mod N, takes c prime to the summation modulus and uses the primorial-scaled values
 `TauCeti.primorialBernoulli`.
 -/
 
@@ -151,32 +153,16 @@ structure IsStickelbergerBound (X : ℕ) : Prop where
         (c ^ (e + 1) - 1) * X - 2 * w * ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * ψ a)
 
 omit [NeZero N] in
-/-- Voronoi's congruence, twisted by a Dirichlet character χ mod N. For f = N m and c ≡ 1 mod N
-prime to m, (c ^ (e + 1) - 1) ∑ χ(t) t ^ (e + 1) ≡ (e + 1) c ^ e f ∑ ⌊c t / f⌋ t ^ e χ(t) modulo f²,
-both sums over 0 ≤ t < f. -/
-lemma voronoi_congruence {O : Type*} [CommRing O] (χ : DirichletCharacter O N) {f m c : ℕ}
-    [NeZero f] (hf : f = N * m) (hcm : m.Coprime c) (hcN : c ≡ 1 [MOD N]) :
+/-- Voronoi's congruence for a character `χ` mod `N`, summed over residues mod a multiple `f`
+of `N`. For `c` prime to `f`, permuting the residues by `c` multiplies the character weight by
+`χ c`. Expanding the powers of the representatives modulo `f²` gives the floor sum. -/
+lemma voronoi_congruence {O : Type*} [CommRing O] (χ : DirichletCharacter O N) {f c : ℕ}
+    [NeZero f] (hf : N ∣ f) (hc : c.Coprime f) :
     (f : O) ^ 2 ∣
-      (c ^ (e + 1) - 1) * ∑ t : ZMod f, χ t.val * t.val ^ (e + 1) -
-        (e + 1) * c ^ e * f * ∑ t : ZMod f, ↑(c * t.val / f) * (χ t.val * t.val ^ e) := by
-  -- Substitute `t ↦ c t` in the copy of the sum `∑ χ(t) t^(e+1)` without the factor `c^(e+1)`,
-  -- and compare term by term.
-  have h_c_coprime : c.Coprime f := by simpa [hf] using hcN.coprime_of_modEq_one.mul_right hcm.symm
-  have h_c_eq_one : (c : ZMod N) = 1 := mod_cast (natCast_eq_natCast_iff c 1 N).mpr hcN
-  rw [sub_one_mul, mul_sum, sub_sub, dvd_sub_comm,
-    ← Equiv.sum_comp (unitOfCoprime c h_c_coprime).mulLeft, mul_sum, ← sum_add_distrib,
-    ← sum_sub_distrib]
-  refine dvd_sum fun t _ ↦ ?_
-  -- The representative of `c t` is `c t - f k`, with `k = ⌊c t / f⌋`. Expand its power to first
-  -- order in `f k`.
-  set k : ℕ := c * t.val / f with hk
-  have h_binomial : ((f : O) * -k) ^ 2 ∣ (c * t.val + f * -k) ^ (e + 1) -
-      (c * t.val) ^ e * (f * -k) * (e + 1) - (c * t.val) ^ (e + 1) := by
-    simpa using sq_dvd_add_pow_sub_sub ((f : O) * -k) (c * t.val) (e + 1)
-  refine .trans ⟨(k : O) ^ 2, by ring⟩ (h_binomial.trans ⟨χ t.val, ?_⟩)
-  -- `χ` has the same value at `c t - f k` and at `t`, as `N ∣ f` and `c ≡ 1`; the rest is `ring`.
-  simp [val_mul, (c * _).mod_def, mul_div_le, k, hf, h_c_eq_one, natCast_self]
-  ring
+      (χ c * c ^ (e + 1) - 1) * ∑ t : ZMod f, χ t.val * t.val ^ (e + 1) -
+        (e + 1) * χ c * c ^ e * f * ∑ t : ZMod f, ↑(c * t.val / f) * (χ t.val * t.val ^ e) := by
+  simpa only [← sum_val_eq_sum_range, mul_comm] using
+    χ.sq_dvd_mul_sum_pow_sub_floor_sum hf hc e
 
 omit [NeZero N] in
 /-- A sum over `0 ≤ t < N K` equals the double sum over `t = a + i N` with `0 ≤ a < N` and
@@ -188,20 +174,18 @@ lemma sum_range_mul_eq_sum_sum {α : Type*} [AddCommMonoid α] (F : ℕ → α) 
 
 /-- Voronoi's congruence for the Stickelberger sums, scaled by `P_{e+2} * (e + 2)`, where
 `P_{e+2} = primorial (e + 2)`. Let `χ` be a character mod `N` with values in a commutative ring
-without additive torsion and let `c ≡ 1 mod N` be prime to `m ≥ 1`. Then
-`P_{e+2} (e + 2) (e + 1) N c ^ e ∑ ⌊c a / (N m)⌋ a ^ e χ(a) ≡ (c ^ (e + 1) - 1) (e + 2) ∑ χ(a) β a`
+without additive torsion and let `c` be prime to `N m` with `m ≥ 1`. Then
+`P_{e+2} (e + 2) (e + 1) N χ(c) c^e ∑ ⌊ca / (Nm)⌋ a^e χ(a) ≡ (χ(c) c^(e+1) - 1) (e + 2) ∑ χ(a) β a`
 modulo `m`, where `β a = TauCeti.primorialBernoulli N (e + 1) a`. -/
 theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
-    (χ : DirichletCharacter O N) {m c : ℕ} [NeZero m] (hcm : m.Coprime c) (hcN : c ≡ 1 [MOD N]) :
+    (χ : DirichletCharacter O N) {m c : ℕ} [NeZero m] (hc : c.Coprime (N * m)) :
     (m : O) ∣
-      primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e *
+      primorial (e + 2) * (e + 2) * (e + 1) * N * χ c * c ^ e *
           ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
-        (c ^ (e + 1) - 1) *
+        (χ c * c ^ (e + 1) - 1) *
           ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
   -- Multiply the congruence for power sums modulo `(N m)²` by `P_{e+2} (e + 2)`, replace
   -- `P_{e+2} (e + 2) ∑ χ(t) t ^ (e + 1)` by `m (e + 2) ∑ χ(a) β a` modulo `m²`, and divide by `m`.
-  have h_range : ∀ (f : ℕ) [NeZero f] (F : ℕ → O), (range f).sum F = ∑ a : ZMod f, F a.val
-    | _ + 1, _ => sum_range
   have h_class (a : ZMod N) : (m : O) ^ 2 ∣
       χ a * (primorial (e + 2) * (e + 2) * ∑ i ∈ range m, ((a.val : O) + i * N) ^ (e + 1) -
         (e + 2) * TauCeti.primorialBernoulli N (e + 1) a * m) := by
@@ -213,7 +197,8 @@ theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
       ∑ a : ZMod N, χ a *
         (primorial (e + 2) * (e + 2) * ∑ i ∈ range m, ((a.val : O) + i * N) ^ (e + 1) -
           (e + 2) * TauCeti.primorialBernoulli N (e + 1) a * m) := by
-    rw [sum_range_mul_eq_sum_sum, h_range N, mul_sum, mul_sum, mul_sum, ← sum_sub_distrib]
+    rw [sum_range_mul_eq_sum_sum, ← sum_val_eq_sum_range (n := N), mul_sum, mul_sum, mul_sum,
+      ← sum_sub_distrib]
     refine sum_congr rfl fun a _ ↦ ?_
     simp only [Nat.cast_add, Nat.cast_mul, natCast_self, mul_zero, add_zero, natCast_zmod_val,
       ← mul_sum]
@@ -222,15 +207,11 @@ theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
       primorial (e + 2) * (e + 2) * ∑ t ∈ range (N * m), χ t * (t : O) ^ (e + 1) -
         m * ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
     simpa only [h_split] using dvd_sum fun a _ ↦ h_class a
-  obtain ⟨v, hv⟩ : ((N * m : ℕ) : O) ^ 2 ∣
-      (c ^ (e + 1) - 1) * ∑ t : ZMod (N * m), χ t.val * t.val ^ (e + 1) -
-        (e + 1) * c ^ e * (N * m : ℕ) *
-          ∑ t : ZMod (N * m), ↑(c * t.val / (N * m)) * (χ t.val * t.val ^ e) :=
-    voronoi_congruence N e χ (f := N * m) rfl hcm hcN
-  refine ⟨(c ^ (e + 1) - 1) * w - primorial (e + 2) * (e + 2) * N ^ 2 * v,
+  obtain ⟨v, hv⟩ := voronoi_congruence N e χ (dvd_mul_right N m) hc
+  refine ⟨(χ c * c ^ (e + 1) - 1) * w - primorial (e + 2) * (e + 2) * N ^ 2 * v,
     nsmul_right_injective (ne m) ?_⟩
-  simp only [h_range, nsmul_eq_mul, Nat.cast_mul, mul_comm _ (χ _)] at hw hv ⊢
-  linear_combination (c ^ (e + 1) - 1) * hw - (primorial (e + 2) * (e + 2)) * hv
+  simp only [← sum_val_eq_sum_range, nsmul_eq_mul, Nat.cast_mul, mul_comm _ (χ _)] at hw hv ⊢
+  linear_combination (χ c * c ^ (e + 1) - 1) * hw - (primorial (e + 2) * (e + 2)) * hv
 
 omit [NeZero N] in
 /-- For a prime `l`, one of `c = 1 + N` and `c = 1 + 2 N` is prime to `l`. This `c` is `≡ 1 mod N`,
@@ -376,8 +357,10 @@ private lemma exists_natCast_dvd_stickelbergerWitness_sub_mul_sum (he : e ≠ 0)
       primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e *
           ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
         (c ^ (e + 1) - 1) *
-          ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) :=
-    voronoi_congruence_bernoulli N e χ hm hc_mod
+          ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
+    have hc_one : (c : ZMod N) = 1 := mod_cast (natCast_eq_natCast_iff c 1 N).mpr hc_mod
+    simpa [hc_one] using
+      voronoi_congruence_bernoulli N e χ (hc_mod.coprime_of_modEq_one.mul_right hm.symm)
   refine ⟨-2 * u * v, ?_⟩
   rw [hu]
   push_cast at hv ⊢
