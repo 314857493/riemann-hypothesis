@@ -254,8 +254,8 @@ def cupProduct : Z1 M.ρ →+ Z1 N.ρ →+ W.H2 :=
         AddMonoidHom.mk'
           (fun y : Z1 N.ρ ↦
             (⟨fun p ↦ b (x.val p.1) (N.ρ p.1 (y.val p.2)), by
-              obtain ⟨hx_cont, hx⟩ := x.property
-              obtain ⟨hy_cont, hy⟩ := y.property
+              obtain ⟨_, hx⟩ := x.property
+              obtain ⟨_, hy⟩ := y.property
               -- The cocycle identities and `e` make the terms cancel in pairs.
               exact ⟨by fun_prop, fun g h k ↦ by simp [hx, hy, ← e]⟩⟩ : Z2 W.ρ))
           (by simp [funext_iff]))
@@ -281,9 +281,9 @@ lemma cupProduct_flip {R R' S Γ : Type} [CommRing R] [CommRing R'] [CommRing S]
     (x : Z1 M.ρ) (y : Z1 N.ρ) :
     cupProduct W N M b.flip (fun (g : Γ) (n : N.V) (m : M.V) ↦ h_equivariant g m n) y x =
       -cupProduct W M N b h_equivariant x y := by
-  obtain ⟨x, hx_cont : Continuous x,
+  obtain ⟨x, _ : Continuous x,
     hx_mul : ∀ g h : Γ, x (g * h) = x g + M.ρ g (x h)⟩ := x
-  obtain ⟨y, hy_cont : Continuous y,
+  obtain ⟨y, _ : Continuous y,
     hy_mul : ∀ g h : Γ, y (g * h) = y g + N.ρ g (y h)⟩ := y
   -- the sum of the two cup products is the coboundary of `g ↦ -b (x g) (y g)`
   refine (Submodule.Quotient.eq _).mpr ⟨fun g ↦ -b (x g) (y g), by fun_prop, fun g h ↦ ?_⟩
