@@ -1,6 +1,8 @@
 module
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+import TauCeti.MeasureTheory.Integral.Lebesgue.SubmoduleZeta
+import TauCeti.NumberTheory.NumberField.Global.Adeles.IdealZeta
 public import Lib.Weil.Construction.FiniteMultiplier
 public import Lib.Adelic.Adeles.LocalFactors
 public import Lib.Adelic.Adeles.StrongApproximation
@@ -8,7 +10,6 @@ import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.Unitary.CongruenceLevels
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Witt.WittTheorem
-import Lib.ClassField.HeckeL.EulerProduct
 
 /-!
 # Masses of definite hermitian lattices and ideal zeta bounds for adelic Gauss sums
@@ -247,23 +248,12 @@ lemma lintegral_le_idealZeta_mul (hμ : idealZeta R μ ≤ 2) {α : Type*} [Meas
     (h_cover : ∀ᵐ x : α ∂ρ, x ∈ s → ∃ I : Ideal R,
       I.cardQuot ≠ 0 ∧ x ∈ S I ∧ I.cardQuot ^ μ * (f x * ρ (S I)) ≤ V) :
     ∫⁻ x : α in s, f x ∂ρ ≤ idealZeta R μ * V := by
-  -- A series of nonzero terms with finite sum has countably many terms.
-  have countable : Countable {I : Ideal R // I.cardQuot ≠ 0} := countable_univ_iff.1
-    ((Summable.countable_support_ennreal (hμ.trans_lt ofNat_lt_top).ne).mono fun I _ ↦ by simp)
-  -- `T I` is the part of `S I` on which the bound holds; these sets cover almost all of `s`.
-  let T (I : {I : Ideal R // I.cardQuot ≠ 0}) : Set α :=
-    {x : α | x ∈ S I ∧ I.val.cardQuot ^ μ * (f x * ρ (S I)) ≤ V}
-  have cover : ∀ᵐ x : α ∂ρ, x ∈ s → x ∈ ⋃ I, T I := by simpa [T, and_left_comm] using h_cover
-  have piece (I : {I : Ideal R // I.cardQuot ≠ 0}) :
-      ∫⁻ x : α in T I, f x ∂ρ ≤ (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ μ * V := by
-    have sup_bound : ∫⁻ x : α in T I, f x ∂ρ ≤ (⨆ x ∈ T I, f x) * ρ (S I) := by
-      grw [setLIntegral_mono measurable_const fun _ ↦ le_biSup f, setLIntegral_const,
-        measure_mono fun x (hx : x ∈ T I) ↦ hx.1]
-    grw [sup_bound]
-    simp_rw [ENNReal.iSup_mul, iSup_le_iff, ← ENNReal.inv_pow]
-    exact fun x hx ↦ (ENNReal.mul_le_iff_le_inv (by simp [I.property]) (by simp)).1 hx.2
-  refine (lintegral_mono_set' cover).trans ((lintegral_iUnion_le T f).trans ?_)
-  grw [piece, ENNReal.tsum_mul_right, idealZeta]
+  have hζ : Module.submoduleZeta R R μ = idealZeta R μ := Module.submoduleZeta_def R R μ
+  have : Countable {I : Submodule R R // I.cardQuot ≠ 0} :=
+    Module.countable_of_submoduleZeta_ne_top (hζ ▸ (hμ.trans_lt ofNat_lt_top).ne)
+  rw [← hζ]
+  exact Module.setLIntegral_le_submoduleZeta_mul (S := S)
+    (h_cover.mono fun x hx hxs ↦ by simpa only [mul_assoc] using hx hxs)
 
 lemma coe_stdLattice :
     (stdLattice E n : Set (n → 𝔸f E)) = univ.pi fun _ : n ↦ (Ô E : Set (𝔸f E)) :=
@@ -432,52 +422,19 @@ lemma lintegral_gauss_sum_le_idealZeta (hμ : idealZeta (Ô E) μ ≤ 2) [Fintyp
 
 end GaussSums
 
-open Ideal Nat Real Complex
-
 /-- For a number field `E` and natural numbers `u, v, n` with `n · [E : ℚ] ≤ 2^v`, the `n`-th power
 of the ideal zeta sum `idealZeta (Ô E) (u + v + 4) = Σ_I [Ô : I]^(−(u+v+4))` is at most
 `1 + 2^(−u)`. The sum runs over the ideals `I` of finite index in the integral finite adeles `Ô` of
 `E`. -/
 lemma idealZeta_intAdeles_pow_le (u : ℕ) {v n : ℕ} (h_le : n * Module.finrank ℚ E ≤ 2 ^ v) :
     idealZeta (Ô E) (u + v + 4) ^ n ≤ ENNReal.ofReal (1 + 2⁻¹ ^ u) := by
-  -- Contraction to `𝓞 E` is injective on ideals of finite index and keeps the index, so `idealZeta`
-  -- is at most the Dedekind zeta value, an Euler product whose logarithm is small.
-  have index_mem (I : Ideal (Ô E)) : ↑I.cardQuot ∈ I.under (𝓞 E) := by
-    simpa [Ideal.mem_comap, Submodule.cardQuot] using nsmul_index_mem I.toAddSubgroup 1
-  set σ : ℕ := u + v + 4
-  let term (J : Ideal (𝓞 E)) : ℝ := (J.absNorm : ℝ)⁻¹ ^ σ
-  let P : ℂ := eulerProd (K := E) (fun _ ↦ 1) σ
-  have euler : HasSum term P.re :=
-    (hasSum_re (hasSum_eulerProd (s := σ) 1 (by simp) (mod_cast by lia))).congr_fun fun J ↦
-      (ofReal_re (term J)).symm.trans (by simp [term, cpow_neg])
-  let contract (I : {I : Ideal (Ô E) // I.cardQuot ≠ 0}) : Ideal (𝓞 E) := I.val.under (𝓞 E)
-  have inj : contract.Injective :=
-    (LeftInvOn.injOn (show LeftInvOn (fun J : Ideal (𝓞 E) ↦ J.map (algebraMap (𝓞 E) (Ô E)))
-      (fun I : Ideal (Ô E) ↦ I.under (𝓞 E)) {I | I.cardQuot ≠ 0} from
-      fun I hI ↦ map_under_Ô (by simpa) (index_mem I))).injective
-  have same_index (I) : absNorm (contract I) = I.val.cardQuot :=
-    (Ideal.absNorm_eq_natCard _).trans
-      (card_eq_of_bijective _ (bijective_quot_Ô (by aesop) rfl (index_mem I)))
-  have zeta_le_euler : idealZeta (Ô E) σ ≤ ENNReal.ofReal P.re := calc
-      _ = ∑' I, ENNReal.ofReal (term (contract I)) := tsum_congr fun I ↦ by
-        simp [term, same_index, ofReal_inv_of_pos, I.property.pos, ENNReal.inv_pow]
-      _ ≤ ∑' J, ENNReal.ofReal (term J) :=
-        tsum_comp_le_tsum_of_injective inj fun J ↦ ENNReal.ofReal (term J)
-      _ = _ := by rw [← ofReal_tsum_of_nonneg (by simp [term]) euler.summable, euler.tsum_eq]
-  have log_le : ‖P‖.log ≤ 2 * Module.finrank ℚ E * 2 ^ (2 - σ : ℝ) :=
-    le_of_abs_le (eulerProd_ne_zero_and_abs_log_norm_le (by simp) (by grind) le_rfl).2
-  -- With `x = 2⁻¹ ^ u`: `n` times the bound is at most `2 x / (x + 2) ≤ log (1 + x)`.
-  have exponent_le : n * (2 * Module.finrank ℚ E * 2 ^ (2 - σ : ℝ)) ≤ (1 + 2⁻¹ ^ u : ℝ).log := by
-    have cleared : n * 2 ^ 2 * Module.finrank ℚ E * (1 + 2 * 2 ^ u) ≤ 2 ^ σ := by
-      grw [mul_right_comm n, h_le, u.one_le_two_pow]
-      lia
-    -- The bound `n · 2 [E : ℚ] · 2 ^ (2 - σ) ≤ 2 x / (x + 2)` is `cleared` without denominators.
-    grw [← le_log_one_add_of_nonneg (by positivity)]
-    simpa [Real.rpow_sub, field] using mod_cast cleared
-  calc
-    idealZeta (Ô E) σ ^ n ≤ ENNReal.ofReal ‖P‖ ^ n := by grw [zeta_le_euler, re_le_norm]
-    _ ≤ ENNReal.ofReal (Real.exp (n * (2 * Module.finrank ℚ E * 2 ^ (2 - σ : ℝ)))) := by
-      grw [le_exp_log ‖P‖, log_le, ← ENNReal.ofReal_pow (by positivity), ← Real.exp_natCast_mul]
-    _ ≤ ENNReal.ofReal (1 + 2⁻¹ ^ u) := by grw [exponent_le, Real.exp_log (by positivity)]
+  have h_eq : (1 : ℝ≥0∞) + 2⁻¹ ^ u = ENNReal.ofReal (1 + 2⁻¹ ^ u) := by
+    rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one,
+      ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+  rw [← h_eq, show idealZeta (Ô E) (u + v + 4) =
+      Module.submoduleZeta (IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E)
+        (IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E) (u + v + 4) from
+      (Module.submoduleZeta_def ..).symm]
+  exact TauCeti.submoduleZeta_integralAdeles_pow_le h_le
 
 end New
