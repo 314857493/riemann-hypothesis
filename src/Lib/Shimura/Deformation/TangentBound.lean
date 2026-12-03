@@ -746,8 +746,9 @@ include hp in
 /-- **Tangent bound.** Let `M` be a `k`-vector space over an algebraically closed field `k`, let
 `x₀` be an object of the family `X` over `k`, and let `x` be an object over the square-zero
 extension `k ⊕ M*`, where `M*` is the dual of `M`. Assume: (a) `D` is good at `ker x₀.baseHom`
-(`PEL.IsGoodAt`, which via `ringChar_prime_and_exists_isCoprime_of_isGoodAt_ker` gives the
-generator, localizer and residue integer of `TangentBoundData`); `x₀` is rigid
+(`PEL.IsGoodAt`, which via `ringChar_prime_and_exists_isCoprime_of_isGoodAt_ker` gives `c ≠ 0`
+in this kernel, `t ≡ 1` modulo it with `t` times the kernel inside `(c)`, and an integer
+congruent to `D.β` modulo it); `x₀` is rigid
 (`New.ThetaObject.HasSpanningCoords`) and is the fibre of an object `w` over a valuation subring of
 `ℂ` that carries a `FullLevelStructure`; (b) `x` reduces to `x₀`, and `𝓞 E` maps to `k ⊕ M*` through
 `k`;
