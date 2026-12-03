@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.Order.Star.Real
@@ -328,23 +329,8 @@ lemma norm_realFrameGram_le_mul :
 lemma gramSchmidt_eq_of_sub_mem_span {ι V : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
     (h_sub : ∀ a : ι, v a - w a ∈ Submodule.span ℂ (w '' Set.Iio a)) :
-    gramSchmidt ℂ v = gramSchmidt ℂ w := by
-  funext a
-  induction a using WellFoundedLT.induction with | ind a ih
-  let line (i : Iio a) : Submodule ℂ V := ℂ ∙ gramSchmidt ℂ w i
-  have h_orth : Pairwise fun i j ↦ line i ⟂ line j := fun i j hij ↦ by
-    simpa [line] using gramSchmidt_orthogonal ℂ w (Subtype.coe_injective.ne hij)
-  have h_mem : v a - w a ∈ ⨆ i, line i := by
-    apply (Submodule.span_le.mpr ?_) ((span_gramSchmidt_Iio ℂ w a).ge (h_sub a))
-    rintro _ ⟨i, hi, rfl⟩
-    exact (le_iSup line ⟨i, mem_Iio.mpr hi⟩) (Submodule.mem_span_singleton_self _)
-  -- Subtracting the projections onto the earlier lines removes the entire difference.
-  have h_proj := (OrthogonalFamily.of_pairwise h_orth).sum_projection_of_mem_iSup _ h_mem
-  simp only [map_sub, sum_sub_distrib] at h_proj
-  have h_prev (i : Iio a) : gramSchmidt ℂ v i = gramSchmidt ℂ w i := ih i (mem_Iio.1 i.2)
-  rw [gramSchmidt, gramSchmidt]
-  simp_rw [h_prev]
-  exact sub_eq_sub_iff_sub_eq_sub.mpr h_proj.symm
+    gramSchmidt ℂ v = gramSchmidt ℂ w :=
+  gramSchmidt_eq_iff_sub_mem_span_Iio.mpr h_sub
 
 /-- The vectors obtained from the frame `y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z` by the Gram–Schmidt process for
 the Euclidean product; they are pairwise orthogonal and are not normalised. -/
