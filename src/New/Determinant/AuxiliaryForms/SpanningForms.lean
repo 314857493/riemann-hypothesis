@@ -599,7 +599,7 @@ lemma mem_embValRing_of_dualPairing_eq_dualHook_mul {p : ℕ} [Fact p.Prime] [Pa
   obtain ⟨C, hC⟩ : ∃ C : Matrix _ _ ℤ, ∀ v : WeylIndex (D.Y D.m) D.columnsY → ℂ,
       C.map (↑) *ᵥ D.dualPairing.map (↑) *ᵥ v = (D.dualHook : ℂ) • v :=
     D.isDualPairing_dualPairing.exists_mul_eq_hookNumber
-  obtain ⟨a, ha, h_pair⟩ := hζ (C i)
+  obtain ⟨a, _, h_pair⟩ := hζ (C i)
   have h_coord : (D.dualHook : ℂ) * ζ i = D.dualHook * a := (congrFun (hC ζ) i).symm.trans h_pair
   rwa [mul_left_cancel₀ (by simp) h_coord]
 
@@ -822,7 +822,7 @@ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → �
             exp (2 * D.x ^ 201 * D.b ^ 2) * B := by
   obtain ⟨c, hc, Ψ, hΨ, β, r, hr_onto, h_period⟩ :=
     D.exists_dualPairing_eq_mul_lastPathPeriod
-  obtain ⟨N, hN_ne, hN_le, h_integral⟩ := D.exists_mul_lastPathPeriod_mem_embValRing
+  obtain ⟨N, hN_ne, _, h_integral⟩ := D.exists_mul_lastPathPeriod_mem_embValRing
   -- If `β = 0` all pairings vanish and `s = 1`, `ε = 0` will do; otherwise `s` turns `β` into the
   -- hook number times `N`.
   let s : ℂ := if β = 0 then 1 else D.dualHook * N / β

@@ -994,7 +994,7 @@ lemma exists_transfersPeriods_off_diagonal (z : Bool) (hab : a < b) (hb : b < D.
   have h_old : Γ'.edges = K.oldEdges w := edges_eq_oldEdges_innerCorner Γ' q r hΓ'
   have h_new : Γ.edges = K.newEdges w := edges_update_eq_newEdges_innerCorner z Γ' q r
   have h_apart : ∀ e ∈ w, e.1 ≠ (z, a, b) ∧ e.2 ≠ (z, a, b) ∧ e.2 ≠ (z, a + 1, b + 1) := by
-    rintro ⟨u, v⟩ he
+    rintro ⟨u, v⟩ _
     grind [→ GridPath.eq_and_le_of_mem_edges, Prod.le_def]
   have h_turn (ϑ : D.MFoldTwist) : K.IsTurn ϑ w := isTurn_innerCorner hab hb ϑ h_apart
   have h_datum (ϑ : D.MFoldTwist) : ∃ Ψ : EdgeTuple ϑ → ℂ, IsPathDatum (1 * N ϑ) Γ.edges Ψ ∧
