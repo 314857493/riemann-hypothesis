@@ -571,7 +571,7 @@ lemma isLocallyConstant_comp_transpose (hχ : TameLocalChar χ) (hΦΨ : AreMatc
     (((isCompact_intGL isCompact_O).diff (hG s)).image_of_continuous _).isClosed
   have mem_C (y : Matrix n a F) : y ∈ C ↔ IsPrimitiveMatrix O y ∧ Φ yᵀ ∉ s := by
     refine ⟨?_, fun ⟨hy, hys⟩ ↦ ?_⟩
-    · rintro ⟨k, ⟨hk, hks⟩, rfl⟩
+    · rintro ⟨k, ⟨hk, _⟩, rfl⟩
       exact ⟨(exists_eq_invLastRows_iff_isPrimitiveMatrix e _).1 ⟨k, hk, rfl⟩,
         by rwa [transpose_transpose, hΦG hk]⟩
     · obtain ⟨k, hk, hyk⟩ := (exists_eq_invLastRows_iff_isPrimitiveMatrix e yᵀ).2 hy
@@ -597,9 +597,9 @@ lemma mem_sameSectionPairs (hχ : TameLocalChar χ) (hΦΨ : AreMatched (O : Sub
     (hΦΨ.isLocallyConstant_comp_transpose hχ hΨ) hΦ_prim).transpose_mem_schwartzBruhat,
     mem_of_support_isPrimitiveMatrix hΨ hΨ_prim, fun k ↦ ?_⟩
   -- Each section reduces to one value, and both matrices come from a single `j ∈ GL_n(F)`.
-  obtain ⟨g, hg, section_left⟩ := exists_isPrimitiveMatrix_localSection_eq χ (invLastRows e k)ᵀ
+  obtain ⟨g, _, section_left⟩ := exists_isPrimitiveMatrix_localSection_eq χ (invLastRows e k)ᵀ
     (hasLeftInv_invLastRows_transpose e k)
-  obtain ⟨u, hu, section_right⟩ := exists_isPrimitiveMatrix_localSection_eq χ (firstCols e k)
+  obtain ⟨u, _, section_right⟩ := exists_isPrimitiveMatrix_localSection_eq χ (firstCols e k)
     ⟨invFirstRows e k, invFirstRows_mul_firstCols e k⟩
   obtain ⟨j, -, hj_cols, hj_rows, hj_det⟩ := exists_firstCols_eq_mul e k ⊤ u (by simp [mem_intGL])
     (transposeGL g) (by simp [mem_intGL]) (by simp [mem_intGL])
