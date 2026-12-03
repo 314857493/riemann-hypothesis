@@ -356,12 +356,15 @@ lemma apply_mem_iInf_maxGenEigenspace_of_commute {f : I → End K V} {g : End K 
     g v ∈ ⨅ a : I, maxGenEigenspace (f a) (θ a) :=
   (mem_iInf _).2 fun a ↦ mapsTo_maxGenEigenspace_of_comm (hg a).symm (θ a) ((mem_iInf _).1 hv a)
 
+section RestrictEigenspace
+
+variable {p : Submodule K V} {f : I → End K V} {g : End K V}
+  (hf_maps : ∀ a : I, ∀ v ∈ p, f a v ∈ p) (hg_maps : ∀ v ∈ p, g v ∈ p)
+
 /-- Let the operators `f a` and `g` on `V` preserve a subspace `p`. If the restriction of `g` to `p`
 commutes with those of the `f a`, then `g` preserves the part in `p` of the joint generalised
 eigenspace of the `f a` for any system of eigenvalues `θ`. -/
-lemma apply_mem_inf_iInf_maxGenEigenspace_of_commute_restrict {p : Submodule K V}
-    {f : I → End K V} {g : End K V} (hf_maps : ∀ a : I, ∀ v ∈ p, f a v ∈ p)
-    (hg_maps : ∀ v ∈ p, g v ∈ p)
+lemma apply_mem_inf_iInf_maxGenEigenspace_of_commute_restrict
     (h_comm : ∀ a : I, Commute (g.restrict hg_maps) ((f a).restrict (hf_maps a))) (θ : I → K)
     (v : V) (hv : v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a)) :
     g v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a) := by
@@ -375,8 +378,7 @@ part in `p` of the joint generalised `θ`-eigenspace of the `f a` and has non-ze
 the restriction of `g` to `p` has non-zero trace on the joint generalised `θ`-eigenspace of the
 restrictions of the `f a`. The hypothesis `h_stable_restrict` serves to state the conclusion; it is
 equivalent to `h_stable`. -/
-lemma trace_restrict_iInf_maxGenEigenspace_ne_zero {p : Submodule K V} {f : I → End K V}
-    {g : End K V} (hf_maps : ∀ a : I, ∀ v ∈ p, f a v ∈ p) (hg_maps : ∀ v ∈ p, g v ∈ p) (θ : I → K)
+lemma trace_restrict_iInf_maxGenEigenspace_ne_zero (θ : I → K)
     (h_stable : ∀ v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a),
       g v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a))
     (h_trace_ne :
@@ -394,6 +396,8 @@ lemma trace_restrict_iInf_maxGenEigenspace_ne_zero {p : Submodule K V} {f : I �
   have h_conj : e.conj (g.restrict h_stable) = (g.restrict hg_maps).restrict h_stable_restrict :=
     rfl
   rwa [← h_conj, trace_conj']
+
+end RestrictEigenspace
 
 /-- For families `A` and `A'` of operators on spaces `W` and `W'`, the pairs `(x, y)` such that
 `x` commutes with `A`, `y` with `A'`, and `tr (y * t.2 * s) = c * tr (x * t.1)` for all `t` in `Q`

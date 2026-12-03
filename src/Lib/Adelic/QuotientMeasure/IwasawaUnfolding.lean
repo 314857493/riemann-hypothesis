@@ -139,6 +139,17 @@ private lemma New.identDistrib_tsum_block {Γ S : Subgroup G} [DiscreteTopology 
     refine ⟨fun hy ↦ ?_, fun hy ↦ (hC γ y hy).2 s.property⟩
     simpa [γ] using (hC γ⁻¹ _ hy).2 (S.inv_mem s.property)
 
+namespace New
+
+section BlockUnfolding
+
+variable (hi : Function.Injective i) {Γ S : Subgroup G}
+  [DiscreteTopology Γ] (hΓ : i.range = Γ) {μ : Measure G} [IsHaarMeasure μ] {C D : Set Y}
+  (hS : S ≤ Γ) (hC : ∀ γ : Λ, ∀ y ∈ C, γ • y ∈ C ↔ i γ ∈ S)
+  (hD : ∀ y : Y, y ∈ D ↔ ∃ γ : Λ, γ • y ∈ C) {k : Y → G → ℂ} (hk_meas : ∀ y : Y, Measurable (k y))
+  (hk : ∀ (γ : Λ) (y : Y) (x : G), k (γ • y) (i γ * x) = k y x)
+include hi hΓ hS hC hD hk_meas hk
+
 /-- Unfolding of a sum over the translates of a block. The group `Λ` acts on `Y` and `i` maps it
 isomorphically onto the discrete subgroup `Γ` of `G`; the terms are measurable and satisfy
 `k (γ • y) (i γ * x) = k y x`. The block `C ⊆ Y` is such that `γ` carries a point of `C` into `C`
@@ -147,11 +158,7 @@ exactly when `i γ` lies in `S ≤ Γ`, and `D` is the union of the translates o
 Then `∑_C k y` is integrable over `S \ G`. Its integral equals the integral of `∑_D k y` over
 `Γ \ G`. It also equals the sum over `D` of the integrals of `k y` against the measure of `Γ \ G`.
 -/
-lemma New.integral_tsum_block (hi : Function.Injective i) {Γ S : Subgroup G}
-    [DiscreteTopology Γ] (hΓ : i.range = Γ) {μ : Measure G} [IsHaarMeasure μ] {C D : Set Y}
-    (hS : S ≤ Γ) (hC : ∀ γ : Λ, ∀ y ∈ C, γ • y ∈ C ↔ i γ ∈ S)
-    (hD : ∀ y : Y, y ∈ D ↔ ∃ γ : Λ, γ • y ∈ C) {k : Y → G → ℂ} (hk_meas : ∀ y : Y, Measurable (k y))
-    (hk : ∀ (γ : Λ) (y : Y) (x : G), k (γ • y) (i γ * x) = k y x)
+lemma integral_tsum_block
     (h_fin : ∫⁻ x : G, ∑' y : D, ‖k y x‖ₑ ∂Γ.quotMeasure μ < ∞ ∨
       ∫⁻ x : G, ∑' y : C, ‖k y x‖ₑ ∂S.quotMeasure μ < ∞) :
     Integrable (fun x : G ↦ ∑' y : C, k y x) (S.quotMeasure μ) ∧
@@ -178,29 +185,14 @@ isomorphically onto the discrete subgroup `Γ`, let `γ` carry a point of `C` in
 `i γ` lies in `S ≤ Γ`, and let `D` be the union of the translates of `C`. Let the `k y` be
 measurable with `k (γ • y) (i γ * x) = k y x`. If `∑_C ‖k y‖` has finite integral over `S \ G`,
 then the integral of `∑_D k y` over `Γ \ G` is the integral of `∑_C k y` over `S \ G`. -/
-lemma New.integral_tsum_eq_integral_tsum_block (hi : Function.Injective i) {Γ S : Subgroup G}
-    [DiscreteTopology Γ] (hΓ : i.range = Γ) {μ : Measure G} [IsHaarMeasure μ] {C D : Set Y}
-    (hS : S ≤ Γ) (hC : ∀ γ : Λ, ∀ y ∈ C, γ • y ∈ C ↔ i γ ∈ S)
-    (hD : ∀ y : Y, y ∈ D ↔ ∃ γ : Λ, γ • y ∈ C) {k : Y → G → ℂ} (hk_meas : ∀ y : Y, Measurable (k y))
-    (hk : ∀ (γ : Λ) (y : Y) (x : G), k (γ • y) (i γ * x) = k y x)
+lemma integral_tsum_eq_integral_tsum_block
     (h_fin : ∫⁻ x : G, ∑' y : C, ‖k y x‖ₑ ∂S.quotMeasure μ < ∞) :
     ∫ x : G, ∑' y : D, k y x ∂Γ.quotMeasure μ = ∫ x : G, ∑' y : C, k y x ∂S.quotMeasure μ :=
   (integral_tsum_block hi hΓ hS hC hD hk_meas hk (Or.inr h_fin)).2.1
 
-/-- Unfolding of a sum of integrals over the translates of a block. Let `i` map `Λ` isomorphically
-onto the discrete subgroup `Γ`, let `γ` carry a point of `C` into `C` exactly when `i γ` lies in
-`S ≤ Γ`, and let `D` be the union of the translates of `C`. Let the `k y` be measurable with
-`k (γ • y) (i γ * x) = k y x`. If `∑_C ‖k y‖` has finite integral over `S \ G`, then the sum over
-`D` of the integrals of `k y` against the measure of `Γ \ G` is the integral of `∑_C k y` over
-`S \ G`. -/
-lemma New.tsum_integral_eq_integral_tsum_block (hi : Function.Injective i) {Γ S : Subgroup G}
-    [DiscreteTopology Γ] (hΓ : i.range = Γ) {μ : Measure G} [IsHaarMeasure μ] {C D : Set Y}
-    (hS : S ≤ Γ) (hC : ∀ γ : Λ, ∀ y ∈ C, γ • y ∈ C ↔ i γ ∈ S)
-    (hD : ∀ y : Y, y ∈ D ↔ ∃ γ : Λ, γ • y ∈ C) {k : Y → G → ℂ} (hk_meas : ∀ y : Y, Measurable (k y))
-    (hk : ∀ (γ : Λ) (y : Y) (x : G), k (γ • y) (i γ * x) = k y x)
-    (h_fin : ∫⁻ x : G, ∑' y : C, ‖k y x‖ₑ ∂S.quotMeasure μ < ∞) :
-    ∑' y : D, ∫ x : G, k y x ∂Γ.quotMeasure μ = ∫ x : G, ∑' y : C, k y x ∂S.quotMeasure μ :=
-  (integral_tsum_block hi hΓ hS hC hD hk_meas hk (Or.inr h_fin)).2.2
+end BlockUnfolding
+
+end New
 
 omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G]
   [T2Space G] [MeasurableSpace G] [BorelSpace G] [Countable Y] in
@@ -387,7 +379,7 @@ variable {G M : Type*} [Group G] [Group M] [TopologicalSpace G] [IsTopologicalGr
   (κ : Measure K) [IsHaarMeasure κ]
   {lam : Measure N} [IsHaarMeasure lam] (i : M →* G)
 
-omit [IsHaarMeasure ν] [IsHaarMeasure lam] in
+omit [PolishSpace G] [IsHaarMeasure ν] [IsHaarMeasure lam] in
 /-- Let `N` be unimodular, and let conjugation by `i m` multiply integrals over `N` by `w m`. The
 integral of `f (i a * u * (n * i m * k) * l⁻¹)` over `K × M × N`, times `w m`, is the integral of
 `f (i a * u * l⁻¹)`. -/

@@ -165,6 +165,27 @@ lemma natDegree_dvd_iff_of_common_root (hP : Irreducible P) {S : k'[X]} (hS : Ir
   rw [← root_pow_card_pow_eq_self_iff hS hzS, ← root_pow_card_pow_eq_self_iff hP hzP, Nat.pow_mul,
     ← natCard_eq_pow_finrank (K := k) (V := k')]
 
+/-- Let `z` and `u j` (`j < b`) be units of a finite-dimensional extension `E` of `F`. The
+direct sum of the chosen representatives of the classes of multiplication by `z` on `E` and by
+`u` on `E ^ b` has the class of multiplication by `Fin.cons z u` on `E ^ (b + 1)`. -/
+private lemma simClassOf_prodMap_mulLeft {F E : Type*} [Field F] [Field E] [Algebra F E]
+    [FiniteDimensional F E] {b : ℕ} (z : Eˣ) (u : Fin b → Eˣ) :
+    simClassOf ((simClassOf (LinearMap.mulLeft F z.val)).out.2.prodMap
+        (simClassOf (LinearMap.mulLeft F fun j : Fin b ↦ (u j).val)).out.2) =
+      simClassOf (LinearMap.mulLeft F fun j : Fin (b + 1) ↦
+        ((Fin.cons z u : Fin (b + 1) → Eˣ) j).val) := by
+  obtain ⟨f, hf⟩ := exists_equiv_simClassOf_out (LinearMap.mulLeft F z.val)
+  obtain ⟨g, hg⟩ := exists_equiv_simClassOf_out (LinearMap.mulLeft F fun j ↦ (u j).val)
+  refine simClassOf_eq_of_equiv (f.prodCongr g ≪≫ₗ consLinearEquiv F fun _ ↦ E) fun v ↦ ?_
+  simp [hf, hg, funext_iff, forall_fin_succ]
+
+/-- For finite types `α` and `β`, the mean over `α` of the means over `β` of `F` equals the mean
+over `β` of the means over `α`. -/
+private lemma finMean_finMean_comm {α β : Type*} [Finite α] [Finite β] (F : α → β → ℂ) :
+    (finMean fun u ↦ finMean (F u)) = finMean fun z ↦ finMean fun u ↦ F u z := by
+  rw [← finMean_prod (fun p : α × β ↦ F p.1 p.2), ← finMean_prod (fun p : β × α ↦ F p.2 p.1)]
+  exact finMean_equiv (Equiv.prodComm _ _) fun _ ↦ rfl
+
 /-- Let `P` be irreducible over `k` with root `x`, and let the label `c` (monic, squarefree, nonzero
 constant term) of degree `n` over `k'` divide `P`. For some `a j` (`j < b`): (a) each root of `c` is
 `k'`-conjugate to some `x ^ |k| ^ a j` with `a j < deg P`; (b) `b * [k'(x) : k'] = n`; (c) for each
@@ -235,16 +256,6 @@ lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomia
     simp [θ, mul_comm (finMean _), greenTau_eq hS hS_zero hzS, degree_eq, skew, rankInner,
       ← card_eq_pow_finrank, mulMoebius, ← finMean_const_mul]
     ac_rfl
-  -- Multiplication by `cons z u` is the direct sum of the multiplications by `z` and by `u`.
-  have block (z : k'⟮x⟯ˣ) (u : Fin b → k'⟮x⟯ˣ) :
-      simClassOf ((simClassOf (LinearMap.mulLeft k' z.val)).out.2.prodMap
-          (simClassOf (LinearMap.mulLeft k' fun j : Fin b ↦ (u j).val)).out.2) =
-        simClassOf (LinearMap.mulLeft k' fun j : Fin (b + 1) ↦
-          ((Fin.cons z u : Fin (b + 1) → k'⟮x⟯ˣ) j).val) := by
-    obtain ⟨f, hf⟩ := exists_equiv_simClassOf_out (LinearMap.mulLeft k' z.val)
-    obtain ⟨g, hg⟩ := exists_equiv_simClassOf_out (LinearMap.mulLeft k' fun j ↦ (u j).val)
-    refine simClassOf_eq_of_equiv (f.prodCongr g ≪≫ₗ consLinearEquiv k' fun _ ↦ k'⟮x⟯) fun v ↦ ?_
-    simp [hf, hg, funext_iff, forall_fin_succ]
   -- Split off the factor `greenTau T S` with its sign, and apply the case of `c` to `B'`.
   trans (-1 : ℂ) ^ finrank k' k'⟮x⟯ * finMean fun u : Fin b → k'⟮x⟯ˣ ↦
       (∏ j : Fin b, conj (thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ a j) (u j))) *
@@ -253,17 +264,12 @@ lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomia
       rankInner_mul_eq_rankInner_skew greenTau_eq_zero_of_dim_ne, degree_eq, h_skew, mul_assoc,
       h_avg]
   -- Compare the two double means over `z` and `u` term by term.
-  have mean_comm (F : (Fin b → k'⟮x⟯ˣ) → k'⟮x⟯ˣ → ℂ) :
-      (finMean fun u ↦ finMean (F u)) = finMean fun z ↦ finMean fun u ↦ F u z := by
-    rw [← finMean_prod (fun p : (Fin b → k'⟮x⟯ˣ) × k'⟮x⟯ˣ ↦ F p.1 p.2),
-      ← finMean_prod (fun p : k'⟮x⟯ˣ × (Fin b → k'⟮x⟯ˣ) ↦ F p.2 p.1)]
-    exact finMean_equiv (Equiv.prodComm _ _) fun _ ↦ rfl
   rw [finMean_equiv (consEquiv _) (fun _ ↦ rfl), finMean_prod]
   simp only [B', ← finMean_const_mul]
-  refine (mean_comm _).trans ?_
+  refine (finMean_finMean_comm _).trans ?_
   congr! 4 with z u
   simp only [consEquiv_apply, prod_univ_succ, cons_zero, cons_succ]
-  rw [block z u]
+  rw [simClassOf_prodMap_mulLeft z u]
   -- The sign in `B'` cancels the one split off by `pow_add`.
   simp [θ, field, ← pow_mul]
 

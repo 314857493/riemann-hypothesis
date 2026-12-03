@@ -5,6 +5,7 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Dvd
+import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import Lib.General.Algebra.IntegralPowerSeries
 import Lib.General.Algebra.SeriesBounds
@@ -88,11 +89,8 @@ lemma rescale_coupling (α : valRingCp p) (e : ℕ) :
 /-- The coupling `Γ_e` has order at least `p ^ e + 1`. -/
 lemma le_order_coupling (e : ℕ) :
     ((p ^ e + 1 : ℕ) : ℕ∞) ≤ (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)).order := by
-  refine le_order fun d hd ↦ ?_
-  rw [coupling, map_sum]
-  refine Finset.sum_eq_zero fun x _ ↦ coeff_of_lt_order (hd.trans_le ?_)
-  grw [← le_order_mul, ← le_order_pow_of_constantCoeff_eq_zero _ (constantCoeff_X x),
-    ← one_le_order_iff_constCoeff_eq_zero.2 (constantCoeff_X _), Nat.cast_succ]
+  refine le_order_sum fun x _ ↦ ?_
+  simp [order_mul, order_pow]
 
 /-- The sum `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j` that defines `couplingSum S pr l` converges, as the
 orders of its terms tend to infinity. -/
@@ -146,11 +144,13 @@ lemma norm_coeff_expSubst_smul_le_one {τ : Type} {a : ℂ_[p]} {π : valRingCp 
     _ ≤ p ^ (-(1 / (p - 1)) : ℝ) := by
       grw [← hπ, norm_mul, norm_mul, valRingCp.dvd_iff_norm_le.1 (h_dvd d hd)]
 
+namespace HasNormalForm
+
 /-- To prove that `F` has the normal form `F(ϖ z) = W exp (c_ϖ Ξ₀)`, where `W` is integral,
 `c_ϖ = ϖ ^ (p + 1) / p` and `Ξ₀ = couplingSum S pr l`, it is enough to know the exponent modulo a
 `π` with `‖c_ϖ π‖ ≤ p ^ (-1 / (p - 1))`: it suffices that `F(ϖ z) = W exp (c_ϖ Ξ)` with `W`, `Ξ`
 integral, `Ξ(0) = 0` and `Ξ ≡ Ξ₀` modulo `π`. -/
-lemma HasNormalForm.of_dvd_sub {π : valRingCp p}
+lemma of_dvd_sub {π : valRingCp p}
     (hπ : ‖ϖ ^ (p + 1) / p * π‖ ≤ p ^ (-(1 / (p - 1)) : ℝ))
     {W Ξ : MvPowerSeries (Φ × c) (valRingCp p)} (hΞ : constantCoeff Ξ = 0)
     (h_dvd : C π ∣ Ξ - couplingSum S pr l)
@@ -175,7 +175,7 @@ lemma HasNormalForm.of_dvd_sub {π : valRingCp p}
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)` with `W`
 integral. If the series `Z_x` are integral without constant term, then `F(ϖ Z)` is an integral
 series times `exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e(Z) ^ p ^ j)`. -/
-lemma HasNormalForm.exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F) {τ : Type}
+lemma exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F) {τ : Type}
     {Z : Φ × c → MvPowerSeries τ (valRingCp p)} (hZ : ∀ x : Φ × c, constantCoeff (Z x) = 0) :
     ∃ W : MvPowerSeries τ (valRingCp p),
       F.subst (fun x : Φ × c ↦ ϖ • seriesToCp (Z x)) =
@@ -191,7 +191,7 @@ lemma HasNormalForm.exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)` with `W`
 integral. Then, for integral `α`, the series `F(α z)` has the normal form with the same `ϖ` and with
 `λ_{e j}` multiplied by `α ^ ((p ^ e + 1) p ^ j)`. -/
-lemma HasNormalForm.rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) :
+lemma rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) :
     HasNormalForm S pr ϖ (fun e j : ℕ ↦ α ^ ((p ^ e + 1) * p ^ j) * l e j)
       (F.rescale fun _ : Φ × c ↦ (α : ℂ_[p])) := by
   let Z : Φ × c → MvPowerSeries (Φ × c) (valRingCp p) := fun x ↦ α • X x
@@ -203,6 +203,8 @@ lemma HasNormalForm.rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) 
   unfold HasNormalForm
   rw [h_subst, ← rescale_couplingSum, rescale_eq_subst _ (couplingSum S pr l)]
   exact hF.exists_subst_eq_mul_expSubst fun x ↦ by simp [Z]
+
+end HasNormalForm
 
 /-- Let `Γ_e = coupling pr e` be the coupling `∑ z_(τ,i) ^ p ^ e * z_(pr e τ, i)`, homogeneous of
 degree `p ^ e + 1`. A substitution of series `Z_x` without constant term does not lower orders, so
@@ -318,9 +320,8 @@ lemma exists_single_of_coeff_partnerPowerSum_ne_zero {e : ℕ} {y : Φ × c} {d 
 /-- The series `partnerPowerSum pr e y` has order at least `p ^ e`. -/
 lemma le_order_partnerPowerSum (e : ℕ) (y : Φ × c) :
     ((p ^ e : ℕ) : ℕ∞) ≤ (partnerPowerSum (p := p) pr e y).order := by
-  refine le_order fun d hd ↦ by_contra fun h_ne ↦ ?_
-  obtain ⟨x, -, rfl⟩ := exists_single_of_coeff_partnerPowerSum_ne_zero h_ne
-  simp at hd
+  refine le_order_sum fun x _ ↦ ?_
+  simp [order_pow]
 
 /-- The sum `∑_{e ∈ S} λ_{e 0} * partnerPowerSum pr e y`, where `λ_{e 0} = l e 0` and
 `partnerPowerSum pr e y` is the sum of the `z_x ^ p ^ e` over the `x = (τ, i)` with partner

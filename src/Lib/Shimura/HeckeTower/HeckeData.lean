@@ -110,7 +110,7 @@ def fixedToEigen {H : Type*} [Group H] (ι : H →* G) (J : Subgroup H := K.coma
     rw [map_add, LinearMap.add_apply]
     exact add_mem (ha hv) (hb hv)
   zero_mem' := by
-    intro W _ _ π v hv
+    intro W _ _ π v _
     rw [map_zero, LinearMap.zero_apply]
     exact zero_mem _
   smul_mem' c a ha := by
@@ -438,7 +438,8 @@ cosets of the principal level subgroup K. -/
 abbrev heckeCosetFn {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {𝔑 : 𝓞 E}
     (f : heckeAlgebra n ℂ 𝔑) : GL n (𝔸f E) ⧸ levelGU n 𝔑 →₀ ℂ := cosetFn (levelGU n 𝔑) f.val
 
-open scoped Classical in
+open scoped Classical
+
 /-- The term of a `GL n E`-orbit of triples, read at a chosen representative `(q, y, μ)` of the
 orbit and a chosen representative `x` of the coset `q`. It is `f(x⁻¹ y⁻¹ x K) * ω(charpoly y, μ)`
 if `x` is a signed frame for `eigenReflection ε y μ`, and `0` otherwise. So `ε = True` gives
@@ -458,7 +459,6 @@ def IsRegularHecke {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {𝔑 
   ∀ ⦃y : GL n E⦄ ⦃x : GL n (𝔸f E)⦄,
     heckeCosetFn f (invAutInFrame y x) ≠ 0 → y.val.charpoly.Separable
 
-open scoped Classical in
 /-- For μ : ℂ, the eigenline of the root r at the embedding t : E →+* ℂ lies in the Lie algebra: if
 t = Φ v₀, then r = μ; if t is the other embedding above v₀, then r ≠ μ̄; if t lies above a place
 v ≠ v₀, then t = Φ v. -/
@@ -470,7 +470,6 @@ def IsLieRoot (r : ℂ) : Prop :=
 
 /-! ### The local term -/
 
-open scoped Classical in
 /-- For an embedding `σ : E →+* ℂ`, the roots `r` of σ(P), as polynomials: `r X` if the eigenline of
 `r` lies in the Lie algebra, the constant `r` otherwise. It is `r X` exactly in these cases:
 * σ = Φ v₀: only `r = μ`;
@@ -730,9 +729,9 @@ lemma IsSignedFrameFor.similitude_and_root_norm (h : IsSignedFrameFor x ℓ β)
   have h_comm : y.val.map (Φ w) * J = J * y.val.map (Φ w) :=
     (y.map (Φ w)).mul_inv_eq_iff_eq_mul.1 hJ_fixed
   obtain ⟨u, hu_ne, hu⟩ : ∃ u : n → ℂ, u ≠ 0 ∧ r • u = y.val.map (Φ w) *ᵥ u := by
-    simpa [← charpoly_map, eval_charpoly, ← exists_mulVec_eq_zero_iff, sub_mulVec,
-      sub_eq_zero] using
-      Polynomial.isRoot_of_mem_roots hr
+    have hroot : (y.val.charpoly.map (Φ w)).IsRoot r := Polynomial.isRoot_of_mem_roots hr
+    rw [← charpoly_map, ← charpoly_toLin', ← End.hasEigenvalue_iff_isRoot_charpoly] at hroot
+    exact hroot.exists_hasEigenvector.imp fun u hu ↦ ⟨hu.2, hu.apply_eq_smul.symm⟩
   -- Pair `h_form` with `u` and `J u`: the left side is `r * star r` times the positive number
   -- `q = uᴴ (Φ w β * J) u` by `h_comm` and `hu`, and the right side is `c * q`.
   have hq_ne : star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u ≠ 0 := (h_pos.dotProduct_mulVec_pos hu_ne).ne'

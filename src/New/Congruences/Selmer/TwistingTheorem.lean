@@ -336,6 +336,10 @@ lemma exists_selmerData_isTorsionLevel {I : Type} [Finite I] {r : I → Type}
 
 end Lemmas
 
+section TwistingTheorem
+
+variable {P : Parameters} (D : Data P) (ℓ : ℕ) [ThePrime ℓ] (ι : PadicIso ℓ) {I : Type}
+
 /-- Given admissible data `D`, a prime `ℓ` with `p`-adic isomorphism `ι`, a place `w₀` of norm
 `D.levelPrime i₀` (`hq`), Selmer data `T` over a coefficient ring `O` realising lattices in the
 representations `R` (`h_lattice`) with crystalline relations at `placesDividing D.E ℓ ∪
@@ -345,9 +349,8 @@ character `ψ` whose powers `ψ ^ j` (`j ∈ D.LiftIndex`, with `1 ∈ D.LiftInd
 twists for `T` and `Y` at tolerance `(1 / 2) ^ ℓ` (`hψ`), there is an `m`-fold twist
 `τ : D.MFoldTwist` whose powers satisfy the auxiliary ramification, divisible Selmer length, and
 `L`-value ratio bounds at `twistError ℓ D`. -/
-private lemma exists_mFoldTwist_of_isSmallTwist {P : Parameters} (D : Data P) (ℓ : ℕ) [ThePrime ℓ]
-    (ι : PadicIso ℓ) {I : Type} {r : I → Type} [∀ i : I, Fintype (r i)] [∀ i : I, DecidableEq (r i)]
-    {R : ∀ i : I, GalRep ℓ D.E (r i)} {w₀ : FinPlace D.E} {i₀ : Fin 2}
+private lemma exists_mFoldTwist_of_isSmallTwist {r : I → Type} [∀ i : I, Fintype (r i)]
+    [∀ i : I, DecidableEq (r i)] {R : ∀ i : I, GalRep ℓ D.E (r i)} {w₀ : FinPlace D.E} {i₀ : Fin 2}
     (hq : w₀.q = D.levelPrime i₀) {O : CoeffRing ℓ}
     {T : ∀ i : I, SelmerDatum ℓ (badPlaces D ℓ) w₀.isPlaceOver_placeOver.tameGenerator O (r i)}
     (h_lattice : ∀ i : I, IsLatticeIn (R i) (T i).ρ)
@@ -435,9 +438,8 @@ valuation. Then there is a character `τ` of `U(1)(𝔸)` of weight `0`, tamely 
   places, and each sign `s = ±1`, the image under `ιℓ` of `|L(z, (ν ξ^s)⁻¹)| / |L(z, ν⁻¹)|` has
   valuation at most `e'_ℓ`. The Euler factors at the chosen places, in the numerator also at `Q`,
   and at their conjugates are omitted. -/
-theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe {P : Parameters} (D : Data P) (ℓ : ℕ)
-    [ThePrime ℓ] (ι : PadicIso ℓ) {I : Type} [Finite I] {r : I → Type} [∀ i : I, Fintype (r i)]
-    [∀ i : I, DecidableEq (r i)] {R : ∀ i : I, GalRep ℓ D.E (r i)}
+theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe [Finite I] {r : I → Type}
+    [∀ i : I, Fintype (r i)] [∀ i : I, DecidableEq (r i)] {R : ∀ i : I, GalRep ℓ D.E (r i)}
     (hR : ∀ i : I, ∃ (t : ℕ) (J : (D.E →+* ℂ) → Multiset ℤ), IsMainSummandLike D t J (R i)) :
     ∃ τ : D.MFoldTwist, ∀ j : D.LiftIndex,
       let ξ : D.Twist := τ.powTwist j
@@ -483,5 +485,7 @@ theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe {P : Parameters} (D : Data 
       IsAuxiliary (badPlaces D ℓ) Q ∧ ∀ j ∈ D.LiftIndex, IsSmallTwist T Y ε Q (ψ ^ j) :=
     exists_anticyclotomic_twist T Y hg₀ h_level hm (by positivity)
   exact exists_mFoldTwist_of_isSmallTwist D ℓ ι hq h_lattice h_places h_crys hβ_le hY h_one hQ hψ
+
+end TwistingTheorem
 
 end New.Selmer

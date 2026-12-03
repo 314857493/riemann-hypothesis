@@ -54,6 +54,9 @@ open NumberField ComplexConjugate
 
 namespace New.Parameters
 
+variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
+  {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p] {δ : 𝓞 P.K}
+
 /-- **Integrality of the derivatives.** Let `E = P.E s` be the cyclotomic extension at level `s` of
 `K = P.K = ℚ(√-d)`, and `V` a hermitian space over `E` with all signs `+1` and the identity matrix
 as adelic point (`IsStd`). Standard data of level `δ ≠ 0` at `p` (`standardData`) are the
@@ -63,9 +66,7 @@ combinations, with coefficients in the ring `embValRing` of complex numbers that
 theta function of `f` at `conj δ * d * jetScale * z`. For a polynomial `Q` with coefficients in
 `embValRing`, in variables indexed by (infinite place of `E`, coordinate), the derivative `Q(∂) F`
 at `0` (`jetPairing`) has norm at most one in `ℂ_[p]`. -/
-lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-    {ε : n → ℤˣ} {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p]
-    {δ : 𝓞 P.K} (hδ : δ ≠ 0) {f : 𝒮 V} (hf : f ∈ standardData V δ)
+lemma norm_jet_jetSeries_le_one (hδ : δ ≠ 0) {f : 𝒮 V} (hf : f ∈ standardData V δ)
     (Q : MvPolynomial (InfinitePlace (P.E s) × n) embValRing) :
     ‖ιₚ (jetPairing (Q.map embValRing.subtype)
       (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale s) f))‖ ≤ 1 := by
@@ -99,8 +100,7 @@ lemma norm_jet_jetSeries_le_one {P : Parameters} {s : ℕ} {n : Type} [Fintype n
 
 /-- Factor a scale `c * P.jetScale s` for `δ ≠ 0` as
 `(c / (star (δ : ℂ) * P.d)) * (star (δ : ℂ) * P.d * P.jetScale s)`. -/
-private lemma mul_jetScale_eq_div_mul {P : Parameters} {s : ℕ} {δ : 𝓞 P.K}
-    (hδ : δ ≠ 0) (c : ℂ) :
+private lemma mul_jetScale_eq_div_mul (hδ : δ ≠ 0) (c : ℂ) :
     c * P.jetScale s =
       c / (star (δ : ℂ) * P.d) * (star (δ : ℂ) * P.d * P.jetScale s) := by
   have h_ne : star (δ : ℂ) * P.d ≠ 0 :=
@@ -115,9 +115,7 @@ curve and `periodFactor` is a normalising constant attached to `E`. Let `Q` be a
 polynomial of degree `l` with `p`-integral coefficients (in `embValRing`). Then the derivative
 `Q(∂)` at `0` (`jetPairing`) of the Taylor series (`jetSeries`) of the theta function of `f` at
 `c * jetScale * z` has valuation in `ℂ_[p]` at least `l` times that of `c / (conj δ * d)`. -/
-theorem norm_jet_jetSeries_le_pow {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-    {ε : n → ℤˣ} {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p]
-    {δ : 𝓞 P.K} (hδ : δ ≠ 0) {f : 𝒮 V} (hf : f ∈ standardData V δ) (c : ℂ)
+theorem norm_jet_jetSeries_le_pow (hδ : δ ≠ 0) {f : 𝒮 V} (hf : f ∈ standardData V δ) (c : ℂ)
     {Q : MvPolynomial (InfinitePlace (P.E s) × n) embValRing} {l : ℕ} (hQ : Q.IsHomogeneous l) :
     ‖ιₚ (jetPairing (Q.map embValRing.subtype) (V.jetSeries (c * P.jetScale s) f))‖ ≤
       ‖ιₚ (c / (star (δ : ℂ) * P.d))‖ ^ l := by
@@ -208,7 +206,9 @@ theorem exists_hasNormalForm_jetSeries [Fintype n] [DecidableEq n] {ε : n → �
     (h_normalForm_thetaProd u m h_resolution h_integral H hH).rescale ⟨_, h_scale⟩⟩
 
 variable [Fintype n] [DecidableEq n] [PadicPlace p] {n' : Type} [Fintype n'] [DecidableEq n']
-  {κ : P.Φ s → ℕ → ℕ}
+  {κ : P.Φ s → ℕ → ℕ} {f : 𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))} {c : ℂ}
+  (hp_nonsplit : chiK P.d p ≠ 1)
+include hp_nonsplit
 
 /-- **Divisibility at non-split primes.** Let `f` be standard data of level one on the space of
 `n' × n` matrices (`hom` of the spaces `stdSpace`, whose forms are sums of norms of coordinates).
@@ -228,7 +228,6 @@ boxes; `τ'` is the place `-p ^ e τ`, `v = piPrimeValuation P.d p`, and `e` run
 (all `e ≥ 1` if `p = d`). If `p = d`, half of `∑_τ (min (a_τ, a_τ' + a'_τ') + a'_τ + min (l_τ,
 l_τ'))`, with `e = 0`, is subtracted from it. -/
 theorem norm_jet_minorProd_jetSeries_le
-    {f : 𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))} {c : ℂ} (hp_nonsplit : chiK P.d p ≠ 1)
     (hf : f ∈ standardData ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) 1) (hc : ‖ιₚ c‖ ≤ 1)
     (i' : WeylIndex n' κ) (y : P.Φ s → n → ℕ → valRingCp p) :
     let N : ℕ := card n'
@@ -259,8 +258,7 @@ below `N`. Then the sum `fillingCharge chargeExp i'` of the exponents over the b
 diagrams, plus the gain `gammaPrime P.d p` for each removed box among these `B`, less
 `f₀ * N ^ 3 * (1 + log_p max (B, 1))`, where `f₀` is the number of infinite places. -/
 theorem norm_schurJet_jetSeries_le_of_charges
-    {f : 𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))} {c : ℂ}
-    (hp_nonsplit : chiK P.d p ≠ 1) (hκ : FitsRanks (fun _ : P.Φ s ↦ n) (fun _ : P.Φ s ↦ n') κ)
+    (hκ : FitsRanks (fun _ : P.Φ s ↦ n) (fun _ : P.Φ s ↦ n') κ)
     (hf : f ∈ standardData ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) 1) (hc : ‖ιₚ c‖ ≤ 1)
     (erasedPlaces : Finset (P.Φ s)) (chargeExp : P.Φ s → ℕ → n' → ℕ)
     (h_charge : ∀ e ∈ partnerExponents P.d p,

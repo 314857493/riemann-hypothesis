@@ -258,8 +258,10 @@ instance : (volume (α := V × W)).IsAddHaarMeasure :=
 matrices over V is so for the sum of q over the entries, with exponent a n m. -/
 instance {m : Type} [Fintype m] :
     HasGaussianIntegral (V := Matrix m n V) (a * card n * card m) fun x : Matrix m n V ↦
-      ∑ i : m, ∑ j : n, q (x i j) :=
-  h_gauss.pi.pi
+      ∑ i : m, ∑ j : n, q (x i j) where
+  integral_exp_eq ht := by
+    rw [volume_matrix_eq_pi]
+    exact HasGaussianIntegral.integral_exp_eq (V := m → n → V) ht
 
 /-! ### The scalar circle, and volumes normalised by a Gaussian -/
 
@@ -398,6 +400,7 @@ def haarU : Measure (U J) :=
 /-- The measure space structure on U(J) whose `volume` is `New.haarU` J. -/
 instance measureSpaceU : MeasureSpace (U J) := ⟨haarU J⟩
 
+/-- The volume `volU j` of the unitary group `U(j)` is positive. -/
 @[simp]
 lemma volU_pos (j : ℕ) : 0 < volU j := by
   unfold volU
@@ -408,6 +411,7 @@ section
 variable {J J' y} [IsHermitianInvolution J']
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
+/-- The Cayley coordinate chart `cayleyChart J` is a measurable map. -/
 @[fun_prop]
 theorem measurable_cayleyChart : Measurable (cayleyChart J) := by
   suffices h : Measurable fun y : Matrix n n ℝ ↦ (cayleyChart J y : Matrix n n ℂ) by
@@ -416,6 +420,7 @@ theorem measurable_cayleyChart : Measurable (cayleyChart J) := by
   fun_prop
 
 omit [IsHermitianInvolution J] in
+/-- The denominator function `cayleyDenom J` of the Cayley chart is continuous. -/
 @[fun_prop]
 theorem continuous_cayleyDenom : Continuous (cayleyDenom J) := by fun_prop [cayleyDenom]
 
@@ -600,13 +605,18 @@ theorem cayleyChart_jacobian (a b : GL n ℂ) (ε : ℝˣ)
     ← norm_det_pow_mul_abs_pow_eq_cayleyDensity (y := y p) hb]
   ring
 
-theorem differentiableAtU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
+section CayleyChartLogDeriv
+
+variable (h_det : (cayleyDenom J y).det ≠ 0)
+include h_det
+
+theorem differentiableAtU_cayleyChart :
     DifferentiableAtU (cayleyChart J) y :=
   (logDerivU_cayleyChart h_det).1
 
 /-- On the domain of the Cayley chart g, the Jacobian of the form Jg⁻¹dg (`New.logDerivU`) in the
 coordinates `New.skewCoords` is the density `New.cayleyDensity`. -/
-theorem abs_det_skewCoords_comp_logDerivU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
+theorem abs_det_skewCoords_comp_logDerivU_cayleyChart :
     |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y := by
   obtain ⟨-, h_jac⟩ := cayleyChart_jacobian (Φ := cayleyChart J) (a := 1) (b := 1) (ε := 1)
     (by simp) (.refl ℝ (Matrix n n ℝ)) (hasFDerivAt_id y) h_det (by simp)
@@ -618,10 +628,12 @@ assume that `cayleyDenom J y` = 1 − X has nonzero determinant. Then the Cayley
 v ↦ `skewCoords`(Φ(y)ᴴ J dΦ_y(v)), which is the form Jg⁻¹dg pulled back by Φ = `cayleyChart J` and
 written in real coordinates, has absolute determinant `cayleyDensity J y` =
 (|det J| · |det(1 − X)|²)^(−N), where N = card n. -/
-theorem abs_det_logDerivU_cayleyChart (h_det : (cayleyDenom J y).det ≠ 0) :
+theorem abs_det_logDerivU_cayleyChart :
     DifferentiableAtU (cayleyChart J) y ∧
     |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y :=
   ⟨differentiableAtU_cayleyChart h_det, abs_det_skewCoords_comp_logDerivU_cayleyChart h_det⟩
+
+end CayleyChartLogDeriv
 
 omit [IsHermitianInvolution J] in
 /-- If Φ from a real normed space V into U(J) is differentiable at p and c Φ(p) + 1 is invertible,

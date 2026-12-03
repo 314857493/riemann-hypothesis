@@ -118,10 +118,14 @@ def residueDatum (w : ι → FinPlace E) (f : ((i : ι) → Matrix n' n (ResFiel
     f fun i ↦ (vecToMatrix x : Matrix n' n (𝔸f E)).map (residueOrZero ∘ evalAt (w i))
   else 0
 
+section ExtendGL
+
+variable [DecidableEq r] (u : r ↪ n) (g : GL r R)
+
 /-- For the embedding g ↦ diag(g, 1), the columns indexed by u of the image of g are the columns
 of g, extended by zero. -/
 @[simp]
-lemma extendGL_mul_inclMatrix [DecidableEq r] (u : r ↪ n) (g : GL r R) :
+lemma extendGL_mul_inclMatrix :
     (u.extendGL _ g).val * inclMatrix R u = inclMatrix R u * g.val := by
   ext i j
   rcases em (i ∈ range u) with ⟨k, rfl⟩ | hi
@@ -135,10 +139,12 @@ lemma extendGL_mul_inclMatrix [DecidableEq r] (u : r ↪ n) (g : GL r R) :
     · simp
 
 /-- The block of diag(g, 1) with rows and columns in the image of u is g. -/
-lemma submatrix_extendGL [DecidableEq r] (u : r ↪ n) (g : GL r R) :
+lemma submatrix_extendGL :
     (u.extendGL _ g).val.submatrix u u = g.val := by
   ext i j
   exact u.coe_extendGL_apply_apply g i j
+
+end ExtendGL
 
 /-- An invertible matrix x fixes every column of T, seen as the family `T.col`, if and only if
 xT = T. -/

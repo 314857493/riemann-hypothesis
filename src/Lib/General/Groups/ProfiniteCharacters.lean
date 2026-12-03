@@ -4,6 +4,7 @@ public import TauCeti.Algebra.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Compactness.Paracompact
@@ -177,24 +178,30 @@ noncomputable abbrev ofZModCocycle (n : ℕ) :
     Z1 (Representation.trivial ℤ G (ZMod n)) →+ QZChar G :=
   pairMapZ1 (ContinuousMonoidHom.id G) (ofZMod n).toIntLinearMap
 
+section Character
+
+variable (χ : QZChar G)
+
 omit [IsTopologicalGroup G] in
-lemma continuous_val (χ : QZChar G) : Continuous χ.val :=
+lemma continuous_val : Continuous χ.val :=
   χ.prop.1
 
-instance (χ : QZChar G) : Fact (toHom χ).ker.IsOpen :=
+instance : Fact (toHom χ).ker.IsOpen :=
   ⟨(continuous_val χ).isOpen_preimage {0} (isOpen_discrete _)⟩
 
 @[simp]
-theorem abelianLift_mk (χ : QZChar G) (g : G) :
+theorem abelianLift_mk (g : G) :
     abelianLift χ g = Multiplicative.ofAdd (χ.val g) := rfl
 
 @[fun_prop]
-lemma continuous_abelianLift (χ : QZChar G) : Continuous (abelianLift χ) :=
+lemma continuous_abelianLift : Continuous (abelianLift χ) :=
   (continuous_val χ).quotient_lift _
 
 omit [IsTopologicalGroup G] in
 /-- The kernel of a character `χ : G → ℚ/ℤ` is open. -/
-lemma isOpen_ker (χ : QZChar G) : (ker χ).IsOpen := out
+lemma isOpen_ker : (ker χ).IsOpen := out
+
+end Character
 
 omit [IsTopologicalGroup G] in
 /-- Let `G` be a nonarchimedean group and `f : G →* C` a homomorphism to a commutative group
@@ -277,11 +284,8 @@ lemma exists_eval_eq (t : QZChar G →+ QZ) : ∃ g : G, ∀ χ : QZChar G, χ.v
 variable [TotallyDisconnectedSpace G]
 
 instance : NonarchimedeanGroup G where
-  -- The clopen neighbourhoods of `1` form a basis, and each of them contains an open subgroup.
-  is_nonarchimedean U hU := by
-    obtain ⟨W, ⟨h_clopen, h_one⟩, hWU⟩ := (nhds_basis_isClopen (1 : G)).mem_iff.1 hU
-    obtain ⟨V, hVW⟩ := IsTopologicalGroup.exist_openSubgroup_sub_clopen_nhds_of_one h_clopen h_one
-    exact ⟨V, hVW.trans hWU⟩
+  is_nonarchimedean :=
+    TauCeti.IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace.is_nonarchimedean
 
 /-! ### Duality for profinite groups -/
 

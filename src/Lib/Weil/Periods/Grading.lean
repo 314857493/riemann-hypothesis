@@ -415,22 +415,26 @@ variable {E ι ι' X X' : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq �
   [DecidableEq ι'] [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X'] {s s' : ℕ} {ε : ι → ℤˣ}
   {ε' : ι' → ℤˣ} {N : E} (V : Space E ι ε) (V' : Space E ι' ε')
 
+namespace Space
+
 /-- The adjoint J⁻¹yᴴJ' of an adelic map y from the space with Gram matrix J to the space with
 Gram matrix J'. -/
-noncomputable def Space.formAdjoint (y : Matrix ι' ι (𝔸 E)) : Matrix ι ι' (𝔸 E) :=
+noncomputable def formAdjoint (y : Matrix ι' ι (𝔸 E)) : Matrix ι ι' (𝔸 E) :=
   V.J⁻¹.map toAdele * yᴴ * V'.J.map toAdele
 
 /-- Taking the adjoint `formAdjoint` from `V'` to `V` of the adjoint from `V` to `V'` returns
 `x`. -/
-lemma Space.formAdjoint_formAdjoint (x : Matrix ι' ι (𝔸 E)) :
+lemma formAdjoint_formAdjoint (x : Matrix ι' ι (𝔸 E)) :
     V'.formAdjoint V (V.formAdjoint V' x) = x := by
   simp [conjTranspose_nonsing_inv, conjTranspose_J, ← Matrix.mul_assoc, x.mul_assoc, formAdjoint,
     map_J_inv_mul_map_J]
 
 /-- The adjoint of `g y` is the adjoint of `y` times `g⁻¹`, because `g` preserves the form. -/
-lemma Space.formAdjoint_ratCoordMatrix_mul (g : G E ε) (y : Matrix ι ι' (𝔸 E)) :
+lemma formAdjoint_ratCoordMatrix_mul (g : G E ε) (y : Matrix ι ι' (𝔸 E)) :
     V'.formAdjoint V (V.ratCoordMatrix g * y) = V'.formAdjoint V y * V.ratCoordMatrix g⁻¹ := by
   simp [ratCoordMatrix, ← U.form_mul_inv_eq, formAdjoint, Matrix.mul_assoc]
+
+end Space
 
 variable {V : Space E ι ε} {V' : Space E ι' ε'} (Y : Grading V N X s) (Y' : Grading V' N X' s')
 
@@ -523,7 +527,7 @@ lemma mem_besselGroup_iff {g : G E ε} :
 weights: its entry (i, k) is zero when weight(i) < weight(k). -/
 lemma hasDegreeGe_zero_of_mem_besselGroup {g : G E ε} (hg : g ∈ Y.besselGroup) :
     HasDegreeGe Y.gradeOf Y.gradeOf 0 (V.ratCoordMatrix g) := by
-  intro i k hlt
+  intro i k _
   -- Indices of `X` have weight `0`, so they cannot both occur.
   have h_string : (Y.indexEquiv.symm i).isRight ∨ (Y.indexEquiv.symm k).isRight := by
     cases hi : Y.indexEquiv.symm i <;> cases hk : Y.indexEquiv.symm k <;> simp_all [gradeOf]

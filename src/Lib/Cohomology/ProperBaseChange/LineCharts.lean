@@ -110,7 +110,7 @@ private lemma exists_finset_subset_span_of_isIntegral (L : Subalgebra A D)
 /-- Let `M a b` be submodules of an `S`-algebra `R`, indexed by pairs of integers, with
 `M a b * M c d ≤ M (a + c - k) (b + d + k)` for all `a, b, c, d`, and `1 ∈ M (-k) k`. Then every
 power of `M (-k) k` lies in some `M i j`. -/
-private lemma exists_pow_le_of_mul_le {S R : Type} [CommRing S] [CommRing R] [Algebra S R]
+private lemma exists_pow_le_of_mul_le {S R : Type*} [CommSemiring S] [Semiring R] [Algebra S R]
     (M : ℤ → ℤ → Submodule S R) (k : ℤ) (h_one : (1 : R) ∈ M (-k) k)
     (h_mul : ∀ a b c d : ℤ, M a b * M c d ≤ M (a + c + -k) (b + d + k)) (n : ℕ) :
     ∃ i j : ℤ, M (-k) k ^ n ≤ M i j := by
@@ -140,13 +140,19 @@ private lemma exists_pow_smul_mem_range_of_pow_succ_smul_mem_range (R : Subring 
 private lemma Icc_subset_Icc_union_Icc_union_Icc (i j k : ℤ) :
     Icc i j ⊆ Icc k j ∪ Icc i (-k) ∪ Icc (-k) k := by
   grind
+
+section IntegralLaurent
+
+variable (hts : (t * s : D) = 1) (hD : ∀ x : D, IsIntegral A[(t : D), (s : D)] x)
+
+include hts hD
+
 /-- Let `D = B[1 / t] = C[1 / s]` with `t * s = 1` (`hts`) be integral over `A[t, s]` (`hD`), and
 let `G ⊆ D` be finite. Then there are a subring `R` of `A` and an `R`-submodule `Y` of `D` such
 that `Y` contains `1` and `G`, `Y` is Noetherian over `R`, and for each `n` there are
 `R`-submodules `P`, `Q`, `M` of `D` with `P` in the image of `B`, `Q` in the image of `C`,
 `M` finitely generated, `Y ^ n ≤ M ≤ P ⊔ Q ⊔ Y` (membership in `Icc`) and `P * Q ≤ M`. -/
-lemma exists_isNoetherian_pow_le_fg (hts : (t * s : D) = 1)
-    (hD : ∀ x : D, IsIntegral A[(t : D), (s : D)] x) (G : Set D) [Finite G] :
+lemma exists_isNoetherian_pow_le_fg (G : Set D) [Finite G] :
     ∃ (R : Subring A) (Y : Submodule R D),
       -- `Y` is a Noetherian `R`-module that contains `1` and `G`
       insert 1 G ⊆ Y ∧
@@ -230,8 +236,7 @@ lemma exists_isNoetherian_pow_le_fg (hts : (t * s : D) = 1)
 the fibre product `B ×_D C` (`hA`). Let `x ∈ B` and `y ∈ C` have idempotent classes in `B / IB`
 and `C / IC`, and let `x (1 - y) = ϖ α` and `y (1 - x) = ϖ β` in `D` for one `ϖ ∈ I`. Then one
 `k ∈ A` has the class of `x` in `B / IB` and the class of `y` in `C / IC`. -/
-lemma exists_common_lift_of_isIdempotentElem (hts : (t * s : D) = 1)
-    (hD : ∀ x : D, IsIntegral A[(t : D), (s : D)] x)
+lemma exists_common_lift_of_isIdempotentElem
     (hA : ∀ (x : B) (y : C), (x : D) = y → (x, y) ∈ range (algebraMap A (B × C))) {x : B} {y : C}
     (hx : IsIdempotentElem (Ideal.Quotient.mk (I.map (algebraMap A B)) x))
     (hy : IsIdempotentElem (Ideal.Quotient.mk (I.map (algebraMap A C)) y)) {ϖ : A} (hϖ : ϖ ∈ I)
@@ -298,6 +303,8 @@ lemma exists_common_lift_of_isIdempotentElem (hts : (t * s : D) = 1)
     simp [hx, n, IsIdempotentElem.pow_succ_eq, smul_def', h_ϖ (algebraMap A B)]
   · rw [Algebra.cast, ← mk_algebraMap, h_snd]
     simp [hy, n, IsIdempotentElem.pow_succ_eq, smul_def', h_ϖ (algebraMap A C)]
+
+end IntegralLaurent
 
 /-- Let `S₀` be a commutative `R₁`-algebra over a commutative ring `R₀` (with scalar tower
 `R₀ → R₁ → S₀`), let `M` be an `R₁`-submodule of `S₀` containing `1`, `c`, and `g`, and let

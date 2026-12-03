@@ -123,12 +123,14 @@ private lemma not_split_and_primeNorm_of_ramified (hd : p = d) :
     chiK d p ≠ 1 ∧ primeNorm d p = p := by
   simp [primeNorm, chiK_eq_zero_of_ramified hd]
 
-variable [Fact p.Prime]
+variable [Fact p.Prime] (hp : chiK d p ≠ 1)
+
+include hp
 
 /-- Let `d ≡ 7` mod `8` be a prime. A prime `p` with Legendre symbol `chiK d p = (p / d) ≠ 1` is
 ramified in `ℚ(√-d)`, with norm `q_p = primeNorm d p = p`, or inert, with `(p / d) = -1` and
 `q_p = p²`. -/
-lemma ramified_or_inert (hp : chiK d p ≠ 1) :
+lemma ramified_or_inert :
     p = d ∧ primeNorm d p = p ∨ p ≠ d ∧ chiK d p = -1 ∧ primeNorm d p = p ^ 2 := by
   rcases chiK_cases d p with ⟨hd, h_zero⟩ | ⟨hd, h_split | h_inert⟩
   · exact .inl ⟨hd, by simp [primeNorm, h_zero]⟩
@@ -137,7 +139,7 @@ lemma ramified_or_inert (hp : chiK d p ≠ 1) :
 
 /-- At a non-split prime `p` (one with `chiK d p ≠ 1`), the degree `i₀ = leastFlatDegree d p` is
 less than `q_p - 1`, where `q_p = primeNorm d p`. -/
-lemma leastFlatDegree_lt (hp : chiK d p ≠ 1) : leastFlatDegree d p < primeNorm d p - 1 := by
+lemma leastFlatDegree_lt : leastFlatDegree d p < primeNorm d p - 1 := by
   rcases ramified_or_inert hp with ⟨hd, hq⟩ | ⟨hd, -, hq⟩
   · grind [leastFlatDegree, (PrimeSevenModEight.mod_eight : d % 8 = 7)]
   · have h3 : 3 ≤ p := (Fact.out : p.Prime).two_le.lt_of_ne' (ne_two_of_chiK_ne_one hp)
@@ -146,7 +148,7 @@ lemma leastFlatDegree_lt (hp : chiK d p ≠ 1) : leastFlatDegree d p < primeNorm
 
 /-- At a non-split prime `p` (one with `chiK d p ≠ 1`), one has `p + 1 ≡ i₀ = leastFlatDegree d p`
 mod `q_p - 1`, where `q_p = primeNorm d p`. -/
-lemma add_one_modEq_leastFlatDegree (hp : chiK d p ≠ 1) :
+lemma add_one_modEq_leastFlatDegree :
     p + 1 ≡ leastFlatDegree d p [MOD primeNorm d p - 1] := by
   rcases ramified_or_inert hp with ⟨hd, hq⟩ | ⟨hd, -, -⟩
   · have h_eq : p + 1 = p - 1 + 2 := by grind [(Fact.out : p.Prime).pos]
@@ -161,7 +163,7 @@ The numbers `π_p = piPrime d p`, `q_p = primeNorm d p`, `i₀ = leastFlatDegree
 `2` if `p = d`, and `p`, `p²`, `p + 1` if `p` is inert; `π_p` is read in `ℂ_p` by the embedding `ιₚ`
 that `PadicPlace p` fixes. If `ϖ ≠ 0` and `‖ϖ‖ ^ (q_p - 1) = ‖π_p‖`, then `π_p ϖ ^ i₀ / (q_p c_ϖ)`
 has norm one. -/
-lemma norm_piPrime_mul_pow_leastFlatDegree_div (hp : chiK d p ≠ 1) {ϖ : ℂ_[p]} (hϖ0 : ϖ ≠ 0)
+lemma norm_piPrime_mul_pow_leastFlatDegree_div {ϖ : ℂ_[p]} (hϖ0 : ϖ ≠ 0)
     (hϖ : ‖ϖ‖ ^ (primeNorm d p - 1) = ‖ιₚ (piPrime d p)‖) :
     ‖ιₚ (piPrime d p) * ϖ ^ leastFlatDegree d p / (primeNorm d p * (ϖ ^ (p + 1) / p))‖ = 1 := by
   have hp0 : (p : ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
@@ -182,18 +184,11 @@ lemma norm_piPrime_mul_pow_leastFlatDegree_div (hp : chiK d p ≠ 1) {ϖ : ℂ_[
 let `q_p = primeNorm d p` be the norm of a prime above `p`. For `n > 2` we have
 `‖π_p ^ n / q_p‖ ≤ ‖π_p‖`: the number `π_p ^ n / q_p` is `p ^ (n - 2)` if `p` is inert, and
 `-π_p ^ (n - 2)` if `p = d`. -/
-lemma norm_piPrime_pow_div_le (hp : chiK d p ≠ 1) {n : ℕ} (hn : 2 < n) :
+lemma norm_piPrime_pow_div_le {n : ℕ} (hn : 2 < n) :
     ‖ιₚ (piPrime d p) ^ n / primeNorm d p‖ ≤ ‖ιₚ (piPrime d p)‖ := by
-  have hp0 : (p : ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = 2 + (k + 1) := ⟨n - 3, by omega⟩
-  have h_eq : ‖ιₚ (piPrime d p) ^ (2 + (k + 1)) / primeNorm d p‖ =
-      ‖ιₚ (piPrime d p)‖ ^ (k + 1) := by
-    rcases ramified_or_inert hp with ⟨hd, hq⟩ | ⟨hpd_ne, -, hq⟩
-    · -- Here `π_p ^ 2 = -p`.
-      simp [hq, pow_add, piPrime_sq_of_ramified hd, mul_right_comm _ _ (p : ℝ),
-        (Fact.out : p.Prime).ne_zero]
-    · simp [hq, piPrime, hpd_ne, pow_add, hp0]
-  rw [h_eq]
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = (k + 1) + 2 := ⟨n - 3, by omega⟩
+  have hπ : ‖ιₚ (piPrime d p)‖ ≠ 0 := by simp [piPrime_ne_zero]
+  rw [norm_div, norm_pow, norm_primeNorm hp, pow_add, mul_div_cancel_right₀ _ (pow_ne_zero 2 hπ)]
   exact pow_le_of_le_one (norm_nonneg _) (norm_piPrime_lt_one d).le k.succ_ne_zero
 
 end Numbers
@@ -539,11 +534,8 @@ lemma CMLattice.norm_coeff_exponentSeries_eq_one {p : ℕ} [Fact p.Prime] {d : �
   have h_deriv : coeff (p - 1) (taylorVia ιₚ C.translatedX) =
       p * coeff (p + 1) C.negLogTheta * (p + 1 : ℕ) := by
     obtain ⟨k, rfl⟩ : ∃ k, p = k + 2 := Nat.exists_eq_add_of_le' (Fact.out : p.Prime).two_le
-    have h_coeff := congrArg (coeff (k + 1)) C.derivative_derivative_negLogTheta
-    rw [map_add, coeff_succ_C, zero_add, coeff_derivative, coeff_derivative] at h_coeff
-    simp only [Nat.add_one_sub_one, ← h_coeff]
-    push_cast
-    ring
+    simpa only [Nat.add_one_sub_one, mul_comm, mul_left_comm, mul_assoc] using
+      C.coeff_succ_taylorVia_translatedX k
   have h_unit : ‖((p + 1 : ℕ) : ℂ_[p])‖ = 1 :=
     (Nat.coprime_self_add_right.2 (Nat.coprime_one_right p)).norm_natCast_eq_one ℂ_[p]
   calc ‖coeff (p + 1) (C.exponentSeries ϖ)‖
@@ -595,7 +587,6 @@ lemma CMLattice.exists_eq_exponentSeries_dvd_sub_tsum_of_inert {ϖ : ℂ_[p]} {Y
         Ξ - ∑' x : {e : ℕ | Odd e} × ℕ, l • (X ^ p ^ (x.1 : ℕ) * X) ^ p ^ x.2 ∧
       IsUnit l := by
   have hp : chiK d p ≠ 1 := by simp [h_inert]
-  have hp_ne_two : p ≠ 2 := ne_two_of_chiK_ne_one hp
   have hpd_ne : p ≠ d := fun hd ↦ by simp [chiK_eq_zero_of_ramified hd] at h_inert
   have hp_two_le : 2 ≤ p := (Fact.out : p.Prime).two_le
   have h_degree : leastFlatDegree d p = p + 1 := ite_eq_right hpd_ne
@@ -611,10 +602,10 @@ lemma CMLattice.exists_eq_exponentSeries_dvd_sub_tsum_of_inert {ϖ : ℂ_[p]} {Y
   have h_dvd : PowerSeries.C (piPrimeInt d) ∣ Ξ - l • P :=
     dvd_sub_smul_of_dvd_sub hΞ_congr hY_pow_congr
   refine ⟨Ξ, l, hΞ, ?_, ?_⟩
-  · rwa [(hasSum_primePowerSeries_odd_mul_even hp_ne_two l).tsum_eq]
+  · rwa [(hasSum_primePowerSeries_odd_mul_even hp_two_le l).tsum_eq]
   · -- The number `λ` is congruent to the coefficient of `z ^ (p + 1)` in `Ξ`.
     have h_coeff : coeff (p + 1) P = 1 := by
-      simpa using coeff_primePowerSeries_odd_mul_even (R := valRingCp p) hp_ne_two odd_one 0
+      simpa using coeff_primePowerSeries_odd_mul_even (R := valRingCp p) hp_two_le odd_one 0
     have h_unit : IsUnit (coeff (p + 1) Ξ) := by
       rw [isUnit_integer_iff_norm_eq_one, ← coeff_seriesToCp, hΞ]
       exact C.norm_coeff_exponentSeries_eq_one h_inert (ne_zero_of_norm_eq_rpow hϖ)
@@ -639,13 +630,12 @@ lemma CMLattice.exists_exponentSeries_tsum_of_ramified {ϖ : ℂ_[p]} {Y : (valR
       PowerSeries.C (piPrimeInt d) ∣ Ξ - ∑' x : ↥(Set.univ : Set ℕ) × ℕ,
         (if (x.1 : ℕ) = 0 then if x.2 = 0 then l * half else l else 2 * l) •
           (X ^ p ^ (x.1 : ℕ) * X) ^ p ^ x.2 := by
-  obtain ⟨hp, hq⟩ := not_split_and_primeNorm_of_ramified hd
-  have hp_ne_two : p ≠ 2 := ne_two_of_chiK_ne_one hp
+  have hp_two_le : 2 ≤ p := (Fact.out : p.Prime).two_le
   set P : (valRingCp p)⟦X⟧ := primePowerSeries (valRingCp p) p Set.univ
   have hY_sq_congr : PowerSeries.C (piPrimeInt d) ∣ Y ^ 2 - P ^ 2 :=
-    C_dvd_sq_sub_primePowerSeries_univ_sq hY hq
+    C_dvd_sq_sub_primePowerSeries_univ_sq hY (not_split_and_primeNorm_of_ramified hd).2
   have h_coeff : coeff 2 (P ^ 2) = 1 := by
-    simpa using coeff_primePowerSeries_univ_sq (R := valRingCp p) hp_ne_two 0 0
+    simpa using coeff_primePowerSeries_univ_sq (R := valRingCp p) hp_two_le 0 0
   have hY_two : piPrimeInt d ∣ 1 - coeff 2 (Y ^ 2) := by
     rw [dvd_sub_comm, ← h_coeff, ← map_sub]
     exact (C_dvd_iff_dvd_coeff _ _).1 hY_sq_congr 2
@@ -654,7 +644,7 @@ lemma CMLattice.exists_exponentSeries_tsum_of_ramified {ϖ : ℂ_[p]} {Y : (valR
       PowerSeries.C (piPrimeInt d) ∣ Ξ - l • (Y ^ 2 - half • X ^ 2) :=
     C.exists_seriesToCp_eq_exponentSeries_of_ramified hd hϖ hTY hY_two h_half
   refine ⟨Ξ, l, hΞ, ?_⟩
-  rw [(hasSum_primePowerSeries_univ_sq_sub hp_ne_two h_half l).tsum_eq]
+  rw [(hasSum_primePowerSeries_univ_sq_sub hp_two_le h_half l).tsum_eq]
   exact dvd_sub_smul_of_dvd_sub hΞ_congr (by rwa [sub_sub_sub_cancel_right])
 
 /-- Let `d ≡ 7` mod `8` be a prime, `C` a lattice with complex multiplication by the ring of

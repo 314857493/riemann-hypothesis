@@ -617,26 +617,30 @@ def Isotypic : Type :=
 variable {V κ} {S : Finset (FinPlace E)} {a : V.forms κ →ₗ[ℂ] V.forms κ} {f : V.forms κ}
   {v w : FinPlace E} {t : ℕ → ℂ} (x : Isotypic V κ)
 
+namespace Isotypic
+
 /-- An isotypic space `x` is cut out by some system `t` of Hecke eigenvalues: a form lies in `x`
 exactly when it lies in `eigenformsAt V κ w (t w)` at all but finitely many places `w`. -/
-lemma Isotypic.exists_heckeEigenvalues :
+lemma exists_heckeEigenvalues :
     ∃ t : FinPlace E → ℕ → ℂ, ∀ f : V.forms κ,
       f ∈ x.val ↔ ∀ᶠ w : FinPlace E in cofinite, f ∈ eigenformsAt V κ w (t w) :=
   x.prop
 
 /-- A chosen system of Hecke eigenvalues, one sequence for each finite place, whose isotypic
 space is x (`Isotypic.exists_heckeEigenvalues`). -/
-abbrev Isotypic.heckeEigenvalues : FinPlace E → ℕ → ℂ := x.exists_heckeEigenvalues.choose
+abbrev heckeEigenvalues : FinPlace E → ℕ → ℂ := x.exists_heckeEigenvalues.choose
 
 /-- The Hecke polynomial `heckePoly w.q (card n)` of the chosen eigenvalues of the isotypic space x
 at w. -/
-abbrev Isotypic.heckePolyAt (w : FinPlace E) : Polynomial ℂ :=
+abbrev heckePolyAt (w : FinPlace E) : Polynomial ℂ :=
   heckePoly w.q (card n) (x.heckeEigenvalues w)
 
 /-- A chosen representation `Gal(Ω/E) → GL_n(ℚ̄_ℓ)` attached to the Hecke polynomials of the
 isotypic space x; arbitrary if none exists. -/
-def Isotypic.galRep [Algebra E Ω] : Gal(Ω/E) →* GL n (PadicAlgCl ℓ) :=
+def galRep [Algebra E Ω] : Gal(Ω/E) →* GL n (PadicAlgCl ℓ) :=
   Classical.epsilon (Attached (n := n) x.heckePolyAt)
+
+end Isotypic
 
 end
 
@@ -743,11 +747,13 @@ lemma exists_isotypic_of_isSphericalOff {P : FinPlace E → Polynomial ℂ}
 
 /-! ### Independence and the attached Galois representation -/
 
+namespace Isotypic
+
 /-- Let `s` be a set of isotypic subspaces of `V.forms κ`, where an isotypic subspace is one given
 by a system of Hecke eigenvalues at all finite places: it consists of the forms that are eigenforms
 with those eigenvalues at all but finitely many places. Then these subspaces are independent, so
 their sum is direct. -/
-lemma Isotypic.iSupIndep_val {s : Set (Isotypic V κ)} : iSupIndep fun x : s ↦ x.val.val := by
+lemma iSupIndep_val {s : Set (Isotypic V κ)} : iSupIndep fun x : s ↦ x.val.val := by
   -- Let a finite sum of forms `φ x ∈ x` vanish. At almost all places every `φ x` is an eigenform
   -- with the eigenvalues chosen for `x`. The joint eigenspaces of the Hecke operators at these
   -- places are independent, and the eigenvalues at these places determine `x`.
@@ -786,7 +792,7 @@ lemma Isotypic.iSupIndep_val {s : Set (Isotypic V κ)} : iSupIndep fun x : s ↦
 
 /-- If some representation is attached to the Hecke polynomials of the isotypic space `x`, then
 the chosen `x.galRep` is attached to them. -/
-lemma Isotypic.attached_galRep_of_exists [Algebra E Ω]
+lemma attached_galRep_of_exists [Algebra E Ω]
     (h_exists : ∃ r : GalRep ℓ E n, Attached x.heckePolyAt r) :
     Attached x.heckePolyAt x.galRep :=
   Classical.epsilon_spec h_exists
@@ -794,7 +800,7 @@ lemma Isotypic.attached_galRep_of_exists [Algebra E Ω]
 /-- If the isotypic space `x` on the standard definite space `V` holds a form `f ≠ 0`, then some
 Galois representation is attached to the Hecke polynomials of `x`. Here `Ω` is the algebraic
 closure of `ℚ`, an `E`-algebra, and a representation is a homomorphism `Gal(Ω/E) → GL_n(ℚ̄_ℓ)`. -/
-lemma Isotypic.exists_attached [Algebra E Ω] [Nonempty n] [V.IsStd] [WeilData E] (hf : f ∈ x.val)
+lemma exists_attached [Algebra E Ω] [Nonempty n] [V.IsStd] [WeilData E] (hf : f ∈ x.val)
     (hf_ne : f ≠ 0) : ∃ r : GalRep ℓ E n, Attached x.heckePolyAt r := by
   -- `V` is the standard space and `f` an eigenform on it, so `sphericalCompat_std` gives an
   -- attached representation; its existence clause does not depend on the place, so any place
@@ -804,9 +810,11 @@ lemma Isotypic.exists_attached [Algebra E Ω] [Nonempty n] [V.IsStd] [WeilData E
 
 /-- If the isotypic space `x` on the standard definite space `V` holds a form `f ≠ 0`, then
 `x.galRep` is attached to its Hecke polynomials. -/
-lemma Isotypic.attached_galRep [Algebra E Ω] [Nonempty n] [V.IsStd] [WeilData E] (hf : f ∈ x.val)
+lemma attached_galRep [Algebra E Ω] [Nonempty n] [V.IsStd] [WeilData E] (hf : f ∈ x.val)
     (hf_ne : f ≠ 0) : Attached x.heckePolyAt x.galRep :=
-  attached_galRep_of_exists (Isotypic.exists_attached hf hf_ne)
+  attached_galRep_of_exists (exists_attached hf hf_ne)
+
+end Isotypic
 
 end New.Patching
 

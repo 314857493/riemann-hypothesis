@@ -254,14 +254,18 @@ end Kernels
 
 variable [DecidableEq I]
 
+namespace IsBesselFunction
+
+variable {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
+
 /-- Let `l = 2λ` satisfy `l.HasLargeGap A` (gap `500 r³ + A`), with coefficient `c_λ` on `G₁` and
 formal degree `deg`. Let `rep` be a unitary representation of `U(κ)` on `ℂ^I`. Let `F` be a Bessel
 function for `rep`, integrable over `𝖴 ∖ G₁` (`besselQuotMeasure`) and fixed by convolution with
 `deg · c_λ`. The squared norm in `L²(G₁)` of the matrix coefficient `g ↦ ∫ ⟪F y, F (y g)⟫` is
 `‖F‖₂ ^ 4 / deg`, as this coefficient is `c_λ` times `‖F‖₂ ^ 2`. The integral in `y` and the norm
 `‖F‖₂` are taken over `𝖴 ∖ G₁`. -/
-theorem IsBesselFunction.lintegral_enorm_sq_integral_inner_translate
-    {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {l : HCParam ε} {A : ℕ}
+theorem lintegral_enorm_sq_integral_inner_translate
+    {l : HCParam ε} {A : ℕ}
     (h_gap : l.HasLargeGap A) {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBesselFunction rep F)
     (F_int : Integrable F besselQuotMeasure)
     (F_conv : convolve F (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F) :
@@ -293,8 +297,8 @@ theorem IsBesselFunction.lintegral_enorm_sq_integral_inner_translate
 /-- Let `F` be a Bessel function on `G₁` for the unitary representation `rep` of `U(κ)`: bounded,
 measurable, and transforming on the left by a character under `besselU` and by `rep` under `U(κ)`.
 Its convolution with an integrable kernel `k` on `G₁` is again a Bessel function for `rep`. -/
-lemma IsBesselFunction.convolve_of_integrable
-    {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {F : 𝔰.G₁ → EuclideanSpace ℂ I}
+lemma convolve_of_integrable
+    {F : 𝔰.G₁ → EuclideanSpace ℂ I}
     (hF : IsBesselFunction rep F) {k : 𝔰.G₁ → ℂ} (k_int : Integrable k) :
     IsBesselFunction rep (convolve F k) := by
   -- Left translations commute with the convolution, and so does each scalar or linear map.
@@ -313,8 +317,8 @@ the words `w` in the matrix units, which are again Bessel functions for `rep`. T
 `s = |w| ≤ 2 n ^ 2` and `φ` integrable on `G₁`. Then the function `g ↦ ∫ φ y • V w (g y)` has
 squared norm at most `B ^ (2 s) ‖F‖₂ ^ 2 ‖φ‖₂ ^ 2 / deg` in `L²(𝖴 ∖ G₁)`, with `‖F‖₂` taken over
 `𝖴 ∖ G₁`. -/
-theorem IsBesselFunction.hasSchurBound_of_convolve_eq
-    {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {l : HCParam ε} {A L : ℕ}
+theorem hasSchurBound_of_convolve_eq
+    {l : HCParam ε} {A L : ℕ}
     (h_gap : l.HasLargeGap A) (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L)
     {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBesselFunction rep F)
     (F_int : Integrable F besselQuotMeasure) (B : ℝ)
@@ -345,5 +349,7 @@ theorem IsBesselFunction.hasSchurBound_of_convolve_eq
           (isIdempotentKernel_dsCoeffInFrame h_gap) (by simp [HCParam.dsCoeffInFrame]) F_conv
           (isBoundedMeasurable_formalDegree_mul_dsCoeffInFrame h_gap) idem_conv φ_int
       _ ≤ _ := by grw [norm_le]
+
+end IsBesselFunction
 
 end New

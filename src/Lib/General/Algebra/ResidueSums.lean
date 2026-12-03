@@ -43,12 +43,13 @@ lemma eval_derivative_nodal [CommRing R] (x : ι → R) (i : ι) :
     (derivative (nodal univ x)).eval (x i) = ∏ j ∈ univ.erase i, (x i - x j) := by
   rw [eval_nodal_derivative_eval_node_eq (mem_univ i), eval_nodal]
 
-variable [Field K] {x : ι → K} {F : K[X]}
+variable [Field K] {x : ι → K} {F : K[X]} (hx : Function.Injective x)
+include hx
 
 /-- Let `p = nodal univ x` be the monic polynomial with the distinct roots `x i` and let `F` be
 monic of smaller degree. The residues `F (x i) / p' (x i)` of `F / p` add up to `1` if
 `deg F + 1 = deg p` and to `0` otherwise. -/
-theorem sum_eval_div_eval_derivative_nodal (hx : Function.Injective x) (hF : F.Monic)
+theorem sum_eval_div_eval_derivative_nodal (hF : F.Monic)
     (h_degree : F.natDegree < Fintype.card ι) :
     ∑ i : ι, F.eval (x i) / (derivative (nodal univ x)).eval (x i) =
       if F.natDegree + 1 = Fintype.card ι then 1 else 0 := by
@@ -62,7 +63,7 @@ theorem sum_eval_div_eval_derivative_nodal (hx : Function.Injective x) (hF : F.M
 /-- Let `p = nodal univ x` have the distinct roots `x i`, let `deg F < deg p` and let `c` not be a
 root. The residues of `F / ((t - c) p)` at the roots of `p` add up to minus the residue
 `F (c) / p (c)` at the only other pole. -/
-theorem sum_eval_div_sub_mul_eval_derivative_nodal (hx : Function.Injective x) {c : K}
+theorem sum_eval_div_sub_mul_eval_derivative_nodal {c : K}
     (hc : ∀ i : ι, c ≠ x i) (h_degree : F.natDegree < Fintype.card ι) :
     ∑ i : ι, F.eval (x i) / ((x i - c) * (derivative (nodal univ x)).eval (x i)) =
       -(F.eval c / (nodal univ x).eval c) := by

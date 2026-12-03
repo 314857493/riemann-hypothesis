@@ -146,11 +146,15 @@ end
 
 variable {E n n' : Type} [Field E] [CMType E] [Fintype n]
   [DecidableEq n] [Fintype n'] [DecidableEq n'] {κ : InfinitePlace E → ℕ → ℕ}
-  {eb e ea : InfinitePlace E → ℤ} {K : Subgroup (Gf E n)} {S : Type*} [AddCommGroup S] [Module ℂ S]
+  {eb e ea : InfinitePlace E → ℤ}
+
+namespace Kernel
+
+variable {K : Subgroup (Gf E n)} {S : Type*} [AddCommGroup S] [Module ℂ S]
   (k : Kernel n n' κ e ea K S)
 
 @[local simp]
-lemma Kernel.omega_omega (p q : Gf E n × Gf E n') (Φ : S) : k.ω p (k.ω q Φ) = k.ω (p * q) Φ := by
+lemma omega_omega (p q : Gf E n × Gf E n') (Φ : S) : k.ω p (k.ω q Φ) = k.ω (p * q) Φ := by
   simp
 
 /-- Let `k` be an abstract theta kernel (`New.Kernel`) over a CM field `E`, with a representation
@@ -160,7 +164,7 @@ weight `(κ, e)` and `h ∈ G'_f`, the integrand `g ↦ jetMap(ω(g, h)Φ)(φ(g)
 `New.smoothInvariants stdRatPoints`. In words, it is left invariant under the rational points
 `U_n(E)`, and its stabiliser under right translation is open. -/
 @[simp]
-lemma Kernel.integrand_mem_smoothInvariants (Φ : S) (φ : AlgForm n κ e) (h : Gf E n') :
+lemma integrand_mem_smoothInvariants (Φ : S) (φ : AlgForm n κ e) (h : Gf E n') :
     (fun g : Gf E n ↦ k.jetMap (k.ω (g, h) Φ) (φ.val g)) ∈ smoothInvariants stdRatPoints := by
   -- Left invariance follows from `equivariant` at `(γ, 1)`; openness from intersecting stabilisers.
   refine ⟨?_, (rightStabilizer φ.val ⊓
@@ -177,7 +181,7 @@ variable [IsLevel K]
 /-- The theta lift with datum Φ. An algebraic form φ of weight (κ, e) goes to the algebraic form
 h ↦ ∫ jetMap(ω(g,h)Φ)(φ(g)) dg of weight (κ, ea). The integral is over Γ\G_f, Γ the rational
 points, for the Haar measure with vol K = 1 (`New.classIntegral`). -/
-def Kernel.lift : S →ₗ[ℂ] AlgForm n κ e →ₗ[ℂ] AlgForm n' κ ea := by
+def lift : S →ₗ[ℂ] AlgForm n κ e →ₗ[ℂ] AlgForm n' κ ea := by
   refine LinearMap.mk₂ ℂ
     (fun Φ φ ↦
       ⟨fun h ↦ classIntegral stdRatPoints K fun g ↦ k.jetMap (k.ω (g, h) Φ) (φ.val g), ?_,
@@ -202,13 +206,15 @@ def Kernel.lift : S →ₗ[ℂ] AlgForm n κ e →ₗ[ℂ] AlgForm n' κ ea := b
 
 /-- Equivariance of the theta lift: the lift with datum ω(a,b)Φ of the right translate of φ by a
 is the right translate by b of the lift of φ with datum Φ. -/
-lemma Kernel.lift_equivariant (a : Gf E n) (b : Gf E n') (Φ : S) (φ : AlgForm n κ e) :
+lemma lift_equivariant (a : Gf E n) (b : Gf E n') (Φ : S) (φ : AlgForm n κ e) :
     k.lift (k.ω (a, b) Φ) (algFormRep κ e a φ) = algFormRep κ ea b (k.lift Φ φ) := by
   -- The integral over `g` is invariant under the right translation `g ↦ g * a`.
   ext h : 2
   have h_shift (g : Gf E n) : k.jetMap (k.ω (g, h) (k.ω (a, b) Φ))
       ((algFormRep κ e a φ).val g) = k.jetMap (k.ω (g * a, h * b) Φ) (φ.val (g * a)) := by simp
   exact classIntegral_map_mul_right (.id _) a (k.integrand_mem_smoothInvariants Φ φ (h * b)) h_shift
+
+end Kernel
 
 lemma coe_map_conj_inv_eq_transpose (u : USign (1 : n → ℤˣ)) :
     (u.val⁻¹.map (starRingEnd ℂ)).val = uᵀ := by
@@ -227,22 +233,26 @@ lemma dotProduct_schurJet_mulVec (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n
     A ⬝ᵥ schurJet κ F *ᵥ ξ = jetPairing (schurCoeffPoly A ξ) F := by
   simp [schurCoeffPoly, schurJet, dotProduct, mulVec, C_mul', mul_comm]
 
+section LiftWeight
+
+variable (hκ : IsLiftWeight n n' κ eb e)
+include hκ
+
 omit [DecidableEq n'] in
 /-- Assume `IsLiftWeight n n' κ eb e`, i.e. the weight `(κ, e)` of rank `n` goes up to rank `n'`
 along `eb`. Then applying a ring homomorphism `φ` to an entry of the Schur jet matrix of a power
 series `F` gives the same entry of the Schur jet matrix of the power series obtained by applying `φ`
 to the coefficients of `F`. -/
-lemma map_schurJet (hκ : IsLiftWeight n n' κ eb e) {R S : Type} [CommRing R] [CommRing S]
-    (i' : WeylIndex n' κ) (i : WeylIndex n κ) (φ : R →+* S)
-    (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
+lemma map_schurJet {R S : Type} [CommRing R] [CommRing S] (i' : WeylIndex n' κ) (i : WeylIndex n κ)
+    (φ : R →+* S) (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
     φ (schurJet κ F i' i) = schurJet κ (F.map φ) i' i := by
   simp [schurJet, map_jetPairing, map_schur hκ.1]
 
 omit [DecidableEq n'] in
 /-- Under `IsLiftWeight n n' κ eb e`, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ, for
 the matrices z_τ with entries z(τ, b, c). -/
-lemma eval_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) (z : InfinitePlace E × n' × n → ℂ)
-    (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) :
+lemma eval_schurCoeffPoly (z : InfinitePlace E × n' × n → ℂ) (A : WeylIndex n' κ → ℂ)
+    (ξ : WeylIndex n κ → ℂ) :
     eval z (schurCoeffPoly A ξ) =
       A ⬝ᵥ schur κ (fun τ : InfinitePlace E ↦ of fun (b : n') (c : n) ↦ z ⟨τ, b, c⟩) *ᵥ ξ := by
   simp [schurCoeffPoly, dotProduct, mulVec, map_schur hκ.1]
@@ -254,9 +264,8 @@ U(n) and `y` of U(n') (signs `1`), the real Weil representation `realPairWeil ea
 `schurCoeffPoly A ξ = Aᵀ S_κ(z) ξ` to `schurCoeffPoly (A ᵥ* conjWeylMatrix κ ea y⁻¹) (conjWeylRep κ
 e x ξ)`. That is, `y⁻¹` acts on the covector `A` and `x` acts on the vector `ξ` by the conjugate
 Weyl representations of weights `(κ, ea)` and `(κ, e)`. -/
-lemma realPairWeil_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) {ea : InfinitePlace E → ℤ}
-    (x : GInf E (1 : n → ℤˣ)) (y : GInf E (1 : n' → ℤˣ)) (A : WeylIndex n' κ → ℂ)
-    (ξ : WeylIndex n κ → ℂ) :
+lemma realPairWeil_schurCoeffPoly {ea : InfinitePlace E → ℤ} (x : GInf E (1 : n → ℤˣ))
+    (y : GInf E (1 : n' → ℤˣ)) (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) :
     realPairWeil (s := 1) (s' := 1) ea eb (x, y) (schurCoeffPoly A ξ) =
       schurCoeffPoly (A ᵥ* conjWeylMatrix κ ea y⁻¹) (conjWeylRep κ e x ξ) := by
   -- By `realPairWeil_polyVector`, `(x⁻¹, y)` substitutes `yᵀ z xᵀ` for `z`, times powers of `det x`
@@ -290,6 +299,8 @@ lemma realPairWeil_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) {ea : Infini
     DiscreteSeries.principalMinor_of_forall_not]
   -- Both sides are now the same multiple of `Aᵀ S_κ(yᵀ w xᵀ) ξ`.
   simp [h_entry, vecMul_smul, field, ← schur_mul_left h_fits]
+
+end LiftWeight
 
 variable [WeilData E]
 

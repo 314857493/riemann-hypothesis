@@ -380,7 +380,7 @@ theorem IsFillingData.massIntegral_mul_le_of_relIndex_eq (h : S.IsFillingData T 
   set K : Subgroup (U (S.latticeMiddle (LocProd T)).splitGram) :=
     unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram with hK
   -- With `B = b ^ 9` the non-units have volume at most `B⁻¹`; the gain is `B ^ t`, `6 k ≤ 9 t`.
-  set B : ℝ≥0∞ := ENNReal.ofReal (S.b ^ 9) with hB
+  set B : ℝ≥0∞ := ENNReal.ofReal (S.b ^ 9)
   obtain ⟨hB_two, h_vol⟩ : 2 ≤ B ∧ volume (P.integers \ P.intUnits : Set (LocProd T)) ≤ B⁻¹ :=
     S.volume_integers_diff_intUnits_le hT
   have hb : 1 ≤ S.b := S.one_le_b

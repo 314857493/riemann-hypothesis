@@ -21,7 +21,8 @@ covered by `v(B)` for a product `B` of consecutive integers.
 Notions from other files:
 * `New.Data P`: the data over the parameters `P = (q₀, d)`, with the size parameters `b`, `x`, `x₁`,
   `k`, the exponent `s` and the group `D.Φ` of infinite places of the field `E`.
-* `l₀ = New.l₀ D.towerExp`: the least power of `3` above `27 s`, where `2 ^ s = m ^ 22`.
+* `l₀ = TauCeti.OneSidedBound.l₀ D.towerExp`: the least power of `3` above `27 s`, where
+  `2 ^ s = m ^ 22`.
 * `D.bPlaces`, `D.weight`: the set of `b`-places and the weight `κ` of a place, equal to `b` at the
   `b`-places and to `a / x₁` elsewhere, where `a = x b`.
 * `D.placeOfInt ν`: the place named by the integer `ν`; the partner of `τ` at the exponent `e` is
@@ -53,6 +54,8 @@ Legendre's formula for `v(n!)` is classical.
 @[expose] public section
 
 open Finset Real Nat New.Parameters
+
+open TauCeti.OneSidedBound (l₀ towerDeg)
 
 namespace New.Data
 
@@ -129,49 +132,46 @@ structure IsNearPair (D : Data P) (p : ℕ) (τ : D.Φ) (e : ℕ) : Prop where
   end_mem : P.partner D.towerExp p e τ ∈ D.bPlaces
 
 
+namespace IsNearPair
+
+variable {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ}
+
 /-- For `p = d` there are no near pairs, as all `b`-places have the same class modulo `q₀`. -/
-lemma IsNearPair.ne_d {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) : p ≠ P.d :=
+lemma ne_d (h : D.IsNearPair p τ e) : p ≠ P.d :=
   D.ne_d_of_placeClass_eq
     ((D.placeClass_of_mem_bPlaces _ h.end_mem).trans
       (D.placeClass_of_mem_bPlaces _ h.start_mem).symm)
 
 /-- Near pairs occur only at inert primes, and their exponents are odd, as there are none for
 `p = d`. -/
-lemma IsNearPair.inert_and_odd {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) :
-    chiK P.d p = -1 ∧ Odd e := by
+lemma inert_and_odd (h : D.IsNearPair p τ e) : chiK P.d p = -1 ∧ Odd e := by
   obtain ⟨-, h_mem⟩ := mem_positivePartnerExponents.1 h.exponent_mem
   exact (mem_partnerExponents.1 h_mem).resolve_left h.ne_d
 
 /-- The prime `p` of a near pair is inert in the quadratic extension. -/
-lemma IsNearPair.inert {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) :
-    chiK P.d p = -1 := h.inert_and_odd.1
+lemma inert (h : D.IsNearPair p τ e) : chiK P.d p = -1 := h.inert_and_odd.1
 
 /-- The prime of a near pair does not split in the quadratic extension. -/
-lemma IsNearPair.nonsplit {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) :
-    chiK P.d p ≠ 1 := by norm_num [h.inert]
+lemma nonsplit (h : D.IsNearPair p τ e) : chiK P.d p ≠ 1 := by norm_num [h.inert]
 
 /-- The exponent `e` of any near pair `(τ, e)` is an odd integer. -/
-lemma IsNearPair.odd {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) : Odd e :=
-  h.inert_and_odd.2
+lemma odd (h : D.IsNearPair p τ e) : Odd e := h.inert_and_odd.2
 
 /-- The exponent `e` of any near pair `(τ, e)` is strictly positive. -/
-lemma IsNearPair.pos {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) : 0 < e :=
-  h.odd.pos
+lemma pos (h : D.IsNearPair p τ e) : 0 < e := h.odd.pos
 
 /-- The end `-p ^ e τ` of a near pair `(τ, e)` is `(-p) ^ e τ`, as `e` is odd. -/
-lemma IsNearPair.partner_eq {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) :
+lemma partner_eq (h : D.IsNearPair p τ e) :
     P.partner D.towerExp p e τ = D.placeOfInt (-p) ^ e * τ := by
   rw [partner, ← h.odd.neg_pow, placeOfInt_pow]
 
 /-- The end of a near pair, written as `(-p) ^ e τ`, is a `b`-place. -/
-lemma IsNearPair.pow_mul_mem {D : Data P} {p : ℕ} {τ : D.Φ} {e : ℕ} (h : D.IsNearPair p τ e) :
-    D.placeOfInt (-p) ^ e * τ ∈ D.bPlaces := by
+lemma pow_mul_mem (h : D.IsNearPair p τ e) : D.placeOfInt (-p) ^ e * τ ∈ D.bPlaces := by
   simpa only [h.partner_eq] using h.end_mem
 
 /-- For a prime `p ≤ D.k`, near pairs `(τ, e)`, `(τ, e')` with the same start have the same
 exponent. -/
-lemma IsNearPair.exponent_unique {D : Data P} {p : ℕ} {τ : D.Φ} {e e' : ℕ} (hp : p.Prime)
-    (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
+lemma exponent_unique {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
     (h' : D.IsNearPair p τ e') : e = e' := by
   by_contra hne
   wlog hlt : e < e' generalizing e e' with h_symm
@@ -181,9 +181,8 @@ lemma IsNearPair.exponent_unique {D : Data P} {p : ℕ} {τ : D.Φ} {e e' : ℕ}
     (by linarith [h'.two_mul_lt]) h.start_mem h.pow_mul_mem h'.pow_mul_mem
 
 /-- For a prime `p ≤ k = D.k`, two near pairs `(τ, e)`, `(τ', e')` with the same end are equal. -/
-lemma IsNearPair.eq_and_eq_of_partner_eq {D : Data P} {p : ℕ} {τ τ' : D.Φ} {e e' : ℕ} (hp : p.Prime)
-    (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
-    (h' : D.IsNearPair p τ' e')
+lemma eq_and_eq_of_partner_eq {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k)
+    (h : D.IsNearPair p τ e) (h' : D.IsNearPair p τ' e')
     (h_end : P.partner D.towerExp p e τ = P.partner D.towerExp p e' τ') : τ = τ' ∧ e = e' := by
   suffices he : e = e' by
     subst he
@@ -200,8 +199,7 @@ lemma IsNearPair.eq_and_eq_of_partner_eq {D : Data P} {p : ℕ} {τ τ' : D.Φ} 
 
 /-- For a prime `p ≤ D.k`, the end `-p ^ e τ` of a near pair `(τ, e)` is not the start `τ'`
 of a near pair `(τ', e')`. -/
-lemma IsNearPair.end_ne_start {D : Data P} {p : ℕ} {τ τ' : D.Φ} {e e' : ℕ} (hp : p.Prime)
-    (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
+lemma end_ne_start {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
     (h' : D.IsNearPair p τ' e') : P.partner D.towerExp p e τ ≠ τ' := by
   -- Otherwise `τ`, `-p ^ e τ`, `p ^ (e + e') τ` are `b`-places; note that `e, e'` are odd.
   rintro rfl
@@ -210,6 +208,8 @@ lemma IsNearPair.end_ne_start {D : Data P} {p : ℕ} {τ τ' : D.Φ} {e e' : ℕ
   exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ e (e' + e) h.pos
     (lt_add_of_pos_left e h'.pos) (by linarith [h.two_mul_lt, h'.two_mul_lt]) h.start_mem
       h.pow_mul_mem h_end
+
+end IsNearPair
 
 end New.Data
 
@@ -249,6 +249,7 @@ noncomputable def lossFactorCount (D : Data P) : ℕ := ⌈6 * D.b / D.k⌉₊
 noncomputable def lossProduct (D : Data P) (l : ℕ) : ℕ :=
   (l - D.lossFactorCount + 1).ascFactorial D.lossFactorCount
 
+/-- The loss product `D.lossProduct l` is strictly nonzero. -/
 lemma lossProduct_ne_zero (D : Data P) (l : ℕ) : D.lossProduct l ≠ 0 := (ascFactorial_pos _ _).ne'
 
 /-- `v(n♯!) ≤ v(B)` for the `p`-adic valuation `v = padicValNat p`, as the product
@@ -326,6 +327,7 @@ inert, all `e ≥ 1` if `p = d`); `κ` is the weight of a place. -/
 noncomputable def partnerMinSum (D : Data P) (p : ℕ) (τ : D.Φ) : ℝ :=
   ∑' e : ℕ, D.partnerMinTerm p τ e
 
+/-- Each partner minimum term `D.partnerMinTerm p τ e` is nonnegative. -/
 lemma partnerMinTerm_nonneg (D : Data P) (p : ℕ) (τ : D.Φ) (e : ℕ) :
     0 ≤ D.partnerMinTerm p τ e := by
   unfold partnerMinTerm
@@ -340,6 +342,7 @@ lemma partnerMinTerm_le_div (D : Data P) (p : ℕ) (τ : D.Φ) (e : ℕ) :
   · exact min_le_left _ _
   · positivity
 
+/-- The partner minimum series sum `D.partnerMinSum p τ` is nonnegative. -/
 lemma partnerMinSum_nonneg (D : Data P) {p : ℕ} (τ : D.Φ) : 0 ≤ D.partnerMinSum p τ :=
   tsum_nonneg (D.partnerMinTerm_nonneg p τ)
 
@@ -372,6 +375,7 @@ lemma weight_of_notMem (D : Data P) {τ : D.Φ} (hτ : τ ∉ D.bPlaces) :
 lemma weight_of_mem (D : Data P) {τ : D.Φ} (hτ : τ ∈ D.bPlaces) : (D.weight τ : ℝ) = D.b := by
   rw [cast_weight, ite_eq_left hτ, cast_a, mul_div_cancel_left₀ _ (exp_ne_zero D.logX : D.x ≠ 0)]
 
+/-- For `b`-places `τ`, the parameter `b` is bounded by `D.weight τ`. -/
 lemma b_le_weight (D : Data P) {τ : D.Φ} (hτ : τ ∈ D.bPlaces) : D.b ≤ D.weight τ :=
   (D.weight_of_mem hτ).ge
 
@@ -400,7 +404,7 @@ lemma tsum_partnerMinTerm_add_le (D : Data P) {p : ℕ} [hp : Fact p.Prime] (τ 
     ∑' e : ℕ, D.partnerMinTerm p τ (e + n) ≤ 2 * D.b / (D.k * p) := by
   have hp2 : (2 : ℝ) ≤ p := mod_cast hp.out.two_le
   have hk_pos : (0 : ℝ) < D.k := mod_cast D.k_pos
-  have h_towerExp_lt : D.towerExp < n := by linarith [mul_lt_l₀ D.towerExp]
+  have h_towerExp_lt : D.towerExp < n := by linarith [TauCeti.OneSidedBound.lt_l₀ D.towerExp]
   obtain ⟨n', rfl⟩ : ∃ n' : ℕ, n = n' + 1 := exists_eq_succ_of_ne_zero h_towerExp_lt.ne_bot
   have hk_le : (D.k : ℝ) ≤ p ^ n' :=
     calc (D.k : ℝ) ≤ 2 ^ D.towerExp := D.le_of_hasLogBound
@@ -437,7 +441,7 @@ lemma partnerMinSum_le (D : Data P) {p : ℕ} [Fact p.Prime] {τ : D.Φ} {e₀ :
     (h_near : ∀ e : ℕ, D.IsNearPair p τ e → e = e₀ ∧ (D.weight τ : ℝ) / p ^ e ≤ c + 1) :
     D.partnerMinSum p τ ≤ c + 1 + l₀ D.towerExp * (D.a / D.x₁) + 2 * D.b / (D.k * p) := by
   -- Cut the series at `n = ⌈l₀ / 2⌉`.
-  obtain ⟨n, hn_lower, hn_upper⟩ : ∃ n : ℕ, l₀ D.towerExp ≤ 2 * n ∧ 2 * n ≤ l₀ D.towerExp + 1 :=
+  obtain ⟨n, hn_lower, _⟩ : ∃ n : ℕ, l₀ D.towerExp ≤ 2 * n ∧ 2 * n ≤ l₀ D.towerExp + 1 :=
     ⟨(l₀ D.towerExp + 1) / 2, by lia, by lia⟩
   have h_term_le (e : ℕ) (he : e ∈ range n) :
       D.partnerMinTerm p τ e ≤ (if e = e₀ then c + 1 else 0) + D.a / D.x₁ := by
@@ -472,7 +476,7 @@ lemma error_le_padicValNat_lossProduct (D : Data P) {p : ℕ} [hp : Fact p.Prime
     one_le_mul_of_one_le_of_one_le (by simp) D.le_of_hasLogBound
   have h_gap : (l₀ D.towerExp + 1) * (D.a / D.x₁) ≤ D.b / (D.k * p) :=
     calc (l₀ D.towerExp + 1) * (D.a / D.x₁) ≤ (81 * D.towerExp + 1) * (D.a / D.x₁) := by
-          grw [l₀_le_mul D.towerExp_ne_zero, cast_mul, cast_ofNat]
+          grw [TauCeti.OneSidedBound.l₀_le D.towerExp_ne_zero, cast_mul, cast_ofNat]
       _ ≤ D.b / (D.k * D.k) := D.le_of_hasLogBound
       _ ≤ D.b / (D.k * p) := by grw [hk]
   have h_length : 6 * (D.b / (D.k * p)) ≤ D.lossFactorCount / p := by

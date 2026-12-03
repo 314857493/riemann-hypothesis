@@ -66,6 +66,8 @@ See `New.Spanning.RemainingTerms.Sum` for related work.
 
 @[expose] public section
 
+open MeasureTheory ENNReal Finset
+
 /-!
 ## Second moment of a set of terms and transfer to cut Bessel functions
 
@@ -73,8 +75,6 @@ The second moment `New.Filling.secondMoment` sums the squared norms of the block
 -/
 
 section SecondMoment
-
-open MeasureTheory ENNReal Finset
 
 namespace New.Filling
 
@@ -233,7 +233,7 @@ The norm of a block is bounded under `New.Filling.IsAdmissible`, for the cut Bes
 
 section SizeOfBlocks
 
-open DoubleCoset MeasureTheory Matrix Finset Set ENNReal
+open DoubleCoset Matrix Set
 
 namespace New.Filling
 

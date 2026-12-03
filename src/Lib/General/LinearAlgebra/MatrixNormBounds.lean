@@ -27,6 +27,8 @@ Known result: Auerbach's lemma, here for a compact family of linear forms.
 
 @[expose] public section
 
+namespace New
+
 /-! ## Auerbach's lemma for a compact family of linear forms -/
 
 section Auerbach
@@ -39,7 +41,7 @@ field, and let `a ↦ φ (ℓ a v)` be continuous for every `v`. Then there are 
 basis `z` such that the coordinates of `z` are the forms `ℓ (S k)` and `‖φ (ℓ a (z k))‖ ≤ 1` for
 all `a`, `k`. The result depends on the basis `b` only through its index type `ι`. The topology
 `topA` of `A` is implicit: it is found from the continuity hypothesis. -/
-lemma New.exists_auerbach {K U A L ι : Type*} [Field K] [AddCommGroup U] [Module K U]
+lemma exists_auerbach {K U A L ι : Type*} [Field K] [AddCommGroup U] [Module K U]
     [Module.Finite K U] {topA : TopologicalSpace A} [CompactSpace A] [NormedField L]
     (b : Basis ι K U) (ℓ : A → Dual K U) (h_sep : ∀ v : U, (∀ a : A, ℓ a v = 0) → v = 0)
     (φ : K →+* L) (hℓ_cont : ∀ v : U, Continuous fun a : A ↦ φ (ℓ a v)) :
@@ -60,11 +62,14 @@ end Auerbach
 
 /-! ## Sup norm bound for matrix–vector products over ultrametric rings -/
 
+section UltrametricMulVec
+
+variable {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
+  [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ}
+
 /-- Over an ultrametric non-unital seminormed ring, a matrix whose entries have norm at most
 `c ≥ 0` multiplies the sup norm of a vector by at most `c`, whatever the size of the matrix. -/
-lemma New.norm_mulVec_le_of_nonneg {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
-    [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ} (hc : 0 ≤ c)
-    (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K) :
+lemma norm_mulVec_le_of_nonneg (hc : 0 ≤ c) (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K) :
     ‖M.mulVec x‖ ≤ c * ‖x‖ := by
   refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
   -- In an ultrametric ring a sum is bounded by its largest term.
@@ -76,11 +81,12 @@ lemma New.norm_mulVec_le_of_nonneg {K l m : Type*} [NonUnitalSeminormedRing K] [
 `c`, then `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm. This is the form of
 `New.norm_mulVec_le_of_nonneg` for explicit constants: the hypothesis `0 ≤ c` comes last and is
 proved by `simp` when omitted. -/
-lemma New.norm_mulVec_le {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
-    [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ} (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c)
-    (x : m → K) (hc : 0 ≤ c := by simp) :
+lemma norm_mulVec_le (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K)
+    (hc : 0 ≤ c := by simp) :
     ‖M.mulVec x‖ ≤ c * ‖x‖ :=
-  New.norm_mulVec_le_of_nonneg hc hM x
+  norm_mulVec_le_of_nonneg hc hM x
+
+end UltrametricMulVec
 
 /-!
 ## Duality for Gram norms
@@ -90,8 +96,6 @@ For an automorphism `σ` of `ℂ`, we bound the values at `σ ∘ v` of the Gram
 matrix `G`. The coordinates are indexed by `New.WeylIndex n κ`: families, one for each `τ : T`, of
 basis tableaux with entries indexed by `n` and column multiplicities `κ τ`.
 -/
-
-namespace New
 
 open Matrix «GL»
 

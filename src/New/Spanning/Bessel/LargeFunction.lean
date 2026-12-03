@@ -268,9 +268,13 @@ lemma isProperMap_besselPairHom_fst (x : 𝔰.G₁) :
   exact ((Homeomorph.smul (x⁻¹ : ConjAct 𝔰.G₁)).trans frameEquiv.toHomeomorph).isProperMap.comp
     (isProperMap_fst_of_compactSpace.restrict inferInstance)
 
+section BesselPairHom
+
+variable (s : 𝔰.besselGraph) (x : 𝔰.G₁)
+
 /-- The first entry of `subOnePair (besselPairHom x) s`, the first component minus one, is the
 conjugate of `s - 1` by `x p`, where `p` is the frame of signs `ε`. -/
-lemma subOnePair_besselPairHom_fst (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
+lemma subOnePair_besselPairHom_fst :
     (subOnePair (besselPairHom x) s).fst =
       (x.val * p.matrix)⁻¹.val * ((s.val.fst : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) - 1) *
         (x.val * p.matrix).val := by
@@ -286,12 +290,14 @@ lemma subOnePair_besselPairHom_fst (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
   rfl
 
 /-- The second component of `besselPairHom x s` has the matrix of the image of `s` in `H`. -/
-lemma besselPairHom_snd_val (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
+lemma besselPairHom_snd_val :
     ((besselPairHom (ε := ε) x s).snd : Matrix 𝔰.κ 𝔰.κ ℂ) = (s.val.snd : Matrix 𝔰.κ 𝔰.κ ℂ) := rfl
 
 /-- The second entry of `subOnePair (besselPairHom x) s` is the image of `s` in `H`, minus one. -/
-lemma subOnePair_besselPairHom_snd (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
+lemma subOnePair_besselPairHom_snd :
     (subOnePair (besselPairHom (ε := ε) x) s).snd = (s.val.snd : Matrix 𝔰.κ 𝔰.κ ℂ) - 1 := rfl
+
+end BesselPairHom
 
 variable {v : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ} {i₀ : Matrix 𝔰.BesselIndex 𝔰.κ ℂ}
 
@@ -343,13 +349,18 @@ private lemma besselLength_le_of_mul_eq_frameCols {𝔰 : Shape} {ε : 𝔰.Bess
     (fun a ha ↦ norm_frame_mulVec_le (zero_le_one.trans hM) (hw_le a ha))
     fun a b hab ↦ (dotProduct_comm _ _).trans (h_form a b hab)
 
+namespace IsPosition
+
+variable (hP : IsPosition ε 1 𝔰.ϱ v i₀)
+  (h_norm : (vᴴ * signMatrix ε * v) (last 𝔰.ϱ) (last 𝔰.ϱ) = -1)
+include hP h_norm
+
 /-- For a position (`IsPosition`) of `H = U(X₀)` in `U(ε)` given by columns `v₁, …, v_n` of `v`
 and an isometry `i₀` in which `v_n` has norm `-1` for `signMatrix ε`, the matrix
 `p.matrix.val * fromCols i₀ v` has the same `𝔰.J₁`-Gram matrix as
 `fromCols 𝔰.definiteCols 𝔰.frameCols`, where `p` is the unitary sign frame of signs `ε`,
 `definiteCols` is the inclusion of `X₀`, and `frameCols` is the frame `e₁, …, e_ϱ, z`. -/
-private lemma IsPosition.gram_mul_fromCols_eq (hP : IsPosition ε 1 𝔰.ϱ v i₀)
-    (h_norm : (vᴴ * signMatrix ε * v) (last 𝔰.ϱ) (last 𝔰.ϱ) = -1) :
+private lemma gram_mul_fromCols_eq :
     (p.matrix.val * fromCols i₀ v)ᴴ * 𝔰.J₁ * (p.matrix.val * fromCols i₀ v) =
       (fromCols 𝔰.definiteCols 𝔰.frameCols)ᴴ * 𝔰.J₁ * fromCols 𝔰.definiteCols 𝔰.frameCols := by
   -- The columns of `i₀` and `v₁, …, v_n` have the Gram matrix of the basis of `X₀` and the frame.
@@ -381,8 +392,7 @@ private lemma IsPosition.gram_mul_fromCols_eq (hP : IsPosition ε 1 𝔰.ϱ v i�
 last column of `v` has norm `-1` for `signMatrix ε`, there is an element `x` in `G₁` such that
 `x p` sends `i₀` to `𝔰.definiteCols` and `v` to `𝔰.frameCols`, where `p` is the unitary sign
 frame of signs `ε`. -/
-private lemma IsPosition.exists_mul_eq_frameCols (hP : IsPosition ε 1 𝔰.ϱ v i₀)
-    (h_norm : (vᴴ * signMatrix ε * v) (last 𝔰.ϱ) (last 𝔰.ϱ) = -1) :
+private lemma exists_mul_eq_frameCols :
     ∃ x : 𝔰.G₁,
       (x.val * p.matrix).val * i₀ = 𝔰.definiteCols ∧
       (x.val * p.matrix).val * v = 𝔰.frameCols := by
@@ -413,8 +423,7 @@ of modulus at most `M ≥ 1`, and the product of `w a` and `w b` is `0` for `a +
 for `a + b = 2 n - 2`. Then there is an `x` in `G₁` such that `x p`, where `p` is the frame of signs
 `ε`, takes `i₀` to the inclusion of `X₀` and `v₁, …, v_n` to `e₁, …, e_ϱ, z`, and such that
 `besselLength x`, the infimum of `‖s x‖ + 1` over `s` in the Bessel group, is at most `8 n √r M`. -/
-lemma IsPosition.exists_mul_eq_frameCols_and_besselLength_le (hP : IsPosition ε 1 𝔰.ϱ v i₀)
-    (h_norm : (vᴴ * signMatrix ε * v) (last 𝔰.ϱ) (last 𝔰.ϱ) = -1) {M : ℝ} (hM : 1 ≤ M)
+lemma exists_mul_eq_frameCols_and_besselLength_le {M : ℝ} (hM : 1 ≤ M)
     {w : ℕ → 𝔰.BesselIndex → ℂ} (hw : ∀ a : Fin (𝔰.ϱ + 1), w a = v.col a)
     (hw_le : ∀ a ≤ 2 * 𝔰.ϱ, ∀ i : 𝔰.BesselIndex, ‖w a i‖ ≤ M)
     (hw_dual : ∀ a b : ℕ, a + b ≤ 2 * 𝔰.ϱ →
@@ -426,6 +435,8 @@ lemma IsPosition.exists_mul_eq_frameCols_and_besselLength_le (hP : IsPosition ε
   obtain ⟨x, hx_isometry, hx_frame⟩ := hP.exists_mul_eq_frameCols h_norm
   exact ⟨x, hx_isometry, hx_frame,
     besselLength_le_of_mul_eq_frameCols p hM hw hw_le hw_dual hx_frame⟩
+
+end IsPosition
 
 section Point
 

@@ -84,6 +84,8 @@ lemma New.exists_congruenceGL_subset {E : Type*} [Field E] [NumberField E] {n : 
 
 namespace New
 
+open NumberField Ideal Subgroup stdLevel algebraMap
+
 /-!
 ## Reduction at places, principal levels and levels defined by reductions
 
@@ -103,6 +105,21 @@ lemma isIntMatrix_scaleAt_mul_iff {κ m R : Type*} [Fintype κ] [DecidableEq κ]
     IsIntMatrix O (scaleAt a o * l) ↔ (∀ j : m, a * l o j ∈ O) ∧ ∀ i ≠ o, ∀ j : m, l i j ∈ O := by
   simp only [IsIntMatrix, diagonal_mul]
   grind
+
+/-- Dividing row `o` by a unit `p` of `A` with value in `O` gives an integral matrix if and only if
+the original matrix is integral and every entry of row `o` is an `O`-multiple of `p`. -/
+lemma isIntMatrix_scaleAt_inv_mul_iff {κ m A : Type*} [Fintype κ] [DecidableEq κ] [CommRing A]
+    {O : Subring A} {p : Aˣ} (hp : p.val ∈ O) {o : κ} {l : Matrix κ m A} :
+    IsIntMatrix O (scaleAt p⁻¹.val o * l) ↔ IsIntMatrix O l ∧ ∀ j, l o j ∈ O ∙ p.val := by
+  rw [isIntMatrix_scaleAt_mul_iff]
+  constructor
+  · rintro ⟨h_div, h_other⟩
+    refine ⟨fun i j ↦ ?_, fun j ↦ mem_span_unit_iff.2 (h_div j)⟩
+    obtain rfl | hi := eq_or_ne i o
+    · simpa using mul_mem hp (h_div j)
+    · exact h_other i hi j
+  · rintro ⟨h_int, h_row⟩
+    exact ⟨fun j ↦ mem_span_unit_iff.1 (h_row j), fun i _ j ↦ h_int i j⟩
 
 variable {E : Type} [Field E] [CMType E]
 
@@ -140,7 +157,7 @@ end Filling
 
 section Levels
 
-open Function Matrix NumberField IsLocalRing Subgroup stdLevel Gf Ideal Valued algebraMap
+open Function Matrix IsLocalRing Gf Valued
 
 variable {n ι R S E : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [Field E]
   [NumberField E] {w : FinPlace E} {a b : 𝓞 E}
@@ -291,7 +308,7 @@ end Levels
 
 section LevelsAtPlaces
 
-open Function NumberField IsLocalRing Subgroup stdLevel Gf Ideal algebraMap
+open Function IsLocalRing Gf
 
 variable {n ι R S E : Type*} [Fintype n] [DecidableEq n] [Field E] [NumberField E] {a : 𝓞 E}
   [IsCMField E]
@@ -426,7 +443,7 @@ end LevelsAtPlaces
 
 section CongruenceLevel
 
-open Nat Circle NumberField Ideal Quotient RingOfIntegers Subgroup stdLevel algebraMap
+open Nat Circle Quotient RingOfIntegers
   IsDedekindDomain
 
 variable {E : Type*} [Field E] [NumberField E] {n : Type*} [Fintype n] [DecidableEq n]

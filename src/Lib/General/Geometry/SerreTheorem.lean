@@ -131,11 +131,16 @@ lemma mul_mem_formSpan_succ {k F : Type*} {ι : Type} [CommRing k] [CommRing F] 
     f * x j ∈ formSpan k x (m + 1) :=
   mul_mem_mul hf (subset_span ⟨j, rfl⟩)
 
+section FormSpanSaturation
+
+variable {k F : Type*} {ι : Type} [CommRing k] [IsNoetherianRing k] [Finite ι] [CommRing F]
+  [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1)
+include hr
+
 /-- Cancellation: let `k` be a noetherian ring, `F` a commutative `k`-algebra and `x` a finite
 family in `F` with `x r = 1`. For all large `D`: if every `f * x j` is the value at `x` of a form of
 degree `D + 1`, then `f` is the value at `x` of a form of degree `D`. -/
-lemma eventually_mem_formSpan_of_mul {k F : Type*} {ι : Type} [CommRing k] [IsNoetherianRing k]
-    [Finite ι] [CommRing F] [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1) :
+lemma eventually_mem_formSpan_of_mul :
     ∀ᶠ D : ℕ in atTop, ∀ f : F,
       (∀ j : ι, f * x j ∈ formSpan k x (D + 1)) → f ∈ formSpan k x D := by
   -- Idea: the ideals `I c` of the polynomial ring defined below increase with `c`, hence stabilise
@@ -182,8 +187,7 @@ lemma eventually_mem_formSpan_of_mul {k F : Type*} {ι : Type} [CommRing k] [IsN
 /-- Saturation: let `k` be a noetherian ring, `F` a commutative `k`-algebra and `x` a finite family
 in `F` with `x r = 1`. For all large `D`: if for each `i` some `f * x i ^ N` is the value at
 `x` of a form of degree `D + N`, then `f` is the value at `x` of a form of degree `D`. -/
-lemma eventually_mem_formSpan_of_mul_pow {k F : Type*} {ι : Type} [CommRing k]
-    [IsNoetherianRing k] [Finite ι] [CommRing F] [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1) :
+lemma eventually_mem_formSpan_of_mul_pow :
     ∀ᶠ D : ℕ in atTop, ∀ f : F,
       (∀ i : ι, ∃ N : ℕ, f * x i ^ N ∈ formSpan k x (D + N)) → f ∈ formSpan k x D := by
   classical
@@ -206,6 +210,8 @@ lemma eventually_mem_formSpan_of_mul_pow {k F : Type*} {ι : Type} [CommRing k]
       exact hN i
     · rw [Function.update_of_ne hij, mul_right_comm, add_right_comm]
       exact mul_mem_formSpan_succ j (hN i)
+
+end FormSpanSaturation
 
 /-- The transition functions of the `m`-th power of `L` are products of `m` transition functions
 of `L`. -/

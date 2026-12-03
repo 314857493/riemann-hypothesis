@@ -118,9 +118,14 @@ lemma _root_.New.AutChar.HasWeight.isUnramifiedOn {γ : InfinitePlace E → ℤ}
     (hψ : ∀ w ∈ A.conjClosure, ψ w = 1) : IsUnramifiedOn b n A :=
   fun _k hk ↦ hb.apply_det_eq_one_of_supportedOn hψ hk
 
+section UnramifiedVacuum
+
+variable (hb : IsUnramifiedOn b n A) (M : ℕ)
+include hb
+
 /-- Let `b ∘ det` be trivial on the integral points supported on `A` and its conjugate. The
 coefficient of the vacuum is invariant on both sides under these points. -/
-lemma vacuumCoeff_mul_mul_of_mem (hb : IsUnramifiedOn b n A) (M : ℕ) {k k' : Gf E n}
+lemma vacuumCoeff_mul_mul_of_mem {k k' : Gf E n}
     (hk : k ∈ stdLevel E n ⊓ supportedOn n A) (hk' : k' ∈ stdLevel E n ⊓ supportedOn n A)
     (g : Gf E n) :
     vacuumCoeff M b (k * g * k') = vacuumCoeff M b g := by
@@ -131,9 +136,11 @@ lemma vacuumCoeff_mul_mul_of_mem (hb : IsUnramifiedOn b n A) (M : ℕ) {k k' : G
 /-- Let `b ∘ det` be trivial on the integral finite points whose component is `1` outside `A` and
 its conjugate (`IsUnramifiedOn`). Then for every `M : ℕ`, the coefficient of the vacuum `vacuumCoeff
 M b k = (b(det k) · finMultiplier k ^ M)⁻¹` equals `1` at each such point `k`. -/
-lemma vacuumCoeff_eq_one_of_mem (hb : IsUnramifiedOn b n A) (M : ℕ) {k : Gf E n}
+lemma vacuumCoeff_eq_one_of_mem {k : Gf E n}
     (hk : k ∈ stdLevel E n ⊓ supportedOn n A) : vacuumCoeff M b k = 1 := by
   simp [vacuumCoeff, hb _ hk, finMultiplier_eq_one_of_mem hk.1]
+
+end UnramifiedVacuum
 
 /-- The coefficient of the vacuum is multiplicative on two finite points of which, at each place,
 one has component `1`. -/

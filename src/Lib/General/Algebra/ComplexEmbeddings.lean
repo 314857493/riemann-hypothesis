@@ -35,11 +35,13 @@ The isomorphisms of fields come from Steinitz's theorem.
 
 @[expose] public section
 
+open Cardinal
+
 /-! ## Steinitz's theorem relative to a countable ring -/
 
 section ExtendEmbedding
 
-open Cardinal IsAlgClosed
+open IsAlgClosed
 
 /-- Let `K` be a countable ring, `L` an algebraically closed field with the cardinality of `ℂ`, and
 `f : K → ℂ`, `g : K → L` injective ring maps. Then some isomorphism `σ : ℂ ≃+* L` satisfies
@@ -69,8 +71,6 @@ end ExtendEmbedding
 
 section ComplexExtension
 
-open Cardinal
-
 /-- Let `D` be a countable ring, `K` a field with `#K ≤ #ℂ`, and `f : D → K`, `φ : D → ℂ`
 injective ring maps. Then `φ` extends along `f` to a ring map `ψ : K → ℂ`. -/
 lemma New.exists_ringHom_complex_extend {D : Type*} {K : Type} [CommRing D] [Countable D] [Field K]
@@ -85,7 +85,7 @@ lemma New.exists_ringHom_complex_extend {D : Type*} {K : Type} [CommRing D] [Cou
   have : Countable (FractionRing D) := mk_le_aleph0_iff.mp (by simp)
   let := FractionRing.liftAlgebra D K
   let := FractionRing.liftAlgebra D ℂ
-  obtain ⟨ψ⟩ := TauCeti.Complex.nonempty_algHom (k := FractionRing D) (E := K)
+  obtain ⟨ψ, -⟩ := TauCeti.Complex.exists_algHom_injective (k := FractionRing D) (E := K)
     (h_le.trans_eq mk_complex)
   exact ⟨ψ.toRingHom, RingHom.ext (ψ.restrictScalars D).commutes⟩
 

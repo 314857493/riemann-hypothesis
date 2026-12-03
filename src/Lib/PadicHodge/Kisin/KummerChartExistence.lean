@@ -69,6 +69,8 @@ after the inclusion of Q̄_p in C_p. -/
 noncomputable def wittToQpBar : WittFq 𝔣 →ₐ[ℤ_[p]] PadicAlgCl p :=
   (exists_algHom_lift (OC.toPadicIntAlgHom (theta.comp (algebraMap (WittFq 𝔣) Ainf)))).choose
 
+/-- For a Witt vector `c` over `𝔣`, `wittToQpBar c`, viewed in `C_p`, is `θ` of the image
+of `c` in `Ainf`. -/
 lemma coe_wittToQpBar : wittToQpBar c = (theta (algebraMap (WittFq 𝔣) Ainf c)).val :=
   ((exists_algHom_lift _).choose_spec c).symm
 
@@ -133,9 +135,11 @@ lemma phi_smul_oFlat (x : OFlat) : FrobGroup.φ • x = frobEnd x := by
   change ((1 : FrobGroup Γ) • x) ^ p = frobEnd x
   rw [one_smul, frobEnd_apply]
 
+/-- The Frobenius element `FrobGroup.φ` acts on `Ainf` via `frobEnd`. -/
 lemma phi_smul_ainf (x : Ainf) : FrobGroup.φ • x = frobEnd x :=
   ext fun (n : ℕ) ↦ phi_smul_oFlat (x.coeff n)
 
+/-- The action of `FrobGroup.φ` on `WittCFlat` coincides with Witt vector Frobenius. -/
 lemma phi_smul_wittCFlat (x : WittCFlat) : FrobGroup.φ • x = WittVector.frobenius x := by
   -- both sides act on coefficients, by two ring maps of the fraction field that agree on `OFlat`
   have h_coeff : toRingHom (FrobGroup Γ) CFlat FrobGroup.φ = _root_.frobenius CFlat p :=
@@ -143,6 +147,7 @@ lemma phi_smul_wittCFlat (x : WittCFlat) : FrobGroup.φ • x = WittVector.frobe
   rw [frobenius_eq_map_frobenius, ← h_coeff]
   rfl
 
+/-- Iterated action of `φ ^ n` on `Ainf` matches `frobEnd^[n]`. -/
 lemma FrobGroup.phi_pow_smul (n : ℕ) (x : Ainf) : φ ^ n • x = frobEnd^[n] x := by
   simp [← funext phi_smul_ainf]
 
@@ -181,7 +186,7 @@ image of W(F_{p^f}) in A_inf pointwise. -/
 lemma fixes_roots_iff_fixesLambda (g : Gp p) :
     (∀ ζ : PadicAlgCl p, ζ ^ (p ^ f.val - 1) = 1 → g ζ = ζ) ↔ FixesLambda f g := by
   constructor
-  · intro h_roots c
+  · intro _ c
     -- `g` acts coefficientwise, and fixes each coefficient because it fixes its Teichmüller lift
     have h_teich (a : flatFq f) :
         g • algebraMap (WittFq f) Ainf (teichmuller p a) =
@@ -293,9 +298,11 @@ class KummerChart extends chart : Chart where
   exists_smul_z (l : ℕ) :
     ∃ g : subgroup, toGp (g : Γ) • (chart.z : Ainf) = teichmuller p epsTilt ^ l * chart.z
 
+namespace KummerChart
+
 /-- The map `thetaPhiInv a` = θ ∘ φ^{−a} sends φ^a • r to θ(r), for r in A_inf and φ = (1, 1). -/
 @[simp]
-lemma KummerChart.thetaPhiInv_phi_pow [GroupOverGp p] (a : ℕ) (r : Ainf) :
+lemma thetaPhiInv_phi_pow [GroupOverGp p] (a : ℕ) (r : Ainf) :
     thetaPhiInv a (FrobGroup.φ ^ a • r) = theta r := by
   induction a with
   | zero => simp [thetaPhiInv]
@@ -304,19 +311,21 @@ lemma KummerChart.thetaPhiInv_phi_pow [GroupOverGp p] (a : ℕ) (r : Ainf) :
 variable {Γ} [k : KummerChart Γ]
 
 /-- The number d = 0 if the ramification index e of the chart is 1, and d = v_p(e) + 1 otherwise. -/
-def KummerChart.differentBound : ℕ := if k.e = 1 then 0 else padicValNat p k.e + 1
+def differentBound : ℕ := if k.e = 1 then 0 else padicValNat p k.e + 1
 
 /-- The Kummer chart is unramified: E = z + p and the ramification index e is 1. The third
 condition d = 0 follows from e = 1 by the definition of `New.Lift.KummerChart.differentBound`; it is
 recorded for convenience. -/
-def KummerChart.IsUnramified : Prop := k.E = k.z + p ∧ k.e = 1 ∧ k.differentBound = 0
+def IsUnramified : Prop := k.E = k.z + p ∧ k.e = 1 ∧ k.differentBound = 0
 
 /-- The chart of a Kummer chart belongs to the field fixed by j(Γ): every element of G_p that fixes
 Λ pointwise and fixes θ(z) lies in j(Γ). -/
-lemma KummerChart.chart_isChartOf : k.chart.IsChartOf Γ.overGp.toGp := by
+lemma chart_isChartOf : k.chart.IsChartOf Γ.overGp.toGp := by
   intro σ hσ
   obtain ⟨g, hg⟩ := k.isChartOf σ hσ
   exact ⟨g, hg⟩
+
+end KummerChart
 
 /-- Let Γ act on Q̄_p through j : Γ → G_p, and let c be a chart whose element ϖ^♭ of O^♭ has untilt
 π₀ ∈ Q̄_p. If j(Γ) is transitive on the n-th roots of π₀ for every n > 0, then for every l some

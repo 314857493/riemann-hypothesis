@@ -95,6 +95,15 @@ lemma polyChar_single (ξ : G →* O) (g : G) (c : MvPolynomial J O) :
     polyChar J ξ (MonoidAlgebra.single g c) = c * .C (ξ g) := by
   simp [polyChar]
 
+/-- A character sends `P(g)` to the constant polynomial `P(ξ g)`. The tied row uses the character
+value at Frobenius, and the tame determinant uses `ξ g = 1`. -/
+private lemma polyChar_aeval (ξ : G →* O) (g : G) (P : O[X]) :
+    polyChar J ξ (aeval (MonoidAlgebra.single g (1 : MvPolynomial J O)) P) =
+      MvPolynomial.C (P.eval (ξ g)) := by
+  change (polyChar J ξ).restrictScalars O (aeval _ P) = _
+  rw [← aeval_algHom_apply, AlgHom.restrictScalars_apply, polyChar_single, one_mul]
+  exact aeval_algebraMap_apply_eq_algebraMap_eval (ξ g) P
+
 /-- Vectors over `O` as rows over `O[X j][G]`: the entries times the unit. -/
 noncomputable def coordRows (J ι : Type) : (ι → O) →ₗ[O] ι → (MvPolynomial J O)[G] :=
   (LinearMap.toSpanSingleton O (MvPolynomial J O)[G]
@@ -198,32 +207,36 @@ noncomputable def tieIdeal (p : O) (τ φ : J × Bool → G) (ε : J → O[X])
           (MonoidAlgebra.single (φ k) 1 - 1))) ⊔
     (augmentationIdeal (O := O) (G := G) J).map (.mulRight (MvPolynomial J O)[G] ρ₀)
 
+section TieIdeal
+
+variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]}
+
 /-- What every `u x` kills lies in the tie ideal. -/
-lemma ker_le_tieIdeal {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]} :
+lemma ker_le_tieIdeal :
     (⨅ x : Y, RingHom.ker (polyAction J (u x))) ≤ tieIdeal u p τ φ ε ρ₀ :=
   le_sup_left.trans (le_sup_left.trans le_sup_left)
 
 /-- `p` times the augmentation ideal lies in the tie ideal. -/
-lemma map_augmentationIdeal_le_tieIdeal {p : O} {τ φ : J × Bool → G} {ε : J → O[X]}
-    {ρ₀ : (MvPolynomial J O)[G]} :
+lemma map_augmentationIdeal_le_tieIdeal :
     (augmentationIdeal (O := O) (G := G) J).map (.mulRight (MvPolynomial J O)[G] (p • 1)) ≤
       tieIdeal u p τ φ ε ρ₀ :=
   le_sup_right.trans (le_sup_left.trans le_sup_left)
 
 /-- The tie `τ k - 1 - X j * (ε j)(φ k) * (φ k - 1)` of index `k = (j, b)` lies in the tie
 ideal. -/
-lemma tie_mem_tieIdeal {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]}
-    (k : J × Bool) :
+lemma tie_mem_tieIdeal (k : J × Bool) :
     MonoidAlgebra.single (τ k) 1 - 1 - (MvPolynomial.X k.1 : MvPolynomial J O) •
       (aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ k)) (ε k.1) *
         (MonoidAlgebra.single (φ k) 1 - 1)) ∈ tieIdeal u p τ φ ε ρ₀ :=
   mem_sup_left (mem_sup_right (subset_span ⟨k, rfl⟩))
 
 /-- For `r` in the augmentation ideal, `r ρ₀` lies in the tie ideal. -/
-lemma mul_mem_tieIdeal {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]}
-    {r : (MvPolynomial J O)[G]} (hr : r ∈ augmentationIdeal (O := O) (G := G) J) :
+lemma mul_mem_tieIdeal {r : (MvPolynomial J O)[G]}
+    (hr : r ∈ augmentationIdeal (O := O) (G := G) J) :
     r * ρ₀ ∈ tieIdeal u p τ φ ε ρ₀ :=
   mem_sup_right (mem_map_of_mem hr)
+
+end TieIdeal
 
 /-- The tied rows: the rows `r` whose element `∑ r i (gen i - 1)` lies in the tie ideal. -/
 noncomputable def tiedRows {ι : Type} [Fintype ι] (gen : ι → G) (p : O) (τ φ : J × Bool → G)
@@ -622,8 +635,7 @@ lemma tie_mem_map_tiedRows {t : ℕ} {ξ : Fin t → G →* O} [Fintype W] {δ :
   obtain ⟨c, hc⟩ : ∃ c : O, (ε k.1).eval (ξ e (φ k)) - 1 = p * c := hε
   have h_ε : polyChar J (ξ e)
       (aeval (MonoidAlgebra.single (φ k) (1 : MvPolynomial J O)) (ε k.1)) = 1 + .C p * .C c := by
-    rw [← map_mul, ← hc, map_sub, map_one, add_sub_cancel]
-    simp [polyChar_single, aeval_eq_sum_range, eval_eq_sum_range, MvPolynomial.smul_eq_C_mul]
+    rw [polyChar_aeval, ← map_mul, ← hc, map_sub, map_one, add_sub_cancel]
   refine ⟨_, add_mem (coordRows_tau_sub_mem_tiedRows u hz k) (smul_mem_tiedRows u
     ((.X k.1 : MvPolynomial J O) • coordRows J (W ⊕ ι') (c • z (φ k)))), ?_⟩
   rw [← A.map_smul, ← A.map_sub, LinearMap.comp_apply]
@@ -722,9 +734,8 @@ lemma det_map_polyChar_tame_rows {κ : Type} [Fintype κ] [DecidableEq κ] [Fint
   have h_blocks : P = fromBlocks (diagonal fun w ↦ .C ((o w).eval 1)) 0 P.toBlocks₂₁
       ((of fun k k' : κ ↦ L k (inr k')).map (polyChar J ξ)) := by
     ext1 (w | k) (w' | k')
-    · simp [hP, polyChar_single, hξδ, diagonal_apply, Pi.single_apply, eq_comm,
-        apply_ite (polyChar J ξ), aeval_eq_sum_range, MvPolynomial.smul_eq_C_mul,
-        eval_eq_sum_range]
+    · simp [hP, polyChar_aeval, hξδ, diagonal_apply, Pi.single_apply, eq_comm,
+        apply_ite (polyChar J ξ)]
     · simp [hP]
     · rfl
     · rfl

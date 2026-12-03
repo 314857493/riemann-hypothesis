@@ -79,9 +79,9 @@ noncomputable section
 
 * `New.Variety.Comparison`: a comparison of two theories, with the induced map
   `New.Variety.Comparison.pull`.
-* `New.Variety.HasPartitions` and `New.Variety.HasZariskiDescent`: for tests with rings `ι A`,
-  cutting along idempotents, and Zariski descent (a subfunctor that holds near every maximal ideal,
-  `New.Variety.IsZariskiLocallyTop`, is dense).
+* `New.Variety.HasZariskiDescent`: for tests with rings `ι A`, Zariski descent (a subfunctor that
+  holds near every maximal ideal, `New.Variety.IsZariskiLocallyTop`, is dense). Cutting along
+  idempotents is Tau Ceti's `CategoryTheory.HasPartitions`.
 -/
 
 section Defs
@@ -261,29 +261,6 @@ def IsCohomDense : Prop :=
   ∀ (A : C) (y : Y A), IsCohomEquiv F (freeAb.map (U.preimage (pointMap y)).ι)
 
 /-! ### Tests with rings: idempotents and Zariski descent -/
-
-/-- The map `π : A ⟶ B` cuts `A` along the element `e` of the ring `ι A`: (a) `ι π` kills `e`;
-(b) every `f : A ⟶ B'` such that `ι f` kills `e` factors uniquely through `π`; (c) `ι π` is
-surjective; (d) its kernel lies in the ideal `(e)`. By (a), (c), (d), `ι B = ι A ⧸ (e)`. -/
-def IsQuotientByElem {A B : C} (e : ι.obj A) π :=
-  ι.map (X := A) (Y := B) π e = 0 ∧
-  (∀ (B' : C) (f : A ⟶ B'), ι.map f e = 0 → ∃! g : B ⟶ B', π ≫ g = f) ∧
-  Surjective (ι.map π) ∧
-  RingHom.ker (ι.map π).hom ≤ Ideal.span {e}
-
-/-- The tests `C`, with rings `ι A`, can be cut along idempotents, compatibly with the coefficients
-`F`: each idempotent e ≠ 1 of ι(A) has a `New.Variety.IsQuotientByElem` A → B, and
-ι(A) ≅ ι(B₁) × ι(B₂) via maps A → B₁, B₂ implies F(A) ≅ F(B₁) × F(B₂). -/
-structure HasPartitions where
-  /-- Every idempotent `e ≠ 1` of the ring of `A` is killed by a universal map `π : A ⟶ B`, and the
-  ring of `B` is the quotient by `e`. -/
-  exists_quotient (A : C) (e : ι.obj A) :
-      IsIdempotentElem e → e ≠ 1 → ∃ B π, IsQuotientByElem ι (B := B) e π
-  /-- If two maps from `A` make the ring of `A` the product of the rings of `B₁` and `B₂`, they make
-  the group `F.obj A` the product of `F.obj B₁` and `F.obj B₂`. -/
-  bijective_prod {A B₁ B₂ : C} (π₁ : A ⟶ B₁) (π₂ : A ⟶ B₂) :
-      Bijective (fun x : ι.obj A ↦ (ι.map (Y := B₁) π₁ x, ι.map (Y := B₂) π₂ x)) →
-      Bijective fun x : F.obj A ↦ (F.map π₁ x, F.map π₂ x)
 
 /-- The subfunctor `U` of `Y` is locally everything for the rings `ι A`: for every `y ∈ Y(A)` and
 maximal ideal `m` of the ring `ι A` there is `a ∉ m` such that `y` maps into `U` along every
@@ -470,6 +447,7 @@ def pointsToBase {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) :
 under s. -/
 def baseRingMap (x : X B) : R ⟶ B := (s B x).down
 
+/-- `baseRingMap` along `X.map f` is `baseRingMap s x ≫ f`. -/
 @[simp]
 lemma baseRingMap_map {B' : CommRingCat} (f : B ⟶ B') (x : X.obj B) :
     baseRingMap s (X.map (X := B) (Y := B') f x) = baseRingMap s x ≫ f := by
@@ -748,6 +726,7 @@ lemma H.dimension_shift_induction {P : ∀ {F : AbFunctor C} {n : ℕ}, H N F n 
     exact h S hS n y (ih y)
 
 
+/-- Transfer along `Φ` and then `Θ` is transfer along `Φ ⋙ Θ`. -/
 lemma mapExactFunctor_mapExactFunctor :
     (x.mapExactFunctor Φ).mapExactFunctor Θ = x.mapExactFunctor (Φ ⋙ Θ) :=
   (x.comp_mapExactFunctor Φ Θ).symm
@@ -761,11 +740,14 @@ lemma mapExactFunctor_naturality :
 
 namespace H
 
+/-- Pulling back along the identity of `N` is the identity. -/
 @[simp]
 lemma map_id : map F (𝟙 N) n x = x := by simp [map]
 
+/-- Pulling back along `α' ≫ α` is pulling back along `α` and then along `α'`. -/
 lemma map_comp : map F (α' ≫ α) n x = map F α' n (map F α n x) := by simp [map]
 
+/-- Pushing along `β ≫ β'` is pushing along `β` and then along `β'`. -/
 lemma push_comp : push N (β ≫ β') n x = push N β' n (push N β n x) := by simp [H.push]
 
 /-- The additive map sending a morphism α: M → N to the pull-back Ext^n(N,F) → Ext^n(M,F). -/
@@ -1100,6 +1082,7 @@ def freeAb.desc (s : (A : C) → Y.obj A → F.obj A)
   app A := ofHom (FreeAddCommGroup.lift (s A))
   naturality := by aesop (add simp [freeAb, free])
 
+/-- `freeAb.desc` on the generator of `y` is `s A y`. -/
 @[simp]
 lemma freeAb.desc_of (s : (A : C) → Y.obj A → F.obj A)
     (h : ∀ (A B : C) (f : A ⟶ B) (y : Y.obj A),
@@ -1117,6 +1100,7 @@ lemma freeAb.hom_ext {z z' : freeAb Y ⟶ F}
   -- at `A` both maps are additive maps out of a free abelian group, so generators decide
   exact AddCommGrpCat.hom_ext (FreeAddCommGroup.lift_ext _ _ (h A))
 
+/-- `freeAb.map u` on the generator of `y` is the generator of `u A y`. -/
 @[simp]
 lemma freeAb.map_of {E : C ⥤ Type 1} (u : E ⟶ Y) (A : C) (y : E.obj A) :
     freeAb.map u A (FreeAddCommGroup.of y) = FreeAddCommGroup.of (u A y) :=

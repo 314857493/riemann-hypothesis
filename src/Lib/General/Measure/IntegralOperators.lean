@@ -25,7 +25,7 @@ for `γ ∈ Γ`, and the following.
 
 ## Main definitions and results
 
-* `New.lintegral_rpow_neg_le_of_measure_sublevel_le`: if the sublevel sets `{u ≤ R}` of a measurable
+* `New.lintegral_rpow_neg_le_of_measure_sublevel_le`: if the sublevel sets `{u ≤ R}` of a
   function `u ≥ 1` have measure at most `(K R^e)^d V`, with `K ≥ 0`, then the integral of `u^(-A)`
   has an explicit bound for `A > e d`. The measure is arbitrary, so the result also bounds sums
   (counting measure). For finite `V`, `New.integrable_rpow_neg_of_measure_sublevel_le` and
@@ -84,10 +84,10 @@ private lemma measure_sublevel_le_rpow
   rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), Real.rpow_natCast, mul_pow, ← pow_mul,
     mul_comm (K ^ d)]
 
-/-- Layer cake bound for a negative power. Let `u ≥ 1` be measurable and suppose that
+/-- Layer cake bound for a negative power. Let `u ≥ 1` and suppose that
 `ν {u ≤ R} ≤ (K R^e)^d V` for all `R ≥ 1`. If `e d < A` and `A ≤ c (A - e d)`, then
 the Lebesgue integral of `u^(-A)` is at most `K^d c V`. -/
-lemma New.lintegral_rpow_neg_le_of_measure_sublevel_le (hu_meas : Measurable u)
+lemma New.lintegral_rpow_neg_le_of_measure_sublevel_le
     (hu : ∀ s : S, 1 ≤ u s)
     (h_vol : ∀ R ≥ (1 : ℝ), ν {s : S | u s ≤ R} ≤ ENNReal.ofReal ((K * R ^ e) ^ d) * V)
     (hA : e * d < A) (hc : A ≤ c * (A - e * d)) :
@@ -96,7 +96,7 @@ lemma New.lintegral_rpow_neg_le_of_measure_sublevel_le (hu_meas : Measurable u)
   have hc_nonneg : 0 ≤ c := by nlinarith
   calc ∫⁻ s : S, ENNReal.ofReal (u s ^ (-A)) ∂ν
       ≤ ENNReal.ofReal (A / (A - ((e * d : ℕ) : ℝ))) * (ENNReal.ofReal (K ^ d) * V) :=
-        TauCeti.lintegral_ofReal_rpow_neg_le_of_measure_le_rpow hu_meas.aemeasurable
+        TauCeti.lintegral_ofReal_rpow_neg_le_of_measure_le_rpow
           (.of_forall hu) hA_pos (by simpa using hA) (measure_sublevel_le_rpow h_vol)
     _ ≤ ENNReal.ofReal c * (ENNReal.ofReal (K ^ d) * V) := by
         gcongr
@@ -130,7 +130,7 @@ lemma New.integral_rpow_neg_le_of_measure_sublevel_le (hu_meas : Measurable u)
           (hu_meas.pow_const (-A)).aestronglyMeasurable
     _ ≤ (ENNReal.ofReal (K ^ d * c) * V).toReal :=
         ENNReal.toReal_mono (by finiteness)
-          (lintegral_rpow_neg_le_of_measure_sublevel_le hu_meas hu h_vol hA hc)
+          (lintegral_rpow_neg_le_of_measure_sublevel_le hu h_vol hA hc)
     _ = K ^ d * c * V.toReal := by
         rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)]
 
@@ -156,6 +156,18 @@ open MeasureTheory
 variable {G H : Type*} [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H]
   {Γ : Subgroup G}
 
+/-- A continuous function fixed on the left by a cocompact subgroup has bounded norm. -/
+lemma New.exists_norm_le_of_isCocompact (hΓ : Γ.IsCocompact) {E : Type*} [SeminormedAddGroup E]
+    {F : G → E} (hF_cont : Continuous F) (hF_inv : Γ.FixesLeft F) :
+    ∃ M : ℝ, ∀ g : G, ‖F g‖ ≤ M := by
+  -- By invariance every value of `F` is taken on the compact set `C`.
+  obtain ⟨C, hC, h_cover⟩ := hΓ
+  obtain ⟨M, hM⟩ := hC.exists_bound_of_continuousOn hF_cont.continuousOn
+  refine ⟨M, fun g ↦ ?_⟩
+  obtain ⟨γ, hγ, h_mem⟩ := h_cover g
+  rw [← hF_inv γ hγ g]
+  exact hM (γ * g) h_mem
+
 /-- If the subgroup `Γ` of `G` is cocompact (some compact set meets every orbit `Γg`), then a
 continuous function `F : G → ℂ` with `F (γ g) = F g` for `γ ∈ Γ` is integrable for every finite
 measure on `G`. -/
@@ -164,13 +176,8 @@ lemma New.integrable_of_isCocompact (hΓ : Γ.IsCocompact) [MeasurableSpace G]
     {μ : Measure G} [IsFiniteMeasure μ] {F : G → ℂ} (hF_cont : Continuous F)
     (hF_inv : Γ.FixesLeft F) :
     Integrable F μ := by
-  -- By invariance every value of `F` is taken on the compact set `C`, where `‖F‖` is bounded.
-  obtain ⟨C, hC, h_cover⟩ := hΓ
-  obtain ⟨M, hM⟩ := hC.exists_bound_of_continuousOn hF_cont.continuousOn
-  refine .of_bound (by fun_prop) M (.of_forall fun g ↦ ?_)
-  obtain ⟨γ, hγ, h_mem⟩ := h_cover g
-  rw [← hF_inv γ hγ g]
-  exact hM (γ * g) h_mem
+  obtain ⟨M, hM⟩ := exists_norm_le_of_isCocompact hΓ hF_cont hF_inv
+  exact .of_bound (by fun_prop) M (.of_forall hM)
 
 /-- If `Γ ≤ G` and `Δ ≤ H` are cocompact (some compact set meets every orbit of left
 multiplication), then `Γ × Δ` is cocompact in `G × H`. -/
@@ -229,12 +236,14 @@ def IsL2Contraction [Fintype I] (m : Measure X) (μ n : Measure Y) (k : I → X 
   ∀ (φ : Y → ℂ) (C : ℝ), Measurable φ → (∀ y : Y, ‖φ y‖ ≤ C) →
     ∫⁻ x : X, ∑ i : I, ‖∫ y : Y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y : Y, ‖φ y‖ₑ ^ 2 ∂n
 
+namespace IsL2Contraction
+
 /-- Let `k` and `k'` be finite families of measurable kernels, integrable in the last variable
 against `μ` and `μ'`, each satisfying `IsL2Contraction`. For `k` this means
 `∫ ∑ i, |∫ φ y * k i x y dμ|² dm ≤ ∫ |φ|² dn` for every bounded measurable `φ`. Then, for s-finite
 measures, the family of products `k i x y * k' i' x' y'`, indexed by `I × I'`, satisfies the same
 bound for the product measures `m.prod m'`, `μ.prod μ'` and `n.prod n'`. -/
-lemma IsL2Contraction.prod {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y'] [Fintype I]
+lemma prod {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y'] [Fintype I]
     [Fintype I'] {m : Measure X} {m' : Measure X'} {n : Measure Y} {μ' n' : Measure Y'} [SFinite m]
     [SFinite μ] [SFinite μ'] [SFinite n] [SFinite n'] {k : I → X → Y → ℂ}
     {k' : I' → X' → Y' → ℂ} (hk : ∀ i : I, Measurable ↿(k i)) (hk' : ∀ i : I', Measurable ↿(k' i))
@@ -276,7 +285,7 @@ lemma IsL2Contraction.prod {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSp
 
 /-- The bound `New.IsL2Contraction` is unchanged by renaming the indices of the family and by
 measure preserving measurable equivalences in the two variables. -/
-lemma IsL2Contraction.of_comp_equiv {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y']
+lemma of_comp_equiv {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y']
     [Fintype I] [Fintype I'] {m : Measure X} {m' : Measure X'} {n : Measure Y} {μ' n' : Measure Y'}
     {k : I → X → Y → ℂ} {k' : I' → X' → Y' → ℂ} (EI : I' ≃ I) {EX : X' ≃ᵐ X} {EY : Y' ≃ᵐ Y}
     (hm : MeasurePreserving EX m' m) (hμ : MeasurePreserving EY μ' μ)
@@ -284,7 +293,7 @@ lemma IsL2Contraction.of_comp_equiv {X' Y' I' : Type*} [MeasurableSpace X'] [Mea
     (h_kernel : ∀ (i : I') (x : X') (y : Y'), k (EI i) (EX x) (EY y) = k' i x y)
     (h : IsL2Contraction m' μ' n' k') :
     IsL2Contraction m μ n k := by
-  intro φ C hφ hC
+  intro φ C _ hC
   -- After the changes of variables this is the bound for `k'`, applied to `φ ∘ EY`.
   simp only [← hm.map_eq, ← hμ.map_eq, ← hn.map_eq, lintegral_map_equiv, integral_map_equiv,
     ← EI.sum_comp, h_kernel]
@@ -296,7 +305,7 @@ for each `j`, the finite family of kernels `k j i : X → Y → ℂ` is jointly 
 contraction means `∫ ∑ᵢ |∫ φ(y) kᵢ(x, y) dμ(y)|² dm(x) ≤ ∫ |φ|² dn` for every bounded measurable
 `φ`. Then the product kernels `(x, y) ↦ ∏ j, k j (i j) (x j) (y j)`, indexed by `i : ∀ j, I j`, form
 an L² contraction for `Measure.pi m`, `Measure.pi μ`, `Measure.pi n`. -/
-lemma IsL2Contraction.pi_fin {N : ℕ} {I : Fin N → Type*} [∀ j : Fin N, Fintype (I j)]
+lemma pi_fin {N : ℕ} {I : Fin N → Type*} [∀ j : Fin N, Fintype (I j)]
     {m : Fin N → Measure X} {μ n : Fin N → Measure Y} [∀ j : Fin N, SigmaFinite (m j)]
     [∀ j : Fin N, SigmaFinite (μ j)] [∀ j : Fin N, SigmaFinite (n j)]
     {k : ∀ j : Fin N, I j → X → Y → ℂ} (hk : ∀ (j : Fin N) (i : I j), Measurable ↿(k j i))
@@ -337,7 +346,7 @@ lemma IsL2Contraction.pi_fin {N : ℕ} {I : Fin N → Type*} [∀ j : Fin N, Fin
 integrable in the last variable, whose integral operator has `L²` norm at most one
 (`New.IsL2Contraction` for σ-finite measures `m v` on `X` and `μ v`, `n v` on `Y`). Then the
 same holds for the family of products `∏ v, k v (i v) (x v) (y v)` and the product measures. -/
-lemma IsL2Contraction.pi {ι : Type*} [Fintype ι] [DecidableEq ι] {I : ι → Type*}
+lemma pi {ι : Type*} [Fintype ι] [DecidableEq ι] {I : ι → Type*}
     [∀ v : ι, Fintype (I v)] {m : ι → Measure X} {μ n : ι → Measure Y} [∀ v : ι, SigmaFinite (m v)]
     [∀ v : ι, SigmaFinite (μ v)] [∀ v : ι, SigmaFinite (n v)] {k : ∀ v : ι, I v → X → Y → ℂ}
     (hk : ∀ (v : ι) (i : I v), Measurable ↿(k v i))
@@ -355,6 +364,8 @@ lemma IsL2Contraction.pi {ι : Type*} [Fintype ι] [DecidableEq ι] {I : ι → 
   exact .of_comp_equiv (e.piCongrLeft I) (measurePreserving_piCongrLeft m e)
     (measurePreserving_piCongrLeft μ e) (measurePreserving_piCongrLeft n e) h_kernel
     (pi_fin (fun j ↦ hk (e j)) (fun j ↦ hi (e j)) fun j ↦ h (e j))
+
+end IsL2Contraction
 
 /-! ### Padded tuples and units -/
 

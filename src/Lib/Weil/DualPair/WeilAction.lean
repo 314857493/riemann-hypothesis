@@ -371,10 +371,15 @@ private lemma principalMinor_mul_blockDiag {ι : Type} [Fintype ι] [DecidableEq
   principalMinor_mul fun _ j k _ hj hk ↦
     .inr (mem_blockDiagAlg.1 hB j k fun h ↦ hj (h.trans hk))
 
+namespace Fock
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {u : USign ε}
+  (hu : (u : Matrix ι ι ℂ) ∈ blockDiagAlg ε)
+include hu
+
 /-- For a block diagonal isometry `u = diag(γ, z)` of the form with signs `ε` (`z` is the block on
 the negative coordinates), the multiplier of the real Weil representation is `det z⁻¹`. -/
-lemma Fock.realMultiplier_of_mem_blockDiagAlg {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
-    {u : USign ε} (hu : (u : Matrix ι ι ℂ) ∈ blockDiagAlg ε) :
+lemma realMultiplier_of_mem_blockDiagAlg :
     realMultiplier u = (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ := by
   -- The multiplier is the negative minor of `u⁻¹`, and minors of block diagonal matrices multiply.
   rw [realMultiplier, ← U.principalMinor_coe_inv]
@@ -384,8 +389,7 @@ lemma Fock.realMultiplier_of_mem_blockDiagAlg {ι : Type} [Fintype ι] [Decidabl
 
 /-- A block diagonal isometry is a unitary matrix, so it preserves the Gaussian `realVac`, which
 depends on `y` only through `star y ⬝ᵥ y`. -/
-lemma Fock.realVac_mulVec_of_mem_blockDiagAlg {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
-    {u : USign ε} (hu : (u : Matrix ι ι ℂ) ∈ blockDiagAlg ε) (y : ι → ℂ) :
+lemma realVac_mulVec_of_mem_blockDiagAlg (y : ι → ℂ) :
     realVac ((u : Matrix ι ι ℂ) *ᵥ y) = realVac y := by
   have h_unitary : (u : Matrix ι ι ℂ)ᴴ * 1 * (u : Matrix ι ι ℂ) = 1 :=
     mem_unitaryGroupOf_iff.1 (Subgroup.mem_subgroupOf.1 (mem_maxCompactU.2 hu))
@@ -398,8 +402,7 @@ vector `polyVector ε P` of a polynomial `P` by `det z⁻¹` times the substitut
 `X i ↦ ∑ j, γ j i • X j` on the positive and `X i ↦ ∑ j, z⁻¹ i j • X j` on the negative variables.
 This is the standard action of the maximal compact subgroup of `U(p, q)` in the Fock model (Folland,
 *Harmonic Analysis in Phase Space*). -/
-lemma Fock.realWeil_polyVector_of_mem_blockDiagAlg {ι : Type} [Fintype ι] [DecidableEq ι]
-    {ε : ι → ℤˣ} {u : USign ε} (hu : (u : Matrix ι ι ℂ) ∈ blockDiagAlg ε) (P : MvPolynomial ι ℂ) :
+lemma realWeil_polyVector_of_mem_blockDiagAlg (P : MvPolynomial ι ℂ) :
     realWeil u (polyVector ε P) =
       (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ •
         polyVector ε (aeval (fun i : ι ↦ ∑ j : ι,
@@ -433,6 +436,8 @@ lemma Fock.realWeil_polyVector_of_mem_blockDiagAlg {ι : Type} [Fintype ι] [Dec
   ext y
   rw [weilRep_apply_of_vacuum_smul _ _ _ h_gauss, h_delta, Heisenberg.IsVacuum.smul_apply,
     ← realMultiplier_of_mem_blockDiagAlg hu, h_value]
+
+end Fock
 
 /-- The Kronecker product of matrices that are block diagonal for the signs `s'` and `s` is block
 diagonal for the product signs `New.homSigns s s'`. -/

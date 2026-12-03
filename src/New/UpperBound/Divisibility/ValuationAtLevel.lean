@@ -55,10 +55,10 @@ section DirectDatum
 
 open NumberField Finset Parameters Seesaw Ideal Quotient Space Kernel QuadField Real Matrix
   IsSplitLevel
+open scoped Classical
 
 variable {P : Parameters} (D : Data P) (ϑ : D.TameChar) [PadicPlace D.N]
 
-open scoped Classical in
 /-- Let `N` be the level prime, `b` the weight and `m` the number of lifts of `D`, let
 `g = diagPoint j S` and let `i ≤ 2 m`. At an infinite place `τ`, the component `(det g)_τ` (the
 finite part of `det (1, g)` sent to `ℂ_[N]` by `adeleExtension (ιₚ.comp (Φ τ))`) is `N⁻¹` if the
@@ -85,7 +85,6 @@ lemma norm_adeleExtension_det_diagPoint_zpow_le {i : ℕ} (hi : i ≤ 2 * D.m) (
 
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.univ in
-open scoped Classical in
 /-- Let `E` be the CM field, `N` the level prime, `b` the weight and `m` the number of lifts of the
 admissible data `D`, and let `ιₚ : ℂ →+* ℂ_[N]` be the chosen embedding. Each infinite place
 `τ : D.Φ` of `E` induces through `ιₚ` a prime `D.inducedPlace τ` above `N`; their complex conjugates
@@ -181,7 +180,7 @@ lemma projOn_translateDatum_mem_standardData (x : D.Translations) (j : ℕ) (δ 
   change (D.homX j).projOn 𝔪.places
     ((D.homX j).finHeisenbergOp (x j) (P.intVacuum (D.homX j))) ∈ _
   rw [projOn_finHeisenbergOp _ (by simp [intVacuum]), boxIndicator_apply]
-  split_ifs with h_box
+  split_ifs
   · rw [one_smul]
     refine Submodule.subset_span ⟨_, fun l w hw ↦ ?_, rfl⟩
     -- Every place above `N` is in the box on which `x j` is integral.
@@ -320,16 +319,20 @@ lemma lift_schrodingerOpAt_comp (j : ℕ) (v : (D.homX j).finitePart)
   rw [h_datum, ← (D.liftKernel ϑ j).lift_equivariant (embedGL g)]
   simp [Units.smul_def]
 
+section LiftAtN
+
+variable (j : ℕ) (v : (D.homX j).finitePart)
+
 /-- Put a function `Ψ` of matrices at `Σ_N`, written in bases of `L_j` and `L_{j+1}`, on a finite
 datum. -/
-noncomputable def schrodingerOpAtN (j : ℕ)
+noncomputable def schrodingerOpAtN
     (Ψ : Matrix (D.X (j + 1)) (D.X j) (LocProd D.nonInducedPlaces) → ℂ) :
     Module.End ℂ (D.homX j).finitePart :=
   (D.liftKernel ϑ j).ω (D.diagPointN j, D.diagPointN (j + 1)) ∘ₗ schrodingerOpAt Ψ
 
 /-- The lift from `X_j` to `X_{j+1}` by `v` with the function `Ψ` at `Σ_N`, written in bases of
 `L_j` and `L_{j+1}`, as a linear map in `Ψ`. -/
-noncomputable def liftAtN (j : ℕ) (v : (D.homX j).finitePart) :
+noncomputable def liftAtN :
     (Matrix (D.X (j + 1)) (D.X j) (LocProd D.nonInducedPlaces) → ℂ) →ₗ[ℂ]
       D.FormX j →ₗ[ℂ] D.FormX (j + 1) :=
   (D.liftKernel ϑ j).lift ∘ₗ (D.liftKernel ϑ j).ω (D.diagPointN j, D.diagPointN (j + 1)) ∘ₗ
@@ -338,7 +341,7 @@ noncomputable def liftAtN (j : ℕ) (v : (D.homX j).finitePart) :
 /-- `D.liftAtN ϑ j v Ψ φ` is computed in three steps. First translate `φ` on the right
 (`smoothFormRep`) by `δ_j⁻¹`. Then apply the lift of the kernel `D.liftKernel ϑ j` by
 `schrodingerOpAt Ψ v`. Finally translate on the right by `δ_{j+1} = D.diagPointN (j + 1)`. -/
-lemma liftAtN_apply (j : ℕ) (v : (D.homX j).finitePart)
+lemma liftAtN_apply
     (Ψ : Matrix (D.X (j + 1)) (D.X j) (LocProd D.nonInducedPlaces) → ℂ) (φ : D.FormX j) :
     D.liftAtN ϑ j v Ψ φ = smoothFormRep (stdSpace D.E (D.X (j + 1))).embFin _ (D.diagPointN (j + 1))
       ((D.liftKernel ϑ j).lift (schrodingerOpAt Ψ v)
@@ -348,7 +351,7 @@ lemma liftAtN_apply (j : ℕ) (v : (D.homX j).finitePart)
 
 /-- The factor by which `Up` moves through the direct lift from `X_j` to `X_{j+1}`: the ratio of the
 values of `liftCharAtN` at `diag (1, …, 1, N)` on `X_j` and on `X_{j+1}`. -/
-noncomputable def upCommutationFactor (j : ℕ) : ℂˣ :=
+noncomputable def upCommutationFactor : ℂˣ :=
   D.liftCharAtN ϑ (j + 1) (D.n (j + 1)) (diagN (N := D.N) (D.InitIndex j) D.nonInducedPlaces) /
     D.liftCharAtN ϑ (j + 1) (D.n j) (diagN (N := D.N) (D.InitIndex (j + 1)) D.nonInducedPlaces)
 
@@ -361,7 +364,7 @@ two rules of `LiftLaw` hold:
 * `d ∘ L lastRowDatum = γ • L directDatum ∘ d`, where `d = diagNInv = diag (1, …, 1, N⁻¹)`,
   `γ = D.upCommutationFactor ϑ j`, and the two data are the indicators of the integral matrices
   whose last row, respectively last column, is the last basis vector modulo `N`. -/
-lemma liftLaw_liftAtN (j : ℕ) (v : (D.homX j).finitePart) :
+lemma liftLaw_liftAtN :
     LiftLaw (D.formRepAtN j) (D.formRepAtN (j + 1)) (D.liftAtN ϑ j v)
       (D.upCommutationFactor ϑ j) where
   integral_equivariant a b f φ := by
@@ -388,7 +391,10 @@ lemma liftLaw_liftAtN (j : ℕ) (v : (D.homX j).finitePart) :
       div_mul_eq_mul_div, ne_eq, Units.ne_zero, not_false_eq_true, mul_inv_cancel_left₀, div_self,
       one_smul]
 
-open scoped Classical in
+end LiftAtN
+
+open scoped Classical
+
 /-- The factor for rewriting the glued datum of `X_{2i} → X_{2i+1} → X_{2i+2}` in bases of `L_{2i}`
 and `L_{2i+2}^∨`: the product of the values of `liftCharAtN` at `diag (1, …, 1, N)`, taken on
 `X_{2i+2}` at the places of `Σ_N` prime to `π` and on `X_{2i}` at those dividing `π`. -/
@@ -402,7 +408,6 @@ noncomputable def gluedFactor (i : ℕ) : ℂˣ :=
 `gluedFactor`, so this factor loses at most `2 f b` powers of `N`. -/
 lemma norm_gluedFactor_le {i : ℕ} (hi : i ≤ D.ϱ) :
     ‖ιₚ (D.gluedFactor ϑ i)‖ ≤ D.N ^ (2 * D.f * D.b) := by
-  classical
   have hm := D.m_eq_two_mul_varrho_add_two
   grw [gluedFactor, Units.val_mul, map_mul, norm_mul, D.norm_detCharAt_diagN_le ϑ (by lia),
     D.norm_detCharAt_diagN_le ϑ (by lia), ← prod_mul_distrib]
@@ -411,7 +416,6 @@ lemma norm_gluedFactor_le {i : ℕ} (hi : i ≤ D.ϱ) :
     _ ≤ (D.N : ℝ) ^ (2 * D.f * D.b) := by
       rw [mul_right_comm, rpow_mul_natCast (Nat.cast_nonneg _), prod_const, card_univ]
 
-open scoped Classical in
 /-- Let `D.liftKernel ϑ j` be the theta kernel from `X_j` to `X_{j+1}` for the tame character `ϑ`,
 and let `v j` be in the finite part of the Weil representation of `Hom (X_j, X_{j+1})`. Let `π` be
 the integer of `E` with `π π̄ = N`. The places `D.piNPlaces` dividing `π`, like those of

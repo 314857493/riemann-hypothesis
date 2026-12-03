@@ -42,7 +42,8 @@ namespace New
 
 open Module QZChar Set FinPlace IsGalois
 
-open scoped Pointwise in
+open scoped Pointwise
+
 /-- Pulling back a finite place applies the inverse pointwise action to its prime ideal. -/
 private lemma inverse_smul_asIdeal {K L : Type*} [Field K] [Field L] [Algebra K L]
     (u : FinPlace L) (σ : Gal(L/K)) :
@@ -94,7 +95,6 @@ lemma ncard_above_eq_finrank_of_decompGroup_le (h_dec : decompGroup Γ A ≤ U) 
   simpa only [Subgroup.relIndex_eq_one.mpr h_dec, mul_one] using
     h.ncard_above_mul_relIndex_eq_finrank (L := L) U
 
-open scoped Pointwise in
 /-- Let `L / K` be Galois with `U = Gal(Ω/L)`, and let `A` be a place of `Ω` over `v` whose
 decomposition group lies in `U`. Then `v` splits completely: a place `u` of `L` over `v` has the
 residue cardinality of `v`, and no nontrivial element of `Gal(L/K)` fixes `u`. -/

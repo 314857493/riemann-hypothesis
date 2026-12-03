@@ -73,12 +73,12 @@ section RankZero
 
 open Finset
 
-variable {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
+variable {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} (W : Space E n s)
 
 /-- For a hermitian space `W` of rank zero (`n` empty) over a CM field `E` with Weil data, the theta
 functional `W.θ` takes the value `1` on the vacuum `W.vacElem` (the Gaussian times twisted lattice
 indicator, as an element of 𝒮(W)). -/
-lemma theta_vacElem_of_isEmpty (W : Space E n s) [IsEmpty n] : W.θ W.vacElem = 1 := by
+lemma theta_vacElem_of_isEmpty [IsEmpty n] : W.θ W.vacElem = 1 := by
   rw [theta_apply, vacElem_apply_eq_prod_lineTheta (fun _ ↦ Subsingleton.elim _ _), univ_eq_empty,
     Finset.prod_empty]
 
@@ -88,7 +88,7 @@ places of `𝔠`. When `Hom(W, V)` has rank zero (`m × n` empty), the theta ker
 `(g, h)` is `α (det h) * β (det g)⁻¹ * Φ 0` times the theta functional of `Hom(W, V)` at the image
 of the vacuum under the integrated operator of `x`. -/
 lemma pairTheta_of_isEmpty {m : Type} [Fintype m] [DecidableEq m] {t : m → ℤˣ} [IsEmpty (m × n)]
-    (W : Space E n s) (V : Space E m t) (α β : AutChar E) {μ : InfinitePlace E → ℤ}
+    (V : Space E m t) (α β : AutChar E) {μ : InfinitePlace E → ℤ}
     (𝔠 : SplitTameChar E μ) (x : PairFock E s t)
     (Φ : Matrix m n (LocProd 𝔠.ramifiedPlaces) → ℂ) (g : G E s) (h : G E t) :
     pairTheta W V α β (localDatum W V x Φ 𝔠.readsAt) (g, h) =
@@ -104,7 +104,7 @@ lemma pairTheta_of_isEmpty {m : Type} [Fintype m] [DecidableEq m] {t : m → ℤ
 
 /-- The theta kernel of the pair `(0, W)` twisted by `α` and `β`, at the datum with the vacuum as
 archimedean part and the function `Ψ` at the ramified places of `𝔠`, is `α (det g) * Ψ 0`. -/
-lemma pairTheta_source_zero (W : Space E n s) (α β : AutChar E) {μ : InfinitePlace E → ℤ}
+lemma pairTheta_source_zero (α β : AutChar E) {μ : InfinitePlace E → ℤ}
     (𝔠 : SplitTameChar E μ) (Ψ : Matrix n Empty (LocProd 𝔠.ramifiedPlaces) → ℂ)
     (h : G E (1 : Empty → ℤˣ)) (g : G E s) :
     pairTheta (stdSpace E Empty) W α β
@@ -116,7 +116,7 @@ lemma pairTheta_source_zero (W : Space E n s) (α β : AutChar E) {μ : Infinite
 /-- For the pair `(W, 0)`, the theta integral at `1` of the datum with the vacuum as archimedean
 part and the function `Φ` at the ramified places of `𝔠` is the volume of `[U(0)]`, the domain of
 integration, times `Φ 0`. -/
-lemma thetaLarge_stdSpace_empty_vacVector_one (W : Space E n s) {μ : InfinitePlace E → ℤ}
+lemma thetaLarge_stdSpace_empty_vacVector_one {μ : InfinitePlace E → ℤ}
     (𝔠 : SplitTameChar E μ) (Φ : Matrix Empty n (LocProd 𝔠.ramifiedPlaces) → ℂ) :
     thetaLarge W (stdSpace E Empty) 𝔠 vacVector Φ 1 =
       (stdSpace E Empty).quotMeasure.real univ * Φ 0 := by

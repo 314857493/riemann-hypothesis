@@ -96,35 +96,39 @@ lemma norm_wave (c : ℂ) : ‖wave c‖ = 1 := by simp [wave, Complex.norm_exp]
 /-- The index set made of ϱ indices, a middle set μ, and ϱ further indices, as a disjoint union. -/
 abbrev SplitIndex (ϱ : ℕ) (μ : Type) : Type := Fin ϱ ⊕ μ ⊕ Fin ϱ
 
+namespace Shape
+
 /-- The index set of a basis of X₀ ⊕ ⟨z⟩: the indices κ of X₀ and one more index for z. -/
-abbrev Shape.MiddleIndex : Type := 𝔰.κ ⊕ Unit
+abbrev MiddleIndex : Type := 𝔰.κ ⊕ Unit
 
 /-- The index set of the basis e₁, …, e_ϱ, x_i (i in κ), z, e*₁, …, e*_ϱ, whose middle block is κ
 plus one point. -/
-abbrev Shape.BesselIndex : Type := SplitIndex 𝔰.ϱ 𝔰.MiddleIndex
+abbrev BesselIndex : Type := SplitIndex 𝔰.ϱ 𝔰.MiddleIndex
 
 /-- The number n = ϱ + 1 of vectors in the frame (e_1, …, e_ϱ, z). -/
-abbrev Shape.n : ℕ := 𝔰.ϱ + 1
+abbrev n : ℕ := 𝔰.ϱ + 1
 
 /-- The index, in the basis of the whole space, of the basis vector j of X₀. -/
-abbrev Shape.indexX₀ (j : 𝔰.κ) : 𝔰.BesselIndex := Sum.inr (Sum.inl (Sum.inl j))
+abbrev indexX₀ (j : 𝔰.κ) : 𝔰.BesselIndex := Sum.inr (Sum.inl (Sum.inl j))
 
 /-- The index of z in the basis of the whole space. -/
-abbrev Shape.z : 𝔰.BesselIndex := Sum.inr (Sum.inl (Sum.inr ()))
+abbrev z : 𝔰.BesselIndex := Sum.inr (Sum.inl (Sum.inr ()))
 
 /-- The last position in the frame (e_1, …, e_ϱ, z), that of z. -/
-abbrev Shape.top : Fin (𝔰.ϱ + 1) := last 𝔰.ϱ
+abbrev top : Fin (𝔰.ϱ + 1) := last 𝔰.ϱ
 
 /-- The square matrices over R indexed by `New.Shape.MiddleIndex`, used as Gram matrices on
 X₀ ⊕ ⟨z⟩. -/
-abbrev Shape.Form (R : Type*) : Type _ := Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex R
+abbrev Form (R : Type*) : Type _ := Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex R
 
 /-- The rank k of X₀: the number of elements of κ. -/
-abbrev Shape.k : ℕ := Fintype.card 𝔰.κ
+abbrev k : ℕ := Fintype.card 𝔰.κ
 
 /-- The rank r of the whole space: the number of elements of the basis index set
 `New.Shape.BesselIndex`. -/
-abbrev Shape.r : ℕ := Fintype.card 𝔰.BesselIndex
+abbrev r : ℕ := Fintype.card 𝔰.BesselIndex
+
+end Shape
 
 /-- The natural-number level of a basis index: i for index i of the first block, ϱ on the middle
 block, 2ϱ−i for index i of the last block. -/
@@ -151,41 +155,49 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {α : Type*} [LinearOrder α] (
 @[match_pattern]
 abbrev eStar {μ : Type} {ϱ : ℕ} (a : Fin ϱ) : SplitIndex ϱ μ := Sum.inr (Sum.inr a)
 
+namespace Floors
+
 /-- The Gram matrix of hyperbolic planes indexed by σ plus the form T: identity blocks pair the
 two copies of σ, and T is the middle block. -/
-abbrev Floors.hyperbolicGram {μ : Type*} (σ : Type*) [DecidableEq σ] (T : Matrix μ μ R) :
+abbrev hyperbolicGram {μ : Type*} (σ : Type*) [DecidableEq σ] (T : Matrix μ μ R) :
     Matrix (σ ⊕ μ ⊕ σ) (σ ⊕ μ ⊕ σ) R :=
   fromBlocks 0 (fromCols 0 1) (fromRows 0 1) (T.fromBlocks 0 0 0)
 
 /-- Conjugate transpose interchanges the identity blocks pairing the two copies of `σ`
 and takes the conjugate transpose of the middle block. -/
-lemma Floors.conjTranspose_hyperbolicGram [StarRing R] {μ σ : Type*} [DecidableEq σ]
-    (T : Matrix μ μ R) : (Floors.hyperbolicGram σ T)ᴴ = Floors.hyperbolicGram σ Tᴴ := by
-  simp [Floors.hyperbolicGram, fromBlocks_conjTranspose,
+lemma conjTranspose_hyperbolicGram [StarRing R] {μ σ : Type*} [DecidableEq σ]
+    (T : Matrix μ μ R) : (hyperbolicGram σ T)ᴴ = hyperbolicGram σ Tᴴ := by
+  simp [hyperbolicGram, fromBlocks_conjTranspose,
     conjTranspose_fromCols_eq_fromRows_conjTranspose,
     conjTranspose_fromRows_eq_fromCols_conjTranspose]
 
 /-- The two hyperbolic blocks swap the outer coordinates twice. Their product is block diagonal
 with middle block `T * U` and identity on each outer block. -/
-lemma Floors.hyperbolicGram_mul {μ σ : Type*} [Fintype μ] [Fintype σ] [DecidableEq σ]
+lemma hyperbolicGram_mul {μ σ : Type*} [Fintype μ] [Fintype σ] [DecidableEq σ]
     (T U : Matrix μ μ R) :
-    Floors.hyperbolicGram σ T * Floors.hyperbolicGram σ U =
+    hyperbolicGram σ T * hyperbolicGram σ U =
       fromBlocks 1 0 0 (fromBlocks (T * U) 0 0 (1 : Matrix σ σ R)) := by
   ext (i | i | i) (j | j | j) <;>
-    simp [Floors.hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+    simp [hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
+end Floors
+
+namespace Shape
 
 /-- The indices of the frame (e₁, …, e_ϱ, z) among the basis indices. -/
-def Shape.besselFrame : Fin (𝔰.ϱ + 1) → 𝔰.BesselIndex := snoc Sum.inl 𝔰.z
+def besselFrame : Fin (𝔰.ϱ + 1) → 𝔰.BesselIndex := snoc Sum.inl 𝔰.z
 
 /-- The frame lists the first member of each hyperbolic pair and then z.
 It contains no dual member. -/
-@[simp] lemma Shape.eStar_ne_besselFrame (a : Fin 𝔰.ϱ) (b : Fin 𝔰.n) :
+@[simp] lemma eStar_ne_besselFrame (a : Fin 𝔰.ϱ) (b : Fin 𝔰.n) :
     eStar a ≠ 𝔰.besselFrame b := by
-  induction b using Fin.lastCases <;> simp [Shape.besselFrame]
+  induction b using Fin.lastCases <;> simp [besselFrame]
 
 /-- For N in R, the diagonal matrix on κ plus one point with entries 1 on κ and −N at the extra
 point. -/
-def Shape.middleGram (N : R) : 𝔰.Form R := fromBlocks 1 0 0 (of fun _ _ ↦ -N)
+def middleGram (N : R) : 𝔰.Form R := fromBlocks 1 0 0 (of fun _ _ ↦ -N)
+
+end Shape
 
 variable {𝔰} (T : 𝔰.Form R)
 
@@ -359,18 +371,22 @@ def frameMatrix (γ : T.G) : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R :=
 
 /-! ### The Bessel groups, Levi and parahoric subgroups -/
 
+namespace Shape.Form
+
 /-- The Bessel unipotent group 𝖴: the isometries of `New.Shape.Form.splitGram T` that are block
 upper unitriangular for the levels `New.BesselIndex.level`, so that their middle diagonal block
 is the identity. -/
-def Shape.Form.besselU : Subgroup T.G := (unitriangular BesselIndex.level R).subgroupOf T.G
+def besselU : Subgroup T.G := (unitriangular BesselIndex.level R).subgroupOf T.G
 
 /-- The fixer of the frame in the unitary group: the elements that fix each of its vectors. -/
-def Shape.Form.besselFixer : Subgroup T.G :=
+def besselFixer : Subgroup T.G :=
   (agreeWithOneOn (fun _ j : 𝔰.BesselIndex ↦ j ∈ Set.range 𝔰.besselFrame) R
     fun _ _ _ hj ↦ Or.inr hj).subgroupOf T.G
 
 /-- The elements of the Bessel unipotent group 𝖴 that fix each vector of the frame. -/
-def Shape.Form.besselU0 : Subgroup T.G := T.besselU ⊓ T.besselFixer
+def besselU0 : Subgroup T.G := T.besselU ⊓ T.besselFixer
+
+end Shape.Form
 
 export Shape (besselFrame middleGram)
 

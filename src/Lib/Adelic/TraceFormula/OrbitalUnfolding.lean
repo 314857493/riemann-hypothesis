@@ -103,7 +103,8 @@ def signedClasses (R : E[X]) (ε : InfinitePlace E → n → ℤˣ) : Set (Frame
 
 namespace Space
 
-variable {s : n → ℤˣ} (V : Space E n s) {B : ℕ} {k e : GInf E s → ℂ}
+variable {s : n → ℤˣ} (V : Space E n s) {B : ℕ} {k e : GInf E s → ℂ} {K : Subgroup (Gf E n)}
+  [hK : IsLevel K]
 
 /-- The term `(k ⊗ φ)(x⁻¹ γ x)` of a rational point `γ`. -/
 def orbitalIntegrand (k : GInf E s → ℂ) (φ : Gf E n → ℂ) (γ : U V.J) (x : G E s) : ℂ :=
@@ -207,7 +208,7 @@ lemma exists_frameClass_eq_of_classIntegral_ne_zero {φ : Gf E n → ℂ} {R : E
 /-- Let `e` be a cusp kernel, `K` a level, and `F` the form of type `e` and level `K` whose
 conjugate is the kernel of `e ⊗ 1_K` at `g`. The inner product of `F` with a form `v` of this type
 and level is `vol K` times the value of `v` at `g`. -/
-lemma inner_kernel_form {K : Subgroup (Gf E n)} [hK : IsLevel K] (he : IsCuspKernel B e)
+lemma inner_kernel_form (he : IsCuspKernel B e)
     {g : G E s} {F : levelSpace (V.formRep e) K}
     (hF : ∀ g' : G E s, starRingEnd ℂ ((F : V.Form e).val g') =
       ∑' γ : V.Γ, e (g⁻¹ * γ * g').1 * Set.indicator K 1 (g⁻¹ * γ * g').2)
@@ -243,8 +244,7 @@ lemma inner_kernel_form {K : Subgroup (Gf E n)} [hK : IsLevel K] (he : IsCuspKer
 /-- The kernel for the characteristic function of the level: if `e` is a cusp kernel, `K` a level
 and `b` an orthonormal basis of the forms of type `e` and level `K`, then
 `∑_γ (e ⊗ 1_K)(g⁻¹ γ g') = vol K ∑_i b_i(g) conj(b_i(g'))`. -/
-theorem tsum_kernel_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K]
-    (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
+theorem tsum_kernel_eq_sum (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℂ (levelSpace (V.formRep e) K)) (g g' : G E s) :
     ∑' γ : V.Γ, e (g⁻¹ * γ * g').1 * Set.indicator K 1 (g⁻¹ * γ * g').2 =
       volume.real (K : Set (Gf E n)) *
@@ -267,7 +267,7 @@ theorem tsum_kernel_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K]
 basis of the forms of type `e` and level `K`, and `a` an element of the group algebra of `G_f`. Then
 the kernel `∑_γ (e ⊗ (a ⋆ 1_K))(g⁻¹ γ g')`, the sum over all rational points, is
 `vol K ∑_i (a b_i)(g) conj(b_i(g'))`. Here `convIndicator` forms `a ⋆ 1_K`. -/
-theorem partialKernel_convIndicator_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n]
+theorem partialKernel_convIndicator_eq_sum [Nonempty n]
     (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℂ (levelSpace (V.formRep e) K)) (a : MonoidAlgebra ℂ (Gf E n))
     (g g' : G E s) :
@@ -301,7 +301,7 @@ theorem partialKernel_convIndicator_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel
 the element `a` of the group algebra on the forms of type `e` and level `K`. Then `vol K` times the
 trace of `T` is `V.geometricSide` of all polynomials at `a ⋆ 1_K`, that is, the integral over `[G]`
 of the kernel of `e ⊗ (a ⋆ 1_K)` on the diagonal. -/
-theorem volume_mul_trace_eq {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n]
+theorem volume_mul_trace_eq [Nonempty n]
     (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e) {a : MonoidAlgebra ℂ (Gf E n)}
     {T : End ℂ (levelSpace (V.formRep e) K)}
     (hT : ∀ y : levelSpace (V.formRep e) K, (T y : V.Form e) = (V.formRep e).asAlgebraHom a y) :

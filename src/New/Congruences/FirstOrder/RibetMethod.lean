@@ -1,5 +1,6 @@
 module
 
+import Mathlib.LinearAlgebra.Matrix.Module
 import Mathlib.RingTheory.TwoSidedIdeal.Instances
 public import Lib.Speed
 import Lib.General.LinearAlgebra.Eigenvalues
@@ -157,6 +158,7 @@ lemma Selmer.exists_adjugate_polynomial (ρ : Λ →ₐ[R] Matrix σ σ L)
     rw [← hρX, ← hρX]
     exact congrArg (fun M ↦ (M (i, a) (j, b)).coeff m) h_mul
 
+open scoped Matrix.Module in
 /-- Let `Λ[X]` act on `Q` through a ring homomorphism `π : Λ → Q`, with `Λ` acting by left
 multiplication and `X` by right multiplication with `π ρ₀`. Suppose that `B - X B₁` kills the image
 of the vector `y`, that is, `B y` and `(B₁ y) ρ₀` have the same image, and that `B' (B - X B₁)` is
@@ -202,25 +204,23 @@ lemma Selmer.mul_aeval_eq_zero_of_adjugate {Q : Type*} [Ring Q] (π : Λ →+* Q
     | monomial j a ih =>
       rw [pow_succ, ← mul_assoc, Polynomial.map_mul, map_X, ← X_mul, mul_smul, ih, hX,
         ← map_mul π, map_mul (aeval ρ₀) (C a * X ^ j) X, aeval_X, mul_assoc]
-  have h_row (l : N) : ∑ j, (B.map C - (X : Λ[X]) • B₁.map C) l j • π (y j) = 0 := by
-    calc _ = ∑ j, (π (B l j * y j) - π (B₁ l j * y j * ρ₀)) :=
+  let A := B.map C - (X : Λ[X]) • B₁.map C
+  let v : N → Q := fun j ↦ π (y j)
+  have hAv : A • v = 0 := by
+    funext l
+    calc (A • v) l = ∑ j, (π (B l j * y j) - π (B₁ l j * y j * ρ₀)) :=
           Finset.sum_congr rfl fun j _ ↦ by
-            simp only [Matrix.sub_apply, Matrix.map_apply, Matrix.smul_apply, smul_eq_mul,
+            simp only [A, v, Matrix.sub_apply, Matrix.map_apply, Matrix.smul_apply, smul_eq_mul,
               sub_smul, mul_smul, hC, hX, map_mul π, mul_assoc]
       _ = π ((B *ᵥ y) l) - π ((B₁ *ᵥ y) l * ρ₀) := by
           rw [Finset.sum_sub_distrib, mulVec, mulVec, dotProduct, dotProduct, Finset.sum_mul,
             map_sum, map_sum]
       _ = 0 := sub_eq_zero.2 (h_kill l)
-  calc π (y i * aeval ρ₀ P) = ∑ j, (diagonal fun _ ↦ P.map (algebraMap R Λ)) i j • π (y j) := by
-        rw [Finset.sum_eq_single i
-          (fun j _ hj ↦ by rw [diagonal_apply_ne _ hj.symm, zero_smul])
-          (fun hi ↦ absurd (Finset.mem_univ i) hi), diagonal_apply_eq, h_poly]
-    _ = ∑ j, (B' * (B.map C - (X : Λ[X]) • B₁.map C)) i j • π (y j) :=
-        Finset.sum_congr rfl fun j _ ↦ (h_act _ _ (h_adj i j) _).symm
-    _ = 0 := by
-        simp only [Matrix.mul_apply, Finset.sum_smul, mul_smul]
-        rw [Finset.sum_comm]
-        simp only [← Finset.smul_sum, h_row, smul_zero, Finset.sum_const_zero]
+  calc π (y i * aeval ρ₀ P) = ((diagonal fun _ : N ↦ P.map (algebraMap R Λ)) • v) i := by
+        rw [Matrix.Module.diagonal_const_smul]
+        exact (h_poly P (y i)).symm
+    _ = ((B' * A) • v) i := Finset.sum_congr rfl fun j _ ↦ (h_act _ _ (h_adj i j) _).symm
+    _ = 0 := by rw [mul_smul, hAv, smul_zero, Pi.zero_apply]
 
 /-- Ribet's method. Let `ρ` represent the `R`-algebra `Λ` by matrices over `L` such that the
 characteristic polynomials of a spanning set have coefficients in the image of `R`, and let `𝔞` be
@@ -375,16 +375,21 @@ lemma Selmer.mem_traceIdeal {ρ : Λ →ₐ[R] Matrix σ σ L} {𝒥 : Submodule
     w ∈ Selmer.traceIdeal ρ 𝒥 ↔ ∀ s : Λ, (ρ (w * s)).trace ∈ 𝒥 := by
   rw [Selmer.traceIdeal, TwoSidedIdeal.mem_mk', Set.mem_ofPred_eq]
 
+namespace Selmer
+
+section TraceMul
+
+variable {A : Type*} [CommSemiring A] [Algebra A (Y → L)] (u : Y → O[G] →ₐ[O] Matrix σ σ O)
+  (κ : O →+* A) (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
+  (hρ : ∀ (x : Y) (r : O[G]) (i j : σ), ρ (mapRingHom G κ r) i j x = algebraMap O L (u x r i j))
+  (𝒥 : Submodule A (Y → L))
+include hρ
+
 /-- Let `u x` (`x : Y`) be representations of `O[G]`, and let `ρ` be a representation of `A[G]`
 over `Y → L` that is `u x` at the point `x` on elements coming from `O[G]` along `κ`. If the
 trace of `u x (w g)`, as a function of `x`, lies in `𝒥` for every group element `g`, then the
 trace of `ρ (b w)` lies in `𝒥` for every `b : A[G]`. -/
-private lemma Selmer.trace_mul_mem_of_forall_trace_mem {A : Type*} [CommSemiring A]
-    [Algebra A (Y → L)] (u : Y → O[G] →ₐ[O] Matrix σ σ O) (κ : O →+* A)
-    (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
-    (hρ : ∀ (x : Y) (r : O[G]) (i j : σ),
-      ρ (mapRingHom G κ r) i j x = algebraMap O L (u x r i j))
-    (𝒥 : Submodule A (Y → L)) {w : O[G]}
+private lemma trace_mul_mem_of_forall_trace_mem {w : O[G]}
     (hw : ∀ g : G, (fun x : Y ↦ algebraMap O L (u x w * u x (.single g 1)).trace) ∈ 𝒥)
     (b : A[G]) :
     (ρ (b * mapRingHom G κ w)).trace ∈ 𝒥 := by
@@ -412,17 +417,13 @@ private lemma Selmer.trace_mul_mem_of_forall_trace_mem {A : Type*} [CommSemiring
 over `Y → L` that is `u x` at the point `x` on elements coming from `O[G]` along `κ`. If `r` lies in
 the left ideal spanned by the `w` such that the trace of `u x (w g)`, as a function of `x`, lies in
 `𝒥` for every group element `g`, then the trace of `ρ (b r)` lies in `𝒥` for every `b : A[G]`. -/
-lemma Selmer.trace_mul_mem_of_mem_span {A : Type*} [CommSemiring A] [Algebra A (Y → L)]
-    (u : Y → O[G] →ₐ[O] Matrix σ σ O) (κ : O →+* A)
-    (ρ : A[G] →ₐ[A] Matrix σ σ (Y → L))
-    (hρ : ∀ (x : Y) (r : O[G]) (i j : σ), ρ (mapRingHom G κ r) i j x = algebraMap O L (u x r i j))
-    (𝒥 : Submodule A (Y → L)) {r : O[G]}
+lemma trace_mul_mem_of_mem_span {r : O[G]}
     (hr : r ∈ span O[G] {w : O[G] | ∀ g : G,
       (fun x : Y ↦ algebraMap O L (u x w * u x (.single g 1)).trace) ∈ 𝒥})
     (b : A[G]) :
     (ρ (b * mapRingHom G κ r)).trace ∈ 𝒥 := by
   induction hr using span_induction generalizing b with
-  | mem r hr => exact Selmer.trace_mul_mem_of_forall_trace_mem u κ ρ hρ 𝒥 hr b
+  | mem r hr => exact trace_mul_mem_of_forall_trace_mem u κ ρ hρ 𝒥 hr b
   | zero =>
     rw [map_zero (mapRingHom G κ), mul_zero, map_zero ρ, trace_zero]
     exact zero_mem 𝒥
@@ -432,6 +433,10 @@ lemma Selmer.trace_mul_mem_of_mem_span {A : Type*} [CommSemiring A] [Algebra A (
   | smul s r _ hr =>
     rw [smul_eq_mul, map_mul (mapRingHom G κ), ← mul_assoc]
     exact hr (b * mapRingHom G κ s)
+
+end TraceMul
+
+end Selmer
 
 /-- Where `ρ₁ ρ₀` acts as `0`, `ρ₁ P(ρ₀)` acts as `P(0) ρ₁`: at a point `x` where every entry of
 `ρ (ρ₁ ρ₀)` vanishes, the trace of `ρ (ρ₁ P(ρ₀))` is `P(0)` times the trace of `ρ ρ₁`. -/

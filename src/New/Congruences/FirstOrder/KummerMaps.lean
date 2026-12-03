@@ -461,20 +461,22 @@ structure HasKummerType (ν e : ℕ) (ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)) : Prop
 
 namespace HasKummerType
 
+variable {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ)
+include hψ
+
 /-- A function of Kummer type sends `1` to `0`. -/
-lemma map_one {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ) : ψ 1 = 0 := by
+lemma map_one : ψ 1 = 0 := by
   simpa using hψ.map_mul (a := 1) (b := 1) (_root_.map_one _) (_root_.map_one _)
 
 /-- A function of Kummer type takes inverses to negatives on the elements that fix the
 `ℓ ^ ν`-th roots of unity. -/
-lemma map_inv {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ) {a : Gal(Ω/E)}
-    (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) : ψ a⁻¹ = -ψ a := by
+lemma map_inv {a : Gal(Ω/E)} (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) : ψ a⁻¹ = -ψ a := by
   rw [eq_neg_iff_add_eq_zero, ← hψ.map_mul (by simp [ha]) ha, inv_mul_cancel, hψ.map_one]
 
 /-- A function of Kummer type takes powers to multiples on the elements that fix the `ℓ ^ ν`-th
 roots of unity. -/
-lemma map_pow {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ) {a : Gal(Ω/E)}
-    (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) (n : ℕ) : ψ (a ^ n) = n * ψ a := by
+lemma map_pow {a : Gal(Ω/E)} (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) (n : ℕ) :
+    ψ (a ^ n) = n * ψ a := by
   induction n with
   | zero => simp [hψ.map_one]
   | succ n ih => rw [pow_succ, hψ.map_mul (by simp [ha]) ha, ih, Nat.cast_succ, add_one_mul]
@@ -782,14 +784,17 @@ lemma natCast_dvd_sub_of_cast_eq {ν : ℕ} {a b : ZMod (ℓ ^ ν)}
   rw [← ZMod.natCast_val, ← ZMod.natCast_val, ZMod.natCast_eq_natCast_iff] at h
   simpa using map_dvd (Int.castRingHom (ZMod (ℓ ^ ν))) h.symm.dvd
 
+section KummerReductions
+
+variable {ν : ℕ} (e : ℕ) {I : Type} [Finite I] {x : I → FrobeniusDatum E}
+  (hx : ∀ i : I, IsNuSplitPlace ν (x i)) (T : Finset (FinPlace (maximalRealSubfield E)))
+
 /-- Let `x` be a finite family of `ν`-split places, and let `y` be a relation off the finite set `T`
 of primes of the maximal real subfield `F`: an equivariant homomorphism from `G_ν` to the characters
 `ℤ/ℓ^ν → ℚ/ℤ`, extended by zero to `G_F = Gal(Ω/F)`, unramified outside `T` and subject to a
 reciprocity law. There is a function `ψ : G → ℤ/ℓ^ν` such that the value of `y` at each `g ∈ G` is
 the character `a ↦ a ψ(g) / ℓ ^ ν`. -/
-lemma exists_apply_toGalPlus_eq_ofZMod {ν : ℕ} (e : ℕ) {I : Type} [Finite I]
-    {x : I → FrobeniusDatum E} (hx : ∀ i : I, IsNuSplitPlace ν (x i))
-    (T : Finset (FinPlace (maximalRealSubfield E))) (y : (kummerSetting e hx).relations T) :
+lemma exists_apply_toGalPlus_eq_ofZMod (y : (kummerSetting e hx).relations T) :
     ∃ ψ : Gal(Ω/E) → ZMod (ℓ ^ ν), ∀ (g : Gal(Ω/E)) (a : ZMod (ℓ ^ ν)),
       y.val (toGalPlus E g) a = ofZMod (ℓ ^ ν) (a * ψ g) := by
   have h_tors (g : Gal(Ω/E)) : ℓ ^ ν • y.val (toGalPlus E g) 1 = 0 := by
@@ -808,9 +813,7 @@ places and `T` a finite set of primes of the maximal real subfield `F`. The Kumm
 the Cartier dual of a twist of `ℤ/ℓ^ν` over `F` that are unramified outside `T` and satisfy a
 reciprocity law. Then `kummerReductions e hx T`, the span over `𝔽_ℓ` of the functions
 `ψ mod ℓ : G_ν → 𝔽_ℓ`, is finite. -/
-lemma finite_kummerReductions {ν : ℕ} (e : ℕ) {I : Type} [Finite I]
-    {x : I → FrobeniusDatum E} (hx : ∀ i : I, IsNuSplitPlace ν (x i))
-    (T : Finset (FinPlace (maximalRealSubfield E))) : Finite (kummerReductions e hx T) := by
+lemma finite_kummerReductions : Finite (kummerReductions e hx T) := by
   -- A relation determines its Kummer map, and there are finitely many relations.
   choose ψ hψ using exists_apply_toGalPlus_eq_ofZMod e hx T
   have h_fin : {ψ' | IsKummerMap e hx T ψ'}.Finite := by
@@ -829,9 +832,7 @@ Let `M*` be the group of characters `ℤ/ℓ^ν → ℚ/ℤ`. A relation off `T`
 law; its Kummer map `ψ : G → ℤ/ℓ^ν` is given by `y g a = a ψ(g) / ℓ ^ ν`. There are no more
 reductions `Gal(Ω/F) → M* / ℓ M*` of relations than elements in the `𝔽_ℓ`-span of the reductions
 `G_ν → 𝔽_ℓ` of Kummer maps, because the reduction of `y` is determined by that of `ψ`. -/
-lemma card_reductions_le {ν : ℕ} (e : ℕ) {I : Type} [Finite I]
-    {x : I → FrobeniusDatum E} (hx : ∀ i : I, IsNuSplitPlace ν (x i))
-    (T : Finset (FinPlace (maximalRealSubfield E))) :
+lemma card_reductions_le :
     Nat.card ((kummerSetting e hx).reductions ℓ T) ≤ Nat.card (kummerReductions e hx T) := by
   have : Finite (kummerReductions e hx T) := finite_kummerReductions e hx T
   choose ψ hψ using exists_apply_toGalPlus_eq_ofZMod e hx T
@@ -859,6 +860,8 @@ lemma card_reductions_le {ν : ℕ} (e : ℕ) {I : Type} [Finite I]
     rw [hψ (y f), hψ (y f'), mul_comm _ a, mul_assoc, ← ht, mul_sub, map_sub]
     rfl
   · simp [(y f).property.eq_zero_of_notMem σ hσ, (y f').property.eq_zero_of_notMem σ hσ]
+
+end KummerReductions
 
 /-- Let `ℓ` be a prime, `ν > 0`, `E` a CM field in the algebraic closure `Ω` of `ℚ` that contains a
 primitive `5040`-th root of unity, `F` its maximal real subfield and `G_ν` the subgroup of

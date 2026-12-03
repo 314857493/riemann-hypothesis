@@ -176,9 +176,7 @@ lemma isPerfectTorsionFree_oFlatLocConst (A : TestRing) :
 `Spec A → 𝔽_p`. The map `S ⊗ W(L) → S ⊗ W(O♭ ⊗ L)` (`wittLocConstBaseChange`) is bijective
 modulo `p`: followed by a reduction `q` modulo `p` of the target (`IsReductionMod p q`: `q` onto,
 with kernel the multiples of `p`), it is a reduction modulo `p` of the source. -/
-lemma IsReductionMod.comp_wittLocConstBaseChange {p : ℕ} [ThePrime p] {S : Type} [CommRing S]
-    [Algebra Ainf S] [Algebra ℤ_[p] S] [IsScalarTower ℤ_[p] Ainf S] (A : TestRing)
-    {Y : Type} [AddCommGroup Y]
+lemma IsReductionMod.comp_wittLocConstBaseChange (A : TestRing) {Y : Type} [AddCommGroup Y]
     {q : (oFlatLocConst ⋙ wittFunctor ⋙ algBaseChange S).obj A →+ Y} (hq : IsReductionMod p q) :
     IsReductionMod p (q ∘ (wittLocConstBaseChange S).app A) := by
   -- The zeroth Witt coordinates reduce the source to `S ⊗ B` and the target to `S ⊗ (O♭ ⊗ B)`,
@@ -268,6 +266,12 @@ private lemma wittLocConstToPeriodAlg_isBijective (hS : IsCompleteTorsionFree S)
     h_witt irreducible_p (X := oFlatLocConst ⋙ periodAlg S) (wittLocConstToPeriodAlg S)
     (fun n _ ↦ h_rank n) h_period h_mod
 
+section PeriodComparison
+
+variable [Module.Flat S K] (hS : IsPeriodRingPair p S K)
+
+include hS
+
 /-- The primitive comparison with period coefficients. Let `p` be a prime, `(S, K)` a period ring
 pair (`S` an `A_inf`-algebra, `K` a flat `S`-algebra), `θ` an isomorphism from
 `c ↦ K ⊗ (S ⊗ W(R♭))^` to `Ψ : PadicTest ⥤ ModuleCat K`, and `α : N' ⟶ genericTest ⋙ N` the map that
@@ -277,12 +281,8 @@ coefficients `ℤ_p`) is finite over `ℤ_[p]`, and that `primitiveMap` is bijec
 `α` for the coefficients `almostCoeff (O♭ ⊗ S)` (`CoeffCompBijective`). Then
 `primitivePeriodMap K θ`, viewed by `ofModuleHom genericTest` as a map of coefficients, is bijective
 on cohomology along `α`, in every degree. -/
-lemma primitivePeriodMap_isBijective {p : ℕ} [ThePrime p] {S : Type} [CommRing S] [Algebra Ainf S]
-    [Algebra ℤ_[p] S] [IsScalarTower ℤ_[p] Ainf S] (K : Type) [CommRing K] [Algebra S K]
-    [Module.Flat S K] [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] S K] {Ψ : PadicTest ⥤ ModuleCat K}
-    (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ) (hS : IsPeriodRingPair p S K)
-    {N : AbFunctor TestRing} {N' : AbFunctor PadicTest} {α : N' ⟶ genericTest ⋙ N}
-    (hN : HasFlatBaseChange N) (hN' : HasFlatBaseChange N')
+lemma primitivePeriodMap_isBijective {N : AbFunctor TestRing} {N' : AbFunctor PadicTest}
+    {α : N' ⟶ genericTest ⋙ N} (hN : HasFlatBaseChange N) (hN' : HasFlatBaseChange N')
     (h_finite : ∀ n : ℕ, Module.Finite ℤ_[p] (H N ellAdicCoeff n))
     (h_primitive : CoeffCompBijective primitiveMap α (almostCoeff (OFlat ⊗[Ainf] S))) :
     (ofModuleHom genericTest (primitivePeriodMap K θ)).IsBijective α := by
@@ -318,11 +318,7 @@ lemma primitivePeriodMap_isBijective {p : ℕ} [ThePrime p] {S : Type} [CommRing
 there is a natural map `γ : K ⊗ W(L) → Ψ` (`L`: locally constant `Spec R[1/p] → 𝔽_p`) with
 `γ (a ⊗ x) = θ (a ⊗ (1 ⊗ x'))`, `x'` the image of `x` under the Witt vector map of `locConstToTilt`;
 `γ` is bijective on cohomology under the conditions of `primitivePeriodMap_isBijective`. -/
-lemma exists_primitive_period_comparison {p : ℕ} [ThePrime p] {S : Type} [CommRing S]
-    [Algebra Ainf S] [Algebra ℤ_[p] S] [IsScalarTower ℤ_[p] Ainf S] (K : Type) [CommRing K]
-    [Algebra S K] [Module.Flat S K] [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] S K]
-    {Ψ : PadicTest ⥤ ModuleCat K} (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ)
-    (hS : IsPeriodRingPair p S K) :
+lemma exists_primitive_period_comparison :
     ∃ γ : genericTest ⋙ asModules (wittLocConst p) ⋙ tensorWith K K ⟶ Ψ,
       (∀ (c : PadicTest) (a : K) (x : (wittLocConst p).obj (genericTest.obj c)),
         γ.app c (a ⊗ₜ x) =
@@ -334,5 +330,7 @@ lemma exists_primitive_period_comparison {p : ℕ} [ThePrime p] {S : Type} [Comm
         CoeffCompBijective primitiveMap α (almostCoeff (OFlat ⊗[Ainf] S)) →
         (ofModuleHom genericTest γ).IsBijective α :=
   ⟨primitivePeriodMap K θ, primitivePeriodMap_app_tmul K θ, primitivePeriodMap_isBijective K θ hS⟩
+
+end PeriodComparison
 
 end New.Variety

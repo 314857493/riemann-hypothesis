@@ -38,19 +38,20 @@ then at the corner of a cube.
 
 /-! ## Packing bounds and sums over separated points -/
 
+namespace New
+
 section Packing
 
 open Module MeasureTheory Measure Metric
 
-namespace New
-
 variable {V I : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {f : I → V} {m R A c : ℝ}
+  {f : I → V} {m R A c : ℝ} (hm : 0 < m)
+include hm
 
 /-- Packing bound: in a finite-dimensional real normed space `V`, if the points `f i`, for `i` in
 `S`, have pairwise distances at least `m > 0` and norms at most `R`, then `S` has
 at most `(1 + 2R/m) ^ finrank ℝ V` elements. -/
-lemma encard_le_of_separated (hm : 0 < m) {S : Set I}
+lemma encard_le_of_separated {S : Set I}
     (hf : S.Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖) (hf_le : ∀ i ∈ S, ‖f i‖ ≤ R) :
     S.encard ≤ ENNReal.ofReal ((1 + 2 * R / m) ^ finrank ℝ V) := by
   rcases S.eq_empty_or_nonempty with hS | ⟨i, hi⟩
@@ -75,7 +76,7 @@ lemma encard_le_of_separated (hm : 0 < m) {S : Set I}
 /-- Let points `f i` of a real normed space of finite dimension `d` have mutual distances at least
 `m > 0`, with `‖f i‖ ≤ R * u i`, `u i ≥ 1` and `R ≥ 0`. If `A > d` and `A ≤ c (A - d)`, then
 `∑ u i ^ (-A)` converges and is at most `(1 + 2R/m) ^ d * c`. -/
-lemma tsum_le_of_separated (hm : 0 < m) (hR : 0 ≤ R)
+lemma tsum_le_of_separated (hR : 0 ≤ R)
     (hf : Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖) {u : I → ℝ} (hu_one : ∀ i : I, 1 ≤ u i)
     (hu : ∀ i : I, ‖f i‖ ≤ R * u i) (hA : finrank ℝ V < A) (hc : A ≤ c * (A - finrank ℝ V)) :
     Summable (fun i : I ↦ u i ^ (-A)) ∧
@@ -100,7 +101,7 @@ lemma tsum_le_of_separated (hm : 0 < m) (hR : 0 ≤ R)
 /-- Let points `f i` of a real normed space of finite dimension `d` have norms and mutual
 distances at least `m > 0`. For a natural number `n ≥ d + 2`, `∑ ‖f i‖⁻¹ ^ n` converges and is
 at most `(5/m) ^ n`. -/
-lemma tsum_inv_pow_le_of_separated (hm : 0 < m) (hf : Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖)
+lemma tsum_inv_pow_le_of_separated (hf : Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖)
     (hf_ge : ∀ i : I, m ≤ ‖f i‖) {n : ℕ} (hn : finrank ℝ V + 2 ≤ n) :
     Summable (fun i : I ↦ ‖f i‖⁻¹ ^ n) ∧ ∑' i : I, ‖f i‖⁻¹ ^ n ≤ (5 / m) ^ n := by
   -- Take `u i = ‖f i‖ / m`, `R = m`, `A = n` and `c = 1 + n / 2` in `tsum_le_of_separated`.
@@ -121,8 +122,6 @@ lemma tsum_inv_pow_le_of_separated (hm : 0 < m) (hf : Pairwise fun i j : I ↦ m
       norm_num
     _ ≤ 5 ^ n := by grw [← mul_pow, show ((1 + 2) * (1 + 2⁻¹) : ℝ) ≤ 5 by norm_num]
 
-end New
-
 end Packing
 
 /-! ## Sobolev trace inequality on an interval and at the corner of a cube -/
@@ -135,7 +134,7 @@ open MeasureTheory Function Set ENNReal Fintype Measure
 let `0 < ε ≤ 1`, and suppose that at every `t ∈ [0, ε]` it has a derivative of norm at most `b t`.
 Then `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g t‖² + (b t)²) dt`, where the integral is the lower Lebesgue
 integral of the nonnegative integrand, with values in `[0, ∞]`; `b` need not be measurable. -/
-lemma New.sobolev_trace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : ℝ → E}
+lemma sobolev_trace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : ℝ → E}
     {b : ℝ → ℝ} {ε : ℝ} (hε : 0 < ε) (hε_le : ε ≤ 1)
     (h_deriv : ∀ t ∈ Icc 0 ε, ∃ c : E, HasDerivAt g c t ∧ ‖c‖ ≤ b t) :
     ‖g 0‖ₑ ^ 2 ≤ ∫⁻ t : ℝ in Icc 0 ε, ENNReal.ofReal (2 / ε * (‖g t‖ ^ 2 + b t ^ 2)) := by
@@ -172,7 +171,7 @@ in `(t, ω)`. Let
 `0 < ε ≤ 1`, and suppose that, for almost all `ω`, the function `t ↦ g t ω` has at every point `t`
 of `[0, ε]` a derivative of norm at most `Λ ∑ l, ‖h l t ω‖`. Then
 `∫ ‖g 0 ω‖² dω ≤ ∫₀^ε (2/ε) (∫ ‖g t ω‖² dω + |L| Λ² ∑ l, ∫ ‖h l t ω‖² dω) dt`. -/
-lemma New.lintegral_sobolev_trace {Ω E L : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
+lemma lintegral_sobolev_trace {Ω E L : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
     [Fintype L] {g : ℝ → Ω → E}
     {h : L → ℝ → Ω → E} (hg : Measurable ↿g) (hh : ∀ l : L, Measurable ↿(h l))
@@ -204,7 +203,7 @@ Let `0 < ε ≤ 1`. Assume that for almost all `ω` every partial derivative of 
 `x` with its coordinate `d` changed to `t`), and that the integral of `‖f i‖²` over the cube and
 `ω` is at most `K` for all words `i` of length at most `|D|`. Then, for the empty word `[]`,
 `∫ ‖f [] 0 ω‖² dω ≤ (2 (1 + (|L| Λ)²) / ε) ^ |D| * K`. -/
-lemma New.sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
+lemma sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
     [Fintype L] [Fintype D] [DecidableEq D]
     (f : List L → (D → ℝ) → Ω → E) (h_meas : ∀ i : List L, Measurable ↿(f i))
@@ -265,7 +264,7 @@ lemma New.sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measu
         refine setLIntegral_mono' (by measurability) fun y hy ↦ trace i d _ ?_ ?_
         · simp only [← pi_univ_Icc, mem_univ_pi] at hy ⊢
           intro j
-          by_cases hj : j ∈ s <;> simp_all [updateFinset, hε.le]
+          by_cases j ∈ s <;> simp_all [updateFinset, hε.le]
         · simp [updateFinset, hd_notMem]
       _ = .ofReal (2 / ε) * ((∫⋯∫⁻_s, (fun x ↦ ∫⁻ t, normSq i (update x d t) ∂μ d) ∂μ) 0 +
           .ofReal (card L * Λ ^ 2) *
@@ -279,3 +278,5 @@ lemma New.sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measu
       _ = .ofReal c * M := by simp (disch := positivity) [c, ofReal_add, ofReal_mul, mul_pow]; ring
 
 end SobolevChain
+
+end New

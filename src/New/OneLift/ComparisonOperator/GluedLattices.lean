@@ -108,7 +108,7 @@ abbrev reduceToChosenModulusSq : (S.levelModulus 2).ResidueRing →+* S.chosenMo
 chosen places of `S`, whose product `ϖ` generates. -/
 lemma liftMod_mem_supportedOn (B : GL n S.chosenModulusSq.ResidueRing) :
     ↑(liftMod B) ∈ supportedOn n (range S.chosenPlace) := by
-  grind [places_levelModulus_false, liftMod]
+  simpa only [chosenModulusSq, places_levelModulus_false] using Rows.liftMod_supportedOn_places B
 
 end
 

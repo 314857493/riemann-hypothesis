@@ -236,8 +236,7 @@ noncomputable def Space.ratPoints (Z : Submodule E (n → E)) : AddSubgroup (V.a
 
 /-- The adelic points of the span of finitely many vectors `z i` are the adelic combinations of the
 adelic vectors of the `z i`. -/
-lemma Space.mem_adelicPoints_span_range_iff {E n ι : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] [Fintype ι] {s : n → ℤˣ} (V : Space E n s) (z : ι → n → E) (x : n → 𝔸 E) :
+lemma Space.mem_adelicPoints_span_range_iff (z : ι → n → E) (x : n → 𝔸 E) :
     x ∈ V.adelicPoints (Submodule.span E (Set.range z)) ↔
       ∃ c : ι → 𝔸 E, ∑ i : ι, c i • V.vecAtPoint (z i) = x := by
   have h_span : V.adelicPoints (Submodule.span E (Set.range z)) =
@@ -270,20 +269,17 @@ noncomputable def Space.adelicCombination (z : ι → n → E) :
       (V.mem_adelicPoints_span_range_iff z _).2 ⟨c, rfl⟩⟩)
     fun c c' ↦ Subtype.ext (by simp [add_smul, Finset.sum_add_distrib])
 
-lemma Space.continuous_adelicCombination {E n ι : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] [Fintype ι] {s : n → ℤˣ} (V : Space E n s) (z : ι → n → E) :
+lemma Space.continuous_adelicCombination (z : ι → n → E) :
     Continuous (V.adelicCombination z) :=
   Continuous.subtype_mk (by fun_prop) _
 
 /-- Every adelic point of the span of the `z i` is an adelic combination of the `z i`. -/
-lemma Space.adelicCombination_surjective {E n ι : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] [Fintype ι] {s : n → ℤˣ} (V : Space E n s) (z : ι → n → E) :
+lemma Space.adelicCombination_surjective (z : ι → n → E) :
     Function.Surjective (V.adelicCombination z) := fun x ↦
   ((V.mem_adelicPoints_span_range_iff z x).1 x.prop).imp fun _ ↦ Subtype.ext
 
 /-- The map `c ↦ ∑ c i • z i` carries rational coefficients to rational points of the span. -/
-lemma Space.ratVectors_le_comap_adelicCombination {E n ι : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] [Fintype ι] {s : n → ℤˣ} (V : Space E n s) (z : ι → n → E) :
+lemma Space.ratVectors_le_comap_adelicCombination (z : ι → n → E) :
     New.ratVectors E ι ≤
       (V.ratPoints (Submodule.span E (Set.range z))).comap (V.adelicCombination z) := by
   rintro _ ⟨a, rfl⟩
@@ -291,8 +287,7 @@ lemma Space.ratVectors_le_comap_adelicCombination {E n ι : Type} [Field E] [CMT
   simp [adelicCombination, LinearMap.map_smulₛₗ]
 
 /-- The adelic points of a subspace `Z` of `V` modulo the rational ones form a compact group. -/
-lemma Space.compactSpace_adelicPoints_quotient {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] {s : n → ℤˣ} (V : Space E n s) (Z : Submodule E (n → E)) :
+lemma Space.compactSpace_adelicPoints_quotient (Z : Submodule E (n → E)) :
     CompactSpace (V.adelicPoints Z ⧸ V.ratPoints Z) := by
   -- For generators `z i` of `Z`, the map `c ↦ ∑ c i • z i` makes it a quotient of `𝔸 ^ m ⧸ E ^ m`.
   obtain ⟨m, z, rfl⟩ : ∃ (m : ℕ) (z : Fin m → n → E), Submodule.span E (Set.range z) = Z :=
@@ -313,8 +308,7 @@ noncomputable def Space.subspaceMean (Z : Submodule E (n → E)) (F : (n → �
 /-- The mean over the adelic points of the span of vectors `z i` may be computed in the coordinates
 `c ↦ ∑ c i • z i`, as a mean over adelic `c` modulo rational `c`, if the function is continuous and
 periodic under the rational points. -/
-lemma Space.subspaceMean_span_range {E n ι : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] [Fintype ι] {s : n → ℤˣ} (V : Space E n s) (z : ι → n → E) {F : (n → 𝔸 E) → ℂ}
+lemma Space.subspaceMean_span_range (z : ι → n → E) {F : (n → 𝔸 E) → ℂ}
     (hF : IsContPeriodic (V.ratPoints (Submodule.span E (Set.range z)))
       fun x : V.adelicPoints (Submodule.span E (Set.range z)) ↦ F x) :
     V.subspaceMean (Submodule.span E (Set.range z)) F =

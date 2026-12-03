@@ -2,7 +2,7 @@ module
 
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
@@ -60,6 +60,8 @@ noncomputable section
   constant built from `L'/L(1, χ_K)` and the root discriminant of `E`.
 -/
 
+open TauCeti.OneSidedBound (towerDeg)
+
 section Parameters
 
 open NumberField Polynomial IsCyclotomicExtension InfinitePlace IsAlgClosed cyclotomic
@@ -99,26 +101,9 @@ instance instPrimeSevenModEight : PrimeSevenModEight P.d where
   out := P.d_prime
   mod_eight := P.toTauCeti.d_mod_eight
 
-/-- The number `l₀`: for `s ≥ 1`, the least power of `3` above `27 s`. -/
-def _root_.New.l₀ : ℕ := 3 ^ (Nat.log 3 s + 4)
-
-/-- For every natural number `s`, `27 * s` is strictly less than `l₀ s`. -/
-lemma _root_.New.mul_lt_l₀ : 27 * s < l₀ s := by
-  simpa only [l₀, TauCeti.OneSidedBound.l₀_def] using TauCeti.OneSidedBound.lt_l₀ s
-
-variable {s} in
-/-- For nonzero `s`, `l₀ s` is at most `81 * s`. -/
-lemma _root_.New.l₀_le_mul (hs : s ≠ 0) : l₀ s ≤ 81 * s := by
-  simpa only [l₀, TauCeti.OneSidedBound.l₀_def] using TauCeti.OneSidedBound.l₀_le hs
-
-/-- The ratio `q₁ / q₀ = 3 l₀ 2 ^ s`; see `towerDeg_eq`. -/
-def _root_.New.towerDeg : ℕ := 3 ^ (Nat.log 3 s + 5) * 2 ^ s
-  deriving NeZero
-
-/-- The tower degree `towerDeg s` equals `3 * l₀ s * 2 ^ s`. -/
-lemma _root_.New.towerDeg_eq : towerDeg s = 3 * l₀ s * 2 ^ s := by
-  simpa only [towerDeg, l₀, TauCeti.OneSidedBound.towerDeg_def, TauCeti.OneSidedBound.l₀_def] using
-    (TauCeti.OneSidedBound.towerDeg_eq s).symm
+/-- The ratio `q₁ / q₀ = towerDeg s = 3 l₀ 2 ^ s` is not zero. -/
+instance _root_.New.neZero_towerDeg : NeZero (towerDeg s) :=
+  ⟨(TauCeti.OneSidedBound.towerDeg_pos s).ne'⟩
 
 /-- The order `q₁ = q₀ * towerDeg s` of the root of unity `ζ` that generates `E` over `K`. -/
 abbrev q₁ : ℕ := P.q₀ * towerDeg s
@@ -127,7 +112,7 @@ abbrev q₁ : ℕ := P.q₀ * towerDeg s
 lemma q₀_dvd_q₁ : P.q₀ ∣ P.q₁ s := P.q₀.dvd_mul_right (towerDeg s)
 
 private lemma toTauCeti_q₁ : P.toTauCeti.q₁ s = P.q₁ s := by
-  rw [TauCeti.OneSidedBound.Parameters.q₁_def, TauCeti.OneSidedBound.towerDeg_eq]; rfl
+  rw [TauCeti.OneSidedBound.Parameters.q₁_def]; rfl
 
 /-- The modulus `P.q₀` is even. -/
 lemma two_dvd_q₀ : 2 ∣ P.q₀ := P.toTauCeti.two_dvd_q₀
@@ -331,12 +316,14 @@ lemma expand_pow_cyclotomic {p N : ℕ} (hp : p.Prime) (hpN : p ∣ N) (k : ℕ)
 lemma expand_towerDeg_cyclotomic :
     expand ℂ (towerDeg s) (cyclotomic P.q₀ ℂ) = cyclotomic (P.q₁ s) ℂ := by
   -- `towerDeg s` is a power of 3 times a power of 2, and both primes divide `q₀`.
-  rw [q₁, towerDeg, expand_mul, expand_pow_cyclotomic Nat.prime_two P.two_dvd_q₀,
+  rw [q₁, TauCeti.OneSidedBound.towerDeg_eq, expand_mul,
+    expand_pow_cyclotomic Nat.prime_two P.two_dvd_q₀,
     expand_pow_cyclotomic Nat.prime_three (P.three_dvd_q₀.mul_right _), mul_right_comm, mul_assoc]
 
 variable (s) in
 /-- The number of infinite places `Core.numInfPlaces` of E = K(ζ), ζ of order q₁ = 3^c 2^s q₀, is
-3^c 2^s φ(q₀), where 3^c 2^s = `New.towerDeg` s and φ is Euler's totient function. -/
+3^c 2^s φ(q₀), where 3^c 2^s = `TauCeti.OneSidedBound.towerDeg` s and φ is Euler's totient
+function. -/
 lemma numInfPlaces_E : Core.numInfPlaces (P.E s) = towerDeg s * P.q₀.totient := by
   -- The places correspond to `(ZMod q₁)ˣ`; compare degrees in `expand_towerDeg_cyclotomic`.
   have h_deg : (P.q₁ s).totient = P.q₀.totient * towerDeg s := by
@@ -396,8 +383,8 @@ lemma placeMulEquiv_placeOfInt {ν : ℤ} (h_cop : IsCoprime ν P.q₀) :
   have h_two : IsCoprime 2 ν := h_cop.symm.mono (mod_cast P.two_dvd_q₀) dvd_rfl
   have h_three : IsCoprime 3 ν := h_cop.symm.mono (mod_cast P.three_dvd_q₀) dvd_rfl
   have h_unit : IsUnit (ν : ZMod (P.q₁ s)) := by
-    simp [towerDeg, isUnit_intCast_iff_isCoprime, IsCoprime.mul_left_iff, IsCoprime.pow_left,
-      h_cop.symm, h_two, h_three]
+    simp [TauCeti.OneSidedBound.towerDeg_eq, isUnit_intCast_iff_isCoprime, IsCoprime.mul_left_iff,
+      IsCoprime.pow_left, h_cop.symm, h_two, h_three]
   simp [placeOfInt, h_unit]
 
 /-- For `ν` prime to `q₀`, the place named by `ν` (`New.Parameters.placeOfInt`) has class `ν` modulo

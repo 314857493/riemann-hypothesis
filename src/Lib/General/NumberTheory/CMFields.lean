@@ -39,9 +39,10 @@ extends to its finite adeles.
 
 @[expose] public section
 
+open NumberField
+
 /-! ## Intermediate fields of CM extensions -/
 
-open NumberField in
 /-- Every intermediate field between a totally complex field and a CM number field is CM. -/
 lemma New.isCMField_intermediateField {E L : Type*} [Field E] [NumberField E] [IsTotallyComplex E]
     [Field L] [NumberField L] [IsCMField L] [Algebra E L] (K : IntermediateField E L) :
@@ -58,7 +59,7 @@ lemma New.isCMField_intermediateField {E L : Type*} [Field E] [NumberField E] [I
 
 section CMCriterion
 
-open NumberField InfinitePlace Module Fintype
+open InfinitePlace Module Fintype
 
 /-- For a field `L` with a global conjugation witness `h_conj`, two infinite places of
 `L` that agree on `maximalRealSubfield L` are equal. -/
@@ -94,7 +95,7 @@ end CMCriterion
 
 section CMAdjoinRoot
 
-open NumberField Polynomial AdjoinRoot Algebra ComplexConjugate
+open Polynomial AdjoinRoot Algebra ComplexConjugate
 
 namespace New
 
@@ -159,9 +160,14 @@ lemma aeval_root_finAdele_map (q : E[X]) :
       (AdjoinRoot.mk P q : 𝔸f (AdjoinRoot P)) := by
   simp [← aeval_eq, aeval_eq_sum_range, smul_def, algebraMap_eq_finAdeleIncl]
 
+section MonicAdjoinRoot
+
+variable (hP : P.Monic)
+include hP
+
 /-- For a monic irreducible `P`, the powers of its root below the degree of `P` are a basis of the
 finite adeles of `E[X]/(P)` over those of `E`. -/
-noncomputable def adjoinRootAdelePowerBasis (hP : P.Monic) :
+noncomputable def adjoinRootAdelePowerBasis :
     PowerBasis (𝔸f E) (𝔸f (AdjoinRoot P)) where
   gen := (root P : 𝔸f (AdjoinRoot P))
   dim := (powerBasis' hP).dim
@@ -170,14 +176,14 @@ noncomputable def adjoinRootAdelePowerBasis (hP : P.Monic) :
 
 /-- For a monic irreducible `P`, every finite adele of `E[X]/(P)` is the value at the root of `P` of
 a polynomial over the finite adeles of `E`. -/
-lemma aeval_root_finAdele_surjective (hP : P.Monic) :
+lemma aeval_root_finAdele_surjective :
     Function.Surjective (aeval (R := 𝔸f E) (root P : 𝔸f (AdjoinRoot P))) := by
   rw [← AlgHom.range_eq_top, ← adjoin_singleton_eq_range_aeval]
   exact (adjoinRootAdelePowerBasis hP).adjoin_gen_eq_top
 
 /-- A polynomial over the finite adeles of `E` vanishes at the root of a monic irreducible `P` in
 the finite adeles of `E[X]/(P)` exactly when `P` divides it. -/
-lemma aeval_root_finAdele_eq_zero_iff (hP : P.Monic) (q : (𝔸f E)[X]) :
+lemma aeval_root_finAdele_eq_zero_iff (q : (𝔸f E)[X]) :
     aeval (root P : 𝔸f (AdjoinRoot P)) q = 0 ↔ P.map (algebraMap E (𝔸f E)) ∣ q := by
   -- Both the minimal polynomial of the root and the image of `P` are monic of the same degree, and
   -- the first divides the second.
@@ -193,6 +199,8 @@ lemma aeval_root_finAdele_eq_zero_iff (hP : P.Monic) (q : (𝔸f E)[X]) :
   rw [minpoly_eq]
   -- The evaluation map of `A` is `aeval B.gen` by definition.
   exact (A.mem_ker_map : A.map q = 0 ↔ minpoly (𝔸f E) B.gen ∣ q)
+
+end MonicAdjoinRoot
 
 variable [IsCMField E]
 

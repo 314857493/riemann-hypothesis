@@ -51,11 +51,14 @@ section Dimension
 
 open Norms.L2Operator
 
+variable [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i : n, |l i| ≤ L)
+include hl hL
+
 /-- Let the parameter `l = 2λ` have gap `500 n ^ 3 + A` (the entries of `λ` are distinct, and those
 with different signs `ε` are this far apart) and `|l i| ≤ L`. Then the mean `μ.kTypeNormSq` over
 `K = maxCompactU ε` of the squared modulus of the highest weight coefficient `weightMinors μ`, for
 `μ = l.lowestKType`, is at least `1 / (4 (2000 (n + L + 1) ^ 6) ^ (2 n ^ 2))`. -/
-lemma one_le_pow_mul_kTypeNormSq [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i : n, |l i| ≤ L) :
+lemma one_le_pow_mul_kTypeNormSq :
     1 ≤ (2000 * (card n + L + 1) ^ 6) ^ (2 * card n ^ 2) * (4 * l.lowestKType.kTypeNormSq) := by
   -- Compare volume and integral on `K`, which has mass one: all of `K` lies in the unit ball for
   -- the operator norm (opened in this section), and `l.dsCoeff k = weightMinors μ k` there.
@@ -75,8 +78,7 @@ lemma one_le_pow_mul_kTypeNormSq [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i
 the squared modulus of the highest weight coefficient `weightMinors μ`, for `μ = l.lowestKType`, is
 at least `exp (-5000 T)`. The inverse of `μ.kTypeNormSq` plays the part of the dimension of the
 lowest `K`-type, so this takes the place of the bound from Weyl's dimension formula. -/
-lemma exp_neg_le_kTypeNormSq [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i : n, |l i| ≤ L)
-    (hT : 1 ≤ T) (hT_card : card n ^ 2 ≤ T)
+lemma exp_neg_le_kTypeNormSq (hT : 1 ≤ T) (hT_card : card n ^ 2 ≤ T)
     (hT_log : card n ^ 2 * Real.log (card n + L + 1) ≤ T) :
     Real.exp (-(5000 * T)) ≤ l.lowestKType.kTypeNormSq := by
   have h_pos : 0 < l.lowestKType.kTypeNormSq := kTypeNormSq_pos l.lowestKType
@@ -339,7 +341,7 @@ lemma mul_norm_exp_sub_one_le {m Q N : ℝ} {r : ℂ} (hT : 1 ≤ T) (hδ_nonneg
     (hδT : δ * T ≤ 1e-12) (hq : 0 ≤ q) (hN : N ≤ T)
     (hm_nonneg : 0 ≤ m) (hm : m ≤ Real.exp (-(Q / 2))) (hr : ‖r‖ ≤ 10 ^ 6 * δ * (q + Q + N)) :
     m * Real.exp (-q) * ‖cexp r - 1‖ ≤ Real.exp (-q) / 10 * m + Real.exp (-(5100 * T)) := by
-  set s : ℝ := q + Q + N with hs
+  set s : ℝ := q + Q + N
   rcases le_total s (50000 * T) with h_small | h_large
   · have hr_small : ‖r‖ ≤ 1 / 20 := by linarith [mul_le_mul_of_nonneg_left h_small hδ_nonneg]
     calc m * Real.exp (-q) * ‖cexp r - 1‖ ≤ m * Real.exp (-q) * (2 * (1 / 20)) := by
@@ -375,7 +377,7 @@ lemma exists_norm_dsCoeff_div_cexp_sub_le [Nonempty n] (hl : l.HasLargeGap A)
   have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hg
   have hδ_le : δ ≤ 1e-12 := (le_mul_of_one_le_right hδ_nonneg hT).trans hδT
   set Z : Matrix n n ℂ := logOneAdd ((g : Matrix n n ℂ) - 1)
-  set q : ℝ := gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4 with hq
+  set q : ℝ := gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4
   have hq_nonneg : 0 ≤ q := by positivity
   refine ⟨Real.exp (-q), ⟨Real.exp_nonneg _, Real.exp_le_one_iff.2 (by linarith)⟩, ?_⟩
   -- Step 1: a mean over `K`, at a matrix `y` whose products of minors are known.

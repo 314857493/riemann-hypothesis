@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 public import Lib.LocalGL.SphericalChainLemma
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import Lib.GaloisRep.Main.AllRanks
@@ -262,17 +263,14 @@ lemma norm_coeff_comp_sub_charpoly_smul_lt_one {K n : Type*} [NormedField K] [Fi
     {i : ℕ} (h_lt : ‖(M.charpoly - H).coeff i‖ < 1) :
     ‖(C (u ^ card n) * H.comp (C u⁻¹ * X) - (u • M).charpoly).coeff i‖ < 1 := by
   have hu_ne : u ≠ 0 := norm_pos_iff.1 (one_pos.trans_eq hu.symm)
-  have h_smul : (u • M).charpoly.coeff i = u ^ card n * u⁻¹ ^ i * M.charpoly.coeff i := by
-    rw [charpoly_smul_coeff]
-    rcases le_or_gt i (card n) with hi | hi
-    · rw [pow_sub₀ u hu_ne hi, inv_pow]
-    · rw [coeff_eq_zero_of_natDegree_lt ((charpoly_natDegree_eq_dim M).trans_lt hi), mul_zero,
-        mul_zero]
-  have h_coeff : (C (u ^ card n) * H.comp (C u⁻¹ * X) - (u • M).charpoly).coeff i =
-      -(u ^ card n * u⁻¹ ^ i) * (M.charpoly - H).coeff i := by
-    rw [coeff_sub, coeff_sub, coeff_C_mul, comp_C_mul_X_coeff, h_smul]
-    ring
-  simpa only [h_coeff, norm_mul, norm_neg, norm_pow, norm_inv, hu, inv_one, one_pow, one_mul]
+  have h_smul : (u • M).charpoly = C (u ^ card n) * M.charpoly.comp (C u⁻¹ * X) := by
+    have h := congrArg (fun p : K[X] ↦ p.comp (C u⁻¹ * X))
+      (Matrix.charpoly_smul_comp_C_mul_X M u)
+    simpa only [comp_assoc, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul,
+      mul_inv_cancel₀ hu_ne, C_1, one_mul, comp_X] using h
+  rw [h_smul, ← mul_sub, ← sub_comp, ← neg_sub M.charpoly H, neg_comp, mul_neg, coeff_neg,
+    coeff_C_mul, comp_C_mul_X_coeff]
+  simpa only [norm_neg, norm_mul, norm_pow, norm_inv, hu, inv_one, one_pow, one_mul, mul_one]
 
 /-- If s⁻¹ is an arithmetic Frobenius at a place `A` of `Ω` over w ∤ ℓ, that is, s is a geometric
 one, then χ(s) = ι(X₀⁻¹), where X₀ = `O.charW.frobValue r w` and ι = `ιℓ` is the fixed isomorphism
@@ -287,6 +285,13 @@ lemma normalizingAvatar_eq_of_isFrob [PadicIso ℓ] {P : Parameters} {D : Data P
 variable {P : Parameters} {D : Data P} {r n : Type} [Fintype n] [DecidableEq n] [PadicIso ℓ]
   [Fintype r] [DecidableEq r]
 
+section RootChain
+
+variable {O : DescentPair D.E r n} {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
+  {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
+  (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
+include hf hf_ne h_one
+
 /-- Let `f` be a nonzero form on the definite space V of highest weight `(O.columnCount, O.detExp)`:
 column numbers and a power of the determinant at each infinite place. Let `f` lie in the isotypic
 space `x`, a space of forms with given Hecke eigenvalues at almost all places. Let
@@ -295,11 +300,8 @@ Assume every g in Gal(Ω/E) has eigenvalue 1 on `normalizedRep O x.galRep`, the 
 by χ. Let w ∤ ℓ be a split place of norm q where `f` has Hecke polynomial S. Then each X₀q^i with
 i < n − r is a root of S. Here X₀ = `O.charW.frobValue r w` is the inverse of χ at a geometric
 Frobenius, read in ℂ. -/
-lemma isRoot_hecke_chain {O : DescentPair D.E r n}
-    {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
-    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
-    (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
-    {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i : ℕ} (hℓ : ↑ℓ ∉ w.asIdeal)
+lemma isRoot_hecke_chain {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i : ℕ}
+    (hℓ : ↑ℓ ∉ w.asIdeal)
     (hS : HasHeckePolyAt f.val w hw S) (hi : i < O.rankDiff) :
     S.IsRoot (O.charW.frobValue r w * w.q ^ i) := by
   have : Nonempty n := Fintype.card_pos_iff.mp O.rank_lt.pos
@@ -338,11 +340,8 @@ algebraic closure of ℚ, have the eigenvalue 1 on the twist of `x.galRep` by th
 χ = `normalizingAvatar O`. Let σ = `y.frob` be a geometric Frobenius at a split place w = `y.place`,
 w ∤ ℓ, of norm q, where `f` has Hecke polynomial H, and ι = `ιℓ` the fixed isomorphism from ℂ to
 ℚ̄_ℓ. Then ∏_{i<n−r}(X − q^i) divides H(ι⁻¹(χ(σ))⁻¹·X). -/
-lemma prod_X_sub_C_dvd_comp_of_hasHeckePolyAt {O : DescentPair D.E r n}
-    {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
-    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
-    (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
-    (y : FrobeniusDatum D.E) {hw : star y.place ≠ y.place} {H : ℂ[X]} (hℓ : ↑ℓ ∉ y.place.asIdeal)
+lemma prod_X_sub_C_dvd_comp_of_hasHeckePolyAt (y : FrobeniusDatum D.E)
+    {hw : star y.place ≠ y.place} {H : ℂ[X]} (hℓ : ↑ℓ ∉ y.place.asIdeal)
     (hH : HasHeckePolyAt f.val y.place hw H) :
     ∏ i ∈ Finset.range O.rankDiff, (X - C (y.place.q ^ i : ℂ)) ∣
       H.comp (C (ιℓ.symm (normalizingAvatar O y.frob).val)⁻¹ * X) := by
@@ -365,10 +364,7 @@ holds for almost all w. If det (X − u(φ)) is congruent, coefficientwise modul
 S · ∏_{i<t} (X − c(φ)^i) with ‖S(1)‖ ≥ 1, then the rescaled Hecke polynomial H_w(X₀X) of `x`,
 X₀ = ι⁻¹(χ(φ))⁻¹, is the chain ∏_{i<t} (X − q_w^i) times a divisor of an ℓ-adically integral
 polynomial e with e(1) = 1 (`HasRootChain`). -/
-lemma eventually_exists_hasRootChain {O : DescentPair D.E r n}
-    {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
-    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
-    (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
+lemma eventually_exists_hasRootChain
     (h_charpoly_int : ∀ (g : Gal(Ω/D.E)) (i : ℕ),
       ‖(normalizedRep O x.galRep g).val.charpoly.coeff i‖ ≤ 1) :
     ∀ᶠ y : FrobeniusDatum D.E in mostFrobenii D.E, ∀ S : (PadicAlgCl ℓ)[X], 1 ≤ ‖eval 1 S‖ →
@@ -422,6 +418,8 @@ lemma eventually_exists_hasRootChain {O : DescentPair D.E r n}
     Polynomial.map_map] at h_back
   -- `EllAdicIntegers` is `intQpBar ℓ`, mapped to ℂ through the inverse of ι, by definition.
   exact ⟨e, ⟨T, hT, h_back⟩, he_one⟩
+
+end RootChain
 
 end HeckeString
 

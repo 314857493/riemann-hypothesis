@@ -374,7 +374,7 @@ abbrev relFreeAb.restrict : relFreeAb (U.preimage A.ι) ⟶ relFreeAb (U.preimag
   map (homOfLe h) (id le_rfl)
 
 /-- Inside `B`, the image of the inclusion of `A ⊓ B` is the preimage of `A`. -/
-lemma range_homOfLe_eq_preimage_of_inf_eq {A B D : Subfunctor V} (hD : A ⊓ B = D) :
+lemma range_homOfLe_eq_preimage_of_inf_eq {D : Subfunctor V} (hD : A ⊓ B = D) :
     range (homOfLe (hD.ge.trans inf_le_right)) = A.preimage B.ι := by
   subst D
   ext c x
@@ -386,7 +386,7 @@ lemma range_homOfLe_eq_preimage_of_inf_eq {A B D : Subfunctor V} (hD : A ⊓ B =
 
 /-- For subfunctors `A`, `B` of `V` with `A ⊓ B = D`, the restriction and quotient maps form a short
 exact sequence `0 → ℤ[D]/ℤ[U ∩ D] → ℤ[B]/ℤ[U ∩ B] → ℤ[B]/ℤ[(A ∪ U) ∩ B] → 0`. -/
-lemma relFreeAb.shortExact_restrict_of_inf_eq {A B D : Subfunctor V} (hD : A ⊓ B = D) :
+lemma relFreeAb.shortExact_restrict_of_inf_eq {D : Subfunctor V} (hD : A ⊓ B = D) :
     ∃ w, ShortComplex.ShortExact ⟨restrict U (hD.ge.trans inf_le_right),
       map (𝟙 B.toFunctor) (U := A.preimage B.ι ⊔ U.preimage B.ι) le_sup_right, w⟩ := by
   -- This is `shortExact_triple` for the inclusion of `D` in `B`, whose image is `A ∩ B`.
@@ -394,7 +394,7 @@ lemma relFreeAb.shortExact_restrict_of_inf_eq {A B D : Subfunctor V} (hD : A ⊓
   exact shortExact_triple ..
 
 /-- Restricting along `A ≤ B` and then `B ≤ D` is restricting along `A ≤ D`. -/
-private lemma relFreeAb.restrict_comp_restrict {A B D : Subfunctor V} (h₁ : A ≤ B) (h₂ : B ≤ D) :
+private lemma relFreeAb.restrict_comp_restrict {D : Subfunctor V} (h₁ : A ≤ B) (h₂ : B ≤ D) :
     restrict U h₁ ≫ restrict U h₂ = restrict U (h₁.trans h₂) :=
   hom_ext
 

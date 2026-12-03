@@ -266,10 +266,16 @@ lemma star_mem_rapidOfLevel (hF : F ∈ rapidOfLevel V a) : star F ∈ rapidOfLe
   exact mem_rapidOfLevel_iff.mpr
     ⟨⟨aut.conj, by simpa [IsRapid] using rapid⟩, fun k hk g ↦ by simp [invariant k hk]⟩
 
+section LinearComb
+
+variable {ι : Type*} [Fintype ι] {f : ι → G E s → ℂ} {c : ι → ℂ}
+  (h_mul : ∀ i : ι, F * f i ∈ rapidOfLevel V a)
+
+include h_mul
+
 /-- If each F · fᵢ is a rapidly decreasing automorphic function of level a, then so is the product
 of F with the linear combination ∑ cᵢ fᵢ. -/
-lemma mul_sum_mem_rapidOfLevel {ι : Type*} [Fintype ι] {f : ι → G E s → ℂ} {c : ι → ℂ}
-    (h_mul : ∀ i : ι, F * f i ∈ rapidOfLevel V a) :
+lemma mul_sum_mem_rapidOfLevel :
     (F * fun x : G E s ↦ ∑ i : ι, c i * f i x) ∈ rapidOfLevel V a := by
   have h_eq : (F * fun x : G E s ↦ ∑ i : ι, c i * f i x) = ∑ i : ι, c i • (F * f i) :=
     funext fun x ↦ by simp [mul_sum, mul_left_comm]
@@ -277,8 +283,7 @@ lemma mul_sum_mem_rapidOfLevel {ι : Type*} [Fintype ι] {f : ι → G E s → �
 
 /-- If each F · fᵢ is a rapidly decreasing automorphic function of level a, then the integral of
 F · ∑ cᵢ fᵢ over the automorphic quotient is ∑ cᵢ ∫ F · fᵢ. -/
-lemma integral_mul_sum_const_mul {ι : Type*} [Fintype ι] {f : ι → G E s → ℂ} {c : ι → ℂ}
-    (h_mul : ∀ i : ι, F * f i ∈ rapidOfLevel V a) :
+lemma integral_mul_sum_const_mul :
     ∫ x : G E s, F x * ∑ i : ι, c i * f i x ∂V.quotMeasure =
       ∑ i : ι, c i * ∫ x : G E s, F x * f i x ∂V.quotMeasure := by
   have integrable (i : ι) : Integrable (fun x ↦ c i * (F * f i) x) V.quotMeasure :=
@@ -286,6 +291,8 @@ lemma integral_mul_sum_const_mul {ι : Type*} [Fintype ι] {f : ι → G E s →
     (rapid.integrable aut.continuous).const_mul _
   simpa [mul_sum, mul_left_comm, ← integral_const_mul] using
     integral_finsetSum univ fun i _ ↦ integrable i
+
+end LinearComb
 
 end New.Rows
 
@@ -302,13 +309,13 @@ open NumberField
 
 variable {E n n' : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype n']
   [DecidableEq n'] [WeilData E] {s : n → ℤˣ} {s' : n' → ℤˣ} {S : Space E n s} {T : Space E n' s'}
-  {a b : AutChar E} {𝔪 : Modulus E}
+  {a b : AutChar E} {𝔪 : Modulus E} {e : InfinitePlace E → ℤ}
+  {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
 
 /-- Let the character `b` have weight `e` and tame part `ψ`, trivial at the places outside `𝔪`. Then
 the theta kernel `modKernel` does not change under right translation of the first variable by an
 integral finite point `k` that reduces to `1` modulo `𝔪`. -/
-lemma modKernel_mul_of_reductionGL_eq_one {e : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} (hb : AutChar.HasWeight b e ψ)
+lemma modKernel_mul_of_reductionGL_eq_one (hb : AutChar.HasWeight b e ψ)
     (hψ : ∀ w : FinPlace E, w ∉ 𝔪.places → ψ w = 1) {k : stdLevel E n} (hk : 𝔪.reductionGL k = 1)
     (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ)
     (g : G E s) (h : G E s') :
@@ -321,8 +328,7 @@ lemma modKernel_mul_of_reductionGL_eq_one {e : InfinitePlace E → ℤ}
 /-- Let the character `b` have weight `e` and tame part `ψ`, trivial at the places outside `𝔪`. If
 `F` is a rapidly decreasing automorphic function, then so is the product of `F` with the theta
 kernel `g ↦ modKernel S T a b 𝔪 Ψ Q g h`. -/
-lemma mul_modKernel_mem_rapidFunctions {F : G E s → ℂ} {e : InfinitePlace E → ℤ}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} (hb : AutChar.HasWeight b e ψ)
+lemma mul_modKernel_mem_rapidFunctions {F : G E s → ℂ} (hb : AutChar.HasWeight b e ψ)
     (hψ : ∀ w : FinPlace E, w ∉ 𝔪.places → ψ w = 1) (hF : F ∈ S.rapidFunctions)
     (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ)
     (h : G E s') :
@@ -343,7 +349,6 @@ lemma mul_modKernel_mem_rapidFunctions {F : G E s → ℂ} {e : InfinitePlace E 
 `ψ`, trivial at the places outside `𝔪`. If `F` is a rapidly decreasing automorphic function of
 level `N`, then so is the product of `F` with the theta kernel `g ↦ modKernel S T a b 𝔪 Ψ Q g h`. -/
 lemma mul_modKernel_mem_rapidOfLevel {N : 𝓞 E} {F : G E s → ℂ} (h𝔪 : 𝔪.ideal = Ideal.span {N})
-    {e : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
     [hb : AutChar.HasWeight b e ψ] (hψ : ∀ w : FinPlace E, w ∉ 𝔪.places → ψ w = 1)
     (hF : F ∈ rapidOfLevel S N) (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ)
     (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ) (h : G E s') :

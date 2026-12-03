@@ -348,9 +348,14 @@ structure IsPeriodBasis (c : Chart) (U : Matrix d d BPlus) (h : ℕ) (Q : Matrix
 
 namespace IsPeriodMatrix
 
+section PeriodMatrixDescent
+
+variable (hU : c.IsPeriodMatrix U h v)
+include hU
+
 /-- A period matrix acts injectively on vectors over `B⁺`, since it has a right inverse up to a
 nonzero scalar. -/
-lemma mulVec_injective (hU : c.IsPeriodMatrix U h v) : Injective U.mulVec := by
+lemma mulVec_injective : Injective U.mulVec := by
   obtain ⟨W, hW⟩ := hU.exists_mul_eq_smul_one
   have h_scalar : ainfToBPlus ((c.E.val * tau) ^ h) ≠ 0 := by
     simp [c.E_ne_zero, tau_ne_zero]
@@ -359,7 +364,7 @@ lemma mulVec_injective (hU : c.IsPeriodMatrix U h v) : Injective U.mulVec := by
 
 /-- The field `exists_mul_eq_smul_one` read on vectors: there is a matrix `W` over `B⁺` with
 `U (W x) = (E τ) ^ h x` for every vector `x`. -/
-lemma exists_mulVec_mulVec_eq_smul (hU : c.IsPeriodMatrix U h v) :
+lemma exists_mulVec_mulVec_eq_smul :
     ∃ W : Matrix d d BPlus, ∀ x : d → BPlus, U *ᵥ W *ᵥ x = (c.E * tau) ^ h • x := by
   obtain ⟨W, hW⟩ := hU.exists_mul_eq_smul_one
   exact ⟨W, fun x ↦ by rw [mulVec_mulVec, hW, smul_mulVec, one_mulVec]⟩
@@ -367,7 +372,7 @@ lemma exists_mulVec_mulVec_eq_smul (hU : c.IsPeriodMatrix U h v) :
 /-- A single power `p ^ m` puts every vector `w` with `U (c.extendToBPlus f ∘ y) = E ^ h w` into
 `amaxImage`, where `y` over `B⁺` runs through the solutions of `U y = E ^ h x` with `x` over
 `A_inf`, and `f` through the `S`-linear maps `A_inf → A_inf`. -/
-lemma exists_pow_mul_mem_amaxImage (hU : c.IsPeriodMatrix U h v) :
+lemma exists_pow_mul_mem_amaxImage :
     ∃ m : ℕ, ∀ {x : d → Ainf} {y w : d → BPlus} {f : Ainf →ₗ[c.S] Ainf},
       U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
       U *ᵥ c.extendToBPlus f ∘ y = c.E.val ^ h • w →
@@ -399,7 +404,7 @@ the chart `c` (`IsPeriodMatrix`), and let `f` be a `c.S`-linear map of `A_inf`. 
 `U y = E ^ h x` with `x` over `A_inf`, and `U (c.extendToBPlus f ∘ y) = E ^ h w`. Then there are
 `x'`, `y'`, `w'`, `f'` satisfying the same two equations with `φ w' = v E ^ h w`, where `φ` is
 `frobEnd`. The proof takes `x' = φ⁻¹ (v E ^ h x)` and `f' = φ⁻¹ f φ`. -/
-lemma exists_frobenius_preimage (hU : c.IsPeriodMatrix U h v) {x : d → Ainf} {y w : d → BPlus}
+lemma exists_frobenius_preimage {x : d → Ainf} {y w : d → BPlus}
     {f : Ainf →ₗ[c.S] Ainf} (hy : U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x)
     (hw : U *ᵥ c.extendToBPlus f ∘ y = c.E.val ^ h • w) :
     ∃ (x' : d → Ainf) (y' w' : d → BPlus) (f' : Ainf →ₗ[c.S] Ainf),
@@ -457,7 +462,7 @@ lemma exists_frobenius_preimage (hU : c.IsPeriodMatrix U h v) {x : d → Ainf} {
 `U (c.extendToBPlus f ∘ y) = E ^ h w`, for every `c.S`-linear map `f` of `A_inf` and every `y` over
 `BPlus` with `U y = E ^ h x`, `x` over `A_inf`. These vectors lie in `amaxImage` after one power of
 `p` and are closed under descent along Frobenius, so `exists_Ainf_eq_of_contraction` applies. -/
-lemma exists_ainfToBPlus_eq_pow_mul (hU : c.IsPeriodMatrix U h v) :
+lemma exists_ainfToBPlus_eq_pow_mul :
     ∃ N : ℕ, ∀ {x : d → Ainf} {y w : d → BPlus} {f : Ainf →ₗ[c.S] Ainf},
       U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
       U *ᵥ c.extendToBPlus f ∘ y = c.E.val ^ h • w →
@@ -483,6 +488,8 @@ lemma exists_ainfToBPlus_eq_pow_mul (hU : c.IsPeriodMatrix U h v) :
     exists_Ainf_eq_of_contraction V h _ hV_int hV_desc _ ⟨x, y, w, f, i, hy, hw, rfl⟩
   choose a ha using h_lift
   exact ⟨a, fun i ↦ by rw [ha, pow_add _ _ m, mul_assoc]⟩
+
+end PeriodMatrixDescent
 
 /-- Let `U` over `B⁺` be a period matrix of height `h` with Frobenius factor `v`. The `x` over
 `A_inf` for which `U y = E ^ h x` has a solution `y` with entries in `S_B` (`c.bicommutant`) form
@@ -533,7 +540,7 @@ lemma exists_spanning_matrix (hU : c.IsPeriodMatrix U h v) :
   have h_torsion : ∀ a : P, (p : c.S) • a = 0 → (p : c.S) = 0 ∨ a = 0 := by simp
   obtain ⟨⟨κ, b⟩, -⟩ : Module.Free c.S P ∧ Module.Finite c.S P :=
     free_finite_of_rank_le rfl
-      (isHausdorff_of_injective_pi c.maxIdeal P.subtype P.injective_subtype)
+      (IsHausdorff.of_injective c.maxIdeal P.subtype P.injective_subtype)
       h_sat_P (card d) h_rank h_torsion
   -- pad the basis `b` of `P` to a family `q` indexed by `d`
   obtain ⟨e⟩ : Nonempty (κ ↪ d) := by

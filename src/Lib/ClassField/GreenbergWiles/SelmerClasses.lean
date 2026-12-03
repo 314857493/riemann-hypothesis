@@ -221,18 +221,22 @@ theorem mul_pow_le_of_le {ι : Type*} (S : Finset ι) {c b h m f Y : ℕ} {l bv 
         ring
     _ = Y * h * (∏ v ∈ S, l v) * m ^ #S := by rw [prod_congr rfl hbv, prod_const]
 
+section GreenbergWiles
+
+variable {S : Finset (FinPlace K)}
+  (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, M.ρ g = 1)
+  (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v)
+  (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
+  (hL : ∀ v ∈ S, (coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ).range ≤ L v)
+  (hcM : ∀ {c : Gal(Ω/K)}, IsComplexConj c → M.ρ c = 1) {m : ℕ} [NeZero m] [Finite M]
+include hu hA hL hcM
+
 /-- The Greenberg–Wiles bound for Selmer classes. Under the hypotheses of
 `New.selmerZ1.card_mul_pow_le`, the Selmer classes `H¹_L` that may ramify at the split primes of `s`
 satisfy `#H¹_L · #M ^ (f + 1) · ∏_{v ∈ S} #H⁰_v ≤ #M ^ k · #H⁰ · ∏_{v ∈ S} #L_v`. Here `f` is the
 number of infinite places of `K`, `H⁰` and `H⁰_v` are the invariants of `Gal(Ω/K)` and of the
 decomposition group of `A v`, and `L_v` is the module of classes of the local conditions. -/
-theorem card_mul_pow_le {S : Finset (FinPlace K)}
-    (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, M.ρ g = 1)
-    (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v)
-    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
-    (hL : ∀ v ∈ S, (coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ).range ≤ L v)
-    (hcM : ∀ {c : Gal(Ω/K)}, IsComplexConj c → M.ρ c = 1) {m : ℕ} [NeZero m] [Finite M]
-    {k N : ℕ} {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)}
+theorem card_mul_pow_le {k N : ℕ} {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)}
     {ι : Type} [NeZero N] (s : IsLargeLevel.SplitPlaces m N I U ι)
     (hk : M.HasFewCocycles (PlaceAboveLevel N) I k) (hT : ∀ v ∈ S, ↑N ∈ v.asIdeal) :
     Nat.card (selmerH1 M S A L (Set.range s.v)) *
@@ -252,13 +256,7 @@ without extra ramification satisfy `#H¹_L · #M ^ f · ∏_{v ∈ S} #H⁰_v �
 where `F` is the set of families of maps `n i : M → ℚ/ℤ` with `∑ i, n i (x (γ i)) = 0` for all
 Selmer cocycles `x` that may ramify at the `s.v i`, `f` is the number of infinite places of `K`, and
 `L_v` is the module of classes of the local conditions. -/
-theorem card_relations_ge {S : Finset (FinPlace K)}
-    (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, M.ρ g = 1)
-    (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v)
-    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
-    (hL : ∀ v ∈ S, (coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ).range ≤ L v)
-    (hcM : ∀ {c : Gal(Ω/K)}, IsComplexConj c → M.ρ c = 1) {m : ℕ} [NeZero m] [Finite M]
-    {q : ℕ} {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)}
+theorem card_relations_ge {q : ℕ} {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)}
     {ι : Type} [NeZero q] [Fintype ι] (s : IsLargeLevel.SplitPlaces m q I U ι)
     (γ : ι → Gal(Ω/K)) (hS : ∀ v ∈ S, ↑q ∈ v.asIdeal)
     (h_few : M.HasFewCocycles (PlaceAboveLevel q) I (Fintype.card ι + 1))
@@ -280,6 +278,8 @@ theorem card_relations_ge {S : Finset (FinPlace K)}
       = _ := by ring
     _ ≤ _ := h
     _ = _ := by ring
+
+end GreenbergWiles
 
 end selmerH1
 

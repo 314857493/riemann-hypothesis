@@ -726,20 +726,21 @@ lemma weightRep_column_apply (γ : U (stdSpace D.E (D.X 0)).J)
       schur D.columnCount (fun τ : D.Φ ↦ (γ : GL (D.X 0) D.E).val.map ((Φ τ).comp conj)) *ᵥ v := by
   simp [stdSpace_weightRep_apply, weylRep, lastEntry]
 
+variable {ρ : StdClasses (D.levelX 0) → Gf D.E (D.X 0)}
+  (hρ : ∀ x : StdClasses (D.levelX 0), DoubleCoset.mk stdRatPoints (D.levelX 0) (ρ x) = x)
+
+include hρ
+
 /-- The source form with given values in `embValRing`, the `p`-integral complex numbers, at the
 representatives `ρ x` of the classes. -/
-def sourceFormOfValues {ρ : StdClasses (D.levelX 0) → Gf D.E (D.X 0)}
-    (hρ : ∀ x : StdClasses (D.levelX 0),
-      DoubleCoset.mk stdRatPoints (D.levelX 0) (ρ x) = x) :
+def sourceFormOfValues :
     (StdClasses (D.levelX 0) → WeylIndex (D.X 0) D.columnCount → embValRing) →ₗ[embValRing]
       D.SourceForm :=
   (freeLevelEquiv _ _ 1 D.classAut_levelX_zero_eq_bot hρ).symm.toLinearMap.restrictScalars _ ∘ₗ
     ((Algebra.linearMap embValRing ℂ).compLeft _).compLeft _
 
 /-- The source form with values `F` takes the value `F x` at the representative of the class `x`. -/
-lemma sourceFormOfValues_apply_rep {ρ : StdClasses (D.levelX 0) → Gf D.E (D.X 0)}
-    (hρ : ∀ x : StdClasses (D.levelX 0),
-      DoubleCoset.mk stdRatPoints (D.levelX 0) (ρ x) = x)
+lemma sourceFormOfValues_apply_rep
     (F : StdClasses (D.levelX 0) → WeylIndex (D.X 0) D.columnCount → embValRing)
     (x : StdClasses (D.levelX 0)) :
     (sourceFormOfValues hρ F).val.val (ρ x) = fun i : WeylIndex (D.X 0) D.columnCount ↦
@@ -750,9 +751,7 @@ lemma sourceFormOfValues_apply_rep {ρ : StdClasses (D.levelX 0) → Gf D.E (D.X
 level. The map `sourceFormOfValues hρ` sends a family of vectors over `embValRing` to the source
 form with these values at the `ρ x`. If every `ρ x` is integral at the primes above `p`, then its
 range is the module of integral source forms. -/
-lemma range_sourceFormOfValues {ρ : StdClasses (D.levelX 0) → Gf D.E (D.X 0)}
-    (hρ : ∀ x : StdClasses (D.levelX 0),
-      DoubleCoset.mk stdRatPoints (D.levelX 0) (ρ x) = x)
+lemma range_sourceFormOfValues
     (hρ_int : ∀ x : StdClasses (D.levelX 0), ρ x ∈ integralAbove (D.X 0) p) :
     (sourceFormOfValues hρ).range = D.integralSourceForms := by
   have h_mem (φ : D.SourceForm) : φ ∈ D.integralSourceForms ↔

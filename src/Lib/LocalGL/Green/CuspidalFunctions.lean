@@ -85,7 +85,7 @@ lemma crapo_complementation {L : Type*} [Lattice L] [BoundedOrder L] [IsModularL
   apply h_ne
   -- By induction on `U`, `μ U = 0` unless `U ≤ W ⊔ C`.
   suffices h_vanish : ∀ U : L, ¬U ≤ W ⊔ C → μ U = 0 from h_vanish ⊤ h_top
-  intro U hU
+  intro U _
   induction U using WellFoundedLT.induction with | ind U ih => ?_
   -- If `U ⊓ (W ⊔ C) = ⊥` then `W` is disjoint from `C ⊔ U` (modularity), so `U ≤ C` by maximality.
   have meet_ne : U ⊓ (W ⊔ C) ≠ ⊥ := by
@@ -250,7 +250,7 @@ lemma greenCuspidal_eq_zero_of_dim_lt_one (c : SimClass k) :
 /-- `New.Hall.greenCuspidal k η` is cuspidal: its block averages vanish when both blocks have
 positive size. -/
 lemma isCuspidal_greenCuspidal : (greenCuspidal k η).IsCuspidal := by
-  intro a b ha hb
+  intro a b _ _
   -- Write `δ = blockAverage`, `β = brauerLift k η`. By the Mackey formula `blockAverage_mul`,
   -- `δ C_η = δ (β moebius) * δ 𝟙`, a sum over stable subspaces of `a` and of `b`.
   rw [← simClassOf_out a, ← simClassOf_out b, greenCuspidal, blockAverage_mul]
@@ -415,7 +415,7 @@ attribute [local instance low] Fintype.ofFinite
 variable {k K F V : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field F] [Finite F]
   [Algebra k F]
   (z : PowerBasis k F) [AddCommGroup V] [Module k V] [Module F V] [IsScalarTower k F V]
-  [Module.Finite k V] [Module.Finite F V]
+  [Module.Finite k V]
 
 /-- The order of GL_n(k), for a finite field k with q elements, is the product of q^i (q^{i+1} − 1)
 over 0 ≤ i < n, as an identity in any commutative ring. -/
@@ -541,6 +541,8 @@ private lemma greenCuspidal_simClassOf_lsmul (η : K → ℂ) :
       -(((minpoly k z.gen).aroots K).map η).sum *
         (nodal (range (finrank F V)) fun i : ℕ ↦ ((Nat.card F ^ i : ℕ) : ℂ)).derivative.eval 1 :=
   (moebius_and_greenCuspidal_lsmul z η).2
+
+variable [Module.Finite F V]
 
 /-- Let k be a finite field, μ (`moebius`) the inverse of the constant class function 𝟙 for the
 parabolic-induction product ∗, and C_η = `greenCuspidal k η` = (β_η·μ) ∗ 𝟙 for η : K → ℂ, where β_η

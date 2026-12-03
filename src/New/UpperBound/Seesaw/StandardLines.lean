@@ -96,8 +96,8 @@ For the scale `u = (a / ā) ^ ⌊(s + 2) / 2⌋`, where `divStar a = a / ā`, th
 lemma lineIdele_divStar_pow (b : Fin s) :
     lineIdele a (divStar a ^ ((s + 2) / 2)) b = powerIdele a s b *
       (a * star a) ^ (b - (if 2 * b.val < s then s else s - 1 : ℤ) / 2 : ℤ) := by
-  set k : ℕ := (s + 2) / 2 with hk
-  set n : ℤ := b - (if 2 * b.val < s then s else s - 1 : ℤ) / 2 with hn
+  set k : ℕ := (s + 2) / 2
+  set n : ℤ := b - (if 2 * b.val < s then s else s - 1 : ℤ) / 2
   -- Both sides are a power of `a` times a power of `ā`; compare the exponents in each case.
   rw [lineIdele, toUnits_divStar_pow, powerIdele_mul_zpow]
   by_cases hs : Odd s

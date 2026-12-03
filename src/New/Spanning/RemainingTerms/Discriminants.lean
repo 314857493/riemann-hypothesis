@@ -339,29 +339,32 @@ lemma IsLatticeOfRank.map_of_unitary {L : Submodule (Ô E) (κ → 𝔸f E)}
 
 section Saturated
 
-variable {H' : Matrix κ P (𝔸f E)} {H : Matrix P κ (𝔸f E)}
+variable {H' : Matrix κ P (𝔸f E)} {H : Matrix P κ (𝔸f E)} (h_left_inv : H' * H = 1)
+  (V : Submodule E (κ → E))
 
 /-- The saturated lattice of a subspace `V` of `E ^ κ` for a matrix `H` with left inverse `H'`: the
-`Ô`-span of the chosen basis `sublatticeBasis u V`, where `u` is the identity `H' * H = 1`. Its
-columns are adelic points of `V`, and their image under `H` is a primitive integral matrix. -/
-def saturatedLattice (u : H' * H = 1) (V : Submodule E (κ → E)) : Submodule (Ô E) (κ → 𝔸f E) :=
-  colLattice (Ô E) (sublatticeBasis u V).val
+`Ô`-span of the chosen basis `sublatticeBasis h_left_inv V`, where `h_left_inv` is the identity
+`H' * H = 1`. Its columns are adelic points of `V`, and their image under `H` is a primitive
+integral matrix. -/
+def saturatedLattice : Submodule (Ô E) (κ → 𝔸f E) :=
+  colLattice (Ô E) (sublatticeBasis h_left_inv V).val
 
+omit [IsCMField E] [HasPrimitiveRoot5040 E] in
 /-- The matrix `H`, which has the left inverse `H'`, maps the saturated lattice of `V` to integral
 vectors. -/
-lemma saturatedLattice_le (h_left_inv : H' * H = 1) (V : Submodule E (κ → E)) :
-    saturatedLattice h_left_inv V ≤ preimageLattice (Ô E) H :=
+lemma saturatedLattice_le : saturatedLattice h_left_inv V ≤ preimageLattice (Ô E) H :=
   colLattice_le_preimageLattice_iff.2 (isPrimitiveMatrix_mul_sublatticeBasis h_left_inv V).left
 
+omit [IsCMField E] [HasPrimitiveRoot5040 E] in
 /-- The saturated lattice of `V` is a lattice whose rank is the dimension of `V`. -/
-lemma isLatticeOfRank_saturatedLattice (h_left_inv : H' * H = 1) (V : Submodule E (κ → E)) :
+lemma isLatticeOfRank_saturatedLattice :
     IsLatticeOfRank (finrank E V) (saturatedLattice h_left_inv V) := by
   obtain ⟨y, a, hy_inv, -, h_basis⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul h_left_inv V
   exact ⟨y, a, hy_inv, by rw [saturatedLattice, h_basis]⟩
 
 /-- The discriminant of the saturated lattice of `V` is `sublatticeDiscriminant h_left_inv V`, the
 square root of the generalised index of the Gram determinant of its chosen basis. -/
-lemma discriminant_saturatedLattice (h_left_inv : H' * H = 1) (V : Submodule E (κ → E)) :
+lemma discriminant_saturatedLattice :
     discriminant (finrank E V) (saturatedLattice h_left_inv V) =
       sublatticeDiscriminant h_left_inv V := by
   obtain ⟨y, a, hy_inv, -, h_basis⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul h_left_inv V
@@ -372,7 +375,7 @@ the integral ones. Let the matrix `H` over `𝔸f E` have the left inverse `H'`,
 subspace of `E ^ κ`. Suppose that, for every adelic matrix `m` with `finrank E V` columns, the Gram
 matrix `mᴴ * m` has entries in `Ô E` whenever `H * m` has. Then the discriminant
 `sublatticeDiscriminant h_left_inv V` is at least `1`. -/
-lemma one_le_sublatticeDiscriminant (h_left_inv : H' * H = 1) (V : Submodule E (κ → E))
+lemma one_le_sublatticeDiscriminant
     (h_int : ∀ m : Matrix κ (Fin (finrank E V)) (𝔸f E),
       IsIntMatrix (Ô E) (H * m) → IsIntMatrix (Ô E) (mᴴ * m)) :
     1 ≤ sublatticeDiscriminant h_left_inv V := by
@@ -384,6 +387,8 @@ lemma one_le_sublatticeDiscriminant (h_left_inv : H' * H = 1) (V : Submodule E (
   have h_gram_int : IsIntMatrix (Ô E) (mᴴ * m) :=
     h_int m (isPrimitiveMatrix_mul_sublatticeBasis h_left_inv V).left
   exact Real.one_le_sqrt.2 (one_le_genIndex h_gram_int.det_mem h_unit)
+
+end Saturated
 
 /-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
 the integral ones, and let the matrix `H` over `𝔸f E` have the left inverse `H'`. Let `L` be a
@@ -413,8 +418,6 @@ lemma IsLatticeOfRank.exists_eq_colLattice_sublatticeBasis_mul {L : Submodule (�
     (det_gram_ne_zero hx) a (colLattice_le_preimageLattice_iff.1 h_le)
   refine ⟨W, A, rfl, hA_int, by rw [← hA], ?_⟩
   rw [discriminant_colLattice hx, hA, sqrt_genIndex_det_gram_mul, sublatticeDiscriminant]
-
-end Saturated
 
 omit [Fintype κ] [DecidableEq κ] [IsCMField E] [HasPrimitiveRoot5040 E] in
 /-- For an adelic matrix `B` with `r` columns, the sum of `[L : M] ^ (-(r + μ))` over the submodules
