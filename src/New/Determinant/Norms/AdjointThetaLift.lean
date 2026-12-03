@@ -396,7 +396,6 @@ def DescentPair.blockFn (x : Matrix n r (O.levelModulus 1).ResidueRing) : ℂ :=
 given by the function `O.blockFn` modulo `π_M Q = O.levelModulus 1` and the vacuum elsewhere. -/
 lemma DescentPair.blockDatum_eq_vacuumDatum [WeilData E] :
     O.blockDatum = vacuumDatum O.W (stdSpace E n) (O.levelModulus 1) O.blockFn := by
-  -- The two moduli have the same places, and both functions factor through the reductions there.
   refine Subtype.ext ?_
   unfold blockDatum vacuumDatum blockFn
   simp only [liftFn_eq_residueDatum places_levelModulus O.residueBlockDatum, places_levelModulus]
@@ -438,7 +437,6 @@ lemma DescentPair.blockFn_normSq : star O.blockFn ⬝ᵥ O.blockFn =
   classical
   let e : Matrix n r (O.levelModulus 1).ResidueRing ≃ ∀ i, Matrix n r (ResField (O.placeAt i)) :=
     Equiv.ofBijective _ O.bijective_map_levelResidueAt
-  -- The squared modulus of `O.blockFn` is a product of local indicators.
   let ind : ∀ i : O.ChosenIndex ⊕ O.TwistIndex, Matrix n r (ResField (O.placeAt i)) → ℂ
     | .inl _ => fun X ↦ if X = inclMatrix _ O.incl then 1 else 0
     | .inr _ => fun X ↦ if IsUnit (X.submatrix O.incl id) then 1 else 0
@@ -484,7 +482,6 @@ lemma DescentPair.exists_reductionGL_eq_submatrix_of_blockFn_ne_zero
     {x : Matrix n r (O.levelModulus 1).ResidueRing} (hx : O.blockFn x ≠ 0) :
     ∃ k : stdLevel E r, k.val ∈ levelOf O.chosenPlace ⊥ ∧
       ((O.levelModulus 1).reductionGL k).val = x.submatrix O.incl id := by
-  -- The block is `1` at the chosen places and invertible at the places of `Q`; lift this family.
   classical
   let block (i : O.ChosenIndex ⊕ O.TwistIndex) : Matrix r r (ResField (O.placeAt i)) :=
     (x.map (levelResidueAt i)).submatrix O.incl id
@@ -527,7 +524,6 @@ lemma DescentPair.isSharpFn_blockFn [WeilData E] :
       simp [O.blockFn_normSq, prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot]
     simp [h] at h_normSq
   fixes k hk := by
-    -- This is the transformation law of the datum for the pair `(k, 1)`.
     obtain ⟨hk_int, hk_one⟩ : ∃ hk_int : k ∈ stdLevel E r,
         stdLevel.reduceFamily O.chosenPlace ⟨k, hk_int⟩ = 1 := mem_levelOf.1 hk
     have h_law : O.pairThetaKernel.ω ((1, k), 1, 1) O.blockDatum.val = O.blockDatum.val := by
