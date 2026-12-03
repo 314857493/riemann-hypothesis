@@ -5,6 +5,8 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.GaloisRep.BaseChange.Defs
 import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 
 /-!
 # Hilbert 90 for unitary groups over profinite rings and for finite ideles
@@ -13,9 +15,8 @@ This file proves Hilbert 90 for the unitary group over a profinite ring, with a 
 `m`. On the way it constructs twisted roots in `O[X]/Q` (`New.exists_isTwistedRoot_of_charpoly_eq`)
 and orthonormal frames fixed by `τ` for invertible hermitian matrices
 (`New.exists_fixed_orthonormal_frame`). It also proves Hilbert 90 for the finite ideles of `L`, for
-an automorphism `σ` of `L/K` acting through `New.adeleMap`. This follows from Galois descent for the
-semilinear map `x ↦ u * σ x`, together with the fact that two of its fixed points have a common
-divisor that is again fixed.
+an automorphism `σ` of `L/K` acting through `New.adeleMap`, deduced from Tau Ceti's
+`RingEquiv.exists_isUnit_mul_finiteAdeleEquiv_eq`.
 
 The main results `New.exists_fixed_orthonormal_frame` and `New.unitary_hilbert90_at_level` share
 these hypotheses: `New.IsProfiniteRing O` (`O` is profinite); `New.IsTameAtLevel τ p 0`, which says
@@ -42,6 +43,8 @@ Known; see `Lib.GaloisRep.Hilbert90.TameActions` for sources.
 -/
 
 @[expose] public section
+
+open IsDedekindDomain (FiniteAdeleRing)
 
 /-!
 ## Hilbert 90 for unitary groups over profinite rings
@@ -325,7 +328,8 @@ lemma unitary_hilbert90_at_level (hO : IsProfiniteRing O) {m c : O}
   have h_lev : k.valᴴ * k.val - 1 = m • (W + Wᴴ * k.val) := by
     simp [hk, hm_star, mul_add, add_mul, smul_add, smul_smul, add_left_comm, add_assoc,
       sub_eq_iff_eq_add']
-  refine ⟨of isUnit_one (k.val * g) (by simpa [conjTranspose_mul, Matrix.mul_assoc] using hg_frame),
+  refine ⟨U.of isUnit_one (k.val * g)
+      (by simpa [conjTranspose_mul, Matrix.mul_assoc] using hg_frame),
     W + k.val * V * (W + Wᴴ * k.val), ?_, ?_⟩
   · -- on matrices, `s * τ (k g) = (s * τ k) * τ g = k * g`
     simp [Units.ext_iff, U.map, ← mul_assoc, hk_cob, hg_fix, Subtype.ext_iff]
@@ -341,14 +345,13 @@ end UnitaryHilbert90
 ## Hilbert 90 for finite ideles
 
 `New.hilbert90_finite_idele` is Hilbert's Theorem 90 for the finite adeles of `L` and an
-automorphism `σ` of `L/K`, acting through `New.adeleMap`. It follows from Galois descent for the
-semilinear map `x ↦ u * σ x`, together with the fact that two of its fixed points have a common
-divisor that is again fixed.
+automorphism `σ` of `L/K`, acting through `New.adeleMap`, deduced from Tau Ceti's
+`RingEquiv.exists_isUnit_mul_finiteAdeleEquiv_eq`.
 -/
 
 section IdeleHilbert90
 
-open AlgEquiv Valued
+open AlgEquiv TauCeti.GlobalNumberFields
 
 namespace New
 
@@ -356,47 +359,8 @@ variable {K L : Type*} [Field K] [Field L] [NumberField L] [Algebra K L] {σ : G
 
 /-- The `i`-th iterate of the action of `σ` on finite adeles is the action of `σ ^ i`. -/
 lemma adeleMap_gal_pow (i : ℕ) :
-    adeleMap (σ : L →+* L) ^ i = adeleMap (↑(σ ^ i) : L →+* L) := by
-  induction i with
-  | zero =>
-    ext1 x
-    simp [aut_one]
-  | succ i ih =>
-    ext1 x
-    rw [pow_succ, RingHom.coe_mul, Function.comp_apply, ih, adeleMap_adeleMap, pow_succ]
-    rfl
-
-/-- Let `a` and `b` be finite adeles of `L` that solve `u * σ x = x`, where `σ` acts through
-`New.adeleMap`. Then some solution `c` divides both: at each place take whichever of `a`, `b` has
-the larger valuation. -/
-lemma exists_dvd_dvd_mul_adeleMap_eq {a b : 𝔸f L} (ha : u * adeleMap (σ : L →+* L) a = a)
-    (hb : u * adeleMap (σ : L →+* L) b = b) :
-    ∃ c : 𝔸f L, c ∣ a ∧ c ∣ b ∧ u * adeleMap (σ : L →+* L) c = c := by
-  let c : 𝔸f L := b + idem {w | v (b w) ≤ v (a w)} * (a - b)
-  have c_apply (w : FinPlace L) : c w = if v (b w) ≤ v (a w) then a w else b w := by
-    by_cases h : v (b w) ≤ v (a w) <;> simp [c, h]
-  have dvd_of_le {x : 𝔸f L} (hx : ∀ w : FinPlace L, v (x w) ≤ v (c w)) : c ∣ x := by
-    obtain ⟨y, -, hy⟩ := exists_eq_mul_iff_v_le.mpr hx
-    exact ⟨y, hy⟩
-  have ha_le (w : FinPlace L) : v (a w) ≤ v (c w) := by grind
-  have hb_le (w : FinPlace L) : v (b w) ≤ v (c w) := by simp [c_apply, apply_ite]
-  refine ⟨c, dvd_of_le ha_le, dvd_of_le hb_le, DFunLike.ext _ _ fun w ↦ ?_⟩
-  have haw : u w * adeleMap (σ : L →+* L) a w = a w := by rw [← finAdele_mul_apply, ha]
-  have hbw : u w * adeleMap (σ : L →+* L) b w = b w := by rw [← finAdele_mul_apply, hb]
-  change u w * adeleMap (σ : L →+* L) c w = c w
-  by_cases hw : u w = 0
-  · -- both `a` and `b`, hence `c`, vanish at a zero of `u`
-    have ha_zero : a w = 0 := by rw [← haw, hw, zero_mul]
-    simp [c_apply, hw, ha_zero, show b w = 0 by rw [← hbw, hw, zero_mul]]
-  · rw [adeleMap_apply (σ : L →+* L) rfl] at haw hbw ⊢
-    -- Since `σ` preserves valuations, the choice at `w` agrees with that at the pullback of `w`.
-    have h_choice : v (b w) ≤ v (a w) ↔
-        v (b (FinPlace.comap (σ : L →+* L) w)) ≤ v (a (FinPlace.comap (σ : L →+* L) w)) := by
-      rw [← haw, ← hbw]
-      simp [pos_iff_ne_zero, hw, v_locMap_eq_of_surjective (σ : L →+* L) rfl σ.surjective]
-    rw [c_apply, c_apply, if_congr h_choice rfl rfl]
-    split_ifs
-    exacts [haw, hbw]
+    adeleMap (σ : L →+* L) ^ i = adeleMap (↑(σ ^ i) : L →+* L) :=
+  (map_pow galAdeleHom σ i).symm
 
 /-- Hilbert's Theorem 90 for finite ideles. Let `σ ∈ Gal(L/K)` have order `n`, and let the finite
 adele `u` of `L` have norm `∏_{i < n} σ ^ i u = 1`. Then `u * σ c = c` for some invertible finite
@@ -404,36 +368,16 @@ adele `c`. -/
 lemma hilbert90_finite_idele [NumberField K]
     (hu : ∏ i ∈ Finset.range (orderOf σ), adeleMap (↑(σ ^ i) : L →+* L) u = 1) :
     ∃ c : 𝔸f L, IsUnit c ∧ u * adeleMap (σ : L →+* L) c = c := by
-  -- By Galois descent `1` lies in the `L`-span of the solutions of `u * σ c = c`. Any two solutions
-  -- have a common divisor that is a solution, so a single solution divides `1`.
-  let τ : 𝔸f L →ₛₗ[(σ : L →+* L)] 𝔸f L :=
-    { toFun x := u * adeleMap σ x
-      map_add' x y := by rw [map_add, mul_add]
-      map_smul' r x := by simp [Algebra.smul_def, mul_left_comm] }
-  -- `τ^[n] x = (∏ i < n, σ ^ i u) * σ ^ n x`; for `n = orderOf σ` this is `x`, by `hu`.
-  have τ_order (x : 𝔸f L) : τ^[orderOf σ] x = x := by
-    simp [τ, iterate_mul_apply, adeleMap_gal_pow, aut_one, hu]
-  -- Descent (`σ` is tame at level `1`) at the prime `⊥` of the field `L`.
-  obtain ⟨r, hr, h_span⟩ :=
-    (isTameAtLevel_gal σ).exists_smul_mem_span_fixedPoints τ τ_order ⊥ one_ne_zero
-  -- Every element of the span of the solutions is divisible by a solution.
-  have divisible (x : 𝔸f L) (hx : x ∈ Submodule.span L (Function.fixedPoints τ)) :
-      ∃ c : 𝔸f L, c ∣ x ∧ u * adeleMap σ c = c := by
-    induction hx using Submodule.span_induction with
-    | mem c hc => exact ⟨c, dvd_rfl, hc⟩
-    | zero => exact ⟨0, dvd_refl 0, by simp⟩
-    | add x y _ _ hx hy =>
-      obtain ⟨a, ha_dvd, ha⟩ := hx
-      obtain ⟨b, hb_dvd, hb⟩ := hy
-      obtain ⟨c, hca, hcb, hc⟩ := exists_dvd_dvd_mul_adeleMap_eq ha hb
-      exact ⟨c, dvd_add (hca.trans ha_dvd) (hcb.trans hb_dvd), hc⟩
-    | smul r x _ hx =>
-      obtain ⟨c, hc_dvd, hc⟩ := hx
-      exact ⟨c, dvd_smul_of_dvd r hc_dvd, hc⟩
-  have one_mem : (1 : 𝔸f L) ∈ Submodule.span L (Function.fixedPoints τ) := by
-    simpa [smul_smul, Ideal.mem_bot.not.mp hr] using h_span (r⁻¹ • 1)
-  obtain ⟨c, hc_dvd, hc⟩ := divisible 1 one_mem
-  exact ⟨c, isUnit_of_dvd_one hc_dvd, hc⟩
+  have h_eq (τ : Gal(L/K)) (y : 𝔸f L) :
+      finiteAdeleEquiv L L τ.toRingEquiv y = adeleMap (τ : L →+* L) y :=
+    denseRange_algebraMap_finAdele.eq
+      (fun x ↦ by simp [finiteAdeleEquiv_algebraMap])
+      (continuous_finiteAdeleEquiv L L τ.toRingEquiv) (continuous_adeleMap _) y
+  have hu' : ∏ i ∈ Finset.range (orderOf (σ : L ≃+* L)),
+      finiteAdeleEquiv L L ((σ : L ≃+* L) ^ i) u = 1 := by
+    rw [orderOf_toRingEquiv]
+    simpa only [← toRingEquiv_pow, h_eq] using hu
+  simpa only [h_eq] using (σ : L ≃+* L).exists_isUnit_mul_finiteAdeleEquiv_eq hu'
 
 end New
 
