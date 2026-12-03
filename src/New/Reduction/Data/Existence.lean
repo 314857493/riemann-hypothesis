@@ -662,17 +662,16 @@ lemma one_le (h_scale : P.IsLargeScale n y W) : 1 ≤ W := by
 lemma hundred_le (h_scale : P.IsLargeScale n y W) : 100 ≤ y := by
   linarith only [h_scale.log_W_le, log_nonneg h_scale.one_le]
 
-/-- If `L ∈ [W ^ 6, W ^ 6 + 1]` at a large scale, then `2 ⋅ 10^8 W ≤ L` and `24 L ≤ W ^ 7`.
-These bounds apply to `L = log b` in the construction of the admissible data. -/
+/-- At a large scale, any `L ∈ [W ^ 6, W ^ 6 + 1]` bounds both `2 ⋅ 10^8 W` and `W ^ 2` from
+above, and satisfies `24 L ≤ W ^ 7`. The construction uses these estimates for `L = log b`. -/
 private lemma logB_bounds (h_scale : P.IsLargeScale n y W) {L : ℝ}
-    (hL : L ∈ Set.Icc (W ^ 6) (W ^ 6 + 1)) : 2e8 * W ≤ L ∧ 24 * L ≤ W ^ 7 := by
+    (hL : L ∈ Set.Icc (W ^ 6) (W ^ 6 + 1)) : 2e8 * W ≤ L ∧ W ^ 2 ≤ L ∧ 24 * L ≤ W ^ 7 := by
   have hW : 2e8 ≤ W := by linarith only [h_scale.hundred_le, h_scale.mul_y_le_W]
-  constructor
+  have h_sq : W ^ 2 ≤ L := (pow_le_pow_right₀ h_scale.one_le (by norm_num)).trans hL.1
+  refine ⟨?_, h_sq, ?_⟩
   · calc
       2e8 * W ≤ W * W := mul_le_mul_of_nonneg_right hW (zero_le_one.trans h_scale.one_le)
-      _ ≤ L := by
-        rw [← sq]
-        exact (pow_le_pow_right₀ h_scale.one_le (by norm_num : 2 ≤ 6)).trans hL.1
+      _ ≤ L := by simpa only [sq] using h_sq
   · calc
       24 * L ≤ 48 * W ^ 6 := by linarith only [hL.2, one_le_pow₀ (n := 6) h_scale.one_le]
       _ ≤ W ^ 7 := by
@@ -820,8 +819,7 @@ lemma Parameters.IsLargeScale.exists_isAdmissibleData {P : Parameters} {x n : �
   -- scales and weights
   obtain ⟨b, hb, hb_eq, hL, -⟩ := h_scale.exists_isLeast_dvd_log_log_mem_Icc hs
   set L : ℝ := log b
-  have hL_sq : W ^ 2 ≤ L := (pow_le_pow_right₀ hW_one (by norm_num)).trans hL.1
-  obtain ⟨hL_large, h_top⟩ := h_scale.logB_bounds (L := L) hL
+  obtain ⟨hL_large, hL_sq, h_top⟩ := h_scale.logB_bounds (L := L) hL
   have hm_mul : L ≤ m * L := le_mul_of_one_le_left (by linarith) (by linarith)
   have hx_le : x ≤ ⌊exp W⌋₊ := Nat.le_floor ((log_le_iff_le_exp hx_pos).1 (by linarith))
   have hb_ge : ⌊exp W⌋₊ ≤ b :=
