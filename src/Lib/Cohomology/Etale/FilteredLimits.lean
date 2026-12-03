@@ -171,7 +171,7 @@ private lemma bijectiveUpTo_of_shortExact {A : Jᵒᵖ ⥤ Arrow (C ⥤ Type 1)}
   have G_exact {X Y W : (Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2}} {f : X ⟶ Y} {g : Y ⟶ W}
       (hfg : ∀ t : (Arrow (C ⥤ Type 1))ᵒᵖ, Exact (f.app t) (g.app t)) :
       Exact (G.map f) (G.map g) := by
-    obtain ⟨h_comp, h_exact⟩ := exact_of_app hfg
+    obtain ⟨_, h_exact⟩ := exact_of_app hfg
     exact exact_of_shortComplex_exact (h_exact.map G)
   -- the long exact sequence of S read on the map t
   let L (t : Arrow (C ⥤ Type 1)) : LongExactSeq :=
