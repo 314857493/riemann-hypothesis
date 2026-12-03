@@ -257,12 +257,10 @@ theorem lintegral_eq_det_mul_comp_congruence [Fintype n] {C : Matrix n n ℂ} (h
       ‖C.det‖ₑ ^ (2 * card n) * ∫⁻ t : Matrix n n ℝ, G (Cᴴ * hermOfReal t * C) := by
   let L : Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ :=
     skewCoords ∘ₗ LinearMap.mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal
-  -- `abs_det_skew_congruence` allows coordinate changes on both sides; here both are trivial.
-  have h_det : |L.det| = ‖C.det‖ ^ (2 * card n) := by
-    simpa using abs_det_skew_congruence (LinearEquiv.refl ℝ (Matrix n n ℝ)) C LinearMap.id
+  have h_det : L.det = ‖C.det‖ ^ (2 * card n) := det_skew_congruence C
   have h_herm (t : Matrix n n ℝ) : hermOfReal (L t) = Cᴴ * hermOfReal t * C := by
     simp [L, hermOfReal, skewOfReal_skewCoords, Matrix.mul_assoc]
-  have h_ne : L.det ≠ 0 := abs_ne_zero.1 (h_det.trans_ne (by positivity))
+  have h_ne : L.det ≠ 0 := h_det.trans_ne (by positivity)
   simp [lintegral_eq_abs_det_mul_comp volume h_ne fun t ↦ G (hermOfReal t), h_det, h_herm,
     ENNReal.ofReal_pow]
 
