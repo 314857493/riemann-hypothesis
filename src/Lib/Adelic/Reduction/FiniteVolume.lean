@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Reduction.MinkowskiTheorems
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
@@ -94,34 +95,51 @@ lemma exists_mul_twoAtInfinity_pow_mul_eq_toAdele {a : (𝔸 E)ˣ} {N : ℕ}
   simp [y, dyadicDiag, mul_assoc]
 
 open Pointwise in
-/-- For a compact set `M` of adelic `n × n` matrices and `c > 0`, the invertible matrices `A` that
-lie in `M` and whose determinant has adelic absolute value `ideleAbs A.det` at least `c` form a
-compact subset of `GL n (𝔸 E)`, where `𝔸 E` is the ring of adeles of `E`. -/
-lemma isCompact_setOf_le_ideleAbs_det {M : Set (Matrix n n (𝔸 E))} (hM : IsCompact M) {c : ℝ}
-    (hc : 0 < c) : IsCompact {A : GL n (𝔸 E) | A.val ∈ M ∧ c ≤ ideleAbs A.det} := by
-  -- Take `N` so large that Minkowski's theorem in rank one applies to `det A * 2 ^ N`. It gives a
-  -- rational `ξ ≠ 0` with `ξ / (det A * 2 ^ N)` in the unit box `B`. As `det A` is bounded, `ξ`
-  -- lies in a finite set `F`; so `(det A)⁻¹` is bounded, and then `A⁻¹` by the adjugate formula.
+/-- The ideles in a compact set `C` of adeles with adelic absolute value at least `c > 0`
+form a compact subset of the idele group. -/
+lemma isCompact_setOf_le_ideleAbs {C : Set (𝔸 E)} (hC : IsCompact C) {c : ℝ}
+    (hc : 0 < c) : IsCompact {a : (𝔸 E)ˣ | a.val ∈ C ∧ c ≤ ideleAbs a} := by
+  -- Scale by a common archimedean power of two so that Minkowski's theorem finds
+  -- a nonzero rational element in each scaled unit box. These elements form a finite set.
   obtain ⟨N, hN⟩ : ∃ N : ℕ,
       (2 * NumberField.rootDiscr E) ^ numInfPlaces E / c < (2 ^ (2 * numInfPlaces E)) ^ N :=
     pow_unbounded_of_one_lt _ (by simp [one_lt_pow₀])
   let t : 𝔸 E := (twoAtInfinity E ^ N).val
   have hB := isCompact_closedBall_prod_integral (E := E)
-  have hF := finite_setOf_toAdele_mem ((hM.image_of_continuous fun A ↦ det A * t).mul hB)
-  -- The set is closed, so it is enough to bound the pairs `(A, A⁻¹)` by a compact set.
+  have hF := finite_setOf_toAdele_mem ((hC.image_of_continuous fun a ↦ a * t).mul hB)
+  -- The inverse of `a` lies in the compact image of the box times the finite set of inverses.
+  have h_inverse := (hB.mul (hF.image (fun ξ ↦ toAdele ξ⁻¹)).isCompact).image_of_continuous
+    (fun b ↦ MulOpposite.op (t * b))
   refine (Units.isClosedEmbedding_embedProduct.isCompact_preimage
-    ((hM.prod (hB.mul (hF.image (fun ξ ↦ toAdele ξ⁻¹)).isCompact)).image_of_continuous
-      (fun (A, b) ↦ (A, MulOpposite.op ((t * b) • A.adjugate))))).of_isClosed_subset
+    (hC.prod h_inverse)).of_isClosed_subset
+    (.and hC.isClosed.preimage_of_continuous (isClosed_le continuous_const (by fun_prop))) ?_
+  rintro a ⟨ha, h_abs⟩
+  obtain ⟨ξ, hξ, b, hb, h_eq⟩ :=
+    exists_mul_twoAtInfinity_pow_mul_eq_toAdele (by grw [← h_abs, ← div_lt_iff₀' hc, hN])
+  have h_inv : a⁻¹.val = t * (b * toAdele ξ⁻¹) :=
+    Units.inv_eq_of_mul_eq_one_right
+      (by rw [← mul_assoc, ← mul_assoc, h_eq, ← map_mul, mul_inv_cancel₀ hξ, map_one])
+  exact ⟨ha, ⟨b * toAdele ξ⁻¹,
+    mul_mem_mul hb (mem_image_of_mem _ ⟨_, mem_image_of_mem _ ha, b, hb, h_eq⟩),
+    congrArg MulOpposite.op h_inv.symm⟩⟩
+
+/-- For a compact set `M` of adelic `n × n` matrices and `c > 0`, the invertible matrices `A` that
+lie in `M` and whose determinant has adelic absolute value `ideleAbs A.det` at least `c` form a
+compact subset of `GL n (𝔸 E)`, where `𝔸 E` is the ring of adeles of `E`. -/
+lemma isCompact_setOf_le_ideleAbs_det {M : Set (Matrix n n (𝔸 E))} (hM : IsCompact M) {c : ℝ}
+    (hc : 0 < c) : IsCompact {A : GL n (𝔸 E) | A.val ∈ M ∧ c ≤ ideleAbs A.det} := by
+  -- The determinants lie in a compact set of ideles, and the inverse is the adjugate
+  -- divided by the determinant.
+  have h_det := isCompact_setOf_le_ideleAbs (hM.image_of_continuous Matrix.det) hc
+  refine (Units.isClosedEmbedding_embedProduct.isCompact_preimage
+    ((hM.prod h_det).image_of_continuous
+      (fun (A, d) ↦ (A, MulOpposite.op (d⁻¹.val • A.adjugate))))).of_isClosed_subset
     (.and hM.isClosed.preimage_of_continuous (isClosed_le continuous_const (by fun_prop))) ?_
-  rintro A ⟨hA, hdet⟩
-  obtain ⟨ξ, hξ, b, hb, hbξ⟩ :=
-    exists_mul_twoAtInfinity_pow_mul_eq_toAdele (by grw [← hdet, ← div_lt_iff₀' hc, hN])
-  have h_inv : A⁻¹.val = (t * (b * toAdele ξ⁻¹)) • A.val.adjugate := by
-    rw [coe_units_inv, inv_def, ← GeneralLinearGroup.val_det_apply, Ring.inverse_unit,
-      Units.inv_eq_of_mul_eq_one_right
-        (by rw [← mul_assoc, ← mul_assoc, hbξ, ← map_mul, mul_inv_cancel₀ hξ, map_one])]
-  exact ⟨(A, b * toAdele ξ⁻¹),
-    ⟨hA, mul_mem_mul hb (mem_image_of_mem _ ⟨_, mem_image_of_mem _ hA, b, hb, hbξ⟩)⟩,
+  rintro A ⟨hA, h_abs⟩
+  let d := GeneralLinearGroup.det A
+  have h_inv : A⁻¹.val = d⁻¹.val • A.val.adjugate := by
+    rw [coe_units_inv, inv_def, ← GeneralLinearGroup.val_det_apply, Ring.inverse_unit]
+  exact ⟨(A.val, d), ⟨hA, mem_image_of_mem _ hA, h_abs⟩,
     Prod.ext rfl (congrArg MulOpposite.op h_inv.symm)⟩
 
 /-- Let `M` and `K` be compact. There is a compact set `B` of adeles such that, whenever the Gram
@@ -462,6 +480,10 @@ def Core.unitBoxGL : Set (GL n (𝔸 E)) :=
 lemma Core.isCompact_unitBoxGL : IsCompact (unitBoxGL E n) :=
   isCompact_setOf_le_ideleAbs_det isCompact_closedBall_prod_integral.matrix one_pos
 
+section ProfileBases
+
+variable {M : Set (GL n (𝔸 E))}
+
 open Pointwise in
 /-- From one basis `Y` of profile `x` one gets many: with `T = ∑ (x i - x j)₊`, the number
 `2 ^ (2 * numInfPlaces E * T)` is at most `((2 * rootDiscr E) ^ numInfPlaces E) ^ card (n × n)`
@@ -472,7 +494,7 @@ times the number of bases of profile `x` for `M * unitBoxGL E n`. These come fro
 `numInfPlaces E` is the number of infinite places and `rootDiscr E` the root discriminant.
 `unitBoxGL E n` is the set of invertible adelic matrices with entries of absolute value at most `1`
 at infinity and integral at the finite places, and determinant of module at least `1`. -/
-lemma Core.two_pow_sq_le_encard_profileBases {M : Set (GL n (𝔸 E))} {x : n → ℤ}
+lemma Core.two_pow_sq_le_encard_profileBases {x : n → ℤ}
     {y : GL n (𝔸 E)} {Y : GL n E} (hY : Y ∈ profileBases M x y) :
     (2 ^ (numInfPlaces E * ∑ p : n × n, (x p.1 - x p.2).toNat)) ^ 2 ≤
       ENNReal.ofReal (((2 * rootDiscr E) ^ numInfPlaces E) ^ card (n × n)) *
@@ -516,8 +538,8 @@ lemma Core.two_pow_sq_le_encard_profileBases {M : Set (GL n (𝔸 E))} {x : n �
 /-- For a compact `M` there is a compact set `S` of adeles that holds the Gram entries
 `(Yᴴ V.J Y) i j`, divided by `2 ^ (x i + x j)` at the infinite places, for every space `V` with
 signs `s` and every rational basis `Y` with `V.x⁻¹ Y (dyadicDiag x)⁻¹ ∈ M`. -/
-lemma Space.exists_isCompact_gram_entry_mem {M : Set (GL n (𝔸 E))} (hM : IsCompact M)
-    (s : n → ℤˣ) : ∃ S : Set (𝔸 E), IsCompact S ∧
+lemma Space.exists_isCompact_gram_entry_mem (hM : IsCompact M) (s : n → ℤˣ) :
+    ∃ S : Set (𝔸 E), IsCompact S ∧
       ∀ (V : Space E n s) {x : n → ℤ} {Y : GL n E}, Y ∈ profileBases M x V.x →
         ∀ i j : n, (twoAtInfinity E ^ (-(x i + x j))).val * (Y.valᴴ * V.J * Y) i j ∈ S := by
   obtain ⟨S, hS, gram_mem⟩ := exists_compact_gram_entry hM (isCompact_singleton (x := stdForm E s))
@@ -527,7 +549,7 @@ lemma Space.exists_isCompact_gram_entry_mem {M : Set (GL n (𝔸 E))} (hM : IsCo
 `V.x⁻¹ Y (dyadicDiag x)⁻¹ ∈ M`) and `∑ i, x i ≤ c`, then `x` is nearly symmetric about `0`: for
 some permutation `σ` all `|x (σ i) + x i|` are at most a constant `B`, which depends only on the
 compact set `M`, on `c` and on the signs `s`. -/
-lemma Space.exists_perm_natAbs_add_le {M : Set (GL n (𝔸 E))} (hM : IsCompact M) (c : ℤ) :
+lemma Space.exists_perm_natAbs_add_le (hM : IsCompact M) (c : ℤ) :
     ∃ B : ℕ, ∀ (V : Space E n s) (x : n → ℤ) (Y : GL n E), Y ∈ profileBases M x V.x →
       ∑ i : n, x i ≤ c → ∃ σ : Equiv.Perm n, ∀ i : n, (x (σ i) + x i).natAbs ≤ B := by
   -- The scaled entries of the Gram matrices lie in a compact set `S`. An element of `E` that lies
@@ -547,6 +569,8 @@ lemma Space.exists_perm_natAbs_add_le {M : Set (GL n (𝔸 E))} (hM : IsCompact 
   have h_le : x (σ i) + x i ≤ ∑ j, x j + ∑ j, x j - card n * d + d := by
     simpa [sum_add_distrib, σ.sum_comp] using single_le_sum (fun j _ ↦ pair_ge j) (mem_univ i)
   grind [pair_ge i]
+
+end ProfileBases
 
 omit [DecidableEq n] in
 /-- The inequality of exponents behind `Space.lintegral_encard_ne_top`. Write `ν = ∑ (-x i)₊`,
@@ -742,7 +766,7 @@ lemma Space.lintegral_encard_ne_top {t : Type*} [Fintype t] {Ω : Set (Matrix n 
   have hω : ∑' x : n → ℤ, P x * ω x < ∞ :=
     calc
       _ ≤ (∏ _i : n, ∑' k : ℤ, q⁻¹ ^ k.natAbs) * (C₂ * R) := by
-        grw [mul_div_le, ENNReal.tsum_mul_right, tsum_prod_le_prod_tsum fun k : ℤ ↦ q⁻¹ ^ k.natAbs]
+        grw [mul_div_le, ENNReal.tsum_mul_right, ENNReal.prod_tsum]
       _ < ∞ := by simp [C₂, R, mul_lt_top_iff, Ne.lt_top, hC₁, ENNReal.pow_lt_top h_geometric]
   refine V.lintegral_ne_top_of_le_encard_profileBases (hM.mul isCompact_unitBoxGL) hω.ne fun g ↦ ?_
   obtain ⟨x, Y, hY, hx⟩ := exists_basis (V.move g).x

@@ -2,7 +2,9 @@ module
 
 import Mathlib.LinearAlgebra.AffineSpace.MidpointZero
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Algebra.Ring.Int.Units
 public import Lib.SiegelWeil.Tower.RealConeIntegral
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.SiegelWeil.Tower.PrincipalIdeles
@@ -121,8 +123,8 @@ lemma framePoint_apply (h : D.IsAdapted 1 b) (a : InfinitePlace E × r → ℂ)
     framePoint h a z c (w, l) =
       (atRealPlace (D.frameAt 1 b) w *ᵥ (vecToMatrix a w ⊕ᵥ vecToMatrix c w ⊕ᵥ vecToMatrix z w))
         l := by
-  rw [framePoint_eq_mulVec h]
-  simp [realMatrix, mulVec, dotProduct, blockDiagonal, sum_prod_type]
+  rw [framePoint_eq_mulVec h, realMatrix_mulVec_apply]
+  rfl
 
 /-- The projection `posProj` on the positive coordinates sends the point `L a + I z + K c`
 (`framePoint h a z c`) to the point with `a` and `c` replaced by their midpoint and `z` by its
@@ -266,19 +268,6 @@ section LinearAlgebra
 variable {r r' : Type} [Fintype r] [DecidableEq r] [Fintype r'] [DecidableEq r'] {t : r → ℤˣ}
   {t' : r' → ℤˣ}
 
-/-- The determinant of a matrix with rows and columns indexed by `Unit ⊕ Unit`. -/
-lemma det_unit_sum_unit (N : Matrix (Unit ⊕ Unit) (Unit ⊕ Unit) ℂ) :
-    N.det = N (.inl ()) (.inl ()) * N (.inr ()) (.inr ()) -
-      N (.inl ()) (.inr ()) * N (.inr ()) (.inl ()) := by
-  let e : Fin 2 ≃ Unit ⊕ Unit := finTwoEquiv.trans Equiv.boolEquivPUnitSumPUnit
-  rw [← det_submatrix_equiv_self e, det_fin_two]
-  rfl
-
-/-- Two signs have product `1` exactly when they are equal. -/
-lemma units_int_mul_eq_one_iff (a b : ℤˣ) : a * b = 1 ↔ a = b := by
-  revert a b
-  decide
-
 omit [Fintype r] in
 /-- The diagonal projection on the indices of sign `σ` is `(1 + σ S) / 2`, with `S` the matrix of
 signs. -/
@@ -329,7 +318,7 @@ lemma principalMinor_conj_fromBlocks {P : Matrix r' ((Unit ⊕ Unit) ⊕ r) ℂ}
     nth_rw 1 [← hP]
     simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Matrix.mul_assoc]
   have h_plane : (1 - e * (1 - a • 1)).det = a := by
-    rw [det_unit_sum_unit]
+    rw [det_sum_unique]
     obtain rfl | rfl := Int.units_eq_one_or σ <;>
       simp [he, Matrix.mul_apply, Matrix.one_apply, Fintype.sum_sum_type] <;> ring
   rw [principalMinor_eq_det, h_conj, det_conj_of_mul_eq_one hP hP', det_fromBlocks_zero₂₁,
@@ -390,7 +379,7 @@ lemma detVector_apply (k : ℕ) (m : InfinitePlace E → ℕ) (F : InfinitePlace
       (starRingEnd ℂ) (F w j l) * (starRingEnd ℂ) (if σ * s j = 1 then u (w, i, j) else 0)
     have h_zero : ∑ j : {j : n // ¬s j = σ},
         (starRingEnd ℂ) (F w j l) * (starRingEnd ℂ) (if σ * s j = 1 then u (w, i, j) else 0) = 0 :=
-      Fintype.sum_eq_zero _ fun j ↦ by simp [units_int_mul_eq_one_iff, Ne.symm j.property]
+      Fintype.sum_eq_zero _ fun j ↦ by simp [← Int.units_eq_iff_mul_eq_one, Ne.symm j.property]
     rw [h_zero, add_zero] at h_split
     simp [detPolyMatrix, posCoordMatrix, toSquareBlockProp, Matrix.mul_apply, holomorphicCoord_eq,
       posProj, mulVec_diagonal, pairSign, i.property, mul_comm, ← h_split,
@@ -721,7 +710,7 @@ theorem exists_integral_coneIntegrand_detVector (β : Bool) {z : ℝ} (hz : 0 < 
     funext fun p ↦ coneIntegrand_detVector A X β z hn m hμ F p
   have h_integrable : Integrable ρ (Measure.haar.prod Measure.haar) := by
     have h_schwartz : IsSchwartzVector (detVector s' t' k m (liftFrame A X F)) :=
-      fun N ↦ fockMoment_polyVector_ne_top N _
+      isSchwartzVector_polyVector _
     have h_cone := (integrable_coneIntegrand A X μ β hz h_schwartz).1
     rw [h_integrand] at h_cone
     exact (integrable_smul_const h_zero).1 h_cone
