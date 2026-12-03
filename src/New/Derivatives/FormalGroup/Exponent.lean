@@ -308,6 +308,42 @@ private lemma exists_negLogThetaPart_frobenius_congruence (hp : chiK d p ≠ 1) 
   · exact h_c
   · exact sub_zero _
 
+/-- For a prime `d ≡ 7` mod `8`, a lattice `C : CMLattice d`, a non-split prime `p`
+(`chiK d p ≠ 1`), a scalar `ϖ : ℂ_[p]` with `‖ϖ‖ ≤ p ^ (-ρ_p)`, and a series
+`Y : (valRingCp p)⟦X⟧` satisfying `rescale ϖ C.formalParam = ϖ • seriesToCp Y`, there exist
+`l : valRingCp p` and `R : (valRingCp p)⟦X⟧` such that
+`q_p • rescale ϖ C.negLogThetaPart - rescale (ιₚ π_p) (rescale ϖ C.negLogThetaPart)` equals
+`(ιₚ π_p * ϖ ^ i₀) • ((l : ℂ_[p]) • seriesToCp (Y ^ i₀) + ϖ ^ (q_p - 1) • seriesToCp R)`, where
+`π_p = piPrime d p` is mapped to `ℂ_[p]` by the embedding `ιₚ` fixed by `PadicPlace p`,
+`q_p = primeNorm d p`, `i₀ = leastFlatDegree d p`, `ρ_p = varpiValuation d p`, and `seriesToCp`
+is the inclusion from series over `valRingCp p` to `ℂ_[p]⟦X⟧`. -/
+private lemma exists_rescale_negLogThetaPart_frobenius_congruence {ϖ : ℂ_[p]}
+    {Y : (valRingCp p)⟦X⟧} (hp : chiK d p ≠ 1) (hϖ : ‖ϖ‖ ≤ p ^ (-varpiValuation d p))
+    (hY : rescale ϖ C.formalParam = ϖ • seriesToCp Y) :
+    ∃ (l : valRingCp p) (R : (valRingCp p)⟦X⟧),
+      (primeNorm d p : ℂ_[p]) • rescale ϖ C.negLogThetaPart -
+        rescale (ιₚ (piPrime d p)) (rescale ϖ C.negLogThetaPart) =
+        (ιₚ (piPrime d p) * ϖ ^ leastFlatDegree d p) •
+          ((l : ℂ_[p]) • seriesToCp (Y ^ leastFlatDegree d p) +
+            ϖ ^ (primeNorm d p - 1) • seriesToCp R) := by
+  -- Rescale the `(q - 1)`-congruence part of the Frobenius congruence by `ϖ`.
+  set π : ℂ_[p] := ιₚ (piPrime d p)
+  set q : ℕ := primeNorm d p
+  set i : ℕ := leastFlatDegree d p
+  obtain ⟨l, G', h_part⟩ := C.exists_negLogThetaPart_frobenius_congruence hp
+  obtain ⟨V, hV⟩ := C.rescale_mem_range_seriesToCp hϖ
+    (C.mem_integralSeriesRing_iff_exists_subst_formalParam.2 ⟨G', rfl⟩)
+  refine ⟨l, Y ^ (i + (q - 1)) * V, ?_⟩
+  calc
+    _ = rescale ϖ ((q : ℂ_[p]) • C.negLogThetaPart - rescale π C.negLogThetaPart) := by
+      rw [map_sub, rescale_smul, rescale_rescale, rescale_rescale, mul_comm]
+    _ = π • ((l : ℂ_[p]) • (ϖ • seriesToCp Y) ^ i +
+          (ϖ • seriesToCp Y) ^ (i + (q - 1)) * seriesToCp V) := by
+      simp only [π, q, i, h_part, map_mul, map_add, map_pow, rescale_smul, hY, hV]
+    _ = _ := by
+      simp only [map_mul, map_pow, smul_pow, smul_mul_assoc]
+      module
+
 /-- The functional equation, modulo `π_p`, for the exponent `Ξ₁`. Let `p` be a prime that does not
 split in `ℚ(√-d)`. The numbers `π_p = piPrime d p`, `q_p = primeNorm d p`,
 `i₀ = leastFlatDegree d p`, `ρ_p = varpiValuation d p` are `√-d`, `p`, `2`, `1 / (2 p - 2)` if
@@ -320,30 +356,16 @@ lemma exists_functional_equation_exponentSeries {ϖ : ℂ_[p]} {Y : (valRingCp p
     ∃ l : valRingCp p, ∀ n : ℕ,
       ‖(1 - ιₚ (piPrime d p) ^ n / primeNorm d p) * coeff n (C.exponentSeries ϖ) -
         (l * coeff n (Y ^ leastFlatDegree d p)).val‖ ≤ ‖ιₚ (piPrime d p)‖ := by
-  -- Combine the Frobenius congruence for `g` with `G ∈ 𝒪[[T]]`, take the `(q - 1)`-congruence
-  -- part, rescale by `ϖ`, and divide by `-q c_ϖ`. On the right a unit `u` appears, and the
-  -- remainder has the factor `ϖ ^ (q - 1)` of norm `‖π‖`.
+  -- Divide the `ϖ`-rescaled congruence from `exists_rescale_negLogThetaPart_frobenius_congruence`
+  -- by `-q c_ϖ`. On the right a unit `u` appears, and the remainder has the factor `ϖ ^ (q - 1)`
+  -- of norm `‖π‖`.
+  obtain ⟨l, R, h_scaled⟩ := C.exists_rescale_negLogThetaPart_frobenius_congruence hp hϖ.le hY
   set π : ℂ_[p] := ιₚ (piPrime d p)
   set q : ℕ := primeNorm d p
   set i : ℕ := leastFlatDegree d p
   have hq0 : (q : ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (one_lt_primeNorm d p).ne_bot
   have hϖ0 : ϖ ≠ 0 := ne_zero_of_norm_eq_rpow hϖ
   have hϖπ : ‖ϖ‖ ^ (q - 1) = ‖π‖ := by rw [hϖ, norm_piPrime_eq_rpow_pow]
-  obtain ⟨l, G', h_part⟩ := C.exists_negLogThetaPart_frobenius_congruence hp
-  obtain ⟨V, hV⟩ := C.rescale_mem_range_seriesToCp hϖ.le
-    (C.mem_integralSeriesRing_iff_exists_subst_formalParam.2 ⟨G', rfl⟩)
-  set R : (valRingCp p)⟦X⟧ := Y ^ (i + (q - 1)) * V
-  have h_scaled : (q : ℂ_[p]) • rescale ϖ C.negLogThetaPart -
-      rescale π (rescale ϖ C.negLogThetaPart) =
-      (π * ϖ ^ i) • ((l : ℂ_[p]) • seriesToCp (Y ^ i) + ϖ ^ (q - 1) • seriesToCp R) := calc
-    _ = rescale ϖ ((q : ℂ_[p]) • C.negLogThetaPart - rescale π C.negLogThetaPart) := by
-      rw [map_sub, rescale_smul, rescale_rescale, rescale_rescale, mul_comm]
-    _ = π • ((l : ℂ_[p]) • (ϖ • seriesToCp Y) ^ i +
-          (ϖ • seriesToCp Y) ^ (i + (q - 1)) * seriesToCp V) := by
-      simp only [π, q, i, h_part, map_mul, map_add, map_pow, rescale_smul, hY, hV]
-    _ = _ := by
-      simp only [R, map_mul, map_pow, smul_pow, smul_mul_assoc]
-      module
   let u : ℂ_[p] := -(π * ϖ ^ i / (q * (ϖ ^ (p + 1) / p)))
   have hu : ‖u‖ = 1 := (norm_neg _).trans (norm_piPrime_mul_pow_leastFlatDegree_div hp hϖ0 hϖπ)
   refine ⟨⟨u, hu.le⟩ * l, fun n ↦ ?_⟩
