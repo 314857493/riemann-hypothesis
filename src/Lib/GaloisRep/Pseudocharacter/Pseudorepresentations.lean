@@ -2,16 +2,12 @@ module
 
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RepresentationTheory.Irreducible.ConjugatePow
+import TauCeti.RepresentationTheory.Character.TraceIdentities
+import TauCeti.RepresentationTheory.Semisimple.TraceForm
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.TotallySplit
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.PadicComparison.Descent.TestCategory
-import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
 # Spanning criteria, limits of traces and pseudorepresentations
@@ -344,109 +340,28 @@ lemma eval_newtonPoly (s : Multiset k) :
     simp [Nat.factorial_succ, Multiset.sum_map_mul_left, Multiset.esymm, mul_assoc]
     ring
 
-section NewtonPolyEval
-
-variable {A : Type*} [Ring A] [Algebra k A] (τ : A →ₗ[k] k) {l : k} {y : A}
-  (hy : ∀ m : ℕ, y ^ (m + 1) = l ^ m • y)
-include hy
-
-/-- Let `τ` be a linear form on a `k`-algebra `A` and `y : A` with `y ^ (m + 1) = l ^ m • y` for all
-`m`. At the values `τ (y ^ i)`, the Newton polynomial `newtonPoly (j + 1) (m + 1)` takes the value
-`l ^ m` times the product of `τ y - i * l` over `i ≤ j`. -/
-private lemma eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul (j : ℕ) :
-    ∀ m : ℕ, eval (fun i : ℕ ↦ τ (y ^ i)) (newtonPoly (j + 1) (m + 1)) =
-      l ^ m * ∏ i ∈ range (j + 1), (τ y - i * l) := by
-  induction j with
-  | zero => simp [newtonPoly_succ, newtonPoly_zero, hy]
-  | succ j ih =>
-    intro m
-    -- unfold one step: `X (m + 1) * newtonPoly (j + 1) 1 - (j + 1) • newtonPoly (j + 1) (m + 2)`;
-    -- `ih` at `0` and at `m + 1` turns both into products
-    rw [newtonPoly_succ (j + 1), map_sub, map_mul, map_nsmul, eval_X, ih 0, ih (m + 1), hy,
-      map_smul, prod_range_succ _ (j + 1), smul_eq_mul, nsmul_eq_mul]
-    ring
-
-/-- Let `τ` be a linear form on a `k`-algebra `A` and `y : A` with `y ^ (m + 1) = l ^ m • y` for all
-`m`. If the Newton polynomial `newtonPoly (d + 1) 1` vanishes at the values `τ (y ^ i)`, then
-`τ y = j * l` for some natural number `j`. -/
-private lemma exists_eq_nat_mul_of_eval_newtonPoly_eq_zero {d : ℕ}
-    (h_zero : eval (fun i : ℕ ↦ τ (y ^ i)) (newtonPoly (d + 1) 1) = 0) :
-    ∃ j : ℕ, τ y = j * l := by
-  -- at `m = 0` the Newton polynomial is the product of the `τ y - i * l`, `i ≤ d`, so one vanishes
-  have h_prod : ∏ i ∈ range (d + 1), (τ y - i * l) = 0 := by
-    simpa using (eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul τ hy d 0).symm.trans h_zero
-  obtain ⟨i, -, hi⟩ := prod_eq_zero_iff.mp h_prod
-  exact ⟨i, sub_eq_zero.mp hi⟩
-
-end NewtonPolyEval
-
-/-- More than `card n ^ 2` linear forms `A ↦ trace (M i * A)` on the `n × n` matrices over a
-field are linearly dependent. -/
-private lemma _root_.Matrix.not_linearIndependent_trace_mul_of_card_lt {k n N : Type*} [Field k]
-    [Fintype n] [DecidableEq n] [Fintype N] (M : N → Matrix n n k)
-    (h_card : Fintype.card n * Fintype.card n < Fintype.card N) :
-    ¬LinearIndependent k fun (i : N) (A : Matrix n n k) ↦ (M i * A).trace := by
-  intro h_ind
-  -- the `M i` would be independent in a space of dimension `card n * card n`
-  have h_le : Fintype.card N ≤ Module.finrank k (Matrix n n k) :=
-    (LinearIndependent.of_comp (v := M) (pi fun A ↦ traceLinearMap n k k ∘ₗ mulRight k A)
-      h_ind).fintype_card_le_finrank
-  simp only [finrank_matrix, Module.finrank_self, mul_one] at h_le
-  lia
-
-/-- The linear form on `k[G]` that extends `T : G → k`. -/
-private noncomputable def linearExtension (T : G → k) : k[G] →ₗ[k] k :=
-  (aeval T).toLinearMap ∘ₗ Finsupp.lift _ k G X ∘ₗ (coeffLinearEquiv k).toLinearMap
-
-/-- If `T : G → k` obeys every polynomial identity among traces of homomorphisms `G →* GL n k`, then
-its linear extension to `k[G]` obeys every polynomial identity among traces of algebra maps
-`k[G] →ₐ[k] Matrix n n k`. -/
-private lemma eval_linearExtension_eq_zero {T : G → k}
-    (h_identities : ∀ B : MvPolynomial G k,
-      (∀ x : G →* GL n k, eval (fun g : G ↦ (x g).val.trace) B = 0) → eval T B = 0)
-    (B : MvPolynomial k[G] k)
-    (hB : ∀ ρ : k[G] →ₐ[k] Matrix n n k, eval (fun x : k[G] ↦ (ρ x).trace) B = 0) :
-    eval (linearExtension T) B = 0 := by
-  -- Apply `h_identities` to `B` with each variable `X (∑ c g • g)` replaced by `∑ c g • X g`.
-  refine (comp_aeval_apply _ (aeval T) B).symm.trans
-    (h_identities _ fun ρ ↦ (comp_aeval_apply _ (aeval fun g : G ↦ (ρ g).val.trace) B).trans ?_)
-  simpa [Finsupp.sum, lift_apply] using
-    hB (MonoidAlgebra.lift k (Matrix n n k) G ((Units.coeHom (Matrix n n k)).comp ρ))
-
-/-- The kernel of the pairing `(x, y) ↦ t (x * y)` on `k[G]`, for a linear form `t` with
-`t (x * y) = t (y * x)`; this symmetry makes the kernel a left ideal. -/
-private def pairingKernel (t : k[G] →ₗ[k] k) (t_comm : ∀ x y : k[G], t (x * y) = t (y * x)) :
-    Ideal k[G] :=
-  { toAddSubmonoid := ((mul k k[G]).compr₂ t).ker.toAddSubmonoid
-    smul_mem' := fun a x hx ↦ by simp_all [t_comm a, DFunLike.ext_iff, mul_assoc] }
-
-/-- Let `t` be a linear form on `k[G]` that obeys every polynomial identity among traces of algebra
-maps `k[G] → Matrix n n k`. Then the quotient of `k[G]` by the kernel of the pairing `t (x * y)` is
-finite-dimensional: for `card n ^ 2 + 1` elements `s i`, independent modulo the kernel, the forms
-`y ↦ t (s i * y)` would be independent, but their minors `det (t (s i * b j))` are polynomial
-identities among traces, and these vanish since the `ρ (s i)` are dependent in every `ρ`. -/
-private lemma finite_quotient_pairingKernel (t : k[G] →ₗ[k] k)
-    (t_comm : ∀ x y : k[G], t (x * y) = t (y * x)) [hI : (pairingKernel t t_comm).IsTwoSided]
-    (h_alg : ∀ B : MvPolynomial k[G] k,
-      (∀ ρ : k[G] →ₐ[k] Matrix n n k, eval (fun x : k[G] ↦ (ρ x).trace) B = 0) → eval t B = 0) :
-    Module.Finite k (k[G] ⧸ pairingKernel t t_comm) := by
-  let N : ℕ := Fintype.card n * Fintype.card n + 1
-  refine rank_lt_aleph0_iff.mp (not_le.mp fun h_inf ↦ ?_)
-  obtain ⟨s, hs⟩ : ∃ s : Fin N → k[G], LinearIndependent k (mk (pairingKernel t t_comm) ∘ s) :=
-    mk_surjective.comp_left.exists.mp (le_rank_iff.mp (Cardinal.aleph0_le.mp h_inf N))
-  have h_ltoFun : LinearMap.ker (ltoFun k k[G] k k) = ⊥ := by aesop
-  have h_indep : LinearIndependent k fun (i : Fin N) (y : k[G]) ↦ t (s i * y) :=
-    (hs.map' _ (ker_liftQ_eq_bot' _ _ rfl)).map' (ltoFun k k[G] k k) h_ltoFun
-  have h_dep (ρ : k[G] →ₐ[k] Matrix n n k) :
-      ¬LinearIndependent k fun (i : Fin N) (A : Matrix n n k) ↦ (ρ (s i) * A).trace :=
-    Matrix.not_linearIndependent_trace_mul_of_card_lt _ (by simp [N])
-  refine TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mp (fun b ↦ ?_) h_indep
-  -- the minor `det (t (s i * b j))` is `t` at a polynomial that vanishes on traces
-  have h_det_zero : eval t (of fun i j ↦ X (s i * b j) : Matrix (Fin N) (Fin N) _)ᵀ.det = 0 := by
-    refine h_alg _ fun ρ ↦ ?_
-    simpa [det_apply, Function.flip_def] using
-      TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr (h_dep ρ) (ρ ∘ b)
-  simpa [det_apply, Function.flip_def] using h_det_zero
+/-- A semisimple representation on `n → k` has a non-degenerate matrix trace pairing
+on the span of its image. -/
+private lemma isTraceNondeg_of_isSemisimpleRepresentation [CharZero k] (r : G →* GL n k)
+    [h : (Representation.ofGL r).IsSemisimpleRepresentation] : IsTraceNondeg r := by
+  intro x hx htrace
+  let e : Matrix n n k ≃ₐ[k] Module.End k (n → k) := Matrix.toLinAlgEquiv'
+  have hspan : e x ∈ Submodule.span k (Set.range (Representation.ofGL r)) := by
+    have hm : e x ∈ (Submodule.span k (Set.range fun g : G ↦ (r g).val)).map e.toLinearMap :=
+      Submodule.mem_map_of_mem hx
+    have he : e.toLinearMap ∘ (fun g : G ↦ (r g).val) = Representation.ofGL r := by
+      funext g
+      rw [Representation.ofGL_apply]
+      rfl
+    rwa [Submodule.map_span, ← Set.range_comp, he] at hm
+  have hzero : e x = 0 := by
+    apply (Representation.ofGL r).eq_zero_of_mem_span_of_forall_trace_mul_eq_zero hspan
+    intro g
+    rw [Representation.ofGL_apply]
+    change LinearMap.trace k (n → k) (e x * e (r g).val) = 0
+    rw [← map_mul]
+    exact (Matrix.trace_toLin'_eq (x * (r g).val)).trans (htrace g)
+  exact e.injective (hzero.trans e.map_zero.symm)
 
 /-- A weak form of the Procesi–Taylor theorem: over an algebraically closed field `k` of
 characteristic `0`, a function `T : G → k` that satisfies every polynomial identity holding among
@@ -456,70 +371,9 @@ lemma exists_rep_of_trace_identities [IsAlgClosed k] [CharZero k] {T : G → k}
     (h_identities : ∀ B : MvPolynomial G k,
       (∀ x : G →* GL n k, eval (fun g : G ↦ (x g).val.trace) B = 0) → eval T B = 0) :
     ∃ r : G →* GL n k, IsTraceNondeg (n := n) r ∧ ∀ g : G, (r g).val.trace = T g := by
-  -- Extend `T` to a linear form `t` on `k[G]` and divide by the kernel `I` of the pairing
-  -- `t (x * y)`. Identities of traces show that the quotient is finite-dimensional, has no
-  -- nonzero ideal of square zero, and that `t` takes natural values on idempotents;
-  -- Wedderburn's theorem then gives the representation.
-  let t : k[G] →ₗ[k] k := linearExtension T
-  have h_alg : ∀ B : MvPolynomial k[G] k,
-      (∀ ρ : k[G] →ₐ[k] Matrix n n k, eval (fun x : k[G] ↦ (ρ x).trace) B = 0) → eval t B = 0 :=
-    eval_linearExtension_eq_zero h_identities
-  have t_comm (x y : k[G]) : t (x * y) = t (y * x) := by
-    simpa [trace_mul_comm (m := n) (n := n), sub_eq_zero] using h_alg (X (x * y - y * x))
-  let I : Ideal k[G] := pairingKernel t t_comm
-  have hI_twoSided : I.IsTwoSided := ⟨by simp_all [I, pairingKernel, mul_assoc, DFunLike.ext_iff]⟩
-  let τ : k[G] ⧸ I →ₗ[k] k := liftQ _ t fun x hx ↦ by simpa using LinearMap.congr_fun hx 1
-  -- If `x ^ (m + 1) = l ^ m • x`, then `τ x ∈ ℕ l`: the Newton polynomial for the elementary
-  -- symmetric function of degree `card n + 1` vanishes on traces, and here it equals
-  -- `∏ (τ x - i * l)` over `i ≤ card n`.
-  have τ_nat (l : k) (x : k[G] ⧸ I) (hx : ∀ m : ℕ, x ^ (m + 1) = l ^ m • x) :
-      ∃ j : ℕ, τ x = j * l := by
-    obtain ⟨x, rfl⟩ := mk_surjective (I := I) x
-    have h_zero : eval t (rename (fun i : ℕ ↦ x ^ i) (newtonPoly (Fintype.card n + 1) 1)) = 0 := by
-      refine h_alg _ fun ρ ↦ ?_
-      -- at the traces of the powers of `ρ x` the Newton polynomial is `(card n + 1)!` times the
-      -- elementary symmetric function of degree `card n + 1` of the `card n` eigenvalues: `0`
-      simp [eval_rename, eval_newtonPoly, trace_pow_eq_sum_roots, card_roots_eq_natDegree,
-        Function.comp_def, Multiset.esymm]
-    rw [eval_rename] at h_zero
-    exact exists_eq_nat_mul_of_eval_newtonPoly_eq_zero τ hx h_zero
-  have h_finite : Module.Finite k (k[G] ⧸ I) :=
-    finite_quotient_pairingKernel t t_comm h_alg (hI := hI_twoSided)
-  -- If `x g x = 0` for all `g`, each `x g` has square zero, so `t (x g) = 0` (`τ_nat` with `l = 0`)
-  -- and `x ∈ I`.
-  let π : G →* k[G] ⧸ I := (mk I).toMonoidHom.comp (of k G)
-  have h_semisimple (x : k[G] ⧸ I)
-      (hx : ∀ g : G, x * π g * x = 0) : x = 0 := by
-    obtain ⟨x, rfl⟩ := mk_surjective (I := I) x
-    refine eq_zero_iff_mem.mpr ?_
-    ext g
-    have h_sq (m : ℕ) : (mk I x * π g) ^ (m + 1) = (0 : k) ^ m • (mk I x * π g) := by
-      cases m <;> simp_all [pow_succ', ← mul_assoc]
-    obtain ⟨j, hj⟩ := τ_nat 0 (mk I x * π g) h_sq
-    simpa [show τ (mk I x * π g) = t (x * .single g 1) from rfl] using hj
-  -- Wedderburn: `π = F ∘ s`, where `s G` spans a product of matrix algebras and `F` is an algebra
-  -- map from it to the quotient.
-  obtain ⟨b, d, _, s, F, -, hs_span, hF⟩ :=
-    exists_wedderburn (k := k) π (.id G) (fun x _ ↦ h_semisimple x) ⟨by simp⟩
-  -- On the product of matrix algebras `τ ∘ₗ F` is a trace, natural on the idempotents
-  -- `piMatrixUnit i` (`τ_nat` with `l = 1`) and `card n` at `1`; so `exists_rep_of_trace` applies.
-  have hτF_comm (x y : PiMatrix k d) :
-      (τ ∘ₗ F.toLinearMap) (x * y) = (τ ∘ₗ F.toLinearMap) (y * x) := by
-    simpa using (F x).ind₂ t_comm (F y)
-  have hτF_nat (i : Fin b) : ∃ m : ℕ, (τ ∘ₗ F.toLinearMap) (piMatrixUnit i) = m := by
-    simpa using τ_nat 1 (F (piMatrixUnit i)) fun m ↦ by
-      simp [(isIdempotentElem_map_piMatrixUnit F i).pow_succ_eq]
-  have hτF_one : (τ ∘ₗ F.toLinearMap) 1 = Fintype.card n := by
-    -- the identity `X 1 - card n` holds among traces, as the trace of `1` is `card n`
-    have h_one : eval t (X 1 - ∑ _ : n, 1) = 0 := h_alg _ fun ρ ↦ by simp
-    simpa [show τ 1 = t 1 from rfl, sub_eq_zero] using h_one
-  obtain ⟨r, hr, hr_trace⟩ :=
-    exists_rep_of_trace (n := n) hs_span (τ ∘ₗ F.toLinearMap) hτF_comm hτF_nat hτF_one
-  refine ⟨r, hr, fun g ↦ ?_⟩
-  calc (r g).val.trace = τ (F (s g)) := hr_trace g
-    _ = τ (π g) := congrArg τ (hF g)
-    _ = t (.single g 1) := rfl
-    _ = T g := by simp [t, linearExtension]
+  obtain ⟨r, hr, htrace⟩ := TauCeti.exists_gl_trace_eq_of_trace_identities h_identities
+  let := hr
+  exact ⟨r, isTraceNondeg_of_isSemisimpleRepresentation r, htrace⟩
 
 /-- Let `N` be an approximating monoid (`IsApproximatingMonoid s c N`) and `F` a nontrivial filter
 on `N` along which each coordinate `p.val.snd x` tends to `a x`. Then the first components are
