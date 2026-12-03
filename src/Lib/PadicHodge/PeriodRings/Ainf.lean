@@ -245,7 +245,7 @@ lemma OFlat.exists_coeff_root_near (n : ℕ) (w : OFlat) {d : ℕ} (b : OFlat) {
     obtain rfl : g = 1 := by simpa using hg
     exact ⟨b, .inl ⟨rfl, rfl⟩, by simp⟩
   | succ d ih =>
-    obtain ⟨h_deg, h_monic⟩ := hg
+    obtain ⟨_, h_monic⟩ := hg
     -- Split off a root: monic polynomials of positive degree over `O_C / p` have roots, so its
     -- Frobenius is onto and every element is the `n`-th coordinate of some `b`.
     have h_aic : IsAbsIntegrallyClosed (OC ⧸ Ideal.span {(p : OC)}) := .of_surjective mk_surjective
@@ -848,7 +848,7 @@ lemma Ainf.mem_radical_of_not_isUnit (h : ¬IsUnit a) (hδ : ¬↑p ∣ δ) :
   -- `δ₀ ∣ a₀ ^ n` for some `n`, which says `a ^ n ∈ (p, δ)`.
   have h_a0 : ¬IsUnit (constantCoeff a) := mt isUnit_iff_isUnit_constantCoeff.mpr h
   have h_δ0 : constantCoeff δ ≠ 0 := mt p_dvd_iff.mpr hδ
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, constantCoeff δ ∣ constantCoeff a ^ n := OFlat.exists_dvd_pow h_a0 h_δ0
+  obtain ⟨n, _⟩ : ∃ n : ℕ, constantCoeff δ ∣ constantCoeff a ^ n := OFlat.exists_dvd_pow h_a0 h_δ0
   exact ⟨n, by rwa [mem_span_pair_iff, map_pow]⟩
 
 /-- For every `n : ℕ` and `x ∈ A_inf` the equation `φ c - ξ ^ n * c = x` has a solution `c ∈ A_inf`,
