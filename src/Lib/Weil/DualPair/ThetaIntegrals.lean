@@ -138,7 +138,7 @@ lemma exists_tsum_thetaTerm_le :
   -- Move h by a rational δ to where ω is bounded by a power of the height; the terms are only
   -- permuted (`thetaTerm_ratEmbed_mul`), and the norms of the slices of the moved datum `F` have
   -- sum at most M ‖F‖.
-  obtain ⟨C, B, hC, h_reduce⟩ := exists_mem_norm_pairWeil_le_mul_height_pow S T a b g
+  obtain ⟨C, B, _, h_reduce⟩ := exists_mem_norm_pairWeil_le_mul_height_pow S T a b g
   obtain ⟨M, hM⟩ := (D.homSource T).tsum_enorm_slice_le
   refine ⟨‖θ (S₀.hom T)‖ * M * C, B, fun f h ↦ ?_⟩
   obtain ⟨_, ⟨δ, rfl⟩, hδ⟩ := h_reduce h
@@ -223,6 +223,17 @@ lemma _root_.New.Space.coordMatrix_mul_natCast_smul_ne_zero {q : Type} [Fintype 
   simpa using T.coordMatrix_mul_ne_zero hx 1 hy
 
 
+section SchrodingerOp
+
+variable {P : Set (FinPlace E)} (hP : Set.IsConjDisjoint P)
+  {Ψ : (n' × n → 𝔸f E) → ℂ} (hΨ : IsSchwartzBruhat P Ψ)
+  {v : Fock.fockSpace (realSigns E (homSigns s s'))} {R : Type*} [CommRing R] [Nontrivial R]
+  (φ : 𝔸f E →+* R) (hv : Exchange.IsSchwartzVector v) {g : G E s}
+  (h_supp : ∀ y : n' × n → 𝔸f E, Ψ y ≠ 0 →
+    HasLeftInv ((vecToMatrix y * (S.coordMatrix g (D.k.fromCols D.i)).map Prod.snd).map φ)ᵀ)
+
+include hP hΨ φ hv h_supp
+
 /-- Let `D` split `S` over `S₀`, let `Ψ` be Schwartz–Bruhat above a set `P` of finite places
 disjoint from its conjugate, and let `v` be a Fock vector whose moments `fockMoment N v` are all
 finite. Suppose that for every y with Ψ y ≠ 0, the product y·c becomes right invertible after a ring
@@ -231,19 +242,13 @@ g⁻¹x_S⁻¹(k | i) (x_S the point of S) of the frame `(D.k | D.i)` spanning t
 of `D.k`. Then for f = v ⊗ Ψ ⊗ vac = ∫ v(y) ϱ(y)(Ψ⊗ e) dy, with e the vacuum of 𝒮(Hom(S,T)), the sum
 over rational n' × p matrices x of |θ((ω_{a,b}(g,k)f)[x])| (`thetaTerm`, f[x] the slice of f over
 the maps sending `D.k` to x) is bounded uniformly in k ∈ G E s'. -/
-lemma exists_tsum_thetaTerm_schrodingerOp_le {P : Set (FinPlace E)} (hP : Set.IsConjDisjoint P)
-    {Ψ : (n' × n → 𝔸f E) → ℂ} (hΨ : IsSchwartzBruhat P Ψ)
-    {v : Fock.fockSpace (realSigns E (homSigns s s'))} {R : Type*} [CommRing R] [Nontrivial R]
-    (φ : 𝔸f E →+* R) (hv : Exchange.IsSchwartzVector v) {g : G E s}
-    (h_supp : ∀ y : n' × n → 𝔸f E, Ψ y ≠ 0 →
-      HasLeftInv ((vecToMatrix y * (S.coordMatrix g (D.k.fromCols D.i)).map Prod.snd).map φ)ᵀ) :
+lemma exists_tsum_thetaTerm_schrodingerOp_le :
     ∃ C : NNReal, ∀ k : G E s',
       ∑' x : Matrix n' p E, ‖D.thetaTerm T a b
         (integrated (S.hom T) v (schrodingerOp (S.hom T) P Ψ (vacElem (S.hom T)))) g x k‖ₑ ≤ C := by
   -- A sum over finitely many `x` is the value of a functional `ℓ = ∑ u_x θ(·[x])` with phases
-  -- `u_x`. The decay estimate `exists_norm_pairWeil_schrodingerOp_mul_pow_le`, with `N = 0`,
-  -- `ρ = 1` and `H` the height of `k`, turns the bound `|C| ‖f‖ H ^ B` for `ℓ ∘ ω` into a bound
-  -- free of `H` at the datum `F`.
+  -- `u_x`. Apply `exists_norm_pairWeil_schrodingerVacuum_le` at the height of `k`.
+  -- The decay from the short pair cancels the growth of the functional.
   obtain ⟨C, B, h_sum⟩ : ∃ (C : ℝ) (B : ℕ), ∀ (f : 𝒮 (S.hom T)) (k : G E s'),
       ∑' x : Matrix n' p E, ‖D.thetaTerm T a b f g x k‖ₑ ≤
         ENNReal.ofReal (|C| * ‖f‖ * T.height k ^ B) := D.exists_tsum_thetaTerm_le T a b g
@@ -253,17 +258,8 @@ lemma exists_tsum_thetaTerm_schrodingerOp_le {P : Set (FinPlace E)} (hP : Set.Is
       ((d : E) • D.k.fromCols D.i).col j ∈ (S.move g).latticeBall Z :=
     exists_smul_col_mem_latticeBall g (D.k.fromCols D.i)
   set F : 𝒮 (S.hom T) := integrated (S.hom T) v (schrodingerOp (S.hom T) P Ψ (vacElem (S.hom T)))
-  obtain ⟨K, h_bound⟩ : ∃ K : ℝ, ∀ (k : G E s') (ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ),
-      (∀ f : 𝒮 (S.hom T), ‖ℓ (pairWeil S T a b (g, k) f)‖ ≤ |C| * ‖f‖ * T.height k ^ B) →
-      (2 < T.height k → ∃ (x : Matrix n' Unit E) (c : Matrix n (p ⊕ n₀) E) (r r' : ℝ),
-        IsShortPair g k ℓ Ψ x c r r' (Z * (2 / T.height k))) →
-      ‖ℓ (pairWeil S T a b (g, k) F)‖ ≤ K := by
-    obtain ⟨K, h_decay⟩ := exists_norm_pairWeil_schrodingerOp_mul_pow_le (p := Unit) (q := p ⊕ n₀)
-      (S := S) (T := T)
-      (Ψ := Ψ) a b hP vacElem_mem_finitePart 0 B |C| Z
-    refine ⟨K * (Fock.fockMoment (0 + B) v).toReal, fun k ℓ hℓ h_ex ↦ ?_⟩
-    simpa using h_decay v g k ℓ 1 (T.height k) (hv (0 + B)) le_rfl (height_pos k)
-      (by simpa using hℓ) (by simpa using h_ex)
+  obtain ⟨K, h_bound⟩ := exists_norm_pairWeil_schrodingerVacuum_le (p := Unit) (q := p ⊕ n₀)
+    (S := S) (T := T) (Ψ := Ψ) a b hP B |C| Z (hv B)
   refine ⟨K.toNNReal, fun k ↦ tsum_le_of_sum_le' bot_le fun t ↦ ?_⟩
   let ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ := ∑ x ∈ t, u (D.thetaTerm T a b F g x k) •
     θ (S₀.hom T) ∘L D.homSlice T (T.x⁻¹.val * x.map toAdele)
@@ -305,7 +301,8 @@ lemma exists_tsum_thetaTerm_schrodingerOp_le {P : Set (FinPlace E)} (hP : Set.Is
   calc ∑ x ∈ t, ‖D.thetaTerm T a b F g x k‖ₑ
     _ = ENNReal.ofReal ‖ℓ (pairWeil S T a b (g, k) F)‖ := by
       rw [h_sum_eq, h_phase, Complex.norm_of_nonneg (by positivity)]
-    _ ≤ ENNReal.ofReal K := ofReal_le_ofReal (h_bound k ℓ h_growth h_pair)
+    _ ≤ ENNReal.ofReal K := ofReal_le_ofReal
+      (h_bound g k ℓ (T.height k) (height_pos k) h_growth h_pair)
 
 /-- Let `D` split `S` over `S₀`, let `Ψ` be Schwartz–Bruhat above a set `P` of finite places
 disjoint from its conjugate, and let `v` be a Fock vector whose moments `fockMoment N v` are all
@@ -315,12 +312,7 @@ finite. Suppose that whenever Ψ(y) ≠ 0, the product y·c becomes right invert
 function h ↦ ∑_ξ |θ((ω_{a,b}(g,h)f)[ξ])| has finite integral over the adelic quotient of U(T)
 (`HasIntegrableTerms`), with ξ over rational n' × p matrices and f[ξ] the slice of f over the maps
 sending `D.k` to ξ. -/
-lemma hasIntegrableTerms_integrated_schrodingerOp {P : Set (FinPlace E)} (hP : Set.IsConjDisjoint P)
-    {Ψ : (n' × n → 𝔸f E) → ℂ} (hΨ : IsSchwartzBruhat P Ψ)
-    {v : Fock.fockSpace (realSigns E (homSigns s s'))} {R : Type*} [CommRing R] [Nontrivial R]
-    (φ : 𝔸f E →+* R) (hv : Exchange.IsSchwartzVector v) {g : G E s}
-    (h_supp : ∀ y : n' × n → 𝔸f E, Ψ y ≠ 0 →
-      HasLeftInv ((vecToMatrix y * (S.coordMatrix g (D.k.fromCols D.i)).map Prod.snd).map φ)ᵀ) :
+lemma hasIntegrableTerms_integrated_schrodingerOp :
     D.HasIntegrableTerms T a b (integrated (S.hom T) v
       (schrodingerOp (S.hom T) P Ψ (vacElem (S.hom T))))
       g := by
@@ -328,6 +320,8 @@ lemma hasIntegrableTerms_integrated_schrodingerOp {P : Set (FinPlace E)} (hP : S
   obtain ⟨C, h_le⟩ := D.exists_tsum_thetaTerm_schrodingerOp_le T a b hP hΨ φ hv h_supp
   exact IsFiniteMeasure.lintegral_lt_top_of_bounded_to_ennreal _
     ⟨C, fun k ↦ by simpa only [mul_one] using h_le k⟩
+
+end SchrodingerOp
 
 end New.Space.Splitting
 

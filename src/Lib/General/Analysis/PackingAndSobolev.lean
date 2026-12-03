@@ -27,7 +27,7 @@ then at the corner of a cube.
 * `New.tsum_inv_pow_le_of_separated`: if the points satisfy `‖f i‖ ≥ m` and `n ≥ d + 2`, then
   `∑ ‖f i‖⁻¹ ^ n ≤ (5/m)^n`.
 * `New.sobolev_trace`: if `‖g'‖ ≤ b` pointwise on `[0, ε]`, where `0 < ε ≤ 1`, then
-  `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g‖² + b²)`.
+  `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g‖² + b²)` (a lower integral, so `b` need not be measurable).
 * `New.sobolev_trace_cube`: its iteration over the coordinates of a cube `[0, ε] ^ D` and a
   parameter space, for functions `f i` indexed by the words `i` in a finite alphabet, where the
   norms of the partial derivatives of `f i` are bounded by `Λ ∑ l, ‖f (l :: i)‖`, the sum over the
@@ -38,21 +38,25 @@ then at the corner of a cube.
 
 /-! ## Packing bounds and sums over separated points -/
 
+namespace New
+
 section Packing
 
 open Module MeasureTheory Measure Metric
 
-namespace New
-
 variable {V I : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {f : I → V} {m R A c : ℝ}
+  {f : I → V} {m R A c : ℝ} (hm : 0 < m)
+include hm
 
 /-- Packing bound: in a finite-dimensional real normed space `V`, if the points `f i`, for `i` in
-`S`, have pairwise distances at least `m > 0` and norms at most `R`, with `R ≥ 0`, then `S` has
+`S`, have pairwise distances at least `m > 0` and norms at most `R`, then `S` has
 at most `(1 + 2R/m) ^ finrank ℝ V` elements. -/
-lemma encard_le_of_separated (hm : 0 < m) (hR : 0 ≤ R) {S : Set I}
+lemma encard_le_of_separated {S : Set I}
     (hf : S.Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖) (hf_le : ∀ i ∈ S, ‖f i‖ ≤ R) :
     S.encard ≤ ENNReal.ofReal ((1 + 2 * R / m) ^ finrank ℝ V) := by
+  rcases S.eq_empty_or_nonempty with hS | ⟨i, hi⟩
+  · simp [hS]
+  have hR : 0 ≤ R := (norm_nonneg (f i)).trans (hf_le i hi)
   -- Volume count: the balls of radius `m / 2` around the points are disjoint and lie in the ball of
   -- radius `R + m / 2 = (1 + 2 * R / m) * (m / 2)` around `0`.
   borelize V
@@ -72,7 +76,7 @@ lemma encard_le_of_separated (hm : 0 < m) (hR : 0 ≤ R) {S : Set I}
 /-- Let points `f i` of a real normed space of finite dimension `d` have mutual distances at least
 `m > 0`, with `‖f i‖ ≤ R * u i`, `u i ≥ 1` and `R ≥ 0`. If `A > d` and `A ≤ c (A - d)`, then
 `∑ u i ^ (-A)` converges and is at most `(1 + 2R/m) ^ d * c`. -/
-lemma tsum_le_of_separated (hm : 0 < m) (hR : 0 ≤ R)
+lemma tsum_le_of_separated (hR : 0 ≤ R)
     (hf : Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖) {u : I → ℝ} (hu_one : ∀ i : I, 1 ≤ u i)
     (hu : ∀ i : I, ‖f i‖ ≤ R * u i) (hA : finrank ℝ V < A) (hc : A ≤ c * (A - finrank ℝ V)) :
     Summable (fun i : I ↦ u i ^ (-A)) ∧
@@ -87,7 +91,7 @@ lemma tsum_le_of_separated (hm : 0 < m) (hR : 0 ≤ R)
     have h_ball (i : I) (hi : i ∈ {i : I | u i ≤ r}) : ‖f i‖ ≤ R * r := by grw [hu, hi.out]
     have h_radius : 1 + 2 * (R * r) / m ≤ (1 + 2 * R / m) * r := by grind
     grw [count_apply .of_discrete, mul_one, pow_one,
-      encard_le_of_separated hm (by positivity) (hf.set_pairwise _) h_ball, h_radius]
+      encard_le_of_separated hm (hf.set_pairwise _) h_ball, h_radius]
   obtain ⟨h_int, h_le⟩ := DiscreteSeries.integral_rpow_neg_le_of_measure_le measurable_from_top
     hu_one
     (by positivity) ENNReal.one_ne_top h_count (by simpa using hA) (by simpa using hc)
@@ -97,7 +101,7 @@ lemma tsum_le_of_separated (hm : 0 < m) (hR : 0 ≤ R)
 /-- Let points `f i` of a real normed space of finite dimension `d` have norms and mutual
 distances at least `m > 0`. For a natural number `n ≥ d + 2`, `∑ ‖f i‖⁻¹ ^ n` converges and is
 at most `(5/m) ^ n`. -/
-lemma tsum_inv_pow_le_of_separated (hm : 0 < m) (hf : Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖)
+lemma tsum_inv_pow_le_of_separated (hf : Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖)
     (hf_ge : ∀ i : I, m ≤ ‖f i‖) {n : ℕ} (hn : finrank ℝ V + 2 ≤ n) :
     Summable (fun i : I ↦ ‖f i‖⁻¹ ^ n) ∧ ∑' i : I, ‖f i‖⁻¹ ^ n ≤ (5 / m) ^ n := by
   -- Take `u i = ‖f i‖ / m`, `R = m`, `A = n` and `c = 1 + n / 2` in `tsum_le_of_separated`.
@@ -118,8 +122,6 @@ lemma tsum_inv_pow_le_of_separated (hm : 0 < m) (hf : Pairwise fun i j : I ↦ m
       norm_num
     _ ≤ 5 ^ n := by grw [← mul_pow, show ((1 + 2) * (1 + 2⁻¹) : ℝ) ≤ 5 by norm_num]
 
-end New
-
 end Packing
 
 /-! ## Sobolev trace inequality on an interval and at the corner of a cube -/
@@ -130,8 +132,9 @@ open MeasureTheory Function Set ENNReal Fintype Measure
 
 /-- One-dimensional Sobolev trace inequality: let `g` take values in a real inner product space,
 let `0 < ε ≤ 1`, and suppose that at every `t ∈ [0, ε]` it has a derivative of norm at most `b t`.
-Then `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g t‖² + (b t)²) dt`. -/
-lemma New.sobolev_trace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : ℝ → E}
+Then `‖g 0‖² ≤ ∫₀^ε (2/ε) (‖g t‖² + (b t)²) dt`, where the integral is the lower Lebesgue
+integral of the nonnegative integrand, with values in `[0, ∞]`; `b` need not be measurable. -/
+lemma sobolev_trace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : ℝ → E}
     {b : ℝ → ℝ} {ε : ℝ} (hε : 0 < ε) (hε_le : ε ≤ 1)
     (h_deriv : ∀ t ∈ Icc 0 ε, ∃ c : E, HasDerivAt g c t ∧ ‖c‖ ≤ b t) :
     ‖g 0‖ₑ ^ 2 ≤ ∫⁻ t : ℝ in Icc 0 ε, ENNReal.ofReal (2 / ε * (‖g t‖ ^ 2 + b t ^ 2)) := by
@@ -162,16 +165,18 @@ lemma New.sobolev_trace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace �
       simpa using addHaar_image_le_lintegral_abs_det_fderiv volume measurableSet_Icc φ_deriv
     _ ≤ _ := setLIntegral_mono' measurableSet_Icc fun t ht ↦ ofReal_mono (φ'_le t ht)
 
-/-- The trace inequality integrated over a parameter `ω` with a measure `σ`: let `g t ω` and the
-`h l t ω`, for `l` in a finite type `L`, take values in `ℂ ^ I` and be measurable in `(t, ω)`, let
+/-- The trace inequality integrated over a parameter `ω` with a measure `σ`. Let `g t ω` and the
+`h l t ω`, for `l` in a finite type `L`, take values in a real inner product space and be measurable
+in `(t, ω)`. Let
 `0 < ε ≤ 1`, and suppose that, for almost all `ω`, the function `t ↦ g t ω` has at every point `t`
 of `[0, ε]` a derivative of norm at most `Λ ∑ l, ‖h l t ω‖`. Then
 `∫ ‖g 0 ω‖² dω ≤ ∫₀^ε (2/ε) (∫ ‖g t ω‖² dω + |L| Λ² ∑ l, ∫ ‖h l t ω‖² dω) dt`. -/
-lemma New.lintegral_sobolev_trace {Ω I L : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
-    [Fintype L] [Fintype I] {g : ℝ → Ω → EuclideanSpace ℂ I}
-    {h : L → ℝ → Ω → EuclideanSpace ℂ I} (hg : Measurable ↿g) (hh : ∀ l : L, Measurable ↿(h l))
+lemma lintegral_sobolev_trace {Ω E L : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [Fintype L] {g : ℝ → Ω → E}
+    {h : L → ℝ → Ω → E} (hg : Measurable ↿g) (hh : ∀ l : L, Measurable ↿(h l))
     {ε Λ : ℝ} (hε : 0 < ε) (hε_le : ε ≤ 1)
-    (h_deriv : ∀ᵐ ω : Ω ∂σ, ∀ t ∈ Icc 0 ε, ∃ c : EuclideanSpace ℂ I,
+    (h_deriv : ∀ᵐ ω : Ω ∂σ, ∀ t ∈ Icc 0 ε, ∃ c : E,
       HasDerivAt (fun s : ℝ ↦ g s ω) c t ∧ ‖c‖ ≤ ∑ l : L, Λ * ‖h l t ω‖) :
     ∫⁻ ω : Ω, ‖g 0 ω‖ₑ ^ 2 ∂σ ≤ ∫⁻ t : ℝ in Icc 0 ε, ENNReal.ofReal (2 / ε) *
       (∫⁻ ω : Ω, ‖g t ω‖ₑ ^ 2 ∂σ +
@@ -190,20 +195,69 @@ lemma New.lintegral_sobolev_trace {Ω I L : Type*} [MeasurableSpace Ω] {σ : Me
       simp (disch := intros; first | positivity | fun_prop) [mul_pow, lintegral_finsetSum,
         ofReal_add, ofReal_sum_of_nonneg, Finset.mul_sum, mul_assoc]
 
+/-- One coordinate elimination step in `sobolev_trace_cube`: if integrating `normSq i` over
+`insert d s` on `[0, ε]` is bounded by `M` for all words `i` of length at most `s.card + 1`, and
+`normSq i` obeys the one-dimensional Sobolev trace bound along coordinate `d`, then integrating
+`normSq i` over `s` is bounded by `2 / ε * (1 + (card L * Λ) ^ 2) * M` for all words `i` of length
+at most `s.card`. -/
+private lemma lmarginal_sobolev_trace_step {L D : Type*} [Fintype L] [Fintype D] [DecidableEq D]
+    {ε Λ : ℝ} (hε : 0 < ε) (normSq : List L → (D → ℝ) → ℝ≥0∞)
+    (normSq_meas : ∀ i : List L, Measurable (normSq i))
+    {d : D} {s : Finset D} (hd_notMem : d ∉ s) {M : ℝ≥0∞}
+    (h_trace : ∀ (i : List L) (x : D → ℝ), x ∈ Icc 0 (fun _ : D ↦ ε) → x d = 0 →
+      normSq i x ≤ ∫⁻ t in Icc 0 ε, .ofReal (2 / ε) *
+        (normSq i (update x d t) +
+          .ofReal (card L * Λ ^ 2) * ∑ l, normSq (l :: i) (update x d t)))
+    (hM : ∀ i : List L, i.length ≤ s.card + 1 →
+      (∫⋯∫⁻_(insert d s), normSq i ∂fun _ : D ↦ volume.restrict (Icc 0 ε)) 0 ≤ M)
+    {i : List L} (hi : i.length ≤ s.card) :
+    (∫⋯∫⁻_s, normSq i ∂fun _ : D ↦ volume.restrict (Icc 0 ε)) 0 ≤
+      ENNReal.ofReal (2 / ε * (1 + (card L * Λ) ^ 2)) * M := by
+  let μ (_ : D) : Measure ℝ := volume.restrict (Icc 0 ε)
+  let bound (x : D → ℝ) : ℝ≥0∞ := ∫⁻ t, .ofReal (2 / ε) *
+    (normSq i (update x d t) +
+      .ofReal (card L * Λ ^ 2) * ∑ l, normSq (l :: i) (update x d t)) ∂μ d
+  simp_rw [lmarginal_insert' _ (normSq_meas _) hd_notMem] at hM
+  have slice_meas (j : List L) :
+      Measurable fun y : s → ℝ ↦ ∫⁻ t, normSq j (update (updateFinset 0 s y) d t) ∂μ d :=
+    ((normSq_meas j).comp measurable_update').lintegral_prod_right'.comp measurable_updateFinset
+  calc (∫⋯∫⁻_s, normSq i ∂μ) 0
+    _ ≤ (∫⋯∫⁻_s, bound ∂μ) 0 := by
+      simp_rw [lmarginal, μ, ← restrict_pi_pi]
+      refine setLIntegral_mono' (by measurability) fun y hy ↦ h_trace i _ ?_ ?_
+      · simp only [← pi_univ_Icc, mem_univ_pi] at hy ⊢
+        intro j
+        by_cases j ∈ s <;> simp_all [updateFinset, hε.le]
+      · simp [updateFinset, hd_notMem]
+    _ = .ofReal (2 / ε) * ((∫⋯∫⁻_s, (fun x ↦ ∫⁻ t, normSq i (update x d t) ∂μ d) ∂μ) 0 +
+        .ofReal (card L * Λ ^ 2) *
+          ∑ l, (∫⋯∫⁻_s, (fun x ↦ ∫⁻ t, normSq (l :: i) (update x d t) ∂μ d) ∂μ) 0) := by
+      simp (disch := intros; fun_prop) only [bound, lmarginal, lintegral_const_mul,
+        lintegral_add_left, lintegral_finsetSum]
+    _ ≤ .ofReal (2 / ε) * (M + .ofReal (card L * Λ ^ 2) * ∑ l : L, M) := by
+      gcongr with l
+      · exact hM i (by lia)
+      · exact hM (l :: i) (by simpa)
+    _ = .ofReal (2 / ε * (1 + (card L * Λ) ^ 2)) * M := by
+      simp (disch := positivity) [ofReal_add, ofReal_mul, mul_pow]
+      ring
+
 /-- Sobolev trace at the corner of a cube. Let `D` and `L` be finite types and, for every word
-(list) `i` in the alphabet `L`, let `f i x ω` be measurable in `x ∈ ℝ ^ D` and a parameter `ω`.
+(list) `i` in the alphabet `L`, let `f i x ω` take values in a real inner product space and be
+measurable in `x ∈ ℝ ^ D` and a parameter `ω`.
 Let `0 < ε ≤ 1`. Assume that for almost all `ω` every partial derivative of `f i` on the cube
 `[0, ε] ^ D` exists and has norm at most `Λ ∑ l, ‖f (l :: i)‖` (here `update x d t` is the point
 `x` with its coordinate `d` changed to `t`), and that the integral of `‖f i‖²` over the cube and
 `ω` is at most `K` for all words `i` of length at most `|D|`. Then, for the empty word `[]`,
 `∫ ‖f [] 0 ω‖² dω ≤ (2 (1 + (|L| Λ)²) / ε) ^ |D| * K`. -/
-lemma New.sobolev_trace_cube {Ω I L D : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
-    [Fintype L] [Fintype I] [Fintype D] [DecidableEq D]
-    (f : List L → (D → ℝ) → Ω → EuclideanSpace ℂ I) (h_meas : ∀ i : List L, Measurable ↿(f i))
+lemma sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measure Ω} [SFinite σ]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [Fintype L] [Fintype D] [DecidableEq D]
+    (f : List L → (D → ℝ) → Ω → E) (h_meas : ∀ i : List L, Measurable ↿(f i))
     {ε Λ : ℝ} {K : ℝ≥0∞} (hε : 0 < ε) (hε_le : ε ≤ 1)
     (h_deriv : ∀ᵐ ω : Ω ∂σ, ∀ (i : List L) (d : D) (x : D → ℝ) (t : ℝ),
       update x d t ∈ Icc 0 (fun _ : D ↦ ε) →
-      ∃ f' : EuclideanSpace ℂ I,
+      ∃ f' : E,
         HasDerivAt (fun s : ℝ ↦ f i (update x d s) ω) f' t ∧
         ‖f'‖ ≤ ∑ l : L, Λ * ‖f (l :: i) (update x d t) ω‖)
     (h_cube : ∀ i : List L, i.length ≤ card D →
@@ -217,16 +271,15 @@ lemma New.sobolev_trace_cube {Ω I L D : Type*} [MeasurableSpace Ω] {σ : Measu
   let normSq (i : List L) (x : D → ℝ) : ℝ≥0∞ := ∫⁻ ω, ‖f i x ω‖ₑ ^ 2 ∂σ
   let μ (_ : D) : Measure ℝ := volume.restrict (Icc 0 ε)
   have normSq_meas (i : List L) : Measurable (normSq i) := by fun_prop
-  let bound (i : List L) (d : D) (x : D → ℝ) : ℝ≥0∞ := ∫⁻ t, .ofReal (2 / ε) *
-    (normSq i (update x d t) +
-      .ofReal (card L * Λ ^ 2) * ∑ l, normSq (l :: i) (update x d t)) ∂μ d
   -- The trace inequality for the slice of `f i` through `x` in the direction `d`.
   have trace (i : List L) (d : D) (x : D → ℝ) (hx : x ∈ Icc 0 fun _ : D ↦ ε) (hxd : x d = 0) :
-      normSq i x ≤ bound i d x := by
+      normSq i x ≤ ∫⁻ t in Icc 0 ε, .ofReal (2 / ε) *
+        (normSq i (update x d t) +
+          .ofReal (card L * Λ ^ 2) * ∑ l, normSq (l :: i) (update x d t)) := by
     have in_cube (t : ℝ) (ht : t ∈ Icc 0 ε) : update x d t ∈ Icc 0 fun _ : D ↦ ε :=
       ⟨le_update_iff.2 ⟨ht.1, fun j _ ↦ hx.1 j⟩, update_le_iff.2 ⟨ht.2, fun j _ ↦ hx.2 j⟩⟩
     have h_zero : update x d 0 = x := update_eq_self_iff.2 hxd.symm
-    simpa [bound, μ, h_zero] using lintegral_sobolev_trace
+    simpa [h_zero] using lintegral_sobolev_trace
       (g := fun t ↦ f i (update x d t)) (h := fun l t ↦ f (l :: i) (update x d t))
       (by fun_prop) (fun l ↦ by fun_prop) hε hε_le
       (h_deriv.mono fun ω hω t ht ↦ hω i d x t (in_cube t ht))
@@ -246,28 +299,9 @@ lemma New.sobolev_trace_cube {Ω I L D : Type*} [MeasurableSpace Ω] {σ : Measu
     rw [pow_succ, ofReal_mul (by positivity), mul_assoc]
     -- Apply the induction hypothesis with `c * M` in place of `M`; `hM` covers both `i` and the
     -- longer words `l :: i`.
-    refine ih _ fun i hi ↦ ?_
-    simp_rw [lmarginal_insert' _ (normSq_meas _) hd_notMem] at hM
-    have slice_meas (j : List L) :
-        Measurable fun y : s → ℝ ↦ ∫⁻ t, normSq j (update (updateFinset 0 s y) d t) ∂μ d :=
-      ((normSq_meas j).comp measurable_update').lintegral_prod_right'.comp measurable_updateFinset
-    calc (∫⋯∫⁻_s, normSq i ∂μ) 0
-      _ ≤ (∫⋯∫⁻_s, bound i d ∂μ) 0 := by
-        simp_rw [lmarginal, μ, ← restrict_pi_pi]
-        refine setLIntegral_mono' (by measurability) fun y hy ↦ trace i d _ ?_ ?_
-        · simp only [← pi_univ_Icc, mem_univ_pi] at hy ⊢
-          intro j
-          by_cases hj : j ∈ s <;> simp_all [updateFinset, hε.le]
-        · simp [updateFinset, hd_notMem]
-      _ = .ofReal (2 / ε) * ((∫⋯∫⁻_s, (fun x ↦ ∫⁻ t, normSq i (update x d t) ∂μ d) ∂μ) 0 +
-          .ofReal (card L * Λ ^ 2) *
-            ∑ l, (∫⋯∫⁻_s, (fun x ↦ ∫⁻ t, normSq (l :: i) (update x d t) ∂μ d) ∂μ) 0) := by
-        simp (disch := intros; fun_prop) only [bound, lmarginal, lintegral_const_mul,
-          lintegral_add_left, lintegral_finsetSum]
-      _ ≤ .ofReal (2 / ε) * (M + .ofReal (card L * Λ ^ 2) * ∑ l : L, M) := by
-        gcongr with l
-        · exact hM i (by lia)
-        · exact hM (l :: i) (by simpa)
-      _ = .ofReal c * M := by simp (disch := positivity) [c, ofReal_add, ofReal_mul, mul_pow]; ring
+    exact ih _ fun i hi ↦
+      lmarginal_sobolev_trace_step hε normSq normSq_meas hd_notMem (trace · d) hM hi
 
 end SobolevChain
+
+end New
