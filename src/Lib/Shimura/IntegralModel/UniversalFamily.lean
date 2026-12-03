@@ -451,7 +451,7 @@ private lemma apply_mem_of_forall_apply_sectionLift_mem (hx : x.IsPullbackAlong 
   have h_le : span B (range (coordSection (X := x.groupScheme) (h_lin.pull hx.schemeMap.left))) ≤
       map Θ (comap T S) :=
     span_le.mpr (range_subset_iff.mpr h_coord_mem)
-  obtain ⟨t, ht, h_eq⟩ : Θ s ∈ map Θ (comap T S) := h_le (eq_top_iff'.mp h_span (Θ s))
+  obtain ⟨t, _, h_eq⟩ : Θ s ∈ map Θ (comap T S) := h_le (eq_top_iff'.mp h_span (Θ s))
   rwa [← hΘ.injective h_eq]
 
 /-- Let `y` over `O` be modelled by `a` on a complex torus, and let `x` over a local ring `B` be the
@@ -559,7 +559,7 @@ lemma New.ThetaObject.TorusModel.hasSpanningCoords_of_specMap_comp_eq
     (eventually_span_coordSection x.groupScheme x₀.isProjEmbedding
       hx₀.isGroupBaseChange.isPullback).exists_forall_of_atTop
   -- some prime `c > m` is not zero in `k`
-  obtain ⟨c, -, hmc, hc⟩ : ∃ c : ℕ, c.Prime ∧ m < c ∧ (c : k) ≠ 0 :=
+  obtain ⟨c, -, _, hc⟩ : ∃ c : ℕ, c.Prime ∧ m < c ∧ (c : k) ≠ 0 :=
     TauCeti.exists_prime_lt_natCast_ne_zero k m
   -- the bundle `N ^ (c ^ 2)` of `y`, pulled back to `x`, is the one in Serre's theorem
   have h_pow_eq : (x₀.lineBundle.pull hx₀.schemeMap.left).pow (c ^ 2) =
@@ -1069,7 +1069,7 @@ lemma isDenseFamily_datumPoint (ν : ℕ) :
   let projection := (U.family.fibrePower (NonzeroTorsion (E := E) 1 D.Index ⊕ Fin ν)).hom
   have : Smooth projection := (smoothOfRelativeDimension_fibrePower_one ν).smooth
   refine U.dense.of_fibres projection projection.isOpenMap ?_
-  rintro ⟨f, p⟩ y hy
+  rintro ⟨f, p⟩ y _
   obtain ⟨P, hP⟩ : ∃ P : Fin ν → BallFibre E D.Index, ∀ i : Fin ν,
       (U.model (f, p)).uniformisation.expMap (P i) =
         (ThetaObject.isGroupBaseChange _).pointEquiv.symm (homMk (y ≫ U.family.proj (.inr i))) :=
