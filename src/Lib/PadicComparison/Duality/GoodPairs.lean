@@ -672,10 +672,11 @@ lemma isFiniteLerayHirsch_topPoints_multihomFamily (a : T)
   exact D.isFiniteLerayHirsch_topPoints_of_surjective W
     (isLerayHirschBasis_relFreeAb_topPoints e a dense_fibre lh_rep).2 hG
 
-/-- Zariski descent from the open set `Spec T[1/a] ∪ offClosedFiber` of `(ℙ¹)^d` to the larger
-`W.topPoints`, the complement of the zeros in the special fibre of the generator of
-`multihomogeneousIdeal` (`multihomFamily`): near every maximal ideal, either the maximal ideal of
-`A` generates the unit ideal, or the generator becomes a unit. -/
+/-- Zariski descent: the pair `ℤ[(ℙ¹)^d] / ℤ[Spec T[1/a] ∪ offClosedFiber]` is good for `D` iff the
+pair `ℤ[(ℙ¹)^d] / ℤ[W.topPoints]` is, where `W.topPoints` is the larger open set, the complement of
+the zeros in the special fibre of the generator of `multihomogeneousIdeal` (`multihomFamily`). Near
+every maximal ideal, either the maximal ideal of `A` generates the unit ideal, or the generator
+becomes a unit. -/
 lemma isFiniteLerayHirsch_range_sup_offClosedFiber_iff (a : T) :
     D.IsFiniteLerayHirsch (relFreeAb (Subfunctor.range ((testUnitLocus a).ι ≫ affineToLines e) ⊔
       offClosedFiber (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d)))) ↔
