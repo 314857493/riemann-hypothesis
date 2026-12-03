@@ -118,7 +118,7 @@ lemma exists_prod_norm_sq_rpow_le {ι K : Type*} [Fintype ι] [NormedDivisionRin
     ∃ (c : ℝ) (M : ℕ), 0 ≤ c ∧ ∀ a : (ι → K)ˣ,
       (∏ w : ι, ‖a.val w‖ ^ 2) ^ z ≤
         (1 + ‖a.val‖) ^ M * (c * ∏ w : ι, (1 + Real.log ‖a.val w‖ ^ 2)⁻¹) := by
-  obtain ⟨c, m, hc, h_log⟩ := exists_sq_rpow_mul_one_add_log_sq_le hz
+  obtain ⟨c, m, _, h_log⟩ := exists_sq_rpow_mul_one_add_log_sq_le hz
   let d : ℕ := Fintype.card ι
   refine ⟨c ^ d, m * d, by positivity, fun a ↦ ?_⟩
   have h_place (w : ι) :
@@ -187,7 +187,7 @@ lemma exists_integrable_fockMoment_coneIntegrand_le (β : Bool) {z : ℝ} (hz : 
   -- The moment at `(k, a)` is at most a continuous function of `k`, which runs over a compact
   -- group, times `∏ w, (1 + log² ‖a w‖)⁻¹`: the scalar factor grows polynomially in `a` and the
   -- vector decays rapidly.
-  obtain ⟨c, M, hc, h_scalar⟩ := exists_prod_norm_sq_rpow_le (ι := InfinitePlace E) (K := ℂ) hz
+  obtain ⟨c, M, _, h_scalar⟩ := exists_prod_norm_sq_rpow_le (ι := InfinitePlace E) (K := ℂ) hz
   obtain ⟨C, hC, h_decay⟩ := exists_fockMoment_lineTermReal_le A X β N M
   let L (a : (InfinitePlace E → ℂ)ˣ) : ℝ := c * ∏ w, (1 + log ‖a.val w‖ ^ 2)⁻¹
   have hL : Integrable L haar := integrable_prod_inv_one_add_log_sq.const_mul c

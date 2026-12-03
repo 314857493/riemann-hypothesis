@@ -747,7 +747,7 @@ lemma New.SiegelWeil.integrable_theta_splitWeil (P : SiegelWeil.CompleteSplittin
     (hm : 2 * card p < card m) (f : 𝒮 (S.hom T)) :
     Integrable (fun h : G E t ↦ θ (S.hom T) (splitWeil S T (1, h) f)) T.quotMeasure := by
   -- It is dominated by `N h * ‖f‖ₑ`: this is `theta_normalisedTorus_le` at `x = 0`.
-  obtain ⟨N, mN, hN, h_theta⟩ := theta_normalisedTorus_le T P hm
+  obtain ⟨N, mN, _, h_theta⟩ := theta_normalisedTorus_le T P hm
   refine ⟨by fun_prop, ?_⟩
   calc ∫⁻ h, ‖θ _ (splitWeil S T (1, h) f)‖ₑ ∂T.quotMeasure ≤ ∫⁻ h, N h * ‖f‖ₑ ∂T.quotMeasure :=
       lintegral_mono fun h ↦ by simpa [normalisedTorus_zero, -theta_apply] using h_theta h 0 f
