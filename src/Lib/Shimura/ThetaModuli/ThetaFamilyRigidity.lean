@@ -663,11 +663,16 @@ private lemma exists_isTranslationLift_of_pairing_eq_zero {S : Scheme} {w : Thet
     exact h0
   exact exists_isTranslationLift_iff.mpr h_pair
 
+section SpanningCoords
+
+variable (hx : x.HasSpanningCoords)
+include hx
+
 /-- If `x` is a rigid object (`New.ThetaObject.HasSpanningCoords`) over a field `k` of prime
 characteristic `l`, `x'` is a pullback of `x` to a local Noetherian ring `B`, the translation by
 a section `z` of `x'.groupScheme` lifts to `x'.lineBundle`, and `l ^ m` kills the restriction of
 `z` to a nonempty affine scheme `Spec C` over `Spec B` for a natural number `m`, then `z = 0`. -/
-private lemma eq_zero_of_isTranslationLift (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact l.Prime]
+private lemma eq_zero_of_isTranslationLift {l : ℕ} [hl : Fact l.Prime]
     [CharP k l] {b : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of k)}
     {x' : ThetaObject X (Spec ⟨B⟩)} (hb : x'.IsPullbackAlong b x)
     {z : Over.mk (𝟙 (Spec ⟨B⟩)) ⟶ x'.groupScheme} {Φ : Module.End B (x'.lineBundle.H0 B)}
@@ -699,7 +704,7 @@ a pull-back of `x` to `S`, and `y` a point of `w.groupScheme` with values in a l
 `B`. Suppose that (a) `l ^ m` kills the restriction of `y` to some nonempty affine scheme over
 `Spec B`, and (b) `y` is in the kernel of the polarisation: it pairs to zero (`New.Pic.pairing`)
 with every point, after any base change. Then `y = 0`. -/
-lemma eq_zero_of_pairing_eq_zero (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact l.Prime] [CharP k l]
+lemma eq_zero_of_pairing_eq_zero {l : ℕ} [hl : Fact l.Prime] [CharP k l]
     {S : Scheme} {b : S ⟶ Spec (CommRingCat.of k)} {w : ThetaObject X S}
     (hb : w.IsPullbackAlong b x) {t : Spec ⟨B⟩ ⟶ S} (y : Over.mk t ⟶ w.groupScheme) (m : ℕ)
     {C : CommRingCat} (a : Spec C ⟶ Spec ⟨B⟩) [Nontrivial C]
@@ -729,7 +734,7 @@ pull-back along b to a local noetherian ring B, and x₂ another object over B. 
 O_E-linear homomorphism of the group schemes that respects the maps from O_E (`h_baseHom`), the
 pairings of the line bundles (`h_pairing`) and the level points (`h_levelPoints`). Then x₁ = x₂, and
 j commutes with the projections to the family. -/
-lemma eq_and_comp_toFamily_eq_of_hom (hx : x.HasSpanningCoords) {x₁ x₂ : ThetaObject X (Spec ⟨B⟩)}
+lemma eq_and_comp_toFamily_eq_of_hom {x₁ x₂ : ThetaObject X (Spec ⟨B⟩)}
     {b : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of k)} (hb : x₁.IsPullbackAlong b x)
     (h_baseHom : x₁.baseHom = x₂.baseHom) (j : x₁.groupScheme ⟶ x₂.groupScheme)
     [h_linear_j : IsLinear j]
@@ -769,6 +774,8 @@ lemma eq_and_comp_toFamily_eq_of_hom (hx : x.HasSpanningCoords) {x₁ x₂ : The
     rw [← assoc, j.w, ← h_base]
     exact x₁.toFamily.w.symm
   exact ⟨h_base, X.embeds.ext ((LineBundle.pull_comp _ _ _).trans h_pull) h_w⟩
+
+end SpanningCoords
 
 end New.ThetaObject.HasSpanningCoords
 
