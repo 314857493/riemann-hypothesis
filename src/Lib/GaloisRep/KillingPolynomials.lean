@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 public import Lib.GaloisRep.Main.Defs
 public import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
 # Free cocharacter weights force rank n and identify killing polynomials
@@ -96,7 +97,7 @@ lemma exists_factor_charpoly [IsDomain R] [IsIntegrallyClosed R]
       rw [← map_powMinor y a (ofId R F), h_minor a, map_zero]
     have h_pow : LinearIndependent F fun j : Fin m ↦ z ^ (j : ℕ) :=
       (linearIndependent_pow z).comp (castLE h_le) (castLE_injective h_le)
-    exact det_eval_eq_zero_iff_not_linearIndependent.mp hz_minor
+    exact TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mp hz_minor
       (h_pow.of_comp (LinearEquiv.curry (R := F) (M := F) (V := N) (V₂ := N)).toLinearMap)
   -- By Gauss's lemma the minimal polynomial comes from a monic factor `p` of `y.charpoly`.
   have h_monic : (minpoly F z).Monic := minpoly.monic z.isIntegral
@@ -309,7 +310,7 @@ private lemma powMinor_eq_zero_of_aeval_eq_zero (φ : Matrix N N K →ₐ[K] Mat
     refine not_linearIndependent_iff.mpr
       ⟨fun i ↦ p.coeff i, funext fun ⟨a, b⟩ ↦ ?_, ⟨p.natDegree, h_deg⟩, by simpa using hp⟩
     simpa [uncurry, Matrix.sum_apply] using congrFun₂ h_sum a b
-  exact funext (det_eval_eq_zero_iff_not_linearIndependent.mpr fun h_ind ↦
+  exact funext (TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr fun h_ind ↦
     h_dep (h_ind.restrict_scalars' K))
 
 /-- Let `N` have `n ≥ 1` elements and let a monic polynomial `P` of degree `n` kill the matrix `M`
