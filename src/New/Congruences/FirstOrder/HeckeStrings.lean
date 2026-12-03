@@ -309,7 +309,7 @@ lemma isRoot_hecke_chain {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i 
   -- makes `frobValue` a root of `S`; as `‖frobValue‖ ^ 2 = w.q ^ card r`, unitarity gives the whole
   -- chain (`Patching.isRoot_chain_of_norm`).
   have hA : IsPlaceOver (placeOver w) w := w.isPlaceOver_placeOver
-  obtain ⟨s, hs⟩ : ∃ s : AbsGal D, IsFrob (placeOver w) w.q s := hA.exists_isFrob (AbsGal D)
+  obtain ⟨s, _⟩ : ∃ s : AbsGal D, IsFrob (placeOver w) w.q s := hA.exists_isFrob (AbsGal D)
   have hs_inv : IsFrob (placeOver w) w.q s⁻¹⁻¹ := by rwa [inv_inv]
   -- Local-global compatibility: the Hecke polynomial kills geometric Frobenius.
   have h_compat : IsCompatibleAt f.val (card n) w x.galRep (placeOver w) :=
@@ -386,7 +386,7 @@ lemma eventually_exists_hasRootChain
     tendsto_place_mostFrobenii.eventually (x.isEigenform hf hf_ne).2,
     tendsto_place_mostFrobenii.eventually (eventually_notMem_star_notMem ℓ ∅)]
     with y h_att h_eig ⟨_hw_star, _hw_not_mem, hℓ⟩ S hS h_cong
-  obtain ⟨hw, h_hecke⟩ := h_eig y.prime_q
+  obtain ⟨_, h_hecke⟩ := h_eig y.prime_q
   obtain ⟨T, hT⟩ := prod_X_sub_C_dvd_comp_of_hasHeckePolyAt hf hf_ne h_one y hℓ h_hecke
   set B : (PadicAlgCl ℓ)[X] :=
     ∏ j ∈ Finset.range O.rankDiff, (X - C (cyclotomicInv ℓ D.E (PadicAlgCl ℓ) y.frob ^ j))
