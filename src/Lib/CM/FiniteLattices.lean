@@ -143,7 +143,7 @@ lemma area_eq_of_latticeModule_eq (h : C.latticeModule = D.latticeModule) : C.ar
 lemma theta_eq_of_latticeModule_eq (h : C.latticeModule = D.latticeModule) : C.θ = D.θ := by
   -- Both are sections of degree one for `C`, which form a line, and both have value `1` at `0`.
   have h_isog : C.IsIsogeny D.periodPair 1 1 :=
-    ⟨fun x hx ↦ show 1 * x ∈ D.latticeModule by rwa [one_mul, ← h],
+    ⟨fun x _ ↦ show 1 * x ∈ D.latticeModule by rwa [one_mul, ← h],
       by simp [area_eq_of_latticeModule_eq h]⟩
   have hD : D.θ ∈ C.sections 1 := by
     simpa only [one_mul] using C.comp_mul_mem_sections h_isog D.theta_mem
