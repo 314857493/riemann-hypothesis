@@ -486,16 +486,11 @@ private lemma isSphericalAbove_of_trace_eq_sum_retract
       ∀ s : Gal(Ω/E), IsFrob A w.q s⁻¹ → PolyKillsAt (ρ τ).rep A s P :=
     h_spherical τ hA
   choose hρ_good hρ_jumps hρ_poly using hρ_at
-  -- The clauses for `σ`, by `local_clauses_of_trace_limit` for a family with one member: an element
-  -- of `J τ` is a jump of `ρ τ`, so the sum of the multiplicities is not `0`.
+  -- The trace sum gives a constant trace limit. An element of `J τ` is a jump of `ρ τ`,
+  -- so the sum of the multiplicities is nonzero.
   have σ_limit : IsTraceLimit σ A (pure ()) 1 fun _ ↦ ρ :=
-    { continuous_limit := σ_cont
-      isTraceNondeg := σ_ss
-      continuous_approx := fun _ ↦ ρ_cont
-      isGoodAt_approx := fun _ τ ↦ hρ_good τ
-      finite_or_hasJumpsAt := .inl inferInstance
-      tendstoUniformly_trace := by simp [σ_trace, tendstoUniformly_iff] }
-  obtain ⟨σ_good, (σ_jump : JumpsRelAt σ A OccursIn J), σ_poly⟩ :=
+    .of_trace_eq_sum σ_cont σ_ss ρ_cont hρ_good (by simpa using σ_trace)
+  obtain ⟨σ_good, (σ_jump : JumpsRelAt σ A OccursIn J), -⟩ :=
     local_clauses_of_trace_limit σ_limit (R := OccursIn) (J := J) (fun _ τ ↦ hρ_jumps τ)
     fun τ u x n h_occ _ hu_count _ ↦ by
       have h_count_ne : (Set.indicator {τ} J τ).count u ≠ 0 := by simpa using hu_count
@@ -515,8 +510,7 @@ private lemma isSphericalAbove_of_trace_eq_sum_retract
   · -- A jump of `σ` is a jump of its retract `r`.
     intro L γ g hg u hu
     exact mt (jump_eq_zero_of_jump_eq_zero_of_trace_eq_one f f' hf f'_trace) (σ_jump hg u hu)
-  · refine r_poly s _ (σ_poly .refl (fun _ τ ↦ ⟨.refl, hρ_poly τ s hs⟩) ?_)
-    simp [σ_trace, Finset.mul_sum, tendstoUniformly_iff]
+  · exact r_poly s _ (σ_limit.polyKillsAt_of_forall fun _ τ ↦ hρ_poly τ s hs)
 
 /-- Suppose that for each embedding `τ` there is a continuous `ρ` which, at `F`-almost all places
 `w`, is unramified or crystalline, has every member of `J τ` among its jumps at `τ`, and has
