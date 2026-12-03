@@ -211,14 +211,18 @@ lemma exists_rep_of_trace [CharZero k]
 
 /-! ### Intertwiners between algebra maps -/
 
+section Intertwiner
+
+variable (U : Fin m → Matrix N n k)
+
 /-- Given algebra maps f, f' from the product of the M_{d_i}(k) to matrix algebras and matrices U_i,
 this is the matrix Σ_i Σ_a f(E^i_{a0}) U_i f'(E^i_{0a}). -/
-def intertwiner (U : Fin m → Matrix N n k) : Matrix N n k :=
+def intertwiner : Matrix N n k :=
   ∑ i : Fin m, ∑ a : Fin (d i), f (piMatrixUnit i a) * U i * f' (piMatrixUnit i 0 a)
 
 /-- Multiplying `intertwiner f f' U` on the right by the image under `f'` of the matrix unit
 E^i_{ab} gives f(E^i_{a0}) U_i f'(E^i_{0b}). -/
-lemma intertwiner_mul_map_piMatrixUnit (U : Fin m → Matrix N n k) (i : Fin m) (a b : Fin (d i)) :
+lemma intertwiner_mul_map_piMatrixUnit (i : Fin m) (a b : Fin (d i)) :
     intertwiner f f' U * f' (piMatrixUnit i a b) =
       f (piMatrixUnit i a) * U i * f' (piMatrixUnit i 0 b) := by
   -- Products of matrix units vanish unless block and index match, so one term of the sum is left.
@@ -227,7 +231,7 @@ lemma intertwiner_mul_map_piMatrixUnit (U : Fin m → Matrix N n k) (i : Fin m) 
 
 /-- Multiplying `intertwiner f f' U` on the left by the image under `f` of the matrix unit
 E^i_{ab} gives the same matrix f(E^i_{a0}) U_i f'(E^i_{0b}). -/
-lemma map_piMatrixUnit_mul_intertwiner (U : Fin m → Matrix N n k) (i : Fin m) (a b : Fin (d i)) :
+lemma map_piMatrixUnit_mul_intertwiner (i : Fin m) (a b : Fin (d i)) :
     f (piMatrixUnit i a b) * intertwiner f f' U =
       f (piMatrixUnit i a) * U i * f' (piMatrixUnit i 0 b) := by
   -- Products of matrix units vanish unless block and index match, so one term of the sum is left.
@@ -235,12 +239,14 @@ lemma map_piMatrixUnit_mul_intertwiner (U : Fin m → Matrix N n k) (i : Fin m) 
     sum_eq_single b, Matrix.mul_assoc, ← single_mul_left, Matrix.mul_sum]
 
 /-- `intertwiner f f' U` intertwines the two actions of the product of matrix algebras. -/
-lemma mul_intertwiner (U : Fin m → Matrix N n k) (z : PiMatrix k d) :
+lemma mul_intertwiner (z : PiMatrix k d) :
     f z * intertwiner f f' U = intertwiner f f' U * f' z := by
   -- Both sides are linear in `z`: expand `z` in the matrix units.
   rw [← (Pi.basis fun i ↦ stdBasis k (Fin (d i)) (Fin (d i))).sum_repr z]
   simp [sum_prod_type, stdBasis_eq_single, intertwiner_mul_map_piMatrixUnit,
     map_piMatrixUnit_mul_intertwiner, sum_sigma, Matrix.sum_mul, Matrix.mul_sum]
+
+end Intertwiner
 
 /-- Let `f` and `f'` be matrix representations of a product of matrix algebras. The rank of
 `f (piMatrixUnit i)` is the multiplicity of the block `i` in `f`. If each block occurs in `f'` at
