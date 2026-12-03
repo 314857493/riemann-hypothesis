@@ -371,7 +371,7 @@ lemma greenCuspidal_simClassOf_eq_mul {a : ℂ}
   by_cases! h_zero : ∀ θ : K → ℂ, greenCuspidal k θ (simClassOf g) = 0
   · simp [h_zero]
   obtain ⟨θ, hθ⟩ : ∃ θ : K → ℂ, greenCuspidal k θ (simClassOf g) ≠ 0 := h_zero
-  obtain ⟨P, j, hP, hg⟩ : ∃ (P : k[X]) (j : ℕ), Irreducible P ∧ charpoly g = P ^ j :=
+  obtain ⟨P, j, _, _⟩ : ∃ (P : k[X]) (j : ℕ), Irreducible P ∧ charpoly g = P ^ j :=
     (isCuspidal_greenCuspidal θ).exists_charpoly_eq_pow hθ
   -- By `aroots_pow_eq_frobenius_orbit`, the roots of `P ^ j` are the Frobenius orbit of any one
   -- root `z`.

@@ -233,7 +233,7 @@ lemma rankInner_labelChar (c' : k[X]) (hc' : IsLabel r c') :
   · rw [skew_greenTau_labelChar_eq_zero T hc' hP_irred hP_label h_not_dvd,
       ite_eq_right fun h_eq ↦ h_not_dvd ⟨c, h_eq.symm⟩]
     simp [rankInner, finMean]
-  · obtain ⟨h_monic, h_sq, h_deg, h_coeff⟩ := hc'
+  · obtain ⟨h_monic, h_sq, h_deg, _⟩ := hc'
     have hc''_monic := hP_monic.of_mul_monic_left h_monic
     have hc''_label : IsLabel r c'' := ⟨hc''_monic, h_sq.of_mul_right,
       by simpa [hP_monic.natDegree_mul hc''_monic] using h_deg,
@@ -356,7 +356,7 @@ distinct polynomials have product zero. -/
 lemma labelIdem_orthogonal : OrthogonalIdempotents (labelIdem (k := k) n) := by
   classical
   refine OrthogonalIdempotents.iff_mul_eq.mpr fun c d ↦ ?_
-  obtain h | ⟨hc, hd⟩ := em' (IsLabel (Fintype.card n) c ∧ IsLabel (Fintype.card n) d)
+  obtain _ | ⟨hc, hd⟩ := em' (IsLabel (Fintype.card n) c ∧ IsLabel (Fintype.card n) d)
   · -- If `c` or `d` is not a label of degree `|n|`, one factor is `0`.
     aesop (add simp labelIdem)
   let : Invertible (Nat.card (GL n k) : ℂ) :=
@@ -425,7 +425,7 @@ private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K
     ⟨.mk'' (1 + vecMulVec (E.symm (g.val - 1, x)) l)
       (by simpa [h_det] using g.isUnit.map LinearMap.det), _, rfl⟩
   have h_param : Bijective (uncurry param) := by
-    refine ⟨?_, fun ⟨g, u, hu⟩ ↦ ⟨(g.det • 1, (E u).2), ?_⟩⟩
+    refine ⟨?_, fun ⟨g, u, _⟩ ↦ ⟨(g.det • 1, (E u).2), ?_⟩⟩
     · rintro ⟨g, x⟩ ⟨g', x'⟩ h_param_eq
       have h_vecMulVec_eq :
           vecMulVec (E.symm (g.val - 1, x)) l = vecMulVec (E.symm (g'.val - 1, x')) l := by
@@ -583,7 +583,7 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
   -- The period of `ξ ^ l ^ a` under `x ↦ x ^ Nat.card k` divides `3 ^ (e + 1)`; it is enough to see
   -- that it does not divide `3 ^ e`.
   have h_one_lt_card : 1 < Nat.card k := one_lt_card
-  obtain ⟨s, hs_sub⟩ : 9 ∣ Nat.card k ^ 3 ^ e - 1 :=
+  obtain ⟨s, _⟩ : 9 ∣ Nat.card k ^ 3 ^ e - 1 :=
     h_nine.trans (sub_one_dvd_pow_sub_one _ (3 ^ e))
   have hs : Nat.card k ^ 3 ^ e = 9 * s + 1 := by grind
   obtain ⟨hξ_ne, hξ_fixed⟩ : ξ ≠ 0 ∧ ξ ^ Nat.card k ^ 3 ^ (e + 1) = ξ := by
@@ -599,7 +599,7 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
     intro h_dvd_pow
     have h_three_dvd_b : 3 ∣ b := by lia
     obtain rfl : 3 = l := prime_eq_prime_of_dvd_pow prime_three hl (h_three_dvd_b.trans h_dvd_pow)
-    obtain ⟨i, -, hb_eq⟩ : ∃ i ≤ a, b = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
+    obtain ⟨i, -, _⟩ : ∃ i ≤ a, b = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
     -- `b ≥ 3`, `b = 3` would force `s = 0`, and `9` divides `3 ^ (i + 2)` but not `b`.
     rcases i with _ | _ | i <;> grind [one_lt_pow]
   have h_period : minimalPeriod (fun x : K ↦ x ^ Nat.card k) (ξ ^ l ^ a) = 3 ^ (e + 1) := by
@@ -642,7 +642,7 @@ private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : 
   -- of `f` are the `z ^ q ^ i`, `i < deg P`, `q = |k|`. Then `w (simClassOf f)` is `θ` at the
   -- norm of `z`, which is the value at `z` of the character named by `a` for `q ^ deg P`
   -- (`thetaChar_eq_apply_norm_pow`).
-  refine fun hm ↦ greenCuspidal_simClassOf_eq_mul _ _ fun z ↦ ?_
+  refine fun _ ↦ greenCuspidal_simClassOf_eq_mul _ _ fun z ↦ ?_
   by_cases z = 0
   · -- At `z = 0` both sides vanish.
     simp_all [w, θ, ← range_val, MulChar.map_zero, prod_pow_eq_pow_sum]
