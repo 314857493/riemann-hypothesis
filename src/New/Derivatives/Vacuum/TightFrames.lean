@@ -504,7 +504,7 @@ lemma _root_.New.taylorAtZero_prod_comp_mul {I : Type*} {G : I → ℂ → ℂ}
       ∏ i ∈ t, (taylorAtZero (G i)).subst (c i • (PowerSeries.X : PowerSeries ℂ)) := by
   induction t using cons_induction with
   | empty => simp
-  | cons j t hj ih =>
+  | cons j t _ ih =>
     simp (disch := fun_prop) [ih, taylorAtZero_comp_mul, PowerSeries.rescale_eq_subst]
 
 /-- Two power series over `ℂ` in finitely many variables are equal if their restrictions

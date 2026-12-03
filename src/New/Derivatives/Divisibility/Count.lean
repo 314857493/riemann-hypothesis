@@ -745,7 +745,7 @@ lemma exists_norm_le_norm_sum_mul_eval {ι σ : Type} [Fintype ι]
   have : IsAlgClosed (IsLocalRing.ResidueField (valRingCp p)) :=
     ((Variety.IsAbsIntegrallyClosed.of_isIntegrallyClosedIn ℂ_[p]).of_surjective
       IsLocalRing.residue_surjective).isAlgClosed
-  obtain ⟨x, hx⟩ : ∃ x : σ → IsLocalRing.ResidueField (valRingCp p),
+  obtain ⟨x, _⟩ : ∃ x : σ → IsLocalRing.ResidueField (valRingCp p),
       eval x ((∑ t, β t • b t).map (IsLocalRing.residue (valRingCp p))) ≠ 0 := by
     contrapose! h_ne
     exact MvPolynomial.funext fun x ↦ by rw [h_ne x, map_zero]
