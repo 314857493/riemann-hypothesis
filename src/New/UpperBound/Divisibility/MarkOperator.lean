@@ -3,6 +3,7 @@ module
 import Mathlib.Data.Rat.Cast.OfScientific
 import Std.Tactic.BVDecide.Normalize.BitVec
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.DivisorConstant
 public import New.UpperBound.Divisibility.MarkedPrimes
 public import New.UpperBound.ElementaryDivisors.ElementaryDivisorTheorem
 import New.Reduction.Data.Sizes
@@ -126,38 +127,35 @@ theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : 
           grw [h_log, T.p.cast_pow, hp, h_pow]
       _ ≤ (D.a : ℝ) := D.le_of_hasLogBound
 
-/-- For a Frobenius cycle with `N = ℓ + ℓ` letters, prime `p = T.p` and `P = p ^ T.frobExp`, where
-`T.frobExp ≤ r` and `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`, the
-divisor constant `c = T.divisorConstant D.k a r = N a (P ^ (-2 r) + r ^ 2 / (k P))` for `k = D.k`
-and `a = D.a` satisfies `3 c ≤ 12 a ℓ / (m p)`, with `m = D.m`. -/
+/-- For a Frobenius cycle with `N = ℓ + ℓ` letters, prime `p = T.p` and `P = p ^ T.frobExp`,
+where `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`, the divisor constant
+`c = T.divisorConstant D.k a r = N a (P ^ (-2 r) + r ^ 2 / (k P))` for `k = D.k` and `a = D.a`
+satisfies `3 c ≤ 12 a ℓ / (m p)`, with `m = D.m`. -/
 theorem three_mul_divisorConstant_le {P : Parameters} (D : Data P) {N ℓ : ℕ} {W O : Type}
     [CommRing W] [IsLocalRing W] [CommRing O] (T : FrobeniusCycle N W O)
-    (hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p) (hℓ : ℓ + ℓ = N) :
+    (hℓ : ℓ + ℓ = N) :
     3 * T.divisorConstant D.k D.a (D.ceilLogLifts T.p) ≤ 12 * (D.a * ℓ : ℕ) / (D.m * T.p) := by
-  -- Each of the two terms of the bracket in `T.divisorConstant` is at most `1 / (m p)`.
   have : Fact T.p.Prime := ⟨T.prime⟩
-  set r : ℕ := D.ceilLogLifts T.p
-  have hp_pos : (0 : ℝ) < T.p := mod_cast T.prime.pos
-  have hm_pos : (0 : ℝ) < D.m := HasLogBound.pos D
-  have hk_pos : (0 : ℝ) < D.k := HasLogBound.pos D
-  have hp_le : T.p ≤ T.P := Nat.le_self_pow T.frobExp_pos.ne' T.p
-  have hP_pos : (0 : ℝ) < T.P := hp_pos.trans_le (mod_cast hp_le)
-  have h_first : D.m * T.p ≤ T.P ^ (2 * r) :=
-    calc D.m * T.p ≤ T.p ^ r * T.p ^ r :=
-          Nat.mul_le_mul (le_pow_clog T.prime.one_lt D.m)
-            (Nat.le_self_pow (T.frobExp_pos.trans_le hfrobExp_le).ne' T.p)
-      _ = T.p ^ (2 * r) := by rw [two_mul, pow_add]
-      _ ≤ T.P ^ (2 * r) := Nat.pow_le_pow_left hp_le _
-  have h_second : (r ^ 2 / (D.k * T.P) : ℝ) ≤ 1 / (D.m * T.p) := by
-    rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul, ← mul_assoc]
-    exact mul_le_mul (D.le_of_hasLogBound : (r ^ 2 * D.m : ℝ) ≤ D.k) (mod_cast hp_le) hp_pos.le
-      hk_pos.le
-  calc 3 * T.divisorConstant D.k D.a r
-      = 3 * (N * D.a * (1 / T.P ^ (2 * r) + r ^ 2 / (D.k * T.P))) := by
-        rw [FrobeniusCycle.divisorConstant]
-    _ ≤ 3 * (N * D.a * (1 / (D.m * T.p) + 1 / (D.m * T.p))) := by
-      gcongr
-      exact_mod_cast h_first
+  let cycle : TauCeti.FrobeniusCycle W O N :=
+    { p := T.p
+      prime := T.prime
+      e := T.frobExp
+      five_le_pow := T.five_le_P
+      ι := T.embedding
+      isEven := T.isEven
+      isEven_add_one := T.isEven_succ
+      w := T.sqrtPrime
+      w_sq := T.sqrtPrime_sq
+      card_residueField := T.card_residueField
+      dvd_ι_add_one_sub_pow := T.frobenius_congr }
+  have hm : 1 < D.m := lt_of_lt_of_le (by decide) D.ten_thousand_le_m
+  have hk : D.m * (D.ceilLogLifts T.p) ^ 2 ≤ D.k := D.nat_le_of_hasLogBound
+  -- Tau Ceti bounds each term in the divisor constant's bracket by `1 / (m p)`.
+  calc 3 * T.divisorConstant D.k D.a (D.ceilLogLifts T.p)
+      ≤ 6 * (N : ℝ) * D.a / (D.m * T.p) := by
+        simpa only [FrobeniusCycle.divisorConstant, TauCeti.FrobeniusCycle.divisorConstant_def,
+          TauCeti.FrobeniusCycle.P_def, ceilLogLifts] using
+          cycle.three_mul_divisorConstant_le D.a hm hk
     _ = 12 * (D.a * ℓ : ℕ) / (D.m * T.p) := by
       rw [show (N : ℝ) = ℓ + ℓ by exact_mod_cast hℓ.symm]
       push_cast
@@ -445,7 +443,7 @@ theorem IsMarked.isOntoUpToColength_scaledHeckeOperator {P : Parameters} {p : �
   have h_cost : 3 * T.divisorConstant D.k D.a (D.ceilLogLifts p) ≤
       12 * D.heckeScalingExponent l / (D.m * p) := by
     simpa only [hT_p, h_exponent] using
-      D.three_mul_divisorConstant_le T hfrobExp_le T.card_isEven_add_self
+      D.three_mul_divisorConstant_le T T.card_isEven_add_self
   -- The constant of the Frobenius cycle is at most the stated one.
   obtain ⟨h_stable, i, hi, h_index⟩ :
       IsOntoUpToColength (p : embValRing) D.integralSourceForms j₀ (hΛ.scaledHeckeOperator ⟨l, hl⟩)
