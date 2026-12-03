@@ -132,7 +132,7 @@ lemma le_pow_mul_of_le {β : ℝ} {N : ℕ} {V W I : ℝ} (hβ : 16 ≤ β) (hN 
   have h_error : 48 * β ^ (16 * N) * 16 ^ (9 * N) ≤ β ^ (50 * N) :=
     calc 48 * β ^ (16 * N) * 16 ^ (9 * N) ≤ β ^ 2 * β ^ (16 * N) * β ^ (9 * N) := by
           gcongr
-          nlinarith
+          nlinarith only [hβ]
       _ ≤ β ^ (50 * N) := by
           rw [← pow_add, ← pow_add]
           exact pow_le_pow_right₀ hβ_one (by omega)
