@@ -4,6 +4,7 @@ import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.Topology.Algebra.ProperAction.Torsor
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.GroupTheory.GroupAction.Orbit.Weight
 import TauCeti.GroupTheory.Index.DvdPow
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
@@ -64,19 +65,26 @@ if there are infinitely many. -/
 noncomputable def coverMultiplicity (t : H ⧸ J) : ℕ :=
   (QuotientGroup.mk (s := A.subgroupOf S) '' {r : S | r⁻¹ • t ∈ T}).ncard
 
+/-- Inverting coset representatives identifies the local count with Tau Ceti's orbit weight. -/
+private lemma coverMultiplicity_eq_orbitWeight (t : H ⧸ J) :
+    coverMultiplicity S A T t = (A.subgroupOf S).orbitWeight (T : Set (H ⧸ J)) t := by
+  let e := QuotientGroup.quotientRightRelEquivQuotientLeftRel (A.subgroupOf S)
+  rw [coverMultiplicity, Subgroup.orbitWeight_def, ← ncard_image_of_injective _ e.injective]
+  congr 1
+  ext c
+  simp only [mem_image, mem_ofPred_eq, Subgroup.mem_orbitWeightCosets]
+  constructor
+  · rintro ⟨r, hr, rfl⟩
+    exact ⟨_, ⟨r⁻¹, hr, rfl⟩, by change mk (r⁻¹)⁻¹ = mk r; rw [inv_inv]⟩
+  · rintro ⟨_, ⟨r, hr, rfl⟩, rfl⟩
+    exact ⟨r⁻¹, by simpa using hr, rfl⟩
+
 /-- The number `coverMultiplicity S A T t` of classes of `r ∈ S` modulo `S ⊓ A` with `r⁻¹ • t ∈ T`
 is constant on the `S`-orbit of the coset `t ∈ H ⧸ J`. -/
 lemma coverMultiplicity_smul (p : S) (t : H ⧸ J) :
     coverMultiplicity S A T (p • t) = coverMultiplicity S A T t := by
-  -- Left translation by `p⁻¹` carries the classes counted at `p • t` to those counted at `t`.
-  let _ : MulAction S (S ⧸ A.subgroupOf S) := inferInstance
-  let _ : SMul S (S ⧸ A.subgroupOf S) := SemigroupAction.toSMul
-  rw [coverMultiplicity, coverMultiplicity, ← ncard_smul_set p⁻¹,
-    ← image_smul_comm (QuotientGroup.mk (s := A.subgroupOf S)) p⁻¹ _ fun _ ↦ rfl]
-  congr 2
-  ext r
-  simp only [mem_smul_set_iff_inv_smul_mem, inv_inv, mem_ofPred_eq, smul_eq_mul, mul_inv_rev,
-    mul_smul, inv_smul_smul]
+  rw [coverMultiplicity_eq_orbitWeight, coverMultiplicity_eq_orbitWeight]
+  exact Subgroup.orbitWeight_smul p
 
 /-- Let `C ⊆ H ⧸ J` meet each `S`-orbit in at most one point, and let `T` be the union of the
 translates of `C` under `S ⊓ A`. At a point `t` of `C`, the number `coverMultiplicity S A T t` of
@@ -85,34 +93,15 @@ of `t` in `S`. -/
 lemma coverMultiplicity_eq_index_stabilizer {C : Set (H ⧸ J)} (hC : InjOn (orbit S) C)
     (hT : ∀ t : H ⧸ J, t ∈ T ↔ ∃ p : S, ↑p ∈ A ∧ p⁻¹ • t ∈ C) {t : H ⧸ J} (ht : t ∈ C) :
     coverMultiplicity S A T t = ((A.subgroupOf S).subgroupOf (stabilizer S t)).index := by
-  set Z : Subgroup S := stabilizer S t
-  let _ : MulAction S (H ⧸ J) := inferInstance
-  let _ : SMul S (H ⧸ J) := SemigroupAction.toSMul
-  let _ : MulAction Z (S ⧸ A.subgroupOf S) := inferInstance
-  let _ : SMul Z (S ⧸ A.subgroupOf S) := SemigroupAction.toSMul
-  -- The classes counted at `t` are the `Z`-orbit of the trivial class in `S ⧸ (S ⊓ A)`.
-  have h_classes : mk '' {r : S | r⁻¹ • t ∈ T} = orbit Z ((1 : S) : S ⧸ A.subgroupOf S) := by
-    refine Subset.antisymm ?_ ?_
-    · -- If `p⁻¹ • r⁻¹ • t ∈ C` then it is `t`, the only point of `C` in its orbit.
-      rintro _ ⟨r, hr, rfl⟩
-      obtain ⟨p, hp, _⟩ : ∃ p : S, ↑p ∈ A ∧ p⁻¹ • r⁻¹ • t ∈ C := (hT _).1 hr
-      have h_mem : (p⁻¹ * r⁻¹) • t ∈ C := by rwa [mul_smul]
-      have h_fix : p⁻¹ * r⁻¹ ∈ Z := hC h_mem ht (orbit_smul (p⁻¹ * r⁻¹) t)
-      have h_coset : (((p⁻¹ * r⁻¹)⁻¹ * 1 : S) : S ⧸ A.subgroupOf S) = r :=
-        QuotientGroup.eq.2 (by
-          simp only [mul_one, inv_inv, inv_mul_cancel_right, mem_subgroupOf, inv_mem_iff]
-          exact hp)
-      exact ⟨⟨(p⁻¹ * r⁻¹)⁻¹, inv_mem h_fix⟩, h_coset⟩
-    · rintro _ ⟨⟨z, hz⟩, rfl⟩
-      have h_fix : z⁻¹ • t = t := mem_stabilizer_iff.1 (inv_mem hz)
-      have h_mem : z⁻¹ • t ∈ T :=
-        (hT _).2 ⟨1, one_mem _, by rw [inv_one, one_smul, h_fix]; exact ht⟩
-      exact ⟨z, h_mem, congrArg QuotientGroup.mk (mul_one z).symm⟩
-  have h_stab : stabilizer Z ((1 : S) : S ⧸ A.subgroupOf S) = (A.subgroupOf S).subgroupOf Z := by
-    ext z
-    change ↑z ∈ stabilizer S ((1 : S) : S ⧸ A.subgroupOf S) ↔ ↑z ∈ A.subgroupOf S
-    rw [stabilizer_quotient]
-  rw [coverMultiplicity, h_classes, ← index_stabilizer, h_stab]
+  rw [coverMultiplicity_eq_orbitWeight]
+  apply Subgroup.orbitWeight_eq_relIndex
+  · exact ⟨t, (hT t).2 ⟨1, one_mem _, by simpa using ht⟩, mem_orbit_self t⟩
+  · -- A point of `T` in the orbit of `t` is a translate of the unique representative `t`.
+    rintro y ⟨hy, hy_orbit⟩
+    obtain ⟨p, hp, hpy⟩ := (hT y).1 hy
+    have h_rep : p⁻¹ • y = t := hC hpy ht
+      ((orbit_smul p⁻¹ y).trans (orbit_eq_iff.2 hy_orbit))
+    exact ⟨⟨p, hp⟩, by rw [← h_rep]; exact smul_inv_smul p y⟩
 
 /-- A union of `n ≥ 1` left cosets of a measurable subgroup `J` has measure `n * μ J` for any left
 invariant measure `μ`. -/
