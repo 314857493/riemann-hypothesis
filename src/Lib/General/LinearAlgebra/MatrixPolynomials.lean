@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
+import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import Lib.General.Groups.CongruenceSubgroups
 
@@ -149,11 +149,8 @@ lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).c
 
 /-- The matrix `z(Y)` is invertible if and only if the polynomial `z` is coprime to the
 characteristic polynomial of `Y`. -/
-lemma isUnit_aeval_iff_isCoprime {z : R[X]} : IsUnit (aeval Y z) ↔ IsCoprime Y.charpoly z := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact iff_of_true (isUnit_of_subsingleton _) ⟨0, 0, Subsingleton.elim _ _⟩
-  · rw [isUnit_iff_isUnit_det, det_aeval_eq_resultant Y z le_rfl,
-      ← charpoly_natDegree_eq_dim Y, isUnit_resultant_iff_isCoprime Y.charpoly_monic]
+lemma isUnit_aeval_iff_isCoprime {z : R[X]} : IsUnit (aeval Y z) ↔ IsCoprime Y.charpoly z :=
+  Matrix.isUnit_aeval_iff_isCoprime_charpoly
 
 /-- Let `σ` be a ring endomorphism of `S` and `ψ : R →+* S` an injective ring homomorphism whose
 image contains every element fixed by `σ`. If applying `σ` to the entries of `g : GL n S` leaves
