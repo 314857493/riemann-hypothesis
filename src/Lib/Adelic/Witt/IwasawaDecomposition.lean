@@ -348,8 +348,8 @@ lemma iwasawa_of_witt {wt : p → ℕ} {S : Type*} [CommRing S] [StarRing S] {A 
 
 /-- Witt's theorem in K = U(diag s) ∩ U(n): two frames that are orthonormal and isotropic for
 diag s differ by an element of K. -/
-lemma exists_unitary_mul_eq_of_isotropic {s : n → ℤˣ} {A B : Matrix n p ℂ} (hA : Aᴴ * A = 1)
-    (hB : Bᴴ * B = 1) (hA₀ : Aᴴ * (signMatrix s : Matrix n n ℂ) * A = 0)
+lemma exists_unitary_mul_eq_of_isotropic {A B : Matrix n p ℂ} (hA : Aᴴ * A = 1) (hB : Bᴴ * B = 1)
+    (hA₀ : Aᴴ * (signMatrix s : Matrix n n ℂ) * A = 0)
     (hB₀ : Bᴴ * (signMatrix s : Matrix n n ℂ) * B = 0) :
     ∃ κ ∈ (maxCompactU s : Set (USign s)), (κ : Matrix n n ℂ) * A = B := by
   -- An isotropic subspace is the graph of an isometry between the coordinates of sign 1 and those
