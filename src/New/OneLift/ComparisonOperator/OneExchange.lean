@@ -529,12 +529,11 @@ private lemma twistedTranslate_fullDatum (F : Matrix b a R → K) (A : GL b R) :
 
 section RowStabilizerDatum
 
-open scoped Classical
-
 variable [DecidableEq R] {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} {F : Matrix b a R → K}
   (hF : ∀ A ∈ rowStabilizer φ w e, ∀ y : Matrix b a R, F (A.val * y) = F y)
 include hF
 
+open scoped Classical in
 /-- If `F` is left invariant under `H = rowStabilizer φ w e`, then `twistedTranslate χ A` of
 `rowStabilizerDatum χ φ w e F` at `x = (x′ | x″)` equals `fullDatum χ F x` when `x″` is the matrix
 of an element `Z` in `GL_b(R)` with `A⁻¹ * Z ∈ H`, and `0` otherwise. -/
