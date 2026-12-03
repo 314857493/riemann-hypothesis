@@ -451,10 +451,11 @@ private lemma exists_algHom_dividedPower_succ_eq (E : CrysTest A) [Algebra B E] 
     map_natCast, map_neg] at hk ⊢
   linear_combination hk
 
-/-- In the setting of `New.Variety.koszulExact_pd_line`, there are a shift `S` of the topological
-basis `u a * y n` and endomorphisms `W`, `G` of `E` with `γ ∘ S - S = q v (1 - p W)` and
-`m ∘ (q t κ) - q v = S ∘ G`, where `m : B → E` is the structure map and `κ` is a left inverse
-of `m`. -/
+/-- Let `E` have the topological `B`-basis `u a * y n` (via `j`), where `y n = (t - v) ^ n / n !`
+and `u 0 = 1`. Let `p ^ 3 ∣ q`, and let `γ` scale `v` by `q + 1` and each `u a` (`a ≠ 0`) by
+`η + 1` with `p η ∣ q`. Then there are a left inverse `κ` of the structure map `m : B → E` and
+endomorphisms `S`, `W`, `G` of `E` with `γ ∘ S - S = q v (1 - p W)` and
+`m ∘ (q t κ) - q v = S ∘ G`. -/
 private lemma exists_shift_pd_line (E : CrysTest A) [Algebra B E] [IsScalarTower A B E] [Zero I]
     {b : Basis (I × ℕ) B T} {j : T →ₗ[B] E} (hj : IsCompletionBijective p j) {u : I → E}
     {y : ℕ → E} {v : E.obj} {t : B.obj} {q : A} (hb : ∀ (a : I) (n : ℕ), j (b (a, n)) = u a * y n)
