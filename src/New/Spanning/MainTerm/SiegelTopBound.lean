@@ -840,7 +840,8 @@ open scoped Classical in
 /-- The terms over one point of Siegel's sum. Let the terms `(c i, c' i, S.reduction (n i), γ i)`
 be as in `IsFillingData.sum_mul_norm_sum_cosetAmplitude_sq_le_lastEntryDensity`, let `R` be positive
 semidefinite and let `ρ p` times the head density be `r * √G`. Let `Ψ` be, on the points of
-`lastVectorQuadric`, the real part of `∑ p q, R p q * F.fiberPairing Z (ω p) (ω q)`, and let
+`lastVectorQuadric`, the positive part of the real part of
+`∑ p q, R p q * F.fiberPairing Z (ω p) (ω q)`, where `ω p` is `a p` read at `T`, and let
 `Z.massRatio ≤ μ_H K(M) * (μ K(M) ^ 2 * card Z.Cosets) * D`, as in
 `IsFillingData.exists_scaledSiegelConst_eq_and_massRatio_le`. A term `i` gives the point of Siegel's
 sum made of the class `c i` and the `X₀`-part of `γ i z`. Then `G * (Z.massRatio / D)` times the
@@ -993,7 +994,6 @@ theorem IsFillingData.sum_mul_norm_sum_cosetAmplitude_sq_le_lastEntryDensity
       h_unit : Z.massRatio ≤ F.measureH F.congruenceSubgroup *
         (F.groupMeasure F.congruenceSubgroup ^ 2 * card Z.Cosets) * .ofReal D⟩ :=
     hF.exists_scaledSiegelConst_eq_and_massRatio_le Z
-  -- Over one point, the classes are bounded by the value of `Ψ` there.
   have le_Ψ (k₀ : j) :
       .ofReal G * (Z.massRatio / .ofReal D) * ∑ k with g k = g k₀, .ofReal (y k) ≤
         (Ψ (evalPlaces T ∘ vectorOfLastEntry S.piN t.val (x (g k₀))) : ℝ≥0∞) :=
