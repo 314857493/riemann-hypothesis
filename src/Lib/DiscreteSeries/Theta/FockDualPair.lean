@@ -327,6 +327,27 @@ theorem fockLaplacian_apply_eq_neg_sum_pderiv {a b : R} (hab : ε a ≠ ε b)
     simpa [pairSign, Int.units_ne_iff_eq_neg.1 hab] using ha
   simp [glOp, raiseOp, lowerOp, ha, hb]
 
+omit [Fintype R] in
+/-- For rows `x` and `z` of the same sign, the matrix unit `E x z` of the row action and the
+Laplacian `fockLaplacian a b` satisfy the commutation rule of the matrix units:
+`[E x z, fockLaplacian a b] = δ_za fockLaplacian x b - δ_bx fockLaplacian a z`. -/
+theorem oscRowsUnit_fockLaplacian_commutator {x z : R} (h : ε x = ε z) (a b : R) :
+    T.oscRowsUnit x z * T.fockLaplacian a b - T.fockLaplacian a b * T.oscRowsUnit x z =
+      (if z = a then T.fockLaplacian x b else 0) - if b = x then T.fockLaplacian a z else 0 := by
+  classical
+  -- The scalar part of `E x z` is central.
+  have h_central :
+      T.oscRowsUnit x z * T.fockLaplacian a b - T.fockLaplacian a b * T.oscRowsUnit x z =
+        (∑ c, glOp T.indexSign (T.varEquiv (x, c)) (T.varEquiv (z, c))) * T.fockLaplacian a b -
+          T.fockLaplacian a b * ∑ c, glOp T.indexSign (T.varEquiv (x, c)) (T.varEquiv (z, c)) := by
+    by_cases hxz : x = z <;> simp [oscRowsUnit, h, hxz, add_mul, mul_add, Int.cast_comm]
+  -- The terms satisfy the rule of the matrix units, and only pairs of equal columns contribute.
+  -- For `z = a` the variables `(x, c)` and `(a, c)` have the same sign.
+  rw [h_central, fockLaplacian, Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.sum_comm]
+  simp only [← sum_sub_distrib, glOp_commutator]
+  obtain rfl | hza := eq_or_ne z a <;>
+    simp [ite_and, pairSign, fockLaplacian, eq_comm (a := x), *]
+
 /-- The polarisation `∑ c, X_{a c} * ∂Φ/∂X_{b c}` of the polynomial `Φ`, summed over the columns `c`
 where the variable `(b, c)` has sign `s`. -/
 def polarization (a b : R) (s : ℤˣ) : MvPolynomial ι ℂ :=
@@ -672,16 +693,17 @@ theorem isLaplaceHarmonic_of_isKHighest {ν : R → ℤ} {l : HCParam ε} {P : M
       T.fockLaplacian a b P = 0) :
     T.IsLaplaceHarmonic P := by
   classical
-  -- The compact `E x z` act on the family `T.fockLaplacian a b` as on matrix units, by the
-  -- canonical commutation relations.
+  -- The compact `E x z` act on the family `T.fockLaplacian a b` as on matrix units
+  -- (`oscRowsUnit_fockLaplacian_commutator`).
   have h_comm (x z a b : R) (h : ε x = ε z) :
       T.oscRows.E x z (T.fockLaplacian a b P) = T.fockLaplacian a b (T.oscRows.E x z P) +
         (if z = a then T.fockLaplacian x b P else 0) -
           if b = x then T.fockLaplacian a z P else 0 := by
-    simp +contextual [oscRows_E, oscRowsUnit, fockLaplacian, pairSign, h, glOp, raiseOp_comm,
-      lowerOp_comm, lowerOp_raiseOp, -zsmul_eq_mul, apply_ite (raiseOp ..),
-      apply_ite (lowerOp ..), sum_comm (t := univ), ite_and, sum_add_distrib, DFunLike.ite_apply]
-    abel
+    have h_op := LinearMap.congr_fun (T.oscRowsUnit_fockLaplacian_commutator h a b) P
+    simp only [LinearMap.sub_apply, mul_apply_eq_comp, DFunLike.ite_apply,
+      LinearMap.zero_apply] at h_op
+    rw [oscRows_E]
+    linear_combination h_op
   -- Induction on `l b - l a`.
   suffices h_all : ∀ p : R × R, ε p.1 ≠ ε p.2 → T.fockLaplacian p.1 p.2 P = 0 from
     fun a b ↦ h_all (a, b)
@@ -696,7 +718,7 @@ theorem isLaplaceHarmonic_of_isKHighest {ν : R → ℤ} {l : HCParam ε} {P : M
   refine h_zero a b hab ⟨fun x ↦ ?_, fun x z hxz h_lt ↦ ?_⟩
   · rw [h_comm x x a b rfl, h_weight]
     simp only [map_smul, Pi.add_apply, Pi.sub_apply, single_apply, eq_comm (a := b)]
-    split_ifs <;> simp_all [add_smul, sub_smul]
+    split_ifs <;> subst_vars <;> simp [add_smul, sub_smul] at hab ⊢
   · rw [h_comm x z a b hxz, h_raise x z hxz h_lt, map_zero, zero_add]
     split_ifs <;> grind
 
