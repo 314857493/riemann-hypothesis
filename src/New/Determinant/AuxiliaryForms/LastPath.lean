@@ -994,8 +994,6 @@ lemma IsPathDatum.sum_lastPathPairing_lastPathChain_mem_nsmul
           ((lastPathChain S true D.m (y true)).val (lastPathBlockPoint ϑ g)) ∈
       (∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ false j))) •
         (∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ true j))) • B := by
-  -- The values at `lastPathBlockPoint ϑ g` of the chains in the grid of the `Ỹ` are linear images
-  -- of the tensors of their data.
   obtain ⟨β', hβ'⟩ :
       ∃ β' : TensorChain (D.LastPathFiniteDatum true) D.m →ₗ[ℂ] D.LastPathVector true D.m,
         ∀ S : EdgeTuple ϑ, (lastPathChain S true D.m (y true)).val (lastPathBlockPoint ϑ g) =
