@@ -170,6 +170,33 @@ private lemma homSource_zeroTerm_pairWeil_levi (u : (𝔸 E)ˣ) (g : G E s) (k :
 
 end ZeroTermLevi
 
+/-- Combining the Levi equivariance scalars from the source and target zero terms in
+`lineTerm_pairWeil_levi`: adding a hyperbolic plane leaves `spaceChar` unchanged
+(`spaceChar_add_two_mul`), and when `u = 1` or `d = m` the powers of the character and of the
+idele norm combine into a single factor in `u` and `x = c * u`. -/
+private lemma lineTerm_pairWeil_levi_scalars {d m : ℕ} {u : (𝔸 E)ˣ} (hu : u = 1 ∨ d = m)
+    (a : AutChar E) (c : (𝔸 E)ˣ) :
+    let x : (𝔸 E)ˣ := c * u
+    (((a * upsilonU1).spaceChar (d + 2)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ (d + 2) *
+      (((a.spaceChar m).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ m : ℂ)⁻¹) =
+    √(ideleAbs u) ^ (2 * d + 2) / ((a.spaceChar m).val x * √(ideleAbs x) ^ m) ∧
+    (((a * upsilonU1).spaceChar (m + 2)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ (m + 2) : ℂ)⁻¹ *
+      (((a.spaceChar d).val u : ℂ)⁻¹ * √(ideleAbs u) ^ d) =
+    √(ideleAbs u) ^ (2 * d + 2) / ((a.spaceChar m).val x * √(ideleAbs x) ^ (m + 2)) := by
+  intro x
+  have h_abs (y : (𝔸 E)ˣ) : (√(ideleAbs y) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr
+      ((Real.sqrt_ne_zero ideleAbs_nonneg_and_ne_zero.1).mpr ideleAbs_nonneg_and_ne_zero.2)
+  have h_char (k : ℕ) : (a * upsilonU1).spaceChar (k + 2) = a.spaceChar k := by
+    simpa using a.spaceChar_add_two_mul (k := k) (l := 1)
+  obtain rfl | rfl := hu
+  · simp only [x, h_char, mul_one, map_one, Circle.coe_one, Real.sqrt_one, Complex.ofReal_one,
+      pow_add, inv_one, one_pow, one_mul, one_div]
+    exact ⟨by ring, by field_simp [Circle.coe_ne_zero, h_abs]⟩
+  · simp only [x, h_char, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul,
+      Complex.ofReal_mul, pow_add, pow_mul', mul_pow]
+    exact ⟨by field_simp [Circle.coe_ne_zero, h_abs], by field_simp [Circle.coe_ne_zero, h_abs]⟩
+
 /-- Equivariance of `lineTerm` under Levi elements. `lineTerm A X β ξ` is the term at the adele `ξ`
 from data on `Hom(W', V')` to data on `Hom(W, V)`, in one of two models chosen by `β`. Let the idele
 `u` act on the line of `A` in `W'` and `c⁻¹` on that of `X` in `V'`, and assume that `u = 1` or that
@@ -202,42 +229,20 @@ lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (
         (((b'.spaceChar (card m)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card m) •
           pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) :=
     homSource_zeroTerm_pairWeil_levi A T b b' u g k φ
-  -- The scalars given by the two laws agree with the stated one: adding a hyperbolic plane leaves
-  -- `spaceChar` unchanged (`spaceChar_add_two_mul`), and if `u = 1` or the ranks are equal, the
-  -- powers of the character and of the norm at `u` match by field arithmetic.
-  obtain ⟨h_scalar_k, h_scalar_l⟩ :
-      (((a * upsilonU1).spaceChar (card r')).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card r' *
-        (((a.spaceChar (card n)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card n : ℂ)⁻¹) =
-      √(ideleAbs u) ^ (2 * card r + 2) / ((a.spaceChar (card n)).val x * √(ideleAbs x) ^ card n) ∧
-      (((a * upsilonU1).spaceChar (card n')).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card n' : ℂ)⁻¹ *
-        (((a.spaceChar (card r)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card r) =
-      √(ideleAbs u) ^ (2 * card r + 2) /
-        ((a.spaceChar (card n)).val x * √(ideleAbs x) ^ (card n + 2)) := by
-    have h_abs (y : (𝔸 E)ˣ) : (√(ideleAbs y) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.mpr
-        ((Real.sqrt_ne_zero ideleAbs_nonneg_and_ne_zero.1).mpr ideleAbs_nonneg_and_ne_zero.2)
-    have h_char (k : ℕ) : (a * upsilonU1).spaceChar (k + 2) = a.spaceChar k := by
-      simpa using a.spaceChar_add_two_mul (k := k) (l := 1)
-    obtain hu | hu := hu
-    · simp only [x, X.card_eq, A.card_eq, h_char, hu, card_unique, mul_one, map_one,
-        Circle.coe_one, Real.sqrt_one, Complex.ofReal_one, pow_add, inv_one, one_pow, one_mul,
-        one_div]
-      exact ⟨by ring, by field_simp [Circle.coe_ne_zero, h_abs]⟩
-    · simp only [x, X.card_eq, A.card_eq, h_char, hu, card_unique, mul_one, map_mul,
-        Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, pow_add,
-        pow_mul', mul_pow]
-      exact ⟨by field_simp [Circle.coe_ne_zero, h_abs], by field_simp [Circle.coe_ne_zero, h_abs]⟩
+  obtain ⟨h_scalar_k, h_scalar_l⟩ := lineTerm_pairWeil_levi_scalars hu a c
+  have hr' : card r' = card r + 2 := by simpa using X.card_eq
+  have hn' : card n' = card n + 2 := by simpa using A.card_eq
   -- In each model move `ϱ` across `pairWeil`, which rescales `ξ`, then apply the two laws.
   cases β
   · simp only [lineTerm, Bool.false_eq_true, ↓reduceIte, smul_mul, ContinuousLinearMap.comp_apply,
     rho_pairWeil, vecToMatrix_matrixToVec, Matrix.mul_smul, Matrix.mul_assoc,
     lineLevi_inv_mul_lAdelic_mul_levi, _root_.mul_inv_rev, Units.val_mul, star_mul', smul_smul,
-    h_target, map_smul, h_source, h_scalar_l, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero,
-    Real.sqrt_mul, Complex.ofReal_mul, x]
+    h_target, map_smul, h_source, hn', h_scalar_l, map_mul, Circle.coe_mul,
+    ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, x]
   · simp only [lineTerm, ↓reduceIte, homSlice, smul_mul, ContinuousLinearMap.comp_apply,
     rho_pairWeil, vecToMatrix_matrixToVec, Matrix.mul_smul, Matrix.mul_assoc,
     lineLevi_inv_mul_kAdelic_mul_levi, Units.val_mul, smul_smul, h_source, map_smul, h_target,
-    h_scalar_k, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul,
+    hr', h_scalar_k, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul,
     Complex.ofReal_mul, add_zero, x]
 
 /-- The index set of the isotropic frames that split `W'.hom V'` over `W.hom V`. The right summand
