@@ -119,6 +119,24 @@ instance : 𝔰.besselGraphMeasure.IsHaarMeasure := by
   exact TauCeti.isHaarMeasure_map_semidirectGraphHomeomorph 𝔰.toBesselH_mem_normalizer_besselU
     (by fun_prop) 𝔰.besselHaar volume
 
+namespace Shape
+
+/-- The measure `du dh` on `R` is finite on compact sets. -/
+instance besselGraphMeasure_finiteOnCompacts :
+    IsFiniteMeasureOnCompacts 𝔰.besselGraphMeasure :=
+  inferInstance
+
+/-- The measure `du dh` on `R` (`besselGraphMeasure`) is s-finite. -/
+instance besselGraphMeasure_sFinite : SFinite 𝔰.besselGraphMeasure :=
+  inferInstance
+
+/-- The measure `du dh` on `R` (`besselGraphMeasure`) is invariant under left multiplication. -/
+instance besselGraphMeasure_isMulLeftInvariant :
+    𝔰.besselGraphMeasure.IsMulLeftInvariant :=
+  inferInstance
+
+end Shape
+
 namespace DiscreteSeries
 
 variable {𝔰}
