@@ -677,8 +677,7 @@ abbrev quotient : DiscreteModule R Γ :=
 
 /-- For a `Γ`-stable submodule `W` of `A`, the inclusion and the quotient map form a short exact
 sequence `0 → W → A → A ⧸ W → 0` of discrete `Γ`-modules. -/
-lemma isShortExact_submodule (W : Submodule R A.V)
-    (hW_stable : ∀ g : Γ, W ≤ Submodule.comap (A.ρ g) W) :
+lemma isShortExact_submodule (hW_stable : ∀ g : Γ, W ≤ Submodule.comap (A.ρ g) W) :
     (A.submodule W hW_stable).IsShortExact (P := A.quotient W hW_stable)
       ⟨W.subtype, fun _ : Γ ↦ rfl⟩ ⟨W.mkQ, fun _ : Γ ↦ rfl⟩ :=
   ⟨W.injective_subtype, LinearMap.exact_subtype_mkQ W, W.mkQ_surjective⟩

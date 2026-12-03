@@ -87,7 +87,7 @@ noncomputable def partnerTerm (p j : ℕ) (ev : Finset D.Φ) (τ : D.Φ) (e : �
         p ^ e
   else 0
 
-variable {p : ℕ} [q : Fact p.Prime]
+variable {p : ℕ}
 
 /-- The terms `partnerTerm p j S τ e = (L τ / p ^ e - L τ' - c τ')₊ + (l τ / p ^ e - l τ')₊ - c
 τ / p ^ e`, where `τ' = (-p ^ e) τ`, `L = longRow S`, `c = lowColumns j` and `l = lowBoxes j` (zero
@@ -104,6 +104,21 @@ lemma summable_partnerTerm (j : ℕ) (S : Finset D.Φ) (τ : D.Φ) :
   · unfold longRow
     apply h_abs <;> positivity
   · simp
+
+open scoped Classical in
+/-- At a place `τ`, the series of `a / p ^ e` over the collisions `e` outside `S`
+(`New.Data.IsCollision`) is summable: its terms are among those of `∑_{e ∈ I_p} a / p ^ e`, where
+`I_p = positivePartnerExponents P.d p`. -/
+lemma summable_isCollision (S : Finset D.Φ) (τ : D.Φ) :
+    Summable fun e : ℕ ↦ if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0 := by
+  refine (hasSum_div_pow_positivePartnerExponents P.d p D.a).summable.of_nonneg_of_le
+    (fun e ↦ by positivity) fun e ↦ ?_
+  by_cases h_collision : D.IsCollision p S τ e
+  · rw [ite_eq_left h_collision, ite_eq_left h_collision.1]
+  · rw [ite_eq_right h_collision]
+    positivity
+
+variable [q : Fact p.Prime]
 
 /-- After removing the long rows at the places of `S`, the number of columns of height one at `τ`
 below `n_{j+1}` is `longRow S τ`. -/
@@ -407,18 +422,6 @@ lemma gammaPrime_mul_lowColumns_le (hj : j < D.m) (τ : D.Φ) :
         exact div_le_div_of_nonneg_right D.le_of_hasLogBound p.cast_nonneg
 
 open scoped Classical
-
-/-- At a place `τ`, the series of `a / p ^ e` over the collisions `e` outside `S`
-(`New.Data.IsCollision`) is summable: its terms are among those of `∑_{e ∈ I_p} a / p ^ e`, where
-`I_p = positivePartnerExponents P.d p`. -/
-lemma summable_isCollision (S : Finset D.Φ) (τ : D.Φ) :
-    Summable fun e : ℕ ↦ if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0 := by
-  refine (hasSum_div_pow_positivePartnerExponents P.d p D.a).summable.of_nonneg_of_le
-    (fun e ↦ by positivity) fun e ↦ ?_
-  by_cases h_collision : D.IsCollision p S τ e
-  · rw [ite_eq_left h_collision, ite_eq_left h_collision.1]
-  · rw [ite_eq_right h_collision]
-    positivity
 
 section SmallNonsplit
 

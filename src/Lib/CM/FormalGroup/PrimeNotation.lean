@@ -258,13 +258,13 @@ lemma one_sub_chiK_pow_div_two (d p e : ℕ) [Fact d.Prime] [Fact p.Prime] :
     · simp [hd, h_inert, he.neg_one_pow, Nat.not_odd_iff_even.2 he]
     · simp [hd, h_inert, he.neg_one_pow, he, he.pos]
 
-/-- For primes `d` and `p`, the number `γ_p = gammaPrime d p` (defined as
+/-- For a prime `d` and a natural number `p`, the number `γ_p = gammaPrime d p` (defined as
 `1 / (p - 1) - varpiValuation d p`) equals the sum of `v(π_p) p⁻ᵉ` over
 `e ∈ I_p = positivePartnerExponents d p`. Here `v(π_p) = piPrimeValuation d p` is `1/2` if `p = d`
 and `1` otherwise. `I_p` consists of the positive odd numbers if `chiK d p = -1`, of all positive
-numbers if `p = d`, and is empty otherwise (for `d ≡ 7 mod 8`: `p` inert, ramified, split in
-`ℚ(√-d)`). -/
-lemma hasSum_gammaPrime (d p : ℕ) [Fact d.Prime] [Fact p.Prime] :
+numbers if `p = d`, and is empty otherwise (for prime `p` and `d ≡ 7 mod 8`: `p` inert, ramified,
+split in `ℚ(√-d)`). -/
+lemma hasSum_gammaPrime (d p : ℕ) [Fact d.Prime] :
     HasSum
       (fun e : ℕ ↦ if e ∈ positivePartnerExponents d p then piPrimeValuation d p / p ^ e else 0)
       (gammaPrime d p) := by
@@ -284,10 +284,10 @@ lemma hasSum_gammaPrime (d p : ℕ) [Fact d.Prime] [Fact p.Prime] :
   rw [h_partners, h_gamma, TauCeti.ComplexMultiplication.piPrimeValuation_def] at h_sum
   exact h_sum.congr_fun fun e ↦ by simp [Set.indicator, piPrimeValuation]
 
-/-- For primes `d` and `p` and a real number `c`, the sum of `c p⁻ᵉ` over
+/-- For a prime `d`, a natural number `p` and a real number `c`, the sum of `c p⁻ᵉ` over
 `e ∈ I_p = positivePartnerExponents d p` is `c γ_p / v(π_p)`, where `γ_p = gammaPrime d p` and
 `v(π_p) = piPrimeValuation d p`. -/
-lemma hasSum_div_pow_positivePartnerExponents (d p : ℕ) [Fact d.Prime] [Fact p.Prime] (c : ℝ) :
+lemma hasSum_div_pow_positivePartnerExponents (d p : ℕ) [Fact d.Prime] (c : ℝ) :
     HasSum (fun e : ℕ ↦ if e ∈ positivePartnerExponents d p then (c / p ^ e : ℝ) else 0)
       (c * gammaPrime d p / piPrimeValuation d p) := by
   exact (((hasSum_gammaPrime d p).mul_left c).div_const (piPrimeValuation d p)).congr_fun

@@ -450,8 +450,7 @@ def U.sum {J' : Matrix n n R} {J'' : Matrix (m ⊕ n) (m ⊕ n) R} (h : fromBloc
 /-- The block embedding a ↦ diag(a, 1) of U(diag ε) into the unitary group of the concatenated
 signs (ε, η). -/
 @[simps! apply_coe_val]
-noncomputable def U.inl {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
-    (ε : n → ℤˣ) (η : m → ℤˣ) :
+noncomputable def U.inl (ε : n → ℤˣ) (η : m → ℤˣ) :
     U (signMatrix ε) →* U (signMatrix (Sum.elim ε η)) :=
   (sum (signMatrix_sum ε η)).comp (MonoidHom.inl (U (signMatrix ε)) (U (signMatrix η)))
 
