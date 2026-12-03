@@ -210,8 +210,7 @@ theorem inner_poincareAt (φ : D.SourceForm) (y : D.principalForms (D.spaceY 0))
 /-- Let `z` be a form on `G₀`, right invariant under `J`, whose archimedean type is conjugate to
 that of the values of `𝒫 = D.poincareAt g t`. Then `[J_M : J ∩ J_M] ∫_{[G₀]} z · 𝒫 φ` is the sum
 over representatives `γ` of `J_M / (J ∩ J_M)` of `∫_{[R₀]} 𝒲_φ (r) z (r g γ) dr`. -/
-theorem integral_mul_poincareAt (g : GInf D.E (D.signsY 0))
-    (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.SourceForm)
+theorem integral_mul_poincareAt (φ : D.SourceForm)
     {J : Subgroup (Gf D.E (D.Y 0))}
     [Fintype (D.chosenLevel ⧸ J.subgroupOf D.chosenLevel)]
     (z : (D.spaceY 0).Form (star (typeKernel (D.paramY 0) (D.signsY 0))))
