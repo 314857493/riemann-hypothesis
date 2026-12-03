@@ -360,41 +360,13 @@ theorem IntegralPlace.exists_unit_leadingCoord_iff_mem_integers {n κ : Type} [F
     ∃ c : Aˣ, ∀ t : A,
       (∃ v : κ → A, X *ᵥ v ∈ intVectors P.integers n ∧ (∀ l : κ, wt i < wt l → v l = 0) ∧ v i = t) ↔
         c⁻¹.val * t ∈ P.integers := by
-  -- The lattice of the `v` with `X *ᵥ v` integral has a triangular basis `b`, and the diagonal
-  -- entry `b i i` is the unit sought.
-  obtain ⟨b, hb_tri, hXb, L, hL, hLXb⟩ : ∃ b : GL κ A, b.val.BlockTriangular wt ∧
-      IsIntMatrix integers (X * b.val) ∧ ∃ L : Matrix κ n A,
-        IsIntMatrix integers L ∧ L * (X * b.val) = 1 :=
-    isValuationPair.exists_isPrimitiveMatrix_mul hX wt
-  have h_col (l : κ) (hl : wt i < wt l) : b.val l i = 0 := hb_tri hl
-  -- On vectors that vanish at the larger weights the row `i` of `b⁻¹` sees only the entry `i`.
-  have h_row (v : κ → A) (hv : ∀ l : κ, wt i < wt l → v l = 0) :
-      (b⁻¹.val *ᵥ v) i = b⁻¹.val i i * v i := by
-    have h_inv_tri : b⁻¹.val.BlockTriangular wt := by
-      simpa using blockTriangular_inv_of_blockTriangular hb_tri
-    refine sum_eq_single i (fun l _ hl ↦ ?_) (by simp)
-    obtain h_lt | h_gt : wt l < wt i ∨ wt i < wt l := Nat.lt_or_gt_of_ne (mt (hi l) hl)
-    · exact mul_eq_zero_of_left (h_inv_tri h_lt) _
-    · exact mul_eq_zero_of_right _ (hv l h_gt)
-  have h_unit : b.val i i * b⁻¹.val i i = 1 := by
-    have h_one : (b⁻¹.val * b.val) i i = b⁻¹.val i i * b.val i i := h_row (b.val.col i) h_col
-    rw [mul_comm, ← h_one, Units.inv_mul, one_apply_eq]
-  let c : Aˣ := .mkOfMulEqOne (b.val i i) (b⁻¹.val i i) h_unit
-  refine ⟨c, fun t ↦ ⟨?_, fun ht ↦ ?_⟩⟩
-  · -- For `v` in the lattice `b⁻¹ *ᵥ v = L *ᵥ X *ᵥ v` is integral.
-    rintro ⟨v, hv_int, hv, rfl⟩
-    have h_inv : b⁻¹.val = L * X := by
-      rw [coe_units_inv, inv_eq_left_inv ((L.mul_assoc X b.val).trans hLXb)]
-    change b⁻¹.val i i * v i ∈ integers
-    rw [← h_row v hv, h_inv, ← mulVec_mulVec]
-    exact hL.mulVec hv_int i
-  · -- Conversely, `t` is the coordinate of the multiple `c⁻¹ * t` of the column `i` of `b`.
-    refine ⟨(c⁻¹.val * t) • b.val.col i, fun k ↦ ?_, fun l hl ↦ by simp [h_col l hl], ?_⟩
-    · rw [mulVec_smul]
-      change c⁻¹.val * t * (X * b.val) k i ∈ integers
-      exact mul_mem ht (hXb k i)
-    · change c⁻¹.val * t * c.val = t
-      rw [mul_right_comm, Units.inv_mul, one_mul]
+  obtain ⟨b, hb, hprim⟩ := isValuationPair.exists_isPrimitiveMatrix_mul hX wt
+  obtain ⟨c, -, hc⟩ := exists_unit_leadingCoord_colLattice (R := P.integers) hb i hi
+  -- Hermite reduction identifies the vectors sent to integral vectors with the column lattice of b.
+  refine ⟨c, fun t ↦ ?_⟩
+  change (∃ v ∈ preimageLattice P.integers X, _ ∧ v i = t) ↔ _
+  rw [hprim.preimageLattice_eq_colLattice]
+  exact hc t
 
 namespace IntegralPlace.IsLargeLatticeData
 

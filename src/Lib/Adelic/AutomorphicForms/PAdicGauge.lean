@@ -81,7 +81,7 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 
 /-- The extension to the finite adeles of an embedding `σ : E →+* ℂ_[p]` maps a unitary point that
 is integral above `p` to an integral matrix with integral inverse. -/
-lemma adeleExtension_mem_intGL (σ : E →+* ℂ_[p]) {k : Gf E n} (hk : k ∈ integralAbove n p) :
+lemma adeleExtension_mem_intGL (σ : E →+* ℂ_[p]) (hk : k ∈ integralAbove n p) :
     GeneralLinearGroup.map (adeleExtension σ) k.val ∈ intGL n valuation.integer := by
   -- The place induced by `σ` lies above `p`, so the component of `k` there is an integral `k'`.
   obtain ⟨k', hk'⟩ : k.atPlace (placeOfEmb σ) ∈ intGL n (LocInt (placeOfEmb σ)).toSubring :=
@@ -696,6 +696,11 @@ variable (φ φ' : S.LevelForm H χ κ e) (σ : ℂ ≃+* ℂ) {l : ℕ} [Fact l
 def normSqAt : ℝ :=
   classSum stdRatPoints (levelOf S.placeAt H) fun g : Gf E n ↦ weylNormSq (σ ∘ φ g)
 
+/-- The squared norm of a level form at any automorphism of `ℂ` is nonnegative. -/
+lemma normSqAt_nonneg : 0 ≤ φ.normSqAt σ := by
+  rw [normSqAt, classSum]
+  exact finsum_nonneg fun _ ↦ smul_nonneg (by positivity) (weylNormSq_nonneg _)
+
 /-- Multiplying a level form by `c` scales its squared norm at `σ` by `‖σ c‖ ^ 2`. -/
 lemma normSqAt_smul (c : ℂ) (φ : S.LevelForm H χ κ e) (σ : ℂ ≃+* ℂ) :
     (c • φ).normSqAt σ = ‖σ c‖ ^ 2 * φ.normSqAt σ := by
@@ -711,6 +716,15 @@ lemma norm_map_inner_le :
       √(φ.normSqAt σ) * √(φ'.normSqAt ((starRingAut.trans σ).trans starRingAut)) := by
   rw [inner_eq_stdClassSum, mul_comm]
   exact norm_map_stdClassSum_gramForm_le (levelOf S.placeAt H) σ φ' φ
+
+/-- The squared norm of a nonzero level form is positive at every automorphism of `ℂ`. -/
+lemma normSqAt_pos {φ : S.LevelForm H χ κ e} (hφ : φ ≠ 0) (σ : ℂ ≃+* ℂ) :
+    0 < φ.normSqAt σ := by
+  have h_inner : 0 < ‖σ (inner ℂ φ φ)‖ :=
+    norm_pos_iff.2 ((map_ne_zero σ).2 (inner_self_ne_zero.2 hφ))
+  -- Cauchy–Schwarz bounds this positive quantity by a product of two square roots.
+  exact Real.sqrt_pos.1
+    (pos_of_mul_pos_left (h_inner.trans_le (norm_map_inner_le φ φ σ)) (Real.sqrt_nonneg _))
 
 /-- Let `ρ` be the representation `New.weylRep κ e` and `G` the Gram matrix of weight `κ`. Then
 `G ρ(a) = ρ(aᵀ)ᵀ G`: the matrices of `a` and of its transpose are adjoint for `G`. -/

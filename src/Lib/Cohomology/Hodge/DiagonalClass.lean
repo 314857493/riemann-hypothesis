@@ -81,7 +81,7 @@ lemma EtaleChart.subsingleton_hodgeH_offDiagonal (c : EtaleChart (d + d) (X ⊗ 
   obtain ⟨μ, -, hμ⟩ := c.exists_section_isCohomEquiv
   -- `h_univ`: pull-back along `μ` and restriction to where some difference is a unit is a bijection
   -- on cohomology
-  obtain ⟨h_le, h_univ⟩ := hμ h_cut.preimage_fieldLocus_not
+  obtain ⟨_, h_univ⟩ := hμ h_cut.preimage_fieldLocus_not
   have h_vanish : Subsingleton (H (relFreeAb (someUnitLocus (c := ⟨c.coordRing, Fin (d + d)⟩)
       (c.coordinate ∘ Fin.castAdd d - c.coordinate ∘ Fin.natAdd d))) hodgeCoeff m) :=
     hodge_vanishing_along_diagonal c.etale hm
@@ -274,7 +274,7 @@ lemma exists_isLocalSymbol_of_charts_near_diagonal [IsSeparatedFunctor X] {r : �
   obtain ⟨δ, hδ⟩ := exists_glued_hodgeH_of_isLocalSymbol V h_near ξ hξ
   -- `δ` restricts to `ξ i` on `V i`, so it has the local description of `ξ i` there
   refine ⟨δ, fun i ↦ ⟨h_cut i, le_rfl, ?_⟩⟩
-  obtain ⟨h_cut_i, h_le, h_symb⟩ := hξ i
+  obtain ⟨_, _, h_symb⟩ := hξ i
   rwa [← hδ, ← δ.map_comp _ (relFreeAb.map _ le_rfl), relFreeAb.map_comp_map] at h_symb
 
 /-- The class of the diagonal. If `X` has an atlas of dimension `d`, there is a Hodge class `δ` of

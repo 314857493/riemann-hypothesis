@@ -1022,7 +1022,7 @@ the Hecke polynomial operator and are orthogonal to the lifts. -/
 theorem isOrthogonalToFalseLifts_glue_periodLift (y : D.goodForms (D.spaceW j)) :
     IsOrthogonalToFalseLifts (D.descentPair ϑ j) D.e₀ (D.goodLift ϑ j).rangeᗮ
       (glue j ϑ (periodLift j y)) := by
-  intro w hw hS φ hφ
+  intro w _ _ φ hφ
   -- `⟨φ, glue Θ° y⟩ = ⟨glue* φ, Θ° y⟩` is an integral against the products of the period of `φ`
   -- with the kernels `θ° (g, ·)`, and these vanish.
   rw [← adjoint_inner_left, inner_periodLift]

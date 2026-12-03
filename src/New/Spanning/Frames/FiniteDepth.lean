@@ -127,7 +127,7 @@ theorem exists_stableProducts_eq_unit_mul_integers (a : Fin 𝔰.ϱ) (x y : T.G)
     exists_unit_leadingCoord_iff_mem_integers hX wt (.inl (eStar a)) h_alone
   refine ⟨c, Set.ext fun t ↦ Iff.trans ?_ (hc t)⟩
   constructor
-  · rintro ⟨w, ⟨h_orth, w', h_congr, hw⟩, rfl⟩
+  · rintro ⟨w, ⟨h_orth, w', h_congr, _⟩, rfl⟩
     have h_add : w + (w' - w) = w' := add_sub_cancel w w'
     refine ⟨w ⊕ᵥ (w' - w), (h_close w (w' - w)).2 ?_, (h_zero w (w' - w)).2 ⟨h_orth, ?_⟩, rfl⟩
     · rwa [h_add]
@@ -165,7 +165,7 @@ theorem exists_unit_mem_stableProducts (a : Fin 𝔰.ϱ) {z : T.G} (y : T.G)
       volume (F.stableProducts a x y) ≤ P.modulus c := by
   obtain ⟨c, hc⟩ : ∃ c : Aˣ, F.stableProducts a x y = {t : A | c⁻¹.val * t ∈ integers} :=
     exists_stableProducts_eq_unit_mul_integers a x y
-  obtain ⟨u, hu, v, hv, hux, -⟩ : ∃ u ∈ besselU, ∃ v ∈ besselU,
+  obtain ⟨u, hu, v, _, hux, -⟩ : ∃ u ∈ besselU, ∃ v ∈ besselU,
       u * x ∈ unitaryLevel integers 1 T.splitGram ∧ (u * x)⁻¹ * (v * z) ∈ F.congruenceSubgroup :=
     exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_inner
   have h_near : F.IsNear (a + 1) x := ⟨u, mem_partialUnitriangularGroup_of_mem_besselU hu,

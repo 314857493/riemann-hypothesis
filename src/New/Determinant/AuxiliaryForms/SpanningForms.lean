@@ -210,6 +210,13 @@ lemma norm_mul_det_flipScalar_zpow_le_one {ϑ : D.MFoldTwist} {p : ℕ} [Fact p.
 
 end Denominators
 
+/-- The branching matrix has integer entries, so applying a ring homomorphism to its pairing
+amounts to applying it to the coordinates of both vectors. -/
+private lemma map_lastPathPairing {R : Type*} [Ring R] (f : ℂ →+* R)
+    (v' : D.LastPathVector false D.m) (v : D.LastPathVector true D.m) :
+    f (D.lastPathPairing v' v) = (f ∘ v') ⬝ᵥ D.lastPathBranching.map (↑) *ᵥ (f ∘ v) := by
+  simp [lastPathPairing, dotProduct, mulVec]
+
 /-- The pairing `lastPathPairing v' v = v' ⬝ᵥ lastPathBranching *ᵥ v` of the two halves at the
 middle of the last path, given by an integer branching matrix, is cleared by one natural number
 `N ≠ 0` with `log N ≤ x ^ 98 * b ^ 2`. For every twist `ϑ` and every prime `p` prime to the norm
@@ -260,11 +267,9 @@ lemma exists_norm_mul_lastPathPairing_le_one : ∃ N ≠ (0 : ℕ),
     NormedField.valuation.integer.sum_mem fun i _ ↦
       mul_mem (hw' i) (sum_mem fun k _ ↦ mul_mem (by simp) (hw k))
   have h_char : w' ⬝ᵥ D.lastPathBranching.map (↑) *ᵥ w = (∏ τ, χ τ : ℂ_[p]ˣ) * ιₚ
-    (D.lastPathPairing v' v) :=
-    (h_equiv _ _ f g⁻¹ u' _ _).trans <| by
-      congr 1
-      simp only [LinearMap.compl₂_apply, Matrix.mulVecLin_apply, dotProductBilin_apply_apply,
-        dotProduct, mulVec, map_sum, map_mul, map_intCast, Matrix.map_apply, Function.comp_apply]
+    (D.lastPathPairing v' v) := by
+    simpa only [D.map_lastPathPairing ιₚ] using
+      h_equiv _ _ f g⁻¹ u' (ιₚ ∘ v') (ιₚ ∘ v)
   calc _ = (∏ τ, ‖N τ * (χ τ)⁻¹.val‖) * ‖w' ⬝ᵥ D.lastPathBranching.map (↑) *ᵥ w‖ := by
         rw [h_char, ← norm_prod, ← norm_mul, ← mul_assoc, Units.coe_prod, ← prod_mul_distrib]
         simp only [mul_assoc, Units.inv_mul, mul_one, map_mul, map_natCast, map_prod,
@@ -384,10 +389,8 @@ private lemma norm_map_lastPathPairing_le (σ : ℂ ≃+* ℂ)
     ‖σ (D.lastPathPairing v' v)‖ ≤
       (((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3 : ℕ) *
         √(weylNormSq (σ ∘ v')) * √(weylNormSq (σ ∘ v)) :=
-  calc _ = ‖(σ ∘ v') ⬝ᵥ D.lastPathBranching.map (↑) *ᵥ (σ ∘ v)‖ := by
-        simp only [LinearMap.compl₂_apply, Matrix.mulVecLin_apply, dotProductBilin_apply_apply,
-          dotProduct, mulVec, map_sum, map_mul, map_intCast, Matrix.map_apply,
-          Function.comp_apply]
+  calc _ = ‖(σ ∘ v') ⬝ᵥ D.lastPathBranching.map (↑) *ᵥ (σ ∘ v)‖ :=
+        congrArg norm (D.map_lastPathPairing σ.toRingHom v' v)
     _ ≤ _ := D.norm_dotProduct_lastPathBranching_mulVec_le
       (boxes_lastPathColumns_le_natB_mul true le_rfl) _ _
 
@@ -599,7 +602,7 @@ lemma mem_embValRing_of_dualPairing_eq_dualHook_mul {p : ℕ} [Fact p.Prime] [Pa
   obtain ⟨C, hC⟩ : ∃ C : Matrix _ _ ℤ, ∀ v : WeylIndex (D.Y D.m) D.columnsY → ℂ,
       C.map (↑) *ᵥ D.dualPairing.map (↑) *ᵥ v = (D.dualHook : ℂ) • v :=
     D.isDualPairing_dualPairing.exists_mul_eq_hookNumber
-  obtain ⟨a, ha, h_pair⟩ := hζ (C i)
+  obtain ⟨a, _, h_pair⟩ := hζ (C i)
   have h_coord : (D.dualHook : ℂ) * ζ i = D.dualHook * a := (congrFun (hC ζ) i).symm.trans h_pair
   rwa [mul_left_cancel₀ (by simp) h_coord]
 
@@ -822,7 +825,7 @@ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → �
             exp (2 * D.x ^ 201 * D.b ^ 2) * B := by
   obtain ⟨c, hc, Ψ, hΨ, β, r, hr_onto, h_period⟩ :=
     D.exists_dualPairing_eq_mul_lastPathPeriod
-  obtain ⟨N, hN_ne, hN_le, h_integral⟩ := D.exists_mul_lastPathPeriod_mem_embValRing
+  obtain ⟨N, hN_ne, _, h_integral⟩ := D.exists_mul_lastPathPeriod_mem_embValRing
   -- If `β = 0` all pairings vanish and `s = 1`, `ε = 0` will do; otherwise `s` turns `β` into the
   -- hook number times `N`.
   let s : ℂ := if β = 0 then 1 else D.dualHook * N / β

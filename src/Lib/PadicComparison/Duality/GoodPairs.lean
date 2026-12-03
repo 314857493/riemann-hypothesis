@@ -254,7 +254,7 @@ in particular it is everything Zariski-locally. -/
 lemma isZariskiLocallyTop_sameClassLocus_of_injective (u : E ⟶ Y) (U : Subfunctor Y)
     (hu : ∀ c : TestOver A, Function.Injective (u.app c)) :
     IsZariskiLocallyTop (ringOf (𝟭 (TestOver A))) (sameClassLocus u U) := by
-  rintro c ⟨⟨a, b⟩, h_image⟩ m hm
+  rintro c ⟨⟨a, b⟩, h_image⟩ m _
   obtain rfl : a = b := hu c h_image
   exact ⟨1, m.one_notMem, fun B f _ ↦ rfl⟩
 

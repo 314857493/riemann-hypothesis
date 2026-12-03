@@ -5,6 +5,7 @@ public import New.Derivatives.FormalGroup.ThetaProducts
 import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.Algebra.SeriesCongruences
 import TauCeti.NumberTheory.Padics.Factorial
+import TauCeti.RingTheory.MvPolynomial.Evaluation.Valuation
 
 /-!
 # Divisibility of the jets of a series with the normal form along products of minors
@@ -729,34 +730,13 @@ lemma exists_norm_le_norm_sum_mul_eval {ι σ : Type} [Fintype ι]
       fun t : ι ↦ (b t).map (IsLocalRing.residue (valRingCp p)))
     (α : ι → ℂ_[p]) (t₁ : ι) :
     ∃ y : σ → valRingCp p, ‖α t₁‖ ≤ ‖∑ t : ι, α t * (eval y (b t) : valRingCp p)‖ := by
-  have : Nonempty ι := ⟨t₁⟩
-  obtain ⟨t₀, h_max⟩ := Finite.exists_max fun t ↦ ‖α t‖
-  by_cases h_zero : α t₀ = 0
-  · exact ⟨0, (h_max t₁).trans (by simp [h_zero])⟩
-  -- Divide by `α t₀` and reduce: the polynomial is not zero, so it has a non-zero value over the
-  -- residue field, which is algebraically closed and hence infinite.
-  let β (t : ι) : valRingCp p :=
-    ⟨α t / α t₀, (norm_div _ _).trans_le (div_le_one_of_le₀ (h_max t) (norm_nonneg _))⟩
-  have hβ : β t₀ = 1 := Subtype.ext (div_self h_zero)
-  have h_ne : (∑ t, β t • b t).map (IsLocalRing.residue (valRingCp p)) ≠ 0 := fun h_map ↦ by
-    simpa [hβ] using Fintype.linearIndependent_iff.1 hb
-      (fun t ↦ IsLocalRing.residue (valRingCp p) (β t))
-      (by simpa only [map_sum, smul_eq_C_mul, map_mul, map_C] using h_map) t₀
   have : IsAlgClosed (IsLocalRing.ResidueField (valRingCp p)) :=
     ((Variety.IsAbsIntegrallyClosed.of_isIntegrallyClosedIn ℂ_[p]).of_surjective
       IsLocalRing.residue_surjective).isAlgClosed
-  obtain ⟨x, hx⟩ : ∃ x : σ → IsLocalRing.ResidueField (valRingCp p),
-      eval x ((∑ t, β t • b t).map (IsLocalRing.residue (valRingCp p))) ≠ 0 := by
-    contrapose! h_ne
-    exact MvPolynomial.funext fun x ↦ by rw [h_ne x, map_zero]
-  obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective.comp_left x
-  have h_unit : IsUnit (eval y (∑ t, β t • b t)) := by
-    rwa [← IsLocalRing.residue_ne_zero_iff_isUnit, map_eval]
-  have h_eq : ∑ t, α t * (eval y (b t) : valRingCp p) =
-      α t₀ * (eval y (∑ t, β t • b t) : valRingCp p) := by
-    simp [β, mul_sum, smul_eval, ← mul_assoc, mul_div_cancel₀ _ h_zero]
-  refine ⟨y, (h_max t₁).trans_eq ?_⟩
-  rw [h_eq, norm_mul, isUnit_integer_iff_norm_eq_one.1 h_unit, mul_one]
+  -- Taking the auxiliary polynomial to be one leaves only the coefficient bound.
+  let v := NormedField.valuation (K := ℂ_[p])
+  obtain ⟨y, _, hy⟩ := v.exists_isUnit_eval_and_map_sum_mul_eval_eq_sup b hb 1 (by simp) α
+  exact ⟨y, (Finset.le_sup (f := fun t ↦ v (α t)) (mem_univ t₁)).trans_eq hy.symm⟩
 
 omit [DecidableEq n'] in
 /-- Expansion of the product of minors `P_y(z) = minorProd i' y`: the entries of row `i'` of the

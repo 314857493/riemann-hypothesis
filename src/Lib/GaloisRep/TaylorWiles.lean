@@ -636,7 +636,7 @@ lemma mem_formsOfLevel_empty_iff_residueRep_fixed {y : ↥(formsOfLevel Q.place)
     simpa using
       mem_levelSpace.1 (Submodule.mem_inf.1 hy).2 ⟨_, hk_level⟩
   · -- an element `k` of `stdLevel` acts on `y` as its reduction at the auxiliary places does
-    rintro ⟨_, k, hk, rfl⟩
+    rintro ⟨_, k, _, rfl⟩
     have h_red : (D.residueRep Q ((reindexResidueGL Q).symm (reduceFamily Q.place k))).val y =
       D.repOff k y :=
       apply_liftResidue_eq (χ := 1) ⟨_, hy_level⟩ k ((reindexResidueGL Q).right_inv _).symm

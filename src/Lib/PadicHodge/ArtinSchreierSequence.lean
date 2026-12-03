@@ -462,7 +462,7 @@ lemma exists_sub_mk_one_mem_smallPart_of_phi_smul_sub_mem
   rw [phi_smul_oneTmul, oneTmul_sub_oneTmul, oneTmul_mem_smallPart_iff] at hd
   obtain ⟨a, ha, h_dvd⟩ := hd
   -- `x` is a constant `c` modulo `W(𝔪)` and `p ^ m`
-  obtain ⟨c, hc⟩ := exists_const_of_frobenius_sub x ha h_dvd
+  obtain ⟨c, _⟩ := exists_const_of_frobenius_sub x ha h_dvd
   refine ⟨mk _ c, ?_⟩
   rwa [mk_one_mk_eq_oneTmul, oneTmul_sub_oneTmul, oneTmul_mem_smallPart_iff]
 

@@ -198,7 +198,8 @@ lemma scaledSiegelConst_mul_decayConst_le [S.IsAdmissible] :
   have hM : (1 : ℝ) ≤ S.M := mod_cast one_le_two.trans two_le_M
   have hN : (1 : ℝ) ≤ S.N := mod_cast S.N_prime.pos
   obtain ⟨s, hs, hs_sq⟩ : ∃ s : ℝ, 1 ≤ s ∧ NumberField.rootDiscr E = s ^ 2 :=
-    ⟨√(NumberField.rootDiscr E), Real.one_le_sqrt.2 (one_le_rootDiscr E),
+    ⟨√(NumberField.rootDiscr E),
+      Real.one_le_sqrt.2 (TauCeti.NumberField.one_le_rootDiscr E),
       (sq_sqrt (rootDiscr_pos E).le).symm⟩
   obtain ⟨K, hK⟩ : ∃ K : ℕ, 𝔰.k = 𝔰.n ^ 7 + K := exists_add_of_le (by
     grw [← S.pow_le_k, Nat.pow_le_pow_right 𝔰.ϱ.succ_pos (by norm_num : 7 ≤ 9)]

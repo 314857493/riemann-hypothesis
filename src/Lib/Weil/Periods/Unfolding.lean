@@ -152,9 +152,14 @@ noncomputable def classTerm (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) (h : G
 variable (hW : Y.IsEquivariant W)
 include hW
 
+section OddWeight
+
+variable (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+
+include hd
+
 /-- For `W` equivariant and `d` odd, the term of a class is jointly continuous in `(h, r)`. -/
-lemma continuous_classTerm (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
-    (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) :
+lemma continuous_classTerm (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) :
     Continuous ↿(classTerm α Φ W w) := by
   -- The constant term is a continuous linear form of the datum.
   obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix hd
@@ -165,9 +170,8 @@ lemma continuous_classTerm (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
 
 /-- For `W` equivariant and `d` odd, rational pairs permute the terms: the term of `(γ, δ) • w` at
 `(δ h, γ r)` is the term of `w` at `(h, r)`. -/
-lemma classTerm_smul (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) (γ : Y.ratBessel)
-    (δ : V'.ratParabolic d) (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) (h : G E ε')
-    (r : Y.besselGroup) :
+lemma classTerm_smul (γ : Y.ratBessel) (δ : V'.ratParabolic d)
+    (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) (h : G E ε') (r : Y.besselGroup) :
     classTerm α Φ W ((γ, δ) • w) (δ * h) (Subgroup.inclusion inf_le_right γ * r) =
       classTerm α Φ W w h r := by
   -- The constant term may be read at `δ w γ⁻¹`, and translating by `(γ, δ)` substitutes back.
@@ -180,7 +184,7 @@ weights `d` be odd under `Y'.stringReversal`. The sum of the norms of the terms
 `classTerm α Φ W w h r` over any set `S` of classes of rational maps is at most a constant times the
 operator norm of the Weil action of `(1, δ h)`, for every `δ` in `V'.ratParabolic d` (the rational
 points that do not lower `d`), uniformly in `r`. -/
-lemma exists_tsum_enorm_classTerm_le (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) :
+lemma exists_tsum_enorm_classTerm_le :
     ∃ a : NNReal, ∀ (h : G E ε') (δ : V'.ratParabolic d)
       (S : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)) (r : Y.besselGroup),
       ∑' w : S, ‖classTerm α Φ W w.val h r‖ₑ ≤ ‖pairWeil V V' (α ι) (α ι') (1, δ * h)‖ₑ * a := by
@@ -217,22 +221,23 @@ lemma exists_tsum_enorm_classTerm_le (hd : ∀ b : ι', d (Y'.stringReversal b) 
 
 /-- For `W` equivariant and `d` odd, the sum of the norms of the terms has finite integral for
 `Y.besselMeasure`. -/
-lemma lintegral_tsum_enorm_classTerm_lt_top (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
-    (h : G E ε') (S : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)) :
+lemma lintegral_tsum_enorm_classTerm_lt_top (h : G E ε')
+    (S : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)) :
     ∫⁻ r : Y.besselGroup, ∑' w : S, ‖classTerm α Φ W w.val h r‖ₑ ∂Y.besselMeasure < ∞ := by
   obtain ⟨a, ha⟩ := exists_tsum_enorm_classTerm_le Y' α Φ hW hd
   exact IsFiniteMeasure.lintegral_lt_top_of_bounded_to_ennreal Y.besselMeasure ⟨_, ha h 1 S⟩
 
 /-- For `W` equivariant and `d` odd, the terms can be integrated one by one: their integrals add up
 to the integral of the sum. -/
-lemma hasSum_integral_classTerm (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) (h : G E ε')
-    (S : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)) :
+lemma hasSum_integral_classTerm (h : G E ε') (S : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)) :
     HasSum (fun w : S ↦ ∫ r : Y.besselGroup, classTerm α Φ W w.val h r ∂Y.besselMeasure)
       (∫ r : Y.besselGroup, ∑' w : S, classTerm α Φ W w.val h r ∂Y.besselMeasure) := by
   have term_cont (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) : Continuous ↿(classTerm α Φ W w) :=
     continuous_classTerm Y' α Φ hW hd w
   exact hasSum_integral_of_lintegral_tsum_lt_top
     (lintegral_tsum_enorm_classTerm_lt_top Y' α Φ hW hd h S)
+
+end OddWeight
 
 /-- Let `W` be equivariant and `d` odd. If the chosen representative of `w` does not survive
 (`New.Grading.Survives`), left translation by some `u` multiplies the term of `w` by a constant

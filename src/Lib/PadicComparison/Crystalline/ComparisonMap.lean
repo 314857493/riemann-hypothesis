@@ -433,7 +433,7 @@ private lemma isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid.{0} G]
   -- As `W(b)` is `p`-torsion-free, injectivity modulo `p` passes to all powers of `p`.
   have h_map_mul (t : T) : k.hom ((p : T) * t) = (p : wittFunctor.obj b) * k.hom t := by simp
   have h_p_mem : (p : WittVector p b) ∈ nonZeroDivisors (WittVector p b) :=
-    mem_nonZeroDivisors_iff_left.mpr fun x hx ↦
+    mem_nonZeroDivisors_iff_left.mpr fun x _ ↦
       h_ct.regular.right_eq_zero_of_smul (by rwa [nsmul_eq_mul])
   exact .of_dvd_sub_of_pow_dvd _ h_surj fun n t ↦ pow_dvd_of_map h_map_mul h_p_mem h_dvd
 

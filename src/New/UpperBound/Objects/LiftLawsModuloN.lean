@@ -73,6 +73,7 @@ omit [Fact N.Prime] in
 @[simp] lemma residueOverN_apply (y : P → ZMod N) (w : FinPlace E) :
     residueOverN y w = if h : w ∈ P then ((y ⟨w, h⟩).val / N : LocField w) else 0 := rfl
 
+omit [Fact N.Prime] in
 /-- The adele `residueOverN y` is supported on `P`, so the idempotent `idem P` (which is `1` at the
 places of `P` and `0` elsewhere) fixes it. -/
 lemma idem_mul_residueOverN (y : P → ZMod N) : idem P * residueOverN y = residueOverN y := by
@@ -660,7 +661,7 @@ lemma apply_liftFn_indicator_eq_zero (H : LiftLaw π π' L γ) (hφ : φ ∈ ram
     {y : ι → P → ZMod N} {w : P} (hy : ∀ a : ι, y a w = 0) :
     L (liftFn fun T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) ↦ if r T = y then 1 else 0) φ =
       0 := by
-  refine H.apply_liftFn_eq_zero_of_smul_invariant hφ w fun c hc hc_one T ↦ ?_
+  refine H.apply_liftFn_eq_zero_of_smul_invariant hφ w fun c hc _ T ↦ ?_
   have h_fix : c • y = y := funext₂ fun a w' ↦ by
     by_cases w' = w <;> simp [*]
   have h_iff : c • r T = y ↔ r T = y := by rw [← hc.smul_left_cancel (x := r T), h_fix]
@@ -722,6 +723,21 @@ lemma mirrorDatum_eq_unitCorner (H : LiftLaw π π' L γ) (hφ : φ ∈ ramified
   simpa [funext_iff (α := Unit)] using H.apply_liftFn_indicator_eq_zero hφ
     (fun T _ ↦ T (.inr ()) (.inr ())) (fun _ _ ↦ rfl) (y := fun _ : Unit ↦ t) fun _ ↦ hw
 
+open scoped Classical in
+/-- On a ramified vector, group the mirror lift by the values of a row or column of the reduced
+matrix whose last coordinate is the corner entry. Only values with unit last coordinate
+contribute, with coefficient `psiN` of that coordinate. -/
+lemma mirrorDatum_eq_sum_unitFibers (H : LiftLaw π π' L γ) (hφ : φ ∈ ramified π)
+    {ι : Type} [Fintype ι] [DecidableEq ι]
+    (r : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) → ι ⊕ Unit → P → ZMod N)
+    (h_corner : ∀ T, r T (.inr ()) = T (.inr ()) (.inr ())) :
+    L mirrorDatum φ = ∑ y : ι ⊕ Unit → P → ZMod N with IsUnit (y (.inr ())),
+      psiN (y (.inr ())) • L (liftFn fun T ↦ if r T = y then 1 else 0) φ := by
+  rw [H.mirrorDatum_eq_unitCorner hφ]
+  simpa only [h_corner, ite_smul, zero_smul, ← sum_filter] using
+    (liftFn_comp_eq_sum_smul (L := L) (φ := φ) r
+      (fun y ↦ if IsUnit (y (.inr ())) then psiN (y (.inr ())) else 0))
+
 /-- **Mirror data through direct data, on the target.** Let the lift `L Ψ : π → π'` be linear in its
 datum `Ψ` and obey the lift law; in particular integral invertible matrices move freely between the
 datum and the two representations. Let `φ` be ramified: at each place `w` of `P` it is `ψ - x ψ` for
@@ -734,14 +750,11 @@ lemma mirror_eq_upOperator_direct (H : LiftLaw π π' L γ) (hφ : φ ∈ ramifi
   have h_term (y : n' ⊕ Unit → P → ZMod N) (hy : IsUnit (y (.inr ()))) :
       L (lastColDatum y) φ = π'.ρ (inclGL (lastRowColGL y)) (L directDatum φ) := by
     rw [H.inclGL_lastColDatum, lastRowColGL_smul_lastBasisVector hy]
-  have h_sort : L mirrorDatum φ = ∑ y : n' ⊕ Unit → P → ZMod N,
-      (if IsUnit (y (.inr ())) then psiN (y (.inr ())) else 0) • L (lastColDatum y) φ :=
-    (H.mirrorDatum_eq_unitCorner hφ).trans (liftFn_comp_eq_sum_smul (fun T ↦ Tᵀ (.inr ()))
-      fun y ↦ if IsUnit (y (.inr ())) then psiN (y (.inr ())) else 0)
-  rw [h_sort, upOperator, mul_apply_eq_comp]
+  rw [H.mirrorDatum_eq_sum_unitFibers hφ (fun T ↦ Tᵀ (.inr ())) (fun _ ↦ rfl), upOperator,
+    mul_apply_eq_comp]
   congr 1
-  simp only [ite_smul, zero_smul, ← sum_filter, LinearMap.sum_apply, LinearMap.smul_apply]
-  exact sum_congr rfl fun y hy ↦ by rw [h_term y (mem_filter.1 hy).2]
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply]
+  exact sum_congr rfl fun y hy ↦ congrArg (psiN (y (.inr ())) • ·) (h_term y (mem_filter.1 hy).2)
 
 /-- **Mirror data through direct data, on the source.** Let `π`, `π'` be representations (action
 `ρ`) of `GL (n ⊕ Unit)`, `GL (n' ⊕ Unit)` over `LocProd P`. Let the lift `L Ψ : π → π'` be linear in
@@ -763,15 +776,10 @@ lemma mirror_eq_direct_upOperator (H : LiftLaw π π' L γ) (hφ : φ ∈ ramifi
         (lastBasisVector_vecMul_lastRowColGL hy)
     rw [← H.integral_equivariant (lastRowColGL y) 1]
     simp only [lastRowDatum, map_one, Units.val_one, Matrix.one_mul, h_row, one_apply_eq_self]
-  have h_sort : L mirrorDatum φ = ∑ y : n ⊕ Unit → P → ZMod N,
-      (if IsUnit (y (.inr ())) then psiN (y (.inr ())) else 0) •
-        L (liftFn fun T ↦ if T (.inr ()) = y then 1 else 0) φ :=
-    (H.mirrorDatum_eq_unitCorner hφ).trans (liftFn_comp_eq_sum_smul (fun T ↦ T (.inr ()))
-      fun y ↦ if IsUnit (y (.inr ())) then psiN (y (.inr ())) else 0)
-  rw [h_sort, upOperator, mul_apply_eq_comp, ← H.diagNInv_lastRowDatum]
+  rw [H.mirrorDatum_eq_sum_unitFibers hφ (fun T ↦ T (.inr ())) (fun _ ↦ rfl), upOperator,
+    mul_apply_eq_comp, ← H.diagNInv_lastRowDatum]
   congr 1
-  simp only [ite_smul, zero_smul, ← sum_filter, LinearMap.sum_apply, LinearMap.smul_apply,
-    map_sum, map_smul]
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul]
   exact sum_congr rfl fun y hy ↦ by rw [h_term y (mem_filter.1 hy).2]
 
 /-- Let the lift `L Ψ : π → π'`, linear in its datum `Ψ`, obey the lift law with factor `γ`, and let

@@ -515,7 +515,7 @@ lemma New.Variety.ResiduePlace.exists_isAcyclicOver_placesFiniteOn {ℓ : ℕ} [
     exact h_surj_B n y
   · obtain ⟨B₁, B₂, B₃, h_split, h_exact⟩ := exists_isSplitting_isMayerVietorisExact J γ hℓ B hB
     exact exists_locConstClass_eq_of_isSplitting hv h_anti h_split h_exact n (h_inj B₃)
-      (fun m hm ↦ ih m (by omega) B₃) y (h_above B₁ h_split.lt_left) (h_above B₂ h_split.lt_right)
+      (fun m _ ↦ ih m (by omega) B₃) y (h_above B₁ h_split.lt_left) (h_above B₂ h_split.lt_right)
 
 /-- Proper base change for the places `killingPlaces z q` that vanish on a maximal ideal `q` of `P`.
 Let `A` be an absolutely integrally closed local domain in which of any two elements one divides the
@@ -747,7 +747,7 @@ lemma IsProperOver.injective_map_residue {ℓ n : ℕ} {W : CommRingCat ⥤ Type
         ext y
         exact baseChangeOf.ext rfl (residue_surjective.forall.mpr fun _ ↦ rfl) }
   have h_fac : w ≫ res = X₀.ι := rfl
-  refine .of_comp (f := map ⟨ZMod ℓ⟩ w n) fun x y hxy ↦ h_inj ?_
+  refine .of_comp (f := map ⟨ZMod ℓ⟩ w n) fun x y _ ↦ h_inj ?_
   rwa [← h_fac, map_comp, map_comp]
 
 /-- Base change along `s : W ⟶ reprBy R` is a functor: composing the base-change transitions along

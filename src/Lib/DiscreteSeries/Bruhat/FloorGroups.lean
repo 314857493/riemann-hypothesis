@@ -348,7 +348,7 @@ lemma mem_partialUnitriangularGroup_succ_iff (hs : s ∈ floorGroup b) :
     simp only [mulVec_single, MulOpposite.op_one, one_smul, funext_iff, col_apply,
       Pi.single_apply, ← Matrix.one_apply, Sum.forall]
   rw [h_column, mem_partialUnitriangularGroup]
-  refine ⟨fun h_unitri i ↦ ?_, fun h_frame i j _ hj ↦ ?_⟩
+  refine ⟨fun h_unitri i ↦ ?_, fun h_frame i j _ _ ↦ ?_⟩
   · by_cases hi : level (𝔰.besselFrame b) ≤ level i
     · exact h_unitri i _ hi (.inl (by simp only [floorOf_besselFrame,
         lt_add_iff_pos_right, Order.lt_one_iff, level_besselFrame, and_self]))
@@ -449,7 +449,7 @@ lemma partialUnitriangularGroup_inf_floorGroup_last :
     partialUnitriangularGroup (𝔰.top + 1) ⊓ floorGroup 𝔰.top = T.floorGroup 𝔰.n := by
   ext g
   rw [mem_inf, mem_partialUnitriangularGroup, mem_floorGroup, mem_floorGroup]
-  refine ⟨?_, fun hf ↦ ⟨fun i j hij hj ↦ hf i j ?_, fun i j hj ↦ hf i j (hj.trans
+  refine ⟨?_, fun hf ↦ ⟨fun i j _ hj ↦ hf i j ?_, fun i j hj ↦ hf i j (hj.trans
     (Nat.lt_succ_self _))⟩⟩
   · rintro ⟨hp, hf⟩ i j hj
     obtain hlt | heq := Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj)
@@ -1108,8 +1108,8 @@ lemma besselS_le_normalizer_besselU : T.besselS ≤ normalizer T.besselU := by
     · exact mem_partialUnitriangularGroup.1 hs i j hij.le (.inl hj)
     · -- Here `j` has level at least `ϱ`, so `i` is some `e*_a`.
       have h_cases := floorOf_level_cases j
-      obtain ⟨a, rfl, -⟩ := (level_le_or_exists_eq_eStar i).resolve_left (fun hle ↦ by lia)
-      refine partialUnitriangularGroup_apply_eStar hs (by lia) j fun b hb h_eq ↦ ?_
+      obtain ⟨a, rfl, -⟩ := (level_le_or_exists_eq_eStar i).resolve_left (fun _ ↦ by lia)
+      refine partialUnitriangularGroup_apply_eStar hs (by lia) j fun b _ h_eq ↦ ?_
       simp only [h_eq, BesselIndex.level, Sum.elim_inr] at hij
       lia
   -- So is `s⁻¹`, and conjugation by such a matrix keeps the unitriangular group.

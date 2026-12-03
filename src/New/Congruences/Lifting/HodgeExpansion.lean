@@ -488,7 +488,7 @@ lemma wittPairing_mem_withOrders {i : k.Letter} {c : ℕ → ℤ → ℤ} {x : L
   have h_right (w : ℤ) (hw : w ∈ A.jumpSet (i.stepBack a)) (hw_le : w ≤ u - κ) (z : BdR)
       (hz : z ∈ hodgeFil (c' a w)) : z * valueAt a ν x ∈ hodgeFil (c'' a u) := by
     refine valueAt_mem_of_hodgeFil_le ((hodgeFil (c'' a u)).comap (.mulLeft BdRPlus z)) hx hν
-      fun v hv hv_le z' hz' ↦ ?_
+      fun v hv _ z' hz' ↦ ?_
     have h_exp : c'' a u ≤ c a v + c' a w := h_exps a w hw v hv u hu (by omega)
     exact hodgeFil_anti (by omega) (mul_mem_hodgeFil hz hz')
   exact valueAt_mem_of_hodgeFil_le

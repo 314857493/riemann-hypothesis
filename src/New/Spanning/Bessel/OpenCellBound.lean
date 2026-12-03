@@ -746,37 +746,6 @@ lemma New.exists_mul_eq_mul_gramSection_mul {γ : 𝔰.G₁}
   rw [hγ_eq, hkh, Subgroup.coe_inv, _root_.mul_inv_rev, _root_.mul_inv_rev]
   simp only [mul_assoc, inv_mul_cancel_left]
 
-/-- The conclusion of the open cell bound at `γ` in `G₁` and scale `ρ`, for the uncut function
-`W = X.besselFn .full` of a Bessel system `X`. The shifts `t x`, with `x` drawn from `m`, fix the
-frame, and the kernels `W (γ t z) ⊗ conj (W (t z))` on the set `A` are bounded on average by the
-measure `ν`. Its mass is at most `pairingBoundSq`, the number
-`(ρ ^ (9 n) / 𝗀) ^ (10⁵ n⁴) |I|² / (X.deg · openCellConst · (𝗀 / 2) ^ (k - 1))` with
-`𝗀 = gramDiscReal (realFrameGram γ)`, `n = ϱ + 1`, `k = |κ|` and `I = X.Index`. -/
-structure New.BesselSystem.IsOpenCellBound
-    (γ : 𝔰.G₁) (ρ : ℝ) {T : Type*} [MeasurableSpace T] (A : Set 𝔰.G₁) (ν : Measure 𝔰.G₁)
-    (m : Measure T) (t : T → 𝔰.G₁) : Prop where
-  /-- The domain `A` is compact. -/
-  isCompact : IsCompact A
-  /-- The shift is a measurable map. -/
-  measurable : Measurable t
-  /-- Every shift lies in the fixer of the frame. -/
-  mem_besselFixer (x : T) : t x ∈ besselFixer
-  /-- The shifts are averaged by a probability measure. -/
-  isProbabilityMeasure : IsProbabilityMeasure m
-  /-- The mean over `m` of the squared Hilbert–Schmidt norm of
-  `∫_A φ z • W (γ t z) ⊗ conj (W (t z))` is at most `∫ ‖φ‖ ^ 2 dν`, for bounded measurable `φ`. -/
-  isL2Contraction : IsL2Contraction m (volume.restrict A) ν
-    fun (i : X.Index × X.Index) (x : T) (z : 𝔰.G₁) ↦
-      X.besselFn .full (γ * t x * z) i.1 * conj (X.besselFn .full (t x * z) i.2)
-  /-- The bounding measure is finite. -/
-  isFiniteMeasure : IsFiniteMeasure ν
-  /-- The total mass of the bounding measure is at most `pairingBoundSq`. -/
-  measureReal_univ_le : ν.real .univ ≤ pairingBoundSq γ X.deg ρ (card X.Index)
-  /-- For almost every shift, `A` contains every `z` in `frameBox ρ` such that `γ t z` has
-  `besselLength` at most `ρ`. -/
-  ae_mem_of_besselLength_le :
-    ∀ᵐ x : T ∂m, ∀ z ∈ frameBox ρ, besselLength (γ * t x * z) ≤ ρ → z ∈ A
-
 /-- A mean `L²` bound for the kernels `W (g x * z) ⊗ conj (W (t x * z))`, where
 `W = X.besselFn .full` is the uncut function of a Bessel system `X`, `x` is drawn from `m` and `z`
 ranges over `A`. The bounding measure `ν` has mass at most `C`, and `A` captures the points of
@@ -802,6 +771,21 @@ structure New.BesselSystem.IsKernelBound
   `besselLength` at most `M`. -/
   ae_mem_of_besselLength_le :
     ∀ᵐ x : T ∂m, ∀ z ∈ frameBox M, besselLength (g x * z) ≤ M → z ∈ A
+
+/-- The conclusion of the open cell bound at `γ` in `G₁` and scale `ρ`, for the uncut function
+`W = X.besselFn .full` of a Bessel system `X`. The shifts `t x`, with `x` drawn from `m`, fix the
+frame, and the kernels `W (γ t z) ⊗ conj (W (t z))` on the set `A` are bounded on average by the
+measure `ν`. Its mass is at most `pairingBoundSq`, the number
+`(ρ ^ (9 n) / 𝗀) ^ (10⁵ n⁴) |I|² / (X.deg · openCellConst · (𝗀 / 2) ^ (k - 1))` with
+`𝗀 = gramDiscReal (realFrameGram γ)`, `n = ϱ + 1`, `k = |κ|` and `I = X.Index`. -/
+structure New.BesselSystem.IsOpenCellBound
+    (γ : 𝔰.G₁) (ρ : ℝ) {T : Type*} [MeasurableSpace T] (A : Set 𝔰.G₁) (ν : Measure 𝔰.G₁)
+    (m : Measure T) (t : T → 𝔰.G₁) : Prop extends
+    X.IsKernelBound (fun x ↦ γ * t x) t ρ (pairingBoundSq γ X.deg ρ (card X.Index)) A ν m where
+  /-- The shift is a measurable map. -/
+  measurable : Measurable t
+  /-- Every shift lies in the fixer of the frame. -/
+  mem_besselFixer (x : T) : t x ∈ besselFixer
 
 private lemma cast_frameRank_le_rank : (𝔰.n : ℝ) ≤ 𝔰.r :=
   Nat.cast_le.2 (by simpa only [Fintype.card_fin] using
@@ -959,10 +943,9 @@ lemma New.BesselSystem.exists_isOpenCellBound {ρ : ℝ} {γ y : 𝔰.G₁}
       X.IsKernelBound (fun x ↦ γ * t x) t M (pairingBoundSq γ X.deg ρ (card X.Index)) A ν m :=
     X.exists_isKernelBound_gramSection (hρ.trans hρM) (inv_pow_div_gramDiscReal_le hγ hρ_one _)
       hZM hs (fun x ↦ mem_besselS_of_mem_besselFixer (h_fixer x)) h_shift
-  exact ⟨A, ν, m, t, { h_bound with
-    measurable := h_meas
-    mem_besselFixer := h_fixer
+  refine ⟨A, ν, m, t, { toIsKernelBound := ?_, measurable := h_meas, mem_besselFixer := h_fixer }⟩
+  exact { h_bound with
     ae_mem_of_besselLength_le := h_bound.ae_mem_of_besselLength_le.mono fun x hx z hz_box hz_size ↦
-      hx z (fun a ↦ (hz_box a).trans hρM) (hz_size.trans hρM) }⟩
+      hx z (fun a ↦ (hz_box a).trans hρM) (hz_size.trans hρM) }
 
 end OpenCellBound

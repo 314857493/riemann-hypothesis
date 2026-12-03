@@ -198,7 +198,7 @@ e_i − e_j with ε_i = ε_j that are positive for l, is K-dominant for the orde
 ε_i = ε_j and l_j < l_i. -/
 theorem HCParam.HasGap.isKDominant_lowestKType :
     IsKDominant ε (-l) l.lowestKType := by
-  intro i j h_sign (h_lt : -l i < -l j)
+  intro i j h_sign (_ : -l i < -l j)
   -- The entries of `l` are distinct and of one parity, so the numbers `l a` and `l a - 1` are all
   -- distinct, and at most `l i - l j` of them lie in `Ico (l j) (l i)`.
   let s : Finset (n × Fin 2) := {x | l x.1 - x.2 ∈ Ico (l j) (l i)}

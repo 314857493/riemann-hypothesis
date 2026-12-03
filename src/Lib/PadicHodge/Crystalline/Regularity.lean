@@ -780,7 +780,7 @@ lemma New.Period.IsPotentiallyCrystalline.isCrystalline_of_inertia_fixes {p : �
       (fun g hg ↦ ?_) fun s hs ↦ ?_)
   · -- Write `toGp g = i * toGp t` with `i` in inertia and `toGp t ∈ V`; both `t` and `g / t` fix
     -- `y`.
-    obtain ⟨i, hi, v, hv, h_eq⟩ := mem_sup_of_normal_left.mp hg
+    obtain ⟨i, _, v, hv, h_eq⟩ := mem_sup_of_normal_left.mp hg
     obtain ⟨t, ht, rfl⟩ := hV hv
     have h_weil : IsWeilPair (toGp (g / t)) 0 := by simpa [isWeilPair_zero_iff, ← h_eq]
     have h_t : tensorAction Bmax (toGp t) (ρ t) y = y := ht

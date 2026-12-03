@@ -854,7 +854,7 @@ lemma New.SiegelWeil.exists_zeroTerm_transferPoint_eq (hw : w.IsSplit) (L : Lagr
       starRingEnd ℂ (chiAdelic δ) • (S.hom T).schrodingerOp {w} Ψ (vacElem (S.hom T)) := by
     rw [← (S.hom T).omega_schrodingerOp_of_mem_supportedOn h_disj hκ_supp,
       schrodingerOp_boxIndicator h_disj, projOn_vacElem]
-  obtain ⟨ρ, hρ, h_term⟩ := hv Ψ fun x ↦ by simp [Ψ, boxIndicator, ite_nonneg]
+  obtain ⟨ρ, _, h_term⟩ := hv Ψ fun x ↦ by simp [Ψ, boxIndicator, ite_nonneg]
   have h_char : pairChar (1 * upsilonU1 ^ (Fintype.card n / 2)) 1
       (g * transferPoint s hw U, (1 : G E t)) = 1 := by simp [pairChar]
   have cancel : (υ.val δ : ℂ) =
@@ -974,7 +974,7 @@ lemma New.SiegelWeil.eq_zero_of_le_tsum_zeroTerm {E n m : Type} {p : ℕ} [Field
       (norm_sum_le_of_le _ fun U _ ↦ norm_mul_le (c U) (ℓ (splitWeil S T (g * γ U, 1) f)))
     simpa only [mul_sub, sum_sub_distrib] using sub_le_sub sub (super g)
   -- If `ℓ φ ≠ 0`, a large multiple of `φ` violates this bound at `g = 1`.
-  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm ℂ (σ 1)
+  obtain ⟨a, _⟩ := NormedField.exists_lt_norm ℂ (σ 1)
   have h_large : ‖ℓ (splitWeil S T (1, 1) ((a / ℓ φ) • φ))‖ - σ 1 ≤ 0 := h_le (by simp [hφ]) 1
   rw [hℓ 1, map_smul, smul_eq_mul, div_mul_cancel₀ _ h_ne] at h_large
   linarith

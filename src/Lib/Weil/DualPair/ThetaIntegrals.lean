@@ -138,7 +138,7 @@ lemma exists_tsum_thetaTerm_le :
   -- Move h by a rational δ to where ω is bounded by a power of the height; the terms are only
   -- permuted (`thetaTerm_ratEmbed_mul`), and the norms of the slices of the moved datum `F` have
   -- sum at most M ‖F‖.
-  obtain ⟨C, B, hC, h_reduce⟩ := exists_mem_norm_pairWeil_le_mul_height_pow S T a b g
+  obtain ⟨C, B, _, h_reduce⟩ := exists_mem_norm_pairWeil_le_mul_height_pow S T a b g
   obtain ⟨M, hM⟩ := (D.homSource T).tsum_enorm_slice_le
   refine ⟨‖θ (S₀.hom T)‖ * M * C, B, fun f h ↦ ?_⟩
   obtain ⟨_, ⟨δ, rfl⟩, hδ⟩ := h_reduce h

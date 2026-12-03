@@ -848,7 +848,7 @@ lemma isAdelicHol_star_goodForms (F : D.goodForms (D.spaceW j)) :
     rw [← lift, D.coe_adjoint_singleLift]
   -- The polynomial of the highest vector is a product of joint harmonics, hence holomorphic; by
   -- equivariance so is the polynomial of every vector.
-  obtain ⟨⟨harm, joint, pol_top⟩, -⟩ := (D.fitsParams_descentPair .one j).exists_isJointHarmonic
+  obtain ⟨⟨_, joint, pol_top⟩, -⟩ := (D.fitsParams_descentPair .one j).exists_isJointHarmonic
   let pol := polyVector (realSigns D.E (homSigns (D.signsW j) 1)) ∘ₗ
     (untwistedDescentPair j).fockPoly
   have hol ξ : pol ξ ∈ holomorphicData (D.signsW j) 1 (orderW j) (conjHolomorphicWeight j)

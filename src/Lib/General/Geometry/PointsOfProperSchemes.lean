@@ -192,8 +192,8 @@ lemma New.Variety.exists_locallyOfFiniteType_forall_factors (X : Scheme) [Compac
     exact hg_sub fun hgy ↦ hy (mem_of_dvd _ hge hgy)
   choose C i mem_C hC using h_local
   -- Finitely many pieces cover; shrink them to be disjoint, so that `Spec O` is their coproduct.
-  obtain ⟨t, ht⟩ := finite_cover_nhds fun x ↦ (C x).isOpen.mem_nhds (mem_C x)
-  obtain ⟨D, hD_le, hD_sup, hD_disj⟩ := exists_disjointed_le fun x : t ↦ C x
+  obtain ⟨t, _⟩ := finite_cover_nhds fun x ↦ (C x).isOpen.mem_nhds (mem_C x)
+  obtain ⟨D, hD_le, _, hD_disj⟩ := exists_disjointed_le fun x : t ↦ C x
   have hD_cover : ⨆ x : t, Scheme.Hom.opensRange (Opens.ι (D x).toOpens) = ⊤ := by
     simp_all [Clopens.ext_iff, iUnion_subtype]
   obtain ⟨c⟩ : Nonempty (IsColimit (Cofan.mk (Spec O) fun x ↦ Opens.ι (D x).toOpens)) :=
@@ -442,7 +442,7 @@ lemma hasAtlas_algPointsOf (d : ℕ) [IsProper W.hom]
   refine ⟨T.card, fun i ↦ a (T.equivFin.symm i), fun K hK x ↦ ?_⟩
   -- A point with values in a field lies in an open set as soon as its closed point does.
   let : Field K := hK.toField
-  obtain ⟨z, hzT, hz⟩ : ∃ z ∈ T, t x (IsLocalRing.closedPoint K) ∈ V z := by
+  obtain ⟨z, hzT, _⟩ : ∃ z ∈ T, t x (IsLocalRing.closedPoint K) ∈ V z := by
     simpa using Set.eq_univ_iff_forall.1 hT (t x (IsLocalRing.closedPoint K))
   have h_mem : x ∈ (a z).locus.obj K := by rwa [ha, landsIn_iff_mem]
   exact ⟨T.equivFin ⟨z, hzT⟩, by simpa using h_mem⟩

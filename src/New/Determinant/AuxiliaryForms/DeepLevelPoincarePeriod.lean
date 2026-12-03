@@ -156,7 +156,7 @@ lemma New.Data.exists_isSteep {P : Parameters} (D : Data P) (z : Bool) :
     D.abs_targetParameter_sub_lowestKType_le_and_eq h_entry y
   -- The signs come from `h_entry`. Then `h_count` gives `lowestKType = 0` on the near entries, and
   -- on the far entries `lowestKType` strictly decreasing and within `[-3 * B, -B]`.
-  refine ⟨fun x ↦ ?_, fun i ↦ ?_, fun x ↦ ?_, fun i i' h_lt ↦ ?_, fun i ↦ ?_⟩
+  refine ⟨fun x ↦ ?_, fun i ↦ ?_, fun x ↦ ?_, fun i i' _ ↦ ?_, fun i ↦ ?_⟩
   · grind [entrySign_eq_ite]
   · rw [neg_one_pow_eq_ite]
     grind [entrySign_eq_ite]
@@ -313,11 +313,17 @@ lemma New.G.inlLine_snd_mem_principalLevel_iff {E n : Type} {s : n → ℤˣ} [F
   simp [principalLevel, mem_stdLevel, ← adeleMatrix_snd, inlLine, zero_dvd, Subgroup.copy,
     Matrix.one_apply]
 
+namespace New.Space
+
+section LastColumn
+
+variable {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+  [HasPrimitiveRoot5040 E]
+
 /-- The rational vector `y` of `V ⊕ ⟨1⟩` is the last column of `γ`: in the coordinates at any point
 `u` it is the last column of the adelic matrix of `u⁻¹ γ (k ⊕ 1)`, for every `k`. Here `⟨1⟩` is
 the standard line `signedSpace E 1`; it needs a primitive root of unity of order `5040` in `E`. -/
-def New.Space.IsLastColumn {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] [HasPrimitiveRoot5040 E] (V : Space E n s)
+def IsLastColumn (V : Space E n s)
     (γ : G E (s ⊕ᵥ (1 : Unit → ℤˣ))) (y : n ⊕ Unit → E) : Prop :=
   ∀ (k : G E s) (u : G E (s ⊕ᵥ (1 : Unit → ℤˣ))),
     ((V.sum (signedSpace (n := Unit) E 1)).move u).vecAtPoint y =
@@ -326,8 +332,7 @@ def New.Space.IsLastColumn {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [
 /-- If `E` has a primitive root of unity of order `5040`, every rational point `γ` of `V ⊕ ⟨1⟩`
 has a last column: a rational vector whose coordinates are those of the image under `γ` of the
 last basis vector. -/
-lemma New.Space.exists_isLastColumn {E n : Type} {s : n → ℤˣ} [Field E]
-    [CMType E] [Fintype n] [DecidableEq n] [HasPrimitiveRoot5040 E] (V : Space E n s)
+lemma exists_isLastColumn (V : Space E n s)
     (γ : (V.sum (signedSpace (n := Unit) E 1)).Γ) : ∃ y : n ⊕ Unit → E, V.IsLastColumn γ y := by
   obtain ⟨_, g, rfl⟩ := γ
   refine ⟨g.val.val *ᵥ (0 ⊕ᵥ 1), fun k u ↦ ?_⟩
@@ -341,8 +346,7 @@ lemma New.Space.exists_isLastColumn {E n : Type} {s : n → ℤˣ} [Field E]
 
 /-- If `γ` and `γ'` have the same last column `y` (`V.IsLastColumn`), then `γ⁻¹ * γ'` lies in the
 image of `inlLine E s`. -/
-lemma New.Space.IsLastColumn.inv_mul_mem_range {E n : Type} {s : n → ℤˣ} [Field E]
-    [CMType E] [Fintype n] [DecidableEq n] [HasPrimitiveRoot5040 E] {V : Space E n s}
+lemma IsLastColumn.inv_mul_mem_range {V : Space E n s}
     {γ γ' : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y : n ⊕ Unit → E} (hγ : V.IsLastColumn γ y)
     (hγ' : V.IsLastColumn γ' y) : γ⁻¹ * γ' ∈ (inlLine E s).range := by
   -- both send the last basis vector to the coordinates of `y`
@@ -367,9 +371,8 @@ lemma New.Space.IsLastColumn.inv_mul_mem_range {E n : Type} {s : n → ℤˣ} [F
 `(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a ≠ 0`. If `|a| ≥ R ≥ 0` at all infinite
 places, the distance of `y` and `y'` at the point `x ⊕ 1` is at least `R` times the first minimum
 of `V` at `x`: the least length of a nonzero lattice vector there, cut off at `1`. -/
-lemma New.Space.IsLastColumn.le_norm_archCoords_sub {E n : Type} {s : n → ℤˣ} [Field E]
-    [CMType E] [Fintype n] [DecidableEq n] [HasPrimitiveRoot5040 E]
-    {V : Space E n s} {γ γ' : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y y' : n ⊕ Unit → E}
+lemma IsLastColumn.le_norm_archCoords_sub {V : Space E n s}
+    {γ γ' : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y y' : n ⊕ Unit → E}
     (hγ : V.IsLastColumn γ y) (hγ' : V.IsLastColumn γ' y') (h_ne : y ≠ y')
     {a : NumberField.RingOfIntegers E} (ha : a ≠ 0) {x k k' : G E s}
     (hk : ((inlLine E s x)⁻¹ * γ * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a)
@@ -414,6 +417,10 @@ lemma New.Space.IsLastColumn.le_norm_archCoords_sub {E n : Type} {s : n → ℤ�
       simpa [archCoords, -algebraMap_smul, abs_of_nonneg hR_nonneg] using
         mul_le_mul_of_nonneg_right (hR_le p.1) (norm_nonneg _)
     _ = ‖Zx.archCoords (y - y')‖ := by rw [hw]
+
+end LastColumn
+
+end New.Space
 
 section PoincareTerms
 

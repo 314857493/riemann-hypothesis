@@ -182,7 +182,7 @@ lemma exists_swap_conj_mem_proIwahori (h : a ⋖ b) (hg : g ∈ proIwahori) :
         mul_mem hg (transvectionGL_mem_proIwahori _ (.inr ⟨hc, h.lt⟩))) <| by
     have haa : g a a ≠ 0 := fun h0 ↦ by simpa [h0] using v_diag_eq_one_of_mem_proIwahori hg a
     have h0 : (g.val * transvection a b c) a b = 0 := by simp [mul_transvection_apply_same, c, haa]
-    obtain ⟨h_lt, h_adj⟩ := h
+    obtain ⟨_, _⟩ := h
     simp
     grind [one_pos]
   exact ⟨⟨c, hc⟩, by simpa [MulAut.conj_apply, ← map_inv] using h_mem⟩
@@ -456,7 +456,7 @@ lemma apply_diagGL_apply_diagGL_mul_permGL (hl : IsExponent ρ ξ l)
       simp [σ.injective h_eq]
     · -- below the diagonal take `log` of the valuations in `hs` (they are nonzero)
       right
-      rcases hs i j h_gt with h_le | ⟨h_c, h_le⟩
+      rcases hs i j h_gt with h_le | ⟨_, h_le⟩
       · have h_log : log (v (s (σ j)).val) ≤ log (v (s (σ i)).val) :=
           (log_le_log (by simp) (by simp)).mpr h_le
         grind [id_eq]
