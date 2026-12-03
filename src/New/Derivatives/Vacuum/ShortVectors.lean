@@ -391,7 +391,6 @@ private lemma one_add_add_conj_mul_q₁_eq {z e M ℓ : ℕ}
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
   have hβ_mul : P.betaKInE s * (1 - P.betaKInE s) = (n : 𝓞 (P.E s)) := P.betaKInE_mul_one_sub s
-  -- Compute the trace and the norm of `1 - ω + n z` through an embedding of `E`.
   have hβ_sum : quadGen P.d + conj (quadGen P.d) = 1 := by
     have := congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (P.star_betaKInE s)
     simp only [coe_star_ringOfIntegers, map_star_complex, Complex.star_def, map_sub, map_one,
@@ -749,7 +748,6 @@ theorem exists_isTightFrame_coprime (P : Parameters) (s : ℕ) :
     let ℓ : N.primeFactors := ⟨p, Nat.mem_primeFactors.2 ⟨hp_prime, hp_dvd, hN_ne⟩⟩
     have hr_pos : 0 < r ℓ := Nat.pos_of_ne_zero fun hr0 ↦ hN_ne (by simp [hN_eq ℓ, hr0])
     have hβ_mem := betaKInE_mem_of_not_hasUnitLinearForm_one h1
-    -- For the prime factor `ℓ = p`, the member `u (ℓ, 0, 1, 0) = (t M / N) (1 - a ℓ)` works.
     refine ⟨⟨ℓ, ⟨0, hr_pos⟩, ⟨1, hp_prime.one_lt⟩, ⟨0, hp_prime.pos⟩⟩, ?_⟩
     simpa only [u, pow_zero, pow_one, one_mul, zero_mul, zero_add] using
       hasUnitLinearForm_mul_one_sub hβ_mem (fun τ ↦ one_sub_betaKInE_add_mul_notMem (hβ_mem τ) z)
