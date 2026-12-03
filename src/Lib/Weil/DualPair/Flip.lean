@@ -374,7 +374,7 @@ private lemma Modulus.vacTranslate_eq_schrodingerOp_boxIndicator {ι : Type} [Fi
           boxIndicator ι 𝔪.places (x + -(↑𝔪.generator⁻¹ : 𝔸f E) • Subtype.val ∘ w))
         X.vacElem := by
   have h_idem : idem 𝔪.places.conjClosure * idem 𝔪.places = idem 𝔪.places := by
-    grind [idem_mul_self, idem_mul_star, idem_conjClosure_eq_add_star, 𝔪.isConjDisjoint_places]
+    rw [idem_mul_idem, Set.inter_eq_right.2 Set.subset_union_left]
   rw [vacTranslate, ← isSchwartzBruhat_boxIndicator.schrodingerAct_idem 𝔪.isConjDisjoint_places,
     schrodingerOp_schrodingerAct_boxIndicator 𝔪.isConjDisjoint_places, projOn_vacElem,
     smul_smul _ (idem _), h_idem]
