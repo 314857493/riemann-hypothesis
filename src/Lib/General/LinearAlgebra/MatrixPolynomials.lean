@@ -1,16 +1,24 @@
 module
 
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
+public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Data.Finsupp.Weight
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.RingTheory.MvPolynomial.Basic
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
+import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Matrix.Polynomial
-import Mathlib.LinearAlgebra.PiTensorProduct.Generators
-public import Lib.GaloisRep.BaseChange.Defs
+import Lib.General.Groups.CongruenceSubgroups
 
 /-!
-# Minors, polynomials of matrices and twisted norms
+# Minors and polynomials of matrices
 
-This file contains general lemmas on matrices over commutative rings, and three definitions used
-elsewhere: a minor of a matrix of variables, a non-degeneracy condition on a trace form and a
-freeness condition on a family of integers.
+This file contains general lemmas on matrices over commutative rings. It defines variable minors,
+`New.Rows.stackedDet` for a constant matrix stacked above a matrix of variables, a non-degeneracy
+condition on a trace form and a freeness condition on a family of integers.
 
 ## Main definitions and results
 
@@ -20,16 +28,11 @@ freeness condition on a family of integers.
 * `New.HasNoSmallRelations e`: here `e : Fin n → ℤ`, with `n` a natural number. A sum of at most
   `(n + 1) ^ 2` of the integers `e i`, together with the number of terms, determines how often each
   `e i` occurs.
-* `New.det_eval_eq_zero_iff_not_linearIndependent`: over a field, finitely many functions
-  `v j : X → k` are linearly dependent if and only if all the determinants `det (v j (x i))` vanish.
 * `New.charpoly_dvd_charpoly_aeval_comp`, `New.isUnit_aeval_iff_isCoprime`: the characteristic
   polynomial of `Y` divides that of `q(Y)` composed with `q`, and `z(Y)` is invertible iff `z` is
   coprime to the characteristic polynomial of `Y`.
 * `New.exists_gl_map_eq_of_fixed`: an invertible matrix fixed by `σ` lifts along any injective
   ring map whose image contains the fixed points of `σ`.
-
-Notions from other files:
-* `New.twistedNorm τ p δ`: the product `δ · τ(δ) ⋯ τ^(p-1)(δ)` in a monoid `M`, for `τ : M → M`.
 -/
 
 @[expose] public section
@@ -39,6 +42,12 @@ Notions from other files:
 section LetterMinor
 
 open Matrix MvPolynomial
+
+/-- The determinant of the square matrix formed by the columns `j` of the constant matrix `η` (rows
+`l`) stacked over the matrix of variables `X (τ, a, b)` (rows `n'`), both with columns `n`. -/
+noncomputable def New.Rows.stackedDet {Φ l n n' : Type} [Fintype l] [DecidableEq l] [Fintype n']
+    [DecidableEq n'] (τ : Φ) (η : Matrix l n ℂ) (j : l ⊕ n' → n) : MvPolynomial (Φ × n' × n) ℂ :=
+  (((η.map C).fromRows (of fun (a : n') (b : n) ↦ X (τ, a, b))).submatrix id j).det
 
 variable {Φ : Type*} {l : Type*} {n n' : Type*} [Fintype l] [DecidableEq l]
 
@@ -69,7 +78,7 @@ section TraceFormDefs
 
 open Matrix
 
-variable {k G n : Type} [Field k] [Group G] [Fintype n] [DecidableEq n]
+variable {k G n : Type} [Field k] [Monoid G] [Fintype n] [DecidableEq n]
 
 /-- The trace form is non-degenerate on the span of the matrices `r g`: any `x` in that span with
 `tr (x * r g) = 0` for all `g` is zero. -/
@@ -82,40 +91,14 @@ def New.IsTraceNondeg (r : G →* GL n k) : Prop :=
 def New.HasNoSmallRelations {n : ℕ} (e : Fin n → ℤ) : Prop :=
   ∀ d : ℕ, d ≤ (n + 1) ^ 2 → {α : Fin n →₀ ℕ | Finsupp.degree α = d}.InjOn (Finsupp.weight e)
 
-/-- Functions `v j : X → k` to a field, indexed by the finite type `n`, are linearly dependent if
-and only if, for every family of points `x : n → X`, the determinant of the square evaluation
-matrix `of (flip v ∘ x)`, with entries `v j (x i)`, is zero. -/
-lemma New.det_eval_eq_zero_iff_not_linearIndependent {X : Type*} {v : n → X → k} :
-    (∀ x : n → X, det (of (flip v ∘ x)) = 0) ↔ ¬LinearIndependent k v := by
-  refine ⟨fun h_det h_indep ↦ ?_, fun h_dep x ↦ ?_⟩
-  · -- If `v` is independent, the vectors `(v i x)_i` span `n → k`, so the determinant, which is
-    -- multilinear in the rows and vanishes on all families of them, would be zero.
-    have h_span : Submodule.span k (Set.range (flip v)) = ⊤ :=
-      span_flip_eq_top_iff_linearIndependent.2 h_indep
-    have h_zero : (detRowAlternating (n := n) (R := k)).toMultilinearMap = 0 :=
-      MultilinearMap.ext_of_span_eq_top (fun _ ↦ h_span) h_det
-    have h_one : det (1 : Matrix n n k) = 0 := DFunLike.congr_fun h_zero (1 : Matrix n n k)
-    simp at h_one
-  · -- A relation among the `v i` is a relation among the columns.
-    exact det_eq_zero_of_not_linearIndependent_cols fun h_cols ↦
-      h_dep (.of_comp (LinearMap.funLeft k k x) h_cols)
-
 end TraceFormDefs
 
 /-!
-## Polynomials evaluated at matrices, fixed matrices and twisted norms
+## Polynomials evaluated at matrices and fixed matrices
 
 `New.star_aeval`, `New.map_aeval_matrix` and `New.aeval_semiconj` say that `z(Y)` is compatible
 with star, with ring maps and with intertwining matrices.
 -/
-
-open Polynomial in
-/-- The `i`-th power of `Polynomial.mapRingHom f` maps the coefficients by `f ^ i`. -/
-theorem Polynomial.mapRingHom_pow_apply {R : Type*} [Semiring R] (f : R →+* R) (i : ℕ)
-    (p : R[X]) : (mapRingHom f ^ i) p = p.map (f ^ i) :=
-  let F : (R →+* R) →* R[X] →+* R[X] :=
-    ⟨⟨mapRingHom, mapRingHom_id⟩, fun f g ↦ (mapRingHom_comp f g).symm⟩
-  DFunLike.congr_fun (map_pow F f i).symm p
 
 namespace New
 
@@ -126,7 +109,7 @@ variable {R S n m : Type*} [CommRing R] [CommRing S] [Fintype n] [DecidableEq n]
 
 /-- For an `R`-algebra `A` with compatible star structures, the star of `q(x)` is the value at
 `star x` of the polynomial obtained from `q` by applying the star of `R` to its coefficients. -/
-lemma star_aeval {A : Type*} [StarRing R] [Ring A] [StarRing A] [Algebra R A] [StarModule R A]
+lemma star_aeval {A : Type*} [StarRing R] [Semiring A] [StarRing A] [Algebra R A] [StarModule R A]
     (x : A) (q : R[X]) : star (aeval x q) = aeval (star x) (q.map (starRingEnd R)) := by
   induction q using Polynomial.induction_on' with
   | add p q hp hq => simp [hp, hq]
@@ -139,13 +122,6 @@ the polynomial `z.map ψ`. -/
 lemma map_aeval_matrix (ψ : R →+* S) (Y : Matrix n n R) (z : R[X]) :
     (aeval Y z).map ψ = aeval (Y.map ψ) (z.map ψ) :=
   (aeval_map Y ψ z).symm
-
-/-- The twisted norm `z · σ(z) ⋯ σ^(p-1)(z)` of a polynomial `z`, with `σ` acting on coefficients,
-is the product of the polynomials `z.map (σ ^ i)` for `i < p`. -/
-lemma twistedNorm_map_eq_prod {σ : R →+* R} (p : ℕ) (z : R[X]) :
-    twistedNorm (Polynomial.map σ) p z = ∏ i ∈ range p, z.map (σ ^ i) := by
-  rw [twistedNorm, ← List.prod_toFinset _ List.nodup_range, List.toFinset_range]
-  exact Finset.prod_congr rfl fun i _ ↦ Polynomial.mapRingHom_pow_apply σ i z
 
 /-- If `c` intertwines the square matrices `x` and `y`, then it intertwines `q(x)` and `q(y)`. -/
 lemma aeval_semiconj [DecidableEq m] {y : Matrix m m R} (h_semiconj : c * x = y * c) (q : R[X]) :
@@ -160,27 +136,21 @@ lemma commute_conjTranspose_aeval [StarRing R] (x : Matrix n n R) [IsStarNormal 
   have h_conj : Commute (aeval x w)ᴴ x := h_star.symm.star_left
   exact aeval_semiconj h_conj.eq z
 
+/-- Polynomials congruent modulo the characteristic polynomial of `Y` agree at `Y`. -/
+lemma aeval_eq_of_charpoly_dvd_sub {p q : R[X]} (h : Y.charpoly ∣ p - q) :
+    aeval Y p = aeval Y q := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact aeval_eq_zero_of_dvd_aeval_eq_zero h Y.aeval_self_charpoly
+
 /-- The characteristic polynomial of `Y` divides `χ(q(X))`, where `χ` is the characteristic
 polynomial of `q(Y)`. -/
-lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).charpoly.comp q := by
-  -- In `R[X][X]` the polynomial `C X - X` divides `C q - q.map C`. Evaluate the outer variable at
-  -- `Y`, so that `X - Y` divides `q(X) - q(Y)` as matrices over `R[X]`, and take determinants.
-  have h_poly : (C X - X : R[X][X]) ∣ C q - q.map C := by
-    simpa [eval_map] using ((q.map C).map C).sub_dvd_eval_sub (C X) X
-  have h_mat : charmatrix Y ∣ scalar n q - (aeval Y q).map C := by
-    simpa [charmatrix, algebraMap_eq_diagonal, Pi.algebraMap_def] using
-      aeval_dvd (Y.map C) h_poly
-  have h_det : det (scalar n q - (aeval Y q).map C) = (aeval Y q).charpoly.comp q := by
-    rw [← eval_charpoly, charpoly_map, eval_map, Polynomial.comp]
-  simpa only [coe_detMonoidHom, h_det, ← charpoly.eq_def] using map_dvd detMonoidHom h_mat
+lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).charpoly.comp q :=
+  Matrix.charpoly_dvd_charpoly_aeval_comp Y q
 
 /-- The matrix `z(Y)` is invertible if and only if the polynomial `z` is coprime to the
 characteristic polynomial of `Y`. -/
-lemma isUnit_aeval_iff_isCoprime {z : R[X]} : IsUnit (aeval Y z) ↔ IsCoprime Y.charpoly z := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact iff_of_true (isUnit_of_subsingleton _) ⟨0, 0, Subsingleton.elim _ _⟩
-  · rw [isUnit_iff_isUnit_det, det_aeval_eq_resultant Y z le_rfl,
-      ← charpoly_natDegree_eq_dim Y, isUnit_resultant_iff_isCoprime Y.charpoly_monic]
+lemma isUnit_aeval_iff_isCoprime {z : R[X]} : IsUnit (aeval Y z) ↔ IsCoprime Y.charpoly z :=
+  Matrix.isUnit_aeval_iff_isCoprime_charpoly
 
 /-- Let `σ` be a ring endomorphism of `S` and `ψ : R →+* S` an injective ring homomorphism whose
 image contains every element fixed by `σ`. If applying `σ` to the entries of `g : GL n S` leaves
@@ -192,25 +162,8 @@ lemma exists_gl_map_eq_of_fixed (hψ_inj : Function.Injective ψ)
   have h_lift {u : GL n S} (hu : u.map σ = u) : ∃ N : Matrix n n R, N.map ψ = u := by
     choose N hN using fun i j : n ↦ h_fixed (u i j) ((GeneralLinearGroup.ext_iff _ _).1 hu i j)
     exact ⟨of N, Matrix.ext hN⟩
-  obtain ⟨N, hN⟩ := h_lift hg
-  obtain ⟨M, hM⟩ := h_lift (u := g⁻¹) (by rw [map_inv, hg])
-  have h_inv : N * M = 1 := map_injective hψ_inj (by simp [hN, hM])
-  exact ⟨.mkOfMulEqOne N M h_inv, Units.ext hN⟩
-
-/-- Let `δ = diagGL d` be the invertible diagonal matrix with unit entries `d i`. Its twisted norm
-`δ · σ(δ) ⋯ σ^(p-1)(δ)`, with `σ` acting on entries, is diagonal with entries
-`∏ l ∈ range p, (σ ^ l) (d i)`. -/
-@[simp]
-lemma twistedNorm_diagGL {σ : R →+* R} (d : n → Rˣ) (p : ℕ) :
-    ((twistedNorm (GeneralLinearGroup.map σ) p (diagGL d) : GL n R) : Matrix n n R) =
-      diagonal fun i : n ↦ ∏ l ∈ range p, (σ ^ l) (d i : R) := by
-  induction p with
-  | zero => simp [twistedNorm]
-  | succ p ih =>
-    have h_prod (a : R) : ∏ l ∈ range (p + 1), (σ ^ l) a = a * σ (∏ l ∈ range p, (σ ^ l) a) := by
-      simp [prod_range_succ', Function.iterate_succ_apply', mul_comm]
-    rw [twistedNorm_succ', Units.val_mul, GeneralLinearGroup.val_map_apply, ih, coe_diagGL,
-      diagonal_map (map_zero σ), diagonal_mul_diagonal]
-    simp only [h_prod]
+  apply exists_units_map_eq (ψ.mapMatrix (m := n)).toMonoidHom (Matrix.map_injective hψ_inj)
+  · exact h_lift hg
+  · exact h_lift (u := g⁻¹) (by rw [map_inv, hg])
 
 end New

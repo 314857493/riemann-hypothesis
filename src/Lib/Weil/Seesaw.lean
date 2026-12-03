@@ -1,6 +1,7 @@
 module
 
 import Mathlib.MeasureTheory.Integral.CompactlySupported
+import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Weil.DualPair.KernelLaws
@@ -242,19 +243,21 @@ lemma IsEdgeFamily.isPairEdge_star {c : I → ∀ (m : Type) [Fintype m], AutCha
   have ⟨hk, hk', _⟩ := hP
   simpa only [(hk d).right, (hk' d).right, star_star] using hP.isPairEdge
 
+namespace IsPairEdge
+
 /-- The source type `e` of an edge is a cusp kernel of order 0. -/
-lemma IsPairEdge.isCuspKernel (hP : IsPairEdge a b e e' P) : IsCuspKernel 0 e :=
+lemma isCuspKernel (hP : IsPairEdge a b e e' P) : IsCuspKernel 0 e :=
   have ⟨_, _, _, _, h_edge⟩ := hP
   h_edge.isCuspKernel_source
 
 /-- The conjugate of the target type `e'` of an edge is a cusp kernel of order 0. -/
-lemma IsPairEdge.isCuspKernel_star (hP : IsPairEdge a b e e' P) : IsCuspKernel 0 (star e') :=
+lemma isCuspKernel_star (hP : IsPairEdge a b e e' P) : IsCuspKernel 0 (star e') :=
   have ⟨_, _, _, _, h_edge⟩ := hP
   h_edge.swapped.isCuspKernel_source
 
 /-- Along an edge, the datum of `P` and `Ψ` lifts forms of type `e` to forms of type `e'`, and its
 transposed lift takes forms of the conjugate type of `e'` to the conjugate type of `e`. -/
-lemma IsPairEdge.isArrow (hP : IsPairEdge a b e e' P) (i : I) :
+lemma isArrow (hP : IsPairEdge a b e e' P) (i : I) :
     IsArrow (pairThetaKer S T (a i) (b i)) e e'
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) ∧
     IsArrow (pairThetaKer S T (a i) (b i)).swap (star e') (star e)
@@ -267,7 +270,7 @@ lemma IsPairEdge.isArrow (hP : IsPairEdge a b e e' P) (i : I) :
 
 /-- Along an edge, the datum of `P` and `Ψ` lifts forms of type `e` on `S` to forms of type `e'`
 on `T`. -/
-lemma IsPairEdge.isArrow_lift (hP : IsPairEdge a b e e' P) (S : Space E n s) (T : Space E n' s')
+lemma isArrow_lift (hP : IsPairEdge a b e e' P) (S : Space E n s) (T : Space E n' s')
     (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (i : I) :
     IsArrow (pairThetaKer S T (a i) (b i)) e e'
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) :=
@@ -275,7 +278,7 @@ lemma IsPairEdge.isArrow_lift (hP : IsPairEdge a b e e' P) (S : Space E n s) (T 
 
 /-- Along an edge from `e` to `e'`, the transposed lift by the datum of `P` and `Ψ` takes forms of
 the conjugate type of `e'` on `T` to forms of the conjugate type of `e` on `S`. -/
-lemma IsPairEdge.isArrow_swap_star (hP : IsPairEdge a b e e' P) (S : Space E n s)
+lemma isArrow_swap_star (hP : IsPairEdge a b e e' P) (S : Space E n s)
     (T : Space E n' s') (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (i : I) :
     IsArrow (pairThetaKer S T (a i) (b i)).swap (star e') (star e)
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) :=
@@ -287,7 +290,7 @@ the datum v_P ⊗ Ψ ⊗ vac on Hom(S, T) (real part v_P, the lift of Ψ : matri
 places dividing 𝔪, vacuum elsewhere) is an arrow e' → e for the swapped theta kernel of `S`, `T`,
 `a i`, `b i`. That is, forms of type `e'` on the group of `T` are rapid, and their transposed lifts
 are forms of type `e` on the group of `S`. -/
-lemma IsPairEdge.isArrow_swap (hP : IsPairEdge a b (star e) (star e') P) (i : I) :
+lemma isArrow_swap (hP : IsPairEdge a b (star e) (star e') P) (i : I) :
     IsArrow (pairThetaKer S T (a i) (b i)).swap e' e
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) := by
   simpa only [star_star] using hP.isArrow_swap_star S T Ψ i
@@ -295,7 +298,7 @@ lemma IsPairEdge.isArrow_swap (hP : IsPairEdge a b (star e) (star e') P) (i : I)
 /-- For an edge with polynomial `P` and any polynomial `Q` there is one continuous function `α` of
 compact support on the real points of the target such that, for all finite data, the lift formed
 with `Q` is the right convolution by `α` of the lift formed with `P`. -/
-lemma IsPairEdge.exists_lift_eq_realConv (hP : IsPairEdge a b e e' P)
+lemma exists_lift_eq_realConv (hP : IsPairEdge a b e e' P)
     (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
     ∃ α : C_c(GInf E s', ℂ), ∀ (i : I) (S : Space E n s) (T : Space E n' s') (𝔪 : Modulus E)
       (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (y : S.Form e),
@@ -311,6 +314,8 @@ lemma IsPairEdge.exists_lift_eq_realConv (hP : IsPairEdge a b e e' P)
   obtain ⟨ψ', hψ'⟩ := hb i
   rw [(hP.isArrow_lift S T Ψ i).coe_formLift]
   exact hα _ (pairWeil_integrated S T (a i) (b i)) y.prop
+
+end IsPairEdge
 
 variable (T) in
 omit [WeilData E] in
@@ -338,9 +343,11 @@ lemma IsConjKernelPair.form_mem_rapidFunctions (hk : IsConjKernelPair k) (y : S.
     y.val ∈ S.rapidFunctions :=
   y.prop.mem_rapidFunctions (hk d).left
 
+namespace IsEdgeFamily
+
 /-- Along an edge, the datum with the Fock vector of `P` at infinity and any finite part `Ψ` modulo
 `𝔪` lifts forms of type `k d` on `S` to forms of type `k' d` on `T` (see `New.IsArrow`). -/
-theorem IsEdgeFamily.isArrow_lift (hP : IsEdgeFamily a k k' d P) (S : Space E n s)
+theorem isArrow_lift (hP : IsEdgeFamily a k k' d P) (S : Space E n s)
     (T : Space E n' s') (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (i : I) :
     IsArrow (pairThetaKer S T (a i n) (a i n')) (k d) (k' d)
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) :=
@@ -348,7 +355,7 @@ theorem IsEdgeFamily.isArrow_lift (hP : IsEdgeFamily a k k' d P) (S : Space E n 
 
 /-- Along an edge, the transposed lift by the datum of `P` and `Ψ` takes forms of the conjugate type
 `k' (!d)` on `T` to forms of type `k (!d)` on `S` (see `New.IsArrow`). -/
-theorem IsEdgeFamily.isArrow_swap (hP : IsEdgeFamily a k k' d P) (S : Space E n s)
+theorem isArrow_swap (hP : IsEdgeFamily a k k' d P) (S : Space E n s)
     (T : Space E n' s') (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) (i : I) :
     IsArrow (pairThetaKer S T (a i n) (a i n')).swap (k' !d) (k !d)
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) := by
@@ -359,7 +366,7 @@ theorem IsEdgeFamily.isArrow_swap (hP : IsEdgeFamily a k k' d P) (S : Space E n 
 /-- Along an edge, the datum of `P` and `Ψ` lifts forms of type `k d` on `S` to forms of type `k' d`
 on `T`, and its transposed lift takes forms of type `k' (!d)` on `T` to forms of type `k (!d)` on
 `S`. -/
-theorem IsEdgeFamily.isArrow_modDatum (hP : IsEdgeFamily a k k' d P) {i : I} :
+theorem isArrow_modDatum (hP : IsEdgeFamily a k k' d P) {i : I} :
     IsArrow (pairThetaKer S T (a i n) (a i n')) (k d) (k' d)
       (modDatum S T 𝔪 Ψ (polyVector (realSigns E (homSigns s s')) P)) ∧
     IsArrow (pairThetaKer S T (a i n) (a i n')).swap (k' !d) (k !d)
@@ -369,7 +376,7 @@ theorem IsEdgeFamily.isArrow_modDatum (hP : IsEdgeFamily a k k' d P) {i : I} :
 /-- For an edge with polynomial `P` and any polynomial `Q` there is one continuous compactly
 supported function `α` on the real points of the target group such that, for all finite data, the
 lift formed with `Q` is the right convolution by `α` of the lift formed with `P`. -/
-theorem IsEdgeFamily.exists_lift_eq_realConv (h : IsEdgeFamily a k k' d P)
+theorem exists_lift_eq_realConv (h : IsEdgeFamily a k k' d P)
     (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
     ∃ α : C_c(GInf E s', ℂ), ∀ (i : I) (S : Space E n s) (T : Space E n' s') (𝔪 : Modulus E)
       (x : Matrix n' n 𝔪.ResidueRing → ℂ) (y : S.Form (k d)),
@@ -385,7 +392,7 @@ cuspidal types `k`, `k'`) and let `Q` be any polynomial. Then there is one `κ` 
 of `star y`, whose kernel is `pairThetaKer` for `a i` and whose datum is `modDatum` of `x` and the
 Fock vector of `Q`. It equals `κ` times the inner product of `modTransposedLift` of `z` (formed with
 `P`, `x`) with `y`. -/
-theorem IsEdgeFamily.petersson_lift_eq_mul_inner_modTransposedLift (h : IsEdgeFamily a k k' d P)
+theorem petersson_lift_eq_mul_inner_modTransposedLift (h : IsEdgeFamily a k k' d P)
     (Q : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
     ∃ κ : ℂ, ∀ (i : I) (S : Space E n s) (T : Space E n' s') (𝔪 : Modulus E)
       (x : Matrix n' n 𝔪.ResidueRing → ℂ) (y : S.Form (k !d)) (z : T.Form (k' !d)),
@@ -420,6 +427,8 @@ theorem IsEdgeFamily.petersson_lift_eq_mul_inner_modTransposedLift (h : IsEdgeFa
   change T.petersson z.val (star (liftBy Q)) = _
   rw [h_adj, h_w, h_conj, h_conj, h_scale, star_mul']
 
+end IsEdgeFamily
+
 end New.Exchange
 
 /-! ## Periods of two forms and the seesaw between lift and transposed lift -/
@@ -442,9 +451,7 @@ lemma Space.height_reindex (e : n ≃ m) (he : s ∘ e.symm = t) (g : G E s) :
   let V' := (S.reindex e he).move (G.reindex (t := t) e he g)
   have h_sub (M : Matrix n n (𝔸 E)) (v : n → 𝔸 E) :
       M.submatrix e.symm e.symm *ᵥ (v ∘ e.symm) = (M *ᵥ v) ∘ e.symm := by
-    funext j
-    simp only [mulVec, dotProduct, submatrix_apply, Function.comp_apply]
-    exact e.symm.sum_comp fun i ↦ M (e.symm j) i * v i
+    simp [submatrix_mulVec_equiv, Function.comp_assoc]
   have h_vec (ξ : n → E) : V'.vecAtPoint (ξ ∘ e.symm) = V.vecAtPoint ξ ∘ e.symm := by
     rw [vecAtPoint_move, vecAtPoint_move, ← map_inv (G.reindex (t := t) e he),
       G.adeleMatrix_reindex]
@@ -462,13 +469,11 @@ lemma Space.height_reindex (e : n ≃ m) (he : s ∘ e.symm = t) (g : G E s) :
     exact ⟨fun h i ↦ by simpa only [Function.comp_apply, Equiv.symm_apply_apply] using h (e i),
       fun h j ↦ h (e.symm j)⟩
   have h_norm (ξ : n → E) : ‖V'.archCoords (ξ ∘ e.symm)‖ = ‖V.archCoords ξ‖ := by
-    rw [PiLp.norm_eq_of_L2, PiLp.norm_eq_of_L2, sum_prod_type, sum_prod_type]
+    let e_arch := Equiv.prodCongr (Equiv.refl (NumberField.InfinitePlace E)) e
+    rw [← (LinearIsometryEquiv.piLpCongrLeft 2 ℂ ℂ e_arch).norm_map (V.archCoords ξ)]
     congr 1
-    refine Finset.sum_congr rfl fun w _ ↦ ?_
-    change ∑ j : m, ‖(V'.vecAtPoint (ξ ∘ e.symm) j).1 w‖ ^ 2 =
-      ∑ i : n, ‖(V.vecAtPoint ξ i).1 w‖ ^ 2
-    rw [h_vec]
-    exact e.symm.sum_comp fun i ↦ ‖(V.vecAtPoint ξ i).1 w‖ ^ 2
+    ext ⟨w, j⟩
+    exact congrArg (fun f : m → 𝔸 E ↦ (f j).1 w) (h_vec ξ)
   suffices h_min : V'.firstMinimum = V.firstMinimum from congrArg (·⁻¹) h_min
   simp only [firstMinimum]
   congr 2
@@ -486,18 +491,22 @@ lemma Space.height_reindex (e : n ≃ m) (he : s ∘ e.symm = t) (g : G E s) :
       ‖V'.archCoords (e.piCongrLeft' (fun _ ↦ E) ξ)‖ = r
   rw [h_eq, h_mem, h_ne, h_norm]
 
+/-- A moderate weight times a rapidly decreasing cuspidal form is integrable on the quotient. -/
+private lemma Space.ModerateWeight.integrable_mul_form (w : S.ModerateWeight T)
+    {k : Bool → GInf E s → ℂ} {d : Bool} (hk : IsConjKernelPair k) (f : S.Form (k d)) :
+    Integrable (fun z ↦ w.weightFn z * f z) S.quotMeasure :=
+  ((hk.form_mem_rapidFunctions f).right.mul w.isModerate).integrable
+    (w.weightFn.continuous.mul f.prop.continuous)
+
 /-- Let the types `k` form a conjugate cuspidal pair. The product of the moderate weight
 `w.weightFn`, a form of type `k d` on `S` (which decreases rapidly) and a form on `T`, read along
 `w.comparisonMap` and moved by `r`, is integrable. -/
 lemma Space.integrable_moderate_mul_forms {k : Bool → GInf E s → ℂ} {d : Bool} {e : GInf E t → ℂ}
     {r : G E t} (hk : IsConjKernelPair k) (w : S.ModerateWeight T) (f : S.Form (k d))
     (y : T.Form e) :
-    Integrable (fun z : G E s ↦ w.weightFn z * f z * y (w.comparisonMap z * r)) S.quotMeasure := by
-  -- the rapid `f` times the moderate weight is integrable, and `y` is bounded
-  have h_int : Integrable (⇑w.weightFn * f.val) S.quotMeasure :=
-    ((hk.form_mem_rapidFunctions f).right.mul w.isModerate).integrable
-      (w.weightFn.continuous.mul f.prop.continuous)
-  exact y.prop.isBoundedMeasurable.integrable_mul_comp h_int fun z : G E s ↦ w.comparisonMap z * r
+    Integrable (fun z : G E s ↦ w.weightFn z * f z * y (w.comparisonMap z * r)) S.quotMeasure :=
+  y.prop.isBoundedMeasurable.integrable_mul_comp (w.integrable_mul_form hk f)
+    fun z ↦ w.comparisonMap z * r
 
 variable [WeilData E]
 
@@ -592,7 +601,7 @@ lemma Exchange.exists_continuousLinearMap_eq_integral_kernel_mul_forms
     integrable_kernel_mul_forms hk hk' a b N y f φ
   obtain ⟨Λ, hΛ⟩ : ∃ Λ : 𝒮 (T'.hom S') →L[ℂ] ℂ, ∀ φ : 𝒮 (T'.hom S'),
       Λ φ = ∫ p : G E s × G E s', F p φ ∂S.quotMeasure.prod S'.quotMeasure :=
-    exists_continuousLinearMap_apply_eq_integral (S.quotMeasure.prod S'.quotMeasure) F F_int
+    ContinuousLinearMap.exists_apply_eq_integral F_int
   let D : fockSpace (realSigns E (homSigns t' s')) →L[ℂ] 𝒮 (T'.hom S') :=
     (T'.hom S').integrated.flip
       ((T'.hom S').schrodingerOp 𝔪.places (𝔪.liftFn (Ψ ∘ vecToMatrix)) (T'.hom S').vacElem)
@@ -614,12 +623,9 @@ lemma Exchange.integrable_mul_weight_mul_forms (hk' : IsConjKernelPair k')
     Integrable (fun p : GInf E t × G E s' ↦
         α p.1 * (M.weightFn p.2 * f p.2 * U (M.comparisonMap p.2 * (p.1, 1))))
       (volume.prod S'.quotMeasure) := by
-  have h_int : Integrable (⇑M.weightFn * f.val) S'.quotMeasure :=
-    ((hk'.form_mem_rapidFunctions f).right.mul M.isModerate).integrable
-      (M.weightFn.continuous.mul f.prop.continuous)
-  refine (U.prop.isBoundedMeasurable.integrable_mul_comp (α.integrable.mul_prod h_int)
-    fun p : GInf E t × G E s' ↦ M.comparisonMap p.2 * (p.1, 1)).congr (.of_forall fun p ↦ ?_)
-  exact mul_assoc _ _ _
+  have h_prod := (α.integrable (μ := volume)).mul_prod (M.integrable_mul_form hk' f)
+  exact (U.prop.isBoundedMeasurable.integrable_mul_comp h_prod
+    fun p ↦ M.comparisonMap p.2 * (p.1, 1)).congr (.of_forall fun _ ↦ mul_assoc _ _ _)
 
 /-- The seesaw for one pair of forms. If the lift of `y` by the datum of `Q` is the average against
 `α` of the real translates of `U`, and the weight `N` times the kernel of `p` with characters `a'`,
@@ -744,15 +750,9 @@ lemma Exchange.seesaw_periods (J : Type*) {X : J → Type}
   -- not depend on `o`.
   obtain ⟨-, hk', γ, γ', ψ, hγ, hγ', -⟩ := id h_edge'
   have hk : IsConjKernelPair k := h_edge.isConjKernelPair_source
-  have h_functional (o : J) (i : X o) :
-      ∃ Λ : fockSpace (realSigns E (homSigns t' s')) →L[ℂ] ℂ,
-        ∀ v : fockSpace (realSigns E (homSigns t' s')),
-          Λ v = ∫ g : G E s, ∫ x : G E s', (N o i).weightFn g * y o i g *
-              ((T'.hom S').θ (pairWeil T' S' (a' o m') (a' o n') ((N o i).comparisonMap g, x)
-                (modDatum T' S' (𝔪 o) (Ψ' o i) v)) * f o i x) ∂S'.quotMeasure ∂S.quotMeasure :=
+  choose Lᵢ hLᵢ using fun (o : J) (i : X o) ↦
     exists_continuousLinearMap_eq_integral_kernel_mul_forms hk hk' (a' o m') (a' o n') (Ψ' o i)
       (N o i) (y o i) (f o i)
-  choose Lᵢ hLᵢ using h_functional
   let L : fockSpace (realSigns E (homSigns t' s')) →L[ℂ] J → ℂ :=
     .pi fun o ↦ ∑ i ∈ W o, u o i • Lᵢ o i
   have L_apply (v : fockSpace (realSigns E (homSigns t' s'))) (o : J) :
@@ -770,18 +770,14 @@ lemma Exchange.seesaw_periods (J : Type*) {X : J → Type}
     let P (o : J) (i : X o) (r : GInf E t) : ℂ := periodPairing hk' (M o i) r (f o i) (U o i)
     choose β hβ using show ∀ r, ∃ β : ℂ, ∀ o, ∑ i ∈ W o, u o i * P o i r = β * c o from h_period
     -- the lift with datum `Q` is the average against `α` of real translates of that with `Φ`
-    obtain ⟨α, h_avg⟩ : ∃ α : CompactlySupportedContinuousMap (GInf E t) ℂ, ∀ (o : J) (i : X o),
-        lift (pairThetaKer S T (a o n) (a o m))
-            (modDatum S T (𝔪 o) (Ψ o i) (polyVector (realSigns E (homSigns s t)) Q)) (y o i) =
-          realConv α (U o i) :=
-      (h_edge.exists_lift_eq_realConv Q).imp fun α hα o i ↦ hα o S T (𝔪 o) (Ψ o i) (y o i)
+    obtain ⟨α, h_avg⟩ := h_edge.exists_lift_eq_realConv Q
     have h_int (o : J) (i : X o) : Integrable fun r : GInf E t ↦ α r * P o i r :=
       (integrable_mul_weight_mul_forms hk' α (M o i) (f o i) (U o i)).integral_prod_left.congr
         (.of_forall fun r ↦ integral_const_mul (α r) _)
     -- the see-saw: each double integral in `L` is the `α`-average of the periods of the lift
     have h_seesaw (o : J) (i : X o) : Lᵢ o i (polyVector _ p) = ∫ r, α r * P o i r :=
       (hLᵢ o i _).trans <| integral_kernel_mul_forms_eq_integral_periodPairing hk hk' (f o i)
-        (h_avg o i) (h_kernel o i)
+        (h_avg o S T (𝔪 o) (Ψ o i) (y o i)) (h_kernel o i)
     -- average `hβ` against `α` and exchange the finite sum with the integral over `r`
     refine mem_span_singleton.2 ⟨∫ r, α r * β r, funext fun o ↦ ?_⟩
     calc (∫ r, α r * β r) * c o = ∫ r, ∑ i ∈ W o, u o i * (α r * P o i r) := by
