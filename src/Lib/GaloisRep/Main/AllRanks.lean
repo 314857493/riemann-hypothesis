@@ -208,19 +208,12 @@ lemma New.GaloisRep.isGoodAt_hasJumpsAt_of_trace_eq_sub {ℓ : ℕ} {E n m T : T
   have hσ_jumps : ∀ i : Option T, HasJumpsAt (σ i).rep A (Option.elim' (J + ∑ l : T, j l) j i) :=
     Option.forall.mpr ⟨hρ_jumps, hχ_jumps⟩
   have h_limit : IsTraceLimit r A (pure ()) (fun _ ↦ a) fun _ ↦ σ :=
-    { continuous_limit := hr
-      isTraceNondeg := hr_nondeg
-      continuous_approx := fun _ ↦ Option.forall.mpr ⟨hρ_cont, hχ_cont⟩
-      isGoodAt_approx := fun _ ↦ Option.forall.mpr ⟨hρ_good, hχ_good⟩
-      finite_or_hasJumpsAt := .inl inferInstance
-      tendstoUniformly_trace := by simp +instances [tendstoUniformly_iff, htr, a, σ] }
+    .of_trace_eq_sum hr hr_nondeg (Option.forall.mpr ⟨hρ_cont, hχ_cont⟩)
+      (Option.forall.mpr ⟨hρ_good, hχ_good⟩) (by simp +instances [htr, a, σ, sub_eq_add_neg])
   refine ⟨h_limit.isGoodAt, h_limit.jumpsRelAt (fun _ ↦ hσ_jumps) ?_, fun s P hρ_kill hχ_kill ↦ ?_⟩
   · -- The count of a jump in `J` is its count in `J + ∑ l, j l` minus its counts in the `j l`.
     simp +contextual [eq_comm, Multiset.count_sum', a]
-  · -- All members of the family are killed by the same polynomial `P`.
-    refine h_limit.polyKillsAt (n := P.natDegree + 1) (Q := fun _ _ ↦ P) (Nat.lt_add_one _)
-      (fun _ _ ↦ Nat.lt_add_one _) (fun _ ↦ Option.forall.mpr ⟨hρ_kill, hχ_kill⟩) fun d ↦ ?_
-    simp +instances [tendstoUniformly_iff, htr, mul_sub, mul_sum, a, σ]
+  · exact h_limit.polyKillsAt_of_forall fun _ ↦ Option.forall.mpr ⟨hρ_kill, hχ_kill⟩
 
 /-- If `P` and `Q` kill `s` for `r` at `A`, so does `P + Q`. -/
 private lemma New.GaloisRep.PolyKillsAt.add {ℓ : ℕ} {E n : Type} [ThePrime ℓ] [Field E]
