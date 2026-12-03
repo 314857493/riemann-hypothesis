@@ -243,6 +243,8 @@ lemma splittingIdempotent_ne_zero_and_ne_one [Nonempty n] {g : GL n F}
   exact ⟨fun h ↦ h_one_sub (isUnit_aeval_iff_isCoprime.1 (by simp [h])),
     fun h ↦ h_self (isUnit_aeval_iff_isCoprime.1 (by simp [h]))⟩
 
+/-- Polynomial evaluation commutes with conjugation by units:
+`aeval (b⁻¹ * g * b).val p = b⁻¹ * aeval g.val p * b`. -/
 lemma aeval_units_conj (b g : GL n F) (p : F[X]) :
     aeval (b⁻¹ * g * b).val p = b⁻¹.val * aeval g.val p * b.val := by
   have h_semiconj : b.val * (b⁻¹ * g * b).val = g.val * b.val := by simp [← mul_assoc]
@@ -465,6 +467,7 @@ lemma blockOf_markedTriple (hK : K ≤ GU E n) (x : GL n (𝔸f E)) (y : GL n E)
   change tripleBlock K w₀ (x : GL n (𝔸f E) ⧸ K).out y μ = tripleBlock K w₀ x y μ
   rw [hk, tripleBlock_mul_of_mem w₀ hK x y μ k.property]
 
+/-- Every marked triple `p` belongs to its own block `blockOf w₀ p`. -/
 lemma mem_blockOf_self (p : MarkedTriple K n) : p ∈ blockOf w₀ p :=
   (mem_tripleBlock w₀).2 ⟨1, one_mem _, by rw [map_one, mul_one, markedTriple_out]⟩
 

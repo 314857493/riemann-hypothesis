@@ -447,6 +447,7 @@ def pointsToBase {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) :
 under s. -/
 def baseRingMap (x : X B) : R ⟶ B := (s B x).down
 
+/-- `baseRingMap` along `X.map f` is `baseRingMap s x ≫ f`. -/
 @[simp]
 lemma baseRingMap_map {B' : CommRingCat} (f : B ⟶ B') (x : X.obj B) :
     baseRingMap s (X.map (X := B) (Y := B') f x) = baseRingMap s x ≫ f := by
@@ -725,6 +726,7 @@ lemma H.dimension_shift_induction {P : ∀ {F : AbFunctor C} {n : ℕ}, H N F n 
     exact h S hS n y (ih y)
 
 
+/-- Transfer along `Φ` and then `Θ` is transfer along `Φ ⋙ Θ`. -/
 lemma mapExactFunctor_mapExactFunctor :
     (x.mapExactFunctor Φ).mapExactFunctor Θ = x.mapExactFunctor (Φ ⋙ Θ) :=
   (x.comp_mapExactFunctor Φ Θ).symm
@@ -738,11 +740,14 @@ lemma mapExactFunctor_naturality :
 
 namespace H
 
+/-- Pulling back along the identity of `N` is the identity. -/
 @[simp]
 lemma map_id : map F (𝟙 N) n x = x := by simp [map]
 
+/-- Pulling back along `α' ≫ α` is pulling back along `α` and then along `α'`. -/
 lemma map_comp : map F (α' ≫ α) n x = map F α' n (map F α n x) := by simp [map]
 
+/-- Pushing along `β ≫ β'` is pushing along `β` and then along `β'`. -/
 lemma push_comp : push N (β ≫ β') n x = push N β' n (push N β n x) := by simp [H.push]
 
 /-- The additive map sending a morphism α: M → N to the pull-back Ext^n(N,F) → Ext^n(M,F). -/
@@ -1077,6 +1082,7 @@ def freeAb.desc (s : (A : C) → Y.obj A → F.obj A)
   app A := ofHom (FreeAddCommGroup.lift (s A))
   naturality := by aesop (add simp [freeAb, free])
 
+/-- `freeAb.desc` on the generator of `y` is `s A y`. -/
 @[simp]
 lemma freeAb.desc_of (s : (A : C) → Y.obj A → F.obj A)
     (h : ∀ (A B : C) (f : A ⟶ B) (y : Y.obj A),
@@ -1094,6 +1100,7 @@ lemma freeAb.hom_ext {z z' : freeAb Y ⟶ F}
   -- at `A` both maps are additive maps out of a free abelian group, so generators decide
   exact AddCommGrpCat.hom_ext (FreeAddCommGroup.lift_ext _ _ (h A))
 
+/-- `freeAb.map u` on the generator of `y` is the generator of `u A y`. -/
 @[simp]
 lemma freeAb.map_of {E : C ⥤ Type 1} (u : E ⟶ Y) (A : C) (y : E.obj A) :
     freeAb.map u A (FreeAddCommGroup.of y) = FreeAddCommGroup.of (u A y) :=

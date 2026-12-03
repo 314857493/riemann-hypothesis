@@ -79,7 +79,6 @@ section AdeleDefs
 
 open NumberField Ideal IsDedekindDomain Filter Valued IsCMField RestrictedProduct Set
   IsLocalRing HeightOneSpectrum WithZeroTopology WithZero adicCompletion
-open scoped Classical
 
 namespace New
 
@@ -194,6 +193,7 @@ def evalAt : 𝔸f E →+* LocField w := evalRingHom (fun v ↦ LocField v) w
 
 @[simp] lemma evalAt_apply (x : 𝔸f E) : evalAt w x = x w := rfl
 
+open scoped Classical in
 /-- The map sending a in E_w to the finite adele with component a at w and 0 elsewhere, a ring
 homomorphism that does not preserve 1. -/
 def singleAdele : LocField w →ₙ+* 𝔸f E where
@@ -838,7 +838,15 @@ lemma reduceAt_idem : reduceAt w ⟨idem S, idem_mem_Ô S⟩ = if w ∈ S then 1
     Subtype.ext (by simp [apply_ite Subtype.val])
   rw [h_comp, apply_ite (IsLocalRing.residue (LocInt w)), map_one, map_zero]
 
-lemma idem_mul_self : idem S * idem S = idem S := by aesop
+/-- The product of the idempotents supported on `S` and `T` is the idempotent on `S ∩ T`. -/
+lemma idem_mul_idem (T : Set (FinPlace E)) : idem S * idem T = idem (S ∩ T) := by
+  classical
+  refine DFunLike.ext _ _ fun w ↦ ?_
+  change idem S w * idem T w = idem (S ∩ T) w
+  simpa [idem_apply, Set.indicator] using
+    (congrFun (Set.inter_indicator_one (M₀ := LocField w) (s := S) (t := T)) w).symm
+
+lemma idem_mul_self : idem S * idem S = idem S := by rw [idem_mul_idem, Set.inter_self]
 
 lemma idem_compl : idem Sᶜ = 1 - idem S := by aesop
 

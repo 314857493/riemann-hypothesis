@@ -145,11 +145,11 @@ lemma exists_galUnitsRep_gaussSum_eq {ψ : AddChar (ZMod p) (𝓞 Ω)}
 congruent to `1` modulo the prime ideal `centerPrime Ω B` of `𝓞 Ω` that `B` defines. -/
 lemma mk_centrePrime_eq_one_of_pow_eq_one (hB : B.valuation p < 1) {x : 𝓞 Ω} (hx : x ^ p = 1) :
     ↑x = (1 : 𝓞 Ω ⧸ centerPrime Ω B) := by
-  -- Otherwise the residue of `x` is a primitive `p`-th root of unity in a domain where `p = 0`.
-  by_contra h_ne
-  have h_prim : IsPrimitiveRoot (x : 𝓞 Ω ⧸ centerPrime Ω B) p :=
-    IsPrimitiveRoot.iff_orderOf.mpr (orderOf_eq_prime (congrArg _ hx) h_ne)
-  exact h_prim.neZero'.out (mk_ker.ge (mem_centerPrime.mpr hB))
+  have : CharP (𝓞 Ω ⧸ centerPrime Ω B) p := (CharP.charP_iff_prime_eq_zero hp.out).2
+    (Ideal.Quotient.eq_zero_iff_mem.2 (mem_centerPrime.mpr hB))
+  -- In characteristic `p`, the difference from `1` has zero `p`-th power.
+  refine sub_eq_zero.mp (eq_zero_of_pow_eq_zero (n := p) ?_)
+  rw [sub_pow_char, ← map_pow, hx, map_one, one_pow, sub_self]
 
 /-- A weak form of Stickelberger's theorem for `𝔽_p`. Let `B` be a place of `Ω` above `p`, `ψ` a
 primitive additive character of `ZMod p`, `r` prime to `p`, `t ↦ χ t` a primitive (so injective)
