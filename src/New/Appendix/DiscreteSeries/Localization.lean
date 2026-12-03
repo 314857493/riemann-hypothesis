@@ -399,7 +399,7 @@ lemma weightMinors_mul_eq_of_zero_weight_block {w : n → ℤ} {x : Matrix n n �
   refine finprod_congr fun c ↦ ?_
   have h_mul : principalMinor (x * y) (fun i : n ↦ c ≤ w i) =
       principalMinor x (fun i : n ↦ c ≤ w i) * principalMinor y (fun i : n ↦ c ≤ w i) :=
-    principalMinor_mul fun i j _ hi hj _ ↦ .inl (hx_block i j (by omega))
+    principalMinor_mul fun i j _ _ _ _ ↦ .inl (hx_block i j (by omega))
   rw [h_mul, principalMinor_eq_ite_det hx_row]
   split_ifs
   · rw [det_mul, mul_div_mul_left _ _ hx_det]
