@@ -96,7 +96,7 @@ functions with u. -/
 def map (u : A.Hom B) : A.trivializedCocycles X I →+ B.trivializedCocycles X I :=
   AddMonoidHom.mk'
     (fun p ↦ ⟨p.val.map (Function.comp u) (Function.comp u), by
-      obtain ⟨⟨f, z⟩, h_cont, h_triv, h_zero⟩ := p
+      obtain ⟨⟨f, z⟩, _, h_triv, h_zero⟩ := p
       refine ⟨by dsimp only [Prod.map_snd]; fun_prop, fun g x ↦ ?_, fun g hg ↦ ?_⟩
       · simpa [u.isIntertwining] using congrArg u (h_triv g x)
       · simpa using congrArg u (h_zero g hg)⟩)
@@ -278,7 +278,7 @@ lemma hasFewCocycles_of_isShortExact (h_ses : A.IsShortExact ι π) (hA : A.HasF
     (map X I π).range.card_le_card_addGroup
   rw [HasFewCocycles, card_eq_of_isShortExact X I h_ses, h_ses.card_eq_card_mul_card, mul_pow]
   refine ⟨⟨mul_pos hA_pos Nat.card_pos, mul_le_mul' hA_le (image_le.trans hC_le)⟩,
-    fun h_attained ↦ ?_⟩
+    fun _ ↦ ?_⟩
   -- If `#A ^ k * #C ^ k` is attained, neither factor can fall short of its bound.
   have h_image : Nat.card (C.trivializedCocycles X I) ≤ Nat.card (map X I π).range := by
     nlinarith [hA_pos, hA_le, hC_le]
@@ -558,7 +558,7 @@ private lemma IsLargeLevel.SplitPlaces.snd_eq_zero_of_snd_generators_eq_zero {γ
     ⟨fun q : Q ↦ P.snd q, by fun_prop, by simp [z_mul, h_triv _]⟩
     (snd_trivializedCocycles_eq_zero_of_isComplexConj h_triv hP)
       (snd_eq_zero_of_mem_decompGroup h_triv hP)
-    (fun u hu q hq ↦ ?_) ⟨g, hg⟩
+    (fun u _ q hq ↦ ?_) ⟨g, hg⟩
   obtain ⟨i, hi⟩ | h_new := em (u.below K ∈ Set.range s.v)
   · exact s.apply_inertia_eq_zero (h_place u).isPlaceOver_below hi (hγ i) ⟨_, z_cts, z_mul⟩
       h_triv (h_zero i) hq
