@@ -393,7 +393,7 @@ invertible n × n matrix `J` over `R` to `J'`. An element `g` of the unitary gro
 matrix is the image under `f` of a matrix `M` over `R` is the image of an element of `U J` with
 matrix `M`. -/
 lemma mem_range_map {f : R →+* S} (hf_star : ∀ x : R, f (star x) = star (f x))
-    (hf_inj : Injective f) {J : Matrix n n R} (hJ : IsUnit J) {J' : Matrix n n S}
+    (hf_inj : Injective f) (hJ : IsUnit J) {J' : Matrix n n S}
     (hJ_map : J.map f = J') {g : U J'} {M : Matrix n n R}
     (hM_map : M.map f = (g : Matrix n n S)) :
     ∃ k : U J, (k : Matrix n n R) = M ∧ map f hf_star hJ_map k = g := by
@@ -405,7 +405,7 @@ lemma mem_range_map {f : R →+* S} (hf_star : ∀ x : R, f (star x) = star (f x
 
 /-- A unitary matrix descends along an injective star-preserving map when each entry descends. -/
 lemma exists_map_eq_of_entries {f : R →+* S} (hf : ∀ x : R, f (star x) = star (f x))
-    (hinj : Injective f) {J : Matrix n n R} (hJ : IsUnit J) {J' : Matrix n n S}
+    (hinj : Injective f) (hJ : IsUnit J) {J' : Matrix n n S}
     (hJJ : J.map f = J') (g : U J') (h : ∀ i j, (g : Matrix n n S) i j ∈ f.range) :
     ∃ k : U J, map f hf hJJ k = g := by
   choose M hM using h
