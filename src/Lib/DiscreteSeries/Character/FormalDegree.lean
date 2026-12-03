@@ -328,9 +328,14 @@ is `paramAddRho l` plus the vector that counts, at `i`, the entries of `l` above
 def numeratorExponent (l : HCParam ε) : n → ℤ :=
   paramAddRho l + (-l).compactForm.lowerCount Eq
 
+section HasGap
+
+variable {h : ℕ} {l : HCParam ε} (hgap : l.HasGap h)
+include hgap
+
 omit [DecidableEq n] in
 /-- The exponent of Weyl's numerator is `(l + n - 1) / 2`. -/
-lemma two_mul_numeratorExponent {h : ℕ} {l : HCParam ε} (hgap : l.HasGap h) (a : n) :
+lemma two_mul_numeratorExponent (a : n) :
     l a + card n - 1 = 2 * numeratorExponent l a := by
   have count : (#{b : n | l b < l a} : ℤ) + #{b : n | l a < l b} + 1 = card n :=
     mod_cast card_lt_add_card_gt_add_one hgap.injective a
@@ -340,8 +345,7 @@ lemma two_mul_numeratorExponent {h : ℕ} {l : HCParam ε} (hgap : l.HasGap h) (
 
 /-- Weyl's character formula for the compact form of `l`: the Weyl denominator times the character
 of the lowest `K`-type is the full alternant of `numeratorExponent l`. -/
-lemma torusEval_rootProd_mul_kTypeChar {h : ℕ} {l : HCParam ε} (hgap : l.HasGap h)
-    (x : n → Circle) :
+lemma torusEval_rootProd_mul_kTypeChar (x : n → Circle) :
     torusEval x (l.compactForm.rootProd Eq) * l.compactForm.lowestKType.kTypeChar (diagTorusK x) =
       torusEval x (alternant 1 (numeratorExponent l)) := by
   -- The compact form has no noncompact roots.
@@ -353,8 +357,8 @@ lemma torusEval_rootProd_mul_kTypeChar {h : ℕ} {l : HCParam ε} (hgap : l.HasG
 /-- The bound of `lowerCount_dotProduct_lt_of_coeff_ne_zero` for the product `(-l).rootProd Ne` of
 the negative noncompact roots in place of `l.rootProd Ne`, with both sides shifted by the level of
 `a`. -/
-lemma level_add_lt_of_coeff_ne_zero [Nonempty n] {h : ℕ} {l : HCParam ε}
-    (hgap : l.HasGap h) (r : ℤˣ → ℤˣ → Prop) [DecidableRel r] (a : n → ℤ) {γ : n → ℤ}
+lemma level_add_lt_of_coeff_ne_zero [Nonempty n] (r : ℤˣ → ℤˣ → Prop) [DecidableRel r] (a : n → ℤ)
+    {γ : n → ℤ}
     (hγ : (l.compactForm.rootProd r * (-l).rootProd Ne ^ (4 * card n ^ 2)).coeff γ ≠ 0) :
     (-l).compactForm.lowerCount Eq ⬝ᵥ
         (a + (-l).compactForm.lowerCount r + (4 * card n ^ 2) • (-l).lowerCount Ne) <
@@ -363,6 +367,8 @@ lemma level_add_lt_of_coeff_ne_zero [Nonempty n] {h : ℕ} {l : HCParam ε}
   rw [add_assoc, dotProduct_add, add_assoc, add_lt_add_iff_left]
   exact lowerCount_dotProduct_lt_of_coeff_ne_zero l r
     (by simpa [prod_noncompact_neg hgap, smul_pow] using hγ)
+
+end HasGap
 
 /-- Let `l` have gap `500 n³ + 10 n⁵`, let `D = (-l).rootProd Ne`, `N = 4 n²` and
 `κ = numeratorExponent l`, and let the level of `γ` be `(-l).compactForm.lowerCount Eq ⬝ᵥ γ`. At
