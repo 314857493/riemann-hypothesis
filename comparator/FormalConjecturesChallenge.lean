@@ -35,7 +35,7 @@ Hypothesis and the Generalized Riemann Hypothesis as
 The declarations are copied from there, and from the one other file of formal-conjectures that
 the statement of GRH depends on. This file is a copy, and does not import formal-conjectures,
 because Comparator needs the challenge and the solution built against the same Mathlib, and
-formal-conjectures follows its own. CI checks the copy against the text at that commit.
+formal-conjectures follows its own. The copy was checked against the text at that commit.
 
 They are the work of the formal-conjectures authors, under the license above. Salvatore Mercuri
 wrote `GRH.trivialZeros`, the theorem `GRH.generalized_riemann_hypothesis` and the instance in
