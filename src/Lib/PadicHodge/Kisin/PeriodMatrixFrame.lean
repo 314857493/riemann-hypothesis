@@ -67,10 +67,10 @@ lemma exists_det_ne_zero {S D : Type*} [CommRing S] [Semiring D] [Nontrivial D] 
   -- If row `k` is not in `X`, column `k` of the adjugate kills `X` after `R`: its product
   -- with `x` is the determinant of `N` with row `k` replaced by `x`, which has more rows in `X`.
   have hkill (x : d → S) (hx : x ∈ X) : R ((N.adjugate · k) ⬝ᵥ x) = 0 := by
-    by_contra hne
+    by_contra
     have hdet : R (det (N.updateRow k x)) ≠ 0 := by
       simpa [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose]
-    have h_rows_sub : {l | N l ∈ X} ⊆ {l | N.updateRow k x l ∈ X} := fun l hl ↦ by
+    have h_rows_sub : {l | N l ∈ X} ⊆ {l | N.updateRow k x l ∈ X} := fun l _ ↦ by
       by_cases hlk : l = k <;> simp_all
     exact hk (hmax hdet h_rows_sub (show k ∈ {l | N.updateRow k x l ∈ X} by simpa using hx))
   -- So `R` kills that column, hence also `det N`, expanded along row `k`.
@@ -269,7 +269,7 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
       U * Y = c.E.val ^ h • X.map ainfToBPlus → ∃ L : Matrix d d Ainf, Q * L = X) :
     ∃ L : Matrix d d Ainf, Q * L = tau ^ h • 1 ∧ Q.map ainfToBPlus ∣ U := by
   obtain ⟨t, ht⟩ : ∃ t : Ainf, mu = c.E * tau * t := c.associated_E_mul_tau_mu.dvd
-  obtain ⟨q, -, hqp⟩ : ∃ q ∈ c.bicommutant, q * p = 1 := c.exists_bicommutant_mul_p_eq_one
+  obtain ⟨q, -, _⟩ : ∃ q ∈ c.bicommutant, q * p = 1 := c.exists_bicommutant_mul_p_eq_one
   have hUU'_eq : U * U' = c.E.val ^ h • (tau ^ h • (1 : Matrix d d Ainf)).map ainfToBPlus := by
     simp [-map_pow, *, map_smul', smul_smul, ← mul_pow]
   obtain ⟨L, hL⟩ := hQ hUU'_eq
@@ -291,7 +291,7 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
   have h_sol : U * (c.E.val ^ h • ainfToBPlus p ^ n • (1 - t ^ h • U' * U.map w)) =
       c.E.val ^ h • (U.map fun y : BPlus ↦ p ^ (n - k y) * a y).map ainfToBPlus := by
     rw [hX, mul_smul_comm]
-  obtain ⟨γ, hγ⟩ := hQ h_sol
+  obtain ⟨γ, _⟩ := hQ h_sol
   -- Divide by `p ^ n` and rewrite the error term using `Q L = τ ^ h`.
   refine ⟨L, hL, q ^ n • γ.map ainfToBPlus + (t * c.E) ^ h • L.map ainfToBPlus * U.map w, ?_⟩
   simp [mul_add, ← Matrix.map_mul, *, -map_pow, mul_sub, ← mul_assoc, smul_smul, ← mul_pow,
