@@ -1,5 +1,6 @@
 module
 
+import Lib.General.NumberTheory.PadicLimitsValuation
 public import New.Congruences.Selmer.ClassSums
 public import New.Congruences.Selmer.StickelbergerSystems
 import Lib.General.NumberTheory.GaussValuation
@@ -88,8 +89,9 @@ lemma stickelbergerChar_tameGenerator_ne_one_and_pow_eq_one {w : FinPlace D.E} (
       p.stickelbergerChar (ℓ := ℓ) δ w.isPlaceOver_placeOver.tameGenerator ^ (w.q - 1) = 1 := by
   -- `x` is a local unit with Artin symbol the tame generator; its residue `γ` generates the units
   -- of the residue field.
-  obtain ⟨x, hx_mem, hx_art, hx_gen, hx_unit⟩ :=
-    w.isPlaceOver_placeOver.exists_isTameUnit
+  obtain ⟨x, hx⟩ := w.isPlaceOver_placeOver.exists_isTameUnit
+  have hx_unit := hx.valuation_eq_one
+  obtain ⟨hx_mem, hx_art, hx_gen⟩ := hx
   set γ : (ResField w)ˣ := (LocInt w).unitGroupToResidueFieldUnits ⟨x, hx_mem⟩
   have h_base : p.character.baseChange.finPart (locIdele w x) = p.tamePart w γ :=
     p.hasWeight.baseChange_finPart_locIdele (fun h ↦ hw.not_star (h.substr hw))
@@ -230,6 +232,12 @@ lemma ellVal_stickelbergerChar_tameGenerator_sub_one_le {w : FinPlace D.E} (hw :
   exact ellVal_le_ellVal (norm_natCast_le_norm_sub_of_pow_eq_one (congrArg Units.val hϑ_pow)
     (one_pow _) (Units.val_eq_one.not.2 hϑ_ne))
 
+section TwistMeasure
+
+variable {p : D.CriticalPair} {K : Finset ℕ} {m : ℕ} {F : D.TameChar → ℂ}
+  (hF : p.IsTwistMeasure K m F) (δ : ℤˣ)
+include hF
+
 open scoped Classical in
 /-- Let `p = (ν, z)` be a pair, and let `F` be a twist measure of `p` with Euler exponents `K`: a
 function on tame characters which, when a place `v` is added to the modulus of `τ`, is multiplied by
@@ -239,8 +247,7 @@ sign, `v` a place outside the modulus `Q` of `τ` such that `Q` and `insert v Q`
 `insert v Q`, the value `ι F(τ ^ δ)` is multiplied by the product of `1 - a ^ (±1) (N v) ^ (-e)`
 over `e ∈ K` and both signs. Here `a = ϑ(φ) ψ(φ)`, where `ϑ = p.stickelbergerChar δ` and
 `ψ = τ.invAvatar` are the `ℓ`-adic Galois characters attached to `ν ^ (-δ)` and `τ⁻¹`. -/
-lemma apply_insert_eq_mul_eulerFactor {p : D.CriticalPair} {K : Finset ℕ} {m : ℕ}
-    {F : D.TameChar → ℂ} (hF : p.IsTwistMeasure K m F) (δ : ℤˣ) (τ : D.TameChar) {v : FinPlace D.E}
+lemma apply_insert_eq_mul_eulerFactor (τ : D.TameChar) {v : FinPlace D.E}
     (hv : v ∉ τ.Q) (hQ : IsAuxiliary (badPlaces D ℓ) τ.Q)
     (hQ_insert : IsAuxiliary (badPlaces D ℓ) (insert v τ.Q))
     (hτ : ∀ u : FinPlace D.E, u ∉ insert v τ.Q → τ.tamePart u = 1)
@@ -265,9 +272,7 @@ chosen places and, above, at `Q`. A twist is a tame character whose residue char
 nontrivial at every place of the modulus. If `Q` is auxiliary, then `N Q` is an `ℓ`-adic unit, and
 the norm of `ι F(ξ ^ δ)` is that of `ι F(1)` times the `(m + 1)`-th power of that of `p.ratio ξ δ`,
 the ratio `r(ξ ^ δ)`. -/
-lemma norm_apply_twist {p : D.CriticalPair} {K : Finset ℕ} {m : ℕ} {F : D.TameChar → ℂ}
-    (hF : p.IsTwistMeasure K m F) (δ : ℤˣ) (ξ : D.Twist)
-    (hξ : IsAuxiliary (badPlaces D ℓ) ξ.Q) :
+lemma norm_apply_twist (ξ : D.Twist) (hξ : IsAuxiliary (badPlaces D ℓ) ξ.Q) :
     ‖ιℓ (F (ξ.toTameChar.zpowOfAuxiliary δ hξ ξ.tamePart_eq_one))‖ =
       ‖ιℓ (F .one)‖ * ‖ιℓ (p.ratio ξ δ)‖ ^ (m + 1) := by
   -- `ξ ^ δ` is again a twist.
@@ -279,6 +284,8 @@ lemma norm_apply_twist {p : D.CriticalPair} {K : Finset ℕ} {m : ℕ} {F : D.Ta
   simp [(coprime_prod_q_of_isAuxiliary hξ).1.norm_natCast_eq_one, CriticalPair.ratio,
     -Nat.cast_prod,
     -map_div₀]
+
+end TwistMeasure
 
 /-- Let `D` be the data, `ℓ` a prime with an isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), `δ`
 a sign, and `p = (ν, z)` a ramified pair: the residue characters of the character `ν` of `U(1)(𝔸)`
@@ -356,15 +363,17 @@ lemma ellVal_le_of_norm_eq_mul_pow {x x₀ r : PadicAlgCl ℓ} {i : ℕ} {c : EN
     (h_le : ellVal x ≤ ellVal x₀ + c) : ellVal r ≤ c := by
   obtain hr | hr := le_total ‖r‖ 1
   · have h_eq : ellVal x = ellVal x₀ + i * ellVal r := by
-      rw [ellVal_congr_norm (y := x₀ * r ^ i) (by simp [hx]), ← ellVal_pow]
-      simpa using ellVal_val_mul (⟨x₀, hx₀_int⟩ : intQpBar ℓ) ((⟨r, hr⟩ : intQpBar ℓ) ^ i)
+      have hr_pow : ‖r ^ i‖ ≤ 1 := by
+        rw [norm_pow]
+        exact pow_le_one₀ (norm_nonneg r) hr
+      rw [ellVal_congr_norm (y := x₀ * r ^ i) (by simp [hx]),
+        ellVal_mul_eq_add_of_norm_le_one hx₀_int hr_pow, ellVal_pow]
     rw [h_eq, ENNReal.add_le_add_iff_left (ellVal_eq_top_iff.not.2 hx₀)] at h_le
     calc ellVal r ≤ i * ellVal r :=
           le_mul_of_one_le_left zero_le (mod_cast Nat.one_le_iff_ne_zero.2 hi)
       _ ≤ c := h_le
   · -- `ellVal` is truncated at `0`, so it vanishes on elements of norm at least `1`.
-    calc ellVal r ≤ ellVal (1 : PadicAlgCl ℓ) := ellVal_le_ellVal (norm_one.trans_le hr)
-      _ ≤ c := by simp [ellVal]
+    simp [ellVal_eq_zero_iff.2 hr]
 
 /-- Let `D` be the data, `ℓ` a prime with an isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), and
 `v = ellVal` the `ℓ`-adic valuation truncated below at `0`. Let `δ` be a sign, `p = (ν, z)` a
