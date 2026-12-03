@@ -1,10 +1,17 @@
 module
 
-public import Lib.Shimura.AbelianScheme.IsogenyFlatness
+import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
+import Mathlib.CategoryTheory.EffectiveEpi.Comp
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Analysis.Normed.Ring.Ultra
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.Shimura.ThetaModuli.ThetaFamilyRigidity
-public import Lib.Shimura.Uniformisation.LieExponential
-public import Lib.Weil.Unramified.SplitHecke
+import Lib.Shimura.AbelianScheme.IsogenyFlatness
+import Lib.Shimura.AbelianScheme.Pairings
+import Lib.Shimura.Uniformisation.LieExponential
+import Lib.Weil.Unramified.SplitHecke
 
 /-!
 # Properties of a Kuga–Sato tower, Hecke operators at split places, torsion counts and levels
@@ -56,6 +63,8 @@ See also `Lib.Shimura.IntegralModel.TowerExistence`, `Lib.Shimura.Uniformisation
 
 noncomputable section
 
+open NumberField CategoryTheory Module
+
 /-!
 ## The tower of varieties and its required properties
 
@@ -68,7 +77,7 @@ vectors), with isomorphisms `New.Variety.ModuliPoint.IsLevelIso` and the action 
 
 section Model
 
-open NumberField CategoryTheory AlgebraicGeometry Fintype Module
+open AlgebraicGeometry Fintype
 
 /-- The tower of Kuga–Sato varieties over `R`, given by a list of properties. A level `i` is a
 finite set of pairs (non-zero integer of `E`, element of `New.Variety.GUPlus`), ordered by
@@ -169,7 +178,7 @@ end Model
 
 section LocalHecke
 
-open NumberField Matrix CategoryTheory Set Module WithZero Valued
+open Matrix Set WithZero Valued
 
 namespace New.Variety
 
@@ -193,6 +202,7 @@ def entryConj {R : Type*} [CommRing R] [StarRing R] :
       simpa [star_eq_conjTranspose, -coe_units_inv, conjTranspose, transpose_map] using
         congrArg Matrix.transpose (mem_unitaryGroupOf_iff.1 g⁻¹.property))
 
+/-- The conjugated matrix `conjAtSplit w g` is unitary with respect to conjugate transpose. -/
 @[simp]
 lemma conjAtSplit_unitary : (conjAtSplit w g).valᴴ * conjAtSplit w g = 1 := by
   have h := mem_unitaryGroupOf_iff.1 (entryConj (ofSplitPlace w.property g)).property
@@ -203,6 +213,7 @@ lemma conjAtSplit_unitary : (conjAtSplit w g).valᴴ * conjAtSplit w g = 1 := by
 @[simp]
 lemma conjAtSplit_mem_GU : conjAtSplit w g ∈ GU E n := ⟨1, rfl, 1, by simp⟩
 
+/-- Evaluation of `conjAtSplit w g` at place `w` yields the inverse transpose `(g⁻¹)ᵀ`. -/
 @[simp]
 lemma evalAt_conjAtSplit : (conjAtSplit w g).map (evalAt w.val) = invTransposeGL g := by
   change invTransposeGL ((ofSplitPlace w.property g).atPlace w.val) = invTransposeGL g
@@ -213,6 +224,7 @@ lemma evalAt_conjAtSplit_of_ne {u : FinPlace E} (hu : u ≠ w.val) (hu' : star u
     (conjAtSplit w g).map (evalAt u) = 1 :=
   invTransposeGL.map_eq_one_iff.mpr (atPlace_ofSplitPlace_of_ne w.property _ hu hu')
 
+/-- The dual component map extracts the original matrix `g` from `conjAtSplit w g`. -/
 @[simp]
 lemma dualComponent_conjAtSplit : dualComponent w (conjAtSplit w g) = g := by simp [dualComponent]
 
@@ -268,7 +280,8 @@ lemma mem_levelGU_of_map_evalAt_eq {g : GL n (𝔸f E)} (hGU : g ∈ GU E n) (hi
   -- there `g` agrees with an element `κ` of the level.
   have h_entry (i j : n) : (g.val - 1) i j ∈ Ô E ∙ algebraMap (𝓞 E) (𝔸f E) 𝔑 := by
     refine mem_span_iff_valuation_le.mpr ⟨?_, fun u hu ↦ ?_⟩
-    · aesop (add simp [mem_intGL, Matrix.one_apply])
+    · exact sub_mem ((mem_intGL.mp hint).1 i j)
+        ((mem_intGL.mp (one_mem (intGL n (Ô E)))).1 i j)
     obtain ⟨κ, hκ, h_loc⟩ := h_places u hu
     have hκ_entries : ∀ i j : n, (κ.val - 1) i j ∈ Ô E ∙ algebraMap (𝓞 E) (𝔸f E) 𝔑 :=
       (Subgroup.mem_inf.mp hκ).right.right
@@ -439,7 +452,7 @@ lemma invHeckeIsogeny_mem_GUPlus (w : SplitFinPlace E)
       (hg : ∀ i j : n, v (a w * g i j) ≤ 1) (i j : n) :
       a * singleGL _ g i j ∈ Ô E := by
     rw [mem_Ô, ← and_forall_ne w.val]
-    by_cases h_ij : i = j <;> simp_all [singleGL, mem_Ô]
+    by_cases i = j <;> simp_all [singleGL, mem_Ô]
   -- `q` is integral, and its image in the adeles of `E` is not a unit at `w`.
   have h_loc_mem : ((locIdele w.val (uniformizer w.val) : (𝔸f E)ˣ) : 𝔸f E) ∈ Ô E := by
     simp +decide +contextual [mem_Ô, ← and_forall_ne w.val]
@@ -740,8 +753,8 @@ the group of its sections. `New.AdelicTorsion E n` is the module `(𝔸f E / Ô 
 
 namespace New
 
-open CategoryTheory AlgebraicGeometry AddSubgroup NumberField Submodule Variety FractionalIdeal
-  Module LinearMap Ideal Nat MonoidalCategory
+open AlgebraicGeometry AddSubgroup Submodule Variety FractionalIdeal LinearMap Ideal Nat
+  MonoidalCategory
 
 section
 
@@ -831,7 +844,7 @@ end New
 
 section TowerLevels
 
-open NumberField Subgroup Submodule nonZeroDivisors
+open Subgroup Submodule nonZeroDivisors
 
 namespace New.Variety
 

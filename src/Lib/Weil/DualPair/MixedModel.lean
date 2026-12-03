@@ -1,6 +1,9 @@
 module
 
-public import Lib.Weil.DualPair.WeilAction
+public import Lib.Weil.DualPair.Defs
+public import Lib.Weil.MixedModel.ZeroTerm
+import Lib.Weil.DualPair.WeilAction
+import Lib.Weil.MixedModel.ThetaInvariance
 
 /-!
 # Mixed models and zero terms of a pair with one split space: Levi and radical laws
@@ -78,32 +81,29 @@ namespace Splitting
 
 /-! ### The induced splittings and their frames -/
 
+omit [WeilData E] in
+/-- The Gram pairing in `V.hom T` of the Kronecker frames `A ⊗ (U J)ᵀ` and `B ⊗ (W J)ᵀ` is
+`(Aᴴ J_T B) ⊗ ((U J Wᴴ)ᴴ)ᵀ`. -/
+private lemma homSource_gram {m₁ m₂ : Type}
+    (A B : Matrix n' n' E) (U : Matrix m₁ n E) (W : Matrix m₂ n E) :
+    (A ⊗ₖ (U * V.J)ᵀ)ᴴ * (V.hom T).J * (B ⊗ₖ (W * V.J)ᵀ) =
+      (Aᴴ * T.J * B) ⊗ₖ ((U * V.J * Wᴴ)ᴴ)ᵀ := by
+  simp [conjTranspose_kronecker, conjTranspose_J, hom_J, Matrix.mul_assoc,
+    conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+
 /-- From a splitting (k, l, ι) of V over V₀, the splitting of Hom(V,T) over Hom(V₀,T) with
 frames J_T⁻¹⊗(k*J)ᵀ, 1⊗(l*J)ᵀ, 1⊗(J₀⁻¹ι*J)ᵀ; the first spans the maps killing k^⊥. -/
 def homSource : (V.hom T).Splitting (V₀.hom T) (n' × p) where
   k := T.J⁻¹ ⊗ₖ (D.kᴴ * V.J)ᵀ
   l := 1 ⊗ₖ (D.lᴴ * V.J)ᵀ
   i := 1 ⊗ₖ (V₀.J⁻¹ * D.iᴴ * V.J)ᵀ
-  gram_kk := by simp [conjTranspose_kronecker, conjTranspose_J, hom_J,
-    conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
-  gram_ll := by simp [conjTranspose_kronecker, conjTranspose_J, hom_J,
-    conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
-  gram_lk := by
-    rw [← conjTranspose_inj]
-    simp [-gram_kl, conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+  gram_kk := by simp [↓homSource_gram]
+  gram_ll := by simp [↓homSource_gram]
+  gram_lk := by simp [↓homSource_gram]
   gram_ii := by
-    rw [← conjTranspose_inj]
-    simp [conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
-  gram_ik := by
-    rw [← conjTranspose_inj]
-    simp [conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
-  gram_il := by
-    rw [← conjTranspose_inj]
-    simp [conjTranspose_kronecker, hom_J, Matrix.mul_assoc,
-      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+    simp [↓homSource_gram, hom_J, Matrix.mul_assoc V₀.J⁻¹, ← Matrix.mul_assoc (D.iᴴ * V.J)]
+  gram_ik := by simp [↓homSource_gram, Matrix.mul_assoc V₀.J⁻¹]
+  gram_il := by simp [↓homSource_gram, Matrix.mul_assoc V₀.J⁻¹]
   card_eq := by
     simp [D.card_eq]
     ring
@@ -267,11 +267,16 @@ of u is one. -/
 lemma chiAdelic_toUnits (u : unitary (𝔸 E)) : chiAdelic (Unitary.toUnits u) = upsilonU1.val u := by
   simp [ideleAbs_eq_one_of_mem_unitary, chiAdelic, upsilonU1_apply]
 
+section ParabolicAction
+
+variable (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 E)) (hk : D.ActsOnFrame g m.val)
+  (hi : D.iCoord * (g.adeleMatrix * D.iAdelic) = adeleMatrix (s := s₀) g₀)
+include hk hi
+
 omit [WeilData E] in
 /-- If g k = k m for an invertible adelic p × p matrix m (`hk`), and g₀ is the block of g on ιV₀,
 that is, the ι-coordinates of gι (`hi`), then det g = (det m / star (det m)) · det g₀. -/
-lemma det_eq_divStar_mul (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 E)) (hk : D.ActsOnFrame g m.val)
-    (hi : D.iCoord * (g.adeleMatrix * D.iAdelic) = adeleMatrix (s := s₀) g₀) :
+lemma det_eq_divStar_mul :
     g.det = divStar m.det * g₀.det := by
   -- In the frame `(k, ι, l)` the matrix of `g` is block triangular with diagonal blocks
   -- `m`, `g₀` and `m⁻¹ᴴ`.
@@ -291,10 +296,7 @@ lemma det_eq_divStar_mul (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 E)) (hk :
 /-- Suppose g k = k m with m ∈ GL_p(𝔸) (`hk`), and g₀ is the block of g on ιV₀ (`hi`). On Hom(V,T),
 ev ω_{aυ^p,b}(g,h)f = χ_T(det m)⁻¹ |det m|^(n′/2) ω_{a,b}(g₀,h) ev f,
 with ev the zero term, n′ the rank of T and χ_T(x) = b(x/x̄)υ(x)^(−n′) (`New.AutChar.spaceChar`). -/
-lemma homSource_zeroTerm_pairWeil (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 E))
-    (hk : D.ActsOnFrame g m.val)
-    (hi : D.iCoord * (g.adeleMatrix * D.iAdelic) = adeleMatrix (s := s₀) g₀) (h : G E s')
-    (f : 𝒮 (V.hom T)) :
+lemma homSource_zeroTerm_pairWeil (h : G E s') (f : 𝒮 (V.hom T)) :
     (D.homSource T).zeroTerm (pairWeil V T (a * upsilonU1 ^ card p) b (g, h) f) =
       (((b.spaceChar (card n')).val m.det).val⁻¹ * √(ideleAbs m.det) ^ card n') •
         pairWeil V₀ T a b (g₀, h) ((D.homSource T).zeroTerm f) := by
@@ -302,12 +304,9 @@ lemma homSource_zeroTerm_pairWeil (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 
   -- `T.dualFrame`).
   let M : Matrix (n' × p) (n' × p) (𝔸 E) :=
     (T.dualFrame.val * h.adeleMatrix * T.dualFrame⁻¹.val) ⊗ₖ m.valᴴᵀ
-  have h_lCoord_inv : D.lCoord * g⁻¹.adeleMatrix = m.valᴴ * D.lCoord := by
-    have h_adj : (g.adeleMatrix * D.kAdelic)ᴴ = (D.kAdelic * m.val)ᴴ := congrArg conjTranspose hk
-    simpa [lCoord, adeleMatrix_inv, Matrix.mul_assoc] using congrArg (· * stdForm E s) h_adj
   have h_onHom_kAdelic :
       (G.onHom (g, h)).adeleMatrix * (D.homSource T).kAdelic = (D.homSource T).kAdelic * M := by
-    simp [M, h_lCoord_inv, homSource_kAdelic, ← mul_kronecker_mul,
+    simp [M, D.lCoord_mul_inv_adeleMatrix hk, homSource_kAdelic, ← mul_kronecker_mul,
       ← transpose_mul, Matrix.mul_assoc]
   have h_onHom_iAdelic :
       (D.homSource T).iCoord * ((G.onHom (g, h)).adeleMatrix * (D.homSource T).iAdelic) =
@@ -334,10 +333,7 @@ lemma homSource_zeroTerm_pairWeil (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 
 /-- Suppose g k = k m with m ∈ GL_p(𝔸) (`hk`), and g₀ is the block of g on ιV₀ (`hi`). On Hom(T,V),
 ev ω_{a,bυ^p}(h,g)f = χ(det m) |det m|^(n′/2) ω_{a,b}(h,g₀) ev f, with ev the zero term, n′ the rank
 of T and χ(x) = a(x/x̄)υ(x)^(−n′) (`New.AutChar.spaceChar`). -/
-lemma homTarget_zeroTerm_pairWeil (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 E))
-    (hk : D.ActsOnFrame g m.val)
-    (hi : D.iCoord * (g.adeleMatrix * D.iAdelic) = adeleMatrix (s := s₀) g₀) (h : G E s')
-    (f : 𝒮 (T.hom V)) :
+lemma homTarget_zeroTerm_pairWeil (h : G E s') (f : 𝒮 (T.hom V)) :
     (D.homTarget T).zeroTerm (pairWeil T V a (b * upsilonU1 ^ card p) (h, g) f) =
       (((a.spaceChar (card n')).val m.det).val * √(ideleAbs m.det) ^ card n') •
         pairWeil T V₀ a b (h, g₀) ((D.homTarget T).zeroTerm f) := by
@@ -368,10 +364,10 @@ lemma homTarget_zeroTerm_pairWeil (g : G E s) (g₀ : G E s₀) (m : GL p (𝔸 
   rw [pairWeil_apply, map_smul, (D.homTarget T).zeroTerm_omega (G.onHom (h, g₀)) h_onHom_iAdelic
     h_onHom_kAdelic _ h_det_M, pairWeil_apply, smul_smul, smul_smul, h_char]
 
+end ParabolicAction
+
 /-! ### The Levi and radical laws -/
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- For the Levi element g = `New.Space.Splitting.levi` (m, g₀), which has gk = km and gι = ιg₀:
 (ω_{aυ^p,b}(g,h)f)[x] = χ_T(det m)⁻¹ |det m|^(n′/2) ω_{a,b}(g₀,h) f[h⁻¹xm],
 with f[x] = `New.Space.Splitting.homSlice` x f, n′ the rank of T and χ_T(y) = b(y/ȳ)υ(y)^(−n′). -/
@@ -409,24 +405,29 @@ lemma homSlice_radicalElement (c : Matrix n₀ p (𝔸 E)) (z : Matrix p p (𝔸
       D.homSlice T x (pairWeil V T a b (D.radicalElement c z, 1) f) =
         D.homSlice T 0 ((V.hom T).ϱ (matrixToVec y) f) := by
     simp [y, homSlice, rho_pairWeil, h_zeroTerm_radicalElt]
+  -- The radical element fixes k and sends ι to ι + k c* ε₀, so `y` sends k to x and ι to x c* ε₀.
+  have h_yk : y * D.kAdelic = x := by
+    simp [y, Matrix.mul_assoc, h_kAdelic]
+  have h_yi : y * D.iAdelic = x * cᴴ * stdForm E s₀ := by
+    simp [y, Matrix.mul_assoc, radicalElement_mul_iAdelic, Matrix.mul_add]
   -- After the law `homSlice_rho` the two sides differ only in the value of `stdAddChar E`.
-  -- The matrix of `radicalElement c z` turns its argument into a term in `c` and terms in `z`,
-  -- `zᴴ`. By `stdAddChar_inv_two_mul_add_star` the value depends only on `t + star t`. The term in
-  -- `c` is `j` times a self-conjugate adele and drops out of this sum; the terms in `z` and `zᴴ`
-  -- are conjugate.
+  -- Its argument is a term in `c` plus terms in `z`, `zᴴ`. By `stdAddChar_inv_two_mul_add_star`
+  -- the value depends only on `t + star t`. The term in `c` is `j` times a self-conjugate adele
+  -- and drops out of this sum; the terms in `z` and `zᴴ` are conjugate.
   set X : Matrix p p (𝔸 E) := xᴴ * (stdForm E s' * x) with hX
   have h_char : stdAddChar E (toAdele (j / 2) *
         ((y * D.lAdelic)ᴴ * stdForm E s' * (0 + 0 + y * D.kAdelic)).trace) =
       stdAddChar E (toAdele (2⁻¹ : E) * (z * X).trace) := by
-    rw [← stdAddChar_inv_two_mul_add_star, eq_comm, ← stdAddChar_inv_two_mul_add_star]
+    have hXH : Xᴴ = X := by simp [hX, Matrix.mul_assoc]
+    have hj : toAdele (j / 2) * toAdele j⁻¹ = toAdele (2⁻¹ : E) := by
+      rw [← map_mul, div_mul_eq_mul_div, mul_inv_cancel₀ j_ne_zero, one_div]
+    rw [h_yk, ← stdAddChar_inv_two_mul_add_star, eq_comm, ← stdAddChar_inv_two_mul_add_star]
     congr 1
     simp [y, radicalElement, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub,
-      Matrix.sub_mul, hX, ← trace_conjTranspose, trace_mul_comm cᴴ, (stdForm E _).trace_mul_comm,
-      z.trace_mul_comm]
-    grind
-  rw [h_sourceTerm_eq, homSlice_rho, h_char]
-  simp [y, radicalElement, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub,
-    Matrix.sub_mul, ← hX]
+      Matrix.sub_mul, ← hX, hXH, ← trace_conjTranspose, trace_mul_comm X, neg_div]
+    linear_combination -(toAdele (2⁻¹ : E) ^ 2 * ((z * X).trace + (zᴴ * X).trace)) *
+      (toAdele_half_add_half (E := E) + 2 * hj)
+  rw [h_sourceTerm_eq, homSlice_rho, h_char, h_yi, h_yk, zero_add, hX, ← Matrix.mul_assoc xᴴ]
 
 end Splitting
 

@@ -1,6 +1,10 @@
 module
 
 public import New.Determinant.Exchange.MatchingPartners
+public import Lib.Weil.DualPair.ThetaIntegrals
+public import Lib.Weil.DualPair.WeilAction
+import Lib.ClassField.HeckeCharacter.TameModulus
+import Lib.SiegelWeil.Tower.LineGaussSums
 
 /-!
 # The difference in the exchange identity as an equivariant lift
@@ -116,21 +120,18 @@ lemma pairWeil_inv_localDatum (hn : 2 ∣ card n) (v : PairFock E s t)
   rw [𝔠.readsAt.pairWeil_localDatum_of_mem_supportedOn W V _ _ v hΦ (one_mem _) (inv_mem hk)]
   simp [spaceChar_rankTwist hn, atPlaces_star]
 
+omit [DecidableEq b] in
 /-- Let `𝔠` be a split tame character, with character `ν` of the norm-one ideles and finite set `S`
-of ramified places. Let `rk W = card b + rk V` (`σ`) be even, and let `χ` be the character
-`t ↦ ν (t / t̄) |t| ^ (rk W / 2)` at `S` (`localChar`). Let `(Φ, Ψ)` be a same-section pair for `χ`
-and `σ`: both are Schwartz–Bruhat on matrices of full rank, and for each invertible `k` the coset
-sum `localSection χ` of `y ↦ Φ yᵀ` at the transposed rows `a` of `k⁻¹` is `χ (det k)` times that of
-`Ψ` at the columns `b` of `k`. By `thetaLarge W V 𝔠 v Φ` is meant the function on `U(W)` that
-integrates over `[U(V)]` the theta kernel of the datum `v` at the infinite places, `Φ` at `S`, the
-vacuum elsewhere, both characters being `ν⁻¹ υ ^ ⌊rk W / 2⌋` for the splitting character `υ` of the
-Weil data. Let `g ∈ U(W)` be finite, supported at `S` and its conjugate, with component `g_S` at
-`S`. Then `thetaLarge` of `y ↦ χ (det g_S⁻¹) Φ (y g_S⁻¹)` at `x g` is that of `Φ` at `x` divided by
-`(υ |·| ^ (1 / 2)) (det g_S) ^ card b`. -/
+of ramified places. Let `rk W = card b + rk V` (`σ`) be even and write `χ` for the character
+`t ↦ ν (t / t̄) |t| ^ (rk W / 2)` at `S` (`localChar`). Let `g ∈ U(W)` be finite, supported at `S`
+and its conjugate, with component `g_S` at `S`. For any Schwartz–Bruhat function `Φ`, the value of
+`thetaLarge` for `y ↦ χ (det g_S⁻¹) Φ (y g_S⁻¹)` at `x g` equals that for `Φ` at `x` divided by
+`(υ |·| ^ (1 / 2)) (det g_S) ^ card b`, where `υ` is the splitting Hecke character. -/
 lemma thetaLarge_translate_mul (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n) (v : PairFock E s t)
-    {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ} {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ}
-    (hp : (Φ, Ψ) ∈ sameSectionPairs (localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)) σ)
-    {g : Gf E n} (hg : g ∈ Gf.supportedOn n 𝔠.ramifiedPlaces) (x : G E s) :
+    {U : Set (Matrix a n (LocProd 𝔠.ramifiedPlaces))}
+    {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
+    (hΦ : Φ ∈ schwartzBruhat U) {g : Gf E n} (hg : g ∈ Gf.supportedOn n 𝔠.ramifiedPlaces)
+    (x : G E s) :
     thetaLarge W V 𝔠 v
         (localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)
           (atPlaces 𝔠.ramifiedPlaces g⁻¹).val.det •
@@ -138,7 +139,9 @@ lemma thetaLarge_translate_mul (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n) (v : Pai
             Φ (y * (atPlaces 𝔠.ramifiedPlaces g⁻¹).val)) (x * (1, g)) =
       thetaLarge W V 𝔠 v Φ x / localChar 𝔠.ramifiedPlaces υ 1 (atPlaces 𝔠.ramifiedPlaces g).val.det
         ^ card b := by
-  obtain ⟨⟨h_sb, -⟩, -⟩ := sameSectionPairs.translate_mem _ σ hp (atPlaces 𝔠.ramifiedPlaces g⁻¹)
+  let k := atPlaces 𝔠.ramifiedPlaces g⁻¹
+  have h_trans : (fun y ↦ Φ (y * k.val)) ∈ schwartzBruhat Set.univ :=
+    schwartzBruhat.comp hΦ (fun y ↦ y * k⁻¹.val) (fun y ↦ by simp) (Set.mapsTo_univ _ _)
   have h_char : (rankTwist 𝔠.character⁻¹ n).spaceChar (card a) = 𝔠.character⁻¹.baseChange * υ ^ card
     b := by
     rw [← spaceChar_rankTwist (n := n) hn]
@@ -152,9 +155,10 @@ lemma thetaLarge_translate_mul (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n) (v : Pai
     rw [localChar_det, localChar_det, ← card_congr σ]
     simp [mul_pow, zpow_add₀, field]
   rw [thetaLarge, ← thetaIntegral_pairWeil ((1, g), 1, 1),
-    𝔠.readsAt.pairWeil_localDatum_of_mem_supportedOn W V _ _ v h_sb hg (one_mem _), h_char,
+    𝔠.readsAt.pairWeil_localDatum_of_mem_supportedOn W V _ _ v
+      (Submodule.smul_mem _ _ h_trans) hg (one_mem _), h_char,
     div_eq_inv_mul (thetaLarge W V 𝔠 v Φ x), ← h_scalar, ← thetaIntegral_smul, mul_smul]
-  simp [d, localDatum, atPlaces_star, ← Pi.smul_def, -smul_eq_mul, -localChar_det]
+  simp [k, d, localDatum, atPlaces_star, ← Pi.smul_def, -smul_eq_mul, -localChar_det]
 
 /-- By `thetaSmall W V' 𝔠 v' Ψ` is meant the function on `U(W)` that integrates over `[U(V')]` the
 theta kernel of the datum `v'` at the infinite places and `y ↦ Ψ yᵀ` at the conjugates of the
@@ -229,6 +233,9 @@ lemma exists_linear_thetaSmall {v' : PairFock E s t'} (hv' : IsSchwartzVector v'
     𝔠.readsAt.star.isTargetBounded hv' hΨ.transpose_mem_schwartzBruhat
   rw [thetaSmall, ← hΛ h_bdd, LinearMap.comp_apply, IsLinearMap.mk'_apply]
 
+variable (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n)
+include hn
+
 /-- Let `rk W = rk V' + rk V` be even and `v` have all moments finite. Let `ν` be the character of
 `𝔠`, `S` its ramified places, and let `thetaLarge W V 𝔠 v Φ` be the theta integral over `[U(V)]` of
 the datum `v` at the infinite places and `Φ` at `S`, as a function on `U(W)`. A same-section pair
@@ -236,7 +243,7 @@ the datum `v` at the infinite places and `Φ` at `S`, as a function on `U(W)`. A
 and `n × b` matrices at `S` whose coset sums `localSection χ` at complementary blocks of each
 invertible `k` differ by the factor `χ (det k)`. On these pairs `thetaLarge Φ` is a linear function
 of `Ψ`. -/
-lemma exists_linear_thetaLarge (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n) {v : PairFock E s t}
+lemma exists_linear_thetaLarge {v : PairFock E s t}
     (hv : IsSchwartzVector v) :
     ∃ T : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E s → ℂ,
       ∀ (Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ)
@@ -271,48 +278,33 @@ lemma exists_linear_thetaLarge (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n) {v : Pai
   obtain ⟨⟨h_sb, -⟩, -⟩ := hp
   exact 𝔠.readsAt.isTargetBounded hv h_sb
 
-/-- Let `𝔠` be a split tame character, with character `ν` of the norm-one ideles and finite set `S`
-of ramified places, and let `υ` be the splitting Hecke character of the Weil data. Let
-`rk W = rk V' + rk V` be even, `v`, `v'` real data with all moments finite, `c ∈ ℂ`. There are a
-space `M` of functions on matrices at `S` and a linear map `𝒟` with (a) and (b). (a) `M` consists of
-Schwartz–Bruhat functions and is stable under translation. `𝒟` maps `M` to automorphic functions on
-`U(W)`. It is equivariant at `S` for the inverse of `υ ^ card b |·| ^ (card b / 2)` of the
-determinant. It is invariant under the integral points elsewhere (`IsEquivariantLift`). (b) Let `Ψ`
-be locally constant with a matched function `Φ`: both are supported on blocks of integral invertible
-`k`, where their values differ by `𝔠.semilocalChar (det k)`, for the character
-`𝔠.semilocalChar : t ↦ ν (t / t̄)` at `S`. Then `Ψ` lies in `M`, and
-`𝒟 Ψ = thetaLarge Φ - c • thetaSmall Ψ`. -/
-lemma exists_isEquivariantLift_eq_thetaLarge_sub_smul (σ : b ⊕ a ≃ n) (hn : 2 ∣ card n)
-    {v : PairFock E s t}
-    {v' : PairFock E s t'} (hv : IsSchwartzVector v) (hv' : IsSchwartzVector v') (c : ℂ) :
-    ∃ (M : Submodule ℂ (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ))
-      (𝒟 : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E s → ℂ),
-      -- (a) `𝒟` is an equivariant map from `M` to automorphic functions
-      IsEquivariantLift 𝔠 W M 𝒟 ∧
-      -- (b) on the second member of a pair of matched functions it is the difference of the two
-      -- sides
-      ∀ {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
-        {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ},
-        IsLocallyConstant Ψ → AreMatched O σ 𝔠.semilocalChar Φ Ψ →
-          Ψ ∈ M ∧ 𝒟 Ψ = thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ := by
-  -- Let `M` be the space of second members of same-section pairs `(Φ, Ψ)`. The theta integral of
-  -- `Φ` for `V` depends only on `Ψ`, linearly; subtract `c` times the theta integral of `Ψ` for
-  -- `V'`. The laws of `IsEquivariantLift` hold for each of the two integrals.
+section DifferenceLift
+
+variable {v : PairFock E s t} {v' : PairFock E s t'} (hv : IsSchwartzVector v)
+  (hv' : IsSchwartzVector v') (c : ℂ)
+
+include hv hv'
+
+/-- Given `c ∈ ℂ` and a linear map `𝒟` that agrees with `thetaLarge Φ - c • thetaSmall Ψ` on every
+same-section pair `(Φ, Ψ)`, `𝒟` is an equivariant lift (`IsEquivariantLift`) on the projection of
+`sameSectionPairs` to its second coordinate. -/
+private lemma isEquivariantLift_thetaLarge_sub_smul
+    {𝒟 : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E s → ℂ}
+    (h_diff : ∀ {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
+      {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ},
+      (Φ, Ψ) ∈ sameSectionPairs (localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)) σ →
+        𝒟 Ψ = thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ) :
+    IsEquivariantLift 𝔠 W
+      ((sameSectionPairs (localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)) σ).map
+        (.snd ℂ _ _))
+      𝒟 := by
   let χ : MulChar (LocProd 𝔠.ramifiedPlaces) ℂ :=
     localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)
-  obtain ⟨T, hT⟩ := exists_linear_thetaLarge W V 𝔠 σ hn hv
-  obtain ⟨T', hT'⟩ := exists_linear_thetaSmall W V' 𝔠 hv'
   have h_sb {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
-    {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ}
+      {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ}
       (hp : (Φ, Ψ) ∈ sameSectionPairs χ σ) : (Φ ∈ schwartzBruhat {x | HasLeftInv xᵀ}) ∧
         Ψ ∈ schwartzBruhat {y | HasLeftInv y} := (Submodule.mem_inf.1 hp).1
-  have h_diff {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
-    {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ}
-      (hp : (Φ, Ψ) ∈ sameSectionPairs χ σ) :
-      (T - c • T') Ψ = thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ := by
-    rw [LinearMap.sub_apply, LinearMap.smul_apply, hT Φ Ψ hp, hT' Ψ (h_sb hp).right]
-  refine ⟨(sameSectionPairs χ σ).map (.snd ℂ _ _), T - c • T', ⟨?_, ?_, ?_, ?_⟩,
-    fun {Φ Ψ} hΨ ⟨h_left, h_right, h_eq⟩ ↦ ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · rintro _ ⟨⟨Φ, Ψ⟩, hp, rfl⟩
     exact (h_sb hp).right
   · -- both theta integrals are automorphic
@@ -335,21 +327,63 @@ lemma exists_isEquivariantLift_eq_thetaLarge_sub_smul (σ : b ⊕ a ≃ n) (hn :
     refine ⟨⟨_, hq, rfl⟩, fun x ↦ ?_⟩
     simp only [LinearMap.snd_apply, h_diff hp, h_diff hq, Pi.sub_apply, Pi.smul_apply]
     rw [thetaSmall_translate_mul W V' 𝔠 v' hg (h_sb hq).right,
-      thetaLarge_translate_mul W V 𝔠 σ hn v hp hg, sub_div, smul_eq_mul, smul_eq_mul, mul_div_assoc]
+      thetaLarge_translate_mul W V 𝔠 σ hn v (h_sb hp).left hg, sub_div, smul_eq_mul, smul_eq_mul,
+      mul_div_assoc]
   · rintro _ ⟨⟨Φ, Ψ⟩, hp, rfl⟩ k ⟨hk_int, hk_triv⟩ x
     simp only [LinearMap.snd_apply, h_diff hp, Pi.sub_apply, Pi.smul_apply]
     rw [thetaLarge_mul_of_mem_stdLevel W V 𝔠 v (h_sb hp).left hk_int hk_triv,
       thetaSmall_mul_of_mem_stdLevel W V' 𝔠 v' (h_sb hp).right hk_int hk_triv]
-  · -- matched functions form a same-section pair: on integral units the factor `|·| ^ (n / 2)` of
-    -- `χ` is `1`
-    have h_char (k : GL n (LocProd 𝔠.ramifiedPlaces)) (hk : k ∈ intGL n O) :
+
+/-- Let `𝔠` be a split tame character, with character `ν` of the norm-one ideles and finite set `S`
+of ramified places, and let `υ` be the splitting Hecke character of the Weil data. Let
+`rk W = rk V' + rk V` be even, `v`, `v'` real data with all moments finite, `c ∈ ℂ`. There are a
+space `M` of functions on matrices at `S` and a linear map `𝒟` with (a) and (b). (a) `M` consists of
+Schwartz–Bruhat functions and is stable under translation. `𝒟` maps `M` to automorphic functions on
+`U(W)`. It is equivariant at `S` for the inverse of `υ ^ card b |·| ^ (card b / 2)` of the
+determinant. It is invariant under the integral points elsewhere (`IsEquivariantLift`). (b) Let `Ψ`
+be locally constant with a matched function `Φ`: both are supported on blocks of integral invertible
+`k`, where their values differ by `𝔠.semilocalChar (det k)`, for the character
+`𝔠.semilocalChar : t ↦ ν (t / t̄)` at `S`. Then `Ψ` lies in `M`, and
+`𝒟 Ψ = thetaLarge Φ - c • thetaSmall Ψ`. -/
+lemma exists_isEquivariantLift_eq_thetaLarge_sub_smul :
+    ∃ (M : Submodule ℂ (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ))
+      (𝒟 : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E s → ℂ),
+      -- (a) `𝒟` is an equivariant map from `M` to automorphic functions
+      IsEquivariantLift 𝔠 W M 𝒟 ∧
+      -- (b) on the second member of a pair of matched functions it is the difference of the two
+      -- sides
+      ∀ {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
+        {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ},
+        IsLocallyConstant Ψ → AreMatched O σ 𝔠.semilocalChar Φ Ψ →
+          Ψ ∈ M ∧ 𝒟 Ψ = thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ := by
+  -- Let `M` be the space of second members of same-section pairs `(Φ, Ψ)`. The theta integral of
+  -- `Φ` for `V` depends only on `Ψ`, linearly; subtract `c` times the theta integral of `Ψ` for
+  -- `V'`. The laws of `IsEquivariantLift` hold for each of the two integrals.
+  let χ : MulChar (LocProd 𝔠.ramifiedPlaces) ℂ :=
+    localChar 𝔠.ramifiedPlaces 𝔠.character.baseChange (card n)
+  obtain ⟨T, hT⟩ := exists_linear_thetaLarge W V 𝔠 σ hn hv
+  obtain ⟨T', hT'⟩ := exists_linear_thetaSmall W V' 𝔠 hv'
+  have h_diff {Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ}
+      {Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ}
+      (hp : (Φ, Ψ) ∈ sameSectionPairs χ σ) :
+      (T - c • T') Ψ = thetaLarge W V 𝔠 v Φ - c • thetaSmall W V' 𝔠 v' Ψ := by
+    rw [LinearMap.sub_apply, LinearMap.smul_apply, hT Φ Ψ hp,
+      hT' Ψ (Submodule.mem_inf.1 hp).1.right]
+  refine ⟨(sameSectionPairs χ σ).map (.snd ℂ _ _), T - c • T',
+    isEquivariantLift_thetaLarge_sub_smul W V V' 𝔠 σ hn hv hv' c h_diff,
+    fun {Φ Ψ} hΨ ⟨h_left, h_right, h_eq⟩ ↦ ?_⟩
+  -- matched functions form a same-section pair: on integral units the factor `|·| ^ (n / 2)` of
+  -- `χ` is `1`
+  have h_char (k : GL n (LocProd 𝔠.ramifiedPlaces)) (hk : k ∈ intGL n O) :
       χ k.val.det = 𝔠.semilocalChar k.val.det := by
-      obtain ⟨k, rfl⟩ := hk
-      simp only [χ, ← val_det_apply, GeneralLinearGroup.map_det]
-      simp [localChar_apply_of_isUnit]
-    have h_match : (Φ, Ψ) ∈ sameSectionPairs χ σ :=
-      AreMatched.mem_sameSectionPairs (𝔠.tameLocalChar _)
+    obtain ⟨k, rfl⟩ := hk
+    simp only [χ, ← val_det_apply, GeneralLinearGroup.map_det]
+    simp [localChar_apply_of_isUnit]
+  have h_match : (Φ, Ψ) ∈ sameSectionPairs χ σ :=
+    AreMatched.mem_sameSectionPairs (𝔠.tameLocalChar _)
       ⟨h_left, h_right, fun k hk ↦ by rw [h_eq k hk, h_char k hk]⟩ hΨ
-    exact ⟨⟨_, h_match, rfl⟩, h_diff h_match⟩
+  exact ⟨⟨_, h_match, rfl⟩, h_diff h_match⟩
+
+end DifferenceLift
 
 end New.Exchange

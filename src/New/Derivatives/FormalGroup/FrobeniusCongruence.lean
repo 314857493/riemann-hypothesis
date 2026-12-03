@@ -1,6 +1,13 @@
 module
 
-public import Lib.CM.FormalGroup.FormalParameter
+import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.NumberTheory.Padics.Complex.Basic
+public import Lib.CM.FormalGroup.PrimeNotation
+public import Lib.CM.Integrality.LogTheta
+import Lib.CM.FormalGroup.FormalParameter
+import Lib.CM.GoodReduction
+import Lib.CM.Integrality.IntegralSections
+import Lib.General.Algebra.SeriesBounds
 
 /-!
 # Frobenius congruence for `θ` and the coefficient of `z ^ (p - 1)` in `x`
@@ -77,7 +84,7 @@ variable [PadicPlace p]
 `|q_p| = |π_p| ^ 2` in `ℂ_[p]`, as `q_p = ± π_p ^ 2`. -/
 lemma norm_primeNorm (hp : chiK d p ≠ 1) : ‖(primeNorm d p : ℂ_[p])‖ = ‖ιₚ (piPrime d p)‖ ^ 2 := by
   obtain ⟨rfl, h_ram⟩ | ⟨hd, h_split | h_inert⟩ := chiK_cases d p
-  · rw [piPrime, ite_eq_left rfl, ← norm_pow, map_I_mul_sqrt_sq, norm_neg, primeNorm, h_ram,
+  · rw [← norm_pow, piPrime_sq_of_ramified rfl, norm_neg, primeNorm, h_ram,
       ite_eq_right (by norm_num)]
   · exact absurd h_split hp
   · rw [piPrime, ite_eq_right hd, map_natCast, primeNorm, ite_eq_left h_inert, Nat.cast_pow,
@@ -153,46 +160,34 @@ lemma exists_rescale_theta_eq_pow_mul_aeval (hp : chiK d p ≠ 1) :
   have h_isog : C.IsIsogeny C.periodPair (piPrime d p) (primeNorm d p) :=
     ⟨C.mul_mem_of_quadInt (piPrime_mem_quadInt d), by rw [piPrime_mul_conj d hp]⟩
   let f : ℂ → ℂ := fun z ↦ C.θ (piPrime d p * z)
-  have h_mem : f ∈ C.sections (primeNorm d p) := by
-    simpa only [one_mul] using C.comp_mul_mem_sections h_isog C.theta_mem
-  have h_le (z : ℂ) : ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ primeNorm d p :=
-    (C.norm_theta_le_naiveHeight _).trans (C.naiveHeight_mul_le h_isog z)
-  have h_even : f.Even := fun z ↦ by simp only [f, mul_neg, theta_neg]
-  obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (primeNorm d p) f R :=
-    C.exists_polynomial_of_even h_mem h_le h_even
+  obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (primeNorm d p) f R := by
+    simpa only [f, one_mul] using
+      C.exists_polynomial_of_even_comp_mul h_isog C.theta_mem
+        (fun w ↦ by simpa only [pow_one] using C.norm_theta_le_naiveHeight (p := p) w) C.theta_neg
   refine ⟨R.map ιₚ, ?_, ?_⟩
   · obtain ⟨k, hk⟩ : Odd (primeNorm d p) := odd_primeNorm hp
     have h_deg : 2 * R.natDegree ≤ primeNorm d p := hR.two_mul_natDegree_le
     grind [Polynomial.natDegree_map]
   · rw [← hR.taylorVia_eq, taylorVia, taylorVia, taylorAtZero_comp_mul, rescale_map]
 
-/-- Let `d ≡ 7` modulo `8` be a prime and `p` a prime that does not split in `ℚ(√-d)`. Then
+/-- Let `d ≡ 7` modulo `8` be a prime and `p` any prime. Then
 `|π_p| |g_n| ≤ 1` for the `n`-th coefficient `g_n` of `g` and `n < q_p`. -/
-lemma norm_piPrime_mul_coeff_negLogTheta_le_one (hp : chiK d p ≠ 1) {n : ℕ}
+lemma norm_piPrime_mul_coeff_negLogTheta_le_one {n : ℕ}
     (hn : n < primeNorm d p) : ‖ιₚ (piPrime d p)‖ * ‖coeff n C.negLogTheta‖ ≤ 1 := by
   match n with
   | 0 => simp [constantCoeff_negLogTheta]
   | 1 => simp [coeff_one_negLogTheta]
   | 2 =>
-    have h_two : ‖(2 : ℂ_[p])‖ = 1 := mod_cast Nat.Coprime.norm_natCast_eq_one
-      ((Nat.coprime_primes Fact.out Nat.prime_two).2 (ne_two_of_chiK_ne_one hp)) ℂ_[p]
     have h_sqrt : ‖ιₚ (.I * √d)‖ * ‖coeff 2 C.negLogTheta‖ ≤ 1 := by
-      simpa only [norm_mul, h_two, one_mul] using C.norm_sqrt_mul_coeff_two_negLogTheta_le_one
+      rw [← norm_mul]
+      exact C.sqrt_mul_coeff_two_negLogTheta_mem_valRingCp
     exact (mul_le_mul_of_nonneg_right norm_piPrime_le_norm_sqrt_neg (norm_nonneg _)).trans h_sqrt
   | k + 3 =>
-    -- Compare the coefficients of `z ^ (k + 1)` in `g'' = g''(0) + x`.
-    have h_coeff : ((k + 1 + 2 : ℕ) : ℂ_[p]) * (k + 1 + 1 : ℕ) * coeff (k + 3) C.negLogTheta =
-        coeff (k + 1) (taylorVia ιₚ C.translatedX) := by
-      have h_coeff_eq : coeff (k + 1) (d⁄dX (d⁄dX C.negLogTheta)) =
-          coeff (k + 1) (taylorVia ιₚ C.translatedX) := by
-        rw [C.derivative_derivative_negLogTheta, map_add, coeff_succ_C, zero_add]
-      rw [← h_coeff_eq, coeff_derivative, coeff_derivative]
-      push_cast
-      ring
     calc ‖ιₚ (piPrime d p)‖ * ‖coeff (k + 3) C.negLogTheta‖
         ≤ ‖((k + 1 + 2 : ℕ) : ℂ_[p]) * (k + 1 + 1 : ℕ)‖ * ‖coeff (k + 3) C.negLogTheta‖ :=
           mul_le_mul_of_nonneg_right (norm_piPrime_le_norm_mul_succ hn) (norm_nonneg _)
-      _ = ‖coeff (k + 1) (taylorVia ιₚ C.translatedX)‖ := by rw [← norm_mul, h_coeff]
+      _ = ‖coeff (k + 1) (taylorVia ιₚ C.translatedX)‖ := by
+        rw [← norm_mul, C.coeff_succ_taylorVia_translatedX]
       _ ≤ 1 := C.norm_coeff_le_one_of_lt C.taylorVia_translatedX_mem_integralSeriesRing (by omega)
 
 /-- Let `d ≡ 7` modulo `8` be a prime and `p` a prime that does not split in `ℚ(√-d)`. For `n < q_p`
@@ -207,7 +202,7 @@ lemma norm_coeff_smul_negLogTheta_sub_rescale_le (hp : chiK d p ≠ 1) {n : ℕ}
   | 1 => simp [coeff_one_negLogTheta]
   | k + 2 =>
     have h_bound : ‖ιₚ (piPrime d p)‖ * ‖coeff (k + 2) C.negLogTheta‖ ≤ 1 :=
-      C.norm_piPrime_mul_coeff_negLogTheta_le_one hp hn
+      C.norm_piPrime_mul_coeff_negLogTheta_le_one hn
     set π : ℂ_[p] := ιₚ (piPrime d p)
     have h_factor : ‖(primeNorm d p : ℂ_[p]) - π ^ (k + 2)‖ ≤ ‖π‖ ^ 2 := by
       rw [sub_eq_add_neg]
@@ -218,6 +213,26 @@ lemma norm_coeff_smul_negLogTheta_sub_rescale_le (hp : chiK d p ≠ 1) {n : ℕ}
         ≤ ‖π‖ ^ 2 * ‖coeff (k + 2) C.negLogTheta‖ := by gcongr
       _ = ‖π‖ * (‖π‖ * ‖coeff (k + 2) C.negLogTheta‖) := by ring
       _ ≤ ‖π‖ := mul_le_of_le_one_right (norm_nonneg π) h_bound
+
+/-- For `x = z² + ⋯` and `2 * R.natDegree < q_p`, a norm bound of `‖π‖` on the coefficients
+of `R(x)` below degree `q_p` bounds every coefficient of `R` by `‖π‖`. Thus `π⁻¹ • R(x)`
+lies in the integral series ring. -/
+private lemma inv_smul_aeval_translatedX_mem_integralSeriesRing
+    (R : Polynomial ℂ_[p]) {π : ℂ_[p]} (h_degree : 2 * R.natDegree < primeNorm d p)
+    (h_series : ∀ n < primeNorm d p, ‖coeff n (R.aeval (taylorVia ιₚ C.translatedX))‖ ≤ ‖π‖) :
+    π⁻¹ • R.aeval (taylorVia ιₚ C.translatedX) ∈ C.integralSeriesRing := by
+  let x : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedX
+  have hx : x ∈ C.integralSeriesRing := C.taylorVia_translatedX_mem_integralSeriesRing
+  have h_polynomial_coeff (i : ℕ) (hi : 2 * i < primeNorm d p) : ‖R.coeff i‖ ≤ ‖π‖ :=
+    norm_coeff_le_of_aeval C.X_sq_dvd_taylorVia_translatedX C.coeff_two_taylorVia_translatedX
+      (fun k hk ↦ C.norm_coeff_le_one_of_lt hx hk) h_series hi
+  change π⁻¹ • R.aeval x ∈ C.integralSeriesRing
+  rw [Polynomial.aeval_eq_sum_range, Finset.smul_sum]
+  refine sum_mem fun i hi ↦ ?_
+  rw [smul_smul]
+  refine C.isSeriesGenerator_translatedY.smul_mem ?_ (pow_mem hx i)
+  rw [norm_mul, norm_inv]
+  exact inv_mul_le_one_of_le₀ (h_polynomial_coeff i (by grind)) (norm_nonneg π)
 
 /-- The Frobenius congruence. Let `d ≡ 7` modulo `8` be a prime and `p` a prime that does not split
 in `ℚ(√-d)`. The Taylor series of `θ` at `0`, mapped by the chosen `ιₚ : ℂ →+* ℂ_[p]`, satisfies
@@ -232,30 +247,18 @@ lemma exists_rescale_theta_eq_pow_mul_one_add_smul (hp : chiK d p ≠ 1) :
       2 * R.natDegree < primeNorm d p ∧
       rescale π (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ primeNorm d p * R.aeval x :=
     C.exists_rescale_theta_eq_pow_mul_aeval hp
-  have hx : x ∈ C.integralSeriesRing := C.taylorVia_translatedX_mem_integralSeriesRing
   -- `R(x) = exp (q g(z) - g(π z))` is `1` modulo `π` below the degree `q`.
   have h_low_series_coeff (n : ℕ) (hn : n < primeNorm d p) : ‖coeff n ((R - 1).aeval x)‖ ≤ ‖π‖ := by
     rw [map_sub, map_one, ← C.expSubst_smul_negLogTheta_sub_rescale_eq h_theta_factorization]
     exact norm_coeff_expSubst_sub_one_le (norm_piPrime_le_rpow hp)
       (constantCoeff_smul_sub_rescale C.constantCoeff_negLogTheta _ _)
       (fun k hk ↦ C.norm_coeff_smul_negLogTheta_sub_rescale_le hp hk) hn
-  -- Recover the polynomial coefficients from the low series coefficients using `x = z² + ⋯`.
-  -- Since `2 * R.natDegree < q`, this accounts for every coefficient of `R - 1`.
-  have h_polynomial_coeff (i : ℕ) (hi : 2 * i < primeNorm d p) : ‖(R - 1).coeff i‖ ≤ ‖π‖ :=
-    norm_coeff_le_of_aeval C.X_sq_dvd_taylorVia_translatedX C.coeff_two_taylorVia_translatedX
-      (fun k hk ↦ C.norm_coeff_le_one_of_lt hx hk) h_low_series_coeff hi
   have h_sub_degree_bound : (R - 1).natDegree ≤ R.natDegree := by simpa using R.natDegree_sub_le 1
-  -- The quotient polynomial now has integral coefficients, so evaluation at the integral series
-  -- `x` gives an integral series in all degrees.
-  refine ⟨π⁻¹ • (R - 1).aeval x, ?_, ?_⟩
-  · rw [Polynomial.aeval_eq_sum_range, Finset.smul_sum]
-    refine sum_mem fun i hi ↦ ?_
-    rw [smul_smul]
-    refine C.isSeriesGenerator_translatedY.smul_mem ?_ (pow_mem hx i)
-    rw [norm_mul, norm_inv]
-    exact inv_mul_le_one_of_le₀ (h_polynomial_coeff i (by grind)) (norm_nonneg π)
-  · rw [smul_inv_smul₀ ((map_ne_zero ιₚ).2 (piPrime_ne_zero d)), map_sub, map_one, add_sub_cancel,
-      h_theta_factorization]
+  have h_low_degree := (Nat.mul_le_mul_left 2 h_sub_degree_bound).trans_lt h_degree_bound
+  refine ⟨π⁻¹ • (R - 1).aeval x,
+    C.inv_smul_aeval_translatedX_mem_integralSeriesRing (R - 1) h_low_degree h_low_series_coeff, ?_⟩
+  rw [smul_inv_smul₀ ((map_ne_zero ιₚ).2 (piPrime_ne_zero d)), map_sub, map_one, add_sub_cancel,
+    h_theta_factorization]
 
 /-- The logarithm of the Frobenius congruence. Let `d ≡ 7` modulo `8` be a prime and `p` a prime
 that does not split in `ℚ(√-d)`. Then `q_p g(z) - g(π_p z) = π_p H` for some `H ∈ 𝒪[[y]]`. -/

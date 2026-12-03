@@ -1,7 +1,15 @@
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Lib.PadicComparison.Crystalline.ComparisonMap
-public import Lib.PadicComparison.HodgeTate.PeriodMap
+public import Lib.Cohomology.Etale.EllAdicCohomology
+public import Lib.GaloisRep.Main.LocalConditions
+import Lib.Cohomology.Etale.DenseSubfunctors
+import Lib.General.Geometry.PointsOfProperSchemes
+import Lib.PadicComparison.Crystalline.DividedPowerEnvelope
+import Lib.PadicComparison.HodgeTate.PeriodMap
+import Lib.PadicComparison.Primitive.ComparisonTheorem
+import Lib.PadicHodge.Crystalline.Regularity
 
 /-!
 # Crystallinity of p-adic cohomology of charted proper schemes and Frobenius congruences
@@ -203,6 +211,36 @@ lemma New.Variety.cancels_frobPow_comp_of_spec_map_comp_eq {p : ℕ} [ThePrime p
   exact (cancels_quotient_of_congruenceRelation h_cong t 𝔮 h𝔴 hp𝔮).mono fun _ _ ↦
     (Spec.map (ofHom (Ideal.Quotient.lift 𝔮 (ρ.comp β.hom) h_ρβ_eq_zero)) ≫= ·)
 
+/-- Let `τ` sort the factors of a product of rings `∀ i, A i` into finitely many classes. The
+indicator idempotents `fun i ↦ if τ i = l then 1 else 0` of the classes sum to `1`, so one of them
+lies outside any maximal ideal `m`. -/
+private lemma exists_ite_notMem_of_isMaximal {ι J : Type*} [Fintype J] [DecidableEq J]
+    {A : ι → Type*} [∀ i, CommRing (A i)] (τ : ι → J) (m : Ideal (∀ i, A i)) (hm : m.IsMaximal) :
+    ∃ l, (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) ∉ m := by
+  by_contra! h_all_mem
+  have sum_ε : ∑ l, (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) = 1 := funext fun i ↦ by simp
+  have h_sum_mem : ∑ l, (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) ∈ m :=
+    sum_mem fun l _ ↦ h_all_mem l
+  rw [sum_ε] at h_sum_mem
+  exact m.one_notMem h_sum_mem
+
+/-- In a product of rings `∀ i, A i`, let `z i` divide `x i` for every `i` with `τ i = l`. If a ring
+map `ρ` kills `z` and sends the indicator idempotent of `{i | τ i = l}` to a unit, then it kills
+`x`. -/
+private lemma map_eq_zero_of_dvd_of_isUnit_ite {ι J D : Type*} [DecidableEq J] {A : ι → Type*}
+    [∀ i, CommRing (A i)] [CommRing D] (ρ : (∀ i, A i) →+* D) {τ : ι → J} {l : J}
+    {z x : ∀ i, A i} (hunit : IsUnit (ρ fun i ↦ if τ i = l then 1 else 0)) (hz : ρ z = 0)
+    (h_dvd : ∀ i, τ i = l → z i ∣ x i) : ρ x = 0 := by
+  have dvd_mul : z ∣ (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) * x := by
+    refine pi_dvd_iff.mpr fun i ↦ ?_
+    rw [Pi.mul_apply]
+    by_cases hi : τ i = l
+    · simpa [hi] using h_dvd i hi
+    · simp [hi]
+  have dvd_ρ : ρ z ∣ ρ x :=
+    hunit.dvd_mul_left.mp ((map_dvd ρ dvd_mul).trans (map_mul ..).dvd)
+  rwa [hz, zero_dvd_iff] at dvd_ρ
+
 /-- Let R be a noetherian ring with a map to O_C, W and Y proper over R, `u i : W ⟶ Y` maps with
 integer weights `n i`, and p ∈ 𝔴. Suppose `∑ n i [u i(x) ∘ F^{a i}] = 0` as a formal sum of points
 whenever x is a point of W over a field of characteristic p that kills 𝔴, with F the p-th power map
@@ -231,12 +269,13 @@ lemma New.Variety.exists_cancels_frobPow_locally {p : ℕ} [ThePrime p] {R : Typ
   -- `α = 𝔴 T` contains a product of primes `𝔮 l ⊇ α`. A point `β` of `T` in a test sends, on each
   -- factor, some `𝔮 l` into `(z)`; partition the factors by this `l`: where `z` dies, `β` factors
   -- through `T ⧸ 𝔮 l`.
-  obtain ⟨T, t, h_finiteType, lift_pt⟩ := exists_locallyOfFiniteType_forall_factors W.hom
+  have : CompactSpace W.left := QuasiCompact.compactSpace_of_compactSpace W.hom
+  obtain ⟨T, t, h_finiteType, lift_pt⟩ := exists_locallyOfFiniteType_forall_factors W.left
   have h_noetherian : IsNoetherianRing T :=
     isLocallyNoetherian_Spec.mp (LocallyOfFiniteType.isLocallyNoetherian (t ≫ W.hom))
   let α : Ideal T := 𝔴.map (preimage (t ≫ W.hom)).hom
   obtain ⟨J, h_fintype, 𝔮, h_prime, le_𝔮, prod_le⟩ := exists_primes_over_prod_le α
-  refine ⟨Fintype.card J, fun z j hj hz c x m _ ↦ ?_⟩
+  refine ⟨Fintype.card J, fun z j hj hz c x m hm ↦ ?_⟩
   obtain ⟨β, hβ⟩ : ∃ β, map β ≫ t = x.down.left := lift_pt _ c.isTest.isComparableRing _
   -- `β` is a map of `R`-algebras, as `x` is a point over `R`: both ring maps from `R` below give
   -- the structure map of the test to `Spec R`.
@@ -264,27 +303,14 @@ lemma New.Variety.exists_cancels_frobPow_locally {p : ℕ} [ThePrime p] {R : Typ
   choose τ hτ using exists_prime
   -- The idempotents `ε l` of the factors with `τ i = l` add up to `1`, so one is outside `m`.
   let ε (l : J) : c.ProdRing := fun i ↦ if τ i = l then 1 else 0
-  have sum_ε : ∑ l, ε l = 1 := funext fun i ↦ by simp [ε]
-  obtain ⟨l, hl⟩ : ∃ l, ε l ∉ m := by
-    by_contra! h_all_mem
-    have h_sum_mem : ∑ l, ε l ∈ m := sum_mem fun l _ ↦ h_all_mem l
-    rw [sum_ε] at h_sum_mem
-    exact m.one_notMem h_sum_mem
+  obtain ⟨l, hl⟩ : ∃ l, ε l ∉ m := exists_ite_notMem_of_isMaximal (A := c.Cell) τ m hm
   refine ⟨ε l, hl, fun D _ hpD ρ hunit hρ ↦ ?_⟩
   have hp𝔮 : (p : T ⧸ 𝔮 l) = 0 := by simpa using eq_zero_iff_mem.mpr (le_𝔮 l (mem_map_of_mem _ hp))
   -- `z` divides `ε l` times the image of `𝔮 l`; as `ρ (ε l)` is a unit and `ρ` kills `z`, it
   -- kills that image.
-  have h_ρβ_eq_zero (r : T) (hr : r ∈ 𝔮 l) : ρ.comp β.hom r = 0 := by
-    let b : c.ProdRing := β r
-    have dvd_ε_mul : c.structureMap z ∣ ε l * b := by
-      refine pi_dvd_iff.mpr fun i ↦ ?_
-      rw [Pi.mul_apply]
-      by_cases hi : τ i = l
-      · simpa [ε, hi, b] using hτ i r (by rwa [hi])
-      · simp [ε, hi]
-    have dvd_ρ : ρ (c.structureMap z) ∣ ρ b :=
-      hunit.dvd_mul_left.mp ((map_dvd ρ dvd_ε_mul).trans (map_mul ..).dvd)
-    rwa [hρ, zero_dvd_iff] at dvd_ρ
+  have h_ρβ_eq_zero (r : T) (hr : r ∈ 𝔮 l) : ρ.comp β.hom r = 0 :=
+    map_eq_zero_of_dvd_of_isUnit_ite (A := c.Cell) ρ (x := β r) hunit hρ
+      fun i hi ↦ hτ i r (by rwa [hi])
   -- Pull the relation over `T ⧸ 𝔮 l` back along `T ⧸ 𝔮 l → D`.
   exact cancels_frobPow_comp_of_spec_map_comp_eq h_cong t (𝔮 l) (le_𝔮 l) hp𝔮 β hβ hpD ρ h_ρβ_eq_zero
 
@@ -365,8 +391,9 @@ lemma exists_period_twist {p : ℕ} [ThePrime p] [hP : CrysPeriodAlgebra] (a : �
   obtain ⟨t, ht⟩ := exists_tensor_twist (ψ := PadicTest.twist σ) (Θ := tilt ⋙ wittFunctor) F h_smul
     ⟨fun c ↦ CommRingCat.ofHom (WittVector.map (iterateFrobenius c.TiltRing p a)),
       fun _ _ _ ↦ ext_apply fun _ ↦ WittVector.ext fun _ ↦ (map_pow ..).symm⟩
-    fun _ _ ↦ WittVector.ext fun _ ↦
-      (congrArg (fun x ↦ x ^ p ^ a) (tiltMap_comp ..)).trans (map_pow ..).symm
+    fun c _ ↦ WittVector.ext fun _ ↦ (congrArg (fun x ↦ x ^ p ^ a)
+      (RingHom.congr_fun (PreTilt.map_comp p c.structureMap (toRingHom (Gp p) OC σ)) _)).trans
+        (map_pow (PreTilt.map p c.structureMap) _ _).symm
   let τ :
       PadicTest.twist σ ⋙ (tilt ⋙ periodAlg Amax) ⋙ forget₂ .. ⟶
         (tilt ⋙ periodAlg Amax) ⋙ forget₂ .. :=
@@ -581,24 +608,35 @@ private lemma map_J_tensorAction_eq_pull {p : ℕ} [ThePrime p] {R : CommRingCat
       (r : Y ⟶ G ⋙ Z) : X ⟶ (PadicTest.twist (toGp s) ⋙ G) ⋙ Z :=
     d ≫ (PadicTest.twist (toGp s)).whiskerLeft r
   let α : _ ⟶ (crysComparison.trans cmp).functor ⋙ Zcr := twistComp δ (red 0 pow_one)
+  -- A relation between maps of points gives the same relation between the maps of `freeAb`. Like
+  -- `twistComp`, this is stated for variable functors, here the functors of points.
+  have twistComp_whiskerRight {Y₀ Y₁ : PadicTest ⥤ Type 1}
+      {G : PadicTest ⥤ CrysTest (WittVector p k)} {Y₂ : CrysTest (WittVector p k) ⥤ Type 1}
+      {d : Y₀ ⟶ PadicTest.twist (toGp s) ⋙ Y₁} {r : Y₁ ⟶ G ⋙ Y₂} {r' : Y₀ ⟶ G ⋙ Y₂}
+      {η : PadicTest.twist (toGp s) ⋙ G ⟶ G}
+      (h : ∀ c, d.app c ≫ r.app ((PadicTest.twist (toGp s)).obj c) ≫ Y₂.map (η.app c) = r'.app c) :
+      twistComp (freeAbMap d) (freeAbMap r) ≫ Functor.whiskerRight η (freeAb Y₂) = freeAbMap r' :=
+    NatTrans.ext (funext fun c ↦ (Category.assoc ..).trans
+      (((AddCommGrpCat.free.map_comp ..).trans
+        (congrArg (_ ≫ ·) (AddCommGrpCat.free.map_comp ..))).symm.trans
+          (congrArg AddCommGrpCat.free.map (h c))))
   -- Moving the reduced points by `κ` is composing them with `Frob ^ a`.
-  have h_points : α ≫ Functor.whiskerRight κ Zcr = red a ha := by
-    ext c : 2
-    let ZV := freeAb V.toFunctor
-    refine ((ZV.map_comp ..).trans ((ZV.map_comp ..) =≫ _)).symm.trans
-      (congrArg _ (ext_apply fun y ↦ ?_))
-    -- `x ^ p ^ 0 = x`, then `h_eta`
-    exact (congrArg (pdQuotientMap (τ.app c).hom) (pow_one _)).trans (h_eta c y)
+  have h_points : α ≫ Functor.whiskerRight κ Zcr = red a ha :=
+    twistComp_whiskerRight fun c ↦
+      ((V.toFunctor.map_comp ..).trans (congrArg (_ ≫ ·) (V.toFunctor.map_comp ..))).symm.trans
+        (congrArg V.toFunctor.map (ext_apply fun y ↦
+          -- `x ^ p ^ 0 = x`, then `h_eta`
+          (congrArg (pdQuotientMap (τ.app c).hom) (pow_one _)).trans (h_eta c y)))
   -- Twisting the coefficients by `β` is moving the period ring by `κ`: both give `1 ⊗ τ x`.
   have h_coeff : (crysComparison.trans cmp).coeffHom =
       Functor.whiskerRight κ _ ≫ crysComparison.coeffHom := by
     ext
     -- `hβ` at `1 ⊗ x`, with `μ 1 = 1`.
     exact congrArg ULift.up ((hβ ..).trans (congrArg (· ⊗ₜ _) (toRingHom FrobGal Bmax μ).map_one))
-  have h_pull : (crysComparison.trans cmp).pull α n = crysComparison.pull (red a ha) n :=
-    (congrArg (pull ⟨_, ·⟩ _ n) h_coeff).trans
-      ((pull_whiskerRight κ crysComparison.coeffHom _).trans
-        (congrArg (crysComparison.pull · n) h_points))
+  have h_pull : (crysComparison.trans cmp).pull α n z = crysComparison.pull (red a ha) n z :=
+    (congrArg (pull ⟨_, ·⟩ _ n z) h_coeff).trans
+      ((DFunLike.congr_fun (pull_whiskerRight κ crysComparison.coeffHom _) z).trans
+        (congrArg (crysComparison.pull · n z) h_points))
   -- `J` turns the action of `μ` and `s` into the comparison `cmp`, because `β` acts by `μ` on
   -- `Bmax` and fixes the Witt vectors with coefficients in the prime field.
   have h_twist : J Y (tensorAction Bmax μ (ellAdicCohom.galoisAction R Ω Γ Y n s) (C z)) =
@@ -608,17 +646,14 @@ private lemma map_J_tensorAction_eq_pull {p : ℕ} [ThePrime p] {R : CommRingCat
       have h_frob_w : WittVector.map (iterateFrobenius c.TiltRing p a) w = w :=
         ext fun i ↦ (congrFun (pow_iterate ..) _).symm.trans (iterate_fixed (hw i) _)
       congrArg ULift.up ((hβ ..).trans (congrArg _ (hτ (map_one _) h_frob_w)))) _
-  -- Twisting points by `s` commutes with the inclusion of the points of `V`.
-  have h_square : incl ≫ freeAbMap (toTwistPoints he_algebraMap he_smul s Y) =
-      δ ≫ cmp.functor.whiskerLeft incl :=
-    freeAb.hom_ext fun _ _ ↦ rfl
   refine .trans ?_ ((pull_trans (c := crysComparison) (c' := cmp) (a := red 0 pow_one) (α' := δ)
-    z).trans (DFunLike.congr_fun h_pull z))
+    z).trans h_pull)
   calc
     _ = cmp.pull δ n (H.map Ψ incl n (J Y (C z))) :=
+      -- Twisting points by `s` commutes with the inclusion of the points of `V`.
       (congrArg (H.map Ψ incl n) h_twist).trans (map_pull_eq_pull_map (c := cmp) (a' := incl)
-        (a := freeAbMap (toTwistPoints he_algebraMap he_smul s Y)) (α := incl) (b := δ) h_square
-        n _)
+        (a := freeAbMap (toTwistPoints he_algebraMap he_smul s Y)) (α := incl) (b := δ)
+        (freeAb.hom_ext fun _ _ ↦ rfl) n _)
     _ = cmp.pull δ n (crysComparison.pull (red 0 pow_one) n z) := congrArg _ (hC z)
 
 /-- The congruence relation of `ellAdicCohom.isCrystalline_and_linearFrob_rel` on one period `C z`.
@@ -682,26 +717,33 @@ private lemma sum_linearFrob_apply_eq_zero {p : ℕ} [ThePrime p] {R : CommRingC
   simp only [LinearMap.coe_sum, LinearMap.coe_smul, LinearMap.coe_comp, Finset.sum_apply,
     Pi.smul_apply, Function.comp_apply, h_fixed,
     linearFrob_apply h_crys.isPotentiallyCrystalline (hW _), map_sum, hJ.natural, map_zsmul,
-    H.map_map, Functor.map_comp, map_zero, Ψ]
-  change ∑ i, m i • H.map Ψ (freeAb.map T.ι ≫ freeAb.map (testPoints.map (u i))) n (y i) = 0
+    map_zero]
+  change ∑ i, m i • H.map Ψ (freeAb.map T.ι) n
+    (H.map Ψ (freeAb.map (testPoints.map (u i))) n (y i)) = 0
   -- `δ i` takes a point `w` of `T` to `u i w`; `red i` takes it on to the point over the period
   -- ring modulo divided powers, composed with `Frob ^ a i`.
   let δ (i : ι) : T.toFunctor ⟶ V'.toFunctor := T.homOfLe (iInf_le _ i) ≫ Subfunctor.fromPreimage ..
   let red (i : ι) := toCrysPoints V (frobPowHom πk h_teichmuller (a i) (h_pow (hW i)))
   let v (i : ι) := δ i ≫ red i
-  -- On `T` the `i`-th term is the pull-back of the crystalline class `z` along `v i`.
-  have h_term (i : ι) : H.map Ψ (freeAb.map T.ι ≫ freeAb.map (testPoints.map (u i))) n (y i) =
-      crysComparison.pull (freeAbMap (v i)) n z :=
+  -- `crysComparison.pull α n z` is the pull-back along `α` of the class `ξ` of `z` on tests.
+  let ξ : H (freeAb.obj ((crysThickening ⋙ CrysTest.restrictScalars (WittVector p k)) ⋙
+      pdReduction (teichReduction (p := p) πk) ⋙ V.toFunctor)) Ψ n :=
+    (H.push _ crysComparison.coeffHom n).comp
+      ((restrictAlong crysComparison.functor).mapExtAddHom _ _ n) z
+  -- On `T` the `i`-th term is the pull-back of `ξ` along `v i`.
+  have h_term (i : ι) : H.map Ψ (freeAb.map T.ι) n
+      (H.map Ψ (freeAb.map (testPoints.map (u i))) n (y i)) = H.map Ψ (freeAb.map (v i)) n ξ :=
     calc
       _ = H.map Ψ (freeAb.map (δ i)) n (H.map Ψ (freeAb.map V'.ι) n (y i)) :=
-        (congrArg (H.map Ψ · n (y i)) freeAb.hom_ext).trans (H.map_comp ..)
-      _ = H.map Ψ (freeAb.map (δ i)) n (crysComparison.pull (freeAbMap (red i)) n z) :=
-        congrArg _ (h_action _ (h_pow (hW i)) _ z)
-      _ = _ := H.map_map (δ i) (red i) _
+        (H.map_comp ..).symm.trans
+          ((congrArg (H.map Ψ · n (y i)) freeAb.hom_ext).trans (H.map_comp ..))
+      _ = H.map Ψ (freeAb.map (δ i)) n (H.map Ψ (freeAb.map (red i)) n ξ) :=
+        congrArg _ ((h_action _ (h_pow (hW i)) _ z).trans (AddMonoidHom.comp_apply ..))
+      _ = _ := H.map_map (δ i) (red i) ξ
   -- So it remains to see that the locus where `∑ m i [v i w] = 0` is locally everything in `T`.
   suffices h_loc : IsZariskiLocallyTop PadicTest.ringFunctor (relationLocus m v) from
     (Finset.sum_congr rfl fun i _ ↦ congrArg (m i • ·) (h_term i)).trans
-      (H.sum_map_eq_zero_of_relationLocus m v (h_zar h_loc).isCohomEquiv _)
+      (H.sum_map_eq_zero_of_relationLocus m v (h_zar h_loc).isCohomEquiv ξ)
   intro c w 𝔪 h𝔪
   obtain ⟨b, hb, h_rel⟩ := h_rel_loc c (T.ι.app c w) 𝔪 h𝔪
   refine ⟨b, hb, fun B f hf ↦ ?_⟩
@@ -787,7 +829,8 @@ lemma ellAdicCohom.isCrystalline_and_linearFrob_rel {p : ℕ} [ThePrime p] {R : 
   -- `g : W(k) → Amax`.
   obtain ⟨hP, _, h_smul, hx_zero⟩ := exists_crysPeriodAlgebra hN
   have h_ker (r : R) (hr : r ∈ 𝔭) : integersToPdQuotient.comp σ r = 0 := by
-    simpa [hx_zero] using map_dvd integersToPdQuotient (hx_dvd r hr)
+    have h_dvd := map_dvd integersToPdQuotient (hx_dvd r hr)
+    rwa [map_pow, hx_zero, zero_pow M.succ_ne_zero, zero_dvd_iff] at h_dvd
   let ℓ : k →+* Amax ⧸ pdIdeal Amax := Ideal.Quotient.lift 𝔭 (integersToPdQuotient.comp σ) h_ker
   obtain ⟨g, hg, hg_unique⟩ := hP.existsUnique_witt_lift (cast_eq_zero k p) ℓ
   algebraize [g]

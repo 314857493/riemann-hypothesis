@@ -1,8 +1,9 @@
 module
 
-public import TauCeti.Analysis.Normed.Ring.CompactMonoid
-public import Lib.General.NumberTheory.GaussValuation
+import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Analysis.Normed.Ring.CompactMonoid
 public import New.Congruences.Selmer.AuxiliaryPrimes
+import Lib.General.NumberTheory.GaussValuation
 
 /-!
 # Stickelberger systems
@@ -49,6 +50,8 @@ open scoped ENNReal
 
 section Characters
 
+namespace IsFromU1
+
 variable {E : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E] {C C' : Type*}
   [CommMonoid C] [CommMonoid C'] {S I I' : Set (FinPlace E)} {χ χ' : Gal(Ω/E) →* C}
 
@@ -56,7 +59,7 @@ variable {E : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E] 
 `χ(Art y) = η(y / ȳ)` for an idele class character `η` of modulus `I` that is trivial at the places
 of `S` and their conjugates (`IsFromU1 S I χ`). Then the same holds for any modulus `I'` that
 contains `I`. -/
-lemma IsFromU1.mono (hχ : IsFromU1 S I χ) (h_subset : I ⊆ I') : IsFromU1 S I' χ := by
+lemma mono (hχ : IsFromU1 S I χ) (h_subset : I ⊆ I') : IsFromU1 S I' χ := by
   obtain ⟨η, η_principal, η_unit, η_artin⟩ := hχ.exists_ideleChar
   exact ⟨hχ.isLocallyConstant, η, η_principal,
     fun a ha h_one ↦ η_unit a ha fun w ⟨hw_mem, hw⟩ ↦ h_one w ⟨h_subset hw_mem, hw⟩, η_artin⟩
@@ -65,26 +68,28 @@ lemma IsFromU1.mono (hχ : IsFromU1 S I χ) (h_subset : I ⊆ I') : IsFromU1 S I
 `χ(Art y) = η(y / ȳ)` for an idele class character `η` of modulus `I` that is trivial at the places
 of `S` and their conjugates (`IsFromU1 S I χ`). For a homomorphism `f : C → C'` the same holds for
 `f ∘ χ`, with `f ∘ η` in place of `η`. -/
-lemma IsFromU1.map (hχ : IsFromU1 S I χ) (f : C →* C') : IsFromU1 S I (f.comp χ) := by
+lemma map (hχ : IsFromU1 S I χ) (f : C →* C') : IsFromU1 S I (f.comp χ) := by
   obtain ⟨η, η_principal, η_unit, η_artin⟩ := hχ.exists_ideleChar
   exact ⟨hχ.isLocallyConstant.comp f, f.comp η, fun x ↦ by simp [η_principal],
     fun a ha h_one ↦ by simp [η_unit a ha h_one], fun x g hx ↦ by simp [η_artin x g hx]⟩
 
 /-- The trivial Galois character comes from the trivial idele class character, so it satisfies
 `IsFromU1 S I` for all sets `S` and `I` of places. -/
-lemma IsFromU1.one : IsFromU1 S I (1 : Gal(Ω/E) →* C) :=
+lemma one : IsFromU1 S I (1 : Gal(Ω/E) →* C) :=
   ⟨IsLocallyConstant.const 1, 1, by simp⟩
 
 /-- If the Galois characters `χ` and `χ'` of `Gal(Ω/E)` both satisfy `IsFromU1 S I`, that is, they
 come by `y ↦ y / ȳ` from idele class characters of modulus `I` that are trivial at the places of `S`
 and their conjugates, then so does their product `χ * χ'`; it comes from the product of these idele
 class characters. -/
-lemma IsFromU1.mul (hχ : IsFromU1 S I χ) (hχ' : IsFromU1 S I χ') : IsFromU1 S I (χ * χ') := by
+lemma mul (hχ : IsFromU1 S I χ) (hχ' : IsFromU1 S I χ') : IsFromU1 S I (χ * χ') := by
   obtain ⟨η, η_principal, η_unit, η_artin⟩ := hχ.exists_ideleChar
   obtain ⟨η', η'_principal, η'_unit, η'_artin⟩ := hχ'.exists_ideleChar
   exact ⟨hχ.isLocallyConstant.mul hχ'.isLocallyConstant, η * η', by simp [*],
     fun a ha h_one ↦ by simp [η_unit a ha h_one, η'_unit a ha h_one],
     fun x g hx ↦ by simp [η_artin x g hx, η'_artin x g hx]⟩
+
+end IsFromU1
 
 end Characters
 
@@ -119,18 +124,8 @@ def divStarClass : (𝔸f E)ˣ →* U1ClassGroup Q := (QuotientGroup.mk' _).comp
 of `E`. The map `divStarClass Q`, which sends a finite idele `y` to the class of `y / ȳ` in `Cl_Q`,
 is surjective, by Hilbert's Theorem 90 for finite ideles. -/
 lemma divStarClass_surjective (Q : Finset (FinPlace E)) :
-    Function.Surjective (divStarClass Q : (𝔸f E)ˣ → U1ClassGroup Q) := by
-  refine QuotientGroup.mk_surjective.forall.2 fun u ↦ ?_
-  let σ : Gal(E/NumberField.maximalRealSubfield E) := NumberField.IsCMField.complexConj E
-  -- The adele map of complex conjugation is, by definition, the involution `star`.
-  have h_star_mul : adeleMap σ u.val * u.val = 1 := Unitary.coe_star_mul_self u
-  have h_norm : ∏ i ∈ range (orderOf σ), adeleMap (↑(σ ^ i) : E →+* E) u.val = 1 := by
-    simpa [σ, NumberField.IsCMField.orderOf_complexConj, range, AlgEquiv.aut_one] using h_star_mul
-  obtain ⟨_, ⟨y, rfl⟩, hy⟩ := hilbert90_finite_idele h_norm
-  have h_eq : u.val * star y.val = y.val := hy
-  have h_divStar : y.val * star y⁻¹.val = u.val := by
-    nth_rw 1 [← h_eq, mul_assoc, ← star_mul', Units.mul_inv, star_one, mul_one]
-  exact ⟨y, congrArg QuotientGroup.mk (Subtype.ext h_divStar)⟩
+    Function.Surjective (divStarClass Q : (𝔸f E)ˣ → U1ClassGroup Q) :=
+  QuotientGroup.mk_surjective.comp finIdele_divStar_surjective
 
 variable {Q}
 
@@ -202,8 +197,11 @@ signs. -/
 def eulerFactor : K :=
   (exps.map fun e ↦ ∏ ε : ℤˣ, (1 - a ^ (ε : ℤ) * (q : K) ^ (-e))).prod
 
+/-- The Euler factor associated with an empty list of exponents is `1`. -/
 lemma eulerFactor_nil : eulerFactor [] a q = 1 := rfl
 
+/-- Prepending an exponent `e` multiplies the Euler factor by
+`(1 - a * q ^ (-e)) * (1 - a⁻¹ * q ^ (-e))`. -/
 lemma eulerFactor_cons (e : ℤ) : eulerFactor (e :: exps) a q =
     (1 - a * (q : K) ^ (-e)) * (1 - a⁻¹ * (q : K) ^ (-e)) * eulerFactor exps a q := by
   simp [eulerFactor]

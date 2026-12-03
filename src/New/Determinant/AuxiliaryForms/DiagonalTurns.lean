@@ -1,6 +1,8 @@
 module
 
 public import New.Determinant.AuxiliaryForms.Turns
+import Lib.General.Algebra.MultivariatePolynomials
+import New.Determinant.Exchange.OneSquare
 
 /-!
 # Turns on the diagonal, and the transfer of periods from the first path to the last
@@ -178,23 +180,28 @@ abbrev diagonalCorner (D : Data P) (j : ℕ) : D.Corner (D.GridIndex false (j + 
   lowEquiv := D.gridDiagEquiv j
   highEquiv := D.gridDiagEquiv (j + 1)
 
+section DiagonalPaths
+
+variable (hj : j < D.m) (q : Bool → GridPath 0 D.m j (j + 1))
+  (Ψ : ∀ ϑ : D.MFoldTwist, EdgeTuple ϑ → ℂ) (z : GInf D.E (D.gridSigns false 0 (j + 1) j))
+
 /-- The path that continues both halves `q` down to `(j, j)`. -/
-abbrev downPath (q : Bool → GridPath 0 D.m j (j + 1)) : TwoGridPath D.m :=
+abbrev downPath : TwoGridPath D.m :=
   ⟨j, fun b : Bool ↦ (q b).down⟩
 
 /-- The path that continues both halves `q` to `(j + 1, j + 1)`. -/
-abbrev rightPath (q : Bool → GridPath 0 D.m j (j + 1)) : TwoGridPath D.m :=
+abbrev rightPath : TwoGridPath D.m :=
   ⟨j + 1, fun b : Bool ↦ (q b).right⟩
 
 /-- The path through `(j, j)` has the edges of the halves `q b` in the grids `b` (`false` for that
 of the `Y`) and the old edges of the corner, from `Y^j_j` and `Ỹ^j_j` to the nodes that it keeps. -/
-lemma edges_downPath (q : Bool → GridPath 0 D.m j (j + 1)) : (downPath q).edges =
+lemma edges_downPath : (downPath q).edges =
     (D.diagonalCorner j).oldEdges ((q false).edges false ∪ (q true).edges true) := by
   simp [TwoGridPath.edges, GridPath.edges]
 
 /-- The path through `(j + 1, j + 1)` has the edges of the halves `q b` in the grids `b` and the new
 edges of the corner, from the nodes that it keeps to `Y^(j+1)_(j+1)` and `Ỹ^(j+1)_(j+1)`. -/
-lemma edges_rightPath (q : Bool → GridPath 0 D.m j (j + 1)) : (rightPath q).edges =
+lemma edges_rightPath : (rightPath q).edges =
     (D.diagonalCorner j).newEdges ((q false).edges false ∪ (q true).edges true) := by
   simp [TwoGridPath.edges, GridPath.edges]
 
@@ -206,9 +213,8 @@ of the line times the form that reaches `S` in the grid of the `Ỹ` times the c
 reaches it through `Y^j_j`, translated by the point `z` of the archimedean group `GInf`. This is
 summed against `Ψ` over the tuples `S` in `tuplesOn`, one matrix for each edge. The triple `x` holds
 the twist and the two initial forms, and `D.Φ` indexes the infinite places. -/
-def columnPeriod (hj : j < D.m) (q : Bool → GridPath 0 D.m j (j + 1))
-    (Ψ : ∀ ϑ : D.MFoldTwist, EdgeTuple ϑ → ℂ) (z : GInf D.E (D.gridSigns false 0 (j + 1) j))
-    (p : MvPolynomial (D.Φ × D.GridIndex false (j + 1) j × Unit) ℂ) (x : D.PeriodTriple) : ℂ :=
+def columnPeriod (p : MvPolynomial (D.Φ × D.GridIndex false (j + 1) j × Unit) ℂ)
+    (x : D.PeriodTriple) : ℂ :=
   ∑ S ∈ tuplesOn x.1 (downPath q).edges, Ψ x.1 S *
     periodPairing (isConjKernelPair_gridKernel ⟨hj.le, hj⟩)
       (columnLineKernel j x.1 ((D.diagonalCorner j).oldColumn S) p) z
@@ -222,9 +228,8 @@ def columnPeriod (hj : j < D.m) (q : Bool → GridPath 0 D.m j (j + 1))
 `(j, j + 1)`: as `columnPeriod`, with the kernel to the line `E ẽ_(j+1)`, and with the conjugate
 form reaching `S` by a lift to `Y^(j+1)_(j+1)` (`liftMove`) and a transposed lift
 (`transposedMove`). -/
-def rowPeriod (hj : j < D.m) (q : Bool → GridPath 0 D.m j (j + 1))
-    (Ψ : ∀ ϑ : D.MFoldTwist, EdgeTuple ϑ → ℂ) (z : GInf D.E (D.gridSigns false 0 (j + 1) j))
-    (p : MvPolynomial (D.Φ × Unit × D.GridIndex false (j + 1) j) ℂ) (x : D.PeriodTriple) : ℂ :=
+def rowPeriod (p : MvPolynomial (D.Φ × Unit × D.GridIndex false (j + 1) j) ℂ)
+    (x : D.PeriodTriple) : ℂ :=
   ∑ S ∈ tuplesOn x.1 (rightPath q).edges, Ψ x.1 S *
     periodPairing (isConjKernelPair_gridKernel ⟨hj.le, hj⟩)
       (rowLineKernel j x.1 ((D.diagonalCorner j).newRow S) p) z ((q true).formMap S true x.2.2)
@@ -232,11 +237,25 @@ def rowPeriod (hj : j < D.m) (q : Bool → GridPath 0 D.m j (j + 1))
         (liftMove ((D.diagonalCorner j).newMatrix S).toCols₁
           ((q false).formMap S false x.2.1)))
 
+end DiagonalPaths
+
 /-- The characters `gridChar ϑ c l` of an edge of index `l`, vertical for `c = true` and horizontal
 for `c = false`, agree at `Ỹ^(j+1)_j` and at `Y^(j+1)_j`, as the ranks are equal. -/
 lemma gridChar_subdiag (ϑ : D.MFoldTwist) (c : Bool) (l : ℕ) :
     gridChar ϑ c l (D.GridIndex true j (j + 1)) = gridChar ϑ c l (D.GridIndex false (j + 1) j) := by
   simp only [gridChar, card_congr (D.subdiagEquiv j)]
+
+/-- On the diagonal, the rank in grid `Y` is odd and grid `Ỹ` has one more dimension.
+Thus adjoining the diagonal line preserves the rounded-up half-rank and increases the
+rounded-down half-rank by one. -/
+private lemma diagonal_half_ranks (j : ℕ) :
+    (card (D.GridIndex true j j) + 1) / 2 = (card (D.GridIndex false j j) + 1) / 2 ∧
+    card (D.GridIndex true j j) / 2 = card (D.GridIndex false j j) / 2 + 1 := by
+  have h_card : card (D.GridIndex true j j) = card (D.GridIndex false j j) + 1 := by
+    simpa only [card_sum, card_unit] using (card_congr (D.gridDiagEquiv j)).symm
+  have h_parity := D.card_gridIndex_mod_two false j j
+  change card (D.GridIndex false j j) % 2 = (j + j + 1) % 2 at h_parity
+  omega
 
 /-- The kernel of the edge from `Ỹ^j_j = Y^j_j ⊕ E ẽ_j` to `Ỹ^(j+1)_j`, at the points `h ⊕ u ^ j`
 (with `u = flipScalar`) and `g`, is the product of the kernel `columnLineKernel` of the line at `g`
@@ -267,11 +286,7 @@ lemma modKernel_eq_columnLineKernel_mul (ϑ : D.MFoldTwist) (hj : j < D.m)
   -- The characters agree by the parities of the ranks, as `D.t` is odd.
   have h_char : gridChar ϑ false j (D.GridIndex true j j) =
       gridChar ϑ false j (D.GridIndex false j j) * 1 := by
-    obtain ⟨t, ht⟩ := D.t_odd
-    have h_rank : (card (D.GridIndex true j j) + 1) / 2 =
-        (card (D.GridIndex false j j) + 1) / 2 := by
-      simp only [card_gridIndex, ht, Bool.toNat_true, Bool.toNat_false]
-      grind
+    have h_rank := (diagonal_half_ranks (D := D) j).1
     simp [gridChar, h_rank]
   -- The point mass at `X` is the product of the point masses at its two blocks of columns.
   have h_datum := single_one_eq_mul_of_coordinates X (fun Y ↦ (Y.submatrix ι e).toCols₁)
@@ -318,11 +333,7 @@ lemma rowLineKernel_mul_modKernel (ϑ : D.MFoldTwist) (hj : j < D.m)
   -- The characters differ by `υ` by the parities of the ranks, as `D.t` is odd.
   have h_char : gridChar ϑ true j (D.GridIndex true (j + 1) (j + 1)) =
       gridChar ϑ true j (D.GridIndex false (j + 1) (j + 1)) * WeilData.upsilonU1 := by
-    obtain ⟨t, ht⟩ := D.t_odd
-    have h_rank : card (D.GridIndex true (j + 1) (j + 1)) / 2 =
-        card (D.GridIndex false (j + 1) (j + 1)) / 2 + 1 := by
-      simp only [card_gridIndex, ht, Bool.toNat_true, Bool.toNat_false]
-      grind
+    have h_rank := (diagonal_half_ranks (D := D) (j + 1)).2
     simp [gridChar, h_rank, mul_assoc, pow_succ]
   -- The point mass at `X` is the product of the point masses at its two blocks of rows.
   have h_datum := single_one_eq_mul_of_coordinates X (fun Y ↦ (Y.submatrix e ι).toRows₁)

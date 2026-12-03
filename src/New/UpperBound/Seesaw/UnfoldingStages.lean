@@ -1,13 +1,25 @@
 module
 
-public import Lib.Weil.Periods.Unfolding
-public import New.UpperBound.Objects.CharactersAtLevel
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 public import New.UpperBound.Objects.RowChain
-public import New.UpperBound.Seesaw.Frequency
-public import New.UpperBound.Seesaw.GluedLevel
-public import New.UpperBound.Seesaw.LevelIdeles
 public import New.UpperBound.Seesaw.Sandwich
-public import Lib.General.Algebra.MultivariatePolynomials
+public import Lib.Weil.Periods.ConstantTerm
+public import New.UpperBound.Seesaw.EdgePairEvaluation
+public import New.UpperBound.Size.ShortColumns
+import Lib.Adelic.Unitary.RationalPoints
+import Lib.Adelic.Unitary.WeakApproximation
+import Lib.General.Algebra.MultivariatePolynomials
+import Lib.General.Measure.IntegralOperators
+import Lib.Weil.CompactLift.DefiniteThetaLift
+import Lib.Weil.Periods.Unfolding
+import Mathlib.Data.Matrix.ColumnRowPartitioned
+import New.OneLift.ComparisonOperator.ExchangeData
+import New.UpperBound.Objects.CharactersAtLevel
+import New.UpperBound.Seesaw.Frequency
+import New.UpperBound.Seesaw.GluedLevel
+import New.UpperBound.Seesaw.LevelIdeles
+import New.UpperBound.Seesaw.StandardLines
 
 /-!
 # Unfolding the chain of lifts: double lifts and the functions of the unfolding
@@ -67,57 +79,31 @@ namespace New.Seesaw
 open Matrix MeasureTheory Space Subtype Fintype Exchange Splitting Grading LinearMap MvPolynomial
   Subgroup Fock CoordChange Finset
 
-variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [WeilData E] [Fintype ι]
+variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [Fintype ι]
   [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype ι''] [DecidableEq ι''] [Fintype X]
   [DecidableEq X] [Fintype X'] [DecidableEq X'] [Fintype X''] [DecidableEq X''] [Fintype X₀]
   [DecidableEq X₀] [Fintype q] [DecidableEq q] {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {ε'' : ι'' → ℤˣ} {N : E}
   {s s' s'' : ℕ} {V : Space E ι ε} {V' : Space E ι' ε'} {V'' : Space E ι'' ε''}
   {Y : Grading V N X s} {Y' : Grading V' N X' s'} {Y'' : Grading V'' N X₀ s''}
 
-omit [WeilData E] in
+/-- For fixed characters `a` and `b`, the map `pairChar a b` on the product of the two
+unitary groups is continuous. -/
+@[fun_prop]
 private lemma continuous_pairChar (a b : AutChar E) :
     Continuous (pairChar (E := E) (s := ε) (s' := ε') a b) :=
   continuous_subtypeVal.comp
-    (((b⁻¹.1.continuous.comp G.continuous_det).comp continuous_fst).mul
-      ((a.1.continuous.comp G.continuous_det).comp continuous_snd))
+    (((b⁻¹.val.continuous.comp G.continuous_det).comp continuous_fst).mul
+      ((a.val.continuous.comp G.continuous_det).comp continuous_snd))
 
+variable [WeilData E]
+
+/-- Show the theta function of a triple Weil translate is continuous on the group product. -/
 private lemma continuous_theta_tripleWeil (a b : AutChar E)
     (f : 𝒮 (V'.hom (flipSum V V''))) :
     Continuous fun p : G E ε × G E ε' × G E ε'' ↦
       θ (V'.hom (flipSum V V'')) (tripleWeil (V := V) (V' := V') (V'' := V'') a b p f) := by
-  have h_sum : Continuous (G.sum : G E (-ε) × G E ε'' → G E (-ε ⊕ᵥ ε'')) := by
-    rw [G.continuous_iff]
-    simp only [G.adeleMatrix_sum]
-    refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
-    rcases i with i | i <;> rcases j with j | j
-    · exact ((continuous_apply j).comp ((continuous_apply i).comp
-        G.continuous_adeleMatrix)).comp continuous_fst
-    · exact continuous_const
-    · exact continuous_const
-    · exact ((continuous_apply j).comp ((continuous_apply i).comp
-        G.continuous_adeleMatrix)).comp continuous_snd
-  have h_c1 : Continuous fun p : G E ε × G E ε' × G E ε'' ↦
-      pairChar (rankTwist a ι) (rankTwist a ι') (p.1, p.2.1) :=
-    (continuous_pairChar _ _).comp (continuous_fst.prodMk (continuous_fst.comp continuous_snd))
-  have h_c2 : Continuous fun p : G E ε × G E ε' × G E ε'' ↦
-      pairChar (rankTwist b ι') (rankTwist b ι'') p.2 :=
-    (continuous_pairChar _ _).comp continuous_snd
-  have h_c3 : Continuous fun p : G E ε × G E ε' × G E ε'' ↦
-      pairChar (WeilData.upsilonU1 ^ card ι') (WeilData.upsilonU1 ^ card ι) (p.2.1, p.1) :=
-    (continuous_pairChar _ _).comp ((continuous_fst.comp continuous_snd).prodMk continuous_fst)
-  have h_onHom : Continuous fun p : G E ε × G E ε' × G E ε'' ↦
-      G.onHom (p.2.1, G.sum (p.1.neg, p.2.2)) :=
-    G.continuous_onHom.comp ((continuous_fst.comp continuous_snd).prodMk
-      (h_sum.comp ((G.continuous_neg.comp continuous_fst).prodMk
-        (continuous_snd.comp continuous_snd))))
-  have h_ω : Continuous fun p : G E ε × G E ε' × G E ε'' ↦
-      θ (V'.hom (flipSum V V''))
-        ((V'.hom (flipSum V V'')).ω (G.onHom (p.2.1, G.sum (p.1.neg, p.2.2))) f) :=
-    (θ _).continuous.comp
-      ((Space.continuous_omega (V := V'.hom (flipSum V V''))).comp
-        (h_onHom.prodMk continuous_const))
-  simpa only [tripleWeil, _root_.smul_apply, map_smul, smul_eq_mul, Pi.mul_def, Pi.mul_apply] using
-    ((h_c1.mul h_c2).mul h_c3).mul h_ω
+  simp only [tripleWeil, _root_.smul_apply, map_smul]
+  fun_prop
 
 /-- A coefficient of an algebraic form times the theta function of a triple Weil translate is
 integrable over the compact quotients of the two definite unitary groups. -/
@@ -352,21 +338,10 @@ lemma formAdjoint_fromRows (A : Matrix ι ι' (𝔸 E)) (B : Matrix ι'' ι' (�
     refine Matrix.ext fun a b ↦ ?_
     rcases a with a | a <;> rcases b with b | b <;>
       simp [flipSum, flipSpace, Space.sum]
-  have hM : V'.J⁻¹.map toAdele * (A.fromRows B)ᴴ =
-      (V'.J⁻¹.map toAdele * Aᴴ).fromCols (V'.J⁻¹.map toAdele * Bᴴ) := by
-    refine Matrix.ext fun i j ↦ ?_
-    rcases j with j | j <;> simp [Matrix.mul_apply]
-  rw [formAdjoint, formAdjoint, formAdjoint, hJ, hM]
-  refine Matrix.ext fun i j ↦ ?_
-  rcases j with j | j
-  · rw [fromCols_apply_inl, Matrix.neg_apply, Matrix.mul_apply, Matrix.mul_apply,
-      Fintype.sum_sum_type]
-    simp only [fromCols_apply_inl, fromBlocks_apply₁₁, fromBlocks_apply₂₁, Matrix.zero_apply,
-      mul_zero, Finset.sum_const_zero, add_zero, Matrix.neg_apply, mul_neg,
-      Finset.sum_neg_distrib]
-  · rw [fromCols_apply_inr, Matrix.mul_apply, Matrix.mul_apply, Fintype.sum_sum_type]
-    simp only [fromCols_apply_inr, fromBlocks_apply₁₂, fromBlocks_apply₂₂, Matrix.zero_apply,
-      mul_zero, Finset.sum_const_zero, zero_add]
+  rw [formAdjoint, formAdjoint, formAdjoint, hJ,
+    Matrix.conjTranspose_fromRows_eq_fromCols_conjTranspose, Matrix.mul_fromCols,
+    Matrix.fromCols_mul_fromBlocks]
+  simp
 
 /-- Let `D` be data for the two consecutive lifts `Y → Y' → Y''`, and let `n` be a unipotent element
 of U(V'), with matrix `V'.ratCoordMatrix n` in rational coordinates. Let
@@ -515,6 +490,84 @@ lemma DoubleLiftData.zeroTerm_stackedStringMap_planes (D : DoubleLiftData X'' q 
     ← homHeisenbergOp_arrowProduct, formAdjoint_ratCoordMatrix_mul, GradeZeroPart.splitting]
 
 /-- Let `Y, Y', Y''` be gradings of the hermitian spaces `V, V', V''` over `E` with definite parts
+`X, X', X₀`, let `X''` and `q` be finite index types for the target definite space and hyperbolic
+planes, and let `D : DoubleLiftData X'' q Y Y' Y''` be data for two consecutive lifts. Suppose
+`z : ℂ` is nonzero and
+`θ (V'.hom (flipSum V V'')) (arrowProduct f f') = z * ((V.hom V').θ f * (V'.hom V'').θ f')`
+for all `f : 𝒮 (V.hom V')` and `f' : 𝒮 (V'.hom V'')`.
+Then there is a constant `κ' : ℂ` such that for all automorphic characters `a`, `b : AutChar E`,
+data `f : 𝒮 (V.hom V')` and `f' : 𝒮 (V'.hom V'')`, points `x : G E (1 : X → ℤˣ)` and
+`k : G E (1 : X₀ → ℤˣ)`, and scalar `c : ℂ`, if the function
+`fun r ↦ c * Y.constTermAtStringMap Y' (rankTwist a) f (Y.inclX x) r *
+  Y'.constTermAtStringMap Y'' (rankTwist b) f' r (Y''.inclX k)`
+is continuous on `Y'.besselGroup` and left-invariant under
+`Y'.ratBessel.subgroupOf Y'.besselGroup`, then its integral over
+`Y'.besselGroup` with respect to `Y'.besselMeasure` equals `κ'` times the integral over
+`g : G E (1 : X' → ℤˣ)` with respect to `(stdSpace E X').quotMeasure` of `c` times `z⁻¹` times
+`θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))` evaluated on
+`tripleWeil a b (x, g, D.embX k)` applied to
+`D.splitting.zeroTerm (homHeisenbergOp (stackedStringMap Y Y' Y'') (arrowProduct f f'))`. -/
+private lemma DoubleLiftData.exists_integral_constTermAtStringMap_mul_right_eq
+    (D : DoubleLiftData X'' q Y Y' Y'') {z : ℂ} (hz_ne : z ≠ 0)
+    (hθ : ∀ (f : 𝒮 (V.hom V')) (f' : 𝒮 (V'.hom V'')),
+      θ (V'.hom (flipSum V V'')) (arrowProduct f f') = z * ((V.hom V').θ f * (V'.hom V'').θ f')) :
+    ∃ κ' : ℂ, ∀ (a b : AutChar E) (f : 𝒮 (V.hom V')) (f' : 𝒮 (V'.hom V''))
+      (x : G E (1 : X → ℤˣ)) (k : G E (1 : X₀ → ℤˣ)) (c : ℂ),
+      (Y'.ratBessel.subgroupOf Y'.besselGroup).FixesLeft
+        (fun r : Y'.besselGroup ↦
+          c * Y.constTermAtStringMap Y' (rankTwist a) f (Y.inclX x) r *
+            Y'.constTermAtStringMap Y'' (rankTwist b) f' r (Y''.inclX k)) →
+      Continuous (fun r : Y'.besselGroup ↦
+          c * Y.constTermAtStringMap Y' (rankTwist a) f (Y.inclX x) r *
+            Y'.constTermAtStringMap Y'' (rankTwist b) f' r (Y''.inclX k)) →
+      ∫ r : Y'.besselGroup,
+          c * Y.constTermAtStringMap Y' (rankTwist a) f (Y.inclX x) r *
+            Y'.constTermAtStringMap Y'' (rankTwist b) f' r (Y''.inclX k) ∂Y'.besselMeasure =
+        κ' * ∫ g : G E (1 : X' → ℤˣ), c * (z⁻¹ *
+          θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
+            (tripleWeil a b (x, g, D.embX k)
+              (D.splitting.zeroTerm (homHeisenbergOp (stackedStringMap Y Y' Y'')
+                (arrowProduct f f'))))) ∂(stdSpace E X').quotMeasure := by
+  -- Over the unipotent group of `Y'` the mean turns the zero term along `D.homZeroPart.splitting`
+  -- into the zero term along `D.splitting`.
+  obtain rfl : s' = s - 1 := D.length_middle
+  obtain rfl : s'' = s - 1 - 1 := D.length_last
+  -- `hκ'`: if `φ (n * x) = f x (row n)` for unipotent `n` and `x` in `U(X')`, where the row is a
+  -- block of `n - 1`, and `f x` has mean `M x`, then `∫ φ = κ' * ∫ M`.
+  obtain ⟨κ', hκ'⟩ := Y'.integral_besselMeasure_eq_of_mean D.gradeOne
+  refine ⟨κ', fun a b f f' x k c h_fix h_cont ↦ ?_⟩
+  -- `hκ'` applies to the integral over the Bessel group of `Y'`
+  -- `Φ g`: the zero term along `D.homZeroPart.splitting` of the joined datum, moved by (x, g, k)
+  -- through `ω g` and `ω' g`, scaled and translated by `stackedStringMap`
+  let ω g := twistedPairWeil (rankTwist a) (Y.inclX x, Y'.inclX g) (V := V) (V' := V')
+  let ω' g := twistedPairWeil (rankTwist b) (Y'.inclX g, Y''.inclX k) (V := V') (V' := V'')
+  let Φ g := D.homZeroPart.splitting.zeroTerm <| homHeisenbergOp (stackedStringMap Y Y' Y'') <|
+    arrowProduct (ω g f) (ω' g (c • z⁻¹ • f'))
+  let planes := (removePlanes q (flipSum (stdSpace E X) (stdSpace E X''))).homTarget (stdSpace E X')
+  refine hκ' (f := fun g y ↦ Φ g (planes.iAdelic *ᵥ 0 + planes.kAdelic *ᵥ y))
+    (φ_inv := h_fix) (φ_cont := h_cont) (φ_eq := fun n hn g ↦ ?_)
+    (f_mean := fun g ↦ ⟨isContPeriodic_along_k .., ?_⟩) (M_cont := ?_) (M_inv := fun γ hγ g ↦ ?_)
+  · -- `c * constTerm₁ * constTerm₂` at `n * Y'.inclX g` is a value of `Φ g`. Both constant terms
+    -- absorb `n` into their frequency.
+    simpa [Φ, planes, ω, ω', constTermAtStringMap_unipotent_mul_right (hn := hn),
+      constTermAtStringMap_unipotent_mul_left (hn := hn), mul_assoc] using congrArg (c * ·)
+        (D.zeroTerm_stackedStringMap_planes hz_ne hθ (ω g f) (ω' g f') hn).symm
+  · -- the mean over the planes is the zero term along `D.splitting`, which intertwines the actions
+    rw [← Splitting.zeroTerm_apply, ← D.zeroTerm_splitting_tripleWeil]
+    -- split the triple action into the two pair actions, which commute with `stackedStringMap`
+    simp_rw [stackedStringMap, homHeisenbergOp_arrowProduct, ← arrowProduct_twistedPairWeil,
+      pairWeil_homHeisenbergOp, inclX_mul_stringMap_mul_inclX_inv, ← homHeisenbergOp_arrowProduct,
+      ← smul_eq_mul, ← map_smul, splitting, zeroTerm_comp]
+    rfl
+  · -- the mean is continuous in the point of U(X')
+    exact continuous_const.mul (continuous_const.mul
+      ((continuous_theta_tripleWeil a b _).comp
+        (continuous_const.prodMk (continuous_id.prodMk continuous_const))))
+  · -- and invariant under its rational points
+    congr 2
+    simpa only [one_mul] using theta_tripleWeil_rat_mul a b _ (γ := 1) (one_mem _) hγ x g _
+
+/-- Let `Y, Y', Y''` be gradings of the hermitian spaces `V, V', V''` over `E` with definite parts
 `X, X', X₀`, and let `D` be data for two consecutive lifts. There is a constant `z` with the
 following property. Let `a`, `b` be automorphic characters of U(1), which normalise the two Weil
 actions; let `f`, `f'` be data on `Hom(V, V')` and `Hom(V', V'')`, and `k` a point of U(X₀). Let `W`
@@ -542,18 +595,18 @@ lemma DoubleLiftData.exists_integral_constTermAtStringMap_mul_eq
               (D.splitting.zeroTerm (homHeisenbergOp (stackedStringMap Y Y' Y'')
                 (arrowProduct f f'))))
             ∂(stdSpace E X').quotMeasure) ∂(stdSpace E X).quotMeasure := by
-  -- Apply `integral_besselMeasure_eq_of_mean` twice. Over the unipotent group of `Y` the character
-  -- of the kernel cancels that of `W`. Over that of `Y'` the mean turns the zero term along
-  -- `D.homZeroPart.splitting` into the zero term along `D.splitting`.
+  -- Apply `integral_besselMeasure_eq_of_mean` on `Y`, then swap the integrals and evaluate the
+  -- `Y'` integral by `exists_integral_constTermAtStringMap_mul_right_eq`. Over the unipotent group
+  -- of `Y` the character of the kernel cancels that of `W`.
   obtain ⟨z, hz_ne, hθ⟩ := theta_arrowProduct V V' V''
   have h_odd : Odd s := D.odd_length
   obtain rfl : s' = s - 1 := D.length_middle
   obtain rfl : s'' = s - 1 - 1 := D.length_last
-  -- `hκ`, `hκ'`: if `φ (n * x) = f x (row n)` for unipotent n and x in U(X) or U(X'), where the
-  -- row is a block of `n - 1`, and `f x` has mean `M x`, then `∫ φ = κ * ∫ M` (under continuity and
+  -- `hκ`: if `φ (n * x) = f x (row n)` for unipotent `n` and `x` in `U(X)`, where the row is a
+  -- block of `n - 1`, and `f x` has mean `M x`, then `∫ φ = κ * ∫ M` (under continuity and
   -- invariance hypotheses)
   obtain ⟨κ, hκ⟩ := Y.integral_besselMeasure_eq_of_mean (.refl _)
-  obtain ⟨κ', hκ'⟩ := Y'.integral_besselMeasure_eq_of_mean D.gradeOne
+  obtain ⟨κ', hκ'⟩ := D.exists_integral_constTermAtStringMap_mul_right_eq hz_ne hθ
   refine ⟨κ * κ' * z⁻¹, fun a b f f' k W hW ↦ ?_⟩
   intro F
   have h_cont : Continuous ↿F := by
@@ -591,36 +644,7 @@ lemma DoubleLiftData.exists_integral_constTermAtStringMap_mul_eq
   simp_rw [mul_assoc, ← integral_const_mul z⁻¹, mul_left_comm (W _), ← integral_const_mul (W _),
     integral_const_mul κ]
   congr with x
-  -- `hκ'` applies to the integral over the Bessel group of `Y'`
-  -- `Φ g`: the zero term along `D.homZeroPart.splitting` of the joined datum, moved by (x, g, k)
-  -- through `ω g` and `ω' g`, scaled and translated by `stackedStringMap`
-  let ω g := twistedPairWeil (rankTwist a) (Y.inclX x, Y'.inclX g) (V := V) (V' := V')
-  let ω' g := twistedPairWeil (rankTwist b) (Y'.inclX g, Y''.inclX k) (V := V') (V' := V'')
-  let Φ g := D.homZeroPart.splitting.zeroTerm <| homHeisenbergOp (stackedStringMap Y Y' Y'') <|
-    arrowProduct (ω g f) (ω' g (W (ι₀ x) • z⁻¹ • f'))
-  let planes := (removePlanes q (flipSum (stdSpace E X) (stdSpace E X''))).homTarget (stdSpace E X')
-  refine hκ' (f := fun g y ↦ Φ g (planes.iAdelic *ᵥ 0 + planes.kAdelic *ᵥ y))
-    (φ_inv := h_fix_right _) (φ_cont := h_cont.along_snd) (φ_eq := fun n hn g ↦ ?_)
-    (f_mean := fun g ↦ ⟨isContPeriodic_along_k .., ?_⟩) (M_cont := ?_) (M_inv := fun γ hγ g ↦ ?_)
-  · -- `F (ι₀ x) (n * Y'.inclX g)` is a value of `Φ g`. Both constant terms absorb n into their
-    -- frequency.
-    simpa [F, ι₀, Φ, planes, ω, ω', constTermAtStringMap_unipotent_mul_right (hn := hn),
-      constTermAtStringMap_unipotent_mul_left (hn := hn), mul_assoc] using congrArg (W (ι₀ x) * ·)
-        (D.zeroTerm_stackedStringMap_planes hz_ne hθ (ω g f) (ω' g f') hn).symm
-  · -- the mean over the planes is the zero term along `D.splitting`, which intertwines the actions
-    rw [← Splitting.zeroTerm_apply, ← D.zeroTerm_splitting_tripleWeil]
-    -- split the triple action into the two pair actions, which commute with `stackedStringMap`
-    simp_rw [stackedStringMap, homHeisenbergOp_arrowProduct, ← arrowProduct_twistedPairWeil,
-      pairWeil_homHeisenbergOp, inclX_mul_stringMap_mul_inclX_inv, ← homHeisenbergOp_arrowProduct,
-      ← smul_eq_mul, ← map_smul, splitting, zeroTerm_comp]
-    rfl
-  · -- the mean is continuous in the point of U(X')
-    exact continuous_const.mul (continuous_const.mul
-      ((continuous_theta_tripleWeil a b _).comp
-        (continuous_const.prodMk (continuous_id.prodMk continuous_const))))
-  · -- and invariant under its rational points
-    congr 2
-    simpa only [one_mul] using theta_tripleWeil_rat_mul a b _ (γ := 1) (one_mem _) hγ x g _
+  exact hκ' a b f f' x k (W (ι₀ x)) (h_fix_right (ι₀ x)) h_cont.along_snd
 
 end New.Seesaw
 
@@ -719,7 +743,7 @@ lemma unfoldStageOn_update {l : ℕ} (a : GInf D.E (D.signsY l)) (b : Gf D.E (D.
 /-- The function `𝒲_{k+1}` (`unfoldStage`) depends only on the outer variables `g_j = (ξ j, y j)`
 for `j ≤ k`: changing `ξ` and `y` at an index `l > k` does not change it. -/
 lemma unfoldStage_update {l : ℕ} (a : GInf D.E (D.signsY l)) (b : Gf D.E (D.Y l)) (k : ℕ)
-    (hk : k ≤ 2 * D.ϱ + 1) (hkl : k < l) {X : Type} {s : ℕ} [Fintype X] [DecidableEq X]
+    (hk : k ≤ 2 * D.ϱ + 1) (hkl : k < l) {X : Type} {s : ℕ} [DecidableEq X]
     (Y' : Grading (D.spaceY (k + 1)) D.N X s) :
     unfoldStage ϑ t φ (update ξ l a) (update y l b) k hk Y' = unfoldStage ϑ t φ ξ y k hk Y' := by
   simp only [unfoldStage, movedDatum, unfoldStageOn_update ϑ t φ ξ y a b k hk hkl,
@@ -738,6 +762,7 @@ section
 variable (k : ℕ) (hk : k ≤ 2 * D.ϱ + 1) {X : Type} [Fintype X] [DecidableEq X]
   (Y' : Grading (D.spaceY (k + 1)) D.N X (2 * D.ϱ + 1 - (k + 1)))
 
+/-- Show `unfoldStage ϑ t φ ξ y k hk Y'` is continuous. -/
 lemma continuous_unfoldStage : Continuous (unfoldStage ϑ t φ ξ y k hk Y') :=
   continuous_unfoldStep (isEquivariant_unfoldStageOn ϑ t φ ξ y k hk)
 
@@ -775,6 +800,9 @@ lemma integral_unfoldStageOn (ϑ : D.TameChar)
     using integral_besselGroup_unfold Y' (rankTwist (D.chainChar ϑ (k + 1))) (movedDatum ϑ ξ y k)
       (isEquivariant_unfoldStageOn ϑ t φ ξ y k hk) hz_aut hz_rapid
 
+/-- Decidable equality on the sum of `q × X_{2i+1}` and the type of pairs `(a, b)` of an index `a`
+of `Y_{2i} ⊕ Y_{2i+2}` and an index `b` of `Y_{2i+1}` whose grades have positive difference, built
+from the instances for sums, products and subtypes. -/
 noncomputable local instance instDecidableEqDoubleLiftSplitting (i : ℕ) (hi : 2 * i < 2 * D.ϱ + 1)
     {X q : Type} {s : ℕ} [Fintype X] [DecidableEq X] [Fintype q] [DecidableEq q]
     {Y : Grading (D.spaceY (2 * i + 2)) D.N X s} :
@@ -782,6 +810,15 @@ noncomputable local instance instDecidableEqDoubleLiftSplitting (i : ℕ) (hi : 
         0 < Sum.elim (D.gradingY (2 * i) hi.le).gradeOf Y.gradeOf i_1.1 -
           (D.gradingY (2 * i + 1) hi).gradeOf i_1.2 } ⊕ q × D.X (2 * i + 1)) :=
   @instDecidableEqSum _ _ Subtype.instDecidableEq instDecidableEqProd
+
+section DoubleStep
+
+variable (i : ℕ) (hi : 2 * i < 2 * D.ϱ + 1) {X q : Type} {s : ℕ}
+  [Fintype X] [DecidableEq X] [Fintype q] [DecidableEq q]
+  {Y : Grading (D.spaceY (2 * i + 2)) D.N X s}
+  (R : DoubleLiftData (D.X (2 * i + 2)) q (D.gradingY (2 * i) hi.le) (D.gradingY (2 * i + 1) hi) Y)
+  (hR : D.doubleLiftEvalY i = R.finEval) (x : GInf D.E (D.signsY (2 * i + 2)))
+include hR
 
 /-- Let `R` be data for the two lifts `Y_{2i} → Y_{2i+1} → Y_{2i+2}`, the last space with the
 grading `Y`. Suppose that the linear map `D.doubleLiftEvalY i` on finite data is `R.finEval`, the
@@ -793,13 +830,7 @@ by the map `stackedStringMap` along the strings, and cut down to
 (`zeroTerm`). The result is a pure tensor (`integrated`) of a vector `v` of the Fock space,
 independent of the tame character `ϑ` and the finite points `y`, and of `evaluatedDatum ϑ y i`, the
 value of `D.doubleLiftEvalY i` on the finite factors, carried to this space by `arrowTensor`. -/
-lemma exists_zeroTerm_eq_integrated (ξ : ∀ k : ℕ, GInf D.E (D.signsY k))
-    (i : ℕ) (hi : 2 * i < 2 * D.ϱ + 1) {X q : Type} {s : ℕ}
-    [Fintype X] [DecidableEq X] [Fintype q] [DecidableEq q]
-    {Y : Grading (D.spaceY (2 * i + 2)) D.N X s}
-    (R : DoubleLiftData (D.X (2 * i + 2)) q (D.gradingY (2 * i) hi.le) (D.gradingY (2 * i + 1) hi)
-      Y)
-    (hR : D.doubleLiftEvalY i = R.finEval) (x : GInf D.E (D.signsY (2 * i + 2))) :
+lemma exists_zeroTerm_eq_integrated :
     ∃ v : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns D.E
       (homSigns (1 : D.X (2 * i + 1) → ℤˣ)
         (Sum.elim (-(1 : D.X (2 * i) → ℤˣ)) (1 : D.X (2 * i + 2) → ℤˣ))))),
@@ -824,8 +855,6 @@ lemma exists_zeroTerm_eq_integrated (ξ : ∀ k : ℕ, GInf D.E (D.signsY k))
   -- Both sides are now pure tensors with one finite factor; `v` is the real factor on the left.
   exact ⟨_, fun _ _ ↦ rfl⟩
 
--- Without this, comparing the index types of neighbouring stages unfolds `Finset.univ`.
-seal Finset.univ in
 /-- A double unfolding step. Let `R` be data for the two lifts `Y_{2i} → Y_{2i+1} → Y_{2i+2}`, the
 last space with a grading `Y` of definite part `X`. Suppose that `D.doubleLiftEvalY i`, the linear
 map that turns finite data for the spaces `Y_k` into finite data for their definite parts `X_k`, is
@@ -838,13 +867,7 @@ function that is equivariant for the unipotent character and equals the coeffici
 `Y.inclX g * (x, y (2 i + 2))` is the coefficient at `l''` of `Θ ψ`, taken at the image `R.embX g`
 of `g` in U(X_{2i+2}). Here `Θ` is the composite (`liftInPairs`) of the theta lifts
 `X_{2i} → X_{2i+1} → X_{2i+2}`, with kernels `D.liftKernel ϑ` and datum `evaluatedDatum ϑ y i`. -/
-lemma exists_unfoldStage_eq_algFormCoeff_of_sourceFn (ξ : ∀ k : ℕ, GInf D.E (D.signsY k))
-    (i : ℕ) (hi : 2 * i < 2 * D.ϱ + 1)
-    {X q : Type} {s : ℕ} [Fintype X] [DecidableEq X] [Fintype q] [DecidableEq q]
-    {Y : Grading (D.spaceY (2 * i + 2)) D.N X s}
-    (R : DoubleLiftData (D.X (2 * i + 2)) q (D.gradingY (2 * i) hi.le) (D.gradingY (2 * i + 1) hi)
-      Y)
-    (hR : D.doubleLiftEvalY i = R.finEval) (x : GInf D.E (D.signsY (2 * i + 2)))
+lemma exists_unfoldStage_eq_algFormCoeff_of_sourceFn
     (l : (WeylIndex (D.X (2 * i)) D.columnCount → ℂ) →ₗ[ℂ] ℂ) :
     ∃ l'' : (WeylIndex (D.X (2 * i + 2)) D.columnCount → ℂ) →ₗ[ℂ] ℂ,
       ∀ (ϑ : D.TameChar) (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.SourceForm)
@@ -877,6 +900,8 @@ lemma exists_unfoldStage_eq_algFormCoeff_of_sourceFn (ξ : ∀ k : ℕ, GInf D.E
     ← integral_mul_const]
   refine (h_mean _ _ _ _ _ _ (isEquivariant_unfoldStageOn ϑ t φ ξ y (2 * i) hi.le)).trans ?_
   simp only [hψ, hv, sourceFn_inclX, map_smul, _root_.smul_apply, smul_eq_mul, integral_const_mul]
+
+end DoubleStep
 
 -- Without this, comparing the index types of neighbouring stages unfolds `Finset.univ`.
 seal Finset.univ in
@@ -997,16 +1022,12 @@ lemma map_evaluatedDatum_of_conj_mem (ϑ : D.TameChar) (y : ∀ k : ℕ, Gf D.E 
   -- The evaluation carries `ω(1, z)` on the data for the `Y_k` to `ω(1, u)`, where `z` is the image
   -- of `u`; the former fixes the translated datum, as the level fixes `pointDatumY`.
   let Φ (j : ℕ) : ((D.spaceY j).hom (D.spaceY (j + 1))).finitePart := translatedPointDatumY ϑ y j
-  let z : Gf D.E (D.Y (2 * i + 1 + 1)) := (D.gradingY _ hi).inclXFin u
   have fix_lower :
-      liftWeilFin (D.chainChar ϑ (2 * i + 1 + 1)) (1, z) (Φ (2 * i + 1)) = Φ (2 * i + 1) :=
+      liftWeilFin (D.chainChar ϑ (2 * i + 1 + 1)) (1, (D.gradingY _ hi).inclXFin u)
+        (Φ (2 * i + 1)) = Φ (2 * i + 1) :=
     liftWeilFin_translatedPointDatumY ϑ y (2 * i + 1) hu
-  have equivariant :
-      D.doubleLiftEvalY i (arrowProduct (Φ (2 * i)).val
-          (liftWeilFin (D.chainChar ϑ (2 * i + 1 + 1)) (1, z) (Φ (2 * i + 1))).val) =
-        TensorProduct.map .id (liftWeilFin (D.chainChar ϑ (2 * i + 1 + 1)) (1, u))
-          (D.doubleLiftEvalY i (arrowProduct (Φ (2 * i)).val (Φ (2 * i + 1)).val)) :=
-    doubleLiftEvalY_inclXFin i hi (D.chainChar ϑ (2 * i + 1 + 1)) u (Φ (2 * i)) (Φ (2 * i + 1))
+  have equivariant := doubleLiftEvalY_inclXFin i hi (D.chainChar ϑ (2 * i + 1 + 1)) u
+    (Φ (2 * i)) (Φ (2 * i + 1))
   rw [fix_lower] at equivariant
   exact equivariant.symm
 
@@ -1040,7 +1061,7 @@ lemma valued_twistIdele (w : FinPlace D.E) :
       simp [count_map_eq_count', asIdeal_injective, count_eq_of_nodup ϑ.Q.nodup]
     have h_ideal : 𝔪.ideal = Ideal.span {D.piM} * ∏ v ∈ ϑ.Q, v.asIdeal := by
       change ((∏ i : (k : Fin 2) × D.ChosenPlace k, (D.chosenPlace i).asIdeal) ^ 1) *
-        ∏ v : ϑ.Q, v.1.asIdeal = _
+        ∏ v : ϑ.Q, v.val.asIdeal = _
       rw [pow_one, ← span_piM, ϑ.Q.prod_coe_sort]
     rw [h_ideal, multiplicity_mul w.prime (.of_prime_left w.prime (h_ideal ▸ 𝔪.ne_bot)), h_Q]
   have h_mul : (twistIdele ϑ).val * D.chosenIdele.val = 𝔪.generator.val := by

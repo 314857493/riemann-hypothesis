@@ -1,13 +1,20 @@
 module
 
-public import Mathlib.RingTheory.Invariant.Profinite
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Mathlib.RingTheory.Valuation.Extension
-public import Mathlib.RingTheory.Valuation.IsTrivialOn
-public import Mathlib.RingTheory.Valuation.LocalSubring
+import Mathlib.NumberTheory.RamificationInertia.Galois
+import Mathlib.RingTheory.Invariant.Profinite
+import Mathlib.RingTheory.Valuation.IsTrivialOn
+import Mathlib.RingTheory.Valuation.LocalSubring
+import Mathlib.Topology.Connected.Separation
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import Lib.Adelic.Adeles.Basic
-public import Lib.ClassField.Places.ProfiniteGalois
 public import Lib.General.Algebra.AdicCompletion
 public import Lib.General.Topology
+public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
+import Lib.ClassField.Places.ProfiniteGalois
 
 /-!
 # Valuation subrings over primes, primes from p-adic embeddings, and the efg formula
@@ -57,7 +64,7 @@ noncomputable section
 
 Places of an extension `Ω` of a number field `K` are handled as valuation subrings `A` of `Ω`.
 `New.IsPlaceOver A v` says that an integer of `K` is in the maximal ideal of `A` exactly when it
-lies in the prime `v`. The tool is the centre `New.Cohomology.centrePrime K A`, a prime ideal of
+lies in the prime `v`. The tool is the centre `New.Cohomology.centerPrime K A`, a prime ideal of
 `𝓞 K`.
 -/
 
@@ -80,11 +87,13 @@ theorem algebraMap_ringOfIntegers_mem (x : 𝓞 K) : algebraMap K Ω x ∈ A :=
 
 /-- The centre of the valuation subring `A` on `K`: the ideal of those integers of `K` whose image
 in `Ω` lies in the maximal ideal of `A`. -/
-def centrePrime (K : Type*) [Field K] [Algebra K Ω] (A : ValuationSubring Ω) : Ideal (𝓞 K) :=
+def centerPrime (K : Type*) [Field K] [Algebra K Ω] (A : ValuationSubring Ω) : Ideal (𝓞 K) :=
   (maximalIdeal A).comap
     (((algebraMap K Ω).comp (algebraMap (𝓞 K) K)).codRestrict A (algebraMap_ringOfIntegers_mem A))
 
-lemma mem_centrePrime {x : 𝓞 K} : x ∈ centrePrime K A ↔ valuationVia K A x < 1 :=
+/-- An element `x : 𝓞 K` lies in `centerPrime K A` if and only if
+`valuationVia K A x < 1`. -/
+lemma mem_centerPrime {x : 𝓞 K} : x ∈ centerPrime K A ↔ valuationVia K A x < 1 :=
   A.valuation_lt_one_iff _
 
 /-- For a tower `K ⊆ k ⊆ Ω`, the valuation of `A` on `k` extends the one on `K` (here
@@ -98,16 +107,16 @@ instance {k : Type*} [Field k] [Algebra K k] [Algebra k Ω] [IsScalarTower K k �
 /-- If `A` induces on `K` a valuation equivalent to `w`, and `w` takes the value `exp (-1)`, then
 the uniformisers for `A` in `K` (the `π` with `valuationVia K A x < 1 ↔ valuationVia K A
 x ≤ valuationVia K A π` for all `x : K`) are the elements with `w π = exp (-1)`. -/
-theorem isUniformiser_iff_of_isEquiv (h_equiv : (A.valuation.comap (algebraMap K Ω)).IsEquiv w)
+theorem isUniformizer_iff_of_isEquiv (h_equiv : (A.valuation.comap (algebraMap K Ω)).IsEquiv w)
     (h_exists : ∃ p : K, w p = exp (-1)) {π : K} :
-    IsUniformiser A π ↔ w π = exp (-1) := by
-  -- Both sides of `IsUniformiser` transfer to `w`, where `w x < 1` means `w x ≤ exp (-1)`.
+    IsUniformizer A π ↔ w π = exp (-1) := by
+  -- Both sides of `IsUniformizer` transfer to `w`, where `w x < 1` means `w x ≤ exp (-1)`.
   have h_lt (x : K) : A.valuation (algebraMap K Ω x) < 1 ↔ w x ≤ exp (-1) :=
-    h_equiv.lt_one_iff_lt_one.trans (lt_mul_exp_iff_le (exp_ne_zero (a := -1)))
+    h_equiv.lt_one_iff_lt_one.trans TauCeti.lt_one_iff_le_exp_neg_one
   have h_le (x : K) :
       A.valuation (algebraMap K Ω x) ≤ A.valuation (algebraMap K Ω π) ↔ w x ≤ w π :=
     h_equiv x π
-  simp only [IsUniformiser, valuationVia, h_lt, h_le]
+  simp only [IsUniformizer, valuationVia, h_lt, h_le]
   obtain ⟨p, hp⟩ := h_exists
   refine ⟨fun h_unif ↦ ?_, fun h_π x ↦ by rw [h_π]⟩
   -- Test with `x = π` and with `x = p`, of valuation `exp (-1)`.
@@ -117,7 +126,7 @@ theorem isUniformiser_iff_of_isEquiv (h_equiv : (A.valuation.comap (algebraMap K
 
 end Cohomology
 
-instance : (centrePrime K A).IsPrime := .comap _
+instance : (centerPrime K A).IsPrime := .comap _
 
 variable {v v' : FinPlace K} (h : IsPlaceOver A v)
   {L : Type*} [Field L] [Algebra K L] [Algebra L Ω] [IsScalarTower K L Ω]
@@ -127,22 +136,38 @@ namespace IsPlaceOver
 /-! ### Properties of a valuation subring over a prime -/
 
 /-- As `v` is maximal, `A` lies over `v` as soon as its centre contains `v`. -/
-theorem of_le_centrePrime [NumberField K]
-    (h_le : v.asIdeal ≤ centrePrime K A) : IsPlaceOver A v := by
-  -- The maximal ideal `v` lies in the proper ideal `centrePrime K A`, so the two are equal.
-  have h_eq : v.asIdeal = centrePrime K A := v.isMaximal.eq_of_le IsPrime.ne_top' h_le
-  exact fun x ↦ by rw [h_eq, mem_centrePrime]
+theorem of_le_centerPrime [NumberField K]
+    (h_le : v.asIdeal ≤ centerPrime K A) : IsPlaceOver A v := by
+  -- The maximal ideal `v` lies in the proper ideal `centerPrime K A`, so the two are equal.
+  have h_eq : v.asIdeal = centerPrime K A := v.isMaximal.eq_of_le IsPrime.ne_top' h_le
+  exact fun x ↦ by rw [h_eq, mem_centerPrime]
 
 /-- If `A` lies over a prime `u` of `L`, it lies over the prime of `K` below `u`. -/
 lemma isPlaceOver_below {u : FinPlace L} (hu : IsPlaceOver A u) : IsPlaceOver A (u.below K) :=
   fun x ↦ by simpa [algebraMap_apply K L Ω] using hu (mapRingHom (algebraMap K L) x)
 
+include h
+
 /-- If `A` lies over `v`, then its centre in `𝓞 Ω` lies over the prime `v` of `𝓞 K`. -/
-lemma centrePrime_liesOver (h : IsPlaceOver A v) : (centrePrime Ω A).LiesOver v.asIdeal :=
-  ⟨(ext fun x ↦ mem_centrePrime.trans (h x)).symm⟩
+lemma centerPrime_liesOver : (centerPrime Ω A).LiesOver v.asIdeal :=
+  ⟨(ext fun x ↦ mem_centerPrime.trans (h x)).symm⟩
+
+/-- A localization with denominators outside `v` maps into every valuation ring above `v`. -/
+lemma algebraMap_mem_of_isLocalization {R : Subalgebra (𝓞 K) K}
+    {M : Submonoid (𝓞 K)} [IsLocalization M R] (hM : M ≤ v.asIdeal.primeCompl) (x : R) :
+    algebraMap R Ω x ∈ A := by
+  -- `x * m = c` with `c` in `𝓞 K` and a denominator `m ∈ M`, which is a unit at `A`.
+  obtain ⟨⟨c, m⟩, hx : x * algebraMap (𝓞 K) R m = algebraMap (𝓞 K) R c⟩ := IsLocalization.surj M x
+  have hm_unit : 1 ≤ A.valuation (algebraMap R Ω (algebraMap (𝓞 K) R m)) :=
+    not_lt.mp fun hm_lt ↦ hM m.prop ((h m).mp hm_lt)
+  have h_le : A.valuation (algebraMap R Ω (x * algebraMap (𝓞 K) R m)) ≤ 1 := by
+    rw [A.valuation_le_one_iff, hx]
+    exact Cohomology.algebraMap_ringOfIntegers_mem A c
+  refine A.mem_of_valuation_le_one _ (le_of_mul_le_of_one_le_left ?_ hm_unit)
+  rwa [← map_mul, ← map_mul]
 
 /-- If `A` lies over `v`, its valuation restricted to `K` is equivalent to the `v`-adic one. -/
-lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
+lemma isEquiv [NumberField K] :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
   -- The pullback of `A` to `K` is proper and contains the local ring of `v`, which is a maximal
   -- proper valuation subring of `K`; so the two are equal.
@@ -150,11 +175,9 @@ lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
   have h_mem_iff (y : 𝓞 K) :
       y ∈ v.asIdeal ↔ algebraMap K Ω y = 0 ∨ (algebraMap K Ω y)⁻¹ ∉ A :=
     (h y).symm.trans A.mem_nonunits_iff_or
-  have h_le : v.valuationSubringAtPrime K ≤ A.comap (algebraMap K Ω) := by
-    -- A denominator `s ∉ v` has its inverse in `A`, so the fraction `a / s` lies in `A`.
-    rintro _ ⟨a, s, hs, rfl⟩
-    have hs_inv : (algebraMap K Ω s)⁻¹ ∈ A := by simp_all [Ideal.primeCompl]
-    simp_all [mul_mem, algebraMap_ringOfIntegers_mem]
+  have h_le : v.valuationSubringAtPrime K ≤ A.comap (algebraMap K Ω) := fun x hx ↦
+    h.algebraMap_mem_of_isLocalization (R := Localization.subalgebra.ofField K _
+      v.asIdeal.primeCompl_le_nonZeroDivisors) le_rfl ⟨x, hx⟩
   -- If the pullback were all of `K`, no nonzero integer would be a nonunit of `A`, so `v = 0`.
   have h_ne : A.comap (algebraMap K Ω) ≠ ⊤ := fun h_top ↦ by
     refine v.ne_bot ((Submodule.eq_bot_iff _).mpr fun y hy ↦ ?_)
@@ -166,33 +189,54 @@ lemma isEquiv [NumberField K] (h : IsPlaceOver A v) :
   simp [isEquiv_iff_valuationSubring, ← v.valuationSubringAtPrime_eq_valuationSubring,
     SetLike.ext_iff, h_eq]
 
-lemma valuationVia_eq_one_iff [NumberField K] (h : IsPlaceOver A v) {x : K} :
+/-- When `A` lies over `v`, `valuationVia K A x = 1` holds if and only if
+`v.valuation K x = 1`. -/
+lemma valuationVia_eq_one_iff [NumberField K] {x : K} :
     valuationVia K A x = 1 ↔ v.valuation K x = 1 :=
   h.isEquiv.eq_one_iff_eq_one
 
 /-- A valuation subring lies over at most one prime of `K`. -/
-lemma unique (h : IsPlaceOver A v) (h' : IsPlaceOver A v') : v = v' :=
+lemma unique (h' : IsPlaceOver A v') : v = v' :=
   -- Both primes are the centre of `A` in `𝓞 Ω`, pulled back to `𝓞 K`.
-  v.ext (h.centrePrime_liesOver.over.trans h'.centrePrime_liesOver.over.symm)
+  v.ext (h.centerPrime_liesOver.over.trans h'.centerPrime_liesOver.over.symm)
 
-lemma valuation_natCast_lt_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n < 1 ↔ ↑n ∈ v.asIdeal :=
+/-- In a tower of fields `K ⊆ L ⊆ Ω`, if `A` lies over the finite place `v` of `K`, then
+it lies over a finite place of `L` above `v`. -/
+lemma exists_above :
+    ∃ u : FinPlace L, IsPlaceOver A u ∧ u.below K = v := by
+  have := h.centerPrime_liesOver
+  -- The centre on the integers of `Ω` contracts to a nonzero prime on the integers of `L`,
+  -- since its contraction to the integers of `K` is `v`.
+  let u : FinPlace L := ⟨(centerPrime Ω A).under (𝓞 L), inferInstance,
+    Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot _⟩
+  have hu : IsPlaceOver A u := fun x ↦
+    (mem_centerPrime (x := algebraMap (𝓞 L) (𝓞 Ω) x)).symm
+  exact ⟨u, hu, hu.isPlaceOver_below.unique h⟩
+
+/-- When `A` lies over `v`, `A n < 1` holds for a natural number `n` if and
+only if `(n : 𝓞 K) ∈ v.asIdeal`. -/
+lemma valuation_natCast_lt_one_iff {n : ℕ} : A n < 1 ↔ ↑n ∈ v.asIdeal :=
   mod_cast h n
 
-lemma valuation_natCast_eq_one_iff (h : IsPlaceOver A v) {n : ℕ} : A n = 1 ↔ ↑n ∉ v.asIdeal := by
+/-- When `A` lies over `v`, `A n = 1` holds for a natural number `n` if and
+only if `(n : 𝓞 K) ∉ v.asIdeal`. -/
+lemma valuation_natCast_eq_one_iff {n : ℕ} : A n = 1 ↔ ↑n ∉ v.asIdeal := by
   simp [← h n, le_antisymm_iff]
 
-lemma valuation_q_lt_one [NumberField K] (h : IsPlaceOver A v) : A v.q < 1 :=
+/-- When `A` lies over `v`, the valuation of `v.q` in `A` is strictly less
+than `1`. -/
+lemma valuation_q_lt_one [NumberField K] : A v.q < 1 :=
   h.valuation_natCast_lt_one_iff.mpr (absNorm_mem _)
 
 /-- If `A` lies over `v`, its uniformisers in `K` are the elements of `v`-adic valuation
 `exp (-1)`. -/
-lemma isUniformiser_iff [NumberField K] (h : IsPlaceOver A v) {π : K} :
-    IsUniformiser A π ↔ v.valuation K π = exp (-1) :=
-  isUniformiser_iff_of_isEquiv h.isEquiv (v.valuation_exists_uniformizer K)
+lemma isUniformizer_iff [NumberField K] {π : K} :
+    IsUniformizer A π ↔ v.valuation K π = exp (-1) :=
+  isUniformizer_iff_of_isEquiv h.isEquiv (v.valuation_exists_uniformizer K)
 
 /-- An element `g` of `Γ` whose action commutes with `K` carries a place over `v` to a place over
 `v`. -/
-lemma smul (h : IsPlaceOver A v) [SMulCommClass Γ K Ω] (g : Γ) : IsPlaceOver (g • A) v :=
+lemma smul [SMulCommClass Γ K Ω] (g : Γ) : IsPlaceOver (g • A) v :=
   fun x ↦ by simpa using (smul_apply_smul_lt_one_iff g).trans (h x)
 
 end IsPlaceOver
@@ -200,28 +244,24 @@ end IsPlaceOver
 /-- The chosen place `placeOver v` of `New.Ω`, the algebraic closure of `ℚ`, lies over `v`. -/
 lemma FinPlace.isPlaceOver_placeOver [NumberField K] [Algebra K New.Ω] (v : FinPlace K) :
     IsPlaceOver (placeOver v) v := by
-  -- It is enough to find one valuation subring over `v`; take one dominating the local ring of `v`.
+  -- It is enough to find one valuation subring over `v`.
   suffices h_ex : ∃ A : ClosurePlace, IsPlaceOver A v from
     isPlaceOver_placeOver_of_exists v h_ex
-  obtain ⟨B, hB, h_loc⟩ :=
-    exists_factor_valuationRing (algebraMap (v.valuationSubringAtPrime K) New.Ω)
-  refine ⟨B, .of_le_centrePrime fun x hx hx_unit ↦ ?_⟩
-  -- `x ∈ v` is a nonunit of the local ring, and a local map keeps it a nonunit in `B`.
-  have hx_max : algebraMap (𝓞 K) (v.valuationSubringAtPrime K) x ∈ maximalIdeal _ :=
-    (over_def (maximalIdeal _) v.asIdeal).le hx
-  exact hx_max (h_loc.map_nonunit _ hx_unit)
-
-private lemma absNorm_span_natCast_rat {p : ℕ} : absNorm (span {(p : 𝓞 ℚ)}) = p := by
-  -- `↓`: `absNorm_span_natCast` applies before simp turns the norm into `Algebra.norm`.
-  simp [↓absNorm_span_natCast, rank]
+  obtain ⟨A, hA⟩ := (v.valuation K).valuationSubring.exists_comap_eq (algebraMap K New.Ω)
+  -- The restricted valuation has the same strict unit ball as the valuation at `v`.
+  have h_equiv : (A.valuation.comap (algebraMap K New.Ω)).IsEquiv (v.valuation K) :=
+    (isEquiv_iff_valuationSubring _ _).mpr (by simpa [SetLike.ext_iff] using hA)
+  exact ⟨A, fun x ↦ h_equiv.lt_one_iff_lt_one.trans (v.valuation_lt_one_iff_mem x)⟩
 
 /-- The place of `ℚ` at a prime number `p`: the prime ideal `(p)` of `𝓞 ℚ`. -/
 def ratPlace {p : ℕ} (hp : p.Prime) : FinPlace ℚ :=
   ofPrime (p := span {(p : 𝓞 ℚ)}) (by
     apply (irreducible_of_irreducible_absNorm ?_).prime
-    rwa [absNorm_span_natCast_rat])
+    rwa [RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ)])
 
-lemma q_ratPlace {p : ℕ} (hp : p.Prime) : (ratPlace hp).q = p := absNorm_span_natCast_rat
+/-- For a prime `p`, the residue cardinality of `ratPlace hp` equals `p`. -/
+lemma q_ratPlace {p : ℕ} (hp : p.Prime) : (ratPlace hp).q = p :=
+  RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ) p
 
 /-- `p` is a unit at every place of `ℚ` other than the place at `p`. -/
 lemma valuation_eq_one_of_ne_ratPlace {p : ℕ} (hp : p.Prime) {w : FinPlace ℚ}
@@ -242,8 +282,8 @@ at `p`. -/
 lemma isPlaceOver_ratPlace_of_valuation_lt_one {p : ℕ} (hp : p.Prime) {A : ClosurePlace}
     (hA : A.valuation p < 1) : IsPlaceOver A (ratPlace hp) := by
   -- The place is the ideal `(p)`, so it is enough that `p` lies in the centre of `A`.
-  refine .of_le_centrePrime ((span_singleton_le_iff_mem _).mpr ?_)
-  simpa [mem_centrePrime, valuationVia] using hA
+  refine .of_le_centerPrime ((span_singleton_le_iff_mem _).mpr ?_)
+  simpa [mem_centerPrime, valuationVia] using hA
 
 /-- The place of `ℚ` attached to a prime number `p`: (a) it has norm `p`, and `p` is a unit at every
 other place; (b) `p` is a uniformiser there; (c) every `New.ClosurePlace` whose valuation at `p` is
@@ -261,8 +301,9 @@ lemma exists_rat_place_of_prime {p : ℕ} (hp : p.Prime) :
 
 variable [NumberField K] [NumberField L]
 
-variable (K) [TopologicalSpace Γ] [G : IsProGalois Γ K Ω] [Algebra.IsAlgebraic K Ω]
+variable (K) [TopologicalSpace Γ] [G : IsProGalois Γ K Ω]
 
+variable [Algebra.IsAlgebraic K Ω] in
 instance : Algebra.IsAlgebraic (𝓞 K) Ω :=
   IsFractionRing.comap_isAlgebraic_iff.mpr (inferInstance : Algebra.IsAlgebraic K Ω)
 
@@ -271,13 +312,14 @@ instance : IsGaloisGroup Γ (𝓞 K) (𝓞 Ω) := by
     IsIntegralClosure.isFractionRing_of_algebraic (𝓞 K) (𝓞 Ω) (by simp)
   exact G.of_isFractionRing ..
 
+variable [Algebra.IsAlgebraic K Ω] in
 /-- For `Ω / K` algebraic, a valuation subring `A` whose valuation is not `1` at some nonzero `x`
 lies over a prime of `K`. -/
 lemma exists_isPlaceOver_of_val_ne_one {x : Ω} (hx : x ≠ 0) (hx_val : A x ≠ 1) :
     ∃ v : FinPlace K, IsPlaceOver A v := by
   -- The place is the centre of `A`, once that prime is known to be nonzero.
-  refine ⟨{ asIdeal := centrePrime K A, isPrime := inferInstance, ne_bot := fun h_cen ↦ ?_ },
-    .of_le_centrePrime le_rfl⟩
+  refine ⟨{ asIdeal := centerPrime K A, isPrime := inferInstance, ne_bot := fun h_cen ↦ ?_ },
+    .of_le_centerPrime le_rfl⟩
   -- If the centre is zero, every nonzero integer is a unit of `A`; a valuation trivial on `𝓞 K`
   -- is `1` on nonzero algebraic elements.
   have h_trivial : A.valuation.IsTrivialOn (𝓞 K) := ⟨fun y hy ↦ by
@@ -315,12 +357,12 @@ lemma finite_ramified {U : Subgroup Γ} (hU : U.IsOpen) :
   -- Inertia is the Frobenius condition with exponent `1`: `σ • x - x` lies in the maximal ideal.
   have h_small : A.valuation (σ • (x : Ω) - (x : Ω) ^ 1) < 1 :=
     h_ine x (A.valuation_le_one ⟨_, algebraMap_ringOfIntegers_mem A x⟩)
-  have h_mem : g • x - (1 : Γ) • x ∈ centrePrime Ω A := by
-    simpa [mem_centrePrime, hσ, valuationVia, ← RingOfIntegers.coe_eq_algebraMap,
+  have h_mem : g • x - (1 : Γ) • x ∈ centerPrime Ω A := by
+    simpa [mem_centerPrime, hσ, valuationVia, ← RingOfIntegers.coe_eq_algebraMap,
       New.smul_algebraMap_eq_algebraMap_smul] using h_small
   -- So `v`, the prime of `𝓞 K` under the centre of `A`, contains `I`.
   have hI_le : I ≤ v.asIdeal := by
-    rw [hA.centrePrime_liesOver.over]
+    rw [hA.centerPrime_liesOver.over]
     exact comap_mono ((span_singleton_le_iff_mem _).mpr h_mem)
   exact hv (dvd_iff_le.mpr hI_le)
 
@@ -328,23 +370,9 @@ variable (Γ)
 
 include h
 
-omit [Algebra.IsAlgebraic K Ω] in
-/-- If `A` lies over the prime `v` of `K` (the section hypothesis `h : IsPlaceOver A v`), it lies
-over some prime `u` of `L` above `v`, for `Ω / L` algebraic. -/
-lemma IsPlaceOver.exists_above [Algebra.IsAlgebraic L Ω] :
-    ∃ u : FinPlace L, IsPlaceOver A u ∧ u.below K = v := by
-  -- The norm of `v` is nonzero and of value below `1`, so `A` lies over some place `u` of `L`.
-  -- `↓`: `map_ne_zero` applies before simp unfolds the casts.
-  have h_ne : algebraMap K Ω (absNorm v.asIdeal : 𝓞 K) ≠ 0 := by simp [↓map_ne_zero, v.ne_bot]
-  have h_val : A.valuation (algebraMap K Ω (absNorm v.asIdeal : 𝓞 K)) < 1 :=
-    (h _).mpr (absNorm_mem _)
-  obtain ⟨u, hu⟩ : ∃ u : FinPlace L, IsPlaceOver A u :=
-    exists_isPlaceOver_of_val_ne_one L h_ne h_val.ne
-  exact ⟨u, hu, hu.isPlaceOver_below.unique h⟩
-
 /-- The Galois group acts transitively on the places over `v`: if `A` lies over `v` (the section
 hypothesis `h : IsPlaceOver A v`) and so does `A'`, then `g • A = A'` for some `g` in `Γ`. Here
-`Γ` is a profinite Galois group of `Ω / K` (`G : IsProGalois Γ K Ω`) and `Ω / K` is algebraic. -/
+`Γ` is a profinite Galois group of `Ω / K` (`G : IsProGalois Γ K Ω`). -/
 lemma IsPlaceOver.exists_smul (hA' : IsPlaceOver A' v) : ∃ g : Γ, g • A = A' := by
   -- Some `g` carries the centre of `A` in `𝓞 Ω` to that of `A'`, both over `v`. Then `g • A` and
   -- `A'` lie over the same prime of any finite extension `F` of `K` in `Ω`, so they agree on `F`.
@@ -352,9 +380,9 @@ lemma IsPlaceOver.exists_smul (hA' : IsPlaceOver A' v) : ∃ g : Γ, g • A = A
   let discreteUniformity : UniformSpace (𝓞 Ω) := ⊥
   have h_cont : ContinuousSMul Γ (𝓞 Ω) := continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦
     Subgroup.isOpen_mono (fun σ hσ ↦ RingOfIntegers.ext hσ) (G.isOpen_stabilizer (x : Ω))
-  obtain ⟨g, hg⟩ : ∃ g : Γ, centrePrime Ω A' = g • centrePrime Ω A :=
+  obtain ⟨g, hg⟩ : ∃ g : Γ, centerPrime Ω A' = g • centerPrime Ω A :=
     IsInvariant.exists_smul_of_under_eq_of_profinite (A := 𝓞 K) _ _
-      (h.centrePrime_liesOver.over.symm.trans hA'.centrePrime_liesOver.over)
+      (h.centerPrime_liesOver.over.symm.trans hA'.centerPrime_liesOver.over)
   refine ⟨g, SetLike.ext fun x ↦ ?_⟩
   -- `x` lies in the fixed field `F` of its open stabilizer, a number field.
   have h_open : Fact (IsOpen (MulAction.stabilizer Γ x : Set Γ)) := ⟨G.isOpen_stabilizer x⟩
@@ -363,10 +391,10 @@ lemma IsPlaceOver.exists_smul (hA' : IsPlaceOver A' v) : ∃ g : Γ, g • A = A
   have hw_gA : IsPlaceOver (g • A) w := fun y ↦ by
     -- Both sides say that the image of `y` in `𝓞 Ω` lies in the centre of `A'`, which is the
     -- centre of `A` moved by `g`.
-    have h_centre : algebraMap (𝓞 F) (𝓞 Ω) y ∈ g • centrePrime Ω A ↔
-        algebraMap (𝓞 F) (𝓞 Ω) y ∈ centrePrime Ω A' := by rw [hg]
+    have h_centre : algebraMap (𝓞 F) (𝓞 Ω) y ∈ g • centerPrime Ω A ↔
+        algebraMap (𝓞 F) (𝓞 Ω) y ∈ centerPrime Ω A' := by rw [hg]
     have h_coe : ((algebraMap (𝓞 F) (𝓞 Ω) y : 𝓞 Ω) : Ω) = ((y : F) : Ω) := rfl
-    simpa [mem_centrePrime, ← hw_A' _, mem_pointwise_smul_iff_inv_smul_mem,
+    simpa [mem_centerPrime, ← hw_A' _, mem_pointwise_smul_iff_inv_smul_mem,
       ← smul_apply_smul_lt_one_iff g (A := A), algebraMap.smul', valuationVia,
       ← RingOfIntegers.coe_eq_algebraMap, h_coe] using h_centre
   -- Both valuations restrict on `F` to one equivalent to that of `w`; compare `x` with `1`.
@@ -395,6 +423,8 @@ variable {E : Type*} [Field E] [NumberField E] {p : ℕ} [Fact p.Prime]
   {F : Type*} [NormedField F] [IsUltrametricDist F] [CharZero F] [PadicField F p] (σ : E →+* F)
 
 omit [Fact p.Prime] [CharZero F] [PadicField F p] in
+/-- The image under `ι : R →+* F` of an integral element `x : R` over `ℤ`
+has norm at most `1`. -/
 lemma norm_le_one_of_isIntegral {R : Type*} [CommRing R] (ι : R →+* F) {x : R}
     (hx : IsIntegral ℤ x) : ‖ι x‖ ≤ 1 :=
   -- The valuation ring of `‖ι ·‖` is integrally closed in `R`.
@@ -409,14 +439,14 @@ lemma norm_ringOfIntegers_le (x : 𝓞 E) : ‖σ x‖ ≤ 1 := norm_le_one_of_i
 `ℚ_p`: the centre on the integers of `E` of the valuation ring `{x : E | ‖σ x‖ ≤ 1}`. An integer `x`
 of `E` lies in it exactly when `‖σ x‖ < 1` (`New.mem_placeOfEmb`). -/
 def placeOfEmb : FinPlace E where
-  asIdeal := Cohomology.centrePrime E (valuation.comap σ).valuationSubring
+  asIdeal := Cohomology.centerPrime E (valuation.comap σ).valuationSubring
   isPrime := Ideal.IsPrime.comap _
   ne_bot h_bot := by
     -- The centre is not zero: it contains `p ≠ 0`, as `‖p‖ < 1`.
     have h_norm_p : valuation.comap σ (p : E) < 1 := by
       simpa [← NNReal.coe_lt_coe, norm_p_eq_inv] using
         inv_lt_one_of_one_lt₀ (mod_cast (Fact.out : p.Prime).one_lt)
-    have h_mem : (p : 𝓞 E) ∈ Cohomology.centrePrime E (valuation.comap σ).valuationSubring :=
+    have h_mem : (p : 𝓞 E) ∈ Cohomology.centerPrime E (valuation.comap σ).valuationSubring :=
       (mem_maximalIdeal_iff E (valuation.comap σ)).mpr h_norm_p
     exact NeZero.ne (p : 𝓞 E) (h_bot.le h_mem)
 
@@ -424,7 +454,7 @@ omit [CharZero F] in
 /-- The valuation `‖σ ·‖` on `E` is equivalent to the valuation of `E` at the prime
 `New.placeOfEmb σ`. -/
 lemma isEquiv_placeOfEmb : (valuation.comap σ).IsEquiv ((placeOfEmb σ).valuation E) :=
-  (isEquiv_valuation_valuationSubring _).trans (IsPlaceOver.of_le_centrePrime le_rfl).isEquiv
+  (isEquiv_valuation_valuationSubring _).trans (IsPlaceOver.of_le_centerPrime le_rfl).isEquiv
 
 omit [CharZero F] in
 @[simp]
@@ -459,6 +489,19 @@ instance : FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range σ)) := by
 
 /-! ### Extension to the completion and to finite adeles -/
 
+omit [CharZero F] in
+/-- On `E`, the norm pulled back by `σ` is a fixed positive power of the norm pulled back
+from the completion at `placeOfEmb σ`. -/
+private lemma exists_norm_eq_completion_norm_rpow :
+    ∃ c > (0 : ℝ), ∀ x : E, ‖σ x‖ =
+      ‖algebraMap E (LocField (placeOfEmb σ)) x‖ ^ c := by
+  have h_equiv : (place (algebraMap E (LocField (placeOfEmb σ)))).IsEquiv (place σ) := by
+    intro x y
+    simpa [Valued.toNormedField.norm_le_iff, v_algebraMap_eq_valuation, ← coe_le_coe]
+      using (isEquiv_placeOfEmb σ).symm x y
+  obtain ⟨c, hc, h_pow⟩ := AbsoluteValue.isEquiv_iff_exists_rpow_eq.mp h_equiv
+  exact ⟨c, hc, fun x ↦ (congrFun h_pow x).symm⟩
+
 /-- Let `F` be an ultrametric normed field of characteristic 0 that is a normed `ℚ_p`-algebra, not
 necessarily complete. Let `σ` be an embedding of the number field `E` into `F`, and let
 `New.placeOfEmb σ` be the prime of `E` made of the integers `x` with `‖σ x‖ < 1`. Then `σ` extends
@@ -476,21 +519,13 @@ lemma exists_placeOfEmb_extension :
   set L : IntermediateField ℚ_[p] F := adjoin ℚ_[p] (Set.range σ)
   have h_complete : CompleteSpace L := FiniteDimensional.completeSpace ℚ_[p] L
   let σL : E →+* L := σ.codRestrict L fun x ↦ subset_adjoin _ _ ⟨x, rfl⟩
-  -- The norm of the completion and `‖σ ·‖` order the elements of `E` alike.
-  have h_place_equiv : (place (algebraMap E (LocField (placeOfEmb σ)))).IsEquiv (place σ) := by
-    intro x y
-    simpa [Valued.toNormedField.norm_le_iff, v_algebraMap_eq_valuation, ← coe_le_coe]
-      using (isEquiv_placeOfEmb σ).symm x y
-  -- Equivalent absolute values are powers of each other.
-  obtain ⟨c, hc_pos, h_pow⟩ : ∃ c : ℝ, 0 < c ∧
-      (fun x : E ↦ ‖algebraMap E (LocField (placeOfEmb σ)) x‖ ^ c) = fun x : E ↦ ‖σ x‖ :=
-    AbsoluteValue.isEquiv_iff_exists_rpow_eq.mp h_place_equiv
+  obtain ⟨c, hc_pos, h_pow⟩ := exists_norm_eq_completion_norm_rpow σ
   -- Give `E` the norm of the completion. As `‖σ x‖ = ‖x‖ ^ c`, the map `σL` is uniformly
   -- continuous.
   let seminormed_E : SeminormedRing E :=
     SeminormedRing.induced E (LocField (placeOfEmb σ)) (FinitePlace.embedding (placeOfEmb σ))
   have h_unif : UniformContinuous σL := uniformContinuous_of_tendsto_zero
-    (squeeze_zero_norm (fun x ↦ (congrFun h_pow x).ge)
+    (squeeze_zero_norm (fun x ↦ (h_pow x).le)
       (tendsto_norm_zero.rpow_const_nhds_zero hc_pos))
   -- The uniform structure of `E` is induced from the completion.
   have h_inducing : IsUniformInducing (algebraMap E (LocField (placeOfEmb σ))) := ⟨rfl⟩
@@ -503,7 +538,7 @@ lemma exists_placeOfEmb_extension :
     simp [φ, σL, extendRingHom, extend_eq, h_unif.continuous]
   -- The relation `‖σ x‖ = ‖x‖ ^ c` passes to the completion by density.
   have hφ_norm : ∀ y : LocField (placeOfEmb σ), ‖(φ y : F)‖ = ‖y‖ ^ c :=
-    h_dense.eq (fun x ↦ (congrArg norm (hφ_ext x)).trans (congrFun h_pow x).symm) hφ_cont.norm
+    h_dense.eq (fun x ↦ (congrArg norm (hφ_ext x)).trans (h_pow x)) hφ_cont.norm
       (continuous_norm.rpow_const fun _ ↦ .inr hc_pos.le)
   refine ⟨(algebraMap L F).comp φ, continuous_subtypeVal.comp hφ_cont, hφ_ext,
     fun x ↦ (φ x).prop, fun x y ↦ ?_⟩
@@ -573,11 +608,27 @@ lemma adeleExtension_star :
     rw [star_algebraMap_finAdele, adeleExtension_algebraMap, adeleExtension_algebraMap]
     rfl
 
+/-- Evaluating the finite idele `y / ȳ` at `σ` gives the value of `y` at `σ` divided by
+its value at the conjugate embedding. -/
+lemma adeleExtension_mul_star_inv (y : (𝔸f E)ˣ) :
+    adeleExtension σ (y.val * star (y⁻¹).val) =
+      adeleExtension σ y.val / adeleExtension (σ.comp conj) y.val := by
+  -- The conjugate embedding reads `y` at the conjugate prime.
+  have h_star : adeleExtension σ (star (y⁻¹).val) = (adeleExtension (σ.comp conj) y.val)⁻¹ := by
+    rw [adeleExtension_star, map_units_inv]
+  rw [map_mul, h_star, div_eq_mul_inv]
+
 /-- The embedding `x ↦ ι (Φ v (conj x))` of `E` into `F`, for `ι : ℂ →+* F` and an infinite
 place `v` with chosen complex embedding `Φ v`. -/
 abbrev weightEmbedding {E : Type*} [Field E] [CMType E]
     (ι : ℂ →+* F) (v : InfinitePlace E) : E →+* F :=
   (ι.comp (Φ v)).comp (starRingEnd E)
+
+/-- Composing `ι` with the conjugate of the chosen complex embedding gives the weight embedding. -/
+lemma comp_star_Φ_eq_weightEmbedding {K L : Type*} [Field K] [CMType K] [NormedField L]
+    (ι : ℂ →+* L) (w : InfinitePlace K) :
+    ι.comp (star (Φ w)) = weightEmbedding ι w :=
+  congrArg ι.comp (IsCMField.isConj_complexConj K (Φ w))
 
 end New
 
@@ -596,10 +647,22 @@ section EfgFormula
 open NumberField IsDedekindDomain HeightOneSpectrum Ideal New
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [NumberField K] [NumberField L]
-  [IsGalois K L] (w : FinPlace L)
 
 /-- The place `w` of `L` lies over the place of `K` below it. -/
-instance : w.asIdeal.LiesOver (w.below K).asIdeal := ⟨rfl⟩
+instance (w : FinPlace L) : w.asIdeal.LiesOver (w.below K).asIdeal := ⟨rfl⟩
+
+/-- The finite places of `L` above `v` count the prime ideals of `𝓞 L` over the ideal of `v`. -/
+lemma New.FinPlace.ncard_above_eq_ncard_primesOver (v : FinPlace K) :
+    {u : FinPlace L | u.below K = v}.ncard = (v.asIdeal.primesOver (𝓞 L)).ncard := by
+  have h_iff (u : FinPlace L) :
+      u.below K = v ↔ u.asIdeal ∣ v.asIdeal.map (algebraMap (𝓞 K) (𝓞 L)) := by
+    rw [← liesOver_iff_dvd_map u.isPrime.ne_top]
+    refine ⟨fun hu ↦ ?_, fun hu ↦ asIdeal_injective hu.over.symm⟩
+    rw [← hu]
+    infer_instance
+  exact Set.ncard_congr' ((Equiv.subtypeEquivRight h_iff).trans (equivPrimesOver _ (ne_bot _)))
+
+variable [IsGalois K L] (w : FinPlace L)
 
 /-- For a Galois extension `L / K` of number fields and a finite place `w` of `L`: the number of
 places of `L` over the place of `K` below `w`, times the ramification index and the inertia
@@ -608,18 +671,8 @@ lemma New.FinPlace.ncard_mul_ramificationIdx_mul_inertiaDeg :
     {u : FinPlace L | u.below K = w.below K}.ncard *
         (w.asIdeal.ramificationIdx (𝓞 K) * w.asIdeal.inertiaDeg (𝓞 K)) =
       Module.finrank K L := by
-  -- This is Mathlib's formula for the prime ideals over `w.below K`: the places over it correspond
-  -- to these ideals, and all of them have the ramification index and inertia degree of `w`.
-  have h_iff (u : FinPlace L) :
-      u.below K = w.below K ↔ u.asIdeal ∣ (w.below K).asIdeal.map (algebraMap (𝓞 K) (𝓞 L)) := by
-    rw [← liesOver_iff_dvd_map u.isPrime.ne_top]
-    refine ⟨fun hu ↦ ?_, fun hu ↦ asIdeal_injective hu.over.symm⟩
-    rw [← hu]
-    infer_instance
-  have h_card : {u : FinPlace L | u.below K = w.below K}.ncard =
-      ((w.below K).asIdeal.primesOver (𝓞 L)).ncard :=
-    Set.ncard_congr' ((Equiv.subtypeEquivRight h_iff).trans (equivPrimesOver _ (ne_bot _)))
-  rw [h_card, ← IsGalois.card_aut_eq_finrank,
+  -- The primes over `w.below K` all have the ramification index and inertia degree of `w`.
+  rw [ncard_above_eq_ncard_primesOver, ← IsGalois.card_aut_eq_finrank,
     ← (w.below K).asIdeal.ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn (𝓞 L),
     ramificationIdxIn_eq_ramificationIdx _ w Gal(L/K), inertiaDegIn_eq_inertiaDeg _ w Gal(L/K)]
 

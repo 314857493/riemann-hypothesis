@@ -1,6 +1,15 @@
 module
 
+import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
+public import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
+import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
+import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.General.LinearAlgebra.PolarDecomposition
+import Lib.General.Measure.IdempotentKernel
 
 /-!
 # Integrals of densities over unitary groups and over the flag variety of `K_ℂ`
@@ -146,6 +155,7 @@ lemma im_sub_re_skewOfReal_swap_div (y : Matrix n n ℝ) {i j : n} (h_ne : i ≠
     ((skewOfReal y j i).im - (skewOfReal y j i).re) / √2 = y i j := by
   simp [skewOfReal, h_ne.symm, ← sub_div, div_div]
 
+/-- The imaginary part of a diagonal entry of `skewOfReal y` equals `y i i`. -/
 lemma im_skewOfReal_diag (y : Matrix n n ℝ) (i : n) : (skewOfReal y i i).im = y i i := by
   simp [skewOfReal]
 
@@ -323,6 +333,7 @@ lemma hasFDerivAt_unitary_factor_of_mem_openOrbit (ho : o.Injective) (ε : n →
       (L.hasFDerivAt.comp 1 ψ_deriv)
   exact ((exp_deriv.comp y A.hasFDerivAt).const_mul (Φ y)).congr_of_eventuallyEq near
 
+/-- The set `openOrbit ε o` of products `g * b` is open in the space of complex matrices. -/
 lemma isOpen_openOrbit (ε : n → ℤˣ) (o : n → ℤ) : IsOpen (openOrbit ε o) :=
   isOpen_iff_mem_nhds.2 fun _ hy ↦ openOrbit_mem_nhds ε hy
 
@@ -455,11 +466,14 @@ section UnitaryIntegrals
 
 open Matrix MeasureTheory Complex ComplexOrder Norms.L2Operator LinearMap Finset U
 
-variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ}
+variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ} (ho : o.Injective)
+
+include ho
+
 /-- Let `o` be injective, `B` its triangular group, `f` a real density on flags and `x`
 invertible. Then the integral of the positive part of `g ↦ f (x * g)` over `U(ε)` is that of the
 positive part of `f` over `U(n) ∩ x U(ε) B`. -/
-lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
+lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ε : n → ℤˣ)
     {f : Matrix n n ℂ → ℝ} (hf : IsFlagDensity o f) (x : GL n ℂ) :
     ∫⁻ g : USign ε, ENNReal.ofReal (f (x * g)) =
       ∫⁻ k in {k : USign (1 : n → ℤˣ) | (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit ε o},
@@ -477,7 +491,7 @@ lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ho : o.Injective) (ε : n �
 
 /-- Let `o` be injective, `F` a density on flags that is continuous on `GL n ℂ`, and `x`
 invertible. Then `g ↦ F (x * g)` is integrable on `U(ε)`. -/
-lemma integrable_mul_left_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
+lemma integrable_mul_left_of_isFlagDensity (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
     Integrable fun g : USign ε ↦ F (x * g) := by
   -- The integral of `‖F (x * g)‖` equals an integral over a part of the compact group `U(n)`.
@@ -492,7 +506,7 @@ lemma integrable_mul_left_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ)
 /-- Let `o` be injective, `B` its triangular group, `F` a density on flags that is continuous on
 `GL n ℂ`, and `x` invertible. Then the integral of `g ↦ F (x * g)` over `U(ε)` is that of `F` over
 `U(n) ∩ x U(ε) B`. -/
-lemma integral_mul_left_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
+lemma integral_mul_left_eq_setIntegral_openOrbit (ε : n → ℤˣ)
     {F : Matrix n n ℂ → ℂ} (hF_density : IsFlagDensity o F)
     (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
     ∫ g : USign ε, F (x * g) =
@@ -512,7 +526,7 @@ lemma integral_mul_left_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → 
 
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then `F` is
 integrable on `U(diag ε)`. -/
-lemma integrable_haar_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
+lemma integrable_haar_of_isFlagDensity (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
     Integrable fun g : USign ε ↦ F g := by
   simpa using integrable_mul_left_of_isFlagDensity ho ε hF_density hF_cont 1
@@ -521,7 +535,7 @@ lemma integrable_haar_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ) {F 
 that is continuous on `GL n ℂ`. Then the integral of `F` over `G` is its integral over the part of
 `U(n)` in `openOrbit ε o = G B`. Both groups carry their Haar measure `volume`, which in Cayley's
 chart has density `cayleyDensity (signMatrix ε) / volU (card n)`, the same rule for every `ε`. -/
-lemma integral_haar_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
+lemma integral_haar_eq_setIntegral_openOrbit (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
     ∫ g : USign ε, F g =
       ∫ k in {k : USign (1 : n → ℤˣ) | (k : Matrix n n ℂ) ∈ openOrbit ε o}, F k := by
@@ -530,7 +544,7 @@ lemma integral_haar_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤ�
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then `F` is
 integrable on `U(diag ε)`, and its integral is the integral over `U(n)` less the integral over the
 part of `U(n)` outside `openOrbit ε o`. -/
-lemma integral_eq_sub_setIntegral_compl_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
+lemma integral_eq_sub_setIntegral_compl_openOrbit (ε : n → ℤˣ)
     {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
     Integrable (fun g : USign ε ↦ F g) ∧
@@ -544,7 +558,7 @@ lemma integral_eq_sub_setIntegral_compl_openOrbit (ho : o.Injective) (ε : n →
 
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then its
 integral over `U(n)` is invariant under left translation by any invertible matrix. -/
-lemma integral_unitary_mul_left_of_density (ho : o.Injective) {F : Matrix n n ℂ → ℂ}
+lemma integral_unitary_mul_left_of_density {F : Matrix n n ℂ → ℂ}
     (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
     ∫ k : USign (1 : n → ℤˣ), F (x * k) = ∫ k : USign (1 : n → ℤˣ), F k := by
   have h_mem (k : USign (1 : n → ℤˣ)) : (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit 1 o := by
@@ -583,19 +597,23 @@ section
 variable {a a' : Matrix (PosIndex ε) (PosIndex ε) ℂ} {b b' : Matrix (NegIndex ε) (NegIndex ε) ℂ}
 
 omit [DecidableEq n] in
+/-- The block matrix construction `signBlocks` is multiplicative across block factors. -/
 theorem signBlocks_mul :
     signBlocks ε a b * signBlocks ε a' b' = signBlocks ε (a * a') (b * b') := by
   simp [signBlocks, fromBlocks_multiply]
 
+/-- The determinant of `signBlocks ε a b` factors as `a.det * b.det`. -/
 theorem det_signBlocks : (signBlocks ε a b).det = a.det * b.det := by simp [signBlocks]
 
 section
 
 omit [Fintype n]
 
+/-- Evaluating `signBlocks` on identity matrix blocks yields the identity matrix `1`. -/
 theorem signBlocks_one : signBlocks ε 1 1 = 1 := by simp [signBlocks]
 
 omit [DecidableEq n] in
+/-- The conjugate transpose of `signBlocks ε a b` is `signBlocks ε aᴴ bᴴ`. -/
 theorem conjTranspose_signBlocks : (signBlocks ε a b)ᴴ = signBlocks ε aᴴ bᴴ := by
   simp [signBlocks, fromBlocks_conjTranspose]
 
@@ -615,6 +633,7 @@ theorem signBlocks_mem_blockDiagAlg : signBlocks ε a b ∈ blockDiagAlg ε :=
     grind [signBlocks_apply, Int.units_eq_one_or (ε i), Int.units_eq_one_or (ε j)]
 
 omit [Fintype n] in
+/-- The sign block matrix equals `1` if and only if both constituent blocks equal `1`. -/
 theorem signBlocks_eq_one_iff : signBlocks ε a b = 1 ↔ a = 1 ∧ b = 1 := by
   rw [← signBlocks_one (ε := ε), signBlocks, signBlocks, Equiv.apply_eq_iff_eq, fromBlocks_inj]
   simp
@@ -700,6 +719,13 @@ theorem measurePreserving_signBlocksHom :
     MeasurePreserving (signBlocksHom ε) (volume.prod volume) (haarK ε) :=
   MonoidHom.measurePreserving continuous_signBlocksHom signBlocksHom_surjective (by simp)
 
+/-- Fubini's theorem on `K = maxCompactU ε ≃ U(p) × U(q)`: the integral of a continuous function
+over `K` is the double integral over the unitary blocks. -/
+theorem integral_haarK_eq_integral_signBlocksHom {φ : maxCompactU ε → ℂ} (hφ : Continuous φ) :
+    ∫ k : maxCompactU ε, φ k ∂haarK ε = ∫ u : USign (1 : PosIndex ε → ℤˣ),
+      ∫ v : USign (1 : NegIndex ε → ℤˣ), φ (signBlocksHom ε (u, v)) :=
+  (measurePreserving_signBlocksHom.fubini (DiscreteSeries.integrable_of_compactSpace hφ)).right.symm
+
 omit [DecidableEq n] in
 /-- Let `p` select the indices of one sign. On these indices `-2 ρ_c`, minus the sum of the compact
 roots (those `e i - e j` with `ε i = ε j`) positive for `l`, is the sum `2 ρ` of all roots of the
@@ -778,8 +804,7 @@ theorem integral_haarK_mul_left_of_density {l : n → ℤ} (hl : l.Injective) {F
       refine hF_cont.comp_continuous (by fun_prop) fun k ↦ ⟨?_, ?_⟩
       · exact mul_mem signBlocks_mem_blockDiagAlg (mem_maxCompactU.1 k.prop)
       · simp [h_det, GeneralLinearGroup.det_ne_zero]
-    simp [(measurePreserving_signBlocksHom.fubini (DiscreteSeries.integrable_of_compactSpace h_cont)).right.symm,
-      coe_signBlocksHom, signBlocks_mul, f, Up,
+    simp [integral_haarK_eq_integral_signBlocksHom h_cont, coe_signBlocksHom, signBlocks_mul, f, Up,
       Uq]
   have h_swap (y : GL (PosIndex ε) ℂ) :
       ∫ u : Up, ∫ v : Uq, f (y * u) v = ∫ v : Uq, ∫ u : Up, f (y * u) v :=

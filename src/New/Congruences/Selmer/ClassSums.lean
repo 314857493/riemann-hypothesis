@@ -1,11 +1,17 @@
 module
 
+import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import New.Congruences.Selmer.AuxiliaryPrimes
-public import New.OneLift.ComparisonOperator.ThreeExchanges
 public import New.OneLift.HeckeValues.AlgebraicPartIntegrality
 public import New.OneLift.HeckeValues.PeriodAtOne
-public import New.OneLift.HeckeValues.TwistedRatio
+public import Lib.SiegelWeil.Tower.FiniteTateIntegral
+public import New.Determinant.Twist.FitTwists
+import Lib.ClassField.Global.NormTheorems
+import Lib.ClassField.HeckeL.ContinuationAtOne
+import New.OneLift.ComparisonOperator.FirstFactors
+import New.OneLift.ComparisonOperator.ThreeExchanges
+import New.OneLift.HeckeValues.TwistedRatio
 
 /-!
 # L-values of a pair as integral measures, and avatars of tame characters
@@ -58,7 +64,8 @@ namespace New.Data.CriticalPair
 
 variable {P : Parameters} {D : Data P}
 
-open scoped Classical in
+open scoped Classical
+
 /-- The properties of a family `F` of values, one for each tame character, by which it interpolates
 ratios of twisted and untwisted `L`-values (`p.ratio`). The set `I` holds the exponents of the
 inverse Euler factors that a new place in the modulus contributes. At a twist the ratio occurs to
@@ -87,7 +94,6 @@ lemma tamePart_mul_tamePart_apply_eq_one_of_notMem (p : D.CriticalPair) (ϑ : D.
     ∀ w ∉ (D.twistModulus ϑ 2).places, (p.tamePart * ϑ.tamePart) w = 1 := by
   simp_all [places_twistModulus, p.tamePart_eq_one, ϑ.tamePart_eq_one]
 
-open scoped Classical in
 /-- For a critical pair `p = (ν, z)`, with `ν = p.character`, let `H` say that `n` has `2 z`
 elements and `z ≥ 2`. Let `ϑ` and `ϑ'` be the same tame character, with moduli `Q` and `Q ∪ {v}`.
 Then `integralAlgebraicPart H`, a fixed multiple of `L(z, (ν ϑ)⁻¹)` without the chosen places, the
@@ -196,7 +202,6 @@ lemma exists_mul_norm_sq_detPeriod_eq {p : D.CriticalPair} (h_ram : p.IsRamified
     simpa [places_twistModulus, inv_mul_cancel_comm] using norm_γ
   grind [norm_zero]
 
-open scoped Classical in
 /-- Let `p = (ν, z)` be a critical pair with `ν = p.character` of weight `-c`. Let `ϑ'` be the tame
 character `ϑ` (same `toAutChar` and `tamePart`) with modulus `Q ∪ {v}` instead of `Q`, where
 `v ∉ Q`. Let `υ = upsilonU1` be the restriction to the norm-one ideles of the fixed splitting Hecke
@@ -302,7 +307,6 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
     division_def, ↓finsum_eq_sum_of_fintype]
   ac_rfl
 
-open scoped Classical in
 /-- Let `p = (ν, 1)` be a critical pair, that is, a character `ν` of U(1) with the point `1`, whose
 tame part is nontrivial exactly at the chosen places, those dividing `D.piM` (`IsRamified`). There
 is a function `F` of tame characters with the properties of `IsTwistMeasure {0, 1} 1`: it is nonzero
@@ -347,7 +351,7 @@ theorem exists_isTwistMeasure_of_z_eq_one {p : D.CriticalPair} (h_ram : p.IsRami
             (Exchange.lValueProd {w : FinPlace D.E | D.IsChosen w} p.character⁻¹ p.z *
               ∏ k ∈ Icc 1 p.z, (p.lowerPoint k).ratio ϑ.toTameChar 1 ^ 2) :=
         p.lValueProd_eq_mul_prod_ratio_sq 1 ϑ.toTameChar
-      obtain ⟨-, hC, h_one⟩ := Λ_twist 1
+      obtain ⟨-, _, h_one⟩ := Λ_twist 1
       obtain ⟨-, -, h_ϑ⟩ := Λ_twist ϑ
       -- With `z = 1` the product has one factor, the square of the ratio; divide by `C` after
       -- casting the identities for `ϑ` and `1` to `ℝ`.
@@ -440,41 +444,30 @@ modulus `I` in `D.TameChar`, the weight-zero tamely ramified characters of U(1)(
 lemma exists_tameChar_invAvatar_eq {I : Finset (FinPlace D.E)} (hI : IsAuxiliary (badPlaces D ℓ) I)
     {ψ : Gal(Ω/D.E) →* PadicAlgCl ℓ} (hψ : IsFromU1 (placesDividing D.E ℓ) I ψ) :
     ∃ τ : D.TameChar, τ.Q = I ∧ ψ = τ.invAvatar := by
-  -- `ψ (Art x) = η (x / star x)` for a character `η` of the finite ideles that kills the
-  -- principal ones. Restricted to U(1), `η` factors through the class group of tame level `I`, so
-  -- it comes from a tame character `μ`; then `ψ` is `TameChar.invAvatar` of `μ⁻¹`.
-  obtain ⟨η, η_rat, η_int, η_art⟩ : ∃ η : (𝔸f D.E)ˣ →* PadicAlgCl ℓ,
-      (∀ y : D.Eˣ, η (principalIdele y) = 1) ∧
-      (∀ a ∈ idelesUnitOff (placesDividing D.E ℓ).conjClosure,
-        (∀ w ∈ ↑I \ (placesDividing D.E ℓ).conjClosure,
-          Valued.v ((ideleAt w a : LocField w) - 1) < 1) → η a = 1) ∧
-      ∀ (x : (𝔸f D.E)ˣ) (g : Gal(Ω/D.E)), artinMap Gal(Ω/D.E) x = g → ψ g = η (x / star x) :=
-    hψ.exists_ideleChar
+  -- Factor `ψ ∘ Art` through `η`, restrict to `U(1)`, and lift to `tameChars I`.
+  obtain ⟨η, η_rat, η_int, η_art⟩ := hψ.exists_ideleChar
   let toFinIdele : unitary (𝔸 D.E) →* (𝔸f D.E)ˣ :=
-    (Units.map (MonoidHom.snd (NumberField.InfinitePlace D.E → ℂ) (𝔸f D.E))).comp Unitary.toUnits
+    (Units.map (MonoidHom.snd _ (𝔸f D.E))).comp Unitary.toUnits
   let η' : unitary (𝔸 D.E) →* PadicAlgCl ℓ := η.comp toFinIdele
-  -- `η'` is trivial on rational points and on integral points that are `1` modulo `I`.
-  have rat_le : rationalU1 ≤ η'.ker := by
-    intro u hu
+  have rat_le : rationalU1 ≤ η'.ker := fun u hu ↦ by
     obtain ⟨y, hy⟩ := exists_unitary_of_mem_rationalU1 hu
-    have h_principal : toFinIdele u = principalIdele (Unitary.toUnits y) :=
+    have h : toFinIdele u = principalIdele (Unitary.toUnits y) :=
       Units.ext (by simp [toFinIdele, ← hy])
-    simp [η', h_principal, η_rat]
+    simp [η', h, η_rat]
   have int_le : integralU1 I ≤ η'.ker := fun u ⟨hu, hu_red⟩ ↦
     η_int _ (idelesUnitOff_mono bot_le (idelesUnitOff_empty.ge ⟨hu, star_mem_Ô hu⟩))
-      fun w hw ↦ residue_eq_iff_valuation_sub_lt_one.1 (hu_red w hw.1)
-  let χ : unitary (𝔸 D.E) ⧸ (rationalU1 ⊔ integralU1 I) →* ℂ :=
-    MonoidHom.comp ιℓ.symm (QuotientGroup.lift _ η' (sup_le rat_le int_le))
-  -- The character `χ` is that of a member `μ` of `tameChars I`.
-  obtain ⟨μ, hμ⟩ := AutChar.exists_mem_tameChars χ
+      fun w hw ↦
+        (residue_eq_iff_valuation_sub_lt_one (a := ⟨_, mem_Ô.1 hu w⟩) (b := 1)).1 (hu_red w hw.1)
+  obtain ⟨μ, hμ⟩ := AutChar.exists_mem_tameChars
+    (MonoidHom.comp ιℓ.symm (QuotientGroup.lift _ η' (sup_le rat_le int_le)))
   refine ⟨tameCharOfAuxiliary I hI μ⁻¹, rfl, MonoidHom.ext fun g ↦ ?_⟩
   obtain ⟨x, hx⟩ := artinMap_surjective (AbsGal D) g
   let u : unitary (𝔸 D.E) := divStar (finIdeleIncl x)
-  have h_baseChange : (μ.val.1.baseChange.finPart x : ℂ) = μ.val.1.val u := rfl
   calc ψ g = η (x / star x) := η_art x g hx
     _ = η' u := congrArg η (Units.ext rfl)
     _ = ιℓ (μ.val.1.val u) := ιℓ.symm_apply_eq.1 (hμ u).symm
     _ = (tameCharOfAuxiliary I hI μ⁻¹).invAvatar g := by
-      simp [invAvatar_eq_of_artinMap_eq hx, h_baseChange, -map_inv₀]
+      have h_bc : (μ.val.1.baseChange.finPart x : ℂ) = μ.val.1.val u := rfl
+      simp [invAvatar_eq_of_artinMap_eq hx, h_bc, -map_inv₀]
 
 end New.Selmer

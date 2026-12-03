@@ -1,7 +1,16 @@
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
-public import Lib.Adelic.Unitary.ComponentsAndBlockSums
+public import Mathlib.Analysis.Complex.Circle
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.RepresentationTheory.WeightSpace
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+public import Lib.Adelic.Unitary.Defs
+public import Lib.General.LinearAlgebra.IntegralLattices
+import Lib.Adelic.Unitary.ComponentsAndBlockSums
 
 /-!
 # Principal levels and levels defined by reductions in the finite adelic unitary group
@@ -75,6 +84,8 @@ lemma New.exists_congruenceGL_subset {E : Type*} [Field E] [NumberField E] {n : 
 
 namespace New
 
+open NumberField Ideal Subgroup stdLevel algebraMap
+
 /-!
 ## Reduction at places, principal levels and levels defined by reductions
 
@@ -94,6 +105,21 @@ lemma isIntMatrix_scaleAt_mul_iff {κ m R : Type*} [Fintype κ] [DecidableEq κ]
     IsIntMatrix O (scaleAt a o * l) ↔ (∀ j : m, a * l o j ∈ O) ∧ ∀ i ≠ o, ∀ j : m, l i j ∈ O := by
   simp only [IsIntMatrix, diagonal_mul]
   grind
+
+/-- Dividing row `o` by a unit `p` of `A` with value in `O` gives an integral matrix if and only if
+the original matrix is integral and every entry of row `o` is an `O`-multiple of `p`. -/
+lemma isIntMatrix_scaleAt_inv_mul_iff {κ m A : Type*} [Fintype κ] [DecidableEq κ] [CommRing A]
+    {O : Subring A} {p : Aˣ} (hp : p.val ∈ O) {o : κ} {l : Matrix κ m A} :
+    IsIntMatrix O (scaleAt p⁻¹.val o * l) ↔ IsIntMatrix O l ∧ ∀ j, l o j ∈ O ∙ p.val := by
+  rw [isIntMatrix_scaleAt_mul_iff]
+  constructor
+  · rintro ⟨h_div, h_other⟩
+    refine ⟨fun i j ↦ ?_, fun j ↦ mem_span_unit_iff.2 (h_div j)⟩
+    obtain rfl | hi := eq_or_ne i o
+    · simpa using mul_mem hp (h_div j)
+    · exact h_other i hi j
+  · rintro ⟨h_int, h_row⟩
+    exact ⟨fun j ↦ mem_span_unit_iff.1 (h_row j), fun i _ j ↦ h_int i j⟩
 
 variable {E : Type} [Field E] [CMType E]
 
@@ -131,7 +157,7 @@ end Filling
 
 section Levels
 
-open Function Matrix NumberField IsLocalRing Subgroup stdLevel Gf Ideal Valued algebraMap
+open Function Matrix IsLocalRing Gf Valued
 
 variable {n ι R S E : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [Field E]
   [NumberField E] {w : FinPlace E} {a b : 𝓞 E}
@@ -224,16 +250,19 @@ lemma Variety.isOpen_congruenceGL_span (ha_ne : a ≠ 0) :
   rw [h_image]
   exact (isUnit_algebraMap_finAdele ha_ne).isOpenMap_smul _ (isOpen_Ô (E := E))
 
+/-- For a nonzero integer `a`, the principal level `principalLevel n a` is open. -/
 lemma isOpen_principalLevel (ha_ne : a ≠ 0) : (principalLevel n a).IsOpen := by
   rw [principalLevel, copy_eq]
   exact (Variety.isOpen_congruenceGL_span ha_ne).preimage_val
 
+/-- The principal level `principalLevel n a` is contained in K₀ = `stdLevel E n`. -/
 lemma principalLevel_le_stdLevel : principalLevel n a ≤ stdLevel E n := fun _ hg ↦ hg.1
 
 instance [Fact (a ≠ 0)] : IsLevel (principalLevel n a) where
   le := principalLevel_le_stdLevel
   isOpen := isOpen_principalLevel Fact.out
 
+/-- If `a` divides `b`, then the principal level of `b` is contained in that of `a`. -/
 lemma principalLevel_le_of_dvd (hab : a ∣ b) : principalLevel n b ≤ principalLevel n a := by
   obtain ⟨c, rfl⟩ := hab
   refine fun x ⟨hx, h_cong⟩ ↦ ⟨hx, fun i j ↦ ?_⟩
@@ -279,7 +308,7 @@ end Levels
 
 section LevelsAtPlaces
 
-open Function NumberField IsLocalRing Subgroup stdLevel Gf Ideal algebraMap
+open Function IsLocalRing Gf
 
 variable {n ι R S E : Type*} [Fintype n] [DecidableEq n] [Field E] [NumberField E] {a : 𝓞 E}
   [IsCMField E]
@@ -304,6 +333,7 @@ def levelOf (w : ι → FinPlace E) (H : Subgroup (∀ i : ι, GL n (ResField (w
     Subgroup (Gf E n) :=
   (H.comap (reduceFamily w)).map (stdLevel E n).subtype
 
+/-- The subgroup `levelOf w H` is contained in K₀ = `stdLevel E n`. -/
 lemma levelOf_le_stdLevel : levelOf w H ≤ stdLevel E n := map_subtype_le _
 
 /-- An element of G_f is in `levelOf w H` if and only if it lies in K₀ = `stdLevel E n` and its
@@ -330,7 +360,8 @@ lemma principalLevel_le_levelOf (ha_mem : ∀ i : ι, a ∈ (w i).asIdeal) :
     principalLevel n a ≤ levelOf w H :=
   -- `a` vanishes in each residue field, so an element of the level reduces to `1 ∈ H`.
   fun _ hg ↦ mem_levelOf.2 ⟨hg.1, H.ker_le_comap _ <| funext fun i ↦
-    map_eq_one_of_mem_principalLevel hg (algebraMap_ResField_eq_zero.2 (ha_mem i))⟩
+    map_eq_one_of_mem_principalLevel hg
+      ((reduceAt_algebraMap (w i) a).trans (algebraMap_ResField_eq_zero.2 (ha_mem i)))⟩
 
 /-- For a finite family of places, the level `levelOf w H` is open in G_f. -/
 lemma isOpen_levelOf [Finite ι] : (levelOf w H).IsOpen := by
@@ -412,7 +443,8 @@ end LevelsAtPlaces
 
 section CongruenceLevel
 
-open Nat Circle NumberField Ideal Quotient RingOfIntegers Subgroup stdLevel algebraMap
+open Nat Circle Quotient RingOfIntegers
+  IsDedekindDomain
 
 variable {E : Type*} [Field E] [NumberField E] {n : Type*} [Fintype n] [DecidableEq n]
   {a b : 𝓞 E} {ι : Type*} [Fintype ι] {w : ι → FinPlace E}
@@ -428,8 +460,8 @@ lemma char_eventually_eq_one {G : Type*} [Group G] [TopologicalSpace G] [Nonarch
   filter_upwards [K.mem_nhds_one] with k hk
   exact eq_one_of_forall_pow_mem_centeredArc_pi_div_two fun m _ ↦ by simpa using hK (pow_mem hk m)
 
-/-- For a finite commutative ring R, the group GL_n(R) has at most |R|^(n²) elements. -/
-lemma card_GL_le (R : Type*) [CommRing R] [Finite R] :
+/-- For a finite semiring R, the group GL_n(R) has at most |R|^(n²) elements. -/
+lemma card_GL_le (R : Type*) [Semiring R] [Finite R] :
     Nat.card (GL n R) ≤ Nat.card R ^ Fintype.card n ^ 2 :=
   (card_le_card_of_injective (β := Matrix n n R) _ Units.val_injective).trans_eq
     (by simp [Matrix, card_pi, sq, pow_mul])
@@ -445,8 +477,7 @@ lemma dvd_iff_reduceAt_eq_zero
       Valued.v (y.val u) ≤ u.valuation E (a : E) ↔ (a ∈ u.asIdeal → Valued.v (y.val u) < 1) := by
     by_cases ha : a ∈ u.asIdeal
     · -- here `v_u(a) = exp (-1)`, and `x ≤ exp (-1)` means `x < 1`
-      simp [ha, u.valuation_of_algebraMap, h_val ha, ← WithZero.lt_mul_exp_iff_le,
-        ← WithZero.exp_add]
+      simp [ha, u.valuation_of_algebraMap, h_val ha, ← TauCeti.lt_one_iff_le_exp_neg_one]
     · -- here `v_u(a) = 1`, and `y` is integral
       simp [ha, u.valuation_of_algebraMap, u.intValuation_eq_one_iff.2 ha, mem_Ô.1 y.property]
   simp [exists_eq_mul_iff_v_le, reduceAt_eq_zero, h_local, dvd_def, Subtype.ext_iff]
@@ -461,12 +492,11 @@ lemma mem_prod_finPlace_iff (hw : w.Injective) {x : 𝓞 E} :
 
 /-- For integers a ≠ 0 and b of E, a divides b in Ô if and only if it does so in 𝓞_E. -/
 lemma dvd_iff_Ô (ha_ne : a ≠ 0) : (a : Ô E) ∣ b ↔ a ∣ b := by
-  refine ⟨fun ⟨y, hy⟩ ↦ ?_, map_dvd _⟩
-  -- The quotient `b / a ∈ E` equals `y ∈ Ô` in the adeles, so it is an integer.
-  have h_int : algebraMap E (𝔸f E) ((a : E)⁻¹ * b) ∈ Ô E := by
-    simp_all [← mul_assoc, ← map_mul _ _⁻¹, Subtype.ext_iff]
-  exact ⟨⟨(a : E)⁻¹ * b, algebraMap_mem_Ô.1 h_int⟩,
-    RingOfIntegers.ext (mul_inv_cancel_left₀ (coe_ne_zero_iff.2 ha_ne) _).symm⟩
+  have hI : span ({a} : Set (𝓞 E)) ≠ ⊥ := span_singleton_eq_bot.not.mpr ha_ne
+  have h := FiniteAdeleRing.algebraMap_mem_completedIdeal_iff (K := E) hI (r := b)
+  simp only [FiniteAdeleRing.completedIdeal_def, map_span, Set.image_singleton,
+    mem_span_singleton] at h
+  exact h
 
 /-- If an ideal I of Ô contracts to the ideal J of 𝓞_E and J contains a nonzero element a, then
 𝓞_E/J → Ô/I is bijective. -/
@@ -492,10 +522,12 @@ lemma map_under_Ô (ha_ne : a ≠ 0) {I : Ideal (Ô E)} (hI : algebraMap (𝓞 E
 norm of (a). -/
 lemma card_Ô_quot_span (ha_ne : a ≠ 0) :
     Nat.card (Ô E ⧸ span {(a : Ô E)}) = absNorm (span {a}) := by
-  have h_comap : (span {algebraMap _ (Ô E) a}).comap (algebraMap (𝓞 E) (Ô E)) = span {a} :=
-    Ideal.ext (by simp [dvd_iff_Ô ha_ne, mem_span_singleton])
+  have hI : span ({a} : Set (𝓞 E)) ≠ ⊥ := span_singleton_eq_bot.not.mpr ha_ne
   rw [Ideal.absNorm_eq_natCard]
-  exact (card_eq_of_bijective _ (bijective_quot_Ô ha_ne h_comap (by simp))).symm
+  have e := FiniteAdeleRing.quotientEquivQuotientCompletedIdeal (K := E) hI
+  have h := Nat.card_congr e.toEquiv.symm
+  simp only [FiniteAdeleRing.completedIdeal_def, map_span, Set.image_singleton] at h
+  exact h
 
 /-- For a CM field `E` and an integer `a` of `E`, the principal level K(a) (the g in K₀ with g -
 1 ≡ 0 mod aÔ) is the kernel of reduction K₀ → GL_n(Ô/aÔ). Here K₀ = `stdLevel E n` is G_f ∩ GL_n(Ô),
@@ -547,6 +579,18 @@ lemma levelSpace_levelOf_apply {v : W}
   subst hk
   exact mem_levelSpace.1 hv ⟨k, mem_levelOf.2 ⟨k.property, hx⟩⟩
 
+/-- A vector `v` has level `levelOf w H` and character `χ` if and only if it lies in the weight
+space of `χ` for the action of the preimage of `H` under the reduction `stdLevel.reduceFamily w`. -/
+private lemma mem_levelSpace_iff_mem_weightSpace {v : W} :
+    v ∈ levelSpace π (levelOf w H) (χ.comp (levelOf.reduction w H)) ↔
+      v ∈ Representation.weightSpace
+        ((π.comp (stdLevel E n).subtype).comp (H.comap (stdLevel.reduceFamily w)).subtype)
+        (χ.comp ((stdLevel.reduceFamily w).subgroupComap H)) := by
+  rw [Representation.mem_weightSpace_comp_subgroupComap_iff]
+  exact ⟨fun hv k x hk ↦ levelSpace_levelOf_apply hv k x hk,
+    fun hv ↦ mem_levelSpace.2 fun k ↦
+      hv ⟨k, levelOf_le_stdLevel k.property⟩ (levelOf.reduction w H k) rfl⟩
+
 variable [Finite ι] [IsConjApart w] (s : ∀ i : ι, GL n (ResField (w i)))
 
 /-- For finitely many distinct places w_i, none conjugate to another or itself, a chosen element
@@ -554,9 +598,11 @@ of K₀ supported at the w_i and their conjugates whose reductions modulo the w_
 @[local grind]
 noncomputable def liftResidue : stdLevel E n := (exists_reduceFamily_eq s).choose
 
+/-- The chosen lift `liftResidue s` is supported at the places `w i` and their conjugates. -/
 lemma liftResidue_mem_supportedOn : (liftResidue s).val ∈ Gf.supportedOn n (Set.range w) :=
   (exists_reduceFamily_eq s).choose_spec.1
 
+/-- The reduction of the chosen lift `liftResidue s` modulo the places `w i` is `s`. -/
 @[local simp]
 lemma reduceFamily_liftResidue : stdLevel.reduceFamily w (liftResidue s) = s :=
   (exists_reduceFamily_eq s).choose_spec.2
@@ -566,10 +612,10 @@ lemma reduceFamily_liftResidue : stdLevel.reduceFamily w (liftResidue s) = s :=
 lemma apply_liftResidue_eq (v : levelSpace π (levelOf w H) (χ.comp (levelOf.reduction w H)))
     (k : stdLevel E n) {s : ∀ i : ι, GL n (ResField (w i))} (hk : stdLevel.reduceFamily w k = s) :
     π (liftResidue s).val v = π k v := by
-  -- `k⁻¹ * liftResidue s` reduces to `1`, so it fixes `v`; now apply `π k`.
-  have h_fix : π (k⁻¹ * liftResidue s : stdLevel E n) v = v.val := by
-    simpa using levelSpace_levelOf_apply v.property (k⁻¹ * liftResidue s) 1 (by simp [hk])
-  simpa using congr_arg (π k.val) h_fix
+  -- The lift and `k` have the same reduction, so they act the same way on `v`.
+  exact Representation.apply_eq_apply_of_mem_weightSpace_of_map_eq
+    (π.comp (stdLevel E n).subtype) (stdLevel.reduceFamily w) χ
+    (mem_levelSpace_iff_mem_weightSpace.mp v.property) (by simp [hk])
 
 /-- If s normalises H and fixes χ, then π of the chosen lift of s maps vectors of level
 `New.levelOf` w H and character χ to vectors of the same kind. -/
@@ -577,21 +623,13 @@ lemma map_liftResidue_mem_levelSpace {s : ∀ i : ι, GL n (ResField (w i))}
     (h_norm : ∀ x : H, ∃ hx : s⁻¹ * x * s ∈ H, χ ⟨s⁻¹ * x * s, hx⟩ = χ x) {v : W}
     (hv : v ∈ levelSpace π (levelOf w H) (χ.comp (levelOf.reduction w H))) :
     π (liftResidue s).val v ∈ levelSpace π (levelOf w H) (χ.comp (levelOf.reduction w H)) := by
-  refine mem_levelSpace.2 fun g ↦ ?_
-  -- With `l` the lift of `s`, the conjugate `l⁻¹ * g * l` acts on `v` by the same scalar as `g`;
-  -- apply `π l` to this equation.
-  let l : stdLevel E n := liftResidue s
-  let x : H := levelOf.reduction w H g
-  obtain ⟨hx, hχ⟩ := h_norm x
-  let c : stdLevel E n := l⁻¹ * ⟨g, levelOf_le_stdLevel g.property⟩ * l
-  -- The reduction of `g` is `x` by definition.
-  have h_red : stdLevel.reduceFamily w c = s⁻¹ * x.val * s := by
-    simp [c, l]
-    rfl
-  have h_conj : π c v = χ ⟨s⁻¹ * x * s, hx⟩ • v := levelSpace_levelOf_apply hv c _ h_red
-  calc π g.val (π l.val v)
-    _ = π l.val (π c v) := by simp [c]
-    _ = χ x • π l.val v := by rw [h_conj, hχ, map_smul]
+    apply mem_levelSpace_iff_mem_weightSpace.mpr
+    refine Representation.apply_mem_weightSpace_comp_subgroupComap
+      (π.comp (stdLevel E n).subtype) (stdLevel.reduceFamily w) χ (g := liftResidue s) ?_
+      (mem_levelSpace_iff_mem_weightSpace.mp hv)
+    intro x
+    obtain ⟨hx, hχ⟩ := h_norm x
+    exact ⟨⟨_, hx⟩, by simp, hχ⟩
 
 variable (π χ) in
 /-- For finitely many distinct places w_i, none conjugate to a w_j, and φ : S → ∏ GL_n(k_{w_i})

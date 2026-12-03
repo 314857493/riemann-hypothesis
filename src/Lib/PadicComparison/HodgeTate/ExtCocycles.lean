@@ -1,8 +1,11 @@
 module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
-public import Mathlib.RingTheory.Flat.Equalizer
-public import Mathlib.RingTheory.PiTensorProduct
+public import Mathlib.CategoryTheory.Abelian.Exact
+import Mathlib.Algebra.Category.Grp.Zero
+import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 public import Lib.Cohomology.Hodge.Site
 
 /-!
@@ -154,31 +157,27 @@ lemma TotalH.extClass_sign_comm {Ψ Ξ Φ : (C ⥤ Ab) ⥤ AbFunctor C} [IsExact
       rw [map_of, map_of, mapExactFunctor_extClass, mapExactFunctor_extClass,
         comp_of _ _ (rfl : 1 + 1 = 2), comp_of _ _ (rfl : 1 + 1 = 2),
         extClass_anticomm h_row hT, AddMonoidHom.map_neg]
-    have h_stepΦ :
-        map Φ (x.comp hT.extClass rfl).toTotalH =
-          comp (map Φ x.toTotalH) (map Φ hT.extClass.toTotalH) := by
-      dsimp only [toTotalH]
-      rw [← comp_of x hT.extClass rfl, map_comp]
-    have h_stepΨ :
-        map Ψ (x.comp hT.extClass rfl).toTotalH =
-          comp (map Ψ x.toTotalH) (map Ψ hT.extClass.toTotalH) := by
-      dsimp only [toTotalH]
-      rw [← comp_of x hT.extClass rfl, map_comp]
-    rw [h_stepΦ, h_stepΨ, comp_assoc, h_anti, AddMonoidHom.map_neg, ← comp_assoc, ih,
+    have h_step : (x.comp hT.extClass rfl).toTotalH = comp x.toTotalH hT.extClass.toTotalH :=
+      (comp_of x hT.extClass rfl).symm
+    simp only [h_step, map_comp]
+    rw [comp_assoc, h_anti, AddMonoidHom.map_neg, ← comp_assoc, ih,
       AddMonoidHom.map_zsmul, AddMonoidHom.zsmul_apply, ← neg_smul, ← neg_one_mul, ← pow_succ',
       comp_assoc]
 
+section AbTensorExact
+
+variable {E : AbFunctor C} {f : G' ⟶ E} {g : E ⟶ G}
+
 /-- If `f ≫ g = 0`, the maps `f` and `g` tensored pointwise with `K` also compose to zero. -/
-lemma abTensor_flip_map_app_comp_eq_zero {E : AbFunctor C} {f : G' ⟶ E} {g : E ⟶ G}
-    (hfg : f ≫ g = 0) (K : AbFunctor C) :
+lemma abTensor_flip_map_app_comp_eq_zero (hfg : f ≫ g = 0) (K : AbFunctor C) :
     (abTensor.flip.map f).app K ≫ (abTensor.flip.map g).app K = 0 :=
   -- `(abTensor.flip.map f).app K` is `(abTensor.obj K).map f` by definition.
   (ShortComplex.map ⟨f, g, hfg⟩ (abTensor.obj K)).zero
 
 /-- A short exact sequence 0 → G' → E → G → 0 of functors to abelian groups, G with flat values,
 stays short exact after pointwise tensor product with any K. -/
-lemma abTensor_shortExact [HasFlatValues G] {E : AbFunctor C} {f : G' ⟶ E} {g : E ⟶ G}
-    {hfg : f ≫ g = 0} (hS : ShortExact (ShortComplex.mk f g hfg)) (K : AbFunctor C) :
+lemma abTensor_shortExact [HasFlatValues G] {hfg : f ≫ g = 0}
+    (hS : ShortExact (ShortComplex.mk f g hfg)) (K : AbFunctor C) :
     ShortExact (ShortComplex.mk ((abTensor.flip.map f).app K) ((abTensor.flip.map g).app K)
       (abTensor_flip_map_app_comp_eq_zero hfg K)) := by
   -- At each object `c` the sequence is a short exact sequence of abelian groups. Tensoring is right
@@ -196,6 +195,8 @@ lemma abTensor_shortExact [HasFlatValues G] {E : AbFunctor C} {f : G' ⟶ E} {g 
     exact lTensor_injective_of_exact_of_flat _ (h_surj c) _ (h_at c).ab_injective_f (h_exact c) _
   · exact lTensor_exact (K.obj c) (h_exact c) (h_surj c)
   · exact lTensor_surjective (K.obj c) (h_surj c)
+
+end AbTensorExact
 
 /-- The multiplicative group: the functor sending a commutative ring R to its unit group R^×,
 written additively. `liftCoeff` wraps each value in `ULift`, so for `u : Gm A` the underlying unit
@@ -271,11 +272,8 @@ def extension : ShortComplex (AbFunctor C) where
 
 lemma shortExact_extension : D.extension.ShortExact := by
   -- at each object `c` the sequence is `G c → G c × F c → F c`, by `inl` and `snd`
-  refine (shortExact_of_app (fun c ↦ ?_) (fun c ↦ ?_) fun c ↦ ?_).2
-  · exact fun _ _ h ↦ (Prod.mk.inj h).1
-  · rintro ⟨y, x⟩
-    exact ⟨fun h ↦ ⟨y, Prod.ext rfl h.symm⟩, fun ⟨_, h⟩ ↦ (congrArg Prod.snd h).symm⟩
-  · exact fun x ↦ ⟨(0, x), rfl⟩
+  exact (shortExact_of_app (fun _ _ _ h ↦ congrArg Prod.fst h)
+    (fun _ ↦ Function.Exact.inl_snd (R := ℤ)) (fun _ x ↦ ⟨(0, x), rfl⟩)).2
 
 /-- For a cocycle D from F to G, the class in Ext^1(F,G) of its extension G → E → F, viewed in
 the total Ext group. -/
@@ -378,18 +376,11 @@ variable {T T' M M' : Type} [CommRing T] [CommRing T'] [AddCommGroup M] [AddComm
 /-- The map `exteriorMap m` acts on the scalar (degree zero) part through the ring map `a`. -/
 lemma algebraMapInv_exteriorMap (m : M →ₛₗ[a] M') (x : ExteriorAlgebra T M) :
     algebraMapInv (exteriorMap m x) = a (algebraMapInv x) := by
-  induction x using left_induction with
-  | algebraMap r =>
-    rw [algebraMap_leftInverse, Algebra.algebraMap_eq_smul_one, exteriorMap_smul,
-      (exteriorMap m).map_one, ← Algebra.algebraMap_eq_smul_one, algebraMap_leftInverse]
-  | add x x' ih ih' =>
-    rw [(exteriorMap m).map_add, map_add, map_add, a.map_add, ih, ih']
-  | ι_mul x m' _ =>
-    change algebraMapInv (exteriorMap m (ExteriorAlgebra.ι T m' * x)) =
-      a (algebraMapInv (ExteriorAlgebra.ι T m' * x))
-    rw [(exteriorMap m).map_mul, exteriorMap_iota, map_mul, map_mul, algebraMapInv, algebraMapInv,
-      ExteriorAlgebra.lift_ι_apply, ExteriorAlgebra.lift_ι_apply, LinearMap.zero_apply,
-      LinearMap.zero_apply, zero_mul, zero_mul, a.map_zero]
+  have h : (algebraMapInv (R := T') (M := M')).toRingHom.comp (exteriorMap m) =
+      a.comp (algebraMapInv (R := T) (M := M)).toRingHom :=
+    exteriorRingHom_ext (fun _ ↦ by simp [Algebra.algebraMap_eq_smul_one])
+      (fun _ ↦ by simp [algebraMapInv])
+  exact DFunLike.congr_fun h x
 
 /-- Contraction with `φ₀` for a semilinear map `φ = (φ₀, φ₁) : M → T' × M'`. It is the map
 `⋀ M → ⋀ (T' × M')` induced by `φ`, followed by contraction with the first projection and then the
@@ -415,27 +406,24 @@ component M→M' of φ. -/
 noncomputable abbrev exteriorMapSnd : ExteriorAlgebra T M →+* ExteriorAlgebra T' M' :=
   exteriorMap (LinearMap.snd T' T' M' ∘ₛₗ φ)
 
+/-- Projecting the exterior map of `φ` to the second factor gives the map induced by its
+second component. -/
+private lemma map_snd_exteriorMap (x : ExteriorAlgebra T M) :
+    ExteriorAlgebra.map (LinearMap.snd T' T' M') (exteriorMap φ x) = exteriorMapSnd φ x := by
+  have h : (ExteriorAlgebra.map (LinearMap.snd T' T' M')).toRingHom.comp (exteriorMap φ) =
+      exteriorMapSnd φ :=
+    exteriorRingHom_ext (fun _ ↦ by simp [Algebra.algebraMap_eq_smul_one]) (fun _ ↦ by simp)
+  exact DFunLike.congr_fun h x
+
 /-- The recursion: contracting `m ∧ x` gives `φ₀ m` times the image of `x`, minus `φ₁ m ∧` the
 contraction of `x`. -/
 @[simp]
 lemma contraction_ι_mul (m : M) (x : ExteriorAlgebra T M) :
     contraction φ (ExteriorAlgebra.ι T m * x) =
       (φ m).1 • exteriorMapSnd φ x - ExteriorAlgebra.ι T' (φ m).2 * contraction φ x := by
-  have h_snd :
-      ExteriorAlgebra.map (LinearMap.snd T' T' M') (exteriorMap φ x) = exteriorMapSnd φ x := by
-    induction x using left_induction with
-    | algebraMap r =>
-      rw [Algebra.algebraMap_eq_smul_one, exteriorMap_smul, exteriorMap_smul,
-        (exteriorMap φ).map_one, (exteriorMapSnd φ).map_one, map_smul, map_one]
-    | add x x' ih ih' =>
-      rw [(exteriorMap φ).map_add, map_add, (exteriorMapSnd φ).map_add, ih, ih']
-    | ι_mul x m ih =>
-      rw [(exteriorMap φ).map_mul, map_mul, (exteriorMapSnd φ).map_mul, exteriorMap_iota,
-        ExteriorAlgebra.map_apply_ι, exteriorMap_iota, ih]
-      rfl
   dsimp only [contraction, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply]
   rw [(exteriorMap φ).map_mul, exteriorMap_iota, contractLeft_ι_mul, map_sub, map_smul, map_mul,
-    ExteriorAlgebra.map_apply_ι, h_snd]
+    ExteriorAlgebra.map_apply_ι, map_snd_exteriorMap]
   rfl
 
 /-- The graded Leibniz rule for `contraction φ` along the ring map `exteriorMapSnd φ`. The sign
@@ -445,23 +433,16 @@ lemma contraction_mul {s : M' →ₗ[T'] M'} (hs : ∀ m : M', s m = -m) (x y : 
     contraction φ (x * y) =
       exteriorMap s (exteriorMapSnd φ x) * contraction φ y +
         contraction φ x * exteriorMapSnd φ y := by
-  induction x using left_induction with
-  | algebraMap r =>
-    rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, LinearMap.map_smulₛₗ,
-      LinearMap.map_smulₛₗ, contraction_one, smul_zero, zero_mul, add_zero, exteriorMap_smul,
-      exteriorMap_smul, (exteriorMapSnd φ).map_one, (exteriorMap s).map_one, smul_mul_assoc,
-      one_mul]
-    rfl
-  | add x x' ih ih' =>
-    simp only [add_mul, map_add, ih, ih']
-    abel
-  | ι_mul x m ih =>
-    -- Expand both sides by `contraction_ι_mul`; the sign comes from `s m = -m`.
-    rw [mul_assoc, contraction_ι_mul, ih, (exteriorMapSnd φ).map_mul, (exteriorMapSnd φ).map_mul,
-      (exteriorMap s).map_mul, exteriorMap_iota, exteriorMap_iota, LinearMap.comp_apply,
-      LinearMap.snd_apply, hs, map_neg, contraction_ι_mul, mul_add, neg_mul, neg_mul, sub_mul,
-      smul_mul_assoc, mul_assoc, mul_assoc]
-    abel
+  let proj := ExteriorAlgebra.map (LinearMap.snd T' T' M')
+  -- Projection carries the grade involution to the exterior map induced by negation.
+  have h_sign : proj.toRingHom.comp involute.toRingHom = (exteriorMap s).comp proj.toRingHom :=
+    exteriorRingHom_ext (fun _ ↦ by simp [proj, Algebra.algebraMap_eq_smul_one])
+      (fun _ ↦ by simp [proj, hs, ExteriorAlgebra.ι])
+  have h_sign_x : proj (involute (exteriorMap φ x)) = exteriorMap s (proj (exteriorMap φ x)) :=
+    DFunLike.congr_fun h_sign _
+  dsimp only [contraction, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply]
+  rw [(exteriorMap φ).map_mul, contractLeft_mul, map_add proj, map_mul proj, map_mul proj, h_sign_x,
+    map_snd_exteriorMap φ x, map_snd_exteriorMap φ y, add_comm]
 
 end New.Variety
 

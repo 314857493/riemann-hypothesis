@@ -1,7 +1,12 @@
 module
 
-public import Mathlib.Order.Interval.Finset.Box
+public import Mathlib.RingTheory.PicardGroup
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Order.Interval.Finset.Box
+import Mathlib.Topology.Sheaves.Presheaf
 public import New.Congruences.Lifting.CupProductBound
+public import New.Congruences.Lifting.HodgeExpansion
+import Lib.PadicHodge.Kisin.FrameTheorem
 
 /-!
 # Jump windows, the gap condition and points of the sides of a Kummer chart
@@ -205,6 +210,7 @@ namespace PairingSide
 
 section Definitions
 
+/-- Stepping back by distance `0` leaves the letter `i` unchanged. -/
 lemma stepBack_zero (i : k.Letter) : i.stepBack 0 = i := rfl
 
 /-! ### The extension, its kernel, and deep elements -/
@@ -222,10 +228,11 @@ abbrev localizedProjTrivial (S : PairingSide O) :
 
 /-- The points of `S.extensionLattice.kisinLoc` that lie over a constant at the letter `i` (the
 projection `S.constantAt i c` of some `1 ⊗ c` to `i`) and are deep for `o`, that is, fixed by
-`k.galMonoid` modulo the vectors with orders `o`. For a point `x` at the letter `i` this means that
-for each jump `u` at `i.stepBack a` and each form `μ` of type `u` there, the value
+`k.galMonoid` modulo the vectors with orders `o`. For a point `x` at the letter `i` this implies
+that for each jump `u` at `i.stepBack a` and each form `μ` of type `u` there, the value
 `valueAt a μ x = μ (φ^{-a} x)` lies in the fixed field of `Γ'` modulo
-`hodgeFil (o a u) = t ^ (o a u) B_dR⁺` (`JumpLattice.mem_invariantsMod_withOrders_iff`). -/
+`hodgeFil (o a u) = t ^ (o a u) B_dR⁺`
+(`JumpLattice.exists_valueAt_sub_mem_hodgeFil_of_mem_invariantsMod`). -/
 def deepElements (S : PairingSide O) (i : k.Letter) (o : ℕ → ℤ → ℤ) :
     Submodule ℤ_[p] S.extensionLattice.kisinLoc :=
   (S.constantAt i).range.comap S.localizedProjTrivial ⊓
@@ -253,9 +260,10 @@ abbrev SidePairing (S S' : PairingSide O) : Type := Pairing S.toGalLattice S'.to
 
 /-- The points of `S.extensionLattice.kisinLoc` over `p ^ e` times the constant of `c` at the letter
 `i` (the projection `S.constantAt i c` of `1 ⊗ c` to `i`) that have orders `o` and are deep for
-`o'`: for each jump `u` at `i.stepBack a` and each form `μ` of type `u` there, the value
-`valueAt a μ x = μ (φ^{-a} x)` lies in the fixed field of `Γ'` modulo
-`hodgeFil (o' a u) = t ^ (o' a u) B_dR⁺` (`JumpLattice.mem_invariantsMod_withOrders_iff`). -/
+`o'`. For such a point, for each jump `u` at `i.stepBack a` and each form `μ` of type `u` there,
+the value `valueAt a μ x = μ (φ^{-a} x)` lies in the fixed field of `Γ'` modulo
+`hodgeFil (o' a u) = t ^ (o' a u) B_dR⁺`
+(`JumpLattice.exists_valueAt_sub_mem_hodgeFil_of_mem_invariantsMod`). -/
 def pointsOver (S : PairingSide O) (c : S.paramLattice) (i : k.Letter) (e : ℕ)
     (o o' : ℕ → ℤ → ℤ) : Set S.extensionLattice.Ambient :=
   {x ∈ S.extensionLattice.kisinLoc | S.projTrivial.wittMap x = p ^ e • S.constantAt i c ∧
@@ -370,14 +378,19 @@ lemma isSafe_sum {u : k.Letter → S.extensionLattice.Ambient}
   rw [IsSafe, h_sum, smul_sum]
   exact sum_mem fun i _ ↦ h_safe i
 
+section FormExtension
+
+variable (W : Submodule BdRPlus BdR) {μ : S.Functional} (hμ : μ ∈ S.forms)
+  (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W)
+include hμ hW
+
 /-- Let `S` be a side of the chart `k`: a lattice `Y` (`S.Carrier`) and a lattice `C`
 (`S.paramLattice`) that indexes crystalline cocycles `S.cocycleMap c` with values in `Y`. Let `μ` be
 an invariant form on `Y`: an `Ainf`-linear map from `W(C^♭) ⊗ Y` to `BdR` that is equivariant on
 `1 ⊗ Y` for the subgroup `k.subgroup` of the chart. If its values on `1 ⊗ Y` lie in the
 `BdRPlus`-submodule `W`, then `μ` sends the cocycle of `c`, restricted to `k.subgroup`, to the
 coboundary `g b - b` of an element `b` of `W`. -/
-lemma exists_mem_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {μ : S.Functional}
-    (hμ : μ ∈ S.forms) (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W) (c : S.paramLattice) :
+lemma exists_mem_form_cocycle_eq_coboundary (c : S.paramLattice) :
     ∃ b ∈ W, ∀ g : k.subgroup,
       μ (DiagTensor.mk 1 ((S.cocycleMap c).val g)) = toGp (g : Γ.G) • b - b := by
   -- Extend `μ` to an equivariant `Bmax`-linear form `Λ`. The cocycle is the coboundary of a period
@@ -408,8 +421,7 @@ lemma exists_mem_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {μ : S.
 by the lattice `C = S.paramLattice`, and let `μ : W(C^♭) ⊗ Y → BdR` be an invariant form with values
 in `W` on `1 ⊗ Y`. Then there is a linear map `f` from `C` to `W` such that `μ` sends the cocycle of
 `c`, restricted to `k.subgroup`, to the coboundary `g ↦ g (f c) - f c`. -/
-lemma exists_linearMap_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {μ : S.Functional}
-    (hμ : μ ∈ S.forms) (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W) :
+lemma exists_linearMap_form_cocycle_eq_coboundary :
     ∃ f : S.paramLattice →ₗ[ℤ_[p]] BdR, (∀ c : S.paramLattice, f c ∈ W) ∧
       ∀ (c : S.paramLattice) (g : k.subgroup),
         μ (DiagTensor.mk 1 ((S.cocycleMap c).val g)) = toGp (g : Γ.G) • f c - f c := by
@@ -432,8 +444,7 @@ lemma exists_linearMap_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {�
 Let `μ` be an invariant form on `Y` whose values on `1 ⊗ Y` lie in `W`. Then some invariant form `ν`
 on the extension restricts to `μ` along the inclusion `S.inclKer` of `Y` and has values in `W` on
 `ainfLattice`, the `Ainf`-span of `1 ⊗ (Y × C)`. -/
-lemma exists_extend_form (W : Submodule BdRPlus BdR) {μ : S.Functional} (hμ : μ ∈ S.forms)
-    (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W) :
+lemma exists_extend_form :
     ∃ ν ∈ S.extensionLattice.forms,
       S.extensionLattice.ainfLattice ≤ (W.restrictScalars Ainf).comap ν ∧ ν ∘ₗ S.inclKer.wittMap =
         μ := by
@@ -452,6 +463,8 @@ lemma exists_extend_form (W : Submodule BdRPlus BdR) {μ : S.Functional} (hμ : 
       sub_add_cancel]
   · rintro _ ⟨⟨t, c⟩, rfl⟩
     simpa [ν, hμ'] using add_mem (hW t) (f_mem c)
+
+end FormExtension
 
 /-- Let `x` lie over a constant at the letter `i` and be deep for `o`. An operator of cost `e` sends
 `x` into every submodule `M` that holds `x` and the points over `0` with orders `o`. -/
@@ -598,6 +611,8 @@ def depthOperator (S : PairingSide O) (g : k.galMonoid) (υ : Ainf) :
       (υ • ⟨k.zTauUnit⁻¹ • (g • x.1 - x.1), zTauUnit_inv_smul_sub_mem_kisinLocAinf g x.2⟩))
     (by simp [← map_add, add_sub_add_comm])
 
+/-- The depth operator `S.depthOperator g υ x` evaluates via the coordinate retraction of
+`υ • zTauUnit⁻¹ • (g • x - x)`. -/
 lemma depthOperator_apply (g : k.galMonoid) (υ : Ainf) (x : S.extensionLattice.kisinLoc) :
     S.depthOperator g υ x = S.extensionLattice.coordRetract
       (υ • ⟨k.zTauUnit⁻¹ • (g • x.1 - x.1), zTauUnit_inv_smul_sub_mem_kisinLocAinf g x.2⟩) :=
@@ -809,7 +824,8 @@ and a linear map `P.toZp : O → ℤ_p`, modulo `p ^ P.exponent`. Its Tate dual 
 `Hom(Y ⊗ Y', O(1))`, extended by `O` through the cocycle of `P`. Pair a vector `n` of this
 extension, tensored with `W(C^♭)`, with `w ⊗ y` by `P.extensionForm`, which sends `(λ, o)` to the
 form `p ^ P.exponent • λ + o • ψ`. The value, reduced modulo `p ^ P.exponent` through `P.toZp`, is
-the pairing `P.wittPairing` of `y` with `w` multiplied by the projection of `n` to `W(C^♭) ⊗ O`. -/
+the pairing `P.wittPairing` of the product of the projection of `n` to `W(C^♭) ⊗ O` and `w` with
+`y`. -/
 lemma map_wittPairing_extensionForm (n : P.tateDualSide.extensionLattice.Ambient) (w : S.Ambient)
     (y : S'.Ambient) :
     DiagTensor.map (mkQ (Ideal.span {(p : ℤ_[p]) ^ P.exponent}) ∘ₗ P.toZp)
