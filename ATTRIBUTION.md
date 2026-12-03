@@ -82,7 +82,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/PadicHodge/Kisin/Modules.lean` | `New.Lift.KummerChart.JumpLattice.ainfLattice_eq_span_basis` | `Module.Basis.ofZLatticeBasis` | `Mathlib/Algebra/Module/ZLattice/Basic.lean` |
 | `src/Lib/PadicHodge/PeriodRings/Ainf.lean` | `New.Period.smul_frobEnd` | `MulAction.prodEquiv` | `Mathlib/Algebra/Group/Action/Prod.lean` |
 | `src/Lib/PadicHodge/PeriodRings/AxTheorem.lean` | `intQpBar` | `PadicComplexInt` | `Mathlib/NumberTheory/Padics/Complex.lean` |
-| `src/Lib/PadicHodge/PeriodRings/AxTheorem.lean` | instance `IsDomain (PreTilt R p)` | `PreTilt.isDomain` | `Mathlib/RingTheory/Perfection.lean` |
 | `src/Lib/Shimura/AbelianScheme/Basic.lean` | `New.AddObj` | `CategoryTheory.CommGrpObj` | `Mathlib/CategoryTheory/Monoidal/Cartesian/CommGrp_.lean` |
 | `src/Lib/Shimura/AbelianScheme/Basic.lean` | `New.pullbackAddObj` | `CategoryTheory.Functor.isCommMonObj_obj` | `Mathlib/CategoryTheory/Monoidal/CommMon_.lean` |
 | `src/Lib/Shimura/AbelianScheme/IsogenyFlatness.lean` | `Ideal.map_maximalIdeal_eq_maximalIdeal_of_mem_minimalPrimes` | `isDedekindDomainDvr.of_formallyUnramified` | `Mathlib/RingTheory/Unramified/Dedekind.lean` |
