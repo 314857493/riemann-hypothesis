@@ -473,8 +473,7 @@ of the lift from `W_j` to the definite space of rank `r + t`. The first has `n =
 of cardinality `r + 9 m + 1`, the column counts `colsPlus τ` in sign `+1`, none in sign `-1`, and
 `γ = D.liftWeight j τ - firstFactorCharExp j`. The second, `kernelWeight j τ`, has
 `n = D.SecondFactorIndex`, the column counts `colsMinus τ` in sign `-1` and `γ = j - ⌊m / 2⌋`. -/
-lemma conjHolomorphicWeight_eq_add_kernelWeight {P : Parameters} {D : Data P} (j : D.LiftIndex)
-    (τ : D.Φ) :
+lemma conjHolomorphicWeight_eq_add_kernelWeight :
     conjHolomorphicWeight j τ =
       staircaseWeight (FirstFactorIndex j) (D.signsW j) (untwistedDescentPair j).numbering
           (Pi.single 1 ((untwistedDescentPair j).colsPlus τ))
@@ -581,7 +580,7 @@ lemma isKDominant_kernelWeight : IsKDominant (D.signsW j) (orderW j) (kernelWeig
 the hermitian space `W_j`. The weight `conjHolomorphicWeight j τ` is `K`-dominant for the order
 `orderW j`, which lists the basis vectors by decreasing `D.basisNumber` within each sign: it
 decreases weakly along this order on vectors of one sign. -/
-lemma isKDominant_conjHolomorphicWeight {P : Parameters} {D : Data P} (j : D.LiftIndex) (τ : D.Φ) :
+lemma isKDominant_conjHolomorphicWeight :
     IsKDominant (D.signsW j) (orderW j) (conjHolomorphicWeight j τ) := by
   -- On positive vectors the weight is a constant minus a staircase sum; on negative vectors it is
   -- a constant plus the kernel weight.
@@ -612,7 +611,7 @@ lemma hasHolGap_kernelWeight : HasHolGap (D.signsW j) (kernelWeight j τ) (300 *
 /-- Every entry of the weight `conjHolomorphicWeight j τ` at a vector of sign `-1` exceeds every
 entry at a vector of sign `+1` by at least `300 n_*`. Here `n_* = nStar D = 2 f t ^ 3`, with
 `f = D.f` the number of infinite places of `D.E` and `t = D.t = 5 r` for the rank `r` of `W_j`. -/
-lemma hasHolGap_conjHolomorphicWeight {P : Parameters} {D : Data P} (j : D.LiftIndex) (τ : D.Φ) :
+lemma hasHolGap_conjHolomorphicWeight :
     HasHolGap (D.signsW j) (conjHolomorphicWeight j τ) (300 * nStar D) := by
   -- `conjHolomorphicWeight - kernelWeight` is larger at negative than at positive vectors.
   intro a b pos neg

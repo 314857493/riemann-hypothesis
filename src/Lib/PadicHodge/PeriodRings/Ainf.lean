@@ -595,7 +595,7 @@ instance : FaithfulSMul ℤ_[p] (WittVector p k) := by
 
 /-- Let c ∈ A_inf with θ(c) = 0, and let c₀ ∈ O^♭ be its reduction modulo p. If c₀^♯ divides p
 in the integers of C_p, then c generates the kernel of θ. -/
-lemma dvd_of_theta_eq_zero_of_untilt_dvd {c a : Ainf} (hc : theta c = 0)
+lemma dvd_of_theta_eq_zero_of_untilt_dvd (hc : theta c = 0)
     (hc_dvd : (constantCoeff c).untilt ∣ (p : OC)) (ha : theta a = 0) :
     c ∣ a := by
   -- Apply `dvd_of_mem_of_constantCoeff_dvd` to the ideal `ker θ`, saturated for `p` as `p ≠ 0` in
@@ -804,8 +804,7 @@ lemma isHausdorff_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
 end OFlat
 
 /-- If a ∈ A_inf satisfies θ(φ^j a) = 0 for all j ≥ 0, then μ divides a in A_inf. -/
-lemma mu_dvd_of_theta_frobEnd {a : Ainf} (h_theta : ∀ j : ℕ, theta (frobEnd^[j] a) = 0) :
-    mu ∣ a := by
+lemma mu_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j] a) = 0) : mu ∣ a := by
   have hε : IsPrimitiveRoot
       (PreTilt.untilt ((frobeniusEquiv OFlat p).symm epsTilt)) p := by
     rw [frobeniusEquiv_symm_epsTilt]

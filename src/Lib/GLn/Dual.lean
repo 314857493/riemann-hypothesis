@@ -1,6 +1,7 @@
 module
 
 import Mathlib.LinearAlgebra.Matrix.Integer
+import TauCeti.Data.Fin.ComplementaryProd
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
 public import Lib.GLn.SchurModule.GramMatrix
@@ -113,26 +114,6 @@ lemma GL.complementary_columns_symm {N : ℕ} {c c' : ℕ → ℕ}
     (hc : ∀ h ∈ Ico 1 N, c' h = c (N - h)) : ∀ h ∈ Ico 1 N, c h = c' (N - h) := by
   intro h hh
   rw [hc _ (by grind), Nat.sub_sub_self (mem_Ico.1 hh).2.le]
-
-/-- A product over the columns of a diagram with `c h` columns of height `h < N` may be taken over
-those of the complementary diagram, which has `c' h = c (N - h)` columns of height `h`: the factors
-of matching columns agree, and the factors of empty columns are `1`. -/
-lemma GL.prod_columns_eq_prod_complementary {M : Type*} [CommMonoid M] {N : ℕ} {c c' : ℕ → ℕ}
-    (hc : ∀ h ∈ Ico 1 N, c' h = c (N - h)) (f : ∀ h : Fin N, Fin (c h) → M)
-    (f' : ∀ h : Fin N, Fin (c' h) → M)
-    (h_match : ∀ (h h' : Fin N) (j : Fin (c h)) (j' : Fin (c' h')),
-      (h : ℕ) + h' = N → (j : ℕ) = j' → f h j = f' h' j')
-    (h_empty : ∀ (h : Fin N) (j : Fin (c h)), (h : ℕ) = 0 → f h j = 1)
-    (h_empty' : ∀ (h : Fin N) (j : Fin (c' h)), (h : ℕ) = 0 → f' h j = 1) :
-    ∏ h : Fin N, ∏ j : Fin (c h), f h j = ∏ h : Fin N, ∏ j : Fin (c' h), f' h j := by
-  -- Negation in `Fin N` fixes the height `0` and sends a positive height `h` to `N - h`.
-  refine prod_equiv (.neg _) (by simp) ?_
-  rintro ⟨_ | h, hh⟩ -
-  · simp [Fin.neg_def, h_empty, h_empty']
-  · let h' : Fin N := -⟨h + 1, hh⟩
-    have h_neg : (h' : ℕ) = N - (h + 1) := by simp [h', Fin.neg_def, Nat.mod_eq_of_lt, hh.pos]
-    have h_card : c (h + 1) = c' h' := by rw [h_neg, complementary_columns_symm hc _ (by grind)]
-    exact Fintype.prod_equiv (finCongr h_card) _ _ fun j ↦ h_match ⟨h + 1, hh⟩ h' j _ (by grind) rfl
 
 /-- The increasing sequence of the indices outside an increasing sequence. -/
 noncomputable def columnComplement {N a b : ℕ} (hab : a + b = N) (I : IncreasingMap N a) :
@@ -291,7 +272,7 @@ lemma GL.exists_star_matrix (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
       ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
           col y τ (columnComplement (Nat.add_sub_of_le h.is_le') (T τ h j)) ^ min 1 (h : ℕ) =
         ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ' τ h), col y τ (fillingComplement hκ T τ h j) := by
-    refine prod_columns_eq_prod_complementary (hκ τ) _ _ ?_ (fun h j h_zero ↦ by simp [h_zero]) ?_
+    refine TauCeti.prod_fin_complementary_eq (hκ τ) _ _ ?_ (fun h j h_zero ↦ by simp [h_zero]) ?_
     · intro ⟨h, h_lt⟩ ⟨h', h'_lt⟩ j j' (hh : h + h' = rankAt n τ) hj
       obtain rfl : h' = rankAt n τ - h := by omega
       have h_min : min 1 h = 1 := by omega

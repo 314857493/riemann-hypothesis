@@ -20,7 +20,7 @@ matrix is primitive (`New.IsPrimitiveMatrix O`) if it is integral with an integr
 * `New.Rows.areMatched_block`: the block determinant functions `New.Rows.blockRowDatum` and
   `New.Rows.blockColDatum` are matched functions.
 * `New.localSection χ y`: a linear functional that is the sum of χ(det g) Ψ(y g) over
-  representatives g of GL_b(F)/GL_b(O) (`New.IsCommonCosetRep`,
+  matrices g indexed by GL_b(F)/GL_b(O) (`New.IsCommonCosetRep`,
   `New.exists_linearMap_eq_sum_and_isCommonCosetRep`) when that sum is finite;
   `New.exists_isPrimitiveMatrix_localSection_eq` computes it for Ψ with primitive support.
 * `New.sameSectionPairs`: the pairs (Φ, Ψ) of Schwartz–Bruhat functions, Φ(x) zero unless xᵀ has a
@@ -173,16 +173,16 @@ the subgroup `GL_b(O)` of `GL_b(F)`. The matrices `r q` are indexed by the coset
 `GL_b(F)/GL_b(O)`, and each `n × b` matrix `y` with a left inverse has `y * r q` primitive (entries
 in `O`, with a left inverse over `O`) for exactly one `q`, and likewise `y * (r q)⁻¹`. -/
 structure IsCommonCosetRep (r : GL b F ⧸ intGL b (O : Subring F) → GL b F) : Prop where
-  /-- If `y` has a left inverse, exactly one representative makes `y * r q` primitive. -/
+  /-- If `y` has a left inverse, exactly one index `q` makes `y * r q` primitive. -/
   existsUnique_mul (y : Matrix n b F) (hy : HasLeftInv y) :
     ∃! q : GL b F ⧸ intGL b O, IsPrimitiveMatrix O (y * (r q).val)
-  /-- If `y` has a left inverse, exactly one representative makes `y * (r q)⁻¹` primitive. -/
+  /-- If `y` has a left inverse, exactly one index `q` makes `y * (r q)⁻¹` primitive. -/
   existsUnique_mul_inv (y : Matrix n b F) (hy : HasLeftInv y) :
     ∃! q : GL b F ⧸ intGL b O, IsPrimitiveMatrix O (y * (r q).val⁻¹)
 
 variable (F b n) in
-/-- For a semilocal field `F` with ring of integers `O` there are representatives `r q` of the
-cosets `q` in `GL_b(F)/GL_b(O)` such that, for every `n × b` matrix `y` with a left inverse, exactly
+/-- For a semilocal field `F` with ring of integers `O` there are matrices `r q` indexed by
+`GL_b(F)/GL_b(O)` such that, for every `n × b` matrix `y` with a left inverse, exactly
 one `q` makes `y * r q` primitive and exactly one makes `y * (r q)⁻¹` primitive
 (`IsCommonCosetRep n r`). -/
 lemma exists_isCommonCosetRep : ∃ r : GL b F ⧸ intGL b O → GL b F, IsCommonCosetRep n r := by
@@ -217,7 +217,7 @@ lemma exists_isCommonCosetRep : ∃ r : GL b F ⧸ intGL b O → GL b F, IsCommo
         ← QuotientGroup.eq, r_mk, eq_comm]
     simp only [mul_inv_iff, existsUnique_eq]
 
-/-- There are representatives `r q` of the cosets `q` in `GL_b(F)/GL_b(O)` and a linear functional
+/-- There are matrices `r q` indexed by `GL_b(F)/GL_b(O)` and a linear functional
 `ℓ` on the complex functions on `GL_b(F)` such that `ℓ f = ∑ q, f (r q)` when only finitely many of
 the values `f (r q)` are nonzero, and, for every `n × b` matrix `y` with a left inverse, exactly one
 `q` makes `y * r q` primitive and exactly one makes `y * (r q)⁻¹` primitive. -/
@@ -233,31 +233,30 @@ lemma exists_linearMap_eq_sum_and_isCommonCosetRep :
 variable (F b n) in
 /-- A linear functional on all functions on `GL b F`, chosen from
 `exists_linearMap_eq_sum_and_isCommonCosetRep`. It extends the finite sum of the values at the
-representatives `commonCosetRep` (`commonCosetSum_eq_sum`). -/
+chosen matrices `commonCosetRep F b n q` (`commonCosetSum_eq_sum`). -/
 def commonCosetSum : (GL b F → ℂ) →ₗ[ℂ] ℂ :=
   (exists_linearMap_eq_sum_and_isCommonCosetRep (F := F) (b := b) (n := n)).choose
 
 variable (F b n) in
-/-- The representatives of the cosets of `GL b O` in `GL b F` that are chosen from
-`exists_linearMap_eq_sum_and_isCommonCosetRep` together with `commonCosetSum`
-(`isCommonCosetRep_commonCosetRep`). -/
+/-- The family `r` of matrices indexed by `GL_b(F)/GL_b(O)` chosen together with `commonCosetSum`.
+For every `y` with a left inverse, exactly one index `q` makes `y * r q` primitive, and exactly
+one makes `y * (r q)⁻¹` primitive (`isCommonCosetRep_commonCosetRep`). -/
 def commonCosetRep : GL b F ⧸ intGL b O → GL b F :=
   (exists_linearMap_eq_sum_and_isCommonCosetRep (F := F) (b := b) (n := n)).choose_spec.choose
 
-/-- `commonCosetSum f` is the sum of the values of `f` at the representatives, when the nonzero
+/-- `commonCosetSum f` is the sum of the values of `f` at the chosen matrices, when the nonzero
 values are indexed by a finite set `t` of cosets. -/
 lemma commonCosetSum_eq_sum (f : GL b F → ℂ) (t : Finset (GL b F ⧸ intGL b O))
     (ht : ∀ q : GL b F ⧸ intGL b O, f (commonCosetRep F b n q) ≠ 0 → q ∈ t) :
     commonCosetSum F b n f = ∑ q ∈ t, f (commonCosetRep F b n q) :=
   (exists_linearMap_eq_sum_and_isCommonCosetRep (n := n)).choose_spec.choose_spec.left t f ht
 
-/-- For each `n × b` matrix `y` with a left inverse, exactly one of the chosen matrices
-`commonCosetRep`, `r`, makes `y * r` primitive, and exactly one makes `y * r⁻¹` primitive
-(`IsCommonCosetRep`). -/
+/-- For each `n × b` matrix `y` with a left inverse and `r = commonCosetRep F b n`, exactly one
+index `q` makes `y * r q` primitive, and exactly one makes `y * (r q)⁻¹` primitive. -/
 lemma isCommonCosetRep_commonCosetRep : IsCommonCosetRep n (commonCosetRep F b n) :=
   exists_linearMap_eq_sum_and_isCommonCosetRep.choose_spec.choose_spec.right
 
-/-- For `y` with a left inverse, exactly one of the chosen coset representatives `r` makes `y * r`
+/-- For `y` with a left inverse, exactly one coset `q` makes `y * commonCosetRep F b n q`
 primitive (integral with an integral left inverse). -/
 lemma existsUnique_isPrimitiveMatrix_mul_commonCosetRep {y : Matrix n b F} (hy : HasLeftInv y) :
     ∃! q : GL b F ⧸ intGL b O, IsPrimitiveMatrix O (y * (commonCosetRep F b n q).val) :=
@@ -272,7 +271,7 @@ lemma existsUnique_isPrimitiveMatrix_mul_inv_commonCosetRep {y : Matrix n b F} (
 
 /-- For a character `χ` of `F` and an `n × b` matrix `y`, the section at `y` is the functional
 sending `Ψ` to `commonCosetSum` of `g ↦ χ (det g) * Ψ (y * g)` on `GL b F`, that is, to the sum of
-this function over representatives of `GL_b(F)/GL_b(O)` when the sum is finite
+this function over the matrices `commonCosetRep F b n q` when the sum is finite
 (`localSection_eq_sum`). -/
 def localSection (χ : MulChar F ℂ) (y : Matrix n b F) : (Matrix n b F → ℂ) →ₗ[ℂ] ℂ :=
   commonCosetSum F b n ∘ₗ LinearMap.mulLeft ℂ (fun g : GL b F ↦ χ g.val.det) ∘ₗ
@@ -350,7 +349,7 @@ lemma exists_isPrimitiveMatrix_localSection_eq (χ : MulChar F ℂ) (y : Matrix 
     ∃ g : GL b F, IsPrimitiveMatrix O (y * g.val) ∧
       ∀ Ψ : Matrix n b F → ℂ, (∀ x : Matrix n b F, Ψ x ≠ 0 → IsPrimitiveMatrix O x) →
         localSection χ y Ψ = χ g.val.det * Ψ (y * g.val) := by
-  -- Exactly one representative `r` makes `y * r` primitive, and only it counts in the sum.
+  -- Only the index `q` at which the product is primitive contributes to the sum.
   obtain ⟨q, hq, hq_unique⟩ := existsUnique_isPrimitiveMatrix_mul_commonCosetRep (n := n) hy
   refine ⟨commonCosetRep F b n q, hq, fun Ψ hΨ ↦ ?_⟩
   simpa using localSection_eq_sum χ y Ψ {q} fun p hp ↦ by simp [hq_unique p (hΨ _ hp)]
@@ -418,8 +417,7 @@ lemma exists_eq_invLastRows_iff_isPrimitiveMatrix (e : b ⊕ a ≃ n) (x : Matri
 
 /-- Let `Φ` be locally constant with compact support in the `x` such that `xᵀ` has a left inverse.
 There is a finite set `t` of cosets `q` in `GL_a(F)/GL_a(O)` such that each `x` in the support has
-`xᵀ * r⁻¹` primitive for the chosen representative `r = commonCosetRep F a n q` of some `q` in
-`t`. -/
+`xᵀ * (commonCosetRep F a n q)⁻¹` primitive for some `q ∈ t`. -/
 lemma exists_finset_isPrimitiveMatrix_mul_inv_commonCosetRep {Φ : Matrix a n F → ℂ}
     (hΦ : Φ ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ}) :
     ∃ t : Finset (GL a F ⧸ intGL a O), ∀ x : Matrix a n F, Φ x ≠ 0 →
