@@ -54,9 +54,13 @@ variable {ℓ : ℕ} {K : Type} [ThePrime ℓ] [Field K] {S T U : Subring K}
 def absIntegrallyClosedSubrings : Set (Subring K) :=
   {B : Subring K | γ.range ≤ B ∧ IsAbsIntegrallyClosed B}
 
+/-- The range of `γ` is contained in every subring `B` of `absIntegrallyClosedSubrings γ`:
+`γ.range ≤ B.val`. -/
 lemma absIntegrallyClosedSubrings.range_le {γ : D →+* K} (B : absIntegrallyClosedSubrings γ) :
   γ.range ≤ B.val := B.prop.1
 
+/-- Every subring `B` in `absIntegrallyClosedSubrings γ` is absolutely integrally closed:
+`IsAbsIntegrallyClosed B.val`. -/
 lemma absIntegrallyClosedSubrings.isAbsIntegrallyClosed {γ : D →+* K}
     (B : absIntegrallyClosedSubrings γ) : IsAbsIntegrallyClosed B.val := B.prop.2
 
@@ -324,10 +328,12 @@ structure absIntegrallyClosedSubrings.IsSplitting (B B₁ B₂ B₃ : absIntegra
   le_or_le (V : ValuationSubring K) (hV : B.val ≤ V.toSubring) :
     B₁.val ≤ V.toSubring ∨ B₂.val ≤ V.toSubring
 
+/-- In a subring splitting `IsSplitting B B₁ B₂ B₃`, the first component satisfies `B₁ ≤ B₃`. -/
 lemma absIntegrallyClosedSubrings.IsSplitting.left_le (h_split : IsSplitting B B₁ B₂ B₃) :
     B₁ ≤ B₃ :=
   Subtype.coe_le_coe.mp (le_sup_left.trans h_split.eq_sup.ge)
 
+/-- In a subring splitting `IsSplitting B B₁ B₂ B₃`, the second component satisfies `B₂ ≤ B₃`. -/
 lemma absIntegrallyClosedSubrings.IsSplitting.right_le (h_split : IsSplitting B B₁ B₂ B₃) :
     B₂ ≤ B₃ :=
   Subtype.coe_le_coe.mp (le_sup_right.trans h_split.eq_sup.ge)
