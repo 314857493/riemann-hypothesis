@@ -220,7 +220,7 @@ lemma columnSpace_coordProjector_map (T : Finset n) (σ : Equiv.Perm n) :
   have h_comm : coordProjector (T.map σ.toEmbedding) * (permGL (R := k) σ).val =
       (permGL (R := k) σ).val * coordProjector T := by
     ext i j
-    obtain rfl | hij := eq_or_ne (σ.symm i) j <;>
+    obtain rfl | _ := eq_or_ne (σ.symm i) j <;>
       simp [coordProjector, permMatrixHom, PEquiv.toMatrix_apply, Equiv.Perm.inv_def, *]
   exact columnSpace_eq_smul (permGL σ) (permGL σ) h_comm
 
