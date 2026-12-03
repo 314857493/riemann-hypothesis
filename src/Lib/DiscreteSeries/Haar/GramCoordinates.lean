@@ -193,20 +193,6 @@ theorem lintegral_eq_abs_det_mul_comp {V : Type*} [NormedAddCommGroup V] [Normed
   rw [lintegral_comp_linearMap μ hT, ← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul,
     mul_inv_cancel₀ hT, abs_one, ENNReal.ofReal_one, one_mul]
 
-/-- Substitution `y ↦ P y Q` in an integral over complex matrices, for invertible `P` and `Q`: the
-Jacobian is `|det P| ^ (2 |n|) |det Q| ^ (2 |ι|)`. -/
-theorem lintegral_eq_det_mul_comp_mul_mul [Fintype n]
-    [DecidableEq ι] {P : Matrix ι ι ℂ} {Q : Matrix n n ℂ}
-    (hP : P.det ≠ 0) (hQ : Q.det ≠ 0) {K : Matrix ι n ℂ → ℝ≥0∞} :
-    ∫⁻ y : Matrix ι n ℂ, K y =
-      ‖P.det‖ₑ ^ (2 * card n) * ‖Q.det‖ₑ ^ (2 * card ι) * ∫⁻ y : Matrix ι n ℂ, K (P * y * Q) := by
-  let L : Matrix ι n ℂ →ₗ[ℝ] Matrix ι n ℂ := mulRightLinearMap ι ℝ Q ∘ₗ mulLeftLinearMap n ℝ P
-  have h_det : L.det = ‖P.det‖ ^ (2 * card n) * ‖Q.det‖ ^ (2 * card ι) :=
-    det_mulLeft_mulRight_real P Q
-  have h_ne : L.det ≠ 0 := h_det.trans_ne (by positivity)
-  simp [lintegral_eq_abs_det_mul_comp volume h_ne K, h_det, L, ENNReal.ofReal_mul,
-    ENNReal.ofReal_pow]
-
 /-! ### Hermitian coordinates -/
 
 /-- The hermitian matrix with real coordinates `t`: it is `-i` times the skew-hermitian matrix
