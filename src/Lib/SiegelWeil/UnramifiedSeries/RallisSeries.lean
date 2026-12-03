@@ -62,10 +62,14 @@ variable {E n m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Decidable
 
 /-! ### Convergence, level and forms -/
 
+section Convergence
+
+variable (h_rank : 2 * card n < card m) (b : AutChar E) (A : Set (FinPlace E))
+include h_rank
+
 /-- For `2 * card n < card m` and `y` bounded, the series `rallisSeries` converges uniformly: its
 partial sums over finite sets of cosets tend to it uniformly. -/
-lemma tendstoUniformly_rallisSeries (h_rank : 2 * card n < card m) (b : AutChar E)
-    (A : Set (FinPlace E)) (hy : ∃ C : ℝ, ∀ g : G E s, ‖y g‖ ≤ C) :
+lemma tendstoUniformly_rallisSeries (hy : ∃ C : ℝ, ∀ g : G E s, ‖y g‖ ≤ C) :
     TendstoUniformly
       (fun (Q : Finset (Gf E n ⧸ localLevel n A)) (g : G E s) ↦
         ∑ q ∈ Q, vacuumCoeff (card m) b (cosetRep q).val * y (g * (1, (cosetRep q).val)))
@@ -76,8 +80,7 @@ lemma tendstoUniformly_rallisSeries (h_rank : 2 * card n < card m) (b : AutChar 
 
 /-- For `2 * card n < card m` and `y` bounded by `C`, the series `rallisSeries` is bounded by `C`
 times the sum of the moduli of the coefficients of the vacuum. -/
-lemma norm_rallisSeries_le (h_rank : 2 * card n < card m) (b : AutChar E)
-    (A : Set (FinPlace E)) {C : ℝ} (hC : ∀ g : G E s, ‖y g‖ ≤ C) (g : G E s) :
+lemma norm_rallisSeries_le {C : ℝ} (hC : ∀ g : G E s, ‖y g‖ ≤ C) (g : G E s) :
     ‖rallisSeries (card m) b A y g‖ ≤
       (∑' q : Gf E n ⧸ localLevel n A, ‖vacuumCoeff (card m) b (cosetRep q).val‖) * C :=
   tsum_of_norm_bounded ((summable_norm_vacuumCoeff h_rank b A).hasSum.mul_right C)
@@ -85,11 +88,12 @@ lemma norm_rallisSeries_le (h_rank : 2 * card n < card m) (b : AutChar E)
 
 /-- For `2 * card n < card m` and `y` continuous and bounded, the series `rallisSeries` is
 continuous. -/
-lemma continuous_rallisSeries (h_rank : 2 * card n < card m) (b : AutChar E)
-    (A : Set (FinPlace E)) (hy_cont : Continuous y) (hy_bdd : ∃ C : ℝ, ∀ g : G E s, ‖y g‖ ≤ C) :
+lemma continuous_rallisSeries (hy_cont : Continuous y) (hy_bdd : ∃ C : ℝ, ∀ g : G E s, ‖y g‖ ≤ C) :
     Continuous (rallisSeries (card m) b A y) :=
   (tendstoUniformly_rallisSeries h_rank b A hy_bdd).continuous
     (.of_forall fun _ ↦ by fun_prop)
+
+end Convergence
 
 /-- The series `rallisSeries M b A y` is `∑_q vacuumCoeff M b (cosetRep q) · R(cosetRep q) y`, a sum
 of right translates of a function `y` on the adelic points `G E s`. The sum runs over the cosets
@@ -148,12 +152,17 @@ lemma hasLevel_rallisSeries (hb : IsUnramifiedOn b n A) (M : ℕ) {J : Subgroup 
     HasLevel (rallisSeries M b A y) J := fun k hk ↦
   rallisSeries_mul_of_mem_localLevel hb M (fun j hj ↦ hy j (h_ge hj)) (h_le hk) (hy k hk)
 
+section TermwiseIntegration
+
+variable (h_rank : 2 * card n < card m) (b : AutChar E) (A : Set (FinPlace E))
+  (hy : IsBoundedMeasurable y)
+include h_rank hy
+
 /-- The series `rallisSeries` may be integrated term by term. Let `2 * card n < card m`, let `y` be
 bounded and measurable, `f` integrable and `j` measurable. The integral of `f z` times the series
 at `j z` is the sum over the cosets `q` of the coefficient of the vacuum at `u = cosetRep q` times
 the integral of `f z * y (j z * u)`. -/
-lemma hasSum_integral_mul_rallisSeries (h_rank : 2 * card n < card m) (b : AutChar E)
-    (A : Set (FinPlace E)) (hy : IsBoundedMeasurable y) {Z : Type*} [MeasurableSpace Z]
+lemma hasSum_integral_mul_rallisSeries {Z : Type*} [MeasurableSpace Z]
     {μ : Measure Z} {f : Z → ℂ} (hf : Integrable f μ) {j : Z → G E s} (hj : Measurable j) :
     HasSum (fun q : Gf E n ⧸ localLevel n A ↦ vacuumCoeff (card m) b (cosetRep q).val *
         ∫ z : Z, f z * y (j z * (1, (cosetRep q).val)) ∂μ)
@@ -181,8 +190,7 @@ lemma hasSum_integral_mul_rallisSeries (h_rank : 2 * card n < card m) (b : AutCh
 
 /-- For `2 * card n < card m` and `y` bounded and measurable, the series `rallisSeries` commutes
 with `realConv κ`, the right convolution by an integrable function `κ` on the real points. -/
-lemma realConv_rallisSeries (h_rank : 2 * card n < card m) (b : AutChar E)
-    (A : Set (FinPlace E)) (hy : IsBoundedMeasurable y) {κ : GInf E s → ℂ} (hκ : Integrable κ) :
+lemma realConv_rallisSeries {κ : GInf E s → ℂ} (hκ : Integrable κ) :
     realConv κ (rallisSeries (card m) b A y) = rallisSeries (card m) b A (realConv κ y) := by
   ext g
   have h_comm (x : GInf E s) (u : Gf E n) : g * (1, u) * (x, 1) = g * (x, 1) * (1, u) := by
@@ -203,9 +211,8 @@ Let `q` run over the cosets of `localLevel n A`, the finite points integral at `
 representatives `u = cosetRep q`. Then the numbers `vacuumCoeff (card m) b u * ⟨y', R(x u) y⟩`,
 where `vacuumCoeff M b u = (b(det u) * finMultiplier u ^ M)⁻¹`, have sum `⟨y', R(x) z⟩` for the
 series `z = rallisSeries (card m) b A y = ∑ vacuumCoeff (card m) b u * R(u) y`. -/
-lemma hasSum_petersson_rallisSeries {s : n → ℤˣ} {y : G E s → ℂ} {S : Space E n s}
-    (h_rank : 2 * card n < card m) (b : AutChar E) (A : Set (FinPlace E))
-    (hy : IsBoundedMeasurable y) {y' : G E s → ℂ} (hy' : Integrable y' S.quotMeasure) (x : G E s) :
+lemma hasSum_petersson_rallisSeries {S : Space E n s}
+    {y' : G E s → ℂ} (hy' : Integrable y' S.quotMeasure) (x : G E s) :
     HasSum (fun q : Gf E n ⧸ localLevel n A ↦ vacuumCoeff (card m) b (cosetRep q).val *
         S.petersson y' fun g : G E s ↦ y (g * x * (1, (cosetRep q).val)))
       (S.petersson y' fun g : G E s ↦ rallisSeries (card m) b A y (g * x)) := by
@@ -213,6 +220,8 @@ lemma hasSum_petersson_rallisSeries {s : n → ℤˣ} {y : G E s → ℂ} {S : S
     Complex.conjCLE.toContinuousLinearMap.integrable_comp hy'
   unfold Space.petersson
   exact hasSum_integral_mul_rallisSeries h_rank b A hy h_conj (measurable_mul_const x)
+
+end TermwiseIntegration
 
 section AutomorphicForms
 
