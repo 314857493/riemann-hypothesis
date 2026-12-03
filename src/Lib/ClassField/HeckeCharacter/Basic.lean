@@ -598,7 +598,7 @@ lemma exists_hasWeight_of_prod_eq_one (hS : ∀ w : FinPlace E, w ∉ S → ψ w
   -- that kills all rational points.
   have h_θ_rat : ∀ u : integralU1 (∅ : Finset (FinPlace E)),
       (u : unitary (𝔸 E)) ∈ rationalU1 → θ.toHomUnits u = 1 := by
-    rintro ⟨⟨x, hx_unitary⟩, hx_int⟩ hx_rat
+    rintro ⟨⟨x, _⟩, hx_int⟩ hx_rat
     obtain ⟨y, rfl⟩ := exists_unitary_of_mem_rationalU1 hx_rat
     exact ext (h_one y (snd_mem_Ô_of_mem_integralU1 hx_int))
   obtain ⟨χ, h_rat, hχ⟩ : ∃ χ : unitary (𝔸 E) →* ℂˣ, rationalU1 ≤ χ.ker ∧
