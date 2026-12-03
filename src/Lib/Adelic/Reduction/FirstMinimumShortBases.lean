@@ -178,10 +178,8 @@ lemma weak_transference_covering_radius (Λ : Submodule ℤ E) [Module.Finite �
     -- the dual of `Λ`, so the induction hypothesis applies to it.
     let Λ' : Submodule ℤ (ℝ ∙ b)ᗮ :=
       Λ.map ((ℝ ∙ b)ᗮ.orthogonalProjectionOnto.toLinearMap.restrictScalars ℤ)
-    have h_dual' (y : (ℝ ∙ b)ᗮ) (hy : y ∈ dualSubmodule (innerₗ _) Λ') (hy_ne : y ≠ 0) : ρ ≤ ‖y‖ := by
-      apply h_dual y _ (by simpa using hy_ne)
-      simpa only [← ZLattice.dual_def, Λ', ZLattice.dual_map_orthogonalProjectionOnto,
-        ZLattice.mem_comap, Submodule.subtype_apply] using hy
+    have h_dual' (y : (ℝ ∙ b)ᗮ) (hy : y ∈ dualSubmodule (innerₗ _) Λ') (hy_ne : y ≠ 0) : ρ ≤ ‖y‖ :=
+      h_dual y (fun z hz ↦ by simpa using hy _ ⟨z, hz, rfl⟩) (by simpa using hy_ne)
     have : Fact (finrank ℝ E = n + 1) := ⟨hn⟩
     obtain ⟨_, ⟨x, hx, rfl⟩, norm_x⟩ :=
       ih Λ' h_dual' ((ℝ ∙ b)ᗮ.orthogonalProjectionOnto u) (finrank_orthogonal_span_singleton hb_ne)
