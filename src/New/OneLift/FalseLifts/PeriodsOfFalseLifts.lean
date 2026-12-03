@@ -748,7 +748,7 @@ lemma stdClassSum_inner_productForm_eq_zero (hO_fits : O.FitsParams l₀)
         HasColumnsBelow] using! h_factors
     simp [gc, conjWeylRep, cartanProduct, weylRep, star_mulVec, ← mulVec_transpose,
       conjTranspose_transpose, V.hasColumnsBelow.2.schur_mul_schur, ← map_inv, h_inv, h_first,
-      h_second]
+      h_second, -transpose_map_starRingEnd]
   have C_apply (ζ : WeylIndex l O.colsMinus → ℂ) : C ζ = cartanProduct V.ε 1 y (star ζ) := rfl
   simp_rw [DividedSplitting.productForm, LinearMap.comp_apply, inner_classForm, ← C_apply]
   refine stdClassSum_gramForm_kernelVector_eq_zero hO_fits h_twist h_reflect hθ h_hecke h_rank V.ε

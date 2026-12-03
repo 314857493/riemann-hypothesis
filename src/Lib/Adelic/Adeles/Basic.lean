@@ -162,7 +162,7 @@ def ResField : Type _ := IsLocalRing.ResidueField (LocInt w)
 /-- The absolute norm of the prime ideal w, that is, the order of its residue field. -/
 abbrev FinPlace.q : ℕ := w.asIdeal.absNorm
 
-@[simp] lemma FinPlace.one_lt_q : 1 < w.q := one_lt_absNorm w
+@[simp] lemma FinPlace.one_lt_q : 1 < w.q := NumberField.HeightOneSpectrum.one_lt_absNorm w
 
 /-- For any finite place `w`, `w.q - 1` is strictly positive. -/
 lemma FinPlace.q_sub_one_pos : 0 < w.q - 1 := Nat.sub_pos_of_lt w.one_lt_q

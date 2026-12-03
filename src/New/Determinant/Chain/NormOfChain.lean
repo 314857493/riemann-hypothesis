@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 import Mathlib.Algebra.Order.Star.Real
-public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle
+public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle.Basic
 public import New.Spanning.Multiplicities.EqualMultiplicities
 public import New.Determinant.Chain.Moduli
 public import New.Determinant.Chain.TriangleLifts

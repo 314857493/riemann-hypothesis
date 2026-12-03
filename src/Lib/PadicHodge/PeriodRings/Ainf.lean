@@ -2,7 +2,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Cardinality
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
-import TauCeti.RingTheory.WittVector.ArtinSchreier
+import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 import TauCeti.RingTheory.WittVector.Complete
 public import Mathlib.FieldTheory.IsAlgClosed.Classification
 public import Mathlib.RingTheory.WittVector.Compare
@@ -21,7 +21,7 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Basic
-import TauCeti.RingTheory.Perfectoid.Cyclotomic.SpecializationKernel
+import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
 import TauCeti.RingTheory.Perfectoid.Padic
 public import Lib.PadicHodge.PeriodRings.AxTheorem
 
@@ -951,7 +951,7 @@ lemma Ainf.isAdicComplete_span_singleton (h : ¬IsUnit a) : IsAdicComplete (span
 
 /-- `A_inf` is complete and separated for the `(p, ξ)`-adic topology. -/
 instance : IsAdicComplete (span {↑p, xi}) Ainf :=
-  Ainf.isAdicComplete_span_pair prime_p.not_isUnit prime_xi.not_isUnit
+  Ainf.isAdicComplete_span_pair Ainf.prime_p.not_isUnit prime_xi.not_isUnit
 
 end ThetaKernel
 

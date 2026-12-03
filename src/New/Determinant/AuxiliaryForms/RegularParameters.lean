@@ -1,6 +1,6 @@
 module
 
-import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter
+import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 import Mathlib.Algebra.Order.Star.Int
 public import Lib.GLn.SchurModule.SchurOrthogonality
 public import Lib.Weil.Construction.ThetaJets

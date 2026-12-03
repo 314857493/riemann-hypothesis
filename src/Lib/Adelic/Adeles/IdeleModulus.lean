@@ -4,12 +4,12 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 import TauCeti.RingTheory.NormTrace.Pi
 public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Range
-import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.NumberTheory.NumberField.Global.Places.HaarCharacter
 import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 import TauCeti.RingTheory.NormTrace.BaseChange
@@ -280,8 +280,7 @@ lemma genIndex_eq_inv_finIdeleAbs (a : (𝔸f E)ˣ) : genIndex a.val = (finIdele
   -- Each local normalised absolute value agrees with Mathlib's norm `‖a_w‖` on `E_w`,
   -- so the finite product is `finIdeleAbs a`.
   refine (NNReal.toRealHom.toMonoidHom.map_finprod_of_injective NNReal.coe_injective _).trans ?_
-  exact finprod_congr fun w ↦ by
-    simpa using w.coe_normalizedAbsoluteValue_adicCompletion (a.val w)
+  exact finprod_congr fun w ↦ by simp
 
 /-- The generalised Haar index of a finite idele is the absolute norm of its fractional ideal. -/
 lemma genIndex_eq_absNorm_ideleDivisor (x : (𝔸f E)ˣ) :
@@ -311,7 +310,7 @@ scales Haar measure on `E_w`, is the inverse of its absolute value. -/
 lemma genIndex_eq_inv_norm (a : (LocField w)ˣ) : genIndex a.val = ‖a.val‖⁻¹ := by
   -- `genIndex` is the inverse of `distribHaarChar` on `E_w`, which Tau Ceti identifies with
   -- Mathlib's norm `‖a‖₊` on the completion `E_w`.
-  rw [genIndex_eq_inv_distribHaarChar, w.distribHaarChar_adicCompletion, coe_nnNorm]
+  rw [genIndex_eq_inv_distribHaarChar, w.distribHaarChar_adicCompletion_eq_nnnorm, coe_nnNorm]
 
 /-! ### Linear maps and Haar measure -/
 
@@ -493,7 +492,6 @@ private lemma finIdeleAbs_eq_ideleNorm {F : Type*} [Field F] [NumberField F] (x 
       (IdeleGroup.ofFiniteIdele (𝓞 F) F x) : NNReal) : ℝ) := by
   rw [TauCeti.GlobalNumberFields.coe_ideleNorm, finIdeleAbs_apply]
   simp
-  rfl
 
 /-- For `a` a finite adele of `K`, the norm to `K` of its image in the adeles of `L` is
 `a ^ [L : K]`. -/
@@ -650,9 +648,12 @@ lemma localNorm_mem_range_normUnits (y : (LocField w)ˣ) :
       (S := (LocField (w.below K)) ⊗[K] L)).range := by
   have h := TauCeti.GlobalNumberFields.mem_range_normUnits_ideleFiniteCoord_ideleNormMap K L
     (IdeleGroup.ofFiniteIdele (𝓞 L) L (locIdele w y)) (w.below K)
+  have h_proj (a : (𝔸f K)ˣ) :
+      IsDedekindDomain.FiniteAdeleRing.unitsProj K (w.below K) a = ideleAt (w.below K) a :=
+    Units.ext (IsDedekindDomain.FiniteAdeleRing.coe_unitsProj_apply (w.below K) a)
   rw [ideleNormMap_ofFiniteIdele,
-    IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele] at h
-  exact h
+    IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele, h_proj] at h
+  simpa only [localNorm, MonoidHom.comp_apply] using h
 
 /-- The norm from `L` to `K` keeps the module `New.finIdeleAbs`, the product of the normalised
 absolute values of the components, of a finite idele. -/
