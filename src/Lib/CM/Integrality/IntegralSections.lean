@@ -347,7 +347,7 @@ integral in `ℂ_p`, of the monomials of the triples `(a, b, c)` with `c ≤ 1` 
 `a + 2 b + 3 c = m` (the set `spanningExponents m`); off `t + Λ` these monomials are
 `θ ^ m translatedX ^ b translatedY ^ c`. The scalars are the complex numbers whose image under `ιₚ`
 lies in the valuation ring `valRingCp p`. -/
-lemma mem_span_monomialSection {f : ℂ → ℂ} {m : ℕ} (hf : f ∈ C.sections m)
+lemma mem_span_monomialSection (hf : f ∈ C.sections m)
     (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) :
     f ∈ Submodule.span ((valRingCp p).comap ιₚ) (C.monomialSection '' spanningExponents m) := by
   obtain ⟨P₀, P₁, h_deg₀, h_deg₁, h_eq⟩ := C.exists_eq_theta_pow_mul_eval hf
@@ -384,7 +384,7 @@ height `max (‖ιₚ (σ z)‖, ‖ιₚ (θ z)‖)`. Then
 `f = ∑ Rᵢ θ ^ (m - 2 i) σ ^ (2 i)` for a polynomial `R` with `ιₚ`-integral coefficients and degree
 at most `m / 2`, and the Taylor series of `f` at `0` is that of `θ ^ m R(x)`, where
 `x(z) = ℘(z + t) - ℘(t)` is `translatedX`; these are the clauses of `IsIntegralEvenExpansion`. -/
-lemma exists_polynomial_of_even {f : ℂ → ℂ} {m : ℕ} (hf : f ∈ C.sections m)
+lemma exists_polynomial_of_even (hf : f ∈ C.sections m)
     (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) (hf_even : f.Even) :
     ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion m f R := by
   obtain ⟨R, h_deg, h_eq⟩ : ∃ R : Polynomial ℂ, (∀ i : ℕ, R.coeff i ≠ 0 → 2 * i ≤ m) ∧
