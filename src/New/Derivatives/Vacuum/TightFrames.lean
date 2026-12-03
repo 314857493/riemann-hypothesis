@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Ring.IsFormallyReal
+import TauCeti.NumberTheory.Cyclotomic.TightFrame.Basic
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import New.Derivatives.Field.WeilData
@@ -327,17 +328,13 @@ frame of length `q₁` with all multiplicities `1`. -/
 lemma isTightFrame_pow {z : P.E s} (hz : IsPrimitiveRoot z (P.q₁ s)) :
     IsTightFrame (fun i : Fin (P.q₁ s) ↦ z ^ i.val) 1 (P.q₁ s) := by
   refine ⟨fun i ↦ finiteImage_coe_mem (hz.toInteger ^ i.val), fun σ τ ↦ ?_⟩
-  have h_prim (v : P.Φ s) : IsPrimitiveRoot (Φ v z) (P.q₁ s) := hz.map_of_injective (Φ v).injective
-  have h_ne : Φ τ z ≠ 0 := (h_prim τ).ne_zero (NeZero.ne _)
-  have h_conj : conj (Φ τ z) = (Φ τ z)⁻¹ :=
-    (Complex.inv_eq_conj ((h_prim τ).norm'_eq_one (NeZero.ne _))).symm
-  simp only [Pi.one_apply, Nat.cast_one, one_mul, map_pow, h_conj, ← mul_pow, ← sum_range]
-  split_ifs with h_eq
-  · simp [h_eq, h_ne]
-  · have h_ne_one : Φ σ z * (Φ τ z)⁻¹ ≠ 1 := fun h_one ↦
-      h_eq (eq_of_phi_eq_of_isPrimitiveRoot hz ((mul_inv_eq_one₀ h_ne).1 h_one))
-    rw [geom_sum_eq h_ne_one]
-    simp [mul_pow, (h_prim σ).pow_eq_one, (h_prim τ).pow_eq_one]
+  let lift (v : P.Φ s) : P.E s →ₐ[P.K] ℂ := ⟨Φ v, P.phi_algebraMap s v⟩
+  have h_lift (v : P.Φ s) (x : P.E s) : lift v x = Φ v x := rfl
+  have h_eq : lift τ = lift σ ↔ σ = τ :=
+    ⟨fun h ↦ (Function.LeftInverse.injective mk_Φ (congrArg AlgHom.toRingHom h)).symm,
+      fun h ↦ h ▸ rfl⟩
+  simpa [h_lift, h_eq, mul_comm] using
+    (hz.powerBasis P.K).sum_conj_mul_apply_gen_pow hz.pow_eq_one (lift τ) (lift σ)
 
 variable (P s) in
 /-- The powers `ζ ^ i`, `0 ≤ i < q₁`, each taken `k` times, form a tight frame (`IsTightFrame`) with
