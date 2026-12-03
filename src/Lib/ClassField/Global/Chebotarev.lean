@@ -137,7 +137,7 @@ lemma chebotarev_family {ι : Type} [Finite ι] {W : ι → Set Gal(Ω/K)}
     exact ⟨v, fun i ↦ ⟨not_or.mp (hv i), A i, hA i, σ i, hσ i, hfrob i⟩⟩
   obtain ⟨u, hu⟩ := Set.seq_of_forall_finite_exists h_choose
   -- Take each index from a different family in the sequence.
-  obtain ⟨e, he⟩ := exists_injective_nat ι
+  obtain ⟨e, _⟩ := exists_injective_nat ι
   choose hv A hA σ hσ hfrob using fun i : ι ↦ hu (e i) i
   have h_avoid (i : ι) : ∀ n < e i, ∀ j : ι, u n j ≠ u (e i) i := by
     simpa [Set.mem_seq_iff] using (hv i).2
