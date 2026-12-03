@@ -743,7 +743,7 @@ lemma faithfullyFlat_descent [hS : PerfectRing S p] [Algebra S V] (ρ : V →ₐ
 
 /-- For a map φ: b → d of perfect S-algebras, the ring d regarded as a perfect b-algebra through
 φ. -/
-def perfectAlgAlong {b d : PerfectAlg p S} (φ : b ⟶ d) : PerfectAlg p b.obj :=
+def perfectAlgAlong (φ : b ⟶ d) : PerfectAlg p b.obj :=
   letI : Algebra b.obj d.obj := φ.hom.hom.toRingHom.toAlgebra
   ⟨CommAlgCat.of b.obj d.obj, d.property⟩
 
