@@ -70,21 +70,6 @@ def schurIntegral (S : Filling E 𝔰) (c c' : S.Classes) (γ : S.G E) (i : ℕ)
 
 variable {S : Filling E 𝔰}
 
-omit [HasPrimitiveRoot5040 E] in
-/-- Where the cut amplitude integrand is nonzero, both points lie in the boxed set. -/
-lemma mem_boxedPoints_of_cut_integrand_ne_zero {c c' : S.Classes} {γ : S.G E}
-    {y : NumberField.InfinitePlace E → 𝔰.G₁}
-    (h : S.classCutoff c y * S.classCutoff c' ((S.ratToInf γ)⁻¹ * y) *
-      ‖S.besselKernel .cut γ y‖ₑ ≠ 0) :
-    y ∈ S.boxedPoints ∧ (S.ratToInf γ)⁻¹ * y ∈ S.boxedPoints := by
-  obtain ⟨h_cutoffs, h_norm⟩ := mul_ne_zero_iff.mp h
-  obtain ⟨hc, hc'⟩ := mul_ne_zero_iff.mp h_cutoffs
-  have h_kernel := eNorm_ne_zero.mp h_norm
-  exact ⟨mem_boxedPoints_of_classCutoff_ne_zero hc
-      (fun v ↦ (inCut_of_besselKernel_ne_zero h_kernel v).1),
-    mem_boxedPoints_of_classCutoff_ne_zero hc'
-      (fun v ↦ (inCut_of_besselKernel_ne_zero h_kernel v).2)⟩
-
 @[fun_prop]
 lemma measurable_boxCutoff {c : S.Classes} [S.IsAdmissible] : Measurable (S.boxCutoff c) :=
   (measurable_classCutoff c).indicator measurableSet_boxedPoints

@@ -180,26 +180,15 @@ nonzero. Then each nonzero leading minor `δ` of the matrix `S.frameProducts γ 
 products of the frame `f` with its image lies in `S.boundedNonzeroIntegers`: it is an integer of `E`
 with `‖δ‖ ^ 2 ≤ b ^ (270 n ^ 2)` at every infinite place. Here `b = S.b` is the size parameter of
 `S` and `n = 𝔰.n = ϱ + 1`. -/
-lemma leadingMinor_mem_boundedNonzeroIntegers [WeilData E]
-    [S.IsAdmissible] {c c' : S.Classes} {s : S.ResidueGL} {γ : S.G E}
+lemma leadingMinor_mem_boundedNonzeroIntegers [S.IsAdmissible]
+    {c c' : S.Classes} {s : S.ResidueGL} {γ : S.G E}
     (hγ : γ ∈ S.termsOver c s c') (h_amp : S.amplitude .cut c c' γ ≠ 0) {l : Fin (𝔰.n + 1)}
     (h_ne : leadingMinor (S.frameProducts γ) l ≠ 0) :
     leadingMinor (S.frameProducts γ) l ∈ S.boundedNonzeroIntegers := by
   refine ⟨h_ne, IsIntegral.det fun _ _ ↦ isIntegral_frameProducts hγ _ _, fun v ↦ ?_⟩
-  -- At some point `y` both `W♭(y)` and `W♭(γ⁻¹ y)` are nonzero. Unipotent translates of the two
-  -- points lie in the boxes, and they do not change the minors.
-  obtain ⟨y, hy⟩ : ∃ y : InfinitePlace E → 𝔰.G₁, S.besselKernel .cut γ y ≠ 0 := by
-    by_contra! h_zero
-    exact h_amp (by simp [amplitude, h_zero])
-  have h_cut := inCut_of_besselKernel_ne_zero hy
-  obtain ⟨u, hu, hu_box⟩ : ∃ u ∈ S.classUnipotent c, S.ratToInf u * y ∈ S.boxedPoints :=
-    exists_classUnipotent_mul_mem_boxedPoints c fun v ↦ (h_cut v).1
-  obtain ⟨u', hu', hu'_box⟩ :
-      ∃ u' ∈ S.classUnipotent c', S.ratToInf u' * ((S.ratToInf γ)⁻¹ * y) ∈ S.boxedPoints :=
-    exists_classUnipotent_mul_mem_boxedPoints c' fun v ↦ (h_cut v).2
-  have h_near : S.IsNear (u * γ * u'⁻¹) :=
-    ⟨S.ratToInf u * y, hu_box, by simpa [mul_assoc] using hu'_box⟩
-  rw [← leadingMinor_frameGram_besselU_mul (inv_mem hu.1) (inv_mem hu'.1), inv_inv]
+  -- A nonzero amplitude has nonzero majorant, so the term itself is near.
+  have h_near : S.IsNear γ := isNear_of_amplitudeMajorant_ne_zero
+    (ne_of_gt ((eNorm_pos.mpr h_amp).trans_le (enorm_amplitude_le c c')))
   exact h_near.norm_map_leadingMinor_sq_le _ _
 
 /-- Let `S` satisfy the standing hypotheses `New.Filling.IsAdmissible`. Let `u`, `u'` be rational
@@ -210,8 +199,7 @@ last diagonal entry of `S.frameProducts σ`. Write `w_p` for the Weyl element `w
 and has reduction `s`. Suppose that its amplitude `S.amplitude .cut c c' γ` for the cut Bessel
 function W♭ is nonzero. Then for every `a ≤ ϱ` the entry `p a` lies in 𝒯 = `S.entrySet`, the finite
 set of quotients of two elements of `S.boundedNonzeroIntegers`. -/
-lemma entry_mem_entrySet [WeilData E]
-    [S.IsAdmissible] {c c' : S.Classes} {s : S.ResidueGL} {u u' σ : S.G E}
+lemma entry_mem_entrySet [S.IsAdmissible] {c c' : S.Classes} {s : S.ResidueGL} {u u' σ : S.G E}
     {p : ℕ → Eˣ} (hu : u ∈ besselU) (hu' : u' ∈ besselU) (hσ : σ ∈ floorGroup 𝔰.ϱ)
     (hθ : S.frameProducts σ 𝔰.top 𝔰.top = p 𝔰.ϱ)
     (hγ : u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u' ∈ S.termsOver c s c')
@@ -338,7 +326,7 @@ entry of `S.frameProducts σ`, and let `u`, `u'` lie in the unipotent group `bes
 function W♭, the integral of `W♭(y) ⊗ W♭(γ⁻¹ y)^*` against the cutoffs of `c`, `c'` over the points
 `y` at infinity, is nonzero. Then `t` and the entries `p a`, `a < ϱ`, lie in 𝒯 = `S.entrySet`, the
 finite set of quotients of two elements of `S.boundedNonzeroIntegers`. -/
-lemma head_and_last_mem_entrySet [WeilData E] [S.IsAdmissible] {c c' : S.Classes} {s : S.ResidueGL}
+lemma head_and_last_mem_entrySet [S.IsAdmissible] {c c' : S.Classes} {s : S.ResidueGL}
     {u u' σ : S.G E} {p : ℕ → Eˣ} {t : Eˣ} (hσ : σ ∈ floorGroup 𝔰.ϱ)
     (ht : S.frameProducts σ 𝔰.top 𝔰.top = t) (hu : u ∈ besselU) (hu' : u' ∈ besselU)
     (hγ : u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u' ∈ S.termsOver c s c')
@@ -381,8 +369,8 @@ last diagonal entry of `S.frameProducts σ`, `t t̄ - N²` is totally positive, 
 `w_1 σ`, `h_c⁻¹ σ h_c'` is integral off `T`, and `k` reduces to `s`. Moreover `A` is the sum, over
 the `ϱ`-tuples `p` in 𝒯 followed by `t` (`padTuple`), of the sums `cosetAmplitude` of the amplitudes
 of the terms `u w_p σ u'⁻¹` with `u`, `u'` in 𝖴. -/
-lemma exists_amplitudeSum_eq_sum_cosetAmplitude [WeilData E] [S.IsAdmissible] {c c' : S.Classes}
-    {s : S.ResidueGL} {Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)}
+lemma exists_amplitudeSum_eq_sum_cosetAmplitude [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+    {c c' : S.Classes} {s : S.ResidueGL} {Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)}
     (h_entry_units : ∀ t ∈ S.entrySet, t.val ∈ ratIntegralOff T ∧ t⁻¹.val ∈ ratIntegralOff T)
     (h_sum_ne : S.amplitudeSum .cut (S.termsOfLink Λ) c s c' ≠ 0)
     (h_minors : ∀ γ ∈ S.termsOver c s c', ∀ l : Fin 𝔰.n,
