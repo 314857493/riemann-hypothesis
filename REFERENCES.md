@@ -2,10 +2,10 @@
 
 Only some of the citations were compared with their sources. The table lists the 227 citations that were part of the comparison. A place is a theorem, section or page number; places that were looked for and could not be confirmed were dropped. At second hand means from a table of contents, a catalogue or a citation in another work.
 
-- compared, place confirmed: 84
+- compared, place confirmed: 85
 - not compared, no place given: 7
 - place confirmed at second hand: 31
-- work found, no place given: 105
+- work found, no place given: 104
 
 The citations of 120 other files were not part of this check, nor were further citations in the files below that stand outside the checked paragraphs; 67 of these files give places. They are listed at the end.
 
@@ -29,7 +29,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | B. Wang Peng Jun, Global theta lifting and automorphic periods associated to nilpotent orbits | compared, place confirmed | `Lib/Weil/Periods/Unfolding`, `New/UpperBound/Seesaw/SeesawIdentity` |
 | Bannai and Kobayashi, no title given | work found, no place given | `New/Derivatives/Divisibility/Count`, `New/UpperBound/Kernels/JetConjugatesAndBounds` |
 | Bannai–Kobayashi, Algebraic theta functions and the p-adic interpolation of Eisenstein–Kronecker numbers | compared, place confirmed | `New/Derivatives/FormalGroup/Exponent` |
-| Bannai–Kobayashi, Integral structures on p-adic Fourier theory | work found, no place given | `New/Derivatives/FormalGroup/Exponent` |
+| Bannai–Kobayashi, Integral structures on p-adic Fourier theory, Ann. Inst. Fourier 66 (2016), Corollary 5.6 i) (p. 547), Theorem 5.8 i) (p. 549) | compared, place confirmed | `New/Derivatives/FormalGroup/Exponent` |
 | Bannai–Kobayashi–Yasuda, The radius of convergence of the p-adic sigma function | work found, no place given | `New/Derivatives/FormalGroup/Exponent` |
 | Beauville, Theta functions, old and new | compared, place confirmed | `Lib/Weil/Construction/ThetaDictionary` |
 | Benson–Doty, Schur–Weyl duality over finite fields, 2009 | work found, no place given | `New/UpperBound/ElementaryDivisors/AveragingMap`, `New/UpperBound/ElementaryDivisors/InvariantAverage` |
