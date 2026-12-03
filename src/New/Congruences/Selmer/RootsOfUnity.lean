@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Data.NNRat.BigOperators
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Data.Nat.Totient
 public import Lib.General.NumberTheory.GaussValuation
 import Lib.General.NumberTheory.PadicLimitsValuation
 
@@ -54,6 +55,7 @@ variable (ℓ) in
 `v(ζ - 1)`, normalised by `v ℓ = 1`, for `ζ` of order `ℓ ^ h`. -/
 def rootRadius (h : ℕ) : ℚ≥0 := (Nat.totient (ℓ ^ h) : ℚ≥0)⁻¹
 
+/-- The Euler totient of a prime power `ℓ ^ h` is strictly positive. -/
 lemma totient_pow_pos (h : ℕ) : 0 < Nat.totient (ℓ ^ h) :=
   Nat.totient_pos.2 (pow_pos (Fact.out : ℓ.Prime).pos h)
 
@@ -69,18 +71,14 @@ lemma ellVal_sub_one_eq_rootRadius {h : ℕ} (hh : 1 ≤ h) {ζ : intQpBar ℓ}
   obtain ⟨k, rfl⟩ : ∃ k : ℕ, h = k + 1 := Nat.exists_eq_add_of_le' hh
   rw [ellVal_sub_one_of_isPrimitiveRoot hζ, coe_rootRadius]
 
-lemma strictMono_totient_pow_succ : StrictMono fun k : ℕ ↦ Nat.totient (ℓ ^ (k + 1)) := by
-  have hℓ : ℓ.Prime := Fact.out
-  simp only [Nat.totient_prime_pow_succ hℓ]
-  exact (pow_right_strictMono₀ hℓ.one_lt).mul_const (Nat.sub_pos_of_lt hℓ.one_lt)
-
 /-- The radii `rootRadius ℓ h` with `h ≥ 1` are distinct. -/
 lemma rootRadius_injOn : Set.InjOn (rootRadius ℓ) (Set.Ici 1) := by
   intro h hh h' hh' h_eq
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hh
   obtain ⟨k', rfl⟩ := Nat.exists_eq_add_of_le' hh'
   exact congrArg (· + 1)
-    (strictMono_totient_pow_succ.injective (by simpa [rootRadius] using h_eq))
+    ((Nat.strictMono_totient_pow_succ (Fact.out : ℓ.Prime).one_lt).injective
+      (by simpa [rootRadius] using h_eq))
 
 /-- For `ρ > 0`, all large `h` have `rootRadius ℓ h = 1 / φ(ℓ ^ h) ≤ ρ`. -/
 lemma eventually_rootRadius_le {ρ : ℚ≥0} (hρ : 0 < ρ) :
@@ -88,7 +86,8 @@ lemma eventually_rootRadius_le {ρ : ℚ≥0} (hρ : 0 < ρ) :
   filter_upwards [eventually_ge_atTop (⌈ρ⁻¹⌉₊ + 1)] with h hh
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (le_of_add_le_right hh)
   have h_totient : ⌈ρ⁻¹⌉₊ ≤ Nat.totient (ℓ ^ (k + 1)) :=
-    (Nat.le_of_succ_le_succ hh).trans strictMono_totient_pow_succ.le_apply
+    (Nat.le_of_succ_le_succ hh).trans
+      (Nat.strictMono_totient_pow_succ (Fact.out : ℓ.Prime).one_lt).le_apply
   exact inv_le_of_inv_le₀ hρ ((Nat.le_ceil _).trans (Nat.cast_le.2 h_totient))
 
 variable (ℓ) in
@@ -96,6 +95,8 @@ variable (ℓ) in
 def radiusExponents (ρ : ℚ≥0) (h₀ : ℕ) : Finset ℕ := {h ∈ Icc 1 h₀ | rootRadius ℓ h ≤ ρ}
 
 omit [ThePrime ℓ] in
+/-- `h ∈ radiusExponents ℓ ρ h₀` if and only if `1 ≤ h ≤ h₀` and `ρ_h ≤ ρ`,
+where `ρ_h = rootRadius ℓ h`. -/
 lemma mem_radiusExponents {ρ : ℚ≥0} {h h₀ : ℕ} :
     h ∈ radiusExponents ℓ ρ h₀ ↔ 1 ≤ h ∧ h ≤ h₀ ∧ rootRadius ℓ h ≤ ρ := by
   rw [radiusExponents, mem_filter, mem_Icc, and_assoc]
@@ -157,7 +158,6 @@ lemma ellVal_eval_add_card_mul (g : (intQpBar ℓ)[X]) {r : ℚ≥0} {y : intQpB
     ellVal (g.eval y).val + (rootsOfValuation g r).card * ((r : ℝ≥0) : ℝ≥0∞) =
       gaussVal r g +
         ((rootsOfValuation g r).map fun α : intQpBar ℓ ↦ ellVal (y - α).val).sum := by
-  classical
   set R : Multiset (intQpBar ℓ) := rootsOfValuation g r
   set R' : Multiset (intQpBar ℓ) := g.roots.filter fun α ↦ ¬ellVal α.val = (r : ℝ≥0)
   have h_split : g.roots = R + R' := (Multiset.filter_add_not _ g.roots).symm
@@ -197,7 +197,6 @@ valuation `gaussVal ρ g = min_i (v(y_i) + ρ i)`. -/
 lemma sum_card_rootsOfValuation_mul_le {ρ : ℚ≥0} {h₀ : ℕ} (g : (intQpBar ℓ)[X]) :
     ∑ h ∈ radiusExponents ℓ ρ h₀, (rootsOfValuation g (rootRadius ℓ h)).card *
       ((rootRadius ℓ h : ℝ≥0) : ℝ≥0∞) ≤ gaussVal ρ g := by
-  classical
   -- A root lies in at most one `R_h`, and its summand `min (v(α)) ρ` in `v_ρ(g)` is then `ρ_h`.
   calc _ = (g.roots.map fun α ↦
           ∑ h ∈ radiusExponents ℓ ρ h₀ with ellVal α.val = (rootRadius ℓ h : ℝ≥0),
@@ -260,9 +259,9 @@ lemma sum_min_ellVal_sub_le {α : intQpBar ℓ} (hα : IsUnit (1 + α)) (h : ℕ
 unity. -/
 lemma exists_isPrimitiveRoot_pow (h : ℕ) : ∃ ζ : intQpBar ℓ, IsPrimitiveRoot ζ (ℓ ^ h) := by
   have : NeZero (ℓ ^ h) := ⟨pow_ne_zero h (Fact.out : ℓ.Prime).ne_zero⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl ℓ) (ℓ ^ h)
+  obtain ⟨ζ, hζ, h_norm⟩ := exists_isPrimitiveRoot_norm_eq_one (ℓ := ℓ) (ℓ ^ h)
   -- Membership in the valuation ring is by definition the bound `‖ζ‖ ≤ 1`.
-  have h_int : ζ ∈ intQpBar ℓ := (hζ.isOfFinOrder NeZero.out).norm_eq_one.le
+  have h_int : ζ ∈ intQpBar ℓ := h_norm.le
   exact ⟨⟨ζ, h_int⟩, IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ⟩
 
 /-- Averaging over the roots of unity of order `ℓ ^ h`. Let `v = ellVal` be the valuation on `ℚ̄_ℓ`
@@ -418,6 +417,57 @@ lemma exists_ellVal_eval_update_le_add [DecidableEq σ] [Fintype ι] {ρ : ℚ�
   · exact (h_each i).trans (add_le_add_left (h_compare i) _)
   · exact h_sum.trans (add_le_add_left h_compare_sum _)
 
+/-- Move the coordinates in `t` in turn by a common one-coordinate replacement. At each step the
+rule chooses a root of unity and bounds both the increase of every valuation and the increase of
+their sum by `δ`. Starting with total at most `β`, the increases over `t` are at most `#t * δ`. -/
+lemma exists_ellVal_eval_piecewise_of_update [DecidableEq σ] [Fintype σ] [Fintype ι]
+    {ρ : ℚ≥0} {h₀ : ℕ} {δ β : ℝ≥0} (P : ι → MvPolynomial σ (intQpBar ℓ))
+    (step : ∀ (y : ι → σ → intQpBar ℓ) (j : σ),
+      (∀ i, (ρ : ℝ≥0) ≤ ellVal (y i j).val) →
+      (∑ i, ellVal (MvPolynomial.eval (y i) (P i)).val) ≤ (β + Fintype.card σ * δ : ℝ≥0) →
+      ∃ ξ : intQpBar ℓ, ξ ^ ℓ ^ h₀ = 1 ∧ ellVal (ξ - 1).val ≤ (ρ : ℝ≥0) ∧
+        (∀ i, ellVal (MvPolynomial.eval (Function.update (y i) j (ξ - 1)) (P i)).val ≤
+          ellVal (MvPolynomial.eval (y i) (P i)).val + δ) ∧
+        ∑ i, ellVal (MvPolynomial.eval (Function.update (y i) j (ξ - 1)) (P i)).val ≤
+          (∑ i, ellVal (MvPolynomial.eval (y i) (P i)).val) + δ)
+    {x : ι → σ → intQpBar ℓ} (hx : ∀ (i : ι) (j : σ), (ρ : ℝ≥0) ≤ ellVal (x i j).val)
+    (hP : ∑ i : ι, ellVal (MvPolynomial.eval (x i) (P i)).val ≤ β) (t : Finset σ) :
+    ∃ ζ : σ → intQpBar ℓ,
+      (∀ j ∈ t, ζ j ^ ℓ ^ h₀ = 1) ∧
+      (∀ j ∈ t, ellVal (ζ j - 1).val ≤ (ρ : ℝ≥0)) ∧
+      (∀ i : ι, ellVal (MvPolynomial.eval (t.piecewise (fun j : σ ↦ ζ j - 1) (x i)) (P i)).val ≤
+        ellVal (MvPolynomial.eval (x i) (P i)).val + #t * δ) ∧
+      ∑ i : ι, ellVal (MvPolynomial.eval (t.piecewise (fun j : σ ↦ ζ j - 1) (x i)) (P i)).val ≤
+        β + #t * δ := by
+  induction t using Finset.induction_on with
+  | empty => exact ⟨1, by simp, by simp, by simp, by simpa using hP⟩
+  | insert j t hj ih =>
+    obtain ⟨ζ, h_pow, h_val, h_each, h_sum⟩ := ih
+    -- The points `y i` have the coordinates in `t` moved; now move the coordinate `j`.
+    set y : ι → σ → intQpBar ℓ := fun i ↦ t.piecewise (fun k ↦ ζ k - 1) (x i)
+    have h_loss : (#t * δ : ℝ≥0) ≤ Fintype.card σ * δ :=
+      mul_le_mul_left (Nat.cast_le.2 (card_le_univ t)) δ
+    have h_below : ∑ i, ellVal (MvPolynomial.eval (y i) (P i)).val ≤
+        (β + Fintype.card σ * δ : ℝ≥0) :=
+      h_sum.trans (mod_cast add_le_add_right h_loss β)
+    obtain ⟨ξ, hξ_pow, hξ_val, h_each_step, h_sum_step⟩ :=
+      step y j (fun i ↦ by simpa [y, hj] using hx i j) h_below
+    have h_old : ∀ k ∈ t, Function.update ζ j ξ k = ζ k :=
+      fun k hk ↦ Function.update_of_ne (ne_of_mem_of_not_mem hk hj) ξ ζ
+    have h_point (i : ι) : (insert j t).piecewise (fun k ↦ Function.update ζ j ξ k - 1) (x i) =
+        Function.update (y i) j (ξ - 1) := by
+      rw [piecewise_insert, Function.update_self,
+        piecewise_congr t (fun k hk ↦ by rw [h_old k hk]) fun _ _ ↦ rfl]
+    have h_card_insert : (#(insert j t) * δ : ℝ≥0∞) = #t * δ + δ := by simp [hj, add_one_mul]
+    refine ⟨Function.update ζ j ξ, ?_, ?_, fun i ↦ ?_, ?_⟩
+    · simp +contextual [h_old, hξ_pow, h_pow]
+    · rw [forall_mem_insert, Function.update_self]
+      exact ⟨hξ_val, fun k hk ↦ by simpa only [h_old k hk] using h_val k hk⟩
+    · rw [h_point, h_card_insert, ← add_assoc]
+      exact (h_each_step i).trans (add_le_add_left (h_each i) _)
+    · simp only [h_point, h_card_insert, ← add_assoc]
+      exact h_sum_step.trans (add_le_add_left h_sum _)
+
 /-- Moving the coordinates in a finite set `t` in turn. Let `δ < 1` and `#σ δ ≤ 1`, and let `δ`
 times the sum of `1 / (h + 1)` over the exponents `1 ≤ h ≤ h₀` with `1 / φ(ℓ ^ h) ≤ ρ` exceed
 `β + 1`. Let `P i` be polynomials and `x i` points over the valuation ring `ℤ̄_ℓ = intQpBar ℓ` of
@@ -438,34 +488,9 @@ lemma exists_ellVal_eval_piecewise_le_add [DecidableEq σ] [Fintype σ] [Fintype
         ellVal (MvPolynomial.eval (x i) (P i)).val + #t * δ) ∧
       ∑ i : ι, ellVal (MvPolynomial.eval (t.piecewise (fun j : σ ↦ ζ j - 1) (x i)) (P i)).val ≤
         β + #t * δ := by
-  induction t using Finset.induction_on with
-  | empty => exact ⟨1, by simp, by simp, by simp, by simpa using hP⟩
-  | insert j t hj ih =>
-    obtain ⟨ζ, h_pow, h_val, h_each, h_sum⟩ := ih
-    -- The points `y i` have the coordinates in `t` moved; now move the coordinate `j`.
-    set y : ι → σ → intQpBar ℓ := fun i ↦ t.piecewise (fun k ↦ ζ k - 1) (x i)
-    have h_loss : (#t * δ : ℝ≥0) ≤ 1 :=
-      (mul_le_mul_left (Nat.cast_le.2 (card_le_univ t)) δ).trans hσ_card
-    have h_below : ∑ i : ι, ellVal (MvPolynomial.eval (y i) (P i)).val ≤ (β + 1 : ℝ≥0) :=
-      h_sum.trans (mod_cast add_le_add_right h_loss β)
-    obtain ⟨ξ, hξ_pow, hξ_val, h_each_step, h_sum_step⟩ :=
-      exists_ellVal_eval_update_le_add (j := j) hδ h_harmonic P
-        (fun i ↦ by simpa [y, hj] using hx i j) h_below
-    have h_old : ∀ k ∈ t, Function.update ζ j ξ k = ζ k :=
-      fun k hk ↦ Function.update_of_ne (ne_of_mem_of_not_mem hk hj) ξ ζ
-    have h_point (i : ι) : (insert j t).piecewise (fun k ↦ Function.update ζ j ξ k - 1) (x i) =
-        Function.update (y i) j (ξ - 1) := by
-      rw [piecewise_insert, Function.update_self,
-        piecewise_congr t (fun k hk ↦ by rw [h_old k hk]) fun _ _ ↦ rfl]
-    have h_card_insert : (#(insert j t) * δ : ℝ≥0∞) = #t * δ + δ := by simp [hj, add_one_mul]
-    refine ⟨Function.update ζ j ξ, ?_, ?_, fun i ↦ ?_, ?_⟩
-    · simp +contextual [h_old, hξ_pow, h_pow]
-    · rw [forall_mem_insert, Function.update_self]
-      exact ⟨hξ_val, fun k hk ↦ by simpa only [h_old k hk] using h_val k hk⟩
-    · rw [h_point, h_card_insert, ← add_assoc]
-      exact (h_each_step i).trans (add_le_add_left (h_each i) _)
-    · simp only [h_point, h_card_insert, ← add_assoc]
-      exact h_sum_step.trans (add_le_add_left h_sum _)
+  exact exists_ellVal_eval_piecewise_of_update P (fun y j hy total ↦
+    exists_ellVal_eval_update_le_add (j := j) hδ h_harmonic P hy
+      (total.trans (mod_cast add_le_add_right hσ_card β))) hx hP t
 
 /-- Let a natural number `s₀`, a rational `ρ > 0`, `β ≥ 0` and `ε > 0` be given. There is an `h₀`
 with the following property. Let `P i` be finitely many polynomials over `ℤ̄_ℓ = intQpBar ℓ` in one

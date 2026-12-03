@@ -157,7 +157,7 @@ def doubleLiftChain (Φ : (j : ℕ) → S (2 * j) ⊗[ℂ] S (2 * j + 1)) :
 S_{2i} ⊗ S_{2i+1}. -/
 def twoKernelAction (a : ∀ j : ℕ, Gf E (n j)) (i : ℕ) :
     S (2 * i) ⊗[ℂ] S (2 * i + 1) →ₗ[ℂ] S (2 * i) ⊗[ℂ] S (2 * i + 1) :=
-  map ((k (2 * i)).ω (a (2 * i), a (2 * i + 1)))
+  TensorProduct.map ((k (2 * i)).ω (a (2 * i), a (2 * i + 1)))
     ((k (2 * i + 1)).ω (a (2 * i + 1), a (2 * i + 1 + 1)))
 
 /-- Fix `φ` and `g`. The value at `g` of the chain applied to `φ` is a linear function
@@ -289,7 +289,7 @@ lemma kernelProduct_induction (P : ∀ j : ℕ, Gf E (n j) → (WeylIndex (n j) 
     P m (g m) (kernelProduct k Φ φ g m) := by
   induction m with
   | zero => exact h_base (g 0)
-  | succ j ih => exact h_step j j.lt_succ_self _ _ _ (ih fun i hi ↦ h_step i (by omega))
+  | succ j ih => exact h_step j j.lt_succ_self _ _ _ (ih fun i _ ↦ h_step i (by omega))
 
 omit [∀ j, IsLevel (K j)] in
 /-- Let `size j g v` be a size of a vector `v` of the Weyl module of stage `j` at a point `g`, and
@@ -437,10 +437,10 @@ lemma card_GL_resField_eq_card_GL_zmod (w : D.ChosenPlace i) (l : ℕ) :
     Nat.card (GL (Fin l) (ResField w.val)) = Nat.card (GL (Fin l) (ZMod (D.levelPrime i))) := by
   -- The residue field has p_i elements, and p_i is prime, so it is isomorphic to
   -- `ZMod (D.levelPrime i)`.
-  have : Fintype (ResField w.val) := Fintype.ofFinite _
+  let : Fintype (ResField w.val) := Fintype.ofFinite _
   have h_card : Fintype.card (ResField w.val) = D.levelPrime i := by
     rw [Fintype.card_eq_nat_card, card_ResField, D.q_eq_levelPrime w.property.right]
-  have e : ZMod (D.levelPrime i) ≃+* ResField w.val :=
+  let e : ZMod (D.levelPrime i) ≃+* ResField w.val :=
     ZMod.ringEquivOfPrime _ (D.levelPrime_prime i) h_card
   exact Nat.card_congr (Units.mapEquiv e.symm.mapMatrix.toMulEquiv).toEquiv
 
@@ -479,7 +479,7 @@ lemma card_GL_dvd_chosenGroupOrder (hn : Fintype.card n ≤ D.r * D.t) :
       D.chosenGroupOrder := by
   -- `g ↦ diag (g, 1)` embeds `GL n` in `GL (Fin (r * t))` at every chosen place.
   obtain ⟨u⟩ : Nonempty (n ↪ Fin (D.r * D.t)) := nonempty_of_card_le (by simpa)
-  exact card_dvd_of_injective (.piMap fun _ ↦ extendGL u) (.piMap fun _ ↦ extendGL_injective u)
+  exact card_dvd_of_injective (.piMap fun _ ↦ u.extendGL _) (.piMap fun _ ↦ u.extendGL_injective _)
 
 /-- The chosen places, indexed by the pairs (i, w) with w a chosen place above p_i, are pairwise
 distinct, and none is the conjugate of one of them. -/
@@ -592,7 +592,7 @@ characters `D.chiMLocal w` at the chosen places, is at most `exp (log b / 9)`, w
 `log b = D.logB`. -/
 instance : D.HasLogUpper (P.q₂ D.towerExp) (D.logB / 9) := by
   -- `q₂` is at most a fixed power of `x`, and `log x ≤ log x₁` is negligible against `log b`.
-  have h_scale : D.logX ≤ D.logX₁ := by grind [D.scale_inequalities]
+  have h_scale : D.logX ≤ D.logX₁ := by scale_arith D
   have h_pow : D.x ^ (33 * (P.q₀ * P.d)) ≤ exp (D.logB / 9) := by
     rw [← exp_natCast_mul, exp_le_exp]
     calc _ ≤ (33 * (P.q₀ * P.d) : ℕ) * D.logX₁ := by gcongr
