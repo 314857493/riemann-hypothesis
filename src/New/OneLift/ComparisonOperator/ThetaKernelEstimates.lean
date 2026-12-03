@@ -567,7 +567,7 @@ private lemma norm_mean_theta_sub_fockInner_le [Nonempty n] [Nonempty n'] {𝔪 
   have h_supp : Function.support (fun y ↦ if y = 0 then 0 else term y) ⊆ L := by
     intro y hy
     obtain ⟨y_ne, term_ne⟩ := ite_ne_left_iff.1 hy
-    obtain ⟨⟨hz, hz_zero⟩, -⟩ := ite_ne_right_iff.1 ((term_eq y).symm.trans_ne term_ne.symm)
+    obtain ⟨⟨_, hz_zero⟩, -⟩ := ite_ne_right_iff.1 ((term_eq y).symm.trans_ne term_ne.symm)
     exact ⟨fun i ↦ by simpa [x, finCoord] using hc _ (hz_zero i), y_ne⟩
   -- Removing the term `y = 0` leaves the difference to be bounded, as a sum over `L`.
   have h_rest : HasSum (fun y : L ↦ if y.val = 0 then 0 else term y) (mean - term 0) :=
@@ -988,7 +988,7 @@ lemma norm_integral_mul_holMinorsPi_mul_le (h_rank : card n ≤ D.t) (ho : IsPos
       _ ≤ M * (δ * maxOpNorm h ^ (6 * nStar D) + δ * maxOpNorm h ^ (6 * nStar D)) := by
           grw [hK_close, hK'_close]
       _ = _ := by ring
-  obtain ⟨hdiff_int, hdiff⟩ : Integrable (W * (K - K') * holMinorsPi s u') ∧
+  obtain ⟨hdiff_int, _⟩ : Integrable (W * (K - K') * holMinorsPi s u') ∧
       ‖∫ h, (W * (K - K')) h * holMinorsPi s u' h‖ ≤
         2 * δ * M * D.b ^ nStar D * ∫ h, ‖holMinorsPi s u h‖ ^ 2 :=
     integrable_mul_holMinorsPi h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le

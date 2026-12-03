@@ -440,7 +440,7 @@ lemma isNeighbourVector_col_neighbourMatrix [DecidableEq X] [DecidableEq X'']
     neg_mem (add_mem (idem_mem_Ô _) hπ.one_sub_idem_mul_inv_mem)
   refine
     { mul_coeff := mul_neighbourCoeff hP hκ m
-      mem_of_ne := fun i hi₁ hi₂ ↦ by
+      mem_of_ne := fun i _ _ ↦ by
         rcases i with (i | ⟨⟩) | (i | ⟨⟩) <;>
           simp_all [neighbourMatrix_apply, neighbourAxis]
       star_mul_mem := fun i ↦ by

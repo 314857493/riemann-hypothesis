@@ -54,7 +54,7 @@ theorem three_mul_sum_sq_of_injOn {α : Type*} (s : Finset α) (f : α → ℤ) 
     (h_parity : ∀ i ∈ s, Even (f i + #s - 1)) (h_bound : ∀ i ∈ s, |f i| < #s) :
     3 * ∑ i ∈ s, f i ^ 2 = #s * (#s ^ 2 - 1) := by
   let g (k : Fin #s) : ℤ := (#s - 1) - 2 * k
-  have hg_inj : Function.Injective g := fun j k hjk ↦ Fin.ext (by lia)
+  have hg_inj : Function.Injective g := fun j k _ ↦ Fin.ext (by lia)
   have h_subset : s.image f ⊆ univ.image g := by
     intro z hz
     obtain ⟨i, hi, rfl⟩ := mem_image.1 hz

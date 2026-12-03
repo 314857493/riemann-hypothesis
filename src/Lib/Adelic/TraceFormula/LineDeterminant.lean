@@ -1,6 +1,7 @@
 module
 
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.LinearAlgebra.Eigenspace.Trace
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
@@ -54,26 +55,8 @@ variable [Module.Finite K B] [Module.Finite K B']
 lemma trace_restrictGenEigenspace_mul (h : Commute A T) (μ : K) :
     trace K (A.maxGenEigenspace μ)
         (restrictGenEigenspace (T := A * T) ((Commute.refl A).mul_right h) μ) =
-      μ * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) := by
-  have h_comm : Commute (restrictGenEigenspace h μ) (restrictGenEigenspace (.refl A) μ) :=
-    restrict_commute h.symm _ _
-  rw [show restrictGenEigenspace ((Commute.refl A).mul_right h) μ =
-      restrictGenEigenspace (.refl A) μ * restrictGenEigenspace h μ from rfl, ← h_comm.eq]
-  exact trace_comp_eq_mul_of_commute_of_isNilpotent μ h_comm
-    (A.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ)
-
-/-- If `T` commutes with `A`, then on the generalised eigenspace of `A` for `μ` the trace of
-`A ^ l * T` is `μ ^ l` times the trace of `T`. -/
-lemma trace_restrictGenEigenspace_pow_mul (h : Commute A T) (μ : K) (l : ℕ) :
-    trace K (A.maxGenEigenspace μ)
-        (restrictGenEigenspace (T := A ^ l * T) ((Commute.self_pow A l).mul_right h) μ) =
-      μ ^ l * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) := by
-  induction l with
-  | zero => simp only [restrictGenEigenspace, pow_zero, one_mul]
-  | succ l ih =>
-    have h_comm : Commute A (A ^ l * T) := (Commute.self_pow A l).mul_right h
-    rw [pow_succ' μ, mul_assoc, ← ih, ← trace_restrictGenEigenspace_mul h_comm]
-    simp only [restrictGenEigenspace, pow_succ', mul_assoc]
+      μ * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) :=
+  End.trace_restrict_mul_maxGenEigenspace h μ
 
 /-- Let `T` commute with `A` and let the finite set `S` contain all eigenvalues of `A`. Then the
 trace of `A ^ l * T` is the sum over `μ ∈ S` of `μ ^ l` times the trace of `T` on the generalised
@@ -82,23 +65,11 @@ lemma trace_pow_mul_eq_sum [IsAlgClosed K] (h : Commute A T) {S : Finset K}
     (hS : ∀ μ : K, μ ∉ S → A.maxGenEigenspace μ = ⊥) (l : ℕ) :
     trace K B (A ^ l * T) =
       ∑ μ ∈ S, μ ^ l * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) := by
-  classical
-  have h_subset : {μ : K | A.maxGenEigenspace μ ≠ ⊥} ⊆ (S : Set K) :=
-    fun μ hμ ↦ by_contra fun hμS ↦ hμ (hS μ hμS)
-  have h_finite : {μ : K | A.maxGenEigenspace μ ≠ ⊥}.Finite := S.finite_toSet.subset h_subset
-  have h_internal := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    A.independent_maxGenEigenspace A.iSup_maxGenEigenspace_eq_top
-  have h_comm : Commute A (A ^ l * T) := (Commute.self_pow A l).mul_right h
-  calc _ = ∑ μ ∈ h_finite.toFinset,
-          trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h_comm μ) :=
-      trace_eq_sum_trace_restrict' h_internal h_finite (End.mapsTo_maxGenEigenspace_of_comm h_comm)
-    _ = ∑ μ ∈ S, trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h_comm μ) := by
-      refine Finset.sum_subset (h_finite.toFinset_subset.2 h_subset) fun μ _ hμ ↦ ?_
-      have : Subsingleton (A.maxGenEigenspace μ) :=
-        Submodule.subsingleton_iff_eq_bot.2 (by simpa using hμ)
-      rw [Subsingleton.eq_zero (restrictGenEigenspace h_comm μ), map_zero]
-    _ = ∑ μ ∈ S, μ ^ l * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) :=
-      Finset.sum_congr rfl fun μ _ ↦ trace_restrictGenEigenspace_pow_mul h μ l
+  have h_cover (μ : K) (hμ : A.HasEigenvalue μ) : μ ∈ S := by
+    by_contra hμS
+    apply hμ
+    exact bot_unique (End.eigenspace_le_maxGenEigenspace.trans (hS μ hμS).le)
+  exact End.trace_pow_mul_eq_sum h S h_cover l
 
 /-- The sequences `l ↦ μ ^ l`, `μ : K`, are linearly independent: two combinations of them that
 agree for all `l` have the same coefficients. -/

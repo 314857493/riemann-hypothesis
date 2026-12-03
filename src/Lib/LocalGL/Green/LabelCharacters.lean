@@ -331,11 +331,10 @@ attribute [local instance low] Fintype.ofFinite
 variable {n ι : Type _} [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι] {k : Type _}
   [Field k] [Finite k]
 
-/-- For a Green label `p`, the label idempotent equals the primitive central idempotent of an
-irreducible representation with Green character `Ξ_p`. -/
+/-- For a Green label `p`, the label idempotent equals the primitive central idempotent of a
+representation with Green character `Ξ_p`. -/
 private lemma labelIdem_eq_primitiveCentralIdempotent
-    [Invertible (Nat.card (GL n k) : ℂ)] (p : Polynomial k) (hp : IsLabel (Fintype.card n) p)
-    (V : FDRep ℂ (GL n k)) [Representation.IsIrreducible V.ρ]
+    (p : Polynomial k) (hp : IsLabel (Fintype.card n) p) (V : FDRep ℂ (GL n k))
     (hV : V.character = (labelChar (faithfulChar k) p).evalGL) :
     labelIdem n p = TauCeti.Representation.primitiveCentralIdempotent V.ρ := by
   classical

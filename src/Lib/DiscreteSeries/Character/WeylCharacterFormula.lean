@@ -219,7 +219,7 @@ lemma torusEval_rootProd_ne_zero {x : n → Circle} (hx : Injective x) :
     torusEval x (l.rootProd r) ≠ 0 := by
   -- The value is a product of differences `x a - x b` with `l b < l a`, so `a ≠ b`.
   rw [torusEval_rootProd]
-  exact prod_ne_zero_iff.2 fun a _ ↦ prod_ne_zero_iff.2 fun b hb ↦
+  exact prod_ne_zero_iff.2 fun a _ ↦ prod_ne_zero_iff.2 fun b _ ↦
     sub_ne_zero.2 (Circle.coe_injective.ne (hx.ne (by grind)))
 
 /-- The coefficient of `x ^ γ` in the alternant of `ν` is the sum of the signs of the permutations

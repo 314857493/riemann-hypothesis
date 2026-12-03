@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.Units
@@ -306,7 +307,7 @@ theorem index_comap_vectorFixer [S.IsAdmissible] {i : Fin 2} (w : S.chosenPlaces
   have h_surj : Function.Surjective fun s : S.ResidueGL ↦ S.idOrInvAdjoint ε (s i w) :=
     fun g ↦ ⟨mulSingle i (mulSingle w ((S.idOrInvAdjoint ε).symm g)), by simp⟩
   rw [index_comap_of_surjective _ IsAdmissible.reduction_surjective, vectorFixer,
-    index_comap_of_surjective _ h_surj, index_stabilizer_GL_vector h_ne,
+    index_comap_of_surjective _ h_surj, TauCeti.index_stabilizer_vector_eq_card_pow_sub_one h_ne,
     card_resField_eq_levelPrime]
 
 include S in

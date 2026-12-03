@@ -318,7 +318,7 @@ lemma KummerChart.dualDefect_le_of_few_low_weights [TopologicalSpace Γ] (k : Ku
   have V_le : V ≤ T := fun (x : crysCocycles L.ρ) hx ↦
     show (x : Γ → L) ∈ cupOrthogonal (InClass ⊤ ⊥ U) L by
       simpa using k.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_top le_rfl hL 0 x
-        fun Y hY P c ↦ V_cup _ P c hU x hx
+        fun Y _ P c ↦ V_cup _ P c hU x hx
   calc length ℤ_[p] (crysCocycles L.ρ ⧸ T) = relLength ⊤ T := by
         rw [relLength_eq_length_map_mkQ, Submodule.map_top, Submodule.range_mkQ, length_top]
     _ ≤ relLength ⊤ V := relLength_mono le_rfl V_le
@@ -494,7 +494,7 @@ lemma TameChart.differentBound_le_one (d : TameChart Γ) : d.differentBound ≤ 
 
 /-- If `b + n < q`, then `q` divides no nonzero integer within distance `n` of `0`, `b` or `-b`. -/
 lemma noMultipleNear_of_add_lt {q n b : ℕ} (h_lt : b + n < q) : NoMultipleNear q n b :=
-  fun _ hy_ne hy_near h_dvd ↦ hy_ne (Int.eq_zero_of_abs_lt_dvd h_dvd (by grind))
+  fun _ hy_ne _ h_dvd ↦ hy_ne (Int.eq_zero_of_abs_lt_dvd h_dvd (by grind))
 
 /-- For a coefficient ring `O`, a filter `F` on `Γ`, predicates `K : Γ → O[X] → Prop`, a tame chart
 `d` with ramification index `d.e ≤ p ^ r ^ 2`, a root `ζ` in `d.LetterRoot O`, natural numbers `r`,

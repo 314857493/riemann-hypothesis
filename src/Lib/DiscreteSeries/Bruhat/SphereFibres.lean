@@ -133,7 +133,7 @@ theorem exists_isDisintegration_le_sphereDensity :
       lintegral_map hF (by fun_prop), smul_eq_mul]
   refine ⟨l.withDensity fun β _ ↦ mass (2 * β.val.im),
     Kernel.IsSFiniteKernel.withDensity l fun _ _ ↦ ENNReal.ofReal_ne_top,
-    ⟨fun {g} hg _ ↦ ?_, fun f hf ↦ ?_⟩, fun β R ↦ ?_⟩
+    ⟨fun {g} _ _ ↦ ?_, fun f hf ↦ ?_⟩, fun β R ↦ ?_⟩
   · -- the integrands are continuous on the compact unitary group
     let integrand (β : skewAdjoint ℂ) (h : U (1 : Matrix κ κ ℂ)) : NNReal :=
       (sphereDensity (card κ) (2 * β.val.im)⁺).toNNReal * g (point (2 * β.val.im) h)

@@ -175,8 +175,8 @@ lemma exists_integrable_kernel_bound {A : Space E n' s'} {U₁ : Space E n₁ s�
   -- The kernel grows at most like `(height g₁ * height g₂) ^ B`, which the rapid decay of `φ₁` and
   -- `φ₂` absorbs; the character has modulus one. A bounded continuous function is integrable.
   obtain ⟨B, N, C, hK_le⟩ := hK_le
-  obtain ⟨⟨hφ₁_cont, -⟩, hφ₁_decay⟩ := hφ₁
-  obtain ⟨⟨hφ₂_cont, -⟩, hφ₂_decay⟩ := hφ₂
+  obtain ⟨⟨_, -⟩, hφ₁_decay⟩ := hφ₁
+  obtain ⟨⟨_, -⟩, hφ₂_decay⟩ := hφ₂
   obtain ⟨D, hD⟩ : ∃ D : ℝ, ∀ g : G E s₁, ‖φ₁ g‖ * U₁.height g ^ B ≤ D := hφ₁_decay B
   obtain ⟨D', hD'⟩ : ∃ D' : ℝ, ∀ g : G E s₂, ‖φ₂ g‖ * U₂.height g ^ B ≤ D' := hφ₂_decay B
   use N, |C| * |D| * D'

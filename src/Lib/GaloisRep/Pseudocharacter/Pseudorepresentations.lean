@@ -11,6 +11,7 @@ import Mathlib.RingTheory.TotallySplit
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.PadicComparison.Descent.TestCategory
+import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
 # Spanning criteria, limits of traces and pseudorepresentations
@@ -439,12 +440,12 @@ private lemma finite_quotient_pairingKernel (t : k[G] →ₗ[k] k)
   have h_dep (ρ : k[G] →ₐ[k] Matrix n n k) :
       ¬LinearIndependent k fun (i : Fin N) (A : Matrix n n k) ↦ (ρ (s i) * A).trace :=
     Matrix.not_linearIndependent_trace_mul_of_card_lt _ (by simp [N])
-  refine det_eval_eq_zero_iff_not_linearIndependent.mp (fun b ↦ ?_) h_indep
+  refine TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mp (fun b ↦ ?_) h_indep
   -- the minor `det (t (s i * b j))` is `t` at a polynomial that vanishes on traces
   have h_det_zero : eval t (of fun i j ↦ X (s i * b j) : Matrix (Fin N) (Fin N) _)ᵀ.det = 0 := by
     refine h_alg _ fun ρ ↦ ?_
-    simpa [det_apply, Function.flip_def] using det_eval_eq_zero_iff_not_linearIndependent.mpr
-      (h_dep ρ) (ρ ∘ b)
+    simpa [det_apply, Function.flip_def] using
+      TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr (h_dep ρ) (ρ ∘ b)
   simpa [det_apply, Function.flip_def] using h_det_zero
 
 /-- A weak form of the Procesi–Taylor theorem: over an algebraically closed field `k` of

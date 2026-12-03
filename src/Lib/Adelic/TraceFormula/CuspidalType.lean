@@ -216,7 +216,7 @@ lemma sum_coeff_tupleIdem_radicalHom {k : ι → Type} [∀ i : ι, Field (k i)]
         (labelIdem n (c i)).coeff (s i * Pi.mulSingle (M := fun i : ι ↦ GL n (k i)) x u i) := by
       simp [tupleIdem]
     rw [h_prod, Fintype.prod_eq_mul_prod_compl x, Pi.mulSingle_eq_same]
-    exact congrArg _ (prod_congr rfl fun i hi ↦ by
+    exact congrArg _ (prod_congr rfl fun i _ ↦ by
       simp_all [Pi.mulSingle_eq_of_ne])
   simp only [h_coeff]
   rw [← finsum_mul, sum_coeff_labelIdem_radicalHom hc hc_irr hT_empty hT_univ, zero_mul]
