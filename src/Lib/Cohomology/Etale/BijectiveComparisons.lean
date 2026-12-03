@@ -691,7 +691,7 @@ variable {C C' C'' : Type 1} [Category C] [Category C'] [Category C'']
 
 /-- For a comparison (φ,β) from F to F' and α: N' → N∘φ, the property that Ext^n(N,F) →
 Ext^n(N',F') is bijective for every n. -/
-def Comparison.IsBijective {N : AbFunctor C} {N' : AbFunctor C'} (α : N' ⟶ c.functor ⋙ N) : Prop :=
+def Comparison.IsBijective (α : N' ⟶ c.functor ⋙ N) : Prop :=
   ∀ n : ℕ, Bijective (c.pull (N := N) (N' := N') α n)
 
 /-- A map α: N → G of functors from C to abelian groups is an equivalence for F if and only if
