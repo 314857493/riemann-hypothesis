@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
-import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
+import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
 public import Lib.Speed
@@ -200,13 +200,7 @@ lemma _root_.MeasureTheory.Integrable.tendsto_integral_norm_mul_left_sub
     [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
     {f : G → V} (hf : Integrable f μ) :
     Filter.Tendsto (fun u : G ↦ ∫ x : G, ‖f (u⁻¹ * x) - f x‖ ∂μ) (𝓝 1) (𝓝 0) := by
-  have : SMulInvariantMeasure G G μ := Measure.IsMulLeftInvariant.smulInvariantMeasure
-  let T (u : G) : Lp V 1 μ := DomMulAct.mk u⁻¹ • hf.toL1
-  have h_cont : Continuous T :=
-    (DomMulAct.continuous_mk.comp continuous_inv).smul continuous_const
-  have h_norm (u : G) : ‖T u - T 1‖ = ∫ x : G, ‖f (u⁻¹ * x) - f (1⁻¹ * x)‖ ∂μ :=
-    L1.norm_of_fun_eq_integral_norm ((hf.comp_mul_left u⁻¹).sub (hf.comp_mul_left 1⁻¹))
-  simpa only [h_norm, inv_one, one_mul] using tendsto_iff_norm_sub_tendsto_zero.1 (h_cont.tendsto 1)
+  exact hf.tendsto_integral_norm_comp_inv_mul_sub
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G] {e : G → ℂ}
 
