@@ -4,7 +4,6 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.General.Analysis.FiniteFourier
 public import Lib.General.LinearAlgebra.PartnerAlgebra
-import Lib.Cohomology.Etale.Basic
 import New.Determinant.Exchange.MatchingPartners
 
 /-!
