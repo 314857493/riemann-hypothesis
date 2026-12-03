@@ -400,6 +400,7 @@ def haarU : Measure (U J) :=
 /-- The measure space structure on U(J) whose `volume` is `New.haarU` J. -/
 instance measureSpaceU : MeasureSpace (U J) := ⟨haarU J⟩
 
+/-- The volume `volU j` of the unitary group `U(j)` is positive. -/
 @[simp]
 lemma volU_pos (j : ℕ) : 0 < volU j := by
   unfold volU
@@ -410,6 +411,7 @@ section
 variable {J J' y} [IsHermitianInvolution J']
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
+/-- The Cayley coordinate chart `cayleyChart J` is a measurable map. -/
 @[fun_prop]
 theorem measurable_cayleyChart : Measurable (cayleyChart J) := by
   suffices h : Measurable fun y : Matrix n n ℝ ↦ (cayleyChart J y : Matrix n n ℂ) by
@@ -418,6 +420,7 @@ theorem measurable_cayleyChart : Measurable (cayleyChart J) := by
   fun_prop
 
 omit [IsHermitianInvolution J] in
+/-- The denominator function `cayleyDenom J` of the Cayley chart is continuous. -/
 @[fun_prop]
 theorem continuous_cayleyDenom : Continuous (cayleyDenom J) := by fun_prop [cayleyDenom]
 
