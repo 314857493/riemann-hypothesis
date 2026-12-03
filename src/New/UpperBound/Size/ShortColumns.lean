@@ -514,7 +514,7 @@ lemma iInf_ker_sum_pow_eq_range {G V ι : Type*} [CommGroup G] [AddCommGroup V] 
     have h_scalar (s : Finset ι) : ρ (∏ w ∈ s, (↑r - σ w)) φ = (r : ℂ) ^ #s • φ := by
       induction s using cons_induction with
       | empty => simp
-      | cons w s hw ih =>
+      | cons w s _ ih =>
         have h_factor : ρ (↑r - σ w) φ = (r : ℂ) • φ := by
           simp [(h_mem φ).1 hφ w, Nat.cast_smul_eq_nsmul]
         simp only [prod_cons, map_mul, mul_apply_eq_comp, ih, map_smul, h_factor, card_cons,
@@ -982,7 +982,7 @@ lemma isShort_ramifyingOp (s : Finset D.piNPlaces) {B : ℝ} {φ : D.SourceForm}
     IsShort (4 ^ #s * B) (D.ramifyingOp s φ).val := by
   induction s using cons_induction with
   | empty => simpa [ramifyingOp_empty] using hφ
-  | cons w s hw ih =>
+  | cons w s _ ih =>
     rw [card_cons, pow_succ', mul_assoc]
     simpa [ramifyingOp_cons, coe_centralRep_apply] using
       ih.sub_translate (mem_of_le_of_mem inf_le_left
