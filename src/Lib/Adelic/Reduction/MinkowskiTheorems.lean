@@ -522,7 +522,7 @@ theorem _root_.New.exists_basis_frameLength_le_two_zpow (y : GL n (𝔸 E)) :
           (numInfPlaces E * Fintype.card n) := by
   -- Round the lengths of the basis of `minkowski_second_theorem` up to powers of `2`; this
   -- at most doubles each of them.
-  obtain ⟨v, h_indep, h_mem, -, h_prod⟩ := minkowski_second_theorem y
+  obtain ⟨v, h_indep, h_mem, -, _⟩ := minkowski_second_theorem y
   let e : n ≃ Fin (card n) := equivFin n
   let len (j : n) : ℝ := frameLength y (v (e j))
   have len_pos (j : n) : 0 < len j := frameLength_pos y (h_indep.ne_zero (e j))
@@ -643,7 +643,7 @@ lemma New.Core.exists_eq_zero_of_zpow_mul_mem {E : Type*} [Field E] [CMType E] {
     finite_setOf_toAdele_mem (isCompact_closedBall_prod_integral.mul hB)
   obtain ⟨N, hN⟩ : ∃ N : ℕ, (N : E) ∉ F / F :=
     ((F_finite.div F_finite).preimage_embedding Nat.castEmbedding).exists_notMem
-  refine ⟨-N, fun e he a ha ↦ by_contra fun ha_ne ↦ ?_⟩
+  refine ⟨-N, fun e _ a ha ↦ by_contra fun ha_ne ↦ ?_⟩
   have h_multiple (k : ℕ) (hk : k * (2 : ℝ) ^ e ≤ 1) : k * a ∈ F := by
     have h_box : k * (twoAtInfinity E ^ e).val ∈ box := by
       simpa [box, twoAtInfinity, ← map_zpow, Pi.mul_def] using hk
