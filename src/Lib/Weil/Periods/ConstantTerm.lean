@@ -12,6 +12,7 @@ import Lib.General.LinearAlgebra.BlockEmbeddings
 import Lib.General.Measure.IntegralOperators
 import Lib.Weil.DualPair.MixedModel
 import Lib.Weil.MixedModel.ThetaInvariance
+public import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # Constant terms of Weil functions along maps of positive degree
@@ -34,8 +35,8 @@ properties.
 * `New.Grading.constTerm_mul_of_mem_ratBessel`, `New.Grading.constTerm_mul_of_mem_unipotent` (both
   cases together: `New.Grading.constTerm_mul`), `New.Grading.constTerm_congr_rat`,
   `New.Grading.constTerm_eq_homBicharacter_mul`: its transformation laws.
-* `New.Grading.hasSum_constTerm_out`, `New.Grading.exists_tsum_enorm_constTerm_le` (both together:
-  `New.Grading.hasSum_constTerm`): Fourier expansion of `f 0` in constant terms, with a bound.
+* `New.Grading.hasSum_constTerm_out`, `New.Grading.exists_tsum_enorm_constTerm_le`: Fourier
+  expansion of `f 0` in constant terms, with a bound.
 * `New.Grading.unfoldStep`: the unfolded function `𝒲'`. The laws of the constant term and the
   following properties are proved for `s' = s - 1`. `New.Grading.continuous_unfoldStep`: it is
   continuous if `W` is equivariant. `New.Grading.unfoldStep_rat_mul`: it is left invariant under the
@@ -139,11 +140,15 @@ lemma det_inclX {g : G E (1 : n₀ → ℤˣ)} {N : E} {s : ℕ} {U : Space E n 
   rw [Subtype.ext_iff, ← det_ratCoordMatrix (U := U), Y.ratCoordMatrix_inclX]
   simp
 
+section PositiveWeightFrame
+
+variable (D : U.Splitting V₀ {i // 0 < wt i}) (hD : D.k = inclMatrix E val)
+include hD
+
 /-- Let the frame `k` of the splitting `D` be the basis vectors of positive weight. A matrix `B`
 whose rows of non-positive weight vanish is a combination of this frame: in standard coordinates,
 `x⁻¹ B` is `D.kAdelic = x⁻¹ k` times the rows of `B` of positive weight. -/
-lemma kAdelic_mul_submatrix (D : U.Splitting V₀ {i // 0 < wt i})
-    (hD : D.k = inclMatrix E val) (B : Matrix n m (𝔸 E)) (h : HasDegreeGe wt 0 1 B) :
+lemma kAdelic_mul_submatrix (B : Matrix n m (𝔸 E)) (h : HasDegreeGe wt 0 1 B) :
     D.kAdelic * B.submatrix val id = U.x⁻¹.val * B := by
   -- `B` is the inclusion of the indices of positive weight times its rows there.
   have hB : B = inclMatrix _ (val : {i // 0 < wt i} → n) * B.submatrix val id :=
@@ -155,8 +160,7 @@ lemma kAdelic_mul_submatrix (D : U.Splitting V₀ {i // 0 < wt i})
 /-- Let the frame `k` of `D` be the basis vectors of positive weight. A vector `y` supported in
 positive weights is a combination of this frame: `x⁻¹ y` is `D.kAdelic` times the entries of `y` of
 positive weight. -/
-lemma kAdelic_mulVec (D : U.Splitting V₀ {i // 0 < wt i}) (hD : D.k = inclMatrix E val)
-    {y : n → 𝔸 E} (h : ∀ i : n, ¬0 < wt i → y i = 0) :
+lemma kAdelic_mulVec {y : n → 𝔸 E} (h : ∀ i : n, ¬0 < wt i → y i = 0) :
     D.kAdelic *ᵥ y ∘ val = ↑U.x⁻¹ *ᵥ y := by
   -- The case of `kAdelic_mul_submatrix` for the matrix with the single column `y`.
   funext i
@@ -165,8 +169,7 @@ lemma kAdelic_mulVec (D : U.Splitting V₀ {i // 0 < wt i}) (hD : D.k = inclMatr
 
 /-- Let the frame `k` of `D` be the basis vectors of positive weight. If `g`, in rational
 coordinates, maps their span to itself, then it acts on `k` by its block of positive weights. -/
-lemma actsOnFrame_submatrix_ratCoordMatrix (D : U.Splitting V₀ {i // 0 < wt i})
-    (hD : D.k = inclMatrix E val)
+lemma actsOnFrame_submatrix_ratCoordMatrix
     (h : ∀ i l : n, wt i < 1 → 0 < wt l → U.ratCoordMatrix g i l = 0) :
     D.ActsOnFrame g (submatrix (U.ratCoordMatrix g) val val) := by
   -- The columns of positive weight of `U.ratCoordMatrix g` vanish in the rows of weight `≤ 0`.
@@ -175,6 +178,35 @@ lemma actsOnFrame_submatrix_ratCoordMatrix (D : U.Splitting V₀ {i // 0 < wt i}
   change g.adeleMatrix * D.kAdelic = D.kAdelic * cols.submatrix val id
   refine Eq.trans ?_ (kAdelic_mul_submatrix D hD cols h_cols).symm
   simp [cols, ← mul_inclMatrix, ratCoordMatrix_eq, Matrix.mul_assoc, kAdelic, hD, map_inclMatrix]
+
+end PositiveWeightFrame
+
+/-- For weights `wt : n → ℤ`, let `A` agree with `C` in the columns `l` of positive weight
+`wt l > 0`, and let `C` agree with the identity at the entries `(i, l)` with
+`wt i ≤ min 0 (wt l)`. Then the entries `(i, l)` of `A` with `wt i ≤ 0 < wt l` vanish, and the
+block of `A` in positive weights has determinant `det C`. -/
+private lemma det_submatrix_of_hasDegreeGe {R : Type*} [CommRing R] {A C : Matrix n n R}
+    (hC : HasDegreeGe 0 wt 0 (A - C)) (h_uni : HasDegreeGe wt (0 ⊓ wt) 1 (C - 1)) :
+    (∀ i l : n, wt i < 1 → 0 < wt l → A i l = 0) ∧
+      (A.submatrix (val : {i // 0 < wt i} → n) val).det = C.det := by
+  have h_col (i l : n) (hl : 0 < wt l) : A i l = C i l :=
+    sub_eq_zero.1 (hC i l (by simpa))
+  have h_one (i l : n) (hi : wt i ≤ 0) (hil : wt i ≤ wt l) : C i l = (1 : Matrix n n R) i l :=
+    sub_eq_zero.1 (h_uni i l (Int.lt_add_one_of_le (le_inf hi hil)))
+  have h_zero (i l : n) (hi : wt i < 1) (hl : 0 < wt l) : C i l = 0 := by
+    rw [h_one i l (by omega) (by omega), one_apply_ne (ne_of_apply_ne wt (by omega))]
+  -- `C` is block triangular, with a unitriangular block in weights `≤ 0`.
+  have h_low : (C.toSquareBlockProp fun i ↦ ¬0 < wt i).det = 1 :=
+    det_eq_one_of_unitriangular (lev := fun i ↦ -wt i.val) fun a b hab ↦ by
+      simp [toSquareBlockProp_def, h_one a b (not_lt.1 a.property) (neg_le_neg_iff.1 hab),
+        Matrix.one_apply, Subtype.ext_iff]
+  refine ⟨fun i l hi hl ↦ (h_col i l hl).trans (h_zero i l hi hl), ?_⟩
+  calc (A.submatrix (val : {i // 0 < wt i} → n) val).det
+      = (C.toSquareBlockProp fun i ↦ 0 < wt i).det :=
+        congrArg det (Matrix.ext fun i l ↦ h_col i l l.property)
+    _ = C.det := by
+        rw [twoBlockTriangular_det C (0 < wt ·) fun i hi l ↦ h_zero i l (by omega), h_low,
+          mul_one]
 
 /-- Let `D` be a Witt splitting of `U` over `V₀` whose frame `k` is the basis vectors of positive
 weight. Its zero term `D.zeroTerm : 𝒮(U) → 𝒮(V₀)` sends `f` to `y ↦` the mean of the theta function
@@ -194,31 +226,14 @@ lemma zeroTerm_omega_of_inclMatrix [WeilData E] (D : U.Splitting V₀ {i // 0 < 
   -- Apply `D.zeroTerm_omega`: `g` acts on the isotropic frame by the block `M` of positive weights
   -- of `U.ratCoordMatrix g`, of determinant `u`, and on `V₀` by `g₀` modulo the frame.
   let M : Matrix {i // 0 < wt i} {i // 0 < wt i} (𝔸 E) := (U.ratCoordMatrix g).submatrix val val
-  have h_col (i l : n) (hl : 0 < wt l) : U.ratCoordMatrix g i l = C i l :=
-    sub_eq_zero.1 (hC i l (by simpa))
-  have h_one (i l : n) (hi : wt i ≤ 0) (hil : wt i ≤ wt l) : C i l = (1 : Matrix n n (𝔸 E)) i l :=
-    sub_eq_zero.1 (h_uni i l (Int.lt_add_one_of_le (le_inf hi hil)))
-  have h_zero (i l : n) (hi : wt i < 1) (hl : 0 < wt l) : C i l = 0 := by
-    rw [h_one i l (by omega) (by omega), one_apply_ne (ne_of_apply_ne wt (by omega))]
-  -- `C` is block triangular, with a unitriangular block in weights `≤ 0`.
-  have h_low : (C.toSquareBlockProp fun i ↦ ¬0 < wt i).det = 1 :=
-    det_eq_one_of_unitriangular (lev := fun i ↦ -wt i.val) fun a b hab ↦ by
-      simp [toSquareBlockProp_def, h_one a b (not_lt.1 a.property) (neg_le_neg_iff.1 hab),
-        Matrix.one_apply, Subtype.ext_iff]
-  have h_det : M.det = u.val :=
-    calc
-      _ = (C.toSquareBlockProp fun i ↦ 0 < wt i).det :=
-        congrArg det (Matrix.ext fun i l ↦ h_col i l l.property)
-      _ = C.det := by
-        rw [twoBlockTriangular_det C (0 < wt ·) fun i hi l ↦ h_zero i l (by omega), h_low, mul_one]
-      _ = u.val := hu
+  obtain ⟨h_tri, h_det⟩ := det_submatrix_of_hasDegreeGe hC h_uni
   -- The defect `Δ` has nonzero rows only in positive weight, so `U.x⁻¹ * Δ` is `D.kAdelic` times a
   -- matrix and has no `V₀`-coordinate.
   have h_mid : D.iCoord * (g.adeleMatrix * D.iAdelic) = g₀.adeleMatrix := by
     let Δ : Matrix n n₀ (𝔸 E) :=
       U.ratCoordMatrix g * D.i.map toAdele - D.i.map toAdele * V₀.ratCoordMatrix g₀
     have hΔ : D.iCoord * (U.x⁻¹.val * Δ) = 0 := by
-      obtain ⟨-, h_iCoord_k, -⟩ := D.coord_mul_frame_mul.1 (Δ.submatrix val id)
+      obtain ⟨-, _, -⟩ := D.coord_mul_frame_mul.1 (Δ.submatrix val id)
       rwa [← kAdelic_mul_submatrix D hD Δ h_rows]
     obtain ⟨-, h_iCoord, -⟩ := D.coord_mul_frame_mul.2.1 g₀.adeleMatrix
     -- Back in standard coordinates the defect is `g.adeleMatrix * D.iAdelic - D.iAdelic *
@@ -226,10 +241,8 @@ lemma zeroTerm_omega_of_inclMatrix [WeilData E] (D : U.Splitting V₀ {i // 0 < 
     rw [← h_iCoord, ← sub_eq_zero]
     simpa [Δ, Space.ratMap, Matrix.mul_sub, Matrix.sub_mul, iAdelic, Matrix.mul_assoc,
       ratCoordMatrix_eq] using congrArg (· * V₀.x.val) hΔ
-  have h_acts : D.ActsOnFrame g M :=
-    actsOnFrame_submatrix_ratCoordMatrix D hD fun i l hi hl ↦
-      (h_col i l hl).trans (h_zero i l hi hl)
-  simpa using D.zeroTerm_omega g₀ h_mid h_acts (Unitary.toUnits u) h_det f
+  have h_acts : D.ActsOnFrame g M := actsOnFrame_submatrix_ratCoordMatrix D hD h_tri
+  simpa using D.zeroTerm_omega g₀ h_mid h_acts (Unitary.toUnits u) (h_det.trans hu) f
 
 end New.Seesaw
 
@@ -253,11 +266,6 @@ variable {E ι ι' X X' : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq �
   {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {V : Space E ι ε} {V' : Space E ι' ε'} (Y : Grading V N X s)
   (Y' : Grading V' N X' s') (d : ι' → ℤ) [WeilData E]
   (α : (n : Type) → [Fintype n] → AutChar E) (f : 𝒮 (V.hom V'))
-
-omit [WeilData E] in
-lemma Space.ratCoordMatrix_mem_ratMatrices {γ : G E ε} (hγ : γ ∈ V.Γ) :
-    V.ratCoordMatrix γ ∈ ratMatrices E ι ι :=
-  mem_ratMatrices.2 (mem_Gamma_iff_ratCoordMatrix.1 hγ)
 
 omit [WeilData E] in
 /-- If `γ` and `δ` are rational points of U(V) and U(V′) and `w` is a rational map `V → V'`, then
@@ -299,16 +307,6 @@ def unfoldStep (W : Y.besselGroup → ℂ) (h : G E ε') : ℂ :=
 
 variable {d α f Y} {W : Y.besselGroup → ℂ} {Y' : Grading V' N X' (s - 1)}
 
-/-- The classes of rational maps `V → V'` modulo maps of degree `≥ 0` are countable. -/
-instance : Countable (ratMatrices E ι' ι ⧸ Y.nonnegMaps d) := Quotient.countable
-
-omit [WeilData E] in
-/-- Row `i` of a graded Gram matrix vanishes outside the column of the dual index
-`Y.stringReversal i`. -/
-lemma gradedGram_apply_eq_zero (Y : Grading V N X s) (M : E) {i k : ι}
-    (hik : Y.stringReversal i ≠ k) : gradedGram Y.indexEquiv M i k = 0 := by
-  simpa [hik] using Y.map_gradedGram_mul_apply (M := M) (RingHom.id E) 1 i k
-
 omit [WeilData E] in
 /-- For weights `d` odd under the string reversal of `Y'`, the Gram matrix of `Hom (V, V')` pairs
 only coordinates of opposite degrees. -/
@@ -336,10 +334,9 @@ lemma exists_splitting_k_eq_inclMatrix (hd : ∀ b : ι', d (Y'.stringReversal b
   -- The coordinates of positive degree span an isotropic subspace.
   let pos : {r // 0 < Y.mapDegree d r} ↪ ι' × ι := .subtype _
   have h_isotropic : (inclMatrix E pos)ᴴ * (V.hom V').J * inclMatrix E pos = 0 := by
+    rw [conjTranspose_inclMatrix_mul_mul_inclMatrix]
     ext a b
-    have h_pair : (V.hom V').J a.val b.val = 0 :=
-      Y.hom_J_eq_zero_of_mapDegree_ne_neg hd a.1 b.1 (a.2.trans' (neg_lt_zero.2 b.2)).ne'
-    simp [pos, Matrix.mul_apply, inclMatrix, Matrix.one_apply, h_pair]
+    exact Y.hom_J_eq_zero_of_mapDegree_ne_neg hd a.1 b.1 (a.2.trans' (neg_lt_zero.2 b.2)).ne'
   exact (V.hom V').exists_splitting ⟨_, inclMatrix_transpose_mul_self pos⟩ h_isotropic
 
 section Splitting
@@ -618,7 +615,7 @@ lemma tsum_constTerm_agreesWithStringMap (hd : ∀ b : ι', d (Y'.stringReversal
   set y : Matrix ι ι' (𝔸 E) :=
     of fun a b ↦ if 0 ⊔ Y'.gradeOf b < Y.gradeOf a then v a b else 0 with hy
   -- By `hd` and `hd_le` the adjoint of `y` has positive degree.
-  have y_deg : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y) := fun b a hba ↦ by
+  have y_deg : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y) := fun b a _ ↦ by
     -- The adjoint moves an entry of `y` to opposite grades on both sides.
     have h_drop : ¬0 ⊔ Y'.gradeOf (Y'.stringReversal b) < Y.gradeOf (Y.stringReversal a) := by
       have h_le : d (Y'.stringReversal b) ≤ Y'.gradeOf (Y'.stringReversal b) ⊔ 0 := hd_le _
@@ -717,7 +714,7 @@ lemma hasDegreeGe_ratCoordMatrix_onHom_sub_one {γ : G E ε} {δ : G E ε'} (hγ
     (hδ : HasDegreeGe d d 1 (V'.ratCoordMatrix δ - 1)) :
     HasDegreeGe (Y.mapDegree d) (Y.mapDegree d) 1
       ((V.hom V').ratCoordMatrix (G.onHom (γ, δ)) - 1) := by
-  intro i l hil
+  intro i l _
   have hδ' (h : d i.1 ≤ d l.1) := sub_eq_zero.1 (hδ i.1 l.1 (Int.lt_add_one_of_le h))
   have hγ' (h : Y.gradeOf l.2 ≤ Y.gradeOf i.2) :=
     sub_eq_zero.1 (Y.mem_unipotent.1 (inv_mem hγ) l.2 i.2 (Int.lt_add_one_of_le h))
@@ -803,7 +800,7 @@ lemma IsEquivariant.unipotent_mul_constTerm (hd : ∀ b : ι', d (Y'.stringRever
     rw [hW.unipotent_mul u hu_deg, homBicharacter_eq, ← Matrix.mul_assoc,
       Y.formAdjoint_stringMap_mul_stringMap_eq_shift, unipotentChar]
   -- In the constant term, `u` replaces `w` by `w u`, and we return to `w` at the cost of a phase.
-  have hu : u.val ∈ Y.unipotent := Y.mem_unipotent.2 fun a b hab ↦ hu_deg a b (by omega)
+  have hu : u.val ∈ Y.unipotent := Y.mem_unipotent.2 fun a b _ ↦ hu_deg a b (by omega)
   set f' : 𝒮 (V.hom V') := twistedPairWeil α (r.val, h) f
   have h_move : Y.constTerm d (twistedPairWeil α (u.val * r.val, h) f) w =
       Y.constTerm d f' (w * V.ratCoordMatrix u) := by
@@ -890,7 +887,7 @@ lemma isEquivariant_unfoldStep (hW : Y.IsEquivariant W) (hc : Y'.genericConst = 
       Y.constTermAtStringMap Y' α f g (u * h') = Y'.unipotentChar u * Y.constTermAtStringMap Y' α f
         g h' := by
     rw [constTermAtStringMap, constTerm_eq_homBicharacter_mul hd _ _ T_deg, ← one_mul g,
-      constTerm_mul_of_mem_unipotent hd (δ := u) (one_mem _) fun a b hab ↦ u_deg a b (by omega)]
+      constTerm_mul_of_mem_unipotent hd (δ := u) (one_mem _) fun a b _ ↦ u_deg a b (by omega)]
     -- The phase is `Y'.unipotentChar u`, since `T T† = Y'.shift` for equal constants.
     simp [unipotentChar, homBicharacter_eq, ← Y.stringMap_mul_formAdjoint_stringMap_eq_shift hc,
       ← Matrix.mul_assoc, ← map_mul, trace_mul_comm _ (Y.stringMap Y'), field]

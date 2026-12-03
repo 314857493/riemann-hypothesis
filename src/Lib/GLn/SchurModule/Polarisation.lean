@@ -1,15 +1,16 @@
 module
 
+public import Mathlib.RepresentationTheory.Irreducible
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.HaarAverage
+import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.GLn.SchurModule.SchurOrthogonality
 public import Lib.GLn.SchurModule.GramMatrix
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
-import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.GLn.SchurModule.WeylKernel
-import Lib.Shimura.ComplexTheta.AppellHumbertData
 
 /-!
 # Irreducibility under U(n)^Φ, polarisation and averaging of determinant polynomials
@@ -19,6 +20,7 @@ module `New.nablaFamily` of semi-invariant polynomials.
 
 ## Main definitions and results
 
+* `New.conjWeylRep_isIrreducible`: the determinant-twisted Weyl representation is irreducible.
 * `New.span_conjWeylRep_eq_top`, `New.mem_span_rowSubst_unitary`: irreducibility under U(n)^Φ, for
   coordinate vectors and for semi-invariant polynomials.
 * `New.exists_pairedDetProd_eq_sum_unitary`: for `card p < card n`, a product of determinants
@@ -120,23 +122,47 @@ lemma rowSubst_pairedDetProd_X (z : Φ → Matrix n n ℂ) (η : (τ : Φ) → �
 
 variable [DecidableEq n]
 
-/-- The representation `New.conjWeylRep κ e` of the product over `Φ` of copies of U(n) (`USign 1`),
-acting on complex coordinate vectors `WeylIndex n κ → ℂ` (`WeylIndex n κ` indexes a basis of the
-Weyl module below, whose dimension is `card (WeylIndex n κ)`) by the matrices `New.conjWeylMatrix`,
-is irreducible: the translates of any non-zero vector `v` span the whole space. This is the Weyl
-module with `κ τ h` columns of height `h` at `τ`, twisted by the powers `e` of the determinants. -/
-lemma span_conjWeylRep_eq_top [DecidableEq Φ] (e : Φ → ℤ) {v : WeylIndex n κ → ℂ} (hv : v ≠ 0) :
-    span ℂ (Set.range fun x : Φ → USign (1 : n → ℤˣ) ↦ conjWeylRep κ e x v) = ⊤ := by
-  -- If `w` is outside the span, some linear form `f` kills all translates of `v` and has `f w ≠ 0`.
+section
+
+variable [DecidableEq Φ]
+
+/-- On the product over `Φ` of copies of U(n), the conjugate Weyl representation with
+`κ τ h` columns of height `h` at `τ` and determinant powers `e τ` is irreducible. -/
+lemma conjWeylRep_isIrreducible (e : Φ → ℤ) :
+    Representation.IsIrreducible (conjWeylRep (s := (1 : n → ℤˣ)) κ e) := by
+  refine IsSimpleOrder.of_forall_eq_top fun S hS ↦ ?_
+  obtain ⟨v, hvS, hv⟩ := S.toSubmodule.ne_bot_iff.mp
+    (fun h ↦ hS (Subrepresentation.toSubmodule_injective h))
+  apply Subrepresentation.toSubmodule_injective
+  change S.toSubmodule = ⊤
+  -- If `w` is outside `S`, a linear form `f` kills `S` and has `f w ≠ 0`.
   -- By Schur orthogonality `(dim ρ)⁻¹ ⟨v, v⟩ f w` is the integral of `f (ρ(x) v) ⟨v, ρ(x⁻¹) w⟩`.
   refine eq_top_iff'.2 fun w ↦ by_contra fun hw ↦ ?_
   obtain ⟨f, hf_ne : f w ≠ 0, hf_ker⟩ := exists_le_ker_of_notMem hw
   have h_kill (x : Φ → USign (1 : n → ℤˣ)) : f (conjWeylRep κ e x v) = 0 :=
-    hf_ker (subset_span ⟨x, rfl⟩)
+    hf_ker (S.apply_mem_toSubmodule x hvS)
   have h_norm : gramForm v v ≠ 0 := (weylGramOver_posDef.dotProduct_mulVec_pos hv).ne'
   have h_zero : (card (WeylIndex n κ) : ℂ)⁻¹ * gramForm v v * f w = 0 := by
     simp [-card_pi, ← schur_orthogonality e f v w v, h_kill]
   simp [-card_pi, h_norm, hf_ne] at h_zero
+
+/-- For the Weyl representation of weight `κ` and determinant powers `e` on U(n)^Φ,
+the translates of every nonzero vector `v` span the coordinate space. -/
+lemma span_conjWeylRep_eq_top (e : Φ → ℤ) {v : WeylIndex n κ → ℂ} (hv : v ≠ 0) :
+    span ℂ (Set.range fun x : Φ → USign (1 : n → ℤˣ) ↦ conjWeylRep κ e x v) = ⊤ := by
+  let ρ := conjWeylRep (s := (1 : n → ℤˣ)) κ e
+  let : Representation.IsIrreducible ρ := conjWeylRep_isIrreducible e
+  have h_ne : ρ.cyclicSubrepresentation v ≠ ⊥ := by
+    intro h
+    have h_mem := ρ.mem_cyclicSubrepresentation_self v
+    rw [h] at h_mem
+    exact hv (by simpa using h_mem)
+  change span ℂ (Set.range fun x ↦ ρ x v) = ⊤
+  rw [← ρ.toSubmodule_cyclicSubrepresentation v,
+    (eq_bot_or_eq_top (ρ.cyclicSubrepresentation v)).resolve_left h_ne,
+    Subrepresentation.toSubmodule_top]
+
+end
 
 /-- The module `New.nablaFamily` of Borel semi-invariant polynomials of weight `κ` is irreducible
 under U(n)^Φ: if `f` is a non-zero member (a polynomial in `MatrixPoly (Σ _ : Φ, n) ℂ`, whose
@@ -229,68 +255,11 @@ A tuple `u` of unitary matrices carries a polynomial `q (z)` to `q (uᵀ z)`.
 
 section Averaging
 
-open Matrix MvPolynomial MeasureTheory New.GL New.Rows
+open Matrix MvPolynomial New.GL New.Rows
 
 namespace New
 
 variable {Φ n : Type} [Fintype Φ] [Fintype n] [DecidableEq n]
-
-/-- The mean over U(n)^Φ (here `Φ → USign 1`), with a continuous weight `w`, of the translates
-`q (uᵀ z)` of a polynomial `q` in square matrices `z τ` is a polynomial: there is one whose value
-under each linear form `M` is the integral of `w u * M (q (uᵀ z))` for the Haar probability measure
-`volume`. -/
-lemma exists_forall_map_eq_integral_translate (q : MvPolynomial (Φ × n × n) ℂ)
-    {w : (Φ → USign (1 : n → ℤˣ)) → ℂ} (hw : Continuous w) :
-    ∃ mean : MvPolynomial (Φ × n × n) ℂ, ∀ M : MvPolynomial (Φ × n × n) ℂ →ₗ[ℂ] ℂ,
-      M mean = ∫ u : Φ → USign (1 : n → ℤˣ), w u *
-        M (aeval (fun ((τ, j, k) : Φ × n × n) ↦ ∑ i : n, (u τ).val.val i j • X (τ, i, k)) q) := by
-  -- The coefficients of `q (uᵀ z)` are the values at `u` of the finitely many coefficients of the
-  -- generic translate `Q`; integrate each of them.
-  let Q : MvPolynomial (Φ × n × n) (MvPolynomial (Φ × n × n) ℂ) :=
-    aeval (fun ((τ, j, k) : Φ × n × n) ↦ ∑ i : n, X (R := ℂ) (τ, i, j) • X (τ, i, k)) q
-  let φ (u : Φ → USign (1 : n → ℤˣ)) : MvPolynomial (Φ × n × n) ℂ →ₐ[ℂ] ℂ :=
-    aeval fun ((τ, i, j) : Φ × n × n) ↦ (u τ).val.val i j
-  have h_expand (u : Φ → USign (1 : n → ℤˣ)) :
-      aeval (fun ((τ, j, k) : Φ × n × n) ↦ ∑ i : n, (u τ).val.val i j • X (R := ℂ) (τ, i, k)) q =
-        ∑ d ∈ Q.support, φ u (Q.coeff d) • monomial d 1 :=
-    calc _ = mapAlgHom (φ u) Q := by simp [Q, φ, comp_aeval_apply, smul_eq_C_mul]
-      _ = ∑ d ∈ Q.support, φ u (Q.coeff d) • monomial d 1 := by
-        conv_lhs => rw [Q.as_sum, map_sum]
-        simp [smul_monomial]
-  refine ⟨∑ d ∈ Q.support, (∫ u, w u * φ u (Q.coeff d)) • monomial d 1, fun M ↦ ?_⟩
-  have h_cont (d : Φ × n × n →₀ ℕ) :
-      Continuous fun u ↦ w u * φ u (Q.coeff d) * M (monomial d 1) := by
-    simp only [φ, aeval_def, eval₂_eq']
-    fun_prop
-  simp only [h_expand, map_sum, map_smul, smul_eq_mul, Finset.mul_sum, ← mul_assoc,
-    ← integral_mul_const]
-  exact (integral_finsetSum Q.support fun d _ ↦
-    (h_cont d).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).symm
-
-/-- A polynomial `f` in square matrices whose value at `xᵀ` is `a * ∏ τ, det (x τ) ^ c τ` for all
-`x` in U(n)^Φ = `Φ → USign 1` is `a * ∏ τ, det (z τ) ^ c τ`, where `det (z τ)` is
-`variableMinor τ id id`. -/
-lemma eq_smul_det_pow_of_unitary (c : Φ → ℕ) {f : MvPolynomial (Φ × n × n) ℂ} {a : ℂ}
-    (hf : ∀ x : Φ → USign (1 : n → ℤˣ),
-      f.eval (fun ((τ, i, j) : Φ × n × n) ↦ (x τ).val.val j i) =
-        a * ∏ τ : Φ, (x τ).val.val.det ^ c τ) :
-    f = a • ∏ τ : Φ, variableMinor τ id id ^ c τ := by
-  -- The unitary group is Zariski dense. The value `evalMatrix x P` of `P` at `x` is the difference
-  -- of the two sides at `xᵀ`.
-  let P : MvPolynomial ((_ : Φ) × n × n) ℂ :=
-    rename (fun ((τ, i, j) : Φ × n × n) ↦ ⟨τ, j, i⟩) (f - a • ∏ τ : Φ, variableMinor τ id id ^ c τ)
-  have h_unitary (g : Φ → Matrix n n ℂ) (hg : ∀ τ : Φ, (g τ)ᴴ * g τ = 1) : evalMatrix g P = 0 := by
-    have h_det (τ : Φ) :
-        (variableMinor τ id id).eval (fun ((σ, i, j) : Φ × n × n) ↦ g σ j i) = (g τ).det := by
-      simp [variableMinor, RingHom.map_det, ← det_transpose (g τ), transpose, Matrix.map]
-    have h_value : f.eval (fun ((σ, i, j) : Φ × n × n) ↦ g σ j i) =
-        a * ∏ τ : Φ, (g τ).det ^ c τ := by
-      simpa using hf fun τ ↦ U.of (by simp) (g τ) (by simp [hg])
-    simp [P, eval_rename, Function.comp_def, h_det, h_value]
-  -- A polynomial that vanishes at all tuples of unitary matrices is zero.
-  refine MvPolynomial.funext fun z ↦ sub_eq_zero.1 ?_
-  simpa [P, eval_rename, Function.comp_def] using
-    zariski_dense_unitary (fun τ : Φ ↦ of fun i j : n ↦ z (τ, j, i)) P h_unitary
 
 /-- Averaging over U(n)^Φ = `Φ → USign 1`. Let `q` be a polynomial in square matrices `z τ`. There
 is a number `a` such that every linear form `M` with `M (q (uᵀ z)) = t * ∏ τ, det (u τ) ^ c τ` for
@@ -302,38 +271,11 @@ lemma exists_forall_eq_mul_map_det_pow (c : Φ → ℕ) (q : MvPolynomial (Φ ×
         M (aeval (fun ((τ, j, k) : Φ × n × n) ↦ ∑ i : n, (u τ).val.val i j • X (τ, i, k)) q) =
           t * ∏ τ : Φ, (u τ).val.val.det ^ c τ) →
       t = a * M (∏ τ : Φ, variableMinor τ id id ^ c τ) := by
-  -- The mean of `χ u⁻¹ • q (uᵀ z)` over the group, with `χ u = ∏ τ, det (u τ) ^ c τ`, has value `t`
-  -- under `M`. Its value at a unitary `xᵀ` is `a * χ x`, so it is `a` times the product of
-  -- determinants.
-  let χ (u : Φ → USign (1 : n → ℤˣ)) : ℂ := ∏ τ : Φ, (u τ).val.val.det ^ c τ
-  have hχ_mul (u v : Φ → USign (1 : n → ℤˣ)) : χ (u * v) = χ u * χ v := by
-    simp [χ, mul_pow, Finset.prod_mul_distrib]
-  have hχ_inv (u : Φ → USign (1 : n → ℤˣ)) : χ u⁻¹ * χ u = 1 := by
-    simpa [χ] using (hχ_mul u⁻¹ u).symm
-  obtain ⟨mean, h_mean⟩ :=
-    exists_forall_map_eq_integral_translate q (w := fun u ↦ χ u⁻¹) (by fun_prop)
-  let value (x : Φ → USign (1 : n → ℤˣ)) : MvPolynomial (Φ × n × n) ℂ →ₐ[ℂ] ℂ :=
-    aeval fun ((τ, i, j) : Φ × n × n) ↦ (x τ).val.val j i
-  let a : ℂ := ∫ u, χ u⁻¹ * value u q
-  -- At the point `xᵀ` with `x` unitary use `uᵀ xᵀ = (x * u)ᵀ` and substitute `x * u` for `u`.
-  have h_point (x u : Φ → USign (1 : n → ℤˣ)) : value x (aeval
-      (fun ((τ, j, k) : Φ × n × n) ↦ ∑ i : n, (u τ).val.val i j • X (τ, i, k)) q) =
-      value (x * u) q := by
-    simp [value, comp_aeval_apply, Matrix.mul_apply, mul_comm]
-  have h_value (x : Φ → USign (1 : n → ℤˣ)) : value x mean = a * χ x :=
-    calc value x mean = ∫ u, χ u⁻¹ * value (x * u) q := by
-          simpa only [AlgHom.toLinearMap_apply, h_point] using h_mean (value x).toLinearMap
-      _ = ∫ u, χ (x * u)⁻¹ * value (x * u) q * χ x := by
-        congr with u
-        simp only [_root_.mul_inv_rev, hχ_mul]
-        linear_combination -(χ u⁻¹ * value (x * u) q) * hχ_inv x
-      _ = a * χ x := by
-        rw [integral_mul_const, integral_mul_left_eq_self fun u ↦ χ u⁻¹ * value u q]
-  refine ⟨a, fun M t hM ↦ ?_⟩
-  calc t = ∫ u, χ u⁻¹ * (t * χ u) := by simp [mul_left_comm _ t, hχ_inv]
-    _ = M mean := by simp only [h_mean, hM, χ]
-    _ = a * M (∏ τ : Φ, variableMinor τ id id ^ c τ) := by
-      simp [eq_smul_det_pow_of_unitary c h_value]
+  obtain ⟨a, ha⟩ := TauCeti.exists_forall_eq_mul_map_det_pow c q
+  refine ⟨a, fun M t hM ↦ ha M t fun u ↦ ?_⟩
+  simpa using hM fun τ ↦
+    U.of (by simp) (u τ : Matrix n n ℂ)
+      (by simp [← Matrix.star_eq_conjTranspose, (Matrix.mem_unitaryGroup_iff').mp (u τ).2])
 
 end New
 
