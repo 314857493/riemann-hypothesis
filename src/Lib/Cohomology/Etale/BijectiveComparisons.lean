@@ -969,12 +969,18 @@ def HasUniversalPoints : Prop :=
   ∀ (A : C) (y : Y.obj A), ∃ (B : C') (x : Y'.obj B) (s : A ⟶ c.functor.obj B),
     c.IsUnivPoint u y x s
 
+namespace HasUniversalPoints
+
+variable (h_points : c.HasUniversalPoints u)
+
+include h_points
+
 /-- If u: Y' → Y∘φ has universal points (`New.Variety.Comparison.HasUniversalPoints`), then for
 every t: E → Y the comparison is bijective in all degrees along the pull-back v: E' → E∘φ of u along
 t, with p': E' → Y'. Indeed, for every point y of E the fibre of v over y is the fibre of u over
 t y, which is represented by a universal point over t y. -/
-lemma HasUniversalPoints.isBijective_of_isPullback (h_points : c.HasUniversalPoints u)
-    (p' : E' ⟶ Y') (t : E ⟶ Y) (h_pb : IsPullback v p' (c.functor.whiskerLeft t) u) :
+lemma isBijective_of_isPullback (p' : E' ⟶ Y') (t : E ⟶ Y)
+    (h_pb : IsPullback v p' (c.functor.whiskerLeft t) u) :
     c.IsBijective (freeAbMap v) := by
   -- The fibre of `u` over `t y` is represented by the universal point `(x, f)`.
   refine isBijective_of_fibers t h_pb fun A y ↦ ?_
@@ -995,23 +1001,21 @@ lemma HasUniversalPoints.isBijective_of_isPullback (h_points : c.HasUniversalPoi
 
 /-- If there are universal points on which the coefficients agree, the comparison along `u` is
 bijective in all degrees. -/
-lemma HasUniversalPoints.isBijective (h_points : c.HasUniversalPoints u) :
-    c.IsBijective (freeAbMap u) :=
+lemma isBijective : c.IsBijective (freeAbMap u) :=
   h_points.isBijective_of_isPullback _ (𝟙 _) .of_id_snd
 
 /-- If the comparison c has universal points for u: Y' → Y∘φ
 (`New.Variety.Comparison.HasUniversalPoints`), then for every subfunctor U of Y the comparison is
 bijective in all degrees along the restricted map u⁻¹(U∘φ) → U∘φ. -/
-lemma HasUniversalPoints.isBijective_subfunctor (h_points : c.HasUniversalPoints u)
-    (U : Subfunctor Y) :
+lemma isBijective_subfunctor (U : Subfunctor Y) :
     c.IsBijective (freeAbMap (Y := toFunctor U) ((U.whisker c.functor).fromPreimage u)) :=
   h_points.isBijective_of_isPullback (Subfunctor.ι _) U.ι
     (isPullback_subfunctor_preimage (U.whisker c.functor) u)
 
 /-- With universal points, a subfunctor `U` of `Y` has the cohomology of `Y` for `F` if and only
 if its preimage `S` in `Y'` has the cohomology of `Y'` for `F'`. -/
-lemma HasUniversalPoints.isCohomEquiv_incl_iff (h_points : c.HasUniversalPoints u)
-    (U : Subfunctor Y) {S : Subfunctor Y'} (hS : S = (U.whisker c.functor).preimage u) :
+lemma isCohomEquiv_incl_iff (U : Subfunctor Y) {S : Subfunctor Y'}
+    (hS : S = (U.whisker c.functor).preimage u) :
     IsCohomEquiv F (freeAb.map U.ι) ↔ IsCohomEquiv F' (freeAb.map S.ι) := by
   subst hS
   -- the comparison is bijective on `Y` and on `U`, and commutes with the two restrictions
@@ -1020,6 +1024,8 @@ lemma HasUniversalPoints.isCohomEquiv_incl_iff (h_points : c.HasUniversalPoints 
     freeAb.hom_ext fun _ _ ↦ rfl
   exact forall_congr' fun n ↦ bijective_iff_of_comm_sq (map_pull_eq_pull_map h_comm n)
     (h_points.isBijective n) (h_points.isBijective_subfunctor U n)
+
+end HasUniversalPoints
 
 /-- For an adjunction `φ ⊣ U`, restriction along `U` followed by the counit identifies the
 cohomology of `Y'` with coefficients `φ ⋙ F` and that of `U ⋙ Y'` with coefficients `F`. -/

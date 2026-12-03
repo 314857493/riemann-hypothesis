@@ -491,11 +491,8 @@ lemma one_le_sublatticeDiscriminant_unimodular (u : Gf E 𝔰.κ) (V : Submodule
     1 ≤ sublatticeDiscriminant u.val.val_inv V := by
   refine one_le_sublatticeDiscriminant u.val.val_inv V fun m hm ↦ ?_
   -- As `u⁻¹` is unitary, the Gram matrix of `m` is that of the integral matrix `u⁻¹ m`.
-  have h_unitary : (u.val.inv)ᴴ * u.val.inv = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 u⁻¹.property
   have h_gram : (u.val.inv * m)ᴴ * (u.val.inv * m) = mᴴ * m := by
-    rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ u.val.inv, h_unitary,
-      Matrix.one_mul]
+    simpa using U.gram_invariant u⁻¹ m m
   rw [← h_gram]
   exact hm.conjTranspose.mul hm
 

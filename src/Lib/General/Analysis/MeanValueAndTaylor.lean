@@ -14,6 +14,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Speed
 import Lib.General.Measure.IdempotentKernel
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
 # Circle means, Taylor series at zero, a power bound, and smooth matrix operations
@@ -77,13 +78,10 @@ unit disc is its value at the centre. -/
 theorem integral_comp_toCircle_eq_apply_zero {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (Metric.closedBall 0 1)) :
     ∫ θ : UnitAddCircle, f θ.toCircle = f 0 := by
-  -- Mathlib's mean value property, with the period of the angle rescaled from `2π` to `1`.
   calc ∫ θ : UnitAddCircle, f θ.toCircle
-      = ∫ t in (0 : ℝ)..1, f (Circle.exp (2 * π * t)) := by
-        simp [← AddCircle.intervalIntegral_preimage 1 0, toCircle, -Circle.coe_exp]
-    _ = circleAverage f 0 1 := by
-        rw [intervalIntegral.integral_comp_mul_left (fun t : ℝ ↦ f (Circle.exp t)) (by positivity)]
-        simp [circleAverage, circleMap]
+      = circleAverage f 0 1 := by
+        simpa only [AddCircle.integral_haarAddCircle, inv_one, one_smul, Complex.ofReal_one,
+          one_mul, add_zero] using AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) f 0 1
     _ = f 0 := (hf.diffContOnCl_ball (by rw [abs_one])).circleAverage
 
 /-- Halving criterion: let `f` be a real function bounded above and `c ≥ 0`. If for every upper

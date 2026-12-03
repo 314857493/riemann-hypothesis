@@ -122,20 +122,19 @@ namespace PlaceData
 attribute [instance] sFinite_topFloorMeasure sFinite_measureH neZero_measureH
 
 /-- The measure `F.topFloorMeasure` of the top floor is carried by G^(ϱ) = `floorGroup 𝔰.ϱ`. -/
-lemma ae_topFloorMeasure_mem_floorGroup (F : PlaceData ι T m) : ∀ᵐ x : T.G ∂F.topFloorMeasure,
-  x ∈ floorGroup 𝔰.ϱ :=
+lemma ae_topFloorMeasure_mem_floorGroup : ∀ᵐ x : T.G ∂F.topFloorMeasure, x ∈ floorGroup 𝔰.ϱ :=
   F.topFloorMeasure_mem_and_map_eq.left
 
 /-- The map `orbitPoint 𝔰.top`, σ ↦ σ⁻¹ f_ϱ with f_ϱ = z the last frame vector, carries
 `F.topFloorMeasure`, the measure of the top floor that is part of the place data `F`, to
 `F.floorQuadricMeasure 𝔰.top`, the measure on the top quadric. -/
-lemma map_orbitPoint_topFloorMeasure (F : PlaceData ι T m) :
+lemma map_orbitPoint_topFloorMeasure :
     F.topFloorMeasure.map (orbitPoint 𝔰.top) = F.floorQuadricMeasure 𝔰.top :=
   F.topFloorMeasure_mem_and_map_eq.right
 
 /-- The measure `F.measureH` is carried by H = `besselH`, the fixer of the hyperbolic pairs and the
 last frame vector. -/
-lemma ae_measureH_mem_besselH (F : PlaceData ι T m) : ∀ᵐ x : T.G ∂F.measureH, x ∈ besselH :=
+lemma ae_measureH_mem_besselH : ∀ᵐ x : T.G ∂F.measureH, x ∈ besselH :=
   F.measureH_mem_and_invariant_and_le_one.left
 
 /-- The measure `F.measureH` is invariant under right translation by H = `besselH`. -/
@@ -393,7 +392,7 @@ lemma inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec (a : Fin 𝔰.ϱ) (t 
 `orbitPoint b`, σ ↦ σ⁻¹ f, carries the measure `F.floorMeasure b` on the isometries fixing the basis
 vectors of floor below b to the measure `F.floorQuadricMeasure b` on the quadric h(v, v) = h(f, f)
 in the span of the other basis vectors. -/
-lemma measurePreserving_orbitPoint {F : PlaceData ι T m} (b : Fin 𝔰.n) :
+lemma measurePreserving_orbitPoint :
     MeasurePreserving (orbitPoint b) (F.floorMeasure b) (F.floorQuadricMeasure b) := by
   refine ⟨by fun_prop, b.lastCases (by simp [floorMeasure, map_orbitPoint_topFloorMeasure]) fun a ↦
                ?_⟩
@@ -520,7 +519,7 @@ lemma quotientMeasureFrom_eq_succ_mconv :
 θ_{l+i} ∗ ⋯ ∗ θ_l equals `weylLaw l` ∗ (θ_{l+i} ∗ ⋯ ∗ θ_{l+1}) ∗ η_l. Here `weylLaw l` is carried by
 the inverses of the elements `floorWeyl l c` that swap the lines of e_l and e*_l, and
 η_l = `heisenbergMeasure l` is the Haar measure of the Heisenberg group attached to e_l. -/
-lemma descConv_floorMeasure_succ {F : PlaceData ι T m} (h : l < 𝔰.ϱ) :
+lemma descConv_floorMeasure_succ (h : l < 𝔰.ϱ) :
     descConv F.floorMeasure l (i + 1) =
       (weylLaw l ∗ₘ descConv F.floorMeasure (l + 1) i) ∗ₘ heisenbergMeasure l := by
   -- `weylLaw l` commutes with the higher floors, which are carried by `G^(l+1)`
@@ -640,7 +639,7 @@ lemma lintegral_floorMeasure_mul_right (hS : floorGroup l ≤ S)
 /-- The convolution `F.partialGroupMeasure l i` of the Heisenberg and floor measures of the `i`
 floors from `l` on is carried by G^(l) = `floorGroup l`, the isometries fixing the basis vectors of
 floor below `l`. -/
-lemma ae_partialGroupMeasure_mem {F : PlaceData ι T m} :
+lemma ae_partialGroupMeasure_mem :
     ∀ᵐ x : T.G ∂F.partialGroupMeasure l i, x ∈ floorGroup l := by
   have h_heisenberg {a : ℕ} : ∀ᵐ x : T.G ∂heisenbergMeasure a, x ∈ floorGroup a :=
     ae_mem_floorUnipotent.mono fun x hx ↦ hx.1
@@ -689,7 +688,7 @@ instance isMulRightInvariant_groupMeasure : F.groupMeasure.IsMulRightInvariant w
 /-- Let η_a = `heisenbergMeasure a` and θ_a = `F.floorMeasure a`. The measure
 `F.partialGroupMeasure 0 j` = (η_{j−1}∗θ_{j−1}) ∗ ⋯ ∗ (η₀∗θ₀) equals the ascending convolution η₀ ∗
 ⋯ ∗ η_{j−1} convolved with the descending convolution θ_{j−1} ∗ ⋯ ∗ θ₀. -/
-lemma partialGroupMeasure_zero_eq {F : PlaceData ι T m} :
+lemma partialGroupMeasure_zero_eq :
     F.partialGroupMeasure 0 j = ascConv heisenbergMeasure j ∗ₘ descConv F.floorMeasure 0 j := by
   induction j with
   | zero => simp [descConv, ascConv]
@@ -710,7 +709,7 @@ lemma partialGroupMeasure_zero_eq {F : PlaceData ι T m} :
           simp only [h_comm, descConv_succ, ascConv_heisenbergMeasure_succ, mconv_assoc]
 
 /-- The measure θ_l = `F.floorMeasure l` of every floor of the place datum `F` is non-zero. -/
-lemma floorMeasure_ne_zero {F : PlaceData ι T m} (l : ℕ) : F.floorMeasure l ≠ 0 := by
+lemma floorMeasure_ne_zero (l : ℕ) : F.floorMeasure l ≠ 0 := by
   obtain hl | rfl | hl : l < 𝔰.n ∨ l = 𝔰.n ∨ 𝔰.n < l := lt_trichotomy l 𝔰.n
   · -- the measure maps onto a non-zero quadric measure
     have h_map := measurePreserving_orbitPoint (F := F) ⟨l, hl⟩
@@ -727,7 +726,7 @@ lemma floorMeasure_ne_zero {F : PlaceData ι T m} (l : ℕ) : F.floorMeasure l �
 of the measures `heisenbergMeasure a` and `F.floorMeasure a` over the `i` floors l ≤ a < l + i.
 Floor a < ϱ is the hyperbolic pair e_a, e*_a, floor ϱ is z, and floor ϱ + 1 holds the other middle
 vectors. -/
-lemma partialGroupMeasure_ne_zero {F : PlaceData ι T m} : F.partialGroupMeasure l i ≠ 0 := by
+lemma partialGroupMeasure_ne_zero : F.partialGroupMeasure l i ≠ 0 := by
   have h_heis (a : ℕ) : (heisenbergMeasure a : Measure T.G) ≠ 0 := by
     obtain ha | ha : a < 𝔰.ϱ ∨ 𝔰.ϱ ≤ a := lt_or_ge a 𝔰.ϱ
     · -- it is a factor of `F.floorMeasure a`

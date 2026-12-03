@@ -311,13 +311,13 @@ def mulClassOp {N N' K P : AbFunctor (TestOver A)} [HasFlatValues N]
       pullbackAlong ((φ ⋙ t.toTestOver).whiskerLeft p)
         (Θ.mulClass ξφ (pullbackAlong ((φ ⋙ t.toTestOver).whiskerLeft π)
           (mapThenComp (restrictAlong φ) b x)))
-    refine (mapThenComp_comp map_homClass).trans ?_
+    refine (mapThenComp_pullbackAlong ..).trans ?_
     refine congrArg (pullbackAlong ((φ ⋙ t.toTestOver).whiskerLeft p)) ?_
     refine (t.theory.mulClass_naturality φ Θ.toTorsionCoeff b ξt y).trans ?_
     have hξ : (TotalH.map (restrictAlong φ)) ξt = ξφ :=
       map_restrictAlong_restrictAlong _ _ ξ
     rw [hξ]
-    exact congrArg (Θ.mulClass ξφ) (mapThenComp_comp map_homClass)
+    exact congrArg (Θ.mulClass ξφ) (mapThenComp_pullbackAlong ..)
 
 -- Keeps definitional checks from unfolding the Ext groups.
 seal CategoryTheory.Abelian.Ext in
@@ -351,7 +351,7 @@ lemma isFiniteLerayHirsch_of_prod_projLine
           (lift (𝟙 _) (toUnit _ ≫ sectionMap (projLinePow.component t.points 0))) fun _ _ ↦ .inl)
       naturality := by
         intros
-        exact mapThenComp_comp map_homClass }
+        exact mapThenComp_pullbackAlong .. }
   refine D.isFiniteLerayHirsch_of_retract ![mulClassOp ξ (relFreeAb.prod V S') (abCoker.π _)]
     ![restrict.integrate] (fun t x ↦ ?_) h_prod
   -- The integral of `y · eta` is `y` (`integrate_mul_cupClass`), so it is enough to show that the

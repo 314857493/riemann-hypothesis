@@ -269,10 +269,15 @@ theorem integral_unipotentRadical_eq_zero (he : IsCuspKernel B e)
       _ = Ψ x := (identDistrib_orbitMeasure_mul_right u
           (F := fun v : N ↦ F (g * ((v : G E s) * (x, 1)))) h_lattice (by fun_prop)).integral_eq
 
+section CocompactRadical
+
+variable {K : Set (G E s)} (hK : IsCompact K)
+  (h_cover : ∀ u ∈ unipotentRadical s a, ∃ γ ∈ W.Γ ⊓ unipotentRadical s a, γ * u ∈ K)
+include hK h_cover
+
 /-- Let `Γ` be the group of rational points of `W`. If the radical `N` of `a` lies in `(Γ ∩ N) K`
 with `K` compact, then `Γ ∩ N` has finite covolume in `N`. -/
-theorem isFiniteMeasure_quotMeasure_of_isCompact {K : Set (G E s)} (hK : IsCompact K)
-    (h_cover : ∀ u ∈ unipotentRadical s a, ∃ γ ∈ W.Γ ⊓ unipotentRadical s a, γ * u ∈ K) :
+theorem isFiniteMeasure_quotMeasure_of_isCompact :
     IsFiniteMeasure ((W.Γ.subgroupOf (unipotentRadical s a)).quotMeasure .haar) := by
   refine isFiniteMeasure_quotMeasure_of_cocompact (G := unipotentRadical s a) .haar
     ⟨Subtype.val ⁻¹' K, hK.preimage_val, fun u ↦ ?_⟩
@@ -282,9 +287,8 @@ theorem isFiniteMeasure_quotMeasure_of_isCompact {K : Set (G E s)} (hK : IsCompa
 /-- Let `Γ` be the group of rational points of `W`, and let the radical `N` of `a` lie in
 `(Γ ∩ N) K` with `K` compact. If a continuous function `f`, left invariant under `Γ ∩ N`, has
 integral zero over `(Γ ∩ N) \ N` and stays within `D` of a number `c` on `K`, then `‖c‖ ≤ D`. -/
-theorem norm_le_of_integral_eq_zero {K : Set (G E s)} (hK : IsCompact K)
-    (h_cover : ∀ u ∈ unipotentRadical s a, ∃ γ ∈ W.Γ ⊓ unipotentRadical s a, γ * u ∈ K)
-    {f : G E s → ℂ} (h_cont : Continuous f) (h_inv : (W.Γ ⊓ unipotentRadical s a).FixesLeft f)
+theorem norm_le_of_integral_eq_zero {f : G E s → ℂ} (h_cont : Continuous f)
+    (h_inv : (W.Γ ⊓ unipotentRadical s a).FixesLeft f)
     (h_zero : ∫ v : unipotentRadical s a, f v
       ∂(W.Γ.subgroupOf (unipotentRadical s a)).quotMeasure .haar = 0)
     {c : ℂ} {D : ℝ} (hD : ∀ x ∈ K, dist (f x) c ≤ D) : ‖c‖ ≤ D := by
@@ -299,6 +303,8 @@ theorem norm_le_of_integral_eq_zero {K : Set (G E s)} (hK : IsCompact K)
     (convex_closedBall c D).average_mem isClosed_closedBall (.of_forall h_near) <|
       .of_bound (by fun_prop) (‖c‖ + D) (.of_forall fun v ↦ norm_le_of_mem_closedBall (h_near v))
   simpa [average_eq, h_zero] using h_mean
+
+end CocompactRadical
 
 /-- A bound by the oscillation. Let `a` be isotropic and vanish at no infinite place, and let its
 radical `N` lie in `(Γ ∩ N) K`, with `Γ` the rational points of `W` and `K` compact. Let `F` be

@@ -5,7 +5,7 @@ public import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
-import TauCeti.RingTheory.Finiteness.Nakayama
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.MvPolynomial.IntegrallyClosed
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 public import Lib.Cohomology.Etale.Basic

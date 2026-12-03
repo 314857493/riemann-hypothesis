@@ -605,12 +605,15 @@ lemma exists_unitary_mul_submatrix_eq_zero {m ι : Type} [Fintype m] [Fintype ι
     rw [H.mulVec_eigenvectorBasis, h_eig, zero_smul]
   exact congrFun h_ker a
 
+section UnitaryAction
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] (Q : unitaryGroup ι ℂ)
+
 /-- Let `Q` be a unitary matrix and `D` a nonempty set of indices. Send `u` to the squared length of
 the coordinates in `D` of `Qᴴ u` and to the other coordinates. This carries Lebesgue measure to the
 product of Lebesgue measure and the measure on `r > 0` with density
 `sphereDensity #D r / 2 = π ^ #D r ^ (#D - 1) / (#D - 1)!`. -/
-lemma measurePreserving_normSq_prod_compl {ι : Type} [Fintype ι] [DecidableEq ι]
-    (Q : unitaryGroup ι ℂ) (D : Finset ι) [Nonempty D] :
+lemma measurePreserving_normSq_prod_compl (D : Finset ι) [Nonempty D] :
     MeasurePreserving
       (fun u : ι → ℂ ↦ (‖star (fun i : D ↦ (Q.valᴴ *ᵥ u) i) ⬝ᵥ fun i : D ↦ (Q.valᴴ *ᵥ u) i‖,
         fun i : {i : ι // i ∉ D} ↦ (Q.valᴴ *ᵥ u) i))
@@ -628,14 +631,15 @@ lemma measurePreserving_normSq_prod_compl {ι : Type} [Fintype ι] [DecidableEq 
 
 /-- If the entries of `u` have modulus at most `R` and `Q` is unitary, then the entries of `Qᴴ u`
 have modulus at most `card ι * R`. -/
-lemma norm_unitary_conjTranspose_mulVec_le {ι : Type} [Fintype ι] [DecidableEq ι]
-    (Q : unitaryGroup ι ℂ) {R : ℝ} {u : ι → ℂ} (hu : ∀ i : ι, ‖u i‖ ≤ R) (i : ι) :
+lemma norm_unitary_conjTranspose_mulVec_le {R : ℝ} {u : ι → ℂ} (hu : ∀ i : ι, ‖u i‖ ≤ R) (i : ι) :
     ‖(Q.valᴴ *ᵥ u) i‖ ≤ card ι * R := by
   calc ‖(Q.valᴴ *ᵥ u) i‖ ≤ ∑ k : ι, ‖star (Q.val k i) * u k‖ := norm_sum_le _ _
     _ ≤ ∑ _k : ι, 1 * R := by
         gcongr with k
         grw [norm_mul, norm_star, entry_norm_bound_of_unitary Q.property, hu k]
     _ = card ι * R := by simp
+
+end UnitaryAction
 
 /-- For `0 < r`, the density `sphereDensity (s + 1) r / 2` times `(36 / r) ^ s` is at most
 `4 * 3 ^ 144`: it is `π (36 π) ^ s / s!`, and `π ≤ 4` and `x ^ s / s! ≤ exp x`. -/

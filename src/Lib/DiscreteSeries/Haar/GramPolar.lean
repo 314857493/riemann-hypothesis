@@ -67,8 +67,8 @@ tuples of vectors. -/
 theorem measurePreserving_U_mul (g : U J) :
     MeasurePreserving fun y : Matrix ι n ℂ ↦ (g : Matrix ι ι ℂ) * y := by
   refine ⟨by fun_prop, ext_of_lintegral _ fun K hK ↦ ?_⟩
-  rw [lintegral_map hK (by fun_prop), lintegral_eq_det_mul_comp_mul_mul (P := (g : Matrix ι ι ℂ))
-    (Q := 1) (norm_pos_iff.1 (by simp)) (by simp) hK]
+  rw [lintegral_map hK (by fun_prop), lintegral_eq_det_mul_comp_mul_mul (K := K)
+    (P := (g : Matrix ι ι ℂ)) (Q := 1) (norm_pos_iff.1 (by simp)) (by simp)]
   simp [← ofReal_norm]
 
 omit [Fintype n] [IsHermitianInvolution J] in
@@ -362,12 +362,11 @@ theorem preimage_gramCoords_ae_eq_image :
 
 /-- The polar formula in the Cayley chart. Let `J` be a hermitian involution, `gramCoords J Y` the
 real coordinates of the Gram matrix `Yᴴ J Y`, and `σ` a section of the Gram map over `V`. For
-measurable `K ≥ 0`, the integral of `K` over all of `gramCoords J ⁻¹' V` equals `2 ^ (-r)`, with
+`K ≥ 0`, the integral of `K` over all of `gramCoords J ⁻¹' V` equals `2 ^ (-r)`, with
 `r = card ι`, times the integral of `cayleyDensity J y * K (cayleyChart J y * σ t)` over `t ∈ V` and
 `y` with `det (cayleyDenom J y) ≠ 0`. Here `cayleyDensity J y` is the Jacobian of the Cayley chart
 `γ = cayleyChart J`. -/
-theorem lintegral_eq_cayleyChart_mul {K : Matrix ι ι ℂ → ℝ≥0∞}
-    (hK : Measurable K) :
+theorem lintegral_eq_cayleyChart_mul (K : Matrix ι ι ℂ → ℝ≥0∞) :
     ∫⁻ Y : Matrix ι ι ℂ in gramCoords J ⁻¹' V, K Y =
       (2 ^ card ι)⁻¹ * ∫⁻ p : Matrix ι ι ℝ × Matrix ι ι ℝ in
           V ×ˢ {y : Matrix ι ι ℝ | (cayleyDenom J y).det ≠ 0},
@@ -389,13 +388,11 @@ theorem lintegral_eq_cayleyChart_mul {K : Matrix ι ι ℂ → ℝ≥0∞}
   calc ∫⁻ Y in gramCoords J ⁻¹' V, K Y = ∫⁻ Y in Φ '' A, K Y :=
         setLIntegral_congr hσ.preimage_gramCoords_ae_eq_image
     _ = (2 ^ card ι)⁻¹ * ∫⁻ p in (e ∘ Φ) '' A, K (e.symm p) := by
-      have h_meas : MeasurableSet (Φ '' A) := hA.image_of_continuousOn_injOn
-        (fun p hp ↦ (hD p hp).continuousAt.continuousWithinAt) h_inj
-      rw [← lintegral_indicator h_meas, lintegral_eq_comp_skewAddHerm (hK.indicator h_meas),
-        Set.image_comp, e.image_eq_preimage_symm,
-        ← lintegral_indicator (e.symm.continuous.measurable h_meas)]
-      simp only [← Function.comp_def K]
-      rfl
+      have he : ⇑e.symm = ⇑(skewAddHerm (n := ι)) := rfl
+      rw [Set.image_comp, e.image_eq_preimage_symm, he]
+      simpa only [Measure.restrict_smul, lintegral_smul_measure, smul_eq_mul] using
+        (measurePreserving_skewAddHerm.setLIntegral_comp_preimage_emb
+          e.symm.toHomeomorph.measurableEmbedding K (Φ '' A)).symm
     _ = (2 ^ card ι)⁻¹ * ∫⁻ p in A, ENNReal.ofReal (cayleyDensity J p.2) * K (Φ p) := by
       rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hA (fun p hp ↦
         (e.hasFDerivAt.comp p (hD p hp)).hasFDerivWithinAt) (e.injective.comp_injOn h_inj)]
@@ -431,7 +428,7 @@ theorem lintegral_eq {K : Matrix ι ι ℂ → ℝ≥0∞} (hK : Measurable K) :
           ∫⁻ g : U J, K ((g : Matrix ι ι ℂ) * σ t) := by
     simp (disch := finiteness) only [lintegral_eq_cayleyChart, ← lintegral_const_mul',
       ← mul_assoc, h_const]
-  rw [hσ.lintegral_eq_cayleyChart_mul hK, volume_eq_prod, ← prod_restrict,
+  rw [hσ.lintegral_eq_cayleyChart_mul K, volume_eq_prod, ← prod_restrict,
     lintegral_prod _ (by fun_prop)]
   simp (disch := finiteness) only [← lintegral_const_mul', h_inner]
 

@@ -4,6 +4,7 @@ public import Lib.General.LinearAlgebra.IntegralLattices
 import Lib.Adelic.Unitary.ComponentsAndBlockSums
 import Lib.Adelic.Witt.WittTheorem
 import Lib.General.LinearAlgebra.HermiteForm
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Rows and columns of integral matrices, primitive matrices and the law of partners
@@ -46,15 +47,6 @@ Known; see `Lib.SiegelWeil.Tower.LargeSideConstantTerm` for sources.
 @[expose] public section
 
 noncomputable section
-
-/-! ## Invertibility detected after a local ring homomorphism -/
-
-/-- A square matrix is invertible if its image under a local ring homomorphism is invertible. -/
-lemma New.isUnit_of_mapMatrix {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n] {S : Type*}
-    [CommRing S] (f : R →+* S) [IsLocalHom f] {M : Matrix n n R}
-    (h_map : IsUnit (f.mapMatrix M)) : IsUnit M := by
-  rw [Matrix.isUnit_iff_isUnit_det] at h_map ⊢
-  exact isUnit_of_map_unit f M.det (by rwa [f.map_det])
 
 namespace New
 
@@ -327,10 +319,10 @@ lemma exists_map_coe_eq_firstCols {π : O →+* R} [IsLocalHom π] (hπ : Surjec
     ∃ j ∈ intGL n O, y.map (↑) = firstCols e j := by
   -- Lift the other columns of `k`; the resulting matrix is invertible as `π` is local.
   let M : Matrix n n O := of fun i c ↦ (e.symm c).elim (y i) fun _ ↦ surjInv hπ (k i c)
-  have hM : π.mapMatrix M = k := Matrix.ext fun i c ↦ match h : e.symm c with
+  have hM : M.map π = k := Matrix.ext fun i c ↦ match h : e.symm c with
     | .inl j => by simpa [M, e.symm_apply_eq.mp h] using congr_fun₂ hy_map i j
     | .inr _ => by simp [M, h, surjInv_eq hπ]
-  obtain ⟨j, hj⟩ : IsUnit M := isUnit_of_mapMatrix π (hM ▸ k.isUnit)
+  obtain ⟨j, hj⟩ : IsUnit M := (isUnit_map_iff π M).1 (hM ▸ k.isUnit)
   exact ⟨GeneralLinearGroup.map O.subtype j, ⟨j, rfl⟩, Matrix.ext fun i c ↦ by simp [hj, M]⟩
 
 end Lift

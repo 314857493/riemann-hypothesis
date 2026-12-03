@@ -314,9 +314,9 @@ lemma indexLe_of_mem_image_normalizedPoincare (s : D.chosenGL) {n : ℕ} {y : Fi
   -- On `S` the chain has valuation at least `gain_l - err_l`, for all twists prime to `l`.
   obtain ⟨j, S, hj, h_index, h_gauge⟩ :=
     exists_colengthDvd_gaugeLe_compositeLift (D := D) (p := ι.prime)
-  let A : D.ramifiedSourceForms →ₗ[ι.integers] D.targetForms :=
+  let A : D.ramifiedSourceForms →ₗ[ι.valuationSubring] D.targetForms :=
     (D.normalizedPoincare s).restrictScalars _
-  let M : Submodule ι.integers D.ramifiedSourceForms :=
+  let M : Submodule ι.valuationSubring D.ramifiedSourceForms :=
     D.integralSourceForms.comap (D.ramifiedSourceForms.subtype.restrictScalars _)
   have h_source : ColengthDvd M ((D.targetLattice.integralVectors ι).comap A) (ι.prime ^ j) :=
     h_index.comap _ (fun _ hφ ↦ hφ) fun φ _ hφ ↦

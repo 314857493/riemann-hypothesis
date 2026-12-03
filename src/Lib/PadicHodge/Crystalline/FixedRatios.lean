@@ -156,6 +156,35 @@ lemma exists_pow_dvd_sub_of_separable {K T R : Type*} [Field K] [CommRing T] [Co
     rw [h_taylor, pow_succ, pow_mul]
     exact (pow_dvd_pow_of_dvd hs 2).mul_left r
 
+/-- Let `c` be a chart for `toGp` (`hc`) and let `a` lie in the field fixed by `toGp Γ`. Then for
+every `m` some `t` in `c.bicommutant` is congruent to `a` modulo `ξ ^ m` in `B_dR⁺`. -/
+lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChartOf 𝒥.toGp)
+    {a : PadicAlgCl p} (ha : a ∈ localFieldOf Γ) (m : ℕ) :
+    ∃ t ∈ c.bicommutant, (xi : BdRPlus) ^ m ∣ t - a := by
+  -- `T` is `c.bicommutant` as a `ℚ_[p]`-subalgebra (`ℤ_[p]`-linear maps on `BPlus` are
+  -- `ℚ_[p]`-linear).
+  have h_scalar (r : ℚ_[p]) : algebraMap ℚ_[p] BPlus r ∈ c.bicommutant := fun G _ ↦
+    LinearMap.ext
+      ((linearMap_compatibleSMul (nonZeroDivisors ℤ_[p]) ..).map_smul (G.restrictScalars ℤ_[p]) r)
+  let T : Subalgebra ℚ_[p] BPlus := ⟨c.bicommutant.toSubsemiring, h_scalar⟩
+  -- by Galois theory `a = θ t` with `t` in `T`: what fixes `θ` of `c.S` lies in `toGp Γ`
+  have ha_fixed (g : Gp p)
+      (hg : ∀ n : ℕ, ∀ x ∈ (c.thetaPhiInvS n).range, x ∈ T.map thetaBPlus → g • x = x) :
+      g a = a := by
+    have h_fix (s : c.S) : g • c.thetaPhiInvS 0 s = c.thetaPhiInvS 0 s :=
+      hg 0 _ ⟨s, rfl⟩ ⟨_, Chart.ainfToBPlus_mem_bicommutant _, thetaBPlus_ainf _⟩
+    have h_const : FixesLambda c.f g := fun b ↦ by
+      simpa [smul_algebraMap_wittFq_eq_iff, thetaPhiInv, ← coe_wittToQpBar] using
+        h_fix ⟨_, c.S.algebraMap_mem b⟩
+    exact ha ⟨g, hc g ⟨h_const, Subtype.ext (h_fix c.z)⟩⟩
+  obtain ⟨t, ht, h_theta⟩ : (a : ℂ_[p]) ∈ T.map thetaBPlus := c.mem_of_fixed_thetaPhiInvS ha_fixed
+  -- so `ξ ∣ t - a`, which Newton's iteration improves to `ξ ^ m`
+  have h_xi_dvd : (xi : BdRPlus) ∣ algebraMap T BdRPlus ⟨t, ht⟩ - a := by
+    simpa [← thetaBdR_eq_zero_iff, sub_eq_zero]
+  obtain ⟨s, hs⟩ := exists_pow_dvd_sub_of_separable (isSeparable ℚ_[p] a)
+    (by simp [aeval_algebraMap_apply]) h_xi_dvd m
+  exact ⟨s, s.prop, hs⟩
+
 /-- Let `c` be a chart for `toGp` (`hc`): `c` is a Λ-algebra map Λ[[X]] → A_inf sending X to a
 Teichmüller lift z, and every g in G_p fixing Λ pointwise and fixing θ(z) lies in the image of
 `toGp`. Let `a l` be finitely many elements of the field fixed by `toGp Γ`, `y l ∈ B⁺`, and `f` a
@@ -170,31 +199,7 @@ lemma Lift.Chart.IsChartOf.dvd_extendToBPlus (hc : c.IsChartOf 𝒥.toGp) {ι : 
   -- Approximate each `a l` modulo `ξ ^ m` by an element of `c.bicommutant`, over which
   -- `c.extendToBPlus f` is linear: every `ξ ^ m` that divides the first sum then divides the
   -- second, and `BdRPlus` is a DVR with uniformiser `ξ`.
-  -- `T` is `c.bicommutant` as a `ℚ_[p]`-subalgebra (`ℤ_[p]`-linear maps on `BPlus` are
-  -- `ℚ_[p]`-linear).
-  have h_scalar (r : ℚ_[p]) : algebraMap ℚ_[p] BPlus r ∈ c.bicommutant := fun G _ ↦
-    LinearMap.ext
-      ((linearMap_compatibleSMul (nonZeroDivisors ℤ_[p]) ..).map_smul (G.restrictScalars ℤ_[p]) r)
-  let T : Subalgebra ℚ_[p] BPlus := ⟨c.bicommutant.toSubsemiring, h_scalar⟩
-  have h_approx (m : ℕ) (l : ι) : ∃ t : T, (xi : BdRPlus) ^ m ∣ t - a l := by
-    -- by Galois theory `a l = θ t` with `t` in `T`: what fixes `θ` of `c.S` lies in `toGp Γ`
-    have ha_fixed (g : Gp p)
-        (hg : ∀ n : ℕ, ∀ x ∈ (c.thetaPhiInvS n).range, x ∈ T.map thetaBPlus → g • x = x) :
-        g (a l) = a l := by
-      have h_fix (s : c.S) : g • c.thetaPhiInvS 0 s = c.thetaPhiInvS 0 s :=
-        hg 0 _ ⟨s, rfl⟩ ⟨_, Chart.ainfToBPlus_mem_bicommutant _, thetaBPlus_ainf _⟩
-      have h_const : FixesLambda c.f g := fun b ↦ by
-        simpa [smul_algebraMap_wittFq_eq_iff, thetaPhiInv, ← coe_wittToQpBar] using
-          h_fix ⟨_, c.S.algebraMap_mem b⟩
-      exact ha l ⟨g, hc g ⟨h_const, Subtype.ext (h_fix c.z)⟩⟩
-    obtain ⟨t, ht, h_theta⟩ : (a l : ℂ_[p]) ∈ T.map thetaBPlus :=
-      c.mem_of_fixed_thetaPhiInvS ha_fixed
-    -- so `ξ ∣ t - a l`, which Newton's iteration improves to `ξ ^ m`
-    have h_xi_dvd : (xi : BdRPlus) ∣ algebraMap T BdRPlus ⟨t, ht⟩ - a l := by
-      simpa [← thetaBdR_eq_zero_iff, sub_eq_zero]
-    exact exists_pow_dvd_sub_of_separable (isSeparable ℚ_[p] (a l))
-      (by simp [aeval_algebraMap_apply]) h_xi_dvd m
-  choose t ht using h_approx
+  choose t ht_mem ht using fun m l ↦ hc.exists_mem_bicommutant_xi_pow_dvd_sub (ha l) m
   -- divisibility of `∑ a l * y l` by `ξ ^ m` can be read off in `BPlus`, with `t m l` for `a l`
   -- and `c.E`, an associate of `ξ` that lies in `c.S`, for `ξ`
   have h_iff (m : ℕ) (y : ι → BPlus) :
@@ -216,7 +221,7 @@ lemma Lift.Chart.IsChartOf.dvd_extendToBPlus (hc : c.IsChartOf 𝒥.toGp) {ι : 
     rw [← h_iff m y, ← h_iff m fun l ↦ c.extendToBPlus f (y l)]
     rintro ⟨u, hu⟩
     refine ⟨c.extendToBPlus f u, ?_⟩
-    simpa [c.extendToBPlus_mul, pow_mem] using congrArg (c.extendToBPlus f) hu
+    simpa [c.extendToBPlus_mul, pow_mem, ht_mem] using congrArg (c.extendToBPlus f) hu
   -- in a DVR, divisibility is a comparison of valuations, tested on the powers of `ξ`
   simpa [← IsDiscreteValuationRing.addVal_le_iff_dvd, prime_xi.irreducible,
     ENat.forall_natCast_le_iff_le] using h_pow

@@ -614,6 +614,9 @@ noncomputable def liftCompression {j : D.LiftIndex}
     (U ϑ).domRestrict (D.goodLift ϑ j).range
 
 section Comparison
+variable {j : D.LiftIndex} {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV}
+  (hU : IsComparisonOperator j U)
+include hU
 
 /-- Let `Θ_ϑ = D.goodLift ϑ j` be the theta lift at the twist `ϑ` to the forms on `V_j`. Its source
 is the good forms (the image of the idempotent `D.e₀`, a space of dimension `d`) on the hermitian
@@ -622,8 +625,7 @@ space `W_j = D.spaceW j`. Let `ρ_ϑ` be the ratio of the values at `ϑ` and at 
 with `U°` positive definite. Then the Gram determinant `Θ_ϑ.normDet ^ 2 = det (Θ_ϑ* Θ_ϑ)`, times the
 determinant of `pr U_ϑ = liftCompression U ϑ`, is `C ρ_ϑ ^ d` for a constant `C ≠ 0` that does not
 depend on `ϑ`. -/
-lemma IsComparisonOperator.exists_normDet_sq_mul_det_eq {j : D.LiftIndex}
-    {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} (hU : IsComparisonOperator j U) :
+lemma IsComparisonOperator.exists_normDet_sq_mul_det_eq :
     ∃ C : ℂ, C ≠ 0 ∧ ∀ ϑ : D.Twist,
       (D.goodLift ϑ j).normDet ^ 2 * (liftCompression U ϑ).det =
         C * (heckeValueProd j ϑ / heckeValueProd j 1) ^ finrank ℂ (D.goodForms (D.spaceW j)) := by
@@ -646,8 +648,7 @@ lemma IsComparisonOperator.exists_normDet_sq_mul_det_eq {j : D.LiftIndex}
 `ϑ.normQ`, and an endomorphism `Λ` on the range of `D.goodLift ϑ j` such that `Λ (pr y)` is
 integral at `ι` for every integral form `y` orthogonal to the false lifts (where `pr` is the
 orthogonal projection onto the lifts), the determinant of `Λ pr U_ϑ` has norm at most `1` at `ι`. -/
-private lemma IsComparisonOperator.norm_padic_det_mul_liftCompression_le_one {j : D.LiftIndex}
-    {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} (hU : IsComparisonOperator j U)
+private lemma IsComparisonOperator.norm_padic_det_mul_liftCompression_le_one
     (ϑ : D.Twist) (ι : PrimePadicIso) (hι : (ι.prime : ℕ).Coprime ϑ.normQ)
     {Λ : End ℂ (D.goodLift ϑ j).range}
     (hΛ_integral :
@@ -686,10 +687,8 @@ at `ι`. Let `ClearsProjection` hold with `β`: for some operator `Λ` on the li
 at `ι` for all integral `y` orthogonal to the false lifts. Then `det (pr U_ϑ)`, with
 `pr U_ϑ = liftCompression U ϑ`, has norm at most `exp (d r β)` at `ι`, with `d` the dimension of the
 good forms on `W_j = D.spaceW j` and `r = D.r` the rank of `W_j`. -/
-lemma IsComparisonOperator.norm_padic_det_liftCompression_le {j : D.LiftIndex}
-    {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} (hU : IsComparisonOperator j U)
-    (ϑ : D.Twist) (ι : PrimePadicIso) (hι : (ι.prime : ℕ).Coprime ϑ.normQ) {β : ℝ}
-    (h_clears : D.ClearsProjection ι.iso ϑ j β) :
+lemma IsComparisonOperator.norm_padic_det_liftCompression_le (ϑ : D.Twist) (ι : PrimePadicIso)
+    (hι : (ι.prime : ℕ).Coprime ϑ.normQ) {β : ℝ} (h_clears : D.ClearsProjection ι.iso ϑ j β) :
     ‖ι.iso (liftCompression U ϑ).det‖ ≤
       exp (finrank ℂ (D.goodForms (D.spaceW j)) * (D.r * β)) := by
   -- If `Λ` clears the denominator of the projection, then `Λ pr U_ϑ` keeps the integral lifts, so
@@ -710,9 +709,7 @@ lemma IsComparisonOperator.norm_padic_det_liftCompression_le {j : D.LiftIndex}
 `exp (3 d f m b log² b)`. Here `d` is the dimension of the good forms on `W_j = D.spaceW j`,
 `f = D.f` the number of infinite places, `m = D.m` the number of lifts in the chain and `b = D.b`,
 with `log b = D.logB`, the weight at the infinite places in `D.bPlaces`. -/
-lemma IsComparisonOperator.norm_map_det_liftCompression_le {j : D.LiftIndex}
-    {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} (hU : IsComparisonOperator j U)
-    (σ : ℂ ≃+* ℂ) :
+lemma IsComparisonOperator.norm_map_det_liftCompression_le (σ : ℂ ≃+* ℂ) :
     ‖σ (liftCompression U 1).det‖ ≤
       exp (finrank ℂ (D.goodForms (D.spaceW j)) * (3 * (D.f * D.m * D.b * D.logB ^ 2))) := by
   rw [exp_natCast_mul, ← finrank_range_goodLift j 1]

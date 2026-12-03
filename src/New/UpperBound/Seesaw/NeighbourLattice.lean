@@ -569,28 +569,26 @@ def kroneckerOne (ι : Type) [Fintype ι] [DecidableEq ι] : Gf E ι →* Gf E (
   (U.kroneckerHom (S := (1 : Matrix X' X' (𝔸f E))) (one_mul 1) (by simp)).comp
     (MonoidHom.inr (U (1 : Matrix X' X' (𝔸f E))) (Gf E ι))
 
+variable (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ)
+
 /-- The unitary `(γ κ) ⊗ 1`. It carries the standard lattice of `Hom (X', X⁻ ⊕ X'')` to the lattice
 that is the neighbour above `N` and has its rows scaled by `κ` elsewhere. -/
-def latticeUnitary (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) :
-    Gf E (PairIndex X X'' × X') :=
+def latticeUnitary : Gf E (PairIndex X X'' × X') :=
   kroneckerOne X' (PairIndex X X'') (neighbourUnitary X X'' hπ * scalingUnitary hκ)
 
 /-- The image of the standard lattice under `latticeUnitary`. For a pair of edges it is the lattice
 `zeroTermLattice` of their splitting, by `DoubleLiftData.zeroTermLattice_splitting_eq`. -/
-def neighbourLattice (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) :
-    AddSubgroup (PairIndex X X'' × X' → 𝔸f E) :=
+def neighbourLattice : AddSubgroup (PairIndex X X'' × X' → 𝔸f E) :=
   (stdLattice E (PairIndex X X'' × X')).map
     (DistribSMul.toAddMonoidHom (PairIndex X X'' × X' → 𝔸f E) (latticeUnitary X' hπ hκ))
 
 /-- The elements of the lattice that vanish above `N`. -/
-def awayLattice (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) :
-    AddSubgroup (PairIndex X X'' × X' → 𝔸f E) :=
+def awayLattice : AddSubgroup (PairIndex X X'' × X' → 𝔸f E) :=
   neighbourLattice X' hπ hκ ⊓ vanishingAbove (PairIndex X X'' × X') P
 
 /-- The classes of `awayLattice` modulo its integral points. Only the rows scaled by `δ` can fail
 to be integral. -/
-abbrev AwayLatticeQuotient (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) :
-    Type :=
+abbrev AwayLatticeQuotient : Type :=
   awayLattice X' hπ hκ ⧸ (stdLattice E (PairIndex X X'' × X')).addSubgroupOf (awayLattice X' hπ hκ)
 
 end Lattices

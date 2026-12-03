@@ -46,10 +46,9 @@ section HilbertSchmidt
 
 open Complex
 
-variable {S T T' : Type}
+variable {S T : Type}
   [NormedAddCommGroup S] [InnerProductSpace ℂ S] [FiniteDimensional ℂ S]
   [NormedAddCommGroup T] [InnerProductSpace ℂ T] [FiniteDimensional ℂ T]
-  [NormedAddCommGroup T'] [InnerProductSpace ℂ T'] [FiniteDimensional ℂ T']
 
 /-- The values of a linear map on an orthonormal basis of the source, as one vector of a Hilbert
 space. Its inner product is the Hilbert–Schmidt inner product of maps. -/
@@ -110,12 +109,6 @@ lemma hilbertSchmidtNorm_sq_eq_sum_entries {ι κ : Type} [Fintype ι] [Fintype 
 lemma hilbertSchmidtNorm_adjoint (A : S →ₗ[ℂ] T) :
     hilbertSchmidtNorm A.adjoint = hilbertSchmidtNorm A :=
   frobenius_adjoint A
-
-omit [FiniteDimensional ℂ T] [FiniteDimensional ℂ T'] in
-/-- If `‖A x‖ ≤ ‖B x‖` for all `x`, then the Hilbert–Schmidt norm of `A` is at most that of `B`. -/
-lemma hilbertSchmidtNorm_le_of_norm_le {A : S →ₗ[ℂ] T} {B : S →ₗ[ℂ] T'}
-    (h_le : ∀ x : S, ‖A x‖ ≤ ‖B x‖) : hilbertSchmidtNorm A ≤ hilbertSchmidtNorm B :=
-  frobenius_le_frobenius_of_norm_le h_le
 
 /-- The orthogonal projection onto a subspace, as the linear map under `starProjection`. -/
 noncomputable def orthoProj (U : Submodule ℂ S) : S →ₗ[ℂ] S := U.starProjection

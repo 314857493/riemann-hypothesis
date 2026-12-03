@@ -85,7 +85,7 @@ lemma New.exists_ringHom_complex_extend {D : Type*} {K : Type} [CommRing D] [Cou
   have : Countable (FractionRing D) := mk_le_aleph0_iff.mp (by simp)
   let := FractionRing.liftAlgebra D K
   let := FractionRing.liftAlgebra D ℂ
-  obtain ⟨ψ⟩ := TauCeti.Complex.nonempty_algHom (k := FractionRing D) (E := K)
+  obtain ⟨ψ, -⟩ := TauCeti.Complex.exists_algHom_injective (k := FractionRing D) (E := K)
     (h_le.trans_eq mk_complex)
   exact ⟨ψ.toRingHom, RingHom.ext (ψ.restrictScalars D).commutes⟩
 

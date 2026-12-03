@@ -245,23 +245,14 @@ private theorem DiscreteSeries.sum_pderiv_pderiv_eq_zero
     {P : MvPolynomial ι ℂ} (h_harm : T.swap.IsLaplaceHarmonic P) (a : R) (c d : C)
     (hc : T.varSign (a, c) = 1) (hd : T.varSign (a, d) = -1) :
     ∑ b with ε b = ε a, pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P) = 0 := by
-  have sign_c {b : R} (hb : ε b = ε a) : T.varSign (b, c) = 1 := by
-    simpa only [pairSign, hb] using hc
-  have sign_d {b : R} (hb : ε b = ε a) : T.varSign (b, d) = -1 := by
-    simpa only [pairSign, hb] using hd
   have hcd : ε' c ≠ ε' d := by grind [pairSign, neg_units_ne_self]
   have block (b : R) : T.swap.varSign (c, b) = -1 ↔ ε b = ε a := by
-    have sign_a : T.globalSign * ε' c * ε a = 1 := (mul_right_comm ..).trans (sign_c rfl)
+    have sign_a : T.globalSign * ε' c * ε a = 1 := (mul_right_comm ..).trans hc
     simp only [pairSign, neg_mul, neg_inj]
     rw [← sign_a, _root_.mul_right_inj]
   have laplacian : T.swap.fockLaplacian c d P =
       -∑ b with ε b = ε a, pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P) := by
-    rw [fockLaplacian, LinearMap.sum_apply, filter_congr fun b _ ↦ block b, ← sum_neg_distrib]
-    refine sum_congr rfl fun b hb ↦ ?_
-    have swap_d : T.swap.varSign (d, b) = 1 := by
-      simpa [mul_right_comm T.globalSign, neg_eq_iff_eq_neg, pairSign] using sign_d
-        (mem_filter.1 hb).2
-    simp [(block b).2 (mem_filter.1 hb).2, swap_d, glOp, raiseOp, lowerOp]
+    simpa [filter_congr fun b _ ↦ block b] using T.swap.fockLaplacian_apply_eq_neg_sum_pderiv hcd P
   exact neg_eq_zero.1 (laplacian.symm.trans (h_harm c d hcd))
 
 omit [Fintype R] in
@@ -410,12 +401,8 @@ rows, which are sums of such derivatives up to sign, kill `Φ`. -/
 theorem FockDualPair.IsTermwiseHarmonic.isLaplaceHarmonic {Φ : MvPolynomial ι ℂ}
     (hΦ : T.IsTermwiseHarmonic Φ) : T.IsLaplaceHarmonic Φ := by
   intro a b hab
-  rw [fockLaplacian, LinearMap.sum_apply]
-  refine sum_eq_zero fun c hc ↦ ?_
-  have sign_a : T.varSign (a, c) = -1 := (mem_filter.1 hc).2
-  have sign_b : T.varSign (b, c) = 1 := by
-    simpa [pairSign, units_ne_iff_eq_neg.1 hab] using sign_a
-  simp [glOp, raiseOp, lowerOp, sign_a, sign_b, hΦ a b c hab]
+  rw [T.fockLaplacian_apply_eq_neg_sum_pderiv hab, neg_eq_zero]
+  exact sum_eq_zero fun c _ ↦ hΦ a b c hab
 
 /-- Let `Φ ≠ 0` be termwise harmonic along rows and columns and `K`-highest for both actions, with
 the lowest `K`-type of `l` as weight for the row action and any weight `ν` for the column action.
