@@ -100,8 +100,9 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
     exact down_injective (OverMorphism.ext h_left)
   -- Surjectivity. As `p ≠ 0` in the cell `c.Cell i`, the projection extends to a map `φ i` from
   -- `c.GenericRing` to the fraction field of the cell.
-  let π (i : c.Index) : of c.ProdRing ⟶ of (c.Cell i) := CommRingCat.ofHom (Pi.evalRingHom c.Cell i)
-  let j (i : c.Index) : of (c.Cell i) ⟶ of (FractionRing (c.Cell i)) :=
+  let π (i : c.Index) : CommRingCat.of c.ProdRing ⟶ CommRingCat.of (c.Cell i) :=
+    CommRingCat.ofHom (Pi.evalRingHom c.Cell i)
+  let j (i : c.Index) : CommRingCat.of (c.Cell i) ⟶ CommRingCat.of (FractionRing (c.Cell i)) :=
     CommRingCat.ofHom (algebraMap _ _)
   have hp (i : c.Index) : IsUnit ((π i ≫ j i).hom p) := by
     simp [π, j, -map_natCast, IsCell.p_ne_zero]
@@ -111,7 +112,7 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
       (Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing))) (Spec.map (π i)) :=
     ⟨by simp [← Spec.map_comp, ← ofHom_comp, φ, π, j]⟩
   -- The valuative criterion extends the point `z` over `Frac (c.Cell i)` to the cell `c.Cell i`.
-  have lift (i : c.Index) : ∃ l : Spec (of (c.Cell i)) ⟶ Y.left,
+  have lift (i : c.Index) : ∃ l : Spec (CommRingCat.of (c.Cell i)) ⟶ Y.left,
       Spec.map (j i) ≫ l = Spec.map (ofHom (φ i)) ≫ z.down.left ∧
         l ≫ Y.hom = Spec.map (π i) ≫ a := by
     have h_val : ValuativeCriterion.Existence Y.hom :=
@@ -125,8 +126,9 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
     exact ⟨l.l, l.fac_left, l.fac_right⟩
   choose l hl_left hl_right using lift
   -- `Y` is quasi-compact, so the points `l i` come from a point `x` in the product `c.ProdRing`.
-  have (i : c.Index) : IsLocalRing (of (c.Cell i)) := ValuationRing.isLocalRing (c.Cell i)
-  obtain ⟨x, hx⟩ := pointsPi_surjective (of <| c.Cell ·) Y.left l
+  have (i : c.Index) : IsLocalRing (CommRingCat.of (c.Cell i)) :=
+    ValuationRing.isLocalRing (c.Cell i)
+  obtain ⟨x, hx⟩ := pointsPi_surjective (CommRingCat.of <| c.Cell ·) Y.left l
   have hx_eq (i : c.Index) : Spec.map (π i) ≫ x = l i := congrFun hx i
   have hx_over : x ≫ Y.hom = a := by
     -- both sides are determined by their restrictions to the cells, where `hl_right` holds
@@ -136,14 +138,16 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
   -- The restriction of `x` to `c.GenericRing` and `z` agree after each `φ i`.
   refine ⟨⟨homMk x hx_over⟩,
     down_injective (OverMorphism.ext (h_sep (fun i ↦ ofHom (φ i)) (fun t ht ↦ ?_) fun i ↦ ?_))⟩
-  · -- The `φ i` are jointly injective: up to a unit, `t` comes from some `r : c.ProdRing`.
-    obtain ⟨r, u, rfl⟩ := exists_associated_localization t
-    have hr : r = 0 := funext fun i ↦ by
-      have h0 : φ i (algebraMap c.ProdRing c.GenericRing r * u) = 0 := ht i
-      rw [map_mul, IsLocalization.Away.lift_eq, (u.isUnit.map (φ i)).mul_left_eq_zero] at h0
-      exact IsFractionRing.injective (c.Cell i) (FractionRing (c.Cell i))
-        (h0.trans (map_zero _).symm)
-    rw [hr, RingHom.map_zero, zero_mul]
+  · -- Joint injectivity on the product of cells extends across localization.
+    have h_inj : Function.Injective (RingHom.pi φ) := by
+      refine (IsLocalization.injective_iff_map_algebraMap_eq
+        (Submonoid.powers (p : c.ProdRing)) _).2 fun x y ↦ ⟨congrArg (RingHom.pi φ), fun h ↦ ?_⟩
+      refine congrArg (algebraMap c.ProdRing c.GenericRing) (funext fun i ↦ ?_)
+      apply IsFractionRing.injective (c.Cell i) (FractionRing (c.Cell i))
+      simpa [φ, π, j, IsLocalization.Away.lift_eq] using congrFun h i
+    apply h_inj
+    funext i
+    simpa using ht i
   · -- after `Spec (φ i)`, the restriction of `x` to `c.GenericRing` is `x` on the cell, that is
     -- `l i`, which extends `z`
     change Spec.map (ofHom (φ i)) ≫ Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ x =
@@ -233,6 +237,124 @@ noncomputable def oFlatLocConstOfSelfIso [IsAbsIntegrallyClosedLocal Ω] :
   CommAlgCat.isoMk (.ofBijective _ (Algebra.TensorProduct.includeLeft_bijective
     ((bijective_const_of_isDomain (B := .of Ω)).of_comp_left up_injective)))
 
+/-- `M ⊗[ZMod p] L ≅ (OFlat ⊗[ZMod p] L) ⊗[OFlat] M` for `L` the locally constant functions on tests
+over `Ω`, as coefficients. -/
+private noncomputable abbrev locConstTensorIso [Module (ZMod p) M]
+    [IsScalarTower (ZMod p) OFlat M] :
+    moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg) ⋙ tensorWith OFlat M) ≅
+      TestOver.toTest Ω ⋙ oFlatLocConst ⋙ moduleCoeff (tensorCoeff M) :=
+  let γ₀ : asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg) ⋙ tensorWith OFlat M ≅
+      (TestOver.toTest Ω ⋙ oFlatLocConst) ⋙ tensorCoeff M :=
+    NatIso.ofComponents
+      (fun _ ↦ ((cancelBaseChange ..).symm ≪≫ₗ TensorProduct.comm ..).toModuleIso)
+      fun _ ↦ ModuleCat.hom_ext (tmul_ext fun _ _ ↦ by rfl)
+  isoWhiskerRight γ₀ (moduleCoeff (𝟭 _))
+
+/-- The comparison of `A ↦ O^♭ ⊗ LC(Spec A) ⊗ M` on tests over `Ω` with the coefficients of the
+tilted theory, along `genericTestOver Ω`, induced by `primitiveMap`. -/
+private noncomputable abbrev primitiveComparison (h_inverts : InvertsPrime Ω p)
+    (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) :
+    Comparison (TestOver.toTest Ω ⋙ oFlatLocConst ⋙ moduleCoeff (tensorCoeff M))
+      (tiltTheory Ω M ac).functor :=
+  ⟨genericTestOver Ω, whiskerRight primitiveMap (moduleCoeff _)⟩
+
+/-- The tilted theory along `genericTestOver Ω`, compared with the locally constant theory by the
+classes `x ↦ b i ⊗ x` of degree zero, for the chosen basis `b` of `M` over `ZMod p`. Both theories
+satisfy the projective line formula. -/
+private noncomputable abbrev primitiveComparedTheory (h_inverts : InvertsPrime Ω p)
+    (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) : ComparedTheory (genericTestOver Ω) :=
+  letI : Module (ZMod p) M := Module.restrictScalars (ZMod p) OFlat M
+  let γ := locConstTensorIso Ω (M := M)
+  let b := Module.Free.chooseBasis (ZMod p) M
+  let θ (i : Module.Free.ChooseBasisIndex (ZMod p) M) :=
+    mk₀ (whiskerLeft _ (tensorWith.mk _ (b i) _ ≫ γ.hom) ≫
+      (primitiveComparison Ω h_inverts ac).coeffHom)
+  haveI : FaithfulSMul Ω ℂ_[p] :=
+    (faithfulSMul_iff_algebraMap_injective Ω ℂ_[p]).mpr (algebraMap Ω ℂ_[p]).injective
+  ⟨tiltTheory Ω M ac, _, θ, hasLineFormula_tiltTheory _ ac, hasLineFormula_locallyConstant Ω⟩
+
+/-- For `X` with flat base change and `u : X' ≅ c.functor ⋙ X`, where `c` is the comparison
+induced by `primitiveMap`, the classes of `primitiveComparedTheory` form a Leray–Hirsch basis at
+`ℤ[X]` iff `c` is bijective along `u`. -/
+private lemma isLerayHirschBasis_primitiveComparedTheory_iff (h_inverts : InvertsPrime Ω p)
+    (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) {X : TestOver Ω ⥤ Type 1}
+    {X' : PadicTest ⥤ Type 1} (hX : HasFlatBaseChange (freeAb X))
+    (u : X' ≅ (primitiveComparison Ω h_inverts ac).functor ⋙ X) :
+    IsLerayHirschBasis (primitiveComparedTheory Ω h_inverts ac).comparison (freeAb X) ↔
+      (primitiveComparison Ω h_inverts ac).IsBijective (freeAbMap u.hom) := by
+  let module_ZMod : Module (ZMod p) M := Module.restrictScalars (ZMod p) OFlat M
+  let γ := locConstTensorIso Ω (M := M)
+  let b := Module.Free.chooseBasis (ZMod p) M
+  let c := primitiveComparison Ω h_inverts ac
+  let D := primitiveComparedTheory Ω h_inverts ac
+  -- By the basis `b`, flat base change and `γ`, the cohomology of `M ⊗ L` is a sum of copies
+  -- of that of `L`.
+  let E₀ : (_ →₀ TotalH (freeAb X) _) ≃+ TotalH (freeAb X) _ :=
+    ((equivFinsuppOfBasisLeft b).symm ≪≫ₗ directSumRight ..).toAddEquiv.trans
+      (congrAddEquiv fun n ↦
+        .trans (.ofBijective _ (hX ..))
+          (.ofBijective _ (H.push_bijective_of_isIso γ.isIso_hom n)))
+  -- The `i`-th copy is mapped by pushing along `x ↦ b i ⊗ x` and `γ`.
+  have hE (i : Module.Free.ChooseBasisIndex (ZMod p) M) (n : ℕ)
+      (x : H (freeAb X)
+        (moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg))) n) :
+      E₀ (.single i (.of _ n x)) =
+        TotalH.comp (.comp (.of _ n x) (.homClass (tensorWith.mk _ (b i) _)))
+          (.homClass γ.hom) := by
+    simp [E₀, ← lof_eq_of (ZMod p)]
+    -- on the summand `n`: base change sends `b i ⊗ x` to the push of `x` along `x ↦ b i ⊗ x`,
+    -- and pushing along a map is composing with its class (`of_comp_homClass`)
+    simp only [lof_eq_of, of_comp_homClass, ← AddEquiv.coe_toAddMonoidHom, coe_congrAddEquiv,
+      DirectSum.map_of]
+    rfl
+  -- `E` is `E₀` with its source written as the source of the Leray–Hirsch map of `D`.
+  let E : (D.Index →₀ TotalH (freeAb X) Theory.locallyConstant.functor) ≃+ _ := E₀
+  -- Under `E` the Leray–Hirsch map is restriction along `genericTestOver Ω` followed by
+  -- `c.coeffHom`.
+  have key : (lerayHirsch D.comparison (freeAb X)).toAddMonoidHom =
+      (mapThenComp (restrictAlong (genericTestOver Ω)) (.homClass c.coeffHom)).comp
+        E.toAddMonoidHom := by
+    ext i n x : 3
+    refine (lerayHirsch_single ..).trans (.trans ?_ congr(mapThenComp _ _ $(hE i n x)).symm)
+    -- unfold `mapThenComp`: restrict the composite along `genericTestOver Ω`, then compose
+    simp only [mapThenComp, AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.flip_apply]
+    rw [TotalH.map_comp_assoc, TotalH.map_comp_assoc]
+    simp_rw [map_homClass, ← homClass_comp]
+    rfl
+  -- Pull-back along the isomorphism `u` is bijective, and so is `E`.
+  have : IsIso (freeAbMap u.hom) := Functor.map_isIso freeAb u.hom
+  exact (Iff.of_eq (congrArg (fun f : _ →+ _ ↦ Bijective f) key)).trans <|
+    (E.bijective.of_comp_iff _).trans <|
+      ((IsCohomEquiv.of_isIso
+        (freeAbMap u.hom)).bijective_pullbackAlong.of_comp_iff' _).symm.trans
+        bijective_totalH_iff_isBijective
+
+/-- The point satisfies `IsFiniteLerayHirsch` for `primitiveComparedTheory` (Leray–Hirsch and
+finiteness): `OFlat` and `Ω` are both initial, `ac` holds at `OFlat`, and the values of the two
+coefficients agree because the locally constant functions on `Spec Ω` are constant. -/
+private lemma isFiniteLerayHirsch_primitiveComparedTheory_reprBy (h_inverts : InvertsPrime Ω p)
+    [IsAlgClosed Ω]
+    (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) :
+    (primitiveComparedTheory Ω h_inverts ac).IsFiniteLerayHirsch (freeAb (reprBy (.ofSelf Ω))) := by
+  let c := primitiveComparison Ω h_inverts ac
+  let u : tilt ⋙ reprBy (.of OFlat OFlat) ≅ c.functor ⋙ reprBy (.ofSelf Ω) :=
+    tiltReprIsoGenericRepr Ω
+  have h_bij : c.IsBijective (freeAbMap u.hom) := by
+    refine .transfer (ac _)
+      (bijective_of_isIso ((moduleCoeff _).map (oFlatLocConstOfSelfIso Ω).hom)) fun A y x ↦ ?_
+    -- Both sides are induced by a map of algebras out of the initial `OFlat`.
+    let F := moduleCoeff (tensorCoeff M)
+    have h_hom : y.down = (oFlatLocConstOfSelfIso Ω).hom ≫
+        (TestOver.toTest Ω ⋙ oFlatLocConst).map (u.hom.app A y).down ≫ primitiveMap.app A :=
+      CommAlgCat.isInitialSelf.hom_ext _ _
+    exact (congrArg (fun f ↦ F.map f x) h_hom).trans
+      ((F.map_comp_apply _ _ x).trans (F.map_comp_apply _ _ _))
+  -- The cohomology of the point with coefficients `L` consists of the constants `ZMod p`.
+  exact ⟨(isLerayHirschBasis_primitiveComparedTheory_iff Ω h_inverts ac
+      (hasFlatBaseChange_freeAb_reprBy _) u).2 h_bij,
+    .of_surjective _ ((sectionEquiv ..).surjective.comp
+      (bijective_const_of_isDomain (B := .of Ω)).2)⟩
+
 /-- Primitive comparison. Let `Ω` be algebraically closed with a map to `ℂ_p`, `Y` proper over `R`
 and charted over `Ω` (`IsCharted`), and `M` an `O^♭`-module. Assume `ac`: for each perfect
 `O^♭`-algebra `b`, the functor `S ↦ Hom(b, S^♭)` on p-adic tests, with coefficients `S ↦ S^♭ ⊗ M`,
@@ -260,101 +382,17 @@ lemma finite_and_primitive_comparison [IsAlgClosed Ω]
             whiskerLeft (genericTestOver Ω) (whiskerLeft _ (algToBaseChange Ω Y))))
         (tensorCoeff M) := by
   -- The comparison `c` induced by `primitiveMap` is bijective iff a basis of `M` over `ZMod p`
-  -- gives a bijective Leray–Hirsch map. This holds at the point `Ω`, so at `Y` by
-  -- `ComparedTheory.mem_of_isClosedClass_of_isCharting`.
+  -- gives a bijective Leray–Hirsch map (`isLerayHirschBasis_primitiveComparedTheory_iff`). This
+  -- holds at the point `Ω`, so at `Y` by `ComparedTheory.mem_of_isClosedClass_of_isCharting`.
   have h_inverts : InvertsPrime Ω p :=
     InvertsPrime.mk (NeZero.nat_of_neZero (algebraMap Ω ℂ_[p])).out.isUnit
-  let module_ZMod : Module (ZMod p) M := Module.restrictScalars (ZMod p) OFlat M
-  -- `M ⊗[ZMod p] L ≅ (OFlat ⊗[ZMod p] L) ⊗[OFlat] M` for `L` the locally constant functions.
-  let γ₀ : asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg) ⋙ tensorWith OFlat M ≅
-      (TestOver.toTest Ω ⋙ oFlatLocConst) ⋙ tensorCoeff M :=
-    NatIso.ofComponents
-      (fun _ ↦ ((cancelBaseChange ..).symm ≪≫ₗ TensorProduct.comm ..).toModuleIso)
-      fun _ ↦ ModuleCat.hom_ext (tmul_ext fun _ _ ↦ by rfl)
-  let γ : moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg) ⋙ tensorWith _ M) ≅
-      TestOver.toTest Ω ⋙ oFlatLocConst ⋙ moduleCoeff (tensorCoeff M) :=
-    isoWhiskerRight γ₀ (moduleCoeff (𝟭 _))
-  let b := Module.Free.chooseBasis (ZMod p) M
-  let c : Comparison (TestOver.toTest Ω ⋙ oFlatLocConst ⋙ moduleCoeff (tensorCoeff M))
-      (tiltTheory Ω M ac).functor :=
-    ⟨genericTestOver Ω, whiskerRight primitiveMap (moduleCoeff _)⟩
-  -- The tilted theory, with the classes `x ↦ b i ⊗ x` of degree zero. It and the locally
-  -- constant theory satisfy the projective line formula.
-  let θ (i : Module.Free.ChooseBasisIndex (ZMod p) M) :=
-    mk₀ (whiskerLeft _ (tensorWith.mk _ (b i) _ ≫ γ.hom) ≫ c.coeffHom)
-  have : FaithfulSMul Ω ℂ_[p] :=
-    (faithfulSMul_iff_algebraMap_injective Ω ℂ_[p]).mpr (algebraMap Ω ℂ_[p]).injective
-  let D : ComparedTheory (genericTestOver Ω) :=
-    ⟨tiltTheory Ω M ac, _, θ, hasLineFormula_tiltTheory _ ac, hasLineFormula_locallyConstant Ω⟩
-  have lh_iff {X : TestOver Ω ⥤ Type 1} {X' : PadicTest ⥤ Type 1}
-      (hX : HasFlatBaseChange (freeAb X)) (u : X' ≅ c.functor ⋙ X) :
-      IsLerayHirschBasis D.comparison (freeAb X) ↔ c.IsBijective (freeAbMap u.hom) := by
-    -- By the basis `b`, flat base change and `γ`, the cohomology of `M ⊗ L` is a sum of copies
-    -- of that of `L`.
-    let E₀ : (_ →₀ TotalH (freeAb X) _) ≃+ TotalH (freeAb X) _ :=
-      ((equivFinsuppOfBasisLeft b).symm ≪≫ₗ directSumRight ..).toAddEquiv.trans
-        (congrAddEquiv fun n ↦
-          .trans (.ofBijective _ (hX ..))
-            (.ofBijective _ (H.push_bijective_of_isIso γ.isIso_hom n)))
-    -- The `i`-th copy is mapped by pushing along `x ↦ b i ⊗ x` and `γ`.
-    have hE (i : Module.Free.ChooseBasisIndex (ZMod p) M) (n : ℕ)
-        (x : H (freeAb X)
-          (moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg))) n) :
-        E₀ (.single i (.of _ n x)) =
-          TotalH.comp (.comp (.of _ n x) (.homClass (tensorWith.mk _ (b i) _)))
-            (.homClass γ.hom) := by
-      simp [E₀, ← lof_eq_of (ZMod p)]
-      -- on the summand `n`: base change sends `b i ⊗ x` to the push of `x` along `x ↦ b i ⊗ x`,
-      -- and pushing along a map is composing with its class (`of_comp_homClass`)
-      simp only [lof_eq_of, of_comp_homClass, ← AddEquiv.coe_toAddMonoidHom, coe_congrAddEquiv,
-        DirectSum.map_of]
-      rfl
-    -- `E` is `E₀` with its source written as the source of the Leray–Hirsch map of `D`.
-    let E : (D.Index →₀ TotalH (freeAb X) Theory.locallyConstant.functor) ≃+ _ := E₀
-    -- Under `E` the Leray–Hirsch map is restriction along `genericTestOver Ω` followed by
-    -- `c.coeffHom`.
-    have key : (lerayHirsch D.comparison (freeAb X)).toAddMonoidHom =
-        (mapThenComp (restrictAlong (genericTestOver Ω)) (.homClass c.coeffHom)).comp
-          E.toAddMonoidHom := by
-      ext i n x : 3
-      refine (lerayHirsch_single ..).trans (.trans ?_ congr(mapThenComp _ _ $(hE i n x)).symm)
-      -- unfold `mapThenComp`: restrict the composite along `genericTestOver Ω`, then compose
-      simp only [mapThenComp, AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.flip_apply]
-      rw [TotalH.map_comp_assoc, TotalH.map_comp_assoc]
-      simp_rw [map_homClass, ← homClass_comp]
-      rfl
-    -- Pull-back along the isomorphism `u` is bijective, and so is `E`.
-    have : IsIso (freeAbMap u.hom) := Functor.map_isIso freeAb u.hom
-    exact (Iff.of_eq (congrArg (fun f : _ →+ _ ↦ Bijective f) key)).trans <|
-      (E.bijective.of_comp_iff _).trans <|
-        ((IsCohomEquiv.of_isIso
-          (freeAbMap u.hom)).bijective_pullbackAlong.of_comp_iff' _).symm.trans
-          bijective_totalH_iff_isBijective
-  -- The point satisfies `D.IsFiniteLerayHirsch` (Leray–Hirsch and finiteness): `OFlat` and `Ω` are
-  -- both initial, `ac` holds at `OFlat`, and the values of the two coefficients agree because the
-  -- locally constant functions on `Spec Ω` are constant.
-  have h_point : D.IsFiniteLerayHirsch (freeAb (reprBy (.ofSelf Ω))) := by
-    let u : tilt ⋙ reprBy (.of OFlat OFlat) ≅ c.functor ⋙ reprBy (.ofSelf Ω) :=
-      tiltReprIsoGenericRepr Ω
-    have h_bij : c.IsBijective (freeAbMap u.hom) := by
-      refine .transfer (ac _)
-        (bijective_of_isIso ((moduleCoeff _).map (oFlatLocConstOfSelfIso Ω).hom)) fun A y x ↦ ?_
-      -- Both sides are induced by a map of algebras out of the initial `OFlat`.
-      let F := moduleCoeff (tensorCoeff M)
-      have h_hom : y.down = (oFlatLocConstOfSelfIso Ω).hom ≫
-          (TestOver.toTest Ω ⋙ oFlatLocConst).map (u.hom.app A y).down ≫ primitiveMap.app A :=
-        CommAlgCat.isInitialSelf.hom_ext _ _
-      exact (congrArg (fun f ↦ F.map f x) h_hom).trans
-        ((F.map_comp_apply _ _ x).trans (F.map_comp_apply _ _ _))
-    -- The cohomology of the point with coefficients `L` consists of the constants `ZMod p`.
-    exact ⟨(lh_iff (hasFlatBaseChange_freeAb_reprBy _) u).2 h_bij,
-      .of_surjective _ ((sectionEquiv ..).surjective.comp
-        (bijective_const_of_isDomain (B := .of Ω)).2)⟩
+  let D := primitiveComparedTheory Ω h_inverts ac
   -- So on the charted `Y` the Leray–Hirsch map is bijective and the mod `p` cohomology is finite.
   obtain ⟨h_lh, h_fin⟩ :=
     D.mem_of_isClosedClass_of_isCharting D.isClosedClass_isFiniteLerayHirsch
       D.isFiniteLerayHirsch_freeAb_iff_relFreeAb
-      (IsCharted.exists_isCharting (Y := Y) (k := Ω)) h_point
+      (IsCharted.exists_isCharting (Y := Y) (k := Ω))
+      (isFiniteLerayHirsch_primitiveComparedTheory_reprBy Ω h_inverts ac)
   -- So far `Y` lives on tests over `Ω`, where it has flat base change. Restriction from all
   -- tests to these is bijective on cohomology (`isBijective_algToBaseChange`), which carries over
   -- each claim.
@@ -364,7 +402,8 @@ lemma finite_and_primitive_comparison [IsAlgClosed Ω]
     exact (isBijective_algToBaseChange ..).finite_iff.2 h_fin_n
   · -- `toGenericPoints` is bijective by the valuative criterion.
     exact (isBijective_algToBaseChange Ω Y _).trans
-      ((lh_iff (hasFlatBaseChange_algPointsOf Ω Y)
+      ((isLerayHirschBasis_primitiveComparedTheory_iff Ω h_inverts ac
+        (hasFlatBaseChange_algPointsOf Ω Y)
         (isoOfAppBijective (toGenericPoints Ω he Y) (·.bijective_generic_points))).1 h_lh)
       (freeAb.hom_ext fun _ _ ↦ rfl)
 
