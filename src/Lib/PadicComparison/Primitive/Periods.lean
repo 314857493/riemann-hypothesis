@@ -263,7 +263,7 @@ private lemma wittLocConstToPeriodAlg_isBijective (hS : IsCompleteTorsionFree S)
     have : Module.Finite ℤ_[p] (H N ellAdicCoeff n) := h_finite n
     Module.rank_lt_aleph0 ℤ_[p] (H N ellAdicCoeff n)
   exact hN.isBijective_of_isReductionMod (Θ := wittLocConst p) isCompleteTorsionFree_padicInt hS
-    h_witt irreducible_p (X := oFlatLocConst ⋙ periodAlg S) (wittLocConstToPeriodAlg S)
+    h_witt (X := oFlatLocConst ⋙ periodAlg S) (wittLocConstToPeriodAlg S)
     (fun n _ ↦ h_rank n) h_period h_mod
 
 section PeriodComparison

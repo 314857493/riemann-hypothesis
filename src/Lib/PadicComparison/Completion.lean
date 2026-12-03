@@ -28,7 +28,7 @@ multiplication by `a` on it, `push N q n` is the map on `Hⁿ` induced by `q`, a
   bijective on p-adic completions, and the p-adic completion of an algebra, as a module.
 * `New.Variety.HasFlatBaseChange.isBijective_of_isReductionMod`: `Hⁿ(N, S ⊗ Θ) → Hⁿ(N, X)` is
   bijective if `S ⊗ Θ → X` is so modulo p. The cohomology of `N` must commute with flat base change.
-  `W` must be a discrete valuation ring with uniformiser p, and `S` must be flat over `W`. The lemma
+  `W` must be a discrete valuation ring, p a prime number, and `S` flat over `W`. The lemma
   also needs completeness and no p-torsion of `W`, `S` and every value of `Θ` and `X`, and finite
   rank of `Hⁿ(N, Θ)` for each n where the kernel of the map on `Hⁿ` is p-divisible.
 
@@ -152,10 +152,10 @@ lemma IsDerivedComplete.congr (e : E ≃ₗ[W] X) (hE : IsDerivedComplete π E) 
     IsDerivedComplete π X :=
   hE.of_retract 0 e e.symm (by simp)
 
-/-- Let `W` be a discrete valuation ring with uniformiser `π` and `S` a `W`-algebra. Assume that
+/-- Let `W` be a discrete valuation ring, `π : W`, and `S` a `W`-algebra. Assume that
 `W`, `S` and the `W`-module `X` are derived π-complete and that `X` has finite rank. Then
 `S ⊗[W] X` is derived π-complete. On `S`-modules `π` acts through its image in `S`. -/
-lemma IsDerivedComplete.baseChange [IsDomain W] [IsDiscreteValuationRing W] (_hπ : Irreducible π)
+lemma IsDerivedComplete.baseChange [IsDomain W] [IsDiscreteValuationRing W]
     (hX : IsDerivedComplete π X) (hW : IsDerivedComplete π W)
     (hS : IsDerivedComplete (algebraMap W S π) S)
     (h_rank : Module.rank W X < Cardinal.aleph0) :
@@ -384,7 +384,7 @@ lemma IsReductionMod.comp_algebraMap {q : PrincipalCompletion B p →+ X}
   · -- `p` divides `x` in the completion exactly when it does in `B`
     simpa [h_exact _, dvd_def, eq_comm] using pow_dvd_iff (π := (p : B)) (n := 1) (y := x)
 
-/-- Completed base change. Let `W` be a discrete valuation ring with uniformiser `p`, `S` a flat
+/-- Completed base change. Let `W` be a discrete valuation ring, `p` a prime number, `S` a flat
 `W`-algebra, `Θ` a functor to `W`-algebras and `X` a functor to `S`-algebras. Assume that `W`,
 `S`, every `Θ A` and every `X A` are `p`-torsion-free and `p`-complete, and that the cohomology
 of `N` commutes with flat base change. Let `j : S ⊗ Θ ⟶ X` be bijective modulo `p`, and let
@@ -394,7 +394,7 @@ lemma HasFlatBaseChange.isBijective_of_isReductionMod [ThePrime p]
     [IsDomain W] [IsDiscreteValuationRing W]
     [Module.Flat W S] {Θ : C ⥤ CommAlg W} {X : C ⥤ CommAlg S} (hN : HasFlatBaseChange N)
     (hW : IsCompleteTorsionFree W) (hS : IsCompleteTorsionFree S)
-    (hΘ : ∀ A : C, IsCompleteTorsionFree (Θ.obj A)) (hp : Irreducible (p : W))
+    (hΘ : ∀ A : C, IsCompleteTorsionFree (Θ.obj A))
     (j : 𝟭 C ⋙ asModules Θ ⋙ tensorWith S S ⟶ asModules X)
     (h_rank : ∀ n : ℕ, IsSMulDivisible (pullₗ j (𝟙 N) n).ker (p : S) →
       Module.rank W (H N (moduleCoeff (asModules Θ)) n) < Cardinal.aleph0)
@@ -428,7 +428,7 @@ lemma HasFlatBaseChange.isBijective_of_isReductionMod [ThePrime p]
     (IsCohomEquiv.of_isIso (𝟙 N)).bij
   -- The source is `S ⊗ Hⁿ(N, Θ)` by flat base change, and `Hⁿ(N, Θ)` is complete of finite rank.
   have h_ten : IsDerivedComplete (p : S) (S ⊗[W] H N (moduleCoeff (asModules Θ)) n) := by
-    simpa using IsDerivedComplete.baseChange hp
+    simpa using IsDerivedComplete.baseChange
       (.cohomology (fun A ↦ (hΘ A).isDerivedComplete) N n) hW.isDerivedComplete
       (mod_cast hS.isDerivedComplete) (h_rank n h_div)
   exact h_ten.congr (.ofBijective _ (hN W S S (asModules Θ) n))

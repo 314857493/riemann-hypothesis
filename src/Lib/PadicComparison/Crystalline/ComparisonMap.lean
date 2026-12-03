@@ -1206,7 +1206,7 @@ private lemma bijective_pullₗ_toCrysBaseChange [IsDomain S] [IsDiscreteValuati
       simpa using h_sum
     -- Applying `ω` to the relation gives the relation between the coordinates.
     simpa [ω, smul_tmul'] using hω ⟨_, h_sum_ker⟩
-  refine hN.isBijective_of_isReductionMod hS h.isCompleteTorsionFree (fun D ↦ D.property) hp toCompl
+  refine hN.isBijective_of_isReductionMod hS h.isCompleteTorsionFree (fun D ↦ D.property) toCompl
     (fun m h_div ↦ ?_) (fun D ↦ (crysBaseChange.obj D).property)
     (fun _ _ _ _ ↦ .comp_algebraMap) n
   -- An independent family of `H^m(N, D)` of the size of its rank stays independent in the finite
