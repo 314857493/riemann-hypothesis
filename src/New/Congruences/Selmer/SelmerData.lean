@@ -572,8 +572,8 @@ variable {B : Type} [AddCommGroup B] [Module O B]
 
 /-- The map `b ↦ T.ρ T.γ • b - b` is bijective on `n → B`, since `γ_* = T.γ` acts by the scalar
 `ζ_* = T.ζ` and `ζ_* - 1` is a unit. -/
-lemma bijective_γ_smul_sub (T : SelmerDatum ℓ S₀ g₀ O n) {B : Type} [AddCommGroup B]
-    [Module O B] : Function.Bijective fun b : n → B ↦ T.ρ T.γ • b - b := by
+lemma bijective_γ_smul_sub (T : SelmerDatum ℓ S₀ g₀ O n) :
+    Function.Bijective fun b : n → B ↦ T.ρ T.γ • b - b := by
   simpa [T.ρ_γ, sub_smul] using T.isUnit_ζ_sub_one.smul_bijective (β := n → B)
 
 /-- A cocycle `z` with values in `B ^ n` that vanishes at `γ_* = T.γ` and on the group
